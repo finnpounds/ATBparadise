@@ -7,7 +7,7 @@ import * as world from './world.js';
 import { bakeFlat } from './partMesh.js';
 import { buildPerson, buildStand } from './itemMesh.js';
 import { STATION } from './venues.js';
-import { CHAPTER, fixed, on, orderBook, partOf, murph, leavings, rubbish, props } from './repairs.js';
+import { CHAPTER, fixed, on, orderBook, partOf, murph, leavings, rubbish, props, smalls } from './repairs.js';
 import { westBench } from './firstday.js';
 
 const flat = (color, more) => new THREE.MeshLambertMaterial({ color, flatShading: true, ...more });
@@ -80,6 +80,13 @@ const PROPS = {
   page: g => { paper(g, 0, 0.03, 0, 0.4); }, tin: g => { box(g, 0.19, 0.06, 0.13, 0x4f8a5b, 0, 0.03, 0, 0, 0.5); box(g, 0.195, 0.015, 0.135, 0xe0c040, 0, 0.066, 0, 0, 0.5); },
   basket: g => { box(g, 0.5, 0.26, 0.34, 0xc9a06a, 0, 0.14, 0, 0, 0.3); box(g, 0.52, 0.03, 0.36, 0xa87b4f, 0, 0.28, 0, 0, 0.3); box(g, 0.3, 0.012, 0.36, 0xb8442f, 0.02, 0.3, 0, 0, 0.3); },
   case: g => { box(g, 0.62, 0.42, 0.2, 0x2f7a4a, 0, 0.21, 0, 0, 0.3); box(g, 0.18, 0.04, 0.03, IRON, 0, 0.45, 0, 0, 0.3); for (const x of [-0.2, 0.2]) box(g, 0.04, 0.425, 0.205, 0x8a5a34, Math.cos(0.3) * x, 0.21, -Math.sin(0.3) * x, 0, 0.3); },
+};
+// The small things nobody asks for (repairs.js smalls) that want something to stand there: `yaw` is the way they face.
+const SMALLS = {
+  bell: g => { box(g, 0.5, 0.12, 0.5, 0xa9a596, 0, 0.06, 0); for (const s of [-1, 1]) rod(g, 0.045, 1.5, CREAM, s * 0.26, 0.85, 0); box(g, 0.68, 0.08, 0.12, CREAM, 0, 1.62, 0); box(g, 0.8, 0.05, 0.34, GREEN, 0, 1.7, 0);
+    rod(g, 0.05, 0.1, 0xb98a2e, 0, 1.5, 0); rod(g, 0.12, 0.16, 0xc99a38, 0, 1.38, 0, 0, 0, 12); rod(g, 0.17, 0.06, 0xc99a38, 0, 1.27, 0, 0, 0, 12); rod(g, 0.009, 0.42, 0xd8cba6, 0, 1.06, 0, 0, 0, 5); },
+  board: g => { for (const s of [-1, 1]) rod(g, 0.035, 1.9, IRON, s * 0.55, 0.95, 0); box(g, 1.3, 0.62, 0.08, 0x1d2422, 0, 1.6, 0); box(g, 1.38, 0.06, 0.16, GREEN, 0, 1.94, 0); for (let i = 0; i < 3; i++) box(g, 1.14, 0.13, 0.02, 0x2f3936, 0, 1.78 - i * 0.18, 0.05); },
+  scope: g => { rod(g, 0.05, 1.15, IRON, 0, 0.57, 0); rod(g, 0.13, 0.06, IRON, 0, 0.03, 0, 0, 0, 10); rod(g, 0.085, 0.62, GREEN, 0, 1.26, 0.04, Math.PI / 2 - 0.08, 0, 12); rod(g, 0.1, 0.05, 0xb98a2e, 0, 1.24, 0.36, Math.PI / 2 - 0.08, 0, 12); rod(g, 0.04, 0.12, IRON, 0, 1.28, -0.32, Math.PI / 2 - 0.08, 0, 8); },
 };
 // Murph's recumbent: a long low bike with a whip aerial and a milk crate of photocopies, on its stand.
 function recumbent() {
@@ -155,6 +162,12 @@ export function createRepairMesh({ scene, state, litterMesh }) {
   const signal = R.signal && put(R.signal, group(g => { rod(g, 0.07, 3.6, CREAM, 0, 1.8, 0); rod(g, 0.09, 0.5, IRON, 0, 0.25, 0); box(g, 0.34, 0.7, 0.16, IRON, 0, 3.35, 0.08); box(g, 0.42, 0.05, 0.24, IRON, 0, 3.74, 0.12); for (const s of [-1, 1]) rod(g, 0.012, 2.7, IRON, s * 0.13, 1.55, -0.16, 0, 0, 5); for (let i = 0; i < 8; i++) box(g, 0.26, 0.015, 0.015, IRON, 0, 0.4 + i * 0.33, -0.16); }));
   const eye = signal && new THREE.Mesh(new THREE.CircleGeometry(0.11, 18), new THREE.MeshBasicMaterial({ color: 0xff3322 })), shine = signal && glow(0xff3322, 1.1);
   if (signal) { eye.position.set(0, 3.4, 0.175); shine.position.set(0, 3.4, 0.24); signal.add(eye, shine); world.addSolid(R.signal.x, R.signal.z, 1, 0, 0.1, 0.1); }
+
+  for (const q of smalls()) if (q.prop) {
+    const g = put({ ...q.at, yaw: q.at.yaw + (q.prop === 'board' ? Math.PI : 0) }, group(SMALLS[q.prop]));
+    if (q.prop === 'board') { const w = words('SOON', 0.7, 0.16, '#f2c531', '#1d2422'); w.position.set(0, 1.78, 0.062); g.add(w); }
+    world.addSolid(q.at.x, q.at.z, Math.cos(g.rotation.y), Math.sin(g.rotation.y), q.prop === 'board' ? 0.6 : 0.2, 0.1);
+  }
 
   // Murph, by the last thing mended.
   const him = new THREE.Group(), bikeHis = recumbent(), body = buildPerson([0x8a8f3c, 0x5b4a3a, 0xd9a57c, 0x8c8c8c, 0xd97a1e]);

@@ -125,10 +125,14 @@ WATERS.forEach((w, i) => fill(w.p, c => { grid[c] = WATER0 + i; keepClear[c] = 1
 for (const o of MAP.open) {
   if (o.t === 'residential' || o.t === 'sparse') fill(o.p, c => { if (!keepClear[c]) keepClear[c] = 2; });
   else {
-    const as = { parking: 'road', slickrock: 'rock', marsh: 'mud', beach: 'gravel', sand: 'sand' }[o.t], value = as ? NAMES.indexOf(as) : -1;   // worked out once, not for every cell
+    const as = { parking: 'road', plaza: 'road', slickrock: 'rock', marsh: 'mud', beach: 'gravel', sand: 'sand' }[o.t], value = as ? NAMES.indexOf(as) : -1;   // worked out once, not for every cell
     fill(o.p, c => { if (grid[c] < WATER0) { keepClear[c] = 3; if (value >= 0) grid[c] = value; } });
   }
 }
+
+// A town's paved squares (open ground of type 'plaza', each an upright box x0, z0, x1, z1): ridden like road, drawn as pale stone (main.js).
+export const PLAZAS = MAP.open.filter(o => o.t === 'plaza').map(o => { const x = o.p.filter((_, i) => !(i % 2)), z = o.p.filter((_, i) => i % 2); return [Math.min(...x), Math.min(...z), Math.max(...x), Math.max(...z)]; });
+export const pavedAt = (x, z) => PLAZAS.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1);
 
 // Nothing grows on a glacier (MAP.cap).
 if (MAP.cap) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (grid[j * N + i] < WATER0 && capAt((i + 0.5) / 2 - HALF, (j + 0.5) / 2 - HALF) > 0.35) keepClear[j * N + i] = 3;
@@ -324,7 +328,7 @@ for (const [name, x, z, hidden, sells, coffee, maps] of PLACES.sheds) {
 // The bike shop (Finn, 2026-12-18: "a bike shop where you can buy newer parts and groupsets"): new parts from 2005 on,
 // and boxed groupsets. It is the town's third building on every map (the one across the street from the co-op), its door
 // on the street side. It goes after the sheds, as saves count workshops by position.
-const SHOP_NAMES = { fells: 'Fellsway Cycles', paradise: 'Valley Bicycle Shop', ridgegap: 'Main Street Cycles', bridges: 'Hartwell Cyclery', fourwinds: 'Hollis Square Cycles', driftless: 'Norskedal Bicycle Works', fellsisland: 'Pine Hill Cycles', highland: 'Brae Cycles', redwood: 'Tanbark Cyclery' };
+const SHOP_NAMES = { fells: 'Fellsway Cycles', paradise: 'Valley Bicycle Shop', ridgegap: 'Main Street Cycles', bridges: 'Hartwell Cyclery', fourwinds: 'Hollis Square Cycles', tutorial: 'Harbour Street Cycles', driftless: 'Norskedal Bicycle Works', fellsisland: 'Pine Hill Cycles', highland: 'Brae Cycles', redwood: 'Tanbark Cyclery' };
 // The framebuilder's shed on each map (placed at the very end of this file).
 const FRAMEBUILDERS = { fells: 'Spot Pond Frameworks', paradise: 'Valley Brazeworks', ridgegap: 'Gap Iron Works', bridges: 'Hartwell Forge & Frame', fourwinds: 'Four Winds Frameworks', driftless: 'Coulee Frame & Weld', fellsisland: 'Quarry Frameworks', highland: 'Kilbrae Forge', redwood: 'Redwood Frame Works' };
 const streetSide = b => { const s = Math.sign(TOWN[1] - b.z) || 1; return { door: [b.x, b.z + s * b.d / 2], face: [0, s] }; };
@@ -352,13 +356,15 @@ export const many = n => Math.max(1, Math.round(n * SNUG));
 // A made-up map can spread the games about: more dominoes tables ({ x, z, facing, name, rival }) and
 // more disc golf courses ({ name, at: [x, z], r }), laid out by venues.js.
 export const DOMINO_SPOTS = PLACES.dominoes || [], COURSE_SPOTS = PLACES.courses || [];
+export const LAMPS = PLACES.lamps || [];            // pairs of street lamps, [x, z, x2, z2] (townMesh.js draws them; looks only)
 export const STATION_SPOT = PLACES.station || null;   // a map's own train stop ({ name, x, z, facing, depot }); without one venues.js finds a place
 export const REPAIRS = PLACES.repairs || null;       // what a chapter of the story mends here (repairs.js): { shed, stand, lamps, signs, planks, phone, signal }, each { x, z, yaw, at: where you stand to it }
-export const LAMPS = PLACES.lamps || [];            // pairs of street lamps, [x, z, x2, z2] (townMesh.js draws them; looks only)
 export const LOW_LIFTS = !!PLACES.lowLifts;        // a map whose lifts are short ones, for getting about (Wrenchberg)
 export const LIFTS = PLACES.lifts || [];             // chairlifts: { name, from: [x, z], to: [x, z], kind? ('gondola') }, ridden from the bottom
 export const BOTHIES = PLACES.bothies || [];        // bothies (Highland Isle): { n, x, z (by the door), door, face, say, house }, slept in (activities.js)
 export const GOLF_NEAR = PLACES.golfNear || null;      // where a map wants its mini golf looked for first
+export const INN_NEAR = PLACES.innNear || null;      // where the town's inn is looked for (motels.js), if not round the shops
+export const HARBOUR = PLACES.harbour || null;       // what is tied up and stands about there (harbourMesh.js)
 export const QUAYS = PLACES.quays || [], QUAY_Y = PLACES.quayY;   // harbour walls, [x0, z0, x1, z1] along their tops, and how high those are: a kerb and a rail nothing rides off (main.js draws them)
 export const FERRIES = PLACES.ferries || [];         // boats: { name, a: [x, z], b: [x, z], to, back }, taken either way from a dock
 export const REACH = 16;                                // metres from a workshop at which it can be used
