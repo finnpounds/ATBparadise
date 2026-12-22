@@ -204,13 +204,13 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
     poseBike(bikeMesh(), bike);
   }
 
-  function start(line, board) {
+  // From one of its boards to `stop`, a station ahead of it (world.stopsFrom); `to` says where that is.
+  function start(line, board, stop, to) {
     const kind = line.kind, b = line.boards[board];
     // Going down is the same ride along the line turned round: everything below goes by `line`'s direction, not by which end is up.
     if (!b.up) { const l = line; line = { ...l, ux: -l.ux, uz: -l.uz, heading: l.heading + Math.PI }; }
-    const end = line.stops[b.up ? line.stops.length - 1 : 0].t;
-    const go = { from: [bike.x, bike.z, bike.heading], at: b, up: b.up, to: b.up ? `up to ${line.top || 'the top'}` : 'down to the bottom' };
-    const lenUp = Math.abs(end - b.t) * line.len, s0 = line.rope ? line.rope[b.up ? 'up' : 'down'](b.t) : 0;
+    const go = { from: [bike.x, bike.z, bike.heading], at: b, up: b.up, to, exit: stop.off[b.up ? 'up' : 'down'] };
+    const lenUp = Math.abs(stop.t - b.t) * line.len, s0 = line.rope ? line.rope[b.up ? 'up' : 'down'](b.t) : 0;
     const secs = kind === 'cable' ? Math.min(10, 4 + lenUp / 30) : kind === 'tbar' ? Math.min(16, 6 + lenUp / 40) : Math.min(28, Math.max(10, 10 + lenUp / 45));
     r = { line, kind, ...go, lenUp, s0, secs, phase: 'board', k: 0, u: 0, hurry: 0 };
     camYaw = line.heading + Math.PI + (kind === 'gondola' ? 0 : 0.7); camPitch = kind === 'tbar' || kind === 'cable' ? 0.25 : 0.3; dist = kind === 'gondola' ? 11 : 7.5;   // a gondola's terminal is walled: look in at its open end
@@ -223,7 +223,7 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
     chair.visible = cabin.visible = bar.visible = plate.visible = false;
     seat(null);
     if (r.off) setRider(true);
-    const { up, to } = r, e = up ? l.exit.up : l.exit.down, rolling = k === 'tbar' ? 3 : k === 'cable' ? 2.5 : 0;
+    const { up, to, exit: e } = r, rolling = k === 'tbar' ? 3 : k === 'cable' ? 2.5 : 0;
     Object.assign(bike, { x: e.x, z: e.z, y: world.height(e.x, e.z), heading: e.heading, vx: Math.sin(e.heading) * rolling, vz: Math.cos(e.heading) * rolling, vy: 0, lean: 0, pitch: 0, wheelie: 0, steer: 0, grounded: true, walking: false });
     cue.style.display = 'none';
     const name = l.name;
@@ -297,7 +297,7 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
       // Getting off: off the chair at the unload line and onto the bike, which comes off its hook; the chair swings on round.
       const f = r.k, c = hangAt(r.lenUp), y = world.height(c[0], c[2]);
       // Then on the bike and out along the deck to where you ride on from.
-      const e = r.up ? l.exit.up : l.exit.down, n = hangAt(r.lenUp + 9 * ease((f - 1) / (offFor - 1))), down = 1 - ease((f - 0.3) / 0.7);
+      const e = r.exit, n = hangAt(r.lenUp + 9 * ease((f - 1) / (offFor - 1))), down = 1 - ease((f - 0.3) / 0.7);
       if (k === 'chair') placeChair(...n); else placeCabin(...n);
       const [gx, gz] = k === 'chair' ? off(l, c[0], c[2], 1.7, 0.3) : off(l, c[0], c[2], 1.5, 1.25);
       if (f < 1.3) {
