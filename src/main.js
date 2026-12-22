@@ -106,6 +106,9 @@ import { layRail, RAIL } from './railway.js';
 import { golfKeep, paintKeep } from './golfkeep.js';
 import { layField, PAINT, HX, HZ, toWorld } from './paintball.js';
 import { openViews } from './viewpoints.js';
+import { LEGENDS, LEGEND, HANG_PAY, SET_PAY, layLegends, stage as legendStage, see as seeLegend, snap as snapLegend, toHang, hungOnes, hang as hangLegends } from './legends.js';
+import { createLegends, legendWall } from './legendMesh.js';
+import { lineClear, GOOD_FILL } from './lens.js';
 import { createTrains } from './trains.js';
 import { createFog } from './fog.js';
 import { HUBS, WOODS, PARTY, partyOn, beat, createHangouts, beside } from './hangouts.js';
@@ -127,7 +130,8 @@ layMotels(HERDS);         // an inn by every town and motels out along the roads
 layClubs(HERDS);          // then the disc shop and the shooting club, clear of all of it (clubs.js)
 venues.layGolf(golfKeep());   // and after them Four Winds' extra mini golf courses, on level ground clear of everything (venues.js)
 openViews(golfKeep());    // and each summit's best view is opened: the trees in its way thinned and a bench set facing it (viewpoints.js)
-layField(paintKeep(HERDS));   // and last of all the paintball field, at its stored spot, clear of everything above (paintball.js)
+layField(paintKeep(HERDS));   // and the paintball field, at its stored spot, clear of everything above (paintball.js)
+const LAIRS = layLegends(world, biomeAt, [...golfKeep(), ...HERDS.map(h => [h.x, h.z, 40]), ...(PAINT ? [[PAINT.x, PAINT.z, 40]] : [])]);   // and where the island's legendary animals live, last, on ground nothing else has (legends.js)
 
 await stage(0.72, 'Building the town');
 
@@ -1036,6 +1040,7 @@ function updateShed() {
   if (far > 200) return;
   if (shed && shed.key !== shedKey()) { scene.remove(shed.g); shed.g.traverse(o => { o.geometry?.dispose(); }); shed = null; }
   if (!shed && far < 160) shed = buildShed();
+  legendPics();
   if (!shed) return;
   shed.todo.shift()?.();
   const glow = Math.max(0, Math.min(1, (0.75 - daylight().day) / 0.4));
@@ -2006,7 +2011,7 @@ function missions(now = performance.now()) {
   if (outing) out.push({ id: 'outing', group: 'Errands', title: `Meet ${outing.names} at ${OUTING_GAMES[outing.venue]}`, note: `Ride over and press ${padSeen ? 'Triangle' : 'Enter'} by them to play`, at: outing.at });
   for (const o of tours.open(state, world.TOURS))
     out.push({ id: `tour:${o.tour.id}`, group: 'Round the map', title: o.step.go, note: `${o.tour.name} · ${o.n} of ${o.of} · ${o.tour.from} sent you`, at: { x: o.step.x, z: o.step.z } });
-  out.push(...questMissions());
+  out.push(...questMissions(), ...legendMissions());
   for (const q of state.parcels ?? []) {
     const w = world.WORKSHOPS[q.to], known = state.known.includes(q.to);   // marked exactly, found or not
     out.push({ id: `parcel:${q.key}`, group: 'Deliveries', title: `Parcel to ${known ? w.name : 'a shed you have not found'}`, note: `${q.pay} caps on delivery`, at: { x: w.x, z: w.z } });
@@ -2252,6 +2257,8 @@ const critters = createCritters({ scene, world, bike, state, earn: (...a) => ear
 const chickens = createChickens({ scene, world, bike });   // hens by the houses that keep them (a building's `hens`)
 const livestock = createLivestock({ scene, world, bike, herds: HERDS });
 window.livestock = livestock;   // horses and cows out on the open grass (herds.js)
+const legends = createLegends({ scene, world, bike, places: LAIRS, light: () => daylight().day }), legendPics = legendWall(scene, world, state);   // the legendary animals, and their pictures up on the garage
+window.legends = legends;
 // Songbirds round the eye (birds.js, songbirds.js): they sing, flush from the bike, and go on the life list seen or heard.
 const songbirds = createSongbirds({ scene, world, state, sound, camera, bike, earn: (...a) => earn(...a), mapId: MAP_ID,
   still: () => !!activities.walker() || photo.busy() || Math.hypot(bike.vx, bike.vz) < 0.8 });
@@ -2728,7 +2735,7 @@ function footWorld(dt, now) {
   const w = activities.standing();
   if (!w) return animals.ride();
   critters.frame(dt, now);
-  chickens.frame(dt, now); livestock.frame(dt, now);
+  chickens.frame(dt, now); livestock.frame(dt, now); legends.frame(dt, now, { x: w.x, z: w.z });
   birdFrame(dt, activities.walker());
   animals.frame(dt, now);
   groupFrame(dt);
@@ -2863,6 +2870,8 @@ function placeOnFoot(x, z) {
   const carried = (name, say, go) => put(name, say, () => { if (activities.bring()) go(); });   // the bike under you first, then off you go
   const pals = party.invite();
   if (pals) return put('Your friends', pals.label, pals.go);
+  const G = world.GARAGE;
+  if (toHang(state).length && [G.door, G.shed.bench, G.shed.couch].some(([gx, gz]) => Math.hypot(gx - x, gz - z) < 2.6)) return put('Home', `hangs ${legendNames()}`, hangUp);
   const w = talkTo(x, z);
   if (w >= 0) return put(world.WORKSHOPS[w].name, state.trouble ? `gets the ${troubleName(state.trouble)} sorted` : 'talks to the shopkeeper', () => openParts('shop'));
   const folk = nearFolk(x, z);
@@ -2952,6 +2961,63 @@ function waitAt(r, x, z, face, lie = true) {
 function letGo(r) { if (!r) return; r.quest = false; riders.leave(r, null); }
 const freeCrowd = (avoid = [], far = 150) => riders.riders.filter(r => r.crowd && !r.at && !r.broken && !r.group && !r.race && !avoid.includes(r)
   && Math.hypot(r.x - bike.x, r.z - bike.z) > far);
+// The legends (legends.js): one comes in sight, its picture is taken, and the picture is taken home and hung. Seen from wherever
+// you are looking, in every mode, a few times a second.
+const near2 = (a, b) => [a, b].filter(Boolean).join(' and ');
+function legendMissions() {
+  const out = [], wait = toHang(state), group = 'Legends';
+  if (wait.length) out.push({ id: 'legend:home', group, title: `Hang ${wait.length > 2 ? `${wait.length} legends' photos` : `${near2(...wait.map(l => l.name))}'s photo${wait.length > 1 ? 's' : ''}`} at home`, note: `At your garage, any island's · ${wait.length * HANG_PAY} caps and a trophy${wait.length > 1 ? ' each' : ''}`, at: { x: world.GARAGE.x, z: world.GARAGE.z } });
+  for (const { l, x, z } of legends.list) {
+    const s = legendStage(state, l.id);
+    if (s === 'seen') out.push({ id: `legend:${l.id}`, group, title: `Photograph ${l.name}`, note: `${l.what[0].toUpperCase() + l.what.slice(1)}, last seen near ${l.near ?? 'the trail'} · with the camera, on foot`, at: { x, z } });
+    else if (!s) out.push({ id: `legend:${l.id}`, group, title: 'A rumour', note: `${l.rumour}${l.near ? ` Look near ${l.near}.` : ''}`, at: null });
+  }
+  return out;
+}
+let sinceLegends = 0;
+const legendHints = new Set(), legendAt = new THREE.Vector3();
+function legendsNow(dt) {
+  if ((sinceLegends += dt) < 0.3) return;
+  sinceLegends = 0;
+  for (const s of legends.subjects()) {
+    if (legendStage(state, s.id)) continue;
+    const at = activities.standing() ?? bike, d = camera.position.distanceTo(legendAt.set(...s.at)), small = s.h < 0.6;
+    if (d > (small ? 32 : 75)) {
+      if (d < (small ? 90 : 170) && !legendHints.has(s.id)) { legendHints.add(s.id); toast(`There's a strange glow off to the ${compass(s.at[0] - at.x, s.at[2] - at.z)}.`, 5); }
+      continue;
+    }
+    legendAt.project(camera);
+    if (Math.abs(legendAt.x) > 0.95 || Math.abs(legendAt.y) > 0.95 || legendAt.z > 1 || !lineClear(world, camera.position.toArray(), s.at)) continue;
+    const l = LEGEND[s.id];
+    if (!seeLegend(state, l.id)) continue;
+    speak('A legend', l.name, `${l.say} Get off the bike and take a photograph.`, 10);
+    sound.aura();
+    missionsAt = -1;
+    save();
+  }
+}
+// A picture taken: a legend big enough in it is one to take home. True when it said something.
+function legendShot(seen, thumb, photo) {
+  const got = snapLegend(state, seen, thumb, photo, GOOD_FILL), far = seen.find(s => s.kind === 'legend' && s.fill < GOOD_FILL && !['shot', 'hung'].includes(legendStage(state, s.id)));
+  missionsAt = -1;
+  if (got.length) {
+    for (const l of got) speak('A legend', `You got ${l.name}!`, `A real photograph of ${l.what}. Take it home and hang it up: your garage, on any island. It's a ◆ on the map.`, 9);
+    sound.aura();
+  } else if (far) toast(`${far.name} is too small in the picture to believe. Get closer, or zoom in.`, 4);
+  return got.length > 0 || !!far;
+}
+const legendNames = () => { const w = toHang(state); return w.length > 2 ? `${w.length} photos of legends` : `the photo${w.length > 1 ? 's' : ''} of ${near2(...w.map(l => l.name))}`; };
+function hangUp() {
+  const { list, pay } = hangLegends(state), n = hungOnes(state).length;
+  if (!list.length) return;
+  earn(pay, `${list.length > 1 ? `${list.length} legends` : list[0].name} up on the wall`);
+  speak('Home', list.length > 1 ? `${list.length} legends on the wall` : `${list[0].name}, on the wall`, n === LEGENDS.length ? `That is every legend there is, ${n} of ${n}, in gold frames. +${pay} caps, ${SET_PAY} of them for the set.`
+    : `In a gold frame on the front of the garage, and on the wall inside. +${pay} caps. ${n} of ${LEGENDS.length} legends hung.`, 9);
+  sound.aura(); sound.coin();
+  legendPics();
+  missionsAt = -1;
+  save();
+}
 function questMissions() {
   const out = [];
   for (const q of quests()) {
@@ -3276,7 +3342,7 @@ function photoSubjects() {
   for (const r of animals.rabbits) if (r.on) out.push({ kind: 'rabbit', at: at(r.a.root, 0.12), h: 0.3 });
   for (const f of critters.flocks) for (const b of f.birds) out.push({ kind: 'goose', at: at(b.g, 0.4), h: 0.8 });
   if (critters.squirrel.visible) out.push({ kind: 'squirrel', at: at(critters.squirrel, 0.1), h: 0.22 });
-  out.push(...songbirds.subjects(), ...pondlife.subjects(), ...shopDog.subjects());
+  out.push(...legends.subjects(), ...songbirds.subjects(), ...pondlife.subjects(), ...shopDog.subjects());
   for (const p of PEOPLE) out.push({ kind: 'person', name: p.name, at: [p.x, world.height(p.x, p.z) + 0.9, p.z], h: 1.75 });
   for (const r of riders.riders) out.push({ kind: 'person', name: r.name, at: r.at ? [r.at.walk[0], world.height(...r.at.walk) + 0.9, r.at.walk[1]] : [r.x, r.y + 1, r.z], h: 1.75 });   // riders out on the trails, or at a game
   out.push({ kind: 'bike', name: bikeName(state.build), at: [bike.x, bike.y + 0.5, bike.z], h: 1.1 });
@@ -3289,10 +3355,10 @@ function lightAt(x, y, z) {
   sun.position.copy(sun.target.position).add(off);
   updateTiles(x, z);
 }
-const photo = createPhoto({ scene, camera, renderer, world, state, bike, mesh: () => bikeMesh, poseBike, setRider, save, mapId: MAP_ID, subjects: photoSubjects, lightAt, shot: seen => questShot(seen), spotted: id => songbirds.spotted(id), kept: p => photographed(state, p.id, p.caption, MAP_ID, bike.x, bike.z),
+const photo = createPhoto({ scene, camera, renderer, world, state, bike, mesh: () => bikeMesh, poseBike, setRider, save, mapId: MAP_ID, subjects: photoSubjects, lightAt, shot: seen => questShot(seen), legends: (seen, thumb, id) => legendShot(seen, thumb, id), spotted: id => songbirds.spotted(id), kept: p => photographed(state, p.id, p.caption, MAP_ID, bike.x, bike.z),
   toast: (...a) => toast(...a), earn: (...a) => earn(...a), credit: () => document.getElementById('credit').textContent,
   live: {                              // the world going on while you walk about with the camera
-    tick(dt, x, z) { const now = performance.now(); critters.frame(dt, now); chickens.frame(dt, now); livestock.frame(dt, now, { x, z }); birdFrame(dt, { position: camera.position }); animals.frame(dt, now); riders.step(dt, { x: bike.x, z: bike.z, v: 0, heading: bike.heading }); drawRiders(dt); trailFx.frame(dt, { x, z }); skyNow(dt, 0); lightAt(x, world.height(x, z), z); },
+    tick(dt, x, z) { const now = performance.now(); critters.frame(dt, now); chickens.frame(dt, now); livestock.frame(dt, now, { x, z }); legends.frame(dt, now, { x, z }); birdFrame(dt, { position: camera.position }); animals.frame(dt, now); riders.step(dt, { x: bike.x, z: bike.z, v: 0, heading: bike.heading }); drawRiders(dt); trailFx.frame(dt, { x, z }); skyNow(dt, 0); lightAt(x, world.height(x, z), z); },
     sky: () => skyNow(0, 0), resume: () => { firstFrame = true; }, scurry: (x, z, yaw) => critters.scurry(x, z, yaw) } });
 window.renderer = renderer; window.songbirds = songbirds; window.party = party; window.simpleRider = simpleRider; window.scene = scene; window.camera = camera; window.animals = animals; window.riders = riders; window.altbike = state; window.photo = photo; window.activities = activities; window.refit = refit; window.workshop = workshop; window.messenger = () => messenger;   // for poking at from the browser console
 
@@ -3605,6 +3671,7 @@ var awardsReady = true;                // var: skyNow can run before this line h
 function awardsNow(dt) {
   if (!awardsReady) return;
   localsNow(dt);
+  legendsNow(dt);
   if (awardLines.length && performance.now() > toastUntil) toast(awardLines.shift(), 3.5);
   markPage(state, MAP_ID, bike.x, bike.z);           // the line on today's page (daybook.js)
   if (pageDue && performance.now() > pageDue && !settings.isOpen() && !workshop.isOpen() && !bigmap.isOpen() && !photo.busy()) { pageDue = 0; dayPage.open(true); }
@@ -4266,7 +4333,8 @@ function offersHere() {
   const crowd = !sprint && v < 1.5 && hangouts.near(bike.x, bike.z, 9);
   if (crowd && !barHere()) add(crowd.kind === 'meet' ? meetups.label() : crowd.kind === 'party' ? `join the party at ${world.BAR.name}` : `hang out at ${crowd.name}`, () => hubMenu(crowd), crowd.kind === 'meet' || crowd.kind === 'party' ? { card: true } : { direct: true });
   if (state.trouble && v < 1.5 && talkTo() < 0) add(`fix the ${troubleName(state.trouble)}`, fixMenu, { card: fixes(state).some(o => o.ok) });
-  if (nearGarage()) add('your shed', () => activities.menu('Your shed', [
+  if (nearGarage()) add(toHang(state).length ? `hang ${legendNames()}` : 'your shed', () => activities.menu('Your shed', [
+    ...(toHang(state).length ? [{ label: `Hang ${legendNames()}`, note: `Up on the wall in a gold frame · ${toHang(state).length * HANG_PAY} caps and a trophy${toHang(state).length > 1 ? ' each' : ''}`, go: hangUp }] : []),
     { label: 'Work on your bikes', note: `The garage (${state.garage?.length ?? 0} kept), the workbench and the parts bin (${binned(state).length} in it)`, go: () => openParts('garage') },
     { label: 'Sit on the couch', note: 'By the fire drum, with the whole bag: a beer and a smoke, rolling one, the stove, coffee from the kitchen; let the evening go; sleep in your own bed', go: activities.home },
   ]), { card: true });
@@ -4566,7 +4634,7 @@ renderer.setAnimationLoop(now => {
   airTime = bike.grounded ? 0 : airTime + dt;
 
   critters.frame(dt, now);
-  chickens.frame(dt, now); livestock.frame(dt, now);
+  chickens.frame(dt, now); livestock.frame(dt, now); legends.frame(dt, now);
   birdFrame(dt, activities.walker());
   animals.frame(dt, now);
   const hole = activities.hole();                       // a rider playing along walks to the hole you're on
