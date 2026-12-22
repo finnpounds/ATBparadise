@@ -3370,7 +3370,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const by = R.riders.find(r => !r.at && !r.broken), st = [by.x + 2, by.z + 1];
   R.hang(by, st);
   for (let i = 0; i < 600; i++) R.step(0.1, me);
-  const stood = by.at && Math.hypot(by.at.walk[0] - st[0], by.at.walk[1] - st[1]) < 0.5 && !R.passing(by.x, by.z, 1);
+  const stood = by.at && Math.hypot(by.at.walk[0] - st[0], by.at.walk[1] - st[1]) < 0.5 && !R.passing(by.x, by.z, 1, r => r === by);   // someone else may ride by just then
   R.join(by, false);
   let gone = false;
   for (let i = 0; i < 300 && !gone; i++) { R.step(0.1, me); gone = !by.at && Number.isFinite(by.x + by.z); }
