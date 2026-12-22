@@ -33,7 +33,7 @@ export function holes() {
     ...COURSES.flatMap(c => c.holes.flatMap(h => [h.tee, h.basket])), ...[RANGE, ...WILD_RANGES].filter(Boolean).map(r => r.mat), ...(world.SIGHTS ?? []).map(s => [s.x, s.z]),
     ...world.STASHES.map(s => [s.x, s.z]), ...(world.BRIDGES ?? []).flatMap(b => [b.a, b.b]), ...(world.FERRIES ?? []).flatMap(f => [f.from, f.to]), ...(world.FAR ?? []).map(f => [f.x, f.z])];
   const kinds = { quarry: 1.5, pond: 1.2, lake: 1.2, river: 1 };
-  const spots = [];
+  const spots = [], kept = KEPT[MAP_ID] ?? [];
   for (const easy of [false, true]) if (!spots.length) for (const body of BODIES) {   // where no bank is quite right (Strade Bianche), a higher or a farther one will do
     if (!kinds[body.kind] || body.area < 1200 || world.WATERS[body.pieces[0].i].tidal) continue;   // not where the tide goes out from under you
     const step = Math.max(6, Math.sqrt(body.area) / 12);
@@ -45,8 +45,9 @@ export function holes() {
         for (carry += len; carry >= step; carry -= step) {
           const k = Math.min(1, Math.max(0, 1 - (carry - step) / len)), mx = p[i] + ex * k, mz = p[i + 1] + ez * k;
           for (const s of [1, -1]) {
-            const h = tryHole(mx, mz, s * -ez / len, s * ex / len, piece.y, busy, near, easy);
-            if (h) spots.push({ ...h, body, wy: piece.y, score: kinds[body.kind] * h.score + (near(KEPT[MAP_ID] ?? [], h.x, h.z, 0.5) ? 1 : 0) });
+            const args = [mx, mz, s * -ez / len, s * ex / len, piece.y, busy, near], old = kept.length && tryHole(...args, true), was = old && near(kept, old.x, old.z, 0.5);
+            const h = was ? old : tryHole(...args, easy);
+            if (h) spots.push({ ...h, body, wy: piece.y, score: kinds[body.kind] * h.score + (was ? 1 : 0) });
           }
         }
       }
