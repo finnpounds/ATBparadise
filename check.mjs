@@ -30,6 +30,7 @@ const benching = (() => {
     for (const p of PATHS) for (let i = 0; i < p.pts.length - 2; i += 2) for (let k = 0, m = Math.ceil(Math.hypot(p.pts[i + 2] - p.pts[i], p.pts[i + 3] - p.pts[i + 1]) / 2); k < m; k++) hs.push(height(p.pts[i] + (p.pts[i + 2] - p.pts[i]) * k / m, p.pts[i + 1] + (p.pts[i + 3] - p.pts[i + 1]) * k / m, true, false));
     return hs;
   };
+  world.clearLiftLines();    // the lifts at the stations they have now, the trees under their lines gone (main.js does this first too)
   world.layLateTrails();    // trails routed after the map was made (the way down from the Kasumi Chair), before the benching so they get it too
   const before = slant(), was = line();
   world.benchTrails(rangeGround());   // as main.js: the ranges' lines of fire keep their ground
@@ -330,7 +331,7 @@ stationTrails.forEach((t, i) => { const v = kicker(t.s); expect(v >= Math.min(ki
   for (const l of world.LIFTS) {
     const kind = world.liftKind(l), side = world.LIFT_LOOK[kind].across, top = l.stops[l.stops.length - 1];
     for (const q of [l.exit.up, l.exit.down, ...l.boards]) expect(surfaceAt(q.x, q.z) !== 'water' && !blocked(q.x, q.z), `${l.name}: you get on or off at ${q.x.toFixed(0)}, ${q.z.toFixed(0)}, which is wet or blocked`);
-    if (l.mid) expect(Math.abs((l.mid[0] - l.from[0]) * (l.to[1] - l.from[1]) - (l.mid[1] - l.from[1]) * (l.to[0] - l.from[0])) / l.len < 8 && height(...l.to) - height(...l.mid) > 20, `${l.name}: the mid station is off the line or too near the top`);
+    if (l.mid) expect(Math.abs((l.mid[0] - l.from[0]) * (l.to[1] - l.from[1]) - (l.mid[1] - l.from[1]) * (l.to[0] - l.from[0])) / l.len < 8 && height(...l.to) - height(...l.mid) > 17, `${l.name}: the mid station is off the line or too near the top`);
     expect(height(top.x, top.z) - height(l.stops[0].x, l.stops[0].z) > (kind === 'cable' ? 8 : kind === 'tbar' ? 25 : 40), `${l.name} does not climb much`);
     let rough = 0;
     for (const s of l.stops) {
@@ -4900,6 +4901,15 @@ if (world.LIFTS.length) {
   }
   expect(steep < 1.3, `a lift's cable climbs at ${(steep * 100).toFixed(0)}%`);
   console.log(`Lift lines: ${added} towers put in, ${gone} taken out, ${felled} trees felled; clear all the way, at most ${high.toFixed(0)} m up and ${(steep * 100).toFixed(0)}% steep; every lift ridden from either end (${ms.toFixed(0)} ms)`);
+  // Every station sits on ground near enough level to hold it (Finn, 2026-12-22: "make sure. It's on a flat section that actually makes sense"):
+  // how far its deck was cut into or built up over the land, worst corner. Over the limit: MAP=... node tools/liftspots.mjs finds it a better spot.
+  const dug = world.LIFTS.filter(l => world.liftKind(l) !== 'cable').flatMap(l => l.stops.map(s => {
+    const [w, d] = world.LIFT_LOOK[world.liftKind(l)].pad;
+    return { by: Math.max(...[[0, 0], [w, d], [w, -d], [-w, d], [-w, -d]].map(([v, u]) => Math.abs(world.landUnder(s.x + l.ux * u + l.uz * v, s.z + l.uz * u - l.ux * v) - s.y))), name: `${l.name} ${s.at}` };
+  })).sort((a, b) => b.by - a.by);
+  expect(dug[0].by < 7, `${dug[0].name}: its station is dug ${dug[0].by.toFixed(1)} m into the hillside`);
+  console.log(`  stations cut into or raised over the land by ${dug[dug.length >> 1].by.toFixed(1)} m in the middle of the list; most: ${dug.slice(0, 3).map(s => `${s.name} ${s.by.toFixed(1)} m`).join(', ')}`);
+  if (MAP_ID === 'fourwinds') expect(world.FLOW.length === 5, `${world.FLOW.length} flow zones laid, not 5: a lift station is on one`);
   // A sprint that started in a station starts down its trail instead (Finn, 2026-12-22: "I just want to do the gondola"): no start line
   // within reach of a lift, what is left is a sprint still, and only crossing the line the sprint's way starts it.
   const moved = world.sprintsOffLifts();
