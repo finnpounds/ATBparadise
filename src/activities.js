@@ -20,6 +20,9 @@ import { profile, mate, level, levelName, LEVELS, FRIEND, GOOD, BEST, bond, stoc
 import { roomOf } from './unlimited.js';
 import { caps, glide, legend } from './pad.js';
 import * as KD from './kendama.js';
+import { createFilmGame } from './filmgame.js';
+import { VIDEO, videosOf, videoOf, theirVideo } from './filming.js';
+import { kenParts, kenPose, kenEvent, poseKen, hangString, stringMesh, newRope } from './kenMesh.js';
 import { PARTS } from './catalogue.js';
 import { createFishing } from './angling.js';
 import { createParaglide } from './paraglide.js';
@@ -46,6 +49,7 @@ import { buildSights } from './sightMesh.js';
 import { millWorks } from './machines.js';
 import { doorAt, isOpen } from './mainstreet.js';
 import { VIEWS } from './viewpoints.js';
+import { DRAWS } from './drawbridges.js';
 import { BEERS, SMOKES, SNACKS, COFFEES, HOUSE_BEER, HOUSE_SMOKE, sipsOf, lightWord, STORE as COUNTER, AISLES, JOINT_G, BOWL_G, GROW_G, pantry, addBeer, addSmoke, kinds, count, openSnack, bite as takeBite, openCoffee, sipCoffee, meals, canCook, cook, cookTime, canRoll, spliffTobacco, addWeed, strainOf, roll as rollUp, rollTime, grams } from './snacks.js';
 import { did } from './awards.js';
 import { fixed } from './repairs.js';
@@ -65,7 +69,7 @@ export function kendamaDone(state) {
 }
 // Each dominoes table has its regular (TABLES in venues.js): Dot at the café.
 
-export function createActivities({ talked = () => {}, sat = () => {}, dares, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, chart, take, openShed = () => {}, phone, mail, boatOffer, fell = () => false, water = null, drawBike = () => {}, sky }) {
+export function createActivities({ renderer, talked = () => {}, sat = () => {}, dares, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, chart, take, openShed = () => {}, phone, mail, boatOffer, fell = () => false, water = null, drawBike = () => {}, sky }) {
   // What can be in the hand (snacks.js): a beer, a smoke (a cigarette, a rollie, a joint or a bowl), a snack, a coffee to go.
   // Each has what is left of the open one (0 to 1) in its own place on the save.
   const HANDS = ['beer', 'smoke', 'snack', 'coffee'];
@@ -270,29 +274,16 @@ export function createActivities({ talked = () => {}, sat = () => {}, dares, rid
   arm.add(putter);
   const golfBall = put(new THREE.SphereGeometry(BALL_R, 12, 8), 0xffffff, 0, 0, 0);
   golfBall.visible = false;
-  // The kendama, at real size, in the hand's frame (kendama.js): the ken spike up with the hand at 0, the
-  // sarado across it 5 cm up (big cup to the left), the base cup at the bottom; the tama with its hole.
+  // The kendama (kenMesh.js).
   const kd = new THREE.Group(), kenG = new THREE.Group(), tamaG = new THREE.Group();
-  const WOOD = 0xd8b98a, INSIDE = 0x6b4f33;
-  put(new THREE.CylinderGeometry(0.013, 0.012, 0.13, 10), WOOD, 0, -0.015, 0, kenG);                          // handle
-  put(new THREE.CylinderGeometry(0.017, 0.017, 0.095, 10).rotateZ(Math.PI / 2), WOOD, -0.0025, KD.TIE, 0, kenG);   // sarado
-  put(new THREE.CylinderGeometry(0.025, 0.019, 0.018, 12).rotateZ(Math.PI / 2), WOOD, -0.052, 0.05, 0, kenG);  // big cup
-  put(new THREE.CircleGeometry(0.02, 12).rotateY(-Math.PI / 2), INSIDE, -0.0615, 0.05, 0, kenG);
-  put(new THREE.CylinderGeometry(0.019, 0.021, 0.016, 12).rotateZ(-Math.PI / 2), WOOD, 0.046, 0.05, 0, kenG);   // small cup
-  put(new THREE.CircleGeometry(0.015, 12).rotateY(Math.PI / 2), INSIDE, 0.0545, 0.05, 0, kenG);
-  put(new THREE.ConeGeometry(0.011, 0.1, 10), WOOD, 0, 0.115, 0, kenG);                                        // spike
-  put(new THREE.CylinderGeometry(0.016, 0.022, 0.02, 12), WOOD, 0, -0.088, 0, kenG);                           // base cup
-  put(new THREE.CircleGeometry(0.013, 12).rotateX(Math.PI / 2), INSIDE, 0, -0.0985, 0, kenG);
-  put(new THREE.SphereGeometry(0.03, 16, 12), 0xc23a3a, 0, 0, 0, tamaG);
-  put(new THREE.CylinderGeometry(0.009, 0.009, 0.004, 10), 0x1b1b1b, 0, -0.0285, 0, tamaG);                    // the hole, down when it is not turned
-  const stringLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([...Array(14)].map(() => new THREE.Vector3())), new THREE.LineBasicMaterial({ color: 0xf1efe8 }));
-  stringLine.frustumCulled = false;
+  kenParts(put, kenG, tamaG);
+  const stringLine = stringMesh();
   // A ring round the cup or spike being aimed at: faint while it is picked, bright green once the tama can be met.
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.034, 0.042, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, depthTest: false, side: THREE.DoubleSide }));
   ring.renderOrder = 5;
   // Wood dust thrown up by a catch.
   const dust = [...Array(10)].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.006, 5, 4), new THREE.MeshBasicMaterial({ color: 0xe9dcc0, transparent: true })); m.visible = false; m.userData.v = new THREE.Vector3(); return m; });
-  const rope = [...Array(14)].map(() => ({ p: new THREE.Vector3(), o: new THREE.Vector3() }));   // the string, as points that fall and are held apart
+  const rope = newRope();
   // Your right hand and forearm, seen from your own eyes while you play.
   const fist = put(new THREE.SphereGeometry(0.03, 10, 8).scale(1.1, 1.25, 1), 0xd9a47a, 0, 0, 0);
   const forearm = put(new THREE.CylinderGeometry(0.026, 0.034, 1, 8), 0x2f6fa8, 0, 0, 0);
@@ -355,8 +346,14 @@ export function createActivities({ talked = () => {}, sat = () => {}, dares, rid
   put(new THREE.CylinderGeometry(0.016, 0.019, 0.5, 6), 0x9a6b3a, 0, -0.62, 0.2, axe).rotation.x = Math.PI / 2;
   put(new THREE.BoxGeometry(0.03, 0.06, 0.13), 0x2b2b2b, 0, -0.62, 0.42, axe);
   put(new THREE.BoxGeometry(0.031, 0.075, 0.025), 0xc8ccd2, 0, -0.66, 0.42, axe);
-  saw.visible = mcleod.visible = hammer.visible = axe.visible = false;
-  arm.add(saw, mcleod, hammer, axe);
+  // The wrench, for a stuck drawbridge: a long bright handle and its jaws.
+  const wrench = new THREE.Group();
+  put(new THREE.BoxGeometry(0.022, 0.045, 0.42), 0xb9bec5, 0, -0.62, 0.16, wrench);
+  put(new THREE.BoxGeometry(0.03, 0.12, 0.09), 0xb9bec5, 0, -0.62, 0.4, wrench);
+  put(new THREE.BoxGeometry(0.028, 0.03, 0.08), 0x9aa0a6, 0, -0.565, 0.47, wrench);
+  put(new THREE.BoxGeometry(0.028, 0.03, 0.08), 0x9aa0a6, 0, -0.665, 0.47, wrench);
+  saw.visible = mcleod.visible = hammer.visible = wrench.visible = axe.visible = false;
+  arm.add(saw, mcleod, hammer, axe, wrench);
   // Wood chips flying off the trunk at each blow of the axe.
   const chips = [...Array(6)].map(() => { const c = put(new THREE.BoxGeometry(0.05, 0.015, 0.03), 0xe8d5a8, 0, 0, 0); c.visible = false; c.castShadow = false; return c; });
   // What each hand holds to drink, smoke or eat (handheld.js, for everyone), a lighter for the other hand, and the smoke.
@@ -636,6 +633,7 @@ export function createActivities({ talked = () => {}, sat = () => {}, dares, rid
         grip.position.copy(hand).add(V(T.hand * 0.09, 0.015, 0.03));
         grip.rotation.set(0, 0, -T.bank * T.hand);
       }
+      if (o.hands?.[s > 0 ? 1 : 0]) hand = V(...o.hands[s > 0 ? 1 : 0]);       // where the film being watched has it (filmgame.js)
       const elbow = joint(shoulder, hand, UPPER * k, FORE * k, V(s * (0.6 + 0.6 * work), -0.5, -0.7 + 0.6 * work));
       bone2(L.arm, shoulder, elbow, hand);
       L.elbow.position.copy(elbow);
@@ -1021,6 +1019,7 @@ export function createActivities({ talked = () => {}, sat = () => {}, dares, rid
     const rides = askRides(r), list = (a, n = 3) => a.slice(0, n).join(', ') + (a.length > n ? ' and more' : '');
     if (rides.length) opts.push({ label: 'Go for a ride', note: rides.map(o => o.short ?? o.label).join(', '), go: () => sub(`Where to with ${r.name}?`, rides) });
     opts.push({ label: 'Shoot cans', note: `${MATCH_SHOTS} shots each, ${r.name} first, most cans down wins · your ${sling().name}`, go: () => { done(); canMatch(v); } });
+    opts.push({ label: 'Film some kendama', note: `You film ${r.name}, or they film you, and watch it back`, go: () => { done(); filmCard(r, null); } });
     if (mine.length) opts.push({ label: 'Offer them something', note: `You have ${list(yours(state).map(said))}`, go: () => sub(`Offer ${r.name}…`, mine) });
     if (theirs.length) opts.push({ label: 'Ask what they have', note: list(theirs.map(o => o.label.toLowerCase()), 4), go: () => sub(`Ask ${r.name} for…`, theirs) });
     opts.unshift(talking);
@@ -1109,6 +1108,7 @@ export function createActivities({ talked = () => {}, sat = () => {}, dares, rid
     if (versus?.kind === 'hang' && (mode?.kind === 'foot' || (!versus.foot && (mode?.kind === 'menu' || mode?.kind === 'break')))) forfeit();   // done hanging out: they ride on (on foot, a card closed keeps the hang)
     const seatWas = afoot && mode?.kind === 'menu' ? mode.seat : null;
     if (mode?.kind === 'shoot') endShooting();
+    if (mode?.kind === 'film' || mode?.filmed) film.stop();
     if (mode?.kind === 'kendama') { camera.fov = 58; camera.updateProjectionMatrix(); }
     if (mode?.kind === 'fish') fishing.stop();
     if (mode?.kind === 'club') gunClub.stop();
@@ -1117,7 +1117,7 @@ export function createActivities({ talked = () => {}, sat = () => {}, dares, rid
     if (mode?.kind === 'golf') { putter.visible = golfBall.visible = golfArrow.visible = false; swingEl.style.display = 'none'; held.visible = true; arm.rotation.set(0, 0, 0); camera.fov = 58; camera.updateProjectionMatrix(); }
     chairG.visible = false;
     tools.visible = false;
-    me.visible = discMesh.visible = stoneMesh.visible = beam.visible = spit.visible = stove.visible = kd.visible = saw.visible = mcleod.visible = hammer.visible = axe.visible = false;
+    me.visible = discMesh.visible = stoneMesh.visible = beam.visible = spit.visible = stove.visible = kd.visible = saw.visible = mcleod.visible = hammer.visible = axe.visible = wrench.visible = false;
     if (mode?.kind === 'work') { arm.rotation.set(0, 0, 0); held.visible = true; bar.style.display = 'none'; }
     for (const sh of Object.values(shelters)) sh.visible = false;
     bedroll.visible = false;
@@ -1828,7 +1828,7 @@ export function createActivities({ talked = () => {}, sat = () => {}, dares, rid
   let mouseDX = 0, mouseDY = 0, mouseHeld = false;
   // On foot too (2026-12-20, Finn: "just walk around like a third-person game"): click the view and the mouse looks round, as
   // in Minecraft; a click then uses what is in hand. Esc lets the mouse go (the browser's own).
-  const mouseMode = () => ['shoot', 'club', 'paint', 'break', 'brew'].includes(mode?.kind) || (mode?.kind === 'camp' && !mode.home && !mode.sleep) || (mode?.kind === 'foot' && !mode.bag);
+  const mouseMode = () => ['shoot', 'club', 'paint', 'film', 'break', 'brew'].includes(mode?.kind) || (mode?.kind === 'camp' && !mode.home && !mode.sleep) || (mode?.kind === 'foot' && !mode.bag);
   addEventListener('mousemove', e => {   // a jump of hundreds of pixels comes with taking the lock in some browsers: not a real move
     if (mouseMode() && document.pointerLockElement && Math.abs(e.movementX) + Math.abs(e.movementY) < 200) { mouseDX += e.movementX; mouseDY += e.movementY; }
   });
@@ -2369,7 +2369,7 @@ export function createActivities({ talked = () => {}, sat = () => {}, dares, rid
     getOff('work', { job, J, strokes: 0, t: 0, swing: 0, gap: 0, progress, finished });
     if (job.stand) stand(...job.stand); else stand(jx + Math.sin(away) * off, jz + Math.cos(away) * off, away + Math.PI);
     held.visible = false;
-    saw.visible = J.tool === 'saw'; mcleod.visible = J.tool === 'mcleod'; hammer.visible = J.tool === 'hammer'; axe.visible = J.tool === 'axe';
+    saw.visible = J.tool === 'saw'; mcleod.visible = J.tool === 'mcleod'; hammer.visible = J.tool === 'hammer'; axe.visible = J.tool === 'axe'; wrench.visible = J.tool === 'wrench';
     bar.style.display = 'block';
     fill.style.width = '0%';
   }
@@ -2379,7 +2379,7 @@ export function createActivities({ talked = () => {}, sat = () => {}, dares, rid
     m.t += dt; m.gap -= dt;
     if (m.strokes < m.J.strokes && ((press && m.swing <= 0.12) || (aim.a && !press && m.gap <= 0 && m.swing <= 0))) {   // a tap is a quick stroke; held, one every 0.45 s
       m.strokes++; m.swing = 0.3; m.gap = 0.45;
-      if (m.J.tool === 'saw') sound.saw?.(m.strokes % 2); else if (m.J.tool === 'axe' || m.J.tool === 'hammer') sound.axe?.(); else if (m.J.tool === 'hand') sound.footstep?.('leaves'); else if (m.job.kind === 'mud') sound.stone?.(); else sound.chop?.();
+      if (m.J.tool === 'saw') sound.saw?.(m.strokes % 2); else if (m.J.tool === 'axe' || m.J.tool === 'hammer') sound.axe?.(); else if (m.J.tool === 'wrench') sound.ratchet?.(); else if (m.J.tool === 'hand') sound.footstep?.('leaves'); else if (m.job.kind === 'mud') sound.stone?.(); else sound.chop?.();
       m.progress?.(m.job, m.strokes / m.J.strokes);
     }
     m.swing = Math.max(0, m.swing - dt);
@@ -2406,7 +2406,7 @@ export function createActivities({ talked = () => {}, sat = () => {}, dares, rid
   // The start card for a job: the tool's name and what it pays, or where to get the tool.
   function offerWork(job, has, hooks) {
     const J = job.J ?? JOBS[job.kind], T = TOOLS[J.tool], what = J.verb[0].toUpperCase() + J.verb.slice(1);
-    openMenu(job.kind === 'bridge' ? `Mend the bridge: ${job.trail}` : `${what}${job.trail ? ` on ${job.trail}` : ''}`, has
+    openMenu(job.kind === 'bridge' ? `Mend the bridge: ${job.trail}` : job.kind === 'draw' ? `Free the drawbridge: ${job.trail}` : `${what}${job.trail ? ` on ${job.trail}` : ''}`, has
       ? [{ label: `${what} with the ${T.name.split(' ').slice(-2).join(' ')}`, note: `${J.strokes} strokes: tap or hold ${'✕ or Space'} · +${J.pay} caps`, go: () => startWork(job, hooks) }]
       : [{ label: `It needs a ${T.name}`, note: `${T.price} caps at any workshop, with the supplies. ${T.note}.`, go: getOn }]);
   }
@@ -2904,14 +2904,14 @@ export function createActivities({ talked = () => {}, sat = () => {}, dares, rid
 
   // ---- Kendama: the rules are in kendama.js; this draws them, reads the buttons and keeps the score. ----
   let kdm = null;
-  const KQ = new THREE.Quaternion(), kq = new THREE.Quaternion(), kq2 = new THREE.Quaternion(), kM = new THREE.Matrix4();
+  const KQ = new THREE.Quaternion();
   // At the bench by the water, or anywhere you get off the bike (at: { x, z, facing }): you carry one.
-  function startKendama(at = KENDAMA) {
+  function startKendama(at = KENDAMA, filmed = null) {
     const { x, z, facing } = at;
     kendamaDone(state);
     state.kendamaBest ??= { line: 0, mosh: 0 };
     kdm = window.kendama = KD.createKendama();   // window: for poking at from the browser console
-    getOff('kendama', { said: '', saidT: 0, sink: 0, lift: 0, pause: 0, shake: 0, pop: '', popT: 0, rope: false, q: null, hx: 0, hz: 0, dy: 0, camUp: 0, facing, holdY: 0, handOff: new THREE.Vector3(), swapT: 0, lastTama: null, lastKenHold: null, lastH: null, face: -Math.PI / 2, rock: 0, kx: 0, kz: 0 });
+    getOff('kendama', { ...kenPose(), said: '', saidT: 0, pause: 0, shake: 0, pop: '', popT: 0, camUp: 0, facing, filmed });
     stand(x, z, facing);
     me.visible = false;                            // first person: just your hand and forearm
     kd.visible = true;
@@ -2937,11 +2937,13 @@ export function createActivities({ talked = () => {}, sat = () => {}, dares, rid
     // A catch holds everything still for a moment (the input is still read, so a press is not lost).
     const stepDt = mode.pause > 0 ? 0 : dt;
     mode.pause -= dt;
-    for (const e of mode.friends ? friendDama(dt, stepDt, aim) : k.step(stepDt, { x: aim.x, y: aim.y, toss: !!aim.held, flip: !!aim.style, alt: !!aim.b })) {
+    const events = mode.friends ? friendDama(dt, stepDt, aim) : k.step(stepDt, { x: aim.x, y: aim.y, toss: !!aim.held, flip: !!aim.style, alt: !!aim.b });
+    for (const e of events) {
+      kenEvent(e, k, mode);
       if (e.type === 'land') {
         const spot = KD.STATES[k.state].spot ?? KD.STATES[k.state].pose;
         if (spot === 'spike' || spot === 'airplane') sound.tock(); else sound.clack({ big: 0.85, small: 1.25, base: 1, lighthouse: 0.9, lunar: 1.1, inward: 1.1, stilt: 1.2, bird: 1.2, lbird: 1.3, handle: 1.05 }[spot] ?? 1);
-        mode.pause = 0.06; mode.sink = 1; puff = true;
+        mode.pause = 0.06; puff = true;
         if (e.called) { pop(`${e.name}! Called it, +${e.pts}`, 1.4, '#4ade80'); sound.go(); }
         else if (e.flips || e.juggles || e.swap || /flip|turn|whirlwind|jumping|barrel|shove|valley/i.test(e.name)) pop(e.name + '!', 1.2, '#facc15');
         else if (k.line.length > 1) pop(`${e.name} ×${k.line.length}`, 0.9);
@@ -2951,16 +2953,12 @@ export function createActivities({ talked = () => {}, sat = () => {}, dares, rid
         if (!mode.watch) did('kendama');                             // awards.js
         for (const g of e.goals ?? []) goal(g, KD.GOALS.find(x => x[0] === g)?.[1] ?? g);
         if (e.kinds >= 5) goal('free5', 'Five different moves in one line');
-      } else if (e.type === 'pop') { mode.lift = 1; mode.dy = mode.tamaY != null ? mode.tamaY - k.y : 0; }
-      else if (e.type === 'juggle') { sound.clack(1.4); mode.lift = 1; mode.dy = 0; kSay(e.n > 1 ? `Juggle ×${e.n}` : 'Juggle', 0.8); }
+      } else if (e.type === 'juggle') { sound.clack(1.4); kSay(e.n > 1 ? `Juggle ×${e.n}` : 'Juggle', 0.8); }
       else if (e.type === 'swap') {
-        // The hand goes to the part it catches: it starts where that part was and eases back in front of you.
-        sound.tock(); mode.lift = 1; mode.swapT = 0.18; mode.dy = 0; mode.hx = mode.hz = 0;
-        const was = e.to === 'tama' ? mode.lastTama : mode.lastKenHold;
-        if (was && mode.lastH) mode.handOff.copy(was).sub(mode.lastH).add(mode.handOff);
+        sound.tock();
         kSay(e.to === 'tama' ? (e.atRest ? 'Toss' : 'Swap') : (e.atRest ? 'Trade' : 'Swap'), 0.8);
       }
-      else if (e.type === 'miss') { sound.bonk(); kSay(`Missed: ${e.why}`, 1.6); mode.shake = 0.25; mode.dy = 0; }
+      else if (e.type === 'miss') { sound.bonk(); kSay(`Missed: ${e.why}`, 1.6); mode.shake = 0.25; }
       else if (e.type === 'line') { sound.go(); kSay(`${e.name}!`, 2.2); pop(`${e.name}!`, 1.8, '#facc15'); goal(e.id, e.name); }
       else if (e.type === 'mosh') {
         mode.moshMost = Math.max(mode.moshMost ?? 0, e.n);
@@ -2976,104 +2974,14 @@ export function createActivities({ talked = () => {}, sat = () => {}, dares, rid
         : e.state === 'sara_grip' ? 'Sara grip: held by the sarado, spike down. Toss for the base cup, tip forward for the big cup, back for the small' : 'Ken grip', 3);
     }
 
-    // Your eyes, and your hand in front of your chest. It jumps up a little as it tosses and gives as it catches.
-    const f = mode.facing, R = new THREE.Vector3(-Math.cos(f), 0, Math.sin(f)), F = new THREE.Vector3(Math.sin(f), 0, Math.cos(f)), U = new THREE.Vector3(0, 1, 0);   // R: your right (at facing 0 you look along +z, and your right is -x)
+    // Your hand in front of your chest, and what is in it and over it.
+    const f = mode.facing;
     me.position.y = ground(me.position.x, me.position.z);
     me.rotation.y = f;
-    const hf = (v, [r, u, fw]) => v.clone().addScaledVector(R, r).addScaledVector(U, u).addScaledVector(F, fw);   // a point in the hand's frame
-    const H0 = hf(me.position, [0.14, 1.3, 0.44]);
-    mode.sink = Math.max(0, mode.sink - dt / 0.25);
-    mode.lift = Math.max(0, mode.lift - dt / 0.18);
-    mode.handOff.multiplyScalar(Math.exp(-11 * dt));
-    // On a stall the stick rocks your hand a little under it.
-    mode.rock += ((KD.STATES[k.state].balance && k.phase === 'rest' && !k.stale ? 0.03 * aim.x : 0) - mode.rock) * Math.min(1, 10 * dt);
-    const H = hf(H0, [mode.rock, 0.03 * Math.sin(Math.PI * mode.lift) - 0.03 * Math.sin(Math.PI * (1 - mode.sink)) * (mode.sink > 0), 0]).add(mode.handOff);
-    const st = KD.STATES[k.state], flying = k.phase === 'fly', tamaHeld = st.grip === 'tama';
-    mode.swapT = Math.max(0, mode.swapT - dt);
-    // How the ken is turned: its own axes, given in the hand's frame, as a rotation in the world.
-    const basisQ = (b, out) => out.setFromRotationMatrix(kM.makeBasis(hf(new THREE.Vector3(), b.x), hf(new THREE.Vector3(), b.y), hf(new THREE.Vector3(), b.z)));
-    const ease = t => t * t * (3 - 2 * t);
-    let kenAt, tamaAt;
-    if (!tamaHeld) {
-      // Ken or sara grip: the wrist turns the ken the way the rules have it, and a kenflip spins it over the hand.
-      // Big cup to small cup is the fist rolled half a turn about the forearm, like punching out (Finn, 2026-12-21),
-      // the spike coming up and over to point left; the other turns go the shortest way.
-      const pair = new Set([k.prev, k.pose]);
-      if (pair.has('big') && pair.has('small') && k.prev !== k.pose) {
-        basisQ(KD.POSES.big, kq);
-        const axis = hf(new THREE.Vector3(), KD.FOREARM).normalize();
-        const t = ease(k.poseT), a = k.pose === 'small' ? t : 1 - t;
-        // Which way round: the one that lifts the spike on the way over.
-        const sgn = new THREE.Vector3(0, 1, 0).applyQuaternion(kq.clone().premultiply(kq2.setFromAxisAngle(axis, Math.PI / 2))).dot(U) >= 0 ? 1 : -1;
-        kq.premultiply(kq2.setFromAxisAngle(axis, sgn * Math.PI * a));
-      } else {
-        basisQ(KD.POSES[k.prev], kq); basisQ(KD.POSES[k.pose], kq2);
-        kq.slerp(kq2, ease(k.poseT));
-      }
-      if (k.flip > 0 || k.flipT > 0) kq.premultiply(kq2.setFromAxisAngle(R, 2 * Math.PI * k.flipT));
-      if (st.balance && !flying) kq.premultiply(kq2.setFromAxisAngle(F, k.lean));   // a bird or a handlestall, rocking
-      if (!mode.q) mode.q = kq.clone();
-      mode.q.slerp(kq, 1 - Math.exp(-(mode.swapT > 0 ? 18 : 30) * dt));
-      // Where the hand holds it: the handle's end in ken grip, the sarado in sara grip.
-      mode.holdY += (KD.POSES[k.pose].hold[1] - mode.holdY) * Math.min(1, 14 * dt);
-      kenAt = H.clone().sub(new THREE.Vector3(0, mode.holdY, 0).applyQuaternion(mode.q));
-      const target = KD.POSES[k.pose], spotNow = new THREE.Vector3(...target.local).applyQuaternion(mode.q).add(kenAt).sub(H);
-      if (flying) {
-        // In the air the tama goes up and down; across, it drifts over the cup or spike coming up under it.
-        const along = (v, d) => v.dot(d);
-        mode.hx += (along(spotNow, R) - mode.hx) * Math.min(1, 8 * dt);
-        mode.hz += (along(spotNow, F) - mode.hz) * Math.min(1, 8 * dt);
-        mode.dy *= Math.exp(-10 * dt);
-        tamaAt = hf(H, [mode.hx, k.y + mode.dy, mode.hz]);
-      } else if (st.pose) tamaAt = kenAt.clone().add(new THREE.Vector3(...KD.POSES[st.pose].local).applyQuaternion(mode.q));
-      else {
-        const tie = kenAt.clone().add(new THREE.Vector3(0, KD.TIE, 0).applyQuaternion(mode.q));
-        tamaAt = tie.clone().addScaledVector(R, Math.sin(k.swing) * KD.STRING).addScaledVector(U, -Math.cos(k.swing) * KD.STRING);
-      }
-      if (!flying) { const d = tamaAt.clone().sub(H); mode.hx = d.dot(R); mode.hz = d.dot(F); }
-      tamaG.position.copy(tamaAt);
-      if (flying) tamaG.quaternion.setFromAxisAngle(R, -2 * Math.PI * k.tilt);
-      else if (st.pose) tamaG.quaternion.copy(mode.q);
-      else tamaG.quaternion.setFromAxisAngle(F, -k.swing);
-    } else {
-      // Tama grip: the tama is held hole up, and the ken flies over it.
-      tamaAt = H;
-      tamaG.position.copy(H);
-      tamaG.quaternion.setFromAxisAngle(F, Math.PI);
-      // The ken from the inside out: rolled about its own length (a barrel roll, or a tre flip's half of one), tipped over
-      // end to end about R, turned flat about U (which way it faces, and a tre flip's shove-it), and leaning on a stall.
-      const on = KD.KEN_SPOTS[KD.STATES[flying ? k.dest : k.state].spot], whole = 2 * Math.PI * (flying ? k.spun : 0);
-      const face = on?.face ?? KD.KEN_SPOTS.lighthouse.face;
-      mode.face += Math.atan2(Math.sin(face - mode.face), Math.cos(face - mode.face)) * Math.min(1, 14 * dt);
-      const hang = !flying && !on;
-      basisQ(KD.POSES.spike, kq);
-      if (k.trick !== 'flip') kq.multiply(kq2.setFromAxisAngle(new THREE.Vector3(0, 1, 0), whole));
-      kq.premultiply(kq2.setFromAxisAngle(R, 2 * Math.PI * (hang ? 0 : k.tilt)));
-      kq.premultiply(kq2.setFromAxisAngle(U, mode.face + (k.trick === 'tre' ? whole : 0)));
-      if (!flying) kq.premultiply(kq2.setFromAxisAngle(F, hang ? k.swing : k.lean));
-      if (hang) kenAt = H.clone().addScaledVector(R, Math.sin(k.swing) * KD.STRING).addScaledVector(U, -Math.cos(k.swing) * KD.STRING - KD.TIE);
-      else {
-        // Where it sits against the tama once it is down; in the air it drifts over that as it falls.
-        const rest = new THREE.Vector3(...on.local).applyQuaternion(kq).negate();
-        if (flying) {
-          const end = new THREE.Vector3(...on.local).applyQuaternion(basisQ(KD.POSES.spike, kq2)).applyAxisAngle(R, 2 * Math.PI * on.hole).applyAxisAngle(U, on.face).negate();
-          mode.kx += (end.dot(R) - mode.kx) * Math.min(1, 9 * dt); mode.kz += (end.dot(F) - mode.kz) * Math.min(1, 9 * dt);
-          kenAt = hf(H, [mode.kx, k.y, mode.kz]);
-        } else kenAt = H.clone().add(rest);
-      }
-      if (mode.swapT > 0 && mode.q) mode.q.slerp(kq, 1 - Math.exp(-18 * dt)); else mode.q = kq.clone();
-      if (!flying) { const d = kenAt.clone().sub(H); mode.kx = d.dot(R); mode.kz = d.dot(F); }
-      mode.hx = mode.hz = 0;
-    }
-    if (!tamaHeld) mode.kx = mode.kz = 0;
-    mode.tamaY = tamaAt.clone().sub(H).dot(U);
-    kenG.position.copy(kenAt);
-    kenG.quaternion.copy(mode.q);
-    const tie = kenAt.clone().add(new THREE.Vector3(0, KD.TIE, 0).applyQuaternion(mode.q));
-    // Your fist round the handle (or round the tama), and the forearm back to the elbow, out of sight.
-    const fistAt = tamaHeld ? hf(H, [0, -0.04, 0]) : kenAt.clone().add(new THREE.Vector3(0, mode.holdY - 0.035 * (1 - mode.holdY / KD.TIE), 0).applyQuaternion(mode.q));
-    mode.lastTama = tamaAt.clone(); mode.lastH = H.clone();
-    mode.lastKenHold = tamaHeld ? kenAt.clone() : null;
+    const K = poseKen(k, mode, me.position, f, dt, { x: aim.x }), { R, U, hf, H0, H, st, flying, tamaHeld, kenAt, tamaAt, tie, fist: fistAt } = K;
+    kenG.position.copy(kenAt); kenG.quaternion.copy(K.kenQ);
+    tamaG.position.copy(tamaAt); tamaG.quaternion.copy(K.tamaQ);
+    // Your fist, and the forearm back to the elbow, out of sight.
     fist.position.copy(fistAt);
     fist.quaternion.copy(tamaHeld ? KQ.identity() : mode.q);
     const elbow = hf(fistAt, [0.2, -0.24, -0.3]), arm2 = fistAt.clone().sub(elbow);
@@ -3081,23 +2989,8 @@ export function createActivities({ talked = () => {}, sat = () => {}, dares, rid
     forearm.scale.set(1, arm2.length(), 1);
     forearm.quaternion.setFromUnitVectors(U, arm2.normalize());
 
-    // The string: points that fall and swing, held no further apart than their share of its length.
-    const pts = stringLine.geometry.attributes.position, seg = KD.STRING / (rope.length - 1), h = Math.min(dt, 1 / 30);
-    if (!mode.rope) { rope.forEach((r, i) => { r.p.copy(tie).lerp(tamaAt, i / (rope.length - 1)); r.o.copy(r.p); }); mode.rope = true; }
-    for (const r of rope) { const v = r.p.clone().sub(r.o).multiplyScalar(0.985); r.o.copy(r.p); r.p.add(v); r.p.y -= 9.8 * h * h; }
-    for (let it = 0; it < 12; it++) {
-      rope[0].p.copy(tie); rope.at(-1).p.copy(tamaAt);
-      for (let i = 1; i < rope.length; i++) {
-        const a = rope[i - 1].p, b = rope[i].p, d = b.clone().sub(a), len = d.length();
-        if (len <= seg) continue;                 // slack: a string pushes nothing apart
-        const fix = d.multiplyScalar((len - seg) / len / 2);
-        if (i > 1) a.add(fix); if (i < rope.length - 1) b.sub(fix); else a.add(fix);
-      }
-    }
-    rope[0].p.copy(tie); rope.at(-1).p.copy(tamaAt);
-    rope.forEach((r, i) => pts.setXYZ(i, r.p.x, r.p.y, r.p.z));
-    pts.needsUpdate = true;
-    stringLine.geometry.computeBoundingSphere();
+    hangString(stringLine, rope, tie, tamaAt, dt, mode);
+    if (mode.filmed) film.rollYou(K, dt, k, events);
 
     // In the air, a ring on whatever will catch it: green once it is round and ready, amber while it is still turning.
     const judge = flying ? k.judge() : null;
@@ -3713,7 +3606,7 @@ export function createActivities({ talked = () => {}, sat = () => {}, dares, rid
   // (state.sights, this map's save, by name). A cap each, 15 more for the last.
   const SIGHTS = world.SIGHTS, SIGHT_SET = 15;
   const MILLS = [];
-  for (const m of buildSights([...SIGHTS, ...VIEWS], ground)) {
+  for (const m of buildSights([...SIGHTS, ...VIEWS, ...DRAWS.flatMap(D => D.benches)], ground)) {
     scene.add(m);
     if (m.userData.sails) MILLS.push({ sight: m.userData.sight, sails: m.userData.sails, x: m.position.x, z: m.position.z, open: Math.max(1, exposure(world, m.position.x, m.position.z)), rate: 0 });
   }
@@ -4465,7 +4358,7 @@ export function createActivities({ talked = () => {}, sat = () => {}, dares, rid
   }
   // Benches: the ones at the summits' viewpoints (viewpoints.js) and any that is a sight. On foot, △ or E sits down on it, looking
   // where it looks.
-  const BENCH_Y = 0.56, BENCH_OUT = 0.13, BENCHES = [...VIEWS, ...(world.SIGHTS || []).filter(s => s.k === 'bench' || s.k === 'liftchairs')];
+  const BENCH_Y = 0.56, BENCH_OUT = 0.13, BENCHES = [...VIEWS, ...DRAWS.flatMap(D => D.benches), ...(world.SIGHTS || []).filter(s => s.k === 'bench' || s.k === 'liftchairs')];
   const benchBy = (x, z) => BENCHES.find(s => Math.hypot(s.x - x, s.z - z) < 2) || null;
   function sitOnBench(b) {
     if (mode?.kind !== 'foot' || mode.seat) return;
@@ -4913,7 +4806,7 @@ export function createActivities({ talked = () => {}, sat = () => {}, dares, rid
   const look = new THREE.Vector3();
   let snap = false;
   // First person (a setting): the camera is at your eyes, a little in front of where your head would be.
-  const fp = () => (mode?.seat?.first ?? footFirst(state.settings)) && !mode?.swing && !mode?.para?.bike && lifted.t == null;   // the rope swing is watched from the bank
+  const fp = () => (mode?.seat?.first ?? footFirst(state.settings)) && mode?.kind !== 'film' && !mode?.swing && !mode?.para?.bike && lifted.t == null;   // the rope swing is watched from the bank
   const eye = () => new THREE.Vector3(Math.sin(me.rotation.y) * 0.12, 1.64 * (dressed?.k ?? 1), Math.cos(me.rotation.y) * 0.12).add(me.position);
   // A change of view a short way off (on or off the bike, sitting down, a slingshot raised or put away) glides there instead of
   // cutting: glide(T) keeps where the camera is now, and glided(dt), after each frame has put the camera where it wants it, eases
@@ -4999,6 +4892,52 @@ export function createActivities({ talked = () => {}, sat = () => {}, dares, rid
   const gunClub = window.club = createClubGames({ scene, camera, state, save, earn, toast, sound, panel, bar, fill, bow: bowView, did, slingsOwned: owned, slingId, sling,
     steadiness: () => shake(state) * inTheDark(), pickSling: id => { gear.sling = id; }, windAt: (x, z) => windAt(state.wind, x, z, exposure(world, x, z)), touching: fingers, end: () => getOn(),
     standAt: (x, z, yaw) => { stand(x, z, yaw); me.visible = false; }, mouse: gameMouse });
+  // ---- Filming on the kendama (filming.js, filmgame.js): you film them, they film you, and you watch it back. ----
+  const film = window.film = createFilmGame({ scene, camera, renderer, sound, talked, toast, touching: fingers, near: nearFor, mouse: gameMouse, ground, you: { me, get pose() { return meDo; } },
+    walk: (aim, yaw, dt) => walkOn(aim, yaw, dt, 0.45), when: filmDate,
+    ended(clip, played) {
+      const r = mode?.r;
+      getOn();                                     // on your feet again, wherever you filmed from
+      if (versus?.kind === 'hang') versus.at = [me.position.x, me.position.z];
+      if (r?.at && !r.at.leaving && clip) filmCard(r, clip, played);
+    } });
+  // The date a camcorder burns in: OCT 14, and the time.
+  function filmDate() {
+    const y = ((state.year % 12) + 12) % 12, h = state.settings.daynight ? state.clock : 12.5;
+    return `${['MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC', 'JAN', 'FEB'][Math.floor(y)]} ${1 + Math.floor(y % 1 * 30)}  ${Math.floor(h + 11) % 12 + 1}:${String(Math.floor(h % 1 * 60)).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+  }
+  let lent = null;                                 // { r, id }: a camera of theirs, while you're with them
+  const camFor = r => lent?.r === r ? lent.id : videoOf(state);
+  function filmThem(r) {
+    getOff('film', { r });
+    me.visible = false;
+    film.begin(r, camFor(r));
+  }
+  function filmMe(r) { startKendama(film.roll(r, camFor(r)), r); }
+  function filmCard(r, clip, played = false) {
+    const say = (text, bad) => { r.gest = bad ? 'laugh' : 'nod'; talked(r.name, `“${text}”`); return `<div style="font-size:15px;opacity:.9;margin-top:4px">${r.name}: “${text}”</div>`; };
+    let line = '';
+    if (clip && played) {
+      const m = mate(state, r.id);
+      if (!clip.shown) {
+        clip.shown = true;
+        if (!m.filmed) { m.filmed = 1; earn(2, `The first clip with ${r.name}.`); levelUp(r, bond(state, r.id, 1)); } else m.filmed++;
+        save();
+      }
+      line = say(clip.you ? (clip.trick ? pickOne(['See? That is you. That is actually you.', 'Look how calm you are. Again!', 'That one goes in the video.']) : pickOne(['We will get it next time. Good knees, though.', 'I like the misses. Keep the misses.'])) : clip.verdict ?? 'Ha. Look at that.');
+    } else if (clip) line = `<div style="font-size:15px;opacity:.9;margin-top:4px">${clip.trick ? `${clip.trick}, on tape` : 'No land in this one, but it is all on tape'}</div>`;
+    const cam = camFor(r), again = () => filmCard(r, clip, played);
+    openMenu(`Filming with ${r.name}${line}`, [
+      ...(clip ? [{ label: played ? 'Watch it again' : 'Watch it back', note: `${clip.name === r.name && !clip.you ? r.name : 'You'}, on the ${VIDEO[clip.cam].name}`, go: () => { getOff('film', { r }); me.visible = false; film.play(clip, r); } }] : []),
+      { label: clip && !clip.you ? 'Film another' : `Film ${r.name}`, note: 'You on the camera: frame it, hold focus, follow the tama', go: () => filmThem(r) },
+      { label: `${r.name} films you`, note: 'You on the kendama, and see how it looked after', go: () => filmMe(r) },
+      { label: 'Another camera', note: `In hand: ${VIDEO[cam].name}`, go: () => {
+        const theirs = theirVideo(r.i), own = videosOf(state);
+        openMenu('Which camera?', [...own.map(id => ({ label: VIDEO[id].name, note: VIDEO[id].kind, go: () => { lent = null; state.gear.vid = id; again(); } })),
+          ...(own.includes(theirs) ? [] : [{ label: `${r.name}'s ${VIDEO[theirs].name}`, note: `${VIDEO[theirs].kind}. Theirs, to borrow while you're here`, go: () => { lent = { r, id: theirs }; again(); } }])], { back: 'Back', up: again, talk: r });
+      } }], { back: 'Put the camera away', talk: r });
+  }
+  const pickOne = list => list[Math.floor(Math.random() * list.length)];
   // ---- Paintball (paintball.js, paintgame.js). ----
   const paint = window.paint = createPaintGame({ scene, camera, state, toast, sound, panel, slingsOwned: owned, did, touching: fingers, near: nearFor, mouse: gameMouse,
     standAt: (x, z, yaw) => { stand(x, z, yaw); me.visible = false; },
@@ -5423,6 +5362,7 @@ export function createActivities({ talked = () => {}, sat = () => {}, dares, rid
     room: m => { if (mode?.kind === 'foot') standUp(); else if (mode) getOn(); startRoom(m); },   // a night in a room at a motel (main.js)
     hangOnFoot, setNearby: f => { nearby = f; }, setCrowd: f => { crowd = f; }, setRides: f => { askRides = f; }, setHang: f => { hangEnds = f; },
     hanging: () => (mode?.kind === 'foot' && (!!mode.hangout || !!mode.seat)) || !!mode?.who || mode?.kind === 'break' || mode?.kind === 'brew',
+    film, filming: () => mode?.kind === 'film' || !!mode?.filmed,   // with a rider, one of you behind the camera
     talkWith,                      // the card for talking to a rider stood by you, off the bike first if on it
     endHang(r) { if (versus?.kind === 'hang' && versus.r === r) dropHang(); },   // they're off on a ride with you
     // What r is holding out to you (seshTick), as sesh.js has a thing in the hand; or null.
@@ -5438,6 +5378,7 @@ export function createActivities({ talked = () => {}, sat = () => {}, dares, rid
       const th = mode?.theirs, c = th?.left > 0 && versus?.r === r ? cans.find(c => !c.userData.down) ?? cans[0] : null;
       return c && { at: [c.position.x, c.position.y, c.position.z], draw: Math.min(1, Math.max(0, 1.05 - th.t)) };
     },
+    talking: r => (mode?.kind === 'menu' && mode.who === r) || round.o?.r === r,   // on their card, or they're holding something out: looking on doesn't count
     eyeing: r => !!round.at && (versus?.r === r || round.o?.r === r || (mode?.kind === 'foot' && round.look === r)),
     // A fire of your own burning (yours, the camp's, the drum in your yard): [x, y, z, how high], for hubMesh.js to light.
     fireAt: () => fireG.visible && fireBurn > 0 ? [fireG.position.x, fireG.position.y + 0.7, fireG.position.z, fireBurn] : null,
@@ -5494,6 +5435,8 @@ export function createActivities({ talked = () => {}, sat = () => {}, dares, rid
         return false;
       }
       if (mode.kind === 'club') { toast(gunClub.field() ? 'Put away.' : 'Round given up.', 1.5); getOn(); return true; }
+      if (mode.kind === 'film') { film.quit(); return true; }
+      if (mode.filmed) { const r = mode.filmed, clip = film.wrap(); getOn(); filmCard(r, clip); return true; }   // the ken put away: see what they got
       if (mode.kind === 'paint') { if (paint.quit()) { toast('Left the match.', 1.5); getOn(); } return true; }
       if (mode.kind === 'fish') { if (!fishing.back()) { toast('Rod back on the bike.'); getOn(); } return true; }
       if (mode.kind === 'break') { const then = mode.then; getOn(); then?.(); return true; }   // what's left is kept for next time
@@ -5562,7 +5505,7 @@ export function createActivities({ talked = () => {}, sat = () => {}, dares, rid
       warpGlow(dt); onPad = !!aim.pad;
       if (!mode) return false;
       aim = handPad(aim);
-      let words = mode.room ? '' : mode.kind === 'golf' ? golfHelp(aim.pad, fingers()) : mode.kind === 'fish' ? fishing.help(aim.pad) : mode.kind === 'club' ? gunClub.help(aim.pad, fingers()) : mode.kind === 'paint' ? paint.help(aim.pad, fingers()) : mode.kind === 'shoot' ? shootHelp(aim.pad, sling().type, owned().length > 1, fingers()) : (CONTROLS[mode.kind === 'foot' && mode.seat ? 'sit' : mode.kind]?.[aim.pad ? 1 : fingers() ? 2 : 0] ?? CONTROLS[mode.kind]?.[0] ?? '').replace('packs up camp', mode.home ? 'gets up' : 'packs up camp');
+      let words = mode.room ? '' : mode.kind === 'golf' ? golfHelp(aim.pad, fingers()) : mode.kind === 'fish' ? fishing.help(aim.pad) : mode.kind === 'club' ? gunClub.help(aim.pad, fingers()) : mode.kind === 'paint' ? paint.help(aim.pad, fingers()) : mode.kind === 'film' ? film.help(aim.pad) : mode.kind === 'shoot' ? shootHelp(aim.pad, sling().type, owned().length > 1, fingers()) : (CONTROLS[mode.kind === 'foot' && mode.seat ? 'sit' : mode.kind]?.[aim.pad ? 1 : fingers() ? 2 : 0] ?? CONTROLS[mode.kind]?.[0] ?? '').replace('packs up camp', mode.home ? 'gets up' : 'packs up camp');
       if (words && SIDE_GAMES.includes(mode.kind) && HANDS.some(have))
         words += aim.pad ? ` · L3 ${handNow() === 'smoke' ? 'drag' : handNow() === 'snack' ? 'bite' : 'sip'} (held: more)${HANDS.filter(going).length > 1 ? ' · d-pad ↑ ↓: the other one' : ''}` : fingers() ? `${have('beer') ? ' · Sip' : ''}${have('smoke') ? ' · Drag' : ''}${have('snack') ? ' · Bite' : ''} (held for more)` : `${HANDS.some(have) ? ' · held, a sip or drag goes on' : ''}${have('beer') ? ' · V sip' : ''}${have('smoke') ? ' · N drag' : ''}${have('snack') ? ' · Y bite' : ''}${have('coffee') ? ' · T coffee' : ''}`;
       if (help.textContent !== words) help.textContent = words;   // written only when it changes: a new text node every frame is a layout every frame
@@ -5582,6 +5525,7 @@ export function createActivities({ talked = () => {}, sat = () => {}, dares, rid
       else if (mode.kind === 'break') breakFrame(dt, aim);
       else if (mode.kind === 'fish') fishing.frame(dt, aim);
       else if (mode.kind === 'club') { gunClub.frame(dt, aim); tumble(dt, loose); }
+      else if (mode.kind === 'film') film.frame(dt, aim);
       else if (mode.kind === 'paint') { paint.frame(dt, aim); if (mode?.kind === 'paint') wispAt(paint, paint.smoke()?.tip, dt); }
       else if (mode.kind === 'work') workFrame(dt, aim);
       else if (mode.kind === 'camp') campFrame(dt, aim);

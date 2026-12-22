@@ -746,6 +746,12 @@ export function createSound() {
       play(pick('knock'), ctx.currentTime, { rate: rnd(0.95, 1.2) * (1.12 - 0.36 * give), vol: Math.min(0.3, 0.05 + 0.8 * k), wet: 0.06 });
       if (k > 0.15) slap(ctx.currentTime + 0.01, Math.min(1, k * 2) * (1.2 - 0.7 * give));
     },
+    // A drawbridge (drawbridges.js), heard from as far off as vol says, 0 to 1: one stroke of its bell, its motor and gears turning (about a second
+    // of it), and a boat's horn (low: how much lower a big one's is). And the wrench that frees a stuck one.
+    bridgeBell(vol) { blip({ type: 'sine', freq: 830, len: 0.7, vol: 0.16 * vol, wet: 0.3 }); blip({ type: 'sine', freq: 2210, len: 0.35, vol: 0.06 * vol, wet: 0.3 }); blip({ noise: true, freq: 3200, len: 0.02, vol: 0.08 * vol }); },
+    bridgeMotor(vol) { blip({ type: 'sawtooth', freq: 58, to: 62, len: 1.1, vol: 0.09 * vol }); for (let i = 0; i < 5; i++) blip({ at: i * 0.21, noise: true, freq: 900, len: 0.05, vol: 0.09 * vol, wet: 0.1 }); },
+    horn(vol, low = 1) { for (const f of [196, 247]) blip({ type: 'triangle', freq: f / low, to: f / low * 0.98, len: 1.5, vol: 0.2 * vol, wet: 0.4 }); },
+    ratchet() { for (let i = 0; i < 4; i++) blip({ at: i * 0.05, noise: true, freq: 2300, len: 0.02, vol: 0.16 }); blip({ type: 'triangle', freq: 310, to: 240, len: 0.09, vol: 0.07 }); },
     pickup() { [660, 880, 1320].forEach((freq, i) => blip({ type: 'sine', at: i * 0.09, freq, len: 0.22, vol: 0.2, wet: 0.2 })); },
     tuneUp() {      // a ratchet, then a clean ping
       for (let i = 0; i < 7; i++) blip({ at: i * 0.07, noise: true, freq: 3000, len: 0.02, vol: 0.2 });
@@ -823,8 +829,8 @@ export function createSound() {
     pop(co2 = false) { blip({ noise: true, freq: co2 ? 3200 : 1400, len: co2 ? 0.05 : 0.09, vol: co2 ? 0.3 : 0.24 }); blip({ type: 'triangle', freq: co2 ? 900 : 520, to: 200, len: 0.07, vol: 0.12 }); },
     lever() { blip({ type: 'triangle', freq: 900, to: 600, len: 0.04, vol: 0.14 }); blip({ type: 'triangle', at: 0.22, freq: 1300, to: 1000, len: 0.04, vol: 0.16 }); blip({ noise: true, at: 0.2, freq: 2400, len: 0.03, vol: 0.08 }); },
     pumpStroke() { blip({ noise: true, freq: 500, len: 0.16, vol: 0.1 }); blip({ type: 'triangle', at: 0.15, freq: 700, to: 500, len: 0.03, vol: 0.1 }); },
-    clack(pitch = 1) { blip({ type: 'triangle', freq: rnd(1500, 1900) * pitch, to: 1100 * pitch, len: 0.05, vol: 0.22 }); blip({ type: 'sine', at: 0.01, freq: 700 * pitch, to: 500 * pitch, len: 0.08, vol: 0.12 }); },   // a kendama ball landing in a wooden cup (smaller cups ring higher)
-    tock() { blip({ type: 'sine', freq: rnd(420, 480), to: 260, len: 0.09, vol: 0.3 }); blip({ noise: true, freq: 3000, len: 0.025, vol: 0.12 }); },   // the tama going onto the spike: a duller wooden knock
+    clack(pitch = 1, vol = 1) { blip({ type: 'triangle', freq: rnd(1500, 1900) * pitch, to: 1100 * pitch, len: 0.05, vol: 0.22 * vol }); blip({ type: 'sine', at: 0.01, freq: 700 * pitch, to: 500 * pitch, len: 0.08, vol: 0.12 * vol }); },   // a kendama ball landing in a wooden cup (smaller cups ring higher)
+    tock(vol = 1) { blip({ type: 'sine', freq: rnd(420, 480), to: 260, len: 0.09, vol: 0.3 * vol }); blip({ noise: true, freq: 3000, len: 0.025, vol: 0.12 * vol }); },   // the tama going onto the spike: a duller wooden knock
     whip() { blip({ noise: true, freq: 1800, len: 0.06, vol: 0.14 }); blip({ type: 'sine', freq: 300, to: 120, len: 0.07, vol: 0.12 }); },   // a kendama string snapping taut
     meow() { blip({ type: 'triangle', freq: rnd(560, 680), to: 900, len: 0.12, vol: 0.1 }); blip({ type: 'triangle', at: 0.11, freq: 900, to: rnd(420, 500), len: 0.3, vol: 0.09 }); },   // a cat saying hello
     purr() { for (let i = 0; i < 24; i++) blip({ type: 'sawtooth', at: 0.45 + i * 0.045, freq: 70, to: 55, len: 0.035, vol: 0.015 + 0.04 * Math.sin(i / 24 * Math.PI) }); },   // and a purr

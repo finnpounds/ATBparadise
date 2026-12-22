@@ -184,7 +184,11 @@ let frozen = false;
 let feet = null;
 const BELOW = 2.2;
 export const feetAt = y => { const was = feet; feet = y; return was; };
-export const surfaceAt = (x, z) => { if (feet !== null && CROSSINGS.length && onBridge(x, z)?.bridge.high) return 'dirt'; const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 ? (frozen ? 'ice' : ebb && bare(WATERS[g - WATER0], x, z) ? 'wetsand' : 'water') : NAMES[g]; };
+// The gaps where a drawbridge is up (drawbridges.js): water, whatever is laid on the span.
+let gaps = [];
+export const setGaps = list => { gaps = list; };
+const gapAt = (x, z) => gaps.some(br => { const s = Math.sin(br.heading), c = Math.cos(br.heading), dx = x - br.a[0], dz = z - br.a[1], u = dx * s + dz * c; return u > br.hole[0] && u < br.hole[1] && Math.abs(dx * c - dz * s) < br.w / 2 + 1; });
+export const surfaceAt = (x, z) => { if (gaps.length && gapAt(x, z)) return frozen ? 'ice' : 'water'; if (feet !== null && CROSSINGS.length && onBridge(x, z)?.bridge.high) return 'dirt'; const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 ? (frozen ? 'ice' : ebb && bare(WATERS[g - WATER0], x, z) ? 'wetsand' : 'water') : NAMES[g]; };
 // The tide (Finn, 2026-12-21: "maybe even the tide that goes up and down"), on a map with one (MAP.tide, how many metres it falls).
 // The world is laid out at high water; only the game, at run time, lets it out: setTide(drop) lowers the tidal waters' own level, so
 // boats, fishing and the drawn sheet follow, and what lies higher than the water is wet sand to ride on. bedAt is the sea floor.
@@ -891,16 +895,18 @@ function approach(x, z, h) {
 // its walls, sloping evenly from the ground at one end to the ground at the other. The bike rides the
 // deck; the river runs on under it. heading is the way from a to b; len its length.
 export const FOOTBRIDGES = [];   // the ones layFootbridges (at the end of this file) adds to BRIDGES
+export const DRAWBRIDGE_SPOTS = PLACES.drawbridges || [];     // a map's own moving bridges (drawbridges.js)
 export const BRIDGES = (PLACES.bridges || []).map(({ n, a, b, w, style }) => ({ name: n, a, b, w, style, len: Math.hypot(b[0] - a[0], b[1] - a[1]), heading: Math.atan2(b[0] - a[0], b[1] - a[1]) }));
 for (const b of BRIDGES) { b.ya = height(...b.a, false); b.yb = height(...b.b, false); }
 // The bridge at (x, z), if any, within `margin` metres of its walls, with the deck height there:
 // { bridge, u (metres along from a), v (metres across, + to the right going a to b), y }.
 function onBridge(x, z, margin = 0) {
   for (const br of BRIDGES) {
-    const dx = x - br.a[0], dz = z - br.a[1];
-    if (Math.abs(dx) > br.len + 10 && Math.abs(dz) > br.len + 10) continue;
+    const dx = x - br.a[0], dz = z - br.a[1], far = br.len + br.w / 2 + margin;
+    if (Math.abs(dx) > far || Math.abs(dz) > far) continue;   // no part of it is that far from its end a (asked for every point of the ground drawn)
     const sx = Math.sin(br.heading), cz = Math.cos(br.heading), u = dx * sx + dz * cz, v = dx * cz - dz * sx;
     if (u < 0 || u > br.len || Math.abs(v) > br.w / 2 + margin) continue;
+    if (br.hole && u > br.hole[0] && u < br.hole[1]) continue;    // its moving span is up (drawbridges.js)
     const y = br.high ? deckAt(br, u) : br.ya + (br.yb - br.ya) * u / br.len;
     if (br.high && feet !== null && feet < y - BELOW) continue;   // you are down in the gully under it
     return { bridge: br, u, v, y };
@@ -1244,6 +1250,12 @@ export function blocked(x, z, up = 0, y, body = BIKE) {
       const sx = Math.sin(on.skinny.heading), cz = Math.cos(on.skinny.heading), side = Math.sign(on.v) || 1;
       return [cz * side, -sx * side, on.skinny.w / 2 + 0.15 - Math.abs(on.v) + 0.01];
     }
+  }
+  // A moving bridge's barriers, while they are down (drawbridges.js): nobody is between them, so you go back out at the nearer one.
+  for (const br of BRIDGES) if (br.shut && !(y < br.ya - 1.5) && Math.abs(x - br.a[0]) < br.len && Math.abs(z - br.a[1]) < br.len) {
+    const dx = x - br.a[0], dz = z - br.a[1], sx = Math.sin(br.heading), cz = Math.cos(br.heading), u = dx * sx + dz * cz;
+    if (u < br.shut[0] - body || u > br.shut[1] + body || Math.abs(dx * cz - dz * sx) > br.w / 2 + 0.2) continue;
+    return u < (br.shut[0] + br.shut[1]) / 2 ? [-sx, -cz, u - br.shut[0] + body + 0.01] : [sx, cz, br.shut[1] + body + 0.01 - u];
   }
   // A covered bridge's walls, 0.2 m thick, the length of the bridge: pushed back the way you came.
   const on = BRIDGES.length && onBridge(x, z, 0.2 + body);
