@@ -3,12 +3,14 @@
 // with a tool bought at any workshop; each pays a few caps once and stays done (state.trail). The places are in
 // world.js (DEADFALL, MUD, DIGS); this file is the rules. No rendering; activities.js does the work, main.js draws it.
 import * as world from './world.js';
+import { DRAWS, freeDraw } from './drawbridges.js';
 
 // The tools, sold with the supplies at every workshop. One of each does for good.
 export const TOOLS = {
   saw: { name: 'Silky Pocketboy folding saw', price: 8, note: 'Saws out deadfall lying across a trail' },
   mcleod: { name: 'McLeod', price: 12, note: 'A trail crew’s rake and hoe in one: armours mud holes with stone and digs jumps' },
   hammer: { name: 'Estwing framing hammer', price: 9, note: 'And a pouch of nails: puts new planks on a broken bridge' },
+  wrench: { name: 'Bahco adjustable wrench', price: 9, note: 'The big one, with a tin of grease: frees the machinery of a stuck drawbridge' },
   // Not for a trail job: carried on foot (the bag's Axe tile, or the hotbar), it fells a tree for firewood (camp.js, activities.js).
   axe: { name: 'Gränsfors Bruk Small Forest Axe', price: 10, note: 'Carried on foot: walk up to a tree, R2 or a click, and fell it for firewood' },
 };
@@ -23,10 +25,12 @@ export const JOBS = {
   rollers: { tool: 'mcleod', strokes: 26, pay: 4, verb: 'dig three rollers', doing: 'Digging', done: 'Rollers dug', icon: '⛏️' },
   // A bridge over a gap with half its planks gone (Finn, 2026-12-22: "in the fix-it spirit of things, you should be able to repair bridges").
   bridge: { tool: 'hammer', strokes: 28, pay: 6, verb: 'mend the bridge', doing: 'Nailing planks', done: 'Bridge mended', icon: '🔨' },
+  // A drawbridge that has stuck, up or down (drawbridges.js; Finn, 2026-12-22: "bridges that raise and lower").
+  draw: { tool: 'wrench', strokes: 24, pay: 8, verb: 'free the drawbridge', doing: 'Freeing the gears', done: 'Drawbridge working', icon: '🔧' },
 };
-const LIST = { deadfall: world.DEADFALL, mud: world.MUD, dig: world.DIGS, berm: world.BERM_SPOTS, rollers: world.ROLL_SPOTS, bridge: world.CROSSINGS };
-const KEY = { deadfall: 'cleared', mud: 'armoured', dig: 'dug', berm: 'bermed', rollers: 'rolled', bridge: 'bridged' };
-const DO = { deadfall: world.clearDeadfall, mud: world.armourMud, dig: world.digJump, berm: world.buildBerm, rollers: world.digRollers, bridge: world.mendCrossing };
+const LIST = { deadfall: world.DEADFALL, mud: world.MUD, dig: world.DIGS, berm: world.BERM_SPOTS, rollers: world.ROLL_SPOTS, bridge: world.CROSSINGS, draw: DRAWS };
+const KEY = { deadfall: 'cleared', mud: 'armoured', dig: 'dug', berm: 'bermed', rollers: 'rolled', bridge: 'bridged', draw: 'drawn' };
+const DO = { deadfall: world.clearDeadfall, mud: world.armourMud, dig: world.digJump, berm: world.buildBerm, rollers: world.digRollers, bridge: world.mendCrossing, draw: freeDraw };
 
 // What has been done, by index into each list. An old save has none.
 export function trailState(state) {
@@ -56,6 +60,7 @@ export function jobHere(state, x, z) {
   world.BERM_SPOTS.forEach((g, i) => consider('berm', i, g.x, g.z, 7, g.trail));
   world.ROLL_SPOTS.forEach((g, i) => consider('rollers', i, g.x, g.z, 7, g.trail));
   world.CROSSINGS.forEach((c, i) => { if (c.broken) for (const lip of [c.a, c.b]) consider('bridge', i, ...lip, 5, c.name); });   // from either side
+  DRAWS.forEach((D, i) => { if (D.stuck && !D.id) for (const u of D.gates) consider('draw', i, D.br.a[0] + Math.sin(D.br.heading) * u, D.br.a[1] + Math.cos(D.br.heading) * u, 7, D.name); });   // at either barrier
   return best;
 }
 
@@ -63,7 +68,7 @@ export function jobHere(state, x, z) {
 export function finishJob(state, { kind, i }) {
   if (isDone(state, kind, i)) return 0;
   trailState(state)[KEY[kind]].push(i);
-  DO[kind](i);
+  if (kind === 'draw') freeDraw(i, true); else DO[kind](i);
   return JOBS[kind].pay;
 }
 
