@@ -1929,6 +1929,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Every lift is got on at the bottom, the top or a mid station, and a mid station's card asks up or down. `l.boards` each have `up`; `l.exit` is `{ up, down }`. A ride down
   is the same ride along the line turned round (`start` in lifts.js), T-bars and bike lifts too. Top stations are on both maps. check.mjs fails if a
   cable is too low anywhere or an end can't be got on. Seen headless; not ridden by Finn.
+- Lift stations and drinks on the way up (Finn, 2026-12-22: "the actual gondola goes down onto the trail. The loading zone's not inside the physical station"; "Sometimes the
+  chairlifts like drag the bike in the ground"; "Got to be able to drink and smoke on the chairlifts"). The cable is level all through a station (`FLAT` in liftlines.js) and the chairs
+  and cabins go round both end wheels on one loop (`ropeOf`): yours comes in, stops inside the building and leaves. You get on anywhere in a gondola's building or on a chair's
+  deck, and nowhere else (`world.atStop`), and get off in there too. The hook is higher and a hung bike is held clear of the ground; check.mjs tries it all round every rope. V, N, Y, T or L3
+  work on every lift as riding (`liftFrame`): from your own hands on a chair or stood in the cabin, whose windows are down (`OPEN_CABIN`), on the bike on T-bars and bike lifts. No grass, flowers or ferns
+  through a station's floor (`world.onDeck`). Nothing placed moved. Seen headless; not felt by Finn.
 - Kinds of beer, smokes, snacks and coffee (same ask: "different kinds of beer ... cigarettes ... a convenience store ... snacks and
   coffee ... weed ... roll your own"; `src/snacks.js`): Narragansett and Marlboro Reds are the house kinds (what the workshops sell),
   six more beers (bottles and cans, a stronger one buzzes more), four more cigarette brands, eight snacks (bites give back the sprint legs
