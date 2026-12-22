@@ -3631,7 +3631,7 @@ export function openTrails(keep = [], still = []) {
   const muddy = new Set(MUD_HOLES.flatMap(m => m.cells.map(([c]) => c)));
   for (const o of finds) cells(o.x, o.z, 0.8, c => { if (!grid[c]) muddy.add(c); });   // nor does the grass a stash or a drop lies on turn to tread
   const capped = new Set();
-  for (const [x, z] of CAPS) cells(x, z, 0.3, c => { if (grid[c]) capped.add(c); });   // and a cap where a lane meets a road stays on the lane's own ground
+  for (const [x, z] of CAPS) cells(x, z, 0.5, c => { if (grid[c]) capped.add(c); });   // and a cap where a lane meets a road stays on the lane's own ground
   for (const [p, old] of was) strip(old, () => p.oldHalf ?? p.half, (x, z, r, i) => {
     if (old[i] === p.pts[i] && old[i + 1] === p.pts[i + 1] && old[i + 2] === p.pts[i + 2] && old[i + 3] === p.pts[i + 3]) return;
     cells(x, z, r + CLEAR[p.surface], (c, d) => { if (grid[c] >= WATER0 || muddy.has(c)) return; if (!left[c]) swept.push(c); left[c] |= d <= r + 0.5 ? 3 : 1; });   // 3: it was tread, not only cleared beside it
