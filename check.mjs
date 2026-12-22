@@ -5087,9 +5087,19 @@ if (MAP_ID !== 'tutorial') {
   if (D_.STORY_DRAWS.length) {
     D_.ask(() => false); step();
     const mine = all.filter(D => D.id), cut = mine.filter(D => D.br.cut);
-    expect(mine.every(D => D.stuck === D.story) && cut.length < mine.length && mine.every(D => tw.jobHere({ tools: {} }, ...on(D, D.gates[0] - 2))?.kind !== 'draw'), `the story's bridges: ${mine.map(D => `${D.name} ${D.stuck}`)}`);
+    expect(mine.every(D => D.stuck === D.story) && cut.length <= 1 && mine.every(D => tw.jobHere({ tools: {} }, ...on(D, D.gates[0] - 2))?.kind !== 'draw'), `the story's bridges: ${mine.map(D => `${D.name} ${D.stuck}`)}`);
     for (const D of cut) expect(ride(D, 1, 9, 25).u < D.u0, `${D.name}, stuck open, let a bike by`);
-    D_.ask(null); step(); for (let t = 0; t < 20; t += 1 / 20) step({ hush: true });
+    // One stuck part way up keeps its boat in as well, and lets it through once it is mended, before it comes down.
+    const part = cut.find(D => D.up < 1), side = part && Math.sign(part.fleet[0].s), out = [];
+    for (let t = 0; t < 200; t += 1 / 20) step();
+    if (part) {
+      expect(part.rise === part.up && Math.sign(part.fleet[0].s) === side && !part.fleet[0].v, `${part.name}, stuck part way, let its boat by`);
+      const [x, z] = part.crank ? [part.crank.x, part.crank.z] : on(part, 0);
+      expect(uOf(part, { x, z }) < part.gates[0] && surfaceAt(x, z) !== 'water' && !blocked(x, z), `${part.name}: no standing at its crank`);
+      if (part.dry) expect(surfaceAt(part.dry[0], part.dry[1]) !== 'water' && !blocked(part.dry[0], part.dry[1]), `${part.name}: its skipper has nowhere dry to stand`);
+    }
+    D_.ask(null); for (let t = 0; t < (part ? 90 : 20); t += 1 / 20) for (const e of step({ hush: true })) if (e.D === part) out.push(e.kind);
+    if (part) expect(Math.sign(part.fleet[0].s) !== side && out.at(-1) === 'shut', `${part.name}, mended, didn't let its boat through and come down: ${out}`);
     expect(mine.every(D => !D.stuck && !D.br.cut && !D.br.hole), `the story's bridges didn't come right: ${mine.map(D => `${D.name} ${D.stuck} ${D.phase}`)}`);
     for (const D of mine) { const r = ride(D, 1); expect(r.u >= D.br.len - 1.1, `${D.name}, mended: got ${r.u.toFixed(0)} m along`); }
   }
