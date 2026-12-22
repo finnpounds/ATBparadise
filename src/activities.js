@@ -963,7 +963,7 @@ export function createActivities({ talked = () => {}, dares, riderLook, scene, c
   const GIVE = 0.42;
   function handOver(r, giving, { mine, theirs = r.sesh } = {}) {
     const now = performance.now(), at = r.at?.walk;
-    if (mode?.kind !== 'foot' || !at || Math.hypot(at[0] - me.position.x, at[1] - me.position.z) > 5) { r.gest = giving ? 'take' : 'nod'; return; }
+    if (!afoot || !at || Math.hypot(at[0] - me.position.x, at[1] - me.position.z) > 5) { r.gest = giving ? 'take' : 'nod'; return; }
     reach = { r, t: now, mine, left: mine === 'smoke' && meDo.left === 'smoke' };
     r.show = { sesh: theirs, until: now + GIVE * 1000 };
     r.gest = giving ? 'take' : 'give';

@@ -231,7 +231,7 @@ function solve(me, dt, want) {
   const beat = want.beat ?? 0, pb = Math.PI * beat, way = want.dance ?? 0;
   // Hips: over the leg that bears the weight, bobbing with the stride, down to squat, going with the music.
   const w = S.weight * still, laugh = g === 'laugh' ? on : 0, breath = Math.sin(t * 1.55), shuffle = S.turning * (1 - go) * (1 - D);
-  const hy0 = HIP * k + 0.024 * still - 0.012 * Math.abs(w) - G.bob * go * Math.abs(Math.sin(S.step)) - 0.02 * go - D * (0.03 + 0.06 * Math.abs(Math.sin(pb))) - 0.44 * k * sq - (o < 1 ? 0.02 : 0);
+  const hy0 = HIP * k + 0.03 * still - 0.012 * Math.abs(w) - G.bob * go * Math.abs(Math.sin(S.step)) - 0.02 * go - D * (0.03 + 0.06 * Math.abs(Math.sin(pb))) - 0.44 * k * sq - (o < 1 ? 0.02 : 0);
   const hX = 0.035 * w * k + D * 0.045 * Math.sin(pb), hipYaw = D * 0.22 * Math.sin(pb / 2) + 0.05 * w, hipRoll = 0.055 * w - D * 0.06 * Math.sin(pb);
   set(HIPS, hX, hy0, -0.12 * sq * k, 0.1 * sq, hipYaw + 0.5 * G.twist * Math.sin(S.step) * go, hipRoll);
   // Chest: on the hips, level again over them; breathing, leaning into a walk, turned a little to what they look at.
@@ -251,7 +251,7 @@ function solve(me, dt, want) {
     // ---- The leg: a stride, a step on the spot turning, the free leg eased out, a squat, a step to the music, a leg over the bike.
     const p = S.step + (i ? Math.PI : 0), up = Math.max(0, Math.cos(p + (G.lift - 0.08) * 3.2)), sn = Math.sin(p), free = Math.max(0, -s * w);
     a1.set(s * 0.09 * k, 0, 0).applyMatrix4(mats[HIPS]);
-    a2.set(s * (0.105 - 0.03 * go + 0.035 * free + 0.05 * sq) * k, 0.07 + G.lift * up * go + 0.05 * shuffle * Math.max(0, sn), G.reach * k * sn * go + 0.07 * free * k + sq * (i ? 0.2 : -0.14) * k + 0.01 * still * s);
+    a2.set(s * (0.105 - 0.03 * go + 0.035 * free + 0.05 * sq) * k, 0.07 + G.lift * up * go + 0.05 * shuffle * Math.max(0, sn), G.reach * k * sn * go + (0.07 * free - 0.055 * still) * k + sq * (i ? 0.2 : -0.14) * k + 0.01 * still * s);
     let toe = ((sn < 0 ? 0.9 * G.lift / 0.34 * up - 0.35 * sn : -0.3 * sn) * go), out = s * (0.12 + 0.18 * free) * still;
     if (sq > 0.01 && !i) { a2.y += 0.05 * sq; toe += 0.7 * sq; }                                     // the back foot up on its toes
     if (D > 0.01) { const l = Math.max(0, Math.sin(pb + (i ? Math.PI : 0))); a2.x += D * s * 0.05; a2.y += D * 0.06 * l; a2.z += D * 0.05 * l; toe += 0.35 * l * D; }
