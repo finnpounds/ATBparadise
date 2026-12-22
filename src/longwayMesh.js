@@ -108,5 +108,103 @@ function lochRing({ scene, state }) {
   };
 }
 
-const ISLANDS = { highland: lochRing };
+// The picture at the Moonlight Drive-In: “Who Moved Mrs. Abernathy?”, a few shapes at a time, twelve frames a second.
+function film() {
+  const c = document.createElement('canvas'), q = c.getContext('2d'), W = c.width = 192, H = c.height = 100, map = new THREE.CanvasTexture(c);
+  const card = (...lines) => { q.fillStyle = '#17171a'; q.fillRect(0, 0, W, H); q.strokeStyle = '#d8d4c4'; q.strokeRect(8.5, 8.5, W - 17, H - 17); q.fillStyle = '#f0ead8'; q.textAlign = 'center'; q.font = 'italic 15px Georgia, serif'; lines.forEach((l, i) => q.fillText(l, W / 2, H / 2 + 5 + (i - (lines.length - 1) / 2) * 19)); };
+  const room = her => {                                         // a drawing room, a window with the moon in it, and a lady in a chair
+    q.fillStyle = '#8f8c82'; q.fillRect(0, 0, W, H); q.fillStyle = '#5e5b54'; q.fillRect(0, 74, W, 26);
+    q.fillStyle = '#e9e6da'; q.fillRect(136, 14, 34, 42); q.fillStyle = '#8f8c82'; q.fillRect(151, 14, 3, 42); q.fillRect(136, 33, 34, 3); q.fillStyle = '#fff'; q.beginPath(); q.arc(144, 24, 4, 0, 7); q.fill();
+    q.fillStyle = '#2b2a28'; q.fillRect(her - 14, 44, 6, 40); q.fillRect(her - 14, 62, 28, 22); q.fillStyle = '#d9d4c4'; q.fillRect(her - 7, 46, 14, 20); q.beginPath(); q.arc(her, 40, 6, 0, 7); q.fill(); q.fillStyle = '#f4f1e6'; q.beginPath(); q.arc(her, 33, 5, 0, 7); q.fill();
+  };
+  const man = (x, hat) => { q.fillStyle = '#1b1b1d'; q.fillRect(x - 6, 44, 12, 40); q.fillStyle = '#d9d4c4'; q.beginPath(); q.arc(x, 38, 6, 0, 7); q.fill(); q.fillStyle = '#1b1b1d'; if (hat) { q.fillRect(x - 9, 32, 18, 3); q.fillRect(x - 6, 26, 12, 7); } };
+  const SHOTS = [() => card('WHO MOVED', 'MRS. ABERNATHY?'), k => { room(44); man(180 - k * 70, true); }, () => card('“She was over THERE', 'at dinner.”'), k => { room(44); man(110, true); man(-10 + k * 90, false); }, () => card('“Nobody', 'leaves this room.”'), k => room(44 + Math.max(0, k - 0.25) * 88), () => card('“That’s better.”'), () => card('THE END')];
+  let last = -1;
+  return { map, show(t) {
+    const n = Math.floor(t * 12);
+    if (n === last) return;
+    last = n;
+    const at = t / 4.5 % SHOTS.length;
+    SHOTS[Math.floor(at)](at % 1);
+    q.fillStyle = 'rgba(255,255,255,.35)'; for (let i = 0; i < 3; i++) q.fillRect((n * 37 + i * 71) % W, (n * 53 + i * 29) % H, 1, 2 + (n + i) % 6);
+    map.needsUpdate = true;
+  } };
+}
+
+function oldChainstay({ scene, state }) {
+  const at = (g, x, z, yaw = 0, y = world.height(x, z)) => { g.position.set(x, y, z); g.rotation.y = yaw; scene.add(g); return g; };
+  const mended = id => fixed(state, id), RED = 0x9b3b2c, ROOF = 0x5a4a40, CREAM = 0xf0e6cc;
+  const bridge = n => world.BRIDGES.find(b => b.name === n), hart = bridge('Hartwell Bridge'), west = bridge('West Branch Bridge');
+
+  // The board over each door of Hartwell Bridge: red, like the rest, until somebody scrapes it.
+  const boards = [0, 1].map(k => {
+    const [x, z] = k ? hart.b : hart.a, h = hart.heading, out = k ? 0.12 : -0.12, g = new THREE.Group();
+    g.add(group(q => box(q, 5, 0.86, 0.1, 0x86301f, 0, 0, 0)));
+    const w = words('WALK YOUR HORSES or pay two dollars', 4.8, 0.7, '#f0e6cc', '#3a2018');
+    w.position.z = 0.06; g.add(w);
+    at(g, x + Math.sin(h) * out, z + Math.cos(h) * out, k ? h : h + Math.PI, (k ? hart.yb : hart.ya) + 3.3);
+    return w;
+  });
+
+  // Opal's pie counter, between her and the bridge: stools, an awning, pies, a sign you can read from the door.
+  const opal = CHAPTER.cast.find(c => c.id === 'opal').home();
+  at(group(g => {
+    box(g, 2.6, 0.95, 0.5, 0xb8d4d0, 0, 0.48, 1.0); box(g, 2.75, 0.06, 0.66, CREAM, 0, 0.98, 1.02);
+    for (const x of [-0.9, 0, 0.9]) { rod(g, 0.03, 0.62, 0xb9bec4, x, 0.31, 1.75); rod(g, 0.17, 0.07, RED, x, 0.65, 1.75, 0, 0, 14); }
+    for (const x of [-1.3, 1.3]) { rod(g, 0.035, 2.5, CREAM, x, 1.25, 1.2); rod(g, 0.035, 2.7, CREAM, x, 1.35, -0.7); }
+    for (let i = 0; i < 9; i++) box(g, 0.32, 0.04, 2.5, i % 2 ? CREAM : 0xc8463c, -1.28 + i * 0.32, 2.58, 0.4, 0.1);
+    for (const [x, c] of [[-0.95, 0x4b3a86], [-0.45, 0x4b3a86], [0.15, 0x4b3a86]]) { rod(g, 0.17, 0.05, 0xd9a860, x, 1.035, 0.98, 0, 0, 16); rod(g, 0.14, 0.02, c, x, 1.065, 0.98, 0, 0, 16); for (const r of [0.4, 1.97]) box(g, 0.3, 0.012, 0.025, 0xe0b878, x, 1.08, 0.98, 0, r); }
+    rod(g, 0.19, 0.012, 0xf4f1e6, 0.75, 1.02, 0.98, 0, 0, 16); box(g, 0.12, 0.05, 0.16, 0x4b3a86, 0.75, 1.05, 0.98, 0, 0.5);   // the slice that is paid for
+    box(g, 0.5, 1.0, 0.45, 0x3a3f44, -1.0, 0.5, -0.75); box(g, 0.4, 0.3, 0.02, 0x1d1f21, -1.0, 0.6, -0.52);
+    box(g, 0.14, 0.2, 0.01, 0xf6f1e2, 1.15, 1.55, 1.24);                                            // the slip
+  }), opal.x, opal.z, opal.stand[2]);
+  { const s = words('PIE', 1.5, 0.6, '#c8463c', '#fff6e0'); s.position.set(0, 3.0, 1.35); const g = new THREE.Group(); g.add(s); at(g, opal.x, opal.z, opal.stand[2]); }
+
+  // West Branch Bridge's roof, keeping the rain off Everett's tractor since 1971: one length up on posts, the rest in a stack.
+  const tractor = seen('Everett’s Tractor'), half = west.w / 2 + 0.6, peak = half * Math.tan(0.6);
+  const length = (g, long, y) => { for (const s of [-1, 1]) box(g, Math.hypot(half, peak) + 0.3, 0.14, long, ROOF, s * half / 2, y + peak / 2, 0, 0, 0, -s * 0.6); };
+  const stack = g => { for (let i = 0; i < 4; i++) box(g, 3.9, 0.14, 7.6, i % 2 ? ROOF : 0x4f4038, (i % 2 - 0.5) * 0.12, 0.16 + i * 0.2, 0, 0, (i - 1.5) * 0.03); };
+  const low = Math.min(...[-1, 1].flatMap(a => [-1, 1].map(b => world.height(tractor.x + a * 3, tractor.z + b * 3)))), over71 = at(group(g => {
+    length(g, 7.4, 3.0);
+    for (const x of [-1, 1]) for (const z of [-3.2, 3.2]) rod(g, 0.1, 3.6, POST, x * (half - 0.6), 1.5, z);
+    for (const z of [-3.2, 3.2]) box(g, half * 2 - 1, 0.16, 0.16, POST, 0, 3.05, z);
+  }), tractor.x, tractor.z, tractor.a, low);
+  const spareAt = [tractor.x - Math.sin(tractor.a) * 9, tractor.z - Math.cos(tractor.a) * 9], spare = at(group(stack), ...spareAt, tractor.a + 0.2);
+  const doorway = west.a, waiting = at(group(stack), doorway[0] + Math.cos(west.heading) * 7 - Math.sin(west.heading) * 7, doorway[1] - Math.sin(west.heading) * 7 - Math.cos(west.heading) * 7, west.heading);
+  at(group(g => { rod(g, 0.07, 0.16, 0xcfe8d8, 0, 0.08, 0, 0, 0, 12); rod(g, 0.074, 0.03, 0xc9a24a, 0, 0.17, 0, 0, 0, 12); rod(g, 0.05, 0.08, 0x6b6f73, 0, 0.05, 0, 0, 0, 10); }), west.a[0] + Math.cos(west.heading) * (west.w / 2 - 0.3) + Math.sin(west.heading) * 0.6, west.a[1] - Math.sin(west.heading) * (west.w / 2 - 0.3) + Math.cos(west.heading) * 0.6, 0, west.ya + 0.02);
+
+  // The pictures, every night from dusk, and the wire round Harold's neck.
+  const drive = seen('Moonlight Drive-In'), picture = film(), screen = new THREE.Mesh(new THREE.PlaneGeometry(6.9, 3.55), new THREE.MeshBasicMaterial({ map: picture.map, fog: false }));
+  screen.position.set(0, 3.9, -1.36);
+  { const g = new THREE.Group(); g.add(screen); at(g, drive.x, drive.z, drive.a); }
+  const harold = seen('Harold the Moose'); at(group(g => {
+    for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(new THREE.TorusGeometry(0.42 + (i % 2) * 0.03, 0.025, 5, 16), new THREE.MeshLambertMaterial({ color: 0x24211f })); m.position.set(0, 1.86 + i * 0.06, 0.98 + i * 0.05); m.rotation.x = -0.65; g.add(m); }
+    for (const s of [-1, 1]) box(g, 0.34, 0.2, 0.05, 0x24211f, s * 0.24, 1.7, 1.42, 0, 0, s * 0.35);
+    box(g, 0.16, 0.11, 0.01, 0xf6f1e2, 0.02, 1.52, 1.47);
+  }), harold.x, harold.z, harold.a);
+
+  // Marge's telephone on its little shelf, and the popcorn stand that comes back with the pictures.
+  const phone = smalls().find(q => q.id === 'phone').where(), corn = CHAPTER.stops.find(q => q.gives === 'popcorn').where();
+  at(group(g => { box(g, 0.14, 1.3, 0.14, POST, 0, 0.65, 0); box(g, 0.36, 0.5, 0.16, WOOD, 0, 1.45, 0); for (const x of [-0.08, 0.08]) rod(g, 0.045, 0.03, 0xc9a24a, x, 1.62, 0.1, Math.PI / 2, 0, 12); rod(g, 0.03, 0.12, IRON, 0, 1.45, 0.13, Math.PI / 2); rod(g, 0.025, 0.2, IRON, -0.23, 1.42, 0.02); rod(g, 0.04, 0.05, IRON, -0.23, 1.54, 0.02); }), phone.x, phone.z, phone.yaw ?? phone.stand?.[2] ?? 0);
+  const stand = at(group(g => {
+    box(g, 1.1, 0.75, 0.7, 0xc8463c, 0, 0.6, 0); for (let i = 0; i < 4; i++) box(g, 0.13, 0.75, 0.02, CREAM, -0.42 + i * 0.28, 0.6, 0.36);
+    box(g, 0.95, 0.3, 0.55, 0xf4e2a4, 0, 1.12, 0); for (const x of [-0.5, 0.5]) for (const z of [-0.3, 0.3]) rod(g, 0.02, 0.85, 0xc9a24a, x, 1.38, z);
+    box(g, 1.25, 0.1, 0.85, 0xc8463c, 0, 1.84, 0); box(g, 0.8, 0.16, 0.5, CREAM, 0, 1.96, 0);
+    for (const x of [-0.6, 0.6]) rod(g, 0.26, 0.05, IRON, x, 0.26, 0, 0, Math.PI / 2, 14);
+  }), corn.x, corn.z, corn.yaw ?? corn.stand?.[2] ?? 0);
+  { const w = words('POPCORN', 0.95, 0.2, '#fff6e0', '#a8322a'); w.position.set(0, 1.96, 0.27); stand.add(w); }
+
+  return (t, dark) => {
+    const p = partOf(state, 'roof'), on = mended('roof');
+    for (const w of boards) w.visible = mended('walk') || !!partOf(state, 'walk').read;
+    for (const m of west.roof ?? []) m.visible = on;
+    over71.visible = spare.visible = !on && !p.off;
+    waiting.visible = !on && !!p.off;
+    stand.visible = mended('reel');
+    screen.visible = mended('reel') && dark > 0.35;
+    if (screen.visible) picture.show(t);
+  };
+}
+
+const ISLANDS = { highland: lochRing, bridges: oldChainstay };
 export const createLongway = o => ISLANDS[CHAPTER.map]?.(o) ?? null;
