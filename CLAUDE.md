@@ -145,6 +145,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/unlimited.js` | Unlimited inventory (a setting): no carry limit, and beers, smokes, beans, kits, lube, tool roll spares and worms kept topped up. No rendering. |
 | `src/loading.js` | The loading screen (Finn, 2026-12-20: "a nice little logo that says best day ever and a loading bar"): the badge and bar are drawn in index.html before any script; world.js, venues.js and main.js call `stage(at, words)` at their big steps, which moves the bar and waits a frame so it shows. The bar's numbers come from `LOADTIME=1 node ...` (prints each step's time). It fades once the game's second frame is drawn. In node it does nothing. |
 | `src/cloud.js`, `src/cloudboot.js` | Cloud saves: sign in with Google (Supabase Auth, PKCE, no library), the save kept in table `altbike_saves` (`tools/cloud_saves.sql`), synced every minute and on load. cloudboot.js runs before main.js (index.html) so a newer cloud save lands before game.js reads the save. `privacy.html` says what is kept. No rendering; settings.js has the buttons. |
+| `src/menu.js` | The main menu over the loading screen (Explore, Saves, Stories) and the three saves: play, start, rename, delete. Which save is in play is `SLOT` in maps.js. |
 | `src/net.js`, `src/party.js` | Riding with friends: net.js connects up to four browsers (room introductions over Supabase Realtime, then WebRTC straight to the host; what a rider's state looks like on the wire, the host's ground of dropped parts), no rendering; party.js runs the ride in the game (the invite card, the others drawn on their own bikes with name tags and map marks, the host's world applied, parts dropped and picked up). |
 | `src/friendgames.js` | Games with the friends on your ride: the referee (`createReferee`, runs on the host), what each player may say to it, turns, scores, letters and time limits for disc golf, kendama and cans, and `judgeLine` (whether a line set or matched counts). No rendering; party.js carries the messages, activities.js plays them. |
 | `src/triggers.js` | The DualSense's adaptive triggers as brake levers, over WebHID (a setting): the effect bytes, the output report for USB and Bluetooth, finding and asking for the controller. No rendering; main.js calls `frame()`. |
@@ -1972,6 +1973,14 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   `altbike.cloud.backup`) or keep this one and replace it. `privacy.html`: what is kept, Supabase in the US, delete, 13 and older.
   Supabase setup needed by hand (Finn's accounts): the Google provider (a Google Cloud OAuth client) and the redirect URLs
   (the Pages address and `http://localhost:5183/`). Tested headless against a mocked Supabase only.
+- Main menu and three saves (Finn, 2026-12-22, on a story mode beside the game: "How hard would that be if you wanted to have a few different saves?";
+  he picked saves and menu first, no story yet). The game opens on Explore (carry on with the save played last), Saves and Stories (coming
+  later, can't be picked). Not for a browser with no progress (it starts at once, as before), nor on a reload, a crossing, a ride or bike
+  link, or a test tab; Main menu on the pause menu comes back to it. Save 1 keeps the keys the game always had; 2 and 3 end in `~2` and `~3`
+  (`slotTag`; also `altbike.map~2`). A tab keeps its own save (`sessionStorage altbike.slot`), so two tabs can play two. "Is this the real game" is `!TEST`
+  (maps.js), no longer `SAVE_TAG === ''`. The account's one row carries all three (`exportAll`: the first as before, the others under
+  `slots`), so a row from an old page leaves 2 and 3 alone. Saved rigs are shared by all three; the photo album shows the save's own.
+  Export, Import and Start a new game work on the save being played. The Stories design is a doc in the project. Not played by Finn.
 - Riding with friends (Finn, 2026-12-20: "a simple version of this. I want 4 players ... drop items and other people pick them up"):
   Pause menu › Ride with friends › Invite friends hosts a ride on this device and copies a link (`…/#ride=CODE`); friends anywhere open
   it and join (no accounts). The relay (Supabase Realtime broadcast on Finn's `cksim-rooms` project, channel `altbike-CODE`, the

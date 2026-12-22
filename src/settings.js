@@ -74,7 +74,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
     <h2>Paused</h2>
     <p class="now"></p>
     <div class="menu"><button data-do="close">Resume</button><button data-do="fullscreen">Full screen</button><button data-do="map">Map</button><button data-do="missions">Missions</button><button data-do="passport">Passport</button>
-      <button data-do="parts">Parts</button><button data-do="phone">Phone</button><button data-do="daybook">Day book</button><button data-do="friends">Ride with friends</button><button data-do="settings">Settings and controls</button><button data-do="unstick">Stuck? Back to a path</button><button data-do="skip">Skip the first-ride lessons</button></div>
+      <button data-do="parts">Parts</button><button data-do="phone">Phone</button><button data-do="daybook">Day book</button><button data-do="friends">Ride with friends</button><button data-do="settings">Settings and controls</button><button data-do="unstick">Stuck? Back to a path</button><button data-do="mainMenu">Main menu</button><button data-do="skip">Skip the first-ride lessons</button></div>
     <small class="fulltip" hidden></small>
     <small class="tally"></small>
   </div><div class="passport" hidden>
@@ -154,7 +154,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
     <label>Map <select data-opt="map">${Object.entries(MAPS).map(([id, m]) => `<option value="${id}"${id === MAP_ID ? ' selected' : ''}>${m.name}</option>`).join('')}</select>
       <small>${MAPS[MAP_ID].blurb} Each map keeps its own progress; switching starts the game again there.</small></label>
     <div class="do"><button data-do="export">Export save</button><button data-do="import">Import save</button><button data-do="newGame">Start a new game</button></div>
-    <small class="saves">Progress is kept in this browser. Export writes every map's progress and your saved rigs to a file, to back up or to load on another computer or browser.</small>
+    <small class="saves">Progress is kept in this browser, in up to three saves (Main menu, on the pause menu). Export writes this save's progress on every map and your saved rigs to a file, to back up or to load on another computer or browser.</small>
     <input type="file" accept=".json,application/json" hidden>
     <div class="do"><button data-do="cloudIn">Sign in with Google</button><button data-do="cloudSync">Save to the cloud now</button><button data-do="cloudOut">Sign out</button><button data-do="cloudDelete">Delete my account</button></div>
     <small class="cloudNote"></small>
@@ -387,7 +387,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
     if (what === 'export') return exportFile();
     if (what === 'newGame') {
       const signed = cloud.status().signedIn && cloud.usable();
-      if (!confirm(`Start a new game? Your progress here is downloaded to you as a save file first (Import save brings it back).${signed ? ' The new game replaces the save on your Google account too.' : ''} Your settings and saved rigs stay.`)) return;
+      if (!confirm(`Start a new game? It replaces this save; to keep it, go to the Main menu and start one of your other saves instead. Your progress here is downloaded to you as a file first (Import save brings it back).${signed ? ' It is replaced on your Google account too.' : ''} Your settings and saved rigs stay.`)) return;
       save(); freeze(); cloud.newGame();
       return void setTimeout(() => { location.href = location.pathname + location.search; }, 600);
     }

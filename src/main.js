@@ -34,6 +34,7 @@ import { createWorkshop } from './workshop.js';
 import { createSound } from './sound.js';
 import { state, save, freeze, conditions, take, dayTurnedOn } from './game.js';
 import { start as cloudStart } from './cloud.js';
+import { toMenu } from './menu.js';
 import { landed as trickLanded, tick as lineTick } from './tricklist.js';
 import { stockUp } from './unlimited.js';
 import { wear, knock, wearOff, trickPay, COFFEE_LASTS, tradeIn } from './economy.js';
@@ -2129,6 +2130,7 @@ cloudStart(save, freeze);
 const settings = createSettings({ bike, sound, triggers, actions: {
   map: () => bigmap.open(bike), parts: () => openParts(), unstick, free: on => workshop.setFree(on),
   onFoot: () => activities.onFoot(), bike: () => activities.backToBike(), friends: () => party.open(), phone: () => phone(), daybook: () => dayPage.open(),
+  mainMenu: () => { party.leave(); save(); toMenu(); },
   missions: () => { bigmap.open(bike); bigmap.show('missions'); },
   objective: () => { const g = !alleycat && followed(); return g ? `★ ${g.goal}${g.progress ?? ''}${g.target ? ` · ${Math.round(Math.hypot(g.target.x - bike.x, g.target.z - bike.z))} m ${compass(g.target.x - bike.x, g.target.z - bike.z)}` : ''}` : alleycat ? 'Racing the alleycat' : 'Ride wherever you like.'; },
   learning: () => learning(state), skip: () => { skipLessons(state); save(); toast('Lessons skipped. The story starts at the co-op.'); },

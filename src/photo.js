@@ -11,6 +11,7 @@
 // saves it to the computer, deletes it or hangs it in the garage: an entry in state.wall (the garage's photo wall, shared with the
 // garage tab) carrying a small copy of the picture, and the newest WALL of those framed on the wall by the garage door.
 import * as THREE from 'three';
+import { SLOT } from './maps.js';
 import { CAMERAS, camerasOf, glassOf } from './gear.js';
 import { WALL as GARAGE_WALL } from './garage.js';
 import { SPECIES } from './birds.js';
@@ -41,8 +42,8 @@ const db = new Promise((ok, no) => {
 const store = async mode => (await db).transaction('photos', mode).objectStore('photos');
 const ask = req => new Promise((ok, no) => { req.onsuccess = () => ok(req.result); req.onerror = () => no(req.error); });
 export const album = {
-  put: async p => ask((await store('readwrite')).put(p)),
-  all: async () => (await ask((await store('readonly')).getAll())).sort((a, b) => b.t - a.t),
+  put: async p => ask((await store('readwrite')).put({ ...p, slot: SLOT })),
+  all: async () => (await ask((await store('readonly')).getAll())).filter(p => (p.slot ?? 1) === SLOT).sort((a, b) => b.t - a.t),
   get: async id => ask((await store('readonly')).get(id)),
   del: async id => ask((await store('readwrite')).delete(id)),
 };

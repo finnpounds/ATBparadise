@@ -3229,6 +3229,28 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     && b.m['altbike.rigs'] === '{"Mine":{}}' && !('ridgegap' in read.saves) && refused.length === 4, 'a save file does not carry progress across, or a bad one is let in');
 }
 
+// The three saves (menu.js): each keeps to itself, the account carries all of them and back, one deleted on another device goes here too,
+// and an account from before there were three leaves the other two alone.
+{
+  const S = await import('./src/saves.js');
+  const store = m => ({ m, getItem: k => m[k] ?? null, setItem(k, v) { m[k] = v; }, removeItem(k) { delete m[k]; } });
+  const rider = (caps, more) => JSON.stringify({ build: {}, owned: {}, caps, ...more });
+  const a = store({ 'altbike.rider': rider(1, { settings: { view: 'far' } }), 'altbike.save': '{"found":[1]}', 'altbike.map': 'fells', 'altbike.rigs': '{"Mine":{}}',
+    'altbike.rider~3': rider(3, { saveName: 'Sam' }), 'altbike.save.volcano~3': '{"found":[7]}', 'altbike.map~3': 'volcano' });
+  const all = JSON.parse(JSON.stringify(S.exportAll(a)));
+  const b = store({ 'altbike.rider': rider(9, { settings: { view: 'near' } }), 'altbike.save.paradise': '{}', 'altbike.rider~2': rider(2), 'altbike.save~2': '{}' });
+  const old = store({ ...b.m });
+  S.importAll(b, S.readAll(all));
+  const { slots, ...before } = all;
+  S.importAll(old, S.readAll(before));
+  const one = JSON.parse(b.m['altbike.rider']), three = S.loadSaves(b, 'volcano', '~3'), empty = store({ 'altbike.rider~2': '{"settings":{}}' });
+  const bare = S.readAll(JSON.parse(JSON.stringify(S.exportAll(store({ 'altbike.rider~2': rider(2), 'altbike.save~2': '{}' })))));
+  console.log(`\nThree saves: the account carries ${Object.values(S.readAll(all).slots).filter(Boolean).length} of 3; ${three.saveName} has ${three.caps} caps on ${b.m['altbike.map~3']}.`);
+  expect(one.caps === 1 && one.settings.view === 'near' && three.caps === 3 && String(three.found) === '7' && b.m['altbike.map~3'] === 'volcano' && b.m['altbike.rigs'] === '{"Mine":{}}'
+    && !b.m['altbike.rider~2'] && !b.m['altbike.save.paradise'] && old.m['altbike.rider~2'] && old.m['altbike.save.paradise'] && !S.played(empty, '~2') && S.played(a, '~3') && !bare.slots[1] && bare.slots[2],
+    'the three saves run into each other, or the account loses one');
+}
+
 // Photos (lens.js): what a camera sees and what a picture is of, the replay's last half minute, and room on the garage wall.
 {
   const L = await import('./src/lens.js');
