@@ -5320,9 +5320,9 @@ if (world.LIFTS.length) {
   expect(all() === had && plated() === nailed, 'clearing the trees off what is built took or moved something else');
   expect(!left.length, `${left.length} trees grow through something: ${left.slice(0, 5).map(([t, b]) => `a ${b.k} at ${t[0].toFixed(0)}, ${t[1].toFixed(0)}`).join('; ')}`);
   expect(n - world.TREES.length < Math.max(40, n * 0.006), `${n - world.TREES.length} of ${n} trees taken off what is built`);
-  // The rule itself: a big broadleaf 4 m from a wall reaches over it, one 9 m off does not, and a house in the way of nothing but its trunk is hit too.
-  const flat = { k: 'wall', x: 0, z: 0, s: 0, c: 1, hw: 2, hd: 2, y0: height(6, 0) - 1, y1: height(6, 0) + 14 };
-  expect(treeIn([6, 0, 2, 1], [flat]) && !treeIn([11, 0, 2, 1], [flat]) && treeIn([2.2, 0, 1, 1], [{ ...flat, y1: height(2.2, 0) + 2 }]) && !treeIn([4, 0, 1, 1], [{ ...flat, y1: height(4, 0) + 2 }]), 'a crown is not measured right');
+  // The rule itself: a big broadleaf 3 m from a wall reaches over it (trees are narrower in some country), one 9 m off does not, and a house in the way of nothing but its trunk is hit too.
+  const flat = { k: 'wall', x: 0, z: 0, s: 0, c: 1, hw: 2, hd: 2, y0: height(5, 0) - 1, y1: height(5, 0) + 14 };
+  expect(treeIn([5, 0, 2, 1], [flat]) && !treeIn([11, 0, 2, 1], [flat]) && treeIn([2.2, 0, 1, 1], [{ ...flat, y1: height(2.2, 0) + 2 }]) && !treeIn([4, 0, 1, 1], [{ ...flat, y1: height(4, 0) + 2 }]), 'a crown is not measured right');
   console.log(`\nNothing grows through what is built: ${built().length} boxes, ${n - world.TREES.length} of ${n} trees out (${Object.entries(gone.felled).map(([k, c]) => `${k} ${c}`).join(', ')}), ${gone.bushes} bushes and ${gone.plants} plants, in ${ms.toFixed(0)} ms.`);
 }
 

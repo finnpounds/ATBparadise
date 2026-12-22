@@ -117,11 +117,11 @@ export function built() {
     for (const t of l.towers) add('lift', t.x, t.z, a, kind === 'gondola' ? 2.6 : 1.8, 0.4, t.y + t.tall - 0.8, t.y + t.tall + 0.8), add('lift', t.x, t.z, a, 0.35, 0.35, t.y - 1, t.y + t.tall);
   }
   for (const s of METRO.stations) stand('metro', s.x, s.z, s.yaw, ENTRANCE.w / 2 + 0.7, ENTRANCE.d / 2 + 0.3, 3.6);
-  for (const l of METRO.lines) for (const p of l.pts) if (p.kind === 'open') add('metro', p.x, p.z, p.heading ?? 0, 2.2, 2.2, p.y - 1.2, p.y + 3.8);
+  for (const l of METRO.lines) for (const p of l.pts) if (p.kind === 'open' || p.kind === 'mouth') add('metro', p.x, p.z, p.heading ?? 0, p.kind === 'mouth' ? 4 : 2.2, 2.2, p.y - 1.2, p.y + (p.kind === 'mouth' ? 6.1 : 3.8));   // out in the open, and the stone galleries at its two mouths
   for (const p of METRO.piers) add('metro', p.x, p.z, p.heading, 1.9, 0.9, p.ground - 1, p.y);
   for (const b of new Set([...world.BRIDGES, ...world.CROSSINGS])) {          // one still to be mended is only among the crossings
     const covered = !b.style, a = b.heading;
-    run('bridge', b.a, b.b, b.w / 2 + (covered ? 0.7 : 0.4), [b.ya, b.yb], covered ? 5.4 : b.style === 'truss' ? 3 : b.high ? 2 : 1.4, b.high ? 0.7 + (b.sag ?? 0) : 0.8);
+    run('bridge', b.a, b.b, b.w / 2 + (covered ? 0.7 : 0.4), [b.ya, b.yb], covered ? 5.4 : b.style === 'truss' ? 3 : b.style === 'cable' ? 3.6 : b.high ? 2 : 1.4, b.high ? 0.7 + (b.sag ?? 0) : 0.8);
     if (b.style === 'cable') for (const [q, y, e] of [[b.a, b.ya, -1], [b.b, b.yb, 1]]) { add('bridge', ...q, a, b.w / 2 + 0.4, 0.4, y - 1, y + 3.7 + b.len * 0.03); by('bridge', ...q, a, 0, e * 2.7, b.w / 2 + 0.4, 2.7, 3); }   // its towers, and the stays behind them
     if (b.style === 'span') for (const t of [0.22, 0.78]) { const x = b.a[0] + (b.b[0] - b.a[0]) * t, z = b.a[1] + (b.b[1] - b.a[1]) * t; add('bridge', x, z, a, b.w / 2 + 1.6, 1, b.ya - 2, b.ya + 25); }
   }
@@ -148,13 +148,13 @@ export function built() {
     add('swing', (tx + ax) / 2, (tz + az) / 2, a, 0.9, Math.hypot(ax - tx, az - tz) / 2 + 0.9, y - 0.5, ay + 1.4);
     stand('swing', h.x, h.z, h.yaw, 0.7, 0.8, h.y - h.ground + 0.3);
   }
-  for (const f of FIELDS) { stand('paintball', f.x, f.z, f.a, f.c.hx + 0.6, f.c.hz + 0.6, 3.2); if (f.sign) stand('paintball', f.sign.x, f.sign.z, f.a, 2.4, 2.4, 3); }   // and its sign, table and cooler
+  for (const f of FIELDS) { stand('paintball', f.x, f.z, f.a, f.c.hx + 1.1, f.c.hz + 1.1, 3.2); if (f.sign) stand('paintball', f.sign.x, f.sign.z, f.a, 2.4, 2.4, 3); }   // and its sign, table and cooler
   for (const g of GOLF_SITES) by('golf', g.x, g.z, g.yaw, 0, g.length / 2, g.width / 2, g.length / 2, 2.4);
   for (const c of COURSES) for (const h of c.holes) { stand('disc golf', ...h.tee, Math.atan2(h.basket[0] - h.tee[0], h.basket[1] - h.tee[1]), 1.2, 1.6, 2.2); stand('disc golf', ...h.basket, 0, 0.45, 0.45, 2.2); }
   for (const r of [RANGE, ...WILD_RANGES].filter(Boolean)) {
     stand('range', ...r.mat, r.facing, 1.1, 1.1, 2.3);
     for (const [x, , z] of r.cans) stand('range', x, z, r.facing, 0.4, 0.4, 1.6);
-    const [x, , z] = r.cans.at(-1), d = Math.hypot(x - r.mat[0], z - r.mat[1]) + 3; by('range', ...r.mat, r.facing, 0, d, 2.6, 1.1, 1.3);
+    const [x, , z] = r.cans.at(-1); by('range', x, z, r.facing, 0, 3, 2.5, 0.6, 1.7);   // the bank behind the farthest
   }
   for (const m of [CLUB.long, CLUB.near].filter(Boolean)) { stand('club', ...m.mat, m.facing, 1.7, 1.7, 2.5); for (const t of m.gongs ?? m.butts) by('club', t.x, t.z, m.facing, 0, 0.8, 1.7, 1.5, 2.1); }
   if (CLUB.skeet) for (const [h, up] of [[CLUB.skeet.high, 4.1], [CLUB.skeet.low, 2.3]]) stand('club', ...h, CLUB.skeet.facing, 1.4, 1.4, up);
