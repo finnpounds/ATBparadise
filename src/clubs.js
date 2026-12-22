@@ -304,7 +304,7 @@ export function setUpSteel(x, z, heading) {
     if (towards(x, z, a, 260)) continue;
     for (const d of STEEL) for (const u of [1, -1]) {
       const side = u * (gongs.length % 2 ? -1 : 1) * (0.8 + d * 0.015), gx = x + s * d + c * side, gz = z + c * d - s * side;
-      if (Math.max(Math.abs(gx), Math.abs(gz)) > world.HALF - 8 || world.surfaceAt(gx, gz) === 'water' || world.blocked(gx, gz, 0.5)) continue;
+      if (Math.max(Math.abs(gx), Math.abs(gz)) > world.HALF - 8 || world.surfaceAt(gx, gz) === 'water' || world.blocked(gx, gz)) continue;
       const gy = world.height(gx, gz) + GONG_UP, up = Math.atan2(gy - ey, Math.hypot(d, side)), r = d < 60 ? 0.13 : d < 100 ? 0.18 : d < 150 ? 0.25 : 0.32;
       const n = Math.ceil(d / 4);
       let seen = Math.abs(up) < 0.3;

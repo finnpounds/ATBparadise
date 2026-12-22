@@ -621,9 +621,9 @@ for (let n = 0; n < 14; n++) {
   const a = rand() * Math.PI * 2, r = 12 + rand() * 45, x = GROVE[0] + Math.cos(a) * r, z = GROVE[1] + Math.sin(a) * r;
   if (clearOf(x, z, 4)) TREES.push([+x.toFixed(1), +z.toFixed(1), +(3 + rand() * 0.9).toFixed(2), 0]);
 }
-// Two rows of larches on the marsh by the water, wide enough apart to hang a hammock between.
+// Two rows of pines on the bare Skyline by its camp, wide enough apart to hang a hammock between.
 for (let n = 0; n < 8; n++) {
-  const x = -668 + (n % 4) * 4.4, z = -2 + Math.floor(n / 4) * 5;
+  const x = 515 + (n % 4) * 4.4, z = -602 + Math.floor(n / 4) * 5;
   if (clearOf(x, z, 3)) TREES.push([+(x + rand() * 0.6).toFixed(1), +(z + rand() * 0.6).toFixed(1), +(0.8 + rand() * 0.3).toFixed(2), 0]);
 }
 // The Baldy Express has a mid station where the park crosses under it: its level pad would swallow a jump there.
