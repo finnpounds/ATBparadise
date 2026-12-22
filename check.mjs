@@ -5232,6 +5232,23 @@ if (!process.env.MAP) {
   delete globalThis.document;
 }
 
+// The mission book (Finn, 2026-12-22: "a better mission UI"): every group a mission can be in has a tab of its own choosing, every challenge says
+// how it is done, and what is finished reads back off a save, a new one and one with everything done.
+{
+  const J = await import('./src/jobs.js'), S = await import('./src/story.js'), { readFileSync } = await import('fs'), tabs = J.TABS.flatMap(t => t[2]);
+  const groups = ['main', 'meetups', 'story', 'legends'].flatMap(f => [...readFileSync(new URL(`./src/${f}.js`, import.meta.url), 'utf8').matchAll(/group: ['"]([^'"]+)['"]/g)].map(m => m[1]));
+  for (const g of groups) expect(tabs.includes(g), `the mission book has no tab for "${g}"`);
+  const fresh = { golds: [], summits: [], found: [], plates: [], jobsDone: [], book: [], garage: [], records: {}, areas: {}, story: { step: 0 } };
+  for (const c of S.CHALLENGES) {
+    const e = J.entry({ id: `challenge:${c.id}`, group: 'Challenges', title: c.name, note: `${c.pay} caps`, at: null }, { state: fresh });
+    expect(e.tab === 'challenges' && e.say, `the challenge "${c.name}" doesn't say how it is done`);
+  }
+  const all = J.finished({ ...fresh, story: { step: S.STORY.length }, challenges: S.CHALLENGES.map(c => c.id), side: { done: S.SIDE.map(q => q.id) } });
+  expect(!J.finished(fresh).length && all.filter(m => m.group === 'Challenges').length === S.CHALLENGES.length && all.filter(m => m.group === 'Story').flatMap(m => m.steps).length === S.STORY.length,
+    'the mission book\'s Done tab does not match the save');
+  console.log(`Mission book: ${new Set(groups).size} groups under ${J.TABS.length} tabs, ${all.length} lines on the Done tab with everything done`);
+}
+
 // The story's first chapter (Finn, 2026-12-22: "it should start for everyone with a new account on starling with the initial missions";
 // "fixing things lets people do things, and changes the world ... new side quests when people move as well"): only a game with nothing in it
 // begins it; its orders can be done in any order, a light always within what you've earned; whoever a mended thing lets move stands
