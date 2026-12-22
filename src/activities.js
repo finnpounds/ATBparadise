@@ -24,6 +24,9 @@ import { PARTS } from './catalogue.js';
 import { createFishing } from './angling.js';
 import { CLUB, LONG_SHOTS, ENDS, POP_TIME } from './clubs.js';
 import { createClubGames, buildBow, buildArrow, aimArrow } from './clubgames.js';
+import { createPaintGame } from './paintgame.js';
+import { PAINT, MODES as PAINT_MODES } from './paintball.js';
+import { ROSTER } from './riders.js';
 import { JOBS, TOOLS } from './trailwork.js';
 import { resolve, bagRoom } from './catalogue.js';
 import { dressRider, bone, bone2, joint, burnDown, smokeLook } from './riderMesh.js';
@@ -34,7 +37,7 @@ import { windAt, exposure } from './wind.js';
 import { nightHours, sunAt, lightAt } from './climate.js';
 import { buildSights } from './sightMesh.js';
 import { VIEWS } from './viewpoints.js';
-import { BEERS, SMOKES, SNACKS, COFFEES, HOUSE_BEER, HOUSE_SMOKE, bottleGlass, sipsOf, lightWord, STORE as COUNTER, AISLES, JOINT_G, BOWL_G, GROW_G, pantry, kinds, count, openSnack, bite as takeBite, openCoffee, sipCoffee, meals, canCook, cook, cookTime, canRoll, spliffTobacco, addWeed, strainOf, roll as rollUp, rollTime, grams } from './snacks.js';
+import { BEERS, SMOKES, SNACKS, COFFEES, HOUSE_BEER, HOUSE_SMOKE, bottleGlass, sipsOf, lightWord, STORE as COUNTER, AISLES, JOINT_G, BOWL_G, GROW_G, pantry, addBeer, addSmoke, kinds, count, openSnack, bite as takeBite, openCoffee, sipCoffee, meals, canCook, cook, cookTime, canRoll, spliffTobacco, addWeed, strainOf, roll as rollUp, rollTime, grams } from './snacks.js';
 import { did } from './awards.js';
 import { holes as swimHoles, holeAt, deep, grab, swing as ropeStep, entry, score as scoreSwim, swum, HANDS as ROPE_HANDS, FLOAT } from './swim.js';
 
@@ -51,7 +54,7 @@ export function kendamaDone(state) {
 }
 // Each dominoes table has its regular (TABLES in venues.js): Dot at the café.
 
-export function createActivities({ scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, openShed = () => {}, phone, mail, boatOffer, fell = () => false, water = null }) {
+export function createActivities({ riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, openShed = () => {}, phone, mail, boatOffer, fell = () => false, water = null }) {
   // What can be in the hand (snacks.js): a beer, a smoke (a cigarette, a rollie, a joint or a bowl), a snack, a coffee to go.
   // Each has what is left of the open one (0 to 1) in its own place on the save.
   const HANDS = ['beer', 'smoke', 'snack', 'coffee'];
@@ -61,7 +64,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   const openOne = (st, what) => {
     const was = st[SLOT[what]] > 0, ok = what === 'snack' ? openSnack(st) : what === 'coffee' ? openCoffee(st) : openSupply(st, what);
     // A sparkling wine pops its cork; a vape just clicks on.
-    if (ok && !was) (what === 'beer' && BEERS[st.now.beer]?.fizz ? sound.pop : what === 'beer' || (what === 'coffee' && COFFEES[st.now.coffee]?.cup === 'can') ? sound.crack : what === 'smoke' ? (SMOKES[st.now.smoke]?.vape ? sound.click : sound.lighter) : null)?.();
+    if (ok && !was) (what === 'beer' && BEERS[st.now.beer]?.fizz ? sound.cork : what === 'beer' || (what === 'coffee' && COFFEES[st.now.coffee]?.cup === 'can') ? sound.crack : what === 'smoke' ? (SMOKES[st.now.smoke]?.vape ? sound.click : sound.lighter) : null)?.();
     return ok;
   };
   // What a footstep on foot lands on: boards on a covered bridge or a skinny, snow, leaves under the trees, else the ground.
@@ -935,7 +938,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         const res = offerTo(state, r, t, r.i);
         toast(`${r.name}: “${res.line}”`, 4);
         if (!res.ok) return;
-        if (t.what === 'beer') { r.sesh = { hold: 'beer', id: t.id, left: 1 }; (BEERS[t.id]?.fizz ? sound.pop : sound.crack)?.(); }
+        if (t.what === 'beer') { r.sesh = { hold: 'beer', id: t.id, left: 1 }; (BEERS[t.id]?.fizz ? sound.cork : sound.crack)?.(); }
         else if (t.what === 'smoke') r.sesh = { hold: SMOKES[t.id]?.weed ? 'joint' : 'smoke', id: t.id, left: 1 };
         else if (t.what === 'snack') r.sesh = { hold: 'snack', id: t.id, left: 1 };
         levelUp(r, res.up);
@@ -1040,6 +1043,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     if (mode?.kind === 'kendama') { camera.fov = 58; camera.updateProjectionMatrix(); }
     if (mode?.kind === 'fish') fishing.stop();
     if (mode?.kind === 'club') gunClub.stop();
+    if (mode?.kind === 'paint') { paint.stop(); meSmoke = null; if (afoot) stand(...paintSpot()); }   // back by its sign
     held.material.color.setHex(0xf2c531);
     if (mode?.kind === 'golf') { putter.visible = golfBall.visible = golfPath.visible = false; notch.style.display = cancelTag.style.display = 'none'; bar.style.bottom = '140px'; held.visible = true; arm.rotation.set(0, 0, 0); camera.fov = 58; camera.updateProjectionMatrix(); }
     chairG.visible = false;
@@ -1611,7 +1615,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   let mouseDX = 0, mouseDY = 0, mouseHeld = false;
   // On foot too (2026-12-20, Finn: "just walk around like a third-person game"): click the view and the mouse looks round, as
   // in Minecraft; a click then uses what is in hand. Esc lets the mouse go (the browser's own).
-  const mouseMode = () => ['shoot', 'club', 'break', 'brew'].includes(mode?.kind) || (mode?.kind === 'camp' && !mode.home && !mode.sleep) || (mode?.kind === 'foot' && !mode.bag);
+  const mouseMode = () => ['shoot', 'club', 'paint', 'break', 'brew'].includes(mode?.kind) || (mode?.kind === 'camp' && !mode.home && !mode.sleep) || (mode?.kind === 'foot' && !mode.bag);
   addEventListener('mousemove', e => {   // a jump of hundreds of pixels comes with taking the lock in some browsers: not a real move
     if (mouseMode() && document.pointerLockElement && Math.abs(e.movementX) + Math.abs(e.movementY) < 200) { mouseDX += e.movementX; mouseDY += e.movementY; }
   });
@@ -1935,7 +1939,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   // make coffee or drink a beer"): V a sip of beer, N a drag, Y a bite, T a sip of coffee; on a controller L3
   // uses whatever is in hand, and held half a second swaps to the next thing you have. An open one is used first; else a
   // new one is opened. The meter shows in the corner.
-  const SIDE_GAMES = ['disc', 'golf', 'dominoes', 'shoot', 'club', 'foot'];
+  const SIDE_GAMES = ['disc', 'golf', 'dominoes', 'shoot', 'club', 'paint', 'foot'];
   // Seconds the hand takes up to the mouth, a moment there, and back: a sip held, a drag pulled in, a bite.
   // Held (Finn, 2026-12-20: "instead of tapping to take a drag, it should be hold on the thing. So you can like smoke the whole cig
   // in one drag or do the whole sip in one beer if you want to"): the hand comes up (UP s), and at the mouth it takes a sip's worth
@@ -1978,6 +1982,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     snack: 'No snacks: the corner store has them.', coffee: 'No coffee to go: the corner store has it.' };
   // Takes one sip, drag or bite of what is open. A bite gives back some of the sprint legs at once.
   function useOne(what, n = 1) {
+    if (mode?.kind === 'paint') paint.took(what, n);   // paintball: what it does for you there
     if (what === 'beer') takeSip(state, n);
     else if (what === 'smoke') { takeDrag(state, n); puffAt = performance.now(); }   // breathed out once the drag ends
     else if (what === 'snack') { const back = takeBite(state, n); bike.reserve = Math.min(100, (bike.reserve ?? 100) + back * 100); }
@@ -4332,6 +4337,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     } };
     const at = gunClub.at(P);
     if (at) return clubCard(at);
+    if (paint.at(P)) return { name: paint.name, say: 'plays paintball', go: paintCard };
     const table = tableHere(P);
     if (table) return { name: `Dominoes at ${table.name}`, say: `sits down with ${table.rival}`, table: true, go() {
       const r = state.dominoes;
@@ -4339,11 +4345,50 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     } };
     return null;
   }
+  // The mouse as the shooting club and paintball read it.
+  const gameMouse = { take: () => { mouseDX = mouseDY = 0; mouseHeld = false; }, move: () => { const m = [mouseDX, mouseDY]; mouseDX = mouseDY = 0; return m; }, held: () => mouseHeld, free: () => { if (document.pointerLockElement) document.exitPointerLock?.(); } };
   // ---- The disc shop and the shooting club (clubs.js, clubgames.js): what each spot offers. ----
   const gunClub = window.club = createClubGames({ scene, camera, state, save, earn, toast, sound, panel, bar, fill, bow: bowView, did, slingsOwned: owned, slingId, sling,
     steadiness: () => shake(state) * inTheDark(), pickSling: id => { gear.sling = id; }, windAt: (x, z) => windAt(state.wind, x, z, exposure(world, x, z)), touching: fingers, end: () => getOn(),
+    standAt: (x, z, yaw) => { stand(x, z, yaw); me.visible = false; }, mouse: gameMouse });
+  // ---- Paintball (paintball.js, paintgame.js). ----
+  const paint = window.paint = createPaintGame({ scene, camera, state, toast, sound, panel, slingsOwned: owned, did, touching: fingers, near: nearFor, mouse: gameMouse,
     standAt: (x, z, yaw) => { stand(x, z, yaw); me.visible = false; },
-    mouse: { take: () => { mouseDX = mouseDY = 0; mouseHeld = false; }, move: () => { const m = [mouseDX, mouseDY]; mouseDX = mouseDY = 0; return m; }, held: () => mouseHeld, free: () => { if (document.pointerLockElement) document.exitPointerLock?.(); } } });
+    side: () => ({ what: meDo.what, lift: meDo.lift, smoke: smokeKind(state), look: meDo.what && meDo.what !== 'smoke' ? looksOf(meDo.what === 'togo' ? 'coffee' : meDo.what) : null }),
+    bag: { weed: () => !!smokeKind(state).weed,
+      give(kind) {                                 // found on the course: into the bag, and what V, N or L3 reaches for next
+        const what = kind === 'beer' ? 'beer' : 'smoke', id = kind === 'beer' ? HOUSE_BEER : kind === 'smoke' ? HOUSE_SMOKE : kind;
+        (what === 'beer' ? addBeer : addSmoke)(state, id, 1);
+        pantry(state); (state.now.want ??= {})[what] = id;
+        if (!sipping) holding = what;
+      } },
+    over(was, res) {
+      const { M } = was, top = M.order.slice(0, 3).map((p, i) => `${i + 1}. ${p.name} ${p.tags}`).join(' · '), again = PAINT_MODES[was.mode].name;
+      getOn();
+      for (const r of was.riders) { mate(state, r.id).met++; levelUp(r, bond(state, r.id, 1)); }   // a match together is time spent together
+      if (res.caps) earn(res.caps, M.won ? 'Paintball won' : 'Paintball'); else save();
+      openMenu(M.won ? (M.teams ? 'Your team won!' : 'You won!') : M.drawn ? 'A draw' : M.teams ? `${M.score[1]} to ${M.score[0]}: next time` : `${ordinal(M.place)} of ${M.players.length}`, [
+        { label: 'Again', note: `${top}${was.streak > 2 ? ` · best run ${was.streak}` : ''}${was.hits ? ` · ${was.hits} caps off the spliff` : ''}${res.best ? ' · your best yet' : ''}`, go: () => startPaint(was.mode, was.riders) },
+        { label: was.mode === 'ffa' ? PAINT_MODES.team.name : PAINT_MODES.ffa.name, note: PAINT_SAYS[was.mode === 'ffa' ? 'team' : 'ffa'], go: () => startPaint(was.mode === 'ffa' ? 'team' : 'ffa') },
+        { label: 'Done', note: '', go() {} }]);
+    } });
+  const ordinal = n => ['', '1st', '2nd', '3rd'][n] ?? `${n}th`;
+  const PAINT_SAYS = { ffa: `Everyone for themselves, first to ${PAINT_MODES.ffa.to}`, team: `Three on three, first to ${PAINT_MODES.team.to}` };
+  const paintSpot = () => [PAINT.sign.x, PAINT.sign.z, Math.atan2(PAINT.x - PAINT.sign.x, PAINT.z - PAINT.sign.z)];
+  // Who turns up: three of the riders you know best (or haven't met: a bit of luck in it), and two of the crowd.
+  function paintRiders() {
+    const by = r => mate(state, r.id).n / 10 + Math.random(), named = ROSTER.filter(r => !r.crowd).sort((a, b) => by(b) - by(a)).slice(0, 3), crowd = ROSTER.filter(r => r.crowd).sort((a, b) => by(b) - by(a)).slice(0, 2);
+    return [named[0], crowd[0], named[1], crowd[1], named[2]];
+  }
+  function startPaint(kind, riders = paintRiders()) {
+    if (!afoot) { const [x, z] = paintSpot(); if (!near([x, z], 5)) park(x, z); }
+    getOff('paint', {});
+    paint.start(kind, riders, riders.map(riderLook));   // in the clothes they ride in
+    if (inTheDark() > 1.2) toast('Dark out: a headlamp helps you see who is painting you (Parts › Cockpit › Headlamp).', 5);
+  }
+  function paintCard() {
+    openMenu(paint.name, ['ffa', 'team'].map(k => ({ label: PAINT_MODES[k].name, note: `${PAINT_SAYS[k]} · every sling, gun and bow you own, in paint${paint.note(k)}`, go: () => startPaint(k) })));
+  }
   function startClub(kind, round) {
     const at = kind === 'skeet' ? CLUB.skeet.stations[3] : kind === 'long' ? CLUB.long.mat : CLUB.near.mat, a = (kind === 'skeet' ? CLUB.skeet : kind === 'long' ? CLUB.long : CLUB.near).facing;
     const back = kind === 'skeet' ? 6 : 2.5, x = at[0] - Math.sin(a) * back, z = at[1] - Math.cos(a) * back;
@@ -4759,6 +4804,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         return false;
       }
       if (mode.kind === 'club') { toast(gunClub.field() ? 'Put away.' : 'Round given up.', 1.5); getOn(); return true; }
+      if (mode.kind === 'paint') { if (paint.quit()) { toast('Left the match.', 1.5); getOn(); } return true; }
       if (mode.kind === 'fish') { if (!fishing.back()) { toast('Rod back on the bike.'); getOn(); } return true; }
       if (mode.kind === 'break') { const then = mode.then; getOn(); then?.(); return true; }   // what's left is kept for next time
       if (mode.kind === 'roll') { const seat = mode.seat; meDo.roll = null; toast('Put it away for now.', 1.5); getOn(); if (seat) resit(seat); return true; }
@@ -4822,13 +4868,13 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     // Every frame while off the bike, with the aim: { x, y: -1..1, held: throw button }.
     frame(dt, aim) {
       if (!mode) return false;
-      let words = mode.room ? '' : mode.kind === 'fish' ? fishing.help(aim.pad) : mode.kind === 'club' ? gunClub.help(aim.pad, fingers()) : mode.kind === 'shoot' ? shootHelp(aim.pad, sling().type, owned().length > 1, fingers()) : (CONTROLS[mode.kind === 'foot' && mode.seat ? 'sit' : mode.kind]?.[aim.pad ? 1 : fingers() ? 2 : 0] ?? CONTROLS[mode.kind]?.[0] ?? '').replace('packs up camp', mode.home ? 'gets up' : 'packs up camp');
+      let words = mode.room ? '' : mode.kind === 'fish' ? fishing.help(aim.pad) : mode.kind === 'club' ? gunClub.help(aim.pad, fingers()) : mode.kind === 'paint' ? paint.help(aim.pad, fingers()) : mode.kind === 'shoot' ? shootHelp(aim.pad, sling().type, owned().length > 1, fingers()) : (CONTROLS[mode.kind === 'foot' && mode.seat ? 'sit' : mode.kind]?.[aim.pad ? 1 : fingers() ? 2 : 0] ?? CONTROLS[mode.kind]?.[0] ?? '').replace('packs up camp', mode.home ? 'gets up' : 'packs up camp');
       if (SIDE_GAMES.includes(mode.kind) && HANDS.some(have))
         words += aim.pad ? ` · L3 ${holding === 'smoke' ? 'drag' : holding === 'snack' ? 'bite' : 'sip'} (held: more · twice: swap)` : fingers() ? `${have('beer') ? ' · Sip' : ''}${have('smoke') ? ' · Drag' : ''}${have('snack') ? ' · Bite' : ''} (held for more)` : `${HANDS.some(have) ? ' · held, a sip or drag goes on' : ''}${have('beer') ? ' · V sip' : ''}${have('smoke') ? ' · N drag' : ''}${have('snack') ? ' · Y bite' : ''}${have('coffee') ? ' · T coffee' : ''}`;
       if (help.textContent !== words) help.textContent = words;   // written only when it changes: a new text node every frame is a layout every frame
       // On a touch screen the buttons say what they do and the line lies across a small view: it goes after twelve seconds of a game.
       if (helpOf !== mode.kind) { helpOf = mode.kind; helpAge = 0; } else helpAge += dt;
-      help.style.display = help.textContent && !(mode.kind === 'foot' && (mode.bag || mode.hangout)) && !(fingers() && !aim.pad && helpAge > 12) ? 'block' : 'none';   // the open bag has its own keys
+      help.style.display = help.textContent && !(mode.kind === 'foot' && (mode.bag || mode.hangout)) && !((fingers() && !aim.pad || mode.kind === 'paint') && helpAge > 12) ? 'block' : 'none';   // the open bag has its own keys
       if (mode.kind !== 'golf') { golfClock += dt; golfLooks.frame(golfClock, dt, camera.position); }
       if (mode.kind !== 'foot') footUI(false);
       if (mode.kind === 'menu') menuFrame(dt, aim);
@@ -4841,6 +4887,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       else if (mode.kind === 'break') breakFrame(dt, aim);
       else if (mode.kind === 'fish') fishing.frame(dt, aim);
       else if (mode.kind === 'club') { gunClub.frame(dt, aim); tumble(dt, loose); }
+      else if (mode.kind === 'paint') { paint.frame(dt, aim); if (mode?.kind === 'paint') meSmoke = paint.smoke(); }
       else if (mode.kind === 'work') workFrame(dt, aim);
       else if (mode.kind === 'camp') campFrame(dt, aim);
       else if (mode.kind === 'roll') rollFrame(dt);
@@ -4863,7 +4910,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       for (const t of TABLES) out.push({ x: t.x, z: t.z, color: '#7c3aed', icon: '🎲', kind: 'games', label: full && `Dominoes with ${t.rival} at ${t.name}${state.dominoes ? ` (won ${state.dominoes.won}, lost ${state.dominoes.lost})` : ''}` });
       if (SHOP) out.push({ x: SHOP.x, z: SHOP.z, color: '#15803d', icon: '🏪', kind: 'shop', label: full && `${SHOP.name}: beer, cigarettes, snacks, coffee, papers and pipes` });
       for (const c of CAMPSITES) out.push({ x: c.x, z: c.z, color: '#a16207', icon: '⛺', kind: 'camp', label: full && `${c.name}${camp(state).sites.includes(c.key) ? ' · slept here' : ` · first night pays ${SITE_PAY} caps`}` });
-      out.push(...gunClub.marks(full));
+      out.push(...gunClub.marks(full), ...paint.marks(full));
             if (RANGE && run && !run.turned) out.push({ x: RANGE.turn[0], z: RANGE.turn[1], color: '#dc2626', guide: true, kind: 'goal', label: full && 'Flag' });
       return out;
     },
@@ -4874,7 +4921,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (RANGE) out.push({ x: RANGE.mat[0], z: RANGE.mat[1], heading: RANGE.facing + Math.PI / 2, name: 'the biathlon range' });
       for (const t of TABLES) { const [fx, fz] = fwd(t); out.push({ x: t.x - fx * 2.5, z: t.z - fz * 2.5, heading: t.facing, name: `the dominoes table at ${t.name}` }); }
       if (KENDAMA) out.push({ x: KENDAMA.x - Math.sin(KENDAMA.facing) * 2, z: KENDAMA.z - Math.cos(KENDAMA.facing) * 2, heading: KENDAMA.facing, name: 'the kendama bench' });
-      out.push(...gunClub.spots());
+      out.push(...gunClub.spots(), ...paint.spots());
       return out;
     },
     cancelRun() { run = null; },

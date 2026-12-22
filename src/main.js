@@ -54,6 +54,7 @@ import { mix, cricketRate } from './ambience.js';
 import { createAnimals } from './animals.js';
 import { createPondlife } from './pondlife.js';
 import { createMeadow } from './meadow.js';
+import { createNearTrees, formOf, BIRCH_TRUNK, NEAR } from './trees.js';
 import { createMovingWater, roarAt } from './waterMesh.js';
 import { isSea } from './shore.js';
 import { createDog, DOG } from './dog.js';
@@ -102,7 +103,8 @@ import { createSwimHoles } from './swimMesh.js';
 import { thermalSun } from './flight.js';
 import { drawLift, createLiftRide, LIFT_SPEED } from './lifts.js';
 import { layRail, RAIL } from './railway.js';
-import { golfKeep } from './golfkeep.js';
+import { golfKeep, paintKeep } from './golfkeep.js';
+import { layField, PAINT, HX, HZ, toWorld } from './paintball.js';
 import { openViews } from './viewpoints.js';
 import { layFills, stopAt, stopOffer, useStop, treat } from './fills.js';
 import { createTrains } from './trains.js';
@@ -126,6 +128,7 @@ layMotels(HERDS);         // an inn by every town and motels out along the roads
 layClubs(HERDS);          // then the disc shop and the shooting club, clear of all of it (clubs.js)
 venues.layGolf(golfKeep());   // and after them Four Winds' extra mini golf courses, on level ground clear of everything (venues.js)
 openViews(golfKeep());    // and each summit's best view is opened: the trees in its way thinned and a bench set facing it (viewpoints.js)
+layField(paintKeep(HERDS));   // and the paintball field, at its stored spot, clear of everything above (paintball.js)
 layFills();              // last, what fills Four Winds' empty stretches: humps, skinnies, two sprints, sights and stops (fills.js)
 
 await stage(0.72, 'Building the town');
@@ -213,7 +216,7 @@ const SKY_NIGHT = new THREE.Color(0x0a1124), SKY_DUSK = new THREE.Color(0xe0956a
 const HEMI_DAY = new THREE.Color(0xd3e1ff), HEMI_NIGHT = new THREE.Color(0x7d8fc4), GROUND_DAY = new THREE.Color(0x7d7a62), GROUND_NIGHT = new THREE.Color(0x1d2530);
 const SUN_DAY = new THREE.Color(0xffedc8), SUN_LOW = new THREE.Color(0xffb070), MOON = new THREE.Color(0x9fb4ff);
 const FLASH = new THREE.Color(0xd8d4ff), NOON = new THREE.Vector3(50, 80, 30), MOON_AT = new THREE.Vector3(-60, 45, -80), sunLight = new THREE.Color();
-let movingWater = null, meadow = null;        // made below, the one with the water, the other with the ground
+let movingWater = null, meadow = null, nearTrees = null;   // made below: the first with the water, the grass with the ground, the last with the trees
 const skyThings = createSky(scene, { thunder: (delay, near) => sound.thunder(delay, near) }), sunDir = new THREE.Vector3(), moonDir = MOON_AT.clone().normalize();
 // The bike's light: a spot from the lamp's lens (bikeMesh's userData.beam), aimed to meet the ground about
 // a dozen metres ahead (further from a headlamp, which sits higher). Its strength grows with the lamp's
@@ -645,6 +648,7 @@ function retile(x, z, r) {
   keep.push([world.GARAGE.x, world.GARAGE.z, 14], [world.RULER.x, world.RULER.z, 2]);
   const golf = venues.MINIGOLF;
   if (golf) golf.holes.forEach((h, i) => { for (let v = 0; v <= golf.length; v += 2) keep.push([...golf.toWorld(i, 0, v), 5]); });
+  if (PAINT) for (let u = -HX; u <= HX; u += 6.5) for (let v = -HZ; v <= HZ; v += 5) keep.push([...toWorld(PAINT, u, v), 5]);   // the paintball field is mown
   meadow = createMeadow(scene, { keep, gap: (x, z) => Math.min(roadGap(x, z), trailGap(x, z)), tint: landTint });
 }
 
@@ -685,9 +689,9 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
   const limbs = [];
   for (let k = 0; k < 5; k++) {
     const a = k * 1.257 + 0.3, tilt = 0.75 + 0.12 * (k % 3), len = 2.1 + 0.25 * (k % 2), y0 = 4.6 + 0.35 * k;
-    limbs.push(new THREE.CylinderGeometry(0.03, 0.07, len, 4).translate(0, len / 2, 0).rotateZ(tilt).rotateY(a).translate(0, y0, 0).toNonIndexed());
+    limbs.push(new THREE.CylinderGeometry(0.03, 0.07, len, 4, 1, true).translate(0, len / 2, 0).rotateZ(tilt).rotateY(a).translate(0, y0, 0).toNonIndexed());
   }
-  limbs.push(new THREE.CylinderGeometry(0.02, 0.06, 2.2, 4).translate(0, 7.6, 0).toNonIndexed());
+  limbs.push(new THREE.CylinderGeometry(0.02, 0.06, 2.2, 4, 1, true).translate(0, 7.6, 0).toNonIndexed());
   const branchShape = new THREE.BufferGeometry();
   for (const name of ['position', 'normal']) branchShape.setAttribute(name, new THREE.Float32BufferAttribute(limbs.flatMap(g => [...g.attributes[name].array]), 3));
   // A palm (Four Winds' islands and beaches): a leaning trunk and eight fronds drooping from its top.
@@ -708,14 +712,15 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
   const shapes = {
     cacti: [null, cactusShape],
     palms: [new THREE.CylinderGeometry(0.13, 0.22, 7.4, 6).translate(0, 3.7, 0).rotateZ(-lean), frondShape],
-    pines: [new THREE.CylinderGeometry(0.15, 0.27, 3.4, 5).translate(0, 1.7, 0), new THREE.ConeGeometry(1.5, 6.4, 7).translate(0, 5.9, 0)],
-    leafy: [new THREE.CylinderGeometry(0.1, 0.2, 6.6, 5).translate(0, 3.3, 0), new THREE.IcosahedronGeometry(1, 0).scale(2.5, 2.1, 2.5).translate(0, 7.7, 0)],   // tall thin trunks, canopy overhead
+    pines: [new THREE.CylinderGeometry(0.15, 0.27, 3.4, 5, 1, true).translate(0, 1.7, 0), new THREE.ConeGeometry(1.5, 6.4, 7).translate(0, 5.9, 0)],
+    leafy: [new THREE.CylinderGeometry(0.1, 0.2, 6.6, 5, 1, true).translate(0, 3.3, 0), new THREE.IcosahedronGeometry(1, 0).scale(2.5, 2.1, 2.5).translate(0, 7.7, 0)],   // tall thin trunks, canopy overhead
     bushes: [null, new THREE.IcosahedronGeometry(0.6, 0).scale(1, 0.7, 1).translate(0, 0.3, 0)],
     // A cypress (planted tree kind 4, Strade Bianche): a short trunk and a tall, narrow flame of a crown, fattest a third of the way up.
     cypress: [new THREE.CylinderGeometry(0.1, 0.18, 1.6, 5).translate(0, 0.8, 0), new THREE.LatheGeometry([[0, 0.9], [0.62, 1.6], [0.82, 3.6], [0.7, 6.4], [0.38, 8.8], [0, 10.2]].map(([r, y]) => new THREE.Vector2(r, y)), 7)],
   };
   for (const [trunk] of Object.values(shapes)) if (trunk) plainer(trunk, new THREE.BufferAttribute(trunk.index.array.slice(0, trunk.groups[0].count), 1));   // a trunk's sides alone, for a pond's reflection
   const bark = Object.assign(flat(0x5f4630), { defines: { WL_SWAY: '', WL_TREE: '' } }), white = Object.assign(flat(0xffffff), { defines: { LEAFY: '', WL_SWAY: '', WL_TREE: '' } });   // LEAFY: crowns let the sun through from behind (sky.js)
+  const lod = { WL_LOD: NEAR.toFixed(1) }, barkFar = Object.assign(bark.clone(), { defines: { ...bark.defines, ...lod } }), whiteFar = Object.assign(white.clone(), { defines: { ...white.defines, ...lod } });   // the kinds with a fuller shape near by (trees.js)
   const m = new THREE.Object3D(), tint = new THREE.Color(), other = new THREE.Color();
   const needles = [0x2f6b3c, 0x285c36, 0x386f3a], bush = [0x4f7a3a, 0x6b7a35, 0x8a6a35];
   const autumn = [0xd8b23a, 0xc9a227, 0xe0bb4a, 0x9aa83a, 0x6f8f3a, 0xd9772b, 0xb5482a, 0xd8b23a];   // mostly gold, some green, some rust
@@ -724,13 +729,14 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
   const CYPRESS = [0x2a4528, 0x2f4c2c, 0x263f25], LARCH = [0xe0b040, 0xd9a02e, 0xe8c050], PALM = [0x4f8a3a, 0x5c9440, 0x46803a], CACTUS = [0x5a8a4a, 0x4f7f45, 0x668f52], BLOSSOM = [0xf5b8cc, 0xf7c9d7, 0xf2a9c0];
   const bushSummer = [0x4f7a3a, 0x557f3a, 0x4a7536], bushSpring = [0x7fae52, 0x8ab85a, 0x76a64c], TWIGS = new THREE.Color(0x7a6650), SNOWY = new THREE.Color(0xeef2f5);
   const at = (list, x, z) => Math.floor(speckle(x, z) * list.length);
-  const sets = [];
+  const sets = [], PLAIN = new THREE.Color(1, 1, 1);
   for (const block of blocks.values()) {
     for (const kind of ['pines', 'leafy', 'bushes', 'palms', 'cacti', 'cypress']) {
       const list = block[kind], [trunkShape, crownShape] = shapes[kind];
       if (!list.length) continue;
-      const trunks = trunkShape && new THREE.InstancedMesh(trunkShape, bark, list.length), crowns = new THREE.InstancedMesh(crownShape, white, list.length);
-      const branches = kind === 'leafy' ? new THREE.InstancedMesh(branchShape, bark, list.length) : null;
+      const wood = kind === 'pines' || kind === 'leafy';
+      const trunks = trunkShape && new THREE.InstancedMesh(trunkShape, wood ? barkFar : bark, list.length), crowns = new THREE.InstancedMesh(crownShape, wood ? whiteFar : white, list.length);
+      const branches = kind === 'leafy' ? new THREE.InstancedMesh(branchShape, barkFar, list.length) : null;
       const bios = [];                                             // each tree's biome (biomes.js), which shapes and colours it
       const base = list.map(([x, z, size], i) => {
         const y = world.height(x, z), bio = bios[i] = kind === 'palms' || kind === 'cacti' || kind === 'cypress' ? null : HOME ?? biomeOf(x, z, y), wide = size * (bio?.wide ?? 1);
@@ -743,7 +749,9 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
         return m.matrix.clone();
       });
       for (const mesh of [trunks, branches, crowns]) if (mesh) { mesh.castShadow = kind !== 'bushes'; if (kind !== 'bushes' && mesh !== branches) mesh.layers.enable(MIRROR); mesh.matrixAutoUpdate = false; scene.add(mesh); }   // trunks and crowns show in a pond (looks.js), and bare branches once the leaves are down (below)
-      sets.push({ kind, list, base, crowns, branches, bios, trunks });
+      const forms = wood ? list.map((t, i) => formOf(kind, t, bios[i], MAP_ID)) : null;
+      if (kind === 'leafy') forms.forEach((f, i) => trunks.setColorAt(i, f === 'birch' ? BIRCH_TRUNK : PLAIN));
+      sets.push({ kind, list, base, crowns, branches, bios, trunks, forms });
     }
   }
   const lift = new THREE.Matrix4(), shrink = new THREE.Matrix4(), drop = new THREE.Matrix4(), mat = new THREE.Matrix4();
@@ -789,7 +797,9 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
     }
   };
   dress(look);
-  seasonals.push(dress);
+  nearTrees = createNearTrees(scene, sets);
+  scene.onBeforeRender = (r, s, cam) => { if (cam === camera) nearTrees.frame(camera); };   // as it is drawn, wherever the camera has been put
+  seasonals.push(look => { dress(look); nearTrees.refresh(); });
   farLand = createFarLand(scene, { sets, landTint, water: skyThings.water, ice: palette.ice.clone().lerp(SNOW, 0.12) });
   farLand.mesh.layers.enable(MIRROR);   // mountains in a lake (looks.js)
   farLand.dress(look);
@@ -801,7 +811,7 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
   fellTreeMesh = (t, away, done) => {
     const set = sets.find(s => s.list.includes(t));
     if (!set || set.kind === 'palms' || set.kind === 'cacti') return false;
-    const i = set.list.indexOf(t), [trunkShape, crownShape] = shapes[set.kind];
+    const i = set.list.indexOf(t), full = set.forms && nearTrees.shapes[set.forms[i]], [trunkShape, crownShape] = full ?? shapes[set.kind];
     const crownColor = new THREE.Color(), crownM = new THREE.Matrix4(), baseInv = set.base[i].clone().invert();
     set.crowns.getColorAt(i, crownColor); set.crowns.getMatrixAt(i, crownM);
     const crownLocal = baseInv.multiply(crownM), crownSize = new THREE.Vector3().setFromMatrixScale(crownLocal).x;   // a bare broadleaf's crown is scaled away
@@ -809,13 +819,13 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
     set.base[i] = ZERO.clone();
     for (const m of [set.trunks, set.branches, set.crowns]) if (m) { m.setMatrixAt(i, ZERO); m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere(); }
     world.fellTree(t);
+    nearTrees.refresh();
     const pivot = new THREE.Group(), tree = new THREE.Group();
     pivot.position.copy(ps);
     tree.scale.copy(sc); tree.rotation.y = new THREE.Euler().setFromQuaternion(q).y - away;
     const piece = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; tree.add(m); return m; };
-    if (trunkShape) piece(trunkShape, bark);
-    if (set.branches?.visible) piece(branchShape, bark);
-    if (crownSize > 0.01) { const c = piece(crownShape, new THREE.MeshLambertMaterial({ color: crownColor, flatShading: true })); c.matrixAutoUpdate = false; c.matrix.copy(crownLocal); }
+    if (trunkShape) piece(trunkShape, full ? new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }) : bark);
+    if (crownSize > 0.01) { const c = piece(crownShape, new THREE.MeshLambertMaterial({ color: crownColor, vertexColors: !!full, flatShading: true })); c.matrixAutoUpdate = false; c.matrix.copy(crownLocal); }
     pivot.add(tree); scene.add(pivot);
     const t0 = performance.now(), FALL = 1.9, LIE = Math.PI / 2 - 0.06;
     const tick = () => {
@@ -2214,7 +2224,7 @@ function parkPose(p) {
 }
 const swimHoles = createSwimHoles({ scene });   // the rope swings by the water, and the splashes (swimMesh.js)
 window.swimHoles = swimHoles;   // for poking at from the browser console
-const activities = createActivities({ scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), openShed: () => openParts('garage', true), phone: () => phone(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z), fell: (t, away, done) => fellTreeMesh(t, away, done), water: swimHoles });
+const activities = createActivities({ riderLook: r => personLook(someone(ROSTER.indexOf(r) + 1)), scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), openShed: () => openParts('garage', true), phone: () => phone(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z), fell: (t, away, done) => fellTreeMesh(t, away, done), water: swimHoles });
 window.activities = activities;   // the same
 // Boats (boating.js, boats.js): the canoes by the water, the Oru carried on the bike, the sailboats; afloat, a frame of its own.
 const boating = createBoating({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02),

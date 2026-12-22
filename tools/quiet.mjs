@@ -12,7 +12,8 @@ import { locals } from '../src/locals.js';
 import { launches } from '../src/boats.js';
 import { holes } from '../src/swim.js';
 import { falls } from '../src/falls.js';
-import { golfKeep } from '../src/golfkeep.js';
+import { golfKeep, paintKeep } from '../src/golfkeep.js';
+import { layField, PAINT } from '../src/paintball.js';
 import { openViews, VIEWS } from '../src/viewpoints.js';
 import { MOTELS } from '../src/motels.js';
 import { clubGround } from '../src/clubs.js';
@@ -24,7 +25,8 @@ import { fileURLToPath } from 'url';
 
 // Every thing there is, as [x, z, how near the trail it has to be to count, what it is].
 export async function land({ fills = true } = {}) {
-  await layLand(CAMPSITES); V.layGolf(golfKeep()); openViews(golfKeep()); if (fills) layFills();
+  await layLand(CAMPSITES); V.layGolf(golfKeep()); openViews(golfKeep());
+  layField(paintKeep(findHerds(world, biomeAt, herdsKeepOff(V, CAMPSITES)))); if (fills) layFills();
 }
 export function things() {
   const out = [], xz = o => Array.isArray(o) ? o : [o.x, o.z], add = (list, r, what) => { for (const o of list) if (o) { const [x, z] = xz(o); if (Number.isFinite(x) && Number.isFinite(z)) out.push([x, z, r, typeof what === 'function' ? what(o) : what]); } };
@@ -33,7 +35,7 @@ export function things() {
   for (const c of V.COURSES) for (const h of c.holes) { out.push([...h.tee, 30, 'disc golf'], [...h.basket, 30, 'disc golf']); }
   add([V.RANGE, ...V.WILD_RANGES].filter(Boolean).map(r => r.mat), 30, 'range'); add([V.KENDAMA, V.STATION, V.MINIGOLF, ...V.TABLES], 32, 'venue');
   add(V.GOLF_SITES, 35, 'mini golf'); add(CAMPSITES, 30, 'camp'); add([...HUBS, ...WOODS], 30, 'fire'); add([...PEOPLE, ...locals()], 25, 'someone');
-  add(launches(), 28, 'canoe'); add(holes(), 30, 'rope swing'); add(falls(), 40, 'falls'); add(MOTELS, 35, 'motel');
+  add(launches(), 28, 'canoe'); add(holes(), 30, 'rope swing'); add(falls(), 40, 'falls'); add(MOTELS, 35, 'motel'); add([PAINT], 45, 'paintball');
   for (const [x, z] of clubGround()) out.push([x, z, 20, 'club']);
   add(world.SEGMENTS.flatMap(s => [s.pts.slice(0, 2), s.pts.slice(-2)]), 22, 'sprint gate');
   add([...world.GLIDERS, ...world.LOOP, ...world.FAR, world.HELIPAD], 32, 'halt or launch');
