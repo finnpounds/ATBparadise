@@ -633,7 +633,7 @@ for (const frame of PARTS.frame) expect(options('tyres', normalise({ frame: fram
 { // Tyre clearance (Finn, 2026-12-20: a fat tyre drawn through an Appaloosa's fork crown and down tube): every tyre a frame
   // allows, on every rim width, clears the crown's underside and the down tube by 6 mm and the seat tube by 3, measured on the
   // drawn layout; every frame takes some tyre in its own size; and so do the framebuilder's frames in every size and head angle.
-  const { CROWN, room, spread, stayLine, stayOut, STAY_R, BLADE_R } = await import('./src/geometry.js'), FB = await import('./src/framebuild.js');
+  const { CROWN, room, spread, stayLine, stayOut, stayHalf, STAY_R, BLADE_R } = await import('./src/geometry.js'), FB = await import('./src/framebuild.js');
   const P = p => [p[1], p[2]], off = (a, b, p) => {
     const d = [b[0] - a[0], b[1] - a[1]], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / (d[0] ** 2 + d[1] ** 2)));
     return Math.hypot(a[0] + d[0] * t - p[0], a[1] + d[1] * t - p[1]);
@@ -655,7 +655,7 @@ for (const frame of PARTS.frame) expect(options('tyres', normalise({ frame: fram
     let air = s.blade - BLADE_R - w - 0.002;
     for (const [which, to, end] of [['chain', L.bb, s.shell - 0.014], ['seat', top, 0.02]]) {
       const len = far(to, L.rear), line = stayLine(frame, which, len, end);
-      for (let d = 0; d <= Math.min(len, L.R + 0.02); d += 0.004) air = Math.min(air, Math.hypot(d - c, stayOut(line, d)) - w - 0.002 - STAY_R[which] * k);
+      for (let d = 0; d <= Math.min(len, L.R + 0.02); d += 0.004) air = Math.min(air, Math.hypot(d - c, stayOut(line, d)) - w - 0.002 - (which === 'chain' ? stayHalf(frame, len - d) : STAY_R.seat * k));   // a chain stay is squeezed flat beside the tyre
     }
     // the chain runs from a ring no farther in than 45 mm to a cog no farther in than its place on the hub: 1x on plus and fat frames
     if (frame.fatTyres || frame.plus) air = Math.min(air, s.wide + 0.045 - 0.004 - (L.R - Math.abs(L.bb[2] - L.rear[2]) + 0.06 > 0 ? Math.sqrt(Math.max(0, w * w - (Math.hypot(L.bb[1] - L.rear[1], L.bb[2] - L.rear[2]) - 0.075 - c) ** 2)) : 0));
