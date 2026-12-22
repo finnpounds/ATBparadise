@@ -1028,6 +1028,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   but for one that follows that road; roads and gravel are smoothed along their length by at most 0.35 m (`GRADED` in `benchTrails`); no footbridge's deck cuts across a road.
   check.mjs rides edges of 5 to 22 cm, and every road bridge both ways at 30 and 45 km/h. Left as they are: humps where a lift station's pad meets a road (Alm Road, Headlands Road),
   dirt trails' own bumps, built jumps. Not felt by Finn.
+- Freer grass (Finn, 2026-12-22: "slowed down a little too much by grass ... a little stick in the muddy", without more torque, which would spoil slow handling; he said yes to
+  this): grass rolls at 0.36 m/s² (was 0.5), the woods' `FLOOR` is 0.009 (was 0.014). Stock bike, easy pedalling: flat grass 33.3 km/h (29.6; dirt 37.5), up 10% 19.1 (18.1), coasting from
+  30 km/h 68 m (53), the woods' floor 22.6 (20.6). Straight across the west of Four Winds it is only 3% quicker: steep open ground is what slows you there. Nothing placed moved, no par changed. Not felt by Finn.
 - Tipping, progressive (Finn, 2026-12-20: throwing the stick back and forth gave "a glitchy, quick tilting ... make that way more
   progressive"; it also calms the first-person camera): the lean follows what is asked on a spring with no overshoot (`LEAN` 7 a second,
   `b.leanRate`, `ROLL` now 2.8 rad/s at most), so the tipping itself builds and dies away. A full stick lays the bike over in about
