@@ -270,13 +270,14 @@ export const FIRST_DAY = {
       say: `Green, is it? I can see it from here. Come by, you'll want a light, and I've got something with your name on it. Well, it's got a name on it.`,
       then: (s, ev) => {
         s.pass = true;
+        s.chapter = 2;             // the bike town is next (thetech.js)
         give(s, 'light', WHITE);
         if ((s.build.light ?? 'none') === 'none') s.build.light = WHITE;
         ev.push({ kind: 'refit' }, { kind: 'find', name: 'Your Authority badge, and a light', note: `The badge is your rail pass: every train, every ferry. The light is a ${title(PARTS.light.find(q => q.id === WHITE))}, already on the bars.` });
       } },
     ...(STATION ? [{ id: 'station', who: 'Hal', goal: `Ride to ${STATION.name}`, where: () => STATION, near: () => STATION, reach: 6,
-      say: `That's the first day done. There's a bigger island over the water with a good deal more wrong with it. The train goes when you do. Or have a swim first. She always did.` }] : [])],
-  last: { who: 'Hal', goal: 'The first day is done', say: `The train to the big island is at the platform whenever you want it. Anything you've not done here will keep. The starting area, they call us over there. Well. Everything starts somewhere, and this is a good somewhere. Little ring, they say, like it's an insult. It's the gear that gets you up everything.` },
+      say: `That's the first day done. There's an island over the water that's all bicycles, with a good deal more wrong with it. Ask for Wrenchberg. The train goes when you do. Or have a swim first. She always did.` }] : [])],
+  last: { who: 'Hal', goal: 'The first day is done', say: `The train to Wrenchberg is at the platform whenever you want it. Anything you've not done here will keep. The starting area, they call us over there. Well. Everything starts somewhere, and this is a good somewhere. Little ring, they say, like it's an insult. It's the gear that gets you up everything.` },
   // Which order a side quest waits for, where the older story's step isn't one of these.
   after4side: { back1: 'stand', coffee: 'lamps', cat: 'phone', summits: LIFT ? 'lift' : 'signs', hut: 'tin' },
   // The older story's steps that are side quests here, and what each waits for.
