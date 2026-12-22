@@ -1458,6 +1458,13 @@ console.log('\nRiding moves on flat pavement:');
   // Gear: each better disc flies farther than the last at full power on flat ground, and each better
   // slingshot drops less over the 18 m to the cans. Two lost discs lie on clear ground by the course.
   const { DISCS, SLINGS } = await import('./src/gear.js'), { LOST } = await import('./src/venues.js');
+  {                                              // every disc and everything to shoot with is in one group of the inventory, and one only
+    const G = await import('./src/gear.js'), arms = Object.keys({ ...SLINGS, ...G.RIFLES, ...G.SHOTGUNS });
+    const lost = [...Object.keys(DISCS).filter(id => G.DISC_GROUPS.filter(([, has]) => has(id)).length !== 1), ...arms.filter(id => G.ARM_GROUPS.filter(([, has]) => has(id)).length !== 1)];
+    const say = (groups, ids) => G.grouped(groups, ids).map(([n, l]) => `${l.length} ${n.toLowerCase()}`).join(', ');
+    console.log(`Inventory groups: ${say(G.DISC_GROUPS, Object.keys(DISCS))}; ${say(G.ARM_GROUPS, arms)}.`);
+    expect(!lost.length, `every disc and gun is in one inventory group (not: ${lost.join(', ')})`);
+  }
   const flat = { height: () => 0, blocked: () => false, surfaceAt: () => 'grass', HALF: 1e4 };
   // The discs found in the woods are sideways steps (a stable putter, an overstable mid, a glidy fairway), not
   // rungs on the ladder, so only the ladder must fly farther each time; slingshots are all one ladder.

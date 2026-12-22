@@ -96,6 +96,15 @@ export const isGun = g => g.type !== 'sling' && g.type !== 'bow';
 export const isArrow = g => g.type === 'bow' || g.type === 'crossbow';           // what it looses is seen in the air, and stays where it sticks
 export const reloads = g => g.type === 'pistol' || g.type === 'auto';            // the next shot is there by itself, cock seconds on
 export const slingIcon = g => g?.type === 'sling' ? '🪨' : isArrow(g ?? {}) ? '🏹' : g?.type === 'blow' ? '💨' : '🔫';
+// The groups discs and things to shoot with are listed in (Finn, 2026-12-22: "inventory subcategories for disks and shooting"): the bag on foot,
+// the Carried tab and the two clubs' counters all ask these. grouped(DISC_GROUPS, ids) is [[name, its ids], ...], groups with nothing in left out.
+const discKind = kind => id => DISCS[id]?.kind === kind;
+export const DISC_GROUPS = [['Putters', discKind('putter')], ['Midranges', discKind('midrange')], ['Fairway drivers', discKind('fairway driver')], ['Distance drivers', discKind('distance driver')]];
+const quiet = g => isArrow(g) || g.type === 'blow';
+export const ARM_GROUPS = [['Slingshots', id => SLINGS[id]?.type === 'sling'], ['BB guns', id => !!SLINGS[id] && SLINGS[id].type !== 'sling' && !quiet(SLINGS[id])],
+  ['Bows and blowguns', id => !!SLINGS[id] && quiet(SLINGS[id])], ['Rifles', id => id in RIFLES], ['Shotguns', id => id in SHOTGUNS]];
+export const grouped = (groups, ids) => groups.map(([name, has]) => [name, ids.filter(has)]).filter(([, list]) => list.length);
+export const bySpeed = (a, b) => parseFloat(DISCS[a].flight) - parseFloat(DISCS[b].flight);     // discs, slowest first
 // What it says on a shop shelf or a found card.
 export const slingNote = g => g.type === 'bow' ? `${g.compound ? 'Compound' : 'Recurve'} bow: arrows at ${Math.round(g.muzzle * 3.281)} fps${g.compound ? ', and the cams hold the weight for you at full draw' : '; it wants letting go soon after full draw'}`
   : g.type === 'sling' ? `Slingshot: ${Math.round((g.speed - 1) * 100)}% faster stones, ${g.spread < 0.002 ? 'very steady' : g.spread < 0.005 ? 'steadier' : 'a wobbly'} aim`
