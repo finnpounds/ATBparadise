@@ -22,7 +22,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - Finn's real controller also drives a background test tab. Before a test, set `navigator.getGamepads`
   to return nothing (or a fake pad), close the settings screen if it opened, and move the bike to open trail.
 - The browser can serve a stale copy of a file that had not changed for a long time (it happened with
-  `catalogue.js`: "does not provide an export"). Re-fetch the changed files with `fetch(url, { cache: 'reload' })`, then reload.
+  `catalogue.js`: "does not provide an export"). Re-fetch the changed files with `fetch(url, { cache: 'reload' })`, then reload. Out on the web the page does this by itself, once a minute at most (`stale`, `afresh` in index.html).
 - Sound cannot be checked by ear from here: measure `window.sound.level()` and say so.
 
 ## Layout

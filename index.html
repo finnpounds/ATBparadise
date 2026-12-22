@@ -562,7 +562,17 @@ window.loading = (() => {
     rider.style.transform = `translateX(${at * el.querySelector('.track').offsetWidth}px)`;
     if (text) words.textContent = text;
   };
-  const oops = message => { words.className = 'oops'; words.textContent = `The game didn't start: ${message}`; };
+  // Just after a new version goes up a browser can hold some of the old files beside the new ones, and they don't fit together:
+  // get every file afresh and start again, once in a minute at most, so a real mistake still shows.
+  const stale = message => /does not provide an export|dynamically imported module|importing a module script|ambiguous indirect export|import binding|binding name/i.test(message) && !(Date.now() - sessionStorage.getItem('altbike.fresh') < 60e3);
+  const afresh = async () => {
+    sessionStorage.setItem('altbike.fresh', Date.now());
+    set(0.02, 'Getting the new version');
+    const files = performance.getEntriesByType('resource').map(r => r.name).filter(n => n.startsWith(location.origin) && /\.m?js(\?|$)/.test(n));
+    await Promise.allSettled([...new Set(files)].map(n => fetch(n, { cache: 'reload' })));
+    location.reload();
+  };
+  const oops = message => { if (stale(message)) return afresh(); words.className = 'oops'; words.textContent = `The game didn't start: ${message}`; };
   addEventListener('error', e => el.isConnected && oops(e.message || 'a file did not load'));
   addEventListener('unhandledrejection', e => el.isConnected && oops(e.reason?.message || String(e.reason)));
   requestAnimationFrame(() => set(0.02));
