@@ -100,6 +100,25 @@ export function stepHeli(h, dt, input, height, half = Infinity) {
   return h;
 }
 
+// Flying itself home, nobody aboard (Finn, 2026-12-22: "there should be an option where it flies back to the helipad"): up over the land
+// ahead, round to the pad, slower as it nears, and down onto it. pad: { x, z, y, heading }. True once it is sat there.
+export function flyHome(h, dt, pad, height, half = Infinity) {
+  const dx = pad.x - h.x, dz = pad.z - h.z, d = Math.hypot(dx, dz), turn = a => Math.atan2(Math.sin(a), Math.cos(a));
+  if (d < 6) {                                          // over it: eased onto the spot, nose round, and down
+    const k = Math.min(1, dt * 1.2), off = turn(pad.heading - h.heading);
+    h.x += dx * k; h.z += dz * k;
+    stepHeli(h, dt, { roll: -off * 1.5, up: d < 1.5 && Math.abs(off) < 0.3 ? -Math.max(0.25, Math.min(1, (h.y - pad.y) / 12)) : 0 }, height, half);
+    if (h.y > pad.y + 0.05 && !h.onGround) return false;
+    Object.assign(h, { x: pad.x, z: pad.z, y: pad.y, heading: pad.heading, pitch: 0, bank: 0, v: 0 });
+    return true;
+  }
+  let top = Math.max(height(h.x, h.z), pad.y);
+  for (let s = 20; s <= Math.min(d, 260); s += 20) top = Math.max(top, height(h.x + dx / d * s, h.z + dz / d * s));
+  const off = turn(Math.atan2(dx, dz) - h.heading), low = top + 35 - h.y;   // low: how far under a safe height it is
+  stepHeli(h, dt, { roll: -off * 1.5, up: low / 8, pitch: low > 20 || Math.abs(off) > 0.5 ? 0 : d / 130 }, height, half);
+  return false;
+}
+
 // Thermals (Finn, 2026-12-20: "a few thermals where you can catch an updraft of air to have some slightly more dynamic
 // weather"): columns of warm air rising off sunny, open ground, each with a cumulus on top. A core of 2 to 4.5 m/s
 // inside its radius (60-100 m), a ring of gentle sink just outside it (the air coming back down), weak near the ground
