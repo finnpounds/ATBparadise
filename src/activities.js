@@ -43,6 +43,8 @@ import { buildSights } from './sightMesh.js';
 import { VIEWS } from './viewpoints.js';
 import { BEERS, SMOKES, SNACKS, COFFEES, HOUSE_BEER, HOUSE_SMOKE, bottleGlass, sipsOf, lightWord, STORE as COUNTER, AISLES, JOINT_G, BOWL_G, GROW_G, pantry, addBeer, addSmoke, kinds, count, openSnack, bite as takeBite, openCoffee, sipCoffee, meals, canCook, cook, cookTime, canRoll, spliffTobacco, addWeed, strainOf, roll as rollUp, rollTime, grams } from './snacks.js';
 import { did } from './awards.js';
+import { fixed } from './repairs.js';
+import { stopped } from './daybook.js';
 import { holes as swimHoles, holeAt, deep, grab, swing as ropeStep, entry, score as scoreSwim, swum, HANDS as ROPE_HANDS, FLOAT } from './swim.js';
 
 const MISS = 10;              // seconds added in the biathlon for each can left standing
@@ -58,7 +60,7 @@ export function kendamaDone(state) {
 }
 // Each dominoes table has its regular (TABLES in venues.js): Dot at the café.
 
-export function createActivities({ talked = () => {}, dares, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, openShed = () => {}, phone, mail, boatOffer, fell = () => false, water = null, drawBike = () => {}, sky }) {
+export function createActivities({ talked = () => {}, sat = () => {}, dares, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, openShed = () => {}, phone, mail, boatOffer, fell = () => false, water = null, drawBike = () => {}, sky }) {
   // What can be in the hand (snacks.js): a beer, a smoke (a cigarette, a rollie, a joint or a bowl), a snack, a coffee to go.
   // Each has what is left of the open one (0 to 1) in its own place on the save.
   const HANDS = ['beer', 'smoke', 'snack', 'coffee'];
@@ -4086,6 +4088,7 @@ export function createActivities({ talked = () => {}, dares, riderLook, scene, c
   function takeRope(hole) {
     if (world.isFrozen()) { toast('The water is frozen hard. Come back when it opens up.', 3); return; }
     mode.swing = grab(hole); mode.wait = 0.25;
+    stopped(state, 'the rope swing');
     mode.run = false;
     Object.assign(meDo, { dance: false, moving: 0, swim: 0 });
     me.rotation.y = hole.yaw;
@@ -4393,7 +4396,7 @@ export function createActivities({ talked = () => {}, dares, riderLook, scene, c
     const ven = free && venueAt(p), spot = free && (ven ? { ...ven, place: true } : atStore(p.x, p.z, 3.2) ? null : nearby?.(p.x, p.z)), pal = spot && (spot.place || !near) ? spot : null;
     // Your shed yard, walked into (2026-12-19): up to the workbench, the stand or the crates, △ works on your bikes; up to the
     // couch, the drum or the cooler, it sits you down by the fire.
-    const S = world.GARAGE?.shed, shed = !near && !pal && S && [['work', S.bench], ['work', S.stand], ['work', S.crates], ['work', S.frames], ['couch', S.couch], ['couch', S.drum], ['couch', S.cooler]]
+    const S = fixed(state, 'shed') && world.GARAGE?.shed, shed = !near && !pal && S && [['work', S.bench], ['work', S.stand], ['work', S.crates], ['work', S.frames], ['couch', S.couch], ['couch', S.drum], ['couch', S.cooler]]
       .map(([what, at]) => [what, Math.hypot(p.x - at[0], p.z - at[1])]).filter(([, d]) => d < 1.6).sort((a, b) => a[1] - b[1])[0]?.[0];
     const tub = !near && !pal && !shed ? tubBy(p.x, p.z) : null, seatBy = !near && !pal && !shed && !tub ? benchBy(p.x, p.z) : null;
     const inWater = mode.sink > 0.3, rope = !pal && !inWater ? holeAt(p.x, p.z) : null;   // by a swimming hole's stand: the rope comes before the bike left by it
@@ -4438,7 +4441,7 @@ export function createActivities({ talked = () => {}, dares, riderLook, scene, c
     if (swap) warpSwitch();                          // at once, even in the moment after a throw
     if ((mode.wait -= dt) > 0) { wasA = aim.a; wasB = aim.b; wasAct = aim.act; wasBag = bagKey; return; }
     if (swap) { /* that was the press */ }
-    else if (inWater && !(use && discs && warpOn()) && (act || sitPress || use || putDown || (bagKey && !wasBag))) toast('Swim ashore first.', 1.5);   // both hands are swimming
+    else if (inWater && !(use && discs && warpOn()) && !(act && pal?.wet) && (act || sitPress || use || putDown || (bagKey && !wasBag))) toast('Swim ashore first.', 1.5);   // both hands are swimming
     else if (sitPress) sitHere();
     else if (act) {
       if (versus?.hub && !offered && !chat && (pal || store || post || rope || shed || tub || seatBy)) dropHang();   // on to something else here
@@ -4548,6 +4551,8 @@ export function createActivities({ talked = () => {}, dares, riderLook, scene, c
     const x = b.x + Math.sin(b.a) * BENCH_OUT, z = b.z + Math.cos(b.a) * BENCH_OUT;   // forward of its middle, or your back goes through the back rest
     me.position.set(x, ground(b.x, b.z), z); me.rotation.y = footCam = b.a; footPitch = 0;
     resit({ bench: b.n, chair: null, stove: false, cook: null, t: 0 });
+    stopped(state, 'the bench with the view');
+    sat(b.x, b.z);
     mode.wait = 0.2;
     snap = true;
   }
@@ -5518,6 +5523,7 @@ export function createActivities({ talked = () => {}, dares, riderLook, scene, c
     playWith,                      // play a game against another rider (riders.js): playWith(rider, 'disc' | 'golf' | 'range' | 'kendama', done(result))
     rival: () => versus,
     hole: () => (mode?.kind === 'disc' || mode?.kind === 'golf') ? mode.hole : -1,   // the hole being played, for a rider playing along
+    toWork: startWork,             // straight to it, with no card (a work order's job, repairs.js): toWork({ at, stand, J }, { progress, finished })
     work: offerWork,               // trail work here (main.js finds the job): offerWork(job, has the tool, { progress, finished })
     // The games and places here for the action button (main.js offersHere): [{ label, note, go, card }]. The spots answer at up to
     // 6 m/s (their card stops the bike); fishing, the Oru and a campsite's sign only when stopped.
