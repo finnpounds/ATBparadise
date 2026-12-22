@@ -77,6 +77,8 @@
   body.in-workshop #found, body.in-workshop #prompt { display: none; }
   body.hanging-out #goal { opacity: 0; }
   body.in-workshop #goal, body:has(#bigmap:not([hidden])) #goal { display: none; }   /* the objective line would sit on the bike's name, and the map's Missions tab says it */
+  body.painting #goal, body.painting #info, body.painting #minimap { display: none; }   /* paintball: the view is for seeing who is shooting at you, so other cards stay small at the top */
+  body.painting #found, body.touching.painting #found { top: 8px; padding: 8px 16px; transform: translateX(-50%) scale(.7); transform-origin: top center; }
   body:has(#bigmap:not([hidden])) #prompt, body:has(#settings:not([hidden])) #prompt { display: none; }   /* the hop-off hint is not for the map or the pause menu */
   body:has(#bigmap:not([hidden])) #found { display: none; }
   body:has(#bigmap:not([hidden])) :is(#hud, #info, #legs, #power, #shift), body.in-workshop :is(#legs, #power, #shift) { display: none !important; }   /* they showed through under the map's footer and the parts list */

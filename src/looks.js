@@ -111,6 +111,9 @@ export function reflections(renderer, scene, camera, sheets, waterMat, on, farLa
     F.z = reach; if (!open) LIGHT.wlMirror.value = reach;
     // The mirror is handed only what it shows (and what holds a light), not the whole scene to look through. The slanted near
     // plane pushes the far one out, so the near land past the reach is left out here too.
+    // Everything is placed here, once, for both pictures: the first is handed only some of it, and what it leaves out (you, the
+    // riders, whatever has just been put up) would else be drawn where it last was.
+    s.updateMatrixWorld(); s.matrixWorldAutoUpdate = false;
     const far = farLand()?.mesh, all = s.children, lit = new Set(lights.map(l => { while (l.parent && l.parent !== s) l = l.parent; return l; }));
     const cast = all.filter(o => {
       if (lit.has(o)) return true;
@@ -129,7 +132,6 @@ export function reflections(renderer, scene, camera, sheets, waterMat, on, farLa
     F.z = near0; LIGHT.wlMirror.value = 0;
     s.background = bg; renderer.setClearColor(CLEAR, alpha);
     renderer.shadowMap.autoUpdate = auto;
-    s.matrixWorldAutoUpdate = false;          // everything has just been placed: no need to do it twice a frame
     render(s, cam);
     s.matrixWorldAutoUpdate = true;
   };

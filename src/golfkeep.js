@@ -1,7 +1,8 @@
 // What a mini golf course laid after everything else (layGolf in venues.js) has to keep clear of: [x, z, metres] for everything there is
 // to find, play, ride or stop at on the map. Read once the railway, the motels and the clubs are laid. No rendering.
 import * as world from './world.js';
-import { COURSES, RANGE, WILD_RANGES, KENDAMA, TABLES, LOST, DEER, STATION } from './venues.js';
+import { COURSES, RANGE, WILD_RANGES, KENDAMA, TABLES, LOST, DEER, STATION, GOLF_SITES } from './venues.js';
+import { VIEWS } from './viewpoints.js';
 import { CAMPSITES } from './camp.js';
 import { HUBS, WOODS } from './hangouts.js';
 import { PEOPLE } from './people.js';
@@ -26,4 +27,12 @@ export function golfKeep() {
     ...world.LIFTS.flatMap(l => [...along(l.from, l.to, 30, 7), [...l.from, 24], [...l.to, 24]]), ...world.FLOW.map(f => [f.x, f.z, 45]),
     ...world.BRIDGES.flatMap(b => [[...b.a, 8], [...b.b, 8]]), ...RAIL.lines.flatMap(l => l.pts.map(p => [p.x, p.z, 8])),
   ].filter(k => Number.isFinite(k[0]) && Number.isFinite(k[1]));
+}
+
+// And the paintball field (paintball.js), laid after the golf and the viewpoints, keeps off those, the buildings and the herds too.
+export function paintKeep(herds = []) {
+  const at = o => Array.isArray(o) ? o : [o.x, o.z];
+  return [...golfKeep(), ...GOLF_SITES.map(s => [s.x, s.z, 26]), ...VIEWS.map(v => [v.x, v.z, 14]), ...herds.map(h => [...at(h).slice(0, 2), 40]),
+    ...world.BUILDINGS.map(b => [b.x, b.z, Math.hypot(b.w, b.d) / 2 + 5]), ...world.PUDDLES.map(p => [p[0] ?? p.x, p[1] ?? p.z, 1]), ...(world.GARAGE ? [[world.GARAGE.x, world.GARAGE.z, 26]] : [])]
+    .filter(k => Number.isFinite(k[0]) && Number.isFinite(k[1]));
 }

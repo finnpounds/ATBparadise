@@ -67,6 +67,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/gear.js` | Discs and slingshots for the games off the bike: real names, flight numbers for show, and the multipliers the throw maths uses. How each is got (lost in the rough, a prize, sold at every other workshop). |
 | `src/clubs.js`, `src/clubgames.js` | The disc shop and the shooting club on every map but the tutorial. clubs.js, no rendering: where they go (`layClubs`, called last of all; stored spots in `SPOTS`, searched for again if one no longer fits), the rounds, the scoring, the clays and the shot after them. clubgames.js draws the shops, ranges and skeet field and runs the long range, archery, pop-ups and skeet; activities.js has their cards and counters. |
 | `tools/clubspots.mjs` | Searches a map for its clubs (`MAP=highland node tools/clubspots.mjs`) and prints the `SPOTS` line for clubs.js. |
+| `src/paintball.js`, `src/paintgame.js` | Paintball. paintball.js, no rendering: the course and its stored spot on each map (`layField`, last of all), every weapon as it shoots paint (`paintGun`), the CPU riders, a match (`createMatch`, stepped by `frame(dt, you)`), what a beer, a smoke or a spliff does in one. paintgame.js draws it and runs it in first person; activities.js has its card and the controls. |
+| `tools/paintspots.mjs` | Searches a map for its paintball field (`MAP=highland node tools/paintspots.mjs`) and prints the `SPOTS` line for paintball.js. |
 | `src/fishing.js`, `src/angling.js` | Fishing. fishing.js, no rendering: rods, lures and flies, 14 New England fish (where each lives, what it bites, when), the water as fishing sees it (each body's kind, a stream's current, `bankNear`), the take and the fight, the catch log, each map's lunker. angling.js draws it in first person and runs it; activities.js starts it from the hop-off card. check.mjs fishes every map. |
 | `src/boats.js`, `src/boating.js` | Boats. boats.js, no rendering: the canoe, the Oru and the daysailer, a boat's step on the water (paddled, a stream's current, the wind's drift, sailed on a polar), canoe launches and the sailboats' rounds (searched for on every map, no dice), landing and putting in. boating.js draws and runs it: main.js's `boatFrame` while afloat. |
 | `src/kendama.js` | Kendama rules with no drawing, after Trick Space's model: states, moves between them (Trick Space ids), named lines, the toss, the wrist's poses, kenflips and the catch, goals. activities.js draws it; check.mjs plays it. |
@@ -1348,6 +1350,19 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   caps, a new best 3, every plate rung 8 a club, 90 at archery 6, a straight 12 or 25 at skeet 8 or 20. Bests: `state.club` (rider save).
   `trigger()` in gear.js is what a pull does by type, shared with the slingshot range. Bullet speeds and drags are from general knowledge.
   Not felt or heard by Finn: aim speed, sway, the skeet lead, prices, the shots' sounds.
+- Paintball (Finn, 2026-12-21: "you can use all the various weapons you get in the game, but they just all switch to, paint"; "I don't think
+  that the CPUs have to be like that sophisticated, just enough to be fun"). Step one of three: one course, free-for-all (first to 12, 4 minutes)
+  and team deathmatch (three on three, first to 20, 5 minutes) against five riders; not built: capture the flag, domination, more courses, friends,
+  bikes on the course. A 26 x 40 m field on every map but Starling Island (🎨 on the maps), the same course each time: a bus in the middle, bales,
+  crates, barrels and plywood, the same from both ends. `layField(paintKeep(herds))` runs after `openViews` in main.js and check.mjs, at a
+  stored spot, no dice: nothing placed moved (hashed on the eleven there were; only plants and a few trees and rocks inside it went). After any map rebuild
+  run `tools/paintspots.mjs`. One hit and you're out for 2.2 s. The rental marker (Tippmann 98) is always there; every slingshot, BB gun, bow, rifle and
+  shotgun you own can be used (balloons, single balls, paint-tipped arrows, a cloud of paint). Run, sprint (five seconds of legs), hop, duck, slide. The riders
+  run a loop: pick cover, run there, duck, look out and shoot; five styles; they get sharper as you win (`skillFor`). Beer, cigarettes and
+  spliffs lie about the course, and yours come along: picked up they only go in the bag; drunk or smoked (V, N, L3, no shooting meanwhile) a beer makes you
+  faster with a looser aim, a cigarette steadies you and shortens the sprint, a spliff only pays a cap a hit, `HIT_CAPS` 10 a match (the
+  limit is Claude's, not Finn's). Records in `state.club.paint` (rider save). check.mjs plays matches on every map. Seen headless with keys, a fake pad and
+  touch; not felt by Finn: aim speed, how hard the riders are, match length, the power-ups' size, the sounds.
 - Disc golf (Finn, 2026-12-17: "Hone in the disc golf game. Take inspiration from Disc Golf Valley"; genre mechanics only, our own
   look). throws.js flies a disc on speed / glide / turn / fade with a bank angle (hyzer positive; turn rolls it anhyzer while fast,
   fade rolls it hyzer as it slows or comes down; airspeed, so wind changes both) and a skid on landing. Drag slows a disc by a
