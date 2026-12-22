@@ -10,6 +10,7 @@
 import * as world from './world.js';
 import { drawShape, SHAPES } from './minimap.js';
 import { careWord } from './plows.js';
+import { legend } from './pad.js';
 
 // The kinds of mark, most important first (drawn on top, named first). Goals (the waypoint, the story, races) can't be hidden.
 export const KINDS = [
@@ -26,14 +27,16 @@ const RANK = Object.fromEntries(KINDS.map(([k], i) => [k, i]));
 // quests: { list() -> [{ id, group, title, note, at }], pick(mission), tracked() -> id }, the Missions tab (main.js missions()).
 export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: () => [], pick() {}, tracked: () => null }, veil = null) {
   const el = document.getElementById('bigmap');
-  el.innerHTML = '<div class="row"><canvas></canvas><div class="side"><nav><button data-tab="missions">Missions</button><button data-tab="key">Key</button></nav><ul class="quests"></ul><ul class="key"></ul></div></div><p></p><small></small>';
+  el.innerHTML = '<div class="row"><canvas></canvas><div class="side"><nav><button data-tab="missions">Missions</button><button data-tab="key">Key</button></nav><ul class="quests"></ul><ul class="key"></ul></div></div><p></p><nav class="legend"></nav>';
   const keyEl = el.querySelector('.key'), questEl = el.querySelector('.quests'), sideEl = el.querySelector('.side'), hidden = () => new Set(prefs().mapHide ?? []);
+  // What you are in the middle of comes first, whatever order main.js lists them in.
+  const FIRST = ['Racing now', 'Story', 'Side quests'], place = m => (FIRST.indexOf(m.group) + 1) || 9, missions = () => quests.list().slice().sort((a, b) => place(a) - place(b));
   let tab = 'missions', questsWere = '', sel = -1;   // sel: the mission highlighted from the controller or the arrow keys
   const showTab = t => { tab = t; for (const b of sideEl.querySelectorAll('[data-tab]')) b.classList.toggle('on', b.dataset.tab === t); questEl.hidden = t !== 'missions'; keyEl.hidden = t !== 'key'; };
   showTab(tab);
   sideEl.querySelector('nav').addEventListener('click', e => { const t = e.target.closest('[data-tab]')?.dataset.tab; if (t) showTab(t); });
   questEl.addEventListener('click', e => {
-    const id = e.target.closest('[data-quest]')?.dataset.quest, m = quests.list().find(q => q.id === id);
+    const id = e.target.closest('[data-quest]')?.dataset.quest, m = missions().find(q => q.id === id);
     if (!m) return;
     quests.pick(m);
     if (m.at && quests.tracked() === m.id) {          // and the map goes to it
@@ -50,8 +53,8 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
   keyEl.addEventListener('click', e => toggleKind(e.target.closest('[data-kind]')?.dataset.kind));
   let ksel = null;                                    // the kind highlighted in the key from the controller or the arrow keys
   let keyWas = '', pointer = null;                    // the key as last written; the pointer's place on the canvas, in its pixels
-  const canvas = el.querySelector('canvas'), caption = el.querySelector('p'), help = el.querySelector('small'), ctx = canvas.getContext('2d');
-  let open = false, size = 0, hover = '';
+  const canvas = el.querySelector('canvas'), caption = el.querySelector('p'), help = el.querySelector('.legend'), ctx = canvas.getContext('2d');
+  let open = false, size = 0, hover = '', barWas = '';
   // A trail's name as its sign has it: its grade mark first, its length after (world.trailInfo).
   const signed = name => { const t = name && world.trailInfo(name); return t ? `${t.mark} ${name}, ${t.length < 950 ? `${Math.round(t.length / 10) * 10} m` : `${(t.length / 1000).toFixed(1)} km`}${t.jumps ? `, ${t.jumps} jumps` : ''}${careWord(t) && `, ${careWord(t)}`}` : name; };
   // What is in view: its middle in world metres, and the zoom (1 is the whole world, up to 8 times closer).
@@ -94,7 +97,13 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
   canvas.addEventListener('pointerleave', () => { pointer = null; });
   canvas.addEventListener('wheel', e => { e.preventDefault(); zoomBy(Math.exp(-e.deltaY * 0.0025), at(e)); }, { passive: false });
 
-  return {
+  help.addEventListener('click', e => {
+    const what = e.target.closest('[data-do]')?.dataset.do;
+    if (what === 'choose') api.choose(); else if (what === 'side') api.show(); else if (what === 'close') api.close();
+    else if (what) api.zoom(what === 'in' ? 1 : -1);
+  });
+
+  const api = {
     isOpen: () => open,
     open(bike) {                                      // opens on the bike, at the zoom it was left at
       open = true; el.hidden = false;
@@ -111,7 +120,7 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
         requestAnimationFrame(() => keyEl.querySelector('.sel')?.scrollIntoView({ block: 'nearest' }));
         return;
       }
-      const list = quests.list();
+      const list = missions();
       if (!list.length) return;
       if (tab !== 'missions') showTab('missions');
       sel = sel < 0 ? (dir > 0 ? 0 : list.length - 1) : Math.max(0, Math.min(list.length - 1, sel + dir));
@@ -120,7 +129,7 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
     },
     choose() {
       if (tab === 'key') { if (ksel) toggleKind(ksel); else this.step(1); return true; }   // hide or show the highlighted kind
-      const m = quests.list()[sel];
+      const m = missions()[sel];
       if (!m) return false;
       questEl.querySelector('.sel')?.click();
       return true;
@@ -131,7 +140,8 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
     close() { open = false; el.hidden = true; },
     draw(bike, marks, waypoint, summary, cursor) {
       seen = bike;
-      const css = Math.min(innerWidth - 32 - (innerWidth > 900 ? 270 : 0), innerHeight - 110), px = Math.round(css * Math.min(devicePixelRatio, 2));
+      const phone = innerHeight <= 480, beside = innerWidth > 640;   // the missions and the key go beside the map on anything but a phone held upright
+      const css = Math.min(innerWidth - 32 - (beside ? 270 : 0), innerHeight - (phone ? 78 : 122)), px = Math.round(css * Math.min(devicePixelRatio, 2));
       if (px !== size) { size = canvas.width = canvas.height = px; canvas.style.width = canvas.style.height = css + 'px'; }
       // The controller's cursor pulls the view along once it nears an edge.
       if (cursor && view.zoom > 1) {
@@ -159,9 +169,10 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
       const off = hidden(), count = {};
       for (const m of marks) count[m.kind ?? 'goal'] = (count[m.kind ?? 'goal'] ?? 0) + 1;
       const keyNow = KINDS.filter(([kd]) => count[kd]).map(([kd]) => `${kd}${count[kd]}${off.has(kd)}`).join() + innerWidth + ksel;
-      sideEl.hidden = innerWidth <= 900;
+      sideEl.hidden = !beside;
+      sideEl.style.maxHeight = `${css + 6}px`;
       // The missions: grouped, each with how far off it is; the one tracked lit. Rewritten when any of that changes.
-      const list = quests.list(), on = quests.tracked(), far = m => m.at ? Math.hypot(m.at.x - bike.x, m.at.z - bike.z) : null;
+      const list = missions(), on = quests.tracked(), far = m => m.at ? Math.hypot(m.at.x - bike.x, m.at.z - bike.z) : null;
       const sayFar = d => d == null ? '' : d < 1000 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1)} km`;
       const questsNow = list.map(m => `${m.id}${m.title}${m.note}${sayFar(far(m))}`).join() + on + sel;
       if (questsNow !== questsWere) {
@@ -169,13 +180,12 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
         let group = '';
         questEl.innerHTML = list.map(m => (m.group !== group ? `<li class="group">${(group = m.group)}</li>` : '')
           + `<li data-quest="${m.id}" class="${m.id === on ? 'on' : ''}${m.at ? '' : ' nowhere'}${list.indexOf(m) === sel ? ' sel' : ''}"><b>${m.at ? (m.id === on || (!on && m.id === 'story') ? '<i class="glyph now">★</i>' : `<i class="glyph${m.id === 'story' ? ' story' : ''}">◆</i>`) : ''}${m.title}</b><span>${m.note}</span>${m.at ? `<em>${sayFar(far(m))}</em>` : ''}</li>`).join('')
-          + `<li class="note">${list.length ? 'Click one to track it: it becomes your waypoint, and the goal line follows it. Click it again to stop.' : 'Nothing to do for anyone right now.'}</li>`;
+          + `<li class="note">${list.length ? 'The one you track is your waypoint, and the goal line follows it.' : 'Nothing to do for anyone right now.'}</li>`;
       }
       if (keyNow !== keyWas) {
         keyWas = keyNow;
         keyEl.innerHTML = KINDS.filter(([kd]) => count[kd]).map(([kd, name, color, icon, shape]) =>
-          `<li data-kind="${kd}" class="${off.has(kd) ? 'off' : ''}${kd === 'goal' ? ' fixed' : ''}${kd === ksel ? ' sel' : ''}"><i style="${shape ? `background:none;box-shadow:none;border:0;color:${shape === 'tip' ? '#1d1d1f' : color};-webkit-text-stroke:.6px #333;font-size:15px` : icon ? `border-color:${color}` : `background:${color}`}">${shape ? SHAPES[shape] : icon ?? ''}</i>${name}<b>${count[kd]}</b></li>`).join('')
-          + '<li class="note">Click a kind to hide or show it (↑ ↓ and Enter, or the right stick and □)</li>';
+          `<li data-kind="${kd}" class="${off.has(kd) ? 'off' : ''}${kd === 'goal' ? ' fixed' : ''}${kd === ksel ? ' sel' : ''}"><i style="${shape ? `background:none;box-shadow:none;border:0;color:${shape === 'tip' ? '#1d1d1f' : color};-webkit-text-stroke:.6px #333;font-size:15px` : icon ? `border-color:${color}` : `background:${color}`}">${shape ? SHAPES[shape] : icon ?? ''}</i>${name}<b>${count[kd]}</b></li>`).join('');
       }
       // Most important first: each mark is drawn whole unless it would sit on one already placed, when it is a small dot
       // under them until a closer zoom parts them. Then names, again most important first, none on top of another.
@@ -278,10 +288,23 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
           ctx.stroke();
         }
       }
-      caption.textContent = [signed(cursor ? world.trailAt(cursor.x, cursor.z, 25) : hover), cursor?.label, summary].filter(Boolean).join(' · ');
-      help.textContent = (cursor ? 'Left stick or d-pad moves the cursor · R2 L2 zoom · L1 R1 jump between places · right stick up and down goes through the missions, Square tracks one · Triangle: missions or key · Cross travels or sets a waypoint · Circle closes'
-        : 'Click a marker to travel there · click anywhere else to set a waypoint, and again to clear it · wheel or + − zooms, drag pans · ↑ ↓ go through the missions, Enter tracks one · M or Esc to close')
-        + (view.zoom > 1.01 ? ` · ${view.zoom.toFixed(1)}×` : '');
+      caption.textContent = [signed(cursor ? world.trailAt(cursor.x, cursor.z, 25) : hover), !phone && summary, view.zoom > 1.01 && `${view.zoom.toFixed(1)}×`].filter(Boolean).join(' · ');
+      // The legend along the foot, as on the parts screen (pad.js): for the controller, the keys or a finger.
+      const touch = document.body.classList.contains('touching'), pad = cursor && !touch, k2 = (p, key) => touch ? '' : pad ? p : key;
+      const lit = tab === 'missions' ? missions()[sel] : null, off2 = tab === 'key' && ksel && hidden().has(ksel);
+      const barNow = legend([
+        pad && { k: '✕', what: cursor.label ?? '', main: true },
+        !pad && { what: touch ? 'Tap a mark to travel, anywhere else for a waypoint' : 'Click a mark to travel, anywhere else for a waypoint' },
+        beside && !touch && { k: k2('□', 'Enter'), what: tab === 'key' ? (off2 ? 'Show it' : 'Hide it') : lit && lit.id === on ? 'Stop tracking' : 'Track it', act: 'choose', main: true, off: tab === 'key' ? !ksel : !lit && !pad },
+        '|',
+        beside && !touch && { k: k2('R stick', '↑ ↓'), what: tab === 'key' ? 'Kinds' : 'Missions' },
+        beside && pad && { k: '△', what: tab === 'key' ? 'Missions' : 'Key', act: 'side' },
+        pad && { k: 'L1 R1', what: 'Next place', wide: true },
+        { k: k2('L2 R2', '− +'), what: touch ? 'Closer' : 'Zoom', act: 'in' }, touch && { what: 'Farther', act: 'out' },
+        { k: k2('◯', 'M'), what: 'Close', act: 'close', go: true },
+      ]);
+      if (barNow !== barWas) help.innerHTML = barWas = barNow;
     },
   };
+  return api;
 }

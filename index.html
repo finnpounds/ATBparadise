@@ -27,7 +27,7 @@
   canvas { display: block; }
   .hud { position: fixed; left: 16px; font: 600 15px/1.3 ui-monospace, Menlo, monospace; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
   #hud { bottom: 40px; font-size: 22px; }
-  #info { bottom: 16px; }
+  #info { bottom: 16px; max-width: calc(100vw - 224px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* never under the minimap */
   /* The objective line (Finn, 2026-12-20: "kind of hard to see what your objective is"): top middle, a star, the goal, how far and
      which way, and an arrow turning to point at it from where the camera looks. */
   #goal { top: 14px; left: 50%; transform: translateX(-50%); max-width: min(620px, 70vw); display: flex; align-items: center; gap: 9px;
@@ -88,14 +88,14 @@
   #found.show, #prompt.show { opacity: 1; }
   body.in-workshop #found, body.in-workshop #prompt { display: none; }
   body.hanging-out #goal { opacity: 0; }
-  body.in-workshop #goal, body:has(#bigmap:not([hidden])) #goal { display: none; }   /* the objective line would sit on the bike's name, and the map's Missions tab says it */
+  body.in-workshop #goal, body:has(:is(#bigmap, #settings):not([hidden])) #goal { display: none; }   /* the objective line would sit on the bike's name, and the map's Missions tab says it */
   body.painting #goal, body.painting #info, body.painting #minimap { display: none; }   /* paintball: the view is for seeing who is shooting at you, so other cards stay small at the top */
   body.painting #found, body.touching.painting #found { top: 8px; padding: 8px 16px; transform: translateX(-50%) scale(.7); transform-origin: top center; }
   body:has(#bigmap:not([hidden])) #prompt, body:has(#settings:not([hidden])) #prompt { display: none; }   /* the hop-off hint is not for the map or the pause menu */
   body:has(#bigmap:not([hidden])) #found { display: none; }
   body:has(:is(#bigmap, #settings, #workshop):not([hidden])) .foot-ui { display: none !important; }   /* the hotbar, prompt and button line */
-  body:has(#bigmap:not([hidden])) :is(#hud, #info, #legs, #power, #shift), body.in-workshop :is(#legs, #power, #shift) { display: none !important; }   /* they showed through under the map's footer and the parts list */
-  #bigmap { position: fixed; inset: 0; background: rgba(20, 24, 22, .82); display: flex; flex-direction: column; align-items: center; justify-content: center;
+  body:has(:is(#bigmap, #settings):not([hidden])) :is(#hud, #info, #legs, #power, #shift, #minimap), body.in-workshop :is(#legs, #power, #shift) { display: none !important; }   /* they showed through under the map's footer and the parts list */
+  #bigmap { position: fixed; inset: 0; background: rgba(20, 24, 22, .82); display: flex; flex-direction: column; align-items: center; justify-content: center; box-sizing: border-box; padding-bottom: 54px;
     gap: 8px; color: #fff; font: 600 15px/1.3 "Avenir Next", "Helvetica Neue", Arial, sans-serif; z-index: 4; }
   #bigmap[hidden] { display: none; }
   #settings { position: fixed; inset: 0; background: rgba(20, 24, 22, .82); display: flex; align-items: center; justify-content: center; z-index: 6;
@@ -142,11 +142,10 @@
   #settings th { text-align: left; padding: 2px 12px 2px 0; white-space: nowrap; }
   #settings small { display: block; margin-top: 10px; color: #666; }
   #bigmap canvas { border: 3px solid rgba(255, 255, 255, .9); border-radius: 8px; cursor: crosshair; }
-  #bigmap p { margin: 0; min-height: 1.3em; text-align: center; }
-  #bigmap small { font-weight: 400; opacity: .8; }
+  #bigmap p { margin: 0; min-height: 1.3em; max-width: calc(100vw - 32px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
+  @media (max-height: 480px) { #bigmap { padding-bottom: 38px; gap: 4px; } #bigmap p { font-size: 12px; } }
   #bigmap .row { display: flex; gap: 14px; align-items: flex-start; }
-  #bigmap .side { width: 256px; background: rgba(250, 250, 247, .96); color: #1d1d1f; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column;
-    max-height: calc(100vh - 140px); }
+  #bigmap .side { width: 256px; background: rgba(250, 250, 247, .96); color: #1d1d1f; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
   #bigmap .side[hidden] { display: none; }
   #bigmap .side nav { display: flex; border-bottom: 1px solid rgba(0,0,0,.1); }
   #bigmap .side nav button { flex: 1; border: 0; background: none; padding: 10px 6px 8px; cursor: pointer; color: #888;
