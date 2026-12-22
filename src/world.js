@@ -562,6 +562,7 @@ export function benchTrails(keep = []) {
   if (benched) return;
   benchKeep = keep;
   for (const p of PATHS) {
+    if (p.grade) continue;                                      // a station yard's way has a line of its own (wayGround)
     const pts = [];                                             // the line in steps of 3 m or less (the Fells' real trails have corners far apart)
     for (let i = 0; i < p.pts.length; i += 2) {
       if (i) for (let k = 1, x0 = p.pts[i - 2], z0 = p.pts[i - 1], m = Math.ceil(Math.hypot(p.pts[i] - x0, p.pts[i + 1] - z0) / 3); k < m; k++) pts.push(x0 + (p.pts[i] - x0) * k / m, z0 + (p.pts[i + 1] - z0) * k / m);
@@ -660,6 +661,24 @@ function benchAt(x, z) {
   return ((g[m] * (1 - ax) + g[m + 1] * ax) * (1 - az) + (g[m + BENCH_TILE + 1] * (1 - ax) + g[m + BENCH_TILE + 2] * ax) * az) / 1000;
 }
 
+export const YARD_WAYS = [];   // the paths out of a station yard (layYards, at the end of this file)
+// The ground on and beside a way: the way's own height across its tread and a shoulder, eased back into the land over WAY_BANK metres,
+// and into the paths it joins over its last 3.
+const WAY_BANK = 4.5;
+function wayGround(x, z, h) {
+  for (const p of YARD_WAYS) {
+    if (boxGap(p, x, z) > p.half + 0.6 + WAY_BANK) continue;
+    let best = Infinity, y = 0, end = 0;
+    for (let i = 0, n = p.grade.length; i < n - 1; i++) {
+      const ax = p.pts[2 * i], az = p.pts[2 * i + 1], dx = p.pts[2 * i + 2] - ax, dz = p.pts[2 * i + 3] - az;
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))), d = Math.hypot(x - ax - dx * t, z - az - dz * t);
+      if (d < best) { best = d; y = p.grade[i] + (p.grade[i + 1] - p.grade[i]) * t; end = Math.min(i + t, n - 1 - i - t); }
+    }
+    const w = ease(Math.max(0, Math.min(1, 1 - (best - p.half - 0.6) / WAY_BANK))) * Math.min(1, end / 3);
+    h += (y - h) * w;
+  }
+  return h;
+}
 // deck: false gives the ground under a covered bridge or a skinny rather than its deck (the terrain is drawn that way).
 export function height(x, z, deck = true) {
   if (deck && BRIDGES.length) { const b = onBridge(x, z); if (b) return b.y; }
@@ -700,6 +719,7 @@ export function height(x, z, deck = true) {
     }
     if (weight) h += (sum / weight - h) * most;
   }
+  if (YARD_WAYS.length) h = wayGround(x, z, h);
   return settled ? approach(x, z, h) : h;
 }
 // The road up to a bridge's end comes in on the deck's own line, easing over from the land in RUN_IN metres, so no crease there
@@ -3120,6 +3140,57 @@ function clearLines(lines) {
 const LATE_TRAILS = {
   fourwinds: [{ name: 'Tanuki Trail', surface: 'dirt', half: 0.75, pts: [613.3, -708.4, 610.6, -707.1, 607.9, -705.7, 605.2, -704.6, 602.3, -703.7, 599.4, -702.8, 596.5, -702.1, 593.6, -701.5, 590.6, -700.9, 587.7, -700.3, 584.7, -699.8, 581.8, -699.4, 578.8, -699.1, 575.8, -698.8, 572.8, -698.6, 569.8, -698.4, 566.8, -698.4, 563.8, -698.4, 560.8, -698.4, 557.8, -698.4, 554.8, -698.4, 551.8, -698.4, 548.8, -698.4, 545.8, -698.1, 543.0, -697.3, 540.2, -696.0, 537.6, -694.6, 535.1, -692.9, 532.6, -691.3, 530.2, -689.5, 527.7, -687.8, 525.3, -686.1, 522.9, -684.3, 520.4, -682.5, 518.0, -680.7, 515.6, -678.9, 513.1, -677.3, 510.5, -675.8, 507.9, -674.4, 505.1, -673.2, 502.3, -672.1, 499.5, -671.2, 496.6, -670.5, 493.6, -670.0, 490.6, -669.7, 487.6, -669.7, 484.7, -670.0, 481.7, -670.6, 478.9, -671.5, 476.0, -672.5, 473.2, -673.4, 470.3, -674.4, 467.5, -675.3, 464.7, -676.3, 461.8, -677.2, 458.9, -678.0, 456.0, -678.9, 453.1, -679.7, 450.2, -680.4, 447.3, -681.1, 444.4, -681.9, 441.5, -682.7, 438.6, -683.5, 435.8, -684.3, 432.9, -685.2, 430.0, -686.2, 427.2, -687.1, 424.4, -688.0, 421.5, -689.0, 418.7, -689.9, 415.8, -690.9, 413.0, -691.8, 410.1, -692.7, 407.2, -693.5, 404.3, -694.3, 401.4, -695.1, 398.5, -695.8, 395.6, -696.6, 392.6, -697.1, 389.7, -697.6, 386.7, -697.9, 383.7, -698.1, 380.7, -698.3, 377.7, -698.4, 374.7, -698.4, 371.7, -698.4, 368.7, -698.4, 365.7, -698.4, 362.7, -698.4, 359.7, -698.4, 356.7, -698.4, 353.7, -698.4, 350.7, -698.4, 347.7, -698.4, 344.7, -698.4, 341.7, -698.4, 338.7, -698.4, 335.7, -698.4, 332.7, -698.4, 329.7, -698.4, 326.7, -698.4, 323.7, -698.4, 320.7, -698.3, 317.7, -698.1, 314.7, -697.9, 311.8, -697.5, 308.8, -697.1, 305.8, -696.5, 302.9, -695.8, 300.1, -695.0, 297.3, -693.9, 294.6, -692.5, 292.3, -690.6, 290.7, -688.1, 289.8, -685.3, 289.5, -682.3, 289.9, -679.3, 290.6, -676.4, 291.6, -673.6, 292.8, -670.8, 294.1, -668.1, 295.5, -665.5, 297.0, -662.9, 298.6, -660.4, 300.4, -658.0, 302.3, -655.7, 304.4, -653.5, 306.6, -651.4, 308.8, -649.5, 311.1, -647.5, 313.5, -645.7, 315.9, -643.9, 318.4, -642.3, 320.9, -640.6, 323.5, -639.2, 326.2, -637.8, 328.9, -636.5, 331.8, -635.6, 334.6, -634.6, 337.5, -633.7, 340.3, -632.7, 343.2, -631.8, 346.0, -630.8, 348.9, -629.9, 351.7, -628.9, 354.6, -628.0, 357.4, -627.0, 360.2, -626.1, 363.1, -625.1, 365.9, -624.2, 368.8, -623.2, 371.6, -622.3, 374.5, -621.3, 377.3, -620.4, 380.2, -619.4, 383.0, -618.5, 385.9, -617.5, 388.7, -616.6, 391.6, -615.6, 394.4, -614.7, 397.2, -613.8, 400.1, -612.8, 402.9, -611.9, 405.8, -610.9, 408.6, -610.0, 411.5, -609.0, 414.3, -608.1, 417.2, -607.1, 420.0, -606.2, 422.9, -605.2, 425.7, -604.2, 428.5, -603.1, 431.2, -601.9, 433.9, -600.6, 436.6, -599.3, 439.4, -598.2, 442.2, -597.1, 445.1, -596.1, 447.9, -595.2, 450.8, -594.4, 453.7, -593.6, 456.6, -592.9, 459.5, -592.2, 462.5, -591.6, 465.4, -591.0, 468.3, -590.4, 471.3, -589.9, 474.3, -589.4, 477.2, -589.0, 480.2, -588.7, 483.2, -588.5, 486.2, -588.4, 489.2, -588.3, 492.2, -588.1, 495.2, -587.7, 498.1, -587.3, 501.1, -586.8, 504.0, -586.3, 507.0, -585.7, 509.9, -585.1, 512.9, -584.7, 515.9, -584.3, 518.9, -584.0, 521.8, -583.7, 524.8, -583.5, 527.8, -583.4, 530.8, -583.4, 533.8, -583.4, 536.8, -583.4, 539.8, -583.4, 542.8, -583.4, 545.8, -583.4, 548.8, -583.4, 551.8, -583.4, 554.8, -583.4, 557.8, -583.4, 560.8, -583.4, 563.8, -583.4, 566.8, -583.4, 569.8, -583.4, 572.8, -583.4, 575.8, -583.4, 578.8, -583.4, 581.8, -583.4, 584.8, -583.4, 587.8, -583.4, 590.8, -583.4, 593.8, -583.5, 596.8, -583.7, 599.8, -584.1, 602.8, -584.5, 605.7, -585.0, 608.7, -585.5, 611.6, -586.1, 614.6, -586.6, 617.5, -587.1, 620.5, -587.5, 623.5, -587.8, 626.5, -588.1, 629.5, -588.2, 632.5, -588.4, 635.5, -588.4, 638.5, -588.4, 641.5, -588.4, 644.5, -588.4, 647.5, -588.4, 650.5, -588.4, 653.5, -588.4, 656.5, -588.4, 659.5, -588.4, 662.5, -588.4, 665.5, -588.4, 668.5, -588.4, 671.5, -588.4, 674.5, -588.4, 677.5, -588.4, 680.5, -588.4, 683.5, -588.4, 686.5, -588.4, 689.5, -588.4, 692.5, -588.4, 695.5, -588.4, 698.5, -588.4, 701.5, -588.4, 704.5, -588.4, 707.5, -588.4, 710.5, -588.3, 713.5, -588.2, 716.5, -588.0, 719.4, -587.7, 722.4, -587.3, 725.4, -586.9, 728.4, -586.4, 731.3, -585.8, 734.2, -585.2, 737.2, -584.6, 740.1, -583.9, 743.0, -583.2, 745.9, -582.4, 748.8, -581.6, 751.6, -580.6, 754.5, -579.7, 757.3, -578.7, 760.2, -577.8, 763.0, -576.8, 765.9, -575.9, 768.7, -574.9, 771.6, -574.0, 774.4, -573.0, 777.2, -572.1, 780.1, -571.1, 782.9, -570.2, 785.8, -569.2, 788.6, -568.3, 791.5, -567.3, 794.3, -566.4, 797.2, -565.4, 800.0, -564.5, 802.9, -563.5, 805.7, -562.6, 808.6, -561.6, 811.4, -560.7, 814.2, -559.7, 817.0, -558.7, 819.8, -557.5, 822.5, -556.3, 825.2, -554.9, 827.9, -553.6, 830.6, -552.3, 833.3, -550.9, 835.9, -549.5, 838.5, -547.9, 840.9, -546.2, 843.4, -544.5, 845.8, -542.7, 848.2, -540.9] }],
 };
+// Station yards (Finn, 2026-12-21, off the train at Alm Halt: "a little cluttered ... a little flat plateau there or something. Just
+// paths that make sense when you get to the train station"). A halt the search left on a slope is given a better place by hand: the
+// halt moves to { x, z, face } on a level square of gravel (`square`: a run of [x, z, metres]), its railway ends at `end` with the
+// deck at the square's own level (railway.js, trains.js draw the station house at the buffers), and `ways` are new paths out of it,
+// each cut to an even grade of its own (level for `flat` metres at `from`, then down to `to`), whatever the ground about it does. Laid with the late trails, so nothing placed moves.
+const YARDS = {
+  fourwinds: [{
+    halt: 'Alm Halt', x: 51.2, z: -911.6, face: 2.07, end: [52.5, -901.5], deck: 264.75,
+    square: [[50.5, -908.5, 4.5], [50.5, -913.5, 4.5], [46.5, -911.5, 4.5], [53, -910, 3]],
+    // The signpost where the ways part: what each arm says, and the spot its way sets off toward.
+    signs: { at: [47.6, -917.4], arms: [['Nordspitz Chair', 52, -930], ['Hut Road · west', 36, -908], ['Gondola · bike trails', 45.3, -900], ['Alm Launch', 64, -899]] },
+    ways: [{ name: 'Stationsweg', surface: 'gravel', half: 1.5, flat: 6, from: 264.7, to: 257.5, pts: [42, -916, 44.6, -910.5, 45.4, -904, 45, -897.5, 43, -891.5, 38.5, -887, 33, -884.4, 28.5, -882, 26, -879, 27.3, -876.4] }],
+  }],
+};
+// Heights along a way: level, then down, eased in and out over 6 m.
+function wayGrade(pts, { flat, from, to }) {
+  const s = [0];
+  for (let i = 2; i < pts.length; i += 2) s.push(s.at(-1) + Math.hypot(pts[i] - pts[i - 2], pts[i + 1] - pts[i - 1]));
+  const L = s.at(-1) - flat, E = 6;
+  return s.map(m => { const d = m - flat; return from + (to - from) * (d < 0 ? 0 : d < E ? d * d / (2 * E) : d < L - E ? d - E / 2 : L - E - (L - d) * (L - d) / (2 * E)) / (L - E); });
+}
+function layYards() {
+  const lines = [], gravel = NAMES.indexOf('gravel');
+  for (const y of YARDS[MAP_ID] || []) {
+    const h = LOOP.find(o => o.name === y.halt);
+    if (!h) continue;
+    Object.assign(h, { x: y.x, z: y.z, face: y.face, end: y.end, deck: y.deck, signs: y.signs });
+    for (const t of y.ways) {
+      const pts = curve(t.pts), p = { name: t.name, surface: t.surface, half: t.half, pts, late: true, grade: wayGrade(pts, t) };
+      let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+      for (let i = 0; i < pts.length; i += 2) {
+        x0 = Math.min(x0, pts[i]); z0 = Math.min(z0, pts[i + 1]); x1 = Math.max(x1, pts[i]); z1 = Math.max(z1, pts[i + 1]);
+        stamp(grid, pts[i], pts[i + 1], t.half, NAMES.indexOf(t.surface), true);
+        if (i) lines.push([pts[i - 2], pts[i - 1], pts[i], pts[i + 1], t.half + 1.5]);
+      }
+      PATHS.push(p); BOXES.set(p, [x0, z0, x1, z1]); indexPath(p); YARD_WAYS.push(p);
+    }
+    for (const [x, z, r] of y.square) { stamp(grid, x, z, r, gravel, true); lines.push([x, z, x + 0.1, z, r + 1]); }
+  }
+  clearLines(lines);
+}
+// A smooth line through the points given (Catmull-Rom), a point a metre or so.
+function curve(p) {
+  const n = p.length / 2, at = i => { const k = Math.max(0, Math.min(n - 1, i)); return [p[2 * k], p[2 * k + 1]]; }, out = [];
+  for (let i = 0; i < n - 1; i++) {
+    const [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)], m = Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]));
+    for (let k = 0; k < m; k++) { const t = k / m; for (const j of [0, 1]) out.push(Math.round(5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t)) / 10); }
+  }
+  out.push(p[2 * n - 2], p[2 * n - 1]);
+  return out;
+}
 export const LATE = [];
 let lateLaid = false;
 export function layLateTrails() {
@@ -3141,6 +3212,7 @@ export function layLateTrails() {
     PATHS.push(p); BOXES.set(p, [x0, z0, x1, z1]); indexPath(p); LATE.push(p);
   }
   clearLines(lines);
+  layYards();
   return LATE;
 }
 

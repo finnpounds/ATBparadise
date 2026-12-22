@@ -168,6 +168,10 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
   steer.position.copy(pivot);
   bike.add(steer);
   const rel = p => p.clone().sub(pivot);
+  // A cargo bike's fork (L.cargo) stands out in front on its own line and turns with the bars by a rod: fg is whatever the fork
+  // hangs on, relF a point in it. On every other bike that is the bars' own group.
+  const cargo = L.cargo, steerF = cargo ? new THREE.Group() : null, fg = steerF ?? steer, pivotF = cargo ? v(0, 0, cargo.pivotZ) : pivot, relF = p => p.clone().sub(pivotF);
+  if (cargo) { steerF.position.copy(pivotF); bike.add(steerF); }
 
   // Frame: tubes in the frame's paint scheme, joined by lugs, fillets or weld beads (frameLook), with
   // dropouts, a BB shell, a chainstay bridge, bottle bosses and a seat binder.
@@ -202,7 +206,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
       tube(fr, coat(p.clone().lerp(q, 0.5), where), r + (rb - r) * i / n, p, q, 12, r + (rb - r) * (i + 1) / n);
     }
   };
-  const ttEnd = headTop.clone().addScaledVector(steerer, 0.02), dtEnd = headBot.clone().addScaledVector(steerer, -0.02);
+  const ttEnd = headTop.clone().addScaledVector(steerer, look.drop ?? 0.02), dtEnd = headBot.clone().addScaledVector(steerer, -0.02);
   ptube(0.016 * k, bb, seatTop);
   // A step-through (look.step): the top tube bows up from the head tube and meets the seat tube low down. A swooped one
   // (look.swoop) leaves the head tube steeply and levels off to meet the seat tube below its top, where the seat stays join.
@@ -281,6 +285,35 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
   }
   const csb = Math.min(0.97, Math.max(0.83, (L.R + REAR_GAP + 0.006 * k) / csLen));   // the chainstay bridge, ahead of the tyre on short stays
   tube(fr, coat(bb, 'stay'), 0.006 * k, onCS(-1, csb), onCS(1, csb), 8);
+  // The front of a cargo bike: a spar on from the rider's head tube to a short head tube over the little wheel, a truss over it,
+  // and the load bed: two square rails, cross tubes and webbing, all fixed to the frame. The rod runs under the spar from an arm on the
+  // rider's steerer to one on the fork. Both arms stand the same way and the same length, so the rod only shifts along (poseBike).
+  const nose = [];                 // the spar and truss, [radius, a, b], for the housing to keep out of
+  let rod = null;
+  if (cargo) {
+    const fTop = V(cargo.top), fBot = V(cargo.bot), { y, from, w, l } = cargo.bed, spar = along(fTop, fBot, 0.55), RAIL = 0.032;
+    ptube(0.021 * k, dtEnd, spar);
+    tube(fr, coat(headTop), 0.021 * k, fTop, fBot);
+    const neck = along(headTop, headBot, (headTop.y - (y - 0.03)) / (headTop.y - headBot.y)), knee = along(dtEnd, spar, 0.52);
+    ptube(0.014 * k, neck, knee); ptube(0.014 * k, knee, along(fTop, fBot, 0.12));
+    nose.push([0.021 * k, dtEnd, spar], [0.014 * k, neck, knee], [0.014 * k, knee, fTop], [0.021 * k, headTop, headBot]);
+    const box = (m, w, h, d, x, y, z) => shape(fr, new THREE.BoxGeometry(w, h, d), m, v(x, y, z));
+    for (const s of [-1, 1]) box(coat(fTop), RAIL, RAIL, l, s * (w - RAIL) / 2, y - RAIL / 2, from + l / 2);
+    const cross = [0.02, fTop.z - from, l - 0.02].map(z => from + z);
+    for (const z of cross) box(coat(fTop), w - RAIL * 2, RAIL * 0.8, RAIL * 0.8, 0, y - RAIL / 2, z);
+    for (const s of [-1, 1]) for (const z of [knee.z]) tube(fr, coat(fTop), 0.008, v(0, knee.y, z), v(s * (w / 2 - RAIL), y - RAIL * 0.6, z + 0.03));   // struts out to the rails
+    const web = mat(0x1b1b1d), straps = Math.round(l / 0.11);
+    for (let i = 0; i < straps; i++) box(web, w, 0.003, 0.045, 0, y + 0.0015, from + l * (i + 0.7) / (straps + 0.4));
+    // The rod and its arms (in the bars' and the fork's groups), and the foot of the rider's steerer under its bearing.
+    const armY = headBot.y - 0.028, forkY = fBot.y + steerer.y * CROWN - 0.006, black = mat(0x1c1c1e), REACH = 0.06;
+    const a = part('frame', steer), b = part('frame', fg), at = (o, y) => o.clone().addScaledVector(steerer, (y - o.y) / steerer.y), p = at(headBot, armY), q = at(fBot, forkY);
+    tube(a, black, 0.0145, rel(headBot), rel(at(headBot, armY - 0.008)), 14);
+    tube(a, black, 0.0075, rel(p), rel(p).setX(REACH)); tube(b, black, 0.0075, relF(q), relF(q).setX(REACH));
+    rod = new THREE.Group(); bike.add(rod);
+    Object.assign(rod.userData, { reach: REACH, axis: steerer.clone().negate(), on: [[steer, at(headBot, 0), pivot], [steerF, at(fBot, 0), pivotF]] });
+    const g = part('frame', rod);
+    tube(g, black, 0.006, p, q); for (const e of [p, q]) ball(g, black, 0.0115, e);
+  }
   // Bottle bosses: a pair on top of the down tube (a second pair underneath on some), and under the top tube on some.
   const boss = (at, out, r) => tube(fr, metal, 0.0028, at.clone().addScaledVector(out, r), at.clone().addScaledVector(out, r + 0.005), 6);
   const dtUp = perpTo(dtEnd.clone().sub(bb).normalize()).multiplyScalar(-1);   // square to the down tube, upward
@@ -350,21 +383,21 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
   // Fork: a flat crown on lugged and fillet frames, a unicrown on welded ones (the blades themselves curving in
   // and up to meet under the headset); blades that run straight down
   // the steering axis and bend forward to the dropouts (the rake).
-  const fork = part('frame', steer), crown = headBot.clone().addScaledVector(steerer, CROWN - 0.012);   // its underside CROWN down: room() in geometry.js keeps the tyre clear of it
+  const fork = part('frame', fg), crown = (cargo ? V(cargo.bot) : headBot).clone().addScaledVector(steerer, CROWN - 0.012);   // its underside CROWN down: room() in geometry.js keeps the tyre clear of it
   const forkPaint = iced ? gold : factory && f.forkColor && job.scheme === 'maker' ? gloss(f.forkColor) : coat(scheme === 'sweep' ? headBot : bb, 'fork');   // some frames came with a contrasting fork
   const uni = look.joins === 'tig' || look.joins === 'smooth';
   if (!uni) {
     // The crown: a bar rounded front and back, a boss round the steerer in the middle, and a socket over each blade (below).
-    const cb = shape(fork, new THREE.CylinderGeometry(0.0165, 0.0165, sp.blade * 2, 16).rotateZ(Math.PI / 2).scale(1, 0.72, 1), forkPaint, rel(crown));
+    const cb = shape(fork, new THREE.CylinderGeometry(0.0165, 0.0165, sp.blade * 2, 16).rotateZ(Math.PI / 2).scale(1, 0.72, 1), forkPaint, relF(crown));
     cb.quaternion.setFromUnitVectors(UP, steerer.clone().negate());
-    if (windows) shape(fork, new THREE.CylinderGeometry(0.0169, 0.0169, sp.blade * 2 - 0.012, 8, 1, true, Math.PI / 2 - 0.75, 1.5).rotateZ(Math.PI / 2).scale(1, 0.72, 1), second, rel(crown)).quaternion.copy(cb.quaternion);   // the crown's cream top
-    tube(fork, forkPaint, 0.0195, rel(crown).addScaledVector(steerer, 0.006), rel(crown).addScaledVector(steerer, -0.0115), 18);
+    if (windows) shape(fork, new THREE.CylinderGeometry(0.0169, 0.0169, sp.blade * 2 - 0.012, 8, 1, true, Math.PI / 2 - 0.75, 1.5).rotateZ(Math.PI / 2).scale(1, 0.72, 1), second, relF(crown)).quaternion.copy(cb.quaternion);   // the crown's cream top
+    tube(fork, forkPaint, 0.0195, relF(crown).addScaledVector(steerer, 0.006), relF(crown).addScaledVector(steerer, -0.0115), 18);
   }
   const blades = {};                 // each blade's centre line (steer coordinates), for cables run down it
   for (const s of [-1, 1]) {
-    const top = rel(crown).add(bladeSide(s)), tip = rel(front).add(bladeSide(s)), down = steerer.clone();
+    const top = relF(crown).add(bladeSide(s)), tip = relF(front).add(bladeSide(s)), down = steerer.clone();
     blades[s] = new THREE.LineCurve3(top, tip);
-    const along1 = tip.clone().sub(top).dot(down), bend = top.clone().addScaledVector(down, along1 - 0.19);
+    const along1 = tip.clone().sub(top).dot(down), rakes = Math.min(0.19, along1 - 0.07), bend = top.clone().addScaledVector(down, along1 - rakes);   // a short fork bends over less
     if (!uni) {
       tube(fork, forkPaint, 0.0158, top.clone().addScaledVector(down, -0.0115), top.clone().addScaledVector(down, 0.02), 14);
       tube(fork, forkPaint, 0.0158, top.clone().addScaledVector(down, 0.02), top.clone().addScaledVector(down, 0.04), 14, 0.0136);   // drawn down onto the blade
@@ -387,9 +420,9 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
     } else {                       // one blade: straight down past the brake, then one long even bend forward to the axle, thinning as it goes
       const c = new THREE.CurvePath();
       const turn = top.clone().addScaledVector(down, 0.05);
-      if (uni) c.add(new THREE.QuadraticBezierCurve3(rel(crown).setX(-s * 0.006), top, turn));   // the shoulder
+      if (uni) c.add(new THREE.QuadraticBezierCurve3(relF(crown).setX(-s * 0.006), top, turn));   // the shoulder
       c.add(new THREE.LineCurve3(uni ? turn : top, bend));
-      c.add(new THREE.QuadraticBezierCurve3(bend, bend.clone().addScaledVector(down, 0.12), tip));
+      c.add(new THREE.QuadraticBezierCurve3(bend, bend.clone().addScaledVector(down, rakes * 0.63), tip));
       curved(fork, forkPaint, 0.0135, upTo(c, 1 - FORK_END / c.getLength()), uni ? 34 : 28, t => t < 0.45 ? 0.0135 : 0.0135 - 0.0055 * (t - 0.45) / 0.55);
       blades[s] = c;
     }
@@ -398,7 +431,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
     dome.scale.y = 1.25; dome.quaternion.setFromUnitVectors(UP, d);
     fork.add(forkEnd(forkPaint, tip, d));
   }
-  if (uni) tube(fork, forkPaint, 0.0175, rel(crown).addScaledVector(steerer, -0.0125), rel(crown).addScaledVector(steerer, 0.004), 18);   // the steerer's foot, where the shoulders meet under the crown race
+  if (uni) tube(fork, forkPaint, 0.0175, relF(crown).addScaledVector(steerer, -0.0125), relF(crown).addScaledVector(steerer, 0.004), 18);   // the steerer's foot, where the shoulders meet under the crown race
   if (look.badge != null) {          // a head badge on the front of the head tube
     const ht = along(headTop, headBot, 0.4), out = steerer.clone().cross(v(1, 0, 0)).normalize();   // square to the head tube, forward
     if (out.z < 0) out.negate();
@@ -413,7 +446,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
   const disc = brakes.type === 'disc' ? (parts.rotors && parts.rotors.id !== 'none' ? parts.rotors : { size: 160, mount: '6-bolt', style: 'round' }) : null;
   const rotorF = ROTOR_X + sp.blade - 0.055, rotorR = ROTOR_X + sp.drop - 0.055;     // as far in from the blade as from the dropout
   const wheel = (parent, at) => {
-    const back = at === rear, axle = back ? sp.drop : sp.blade - 0.005, flange = back ? 0.026 + sp.wide : 0.026 + (sp.blade - 0.055) * 0.8;
+    const back = at === rear, rim = back ? L.rim : L.rimF, outer = back ? L.R : L.Rf, wide = back ? tyres.width : tyres.front?.width ?? tyres.width, axle = back ? sp.drop : sp.blade - 0.005, flange = back ? 0.026 + sp.wide : 0.026 + (sp.blade - 0.055) * 0.8;
     const spin = new THREE.Group();
     spin.position.copy(at);
     parent.add(spin);
@@ -421,7 +454,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
     // r out from the axle; drawn round counter-clockwise): flat braking walls standing 4.5 mm proud of the bead seat, hooks
     // turned in at their tops, the bead seats and a dropped well between, and the box below down to the spoke bed. A
     // rim-brake rim's walls are machined bright (black rims too, as MSW rims are), with a groove along the track's bottom.
-    const R = L.rim, hw = (parts.rims.inner + 5) / 2000, lathe = (pts, n = lite ? 36 : 72) => {   // lite: a bike that isn't yours, turned in half the steps (about 1 mm off round)
+    const R = rim, hw = (parts.rims.inner + 5) / 2000, lathe = (pts, n = lite ? 36 : 72) => {   // lite: a bike that isn't yours, turned in half the steps (about 1 mm off round)
       const geo = new THREE.LatheGeometry(pts.map(([x, r]) => new THREE.Vector2(r, x)).reverse(), n);
       geo.rotateZ(-Math.PI / 2);             // the lathe's axis (y) becomes the axle (x)
       return geo;
@@ -445,7 +478,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
     // The tyre: round where it's free (as wide as it is tall), but its sidewalls come down to the rim's hooks, so it meets
     // the rim as one piece instead of pinching to a point inside it. Tan or grey walls are a second skin, a little wider
     // and lower, that shows on the sidewalls below the tread.
-    const g = part('tyres', spin), w = tyres.width / 2000, bead = lip - 0.0004;
+    const g = part('tyres', spin), w = wide / 2000, bead = lip - 0.0004;
     const casing = (c, rx, ry, color) => {           // from the right bead up over the top and down to the left one
       const beta = Math.acos(Math.min(1, bead / rx)), pts = [[bead, R + 0.001]];
       const steps = lite ? 14 : 40;
@@ -457,19 +490,19 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
       return shape(g, lathe(pts, lite ? 36 : 56), mat(color), v(0, 0, 0));
     };
     const rubber = tyres.tread ?? BLACK;   // coloured tread compounds (grey, red) on some tyres
-    casing(L.R - w, w, w, rubber);
-    if (WALL[tyres.wall]) casing(L.R - w - 0.007, w * 1.07, w, WALL[tyres.wall]);   // a little wider, so it shows on the sidewalls
-    for (const m of tyreLabels(tyres, L.R, w)) g.add(m);
-    const knobs = tread(tyres, L.R, w * 2, mat(rubber));
+    casing(outer - w, w, w, rubber);
+    if (WALL[tyres.wall]) casing(outer - w - 0.007, w * 1.07, w, WALL[tyres.wall]);   // a little wider, so it shows on the sidewalls
+    for (const m of tyreLabels(tyres, outer, w)) g.add(m);
+    const knobs = tread(tyres, outer, w * 2, mat(rubber));
     if (knobs) g.add(knobs);
-    const valve = shape(g, new THREE.CylinderGeometry(0.003, 0.003, 0.03, 6), metal, v(0, L.rim - 0.025, 0));   // valve stem
+    const valve = shape(g, new THREE.CylinderGeometry(0.003, 0.003, 0.03, 6), metal, v(0, rim - 0.025, 0));   // valve stem
     valve.rotation.x = Math.PI;
     // Spokes, as many as the rim and hub are drilled for, alternately to each hub flange. Crossed
     // lacing leaves the hub at an angle (k crossings: k × 720° / n round from the spoke's rim hole),
     // leading and trailing in turn; radial spokes run straight out.
     const n = parts.holes, cross = LACING[parts.lacing[at === rear ? 'rear' : 'front']].cross, spokes = part('spokes', spin), sm = mat(parts.spokes.color ?? SILVER), nipple = mat(parts.nipples?.color ?? 0xc9ccd2);
     for (let i = 0; i < n; i++) {
-      const a = i * 2 * Math.PI / n, r = L.rim - 0.012, x = i % 2 ? flange : -flange;
+      const a = i * 2 * Math.PI / n, r = rim - 0.012, x = i % 2 ? flange : -flange;
       const h = a + (Math.floor(i / 2) % 2 ? 1 : -1) * cross * 4 * Math.PI / n;
       const hubEnd = v(x, Math.cos(h) * 0.022, Math.sin(h) * 0.022), rimEnd = v(Math.sign(x) * 0.004, Math.cos(a) * r, Math.sin(a) * r);
       tube(spokes, sm, 0.0012, hubEnd, rimEnd, 4);
@@ -480,10 +513,10 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
     if (disc) fit('rotors', spin, rotorMesh(disc, mat), v(back ? rotorR : rotorF, 0, 0));
     return spin;
   };
-  const rearWheel = wheel(bike, rear), frontWheel = wheel(steer, rel(front));
+  const rearWheel = wheel(bike, rear), frontWheel = wheel(fg, relF(front));
   // Skewers (their own slot): through each hub, the quick release's lever lying up the fork blade and along the chain stay.
   if (parts.skewers) {
-    fit('skewers', steer, skewer(parts.skewers, mat, { half: sp.blade + 0.002, dir: v(0, 1, -0.45) }), rel(front));
+    fit('skewers', fg, skewer(parts.skewers, mat, { half: sp.blade + 0.002, dir: v(0, 1, -0.45) }), relF(front));
     fit('skewers', bike, skewer(parts.skewers, mat, { half: sp.drop + 0.0025, dir: bb.clone().sub(rear).setX(0).normalize() }), rear);
   }
 
@@ -559,9 +592,9 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
   const light = parts.light;
   if (light.mount === 'bar') fit('light', steer, lamp(light, mat), clamp.clone().add(v(0.06, 0, 0)));
   if (light.mount === 'crown') {
-    fit('light', steer, lamp(light, mat), rel(crown).add(v(0, -0.01, 0.018)));
-    const top = rel(crown).add(bladeSide(-1)), tip = rel(front).add(bladeSide(-1));
-    fit('light', steer, bottleDynamo(light, mat), top.lerp(tip, 0.4).add(v(-0.012, 0, -0.03)));
+    fit('light', fg, lamp(light, mat), relF(crown).add(v(0, -0.01, 0.018)));
+    const top = relF(crown).add(bladeSide(-1)), tip = relF(front).add(bladeSide(-1));
+    fit('light', fg, bottleDynamo(light, mat), top.lerp(tip, 0.4).add(v(-0.012, 0, -0.03)));
   }
 
   // The bell, on the bar just right of the stem (a light sits on the left).
@@ -667,7 +700,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
     return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, u, out));
   };
   // Front: the point on the blade (as drawn, curved or swept) rb from the axle; the post on the blade's front.
-  const axleF = flat(rel(front)), blade = blades[1], bladeAt = r => {
+  const axleF = flat(relF(front)), blade = blades[1], bladeAt = r => {
     let lo = 0, hi = 1;
     for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (flat(blade.getPoint(m)).distanceTo(axleF) > r) lo = m; else hi = m; }
     return (lo + hi) / 2;
@@ -695,13 +728,13 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
   const capColour = parts.ferrules?.end ?? 0x9a9da3;   // the end caps on the wires' tails
   if (disc) {                       // calipers behind the fork leg and between the stays, astride the rotors
     const R = (disc.size ?? 160) / 2000, turn = (d, a) => v(0, d.y * Math.cos(a) + d.z * Math.sin(a), -d.y * Math.sin(a) + d.z * Math.cos(a));
-    const leg = rel(crown).sub(rel(front)).setX(0).normalize(), stay = stayTop.clone().sub(rear).setX(0).normalize();
+    const leg = relF(crown).sub(relF(front)).setX(0).normalize(), stay = stayTop.clone().sub(rear).setX(0).normalize();
     const cs = bb.clone().sub(rear).setX(0).normalize();
     const fd = turn(leg, 0.55), rd = look.caliper === 'chainstay' ? turn(cs, 0.66) : turn(stay, -0.34);   // flat mounts on the chain stay
     const fo = {}, ro = {};                 // where the housing ends, on a caliper that says so
-    fit('brakes', steer, discCaliper(brakes, mat, { R, dir: fd, cap: capColour, out: fo }), rel(front).add(v(rotorF, 0, 0)));
+    fit('brakes', fg, discCaliper(brakes, mat, { R, dir: fd, cap: capColour, out: fo }), relF(front).add(v(rotorF, 0, 0)));
     fit('brakes', bike, discCaliper(brakes, mat, { R, dir: rd, cap: capColour, out: ro, below: true }), rear.clone().add(v(rotorR, 0, 0)));
-    frontCaliper = fo.stop ? fo.stop.add(rel(front)).add(v(rotorF, 0, 0)) : rel(front).add(v(rotorF + 0.006, 0, 0)).addScaledVector(fd, R + 0.014);
+    frontCaliper = fo.stop ? fo.stop.add(relF(front)).add(v(rotorF, 0, 0)) : relF(front).add(v(rotorF + 0.006, 0, 0)).addScaledVector(fd, R + 0.014);
     // The rear hose or cable comes along the chain stay and up into the caliper from in front.
     hoseR = { at: ro.stop.add(rear).add(v(rotorR, 0, 0)), into: ro.into };
   } else if (brakes.id !== 'none') {
@@ -868,9 +901,18 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
     const noodle = (c, q) => onBrake(c, q, 0.05 + (q === qr ? bossR : bossF) - 0.045, bh + 0.035);
     const yoke = yokeR;   // the straddle yoke, up from the posts
     if (leverAt[1] && leverAt[-1] && brakes.id !== 'none') {
-      const bf = part('brakeHousing', steer), br = part('brakeHousing', bike), hw = part('brakes', steer), hwr = part('brakes', bike);
+      const bf = part('brakeHousing', steer), bf2 = cargo ? part('brakeHousing', fg) : null, br = part('brakeHousing', bike), hw = part('brakes', steer), hwr = part('brakes', bike);
       // Front.
-      if (disc && full) {
+      // A load bed fills the space ahead of the head tube, so on a cargo bike both lines come down beside the head tube, then
+      // turn along the frame: the front one forward down the spar and across to the fork, the back one back down the down tube.
+      const beside = (s, t) => along(headTop, headBot, t).setX(s * (0.021 * k + 0.007)), hang = (s, lever) => housing(bf, 'brakeHousing', drape(lever, rel(beside(s, 0.34)), steerer, 0.8), [true, false]);
+      if (cargo) {
+        const spar = nose[0], sd = spar[2].clone().sub(spar[1]).normalize(), lane = t => along(spar[1], spar[2], t).setX(0.021 * k + 0.004);
+        hang(1, leverAt[1]);
+        housing(br, 'brakeHousing', [...flow([beside(1, 0.34), steerer], [beside(1, 0.6), steerer], [lane(0.3), sd], [lane(0.78), sd])], [false, false]);
+        for (const t of [0.4, 0.74]) sleeve(fr2, lane(t), sd, v(1, 0, 0));
+        housing(bf2, 'brakeHousing', flow([relF(lane(0.78)), sd], [frontCaliper, v(0, -1, -0.25).normalize()]), [false, true]);
+      } else if (disc && full) {
         // Down in front of the head tube, then held in guides down the back of the rotor-side blade to the caliper.
         const b = blades[1], back = t => perp(b.getTangentAt(t), v(0, 0, -1)), on = t => b.getPointAt(t).addScaledVector(back(t), 0.0115 + 0.004);
         for (const t of [0.4, 0.68]) sleeve(fork, on(t), b.getTangentAt(t), back(t));
@@ -899,7 +941,10 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
         bare(br, tt.from, tt.to);
       } else {
         // Past the bottom bracket it comes up the outside of the chain stay onto its top, and off that up into the caliper.
-        const pts = fullRun(bf, 'brakeHousing', leverAt[-1], full ? 0.008 : 0, null);
+        if (cargo) hang(-1, leverAt[-1]);
+        const low = t => along(dtEnd, bb, t).setX(-0.018 * k - 0.004);
+        if (cargo) for (const t of [0.42, 0.8]) sleeve(fr2, low(t), dtDir, v(-1, 0, 0));
+        const pts = cargo ? [...flow([beside(-1, 0.34), steerer], [beside(-1, 0.6), steerer], [low(0.3), dtDir], [low(0.8), dtDir]), null] : fullRun(bf, 'brakeHousing', leverAt[-1], full ? 0.008 : 0, null);
         const csUp = perp(csDir, UP), lane = (d, a) => onCS(1, d / csLen).addScaledVector(csUp, Math.sin(a) * (0.0105 * k + 0.0035)).add(v(Math.cos(a) * (0.0105 * k + 0.0035), 0, 0));
         const off = Math.max(0.16, hoseR.at.z - rear.z + 0.07), under = bb.clone().add(v(0.02, -(full ? 0.021 * k + 0.008 : 0.022 * k + 0.013), -0.004));
         const stay = [[csLen * 0.84, -0.7], [csLen * 0.72, 0.1], [Math.max(off + 0.03, csLen * 0.58), 1.1], [off, 1.4]].map(([d, a]) => lane(d, a));
@@ -1036,6 +1081,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
     const wall = (r, ...pts) => pts.slice(1).forEach((b, i) => solid.push({ a: pts[i], b, r }));
     const upTo = n => [...Array(n + 1)].map((_, i) => i / n);
     wall(0.016 * k, bb, seatTop); wall(0.021 * k, seatTop.clone().addScaledVector(seatDir, -0.014), seatTop); wall(0.0145, seatTop, seatTop.clone().addScaledVector(seatDir, 0.12));
+    for (const [r, a, b] of nose) wall(r, a, b);
     wall(0.015 * k, ...(ttCurve ? upTo(8).map(onTop) : [cluster, ttEnd])); wall(0.018 * k, bb, dtEnd);
     for (const s of [-1, 1]) { wall(0.0085 * k, ...upTo(10).map(t => onSS(s, t))); wall(0.0095 * k, ...upTo(10).map(t => onCS(s, t))); }
     const line = new THREE.Line3(), on = v(0, 0, 0);
@@ -1113,6 +1159,11 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
     } else frontRack(g, front_, mat, { c, crown: rel(crown), blade: downBlade });
     decks.cargo = { parent: steer, at: c.clone().add(v(0, 0.006, 0)), w, l, walls: isBasket ? tall : front_.rail ? 0.045 : 0 };
   }
+  if (cargo) {                      // the load bed (drawn with the frame), and where a cat sits on it: up at the front corner
+    const { y, from, w, l } = cargo.bed, seat = new THREE.Object3D();
+    decks.cargo = { parent: bike, at: v(0, y + 0.003, from + l / 2), w, l, walls: 0 };
+    seat.position.set(w / 2 - 0.12, y + 0.003, from + l - 0.24); seat.userData.basket = seat.userData.bed = true; bike.add(seat);
+  }
   const back_ = carriers.find(([s]) => s === 'rack')?.[1];
   if (back_) {                      // a rear rack, with panniers hung off it if they came with it
     const g = part('rack', bike), [w, l] = (back_.deck ?? [130, 340]).map(n => n / 1000), c = v(0, deckY, rear.z - 0.03);
@@ -1181,7 +1232,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
   const tails = new Set();
   let headBeam = null; const headLenses = [];
   bike.traverse(o => { if (o.userData.beam) beam = o; if (o.userData.lens) lenses.push(o); if (o.userData.headBeam) headBeam = o; if (o.userData.headLens) headLenses.push(o); if (o.material?.userData?.tailLens) tails.add(o.material); });
-  bike.userData = { L, k: rk, slots, housed, decks, kick, kickMount: ks?.mount, beam, lenses, headBeam, headLenses, tails: [...tails], rearWheel, frontWheel, steer, crank, pedals, limbs, body, dyed, hide: u.hide, torso: u.torso, eye: u.eye, mouth: u.mouth, perch: u.perch, stemCan, spinF: 0, spinR: 0, stand: 0, level: 0 };
+  bike.userData = { L, k: rk, slots, housed, decks, kick, kickMount: ks?.mount, beam, lenses, headBeam, headLenses, tails: [...tails], rearWheel, frontWheel, steer, steerF, rod, crank, pedals, limbs, body, dyed, hide: u.hide, torso: u.torso, eye: u.eye, mouth: u.mouth, perch: u.perch, stemCan, spinF: 0, spinR: 0, stand: 0, level: 0 };
   // A part under 6 cm across is about a texel of the sun's shadow map (4.4 cm): its shadow can't be seen, so it isn't drawn
   // into the map. About a fifth of a bike's shadow draw calls.
   bike.updateMatrixWorld(true);
@@ -1217,7 +1268,16 @@ export function fuse(bike) {
   return bike;
 }
 
-// Put the bike where the physics says it is and animate wheels, cranks and the rider.
+// The bars turned by `a`: about straight up, which is near enough on most bikes. A cargo bike's tall head tube would show it, so its bars
+// and its fork each turn about their own steerer (`on`: the group, a point on its line, where it stands), and the rod between shifts along with its arms.
+export function turnBars(u, a) {
+  u.turned = a;
+  if (!u.rod) { u.steer.rotation.y = a; return; }
+  const { reach, axis, on } = u.rod.userData;
+  for (const [g, p, at] of on) { g.quaternion.setFromAxisAngle(axis, a); g.position.copy(at).sub(p).applyQuaternion(g.quaternion).add(p); g.updateMatrix(); }
+  u.rod.position.set(reach, 0, 0).applyQuaternion(u.steer.quaternion);
+}
+
 // What rides on the bike (packing.js packed(): [{ kind, at, part, size }]): stacked on the open front rack or basket and the rear
 // rack, and in a backpack on the rider for whatever the bags don't hold (a frame strapped across it). Built again whenever what is
 // carried changes; the old pile is thrown away. Looks only.
@@ -1350,11 +1410,11 @@ export function poseBike(bike, b, pedalling, dt) {
 
   u.carryK = (u.carryK || 0) + ((b.carry ? 1 : 0) - (u.carryK || 0)) * Math.min(1, dt * 6);   // up on the shoulder, 0 to 1
   const rolling = 1 - u.carryK;                 // a carried bike's wheels stop turning
-  u.spinF += vf * dt / L.R * rolling;
+  u.spinF += vf * dt / L.Rf * rolling;
   if (!b.skid) u.spinR += vf * dt / L.R * rolling;   // a skidding rear wheel is locked
   u.frontWheel.rotation.x = u.spinF;
   u.rearWheel.rotation.x = u.spinR;
-  u.steer.rotation.y = -b.steer;
+  turnBars(u, -b.steer);
   // Cranks turn with the physics while pedalling; coasting, they settle level, the ready position.
   u.level += ((pedalling ? 0 : 1) - u.level) * Math.min(1, dt * 6);
   const flat = Math.round((b.crank - Math.PI / 2) / Math.PI) * Math.PI + Math.PI / 2, crankAngle = b.crank + (flat - b.crank) * u.level;
@@ -1414,7 +1474,7 @@ export function poseBike(bike, b, pedalling, dt) {
 
     // Arm: shoulder to the grip, which swings with the bars.
     const gx = s * (L.hand[0] - 0.02), gz = L.hand[2] - L.pivotZ;
-    const grip = v(gx * cs - gz * sn, L.hand[1] + 0.03, L.pivotZ + gx * sn + gz * cs);
+    const grip = u.rod ? v(gx, L.hand[1] + 0.03, gz).applyMatrix4(u.steer.matrix) : v(gx * cs - gz * sn, L.hand[1] + 0.03, L.pivotZ + gx * sn + gz * cs);
     const shoulder = onBody(s * L.shoulder[0], L.shoulder[1], L.shoulder[2]);
     // A cigarette (b.smoke: { lift, left }, main.js) rides in the left hand on the grip; for a drag the hand comes off
     // the bar to the mouth (lift 0 to 1) and back.
@@ -1511,7 +1571,7 @@ function carryPose(bike, b, u, L, joints, dt) {
   blend(M.ride, carryBike, k, M.t).decompose(bike.position, bike.quaternion, bike.scale);
   bike.updateMatrix();
   M.inv.copy(bike.matrix).invert();
-  u.steer.rotation.y *= 1 - k;                    // the bars come straight
+  turnBars(u, u.turned * (1 - k));                // the bars come straight
   if (!u.body) return;
 
   // The body stands up straight (leaning in a little when walking uphill), hips over the feet.
