@@ -7,6 +7,8 @@
 // two shops. No rendering, no dice of the world's; workshop.js shows it, check.mjs checks it.
 import { PARTS, coloursOf, resolve, normalise } from './catalogue.js';
 import { WORKSHOPS } from './world.js';
+import { MAP_ID } from './maps.js';
+import { PRIDE } from './localbook.js';
 import { CLOTHES, clipless } from './apparel.js';
 import { dice, restock, charge, NEW_FROM, OLD_BEFORE, LUBE_LASTS } from './economy.js';
 
@@ -129,6 +131,6 @@ export function hello(shop, state) {
     if (mech && ['chain', 'cassette', 'brakes'].some(slot => c(slot) < 0.5)) return 'When was this last looked at? Leave it with me for a full service.';
   }
   if (clipless(p.pedals) && !state.closet?.some(id => CLOTHES.some(q => q.id === id && q.slot === 'cleats')) && clipIns(shop, state).shoes.length) return 'Clip-in pedals, and those shoes? I\'ve a pair with cleats on.';
-  const lines = HELLO[kindAt(shop)];
+  const own = PRIDE[MAP_ID], lines = !own ? HELLO[kindAt(shop)] : /Screw/.test(WORKSHOPS[shop].name) ? own.hardware : [...own.counter, ...HELLO[kindAt(shop)]];
   return lines[(shop + restock(state)) % lines.length];
 }
