@@ -77,6 +77,11 @@ export const SNACKS = {
   slice:    { name: 'Slice of cheese pizza', bites: 4, legs: 0.4, fed: 420, color: 0xe9b949, wrap: 0xd9442e, shape: 'slice', price: 2 },
   roni:     { name: 'Slice of pepperoni pizza', bites: 4, legs: 0.45, fed: 480, color: 0xe9b949, wrap: 0xb3261e, shape: 'slice', dots: true, price: 3 },
   banana:   { name: 'Banana', bites: 3, legs: 0.25, fed: 150, color: 0xf2d544, wrap: 0xf2d544, shape: 'banana', price: 1 },
+  // Sold nowhere (wild): from the stands by Four Winds' trails (fills.js).
+  peach:    { name: 'Peach', bites: 3, legs: 0.3, fed: 200, color: 0xf0a35a, wrap: 0xe07b5a, shape: 'round', price: 0, wild: true },
+  cheese:   { name: 'Mountain cheese and bread', bites: 5, legs: 0.45, fed: 480, color: 0xe8c860, wrap: 0xa9824f, shape: 'slice', price: 0, wild: true },
+  oysters:  { name: 'Half a dozen oysters', bites: 6, legs: 0.35, fed: 300, color: 0xbfc6bf, wrap: 0x8a9189, shape: 'round', price: 0, wild: true },
+  popsicle: { name: 'Cherry popsicle', bites: 4, legs: 0.3, fed: 150, color: 0xd7263d, wrap: 0xd7263d, shape: 'bar', price: 0, wild: true },
   // Camp food (Finn, 2026-12-20: "Put the camp stove out, cook food, make coffee"): kept apart in `pantry.meal`, cooked on the
   // stove sat down (cook), then eaten from the pot in bites like a snack: a meal's worth of legs and fed.
   ramen:    { name: 'Top Ramen', bites: 6, legs: 0.5, fed: 600, color: 0xe9c46a, wrap: 0x9aa0a6, shape: 'pot', price: 1, meal: true, cook: 8 },
@@ -97,6 +102,7 @@ export const COFFEES = {
   colombe:  { name: 'La Colombe draft latte', sips: 5, kick: 0.9, cup: 'can', color: 0x2b2b2b, band: 0xe9e4d6, price: 4 },
   coldbrew: { name: 'Cold brew', sips: 5, kick: 1.2, cup: 'can', color: 0x1e3a5f, band: 0xd4a373, price: 4 },
   stove:    { name: 'Stove coffee', sips: 6, kick: 1.25, cup: 'mug', color: 0xe8e2d4, band: 0x3b2414, price: 0, brewed: true },   // a pot of beans, brewed sat down
+  hotcan:   { name: 'Hot coffee in a can', sips: 5, kick: 1.1, cup: 'can', color: 0x4a2a18, band: 0xe9d8a6, price: 0, wild: true },   // from the vending machine on Momiji Lane (fills.js)
 };
 export const BREW_TIME = 15;                              // seconds a pot of coffee takes on the stove, sat down
 
@@ -147,10 +153,10 @@ export const STORE = [
   { key: 'tips', group: 'Roll your own', name: 'RAW filter tips', note: '50 tips: a rollie or a joint with a tip smokes cooler', price: 2, give: s => { s.pantry.tips = (s.pantry.tips || 0) + 50; } },
   { key: 'grinder', group: 'Roll your own', name: 'Four-piece grinder', note: 'Rolls a joint in half the time', price: 10, once: s => s.pantry?.grinder, give: s => { s.pantry.grinder = true; } },
   { key: 'pipe', group: 'Roll your own', name: 'Glass spoon pipe', note: `Packs a bowl from ${BOWL_G} g`, price: 12, once: s => s.pantry?.pipe, give: s => { s.pantry.pipe = true; } },
-  ...Object.entries(SNACKS).filter(([, k]) => !k.meal).map(([id, k]) => ({ key: `snack.${id}`, group: 'Snacks', name: k.name, note: `${k.bites} bites · back ${Math.round(k.legs * 100)}% of the sprint legs, a little more power for ${Math.round(k.fed / 60)} min`, price: k.price, give: s => addTo(s, 'snack', id, 1) })),
+  ...Object.entries(SNACKS).filter(([, k]) => !k.meal && !k.wild).map(([id, k]) => ({ key: `snack.${id}`, group: 'Snacks', name: k.name, note: `${k.bites} bites · back ${Math.round(k.legs * 100)}% of the sprint legs, a little more power for ${Math.round(k.fed / 60)} min`, price: k.price, give: s => addTo(s, 'snack', id, 1) })),
   ...Object.entries(MEALS).filter(([, k]) => !k.wild).map(([id, k]) => ({ key: `meal.${id}`, group: 'Camp food', name: k.name, note: `Cooked on the camp stove, sat down · ${k.bites} bites · back ${Math.round(k.legs * 100)}% of the sprint legs, fed for ${Math.round(k.fed / 60)} min`, price: k.price, give: s => addTo(s, 'meal', id, 1) })),
   { key: 'stove', group: 'Camp food', name: 'Camp stove and pot', note: 'Coffee and camp food wherever you sit down', price: 18, once: s => s.stove, give: s => { s.stove = true; } },
-  ...Object.entries(COFFEES).filter(([, k]) => !k.brewed).map(([id, k]) => ({ key: `coffee.${id}`, group: 'Coffee', name: k.name, note: `${k.sips} sips · more power for a few minutes, sipped anywhere`, price: k.price, give: s => addTo(s, 'coffee', id, 1) })),
+  ...Object.entries(COFFEES).filter(([, k]) => !k.brewed && !k.wild).map(([id, k]) => ({ key: `coffee.${id}`, group: 'Coffee', name: k.name, note: `${k.sips} sips · more power for a few minutes, sipped anywhere`, price: k.price, give: s => addTo(s, 'coffee', id, 1) })),
   { key: 'beans', group: 'Coffee', name: 'Bag of coffee beans', note: 'Three pots on the camp stove', price: 5, give: s => { s.beans = (s.beans || 0) + 3; } },
   { key: 'treats', group: 'For the cats', name: `${TREATS.name}, a bag`, note: `${TREATS.n} treats: one gets a cat into your basket, or up on your shoulders with no basket`, price: TREATS.price, give: s => { s.treats = (s.treats || 0) + TREATS.n; } },
 ];

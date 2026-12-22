@@ -135,6 +135,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/falls.js`, `src/waterMesh.js` | Waterfalls: falls.js finds them (no rendering, no dice); waterMesh.js draws them, their foam, and the shallows and surf along the shores. Looks and sound only. |
 | `src/meadow.js` | Looks only: the meadow grass round the camera. |
 | `src/trees.js` | Looks only: the fuller trees near the camera (spruce, lumpy crowns, birch, redwood). |
+| `src/fills.js` | What fills Four Winds' empty stretches (`FILLS`: humps, a table, berms, skinnies, two sprints, sights), laid last of all (`layFills`, main.js and check.mjs), and the stops: sights that give a snack or coffee once a restock, or mend the bike. No rendering. |
+| `tools/quiet.mjs` | Counts a map's quiet stretches: 200 m or more of named trail with nothing to see, do or ride (`MAP=fourwinds node tools/quiet.mjs`, about 30 s). |
+| `tools/fillspots.mjs`, `tools/fillwishes.mjs` | What each empty stretch should get (the wishes, with their words) and the search for a spot where it can go, each hump tried on the physics; prints the lists for fills.js (`MAP=fourwinds node tools/fillspots.mjs`, about a minute). |
 | `src/viewpoints.js` | Viewpoints: each top's best way to look (`seen`, `bestSeat`), the trees in the way thinned and a bench facing it. Opened last of all (main.js, check.mjs), no dice. No rendering; activities.js draws the benches and sits you on them. |
 | `src/farland.js` | Far views: the whole map as one coarse mesh past the near tiles, the open sea and the other islands on the horizon, and the rule that keeps everything else culled where it always was (`CULL`). Looks only. |
 | `src/sky.js` | The sky dome (deep blue overhead, the fog's colour at the horizon, the sun's glow), the sun and moon you can see, the stars, cumulus heaps with flat bellies and their own shading, high cirrus; all ride with the camera, scaled with the view distance. It also patches three's fog and light chunks for every fogged material: drifting cloud shadows and haze lit by the sun (`LIGHT`). Looks only; main.js's `skyNow()` drives it. |
@@ -1061,6 +1064,15 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   some broadleaves are white birches (`formOf`: by biome or map; aspens on Paradise Valley), and conifers in redwood, fog forest and Sugi biomes have tall red trunks. Farther off main.js's plain cone or ball
   is drawn, and all shadows come from those. sky.js (`WL_LOD`) hides the one where the other is drawn, and a full tree's points slide onto the plain shape over its last third, so none pops. Only the trees in
   view are gathered (0.1 to 0.6 ms, every 10 m or a turn; now and then 10). Plain trunks lost their unseen end caps, which pays for it: slightly fewer triangles a frame than before, 0.1 to 0.9 ms more on the M3 at 2048 x 1536 in thick woods.
+- Empty stretches filled (Finn, 2026-12-21: "do 1", fill the dead stretches on Four Winds, keeping a few quiet on purpose; `src/fills.js`): something about every
+  half minute of riding. `tools/quiet.mjs` counted 48 stretches of 200 m or more with nothing by them (15.2 of 109.6 km of named trail, the longest 920 m of Alpine Road);
+  there are 19 now (5.4 km, the longest 590 m). Each got one thing of its country's: 26 sights (95 in all), 23 humps, rolling dips, a table and a step-down, a berm, three
+  skinnies, two sprints (East Road 320 m, Coast Road 400 m). Eight of the sights are stops: Enter (or ✕ on foot) takes one thing free a restock
+  (cheese at the Alm, a hot can of coffee from the Last Vending Machine, a popsicle, a peach, oysters; `wild` in snacks.js: no shop sells them), and three repair stands
+  mend any breakdown and lube the chain, free; `state.stops`, the map's save; on the full map once found. Quiet on purpose: Tanuki Trail, the Coastal Trail along the bluffs, the top of Fog Ridge
+  Fire Road, the back of the Whaleback. Left empty for want of room: Alm Road by the station, the foot of Headlands Road, Harbour Road. Humps keep off every older sprint.
+  Laid last with no dice, so nothing moved: only bushes and plants in front of a new sight are gone. After a Four Winds rebuild rerun fillspots.
+  Not felt by Finn. Another island's empties: write its wishes, run the tool, add a `FILLS` entry.
 - View distance (Finn, 2026-12-17): Near / Normal / Far on the settings screen (`VIEWS` in main.js: 0.75, 1.4, 2 times the
   first view of fog 90-280 m, camera 320 m). Ground tiles within 200 m of the bike have 1 m cells, farther ones 4 m cells with a
   6 m skirt so seams show ground, not sky. Normal draws about as many triangles as the old 1x view did.
