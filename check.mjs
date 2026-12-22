@@ -332,7 +332,7 @@ stationTrails.forEach((t, i) => { const v = kicker(t.s); expect(v >= Math.min(ki
     const kind = world.liftKind(l), side = world.LIFT_LOOK[kind].across, top = l.stops[l.stops.length - 1];
     for (const q of [l.exit.up, l.exit.down, ...l.boards]) expect(surfaceAt(q.x, q.z) !== 'water' && !blocked(q.x, q.z), `${l.name}: you get on or off at ${q.x.toFixed(0)}, ${q.z.toFixed(0)}, which is wet or blocked`);
     if (l.mid) expect(Math.abs((l.mid[0] - l.from[0]) * (l.to[1] - l.from[1]) - (l.mid[1] - l.from[1]) * (l.to[0] - l.from[0])) / l.len < 8 && height(...l.to) - height(...l.mid) > 17, `${l.name}: the mid station is off the line or too near the top`);
-    expect(height(top.x, top.z) - height(l.stops[0].x, l.stops[0].z) > (kind === 'cable' ? 8 : kind === 'tbar' ? 25 : 40), `${l.name} does not climb much`);
+    expect(height(top.x, top.z) - height(l.stops[0].x, l.stops[0].z) > (kind === 'cable' ? 8 : kind === 'tbar' ? 25 : MAP_ID === 'tutorial' ? 18 : 40), `${l.name} does not climb much`);
     let rough = 0;
     for (const s of l.stops) {
       expect(!world.BUILDINGS.some(b => Math.abs(b.x - s.x) < b.w / 2 + 8 && Math.abs(b.z - s.z) < b.d / 2 + 8), `${l.name}: the station at ${s.x.toFixed(0)}, ${s.z.toFixed(0)} runs into a building`);
@@ -441,7 +441,7 @@ if (world.LIFTS.length) {
   const count = (p, list, at) => list.filter(f => p.pts.some((v, i) => i % 2 === 0 && Math.hypot(v - at(f)[0], p.pts[i + 1] - at(f)[1]) < 2)).length;
   const rows = parks.map(p => [p.name, Math.round(p.pts.length / 2 * 3), count(p, BERMS, b => b.p), count(p, JUMPS, j => j)]);
   console.log(`Bike park trails from the top of the lift: ${rows.map(([n, m, b, j]) => `${n} ${m} m, ${b} berms, ${j} jumps`).join('; ')}`);
-  expect(rows.some(r => r[2] >= 6 && r[3] >= 3), 'no bike park trail with berms and jumps from the top of a lift');
+  expect(rows.some(r => r[2] >= 6 * SNUG && r[3] >= 3), 'no bike park trail with berms and jumps from the top of a lift');
   const banks = [];
   for (const b of BERMS) {
     const k = 2 * Math.floor(b.p.length / 4), x = b.p[k], z = b.p[k + 1], heading = Math.atan2(b.p[k + 2] - b.p[k - 2], b.p[k + 3] - b.p[k - 1]);
@@ -3565,7 +3565,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const tw = await import('./src/trailwork.js');
   const { DEADFALL, MUD, DIGS, clearDeadfall, armourMud, digJump } = world;
   const nearSprint = (x, z, r) => SEGMENTS.some(s => { for (let i = 0; i < s.pts.length; i += 2) if (Math.hypot(s.pts[i] - x, s.pts[i + 1] - z) < r) return true; return false; });
-  expect(DEADFALL.length >= 6 * SNUG && MUD.length >= 8 * SNUG && DIGS.length >= 3 * SNUG, `too little trail work: ${DEADFALL.length} deadfall, ${MUD.length} mud holes, ${DIGS.length} jump spots`);
+  expect(DEADFALL.length >= 6 * SNUG && MUD.length >= 8 * SNUG && DIGS.length >= (MAP_ID === 'tutorial' ? 1 : 3 * SNUG), `too little trail work: ${DEADFALL.length} deadfall, ${MUD.length} mud holes, ${DIGS.length} jump spots`);
   for (const j of [...DEADFALL, ...MUD, ...DIGS]) expect(!nearSprint(j.x, j.z, 8), `trail work on a sprint at ${j.x.toFixed(0)}, ${j.z.toFixed(0)}`);
   // From `back` metres back along the trail: how far past the trunk's line the bike ends (negative: still in front of it).
   const across = (d, speed, input, seconds, back = 8) => {

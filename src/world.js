@@ -159,7 +159,7 @@ const MUD_HOLES = [];
 for (const p of PATHS) if (p.surface === 'dirt' && !p.groomed) {
   for (let i = 0; i < p.pts.length - 2; i += 2) {
     const x = p.pts[i], z = p.pts[i + 1], flatHere = Math.abs(ground(p.pts[i + 2], p.pts[i + 3]) - ground(x, z)) < 0.15;
-    if (rand() > 0.03 || !flatHere || !inside(x, z)) continue;
+    if (rand() > (MAP.places?.mud ?? 0.03) || !flatHere || !inside(x, z)) continue;
     const r = 2 + rand() * 1.5, dirt = NAMES.indexOf('dirt'), mud = NAMES.indexOf('mud'), cells = [];
     for (let cz = z - r; cz <= z + r; cz += 0.5) for (let cx = x - r; cx <= x + r; cx += 0.5) {
       if (Math.hypot(cx - x, cz - z) <= r && inside(cx, cz) && (grid[cell(cx, cz)] === dirt || grid[cell(cx, cz)] === 0)) { cells.push([cell(cx, cz), grid[cell(cx, cz)]]); grid[cell(cx, cz)] = mud; }
@@ -1815,6 +1815,7 @@ await stage(0.4, 'Dropping trees across the trails');
 // stone, and spots to dig a jump. Placed last, with their own dice, so nothing before them moves. What has been
 // done is kept in the save (trailwork.js) and put back with clearDeadfall, armourMud and digJump. None of it
 // goes on a groomed trail, or on the timed stretch of a sprint (its par is worked out on load from the trail as it was).
+const ROOMY = SNUG <= 0.5 ? 0.5 : 1;            // on the smallest map trail work may be this much nearer the town, the shops and the rest
 const workable = p => p.surface === 'dirt' && !p.groomed && p.pts.length >= 8;
 const sprinted = new Set();                    // 10 m squares a sprint runs through, and the ones round them
 for (const s of SEGMENTS) for (let i = 0; i < s.pts.length; i += 2) {
@@ -1860,9 +1861,9 @@ function rideAt(x, z, heading, back, speed, upTo = speed) {
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
   const trails = PATHS.filter(workable);
-  const quiet = (x, z, r) => Math.hypot(x - SPAWN.x, z - SPAWN.z) > 80 && WORKSHOPS.every(w => Math.hypot(x - w.x, z - w.z) > 40)
-    && BUILDINGS.every(b => Math.hypot(x - b.x, z - b.z) > 30) && JUMPS.every(j => Math.hypot(x - j[0], z - j[1]) > j[3] / 2 + 20)
-    && ROLLERS.every(([rx, rz]) => Math.hypot(x - rx, z - rz) > 20) && STASHES.every(s => Math.hypot(x - s.x, z - s.z) > 10)
+  const quiet = (x, z, r) => Math.hypot(x - SPAWN.x, z - SPAWN.z) > 80 * ROOMY && WORKSHOPS.every(w => Math.hypot(x - w.x, z - w.z) > 40 * ROOMY)
+    && BUILDINGS.every(b => Math.hypot(x - b.x, z - b.z) > 30 * ROOMY) && JUMPS.every(j => Math.hypot(x - j[0], z - j[1]) > j[3] / 2 + 20 * ROOMY)
+    && ROLLERS.every(([rx, rz]) => Math.hypot(x - rx, z - rz) > 20 * ROOMY) && STASHES.every(s => Math.hypot(x - s.x, z - s.z) > 10)
     && CAPS.every(([cx, cz]) => Math.hypot(x - cx, z - cz) > r) && Math.max(Math.abs(x), Math.abs(z)) < HALF - 30 && !onSprint(x, z)
     && SKINNIES.every(k => Math.hypot(x - k.a[0], z - k.a[1]) > k.len + 25);   // clear of the skinnies and their run-ins
   // A corner of a trail with `reach` metres of it straight on either side: { p, i, x, z, heading }, or null.
@@ -2592,12 +2593,12 @@ export const BERM_SPOTS = [], ROLL_SPOTS = [];
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
   const trails = PATHS.filter(workable);
-  const clear = (x, z, sprints = false) => Math.hypot(x - SPAWN.x, z - SPAWN.z) > 80 && WORKSHOPS.every(w => Math.hypot(x - w.x, z - w.z) > 40)
-    && BUILDINGS.every(b => Math.hypot(x - b.x, z - b.z) > 30) && JUMPS.every(j => Math.hypot(x - j[0], z - j[1]) > j[3] / 2 + 20)
-    && ROLLERS.every(([rx, rz]) => Math.hypot(x - rx, z - rz) > 20) && STASHES.every(s => Math.hypot(x - s.x, z - s.z) > 8)
+  const clear = (x, z, sprints = false) => Math.hypot(x - SPAWN.x, z - SPAWN.z) > 80 * ROOMY && WORKSHOPS.every(w => Math.hypot(x - w.x, z - w.z) > 40 * ROOMY)
+    && BUILDINGS.every(b => Math.hypot(x - b.x, z - b.z) > 30 * ROOMY) && JUMPS.every(j => Math.hypot(x - j[0], z - j[1]) > j[3] / 2 + 20 * ROOMY)
+    && ROLLERS.every(([rx, rz]) => Math.hypot(x - rx, z - rz) > 20 * ROOMY) && STASHES.every(s => Math.hypot(x - s.x, z - s.z) > 8)
     && Math.max(Math.abs(x), Math.abs(z)) < HALF - 30 && (sprints || !onSprint(x, z))
     && SKINNIES.every(k => Math.hypot(x - k.a[0], z - k.a[1]) > k.len + 25) && BERMS.every(b => x < b.x0 - 15 || x > b.x1 + 15 || z < b.z0 - 15 || z > b.z1 + 15)
-    && DIGS.every(d => Math.hypot(d.x - x, d.z - z) > 60) && DEADFALL.every(d => Math.hypot(d.x - x, d.z - z) > 40) && MUD.every(m => Math.hypot(m.x - x, m.z - z) > m.r + 15)
+    && DIGS.every(d => Math.hypot(d.x - x, d.z - z) > 60 * ROOMY) && DEADFALL.every(d => Math.hypot(d.x - x, d.z - z) > 40 * ROOMY) && MUD.every(m => Math.hypot(m.x - x, m.z - z) > m.r + 15)
     && BERM_SPOTS.every(d => Math.hypot(d.x - x, d.z - z) > 110 * SNUG) && ROLL_SPOTS.every(d => Math.hypot(d.x - x, d.z - z) > 110 * SNUG);
   const free = (x, z) => !blocked(x, z) && !['water', 'road', 'mud', 'sand'].includes(surfaceAt(x, z));
   // Every bend on the workable trails, in an order shuffled by the dice; the first five that have the room.
@@ -2803,7 +2804,7 @@ export const clearTrees = where => dropTrees(where);
 export const clearLanes = lines => clearLines(lines);   // everything growing or lying within r of each line [ax, az, bx, bz, r] (the shooting clubs' lanes, clubs.js)
 // A solid box laid late, turned with (ux, uz) along hd and across hw (railway.js: a viaduct's piers), as the lifts' towers are.
 export const addSolid = (x, z, ux, uz, hw, hd) => SOLIDS.push({ x, z, ux, uz, hw, hd, r: Math.hypot(hw, hd) + BIKE + 0.1 });
-for (const [x0, z0, x1, z1] of QUAYS) { const l = Math.hypot(x1 - x0, z1 - z0); addSolid((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / l, (z1 - z0) / l, l / 2, 0.15); }
+for (const [x0, z0, x1, z1] of QUAYS) { const l = Math.hypot(x1 - x0, z1 - z0); addSolid((x0 + x1) / 2, (z0 + z1) / 2, (z1 - z0) / l, (x0 - x1) / l, l / 2, 0.15); }
 export function dropSolid(x, z) { const i = SOLIDS.findIndex(o => o.x === x && o.z === z); if (i >= 0) SOLIDS.splice(i, 1); }   // one taken away again (liftlines.js: a lift's tower)
 // A tree felled with the axe (activities.js): out of TREES and the collision buckets until the next load (the woods grow back).
 export const fellTree = t => dropTrees((x, z) => x === t[0] && z === t[1]);
