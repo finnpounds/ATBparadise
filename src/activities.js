@@ -5431,10 +5431,10 @@ export function createActivities({ dares, riderLook, scene, camera, bike, state,
       return this.standing();
     },
     walker: () => (afoot && me.visible ? me : null),   // you on foot, for the headlamp (main.js)
+    asleep: () => !!mode?.sleep,                    // the night running by (sleepView moves the clock itself)
     // Where the worn headlamp shines from off the bike (main.js): you, drawn (on foot, or seen from behind in a game), with the
     // lamp on your head; 'eye' in first person (shooting, kendama, fishing, a break), from the camera along the look; 'off'
     // asleep; null on the bike (a start card picked from the saddle too).
-    asleep: () => !!mode?.sleep,                    // the night running by (sleepView moves the clock itself)
     lampFrom: () => (!mode && !afoot || mode?.kind === 'menu' && !mode.foot ? null : me.visible ? me : mode?.sleep ? 'off' : 'eye'),
     // Settings › Back to the bike: on it from wherever you walked to.
     backToBike() { if (mode?.kind !== 'foot') return false; getOn(); return true; },
