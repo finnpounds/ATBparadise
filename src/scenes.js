@@ -232,6 +232,19 @@ export const SCENES = {
     } }] };
   },
 
+  // Half up for six years; and out goes the Half Tide. The bridge and the boat are the game's own, put where a shot wants them: they carry on from there.
+  bascule(S) {
+    const o = world.DRAWBRIDGE_SPOTS.find(q => q.id === 'bascule');
+    if (!o) return null;
+    const sea = SEA, h = Math.atan2(o.b[0] - o.a[0], o.b[1] - o.a[1]), s = Math.sin(h), c = Math.cos(h);
+    const at = (u, v, up) => [o.a[0] + s * u + c * v, sea + up, o.a[1] + c * u - s * v];    // u along the bridge, v out to sea from it, up over the water
+    return { shots: [
+      { s: 3.8, from: at(o.at - 7.55, -50, 2.4), to: at(o.at - 7.55, -46, 2.7), look: at(o.at - 3, 0, 6), fov: 46, near: 12, start: () => { S.draw('bascule', 0.5, -27); S.sound('clank'); } },
+      { s: 5.6, from: at(o.at - 8, 21, 1.9), to: at(o.at - 9, 23, 2.2), look: at(o.at, 0, 4.2), lookTo: at(o.at, 5, 3.6), fov: 50, near: 12, say: ['', 'Six years. Eleven coats of varnish. One bottle of oil.'], start: () => S.draw('bascule', 1, -9) },
+      { s: 4.4, from: at(o.at + 10, -13, 6.5), to: at(o.at + 9, -15, 8.5), look: at(o.at - 2, 22, 2), lookTo: at(o.at - 2, 38, 2), fov: 48, near: 12, start: () => { S.draw('bascule', 1, 15); S.sound('horn', 0.8); } },
+    ] };
+  },
+
   // What was in the drawer all along.
   drawer(S) {
     const q = S.place('drawer') ?? (R.shed && { x: by(R.shed, 0, 1.5)[0], z: by(R.shed, 0, 1.5)[2], yaw: R.shed.yaw });

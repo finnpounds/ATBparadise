@@ -57,6 +57,8 @@ vec3 wlRainbow( vec3 d ) {
     C[name] = C[name].replace(from, to);
   };
   C.fog_pars_vertex += '\n#ifdef USE_FOG\n\tvarying vec3 vWorldLight;\n\tuniform vec4 wlFar;\n\tuniform vec4 wlWind;\n\t#if defined( WL_SWAY ) && ! defined( WL_TREE )\n\t\tattribute float swayUp;\n\t#endif\n\t#ifdef WL_NEAR\n\t\tattribute vec3 plain;\n\t#endif\n#endif';
+  // A flat face seen exactly edge-on has no slope to work its normal out from: it came out as no number at all, a white streak where water mirrored it.
+  swap('normal_fragment_begin', 'vec3 normal = normalize( cross( fdx, fdy ) );', 'vec3 normal = cross( fdx, fdy );\n\tnormal = dot( normal, normal ) > 0.0 ? normalize( normal ) : vec3( 0.0, 0.0, 1.0 );');
   // Leaves in the wind (materials with the WL_SWAY define): a crown or a plant leans downwind and rocks, more the higher up it is,
   // with the same gusts rolling over the land that the rider feels (wind.js gust), and flutters a little on top. A tree
   // (WL_TREE, instanced) also shrinks away over the last quarter of the way to where the near land stops, as the far

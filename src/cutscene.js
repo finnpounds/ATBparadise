@@ -79,7 +79,7 @@ const PROPS = {
   },
 };
 
-// from: what the game lends (main.js): keeper() a figure of Hal, you(pose | null), train(metres | null), ghost(t | null), show (repairMesh.js),
+// from: what the game lends (main.js): keeper() a figure of Hal, you(pose | null), train(metres | null), ghost(t | null), draw(id, up, s) (stageDraw, drawbridges.js), show (repairMesh.js),
 // here(), place(id), hide(names) people of the game drawn twice otherwise, sound, sun(hour | null), set(on) the screen, view(x, y, z, dt) sky, land and light, busy().
 export function createCutscene({ scene, camera, from }) {
   const el = document.getElementById('scene'), dark = el.querySelector('.dark'), titleEl = el.querySelector('.title'), sayEl = el.querySelector('.say');
@@ -90,7 +90,7 @@ export function createCutscene({ scene, camera, from }) {
     return {
       show: from.show, here: from.here(), done: from.done(), place: from.place,
       sound: (name, ...args) => from.sound[name]?.(...args),
-      you: from.you, train: from.train, ghost: from.ghost,
+      you: from.you, train: from.train, ghost: from.ghost, draw: from.draw,
       // Someone: 'Hal', or a name and their colours; size under 1 for a child. along() walks or runs them, stand() has them stay, watching q.
       person(name, colours, size = 1) {
         const me = name === 'Hal' ? from.keeper() : person(colours), g = new THREE.Group(), p = { me, name, hands: null, look: true };

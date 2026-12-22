@@ -71,7 +71,7 @@ import { BRIDGE, FIRST_DAY } from './firstday.js';
 import { createRepairMesh, createGhostTrain } from './repairMesh.js';
 import { createCutscene } from './cutscene.js';
 import { createCrossingMesh } from './crossingMesh.js';
-import { DRAWS, layDraws, stepDraws, ask as askDraws } from './drawbridges.js';
+import { DRAWS, layDraws, stepDraws, stageDraw, ask as askDraws } from './drawbridges.js';
 import { createDrawbridgeMesh } from './drawbridgeMesh.js';
 import { BOOK } from './buildbook.js';
 import { DISCS, SLINGS, freshGear, slingNote } from './gear.js';
@@ -3143,6 +3143,7 @@ const cutscene = createCutscene({ scene, camera, from: {
   },
   train(d) { if (!coach) return; coach.visible = d !== null; if (d !== null) coach.position.set(Math.cos(STATION.facing) * d, 0, -Math.sin(STATION.facing) * d); },
   ghost: t => ghostTrain.frame(t),
+  draw: stageDraw,
   // The game's own figures of the people in it are put away meanwhile, or there would be two of them.
   hide(names) {
     for (const o of sceneHid) o.visible = true;
