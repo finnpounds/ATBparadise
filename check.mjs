@@ -5413,7 +5413,7 @@ async function drawn() {
 // through a tube. The bike is really built, so three.js and a canvas that draws nothing stand in for the browser. Same on every map.
 if (!process.env.MAP) {
   await drawn();
-  const { buildBike, fuse } = await import('./src/bikeMesh.js'), { still } = await import('./src/partMesh.js'), { Line3, Vector3 } = await import('./vendor/three.module.js');
+  const { buildBike, fuse } = await import('./src/bikeMesh.js'), { spread } = await import('./src/geometry.js'), { still } = await import('./src/partMesh.js'), { Line3, Vector3 } = await import('./vendor/three.module.js');
   const rigs = Object.entries(PRESETS), brake = type => PARTS.brakes.find(b => b.type === type).id;
   for (const f of PARTS.frame) for (const type of f.mounts === 'disc' ? ['disc'] : f.mounts === 'both' ? ['canti', 'disc'] : ['canti']) rigs.push([`${f.id} (${type})`, normalise({ ...STOCK, frame: f.id, brakes: brake(type) })]);
   // The framebuilder's bends, each with each, on every kind of frame, small and extra large.
@@ -5431,9 +5431,17 @@ if (!process.env.MAP) {
   addFrames(bends);
   for (const r of rigs) if (r[2]) r[1] = normalise({ ...STOCK, frame: r[2].id, brakes: brake(r[3]) });
   const tube = new Line3(), near = new Vector3();
-  let runs = 0, tight = [Infinity], deep = [0];
+  let runs = 0, tight = [Infinity], deep = [0], low = [Infinity], lows = 0;
   for (const [name, build] of rigs) {
-    const { housed } = buildBike(build, { rider: false, lite: true }).userData;
+    const { housed, L } = buildBike(build, { rider: false, lite: true }).userData;
+    // A step-through's top tube runs on past the seat tube as two thin stays: the air between them and the widest tyre the frame takes.
+    if (housed.low.length) {
+      const tyre = spread(resolve(build).frame).tyre; lows++;
+      for (const { r, pts } of housed.low) for (const p of pts) {
+        const air = Math.hypot(Math.hypot(p.y - L.rear[1], p.z - L.rear[2]) - L.rim - tyre, p.x) - tyre - 0.002 - r;
+        if (air < low[0]) low = [air, name];
+      }
+    }
     for (const { of, r, pts } of housed.runs) {
       runs++;
       for (let i = 1; i < pts.length - 1; i++) {
@@ -5452,6 +5460,7 @@ if (!process.env.MAP) {
   // Every bag goes through what a bike ridden and a bike on show do (a stem bag's can holder, with no can in it, once stopped the game).
   for (const bag of PARTS.stembag) for (const done of [fuse, still]) try { done(buildBike(normalise({ ...STOCK, stembag: bag.id }), { rider: false, lite: true })); } catch (e) { expect(false, `a bike with ${bag.name} can not be drawn: ${e.message}`); }
   for (const f of bends) PARTS.frame.splice(PARTS.frame.findIndex(q => q.id === f.id), 1);
+  expect(lows > 1 && low[0] > 0.002, `a step-through's low stays: ${lows} tried, ${(low[0] * 1000).toFixed(1)} mm off the widest tyre: ${low[1]}`);
   expect(tight[0] > 0.018, `housing bent to ${(tight[0] * 1000).toFixed(0)} mm: ${tight[1]}`);
   expect(deep[0] < 0.002, `housing ${(deep[0] * 1000).toFixed(1)} mm into a tube: ${deep[1]}`);
   console.log(`Cable housing: ${runs} runs on ${rigs.length} bikes, the tightest bend ${(tight[0] * 1000).toFixed(0)} mm (${tight[1]}), at most ${(deep[0] * 1000).toFixed(1)} mm into a tube`);
