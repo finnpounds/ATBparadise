@@ -67,6 +67,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/workshop.js` | The parts screen (inventory, saddlebag, build, rigs, tune-ups, Play build) and, at a workshop, its Shop tab. |
 | `src/economy.js` | Shop rules with no drawing: shelves, free bins, delivery jobs, prices, trade-in, wear and lube, beer and cigarettes. |
 | `src/shopkeep.js` | What a shop does and has beyond its shelves: housing off the roll and recabling, the clip-in corner, the full service, which shops sell beer, what the shopkeeper says. No rendering; workshop.js shows it. |
+| `src/partsrun.js` | Parts runs: a shop's aisles (`AISLES`, every slot sold is in one), a plain sentence for each kind of part (`PLAIN`), the town's common items (`staples`), what the bike in your stand still needs and which shop has it (`plan`), whether a part goes on it (`misfit`), and buying for it (`buyFor`). No rendering; workshop.js shows it, main.js makes it a mission. |
 | `src/completes.js` | Complete bikes for sale: the list (28 named builds), which shop can have which, how many and for how much, and buying one. A new bike is a line in `COMPLETES`; check.mjs puts each together. No rendering; workshop.js shows them, main.js stands two in the shop's yard. |
 | `src/venues.js`, `src/throws.js` | Where the disc golf course and biathlon range go on any map (searched for, the same every load), and how a thrown disc or slingshot stone flies. No rendering. |
 | `src/gear.js` | Discs and slingshots for the games off the bike: real names, flight numbers for show, and the multipliers the throw maths uses. How each is got (lost in the rough, a prize, sold at every other workshop). |
@@ -147,6 +148,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `tools/quiet.mjs` | Counts a map's quiet stretches: 200 m or more of named trail with nothing to see, do or ride (`MAP=fourwinds node tools/quiet.mjs`, about 30 s). |
 | `tools/fillspots.mjs`, `tools/fillwishes.mjs` | What each empty stretch should get (the wishes, with their words) and the search for a spot where it can go, each hump tried on the physics; prints the lists for fills.js (`MAP=fourwinds node tools/fillspots.mjs`, about a minute; `--more west` or `--more south` puts one of the later lists, `MORE`, on top of what fills.js has and prints only that). |
 | `tools/windtrail.mjs` | Routes winding late trails, a bend every 55 m or so at under 10%, between places on the finished map (`MAP=fourwinds node tools/windtrail.mjs 'Lantern Wood'`, about 30 s each) and prints them for `LATE_TRAILS` in world.js. `--look x0 z0 x1 z1` tries pairs of places in a box (two minutes). |
+| `src/dares.js` | Dares: something to do at a landmark (`DARES`, by map: speed traps, jumps, tricks, targets for a disc or a stone, races on to the next landmark), and the tracker that sees them done (`createDares`). No rendering; main.js shows the sign and feeds it the riding, activities.js what is thrown. |
+| `tools/dareride.mjs` | Proves every dare can be done, by riding and throwing on the game's own rules (`MAP=fourwinds node tools/dareride.mjs`, about a minute; a kind after it for just those; check.mjs runs the same); `--sights` says how fast every landmark is passed flat out and how far its jumps throw you, to pick new ones from. |
 | `src/islandfills.js`, `src/islandSights.js` | The same for the story islands: what fills their empty stretches (`ISLAND_FILLS`, spread into `FILLS`), and how their own kinds of sight look (`islandKinds`, a few an island; the help-yourself `stall` takes a row in `STALLS`). |
 | `tools/islandwishes.mjs`, `tools/fillmoved.mjs` | The story islands' wishes, with their words, for fillspots.mjs; and whether a map's fills moved anything that was there (`MAP=redwood node tools/fillmoved.mjs`, about 20 s). |
 | `src/viewpoints.js` | Viewpoints: each top's best way to look (`seen`, `bestSeat`), the trees in the way thinned and a bench facing it. Opened last of all (main.js, check.mjs), no dice. No rendering; activities.js draws the benches and sits you on them. |
@@ -647,7 +650,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - Fuller shops (Finn, 2026-12-20: the town's bike shops "should have like pretty much everything you need there to build a bike in
   different various categories ... more fleshed out inventory" at the others; `shelf` in economy.js). The co-op and the bike shop lay
   their shelf out by department (`DEPTS`: Frames, Wheels and tyres, Drivetrain, Brakes, Cockpit, Saddles and pedals, Bags and racks;
-  sub-headings on the Shop tab, which L2/R2 jump between) and stock by `FLOOR` (bike shop about 57 parts, co-op 38): a slot's first
+  the Shop tab's aisles are partsrun.js's now, below) and stock by `FLOOR` (bike shop about 57 parts, co-op 38): a slot's first
   part is picked to go on a house bike built from the ones before it (`why`), its second on a second house bike round the second
   frame, each drivetrain from one groupset where it can, so one of everything on the floor builds a bike (check.mjs builds it). The
   bike shop sells new parts (2005 on) and the undated classics still made (Nitto, Brooks, MKS: it used to have no bars, grips,
@@ -664,6 +667,13 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   `clipless` in apparel.js. The rest was Claude's pick: the shopkeeper opens the Shop tab with what they notice about your bike; Service comes
   next (repairs, truing, wash; a full service at the co-op and bike shop: drivetrain and brakes as new, wheels trued, chain lubed);
   the bike shop and framebuilder sell no beer or cigarettes. Nothing placed moved. Prices not felt by Finn.
+- Shop aisles and parts runs (Finn, 2026-12-22: "more clear sections of, like, oh, this is the headset section ... common items ... you have a bike in your stand, you should be able to pop over to the
+  different shops and grab parts really quick and come back"; and "accessible for someone just wanting to kind of play the game"; `src/partsrun.js`). The Shop tab is walked an aisle at a time (the
+  strip on top; L2 R2, Z C or a click): Counter, Your build, Complete bikes, the part aisles (Bars and stems holds headsets, and so on), Cables, Clothes, Supplies, Sell. Each kind of part has its heading and one plain sentence, on the ordinary
+  part tabs too. The co-op and the bike shop always have the same common items (`staples`, never sold out, on top of the shelf that changes); a part the bike in your stand needs that nobody keeps is got in for it.
+  With a half-built bike in your stand a shop opens on Your build: that bike is the one on screen, Grab buys all it needs there at one press (as far as the caps go), and the other shops' share is listed. In the part aisles every part says ★ The one
+  to get, ✓ Goes on, or ✗ and why; Shopping for switches to the bike you ride. Bought parts are kept for that bike (`got` on it); at home Fit the rest puts them on. It is an Errands mission until
+  the bike is whole. A new slot needs a line in `PLAIN` and a place in `AISLES`; check.mjs builds every frame from the two town shops. Prices and which items are common are Claude's picks, not felt by Finn.
 - Complete bikes (Finn, 2026-12-21: "there should probably also be stores that sell like complete bikes too. Some like full builds";
   `src/completes.js`): top of the Shop tab's sales. A restock, the co-op has three (old, used; about 85 to 130 caps), the bike shop four (new;
   about 195 to 285), the framebuilder two full builds, and a shed that sells frames one in its bent. Priced as a share of the parts' price
@@ -1255,6 +1265,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   repair stands). Quiet: the end of Pieve a Salti, the middle of Lucignano d'Asso. Highland Isle 14% to 4% (700 m to 275 m): 18 sights (passing places, a nessie, whisky casks, a caber...), one run of rollers, a sprint
   (Coast Road, 300 m), three stops (shortbread, two repair stands). Quiet: Tarsuinn Shore, the Heather Loop.
   To do another: wishes, `fillspots.mjs`, its lists into islandfills.js, then fillmoved.mjs and quiet.mjs. Seen headless; not felt by Finn.
+- Dares (Finn, 2026-12-22: "instead of things to look at I want things to do. it's getting close in four winds"): 77 of Four Winds' landmarks ask for something, with what the game already
+  had; no new sights, nothing placed moved (hooks only). Pass it at a speed (17, about 84% of flat out on the stock bike), jump so far near it (11), a trick or a line there (15), ring or hit it with a disc,
+  slingshot, BB gun or bow (9), a disc through it (3) or stopped by it (2), fly down to it (2), a coffee, photo, fish, kendama catch or bird there (5), and 13 races on to another landmark, any line (the action button starts one, and gives it up;
+  six of them join up in the west). Always on and no menu: near one, a purple sign under the objective line says what it wants and how close you came. 3 caps each once, 15 more for a side (north, east, south,
+  west). The nearest five are missions; found landmarks carry a 🚩 on the full map; Book tab. `state.dares` (the map's save) by the landmark's name. A done target still rings when hit; a race can be ridden again for a best.
+  A new dare is a line in `DARES`; `at` is in the sight's own metres as sightMesh.js draws it. A renamed sight needs its dare renamed. check.mjs fails if one can't be done. Seen headless (riding past, a race, a slingshot, a disc thrown); not felt by Finn: speeds, distances, race times.
 - View distance (Finn, 2026-12-17): Near / Normal / Far on the settings screen (`VIEWS` in main.js: 0.75, 1.4, 2 times the
   first view of fog 90-280 m, camera 320 m). Ground tiles within 200 m of the bike have 1 m cells, farther ones 4 m cells with a
   6 m skirt so seams show ground, not sky. Normal draws about as many triangles as the old 1x view did.
@@ -1325,7 +1341,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   visit (`booth` in workshop.js), decals alone `DECAL_PRICE`. The framebuilder's Shop tab has a drawing board (`src/framebuild.js`): kind,
   size, head angle, chainstays, tubing (fat 0.9/1/1.15, so flex and weight follow), joints, brake mounts, dropouts, steerer, bosses, colour;
   each pick puts the drawing (`own-draft`) on the bike on screen; Build it (45 caps, fillets +10, lugs +15) makes `own-<n>-...`, takes it
-  (papers: "had it built new at ..."), and fits it. Built frames are `custom`: kept out of stashes, shelves, bins and prizes, appended to
+  (papers: "had it built new at ..."), and fits it.
+  Bends and lugs (Finn, 2026-12-22: "put like bend in the tubes and stuff, and pick the lug style"): top tube straight, arched, swooped or step-through, down tube arched,
+  seat stays bowed, fork blades raked, swept or straight; lugs pointed, spearpoint, plain, scalloped or windowed (`LUGS` in partMesh.js; the row shows only on a lugged frame). Looks only,
+  3 caps a bend, 3 to 6 for the finer lugs. `shapes` (framebuild.js) turns them into look fields (`hump`, `swoop`, `step`, `arc`, `bow`, `sweptFork`, `straightFork`, `lugs`) any frame in FRAMELOOK can have too.
+  In bikeMesh.js anything on the down tube asks `onDT(t)`, as the top tube's asks `onTop(t)`. The down tube arches away from the front tyre, so `room()` still holds. check.mjs builds them all for housing. Built frames are `custom`: kept out of stashes, shelves, bins and prizes, appended to
   the end of `PARTS.frame` so nothing placed in the world moves; a share link carries the frame's drawing.
 - More parts (Finn, 2026-12-20, from the big ramble): Brooks B17, Swift and C17 colours (Racing Green), Paul two-tones with Pewter, anodised
   extractor and preload caps, Middleburn RS7 and RS8 X-Type, Rivendell Silver, White Industries M30 and MR30 (CNC arms with a groove), modern
