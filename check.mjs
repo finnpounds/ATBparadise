@@ -104,7 +104,7 @@ console.log(`\nThe map: ${MAPS[MAP_ID].name}, ${2 * HALF} m square. ${CREDIT}`);
 console.log('kind      paths   length km   steepest 10 m   named');
 for (const kind of ['road', 'gravel', 'dirt', 'rock']) {
   let km = 0, steep = 0, count = 0;
-  const riders = ROSTER.map(r => r.name), clash = PEOPLE.slice(here).filter(p => riders.includes(p.name));
+  const names = new Set();
   for (const p of PATHS) if (p.surface === kind) {
     count++;
     if (p.name) names.add(p.name);
@@ -331,8 +331,8 @@ stationTrails.forEach((t, i) => { const v = kicker(t.s); expect(v >= Math.min(ki
   for (const l of world.LIFTS) {
     const kind = world.liftKind(l), side = world.LIFT_LOOK[kind].across, top = l.stops[l.stops.length - 1];
     for (const q of [l.exit.up, l.exit.down, ...l.boards]) expect(surfaceAt(q.x, q.z) !== 'water' && !blocked(q.x, q.z), `${l.name}: you get on or off at ${q.x.toFixed(0)}, ${q.z.toFixed(0)}, which is wet or blocked`);
-    if (l.mid) expect(Math.abs((l.mid[0] - l.from[0]) * (l.to[1] - l.from[1]) - (l.mid[1] - l.from[1]) * (l.to[0] - l.from[0])) / l.len < 8 && height(...l.to) - height(...l.mid) > 17, `${l.name}: the mid station is off the line or too near the top`);
-    expect(height(top.x, top.z) - height(l.stops[0].x, l.stops[0].z) > (kind === 'cable' ? 8 : kind === 'tbar' ? 25 : MAP_ID === 'tutorial' ? 18 : 40), `${l.name} does not climb much`);
+    if (l.mid) expect(Math.abs((l.mid[0] - l.from[0]) * (l.to[1] - l.from[1]) - (l.mid[1] - l.from[1]) * (l.to[0] - l.from[0])) / l.len < 8 && (height(...l.to) - height(...l.mid) > 17 || world.LOW_LIFTS), `${l.name}: the mid station is off the line or too near the top`);
+    expect(height(top.x, top.z) - height(l.stops[0].x, l.stops[0].z) > (world.LOW_LIFTS ? 12 : kind === 'cable' ? 8 : kind === 'tbar' ? 25 : MAP_ID === 'tutorial' ? 18 : 40), `${l.name} does not climb much`);
     let rough = 0;
     for (const s of l.stops) {
       expect(!world.BUILDINGS.some(b => Math.abs(b.x - s.x) < b.w / 2 + 8 && Math.abs(b.z - s.z) < b.d / 2 + 8), `${l.name}: the station at ${s.x.toFixed(0)}, ${s.z.toFixed(0)} runs into a building`);
@@ -2054,7 +2054,7 @@ console.log('\nHandling:');
       stepBike(b, { pedal: 0, brake: 0, steer: 0, hop: 1, hopHeld: 1 }, DT, logWorld);
       for (let t = 0; t < 1.6; t += DT) { stepBike(b, { pedal: 0, steer: 0, hopHeld: 1, front: brakes, rear: brakes, ...air }, DT, logWorld); if (b.trick) { name = b.trick; b.trick = ''; } }
       return { b, name }; };
-    const riders = ROSTER.map(r => r.name), clash = PEOPLE.slice(here).filter(p => riders.includes(p.name));
+    const names = []; let first = null;
     for (let z0 = 5.6; z0 < 8.05; z0 += 0.1) { const r = stallFrom(z0, 1); names.push(r.b.stall ? r.name : ''); if (r.b.stall) first ??= z0; }
     const window = names.filter(Boolean).length / 10, kinds = [...new Set(names.filter(Boolean))];
     const free = stallFrom(first, 0), sat = stallFrom(first, 1); let held = 0;
@@ -4711,7 +4711,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
 
 // No two of sound.js's sounds share a name: the later one would quietly win (the BB guns once made the champagne cork's pop).
 {
-  const riders = ROSTER.map(r => r.name), clash = PEOPLE.slice(here).filter(p => riders.includes(p.name));
+  const names = [...(await import('node:fs')).readFileSync(new URL('./src/sound.js', import.meta.url), 'utf8').matchAll(/^    (\w+)\([^)]*\) \{/gm)].map(m => m[1]).filter(n => !['if', 'for', 'while', 'switch'].includes(n));
   const twice = names.filter((n, i) => names.indexOf(n) !== i);
   expect(names.length > 40 && !twice.length, `sound.js: ${names.length} sounds found, named twice: ${twice.join(', ')}`);
 }

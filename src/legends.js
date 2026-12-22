@@ -65,6 +65,10 @@ export const LEGENDS = [
     rumour: 'Something white walks about up on the ice, and it is not the wind.', say: 'White as the glacier and twice as calm. How she got to a tropical island is her business.' },
   { id: 'coconut', map: 'fattire', kind: 'tinycat', name: 'Coconut', what: 'a cat the size of a coconut', want: 'town', h: 0.3, aura: 0xffe0a0, coat: 'cream',
     rumour: 'One of the coconuts in town blinks.', say: 'You were about to step over it. It has whiskers.' },
+  { id: 'lantern', map: 'wheelhouse', kind: 'whitestag', name: 'Lantern', what: 'a white stag', want: 'woods', h: 2.0, aura: 0xffd98a,
+    rumour: 'On the south hill a white stag walks between the lamps. Some say the lamps came second.', say: 'Moss on one antler and a bell he never rings. He looks at the bike first, then at you.' },
+  { id: 'fuse', map: 'wheelhouse', kind: 'bigcat', name: 'Fuse', what: 'the transit hall cat', want: 'town', h: 1.25, aura: 0xffc46b, coat: 'grey',
+    rumour: 'Every machine in town has been switched off by the same cat, sitting on it.', say: 'As big as a gearbox and about as warm. Fuse has inspected your work and will allow it.' },
 ];
 export const LEGEND = Object.fromEntries(LEGENDS.map(l => [l.id, l]));
 export const HERE = LEGENDS.filter(l => l.map === MAP_ID);
