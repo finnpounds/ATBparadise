@@ -21,6 +21,7 @@
 // knuckle bolt, broad flat crank arms; M950 graphite and squarer; SunTour XC Pro's swooping cage, some with
 // red pulleys; Cook Bros. round tubular arms on a separate star spider.
 import * as THREE from 'three';
+import { lighten } from './coarse.js';
 import { TOP_STACK } from './geometry.js';
 
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -383,7 +384,7 @@ export function still(g) {
   g.traverse(o => { if (o.userData.keep) o.userData.keep = false; });
   bake(g, true);
   g.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = false; });
-  return g;
+  return lighten(g);
 }
 
 // Loose flat-coloured props that never move (posts, signs, pads): all of them under g become one mesh with vertex colours,
