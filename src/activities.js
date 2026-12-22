@@ -4000,7 +4000,7 @@ export function createActivities({ renderer, talked = () => {}, sat = () => {}, 
     if (on && n !== strokeWas) { strokeWas = n; if (walked) { sound.paddle?.('catch', 0, 0.35); water?.ripple(p.x, p.y + FLOAT, p.z, 0.9); } }
   }
   function takeRope(hole) {
-    if (world.isFrozen()) { toast('The water is frozen hard. Come back when it opens up.', 3); return; }
+    if (world.iced(hole.body.pieces[0].i)) { toast('The water is frozen hard. Come back when it opens up.', 3); return; }
     mode.swing = grab(hole); mode.wait = 0.25;
     stopped(state, 'the rope swing');
     mode.run = false;
