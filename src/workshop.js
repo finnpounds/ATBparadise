@@ -37,7 +37,7 @@ import { forecast } from './weather.js';
 import { fromWord } from './wind.js';
 import { DARES, PAY, SIDE_PAY } from './dares.js';
 import { WORKSHOPS, STASHES, PLATES, PLATE_SET, GRAILS, LITTER, LITTER_EVERY, LITTER_SET, rarity, RARITY, SIGHTS, LIFTS, GLIDERS } from './world.js';
-import { summary as daySummary, trophies, trophyList, DAILY, STEPS as DAY_STEPS, ACT, CLIFFORD } from './awards.js';
+import { summary as daySummary, trophies, trophyList, DAILY, STEPS as DAY_STEPS, ACTS, CLIFFORD } from './awards.js';
 import { DISCS, SLINGS, RIFLES, SHOTGUNS, locker, inUse, rifleNote, shotgunNote, sellsGear, slingIcon, slingNote } from './gear.js';
 import { DROPS, EVERY } from './drops.js';
 import { RODS, LURES, FISH, sellsTackle, freshFishing, sayLen, fits as rodTakes } from './fishing.js';
@@ -563,8 +563,12 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
           + d.acts.map(a => li(`${a.icon} ${a.name}${a.need > 1 && !a.done ? ` · ${a.got}/${a.need}` : ''}`, a.how, a.done || null)).join('')
           + head(`Trophies · ${T.got.length}/${list.length}`)
           + (T.past?.length ? li('Days gone', T.past.map(p => `Day ${p.k}: ${p.n}/${p.all}${p.step ? ' ' + DAY_STEPS.find(st => st.id === p.step).medal : ''}${p.clifford ? ' ✨Clifford' : ''}`).join(' · '), null) : '')
-          + list.map(t => { const got = T.got.includes(t.id), n = t.act ? T.n[t.act] ?? 0 : null;
-            return li(`${got ? t.medal : '○'} ${t.name}`, `${t.act ? `${ACT[t.act].icon} ` : ''}${t.how}${!got && t.act ? ` · ${Math.floor(n).toLocaleString('en')} so far` : ''}${t.pay ? ` · ${t.pay} caps` : ''}`, got || false); }).join('');
+          // one row a thing to do: its three medals, and what the next one asks (each legend has its row under Legends)
+          + ACTS.map(a => { const all = list.filter(t => t.act === a.id), next = all.find(t => !T.got.includes(t.id)), n = Math.floor(T.n[a.id] ?? 0).toLocaleString('en');
+            return li(`${all.map(t => T.got.includes(t.id) ? t.medal : '○').join('')} ${a.icon} ${(next ?? all.at(-1)).name}`,
+              next ? `${next.need === 1 ? a.name : `${next.how.replace(/^./, c => c.toUpperCase())} · ${n} so far`} · ${next.pay} caps` : `All three · ${n} ${a.unit}`, next ? (next === all[0] ? false : null) : true); }).join('')
+          + list.filter(t => !t.act && !t.id.startsWith('legend:')).map(t => { const got = T.got.includes(t.id);
+            return li(`${got ? t.medal : '○'} ${t.name}`, `${t.how}${t.pay ? ` · ${t.pay} caps` : ''}`, got || false); }).join('');
       })()
       + head('People who want bikes')
       + PEOPLE.filter(q => q.kind).map(q => li(`${q.name}: ${q.kind.name}`, state.sold?.[q.id] ? `Sold them a ${state.sold[q.id].name}.` : `${q.kind.blurb} By the ${q.segment.replace(/ sprint$/, '')}.`, !!state.sold?.[q.id])).join('')
