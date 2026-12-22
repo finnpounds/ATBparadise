@@ -364,7 +364,7 @@ export const many = n => Math.max(1, Math.round(n * SNUG));
 export const DOMINO_SPOTS = PLACES.dominoes || [], COURSE_SPOTS = PLACES.courses || [];
 export const LAMPS = PLACES.lamps || [];            // pairs of street lamps, [x, z, x2, z2] (townMesh.js draws them; looks only)
 export const STATION_SPOT = PLACES.station || null;   // a map's own train stop ({ name, x, z, facing, depot }); without one venues.js finds a place
-export const LOW_LIFTS = !!PLACES.lowLifts;        // a map whose lifts are short ones, for getting about (Wheelhouse Island)
+export const LOW_LIFTS = !!PLACES.lowLifts;        // a map whose lifts are short ones, for getting about (Wrenchberg)
 export const LIFTS = PLACES.lifts || [];             // chairlifts: { name, from: [x, z], to: [x, z], kind? ('gondola') }, ridden from the bottom
 export const BOTHIES = PLACES.bothies || [];        // bothies (Highland Isle): { n, x, z (by the door), door, face, say, house }, slept in (activities.js)
 export const GOLF_NEAR = PLACES.golfNear || null;      // where a map wants its mini golf looked for first
@@ -1593,7 +1593,7 @@ export const PLATES = [];
     t ^= t + Math.imul(t ^ t >>> 7, t | 61);
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
-  const where = MAPS[MAP_ID].name.split(' ')[MAP_ID === 'fells' ? 1 : 0];
+  const where = MAPS[MAP_ID].name.replace(/^(The|Middlesex) | (Island|Valley)$/g, '');   // '1993 Big Ring Mud Bog'
   const order = [...TREES.keys()].map(i => [dice(), i]).sort((a, b) => a[0] - b[0]).map(([, i]) => i);
   for (const i of order) {
     if (PLATES.length >= many(RACES.length)) break;
