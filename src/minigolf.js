@@ -14,7 +14,7 @@
 export const BALL_R = 0.03;        // a bit bigger than a real ball (21 mm) so it can be seen from behind
 export const CUP_R = 0.06;         // the cup (a real one is 54 mm)
 export const MAX_SPEED = 4.6;      // m/s at a full meter: about 17 m of roll on flat felt
-export const METER_SWEEP = 1.3;    // s from empty to full, as Tiki Golf's
+export const METER_SWEEP = 1.55;   // s from empty to full, as the original's
 const G = 9.81 * 5 / 7;            // the slope's pull on a rolling solid ball
 const ROLL = 0.62, SAND = 3.2;     // m/s² lost rolling on felt, and in a sand trap
 const RAIL = 0.9, RAIL_T = 0.035;  // speed kept off a rail; half a rail's thickness

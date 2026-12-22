@@ -29,7 +29,7 @@ const STYLE = `
   body.touching { touch-action: none; }   /* a finger dragged over the view looks round on foot (activities.js); lists still scroll, being scrollers of their own */
   body.touching #offpanel { top: 56px !important; }   /* the line for what is going on off the bike, under the top row */
   body.touching.in-game #goal { display: none !important; }   /* in a game off the bike that line, two or three rows deep, lies where the objective was */
-  body[data-pad]:not([data-pad="foot"]) #touch .top button:not(:last-child) { visibility: hidden; }   /* a game off the bike: Menu (Esc) is the way out, the rest do nothing there */
+  body[data-pad]:not([data-pad="foot"], [data-pad="seat"]) #touch .top button:not(:last-child) { visibility: hidden; }   /* a game off the bike: Menu (Esc) is the way out, the rest do nothing there */
   #touch .pad button.out { visibility: hidden; }
   body.in-workshop #touch.on { display: none; }   /* the parts screen is tapped itself, and Ride it closes it: the buttons lay over its numbers */
   body:has(#bigmap:not([hidden])) #touch :is(.stick, .pad, .ride) { display: none; }   /* the map is tapped and dragged; Map, along the top, closes it */
@@ -55,8 +55,9 @@ const PAD = [['Gear −', 'KeyQ', 'q'], ['Gear +', 'KeyE', 'e'], ['Act', 'Enter'
 const SIP = ['Sip', 'KeyV', 'v'], DRAG = ['Drag', 'KeyN', 'n'];
 const GAMES = {
   foot: [SIP, DRAG, ['Bite', 'KeyY', 'y'], ['Sit', 'KeyC', 'c'], ['Can', 'KeyX', 'x'], ['Act', 'Enter', 'Enter'], ['Use', 'KeyF', 'f'], ['Run', 'ShiftLeft', 'Shift'], ['Hop', 'Space', ' ']],   // walking about: the top row stays
+  seat: [SIP, DRAG, ['Bite', 'KeyY', 'y'], ['View', 'KeyC', 'c'], null, ['Act', 'Enter', 'Enter'], ['Wait', 'KeyF', 'f'], null, ['Get up', 'Space', ' ']],   // sat down: Wait lets the evening go by, on the couch
   disc: [['Tilt ◀', 'KeyQ', 'q'], ['Tilt ▶', 'KeyE', 'e'], ['Fore / back', 'KeyR', 'r'], ['Step ◀', 'KeyZ', 'z'], ['Step ▶', 'KeyX', 'x'], ['Disc', 'KeyF', 'f'], SIP, DRAG, ['Throw', 'Space', ' ']],
-  golf: [['Fine', 'KeyQ', 'q'], ['Look', 'KeyF', 'f'], ['Guide', 'KeyR', 'r'], ['Behind', 'KeyC', 'c'], null, null, SIP, DRAG, ['Hit', 'Space', ' ']],
+  golf: [['Fine', 'KeyQ', 'q'], ['Preview', 'KeyF', 'f'], ['Center', 'KeyC', 'c'], null, null, null, SIP, DRAG, ['Hit', 'Space', ' ']],
   kendama: [null, null, null, ['Grip', 'KeyF', 'f'], ['Kenflip', 'KeyR', 'r'], null, null, null, ['Toss', 'Space', ' ']],
   shoot: [null, null, null, ['Change', 'KeyF', 'f'], null, null, SIP, DRAG, ['Fire', 'Space', ' ']],
   club: [null, null, null, ['Change', 'KeyF', 'f'], ['Zoom', 'KeyR', 'r'], null, SIP, DRAG, ['Fire', 'Space', ' ']],   // the shooting club's ranges

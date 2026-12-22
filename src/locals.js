@@ -214,15 +214,15 @@ export function tick(s, x, z) {
 // The different things done on an island (awards.js ACTS).
 export const actsHere = (s, map = MAP_ID) => ACTS.filter(a => doneOn(s, map, a.id)?.n > 0).map(a => a.id);
 // Every page: [{ map, name, stamps: [{ id, name, who?, at (when, or undefined) }], got, full }], in the order the islands are listed, the
-// start first, then Four Winds.
+// start first, then Four Winds. A retired map's page is only the stamps already in it, a keepsake: nothing on it is left to get.
 export function pages(s) {
   const order = [START_ISLE, 'fourwinds', ...Object.keys(MAPS).filter(m => m !== START_ISLE && m !== 'fourwinds')];
   return order.filter(m => m === START_ISLE || LOCALS[m]).map(map => {
     const has = s.passport?.[map] ?? {};
     const list = map === START_ISLE ? [{ id: 'pass', name: 'Rail pass' }] : [...LOCALS[map].map(a => ({ id: a.id, name: a.name, who: a.who })), { id: 'local', name: `${MAPS[map].name} local` }];
-    const stamps = list.map(q => ({ ...q, at: has[q.id] })), got = stamps.filter(q => q.at).length;
+    const stamps = list.map(q => ({ ...q, at: has[q.id] })).filter(q => q.at || !MAPS[map].retired), got = stamps.filter(q => q.at).length;
     return { map, name: MAPS[map].name, stamps, got, full: got === stamps.length };
-  });
+  }).filter(p => p.stamps.length);
 }
 export const total = s => { const p = pages(s); return { got: p.reduce((n, q) => n + q.got, 0), of: p.reduce((n, q) => n + q.stamps.length, 0), pages: p.filter(q => q.full).length, all: p.length }; };
 export const stampsHere = s => locals().filter(a => stamped(s, a)).length;

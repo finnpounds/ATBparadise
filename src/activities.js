@@ -8,9 +8,9 @@ import { ROUND, clean, seeded, judgeLine } from './friendgames.js';
 import * as THREE from 'three';
 import { bakeFlat } from './partMesh.js';
 import * as world from './world.js';
-import { MAPS, MAP_ID } from './maps.js';
+import { OPEN, MAP_ID } from './maps.js';
 import { HOLES, COURSE_PAR, COURSES, COURSE, useCourse, RANGE, WILD_RANGES, TARGETS, KENDAMA, TABLES, LOST, GOLF_SITES, viewAt, setUpCans } from './venues.js';
-import { BALL_R, METER_SWEEP, heightAt, baseAt, inside, ballAt, ballY, moving, lookFrom, hit as putt, roll, play } from './minigolf.js';
+import { BALL_R, METER_SWEEP, heightAt, baseAt, inside, ballAt, ballY, moving, lookFrom, hit as putt, roll } from './minigolf.js';
 import { createGolfLooks } from './golfMesh.js';
 import { DISCS, SLINGS, LOST_DISCS, PRIZE_SLING, RIFLES, SHOTGUNS, freshGear, glassOf, isGun, isArrow, reloads, slingIcon, slingNote, rifleNote, shotgunNote, locker, longGuns, inUse, trigger, drift, shotSound } from './gear.js';
 import { listCount, IDS as BIRD_IDS } from './birds.js';
@@ -788,9 +788,6 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     kendama: ['Space tosses (again while the ken flips: a juggle) · A D W S tip the ken · R flips (again: two, three) · F changes grip or swaps hands, held puts it down · Esc puts it away',
       '✕ tosses (again while the ken flips: a juggle) · the stick tips the ken · □ flips (again: two, three) · △ changes grip or swaps hands, held puts it down · ◯ puts it away',
       'Toss tosses (again while the ken flips: a juggle) · the stick tips the ken · Kenflip flips (again: two, three) · Grip changes grip or swaps hands, held puts it down · Menu puts it away'],
-    golf: ['A D aim (Q held fine) · Space starts the meter, Space again hits · Esc cancels the shot (twice gives up the round) · J L I K or drag the mouse pans round, U O or the wheel zooms, C back behind · 2 looks over the hole · R shot guide',
-      'Left stick aim (L1 held fine, d-pad 1°) · ✕ starts the meter, ✕ again hits · ◯ cancels the shot (twice gives up the round) · right stick pans round (R1 held: zoom), R3 back behind · △ looks over the hole · □ shot guide',
-      'Stick aims (Fine held: finer) · Hit starts the meter, Hit again hits · Menu cancels the shot (twice gives up the round) · drag the view to look round, Behind puts it back · Look looks over the hole · Guide shows the shot'],
     brew: ['Esc packs up the stove', '◯ packs up the stove'],
     foot: ['W A S D move, Shift runs · Space jumps · E does what is here · F or a click uses what is in hand, the wheel changes it · Tab the bag · C sits · B the bike',
       'Left stick moves, L1 runs · ✕ jumps · △ does what is here · R2 uses what is in hand, d-pad ◀ ▶ changes it · □ the bag · R3 sits · ◯ the bike',
@@ -798,9 +795,9 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     camp: ['Space or 1 sleeps till morning · hold 2 lets the evening go by · 3 a beer by the fire, or coffee · A D look round · Esc packs up camp',
       '✕ sleeps till morning · hold △ lets the evening go by · □ a beer by the fire, or coffee · left stick looks round · ◯ packs up camp',
       'Sleep sleeps till morning · hold Wait to let the evening go by · Beer a beer by the fire, or coffee · the stick looks round · Menu packs up camp'],
-    sit: ['The mouse, J L I K or A D look round · Tab or I opens the bag: the stove, coffee, camp food, a beer or a smoke · C or Space gets up',
-      'Either stick looks round · □ opens the bag: the stove, coffee, camp food, a beer or a smoke · R3 or ✕ gets up',
-      'Drag the view to look round · Bag opens the bag: the stove, coffee, camp food, a beer or a smoke · Sit or Hop gets up'],
+    sit: ['The mouse, J L I K or A D look round · Tab or I opens the bag: the stove, coffee, camp food, a beer or a smoke · C first person and back · Space gets up',
+      'Either stick looks round · □ opens the bag: the stove, coffee, camp food, a beer or a smoke · R3 first person and back · ✕ gets up',
+      'Drag the view to look round · Bag opens the bag: the stove, coffee, camp food, a beer or a smoke · View first person and back · Get up gets up'],
     break: ['Space takes a sip (a drag), held for as long as you like · J L I K or the mouse looks round · 2 another when it is done · Esc back on the bike, keeping what is left', '✕ takes a sip (a drag), held for as long as you like · either stick looks round · △ another when it is done · ◯ back on the bike, keeping what is left',
       'Sip takes a sip (a drag), held for as long as you like · drag to look round · Another when it is done · Menu back on the bike, keeping what is left'],
     work: ['Tap Space for each stroke, or hold it · Esc stops (the work so far is lost)', 'Tap ✕ for each stroke, or hold it · ◯ stops (the work so far is lost)',
@@ -1136,7 +1133,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     if (mode?.kind === 'club') gunClub.stop();
     if (mode?.kind === 'paint') { paint.stop(); meSmoke = null; if (afoot) stand(...paintSpot()); }   // back by its sign
     held.material.color.setHex(0xf2c531);
-    if (mode?.kind === 'golf') { putter.visible = golfBall.visible = golfPath.visible = false; notch.style.display = cancelTag.style.display = 'none'; bar.style.bottom = '140px'; held.visible = true; arm.rotation.set(0, 0, 0); camera.fov = 58; camera.updateProjectionMatrix(); }
+    if (mode?.kind === 'golf') { putter.visible = golfBall.visible = golfArrow.visible = false; swingEl.style.display = 'none'; held.visible = true; arm.rotation.set(0, 0, 0); camera.fov = 58; camera.updateProjectionMatrix(); }
     chairG.visible = false;
     tools.visible = false;
     me.visible = discMesh.visible = stoneMesh.visible = beam.visible = spit.visible = stove.visible = kd.visible = can.visible = mug.visible = saw.visible = mcleod.visible = axe.visible = false;
@@ -3236,40 +3233,70 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     mode.table?.frame(dt, { x: aim.x, held: aim.a });
   }
 
-  // ---- Mini golf (minigolf.js has the holes and the ball). As in Finn's Tiki Golf: aim with the stick (tilt it
-  // further to turn faster, L1 or Q held for fine aim, d-pad for 1° steps), then ✕ or Space starts the power
-  // meter running up and down and the golfer's backswing follows it; ✕ again hits at that power, ◯ or Esc puts
-  // the club down. The aim is fixed while the meter runs. A notch on the bar marks the last shot's power. △ or 2
-  // looks over the whole hole; □ or R turns the shot guide (the first bounces at the meter's power) on and off.
+  // ---- Mini golf (minigolf.js has the holes and the ball). Played as Madagascar's Tiki Mini Golf is (Finn, 2026-12-22: "exactly the
+  // controls and functionality of the actual ... game", "but then still zoomed out to show the character"; its buttons and
+  // numbers only, never its art): the stick turns a green arrow at the ball and the view stays put; the right stick moves the
+  // view, and L2 (R3, C) swings it in behind the arrow. ✕ or Space starts the swing, the meter on the left filling and falling,
+  // and ✕ again hits; ◯ or Esc puts the club down, △ or 2 previews the hole. A harder putt strays more. No line shows the way.
   // Water costs a stroke and the ball goes back where it was hit from; at par + 3 the ball is picked up.
-  const notch = document.createElement('div');
-  Object.assign(notch.style, { position: 'absolute', top: '-3px', bottom: '-3px', width: '3px', marginLeft: '-1px', background: '#fff', boxShadow: '0 0 0 1px #000', display: 'none' });
-  bar.append(notch);
-  const golfPath = line(80, 0xfacc15, 0.9, true);
-  // While the meter runs, a tag over the bar says how to cancel the shot.
-  const cancelTag = document.createElement('div');
-  Object.assign(cancelTag.style, { position: 'fixed', left: '50%', bottom: '220px', transform: 'translateX(-50%)', whiteSpace: 'nowrap', padding: '2px 8px', borderRadius: '6px',
-    background: 'rgba(30,30,32,.85)', color: '#fff', font: '600 13px system-ui, sans-serif', display: 'none' });
-  document.body.append(cancelTag);
+  const swingEl = document.createElement('div'), swingBar = document.createElement('div'), swingFill = document.createElement('div'), notch = document.createElement('div'), swingSays = document.createElement('div');
+  Object.assign(swingEl.style, { position: 'fixed', left: 'calc(32px + env(safe-area-inset-left))', top: '50%', transform: 'translateY(-50%)', width: '64px', textAlign: 'center', color: '#fff',
+    font: '800 24px system-ui, sans-serif', textShadow: '0 1px 4px rgba(0,0,0,.8)', display: 'none', pointerEvents: 'none', zIndex: 30 });
+  Object.assign(swingBar.style, { position: 'relative', width: '26px', height: 'min(260px, 42vh)', margin: '0 auto 6px', borderRadius: '13px', overflow: 'hidden', background: 'rgba(30,30,32,.75)', border: '3px solid #fff' });
+  Object.assign(swingFill.style, { position: 'absolute', left: 0, right: 0, bottom: 0, height: '100%', background: 'linear-gradient(0deg, #4ade80, #facc15 65%, #ef4444)' });
+  Object.assign(notch.style, { position: 'absolute', left: 0, right: 0, height: '4px', marginBottom: '-2px', background: '#fff', boxShadow: '0 0 0 1px #000' });   // the last shot's power
+  swingBar.append(swingFill, notch);
+  swingEl.append(swingBar, swingSays);
+  document.body.append(swingEl);
+  // The arrow lies on the felt and follows its slopes: a shaft and a head, dark under green, [m along the aim, m across] a corner.
+  const ARROW = [], arrowGeo = new THREE.BufferGeometry(), golfArrow = new THREE.Mesh(arrowGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, depthTest: false, transparent: true, fog: false }));
+  {
+    const colours = [], quad = (a0, w0, a1, w1, c) => { for (const q of [[a0, -w0], [a0, w0], [a1, w1], [a0, -w0], [a1, w1], [a1, -w1]]) { ARROW.push(q); colours.push(c.r, c.g, c.b); } };
+    for (const [e, hex] of [[0.018, 0x0b3d17], [0, 0x4dff5a]]) {
+      const c = new THREE.Color(hex);
+      for (let k = 0; k < 6; k++) quad(0.1 - (k ? 0 : e) + k * 0.075, 0.028 + e, 0.175 + k * 0.075, 0.028 + e, c);
+      for (let k = 0; k < 3; k++) quad(0.55 - (k ? 0 : e) + k * 0.08, (3 - k) * 0.035 + e * 1.4, 0.63 + k * 0.08 + (k === 2 ? e * 2 : 0), (2 - k) * 0.035 + (k === 2 ? 0 : e * 1.4), c);
+    }
+    arrowGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(ARROW.length * 3), 3));
+    arrowGeo.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
+    golfArrow.frustumCulled = golfArrow.visible = false;
+    golfArrow.renderOrder = 5;
+    scene.add(golfArrow);
+  }
+  function layArrow(i, ball, yaw) {
+    const f = [Math.sin(yaw), Math.cos(yaw)], at = arrowGeo.attributes.position;
+    ARROW.forEach(([a, b], k) => at.setXYZ(k, ...golfAt(i, ball.u + f[0] * a + f[1] * b, ball.v + f[1] * a - f[0] * b, 0.015).toArray()));
+    at.needsUpdate = true;
+    golfArrow.visible = true;
+  }
+  // What the buttons do now, along the bottom: only what works at this moment, as the original's prompts do.
+  function golfHelp(pad, touch) {
+    if (mode.wait > 0 || mode.ball.state !== 'rest') return '';
+    if (touch && !pad) return mode.over ? 'Preview again: back to the ball' : mode.meter ? 'Hit again to hit · Menu cancels' : 'Stick aims · drag to look round';   // the buttons say the rest
+    const [hit, back, look, home, aim] = pad ? ['✕', '◯', '△', 'L2', 'Left stick'] : ['Space', 'Esc', '2', 'C', 'A D'];
+    if (mode.over) return `${look} back to the ball`;
+    if (mode.meter) return `${hit} hit · ${back} cancel`;
+    return `${aim} aim (${pad ? 'L1' : 'Q'} fine) · ${hit} swing · ${home} center · ${look} preview · ${pad ? 'right stick' : 'drag'} view`;
+  }
   function startGolf(first, at = site) {
     site = at;
     golfLooks.now(site);
     const { course } = site, { holes } = course;
     golfAside(first);
-    getOff('golf', { first, hole: first, strokes: [], n: 0, wait: 0, next: null, said: '', meter: null, last: null, over: false, wasA: true, wasB: true, wasS: true, step: 0 });
-    state.golfGuide ??= true;
+    getOff('golf', { first, hole: first, strokes: [], n: 0, wait: 0, next: null, said: '', meter: null, last: null, over: false, wasA: true, wasB: true, step: 0, turn: 0 });
     toGolfHole();
-    toast(`${course.name}: ${holes.length - first} hole${holes.length - first > 1 ? 's' : ''}${first ? ` from hole ${first + 1}` : `, par ${course.par}`}. Aim, then ✕ or Space starts the meter and again hits.`, 6);
+    toast(`${course.name}: ${holes.length - first} hole${holes.length - first > 1 ? 's' : ''}${first ? ` from hole ${first + 1}` : `, par ${course.par}`}`, 4);
   }
   const golfAside = hole => park(...site.toWorld(hole, site.course.holes[hole].tee[0], -1.6));   // the bike, in front of a tee
-  // The camera's pan round the ball: turned from behind the aim (rad), raised (rad), and how far out (times).
-  // The right stick, J L I K or a mouse drag pan it; R1 with the stick, U O or the wheel zoom; R3 or C puts it back.
-  const golfCam = { yaw: 0, up: 0, zoom: 1, drag: null };
-  const camHome = () => Object.assign(golfCam, { yaw: 0, up: 0, zoom: 1 });
+  // The camera round the ball: the way it looks (yaw, a heading on the hole), raised (rad), how far out (times), and whether it is
+  // swinging in behind the arrow (home). The right stick, J L I K or a mouse drag move it; R1 with the stick, U O or the wheel zoom.
+  const golfCam = { yaw: 0, up: 0, zoom: 1, drag: null, home: false };
+  const camHome = () => { golfCam.home = true; };
   addEventListener('pointerdown', e => { if (mode?.kind === 'golf' && !golfCam.drag && !e.target.closest?.('button, input, select, .stick')) { golfCam.drag = [e.clientX, e.clientY]; golfCam.finger = e.pointerId; } });
   addEventListener('pointermove', e => {
     if (!golfCam.drag || mode?.kind !== 'golf' || e.pointerId !== golfCam.finger) return;   // by finger: the other thumb may be on the stick
     golfCam.yaw -= (e.clientX - golfCam.drag[0]) * 0.006;
+    golfCam.home = false;
     golfCam.up = Math.max(-0.35, Math.min(1, golfCam.up + (e.clientY - golfCam.drag[1]) * 0.004));
     golfCam.drag = [e.clientX, e.clientY];
   });
@@ -3277,14 +3304,14 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
   addEventListener('pointerup', golfUp); addEventListener('pointercancel', golfUp);
   addEventListener('wheel', e => { if (mode?.kind === 'golf') golfCam.zoom = Math.max(0.5, Math.min(4, golfCam.zoom * Math.exp(e.deltaY * 0.001))); }, { passive: true });
   function toGolfHole() {
-    camHome();
     const h = site.course.holes[mode.hole];
     mode.ball = ballAt(h, h.tee);
     mode.n = 0;
     mode.yaw = lookFrom(h, h.tee);
+    Object.assign(golfCam, { yaw: mode.yaw, up: 0, zoom: 1, home: false });
     mode.meter = null;
     mode.said = '';
-    mode.key = null;
+    mode.told = 7;
     golfBall.visible = me.visible = putter.visible = true;
     held.visible = false;
     snap = true;
@@ -3316,13 +3343,14 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     getOn();
   }
   const meterPower = m => { const u = (m.t / (METER_SWEEP * meterPace())) % 2; return u <= 1 ? u : 2 - u; };
+  // How far a putt may stray, by its power: the strength by 2% either way, and the line by a few degrees when hit hard.
+  const STRAY = [[0.9, 3], [0.75, 1.5], [0.5, 0.75]], either = () => Math.random() * 2 - 1;
   function golfFrame(dt, aim) {
     const i = mode.hole, h = site.course.holes[i], ball = mode.ball, deg = Math.PI / 180;
     golfClock += dt;
     const tap = (key, now) => { const was = mode[key]; mode[key] = now; return now && !was; };
-    const pressA = tap('wasA', aim.held), pressB = tap('wasB', aim.b), pressS = tap('wasS', aim.style);
-    if (pressB) mode.over = !mode.over;
-    if (pressS) { state.golfGuide = !state.golfGuide; toast(`Shot guide ${state.golfGuide ? 'on' : 'off'}.`, 1.5); }
+    const pressA = tap('wasA', aim.held), pressB = tap('wasB', aim.b);
+    if (pressB && !mode.meter) mode.over = !mode.over;
     const sounds = { rail: () => sound.rail(Math.hypot(ball.vu, ball.vv) / 2), crank: () => sound.clank(), tyre: () => sound.boing(), lip: () => sound.tock(), pipe: () => sound.whoosh(), out: () => sound.whoosh(),
       post: () => sound.tock(), mover: () => sound.tock(), mill: () => sound.tock(), lift: () => sound.clank(), kick: () => sound.whoosh(), land: () => sound.tock(), loop: () => sound.whoosh(), short: () => sound.tock(), water: () => sound.splash(), cup: () => sound.cup() };
     if (mode.wait > 0) {
@@ -3346,23 +3374,30 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
         Object.assign(ball, { u: ball.rest[0], v: ball.rest[1], vu: 0, vv: 0, up: 0, state: 'rest' });
       }
       if (ball.state === 'rest') {
-        mode.key = null;
         const left = Math.hypot(h.cup[0] - ball.u, h.cup[1] - ball.v);
         if (!mode.said.startsWith('in the ')) mode.said = `${(Math.hypot(ball.u - ball.rest[0], ball.v - ball.rest[1])).toFixed(1)} m, ${left.toFixed(1)} m left`;
         if (mode.n >= h.par + 3) golfHoled(h.par + 3, 'Picked up.');
-        else mode.yaw = lookFrom(h, [ball.u, ball.v]);   // a fresh aim, at the cup or up the lane to it
+        else { mode.yaw = lookFrom(h, [ball.u, ball.v]); camHome(); }   // a fresh aim, at the cup or up the lane to it, and the view in behind it
       }
     } else if (ball.state === 'rest') {
       // Aiming, or the meter running.
-      if (!mode.meter) {
-        const fine = aim.tilt > 0 ? 0.1 : 1;   // L1 or Q (R1 is the camera's zoom)
-        if (aim.dpx) {                                // d-pad: a degree a press (a tenth with fine), repeating when held
+      if (mode.over) { if (pressA) mode.over = false; }     // looking over the hole: nothing but the way back
+      else if (!mode.meter) {
+        // Right on the stick turns it right, which is a smaller heading.
+        const fine = aim.tilt > 0 ? 0.12 : 1;   // L1 or Q (R1 is the camera's zoom)
+        if (aim.dpx) {                                // d-pad: a degree a press (finer with fine), repeating when held
           mode.step -= dt;
-          if (mode.dpx !== aim.dpx) { mode.step = 0.35; mode.yaw += aim.dpx * deg * fine; }
-          else if (mode.step <= 0) { mode.step = 0.04; mode.yaw += aim.dpx * deg * fine; }
-        } else mode.yaw += aim.x * Math.abs(aim.x) * dt * 1.4 * fine;
+          if (mode.dpx !== aim.dpx) { mode.step = 0.35; mode.yaw -= aim.dpx * deg * fine; }
+          else if (mode.step <= 0) { mode.step = 0.04; mode.yaw -= aim.dpx * deg * fine; }
+          mode.turn = 0;
+        } else {
+          // The turning builds over half a second and stops at once, so a tap of a key is a nudge.
+          const want = aim.x * 1.4, now = want * mode.turn > 0 ? mode.turn : 0;
+          mode.turn = Math.abs(want) < Math.abs(now) ? want : now + Math.sign(want) * Math.min(Math.abs(want - now), 2.6 * dt);
+          mode.yaw -= mode.turn * dt * fine;
+        }
         mode.dpx = aim.dpx;
-        if (pressA) { mode.meter = { t: 0 }; mode.over = false; }
+        if (pressA) mode.meter = { t: 0 };
       } else {
         mode.meter.t += dt;
         if (pressA) {
@@ -3370,7 +3405,8 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
           mode.meter = null;
           mode.last = power;
           mode.n++;
-          putt(ball, mode.yaw, power);
+          putt(ball, mode.yaw + either() * (STRAY.find(([p]) => power >= p)?.[1] ?? 0) * deg, power * (1 + either() * 0.02));
+          if (aim.pad && state.settings.rumble !== false) for (const p of navigator.getGamepads?.() ?? []) p?.vibrationActuator?.playEffect?.('dual-rumble', { duration: 110, strongMagnitude: 0.3 + 0.6 * power, weakMagnitude: 0.4 })?.catch?.(() => {});
           mode.swing = 0.3;
           mode.said = '';
           sound.putt(power);
@@ -3392,40 +3428,32 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     golfBall.position.copy(at);
     golfBall.position.y = site.holes[i].y + (ball.state === 'holed' ? heightAt(h, ...h.cup) - 0.04 : ballY(h, ball) + BALL_R);
     golfLooks.frame(golfClock, dt, camera.position, { site, hole: i, ball });
-    // The bar: the meter, and a notch at the last shot's power.
-    const aiming = ball.state === 'rest' && mode.wait <= 0;
-    bar.style.display = aiming ? 'block' : 'none';
-    bar.style.bottom = '196px';
-    fill.style.width = `${(mode.meter ? meterPower(mode.meter) : 0) * 100}%`;
+    // The meter on the left, with a notch at the last shot's power, and the arrow.
+    const aiming = ball.state === 'rest' && mode.wait <= 0 && !mode.over, power = mode.meter ? meterPower(mode.meter) : 0;
+    swingEl.style.display = aiming ? 'block' : 'none';
+    swingEl.style.left = `calc(${fingers() && !aim.pad ? 180 : 32}px + env(safe-area-inset-left))`;   // on a touch screen, clear of the thumb stick
+    swingFill.style.clipPath = `inset(${(1 - power) * 100}% 0 0 0)`;
     notch.style.display = mode.last != null ? 'block' : 'none';
-    notch.style.left = `${(mode.last ?? 0) * 100}%`;
-    cancelTag.style.display = mode.meter ? 'block' : 'none';
-    cancelTag.textContent = `${aim.pad ? '◯' : 'Esc'} cancels the shot`;
-    // The shot guide: the ball's way for the first two bounces (or a second and a half) at the meter's power,
-    // or the last shot's power before it runs. Worked out again at most ten times a second.
-    if (aiming && state.golfGuide) {
-      const power = mode.meter ? meterPower(mode.meter) : mode.last ?? 0.35;
-      mode.since = (mode.since ?? 0) + dt;
-      const key = `${mode.yaw.toFixed(4)} ${power.toFixed(2)} ${ball.u.toFixed(3)} ${ball.v.toFixed(3)}`;
-      if (key !== mode.key && mode.since > 0.1) {
-        mode.key = key; mode.since = 0;
-        const { pts } = play(h, [ball.u, ball.v], mode.yaw, power, golfClock, { path: true, stopAt: 2, maxLen: 60 });
-        setLine(golfPath, pts.map(([u, v, up]) => golfAt(i, u, v, 0.02 + up).toArray()));
-      }
-      golfPath.visible = true;
-    } else golfPath.visible = false;
-    // The camera: low behind the ball looking down the aim, following it while it rolls; △ looks over the hole.
-    // The pan: the right stick (R1 held: zoom) or J L I K, U O; R3 or C puts it back behind.
+    notch.style.bottom = `${(mode.last ?? 0) * 100}%`;
+    swingSays.textContent = mode.meter ? Math.round(power * 100) : mode.last != null ? Math.round(mode.last * 100) : '';
+    swingSays.style.opacity = mode.meter ? 1 : 0.6;
+    if (aiming) layArrow(i, ball, mode.yaw); else golfArrow.visible = false;
+    // The camera stays where it is put while the arrow turns, far enough out to see all of you, and goes along with the ball.
     const [cx, cy, cz] = aim.cam ?? [0, 0, 0], rx = Math.abs(aim.rx || 0) > 0.15 ? aim.rx : 0, ry = Math.abs(aim.ry || 0) > 0.15 ? aim.ry : 0;
     golfCam.yaw -= (rx + cx) * dt * 2.2;
-    if (aim.tilt < 0) golfCam.zoom = Math.max(0.5, Math.min(4, golfCam.zoom * Math.exp(ry * dt * 1.5)));
-    else golfCam.up = Math.max(-0.35, Math.min(1, golfCam.up + (cy - ry) * dt * 1.2));
-    golfCam.zoom = Math.max(0.5, Math.min(4, golfCam.zoom * Math.exp(-cz * dt * 1.5)));
-    if (tap('wasR3', aim.r3)) { camHome(); mode.over = false; }
-    // The camera: low behind the ball over the shoulder on the far side from the golfer, panned round it as asked,
-    // following the ball while it rolls; △ looks over the whole hole.
-    const orbit = (c, side, lookAt) => {
-      const a = W + Math.PI + side + golfCam.yaw, e = Math.max(0.12, Math.min(1.45, 0.5 + golfCam.up)), d = 2.2 * golfCam.zoom;
+    if (aim.tilt < 0) golfCam.zoom *= Math.exp(ry * dt * 1.5);
+    else golfCam.up = Math.max(-0.3, Math.min(1, golfCam.up + (cy - ry) * dt * 1.2));
+    golfCam.zoom = Math.max(0.4, Math.min(3, golfCam.zoom * Math.exp(-cz * dt * 1.5)));
+    if (rx || cx) golfCam.home = false;
+    if (tap('wasL2', aim.l2 || aim.r3) && !moving(ball)) { camHome(); mode.over = false; }
+    if (golfCam.home) {
+      const off = Math.atan2(Math.sin(mode.yaw - golfCam.yaw), Math.cos(mode.yaw - golfCam.yaw)), k = 1 - Math.exp(-7 * dt);
+      golfCam.yaw += off * k; golfCam.up -= golfCam.up * k; golfCam.zoom += (1 - golfCam.zoom) * k;
+      if (Math.abs(off) < 0.004 && Math.abs(golfCam.up) < 0.01 && Math.abs(golfCam.zoom - 1) < 0.01) golfCam.home = false;
+    }
+    const V = site.yaw + golfCam.yaw, vf = [Math.sin(golfCam.yaw), Math.cos(golfCam.yaw)];
+    const orbit = (c, lookAt) => {
+      const a = V + Math.PI, e = Math.max(0.12, Math.min(1.45, 0.42 + golfCam.up)), d = 3.6 * golfCam.zoom;
       // Up out of the way of a raised lane that would stand between it and the ball.
       const dx = Math.sin(a) * d * Math.cos(e), dz = Math.cos(a) * d * Math.cos(e), sy = Math.sin(site.yaw), cy = Math.cos(site.yaw);
       let y = d * Math.sin(e);
@@ -3435,7 +3463,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
       }
       follow(c.x + dx, c.y + y, c.z + dz, lookAt, dt);
     };
-    const ahead = 1.4 * Math.max(0, Math.cos(golfCam.yaw)) / golfCam.zoom ** 0.5;
+    const before = (u, v, m, lift) => golfAt(i, u + vf[0] * m, v + vf[1] * m, lift);
     if (mode.over) {
       const mid = golfAt(i, (h.min[0] + h.max[0]) / 2, (h.min[1] + h.max[1]) / 2), len = Math.max(h.max[1] - h.min[1], (h.max[0] - h.min[0]) * 1.6);
       const fx = Math.sin(site.yaw), fz = Math.cos(site.yaw);
@@ -3444,14 +3472,13 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
       // First person: crouched behind the ball reading the line (standing over it, your own arm hid the line);
       // you stay there and watch it roll.
       const rolling = moving(ball);
-      follow(b.x - F[0] * 1.6, b.y + 0.7, b.z - F[1] * 1.6, rolling ? golfBall.position : golfAt(i, ball.u + Math.sin(mode.yaw) * 1.1, ball.v + Math.cos(mode.yaw) * 1.1), dt);
-    } else if (moving(ball)) orbit(golfBall.position, 0.2, golfBall.position);
-    else orbit(at, 0.4, golfAt(i, ball.u + Math.sin(mode.yaw) * ahead, ball.v + Math.cos(mode.yaw) * ahead));
-    const left = Math.hypot(h.cup[0] - ball.u, h.cup[1] - ball.v);
+      follow(b.x - Math.sin(V) * 1.6, b.y + 0.7, b.z - Math.cos(V) * 1.6, rolling ? golfBall.position : before(ball.u, ball.v, 1.1, 0), dt);
+    } else if (moving(ball)) orbit(golfBall.position, golfBall.position.clone().add(new THREE.Vector3(Math.sin(V) * 0.6, 0.35, Math.cos(V) * 0.6)));
+    else orbit(at, at.clone().add(new THREE.Vector3(Math.sin(V) * 0.6, 0.45, Math.cos(V) * 0.6)));
     const sofar = mode.strokes.reduce((a, b) => a + b, 0) - site.course.holes.slice(mode.first, mode.first + mode.strokes.length).reduce((n, q) => n + q.par, 0);
-    panel.textContent = `${site.course.name} · hole ${i + 1} of ${site.course.holes.length}, ${h.name} · par ${h.par} · ${h.blurb}`
-      + `\n${mode.next ? 'Holed' : `Stroke ${mode.n + 1}`} · ${left.toFixed(1)} m to the cup · round ${sofar === 0 ? 'level' : sofar > 0 ? '+' + sofar : sofar}`
-      + `${mode.meter ? ` · power ${Math.round(meterPower(mode.meter) * 100)}%` : ''}${mode.said ? ` · last: ${mode.said}` : ''}`;
+    if (mode.told > 0) mode.told -= dt;                // the hole's name and what it is, for its first few seconds; then how it goes
+    panel.textContent = `Hole ${i + 1}   ·   Par ${h.par}   ·   Putts ${mode.n}\n${mode.told > 0 && !mode.n ? `${h.name}: ${h.blurb}`
+      : `${mode.said ? `${mode.said[0].toUpperCase()}${mode.said.slice(1)} · ` : ''}round ${sofar === 0 ? 'level' : sofar > 0 ? '+' + sofar : sofar}`}`;
   }
 
   // ---- On foot: off the bike and walking about. The bike is left leaning on the nearest tree, up on its kickstand,
@@ -3694,7 +3721,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
   // The mysterious ruler (world.RULER): a boxwood folding rule stood upright at the very middle of the map. It is the same ruler
   // on every map: found once, it turns up at the middle of the next one too, and the pencil on its back has more to say each time.
   // state.ruler lists the maps it was found on (rider save). No map shows it.
-  const RULER = world.RULER, MAP_COUNT = Object.keys(MAPS).length, rulerAt = () => (state.ruler ??= []);
+  const RULER = world.RULER, MAP_COUNT = OPEN.length, rulerAt = () => (state.ruler ??= []);
   const rulerMesh = RULER && (() => {
     const c = document.createElement('canvas'); c.width = 32; c.height = 512;
     const g = c.getContext('2d'); g.fillStyle = '#d9b877'; g.fillRect(0, 0, 32, 512); g.fillStyle = '#2a2116';
@@ -3723,7 +3750,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     if (!rulerMesh || !rulerMesh.visible || Math.abs(RULER.x - x) > 1.6 || Math.abs(RULER.z - z) > 1.6 || Math.hypot(RULER.x - x, RULER.z - z) > 1.6) return;
     rulerAt().push(MAP_ID);
     rulerMesh.visible = false;
-    const n = rulerAt().length, last = n >= MAP_COUNT, pay = last ? 13 : 1;
+    const n = OPEN.filter(id => rulerAt().includes(id)).length, last = n >= MAP_COUNT, pay = last ? 13 : 1;
     state.caps += pay;
     sound.pickup?.();
     found('A mysterious ruler', (last ? 'The middle of every map, measured. The pencil on the back: "that\'s all of them. thank you." Something drops out of the hinge'
@@ -3907,6 +3934,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     const touchOnly = fingers() && !aim?.pad;
     const show = on && !touchOnly;
     if (show !== footUIOn) { footUIOn = show; hotEl.style.display = show ? 'flex' : 'none'; if (!show) { chipEl.style.display = dotEl.style.display = 'none'; chipText = ''; } }
+    if (!on && chipText) chip('', false);          // on touch the chip shows with no hotbar, so it is put away by itself
   }
   function chip(text, dot) {
     if (text !== chipText) { chipText = text; chipEl.innerHTML = text; chipEl.style.display = text ? 'block' : 'none'; }
@@ -4201,7 +4229,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
   // same time. Put the camp stove out, cook food, make coffee ... sitting should be kind of chill"): on foot, C or R3 sits you
   // down where you stand, in your camp chair if you carry one (camp.js CHAIRS), else on the ground. The bag is the sitting menu:
   // the stove set out beside you, a pot of coffee brewed or camp food cooked on it (snacks.js cook), then had a sip or a bite at a
-  // time like anything else in hand; a smoke goes in the other hand. C, R3, Space or ✕ gets up. It is a part of being on foot
+  // time like anything else in hand; a smoke goes in the other hand. Space or ✕ gets up; C or R3 is first person and back. It is a part of being on foot
   // (mode.seat), so sips, drags and bites, the bag and the riders going by all work as they do standing.
   const chairG = new THREE.Group();
   let chairOf = null;
@@ -4210,6 +4238,10 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
   function buildChair(id) {
     chairG.clear();
     chairOf = id;
+    chairParts(id);
+    for (const m of chairG.children) m.position.z -= id === 'hex' ? 0.13 : 0.04;   // its back rest behind yours, not through it
+  }
+  function chairParts(id) {
     const C = CHAIRS[id], h = C.seat, grey = 0x9aa0a6;
     if (id === 'hex') {                            // a pad on the ground and a padded back, strapped to the front
       put(new THREE.BoxGeometry(0.42, 0.04, 0.42), C.color, 0, 0.03, 0, chairG);
@@ -4280,11 +4312,12 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
   }
   // Benches: the ones at the summits' viewpoints (viewpoints.js) and any that is a sight. On foot, △ or E sits down on it, looking
   // where it looks.
-  const BENCH_Y = 0.5, BENCHES = [...VIEWS, ...(world.SIGHTS || []).filter(s => s.k === 'bench')];
+  const BENCH_Y = 0.56, BENCH_OUT = 0.13, BENCHES = [...VIEWS, ...(world.SIGHTS || []).filter(s => s.k === 'bench')];
   const benchBy = (x, z) => BENCHES.find(s => Math.hypot(s.x - x, s.z - z) < 2) || null;
   function sitOnBench(b) {
     if (mode?.kind !== 'foot' || mode.seat) return;
-    me.position.set(b.x, ground(b.x, b.z), b.z); me.rotation.y = footCam = b.a; footPitch = 0;
+    const x = b.x + Math.sin(b.a) * BENCH_OUT, z = b.z + Math.cos(b.a) * BENCH_OUT;   // forward of its middle, or your back goes through the back rest
+    me.position.set(x, ground(b.x, b.z), z); me.rotation.y = footCam = b.a; footPitch = 0;
     resit({ bench: b.n, chair: null, stove: false, cook: null, t: 0 });
     mode.wait = 0.2;
     snap = true;
@@ -4307,6 +4340,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     if (!mode?.seat) return;
     if (mode.seat.couch) { fireG.visible = false; }
     mode.seat = null; snap = true;                 // the view comes back round behind you
+    me.visible = true;
     meDo.sit = false; meDo.seatY = null;
     chairG.visible = stove.visible = false;
     mode.wait = 0.2;
@@ -4346,7 +4380,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     ] : [];
     return [
       ...couch,
-      { icon: '🧍', name: s.couch ? 'Get up off the couch' : 'Get up', note: 'Back on your feet (C, R3, Space or ✕)', go: standUp },
+      { icon: '🧍', name: s.couch ? 'Get up off the couch' : 'Get up', note: 'Back on your feet (Space or ✕)', go: standUp },
       !state.stove ? { icon: '♨️', name: 'Camp stove', note: 'None: the corner store and the workshops with coffee sell one', go: null }
         : s.stove ? { icon: '🔥', name: 'Put the stove away', note: cooking || 'Packed back in the bag', go: !s.cook && (() => { stove.visible = false; s.stove = false; }) }
         : { icon: '🔥', name: 'Set out the stove', note: 'The stove and the pot, on the ground beside you', go: () => { stoveOut(); sound.stove?.(); } },
@@ -4359,29 +4393,41 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
         ownFire && byFire(6) && { icon: '🪵', name: 'Put wood on the fire', note: state.wood > 0 ? `${Math.round(ownFire.left / 60)} min of fire left · ${woodSay()}` : 'No wood in the bag', go: state.wood > 0 && stokeFire }]),
     ].filter(Boolean);
   }
+  const SEAT_BACK = 5.5, COUCH_BACK = 4.2;         // how far off the camera is while you sit, metres
   function seatFrame(dt, aim, bagKey, mateBy = null, offered = null) {
     const s = mode.seat, p = me.position, k = dressed?.k ?? 1;
     s.t += dt;
     // Looking round: either stick, J L I K or the mouse; the body stays facing where you sat.
     lookAbout({ ...aim, rx: Math.max(-1, Math.min(1, (aim.rx || 0) + aim.x)), ry: Math.max(-1, Math.min(1, (aim.ry || 0) - (aim.pad ? aim.y : 0))) }, dt);
-    p.y = ground(p.x, p.z);
+    if (!s.bench) p.y = ground(p.x, p.z);
     meDo.moving = 0;
+    s.yaw ??= me.rotation.y;
+    // R3, C or the View button: first person and back, for as long as you sit here (it starts as the setting says). (Finn, 2026-12-22:
+    // "more zoomed out from third person, and then have the option to pop into first person".)
+    if (aim.r3 && !mode.wasR3 && !(mode.wait > 0)) {
+      s.first = !fp(); snap = true;
+      if (!s.first) me.rotation.y = chairG.rotation.y = s.yaw;     // facing as you sat down
+    }
     const c = footCam, fx = Math.sin(c), fz = Math.cos(c);
     if (fp()) {
+      me.visible = true;
       me.rotation.y = c; chairG.rotation.y = c;     // in first person you turn in the seat with the view, so the hands stay in it
       // From the eyes as sat: the standing eye, moved as far as the head has gone down and back (poseMe placed the body).
       const e = eye();
       if (dressed) e.add(me.localToWorld(dressed.mouth.clone().applyMatrix4(dressed.body.matrix)).sub(me.localToWorld(dressed.mouth.clone())));
       follow(e.x, e.y, e.z, new THREE.Vector3(e.x + fx * 6, e.y + 6 * Math.tan(footPitch - 0.2 + headTilt()), e.z + fz * 6), dt, true);
-    } else if (s.couch) {                            // the couch is against the wall: the camera is out in the yard, looking back at you
-      const out = me.rotation.y;
-      footCam = out + Math.max(-1.1, Math.min(1.1, Math.atan2(Math.sin(footCam - out), Math.cos(footCam - out))));
-      const a = footCam + 0.45, back = 2.5;           // off to one side of the fire drum, so the flames aren't in the way
-      follow(p.x + Math.sin(a) * back, p.y + 1.45 + footPitch * 1.5, p.z + Math.cos(a) * back, new THREE.Vector3(p.x, p.y + 0.75, p.z), dt);
     } else {
-      const back = 2.5, sx = -Math.cos(c) * 0.45, sz = Math.sin(c) * 0.45, cp = Math.cos(footPitch * 0.8);
-      follow(p.x - fx * back * cp + sx, p.y + 1.2 - 1.4 * Math.sin(footPitch * 0.8), p.z - fz * back * cp + sz,
-        new THREE.Vector3(p.x + fx * 4 + sx, p.y + 0.75 + 4 * Math.tan(footPitch * 0.8), p.z + fz * 4 + sz), dt);
+      // Well back, so the place you sat down in is in the picture; nearer where a wall, a trunk or a bank is in the way (behind,
+      // footwork.js). The couch is against the wall: the camera is out in the yard, looking back at you.
+      let yaw = c, g = footPitch * 0.8 - 0.17, far = SEAT_BACK, side = 0.45, up = 1.45;
+      if (s.couch) {
+        const out = me.rotation.y;
+        footCam = out + Math.max(-1.1, Math.min(1.1, Math.atan2(Math.sin(footCam - out), Math.cos(footCam - out))));
+        yaw = footCam + 0.45 + Math.PI; far = COUCH_BACK; side = 0; up = 1;      // off to one side of the fire drum, so the flames aren't in the way
+      }
+      const lx = Math.sin(yaw), lz = Math.cos(yaw), at = { x: p.x - lz * side, y: p.y + up, z: p.z + lx * side }, q = behind(at, yaw, g, far, camFree);
+      follow(q.x, q.y, q.z, new THREE.Vector3(q.x + lx * Math.cos(g) * 6, q.y + Math.sin(g) * 6, q.z + lz * Math.cos(g) * 6), dt);
+      me.visible = q.far > 0.95 || !!gliding;
     }
     if (s.couch) {                                   // the fire drum; △ held lets the evening go by, half an hour a second, up to bed time
       fireTick(s.t, 1, true, nightNow());
@@ -4409,13 +4455,14 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
         save();
       }
     }
-    const X = actKey(aim), J = aim.pad ? '✕' : fingers() ? 'Hop' : 'Space', BAG = aim.pad ? '□' : fingers() ? 'Bag' : 'Tab';
+    const X = actKey(aim), BAG = aim.pad ? '□' : fingers() ? 'Bag' : 'Tab';
+    const rest = fingers() ? '' : ` · ${aim.pad ? 'R3' : 'C'} ${fp() ? 'third' : 'first'} person · ${aim.pad ? '✕' : 'Space'} gets up`;   // on touch the buttons say so themselves
     const both = second === 'smoke' && going(holding) ? `${HAND_WORD[holding][0].toUpperCase() + HAND_WORD[holding].slice(1)} and ${smokeKind(state).one}` : going(holding) ? HAND_WORD[holding][0].toUpperCase() + HAND_WORD[holding].slice(1) : '';
     panel.textContent = `${s.couch ? 'On the couch by the fire drum' : s.tub ? `Soaking in ${s.tub.replace(/^The /, 'the ')}` : s.bench ? s.bench : s.chair ? `In your ${CHAIRS[s.chair].name}` : 'Sat on the ground'}${state.settings.daynight ? ` · ${hhmm(state.clock)}` : ''}`
       + (s.cook ? ` · ${s.cook.what === 'coffee' ? 'coffee brewing' : `${SNACKS[s.cook.what].name} cooking`}… ${Math.ceil(s.cook.T - s.cook.t)} s` : '')
-      + (both ? ` · ${both} in hand` : '') + (offered ? ` · ${offered.o.label}: ${X} takes it` : mateBy ? ` · ${X} talks to ${mateBy.r.name}, ${J} gets up` : ` · ${BAG} the bag · ${J} gets up`);
+      + (both ? ` · ${both} in hand` : '') + (offered ? ` · ${offered.o.label}: ${X} takes it` : mateBy ? ` · ${X} talks to ${mateBy.r.name}${rest}` : ` · ${BAG} the bag${rest}`);
     panel.style.display = 'block';
-    const act = aim.act && !wasAct, up = (aim.a && !wasA) || (aim.r3 && !mode.wasR3);
+    const act = aim.act && !wasAct, up = aim.a && !wasA;
     mode.wasR3 = aim.r3;
     if ((mode.wait -= dt) > 0) { wasA = aim.a; wasB = aim.b; wasAct = aim.act; wasBag = bagKey; return; }
     if (act && offered) { if (offered.v) offered.v.pending = null; else round.o = null; takeRound(offered.r, offered.o, offered.v); }
@@ -4697,7 +4744,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
   const look = new THREE.Vector3();
   let snap = false;
   // First person (a setting): the camera is at your eyes, a little in front of where your head would be.
-  const fp = () => footFirst(state.settings) && !mode?.swing;   // the rope swing is watched from the bank
+  const fp = () => (mode?.seat?.first ?? footFirst(state.settings)) && !mode?.swing;   // the rope swing is watched from the bank
   const eye = () => new THREE.Vector3(Math.sin(me.rotation.y) * 0.12, 1.64 * (dressed?.k ?? 1), Math.cos(me.rotation.y) * 0.12).add(me.position);
   // A change of view a short way off (on or off the bike, sitting down, a slingshot raised or put away) glides there instead of
   // cutting: glide(T) keeps where the camera is now, and glided(dt), after each frame has put the camera where it wants it, eases
@@ -4751,7 +4798,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     if (g) {
       const { at, hole } = g, { course } = at, n = course.holes.length, best = golfRec(course).best;
       return { name: `${course.name}, hole ${hole + 1}`, say: 'plays mini golf', go: () => openGame(`${course.name} · hole ${hole + 1} of ${n}, ${course.holes[hole].name}`, [
-        { label: hole ? `Play from hole ${hole + 1}` : `Play the course (par ${course.par})`, note: best != null ? `Best round ${best}` : hole ? 'Aim, ✕ or Space starts the meter, again to hit' : course.blurb, go: () => startGolf(hole, at) },
+        { label: hole ? `Play from hole ${hole + 1}` : `Play the course (par ${course.par})`, note: best != null ? `Best round ${best}` : hole ? 'Aim the arrow, ✕ or Space starts the swing, again to hit' : course.blurb, go: () => startGolf(hole, at) },
         ...(hole ? [{ label: `Play all ${n} from hole 1`, note: 'Only a full round counts as a best', go: () => startGolf(0, at) }] : [])]) };
     }
     if (KENDAMA && near([KENDAMA.x, KENDAMA.z], 5, P)) return { name: 'The kendama bench', say: 'plays kendama', go: () =>
@@ -5144,7 +5191,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     },
     rope: () => mode?.swing ?? null,   // the rope in hand, for swimMesh.js
     takeRope: h => { if (mode?.kind === 'foot') takeRope(h); },   // for poking at from the browser console
-    game: () => mode?.kind ?? null,   // touch.js: which game's buttons the on-screen grid shows
+    game: () => mode?.kind === 'foot' && mode.seat ? 'seat' : mode?.kind ?? null,   // touch.js: which game's buttons the on-screen grid shows
     rollOne: what => startRoll(what),   // for poking at from the browser console
     hangOn: () => { if (mode?.kind === 'foot') mode.hang = { a: null }; },   // the same
     perch: () => mode?.kind === 'foot' && me.visible ? dressed?.perch ?? null : null,   // your shoulders on foot, for a cat (animals.js)
@@ -5268,6 +5315,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
       if (mode.kind === 'golf') {
         // ◯ or Esc with the meter running cancels the shot (no stroke). Otherwise it gives up the round, but only on a
         // second press within 2.5 s, so a press meant to cancel that lands a moment late doesn't end the round.
+        if (mode.over) { mode.over = false; mode.quitAt = performance.now(); return true; }
         if (mode.meter) { mode.meter = null; arm.rotation.z = 0; mode.quitAt = performance.now(); toast('Shot cancelled. No stroke counted.', 1.5); return true; }
         if (mode.ball.state === 'rest' && performance.now() - (mode.giveUpAt ?? -1e9) > 2500) {
           if (performance.now() - (mode.quitAt ?? -1e9) < 600) return true;   // the same press that cancelled, held or bounced
@@ -5318,8 +5366,8 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
       warpGlow(dt); onPad = !!aim.pad;
       if (!mode) return false;
       aim = handPad(aim);
-      let words = mode.room ? '' : mode.kind === 'fish' ? fishing.help(aim.pad) : mode.kind === 'club' ? gunClub.help(aim.pad, fingers()) : mode.kind === 'paint' ? paint.help(aim.pad, fingers()) : mode.kind === 'shoot' ? shootHelp(aim.pad, sling().type, owned().length > 1, fingers()) : (CONTROLS[mode.kind === 'foot' && mode.seat ? 'sit' : mode.kind]?.[aim.pad ? 1 : fingers() ? 2 : 0] ?? CONTROLS[mode.kind]?.[0] ?? '').replace('packs up camp', mode.home ? 'gets up' : 'packs up camp');
-      if (SIDE_GAMES.includes(mode.kind) && HANDS.some(have))
+      let words = mode.room ? '' : mode.kind === 'golf' ? golfHelp(aim.pad, fingers()) : mode.kind === 'fish' ? fishing.help(aim.pad) : mode.kind === 'club' ? gunClub.help(aim.pad, fingers()) : mode.kind === 'paint' ? paint.help(aim.pad, fingers()) : mode.kind === 'shoot' ? shootHelp(aim.pad, sling().type, owned().length > 1, fingers()) : (CONTROLS[mode.kind === 'foot' && mode.seat ? 'sit' : mode.kind]?.[aim.pad ? 1 : fingers() ? 2 : 0] ?? CONTROLS[mode.kind]?.[0] ?? '').replace('packs up camp', mode.home ? 'gets up' : 'packs up camp');
+      if (words && SIDE_GAMES.includes(mode.kind) && HANDS.some(have))
         words += aim.pad ? ` · L3 ${handNow() === 'smoke' ? 'drag' : handNow() === 'snack' ? 'bite' : 'sip'} (held: more)${HANDS.filter(going).length > 1 ? ' · d-pad ↑ ↓: the other one' : ''}` : fingers() ? `${have('beer') ? ' · Sip' : ''}${have('smoke') ? ' · Drag' : ''}${have('snack') ? ' · Bite' : ''} (held for more)` : `${HANDS.some(have) ? ' · held, a sip or drag goes on' : ''}${have('beer') ? ' · V sip' : ''}${have('smoke') ? ' · N drag' : ''}${have('snack') ? ' · Y bite' : ''}${have('coffee') ? ' · T coffee' : ''}`;
       if (help.textContent !== words) help.textContent = words;   // written only when it changes: a new text node every frame is a layout every frame
       // On a touch screen the buttons say what they do and the line lies across a small view: it goes after twelve seconds of a game.
