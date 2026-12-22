@@ -811,6 +811,13 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - Frame sizes (Finn, 2026-12-18: "make them all large or medium"): every frame is its maker's medium or large; the catalogue header says
   where each upsized frame's numbers came from.
 - Frame geometry (stack, reach, seat tube, angles, head tube, chainstay, BB drop, fork rake) comes from Bike Insights where it has the frame (Finn, 2026-12-17); the catalogue header lists which. Drawn wheelbases match the site's within a few mm.
+- Bikes truer to life (Finn, 2026-12-21, with a photo of a real Gus Boots-Willsen: "one more iteration more accurate overall to real life"; and two sites he
+  liked, xbikebuild and backsweep.com, looked at for ideas only). Looks only. The Gus and the Wolbis have their swooped top tube (`swoop` in FRAMELOOK: how far up the
+  seat tube it lands; anything hung on the top tube asks `onTop(t)` in bikeMesh.js), the model's name small in cream (`words`), painted lines (`line`); the
+  Gus's factory colour is the photo's dark orange. Every bike: fork blades straight then one long rake, a round crown with sockets, stays full thickness
+  until near the dropouts, bent tubes rounded (`rounded`), leather saddles lofted from the hide's outline, racks of bent rod, the seat binder in a steel frame's
+  paint. Bars (`barShape`) are three straight runs and two bends, reaching a little ahead of the clamp, then a long straight tail; the hands did not move, so the
+  ride numbers didn't. They are as fat as the stem's clamp in the middle and taper to 22.2 mm. Finn wants accurate parts, not reflections (a sky reflection on the paint was tried and taken out). The Klunker Bar is 45 degrees, 76 mm (its shops say so).
 - Tyre clearance (Finn, 2026-12-20: a fat tyre drawn through an Appaloosa's fork crown and down tube, "make some rules that make it
   so that this will always work on all bikes"): the fork is as long as the frame's numbers make it, so `room(frame, wheel)` in geometry.js
   is the widest tyre a frame takes: 6 mm under the crown's underside (`CROWN`, 37 mm down the steering axis from the head tube, which
