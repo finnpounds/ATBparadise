@@ -51,6 +51,14 @@ export function room(x, z, heading, len, beam = 0.8) {
 // How far from the bank a point is (to 12 m, in steps of a metre).
 export const clearOf = (x, z) => { let r = 0; while (r < 12 && clear(x, z, r + 1)) r += 1; return r; };
 
+// Whether a sailboat's mast would hit the deck of a bridge at (x, z): one under 7.5 m over the water, unless its span is up there (drawbridges.js).
+const MAST = 7.5;
+export const lowDeck = (x, z) => world.BRIDGES.some(br => {
+  if (Math.abs(x - br.a[0]) > br.len + 9 || Math.abs(z - br.a[1]) > br.len + 9) return false;
+  const s = Math.sin(br.heading), c = Math.cos(br.heading), dx = x - br.a[0], dz = z - br.a[1], u = dx * s + dz * c;
+  if (u < 0 || u > br.len || Math.abs(dx * c - dz * s) > br.w / 2 + 1.2 || (br.hole && u > br.hole[0] + 1 && u < br.hole[1] - 1)) return false;
+  return br.ya + (br.yb - br.ya) * u / br.len - (pieceAt(x, z)?.y ?? -Infinity) < MAST;
+});
 // One step of a boat on the water. b: { kind, x, z, heading, u (speed ahead through the water), yawRate, piece, y }.
 // input: { fwd: -1..1 (paddle ahead or back), steer: -1..1 (right positive, as on the bike) }. wind: [x, z] m/s.
 // Returns 'bump' when the hull touched the bank this step.
@@ -78,6 +86,7 @@ export function stepBoat(b, input, dt, wind = [0, 0]) {
   const vx = hx * b.u + (flow ? piece.flow[0] * flow : 0) + wind[0] * K.drift, vz = hz * b.u + (flow ? piece.flow[1] * flow : 0) + wind[1] * K.drift;
   const nx = b.x + vx * dt, nz = b.z + vz * dt;
   b.vx = vx; b.vz = vz;
+  if (b.kind === 'sail' && lowDeck(nx, nz) && !lowDeck(b.x, b.z)) { const hit = b.u > 0.4; b.u = 0; return hit ? 'bump' : 'scrape'; }   // the mast won't go under
   if (room(nx, nz, b.heading, K.len, K.beam)) { b.x = nx; b.z = nz; return null; }
   // The bank: slide along it if one way is open, else stop (a bump, and a little back off it).
   if (room(nx, b.z, b.heading, K.len, K.beam)) { b.x = nx; b.u *= 0.7; return 'scrape'; }

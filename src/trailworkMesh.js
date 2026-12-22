@@ -2,6 +2,7 @@
 // root plate on end one side, bare branches the other), sawn out once cleared (the ends rolled aside, rounds stood by
 // the trail); a mud hole's armour of flat stones, laid as the work goes on; a jump's spot flagged with two stakes.
 import * as THREE from 'three';
+import { DRAWS } from './drawbridges.js';
 import { DEADFALL, MUD, DIGS, BERM_SPOTS, ROLL_SPOTS, CROSSINGS, height, HALF } from './world.js';
 import { JOBS, isDone } from './trailwork.js';
 
@@ -133,6 +134,7 @@ export function createTrailWorkMesh({ scene, state, retile, crossings }) {
     // A job finished (trailwork.js finishJob has changed the world): show it, and rebuild the ground it changed.
     finished(job) {
       if (job.kind === 'bridge') { crossings.show(job.i, 1); return; }
+      if (job.kind === 'draw') return;   // drawbridgeMesh.js shows it move
       show(job.kind, job.i);
       if (job.kind !== 'deadfall') retile(...job.at, job.kind === 'dig' ? DIGS[job.i].len : job.kind === 'berm' || job.kind === 'rollers' ? 16 : MUD[job.i].r);
     },
@@ -143,6 +145,7 @@ export function createTrailWorkMesh({ scene, state, retile, crossings }) {
       DIGS.forEach((d, i) => { if (!isDone(state, 'dig', i)) out.push({ x: d.x, z: d.z, color: '#ea580c', icon: JOBS.dig.icon, kind: 'work', label: full && `Flagged for a jump on ${d.trail || 'the trail'}: dig it (+${JOBS.dig.pay} caps)` }); });
       BERM_SPOTS.forEach((d, i) => { if (!isDone(state, 'berm', i)) out.push({ x: d.x, z: d.z, color: '#ea580c', icon: JOBS.berm.icon, kind: 'work', label: full && `Flagged for a berm on ${d.trail || 'the trail'}: build it (+${JOBS.berm.pay} caps)` }); });
       ROLL_SPOTS.forEach((d, i) => { if (!isDone(state, 'rollers', i)) out.push({ x: d.x, z: d.z, color: '#ea580c', icon: JOBS.rollers.icon, kind: 'work', label: full && `Flagged for rollers on ${d.trail || 'the trail'}: dig them (+${JOBS.rollers.pay} caps)` }); });
+      DRAWS.forEach((D, i) => { if (D.stuck && !D.id) out.push({ x: D.x, z: D.z, color: '#b45309', icon: JOBS.draw.icon, kind: 'work', label: full && `${D.name}, stuck ${D.stuck === 'open' ? 'open: no way over it' : 'shut: no way through for the boats'}. Free it from either side (+${JOBS.draw.pay})` }); });
       CROSSINGS.forEach((c, i) => { if (c.broken && !c.order && !isDone(state, 'bridge', i)) out.push({ x: c.x, z: c.z, color: '#b45309', icon: JOBS.bridge.icon, kind: 'work', label: full && `${c.name}, broken: mend it from either side (+${JOBS.bridge.pay})` }); });
       MUD.forEach((m, i) => { if (!isDone(state, 'mud', i)) out.push({ x: m.x, z: m.z, color: '#6b4f33', kind: 'work', label: full && 'Mud hole: armour it with stone' }); });
       return out;

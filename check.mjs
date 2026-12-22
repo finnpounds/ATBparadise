@@ -5007,6 +5007,75 @@ if (MAP_ID !== 'tutorial') {
   console.log(`\nBridges over gaps: ${all.map(c => `${c.name} (${c.len.toFixed(0)} m${c.broken ? ', to mend' : ''})`).join('; ')}. Kinds: ${kinds.join(', ')}; laid in ${ms.toFixed(0)} ms`);
 }
 
+// The bridges that raise and lower (drawbridges.js, put to work after the ones over the gaps, as main.js does; Finn, 2026-12-22: "bridges that raise and
+// lower"): nothing placed moves. Each is ridden both ways shut; opens for its boats, never with anyone on it, lets them through and shuts again; up, its
+// barriers stop a bike from either side and nobody is over the gap. A stuck one does nothing until it is repaired, by the trail work's own job. You can sail
+// at one and have it open. A story can hold its own ones stuck (`ask`), and there is always a way round one that cuts a road.
+{
+  const D_ = await import('./src/drawbridges.js'), tw = await import('./src/trailwork.js'), boats = await import('./src/boats.js'), R_ = await import('./src/riders.js');
+  const keep = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.DROP_SPOTS, world.BUILDINGS, world.JUMPS, world.MAILBOXES, world.PATHS.length]), had = keep(), all = D_.layDraws(), said = [];
+  expect(keep() === had, 'the bridges that raise and lower moved something');
+  const on = (D, u, v = 0) => D_.along(D, u, v), uOf = (D, b) => (b.x - D.br.a[0]) * Math.sin(D.br.heading) + (b.z - D.br.a[1]) * Math.cos(D.br.heading);
+  // Ridden at it from one end: how far along it gets.
+  const ride = (D, dir, v = 7, t = D.br.len / 3 + 8) => {
+    const [x, z] = on(D, dir > 0 ? 2 : D.br.len - 2), h = D.br.heading + (dir > 0 ? 0 : Math.PI), b = createBike(x, z, h, world); b.vx = Math.sin(h) * v; b.vz = Math.cos(h) * v;
+    let up = 0; for (let k = 0; k < t * 60 && uOf(D, b) > 1 && uOf(D, b) < D.br.len - 1; k++) { stepBike(b, { pedal: 0.7, brake: 0, steer: 0 }, 1 / 60, world); up = Math.max(up, b.y - height(b.x, b.z)); }
+    return { u: uOf(D, b), wet: b.surface === 'water', up };
+  };
+  const step = (o = {}) => D_.stepDraws(1 / 20, o), hold = { hush: true };
+  for (const [i, D] of all.entries()) {
+    const V = D_.VESSELS[D.boat], st = { tools: {} }, bad = [];
+    expect(D.reach[1] > 45 && D.reach[0] < -45, `${D.name}: its boats have ${D.reach.map(r => r.toFixed(0))} m of open water either side`);
+    expect(D.benches.length === 2 && D.benches.every(b => ![...world.STASHES, ...world.SIGHTS].some(s => Math.hypot(s.x - b.x, s.z - b.z) < 2.5)), `${D.name}: ${D.benches.length} benches to wait on, or one on top of something`);
+    const over = () => { const f = D.fleet.find(b => Math.abs(b.s) < V.len / 2 + D.br.w / 2); return f && D.rise < 1; };
+    const show = (secs, body, until) => { const seen = []; for (let t = 0; t < secs; t += 1 / 20) { for (const e of step({ bodies: body ? [body] : [] })) if (e.D === D) seen.push([e.kind, t]); if (over()) bad.push('a boat under it before it was up'); if (until && seen.some(([k]) => k === until)) break; } return seen; };
+    if (D.stuck) {
+      const seen = show(400), j = tw.jobHere(st, ...on(D, D.gates[0] - 2)), was = D.stuck;
+      expect(!seen.length, `${D.name}, stuck, did ${seen.map(([k]) => k)}`);
+      expect(j?.kind === 'draw' && j.i === i && tw.jobHere(st, ...on(D, D.gates[1] + 2))?.kind === 'draw', `${D.name}: no repair to do at its barriers`);
+      const pay = tw.finishJob(st, { kind: 'draw', i }), then = show(200, null, 'shut');
+      expect(pay === tw.JOBS.draw.pay && !tw.finishJob(st, { kind: 'draw', i }) && !D.stuck && then.some(([k]) => k === 'shut'), `${D.name}: repaired, it paid ${pay} and did ${then.map(([k]) => k)}`);
+      if (was === 'shut') expect(then.some(([k]) => k === 'open'), `${D.name}: repaired, it didn't let its boats through there and then`);
+    }
+    for (const dir of [1, -1]) { const r = ride(D, dir); expect((dir > 0 ? r.u >= D.br.len - 1.1 : r.u <= 1.1) && !r.wet && r.up < 0.5, `${D.name}, shut, ridden ${dir > 0 ? 'out' : 'back'}: got ${r.u.toFixed(0)} of ${D.br.len.toFixed(0)} m${r.wet ? ', wet' : ''}, ${r.up.toFixed(2)} m up`); }
+    // Someone stands on it: the bell rings and it waits for them. They go: it opens.
+    const [mx, mz] = on(D, (D.u0 + D.u1) / 2), wait = show(420, [mx, mz]);
+    expect(wait.length === 1 && wait[0][0] === 'bell' && !D.br.hole && !D.br.shut, `${D.name} with someone on it: ${wait.map(([k]) => k)}`);
+    const [far] = [on(D, -30)], go = show(60, far, 'open');
+    expect(go.at(-1)?.[0] === 'open' && D.br.hole && D.br.shut, `${D.name} never opened: ${go.map(([k]) => k)}`);
+    const [hx, hz] = on(D, D.lane);
+    expect(surfaceAt(hx, hz) === 'water', `${D.name}, open, still has a deck over the gap`);
+    for (const dir of [1, -1]) { const r = ride(D, dir, 9, 25); expect(dir > 0 ? r.u < D.u0 : r.u > D.u1, `${D.name}, open: a bike got past its barrier to ${r.u.toFixed(1)} m (the span is ${D.u0.toFixed(1)} to ${D.u1.toFixed(1)})`); }
+    const back = show(90, far, 'shut');
+    expect(back.at(-1)?.[0] === 'shut' && !D.br.hole && !D.br.shut && D.fleet.every(b => b.s * D.dir > 0 || Math.sign(b.s) !== 0), `${D.name} never shut again: ${back.map(([k]) => k)}`);
+    show(300);                                            // the boats go on and turn
+    // Racing, it stays shut; and frozen in.
+    for (let t = 0; t < 600; t += 1 / 20) step(hold);
+    expect(D.phase === 'rest', `${D.name} opened during a race`);
+    // You, in a sailboat: too tall for it shut, and it opens for you.
+    const [sx, sz] = D.at(20);
+    if (boats.lowDeck(...D.at(0))) { D.br.hole = [D.u0, D.u1]; expect(!boats.lowDeck(...D.at(0)), `${D.name}: no room for your mast with it up`); D.br.hole = null; }
+    let opened = false; for (let t = 0; t < 30 && !opened; t += 1 / 20) opened = step({ you: { x: sx, z: sz, sail: true } }).some(e => e.D === D && e.kind === 'open');
+    expect(opened, `${D.name} didn't open for you in a sailboat`);
+    for (let t = 0; t < 120; t += 1 / 20) step({ hush: true });
+    expect(!D.br.hole && !D.br.shut, `${D.name} stayed up after you`);
+    expect(!bad.length, `${D.name}: ${bad[0]}`);
+    said.push(`${D.name} (${D.kind}, ${D.span} m${D.broken ? ', to repair' : ''}${D.id ? ', the story\'s' : ''})`);
+  }
+  // The story's own: held stuck they are stuck, never two that cut a road at once, and no trail work; let go, they work.
+  if (D_.STORY_DRAWS.length) {
+    D_.ask(() => false); step();
+    const mine = all.filter(D => D.id), cut = mine.filter(D => D.br.cut);
+    expect(mine.every(D => D.stuck === D.story) && cut.length < mine.length && mine.every(D => tw.jobHere({ tools: {} }, ...on(D, D.gates[0] - 2))?.kind !== 'draw'), `the story's bridges: ${mine.map(D => `${D.name} ${D.stuck}`)}`);
+    for (const D of cut) expect(ride(D, 1, 9, 25).u < D.u0, `${D.name}, stuck open, let a bike by`);
+    D_.ask(null); step(); for (let t = 0; t < 20; t += 1 / 20) step({ hush: true });
+    expect(mine.every(D => !D.stuck && !D.br.cut && !D.br.hole), `the story's bridges didn't come right: ${mine.map(D => `${D.name} ${D.stuck} ${D.phase}`)}`);
+    for (const D of mine) { const r = ride(D, 1); expect(r.u >= D.br.len - 1.1, `${D.name}, mended: got ${r.u.toFixed(0)} m along`); }
+  }
+  R_.replan();
+  if (all.length) console.log(`\nBridges that raise and lower: ${said.join('; ')}`);
+}
+
 // The lifts' lines (liftlines.js, fitted last of all as main.js does; Finn, 2026-12-22: a chair went "straight through a mountain"): nowhere does
 // a chair, its bike or a cabin touch the ground, a roof, a train or a rider on a trail under it, and no tower stands on a trail or in water.
 // And every lift is got on at either end, going up or down, and at a mid station either way, dry and clear on the finished ground.
