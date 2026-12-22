@@ -137,6 +137,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/firstday.js` | Chapter one, First Day (Little Ringham): its eight orders, their words, who moves. Words, places and small rules only, in the shape repairs.js's header gives; another chapter is another file like it. |
 | `src/thetech.js` | Chapter two, The Tech (Wrenchberg): its fifteen orders, their words, who moves, their hours (`HOURS`) and the small things (`SMALL`). Same shape as firstday.js. |
 | `src/workorder.js` | An order told as a list of steps (`steps(lender)`: look, fetch a tool, do the job, or just get there), the tools of the trade (`TRADE`, `state.trade`, rider save), and `clear`, a place for people to stand. No rendering. |
+| `src/loot.js` | What turns up when in a story game (`story(state)`): tiers, how good things get by island and chapter (`cap`), who sells what (`cut`, `lean`, `dealer`), what lies in the stashes (`dress`), what a job gives (`PRIZES`) and what each tool opens at your bench (`can`). Outside a story game it does nothing. No rendering. |
+| `src/ownbars.js` | Handlebars you bend at home: the choices, `makeBars`, `bend`; kept in `state.myBars` and put in `PARTS.bars` through `addBars` (catalogue.js). No rendering. |
 | `src/localbook.js` | The locals as words, no imports: `LOCALS` (56 areas on twelve islands, each with a person, three leads and maybe a collection), `BACKROOMS` (19 kinds of back room), the passport's ink colours. Its header says how a lead is written. |
 | `src/locals.js` | Locals and the passport, no rendering: where each local, board and hidden thing goes (worked out on first asking, on the finished ground, no dice), what a lead's `at` names (`place`), talking, leads done (`tick`), the stamps (`state.passport`). |
 | `src/localMesh.js` | How the locals' things look: twelve hidden curios and the board a collection hangs on, with the real parts. |
@@ -2592,6 +2594,13 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Each is looked at, fetched for (seven tools, `TRADE`: handed over by whoever has one, never bought, so nobody is stuck), mended. Mended things help each other: a step can be `skip`ped once somebody moved has seen to it.
   A stopped machine asks `repairs.machineWorks` through machines.js's `ask`, a bridge `repairs.fixed(state, 'canal' | 'swing')` through drawbridges.js's. Fifteen people move, each with a side quest, something left behind and rubbish to tidy.
   Loot goes by the trade ids `grinder`, `welder`, `bender` and the order and side quest ids: keep them. check.mjs plays it in fifteen orders. Seen headless; pace, pay and words not felt by Finn.
+- Loot and bikes through the story (Finn, 2026-12-22: "different shops selling different stuff too, loot progression through the game is key"; "bike progression sounds good too"; "you have to get the tools to
+  unlock the thing"; `src/loot.js`). Story games only: Explore and older saves are as they were (shop shelves and stashes hash the same). Tiers are gray (worn), white, blue, violet and made (yours); a tier says how hard a
+  thing is to find and never changes how it rides. Little Ringham has gray and white and sells no loose frames; Wrenchberg has blue once two of its lifts run; everything is out after chapter two. Rivendell frames are sold only at Wrenchberg
+  Cycles, once the Lake Gondola runs, and Crust's only at Redrock Trading Post; four sheds on the Big Ring keep to a country's things (`LEAN`). Stashes stay where they are and only hold something else. Every order and side quest gives a part (`PRIZES`, by
+  its id: a new one needs a line). The town shops' common items and what they get in for the bike in your stand are never held back, so no order of play leaves a bike unfinished.
+  Tools: the grinder (the ironworks) opens the framebuilder's drawing board; with the welder too you build frames at home, for the tubes alone; the tube bender (the lighthouse) bends your own bars (8 caps, 80 shapes); the truing stand (the bike shop's side quest) lets you
+  build wheels at home. Tiers, who sells what, the prizes and prices are Claude's picks. Seen headless; not felt by Finn.
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
   report numbers, and say what you could not feel or hear.
 

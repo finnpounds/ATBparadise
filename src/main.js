@@ -123,7 +123,7 @@ import { drawLift, createLiftRide, LIFT_SPEED } from './lifts.js';
 import { fitLifts } from './liftlines.js';
 import { layMetro, METRO, stationAt, legs as metroLegs } from './metro.js';
 import { createMetro } from './metroMesh.js';
-import { layMachines, ask as askMachines } from './machines.js';
+import { layMachines, liftWorks, ask as askMachines } from './machines.js';
 import { layMainStreet } from './mainstreet.js';
 import { createMachineMesh } from './machineMesh.js';
 import { layRail, RAIL, HOUSE } from './railway.js';
