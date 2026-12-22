@@ -18,6 +18,7 @@ import { locals } from './locals.js';
 import { trailState, finishJob } from './trailwork.js';
 import { DRAWS, posts } from './drawbridges.js';
 import { steps, clear, offDeck, J, handOver, hasTrade } from './workorder.js';
+import { LINES, PAIRS, CARDS } from './bigringlines.js';
 
 const HERE = MAP_ID === 'fourwinds';
 const kept = new Map();
@@ -336,14 +337,29 @@ const SMALL = !HERE ? [] : [
     say: n => ['The step', pick([`You leave a button. There's a chestnut there. You take the chestnut.`, `Your button has moved up one. It's being kept.`, `You leave the chestnut. There's your button. You both seem to like the button.`, `There's a bus ticket, folded into a very small fox.`], n)] },
 ];
 
+// Each order's card on the wall, its sentence in the day book and the title of Murph's theory, which is how it starts; and where its page of the logbook is, once the thing works.
+const LEAF = { rack: halt('Alm Halt'), middle: MIDDLE, lake: foot('Spiegelsee Chair'), rope: sight('Fox Shrine'), tunnel: halt('Shiosai Halt'), tea: foot('Kasumi Chair'), mesa: foot('Mesa Chair'), trestle: PIER, pump: OASIS,
+  light: sight('Point Hollis Light', 3, 22), bay: () => barriers()[0], ferry: WHARF, board: STATION_AT, gnome: FOUNDER, clock: TOWER };
+for (const o of ORDERS) { const { look, ...card } = CARDS[o.id]; Object.assign(o, { wall: o.say, pamphlet: o.theory.split('.')[0] }, card, { leaf: { where: LEAF[o.id], label: look } }); }
+
+// Two people talking, when a repair or their hours have put them together: where, or null (PAIRS has what they say).
+const at = (s, id) => s.work.now?.[id], here = (s, id, place) => { const n = at(s, id); return n?.id === place ? { x: n.at[0], z: n.at[1] } : null; };
+const TOGETHER = {
+  cold: s => !at(s, 'priya') && here(s, RESI, 'lake'), six: s => !at(s, AIKO) && here(s, 'priya', 'cherry'), gate: s => !at(s, 'hana') && here(s, AIKO, 'beach'), broth: s => !at(s, 'noriko') && here(s, 'hana', 'tea'),
+  reel: s => here(s, CRUZ, 'film'), crew: s => !at(s, CRUZ) && here(s, 'theo', 'sofa'), count: s => !at(s, MARNIE) && here(s, 'ines', 'harbour'), supper: s => !at(s, RESI) && here(s, 'isla', 'alm'),
+  noon: s => !at(s, 'rosa') && here(s, 'pete', 'square'), reading: s => at(s, 'rosa')?.id === 'tap' && here(s, LIM, 'tap'),
+};
+
 export const THE_CLOCK = {
+  lines: LINES, counters: { 0: 'Reg', [world.WORKSHOPS.findIndex(w => w.kind === 'shop')]: 'Vera' }, pairs: PAIRS.map(p => ({ ...p, at: s => TOGETHER[p.id](s) })),
+  murph: `Four faces. Four winds. Four o'clock, near enough. You see it now. No? Here.`,
   hours: HOURS, small: SMALL,
   map: 'fourwinds', n: 3, pages: 24, name: 'The Clock', who: 'The board', orders: ORDERS, moves: MOVES, cast: CAST,
   lifts: { 'Spiegelsee Chair': 'lake', 'Kasumi Chair': 'tea', 'Mesa Chair': 'mesa' },
   // A lift that goes, but can't be got off half way.
   middle: { 'Hollis Gondola': 'middle' },
   // The Loop Line's railways (railway.js) each order has stopped, till its own step sets them off (`runs`).
-  lines: { 'Nordkette Rack Railway': 'rack', 'Shiosai Line': 'tunnel', 'Hoodoo Line': 'trestle', 'Headlands Rack Railway': 'light' },
+  rails: { 'Nordkette Rack Railway': 'rack', 'Shiosai Line': 'tunnel', 'Hoodoo Line': 'trestle', 'Headlands Rack Railway': 'light' },
   // The order that sets each face of the clock going (north, east, south, west), and the one that sets it right.
   faces: ['rack', 'rope', 'mesa', 'light'], clock: 'clock', tower: [62, -38], door: TOWER,
   letter: { who: 'A letter', chapter: '', goal: 'Island Transit Authority, Head Office', text: `“Dear Tech. You will have noticed the clock.” You look up. It's ten past four. “All the trains take their time from it, and they have rather taken it. Professor Lim is by the statue, and has a key to everything except the answer. No rush. Clearly.” It isn't signed.` },
