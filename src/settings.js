@@ -42,14 +42,14 @@ const table = (title, rows) => `<table><caption>${title}</caption>${rows.map(([k
 // gets worn"). The numbers are economy.js's wear() and tune.js's tuneFor(), and breakdowns.js for chains and flats.
 const WEAR_FAQ = [
   ['What wears', 'Riding wears the parts on the bike you ride, never below 15%. Stored bikes, wheelsets, the parts bin and spares don\'t wear. Nothing wears in free build. Frames, bars, stems, saddles, pedals, grips, hubs, spokes and the rest don\'t wear at all.'],
-  ['Chain', 'Wears with every metre: three times as fast in mud and water, a bit slower on the road, and a lubed chain (6 km a bottle) wears at under a third of the rate. A worn-out chain wastes up to 7% of your pedalling, makes shifts slower and the drivetrain noisier. Under 35% it can snap when you stand and stomp; under 20%, any time you pedal hard.'],
+  ['Chain', 'Wears with every mile: three times as fast in mud and water, a bit slower on the road, and a lubed chain (nearly 4 miles a bottle) wears at under a third of the rate. A worn-out chain wastes up to 7% of your pedalling, makes shifts slower and the drivetrain noisier. Under 35% it can snap when you stand and stomp; under 20%, any time you pedal hard.'],
   ['Cassette, chainrings, rear derailleur', 'Wear slowly along with the chain (grit and lube count the same). A worn-out cassette wastes up to 3% of your pedalling; it and the rear derailleur make shifts slower. A worn crankset is only worth less.'],
   ['Shift housing', 'Grit gets in: wears fastest in mud and water, and sealed housing lasts about seven times as long. Gummed-up housing makes shifts slower. A tune-up does nothing for it: get the bike recabled.'],
   ['Brake pads (brakes)', 'Wear only while braking. Worn-out pads stop about a third weaker, and under 60% they squeal.'],
   ['Brake housing', 'Wears like shift housing. On cable brakes it costs up to 13% of the stopping power; hydraulic brakes don\'t mind.'],
   ['Rims and rotors', 'Rim brake pads grind the rims as they brake, nine times as fast with mud on them; disc pads grind the rotors instead, and grit hurts them less. Either way a worn-out one costs up to 13% of the stopping power.'],
   ['Tyres', 'Barely wear rolling, but a skid eats them about seventy times as fast. Worn-out tyres grip up to 13% less, and under 40% you get three times as many flats.'],
-  ['Wheels out of true', 'Not wear, but close: landings over about 4.5 m/s knock the wheels out of true. Under 85% true a rim brake rubs once a turn: drag, a squeal and weaker brakes. Any workshop trues them, or your own stand at home, for free.'],
+  ['Wheels out of true', 'Not wear, but close: landings over about 10 mph straight down knock the wheels out of true. Under 85% true a rim brake rubs once a turn: drag, a squeal and weaker brakes. Any workshop trues them, or your own stand at home, for free.'],
   ['Putting it right', 'A tune-up kit makes any part but cable housing as new (Triangle, or Tune up on its tile). Any shop recables the bike with new housing, in the colours it has in, and the co-op and the bike shop do a full service. Lube slows chain wear. Worn parts sell for less (a part at 15% fetches under half what it would new). Tick Wear % to see each part\'s condition on its tile, or open This bike in the parts screen to see the bike you ride.'],
 ];
 
@@ -97,7 +97,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
     <label><input type="checkbox" data-opt="breakdowns"> Breakdowns
       <small>Now and then a flat, a snapped chain or a loose stem out on the trail: rare, and mostly earned. Fix it with a tool roll, or get to a workshop.</small></label>
     <label>Bike comes to you <select data-opt="bikeCall">${Object.entries(CALLS).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
-      <small>On foot, away from the bike. Skate style: Circle (or B on the keys) puts you on it right where you stand, and you can walk as far as you like. Held: L2 or B held half a second does it. Walk back: you go back to it, and it waits within 150 m.</small></label>
+      <small>On foot, away from the bike. Skate style: Circle (or B on the keys) puts you on it right where you stand, and you can walk as far as you like. Held: L2 or B held half a second does it. Walk back: you go back to it, and it waits within 500 ft.</small></label>
     <h3>Controller</h3>
     <label><input type="checkbox" data-opt="rumble"> Controller rumble</label>
     <label><input type="checkbox" data-opt="leverFeel"> Brake lever feel (DualSense)
@@ -130,7 +130,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
     <label><input type="checkbox" data-opt="reflections"> Pond reflections
       <small>Ponds mirror the trees on their shores. It draws the land a second time while a pond is near and in view: turn it off if the frame rate dips there.</small></label>
     <label><input type="checkbox" data-opt="discLine"> Disc golf flight line
-      <small>Off: a close view over your shoulder with a crosshair, and dashes for the first few metres out of your hand. On: the view from farther back with the disc's whole flight drawn as a line.</small></label>
+      <small>Off: a close view over your shoulder with a crosshair, and dashes for the first few yards out of your hand. On: the view from farther back with the disc's whole flight drawn as a line.</small></label>
     <label>Volume <input type="range" min="0" max="1" step="0.05" data-opt="volume"></label>
     <h3>Time and seasons</h3>
     <label><input type="checkbox" data-opt="daynight"> Day and night

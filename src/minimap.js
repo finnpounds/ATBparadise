@@ -3,6 +3,7 @@ import * as world from './world.js';
 import { RAIL } from './railway.js';
 import { ZONE, LEVELS, chillAt, levelAt } from './zones.js';
 import { METRO } from './metro.js';
+import * as US from './units.js';
 
 const SIZE = 170, RANGE = 140;   // CSS pixels across; metres from the centre to the rim
 const css = hex => '#' + hex.toString(16).padStart(6, '0');
@@ -154,7 +155,7 @@ export function createMinimap() {
       }
       ctx.font = `700 ${Math.round(10 * k)}px "Avenir Next", "Helvetica Neue", Arial, sans-serif`;
       ctx.lineWidth = 3 * k; ctx.strokeStyle = 'rgba(20, 24, 22, .8)';
-      ctx.strokeText(`${ws.toFixed(0)} m/s`, 0, 13 * k); ctx.fillText(`${ws.toFixed(0)} m/s`, 0, 13 * k);
+      ctx.strokeText(`${US.mph(ws)} mph`, 0, 13 * k); ctx.fillText(`${US.mph(ws)} mph`, 0, 13 * k);
       ctx.restore();
     }
 

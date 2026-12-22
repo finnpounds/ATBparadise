@@ -1,6 +1,7 @@
 // Photos and replays with no drawing: what a camera sees in its frame (and what it is a picture of), the
 // replay's record of the last half minute of riding, and the field guide. photo.js draws and plays them;
 // check.mjs checks them.
+import * as US from './units.js';
 
 // A lens's focal length (mm, on 35 mm film, 24 mm tall) as the camera's vertical field of view in degrees.
 export const fovFor = mm => 2 * Math.atan(12 / mm) * 180 / Math.PI;
@@ -73,7 +74,7 @@ export function caption(seen) {
     : birds.has(k) ? aBird(k, n).replace(/^\d+/, d => WORDS[d] ?? d) : k);
   const said = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
   const near = seen.find(s => s.kind !== 'bike');
-  return said[0].toUpperCase() + said.slice(1) + (near ? `, ${Math.round(near.dist)} m.` : '.');
+  return said[0].toUpperCase() + said.slice(1) + (near ? `, ${US.feet(near.dist)}.` : '.');
 }
 
 // The field guide entries a picture adds, and what they pay: [{ key, name, pay }]. guide: state.guide (key → count).

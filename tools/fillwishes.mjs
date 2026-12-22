@@ -6,7 +6,7 @@ export const WISHES = [
   // Alpine Road and the north
   { t: 'Alpine Road', m: 450, w: 'sight', k: 'library', room: 1.1, n: 'The Hairpin Library', say: 'A little free library on a post at the foot of the climb: two thrillers, a bird guide and a chain-wear gauge. Take one, leave one.' },
   { t: 'Alpine Road', m: 1035, w: 'sight', k: 'koi', room: 1.1, c: 1, n: 'The Climbers\' Flags', say: 'Old race numbers and jerseys strung up a pole by the sunflowers, one for everybody who said they would never ride this road again.' },
-  { t: 'Alpine Road', m: 1570, w: 'sight', k: 'bigchair', view: 1, room: 2.2, n: 'Der Grosse Stuhl', say: 'A chair three metres tall, looking at the view. Built by a carpenter who was told to make a bench and had a point to make.' },
+  { t: 'Alpine Road', m: 1570, w: 'sight', k: 'bigchair', view: 1, room: 2.2, n: 'Der Grosse Stuhl', say: 'A chair ten feet tall, looking at the view. Built by a carpenter who was told to make a bench and had a point to make.' },
   { t: 'Alpine Road', m: 2420, w: 'sight', k: 'fixit', room: 1.1, fix: 1, n: 'The Pump at Kehre Zwölf', say: 'A steel post with a pump and every tool on a cable. The tourist board put it in after counting the people walking down.' },
   { t: 'Alpine Road', m: 2680, w: 'sight', k: 'shelter', room: 2.2, n: 'The Postbus Stop', say: 'A shingled shelter with a timetable. The yellow bus comes Tuesdays, or did. Somebody waters the geraniums.' },
   { t: 'Alpine Road', m: 2940, w: 'sight', k: 'skifence', room: 2, n: 'The Ski Fence', say: 'A fence made of every pair of skis the Alm ever broke, tips up, in order of who did it.' },
@@ -59,7 +59,7 @@ export const MORE = { west: [
   // To spot from Bald Knob and Fog Ridge, and ride to
   { t: 'Saltgrass', m: 150, w: 'sight', k: 'mill', bare: 1, tall: 1, reach: 130, room: 4, size: 1.4, r: 18, n: 'The Headlands Mill', say: 'It ground barley for the whole coast until 1931. The sails are patched every spring by people who no longer remember why, and would not dream of stopping.' },
   { t: 'Olive Road', m: 130, w: 'sight', k: 'balloon', bare: 1, tall: 1, reach: 260, room: 3, r: 14, size: 1.5, n: 'The Marmalade', say: 'A hot air balloon on three ropes. The pilot has gone for sandwiches. The pilot went for sandwiches in August.' },
-  { t: 'Coast Road', m: 499, w: 'sight', k: 'bigwheel', bare: 1, tall: 1, reach: 40, room: 2.6, r: 14, n: 'The Big Wheel', say: 'A bicycle wheel ten metres across, thirty-two spokes short of true. It was meant to have a bicycle. The council saw the first invoice.' },
+  { t: 'Coast Road', m: 499, w: 'sight', k: 'bigwheel', bare: 1, tall: 1, reach: 40, room: 2.6, r: 14, n: 'The Big Wheel', say: 'A bicycle wheel thirty-three feet across, thirty-two spokes short of true. It was meant to have a bicycle. The council saw the first invoice.' },
   { t: 'Fog Ridge Fire Road', m: 1480, w: 'sight', k: 'dome', bare: 1, tall: 1, reach: 260, room: 3.6, r: 15, n: 'Fog Ridge Observatory', say: 'The only observatory ever built on a hill named for its fog. On the forty clear nights a year it is the best place on the island.' },
   { t: 'Seaward', m: 165, w: 'sight', k: 'sungate', bare: 1, tall: 1, reach: 100, room: 3, r: 13, a: -1.571, n: 'The Sun Gate', say: 'A ring of cut stone stood on end, facing dead west. Ride out to it at the end of the day and see what it was built to hold.' },
   // Lantern Wood
@@ -90,7 +90,7 @@ export const MORE = { west: [
   { t: 'Bald Knob Fire Road', m: 720, w: 'sight', k: 'spyglass', room: 1.1, a: 0.07, n: 'The Mill Glass', say: 'A brass telescope on a post, set by somebody on the white mill across the valley.' },
   { t: 'Bald Knob Fire Road', m: 1690, w: 'waves', n: 3 },
   { t: 'Bald Knob Fire Road', m: 2280, w: 'berm' },
-  { t: 'Bluff Trail', m: 480, w: 'sight', k: 'anchor', room: 1.4, n: 'The Uphill Anchor', say: 'An anchor, a hundred and forty metres above the sea. Whoever dropped it was being very careful.' },
+  { t: 'Bluff Trail', m: 480, w: 'sight', k: 'anchor', room: 1.4, n: 'The Uphill Anchor', say: 'An anchor, four hundred and sixty feet above the sea. Whoever dropped it was being very careful.' },
   { t: 'Bluff Trail', m: 1700, w: 'sight', k: 'bench', room: 1.2, view: 1, n: 'Second Breakfast', say: 'A bench out of the wind with a view of the islands and crumbs from at least three kinds of pastry.' },
   { t: 'Bluff Trail', m: 1820, w: 'drop' },
   { t: 'Harbour Road', m: 165, w: 'sight', k: 'phonebox', room: 1, reach: 120, n: 'The Harbour Phone', say: 'A red phone box. Pick it up and it plays the shipping forecast, and then the shipping forecast asks how you are.' },
@@ -144,7 +144,7 @@ export const MORE = { west: [
   { t: 'Juniper Flow', m: 1000, w: 'sight', k: 'windpump', bare: 1, room: 1.6, tall: 1, n: 'The Dry Pump', say: 'It turns, it creaks, it brings up nothing at all. The man who dug the well moved to the coast and became a fisherman.' },
   { t: 'Juniper Flow', m: 1290, w: 'sight', k: 'piano', room: 1.1, n: 'The Desert Upright', say: 'Every string is a semitone sharp with the heat. It suits a slow tune.' },
   { t: 'Whaleback', m: 200, w: 'sight', k: 'cairn', room: 1.2, n: 'The Wrong Way Cairn', say: 'It marks a turning that everybody agrees was a mistake. Everybody also agrees the view was good.' },
-  { t: 'Whaleback', m: 450, w: 'sight', k: 'bigchair', room: 1.7, view: 1, n: 'The Lifeguard\'s Mistake', say: 'A chair three metres tall, looking out over a sea that left in the Jurassic. Still on duty.' },
+  { t: 'Whaleback', m: 450, w: 'sight', k: 'bigchair', room: 1.7, view: 1, n: 'The Lifeguard\'s Mistake', say: 'A chair ten feet tall, looking out over a sea that left in the Jurassic. Still on duty.' },
   { t: 'Canyon Road', m: 310, w: 'sight', k: 'wagon', room: 1.8, n: 'The Late Freight', say: 'A freight wagon with one wheel off, due in Hollis in 1889. The driver walked on to get help and opened a bakery.' },
   { t: 'Canyon Road', m: 530, w: 'sight', k: 'stand', c: 4, gives: 'melon', room: 1.6, n: 'Melon Honesty', say: 'Cold slices under a wet cloth and a box for coins with a pebble in it, so it always sounds like somebody paid.' },
   { t: 'Canyon Road', m: 720, w: 'sight', k: 'phonebox', room: 1, n: 'The Collect Call', say: 'It rings now and then. It is always for whoever picks it up.' },

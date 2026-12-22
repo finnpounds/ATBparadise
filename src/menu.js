@@ -6,6 +6,7 @@
 import { MAPS, MAP_ID, TEST, SLOT, SLOTS, slotTag, mapOf, useSlot } from './maps.js';
 import { played, clearSave, riderKey, loadSaves, splitState } from './saves.js';
 import { choose, download, newGame } from './cloud.js';
+import * as US from './units.js';
 
 const KEY = 'altbike.menu';   // sessionStorage: this tab is past the menu
 const rider = n => { try { return JSON.parse(localStorage.getItem(riderKey(slotTag(n))) || 'null'); } catch { return null; } };
@@ -13,7 +14,7 @@ const has = n => played(localStorage, slotTag(n));
 const nameOf = n => rider(n)?.saveName || `Save ${n}`;
 function about(n) {
   const r = rider(n) ?? {}, bikes = (r.garage?.length ?? 0) + 1;
-  return `${MAPS[mapOf(slotTag(n))].name} · ${((r.odo ?? 0) / 1000).toFixed(1)} km ridden · ${bikes} bike${bikes > 1 ? 's' : ''} · ${r.caps ?? 0} caps`;
+  return `${MAPS[mapOf(slotTag(n))].name} · ${US.miles(r.odo ?? 0)} miles ridden · ${bikes} bike${bikes > 1 ? 's' : ''} · ${r.caps ?? 0} caps`;
 }
 
 // Back to the menu from the game, once it has saved.

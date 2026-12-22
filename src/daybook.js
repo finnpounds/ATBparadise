@@ -4,6 +4,7 @@
 // becomes a page in `state.daybook`, with the day's sheet (things done, awards, who you hung out with) folded in. Both are in
 // the rider's save, so pages are kept small: the line is thinned and written as a short string. No rendering: daypage.js draws it.
 import { ACT, STEPS, DAILY } from './awards.js';
+import * as US from './units.js';
 
 export const PAGES = 60;                 // pages kept, the oldest torn out first
 const STEP = 10, JUMP = 60;              // metres between points of the line; farther apart than JUMP is a jump (a train, fast travel)
@@ -154,7 +155,7 @@ const PLACES = { home: 'in your own bed' };
 // A few sentences for it. mapName gives an island's name, partName a part's.
 export function words(page, { mapName = id => id, partName = (slot, id) => id } = {}) {
   const out = [], isles = page.legs.map(l => mapName(l[0]));
-  out.push(`${page.km} km round ${and(isles.length ? isles : [mapName(page.map)])}${page.from !== null && page.to !== null ? `, out at ${hhmm(page.from)}` : ''}${page.bike ? `, on the ${page.bike}` : ''}.`);
+  out.push(`${US.miles(page.km * 1000)} miles round ${and(isles.length ? isles : [mapName(page.map)])}${page.from !== null && page.to !== null ? `, out at ${hhmm(page.from)}` : ''}${page.bike ? `, on the ${page.bike}` : ''}.`);
   if (page.trails.length) out.push(`Mostly ${and(page.trails.slice(0, 3).map(t => t[0]))}.`);
   if (page.with.length) out.push(`Hung out with ${and(page.with.slice(0, 5))}${page.with.length > 5 ? ' and more' : ''}.`);
   if (page.finds.length) out.push(`Brought home ${and(page.finds.slice(0, 3).map(f => partName(...f)))}${page.finds.length > 3 ? ` and ${page.finds.length - 3} more` : ''}.`);
@@ -167,9 +168,9 @@ export function words(page, { mapName = id => id, partName = (slot, id) => id } 
 }
 // The things done, as [icon, words, count].
 const LABELS = { sprint: 'sprint', tricks: 'trick', discgolf: 'hole of disc golf|holes of disc golf', minigolf: 'hole of mini golf|holes of mini golf', shooting: 'can down|cans down', biathlon: 'biathlon', kendama: 'kendama catch|kendama catches', fishing: 'fish|fish',
-  dominoes: 'game of dominoes|games of dominoes', hangout: 'hang', coffee: 'coffee', birds: 'bird named|birds named', photo: 'photo', find: 'find', errand: 'errand', cat: 'cat', boat: 'm afloat|m afloat', lift: 'lift up|lifts up', glide: 'flight', trailwork: 'trail job', camp: 'camp' };
+  dominoes: 'game of dominoes|games of dominoes', hangout: 'hang', coffee: 'coffee', birds: 'bird named|birds named', photo: 'photo', find: 'find', errand: 'errand', cat: 'cat', lift: 'lift up|lifts up', glide: 'flight', trailwork: 'trail job', camp: 'camp' };
 export const deeds = page => Object.entries(page.did).filter(([id, n]) => ACT[id] && n > 0).map(([id, n]) => {
   const [one, many] = (LABELS[id] ?? ACT[id].unit).split('|');
-  return [ACT[id].icon, `${n.toLocaleString('en')} ${n === 1 ? one : many ?? `${one}s`}`, n];
+  return [ACT[id].icon, ACT[id].say?.(n) ?? `${n.toLocaleString('en')} ${n === 1 ? one : many ?? `${one}s`}`, n];
 });
 export const medals = page => [...(page.step ? [STEPS.find(s => s.id === page.step)].map(s => `${s.medal} ${s.name}`) : []), ...page.got.map(id => `✨ ${DAILY.find(a => a.id === id)?.name ?? id}`)];

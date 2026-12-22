@@ -113,6 +113,7 @@
 // M959 (2002, pinkbike.com). Guessed or from memory: the sizes of the M730, V8, M747, M959, EH500 and Eggbeater, and every other year.
 
 import { room } from './geometry.js';   // the widest tyre a frame takes (why)
+import * as US from './units.js';
 
 // Frame geometry, in metres and degrees: stack and reach (bottom bracket to the top of the head tube),
 // seatTube (centre to centre), the seat and head angles, headTube, chainstay, bbDrop and the fork's rake.
@@ -1992,7 +1993,7 @@ export function detail(slot, p, build) {
   const bits = p.id === 'none' ? () => [] : {
     frame: () => [p.year, p.size, mountsOf(p, build) === 'disc' ? 'disc only' : mountsOf(p, build) === 'both' ? 'disc or rim brakes' : null,
       `${wheelName(p.wheel)} ${p.wheelF ? 'back wheel, 20" front' : 'wheels'}${build.frame === p.id && wheelOf(p, build) !== p.wheel ? `, running ${wheelName(wheelOf(p, build))}` : ''}`,
-      modsOf(p, build).disc ? 'disc tabs brazed on' : null, modsOf(p, build).posts ? 'brake posts moved up' : null, p.bed ? `${Math.round(p.bed.l * 100)} × ${Math.round(p.bed.w * 100)} cm load bed` : null, `${+build.cold?.[p.id] || p.rear} mm rear`, p.dropout === 'vertical' ? null : `${p.dropout} dropouts`, p.metal === 'steel' ? null : p.metal, `${p.steerer === 1 ? '1"' : '1⅛"'} ${p.threaded ? 'threaded' : 'threadless'}`],
+      modsOf(p, build).disc ? 'disc tabs brazed on' : null, modsOf(p, build).posts ? 'brake posts moved up' : null, p.bed ? `${US.inches(p.bed.l * 100)} × ${US.inches(p.bed.w * 100)} in load bed` : null, `${+build.cold?.[p.id] || p.rear} mm rear`, p.dropout === 'vertical' ? null : `${p.dropout} dropouts`, p.metal === 'steel' ? null : p.metal, `${p.steerer === 1 ? '1"' : '1⅛"'} ${p.threaded ? 'threaded' : 'threadless'}`],
     tyres: () => [p.fit[wheelOf(frame, build)]?.[0] ?? (p.fit['26'] ?? Object.values(p.fit).at(-1))[0], frame.wheelF && p.fit[frame.wheelF] ? `${p.fit[frame.wheelF][0]} front` : null, p.studs ? 'studded' : null, `${p.wall} wall`],
     bars: () => (p.type === 'drop' ? [`${p.width} mm drop bar`, p.flare ? `${p.flare}° flare` : null]
       : [`${p.width} mm`, `${p.rise} mm rise`, `${p.sweep}° sweep`]).concat(`${p.clamp} mm clamp`),
@@ -2013,7 +2014,7 @@ export function detail(slot, p, build) {
     grips: () => [],
     stem: () => [p.year, p.kind, `${p.steerer === 1 ? '1"' : '1⅛"'} steerer`, `${p.clamp} mm bar`, `${p.length} mm`, `${p.rise > 0 ? '+' : ''}${p.rise}°`],
     hubs: () => [p.year, p.eccentric ? 'eccentric' : null, p.body.includes('fixed') ? 'fixed or free' : null, p.disc ? `${p.disc === 'centerlock' ? 'Center Lock' : '6-bolt'} disc` : null, p.points ? `${p.points} clicks a turn` : p.body.includes('freewheel') && !p.body.some(b => b !== 'freewheel' && b !== 'fixed') ? null : 'silent', p.body.map(b => BODY[b]).join(' or '), `${p.holes.join('/')} holes`, `${p.width} mm`],
-    rims: () => [p.year, p.sizes.map(wheelName).join('/'), `${p.holes.join('/')} holes`, `${p.inner} mm inside`, `${p.weight} g`],
+    rims: () => [p.year, p.sizes.map(wheelName).join('/'), `${p.holes.join('/')} holes`, `${p.inner} mm inside`, US.ounces(p.weight)],
     spokes: () => [p.gauge[0] === p.gauge[1] ? `plain ${p.gauge[0]} mm` : `butted ${p.gauge.join('/')} mm`],
     brakeHousing: () => [{ brake: 'coiled brake housing', shift: 'compressionless shift housing', both: 'for brakes or gears' }[p.kind], p.sealed ? 'sealed' : null],
     pedals: () => [p.year],
@@ -2022,7 +2023,7 @@ export function detail(slot, p, build) {
       p.id === 'none' ? null : `room for ${p.carry}`],
     light: () => p.id === 'none' ? [] : [p.year, `${p.lumens} lumens`, { bar: 'on the bars', crown: 'on the fork crown' }[p.mount], p.power === 'dynamo' ? 'dynamo: lit only while you ride' : null],
     headlamp: () => p.id === 'none' ? [] : [p.year, `${p.lumens} lumens`, 'worn: shines where you look'],
-    kickstand: () => p.id === 'none' ? [] : [p.year, { rear: 'rear mount', center: 'centre mount', double: 'double leg: stands it upright' }[p.mount], `${p.weight} g`],
+    kickstand: () => p.id === 'none' ? [] : [p.year, { rear: 'rear mount', center: 'centre mount', double: 'double leg: stands it upright' }[p.mount], US.ounces(p.weight)],
     rings: () => p.id === 'none' ? [] : [p.year, p.teeth.join('/'), p.bcd === 'vbc' ? 'White Industries VBC' : `${p.bcd}${p.inner && p.inner !== p.bcd ? `/${p.inner}` : ''} mm BCD`, `${p.arms ?? 5}-bolt`, p.nw ? 'narrow-wide' : null],
     tail: () => p.id === 'none' ? [] : [p.year, { post: 'on the seatpost', stay: 'on the seat stay', rack: 'on the rack (or the post)' }[p.mount], p.blink ? 'flashes' : 'steady'],
     bell: () => p.id === 'none' ? [] : [p.year, 'B rings it'],
@@ -2032,7 +2033,7 @@ export function detail(slot, p, build) {
     nipples: () => [p.year, 'a wheel build to change'],
     paint: () => [],
   }[TWIN[slot] ?? slot];
-  return [...bits(), p.drilled ? `drilled${p.saves ? `, ${p.saves} g lighter` : ''}` : null].filter(Boolean).join(' · ');
+  return [...bits(), p.drilled ? `drilled${p.saves ? `, ${US.ounces(p.saves)} lighter` : ''}` : null].filter(Boolean).join(' · ');
 }
 
 // How well a build's wheels hold true, a game number (1 for a sound 36-spoke, 3-cross 90s wheel):

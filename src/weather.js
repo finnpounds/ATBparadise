@@ -10,6 +10,7 @@
 // Dry gaps are 4 to 22 minutes (240 + 1080 x^1.3 s, mean about 12). Rain is about a fifth of the time, as before.
 
 import { CLIMATE } from './climate.js';
+import * as US from './units.js';
 
 export const KINDS = {
   passing: { name: 'a passing shower', lo: 30, hi: 90 },
@@ -91,7 +92,7 @@ export function forecast(W, wind = null, fromWord = null) {
   if (wind) {
     const word = v => v < 1.5 ? 'calm' : v < 3.5 ? 'a light breeze' : v < 6 ? 'breezy' : 'windy';
     const trend = wind.goal > wind.speed + 0.8 ? ', picking up' : wind.goal < wind.speed - 0.8 ? ', easing' : '';
-    lines.push(`Wind: ${word(wind.speed)}${wind.speed >= 1.5 && fromWord ? ` from the ${fromWord(wind.from)}` : ''}, ${wind.speed.toFixed(0)} m/s in the open${trend}.`);
+    lines.push(`Wind: ${word(wind.speed)}${wind.speed >= 1.5 && fromWord ? ` from the ${fromWord(wind.from)}` : ''}, ${US.mph(wind.speed)} mph in the open${trend}.`);
   }
   return lines;
 }

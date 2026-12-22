@@ -220,7 +220,7 @@ const MOVES = !R ? [] : [
   { order: 'phone', who: 'pete', spot: () => beside(R.phone.x, R.phone.z, 9, 26), line: 'Pete rang from the phone box and lit a fire on the beach.', leaves: 'fire', litter: [['can', 1.5, 1.2], ['bottle', -1.6, 0.9], ['bar', 0.9, 2.3]],
     ask: { id: 'call', goal: 'Bring Pete’s parcel from the post office', pay: 4,
       say: `First thing I did when it rang again was ring somebody. My sister. We talked about nothing for an hour, it was marvellous. She's sent a parcel. It's at the post office, if you're going by. If you're not going by, it'll wait. It isn't alive. I did ask.`,
-      steps: [{ where: () => ({ x: world.POST?.x ?? coop.x, z: world.POST?.z ?? coop.z }), r: 9, label: 'collect Pete’s parcel' }, back('pete', 'give Pete the parcel', `Marshmallows. Four kilos of marshmallows. Sit down, sit down. This is going to take all of us.`)] } },
+      steps: [{ where: () => ({ x: world.POST?.x ?? coop.x, z: world.POST?.z ?? coop.z }), r: 9, label: 'collect Pete’s parcel' }, back('pete', 'give Pete the parcel', `Marshmallows. Nine pounds of marshmallows. Sit down, sit down. This is going to take all of us.`)] } },
   STATION && { order: 'signal', who: 'juno', new: { name: 'Juno', look: [0x3a6ea5, 0x4a4038, 0xc98d62, 0x2a1a12, 0xe9d8a6], line: 'First off the first train. I thought there would be more of a queue.' }, spot: () => beside(STATION.x, STATION.z, 4, 16), line: 'Juno came in on the first train.', leaves: 'bags',
     ask: { id: 'luggage', goal: 'Find Juno’s suitcase', pay: 4,
       say: `Is this ${TOWN}? Good. I got on the wrong train and I'm so pleased. My suitcase got off before me, by the harbour somewhere. It's green. It knows where it's going better than I do.`,

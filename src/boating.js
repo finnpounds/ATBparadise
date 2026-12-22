@@ -11,6 +11,7 @@ import { windAt } from './wind.js';
 import { CLOTH } from './apparel.js';
 import { hat } from './riderMesh.js';
 import { makeSipArm } from './handheld.js';
+import * as US from './units.js';
 
 const mats = {};
 const mat = (c, two = false) => mats[c + (two ? 'd' : '')] ??= new THREE.MeshLambertMaterial({ color: c, side: two ? THREE.DoubleSide : THREE.FrontSide });
@@ -331,12 +332,12 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
       if (shore && Math.hypot(shore.edge[0] - b.x, shore.edge[1] - b.z) > 5) shore = null;
     }
     if (input.fish && !b.sail) return 'fish';
-    const W = Math.hypot(wind[0], wind[1]), kmh = Math.round(Math.hypot(b.sail?.u ?? b.u, 0) * 3.6 * 10) / 10;
+    const W = Math.hypot(wind[0], wind[1]), pace = `${US.mph(Math.abs(b.sail?.u ?? b.u), 1)} mph`;
     const flow = !b.sail && b.piece?.flow ? WATER[b.piece.body.kind].flow : 0;
     const pad = input.pad, act = pad ? '△' : 'Enter', sip = `\n${pad ? 'L3' : 'N V T Y'}: a drag, a drink, a bite`;
     cue.textContent = b.sail
-      ? `The ${b.sail.S.name}: ${b.sail.point}${b.sail.point === 'in irons' ? ' (head to wind: steer off it)' : ''} · ${kmh} km/h · wind ${W.toFixed(1)} m/s\n${pad ? 'Left stick' : 'A D'} steers · ${act}: back into your ${BOATS[b.kind].name}${sip}`
-      : `${BOATS[b.kind].name}${b.piece?.body?.name ? ` on ${b.piece.body.name}` : ''} · ${kmh} km/h${flow ? ' · with the current' : ''}\n${pad ? 'Stick or ✕ paddles' : 'W S paddle, A D turn'} · ${pad ? '□' : 'Shift'}: fish from the boat${near ? ` · ${act}: climb aboard the ${near.S.name}` : shore ? ` · ${act}: land here` : ' · paddle to a bank to land'}${sip}`;
+      ? `The ${b.sail.S.name}: ${b.sail.point}${b.sail.point === 'in irons' ? ' (head to wind: steer off it)' : ''} · ${pace} · wind ${US.mph(W)} mph\n${pad ? 'Left stick' : 'A D'} steers · ${act}: back into your ${BOATS[b.kind].name}${sip}`
+      : `${BOATS[b.kind].name}${b.piece?.body?.name ? ` on ${b.piece.body.name}` : ''} · ${pace}${flow ? ' · with the current' : ''}\n${pad ? 'Stick or ✕ paddles' : 'W S paddle, A D turn'} · ${pad ? '□' : 'Shift'}: fish from the boat${near ? ` · ${act}: climb aboard the ${near.S.name}` : shore ? ` · ${act}: land here` : ' · paddle to a bank to land'}${sip}`;
     return null;
   }
   // Paddler, paddle, boats and the bike.

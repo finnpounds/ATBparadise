@@ -11,6 +11,7 @@ import { ways } from './riders.js';
 import { createWeekendLooks } from './weekendMesh.js';
 import { JOBS } from './trailwork.js';
 import { MAP_ID } from './maps.js';
+import * as US from './units.js';
 
 const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const nth = n => `${n}${['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] ?? 'th'}`;
@@ -200,7 +201,7 @@ export function createMeetups(d) {
   }
   function followOption(r) {
     const t = canFollow(r) && favourite(r);
-    return t ? { label: `Follow ${r.name} down ${t.name}`, note: `Their favourite: ${Math.round(t.length / 10) * 10} m of ${t.surface}${t.drop > 5 ? `, ${Math.round(t.drop)} m down` : ''} · ${Math.round(t.away / 10) * 10} m to ride there first${state.locals?.[r.id] ? ' · ridden' : ''}`, go() { asked = { r, t }; } } : null;
+    return t ? { label: `Follow ${r.name} down ${t.name}`, note: `Their favourite: ${US.far(t.length)} of ${t.surface}${t.drop > 5 ? `, ${US.feet(t.drop)} down` : ''} · ${US.far(t.away)} to ride there first${state.locals?.[r.id] ? ' · ridden' : ''}`, go() { asked = { r, t }; } } : null;
   }
   function setOff({ r, t }) {
     follow = { r, t, wait: 0, away: 0 };         // first, so the hang you were in ends quietly (main.js hangDone)
@@ -208,7 +209,7 @@ export function createMeetups(d) {
     riders.startGroup({ pts: t.pts, stop: t.stop, length: t.away + t.length }, [r], 6);
     r.sesh = null;
     d.track('follow');
-    after(0.5, () => d.speak(r.name, t.name, `“You want to see ${t.name}? Best thing on this map. Stay on my wheel, it's ${Math.round(t.away / 10) * 10} m to the top.”`, 7));
+    after(0.5, () => d.speak(r.name, t.name, `“You want to see ${t.name}? Best thing on this map. Stay on my wheel, it's ${US.said(t.away)} to the top.”`, 7));
   }
   function followStep(dt) {
     const g = riders.group(), r = follow.r, far = Math.hypot(r.x - bike.x, r.z - bike.z);
@@ -229,7 +230,7 @@ export function createMeetups(d) {
     const k = first ? world.STASHES.map((s, i) => ({ i, s, far: Math.hypot(s.x - ex, s.z - ez) })).filter(o => !state.found.includes(o.i) && !state.revealed.includes(o.i) && o.far < 350).sort((a, b) => a.far - b.far)[0] : null;
     if (k) {
       state.revealed.push(k.i); (state.tips ??= []).push({ i: k.i, who: r.name });
-      after(3, () => d.speak(r.name, `The bottom of ${t.name}`, `“You kept up. So: there's something stashed ${Math.round(k.far / 10) * 10} m from here. I've put it on your map.”`, 8));
+      after(3, () => d.speak(r.name, `The bottom of ${t.name}`, `“You kept up. So: there's something stashed ${US.said(k.far)} from here. I've put it on your map.”`, 8));
     }
     d.save();
   }

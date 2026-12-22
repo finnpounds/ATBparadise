@@ -16,6 +16,7 @@ import { LUNKER, pieceAt, fromBank, bankNear } from './fishing.js';
 import { sunHour } from './climate.js';
 import { polarOf, CLOTH, SKIN } from './apparel.js';
 import { CREEL } from './snacks.js';
+import * as US from './units.js';
 const wet = (x, z) => world.surfaceAt(x, z) === 'water';
 
 // ---- Fish as they look: a low-poly body shaded back to belly, a forked tail, fins, and the marks that tell them apart. ----
@@ -268,7 +269,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
       if (old) { m.hx = old.x; m.hz = old.z; m.wy = world.height(old.x, old.z); }
       m.phase = old ? 'ready' : 'drill'; m.drill = 0; m.thick = 20 + Math.round(rnd() * 20);
       hole.position.set(m.hx, m.wy, m.hz); hole.visible = !!old;
-      say(`${name}, frozen over. ${old ? 'Your hole is still open.' : 'Drill a hole.'} ${m.depth.toFixed(1)} m of water under you.`, 3);
+      say(`${name}, frozen over. ${old ? 'Your hole is still open.' : 'Drill a hole.'} ${US.feet(m.depth)} of water under you.`, 3);
       if (!lureId) say('Nothing to tie on: buy a jig, shiners or worms at a tackle shop', 4, '#fca5a5');
       return;
     }
@@ -473,7 +474,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
         if (m.drill >= 1) {
           holes.push({ x: m.hx, z: m.hz }); hole.visible = true; m.phase = 'ready';
           sound.plop?.(0.5);
-          say(`Through ${m.thick} cm of ice. ${m.depth.toFixed(1)} m down to the bottom.`, 2.8, '#86efac');
+          say(`Through ${US.inches(m.thick)} inches of ice. ${US.feet(m.depth)} down to the bottom.`, 2.8, '#86efac');
         }
       }
       return draw(dt, aim, 0, bendTo, raise, 0);
@@ -854,17 +855,17 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
     meter.style.display = showMeter ? 'block' : 'none';
     if (m.phase === 'drill') {
       meterFill.style.height = `${Math.round(Math.min(1, m.drill) * 100)}%`; meterFill.style.background = '#93c5fd'; meterMark.style.display = 'none';
-      meterLabel.textContent = `${Math.round(Math.min(1, m.drill) * m.thick)} of ${m.thick} cm`;
+      meterLabel.textContent = `${US.inches(Math.min(1, m.drill) * m.thick)} of ${US.inches(m.thick)} inches`;
     } else if (m.phase === 'load') {
       const d = castReach();
       meterFill.style.height = `${Math.round(m.charge * 100)}%`; meterFill.style.background = '#facc15'; meterMark.style.display = 'none';
-      meterLabel.textContent = R.kind === 'fly' ? `${d.toFixed(0)} m of line${(m.stroke % 1) >= 0.5 ? ' · forward: let go' : ' · back cast'}` : `${d.toFixed(0)} m`;
+      meterLabel.textContent = R.kind === 'fly' ? `${US.feet(d)} of line${(m.stroke % 1) >= 0.5 ? ' · forward: let go' : ' · back cast'}` : US.feet(d);
     } else if (m.phase === 'fight' || m.phase === 'weeded') {
       const t = Math.min(1.1, tension);
       meterFill.style.height = `${Math.round(t / 1.1 * 100)}%`;
       meterFill.style.background = t > 0.92 ? '#ef4444' : t > 0.7 ? '#f59e0b' : '#22c55e';
       meterMark.style.display = R.kind === 'tenkara' ? 'none' : 'block'; meterMark.style.bottom = `${m.fight.dragAt / 1.1 * 100}%`;
-      meterLabel.textContent = `${m.fight.giving ? 'drag singing · ' : ''}${m.fight.d.toFixed(0)} m out${R.kind === 'tenkara' ? '' : ` · drag ${Math.round(m.fight.dragAt * 100)}%`}`;
+      meterLabel.textContent = `${m.fight.giving ? 'drag singing · ' : ''}${US.feet(m.fight.d)} out${R.kind === 'tenkara' ? '' : ` · drag ${Math.round(m.fight.dragAt * 100)}%`}`;
     }
     // Words: the cue in the middle, and the panel with what is in hand, where, and how it is going.
     const pad = aim.pad;
@@ -880,7 +881,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
     else if (m.phase === 'take') { c = 'A nibble…'; cue.style.color = '#fff'; }
     else if (m.phase === 'fight') { c = m.fight.run > 0 && m.fight.tension > 0.45 ? (m.fight.giving ? 'Running: ease off' : 'Running') : ''; cue.style.color = '#fff'; }
     cue.textContent = c;
-    const out = m.ice ? ` · on the ice, ${m.depth.toFixed(1)} m deep` : m.phase === 'fish' || m.phase === 'take' ? ` · ${Math.hypot(m.lp.x - m.x, m.lp.z - m.z).toFixed(0)} m out, ${m.depth.toFixed(1)} m deep` : '';
+    const out = m.ice ? ` · on the ice, ${US.feet(m.depth)} deep` : m.phase === 'fish' || m.phase === 'take' ? ` · ${US.feet(Math.hypot(m.lp.x - m.x, m.lp.z - m.z))} out, ${US.feet(m.depth)} deep` : '';
     const caught = Object.keys(fs.caught).length;
     panel.textContent = [`Fishing ${m.piece?.body.name || `a ${F.WATER[m.kind].name}`} · ${R.name}${Lr ? ` · ${Lr.name}${Lr.bait || fs.lures[lureId] < 10 ? ` (${fs.lures[lureId]})` : ''}` : ' · nothing tied on'}${out}`,
       m.phase === 'fight' ? `${F.FISH[m.fish.id] && m.fish.lb > 3 ? 'A big one' : 'A fish'} on · line ${Math.round(Math.min(1.2, tension) * 100)}% of what it holds`

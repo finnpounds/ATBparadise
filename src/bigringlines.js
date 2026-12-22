@@ -221,7 +221,7 @@ export const LINES = {
   Priya: {
     hours: {
       morning: ['We’ve been in. You can tell, because we’re all talking at once.'],
-      afternoon: ['It’s warmest about now. Four degrees. We try not to come in the afternoon, it’s cheating.'],
+      afternoon: ['It’s warmest about now. About forty degrees. We try not to come in the afternoon, it’s cheating.'],
       evening: ['Tea first, then shoes. If you do the shoes first you can’t feel the laces.'] },
     rain: 'You’re wetter up here than you are in there. We’ve checked.',
     hint: ['rope', 'You used to hear a bell from the east side, evenings, and you’d think, ooh, get out. Now you just go blue.', 'The bell goes at six, and we all get out. Even the ones who hadn’t got in.'],

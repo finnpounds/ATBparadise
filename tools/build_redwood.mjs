@@ -950,8 +950,8 @@ const PLACES = {
     return { k: 'seastack', n, x, z, a: 0, on: 1, r: 45, afloat: 1, say };
   });
   PLACES.sights = [
-    put('bigslug', 'Sluggo', 300, 16.5, 0, 'A banana slug three metres long, yellow fibreglass with black spots, on a plinth outside the café. The college team\'s mascot, adopted by the town. People leave him a leaf.'),
-    { k: 'drivethru', n: 'The Chandelier Tree', x: +tree.p[0].toFixed(1), z: +tree.p[1].toFixed(1), a: +tree.hd.toFixed(3), w: 3, on: 1, say: 'A coast redwood eighty metres tall with a hole cut through its foot in 1937, big enough for a Model T. Ride through. Everyone does. Ring your bell.' },
+    put('bigslug', 'Sluggo', 300, 16.5, 0, 'A banana slug ten feet long, yellow fibreglass with black spots, on a plinth outside the café. The college team\'s mascot, adopted by the town. People leave him a leaf.'),
+    { k: 'drivethru', n: 'The Chandelier Tree', x: +tree.p[0].toFixed(1), z: +tree.p[1].toFixed(1), a: +tree.hd.toFixed(3), w: 3, on: 1, say: 'A coast redwood two hundred and sixty feet tall with a hole cut through its foot in 1937, big enough for a Model T. Ride through. Everyone does. Ring your bell.' },
     put('firetower', 'King Ridge Lookout', LOOKOUT[0] + 14, LOOKOUT[1] + 10, 0, 'A fire lookout on stilts at the top of King Ridge, a glass cab on four legs. On a clear day you see the whole island and three others. On most days you see fog, and the tops of the redwoods coming through it like masts.'),
     put('lighthouse', 'Punta Niebla Light', -800, -350, 0, 'A white tower on the point, its foghorn louder than its light. The keeper\'s house is a bike shop now.'),
     put('stumphouse', 'The Stump House', 120, 470, 0, 'A house built in a redwood stump, with a door, a window and a stovepipe. A family of four lived in it through the winter of 1902. It smells of woodsmoke still.'),
@@ -962,7 +962,7 @@ const PLACES = {
     off('windpump', 'Elkhorn Windmill', 'Bald Hills Road', 0.6, -1, 9, 'A windmill over a stock tank on the open hills, the last of the sheep ranch that was here. The elk drink from it now.'),
     off('trough', 'Fern Canyon Spring', 'Fern Canyon Trail', 0.5, -1, 3, 'Water dripping off fifty feet of five-finger fern into a split-log trough. Cold, and it tastes of moss.'),
     off('cairn', 'Bear Creek Cairn', 'Bear Creek Trail', 0.2, 1, 4, 'A cairn where the trail leaves the creek, a stone a visit. Someone has put a banana slug on top. It has moved since.'),
-    off('table', 'Mill Creek Picnic', 'Mill Creek Trail', 0.7, 1, 6, 'A picnic table built from one round of redwood four metres across. It took eleven people to stand it up.'),
+    off('table', 'Mill Creek Picnic', 'Mill Creek Trail', 0.7, 1, 6, 'A picnic table built from one round of redwood thirteen feet across. It took eleven people to stand it up.'),
     off('signpost', 'Wilder Ridge Junction', 'Wilder Ridge Road', 0.5, 1, 5, 'A fingerpost: Black Sands 3, Tanbark 4, Shelter Cove 40. Fog 0.'),
     off('hives', 'Huckleberry Honey', 'Huckleberry Traverse', 0.55, 1, 7, 'A row of hives in a clearing of huckleberry. Dark honey, tastes of the woods. An honesty box takes cash or a spare tube.'),
     off('cross', 'Lookout Cross', 'Lookout Fire Road', 0.75, 1, 6, 'A cross of two redwood fence posts for a lookout who walked up here every summer for forty years. Her binoculars are carved into it.'),

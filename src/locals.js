@@ -23,7 +23,7 @@ import { launches } from './boats.js';
 import { PEOPLE } from './people.js';
 import { MOTELS } from './motels.js';
 import { clubGround } from './clubs.js';
-import { ACTS, doneOn } from './awards.js';
+import { ACT, ACTS, doneOn } from './awards.js';
 import { LOCALS, START_ISLE } from './localbook.js';
 
 export const TALK = 4.5;             // metres from a local at which the action button talks to them
@@ -151,10 +151,11 @@ export const stamped = (s, a) => !!s.passport?.[MAP_ID]?.[a.id];
 export const leadOf = (s, a) => met(s, a) ? a.leads[book(s)[a.id].n] ?? null : null;
 const count = (s, l) => doneOn(s, MAP_ID, l.act)?.n ?? 0;
 const begin = (s, a) => { const b = book(s)[a.id], l = a.leads[b.n]; if (l?.act) b.base = count(s, l); };
-// How far along an act lead is: { got, need }.
+// How far along an act lead is: { got, need }, as shown (feet for a boat).
+const per = l => ACT[l.act]?.per ?? 1;
 export function progress(s, a) {
   const l = leadOf(s, a);
-  return l?.act && (l.n ?? 1) > 1 ? { got: Math.min(l.n, Math.floor(count(s, l) - (book(s)[a.id].base ?? 0))), need: l.n } : null;
+  return l?.act && (l.n ?? 1) > 1 ? { got: Math.round(Math.min(l.n, Math.floor(count(s, l) - (book(s)[a.id].base ?? 0))) * per(l)), need: Math.round(l.n * per(l)) } : null;
 }
 // Where a local wants you now: { x, z, goal }. Not met: them. Leads done and no stamp: them again. Stamped: null.
 export function want(s, a) {

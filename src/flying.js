@@ -9,6 +9,7 @@ import { windAt } from './wind.js';
 import { CULL } from './farland.js';
 import { bakeFlat } from './partMesh.js';
 import { makeSipArm } from './handheld.js';
+import * as US from './units.js';
 
 const mats = {};
 const mat = (c, two = false) => mats[c + (two ? 'd' : '')] ??= new THREE.MeshLambertMaterial({ color: c, side: two ? THREE.DoubleSide : THREE.FrontSide });
@@ -211,7 +212,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     let pay = (first ? 3 : 0) + (spot ? 3 : 0);
     if (spot) L.spot++;
     if (pay) { state.caps += pay; sound.coin?.(); }
-    toast(`${wet ? 'Ditched in the water and swam the lot ashore' : spot ? 'Landed by the helipad in town' : roll > 1 ? `Touched down at ${Math.round(roll * 3.6)} km/h and rode on` : 'Landed'}: ${far} m from the ${g.name}, ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} in the air, ${Math.round(g.top - g.y)} m down${best && !first ? ', your longest glide' : ''}${pay ? ` · +${pay} caps` : ''}.`, 7);
+    toast(`${wet ? 'Ditched in the water and swam the lot ashore' : spot ? 'Landed by the helipad in town' : roll > 1 ? `Touched down at ${US.mph(roll)} mph and rode on` : 'Landed'}: ${US.far(far)} from the ${g.name}, ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} in the air, ${US.feet(g.top - g.y)} down${best && !first ? ', your longest glide' : ''}${pay ? ` · +${pay} caps` : ''}.`, 7);
     landed(); save();
   }
   function frame(dt, input, now) {
@@ -244,8 +245,8 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     camera.position.lerp(Q.set(gx, Math.max(f.y + 3.4 - tilt * 3, world.height(gx, gz) + 1.2), gz), 1 - Math.exp(-5 * dt));
     camera.lookAt(f.x + cx * 6, f.y - 0.4, f.z + cz * 6);
     vario += (f.vy - vario) * Math.min(1, dt * 3);
-    const agl = Math.max(0, Math.round(f.y - GLIDER.clear - world.height(f.x, f.z))), W = Math.hypot(wind[0], wind[1]);
-    cue.textContent = `Hang glider · ${Math.round(f.v * 3.6)} km/h · ${agl} m up · ${vario >= 0.05 ? `climbing ${vario.toFixed(1)}` : `sinking ${(-vario).toFixed(1)}`} m/s${f.warm > 0.3 ? ' · in a thermal: circle tight' : f.warm < -0.2 ? ' · sinking air' : ''}${f.lift > 0.3 ? ' · ridge lift' : ''} · wind ${W.toFixed(1)} m/s\n${input.pad ? 'Left stick: lean to turn, forward faster, back slower' : 'A D turn · W faster · S slower'} · ☁ a thermal: circle under its cloud\n${input.pad ? 'L3' : 'N V T Y'}: a drag, a drink, a bite`;
+    const agl = Math.max(0, f.y - GLIDER.clear - world.height(f.x, f.z)), W = Math.hypot(wind[0], wind[1]);
+    cue.textContent = `Hang glider · ${US.mph(f.v)} mph · ${US.feet(agl)} up · ${vario >= 0.05 ? 'climbing' : 'sinking'} ${US.climb(vario)}${f.warm > 0.3 ? ' · in a thermal: circle tight' : f.warm < -0.2 ? ' · sinking air' : ''}${f.lift > 0.3 ? ' · ridge lift' : ''} · wind ${US.mph(W)} mph\n${input.pad ? 'Left stick: lean to turn, forward faster, back slower' : 'A D turn · W faster · S slower'} · ☁ a thermal: circle under its cloud\n${input.pad ? 'L3' : 'N V T Y'}: a drag, a drink, a bite`;
     if (f.landed) finish();
   }
   // What is here to do: a launch or the helipad within reach of the stopped bike.
@@ -259,10 +260,10 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
   }
   function heliCard() {
     const fly = parked
-      ? { label: 'Fly it yourself', note: `It's parked where you left it, ${Math.round(Math.hypot(parked.x - PAD.x, parked.z - PAD.z))} m off`, go() { toast('The helicopter is out where you set it down: fly it from there.', 4); } }
+      ? { label: 'Fly it yourself', note: `It's parked where you left it, ${US.far(Math.hypot(parked.x - PAD.x, parked.z - PAD.z))} off`, go() { toast('The helicopter is out where you set it down: fly it from there.', 4); } }
       : { label: 'Fly it yourself', note: 'The left stick flies it, R2 climbs, L2 comes down; set down anywhere dry and get out', go: heliStart };
     menu(`${PAD.name}: the helicopter`, [fly, ...[...LAUNCHES].sort((a, b) => world.height(b.x, b.z) - world.height(a.x, a.z)).map(l => ({
-      label: `Fly up to the ${l.name}`, note: `${Math.round(world.height(l.x, l.z) - world.height(PAD.x, PAD.z))} m over town, the bike on the skid rack. A glider waits at the ramp`,
+      label: `Fly up to the ${l.name}`, note: `${US.feet(world.height(l.x, l.z) - world.height(PAD.x, PAD.z))} over town, the bike on the skid rack. A glider waits at the ramp`,
       go() { putBike(l.x, l.z, l.out); save(); setTimeout(() => toast(`The helicopter set you down at the ${l.name} and went back for the next lot.`, 6), 300); },
     }))]);
   }
@@ -320,9 +321,9 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     const back = 13 + hf.v * 0.12, cx = Math.sin(camYaw), cz = Math.cos(camYaw), gx = hf.x - cx * back, gz = hf.z - cz * back;
     camera.position.lerp(Q.set(gx, Math.max(hf.y + 4.5 - tilt * 4, world.height(gx, gz) + 1.5), gz), 1 - Math.exp(-5 * dt));
     camera.lookAt(hf.x + cx * 8, hf.y + 1.2, hf.z + cz * 8);
-    const agl = Math.round(hf.y - world.height(hf.x, hf.z)), wet = world.surfaceAt(hf.x, hf.z) === 'water';
+    const agl = Math.max(0, hf.y - world.height(hf.x, hf.z)), wet = world.surfaceAt(hf.x, hf.z) === 'water';
     const out = hf.onGround && Math.abs(hf.v) < 1.5 ? (wet ? 'On the water: find dry ground to get out' : `${input.pad ? 'Triangle or d-pad' : 'Enter'}: get out with the bike`) : '';
-    cue.textContent = `Helicopter · ${Math.round(Math.abs(hf.v) * 3.6)} km/h · ${hf.onGround ? 'on the ground' : `${agl} m up`}${hf.vy > 0.3 ? ' · climbing' : hf.vy < -0.3 ? ' · coming down' : ''}${out ? ' · ' + out : ''}\n${input.pad ? 'Left stick: forward, back, turn · R2 climb · L2 down' : 'W S forward and back · A D turn · Space climb · Shift down'} · let go to hover`;
+    cue.textContent = `Helicopter · ${US.mph(Math.abs(hf.v))} mph · ${hf.onGround ? 'on the ground' : `${US.feet(agl)} up`}${hf.vy > 0.3 ? ' · climbing' : hf.vy < -0.3 ? ' · coming down' : ''}${out ? ' · ' + out : ''}\n${input.pad ? 'Left stick: forward, back, turn · R2 climb · L2 down' : 'W S forward and back · A D turn · Space climb · Shift down'} · let go to hover`;
   }
   // The action button in the helicopter: out with the bike, if it is sat on dry land and stopped.
   function heliOut() {
@@ -340,7 +341,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     const far = Math.round(Math.hypot(g.x - g.from[0], g.z - g.from[1]));
     const L = log(); L.heli = (L.heli ?? 0) + 1;
     if (L.heli === 1) { state.caps += 2; sound.coin?.(); }
-    toast(`Set down ${far} m from where you took off${L.heli === 1 ? ' · +2 caps for a first flight' : ''}. It's parked here to fly again; get 700 m off and it's flown back to the pad.`, 7);
+    toast(`Set down ${US.far(far)} from where you took off${L.heli === 1 ? ' · +2 caps for a first flight' : ''}. It's parked here to fly again; get ${US.far(700)} off and it's flown back to the pad.`, 7);
     landed(); save();
   }
   // Taken somewhere else in the air (fast travel, the train): it goes back to the pad.

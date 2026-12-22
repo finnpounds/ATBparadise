@@ -3644,7 +3644,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   console.log(`\nPhotos: a doe at 20 m fills ${(at20[0]?.fill * 100 || 0).toFixed(0)}% of a 50 mm frame, at 120 m ${at120.length ? 'still counts' : 'is too small'} (${(zoomed[0]?.fill * 100 || 0).toFixed(0)}% at 210 mm);`
     + ` "${words}" adds ${news.map(e => e.name).join(', ')}; replay keeps ${len.toFixed(1)} s from ${first.t.toFixed(1)} s; garage wall ${(2 * wall).toFixed(1)} m wide.`);
   expect(at20.length === 1 && !at120.length && zoomed.length === 1 && !behind.length && hid, 'photos: the frame or line of sight is wrong');
-  expect(words === 'Pepper the cat, a buck and two does, 3 m.' && news.map(e => e.key).join() === 'cat:Pepper,buck', `photos: caption or field guide wrong: "${words}"`);
+  expect(words === 'Pepper the cat, a buck and two does, 8 ft.' && news.map(e => e.key).join() === 'cat:Pepper,buck', `photos: caption or field guide wrong: "${words}"`);
   expect(len > 29.9 && len <= 30.1 && first.t > 9.9 && plain && r.length() === 0, 'photos: the replay does not keep the last 30 s');
   expect(wall - 0.55 >= 2.2, 'photos: the garage wall is too narrow for four pictures each side of the door');
 }
@@ -4688,7 +4688,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const quiet = opened.length === 1 && opened[0].kind === 'case' && s.trophies.got.includes('tricks:0') && s.trophies.got.includes('fishing:0');
   const capsAfterCase = s.caps, out = [];
   for (const id of ['discgolf', 'minigolf', 'kendama']) A.did(id, 1, id === 'discgolf' ? 'Hollis Course' : null);
-  s.tricks += 5; s.fishing.total++; s.boost += 300; s.photos = 1; s.odo += 16000; s.litter = [1, 2, 3, 4, 5];
+  s.tricks += 5; s.fishing.total++; s.boost += 300; s.photos = 1; s.odo += 16200; s.litter = [1, 2, 3, 4, 5];
   s.mates = { a: { met: 1 }, b: { met: 1 }, c: { met: 2 } };
   out.push(...A.tick(s, 1500, can));                          // 25 minutes, 16 km: eight things (disc golf, mini golf, kendama, tricks, a fish, coffee, a photo, hanging out)
   const d = A.summary(s, can), steps = out.filter(e => e.kind === 'step').map(e => e.step.id), daily = out.filter(e => e.kind === 'daily').map(e => e.award.id);
@@ -5993,6 +5993,16 @@ if (world.REPAIRS || ['wheelhouse', 'fourwinds'].includes(MAP_ID)) {
   if (first) for (let d = 0; d <= LANDING.ferry.len; d++) { const [x, z] = LANDING.ferry.at(d); expect(surfaceAt(x, z) === 'water', `the ferry is aground at ${x.toFixed(0)}, ${z.toFixed(0)}`); }
   if (first) for (let d = 0; d <= LANDING.ashore.len; d += 0.5) { const [x, z] = LANDING.ashore.at(d); expect(!blocked(x, z), `${blocked(x, z)} in the way off the ferry at ${x.toFixed(0)}, ${z.toFixed(0)}`); }
   console.log(`Cutscenes: ${long.join(' s, ')} s`);
+}
+
+// Everything the game says is imperial (Finn, 2026-12-22: "All units imperial"), through units.js; bike parts keep the sizes they are sold in (mm, a frame's cm). Lines a player could read are looked at, comments left out.
+if (MAP_ID === 'fourwinds') {
+  const { readdirSync, readFileSync } = await import('node:fs'), at = [];
+  for (const f of readdirSync(new URL('./src/', import.meta.url)).filter(f => f.endsWith('.js') && !['fells.js', 'fellsisland.js', 'sky.js'].includes(f))) {
+    const lines = readFileSync(new URL(`./src/${f}`, import.meta.url), 'utf8').split('\n');
+    lines.forEach((l, i) => { const said = l.replace(/^\s*(\/\/|\*).*|\s\/\/ .*/, '').match(/.{0,30}([}\d] ?(km|km\/h|m\/s|kph|kg)\b|\} m\b|\d m(?=[ .,'"`])|(?<=[a-z}\d] )met(re|er)s\b(?! *[,=*+)>-])|\b(centimetres?|kilometres?|kilos?|litres?|celsius)\b).{0,20}/i); if (said && !/ m off`|metres in focus|M triangles/.test(said[0])) at.push(`${f}:${i + 1} ${said[0].trim()}`); });
+  }
+  expect(!at.length, `said in metric (use units.js): ${at.join(' | ')}`);
 }
 
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);

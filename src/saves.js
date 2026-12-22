@@ -3,6 +3,7 @@
 // has the buttons. Saves are filed by map id, not by browser key, so a file from a ?test tab loads
 // into a real one and back.
 import { MAPS, SLOTS, slotTag, mapKey } from './maps.js';
+import * as US from './units.js';
 
 export const keyFor = (id, suffix) => 'altbike.save' + (id === 'fells' ? '' : '.' + id) + suffix;
 const RIGS = 'altbike.rigs';
@@ -151,10 +152,10 @@ export function readSaveFile(text) {
   if (!Object.keys(saves).length) throw new Error('That file holds no saves for any map in this game.');
   const rigs = file.rigs && typeof file.rigs === 'object' ? file.rigs : null;
   const summary = rider
-    ? [`Your bike and parts: ${rider.caps ?? 0} caps, ${rider.garage?.length ?? 0} bikes in the garage, ${((rider.odo ?? 0) / 1000).toFixed(1)} km ridden`,
+    ? [`Your bike and parts: ${rider.caps ?? 0} caps, ${rider.garage?.length ?? 0} bikes in the garage, ${US.miles(rider.odo ?? 0)} miles ridden`,
       ...Object.entries(saves).map(([id, s]) => `${MAPS[id].name}: ${s.found?.length ?? 0} stashes found`)]
     : Object.entries(saves).map(([id, s]) =>
-      `${MAPS[id].name}: ${s.caps ?? 0} caps, ${s.found?.length ?? 0} stashes found, ${((s.odo ?? 0) / 1000).toFixed(1)} km ridden`);
+      `${MAPS[id].name}: ${s.caps ?? 0} caps, ${s.found?.length ?? 0} stashes found, ${US.miles(s.odo ?? 0)} miles ridden`);
   return { saves, rider, rigs, map: file.map in MAPS ? file.map : null, summary };
 }
 

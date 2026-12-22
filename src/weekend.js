@@ -12,6 +12,7 @@ import { raceSpeed, routeBetween, VENUES } from './riders.js';
 import { HUBS, WOODS } from './hangouts.js';
 import { JOBS, isDone } from './trailwork.js';
 import { MAPS, MAP_ID } from './maps.js';
+import * as US from './units.js';
 
 const MAP_NO = Object.keys(MAPS).indexOf(MAP_ID);
 function dice(seed) {
@@ -246,7 +247,7 @@ export const ROUND = 2400, CHECK = 14;
 const GAME = { disc: 'the first tee', golf: 'the mini golf', range: 'the range', kendama: 'the kendama bench' };
 export const places = state => [
   ...world.WORKSHOPS.filter((w, i) => !w.kind && state.known.includes(i)), ...WOODS, ...HUBS.filter(h => h.kind === 'camp' || h.kind === 'porch'),
-  ...world.SUMMITS.map(s => ({ name: `the ${s.asl} m summit`, x: s.x, z: s.z })),
+  ...world.SUMMITS.map(s => ({ name: `the ${US.feet(s.asl)} summit`, x: s.x, z: s.z })),
   ...Object.keys(GAME).filter(v => VENUES[v]).map(v => ({ name: GAME[v], x: VENUES[v].spots[0][0], z: VENUES[v].spots[0][1] })),
   ...world.SEGMENTS.map(s => ({ name: `the ${s.name} gate`, x: s.pts[0], z: s.pts[1] }))];
 export function planField(racers, ways, places, roll = Math.random, won = 0) {

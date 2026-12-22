@@ -7,6 +7,7 @@ import * as THREE from '../vendor/three.module.js';
 import * as world from './world.js';
 import { PARA, FLIES, createGlide, stepGlide, tryPara, paraKick } from './flight.js';
 import { windAt, fromWord } from './wind.js';
+import * as US from './units.js';
 
 const RISE = 0.65, CATCH = 0.4;                    // s for the wing to come up off the ground, and to open in the air
 const SHOULDER = 1.42, LINES = 6.1;                // m: where the lines meet over the feet, and up from there to the wing
@@ -49,7 +50,7 @@ function wingMesh() {
 export function createParaglide({ scene, state, sound, sky }) {
   let wing = null, falling = null, seen = { t: -9 };
   const windHere = (x, z) => state.wind ? windAt(state.wind, x, z, 1) : [0, 0];
-  const windWords = wind => { const v = Math.hypot(...wind); return v < 0.8 ? 'hardly any wind' : `wind ${v.toFixed(0)} m/s from the ${fromWord(Math.atan2(-wind[0], wind[1]))}`; };
+  const windWords = wind => { const v = Math.hypot(...wind); return v < 0.8 ? 'hardly any wind' : `wind ${US.mph(v)} mph from the ${fromWord(Math.atan2(-wind[0], wind[1]))}`; };
   // The wing hung from the shoulders at (x, y, z) (the feet's place), leaning with you; open 0 (laid out behind) to 1 (overhead).
   function hang(s, x, y, z, heading, bank, nose, open) {
     if (!wing) scene.add(wing = wingMesh());
@@ -111,7 +112,7 @@ export function createParaglide({ scene, state, sound, sky }) {
       if (g.vy > 0.25 && g.t > 2 && (s.beep -= dt) <= 0) { sound.vario?.(g.vy); s.beep = Math.max(0.12, 0.5 - 0.09 * g.vy); }   // as the hang glider's
       hang(s, g.x, g.y, g.z, g.heading, g.bank, 0.03 * (g.v - PARA.trim), 0.85 + 0.15 * s.open - 0.5 * (1 - s.open));
       s.agl = Math.max(0, g.y - world.height(g.x, g.z));
-      s.words = `${Math.round(g.ground * 3.6)} km/h · ${Math.round(s.agl)} m up · ${`${s.vario >= 0.05 ? '▲' : '▼'} ${Math.abs(s.vario).toFixed(1)}`} m/s${g.warm > 0.3 ? ' · in a thermal: circle tight' : g.lift > 0.3 ? ' · ridge lift' : g.lift + g.warm < -0.3 ? ' · sinking air' : ''} · ${windWords(wind)}`;
+      s.words = `${US.mph(g.ground)} mph · ${US.feet(s.agl)} up · ${s.vario >= 0.05 ? '▲' : '▼'} ${US.climb(s.vario)}${g.warm > 0.3 ? ' · in a thermal: circle tight' : g.lift > 0.3 ? ' · ridge lift' : g.lift + g.warm < -0.3 ? ' · sinking air' : ''} · ${windWords(wind)}`;
       return g;
     },
     // Down, or put away: the wing folds and drops ahead of where you landed (tick; behind, the camera would come in through it), or is gone at once.

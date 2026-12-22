@@ -24,6 +24,7 @@ import { LOCALS } from './localbook.js';
 import * as repairs from './repairs.js';
 import { FIRST_DAY } from './firstday.js';
 import { prize } from './loot.js';
+import * as US from './units.js';
 
 const SHOP = WORKSHOPS.findIndex(w => w.kind === 'shop');
 const coop = WORKSHOPS[0], shop = WORKSHOPS[SHOP], mo = person('mo');
@@ -49,7 +50,8 @@ const more = (key, need, total) => (s, base) => {
 };
 
 // Done n more times on this map (awards.js ACTS ids).
-const act = (id, need = 1) => more(`d:${id}`, need);
+const act = (id, need = 1) => { const count = more(`d:${id}`, need), per = ACTS.find(a => a.id === id)?.per; return per ? (s, base) => ({ ...count(s, base), per }) : count; };
+const soFar = c => c && c.need > 1 ? ` ${Math.round(c.got * (c.per ?? 1))}/${Math.round(c.need * (c.per ?? 1))}` : '';
 
 // The passport's steps (locals.js): stamps from the locals of this island, counted from none, so any already in it count. The
 // marker is the local, or the lead, nearest the co-op that is still open.
@@ -219,7 +221,7 @@ const ISLAND_SIDE = !isle ? [] : [
     say: (pad, touch) => `If you fancy it, Walt's down by the water most days with a rod, and you've got that old Zebco on the bike. Stop by the water and ${B(pad, touch, 'tap Triangle', 'press Act', 'press Enter')}: Go fishing. Hold ${B(pad, touch, 'Cross', 'Cast', 'Space')} to load the rod and let go to cast. When ${B(pad, touch, 'Square', 'Set', 'R')} comes up big in the middle, press it. Reel while it rests, not while it runs.` },
   KENDAMA && anglers().length && { id: 'kendama', who: () => walt().name, after: 'parcels', goal: 'Land a kendama trick at the bench', where: () => KENDAMA, count: act('kendama'), pay: 2,
     say: (pad, touch) => `When they're not biting I play kendama on the bench up the bank. ${B(pad, touch, 'Triangle', 'Act', 'Enter')} there. One button tosses it, the stick turns the ken to catch: centred the big cup, back the spike.` },
-  fernLaunch() && { id: 'canoe', who: () => walt().name, after: 'parcels', goal: 'Paddle a canoe 200 m', where: () => fernLaunch(), count: act('boat', 200), pay: 3,
+  fernLaunch() && { id: 'canoe', who: () => walt().name, after: 'parcels', goal: 'Paddle a canoe 650 ft', where: () => fernLaunch(), count: act('boat', 198), pay: 3,
     say: (pad, touch) => `There's a canoe upside down on the bank of the pond. Free to anyone. ${B(pad, touch, 'Triangle', 'Act', 'Enter')} by it and the bike goes across the thwarts. Paddle with the stick, a sweep turns you, and you can fish from it too.` },
   anglers().length && { id: 'litter', who: () => walt().name, after: kiosk ? 'hidden' : 'parcels', goal: 'Pick up five bits of litter', count: more('litter', 5), pay: 3,
     say: `People leave cans and wrappers by the trails and it breaks my heart. Ride or walk over them slow and they're yours. Pick up five: a beer can's an empty to shoot at, too.` },
@@ -245,13 +247,13 @@ export const LAST = MAP_ID === 'tutorial' ? ISLAND_LAST : VISIT_STORY ? VISIT_LA
 // Challenges: one-off goals with a cap prize, on the Book tab. rec is state.records (the longest manual and so on),
 // ride is this ride's journal entry.
 export const CHALLENGES = [
-  { id: 'manual', name: 'Manual 30 m', pay: 5, test: (s, r) => r.manual >= 30 },
-  { id: 'wheelie', name: 'Wheelie 100 m', pay: 5, test: (s, r) => r.wheelie >= 100 },
-  { id: 'skid', name: 'Skid 30 m', pay: 3, test: (s, r) => r.skid >= 30 },
+  { id: 'manual', name: 'Manual 100 ft', pay: 5, test: (s, r) => r.manual >= 100 / US.FT },
+  { id: 'wheelie', name: 'Wheelie 300 ft', pay: 5, test: (s, r) => r.wheelie >= 300 / US.FT },
+  { id: 'skid', name: 'Skid 100 ft', pay: 3, test: (s, r) => r.skid >= 100 / US.FT },
   { id: 'air', name: 'Two seconds of air', pay: 5, test: (s, r) => r.air >= 2 },
-  { id: 'speed', name: '55 km/h with both wheels down', pay: 5, test: (s, r) => r.speed >= 55 },
-  { id: 'km', name: '20 km in one ride', pay: 8, test: (s, r, ride) => ride.km >= 20 },
-  { id: 'climb', name: '400 m climbed in one ride', pay: 8, test: (s, r, ride) => ride.climb >= 400 },
+  { id: 'speed', name: '35 mph with both wheels down', pay: 5, test: (s, r) => r.speed >= 35 * US.MI / 1000 },
+  { id: 'km', name: '12 miles in one ride', pay: 8, test: (s, r, ride) => ride.km >= 12 * US.MI / 1000 },
+  { id: 'climb', name: '1,300 ft climbed in one ride', pay: 8, test: (s, r, ride) => ride.climb >= 1300 / US.FT },
   { id: 'golds', name: 'Three sprints under par', pay: 6, test: s => s.golds.length >= 3 },
   { id: 'summits', name: 'Every summit', pay: 10, test: s => s.summits.length >= SUMMITS.length },
   { id: 'stashes', name: 'Twenty-five stashes', pay: 8, test: s => s.found.length >= Math.min(25, STASHES.length) },
@@ -273,7 +275,7 @@ export const CHALLENGES = [
 // ev is what main.js has seen since the lesson began: { stood (s), pumps, hops, stops, off, on }. say(pad) picks the buttons.
 // say(pad, touch): the words for a controller, for the on-screen buttons of a phone (touch.js), or for the keys.
 export const LESSONS = [
-  { id: 'ride', goal: 'Ride 100 m down the street', test: (s, ev, base) => (s.odo ?? 0) - base.odo >= 100,
+  { id: 'ride', goal: 'Ride 300 ft down the street', test: (s, ev, base) => (s.odo ?? 0) - base.odo >= 300 / US.FT,
     say: (pad, touch) => (touch ? 'Push the stick at the bottom left up to pedal, and to the side to steer.'
       : pad ? 'Cross (or the left stick pushed forward) pedals, the left stick steers.' : 'W pedals, A and D steer.') + ' The bike leans into a turn the way a real one does: ease it over.' },
   { id: 'stand', goal: 'Ride standing up for 4 seconds', test: (s, ev) => ev.stood >= 4,
@@ -282,7 +284,7 @@ export const LESSONS = [
     say: (pad, touch) => `Each tap of ${touch ? 'Pump' : pad ? 'Square' : 'Shift'} is one push of the legs into the bike. Tap it as you roll down into a dip and you gain speed for free; over a crest it costs you.` },
   { id: 'hop', goal: 'Hop twice', test: (s, ev) => ev.hops >= 2,
     say: (pad, touch) => `${touch ? 'Pump slid upward' : pad ? 'Circle' : 'Space'} hops: a tap for a small one, held for a big one. Hop over logs, roots and the smaller rocks.` },
-  { id: 'stop', goal: 'Get up to 15 km/h, then brake to a stop', test: (s, ev) => ev.stops >= 1,
+  { id: 'stop', goal: 'Get up to 10 mph, then brake to a stop', test: (s, ev) => ev.stops >= 1,
     say: (pad, touch) => `${touch ? 'Front and Rear are the brake levers: the higher your finger on one, the harder it pulls' : pad ? 'L2 is the front brake, R2 the rear' : 'S pulls both brakes; C is the front alone, X the rear'}. Pull the rear hard and it locks into a skid. Stopped, a foot goes down.` },
   { id: 'off', goal: 'Hop off the bike, then get back on', test: (s, ev) => ev.off && ev.on, pay: 3,
     say: (pad, touch) => `Stopped, ${touch ? 'Act' : pad ? 'a tap of Triangle' : 'Enter'} gets you off to walk about: your bag, the camera, a beer, a game. The same button does whatever is in front of you on foot, and ${touch ? 'Hop' : pad ? 'Cross' : 'Space'} jumps. Walk back to the bike and ${touch ? 'Act' : pad ? 'Triangle or Circle' : 'E or Enter'} gets you on.` },
@@ -324,7 +326,7 @@ export function current(s, at) {
   if (!step) return null;
   const c = step.count?.(s, st.base);
   const hint = step.hint?.(s, at);            // a passport step's goal is the lead or the local it is on now
-  return { ...step, goal: hint || step.goal, who: whoOf(step), n: st.step, progress: !hint && c && c.need > 1 ? ` ${c.got}/${c.need}` : '', target: step.where?.(s, at) ?? null };
+  return { ...step, goal: hint || step.goal, who: whoOf(step), n: st.step, progress: hint ? '' : soFar(c) || '', target: step.where?.(s, at) ?? null };
 }
 
 // Called a few times a second with the bike's position and this ride. Moves the story on and pays out, and returns
@@ -415,7 +417,7 @@ export function sideQuests(s) {
   if (!sd) return [];
   return sides(s).filter(q => sd.on[q.id] && !sd.done.includes(q.id)).map(q => {
     const c = q.count?.(s, fill(s, sd.on[q.id]));
-    return { id: `side:${q.id}`, group: 'Side quests', title: `${q.goal}${c && c.need > 1 ? ` ${c.got}/${c.need}` : ''}`, note: `${whoOf(q)} asked${q.pay ? ` · ${q.pay} caps` : ''}`, at: q.where?.(s) ?? null };
+    return { id: `side:${q.id}`, group: 'Side quests', title: `${q.goal}${soFar(c) || ''}`, note: `${whoOf(q)} asked${q.pay ? ` · ${q.pay} caps` : ''}`, at: q.where?.(s) ?? null };
   });
 }
 
