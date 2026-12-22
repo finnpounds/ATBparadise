@@ -10,6 +10,8 @@ import { pieceAt } from './fishing.js';
 // By map: { bridge: its name in places.bridges, kind, span: metres that move, at: how far along the bridge its
 // middle is (left out: halfway), stuck: 'open' | 'shut' (left out: it works), boat, boats: how many, crew: what they're called, after: what the skipper calls when it is repaired }. A map can bring its own as places.drawbridges. kind: 'lift' goes straight up
 // between two towers; 'swing' turns on a pier in the middle; 'bascule' is two leaves tipping up; 'dutch' one leaf under balance beams.
+// up: how far open one stuck open has stuck, 1 all the way (left out) or part of it, which stops the boats as well. A map's own may be a new bridge: its
+// ends a and b, w, and to: where its ends join the trails, with those bits' k and half (world.js, layCrossings). crank: where it is worked by hand.
 // id, story: a bridge that works in Explore, and in a story is stuck that way until the story says it is mended (`ask`).
 // Saves count the stuck ones by their place in this list: add new ones at its end.
 export const DRAWBRIDGES = {
@@ -39,9 +41,9 @@ const at = (D, u, v = 0) => { const s = Math.sin(D.br.heading), c = Math.cos(D.b
 export const along = at;
 
 export const DRAWS = [...world.DRAWBRIDGE_SPOTS, ...(DRAWBRIDGES[MAP_ID] ?? [])].flatMap(o => {
-  const br = world.BRIDGES.find(b => b.name === o.bridge);
+  const br = o.br ?? world.BRIDGES.find(b => b.name === o.bridge);
   if (!br) return [];
-  const mid = o.at ?? br.len / 2, D = { ...o, name: br.name, br, u0: mid - o.span / 2, u1: mid + o.span / 2, broken: !!o.stuck, stuck: o.stuck ?? null };
+  const mid = o.at ?? br.len / 2, D = { ...o, name: br.name, br, u0: mid - o.span / 2, u1: mid + o.span / 2, broken: !!o.stuck, stuck: o.stuck ?? null, up: o.up ?? 1 };
   D.gates = [D.u0 - GATE, D.u1 + GATE];
   // Where the boats go through: the middle, but beside the pier a swing bridge turns on.
   D.lane = o.kind === 'swing' ? mid + o.span * 0.29 : mid;
@@ -71,15 +73,17 @@ export function layDraws() {
     const end = D.reach[1] >= -D.reach[0] ? 1 : -1, gap = V.len * (1 + APART);
     D.dir = -end;
     D.fleet = Array.from({ length: D.boats ?? 1 }, (_, i) => ({ s: (end > 0 ? D.reach[1] : D.reach[0]) - end * i * gap, heading: Math.atan2(nx * -end, nz * -end), v: 0 }));
-    if (D.stuck === 'shut') D.fleet.forEach((b, i) => { b.s = end * (HOLD + i * gap); });   // the ones it keeps out, lying close by
     D.gap = gap;
+    if (D.stuck === 'shut' || (D.stuck && D.up < 1)) lieBy(D);
     D.benches = [benchBy(D, 0, -1), benchBy(D, D.br.len, 1)].filter(Boolean);
     Object.assign(D, { phase: 'rest', t: 40, rise: 0, gate: 0, trips: 0, shows: 0, quiet: 0 });
-    if (D.stuck === 'open') { D.rise = 1; D.gate = 1; }
+    if (D.stuck === 'open') { D.rise = D.up; D.gate = 1; }
     tell(D);
   }
   return DRAWS;
 }
+// The boats a stuck one keeps out, lying close by it on their own side.
+const lieBy = D => D.fleet.forEach((b, i) => { b.s = -D.dir * (HOLD + i * D.gap); });
 // A level, dry spot by an end of the bridge with room for a bench, off the trail: { x, z, a: facing the span }, or null.
 function benchBy(D, u, out) {
   for (let far = 3; far < 22; far += 1.5) for (let off = 3.5; off < 12; off += 1.5) for (const side of [1, -1]) {
@@ -108,7 +112,7 @@ function heed(out) {
     const works = !mended || mended(D.id) !== false;
     if (works === !D.stuck) return;
     if (works) freeDraw(i, D.told);
-    else { D.stuck = D.story; D.br.cut = D.stuck === 'open'; D.phase = 'rest'; D.rise = D.gate = D.br.cut ? 1 : 0; tell(D); }
+    else { D.stuck = D.story; D.br.cut = D.stuck === 'open'; D.phase = 'rest'; D.gate = D.br.cut ? 1 : 0; D.rise = D.br.cut ? D.up : 0; if (!D.br.cut || D.up < 1) lieBy(D); tell(D); }
     out?.push({ kind: works ? 'freed' : 'stuck', D });
   });
   for (const D of DRAWS) D.told = true;      // from here on, a change is one you are there for
@@ -122,7 +126,8 @@ export function freeDraw(i, now = false) {
   const was = D.stuck;
   D.stuck = null; D.br.cut = false;
   if (!laid) return;
-  if (now && was === 'open') { D.phase = 'closing'; D.t = 0; }
+  if (now && was === 'open' && D.up < 1) { D.phase = 'opening'; D.t = 0; for (const b of D.fleet) b.going = true; }   // the rest of the way up, for the boat it kept in
+  else if (now && was === 'open') { D.phase = 'closing'; D.t = 0; }
   else { D.phase = 'rest'; D.t = now ? 0 : 40; D.rise = D.gate = 0; }
   tell(D);
 }
@@ -197,7 +202,7 @@ export function stepDraws(dt, { bodies = [], you = null, hush = false } = {}) {
       for (const b of D.fleet) { b.going = false; b.v = 0; }
       if (D.stuck === 'open') D.phase = 'rest';
     }
-    if (D.stuck === 'open') { D.rise = D.gate = 1; }
+    if (D.stuck === 'open') { D.rise = D.up; D.gate = 1; }
     tell(D);
   }
   return out;

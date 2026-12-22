@@ -2756,7 +2756,8 @@ function drawRiders(dt) {
     if (!d) {
       if (built) return;
       built = true;
-      const g = new THREE.Group(), ride = fuse(buildBike(PRESETS[r.rig], { rider: !down, who: someone(i + 1), lite: true }));   // dressed from the same racks as you (apparel.js)
+      const g = new THREE.Group(), ride = (down ? still : fuse)(buildBike(PRESETS[r.rig], { rider: !down, who: someone(i + 1), lite: true }));   // dressed from the same racks as you (apparel.js); left standing, nothing on it moves
+      ride.matrixAutoUpdate = true;
       g.add(ride);
       let me = null;
       if (down) {
