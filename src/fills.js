@@ -9,9 +9,11 @@ import { addFills, SIGHTS } from './world.js';
 import { SNACKS, COFFEES, addTo } from './snacks.js';
 import { restock, LUBE_LASTS } from './economy.js';
 import { MAP_ID } from './maps.js';
+import { ISLAND_FILLS } from './islandfills.js';
 
 // jumps: [x, z, heading, length, height, kind, width]; berms: [side, height, x, z, x, z, ...]; the rest as addFills takes them.
 export const FILLS = {
+  ...ISLAND_FILLS,                                        // the story islands' (islandfills.js)
   fourwinds: {
     jumps: [
       [-454.1, -501.8, -0.706, 4.5, 0.42, "roll", 1],
@@ -188,7 +190,7 @@ export const FILLS = {
       { k: "balanced", n: "The Undecided Rock", x: 471.3, z: 896.6, a: 2.802, r: 16, size: 1.5, say: "Three hundred tons on a stalk of stone. It has leaned both ways in living memory and will not be drawn on which it prefers." },
       { k: "dino", n: "Brenda", x: -242.9, z: 791.3, a: 1.156, r: 15, size: 1.3, say: "A concrete brontosaurus, built to sell petrol on a road that was never finished. The pink was meant to be temporary." },
       { k: "saucer", n: "The Weather Balloon", x: 722.4, z: 807.5, a: -1.684, r: 15, size: 1.25, say: "The official word is weather balloon. Most weather balloons do without a ladder." },
-      { k: "drivein", n: "The Red Rock Drive-In", x: -50.1, z: 1194, a: -0.772, r: 15, size: 1.2, say: "One screen, no cars. Tonight and every night: the sunset, in colour, two showings if you climb the mesa after the first." },
+      { k: "redscreen", n: "The Red Rock Drive-In", x: -50.1, z: 1194, a: -0.772, r: 15, size: 1.2, say: "One screen, no cars. Tonight and every night: the sunset, in colour, two showings if you climb the mesa after the first." },
       { k: "tinaja", n: "The Lizard's Bath", x: -102.6, z: 721.6, a: -2.253, r: 10, say: "A pothole of old rain. The lizard on the rim was here first and does several press-ups to make the point." },
       { k: "arch", n: "The Letterbox", x: 596.6, z: 951.8, a: 1.799, r: 8, on: 1, w: 3.8, say: "A low arch over the trail, just wide enough for handlebars and good news." },
       { k: "tracks", n: "The Morning Commute", x: 611.6, z: 957.4, a: 2.681, r: 10, say: "Something with three toes walked across here when it was mud, in no hurry, and about a hundred and ninety million years later it still looks sure of the way." },

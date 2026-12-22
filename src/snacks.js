@@ -84,6 +84,11 @@ export const SNACKS = {
   bun:      { name: 'Cinnamon bun', bites: 4, legs: 0.35, fed: 360, color: 0xc98a4a, wrap: 0xf1eee6, shape: 'round', price: 0, wild: true },
   melon:    { name: 'Slice of watermelon', bites: 4, legs: 0.3, fed: 220, color: 0xe5485a, wrap: 0x3f7f3a, shape: 'slice', price: 0, wild: true },
   popsicle: { name: 'Cherry popsicle', bites: 4, legs: 0.3, fed: 150, color: 0xd7263d, wrap: 0xd7263d, shape: 'bar', price: 0, wild: true },
+  pie:      { name: 'Slice of huckleberry pie', bites: 5, legs: 0.45, fed: 480, color: 0x4b3a86, wrap: 0xd9a860, shape: 'slice', price: 0, wild: true },   // the islands' stalls (islandfills.js)
+  salmon:   { name: 'Smoked salmon strip', bites: 4, legs: 0.4, fed: 480, color: 0xe07a4a, wrap: 0xa9824f, shape: 'bar', price: 0, wild: true },
+  maple:    { name: 'Maple sugar candy', bites: 3, legs: 0.5, fed: 240, color: 0xc98a3c, wrap: 0xf1eee6, shape: 'bar', price: 0, wild: true },
+  focaccia: { name: 'Schiacciata with ham', bites: 6, legs: 0.5, fed: 540, color: 0xd9a860, wrap: 0xf1eee6, shape: 'slice', price: 0, wild: true },
+  shortbread: { name: 'Shortbread', bites: 3, legs: 0.35, fed: 300, color: 0xd9c08a, wrap: 0x2f4a78, shape: 'bar', price: 0, wild: true },
   // Camp food (Finn, 2026-12-20: "Put the camp stove out, cook food, make coffee"): kept apart in `pantry.meal`, cooked on the
   // stove sat down (cook), then eaten from the pot in bites like a snack: a meal's worth of legs and fed.
   ramen:    { name: 'Top Ramen', bites: 6, legs: 0.5, fed: 600, color: 0xe9c46a, wrap: 0x9aa0a6, shape: 'pot', price: 1, meal: true, cook: 8 },
@@ -105,6 +110,7 @@ export const COFFEES = {
   coldbrew: { name: 'Cold brew', sips: 5, kick: 1.2, cup: 'can', color: 0x1e3a5f, band: 0xd4a373, price: 4 },
   stove:    { name: 'Stove coffee', sips: 6, kick: 1.25, cup: 'mug', color: 0xe8e2d4, band: 0x3b2414, price: 0, brewed: true },   // a pot of beans, brewed sat down
   hotcan:   { name: 'Hot coffee in a can', sips: 5, kick: 1.1, cup: 'can', color: 0x4a2a18, band: 0xe9d8a6, price: 0, wild: true },   // from the vending machine on Momiji Lane (fills.js)
+  espresso: { name: 'Espresso at the roadside bar', sips: 2, kick: 1.2, cup: 'mug', color: 0xf1eee6, band: 0x7a2f2a, price: 0, wild: true },
 };
 export const BREW_TIME = 15;                              // seconds a pot of coffee takes on the stove, sat down
 

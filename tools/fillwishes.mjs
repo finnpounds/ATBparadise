@@ -110,7 +110,7 @@ export const MORE = { west: [
   { t: 'Desert Varnish', m: 190, w: 'sight', k: 'balanced', bare: 1, tall: 1, reach: 130, room: 4, size: 1.5, r: 16, n: 'The Undecided Rock', say: 'Three hundred tons on a stalk of stone. It has leaned both ways in living memory and will not be drawn on which it prefers.' },
   { t: 'Lizard Line', m: 220, w: 'sight', k: 'dino', bare: 1, tall: 1, reach: 150, room: 3.4, size: 1.3, r: 15, n: 'Brenda', say: 'A concrete brontosaurus, built to sell petrol on a road that was never finished. The pink was meant to be temporary.' },
   { t: 'Moonwalk', m: 270, w: 'sight', k: 'saucer', bare: 1, tall: 1, reach: 180, room: 4, size: 1.25, r: 15, n: 'The Weather Balloon', say: 'The official word is weather balloon. Most weather balloons do without a ladder.' },
-  { t: 'Sidewinder', m: 300, w: 'sight', k: 'drivein', bare: 1, tall: 1, reach: 200, room: 4, size: 1.2, r: 15, n: 'The Red Rock Drive-In', say: 'One screen, no cars. Tonight and every night: the sunset, in colour, two showings if you climb the mesa after the first.' },
+  { t: 'Sidewinder', m: 300, w: 'sight', k: 'redscreen', bare: 1, tall: 1, reach: 200, room: 4, size: 1.2, r: 15, n: 'The Red Rock Drive-In', say: 'One screen, no cars. Tonight and every night: the sunset, in colour, two showings if you climb the mesa after the first.' },
   // Lizard Line
   { t: 'Lizard Line', m: 70, w: 'waves', n: 4 },
   { t: 'Lizard Line', m: 140, w: 'berm' },

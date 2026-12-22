@@ -3,12 +3,13 @@
 // material. Looks only: nothing here is solid. `ground(x, z)` is the land's height; a sight sits on the ground at its
 // middle, and a gate's posts each stand on the ground where they are.
 import * as THREE from 'three';
+import { islandKinds } from './islandSights.js';
 
 const RED = 0xc8372d, INK = 0x26221f, STONE = 0x8d8d86, MOSS = 0x6f7f5c, SAND = 0xc46a3c, SAND2 = 0xa9532e, WOOD = 0x6b4a2f, OLD = 0x4a3b2c,
   WHITE = 0xf1eee6, BRONZE = 0x5c7a66, GRANITE = 0x9a958c, COPPER = 0x4f8f7a, WATER = 0x5aa6c8, GLASS = 0xffe9a0, RUST = 0x2b2b2e;
 
 // Big enough to spot from a hilltop and ride to: drawn as far as the land is (farland.js), not only near by.
-const FAR = new Set(['mill', 'balloon', 'bigwheel', 'dome', 'sungate', 'lighthouse', 'windpump', 'firetower', 'stonetower', 'skijump', 'wreck', 'seastack', 'broch', 'balanced', 'dino', 'saucer', 'drivein']);
+const FAR = new Set(['mill', 'balloon', 'bigwheel', 'dome', 'sungate', 'lighthouse', 'windpump', 'firetower', 'stonetower', 'skijump', 'wreck', 'seastack', 'broch', 'balanced', 'dino', 'saucer', 'redscreen']);
 
 export function buildSights(SIGHTS, ground) {
   const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
@@ -237,7 +238,7 @@ export function buildSights(SIGHTS, ground) {
       },
       windpump() {                                                 // a lattice tower, a fan of blades and a tail, by a stock tank
         const h = 7.5;
-        for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) add(cyl(0.035, 0.045, h + 0.2, 4), RUST, sx * 0.45, h / 2 + drop(sx * 0.9, sz * 0.9) / 2, sz * 0.45, [sz * 0.12, 0, -sx * 0.12]);
+        for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) add(cyl(0.035, 0.045, h + 0.2, 4), RUST, sx * 0.45, h / 2 + drop(sx * 0.9, sz * 0.9) / 2, sz * 0.45, [-sz * 0.12, 0, sx * 0.12]);
         for (const y of [1.8, 3.6, 5.4]) { const w = 1.8 * (1 - y / h) + 0.12; add(box(w, 0.04, 0.04), RUST, 0, y, w / 2); add(box(w, 0.04, 0.04), RUST, 0, y, -w / 2); add(box(0.04, 0.04, w), RUST, w / 2, y, 0); add(box(0.04, 0.04, w), RUST, -w / 2, y, 0); }
         for (let k = 0; k < 12; k++) add(box(0.22, 1.0, 0.02), 0xb9bcc0, Math.sin(k * 0.5236) * 0.75, h + 0.2 + Math.cos(k * 0.5236) * 0.75, 0.35, [0, 0.35, -k * 0.5236]);
         add(box(0.05, 0.05, 1.5), RUST, 0, h + 0.2, -0.5); add(box(0.03, 0.6, 0.8), 0xb9bcc0, 0, h + 0.2, -1.45);
@@ -634,7 +635,7 @@ export function buildSights(SIGHTS, ground) {
         for (let i = 0; i < 9; i++) { const a = -2.4 + i * 0.32 + dice() * 0.1, r = 3.6 + dice() * 0.8, x = Math.cos(a) * r, z = Math.sin(a) * r; add(lump(0.35 + dice() * 0.45), i % 2 ? SAND : SAND2, x, drop(x, z) + 0.15, z, [dice() * 3, dice() * 3, 0]); }
         for (const x of [-0.25, 0.25]) add(cyl(0.03, 0.03, 2.2, 5), 0xd9dcdf, 1.2 + x, 0.75, 4.05, [-0.5, 0, 0]); for (let i = 0; i < 5; i++) add(box(0.5, 0.04, 0.05), 0xd9dcdf, 1.2, 0.1 + i * 0.36, 4.35 - i * 0.2);
       },
-      drivein() {                                                  // a drive-in's screen on its timber frame, three speaker posts and a row of folding chairs before it
+      redscreen() {                                                  // a drive-in's screen on its timber frame, three speaker posts and a row of folding chairs before it
         add(box(9, 4.8, 0.2), 0xf6f3ea, 0, 4.9, -1.2); add(box(9.4, 0.22, 0.3), 0x3f6f7a, 0, 7.4, -1.2); add(box(9.4, 0.22, 0.3), 0x3f6f7a, 0, 2.42, -1.2);
         for (const x of [-4, -1.4, 1.4, 4]) { const g = drop(x, -1.4), h = 7.2 - g; add(box(0.24, h, 0.24), WOOD, x, g + h / 2, -1.45); const k = drop(x, -3.6); add(box(0.16, 6.4, 0.16), OLD, x, 2.7 + k / 2, -2.6, [0.4, 0, 0]); }
         for (const [w, x, c] of [[1.4, -3.4, 0xe0533a], [1.4, -1.7, 0xf0b13a], [1.4, 0, 0xe0533a], [1.4, 1.7, 0xf0b13a], [1.4, 3.4, 0xe0533a]]) add(box(w, 0.75, 0.14), c, x, 7.95, -1.2);
@@ -666,7 +667,7 @@ export function buildSights(SIGHTS, ground) {
         }
       },
     };
-    (kinds[s.k] || kinds.cairn)();
+    (kinds[s.k] || islandKinds({ add, box, cyl, lump, drop, dice, s })[s.k] || kinds.cairn)();
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     const mesh = new THREE.Mesh(geo, material);
