@@ -1872,12 +1872,13 @@ const FRAMELOOK = {
   'rocky-mountain-blizzard-92': { scheme: 'splatter', second: 0xf2f2f2 }, 'kona-explosif-93': { scheme: 'splatter', second: 0xe8e0c0 },
   'gary-fisher-hoo-koo-e-koo-92': { scheme: 'fade', second: 0x1a1a1e },
   // The Crumbworks Chunk, from the photos in Bikepacking.com's review (2024-11): raw fillet-brazed steel, the brass showing as
-  // a bright edge round each fillet; a step-through top tube bowed up from the head tube, meeting the seat tube 59% of the way
-  // up and running on past it as a pair of curved stays that join the seat stays a third of the way up from the dropouts; an
-  // arched seat-stay bridge; a fork whose blades sweep forward in one curve; a brass head badge; flat-mount calipers, the rear
+  // a bright edge round each fillet; a step-through top tube that swoops down from the head tube and levels off to meet the seat tube
+  // 60% of the way up, running on past it in the same line as a pair of thin stays that turn down into the seat stays a third of the
+  // way up from the dropouts (measured off side-on photos of three, 2026-12-22); slim tubes; CHUNK small in gold up by the head tube; an
+  // arched seat-stay bridge; a fork whose blades, their tops capped off beside a plain crown, sweep forward in one curve; a brass head badge; flat-mount calipers, the rear
   // on the chain stay; bosses: two sets on the down tube, one under the top tube, three on each fork blade.
   'omnium-cargo': { drop: 0.09 }, 'omnium-mini-max': { drop: 0.09 },   // drop: how far down its tall head tube the top tube meets it (m)
-  'crumbworks-chunk': { joins: 'fillet', edge: 0xc9a24a, step: 0.59, lowStays: 0.33, arch: true, sweptFork: true, badge: 0xc9a24a,
+  'crumbworks-chunk': { joins: 'fillet', edge: 0xc9a24a, step: 0.6, lowStays: 0.33, slim: 0.88, words: ['CHUNK'], wordsAt: 0.77, ink: 0xd9ab3e, arch: true, sweptFork: true, badge: 0xc9a24a,
     caliper: 'chainstay', bosses: { down: 2, top: 1, fork: 3 } },
 };
 export function frameLook(f) {

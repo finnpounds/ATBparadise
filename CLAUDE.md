@@ -956,6 +956,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   chain against every tyre and rim each frame allows. The chain on the bike you ride is drawn link by link (`fineLinks`, about 7,000 more triangles); every `lite` bike keeps
   the plain bars. Chainrings have pointed teeth, tabs out to the bolts and, direct-mount ones, five openings; arms are waisted; front derailleur cages follow the ring; the
   sidewall lettering lies on the casing.
+- The Crumbworks Chunk's swoop (Finn, 2026-12-22, with two photos of real ones: "swoop on the tubes"). Looks only. Its top tube was bowed up; it sags: steep off the head tube, nearly level by the seat tube, and on past it in the
+  same line as two thin stays down into the seat stays. A frame with `step` in FRAMELOOK is drawn so, the framebuilder's Step-through too; check.mjs keeps those stays off the widest tyre the frame takes. `slim` thins a frame's
+  drawn tubes, `wordsAt` and `ink` place and colour its name (CHUNK, small, gold), and a fillet frame with a `sweptFork` has its blades' tops capped off beside a plain crown. By eye and measured off photos.
 - The Rivendell Atlantis (Finn, 2026-12-22: "definitely add the Rivendell Atlantis and consider the frame geometry in the same way" as the Gus): the one sold now is
   `rivendell-atlantis-650b`, a new `late` frame (53 cm, numbers from Rivendell's own November 2026 chart, looks from its photos). The older 26" one keeps its id, `rivendell-atlantis`,
   so saves and stashes hold. Both wear `ATLANTIS` (partMesh.js): the classic greenish blue, cream head tube and seat-tube `band`, `windows` (cream triangles in the head lugs, a cream crown
