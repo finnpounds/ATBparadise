@@ -1906,13 +1906,15 @@ export function rotor(part, M) {
 
 // A disc caliper astride a rotor of radius R, on the side dir points (a unit Vector3 in the y-z plane, from
 // the axle out to where the caliper sits). Origin on the axle in the rotor's plane; the frame side is -x.
-// Hydraulic calipers have round piston caps and a hose fitting; cable ones an arm and barrel adjuster.
-export function discCaliper(part, M, { R = 0.08, dir = v(0, 0.5, -0.87), cap = null, out = null } = {}) {
+// Hydraulic calipers have round piston caps and a hose fitting; cable ones an arm and barrel adjuster. below: the line comes to it
+// along the chain stay, from in front. out, if given, gets where the line goes in (out.stop) and the way it goes in (out.into).
+export function discCaliper(part, M, { R = 0.08, dir = v(0, 0.5, -0.87), cap = null, out = null, below = false } = {}) {
   const g = new THREE.Group(), c = M(part.color ?? 0x2a2a2e), dark = M(BLACK), steel = M(STEEL);
   const k = new THREE.Group();
   k.rotation.x = Math.atan2(dir.z, dir.y);       // local y runs out along dir, z along the rotor's edge
   g.add(k);
   const y = R - 0.007, low = part.caliper === 'flat';
+  const ends = (stop, into) => { if (out) { out.stop = stop.applyEuler(k.rotation); out.into = into.applyEuler(k.rotation).normalize(); } };
   // Two forged halves bolted together over the rotor: long, waisted, swelling round the pistons.
   const half = [[-0.027, -0.005], [-0.021, -0.0125], [-0.008, -0.0135], [0.008, -0.0135], [0.021, -0.0125], [0.027, -0.005], [0.0265, 0.008], [0.019, 0.0135], [0.007, 0.0125], [-0.007, 0.0125], [-0.019, 0.0135], [-0.0265, 0.008]];
   for (const e of [-1, 1]) {
@@ -1932,10 +1934,12 @@ export function discCaliper(part, M, { R = 0.08, dir = v(0, 0.5, -0.87), cap = n
     for (const z of [-0.012, 0.012]) { discX(k, c, 0.0085, 0.004, 0.015, y - 0.002, z, 14); discX(k, dark, 0.0038, 0.0008, 0.0172, y - 0.002, z, 6); }   // piston caps
     discX(k, steel, 0.0035, 0.008, 0.006, y + 0.02, 0.016, 6);                              // hose fitting and bleed nipple
     discX(k, steel, 0.0022, 0.006, 0.006, y + 0.02, -0.016, 6);
+    if (below) { rod(k, steel, 0.0032, v(0.006, y + 0.02, 0.016), v(0.006, y + 0.029, 0.027), 8); ends(v(0.006, y + 0.029, 0.027), v(0, -0.63, -0.77)); }
   } else if (pid(part) === 'paul-klamper') {
     // Paul's own photos: a round housing with a big scalloped dial on its face (it sets the pads), the lever arm turning on a domed
-    // bolt in its middle, and a second arm that holds the cable's barrel. e: which way round, so the barrel looks up at the cable.
-    const e = dir.z < 0 ? -1 : 1, o = [y - 0.001, e * 0.001], at = (x, up, z) => v(x, y + up, e * z), arm = pts => strap(pts.map(([z, up, r]) => [e * z, y + up, r]));
+    // bolt in its middle, and a second arm that holds the cable's barrel. e: which way round, so the barrel looks up at the cable, or down
+    // the chain stay where it comes from below.
+    const e = dir.z < 0 || below ? -1 : 1, o = [y - 0.001, e * 0.001], at = (x, up, z) => v(x, y + up, e * z), arm = pts => strap(pts.map(([z, up, r]) => [e * z, y + up, r]));
     turned(k, c, [[0.011, 0.0165], [0.0165, 0.0165], [0.0178, 0.0152], [0.0178, 0]], [0, ...o], 26);
     const n = FINE ? 72 : 24, dial = Array.from({ length: n }, (_, i) => { const q = i / n * Math.PI * 2, r = 0.0148 - 0.0011 * Math.max(0, Math.cos(q * 12)); return [o[1] + Math.cos(q) * r, o[0] + Math.sin(q) * r]; });
     cast(k, M(0xd8652a), dial, 0.0178, 0.0226, 0.0008);
@@ -1947,11 +1951,12 @@ export function discCaliper(part, M, { R = 0.08, dir = v(0, 0.5, -0.87), cap = n
     turned(k, steel, [[0.0272, 0.0062], [0.0288, 0.0058], [0.0302, 0.0042], [0.0308, 0]], [0, ...o], 16);
     discX(k, steel, 0.0036, 0.011, 0.024, y + 0.022, e * 0.028, 6);
     if (cap != null) wireTail(k, M(0x55585e), M(cap), [at(0.0205, 0.022, 0.028), at(0.021, 0.023, 0.035), at(0.021, 0.021, 0.041)]);
-    if (out) out.stop = at(0.0175, 0.0277, -0.035).applyEuler(k.rotation);
+    ends(at(0.0175, 0.0277, -0.035), v(0, -0.21, e * 0.98));
   } else {
     discX(k, dark, 0.009, 0.006, 0.017, y, -0.006, 12);                                      // the pad adjust dial
     bar(k, c, 0.008, 0.004, v(0.016, y + 0.004, 0.008), v(0.017, y + 0.022, 0.028));          // cable arm
-    rod(k, steel, 0.003, v(0.012, y + 0.012, 0.026), v(0.012, y + 0.014, 0.04), 6);           // barrel adjuster
+    if (below) { rod(k, steel, 0.003, v(0.012, y + 0.012, 0.024), v(0.012, y + 0.021, 0.035), 6); ends(v(0.012, y + 0.021, 0.035), v(0, -0.63, -0.77)); }
+    else rod(k, steel, 0.003, v(0.012, y + 0.012, 0.026), v(0.012, y + 0.014, 0.04), 6);      // barrel adjuster
     if (cap != null) wireTail(k, M(0x55585e), M(cap), [v(0.018, y + 0.022, 0.028), v(0.02, y + 0.03, 0.02), v(0.021, y + 0.036, 0.008)]);   // the wire's tail out of the arm's clamp
   }
   // The mount on the frame side: a post-mount adapter, or IS tabs, or bolts up through a flat mount.
@@ -2116,39 +2121,67 @@ export function headset(part, M, { top, bottom, up, r = 0.021, threaded = true, 
 // the bar clamp at `clamp`. A quill dives down into the steerer to the headset at `head` and has a
 // small round clamp; a threadless stem wraps the steerer, which stands up through it with spacers
 // and a top cap, and holds the bar with a bolted faceplate, bigger for a 31.8 mm bar.
+// A quill's make: forged (Nitto, Cinelli, Kalloy: one polished piece), tube (Velo Orange) or, the rest, welded, as 90s
+// mountain bike stems were. bolts: at a quill's bar clamp; window: a threadless stem's
+// faceplate is open in the middle. By eye from photos, the threadless ones' plates from memory.
+const STEM = {
+  'kalloy-quill': { make: 'forged' }, 'kalloy-quill-1': { make: 'forged' }, 'nitto-technomic': { make: 'forged' }, 'nitto-technomic-26': { make: 'forged' },
+  'nitto-dirt-drop': { make: 'forged' }, 'velo-orange-quill-31': { make: 'tube' }, 'syncros-cattle-prod': { bolts: 2 }, 'answer-atac': { hanger: true },
+  'salsa-moto': { cap: 0xd4a73a }, 'ritchey-4-axis': { window: true }, 'salsa-guide': { window: true },
+};
 export function stem(part, M, { top = v(0, 0, 0), clamp = v(0, 0.02, 0.1), axis = UP, head = v(0, -0.06, 0), headset = false } = {}) {
   const g = new THREE.Group(), c = M(part.color ?? SILVER), steel = M(STEEL), dark = M(BLACK);
   const barR = part.clamp / 2000 + 0.004;
   const out = clamp.clone().sub(top).normalize();
-  // Looks from photos (Kalloy AS-007, Syncros Cattle Prod, Answer A-TAC, Thomson Elite X4): a quill
-  // stem is a fat boss over a bright quill, a broad squared extension and a clamp pinched by a bolt
-  // underneath; a threadless stem has a split steerer clamp with two pinch bolts at the back and a
+  // Looks from photos: a quill by its make (STEM, above) with a clamp pinched by a bolt underneath; a threadless stem has a split steerer clamp with two pinch bolts at the back and a
   // faceplate with two or four bolts.
   const at = (p, ...ds) => { const q = p.clone(); for (let i = 0; i < ds.length; i += 2) q.addScaledVector(ds[i], ds[i + 1]); return q; };
   const side = v(1, 0, 0), down = side.clone().cross(out).normalize();       // down: under the extension
   const bolt = (p, d, r = 0.0032) => { rod(g, steel, r, p, at(p, d, 0.003), 6); rod(g, dark, r * 0.5, at(p, d, 0.0028), at(p, d, 0.0032), 6); };
   if (part.kind === 'quill') {
-    const shaft = M(SILVER);
-    rod(g, shaft, 0.0105, head, at(top, axis, -0.012), 10);                                         // the quill, down into the steerer
-    rod(g, shaft, 0.0105, at(head, axis, -0.01), head, 10);                                          // the wedge below it
+    const { make = 'welded', bolts = 1, cap, hanger } = STEM[pid(part)] ?? {}, forged = make === 'forged', q = part.steerer === 1 ? 0.0111 : 0.0127;   // the quill's radius: 22.2 or 25.4 mm
+    const neck = at(clamp, out, -barR * 0.8), e = t => top.clone().lerp(neck, t), m = forged || make === 'tube' ? c : M(SILVER);
+    rod(g, m, q, at(head, axis, -0.01), at(top, axis, -0.012), 14);                                  // the quill, down into the steerer
     if (!headset) rod(g, steel, 0.017, head, at(head, axis, 0.012), 12);                            // headset locknut (the bike draws its own headset)
-    turned(g, c, [[-0.019, 0.0095], [-0.019, 0.0128], [-0.0175, 0.014], [0.0035, 0.0142], [0.0068, 0.0128], [0.0085, 0.0095], [0.0085, 0]], [top.x, top.y, top.z], 18).quaternion.setFromUnitVectors(v(1, 0, 0), axis);                             // the boss on top of the quill
-    rod(g, dark, 0.007, at(top, axis, 0.008), at(top, axis, 0.0095), 8);                            // the expander bolt's recess
-    rod(g, steel, 0.0035, at(top, axis, 0.007), at(top, axis, 0.0098), 6);
-    const neck = at(clamp, out, -barR * 0.8);
+    const lid = d => { rod(g, dark, 0.0062, at(top, axis, d - 0.001), at(top, axis, d + 0.0004), 12); rod(g, steel, 0.0036, at(top, axis, d - 0.001), at(top, axis, d + 0.0008), 6); };   // the expander bolt in its recess
+    const boss = (prof, col = c) => turned(g, col, prof, [top.x, top.y, top.z], 18).quaternion.setFromUnitVectors(v(1, 0, 0), axis);
     if (part.drilled) {                     // drillium: the extension with a row of holes right through it, side to side
+      boss([[-0.05, q - 0.0004], [-0.022, q + 0.0011], [0.0055, q + 0.0014], [0.0105, q + 0.0002], [0.012, q - 0.0028], [0.012, 0]]); lid(0.012);
       const d = neck.clone().sub(top), u = d.clone().normalize(), w = down.clone(), n = 5, P = (t, k) => { const q = at(top, d, t, w, k); return [q.z, q.y]; };
-      plateYZ(g, c, [P(0, -0.0105), P(1, -0.0095), P(1, 0.0095), P(0, 0.0105)], 0, 0.017, Array.from({ length: n }, (_, i) => { const t = 0.27 + i * 0.6 / (n - 1); return [...P(t, 0), 0.0058 - 0.001 * t, 0.0058 - 0.001 * t, 0]; }));
-    } else {                                                                                               // the extension: forged, deep where it leaves the quill, slimming out to the clamp
-      const e = t => top.clone().lerp(neck, t);
-      loft(g, c, [[at(e(0), axis, -0.004), 0.0215, 0.029], [at(e(0.22), axis, -0.003), 0.0195, 0.026], [at(e(0.5), axis, -0.0015), 0.0175, 0.0225], [at(e(0.8), axis, -0.0005), 0.0175, 0.0205], [e(1.12), 0.022, 0.021]], side, 2.7, 18);
+      plateYZ(g, c, [P(0, -0.0118), P(1, -0.0098), P(1, 0.0098), P(0, 0.0118)], 0, 0.017, Array.from({ length: n }, (_, i) => { const t = 0.27 + i * 0.6 / (n - 1); return [...P(t, 0), 0.0058 - 0.001 * t, 0.0058 - 0.001 * t, 0]; }));
+    } else if (forged) {                    // forged and polished in one piece: the quill runs up into a rounded corner, the extension slims toward the clamp
+      boss([[-0.05, q - 0.0004], [-0.022, q + 0.0011], [0.0055, q + 0.0014], [0.0105, q + 0.0002], [0.012, q - 0.0028], [0.012, 0]]); lid(0.012);
+      const dip = part.rise > 20 ? 0.011 : 0;   // a steep one leaves the quill lower down, clear of the bolt
+      loft(g, c, [[at(top, axis, -0.0035 - dip), 0.0225, 0.03 - dip], [at(top, out, 0.017, axis, -0.0022 - dip * 0.6), 0.0205, 0.0255 - dip * 0.3], [at(top, out, 0.03, axis, -0.0008 - dip * 0.2), 0.0185, 0.0212], [e(0.55), 0.0168, 0.0178], [e(0.82), 0.0172, 0.0172], [e(1.1), 0.022, 0.019]], side, 2.2, 18);
+    } else if (make === 'tube') {           // one straight tube laid across the top of the quill and cut off square behind it, the bolt standing on top
+      rod(g, c, 0.0145, at(top, out, -0.024), at(neck, out, 0.004), 20);
+      rod(g, dark, 0.0118, at(top, out, -0.0246), at(top, out, -0.0238), 16);
+      rod(g, c, 0.0062, at(top, axis, 0.012), at(top, axis, 0.0205), 14); rod(g, dark, 0.0032, at(top, axis, 0.0202), at(top, axis, 0.0208), 6);
+      rod(g, c, q + 0.0012, at(top, axis, -0.021), at(top, axis, -0.01), 16);
+    } else {                                // welded: an upright tube, the extension's bigger tube butted to it with a bead of weld, and a cap on top
+      const rb = 0.0156, H = 0.0182;
+      boss([[-0.0235, q], [-0.0235, rb - 0.0008], [-0.0225, rb], [0.0185, rb], [0.0195, rb - 0.0008], [0.0195, 0]]);
+      if (cap) boss([[0.0195, rb + 0.0004], [0.0215, rb + 0.0004], [0.0232, rb - 0.002], [0.0236, 0]], M(cap));
+      lid(cap ? 0.0236 : 0.0195);
+      loft(g, c, [[e(0.04), 0.0285, 2 * H], [e(0.3), 0.029, 2 * H - 0.0015], [e(0.7), 0.0295, 0.0325], [e(1.06), 0.03, 0.031]], side, 2.1, 18);
+      if (FINE) {                           // the weld, where the one tube meets the other
+        const ring = Array.from({ length: 28 }, (_, i) => { const a = i / 28 * Math.PI * 2, x = 0.0143 * Math.cos(a); return at(top, side, x, down, H * Math.sin(a), out, Math.sqrt(rb * rb - x * x) + 0.0004); });
+        put(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ring, true), 56, 0.0015, 6, true), c);
+      }
+      if (hanger) {                         // the front brake cable's guide under the extension
+        const p = at(e(0.33), down, H - 0.002);
+        put(g, new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(p, at(p, out, -0.004, down, 0.013), at(p, out, 0.009, down, 0.021)), 10, 0.0031, 8), c);
+      }
     }
-    turned(g, c, [[-0.0175, barR - 0.004], [-0.0175, barR + 0.0008], [-0.0158, barR + 0.002], [0.0158, barR + 0.002], [0.0175, barR + 0.0008], [0.0175, barR - 0.004]], [clamp.x, clamp.y, clamp.z], 18);   // bar clamp
-    const ear = at(clamp, down, barR + 0.004, out, 0.003);
-    const lug = box(g, c, [0.0145, 0.0125, 0.0135], [ear.x, ear.y, ear.z]), slit = at(ear, out, 0.0012);                     // the pinch ears, split between
-    lug.quaternion.setFromUnitVectors(v(0, 0, 1), out);
-    box(g, dark, [0.0149, 0.0129, 0.0012], [slit.x, slit.y + 0.0006, slit.z]).quaternion.copy(lug.quaternion);
-    bolt(at(ear, out, 0.0068), out, 0.0038);                                                         // and their bolt
+    const W = bolts > 1 ? 0.019 : 0.0175;                                                             // bar clamp
+    turned(g, c, [[-W, barR - 0.004], [-W, barR + 0.0008], [-W + 0.0017, barR + 0.002], [W - 0.0017, barR + 0.002], [W, barR + 0.0008], [W, barR - 0.004]], [clamp.x, clamp.y, clamp.z], 18);
+    for (const x of bolts > 1 ? [-0.0105, 0.0105] : [0]) {                                             // the pinch ears under it, split between, and their bolt
+      const ear = at(clamp, down, barR + 0.0045, side, x), r = bolts > 1 ? 0.0056 : 0.0062;
+      rod(g, c, r, at(ear, out, -0.0085), at(ear, out, -0.0007), 14); rod(g, c, r, at(ear, out, 0.0007), at(ear, out, 0.0075), 14);
+      const root = box(g, c, [r * 1.9, 0.007, 0.0145], [0, 0, 0]); root.position.copy(at(ear, down, -0.0045, out, -0.0008)); root.quaternion.setFromUnitVectors(v(0, 0, 1), out);
+      const slit = at(ear, down, -0.0042); box(g, dark, [r * 1.92, 0.0072, 0.0013], [slit.x, slit.y, slit.z]).quaternion.copy(root.quaternion);
+      bolt(at(ear, out, 0.0068), out, 0.0036);
+    }
   } else {
     const h = 0.04, big = part.clamp > 30;
     rod(g, steel, 0.0145, head, top.clone().addScaledVector(axis, h / 2 + 0.006), 12);              // the steerer, up through the stem
@@ -2156,25 +2189,27 @@ export function stem(part, M, { top = v(0, 0, 0), clamp = v(0, 0.02, 0.1), axis 
     rod(g, c, 0.019, top.clone().addScaledVector(axis, -h / 2), top.clone().addScaledVector(axis, h / 2), 14);   // the clamp round the steerer
     rod(g, dark, 0.016, top.clone().addScaledVector(axis, h / 2), top.clone().addScaledVector(axis, h / 2 + 0.006), 12);   // top cap
     rod(g, steel, 0.004, at(top, axis, h / 2 + 0.005), at(top, axis, h / 2 + 0.0075), 6);           // its bolt
-    const back = at(top, out, -0.019);
-    box(g, dark, [0.0015, h * 0.98, 0.006], [back.x, back.y, back.z]);                               // the split at the back
-    for (const k of [-1, 1]) for (const e of [-1, 1]) bolt(at(back, axis, k * h * 0.25, side, e * 0.006, out, 0.003), side.clone().multiplyScalar(e), 0.003);   // pinch bolts
+    const aft = side.clone().cross(axis).normalize(); if (aft.dot(out) > 0) aft.negate();            // straight back, square to the steerer
+    const back = at(top, aft, 0.019), lean = new THREE.Quaternion().setFromUnitVectors(UP, axis);
+    for (const e of [-1, 1]) box(g, c, [0.0085, h * 0.94, 0.009], [e * 0.0052, back.y, back.z]).quaternion.copy(lean);   // the two lips, split between
+    box(g, dark, [0.0019, h * 0.9, 0.0088], [0, back.y, back.z]).quaternion.copy(lean);
+    for (const k of [-1, 1]) for (const e of [-1, 1]) bolt(at(back, axis, k * h * 0.25, side, e * 0.0088, aft, 0.0005), side.clone().multiplyScalar(e), 0.003);   // pinch bolts
     const neck = clamp.clone().addScaledVector(out, -barR);
     const e = t => top.clone().lerp(neck, t), H = big ? 0.033 : 0.028;                               // the extension
     loft(g, c, [[e(0.1), 0.029, 0.036], [e(0.35), 0.0265, H], [e(0.7), 0.0265, H], [e(1.02), 0.033, H + 0.002]], side, 3.4, 18);
     // The bar clamp: the stem's own half behind the bar, a separate faceplate in front with a gap above and below.
-    const W = big ? 0.046 : 0.038, R = barR + 0.0025, seat = new THREE.Quaternion().setFromUnitVectors(v(0, 0, 1), out), hug = (a0, a1, r0, r1, w) => {
+    const W = big ? 0.046 : 0.038, R = barR + 0.0025, seat = new THREE.Quaternion().setFromUnitVectors(v(0, 0, 1), out), hug = (a0, a1, r0, r1, w, x = 0) => {
       const q = [], n = FINE ? 14 : 6;
       for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; q.push(new THREE.Vector2(Math.cos(a) * r1, Math.sin(a) * r1)); }
       for (let i = n; i >= 0; i--) { const a = a0 + (a1 - a0) * i / n; q.push(new THREE.Vector2(Math.cos(a) * r0, Math.sin(a) * r0)); }
       const geo = new THREE.ExtrudeGeometry(new THREE.Shape(q), { depth: w - 0.002, bevelEnabled: true, bevelThickness: 0.001, bevelSize: 0.001, bevelOffset: -0.001, bevelSegments: FINE ? 2 : 1 });
       geo.translate(0, 0, -w / 2 + 0.001); geo.rotateY(-Math.PI / 2);                               // shape x runs forward, y up
-      put(g, geo, c, [clamp.x, clamp.y, clamp.z]).quaternion.copy(seat);
+      put(g, geo, c, [clamp.x + x, clamp.y, clamp.z]).quaternion.copy(seat);
     };
     hug(Math.PI / 2 + 0.06, Math.PI * 1.5 - 0.06, barR - 0.004, R, W);
-    if (big && FINE) { for (const [a, b] of [[-1.42, -0.62], [0.62, 1.42]]) hug(a, b, barR - 0.004, R + 0.001, W); hug(-0.75, 0.75, barR - 0.004, R + 0.001, 0.012); }   // a windowed plate: top and bottom bands and a spine
+    if (STEM[pid(part)]?.window && FINE) { for (const [a, b] of [[-1.42, -0.62], [0.62, 1.42]]) hug(a, b, barR - 0.004, R + 0.001, W); for (const e2 of [-1, 1]) hug(-0.7, 0.7, barR - 0.004, R + 0.001, 0.0085, e2 * (W / 2 - 0.00425)); }   // a plate with a window cut in the middle
     else hug(-Math.PI / 2 + 0.12, Math.PI / 2 - 0.12, barR - 0.004, R + 0.001, W);
-    for (const e2 of [-1, 1]) for (const k of big ? [-1, 1] : [-1]) {                               // the bolts, each in its own lug
+    for (const e2 of big ? [-1, 1] : [0]) for (const k of [-1, 1]) {                                // the bolts, each in its own lug: four, or two on a stem for a thinner bar
       const p = at(clamp, side, e2 * (W / 2 - 0.0065), down, k * (R + 0.0012), out, 0.001);
       rod(g, c, 0.0056, at(p, out, -0.009), at(p, out, -0.0008), 14); rod(g, c, 0.0056, p, at(p, out, 0.0075), 14);
       bolt(at(p, out, 0.0066), out, 0.0036);

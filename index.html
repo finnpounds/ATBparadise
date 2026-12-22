@@ -286,7 +286,7 @@
   #workshop li.tile button { position: absolute; top: 8px; right: 8px; float: none; margin: 0; font-size: 11px; padding: 3px 7px; background: rgba(19, 22, 21, .82); color: #fff; }
   #workshop li.tile button:hover { background: #000; }
   #workshop li.tile button + button { top: 38px; }   /* a second button under the first, not over it */
-  #workshop li.tile[data-complete] button { position: static; width: 100%; margin-top: 3px; }   /* a complete bike's two buttons stand under its words, clear of the picture */
+  #workshop li.tile:is([data-complete], [data-spool]) button { position: static; width: 100%; margin-top: 3px; }   /* two buttons (a complete bike, housing off the spool) stand under its words, clear of the picture */
   /* How worn a part is, on its tile (Wear %): green from 70%, amber from 40%, red under. */
   #workshop li.tile em.wear { position: absolute; top: 9px; left: 9px; font: 700 11px/1 "Avenir Next", Arial, sans-serif; font-style: normal; color: #fff;
     padding: 3px 5px; border-radius: 4px; pointer-events: none; }
@@ -401,8 +401,8 @@
     #workshop li.none { padding: 2px; }
     #workshop li.head { margin-top: 4px; font-size: 13px; }
     #workshop li.tile img { aspect-ratio: 5 / 4; object-fit: contain; }
-    #workshop li.tile[data-complete] img { aspect-ratio: 2 / 1; }
-    #workshop li.tile[data-complete] button { font-size: 10px; padding: 2px; white-space: nowrap; }
+    #workshop li.tile:is([data-complete], [data-spool]) img { aspect-ratio: 2 / 1; }
+    #workshop li.tile:is([data-complete], [data-spool]) button { font-size: 10px; padding: 2px; white-space: nowrap; }
     #workshop[data-tab=kit] dl { display: none; }   /* they lay over the rider's head */
     #workshop li.tile b { font-size: 11px; }
     #workshop li.tile small { font-size: 10px; -webkit-line-clamp: 1; }

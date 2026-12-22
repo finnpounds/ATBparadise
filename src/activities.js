@@ -2067,7 +2067,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
   const have = what => going(what) || count(state, what) > 0;
   const HAND_WORD = { beer: 'a beer', smoke: 'a smoke', snack: 'a snack', coffee: 'a coffee' };
   const HAND_KEY = { beer: 'V', smoke: 'N', snack: 'Y', coffee: 'T' };
-  const NONE = { beer: 'No beer in the bag: six-packs at any workshop or the corner store.', smoke: 'Nothing to smoke: packs at any workshop or the corner store, or roll your own.',
+  const NONE = { beer: 'No beer in the bag: six-packs at the co-op, the sheds or the corner store.', smoke: 'Nothing to smoke: packs at the co-op, the sheds or the corner store, or roll your own.',
     snack: 'No snacks: the corner store has them.', coffee: 'No coffee to go: the corner store has it.' };
   // Takes one sip, drag or bite of what is open. A bite gives back some of the sprint legs at once.
   function useOne(what, n = 1) {
@@ -4324,7 +4324,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
           } });
       }
     }
-    if (!out.length) out.push({ icon: '🍺', name: 'Beer', note: 'None: six-packs at any workshop or the corner store', go: null });
+    if (!out.length) out.push({ icon: '🍺', name: 'Beer', note: 'None: six-packs at the co-op, the sheds or the corner store', go: null });
     const p = pantry(state);
     if (p.weed > 0) out.push({ icon: '🌿', name: `${grams(p.weed)} of ${strainOf(state).name}`, note: `${strainOf(state).kick >= 1.4 ? 'Heavy stuff. ' : strainOf(state).kick < 0.7 ? 'Not much to it. ' : ''}Roll a joint (${JOINT_G} g and a paper), a spliff (half that, with tobacco) or pack a bowl (${BOWL_G} g, a pipe)`, go: null, have: true });
     if (p.tobacco > 0 || p.papers > 0) out.push({ icon: '📜', name: 'Roll a cigarette', note: canRoll(state, 'rollie') ?? `${p.tobacco} rolls of tobacco · ${p.papers} papers${p.tips ? ` · ${p.tips} tips` : ''}`, go: !canRoll(state, 'rollie') && (() => startRoll('rollie')) });

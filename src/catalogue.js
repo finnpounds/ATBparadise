@@ -1052,7 +1052,12 @@ export const PARTS = {
   // Stems. kind: 'quill' (a wedge inside a threaded steerer) or 'threadless' (clamped round the
   // outside of a threadless steerer). steerer: the fork steerer it fits, 1 or 1.125 inches. clamp: the bar
   // diameter it takes, mm. length in mm and rise in degrees (up from square to the steerer); tall: how
-  // much higher than usual a quill can be pulled up, mm. Which stems came in which sizes is from memory.
+  // much higher than usual a quill can be pulled up, mm. A head tube leans back about 19 degrees, so rise 0 looks 19
+  // degrees up and -17 is the classic road stem, level with the ground.
+  // Angles (2026-12-22): Nitto Technomic -17 and Dirt Drop MT-10 +35 (Blue Lug, Wheel & Sprocket, Ben's Cycle), Velo Orange
+  // quill -17 and threadless 6 (Velo Orange), Paul Boxcar 0 (Paul), Cattle Prod 0 (a listing; it came in more), Moto 0 (a
+  // listing). T-Bone by eye from photos. Kalloy, A.T.A.C., Force and Hammerhead 0 are guesses: most were sold in more
+  // than one angle. Which stems came in which sizes is from memory.
   // Rotors, front and rear the same. size in mm; mount: how it fixes to the hub ('6-bolt' or Shimano's
   // 'centerlock' splines). A 6-bolt rotor goes on a Center Lock hub with an adapter; not the other way round.
   // style is how it looks. A bigger rotor gives the caliper more leverage. From memory.
@@ -1119,26 +1124,26 @@ export const PARTS = {
   ],
 
   stem: [
-    { id: 'kalloy-quill', brand: 'Kalloy', name: 'AS-007 quill', year: 1990, kind: 'quill', steerer: 1.125, clamp: 25.4, length: 120, rise: 10, color: 0xc4c8cf },
-    { id: 'kalloy-quill-1', brand: 'Kalloy', name: 'AS-007 quill, 1"', year: 1988, kind: 'quill', steerer: 1, clamp: 25.4, length: 110, rise: 10, color: 0xc4c8cf },
-    { id: 'syncros-cattle-prod', brand: 'Syncros', name: 'Cattle Prod', year: 1992, kind: 'quill', steerer: 1.125, clamp: 25.4, length: 135, rise: 5, color: 0x9a9da3 },
+    { id: 'kalloy-quill', brand: 'Kalloy', name: 'AS-007 quill', year: 1990, kind: 'quill', steerer: 1.125, clamp: 25.4, length: 120, rise: 0, color: 0xc4c8cf },
+    { id: 'kalloy-quill-1', brand: 'Kalloy', name: 'AS-007 quill, 1"', year: 1988, kind: 'quill', steerer: 1, clamp: 25.4, length: 110, rise: 0, color: 0xc4c8cf },
+    { id: 'syncros-cattle-prod', brand: 'Syncros', name: 'Cattle Prod', year: 1992, kind: 'quill', steerer: 1.125, clamp: 25.4, length: 135, rise: 0, color: 0x9a9da3 },
     { id: 'answer-atac', brand: 'Answer', name: 'A.T.A.C.', year: 1992, kind: 'quill', steerer: 1.125, clamp: 25.4, length: 135, rise: 0, color: 0x26262a },
-    { id: 'ritchey-force', brand: 'Ritchey', name: 'Force quill', year: 1991, kind: 'quill', steerer: 1.125, clamp: 25.4, length: 120, rise: 5, color: 0xb9bdc4 },
-    { id: 'salsa-moto', brand: 'Salsa', name: 'Moto quill', year: 1990, kind: 'quill', steerer: 1, clamp: 25.4, length: 130, rise: 15, color: 0xc2312b },
+    { id: 'ritchey-force', brand: 'Ritchey', name: 'Force quill', year: 1991, kind: 'quill', steerer: 1.125, clamp: 25.4, length: 120, rise: 0, color: 0xb9bdc4 },
+    { id: 'salsa-moto', brand: 'Salsa', name: 'Moto quill', year: 1990, kind: 'quill', steerer: 1, clamp: 25.4, length: 130, rise: 0, color: 0xc2312b },
     { id: 'tioga-t-bone', brand: 'Tioga', name: 'T-Bone', year: 1989, kind: 'quill', steerer: 1, clamp: 25.4, length: 140, rise: 10, color: 0x2a2a2c },
-    { id: 'nitto-technomic', brand: 'Nitto', name: 'Technomic', kind: 'quill', steerer: 1, clamp: 25.4, length: 100, rise: 6, tall: 70, color: 0xd8dbe0 },
-    { id: 'nitto-technomic-26', brand: 'Nitto', name: 'Technomic, 26.0 road', kind: 'quill', steerer: 1, clamp: 26, length: 90, rise: 6, tall: 70, color: 0xd8dbe0 },
-    { id: 'nitto-dirt-drop', brand: 'Nitto', name: 'Dirt Drop', kind: 'quill', steerer: 1.125, clamp: 26, length: 100, rise: -10, tall: 40, color: 0xd8dbe0 },
-    { id: 'velo-orange-quill-31', brand: 'Velo Orange', name: 'Grand Cru quill, 1⅛"', kind: 'quill', steerer: 1.125, clamp: 25.4, length: 90, rise: 17, tall: 30, color: 0xd8dbe0 },
-    { id: 'syncros-hammerhead', brand: 'Syncros', name: 'Hammerhead', year: 1997, kind: 'threadless', steerer: 1.125, clamp: 25.4, length: 120, rise: 5, color: 0x9a9da3 },
-    { id: 'velo-orange-threadless', brand: 'Velo Orange', name: 'Grand Cru threadless, 25.4', kind: 'threadless', steerer: 1.125, clamp: 25.4, length: 90, rise: 12, color: 0xd8dbe0 },
+    { id: 'nitto-technomic', brand: 'Nitto', name: 'Technomic', kind: 'quill', steerer: 1, clamp: 25.4, length: 100, rise: -17, tall: 70, color: 0xd8dbe0 },
+    { id: 'nitto-technomic-26', brand: 'Nitto', name: 'Technomic, 26.0 road', kind: 'quill', steerer: 1, clamp: 26, length: 90, rise: -17, tall: 70, color: 0xd8dbe0 },
+    { id: 'nitto-dirt-drop', brand: 'Nitto', name: 'Dirt Drop', kind: 'quill', steerer: 1.125, clamp: 26, length: 100, rise: 35, color: 0xd8dbe0 },
+    { id: 'velo-orange-quill-31', brand: 'Velo Orange', name: 'Grand Cru quill, 1⅛"', kind: 'quill', steerer: 1.125, clamp: 25.4, length: 100, rise: -17, tall: 30, color: 0xd8dbe0 },
+    { id: 'syncros-hammerhead', brand: 'Syncros', name: 'Hammerhead', year: 1997, kind: 'threadless', steerer: 1.125, clamp: 25.4, length: 120, rise: 0, color: 0x9a9da3 },
+    { id: 'velo-orange-threadless', brand: 'Velo Orange', name: 'Grand Cru threadless, 25.4', kind: 'threadless', steerer: 1.125, clamp: 25.4, length: 90, rise: 6, color: 0xd8dbe0 },
     { id: 'thomson-elite-x4', brand: 'Thomson', name: 'Elite X4', year: 2006, kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 90, rise: 0, color: 0xb9bdc4 },
     { id: 'thomson-elite-x4-short', brand: 'Thomson', name: 'Elite X4, 50 mm', year: 2006, kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 50, rise: 0, color: 0x26262a },
     { id: 'paul-boxcar', brand: 'Paul Component', name: 'Boxcar', year: 2015, kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 70, rise: 0, color: 0xd8dbe0 },
     { id: 'ritchey-4-axis', brand: 'Ritchey', name: '4-Axis', kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 80, rise: 6, color: 0x1c1c1e },
     { id: 'salsa-guide', brand: 'Salsa', name: 'Guide', kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 60, rise: 0, color: 0x1c1c1e },
-    { id: 'velo-orange-threadless-1', brand: 'Velo Orange', name: 'threadless, 1"', kind: 'threadless', steerer: 1, clamp: 25.4, length: 90, rise: 12, color: 0xd8dbe0 },
-    { id: 'velo-orange-threadless-26', late: true, brand: 'Velo Orange', name: 'threadless, 26.0', kind: 'threadless', steerer: 1.125, clamp: 26, length: 90, rise: 12, color: 0xd8dbe0 },
+    { id: 'velo-orange-threadless-1', brand: 'Velo Orange', name: 'threadless, 1"', kind: 'threadless', steerer: 1, clamp: 25.4, length: 90, rise: 6, color: 0xd8dbe0 },
+    { id: 'velo-orange-threadless-26', late: true, brand: 'Velo Orange', name: 'threadless, 26.0', kind: 'threadless', steerer: 1.125, clamp: 26, length: 90, rise: 6, color: 0xd8dbe0 },
     { id: 'cinelli-1a-drilled', late: true, drilled: true, brand: 'Cinelli', name: '1A quill, drilled out', year: 1975, kind: 'quill', steerer: 1, clamp: 26, length: 100, rise: -17, saves: 30, color: 0xd8dbe0 },
   ],
 

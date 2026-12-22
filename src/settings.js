@@ -44,13 +44,13 @@ const WEAR_FAQ = [
   ['What wears', 'Riding wears the parts on the bike you ride, never below 15%. Stored bikes, wheelsets, the parts bin and spares don\'t wear. Nothing wears in free build. Frames, bars, stems, saddles, pedals, grips, hubs, spokes and the rest don\'t wear at all.'],
   ['Chain', 'Wears with every metre: three times as fast in mud and water, a bit slower on the road, and a lubed chain (6 km a bottle) wears at under a third of the rate. A worn-out chain wastes up to 7% of your pedalling, makes shifts slower and the drivetrain noisier. Under 35% it can snap when you stand and stomp; under 20%, any time you pedal hard.'],
   ['Cassette, chainrings, rear derailleur', 'Wear slowly along with the chain (grit and lube count the same). A worn-out cassette wastes up to 3% of your pedalling; it and the rear derailleur make shifts slower. A worn crankset is only worth less.'],
-  ['Shift housing', 'Grit gets in: wears fastest in mud and water, and sealed housing lasts about seven times as long. Gummed-up housing makes shifts slower.'],
+  ['Shift housing', 'Grit gets in: wears fastest in mud and water, and sealed housing lasts about seven times as long. Gummed-up housing makes shifts slower. A tune-up does nothing for it: get the bike recabled.'],
   ['Brake pads (brakes)', 'Wear only while braking. Worn-out pads stop about a third weaker, and under 60% they squeal.'],
   ['Brake housing', 'Wears like shift housing. On cable brakes it costs up to 13% of the stopping power; hydraulic brakes don\'t mind.'],
   ['Rims and rotors', 'Rim brake pads grind the rims as they brake, nine times as fast with mud on them; disc pads grind the rotors instead, and grit hurts them less. Either way a worn-out one costs up to 13% of the stopping power.'],
   ['Tyres', 'Barely wear rolling, but a skid eats them about seventy times as fast. Worn-out tyres grip up to 13% less, and under 40% you get three times as many flats.'],
   ['Wheels out of true', 'Not wear, but close: landings over about 4.5 m/s knock the wheels out of true. Under 85% true a rim brake rubs once a turn: drag, a squeal and weaker brakes. Any workshop trues them, or your own stand at home, for free.'],
-  ['Putting it right', 'A tune-up kit makes any part as new (Triangle, or Tune up on its tile). Lube slows chain wear. Worn parts sell for less (a part at 15% fetches under half what it would new). Tick Wear % to see each part\'s condition on its tile, or open This bike in the parts screen to see the bike you ride.'],
+  ['Putting it right', 'A tune-up kit makes any part but cable housing as new (Triangle, or Tune up on its tile). Any shop recables the bike with new housing, in the colours it has in, and the co-op and the bike shop do a full service. Lube slows chain wear. Worn parts sell for less (a part at 15% fetches under half what it would new). Tick Wear % to see each part\'s condition on its tile, or open This bike in the parts screen to see the bike you ride.'],
 ];
 
 // One stamp, drawn: its shape, tilt and wear come from its place on the page, its ink from the island.
