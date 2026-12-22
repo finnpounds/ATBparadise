@@ -39,17 +39,14 @@ export function barShape(b) {
       : [[J, [J[0] + 0.04, y, J[2] + 0.07], [J[0] + 0.03, y, J[2] + 0.14], [J[0] - 0.04, y, J[2] + 0.175], [J[0] - 0.12, y, J[2] + 0.16], [0, y, J[2] + 0.14]]];
     return { line, extra, gripFrom: line.length - 2, hand: mul(add(S, end), 0.5) };
   }
+  // A bent bar is three straight runs joined by two bends (bikeMesh.js rounds them): straight through the clamp, out to
+  // the main bend climbing and, the more it sweeps, reaching a little ahead of the clamp, then one long straight tail
+  // back to its end. The tail is as long as that reach allows, but leaves the climb room so a tall bar isn't a step.
   const start = [W - GRIP * Math.cos(a), rise, end[2] + GRIP * Math.sin(a)];
-  // A curve from the straight middle section out to where the grip starts. Swept bars bulge
-  // outwards before coming back; flat bars barely bend.
-  const from = [0.05, 0, 0], bend = [from[0] + (start[0] - from[0]) * (0.5 + 0.6 * Math.sin(a)), rise * 0.3, 0];
-  const line = [[0, 0, 0]];
-  for (let i = 0; i <= 6; i++) {
-    const t = i / 6, u = 1 - t;
-    line.push([0, 1, 2].map(k => u * u * from[k] + 2 * u * t * bend[k] + t * t * start[k]));
-  }
-  line.push(end);
-  return { line, gripFrom: line.length - 2, hand: mul(add(start, end), 0.5) };
+  const tail = Math.min((0.055 * Math.sin(a) - end[2]) / Math.sin(a), (W - 0.085 - rise * 0.9) / Math.cos(a));
+  const bend = [W - tail * Math.cos(a), rise, end[2] + tail * Math.sin(a)];
+  const line = [[0, 0, 0], [0.05, 0, 0], bend, start, end];
+  return { line, cut: 0.035 + 0.045 * Math.sin(a), gripFrom: 3, hand: mul(add(start, end), 0.5) };
 }
 
 // The saddle sits this far up the seat tube from the bottom bracket with the seatpost at 0. A seatpost

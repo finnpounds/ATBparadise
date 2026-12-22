@@ -1237,20 +1237,50 @@ export function saddle(part, M) {
     sh.holes.push(slot);
   }
   const leather = look.shape !== 'padded';
-  const depth = leather ? 0.02 : look.thin ? 0.006 : 0.012;
-  const geo = new THREE.ExtrudeGeometry(sh, leather
-    ? { depth, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.0015, bevelSegments: 1, curveSegments: 6 }
-    : { depth, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.006, bevelSegments: 2, curveSegments: 6 });
+  // A leather top is one hide stretched from the cantle plate to the nose: a shallow sag along the middle, the back a little proud, and
+  // sides that turn down in one curve into a skirt, deepest beside the thighs (Brooks' B17 side on). Lofted from the outline: at each
+  // place along it, a section from one skirt's hem over the top to the other's, with the hide's own thickness.
+  const hide = leather && sh.getSpacedPoints(120), wide = z => {   // half the hide's width at z
+    let m = 0.004;
+    for (let i = 1; i < hide.length; i++) { const p = hide[i - 1], q = hide[i]; if ((p.y - z) * (q.y - z) <= 0 && p.y !== q.y) m = Math.max(m, p.x + (q.x - p.x) * (z - p.y) / (q.y - p.y)); }
+    return m;
+  };
+  const sag = z => { const t = (z + 0.127) / 0.275; return -0.009 * Math.sin(Math.PI * Math.min(1, t * 1.05)) - 0.012 * Math.max(0, t - 0.86) / 0.14; };
+  const hem = z => { const t = (z + 0.127) / 0.275; return 0.018 + 0.018 * Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 0.12) / 0.86))) ** 0.8; };
+  // How high the hide is at a point, for the rivets that sit on it.
+  const onHide = (x, z) => sag(z) - (1 - Math.cos(Math.asin(Math.min(0.98, Math.abs(x) / wide(z))))) * Math.min(0.011, wide(z) * 0.45);
+  if (leather) {
+    const NZ = 22, NU = 16, ring = 2 * (NU + 1), pos = [], idx = [];
+    for (let i = 0; i <= NZ; i++) {
+      const e = 0.5 - 0.5 * Math.cos(Math.PI * i / NZ), z = -0.1265 + 0.274 * e, w2 = i === 0 ? w * 0.2 : i === NZ ? 0.006 : wide(z), y0 = sag(z), h = hem(z) * (i === 0 || i === NZ ? 0.75 : 1);
+      for (const inner of [0, 1]) for (let j = 0; j <= NU; j++) {
+        const u = (j / NU * 2 - 1) * (inner ? -1 : 1), a = Math.abs(u), over = Math.min(1, a / 0.62), down = Math.max(0, (a - 0.62) / 0.38);   // over the top, then down the skirt
+        const bend = Math.sin(over * Math.PI / 2), x = w2 * (bend - 0.1 * down * down), y = y0 - (1 - Math.cos(over * Math.PI / 2)) * Math.min(0.011, w2 * 0.45) - down * h;
+        pos.push(Math.sign(u) * Math.max(0, x - inner * 0.0035), y - inner * 0.0035 * (1 - down), z);
+      }
+    }
+    for (let i = 0; i < NZ; i++) for (let j = 0; j < ring; j++) { const a = i * ring + j, b = i * ring + (j + 1) % ring; idx.push(a, a + ring, b, b, a + ring, b + ring); }
+    for (const [i, turn] of [[0, 0], [NZ, 1]]) for (let j = 0; j < NU; j++) {          // the ends, between the hide's two faces
+      const a = i * ring + j, b = a + 1, c = i * ring + ring - 1 - j, d = c - 1;
+      idx.push(...(turn ? [a, c, b, b, c, d] : [a, b, c, b, d, c]));
+    }
+    const top3 = new THREE.BufferGeometry();
+    top3.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); top3.setIndex(idx); top3.computeVertexNormals();
+    put(g, top3, top);
+  } else {
+  const depth = look.thin ? 0.006 : 0.012;
+  const geo = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.006, bevelSegments: 2, curveSegments: 6 });
   geo.rotateX(Math.PI / 2);                 // shape y becomes +z, the extrusion goes down
-  geo.translate(0, leather ? -0.002 : -0.008, 0);
+  geo.translate(0, -0.008, 0);
   const p = geo.attributes.position;        // a racing saddle's tail kicks up and its nose dips a little
   for (let i = 0; i < p.count; i++) {
     const z = p.getZ(i);
     if (z < -0.04) p.setY(i, p.getY(i) + (-0.04 - z) * (look.kick ?? 0));
-    if (!leather && z > 0.06) p.setY(i, p.getY(i) - (z - 0.06) * 0.12);
+    if (z > 0.06) p.setY(i, p.getY(i) - (z - 0.06) * 0.12);
   }
   geo.computeVertexNormals();
   put(g, geo, top);
+  }
   const lift = z => z < -0.04 ? (-0.04 - z) * (look.kick ?? 0) : 0;
   if (!leather) {                          // the nylon shell under the cover, showing as a dark lip round the edge
     const shell = new THREE.ExtrudeGeometry(outline(w * 0.96), { depth: 0.003, bevelEnabled: false, curveSegments: 6 });
@@ -1273,14 +1303,14 @@ export function saddle(part, M) {
   }
   if (leather) {
     const plate = M(look.rivets === 'copper' ? COPPER : look.rivets ? 0xd8dbe0 : 0x2a2a2e);
-    box(g, plate, [w * 0.62, 0.012, 0.004], [0, -0.012, -0.124]);              // cantle plate, where the maker's name is stamped
+    box(g, plate, [w * 0.44, 0.01, 0.003], [0, sag(-0.124) - 0.013, -0.128]);              // cantle plate, where the maker's name is stamped
     box(g, frame, [w * 0.5, 0.004, 0.012], [0, -0.022, -0.115]);               // the frame's back bridge under it
     put(g, new THREE.CylinderGeometry(0.004, 0.004, 0.03, 6), steel, [0, -0.026, 0.12], [Math.PI / 2, 0, 0]);   // nose tension bolt
     if (look.rivets) {
       const rm = M(look.rivets === 'steel' ? 0xd8dbe0 : COPPER), r = look.rivets === 'big' ? 0.0055 : 0.0032;
-      for (let k = -2; k <= 2; k++) ball(g, rm, r, [k * w * 0.16, 0.001, -0.115 + k * k * 0.0016], 6);
-      for (const x of [-1, 1]) ball(g, rm, r, [x * 0.012, 0.001, 0.138], 6);
-      if (look.rivets === 'big') for (const x of [-1, 1]) ball(g, rm, r, [x * w * 0.43, 0.001, -0.07], 6);
+      for (let k = -2; k <= 2; k++) { const x = k * w * 0.14, z = -0.117 + k * k * 0.0022; ball(g, rm, r, [x, onHide(x, z) + 0.0005, z], 6); };
+      for (const x of [-1, 1]) ball(g, rm, r, [x * 0.009, onHide(0.009, 0.138), 0.138], 6);
+      if (look.rivets === 'big') for (const x of [-1, 1]) ball(g, rm, r, [x * w * 0.4, onHide(w * 0.4, -0.07), -0.07], 6);
     }
     if (look.springs) for (const x of [-1, 1]) {                                 // coil springs at the back
       for (let k = 0; k < 5; k++) put(g, new THREE.TorusGeometry(0.011, 0.0022, 4, 10), steel, [x * w * 0.3, -0.03 - k * 0.0065, -0.095], [Math.PI / 2, 0, 0]);
@@ -1369,8 +1399,11 @@ const FRAMELOOK = {
   'trek-8000-93': { joins: 'lugs', lug: 0xc4c8cf },
   'rivendell-atlantis': { joins: 'lugs', scheme: 'panels', second: 0xeee4c8 }, 'rivendell-sam-hillborne': { joins: 'lugs', scheme: 'panels', second: 0xeee4c8 },
   'rivendell-appaloosa': { scheme: 'panels', second: 0xeee4c8 }, 'rivendell-clem-smith-jr': { scheme: 'panels', second: 0xeee4c8 },
-  'rivendell-gus-boots-willsen': { joins: 'lugs' },   // lugged and fillet-brazed (Bikerumor's review)
-  'rivendell-wolbis-slugstone': { joins: 'lugs', scheme: 'panels', second: 0xeee4c8 },   // bubble lugs, cream head tube
+  // The two hillibikes, from photos of each side on (Finn's of a dark orange Gus, 2026-12-21; Bikepacking.com's of a dark gold Susie W.
+  // Longbolts): swoop is how far up the seat tube the swooped top tube meets it. The Gus is mostly fillet-brazed, with a seat lug and cream lines
+  // painted round the lugs, crown and head tube (Bikerumor's review). Each wears only its own name, small and cream, on the down tube.
+  'rivendell-gus-boots-willsen': { joins: 'fillet', seatLug: true, swoop: 0.71, line: 0xeee4c8, words: ['GUS BOOTS-WILLSEN'] },
+  'rivendell-wolbis-slugstone': { joins: 'lugs', swoop: 0.79, words: ['SUSIE W. LONGBOLTS', 'WOLBIS SLUGSTONE'], scheme: 'panels', second: 0xeee4c8 },   // bubble lugs, cream head tube
   'ritchey-p23-91': { joins: 'fillet', scheme: 'fade', second: 0xf0c020 }, 'ritchey-outback-89': { joins: 'fillet' },
   'breezer-series-1-77': { joins: 'fillet' }, 'breezer-lightning-91': { joins: 'fillet' },
   'klein-attitude-91': { joins: 'smooth', scheme: 'fade', second: 0x3a2a8a }, 'klein-adroit-95': { joins: 'smooth', scheme: 'fade', second: 0x1f6f9a },
@@ -1393,6 +1426,7 @@ export function frameLook(f) {
 // A joint where tubes meet at `at`, each leaving along a unit vector in dirs with radius r. Lugs are sleeves
 // ending in points; fillets a smooth swelling; TIG welds a bead round each tube; smooth welds a slight swell.
 // edge: a material for a thin line round where each fillet ends (bare brass on a raw frame).
+const FILLET = [[1.33, 0], [1.21, 0.005], [1.12, 0.011], [1.05, 0.019], [1.0, 0.029]];   // a fillet's profile: tube radii out, metres along
 export function joint(g, m, kind, at, dirs, r, edge) {
   if (kind === 'lugs') for (const d of dirs) {
     const len = 0.024, q = new THREE.Quaternion().setFromUnitVectors(UP, d);
@@ -1400,15 +1434,19 @@ export function joint(g, m, kind, at, dirs, r, edge) {
     sleeve.position.copy(at).addScaledVector(d, len / 2); sleeve.quaternion.copy(q);
     const tip = put(g, new THREE.ConeGeometry(r * 1.12, 0.022, 12, 1, true), m);       // the lug's point, tapering onto the tube
     tip.position.copy(at).addScaledVector(d, len + 0.011); tip.quaternion.copy(q);
+    if (edge) {                                                                          // the lug's edge picked out in paint
+      const t = put(g, new THREE.TorusGeometry(r * 1.15, 0.0011, 4, 18), edge);
+      t.position.copy(at).addScaledVector(d, len); t.quaternion.setFromUnitVectors(v(0, 0, 1), d);
+    }
   } else if (kind === 'fillet' || kind === 'smooth') {
     const b = put(g, new THREE.SphereGeometry(r * (kind === 'fillet' ? 1.35 : 1.2), 12, 8), m);
     b.position.copy(at);
     for (const d of dirs) {
-      const q = new THREE.Quaternion().setFromUnitVectors(UP, d), c = put(g, new THREE.CylinderGeometry(r * 1.02, r * 1.3, 0.02, 12, 1, true), m);
-      c.position.copy(at).addScaledVector(d, 0.01); c.quaternion.copy(q);
+      const q = new THREE.Quaternion().setFromUnitVectors(UP, d), c = put(g, new THREE.LatheGeometry(FILLET.map(([x, y]) => new THREE.Vector2(r * x, y)), 14), m);
+      c.position.copy(at); c.quaternion.copy(q);                                          // filed to a hollow curve, running out onto the tube
       if (edge) {
         const t = put(g, new THREE.TorusGeometry(r * 1.03, 0.0011, 4, 16), edge);
-        t.position.copy(at).addScaledVector(d, 0.02); t.quaternion.setFromUnitVectors(v(0, 0, 1), d);
+        t.position.copy(at).addScaledVector(d, 0.027); t.quaternion.setFromUnitVectors(v(0, 0, 1), d);
       }
     }
   } else for (const d of dirs) {
@@ -1561,9 +1599,9 @@ const LABELS = new Map();
 // Coloured sidewalls: tan (gumwall) and grey (Vittoria's anthracite). Black walls are the tread's rubber.
 export const WALLS = { tan: 0xb98a55, grey: 0x5c5f63 };
 export function tyreLabels(part, R, w) {
-  const walled = !!WALLS[part.wall], c0 = R - w - (walled ? 0.007 : 0), sx = walled ? 1.07 : 1, ink = part.wall === 'tan' ? '#2a2420' : '#d9d9d4';
+  const walled = !!WALLS[part.wall], c0 = R - w - (walled ? 0.007 : 0), sx = walled ? 1.07 : 1, plain = part.wall === 'tan' ? '#2a2420' : '#d9d9d4';
   const out = [];
-  const label = (text, at) => {
+  const label = (text, at, ink = plain) => {
     const key = text + ink;
     let tex = LABELS.get(key), aspect;
     if (!tex) {
@@ -1595,7 +1633,7 @@ export function tyreLabels(part, R, w) {
     }
   };
   if (typeof document === 'undefined') return out;
-  label((part.brand ?? '').toUpperCase(), Math.PI / 2);                       // ahead of the axle when the valve is at the top
+  label((part.brand ?? '').toUpperCase(), Math.PI / 2, part.brand === 'Maxxis' && !walled ? '#e8c21c' : plain);                       // ahead of the axle when the valve is at the top
   label((part.name ?? '').replace(/,.*$/, '').toUpperCase(), -Math.PI / 2);
   return out;
 }
