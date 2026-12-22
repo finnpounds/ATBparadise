@@ -1906,13 +1906,15 @@ export function rotor(part, M) {
 
 // A disc caliper astride a rotor of radius R, on the side dir points (a unit Vector3 in the y-z plane, from
 // the axle out to where the caliper sits). Origin on the axle in the rotor's plane; the frame side is -x.
-// Hydraulic calipers have round piston caps and a hose fitting; cable ones an arm and barrel adjuster.
-export function discCaliper(part, M, { R = 0.08, dir = v(0, 0.5, -0.87), cap = null, out = null } = {}) {
+// Hydraulic calipers have round piston caps and a hose fitting; cable ones an arm and barrel adjuster. below: the line comes to it
+// along the chain stay, from in front. out, if given, gets where the line goes in (out.stop) and the way it goes in (out.into).
+export function discCaliper(part, M, { R = 0.08, dir = v(0, 0.5, -0.87), cap = null, out = null, below = false } = {}) {
   const g = new THREE.Group(), c = M(part.color ?? 0x2a2a2e), dark = M(BLACK), steel = M(STEEL);
   const k = new THREE.Group();
   k.rotation.x = Math.atan2(dir.z, dir.y);       // local y runs out along dir, z along the rotor's edge
   g.add(k);
   const y = R - 0.007, low = part.caliper === 'flat';
+  const ends = (stop, into) => { if (out) { out.stop = stop.applyEuler(k.rotation); out.into = into.applyEuler(k.rotation).normalize(); } };
   // Two forged halves bolted together over the rotor: long, waisted, swelling round the pistons.
   const half = [[-0.027, -0.005], [-0.021, -0.0125], [-0.008, -0.0135], [0.008, -0.0135], [0.021, -0.0125], [0.027, -0.005], [0.0265, 0.008], [0.019, 0.0135], [0.007, 0.0125], [-0.007, 0.0125], [-0.019, 0.0135], [-0.0265, 0.008]];
   for (const e of [-1, 1]) {
@@ -1932,10 +1934,12 @@ export function discCaliper(part, M, { R = 0.08, dir = v(0, 0.5, -0.87), cap = n
     for (const z of [-0.012, 0.012]) { discX(k, c, 0.0085, 0.004, 0.015, y - 0.002, z, 14); discX(k, dark, 0.0038, 0.0008, 0.0172, y - 0.002, z, 6); }   // piston caps
     discX(k, steel, 0.0035, 0.008, 0.006, y + 0.02, 0.016, 6);                              // hose fitting and bleed nipple
     discX(k, steel, 0.0022, 0.006, 0.006, y + 0.02, -0.016, 6);
+    if (below) { rod(k, steel, 0.0032, v(0.006, y + 0.02, 0.016), v(0.006, y + 0.029, 0.027), 8); ends(v(0.006, y + 0.029, 0.027), v(0, -0.63, -0.77)); }
   } else if (pid(part) === 'paul-klamper') {
     // Paul's own photos: a round housing with a big scalloped dial on its face (it sets the pads), the lever arm turning on a domed
-    // bolt in its middle, and a second arm that holds the cable's barrel. e: which way round, so the barrel looks up at the cable.
-    const e = dir.z < 0 ? -1 : 1, o = [y - 0.001, e * 0.001], at = (x, up, z) => v(x, y + up, e * z), arm = pts => strap(pts.map(([z, up, r]) => [e * z, y + up, r]));
+    // bolt in its middle, and a second arm that holds the cable's barrel. e: which way round, so the barrel looks up at the cable, or down
+    // the chain stay where it comes from below.
+    const e = dir.z < 0 || below ? -1 : 1, o = [y - 0.001, e * 0.001], at = (x, up, z) => v(x, y + up, e * z), arm = pts => strap(pts.map(([z, up, r]) => [e * z, y + up, r]));
     turned(k, c, [[0.011, 0.0165], [0.0165, 0.0165], [0.0178, 0.0152], [0.0178, 0]], [0, ...o], 26);
     const n = FINE ? 72 : 24, dial = Array.from({ length: n }, (_, i) => { const q = i / n * Math.PI * 2, r = 0.0148 - 0.0011 * Math.max(0, Math.cos(q * 12)); return [o[1] + Math.cos(q) * r, o[0] + Math.sin(q) * r]; });
     cast(k, M(0xd8652a), dial, 0.0178, 0.0226, 0.0008);
@@ -1947,11 +1951,12 @@ export function discCaliper(part, M, { R = 0.08, dir = v(0, 0.5, -0.87), cap = n
     turned(k, steel, [[0.0272, 0.0062], [0.0288, 0.0058], [0.0302, 0.0042], [0.0308, 0]], [0, ...o], 16);
     discX(k, steel, 0.0036, 0.011, 0.024, y + 0.022, e * 0.028, 6);
     if (cap != null) wireTail(k, M(0x55585e), M(cap), [at(0.0205, 0.022, 0.028), at(0.021, 0.023, 0.035), at(0.021, 0.021, 0.041)]);
-    if (out) out.stop = at(0.0175, 0.0277, -0.035).applyEuler(k.rotation);
+    ends(at(0.0175, 0.0277, -0.035), v(0, -0.21, e * 0.98));
   } else {
     discX(k, dark, 0.009, 0.006, 0.017, y, -0.006, 12);                                      // the pad adjust dial
     bar(k, c, 0.008, 0.004, v(0.016, y + 0.004, 0.008), v(0.017, y + 0.022, 0.028));          // cable arm
-    rod(k, steel, 0.003, v(0.012, y + 0.012, 0.026), v(0.012, y + 0.014, 0.04), 6);           // barrel adjuster
+    if (below) { rod(k, steel, 0.003, v(0.012, y + 0.012, 0.024), v(0.012, y + 0.021, 0.035), 6); ends(v(0.012, y + 0.021, 0.035), v(0, -0.63, -0.77)); }
+    else rod(k, steel, 0.003, v(0.012, y + 0.012, 0.026), v(0.012, y + 0.014, 0.04), 6);      // barrel adjuster
     if (cap != null) wireTail(k, M(0x55585e), M(cap), [v(0.018, y + 0.022, 0.028), v(0.02, y + 0.03, 0.02), v(0.021, y + 0.036, 0.008)]);   // the wire's tail out of the arm's clamp
   }
   // The mount on the frame side: a post-mount adapter, or IS tabs, or bolts up through a flat mount.

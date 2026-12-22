@@ -4688,6 +4688,41 @@ if (MAP_ID !== 'tutorial') {
   console.log(`On foot: ${speeds.map(v => v.toFixed(1)).join(', ')} m/s jogging, running, strolling; a jump of ${big[0].toFixed(2)} m held (${big[1].toFixed(2)} s), ${small[0].toFixed(2)} tapped; ${(walked / 1000).toFixed(1)} km of trail run without a snag; ${up} of ${stones.length} rocks to stand on`);
 }
 
+// Cable housing, on every bike there is a rig for and every frame with each kind of brake it takes: no sharp bend, and nothing run
+// through a tube. The bike is really built, so three.js and a canvas that draws nothing stand in for the browser. Same on every map.
+if (!process.env.MAP) {
+  const { registerHooks } = await import('node:module');
+  registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: new URL('./vendor/three.module.js', import.meta.url).href, shortCircuit: true } : next(s, c) });
+  const pen = new Proxy({}, { get: (t, k) => k in t ? t[k] : k === 'measureText' ? () => ({ width: 100 }) : () => new Proxy({}, { get: () => () => {} }), set: (t, k, x) => (t[k] = x, true) });
+  globalThis.document = { createElement: () => ({ width: 1, height: 1, getContext: () => pen }) };
+  const { buildBike } = await import('./src/bikeMesh.js'), { Line3, Vector3 } = await import('./vendor/three.module.js');
+  const rigs = Object.entries(PRESETS), brake = type => PARTS.brakes.find(b => b.type === type).id;
+  for (const f of PARTS.frame) for (const type of f.mounts === 'disc' ? ['disc'] : f.mounts === 'both' ? ['canti', 'disc'] : ['canti']) rigs.push([`${f.id} (${type})`, normalise({ ...STOCK, frame: f.id, brakes: brake(type) })]);
+  const tube = new Line3(), near = new Vector3();
+  let runs = 0, tight = [Infinity], deep = [0];
+  for (const [name, build] of rigs) {
+    const { housed } = buildBike(build, { rider: false, lite: true }).userData;
+    for (const { of, r, pts } of housed.runs) {
+      runs++;
+      for (let i = 1; i < pts.length - 1; i++) {
+        const a = pts[i].clone().sub(pts[i - 1]), b = pts[i + 1].clone().sub(pts[i]);
+        const bend = a.dot(b) < 0 ? 0 : pts[i - 1].distanceTo(pts[i + 1]) / 2 / Math.max(1e-6, Math.sin(a.angleTo(b)));
+        if (bend < tight[0]) tight = [bend, `${name}, ${of}`];
+        if (pts[0].distanceTo(pts[i]) < 0.012 || pts.at(-1).distanceTo(pts[i]) < 0.012) continue;      // by its stop, which sits on the tube
+        for (const s of housed.solid) {
+          tube.set(s.a, s.b).closestPointToPoint(pts[i], true, near);
+          const d = s.r + r - near.distanceTo(pts[i]);
+          if (d > deep[0]) deep = [d, `${name}, ${of}`];
+        }
+      }
+    }
+  }
+  expect(tight[0] > 0.018, `housing bent to ${(tight[0] * 1000).toFixed(0)} mm: ${tight[1]}`);
+  expect(deep[0] < 0.002, `housing ${(deep[0] * 1000).toFixed(1)} mm into a tube: ${deep[1]}`);
+  console.log(`Cable housing: ${runs} runs on ${rigs.length} bikes, the tightest bend ${(tight[0] * 1000).toFixed(0)} mm (${tight[1]}), at most ${(deep[0] * 1000).toFixed(1)} mm into a tube`);
+  delete globalThis.document;
+}
+
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map: the Fells here, then each other map in a fresh process.
 let failed = fail.length > 0;
