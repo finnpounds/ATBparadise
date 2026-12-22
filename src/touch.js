@@ -54,7 +54,7 @@ const PAD = [['Gear −', 'KeyQ', 'q'], ['Gear +', 'KeyE', 'e'], ['Act', 'Enter'
 // places, each sent as the key the game reads, or left out. Sip and Drag are V and N, which no button had.
 const SIP = ['Sip', 'KeyV', 'v'], DRAG = ['Drag', 'KeyN', 'n'];
 const GAMES = {
-  foot: [SIP, DRAG, ['Bite', 'KeyY', 'y'], ['Sit', 'KeyC', 'c'], ['Can', 'KeyX', 'x'], null, ['Use', 'KeyF', 'f'], ['Run', 'ShiftLeft', 'Shift'], ['Hop', 'Space', ' ']],   // walking about: the top row stays
+  foot: [SIP, DRAG, ['Bite', 'KeyY', 'y'], ['Sit', 'KeyC', 'c'], ['Can', 'KeyX', 'x'], ['Act', 'Enter', 'Enter'], ['Use', 'KeyF', 'f'], ['Run', 'ShiftLeft', 'Shift'], ['Hop', 'Space', ' ']],   // walking about: the top row stays
   disc: [['Tilt ◀', 'KeyQ', 'q'], ['Tilt ▶', 'KeyE', 'e'], null, ['Fore / back', 'KeyR', 'r'], ['Disc', 'KeyF', 'f'], null, SIP, DRAG, ['Throw', 'Space', ' ']],
   golf: [['Fine', 'KeyQ', 'q'], ['Look', 'KeyF', 'f'], ['Guide', 'KeyR', 'r'], ['Behind', 'KeyC', 'c'], null, null, SIP, DRAG, ['Hit', 'Space', ' ']],
   kendama: [null, null, null, ['Grip', 'KeyF', 'f'], ['Kenflip', 'KeyR', 'r'], null, null, null, ['Toss', 'Space', ' ']],
