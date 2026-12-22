@@ -766,9 +766,9 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     disc: ['A D aim · W S aim up, down · Q E release angle · R backhand or forehand · 2 changes disc · Esc back on the bike',
       'Left stick or d-pad aim, up and down · L1 R1 release angle · □ backhand or forehand · △ changes disc · ◯ back on the bike',
       'Stick aims, and up and down · drag down on the view to pull back, sideways to curve, let go to throw (or hold Throw) · Tilt sets the release angle · Fore / back swaps hands · Disc changes disc · Menu back on the bike'],
-    kendama: ['Space tosses (again while the ken flips: a juggle) · the ken follows A D W S: S spike up, W base cup up, A small cup, let go big cup · R kenflips · F changes grip (ken, sara, tama), in the air swaps hands, held puts it down · Esc puts it away',
-      '✕ tosses (again while the ken flips: a juggle) · the stick tips the ken: back spike up, forward base cup up, left small cup, centred big cup · □ kenflips · △ changes grip (ken, sara, tama), in the air swaps hands, held puts it down · ◯ puts it away',
-      'Toss tosses (again while the ken flips: a juggle) · the stick tips the ken: down spike up, up base cup up, left small cup, let go big cup · Kenflip kenflips · Grip changes grip, in the air swaps hands, held puts it down · Menu puts it away'],
+    kendama: ['Space tosses (again while the ken flips: a juggle) · A D W S tip the ken · R flips (again: two, three) · F changes grip or swaps hands, held puts it down · Esc puts it away',
+      '✕ tosses (again while the ken flips: a juggle) · the stick tips the ken · □ flips (again: two, three) · △ changes grip or swaps hands, held puts it down · ◯ puts it away',
+      'Toss tosses (again while the ken flips: a juggle) · the stick tips the ken · Kenflip flips (again: two, three) · Grip changes grip or swaps hands, held puts it down · Menu puts it away'],
     golf: ['A D aim (Q held fine) · Space starts the meter, Space again hits · Esc cancels the shot (twice gives up the round) · J L I K or drag the mouse pans round, U O or the wheel zooms, C back behind · 2 looks over the hole · R shot guide',
       'Left stick aim (L1 held fine, d-pad 1°) · ✕ starts the meter, ✕ again hits · ◯ cancels the shot (twice gives up the round) · right stick pans round (R1 held: zoom), R3 back behind · △ looks over the hole · □ shot guide',
       'Stick aims (Fine held: finer) · Hit starts the meter, Hit again hits · Menu cancels the shot (twice gives up the round) · drag the view to look round, Behind puts it back · Look looks over the hole · Guide shows the shot'],
@@ -2767,7 +2767,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     kendamaDone(state);
     state.kendamaBest ??= { line: 0, mosh: 0 };
     kdm = window.kendama = KD.createKendama();   // window: for poking at from the browser console
-    getOff('kendama', { said: '', saidT: 0, sink: 0, lift: 0, pause: 0, shake: 0, pop: '', popT: 0, rope: false, q: null, hx: 0, hz: 0, dy: 0, camUp: 0, facing, holdY: 0, handOff: new THREE.Vector3(), swapT: 0, lastTama: null, lastKenHold: null, lastH: null });
+    getOff('kendama', { said: '', saidT: 0, sink: 0, lift: 0, pause: 0, shake: 0, pop: '', popT: 0, rope: false, q: null, hx: 0, hz: 0, dy: 0, camUp: 0, facing, holdY: 0, handOff: new THREE.Vector3(), swapT: 0, lastTama: null, lastKenHold: null, lastH: null, face: -Math.PI / 2, rock: 0, kx: 0, kz: 0 });
     stand(x, z, facing);
     me.visible = false;                            // first person: just your hand and forearm
     kd.visible = true;
@@ -2796,10 +2796,10 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     for (const e of mode.friends ? friendDama(dt, stepDt, aim) : k.step(stepDt, { x: aim.x, y: aim.y, toss: !!aim.held, flip: !!aim.style, alt: !!aim.b })) {
       if (e.type === 'land') {
         const spot = KD.STATES[k.state].spot ?? KD.STATES[k.state].pose;
-        if (spot === 'spike' || spot === 'airplane') sound.tock(); else sound.clack({ big: 0.85, small: 1.25, base: 1, lighthouse: 0.9, lunar: 1.1 }[spot] ?? 1);
+        if (spot === 'spike' || spot === 'airplane') sound.tock(); else sound.clack({ big: 0.85, small: 1.25, base: 1, lighthouse: 0.9, lunar: 1.1, inward: 1.1, stilt: 1.2, bird: 1.2, lbird: 1.3, handle: 1.05 }[spot] ?? 1);
         mode.pause = 0.06; mode.sink = 1; puff = true;
         if (e.called) { pop(`${e.name}! Called it, +${e.pts}`, 1.4, '#4ade80'); sound.go(); }
-        else if (e.flips || e.juggles || e.swap || /flip|turn|whirlwind|jumping/i.test(e.name)) pop(e.name + '!', 1.2, '#facc15');
+        else if (e.flips || e.juggles || e.swap || /flip|turn|whirlwind|jumping|barrel|shove|valley/i.test(e.name)) pop(e.name + '!', 1.2, '#facc15');
         else if (k.line.length > 1) pop(`${e.name} ×${k.line.length}`, 0.9);
         if (k.line.length > 1 && !mode.watch) state.kendamaFP = (state.kendamaFP ?? 0) + 1;
         kSay(e.name);
@@ -2824,11 +2824,11 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
         if (e.n >= 10) goal('mosh10', 'Moshikame ×10');
         if (e.n > best.mosh && !mode.watch) { best.mosh = e.n; if (e.n % 10 === 0) kSay(`Moshikame ${e.n}, a new best`); }
       } else if (e.type === 'lineEnd' && !mode.watch) {
-        // Freestyle: any line scores (a point a move, two a kenflip, one more for each move new to the line); a clean
+        // Freestyle: any line scores (a point a move, two a kenflip or turn, one more for each move new to the line); a clean
         // end (put down, not dropped) keeps it, and the best is kept.
         if (e.clean && e.moves > best.line) { if (e.moves >= 3) toast(`Kendama: a ${e.moves}-move line, your longest.`); best.line = e.moves; }
         if (e.clean && e.score > (best.score ?? 0)) { if (e.score >= 8) toast(`Kendama: ${e.score} points in one line (${e.kinds} different moves), your best.`, 4); best.score = e.score; }
-      } else if (e.type === 'grip') kSay(e.state === 'tama_grip' ? `Tama grip: toss for a lighthouse, stick forward for an airplane, to the side to pull up to lunar`
+      } else if (e.type === 'grip') kSay(e.state === 'tama_grip' ? 'Tama grip: toss for a lighthouse, or tip the stick: forward airplane, left lunar, back inward lunar, right stilt'
         : e.state === 'sara_grip' ? 'Sara grip: held by the sarado, spike down. Toss for the base cup, tip forward for the big cup, back for the small' : 'Ken grip', 3);
     }
 
@@ -2841,12 +2841,13 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     mode.sink = Math.max(0, mode.sink - dt / 0.25);
     mode.lift = Math.max(0, mode.lift - dt / 0.18);
     mode.handOff.multiplyScalar(Math.exp(-11 * dt));
-    const H = hf(H0, [0, 0.03 * Math.sin(Math.PI * mode.lift) - 0.03 * Math.sin(Math.PI * (1 - mode.sink)) * (mode.sink > 0), 0]).add(mode.handOff);
+    // On a stall the stick rocks your hand a little under it.
+    mode.rock += ((KD.STATES[k.state].balance && k.phase === 'rest' && !k.stale ? 0.03 * aim.x : 0) - mode.rock) * Math.min(1, 10 * dt);
+    const H = hf(H0, [mode.rock, 0.03 * Math.sin(Math.PI * mode.lift) - 0.03 * Math.sin(Math.PI * (1 - mode.sink)) * (mode.sink > 0), 0]).add(mode.handOff);
     const st = KD.STATES[k.state], flying = k.phase === 'fly', tamaHeld = st.grip === 'tama';
     mode.swapT = Math.max(0, mode.swapT - dt);
     // How the ken is turned: its own axes, given in the hand's frame, as a rotation in the world.
     const basisQ = (b, out) => out.setFromRotationMatrix(kM.makeBasis(hf(new THREE.Vector3(), b.x), hf(new THREE.Vector3(), b.y), hf(new THREE.Vector3(), b.z)));
-    const UPRIGHT = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, -1] };
     const ease = t => t * t * (3 - 2 * t);
     let kenAt, tamaAt;
     if (!tamaHeld) {
@@ -2866,6 +2867,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
         kq.slerp(kq2, ease(k.poseT));
       }
       if (k.flip > 0 || k.flipT > 0) kq.premultiply(kq2.setFromAxisAngle(R, 2 * Math.PI * k.flipT));
+      if (st.balance && !flying) kq.premultiply(kq2.setFromAxisAngle(F, k.lean));   // a bird or a handlestall, rocking
       if (!mode.q) mode.q = kq.clone();
       mode.q.slerp(kq, 1 - Math.exp(-(mode.swapT > 0 ? 18 : 30) * dt));
       // Where the hand holds it: the handle's end in ken grip, the sarado in sara grip.
@@ -2894,17 +2896,32 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
       tamaAt = H;
       tamaG.position.copy(H);
       tamaG.quaternion.setFromAxisAngle(F, Math.PI);
-      basisQ(UPRIGHT, kq);
-      let turn;
-      if (flying) { turn = 2 * Math.PI * k.tilt; kenAt = hf(H, [0, k.y, 0]); }
-      else if (k.state === 'lh_st') { turn = k.lean; kenAt = H.clone().addScaledVector(U, 0.03).add(new THREE.Vector3(0, KD.KEN_SPOTS.lighthouse.at - 0.03, 0).applyAxisAngle(F, turn)); }
-      else if (k.state === 'planed') { turn = Math.PI; kenAt = hf(H, [0, KD.KEN_SPOTS.airplane.at, 0]); }
-      else if (k.state === 'lunar_st') { turn = Math.PI / 2 + k.lean; kenAt = H.clone().addScaledVector(U, 0.03).add(new THREE.Vector3(0, KD.KEN_SPOTS.lunar.at, 0).applyAxisAngle(F, k.lean)); }
-      else { turn = k.swing; kenAt = H.clone().addScaledVector(R, Math.sin(k.swing) * KD.STRING).addScaledVector(U, -Math.cos(k.swing) * KD.STRING - KD.TIE); }
-      kq.premultiply(kq2.setFromAxisAngle(F, turn));
+      // The ken from the inside out: rolled about its own length (a barrel roll, or a tre flip's half of one), tipped over
+      // end to end about R, turned flat about U (which way it faces, and a tre flip's shove-it), and leaning on a stall.
+      const on = KD.KEN_SPOTS[KD.STATES[flying ? k.dest : k.state].spot], whole = 2 * Math.PI * (flying ? k.spun : 0);
+      const face = on?.face ?? KD.KEN_SPOTS.lighthouse.face;
+      mode.face += Math.atan2(Math.sin(face - mode.face), Math.cos(face - mode.face)) * Math.min(1, 14 * dt);
+      const hang = !flying && !on;
+      basisQ(KD.POSES.spike, kq);
+      if (k.trick !== 'flip') kq.multiply(kq2.setFromAxisAngle(new THREE.Vector3(0, 1, 0), whole));
+      kq.premultiply(kq2.setFromAxisAngle(R, 2 * Math.PI * (hang ? 0 : k.tilt)));
+      kq.premultiply(kq2.setFromAxisAngle(U, mode.face + (k.trick === 'tre' ? whole : 0)));
+      if (!flying) kq.premultiply(kq2.setFromAxisAngle(F, hang ? k.swing : k.lean));
+      if (hang) kenAt = H.clone().addScaledVector(R, Math.sin(k.swing) * KD.STRING).addScaledVector(U, -Math.cos(k.swing) * KD.STRING - KD.TIE);
+      else {
+        // Where it sits against the tama once it is down; in the air it drifts over that as it falls.
+        const rest = new THREE.Vector3(...on.local).applyQuaternion(kq).negate();
+        if (flying) {
+          const end = new THREE.Vector3(...on.local).applyQuaternion(basisQ(KD.POSES.spike, kq2)).applyAxisAngle(R, 2 * Math.PI * on.hole).applyAxisAngle(U, on.face).negate();
+          mode.kx += (end.dot(R) - mode.kx) * Math.min(1, 9 * dt); mode.kz += (end.dot(F) - mode.kz) * Math.min(1, 9 * dt);
+          kenAt = hf(H, [mode.kx, k.y, mode.kz]);
+        } else kenAt = H.clone().add(rest);
+      }
       if (mode.swapT > 0 && mode.q) mode.q.slerp(kq, 1 - Math.exp(-18 * dt)); else mode.q = kq.clone();
+      if (!flying) { const d = kenAt.clone().sub(H); mode.kx = d.dot(R); mode.kz = d.dot(F); }
       mode.hx = mode.hz = 0;
     }
+    if (!tamaHeld) mode.kx = mode.kz = 0;
     mode.tamaY = tamaAt.clone().sub(H).dot(U);
     kenG.position.copy(kenAt);
     kenG.quaternion.copy(mode.q);
@@ -2942,7 +2959,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     const judge = flying ? k.judge() : null;
     ring.visible = flying && k.timeLeft() < 0.6;
     if (ring.visible) {
-      ring.position.copy(tamaHeld ? hf(H, [0, k.contact(), 0]) : kenAt.clone().add(new THREE.Vector3(...KD.POSES[k.pose].local).applyQuaternion(mode.q)));
+      ring.position.copy(tamaHeld ? hf(H, [0, 0.03, 0]) : kenAt.clone().add(new THREE.Vector3(...KD.POSES[k.pose].local).applyQuaternion(mode.q)));
       ring.quaternion.copy(camera.quaternion);
       ring.material.color.set(judge.ok ? 0x4ade80 : 0xf59e0b);
       ring.material.opacity = 0.9;
@@ -2973,7 +2990,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     if (mode.popT > 0) cue.textContent = mode.pop;
     else if (tut) {
       cue.style.color = '#fff';
-      cue.textContent = flying ? (judge.ok ? '' : `${stick('Stick', 'Keys')} ${{ big: 'centred', small: 'left', spike: 'back', base: 'forward', sbase: 'centred', sbig: 'forward', ssmall: 'back' }[k.aim]}…`)
+      cue.textContent = flying ? (judge.ok ? '' : `${stick('Stick', 'Keys')} ${{ big: 'centred', small: 'left', spike: 'back', base: 'forward', bird: 'right', lbird: 'right and back', handle: 'right and forward', sbase: 'centred', sbig: 'forward', ssmall: 'back' }[k.aim]}…`)
         : k.phase !== 'rest' ? ''
         : k.state === 'ken_grip' ? `${btn} tosses it up`
         : k.state === 'on_big' ? `${btn}, and tip ${stick('the stick left', 'A')}: small cup`
@@ -2986,14 +3003,13 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     const done = kendamaDone(state), next = KD.GOALS.find(g => !done.includes(g[0]));
     const lineNames = k.names;
     const gripKey = stick('△', 'F'), flipKey = aim.pad ? '□' : tch ? 'Kenflip' : 'R';
-    const map = k.state === 'lh_st' ? `${btn} falls in · ${flipKey} lighthouse flip · tap ${gripKey} trades`
-      : k.state === 'lunar_st' ? `${btn} turns it in · ${flipKey} lunar flip · tap ${gripKey} trades`
-      : k.state === 'planed' ? `${flipKey} jumping stick · tap ${gripKey} trades`
-      : st.grip === 'tama' ? `${stick('▲', 'W')} airplane · ${stick('◀ ▶', 'A D')} lunar · centred lighthouse · ${flipKey} adds a turn · ${gripKey} next grip`
+    const ways = [['planed', '▲', 'W', 'airplane'], ['lunar_st', '◀', 'A', 'lunar'], ['inward_st', '▼', 'S', 'inward lunar'], ['stilt_st', '▶', 'D', 'stilt']].filter(w => w[0] !== k.state).map(w => `${stick(w[1], w[2])} ${w[3]}`).join(' · ');
+    const map = st.spot ? `${btn} ${k.state === 'planed' ? 'lighthouse' : 'in'}, or ${ways}\n${flipKey} flips it (again: double, triple) · ${stick('◀', 'A')} barrel · ${stick('▶', 'D')} tre flip · tap ${gripKey} trades`
+      : st.grip === 'tama' ? `centred lighthouse · ${ways} · ${flipKey} adds a turn · ${gripKey} next grip`
       : st.grip === 'sara' ? `centred base cup · ${stick('▲', 'W')} big cup · ${stick('▼', 'S')} small cup${k.state === 'sara_grip' ? ` · ${gripKey} next grip` : ` · tap ${gripKey} swaps, hold puts it down`}`
-      : `${stick('◀', 'A')} small cup · ${stick('▲', 'W')} base cup · ${stick('▼', 'S')} spike · centred big cup${k.state === 'ken_grip' ? ` · ${gripKey} next grip` : ` · tap ${gripKey} swaps, hold puts it down`}`;
-    const doing = st.balance && k.steady < 0.9 ? `Hold it up: ${stick('stick', 'A D')} toward the way it leans`
-      : flying ? `${tamaHeld ? KD.MOVES[k.kenMove].name : KD.POSES[k.pose].name}${k.flip > 0 ? ` · flipping (${btn} juggles)` : ''} · ${gripKey} swaps hands…` : `${st.name} · ${map}`;
+      : `${stick('◀', 'A')} small cup · ${stick('▲', 'W')} base cup · ${stick('▼', 'S')} spike · centred big cup · ${stick('▶', 'D')} bird (slant it: little bird, handlestall)${k.state === 'ken_grip' ? ` · ${gripKey} next grip` : ` · tap ${gripKey} swaps, hold puts it down`}`;
+    const doing = st.balance && k.phase === 'rest' && Math.abs(k.lean) > 0.3 ? `Tipping: ${stick('stick', 'A D')} toward the way it leans`
+      : flying ? `${tamaHeld ? KD.STATES[k.dest].name : KD.POSES[k.pose].name}${k.flip > 0 ? ` · flipping (${btn} juggles)` : ''} · ${gripKey} swaps hands…` : `${st.name} · ${map}`;
     // The trick called out to try, with how it's done in the buttons in use.
     const how = h => h.replace(/\{(\w+)\}/g, (_, w) => ({ toss: btn, flip: flipKey, grip: gripKey, L: stick('◀', 'A'), R: stick('▶', 'D'), F: stick('▲', 'W'), B: stick('▼', 'S') })[w] ?? w);
     panel.textContent = [mode.saidT > 0 ? mode.said : doing,
@@ -4827,7 +4843,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     kdm = window.kendama = KD.createKendama({ rand: seeded(S.seed) });
     fg.q = fg.streams[S.seq] ?? []; fg.streams = Object.fromEntries(Object.entries(fg.streams).filter(([q]) => q > S.seq));
     Object.assign(fg, { out: [], outT: 0, play: -DAMA_DELAY });
-    Object.assign(mode, { watch: !mine, facing: at.yaw, said: '', saidT: 0, pause: 0, popT: 0, pop: '', rope: false, q: null, hx: 0, hz: 0, dy: 0, swapT: 0, lastTama: null, lastKenHold: null, lastH: null });
+    Object.assign(mode, { watch: !mine, facing: at.yaw, said: '', saidT: 0, pause: 0, popT: 0, pop: '', rope: false, q: null, hx: 0, hz: 0, dy: 0, swapT: 0, lastTama: null, lastKenHold: null, lastH: null, face: -Math.PI / 2, rock: 0, kx: 0, kz: 0 });
     mode.handOff.set(0, 0, 0);
     me.position.set(at.x, ground(at.x, at.z), at.z);
     snap = true;

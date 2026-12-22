@@ -1831,6 +1831,18 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   0.9 s (was 1.5). One trick at a time is called out on the panel with how it's done (`CALLS`), landing it pays 3 more points; points are a
   move each, two a flip or turn, three a juggle, two a swap, one for a move new to the line. 24 goals (8 new). check.mjs lands each.
   The hand eases to the part it catches in a swap (`handOff`). Not felt by Finn.
+- Kendama, more tricks and calm stalls (Finn, 2026-12-21: it "should be in the player's right hand"; lighthouse "works kind of, but it's just not
+  quite"; "swaps and juggles and stalls and lunars and ... lunar flips and have that be kind of chill ... barrels ... 1, 2, 3 flips ... around
+  lunar, around bird ... not like crazy intensive"; names and landings from GROUND_TRUTH.md). Where older entries differ, this wins. The hand's frame had
+  R pointing left, so all was mirrored; it is your right hand now, small cup's spike pointing left. Stalls sit by themselves: landed within 0.3 rad of
+  straight they rock and stand for good (0.25 s counts); farther off they tip slowly and the stick saves them. A stick held over from the
+  landing counts as centred until it moves (`k.stale`). Ken grip: the stick's right side is stalls: right bird, slanted back little bird, slanted forward
+  handlestall. Tama grip: centred lighthouse, forward airplane, left lunar, back inward lunar, right stilt, and the same from stall to stall, centred
+  being "in". The kenflip button on a stall: centred a flip, left a barrel roll, right a tre flip, forward a flip in; pressed again on the way up,
+  double and triple (in ken grip too; the flight is stretched to fit, `roomFor`). `KEN_SPOTS` says how the ken sits on the held tama; the drawing works from it.
+  Named lines match on what was landed (`LINES`: Around Japan, the World, Europe, the USA, Whirlwind, Bird, Little Bird, Handlestall, Lighthouse, Airplane,
+  Lunar, Inward Lunar, Stilt), and a 1-2-3 is the same trick once, twice, three times; five points each. 40 goals, 52 called tricks; check.mjs does every
+  one as its hint says, so a new `CALLS` line needs one in its `HOW`. Seen headless, not felt by Finn.
 - Sleeping till morning (Finn, 2026-12-20: "it pans up to the sky and then just fast forwards to the morning, like to the sunrise. And you
   should be able to look around"): by the fire or at home, the view comes down to where you lie (at home, out in the yard), tips up to the
   stars, the night runs on, slowly then fast, and the view turns east and down to the sunrise; the stick or W A S D looks round all along

@@ -1481,7 +1481,7 @@ const golfPlot = (site, G) => {
 
 // Kendama, first person: a player who tosses and has the stick where it should be by the time the tama
 // comes down lands every move, the named lines are called out, moshikame keeps going on presses made just
-// before each landing, a kenflip and an earth turn land, a lighthouse can be held up from the keyboard, and
+// before each landing, a kenflip and an earth turn land, a lighthouse stands by itself, every trick the panel calls out can be done as it says, and
 // a turn left too late, a spike pulled with the tama swinging and an unfinished flip are missed.
 if (!process.env.MAP) {
   const K = await import('./src/kendama.js');
@@ -1555,18 +1555,18 @@ if (!process.env.MAP) {
   // A second flip pressed too close to the catch cannot finish.
   tick({ flip: true }); for (let i = 0; i < 400 && k.phase === 'fly'; i++) { const tLeft = k.timeLeft(); tick({ flip: tLeft < 0.12 && k.flips === 1 && !k.f2 && (k.f2 = true) }); }
   const halfFlip = last();
-  // Kenflip mashed in the air (Finn, 2026-12-20: "it can get stuck doing 10 flips like totally sideways"): two at most, and the ken is square after.
+  // Kenflip mashed in the air (Finn, 2026-12-20: "it can get stuck doing 10 flips like totally sideways"): three at most, and the ken is square after.
   wait(1); tick({ flip: true }); let mashMost = 0;
   for (let i = 0; i < 400 && k.phase === 'fly'; i++) { tick({ flip: i % 2 === 0 }); mashMost = Math.max(mashMost, k.flips + Math.ceil(k.flip - 1e-6)); }
   const mashed = last(), squareAfter = k.flip === 0 && k.flipT === 0;
-  // Lunar: tama grip, stick to the side pulls the ken up onto its side; held up with the stick, then tossed in onto the spike.
+  // Lunar: tama grip, stick to the left pulls the ken up onto its side; it sits by itself, then tossed in onto the spike.
   wait(1); hangIn('tama_grip');
-  play('r'); wait(2);
+  play('l'); wait(2);
   const lunar = events.filter(e => e.type === 'land').at(-1)?.name, lunarIn = play('n');
   // Lunar flip: from lunar, the kenflip button flips the ken a turn back onto it.
   wait(1); let lunarFlip = 'nothing';
-  if (k.state === 'planed') { hangIn('tama_grip'); play('r'); wait(2); }
-  if (k.state === 'lunar_st') { play('r', { flip: true }); wait(1.2); lunarFlip = last(); }
+  if (k.state === 'planed') { hangIn('tama_grip'); play('l'); wait(2); }
+  if (k.state === 'lunar_st') { play('n', { flip: true }); wait(1.2); lunarFlip = last(); }
   // Sara grip: base cup centred, big cup with the stick forward.
   hangIn('sara_grip');
   const saraBase = play('n'), saraBig = play('fwd');
@@ -1614,7 +1614,51 @@ if (!process.env.MAP) {
   expect(said.every(s => !s.includes('missed')) && atw && mosh >= 10 && aj && earth === 'Earth turn' && flip === 'Kenflip big cup' && flip2 === 'Double kenflip big cup'
     && gripNow === 'tama_grip' && house === 'Lighthouse' && fall === 'Fall in' && plane === 'Airplane'
     && tooLate.includes('turning') && swung.includes('missed') && halfFlip.includes('flip'), 'kendama: a move cannot be landed, a line is not called, or a bad move lands');
-  expect(mashMost <= 2 && squareAfter && lunar === 'Lunar' && lunarIn === 'Lunar, in', 'kendama: mashing kenflip runs past a double or leaves the ken turned, or lunar cannot be landed');
+  expect(mashMost === 3 && mashed === 'Triple kenflip big cup' && squareAfter && lunar === 'Lunar' && lunarIn === 'Lunar, in', 'kendama: mashing kenflip runs past a triple or leaves the ken turned, or lunar cannot be landed');
+  // Every trick called out (CALLS), done the way it says with a calm hand: from the cup or stall it starts on, the buttons pressed,
+  // the stick held over and then let go. Stalls are left alone: nobody balances anything (Finn, 2026-12-21: "have that be kind of chill").
+  const GO = { n: [0, 0], L: [-1, 0], R: [1, 0], F: [0, 1], B: [0, -1], RF: [0.71, 0.71], RB: [0.71, -0.71] };
+  let g, seen;
+  const st = i => { const ev = g.step(DT, { x: 0, y: 0, toss: false, flip: false, alt: false, ...i }); seen.push(...ev); return ev; };
+  const rest = s => { for (let t = 0; t < s; t += DT) st({}); };
+  // act: 't' toss, 'f' 'ff' 'fff' kenflips, 'g' the grip button, 'tg' a toss and then the grip button, 'ft' a kenflip and then a toss (a juggle).
+  const act = (what, way = 'n') => {
+    const [x, y] = GO[way], press = { t: { toss: true }, f: { flip: true }, g: { alt: true } };
+    st({ x, y, ...press[what[0]] }); st({ x, y });
+    for (const b of what.slice(1)) { for (let i = 0; i < (b === 'f' ? 2 : 7); i++) st({ x, y }); st({ x, y, ...press[b] }); st({ x, y }); }
+    for (let i = 0; i < 400 && g.phase === 'fly'; i++) st({ x, y });
+    rest(0.8);
+  };
+  const HOW = { 'Small cup': 't L', 'Base cup': 't F', Spike: 't B', Moshikame: 't n|t F', 'Kenflip big cup': 'f n', 'Kenflip spike': 'f B', 'Juggle big cup': 'ft n', 'Juggle spike': 'ft B',
+    'Earth turn': 't B|t B', Whirlwind: 't B|f B', 'Triple kenflip big cup': 'fff n', Bird: 't R', 'Bird, in': 't R|t B', 'Bird flip': 't R|t R', Handlestall: 't RF', 'Little bird': 't RB',
+    'Over the valley': 't R|t RB', 'Kenflip bird': 'f R', 'Toss lunar': 't n|g L', 'Swap stilt': 'tg R', 'Around Bird': 't n|t R|t L|t R|t F|t R', 'Around Lunar': 't n|g L|g L|g L|g F|g L',
+    'Swap lighthouse': 'tg n', 'Swap airplane': 'tg F', 'Toss lighthouse': 't n|g n', 'Sara base cup': 't n', 'Sara big cup': 't F', 'Sara small cup': 't B', 'Kenflip sara base cup': 'f n',
+    Lighthouse: 't n', Airplane: 't F', Lunar: 't L', 'Fall in': 't n|t n', 'Lunar, in': 't L|t n', '1 turn lighthouse': 'f n', '1 turn airplane': 'f F', 'Lunar flip': 't L|f n', 'Lighthouse flip': 't n|f n',
+    'Inward lunar': 't B', 'Shove-it inward lunar': 't L|t B', Stilt: 't R', 'Stilt, in': 't R|t n', 'Lunar barrel': 't L|f L', 'Lunar tre flip': 't L|f R', 'Stilt barrel': 't R|f L', 'Double lunar flip': 't L|ff n',
+    'Triple lunar flip': 't L|fff n', '1-2-3 lunar flips': 't L|f n|ff n|fff n', 'Lunar flip, in': 't L|f F', 'Jumping stick': 't F|f n', 'Trade spike': 't n|g B', 'Swap spike': 'tg B' };
+  const cant = [], paid = new Set();
+  const run = (grip, how, r) => {
+    g = K.createKendama({ rand: r }); seen = [];
+    rest(3); for (let i = 0; i < 3 && !g.state.startsWith(grip); i++) { st({ alt: true }); st({}); }
+    rest(3);
+    for (const s of how.split('|')) act(...s.split(' '));
+    for (const e of seen) { if (e.type === 'land') { paid.add(e.goal); e.goals.forEach(x => paid.add(x)); } if (e.type === 'line') paid.add(e.id); }
+    return seen.filter(e => e.type === 'land' || e.type === 'line' || e.type === 'miss').map(e => e.name ?? e.why);
+  };
+  for (const c of K.CALLS) for (let n = 0; n < 5; n++) { const got = HOW[c.name] ? run(c.grip, HOW[c.name], rand) : ['no way written']; if (!got.slice(-2).includes(c.name)) { cant.push(`${c.name} (${got.slice(-3).join(' › ')})`); break; } }
+  // The lines nobody calls out, by the same player.
+  const LINE = { europe: ['ken', 't n|t B|t L|t B|t F|t B'], usa: ['ken', 't n|t B|t B|t L|t B|t B|t F|t B|t B'], around_whirlwind: ['ken', 't n|t B|f B|t L|t B|ff B|t F|t B|fff B'], around_lbird: ['ken', 't n|t RB|t L|t RB|t F|t RB'],
+    around_handlestall: ['ken', 't n|t RF|t L|t RF|t F|t RF'], around_lighthouse: ['ken', 't n|g n|g L|g n|g F|g n'], around_airplane: ['ken', 't n|g F|g L|g F|g F|g F'], around_inward: ['ken', 't n|g B|g L|g B|g F|g B'],
+    around_stilt: ['ken', 't n|g R|g L|g R|g F|g R'], japan: ['ken', 't n|t L|t B'], world: ['ken', 't n|t L|t F|t B'] };
+  for (const l of K.LINES) if (LINE[l.id] && !run(...LINE[l.id], rand).includes(l.name)) cant.push(`${l.name} (${seen.filter(e => e.name || e.why).map(e => e.name ?? e.why).join(' › ')})`);
+  run('ken', 'ff n|ft n|t RB', rand); run('tama', 't n|f L|f R', rand);
+  const extra = ['mosh10', 'free5', 'juggle2'], unpaid = K.GOALS.map(x => x[0]).filter(x => !paid.has(x) && !extra.includes(x));
+  // A stall landed crooked tips slowly: left alone it goes, a stick toward the lean saves it; one that sits stays put for a minute, the stick held over or not.
+  const tipped = (lean, stick) => { g = K.createKendama({ rand }); seen = []; Object.assign(g, { state: 'lunar_st', phase: 'rest', lean, leanV: 0, pending: null }); let t = 0; for (; t < 60 && g.state === 'lunar_st'; t += DT) st({ x: stick ? Math.sign(g.lean) * (Math.abs(g.lean) > 0.1) : 0 }); return t; };
+  const fell = tipped(0.4, false), saved = tipped(0.4, true), sat = tipped(0.1, false), leant = (() => { g = K.createKendama({ rand }); seen = []; Object.assign(g, { state: 'lh_st', phase: 'rest' }); let t = 0; for (; t < 20 && g.state === 'lh_st'; t += DT) st({ x: 1 }); return t; })();
+  console.log(`  ${K.CALLS.length} tricks called out, ${K.LINES.length} named lines and a 1-2-3, ${K.GOALS.length} goals; not done as written: ${cant.join('; ') || 'none'}; goals nothing pays: ${unpaid.join(', ') || 'none'}; a stall landed 23 degrees off falls in ${fell.toFixed(1)} s, or is saved with the stick; one near straight sits`);
+  expect(!cant.length && !unpaid.length, 'kendama: a trick called out, or a named line, cannot be done the way it says, or a goal never pays');
+  expect(fell > 0.5 && fell < 6 && saved >= 59 && sat >= 59 && leant >= 19, 'kendama: a stall does not sit by itself, cannot be saved, or never falls');
 }
 
 // Handling: steering is leaning, one grip budget for braking and turning, pumping, landings, frames.
