@@ -35,9 +35,6 @@ export const SPOTS = {
     { name: 'Blue Hole Rope Bridge', style: 'rope', a: [-155.7, 750.3], b: [-128.1, 777.9], to: [[-141.2, 734.6, 1.5], [-122.6, 777.7, 5]] },
     { name: 'Pinnacle Trestle', style: 'trestle', a: [317.7, 498.3], b: [292.2, 523.8], to: [[319.6, 497.6, 1.5], [288.4, 523.3, 3]], broken: true },
   ],
-  tutorial: [
-    { name: 'Back Woods Rope Bridge', style: 'rope', a: [-51.9, -183.9], b: [-26.4, -158.4], to: [[-53.7, -195.6, 8], [-23.9, -137.5, 1.5]] },
-  ],
   driftless: [
     { name: 'Goat Prairie Log', style: 'log', a: [629.8, 484.4], b: [621.1, 486.8], to: [[652, 481.1, 12], [610.8, 510.2, 1.5]] },
     { name: 'Spring Creek Rope Bridge', style: 'rope', a: [650.5, -429.5], b: [659.3, -420.7], to: [[639.1, -439.3, 12], [670, -410.5, 1.5]], broken: true },

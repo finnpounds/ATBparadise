@@ -257,11 +257,11 @@ export const MINIGOLF = (() => {
   let o = -W / 2;
   const ox = CLASSIC.map((h, i) => { const at = o - h.min[0]; o += widths[i] + GAP; return at; });
   // Clear ground on a 4 m grid round the start, worked out as it is asked for.
-  const R = 400, S = 4, N = Math.round(2 * R / S) + 1, ok = new Int8Array(N * N).fill(-1);
+  const near = world.GOLF_NEAR ?? [SPAWN.x, SPAWN.z], R = 400, S = 4, N = Math.round(2 * R / S) + 1, ok = new Int8Array(N * N).fill(-1);
   const okAt = (x, z) => {
-    const i = Math.round((x - SPAWN.x + R) / S), j = Math.round((z - SPAWN.z + R) / S);
+    const i = Math.round((x - near[0] + R) / S), j = Math.round((z - near[1] + R) / S);
     if (i < 0 || j < 0 || i >= N || j >= N) return false;
-    if (ok[i * N + j] < 0) ok[i * N + j] = clear(SPAWN.x - R + i * S, SPAWN.z - R + j * S) ? 1 : 0;
+    if (ok[i * N + j] < 0) ok[i * N + j] = clear(near[0] - R + i * S, near[1] - R + j * S) ? 1 : 0;
     return ok[i * N + j] === 1;
   };
   const others = [...COURSES.flatMap(c => c.holes.flatMap(h => [h.tee, h.basket])), ...(RANGE ? [RANGE.mat, ...RANGE.cans.map(c => [c[0], c[2]])] : []), ...(KENDAMA ? [[KENDAMA.x, KENDAMA.z]] : []), ...TABLES.map(t => [t.x, t.z])];
@@ -272,7 +272,7 @@ export const MINIGOLF = (() => {
   };
   // Spots every 8 m, nearest first; a farther one can only win by being flatter.
   const spots = [];
-  for (let dx = -R + 40; dx <= R - 40; dx += 8) for (let dz = -R + 40; dz <= R - 40; dz += 8) if (Math.hypot(dx, dz) <= R - 40) spots.push([Math.hypot(dx, dz), SPAWN.x + dx, SPAWN.z + dz]);
+  for (let dx = -R + 40; dx <= R - 40; dx += 8) for (let dz = -R + 40; dz <= R - 40; dz += 8) if (Math.hypot(dx, dz) <= R - 40) spots.push([Math.hypot(dx, dz), near[0] + dx, near[1] + dz]);
   spots.sort((a, b) => a[0] - b[0]);
   let best = null;
   for (const [far, x, z] of spots) {
