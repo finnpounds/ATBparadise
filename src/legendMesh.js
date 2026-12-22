@@ -144,11 +144,13 @@ const RACK = {
   moose(S, s, c) { beam(S, s, [[.07, .06, 0], [.26, .1, -.02], [.42, .2, 0]], .04, c); S.tube([[s * .38, .16, .02, .05, .03], [s * .56, .3, -.02, .24, .028], [s * .74, .5, -.06, .32, .026], [s * .88, .68, -.1, .22, .018]], c, 8); for (let i = 0; i < 6; i++) { const u = i / 5; beam(S, s, [[.62 + .24 * Math.sin(u * 2.6), .38 + .3 * u, .28 - u * .62], [.8 + .22 * Math.sin(u * 2.6), .6 + .36 * u, .36 - u * .84]], .024, c); } },
   ibex(S, s, c) { const pts = []; for (let i = 0; i <= 12; i++) { const t = i / 12 * 2.5; pts.push([s * (.05 + .1 * i / 12), .1 + .5 * Math.sin(t) * 0.95, .0 - .5 * (1 - Math.cos(t))]); } S.tube(pts.map((p, i) => { const r = .055 * (1 - i / 12 * .75) * (i % 2 ? 0.82 : 1.1); return [...p, r * .75, r]; }), c, 8); },
 };
+RACK.whitereindeer = RACK.reindeer;
 // Deer, elk, moose, reindeer, ibex. b: how deep the body is; n: how the neck stands.
 const DEER = {
   whitestag: { coat: () => 0xf7f5f0, low: () => 0xf2efe8, belly: 0xffffff, rack: 0xe6d8bd, k: 1.18, b: 1, leg: 1, nose: 0xd9a9a0, ruff: 0xffffff, eye: 0x4a6a9a },
   elk: { coat: (x, y, z) => (z > 0.32 ? 0x5a3a22 : 0xb58a58), low: () => 0x4a3020, belly: 0x8a6844, rack: 0xd9c39a, k: 1.5, b: 1.12, leg: 1.08, nose: 0x1a1412, ruff: 0x4a2e1a, neckC: 0x57371f, rump: 0xe9d6b0 },
   reindeer: { coat: (x, y, z) => (z > 0.36 ? 0xeee8dc : 0x8f8478), low: (x, y) => (y < -0.28 ? 0xf2eee6 : 0x6f655c), belly: 0xe6dfd2, rack: 0xc9ac86, k: 1.12, b: 1.12, leg: 1.2, nose: 0xe2453a, ruff: 0xffffff, neckC: 0xefe9dd, rump: 0xffffff },
+  whitereindeer: { coat: () => 0xf8f9fb, low: () => 0xe9edf1, belly: 0xffffff, rack: 0xe2dccb, k: 1.12, b: 1.12, leg: 1.2, nose: 0x3a3436, ruff: 0xffffff, eye: 0x4a6a9a },
   moose: { coat: () => 0x3f2b20, low: () => 0x8d8074, belly: 0x33241b, rack: 0xd6b98a, k: 1.72, b: 1.25, leg: 1.25, nose: 0x2a1d16, ruff: 0x4a3325, hump: 0.14, snout: 1.6 },
   ibex: { coat: () => 0x8d7152, low: () => 0x4b382a, belly: 0xcbb596, rack: 0x6c5a48, k: 1.12, b: 1.2, leg: 1.25, short: 0.82, nose: 0x2a211b, ruff: 0x5a4332, beard: true },
 };
@@ -498,7 +500,7 @@ export function legendWall(scene, world, state) {
     if (now === key) return;
     key = now;
     for (const p of up) p.userData.free();
-    const list = hungPics(state), G = world.GARAGE, [fx, fz] = G.face, y = world.height(G.door[0], G.door[1]), big = list.length <= 8, row = big ? 8 : 13, w = big ? 0.92 : 0.58, gap = big ? 1.14 : 0.71;
+    const list = hungPics(state), G = world.GARAGE, [fx, fz] = G.face, y = world.height(G.door[0], G.door[1]), big = list.length <= 8, row = big ? 8 : Math.max(13, Math.ceil(list.length / 2)), w = big ? 0.92 : 7.5 / row, gap = big ? 1.14 : 9.2 / row;
     up = list.map((e, i) => {
       const p = framedLegend(e.thumb, w), r = Math.floor(i / row), n = Math.min(row, list.length - r * row), a = (i % row - (n - 1) / 2) * gap;
       p.position.set(G.door[0] - fz * a + fx * 0.05, y + (big ? 3.4 : 3.75 - r * 0.6), G.door[1] + fx * a + fz * 0.05);

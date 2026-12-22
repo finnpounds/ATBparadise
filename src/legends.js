@@ -6,7 +6,7 @@
 import { MAP_ID } from './maps.js';
 import { dice } from './herds.js';
 
-// kind: which body legendMesh.js gives it. want: the ground it keeps to ('open', 'high', 'shore', 'woods', 'town'); biome: the country,
+// kind: which body legendMesh.js gives it. want: the ground it keeps to ('open', 'high', 'shore', 'woods', 'town', 'snow' on a glacier); biome: the country,
 // where the map has it. h: how tall it stands (for the camera). aura: its glow's colour. rumour: what's said of it before you've met.
 export const LEGENDS = [
   { id: 'crumb', map: 'tutorial', kind: 'tinycat', name: 'Crumb', what: 'the smallest cat on Starling Island', want: 'town', h: 0.3, aura: 0xffd27a,
@@ -61,6 +61,10 @@ export const LEGENDS = [
     rumour: 'The Count wanders the vineyards in white. He has no title and no one has dared to ask.', say: 'He waits until you are looking. Then he opens the whole tail.' },
   { id: 'briciola', map: 'strade', kind: 'tinycat', name: 'Briciola', what: 'a crumb of a cat', want: 'town', h: 0.3, aura: 0xffd27a, coat: 'calico',
     rumour: 'A calico cat the size of an espresso cup runs Castelbianco.', say: 'Briciola means crumb. The crumb is washing one paw and will be with you shortly.' },
+  { id: 'snowdrop', map: 'fattire', kind: 'whitereindeer', name: 'Snowdrop', what: 'a pure white reindeer', want: 'snow', h: 2.0, aura: 0xc4ecff,
+    rumour: 'Something white walks about up on the ice, and it is not the wind.', say: 'White as the glacier and twice as calm. How she got to a tropical island is her business.' },
+  { id: 'coconut', map: 'fattire', kind: 'tinycat', name: 'Coconut', what: 'a cat the size of a coconut', want: 'town', h: 0.3, aura: 0xffe0a0, coat: 'cream',
+    rumour: 'One of the coconuts in town blinks.', say: 'You were about to step over it. It has whiskers.' },
 ];
 export const LEGEND = Object.fromEntries(LEGENDS.map(l => [l.id, l]));
 export const HERE = LEGENDS.filter(l => l.map === MAP_ID);
@@ -89,6 +93,7 @@ export function layLegends(world, biomeAt = () => [null, 0], keep = []) {
       if (town ? away < 45 : away < 420 * snug) continue;
       if (out.some(o => Math.hypot(o.x - x, o.z - z) < 420 * snug)) continue;
       const h = world.height(x, z);
+      if (l.want === 'snow' && world.capAt(x, z) < 0.6) continue;
       if (l.want === 'high' && h < lowest + (top - lowest) * 0.5) continue;
       if (biome) { const [b, k] = biomeAt(x, z, h); if (!b || k < 0.6 || !biome.test(b.n)) continue; }
       if (ring(x, z, small ? 1.2 : 3, 8, dry) < 8) continue;
