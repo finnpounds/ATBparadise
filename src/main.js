@@ -705,6 +705,7 @@ function updateTiles(x, z) {
     for (let tx = Math.floor((x - reach) / TILE) * TILE; tx <= x + reach; tx += TILE) {
       if (tx < -world.HALF || tx >= world.HALF || tz < -world.HALF || tz >= world.HALF) continue;
       const key = `${tx},${tz}`, have = tiles.get(key)?.cell, far = Math.hypot(tx + TILE / 2 - x, tz + TILE / 2 - z);
+      if (far > reach + 150) continue;   // a corner past where tiles are dropped, below: it was made and dropped again every frame
       const cell = far < FINE || (have === 1 && far < FINE + 40) ? 1 : 4;
       for (const c of tiles.get(key)?.children || []) c.visible = far < 160;   // the plants are small: past this the fog has them anyway
       if (have !== cell || tiles.get(key).look !== lookKey) todo.push([far, key, tx, tz, cell, have]);   // or drawn for another time of year
