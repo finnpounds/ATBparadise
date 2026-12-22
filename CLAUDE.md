@@ -2754,6 +2754,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   archery. There is no metric option. Only what is shown changed: the riding, the maps, the saves and this document stay in metric, so put a number through `US.` as it is written out. Part sizes stay as sold (mm, a frame's cm, 700c), and so do a camera's mm and grams of weed.
   A goal with a number in it is a round imperial one, its test exactly that (`300 / US.FT`): a wheelie pays each 80 ft, a manual 50, a skid 30; the challenges are 100 ft, 300 ft, 35 mph, 12 miles, 1,300 ft. In dares.js write `25 * MPH`, `26 * FT`. An act counted in metres has `per` and
   `say` (awards.js). Spoken lines too. check.mjs reads every file in `src/` for metric words.
+- Lifts on the map (Finn, 2026-12-22: "Put chairlifts on the map"): only their stations were marked, as loose icons among the boats and mailboxes. `drawLifts` (minimap.js) draws every lift's line on both maps as a ski map does, dark with a white edge and short bars across,
+  over the fog, found or not. The full map has the icon and name at the bottom station and a dot at the middle and top; Lifts is a kind of its own in the key, which hides the lines too. A mark's `tag` is a short name drawn in place of its `label` (the card still says the label).
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
   report numbers, and say what you could not feel or hear.
 
