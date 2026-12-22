@@ -5,7 +5,7 @@
 // How it is told: nothing odd surprises anyone, Hal never chases, nothing has a deadline. Every theory of Murph's is wrong and has one true thing in it.
 import * as world from './world.js';
 import { PARTS, title } from './catalogue.js';
-import { STATION, CATS } from './venues.js';
+import { STATION, CATS, CAFE, KENDAMA } from './venues.js';
 import { gain, lose } from './spares.js';
 import { person } from './people.js';
 import { anglers } from './fishing.js';
@@ -188,7 +188,63 @@ const MOVES = !R ? [] : [
       steps: [{ where: () => { const s = world.SIGHTS?.find(q => q.k === 'anchor') ?? coop; const q = beside(s.x, s.z, 2.5, 12); return q ? { x: q[0], z: q[1] } : { x: s.x, z: s.z }; }, label: 'pick up the green suitcase', prop: 'case' }, back('juno', 'give Juno the suitcase', `There you are. No, it's empty. I like to have the room. You never know what you'll want to bring back.`)] } },
 ].filter(Boolean);
 
+// ---- Their hours ----
+// Once someone has moved and what they asked is done, they have a life of their own: where they are goes by the light and the weather
+// (repairs.js `placeFor`; h is the sun's hour, 6 at sunrise and 18 at sunset all year). home is where the repair brought them. places are tried in
+// order, `needs` an order that let somebody else come too. say: what they are full of there, one a day, said before anything else.
+const day = h => h >= 9 && h < 16.5, evening = h => h >= 16.5 && h < 23, early = h => h >= 5 && h < 9;
+const came = (s, id) => s.work.came?.[id], by = (q, r0, r1) => q && beside(q[0], q[1], r0, r1), shop = () => beside(coop.keeper[0], coop.keeper[1], 2.6, 9);
+const quay = k => { const b = world.HARBOUR?.benches?.[k]; return b && beside(b[0], b[1], 1.2, 6); };
+const HOURS = !R ? {} : {
+  rosa: { home: [`Free fixes, and nobody ever comes just for the fix. I've had eleven conversations and tightened one bolt.`, `Somebody left a very good spanner here. I've put a label on it: “somebody's”.`],
+    places: [
+      { id: 'dry', when: (h, wet) => wet, spot: shop, say: [`I'm not sheltering. I'm looking in the window. It happens to be dry here.`] },
+      { id: 'quay', when: h => evening(h), spot: () => quay(1), say: [`I shut the stand up at teatime. It doesn't shut. I just stop standing by it.`, `Priya read me a bit of her book. I didn't follow it, but I'd like to go there.`] }] },
+  priya: { home: [`Same book, second time. It's got better. I think it noticed.`, `The lamp makes a small noise when it comes on. It sounds pleased.`, `People slow down when they pass a person reading. I do it as a service.`],
+    places: [
+      { id: 'dry', when: (h, wet) => wet, spot: () => beside(R.signal.at[0], R.signal.at[1], 2, 14), say: [`Stations are the best places to read. Everybody assumes you're waiting.`] },
+      { id: 'quay', when: h => h >= 6.5 && h < 16.5, spot: () => quay(3), say: [`By day I read here. Every page smells of rope now.`, `Rosa oils her chain at me while I read. It's a nice sound. Don't tell her, she'll be careful.`] }] },
+  mo: { home: [`Forty-one starts today. Two finishes. It's the starting I like.`, `Somebody beat my time and left a biscuit on the line. That's class.`],
+    places: [
+      { id: 'dee', needs: 'lift', when: h => evening(h), spot: s => by(came(s, 'lift'), 1.8, 7), say: [`Dee said sit still for one whole sunset. I've done four minutes. That's a personal best.`, `I raced the sun down. It won. It wasn't even trying, that's what gets me.`] },
+      { id: 'dry', when: (h, wet) => wet, spot: () => beside(R.phone.x, R.phone.z, 3.6, 14), say: [`Wet line, no grip, nobody about. Perfect. I'm only stopping till I can feel my hands.`] }] },
+  Walt: { home: [`Nothing's biting. It's going very well.`, `I waved at my old spot this morning. Felt I should.`],
+    places: [
+      { id: 'dot', when: (h, wet) => wet || evening(h), spot: () => CAFE && beside(CAFE.x, CAFE.z, 1.8, 8), say: [`Dot's winning. Dot says she isn't, and that's how you know.`, `I brought her a fish. She said what am I meant to do with that. Then she asked how I wanted it done.`] }] },
+  Dee: { home: [`There's a minute where the water goes the same colour as the sky and you can't find the join. That's in about a minute.`, `Mo came up. Sat there vibrating. Then went quiet. It gets everyone in the end.`],
+    places: [
+      { id: 'dry', when: (h, wet) => wet, spot: () => beside(coop.keeper[0], coop.keeper[1], 4.8, 12), say: [`Rain on the pond from up there would be something. I'll go up in a bit. I'm building up to it.`] },
+      { id: 'cup', when: h => h >= 6 && h < 16.5, spot: () => KENDAMA && beside(KENDAMA.x, KENDAMA.z, 2, 10), say: [`I've nearly got this one. I've nearly had it since March. Nearly is a good place, I know my way around it.`, `Three in a row, and nobody saw. I'm glad, actually. That one's just mine.`] }] },
+  pete: { home: [`I've lost the lid of the kettle. It's fine. It was a lonely sort of lid.`, `Somebody played a guitar down here last night. I think it was me.`],
+    places: [
+      { id: 'box', when: (h, wet) => wet || early(h), spot: () => beside(R.phone.x, R.phone.z, 1.3, 8), say: [`My sister's ringing at some point. I didn't ask which day. It's nice to have something on.`, `I ordered a tent peg and they've sent me a bell. Well, I've a bell now.`] }] },
+  juno: { home: [`I asked when the next train was and Hal said “a train”. I've written it down.`],
+    places: [
+      { id: 'dry', when: (h, wet) => wet, spot: () => beside(R.signal.at[0], R.signal.at[1], 4, 14), say: [`I like a station in the rain. Nobody can accuse you of not going anywhere.`] },
+      { id: 'pete', needs: 'phone', when: h => evening(h), spot: s => by(came(s, 'phone'), 2.2, 7), say: [`I was only going to stay for one marshmallow. That was Tuesday, or it felt like one.`, `Pete's telling me about a band nobody's heard of. I'm starting to think nobody includes the band.`] },
+      { id: 'quay', when: day, spot: () => quay(5), say: [`Every boat here has a name except that one. I've been trying a few on it.`, `I've put a pebble in the suitcase. Now it's luggage.`] }] },
+};
+
+// ---- Small things nobody asks for ----
+// On foot only, with no reward and no list of them. { id, where(), r, label, ok?(s), prop? (repairMesh.js draws it), do(s, n) } gives what happened: n is how many times before.
+const pick = (list, n) => list[n % list.length];
+const spotXZ = q => q && { x: q[0], z: q[1], yaw: q[2] };
+const SMALL = !R ? [] : [
+  { id: 'bell', prop: 'bell', label: 'ring the harbour bell', ring: 620, where: () => { const q = world.QUAYS[0]; return spotXZ(q && beside(q[2], q[3], 2, 12)); },
+    say: n => [`Somebody shouts back`, pick([`“What?”`, `“All right!”`, `“Is it soup?”`, `“Same to you!”`, `Nothing, for a while. Then, from a long way off, another bell.`], n)] },
+  { id: 'board', prop: 'board', label: 'turn the departures board over', where: () => spotXZ(beside(R.signal.x, R.signal.z, 2.5, 14)),
+    say: n => ['The departures board', pick([`Soon.`, `Soon.`, `Quite soon.`, `Soon.`, `There was one earlier. It was very good.`], n)] },
+  LIFT && { id: 'scope', prop: 'scope', label: 'look through the telescope', ok: (s, fixed) => fixed('lift'), where: () => { const b = westBench(); return spotXZ(b && beside(b.x, b.z, 2.4, 10)); },
+    say: n => ['No coin needed', pick([`The next island over. There's a clock tower, and a great many bicycles, and one person on a roof, waving. Not at you. Probably.`, `A boat with nobody on it. Then somebody sits up. They were asleep.`, `Your own shed. The door's open a bit. You're nearly sure you shut it.`, `A gull, extremely close.`], n)] },
+  { id: 'stone', label: 'skip a stone', r: 3, where: () => spotXZ(farBank()), do(s) { const n = 1 + Math.floor(Math.random() ** 1.6 * 11), was = s.small.skips ?? 0; s.small.skips = Math.max(n, was); return [n > 1 ? `${n} skips` : 'Plop', n > was && was ? `Your best yet. It was ${was}.` : n > 1 ? 'The rings go out and meet each other, and then it is a pond again.' : 'It went straight down. It seemed to want to.']; }, sound: 'plop' },
+  { id: 'phone', label: 'answer the phone', ok: (s, fixed) => fixed('phone'), daily: true, ring: 1500, where: () => at(R.phone),
+    say: n => ['A wrong number', pick([`“Is that the bakery?” It isn't. You talk about bread for a while anyway.`, `“Sorry, I wanted my mother.” You say you hope she's well. She is. She's taken up the trombone.`, `“Hello? Is it still sunny there?” You look. You say yes. “Good,” they say. “Good.”`, `Somebody humming. You hum the next bit. They laugh and hang up.`], n)] },
+  { id: 'clue', label: 'look at Dot’s crossword', daily: true, r: 2.6, where: () => CAFE && { x: CAFE.x, z: CAFE.z },
+    say: n => ['One clue left', pick([`“It goes all the way round and gets nowhere, happily (5).” You write in WHEEL. Dot lets you think she hadn't got it.`, `“Left behind on a bench (5).” GLOVE fits. Dot looks at it for some time, and says she wonders whose.`, `“What there's plenty of (4).” TIME. Dot says she'd put TEAS, and it's in pen.`, `“Opposite of late (4).” There isn't one, says Dot, not here.`], n)] },
+].filter(Boolean);
+
 export const FIRST_DAY = {
+  hours: HOURS, small: SMALL,
   map: 'tutorial', name: 'First Day', who: 'Hal', orders: ORDERS, moves: MOVES, lift: LIFT?.name ?? null,
   letter: { who: 'A letter', chapter: '', goal: 'Island Transit Authority, Starling office', text: `“Dear trainee. You have the job. It comes with a shed. Bring a bike. Things have stopped, one at a time, and nobody minds, but it would be nice. Ask for Hal.” It isn't signed.` },
   meet: { who: '', chapter: 'First Day', goal: `Take the letter to Hal at ${coop.name}`, where: () => keeper(coop), pay: 12,

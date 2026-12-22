@@ -15,6 +15,7 @@ import { MAP_ID } from './maps.js';
 import { FIRST_DAY } from './firstday.js';
 import { PEOPLE } from './people.js';
 import { anglers } from './fishing.js';
+import { sunHour } from './climate.js';
 
 export const PLACES = world.REPAIRS ?? null;
 export const CHAPTER = PLACES && MAP_ID === FIRST_DAY.map ? FIRST_DAY : null;
@@ -165,7 +166,7 @@ const folk = m => PEOPLE.find(p => p.id === m.who) ?? anglers().find(a => a.name
 const ago = (s, t, far) => !!t && ((s.odo ?? 0) - t[0] > far || (s.day?.k ?? 0) > t[1]);
 const clearOf = (at, x, z) => Math.hypot(at.x - x, at.z - z) > AWAY;
 function put(s, m) {
-  const [x, z, yaw] = s.work.came[m.order];
+  const [x, z, yaw] = s.work.now?.[m.who]?.at ?? s.work.came[m.order];
   let p = folk(m);
   if (!p && m.new) PEOPLE.push(p = { ...m.new, id: m.who, role: 'visitor' });
   if (!p) return;
@@ -185,7 +186,44 @@ function moves(s, at, ev) {
       put(s, m);
       ev.push({ kind: 'came', who: m.who, line: m.line });
     } else if (!w.left?.[m.order] && ago(s, w.at?.[m.order], LATER) && clearOf(at, ...w.came[m.order])) { (w.left ??= {})[m.order] = true; ev.push({ kind: 'left' }); }
+    if (w.came?.[m.order]) keepHours(s, m, at, ev);
   }
+}
+// Where someone who has moved would be just now: a chapter's `hours` (firstday.js says how they are written), null for where they moved to.
+// Only once what they asked is done, so nobody is looked for in vain. They go when you are nowhere near either place.
+const settled = (s, m) => !m.ask || !!s.side?.done?.includes(m.ask.id);
+export function placeFor(s, m) {
+  const h = s.settings?.daynight === false ? 12.5 : sunHour(s.clock ?? 12.5, s.year);
+  return settled(s, m) && CHAPTER.hours?.[m.who]?.places.find(q => (!q.needs || s.work.came?.[q.needs]) && q.when(h, !!s.weather?.raining)) || null;
+}
+function keepHours(s, m, at, ev) {
+  const w = s.work, q = placeFor(s, m), was = w.now?.[m.who];
+  if ((was?.id ?? null) === (q?.id ?? null)) return;
+  const p = folk(m), to = q ? q.spot(s) : w.came[m.order];
+  if (!to || !clearOf(at, to[0], to[1]) || !clearOf(at, p.x, p.z)) return;
+  (w.now ??= {})[m.who] = q && { id: q.id, at: to };
+  put(s, m);
+  ev.push({ kind: 'came', who: m.who });
+}
+// What they are full of today, there: said once a day, before anything else they have to say. null when it has been.
+export function remark(s, p) {
+  const m = on(s) && p.moved, H = m && settled(s, m) && CHAPTER.hours?.[m.who];
+  if (!H) return null;
+  const now = s.work.now?.[m.who]?.id, say = now ? H.places.find(q => q.id === now)?.say : H.home, key = `${m.who}:${now ?? 'home'}`, was = (s.work.spoke ??= {})[key], k = s.day?.k ?? 0;
+  if (!say?.length || was?.[1] === k) return null;
+  s.work.spoke[key] = [(was?.[0] ?? -1) + 1, k];
+  return say[s.work.spoke[key][0] % say.length];
+}
+// Small things to do that nobody asks for (a chapter's `small`), there in every game on its island. SMALL: each with its place, for repairMesh.js too.
+export const SMALL = (CHAPTER?.small ?? []).map(q => ({ ...q, at: q.where() })).filter(q => q.at);
+export function smallAt(s, x, z) {
+  const k = s.day?.k ?? 0;
+  return SMALL.find(q => Math.hypot(q.at.x - x, q.at.z - z) < (q.r ?? 2) && (!q.ok || q.ok(s, id => fixed(s, id))) && !(q.daily && s.small?.[q.id]?.[1] === k)) ?? null;
+}
+export function doSmall(s, q) {
+  const n = (s.small ??= {})[q.id]?.[0] ?? 0;
+  s.small[q.id] = [n + 1, s.day?.k ?? 0];
+  return q.do ? q.do(s, n) : q.say(n);
 }
 // The side quests people ask where they have moved to, for story.js to keep with the rest (opened by talking, not by the clock).
 export const ASKS = MOVES.filter(m => m.ask).map(m => ({ ...m.ask, move: m, who: () => folk(m)?.name ?? m.who, after: null,

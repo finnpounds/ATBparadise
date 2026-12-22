@@ -1238,6 +1238,14 @@ function doOrder(q) {
   if (q.job) activities.toWork({ at: [q.x, q.z], stand: q.stand, J: q.job }, { finished: done });
   else done();
 }
+// A small thing nobody asks for (repairs.js SMALL), on foot.
+function smallThing(q) {
+  const [head, text] = repairs.doSmall(state, q);
+  if (q.ring) sound.bell(q.ring);
+  if (q.sound) sound[q.sound]?.();
+  answer('', head, text, 7, { x: q.at.x, z: q.at.z });
+  save();
+}
 const murphHere = (x, z) => { const m = repairs.murph(state); return m && Math.hypot(m.at[0] - x, m.at[1] - z) < 4 ? m : null; };
 function hearMurph() {
   const m = repairs.murph(state), says = repairs.murphSays(state);
@@ -2892,7 +2900,7 @@ function storyFrame(dt, at) {
 // What the story and its work orders say has happened, shown.
 function storyEvents(list) {
   for (const e of list) {
-    if (e.kind === 'came') { const k = PEOPLE.findIndex(p => p.id === e.who), n = ANGLERS.findIndex(a => a.name === e.who); if (folks[k]) buildFolk(k); if (anglerMesh[n]) { scene.remove(anglerMesh[n]); buildAngler(n); } markCame(state, e.line); }
+    if (e.kind === 'came') { const k = PEOPLE.findIndex(p => p.id === e.who), n = ANGLERS.findIndex(a => a.name === e.who); if (folks[k]) buildFolk(k); if (anglerMesh[n]) { scene.remove(anglerMesh[n]); buildAngler(n); } if (e.line) markCame(state, e.line); }
     else if (e.kind === 'left') continue;
     else if (e.kind === 'say') (e.now ? answer : speak)(e.who || e.chapter || 'Story', e.chapter && e.who ? `${e.chapter}: ${e.goal}` : e.goal, e.who && !/^[“]/.test(e.text) ? `“${e.text}”` : e.text, 11);
     else if (e.kind === 'page') markMended(state, e.order), speak(`Page ${e.n} of the logbook`, e.text, `Working again: ${e.on}`, 10, null, true);
@@ -3003,7 +3011,7 @@ function buildNear(px, pz) {
   PEOPLE.forEach((p, k) => {
     const far = Math.hypot(p.x - px, p.z - pz);
     if (far < 160 && !folks[k]) buildFolk(k);
-    if (far < 15 && folks[k]) folks[k].me.rotation.y = Math.atan2(px - p.x, pz - p.z);
+    if (far < (p.moved ? 5 : 15) && folks[k]) folks[k].me.rotation.y = Math.atan2(px - p.x, pz - p.z);
   });
   buildLocal(px, pz);
 }
@@ -3169,6 +3177,8 @@ function placeOnFoot(x, z) {
   if (canoe) return carried(`A canoe on ${canoe.name}`, 'takes it out', () => boating.takeCanoe(canoe));
   if (groupHere(x, z)) return put(gang.ride.name, `rides with ${gang.names}`, groupMenu);
   if (groupStopHere(x, z)) return put(`${gang.members[0].name} and the others`, `stops for ${gang.ride.stop === 'beer' ? 'a beer' : 'a coffee'}`, groupStop);
+  const small = repairs.smallAt(state, x, z);
+  if (small) return put('', small.label, () => smallThing(small));
   return null;
 }
 function hangDone(r, result) {
@@ -4465,6 +4475,8 @@ function talk(p) {
   const say = (heading, text) => speak(p.name, heading, text, 11, p);   // what they say goes when you ride off
   const asks = repairs.wants(state, p);
   if (asks) return storyEvents(askSide(state, asks, padSeen, touch.active));
+  const news = repairs.remark(state, p);
+  if (news) { save(); return say(p.name, `“${news}”`); }
   if (p.role === 'visitor') return say(p.name, p.line);
   if (p.role === 'local') {
     const a = p.area, r = talkLocal(state, a);
