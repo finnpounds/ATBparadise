@@ -2,7 +2,7 @@
 // machinery a chapter of the story runs on. A chapter is a list of work orders, each something broken on the island; mending one
 // switches a piece of the game on. Any order can be done first; only the chapter's last one waits for the rest. Nothing here draws
 // (repairMesh.js does) and nothing here is about one island: the words, places and rules of a chapter are its own file
-// (firstday.js is Starling Island's), and the ground gives the places (world.REPAIRS).
+// (firstday.js is Little Ringham's), and the ground gives the places (world.REPAIRS).
 //
 // state.work, in the map's save, is there only in a game that began with the chapter: { on, met, done: [ids], part: { id: {...} },
 // said, end, murph, at, came, left, tidy, ... }. Without it everything is mended, so an older save and Explore are as they always were.
@@ -50,7 +50,7 @@ function step(s, at) {
   const w = s.work, C = CHAPTER;
   if (!w.met) return { ...C.meet, key: 'meet' };
   const o = !closing(s) && open(s)[0];
-  if (o) { const p = partOf(s, o.id); return { key: o.id, who: o.who ?? C.who, chapter: `Work order ${ORDERS.indexOf(o) + 1} of ${ORDERS.length}: ${o.name}`, goal: o.goal(s, p, at), say: o.say, where: () => o.where(s, p, at) }; }
+  if (o) { const p = partOf(s, o.id); return { key: o.id, who: o.who ?? C.who, chapter: `Work order: ${o.name}`, goal: o.goal(s, p, at), say: o.say, where: () => o.where(s, p, at) }; }
   const e = C.after[w.end];
   return e ? { ...e, key: e.id } : null;
 }

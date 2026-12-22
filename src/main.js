@@ -1267,7 +1267,7 @@ function hearMurph() {
 }
 // The order wall in the shed: every order, the page of the logbook that came with each one done, and, picked, an open one is told again and followed.
 function orderWall() {
-  activities.menu('The order wall', repairs.orderBook(state).map(o => ({ label: `${o.done ? '✓' : o.state === 'shut' ? '…' : '·'} ${o.n}. ${o.name}`,
+  activities.menu('The order wall', repairs.orderBook(state).map(o => ({ label: `${o.done ? '✓' : o.state === 'shut' ? '…' : '·'} ${o.name}`,
     note: o.done ? `Working: ${o.on}` : o.state === 'shut' ? 'Goes up on the wall once a few more are done' : 'Still to do, whenever you like',
     go() {
       if (o.done) return answer('From the logbook', `“${o.page}”`, o.name, 12, null, true);
