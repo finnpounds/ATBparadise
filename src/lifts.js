@@ -13,6 +13,7 @@
 // instanced mesh for its chairs (as before); a ride adds one chair.
 import * as THREE from '../vendor/three.module.js';
 import * as world from './world.js';
+import { cableY } from './liftlines.js';
 import { did } from './awards.js';
 
 export const LIFT_SPEED = 2.5;                // m/s, chairs going round
@@ -78,7 +79,7 @@ function station(l, s, kind, tall) {
 // One lift drawn: { ...l, kind, at(t, side) (a point on that side's cable), count, gap, hung }.
 export function drawLift(scene, l, flat) {
   const kind = world.liftKind(l), look = world.LIFT_LOOK[kind], { ux, uz, heading, len } = l;
-  const steel = [], top = [];
+  const steel = [];
   if (kind === 'cable') return drawCable(scene, l);
   for (const tw of l.towers) {
     if (!tw.station) {
@@ -88,19 +89,13 @@ export function drawLift(scene, l, flat) {
       wheel.position.set(tw.x, tw.y + tw.tall + 0.2, tw.z);
       scene.add(wheel);
     }
-    top.push(tw.y + tw.tall - 0.1);
   }
   for (const s of l.stops) steel.push(...station(l, s, kind, look.end));
   const frame = new THREE.Mesh(boxes(steel), mat);
   frame.castShadow = true; frame.receiveShadow = true;
   scene.add(frame);
   const ts = l.towers.map(t => t.t), [ax, az] = l.from, [bx, bz] = l.to, sx = uz * look.across, sz = -ux * look.across;
-  const at = (t, side) => {                                                        // a point on one side's cable, t from 0 (bottom) to 1
-    let k = 0;
-    while (k < ts.length - 2 && t > ts[k + 1]) k++;
-    const u = Math.max(0, Math.min(1, (t - ts[k]) / (ts[k + 1] - ts[k] || 1)));
-    return [ax + (bx - ax) * t + sx * side, top[k] + (top[k + 1] - top[k]) * u, az + (bz - az) * t + sz * side];
-  };
+  const at = (t, side) => [ax + (bx - ax) * t + sx * side, cableY(l, t), az + (bz - az) * t + sz * side];   // a point on one side's cable, t from 0 (bottom) to 1
   for (const side of [1, -1]) {
     const pts = [];
     for (let k = 0; k <= 60; k++) pts.push(new THREE.Vector3(...at(Math.max(ts[0], Math.min(ts[ts.length - 1], k / 60)), side)));
@@ -203,30 +198,32 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
 
   function start(line, board) {
     const kind = line.kind, b = line.boards[board];
-    const go = { from: [bike.x, bike.z, bike.heading], at: b, t0: b.t };
-    const top = line.stops[line.stops.length - 1];
-    const lenUp = (top.t - b.t) * line.len;
+    // Going down is the same ride along the line turned round: everything below goes by `line`'s direction, not by which end is up.
+    if (!b.up) { const l = line; line = { ...l, ux: -l.ux, uz: -l.uz, heading: l.heading + Math.PI, at: (t, side) => l.at(t, -side) }; }
+    const dir = b.up ? 1 : -1, end = line.stops[b.up ? line.stops.length - 1 : 0].t;
+    const go = { from: [bike.x, bike.z, bike.heading], at: b, t0: b.t, dir, up: b.up, to: b.up ? `up to ${line.top || 'the top'}` : 'down to the bottom' };
+    const lenUp = Math.abs(end - b.t) * line.len;
     const secs = kind === 'cable' ? Math.min(10, 4 + lenUp / 30) : kind === 'tbar' ? Math.min(16, 6 + lenUp / 40) : Math.min(28, Math.max(10, 10 + lenUp / 45));
-    r = { line, kind, ...go, top, lenUp, secs, phase: 'board', k: 0, u: 0, hurry: 0 };
+    r = { line, kind, ...go, lenUp, secs, phase: 'board', k: 0, u: 0, hurry: 0 };
     camYaw = line.heading + Math.PI + (kind === 'gondola' ? 0 : 0.7); camPitch = kind === 'tbar' || kind === 'cable' ? 0.25 : 0.3; dist = kind === 'gondola' ? 11 : 7.5;   // a gondola's terminal is walled: look in at its open end
     cue.style.display = 'block';
   }
-  // The cable point the chair (or cabin, or bar) hangs from at `s` metres up the line from where you got on.
-  const hangAt = s => r.line.at(Math.min(r.top.t, r.t0 + s / r.line.len), 1);
+  // The cable point the chair (or cabin, or bar) hangs from at `s` metres along the line from where you got on.
+  const hangAt = s => r.line.at(r.t0 + r.dir * Math.min(s, r.lenUp) / r.line.len, 1);
   function finish(quiet = false) {
     const l = r.line, k = r.kind;
     chair.visible = cabin.visible = bar.visible = plate.visible = false;
     seat(null);
     if (k === 'chair' || k === 'gondola') setRider(true);
-    const e = l.exit, rolling = k === 'tbar' ? 3 : k === 'cable' ? 2.5 : 0;
+    const { up, to } = r, e = up ? l.exit.up : l.exit.down, rolling = k === 'tbar' ? 3 : k === 'cable' ? 2.5 : 0;
     Object.assign(bike, { x: e.x, z: e.z, y: world.height(e.x, e.z), heading: e.heading, vx: Math.sin(e.heading) * rolling, vz: Math.cos(e.heading) * rolling, vy: 0, lean: 0, pitch: 0, wheelie: 0, steer: 0, grounded: true, walking: false });
     cue.style.display = 'none';
     const name = l.name;
     r = null;
     done();
     did('lift', 1, name);                           // awards.js
-    if (!quiet) toast(k === 'gondola' ? `Rode the ${name} up to ${l.top || 'the top'}, the bike on the cabin's rack.` : k === 'tbar' ? `Pulled up the ${name}${l.top ? ` to ${l.top}` : ''}. Let go and roll on.`
-      : k === 'cable' ? `The ${name} pushed you up the hill.` : `Rode the ${name} up to ${l.top || 'the top'}.`, 4);
+    if (!quiet) toast(k === 'gondola' ? `Rode the ${name} ${to}, the bike on the cabin's rack.` : k === 'tbar' ? `${up ? 'Pulled' : 'Let'} ${to} on the ${name}. Let go and roll on.`
+      : k === 'cable' ? `The ${name} ${up ? 'pushed you up' : 'eased you down'} the hill.` : `Rode the ${name} ${to}.`, 4);
     save();
   }
 
@@ -275,7 +272,7 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
         }
       }
     } else if (r.phase === 'up') {
-      // Up the line, sped up: eased in and out, hurried by ✕ / Space held.
+      // Along the line, sped up: eased in and out, hurried by ✕ / Space held.
       const v = r.lenUp / r.secs * (1 + 2 * r.hurry), into = Math.min(1, r.k / 1.2), out = Math.min(1, Math.max(0.15, (r.lenUp - (r.s || 0)) / (v * 1.2)));
       r.s = Math.min(r.lenUp, (r.s || 0) + v * Math.min(into, out) * dt);
       const c = hangAt(r.s);
@@ -315,7 +312,7 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
     camera.position.lerp(Q.set(cx, cy, cz), 1 - Math.exp(-6 * dt));
     camera.lookAt(focus[0], focus[1], focus[2]);
     const pad = input.pad, left = Math.max(0, Math.round(((r.lenUp - (r.s || 0)) / (r.lenUp / r.secs)) / (1 + 2 * r.hurry)));
-    cue.textContent = `${l.name}${l.top ? ` · up to ${l.top}` : ''}${r.phase === 'up' ? ` · ${left} s` : ''}\n${pad ? 'Right stick: look round · hold ✕ to hurry' : 'Drag or J L I K: look round · wheel: in and out · hold Space to hurry'}`;
+    cue.textContent = `${l.name} · ${r.to}${r.phase === 'up' ? ` · ${left} s` : ''}\n${pad ? 'Right stick: look round · hold ✕ to hurry' : 'Drag or J L I K: look round · wheel: in and out · hold Space to hurry'}`;
   }
   // You on the bike, rolling (or stood at the load line); for the elevator stood up with the right foot on the plate.
   function standOn(x, z, heading, v, up = false) {
