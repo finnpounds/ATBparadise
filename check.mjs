@@ -3976,7 +3976,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
 
 // Late trails (world.layLateTrails, laid before the benching once everything was placed, so nothing placed moved): the way down
 // from the Kasumi Chair, which had only the gravel road. Each is dry dirt with nothing standing on it, clear of lift towers, joins
-// a path at both ends, never climbs much on the way down, is no steeper than 22% over any 12 m, and is ridden down and back up on
+// a path at both ends, never climbs much on the way down (the west's winding ones, `newer`, may roll), is no steeper than 22% over any 12 m, and is ridden down and back up on
 // the physics at 29 km/h asked for, within 3.5 m of its line, with no crash.
 {
   const { createBike: mk, stepBike: go } = await import('./src/physics.js'), rows = [];
@@ -3995,7 +3995,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
       ok &&= !blocked(x, z) && surfaceAt(x, z) !== 'water' && !world.LIFTS.some(l => l.towers.some(t => Math.hypot(t.x - x, t.z - z) < 3));
     }
     const drop = height(...L[0]) - height(...L.at(-1)), joins = [L[0], L.at(-1)].every(e => PATHS.some(q => q !== p && world.nearestPath(e[0], e[1], o => o === q)[0] < q.half + 3));
-    expect(ok && joins && up < 8 && worst < 0.22 && PATHS.includes(p) && world.trailInfo(p.name)?.length > (p.grade ? 30 : 100), `${p.name}: ${ok ? '' : 'wet, blocked or on a tower, '}${joins ? '' : 'an end joins nothing, '}${up.toFixed(1)} m of climbing on the way down, ${Math.round(worst * 100)}% at its steepest`);
+    expect(ok && joins && (p.newer || up < 8) && worst < 0.22 && PATHS.includes(p) && world.trailInfo(p.name)?.length > (p.grade ? 30 : 100), `${p.name}: ${ok ? '' : 'wet, blocked or on a tower, '}${joins ? '' : 'an end joins nothing, '}${up.toFixed(1)} m of climbing on the way down, ${Math.round(worst * 100)}% at its steepest`);
     const times = [];
     for (const dir of [1, -1]) {
       const P = dir > 0 ? L : L.slice().reverse(), hd = Math.atan2(P[2][0] - P[0][0], P[2][1] - P[0][1]), b = mk(P[0][0], P[0][1], hd, world);
@@ -4230,7 +4230,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
       worst = Math.max(worst, performance.now() - t);
       if (s.gongs.length) steel++;
       plates += s.gongs.length;
-      expect(s.gongs.every(g => !world.blocked(g.x, g.z) && world.surfaceAt(g.x, g.z) !== 'water'), 'a steel plate is set up in something');
+      expect(s.gongs.every(g => !world.blocked(g.x, g.z, 0.5) && world.surfaceAt(g.x, g.z) !== 'water'), 'a steel plate is set up in something');
       if (!trap) return;
       traps++;
       for (const w of [-0.35, 0, 0.35]) {
@@ -4713,6 +4713,15 @@ function paintField(B, F, ROSTER) {
     let tilt = 0;
     for (const s of mine.sights) {
       const y = world.height(s.x, s.z), lean = Math.max(...[0, 1, 2, 3, 4, 5].map(i => Math.abs(world.height(s.x + Math.sin(i) * 1.1, s.z + Math.cos(i) * 1.1) - y))) / 1.1, [d, p] = world.nearestPath(s.x, s.z);
+      if (s.on) {                                                     // ridden through: on the trail's line (nearestPath only measures to its corners), and square to it
+        let off = Infinity, turn = 0;
+        for (let i = 0; i + 3 < p.pts.length; i += 2) {
+          const [ax, az, bx, bz] = p.pts.slice(i, i + 4), L2 = (bx - ax) ** 2 + (bz - az) ** 2 || 1, t = Math.max(0, Math.min(1, ((s.x - ax) * (bx - ax) + (s.z - az) * (bz - az)) / L2)), o = Math.hypot(ax + (bx - ax) * t - s.x, az + (bz - az) * t - s.z);
+          if (o < off) { off = o; turn = Math.abs(Math.sin(Math.atan2(bx - ax, bz - az) - s.a)); }
+        }
+        expect(off < 0.5 && turn < 0.35 && s.w > 2 * p.half + 1, `${s.n} isn't square over its trail (${off.toFixed(2)} m off, ${turn.toFixed(2)} round)`);
+        continue;
+      }
       tilt = Math.max(tilt, lean);
       expect(world.surfaceAt(s.x, s.z) !== 'water' && !world.blocked(s.x, s.z) && d - p.half > 1.2 && d < 25 && lean < 0.3, `${s.n} is in the way, wet or on a slope (${lean.toFixed(2)})`);
     }
@@ -4725,7 +4734,7 @@ function paintField(B, F, ROSTER) {
     const once = stops.map(s => !!F.useStop(st, s) && !F.useStop(st, s)); st.odo += 4000;
     expect(once.every(Boolean) && stops.every(s => F.treat(s) && F.stopOffer(st, s) && F.stopAt(s.x + 2, s.z) === s), 'a help-yourself stop gives twice, or never again');
     expect(!!F.useStop(st, stands[0]) && !st.trouble && st.lubed > 0 && !F.stopOffer(st, stands[0]), "a repair stand doesn't mend the bike");
-    expect(!SN.STORE.some(o => /^(snack\.(peach|cheese|oysters|popsicle|pie|salmon|maple|focaccia|shortbread)|coffee\.(hotcan|espresso))$/.test(o.key)), 'the corner store sells what only the stands have');
+    expect(!SN.STORE.some(o => /^(snack\.(peach|cheese|oysters|popsicle|bun|melon|pie|salmon|maple|focaccia|shortbread)|coffee\.(hotcan|espresso))$/.test(o.key)), 'the corner store sells what only the stands have');
     console.log(`\nFills: ${mine.jumps.length} humps, tables and drops (${airs} give air at 32 km/h), ${mine.berms.length} berm, ${mine.skinnies.length} skinnies, ${mine.sprints.length} sprints, ${mine.sights.length} sights, ${stops.length + stands.length} of them stops; steepest ground under one ${(tilt * 100).toFixed(0)}%`);
   } else expect(world.JUMPS.length === was.jumps && world.SIGHTS.length === was.sights && world.SEGMENTS.length === was.segs && world.PATHS.length === paths, 'fills on a map that has none');
 }
