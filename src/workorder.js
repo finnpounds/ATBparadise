@@ -19,6 +19,7 @@ export const TRADE = {
   truing: { name: 'A truing stand', note: 'Wrenchberg Cycles’ old one. For your shed: build your own wheels there, and get them round again.' },
   torch: { name: 'A miner’s torch', note: 'It lights what is in front of you. You bring the rest.' },
   fork: { name: 'A tuning fork', note: 'An A, more or less. For a bell that has been waiting for one.' },
+  bar: { name: 'A pinch bar', note: 'It moves anything at all, by a hair. You would be surprised how much is only a hair out.' },
   bender: { name: 'A tube bender', note: 'Straight in at one end, handlebars out of the other. Keep it in your shed; you’ll know when.' },
 };
 export const hasTrade = (s, id) => !!s.trade?.[id];

@@ -341,7 +341,8 @@ export function buildSights(SIGHTS, ground) {
         const n = 11, R = 6.5;
         for (let i = 0; i < n; i++) {
           const a = i / n * 6.283 + (dice() - 0.5) * 0.2, x = Math.cos(a) * R, z = Math.sin(a) * R, g = drop(x, z), h = i === 0 ? 3.6 : 1.4 + dice() * 1.6;
-          add(box(0.55 + dice() * 0.3, h + 0.4, 0.28 + dice() * 0.12), dice() > 0.5 ? 0x8f8c84 : 0x7c7a73, x, g + h / 2 - 0.2, z, [(dice() - 0.5) * 0.12, -a + Math.PI / 2, (dice() - 0.5) * 0.14]);
+          const stone = [box(0.55 + dice() * 0.3, h + 0.4, 0.28 + dice() * 0.12), dice() > 0.5 ? 0x8f8c84 : 0x7c7a73, x, g + h / 2 - 0.2, z, [(dice() - 0.5) * 0.12, -a + Math.PI / 2, (dice() - 0.5) * 0.14]];
+          if (i !== s.less) add(...stone);                           // one the story has leaning is longwayMesh.js's to draw
         }
         add(box(1.8, 0.5, 0.7), 0x7c7a73, 0, drop(0, 0) + 0.15, 0, [0, 0.4, 0]);                      // the fallen one in the middle
       },
