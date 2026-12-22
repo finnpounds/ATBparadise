@@ -5445,38 +5445,123 @@ if (MAP_ID === 'tutorial') {
     }
     const before = s.caps, tidied = messy.filter(l => R.pickUp(s, l)).length;
     expect(messy.length > 6 && tidied > 3 && s.caps - before === tidied && !R.rubbish(s).length && caps <= before, `rubbish left behind: ${messy.length} pieces, ${tidied} spots tidied`);
-    // Their hours: at every time of day, dry and wet, each is somewhere clear and not on top of another, with something to say; and the small things are where you can get at them.
-    const seen = new Set();
-    s.settings = { daynight: true }; s.year ??= 3;
-    for (const wet of [false, true]) for (const hour of [2, 7, 12, 18.5]) {
-      s.clock = hour; s.weather = { raining: wet }; s.day = { k: hour + (wet ? 100 : 0) };
-      R.tick(s, away); R.tick(s, away);
-      const all = C.moves.map(m => PEOPLE.find(q => q.id === m.who) ?? anglers().find(a => a.name === m.who)), when = `at ${hour}:00${wet ? ' in the rain' : ''}`;
-      for (const [k, m] of C.moves.entries()) {
-        const p = all[k], want = R.placeFor(s, m)?.id ?? 'home', now = s.work.now?.[m.who]?.id ?? 'home', near = all.find((q, i) => i > k && Math.hypot(q.x - p.x, q.z - p.z) < 1.1);
-        expect(want === now && !blocked(p.x, p.z) && surfaceAt(p.x, p.z) !== 'water', `${p.name} can not get to "${want}" ${when}`);
-        expect(!near, `${p.name} stands on ${near?.name} ${when}`);
-        expect(R.remark(s, p) && !R.remark(s, p), `${p.name} has nothing new to say ${when}, or says it twice`);
-        seen.add(m.who + now);
-      }
-    }
-    for (const q of C.small) {
-      const t = R.smalls().find(k => k.id === q.id)?.at, n = t && R.smallAt(s, t.x, t.z);
-      expect(n, `nowhere to ${q.label}`);
-      if (n) for (let i = 0; i < 6; i++) expect(R.doSmall(s, n).every(w => typeof w === 'string' && w), `${q.id} says nothing`);
-    }
+    const kept = await theirHours(R, s, away);
     const riders = ROSTER.map(r => r.name), clash = PEOPLE.slice(here).filter(p => riders.includes(p.name));
     expect(!clash.length, `${clash[0]?.name} is already a rider`);
-    console.log(`First Day: ${orders.length} work orders played through in ${runs.length} orders, ${ends.map(([, e]) => e.caps)} caps at the end; ${asked.join(', ')} moved (${PEOPLE.length - here} new) and what they ask can be done; ${messy.length} bits of rubbish in ${tidied} spots; they keep ${seen.size} places between them by the hour and weather; ${C.small.length} small things to do.`);
+    console.log(`First Day: ${orders.length} work orders played through in ${runs.length} orders, ${ends.map(([, e]) => e.caps)} caps at the end; ${asked.join(', ')} moved (${PEOPLE.length - here} new) and what they ask can be done; ${messy.length} bits of rubbish in ${tidied} spots; they keep ${kept} places between them by the hour and weather; ${C.small.length} small things to do.`);
+  }
+}
+
+// Their hours: at every time of day, dry and wet, each is somewhere clear and not on top of another, with something to say; and the small things are where you can get at them.
+async function theirHours(R, s, away) {
+  const { PEOPLE } = await import('./src/people.js'), { anglers } = await import('./src/fishing.js');
+  const seen = new Set(), C = R.CHAPTER;
+  for (const [who, [id, open, done]] of Object.entries(C.hints ?? {})) expect(C.moves.some(m => m.who === who && m.order !== id) && C.orders.some(o => o.id === id) && open && done, `${who}'s word about ${id} is about nothing, or their own`);
+  s.settings = { daynight: true }; s.year ??= 3;
+  for (const wet of [false, true]) for (const hour of [2, 7, 12, 18.5]) {
+    s.clock = hour; s.weather = { raining: wet }; s.day = { k: hour + (wet ? 100 : 0) };
+    R.tick(s, away); R.tick(s, away);
+    const all = C.moves.map(m => PEOPLE.find(q => q.id === m.who) ?? anglers().find(a => a.name === m.who)), when = `at ${hour}:00${wet ? ' in the rain' : ''}`;
+    for (const [k, m] of C.moves.entries()) {
+      const p = all[k], want = R.placeFor(s, m)?.id ?? 'home', now = s.work.now?.[m.who]?.id ?? 'home', near = all.find((q, i) => i > k && Math.hypot(q.x - p.x, q.z - p.z) < 1.1);
+      expect(want === now && !blocked(p.x, p.z) && surfaceAt(p.x, p.z) !== 'water', `${p.name} can not get to "${want}" ${when}`);
+      expect(!near, `${p.name} stands on ${near?.name} ${when}`);
+      const more = R.remark(s, p) && R.remark(s, p), hint = C.hints?.[m.who];   // the day's line, then once their word about somebody else's order
+      expect(more === null || (hint && hint.includes(more, 1) && R.remark(s, p) === null), `${p.name} has nothing new to say ${when}, or says it twice`);
+      seen.add(m.who + now);
+    }
+  }
+  for (const q of C.small) {
+    const t = R.smalls().find(k => k.id === q.id)?.at, n = t && R.smallAt(s, t.x, t.z);
+    expect(n, `nowhere to ${q.label}`);
+    if (n) for (let i = 0; i < 6; i++) expect(R.doSmall(s, n).every(w => typeof w === 'string' && w), `${q.id} says nothing`);
+  }
+  return seen.size;
+}
+
+// The story's second chapter, The Tech (thetech.js), on Wrenchberg: it begins only for a game with the first chapter done; whichever open
+// order is taken next, there is always another and none is ever stuck, with the lighthouse done as soon as it can be or left till the
+// end; every place to stand is dry, clear and off the rest; the lifts and mills are still until mended; and whoever moves, and what they ask, as above.
+if (MAP_ID === 'wheelhouse') {
+  const R = await import('./src/repairs.js'), S = await import('./src/story.js'), { PEOPLE } = await import('./src/people.js'), { ROSTER } = await import('./src/riders.js'), { MACHINES } = await import('./src/machines.js'), F = await import('./src/fills.js');
+  const C = R.CHAPTER, orders = C?.orders ?? [], here = PEOPLE.length;
+  const fresh = more => ({ learn: S.LESSONS.length, odo: 9000, caps: 3, kits: 0, pass: true, chapter: 2, build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, { [STOCK[k]]: 1 }])), jobsDone: [], known: [0], found: [], summits: [], plates: [], book: [], best: {}, golds: [], garage: [], sold: {}, bought: [], tricks: 0, ...more });
+  expect(orders.length >= 12, `the second chapter has ${orders.length} work orders`);
+  for (const [why, old] of [['no chapter begun', { chapter: undefined }], ['its story here begun', { story: { id: 'x' } }]]) { const s = fresh(old); expect(!R.begin(s) && MACHINES.every(m => R.machineWorks(s, m.id)), `a save with ${why} is put on the second chapter, or finds something stopped`); }
+  const bad = new Set(), wet = q => blocked(q.x, q.z) || ['water', 'ice'].includes(surfaceAt(q.x, q.z));
+  const play = pick => {
+    const s = fresh(), at = { x: 9999, z: 9999 }, go = q => Object.assign(at, { x: q.x, z: q.z }), tick = () => S.tick(s, at, { km: 0 }, {}, true, false), took = [];
+    let far = 0, was = null;
+    R.begin(s); R.settle(s); tick(); go(C.meet.where()); tick();
+    if (!s.work.met) return 'Wendell can not be met';
+    for (let k = 0; k < orders.length + 1; k++) {
+      const open = orders.filter(o => R.isOpen(s, o.id));
+      if (!open.length) break;
+      const o = pick(open, s), p = R.partOf(s, o.id);
+      took.push(o.id);
+      for (let n = 0; n < 16 && !s.work.done.includes(o.id); n++) {
+        const to = o.where(s, p, at), goal = o.goal(s, p, at);
+        if (!to || !goal) return `${o.id} has no place or no words at step ${p.step}`;
+        if (wet(to)) bad.add(`${o.id}: ${goal}`);
+        if (was) far += Math.hypot(to.x - was.x, to.z - was.z);
+        was = { x: to.x, z: to.z };
+        go(to);
+        const q = R.spotAt(s, to.x, to.z);
+        if (q && q.order !== o.id && !o.spots(s, p).some(k => Math.hypot(k.x - q.x, k.z - q.z) < 0.5)) bad.add(`${o.id}: at its star, ${q.order ?? 'a side quest'} is offered`);   // two orders at one bench are done one after the other
+        if (q) R.act(s, q);
+        tick();
+      }
+      if (!s.work.done.includes(o.id)) return `${o.id} can not be finished (after ${took.join(', ')})`;
+      if (o.last) for (let n = 0; n < 6 && s.work.end < C.after.length; n++) { const g = R.current(s, at); if (!g?.target) return 'the way on is not on the objective line'; go(g.target); tick(); }
+    }
+    return s.work.done.length === orders.length && R.over(s) && s.chapter === 3 ? Object.assign(s, { far, took }) : `the end is not reached: ${s.work.done.length} done`;
+  };
+  const roll = dice(1610), runs = [open => open[0], open => open.at(-1), open => open.find(o => o.last) ?? open[0], ...Array.from({ length: 12 }, () => open => open[Math.floor(roll() * open.length)])];
+  const ends = runs.map(play), stuck = ends.find(e => typeof e === 'string');
+  expect(!stuck, `the second chapter: ${stuck}`);
+  expect(!bad.size, `the second chapter's places: ${[...bad].join('; ')}`);
+  const s0 = fresh(); R.begin(s0);
+  const still = MACHINES.filter(m => !R.machineWorks(s0, m.id)).map(m => m.id);
+  expect(world.LIFTS.every(l => R.liftStopped(s0, l)) && ['river-mill', 'brewery', 'ironworks', 'weed-farm', 'lighthouse'].every(id => still.includes(id)), `stopped at the start: ${still.join(', ')}`);
+  const s = ends[2], away = { x: 9999, z: 9999 }, tick = at => S.tick(s, at, { km: 0 }, {}, true, false), asked = [];
+  if (typeof s === 'object') {
+    expect(MACHINES.every(m => R.machineWorks(s, m.id)), 'something is still stopped at the end');
+    for (const q of C.stops) { const w = q.where(), t = R.stopNear(s, w.x, w.z); expect(!wet(w) && t && F.treat(t) && F.stopOffer(s, t), `${q.n} has nothing to give`); }
+    s.odo += 400; tick(away); tick(away); s.odo += 400; tick(away);
+    const messy = R.rubbish(s), before = s.caps, tidied = messy.filter(l => R.pickUp(s, l)).length;
+    expect(messy.length > 12 && tidied > 6 && s.caps - before === tidied && !R.rubbish(s).length, `rubbish left behind: ${messy.length} pieces, ${tidied} spots tidied`);
+    for (const m of C.moves) {
+      const p = PEOPLE.find(q => q.id === m.who), ok = p?.moved && !wet(p);
+      expect(ok, `${m.who} has nowhere to go once ${m.order} is mended`);
+      const id = ok && R.wants(s, p);
+      if (!id) { expect(!ok, `${m.who} has nothing to ask`); continue; }
+      S.ask(s, id, true, false);
+      for (let n = 0; n < 6 && !s.side.done.includes(id); n++) {
+        const q = S.sideQuests(s).find(k => k.id === `side:${id}`), spot = q?.at && R.spotAt(s, q.at.x, q.at.z);
+        if (q?.at && wet(q.at)) expect(false, `${m.who}'s side quest leads into the water or a wall`);
+        if (spot) R.act(s, spot);
+        if (m.ask.count) (((s.done ??= {})[MAP_ID] ??= {})[m.ask.count] ??= { n: 0 }).n++;
+        tick(away);
+      }
+      expect(s.side.done.includes(id), `${m.who}'s side quest (${m.ask.goal}) can not be done`);
+      asked.push(p.name);
+    }
+    const kept = await theirHours(R, s, away);
+    expect(['spanners', 'pipe', 'press', 'grinder', 'welder', 'bender'].every(k => s.trade[k]), `tools at the end: ${Object.keys(s.trade ?? {}).join(', ')}`);
+    const people = PEOPLE.slice(here), names = [...ROSTER.map(r => r.name), ...PEOPLE.slice(0, here).map(p => p.name)], clash = people.find((p, i) => names.includes(p.name) || people.some((q, j) => j !== i && q.name === p.name));
+    expect(!clash, `${clash?.name} is on the island twice`);
+    const dist = people.flatMap((p, i) => people.slice(i + 1).filter(q => Math.hypot(p.x - q.x, p.z - q.z) < 0.9).map(q => `${p.name} and ${q.name}`));
+    expect(!dist.length, `standing in each other: ${dist.join(', ')}`);
+    console.log(`The Tech: ${orders.length} work orders played through in ${runs.length} orders, ${ends.map(e => e.caps)} caps; star to star ${ends.map(e => (e.far / 1000).toFixed(1))} km in a straight line; ${asked.join(', ')} moved and what they ask can be done; ${messy.length} bits of rubbish in ${tidied} spots; they keep ${kept} places between them by the hour and weather; ${C.small.length} small things to do.`);
   }
 }
 
 // The story's cutscenes (Finn, 2026-12-22: "make little cutscenes for it"): each played with nothing drawn. The camera is never in the ground or
 // a wall and sees what it looks at, people walk on dry land, and none goes on too long. Every work order but the lift's plays one when it is done.
-if (world.REPAIRS) {
-  const { SCENES, clear, LANDING } = await import('./src/scenes.js'), { FIRST_DAY } = await import('./src/firstday.js'), long = [];
-  for (const o of FIRST_DAY.orders) expect(SCENES[o.id], `"${o.name}" has no cutscene`);
-  for (const [id, scene] of Object.entries(SCENES)) {
+if (world.REPAIRS || MAP_ID === 'wheelhouse') {
+  const first = !!world.REPAIRS, { SCENES, playable, clear, LANDING } = await import('./src/scenes.js'), { FIRST_DAY } = await import('./src/firstday.js'), long = [];
+  if (first) for (const o of FIRST_DAY.orders) expect(SCENES[o.id], `"${o.name}" has no cutscene`);
+  for (const [id, scene] of Object.entries(SCENES).filter(([id]) => playable(id))) {
     let wet = 0, you = null;
     const land = (x, z) => { if (surfaceAt(x, z) === 'water' && !world.CROSSINGS.some(c => Math.hypot(c.x - x, c.z - z) < 40)) wet++; }, nothing = () => {};
     const someone = () => ({ along(path, d) { const [x, z] = path.at(d); land(x, z); }, stand: (x, z) => land(x, z), hide: nothing, act: nothing });
@@ -5499,8 +5584,8 @@ if (world.REPAIRS) {
     expect(!wet, `"${id}" has someone walk on water`);
     if (id === 'arrive') expect(Math.hypot(you.x - world.SPAWN.x, you.z - world.SPAWN.z) < 0.5, 'you do not roll up to where the game begins');
   }
-  for (let d = 0; d <= LANDING.ferry.len; d++) { const [x, z] = LANDING.ferry.at(d); expect(surfaceAt(x, z) === 'water', `the ferry is aground at ${x.toFixed(0)}, ${z.toFixed(0)}`); }
-  for (let d = 0; d <= LANDING.ashore.len; d += 0.5) { const [x, z] = LANDING.ashore.at(d); expect(!blocked(x, z), `${blocked(x, z)} in the way off the ferry at ${x.toFixed(0)}, ${z.toFixed(0)}`); }
+  if (first) for (let d = 0; d <= LANDING.ferry.len; d++) { const [x, z] = LANDING.ferry.at(d); expect(surfaceAt(x, z) === 'water', `the ferry is aground at ${x.toFixed(0)}, ${z.toFixed(0)}`); }
+  if (first) for (let d = 0; d <= LANDING.ashore.len; d += 0.5) { const [x, z] = LANDING.ashore.at(d); expect(!blocked(x, z), `${blocked(x, z)} in the way off the ferry at ${x.toFixed(0)}, ${z.toFixed(0)}`); }
   console.log(`Cutscenes: ${long.join(' s, ')} s`);
 }
 

@@ -8,7 +8,7 @@ import { bakeFlat } from './partMesh.js';
 import { buildStand } from './itemMesh.js';
 import { person, live } from './peopleMesh.js';
 import { STATION } from './venues.js';
-import { fixed, on, orderBook, partOf, murph, leavings, rubbish, props, smalls } from './repairs.js';
+import { CHAPTER, fixed, on, orderBook, partOf, murph, leavings, rubbish, props, smalls } from './repairs.js';
 import { westBench, DEPOT } from './firstday.js';
 
 const flat = (color, more) => new THREE.MeshLambertMaterial({ color, flatShading: true, ...more });
@@ -64,14 +64,29 @@ const LEAVES = {
     for (let i = 0; i < 3; i++) rod(g, 0.045, 0.6, 0x3a2a1c, 0, 0.13, 1.6, Math.PI / 2 - 0.3, i * 1.05);
     for (const x of [-1.5, 1.5]) rod(g, 0.17, 1.5, POST, x, 0.17, 1.7, Math.PI / 2, 0, 9);
   },
+  picnic: (g, chair) => { box(g, 1.7, 0.015, 1.3, 0xb8442f, 0, 0.02, 1.7, 0, 0.1); for (let i = 0; i < 3; i++) box(g, 0.2, 0.018, 1.3, CREAM, -0.55 + i * 0.55, 0.022, 1.7, 0, 0.1); box(g, 0.42, 0.24, 0.3, WOOD, 0.4, 0.15, 1.8, 0, 0.4); rod(g, 0.04, 0.26, 0x9aa0a6, -0.3, 0.16, 1.5); chair(2.3, 0.1, -0.15, 0x3f7358); chair(-1.0, 0, 0.12, 0x9a4a6a); },
+  kegs: g => { for (const [x, y, z, r] of [[-1.3, 0.3, 0.2, 0], [-1.85, 0.3, 0.35, 0], [1.4, 0.24, 0.5, Math.PI / 2]]) { rod(g, 0.23, 0.6, 0x9a6a3a, x, y, z, r, 0, 12); for (const k of [-0.18, 0.18]) rod(g, 0.24, 0.04, IRON, x, r ? y : y + k, r ? z + k : z, r, 0, 12); } rod(g, 0.045, 0.13, 0xe8b84a, -1.3, 0.67, 0.2, 0, 0, 10); },
+  loaves: g => { box(g, 1.3, 0.05, 0.5, WOOD, 0, 0.78, 1.0); for (const x of [-0.58, 0.58]) for (const z of [0.8, 1.2]) box(g, 0.05, 0.76, 0.05, POST, x, 0.38, z); for (let i = 0; i < 7; i++) rod(g, 0.065, 0.3, i % 2 ? 0xc98a45 : 0xb5752f, -0.48 + i * 0.16, 0.87, 0.98 + (i % 2) * 0.08, Math.PI / 2 - 0.05, 0, 8); },
+  crates: g => { for (const s of [-0.2, 0.2]) rod(g, 0.022, 2.6, WOOD, 1.0 + s, 1.25, 0.9, 0.22); for (let i = 0; i < 8; i++) box(g, 0.4, 0.03, 0.05, WOOD, 1.0, 0.25 + i * 0.3, 0.68 + i * 0.066); for (const [x, z, y] of [[-1.1, 0.3, 0.15], [-1.6, 0.5, 0.15], [-1.3, 0.4, 0.45]]) { box(g, 0.46, 0.26, 0.34, 0xc9a06a, x, y, z, 0, x); for (let i = 0; i < 4; i++) rod(g, 0.05, 0.09, 0xf0a05a, x - 0.12 + (i % 2) * 0.24, y + 0.15, z - 0.07 + (i >> 1) * 0.14, 0, 0, 8); } },
+  tubes: g => { for (const x of [-1.5, -0.4]) { rod(g, 0.03, 0.8, POST, x, 0.4, 0.75); rod(g, 0.03, 0.8, POST, x, 0.4, 1.15); box(g, 0.05, 0.05, 0.5, POST, x, 0.72, 0.95); } for (let i = 0; i < 8; i++) rod(g, 0.018, 1.7, i % 3 ? 0xaab0b6 : 0x8d9299, -0.95, 0.765 + (i >> 2) * 0.04, 0.78 + (i % 4) * 0.1, 0, Math.PI / 2, 8); },
+  jar: (g, chair) => { rod(g, 0.07, 0.17, 0xcfe8d8, 0.7, 0.1, 0.5, 0, 0, 12); rod(g, 0.074, 0.03, 0xc9a24a, 0.7, 0.2, 0.5, 0, 0, 12); chair(-0.9, 0.1, 0.2, 0x8fb35a); },
+  towel: (g, chair) => { box(g, 0.8, 0.012, 1.7, 0x3f77a8, -1.0, 0.02, 0.6, 0, 0.15); for (let i = 0; i < 4; i++) box(g, 0.8, 0.014, 0.16, CREAM, -1.0 + (i - 1.5) * 0.06, 0.022, 0.6 + (i - 1.5) * 0.42, 0, 0.15); chair(0.95, 0.1, -0.12, 0xc8553d); box(g, 0.26, 0.17, 0.09, 0xe0c040, 0.45, 0.09, 0.7, 0, -0.3); rod(g, 0.005, 0.4, 0xc9ced3, 0.55, 0.36, 0.7, 0.3, 0, 4); for (const x of [0.0, 0.3]) box(g, 0.1, 0.05, 0.24, 0x33363c, x - 0.4, 0.03, 1.5 + x, 0, x * 3); },
+  pedals: g => { for (const [x, y, z, r] of [[-1.2, 0.2, 0.2, 0.1], [-1.75, 0.2, 0.35, -0.1], [-1.45, 0.6, 0.28, 0.3], [1.2, 0.2, 0.5, 0.2]]) { box(g, 0.5, 0.38, 0.4, 0xb98d55, x, y, z, 0, r); box(g, 0.52, 0.05, 0.42, WOOD, x, y + 0.1, z, 0, r); } for (let i = 0; i < 5; i++) { box(g, 0.1, 0.025, 0.09, i % 2 ? 0xc9ced3 : 0x33363c, 0.55 + (i % 3) * 0.2, 0.02, 0.9 + i * 0.13, 0, i); rod(g, 0.007, 0.07, 0xc9ced3, 0.62 + (i % 3) * 0.2, 0.02, 0.93 + i * 0.13, Math.PI / 2, i, 5); } },
+  testbike: g => { box(g, 0.5, 0.42, 0.4, WOOD, -1.0, 0.21, 0.3, 0, 0.2); box(g, 0.2, 0.02, 0.28, 0xf6f1e2, -1.0, 0.435, 0.3, 0, 0.5); rod(g, 0.05, 0.02, 0xc9ced3, -0.86, 0.44, 0.18, 0, 0, 12); rod(g, 0.013, 1.5, 0xe8e4d8, 1.3, 0.75, 0.9, 0, 0, 6); box(g, 0.34, 0.22, 0.01, 0x2f8a4f, 1.48, 1.38, 0.9); },
+  lanterns: g => { const C = [0xe8683a, 0xf2c531, 0xd0452f, 0xf0e6cc]; for (const x of [-2.2, 2.2]) rod(g, 0.03, 2.4, POST, x, 1.2, 1.4); rod(g, 0.008, 4.4, IRON, 0, 2.35, 1.4, 0, Math.PI / 2, 4); for (let i = 0; i < 6; i++) { rod(g, 0.13, 0.26, C[i % 4], -1.8 + i * 0.72, 2.12, 1.4, 0, 0, 10); rod(g, 0.06, 0.3, IRON, -1.8 + i * 0.72, 2.12, 1.4, 0, 0, 6); } },
+  scoreboard: g => { for (const s of [-0.5, 0.5]) rod(g, 0.03, 1.7, POST, 1.3 + s, 0.85, 0.5, -0.1); box(g, 1.2, 0.8, 0.03, 0x24352c, 1.3, 1.25, 0.47, -0.1); for (let i = 0; i < 4; i++) { box(g, 0.4, 0.02, 0.01, 0xf4f4ee, 1.02, 1.5 - i * 0.16, 0.475, -0.1); for (let k = 0; k <= i % 3; k++) box(g, 0.02, 0.09, 0.01, 0xf4f4ee, 1.45 + k * 0.06, 1.5 - i * 0.16, 0.475, -0.1); } rod(g, 0.105, 0.02, 0xd97a1e, -0.9, 0.02, 0.6, 0, 0, 14); rod(g, 0.105, 0.02, 0x3f77a8, -1.05, 0.03, 0.75, 0, 0, 14); },
+  shovels: g => { for (let i = 0; i < 4; i++) { rod(g, 0.017, 1.35, WOOD, 1.1 + i * 0.28, 0.78, 0.5, 0.06 * (i - 1)); box(g, 0.2, 0.27, 0.02, 0x7c8288, 1.1 + i * 0.28, 0.12, 0.5 - 0.03 * (i - 1)); } rod(g, 0.55, 0.5, 0x7a5636, -1.6, 0.12, 0.8, 0, 0, 9); rod(g, 0.3, 0.4, 0x86603c, -1.6, 0.42, 0.8, 0, 0, 8); },
+  kettle: (g, chair) => { box(g, 0.4, 0.4, 0.4, IRON, 1.0, 0.2, 0.5); rod(g, 0.12, 0.16, 0xb8442f, 1.0, 0.49, 0.5, 0, 0, 12); rod(g, 0.02, 0.14, 0xb8442f, 1.15, 0.52, 0.5, 0, -0.8, 6); rod(g, 0.05, 1.1, IRON, 1.12, 0.9, 0.34, 0, 0, 8); chair(-0.95, 0.1, 0.2, 0xb8442f); },
   bags: g => { box(g, 0.5, 0.34, 0.2, 0x8a5a34, 0.7, 0.17, 0.1, 0, 0.2); box(g, 0.4, 0.26, 0.24, 0xb8442f, 0.72, 0.47, 0.1, 0, -0.1); box(g, 0.16, 0.03, 0.03, IRON, 0.72, 0.62, 0.1); },
 };
 const PROPS = {
   page: g => { paper(g, 0, 0.03, 0, 0.4); }, tin: g => { box(g, 0.19, 0.06, 0.13, 0x4f8a5b, 0, 0.03, 0, 0, 0.5); box(g, 0.195, 0.015, 0.135, 0xe0c040, 0, 0.066, 0, 0, 0.5); },
+  basket: g => { box(g, 0.5, 0.26, 0.34, 0xc9a06a, 0, 0.14, 0, 0, 0.3); box(g, 0.52, 0.03, 0.36, 0xa87b4f, 0, 0.28, 0, 0, 0.3); box(g, 0.3, 0.012, 0.36, 0xb8442f, 0.02, 0.3, 0, 0, 0.3); },
   case: g => { box(g, 0.62, 0.42, 0.2, 0x2f7a4a, 0, 0.21, 0, 0, 0.3); box(g, 0.18, 0.04, 0.03, IRON, 0, 0.45, 0, 0, 0.3); for (const x of [-0.2, 0.2]) box(g, 0.04, 0.425, 0.205, 0x8a5a34, Math.cos(0.3) * x, 0.21, -Math.sin(0.3) * x, 0, 0.3); },
 };
 // The small things nobody asks for (repairs.js smalls) that want something to stand there: `yaw` is the way they face.
 const SMALLS = {
+  button: g => { rod(g, 0.045, 1.25, IRON, 0, 0.62, 0); box(g, 0.16, 0.24, 0.1, 0xe0c040, 0, 1.12, 0.05); rod(g, 0.035, 0.03, 0xb8442f, 0, 1.08, 0.11, Math.PI / 2, 0, 10); },
   bell: g => { box(g, 0.5, 0.12, 0.5, 0xa9a596, 0, 0.06, 0); for (const s of [-1, 1]) rod(g, 0.045, 1.5, CREAM, s * 0.26, 0.85, 0); box(g, 0.68, 0.08, 0.12, CREAM, 0, 1.62, 0); box(g, 0.8, 0.05, 0.34, GREEN, 0, 1.7, 0);
     rod(g, 0.05, 0.1, 0xb98a2e, 0, 1.5, 0); rod(g, 0.12, 0.16, 0xc99a38, 0, 1.38, 0, 0, 0, 12); rod(g, 0.17, 0.06, 0xc99a38, 0, 1.27, 0, 0, 0, 12); rod(g, 0.009, 0.42, 0xd8cba6, 0, 1.06, 0, 0, 0, 5); },
   board: g => { for (const s of [-1, 1]) rod(g, 0.035, 1.9, IRON, s * 0.55, 0.95, 0); box(g, 1.3, 0.62, 0.08, 0x1d2422, 0, 1.6, 0); box(g, 1.38, 0.06, 0.16, GREEN, 0, 1.94, 0); for (let i = 0; i < 3; i++) box(g, 1.14, 0.13, 0.02, 0x2f3936, 0, 1.78 - i * 0.18, 0.05); },
@@ -94,9 +109,9 @@ function recumbent() {
 }
 
 export function createRepairMesh({ scene, state, litterMesh }) {
-  const R = world.REPAIRS;
+  const R = world.REPAIRS ?? {};
   const show = { door: null, tick: null, lamps: null, signal: null, lift: null };      // what a cutscene has them do meanwhile (scenes.js); null: as they are
-  if (!R) return { frame() {}, show };
+  if (!CHAPTER) return { frame() {}, show };
   const all = [], lamps = [], signs = [], planks = [];
   const put = (q, g, y = top(q.x, q.z)) => { g.position.set(q.x, y, q.z); g.rotation.y = q.yaw ?? 0; scene.add(g); all.push(g); return g; };
   const two = (q, shut, open) => { const a = put(q, shut), b = put(q, open); return ok => { a.visible = !ok; b.visible = ok; }; };
@@ -171,7 +186,7 @@ export function createRepairMesh({ scene, state, litterMesh }) {
 
   // One glove, yellow, over the back of the bench that looks most nearly west (Finn, 2026-12-22: "single gloves ... mysteriously
   // around"). Nobody says a word about it.
-  const bench = westBench();
+  const bench = world.REPAIRS && westBench();
   if (bench) {   // the bench as sightMesh.js draws it
     const s = Math.sin(bench.a), c = Math.cos(bench.a), x = bench.x - s * 0.275 + c * 0.45, z = bench.z - c * 0.275 - s * 0.45, g = glove(0xb8892a);
     g.position.set(x, world.height(x, z) + 0.92, z); g.rotation.set(1.42, bench.a, 0, 'YXZ'); scene.add(g);

@@ -2,7 +2,7 @@
 // behind stands still but for the wind, the water and the lifts. main.js asks play(id, then) and, while on(), calls frame(dt) instead of riding.
 import * as THREE from 'three';
 import * as world from './world.js';
-import { SCENES } from './scenes.js';
+import { SCENES, playable } from './scenes.js';
 import { person, live, act } from './peopleMesh.js';
 import { catProp } from './animals.js';
 import { bakeFlat } from './partMesh.js';
@@ -155,7 +155,7 @@ export function createCutscene({ scene, camera, from }) {
   return {
     on: () => !!now,
     due: () => !!waiting,
-    has: id => id in SCENES,
+    has: playable,
     id: () => now?.id ?? null,
     // Play it as soon as there is a good moment (tick), then `then()`: that is called whether it is seen, skipped or dropped. at_once: now.
     play(id, then, at_once = false) {

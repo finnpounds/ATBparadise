@@ -8,12 +8,15 @@
 //   world; the camera eases from `from` to `to` over its s seconds. t is the time into the shot.
 // What S does is in cutscene.js (stage). To add a scene for a new repair, add an entry with its order's id; check.mjs then tries its cameras.
 import * as world from './world.js';
+import { MAP_ID } from './maps.js';
 import { STATION } from './venues.js';
 import { PEOPLE } from './people.js';
 import { anglers } from './fishing.js';
 import { FIRST_DAY, TOWN, THIEF, BRIDGE } from './firstday.js';
 
-const R = world.REPAIRS ?? {};
+const R = world.REPAIRS ?? {}, HERE = MAP_ID === FIRST_DAY.map;
+// These are Little Ringham's, but for the 4:10, which goes by wherever a chapter calls it.
+export const playable = id => id in SCENES && (HERE || id === 'train');
 const ground = (x, z) => world.height(x, z);
 const smooth = t => { const k = Math.max(0, Math.min(1, t)); return k * k * (3 - 2 * k); };
 // A point `right` and `ahead` of a thing that faces yaw, `up` over the ground at the thing.
@@ -205,9 +208,10 @@ export const SCENES = {
   // The 4:10 goes by, and Hal goes on sweeping.
   train(S) {
     if (!STATION || STATION.depot) return null;
-    const hal = S.person('Hal'), at = platform(-5.4, 2.5), track = platform(-5.4, 6), broom = S.prop('broom', hal);
+    const hal = HERE && S.person('Hal'), at = platform(-5.4, 2.5), track = platform(-5.4, 6), broom = hal && S.prop('broom', hal);
     return { sun: 18.3, shots: [{ s: 11, from: platform(-9.2, 1.2, 1.35), look: platform(-6, 9, 1.8), lookTo: platform(8, 9, 1.8), fov: 52, start: () => { S.train(null); S.sound('bell', 620); }, frame(t) {
       S.ghost(t);
+      if (!hal) return;                                 // nobody about: only the train
       const s = Math.sin(t * 2.6);
       hal.stand(at[0] + 0.02 * s, at[2], { x: track[0], z: track[2] }); hal.look = false;
       hal.hands = [[-0.12 + s * 0.1, 0.86, 0.3], [0.1 + s * 0.05, 1.16, 0.22]];
