@@ -371,7 +371,7 @@ const OPEN = [
 // quay and the lanes, wherever one has room. The corner store, post office, bar and framebuilder are found by world.js, near where `places` says.
 const PAINT = [0x4f7fa8, 0xe8c86a, 0xb5533c, 0xe8dcc0, 0x7a9a7e, 0xd9c9a0, 0xc97b5a, 0x9c6b8a, 0x5f8f8a, 0xe0a070];
 const TILES = [0x7a3b2c, 0x46586a, 0x6e4a3a, 0x3f6059, 0x8a5a3c];
-const house = (x, z, w, d, high, c, porch) => ({ x, z, w, d, h: high, color: PAINT[c], roof: 'gable', tiles: TILES[c * 3 % 5], ...(porch ? { porch: true } : { front: { house: true } }) });
+const house = (x, z, w, d, high, c, porch) => ({ x, z, w, d, h: high, color: PAINT[c], roof: 'gable', tiles: TILES[c * 3 % 5], front: { house: true }, ...(porch ? { porch: true } : {}) });
 const shop = (b, sign, awning) => ({ ...b, front: { ...(sign && { sign }), ...(awning && { awning }) } });
 const plain = ({ front, ...b }) => b;                     // your garage: its yard is drawn along its front (main.js)
 const BUILDINGS = [shop(house(-180, 130, 14, 10, 5.4, 0), `${NAME} Bike Co-op`, 0x2f7fb8), shop(house(-164.5, 130, 11, 10, 5, 1), 'Harbour Café', 0xd9604c), shop(house(-196, 150, 10, 14, 5.6, 2), 'Harbour Street Cycles', 0x3a6f5a),
@@ -485,11 +485,14 @@ const places = {
   harbour: {
     boats: [[-107.5, 262, 0, 0x2f5d8a, 8], [-107, 246, 0, 0xb5533c, 7, 1], [-107.8, 214, Math.PI, 0x3f7a5a, 9], [-107, 200, 0, 0xe8c86a, 6, 1], [-126, 193, Math.PI / 2, 0x8c3b2e, 7.5], [-146, 193, -Math.PI / 2, 0xf2efe6, 6.5, 1]],
     tables: [[-168, 140.5, 0xd9604c], [-164, 142, 0xf2efe6], [-160.5, 140, 0xd9604c]],
-    benches: [[-150, 184, 0], [-137, 184, 0], [-124, 184, 0], [-111, 184, 0], [-99.5, 238, -Math.PI / 2], [-99.5, 208, -Math.PI / 2]],
-    tubs: [[-153, 157.2], [-140, 157.2], [-153, 166], [-140, 166], [-157, 139], [-187, 145], [-172, 145], [-143.5, 184], [-130.5, 184], [-117.5, 184]],
+    benches: [[-150, 184, 0], [-137, 184, 0], [-124, 184, 0], [-111, 184, 0], [-99.5, 238, -Math.PI / 2], [-99.5, 208, -Math.PI / 2], [-264, 214.6, 0], [-264, 237.4, Math.PI]],
+    tubs: [[-153, 157.2], [-140, 157.2], [-153, 166], [-140, 166], [-157, 139], [-187, 145], [-172, 145], [-143.5, 184], [-130.5, 184], [-117.5, 184], [-259.9, 220.4], [-259.9, 231.4], [-269.4, 214.8], [-269.4, 237.2]],
+    // The station's forecourt, between the end of Harbour Street and the platform.
+    stones: [[-270.6, 213.4, -259, 238.6]], luggage: [[-269.4, 218.2, Math.PI / 2]], racks: [[-262.6, 235, 0]], clocks: [[-261.4, 216.6]],
     pots: [[-100.4, 252], [-100.4, 222], [-104, 186.6]],
     bunting: [[-153.5, 147, -139.5, 155], [-153.5, 155, -139.5, 147], [-153.5, 168, -139.5, 177], [-153.5, 177, -139.5, 168]],
   },
+  lamps: [[-260.4, 219.2, -260.4, 232.6]],                 // either side of the way in to the station (townMesh.js)
   bridges: BRIDGES, crossings: [(({ name, style, a, b, w, to }) => ({ name, style, a, b, w, to }))(FOOTBRIDGE)], repairs: REPAIRS,
   lifts: [{ name: 'Lookout Chair', from: mid('lift'), to: [214, -58], top: 'Lookout Hut' }],
   sprints: [['Signpost Trail', 7], ['The Long Way Home', 7], ['Easy Does It', 8], ['Lookout Road', 5], ['Ledge Line', 8]],

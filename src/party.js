@@ -6,7 +6,8 @@
 // activities.js plays them; here is the asking round, and the messages.
 import * as THREE from 'three';
 import { buildBike, poseBike, disposeBike, fuse } from './bikeMesh.js';
-import { buildItem, buildPerson, buildStand } from './itemMesh.js';
+import { buildItem, buildStand } from './itemMesh.js';
+import { person, live } from './peopleMesh.js';
 import { PARTS, SLOTS, title } from './catalogue.js';
 import { spares } from './garage.js';
 import { MAP_ID, MAPS, OPEN, chooseMap } from './maps.js';
@@ -19,7 +20,7 @@ import { windAt, exposure } from './wind.js';
 const COLOURS = ['#22d3ee', '#f472b6', '#a78bfa', '#fb923c'];
 const KEEP = 'altbike.ride';          // sessionStorage: the ride to get back into after the page reloads onto the host's map
 
-export function createParty({ scene, bike, state, world, take, save, toast, found, menu, personLook, standing, activities, free = () => true }) {
+export function createParty({ scene, bike, state, world, take, save, toast, found, menu, standing, activities, free = () => true }) {
   let net = null, retried = false;
   const riders = new Map(), items = new Map(), asked = new Set(), shared = new Map();   // shared: the friends' bin at home, key -> item
   let sent = 0, told = 0, mine = null;     // mine: the rider's own day and night, clock and weather, given back on leaving
@@ -73,10 +74,9 @@ export function createParty({ scene, bike, state, world, take, save, toast, foun
     let mesh;
     if (foot) {                                       // off the bike: it stands where it was left, they walk about
       mesh = r.parked ??= (m => (scene.add(m), m))(fuse(buildBike(r.build, { rider: false, lite: true })));
-      r.person ??= (p => (scene.add(p), p))(buildPerson(personLook(r.looks)));
+      r.person ??= (p => (scene.add(p), p))(person(r.looks));
       r.person.visible = true;
-      r.person.position.set(foot.x, world.height(foot.x, foot.z), foot.z);
-      r.person.rotation.y = foot.yaw;
+      live(r.person, dt, { x: foot.x, y: world.height(foot.x, foot.z), z: foot.z, face: foot.yaw, loose: true });
       r.label.position.set(foot.x, r.person.position.y + 2.15, foot.z);
     } else {
       mesh = r.ride ??= (m => (scene.add(m), m))(fuse(buildBike(r.build, { who: r.looks, lite: true })));
