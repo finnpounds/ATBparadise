@@ -435,7 +435,14 @@ export function buildSights(SIGHTS, ground) {
       koi() {                                                      // carp streamers on a bamboo pole; c 1: strings of race flags
         add(cyl(0.05, 0.07, 7, 6), s.c ? 0xb8b2a4 : 0xb9a45a, 0, 3.4, 0); add(new THREE.SphereGeometry(0.16, 6, 5), 0xd9b23a, 0, 7, 0);
         if (s.c) {
-          for (const a of [0.4, 2.5, 4.6]) for (let i = 1; i < 8; i++) { const t = i / 8, x = Math.sin(a) * 3 * t, z = Math.cos(a) * 3 * t, y = 6.6 * (1 - t) + 0.5 * t - Math.sin(t * 3.14) * 0.5; add(box(0.34, 0.3, 0.02), [WHITE, 0xd7263d, 0xf2c531, 0x2f6fb0, 0x3f8f4f][(i + Math.round(a)) % 5], x, y + Math.max(0, drop(x, z)), z, [0, a + 1.57, 0]); }
+          for (const a of [0.4, 2.5, 4.6]) {
+            const at = t => { const x = Math.sin(a) * 3 * t, z = Math.cos(a) * 3 * t; return [x, 6.6 * (1 - t) + drop(x, z) * t - Math.sin(t * Math.PI) * 0.5, z]; };
+            for (let i = 0; i < 9; i++) {
+              const p = at(i / 9), n = at((i + 1) / 9), flat = Math.hypot(n[0] - p[0], n[2] - p[2]), dy = n[1] - p[1], mid = p.map((v, k) => (v + n[k]) / 2);
+              const cord = box(0.02, 0.02, Math.hypot(flat, dy)); cord.rotateX(-Math.atan2(dy, flat)); add(cord, WHITE, ...mid, [0, a, 0]);
+              if (i && i < 8) add(box(0.02, 0.42, 0.36), [WHITE, 0xd7263d, 0xf2c531, 0x2f6fb0, 0x3f8f4f][(i + Math.round(a)) % 5], mid[0], mid[1] - 0.22, mid[2], [0, a, 0]);
+            }
+          }
         } else for (const [y, r, c1] of [[6.3, 0.34, 0x2a2a30], [5.3, 0.3, 0xd23a2e], [4.45, 0.24, 0x3b78b8]]) {
           add(cyl(r * 0.55, r, 1.9, 7), c1, 1.1, y - 0.12, 0, [0, 0, 1.45]); add(new THREE.SphereGeometry(r * 0.32, 5, 4), WHITE, 0.4, y + r * 0.35, r * 0.75); add(new THREE.SphereGeometry(r * 0.32, 5, 4), WHITE, 0.4, y + r * 0.35, -r * 0.75);
           for (const k of [-1, 1]) add(box(0.6, 0.06, r * 1.1), c1, 2.25, y - 0.27 + k * 0.1, 0, [0, 0, k * 0.5]);
@@ -482,7 +489,7 @@ export function buildSights(SIGHTS, ground) {
           return;
         }
         add(box(2.2, 0.9, 0.7), wall, 0, 0.42, 0.1); add(box(2.36, 0.07, 0.86), WOOD, 0, 0.9, 0.1);
-        for (const x of [-1.1, 1.1]) for (const z of [-0.75, 0.5]) add(box(0.09, 2.2, 0.09), WOOD, x, 1.05, z);
+        for (const x of [-1.1, 1.1]) for (const z of [-0.75, 0.5]) add(box(0.09, z > 0 ? 2 : 2.2, 0.09), WOOD, x, z > 0 ? 0.95 : 1.05, z);
         add(box(2.2, 1.9, 0.07), c ? wall : 0xcdb98f, 0, 0.95, -0.75);
         for (let i = 0; i < 8; i++) add(box(0.32, 0.05, 1.75), i % 2 ? alt : roof, -1.12 + i * 0.32, 2.2, -0.05, [0.22, 0, 0]);
         if (c === 2) { add(box(0.7, 1.3, 0.55), 0xe9ecee, -0.65, 1.45, -0.42); add(box(0.62, 1.1, 0.02), 0x9fc4d4, -0.65, 1.5, -0.14); }

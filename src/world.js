@@ -3260,6 +3260,9 @@ export function addFills({ jumps = [], berms = [], skinnies = [], sprints = [], 
     if (s.hold) holdLevel(s.x, s.z, s.hold);
     SIGHTS.push(s);
   }
+  // No bush in front of what there is to see: clear round it, and a strip toward the trail.
+  const hides = (x, z) => sights.some(s => { const dx = x - s.x, dz = z - s.z, f = dx * Math.sin(s.a) + dz * Math.cos(s.a), c = Math.abs(dx * Math.cos(s.a) - dz * Math.sin(s.a)); return Math.hypot(dx, dz) < 2.5 || (f > 0 && f < 6 && c < 1.8); });
+  for (const list of [BUSHES, PLANTS]) for (let i = list.length; i--;) if (hides(list[i][0], list[i][1])) list.splice(i, 1);
 }
 // A building put up last of all, after everything on the map has been placed and laid (motels.js): the building itself, a level
 // plot of [x, z, metres] under it at the height its middle had (eased back into the land over HOLD_BLEND, stopping short of any
