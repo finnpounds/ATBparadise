@@ -3989,12 +3989,13 @@ export function putUp(box, [x, z, r], clear) {
 // (`feetAt`). A broken one is boarded off at both lips until it is mended (trailwork.js): then the boards go and it joins the trails. ----
 export const CROSSINGS = [];
 const DECK = { rope: 2.2, log: 2.2, trestle: 2.4, cable: 2.2, bow: 2.4 }, SAG = { rope: 0.035, cable: 0.015, bow: -0.035 };
-export function layCrossings(list) {
+// broke: the name of one a story order mends (repairs.js), laid broken whatever its line says, and not trail work.
+export function layCrossings(list, broke = null) {
   if (CROSSINGS.length) return CROSSINGS;
   const lines = [], graded = [], dirt = NAMES.indexOf('dirt');
   for (const o of [...(PLACES.crossings || []), ...list]) {
     const { name, style, a, b } = o, len = Math.hypot(b[0] - a[0], b[1] - a[1]), sx = (b[0] - a[0]) / len, sz = (b[1] - a[1]) / len;
-    const c = { name, style, a, b, w: o.w ?? DECK[style], trail: o.trail ?? name, broken: !!o.broken, high: true, open: false, len, heading: Math.atan2(sx, sz),
+    const c = { name, style, a, b, w: o.w ?? DECK[style], trail: o.trail ?? name, broken: !!o.broken || name === broke, order: name === broke, high: true, open: false, len, heading: Math.atan2(sx, sz),
       ya: height(...a, false), yb: height(...b, false), sag: len * (SAG[style] ?? 0), x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, ways: [] };
     lines.push([...a, ...b, c.w / 2 + 1.6]);
     // The new bit of trail from each lip, out in line with the bridge and round to the trail it joins.

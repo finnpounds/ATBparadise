@@ -3,7 +3,8 @@
 // Looks only, but for the rail: world.js makes that solid (QUAYS).
 //
 // `places.harbour` holds lists: boats [x, z, yaw, hull colour, length, mast?], tables [x, z, umbrella colour], benches [x, z, yaw],
-// tubs [x, z] (flowers), pots [x, z] (lobster pots and floats), bunting [x, z, x2, z2] (a pole at each end).
+// tubs [x, z] (flowers), pots [x, z] (lobster pots and floats), bunting [x, z, x2, z2] (a pole at each end). And for the station's
+// forecourt: stones [x0, z0, x1, z1] (flagged ground), luggage [x, z, yaw] (a trolley of trunks), racks [x, z, yaw], clocks [x, z].
 import * as THREE from 'three';
 import { bakeFlat } from './partMesh.js';
 
@@ -82,6 +83,27 @@ export function buildHarbour({ QUAYS, HARBOUR, WATERS, BUILDINGS, PLAZAS, height
       wire.lookAt(b);
       if (k) add(still, new THREE.ConeGeometry(0.2, 0.42, 3).scale(1, 1, 0.12).rotateX(Math.PI).rotateY(Math.PI / 2), FLAGS[k % 5], a.x, a.y - 0.22, a.z, yaw);
     }
+  }
+  for (const [x0, z0, x1, z1] of H.stones || []) {          // flags about 1.5 m across, each lying on the ground under it, with worn corners to the whole
+    const nx = Math.round((x1 - x0) / 1.5), nz = Math.round((z1 - z0) / 1.5), w = (x1 - x0) / nx, d = (z1 - z0) / nz;
+    for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
+      if ((i === 0 || i === nx - 1) && (k === 0 || k === nz - 1)) continue;
+      const x = x0 + (i + 0.5) * w, z = z0 + (k + 0.5) * d, y = Math.max(...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => height(x + a * w / 2, z + b * d / 2)));
+      box(still, w - 0.07, 0.2, d - 0.07, [0xb9b2a0, 0xafa896, 0xc2bba9][(i * 5 + k * 3) % 3], x, y - 0.07, z);
+    }
+  }
+  for (const [x, z, yaw] of H.luggage || []) {
+    const y = height(x, z), c = Math.cos(yaw), s = Math.sin(yaw), on = (u, up, v, w, h, d, color) => box(still, w, h, d, color, x + c * u + s * v, y + up, z - s * u + c * v, yaw);
+    on(0, 0.5, 0, 2, 0.1, 1, WOOD); on(-0.98, 0.95, 0, 0.07, 0.9, 0.9, IRON);
+    for (const u of [-0.65, 0.65]) for (const v of [-0.5, 0.5]) add(still, new THREE.CylinderGeometry(0.24, 0.24, 0.07, 12).rotateX(Math.PI / 2), IRON, x + c * u + s * v, y + 0.26, z - s * u + c * v, yaw);
+    on(-0.45, 0.8, 0, 0.8, 0.5, 0.7, 0x7a3b2c); on(-0.45, 0.8, 0, 0.1, 0.52, 0.72, ROPE); on(0.42, 0.74, 0.05, 0.7, 0.38, 0.6, 0x2f5d62); on(0.4, 1.06, 0, 0.55, 0.26, 0.42, 0xc99a3a); on(-0.45, 1.16, 0.05, 0.5, 0.22, 0.4, WHITE);
+  }
+  for (const [x, z, yaw] of H.racks || []) for (let k = -2; k <= 2; k++) add(still, new THREE.TorusGeometry(0.4, 0.035, 5, 10, Math.PI), 0x2f7fb8, x + Math.cos(yaw) * k * 0.75, height(x, z) + 0.4, z - Math.sin(yaw) * k * 0.75, yaw + Math.PI / 2);
+  for (const [x, z] of H.clocks || []) {                    // a green post with a face each way, at ten past ten
+    const y = height(x, z);
+    add(still, new THREE.CylinderGeometry(0.08, 0.13, 3.2, 8), 0x2f5d3a, x, y + 1.6, z); add(still, new THREE.CylinderGeometry(0.24, 0.3, 0.4, 8), 0x2f5d3a, x, y + 0.2, z);
+    add(still, new THREE.CylinderGeometry(0.52, 0.52, 0.3, 16).rotateZ(Math.PI / 2), 0x2f5d3a, x, y + 3.6, z); add(still, new THREE.CylinderGeometry(0.44, 0.44, 0.34, 16).rotateZ(Math.PI / 2), 0xf7efd8, x, y + 3.6, z);
+    for (const s of [-1, 1]) for (const [len, lean] of [[0.24, 1.05], [0.34, -1.05]]) box(still, 0.03, len, 0.045, IRON, x + s * 0.18, y + 3.6 + Math.cos(lean) * len / 2, z - s * Math.sin(lean) * len / 2).rotation.x = -s * lean;
   }
   gardens(BUILDINGS, PLAZAS, height, nearestPath, box, add, still);
   bakeFlat(still);

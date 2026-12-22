@@ -73,7 +73,7 @@ export const SPOTS = {
     { name: 'North Dune Trestle', style: 'trestle', a: [27.2, -692.8], b: [56.8, -663.2], to: [[37.8, -703.8, 1.5], [35.9, -650.1, 8]], broken: true },
   ],
 };
-export function layCrossings() {
+export function layCrossings(broke) {
   falls();                       // found (and kept) before a deck hangs over one
-  return lay(SPOTS[MAP_ID] ?? []);
+  return lay(SPOTS[MAP_ID] ?? [], broke);
 }
