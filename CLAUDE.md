@@ -1800,7 +1800,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   drew 2.44 M triangles in 13.7 to 14.2 ms, now 1.7 to 1.9 M in 12.6 to 13.3; Little Ringham's co-op 1.83 M in 11.8 ms, now 1.18 M in 11.0. A bike's shadow is drawn from
   corners gathered into 2 cm cells (a dot of the sun's map is 4.4 cm), a bike 30 m off from 1.2 cm ones; made on first need, 2 ms a frame. Pictures of the same view differ in at most 0.4% of dots, by 17 of 255 at most.
   A mesh marked by `lighten` swaps `geometry.index` as it is drawn, so don't give one an index of its own. Ground tiles that change between fine and coarse, or with the season, are built `TILE_MS` (3)
-  a frame while the old one shows (`tileSteps`): frames over 33 ms in a 440 to 590 frame ride went from 8 and 9 to 2 and 2. Ground, placement and heights hash the same.
+  a frame while the old one shows (`tileSteps`): frames over 33 ms in a 440 to 590 frame ride went from 8 and 9 to 2 and 2. Ground, placement and heights hash the same. A square past the drop circle is never begun (`updateTiles`; one was made and dropped every frame, 1 to 2 ms).
+  Another rider's bike left standing or lying (a hangout, a game, a breakdown) is `still`, not `fuse`: the same picture in half the draw calls.
 - The big garage (Finn, 2026-12-20: "pick out a frame, put the frame in the stand ... fully build the bike at your stand ... unlimited
   inventory for the workshop garage ... selling duplicates at the stores ... all the frames you have not found yet are hidden"; "leave many
   [bikes], and they should all be like nicely sort of there, displayed ... default take your lights off"; "make the home shop like way
