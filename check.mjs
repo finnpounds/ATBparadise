@@ -3866,11 +3866,12 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   for (const w of H.WOODS) expect(world.woodsAt(w.x, w.z) && world.nearestPath(w.x, w.z)[0] - world.nearestPath(w.x, w.z)[1].half > 4, `${w.name} is out of the woods or on a path`);
   let seed = 7; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const R = createRiders(rand), hang = H.createHangouts(R, rand), far = { x: 1e5, z: 1e5, v: 0, heading: 0 };
-  for (let s = 0; s < 1800; s++) { for (let k = 0; k < 4; k++) R.step(0.25, far); hang.step(1, 15, false, far); }
-  const day = H.HUBS.reduce((n, h) => n + hang.members(h).length, 0);
+  // (the mean over the last ten minutes: at any one moment it wanders between 3 and 12 with nothing changed)
+  let day = 0;
+  for (let s = 0; s < 1800; s++) { for (let k = 0; k < 4; k++) R.step(0.25, far); hang.step(1, 15, false, far); if (s >= 1200 && s % 60 === 59) day += H.HUBS.reduce((n, h) => n + hang.members(h).length, 0) / 10; }
   for (let s = 0; s < 300; s++) { for (let k = 0; k < 4; k++) R.step(0.25, far); hang.step(1, 22, true, far); }
   const P = H.hub('party'), party = P ? hang.members(P) : [];
-  console.log(`Hangouts: ${B ? `${B.name}, ${Math.round(Math.hypot(B.x - world.BUILDINGS[0].x, B.z - world.BUILDINGS[0].z))} m from town` : 'no bar'}; ${H.HUBS.length} hubs, ${H.WOODS.length} fires in the woods; ${day} at hubs on an afternoon, ${party.length} at a party (${party.filter(r => r.at.dance).length} dancing)`);
+  console.log(`Hangouts: ${B ? `${B.name}, ${Math.round(Math.hypot(B.x - world.BUILDINGS[0].x, B.z - world.BUILDINGS[0].z))} m from town` : 'no bar'}; ${H.HUBS.length} hubs, ${H.WOODS.length} fires in the woods; ${day.toFixed(1)} at hubs on an afternoon, ${party.length} at a party (${party.filter(r => r.at.dance).length} dancing)`);
   expect(day >= 4, 'hardly anyone goes to the hangouts');
   expect(!P || party.length >= 10, 'the party never fills');
 }

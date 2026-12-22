@@ -2971,7 +2971,7 @@ export function layLifts(keep = []) {   // keep: [x, z, metres] spots placed bef
       const run = (next.t - s.t) * len, n = Math.max(1, Math.round(run / look.span));
       for (let k = 1; k < n; k++) {
         let t = s.t + (next.t - s.t) * k / n;
-        for (const o of [0, 3, -3, 6, -6, 9, -9, 12, -12, 15, -15, 18, -18]) {
+        for (const o of [0, 3, -3, 6, -6, 9, -9, 12, -12, 15, -15, 18, -18, 21, -21, 24, -24]) {
           const tt = t + o / len, x = ax + (bx - ax) * tt, z = az + (bz - az) * tt;
           if (gap(x, z) > 1.5 && inside(x, z) && grid[cell(x, z)] < WATER0 && !STASHES.some(q => Math.hypot(q.x - x, q.z - z) < 2.5)) { t = tt; break; }
         }
