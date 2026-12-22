@@ -5660,7 +5660,7 @@ function theirWords(R, s, S) {
 // Their hours: at every time of day, dry and wet, each is somewhere clear and not on top of another, with something to say; and the small things are where you can get at them.
 async function theirHours(R, s, away) {
   const { locals } = await import('./src/locals.js'), { PEOPLE } = await import('./src/people.js'), { anglers } = await import('./src/fishing.js');
-  const seen = new Set(), heard = new Set(), C = R.CHAPTER;
+  const seen = new Set(), heard = new Set(), C = R.CHAPTER, pairs = (C.pairs ?? []).filter(q => q.now !== false);      // now: false waits on Murph instead of the hour
   for (const [who, [id, open, done]] of Object.entries(C.hints ?? {})) expect(C.moves.some(m => m.who === who && m.order !== id) && C.orders.some(o => o.id === id) && open && done, `${who}'s word about ${id} is about nothing, or their own`);
   s.settings = { daynight: true }; s.year ??= 3;
   for (const wet of [false, true]) for (const hour of [2, 7, 12, 18.5, 21]) {
@@ -5675,13 +5675,13 @@ async function theirHours(R, s, away) {
       expect(more === null || (hint && hint.includes(more, 1) && R.remark(s, p) === null), `${p.name} has nothing new to say ${when}, or says it twice`);
       seen.add(m.who + now);
     }
-    for (const q of C.pairs ?? []) {          // two people overheard are both there (Dot always is, at the café's table: dominoTable.js)
+    for (const q of pairs) {          // two people overheard are both there (Dot always is, at the café's table: dominoTable.js)
       const w = q.at(s), off = w && q.who.split(' and ').find(n => n !== 'Dot' && ![...PEOPLE, ...anglers(), ...locals()].some(p => (p.who ?? p.name) === n && Math.hypot(p.x - w.x, p.z - w.z) < 12));
       expect(!off, `${off} is overheard ${when} and is not there`);
       if (w) heard.add(q.id);
     }
   }
-  for (const q of C.pairs ?? []) expect(heard.has(q.id), `${q.who} are never where they can be overheard`);
+  for (const q of pairs) expect(heard.has(q.id), `${q.who} are never where they can be overheard`);
   for (const q of C.small) {
     const t = R.smalls().find(k => k.id === q.id)?.at, n = t && R.smallAt(s, t.x, t.z);
     expect(n, `nowhere to ${q.label}`);
