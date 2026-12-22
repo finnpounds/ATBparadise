@@ -2287,7 +2287,7 @@ console.log('\nHandling:');
       expect(['snow', 'mud', 'leaves', 'turn', 'fresh', 'fall', 'showers'].every(k => K.every(q => q[k] >= 0 && (k === 'showers' ? q[k] < 2 : q[k] <= 1)) && (k === 'turn' || k === 'fresh' || Math.abs(first[k] - last[k]) < 0.01)), `${id}'s climate: numbers in range, and the year joins up`);
       expect(C.water.length === 12 && (!C.odds || Math.abs(Object.keys(SKIES).reduce((n, k) => n + C.odds[k], 0) - 1) < 1e-9), `${id}'s climate: twelve water temperatures and skies that add up to one`);
     }
-    expect(by.driftless.snow > NE.snow && by.driftless.ice > NE.ice && by.highland.snow > 0.5 && by.highland.snow < NE.snow && !by.highland.ice && !by.redwood.snow && !by.strade.snow && !by.volcano.snow && !by.volcano.ice && !by.strade.ice && by.fattire.snow > 2.5 && !by.fattire.ice && CLIMATES.fattire.keys.every(k => k.leaves === 1),
+    expect(by.driftless.snow > NE.snow && by.driftless.ice > NE.ice && by.highland.snow > 0.5 && by.highland.snow < NE.snow && !by.highland.ice && !by.redwood.snow && !by.strade.snow && !by.volcano.snow && !by.volcano.ice && !by.strade.ice && by.fattire.snow > 2.5 && !by.fattire.ice && !by.tutorial.snow && !by.tutorial.ice && !by.tutorial.mud && CLIMATES.fattire.keys.every(k => k.leaves === 1),
       'climates: the Driftless should have more winter than New England, Highland Isle less and no ice, the warm islands none, and Fat Tire Island a snowy winter under green palms');
     expect(seasonAt(4, CLIMATES.volcano).leaves === 1 && seasonAt(10.5, CLIMATES.volcano).leaves === 1 && auroraAt(10, climateOf('fells')) === 1 && auroraAt(0.2, climateOf('highland')) > 0.1 && !auroraAt(10, CLIMATES.volcano), 'climates: the tropics are green all year, and the northern lights keep to the north');
     // The sun: 12 hours at the equinox everywhere, long summer days in the north and short winter ones, hardly any change in the
@@ -2352,6 +2352,7 @@ console.log('\nWind (wind.js; the game sets b.wind where the bike is):');
 
 console.log('\nRain (weather.js): spells of three kinds, planned ahead so the workshops can forecast them:');
 {
+  const { CLIMATE } = await import('./src/climate.js');
   let seed = 7; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const W = { wet: 0, raining: false, next: 480 }, spells = { passing: [], shower: [], steady: [] }, gaps = [];
   let wetTime = 0, total = 10 * 3600, since = 0, told = null, right = 0, checked = 0, kind = null;
@@ -2368,7 +2369,7 @@ console.log('\nRain (weather.js): spells of three kinds, planned ahead so the wo
   const n = k => spells[k].length, span = a => a.length ? `${Math.round(Math.min(...a))}-${Math.round(Math.max(...a))} s` : 'none';
   console.log(`  ten hours: ${n('passing')} passing showers (${span(spells.passing)}), ${n('shower')} showers (${span(spells.shower)}), ${n('steady')} spells of steady rain (${span(spells.steady)}); dry spells ${span(gaps)}; raining ${(100 * wetTime / total).toFixed(0)}% of the time. The forecast named the next change to the second ${right} times of ${checked}.`);
   console.log(`  a forecast: ${forecast({ wet: 0.3, raining: false, next: 400, plan: [{ rain: true, kind: 'passing', len: 60 }, { rain: false, len: 700 }, { rain: true, kind: 'steady', len: 500 }] }, { speed: 4, goal: 6, from: Math.PI * 1.5 }, fromWord).join(' ')}`);
-  expect(n('passing') >= 3 && n('shower') >= 3 && n('steady') >= 1 && wetTime / total > 0.08 && wetTime / total < 0.35 && right === checked, 'rain should come in short and long spells, about a fifth of the time, as forecast');
+  expect(n('passing') >= 3 && n('shower') >= 3 && (CLIMATE.brief ? !n('steady') : n('steady') >= 1) && wetTime / total > (CLIMATE.brief ? 0.03 : 0.08) && wetTime / total < 0.35 && right === checked, 'rain should come in short and long spells, about a fifth of the time, as forecast');
 }
 
 console.log('\nPuddles (world.PUDDLES, filled by the rain):');
