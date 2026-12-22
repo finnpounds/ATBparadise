@@ -111,7 +111,7 @@ export function dressDrop(s, d) {
 // By chapter, then by the id of the order or of what somebody asks: [slot, part, how much life it has left]. The first chapter's are sound
 // used things; the second's get better as it goes on; the third's are the good stuff, and some of it violet.
 export const PRIZES = {
-  1: { shed: ['levers', 'dia-compe-ss5', 0.8], stand: ['pedals', 'mks-sylvan-touring', 0.8], lamps: ['tail', 'cateye-tl-ld100', 0.9], signs: ['tyres', 'panaracer-dart', 0.8], bridge: ['bars', 'nitto-b352-albatross', 0.75], lift: ['saddle', 'brooks-b67', 0.8], phone: ['bell', 'crane-suzu-riten', 1],
+  1: { shed: ['levers', 'dia-compe-ss5', 0.8], stand: ['pedals', 'mks-sylvan-touring', 0.8], lamps: ['tail', 'cateye-tl-ld100', 0.9], signs: ['tyres', 'panaracer-dart', 0.8], bridge: ['bars', 'nitto-b352-albatross', 0.75], lift: ['saddle', 'brooks-b67', 0.8], phone: ['bell', 'crane-suzu-riten', 1], bascule: ['stembag', 'revelate-feedbag', 1],
     squeak: ['chain', 'shimano-hg-chain', 0.95], page: ['grips', 'cork', 0.9], lap: ['tyres', 'specialized-ground-control', 0.7], tin: ['cargo', 'wald-137', 0.7], sitdown: ['kickstand', 'greenfield-sk2', 0.9], call: ['stem', 'nitto-dirt-drop', 0.8], luggage: ['seatbag', 'topeak-aero-wedge', 1],
     badge: ['rearMech', 'shimano-xt-m735-rd', 0.9] },
   2: { gondola: ['shifters', 'shimano-xt-m735-shifters', 0.9], spring: ['tyres', 'panaracer-fire-xc', 1], mill: ['stem', 'nitto-technomic', 1], meadow: ['cassette', 'shimano-hg-7-11-28', 1], canal: ['saddle', 'brooks-b17', 1], farm: ['bars', 'velo-orange-klunker', 1],
