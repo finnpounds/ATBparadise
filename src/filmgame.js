@@ -158,7 +158,7 @@ body.touching #film .bl, body.touching #film .date, body.touching #film .ring { 
 
 // ground(x, z); you: { me, pose: activities.js's meDo }; walk(aim, yaw, dt): a slow step; ended(clip, played): recording or watching is over.
 export function createFilmGame({ scene, camera, renderer, sound, talked, toast, touching, near, mouse, ground, you, walk, ended, when = () => '' }) {
-  let F = null, Y = null, Pl = null, acts = [], step = 0, stamp = 0, look = 0, askedAt = null;
+  let F = null, Y = null, Pl = null, acts = [], step = 0, stamp = 0, look = 0;
   const models = [], cams = new Map(), rested = new Map();                     // a hub's id -> when they may be at it again
   const clock = () => performance.now() / 1000;
 
@@ -203,6 +203,7 @@ export function createFilmGame({ scene, camera, renderer, sound, talked, toast, 
       const both = [a.player, a.filmer].filter(Boolean), far = Math.hypot(a.player.x - at.x, a.player.z - at.z);
       if (far > 45 || both.some(r => !here(r) || (r.at.dance))) { if (a.hub) rested.set(a.hub, now + 60); endAct(a); continue; }
       a.t += dt; a.held = both.some(busy);
+      if (a.filmer && !a.asked && !a.held && a.t > 3 && Math.hypot(a.player.at.walk[0] - at.x, a.player.at.walk[1] - at.z) < 7) { a.asked = true; say(a.filmer, pick(SAYS.ask), a); }
       if (a.filmer && !a.held) for (const r of both) if (r.at.stay != null) r.at.stay = Math.max(r.at.stay, 20);           // nobody walks out of the shot
       if (a.t > 240 && a.P.k.phase === 'rest') { rested.set(a.hub, now + 120); endAct(a); }
     }
@@ -250,7 +251,7 @@ export function createFilmGame({ scene, camera, renderer, sound, talked, toast, 
     if (!r || !text) return;
     const mine = F?.act === a || Pl;
     if (mine) { line = text; lineT = Math.max(1.6, text.length * 0.07); talked(r.name, `“${text}”`); return; }
-    if (Math.hypot(r.at?.walk[0] - eyeAt.x, r.at?.walk[1] - eyeAt.z) > 9 || clock() < hushed || document.body.classList.contains('hanging-card')) return;
+    if (Math.hypot(r.at?.walk[0] - eyeAt.x, r.at?.walk[1] - eyeAt.z) > 9 || clock() < hushed) return;
     hushed = clock() + 7;
     toast(`${r.name}: “${text}”`, 3.5); talked(r.name, `“${text}”`);
   }
@@ -554,7 +555,7 @@ export function createFilmGame({ scene, camera, renderer, sound, talked, toast, 
     const a = Pl.now = clipAt(c, Pl.t), M = Pl.act.M;
     camera.position.set(a[20], a[21], a[22]); camera.quaternion.set(a[23], a[24], a[25], a[26]);
     view(Pl.C, a[27]); Pl.focus.at = a[28]; Pl.dist = a[29]; Pl.mm = a[30];
-    M.seen = stamp;
+    M.g.visible = true;
     M.ken.position.fromArray(a, 0); M.ken.quaternion.fromArray(a, 3); M.tama.position.fromArray(a, 7); M.tama.quaternion.fromArray(a, 10);
     hangString(M.string, M.rope, V(a[17], a[18], a[19]), M.tama.position, dt, Pl.act.S);
     if (c.you) { const p = you.me.position; you.me.visible = true; you.pose.hands = [local(V(a[14], a[15], a[16]), p, c.face, 1), null]; }
@@ -575,7 +576,6 @@ export function createFilmGame({ scene, camera, renderer, sound, talked, toast, 
     T.isXRRenderTarget = true; T.texture.colorSpace = THREE.SRGBColorSpace; T.texture.generateMipmaps = false;
   }
   function render() {
-    tidy();
     const N = nowIn();
     if (!N || !T) return false;
     const C = N.C, h = Math.min(LINES[C.look], Math.round(innerHeight * renderer.getPixelRatio())), w = Math.round(h * C.shape), t = clock();
@@ -594,10 +594,9 @@ export function createFilmGame({ scene, camera, renderer, sound, talked, toast, 
   }
 
   return {
-    world: world_, dress, begin, frame, stop, roll, rollYou, wrap, render, pair, play: play_, actOf,
+    world: world_, dress, tidy, begin, frame, stop, roll, rollYou, wrap, render, pair, play: play_, actOf,
     on: () => !!(F || Pl), watching: () => !!Pl, rolling: () => !!Y, subject: () => F?.r ?? Y?.r ?? null,
     quit: () => { if (Pl) { done(); return; } if (F?.rec && lengthOf(F.clip) >= 1.5) { cut(); return; } stop(); ended(null, false); },
-    asking: r => { const a = acts.find(q => q.player === r || q.filmer === r); return a?.filmer ? pick(SAYS.ask) : null; },
     help(pad) {
       if (Pl) return pad ? '✕ stops it' : touching() ? 'Stop stops it' : 'Space stops it';
       if (!F) return '';
