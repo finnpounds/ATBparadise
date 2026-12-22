@@ -1909,7 +1909,7 @@ export function puddleAt(x, z) {
     for (let tries = 0; tries < 4000; tries++) {
       const w = WATERS[Math.floor(dice() * WATERS.length)], k = 2 * Math.floor(dice() * w.p.length / 2), a = dice() * 6.283, off = 3 + dice() * 5;
       const x = w.p[k] + Math.cos(a) * off, z = w.p[k + 1] + Math.sin(a) * off;
-      if (!dry(x, z) || blocked(x, z) || !bank(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 150 * SNUG
+      if (!dry(x, z) || blocked(x, z) || !bank(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 150 * SNUG || nearestPath(x, z)[0] > STASH_SEEN - 10
         || STASHES.some(t => Math.hypot(t.x - x, t.z - z) < 60 * SNUG)) continue;
       STASHES.push({ x, z, gear: 'rod', id, spot: 'by the water' });
       break;

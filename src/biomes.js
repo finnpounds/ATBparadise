@@ -41,9 +41,11 @@ export function biomeOf(x, z, h) {
 
 // Four of the older maps have no biomes: each still has its own colours over the whole of it (Finn, 2026-12-21, of a pitch for
 // more natural beauty: "each island its own palette"). Colours only, and only main.js asks: birds, flowers and herds go by biomeAt.
+// ledge: a map whose woods stand on steep hillsides shows bare rock only here and there on them, from a slope of `from` to one of `to`
+// by the place (main.js makeTile's rule for the rest was written for the Fells' low ledges: it drew whole ridges here as grey rock).
 const HOMES = {
   paradise: { grass: 0x9aa650, floor: 0x8a6c42, needles: [0x35675a, 0x2f5e55, 0x3f7262], summer: [0x7d9a48, 0x88a552, 0x71903f], autumn: [0xe8c040, 0xf0cc50, 0xdcae30, 0xe6b838, 0xc9b045] },   // aspen gold and blue spruce
-  ridgegap: { grass: 0x7d8f48, floor: 0x7e5134, needles: [0x2c5a40, 0x264f3a, 0x34644a], summer: [0x4b7538, 0x557f3c, 0x416b36], autumn: [0xa8432a, 0xc05a2a, 0x8e3a2c, 0xcc7a30, 0xb8862e, 0x9a5a2c] },   // oak russet and red maple
+  ridgegap: { ledge: { hex: 0x7f7b68, from: 0.75, to: 1.75 }, grass: 0x7d8f48, floor: 0x7e5134, needles: [0x2c5a40, 0x264f3a, 0x34644a], summer: [0x4b7538, 0x557f3c, 0x416b36], autumn: [0xa8432a, 0xc05a2a, 0x8e3a2c, 0xcc7a30, 0xb8862e, 0x9a5a2c] },   // oak russet and red maple
   bridges: { grass: 0x7aa84a, floor: 0x86583a, needles: [0x2f6b48, 0x3a7850, 0x2a6042], summer: [0x5c9440, 0x68a048, 0x528a3c], autumn: [0xe0662a, 0xe8892c, 0xd0432e, 0xf0b040, 0xe8a030, 0xb8b040] },   // sugar maple orange over green pasture
   tutorial: { grass: 0xa3ab62, floor: 0x86704a, needles: [0x4a6b40, 0x527448, 0x43623c], summer: [0x6f8f4c, 0x7a9a54, 0x648446], autumn: [0xb8783a, 0xa84a3c, 0xc79a48, 0x94803e, 0x8a4a44] },   // pitch pine, beach grass and huckleberry
 };

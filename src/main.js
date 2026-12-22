@@ -597,7 +597,8 @@ function makeTile(tx, tz, cell) {
   const row = n + 1;
   for (let i = 0; i < pos.count - row - 1; i++) {
     const steep = Math.max(Math.abs(pos.getY(i + 1) - pos.getY(i)), Math.abs(pos.getY(i + row) - pos.getY(i))) / cell;
-    if (steep > 0.42 && i % row < n && !(world.BERMS.length && world.bermLift(pos.getX(i), pos.getZ(i)) > 0.05)) sum.fromArray(colors, i * 3).lerp(LEDGE, Math.min(1, (steep - 0.42) * 6)).toArray(colors, i * 3);
+    const own = HOME?.ledge, bare = own ? own.from + (own.to - own.from) * speckle(pos.getX(i) * 0.13, pos.getZ(i) * 0.13) : 0.42;
+    if (steep > bare && i % row < n && !(world.BERMS.length && world.bermLift(pos.getX(i), pos.getZ(i)) > 0.05)) sum.fromArray(colors, i * 3).lerp(own ? bioGround.setHex(own.hex) : LEDGE, Math.min(1, (steep - bare) * 6)).toArray(colors, i * 3);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   if (cell === 1) plainer(geo, coarseIndex(n));   // for a pond's reflection

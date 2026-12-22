@@ -31,6 +31,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 |---|---|
 | `src/world.js` | The land as data and maths: surfaces, height, trees, rocks, logs, buildings, workshops, stashes, caps, sprints, summits. No rendering. |
 | `tools/bikepark.mjs` | The made-up maps' bike park features: berms, park jumps, wide hairpins. |
+| `tools/squeeze.mjs` | Draws a made-up map's 2 km plan in to a smaller square: a smooth, one-way map from the plan to the ground (`at`) and back (`plan`), by a few knots on each axis. Paradise Valley and Ridge and Gap use it. |
 | `tools/flowspots.mjs` | Searches Four Winds for flow zone spots (`layFlow({ search: true })`, about 30 s) and prints the `FLOW_SPOTS` line for world.js. |
 | `tools/latetrail.mjs` | Routes a late trail down from a lift's top (`MAP=fourwinds node tools/latetrail.mjs "Kasumi Chair" 0.16`, about 40 s) and prints its points for `LATE_TRAILS` in world.js. |
 | `src/maps.js` | The maps there are, and which one this visit uses (settings screen, `?map=`, or `MAP=` in node). |
@@ -201,6 +202,14 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   2026-12-18: "a ski lift where you can get up the big mountain"); a meadow ribbon keeps trees off each line (the later ones: see More lifts, below). The Fells has none:
   its highest ground is 85 m and it is real land. A made-up map's buildings outside the town's flat
   ground get their own level plot in world.js.
+- Paradise Valley and Ridge and Gap made smaller (Finn, 2026-12-21, of the map check: "go ahead with all of it"): both are 1.5 km across (they were 2). Nothing was
+  cropped: the places are drawn in closer together (`tools/squeeze.mjs`; coordinates in the two generators are still the 2 km plan's, put through `at`) and what is built (town,
+  jumps, pump track, lifts' stations) keeps its size; hills are 0.85 and 0.8 as tall. `snug` is 0.75 on both. Trail with nothing by it: Paradise 8.0 of 30.6 km before,
+  6.0 of 24.4 after; Ridge and Gap 11.4 of 34.6, 6.3 of 26.0. `land` is 2 for both, so an old save lets go of what it had found on those two and nothing else. After a rebuild
+  run clubspots and paintspots for the map, and read its leads in localbook.js against where the camps, summits and fires came out (they are named by number or name).
+  A brook's pools now step down with its bed (a pool ends after a 2 m drop): the top one used to lie in a slot up to 50 m deep.
+  Ridge and Gap's steep woods were drawn as plain grey rock by the rule for the Fells' low ledges: a map in `HOMES` (biomes.js) can have a `ledge` of its own (colour, and the
+  slopes bare rock starts from, uneven), and only this one does. Seen headless; not ridden by Finn.
 - Covered Bridge Country (Finn, 2026-12-18: "another New England paradise ... covered bridges, lakes, quarries, cliffs,
   rolling fun single track trails, lots of little communities and sheds", and the games spread about rather than one of each)
   is the fourth map: the Wild Branch valley with the village of Hartwell, the Palisades (a 10-26 m cliff along the upland's edge,
