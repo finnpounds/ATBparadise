@@ -5184,11 +5184,17 @@ if (world.LIFTS.length) {
   const { fitLifts, floorOf, cableY, ropeOf } = await import('./src/liftlines.js');
   const keep = () => JSON.stringify([world.STASHES, world.CAPS, world.SIGHTS, world.PATHS.length, world.BUILDINGS, world.PLATES, world.ROCKS]), before = keep(), t0 = performance.now(), { added, gone, felled } = fitLifts(), ms = performance.now() - t0;
   expect(keep() === before, 'fitting the lifts moved something placed');
-  let high = 0, steep = 0;
+  let high = 0, steep = 0, stopsTo = 0;
   for (const l of world.LIFTS) {
     const kind = world.liftKind(l), T = l.towers;
     for (const [up, at] of [[true, 'from'], [false, 'to'], ...(l.mid ? [[true, 'mid'], [false, 'mid']] : [])]) expect(l.boards.some(b => b.up === up && b.at === at), `${l.name}: you can't get on at ${at} going ${up ? 'up' : 'down'}`);
     for (const q of [l.exit.up, l.exit.down, ...l.boards]) expect(surfaceAt(q.x, q.z) !== 'water' && !blocked(q.x, q.z), `${l.name}: on the finished ground you get on or off at ${q.x.toFixed(0)}, ${q.z.toFixed(0)}, which is wet or blocked`);
+    // From every board you can pick any station ahead, and each sets you down on dry, clear ground inside or just out of it.
+    for (const b of l.boards) {
+      const to = world.stopsFrom(l, b);
+      expect(to.length === (b.at === 'mid' ? 1 : l.stops.length - 1) && to[0] === l.stops[b.up ? l.stops.length - 1 : 0], `${l.name}: from ${b.at} going ${b.up ? 'up' : 'down'} you can pick ${to.map(s => s.at).join(', ') || 'nothing'}`);
+      for (const s of to) { const e = s.off[b.up ? 'up' : 'down']; stopsTo++; expect(surfaceAt(e.x, e.z) !== 'water' && !blocked(e.x, e.z) && Math.hypot(e.x - s.x, e.z - s.z) < 8, `${l.name}: getting off at ${s.at} going ${b.up ? 'up' : 'down'} sets you down at ${e.x.toFixed(0)}, ${e.z.toFixed(0)}, which is wet, blocked or out of the station`); }
+    }
     if (kind === 'cable') continue;
     const floor = floorOf(l);
     let low = 0, where = 0;
@@ -5212,7 +5218,7 @@ if (world.LIFTS.length) {
     });
   }
   expect(steep < 1.3, `a lift's cable climbs at ${(steep * 100).toFixed(0)}%`);
-  console.log(`Lift lines: ${added} towers put in, ${gone} taken out, ${felled} trees felled; clear all the way, at most ${high.toFixed(0)} m up and ${(steep * 100).toFixed(0)}% steep; every lift ridden from either end (${ms.toFixed(0)} ms)`);
+  console.log(`Lift lines: ${added} towers put in, ${gone} taken out, ${felled} trees felled; clear all the way, at most ${high.toFixed(0)} m up and ${(steep * 100).toFixed(0)}% steep; every lift ridden from either end, ${stopsTo} rides to pick from (${ms.toFixed(0)} ms)`);
   // Every station sits on ground near enough level to hold it (Finn, 2026-12-22: "make sure. It's on a flat section that actually makes sense"):
   // how far its deck was cut into or built up over the land, worst corner. Over the limit: MAP=... node tools/liftspots.mjs finds it a better spot.
   const dug = world.LIFTS.filter(l => world.liftKind(l) !== 'cable').flatMap(l => l.stops.map(s => {
