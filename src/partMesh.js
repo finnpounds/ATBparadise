@@ -170,26 +170,11 @@ export function gearGeometry(teeth, inner, thick, windows = 0) {
   return geo;
 }
 
-// Paint and polished metal mirror their surroundings a little: straight on hardly at all, and more and more toward a tube's edges (Fresnel).
-// What they mirror is worked out from the scene's own sky light, not looked up in a picture: bright sky over a brighter horizon, dark ground
-// under it. So it goes with the time of day and costs a few sums a pixel. Materials with the WL_GLOSS define only.
-export const glossy = m => { (m.defines ??= {}).WL_GLOSS = ''; return m; };
-THREE.ShaderChunk.envmap_fragment += `
-#if defined( WL_GLOSS ) && NUM_HEMI_LIGHTS > 0
-	{
-		float glUp = dot( reflect( - geometryViewDir, normal ), hemisphereLights[ 0 ].direction );
-		vec3 glSky = hemisphereLights[ 0 ].skyColor * RECIPROCAL_PI * ( 1.0 + 1.1 * exp( - 5.0 * abs( glUp ) ) );
-		vec3 glSee = mix( hemisphereLights[ 0 ].groundColor * RECIPROCAL_PI * 0.3, glSky, smoothstep( - 0.1, 0.08, glUp ) );
-		vec3 glF = specular * 0.3 + ( 1.0 - specular ) * pow( 1.0 - saturate( dot( normal, geometryViewDir ) ), 5.0 );
-		outgoingLight = mix( outgoingLight, glSee, glF * 0.8 );
-	}
-#endif`;
-
 // Materials that differ only in colour are one kind: plain Lambert or Phong, nothing on them that is changed later (clothes
 // that get muddy keep userData.clean, lamps glow). Null for anything else.
 const kindOf = m => (m.isMeshLambertMaterial || m.isMeshPhongMaterial) && !m.map && !m.transparent && m.opacity === 1 && !m.vertexColors && !m.wireframe
   && !m.polygonOffset && m.emissive.getHex() === 0 && !Object.hasOwn(m, 'onBeforeCompile') && !Object.keys(m.userData).length
-  ? [m.type, Object.keys(m.defines ?? {}).join(), m.isMeshPhongMaterial ? m.specular.getHex() + '/' + m.shininess : '', m.flatShading, m.side].join() : null;
+  ? [m.type, m.isMeshPhongMaterial ? m.specular.getHex() + '/' + m.shininess : '', m.flatShading, m.side].join() : null;
 // Merge every mesh under g that shares a material into one mesh, so a detailed part draws cheaply.
 // Meshes marked userData.keep (they move by themselves) are left alone.
 // blend: materials that differ only in colour (kindOf) share a mesh too, the colours going onto its vertices. For things

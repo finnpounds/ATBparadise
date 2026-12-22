@@ -811,8 +811,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Gus's factory colour is the photo's dark orange. Every bike: fork blades straight then one long rake, a round crown with sockets, stays full thickness
   until near the dropouts, bent tubes rounded (`rounded`), leather saddles lofted from the hide's outline, racks of bent rod, the seat binder in a steel frame's
   paint. Bars (`barShape`) are three straight runs and two bends, reaching a little ahead of the clamp, then a long straight tail; the hands did not move, so the
-  ride numbers didn't. They are as fat as the stem's clamp in the middle and taper to 22.2 mm. Paint and bright metal carry `glossy()` (partMesh.js): a cheap sky
-  reflection worked out from the hemisphere light (added to three's envmap chunk, `WL_GLOSS`), no textures or extra draw calls. The Klunker Bar is 45 degrees, 76 mm (its shops say so).
+  ride numbers didn't. They are as fat as the stem's clamp in the middle and taper to 22.2 mm. Finn wants accurate parts, not reflections (a sky reflection on the paint was tried and taken out). The Klunker Bar is 45 degrees, 76 mm (its shops say so).
 - Tyre clearance (Finn, 2026-12-20: a fat tyre drawn through an Appaloosa's fork crown and down tube, "make some rules that make it
   so that this will always work on all bikes"): the fork is as long as the frame's numbers make it, so `room(frame, wheel)` in geometry.js
   is the widest tyre a frame takes: 6 mm under the crown's underside (`CROWN`, 37 mm down the steering axis from the head tube, which

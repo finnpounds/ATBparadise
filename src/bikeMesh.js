@@ -7,7 +7,7 @@ import { layout, TOP_STACK, CROWN, REAR_GAP } from './geometry.js';
 import { dressRider, bone, bone2, joint as bend, burnDown, smokeLook, clothMaterial, wear } from './riderMesh.js';
 import { iceMaterial, goldMaterial, glitter } from './bling.js';
 import { riderScale, wearing, CLOTH, SKIN, HAIR_COLOR, START, START_LOOK } from './apparel.js';
-import { crankset, pedal, cassette, rearMech, frontMech, chainRun, chainLoop, cogX, lever, roadLever, shifter, grip, brakeSet, PAD_UP, CANTI_WIDE, saddle as saddleMesh, seatpostHead, hub as hubMesh, stem as stemMesh, headset as headsetMesh, tread, orient, bake, TOOTH, tyreLabels, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo, seatCollar, skewer, bell as bellMesh, tailLight, wireTail, housingMat, housingTube, glossy } from './partMesh.js';
+import { crankset, pedal, cassette, rearMech, frontMech, chainRun, chainLoop, cogX, lever, roadLever, shifter, grip, brakeSet, PAD_UP, CANTI_WIDE, saddle as saddleMesh, seatpostHead, hub as hubMesh, stem as stemMesh, headset as headsetMesh, tread, orient, bake, TOOTH, tyreLabels, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo, seatCollar, skewer, bell as bellMesh, tailLight, wireTail, housingMat, housingTube } from './partMesh.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const V = p => new THREE.Vector3(p[0], p[1], p[2]);
@@ -143,9 +143,9 @@ export function buildBike(build, { rider = true, who = null, lite = false } = {}
   // frame's paint a softer gloss (gloss() below); rubber, leather, cloth and the rider stay matte.
   const shiny = c => { const r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255; return Math.min(r, g, b) > 0x80 && Math.max(r, g, b) - Math.min(r, g, b) < 0x1c; };
   const mat = color => mats[color] ??= shiny(color)
-    ? glossy(new THREE.MeshPhongMaterial({ color, specular: 0x8c8c8c, shininess: 70 }))
+    ? new THREE.MeshPhongMaterial({ color, specular: 0x8c8c8c, shininess: 70 })
     : new THREE.MeshLambertMaterial({ color });
-  const glosses = {}, gloss = color => glosses[color] ??= glossy(new THREE.MeshPhongMaterial({ color, specular: 0x5a5a5a, shininess: 60 }));
+  const glosses = {}, gloss = color => glosses[color] ??= new THREE.MeshPhongMaterial({ color, specular: 0x5a5a5a, shininess: 60 });
   // The iced-out frame (bling.js): diamond pavé where the paint goes, gold lugs and fork, until it is repainted.
   const iced = f.bling && parts.paint.color == null, gold = iced ? goldMaterial() : null;
   const paint = iced ? iceMaterial() : gloss(parts.paint.color ?? f.color), metal = iced ? gold : mat(SILVER);   // iced: gold collar, cups, bosses
