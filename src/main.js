@@ -3149,7 +3149,7 @@ const cutscene = createCutscene({ scene, camera, from: {
   },
   train(d) { if (!coach) return; coach.visible = d !== null; if (d !== null) coach.position.set(Math.cos(STATION.facing) * d, 0, -Math.sin(STATION.facing) * d); },
   ghost: t => ghostTrain.frame(t),
-  draw: stageDraw,
+  draw: stageDraw, rail: q => trains.stage(q),
   // The game's own figures of the people in it are put away meanwhile, or there would be two of them.
   hide(names) {
     for (const o of sceneHid) o.visible = true;
@@ -3183,6 +3183,7 @@ function sceneFrame(dt, now) {
   if (near(bikeMesh.position)) bikeMesh.visible = false;
   if (me && (near(me.position) || footFirst(state.settings))) me.visible = false;
   moveChairs(now);
+  activities.golfTick(dt);                             // the windmills
   renderer.render(scene, camera);
   bikeMesh.visible = bikeWas; storyPin.visible = pinWas; if (me) me.visible = meWas;
 }

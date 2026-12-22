@@ -5970,7 +5970,7 @@ if (world.REPAIRS || ['wheelhouse', 'fourwinds'].includes(MAP_ID)) {
     const land = (x, z) => { if (surfaceAt(x, z) === 'water' && !world.CROSSINGS.some(c => Math.hypot(c.x - x, c.z - z) < 40)) wet++; }, nothing = () => {};
     const someone = () => ({ along(path, d) { const [x, z] = path.at(d); land(x, z); }, stand: (x, z) => land(x, z), hide: nothing, act: nothing });
     const thing = () => ({ at: nothing, rock: nothing, ramp: nothing, pull: nothing, lift: nothing, sweep: nothing, walk: nothing });
-    const def = scene({ show: {}, done: 1, here: world.SPAWN, sound: nothing, you: q => { you = q; }, train: nothing, ghost: nothing, draw: nothing, person: someone, prop: thing }), sum = def?.shots.reduce((a, q) => a + q.s, 0);
+    const def = scene({ show: {}, done: 1, here: world.SPAWN, sound: nothing, you: q => { you = q; }, train: nothing, ghost: nothing, draw: nothing, rail: nothing, person: someone, prop: thing }), sum = def?.shots.reduce((a, q) => a + q.s, 0);
     expect(def, `the cutscene "${id}" can not be set`);
     if (!def) continue;
     long.push(`${id} ${sum.toFixed(0)}`);
