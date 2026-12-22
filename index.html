@@ -76,6 +76,7 @@
   body.in-game #dare { top: 74px; }   /* under the game's own line */
   body.touching #dare { top: 146px; }   /* under the buttons, the prompt and the objective */
   body.in-workshop #dare, body.hanging-out #dare, body:has(#bigmap:not([hidden])) #dare { display: none; }
+  body.watching :is(#goal, #found, #toast, #dare, #trailsign, #minimap) { visibility: hidden; }   /* the 4:10 goes by (main.js ghostFrame) */
   body.in-game #goal { display: none; }   /* a game's own line is there */
   body.in-game #trailsign, body.touching #trailsign { bottom: auto; top: 168px; }
   #found, #prompt { position: fixed; left: 50%; transform: translateX(-50%); border-radius: 12px; background: rgba(30, 30, 32, .9); color: #fff;

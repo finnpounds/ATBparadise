@@ -104,7 +104,7 @@ console.log(`\nThe map: ${MAPS[MAP_ID].name}, ${2 * HALF} m square. ${CREDIT}`);
 console.log('kind      paths   length km   steepest 10 m   named');
 for (const kind of ['road', 'gravel', 'dirt', 'rock']) {
   let km = 0, steep = 0, count = 0;
-  const riders = ROSTER.map(r => r.name), clash = PEOPLE.slice(here).filter(p => riders.includes(p.name));
+  const names = new Set();
   for (const p of PATHS) if (p.surface === kind) {
     count++;
     if (p.name) names.add(p.name);
@@ -2054,7 +2054,7 @@ console.log('\nHandling:');
       stepBike(b, { pedal: 0, brake: 0, steer: 0, hop: 1, hopHeld: 1 }, DT, logWorld);
       for (let t = 0; t < 1.6; t += DT) { stepBike(b, { pedal: 0, steer: 0, hopHeld: 1, front: brakes, rear: brakes, ...air }, DT, logWorld); if (b.trick) { name = b.trick; b.trick = ''; } }
       return { b, name }; };
-    const riders = ROSTER.map(r => r.name), clash = PEOPLE.slice(here).filter(p => riders.includes(p.name));
+    const names = []; let first = null;
     for (let z0 = 5.6; z0 < 8.05; z0 += 0.1) { const r = stallFrom(z0, 1); names.push(r.b.stall ? r.name : ''); if (r.b.stall) first ??= z0; }
     const window = names.filter(Boolean).length / 10, kinds = [...new Set(names.filter(Boolean))];
     const free = stallFrom(first, 0), sat = stallFrom(first, 1); let held = 0;
@@ -4711,7 +4711,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
 
 // No two of sound.js's sounds share a name: the later one would quietly win (the BB guns once made the champagne cork's pop).
 {
-  const riders = ROSTER.map(r => r.name), clash = PEOPLE.slice(here).filter(p => riders.includes(p.name));
+  const names = [...(await import('node:fs')).readFileSync(new URL('./src/sound.js', import.meta.url), 'utf8').matchAll(/^    (\w+)\([^)]*\) \{/gm)].map(m => m[1]).filter(n => !['if', 'for', 'while', 'switch'].includes(n));
   const twice = names.filter((n, i) => names.indexOf(n) !== i);
   expect(names.length > 40 && !twice.length, `sound.js: ${names.length} sounds found, named twice: ${twice.join(', ')}`);
 }

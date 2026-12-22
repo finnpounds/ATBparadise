@@ -1550,13 +1550,14 @@ for (const g of scene.children.slice(beforeBridges)) g.traverse(o => o.layers.en
 // The train station (venues.js STATION): a timber platform, a shelter with a bench, a sign with the station's name, and
 // a length of track with a buffer stop at each end and a coach waiting. Ridge and Gap's is its old depot on the rail
 // trail, so there it is only the sign and a bench. Looks only: Enter (d-pad left/right) beside the sign boards.
+let coach = null;       // the one waiting at the platform
 if (STATION) {
   const { x: sx, z: sz, facing: f } = STATION, fx = Math.sin(f), fz = Math.cos(f), rx = fz, rz = -fx;
   const at = (a, b) => [sx + rx * a + fx * b, sz + rz * a + fz * b];
-  const part = (w, h, d, color, a, b, up, ground) => {             // a box in the station's frame, up metres over the ground at (a, b)
+  const part = (w, h, d, color, a, b, up, ground, into = built) => { // a box in the station's frame, up metres over the ground at (a, b)
     const [x, z] = at(a, b), m = box(w, h, d, color, x, (ground ?? world.height(x, z)) + up, z);
     m.rotation.y = f;
-    built.add(m);
+    into.add(m);
     return m;
   };
   const built = new THREE.Group();                                 // every box of it, made one mesh once they are all in
@@ -1575,10 +1576,12 @@ if (STATION) {
     for (let a = -TRACK / 2 + 2; a < TRACK / 2; a += 4) for (const s of [-0.72, 0.72]) part(4.02, 0.12, 0.08, 0x7c7f84, a, 6.4 + s, 0.14);
     for (const a of [-TRACK / 2 - 0.4, TRACK / 2 + 0.4]) part(0.4, 0.9, 2.2, 0xb83a2e, a, 6.4, 0.45);
     const cy = world.height(...at(-4, 6.4));
-    part(13, 2.5, 2.8, 0x2f5d3a, -4, 6.4, 2.1, cy);                 // the coach
-    part(13.2, 0.25, 3, 0x4b4f54, -4, 6.4, 3.45, cy);
-    for (const b of [6.4 - 1.41, 6.4 + 1.41]) part(11, 0.75, 0.02, 0x1d2730, -4, b, 2.5, cy);
-    for (const a of [-8.5, 0.5]) part(2.2, 0.6, 1.9, 0x222222, a, 6.4, 0.55, cy);
+    coach = new THREE.Group();
+    part(13, 2.5, 2.8, 0x2f5d3a, -4, 6.4, 2.1, cy, coach);          // the coach
+    part(13.2, 0.25, 3, 0x4b4f54, -4, 6.4, 3.45, cy, coach);
+    for (const b of [6.4 - 1.41, 6.4 + 1.41]) part(11, 0.75, 0.02, 0x1d2730, -4, b, 2.5, cy, coach);
+    for (const a of [-8.5, 0.5]) part(2.2, 0.6, 1.9, 0x222222, a, 6.4, 0.55, cy, coach);
+    scene.add(coach = bakeFlat(coach));
   } else part(3, 0.1, 0.5, 0x8b5a2b, -4, 0.8, 0.5);                // at the depot, a bench by the door
   // The sign: two posts and a board with the station's name on it, both sides.
   const c = document.createElement('canvas');
@@ -2886,7 +2889,7 @@ function storyEvents(list) {
     else if (e.kind === 'lamp') { sound.pickup(); toast('The lamp comes on.', 2.5); }
     else if (e.kind === 'clunk') sound.axe();
     else if (e.kind === 'ring') sound.bell(1500);
-    else if (e.kind === 'train') ghostTrain.call(4);
+    else if (e.kind === 'train') ghostTrain.call(1);
     else { toast(`${e.kind === 'challenge' ? 'Challenge' : e.kind === 'side' ? 'Side quest done' : 'Done'}: ${e.goal}${e.pay ? ` +${e.pay} caps` : ''}`); if (e.pay) sound.coin(); }
   }
   if (list.length) { missionsAt = -1; save(); }
@@ -2894,18 +2897,21 @@ function storyEvents(list) {
 // The 4:10: due the first evening the path lamps are lit, or when the signal goes green if that comes sooner. It waits until you have
 // stopped or are only rolling, and is seen once.
 function trainDue(dt) {
+  if (coach) coach.visible = repairs.fixed(state, 'signal') && !ghostTrain.on();      // no train comes in while the signal is red
   if (!repairs.on(state) || state.work.train) return;
   if (!ghostTrain.due() && state.settings.daynight && repairs.fixed(state, 'lamps') && state.clock > 15 && daylight().elev < 0.12) ghostTrain.call(1);
   const calm = activities.standing() ? activities.onFoot() : !activities.busy() && bike.grounded && Math.hypot(bike.vx, bike.vz) < 3;
-  if (ghostTrain.waiting(dt, calm && !sprint && !crash && !liftRide.on() && !trains.on() && !flying.on() && !boating.on() && !photo.busy())) { state.work.train = true; save(); sound.bell(620); }
+  if (ghostTrain.waiting(dt, calm && !sprint && !crash && !liftRide.on() && !trains.on() && !flying.on() && !boating.on() && !photo.busy() && !speaking && !lines.length)) { state.work.train = true; save(); sound.bell(620); }
 }
 function ghostFrame(dt, pad, now) {
   hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
   promptEl.classList.remove('show');
+  document.body.classList.add('watching');
   tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
   sound.quiet();
   if (ghostTrain.frame(dt, held('Space', 'Enter', 'NumpadEnter', 'Escape') || !!pad?.hopHeld || (pad?.pedal || 0) > 0.5)) {
     firstFrame = true;
+    document.body.classList.remove('watching');
     activities.hush();
     speak('Hal', 'About that train', '“That\u2019s the 4:10. It\u2019s not ours.”', 7);
   }

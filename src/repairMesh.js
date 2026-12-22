@@ -7,7 +7,7 @@ import * as world from './world.js';
 import { bakeFlat } from './partMesh.js';
 import { buildPerson, buildStand } from './itemMesh.js';
 import { STATION } from './venues.js';
-import { fixed, on, partOf, murph, leavings, rubbish, props } from './repairs.js';
+import { fixed, on, orderBook, partOf, murph, leavings, rubbish, props } from './repairs.js';
 import { westBench } from './firstday.js';
 
 const flat = (color, more) => new THREE.MeshLambertMaterial({ color, flatShading: true, ...more });
@@ -97,6 +97,10 @@ export function createRepairMesh({ scene, state, litterMesh }) {
   const shed = R.shed && two(R.shed, group(frame, g => { door(g, 0, 0.05, 0); box(g, 1.5, 0.16, 0.03, WOOD, 0, 1.35, 0.13, 0, 0, 0.16); box(g, 1.5, 0.16, 0.03, WOOD, 0, 0.7, 0.13, 0, 0, -0.12); }), group(frame, g => { box(g, 1.05, 2.1, 0.04, 0x241d17, 0, 1.06, 0); door(g, -1.05, 0.12, 0.12); }));
   if (R.shed) { const w = words('Island Transit Authority', 1.7, 0.26); w.position.set(R.shed.x + Math.sin(R.shed.yaw) * 0.09, world.height(R.shed.x, R.shed.z) + 2.48, R.shed.z + Math.cos(R.shed.yaw) * 0.09); w.rotation.y = R.shed.yaw; scene.add(w); }
 
+  // The order wall: a board beside the door with a card an order, each stamped green once it is done.
+  const wall = R.shed && put(R.shed, group(g => { box(g, 1.5, 0.84, 0.03, 0xa87b4f, 2.35, 1.56, 0.06); }, g => { for (let i = 0; i < 8; i++) box(g, 0.27, 0.32, 0.01, 0xf6f1e2, 1.83 + (i % 4) * 0.345, 1.75 - (i >> 2) * 0.385, 0.082, 0, 0, (i * 7 % 5 - 2) * 0.03); }));
+  const stamps = !wall ? [] : Array.from({ length: 8 }, (_, i) => { const x = 1.83 + (i % 4) * 0.345, y = 1.73 - (i >> 2) * 0.385, m = group(g => { box(g, 0.035, 0.1, 0.012, 0x2f8a4f, x - 0.045, y - 0.02, 0.092, 0, 0, 0.75); box(g, 0.035, 0.2, 0.012, 0x2f8a4f, x + 0.035, y + 0.02, 0.092, 0, 0, -0.6); }); wall.add(m); return m; });
+
   // The public repair stand, over on its side or bolted up, its tray on the pole and a pump beside it.
   const rig = g => { g.add(buildStand()); box(g, 0.3, 0.04, 0.2, 0x8d9299, 0.36, 0.95, -0.03); };
   const stand = R.stand && two(R.stand, group(g => { const s = new THREE.Group(); rig(s); s.rotation.z = -Math.PI / 2 + 0.06; s.position.set(-0.6, 0.36, 0); g.add(s); for (let i = 0; i < 3; i++) rod(g, 0.018, 0.05, 0xb9bec4, 0.5 + i * 0.13, 0.02, 0.2 - i * 0.17, 1.4); }),
@@ -172,6 +176,7 @@ export function createRepairMesh({ scene, state, litterMesh }) {
   function dress() {
     const p = id => on(state) ? partOf(state, id) : {}, ok = id => fixed(state, id);
     shed?.(ok('shed'));
+    if (wall) { const book = orderBook(state); wall.visible = book.length > 0 && ok('shed'); stamps.forEach((m, i) => { m.visible = !!book[i]?.done; }); }
     stand?.(ok('stand') || !!p('stand').up);
     signs.forEach((f, i) => f(ok('signs') || (p('signs').had ?? []).includes(i)));
     planks.forEach((g, i) => { g.visible = !ok('bridge') && !(p('bridge').got ?? []).includes(i); });
@@ -237,7 +242,7 @@ export function createGhostTrain({ scene, camera }) {
       t += dt;
       const lead = -46 + (t - 1) * 13.5;
       train.forEach(({ g, mats }, i) => {
-        const a = lead - i * CAR, [x, z] = spot(a, 9.7), k = Math.max(0, Math.min(1, (34 - Math.abs(a)) / 16));
+        const a = lead - i * CAR, [x, z] = spot(a, 6.4), k = Math.max(0, Math.min(1, (34 - Math.abs(a)) / 16));
         g.visible = k > 0.01;
         g.position.set(x, world.height(...spot(Math.max(-14, Math.min(14, a)), 6.4)) + 0.1 + Math.sin(t * 9 + i) * 0.012, z);
         for (const m of mats) m.opacity = k * 0.92;
