@@ -2054,7 +2054,23 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     if (what === 'smoke' && holding !== 'smoke' && going(holding)) second = 'smoke';
     else { second = what !== 'smoke' && going('smoke') && (holding === 'smoke' || second === 'smoke') ? 'smoke' : null; holding = what; }
   }
-  const ride = { lit: false, t: -1, puffAt: -9, clock: 0, what: 'smoke' };   // something in hand riding (rideHand)
+  const ride = { lit: false, t: -1, puffAt: -9, clock: 0, what: 'smoke', click: 0 };   // something in hand riding (rideHand)
+  // Riding, L3 clicked twice switches between what is open (Finn, 2026-12-21: "switching consumables while riding ... the double click on
+  // L3"). So with two open a click waits to see if it is the first of two before it takes anything: HELD ms if kept down, TWICE if let go.
+  const HELD = 260, TWICE = 400;
+  function rideClick(press, hold) {
+    const now = performance.now();
+    if (ride.click && now - ride.click > 1000) ride.click = 0;      // left over from before a game or a menu
+    if (press === 'hand') {
+      if (ride.click) { ride.click = 0; nextHand(1); return null; }
+      if (HANDS.filter(going).length < 2) return press;
+      ride.click = now;
+      return null;
+    }
+    if (!ride.click || now - ride.click < (hold ? HELD : TWICE)) return press;
+    ride.click = 0;
+    return press || 'hand';
+  }
   // How a beer, a coffee or a snack in hand looks, riding, flying or afloat: a can (or bottle) or a bar, and its colours.
   function looksOf(what) {
     const B = BEERS[state.now?.beer] ?? BEERS[HOUSE_BEER], C = COFFEES[state.now?.coffee] ?? COFFEES.dunkin, N = SNACKS[state.now?.snack] ?? SNACKS.clif;
@@ -5243,6 +5259,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
       // Riding (2026-12-20, Finn: "anywhere where you should be able to smoke a cig, you could also like have a snack ... or
       // drink a beer"): V a sip of beer, Y a bite, T a sip of coffee, all in the left hand off the bar. press is which, or
       // 'hand' (L3): whatever is in hand.
+      press = rideClick(press, hold);
       if (press === 'hand') press = handNow() ?? 'smoke';
       if (press && ride.t < 0) {
         if (press === 'smoke') {
@@ -5260,7 +5277,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
       let lift = 0;
       if (ride.t >= 0) {                           // held, the drag or sip goes on (stepTake)
         const k = ride.take ??= newTake(ride.what);
-        if (!stepTake(k, dt, !!hold, (w, n) => { if (w === 'smoke') { takeDrag(state, n); ride.puffAt = ride.clock; } else useOne(w, n); })) { if (k.what === 'smoke') dragSize = k.took; ride.t = -1; ride.take = null; }
+        if (!stepTake(k, dt, !!hold && !ride.click, (w, n) => { if (w === 'smoke') { takeDrag(state, n); ride.puffAt = ride.clock; } else useOne(w, n); })) { if (k.what === 'smoke') dragSize = k.took; ride.t = -1; ride.take = null; }
         else { ride.t = k.t; lift = takeLift(k); }
       }
       if (ride.lit && !(state.cig > 0) && !(ride.t >= 0 && ride.what === 'smoke')) {
@@ -5271,7 +5288,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
       if (!ride.lit && !other) { if (ride.shown) { ride.shown = false; meter.style.display = 'none'; puffs.forEach(p => { p.visible = false; }); } return null; }
       ride.shown = true;
       meter.style.display = 'block';
-      drawMeter(other ? ride.what : 'smoke');
+      drawMeter(other ? ride.what : going(active) ? active : 'smoke');
       if (ride.lit && at) { const it = { ...at, vel: at.vel ?? [bike.vx, bike.vz], big: (smokeKind(state).weed ? 1.5 : smokeKind(state).vape ? 1.8 : 1) * Math.min(2.2, 0.8 + 0.25 * dragSize), vape: !!smokeKind(state).vape, dir: at.dir ?? [Math.sin(bike.heading), Math.cos(bike.heading)] }; puffs.forEach((p, i) => smokeFrom(p, i, ride.clock, ride.clock - ride.puffAt, it)); }
       else puffs.forEach(p => { p.visible = false; });
       if (other) return { lift, left: state[SLOT[ride.what]], ...looksOf(ride.what) };
