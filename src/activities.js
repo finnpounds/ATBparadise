@@ -40,6 +40,7 @@ import { CAMPSITES, SHELTERS, CHAIRS, SIT_GROUND, RAIN_CHANCE, RESTED_POWER, SIT
 import { windAt, exposure } from './wind.js';
 import { nightHours, sunAt, lightAt } from './climate.js';
 import { buildSights } from './sightMesh.js';
+import { millWorks } from './machines.js';
 import { VIEWS } from './viewpoints.js';
 import { BEERS, SMOKES, SNACKS, COFFEES, HOUSE_BEER, HOUSE_SMOKE, bottleGlass, sipsOf, lightWord, STORE as COUNTER, AISLES, JOINT_G, BOWL_G, GROW_G, pantry, addBeer, addSmoke, kinds, count, openSnack, bite as takeBite, openCoffee, sipCoffee, meals, canCook, cook, cookTime, canRoll, spliffTobacco, addWeed, strainOf, roll as rollUp, rollTime, grams } from './snacks.js';
 import { did } from './awards.js';
@@ -3778,14 +3779,14 @@ export function createActivities({ dares, riderLook, scene, camera, bike, state,
   const MILLS = [];
   for (const m of buildSights([...SIGHTS, ...VIEWS], ground)) {
     scene.add(m);
-    if (m.userData.sails) MILLS.push({ sails: m.userData.sails, x: m.position.x, z: m.position.z, open: Math.max(1, exposure(world, m.position.x, m.position.z)), rate: 0 });
+    if (m.userData.sails) MILLS.push({ sight: m.userData.sight, sails: m.userData.sails, x: m.position.x, z: m.position.z, open: Math.max(1, exposure(world, m.position.x, m.position.z)), rate: 0 });
   }
   // Windmills turn with the wind over the trees where they stand, gusts and all: still under 0.3 m/s, a turn in 10 s in a light breeze of 2,
   // never faster than one in 4 s. Big sails are slow to pick up and to run down.
   function turnMills(dt) {
     for (const m of MILLS) {
       const [wx, wz] = state.wind ? windAt(state.wind, m.x, m.z, m.open) : [0, 0];
-      m.rate += (Math.min(1.6, Math.max(0, Math.hypot(wx, wz) - 0.3) * 0.37) - m.rate) * Math.min(1, dt / 4);
+      m.rate += ((m.sight && !millWorks(m.sight) ? 0 : Math.min(1.6, Math.max(0, Math.hypot(wx, wz) - 0.3) * 0.37)) - m.rate) * Math.min(1, dt / 4);
       m.sails.rotation.z -= m.rate * dt;
     }
   }

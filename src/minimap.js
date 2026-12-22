@@ -1,6 +1,7 @@
 // Round minimap in the corner: the land around the bike, turned so "ahead" is up, with N E S W round the rim.
 import * as world from './world.js';
 import { RAIL } from './railway.js';
+import { METRO } from './metro.js';
 
 const SIZE = 170, RANGE = 140;   // CSS pixels across; metres from the centre to the rim
 const css = hex => '#' + hex.toString(16).padStart(6, '0');
@@ -45,6 +46,13 @@ export function createMinimap() {
       const a = l.pts[k - 1], b = l.pts[k], under = a.kind === 'tun' && b.kind === 'tun';
       if (under && k % 3) continue;
       g.lineWidth = under ? 2 : 3.5;
+      g.beginPath(); g.moveTo(a.x, a.z); g.lineTo(b.x, b.z); g.stroke();
+    }
+    // The metro (metro.js): each line in its own colour, dashed under the ground.
+    for (const l of METRO.lines) for (let k = 1; k < l.pts.length; k++) {
+      const a = l.pts[k - 1], b = l.pts[k], out = b.kind === 'open';
+      if (!out && k % 4 > 1) continue;
+      g.strokeStyle = css(l.colour); g.lineWidth = out ? 4 : 2.2;
       g.beginPath(); g.moveTo(a.x, a.z); g.lineTo(b.x, b.z); g.stroke();
     }
   };

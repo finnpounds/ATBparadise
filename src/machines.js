@@ -94,7 +94,7 @@ export function layMachines() {
   house('farm', 'weed-farm', 'High Gear Farm', farm, { pump: [3, 8] });
   if (light) add('lighthouse', 'lighthouse', light.n, light.x, light.z, { door: by(light.x, light.z), lamp: stood(light.x - 6, light.z + 3, 0.3, 25), after: after(light.x - 12, light.z) });
   // The work's own places in town, which never break: the wall by your garage where the orders hang, and the hardware store's door.
-  const G = world.GARAGE, shop = signed('Nuts, Bolts & Sundries');
+  const G = world.GARAGE, shop = signed('Loose Screw Depot');
   if (G) PLACES.orders = stood(G.x + 6, G.z + 3, 0.3, 25);
   if (shop) PLACES.hardware = by(...front(shop, 0.4));
   return MACHINES;
