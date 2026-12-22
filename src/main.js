@@ -3573,7 +3573,7 @@ function readPad() {
     if (footNow) screenButtons();                       // and Create and the touchpad open the parts and the map, as they do riding
     if (busyScreen()) return null;
     if (hit(1) | hit(9)) { activities.quit({ call: true }); return null; }   // Circle on foot, away from the bike, can bring it (a setting)
-    return { aim: { x: curve(pad.axes[0] || 0) || (B(15) > 0.5) - (B(14) > 0.5), y: -curve(pad.axes[1] || 0) || (B(12) > 0.5) - (B(13) > 0.5), held: B(0) > 0.5, a: B(0) > 0.5, b: B(3) > 0.5, jump: B(0) > 0.5, act: B(3) > 0.5, tilt: (B(4) > 0.5) - (B(5) > 0.5), style: B(2) > 0.5, rx: pad.axes[2] || 0, ry: pad.axes[3] || 0, r2: B(7) > 0.5, l2: B(6) > 0.5, r1: B(5) > 0.5, dpx: (B(15) > 0.5) - (B(14) > 0.5), r3: B(11) > 0.5, l3: B(10) > 0.5 }, pad };
+    return { aim: { x: curve(pad.axes[0] || 0) || (B(15) > 0.5) - (B(14) > 0.5), y: -curve(pad.axes[1] || 0) || (B(12) > 0.5) - (B(13) > 0.5), held: B(0) > 0.5, a: B(0) > 0.5, b: B(3) > 0.5, jump: B(0) > 0.5, act: B(3) > 0.5, tilt: (B(4) > 0.5) - (B(5) > 0.5), style: B(2) > 0.5, rx: pad.axes[2] || 0, ry: pad.axes[3] || 0, r2: B(7) > 0.5, l2: B(6) > 0.5, r1: B(5) > 0.5, dpx: (B(15) > 0.5) - (B(14) > 0.5), dpy: (B(12) > 0.5) - (B(13) > 0.5), sy: -curve(pad.axes[1] || 0), r3: B(11) > 0.5, l3: B(10) > 0.5 }, pad };
   }
   if (hit(9)) {                          // Options closes whatever is open; with nothing open, it is the settings
     if (busy || settings.isOpen()) { if (workshop.isOpen()) workshop.back(); bigmap.close(); settings.close(); }
@@ -4097,6 +4097,7 @@ addEventListener('keydown', e => {
   if (activities.onFoot() && !screen && e.code === 'KeyM' && !e.repeat) return bigmap.open(here());   // walking about, the map opens as it does riding
   if (activities.busy() && !screen && e.code !== 'Escape') return;   // off the bike, the keys only aim and throw
   if (workshop.isOpen() && ((e.code === 'KeyZ' && (e.ctrlKey || e.metaKey)) || (e.code === 'KeyU' && !e.repeat))) { e.preventDefault(); return workshop.undo(); }   // undo in the parts screen
+  if (workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen() && workshop.key(e)) { e.preventDefault(); return; }   // the highlight, the tabs and the rest of its legend
   if (e.code === 'KeyH' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen() && !crash) activities.hopOff();
   if (e.code === 'KeyT' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) {   // T rings the bell
     const b = PARTS.bell.find(p => p.id === state.build.bell);
@@ -4320,6 +4321,7 @@ function flyFrame(dt, pad, now) {
   flying.show();
   const pitch = Math.max(held('KeyW', 'ArrowUp'), pad?.pedal || 0, touch.pedal() || 0) - Math.max(held('KeyS', 'ArrowDown'), pad?.back || 0);
   const roll = keySteer(held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft'), dt) || touch.steer() || pad?.steer || 0;
+  if (pad?.shiftFront) activities.nextHand(-pad.shiftFront);
   const hand = activities.rideSmoke(dt, tap.drag || pad?.drag || null, flying.smokeAt(), held('KeyN', 'KeyV', 'KeyY', 'KeyT') || !!pad?.l3Held);   // a drag, a sip or a bite in the air
   tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
   weatherNow(dt);
@@ -4387,6 +4389,7 @@ function boatFrame(dt, pad, now) {
   const steer = keySteer(held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft'), dt) || touch.steer() || pad?.steer || 0;
   const f = !!(held('ShiftLeft', 'ShiftRight') || (pad?.stand || 0) > 0.5), fish = f && !boatFish;
   boatFish = f;
+  if (pad?.shiftFront) activities.nextHand(-pad.shiftFront);
   const hand = activities.rideSmoke(dt, tap.drag || pad?.drag || null, boating.smokeAt(), held('KeyN', 'KeyV', 'KeyY', 'KeyT') || !!pad?.l3Held);   // a drag, a sip or a bite afloat
   tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
   weatherNow(dt);
@@ -4605,7 +4608,7 @@ renderer.setAnimationLoop(now => {
     if (activities.onFoot() || nearYou) campVisit(dt);
     activities.frame(dt, { x: (held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft')) || aim.x, y: (held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown')) || aim.y, held: held('Space') || aim.held,
       jump: held('Space') || !!aim.jump, act: held('Enter', 'NumpadEnter', 'KeyE') || !!aim.act, use: held('KeyF'),
-      a: held('Space', 'Digit1', 'Enter', 'NumpadEnter') || !!aim.a, bag: held('Tab', 'KeyI'), run: held('ShiftLeft', 'ShiftRight'), b: held('Digit2', 'KeyF') || !!aim.b, tilt: (held('KeyQ') - held('KeyE')) || aim.tilt || 0, style: held('KeyR', 'Digit3') || !!aim.style, rx: aim.rx || 0, ry: aim.ry || 0, r2: !!aim.r2, dpx: aim.dpx || 0, r3: held('KeyC') || !!aim.r3, sipBeer: held('KeyV'), sipSmoke: held('KeyN'), eat: held('KeyY'), sipCoffee: held('KeyT'), l3: !!aim.l3, l2: !!aim.l2, bike: held('KeyB'), r1: !!aim.r1, put: held('KeyX'),
+      a: held('Space', 'Digit1', 'Enter', 'NumpadEnter') || !!aim.a, bag: held('Tab', 'KeyI'), run: held('ShiftLeft', 'ShiftRight'), b: held('Digit2', 'KeyF') || !!aim.b, tilt: (held('KeyQ') - held('KeyE')) || aim.tilt || 0, style: held('KeyR', 'Digit3') || !!aim.style, rx: aim.rx || 0, ry: aim.ry || 0, r2: !!aim.r2, dpx: aim.dpx || 0, dpy: aim.dpy || 0, sy: aim.sy || 0, r3: held('KeyC') || !!aim.r3, sipBeer: held('KeyV'), sipSmoke: held('KeyN'), eat: held('KeyY'), sipCoffee: held('KeyT'), l3: !!aim.l3, l2: !!aim.l2, bike: held('KeyB'), r1: !!aim.r1, put: held('KeyX'),
       cam: [held('KeyL') - held('KeyJ'), held('KeyI') - held('KeyK'), held('KeyO') - held('KeyU')], pad: !!pad });
     tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
     promptEl.classList.remove('show');
@@ -4644,7 +4647,8 @@ renderer.setAnimationLoop(now => {
     input.hop = input.hop || pad.hop;
     input.hopHeld = input.hopHeld || pad.hopHeld;
     input.shift = input.shift || pad.shift;
-    input.shiftFront = input.shiftFront || pad.shiftFront;
+    // D-pad up and down are the front gears; with one ring there are none, and they pick between what is open (a beer and a smoke).
+    if (!(pad.shiftFront && !(bike.tune.rings?.length > 1) && activities.nextHand(-pad.shiftFront))) input.shiftFront = input.shiftFront || pad.shiftFront;
     input.drag = input.drag || pad.drag;
   }
   // A hop asked for in the last 0.12 s of a flight is kept and goes as the wheels touch down (it used to be lost, so

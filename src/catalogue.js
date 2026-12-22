@@ -99,6 +99,12 @@
 // 750 lumens. The Dualist's chainstay is 435 mm, 6 mm longer here so that the 29 x 2.5 tyres it is sold with clear a seat tube drawn straight. From memory or guessed: the Rene Herse 70 mm circle, the Speed Stix's rings, the Powerglide's cable pull, largest cog and
 // capacity, the V-GT's capacity, years on the Kooka, Grafton, Duopar and Ingrid, brake powers and shift scores, and the Beacon's colours
 // past black. The Maven runs mineral oil, so it takes only its own levers (`hose`).
+//
+// PEDALS (Finn, 2026-12-22: "add a few more pedals. I like the bear trap pedals a lot ... chill mountain bike platform pedals, low
+// profile ... clip pedals like SPDs"): sizes and thicknesses read that day on shops' and reviewers' pages: XC-III (100 x 90 mm and its
+// colours, Velo Orange), BM-7 (98 x 61, bike24), Aluminum pedal, Boomslang and Chester (blisterreview.com), Black Kat (singletracks.com),
+// M8120 (100 x 71, outdoorgearlab.com), Mallet E (94 x 75, theloamwolf.com); years: M730 (1987, mtbtimeline.com), V8 (1998, the same),
+// M959 (2002, pinkbike.com). Guessed or from memory: the sizes of the M730, V8, M747, M959, EH500 and Eggbeater, and every other year.
 
 import { room } from './geometry.js';   // the widest tyre a frame takes (why)
 
@@ -516,6 +522,21 @@ export const PARTS = {
     // From The Radavist's pages (header, RADAVIST).
     { id: 'simworks-tiny-bubbly', late: true, brand: 'SimWorks', name: 'Tiny Bubbly', year: 2024, size: [0.096, 0.086], color: 0xc9cdd3 },
     { id: 'yoshimura-chilao', late: true, brand: 'Yoshimura', name: 'Chilao, large', size: [0.11, 0.107], color: 0x1e1e21 },
+    // More pedals (header, PEDALS): bear traps, thin platforms, and pedals to clip into. A clip pedal's `clip` puts the rider in cleats.
+    { id: 'shimano-xt-m730-pedals', late: true, brand: 'Shimano', name: 'Deore XT PD-M730 bear trap', year: 1987, size: [0.098, 0.078], color: 0x26262a },
+    { id: 'mks-xc-iii', late: true, brand: 'MKS', name: 'XC-III bear trap', size: [0.1, 0.09], color: 0x1e1e21 },
+    { id: 'mks-bm-7', late: true, brand: 'MKS', name: 'BM-7 bear trap', size: [0.098, 0.061], color: 0x1e1e21 },
+    { id: 'dmr-v8', late: true, brand: 'DMR', name: 'V8', year: 1998, size: [0.1, 0.095], color: 0x6b6e74 },
+    { id: 'oneup-aluminum', late: true, brand: 'OneUp', name: 'Aluminum pedal', year: 2017, size: [0.112, 0.105], color: 0x1e1e21 },
+    { id: 'specialized-boomslang', late: true, brand: 'Specialized', name: 'Boomslang', year: 2015, size: [0.11, 0.101], color: 0x1e1e21 },
+    { id: 'deity-black-kat', late: true, brand: 'Deity', name: 'Black Kat', year: 2018, size: [0.1, 0.1], color: 0x1e1e21 },
+    { id: 'race-face-chester', late: true, brand: 'Race Face', name: 'Chester', year: 2015, size: [0.101, 0.111], color: 0x1e1e21 },
+    { id: 'shimano-pd-m747', late: true, clip: true, brand: 'Shimano', name: 'PD-M747 SPD', year: 1995, size: [0.052, 0.06], color: 0x4a4d54 },
+    { id: 'shimano-pd-m959', late: true, clip: true, brand: 'Shimano', name: 'PD-M959 XTR SPD', year: 2002, size: [0.05, 0.061], color: 0x9a9da3 },
+    { id: 'shimano-pd-m8120', late: true, clip: true, brand: 'Shimano', name: 'Deore XT PD-M8120 SPD', year: 2019, size: [0.071, 0.1], color: 0x2a2b30 },
+    { id: 'shimano-pd-eh500', late: true, clip: true, brand: 'Shimano', name: 'PD-EH500 SPD, flat on the back', year: 2018, size: [0.09, 0.086], color: 0x55585e },
+    { id: 'crank-brothers-eggbeater', late: true, clip: true, brand: 'Crank Brothers', name: 'Eggbeater', year: 2001, size: [0.05, 0.05], color: 0xc4c8cf },
+    { id: 'crank-brothers-mallet-e', late: true, clip: true, brand: 'Crank Brothers', name: 'Mallet E', year: 2015, size: [0.075, 0.094], color: 0x1e1e21 },
   ],
 
   // ---- The drivetrain, part by part. ----
@@ -1429,6 +1450,12 @@ const COLOURWAYS = {
   'phil-wood-touring-135': ['Silver', pick(PHIL, 'Silver', 'Black')], 'phil-wood-disc-135': ['Silver', pick(PHIL, 'Silver', 'Black')],
   'ringle-super-bubba-boost': ['Black', { Black: 0x1e1e21, '3D Violet': 0x6b3a9e }],
   'simworks-tiny-bubbly': ['Silver', pick(ANO, 'Silver', 'Gold')], 'yoshimura-chilao': ['Black', { Black: 0x1e1e21, Ice: 0xd5dde2, Pewter: 0x7d8086 }],
+  'shimano-xt-m730-pedals': ['Black', { Black: 0x26262a, Silver: 0xc4c8cf }],
+  'mks-xc-iii': ['Black', pick(ANO2, 'Black', 'Silver', 'Blue', 'Orange', 'Red', 'Purple', 'Green', 'Turquoise')],
+  'mks-bm-7': ['Black', pick(ANO2, 'Black', 'Silver', 'Red', 'Blue', 'Gold', 'Copper')],
+  'oneup-aluminum': ['Black', { Black: 0x1e1e21, Grey: 0x7d8086, ...pick(ANO, 'Green', 'Blue', 'Orange', 'Red', 'Purple') }],
+  'race-face-chester': ['Black', { Black: 0x1e1e21, Blue: 0x2457c0, Green: 0x4f9a4a, Orange: 0xe8701e, Purple: 0x5f3a8e, Red: 0xb8282a, Turquoise: 0x35aaa8, Yellow: 0xe6c42e, Forest: 0x2f4a35, Mustard: 0xc0922e, Magenta: 0xb8307a, Mint: 0xa4d8c0 }],
+  'crank-brothers-eggbeater': ['Silver', pick(ANO, 'Silver', 'Black')],
   'sram-maven': ['Silver', { Silver: 0xb9bdc4, 'Red Splash': 0xc0282e }], 'sram-maven-levers': ['Silver', { Silver: 0xb9bdc4, 'Red Splash': 0xc0282e }],
   'teravail-ehline': ['Black', { Black: { wall: 'black' }, Tan: { wall: 'tan' } }],
   'tumbleweed-t-rack': ['Black', pick(ANO, 'Black', 'Silver')], 'simworks-obento': ['Silver', pick(ANO, 'Silver', 'Black')],

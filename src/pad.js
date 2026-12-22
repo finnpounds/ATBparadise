@@ -88,3 +88,12 @@ export function inView(box, rows, at) {
   rows.forEach((row, i) => { const q = row.getBoundingClientRect(), d = Math.abs((q.top + q.bottom) / 2 - mid); if (q.height && d < gap) { gap = d; best = i; } });
   return best;
 }
+
+// The legend along the foot of the parts screen and the bag (index.html .legend): what each button does now. An item is
+// { k, what, act, main, off, lit, wide, go }: its buttons as written in hints ('✕', 'L1 R1', 'R stick', 'Enter'), what they do,
+// the data-do a click or tap on it stands for (none: it only says), then its looks. A '|' in the list is the gap between its two ends; anything empty is left out.
+const FACE = { '✕': 'x', '◯': 'o', '□': 's', '△': 't' };
+export const caps = k => !k ? '' : (/^[LR] stick$/.test(k) ? [k] : k.split(' ')).map(c =>
+  `<kbd class="cap ${FACE[c] ? `face ${FACE[c]}` : / stick$/.test(c) ? 'stick' : ''}">${c.replace(' stick', '')}</kbd>`).join('');
+export const legend = items => items.map(i => i === '|' ? '<span class="gap"></span>' : !i ? '' :
+  `<button type="button" tabindex="-1" ${i.act ? `data-do="${i.act}"` : ''} class="${['main', 'off', 'lit', 'wide', 'go'].filter(c => i[c]).join(' ')}${i.act ? '' : ' idle'}">${caps(i.k)}${i.what}</button>`).join('');

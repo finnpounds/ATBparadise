@@ -733,7 +733,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   play dominoes and golf and disc golf"): a break no longer runs itself: ✕/Space takes a sip (a can is `SIPS` 6) or a drag (a cigarette is
   `DRAGS` 8), each worth its share; a meter (bottom right) shows what is left; Esc/◯ keeps the rest (`state.can`, `state.cig`) for next
   time; △/2 opens another once done. A held cigarette burns away in two minutes. In disc golf, mini golf, dominoes and shooting, V sips
-  and N drags; on a controller L3 takes one of whichever is in hand, L3 clicked twice quickly swaps (`sideFrame` in activities.js).
+  and N drags; on a controller L3 takes one of whichever is in hand, d-pad up and down pick which (`sideFrame` in activities.js).
+  Switching (Finn, 2026-12-21: "up and down on the D-pad to change between consumables ... Active ones"; the double L3 click kept taking sips): d-pad up and
+  down step through what is open (`nextHand`), sipping and opening nothing; anything not open comes out of the bag; L3 only consumes, open things
+  first (`handNow`). On foot, up and down do nothing else; in a game they aim until two things are open. Riding, they stay the front gears
+  unless the bike has one chainring; in the air and afloat they switch.
   Held (Finn, 2026-12-20: "instead of tapping to take a drag, it should be hold ... smoke the whole cig in one drag or do the whole sip in one
   beer"): every sip, drag or bite (on foot, sitting, in the games, on a break and riding) goes on while its button is held, a sip's worth every
   `MOUTH[what]` seconds at the lips, one at the least, so a tap is as before (`stepTake`, `takeLift`); a long drag is breathed out bigger.
@@ -874,6 +878,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   round it in turns), coloured by `TRIM`. A new rack or bag needs a row, or it gets the plain one. `lamp`'s `style` is now each light's own shape (halogen, pair, hid, block, drum, can, dynamo; band, stick, spot worn), and
   `tailLight`'s egg, block, strap, bar, bullet. A rear light goes on the back of a seat bag when there is one, and a `mount: 'rack'` one on the rear rack. The lens stays a mesh of its own (`userData.lens`,
   `tailLens`): main.js lights it. Parts for the four newer bag places had a red toolbox for a tile; they have their picture now. A bike with a basket, panniers, a frame bag and two lights: 175,000 triangles to 196,000, a `lite` one 89,000 to 96,000.
+- Pedals and SPD shoes (Finn, 2026-12-22: "add a few more pedals. I like the bear trap pedals a lot ... chill mountain bike platform pedals, low profile ... clip pedals like
+  SPDs ... SPD, like shoes and stuff"): 14 pedals, all `late` (three bear traps, five platforms, six to clip into) and six pairs of clipless shoes. Bear traps are rows in `TRAP`, platforms you can see
+  through rows in `THIN` (partMesh.js). A clip pedal has `clip: true`, which `clipless()` reads; new clothes are `late` too, so neither the woods nor the other riders' outfits pick them. All SPD
+  bindings and all clipless shoes were redrawn (`cycling` in riderMesh.js; `close`, `lace` and `sole` on a shoe). Which sizes and years are guesses: the PEDALS note in catalogue.js's header.
 - Tyre clearance (Finn, 2026-12-20: a fat tyre drawn through an Appaloosa's fork crown and down tube, "make some rules that make it
   so that this will always work on all bikes"): the fork is as long as the frame's numbers make it, so `room(frame, wheel)` in geometry.js
   is the widest tyre a frame takes: 6 mm under the crown's underside (`CROWN`, 37 mm down the steering axis from the head tube, which
@@ -905,10 +913,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   under the grid gives the highlighted or hovered tile's whole name and notes. The d-pad moves round the grid, L1/R1 change
   tab, L2/R2 jump between a tab's subcategories (shown as a strip under the tabs; landing on the fitted part), left/right
   move along a row of choices (lacing) for Cross to pick, Triangle tunes up, Square plays the build, R3 looks closer (below; the next
-  rig is Triangle there). Free build is a checkbox on the settings screen (and in the panel). With a controller
-  connected a button bar at the foot of the list says what each button does for the highlighted row (2026-12-17).
+  rig is Triangle there). Free build is a checkbox on the settings screen (and in the panel). The legend
+  along the bottom says what each button does for the highlighted row (Inventory screens, below).
   The list glides to keep the highlight centred; held d-pad repeats quicken; the right stick scrolls the list smoothly and leaves the highlight where it is, and the next d-pad move starts from what shows (Finn, 2026-12-20: "one stick should just be to like clean scroll on the menus, and the other one should be to like move between items"; `glide` and `inView` in pad.js, also on the settings screen, the start card and the bag; the full map keeps the right stick for the missions, since its left stick is the cursor);
-  the bar shows the row's place (12 / 149); L3 or the Owned only box hides parts not found yet.
+  the card shows the row's place (12 / 149); L3 or the Owned only box hides parts not found yet.
   Naming a rig still needs the keyboard; the This bike tab has a Save this build as a rig row that names it after the bike (`rigName` in workshop.js).
   The map: a cursor on the left stick, L1/R1 jump between places, Cross travels or sets a waypoint.
   The full map zooms (Finn, 2026-12-19), 1x to 8x: mouse wheel about the pointer, + and - about the bike, drag to pan, R2/L2 about
@@ -1842,7 +1850,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   twenty-one more in the same spirit, `STRAINS` in snacks.js): the bag's weed is the strain got last (`pantry.strain`); each wild plant and each
   hidden shed has a strain of its own a restock, and `kick` scales how high a drag gets you (Mids 0.5, Couch Lock 3000 1.8). A joint gets you high
   (`state.high`): tricks pay 1.5x and snacks count double; less steady than tobacco. Snacks and coffee are had anywhere a beer is: Y bites,
-  T sips (on a pad, L3 or R3 takes one of what's in hand). A sip, drag or bite pressed mid-take is kept for after.
+  T sips (on a pad, L3 takes one of what's in hand). A sip, drag or bite pressed mid-take is kept for after.
 - Bubbly and vapes (Finn, 2026-12-21: "add new beverages, like champagne etc ... and vapes lol, like a geek bar and a crave and stuff").
   More `BEERS` in snacks.js: three sparkling wines (Veuve Clicquot, André, La Marca; `fizz`, a whole bottle, `sips` 12, `pack` 1, sold
   one at a time under Bubbly at the corner store; popped, `sound.cork`; drawn as a bigger dark green bottle with foil, `bottleGlass`) and
@@ -2302,6 +2310,14 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Ambient sound: leaves, pines, lapping, brook, surf, rain (there was none), rain on water, crickets, katydids and peepers are loops made in
   soundkit.js, mixed by where the camera is and going on in every mode (off the bike the world used to fall silent). About 0.05 ms a frame for
   the animals. Seen headless; not heard, felt or run on a real GPU by anyone yet.
+- Inventory screens (Finn, 2026-12-22: "it looks a little ... out of place ... more kind of polished and video game-like with like really good
+  control usability. Definitely have like a legend for Buttons"). The parts screen is one strip of tabs across the top, the list down the left, the bike's name over
+  the bike, its numbers on the right and a legend across the whole foot; the bag on foot has the same look and legend. Dark glass, gold (`--gold`) for where you are,
+  orange (`--orange`) for what is on the bike and the way out. The legend (`legend`, `caps` in pad.js; `showBar` in workshop.js) always keeps its order: what Cross does here
+  first and bigger, then tabs, headings and the rest, Ride it last; what can't be done now is dimmed, not gone. It is worded for whatever was used last, controller, keys or
+  fingers (`using`), and its entries can be clicked or tapped. Write its buttons with PlayStation names. Keys work the whole screen (`key` in workshop.js, sent from main.js):
+  arrows or W A S D, Enter, Q E tabs, Z C headings, T, L, P, O, U, Esc. Resting on a part shows what it would do to the numbers, in green and red (`preview`). Cross
+  tries a complete bike on before it can buy one. Tiles, headings and rows keep their old class names (`li.tile`, `li.head`, `item()`). Seen headless with a fake pad, keys, mouse and touch; not felt by Finn.
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
   report numbers, and say what you could not feel or hear.
 
