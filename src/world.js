@@ -939,18 +939,18 @@ export function rockUnder(x, z) {
 
 // Deadfall across a trail (trail work, at the end of this file): a trunk the height of a hop, its root plate and its crown.
 // Once sawn, only the ends are left, off the trail. The same for blocked and bikeBlocked.
-function deadfallHit(x, z, up) {
+function deadfallHit(x, z, up, body = BIKE) {
   for (const d of DEADFALL) {
     if (Math.abs(x - d.x) > 6 || Math.abs(z - d.z) > 6) continue;
     // The trunk, as a rod in up to three pieces (the middle one goes when it is sawn), so the bike is pushed square off it.
     if (DEADFALL_TALL > up) for (const [u1, u2, mid] of [[d.lo, d.cut[0], false], [d.cut[0], d.cut[1], true], [d.cut[1], d.hi, false]]) {
       if (mid && d.cleared) continue;
       const sx = Math.sin(d.angle), sz = Math.cos(d.angle), u = Math.max(u1, Math.min(u2, (x - d.x) * sx + (z - d.z) * sz));
-      const dx = x - (d.x + sx * u), dz = z - (d.z + sz * u), r = DEADFALL_R + BIKE, dist = Math.hypot(dx, dz);
+      const dx = x - (d.x + sx * u), dz = z - (d.z + sz * u), r = DEADFALL_R + body, dist = Math.hypot(dx, dz);
       if (dist < r && dist > 0) return [dx / dist, dz / dist, r - dist];
     }
     for (const [sx, sz, radius, tall] of d.posts) {   // the root plate and the crown
-      const dx = x - sx, dz = z - sz, r = radius + BIKE, dist = Math.hypot(dx, dz);
+      const dx = x - sx, dz = z - sz, r = radius + body, dist = Math.hypot(dx, dz);
       if (dist < r && dist > 0 && tall > up) return [dx / dist, dz / dist, r - dist];
     }
   }
@@ -976,13 +976,13 @@ function housesAt(x, z) {
 }
 // If (x, z) is inside a tree, rock, log or building, returns [nx, nz, depth]: the direction out and
 // how far. up is how high the bike is off the ground: anything lower than that is cleared.
-export function blocked(x, z, up = 0, y) {
-  const fallen = deadfallHit(x, z, up);   // first, so a tree touching the bike beside it can't let it squeeze through the trunk
+export function blocked(x, z, up = 0, y, body = BIKE) {
+  const fallen = deadfallHit(x, z, up, body);   // first, so a tree touching the bike beside it can't let it squeeze through the trunk
   if (fallen) return fallen;
   for (let bx = -1; bx <= 1; bx++) for (let bz = -1; bz <= 1; bz++) {
     const list = buckets.get(bucket(x + bx * BUCKET, z + bz * BUCKET));
     if (list) for (let i = 0; i < list.length; i++) {
-      const s = list[i], dx = x - s[0], dz = z - s[1], r = s[2] + BIKE;
+      const s = list[i], dx = x - s[0], dz = z - s[1], r = s[2] + body;
       if (dx >= r || -dx >= r || dz >= r || -dz >= r || s[3] <= up) continue;   // cheaply out of reach: the same answer, sooner
       const d = Math.hypot(dx, dz);
       if (d < r && d > 0) return [dx / d, dz / d, r - d];
@@ -991,14 +991,14 @@ export function blocked(x, z, up = 0, y) {
   const houses = housesAt(x, z);
   if (houses) for (const b of houses) {
     const dx = x - b.x, dz = z - b.z;
-    const px = b.w / 2 + BIKE - Math.abs(dx), pz = b.d / 2 + BIKE - Math.abs(dz);
+    const px = b.w / 2 + body - Math.abs(dx), pz = b.d / 2 + body - Math.abs(dz);
     if (px > 0 && pz > 0) return px < pz ? [Math.sign(dx) || 1, 0, px] : [0, Math.sign(dz) || 1, pz];
   }
   // A lift station's hut, roof posts and walls, and the lifts' towers (layLifts): boxes turned with their line.
   for (let i = 0; i < SOLIDS.length; i++) {
     const o = SOLIDS[i], dx = x - o.x, dz = z - o.z;
     if (dx > o.r || -dx > o.r || dz > o.r || -dz > o.r) continue;
-    const u = dx * o.ux + dz * o.uz, v = dx * o.uz - dz * o.ux, pu = o.hd + BIKE - Math.abs(u), pv = o.hw + BIKE - Math.abs(v);
+    const u = dx * o.ux + dz * o.uz, v = dx * o.uz - dz * o.ux, pu = o.hd + body - Math.abs(u), pv = o.hw + body - Math.abs(v);
     if (pu > 0 && pv > 0) {
       const su = Math.sign(u) || 1, sv = Math.sign(v) || 1;
       return pu < pv ? [o.ux * su, o.uz * su, pu] : [o.uz * sv, -o.ux * sv, pv];
@@ -1014,13 +1014,56 @@ export function blocked(x, z, up = 0, y) {
     }
   }
   // A covered bridge's walls, 0.2 m thick, the length of the bridge: pushed back the way you came.
-  const on = BRIDGES.length && onBridge(x, z, 0.2 + BIKE);
-  if (on && Math.abs(on.v) > on.bridge.w / 2 - BIKE) {
+  const on = BRIDGES.length && onBridge(x, z, 0.2 + body);
+  if (on && Math.abs(on.v) > on.bridge.w / 2 - body) {
     const { heading } = on.bridge, side = Math.sign(on.v) || 1, inner = Math.abs(on.v) < on.bridge.w / 2 + 0.1;
     const nx = Math.cos(heading) * side * (inner ? -1 : 1), nz = -Math.sin(heading) * side * (inner ? -1 : 1);
-    return [nx, nz, inner ? Math.abs(on.v) - (on.bridge.w / 2 - BIKE) : on.bridge.w / 2 + 0.2 + BIKE - Math.abs(on.v)];
+    return [nx, nz, inner ? Math.abs(on.v) - (on.bridge.w / 2 - body) : on.bridge.w / 2 + 0.2 + body - Math.abs(on.v)];
   }
   return null;
+}
+
+// ---- On foot (footwork.js): a person is narrower than a bike, steps up onto anything under knee height, stands on the rocks, logs
+// and boards as they are drawn, and is pushed off the thing they are deepest into. ----
+export const BODY = 0.28, STEP_UP = 0.45;             // how much room a person needs round their middle, and how high they step
+// What is in the way at (x, z) of feet at height y: [nx, nz, depth] or null, as blocked.
+export function walkBlocked(x, z, y, body = BODY) {
+  const up = y - height(x, z) + STEP_UP;
+  let best = deadfallHit(x, z, up, body);
+  for (let bx = -1; bx <= 1; bx++) for (let bz = -1; bz <= 1; bz++) {
+    for (const [sx, sz, radius, tall] of rideBuckets.get(bucket(x + bx * BUCKET, z + bz * BUCKET)) || []) {
+      const dx = x - sx, dz = z - sz, r = radius + body;
+      if (tall <= up || dx >= r || -dx >= r || dz >= r || -dz >= r) continue;
+      const d = Math.hypot(dx, dz);
+      if (d < r && d > 0 && (!best || r - d > best[2])) best = [dx / d, dz / d, r - d];
+    }
+  }
+  const wall = blocked(x, z, Infinity, y, body);      // buildings, stations, bridge walls and the side of a skinny
+  return wall && (!best || wall[2] > best[2]) ? wall : best;
+}
+// The top of whatever is underfoot at (x, z) that feet at height y can stand on (no more than `reach` over them): the ground or a
+// deck, a rock or a log (round on top), a tree down, a skinny's boards.
+export function standOn(x, z, y, reach = STEP_UP) {
+  const low = height(x, z);
+  let top = low;
+  const over = (tall, k) => { if (k < 1) { const h = low + tall * Math.sqrt(1 - k * k); if (h > top && h <= y + reach) top = h; } };
+  const rock = (tall, d, r) => { const k = d / (r * 1.12); if (k < 1) { const h = low + tall * (0.3 + 0.8 * Math.sqrt(1 - k * k)); if (h > top && h <= y + reach) top = h; } };   // as main.js draws one
+  for (let bx = -1; bx <= 1; bx++) for (let bz = -1; bz <= 1; bz++) {
+    const k = bucket(x + bx * BUCKET, z + bz * BUCKET);
+    for (const [sx, sz, radius, tall] of bumps.get(k) || []) rock(tall, Math.hypot(x - sx, z - sz), radius);
+    for (const [sx, sz, radius, tall, log] of rideBuckets.get(k) || []) if (!log && tall > CLIMBABLE && tall < 9) rock(tall, Math.hypot(x - sx, z - sz), radius);
+    for (const [x1, z1, x2, z2, tall, thick] of roots.get(k) || []) {
+      const ex = x2 - x1, ez = z2 - z1, t = Math.max(0, Math.min(1, ((x - x1) * ex + (z - z1) * ez) / (ex * ex + ez * ez)));
+      over(tall, Math.hypot(x - x1 - ex * t, z - z1 - ez * t) / Math.max(0.12, thick));
+    }
+  }
+  for (const d of DEADFALL) if (Math.abs(x - d.x) < 6 && Math.abs(z - d.z) < 6) {
+    const sx = Math.sin(d.angle), sz = Math.cos(d.angle), u = (x - d.x) * sx + (z - d.z) * sz;
+    if (u > d.lo && u < d.hi && !(d.cleared && u > d.cut[0] && u < d.cut[1])) over(DEADFALL_TALL, Math.abs((x - d.x) * sz - (z - d.z) * sx) / DEADFALL_R);
+  }
+  const deck = SKINNIES.length ? onSkinny(x, z, 0.1) : null;
+  if (deck && deck.y > top && deck.y <= y + reach) top = deck.y;
+  return top;
 }
 
 // ---- Stashes: parts hidden in the woods, a little way off a trail. condition runs 0 to 1. ----
