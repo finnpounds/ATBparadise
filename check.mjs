@@ -2501,6 +2501,44 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(WORKSHOPS[framer].kind === 'frames' && steel.length && steel.every(o => o.slot === 'frame' && part(o).metal === 'steel'), 'the framebuilder sells steel frames');
 }
 
+// Shops as shops (Finn, 2026-12-22): housing is replaced, not tuned up: every shop recables the bike with new housing off its own spools,
+// never the wrong kind, in several colours; clip-in pedals and shoes are at every shop but the framebuilder's, not on the shelves
+// or the clothes racks too; a service puts right what it says; every shop has something to say.
+{
+  const K = await import('./src/shopkeep.js'), E = await import('./src/economy.js'), A = await import('./src/apparel.js'), { why, STOCK } = await import('./src/catalogue.js');
+  const save = (more = {}, c = 0.4) => { const build = normalise({ ...STOCK, ...more }), owned = Object.fromEntries(Object.keys(SLOTS).map(s => [s, { [build[s]]: c }]));
+    owned.shiftHousing = owned.brakeHousing = { ...owned.brakeHousing, ...owned.shiftHousing };
+    return { build, owned, free: false, odo: 0, lubed: 0, true: 0.7, caps: 100, bought: [], closet: [] }; };
+  const colours = new Set(), wrong = [], few = [], quiet = [];
+  WORKSHOPS.forEach((w, i) => {
+    for (let r = 0; r < 12; r++) {
+      const st = { ...save(), odo: r * E.RESTOCK + 1 }, list = K.spools(i, st), c = K.clipIns(i, st);
+      if (list.length < 4 || !list[0].again || new Set(list.map(o => o.key)).size !== list.length) few.push(w.name);
+      for (const o of list) {
+        for (const [slot, id] of Object.entries(o.ids)) { colours.add(id); const q = PARTS[slot].find(x => x.id === id), no = !q ? 'no such part' : slot === 'shiftHousing' && q.kind === 'brake' ? 'brake housing on the gears' : why(slot, q, st.build); if (no) wrong.push(`${w.name} ${id}: ${no}`); }
+        if (!(o.price > o.loose && o.loose > 0)) wrong.push(`${w.name} ${o.name} costs ${o.price}`);
+      }
+      if (w.kind === 'frames' ? c.pedals.length + c.shoes.length : !c.pedals.length || !c.shoes.length || !c.pedals.every(o => A.clipless(PARTS.pedals.find(q => q.id === o.id)))) few.push(`${w.name}'s clip-in corner`);
+      if (E.shelf(i, st).some(o => !K.tunable(o.slot) || (o.slot === 'pedals' && A.clipless(PARTS.pedals.find(q => q.id === o.id)))) || E.rack(i, st).some(o => A.CLOTH[o.id].slot === 'cleats')) wrong.push(`${w.name} shelves what has a place of its own`);
+      if (!K.hello(i, st) || !K.hello(i, { ...save({}, 1), true: 1, odo: st.odo })) quiet.push(w.name);
+    }
+  });
+  const st = save(), o = K.spools(0, st).find(q => /jagwire/.test(q.ids.brakeHousing)), old = st.build.brakeHousing;
+  K.recable(st, o, (slot, id) => id in st.owned[slot]);
+  const done = Object.entries(o.ids).every(([slot, id]) => st.build[slot] === id && st.owned[slot][id] === 1) && st.owned.brakeHousing[old] === 0.4 && st.caps === 100 - o.price;
+  const same = save(); K.recable(same, K.spools(0, same)[0], (slot, id) => id in same.owned[slot]);
+  const renewed = K.cabled(resolve(same.build)).every(slot => same.owned[slot][same.build[slot]] === 1) && same.build.brakeHousing === old && !K.spools(0, same).some(q => q.again);
+  const hydro = PARTS.brakes.find(q => q.hydraulic), only = K.cabled({ brakes: hydro, shifters: { id: 'x' } }).join(), none = K.cabled({ brakes: { id: 'none' }, shifters: { id: 'none' } }).length;
+  const sv = save(), job = K.service(0, sv); K.serviced(sv, job);
+  const well = sv.true === 1 && sv.lubed > 0 && job.parts.every(slot => sv.owned[slot][sv.build[slot]] === 1) && sv.owned.brakeHousing[old] === 0.4 && K.service(0, sv) === null;
+  console.log(`Shop counters: ${colours.size} kinds and colours of housing over 12 restocks at ${WORKSHOPS.length} shops; a recabling is ${K.spools(0, save())[0].price} caps at the co-op, a full service of a worn-out bike ${job.price}.`);
+  expect(!wrong.length, `a shop's counter is wrong: ${wrong.slice(0, 3).join('; ')}`);
+  expect(!few.length, `a shop has too little: ${[...new Set(few)].slice(0, 3).join('; ')}`);
+  expect(!quiet.length && colours.size >= 20, 'a shopkeeper has nothing to say, or the shops have few colours of housing');
+  expect(done && renewed && only === 'shiftHousing' && none === 0, 'recabling does not put new housing on, loses the old, or cables a bike that has none');
+  expect(well && !K.tunable('brakeHousing') && !K.tunable('shiftHousing') && K.tunable('chain'), 'a full service leaves something out, or housing can be tuned up');
+}
+
 // Clothes and the rider (Finn, 2026-12-19: "t-shirts and jean shorts ... jorts ... Patagonia baggies"; "hair, beard, skin tone ...
 // height correlating with frame size"): every piece is whole and in a real slot; the start kit is real; cleated shoes go on only
 // with clipless pedals; eight pieces lie in the woods; the co-op's thrift rack is old and used, the bike shop's rack the dearer

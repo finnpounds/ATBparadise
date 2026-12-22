@@ -63,6 +63,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/main.js` | The game loop: drawing the world, input (keys and controller), camera, HUD, pickups, sprints. |
 | `src/workshop.js` | The parts screen (inventory, saddlebag, build, rigs, tune-ups, Play build) and, at a workshop, its Shop tab. |
 | `src/economy.js` | Shop rules with no drawing: shelves, free bins, delivery jobs, prices, trade-in, wear and lube, beer and cigarettes. |
+| `src/shopkeep.js` | What a shop does and has beyond its shelves: housing off the roll and recabling, the clip-in corner, the full service, which shops sell beer, what the shopkeeper says. No rendering; workshop.js shows it. |
 | `src/completes.js` | Complete bikes for sale: the list (28 named builds), which shop can have which, how many and for how much, and buying one. A new bike is a line in `COMPLETES`; check.mjs puts each together. No rendering; workshop.js shows them, main.js stands two in the shop's yard. |
 | `src/venues.js`, `src/throws.js` | Where the disc golf course and biathlon range go on any map (searched for, the same every load), and how a thrown disc or slingshot stone flies. No rendering. |
 | `src/gear.js` | Discs and slingshots for the games off the bike: real names, flight numbers for show, and the multipliers the throw maths uses. How each is got (lost in the rough, a prize, sold at every other workshop). |
@@ -613,7 +614,17 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   bike shop sells new parts (2005 on) and the undated classics still made (Nitto, Brooks, MKS: it used to have no bars, grips,
   saddles or pedals at all). A shed stocks seven (hidden eight) round each of its specialties in turn, small hardware less, four in
   five in its bent (`BENTS`, `bentOf`, from its name: vintage, nineties, classic, modern or mixed, each with its own wear and mark-up;
-  the bent must have three parts in each specialty), said on its For sale heading. Brake and shift housing are stocked by their kind.
+  the bent must have three parts in each specialty), said on its For sale heading.
+- Shops as shops (Finn, 2026-12-22: "you can't really tune up cable housing ... recable bike could be an option. From various shops, and shops could carry
+  different colors of cable and brake housing"; "the clip pedals like SPDs should be more widely available. Same with SPD, like shoes"; "Start thinking about
+  the shops as like I don't know, actual shops"; `src/shopkeep.js`). Housing takes no tune-up kit: worn, it is replaced. Every shop's Cables and housing
+  has its own rolls, new colours a restock (co-op plain Shimano, hardware-store ends and three Jagwire colours; bike shop six Jagwire and six of the
+  dear ones; framebuilder SimWorks, braided, Nokon; sheds three), each a matched brake and shift pair tried on by picking it: Recable fits it while you
+  wait, Take home is the housing alone. The first is the same again when yours is worn. Housing is off the shelves and out of the free bins.
+  Clip-in pedals and shoes have a heading of their own at every shop but the framebuilder's, never on the shelves or clothes racks as well; a new clip-in pedal has to match
+  `clipless` in apparel.js. The rest was Claude's pick: the shopkeeper opens the Shop tab with what they notice about your bike; Service comes
+  next (repairs, truing, wash; a full service at the co-op and bike shop: drivetrain and brakes as new, wheels trued, chain lubed);
+  the bike shop and framebuilder sell no beer or cigarettes. Nothing placed moved. Prices not felt by Finn.
 - Complete bikes (Finn, 2026-12-21: "there should probably also be stores that sell like complete bikes too. Some like full builds";
   `src/completes.js`): top of the Shop tab's sales. A restock, the co-op has three (old, used; about 85 to 130 caps), the bike shop four (new;
   about 195 to 285), the framebuilder two full builds, and a shed that sells frames one in its bent. Priced as a share of the parts' price
@@ -710,7 +721,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   3000-lumen Lupine only there). Deep in the night (Finn, same day: "at the darkest of night, maybe make render distance a little
   shorter, for the sake of the light") the fog comes in to 55% and the camera's far end to 60% at midnight (`deep` in `skyNow`).
 - Beer and cigarettes (Finn, 2026-12-18: "smoking cigarettes makes you more dialed at the mini games... beers give you more points
-  for doing skids and wheelies... the cigarettes decrease your stamina... a little stamina bar for sprinting"): sold at every workshop
+  for doing skids and wheelies... the cigarettes decrease your stamina... a little stamina bar for sprinting"): sold at the co-op, the sheds and the corner store
   (a six-pack, a pack of ten; `state.beers`, `state.smokes`), had stopped (Enter: the "Off the bike" card, which also holds coffee; start
   cards with up to three options put them on Space/1, 2, 3 or Cross, Triangle, Square; more than three are a list, d-pad or W S to move, Cross or Space picks) or from the saddlebag list, and a smoke is offered on the range, tee and
   mini golf cards. A beer (`state.buzz`, 4 min a can, up to 10) doubles every trick's caps and makes the aim wobble (x1.6); a cigarette
