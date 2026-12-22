@@ -913,8 +913,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       const paints = PARTS.paint.filter(q => q.color != null);
       return head(`Build a frame · ${price ? price + ' caps' : 'free'}`)
         + none(`${K.note}. ${f.size} ${K.wheel === '26' ? '26"' : K.wheel} · head ${f.headAngle}° · seat ${f.seatAngle}° · stays ${Math.round(f.chainstay * 1000)} mm · reach ${Math.round(f.reach * 1000)} · stack ${Math.round(f.stack * 1000)}. `
-          + 'Steel, made here by hand and yours from new. Thin-wall tubing is lively and springy, oversize stiff; a slack head and long stays are steady, a steep head and short stays quick.')
-        + Object.keys(FB.OPTIONS).map(choice).join('')
+          + 'Steel, made here by hand and yours from new. Thin-wall tubing is lively and springy, oversize stiff; a slack head and long stays are steady, a steep head and short stays quick. Bends and lugs are looks: they cost a little more and ride the same.')
+        + Object.keys(FB.OPTIONS).filter(k => k !== 'lugs' || d.joins === 'lugs').map(choice).join('')
         + `<li class="lace look" data-design="color|${paints[(paints.findIndex(q => q.id === d.color) + 1) % paints.length].id}"><b>Colour</b> `
           + paints.map(q => `<button data-design="color|${q.id}" title="${q.name}" class="swatch ${d.color === q.id ? 'on' : ''}" style="background:${hex(q.color)}"></button>`).join('') + '</li>'
         + item('data-design="try"', 'Try it', true, 'Put the drawing on the bike', 'See it on screen with its ride numbers before it is built')
