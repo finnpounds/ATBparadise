@@ -71,7 +71,7 @@ import { BRIDGE, FIRST_DAY } from './firstday.js';
 import { createRepairMesh, createGhostTrain } from './repairMesh.js';
 import { createCutscene } from './cutscene.js';
 import { createCrossingMesh } from './crossingMesh.js';
-import { DRAWS, layDraws, stepDraws, ask as askDraws } from './drawbridges.js';
+import { DRAWS, layDraws, stepDraws, stageDraw, ask as askDraws } from './drawbridges.js';
 import { createDrawbridgeMesh } from './drawbridgeMesh.js';
 import { BOOK } from './buildbook.js';
 import { DISCS, SLINGS, freshGear, slingNote } from './gear.js';
@@ -3137,7 +3137,7 @@ const afterScene = f => { if (sceneHolds()) toldAfter.push(f); else f(); };
 function sceneOver() { for (const f of toldAfter.splice(0)) f(); if (!speaking) nextLine(); }
 let sceneRode = false, sceneHid = [], swallow = null;
 const cutscene = createCutscene({ scene, camera, from: {
-  sound, show: repairMesh.show, keeper: () => buildKeeper(APRONS[0], false), here: () => here(), done: () => state.work?.done.length ?? 1, place: id => world.REPAIRS?.[id] ?? null,
+  sound, show: repairMesh.show, keeper: () => buildKeeper(APRONS[0], false), here: () => here(), done: () => state.work?.done.length ?? 1,
   you(q) {                                             // you on your bike, for the camera only: null puts it back where it is
     if (!q) { if (sceneRode) poseBike(bikeMesh, bike, false, 0.02); sceneRode = false; return; }
     sceneRode = true;
@@ -3145,6 +3145,7 @@ const cutscene = createCutscene({ scene, camera, from: {
   },
   train(d) { if (!coach) return; coach.visible = d !== null; if (d !== null) coach.position.set(Math.cos(STATION.facing) * d, 0, -Math.sin(STATION.facing) * d); },
   ghost: t => ghostTrain.frame(t),
+  draw: stageDraw,
   // The game's own figures of the people in it are put away meanwhile, or there would be two of them.
   hide(names) {
     for (const o of sceneHid) o.visible = true;
@@ -4773,8 +4774,10 @@ function talk(p) {
   }
   const news = repairs.remark(state, p);
   if (news) { save(); return say(p.name, `“${news}”`); }
-  const line = !(p.role === 'lost' && state.pete === 'carried') && repairs.chat(state, p.name, p.role !== 'visitor');   // the story's small talk, turn about with their own business
+  const ask = p.moved?.ask, asked = ['visitor', 'angler'].includes(p.role) && ask && state.side?.on?.[ask.id] && !state.side.done?.includes(ask.id);
+  const line = !(p.role === 'lost' && state.pete === 'carried') && repairs.chat(state, p.name, p.role !== 'visitor' && !asked);   // the story's small talk, turn about with their own business
   if (line) { save(); return say(p.name, `“${line}”`); }
+  if (asked) return say(ask.goal, `“${ask.say}”`);   // what they asked, again
   if (p.role === 'visitor') return say(p.name, typeof p.line === 'function' ? p.line(state) : p.line);
   if (p.role === 'local') {
     const a = p.area, r = talkLocal(state, a);
@@ -4785,6 +4788,7 @@ function talk(p) {
     return save();
   }
   const kept = state.garage ?? [];
+  if (p.role === 'angler' && ask && p.moved.order !== 'bridge') return say(p.name, `“${ask.steps.at(-1).say}”`);   // Dee up the hill, no water to talk about
   if (p.role === 'angler') {          // a tip for this water, now: the best the first time, the next best after
     const n = (state.anglerTips ??= {})[p.name] = (state.anglerTips[p.name] ?? -1) + 1;
     return say(n ? 'Another thing' : p.line, advice(p.body, { hour: state.settings?.daynight ? sunHour(state.clock, state.year) : 12.5, rain: state.weather?.raining ? 1 : 0, ice: world.isFrozen?.() && world.surfaceAt(p.x + Math.sin(p.facing) * 3, p.z + Math.cos(p.facing) * 3) === 'ice', n, polar: polarOf(state), month: state.year }));

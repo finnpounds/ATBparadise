@@ -456,7 +456,7 @@ const FOOTBRIDGE = (() => {
 // placed. A story has it stuck half up (drawbridges.js; the order is firstday.js's): crank is where you stand to turn it, dry where its skipper waits.
 const DRAWBRIDGE = (() => {
   const a = [-99, 286], b = [-189, 286], at = 40, span = 13, station = named('Harbour Street').line.reduce((m, q) => Math.hypot(q[0] + 258, q[1] - 225) < Math.hypot(m[0] + 258, m[1] - 225) ? q : m);
-  return { bridge: 'Harbour Drawbridge', kind: 'dutch', span, at, a, b, w: 3.4, k: 'gravel', half: 1.6, to: [[-93, 276, 5], [...station.map(r1), 26]], id: 'bascule', story: 'open', up: 0.5, boat: 'ketch', crew: 'the Half Tide',
+  return { bridge: 'Harbour Drawbridge', kind: 'dutch', span, at, a, b, w: 3.4, k: 'gravel', half: 1.6, to: [[-93, 276, 5], [...station.map(r1), 26]], id: 'bascule', story: 'open', up: 0.5, home: -1, boat: 'ketch', crew: 'the Half Tide',
     crank: { x: r1(a[0] - (at - span / 2 - 5.1)), z: r1(a[1] - 1), yaw: +Math.PI.toFixed(3) }, dry: [-98.5, 277, -1.571] };
 })();
 // Each: where it stands, which way it faces (0 is +z), and `at`, a dry spot to stand and work on it. No drawing here (repairMesh.js).
