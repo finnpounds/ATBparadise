@@ -104,14 +104,40 @@ const slid = (f, R) => { const c = clearances(f); return c.slot ? Math.min(f.slo
 const LUG = 0.004, AIR = 0.003;         // what a tyre's side knobs stand out of its casing, and the air left beside them
 export const STAY_R = { chain: 0.0085, seat: 0.0068 }, BLADE_R = 0.0135;   // tube radii beside the tyre (the stays' times the frame's fat)
 export function spread(f) {
-  const tyre = Math.min(room(f), f.fatTyres ? 130 : f.plus ? 96 : 70) / 2000, wide = Math.max(0, (f.rear - 135) / 2000, f.fatTyres ? 0.0225 : 0);
+  const tyre = Math.min(room(f), f.fatTyres ? 130 : f.plus ? 86 : 68) / 2000, wide = Math.max(0, (f.rear - 135) / 2000, f.fatTyres ? 0.0225 : 0);
   return { tyre, wide, drop: Math.min(f.rear, 135) / 2000 + wide, shell: 0.034 + Math.min(wide, 0.016), blade: Math.max(0.055, tyre + LUG + AIR + BLADE_R) };
+}
+// Chainrings and chain stays (Finn, 2026-12-22: "sometimes the front chainrings intersect the chainstays ... make this not happen").
+// A chain stay is squeezed flat sideways where the rings and the tyre are both beside it, as real ones are, and round again by the
+// time it is SQUEEZE[1] from the bottom bracket: stayHalf is half its width there, `e` metres back from the bottom bracket. What that
+// doesn't clear, a longer spindle does: crankOut is how much farther out than usual the cranks, rings and pedals have to sit for
+// `rings` (teeth) to pass the stay by RING_GAP: their teeth, the bolts' nuts behind them, and the arms as they come round.
+const FLAT = 0.0058, PLATE = 0.0045, SQUEEZE = [0.125, 0.175], RING_GAP = 0.0025;
+export const TOOTH = 0.00202;           // pitch radius per tooth: a 12.7 mm chain pitch / 2π
+export const RING_X = 0.045, RING_STEP = 0.007, ARM_X = 0.072;   // the inmost ring, from one ring to the next, and the arms' middle, out from the middle of a 135 mm bike
+export function stayHalf(f, e) {
+  const t = Math.max(0, Math.min(1, (e - SQUEEZE[0]) / (SQUEEZE[1] - SQUEEZE[0])));
+  const flat = f.plus || f.fatTyres ? PLATE : FLAT;
+  return flat + (STAY_R.chain * (f.fat ?? 1) - flat) * t * t * (3 - 2 * t);
+}
+export const stayEnd = f => spread(f).shell - 0.014;      // where a chain stay meets the bottom bracket shell, out from the middle
+export function crankOut(f, len, rings) {
+  const line = stayLine(f, 'chain', len, stayEnd(f)), { wide } = spread(f), n = rings.length, big = [...rings].sort((a, b) => b - a);
+  // [how far out its inner face is, how far from the crank's middle it reaches]
+  const things = big.map((t, i) => [RING_X + (n - 1 - i) * RING_STEP - 0.0014, t * TOOTH + 0.004]);
+  const low = n > 1 && big[n - 1] * TOOTH < 0.067;      // the small ring on a bolt circle of its own (crankset in partMesh.js)
+  if (low) things.push([RING_X - 0.0053, 0.044]);
+  things.push([RING_X + (n > 2 && low ? RING_STEP : 0) - 0.0054, Math.min(low ? 0.062 : 0.072, big[low ? n - 2 : n - 1] * TOOTH - 0.004)], [ARM_X - 0.0105, 0.183]);
+  let out = 0;
+  for (const [x, reach] of things) for (let e = 0.03; e < reach + 0.002; e += 0.002) out = Math.max(out, stayOut(line, len - Math.min(e, reach)) + stayHalf(f, Math.min(e, reach)) + RING_GAP - x - wide);
+  return out;
 }
 // A stay's bend, seen from above: it runs from the dropout to its other end (`end` out from the middle, `len` metres on) as a string
 // would if pulled tight round the outside of the widest tyre. Returns [how far from the axle, how far out] points; which: 'chain' or 'seat'.
 export function stayLine(f, which, len, end) {
-  const { tyre, drop } = spread(f), r = tyre + LUG + AIR + STAY_R[which] * (f.fat ?? 1), at = RIM[f.wheel] + tyre, pts = [[0, drop]];
-  for (let i = 0; i <= 24; i++) { const a = Math.PI * (1 - i / 24), d = at + Math.cos(a) * r; if (d > 0 && d < len) pts.push([d, Math.sin(a) * r]); }
+  const { tyre, drop } = spread(f), clear = tyre + LUG + AIR, at = RIM[f.wheel] + tyre, pts = [[0, drop]];
+  const half = d => which === 'chain' ? stayHalf(f, len - d) : STAY_R.seat * (f.fat ?? 1);
+  for (let i = 0; i <= 24; i++) { const a = Math.PI * (1 - i / 24), r = clear + half(at + Math.cos(a) * clear), d = at + Math.cos(a) * r; if (d > 0 && d < len) pts.push([d, Math.sin(a) * r]); }
   pts.push([len, end]);
   const out = [];                      // the outer side of the points' convex hull
   for (const p of pts) {

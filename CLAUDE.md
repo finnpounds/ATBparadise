@@ -956,6 +956,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   chain against every tyre and rim each frame allows. The chain on the bike you ride is drawn link by link (`fineLinks`, about 7,000 more triangles); every `lite` bike keeps
   the plain bars. Chainrings have pointed teeth, tabs out to the bolts and, direct-mount ones, five openings; arms are waisted; front derailleur cages follow the ring; the
   sidewall lettering lies on the casing.
+- Chainrings clear the chain stays (Finn, 2026-12-22: "sometimes the front chainrings intersect the chainstays in the models. make this not happen"). Looks only. On about nine builds in ten a ring was in the stay or
+  within 2 mm of it. A chain stay is now squeezed flat sideways between the tyre and the rings, as real ones are (`stayHalf` in geometry.js, `squeeze` in bikeMesh.js), and `crankOut` sits the cranks, rings,
+  pedals, chain and front derailleur as much farther out as that frame and those rings still need (0 to about 18 mm, most 5 to 8). A lone ring in a material of its own used to stay behind when a crankset
+  was moved out for a wide frame (`apart` in partMesh.js). The rear derailleur's cable runs under the stay and a rear disc's hose over it where the cranks go round. check.mjs turns every crankset, with every
+  set of rings that fits it, on every frame. Anything new on a chain stay within 185 mm of the bottom bracket must go on top or underneath, not outside.
 - The Rivendell Atlantis (Finn, 2026-12-22: "definitely add the Rivendell Atlantis and consider the frame geometry in the same way" as the Gus): the one sold now is
   `rivendell-atlantis-650b`, a new `late` frame (53 cm, numbers from Rivendell's own November 2026 chart, looks from its photos). The older 26" one keeps its id, `rivendell-atlantis`,
   so saves and stashes hold. Both wear `ATLANTIS` (partMesh.js): the classic greenish blue, cream head tube and seat-tube `band`, `windows` (cream triangles in the head lugs, a cream crown

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { resolve, LACING, BAGS, placeOf, PARTS, COAT, SPACER_COLOURS } from './catalogue.js';
 import { partModel } from './itemMesh.js';
-import { layout, TOP_STACK, CROWN, REAR_GAP, STAY_R, spread, stayLine, stayOut } from './geometry.js';
+import { layout, TOP_STACK, CROWN, REAR_GAP, STAY_R, spread, stayLine, stayOut, stayHalf, stayEnd, crankOut, RING_X, RING_STEP, ARM_X } from './geometry.js';
 import { dressRider, bone, bone2, joint as bend, clothMaterial } from './riderMesh.js';
 import { makeSide, layHand, propMesh, dressProp } from './handheld.js';
 import { iceMaterial, goldMaterial, glitter } from './bling.js';
@@ -182,7 +182,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
   const STAY_X = f.triple ? 0.024 : 0.02;   // where the seat stays meet the seat tube (or the top tube), each side of the middle   // GT's triple triangle: stays run on to the top tube
   const seatTop = cluster.clone().addScaledVector(seatDir, 0.03);
   // The stays, each side's line from the dropout (0) to the bottom bracket or the seat tube (1), bent out round the tyre (stayLine in geometry.js).
-  const CS_X = sp.shell - 0.014, csLen = bb.distanceTo(rear), ssLen = stayTop.distanceTo(rear);
+  const CS_X = stayEnd(f), csLen = bb.distanceTo(rear), ssLen = stayTop.distanceTo(rear);
   const csLine = stayLine(f, 'chain', csLen, CS_X), ssLine = stayLine(f, 'seat', ssLen, STAY_X);
   const onCS = (s, t) => along(rear, bb, t).setX(s * stayOut(csLine, t * csLen)), ssAt = t => along(rear, stayTop, t).add(v(0, (stayTop.z - rear.z) / ssLen, (rear.y - stayTop.y) / ssLen).multiplyScalar((look.bow ?? 0) * Math.sin(Math.PI * t))), onSS = (s, t) => ssAt(t).setX(s * stayOut(ssLine, t * ssLen));   // look.bow: how far back the seat stays bow, seen from the side (m)
   // The paint job (catalogue.js coatOf): 'maker' is the frame's own scheme on its factory paint, solid over a repaint.
@@ -278,22 +278,31 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
       at += mm / 1000;
     }
   }
-  // Each stay is one bent tube, thin at the dropout: the chain stay is fullest past the tyre, by the bottom bracket.
-  const stay = (on, rAt, from) => {      // from: where along it the tube starts, past the dropout's tongue
+  // Each stay is one bent tube, thin at the dropout: the chain stay is fullest past the tyre, by the bottom bracket, and squeezed
+  // flat sideways between the tyre and the chainrings (squeeze).
+  const stay = (on, rAt, from, squash) => {      // from: where along it the tube starts, past the dropout's tongue; squash: a chain stay's side
     const n = fades ? 8 : 1, seg = Math.ceil((lite ? 14 : 24) / n);
     for (let i = 0; i < n; i++) {
       const c = new THREE.Curve(), T = t => from + (1 - from) * (i + t) / n;
       c.getPoint = (t, q = v(0, 0, 0)) => q.copy(on(T(t)));
       c.getPointAt = c.getPoint;               // (points along it are even enough, and the tapers are by distance from the axle)
-      curved(fr, coat(on(T(0.5)), 'stay'), 0.011 * k, c, seg, t => rAt(T(t)) * k);
+      const m = curved(fr, coat(on(T(0.5)), 'stay'), 0.011 * k, c, seg, t => rAt(T(t)) * k);
+      if (squash) squeeze(m, (x, y, z, j, n) => T(Math.floor(j * (seg + 1) / n) / seg), squash);
     }
     const cap = ball(fr, coat(on(from), 'stay'), rAt(from) * k * 1.015, on(from));       // its end, domed over the tongue
     cap.scale.y = 1.3; cap.quaternion.setFromUnitVectors(UP, on(from).sub(on(from + 0.03)).normalize());
   };
   const ease = (t, a, b) => { const x = Math.max(0, Math.min(1, (t - a) / (b - a))); return x * x * (3 - 2 * x); };
   const past = (L.rim + sp.tyre * 1.3) / csLen;     // where the chain stay is past the tyre's widest
+  const csR = t => 0.0068 + (STAY_R.chain - 0.0068) * ease(t, 0.05, 0.5) + (0.011 - STAY_R.chain) * ease(t, past, 1);
+  const csHalf = t => { const e = (1 - t) * csLen, r = csR(t) * k, flat = Math.min(r, stayHalf(f, e)); return flat + (r - flat) * (1 - ease(e, 0.008, 0.03)); };   // round again where it meets the shell
+  const squeeze = (m, tAt, s) => {               // draws a mesh's corners in toward side s's chain stay as the stay is squeezed there; tAt: where along it a corner is
+    const p = m.geometry.attributes.position;
+    for (let j = 0; j < p.count; j++) { const x = p.getX(j), t = Math.min(1, tAt(x, p.getY(j), p.getZ(j), j, p.count)), mid = onCS(s, t).x; p.setX(j, mid + (x - mid) * csHalf(t) / (csR(t) * k)); }
+    m.geometry.computeVertexNormals();
+  };
   for (const s of [-1, 1]) {
-    stay(t => onCS(s, t), t => 0.0068 + (STAY_R.chain - 0.0068) * ease(t, 0.05, 0.5) + (0.011 - STAY_R.chain) * ease(t, past, 1), 0.026 / csLen);
+    stay(t => onCS(s, t), csR, 0.026 / csLen, s);
     stay(t => onSS(s, t), t => 0.0058 + (STAY_R.seat - 0.0058) * ease(t, 0.05, 0.4) + (0.0078 - STAY_R.seat) * ease(t, 0.8, 1), 0.026 / rear.distanceTo(stayTop));
     const drop = onCS(s, 0);
     dropout(fr, coat(rear, 'stay'), drop, bb.clone().sub(rear).normalize(), (look.bow ? ssAt(0.07) : stayTop.clone()).sub(rear).normalize(), look.dropout, s < 0);
@@ -383,7 +392,13 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
   j(bb, cluster, 0.016 * k); j(bb, dtCurve ? onDT(0.05) : headBot, 0.018 * k);
   for (const s of [-1, 1]) {
     if (!f.triple) j(onSS(s, 1), onSS(s, 0.9), 0.008 * k);
+    const n = fr.children.length;
     j(onCS(s, 1), onCS(s, 0.95), 0.0105 * k);
+    for (const m of fr.children.slice(n)) {          // its lug or fillet is squeezed with the stay, or the rings would touch it
+      m.updateMatrix(); m.geometry.applyMatrix4(m.matrix);
+      m.position.set(0, 0, 0); m.quaternion.identity(); m.scale.set(1, 1, 1);
+      squeeze(m, (x, y, z) => 1 - ((y - bb.y) * (rear.y - bb.y) + (z - bb.z) * (rear.z - bb.z)) / csLen ** 2, s);
+    }
   }
   if (scheme === 'splatter') {                 // flecks of a second colour, the same on every build of the frame
     let seed = 7;
@@ -673,9 +688,11 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
   const crank = new THREE.Group();
   crank.position.copy(bb);
   bike.add(crank);
-  fit('cranks', crank, crankset(parts.cranks, mat, { crank: CRANK, armX: 0.072, wide: sp.wide, bolts: parts.ringBolts, caps: parts.crankCaps }));
-  const rings = [...dt.rings].sort((a, b) => b - a), ringX = i => -0.045 - sp.wide - (rings.length - 1 - i) * 0.007;
-  const pedalX = PEDAL_X + sp.wide, pedals = [-1, 1].map(s => {            // s = -1 is the right side; its crank starts pointing down
+  // On a spindle long enough for these rings to pass the chain stay (crankOut in geometry.js).
+  const rings = [...dt.rings].sort((a, b) => b - a), wide = sp.wide + crankOut(f, csLen, rings);
+  fit('cranks', crank, crankset(parts.cranks, mat, { crank: CRANK, armX: ARM_X, wide, bolts: parts.ringBolts, caps: parts.crankCaps }));
+  const ringX = i => -RING_X - wide - (rings.length - 1 - i) * RING_STEP;
+  const pedalX = PEDAL_X + wide, pedals = [-1, 1].map(s => {            // s = -1 is the right side; its crank starts pointing down
     tube(part('pedals', crank), metal, 0.005, v(s * (pedalX - 0.045), s * CRANK, 0), v(s * pedalX, s * CRANK, 0));   // pedal axle
     return fit('pedals', crank, pedal(parts.pedals, mat, s), v(s * pedalX, s * CRANK, 0));
   });
@@ -964,14 +981,14 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
         loopIn(bf, 'brakeHousing', leverAt[-1], rel(tt.seat), tt.into, 0.11);
         if (look.hump) [tt.to, ...tt.held, tt.from].reduce((a, b) => (bare(br, a, b), b)); else bare(br, tt.from, tt.to);
       } else {
-        // Past the bottom bracket it comes up the outside of the chain stay onto its top, and off that up into the caliper.
+        // Past the bottom bracket it comes up the outside of the chain stay onto its top, there before the crank arm comes close, and off that up into the caliper.
         if (cargo) hang(-1, leverAt[-1]);
         const low = t => along(dtEnd, bb, t).setX(-0.018 * k - 0.004);
         if (cargo) for (const t of [0.42, 0.8]) sleeve(fr2, low(t), dtDir, v(-1, 0, 0));
         const pts = cargo ? [...flow([beside(-1, 0.34), steerer], [beside(-1, 0.6), steerer], [low(0.3), dtDir], [low(0.8), dtDir]), null] : fullRun(bf, 'brakeHousing', leverAt[-1], full ? 0.008 : 0, null);
         const csUp = perp(csDir, UP), lane = (d, a) => onCS(1, d / csLen).addScaledVector(csUp, Math.sin(a) * (0.0105 * k + 0.0035)).add(v(Math.cos(a) * (0.0105 * k + 0.0035), 0, 0));
         const off = Math.max(0.16, hoseR.at.z - rear.z + 0.07), under = bb.clone().add(v(0.02, -(full ? 0.021 * k + 0.008 : 0.022 * k + 0.013), -0.004));
-        const stay = [[csLen * 0.84, -0.7], [csLen * 0.72, 0.1], [Math.max(off + 0.03, csLen * 0.58), 1.1], [off, 1.4]].map(([d, a]) => lane(d, a));
+        const stay = [[csLen * 0.86, -0.4], [csLen * 0.76, 0.9], [Math.max(off + 0.03, csLen * 0.58), 1.5], [off, 1.5]].map(([d, a]) => lane(d, a));
         for (const i of [1, 3]) sleeve(fr2, stay[i], csDir, stay[i].clone().sub(onCS(1, (i > 1 ? off : csLen * 0.72) / csLen)).normalize().negate());
         housing(br, 'brakeHousing', [...pts.slice(0, -1), under, ...stay, ...flow([stay.at(-1), csDir], [hoseR.at, hoseR.into]).slice(1)], [false, true]);
       }
@@ -1082,11 +1099,11 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
         return g;
       };
       if (rd) {
-        // Along the outer underside of the drive-side chain stay to a stop short of the dropout.
-        const g = toBB(-1), csOut = perp(csDir, v(-1, -0.7, 0)), byCS = t => onCS(-1, 1 - t).addScaledVector(csOut, 0.009 * k + 0.004);
-        const past = g.clone().add(v(-0.006, 0, -0.012)), gd = byCS(0.3), st = stopOn(fr2, byCS(1 - 0.105 / csLen), csDir.clone().negate(), csOut.clone());
+        // Under the drive-side chain stay where the rings are, then to a stop on its outer underside short of the dropout.
+        const g = toBB(-1), csOut = perp(csDir, v(-1, -0.7, 0)), csIn = perp(csDir, v(-0.2, -1, 0)), byCS = (t, way) => onCS(-1, 1 - t).addScaledVector(way, 0.009 * k + 0.004);
+        const past = g.clone().add(v(-0.006, 0, -0.012)), gd = byCS(0.3, csIn), st = stopOn(fr2, byCS(1 - 0.105 / csLen, csOut), csDir.clone().negate(), csOut.clone());
         bare(gb, g.clone().add(v(0, 0, 0.012)), past);
-        guideOn(fr2, gd, csDir, csOut);
+        guideOn(fr2, gd, csDir, csIn);
         bare(gb, past, gd); bare(gb, gd, st.exit);
         housing(gb, 'shiftHousing', loop(st.seat, csDir, rdBarrel, rdInto));
       }

@@ -22,11 +22,11 @@
 // red pulleys; Cook Bros. round tubular arms on a separate star spider.
 import * as THREE from 'three';
 import { lighten } from './coarse.js';
-import { TOP_STACK } from './geometry.js';
+import { TOP_STACK, TOOTH, RING_X, RING_STEP, ARM_X } from './geometry.js';
 
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
 const UP = v(0, 1, 0);
-export const TOOTH = 0.00202;       // pitch radius per tooth: a 12.7 mm chain pitch / 2π
+export { TOOTH };
 const SILVER = 0xc4c8cf, BLACK = 0x1c1c1e, STEEL = 0x8d9096, COPPER = 0xb87333, RUBBER = 0x26262a;
 
 // ---- small shape helpers ----
@@ -532,6 +532,11 @@ function plateYZ(g, m, pts, x, t = 0.002, holes = []) {
 // a crankset for a wide frame.
 function apart(g, by) {
   if (by) g.traverse(o => {
+    if (o.isMesh) {                          // bake leaves a mesh alone in its material where it was put (a single ring): into its corners first
+      o.updateMatrix();
+      o.geometry.applyMatrix4(o.matrix);
+      o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.set(1, 1, 1);
+    }
     const p = o.geometry?.attributes.position;
     if (p) for (let i = 0; i < p.count; i++) { const x = p.getX(i); if (Math.abs(x) > 0.02) p.setX(i, x + Math.sign(x) * by); }
   });
@@ -540,14 +545,14 @@ function apart(g, by) {
 
 // Chainrings, spider and both arms. Origin on the axle. The right arm points down (-y) at x = -armX.
 // bolts and caps are the build's chainring bolts and crank caps (Hardware tab), when it has them.
-export function crankset(part, M, { crank = 0.17, armX = 0.072, wide = 0, bolts = null, caps = null } = {}) {
+export function crankset(part, M, { crank = 0.17, armX = ARM_X, wide = 0, bolts = null, caps = null } = {}) {
   const g = new THREE.Group(), alloy = M(part.color ?? SILVER), bolt = M(STEEL), st = look(part);
   // direct: the ring fits straight onto the arm, no spider (Hollowtech-style, White Industries, Middleburn X-type);
   // ext: the spindle is fixed to the right arm, in bearings outside the shell. 'cnc' arms are machined from bar stock
   // (White Industries, Middleburn, Hope): slim, softly rounded, a groove down the face.
   const direct = !!part.direct || st.arm === 'hollow', ext = part.spindle === 'external' || st.arm === 'hollow', cnc = st.arm === 'cnc';
   const rings = [...(part.rings ?? [40])].sort((a, b) => b - a), n = rings.length, arms = part.arms ?? 5;
-  const ringX = i => -0.045 - (n - 1 - i) * 0.007;
+  const ringX = i => -RING_X - (n - 1 - i) * RING_STEP;
   const modern = arms === 4 && (part.year ?? 0) >= 2010 || part.color === 0x26262a;
   // Bolt circles: 110/74 on the early triples, 94/58 once the granny went to 22 or less, 104/64 on 4-arm cranks.
   // The smallest ring of a triple, or of a double whose small ring is too small for the outer circle, bolts to

@@ -5430,10 +5430,60 @@ if (!process.env.MAP) {
   for (const b of own) rigs.push([`home-bent bars ${b.width}/${b.rise}/${b.sweep}`, normalise({ ...STOCK, bars: b.id })]);
   addFrames(bends);
   for (const r of rigs) if (r[2]) r[1] = normalise({ ...STOCK, frame: r[2].id, brakes: brake(r[3]) });
+  // Chainrings and chain stays (Finn, 2026-12-22: "sometimes the front chainrings intersect the chainstays ... make this not happen"):
+  // as drawn, nothing that turns with the cranks (teeth, bolts, arms) touches the frame or a run of housing on it, on every bike built
+  // here and with every crankset and swapped set of rings each frame takes. Both are cut into rings 2 mm wide round the bottom bracket:
+  // how far in the cranks come on each side there, and how far out the frame does.
+  const { crankset } = await import('./src/partMesh.js'), { crankOut, spread } = await import('./src/geometry.js'), { MeshBasicMaterial } = await import('./vendor/three.module.js');
+  const BINS = 100, binOf = r => Math.floor(r * 500), bare = new MeshBasicMaterial();
+  const each = (obj, on) => { obj.updateWorldMatrix(true, true); obj.traverse(o => {
+    if (!o.isMesh) return;
+    const p = o.geometry.attributes.position, ix = o.geometry.index, n = ix ? ix.count : p.count, at = i => new Vector3().fromBufferAttribute(p, ix ? ix.getX(i) : i).applyMatrix4(o.matrixWorld);
+    for (let i = 0; i < n; i += 3) on(at(i), at(i + 1), at(i + 2));
+  }); };
+  // The inner face of what turns: [right, left], each the least distance out in each bin. A face covers every bin between its corners.
+  const inward = (obj, y, z) => {
+    const near = [0, 1].map(() => new Float32Array(BINS).fill(9));
+    each(obj, (...t) => {
+      const r = t.map(q => binOf(Math.hypot(q.y - y, q.z - z))), x = t.map(q => q.x), s = x[0] + x[1] + x[2] < 0 ? 0 : 1, least = Math.max(0, Math.min(...x.map(q => s ? q : -q)));
+      for (let b = Math.min(...r); b <= Math.max(...r) && b < BINS; b++) near[s][b] = Math.min(near[s][b], least);
+    });
+    return near;
+  };
+  const outward = (bike, y, z) => {
+    const far = [0, 1].map(() => new Float32Array(BINS).fill(-9)), put = q => { const b = binOf(Math.hypot(q.y - y, q.z - z)), s = q.x < 0 ? 0 : 1; if (b < BINS) far[s][b] = Math.max(far[s][b], Math.abs(q.x)); }, q = new Vector3();
+    for (const g of bike.userData.slots.frame) each(g, (a, b, c) => { for (const [m, n] of [[a, b], [b, c], [c, a]]) for (let i = 0, k = Math.ceil(m.distanceTo(n) / 0.002); i <= k; i++) put(q.lerpVectors(m, n, k ? i / k : 0)); });
+    for (const { r, pts } of bike.userData.housed.runs) for (let i = 1; i < pts.length; i++) for (let j = 0; j < 8; j++) { q.lerpVectors(pts[i - 1], pts[i], j / 8); q.x += Math.sign(q.x) * r; put(q); }
+    return far;
+  };
+  const air = (near, far, by = 0) => { let least = 9; for (const s of [0, 1]) for (let b = 16; b < BINS; b++) least = Math.min(least, near[s][b] + by - far[s][b]); return least; };   // from 32 mm out: nearer in, the arms' bosses are over the shell
+  const cranksets = new Map(), turning = (c, set) => {
+    const key = `${c.base ?? c.id} ${set?.id ?? ''}`;
+    if (!cranksets.has(key)) cranksets.set(key, inward(crankset(set ? { ...c, rings: set.teeth, ringColor: set.color, ringDrilled: !!set.drilled, guard: false } : c, () => bare), 0, 0));
+    return cranksets.get(key);
+  };
+  let cranked = 0, rub = [Infinity];
+  const swept = new Set(), crankCheck = (name, build, bike) => {
+    const L = bike.userData.L, [, y, z] = L.bb, far = outward(bike, y, z), own = air(inward(bike.userData.crank, y, z), far), say = (d, what) => { cranked++; if (d < rub[0]) rub = [d, `${name}, ${what}`]; };
+    say(own, 'as built');
+    const f = resolve(build).frame, key = `${f.id} ${f.wheel}`;
+    if (swept.has(key) || f.custom) return;
+    swept.add(key);
+    const len = Math.hypot(y - L.rear[1], z - L.rear[2]);
+    for (const c of PARTS.cranks) {
+      if (c.base && c.base !== c.id || why('cranks', c, build)) continue;
+      const on = { ...build, cranks: c.id };
+      for (const set of [null, ...PARTS.rings.filter(r => r.id !== 'none' && !(r.base && r.base !== r.id) && !why('rings', r, on))]) {
+        const by = spread(f).wide + crankOut(f, len, set?.teeth ?? c.rings);
+        say(air(turning(c, set), far, by), `${title(c)}${set ? ` with ${title(set)}` : ''}`);
+      }
+    }
+  };
   const tube = new Line3(), near = new Vector3();
   let runs = 0, tight = [Infinity], deep = [0];
   for (const [name, build] of rigs) {
-    const { housed } = buildBike(build, { rider: false, lite: true }).userData;
+    const bike = buildBike(build, { rider: false, lite: true }), { housed } = bike.userData;
+    crankCheck(name, build, bike);
     for (const { of, r, pts } of housed.runs) {
       runs++;
       for (let i = 1; i < pts.length - 1; i++) {
@@ -5449,6 +5499,9 @@ if (!process.env.MAP) {
       }
     }
   }
+  for (const f of PARTS.frame) if (f.wheel === '26' && !f.fatTyres && !f.custom) { const build = normalise({ ...STOCK, frame: f.id, wheel: '650b' }); crankCheck(`${f.id} on 650b`, build, buildBike(build, { rider: false, lite: true })); }
+  expect(rub[0] > 0.0004, `the cranks or chainrings ${rub[0] > 0 ? 'nearly touch' : 'cut into'} the frame (${(rub[0] * 1000).toFixed(1)} mm): ${rub[1]}`);
+  console.log(`Chainrings: ${cranked} bikes, cranksets and sets of rings, none touching a chain stay (closest ${(rub[0] * 1000).toFixed(1)} mm, ${rub[1]})`);
   // Every bag goes through what a bike ridden and a bike on show do (a stem bag's can holder, with no can in it, once stopped the game).
   for (const bag of PARTS.stembag) for (const done of [fuse, still]) try { done(buildBike(normalise({ ...STOCK, stembag: bag.id }), { rider: false, lite: true })); } catch (e) { expect(false, `a bike with ${bag.name} can not be drawn: ${e.message}`); }
   for (const f of bends) PARTS.frame.splice(PARTS.frame.findIndex(q => q.id === f.id), 1);
