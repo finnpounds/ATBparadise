@@ -2304,6 +2304,33 @@ console.log('\nHandling:');
         expect(bed >= 18 && bed <= 21 && up > 2 && wake >= 5 && wake < 9 && lightAt(sunAt(wake, t, C).up) > 0.5, `climates: bed time or waking is wrong in ${C.name} at ${t}`);
       }
     }
+    // How the day goes by (clock.js): always the settings' length, most of it daylight and little of it dark; a frame's step and the
+    // minutes to an hour agree; and the year moves one stop a night, only at night.
+    {
+      const { hoursIn, minutesTo, turnYear, nextStop, wakeYear, monthSays, TURN } = await import('./src/clock.js'), { MONTHS } = await import('./src/seasons.js');
+      const split = (t, C) => { const o = { day: 0, gold: 0, dark: 0 }; for (let h = 0; h < 24; h += 0.05) { const up = sunAt(h + 0.025, t, C).up * 180 / Math.PI; o[up > 8 ? 'day' : up > -6 ? 'gold' : 'dark'] += minutesTo(h, h + 0.05, t, {}, C); } return o; };
+      for (const id of ['fourwinds', ...Object.keys(CLIMATES)]) {
+        const C = climateOf(id), S = [0.5, 3.5, 9.5].map(t => split(t, C));
+        if (MAP_ID === 'fourwinds') console.log(`  a day in ${C.name}, minutes of daylight, low sun and dark: ${S.map((o, i) => `${['March', 'June', 'December'][i]} ${o.day.toFixed(1)}, ${o.gold.toFixed(1)}, ${o.dark.toFixed(1)}`).join('; ')}`);
+        expect(S.every(o => Math.abs(o.day + o.gold + o.dark - 30) < 0.1 && o.dark < 9.5 && o.day + o.gold > 20) && S[0].dark < 6, `clock: ${C.name}'s day is the wrong shape`);
+      }
+      const s = { clock: 7, year: 7.5, settings: { daynight: true } }, seenAt = [], turns = [];
+      let secs = 0, moved = 0;
+      for (let d = 0; d < 12; ) {
+        const was = s.year, h0 = s.clock;
+        s.clock = (s.clock + hoursIn(0.05, s.clock, s.year, s.settings)) % 24; secs += 0.05;
+        if (turnYear(s)) turns.push(s.year);
+        if (s.year !== was && (s.clock < TURN[0] || s.clock > TURN[1] + 0.05)) moved++;
+        if (s.clock < h0) d++;
+        if (h0 < 12 && s.clock >= 12) seenAt.push(MONTHS[Math.floor(s.year)]);
+      }
+      console.log(`  a year at the default pace: ${(secs / 60).toFixed(0)} min for 12 midnights; at noon: ${seenAt.join(', ')}`);
+      expect(new Set(seenAt).size === 12 && seenAt[0] === 'October' && !moved && turns.length >= 11 && turns.every(t => Math.abs(t % 1 - 0.5) < 1e-9) && Math.abs(secs / 60 - 353) < 8, 'clock: a year should be twelve days, a month each, turning only at night');
+      for (const id of ['fourwinds', ...Object.keys(CLIMATES)]) if (MAP_ID === 'fourwinds') console.log(`  mornings, ${climateOf(id).name}: ${MONTHS.map((m, i) => monthSays((i + 11.5) % 12, i + 0.5, climateOf(id))).join(' / ')}`);
+      const night = { clock: 21, year: 7.5, settings: { daynight: true } }, late = { ...night, clock: 5, year: 8.5 };
+      expect(wakeYear(night) === 8.5 && wakeYear(late) === 8.5 && nextStop(7.93, {}) === 8.5 && nextStop(11.5, {}) === 0.5 && nextStop(7.5, { monthDays: 2 }) === 8 && wakeYear({ ...night, settings: { daynight: true, seasons: 'winter' } }) === 7.5, 'clock: the next month, or the held one, is not what it should be');
+      expect(NE.snow > 1.7 && NE.snow < 2.5, 'seasons: two of New England\'s twelve days should be winter');
+    }
     const pond = WATERS[0], [px, pz] = [pond.p[0], pond.p[1]];
     let wx = null, wz = null;
     for (let r = 1; r < 200 && wx === null; r++) for (let a = 0; a < 16; a++) { const x = px + r * Math.cos(a * 0.39), z = pz + r * Math.sin(a * 0.39); if (surfaceAt(x, z) === 'water') { wx = x; wz = z; break; } }
@@ -3370,7 +3397,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const by = R.riders.find(r => !r.at && !r.broken), st = [by.x + 2, by.z + 1];
   R.hang(by, st);
   for (let i = 0; i < 600; i++) R.step(0.1, me);
-  const stood = by.at && Math.hypot(by.at.walk[0] - st[0], by.at.walk[1] - st[1]) < 0.5 && !R.passing(by.x, by.z, 1);
+  const stood = by.at && Math.hypot(by.at.walk[0] - st[0], by.at.walk[1] - st[1]) < 0.5 && !R.passing(by.x, by.z, 1, r => r === by);   // someone else may ride by just then
   R.join(by, false);
   let gone = false;
   for (let i = 0; i < 300 && !gone; i++) { R.step(0.1, me); gone = !by.at && Number.isFinite(by.x + by.z); }

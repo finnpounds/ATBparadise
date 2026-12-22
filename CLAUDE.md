@@ -147,6 +147,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/provenance.js` | Frame papers: each owned frame's serial, marks and history of owners, made again from a seed in `state.papers`. No rendering. |
 | `src/buildbook.js` | The build book: kinds of bike to build, each a rule on the resolved parts, with an example build check.mjs puts together. |
 | `src/climate.js` | Each island's climate: its own season keyframes, pond temperatures, sky odds, northern lights, blossom, latitude; and the sun (`sunAt`, `sunTimes`, `sunHour`, `lightAt`, `nightHours`). Maps with none have New England's year. No rendering. |
+| `src/clock.js` | How the day and the year go by: how long each hour lasts (`PACE`, `hoursIn`), real minutes from one hour to another (`minutesTo`), the month turning over in the night (`turnYear`), the new month's line in the morning (`monthSays`). No rendering. |
 | `src/seasons.js` | The time of year (`state.year`, months from 1 March): keyframes for snow, frozen ponds, mud, leaves and their colour, falling leaves and showers; month names; what to say when it changes. No rendering; main.js draws it. |
 | `src/plows.js`, `src/crewMesh.js` | Winter crews: which ways are salted, plowed or groomed (`ways`, `keptAt`), the snow left on them (`snowAt`), and the plow truck and trail groomer that come by. plows.js has no rendering; crewMesh.js draws the two machines. |
 | `src/crossings.js`, `src/crossingMesh.js` | Bridges over the gaps: rope, log, trestle, hanging and bowed ones, whole or broken. crossings.js, no rendering: where each stands on each map (`SPOTS`; a map's own `places.crossings` come first). The rules are in world.js (`layCrossings`, `mendCrossing`, `feetAt`), the repair in trailwork.js. crossingMesh.js draws them, a broken one filling in plank by plank, and sways them. |
@@ -196,6 +197,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   for anything that lists or counts them. No menu, station, address (`?map=fells`) or friend's ride goes there; a save last on it opens on Four
   Winds and says so once. Its save (`altbike.save`) is kept and still exported, stamps already got there stay in the passport as a page of their own,
   and its two legends moved to Fells Island. `src/fells.js` stays for Fells Island's generator. `MAP=fells` still loads it in node, unchecked.
+- The islands' names (Finn, 2026-12-22): Four Winds is The Big Ring, `ridgegap` Clearanceville, `bridges` Old Chainstay, `driftless` Spindle Creek, `highland` Loch Ring, `redwood` Tallstem,
+  `volcano` Braze Peak, `strade` Monte Cassetta, `fattire` Pinch Flats; Paradise Valley and Fells Island kept theirs. Shown names only: map ids, files, saves, code comments and this document keep the old ones. A shown
+  name is written once, `name` in `MAPS` (maps.js); any words a player reads say `${MAPS[id].name}`, never the name itself. Towns, trails and landmarks keep their names. "The four winds" lives on as what riders
+  call The Big Ring's weather (`talk` in sesh.js), and in the Four Winds Tap, Frameworks and Paintball. The `name` and `credit` inside each generated map file are not shown.
 - The world was first real Fells land with a made-up town (on the Sheepfold meadow), workshops and stashes.
   The OpenStreetMap credit must stay on screen, on Fells Island: one small line in the bottom right corner, under the
   minimap. The other maps show no text there (Finn, 2026-12-21: "tuck that away in the corner ... otherwise, I don't need that text").
@@ -796,7 +801,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   leaves fall under the trees, lie on the trail and blow up as a bike goes through (`trailfx.js`, looks only).
 - Day and night (Finn, 2026-12-18: "night mode also with flashlight on the bike. You can get different bike lights and stuff.
   Make it like a toggle in settings that there's a day-night cycle"): a settings checkbox, off by default until 2026-12-21, on since (below); off, it is always just
-  after noon and the lighting is exactly as before. On, a day takes 24 minutes (`state.clock`, hours, runs only while riding or
+  after noon and the lighting is exactly as before. On, a day takes 30 minutes, and its hours are not all as long (see How time goes by) (`state.clock`, hours, runs only while riding or
   playing); the sun rises in the east (+x), is south (+z) at noon, 54° up, and sets in the west; dusk turns the sky and clouds warm, night is
   moonlight, stars and a moon low in the north-west. `skyNow()` in main.js; the sun disc, moon, stars and clouds (Finn, 2026-12-18: "the
   moon and the sun in the sky and like pretty clouds") are drawn by `src/sky.js`, with the setting off too.
@@ -1874,7 +1879,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   the paths (`headFor`, `settle`, `leave` in riders.js), stay 4-10 minutes and pick the next by how much it wants people at this hour and how
   far it is; the seven named riders roam as before. Out of sight (150 m) a hub starts with its people already there. Bikes are leant or laid
   down; flames burn at a hub fire while anyone is there. Past 40 m a hub rider is two simple meshes (`simpleHub` in main.js).
-  Party nights (`PARTY`, `partyOn`): with day and night on, at 20:30 a roll (two nights in three, `state.partyTonight`) says whether there is a
+  Party nights (`PARTY`, `partyOn`): with day and night on, at 14:00 a roll (two nights in three, `state.partyTonight`) says whether there is a
   party in the bar's yard from 21:00 to 1:30: everyone not near you comes (the party takes people from the other hubs too), 12 dance on the
   floor, bikes lie all round, the bulbs change colour on the beat, four coloured beams sweep from the far poles, a DJ table with speakers,
   and a little house beat made in sound.js (`party(vol)`, 116 a minute, heard from about 140 m; not heard by ear here). `?party` starts one.
@@ -2256,17 +2261,24 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   after sunrise, 5:00 at the earliest), the sunset ride, where the view turns at dawn when you sleep. Still by the clock: the party, bar hours,
   weekend meets, group rides, hatches. Settings shows the island's sunrise and sunset by the time slider. A new game starts at 7:00 (October's
   sunrise is 6:38). With day and night off nothing changed.
-- Seasons (Finn, 2026-12-19: "Seasons are great"): the year turns while riding or playing, a month every 48 minutes by default (`state.year`,
-  `seasons.js`); the settings screen can hold it at one season instead (`state.settings.seasons`); its Month row jumps to any month and its Time of day slider sets `state.clock` (and turns day and night on); Day length (6-96 min, `settings.dayMinutes`, default 24) and Month length (a third of a day, a season a day, up to 30 days; `settings.monthDays`, default 2, Finn's pick) set the speeds (`dayMinutes`, `monthMinutes` in seasons.js); `?season=winter` or `?month=10.5`
+- Seasons (Finn, 2026-12-19: "Seasons are great"): the year turns while riding or playing, a month a day by default (it was one every 48 minutes; see How time goes by) (`state.year`,
+  `seasons.js`); the settings screen can hold it at one season instead (`state.settings.seasons`); its Month row jumps to any month and its Time of day slider sets `state.clock` (and turns day and night on); Day length (6-96 min, `settings.dayMinutes`, default 30) and Month length (a third of a day, a season a day, up to 30 days; `settings.monthDays`, default 1) set the speeds (`dayMinutes`, `monthDays` in seasons.js); `?season=winter` or `?month=10.5`
   hold it for testing. A new save starts in mid-October, which looks exactly as the game always did. The land is redrawn a quarter
   month at a time (`look` in main.js; ground tiles one a frame, nearest first; trees all at once): leaves pale green in May, green in
-  summer, turning from September, bare branches from November; leaf litter, grass and bushes follow; snow lies December to March in
-  patches as it comes and goes, packed on trails, slush on roads. From January to mid-March the ponds (and streams) freeze:
+  summer, turning from September, bare branches from November; leaf litter, grass and bushes follow; snow lies in January and February (a dusting in December) in
+  patches as it comes and goes, packed on trails, slush on roads. In January and February the ponds (and streams) freeze:
   `world.setFrozen` makes their surface `ice` at the water's level, rideable, glass unless the tyres have `studs`. Snow (`b.snow` in
   physics.js) drags narrow tyres and costs grip; a fat tyre floats (`snowFloat` from its width); packed snow glazes pavement and rock,
   which studs bite into. Frozen, the trails' puddles are ice too (`b.puddleIce`: no drag or splash, slick unless studded), and snow doesn't fill them. The minimap and full map are repainted with the season (`minimap.paint`). Winter showers fall as snow and leave powder; April is mud season (a floor under `b.wet`); summer showers are
   rarer. Winter parts (`winter: true`, kept out of the older stash pickers): five studded tyres, three fat tyres, two fat rims and the
   Surly Pugsley (the only frame with `fatTyres`; tyres past 65 mm and fat rims need it), five hidden per map in appended stashes (seed 6600).
+- How time goes by (Finn, 2026-12-22: "maybe 30 or 28"; "a month per day could be cool"; "the shorter nights overall are nice"; seasons "shown well, but ... never get in the way";
+  `src/clock.js`). A day is 30 real minutes, whatever the month: about 19 of daylight, 6 with the sun low and 5 dark in spring and autumn on Four Winds (June 21, 6, 3; December
+  14, 8, 8). An hour is longest while the sun is low, half as long after dark, a sixth in the small hours; at the party the night slows down. It goes by the island's own sun, so the far
+  islands' days differ (a Hebridean June is 9 minutes of low sun); Starling, Wheelhouse and Four Winds share New England's, and there is one clock for all, so a crossing never changes the time.
+  Use `minutesTo` for how long till an hour, never a share of the day. One month a day: it turns between 2:00 and 4:00 (`state.yearTo` is where it is going), asleep or awake, so a day is one
+  month from morning to bed and nothing changes mid-ride; a line in the morning says what is new. A year is about six hours. Winter in New England is two days: deep snow and ice in January, bright and melting in February.
+  With day and night off the year goes by evenly. A pace or season picked in the settings before this is kept. Not felt by Finn.
 - Winter crews (Finn, 2026-12-21: "have like some trail crews or plows ... some roads that are salted ... easier to still get around.
   You don't have to make a build with snow tires"; he likes the snow on the trails and wants the snow builds to matter): while snow lies, every
   road is salted, every gravel road plowed and nearly every dirt and rock trail groomed; they keep `KEEP` (4, 8, 10%) of the season's snow.

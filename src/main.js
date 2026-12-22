@@ -76,6 +76,7 @@ import { resolve } from './catalogue.js';
 import { createSky, LIGHT } from './sky.js';
 import { createFarLand, bigWater, FAR as HORIZON, CULL } from './farland.js';
 import { seasonAt, dateName, news, HOLD, dayMinutes, monthMinutes } from './seasons.js';
+import { hoursIn, minutesTo, turnYear, monthSays } from './clock.js';
 import { CLIMATE, auroraAt, sunAt, sunTimes, sunHour, lightAt as skyLight, hhmm } from './climate.js';
 import { keptAt, snowAt, stepFresh, createCrews, careWord, setLying, MACHINES, WORDS as CARE } from './plows.js';
 import { buildMachine } from './crewMesh.js';
@@ -236,7 +237,7 @@ scene.add(sun, sun.target);
 renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.toneMappingExposure = 1.15;
 
-// Day and night (a setting, off unless chosen). A day takes 24 minutes, an hour a minute, and runs only
+// Day and night (a setting, on unless turned off). A day takes 30 minutes (clock.js says how they go by), and runs only
 // while you ride or play. The sun climbs and sets across the sky; after dusk the moon gives a faint blue
 // light, the stars come out and the bike's light (the Light slot) lights the trail. With it off it is
 // always just after noon, as it always was. ?night starts at ten at night with it on (for testing).
@@ -298,13 +299,16 @@ function tideNow(dt) {
   tideWas = k;
 }
 let nightNow = 0;                      // how dark it is, 0 to 1, for the metro's lamps
+let partyNow = false;                  // a party at the bar (hubFrame)
+const atParty = () => partyNow && Math.hypot(world.BAR.yard[0] - bike.x, world.BAR.yard[1] - bike.z) < 200;
 let townLights = null;                 // a town's windows and street lamps (townMesh.js), set where the buildings are drawn
 let harbour = null;                    // and its harbour (harbourMesh.js)
 function skyNow(dt, going) {
   awardsNow(dt);
   firesNow();
-  if (state.settings.daynight) {
-    const c = state.clock + dt * 24 / (dayMinutes(state.settings) * 60);   // a day of the settings' length
+  if (state.settings.daynight && !activities.asleep()) {
+    // A day of the settings' length, slow while the sun is low and quick in the small hours (clock.js); a party you're at goes on longer.
+    const c = state.clock + hoursIn(dt, state.clock, state.year, state.settings, { party: atParty() });
     state.clock = clockOn(state, MAP_ID, c);     // a new rider's first morning waits until they have a light (isles.js)
   }
   if (world.TIDE) tideNow(dt);
@@ -459,7 +463,7 @@ function skyNow(dt, going) {
   if (night < 0.2) darkSaid = false;
 }
 
-// Seasons (seasons.js): the time of year turns while you ride or play, a month every 24 minutes, unless the
+// Seasons (seasons.js): the time of year turns while you ride or play, a month a day, at night (clock.js), unless the
 // settings hold it at one season. year is what the calendar says now; look is the same rounded to a quarter
 // of a month, and the land (ground colours, snow, trees) is redrawn only when that changes, a tile a frame.
 // ?season=winter (or spring, summer, autumn) or ?month=10.5 (months from 1 March) hold it there, for testing.
@@ -471,22 +475,35 @@ state.year = heldYear() ?? state.year ?? 7.5;
 let year = seasonAt(state.year, CLIMATE), lookKey = Math.round(state.year * 4) / 4, look = seasonAt(lookKey, CLIMATE);   // as this island has it (climate.js)
 window.setMonth = t => { state.year = t; };   // for poking at from the browser console (months from 1 March)
 let farLand = null;   // the whole island seen from afar (farland.js), once the trees are made
-const waterSheets = [], seasonals = [];   // the ponds' surfaces; things to redraw when the look changes (fn(look))
+const waterSheets = [], seasonals = [];   // the ponds' surfaces; things to redraw when the look changes (fn(look), or a generator that does it a piece at a time)
 setLying(look.snow > 0.3);
 world.setFrozen(look.frozen);   // with the look, so the ponds freeze as the ground is redrawn at the ice's level
+// The month turns over in half a minute of the night, maybe with you riding: the redrawing is spread over frames, REDRAW ms in each,
+// so none of them waits for the whole island's trees. The first thing in `seasonals` (the ground's colours) is done at once.
+const REDRAW = 3;
+let redraw = null, mapSeason = null, mapOld = false;   // the maps are painted once the night's change is done, not at every step of it
+function* redrawing(L) { for (const f of seasonals) { const more = f(L); if (more?.next) yield* more; yield; } }
+let monthFrom = null, monthNews = null;   // the time of year tonight's change began from; what the morning has to say of it
 function seasonNow(dt) {
   const held = heldYear();
-  state.year = held ?? (state.year + dt / (monthMinutes(state.settings) * 60)) % 12;
+  if (state.settings.daynight) {
+    const from = monthFrom ?? state.year, turned = turnYear(state);   // every frame, so it knows the hour last seen
+    if (held != null) { state.year = held; state.yearTo = monthFrom = null; }
+    else if (turned) { monthNews = monthSays(from, state.year); monthFrom = null; }
+    else monthFrom = state.yearTo == null ? null : from;
+  } else { state.yearTo = monthFrom = null; state.year = held ?? (state.year + dt / (monthMinutes(state.settings) * 60)) % 12; }
   year = seasonAt(state.year, CLIMATE);
   const key = Math.round(state.year * 4) / 4;
   if (key !== lookKey) {
     const said = news(look, seasonAt(key, CLIMATE), CLIMATE);
-    if (said) toast(said, 8);
+    if (said && !(state.settings.daynight && (state.yearTo != null || monthNews))) toast(said, 8);
     lookKey = key; look = seasonAt(key, CLIMATE);
     world.setFrozen(look.frozen); setLying(look.snow > 0.3);
     for (const w of waterSheets) w.visible = !look.frozen;
-    for (const f of seasonals) f(look);
-  }
+    redraw = redrawing(look); redraw.next(); mapOld = true;
+  } else if (redraw) {
+    for (const t = performance.now(); redraw && performance.now() - t < REDRAW;) if (redraw.next().done) redraw = null;
+  } else if (mapOld && state.yearTo == null) { mapOld = false; mapSeason?.(); }
 }
 
 const flat = color => new THREE.MeshLambertMaterial({ color, flatShading: true });
@@ -802,7 +819,7 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
   const lift = new THREE.Matrix4(), shrink = new THREE.Matrix4(), drop = new THREE.Matrix4(), mat = new THREE.Matrix4();
   const clamp01 = v => Math.max(0, Math.min(1, v));
   // Colours (and, for broadleaf trees, how much crown there is) for a time of year.
-  const dress = L => {
+  const dress = function* (L) {
     for (const { kind, list, base, crowns, branches, bios } of sets) {
       list.forEach(([x, z], i) => {
         const k = at(autumn, x, z), late = speckle(z * 0.7, x * 1.3), bio = bios[i];   // late: when this tree turns and drops, against the rest
@@ -839,15 +856,16 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
       crowns.instanceColor.needsUpdate = true;
       crowns.computeBoundingSphere();
       if (branches) { branches.visible = L.leaves < 0.97; branches.layers[L.leaves < 0.5 ? 'enable' : 'disable'](MIRROR); branches.computeBoundingSphere(); }
+      yield;
     }
   };
-  dress(look);
+  for (const _ of dress(look));
   nearTrees = createNearTrees(scene, sets);
   scene.onBeforeRender = (r, s, cam) => { if (cam === camera) nearTrees.frame(camera); };   // as it is drawn, wherever the camera has been put
-  seasonals.push(look => { dress(look); nearTrees.refresh(); });
+  seasonals.push(function* (look) { yield* dress(look); nearTrees.refresh(); });
   farLand = createFarLand(scene, { sets, landTint, water: skyThings.water, ice: palette.ice.clone().lerp(SNOW, 0.12) });
   farLand.mesh.layers.enable(MIRROR);   // mountains in a lake (looks.js)
-  farLand.dress(look);
+  for (const _ of farLand.dress(look));
   seasonals.push(farLand.dress);
   // Felling (Finn, 2026-12-21: "an axe where you could like get down a tree"): the standing tree's instances are scaled away (its
   // crown's base too, so the seasons keep it gone), and a copy of it, crown coloured as it was, goes over away from you, slowly
@@ -1261,7 +1279,10 @@ const bridgeOrder = world.CROSSINGS.findIndex(c => c.order), bridgeShare = () =>
 if (bridgeOrder >= 0) gapBridges.show(bridgeOrder, bridgeShare() * 0.99);   // its last boards come away when it is whole
 // The spot is a place for the action button, on the bike or on foot; planks are for hands, so not from the bike.
 const orderHere = (x, z, onFoot) => { const q = repairs.spotAt(state, x, z); return q && (onFoot || !q.foot) ? q : null; };
+// What Triangle does with a sprint running: the lift you are in the station of, or the work order you have stopped at.
+const overSprint = () => liftsNear(bike.x, bike.z).length > 0 || (Math.hypot(bike.vx, bike.vz) < 1.5 && !!orderHere(bike.x, bike.z));
 function doOrder(q) {
+  if (sprint) { sprint = null; ghost.cancel(); }
   const done = () => { storyEvents(repairs.act(state, q)); sound.pickup(); if (bridgeOrder >= 0 && !world.CROSSINGS[bridgeOrder].open) gapBridges.show(bridgeOrder, bridgeShare() * 0.99); };
   if (q.job) activities.toWork({ at: [q.x, q.z], stand: q.stand, J: q.job }, { finished: done });
   else done();
@@ -2197,7 +2218,7 @@ function missions(now = performance.now()) {
 // What the goal line and the pin follow: a sprint's red gate while racing (Finn, 2026-12-21: "the objective should be the end
 // of the course"), else the mission picked, else the story's next step.
 function followed() {
-  if (sprint) { const p = sprint.s.pts; return { goal: `Finish the ${sprint.s.name}`, progress: '', target: { x: p[p.length - 2], z: p[p.length - 1] }, race: true }; }
+  if (sprint) { const p = sprint.s.pts; return { goal: `Finish the ${sprint.s.name.replace(/^The /, '')}`, progress: '', target: { x: p[p.length - 2], z: p[p.length - 1] }, race: true }; }
   if (dares.run()) { const { to } = dares.run().d; return { goal: `Race to ${to.n.replace(/^The /, 'the ')}`, progress: '', target: { x: to.x, z: to.z }, race: true }; }
   const m = state.tracked && missions().find(q => q.id === state.tracked);
   if (m) return { goal: m.title, progress: '', target: m.at };
@@ -2280,7 +2301,7 @@ const minimap = createMinimap(), bigmap = createBigMap(minimap.map, mapClick, ()
     return c.getHex();
   }, c.copy(WOODS).lerp(BARE_WOODS, 1 - L.leaves).lerp(SNOW, 0.35 * L.snow).getHex());
   if (look.snow || look.frozen || look.turn < 1 || Math.abs(lookKey - 7.5) > 0.01) mapLook(look);
-  seasonals.push(mapLook);
+  mapSeason = () => mapLook(look);
 }
 setWaypoint(state.waypoint);
 const sound = createSound();
@@ -2491,15 +2512,18 @@ const riderMeshes = riders.riders.map(() => null);
 // Hangouts (hangouts.js): the crowd go hub to hub, the bar's yard, fires, campsites and porches; some nights a party at the bar.
 const hangouts = createHangouts(riders), hubLooks = createHubLooks({ scene, world, HUBS, WOODS, ground: (x, z) => world.height(x, z) });
 const motelLooks = createMotelLooks({ scene, MOTELS, ground: (x, z) => world.height(x, z) });
-let partyNow = false, hourWas = null;
+let hourWas = null;
 function hubFrame(dt, now) {
   if (rideWith && (activities.onFoot() || !activities.busy())) { const w = rideWith; rideWith = null; rideOut(w); }
   const { h, day } = daylight();
-  if (hourWas != null && hourWas < PARTY.roll && h >= PARTY.roll) state.partyTonight = Math.random() < PARTY.odds;   // tonight's roll
+  if (hourWas != null && hourWas < PARTY.roll && h >= PARTY.roll) {   // tonight's roll, said in the afternoon: the evening goes by quickly
+    state.partyTonight = Math.random() < PARTY.odds;
+    if (state.partyTonight && world.BAR && state.settings.daynight) toast(`There's a party at ${world.BAR.name} tonight, from ${PARTY.from}:00.`, 6);
+  }
   hourWas = h;
   const was = partyNow;
   partyNow = partyOn(h, state.partyTonight, state.settings.daynight);
-  if (partyNow && !was && world.BAR) toast(`There's a party at ${world.BAR.name} tonight.`, 6);
+  if (partyNow && !was && world.BAR) toast(`The party at ${world.BAR.name} has started.`, 6);
   hangouts.step(dt, h, partyNow, bike);
   motelLooks.frame(1 - day);
   // The music, heard from about 140 m.
@@ -2979,6 +3003,7 @@ function storyEvents(list) {
     if (e.kind === 'came') { const k = PEOPLE.findIndex(p => p.id === e.who), n = ANGLERS.findIndex(a => a.name === e.who); if (folks[k]) buildFolk(k); if (anglerMesh[n]) { scene.remove(anglerMesh[n]); buildAngler(n); } if (e.line) markCame(state, e.line); }
     else if (e.kind === 'left') continue;
     else if (e.kind === 'say' && /^First ride/.test(e.chapter)) lesson(e);
+    else if (e.kind === 'say' && e.who && !e.now && e.chapter && e.chapter !== 'Side quest') nextStep(e);
     else if (e.kind === 'say') (e.now ? answer : speak)(e.who || e.chapter || 'Story', e.chapter && e.who ? `${e.chapter}: ${e.goal}` : e.goal, e.who && !/^[“]/.test(e.text) ? `“${e.text}”` : e.text, 11);
     else if (e.kind === 'page') markMended(state, e.order), speak(`Page ${e.n} of the logbook`, e.text, `Working again: ${e.on}`, 10, null, true);
     else if (e.kind === 'find') found(e.name, e.note);
@@ -3441,7 +3466,7 @@ function barMenu() {
     } });
   }
   if (ready(state, 'sunset') && state.settings.daynight && h >= sunTimes(state.year).set - 6 && h < sunTimes(state.year).set - 0.6) {
-    const minutes = (sunTimes(state.year).set - h) * dayMinutes(state.settings) / 24, top = sunsetTop(minutes * 60 * 6);
+    const minutes = minutesTo(h, sunTimes(state.year).set, state.year, state.settings), top = sunsetTop(minutes * 60 * 6);
     if (top) {
       const who = freeCrowd([], 0).slice(0, 2);
       if (who.length) opts.push({ label: `Sunset ride with ${sayNames(who.map(r => r.name))}`, note: `Up on the top, ${top.asl} m, before the sun's down at ${hhmm(sunTimes(state.year).set)} · ${Math.round(minutes)} minutes`, go() {
@@ -3858,7 +3883,7 @@ function readPad() {
   // Twice within 0.35 s while rolling (up to a jog's pace and a bit): off the bike and running, the first tap's foot already down.
   if (tri && !triWas && triNow - triAt < 350 && !triSlow && !busy && !settings.isOpen() && !sprint && !alleycat && !meetups.racing() && !dares.run() && !activities.racing() && activities.hopOff()) { triWas = tri; triAt = 0; return null; }
   if (tri && !triWas) { triAt = triNow; triSlow = !busy && !settings.isOpen() && !bike.walking && Math.hypot(bike.vx, bike.vz) < 2.5; }
-  if (!tri && triWas && triSlow && triNow - triAt <= 250 && !busy && !settings.isOpen() && (!sprint || liftsNear(bike.x, bike.z).length) && !alleycat && !meetups.racing() && !dares.run() && !activities.racing()) doAction();
+  if (!tri && triWas && triSlow && triNow - triAt <= 250 && !busy && !settings.isOpen() && (!sprint || overSprint()) && !alleycat && !meetups.racing() && !dares.run() && !activities.racing()) doAction();
   const walk = tri && (!triSlow || triNow - triAt > 250) ? 1 : 0;
   triWas = tri;
   if ((left || right) && !busy && !settings.isOpen()) {   // d-pad left or right: the action button (doAction)
@@ -3973,6 +3998,12 @@ function lesson(e) {
   lines.push([e.chapter, e.goal, e.text, 11]);
   if (!speaking || old(saying)) { clearTimeout(speaking); nextLine(); }
 }
+// The story's next step: what was waiting to be said about an earlier one goes, since that one is done.
+function nextStep(e) {
+  for (let i = lines.length - 1; i >= 0; i--) if (lines[i][6]) lines.splice(i, 1);
+  lines.push([e.who, `${e.chapter}: ${e.goal}`, /^[“]/.test(e.text) ? e.text : `“${e.text}”`, 11, null, false, true]);
+  if (!speaking) nextLine();
+}
 // Someone you have just asked: their answer comes at once, and the card it cut short comes back after it.
 function answer(who, heading, text, seconds, at, paper) {
   if (saying && speaking && saying[0] !== who) lines.unshift(saying);
@@ -4038,7 +4069,7 @@ const awardLines = dayTurnedOn ? ['Day and night are on now: the sun sets. Setti
 // The day book (daybook.js, daypage.js): today's page is gathered as you go, closed with the day, and shown in the morning.
 let pageDue = 0;
 const PAGE_CREDIT = { fells: 'Map © OpenStreetMap contributors, USGS', fellsisland: 'Map after © OpenStreetMap contributors, USGS' };
-const pageMore = more => ({ map: MAP_ID, month: dateName(state.year), bike: bikeName(state.build), who: id => ROSTER.find(r => r.id === id)?.name, ...more });
+const pageMore = more => ({ map: MAP_ID, month: dateName(state.page?.year ?? state.year), bike: bikeName(state.build), who: id => ROSTER.find(r => r.id === id)?.name, ...more });
 const dayPage = createDayPage({ here: { id: MAP_ID, map: minimap.map }, toast: (...a) => toast(...a),
   mapName: id => MAPS[id]?.name ?? id, creditOf: id => PAGE_CREDIT[id] ?? '',
   partName: (slot, id) => { const p = PARTS[slot]?.find(p => p.id === id); return p ? `${slot === 'frame' ? 'a ' : ''}${title(p)}${slot === 'frame' ? ' frame' : ''}` : 'a part'; },
@@ -4079,6 +4110,8 @@ function awardsNow(dt) {
   localsNow(dt);
   legendsNow(dt);
   if (awardLines.length && performance.now() > toastUntil) toast(awardLines.shift(), 3.5);
+  // The new month, said in the morning: once it is light, and you are up and have put the day's page down.
+  if (monthNews && performance.now() > toastUntil && !pageDue && !dayPage.isOpen() && !activities.asleep() && daylight().day > 0.5) { toast(monthNews, 8); monthNews = null; }
   markPage(state, MAP_ID, bike.x, bike.z);           // the line on today's page (daybook.js)
   if (pageDue && performance.now() > pageDue && !settings.isOpen() && !workshop.isOpen() && !bigmap.isOpen() && !photo.busy()) { pageDue = 0; dayPage.open(true); }
   if ((awardT += dt) < 0.5) return;
@@ -4784,8 +4817,9 @@ function offersHere() {
   const lines = v < 3 ? liftsNear(bike.x, bike.z) : [];
   for (const { l, i, j, way } of lines) add(`${l.boat ? 'take' : 'ride'} the ${l.name} ${way}`, () => rideLift(i, j), { direct: true, where: `The ${l.name}` });
   if (sprint && lines.length) return { list: all, ask: all.length > 1 };
-  const order = slow && out && orderHere(bike.x, bike.z);
+  const order = slow && !activities.racing() && orderHere(bike.x, bike.z);
   if (order) add(order.label, () => doOrder(order), { note: 'A work order', direct: true });
+  if (sprint && order) return { list: all, ask: false };   // a sprint set off on the way to it (the lift's top to Lookout Hut) doesn't hide it
   if (slow && out && murphHere(bike.x, bike.z)) add('hear what Murph has to say', hearMurph);
   if (talkTo() >= 0) add(state.trouble ? `get the ${troubleName(state.trouble)} sorted` : 'talk to the shopkeeper', () => openParts('shop'), { note: world.WORKSHOPS[talkTo()].name, direct: true });
   if (alleycat) add('give up the alleycat', () => { toast('Alleycat: given up.'); alleycat = null; });
@@ -4881,7 +4915,7 @@ function offerWords() {
   // This save was last on a map that has been retired: said once, and Four Winds is where it is from now on.
   if (CAME_FROM) {
     localStorage.setItem(mapKey(SAVE_TAG), MAP_ID);
-    setTimeout(() => toast(`${MAPS[CAME_FROM].name} has been retired, so you're on ${MAPS[MAP_ID].name} now, with your bikes, parts and caps. Fells Island, by the ferry from Long Wharf, has its trails.`, 9), 300);
+    setTimeout(() => toast(`${MAPS[CAME_FROM].name} has been retired, so you're on ${MAPS[MAP_ID].name} now, with your bikes, parts and caps. ${MAPS.fellsisland.name}, by the ferry from Long Wharf, has its trails.`, 9), 300);
   }
 }
 
@@ -5197,7 +5231,7 @@ renderer.setAnimationLoop(now => {
   const trying = input.pedal > 0.3 || input.walk || input.back > 0.3;
   stuckFor = bike.surface === 'water' || (trying && Math.hypot(bike.vx, bike.vz) < 0.4) ? stuckFor + dt : 0;
   const stuck = stuckFor > 3, offer = offerWords();
-  promptEl.textContent = offer ? `${pad ? ((sprint && !liftsNear(bike.x, bike.z).length) || alleycat || meetups.racing() || dares.run() || activities.racing() ? 'D-pad ◀ ▶' : 'Triangle') : touch.active ? 'Act' : 'Enter'}: ${offer}`
+  promptEl.textContent = offer ? `${pad ? ((sprint && !overSprint()) || alleycat || meetups.racing() || dares.run() || activities.racing() ? 'D-pad ◀ ▶' : 'Triangle') : touch.active ? 'Act' : 'Enter'}: ${offer}`
     : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : touch.active ? 'Unstick, along the top, goes back to the nearest path' : 'Press R to go back to the nearest path'}` : '';
   promptEl.classList.toggle('show', !!offer || stuck);
   moveChairs(now);
