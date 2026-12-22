@@ -58,7 +58,7 @@ export function kendamaDone(state) {
 }
 // Each dominoes table has its regular (TABLES in venues.js): Dot at the café.
 
-export function createActivities({ riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, openShed = () => {}, phone, mail, boatOffer, fell = () => false, water = null, drawBike = () => {}, sky }) {
+export function createActivities({ dares, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, openShed = () => {}, phone, mail, boatOffer, fell = () => false, water = null, drawBike = () => {}, sky }) {
   // What can be in the hand (snacks.js): a beer, a smoke (a cigarette, a rollie, a joint or a bowl), a snack, a coffee to go.
   // Each has what is left of the open one (0 to 1) in its own place on the save.
   const HANDS = ['beer', 'smoke', 'snack', 'coffee'];
@@ -1530,6 +1530,8 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
       for (let k = 0; k < 4 && !d.done; k++) {
         const was = [d.x, d.y, d.z];
         step(d, dt / 4, world);
+        const at = mode.friends ? null : dares.flew(d, was, [d.x, d.y, d.z], mode.from, true);   // a dare's bell, screen or ring (dares.js)
+        if (at) { sound.clank(); if (at.kind === 'hit') Object.assign(d, { hitTree: true, slide: false, vx: d.vx * -0.15, vy: Math.min(0, d.vy), vz: d.vz * -0.15 }); }
         const hit = !h || d.done || d.slide ? null : basket(d, was, h.basket[0], by, h.basket[1]);
         if (hit === 'chains') {
           mode.disc = null;
@@ -1548,6 +1550,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
       if (d.done) {
         mode.disc = null;
         const far = Math.hypot(d.x - mode.from[0], d.z - mode.from[1]);
+        if (d.done === 'ground') dares.rest(d.x, d.z, mode.from);
         if (mode.warp) return warpTo(d);
         if (mode.field) { if (scout) scout.far = Math.round(far); fieldLanded(d, far); }
         else if (d.done === 'water' || d.done === 'gone') {
@@ -1951,6 +1954,8 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
       for (let k = 0; k < 4 && !s.done; k++) {
         const a = [s.x, s.y, s.z];
         step(s, dt / 4, world);
+        const at = !mode.friends && dares.flew(s, a, [s.x, s.y, s.z], [me.position.x, me.position.z], false);
+        if (at) { s.done = 'can'; sound.clank(); note(`Hit ${at.id.replace(/^The /, 'the ')}!`, '#4ade80'); }
         cans.forEach((c, i) => {
           if (s.done || c.userData.down || passBy(a, [s.x, s.y, s.z], R.cans[i]) > TARGETS[R.kind[i]].hit) return;
           knock(i, s);
@@ -3613,7 +3618,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
       cans: list.map(c => [c.position.x, c.position.y, c.position.z]), dist: list.map(c => Math.max(1, Math.round(Math.hypot(c.position.x - p.x, c.position.z - p.z)))) };
     glideCam(0.25);
     startShooting(true, r, { yaw: footCam, pitch: Math.max(-0.4, Math.min(0.5, footPitch * 0.6)) });
-    if (!list.length) toast(`Nothing set up to shoot at. ${'R1 or X'} puts a can down where you stand.`, 4);
+    if (!list.length && !dares.target(p.x, p.z)) toast(`Nothing set up to shoot at. ${'R1 or X'} puts a can down where you stand.`, 4);
   }
   const afootOk = () => (bike.walking || bike.carry) && speed() < 2.5;   // pushing or carrying the bike, you can put it down as you go
   const toBike = () => Math.hypot(me.position.x - bike.x, me.position.z - bike.z);
@@ -3781,7 +3786,8 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     const all = seen.length >= SIGHTS.length, pay = 1 + (all ? SIGHT_SET : 0);
     state.caps += pay;
     sound.pickup?.();
-    found(s.n, `${s.say} · Sight ${seen.length} of ${SIGHTS.length}${all ? ': every one of them' : ''} · +${pay} cap${pay > 1 ? 's' : ''}`);
+    const dare = dares.at(s.n);
+    found(s.n, `${s.say}${dare ? ` ${dare}.` : ''} · Sight ${seen.length} of ${SIGHTS.length}${all ? ': every one of them' : ''} · +${pay} cap${pay > 1 ? 's' : ''}`);
     save();
   }
 
@@ -4216,6 +4222,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     L.n++; L.para = (L.para ?? 0) + 1; L.paraFar = Math.max(L.paraFar ?? 0, far); L.long = Math.max(L.long, secs);
     const roll = Math.max(0, g.gx * Math.sin(g.heading) + g.gz * Math.cos(g.heading)), on = s.bike;
     paraOff(false);
+    dares.touched(g.x, g.z);
     if (on) {
       const at = roomFor(g.x, g.z, true), v = Math.hypot(at[0] - g.x, at[1] - g.z) > 0.1 ? 0 : roll;
       Object.assign(bike, { x: at[0], z: at[1], y: world.height(...at), heading: g.heading, grounded: true, walking: false, carry: false });

@@ -66,6 +66,16 @@
   #trailsign b { margin-right: 7px; }
   #trailsign span { font-weight: 500; opacity: .75; margin-left: 8px; }
   body.on-foot #trailsign { bottom: auto; top: 62px; }   /* walking, the hotbar and its prompt are down there */
+  #dare { position: fixed; left: 50%; top: 56px; transform: translateX(-50%); padding: 7px 14px; border-radius: 8px; width: max-content; max-width: min(720px, 88vw); box-sizing: border-box; text-align: center;
+    background: rgba(94, 16, 107, .86); color: #fff; font: 600 15px/1.3 "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+    opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 4; }
+  #dare.show { opacity: 1; }
+  #dare span { font-weight: 500; opacity: .85; margin-left: 8px; }
+  #dare i { font-style: normal; color: #fde047; margin-left: 10px; font-variant-numeric: tabular-nums; }
+  #dare.late i { color: #fca5a5; }
+  body.in-game #dare { top: 74px; }   /* under the game's own line */
+  body.touching #dare { top: 146px; }   /* under the buttons, the prompt and the objective */
+  body.in-workshop #dare, body.hanging-out #dare, body:has(#bigmap:not([hidden])) #dare { display: none; }
   body.in-game #goal { display: none; }   /* a game's own line is there */
   body.in-game #trailsign, body.touching #trailsign { bottom: auto; top: 168px; }
   #found, #prompt { position: fixed; left: 50%; transform: translateX(-50%); border-radius: 12px; background: rgba(30, 30, 32, .9); color: #fff;
@@ -295,6 +305,7 @@
   #workshop li.on { border-color: var(--orange); background: rgba(232, 116, 44, .2); }
   #workshop li.tile.on::after { content: '✓ On'; position: absolute; left: 50%; top: 0; transform: translate(-50%, -45%); padding: 2px 8px; border-radius: 999px; background: var(--orange); color: #fff; font: 800 10px/1.3 "Avenir Next", Arial, sans-serif; letter-spacing: .05em; text-transform: uppercase; }
   #workshop li.locked { opacity: .5; }
+  #workshop small em, #workshop .card small em { float: none; margin: 0; font: inherit; font-weight: 700; } #workshop small em.yes, #workshop .card small em.yes { color: #8fd694; } #workshop small em.no, #workshop .card small em.no { color: #ff9d85; }   /* at a shop: goes on the bike, or not */
   #workshop li.tile.locked { opacity: 1; background: rgba(255, 255, 255, .035); }
   #workshop li.tile.locked img { filter: grayscale(1); opacity: .5; }
   #workshop li.tile.locked b { color: #bdbfb8; } #workshop li.tile.locked small { color: #92968e; }
@@ -311,7 +322,7 @@
   #workshop li.lace button { float: none; margin: 0; }
   #workshop li.lace button.on { background: var(--orange); border-color: var(--orange); color: #fff; }
   #workshop li.gap { border: 2px dashed rgba(255, 255, 255, .25); }   /* an empty place on the bike in the stand */
-  #workshop li.gap small { flex: 0 0 100%; }
+  #workshop li:is(.gap, [data-grab], [data-aisle]) small { flex: 0 0 100%; }
   #workshop li.fitted img { width: 40px; height: 40px; border-radius: 6px; background: #d6d8d2; }
   #workshop li.fitted b small { display: block; font-weight: 400; }
   #workshop li.fitted b { flex: 1 1 70%; }
@@ -606,6 +617,7 @@ window.loading = (() => {
 <div id="goal" class="hud"></div>
 <div id="toast"></div>
 <div id="trailsign"></div>
+<div id="dare"></div>
 <div id="found"></div>
 <div id="prompt"></div>
 <div id="credit" class="hud">© OpenStreetMap contributors · USGS</div>
