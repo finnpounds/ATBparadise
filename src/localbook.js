@@ -41,6 +41,8 @@ export const BACKROOMS = {
 
 const L = (go, say, ok, at, more = {}) => ({ go, say, ok, at, ...more });
 
+import { MAPS } from './maps.js';
+
 export const LOCALS = {
   fourwinds: [
     { id: 'hollis', name: 'Hollis Square', who: 'Professor Lim', at: 'sight:The Founder on his High Wheel',
@@ -574,7 +576,7 @@ export const LOCALS = {
       ],
       bye: `What did they say? No, don't tell me. The Lantern Hills. The stamp glows a bit, that's normal.` },
     { id: 'light', name: 'The Far Light', who: 'Cosmo', at: 'shop:Lighthouse Shack',
-      hi: `You can see Four Winds from here on a clear day. On a very clear day it can see you. Stay for a bit. I've got old frames, and a view, and a job for you.`,
+      hi: `You can see ${MAPS.fourwinds.name} from here on a clear day. On a very clear day it can see you. Stay for a bit. I've got old frames, and a view, and a job for you.`,
       leads: [
         L('Stand under the Far Light', `Go and stand under her. She turns once every eleven seconds and once a year she winks. I've missed it nine times.`, `The Far Light. Nine, ten, eleven. Did it?`, 'sight:The Far Light'),
         L('Find the television in the woods past the Farm Scarecrow', `It did! It must have. Now, the farm, right across the island. Their scarecrow has been getting ideas. They say it's got a television, in the trees.`, `A television in a tree. It's showing the cycling. The scarecrow is leaning.`, 'sight:Farm Scarecrow', { hide: 'tv' }),
