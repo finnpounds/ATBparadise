@@ -58,7 +58,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/physics.js` | The bike: a point that follows the ground. Gears, brakes, wheelies, hops, skids, walking. No rendering. |
 | `src/tyrespring.js` | The bike as drawn, bouncing on its tyres: each wheel a spring that rolls over what is under it (`stepTyres`, called by main.js after `stepBike`). Leaves `b.bob`, `b.nod`, `b.perch` for bikeMesh.js and the camera. Looks only, no rendering. |
 | `src/catalogue.js` | Real frames and parts, by slot, and the compatibility rules (`why`, `gearing`). Its header says which facts were checked against a source and which fields say how a part looks. |
-| `src/framebuild.js` | Frame building at the framebuilder: the kinds (trail 26", 650b hillibike, 29er, all-road 700c), the choices, the price, `makeFrame`; built frames go into `PARTS.frame` through `addFrames` (catalogue.js) and live in `state.myFrames`. No rendering. |
+| `src/framebuild.js` | Frame building at the framebuilder: the widest tyre it takes (`TIRES`, eight sizes), the choices, the price, `makeFrame`; built frames go into `PARTS.frame` through `addFrames` (catalogue.js) and live in `state.myFrames`. No rendering. |
 | `src/geometry.js`, `src/tune.js` | Where things sit on a given build; how a build rides, and its measured stats. |
 | `src/bikeMesh.js` | Draws bike and rider from a build, and animates them. |
 | `src/apparel.js` | What the rider wears (235 pieces in twelve places: head, eyes, mouth, top, over the top, hands, wrist, bottoms, socks, flat shoes, clipless shoes, carried), outfits kept by name, what people say about your clothes (`remarkOn`) and looks like (skin, hair, beard, height), the start kit, mud, the seatpost a height wants, and `someone(n)` for other riders' outfits. No rendering. |
@@ -956,6 +956,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   chain against every tyre and rim each frame allows. The chain on the bike you ride is drawn link by link (`fineLinks`, about 7,000 more triangles); every `lite` bike keeps
   the plain bars. Chainrings have pointed teeth, tabs out to the bolts and, direct-mount ones, five openings; arms are waisted; front derailleur cages follow the ring; the
   sidewall lettering lies on the casing.
+- The Crumbworks Chunk's swoop (Finn, 2026-12-22, with two photos of real ones: "swoop on the tubes"). Looks only. Its top tube was bowed up; it sags: steep off the head tube, nearly level by the seat tube, and on past it in the
+  same line as two thin stays down into the seat stays. A frame with `step` in FRAMELOOK is drawn so, the framebuilder's Step-through too; check.mjs keeps those stays off the widest tyre the frame takes. `slim` thins a frame's
+  drawn tubes, `wordsAt` and `ink` place and colour its name (CHUNK, small, gold), and a fillet frame with a `sweptFork` has its blades' tops capped off beside a plain crown. By eye and measured off photos.
 - The Rivendell Atlantis (Finn, 2026-12-22: "definitely add the Rivendell Atlantis and consider the frame geometry in the same way" as the Gus): the one sold now is
   `rivendell-atlantis-650b`, a new `late` frame (53 cm, numbers from Rivendell's own November 2026 chart, looks from its photos). The older 26" one keeps its id, `rivendell-atlantis`,
   so saves and stashes hold. Both wear `ATLANTIS` (partMesh.js): the classic greenish blue, cream head tube and seat-tube `band`, `windows` (cream triangles in the head lugs, a cream crown
@@ -1414,6 +1417,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   size, head angle, chainstays, tubing (fat 0.9/1/1.15, so flex and weight follow), joints, brake mounts, dropouts, steerer, bosses, colour;
   each pick puts the drawing (`own-draft`) on the bike on screen; Build it (45 caps, fillets +10, lugs +15) makes `own-<n>-...`, takes it
   (papers: "had it built new at ..."), and fits it.
+  Max tire clearance (Finn, 2026-12-22: "under 'kind' just have that be 'max tire clearance'") took the place of Kind: eight sizes from 26 × 2.35 to 29 × 3.0 (`TIRES`), each settling the wheel, the starting numbers and the name.
+  The frame takes that tyre whatever else is picked (`clear` lengthens the stays, else the fork, until `room()` has it) and nothing wider (`takes`); check.mjs draws all 576. No fat bikes: they want a 177 or 197 mm rear end. `KINDS` stays for links
+  to frames drawn before, whose `design` has a `kind` and no `tire`; frames already built are kept whole in the save.
   Bends and lugs (Finn, 2026-12-22: "put like bend in the tubes and stuff, and pick the lug style"): top tube straight, arched, swooped or step-through, down tube arched,
   seat stays bowed, fork blades raked, swept or straight; lugs pointed, spearpoint, plain, scalloped or windowed (`LUGS` in partMesh.js; the row shows only on a lugged frame). Looks only,
   3 caps a bend, 3 to 6 for the finer lugs. `shapes` (framebuild.js) turns them into look fields (`hump`, `swoop`, `step`, `arc`, `bow`, `sweptFork`, `straightFork`, `lugs`) any frame in FRAMELOOK can have too.
@@ -2075,6 +2081,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Every lift is got on at the bottom, the top or a mid station, and a mid station's card asks up or down. `l.boards` each have `up`; `l.exit` is `{ up, down }`. A ride down
   is the same ride along the line turned round (`start` in lifts.js), T-bars and bike lifts too. Top stations are on both maps. check.mjs fails if a
   cable is too low anywhere or an end can't be got on. Seen headless; not ridden by Finn.
+- Pick your stop (Finn, 2026-12-22: "Gondolas need better options for the mid-load stations. Like select which station you want to go to"): on any lift with a middle station (gondolas and chairs), its card lists every station
+  ahead of you, the end of the line first, each with the trail it is by and how far up or down. From the bottom that is the top or the middle; from the top, the bottom or the middle; you used to go straight past the middle. `world.stopsFrom(l, board)` says which, `s.off.up` and `s.off.down` on a
+  stop are where you are set down, `liftsNear` in main.js makes the rows. A lift with no middle station still starts at once. On foot the card used to leave you standing (`bikeHere` puts the on-foot mode back before getting on). More than one ride from where you are always asks, rolling in or racing too. A middle station a story has shut (`middleShut`) isn't offered. Nothing placed moved. Seen headless; not felt by Finn.
 - Lift stations and drinks on the way up (Finn, 2026-12-22: "the actual gondola goes down onto the trail. The loading zone's not inside the physical station"; "Sometimes the
   chairlifts like drag the bike in the ground"; "Got to be able to drink and smoke on the chairlifts"). The cable is level all through a station (`FLAT` in liftlines.js) and the chairs
   and cabins go round both end wheels on one loop (`ropeOf`): yours comes in, stops inside the building and leaves. You get on anywhere in a gondola's building or on a chair's
