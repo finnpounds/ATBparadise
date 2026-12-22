@@ -16,6 +16,7 @@ import { addWeed } from './snacks.js';
 import { machine, PLACES } from './machines.js';
 import { STORY_DRAWS } from './drawbridges.js';
 import { steps, clear, J, handOver, hasTrade } from './workorder.js';
+import { LINES, PAIRS, CARDS } from './wrenchberglines.js';
 
 const HERE = MAP_ID === 'wheelhouse';
 const kept = new Map();
@@ -252,7 +253,7 @@ const MOVES = !HERE ? [] : [
     ask: { id: 'pedals', goal: 'Ask Wrenchberg Cycles about the other pedals', pay: 5,
       say: `Forty crates of pedals. All left ones. The right ones were on the other boat, and I've not seen the other boat since we both set off. Would you take one up to Wrenchberg Cycles, and see if they've heard anything? Break it to them gently.`,
       steps: [{ where: spot(-324.5, 45, 0, 8), r: 6, label: 'show them a left pedal', who: 'Wrenchberg Cycles', head: 'A long silence', say: `They look at the pedal. They look at each other. Somebody goes and opens the back room, and it is forty crates high. “We thought it was us,” they say. “We thought we'd ordered wrong. We've not liked to mention it.”` }, back('cass', 'tell Cass where the right ones are', `All this time! And I've been going round and round the island feeling lopsided. Well, that's that. Now I've nothing to deliver. Listen to that. It's lovely, isn't it, nothing.`)] } },
-  { order: 'works', who: 'tomo', spot: ground(-300, -196, 0, 16), line: 'Tomo has been in and out of the ironworks with a tape measure.', leaves: 'tubes', litter: [['can', 1.6, -0.7]],
+  { order: 'works', who: 'tomo', spot: beside(spot(-320, -186, 0, 12), 'tomo', 3.5, 13), line: 'Tomo has been in and out of the ironworks with a tape measure.', leaves: 'tubes', litter: [['can', 1.6, -0.7]],
     ask: { id: 'tubes', goal: 'Carry the first tubes to the frame shop', pay: 5,
       say: `Eight tubes. Made here. I've been buying them from a catalogue, with pictures! Ferris has them by the door. Carry them to the shop for me? I'd do it, but I'd stop to look at them.`,
       steps: [{ where: WORKS, r: 6, label: 'pick up the tubes', job: J(3, 'Tying the tubes on', 'hand') }, { where: spot(-318, -217, 0, 10), r: 6, label: 'put the tubes down, gently', who: 'Tomo', head: 'For a frame of your own', say: `Tap one. Go on. That's a bicycle, that note. You should have this, it's Ferris's second best. When you want to build one, the drawing board's on the wall in there. Draw what you like. People draw what they need, mostly.`, then: (s, ev) => handOver(s, 'welder', ev) }] } },
@@ -315,7 +316,7 @@ const HOURS = {
     places: [{ id: 'cass', needs: 'swing', when: evening, spot: visit('swing', 2.6), say: [`Cass is teaching me knots. I've learned one, and I can't get out of it.`] },
       { id: 'dry', when: wet, spot: close(() => spot(-440, 34, 0, 10)(), 2.4), say: [`Post keeps. That's the thing about paper, it's only in a hurry if you are.`] }] },
   cass: { home: [`She's got a new noise. It's not a bad noise. I've been trying to work out what it goes with.`, `They asked would I take the crates away again. I said, away where? They're having them as seats.`],
-    places: [{ id: 'bar', needs: 'spring', when: evening, spot: visit('spring', 8.4), say: [`I've been ashore two hours and the ground's still not going anywhere. It takes some getting used to.`] }] },
+    places: [{ id: 'bar', needs: 'spring', when: h => h >= 19 && h < 23, spot: visit('spring', 8.4), say: [`I've been ashore two hours and the ground's still not going anywhere. It takes some getting used to.`] }] },
   odile: { home: [`I've been in. I'm going in again. I'm just letting it think I've finished.`, `The last train waits for me now. I didn't ask. It just doesn't go until I've found my other shoe.`],
     places: [{ id: 'noodles', when: (h, rain) => rain || evening(h), spot: close(() => spot(-455, 34, 0, 10)(), 2.4), say: [`I came to the noodles, for once. It seemed only fair.`, `Rained off. You can't swim in the rain, you'd get wet all over.`] }] },
   oona: { home: [`Same time twice. To the tenth. I'm quite upset.`, `I went down slowly today to see what I'd been missing. There's a bench.`],
@@ -369,7 +370,23 @@ const HINTS = {
   bram: ['swing', `Nothing's come out of the south river in years. The bridge there won't turn. I keep a list of boats I've not seen. It's alphabetical.`, `Pudding came past. I wrote her down. First new name in the book in years.`],
 };
 
+// Each order's card on the wall, its sentence in the day book and Murph's title (wrenchberglines.js); and where its page of the logbook is, once the thing works.
+const LEAF = { gondola: top('Lake Gondola'), spring: SPRING, mill: MILL, meadow: under('Meadow Chair'), canal: () => barriers('canal')()[0], swing: () => barriers('swing')()[0], works: WORKS_BACK, farm: PUMP, metro: CENTRAL,
+  north: foot('North Gondola', 'gear'), lantern: under('Lantern Chair'), maple: foot('Maple Chair'), sides: foot('East Chair'), summit: top('Summit Chair'), light: LAMP };
+for (const o of ORDERS) { const { look, ...card } = CARDS[o.id]; Object.assign(o, card, { leaf: { where: LEAF[o.id], label: look } }); }
+
+// Two people talking, when a repair or their hours have put them together: where, or null (PAIRS has what they say).
+const at = (s, id) => s.work.now?.[id], home = (s, order) => { const q = s.work.came?.[order]; return q && { x: q[0], z: q[1] }; };
+const here = (s, id, place) => { const n = at(s, id); return n?.id === place ? { x: n.at[0], z: n.at[1] } : null; };
+const TOGETHER = {
+  picnic: s => !at(s, 'edie') && home(s, 'gondola'), yard: s => !at(s, 'ferris') && !at(s, 'tomo') && home(s, 'works'),
+  peach: s => !at(s, 'posy') && here(s, 'maud', 'posy'), again: s => !at(s, 'oona') && here(s, 'tomo', 'oona'), loaf: s => !at(s, 'anselm') && here(s, 'greta', 'anselm'),
+  watch: s => !at(s, 'bram') && here(s, 'anselm', 'bram'), nine: s => !at(s, 'ambrose') && here(s, 'edie', 'lanterns'), knot: s => !at(s, 'cass') && here(s, 'hugo', 'cass'), league: s => at(s, 'kip')?.id === 'bar' && here(s, 'fitz', 'bar'),
+};
+
 export const THE_TECH = {
+  lines: LINES, counters: { 0: 'Norma', [world.WORKSHOPS.findIndex(w => w.kind === 'shop')]: 'Clive' }, pairs: PAIRS.map(p => ({ ...p, at: s => TOGETHER[p.id](s) })),
+  murph: `You came by train. I came by train. Same train? Different train. Think about it. Here.`,
   hours: HOURS, hints: HINTS, small: SMALL,
   map: 'wheelhouse', n: 2, pages: 9, name: 'The Tech', who: wen, orders: ORDERS, moves: MOVES, cast: CAST,
   lifts: { 'Lake Gondola': 'gondola', 'North Gondola': 'north', 'Meadow Chair': 'meadow', 'Maple Chair': 'maple', 'Lantern Chair': 'lantern', 'West Chair': 'sides', 'East Chair': 'sides', 'Summit Chair': 'summit' },

@@ -5594,10 +5594,8 @@ if (MAP_ID === 'tutorial') {
   // The logbook's pages, found one at a time in the things mended; an order nobody lists (the drawbridge's, in its drawer) can be come across and done; Murph gets round to every theory; and
   // there is always something new to say.
   if (typeof ends[0][1] === 'object') {
-    const s = structuredClone(ends[0][1]), far = { x: 9999, z: 9999 }, tick = at => S.tick(s, at, { km: 0 }, {}, true, false), got = [];
-    expect(orders.every(o => R.orderBook(s).find(b => b.id === o.id).page === null), 'a page of the logbook is read before it is found');
-    for (const o of orders) { const w = o.leaf.where(), q = R.spotAt(s, w.x, w.z); expect(q?.find && R.act(s, q).some(e => e.kind === 'leaf' && e.text), `the page about ${o.name.toLowerCase()} can not be found`); }
-    expect(R.orderBook(s).every(o => o.page), 'a page found is not in the order book');
+    const s = structuredClone(ends[0][1]);
+    theirPages(R, s, orders);
     for (const f of C.finds) { const w = f.where(), q = R.spotAt(s, w.x, w.z); expect(q?.find?.id === f.id, `${f.label}: not to be got at`); if (q) R.act(s, q); }
     const extra = C.orders.filter(o => o.extra);
     for (const o of extra) {
@@ -5605,11 +5603,8 @@ if (MAP_ID === 'tutorial') {
       for (let n = 0; n < 6 && !s.work.done.includes(o.id); n++) { const to = o.where(s, R.partOf(s, o.id)), q = R.spotAt(s, to.x, to.z); if (q) R.act(s, q); }
       expect(s.work.done.includes(o.id), `${o.name} can not be finished`);
     }
-    for (let n = 0; n < 40; n++) { tick(far); if (R.murph(s)) got.push(R.murphSays(s)); }
-    expect(got.length === C.orders.length && new Set(got).size === got.length, `Murph tells ${got.length} theories of ${C.orders.length}`);
-    s.settings = { daynight: true }; s.clock = 9; s.day = { k: 1 };
-    for (const who of Object.keys(C.lines)) { const said = Array.from({ length: 12 }, () => R.chat(s, who)); expect(said.every((l, i) => l && l !== said[i - 1]), `${who} repeats a line, or runs out`); }
-    console.log(`First Day: ${orders.length} pages found, ${got.length} theories of Murph's heard, ${C.finds.length} other finds, ${extra.length} orders nobody lists.`);
+    const got = theirWords(R, s, S);
+    console.log(`First Day: ${orders.length} pages found, ${got} theories of Murph's heard, ${C.finds.length} other finds, ${extra.length} orders nobody lists.`);
   }
   const s = ends[0][1], away = { x: 9999, z: 9999 }, tick = at => S.tick(s, at, { km: 0 }, {}, true, false), asked = [];
   if (typeof s === 'object') {
@@ -5642,13 +5637,33 @@ if (MAP_ID === 'tutorial') {
   }
 }
 
+// The logbook's pages, each found in the thing it is about once that works and not before, on a finished save.
+function theirPages(R, s, orders) {
+  expect(orders.every(o => R.orderBook(s).find(b => b.id === o.id).page === null), 'a page of the logbook is read before it is found');
+  for (const o of orders) { const w = o.leaf.where(), q = R.spotAt(s, w.x, w.z); expect(o.wall && q?.find && R.act(s, q).some(e => e.kind === 'leaf' && e.text), `the page about ${o.name.toLowerCase()} can not be found, or its card is short of words`); }
+  expect(R.orderBook(s).every(o => o.page), 'a page found is not in the order book');
+}
+// What they say, on a finished save: Murph gets round to every theory, and everyone always has something new to say, however their lines are reached.
+function theirWords(R, s, S) {
+  const C = R.CHAPTER, got = [], ids = C.orders.map(o => o.id), far = { x: 9999, z: 9999 };
+  for (let n = 0; n < 3 * ids.length; n++) { S.tick(s, far, { km: 0 }, {}, true, false); if (R.murph(s)) got.push(R.murphSays(s)); }
+  expect(got.length === ids.length && new Set(got).size === got.length, `Murph tells ${got.length} theories of ${ids.length}`);
+  s.settings = { daynight: true }; s.clock = 9; s.day = { k: 1 };
+  for (const [who, L] of Object.entries(C.lines)) {
+    const said = Array.from({ length: 12 }, () => R.chat(s, who)), about = [...(L.hint ? [L.hint[0]] : []), ...(L.after ?? []).map(q => q[0]), ...Object.keys(L.before ?? {})].find(id => !ids.includes(id));
+    expect(said.every((l, i) => l && l !== said[i - 1]), `${who} repeats a line, or runs out`);
+    expect(!about, `${who} talks about ${about}, which is no order`);
+  }
+  return got.length;
+}
+
 // Their hours: at every time of day, dry and wet, each is somewhere clear and not on top of another, with something to say; and the small things are where you can get at them.
 async function theirHours(R, s, away) {
   const { locals } = await import('./src/locals.js'), { PEOPLE } = await import('./src/people.js'), { anglers } = await import('./src/fishing.js');
-  const seen = new Set(), C = R.CHAPTER;
+  const seen = new Set(), heard = new Set(), C = R.CHAPTER;
   for (const [who, [id, open, done]] of Object.entries(C.hints ?? {})) expect(C.moves.some(m => m.who === who && m.order !== id) && C.orders.some(o => o.id === id) && open && done, `${who}'s word about ${id} is about nothing, or their own`);
   s.settings = { daynight: true }; s.year ??= 3;
-  for (const wet of [false, true]) for (const hour of [2, 7, 12, 18.5]) {
+  for (const wet of [false, true]) for (const hour of [2, 7, 12, 18.5, 21]) {
     s.clock = hour; s.weather = { raining: wet }; s.day = { k: hour + (wet ? 100 : 0) };
     R.tick(s, away); R.tick(s, away);
     const all = C.moves.map(m => PEOPLE.find(q => q.id === m.who) ?? anglers().find(a => a.name === m.who) ?? locals().find(a => a.id === m.who)), when = `at ${hour}:00${wet ? ' in the rain' : ''}`;
@@ -5660,7 +5675,13 @@ async function theirHours(R, s, away) {
       expect(more === null || (hint && hint.includes(more, 1) && R.remark(s, p) === null), `${p.name} has nothing new to say ${when}, or says it twice`);
       seen.add(m.who + now);
     }
+    for (const q of C.pairs) {          // two people overheard are both there (Dot always is, at the café's table: dominoTable.js)
+      const w = q.at(s), off = w && q.who.split(' and ').find(n => n !== 'Dot' && ![...PEOPLE, ...anglers(), ...locals()].some(p => (p.who ?? p.name) === n && Math.hypot(p.x - w.x, p.z - w.z) < 12));
+      expect(!off, `${off} is overheard ${when} and is not there`);
+      if (w) heard.add(q.id);
+    }
   }
+  for (const q of C.pairs) expect(heard.has(q.id), `${q.who} are never where they can be overheard`);
   for (const q of C.small) {
     const t = R.smalls().find(k => k.id === q.id)?.at, n = t && R.smallAt(s, t.x, t.z);
     expect(n, `nowhere to ${q.label}`);
@@ -5716,6 +5737,7 @@ if (MAP_ID === 'wheelhouse') {
   const s0 = fresh(); R.begin(s0);
   const still = MACHINES.filter(m => !R.machineWorks(s0, m.id)).map(m => m.id);
   expect(world.LIFTS.every(l => R.liftStopped(s0, l)) && ['river-mill', 'brewery', 'ironworks', 'weed-farm', 'lighthouse'].every(id => still.includes(id)), `stopped at the start: ${still.join(', ')}`);
+  if (typeof ends[2] === 'object') { const s = structuredClone(ends[2]); theirPages(R, s, orders); console.log(`The Tech: ${orders.length} pages found, ${theirWords(R, s, S)} theories of Murph's heard, ${Object.keys(C.lines).length} people with something to say.`); }
   const s = ends[2], away = { x: 9999, z: 9999 }, tick = at => S.tick(s, at, { km: 0 }, {}, true, false), asked = [];
   if (typeof s === 'object') {
     expect(MACHINES.every(m => R.machineWorks(s, m.id)), 'something is still stopped at the end');
@@ -5765,7 +5787,7 @@ if (MAP_ID === 'fourwinds') {
     expect(!R.begin(s) && !s.work && running(s), `a save with ${why} is put on the third chapter, or finds something stopped`);
     if (s.early) { s.story = { id: 'x' }; s.chapter = 3; expect(R.begin(s), 'come early, the third chapter never begins'); }
   }
-  for (const [what, names, all] of [['lifts', C.lifts, world.LIFTS], ['lifts', C.middle, world.LIFTS], ['railways', C.lines, RAIL.lines]]) for (const [n, id] of Object.entries(names)) expect(all.some(l => l.name === n) && orders.some(o => o.id === id), `no such ${what}, or order: ${n}, ${id}`);
+  for (const [what, names, all] of [['lifts', C.lifts, world.LIFTS], ['lifts', C.middle, world.LIFTS], ['railways', C.rails, RAIL.lines]]) for (const [n, id] of Object.entries(names)) expect(all.some(l => l.name === n) && orders.some(o => o.id === id), `no such ${what}, or order: ${n}, ${id}`);
   expect(world.BUILDINGS.some(b => b.x === C.tower[0] && b.z === C.tower[1]), 'the clock tower has gone');
   const bad = new Set(), wet = q => blocked(q.x, q.z) || ['water', 'ice'].includes(surfaceAt(q.x, q.z)), far = q => world.nearestPath(q.x, q.z)[0] > 55;
   const play = pick => {
@@ -5804,9 +5826,11 @@ if (MAP_ID === 'fourwinds') {
   expect(!stuck, `the third chapter: ${stuck}`);
   expect(!bad.size, `the third chapter's places: ${[...bad].join('; ')}`);
   const s0 = fresh(); R.begin(s0);
-  expect(Object.keys(C.lifts).every(n => R.liftStopped(s0, { name: n })) && Object.keys(C.middle).every(n => R.middleShut(s0, { name: n })) && Object.keys(C.lines).every(n => R.lineStopped(s0, { name: n })), 'something runs before it is mended');
+  expect(Object.keys(C.lifts).every(n => R.liftStopped(s0, { name: n })) && Object.keys(C.middle).every(n => R.middleShut(s0, { name: n })) && Object.keys(C.rails).every(n => R.lineStopped(s0, { name: n })), 'something runs before it is mended');
   reset();
-  const s = play(runs[2]), away = { x: 9999, z: 9999 }, tick = at => S.tick(s, at, { km: 0 }, {}, true, false), asked = [];
+  const s = play(runs[2]);
+  if (typeof s === 'object') { const t = structuredClone(s); theirPages(R, t, orders); console.log(`The Clock: ${orders.length} pages found, ${theirWords(R, t, S)} theories of Murph's heard, ${Object.keys(C.lines).length} people with something to say.`); }
+  const away = { x: 9999, z: 9999 }, tick = at => S.tick(s, at, { km: 0 }, {}, true, false), asked = [];
   if (typeof s === 'object') {
     expect(running(s), 'something is still stopped at the end');
     for (const q of C.stops) { const w = q.where(), t = w && R.stopNear(s, w.x, w.z); expect(t && !wet(w) && F.treat(t) && F.stopOffer(s, t), `${q.n} has nothing to give`); }
