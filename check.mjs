@@ -5422,6 +5422,7 @@ if (MAP_ID === 'tutorial') {
 async function theirHours(R, s, away) {
   const { PEOPLE } = await import('./src/people.js'), { anglers } = await import('./src/fishing.js');
   const seen = new Set(), C = R.CHAPTER;
+  for (const [who, [id, open, done]] of Object.entries(C.hints ?? {})) expect(C.moves.some(m => m.who === who && m.order !== id) && C.orders.some(o => o.id === id) && open && done, `${who}'s word about ${id} is about nothing, or their own`);
   s.settings = { daynight: true }; s.year ??= 3;
   for (const wet of [false, true]) for (const hour of [2, 7, 12, 18.5]) {
     s.clock = hour; s.weather = { raining: wet }; s.day = { k: hour + (wet ? 100 : 0) };
@@ -5431,7 +5432,8 @@ async function theirHours(R, s, away) {
       const p = all[k], want = R.placeFor(s, m)?.id ?? 'home', now = s.work.now?.[m.who]?.id ?? 'home', near = all.find((q, i) => i > k && Math.hypot(q.x - p.x, q.z - p.z) < 1.1);
       expect(want === now && !blocked(p.x, p.z) && surfaceAt(p.x, p.z) !== 'water', `${p.name} can not get to "${want}" ${when}`);
       expect(!near, `${p.name} stands on ${near?.name} ${when}`);
-      expect(R.remark(s, p) && !R.remark(s, p), `${p.name} has nothing new to say ${when}, or says it twice`);
+      const more = R.remark(s, p) && R.remark(s, p), hint = C.hints?.[m.who];   // the day's line, then once their word about somebody else's order
+      expect(more === null || (hint && hint.includes(more, 1) && R.remark(s, p) === null), `${p.name} has nothing new to say ${when}, or says it twice`);
       seen.add(m.who + now);
     }
   }

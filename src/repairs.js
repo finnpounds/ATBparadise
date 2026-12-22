@@ -242,9 +242,16 @@ export function remark(s, p) {
     return n === 1 ? p.about : null;
   }
   const now = s.work.now?.[m.who]?.id, say = now ? H.places.find(q => q.id === now)?.say : H.home, key = `${m.who}:${now ?? 'home'}`, was = (s.work.spoke ??= {})[key], k = s.day?.k ?? 0;
-  if (!say?.length || was?.[1] === k) return null;
+  if (!say?.length || was?.[1] === k) return pointer(s, m.who);
   s.work.spoke[key] = [(was?.[0] ?? -1) + 1, k];
   return say[s.work.spoke[key][0] % say.length];
+}
+// And then, once each, a word about somebody else's order (a chapter's `hints`: { who: [order, not done yet, done already] }).
+function pointer(s, who) {
+  const [id, open, done] = CHAPTER.hints?.[who] ?? [], k = !id ? null : s.work.done.includes(id) ? 'done' : isOpen(s, id) ? 'open' : null, key = `${who}:hint:${k}`;
+  if (!k || s.work.spoke[key]) return null;
+  s.work.spoke[key] = 1;
+  return k === 'done' ? done : open;
 }
 // Small things to do that nobody asks for (a chapter's `small`), there in every game on its island. smalls(): each with its place, for
 // repairMesh.js too; worked out on first asking, once the benches, bridges and level ground are laid.
