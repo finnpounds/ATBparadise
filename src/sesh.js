@@ -10,6 +10,7 @@
 // the rider's save, since the riders are the same on every map): hanging out, things given and taken, joints passed and matches
 // shot all count, and each level opens more: they hand things round unasked, turn up at your fire, and the named seven each hand
 // over something of their own once you're best mates.
+import { MAP_ID } from './maps.js';
 import { BEERS, SMOKES, SNACKS, HOUSE_BEER, HOUSE_SMOKE, VAPES, STRAINS, JOINT_G, SPLIFF_G, kinds, takeOne, addBeer, addSmoke, addTo, pantry, addWeed } from './snacks.js';
 
 // beer, smoke, snack: their favourite of each (an id in snacks.js), or null for one who doesn't drink or smoke. weed: they smoke it;
@@ -201,6 +202,8 @@ export function talk(state, r, i = 0, now = {}) {
   if (now.fire) out.push(...FIRE_SAYS);
   if (now.night) out.push('Look up. You never see that many stars from the road.', 'I like the ride home in the dark. Just you and the lamp.');
   if (now.rain) out.push("It's only water. That's what I keep telling myself.");
+  // The big island was called Four Winds until it was The Big Ring; the name lives on as its weather (Finn, 2026-12-22).
+  if (MAP_ID === 'fourwinds') out.push(now.rain ? "That's the four winds arguing over whose rain it is." : 'Snow off the north, sand off the south, blossom off the east, salt off the west. The four winds, we call them. They all meet in the square.');
   if (km >= 20) out.push(`${km} km on that bike of yours? It shows, in a good way.`);
   if (l >= FRIEND) out.push(...(P.friend ?? []), 'Good to see you again. Pull in close.');
   out.sort(() => Math.random() - 0.5);
