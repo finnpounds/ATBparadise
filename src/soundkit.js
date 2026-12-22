@@ -138,22 +138,6 @@ export function crunch(kind, sr, seed) {
   return normalise(x);
 }
 
-// ---- Rolling loops: tyres on hard ground, where no recording does it ----
-// Pavement: a broad, soft roar from the tread meeting the aggregate, with a very fine crackle in it.
-// Slickrock: a little coarser and brighter, with sand in it.
-export function rollLoop(kind, sr, seed = 7) {
-  const r = seeded(seed), len = 2, fade = 0.15, n = Math.ceil((len + fade) * sr), x = new Float32Array(n);
-  for (let i = 0; i < n; i++) x[i] = r.noise();
-  if (kind === 'rock') { biquad(x, 'bp', 1400, 0.5, sr); biquad(x, 'lp', 3500, 0.7, sr); }
-  else { biquad(x, 'lp', 900, 0.6, sr); biquad(x, 'hp', 120, 0.7, sr); biquad(x, 'lp', 1400, 0.7, sr); }
-  // The road's surface is never even: a slow swell (patches of rougher tarmac) and the odd seam.
-  for (let i = 0, g = 0; i < n; i++) { if (!(i % 512)) g = 0.75 + 0.25 * Math.sin(TAU * i / sr * 0.9) * Math.sin(TAU * i / sr * 0.37 + 1); x[i] *= g; }
-  normalise(x, 0.7);
-  const ticks = kind === 'rock' ? 260 : 120;
-  for (let k = 0; k < ticks * (len + fade); k++) hit(x, Math.floor(r() * (n - 400)), r.range(kind === 'rock' ? 2500 : 1800, kind === 'rock' ? 8000 : 5000), 3, 0.004, r.range(0.05, 0.25), sr, r);
-  return normalise(seamless(x, len, sr));
-}
-
 // ---- Skids ----
 // loose: the locked tyre ploughs dirt and gravel: a dense spray of small impacts over a low, tearing rumble
 // that stutters as the tyre grabs and lets go. hard: rubber on pavement or rock: a harsh, buzzy scrub
