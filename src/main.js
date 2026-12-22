@@ -574,7 +574,7 @@ const roadGap = gapTo(['road', 'gravel']);
 // A trail's edge (Finn, 2026-12-21: "the trails just like have like nicer, kind of clearer boundaries"): the grass or leaf litter
 // in the first metre beside a dirt or rock trail is drawn as a darker, trodden lip, the line real singletrack wears at its sides.
 const trailGap = gapTo(['dirt', 'rock', 'mud']);
-// The far land's ground at (x, z) (farland.js), as makeTile colours it but by what lies round about, so a trail or a road is not a
+// The far land's ground at (x, z) (farland.js), as tileSteps colours it but by what lies round about, so a trail or a road is not a
 // dot of its own there.
 const farTint = new THREE.Color(), NARROW = new Set(['dirt', 'mud', 'gravel', 'road']);
 function landTint(x, z, y, out) {
