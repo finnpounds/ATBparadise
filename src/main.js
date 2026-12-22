@@ -114,6 +114,8 @@ import { createSwimHoles } from './swimMesh.js';
 import { thermalSun } from './flight.js';
 import { drawLift, createLiftRide, LIFT_SPEED } from './lifts.js';
 import { fitLifts } from './liftlines.js';
+import { layMetro } from './metro.js';
+import { layMachines } from './machines.js';
 import { layRail, RAIL, HOUSE } from './railway.js';
 import { golfKeep, paintKeep, bigKeep } from './golfkeep.js';
 import { layField, layBig, FIELDS, PAINT, toWorld } from './paintball.js';
@@ -151,6 +153,8 @@ repairs.begin(state);    // a brand new game on Starling Island is on the story'
 layCrossings(repairs.fixed(state, 'bridge') ? null : BRIDGE);          // then the bridges over the gaps, whole and broken: a rope bridge, a log, a trestle (crossings.js)
 fitLifts();              // and on the finished ground, each lift's towers are fitted to it so no cable, chair or hung bike goes through a hill (liftlines.js)
 world.sprintsOffLifts();  // and a sprint that started in a lift's station starts just down its trail instead
+layMetro();              // Wrenchberg's underground: its stations' ways down, and its lines (metro.js)
+layMachines();           // and what can be stopped and mended there, with the places to work at (machines.js)
 
 await stage(0.72, 'Building the town');
 

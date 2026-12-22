@@ -5001,6 +5001,43 @@ if (world.LIFTS.length) {
   if (moved.length) console.log(`  sprint starts moved out of lift stations: ${moved.map(m => `${m.name} ${m.cut.toFixed(0)} m`).join(', ')}`);
 }
 
+// The metro and the machines (metro.js, machines.js): on Wrenchberg every station has a way down you can stand at, each line runs
+// under the land with ground over it and over the trails with room under it; every machine has all its places to work at, each dry and
+// clear of anything solid; nothing that was there moves for them, and what is stopped is stopped till it is mended.
+{
+  const { layMetro, METRO, legs, along, open } = await import('./src/metro.js'), M = await import('./src/machines.js');
+  const keep = () => JSON.stringify([world.STASHES, world.CAPS, world.SIGHTS, world.PATHS.length, world.BUILDINGS, world.PLATES, world.ROCKS]), had = keep();
+  layMetro(); M.layMachines();
+  expect(keep() === had, 'the metro or the machines moved something');
+  if (MAP_ID !== 'wheelhouse') expect(!METRO.stations.length && !M.MACHINES.length && M.works('anything'), 'a metro or a machine on another island');
+  else {
+    expect(METRO.stations.length === 5 && METRO.lines.length === 4, `${METRO.stations.length} metro stations and ${METRO.lines.length} lines`);
+    for (const s of METRO.stations) expect(!world.walkBlocked(...s.stand, height(...s.stand)) && surfaceAt(...s.stand) !== 'water', `${s.name} metro station: nowhere to stand at its stairs`);
+    for (const l of METRO.lines) {
+      l.pts.forEach((p, i) => {
+        const where = `${l.name}, ${p.s.toFixed(0)} m out`, [d, q] = world.nearestPath(p.x, p.z);
+        if (p.kind !== 'open') expect(p.wet || p.ground - p.y > 5, `${where}: only ${(p.ground - p.y).toFixed(1)} m under the ground`);
+        else if (d < q.half + 2) expect(p.y - p.ground > 4.5 || p.y < p.ground, `${where}: ${(p.y - p.ground).toFixed(1)} m over ${q.name}`);
+        if (i) expect(Math.abs(p.y - l.pts[i - 1].y) / (p.s - l.pts[i - 1].s) < 0.08, `${where}: too steep for a train`);
+      });
+      for (let s = 1; s <= l.len; s++) { const a = along(l, s - 1), b = along(l, s); expect(Math.abs(Math.atan2(Math.sin(a.heading - b.heading), Math.cos(a.heading - b.heading))) < 0.05, `${l.name}: a kink ${s} m out`); }
+    }
+    for (const a of METRO.stations) for (const b of METRO.stations) if (a !== b) expect(legs(a.id, b.id).length === (a.id === 'central' || b.id === 'central' ? 1 : 2), `${a.name} to ${b.name}: no way`);
+    const has = { lift: ['breaker', 'gear', 'tower', 'top', 'after'], mill: ['gear', 'vane', 'after'], station: ['door', 'breaker', 'after'], clock: ['door', 'gear', 'after'], brewery: ['door', 'chain', 'pump', 'after'], ironworks: ['door', 'bellows', 'hammer', 'after'], farm: ['door', 'pump', 'after'], lighthouse: ['door', 'lamp', 'after'] };
+    for (const m of [...M.MACHINES, { id: 'the town', kind: 'town', spots: M.PLACES }]) for (const k of has[m.kind] ?? ['orders', 'hardware']) {
+      const s = m.spots[k];
+      expect(s && surfaceAt(...s.at) !== 'water' && !world.walkBlocked(...s.at, height(...s.at)), `${m.id}: nowhere to stand for its ${k}`);
+    }
+    expect(M.MACHINES.length === 22 && new Set(M.MACHINES.map(m => m.id)).size === 22, `${M.MACHINES.length} machines`);
+    const lift = world.LIFTS[0], mill = world.SIGHTS.find(s => s.k === 'mill');
+    M.ask(id => id !== M.liftId(lift) && id !== M.millId(mill) && !/station/.test(id));
+    expect(!M.liftWorks(lift) && M.liftWorks(world.LIFTS[1]) && !M.millWorks(mill) && !open('central', M.works), 'a stopped machine runs');
+    M.ask(null);
+    expect(M.liftWorks(lift) && M.millWorks(mill) && open('central', M.works), 'a mended machine stands still');
+    console.log(`Metro: ${METRO.lines.map(l => `${l.name} ${l.len.toFixed(0)} m`).join(', ')}; ${METRO.lines[3].pts.filter(p => p.kind === 'open').length * 4} m in the open. ${M.MACHINES.length} machines to mend, ${M.MACHINES.reduce((n, m) => n + Object.keys(m.spots).length, 0)} places to work at.`);
+  }
+}
+
 // On foot (footwork.js): the walk, the jog, the run and the jump on the flat, then real walking on this map: along its trails, up
 // onto its rocks and logs, straight at trunks and walls, and the camera behind you kept out of the ground and out of buildings.
 {
