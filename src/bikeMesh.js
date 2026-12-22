@@ -571,30 +571,13 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
   }
 
   // The light: on the bar beside the stem, or a dynamo lamp on the fork crown with its bottle dynamo
-  // against the tyre. Battery lights of style 'bottle' strap their pack under the top tube. Headlamps go on the rider (below).
+  // against the tyre. No battery is drawn on the frame (Finn). Headlamps go on the rider (below).
   const light = parts.light;
   if (light.mount === 'bar') fit('light', steer, lamp(light, mat), clamp.clone().add(v(0.06, 0, 0)));
   if (light.mount === 'crown') {
     fit('light', steer, lamp(light, mat), rel(crown).add(v(0, -0.01, 0.018)));
     const top = rel(crown).add(bladeSide(-1)), tip = rel(front).add(bladeSide(-1));
     fit('light', steer, bottleDynamo(light, mat), top.lerp(tip, 0.4).add(v(-0.02, 0, 0.012)));
-  }
-  if (light.style === 'bottle') {
-    // The 90s NiteRider pack: a small NiMH brick in a nylon pouch, strapped with velcro under the top tube behind
-    // the head tube (Finn: no big battery on the down tube). About 15 x 8 x 4 cm.
-    const g = part('light', bike), m = mat(BLACK), strap = mat(0x2a2a2c);
-    const p0 = onTop(0.9), p1 = onTop(0.7);
-    const d = p1.clone().sub(p0).normalize(), down = v(0, d.z, -d.y); if (down.y > 0) down.negate();
-    const mid = p0.clone().lerp(p1, 0.5).addScaledVector(down, 0.016 * k + 0.029);
-    const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(v(1, 0, 0), down.clone().negate(), d));
-    const pack = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.06, 0.14), m);
-    pack.position.copy(mid); pack.quaternion.copy(q); g.add(pack);
-    for (const t of [-0.045, 0.045]) {                                                              // two velcro straps round the tube
-      const st = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.06 + 0.016 * k + 0.03, 0.02), strap);
-      st.position.copy(mid).addScaledVector(d, t).addScaledVector(down, -0.012); st.quaternion.copy(q); g.add(st);
-    }
-    const plug = mid.clone().addScaledVector(d, -0.07);
-    tube(g, m, 0.003, plug, clamp.clone().add(pivot).add(v(0.06, 0.03, 0)), 5);                     // its cord up to the lamp
   }
 
   // The bell, on the bar just right of the stem (a light sits on the left).
@@ -679,9 +662,10 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
   let fdAnchor = null;                     // the front derailleur's cable bolt, for the cables below
   if (parts.frontMech.id !== 'none') {
     const at = v(cx + 0.002, bb.y + ringR + 0.012, bb.z - 0.012), up = (at.y + 0.03 - bb.y) / seatDir.y;
-    fdAnchor = at.clone().add(v(-0.012, 0.018, 0.006));
+    const fdOut = {};
     const onTube = bb.clone().addScaledVector(seatDir, up);
-    fit('frontMech', bike, frontMech(parts.frontMech, mat, { clamp: onTube.sub(at), seatDir, seatR: 0.016 * k, tilt: Math.asin(0.012 / ringR) }), at);
+    fit('frontMech', bike, frontMech(parts.frontMech, mat, { clamp: onTube.sub(at), seatDir, seatR: 0.016 * k, tilt: Math.asin(0.012 / ringR), out: fdOut, words: !lite }), at);
+    fdAnchor = at.clone().add(fdOut.anchor);
   }
 
   // Brakes: a pair of arms on posts brazed to the fork blades and the seat stays. Blade and stay both run straight out from
@@ -715,8 +699,9 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
   const stayAt = rb / stayTop.distanceTo(rear), bossR = onSS(1, stayAt).x - 0.004;
   const qf = basis(uF, fwd, false), qr = basis(stayUp, aft, true);
   // The front straddle yoke sits low over the tyre and forward of the crown, under the hanger; the rear one stands up the stays.
-  // The Straddle height setting moves both yokes up or down, never below the arms' tips (partMesh brakeSet: 50 mm wide, 82 low).
-  const tipY = CANTI_WIDE(brakes) ? 0.05 : 0.082, straddle = y => Math.max(tipY + 0.01, y + (parts.fit.straddle ?? 0) / 1000);
+  // The Straddle height setting moves both yokes up or down, never below the arms' tips (partMesh brakeSet: 50 mm wide, 82 low)
+  // and never into the tyre, whose top is L.R from the axle where the posts are rb.
+  const tipY = CANTI_WIDE(brakes) ? 0.05 : 0.082, straddle = y => Math.max(tipY + 0.01, L.R - rb + 0.013, y + (parts.fit.straddle ?? 0) / 1000);
   const yokeF = v(0, straddle(CANTI_WIDE(brakes) ? 0.075 : 0.095), 0.025), yokeR = straddle(CANTI_WIDE(brakes) ? 0.11 : 0.12);
   let frontCaliper, rearCaliper;
   const capColour = parts.ferrules?.end ?? 0x9a9da3;   // the end caps on the wires' tails
@@ -725,10 +710,11 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
     const leg = rel(crown).sub(rel(front)).setX(0).normalize(), stay = stayTop.clone().sub(rear).setX(0).normalize();
     const cs = bb.clone().sub(rear).setX(0).normalize();
     const fd = turn(leg, 0.55), rd = look.caliper === 'chainstay' ? turn(cs, 0.55) : turn(stay, -0.4);   // flat mounts on the chain stay
-    fit('brakes', steer, discCaliper(brakes, mat, { R, dir: fd, cap: capColour }), rel(front).add(v(rotorF, 0, 0)));
-    fit('brakes', bike, discCaliper(brakes, mat, { R, dir: rd, cap: capColour }), rear.clone().add(v(rotorR, 0, 0)));
-    frontCaliper = rel(front).add(v(rotorF + 0.006, 0, 0)).addScaledVector(fd, R + 0.014);
-    rearCaliper = rear.clone().add(v(rotorR + 0.006, 0, 0)).addScaledVector(rd, R + 0.014);
+    const fo = {}, ro = {};                 // where the housing ends, on a caliper that says so
+    fit('brakes', steer, discCaliper(brakes, mat, { R, dir: fd, cap: capColour, out: fo }), rel(front).add(v(rotorF, 0, 0)));
+    fit('brakes', bike, discCaliper(brakes, mat, { R, dir: rd, cap: capColour, out: ro }), rear.clone().add(v(rotorR, 0, 0)));
+    frontCaliper = fo.stop ? fo.stop.add(rel(front)).add(v(rotorF, 0, 0)) : rel(front).add(v(rotorF + 0.006, 0, 0)).addScaledVector(fd, R + 0.014);
+    rearCaliper = ro.stop ? ro.stop.add(rear).add(v(rotorR, 0, 0)) : rear.clone().add(v(rotorR + 0.006, 0, 0)).addScaledVector(rd, R + 0.014);
   } else if (brakes.id !== 'none') {
     fit('brakes', steer, brakeSet(brakes, mat, { boss: bossF, face, cable: false, yoke: yokeF, stand: STAND, cap: capColour }), frontBrake).quaternion.copy(qf);
     const rb2 = fit('brakes', bike, brakeSet(brakes, mat, { boss: bossR, face, cable: false, yoke: v(0, yokeR, 0), stand: STAND, cap: capColour }), rearBrake);
@@ -756,7 +742,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
     // Runs are gathered and drawn at the end of this block (lay()), once those that cross have been laid against each other.
     const runs = [];
     const housing = (g, of, pts, ends = [true, true]) => {
-      const r = parts[of].beads ? 0.0032 : 0.0025, c = new THREE.CatmullRomCurve3(pts), n = Math.max(16, Math.ceil(c.getLength() * 120));
+      const r = parts[of].beads ? 0.0032 : 0.0025, c = new THREE.CatmullRomCurve3(pts), n = Math.max(16, Math.ceil(c.getLength() * (lite ? 120 : 220)));
       runs.push({ g, of, r, ends, pts: c.getSpacedPoints(n) });
     };
     // A ferrule over a housing end at `at` (out: the way out of the housing there): a sleeve a little fatter than the housing,
@@ -769,7 +755,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
     };
     const drawRun = ({ g, of, r, ends, pts }) => {
       const h = parts[of], curve = new THREE.CatmullRomCurve3(pts);
-      g.add(Object.assign(new THREE.Mesh(housingTube(h, curve, Math.max(28, Math.ceil(curve.getLength() * 60)), r), housingMat(h, mat)), { castShadow: true }));
+      g.add(Object.assign(new THREE.Mesh(housingTube(h, curve, Math.max(28, Math.ceil(curve.getLength() * (lite ? 60 : 130))), r), housingMat(h, mat)), { castShadow: true }));
       const t0 = curve.getTangentAt(0), t1 = curve.getTangentAt(1);
       if (ends[0]) capEnd(g, r, pts[0], t0.clone().negate());
       if (ends[1]) capEnd(g, r, pts.at(-1), t1);
@@ -912,12 +898,14 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
     // Gear cables.
     const rd = sh.id !== 'none' && parts.rearMech.id !== 'none' && parts.rearMech.kind !== 'tensioner' && shifterAt[-1];
     const fd = sh.id !== 'none' && sh.front && parts.frontMech.id !== 'none' && shifterAt[1] && fdAnchor;
-    const rdBarrel = upper.clone().add(v(-0.02, 0.059, 0.012)), rdIn = flat(v(0, 0.006, 0.018));   // the derailleur's barrel adjuster
+    // The derailleur's barrel adjuster faces backward, so the last piece of housing passes the axle and loops round behind it.
+    const rdBarrel = rd && upper.clone().add(rdOut.barrel), rdTurn = rd && [rear.clone().add(v(rdOut.barrel.x + kx - 0.006, 0.002, Math.min(-0.088, rdOut.barrel.z - 0.047))), rdBarrel.clone().addScaledVector(rdOut.into, 0.036).add(v(-0.002, 0.004, 0)), rdBarrel.clone().addScaledVector(rdOut.into, 0.014), rdBarrel];
+    const rdOver = rd && rear.clone().add(v(rdOut.barrel.x + kx - 0.008, 0.026, -0.03));   // over the axle's end
     const gs = part('shiftHousing', steer), gb = part('shiftHousing', bike);
     if (full) {
       if (rd) {                         // under the down tube, round the bottom bracket, under the drive-side chain stay
         const pts = fullRun(gs, 'shiftHousing', shifterAt[-1], -0.008, -1);
-        housing(gb, 'shiftHousing', [...pts, rdBarrel.clone().addScaledVector(rdIn, 0.06).add(v(-0.004, -0.02, 0)), rdBarrel.clone().addScaledVector(rdIn, 0.015), rdBarrel], [false, true]);
+        housing(gb, 'shiftHousing', [...pts, rdOver, ...rdTurn], [false, true]);
       }
       if (fd) {                         // under the down tube, then up the back of the seat tube to a bottom-pull derailleur
         const pts = fullRun(gs, 'shiftHousing', shifterAt[1], 0, null), stBack = perp(seatDir, v(0, 0, -1));
@@ -937,7 +925,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
         const a = stopOn(fr2, byStay(0.12), ssDown.clone().negate(), ssOut), b = stopOn(fr2, byStay(0.62), ssDown, ssOut);
         housing(gb, 'shiftHousing', [tt.exit, tt.exit.clone().addScaledVector(ttDir, -0.05).add(v(-0.02, 0, 0)), a.seat.clone().addScaledVector(ssDown, -0.05).add(v(-0.01, 0, 0)), a.seat]);
         bare(gb, a.exit, b.exit);
-        housing(gb, 'shiftHousing', [b.seat, b.seat.clone().addScaledVector(ssDown, 0.04).add(v(-0.008, 0, -0.03)), rdBarrel.clone().addScaledVector(rdIn, 0.05).add(v(-0.004, 0.01, 0)), rdBarrel.clone().addScaledVector(rdIn, 0.015), rdBarrel]);
+        housing(gb, 'shiftHousing', [b.seat, b.seat.clone().addScaledVector(ssDown, 0.04).add(v(-0.008, 0, -0.012)), ...rdTurn]);
       }
       if (fd) {
         // Top pull: the top tube, then a loop down to a stop on the front of the seat tube, then bare to the clamp.
@@ -973,7 +961,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
         guideOn(fr2, overCS(0.3), csDir, csUp);
         const st = stopOn(fr2, overCS(0.68), csDir.clone().negate(), csUp);
         bare(gb, g.clone().add(v(-0.012, 0, -0.012)), st.exit);
-        housing(gb, 'shiftHousing', [st.seat, st.seat.clone().addScaledVector(csDir, 0.05).add(v(-0.01, 0.03, 0)), rdBarrel.clone().addScaledVector(rdIn, 0.05).add(v(-0.004, 0.015, 0)), rdBarrel.clone().addScaledVector(rdIn, 0.015), rdBarrel]);
+        housing(gb, 'shiftHousing', [st.seat, st.seat.clone().addScaledVector(csDir, 0.045).add(v(-0.006, 0.008, 0)), rdOver, ...rdTurn]);
       }
       if (fd) {
         const g = toBB(1), stBack = perp(seatDir, v(0, 0, -1));
