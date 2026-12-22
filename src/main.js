@@ -90,6 +90,7 @@ import { bikeName, missing } from './garage.js';
 import { bikes as bikesFor } from './completes.js';
 import { heal, hidden, say as placeName, waiting } from './stand.js';
 import { runFor, plan } from './partsrun.js';
+import { housingSet } from './shopkeep.js';
 import { on as breakdownsOn, rideOn, landed, troubled, tubeless, fixes, fix, troubleName, TROUBLE, helps, help, NEEDS, kitOf } from './breakdowns.js';
 import { createRiders, replan, VENUES, groupRoute, ROSTER } from './riders.js';
 import { fromHash, decode, nameOf } from './share.js';
@@ -102,7 +103,7 @@ import { tick as awardsTick, did, summary as daySummary, today, STEPS as AWARD_S
 import { mark as markPage, rode, photographed, gathered, mended as markMended, came as markCame, pageNow, closePage, worth as pageWorth } from './daybook.js';
 import { createDayPage } from './daypage.js';
 import { createJobBook } from './jobbook.js';
-import { entry as jobEntry, finished } from './jobs.js';
+import { entry as jobEntry, finished, carryOn } from './jobs.js';
 import { createTrailWorkMesh } from './trailworkMesh.js';
 import { plantsFor } from './plants.js';
 import { flowersFor } from './flowers.js';
@@ -2270,7 +2271,7 @@ function missions(now = performance.now()) {
     const left = alleycat.stops.filter(i => !alleycat.got.includes(i)), i = left.length ? left[0] : 0;
     out.push({ id: 'alleycat', group: 'Racing now', title: 'The alleycat', note: left.length ? `${left.length} checkpoint${left.length > 1 ? 's' : ''} to go` : 'Back to the co-op', at: { x: world.WORKSHOPS[i].x, z: world.WORKSHOPS[i].z } });
   }
-  if (g) out.push({ id: 'story', group: 'Story', title: `${g.goal}${g.progress}`, note: [g.chapter, g.who && `with ${g.who}`].filter(Boolean).join(' · '), at: g.target, who: g.who, say: g.say });
+  if (g) out.push({ id: 'story', group: 'Story', title: `${g.goal}${g.progress}`, note: [g.chapter, g.who && `with ${g.who}`].filter(Boolean).join(' · '), at: g.target, who: g.who, say: g.say, repair: repairs.isOpen(state, g.id) ? g.id : undefined });
   if (!learning(state)) out.push(...repairs.missions(state));
   out.push(...sideQuests(state));
   for (const a of locals()) {              // the locals: someone to meet, the lead they have you on, or back to them for the stamp
@@ -2304,7 +2305,9 @@ function missions(now = performance.now()) {
   if (outing) out.push({ id: 'outing', group: 'Errands', title: `Meet ${outing.names} at ${OUTING_GAMES[outing.venue]}`, note: `Ride over and press ${padSeen ? 'Triangle' : 'Enter'} by them to play`, at: outing.at });
   for (const o of tours.open(state, world.TOURS))
     out.push({ id: `tour:${o.tour.id}`, group: 'Round the map', title: o.step.go, note: `${o.tour.name} · ${o.n} of ${o.of} · ${o.tour.from} sent you`, at: { x: o.step.x, z: o.step.z } });
-  for (const d of dares.nearest(here().x, here().z)) out.push({ id: `dare:${d.id}`, group: 'Dares near you', title: d.title, note: asks(d), at: { x: d.x, z: d.z } });
+  const near = dares.nearest(here().x, here().z), kept = dares.list.find(d => [state.tracked, state.waypoint?.for].includes(`dare:${d.id}`));   // one you're after stays, however far off you ride
+  if (kept && dares.open(kept) && !near.includes(kept)) near.push(kept);
+  for (const d of near) out.push({ id: `dare:${d.id}`, group: 'Dares near you', title: d.title, note: asks(d), at: { x: d.x, z: d.z } });
   out.push(...questMissions(), ...legendMissions());
   for (const q of state.parcels ?? []) {
     const w = world.WORKSHOPS[q.to], known = state.known.includes(q.to);   // marked exactly, found or not
@@ -2312,13 +2315,16 @@ function missions(now = performance.now()) {
   }
   for (const p of PEOPLE) if (p.kind && !state.sold?.[p.id]) {
     const fit = (state.garage ?? []).find(b => whole(b) && p.kind.test(resolve(b.build)));
-    out.push({ id: `buyer:${p.id}`, group: 'People who want a bike', title: `${p.name} wants ${aKind(p)}`, note: fit ? `Your ${fit.name} would do: ride it over` : `${p.kind.blurb} Build one and keep it in your garage`, at: { x: p.x, z: p.z } });
+    out.push({ id: `buyer:${p.id}`, group: 'People who want a bike', title: `${p.name} wants ${aKind(p)}`, note: fit ? `Your ${fit.name} would do: ride it over` : `${p.kind.blurb} Build one and keep it in your garage`, at: { x: p.x, z: p.z }, later: !fit });
   }
   for (const c of CHALLENGES) if (!state.challenges?.includes(c.id)) out.push({ id: `challenge:${c.id}`, group: 'Challenges', title: c.name, note: `Anywhere · ${c.pay} caps`, at: null });
-  if (state.tracked && !out.some(m => m.id === state.tracked)) {   // done, or gone: the waypoint it set goes with it
-    const was = missionsWere.find(m => m.id === state.tracked)?.at, w = state.waypoint;
-    state.tracked = null;
-    if (was && w && Math.hypot(w.x - was.x, w.z - was.z) < 1) setWaypoint(null);
+  // The waypoint goes with its mission, and on to the next when that is done (jobs.js).
+  const go = carryOn(state.waypoint, state.tracked, out, missionsWere, here()), w = state.waypoint;
+  state.tracked = go.tracked;
+  if (go.waypoint !== w) {
+    const next = go.waypoint?.for !== w.for;
+    pointTo(go.waypoint);
+    if (next) save();                                  // not every step of a mission that moves
   }
   return missionsWere = out;
 }
@@ -2342,6 +2348,7 @@ function followed() {
 function pickMission(m) {
   state.tracked = state.tracked === m.id ? null : m.id;     // picked again, it is let go
   if (state.tracked && m.at) setWaypoint({ x: m.at.x, z: m.at.z });
+  else if (state.tracked && state.waypoint?.for) setWaypoint(null);   // nowhere to point to, and you've left the one it was for
   else if (!state.tracked && m.at && state.waypoint && Math.hypot(state.waypoint.x - m.at.x, state.waypoint.z - m.at.z) < 1) setWaypoint(null);
   missionsAt = -1;
   save();
@@ -2366,11 +2373,11 @@ function goalFrame(now) {
 // The waypoint set on the full map shows in the world as a tall beam of light.
 const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 90, 6), new THREE.MeshBasicMaterial({ color: 0xd946ef, transparent: true, opacity: 0.5, fog: false }));
 scene.add(beam);
-function setWaypoint(p) {
+function setWaypoint(p) { pointTo(p); save(); }
+function pointTo(p) {
   state.waypoint = p;
   beam.visible = !!p;
   if (p) beam.position.set(p.x, world.height(p.x, p.z) + 45, p.z);
-  save();
 }
 
 // How the bike rides right now: its parts, their condition, and a coffee if one is still working.
@@ -3324,7 +3331,6 @@ function collect(px, pz, v, marks = []) {
   if (bagMesh?.parent && Math.hypot(BAG.x - px, BAG.z - pz) < 2.6) {
     scene.remove(bagMesh);
     state.pete = 'carried';
-    if (state.waypoint && Math.hypot(state.waypoint.x - BAG.x, state.waypoint.z - BAG.z) < 1) state.waypoint = null;
     found("Pete's saddlebag", 'Take it back to Pete, by the start of the sprint');
     sound.pickup();
     save();
@@ -3818,6 +3824,7 @@ function helpMenu(r) {
       const list = PARTS[slot].filter(q => q.id !== 'none'), part = list[Math.floor(Math.random() * list.length)], c = Math.round((0.5 + Math.random() * 0.3) * 100) / 100;
       take(slot, part.id, c);
       carryHome(state, slot, part.id);
+      withSet(slot, part.id, c);
       thanks += ` And take this ${title(part)}, it's been rattling about in my bag.`;
     }
     speak(r.name, `Helped ${r.name}: +${pay} caps`, `“${thanks}”`, 8);
@@ -4380,7 +4387,7 @@ function localsNow(dt) {
       else speak(a.who, `Back to ${a.who}`, `That's all three. ${a.who} has your ${a.name} stamp.`, 7);
       sound.coin();
       const w = want(state, a);
-      if (state.tracked === `local:${a.id}`) setWaypoint(w?.x === undefined ? null : { x: w.x, z: w.z });
+      if (w && state.tracked === `local:${a.id}` && (!state.waypoint || state.waypoint.for === state.tracked)) setWaypoint(w.x === undefined ? null : { x: w.x, z: w.z });
     }
   }
   missionsAt = -1;
@@ -4480,6 +4487,16 @@ function mapMarks(full) {
   return marks;
 }
 
+// Housing comes in full sets, found as well as bought (shopkeep.js): the other half comes to you too. Returns what it is, or ''.
+function withSet(slot, id, c, how) {
+  const set = /Housing$/.test(slot) && housingSet(id), other = set && (set.brake === id ? set.shift : set.brake);
+  if (!other || other === id) return '';
+  const s = other === set.shift ? 'shiftHousing' : 'brakeHousing', had = state.owned[s][other];
+  take(s, other, c, true, how);
+  if (had === undefined || c > had) carryHome(state, s, other);
+  return title(PARTS[s].find(q => q.id === other));
+}
+
 // What a stash or a drop holds goes to you, with its card. A part you have already: you keep the better copy and the
 // other's trade-in is paid in caps (Finn, 2026-12-20: "there probably also need to be like duplicate parts too").
 function handOver(s, more = '') {
@@ -4521,10 +4538,11 @@ function handOver(s, more = '') {
       const had = state.free ? undefined : state.owned[s.slot]?.[s.id], c = s.condition;
       take(s.slot, s.id, c, true, foundAt(s.spot, world.trailAt(s.x, s.z, 40)));
       if (had === undefined || c > had) carryHome(state, s.slot, s.id);   // it rides home on the racks (packing.js); a worse copy is only caps
+      const both = withSet(s.slot, s.id, c, foundAt(s.spot, world.trailAt(s.x, s.z, 40)));
       const spare = had === undefined ? 0 : tradeIn(s.slot, Math.min(had, c));   // two of one part: the worse one is kept with the duplicates at home (spares.js), worth its trade-in at any workshop
       const twice = had === undefined ? '' : (c > had ? ` · better than yours (${Math.round(had * 100)}%), which` : ' · you have a better one, so this') + ` goes home with your duplicates: any workshop gives ${spare} cap${spare > 1 ? 's' : ''} for it`;
       found((tier === 'legendary' ? 'Grail! ' : tier === 'iced' ? 'Iced out! ' : '') + title(PARTS[s.slot].find(q => q.id === s.id)),
-        `${inStory(state) && SLOTS[s.slot] ? `${TIERS[tierOf(s.slot, s.id, c)]} · ` : ''}${SLOTS[s.slot] ?? 'Whole groupset'} · ${c > 0.85 ? 'clean' : c > 0.5 ? 'worn' : 'rough'}, ${Math.round(c * 100)}%${twice}${paid}`
+        `${inStory(state) && SLOTS[s.slot] ? `${TIERS[tierOf(s.slot, s.id, c)]} · ` : ''}${SLOTS[s.slot] ?? 'Whole groupset'} · ${c > 0.85 ? 'clean' : c > 0.5 ? 'worn' : 'rough'}, ${Math.round(c * 100)}%${both ? ` · the full set, with the ${both}` : ''}${twice}${paid}`
         + (s.slot === 'frame' ? ` · ${papers(PARTS.frame.find(q => q.id === s.id), state.papers[s.id], tier === 'legendary', c).short}; its papers are on the Book tab` : '') + ' · press I to fit it');
     }
     sound.pickup();
@@ -4586,16 +4604,19 @@ function travelSpots() {
   return spots.concat(activities.spots());
 }
 // What a click on the full map does: on a marker it travels there, on the waypoint it clears it,
-// anywhere else it sets one. Returns { spot } (somewhere to travel to), { clear: true } or { set: true }.
+// on a mission it follows that, anywhere else it sets one. Returns { spot } (somewhere to travel to), { clear: true }, { mission } or { set: true }.
 function mapTarget(p) {
   const near = (q, r) => Math.hypot(p.x - q.x, p.z - q.z) < r;
   if (state.waypoint && near(state.waypoint, 30)) return { clear: true };
   const spot = travelSpots().find(s => near(s.mark ? { x: s.mark[0], z: s.mark[1] } : s, 35));
-  return spot ? { spot } : { set: true };
+  if (spot) return { spot };
+  const far = m => Math.hypot(p.x - m.at.x, p.z - m.at.z), mission = !alleycat && missions().filter(m => m.at && far(m) < 30).sort((a, b) => far(a) - far(b))[0];
+  return mission ? { mission } : { set: true };
 }
 function mapClick(p) {
-  const { spot, clear } = mapTarget(p);
+  const { spot, clear, mission } = mapTarget(p);
   if (clear) return setWaypoint(null);
+  if (mission) { state.tracked = null; return pickMission(mission); }
   if (!spot) return setWaypoint(p);
   const foot = activities.backToBike();               // walking about: the bike comes too, and you are stood by it there
   putBike(spot.x, spot.z, spot.heading);
@@ -4860,7 +4881,7 @@ function talk(p) {
     }
     if (state.pete === 'returned') return say('Thanks again', 'Never riding with a rubber-band saddlebag again.');
     state.peteAsked = true;
-    setWaypoint(BAG);
+    setWaypoint({ x: BAG.x, z: BAG.z, for: 'pete' });
     return say('Find my saddlebag?', `${p.line} It'll be beside the trail somewhere past here. I've marked about where on your map.`);
   }
   if (p.role === 'racer') {
@@ -5220,7 +5241,7 @@ renderer.setAnimationLoop(now => {
       if (pad.nav.circle) bigmap.close();
       if (!bigmap.isOpen()) return;
       const t = mapTarget(mapCursor);
-      mapCursor.label = t.spot ? `Travel to ${t.spot.name}` : t.clear ? 'Clear the waypoint' : 'Set a waypoint';
+      mapCursor.label = t.spot ? `Travel to ${t.spot.name}` : t.clear ? 'Clear the waypoint' : t.mission ? `Waypoint: ${t.mission.title}` : 'Set a waypoint';
     }
     const done = Object.keys(state.best).length;
     return bigmap.draw(here(), mapMarks(true), state.waypoint, `Stashes ${state.found.length}/${world.STASHES.length} · Summits ${state.summits.length}/${world.SUMMITS.length} · Plates ${state.plates.length}/${world.PLATES.length} · Sprints ${done}/${world.SEGMENTS.length} (${state.golds.length} gold) · Caps ${state.caps}`, pad && mapCursor);
@@ -5258,7 +5279,7 @@ renderer.setAnimationLoop(now => {
     if (activities.onFoot() || nearYou) campVisit(dt);
     activities.frame(dt, { x: (held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft')) || aim.x, y: (held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown')) || aim.y, held: held('Space') || aim.held,
       jump: held('Space') || !!aim.jump, act: held('Enter', 'NumpadEnter', 'KeyE') || !!aim.act, use: held('KeyF'),
-      a: held('Space', 'Digit1', 'Enter', 'NumpadEnter') || !!aim.a, bag: held('Tab', 'KeyI'), run: held('ShiftLeft', 'ShiftRight'), b: held('Digit2', 'KeyF') || !!aim.b, tilt: (held('KeyQ') - held('KeyE')) || aim.tilt || 0, style: held('KeyR', 'Digit3') || !!aim.style, rx: aim.rx || 0, ry: aim.ry || 0, r2: !!aim.r2, dpx: aim.dpx || 0, side: aim.dpx || held('KeyX') - held('KeyZ'), dpy: aim.dpy || 0, sy: aim.sy || 0, r3: held('KeyC') || !!aim.r3, sipBeer: held('KeyV'), sipSmoke: held('KeyN'), eat: held('KeyY'), sipCoffee: held('KeyT'), l3: !!aim.l3, l2: !!aim.l2, bike: held('KeyB'), r1: !!aim.r1, put: held('KeyX'),
+      a: held('Space', 'Digit1', 'Enter', 'NumpadEnter') || !!aim.a, bag: held('Tab', 'KeyI'), run: held('ShiftLeft', 'ShiftRight'), b: held('Digit2', 'KeyF') || !!aim.b, tilt: (held('KeyQ') - held('KeyE')) || aim.tilt || 0, style: held('KeyR', 'Digit3') || !!aim.style, rx: aim.rx || 0, ry: aim.ry || 0, r2: !!aim.r2, dpx: aim.dpx || 0, side: aim.dpx || held('KeyX') - held('KeyZ'), dpy: aim.dpy || 0, sy: aim.sy || 0, r3: held('KeyC') || !!aim.r3, leaf: (held('KeyC') - held('KeyZ')) || (aim.r2 ? 1 : 0) - (aim.l2 ? 1 : 0), sipBeer: held('KeyV'), sipSmoke: held('KeyN'), eat: held('KeyY'), sipCoffee: held('KeyT'), l3: !!aim.l3, l2: !!aim.l2, bike: held('KeyB'), r1: !!aim.r1, put: held('KeyX'),
       cam: [held('KeyL') - held('KeyJ'), held('KeyI') - held('KeyK'), held('KeyO') - held('KeyU')], pad: !!pad });
     tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
     promptEl.classList.remove('show');
