@@ -941,6 +941,13 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   `give` (tune.js; 0 a hard 28 mm tyre, 0.33 stock, 1 a fat one) is how far the tyre gives: a wide soft one loses less over rocks and logs, rolls up taller ones at a walk, and pops a hop a little higher
   off a squashed tyre (`b.stored`). The bounce itself is drawn only (tyrespring.js): the front wheel goes up a log, then the back; the camera stays level (`b.perch`); fat tyres
   thump lower and buzz less. Nothing placed moved. Not felt by Finn. Steepest islands by share of path over 12%: Fells Island 42%, the Fells 31%, Volcano Isle 27%, Ridge and Gap 22%.
+- No more launches off small edges (Finn, 2026-12-22: "getting thrown in the air Off the covered bridges, just going through them", "sharp bumps that would cause you to
+  fly up in the air"). A step of a few cm was read in the one physics step that crossed it as a wall: 13 cm at a bridge's end threw the bike 2 m up at 30 km/h. `lipOf` (physics.js) counts
+  a sudden edge for no more than its rise over a wheelbase; a real lip or crest throws as before. In world.js, nothing placed moved: every deck meets the road as the land ended up
+  (the end of `layFootbridges`) and the last 10 m up to a bridge come in on the deck's line (`approach`); a map's own berms stop short of a road's or gravel road's tread (`offRoad`),
+  but for one that follows that road; roads and gravel are smoothed along their length by at most 0.35 m (`GRADED` in `benchTrails`); no footbridge's deck cuts across a road.
+  check.mjs rides edges of 5 to 22 cm, and every road bridge both ways at 30 and 45 km/h. Left as they are: humps where a lift station's pad meets a road (Alm Road, Headlands Road),
+  dirt trails' own bumps, built jumps. Not felt by Finn.
 - Tipping, progressive (Finn, 2026-12-20: throwing the stick back and forth gave "a glitchy, quick tilting ... make that way more
   progressive"; it also calms the first-person camera): the lean follows what is asked on a spring with no overshoot (`LEAN` 7 a second,
   `b.leanRate`, `ROLL` now 2.8 rad/s at most), so the tipping itself builds and dies away. A full stick lays the bike over in about

@@ -503,9 +503,42 @@ export function bermLift(x, z) {
       run += L;
     }
     const across = d < -1.2 || d > 3 ? 0 : d < 1.8 ? ease((d + 1.2) / 3) : ease((3 - d) / 1.2);
-    if (across) top = Math.max(top, b.h * across * ease(Math.min(1, s / 5, (run - s) / 5)));
+    const lift = across ? b.h * across * ease(Math.min(1, s / 5, (run - s) / 5)) : 0;
+    if (lift > top) top = Math.max(top, benched && n >= later ? lift * offRoad(x, z, b) : lift);
   }
   return top;
+}
+// Where a bike park trail comes out over a road or a gravel road, its berm used to stand right across it: up to 1.9 m of bank in
+// a metre of road (Finn, 2026-12-22: "sharp bumps that would cause you to fly up in the air"). A berm now stops short of the
+// tread: none within half a metre of its edge, all of it 2 m farther out. One on the road's own bend stays
+// as it is, and so do berms dug or laid later. From the benching on, so nothing placed moved.
+const crosses = (b, p) => {                               // does path p cross berm b, rather than run along it?
+  b.crossed ??= new Map();
+  if (!b.crossed.has(p)) {
+    let near = 0;
+    for (let i = 0; i < b.p.length; i += 2) if (lineGap(p, b.p[i], b.p[i + 1]) < 0.7) near++;
+    b.crossed.set(p, near < b.p.length / 2 * 0.6);
+  }
+  return b.crossed.get(p);
+};
+function lineGap(p, x, z) {
+  let gap = Infinity;
+  for (let i = 0; i < p.pts.length - 2; i += 2) {
+    const dx = p.pts[i + 2] - p.pts[i], dz = p.pts[i + 3] - p.pts[i + 1], t = Math.max(0, Math.min(1, ((x - p.pts[i]) * dx + (z - p.pts[i + 1]) * dz) / (dx * dx + dz * dz || 1)));
+    gap = Math.min(gap, Math.hypot(x - p.pts[i] - dx * t, z - p.pts[i + 1] - dz * t));
+  }
+  return gap;
+}
+function offRoad(x, z, b) {
+  const segs = benchSegs.get(benchKey(Math.floor(x / BENCH_TILE), Math.floor(z / BENCH_TILE))) || NONE;
+  let k = 1;
+  for (let n = 0; n < segs.length && k > 0; n += 2) {
+    const p = segs[n], i = 2 * segs[n + 1], q = p.bench.pts;
+    if (!GRADED[p.surface] || !crosses(b, p)) continue;
+    const dx = q[i + 2] - q[i], dz = q[i + 3] - q[i + 1], t = Math.max(0, Math.min(1, ((x - q[i]) * dx + (z - q[i + 1]) * dz) / (dx * dx + dz * dz || 1)));
+    k = Math.min(k, ease(Math.max(0, Math.min(1, (Math.hypot(x - q[i] - dx * t, z - q[i + 1] - dz * t) - p.half - 0.5) / 2))));
+  }
+  return k;
 }
 
 // ---- Benched trails (Finn, 2026-12-20: "if a trail (like a fire road) is along a semi steep hill, level it somewhat so it's
@@ -519,6 +552,7 @@ export function bermLift(x, z) {
 // over FADE metres from either. It is switched on by benchTrails(), which main.js and check.mjs call once every module has
 // placed its things on the land as it was, so nothing placed moved; node tools that never call it see the old ground.
 const OUTSLOPE = { road: 0.02, gravel: 0.03, dirt: 0.045, rock: 0.045 }, KEEP = 0.2, FADE = 10, BENCH_TILE = 32, BENCH_REACH = 9;
+const GRADED = { road: true, gravel: true };   // graded along their length
 let benched = false;
 const benchSegs = new Map(), benchTiles = new Map(), benchKey = (i, j) => (i + 512) * 4096 + j + 512;
 // keep: [ax, az, bx, bz, r] lanes whose ground is left as it was (the shooting ranges' lines of fire, placed on the land
@@ -549,6 +583,14 @@ export function benchTrails(keep = []) {
       const step = Math.hypot(pts[2 * i] - pts[2 * (i - dir)], pts[2 * i + 1] - pts[2 * (i - dir) + 1]);
       on[i] = Math.min(on[i], on[i - dir] + step / FADE);
     }
+    // A road or a gravel road is graded along its length too (Finn, 2026-12-22: no "sharp bumps that would cause you to fly up in the
+    // air"): sharp creases are eased out over some 7 m either way, by 35 cm at the most, so long hills stay. Its ends, and wherever it is not benched, hold.
+    const land = GRADED[p.surface] && y.slice();
+    if (GRADED[p.surface]) for (let k = 0; k < 14; k++) {
+      let was = y[0];
+      for (let i = 1; i < n - 1; i++) { const here = y[i]; if (on[i] > 0) { const a = Math.hypot(pts[2 * i] - pts[2 * i - 2], pts[2 * i + 1] - pts[2 * i - 1]) || 0.01, b = Math.hypot(pts[2 * i + 2] - pts[2 * i], pts[2 * i + 3] - pts[2 * i + 1]) || 0.01; y[i] = here / 2 + (was * b + y[i + 1] * a) / (a + b) / 2; } was = here; }
+    }
+    if (land) for (let i = 0; i < n; i++) y[i] = Math.max(land[i] - 0.35, Math.min(land[i] + 0.35, y[i]));
     p.bench = { pts, F, y, tip, bank, on };
     for (let i = 0; i < n - 1; i++) {
       if (!on[i] && !on[i + 1]) continue;
@@ -657,6 +699,21 @@ export function height(x, z, deck = true) {
       most = Math.max(most, t); sum += k * y; weight += k;
     }
     if (weight) h += (sum / weight - h) * most;
+  }
+  return settled ? approach(x, z, h) : h;
+}
+// The road up to a bridge's end comes in on the deck's own line, easing over from the land in RUN_IN metres, so no crease there
+// throws the bike as it goes on or off (Finn, 2026-12-22). settled: the decks' ends are where they stay (end of layFootbridges).
+let settled = false;
+const RUN_IN = 10;
+function approach(x, z, h) {
+  for (const br of BRIDGES) {
+    if (br.style === 'foot') continue;
+    const dx = x - br.a[0], dz = z - br.a[1];
+    if (Math.abs(dx) > br.len + 20 || Math.abs(dz) > br.len + 20) continue;
+    const sx = Math.sin(br.heading), cz = Math.cos(br.heading), u = dx * sx + dz * cz, v = Math.abs(dx * cz - dz * sx), out = u < 0 ? -u : u - br.len;
+    if (out < 0 || out >= RUN_IN || v >= br.w / 2 + 3) continue;
+    h += (br.ya + (br.yb - br.ya) * u / br.len - h) * ease(1 - out / RUN_IN) * ease(Math.min(1, (br.w / 2 + 3 - v) / 3));
   }
   return h;
 }
@@ -3131,7 +3188,8 @@ export function layFootbridges() {
         const x = a[0] + (b[0] - a[0]) * u / len, z = a[1] + (b[1] - a[1]) * u / len, sf = inside(x, z) ? grid[cell(x, z)] : -1;
         if (sf >= WATER0) low = Math.min(low, ya + (yb - ya) * u / len - WATERS[sf - WATER0].y);
         ok = sf >= WATER0 ? low > 0.05
-          : (sf === 0 || path(sf)) && height(x, z, false) < ya + (yb - ya) * u / len + 0.35 && !built(x, z);
+          : (sf === 0 || path(sf)) && height(x, z, false) < ya + (yb - ya) * u / len + 0.35 && !built(x, z)
+            && !(['road', 'gravel'].includes(NAMES[sf]) && Math.abs(height(x, z, false) - ya - (yb - ya) * u / len) > 0.25);   // nor over a road, where its deck would be a wall across it
       }
         const cost = grade + len / 400 + Math.max(0, 0.5 - low) * 0.3;
       if (ok && (!span || cost < span.cost)) span = { a, b, len, ya, yb, grade, cost };
@@ -3194,6 +3252,9 @@ export function layFootbridges() {
     group.push(PATHS.length - 1); group[PATHS.length - 1] = group[find(g)] = find(index.get(best.to));
   }
   sweep();
+  // The decks' ends meet the ground as it is now: benching and pads after they were set had left steps of up to 22 cm there.
+  for (const b of BRIDGES) { b.ya = height(...b.a, false); b.yb = height(...b.b, false); }
+  settled = true;
   return FOOTBRIDGES;
 }
 
