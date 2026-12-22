@@ -853,6 +853,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   and its `plate`, `body`, `cage` and `ink` colour it. A new derailleur needs only a row. `fd` picks a front one's kind (old, sleek, side, road). `rearMech` hands bikeMesh.js the barrel's place, and the
   shift housing loops round behind into it (it used to come in from the front). `PAUL` has the four rim brakes, `discCaliper` the Klamper with its orange dial. A canti's straddle yoke never hangs into the
   tyre. Shapes are by eye from makers' and shops' photos, not measured. Your own bike went from about 152,000 triangles to 168,000, a `lite` one from 84,600 to 86,600. Not measured on a real GPU.
+- Stems (Finn, 2026-12-22: "A lot of them just like point way too far up and out. Look more at classic quill stems and new stems"). `rise` is degrees up from square to the
+  steerer, which itself leans back about 19: Nittos, the Cinelli and the Velo Orange quill are -17 now (level), most 90s mountain bike stems 0, the T-Bone 10, the Dirt Drop 35 (a real one
+  is that steep). Sources and guesses are over the stems in catalogue.js. `STEM` (partMesh.js) has each quill's make: forged, tube (Velo Orange) or welded (with its weld bead, Salsa's
+  gold cap, the A.T.A.C.'s cable guide); threadless ones pinch square behind the steerer, with a solid or windowed faceplate. Grips moved with them: the stock bike's are 2 cm lower, so it leans you 2 degrees further and has 1.2% less air drag; at most 3.5% either way on any stem.
 - Tyre clearance (Finn, 2026-12-20: a fat tyre drawn through an Appaloosa's fork crown and down tube, "make some rules that make it
   so that this will always work on all bikes"): the fork is as long as the frame's numbers make it, so `room(frame, wheel)` in geometry.js
   is the widest tyre a frame takes: 6 mm under the crown's underside (`CROWN`, 37 mm down the steering axis from the head tube, which
