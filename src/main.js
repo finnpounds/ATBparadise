@@ -4646,8 +4646,7 @@ renderer.setAnimationLoop(now => {
     input.hop = input.hop || pad.hop;
     input.hopHeld = input.hopHeld || pad.hopHeld;
     input.shift = input.shift || pad.shift;
-    // D-pad up and down are the front gears; with one ring there are none, and they pick between what is open (a beer and a smoke).
-    if (!(pad.shiftFront && !(bike.tune.rings?.length > 1) && activities.nextHand(-pad.shiftFront))) input.shiftFront = input.shiftFront || pad.shiftFront;
+    input.shiftFront = input.shiftFront || pad.shiftFront;
     input.drag = input.drag || pad.drag;
   }
   // A hop asked for in the last 0.12 s of a flight is kept and goes as the wheels touch down (it used to be lost, so
