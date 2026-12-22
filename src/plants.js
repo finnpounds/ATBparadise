@@ -82,6 +82,7 @@ export function plantsFor(tx, tz, size, season = null) {
   if (!byTile) {
     byTile = new Map();
     for (const p of world.PLANTS) {
+      if (world.onDeck(p[0], p[1])) continue;                                // not up through a lift station's floor
       const key = `${Math.floor(p[0] / size) * size},${Math.floor(p[1] / size) * size}`;
       if (!byTile.has(key)) byTile.set(key, []);
       byTile.get(key).push(p);

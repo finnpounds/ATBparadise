@@ -106,7 +106,7 @@ import { createSwimHoles } from './swimMesh.js';
 import { thermalSun } from './flight.js';
 import { drawLift, createLiftRide, LIFT_SPEED } from './lifts.js';
 import { fitLifts } from './liftlines.js';
-import { layRail, RAIL } from './railway.js';
+import { layRail, RAIL, HOUSE } from './railway.js';
 import { golfKeep, paintKeep, bigKeep } from './golfkeep.js';
 import { layField, layBig, FIELDS, PAINT, toWorld } from './paintball.js';
 import { openViews } from './viewpoints.js';
@@ -597,7 +597,8 @@ function makeTile(tx, tz, cell) {
   const row = n + 1;
   for (let i = 0; i < pos.count - row - 1; i++) {
     const steep = Math.max(Math.abs(pos.getY(i + 1) - pos.getY(i)), Math.abs(pos.getY(i + row) - pos.getY(i))) / cell;
-    if (steep > 0.42 && i % row < n && !(world.BERMS.length && world.bermLift(pos.getX(i), pos.getZ(i)) > 0.05)) sum.fromArray(colors, i * 3).lerp(LEDGE, Math.min(1, (steep - 0.42) * 6)).toArray(colors, i * 3);
+    const own = HOME?.ledge, bare = own ? own.from + (own.to - own.from) * speckle(pos.getX(i) * 0.13, pos.getZ(i) * 0.13) : 0.42;
+    if (steep > bare && i % row < n && !(world.BERMS.length && world.bermLift(pos.getX(i), pos.getZ(i)) > 0.05)) sum.fromArray(colors, i * 3).lerp(own ? bioGround.setHex(own.hex) : LEDGE, Math.min(1, (steep - bare) * 6)).toArray(colors, i * 3);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   if (cell === 1) plainer(geo, coarseIndex(n));   // for a pond's reflection
@@ -1599,6 +1600,7 @@ for (const h of LOOP) {
     m.rotation.y = h.face;
     g.add(m);
   };
+  if (h.end) { stationYard(h); continue; }
   const y = Math.max(...[[-4, 2], [4, 2], [-4, 6.5], [4, 6.5]].map(q => world.height(...at(...q))));
   part(9, 0.6, 2.4, 0x8d8577, 0, 2.6, -0.1, y);                                  // the platform and its yellow edge
   part(9, 0.03, 0.2, 0xe8c547, 0, 3.65, 0.21, y);
@@ -1630,6 +1632,44 @@ for (const h of LOOP) {
     board.matrixAutoUpdate = false; board.updateMatrix();
     scene.add(board);
   }
+}
+// A halt with a yard (world.js YARDS): its name over the station house's doors (trains.js draws the house), and a post of yellow
+// walkers' signs, each arm pointing down the way it names.
+function stationYard(h) {
+  const l = RAIL.lines.find(o => o.halt === h.name), c = document.createElement('canvas'), q = c.getContext('2d');
+  if (!l) return;
+  const arms = h.signs.arms, ROW = 72;
+  c.width = 512; c.height = 128 + ROW * 2 * arms.length;
+  const flat = [], face = (w, ht, x, y, z, turn, top, tall) => {                // a flat board showing the canvas from `top`, `tall` rows of it
+    const geo = new THREE.PlaneGeometry(w, ht), uv = geo.attributes.uv;
+    for (let i = 0; i < 4; i++) uv.setY(i, 1 - (top + tall * (1 - uv.getY(i))) / c.height);
+    flat.push(geo.rotateY(turn).translate(x, y, z).toNonIndexed());
+  };
+  q.textAlign = 'center'; q.textBaseline = 'middle';
+  q.fillStyle = '#7a1f1a'; q.fillRect(0, 0, 512, 128); q.fillStyle = '#f4f1e6';
+  q.font = 'bold 62px sans-serif'; q.fillText(h.name, 256, 48);
+  q.font = '28px sans-serif'; q.fillText(departures(MAP_ID, h.name).length ? 'Loop Line · Far station' : 'The Loop Line', 256, 102);
+  const out = HOUSE.out + 2.62;                                                  // hung from the eave, clear of the roof
+  face(3, 0.75, h.end[0] + l.ux * out, h.deck + 2.84, h.end[1] + l.uz * out, l.heading, 0, 128);
+  const [px, pz] = h.signs.at, py = world.height(px, pz);
+  arms.forEach(([text, x, z], i) => {
+    const to = Math.atan2(x - px, z - pz), y = py + 2.75 - i * 0.36;
+    for (const back of [0, 1]) {                                                 // each side reads the right way round, its point toward the place
+      const top = 128 + ROW * (2 * i + back);
+      q.save(); q.beginPath();
+      if (back) { q.moveTo(512, top + 2); q.lineTo(44, top + 2); q.lineTo(2, top + ROW / 2); q.lineTo(44, top + ROW - 2); q.lineTo(512, top + ROW - 2); }
+      else { q.moveTo(0, top + 2); q.lineTo(468, top + 2); q.lineTo(510, top + ROW / 2); q.lineTo(468, top + ROW - 2); q.lineTo(0, top + ROW - 2); }
+      q.closePath(); q.fillStyle = '#f2c21a'; q.fill(); q.fillStyle = '#1c1a14'; q.font = 'bold 38px sans-serif'; q.fillText(text, back ? 274 : 238, top + ROW / 2 + 2, 420); q.restore();
+      const turn = to - Math.PI / 2 + back * Math.PI, d = 0.02;
+      face(2.2, 0.31, px + Math.sin(to) * 0.95 + Math.sin(turn) * d, y, pz + Math.cos(to) * 0.95 + Math.cos(turn) * d, turn, top, ROW);
+    }
+  });
+  const all = new THREE.BufferGeometry();                                         // every board in one mesh
+  for (const [k, n] of [['position', 3], ['normal', 3], ['uv', 2]]) all.setAttribute(k, new THREE.Float32BufferAttribute(flat.flatMap(g => [...g.attributes[k].array]), n));
+  const boards = new THREE.Mesh(all, new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(c), alphaTest: 0.5 }));
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 3.1, 8), new THREE.MeshLambertMaterial({ color: 0x5f646b }));
+  post.position.set(px, py + 1.55, pz);
+  for (const m of [boards, post]) { m.matrixAutoUpdate = false; m.updateMatrix(); scene.add(m); }
 }
 const haltHere = () => Math.hypot(bike.vx, bike.vz) < 3 ? LOOP.findIndex(h => Math.hypot(h.x - bike.x, h.z - bike.z) < 6) : -1;
 // The stops but the one you are at (-1 is the town's station), as lines for a start card.
@@ -1929,9 +1969,10 @@ const chairAt = new THREE.Object3D();
 const moveChairs = now => { trains.step(now); for (const l of lifts) moveLift(l, now); };
 function moveLift(l, now) {
   for (let i = 0; i < (l.count || 0); i++) {
-    const s = (now / 1000 * LIFT_SPEED + i * l.gap) % (2 * l.len), up = s < l.len;
-    chairAt.position.set(...l.at(up ? s / l.len : 2 - s / l.len, up ? 1 : -1));
-    chairAt.rotation.y = l.heading + (up ? 0 : Math.PI);
+    const p = l.rope.at(now / 1000 * LIFT_SPEED + i * l.gap);
+    chairAt.position.set(p.x, p.y, p.z);
+    chairAt.rotation.y = p.heading;
+    chairAt.scale.setScalar(liftRide.on() && liftRide.near(p, l.gap / 2) ? 0 : 1);   // the one you ride has the rope to itself, not one passing through it
     chairAt.updateMatrix();
     l.hung.setMatrixAt(i, chairAt.matrix);
   }
@@ -1946,7 +1987,7 @@ function moveLift(l, now) {
 // Where a lift can be got on: a load line at either end, one each way at a mid station, a ferry's dock (it is a lift each way of its own).
 const boardsOf = l => l.boat ? [{ x: l.from[0], z: l.from[1] }] : l.boards;
 // Every ride from where you are standing: [{ l (the lift), i, j (its board), way }], the way up first at a mid station.
-const liftsNear = (x, z) => lifts.flatMap((l, i) => boardsOf(l).map((q, j) => ({ l, i, j, d: Math.hypot(q.x - x, q.z - z), way: l.boat ? `to ${l.dest}` : q.up ? `up to ${l.top || 'the top'}` : 'down to the bottom' }))).filter(o => o.d < 7);
+const liftsNear = (x, z) => lifts.flatMap((l, i) => boardsOf(l).map((q, j) => ({ l, i, j, d: Math.hypot(q.x - x, q.z - z), here: l.boat ? Math.hypot(q.x - x, q.z - z) < 7 : world.atStop(l, q.stop, x, z), way: l.boat ? `to ${l.dest}` : q.up ? `up to ${l.top || 'the top'}` : 'down to the bottom' }))).filter(o => o.here);
 function rideLift(i, j) {
   const l = lifts[i];
   if (!l.boat) { activities.cancelRun(); return liftRide.start(l, j); }   // ridden up, sped up, in a frame of its own (liftFrame)
@@ -4364,6 +4405,12 @@ function railFrame(dt, pad, now) {
   renderer.render(scene, camera);
 }
 function liftFrame(dt, pad, now) {
+  // A drag, a sip or a bite on the way, as riding: on a chair or in a cabin from your own hands, on a T-bar or a bike lift on the bike.
+  if (pad?.shiftFront) activities.nextHand(-pad.shiftFront);
+  const aboard = liftRide.aboard(), on = aboard ? activities.liftSmoke() : bikeMesh.userData.smokeAt;
+  const hand = activities.rideSmoke(dt, tap.drag || pad?.drag || null, on && { ...on, vel: liftRide.drift(), dir: liftRide.facing() }, held('KeyN', 'KeyV', 'KeyY', 'KeyT') || !!pad?.l3Held);
+  bike.smoke = aboard ? null : hand;
+  bike.bagCan = aboard ? null : activities.openDrink();
   hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
   promptEl.classList.remove('show');
   tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;

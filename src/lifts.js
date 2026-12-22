@@ -13,7 +13,7 @@
 // instanced mesh for its chairs (as before); a ride adds one chair.
 import * as THREE from '../vendor/three.module.js';
 import * as world from './world.js';
-import { cableY } from './liftlines.js';
+import { cableY, ropeOf, flat as level } from './liftlines.js';
 import { did } from './awards.js';
 
 export const LIFT_SPEED = 2.5;                // m/s, chairs going round
@@ -76,7 +76,7 @@ function station(l, s, kind, tall) {
   return out;
 }
 
-// One lift drawn: { ...l, kind, at(t, side) (a point on that side's cable), count, gap, hung }.
+// One lift drawn: { ...l, kind, rope (liftlines.js ropeOf: the cable's way round), count, gap, hung }.
 export function drawLift(scene, l, flat) {
   const kind = world.liftKind(l), look = world.LIFT_LOOK[kind], { ux, uz, heading, len } = l;
   const steel = [];
@@ -99,28 +99,31 @@ export function drawLift(scene, l, flat) {
   for (const side of [1, -1]) {
     const pts = [];
     for (let k = 0; k <= 60; k++) pts.push(new THREE.Vector3(...at(Math.max(ts[0], Math.min(ts[ts.length - 1], k / 60)), side)));
-    for (const t of ts) pts.push(new THREE.Vector3(...at(t, side)));
+    for (const t of l.towers) for (const o of t.station ? [-1, 0, 1] : [0]) pts.push(new THREE.Vector3(...at(Math.max(ts[0], Math.min(ts[ts.length - 1], t.t + o * level(l, t))), side)));   // each tower, and where it runs level through a station
     pts.sort((p, q) => (p.x - ax) * ux + (p.z - az) * uz - ((q.x - ax) * ux + (q.z - az) * uz));
     scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x333333 })));
   }
   // The chairs (a double, with a hook carrier for a bike behind its back rest), a gondola's red cabins with a bike rack on the
   // side, or a T-bar's bars wound up on their springs: one instanced mesh a lift.
-  const gap = GAP[kind], count = Math.floor(2 * len / gap);
+  const rope = ropeOf(l), count = Math.floor(rope.total / GAP[kind]), gap = rope.total / count;   // evenly round it
   const hung = new THREE.InstancedMesh(boxes(SHAPES[kind]), mat, count);
   hung.frustumCulled = false;                                                       // its box is the one chair's; the whole line is a few thousand triangles
   hung.castShadow = kind === 'gondola';
   scene.add(hung);
-  return { ...l, kind, at, chairs: [], hung, count, gap };
+  return { ...l, kind, rope, chairs: [], hung, count, gap };
 }
 const CHAIR = [[0.06, 2, 0.06, 0x444444, 0, -1, 0], [1.3, 0.12, 0.55, 0x2f5d8a, 0, -2, 0], [1.3, 0.6, 0.08, 0x2f5d8a, 0, -1.7, -0.27],
   [1.3, 0.04, 0.04, 0x9aa0a6, 0, -1.55, 0.35], [0.04, 0.4, 0.04, 0x9aa0a6, -0.63, -1.75, 0.35], [0.04, 0.4, 0.04, 0x9aa0a6, 0.63, -1.75, 0.35],   // the safety bar
-  [0.05, 0.05, 0.55, 0x9aa0a6, 0.32, -1.45, -0.55], [0.05, 0.22, 0.05, 0xe8c547, 0.32, -1.53, -0.82]];       // the bike's hook, out behind the back rest
+  [0.32, 0.05, 0.05, 0x9aa0a6, 0.16, -0.62, 0], [0.05, 0.05, 0.84, 0x9aa0a6, 0.32, -0.62, -0.42], [0.05, 0.2, 0.05, 0xe8c547, 0.32, -0.7, -0.82]];       // the bike's hook, out behind the back rest
 const SHAPES = {
   chair: CHAIR,
   gondola: [[0.08, 1.6, 0.08, 0x444444, 0, -0.8, 0], [1.9, 2.1, 1.9, 0xc0362c, 0, -2.7, 0], [1.95, 0.75, 1.95, 0x2a3440, 0, -2.35, 0], [2.1, 0.15, 2.1, 0xdddddd, 0, -1.6, 0],
     [0.08, 0.08, 1.4, 0x9aa0a6, 1.02, -1.75, 0], [0.08, 0.25, 0.08, 0xe8c547, 1.02, -1.85, 0.55]],          // the bike rack on its side
   tbar: [[0.05, 1.3, 0.05, 0x444444, 0, -0.65, 0], [0.22, 0.3, 0.22, 0xc0362c, 0, -1.4, 0], [0.04, 0.7, 0.04, 0x9aa0a6, 0, -1.9, 0], [0.9, 0.06, 0.06, 0x9aa0a6, 0, -2.25, 0]],
 };
+// The cabin you ride in has its windows down, so you are seen in it, and so is a smoke.
+const OPEN_CABIN = [...SHAPES.gondola.filter(b => b[1] < 0.5 || b[0] < 0.1), [1.9, 1.05, 1.9, 0xc0362c, 0, -3.225, 0], [1.95, 0.1, 1.95, 0x2a3440, 0, -2.68, 0],
+  ...[-0.9, 0.9].flatMap(x => [-0.9, 0.9].map(z => [0.1, 1, 0.1, 0xc0362c, x, -2.15, z]))];
 // A bike elevator: a dark rail slot along the road with a grey cover and white footplate marks, a housing at each end.
 function drawCable(scene, l) {
   const { ux, uz, heading, len } = l, [ax, az] = l.from, steps = Math.max(2, Math.ceil(len / 2));
@@ -164,7 +167,7 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
   addEventListener('pointermove', e => { if (!r || !drag) return; camYaw -= (e.clientX - drag[0]) * 0.006; camPitch = Math.max(-0.15, Math.min(1.2, camPitch + (e.clientY - drag[1]) * 0.004)); drag = [e.clientX, e.clientY]; });
   addEventListener('pointerup', () => { drag = null; });
   addEventListener('wheel', e => { if (r) dist = Math.max(3.5, Math.min(25, dist * (e.deltaY > 0 ? 1.1 : 0.9))); }, { passive: true });
-  const chair = new THREE.Mesh(boxes(CHAIR), mat), cabin = new THREE.Mesh(boxes(SHAPES.gondola), mat), bar = new THREE.Group(), pole = new THREE.Mesh(boxes([[0.06, 1, 0.06, 0x555555, 0, -0.5, 0]]), mat), tee = new THREE.Mesh(boxes([[0.9, 0.07, 0.07, 0x9aa0a6, 0, 0, 0]]), mat);
+  const chair = new THREE.Mesh(boxes(CHAIR), mat), cabin = new THREE.Mesh(boxes(OPEN_CABIN), mat), bar = new THREE.Group(), pole = new THREE.Mesh(boxes([[0.06, 1, 0.06, 0x555555, 0, -0.5, 0]]), mat), tee = new THREE.Mesh(boxes([[0.9, 0.07, 0.07, 0x9aa0a6, 0, 0, 0]]), mat);
   bar.add(pole, tee); pole.castShadow = tee.castShadow = true;
   const plate = new THREE.Mesh(boxes([[0.14, 0.05, 0.3, 0xf4f1e6, 0, 0.03, 0], [0.05, 0.12, 0.05, 0x8a8f94, 0, -0.04, 0]]), mat);
   for (const m of [chair, cabin, bar, plate]) { m.visible = false; m.castShadow = true; scene.add(m); }
@@ -173,6 +176,8 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
   const ease = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
   const lerp = (a, b, t) => a + (b - a) * t;
 
+  // Along the rope: a lift's own (liftlines.js), or the bike elevator's rail, which has no way round.
+  const ropeAt = s => { if (r.line.rope) return r.line.rope.at(s); const [x, y, z] = r.line.at((r.up ? r.at.t * r.line.len + s : r.at.t * r.line.len - s) / r.line.len); return { x, y, z, heading: r.line.heading }; };
   // The world point `u` metres up the line from a station point and `v` across it.
   const off = (l, x, z, u, v) => [x + l.ux * u + l.uz * v, z + l.uz * u - l.ux * v];
   // The bike hung nose up, by its front wheel, from the point (hx, hy, hz), turned to `heading`; `tilt` 0 upright to 1 hung.
@@ -189,6 +194,9 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
     const t = ease(tilt);
     m.rotation.set(ang, heading, sway * tilt, 'YXZ');
     m.position.set(lerp(gx, hx - A.x, t), lerp(gy, hy - 0.28 - A.y, t), lerp(gz, hz - A.z, t));
+    // Its back wheel swings down as it tips up: lifted as much as that takes, so it is never dragged through the deck (Finn, 2026-12-22).
+    A.set(0, L.R, L.rear[2]).applyEuler(E.set(ang, heading, sway * tilt, 'YXZ')).add(m.position);
+    m.position.y += Math.max(0, world.height(A.x, A.z) + L.R + 0.03 - A.y);
   }
   // The bike standing on its wheels at (x, z), facing `heading`, with no one on it.
   function standBike(x, z, heading, y = world.height(x, z)) {
@@ -199,22 +207,22 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
   function start(line, board) {
     const kind = line.kind, b = line.boards[board];
     // Going down is the same ride along the line turned round: everything below goes by `line`'s direction, not by which end is up.
-    if (!b.up) { const l = line; line = { ...l, ux: -l.ux, uz: -l.uz, heading: l.heading + Math.PI, at: (t, side) => l.at(t, -side) }; }
-    const dir = b.up ? 1 : -1, end = line.stops[b.up ? line.stops.length - 1 : 0].t;
-    const go = { from: [bike.x, bike.z, bike.heading], at: b, t0: b.t, dir, up: b.up, to: b.up ? `up to ${line.top || 'the top'}` : 'down to the bottom' };
-    const lenUp = Math.abs(end - b.t) * line.len;
+    if (!b.up) { const l = line; line = { ...l, ux: -l.ux, uz: -l.uz, heading: l.heading + Math.PI }; }
+    const end = line.stops[b.up ? line.stops.length - 1 : 0].t;
+    const go = { from: [bike.x, bike.z, bike.heading], at: b, up: b.up, to: b.up ? `up to ${line.top || 'the top'}` : 'down to the bottom' };
+    const lenUp = Math.abs(end - b.t) * line.len, s0 = line.rope ? line.rope[b.up ? 'up' : 'down'](b.t) : 0;
     const secs = kind === 'cable' ? Math.min(10, 4 + lenUp / 30) : kind === 'tbar' ? Math.min(16, 6 + lenUp / 40) : Math.min(28, Math.max(10, 10 + lenUp / 45));
-    r = { line, kind, ...go, lenUp, secs, phase: 'board', k: 0, u: 0, hurry: 0 };
+    r = { line, kind, ...go, lenUp, s0, secs, phase: 'board', k: 0, u: 0, hurry: 0 };
     camYaw = line.heading + Math.PI + (kind === 'gondola' ? 0 : 0.7); camPitch = kind === 'tbar' || kind === 'cable' ? 0.25 : 0.3; dist = kind === 'gondola' ? 11 : 7.5;   // a gondola's terminal is walled: look in at its open end
     cue.style.display = 'block';
   }
   // The cable point the chair (or cabin, or bar) hangs from at `s` metres along the line from where you got on.
-  const hangAt = s => r.line.at(r.t0 + r.dir * Math.min(s, r.lenUp) / r.line.len, 1);
+  const hangAt = s => { const p = ropeAt(r.s0 + s); return [p.x, p.y, p.z, p.heading]; };
   function finish(quiet = false) {
     const l = r.line, k = r.kind;
     chair.visible = cabin.visible = bar.visible = plate.visible = false;
     seat(null);
-    if (k === 'chair' || k === 'gondola') setRider(true);
+    if (r.off) setRider(true);
     const { up, to } = r, e = up ? l.exit.up : l.exit.down, rolling = k === 'tbar' ? 3 : k === 'cable' ? 2.5 : 0;
     Object.assign(bike, { x: e.x, z: e.z, y: world.height(e.x, e.z), heading: e.heading, vx: Math.sin(e.heading) * rolling, vz: Math.cos(e.heading) * rolling, vy: 0, lean: 0, pitch: 0, wheelie: 0, steer: 0, grounded: true, walking: false });
     cue.style.display = 'none';
@@ -228,12 +236,12 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
   }
 
   function frame(dt, input) {
-    const l = r.line, k = r.kind, h = l.heading, side = world.LIFT_LOOK[k].across;
+    const l = r.line, k = r.kind, h = l.heading;
     // Looking round: the right stick, J L I K (or the arrows' worth from main.js), a mouse drag, the wheel to come in or out.
     camYaw -= (input.lookX || 0) * dt * 2.2;
     camPitch = Math.max(-0.15, Math.min(1.2, camPitch - (input.lookY || 0) * dt * 1.5));
     r.hurry += ((input.hurry ? 1 : 0) - r.hurry) * Math.min(1, dt * 4);
-    const boardFor = k === 'gondola' ? 2.4 : k === 'chair' ? 2.4 : 1.4, offFor = k === 'gondola' ? 2.2 : k === 'chair' ? 2 : 0;
+    const boardFor = k === 'gondola' ? 3 : k === 'chair' ? 2.8 : 1.4, offFor = k === 'gondola' ? 2.4 : k === 'chair' ? 2.2 : 0;
     r.k += dt;
     let focus;
     const [bx, bz] = [r.at.x, r.at.z];
@@ -253,19 +261,18 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
         if (f < 0.8) { standOn(px, pz, ph, 1.2); seat(null); focus = [px, world.height(px, pz) + 1, pz]; }
         else {
           if (!r.off) { r.off = true; setRider(false); }
-          // Off the bike at the load line, the bike stood beside you; the chair (or cabin) comes round the wheel behind you.
-          const y = world.height(bx, bz), [sx, sz] = off(l, bx, bz, 0, k === 'gondola' ? 0 : 0.9);
-          const come = ease((f - 0.8) / (boardFor - 1.2)), c = hangAt(0), lift = (f - boardFor + 0.4) / 0.4;
-          const cx = lerp(c[0] - l.ux * 7, c[0], come), cz = lerp(c[2] - l.uz * 7, c[2], come);
+          // Off the bike at the load line, the bike stood by; the chair (or cabin) comes in round the wheel (or, mid way, up the line) and
+          // stops, you get on and the bike goes up onto its hook or rack.
+          const y = world.height(bx, bz), come = ease((f - 0.8) / (boardFor - 1.8)), c = hangAt(0), n = hangAt(-9 * (1 - come)), lift = (f - boardFor + 0.8) / 0.8;
           if (k === 'gondola') {
-            placeCabin(cx, c[1], cz, h);
-            seat(f < boardFor - 0.5 ? { x: bx - l.ux * 0.5, y, z: bz - l.uz * 0.5, yaw: h } : null);
-            if (f < boardFor - 0.4) standBike(sx + l.uz * 1.4, sz - l.ux * 1.4, h, y);
-            else rackBike(cx, c[1], cz, h, ease((f - boardFor + 0.4) / 0.4));
+            placeCabin(...n);
+            const [px, pz] = off(l, bx, bz, -1.5, 0);
+            if (lift < 0.4) seat({ x: px, y, z: pz, yaw: h }); else inCabin(c, h);
+            rackBike(c[0], c[1], c[2], h, Math.max(0, lift));
           } else {
-            placeChair(cx, c[1], cz, h);
-            if (lift < 0) { seat({ x: bx - l.uz * 0.32, y, z: bz + l.ux * 0.32, yaw: h }); standBike(sx, sz, h, y); }
-            else { seatOnChair(c, h); hookBike(c, h, lift); }   // sat back as it comes under you; the bike lifted onto its hook
+            placeChair(...n);
+            if (lift < 0) seat({ x: bx - l.uz * 0.32, y, z: bz + l.ux * 0.32, yaw: h }); else seatOnChair(c, h);   // sat back as it comes under you
+            hookBike(c, h, Math.max(0, lift));
           }
           focus = [bx, y + 1.2, bz];
           if (f > boardFor) { r.phase = 'up'; r.k = 0; r.s = 0; }
@@ -277,7 +284,7 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
       r.s = Math.min(r.lenUp, (r.s || 0) + v * Math.min(into, out) * dt);
       const c = hangAt(r.s);
       if (k === 'chair') { placeChair(c[0], c[1], c[2], h); seatOnChair(c, h); hookBike(c, h); focus = [c[0], c[1] - 1.7, c[2]]; }
-      else if (k === 'gondola') { placeCabin(c[0], c[1], c[2], h); rackBike(c[0], c[1], c[2], h, 1); focus = [c[0], c[1] - 2.6, c[2]]; }
+      else if (k === 'gondola') { placeCabin(c[0], c[1], c[2], h); rackBike(c[0], c[1], c[2], h, 1); inCabin(c, h); focus = [c[0], c[1] - 2.6, c[2]]; }
       else {
         const [bx2, bz2] = [r.at.x + l.ux * r.s, r.at.z + l.uz * r.s];
         standOn(bx2, bz2, h, v * Math.min(into, out), k === 'cable');
@@ -289,20 +296,20 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
     } else {
       // Getting off: off the chair at the unload line and onto the bike, which comes off its hook; the chair swings on round.
       const f = r.k, c = hangAt(r.lenUp), y = world.height(c[0], c[2]);
-      if (k === 'chair') {
-        const on = ease((f - 0.2) / 0.5), [gx, gz] = off(l, c[0] - l.uz * side, c[2] + l.ux * side, 0.4, 0);
-        const away = ease((f - 0.9) / 1.1), cc = [c[0] + l.ux * 6 * away, c[1] + 0.8 * away, c[2] + l.uz * 6 * away];
-        placeChair(...cc, h);
-        if (f < 0.4) { seatOnChair(c, h); hookBike(c, h); }
-        else { seat({ x: gx - l.uz * 0.32, y, z: gz + l.ux * 0.32, yaw: h }); if (f < 0.9) hookBike(c, h, 1 - on); else standBike(gx + l.uz * 0.9, gz - l.ux * 0.9, h, y); }
-        focus = [gx, y + 1.1, gz];
-      } else if (k === 'gondola') {
-        placeCabin(c[0], c[1], c[2], h);
-        const [gx, gz] = off(l, c[0] - l.uz * side, c[2] + l.ux * side, 0, 0);
-        if (f < 0.5) rackBike(c[0], c[1], c[2], h, 1 - ease(f / 0.5));
-        else { standBike(gx + l.uz * 1.4, gz - l.ux * 1.4, h, y); seat({ x: gx + l.ux * 0.6, y, z: gz + l.uz * 0.6, yaw: h }); }
-        focus = [gx, y + 1.1, gz];
+      // Then on the bike and out along the deck to where you ride on from.
+      const e = r.up ? l.exit.up : l.exit.down, n = hangAt(r.lenUp + 9 * ease((f - 1) / (offFor - 1))), down = 1 - ease((f - 0.3) / 0.7);
+      if (k === 'chair') placeChair(...n); else placeCabin(...n);
+      const [gx, gz] = k === 'chair' ? off(l, c[0], c[2], 1.7, 0.3) : off(l, c[0], c[2], 1.5, 1.25);
+      if (f < 1.3) {
+        if (k === 'chair') hookBike(c, h, down); else rackBike(c[0], c[1], c[2], h, down);
+        if (f < 0.4) { if (k === 'chair') seatOnChair(c, h); else inCabin(c, h); } else seat({ x: gx, y, z: gz, yaw: h });
+        r.left = [bike.x, bike.z];
+      } else {
+        if (r.off) { r.off = false; seat(null); setRider(true); }
+        const go = ease((f - 1.3) / (offFor - 1.3));
+        standOn(lerp(r.left[0], e.x, go), lerp(r.left[1], e.z, go), h, 2);
       }
+      focus = [gx, y + 1.1, gz];
       if (f > offFor) finish();
     }
     if (!r) return;
@@ -312,7 +319,7 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
     camera.position.lerp(Q.set(cx, cy, cz), 1 - Math.exp(-6 * dt));
     camera.lookAt(focus[0], focus[1], focus[2]);
     const pad = input.pad, left = Math.max(0, Math.round(((r.lenUp - (r.s || 0)) / (r.lenUp / r.secs)) / (1 + 2 * r.hurry)));
-    cue.textContent = `${l.name} · ${r.to}${r.phase === 'up' ? ` · ${left} s` : ''}\n${pad ? 'Right stick: look round · hold ✕ to hurry' : 'Drag or J L I K: look round · wheel: in and out · hold Space to hurry'}`;
+    cue.textContent = `${l.name} · ${r.to}${r.phase === 'up' ? ` · ${left} s` : ''}\n${pad ? 'Right stick: look round · hold ✕ to hurry · L3: a sip or a drag' : 'Drag or J L I K: look round · hold Space to hurry · V: a sip · N: a drag'}`;
   }
   // You on the bike, rolling (or stood at the load line); for the elevator stood up with the right foot on the plate.
   function standOn(x, z, heading, v, up = false) {
@@ -332,20 +339,26 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
     pole.scale.set(1, d, 1); tee.position.y = -d;
     bar.quaternion.setFromUnitVectors(DOWN, A.normalize()).multiply(TURN.setFromAxisAngle(UP, h));
   }
-  // Seated on the chair's left half, as the chair hangs at the cable point c.
   // Sat on the chair's left seat: the hips 7 cm over the cushion and back against the back rest (they sat in the cushion, Finn
   // 2026-12-21: "the chairs also fit a little low").
   function seatOnChair(c, h) { seat({ x: c[0] - Math.cos(h) * 0.32 - Math.sin(h) * 0.05, y: c[1] - 1.94 - 0.46 + 0.07, z: c[2] + Math.sin(h) * 0.32 - Math.cos(h) * 0.05, yaw: h, sit: true }); }
-  // The bike on the hook behind the chair's right half (t 0 stood below it, 1 hung).
+  // Stood in the cabin, at its open window.
+  const inCabin = (c, h) => seat({ x: c[0], y: c[1] - 3.68, z: c[2], yaw: h });
+  // The bike on the hook behind the chair's right half (t 0 stood beside it, 1 hung).
   function hookBike(c, h, t = 1) {
-    const hx = c[0] + Math.cos(h) * 0.32 - Math.sin(h) * 0.82, hz = c[2] - Math.sin(h) * 0.32 - Math.cos(h) * 0.82;
-    hangBike(hx, c[1] - 1.55, hz, h, t, 0.02 * Math.sin(performance.now() / 900));
+    const v = 0.32 + 1.1 * (1 - ease(t * 2)), hx = c[0] + Math.cos(h) * v - Math.sin(h) * 0.82, hz = c[2] - Math.sin(h) * v - Math.cos(h) * 0.82;   // stood out of the chair's way, then in under its hook
+    hangBike(hx, c[1] - 0.72, hz, h, t, 0.02 * Math.sin(performance.now() / 900));
   }
   // The bike on the cabin's side rack (t 0 stood beside it, 1 hung up).
   function rackBike(x, y, z, h, t) { hangBike(x + Math.cos(h) * 1.25 + Math.sin(h) * 0.55, y - 1.85, z - Math.sin(h) * 1.25 + Math.cos(h) * 0.55, h, t); }
 
   return {
     on: () => !!r, start, frame,
+    aboard: () => !!r?.off,                                                        // off the bike, on the chair or in the cabin (or about to be)
+    facing: () => [Math.sin(r.line.heading), Math.cos(r.line.heading)],
+    drift: () => { const v = r.phase === 'up' ? LIFT_SPEED : 0; return [Math.sin(r.line.heading) * v, Math.cos(r.line.heading) * v]; },   // for smoke: at the chairs' own speed, not the hurried one
+    // Is p, a place on a rope, within `d` metres of the chair or cabin being ridden?
+    near(p, d) { const m = r.kind === 'gondola' ? cabin : r.kind === 'chair' ? chair : bar; return m.visible && Math.hypot(p.x - m.position.x, p.z - m.position.z) < d && Math.abs(p.y - m.position.y) < 3; },
     abandon() { if (r) finish(true); },
   };
 }
