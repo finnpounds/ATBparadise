@@ -48,7 +48,7 @@ export function createSongbirds({ scene, world, state, sound, camera, bike, earn
     const dx = b.x - camera.position.x, dz = b.z - camera.position.z, d = Math.hypot(dx, dz, b.y - camera.position.y);
     if (d > 90) return;
     const f = camera.getWorldDirection(v), side = (dx * -f.z + dz * f.x) / Math.max(1, Math.hypot(dx, dz));   // + to the right
-    sound.song?.(b.id, Math.max(-0.95, Math.min(0.95, side)), d);
+    if (sound.song?.(b.id, Math.max(-0.95, Math.min(0.95, side)), d) === false) return;   // an owl keeping quiet
     // Heard close by, stopped or on foot: on the list by ear.
     if (d <= HEAR && still() && heardCool <= 0) {
       const got = logBird(state, b.id, 'heard', mapId);
