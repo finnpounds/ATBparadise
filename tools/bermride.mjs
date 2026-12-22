@@ -3,7 +3,7 @@
 import * as world from '../src/world.js';
 import { rangeGround } from '../src/venues.js'; import '../src/hangouts.js'; import { CAMPSITES } from '../src/camp.js'; import '../src/people.js';
 import { slamBerms, slamCorners, say } from './slam.mjs';
-world.layLateTrails(); world.benchTrails(rangeGround()); world.layLifts(CAMPSITES.map(c => [c.x, c.z, 9])); await world.layFlow();
+world.layLateTrails(); world.openTrails((await import('../src/trailkeep.js')).trailKeep(), (await import('../src/trailstill.js')).trailStill()); world.benchTrails(rangeGround()); world.layLifts(CAMPSITES.map(c => [c.x, c.z, 9])); await world.layFlow();
 for (const f of process.argv.length > 2 ? process.argv.slice(2) : ['physics.js']) {
   const P = await import('../src/' + f);
   console.log(f);

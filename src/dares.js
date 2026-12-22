@@ -24,7 +24,7 @@ export const PACE_R = 14;
 export const DARES = {
   fourwinds: [
     // West: the Headlands.
-    ['Whale Watch', 'W', 'Faster than a whale', 'pace', { kmh: 42 }, 'A humpback swims at 27. You had it easily.'],
+    ['Whale Watch', 'W', 'Faster than a whale', 'pace', { kmh: 40 }, 'A humpback swims at 27. You had it easily.'],
     ['The Jawbones', 'W', 'Down the hatch', 'pace', { kmh: 35 }, 'In one end and out the other.'],
     ['The Knob Windpump', 'W', 'Make the vanes turn', 'pace', { kmh: 35 }, 'They creaked round half a turn after you.'],
     ['Sea Lion Bench', 'W', 'Wake the sea lions', 'pace', { kmh: 35 }, 'One of them barked.'],
