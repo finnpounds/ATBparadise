@@ -44,7 +44,7 @@ import { stockUp } from './unlimited.js';
 import { wear, knock, wearOff, trickPay, COFFEE_LASTS, tradeIn } from './economy.js';
 import * as drops from './drops.js';
 import { FED_POWER, SMOKES } from './snacks.js';
-import { MAP_ID, MAPS, SAVE_TAG, CAME_FROM, mapKey, chooseMap } from './maps.js';
+import { MAP_ID, MAPS, SAVE_TAG, TEST, CAME_FROM, mapKey, chooseMap } from './maps.js';
 import { STATION, TRACK, PLATFORM, BOARD } from './venues.js';
 import { departures, ticket, readTicket, grantPass, mayLeave, clockOn } from './isles.js';
 import * as venues from './venues.js';

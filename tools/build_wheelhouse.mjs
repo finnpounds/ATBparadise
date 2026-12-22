@@ -1338,7 +1338,7 @@ const BUILDINGS = [
       null,
       'Forty Turns Bakery',
       'True & Round Wheels',
-      'Nuts, Bolts & Sundries',
+      'Loose Screw Depot',
       'Velvet Saddle Co.',
       'Slow Roll Records',
       'Spoke & Word Books',

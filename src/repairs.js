@@ -98,8 +98,9 @@ export function tick(s, at, pad, touch) {
       CHAPTER.meet.then?.(s, ev);
     }
   } else check(s, ev, at);
-  // An order you have come to by yourself, not by way of the objective line, is told as you get there.
-  if (w.met && CHAPTER.n) for (const o of open(s).slice(1)) {
+  // An order you have come to by yourself, not by way of the objective line, is told as you get there (but where the board is: there you'd be told all of them).
+  const board = CHAPTER.meet.where();
+  if (w.met && CHAPTER.n && Math.hypot(board.x - at.x, board.z - at.z) > 40) for (const o of open(s).slice(1)) {
     const p = partOf(s, o.id), to = !p.told && o.where(s, p, at);
     if (to && Math.hypot(to.x - at.x, to.z - at.z) < 25) { p.told = true; ev.push({ kind: 'say', who: o.who ?? CHAPTER.who, chapter: o.name, goal: o.goal(s, p, at), text: typeof o.say === 'function' ? o.say(pad, touch, s) : o.say }); break; }
   }
