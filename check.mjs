@@ -1458,6 +1458,13 @@ console.log('\nRiding moves on flat pavement:');
   // Gear: each better disc flies farther than the last at full power on flat ground, and each better
   // slingshot drops less over the 18 m to the cans. Two lost discs lie on clear ground by the course.
   const { DISCS, SLINGS } = await import('./src/gear.js'), { LOST } = await import('./src/venues.js');
+  {                                              // every disc and everything to shoot with is in one group of the inventory, and one only
+    const G = await import('./src/gear.js'), arms = Object.keys({ ...SLINGS, ...G.RIFLES, ...G.SHOTGUNS });
+    const lost = [...Object.keys(DISCS).filter(id => G.DISC_GROUPS.filter(([, has]) => has(id)).length !== 1), ...arms.filter(id => G.ARM_GROUPS.filter(([, has]) => has(id)).length !== 1)];
+    const say = (groups, ids) => G.grouped(groups, ids).map(([n, l]) => `${l.length} ${n.toLowerCase()}`).join(', ');
+    console.log(`Inventory groups: ${say(G.DISC_GROUPS, Object.keys(DISCS))}; ${say(G.ARM_GROUPS, arms)}.`);
+    expect(!lost.length, `every disc and gun is in one inventory group (not: ${lost.join(', ')})`);
+  }
   const flat = { height: () => 0, blocked: () => false, surfaceAt: () => 'grass', HALF: 1e4 };
   // The discs found in the woods are sideways steps (a stable putter, an overstable mid, a glidy fairway), not
   // rungs on the ladder, so only the ladder must fly farther each time; slingshots are all one ladder.
@@ -2722,7 +2729,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
 // never the wrong kind, in several colours; clip-in pedals and shoes are at every shop but the framebuilder's, not on the shelves
 // or the clothes racks too; a service puts right what it says; every shop has something to say.
 {
-  const K = await import('./src/shopkeep.js'), E = await import('./src/economy.js'), A = await import('./src/apparel.js'), { why, STOCK } = await import('./src/catalogue.js');
+  const K = await import('./src/shopkeep.js'), E = await import('./src/economy.js'), A = await import('./src/apparel.js'), { why, STOCK, PRESETS } = await import('./src/catalogue.js');
   const save = (more = {}, c = 0.4) => { const build = normalise({ ...STOCK, ...more }), owned = Object.fromEntries(Object.keys(SLOTS).map(s => [s, { [build[s]]: c }]));
     owned.shiftHousing = owned.brakeHousing = { ...owned.brakeHousing, ...owned.shiftHousing };
     return { build, owned, free: false, odo: 0, lubed: 0, true: 0.7, caps: 100, bought: [], closet: [] }; };
@@ -2730,6 +2737,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   WORKSHOPS.forEach((w, i) => {
     for (let r = 0; r < 12; r++) {
       const st = { ...save(), odo: r * E.RESTOCK + 1 }, list = K.spools(i, st), c = K.clipIns(i, st);
+      if (list.some(o => !o.ids.brakeHousing || !o.ids.shiftHousing)) wrong.push(`${w.name} sells half a set of housing`);
       if (list.length < 4 || !list[0].again || new Set(list.map(o => o.key)).size !== list.length) few.push(w.name);
       for (const o of list) {
         for (const [slot, id] of Object.entries(o.ids)) { colours.add(id); const q = PARTS[slot].find(x => x.id === id), no = !q ? 'no such part' : slot === 'shiftHousing' && q.kind === 'brake' ? 'brake housing on the gears' : why(slot, q, st.build); if (no) wrong.push(`${w.name} ${id}: ${no}`); }
@@ -2746,6 +2754,16 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const same = save(); K.recable(same, K.spools(0, same)[0], (slot, id) => id in same.owned[slot]);
   const renewed = K.cabled(resolve(same.build)).every(slot => same.owned[slot][same.build[slot]] === 1) && same.build.brakeHousing === old && !K.spools(0, same).some(q => q.again);
   const hydro = PARTS.brakes.find(q => q.hydraulic), only = K.cabled({ brakes: hydro, shifters: { id: 'x' } }).join(), none = K.cabled({ brakes: { id: 'none' }, shifters: { id: 'none' } }).length;
+  // Housing is sold in full sets, brake and shift (Finn, 2026-12-22): hydraulic brakes, no gears or neither, you still get both halves.
+  const kinds = new Set(), halves = Object.values(PRESETS).map(preset => {
+    const s = save(preset), on = K.cabled(resolve(s.build)), q = K.spools(0, s).find(x => /jagwire/.test(x.ids.brakeHousing) && !x.again), before = { ...s.build };
+    if (on.length > 1 || kinds.has(on.join())) return true;
+    kinds.add(on.join());
+    K.recable(s, q, (slot, id) => id in s.owned[slot]);
+    return ['brakeHousing', 'shiftHousing'].every(slot => s.owned.brakeHousing[q.ids[slot]] === 1 && s.build[slot] === (on.includes(slot) ? q.ids[slot] : before[slot]));
+  });
+  const lone = PARTS.brakeHousing.filter(q => !(s => s && (s.brake === q.id || s.shift === q.id))(K.housingSet(q.id))).map(q => q.id);
+  expect(kinds.size > 1 && halves.every(Boolean) && !lone.length, `housing is not sold in full sets: ${[...kinds].join('; ')} ${halves.join()} ${lone.slice(0, 5).join()}`);
   const sv = save(), job = K.service(0, sv); K.serviced(sv, job);
   const well = sv.true === 1 && sv.lubed > 0 && job.parts.every(slot => sv.owned[slot][sv.build[slot]] === 1) && sv.owned.brakeHousing[old] === 0.4 && K.service(0, sv) === null;
   console.log(`Shop counters: ${colours.size} kinds and colours of housing over 12 restocks at ${WORKSHOPS.length} shops; a recabling is ${K.spools(0, save())[0].price} caps at the co-op, a full service of a worn-out bike ${job.price}.`);
@@ -3910,7 +3928,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     expect(lg.gz > 9, `the glider should touch down still going about 40 km/h (${Math.round(lg.gz * 3.6)})`);
     // The helicopter flown by hand (Finn, 2026-12-21): climbs off the pad, flies forward fast, turns the way it is steered,
     // hovers when let go, and comes down onto its skids and stops.
-    const { createHeli, stepHeli, HELI } = await import('./src/flight.js');
+    const { createHeli, stepHeli, flyHome, HELI } = await import('./src/flight.js');
     const hy = world.height(P.x, P.z), hc = createHeli(P.x, P.z, hy, 0), fly = (s, input) => { for (let i = 0; i < s * 60; i++) stepHeli(hc, 1 / 60, input, world.height, HALF); };
     fly(0.5, { pitch: 1 });
     expect(hc.onGround && Math.hypot(hc.x - P.x, hc.z - P.z) < 0.1, 'the helicopter should stay put on the pad until it climbs');
@@ -3926,6 +3944,32 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     for (let i = 0; i < 120 * 60 && !hc.onGround; i++) stepHeli(hc, 1 / 60, { up: -1 }, world.height, HALF);
     fly(2, {});
     expect(hc.onGround && Math.abs(hc.v) < 0.5, 'the helicopter should come down onto its skids and stop');
+    // Sent home by itself from all over the island (the tops, the far trails), it gets to its pad and never flies through a hill on the way.
+    const spot = { x: P.x - 8 * Math.sin(P.face), z: P.z - 8 * Math.cos(P.face), y: hy, heading: 1 }, from = [...world.SUMMITS, ...world.PATHS.filter(p => p.name).map(p => ({ x: p.pts[0], z: p.pts[1] }))];
+    let slowest = 0;
+    for (const q of from) {
+      const h = createHeli(q.x, q.z, world.height(q.x, q.z), 2);
+      let t = 0, home = false, scraped = false;
+      while (!home && t < 240) { home = flyHome(h, 1 / 30, spot, world.height, HALF); t += 1 / 30; if (h.v > 15 && h.y < world.height(h.x, h.z) + 5) scraped = true; }
+      slowest = Math.max(slowest, t);
+      expect(home && !scraped, `the helicopter sent home from ${Math.round(q.x)}, ${Math.round(q.z)} ${home ? 'flew into the ground on the way' : 'never got there'}`);
+    }
+    console.log(`  sent home by itself from ${from.length} places, ${Math.round(slowest)} s at most`);
+    // In a story game it is grounded until enough of the island has been seen, then mended once (helifix.js); in Explore, and where it has
+    // already been flown, it is as it always was. Riding the named trails has to be plenty to get there.
+    const HF = await import('./src/helifix.js'), { createFog } = await import('./src/fog.js'), told = more => ({ chapter: 2, work: { on: true, done: [] }, ...more });
+    expect(!HF.grounded({}) && !HF.grounded({ chapter: 1 }) && !HF.grounded(told({ free: true })) && !HF.grounded(told({ glides: { heli: 1 } })) && HF.grounded(told({ glides: { n: 3 } })), 'the helicopter should be grounded in a story game that has not flown it, and nowhere else');
+    const hs = told(), chart = createFog(world, hs);
+    chart.reveal(world.SPAWN.x, world.SPAWN.z, 260);
+    const start = chart.share();
+    expect(HF.grounded(hs) && !HF.ready(hs, start) && HF.percent(start) < HF.needed, `the helicopter should not be ready to mend as you set out (${HF.percent(start)}% seen)`);
+    for (const p of world.PATHS) if (p.name) for (let i = 0; i < p.pts.length; i += 2) chart.reveal(p.pts[i], p.pts[i + 1]);
+    const ridden = chart.share(), [sx, sz] = HF.standBy({ x: P.x - 8 * Math.sin(P.face), z: P.z - 8 * Math.cos(P.face), heading: P.face + Math.PI + 0.5 });
+    expect(HF.ready(hs, ridden) && ridden > 1.5 * HF.NEED && Math.abs(createFog(world, hs).share() - ridden) < 1e-9, `the named trails show ${HF.percent(ridden)}% of the island, and the helicopter needs ${HF.needed}%`);
+    expect(!world.blocked(sx, sz) && world.surfaceAt(sx, sz) !== 'water', 'no room to stand and mend the helicopter');
+    HF.fix(hs);
+    expect(!HF.grounded(hs), 'mended, the helicopter should fly');
+    console.log(`  in a story game: ${HF.percent(start)}% of the island seen at the start, ${HF.needed}% to mend it, ${HF.percent(ridden)}% along the named trails`);
     console.log(`  helicopter: ${Math.round(up8)} m up in 8 s, ${Math.round(fast * 3.6)} km/h flat out, down again in ${Math.round(hc.t)} s all told`);
   }
   if (world.TOURS.length) {
