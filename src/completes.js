@@ -71,6 +71,15 @@ export const COMPLETES = [
     parts: { frame: 'surly-krampus', tyres: 'maxxis-ardent', rims: 'stans-flow-mk3', hubs: 'hope-pro-2-evo-orange', drivetrain: 'shimano-xt-m8000-2x', bars: 'surly-moloko', stem: 'salsa-guide', brakes: 'hope-tech-3-e4', levers: 'hope-tech-3-levers', rotors: 'hope-floating-183', headset: 'cane-creek-110', saddle: 'wtb-speed-v', pedals: 'crank-brothers-stamp', grips: 'esi-chunky-orange' } },
   { id: 'pugsley', name: 'Pugsley for the snow', blurb: 'Four-inch Nates on Marge Lites. January\'s answer.',
     parts: { frame: 'surly-pugsley', tyres: 'surly-nate', rims: 'surly-marge-lite', hubs: 'hope-pro-2-evo-silver', drivetrain: 'microshift-advent-x', bars: 'surly-truck-stop', stem: 'salsa-guide', brakes: 'avid-bb7-road', rotors: 'shimano-sm-rt56-160', levers: 'paul-canti-lever', headset: 'cane-creek-40', saddle: 'wtb-speed-v', pedals: 'crank-brothers-stamp', grips: 'ergon-gp1' } },
+  // Cargo bikes and mini velos on their 20" wheels. always: the bike shop has one on the floor every restock, till you have it.
+  { id: 'omnium-cargo', always: true, name: 'Omnium Cargo', blurb: 'A load bed the size of a coffee table, low over a little front wheel. Rides like a bike.',
+    parts: { frame: 'omnium-cargo', tyres: 'schwalbe-big-ben-plus', rims: 'velocity-cliffhanger', hubs: 'hope-pro-2-evo', drivetrain: 'shimano-cues-u6000', bars: 'surly-truck-stop', stem: 'salsa-guide', brakes: 'shimano-xt-m8120', levers: 'shimano-xt-m8100-levers', rotors: 'shimano-sm-rt86-180', headset: 'cane-creek-40', saddle: 'brooks-c17', pedals: 'mks-lambda', grips: 'ergon-gp1', kickstand: 'ursus-jumbo', bell: 'crane-karen' } },
+  { id: 'omnium-mini-max', name: 'Omnium Mini-Max', blurb: 'The short one: most of the load, and it still goes up in a lift.',
+    parts: { frame: 'omnium-mini-max', tyres: 'schwalbe-big-ben-plus', rims: 'velocity-cliffhanger', hubs: 'hope-pro-2-evo-silver', drivetrain: 'microshift-advent-x', bars: 'velo-orange-crazy', stem: 'salsa-guide', brakes: 'trp-spyre', levers: 'paul-canti-lever', rotors: 'shimano-sm-rt56-160', headset: 'cane-creek-40', saddle: 'brooks-b17', pedals: 'mks-sylvan-touring', grips: 'cork', kickstand: 'ursus-jumbo' } },
+  { id: 'boom-boat', name: 'Boom Boat mini velo', blurb: 'Twenty-inch wheels, tyres like a scooter\'s. Turns round in a hallway.',
+    parts: { frame: 'stridsland-boom-boat', tyres: 'vee-crown-gem', rims: 'velocity-cliffhanger', hubs: 'dt-swiss-350-boost', drivetrain: 'microshift-advent-x', bars: 'surly-truck-stop', stem: 'salsa-guide', brakes: 'avid-bb7-road', levers: 'paul-canti-lever', rotors: 'shimano-sm-rt56-160', headset: 'cane-creek-40', saddle: 'brooks-c17', pedals: 'crank-brothers-stamp', grips: 'ergon-gp1' } },
+  { id: 'neutrino', name: 'Neutrino mini velo', blurb: 'Big Apples, a basket and swept bars on 20-inch wheels. The best thing to park in a kitchen.',
+    parts: { frame: 'velo-orange-neutrino', tyres: 'schwalbe-big-apple', rims: 'velocity-cliffhanger-silver', hubs: 'hope-pro-2-evo-silver', drivetrain: 'microshift-advent-x', bars: 'nitto-b352-albatross', stem: 'velo-orange-threadless', brakes: 'trp-spyre', levers: 'paul-canti-lever', rotors: 'shimano-sm-rt56-160', headset: 'cane-creek-40', saddle: 'brooks-b17', pedals: 'mks-lambda', grips: 'cork', cargo: 'wald-137' } },
   { id: 'romanceur', name: 'Romanceür randonneur', full: true, blurb: 'Babyshoe Pass tyres, Paul brakes, White Industries cranks and hubs, a Berthoud saddle.',
     parts: { frame: 'crust-romanceur', tyres: 'rene-herse-babyshoe-pass', rims: 'velocity-dyad', hubs: 'white-industries-mi5', drivetrain: 'shimano-grx-rx810-2x', cranks: 'white-industries-vbc-46-30', shifters: 'microshift-bs-r11-barend', spokes: 'sapim-race-black', bars: 'crust-towel-rack', stem: 'velo-orange-threadless-26', brakes: 'paul-neo-retro', levers: 'cane-creek-scr5', headset: 'chris-king-nothreadset', saddle: 'gilles-berthoud-aspin', pedals: 'mks-sylvan-touring', seatbag: 'carradice-camper', bell: 'spurcycle-bell', grips: 'newbaums-yellow' } },
   { id: 'appaloosa', name: 'Appaloosa, the works', full: true, blurb: 'Silver shifters, Albatross bars, Paul brakes, a leather saddle and racks at both ends. A bike to keep.',
@@ -115,7 +124,7 @@ export function bikes(shop, state) {
   const F = floorOf(shop);
   if (!F) return [];
   const W = WORKSHOPS[shop], roll = dice(shop * 947 + restock(state) * 5381 + 29), shape = (KINDS[W.kind] ?? BENTS[bentOf(shop)]).condition;
-  const deck = stockOf(shop).map(c => ({ c, k: roll(), seed: Math.floor(roll() * 2 ** 31) })).sort((a, b) => a.k - b.k);
+  const deck = stockOf(shop).map(c => ({ c, k: roll() - (c.always && W.kind === 'shop' ? 1 : 0), seed: Math.floor(roll() * 2 ** 31) })).sort((a, b) => a.k - b.k);
   const mine = id => id in state.owned.frame || id in (state.bin?.frame ?? {}) || (state.garage ?? []).some(b => b.build.frame === id);
   const out = [];
   let left = F.n;
