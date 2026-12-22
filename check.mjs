@@ -5408,7 +5408,7 @@ if (!process.env.MAP) {
   registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: new URL('./vendor/three.module.js', import.meta.url).href, shortCircuit: true } : next(s, c) });
   const pen = new Proxy({}, { get: (t, k) => k in t ? t[k] : k === 'measureText' ? () => ({ width: 100 }) : () => new Proxy({}, { get: () => () => {} }), set: (t, k, x) => (t[k] = x, true) });
   globalThis.document = { createElement: () => ({ width: 1, height: 1, getContext: () => pen }) };
-  const { buildBike } = await import('./src/bikeMesh.js'), { Line3, Vector3 } = await import('./vendor/three.module.js');
+  const { buildBike, fuse } = await import('./src/bikeMesh.js'), { still } = await import('./src/partMesh.js'), { Line3, Vector3 } = await import('./vendor/three.module.js');
   const rigs = Object.entries(PRESETS), brake = type => PARTS.brakes.find(b => b.type === type).id;
   for (const f of PARTS.frame) for (const type of f.mounts === 'disc' ? ['disc'] : f.mounts === 'both' ? ['canti', 'disc'] : ['canti']) rigs.push([`${f.id} (${type})`, normalise({ ...STOCK, frame: f.id, brakes: brake(type) })]);
   // The framebuilder's bends, each with each, on every kind of frame, small and extra large.
@@ -5444,6 +5444,8 @@ if (!process.env.MAP) {
       }
     }
   }
+  // Every bag goes through what a bike ridden and a bike on show do (a stem bag's can holder, with no can in it, once stopped the game).
+  for (const bag of PARTS.stembag) for (const done of [fuse, still]) try { done(buildBike(normalise({ ...STOCK, stembag: bag.id }), { rider: false, lite: true })); } catch (e) { expect(false, `a bike with ${bag.name} can not be drawn: ${e.message}`); }
   for (const f of bends) PARTS.frame.splice(PARTS.frame.findIndex(q => q.id === f.id), 1);
   expect(tight[0] > 0.018, `housing bent to ${(tight[0] * 1000).toFixed(0)} mm: ${tight[1]}`);
   expect(deep[0] < 0.002, `housing ${(deep[0] * 1000).toFixed(1)} mm into a tube: ${deep[1]}`);
@@ -5878,6 +5880,16 @@ if ((await import('./src/repairs.js')).CHAPTER?.n === 4) {
     const s = fresh(old);
     expect(!R.begin(s) && !s.work && orders.every(o => R.fixed(s, o.id)) && !C.small.some(q => R.smallAt(s, q.where().x, q.where().z)), `a save with ${why} is put on the fourth chapter, or finds something of it`);
     if (s.early) { s.story = { id: 'x' }; s.chapter = 4; expect(R.begin(s), 'come early, the fourth chapter never begins'); }
+  }
+  if (C.slow) {   // a bridge that turns a fast bike round at its middle, from either end, until it is seen to (repairs.js sentBack)
+    const br = world.BRIDGES.find(b => b.name === C.slow.bridge), c = Math.sin(br.heading), d = Math.cos(br.heading), [x, z] = [(br.a[0] + br.b[0]) / 2, (br.a[1] + br.b[1]) / 2], s = fresh(), old = fresh({ chapter: undefined });
+    const cross = (s, v, k = 1) => R.sentBack(s, x - c * v * k / 120, z - d * v * k / 120, { x: x + c * v * k / 120, z: z + d * v * k / 120, vx: c * v * k, vz: d * v * k });
+    const before = cross(old, 8);
+    R.begin(s);
+    const said = [cross(s, 8), cross(s, 8, -1), cross(s, 2), R.sentBack(s, x + c * 5, z + d * 5, { x: x + c * 5.1, z: z + d * 5.1, vx: c * 8, vz: d * 8 })];
+    s.work.done.push(C.slow.order);
+    expect(before === null && said[0] && said[1] && said[0] !== said[1] && said[2] === null && said[3] === null && cross(s, 8) === null, `${C.slow.bridge} turns the wrong ones round: ${JSON.stringify([before, ...said, cross(s, 8)])}`);
+    reset();
   }
   const bad = new Set(), wet = q => blocked(q.x, q.z) || ['water', 'ice'].includes(surfaceAt(q.x, q.z)), far = q => world.nearestPath(q.x, q.z)[0] > 55;
   const play = pick => {

@@ -83,7 +83,7 @@ export function lighten(g) {
   const near = [];
   g.traverse(o => {
     const geo = o.isMesh && o.geometry;
-    if (!geo || geo.index || geo.attributes.position.count < SMALL * 3) return;
+    if (!geo?.attributes.position || geo.index || geo.attributes.position.count < SMALL * 3) return;   // no position: a stem bag's can, before there is one (propMesh, handheld.js)
     if (o.castShadow) { o.onBeforeShadow = shadeBefore; o.onAfterShadow = shadeAfter; }
     if (Object.values(geo.attributes).every(a => a.itemSize === 3)) near.push({ o, geo, far: undefined, away: false });
   });
