@@ -3624,12 +3624,14 @@ export function openTrails(keep = [], still = []) {
   const cells = (x, z, r, each) => { for (let cz = z - r; cz <= z + r; cz += 0.5) for (let cx = x - r; cx <= x + r; cx += 0.5) if ((cx - x) ** 2 + (cz - z) ** 2 <= r * r && inside(cx, cz)) each(cell(cx, cz), Math.hypot(cx - x, cz - z)); };
   const muddy = new Set(MUD_HOLES.flatMap(m => m.cells.map(([c]) => c)));
   for (const o of finds) cells(o.x, o.z, 0.8, c => { if (!grid[c]) muddy.add(c); });   // nor does the grass a stash or a drop lies on turn to tread
+  const capped = new Set();
+  for (const [x, z] of CAPS) cells(x, z, 0.3, c => { if (grid[c]) capped.add(c); });   // and a cap where a lane meets a road stays on the lane's own ground
   for (const [p, old] of was) strip(old, () => p.oldHalf ?? p.half, (x, z, r, i) => {
     if (old[i] === p.pts[i] && old[i + 1] === p.pts[i + 1] && old[i + 2] === p.pts[i + 2] && old[i + 3] === p.pts[i + 3]) return;
     cells(x, z, r + CLEAR[p.surface], (c, d) => { if (grid[c] >= WATER0 || muddy.has(c)) return; if (!left[c]) swept.push(c); left[c] |= d <= r + 0.5 ? 3 : 1; });   // 3: it was tread, not only cleared beside it
   });
   const lay = new Map();
-  for (const o of MAP.open) { const as = { parking: 'road', slickrock: 'rock', marsh: 'mud', beach: 'gravel', sand: 'sand' }[o.t]; if (as) fill(o.p, c => { if (left[c]) lay.set(c, NAMES.indexOf(as)); }); }
+  for (const o of MAP.open) { const as = { parking: 'road', plaza: 'road', slickrock: 'rock', marsh: 'mud', beach: 'gravel', sand: 'sand' }[o.t]; if (as) fill(o.p, c => { if (left[c]) lay.set(c, NAMES.indexOf(as)); }); }
   for (const c of swept) { if (left[c] === 3) grid[c] = lay.get(c) ?? 0; if (keepClear[c] === 1) keepClear[c] = 0; }
   BUILDINGS.forEach(b => stamp(keepClear, b.x, b.z, Math.hypot(b.w, b.d) / 2 + 3, 1, true));
   for (const late of [false, true]) for (const surface of ['rock', 'dirt', 'gravel', 'road']) for (const p of PATHS) if (p.surface === surface && !p.late === !late) {
@@ -3642,7 +3644,7 @@ export function openTrails(keep = [], still = []) {
         if (!keepClear[c]) keepClear[c] = 1;
         if (d2 > r2) continue;
         const g = grid[c];
-        if (g !== value && g < WATER0 && !(late && g) && !(surface === 'dirt' && g === SAND) && !muddy.has(c)) grid[c] = value;
+        if (g !== value && g < WATER0 && !(late && g) && !(surface === 'dirt' && g === SAND) && !muddy.has(c) && !(surface === 'road' && capped.has(c))) grid[c] = value;
       }
     });
   }
