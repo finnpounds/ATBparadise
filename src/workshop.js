@@ -265,6 +265,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   const AREAS = [['now', 'This bike', []], ...AISLES.map(([id, name, of]) => [id, name, [...of.filter(q => q !== 'drivetrain'), ...(EXTRA[id] ?? [])]]), ['rigs', 'Saved builds', []]];
   const PAGED = ['garage', 'kit', 'book'];
   let area = 'now', place = '', back = null;   // place: the one opened, or '' on the area's board; back: { area, focus } to go back to from it
+  let binning = '';                       // the area whose spares are open to bin, at home
   let leaves = [];                        // a paged tab's headings
   const pages = {};                       // the heading each paged tab is on
   const placesIn = id => AREAS.find(([q]) => q === id)[2], areaOf = of => AREAS.find(([, , all]) => all.includes(of))?.[0];
@@ -1199,7 +1200,11 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         + (binned(state).sort((a, b) => a[0].localeCompare(b[0])).map(([of, id, c]) => item(`data-home="out|${of}|${id}"`, 'Take out', true, title(partOf(of, id)), `${SLOTS[of]} · ${pct(c)} · back into your spares`, of, id, c)).join('')
           || none('Empty. Spares you put in it stay here, out of your lists, until you take them out.'))
         + head(`Spares you could bin · ${spares(state).length}`)
-        + (spares(state).map(([of, id, c]) => item(`data-home="in|${of}|${id}"`, 'Bin it', true, title(partOf(of, id)), `${SLOTS[of]} · ${pct(c)}`, of, id, c)).join('')
+        + (AREAS.map(([id, name, of]) => {               // an area of the bike at a time: there can be hundreds
+          const some = spares(state).filter(([q]) => of.includes(q));
+          return some.length ? `<li class="lace" data-spares="${id}"><b>${name} · ${some.length}</b><small>${binning === id ? 'Bin what you are done with' : ''}</small><button data-spares="${id}">${binning === id ? 'Close' : 'Open'}</button></li>`
+            + (binning === id ? some.map(([q, part, c]) => item(`data-home="in|${q}|${part}"`, 'Bin it', true, title(partOf(q, part)), `${SLOTS[q]} · ${pct(c)}`, q, part, c)).join('') : '') : '';
+        }).join('')
           || none('No spares: everything you own is on the bike.'))
         + dupeRows(false)
         + head(`The wall · ${(state.wall ?? []).length}/${WALL} photos`)
@@ -2138,6 +2143,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (without) return fitPart(without.dataset.without, 'none');
     if (gapped) return openPlace(gapped.dataset.gap);
     // The tree: an area, a place, a heading, a saved build.
+    const heap = e.target.closest('[data-spares]')?.dataset.spares;
+    if (heap) { binning = binning === heap ? '' : heap; refresh(); focus = rows().findIndex(r => r.dataset.spares === heap); refresh(); return; }
     const go = e.target.closest('[data-tune]') ? null : e.target.closest('[data-area], [data-place], [data-rig]')?.dataset;
     if (go?.area && !e.target.closest('ul')) return visit('bike', go.area);
     if (go?.place) return openPlace(go.place);

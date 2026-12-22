@@ -1375,7 +1375,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   drawn on the hat (hidden in first person, on foot too; on foot it rides on the head itself, `me.userData.head`, so it stays put when you sit or crouch), lit by a second spot, `wornLamp` in main.js, with no shadow, from the head along the
   camera's look, riding or walking; the bike light stays on the bike. Old saves move a headlamp worn as the light over (game.js, `normalise`);
   the lost lights keep their old order so no stash changed. "Hide parts not found
-  yet" on the settings screen (`settings.hideUnfound`) is the parts screen's Owned only box, kept. No light has a battery drawn on
+  yet" on the settings screen (`settings.ownedOnly`, on unless false) is the parts screen's Owned only box, kept. No light has a battery drawn on
   the frame (Finn, 2026-12-22: "I don't like the batteries being on the frames for any of these"). Jones H, Loop H and Surly
   Moloko bars are drawn with their extra loops (`shape` on the bar, `extra` lines in `barShape`).
 - Drillium (Finn, 2026-12-21: "add some drillium components"): 18 parts drilled out for lightness, 1970s style: Campagnolo Super Record,
@@ -2498,6 +2498,13 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   picks a complete bike before it can buy one. Resting on a complete bike, a colour of housing or a part puts it on the stand by itself after a quarter of a second (`preview`,
   `previewOf`, `peek.rest`; Finn, 2026-12-22: "need like a preview option for the complete bikes ... as well as the parts"), after a move only, never for a list just opened or
   redrawn; it buys and fits nothing, Cross picks it, Cross again buys, and R3 goes straight to the part. Left and right leave a tile with two buttons for the next one until it is picked (`passes`). Tiles, headings and rows keep their old class names (`li.tile`, `li.head`, `item()`). Seen headless with a fake pad, keys, mouse and touch; not felt by Finn.
+- A more even inventory (Finn, 2026-12-22: "I love having a ton of items, but scrolling through all of them is a little redundant ... a few trees of the inventory that are super deep and a few that are really shallow
+  ... more balance and just intuitivity of navigating"). Where older entries name a Drivetrain, Wheels, Cockpit, Cargo, Paint, Fit, Frame, Kit or My parts tab, this wins. Tabs are Bike, Shop (at a shop), Garage (at home), Rider, Carried
+  and Book. Bike is three steps: an area (`AREAS` in workshop.js: This bike, the shop's own aisles, Saved builds; L2 R2 or Z C), a board of the places there with what is on each and how many more of yours go on (+3), then
+  one place (`openPlace`), where L2 R2 go from part to part and Circle or Esc is back (`up`), landing on the tile you came from. In a place a part is one tile whatever its colours, the ones that go on
+  first, then "Yours, but not for this bike"; what you have not found is one row that opens (`unfoundRow`, or L3). A tap on the bike opens that part's place. A new slot goes in `AREAS`. Garage, Rider and Book show a heading at a
+  time (`PAGED`), so a new `head()` there is a new page. Saved builds have pictures. The bag on foot is four pages (`BAG`, `bagPages` in activities.js: Gear, Food and smokes, Discs and shooting, Camp; L1 R1 or Q E); it opens on Camp at night and sitting down.
+  The longest parts list went from 31 screens to 4. The tree is Claude's design, not Finn's words. Seen headless with a fake pad and keys; not felt by Finn.
 - Teleport disc (Finn, 2026-12-22: "works like the ender pearl ... in explore mode you should just always have one in your bag"; "throw a normal disk first ... and then commit to the same line
   with the teleport disk"; "have a button to switch on teleport mode for disks for traversal"; `src/teleport.js`). It is a mode of the discs you have, not another disc: on foot with one in hand, R1, X or
   Can switches it (`gear.warp`; a can is put down with anything else in hand), and the bag has a tile. Off, a throw is the scout and its line is kept (`scout` in activities.js, scatter and wind too). On, thrown from within 2.5 m
