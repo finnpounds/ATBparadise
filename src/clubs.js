@@ -36,7 +36,7 @@ export const GONG_UP = 1.35;                    // a gong's middle over the grou
 export const EYE = 1.55;
 // Where the search below put them on each map (`node tools/clubspots.mjs` prints these), so a load doesn't search: [x, z] of the disc
 // shop and the shooting shop, [x, z, facing] of the skeet field and the two ranges. If one no longer fits, the map is searched again.
-const SPOTS = {
+export const SPOTS = {
   fells: { disc: [709, -832], course: "", shop: [-474, 728], skeet: [-474, 780, 4.7124], long: [-521.6, 712.5, 4.4506], near: [-466.9, 737.7, 2.3562] },
   paradise: { disc: [-196, 351], course: "", shop: [116, 827], skeet: [116, 865, 0], long: [127.4, 830.7, 1.0472], near: [104.6, 823.3, 5.1051] },
   ridgegap: { disc: [-368, -653], course: "", shop: [-243, 830], skeet: [-205, 830, 0], long: [-235.9, 820.3, 4.7124], near: [-243, 848, 0.7854] },
@@ -95,7 +95,7 @@ export function layClubs(herds = [], search = false) {
   const pieces = new Map(), trunks = new Map(), add = (map, k, v) => { const l = map.get(k); if (l) l.push(v); else map.set(k, [v]); };
   for (const p of PATHS) for (let i = 0; i < p.pts.length - 2; i += 2) {
     const [ax, az, bx, bz] = p.pts.slice(i, i + 4), n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / (S / 2))), seen = new Set();
-    for (let t = 0; t <= n; t++) { const k = key(ax + (bx - ax) * t / n, az + (bz - az) * t / n); if (!seen.has(k)) { seen.add(k); add(pieces, k, [ax, az, bx, bz, p.half]); } }
+    for (let t = 0; t <= n; t++) { const k = key(ax + (bx - ax) * t / n, az + (bz - az) * t / n); if (!seen.has(k)) { seen.add(k); add(pieces, k, [ax, az, bx, bz, world.halfAt(p, i)]); } }
   }
   // From (x, z) to the nearest path's edge, looked for as far as 32 m, and the point on its line.
   const edge = (x, z) => {

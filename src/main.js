@@ -108,6 +108,8 @@ import { drawLift, createLiftRide, LIFT_SPEED } from './lifts.js';
 import { fitLifts } from './liftlines.js';
 import { layRail, RAIL, HOUSE } from './railway.js';
 import { golfKeep, paintKeep, bigKeep } from './golfkeep.js';
+import { trailKeep } from './trailkeep.js';
+import { trailStill } from './trailstill.js';
 import { layField, layBig, FIELDS, PAINT, toWorld } from './paintball.js';
 import { openViews } from './viewpoints.js';
 import { LEGENDS, LEGEND, HANG_PAY, SET_PAY, layLegends, stage as legendStage, see as seeLegend, snap as snapLegend, toHang, hungOnes, hang as hangLegends } from './legends.js';
@@ -124,6 +126,7 @@ import { takeOne, pick as pickSnack, addBeer, HOUSE_BEER, SNACKS } from './snack
 import { lose as loseSpare } from './spares.js';
 world.clearLiftLines();   // every module has placed its things round the trees: now the late lifts' lines are cleared (world.js)
 world.layLateTrails();    // trails routed after the map was made (the way down from the Kasumi Chair), before the benching so they get it too
+world.openTrails(trailKeep(), trailStill());   // every tread wider and the sharp corners opened out, held off everything there is (world.js, trailkeep.js)
 world.benchTrails(venues.rangeGround());   // the trails are benched into the hillsides, now that everything stands where it stood on the land as it was
 world.layLifts(CAMPSITES.map(c => [c.x, c.z, 9]));   // the lifts' stations get their level pads (which leave the campsites' ground alone) and solid huts, posts and towers
 await world.layFlow();     // and the flow zones by the lifts are laid where nothing is, clear of the stations and towers
@@ -509,14 +512,14 @@ const gapTo = kinds => {
   for (const p of world.PATHS) if (kinds.includes(p.surface)) for (let i = 0; i + 3 < p.pts.length; i += 2) {
     const key = `${Math.floor((p.pts[i] + p.pts[i + 2]) / 2 / B)},${Math.floor((p.pts[i + 1] + p.pts[i + 3]) / 2 / B)}`;
     if (!squares.has(key)) squares.set(key, []);
-    squares.get(key).push([p.pts[i], p.pts[i + 1], p.pts[i + 2], p.pts[i + 3], p.half]);
+    squares.get(key).push([p.pts[i], p.pts[i + 1], p.pts[i + 2], p.pts[i + 3], p.wide?.[i / 2] ?? p.half, p.wide?.[i / 2 + 1] ?? p.half]);
   }
   return (x, z) => {
     let best = Infinity;
     const bi = Math.floor(x / B), bj = Math.floor(z / B);
-    for (let j = bj - 1; j <= bj + 1; j++) for (let i = bi - 1; i <= bi + 1; i++) for (const [ax, az, bx, bz, half] of squares.get(`${i},${j}`) || []) {
+    for (let j = bj - 1; j <= bj + 1; j++) for (let i = bi - 1; i <= bi + 1; i++) for (const [ax, az, bx, bz, h0, h1] of squares.get(`${i},${j}`) || []) {
       const dx = bx - ax, dz = bz - az, u = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
-      best = Math.min(best, Math.hypot(x - ax - dx * u, z - az - dz * u) - half);
+      best = Math.min(best, Math.hypot(x - ax - dx * u, z - az - dz * u) - h0 - (h1 - h0) * u);
     }
     return best;
   };

@@ -61,7 +61,7 @@ export function layMotels(herds = []) {
     const [ax, az, bx, bz] = p.pts.slice(k, k + 4), r = p.half + 8;
     for (let i = Math.floor((Math.min(ax, bx) - r) / 32); i <= Math.floor((Math.max(ax, bx) + r) / 32); i++) for (let j = Math.floor((Math.min(az, bz) - r) / 32); j <= Math.floor((Math.max(az, bz) + r) / 32); j++) {
       const c = legs.get(key(i, j));
-      c ? c.push([ax, az, bx, bz, p.half]) : legs.set(key(i, j), [[ax, az, bx, bz, p.half]]);
+      c ? c.push([ax, az, bx, bz, world.halfAt(p, k)]) : legs.set(key(i, j), [[ax, az, bx, bz, world.halfAt(p, k)]]);
     }
   }
   const edge = (x, z) => {                                // metres to the nearest path's edge, or 8 if none is that near
