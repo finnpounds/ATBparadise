@@ -10,7 +10,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   use `/opt/homebrew/bin/python3.13`; macOS blocks the Xcode python from reading Documents.
   There is no build step and no `node_modules`: Three.js is two files in `vendor/`.
 - **Online:** `https://finnpounds.github.io/ATBparadise/` (the path is case-sensitive). `.github/workflows/pages.yml` publishes it on every push to
-  `main`, after `node check.mjs` passes. Only `index.html`, `privacy.html`, `src/`, `vendor/` and `sounds/` go up, so keep every path
+  `main`, after `node check.mjs` passes. Only `index.html`, `privacy.html`, `terms.html`, `src/`, `vendor/` and `sounds/` go up, so keep every path
   the game loads relative and inside those.
 - **Check:** `node check.mjs` in this folder. It rides the physics without a browser and checks
   the map, collisions, every part on every frame, and each riding move, on every map (the Fells, then
@@ -2013,7 +2013,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   the settings and rigs), starts on Starling Island, and when signed in the new game replaces the account's save 5 s in. While playing it sends the save every minute
   and when the page is hidden, only if it changed, and only if the account still holds the save this browser last saw (Finn, 2026-12-21:
   two devices at once): if another device has saved since, nothing goes up and a card asks to load that save (this one kept as
-  `altbike.cloud.backup`) or keep this one and replace it. `privacy.html`: what is kept, Supabase in the US, delete, 13 and older.
+  `altbike.cloud.backup`) or keep this one and replace it. `privacy.html`: what is kept, Supabase in the US, delete, 13 and older, and what riding with friends shares.
+  `terms.html` (Finn, 2026-12-21): plain terms, linked from the sign-in card and Settings; the code and art may be looked at, reuse is by asking.
   Supabase setup needed by hand (Finn's accounts): the Google provider (a Google Cloud OAuth client) and the redirect URLs
   (the Pages address and `http://localhost:5183/`). Tested headless against a mocked Supabase only.
 - Main menu and three saves (Finn, 2026-12-22, on a story mode beside the game: "How hard would that be if you wanted to have a few different saves?";

@@ -25,7 +25,7 @@ import { SAVE_TAG, TEST, SLOTS, slotTag, mapKey } from './maps.js';
 const API = 'https://icmfbewyruajaujpacqy.supabase.co';
 const KEY = 'sb_publishable_G89TWblrVccmwrJebTU0Qg_4DF_I54P';   // public by design: the rules on the table keep each save to its owner
 const STORE = 'altbike.cloud', BACKUP = 'altbike.cloud.backup', VERIFIER = 'altbike.cloud.verifier', GUEST = 'altbike.cloud.guest';
-export const PRIVACY = './privacy.html';
+export const PRIVACY = './privacy.html', TERMS = './terms.html';
 // Cloud saves only for the real save.
 export const usable = () => !TEST;
 
@@ -325,7 +325,7 @@ export async function welcome() {
   const pick = await choose('Welcome to AltBike', 'A story across a chain of islands. Endless parts to find. Endless bikes to build. Sign in with Google and your progress follows you to any computer or phone.', [
     ['Sign in with Google', 'Only your save and your Google sign-in are kept: no password, nothing else.'],
     ['Play as guest', 'Your game is kept in this browser only. You can sign in later under Settings, Map and save.']],
-    `For players 13 and older. <a href="${PRIVACY}" target="_blank" rel="noopener">What is kept, and how to delete it</a>.`);
+    `For players 13 and older. <a href="${PRIVACY}" target="_blank" rel="noopener">What is kept, and how to delete it</a>. <a href="${TERMS}" target="_blank" rel="noopener">Terms</a>.`);
   if (pick === 0) { await signIn(); return new Promise(() => {}); }   // off to Google: the game doesn't start here
   localStorage.setItem(GUEST, '1');
 }

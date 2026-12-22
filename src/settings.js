@@ -370,6 +370,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
       : (st.signedIn
         ? `Signed in as ${st.email.replace(/[&<>"']/g, '')}. ${ago === null ? 'Not saved to the cloud yet.' : `Saved to the cloud ${ago < 1 ? 'just now' : `${ago} min ago`}.`} It saves every minute while you play, and a newer save from another device is loaded when the game starts. ${privacy}.`
         : `Sign in with Google and your progress is kept online too, so it follows you to another computer or phone. Only your save and your Google sign-in are kept: no password, nothing else. For players 13 and older. ${privacy}.`)
+      + ` <a href="${cloud.TERMS}" target="_blank" rel="noopener">Terms</a>.`
       + (st.problem ? ` <b>${st.problem.replace(/[&<>"']/g, '')}</b>` : '');
   }
   const cloudAct = async what => {
