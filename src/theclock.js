@@ -362,6 +362,9 @@ export const THE_CLOCK = {
   rails: { 'Nordkette Rack Railway': 'rack', 'Shiosai Line': 'tunnel', 'Hoodoo Line': 'trestle', 'Headlands Rack Railway': 'light' },
   // The order that sets each face of the clock going (north, east, south, west), and the one that sets it right.
   faces: ['rack', 'rope', 'mesa', 'light'], clock: 'clock', tower: [62, -38], door: TOWER,
+  // You come in high up, off the mountain railway: the island below you, and the town at the bottom of the hill (Finn, 2026-12-22: "start in a
+  // place with a bigger hill, and you ride down it and see everything"). The first order suggested is in town too.
+  arrive: { from: 'wheelhouse', port: 'Alm Halt', x: 44.6, z: -910.5, heading: -0.05 }, first: 'board',
   letter: { who: 'A letter', chapter: '', goal: 'Island Transit Authority, Head Office', text: `“Dear Tech. You will have noticed the clock.” You look up. It's ten past four. “All the trains take their time from it, and they have rather taken it. Professor Lim is by the statue, and has a key to everything except the answer. No rush. Clearly.” It isn't signed.` },
   meet: { who: '', chapter: 'The Clock', goal: 'Find Professor Lim, by the Founder in Hollis Square', where: () => who(LIM), pay: 10,
     say: `${BIG}. It's the big one: mountains up there, desert down there, sea both sides, and a square in the middle with a clock in it that says ten past four.`,
