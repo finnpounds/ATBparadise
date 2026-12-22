@@ -29,7 +29,8 @@ function bend(world, P, line, a, e, v, late, skid) {
     const err = wrap(Math.atan2(ahead[0] - b.x, ahead[1] - b.z) - b.heading), exit = Math.atan2(line[Math.min(line.length - 1, e + 2)][0] - b.x, line[Math.min(line.length - 1, e + 2)][1] - b.z);
     if (on && !done && (wrap(exit - b.heading) * sg < 0.12 && q.i > a + (e - a) * 0.4)) done = true;
     const steer = on && !done ? -sg : Math.max(-1, Math.min(1, -err * 2.5));
-    P.stepBike(b, { pedal: Math.hypot(b.vx, b.vz) < v * 0.8 && !(skid && on && !done) ? 1 : 0, brake: 0, steer, rear: skid && on && !done && q.i < a + (e - a) * 0.5 ? 1 : 0 }, DT, world);
+    const locked = skid && on && !done && q.i < Math.min(a + (e - a) * 0.5, a + late + 8);   // the back wheel locked for 8 m or to the middle of the bend, then pedalled out
+    P.stepBike(b, { pedal: Math.hypot(b.vx, b.vz) < v * 0.8 && !locked ? 1 : 0, brake: 0, steer, rear: locked ? 1 : 0 }, DT, world);
     if (Math.abs(b.y - world.height(b.x, b.z)) > 0.3) { air += DT; if (on && !done) airOn += DT; }
     const off = near(line, b.x, b.z, Math.max(0, k - 6), k + 14);
     wide = Math.max(wide, off.off * sg); inside = Math.max(inside, -off.off * sg); hit = Math.max(hit, b.hit || 0);
@@ -54,6 +55,47 @@ export function slamBerms(world, P, v, skid = 0, some = 1) {
     }
   });
   return all;
+}
+// Every berm come into along its line with the same stick all the way round (0.3 is a light touch, 0 none): is the bike thrown off the top?
+export function lightBerms(world, P, v, stick) {
+  return world.BERMS.filter(B => B.p.length >= 10).map(B => {
+    const p = B.p, pts = even(p), dir = i => Math.atan2(p[i + 2] - p[i], p[i + 3] - p[i + 1]), a = dir(0);
+    let kink = 0, over = false, air = 0;
+    for (let i = 2; i < p.length - 2; i += 2) kink = Math.max(kink, Math.abs(wrap(dir(i) - dir(i - 2))));
+    const b = P.createBike(p[0], p[1], a, world);
+    b.vx = Math.sin(a) * v; b.vz = Math.cos(a) * v;
+    for (let t = 0; t < 5; t += DT) {
+      const q = near(pts, b.x, b.z);
+      if (q.i >= pts.length - 2 || q.d > 8) break;
+      if (q.off * B.side > 3.3) over = true;
+      P.stepBike(b, { pedal: 0, brake: 0, steer: -B.side * stick }, DT, world);
+      if (over) air = Math.max(air, b.y - world.height(b.x, b.z));
+    }
+    return { kink, over, air };
+  });
+}
+// A little skid in a berm: the back wheel locked for half a second in the turn, then let go. How far it kicks out (degrees), how long it takes to come
+// back in line, and the speed left 1.6 s in as a share of the same ride without the skid.
+export function skidBerms(world, P, v, hold = 0.5) {
+  return world.BERMS.filter(B => B.p.length >= 12).map(B => {
+    const p = B.p, dir = i => Math.atan2(p[i + 2] - p[i], p[i + 3] - p[i + 1]), a = dir(0);
+    let kink = 0, kick = 0, back = 9;
+    for (let i = 2; i < p.length - 2; i += 2) kink = Math.max(kink, Math.abs(wrap(dir(i) - dir(i - 2))));
+    const ride = skid => {
+      const b = P.createBike(p[0], p[1], a, world);
+      b.vx = Math.sin(a) * v; b.vz = Math.cos(a) * v;
+      for (let t = 0; t < 1.6; t += DT) {
+        const locked = skid && t > 0.3 && t < 0.3 + hold;
+        P.stepBike(b, { pedal: 0, brake: 0, steer: -B.side, rear: locked ? 1 : 0 }, DT, world);
+        if (!skid) continue;
+        const out = Math.abs(wrap(b.heading - Math.atan2(b.vx, b.vz))) * 57.3;
+        kick = Math.max(kick, out);
+        if (t > 0.3 + hold && back === 9 && out < 6) back = t - 0.3 - hold;
+      }
+      return Math.hypot(b.vx, b.vz);
+    };
+    return { kink, keeps: ride(true) / ride(false), kick, back };
+  });
 }
 // Plain corners: bends of 50 degrees or more within 14 m on named dirt trails with no berm.
 export function slamCorners(world, P, v, some = 7) {

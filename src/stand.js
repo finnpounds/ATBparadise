@@ -104,15 +104,19 @@ function clash(state, s, part) {
 }
 
 // Where a part you could fit is: { from: 'mine' | 'bin' | 'bike', i, slot }, or null. In the garage the parts bin and the
-// bikes kept there are in reach too.
+// bikes kept there are in reach too, but for the bike you came on: that stays whole, so you can stop at any time and ride
+// it out (Finn, 2026-12-22: "put a few parts on it and pause and still ride your same normal bike out of there").
 export function source(state, s, id) {
   const p = pile(s);
   if (id === 'none' || (id in state.owned[s] && !onBike(state).some(([t, u]) => t !== s && pile(t) === p && u === id))) return { from: 'mine' };
   const b = Object.keys(bin(state)).find(t => pile(t) === p && id in state.bin[t]);
   if (b) return { from: 'bin', slot: b };
-  for (const [i, bike] of (state.garage ?? []).entries()) { const q = bike.parts.find(([t, u]) => t !== 'frame' && pile(t) === p && u === id); if (q) return { from: 'bike', i, slot: q[0] }; }
+  for (const [i, bike] of (state.garage ?? []).entries()) { if (bike.rode) continue; const q = bike.parts.find(([t, u]) => t !== 'frame' && pile(t) === p && u === id); if (q) return { from: 'bike', i, slot: q[0] }; }
   return null;
 }
+// The bike you came on, kept while another is in the stand; and whether a part you can't fit is on it.
+export const came = state => (state.garage ?? []).find(b => b.rode);
+export const onCame = (state, s, id) => !!came(state)?.parts.some(([t, u]) => pile(t) === pile(s) && u === id);
 export function fetch(state, s, id) {
   const at = source(state, s, id);
   if (at?.from === 'bin') fromBin(state, at.slot, id);
@@ -140,7 +144,7 @@ function settle(state, next, off) {
 export function fit(state, s, id) {
   const no = stops(state, s, id);
   if (no) return no;
-  if (!source(state, s, id)) return 'not found yet';
+  if (!source(state, s, id)) return onCame(state, s, id) ? 'that one is on the bike you came on' : 'not found yet';
   const has = (q, u) => u === 'none' || u in state.owned[q];
   const loose = new Set([...looseOf(state)].filter(q => q !== s)), next = complete({ ...state.build, [s]: id }, loose, (q, u) => !SHARED.includes(q) || has(q, u));
   if (!next) return `needs ${s === 'cranks' ? 'crank caps' : 'small hardware'} you haven't found`;
@@ -206,9 +210,9 @@ export function fitRest(state) {
 
 // ---- Bikes in and out of the stand ----
 // The bike you came on is marked (rode), so you can leave on it if the one in the stand isn't finished.
-function keep(state) {
-  const done = !toFit(state).length, bike = { name: bikeName(state.build), build: state.build, parts: strip(state, state.build) };
-  if (done && !(state.garage ?? []).some(b => b.rode)) bike.rode = true;
+function keep(state, mark = true) {
+  const bike = { name: bikeName(state.build), build: state.build, parts: strip(state, state.build) };
+  if (mark && !came(state)) bike.rode = true;
   (state.garage ??= []).push(bike);
 }
 // A kept bike with nothing left on it is a frame again: back on the pile.
@@ -235,30 +239,39 @@ export function startBare(state, frame) {
 export function toStand(state, i) {
   if (state.free) return 'Not in free build.';
   const [bike] = state.garage.splice(i, 1), gaps = missing(bike);
-  keep(state);
+  keep(state, !bike.rode);                          // the bike you came on itself, to mend it: the one it takes the place of is no bike to ride out
   for (const [s, id, c] of bike.parts) gain(state, s, id, c);
   const next = { ...bike.build };
   for (const s of gaps) if (OPTIONAL.includes(s)) next[s] = 'none';
   state.build = next;
   settle(state, next, gaps.filter(s => !OPTIONAL.includes(s)));
+  for (const s in HANGS) if (HANGS[s].some(h => gaps.includes(h))) unfit(state, s);   // a stem taken off it since: its bars come off too
   tidy(state);
   return '';
 }
-// Going out of the garage (or a save loaded that was left mid-build). { ok } to ride the bike in the stand; { ok, left }
-// when it isn't finished, is kept as it is, and you ride the bike you came on; { no } when there is no whole bike to go on.
+// Going out of the garage (or a save loaded that was left mid-build). { ok } to ride the bike in the stand; { ok, left, back }
+// when it isn't finished, is kept as it is, and you ride the bike you came on. If you took parts off that one, they go back
+// on, or a spare does; back: the places on the one in the stand they had to come from. { no } when there is no bike to go on.
 export function leave(state) {
   const on = toFit(state);
-  let left = null;
+  let left = null, back = [];
   if (on.length) {
-    const i = (state.garage ?? []).findIndex(b => b.rode && whole(b));
-    if (i < 0) return { no: `The ${bikeName(state.build)} has no ${on.map(say).join(', ')}.`, on };
-    left = bikeName(state.build);
-    swap(state, i);
+    const bike = came(state), i = (state.garage ?? []).indexOf(bike);
+    if (!bike) return { no: `The ${bikeName(state.build)} has no ${on.map(say).join(', ')}.`, on };
+    const had = onBike(state), name = bikeName(state.build);
+    let no = swap(state, i);
+    if (no) {                                      // no spare: its own part back from the bin or another kept bike
+      for (const s of missing(bike)) if (!OPTIONAL.includes(s)) fetch(state, s, bike.build[s]);
+      no = swap(state, i);
+    }
+    if (no) return { no, on };
+    left = name;
+    back = had.map(([s]) => s).filter(s => !LIGHTS.includes(s) && !state.garage[i].parts.some(([t]) => t === s));
   }
   state.off = [];
   for (const b of state.garage ?? []) if (b.rode) { delete b.rode; state.build = lightsOff(state, b, state.build); }
   tidy(state);
-  return { ok: true, left };
+  return { ok: true, left, back };
 }
 // A save loaded with a bike still in bits: out on the bike you came on, or put it together from what there is; as a last
 // resort a worn part turns up for each gap, as for any save that names parts you don't have.

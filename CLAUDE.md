@@ -115,6 +115,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/animals.js` | Deer herds (`DEER` in venues.js) that graze, look up and bound off with their tails up, a cat by every building (`CATS`: names and seven coats) that loafs, naps, washes, scoots from a fast bike and comes to say hello to a stopped one (a cap per cat each restock, `state.catsMet`), and rabbits on open grass. A cat saying hello by the stopped bike takes a cat treat (Enter or d-pad; `state.treats`, a bag of 10 for 3 caps at the corner store and every workshop, topped up by unlimited inventory; Finn, 2026-12-19 and 2026-12-20) and rides along: on the basket's `userData.basket` spot from bikeMesh.js, or with no basket draped across your shoulders (`perch` from riderMesh.js, on the bike or on foot; not drawn in first person on the bike), until let out (it walks home, or turns up there once out of sight), the basket comes off, the bike goes over, or you start a game off the bike. Looks only. |
 | `src/drops.js` | Fresh drops: which parts, kits and spares lie out now at which of `world.DROP_SPOTS`, from the map, the drop's number and the distance ridden. No rendering; main.js draws them and hands them over like stashes. |
 | `src/flight.js`, `src/flying.js` | Hang gliding. flight.js, no rendering: the glider's polar, bank and turn, ridge lift, a step of flight. flying.js draws the launches, the helipad and its helicopter, and runs a flight (main.js's `flyFrame`). check.mjs flies every launch. |
+| `src/paraglide.js` | The paraglider carried on foot: opens the wing, flies it on flight.js's rules (`PARA`, `tryPara`) and draws it. activities.js (`paraFrame`, `mode.para`) has you under it, the buttons, the view and the landing. |
 | `src/lifts.js` | Lifts drawn (towers, stations, cables, chairs with bike hooks, gondola cabins with a bike rack, T-bars, a bike lift's rail) from what `layLifts` in world.js laid out, and a ride up one: getting on, the line sped up with the camera free, getting off at the top. main.js's `liftFrame` while riding. |
 | `src/liftlines.js` | Where each lift's cable goes (`cableY`) and `fitLifts()`, the last thing laid: a tower on every brow a chair would touch, none in a hollow the cable can span, trees in the chairs' way felled. No rendering. |
 | `src/railway.js`, `src/trains.js` | The Loop Line's railway. railway.js, no rendering: four lines straight out from Hollis Central (over the town's station) to each halt, a height profile found by a search (viaducts, cuttings, tunnels, never low across a trail), rack lines past 8%, piers, portals, the shuttles' timetable (`shuttle`), the legs of a ride (`legs`). trains.js draws the track and trains and runs a ride (main.js's `railFrame`). |
@@ -510,6 +511,16 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   and touching down on land puts you on the bike at once at the glider's ground speed along its nose (`g.gx`, `g.gz`; about 40 km/h),
   set through the bike's state (`vx`, `vz`), not physics.js. On a chairlift the rider sits 7 cm higher and back against the rest
   (they sat in the cushion), and sits down and gets up over about half a second (`liftSeat` in activities.js, `meDo.sitK` in `poseMe`). 🪂 and 🚁 on the maps. No sound of its own, no first-person view, not felt by Finn yet.
+- The paraglider (Finn, 2026-12-21: "jump off something and paraglide, or like set up the paraglider ... maybe it has something to do with wind ... it could just like
+  pop up and then just catch and go ... buttons for like land on bike versus land on foot"). Everyone has one from the start, on every map: 🪂 on the hotbar and in the bag. R2, F or a
+  click opens it: on the ground you run a few steps as the wing comes up, off an edge or a jump it catches at once. It is tried first by flying it (`tryPara`: five
+  headings within 30 degrees, hands off): under five seconds in the air (`FLIES`) it says no and why, and the chip says when it would go. Still air wants about a 10% slope falling away ahead, a
+  5 m/s headwind 8% and a bigger kick up. 37 km/h and 9 to 1 hands off; stick forward faster, back the brakes (a soft landing low down), left and right turn; the hang glider's ridge
+  lift and thermals. △ or E lands on your feet, ◯ or B on the bike, which comes under you there and then, so you see which it will be; swap as often as you like. Landed on the bike it rolls on at the
+  ground speed; on foot you run it out, and the bike stays where you left it. Riding, the action button (d-pad left/right, Enter) in the air off a jump opens it with the bike
+  under you, if there are five seconds of air; not in a race. First flight 3 caps, then none; the longest is kept (`state.glides.para`, `paraFar`), and it counts as the day's glide. Nothing placed moved.
+  Looks like flying but is `mode.kind === 'foot'` with `mode.para` set, so the parked bike, map, riders, sips and smokes go on as on foot; `footWorld` picks nothing up while it is out.
+  The fallen wing folds ahead of you, not behind (the camera came in through it). Seen headless with keys and touch; not felt by Finn: how fast it turns, how fussy it is about slopes, the camera.
 - Porches, hens and pizza (Finn, 2026-12-20: "the downtown will be cooler with all the stuff going on, the porches ... maybe have some
   chickens here and there ... there should probably be pizza"). A building can have `porch` (Four Winds' generator gives it to houses and
   shops, not halls, towers or sheds: 35): main.js draws a deck with a step, posts, a lean-to roof and a bench on the side toward the
@@ -595,7 +606,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - Bike parks (Finn, 2026-12-19: "like Whistler Mountain Bike Park with some big berms and jumps"): each made-up map's lift hill has
   lift-served trails laid last in its generator with `park: 'jump'|'flow'|'berms'` (Paradise: Huckleberry, Roller Derby; Ridge and Gap:
   Freight Train, plus berms on the Lift Line; Covered Bridge: Barn Burner, Covered Wagon). `tools/bikepark.mjs` swings hairpins out wide,
-  berms every turn (`MAP.berms`, `bermLift` in world.js: a bank of about 30 degrees, built taller where the hillside falls away) and puts
+  berms every turn (`MAP.berms`, `bermLift` in world.js; gentler since 2026-12-22, see Chill berms) and puts
   tables, step-downs and rollers (`'wave'`) on the straights, from its own dice. physics.js lets a berm's bank add to grip,
   (grip + bank) / (1 - grip x bank), coming in as the stick goes over; off berms nothing changes. The Fells has no park (real land, no lift).
   Adding the trails reshuffled the made-up maps' stashes, caps and plates (the new paths change the tree loop's draws); the Fells' did not move.
@@ -1059,6 +1070,15 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   more at one point is a kink and still loses about a third. So a berm's points must move with its trail. Everywhere: the stick held over for 0.1 to 0.3 s is a commitment (`b.commit`), and the bars carry more of the
   turn, it is asked for half as hard again and loose ground holds 40% more: 90 degrees at 29 km/h on dirt in 1.4 s (1.9), 6.8 m of road (9.2). The bike tips no faster (`LEAN`, `ROLL` as they were), so a
   tap or a stick thrown side to side is as calm as before. Not felt by Finn.
+- Chill berms (Finn, 2026-12-22, on the berms above: the turning "feels really good", but one "somehow didn't grab enough and launched me over the edge", and berms "should just be like more
+  chill ... now they're kind of like lumpy and too sharp"). Where older entries differ, this wins. From the benching on a berm is 0.8 to 1 m high (they were 1 to 3.2), rises over 4.2 m to about 20 degrees (40 to 50),
+  has a level shoulder and a 4 m back slope where it had a knife edge, and its line is rounded (`bermShape`, `shape`, `b.line`, `b.high` in world.js). A map's own, a fill's or a dug one is also graded
+  (`gradeBerm`: it stands on its line's height, smoothed, not on the bumps beside it). `bermLift` before the benching is still the old shape, since things were placed round it: nothing placed moved but three to five trees by a flow zone.
+  Up the bank the berm takes hold by itself (`grab` in physics.js), whatever the stick asks, unless it is steered out over the top. At 36 km/h with a light touch on the stick Four Winds' berms threw 69% of
+  rides in the air, now 13%, those on kinked lines or falling ground; check.mjs fails if more than 15% of curved ones do.
+  A little skid in one (Finn, the same day: "kick out a little skid, have it kick some dirt off the berm, and then proceed with the speed and stuff"; `b.bankKick`, `b.skidFor` in physics.js): locked for up to
+  about half a second it drags a third as hard and snaps back in line in 0.33 s, so half a second of it keeps about 93% of the speed (0.9 s: 85%); held on and on it stops, in 10 to 17 m from 29 km/h; a burst of dirt goes out over the bank (trailfx.js).
+  A berm dug by hand (`b.dug`) stands whole whatever is beside it. Not felt by Finn.
 - Wider trails, rounder corners (Finn, 2026-12-22: the trails are "all sort of narrow and the corners are like a little too sharp"; "kind of like lumpy ... goes for most corners in the game. at least
   switchback ones"): `world.openTrails(trailKeep(), trailStill())`, on every map, between `layLateTrails` and `benchTrails` in main.js, check.mjs and the tools. Singletrack is 3 m wide (it was 2), gravel 0.6 m
   and bike park lines 0.7 m wider, with more round a bend. Bends tighter than `TURN` (dirt 6.5 m, gravel 8, park lines and roads 9) are eased out, at most 8 m from where they ran: switchbacks stay
@@ -1738,8 +1758,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   bin. Order matters only where a part hangs on another (`HANGS`: bars on the stem, tyres on the rims): taking one off takes what hangs on it
   off too, into My parts. Parts in My parts, in the bin and on kept bikes are all in reach at home. Small hardware (housing, ring bolts, caps, clamp, skewers,
   nipples, ferrules) comes and goes with its part. Any whole bike can be taken apart the same way at home. Only a whole bike is ridden: leaving
-  with one unfinished keeps it in the garage ("Into the stand" goes back to it; the yard draws it as far as it has got) and puts you on the bike
-  you came on; if that one gave up parts too, the screen says what is missing and stays. A page loaded mid-build does the same (`heal`). Fit the
+  with one unfinished keeps it in the garage (the yard draws it as far as it has got) and puts you on the bike
+  you came on (Finn, 2026-12-22: "put a few parts on it and pause and still ride your same normal bike out of there"). So that bike (`rode`) keeps its parts: they are
+  not in reach for the build unless you take them off it yourself under Parts, and then leaving puts them back, or a spare. Go back to the build from Carry on, first on
+  the shed's card and on the Garage tab. A page loaded mid-build does the same (`heal`). Fit the
   rest for me fills what is left. Undo steps through all of it. Rigs, Play build, sharing and wheelset keeping wait until it is whole.
 - Home shed (Finn, 2026-12-19: "a little home shed where you can dump parts ... a place you can chill"): the garage's front wall has a
   yard (`GARAGE.shed` in world.js, drawn by `buildShed` in main.js): workbench and pegboard, milk crates holding the parts bin, a repair
@@ -1751,9 +1773,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   workbench, stand or crates and ✕/Space opens the Garage tab (`openShed`); to the couch, drum or cooler and it sits you down by the fire.
 - Breakdowns and other riders (Finn, 2026-12-19: "possible, but also kind of a sparse occurrence" since the game is a best day ever;
   "other just like NPC riders whipping around ... broken down on the side of the trail, and you can like fix their stuff if you have the
-  right materials"; "You should also be able to have tubeless"). `breakdowns.js`: a flat (a thorn, about one in 100 km since Finn's "a little less often" 2026-12-20, more on gravel and
-  rock and on perished tyres; or a pinch flat on a quarter of rim strikes), a snapped chain (only a chain under 35% stood on, or under 20%),
-  a loose stem (shaking ground), a broken spoke (huge landings, knocks the wheel to 55% true). Never two within 8 km, none in a new save's
+  right materials"; "You should also be able to have tubeless"). `breakdowns.js`: a flat (a thorn, about one in 200 km, more on gravel and
+  rock and on perished tyres; or a pinch flat on one in 25 of the rim strikes 1.5 m/s or more past the tyre's limit: Finn, 2026-12-21, "Make rear flats happen less"; ridden hard on Four Winds,
+  a flat every 100 km or so where it was 9), a snapped chain (only a chain under 35% stood on, or under 20%),
+  a loose stem (shaking ground), a broken spoke (huge landings, knocks the wheel to 55% true). Never two within 8 km of the last being fixed, none in a new save's
   first 8 km, none in free build; a settings checkbox (`breakdowns`, on by default) turns them off. `state.trouble`; `troubled()` changes the
   tune (a flat drags and squirms, `snapped` in physics.js drives nothing so pedalling scoots at a walk, a loose stem slows `quick`). Fixed
   stopped, with the action button, from the tool roll (`state.toolkit`: roll once, tubes, patches, quick links, spokes, plugs; sold at every

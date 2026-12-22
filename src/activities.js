@@ -22,6 +22,7 @@ import { glide, legend } from './pad.js';
 import * as KD from './kendama.js';
 import { PARTS } from './catalogue.js';
 import { createFishing } from './angling.js';
+import { createParaglide } from './paraglide.js';
 import { CLUB, LONG_SHOTS, ENDS, POP_TIME } from './clubs.js';
 import { createClubGames, buildBow, buildArrow, aimArrow } from './clubgames.js';
 import { createPaintGame } from './paintgame.js';
@@ -57,7 +58,7 @@ export function kendamaDone(state) {
 }
 // Each dominoes table has its regular (TABLES in venues.js): Dot at the café.
 
-export function createActivities({ riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, openShed = () => {}, phone, mail, boatOffer, fell = () => false, water = null, drawBike = () => {} }) {
+export function createActivities({ riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, openShed = () => {}, phone, mail, boatOffer, fell = () => false, water = null, drawBike = () => {}, sky }) {
   // What can be in the hand (snacks.js): a beer, a smoke (a cigarette, a rollie, a joint or a bowl), a snack, a coffee to go.
   // Each has what is left of the open one (0 to 1) in its own place on the save.
   const HANDS = ['beer', 'smoke', 'snack', 'coffee'];
@@ -560,7 +561,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     barBit.material.color.setHex(N.color); potFood.material.color.setHex(N.color);
   }
   function poseMe() {
-    const d = dressMe(), k = d.k, o = meDo, body = d.body, G = gait(o.speed ?? 1.7), inEyes = fp() && mode?.kind === 'foot' && !o.sit && !o.swim && !o.rope;
+    const d = dressMe(), k = d.k, o = meDo, body = d.body, G = gait(o.speed ?? 1.7), inEyes = fp() && mode?.kind === 'foot' && !o.sit && !o.swim && !o.rope && !o.wing;
     const seatY = o.seatY ?? 0.46;                // a log or bench; a camp chair or the ground when sat down on foot
     const sat = o.sit ? o.sitK ?? 1 : 0;           // how far down onto the seat (a chairlift's eases from standing, liftSeat)
     if (o.sit) { body.position.set(0, (seatY - HIP * k) * sat, -0.03 * sat); body.rotation.set((seatY < 0.2 ? -0.22 : -0.12) * sat, 0, 0); }
@@ -587,7 +588,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     // An arm swung on foot: `at` radians ahead of straight down at the shoulder, bent `bend` at the elbow. In the air both go out.
     // In first person the hands are set by the view instead: low and out of the way standing, pumping at its lower corners at a
     // run, up when you jump, and what the left one holds kept in sight.
-    const tool = mode?.kind === 'foot' && !o.sit && !dancing && !wet && !rope ? handTool() : null;
+    const tool = mode?.kind === 'foot' && !o.sit && !dancing && !wet && !rope && !o.wing ? handTool() : null;
     const toolS = tool === 'kendama' && !o.what ? -1 : 1;   // which hand has it: the kendama is right-handed, unless that hand has a drink or a bite
     const armAt = (s, shoulder) => {
       const air = o.air || 0, go = o.moving * (1 - air), pump = s * Math.sin(o.step) * go, full = (tool && s === toolS) || (s > 0 ? o.left : !!o.what);
@@ -633,6 +634,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
         arm.updateMatrix();
         hand = o.sit ? knee.clone().add(V(0.01, 0.07, -0.05)) : mode?.kind === 'foot' && !dancing ? armAt(1, shoulder) : V(0, -0.6 * k, 0.02).applyMatrix4(arm.matrix);
         if (rolling) hand = rolling[0];
+        else if (o.wing && !(o.left === 'smoke' && o.liftL > 0)) hand = brakeHand(1, k, on);
         else if (wet || rope) hand.lerp(waterHand(1, k, on), rope ? 1 : wet);
         else if (o.left === 'smoke' && o.liftL > 0) hand.lerp(mouth.clone().add(fp() && mode?.kind !== 'camp' ? V(0.06, -0.05, 0.05) : V(0.015, -0.03, 0.075)), o.liftL);
         if (throwS === 1) hand = throwAt(shoulder);
@@ -644,6 +646,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
         // cigarette's filter at the lips (the view looks down at it, footFrame), a snack to the mouth.
         const to = mouth.clone().add(fp() && mode?.kind !== 'camp' ? (POV[o.what] ?? V(-0.035, -0.005, 0.05)) : o.what === 'smoke' ? V(-0.015, -0.03, 0.075) : V(-0.02, -0.075, 0.085));
         if (rope || (wet && !o.what)) rest.lerp(waterHand(-1, k, on), rope ? 1 : wet);
+        if (o.wing && !o.what) rest.copy(brakeHand(-1, k, on));
         hand = rolling ? rolling[1] : throwS === -1 ? throwAt(shoulder) : rest.lerp(to, o.lift);
       }
       if (s === throwS) {                          // the disc, held by its rim, tipped to its release angle
@@ -654,7 +657,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
       bone2(L.arm, shoulder, elbow, hand);
       L.elbow.position.copy(elbow);
       // The hand (riderMesh.js): along the forearm, its back outward; the fingers round what it holds, half shut on the move, loose at rest.
-      const has = s === toolS ? tool : null, fist = has || s === throwS || rolling || (s > 0 ? o.left : o.what);
+      const has = s === toolS ? tool : null, fist = has || s === throwS || rolling || o.wing || (s > 0 ? o.left : o.what);
       setHand(L, hand, elbow, s, fist ? 0.95 : wet ? 0.1 : 0.4 + 0.45 * Math.min(1, (o.speed || 0) / 4) * o.moving, mode?.kind !== 'foot' || o.sit ? 0.9 : inEyes ? (has === 'sling' || has === 'axe' || has === 'kendama' ? 0.15 : 0.75) : fist ? 0.5 : 0);
       if (s === toolS) showTool(tool, L);
       if (s > 0) return;
@@ -749,6 +752,8 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
   }
 
   // A hand in the water (breaststroke going, sculling when still), on the rope or off it. s: 1 left, -1 right.
+  // Under the paraglider: a brake handle in each hand by the ears, pulled down on the side you turn to, both to slow (o.wing [turn, pull]).
+  const brakeHand = (s, k, on) => { const [turn, pull] = meDo.wing, d = Math.max(0, -s * turn) * 0.32 + Math.max(0, pull) * 0.42; return on(s * 0.3 * k, (1.78 - d) * k, (0.14 + 0.08 * d) * k); };
   function waterHand(s, k, on) {
     const o = meDo;
     if (o.rope === 'hold') return V(-s * 0.02, ROPE_HANDS + s * 0.05, 0.06);
@@ -1113,6 +1118,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
   function nearFor(n) { if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } }
   function getOn() {
     if (fg && mode?.friends) { const id = fg.S.id; friendsDone(); club.send({ a: 'leave', id }); }   // walked out of a game with friends
+    if (mode?.para) paraAway();                  // taken out of the air (back to the bike, fast travel): the wing is gone
     nearFor(0.1);
     footUI(false);
     firstStrap.visible = false;
@@ -3571,7 +3577,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
   // have your disc, you know, you can walk around and then hit a button to shoot, and then it like brings up the throw meter"):
   // a disc is thrown and you are back walking once it lands; a slingshot or gun comes up to the eye and you walk about with it
   // raised (◯ or Esc lowers it); the kendama is played where you stand.
-  const HAND = { disc: () => disc().name, sling: () => sling().name, kendama: () => 'Kendama', axe: () => 'Axe', camera: () => 'Camera', glass: () => 'Binoculars', rod: () => 'Fishing rod' };
+  const HAND = { para: () => 'Paraglider', disc: () => disc().name, sling: () => sling().name, kendama: () => 'Kendama', axe: () => 'Axe', camera: () => 'Camera', glass: () => 'Binoculars', rod: () => 'Fishing rod' };
   // Your own rifle or shotgun (gear.js locker): out where you stand, on steel plates and any cans you have put down, or on clays.
   const myRifle = () => RIFLES[inUse(longGuns(state, RIFLES), locker(state).rifle)], myShotgun = () => SHOTGUNS[inUse(longGuns(state, SHOTGUNS), locker(state).shotgun)];
   Object.assign(HAND, { rifle: () => myRifle()?.name, shotgun: () => myShotgun()?.name });
@@ -3585,7 +3591,8 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
   const handName = () => HAND[gear.hand]?.();
   function useHand() {
     const p = me.position;
-    if (gear.hand === 'disc') { const line = warpOn() && scouted(); if (line) commitLine(line); else startField(true); }
+    if (gear.hand === 'para') openPara();
+    else if (gear.hand === 'disc') { const line = warpOn() && scouted(); if (line) commitLine(line); else startField(true); }
     else if (gear.hand === 'sling') raiseSling();
     else if (gear.hand === 'rifle' && myRifle()) takeAim('steel');
     else if (gear.hand === 'shotgun' && myShotgun()) takeAim('clays');
@@ -3900,6 +3907,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
   // What can be held, in order: empty hands, then each kind of thing you own (the disc and slingshot or gun last picked).
   function hotbar() {
     const out = [{ id: '', icon: '✋', name: 'Hands free' }];
+    out.push({ id: 'para', icon: '🪂', name: 'Paraglider', short: 'Glider' });
     if (gear.discs.length) out.push({ id: 'disc', icon: warpOn() ? '🌀' : '🥏', name: warpOn() ? `Teleport: ${disc().name}` : disc().name, short: warpOn() ? 'Teleport' : undefined, set: () => { gear.hand = 'disc'; } });
     if (owned().length) out.push({ id: 'sling', icon: slingIcon(sling()), name: sling().name, set: () => { gear.hand = 'sling'; } });
     if (myRifle()) out.push({ id: 'rifle', icon: '🎯', name: myRifle().name });
@@ -4064,6 +4072,172 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
       snap = true;
     }
   }
+  // ---- The paraglider (paraglide.js; Finn, 2026-12-21): in hand, R2, F or a click opens it. On the ground you run a few steps as it
+  // comes up; off an edge or a jump it catches at once. In the air the stick turns it (forward faster, back the brakes); △ or E
+  // is landing on your feet and ◯ or B on the bike, which comes under you there and then, so you can see which it will be.
+  const paraglide = createParaglide({ scene, state, sound, sky });
+  const paraFrom = () => ({ x: me.position.x, y: me.position.y, z: me.position.z, heading: fp() ? footCam : walker.speed > 1 ? Math.atan2(walker.vx, walker.vz) : footCam, air: walker.air, v: walker.speed, vy: walker.vy });
+  // along: the bike comes with you (opened riding, or you walk back to your bike, the setting): landed on foot, it is put down by you.
+  function openPara(from = paraFrom(), along = callMode() === 'walk') {
+    const s = paraglide.open(from);
+    if (typeof s === 'string') { toast(s, 4); return false; }
+    mode.para = Object.assign(s, { along, bike: false });
+    mode.run = false; mode.sink = 0;
+    meDo.dance = false;
+    if (ownFire) ownFire = null;
+    if (mode.hang) { mode.hang = null; firstStrap.visible = false; }
+    if (versus) dropHang();
+    return true;
+  }
+  // Opened off a jump on the bike (main.js doAction): false, with nothing done, when there is too little air under it.
+  function paraRiding() {
+    if (mode || run || bike.grounded) return false;
+    const v = speed(), from = { x: bike.x, y: bike.y, z: bike.z, heading: v > 1 ? Math.atan2(bike.vx, bike.vz) : bike.heading, air: true, v, vy: bike.vy };
+    if (!paraglide.say(from).ok) return false;
+    footCam = from.heading; footPitch = 0;
+    glideCam(0.5);
+    toFoot(bike.x, bike.z, from.heading);
+    me.position.y = from.y;
+    afoot = true; rolls = vault = null;
+    if (!openPara(from, true)) { getOn(); return false; }
+    paraBike(true);
+    return true;
+  }
+  // The bike under you, or not. Not, it is where you left it, or (along) out of sight until you land.
+  function paraBike(on) {
+    const s = mode.para;
+    if (s.bike === on || (on && s.phase !== 'fly')) return;
+    s.bike = on;
+    if (on) {
+      parkPose(null);                              // off the tree or the stand, as it was left
+      if (!s.along) s.left = { x: bike.x, z: bike.z, heading: bike.heading };
+      rolls = null;
+      if (s.g.t > 0.1) sound.whoosh?.();
+    } else {
+      if (s.left) { Object.assign(bike, s.left, { y: world.height(s.left.x, s.left.z), pitch: 0, lean: 0 }); parkBike(); }
+      sound.click?.();
+    }
+    setRider(on);
+    me.visible = !on;
+  }
+  const LOW = { top: 'auto', bottom: '18px' }, panelTop = panel.style.top;
+  function paraOff(gone) {
+    const s = mode.para;
+    Object.assign(panel.style, { top: panelTop, bottom: '' });
+    paraglide.done(s, gone);
+    mode.para = null;
+    meDo.wing = null; meDo.sit = false; meDo.sitK = meDo.seatY = undefined; meDo.air = 0;
+    me.rotation.set(0, s.heading, 0);
+    Object.assign(bike, { lean: 0, pitch: 0 });
+    return s;
+  }
+  // Taken out of the air: the bike, if it was with you, on dry ground under you.
+  function paraAway() {
+    const s = paraOff(true);
+    if (!s.bike && !s.along) return;
+    const at = roomFor(me.position.x, me.position.z, true);
+    Object.assign(bike, { x: at[0], z: at[1], vx: 0, vz: 0, vy: 0, heading: s.heading });
+  }
+  // Clear ground nearest (x, z), for the bike (dry) or for you; the nearest path if there is none within 12 m.
+  function roomFor(x, z, forBike) {
+    const ok = (a, b) => forBike ? !world.bikeBlocked(a, b, 0, world.height(a, b)) && world.surfaceAt(a, b) !== 'water' : !world.walkBlocked(a, b, world.height(a, b));
+    for (let r = 0; r <= 12; r += 1.5) for (let k = 0; k < (r ? 12 : 1); k++) {
+      const a = x + Math.sin(k * Math.PI / 6) * r, b = z + Math.cos(k * Math.PI / 6) * r;
+      if (ok(a, b)) return [a, b];
+    }
+    const t = world.rescue(x, z);
+    return t ? [t.x, t.z] : [x, z];
+  }
+  function paraFrame(dt, aim) {
+    const s = mode.para, p = me.position, o = meDo, touchy = fingers() && !aim.pad;
+    footUI(false); chip('', false); hotWheel = 0;
+    held.visible = false; mode.hangout = false;
+    lookAbout({ ...aim, x: 0 }, dt);
+    if (s.phase === 'run') {                       // a few steps, the wing coming up behind
+      walkOn({ x: 0, y: 1, run: true }, s.heading, dt);
+      me.rotation.y = s.heading;
+      footCam += Math.atan2(Math.sin(s.heading - footCam), Math.cos(s.heading - footCam)) * Math.min(1, dt * 5);
+      shoulderView(dt);
+      panel.style.display = 'none';
+      if (paraglide.rise(s, dt, p, s.heading) || walker.air) { paraglide.lift(s, p.x, p.y, p.z); s.open = 1; sound.whoosh?.(); }
+    } else {
+      const g = paraglide.fly(s, dt, { pitch: aim.y || 0, roll: aim.x || 0 });
+      const act = aim.act && !wasAct, call = aim.bike && !mode.wasCall;
+      if (act) paraBike(false); else if (call) paraBike(true);
+      mode.wasCall = !!aim.bike;
+      footCam += Math.atan2(Math.sin(g.heading - s.heading), Math.cos(g.heading - s.heading));   // the view turns with you, and comes back behind when you leave it be
+      s.heading = g.heading;
+      if (camAt.idle > 0.8 && !document.pointerLockElement) { const h = 1 - Math.exp(-1.6 * dt); footCam += Math.atan2(Math.sin(s.heading - footCam), Math.cos(s.heading - footCam)) * h; footPitch -= footPitch * h; }
+      p.set(g.x, g.y, g.z);
+      Object.assign(walker, { x: g.x, z: g.z, y: g.y, vx: 0, vz: 0, vy: 0, speed: 0, up: 0 });
+      me.rotation.order = 'YXZ';
+      me.rotation.set(0, s.heading, g.bank);
+      // Sat back in the harness, feet out, and up on your feet again to land.
+      const sit = Math.max(0, Math.min(1, (s.agl - 1.5) / 3)) * Math.min(1, g.t / 1.2);
+      Object.assign(o, { sit: true, sitK: sit, seatY: 0.62, wing: [aim.x || 0, -(aim.y || 0)], moving: 0, air: 0, thud: 0 });
+      if (s.bike) { Object.assign(bike, { x: g.x, z: g.z, y: g.y, heading: s.heading, lean: g.bank, pitch: Math.atan2(g.vy, g.v) * 0.5, wheelie: 0, nose: 0, vx: 0, vz: 0, vy: 0, onStand: false, foot: 0, steer: 0 }); drawBike(dt); }
+      me.visible = !s.bike;
+      paraView(s, dt);
+      const feet = touchy ? 'On foot' : aim.pad ? '△' : 'E', ride = touchy ? 'On bike' : aim.pad ? '◯' : 'B', told = (state.glides?.para ?? 0) < 4;
+      const words = `${s.words}\nLanding ${s.bike ? `on the bike · ${feet}: on foot` : `on your feet · ${ride}: on the bike`}${told ? `\n${touchy ? 'Stick' : aim.pad ? 'Left stick' : 'A D'} turns · ${touchy || aim.pad ? 'forward' : 'W'} faster · ${touchy || aim.pad ? 'back' : 'S'} brakes, for a soft landing · circle under a ☁ to climb` : ''}`;
+      if (panel.textContent !== words) panel.textContent = words;
+      Object.assign(panel.style, { display: 'block', ...(touchy ? {} : LOW) });   // along the bottom, clear of the wing
+      if (g.landed) paraDown(s);
+    }
+    if (mode) { mode.wasR2 = aim.r2; mode.wasMouse = mouseHeld; mode.wasUse = aim.use; mode.wasR3 = aim.r3; mode.wasPut = aim.r1 || aim.put; mode.wasJump = !!aim.jump; mode.wait = 0.15; }
+    wasA = aim.a; wasB = aim.b; wasAct = aim.act; wasBag = true;
+  }
+  // Behind and a little over you, the wing in the top of the view; in first person, from your eyes (on the bike, always from behind).
+  function paraView(s, dt) {
+    const p = me.position, g = footPitch, fx = Math.sin(footCam), fz = Math.cos(footCam);
+    if (fp() && !s.bike) {
+      const e = eye();
+      follow(e.x, e.y, e.z, new THREE.Vector3(e.x + fx * 6, e.y + 6 * Math.tan(g - 0.2 + headTilt()), e.z + fz * 6), dt, true);
+      setFov(72, dt * 6);
+      return;
+    }
+    const back = 10.5 * Math.cos(g), at = new THREE.Vector3(p.x, p.y + 3.1, p.z), y = p.y + 4.2 - 10 * Math.sin(g);
+    const x = p.x - fx * back, z = p.z - fz * back;
+    unglide();
+    // It keeps your speed (a camera that trails by a share of the gap falls metres behind at 40 km/h) and only eases in at the start.
+    s.cam = Math.min(1, (s.cam ?? 0) + dt / 1.1);
+    camera.position.lerp(new THREE.Vector3(x, Math.max(y, world.height(x, z) + 1.2), z), s.cam >= 1 ? 1 : 1 - Math.exp(-(2 + 14 * s.cam) * dt));
+    look.lerp(at, s.cam >= 1 ? 1 : 1 - Math.exp(-(5 + 14 * s.cam) * dt));
+    camera.lookAt(look);
+    setFov(62, dt * 3);
+    glided(dt);
+  }
+  function paraDown(s) {
+    const g = s.g, far = Math.round(Math.hypot(g.x - g.from[0], g.z - g.from[1])), secs = Math.round(g.t), down = Math.round(g.top - g.y), soft = g.vy > -0.75;
+    const L = state.glides ??= { n: 0, far: 0, long: 0, spot: 0 }, first = !L.para, best = far > (L.paraFar ?? 0);
+    const wet = world.surfaceAt(g.x, g.z) === 'water';
+    L.n++; L.para = (L.para ?? 0) + 1; L.paraFar = Math.max(L.paraFar ?? 0, far); L.long = Math.max(L.long, secs);
+    const roll = Math.max(0, g.gx * Math.sin(g.heading) + g.gz * Math.cos(g.heading)), on = s.bike;
+    paraOff(false);
+    if (on) {
+      const at = roomFor(g.x, g.z, true), v = Math.hypot(at[0] - g.x, at[1] - g.z) > 0.1 ? 0 : roll;
+      Object.assign(bike, { x: at[0], z: at[1], y: world.height(...at), heading: g.heading, grounded: true, walking: false, carry: false });
+      getOn();
+      bike.vx = Math.sin(g.heading) * v; bike.vz = Math.cos(g.heading) * v;
+    } else {
+      const at = wet ? [g.x, g.z] : roomFor(g.x, g.z, false), v = Math.min(6, roll);
+      stand(at[0], at[1], g.heading);
+      walker = createWalker(at[0], me.position.y, at[1]);
+      walker.vx = Math.sin(g.heading) * v; walker.vz = Math.cos(g.heading) * v;
+      me.visible = true; snap = false; mode.wait = 0.2;
+      Object.assign(camAt, { x: at[0], y: me.position.y, z: at[1], far: 3.6 });
+      glideCam(0.7);
+      if (s.along) {
+        const b = roomFor(at[0] - Math.cos(g.heading) * 1.6, at[1] + Math.sin(g.heading) * 1.6, true);
+        Object.assign(bike, { x: b[0], z: b[1], y: world.height(...b), heading: g.heading, vx: 0, vz: 0, vy: 0, grounded: true });
+        parkBike();
+      }
+      sound.footstep?.(underfoot(...at), true);
+    }
+    const said = `${wet ? on ? 'Down in the water, and ashore with the bike' : 'Down in the water' : on ? `Touched down on the bike at ${Math.round(roll * 3.6)} km/h` : soft ? 'Landed light as a leaf' : 'Landed on your feet'}: ${far} m, ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} in the air, ${down} m down${best && !first ? ', your longest flight' : ''}.`;
+    if (first) earn(3, `First paraglider flight. ${said}`); else toast(said, 5);
+    save();
+  }
   let wasBag = true, wasAct = true;
   // On foot the buttons are the bike's and an adventure game's (Finn, 2026-12-21): △ or E does what is here (as the action button
   // does riding), ✕ or Space always jumps, ◯ or B is the bike, R2 or a click uses what is in hand.
@@ -4122,6 +4296,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
   }
   function footFrame(dt, aim) {
     const bagKey = aim.style || aim.bag;
+    if (mode.para) { paraFrame(dt, aim); return; }
     if (mode.bag) { footUI(false); bagFrame(dt, aim, bagKey); return; }
     bagShow(false);
     if (standPending) { standUp(); stand(...standPending.slice(0, 3)); footCam = standPending[3] ?? standPending[2]; snap = true; footPitch = 0; standPending = null; }
@@ -4199,7 +4374,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
       const aSay = offered ? `Take it · ${offered.o.label}` : chat && !(tree && tree !== hang?.a) ? `Talk to ${chat.name}` : tree && tree !== hang?.a ? 'Tie a strap round this tree' : pal?.place ? bid(pal.say) : store ? `Go into ${SHOP.name}` : post ? 'Mail your finds home'
         : rope ? 'Take the rope' : near ? 'Get on the bike' : pal ? `Hang out with ${pal.name}` : shed === 'work' ? 'Work on your bikes' : shed === 'couch' ? 'Sit by the fire' : tub ? 'Get in for a soak' : seatBy ? 'Sit down and look' : '';
       const reach = gear.hand === 'axe' ? treeInReach(p.x, p.z, 1.6) : null;
-      const useSay = gear.hand === 'axe' ? (reach ? (fellable(reach) ? 'Fell this tree' : '') : '') : gear.hand === 'disc' ? (!warpOn() ? `Throw the ${disc().name}` : scouted() ? `Teleport down that line, ${scouted().far} m` : 'Throw it and go there') : gear.hand === 'sling' ? `Raise the ${sling().name}` : gear.hand === 'rifle' && myRifle() ? `Shoot steel with the ${myRifle().name}` : gear.hand === 'shotgun' && myShotgun() ? `Shoot clays with the ${myShotgun().name}` : gear.hand === 'kendama' ? 'Play kendama'
+      const useSay = gear.hand === 'para' ? paraglide.say(paraFrom()).words : gear.hand === 'axe' ? (reach ? (fellable(reach) ? 'Fell this tree' : '') : '') : gear.hand === 'disc' ? (!warpOn() ? `Throw the ${disc().name}` : scouted() ? `Teleport down that line, ${scouted().far} m` : 'Throw it and go there') : gear.hand === 'sling' ? `Raise the ${sling().name}` : gear.hand === 'rifle' && myRifle() ? `Shoot steel with the ${myRifle().name}` : gear.hand === 'shotgun' && myShotgun() ? `Shoot clays with the ${myShotgun().name}` : gear.hand === 'kendama' ? 'Play kendama'
         : gear.hand === 'camera' ? 'Take a picture' : gear.hand === 'glass' ? 'Look through the binoculars' : gear.hand === 'rod' ? (fishing.offer(p.x, p.z) ? 'Cast from here' : '') : '';
       const k = s => `<b style="color:#facc15">${s}</b>`;
       const swap = gear.hand === 'disc' && hasTeleport() ? `${k(CAN)} Teleport ${warpOn() ? 'off' : 'on'}` : '';
@@ -4592,6 +4767,8 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
       hasKit(state) && SHELTERS[camp(state).shelter]?.hang && { icon: '🪢', name: mode.hang ? 'Stop hanging the hammock' : 'Hang the hammock', note: packed(state, carry()) || (mode.hang ? 'Put the straps away' : `Walk up to a tree and press ${'✕ or Space'} to tie the first strap, then to a second tree ${HANG[0]} to ${HANG[1]} m from it`),
         go: !packed(state, carry()) && (() => { if (mode.hang) { mode.hang = null; firstStrap.visible = false; } else mode.hang = { a: null }; }) },
       ...(night || mode.seat?.couch ? [] : nightTiles()),
+      !mode.seat && { icon: '🪂', name: 'Paraglider', note: 'Face down a slope or jump off something tall and use it (R2, F or a click): it pops up and goes. Riding, the action button in the air opens it too',
+        hand: () => { gear.hand = 'para'; }, on: gear.hand === 'para', go: () => { gear.hand = 'para'; mode.bag = false; bagShow(false); openPara(); } },
       phone && { icon: '📱', name: 'Phone', note: state.load?.length ? `Call a bike messenger to take your ${state.load.length} found part${state.load.length > 1 ? 's' : ''} home` : 'Call a bike messenger, or find the nearest mailbox', go: () => { mode.wait = 0.3; phone(); } },
       takeCamera && { icon: '📷', name: 'Camera', note: 'Through the viewfinder from where you stand: the animals, the bike, the view', hand: () => { gear.hand = 'camera'; }, on: gear.hand === 'camera', go: () => cameraOut() },
       takeCamera && { icon: '🔭', name: 'Binoculars', hand: () => { gear.hand = 'glass'; }, on: gear.hand === 'glass', note: `Birding with the ${glassOf(state).name}: hold a bird in the middle to name it · ${listCount(state)}/${BIRD_IDS.length} on your life list`, go: () => cameraOut({ glass: true }) },
@@ -4744,7 +4921,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
   const look = new THREE.Vector3();
   let snap = false;
   // First person (a setting): the camera is at your eyes, a little in front of where your head would be.
-  const fp = () => (mode?.seat?.first ?? footFirst(state.settings)) && !mode?.swing && lifted.t == null;   // the rope swing is watched from the bank
+  const fp = () => (mode?.seat?.first ?? footFirst(state.settings)) && !mode?.swing && !mode?.para?.bike && lifted.t == null;   // the rope swing is watched from the bank
   const eye = () => new THREE.Vector3(Math.sin(me.rotation.y) * 0.12, 1.64 * (dressed?.k ?? 1), Math.cos(me.rotation.y) * 0.12).add(me.position);
   // A change of view a short way off (on or off the bike, sitting down, a slingshot raised or put away) glides there instead of
   // cutting: glide(T) keeps where the camera is now, and glided(dt), after each frame has put the camera where it wants it, eases
@@ -5189,9 +5366,10 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
       wasA = wasB = wasC = wasBag = wasAct = true;
       if (mode) Object.assign(mode, { wasJump: true, wasUse: true, wasR2: true, wasR3: true, wasMouse: true, wasPut: true, wasCall: true });
     },
+    para: () => mode?.para ?? null, paraTick: dt => paraglide.tick(dt), paraRiding,   // the paraglider (paraFrame)
     rope: () => mode?.swing ?? null,   // the rope in hand, for swimMesh.js
     takeRope: h => { if (mode?.kind === 'foot') takeRope(h); },   // for poking at from the browser console
-    game: () => mode?.kind === 'foot' && mode.seat ? 'seat' : mode?.kind ?? null,   // touch.js: which game's buttons the on-screen grid shows
+    game: () => mode?.para ? 'para' : mode?.kind === 'foot' && mode.seat ? 'seat' : mode?.kind ?? null,   // touch.js: which game's buttons the on-screen grid shows
     rollOne: what => startRoll(what),   // for poking at from the browser console
     hangOn: () => { if (mode?.kind === 'foot') mode.hang = { a: null }; },   // the same
     perch: () => mode?.kind === 'foot' && me.visible ? dressed?.perch ?? null : null,   // your shoulders on foot, for a cat (animals.js)
@@ -5289,6 +5467,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     // Esc or Circle: back on the bike. A round of disc golf or a biathlon is given up.
     quit({ call = false } = {}) {
       if (!mode) return false;
+      if (mode.para) { if (call) paraBike(true); return call; }   // ◯ in the air: land on the bike (Esc is the pause menu)
       if (mode.kind === 'brew') state.beans++;     // the beans were not used
       if (mode.friends) {                          // others are playing: only on a second press
         if (performance.now() - (mode.giveUpAt ?? -1e9) > 2500) { mode.giveUpAt = performance.now(); toast('Press ◯ or Esc again to leave the game.', 2.5); return true; }
@@ -5379,7 +5558,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
       if (help.textContent !== words) help.textContent = words;   // written only when it changes: a new text node every frame is a layout every frame
       // On a touch screen the buttons say what they do and the line lies across a small view: it goes after twelve seconds of a game.
       if (helpOf !== mode.kind) { if (mode.kind === 'foot') state.settings.footTold = (state.settings.footTold || 0) + 1; helpOf = mode.kind; helpAge = 0; } else helpAge += dt;   // on foot, only for a few seconds, the first few times
-      help.style.display = help.textContent && !(mode.kind === 'foot' && (mode.bag || mode.hangout)) && !((fingers() && !aim.pad || mode.kind === 'paint' || mode.kind === 'foot') && helpAge > (mode.kind === 'foot' ? ((state.settings.footTold || 0) > 5 ? 0 : 9) : 12)) ? 'block' : 'none';   // the open bag has its own keys
+      help.style.display = help.textContent && !(mode.kind === 'foot' && (mode.bag || mode.hangout || mode.para)) && !((fingers() && !aim.pad || mode.kind === 'paint' || mode.kind === 'foot') && helpAge > (mode.kind === 'foot' ? ((state.settings.footTold || 0) > 5 ? 0 : 9) : 12)) ? 'block' : 'none';   // the open bag has its own keys
       if (mode.kind !== 'golf') { golfClock += dt; golfLooks.frame(golfClock, dt, camera.position); }
       if (mode.kind !== 'foot') footUI(false);
       if (mode.kind === 'menu') menuFrame(dt, aim);
