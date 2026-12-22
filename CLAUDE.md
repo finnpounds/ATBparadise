@@ -58,7 +58,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/physics.js` | The bike: a point that follows the ground. Gears, brakes, wheelies, hops, skids, walking. No rendering. |
 | `src/tyrespring.js` | The bike as drawn, bouncing on its tyres: each wheel a spring that rolls over what is under it (`stepTyres`, called by main.js after `stepBike`). Leaves `b.bob`, `b.nod`, `b.perch` for bikeMesh.js and the camera. Looks only, no rendering. |
 | `src/catalogue.js` | Real frames and parts, by slot, and the compatibility rules (`why`, `gearing`). Its header says which facts were checked against a source and which fields say how a part looks. |
-| `src/framebuild.js` | Frame building at the framebuilder: the kinds (trail 26", 650b hillibike, 29er, all-road 700c), the choices, the price, `makeFrame`; built frames go into `PARTS.frame` through `addFrames` (catalogue.js) and live in `state.myFrames`. No rendering. |
+| `src/framebuild.js` | Frame building at the framebuilder: the widest tyre it takes (`TIRES`, eight sizes), the choices, the price, `makeFrame`; built frames go into `PARTS.frame` through `addFrames` (catalogue.js) and live in `state.myFrames`. No rendering. |
 | `src/geometry.js`, `src/tune.js` | Where things sit on a given build; how a build rides, and its measured stats. |
 | `src/bikeMesh.js` | Draws bike and rider from a build, and animates them. |
 | `src/apparel.js` | What the rider wears (235 pieces in twelve places: head, eyes, mouth, top, over the top, hands, wrist, bottoms, socks, flat shoes, clipless shoes, carried), outfits kept by name, what people say about your clothes (`remarkOn`) and looks like (skin, hair, beard, height), the start kit, mud, the seatpost a height wants, and `someone(n)` for other riders' outfits. No rendering. |
@@ -1414,6 +1414,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   size, head angle, chainstays, tubing (fat 0.9/1/1.15, so flex and weight follow), joints, brake mounts, dropouts, steerer, bosses, colour;
   each pick puts the drawing (`own-draft`) on the bike on screen; Build it (45 caps, fillets +10, lugs +15) makes `own-<n>-...`, takes it
   (papers: "had it built new at ..."), and fits it.
+  Max tire clearance (Finn, 2026-12-22: "under 'kind' just have that be 'max tire clearance'") took the place of Kind: eight sizes from 26 × 2.35 to 29 × 3.0 (`TIRES`), each settling the wheel, the starting numbers and the name.
+  The frame takes that tyre whatever else is picked (`clear` lengthens the stays, else the fork, until `room()` has it) and nothing wider (`takes`); check.mjs draws all 576. No fat bikes: they want a 177 or 197 mm rear end. `KINDS` stays for links
+  to frames drawn before, whose `design` has a `kind` and no `tire`; frames already built are kept whole in the save.
   Bends and lugs (Finn, 2026-12-22: "put like bend in the tubes and stuff, and pick the lug style"): top tube straight, arched, swooped or step-through, down tube arched,
   seat stays bowed, fork blades raked, swept or straight; lugs pointed, spearpoint, plain, scalloped or windowed (`LUGS` in partMesh.js; the row shows only on a lugged frame). Looks only,
   3 caps a bend, 3 to 6 for the finer lugs. `shapes` (framebuild.js) turns them into look fields (`hump`, `swoop`, `step`, `arc`, `bow`, `sweptFork`, `straightFork`, `lugs`) any frame in FRAMELOOK can have too.
