@@ -125,6 +125,8 @@ import { layMainStreet } from './mainstreet.js';
 import { createMachineMesh } from './machineMesh.js';
 import { layRail, RAIL, HOUSE } from './railway.js';
 import { golfKeep, paintKeep, bigKeep } from './golfkeep.js';
+import { trailKeep } from './trailkeep.js';
+import { trailStill } from './trailstill.js';
 import { layField, layBig, FIELDS, PAINT, toWorld } from './paintball.js';
 import { openViews } from './viewpoints.js';
 import { LEGENDS, LEGEND, HANG_PAY, SET_PAY, layLegends, stage as legendStage, see as seeLegend, snap as snapLegend, toHang, hungOnes, hang as hangLegends } from './legends.js';
@@ -141,6 +143,7 @@ import { takeOne, pick as pickSnack, addBeer, HOUSE_BEER, SNACKS } from './snack
 import { lose as loseSpare } from './spares.js';
 world.clearLiftLines();   // every module has placed its things round the trees: now the late lifts' lines are cleared (world.js)
 world.layLateTrails();    // trails routed after the map was made (the way down from the Kasumi Chair), before the benching so they get it too
+world.openTrails(trailKeep(), trailStill());   // every tread wider and the sharp corners opened out, held off everything there is (world.js, trailkeep.js)
 world.benchTrails(venues.rangeGround());   // the trails are benched into the hillsides, now that everything stands where it stood on the land as it was
 world.layLifts(CAMPSITES.map(c => [c.x, c.z, 9]));   // the lifts' stations get their level pads (which leave the campsites' ground alone) and solid huts, posts and towers
 await world.layFlow();     // and the flow zones by the lifts are laid where nothing is, clear of the stations and towers
@@ -555,14 +558,14 @@ const gapTo = kinds => {
   for (const p of world.PATHS) if (kinds.includes(p.surface)) for (let i = 0; i + 3 < p.pts.length; i += 2) {
     const key = `${Math.floor((p.pts[i] + p.pts[i + 2]) / 2 / B)},${Math.floor((p.pts[i + 1] + p.pts[i + 3]) / 2 / B)}`;
     if (!squares.has(key)) squares.set(key, []);
-    squares.get(key).push([p.pts[i], p.pts[i + 1], p.pts[i + 2], p.pts[i + 3], p.half]);
+    squares.get(key).push([p.pts[i], p.pts[i + 1], p.pts[i + 2], p.pts[i + 3], p.wide?.[i / 2] ?? p.half, p.wide?.[i / 2 + 1] ?? p.half]);
   }
   return (x, z) => {
     let best = Infinity;
     const bi = Math.floor(x / B), bj = Math.floor(z / B);
-    for (let j = bj - 1; j <= bj + 1; j++) for (let i = bi - 1; i <= bi + 1; i++) for (const [ax, az, bx, bz, half] of squares.get(`${i},${j}`) || []) {
+    for (let j = bj - 1; j <= bj + 1; j++) for (let i = bi - 1; i <= bi + 1; i++) for (const [ax, az, bx, bz, h0, h1] of squares.get(`${i},${j}`) || []) {
       const dx = bx - ax, dz = bz - az, u = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
-      best = Math.min(best, Math.hypot(x - ax - dx * u, z - az - dz * u) - half);
+      best = Math.min(best, Math.hypot(x - ax - dx * u, z - az - dz * u) - h0 - (h1 - h0) * u);
     }
     return best;
   };
@@ -4611,7 +4614,11 @@ function errand() {
 function talk(p) {
   const say = (heading, text) => speak(p.name, heading, text, 11, p);   // what they say goes when you ride off
   const asks = repairs.wants(state, p);
-  if (asks) return storyEvents(askSide(state, asks, padSeen, touch.active));
+  if (asks) {
+    storyEvents(askSide(state, asks, padSeen, touch.active));
+    if (!state.tracked && !storyNow(state, bike)) state.tracked = `side:${asks}`;   // nothing else on: the star goes to what they asked
+    return;
+  }
   const news = repairs.remark(state, p);
   if (news) { save(); return say(p.name, `“${news}”`); }
   if (p.role === 'visitor') return say(p.name, p.line);
@@ -5272,7 +5279,11 @@ renderer.setAnimationLoop(now => {
     sprint.off = gap(sprint.k) > 45 ? (sprint.off || 0) + dt : 0;
     sprint.ridden = (sprint.ridden || 0) + Math.hypot(bike.vx, bike.vz) * dt;
     if (sprint.s.length * sprint.k / end - sprint.ridden > Math.max(60, sprint.s.length / 8)) sprint.cut = true;
-    if (sprint.off > 4 && sprint.s.lap) { toast(`${sprint.s.name}: left the course.`); sprint = null; ghost.cancel(); }
+    // Off the course and going away from the gate is somebody riding somewhere else, not a short cut: a sprint set off by riding through
+    // its start would otherwise sit on the objective line all the way there.
+    sprint.gone = sprint.off > 0 && gap(end) > Math.hypot(p[end] - p[0], p[end + 1] - p[1]) + 40 ? (sprint.gone || 0) + dt : 0;
+    if (sprint.gone > 4 && !sprint.s.lap) { toast(`${sprint.s.name}: another time.`); sprint = null; ghost.cancel(); }
+    else if (sprint.off > 4 && sprint.s.lap) { toast(`${sprint.s.name}: left the course.`); sprint = null; ghost.cancel(); }
     else if (sprint.s.lap ? sprint.k >= end && gap(sprint.k) < 9 : sprint.away && gap(end) < 9) {
       const { s, t, cut } = sprint, best = state.best[s.name], par = t <= s.par && !cut, gold = par && !state.golds.includes(s.name);
       if (gold) state.golds.push(s.name);
