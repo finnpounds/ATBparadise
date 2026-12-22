@@ -355,6 +355,9 @@ export const DOMINO_SPOTS = PLACES.dominoes || [], COURSE_SPOTS = PLACES.courses
 export const STATION_SPOT = PLACES.station || null;   // a map's own train stop ({ name, x, z, facing, depot }); without one venues.js finds a place
 export const LIFTS = PLACES.lifts || [];             // chairlifts: { name, from: [x, z], to: [x, z], kind? ('gondola') }, ridden from the bottom
 export const BOTHIES = PLACES.bothies || [];        // bothies (Highland Isle): { n, x, z (by the door), door, face, say, house }, slept in (activities.js)
+export const GOLF_NEAR = PLACES.golfNear || null;      // where a map wants its mini golf looked for first
+export const REPAIRS = PLACES.repairs || null;       // things the story has you put right (Starling Island), where each stands: { shed, stand, lamps, signs, planks, phone, signal }, each { x, z, yaw, at: [x, z] (where you stand to do it) }
+export const QUAYS = PLACES.quays || [], QUAY_Y = PLACES.quayY;   // harbour walls, [x0, z0, x1, z1] along their tops, and how high those are: a kerb and a rail nothing rides off (main.js draws them)
 export const FERRIES = PLACES.ferries || [];         // boats: { name, a: [x, z], b: [x, z], to, back }, taken either way from a dock
 export const REACH = 16;                                // metres from a workshop at which it can be used
 
@@ -365,6 +368,7 @@ const SITES = [[...TOWN, PLACES.townFlat ?? 32, ground(...TOWN)], ...outOfTown.m
   ...BUILDINGS.slice(TOWN_BUILDINGS).map(b => [b.x, b.z, 7, ground(b.x, b.z)])];
 stamp(keepClear, ...TOWN, (PLACES.townFlat ?? 32) + 4, 3);
 BUILDINGS.forEach(b => stamp(keepClear, b.x, b.z, Math.hypot(b.w, b.d) / 2 + 3, 1, true));
+if (REPAIRS) for (const o of Object.values(REPAIRS).flat()) stamp(keepClear, o.x, o.z, 4, 3);
 
 // Which sites and built jumps can reach a spot, by 64 m square (each list in the order of the whole one), so height()
 // doesn't try every one of them every time.
@@ -2269,7 +2273,7 @@ export const DROP_SPOTS = [];   // { x, z, spot }
 const STORES = { fells: 'Spot Pond Variety', paradise: 'Valley Mart', ridgegap: 'Gap General Store', bridges: 'Hartwell Country Store', fourwinds: 'Hollis Variety', driftless: 'Norskedal Mercantile', fellsisland: 'Harbour Variety', highland: 'Kilbrae Stores', redwood: 'Tanbark General' };
 export let STORE = null;   // { name, x, z: where you stand to shop, door: [x, z], face: [x, z], box: the building }
 (() => {
-  const W = 7, D = 5.5, cx = (BUILDINGS[0].x + BUILDINGS[2].x) / 2, cz = (BUILDINGS[0].z + BUILDINGS[2].z) / 2;
+  const W = 7, D = 5.5, [cx, cz] = PLACES.storeNear ?? [(BUILDINGS[0].x + BUILDINGS[2].x) / 2, (BUILDINGS[0].z + BUILDINGS[2].z) / 2];   // a map can say where it goes: there, or the nearest spot to it
   const edge = (x, z) => {
     let best = [Infinity, 0, 0];
     for (const p of PATHS) {
@@ -2285,7 +2289,7 @@ export let STORE = null;   // { name, x, z: where you stand to shop, door: [x, z
   };
   const near = (list, x, z, r) => list.some(o => Math.abs((o.x ?? o[0]) - x) < W / 2 + r && Math.abs((o.z ?? o[1]) - z) < D / 2 + r);
   let spot = null;
-  for (let r = 14; r <= 80 && !spot; r += 2) for (let a = 0; a < 36 && !spot; a++) {
+  for (let r = PLACES.storeNear ? 0 : 14; r <= 80 && !spot; r += 2) for (let a = 0; a < 36 && !spot; a++) {
     const x = Math.round(cx + r * Math.cos(a * Math.PI / 18 + 0.09)), z = Math.round(cz + r * Math.sin(a * Math.PI / 18 + 0.09));
     const ring = [];
     for (let i = -1; i <= 1; i += 0.25) for (const j of [-1, 1]) ring.push([x + i * (W / 2), z + j * (D / 2)], [x + j * (W / 2), z + i * (D / 2)]);
@@ -2382,7 +2386,7 @@ export const SIGHTS = (PLACES.sights || []).map(s => {
 const POSTS = { fells: 'Sheepfold Post Office', paradise: 'Paradise Valley Post Office', ridgegap: 'Gap Post Office', bridges: 'Hartwell Post Office', fourwinds: 'Hollis Post Office', driftless: 'Norskedal Post Office', fellsisland: 'Fells Harbour Post Office', highland: 'Kilbrae Post Office', redwood: 'Tanbark Post Office' };
 export let POST = null;   // { name, x, z: where you stand at the counter window, door, face, box }
 (() => {
-  const W = 6, D = 5, cx = (BUILDINGS[1].x + BUILDINGS[3].x) / 2, cz = (BUILDINGS[1].z + BUILDINGS[3].z) / 2;
+  const W = 6, D = 5, [cx, cz] = PLACES.postNear ?? [(BUILDINGS[1].x + BUILDINGS[3].x) / 2, (BUILDINGS[1].z + BUILDINGS[3].z) / 2];
   const edge = (x, z) => {
     let best = [Infinity, 0, 0];
     for (const p of PATHS) {
@@ -2398,7 +2402,7 @@ export let POST = null;   // { name, x, z: where you stand at the counter window
   };
   const near = (list, x, z, r) => list.some(o => Math.abs((o.x ?? o[0]) - x) < W / 2 + r && Math.abs((o.z ?? o[1]) - z) < D / 2 + r);
   let spot = null;
-  for (let r = 14; r <= 200 && !spot; r += 2) for (let a = 0; a < 36 && !spot; a++) {
+  for (let r = PLACES.postNear ? 0 : 14; r <= 200 && !spot; r += 2) for (let a = 0; a < 36 && !spot; a++) {
     const x = Math.round(cx + r * Math.cos(a * Math.PI / 18 + 0.27)), z = Math.round(cz + r * Math.sin(a * Math.PI / 18 + 0.27));
     const ring = [];
     for (let i = -1; i <= 1; i += 0.25) for (const j of [-1, 1]) ring.push([x + i * (W / 2), z + j * (D / 2)], [x + j * (W / 2), z + i * (D / 2)]);
@@ -2462,7 +2466,7 @@ export let BAR = null;   // { name, x, z: at the door, door, face, side, box, at
                          //   fire, floor, dj, tables: [[x, z, yaw]], poles: [[x, z]] }
 // avoid: [[x, z, r]] the places to play (venues.js), kept r metres out of the building and its yard.
 export function findBar(avoid = []) {
-  const W = 8, D = 5.5, YARD = 14, HALFW = 7.5, town = BUILDINGS.slice(0, 4), cx = town.reduce((s, b) => s + b.x, 0) / town.length, cz = town.reduce((s, b) => s + b.z, 0) / town.length;
+  const W = 8, D = 5.5, YARD = 14, HALFW = 7.5, town = BUILDINGS.slice(0, 4), [cx, cz] = PLACES.barNear ?? [town.reduce((s, b) => s + b.x, 0) / town.length, town.reduce((s, b) => s + b.z, 0) / town.length];
   const edge = (x, z) => {
     let best = [Infinity, 0, 0];
     for (const p of PATHS) {
@@ -2520,7 +2524,7 @@ export function findBar(avoid = []) {
   };
   // Where no ground is that level (the Fells, real and bumpy), ground within 0.9 m is taken and levelled: a plot of its own.
   let spot = null;
-  for (const give of [0.14, 0.9]) for (let r = 20; r <= (give < 0.5 ? 320 : 600) && !spot; r += 3) for (let a = 0; a < 36 && !spot; a++) {
+  for (const give of [0.14, 0.9]) for (let r = PLACES.barNear ? 0 : 20; r <= (give < 0.5 ? 320 : 600) && !spot; r += 3) for (let a = 0; a < 36 && !spot; a++) {
     const x = Math.round(cx + r * Math.cos(a * Math.PI / 18 + 0.41)), z = Math.round(cz + r * Math.sin(a * Math.PI / 18 + 0.41));
     if (Math.hypot(SPAWN.x - x, SPAWN.z - z) < 20 || SEGMENTS.some(s => Math.hypot(s.pts[0] - x, s.pts[1] - z) < 25)) continue;
     if (WORKSHOPS.some(w => Math.hypot(w.x - x, w.z - z) < 20) || [STORE, POST].some(s => s && Math.hypot(s.x - x, s.z - z) < 20)) continue;
@@ -2799,6 +2803,7 @@ export const clearTrees = where => dropTrees(where);
 export const clearLanes = lines => clearLines(lines);   // everything growing or lying within r of each line [ax, az, bx, bz, r] (the shooting clubs' lanes, clubs.js)
 // A solid box laid late, turned with (ux, uz) along hd and across hw (railway.js: a viaduct's piers), as the lifts' towers are.
 export const addSolid = (x, z, ux, uz, hw, hd) => SOLIDS.push({ x, z, ux, uz, hw, hd, r: Math.hypot(hw, hd) + BIKE + 0.1 });
+for (const [x0, z0, x1, z1] of QUAYS) { const l = Math.hypot(x1 - x0, z1 - z0); addSolid((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / l, (z1 - z0) / l, l / 2, 0.15); }
 export function dropSolid(x, z) { const i = SOLIDS.findIndex(o => o.x === x && o.z === z); if (i >= 0) SOLIDS.splice(i, 1); }   // one taken away again (liftlines.js: a lift's tower)
 // A tree felled with the axe (activities.js): out of TREES and the collision buckets until the next load (the woods grow back).
 export const fellTree = t => dropTrees((x, z) => x === t[0] && z === t[1]);
