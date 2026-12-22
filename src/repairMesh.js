@@ -1,7 +1,7 @@
 // How the things a story chapter mends look (rules in repairs.js, places world.REPAIRS): the shed's door, the public repair stand, the
 // path lamps, the trail signs, the footbridge's planks, the phone box and the station signal, each broken and mended; Murph on his
 // recumbent; one glove; who and what turns up once a thing is mended; and the 4:10. Only what is there is drawn: with no REPAIRS on the map, nothing. Looks only,
-// but for the phone box, the lamps and the signal, which are solid.
+// but for the phone box, the lamps, the signal and the pump room, which are solid.
 import * as THREE from 'three';
 import * as world from './world.js';
 import { bakeFlat } from './partMesh.js';
@@ -192,6 +192,32 @@ export function createRepairMesh({ scene, state, litterMesh }) {
   const eye = signal && new THREE.Mesh(new THREE.CircleGeometry(0.11, 18), new THREE.MeshBasicMaterial({ color: 0xff3322 })), shine = signal && glow(0xff3322, 1.1);
   if (signal) { eye.position.set(0, 3.4, 0.175); shine.position.set(0, 3.4, 0.24); signal.add(eye, shine); world.addSolid(R.signal.x, R.signal.z, 1, 0, 0.1, 0.1); }
 
+  // The pump room (`room` of a chapter): a stone front let into a bank with turf over it, a small door, a pipe out of the wall and
+  // off underground, and steam from the vent, since the kettle in there is always on.
+  const room = CHAPTER.room?.(), steam = [];
+  if (room) {
+    const g = put(room, group(g => {
+      const turf = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10, Math.PI, Math.PI), flat(0x6f8a4a)); turf.scale.set(2.15, 2.65, 2.9); turf.position.set(0, -0.15, -0.1); turf.castShadow = true; g.add(turf);
+      const cut = new THREE.Mesh(new THREE.CircleGeometry(1, 20), flat(0x5f7a40)); cut.scale.set(2.15, 2.65, 1); cut.position.set(0, -0.15, -0.1); g.add(cut);   // the turf's edge, behind the stones
+      const STONE = [0x9b968a, 0x8b867b, 0xa9a497, 0x7f7a70];
+      for (let r = 0; r < 9; r++) {   // courses of stone, shorter to the top, open where the door is
+        const y = -1.3 + r * 0.42, half = r < 5 ? 1.75 : 1.75 - (r - 4) * 0.27, n = 6;
+        for (let i = 0; i < n; i++) { const w = 2 * half / n, x = -half + w * (i + 0.5) + (r % 2 ? 0.07 : -0.07); if (y < -0.2 || y > 1.85 || Math.abs(x) > 0.62) box(g, w - 0.03, 0.4, 0.42 + (i * 5 + r * 3) % 4 * 0.03, STONE[(i * 7 + r * 5) % 4], x, y, 0); }
+      }
+      box(g, 1.5, 0.22, 0.52, 0xb5b0a3, 0, 1.84, 0.02); box(g, 1.5, 0.5, 1.3, 0xa9a497, 0, -0.21, 0.75);   // lintel and step
+      for (const s of [-1, 1]) box(g, 0.2, 1.75, 0.34, 0x8b867b, s * 0.53, 0.88, 0);
+      for (let i = 0; i < 4; i++) box(g, 0.215, 1.68, 0.05, i % 2 ? 0x3f7358 : 0x376650, -0.325 + i * 0.217, 0.88, 0.05);
+      for (const y of [0.4, 1.4]) box(g, 0.84, 0.09, 0.03, IRON, 0, y, 0.09);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.012, 6, 14), flat(0xb98a2e)); ring.position.set(0, 1.12, 0.1); g.add(ring);
+      rod(g, 0.09, 0.7, 0x8d4a32, 1.1, 0.62, 0.45, Math.PI / 2, 0, 10); rod(g, 0.09, 1.5, 0x8d4a32, 1.1, -0.1, 0.8, 0, 0, 10); rod(g, 0.12, 0.08, IRON, 1.1, 0.3, 0.8, 0, 0, 10);
+      const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.018, 6, 16), flat(0xb8442f)); wheel.position.set(1.1, 0.9, 0.5); wheel.rotation.x = Math.PI / 2; g.add(wheel); rod(g, 0.014, 0.25, IRON, 1.1, 0.78, 0.5); box(g, 0.27, 0.02, 0.02, 0xb8442f, 1.1, 0.9, 0.5);
+      rod(g, 0.075, 1.4, IRON, -1.05, 2.35, -0.9, 0, 0, 10); rod(g, 0.13, 0.07, IRON, -1.05, 3.08, -0.9, 0, 0, 10);   // the vent
+    }), room.y);
+    const w = words(room.sign, 0.95, 0.15, '#f0e6cc', '#2f5d46'); w.position.set(0, 1.84, 0.29); g.add(w);
+    for (let i = 0; i < 4; i++) { const p = glow(0xffffff, 0.4); p.material.blending = THREE.NormalBlending; g.add(p); steam.push(p); }
+    world.addSolid(room.x - Math.sin(room.yaw) * 1.1, room.z - Math.cos(room.yaw) * 1.1, Math.cos(room.yaw), Math.sin(room.yaw), 1.9, 1.3);
+  }
+
   for (const q of smalls()) if (q.prop) {
     const g = put({ ...q.at, yaw: q.at.yaw + (q.prop === 'board' ? Math.PI : 0) }, group(SMALLS[q.prop]));
     if (q.prop === 'board') { const w = words('SOON', 0.7, 0.16, '#f2c531', '#1d2422'); w.position.set(0, 1.78, 0.062); g.add(w); }
@@ -281,6 +307,7 @@ export function createRepairMesh({ scene, state, litterMesh }) {
         h.visible = lit; h.material.opacity = 0.18 + 0.7 * k;
         pool.visible = k > 0.03; pool.material.opacity = 0.42 * k;
       });
+      steam.forEach((p, i) => { const k = (t * 0.22 + i / 4) % 1; p.position.set(-1.05 + Math.sin(t * 0.7 + i * 2) * 0.1 * k + k * 0.25, 3.15 + k * 1.5, -0.9); p.scale.setScalar(0.3 + k * 0.8); p.material.opacity = 0.5 * Math.min(1, k * 5) * (1 - k) * (1 - 0.6 * dark); });
       if (shine) shine.material.opacity = 0.45 + 0.5 * dark;
       planks.forEach((g, i) => { if (g.visible) { g.position.y = g.userData.y + Math.sin(t * 1.1 + i * 2) * 0.025; g.rotation.z = Math.sin(t * 0.8 + i) * 0.03; } });
       const carry = on(state) && !fixed(state, 'bridge') && partOf(state, 'bridge').carry != null && walker;
