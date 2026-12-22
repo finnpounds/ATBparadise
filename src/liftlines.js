@@ -16,13 +16,34 @@ const LOW = { chair: 2.7, gondola: 3.9, tbar: 2.4 };   // the least of it, at th
 const DECK = 6.5, OVER_PATH = 5.6;                     // half a deck's length; and over a trail, a rider and bike pass under a hung bike
 const CLEAR = 0.02, KINK = 0.3, SPAN = 170;                          // a tower that bends the line up more than this (rise over run) stands in a hollow; the longest span left without one
 
-// The cable's height t (0 bottom to 1 top) of the way up a lift: straight from tower to tower.
+// Through a station the cable runs level this far either side of its middle, so what hangs from it comes in and goes out over the deck and
+// isn't down at the ground outside (Finn, 2026-12-22, of a gondola: "the actual gondola goes down onto the trail").
+const FLAT = { chair: 3.6, gondola: 4.5, tbar: 0 };
+export const flat = (l, q) => q.station ? FLAT[world.liftKind(l)] / l.len : 0;
+// The cable's height t (0 bottom to 1 top) of the way up a lift: straight from tower to tower, level through a station.
 export function cableY(l, t) {
   const T = l.towers;
   let k = 0;
   while (k < T.length - 2 && t > T[k + 1].t) k++;
-  const a = T[k], b = T[k + 1], u = Math.max(0, Math.min(1, (t - a.t) / (b.t - a.t || 1)));
+  const a = T[k], b = T[k + 1], t0 = a.t + flat(l, a), t1 = b.t - flat(l, b), u = Math.max(0, Math.min(1, (t - t0) / (t1 - t0 || 1)));
   return (a.y + a.tall) * (1 - u) + (b.y + b.tall) * u - 0.1;
+}
+// The rope's whole way round, `s` metres along it: up one side, round the top station's wheel, down the other, round the
+// bottom's. at(s) is { x, y, z, heading } of a point on the cable; up(t) and down(t) are the s of a place t of the way up, on that side.
+export function ropeOf(l) {
+  const R = world.LIFT_LOOK[world.liftKind(l)].across, T = l.towers, m0 = T[0].t * l.len, m1 = T[T.length - 1].t * l.len, run = m1 - m0, bend = Math.PI * R, total = 2 * (run + bend);
+  const spot = (m, v, heading) => { const [x, z] = onLine(l, m, v); return { x, y: cableY(l, Math.max(m0, Math.min(m1, m)) / l.len), z, heading }; };
+  const at = s => {
+    s = ((s % total) + total) % total;
+    if (s <= run) return spot(m0 + s, R, l.heading);
+    s -= run;
+    if (s < bend) { const a = s / R; return spot(m1 + Math.sin(a) * R, Math.cos(a) * R, l.heading - a); }
+    s -= bend;
+    if (s <= run) return spot(m1 - s, -R, l.heading + Math.PI);
+    const a = (s - run) / R;
+    return spot(m0 - Math.sin(a) * R, -Math.cos(a) * R, l.heading + Math.PI - a);
+  };
+  return { total, at, up: t => t * l.len - m0, down: t => run + bend + m1 - t * l.len };
 }
 const onLine = (l, m, v = 0) => [l.from[0] + l.ux * m + l.uz * v, l.from[1] + l.uz * m - l.ux * v];
 // The lowest the cable may be, metre by metre up a lift: what is under it (ground, a roof, the railway's trains and the roof of its platform) and what
@@ -72,7 +93,7 @@ export function fitLifts() {
     for (const t of T) { const [x, z] = onLine(l, t.t * l.len); if (!t.station) t.y = world.height(x, z); }
     // How far under its floor the line is at worst between towers a and b (0: clear), and where.
     const short = (a, b) => {
-      const m0 = a.t * l.len, m1 = b.t * l.len, y0 = a.y + a.tall - 0.1, y1 = b.y + b.tall - 0.1;
+      const m0 = (a.t + flat(l, a)) * l.len, m1 = (b.t - flat(l, b)) * l.len, y0 = a.y + a.tall - 0.1, y1 = b.y + b.tall - 0.1;
       let worst = 0, where = 0;
       for (let m = Math.ceil(m0); m <= m1; m++) { const lack = floor[m] - (y0 + (y1 - y0) * (m - m0) / (m1 - m0)); if (lack > worst) { worst = lack; where = m; } }
       return [worst, where];

@@ -4716,7 +4716,7 @@ if (MAP_ID !== 'tutorial') {
 // a chair, its bike or a cabin touch the ground, a roof, a train or a rider on a trail under it, and no tower stands on a trail or in water.
 // And every lift is got on at either end, going up or down, and at a mid station either way, dry and clear on the finished ground.
 if (world.LIFTS.length) {
-  const { fitLifts, floorOf, cableY } = await import('./src/liftlines.js');
+  const { fitLifts, floorOf, cableY, ropeOf } = await import('./src/liftlines.js');
   const keep = () => JSON.stringify([world.STASHES, world.CAPS, world.SIGHTS, world.PATHS.length, world.BUILDINGS, world.PLATES, world.ROCKS]), before = keep(), t0 = performance.now(), { added, gone, felled } = fitLifts(), ms = performance.now() - t0;
   expect(keep() === before, 'fitting the lifts moved something placed');
   let high = 0, steep = 0;
@@ -4727,6 +4727,15 @@ if (world.LIFTS.length) {
     if (kind === 'cable') continue;
     const floor = floorOf(l);
     let low = 0, where = 0;
+    // Round the whole rope, stations and all, the hung bike (the longest, on a chair's hook or a cabin's rack) and the cabin stay off the ground
+    // (Finn, 2026-12-22: the chairlifts "drag the bike in the ground"): [behind, beside, under the cable] of the lowest bits.
+    if (kind !== 'tbar') {
+      const rope = ropeOf(l), bits = kind === 'chair' ? [[-0.6, 0.32, 2.5], [-1.1, 0.32, 2.5], [-1.5, 0.32, 2.3], [0.3, 0, 2.5]] : [[0.1, 1.25, 3.6], [0.7, 1.25, 3.2], [-0.95, 0.95, 3.75], [0.95, 0.95, 3.75], [-0.95, -0.95, 3.75], [0.95, -0.95, 3.75]];
+      let room = Infinity, spot = 0;
+      for (let s = 0; s < rope.total; s += 0.5) { const p = rope.at(s), sh = Math.sin(p.heading), ch = Math.cos(p.heading); for (const [u, v, d] of bits) { const c = p.y - d - height(p.x + sh * u + ch * v, p.z + ch * u - sh * v); if (c < room) { room = c; spot = s; } } }
+      expect(room > 0.04, `${l.name}: ${spot.toFixed(0)} m round its rope what hangs there is ${room.toFixed(2)} m off the ground`);
+    }
+    for (const b of l.boards) expect(world.atStop(l, b.stop, b.x, b.z), `${l.name}: the place to get on at ${b.at} is outside its station`);
     floor.forEach((f, m) => { const y = cableY(l, m / l.len), [x, z] = [l.from[0] + l.ux * m, l.from[1] + l.uz * m]; if (f - y > low) { low = f - y; where = m; } high = Math.max(high, y - height(x, z)); });
     expect(low < 0.05, `${l.name}: ${where} m up its line the cable is ${low.toFixed(1)} m too low for what hangs from it`);
     T.forEach((t, i) => {

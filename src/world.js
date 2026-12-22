@@ -2569,6 +2569,14 @@ export const LIFT_LOOK = {
   tbar: { end: 4.5, tall: 6.5, span: 45, pad: [4, 5.5], across: 1.8 },
   cable: { end: 0, tall: 0, span: Infinity, pad: null, across: 0.9 },
 };
+// Is (x, z) in the place to get on at stop `s` of lift `l`: inside a gondola's building or on a chair's or T-bar's deck (Finn, 2026-12-22: "if
+// you're inside the gondola station, that's the triangle option"); a bike lift has only its plate in the road.
+export function atStop(l, s, x, z) {
+  const { pad } = LIFT_LOOK[liftKind(l)], dx = x - s.x, dz = z - s.z;
+  return pad ? Math.abs(dx * l.ux + dz * l.uz) <= pad[1] - 1 && Math.abs(dx * l.uz - dz * l.ux) <= pad[0] : Math.hypot(dx, dz) < 5;
+}
+// On the floor of a lift's station: nothing grows there (meadow.js, flowers.js, plants.js).
+export const onDeck = (x, z) => LIFTS.some(l => liftKind(l) !== 'cable' && l.stops?.some(s => atStop(l, s, x, z)));
 export const liftKind = l => l.kind === 'gondola' || l.kind === 'tbar' || l.kind === 'cable' ? l.kind : 'chair';
 let liftsLaid = false;
 export function layLifts(keep = []) {   // keep: [x, z, metres] spots placed before this whose ground a pad's easing must leave alone (campsites)
@@ -2678,12 +2686,13 @@ export function layLifts(keep = []) {   // keep: [x, z, metres] spots placed bef
     // Where you get on and where you are set down, either way (Finn, 2026-12-22: "I can't get on it going both ways"): going up on
     // the up side of the line, going down on the other, past the load line and facing on along it. A mid station has a board for each.
     const side = look.across, top = l.stops[l.stops.length - 1];
-    const off = kind === 'cable' ? 2 : kind === 'tbar' ? 5 : kind === 'gondola' ? 8.5 : 3.5;
-    const load = kind === 'gondola' || kind === 'cable' ? 0 : 2.4, wide = kind === 'gondola' ? 0 : side;
+    // A gondola loads inside its building, on the walk between the cabin and the wall, where the bike goes straight up onto the cabin's rack.
+    const off = kind === 'cable' ? 2 : kind === 'tbar' ? 5 : kind === 'gondola' ? 4.5 : 3.5;
+    const load = kind === 'gondola' || kind === 'cable' ? 0 : 2.4, wide = kind === 'gondola' ? side + 1.25 : side;
     const downSide = kind === 'cable' ? 0.7 : -wide;   // a bike lift's rail is 35 cm to the right of the line: going down you ride its other side
     const place = (s, up, u) => { const [x, z] = frame(s.x, s.z, up ? u : -u, up ? wide : downSide); return { x, z }; };
     l.exit = { up: { ...place(top, true, off), heading: l.heading }, down: { ...place(l.stops[0], false, off), heading: l.heading + Math.PI } };
-    l.boards = [true, false].flatMap(up => l.stops.filter(s => s.at !== (up ? 'to' : 'from')).map(s => ({ ...place(s, up, load), t: s.t, at: s.at, up })));
+    l.boards = [true, false].flatMap(up => l.stops.filter(s => s.at !== (up ? 'to' : 'from')).map(s => ({ ...place(s, up, load), t: s.t + (kind === 'chair' ? (up ? load : -load) / len : 0), at: s.at, up, stop: s })));
   }
 }
 
