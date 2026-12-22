@@ -1601,7 +1601,7 @@ export const PLATES = [];
     t ^= t + Math.imul(t ^ t >>> 7, t | 61);
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
-  const where = MAPS[MAP_ID].name.split(' ')[MAP_ID === 'fells' ? 1 : 0];
+  const where = MAPS[MAP_ID].name.replace(/^(The|Middlesex) | (Island|Valley)$/g, '');   // '1993 Big Ring Mud Bog'
   const order = [...TREES.keys()].map(i => [dice(), i]).sort((a, b) => a[0] - b[0]).map(([, i]) => i);
   for (const i of order) {
     if (PLATES.length >= many(RACES.length)) break;
