@@ -845,6 +845,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   a drop bar, is `surly-truck-stop-drop`. Front racks and baskets are drawn at their real size (`deck`). Hub shells are turned by make (`SHELL`, `HUBLOOK`) with flat drilled flanges, tyre blocks
   taper, arrow treads and small-block treads have tables of their own (`TREAD`, from memory), the MKS Sylvan and Lambda wear amber reflectors, and the bike you ride has its rear
   derailleur's name on it as plain text.
+- Parts from The Radavist (Finn, 2026-12-22: "adding more parts to the game ... the radivist.com would be a nice spot to look"): 46 parts and their colours, all `late`
+  (Sunliner and Dualist frames, Rene Herse, T.A., Kooka, Grafton, Appleman and Ingrid cranks, Jab, Powerglide, Duopar and V-GT derailleurs, Maven, Equal and Spyke
+  brakes...). The site gave names only: no photos or text copied; numbers are from makers' and shops' pages. The RADAVIST note in catalogue.js's header says which are guesses.
 - Tyre clearance (Finn, 2026-12-20: a fat tyre drawn through an Appaloosa's fork crown and down tube, "make some rules that make it
   so that this will always work on all bikes"): the fork is as long as the frame's numbers make it, so `room(frame, wheel)` in geometry.js
   is the widest tyre a frame takes: 6 mm under the crown's underside (`CROWN`, 37 mm down the steering axis from the head tube, which

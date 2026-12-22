@@ -89,6 +89,17 @@
 // and the Super Record levers about 1974 (Bike Forums); Dia-Compe sells the Gran Compe 202 drilled (Velo Orange). Everything
 // called "drilled out" is a real part somebody took a drill press to. Grams saved, hole counts and the other years are guesses.
 
+// RADAVIST (Finn, 2026-12-22: "adding more parts to the game ... the radivist.com would be a nice spot to look"): parts named on
+// theradavist.com's pages. Only the names came from there; the numbers are from the makers' and shops' pages, read that day: Sunliner and
+// Dualist geometry (Bike Insights, large), Ehline, Fleecer Ridge, Nobby Nic, G-One RS, Rock n' Road sizes and walls, the Stumpjumper tyre
+// (1982, 26 x 2.125: mtbtimeline.com; its tan wall is a guess), Phil Wood hubs (40 points, drillings, flanges), Super Bubba (90 points), G25A and
+// Arch MK4, the bars' width, rise and sweep (`back`, the stems, and the Winston's sweep as drawn, are estimates; the Tracker is 22.2 mm with shims for 31.8),
+// Kooka's rings and 94/58, the 2XR's and CRS-R2's bolt circles (their 42 rings are a pick), T.A.'s 50.4 mm circle, the Jab's 52 tooth limit,
+// Duopar's 36 and 42, Garbaruk's cogs (that page is for XD; a shop says it comes for Micro Spline too), Team Pro, C15 and rack sizes, the Beacon's
+// 750 lumens. The Dualist's chainstay is 435 mm, 6 mm longer here so that the 29 x 2.5 tyres it is sold with clear a seat tube drawn straight. From memory or guessed: the Rene Herse 70 mm circle, the Speed Stix's rings, the Powerglide's cable pull, largest cog and
+// capacity, the V-GT's capacity, years on the Kooka, Grafton, Duopar and Ingrid, brake powers and shift scores, and the Beacon's colours
+// past black. The Maven runs mineral oil, so it takes only its own levers (`hose`).
+
 import { room } from './geometry.js';   // the widest tyre a frame takes (why)
 
 // Frame geometry, in metres and degrees: stack and reach (bottom bracket to the top of the head tube),
@@ -237,6 +248,9 @@ export const PARTS = {
     { ...mtb, id: 'salsa-mukluk', late: true, brand: 'Salsa', name: 'Mukluk', year: 2022, size: 'M', color: 0xd8742c, metal: 'aluminium', mounts: 'disc', fat: 1.5, fatTyres: true, rear: 197, dropout: 'horizontal', slot: 0.033, stack: 0.611, reach: 0.428, seatTube: 0.442, seatAngle: 73, headAngle: 69, headTube: 0.123, chainstay: 0.44, bbDrop: 0.063, rake: 0.051 },
     { ...mtb, id: 'jones-plus-lwb', late: true, brand: 'Jones', name: 'Plus LWB', year: 2020, size: 'M', color: 0x2f3a4a, wheel: '700c', mounts: 'disc', fat: 1.15, plus: true, rear: 148, stack: 0.615, reach: 0.4, seatTube: 0.41, seatAngle: 71, headAngle: 67.5, headTube: 0.158, chainstay: 0.508, bbDrop: 0.085, rake: 0.076 },
     { ...mtb, id: 'tumbleweed-prospector', late: true, brand: 'Tumbleweed', name: 'Prospector', year: 2023, size: 'M', color: 0x8fa08a, wheel: '650b', mounts: 'disc', fat: 1.15, plus: true, rear: 148, dropout: 'horizontal', stack: 0.626, reach: 0.419, seatTube: 0.417, seatAngle: 73, headAngle: 69.5, headTube: 0.13, chainstay: 0.456, bbDrop: 0.059, rake: 0.053 },
+    // From The Radavist's pages (header, RADAVIST).
+    { ...mtb, id: 'tumbleweed-sunliner', late: true, brand: 'Tumbleweed', name: 'Sunliner', year: 2024, size: 'L', color: 0x2f4a35, wheel: '700c', mounts: 'disc', fat: 1.15, plus: true, rear: 148, stack: 0.632, reach: 0.447, seatTube: 0.48, seatAngle: 73, headAngle: 69, headTube: 0.175, chainstay: 0.456, bbDrop: 0.065, rake: 0.055 },
+    { ...mtb, id: 'hudski-dualist', late: true, brand: 'Hudski', name: 'Dualist', year: 2025, size: 'L', color: 0xb08a3c, wheel: '700c', mounts: 'disc', metal: 'aluminium', routing: 'internal', fat: 1.12, rear: 148, stack: 0.62, reach: 0.47, seatTube: 0.45, seatAngle: 74.5, headAngle: 67, headTube: 0.19, chainstay: 0.441, bbDrop: 0.07, rake: 0.044 },
   ],
 
   // fit: for each wheel size the tyre comes in, [size printed on the sidewall, width in mm].
@@ -314,6 +328,13 @@ export const PARTS = {
     { id: '45nrth-dillinger-5', late: true, brand: '45NRTH', name: 'Dillinger 5', tubeless: true, year: 2014, knob: 0.85, studs: true, wall: 'tan', fit: { '26': ['26 × 4.6', 108] } },
     { id: '45nrth-flowbeist', late: true, brand: '45NRTH', name: 'Flowbeist', tubeless: true, year: 2015, knob: 1, wall: 'black', fit: { '26': ['26 × 4.6', 108] } },
     { id: 'surly-bud', late: true, brand: 'Surly', name: 'Bud', year: 2013, knob: 1, wall: 'black', fit: { '26': ['26 × 4.8', 112] } },
+    // From The Radavist's pages (header, RADAVIST).
+    { id: 'teravail-ehline', late: true, brand: 'Teravail', name: 'Ehline', tubeless: true, knob: 0.5, wall: 'black', fit: { '700c': ['29 × 2.5', 64], '650b': ['27.5 × 2.5', 64] } },
+    { id: 'rene-herse-fleecer-ridge', late: true, brand: 'Rene Herse', name: 'Fleecer Ridge', tubeless: true, knob: 0.9, wall: 'tan', fit: { '700c': ['29 × 2.2', 55] } },
+    { id: 'schwalbe-nobby-nic', late: true, brand: 'Schwalbe', name: 'Nobby Nic', tubeless: true, knob: 0.9, wall: 'black', fit: { '700c': ['29 × 2.4', 62] } },
+    { id: 'schwalbe-g-one-rs', late: true, brand: 'Schwalbe', name: 'G-One RS', tubeless: true, knob: 0.25, wall: 'black', fit: { '700c': ['700 × 45', 45] } },
+    { id: 'bruce-gordon-rock-n-road', late: true, brand: 'Bruce Gordon', name: "Rock n' Road", tubeless: true, knob: 0.7, wall: 'tan', fit: { '700c': ['700 × 43', 43] } },
+    { id: 'specialized-stumpjumper-82', late: true, brand: 'Specialized', name: 'Stumpjumper', year: 1982, knob: 0.85, wall: 'tan', fit: { '26': ['26 × 2.125', 54] } },
   ],
 
   // points is how many clicks the freewheel makes in one turn of the wheel, pitch how bright each
@@ -355,6 +376,10 @@ export const PARTS = {
     { id: 'salsa-mukluk-177', late: true, brand: 'Salsa', name: 'Mukluk hub, 177', year: 2015, points: 16, pitch: 3300, loud: 0.7, color: 0x1c1c1e, body: ['hg'], holes: [32], width: 177, disc: '6-bolt' },
     { id: 'hope-fatsno-197', late: true, brand: 'Hope', name: 'Fatsno, 197', year: 2014, points: 40, pitch: 4500, loud: 1.45, color: 0x2a5bc0, body: ['hg', 'microspline'], holes: [32], width: 197, disc: '6-bolt' },
     { id: 'dt-swiss-350-big-ride', late: true, brand: 'DT Swiss', name: '350 Big Ride, 197', year: 2015, points: 36, pitch: 4100, loud: 1, color: 0x26262a, body: ['hg', 'microspline'], holes: [32], width: 197, disc: '6-bolt' },
+    // From The Radavist's pages (header, RADAVIST).
+    { id: 'phil-wood-touring-135', late: true, brand: 'Phil Wood', name: 'rear touring hub', points: 40, pitch: 3900, loud: 1, color: 0xd8dbe0, body: ['hg'], holes: [36], width: 135 },
+    { id: 'phil-wood-disc-135', late: true, brand: 'Phil Wood', name: 'Pro ISO disc hub', points: 40, pitch: 3900, loud: 1, color: 0xd8dbe0, body: ['hg'], holes: [28, 32], width: 135, disc: '6-bolt' },
+    { id: 'ringle-super-bubba-boost', late: true, brand: 'Ringlé', name: 'Super Bubba Boost', year: 2020, points: 90, pitch: 5200, loud: 1.1, color: 0x1e1e21, body: ['hg'], holes: [28, 32], width: 148, disc: '6-bolt' },
   ],
 
   // Rims. sizes: the wheel sizes it is made in. holes: its spoke drillings. inner: width between the
@@ -388,6 +413,9 @@ export const PARTS = {
     { id: 'surly-rabbit-hole', late: true, brand: 'Surly', name: 'Rabbit Hole (disc only)', year: 2012, sizes: ['650b', '700c'], holes: [32], inner: 44, weight: 700, strength: 1.2, track: false, color: 0xb9bdc4 },
     { id: 'velocity-dually', late: true, brand: 'Velocity', name: 'Dually (disc only)', tubeless: true, year: 2013, sizes: ['26', '650b', '700c'], holes: [32, 36], inner: 39, weight: 675, strength: 1.3, track: false, color: 0x26262a },
     { id: 'stans-hugo-52', late: true, brand: "Stan's NoTubes", name: 'Hugo 52 (disc only)', tubeless: true, year: 2015, sizes: ['26', '650b', '700c'], holes: [32], inner: 52, weight: 640, strength: 1.15, track: false, color: 0x1c1c1e },
+    // From The Radavist's pages (header, RADAVIST).
+    { id: 'white-industries-g25a', late: true, brand: 'White Industries', name: 'G25A (disc only)', tubeless: true, year: 2019, sizes: ['650b', '700c'], holes: [28, 32, 36], inner: 25, weight: 490, strength: 1.05, track: false, color: 0x1e1e21 },
+    { id: 'stans-arch-mk4', late: true, brand: "Stan's NoTubes", name: 'Arch MK4 (disc only)', tubeless: true, sizes: ['26', '650b', '700c'], holes: [28, 32], inner: 28, weight: 481, strength: 1, track: false, color: 0x1c1c1e },
   ],
 
   // Spokes, a wheelset's worth. gauge: the thickness (mm) at the ends and in the middle; butted spokes
@@ -443,6 +471,14 @@ export const PARTS = {
     { id: 'velo-orange-left-bank', late: true, brand: 'Velo Orange', name: 'Left Bank', type: 'sweep', width: 490, rise: 70, sweep: 56, back: 165, stem: 100 },
     { id: 'velo-orange-granola', late: true, brand: 'Velo Orange', name: 'Granola Bar', type: 'sweep', width: 650, rise: 30, sweep: 60, back: 170, stem: 100 },
     { id: 'surly-open-bar', late: true, brand: 'Surly', name: 'Open Bar', type: 'sweep', width: 714, rise: 40, sweep: 53, back: 160, stem: 90 },
+    // From The Radavist's pages (header, RADAVIST).
+    { id: 'whisky-milhouse', late: true, brand: 'Whisky', name: 'Milhouse', year: 2020, type: 'sweep', width: 825, rise: 70, sweep: 16, back: 65, stem: 60, color: 0x1c1c1e },
+    { id: 'whisky-winston', late: true, brand: 'Whisky', name: 'Winston', year: 2020, type: 'sweep', width: 600, rise: 25, sweep: 73, back: 180, stem: 90, color: 0x1c1c1e },
+    { id: 'stooge-tracker-85', late: true, brand: 'Stooge', name: 'Tracker 85', year: 2024, type: 'sweep', width: 820, rise: 85, sweep: 23, back: 85, stem: 60 },
+    { id: 'hudski-longhorn', late: true, brand: 'Hudski', name: 'Longhorn', type: 'sweep', width: 790, rise: 50, sweep: 27, back: 90, stem: 60 },
+    { id: 'passchier-gump', late: true, brand: 'Passchier', name: 'Gump, bamboo', type: 'sweep', width: 650, rise: 0, sweep: 22, back: 75, stem: 70, color: 0xc09a5c },
+    { id: 'simworks-fun-3', late: true, brand: 'SimWorks', name: 'Fun 3', type: 'sweep', width: 750, rise: 20, sweep: 35, back: 125, stem: 80 },
+    { id: 'crust-jungle-runner', late: true, brand: 'Crust', name: 'Jungle Runner', type: 'sweep', width: 800, rise: 0, sweep: 45, back: 155, stem: 80 },
   ],
 
   // On drop bars the grip colour is the bar tape.
@@ -477,6 +513,9 @@ export const PARTS = {
     { id: 'onza-ho', brand: 'Onza', name: 'H.O.', year: 1993, size: [0.05, 0.055], color: 0x3a3a3e },
     { id: 'mks-gr9', brand: 'MKS', name: 'GR-9', size: [0.1, 0.09], color: 0xc4c8cf },
     { id: 'crank-brothers-stamp', brand: 'Crank Brothers', name: 'Stamp 1', size: [0.1, 0.1], color: 0x1c1c1e },
+    // From The Radavist's pages (header, RADAVIST).
+    { id: 'simworks-tiny-bubbly', late: true, brand: 'SimWorks', name: 'Tiny Bubbly', year: 2024, size: [0.096, 0.086], color: 0xc9cdd3 },
+    { id: 'yoshimura-chilao', late: true, brand: 'Yoshimura', name: 'Chilao, large', size: [0.11, 0.107], color: 0x1e1e21 },
   ],
 
   // ---- The drivetrain, part by part. ----
@@ -534,6 +573,13 @@ export const PARTS = {
     { id: 'campagnolo-super-record-drilled-cranks', late: true, drilled: true, brand: 'Campagnolo', name: 'Super Record crankset, drilled out, 52/42', year: 1974, rings: [52, 42], arms: 5, bcd: 144, saves: 70, color: 0xd8dbe0 },
     { id: 'shimano-xt-m730-drilled-cranks', late: true, drilled: true, looks: 'shimano-xt-m730-cranks', brand: 'Shimano', name: 'Deore XT M730 crankset, drilled out', year: 1986, rings: [48, 38, 28], arms: 5, saves: 75, color: 0xc9cdd3 },
     { id: 'sugino-75-track-drilled', late: true, drilled: true, brand: 'Sugino', name: '75 track crankset, drilled out', year: 1975, rings: [48], arms: 5, bcd: 144, saves: 60, color: 0xd8dbe0 },
+    // From The Radavist's pages (header, RADAVIST).
+    { id: 'rene-herse-cranks', late: true, brand: 'Rene Herse', name: 'crankset, 46/30', rings: [46, 30], arms: 3, bcd: 70, color: 0xe2e4e8 },
+    { id: 'ta-cyclotouriste-cranks', late: true, brand: 'T.A.', name: 'Cyclotouriste crankset, 46/30', year: 1963, rings: [46, 30], arms: 5, bcd: 50.4, color: 0xd8dbe0 },
+    { id: 'kooka-cranks', late: true, brand: 'Kooka', name: 'crankset, 44/32/22', year: 1995, rings: [44, 32, 22], arms: 5, color: 0x6b3a9e },
+    { id: 'grafton-speed-stix-cranks', late: true, brand: 'Grafton', name: 'Speed Stix crankset, 44/32/22', year: 1994, rings: [44, 32, 22], arms: 5, color: 0x1e1e21 },
+    { id: 'appleman-2xr-cranks', late: true, brand: 'Appleman', name: '2XR crankset, 42', year: 2024, rings: [42], arms: 5, bcd: 110, spindle: 'external', color: 0xc9cdd3 },
+    { id: 'ingrid-crs-r2-cranks', late: true, brand: 'Ingrid', name: 'CRS-R2 crankset, 42', year: 2021, rings: [42], arms: 4, bcd: 110, spindle: 'external', color: 0x1e1e21 },
   ],
 
   // Chainrings (Finn, 2026-12-20: "the ability to change out the chain rings if there's the proper bolt circle diameter"). The
@@ -617,6 +663,11 @@ export const PARTS = {
     // speed's slack in vertical dropouts. They don't shift.
     { id: 'surly-singleator', brand: 'Surly', name: 'Singleator chain tensioner', year: 1999, kind: 'tensioner', shift: 1, color: 0x26262a },
     { id: 'paul-melvin', brand: 'Paul Component Engineering', name: 'Melvin chain tensioner', kind: 'tensioner', shift: 1, color: 0xc4c8cf },
+    // From The Radavist's pages (header, RADAVIST).
+    { id: 'madrone-jab-rd', late: true, brand: 'Madrone', name: 'Jab rear derailleur', year: 2025, pull: 'shimano12', maxCog: 52, capacity: 42, cage: 'shadow', shift: 0.93, color: 0x8a8d93 },
+    { id: 'paul-powerglide-rd', late: true, brand: 'Paul Component', name: 'Powerglide rear derailleur', year: 1995, pull: 'shimano', maxCog: 30, capacity: 38, cage: 'long', shift: 0.8, color: 0xc0282e },
+    { id: 'huret-duopar-rd', late: true, brand: 'Huret', name: 'Duopar titanium rear derailleur', year: 1978, pull: 'friction', maxCog: 36, capacity: 42, cage: 'long', shift: 0.68, color: 0xc9cdd3 },
+    { id: 'suntour-v-gt-rd', late: true, brand: 'SunTour', name: 'V-GT rear derailleur', year: 1974, pull: 'friction', maxCog: 34, capacity: 36, cage: 'long', shift: 0.64, color: 0xc4c8cf },
   ],
 
   // cogs: every cog's tooth count, smallest first. fits: the hub fittings it goes on (see BODY).
@@ -649,6 +700,8 @@ export const PARTS = {
     { id: 'white-industries-eno-freewheel-18', brand: 'White Industries', name: 'ENO single-speed freewheel, 18', kind: 'freewheel', cogs: [18], fits: ['freewheel'], points: 36, pitch: 4600, loud: 1.1, color: 0xd8dbe0 },
     { id: 'dicta-freewheel-16', brand: 'Dicta', name: 'single-speed freewheel, 16', kind: 'freewheel', cogs: [16], fits: ['freewheel'], points: 18, pitch: 3400, loud: 1.2, color: 0x8d9096 },
     { id: 'acs-crossfire-18', brand: 'ACS', name: 'Crossfire freewheel, 18', kind: 'freewheel', cogs: [18], fits: ['freewheel'], points: 24, pitch: 3900, loud: 1, color: 0x26262a },
+    // From The Radavist's pages (header, RADAVIST).
+    { id: 'garbaruk-12-10-50', late: true, brand: 'Garbaruk', name: '12-speed cassette 10–50', kind: 'cassette', cogs: [10, 12, 14, 16, 18, 21, 24, 28, 32, 36, 42, 50], fits: ['microspline'], color: 0x1e1e21 },
   ],
 
   // speeds: the most cogs the chain is narrow enough for (8 covers 5- to 8-speed; 1 is a wide
@@ -742,6 +795,10 @@ export const PARTS = {
     { id: 'paul-touring-canti', late: true, brand: 'Paul Component', name: 'Touring Canti', type: 'canti', power: 6.6, color: 0xd8dbe0 },
     { id: 'mafac-cantilever-drilled', late: true, drilled: true, looks: 'mafac-cantilever', brand: 'Mafac', name: 'Cantilever, drilled out', year: 1975, type: 'canti', power: 5.2, saves: 25, color: 0xc4c8cf },
     { id: 'dia-compe-986-drilled', late: true, drilled: true, looks: 'dia-compe-986', brand: 'Dia-Compe', name: '986 cantilever, drilled out', year: 1988, type: 'canti', power: 5.8, saves: 25, color: 0xc9cdd3 },
+    // From The Radavist's pages (header, RADAVIST).
+    { id: 'growtac-equal', late: true, brand: 'Growtac', name: 'Equal mechanical disc', type: 'disc', hydraulic: false, pull: 'short', caliper: 'post', power: 8.7, color: 0x1e1e21 },
+    { id: 'trp-spyke', late: true, brand: 'TRP', name: 'Spyke mechanical disc', type: 'disc', hydraulic: false, pull: 'long', caliper: 'post', power: 8.3, color: 0x26262a },
+    { id: 'sram-maven', late: true, brand: 'SRAM', name: 'Maven 4-piston hydraulic disc', year: 2024, type: 'disc', hydraulic: true, hose: 'maven', caliper: 'post', pistons: 4, power: 11.4, color: 0xb9bdc4 },
   ],
 
   // pull: 'short' for cantilevers and mini V-brakes, 'long' for V-brakes. bar: 'flat' or 'drop'.
@@ -776,6 +833,9 @@ export const PARTS = {
     { id: 'gran-compe-202-drilled', late: true, drilled: true, brand: 'Dia-Compe', name: 'Gran Compe 202 drilled brake levers', type: 'road', bar: 'drop', pull: 'short', saves: 20, color: 0xc4c8cf },
     { id: 'dia-compe-ss5-drilled', late: true, drilled: true, looks: 'dia-compe-ss5', brand: 'Dia-Compe', name: 'SS-5 brake levers, drilled out', year: 1984, type: 'mtb', bar: 'flat', pull: 'short', saves: 20, color: 0xc4c8cf },
     { id: 'shimano-lx-m570-drilled', late: true, drilled: true, looks: 'shimano-lx-m570-levers', brand: 'Shimano', name: 'Deore LX M570 brake levers, drilled out', year: 1999, type: 'mtb', bar: 'flat', pull: 'long', saves: 20, color: 0xaeb2b8 },
+    // From The Radavist's pages (header, RADAVIST).
+    { id: 'sram-maven-levers', late: true, brand: 'SRAM', name: 'Maven levers', year: 2024, type: 'mtb', bar: 'flat', hose: 'maven', color: 0xb9bdc4 },
+    { id: 'dia-compe-ss7', late: true, brand: 'Dia-Compe', name: 'SS-7 brake levers', type: 'mtb', bar: 'flat', pull: 'short', color: 0xc4c8cf },
   ],
 
   // w is the width in metres; comfort is a game score out of 10.
@@ -797,6 +857,9 @@ export const PARTS = {
     { id: 'gilles-berthoud-aspin', brand: 'Gilles Berthoud', name: 'Aspin', color: 0x3b2a1e, w: 0.155, comfort: 8 },
     // The British Racing Green B17 (Brooks's limited edition; the honey B17 above now comes in it and the other leathers, see
     // COLOURWAYS) and the Cambium in green. late: added 2026-12-20, so the older stash pickers skip it and nothing moved.
+    // From The Radavist's pages (header, RADAVIST).
+    { id: 'brooks-team-pro', late: true, brand: 'Brooks', name: 'Team Pro', color: 0x1c1c1e, w: 0.16, comfort: 7 },
+    { id: 'brooks-c15', late: true, brand: 'Brooks', name: 'Cambium C15 All Weather', color: 0x26262a, w: 0.14, comfort: 6 },
   ],
 
   // carry is how many found parts fit, a game number. deck: a front rack's or basket's width, length and wall height in mm (xbikebuild's
@@ -835,6 +898,12 @@ export const PARTS = {
     { id: 'revelate-gas-tank', brand: 'Revelate Designs', name: 'Gas Tank top tube bag', type: 'toptube', carry: 1, year: 2008, color: 0x2b2d2f },
     { id: 'sackville-saddlesack', brand: 'Rivendell', name: 'Sackville SaddleSack', type: 'saddlebag', carry: 3, year: 2015, color: 0x8a7a52 },
     { id: 'tubus-logo-backroller', brand: 'Tubus and Ortlieb', name: 'Logo rack with Back-Roller panniers', type: 'panniers', carry: 8, year: 2005, color: 0xd9a21b },
+    // From The Radavist's pages (header, RADAVIST).
+    { id: 'tumbleweed-t-rack', late: true, brand: 'Tumbleweed', name: 'T-Rack', type: 'porteur', carry: 3, deck: [120, 300], color: 0x1e1e21 },
+    { id: 'simworks-obento', late: true, brand: 'SimWorks', name: 'Obento Rack', type: 'porteur', carry: 2, deck: [210, 210], color: 0xc9cdd3 },
+    { id: 'omm-elkhorn', late: true, brand: 'Old Man Mountain', name: 'Elkhorn front rack', type: 'porteur', carry: 2, deck: [100, 266], color: 0x3a3c40 },
+    { id: 'nitto-campee-32f', late: true, brand: 'Nitto', name: 'Campee 32F front rack', type: 'porteur', carry: 1, deck: [110, 195], color: 0xc9cdd3 },
+    { id: 'swift-zeitgeist', late: true, brand: 'Swift Industries', name: 'Zeitgeist saddlebag', type: 'saddlebag', carry: 3, color: 0xa88a5e },
   ],
 
   // Lights, for riding after dark (the day and night setting). lumens is roughly what the maker claims (the old
@@ -851,6 +920,8 @@ export const PARTS = {
     { id: 'light-and-motion-arc', brand: 'Light & Motion', name: 'ARC HID', year: 2005, lumens: 675, beam: 20, tint: 0xdfe8ff, mount: 'bar', power: 'battery', style: 'bottle', color: 0x26262a },
     { id: 'lezyne-macro-drive-1100xl', brand: 'Lezyne', name: 'Macro Drive 1100XL', year: 2017, lumens: 1100, beam: 26, tint: 0xf4f6ff, mount: 'bar', power: 'battery', style: 'block', color: 0x1c1c1e },
     { id: 'lupine-betty-r', brand: 'Lupine', name: 'Betty R', year: 2014, lumens: 3000, beam: 40, tint: 0xf8f8ff, mount: 'bar', power: 'battery', style: 'twin', color: 0x26262a },
+    // From The Radavist's pages (header, RADAVIST).
+    { id: 'sinewave-beacon-2', late: true, brand: 'Sinewave', name: 'Beacon 2 dynamo', lumens: 750, beam: 34, tint: 0xf2f5ff, mount: 'bar', power: 'dynamo', style: 'round', color: 0x1e1e21 },
   ],
 
   // Headlamps (Finn, 2026-12-20: "you got to be able to wear the headlamp on your guy and then have the headlamp point in the direction
@@ -1196,7 +1267,8 @@ export function addFrames(list = []) {
 const BAR_CLAMP = { 'nitto-noodle': 26, 'crust-rons-ortho': 26, 'crust-towel-rack': 26, 'salsa-cowchipper': 31.8, 'salsa-woodchipper': 31.8,
   'jones-h-bar': 31.8, 'jones-loop-h-bar': 31.8, 'sklar-pbj': 31.8, 'leker-leks-snackbar': 31.8, 'tumbleweed-persuader': 31.8,
   'surly-moloko': 31.8, 'surly-truck-stop': 31.8, 'ritchey-kyote': 31.8, 'soma-osprey': 31.8,
-  'velo-orange-seine': 31.8, 'velo-orange-crazy': 31.8, 'surly-truck-stop-drop': 31.8, 'crust-harvey-mushman': 31.8, 'velo-orange-granola': 31.8 };
+  'velo-orange-seine': 31.8, 'velo-orange-crazy': 31.8, 'surly-truck-stop-drop': 31.8, 'crust-harvey-mushman': 31.8, 'velo-orange-granola': 31.8,
+  'whisky-milhouse': 31.8, 'whisky-winston': 31.8, 'stooge-tracker-85': 31.8, 'hudski-longhorn': 31.8, 'passchier-gump': 31.8, 'simworks-fun-3': 31.8, 'crust-jungle-runner': 31.8 };
 for (const b of PARTS.bars) b.clamp ??= BAR_CLAMP[b.id] ?? 25.4;
 // Cranks: spindle 'square' for arms bolted onto the bottom bracket's axle (square taper, and Octalink,
 // which takes the same bolt, cap and extractor), 'external' for a spindle fixed to the arm, running in
@@ -1214,7 +1286,8 @@ for (const c of PARTS.cranks) {
 // crib sheet, xbikebuild): 112/68 on the four-arm XTR M950 and M952, 94/56 on SunTour's MicroDrive.
 const BCD = { 'shimano-xt-m737-cranks': [94, 58], 'shimano-xt-m739-cranks': [94, 58], 'shimano-stx-rc-cranks': [94, 58], 'shimano-xtr-m950-cranks': [112, 68],
   'shimano-xtr-m952-cranks': [112, 68], 'shimano-xt-m750-cranks': [104, 64], 'suntour-xc-pro-cranks': [94, 56], 'surly-od-crankset': [104],
-  'white-industries-vbc-46-30': ['vbc'], 'shimano-deore-m6000-2x-cranks': [96, 64], 'shimano-xt-m8000-2x-cranks': [96, 64] };
+  'white-industries-vbc-46-30': ['vbc'], 'shimano-deore-m6000-2x-cranks': [96, 64], 'shimano-xt-m8000-2x-cranks': [96, 64],
+  'kooka-cranks': [94, 58], 'grafton-speed-stix-cranks': [94, 58] };
 const X_TYPE = ['middleburn-rs8-xtype', 'shimano-xt-m8100-cranks', 'sram-gx-eagle-cranks', 'race-face-turbine-cinch', 'hope-evo-cranks', 'cane-creek-eewings', 'white-industries-m30'];
 for (const c of PARTS.cranks) {
   if (X_TYPE.includes(c.id)) { c.spindle = 'external'; c.direct = true; }
@@ -1341,6 +1414,20 @@ const COLOURWAYS = {
   'velocity-deep-v': ['Blue', { Blue: 0x2a5bc0 }, rest(VELO, 'Blue')],
   'oury-black': ['Black', { Black: 0x1c1c1e }, OURY],
   'chris-king-gripnut-1': ['Silver', KING, KING_MORE], 'cane-creek-110': ['Black', CC110],
+  // The parts from The Radavist's pages (2026-12-22): the makers' colours where a page listed them (header, RADAVIST).
+  'growtac-equal': ['Black', { ...pick(ANO, 'Black', 'Silver', 'Gold', 'Blue', 'Purple'), 'Very Berry': 0xa8285a, Grey: 0x7d8086, Kashima: 0xa87a3a }],
+  'kooka-cranks': ['Purple', { ...pick(ANO, 'Purple', 'Silver', 'Black', 'Red', 'Blue', 'Turquoise'), 'Candy Green': 0x3fae4a }],
+  'grafton-speed-stix-cranks': ['Black', pick(ANO, 'Black', 'Red')],
+  'madrone-jab-rd': ['Grey', { Grey: 0x8a8d93, ...pick(ANO, 'Silver', 'Black', 'Blue', 'Purple') }],
+  'garbaruk-12-10-50': ['Black', { ...pick(ANO, 'Black', 'Blue', 'Gold', 'Green', 'Orange', 'Red', 'Silver'), Violet: 0x6b3a9e }],
+  'appleman-2xr-cranks': ['Silver', pick(ANO, 'Silver', 'Black')], 'ingrid-crs-r2-cranks': ['Black', { Black: 0x1e1e21, Raw: 0xb4b8be }],
+  'phil-wood-touring-135': ['Silver', pick(PHIL, 'Silver', 'Black')], 'phil-wood-disc-135': ['Silver', pick(PHIL, 'Silver', 'Black')],
+  'ringle-super-bubba-boost': ['Black', { Black: 0x1e1e21, '3D Violet': 0x6b3a9e }],
+  'simworks-tiny-bubbly': ['Silver', pick(ANO, 'Silver', 'Gold')], 'yoshimura-chilao': ['Black', { Black: 0x1e1e21, Ice: 0xd5dde2, Pewter: 0x7d8086 }],
+  'sram-maven': ['Silver', { Silver: 0xb9bdc4, 'Red Splash': 0xc0282e }], 'sram-maven-levers': ['Silver', { Silver: 0xb9bdc4, 'Red Splash': 0xc0282e }],
+  'teravail-ehline': ['Black', { Black: { wall: 'black' }, Tan: { wall: 'tan' } }],
+  'tumbleweed-t-rack': ['Black', pick(ANO, 'Black', 'Silver')], 'simworks-obento': ['Silver', pick(ANO, 'Silver', 'Black')],
+  'sinewave-beacon-2': ['Black', pick(ANO, 'Black', 'Silver', 'Gold', 'Purple', 'Blue', 'Red')],
 };
 {
   const slug = name => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -1626,6 +1713,7 @@ export function why(slot, part, build) {
     if ((part.id === 'none') !== (brakes.id === 'none')) return part.id === 'none' ? 'the brakes need levers' : 'no brakes to pull';
     if (part.id === 'none') return null;
     if (part.bar !== barKind(on('bars'))) return part.bar === 'drop' ? 'road levers: need drop bars' : 'needs flat or swept bars';
+    if (brakes.hydraulic && part.hose !== brakes.hose && part.hose && part.brand === brakes.brand) return `the ${brakes.name.split(' ')[0]} brakes need their own levers`;
     if (brakes.hydraulic && part.hose !== brakes.hose) return `the ${brakes.brand} brakes need ${brakes.brand} hydraulic levers`;
     if (!brakes.hydraulic && part.hose) return 'hydraulic levers: the brakes are cable-pulled';
     return null;
