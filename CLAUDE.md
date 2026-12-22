@@ -832,6 +832,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   `rivendell-atlantis-650b`, a new `late` frame (53 cm, numbers from Rivendell's own November 2026 chart, looks from its photos). The older 26" one keeps its id, `rivendell-atlantis`,
   so saves and stashes hold. Both wear `ATLANTIS` (partMesh.js): the classic greenish blue, cream head tube and seat-tube `band`, `windows` (cream triangles in the head lugs, a cream crown
   top, three dots a side) and the name in outlined serif letters (`serif`, the outline's colour). Every lugged frame's lugs now run out into points (`joint`).
+- A big jump in part detail (Finn, 2026-12-22: "good high detail for the parts ... would like a big jump in that"). Looks only. partMesh.js has a switch, `fine(on, draw)` (`FINE`): on for the bike you
+  ride, the parts screen, its tile pictures and parts.html, off for every `lite` bike and for parts lying at stashes. Fine, round things are rounder with their edges broken (`turned`, `barrel`; `put`
+  does it to any plain cylinder over 3.5 mm), boxes are chamfered (`boxGeo`), and `loft` sweeps a rounded section through stations (levers, pads, stems). Extrusions get creased smooth normals
+  (`creased`). Redrawn: dropouts and fork ends, grips, quill and four-bolt stems, brake and disc calipers, pads, levers, cassettes on spiders, padded saddles and rails, headset cups. A new builder should use these helpers and stay
+  cheap when `FINE` is off. Your own bike went from about 106,000 triangles to 149,000, a `lite` one from 78,700 to 80,700; draw calls 139 to 144. Bars and racks take a part's `color`, a rear rack its `deck`,
+  a crank with a `bcd` under 90 a small spider, a pedal `style: 'pierced'` round holes. Not measured on a real GPU.
 - Every handlebar checked (Finn, 2026-12-22: "use as much of the information in there that's freely available as possible"; "make sure we're in the clear legally of any of
   Backsweep's policies"). backsweep.com's terms forbid copying or extracting its data, by hand or by script, or building another app on it: look at it for ideas, never take
   numbers from it. xbikebuild's facts are fine. Bar sizes come from the makers' and shops' pages (catalogue.js says which); drop bars now have their own `reach`, `drop`, `out` and

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { hat, glasses, shoe, clothMaterial, grill } from './riderMesh.js';
 import { personHand } from './seshMesh.js';
 import { iceMaterial, goldMaterial, glitter } from './bling.js';
-import { bake, crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle, hub, rotor, stem as stemModel, orient, lamp, bottleDynamo, tyre, gearGeometry, TOOTH, seatCollar, skewer, bell, tailLight, housingMat, housingTube, cableEnd } from './partMesh.js';
+import { bake, fine, crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle, hub, rotor, stem as stemModel, orient, lamp, bottleDynamo, tyre, gearGeometry, TOOTH, seatCollar, skewer, bell, tailLight, housingMat, housingTube, cableEnd } from './partMesh.js';
 
 const SILVER = 0xc3c7cc, RUBBER = 0x26262a, TAN = 0xc9a36b, WALL = { tan: TAN, grey: 0x63666a };
 const mats = {};
@@ -30,7 +30,8 @@ const block = (g, w, h, d, color, at, turn) => add(g, new THREE.BoxGeometry(w, h
 
 // A part on its own, as partMesh.js draws it, the way it sits on a bike: pairs (pedals, grips,
 // levers, shifters) side by side. Used at stashes and in the parts gallery (parts.html).
-export function partModel(slot, part) {
+export const partModel = (slot, part, close = false) => fine(close, () => modelOf(slot, part));     // close: seen close up (a tile, the gallery)
+function modelOf(slot, part) {
   const g = new THREE.Group(), pair = (make, gap) => [-1, 1].forEach(s => { const o = make(s); o.position.x += s * gap; g.add(o); });
   const stub = (s, len = 0.1) => { const o = new THREE.Group(); tube(o, v(-0.02, 0, 0), v(len, 0, 0), 0.011, SILVER); return o; };
   const onBar = (make, gap) => pair(s => {

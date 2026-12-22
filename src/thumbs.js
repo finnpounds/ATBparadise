@@ -51,7 +51,7 @@ function draw(key) {
   done.set(key, '');          // drawn; its image URL follows
   if (!scene) setup();
   // A frame is drawn as the bike draws it, side on, with everything bolted to it hidden.
-  const frame = slot === 'frame' || !!photo, model = photo ? buildBike(photo, { rider: false }) : frame ? bare(id) : slot === 'kit' ? buildItem('cloth', part) : partModel(slot, part), obj = frame || model.children.length ? model : buildItem(slot, part);
+  const frame = slot === 'frame' || !!photo, model = photo ? buildBike(photo, { rider: false }) : frame ? bare(id) : slot === 'kit' ? buildItem('cloth', part) : partModel(slot, part, true), obj = frame || model.children.length ? model : buildItem(slot, part);
   const box = new THREE.Box3();         // round what is shown only (a frame's hidden parts don't count)
   obj.updateMatrixWorld(true);
   obj.traverseVisible(o => { if (o.geometry) { o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } });
