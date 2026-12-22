@@ -5,6 +5,7 @@
 // Each map but the starting island is split into areas, and each area has somebody who lives there:
 //   id, name   the area, as its passport stamp says it            who     the local's name
 //   at         the place they stand by (a ref, see below)         hi      what they say when you first meet
+//   known      said instead of hi once an order of the map's story chapter is done, for somebody who is in it
 //   leads      three places they send you, one at a time          bye     what they say when they stamp your passport
 //   show       what they collect, set out beside them, if they do: { title, slot, ids } (a board of parts) or { title, bikes } (presets)
 // A lead: { go: the goal, say: what they say, ok: what you find there, at: where }, reached by riding or walking there. Also:
@@ -47,6 +48,7 @@ export const LOCALS = {
   fourwinds: [
     { id: 'hollis', name: 'Hollis Square', who: 'Professor Lim', at: 'sight:The Founder on his High Wheel',
       hi: `You'll be the new one with the old bike. I teach history up at the college, or I did. Everyone rides through this town and nobody looks at it. Do three things for me and I'll stamp that passport.`,
+      known: `You've seen the inside of our clock, which is more than the college can say. But everyone rides through this town and nobody looks at it. Do three things for me and I'll stamp that passport.`,
       leads: [
         L('Find the Common Fountain', `Start with the water. The Common has a fountain older than the college, and everybody rides straight past it.`, `The Common Fountain. Cold, loud and older than the college.`, 'sight:The Common Fountain'),
         L('Find the garden gnome in the woods past the Mossy Ring', `Now a scandal. A gnome was taken off the Dean's lawn in 1987. Word is it's living rough in the woods west of here, by the fire they call the Mossy Ring.`, `One garden gnome, moss to the knees. He looks happier here than on a lawn.`, 'fire:Mossy Ring', { hide: 'gnome' }),

@@ -5,6 +5,7 @@
 // after that. The host passes each rider's state on to the others, keeps the things dropped on the ground and says who
 // picked each one up. No rendering here; party.js draws the others and runs the ride in the game.
 
+import { kindNumber, kindAt } from './snacks.js';
 export const MAX = 4;                 // riders in a ride, the host among them
 export const RATE = 10;               // states a second each rider sends
 const RELAY = 'wss://tmvaqvmdqcnxazasafqs.supabase.co/realtime/v1/websocket';
@@ -21,9 +22,12 @@ export const fromLink = hash => { const m = /[#&]ride=([2-9A-Z]{5})\b/.exec(hash
 // A rider's state on the wire: the numbers poseBike needs, rounded, and a few flags in one number.
 const FLAGS = ['grounded', 'walking', 'skid', 'backing', 'carry', 'onStand', 'pedalling'];
 const r2 = v => Math.round((v || 0) * 100) / 100, r3 = v => Math.round((v || 0) * 1000) / 1000;
-export function pack(b, foot = null) {
+// Over the flags: what is in their hand ({ what, id, left, lift }, handheld.js), so a page from before it takes no notice.
+export function pack(b, foot = null, has = null) {
   let f = 0;
   FLAGS.forEach((k, i) => { if (b[k]) f |= 1 << i; });
+  const n = has ? kindNumber(has.what, has.id) : 0;
+  if (n) f |= (n & 127) << 7 | Math.round(15 * Math.max(0, Math.min(1, has.lift || 0))) << 14 | Math.round(15 * Math.max(0, Math.min(1, has.left ?? 1))) << 18;
   const p = [r2(b.x), r2(b.y), r2(b.z), r3(b.heading + (b.flip || 0)), r3(b.pitch), r3(b.lean), r3(b.steer), r3(b.crank), r3(b.wheelie), r3(b.nose), r2(b.stand),
     f, r2(b.vx), r2(b.vz), b.foot ? (b.foot > 0 ? 1 : -1) : 0, b.ring | 0, b.cog | 0, r3(b.drift), r3(b.table)];
   if (foot) p.push(r2(foot.x), r2(foot.z), r3(foot.yaw));
@@ -33,7 +37,8 @@ export function unpack(p) {
   const [x, y, z, heading, pitch, lean, steer, crank, wheelie, nose, stand, f, vx, vz, foot, ring, cog, drift, table] = p;
   const b = { x, y, z, heading, pitch, lean, steer, crank, wheelie, nose, stand, vx, vz, foot, ring, cog, drift, table };
   FLAGS.forEach((k, i) => { b[k] = !!(f & (1 << i)); });
-  return { b, foot: p.length > 19 ? { x: p[19], z: p[20], yaw: p[21] } : null };
+  const kind = kindAt(f >> 7 & 127);
+  return { b, has: kind && { ...kind, lift: (f >> 14 & 15) / 15, left: (f >> 18 & 15) / 15 }, foot: p.length > 19 ? { x: p[19], z: p[20], yaw: p[21] } : null };
 }
 
 // The host's ground: things dropped, and who got each. Pure, so check.mjs can play it.

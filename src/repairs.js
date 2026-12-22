@@ -31,7 +31,10 @@ import { pick } from './smalltalk.js';
 import { prize } from './loot.js';
 
 export const PLACES = world.REPAIRS ?? null;
-export const CHAPTER = [FIRST_DAY, THE_TECH, THE_CLOCK].find(c => c.map === MAP_ID && c.orders.length) ?? null;
+const CHAPTERS = [FIRST_DAY, THE_TECH, THE_CLOCK];
+export const CHAPTER = CHAPTERS.find(c => c.map === MAP_ID && c.orders.length) ?? null;
+// The island the story is on now (a map id), or null outside it: the stations put its line first.
+export const headedFor = s => CHAPTERS.find(c => c.n === s.chapter && c.map !== MAP_ID)?.map ?? null;
 const ORDERS = CHAPTER?.orders ?? [];
 
 // A game with nothing in it yet starts on the first chapter; a later one begins the first time you get off on its island with the one
