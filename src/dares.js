@@ -88,7 +88,7 @@ export const DARES = {
     ['The West Cairn', 'N', 'Proof you were there', 'act', { act: 'photo' }, 'Nobody can say you made it up.'],
     ['Spiegelsee Cairn', 'N', 'Supper in the mirror', 'act', { act: 'fishing', r: 130 }, 'The lake gave one up.'],
     ['The Brotzeit Table', 'N', 'Drop in for lunch', 'land', { r: 45 }, 'Straight down onto the bread and cheese.'],
-    ['The Pump at Kehre Zwölf', 'N', 'Twelve down to nine', 'dash', { to: 'Kehre Neun', par: 35 }, 'Three bends, or none, by the look of your knees.'],
+    ['The Pump at Kehre Zwölf', 'N', 'Twelve down to nine', 'dash', { to: 'Kehre Neun', par: 30 }, 'Three bends, or none, by the look of your knees.'],
     ['Kehre Neun', 'N', 'The last bus', 'dash', { to: 'The Last Bus', par: 115 }, 'It left in 1974, but you would have made it.'],
     // East: Momiji and the bay, and the town in the middle.
     ["The Stonecutters' Winch", 'E', 'Let the brake off', 'pace', { kmh: 34 }, 'As fast as a block of granite with nobody on the winch.'],
