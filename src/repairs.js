@@ -23,6 +23,7 @@ import { MAP_ID } from './maps.js';
 import { FIRST_DAY } from './firstday.js';
 import { THE_TECH } from './thetech.js';
 import { THE_CLOCK } from './theclock.js';
+import { LOCH_RING } from './lochring.js';
 import { locals } from './locals.js';
 import { PEOPLE } from './people.js';
 import { anglers } from './fishing.js';
@@ -31,10 +32,11 @@ import { pick } from './smalltalk.js';
 import { prize } from './loot.js';
 
 export const PLACES = world.REPAIRS ?? null;
-const CHAPTERS = [FIRST_DAY, THE_TECH, THE_CLOCK];
+const CHAPTERS = [FIRST_DAY, THE_TECH, THE_CLOCK, LOCH_RING];
 export const CHAPTER = CHAPTERS.find(c => c.map === MAP_ID && c.orders.length) ?? null;
-// The island the story is on now (a map id), or null outside it: the stations put its line first.
-export const headedFor = s => CHAPTERS.find(c => c.n === s.chapter && c.map !== MAP_ID)?.map ?? null;
+// The islands the story is on now (map ids) besides this one: the stations put their lines first. A chapter can have several (longway.js), in
+// any order; one that is told is in s.late.
+export const headedFor = s => CHAPTERS.filter(c => c.n === s.chapter && c.map !== MAP_ID && !s.late?.[c.map]).map(c => c.map);
 const ORDERS = CHAPTER?.orders ?? [];
 
 // A game with nothing in it yet starts on the first chapter; a later one begins the first time you get off on its island with the one
@@ -188,7 +190,7 @@ const findable = s => FINDS.filter(f => f.ok(s));
 function about(s, at, ev) {
   const w = s.work, k = s.day?.k ?? 0, by = (q, r) => q && Math.hypot(q.x - at.x, q.z - at.z) < r;
   for (const f of CHAPTER.finds ?? []) if (f.near && !w.noticed?.includes(f.id) && f.ok(s) && by(f.where(), 7)) { (w.noticed ??= []).push(f.id); ev.push({ kind: 'notice', text: f.near }); }
-  for (const p of CHAPTER.pairs ?? []) if (w.overheard?.[p.id] !== k && by(p.at(s), 10)) { (w.overheard ??= {})[p.id] = k; ev.push({ kind: 'say', who: '', chapter: '', goal: p.who, text: p.says, now: true }); }
+  for (const p of CHAPTER.pairs ?? []) if (w.overheard?.[p.id] !== k && by(p.at(s), 10)) { (w.overheard ??= {})[p.id] = k; ev.push({ kind: 'say', who: '', chapter: '', goal: p.who, text: p.says, now: p.now ?? true }); }
   if (w.murph) return;
   const o = ORDERS.find(q => q.theory && w.done.includes(q.id) && !w.tracts?.includes(q.id));
   if (!o || !clearOf(at, o.where(s, partOf(s, o.id)).x, o.where(s, partOf(s, o.id)).z)) return;
