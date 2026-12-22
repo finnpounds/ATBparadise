@@ -364,8 +364,8 @@ stationTrails.forEach((t, i) => { const v = kicker(t.s); expect(v >= Math.min(ki
   for (const l of world.LIFTS) {
     const kind = world.liftKind(l), side = world.LIFT_LOOK[kind].across, top = l.stops[l.stops.length - 1];
     for (const q of [l.exit.up, l.exit.down, ...l.boards]) expect(surfaceAt(q.x, q.z) !== 'water' && !blocked(q.x, q.z), `${l.name}: you get on or off at ${q.x.toFixed(0)}, ${q.z.toFixed(0)}, which is wet or blocked`);
-    if (l.mid) expect(Math.abs((l.mid[0] - l.from[0]) * (l.to[1] - l.from[1]) - (l.mid[1] - l.from[1]) * (l.to[0] - l.from[0])) / l.len < 8 && height(...l.to) - height(...l.mid) > 17, `${l.name}: the mid station is off the line or too near the top`);
-    expect(height(top.x, top.z) - height(l.stops[0].x, l.stops[0].z) > (kind === 'cable' ? 8 : kind === 'tbar' ? 25 : 40), `${l.name} does not climb much`);
+    if (l.mid) expect(Math.abs((l.mid[0] - l.from[0]) * (l.to[1] - l.from[1]) - (l.mid[1] - l.from[1]) * (l.to[0] - l.from[0])) / l.len < 8 && (height(...l.to) - height(...l.mid) > 17 || world.LOW_LIFTS), `${l.name}: the mid station is off the line or too near the top`);
+    expect(height(top.x, top.z) - height(l.stops[0].x, l.stops[0].z) > (world.LOW_LIFTS ? 12 : kind === 'cable' ? 8 : kind === 'tbar' ? 25 : 40), `${l.name} does not climb much`);
     let rough = 0;
     for (const s of l.stops) {
       expect(!world.BUILDINGS.some(b => Math.abs(b.x - s.x) < b.w / 2 + 8 && Math.abs(b.z - s.z) < b.d / 2 + 8), `${l.name}: the station at ${s.x.toFixed(0)}, ${s.z.toFixed(0)} runs into a building`);

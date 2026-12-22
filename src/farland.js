@@ -54,6 +54,7 @@ const FACES = {
   driftless: [900, 150, 0x66854f, r => Math.min(0.8, dome(r) * 1.6)],                                             // flat-topped ridges
   strade: [900, 170, 0x9a9360, (r, a) => dome(r) * (0.6 + 0.4 * Math.cos(a * 3))],
   fattire: [850, 230, 0x5f8a58, r => r < 0.3 ? 0.95 - r * 0.5 : dome(r) * 0.95],                                   // a low dome with the ice on top
+  wheelhouse: [800, 150, 0x5f8a50, (r, a) => dome(r) * (0.2 + 0.8 * Math.abs(Math.sin(a)))],                          // a hill at each end, the town between
   tutorial: [450, 90, 0x6f8f52, dome],
 };
 const FACE = [850, 170, 0x557a4c, (r, a) => dome(r) * (0.65 + 0.35 * Math.sin(a * 2 + 1))];

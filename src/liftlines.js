@@ -93,6 +93,7 @@ export function fitLifts() {
       const [x, z] = onLine(l, m), [gap, path] = world.nearestPath(x, z);
       return (!path || gap - path.half > 1.5) && world.surfaceAt(x, z) !== 'water' && !near.some(([a, b, r]) => Math.hypot(a - x, b - z) < r);
     };
+    for (let i = T.length - 2; i > 0; i--) if (!T[i].station && world.surfaceAt(...onLine(l, T[i].t * l.len)) === 'water') T.splice(i, 1);   // none out in a lake
     for (const t of T) { const [x, z] = onLine(l, t.t * l.len); if (!t.station) t.y = world.height(x, z); }
     // How far under its floor the line is at worst between towers a and b (0: clear), and where.
     const short = (a, b) => {

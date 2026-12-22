@@ -3775,7 +3775,20 @@ export function createActivities({ dares, riderLook, scene, camera, bike, state,
   // Sights (world.SIGHTS): a map's landmarks, each one mesh, found once by coming within its reach on the bike or on foot
   // (state.sights, this map's save, by name). A cap each, 15 more for the last.
   const SIGHTS = world.SIGHTS, SIGHT_SET = 15;
-  for (const m of buildSights([...SIGHTS, ...VIEWS], ground)) scene.add(m);
+  const MILLS = [];
+  for (const m of buildSights([...SIGHTS, ...VIEWS], ground)) {
+    scene.add(m);
+    if (m.userData.sails) MILLS.push({ sails: m.userData.sails, x: m.position.x, z: m.position.z, open: Math.max(1, exposure(world, m.position.x, m.position.z)), rate: 0 });
+  }
+  // Windmills turn with the wind over the trees where they stand, gusts and all: still under 0.3 m/s, a turn in 10 s in a light breeze of 2,
+  // never faster than one in 4 s. Big sails are slow to pick up and to run down.
+  function turnMills(dt) {
+    for (const m of MILLS) {
+      const [wx, wz] = state.wind ? windAt(state.wind, m.x, m.z, m.open) : [0, 0];
+      m.rate += (Math.min(1.6, Math.max(0, Math.hypot(wx, wz) - 0.3) * 0.37) - m.rate) * Math.min(1, dt / 4);
+      m.sails.rotation.z -= m.rate * dt;
+    }
+  }
   function nearSight(x, z) {
     if (!SIGHTS.length) return;
     const seen = (state.sights ??= []);
@@ -5531,7 +5544,7 @@ export function createActivities({ dares, riderLook, scene, camera, bike, state,
     },
     // Every frame while riding: the biathlon clock and the flag. Returns words for the HUD, or ''.
     golfLooks,                    // for poking at from the browser console
-    golfTick(dt) { golfClock += dt; golfLooks.frame(golfClock, dt, camera.position); },   // on a lift, in the air or afloat, where neither ride nor frame is called
+    golfTick(dt) { golfClock += dt; golfLooks.frame(golfClock, dt, camera.position); turnMills(dt); },   // on a lift, in the air or afloat, where neither ride nor frame is called
     ride(dt) {
       golfClock += dt;
       if (versus?.kind === 'hang' && versus.foot && !afoot) forfeit();   // back on the bike some other way: they ride on
@@ -5539,6 +5552,7 @@ export function createActivities({ dares, riderLook, scene, camera, bike, state,
       nearRuler(bike.x, bike.z);
       nearSight(bike.x, bike.z);
       golfLooks.frame(golfClock, dt, camera.position);
+      turnMills(dt);
       LOST.forEach((l, i) => {                     // a lost disc in the rough: ride over it to pick it up
         if (gear.lost.includes(i) || !near([l.x, l.z], 1.8)) return;
         const id = LOST_DISCS[i];
@@ -5568,6 +5582,7 @@ export function createActivities({ dares, riderLook, scene, camera, bike, state,
       // On a touch screen the buttons say what they do and the line lies across a small view: it goes after twelve seconds of a game.
       if (helpOf !== mode.kind) { if (mode.kind === 'foot') state.settings.footTold = (state.settings.footTold || 0) + 1; helpOf = mode.kind; helpAge = 0; } else helpAge += dt;   // on foot, only for a few seconds, the first few times
       help.style.display = help.textContent && !(mode.kind === 'foot' && (mode.bag || mode.hangout || mode.para)) && !((fingers() && !aim.pad || mode.kind === 'paint' || mode.kind === 'foot') && helpAge > (mode.kind === 'foot' ? ((state.settings.footTold || 0) > 5 ? 0 : 9) : 12)) ? 'block' : 'none';   // the open bag has its own keys
+      turnMills(dt);
       if (mode.kind !== 'golf') { golfClock += dt; golfLooks.frame(golfClock, dt, camera.position); }
       if (mode.kind !== 'foot') footUI(false);
       if (mode.kind === 'menu') menuFrame(dt, aim);
