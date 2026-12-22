@@ -1182,6 +1182,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - The story islands filled (Finn, 2026-12-21, on the map check: "go ahead with all of it"), one at a time, as Four Winds was: `ISLAND_FILLS`, laid last with no dice, nothing placed moved.
   Share of named trail in empty stretches of 200 m or more, before and after: Redwood Coast 32% to 7% (Bluff Road's longest was 1960 m; 355 m is now the longest anywhere): 28 sights, 9 runs of
   rollers and a table, a skinny, a sprint (Bluff Road, 330 m), five stops (huckleberry pie, smoked salmon, a popsicle, two repair stands). Quiet on purpose there: the top of Lookout Fire Road, Sea Lion Rocks.
+  Covered Bridge Country, which had no landmarks at all, 19% to 2% (longest 935 m to 265 m): 32 sights (the village green's soldier, bandstand and cannon, the Moonlight Drive-In, Harold the Moose...), five runs of
+  rollers, a sprint (South Road, 300 m), four stops (cider doughnuts, maple candy, two repair stands). Quiet on purpose: the Corners Loop, the Bald Hill Descent.
+  Strade Bianche 26% to 6% (640 m to 325 m): 31 sights (sector stones, the Three Escapees, two giant fiaschi...), no humps (they are white roads), a sprint (La Piana, 320 m), four stops (schiacciata, espresso, two
+  repair stands). Quiet: the end of Pieve a Salti, the middle of Lucignano d'Asso. Highland Isle 14% to 4% (700 m to 275 m): 18 sights (passing places, a nessie, whisky casks, a caber...), one run of rollers, a sprint
+  (Coast Road, 300 m), three stops (shortbread, two repair stands). Quiet: Tarsuinn Shore, the Heather Loop.
   To do another: wishes, `fillspots.mjs`, its lists into islandfills.js, then fillmoved.mjs and quiet.mjs. Seen headless; not felt by Finn.
 - View distance (Finn, 2026-12-17): Near / Normal / Far on the settings screen (`VIEWS` in main.js: 0.75, 1.4, 2 times the
   first view of fog 90-280 m, camera 320 m). Ground tiles within 200 m of the bike have 1 m cells, farther ones 4 m cells with a
