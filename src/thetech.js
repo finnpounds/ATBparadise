@@ -387,6 +387,8 @@ export const THE_TECH = {
   // The machines (machines.js) each order has stopped, besides its lifts.
   machines: { 'pier-station': 'metro', 'fog-shore-station': 'metro', 'lantern-shore-station': 'metro', 'lighthouse-station': 'metro', 'river-mill': 'mill', brewery: 'spring', ironworks: 'works', 'weed-farm': 'farm', lighthouse: 'light' },
   train: { who: 'Bram', goal: 'About that train', text: '“It slowed down. Did you see? It looked at the light, and it slowed down. It’s never done that for me.”' },
+  // The door in the hillside (repairMesh.js draws it): a step ahead of where you stand at it, looking back at you.
+  room: !HERE ? null : () => { const [x, z, a] = SPRING().stand; return { x: x + Math.sin(a) * 1.7, z: z + Math.cos(a) * 1.7, yaw: a + Math.PI, y: world.height(x, z), sign: 'PUMP ROOM' }; },
   // What a mended thing leaves out for whoever comes by: once a restock, free (fills.js stops).
   stops: !HERE ? [] : [
     { order: 'mill', n: 'Bread Depot', gives: 'bun', where: spot(-310, 35, 0, 8) },
