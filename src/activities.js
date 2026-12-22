@@ -20,6 +20,7 @@ import { profile, mate, level, levelName, LEVELS, FRIEND, GOOD, BEST, bond, stoc
 import { roomOf } from './unlimited.js';
 import { glide, legend } from './pad.js';
 import * as KD from './kendama.js';
+import { kenParts, kenPose, kenEvent, poseKen, hangString, stringMesh, newRope } from './kenMesh.js';
 import { PARTS } from './catalogue.js';
 import { createFishing } from './angling.js';
 import { createParaglide } from './paraglide.js';
@@ -249,29 +250,16 @@ export function createActivities({ talked = () => {}, dares, riderLook, scene, c
   arm.add(putter);
   const golfBall = put(new THREE.SphereGeometry(BALL_R, 12, 8), 0xffffff, 0, 0, 0);
   golfBall.visible = false;
-  // The kendama, at real size, in the hand's frame (kendama.js): the ken spike up with the hand at 0, the
-  // sarado across it 5 cm up (big cup to the left), the base cup at the bottom; the tama with its hole.
+  // The kendama (kenMesh.js).
   const kd = new THREE.Group(), kenG = new THREE.Group(), tamaG = new THREE.Group();
-  const WOOD = 0xd8b98a, INSIDE = 0x6b4f33;
-  put(new THREE.CylinderGeometry(0.013, 0.012, 0.13, 10), WOOD, 0, -0.015, 0, kenG);                          // handle
-  put(new THREE.CylinderGeometry(0.017, 0.017, 0.095, 10).rotateZ(Math.PI / 2), WOOD, -0.0025, KD.TIE, 0, kenG);   // sarado
-  put(new THREE.CylinderGeometry(0.025, 0.019, 0.018, 12).rotateZ(Math.PI / 2), WOOD, -0.052, 0.05, 0, kenG);  // big cup
-  put(new THREE.CircleGeometry(0.02, 12).rotateY(-Math.PI / 2), INSIDE, -0.0615, 0.05, 0, kenG);
-  put(new THREE.CylinderGeometry(0.019, 0.021, 0.016, 12).rotateZ(-Math.PI / 2), WOOD, 0.046, 0.05, 0, kenG);   // small cup
-  put(new THREE.CircleGeometry(0.015, 12).rotateY(Math.PI / 2), INSIDE, 0.0545, 0.05, 0, kenG);
-  put(new THREE.ConeGeometry(0.011, 0.1, 10), WOOD, 0, 0.115, 0, kenG);                                        // spike
-  put(new THREE.CylinderGeometry(0.016, 0.022, 0.02, 12), WOOD, 0, -0.088, 0, kenG);                           // base cup
-  put(new THREE.CircleGeometry(0.013, 12).rotateX(Math.PI / 2), INSIDE, 0, -0.0985, 0, kenG);
-  put(new THREE.SphereGeometry(0.03, 16, 12), 0xc23a3a, 0, 0, 0, tamaG);
-  put(new THREE.CylinderGeometry(0.009, 0.009, 0.004, 10), 0x1b1b1b, 0, -0.0285, 0, tamaG);                    // the hole, down when it is not turned
-  const stringLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([...Array(14)].map(() => new THREE.Vector3())), new THREE.LineBasicMaterial({ color: 0xf1efe8 }));
-  stringLine.frustumCulled = false;
+  kenParts(put, kenG, tamaG);
+  const stringLine = stringMesh();
   // A ring round the cup or spike being aimed at: faint while it is picked, bright green once the tama can be met.
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.034, 0.042, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, depthTest: false, side: THREE.DoubleSide }));
   ring.renderOrder = 5;
   // Wood dust thrown up by a catch.
   const dust = [...Array(10)].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.006, 5, 4), new THREE.MeshBasicMaterial({ color: 0xe9dcc0, transparent: true })); m.visible = false; m.userData.v = new THREE.Vector3(); return m; });
-  const rope = [...Array(14)].map(() => ({ p: new THREE.Vector3(), o: new THREE.Vector3() }));   // the string, as points that fall and are held apart
+  const rope = newRope();
   // Your right hand and forearm, seen from your own eyes while you play.
   const fist = put(new THREE.SphereGeometry(0.03, 10, 8).scale(1.1, 1.25, 1), 0xd9a47a, 0, 0, 0);
   const forearm = put(new THREE.CylinderGeometry(0.026, 0.034, 1, 8), 0x2f6fa8, 0, 0, 0);
@@ -2999,14 +2987,14 @@ export function createActivities({ talked = () => {}, dares, riderLook, scene, c
 
   // ---- Kendama: the rules are in kendama.js; this draws them, reads the buttons and keeps the score. ----
   let kdm = null;
-  const KQ = new THREE.Quaternion(), kq = new THREE.Quaternion(), kq2 = new THREE.Quaternion(), kM = new THREE.Matrix4();
+  const KQ = new THREE.Quaternion();
   // At the bench by the water, or anywhere you get off the bike (at: { x, z, facing }): you carry one.
   function startKendama(at = KENDAMA) {
     const { x, z, facing } = at;
     kendamaDone(state);
     state.kendamaBest ??= { line: 0, mosh: 0 };
     kdm = window.kendama = KD.createKendama();   // window: for poking at from the browser console
-    getOff('kendama', { said: '', saidT: 0, sink: 0, lift: 0, pause: 0, shake: 0, pop: '', popT: 0, rope: false, q: null, hx: 0, hz: 0, dy: 0, camUp: 0, facing, holdY: 0, handOff: new THREE.Vector3(), swapT: 0, lastTama: null, lastKenHold: null, lastH: null, face: -Math.PI / 2, rock: 0, kx: 0, kz: 0 });
+    getOff('kendama', { ...kenPose(), said: '', saidT: 0, pause: 0, shake: 0, pop: '', popT: 0, camUp: 0, facing });
     stand(x, z, facing);
     me.visible = false;                            // first person: just your hand and forearm
     kd.visible = true;
@@ -3033,10 +3021,11 @@ export function createActivities({ talked = () => {}, dares, riderLook, scene, c
     const stepDt = mode.pause > 0 ? 0 : dt;
     mode.pause -= dt;
     for (const e of mode.friends ? friendDama(dt, stepDt, aim) : k.step(stepDt, { x: aim.x, y: aim.y, toss: !!aim.held, flip: !!aim.style, alt: !!aim.b })) {
+      kenEvent(e, k, mode);
       if (e.type === 'land') {
         const spot = KD.STATES[k.state].spot ?? KD.STATES[k.state].pose;
         if (spot === 'spike' || spot === 'airplane') sound.tock(); else sound.clack({ big: 0.85, small: 1.25, base: 1, lighthouse: 0.9, lunar: 1.1, inward: 1.1, stilt: 1.2, bird: 1.2, lbird: 1.3, handle: 1.05 }[spot] ?? 1);
-        mode.pause = 0.06; mode.sink = 1; puff = true;
+        mode.pause = 0.06; puff = true;
         if (e.called) { pop(`${e.name}! Called it, +${e.pts}`, 1.4, '#4ade80'); sound.go(); }
         else if (e.flips || e.juggles || e.swap || /flip|turn|whirlwind|jumping|barrel|shove|valley/i.test(e.name)) pop(e.name + '!', 1.2, '#facc15');
         else if (k.line.length > 1) pop(`${e.name} ×${k.line.length}`, 0.9);
@@ -3046,16 +3035,12 @@ export function createActivities({ talked = () => {}, dares, riderLook, scene, c
         if (!mode.watch) did('kendama');                             // awards.js
         for (const g of e.goals ?? []) goal(g, KD.GOALS.find(x => x[0] === g)?.[1] ?? g);
         if (e.kinds >= 5) goal('free5', 'Five different moves in one line');
-      } else if (e.type === 'pop') { mode.lift = 1; mode.dy = mode.tamaY != null ? mode.tamaY - k.y : 0; }
-      else if (e.type === 'juggle') { sound.clack(1.4); mode.lift = 1; mode.dy = 0; kSay(e.n > 1 ? `Juggle ×${e.n}` : 'Juggle', 0.8); }
+      } else if (e.type === 'juggle') { sound.clack(1.4); kSay(e.n > 1 ? `Juggle ×${e.n}` : 'Juggle', 0.8); }
       else if (e.type === 'swap') {
-        // The hand goes to the part it catches: it starts where that part was and eases back in front of you.
-        sound.tock(); mode.lift = 1; mode.swapT = 0.18; mode.dy = 0; mode.hx = mode.hz = 0;
-        const was = e.to === 'tama' ? mode.lastTama : mode.lastKenHold;
-        if (was && mode.lastH) mode.handOff.copy(was).sub(mode.lastH).add(mode.handOff);
+        sound.tock();
         kSay(e.to === 'tama' ? (e.atRest ? 'Toss' : 'Swap') : (e.atRest ? 'Trade' : 'Swap'), 0.8);
       }
-      else if (e.type === 'miss') { sound.bonk(); kSay(`Missed: ${e.why}`, 1.6); mode.shake = 0.25; mode.dy = 0; }
+      else if (e.type === 'miss') { sound.bonk(); kSay(`Missed: ${e.why}`, 1.6); mode.shake = 0.25; }
       else if (e.type === 'line') { sound.go(); kSay(`${e.name}!`, 2.2); pop(`${e.name}!`, 1.8, '#facc15'); goal(e.id, e.name); }
       else if (e.type === 'mosh') {
         mode.moshMost = Math.max(mode.moshMost ?? 0, e.n);
@@ -3071,104 +3056,14 @@ export function createActivities({ talked = () => {}, dares, riderLook, scene, c
         : e.state === 'sara_grip' ? 'Sara grip: held by the sarado, spike down. Toss for the base cup, tip forward for the big cup, back for the small' : 'Ken grip', 3);
     }
 
-    // Your eyes, and your hand in front of your chest. It jumps up a little as it tosses and gives as it catches.
-    const f = mode.facing, R = new THREE.Vector3(-Math.cos(f), 0, Math.sin(f)), F = new THREE.Vector3(Math.sin(f), 0, Math.cos(f)), U = new THREE.Vector3(0, 1, 0);   // R: your right (at facing 0 you look along +z, and your right is -x)
+    // Your hand in front of your chest, and what is in it and over it.
+    const f = mode.facing;
     me.position.y = ground(me.position.x, me.position.z);
     me.rotation.y = f;
-    const hf = (v, [r, u, fw]) => v.clone().addScaledVector(R, r).addScaledVector(U, u).addScaledVector(F, fw);   // a point in the hand's frame
-    const H0 = hf(me.position, [0.14, 1.3, 0.44]);
-    mode.sink = Math.max(0, mode.sink - dt / 0.25);
-    mode.lift = Math.max(0, mode.lift - dt / 0.18);
-    mode.handOff.multiplyScalar(Math.exp(-11 * dt));
-    // On a stall the stick rocks your hand a little under it.
-    mode.rock += ((KD.STATES[k.state].balance && k.phase === 'rest' && !k.stale ? 0.03 * aim.x : 0) - mode.rock) * Math.min(1, 10 * dt);
-    const H = hf(H0, [mode.rock, 0.03 * Math.sin(Math.PI * mode.lift) - 0.03 * Math.sin(Math.PI * (1 - mode.sink)) * (mode.sink > 0), 0]).add(mode.handOff);
-    const st = KD.STATES[k.state], flying = k.phase === 'fly', tamaHeld = st.grip === 'tama';
-    mode.swapT = Math.max(0, mode.swapT - dt);
-    // How the ken is turned: its own axes, given in the hand's frame, as a rotation in the world.
-    const basisQ = (b, out) => out.setFromRotationMatrix(kM.makeBasis(hf(new THREE.Vector3(), b.x), hf(new THREE.Vector3(), b.y), hf(new THREE.Vector3(), b.z)));
-    const ease = t => t * t * (3 - 2 * t);
-    let kenAt, tamaAt;
-    if (!tamaHeld) {
-      // Ken or sara grip: the wrist turns the ken the way the rules have it, and a kenflip spins it over the hand.
-      // Big cup to small cup is the fist rolled half a turn about the forearm, like punching out (Finn, 2026-12-21),
-      // the spike coming up and over to point left; the other turns go the shortest way.
-      const pair = new Set([k.prev, k.pose]);
-      if (pair.has('big') && pair.has('small') && k.prev !== k.pose) {
-        basisQ(KD.POSES.big, kq);
-        const axis = hf(new THREE.Vector3(), KD.FOREARM).normalize();
-        const t = ease(k.poseT), a = k.pose === 'small' ? t : 1 - t;
-        // Which way round: the one that lifts the spike on the way over.
-        const sgn = new THREE.Vector3(0, 1, 0).applyQuaternion(kq.clone().premultiply(kq2.setFromAxisAngle(axis, Math.PI / 2))).dot(U) >= 0 ? 1 : -1;
-        kq.premultiply(kq2.setFromAxisAngle(axis, sgn * Math.PI * a));
-      } else {
-        basisQ(KD.POSES[k.prev], kq); basisQ(KD.POSES[k.pose], kq2);
-        kq.slerp(kq2, ease(k.poseT));
-      }
-      if (k.flip > 0 || k.flipT > 0) kq.premultiply(kq2.setFromAxisAngle(R, 2 * Math.PI * k.flipT));
-      if (st.balance && !flying) kq.premultiply(kq2.setFromAxisAngle(F, k.lean));   // a bird or a handlestall, rocking
-      if (!mode.q) mode.q = kq.clone();
-      mode.q.slerp(kq, 1 - Math.exp(-(mode.swapT > 0 ? 18 : 30) * dt));
-      // Where the hand holds it: the handle's end in ken grip, the sarado in sara grip.
-      mode.holdY += (KD.POSES[k.pose].hold[1] - mode.holdY) * Math.min(1, 14 * dt);
-      kenAt = H.clone().sub(new THREE.Vector3(0, mode.holdY, 0).applyQuaternion(mode.q));
-      const target = KD.POSES[k.pose], spotNow = new THREE.Vector3(...target.local).applyQuaternion(mode.q).add(kenAt).sub(H);
-      if (flying) {
-        // In the air the tama goes up and down; across, it drifts over the cup or spike coming up under it.
-        const along = (v, d) => v.dot(d);
-        mode.hx += (along(spotNow, R) - mode.hx) * Math.min(1, 8 * dt);
-        mode.hz += (along(spotNow, F) - mode.hz) * Math.min(1, 8 * dt);
-        mode.dy *= Math.exp(-10 * dt);
-        tamaAt = hf(H, [mode.hx, k.y + mode.dy, mode.hz]);
-      } else if (st.pose) tamaAt = kenAt.clone().add(new THREE.Vector3(...KD.POSES[st.pose].local).applyQuaternion(mode.q));
-      else {
-        const tie = kenAt.clone().add(new THREE.Vector3(0, KD.TIE, 0).applyQuaternion(mode.q));
-        tamaAt = tie.clone().addScaledVector(R, Math.sin(k.swing) * KD.STRING).addScaledVector(U, -Math.cos(k.swing) * KD.STRING);
-      }
-      if (!flying) { const d = tamaAt.clone().sub(H); mode.hx = d.dot(R); mode.hz = d.dot(F); }
-      tamaG.position.copy(tamaAt);
-      if (flying) tamaG.quaternion.setFromAxisAngle(R, -2 * Math.PI * k.tilt);
-      else if (st.pose) tamaG.quaternion.copy(mode.q);
-      else tamaG.quaternion.setFromAxisAngle(F, -k.swing);
-    } else {
-      // Tama grip: the tama is held hole up, and the ken flies over it.
-      tamaAt = H;
-      tamaG.position.copy(H);
-      tamaG.quaternion.setFromAxisAngle(F, Math.PI);
-      // The ken from the inside out: rolled about its own length (a barrel roll, or a tre flip's half of one), tipped over
-      // end to end about R, turned flat about U (which way it faces, and a tre flip's shove-it), and leaning on a stall.
-      const on = KD.KEN_SPOTS[KD.STATES[flying ? k.dest : k.state].spot], whole = 2 * Math.PI * (flying ? k.spun : 0);
-      const face = on?.face ?? KD.KEN_SPOTS.lighthouse.face;
-      mode.face += Math.atan2(Math.sin(face - mode.face), Math.cos(face - mode.face)) * Math.min(1, 14 * dt);
-      const hang = !flying && !on;
-      basisQ(KD.POSES.spike, kq);
-      if (k.trick !== 'flip') kq.multiply(kq2.setFromAxisAngle(new THREE.Vector3(0, 1, 0), whole));
-      kq.premultiply(kq2.setFromAxisAngle(R, 2 * Math.PI * (hang ? 0 : k.tilt)));
-      kq.premultiply(kq2.setFromAxisAngle(U, mode.face + (k.trick === 'tre' ? whole : 0)));
-      if (!flying) kq.premultiply(kq2.setFromAxisAngle(F, hang ? k.swing : k.lean));
-      if (hang) kenAt = H.clone().addScaledVector(R, Math.sin(k.swing) * KD.STRING).addScaledVector(U, -Math.cos(k.swing) * KD.STRING - KD.TIE);
-      else {
-        // Where it sits against the tama once it is down; in the air it drifts over that as it falls.
-        const rest = new THREE.Vector3(...on.local).applyQuaternion(kq).negate();
-        if (flying) {
-          const end = new THREE.Vector3(...on.local).applyQuaternion(basisQ(KD.POSES.spike, kq2)).applyAxisAngle(R, 2 * Math.PI * on.hole).applyAxisAngle(U, on.face).negate();
-          mode.kx += (end.dot(R) - mode.kx) * Math.min(1, 9 * dt); mode.kz += (end.dot(F) - mode.kz) * Math.min(1, 9 * dt);
-          kenAt = hf(H, [mode.kx, k.y, mode.kz]);
-        } else kenAt = H.clone().add(rest);
-      }
-      if (mode.swapT > 0 && mode.q) mode.q.slerp(kq, 1 - Math.exp(-18 * dt)); else mode.q = kq.clone();
-      if (!flying) { const d = kenAt.clone().sub(H); mode.kx = d.dot(R); mode.kz = d.dot(F); }
-      mode.hx = mode.hz = 0;
-    }
-    if (!tamaHeld) mode.kx = mode.kz = 0;
-    mode.tamaY = tamaAt.clone().sub(H).dot(U);
-    kenG.position.copy(kenAt);
-    kenG.quaternion.copy(mode.q);
-    const tie = kenAt.clone().add(new THREE.Vector3(0, KD.TIE, 0).applyQuaternion(mode.q));
-    // Your fist round the handle (or round the tama), and the forearm back to the elbow, out of sight.
-    const fistAt = tamaHeld ? hf(H, [0, -0.04, 0]) : kenAt.clone().add(new THREE.Vector3(0, mode.holdY - 0.035 * (1 - mode.holdY / KD.TIE), 0).applyQuaternion(mode.q));
-    mode.lastTama = tamaAt.clone(); mode.lastH = H.clone();
-    mode.lastKenHold = tamaHeld ? kenAt.clone() : null;
+    const K = poseKen(k, mode, me.position, f, dt, { x: aim.x }), { R, U, hf, H0, H, st, flying, tamaHeld, kenAt, tamaAt, tie, fist: fistAt } = K;
+    kenG.position.copy(kenAt); kenG.quaternion.copy(K.kenQ);
+    tamaG.position.copy(tamaAt); tamaG.quaternion.copy(K.tamaQ);
+    // Your fist, and the forearm back to the elbow, out of sight.
     fist.position.copy(fistAt);
     fist.quaternion.copy(tamaHeld ? KQ.identity() : mode.q);
     const elbow = hf(fistAt, [0.2, -0.24, -0.3]), arm2 = fistAt.clone().sub(elbow);
@@ -3176,23 +3071,7 @@ export function createActivities({ talked = () => {}, dares, riderLook, scene, c
     forearm.scale.set(1, arm2.length(), 1);
     forearm.quaternion.setFromUnitVectors(U, arm2.normalize());
 
-    // The string: points that fall and swing, held no further apart than their share of its length.
-    const pts = stringLine.geometry.attributes.position, seg = KD.STRING / (rope.length - 1), h = Math.min(dt, 1 / 30);
-    if (!mode.rope) { rope.forEach((r, i) => { r.p.copy(tie).lerp(tamaAt, i / (rope.length - 1)); r.o.copy(r.p); }); mode.rope = true; }
-    for (const r of rope) { const v = r.p.clone().sub(r.o).multiplyScalar(0.985); r.o.copy(r.p); r.p.add(v); r.p.y -= 9.8 * h * h; }
-    for (let it = 0; it < 12; it++) {
-      rope[0].p.copy(tie); rope.at(-1).p.copy(tamaAt);
-      for (let i = 1; i < rope.length; i++) {
-        const a = rope[i - 1].p, b = rope[i].p, d = b.clone().sub(a), len = d.length();
-        if (len <= seg) continue;                 // slack: a string pushes nothing apart
-        const fix = d.multiplyScalar((len - seg) / len / 2);
-        if (i > 1) a.add(fix); if (i < rope.length - 1) b.sub(fix); else a.add(fix);
-      }
-    }
-    rope[0].p.copy(tie); rope.at(-1).p.copy(tamaAt);
-    rope.forEach((r, i) => pts.setXYZ(i, r.p.x, r.p.y, r.p.z));
-    pts.needsUpdate = true;
-    stringLine.geometry.computeBoundingSphere();
+    hangString(stringLine, rope, tie, tamaAt, dt, mode);
 
     // In the air, a ring on whatever will catch it: green once it is round and ready, amber while it is still turning.
     const judge = flying ? k.judge() : null;
