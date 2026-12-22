@@ -2472,7 +2472,7 @@ function parkPose(p) {
 }
 const swimHoles = createSwimHoles({ scene });   // the rope swings by the water, and the splashes (swimMesh.js)
 window.swimHoles = swimHoles;   // for poking at from the browser console
-const activities = createActivities({ talked, sat: (x, z) => storyEvents(repairs.sat(state, x, z)), dares: { flew: (...a) => dares.flew(...a), rest: (...a) => dares.rest(...a), touched: (...a) => dares.touched(...a), at: id => { const d = dares.list.find(q => q.id === id); return d && dares.open(d) && asks(d); },
+const activities = createActivities({ renderer, talked, sat: (x, z) => storyEvents(repairs.sat(state, x, z)), dares: { flew: (...a) => dares.flew(...a), rest: (...a) => dares.rest(...a), touched: (...a) => dares.touched(...a), at: id => { const d = dares.list.find(q => q.id === id); return d && dares.open(d) && asks(d); },
     target: (x, z) => dares.list.some(d => d.kind === 'hit' && Math.hypot(d.x - x, d.z - z) < 90) }, riderLook: r => personLook(someone(ROSTER.indexOf(r) + 1)), scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, drawBike: dt => poseBike(bikeMesh, bike, false, dt), award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), take, chart: () => fog.reveal(0, 0, world.HALF * 1.5), openShed: () => openParts('garage', true), phone: () => phone(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z), fell: (t, away, done) => fellTreeMesh(t, away, done), water: swimHoles, sky: () => flying.sky });
 window.activities = activities;   // the same
 // Boats (boating.js, boats.js): the canoes by the water, the Oru carried on the bike, the sailboats; afloat, a frame of its own.
@@ -2664,6 +2664,7 @@ function stepRiders(dt) {
 }
 function drawRiders(dt) {
   const now = performance.now(), you = activities.standing() ?? bike, smokers = [];
+  activities.film.world(dt, riders.riders, you, r => activities.talking(r) || !!activities.holding(r));   // two of them filming each other on the kendama
   // Someone at a hangout saying something: the ones round them look at them, and some nod or laugh once it's said.
   const speaker = riders.riders.find(r => r.at?.hub && talks(r.name)) ?? null;
   let built = false;                                    // one whole bike and rider is made a frame (each is tens of ms): the rest keep their simple shape a frame longer
@@ -2724,8 +2725,8 @@ function drawRiders(dt) {
       if (r.gest) { act(d.me, r.gest, [you.x, 0, you.z]); r.gest = null; }
       if (held && doing(d.me) !== 'offer') act(d.me, 'offer', [you.x, 0, you.z]); else if (!held && doing(d.me) === 'offer') putAway(d.me);
       const showing = r.show && now < r.show.until ? r.show.sesh : held ?? r.sesh, lift = showing === r.sesh ? r.sesh?.lift ?? 0 : 0;
-      live(d.me, dt, { x, y: world.height(x, z), z, face: t < 1 ? a.heading : aim ? Math.atan2(aim.at[0] - x, aim.at[2] - z) : yours ? toYou : a.facing, look: aim ? aim.at : t < 1 || going ? null : look, sesh: aim ? null : showing, lift: doing(d.me) ? 0 : lift, aim: aim?.draw,
-        talk: talks(r.name), off: t < 1 ? { x: a.bike[0], z: a.bike[1], heading: a.heading, t } : null, beat: dancing ? now / 1000 * 116 / 60 : null, dance: i });
+      live(d.me, dt, activities.film.dress(r, { x, y: world.height(x, z), z, face: t < 1 ? a.heading : aim ? Math.atan2(aim.at[0] - x, aim.at[2] - z) : yours ? toYou : a.facing, look: aim ? aim.at : t < 1 || going ? null : look, sesh: aim ? null : showing, lift: doing(d.me) ? 0 : lift, aim: aim?.draw,
+        talk: talks(r.name), off: t < 1 ? { x: a.bike[0], z: a.bike[1], heading: a.heading, t } : null, beat: dancing ? now / 1000 * 116 / 60 : null, dance: i }, d.me));
       if ((r.sesh?.hold === 'smoke' || r.sesh?.hold === 'joint') && youFar < 30) { d.me.updateMatrixWorld(true); smokers.push({ me: d.me, sesh: r.sesh, d: youFar }); }
       return;
     }
@@ -2750,6 +2751,7 @@ function drawRiders(dt) {
     poseBike(d.ride, d.pose, r.pedalling, dt);
   });
   npcSmoke(smokers, now / 1000);
+  activities.film.tidy();
 }
 // Group rides (groupride.js): at the ride's time a few riders gather in the co-op's yard, bikes leant, chatting. Enter there
 // joins them; they ride the loop (riders.js startGroup), pull over at the halfway for coffee or beers (Enter by them for the
@@ -5040,7 +5042,7 @@ renderer.setAnimationLoop(now => {
     bike.bagCan = null;                               // a drink open on foot is in the hand, not the stem bag
     if (activities.onFoot()) learnEv.off = 1;
     const aim = pad?.aim || { x: 0, y: 0, held: 0 };
-    const nearYou = activities.campFire() || activities.game() === 'shoot' || activities.game() === 'club' || activities.game() === 'menu' || activities.game() === 'break';
+    const nearYou = activities.campFire() || activities.game() === 'shoot' || activities.game() === 'club' || activities.game() === 'menu' || activities.game() === 'break' || activities.filming();
     if (activities.onFoot()) footWorld(dt, now);   // walking about, the world goes on round you
     else { animals.ride(); if (nearYou) stepRiders(dt); }   // the riders round you go on: a can match, a friend at your fire
     if (activities.onFoot() || nearYou) campVisit(dt);
@@ -5058,7 +5060,8 @@ renderer.setAnimationLoop(now => {
     trailFx.frame(dt, camera.position);                // leaves go on falling round you in every game off the bike
     skyNow(dt, 0);
     seasonNow(dt);
-    return renderer.render(scene, camera);
+    if (!activities.film.render()) renderer.render(scene, camera);
+    return;
   }
   if (liftRide.on()) return liftFrame(dt, pad, now);
   if (trains.on()) return railFrame(dt, pad, now);

@@ -44,6 +44,7 @@ import { DROPS, EVERY } from './drops.js';
 import { RODS, LURES, FISH, sellsTackle, freshFishing, sayLen, fits as rodTakes } from './fishing.js';
 import { ORU, hasOru } from './boats.js';
 import { CAMERAS, camerasOf, BINOCULARS, glassesOf } from './gear.js';
+import { VIDEO, videosOf, videoOf } from './filming.js';
 import { SPECIES as BIRD, IDS as BIRD_IDS, LIST_SET, listCount } from './birds.js';
 import { MONTHS as MONTH_NAMES } from './seasons.js';
 import { TOOLS, JOBS, tally, buyTool } from './trailwork.js';
@@ -781,15 +782,16 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         if (t.key === 'longguns' && L.rifles.length + L.shotguns.length > 1) return L.rifles.map(id => row(`data-carry="rifle|${id}"`, '🎯', RIFLES[id].name, rifleNote(RIFLES[id]), id === inUse(L.rifles, L.rifle))).join('')
           + L.shotguns.map(id => row(`data-carry="shotgun|${id}"`, '🟠', SHOTGUNS[id].name, shotgunNote(SHOTGUNS[id]), id === inUse(L.shotguns, L.shotgun))).join('');
         if (t.key === 'camera' && cam.length > 1) return cam.map(id => row(`data-carry="cam|${id}"`, '📷', CAMERAS[id].name, cap(CAMERAS[id].kind), id === camNow)).join('');
+        if (t.key === 'video' && videosOf(state).length > 1) return videosOf(state).map(id => row(`data-carry="vid|${id}"`, '📹', VIDEO[id].name, cap(VIDEO[id].kind), id === videoOf(state))).join('');
         if (t.key === 'glass' && glass.length > 1) return glass.map(id => row(`data-carry="glass|${id}"`, '🔭', BINOCULARS[id].name, cap(BINOCULARS[id].kind), id === glassNow)).join('');
         return '';
       };
       // What a thing is called on its own row: a lone camera or pair of binoculars by its name.
-      const label = t => t.key === 'camera' && cam.length === 1 ? CAMERAS[cam[0]].name : t.key === 'glass' && glass.length === 1 ? BINOCULARS[glass[0]].name
+      const label = t => t.key === 'camera' && cam.length === 1 ? CAMERAS[cam[0]].name : t.key === 'video' && videosOf(state).length === 1 ? VIDEO[videosOf(state)[0]].name : t.key === 'glass' && glass.length === 1 ? BINOCULARS[glass[0]].name
         : t.key === 'slings' && g.slings?.length === 1 && SLINGS[g.slings[0]] ? SLINGS[g.slings[0]].name
         : t.key === 'longguns' && gun ? gun.name
         : t.key === 'trailtools' ? [['saw', 'Pocketboy saw'], ['mcleod', 'McLeod'], ['hammer', 'Hammer'], ['wrench', 'Wrench'], ['axe', 'Small Forest Axe']].filter(([id]) => state.tools?.[id]).map(([, n]) => n).join(', ') : t.name;
-      const emoji = t => t.part ? t.part.slot === 'cloth' ? '👕' : '🔩' : ({ rod: '🎣', discs: '🥏', slings: '🪨', longguns: '🎯', camera: '📷', glass: '🔭', kendama: '🪀', trailtools: '🪓', tools: '🧰', beer: '🍺', smokes: '🚬', coffee: '☕', lube: '🧴', camp: '⛺', chair: '🪑', oru: '🛶', parcel: '📦' })[t.key.split(':')[0]] ?? '🎒';
+      const emoji = t => t.part ? t.part.slot === 'cloth' ? '👕' : '🔩' : ({ rod: '🎣', discs: '🥏', slings: '🪨', longguns: '🎯', camera: '📷', video: '📹', glass: '🔭', kendama: '🪀', trailtools: '🪓', tools: '🧰', beer: '🍺', smokes: '🚬', coffee: '☕', lube: '🧴', camp: '⛺', chair: '🪑', oru: '🛶', parcel: '📦' })[t.key.split(':')[0]] ?? '🎒';
       const thing = t => {
         const to = otherSide(state, p, t.key), here = t.at === 'back' ? 'Backpack' : t.at === 'pocket' ? 'Pocket' : cap(placeName(t.at));
         return item(`data-hold="${esc(t.key)}"`, to ? onYou(t.at) ? 'Onto the bike' : 'Carry it' : '', true, `${emoji(t)} ${esc(label(t))}`,
@@ -930,6 +932,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         })()
         + (sellsGear(shop) ? Object.entries(CAMERAS).filter(([id, c]) => c.price && !camerasOf(state).includes(id))
           .map(([id, c]) => item(`data-camera="${id}"`, `Buy · ${c.price}`, state.caps >= c.price, c.name, `Camera: ${c.kind}. Hop off and take pictures; it replaces the camera you carry`)).join('')
+          + Object.entries(VIDEO).filter(([id, c]) => c.price && !videosOf(state).includes(id))
+            .map(([id, c]) => item(`data-video="${id}"`, `Buy · ${c.price}`, state.caps >= c.price, c.name, `Video camera: ${c.kind}. For filming riders on the kendama: talk to one of them`)).join('')
           + Object.entries(BINOCULARS).filter(([id, g]) => g.price && !glassesOf(state).includes(id))
           .map(([id, g]) => item(`data-glass="${id}"`, `Buy · ${g.price}`, state.caps >= g.price, g.name, `Binoculars: ${g.kind}. From the bag on foot, hold a bird in the middle to name it for your life list`)).join('') : '')
         + Object.entries(TOOLS).filter(([id]) => !state.tools?.[id]).map(([id, t]) => item(`data-supply="tool" data-tool="${id}"`, `Buy · ${t.price}`, state.caps >= t.price, t.name, `Trail tool, kept for good. ${t.note}`)).join('')
@@ -1976,7 +1980,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (use) {
       const [what, id] = use.dataset.carry.split('|'), g = state.gear, fs = state.fishing ??= freshFishing();
       if (what === 'lure' && !rodTakes(fs.rod, id)) { const rod = fs.rods.find(r => rodTakes(r, id)); if (!rod) return say(LURES[id].name, `None of your rods take it: it's for a ${LURES[id].on === 'spin' ? 'spinning' : 'fly'} rod`); fs.rod = rod; }
-      const set = { cam: () => { g.cam = id; return CAMERAS[id].name; }, glass: () => { g.bino = id; return BINOCULARS[id].name; }, disc: () => { g.disc = id; return DISCS[id].name; },
+      const set = { cam: () => { g.cam = id; return CAMERAS[id].name; }, vid: () => { g.vid = id; return VIDEO[id].name; }, glass: () => { g.bino = id; return BINOCULARS[id].name; }, disc: () => { g.disc = id; return DISCS[id].name; },
         sling: () => { g.sling = id; return SLINGS[id].name; }, rifle: () => { locker(state).rifle = id; return RIFLES[id].name; }, shotgun: () => { locker(state).shotgun = id; return SHOTGUNS[id].name; }, rod: () => { fs.rod = id; if (!rodTakes(id, fs.lure) || !(fs.lures[fs.lure] > 0)) fs.lure = Object.keys(fs.lures).find(l => fs.lures[l] > 0 && LURES[l] && rodTakes(id, l)) ?? null; return RODS[id].name; },
         lure: () => { fs.lure = id; return LURES[id].name; } }[what];
       if (!set) return;
@@ -2050,7 +2054,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       return say(home ? 'Bought · in your spares' : 'Recabled', home ? o.name : `${o.name}: new cables all round`);
     }
     // The shop counter: buying, the free bin, supplies, jobs and selling.
-    const deal = e.target.closest('[data-buy], [data-bin], [data-supply], [data-job], [data-sell], [data-selldupe], [data-service], [data-gear], [data-tackle], [data-camera], [data-glass], [data-camp]');
+    const deal = e.target.closest('[data-buy], [data-bin], [data-supply], [data-job], [data-sell], [data-selldupe], [data-service], [data-gear], [data-tackle], [data-camera], [data-video], [data-glass], [data-camp]');
     // A part for sale, picked on its row rather than its button, is tried on first.
     const offer = deal?.dataset.buy ? forSale().find(q => q.key === deal.dataset.buy) : deal && 'bin' in deal.dataset ? freeBin(shop, state) : null;
     const key = deal?.dataset.buy ?? (offer && deal.dataset.bin);
@@ -2105,6 +2109,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         else if (kind === 'shades') { (state.closet ??= []).push(id); state.kit = { ...state.kit, eyes: id }; }
         else if (kind === 'rod') { fs.rods.push(id); fs.rod = id; } else fs.lures[id] = (fs.lures[id] ?? 0) + g.pack;
       }
+      if (d.video) { state.caps -= VIDEO[d.video].price; videosOf(state).push(d.video); state.gear.vid = d.video; }
       if (d.camera) { state.caps -= CAMERAS[d.camera].price; camerasOf(state).push(d.camera); state.gear.cam = d.camera; }   // the newest camera is the one carried
       if (d.glass) { state.caps -= BINOCULARS[d.glass].price; glassesOf(state).push(d.glass); state.gear.bino = d.glass; }   // and the newest binoculars
       if (d.supply === 'tool') buyTool(state, d.tool);

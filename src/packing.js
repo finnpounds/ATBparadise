@@ -68,6 +68,8 @@ export function things(state) {
   if (long.length) add({ key: 'longguns', name: long.map(q => q.name).slice(0, 2).join(', ') + (long.length > 2 ? ` and ${long.length - 2} more` : ''), kind: 'small', size: 1, kg: long.reduce((s, q) => s + q.kg, 0), big: true });
   const cams = g.cams ?? ['funsaver'];   // everyone starts with the disposable (gear.js camerasOf)
   add({ key: 'camera', name: cams.length > 1 ? `${cams.length} cameras` : 'Camera', kind: 'small', size: cams.length > 1 ? 0.5 : 0.25, kg: 0.4 * cams.length });
+  const vids = g.vids ?? ['hi8'];        // and with the camcorder (filming.js videosOf)
+  add({ key: 'video', name: vids.length > 1 ? `${vids.length} video cameras` : 'Camcorder', kind: 'small', size: vids.length > 1 ? 0.5 : 0.25, kg: 0.7 * vids.length });
   // Binoculars and the kendama everyone has (gear.js, activities.js); trail tools once bought (trailwork.js). Light, but they have a place too.
   add({ key: 'glass', name: (g.glass?.length ?? 1) > 1 ? `${g.glass.length} pairs of binoculars` : 'Binoculars', kind: 'small', size: 0.25, kg: 0.6 * (g.glass?.length ?? 1) });
   add({ key: 'kendama', name: 'Kendama', kind: 'small', size: 0.25, kg: 0.15 });
