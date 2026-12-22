@@ -590,3 +590,35 @@ export const INK = { fourwinds: '#2f5d8a', fells: '#3f6b3a', paradise: '#b4541c'
   fellsisland: '#2d6a6a', highland: '#6b3f8a', redwood: '#8a3a22', volcano: '#c2321a', strade: '#5b6b1f', fattire: '#1f7fa3', wheelhouse: '#3f7d78' };
 // The parts a specialist has, of all the parts there are: [slot, part].
 export const inBack = (id, PARTS) => { const B = BACKROOMS[id]; return B.slots.flatMap(slot => PARTS[slot].filter(p => p.id !== 'none' && !p.bling && !p.custom && (B.colours || !p.base) && B.fits(p, slot)).map(p => [slot, p])); };
+
+// What people say about the island a new rider starts on (Finn, 2026-12-22: "have the various NPCs in the town be aware of it, but
+// like have some kind of town pride. Like everyone says this is the starting area, but it's pretty nice here. I like a simple life").
+// Said by riders you talk to (sesh.js) and over the counter (shopkeep.js), by map id. counter: the shopkeepers' own.
+export const PRIDE = {
+  tutorial: {
+    riders: [
+      "Everyone calls this the starting area. Fine. I started here in 1994 and I haven't finished.",
+      "People get the rail pass and off they go. Then you see them back here on a Sunday, looking for a bench.",
+      "The big island's got a gondola. We've got one chairlift and no queue.",
+      "It's one hill. But it's a good hill, and it's always there when I want it.",
+      "I like a simple life. Coffee, a lap of the pond, home before my toast goes cold.",
+      "They say it's for beginners. I've been a beginner for thirty years and I'm getting quite good at it.",
+      "My cousin moved to Four Winds for the mountains. She rings me up to ask how the pond is.",
+      "Little Ringham. One ring up front, that's all you need round here.",
+      "Six holes of mini golf, and I've never had to wait for one. You tell me who's living right.",
+      "Nobody's ever been lost here. Some of us have tried.",
+    ],
+    counter: [
+      "First time in Little Ringham? Everyone's first time is in Little Ringham.",
+      "The starting area, they call it. I call it Tuesday. Have a look round.",
+      "People buy one thing and catch the train. You can stay for a coffee, you know. It's nice here.",
+      "I had an offer to open on the big island. Too many hills for the deliveries, and I'd miss the ducks.",
+    ],
+    hardware: [
+      "Loose Screw Depot. If it's loose, we've got it. If it's a screw, we've probably got it.",
+      "No, we're not part of a chain. There are just a lot of depots.",
+      "Hammers, saws, the odd derailleur. A simple shop for a simple town, and I mean that as praise.",
+      "Somebody asked if we do self-tapping screws. I said they can do what they like.",
+    ],
+  },
+};
