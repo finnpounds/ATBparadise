@@ -6,11 +6,28 @@
 // (fishing, swimming). life: the time of year its small animals, birds and flowers keep, from the calendar's. bloom: how far off
 // New England's the blossom comes, in months (null: none). aurora: the months the northern lights can show, or null.
 // lat: degrees north, for the sun (sunAt). soft: how much of winter's tilt it gets (1), so a far northern December is short but playable.
-// odds: how often each dry sky comes (weather.js SKIES; they sum to 1). turning: what is said when the leaves start to turn.
+// brief: rain never settles in for the day. odds: how often each dry sky comes (weather.js SKIES; they sum to 1). turning: what is said when the leaves start to turn.
 import { MAP_ID } from './maps.js';
 
 const NEW_ENGLAND = { name: 'New England', lat: 42.4, aurora: [8.4, 9, 11.6, 12] };
 export const CLIMATES = {
+  // Starling Island, the one a new rider starts on (Finn, 2026-12-22: "it should always just pretty much be nice there. Like the
+  // winter should be really short or not exist"): a long summer, a golden autumn, and buds again by January. No snow, no ice; rain is
+  // rare (showers) and over soon (brief: no steady rain).
+  tutorial: { name: 'a kind corner of the coast', lat: 42.4, aurora: null, bloom: -0.6, brief: true, life: t => t > 9.5 ? 1.3 : Math.max(1.3, t), turning: 'The trees round Little Ringham are going gold.',
+    odds: { clear: 0.38, fair: 0.48, high: 0.1, grey: 0.03, fog: 0.01 },
+    water: [11, 14, 18, 22, 24, 24, 21, 17, 13, 11, 10, 10],
+    keys: [
+      { t: 0,    snow: 0, frozen: 0, mud: 0.05, leaves: 0.7,  turn: 0,    fresh: 1,   fall: 0,    showers: 0.4 },
+      { t: 1,    snow: 0, frozen: 0, mud: 0.05, leaves: 1,    turn: 0,    fresh: 1,   fall: 0.02, showers: 0.4 },
+      { t: 2.6,  snow: 0, frozen: 0, mud: 0,    leaves: 1,    turn: 0,    fresh: 0,   fall: 0.03, showers: 0.3 },
+      { t: 6.4,  snow: 0, frozen: 0, mud: 0,    leaves: 1,    turn: 0.1,  fresh: 0,   fall: 0.08, showers: 0.3 },
+      { t: 7.4,  snow: 0, frozen: 0, mud: 0,    leaves: 1,    turn: 0.8,  fresh: 0,   fall: 0.5,  showers: 0.3 },
+      { t: 8.6,  snow: 0, frozen: 0, mud: 0,    leaves: 0.85, turn: 1,    fresh: 0,   fall: 0.8,  showers: 0.4 },
+      { t: 9.6,  snow: 0, frozen: 0, mud: 0.05, leaves: 0.4,  turn: 1,    fresh: 0,   fall: 0.2,  showers: 0.4 },
+      { t: 10.4, snow: 0, frozen: 0, mud: 0.05, leaves: 0.4,  turn: 0,    fresh: 1,   fall: 0,    showers: 0.4 },
+      { t: 12,   snow: 0, frozen: 0, mud: 0.05, leaves: 0.7,  turn: 0,    fresh: 1,   fall: 0,    showers: 0.4 },
+    ] },
   // Wisconsin's coulees: colder and snowier, winter from late November to the end of March, the maples over by early November.
   driftless: { name: 'the upper Midwest', lat: 43.6, aurora: [7.6, 8.4, 11.8, 12],
     water: [2, 7, 14, 20, 24, 23, 18, 11, 5, 1, 1, 1],

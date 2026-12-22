@@ -125,10 +125,14 @@ WATERS.forEach((w, i) => fill(w.p, c => { grid[c] = WATER0 + i; keepClear[c] = 1
 for (const o of MAP.open) {
   if (o.t === 'residential' || o.t === 'sparse') fill(o.p, c => { if (!keepClear[c]) keepClear[c] = 2; });
   else {
-    const as = { parking: 'road', slickrock: 'rock', marsh: 'mud', beach: 'gravel', sand: 'sand' }[o.t], value = as ? NAMES.indexOf(as) : -1;   // worked out once, not for every cell
+    const as = { parking: 'road', plaza: 'road', slickrock: 'rock', marsh: 'mud', beach: 'gravel', sand: 'sand' }[o.t], value = as ? NAMES.indexOf(as) : -1;   // worked out once, not for every cell
     fill(o.p, c => { if (grid[c] < WATER0) { keepClear[c] = 3; if (value >= 0) grid[c] = value; } });
   }
 }
+
+// A town's paved squares (open ground of type 'plaza', each an upright box x0, z0, x1, z1): ridden like road, drawn as pale stone (main.js).
+export const PLAZAS = MAP.open.filter(o => o.t === 'plaza').map(o => { const x = o.p.filter((_, i) => !(i % 2)), z = o.p.filter((_, i) => i % 2); return [Math.min(...x), Math.min(...z), Math.max(...x), Math.max(...z)]; });
+export const pavedAt = (x, z) => PLAZAS.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1);
 
 // Nothing grows on a glacier (MAP.cap).
 if (MAP.cap) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (grid[j * N + i] < WATER0 && capAt((i + 0.5) / 2 - HALF, (j + 0.5) / 2 - HALF) > 0.35) keepClear[j * N + i] = 3;
@@ -159,7 +163,7 @@ const MUD_HOLES = [];
 for (const p of PATHS) if (p.surface === 'dirt' && !p.groomed) {
   for (let i = 0; i < p.pts.length - 2; i += 2) {
     const x = p.pts[i], z = p.pts[i + 1], flatHere = Math.abs(ground(p.pts[i + 2], p.pts[i + 3]) - ground(x, z)) < 0.15;
-    if (rand() > 0.03 || !flatHere || !inside(x, z)) continue;
+    if (rand() > (MAP.places?.mud ?? 0.03) || !flatHere || !inside(x, z)) continue;
     const r = 2 + rand() * 1.5, dirt = NAMES.indexOf('dirt'), mud = NAMES.indexOf('mud'), cells = [];
     for (let cz = z - r; cz <= z + r; cz += 0.5) for (let cx = x - r; cx <= x + r; cx += 0.5) {
       if (Math.hypot(cx - x, cz - z) <= r && inside(cx, cz) && (grid[cell(cx, cz)] === dirt || grid[cell(cx, cz)] === 0)) { cells.push([cell(cx, cz), grid[cell(cx, cz)]]); grid[cell(cx, cz)] = mud; }
@@ -319,7 +323,13 @@ const { name: coopName, x: coopX, z: coopZ, sells: coopSells, coffee: coopCoffee
 // 2000, from every tab (economy.js). coopSells, the specialty it had before, is no longer used.
 const EVERYTHING = ['frame', 'tyres', 'bars', 'grips', 'drivetrain', 'brakes', 'saddle', 'pedals', 'cargo'];
 export const WORKSHOPS = [{ name: coopName, x: coopX, z: coopZ, hidden: false, kind: 'coop', sells: EVERYTHING, coffee: coopCoffee, maps: coopMaps, ...yard(coopDoor, coopFace) }];
-for (const [name, x, z, hidden, sells, coffee, maps] of PLACES.sheds) {
+for (const [name, x, z, hidden, sells, coffee, maps, own] of PLACES.sheds) {
+  if (own) {   // one with a building of its own, standing just where the map says (a hardware store in town): { face, w, d, h, ... }
+    const { face, ...b } = own;
+    BUILDINGS.push({ x, z, ...b });
+    WORKSHOPS.push({ name, x: x + face[0] * (b.w / 2 + 2), z: z + face[1] * (b.d / 2 + 2), hidden, sells, coffee: !!coffee, maps: !!maps, ...yard([x + face[0] * b.w / 2, z + face[1] * b.d / 2], face) });
+    continue;
+  }
   const [sx, sz, px, pz] = beside(x, z, 9);
   const face = Math.abs(px - sx) > Math.abs(pz - sz) ? [Math.sign(px - sx), 0] : [0, Math.sign(pz - sz)];
   BUILDINGS.push({ x: sx, z: sz, w: 6, d: 5, h: 3, color: hidden ? 0x7b6a55 : 0xa9864f });
@@ -328,7 +338,7 @@ for (const [name, x, z, hidden, sells, coffee, maps] of PLACES.sheds) {
 // The bike shop (Finn, 2026-12-18: "a bike shop where you can buy newer parts and groupsets"): new parts from 2005 on,
 // and boxed groupsets. It is the town's third building on every map (the one across the street from the co-op), its door
 // on the street side. It goes after the sheds, as saves count workshops by position.
-const SHOP_NAMES = { fells: 'Fellsway Cycles', paradise: 'Valley Bicycle Shop', ridgegap: 'Main Street Cycles', bridges: 'Hartwell Cyclery', fourwinds: 'Hollis Square Cycles', driftless: 'Norskedal Bicycle Works', fellsisland: 'Pine Hill Cycles', highland: 'Brae Cycles', redwood: 'Tanbark Cyclery' };
+const SHOP_NAMES = { fells: 'Fellsway Cycles', paradise: 'Valley Bicycle Shop', ridgegap: 'Main Street Cycles', bridges: 'Hartwell Cyclery', fourwinds: 'Hollis Square Cycles', tutorial: 'Harbour Street Cycles', driftless: 'Norskedal Bicycle Works', fellsisland: 'Pine Hill Cycles', highland: 'Brae Cycles', redwood: 'Tanbark Cyclery' };
 // The framebuilder's shed on each map (placed at the very end of this file).
 const FRAMEBUILDERS = { fells: 'Spot Pond Frameworks', paradise: 'Valley Brazeworks', ridgegap: 'Gap Iron Works', bridges: 'Hartwell Forge & Frame', fourwinds: 'Four Winds Frameworks', driftless: 'Coulee Frame & Weld', fellsisland: 'Quarry Frameworks', highland: 'Kilbrae Forge', redwood: 'Redwood Frame Works' };
 const streetSide = b => { const s = Math.sign(TOWN[1] - b.z) || 1; return { door: [b.x, b.z + s * b.d / 2], face: [0, s] }; };
@@ -356,11 +366,16 @@ export const many = n => Math.max(1, Math.round(n * SNUG));
 // A made-up map can spread the games about: more dominoes tables ({ x, z, facing, name, rival }) and
 // more disc golf courses ({ name, at: [x, z], r }), laid out by venues.js.
 export const DOMINO_SPOTS = PLACES.dominoes || [], COURSE_SPOTS = PLACES.courses || [];
-export const STATION_SPOT = PLACES.station || null;   // a map's own train stop ({ name, x, z, facing, depot }); without one venues.js finds a place
 export const LAMPS = PLACES.lamps || [];            // pairs of street lamps, [x, z, x2, z2] (townMesh.js draws them; looks only)
+export const STATION_SPOT = PLACES.station || null;   // a map's own train stop ({ name, x, z, facing, depot }); without one venues.js finds a place
 export const LOW_LIFTS = !!PLACES.lowLifts;        // a map whose lifts are short ones, for getting about (Wheelhouse Island)
 export const LIFTS = PLACES.lifts || [];             // chairlifts: { name, from: [x, z], to: [x, z], kind? ('gondola') }, ridden from the bottom
 export const BOTHIES = PLACES.bothies || [];        // bothies (Highland Isle): { n, x, z (by the door), door, face, say, house }, slept in (activities.js)
+export const GOLF_NEAR = PLACES.golfNear || null;      // where a map wants its mini golf looked for first
+export const REPAIRS = PLACES.repairs || null;       // things the story has you put right (Starling Island), where each stands: { shed, stand, lamps, signs, planks, phone, signal }, each { x, z, yaw, at: [x, z] (where you stand to do it) }
+export const INN_NEAR = PLACES.innNear || null;      // where the town's inn is looked for (motels.js), if not round the shops
+export const HARBOUR = PLACES.harbour || null;       // what is tied up and stands about there (harbourMesh.js)
+export const QUAYS = PLACES.quays || [], QUAY_Y = PLACES.quayY;   // harbour walls, [x0, z0, x1, z1] along their tops, and how high those are: a kerb and a rail nothing rides off (main.js draws them)
 export const FERRIES = PLACES.ferries || [];         // boats: { name, a: [x, z], b: [x, z], to, back }, taken either way from a dock
 export const REACH = 16;                                // metres from a workshop at which it can be used
 
@@ -371,6 +386,7 @@ const SITES = [[...TOWN, PLACES.townFlat ?? 32, ground(...TOWN)], ...outOfTown.m
   ...BUILDINGS.slice(TOWN_BUILDINGS).map(b => [b.x, b.z, 7, ground(b.x, b.z)])];
 stamp(keepClear, ...TOWN, (PLACES.townFlat ?? 32) + 4, 3);
 BUILDINGS.forEach(b => stamp(keepClear, b.x, b.z, Math.hypot(b.w, b.d) / 2 + 3, 1, true));
+if (REPAIRS) for (const o of Object.values(REPAIRS).flat()) stamp(keepClear, o.x, o.z, 4, 3);
 
 // Which sites and built jumps can reach a spot, by 64 m square (each list in the order of the whole one), so height()
 // doesn't try every one of them every time.
@@ -1825,6 +1841,7 @@ await stage(0.4, 'Dropping trees across the trails');
 // stone, and spots to dig a jump. Placed last, with their own dice, so nothing before them moves. What has been
 // done is kept in the save (trailwork.js) and put back with clearDeadfall, armourMud and digJump. None of it
 // goes on a groomed trail, or on the timed stretch of a sprint (its par is worked out on load from the trail as it was).
+const ROOMY = SNUG <= 0.5 ? 0.5 : 1;            // on the smallest map trail work may be this much nearer the town, the shops and the rest
 const workable = p => p.surface === 'dirt' && !p.groomed && p.pts.length >= 8;
 const sprinted = new Set();                    // 10 m squares a sprint runs through, and the ones round them
 for (const s of SEGMENTS) for (let i = 0; i < s.pts.length; i += 2) {
@@ -1870,9 +1887,9 @@ function rideAt(x, z, heading, back, speed, upTo = speed) {
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
   const trails = PATHS.filter(workable);
-  const quiet = (x, z, r) => Math.hypot(x - SPAWN.x, z - SPAWN.z) > 80 && WORKSHOPS.every(w => Math.hypot(x - w.x, z - w.z) > 40)
-    && BUILDINGS.every(b => Math.hypot(x - b.x, z - b.z) > 30) && JUMPS.every(j => Math.hypot(x - j[0], z - j[1]) > j[3] / 2 + 20)
-    && ROLLERS.every(([rx, rz]) => Math.hypot(x - rx, z - rz) > 20) && STASHES.every(s => Math.hypot(x - s.x, z - s.z) > 10)
+  const quiet = (x, z, r) => Math.hypot(x - SPAWN.x, z - SPAWN.z) > 80 * ROOMY && WORKSHOPS.every(w => Math.hypot(x - w.x, z - w.z) > 40 * ROOMY)
+    && BUILDINGS.every(b => Math.hypot(x - b.x, z - b.z) > 30 * ROOMY) && JUMPS.every(j => Math.hypot(x - j[0], z - j[1]) > j[3] / 2 + 20 * ROOMY)
+    && ROLLERS.every(([rx, rz]) => Math.hypot(x - rx, z - rz) > 20 * ROOMY) && STASHES.every(s => Math.hypot(x - s.x, z - s.z) > 10)
     && CAPS.every(([cx, cz]) => Math.hypot(x - cx, z - cz) > r) && Math.max(Math.abs(x), Math.abs(z)) < HALF - 30 && !onSprint(x, z)
     && SKINNIES.every(k => Math.hypot(x - k.a[0], z - k.a[1]) > k.len + 25);   // clear of the skinnies and their run-ins
   // A corner of a trail with `reach` metres of it straight on either side: { p, i, x, z, heading }, or null.
@@ -2284,7 +2301,7 @@ export const DROP_SPOTS = [];   // { x, z, spot }
 const STORES = { fells: 'Spot Pond Variety', paradise: 'Valley Mart', ridgegap: 'Gap General Store', bridges: 'Hartwell Country Store', fourwinds: 'Hollis Variety', driftless: 'Norskedal Mercantile', fellsisland: 'Harbour Variety', highland: 'Kilbrae Stores', redwood: 'Tanbark General' };
 export let STORE = null;   // { name, x, z: where you stand to shop, door: [x, z], face: [x, z], box: the building }
 (() => {
-  const W = 7, D = 5.5, cx = (BUILDINGS[0].x + BUILDINGS[2].x) / 2, cz = (BUILDINGS[0].z + BUILDINGS[2].z) / 2;
+  const W = 7, D = 5.5, [cx, cz] = PLACES.storeNear ?? [(BUILDINGS[0].x + BUILDINGS[2].x) / 2, (BUILDINGS[0].z + BUILDINGS[2].z) / 2];   // a map can say where it goes: there, or the nearest spot to it
   const edge = (x, z) => {
     let best = [Infinity, 0, 0];
     for (const p of PATHS) {
@@ -2300,7 +2317,7 @@ export let STORE = null;   // { name, x, z: where you stand to shop, door: [x, z
   };
   const near = (list, x, z, r) => list.some(o => Math.abs((o.x ?? o[0]) - x) < W / 2 + r && Math.abs((o.z ?? o[1]) - z) < D / 2 + r);
   let spot = null;
-  for (let r = 14; r <= 80 && !spot; r += 2) for (let a = 0; a < 36 && !spot; a++) {
+  for (let r = PLACES.storeNear ? 0 : 14; r <= 80 && !spot; r += 2) for (let a = 0; a < 36 && !spot; a++) {
     const x = Math.round(cx + r * Math.cos(a * Math.PI / 18 + 0.09)), z = Math.round(cz + r * Math.sin(a * Math.PI / 18 + 0.09));
     const ring = [];
     for (let i = -1; i <= 1; i += 0.25) for (const j of [-1, 1]) ring.push([x + i * (W / 2), z + j * (D / 2)], [x + j * (W / 2), z + i * (D / 2)]);
@@ -2397,7 +2414,7 @@ export const SIGHTS = (PLACES.sights || []).map(s => {
 const POSTS = { fells: 'Sheepfold Post Office', paradise: 'Paradise Valley Post Office', ridgegap: 'Gap Post Office', bridges: 'Hartwell Post Office', fourwinds: 'Hollis Post Office', driftless: 'Norskedal Post Office', fellsisland: 'Fells Harbour Post Office', highland: 'Kilbrae Post Office', redwood: 'Tanbark Post Office' };
 export let POST = null;   // { name, x, z: where you stand at the counter window, door, face, box }
 (() => {
-  const W = 6, D = 5, cx = (BUILDINGS[1].x + BUILDINGS[3].x) / 2, cz = (BUILDINGS[1].z + BUILDINGS[3].z) / 2;
+  const W = 6, D = 5, [cx, cz] = PLACES.postNear ?? [(BUILDINGS[1].x + BUILDINGS[3].x) / 2, (BUILDINGS[1].z + BUILDINGS[3].z) / 2];
   const edge = (x, z) => {
     let best = [Infinity, 0, 0];
     for (const p of PATHS) {
@@ -2413,7 +2430,7 @@ export let POST = null;   // { name, x, z: where you stand at the counter window
   };
   const near = (list, x, z, r) => list.some(o => Math.abs((o.x ?? o[0]) - x) < W / 2 + r && Math.abs((o.z ?? o[1]) - z) < D / 2 + r);
   let spot = null;
-  for (let r = 14; r <= 200 && !spot; r += 2) for (let a = 0; a < 36 && !spot; a++) {
+  for (let r = PLACES.postNear ? 0 : 14; r <= 200 && !spot; r += 2) for (let a = 0; a < 36 && !spot; a++) {
     const x = Math.round(cx + r * Math.cos(a * Math.PI / 18 + 0.27)), z = Math.round(cz + r * Math.sin(a * Math.PI / 18 + 0.27));
     const ring = [];
     for (let i = -1; i <= 1; i += 0.25) for (const j of [-1, 1]) ring.push([x + i * (W / 2), z + j * (D / 2)], [x + j * (W / 2), z + i * (D / 2)]);
@@ -2477,7 +2494,7 @@ export let BAR = null;   // { name, x, z: at the door, door, face, side, box, at
                          //   fire, floor, dj, tables: [[x, z, yaw]], poles: [[x, z]] }
 // avoid: [[x, z, r]] the places to play (venues.js), kept r metres out of the building and its yard.
 export function findBar(avoid = []) {
-  const W = 8, D = 5.5, YARD = 14, HALFW = 7.5, town = BUILDINGS.slice(0, 4), cx = town.reduce((s, b) => s + b.x, 0) / town.length, cz = town.reduce((s, b) => s + b.z, 0) / town.length;
+  const W = 8, D = 5.5, YARD = 14, HALFW = 7.5, town = BUILDINGS.slice(0, 4), [cx, cz] = PLACES.barNear ?? [town.reduce((s, b) => s + b.x, 0) / town.length, town.reduce((s, b) => s + b.z, 0) / town.length];
   const edge = (x, z) => {
     let best = [Infinity, 0, 0];
     for (const p of PATHS) {
@@ -2535,7 +2552,7 @@ export function findBar(avoid = []) {
   };
   // Where no ground is that level (the Fells, real and bumpy), ground within 0.9 m is taken and levelled: a plot of its own.
   let spot = null;
-  for (const give of [0.14, 0.9]) for (let r = 20; r <= (give < 0.5 ? 320 : 600) && !spot; r += 3) for (let a = 0; a < 36 && !spot; a++) {
+  for (const give of [0.14, 0.9]) for (let r = PLACES.barNear ? 0 : 20; r <= (give < 0.5 ? 320 : 600) && !spot; r += 3) for (let a = 0; a < 36 && !spot; a++) {
     const x = Math.round(cx + r * Math.cos(a * Math.PI / 18 + 0.41)), z = Math.round(cz + r * Math.sin(a * Math.PI / 18 + 0.41));
     if (Math.hypot(SPAWN.x - x, SPAWN.z - z) < 20 || SEGMENTS.some(s => Math.hypot(s.pts[0] - x, s.pts[1] - z) < 25)) continue;
     if (WORKSHOPS.some(w => Math.hypot(w.x - x, w.z - z) < 20) || [STORE, POST].some(s => s && Math.hypot(s.x - x, s.z - z) < 20)) continue;
@@ -2603,12 +2620,12 @@ export const BERM_SPOTS = [], ROLL_SPOTS = [];
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
   const trails = PATHS.filter(workable);
-  const clear = (x, z, sprints = false) => Math.hypot(x - SPAWN.x, z - SPAWN.z) > 80 && WORKSHOPS.every(w => Math.hypot(x - w.x, z - w.z) > 40)
-    && BUILDINGS.every(b => Math.hypot(x - b.x, z - b.z) > 30) && JUMPS.every(j => Math.hypot(x - j[0], z - j[1]) > j[3] / 2 + 20)
-    && ROLLERS.every(([rx, rz]) => Math.hypot(x - rx, z - rz) > 20) && STASHES.every(s => Math.hypot(x - s.x, z - s.z) > 8)
+  const clear = (x, z, sprints = false) => Math.hypot(x - SPAWN.x, z - SPAWN.z) > 80 * ROOMY && WORKSHOPS.every(w => Math.hypot(x - w.x, z - w.z) > 40 * ROOMY)
+    && BUILDINGS.every(b => Math.hypot(x - b.x, z - b.z) > 30 * ROOMY) && JUMPS.every(j => Math.hypot(x - j[0], z - j[1]) > j[3] / 2 + 20 * ROOMY)
+    && ROLLERS.every(([rx, rz]) => Math.hypot(x - rx, z - rz) > 20 * ROOMY) && STASHES.every(s => Math.hypot(x - s.x, z - s.z) > 8)
     && Math.max(Math.abs(x), Math.abs(z)) < HALF - 30 && (sprints || !onSprint(x, z))
     && SKINNIES.every(k => Math.hypot(x - k.a[0], z - k.a[1]) > k.len + 25) && BERMS.every(b => x < b.x0 - 15 || x > b.x1 + 15 || z < b.z0 - 15 || z > b.z1 + 15)
-    && DIGS.every(d => Math.hypot(d.x - x, d.z - z) > 60) && DEADFALL.every(d => Math.hypot(d.x - x, d.z - z) > 40) && MUD.every(m => Math.hypot(m.x - x, m.z - z) > m.r + 15)
+    && DIGS.every(d => Math.hypot(d.x - x, d.z - z) > 60 * ROOMY) && DEADFALL.every(d => Math.hypot(d.x - x, d.z - z) > 40 * ROOMY) && MUD.every(m => Math.hypot(m.x - x, m.z - z) > m.r + 15)
     && BERM_SPOTS.every(d => Math.hypot(d.x - x, d.z - z) > 110 * SNUG) && ROLL_SPOTS.every(d => Math.hypot(d.x - x, d.z - z) > 110 * SNUG);
   const free = (x, z) => !blocked(x, z) && !['water', 'road', 'mud', 'sand'].includes(surfaceAt(x, z));
   // Every bend on the workable trails, in an order shuffled by the dice; the first five that have the room.
@@ -2814,6 +2831,7 @@ export const clearTrees = where => dropTrees(where);
 export const clearLanes = lines => clearLines(lines);   // everything growing or lying within r of each line [ax, az, bx, bz, r] (the shooting clubs' lanes, clubs.js)
 // A solid box laid late, turned with (ux, uz) along hd and across hw (railway.js: a viaduct's piers), as the lifts' towers are.
 export const addSolid = (x, z, ux, uz, hw, hd) => SOLIDS.push({ x, z, ux, uz, hw, hd, r: Math.hypot(hw, hd) + BIKE + 0.1 });
+for (const [x0, z0, x1, z1] of QUAYS) { const l = Math.hypot(x1 - x0, z1 - z0); addSolid((x0 + x1) / 2, (z0 + z1) / 2, (z1 - z0) / l, (x0 - x1) / l, l / 2, 0.15); }
 export function dropSolid(x, z) { const i = SOLIDS.findIndex(o => o.x === x && o.z === z); if (i >= 0) SOLIDS.splice(i, 1); }   // one taken away again (liftlines.js: a lift's tower)
 // A tree felled with the axe (activities.js): out of TREES and the collision buckets until the next load (the woods grow back).
 export const fellTree = t => dropTrees((x, z) => x === t[0] && z === t[1]);
