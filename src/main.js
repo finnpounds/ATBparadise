@@ -1339,7 +1339,7 @@ const overSprint = () => liftsNear(bike.x, bike.z).length > 0 || (Math.hypot(bik
 function doOrder(q) {
   if (sprint) { sprint = null; ghost.cancel(); }
   const done = () => { storyEvents(repairs.act(state, q)); sound.pickup(); if (bridgeOrder >= 0 && !world.CROSSINGS[bridgeOrder].open) gapBridges.show(bridgeOrder, bridgeShare() * 0.99); };
-  if (q.job) activities.toWork({ at: [q.x, q.z], stand: q.stand, J: q.job }, { finished: done });
+  if (q.job) activities.toWork({ at: [q.x, q.z], stand: q.stand, J: q.job, label: q.label }, { finished: done });
   else done();
 }
 // A small thing nobody asks for (repairs.js smalls), on foot.

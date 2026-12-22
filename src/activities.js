@@ -746,11 +746,12 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
       'Drag the view to look round · Bag opens the bag: the stove, coffee, camp food, a beer or a smoke · View first person and back · Get up gets up'],
     break: ['Space takes a sip (a drag), held for as long as you like · J L I K or the mouse looks round · 2 another when it is done · Esc back on the bike, keeping what is left', '✕ takes a sip (a drag), held for as long as you like · either stick looks round · △ another when it is done · ◯ back on the bike, keeping what is left',
       'Sip takes a sip (a drag), held for as long as you like · drag to look round · Another when it is done · Menu back on the bike, keeping what is left'],
-    work: ['Tap Space for each stroke, or hold it · Esc stops (the work so far is lost)', 'Tap ✕ for each stroke, or hold it · ◯ stops (the work so far is lost)',
-      'Tap Work for each stroke, or hold it · Menu stops (the work so far is lost)'],
     dominoes: ['A D pick a tile · Space lays it (then A D picks the end) · Esc gets up from the table', 'Left stick or d-pad picks a tile · ✕ lays it (then pick the end) · ◯ gets up from the table',
       'The stick picks a tile · Lay lays it (then pick the end) · Menu gets up from the table'],
   };
+  // A job says what the button does there: "Tap ✕ to saw out the deadfall" (Finn, 2026-12-22: not "for each stroke").
+  const jobName = m => m.job.label ?? m.J.verb ?? 'fix it';
+  const workHelp = (pad, touch) => `Tap ${pad ? '✕' : touch ? 'Work' : 'Space'} to ${jobName(mode)} · ${pad ? '◯' : touch ? 'Menu' : 'Esc'} stops`;
   // Shooting's controls depend on what is in hand: a slingshot draws, a lever gun is cocked then fired, a pump gun
   // is pumped, a pistol just fires.
   const shootHelp = (pad, type, swap, touch) => {
@@ -2416,7 +2417,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
       const shake = m.swing > 0.18 ? Math.sin(m.t * 60) * 0.004 : 0;
       chips.forEach((c, i) => { const u = Math.min(1, (0.3 - m.swing) / 0.3 + i * 0.05); c.visible = m.swing > 0 && u < 1; c.position.set(m.job.at[0] + Math.sin(i * 2.3) * u * 0.6 + shake, ground(...m.job.at) + 1 + u * 0.4 - u * u * 0.9, m.job.at[1] + Math.cos(i * 1.7) * u * 0.6); });
     }
-    panel.textContent = `${m.J.doing} · ${Math.min(m.strokes, m.J.strokes)} of ${m.J.strokes} ${m.J.unit ?? 'strokes'}${m.job.trail ? ` · ${m.job.trail}` : ''}`;
+    panel.textContent = `${m.J.doing}${m.job.trail ? ` · ${m.job.trail}` : ''}`;
     if (m.strokes >= m.J.strokes && m.swing <= 0) {
       const { job, finished } = m;
       chips.forEach(c => { c.visible = false; });
@@ -2428,7 +2429,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
   function offerWork(job, has, hooks) {
     const J = job.J ?? JOBS[job.kind], T = TOOLS[J.tool], what = J.verb[0].toUpperCase() + J.verb.slice(1);
     openMenu(job.kind === 'bridge' ? `Mend the bridge: ${job.trail}` : job.kind === 'draw' ? `Free the drawbridge: ${job.trail}` : `${what}${job.trail ? ` on ${job.trail}` : ''}`, has
-      ? [{ label: `${what} with the ${T.name.split(' ').slice(-2).join(' ')}`, note: `${J.strokes} strokes: tap or hold ${'✕ or Space'} · +${J.pay} caps`, go: () => startWork(job, hooks) }]
+      ? [{ label: `${what} with the ${T.name.split(' ').slice(-2).join(' ')}`, note: `+${J.pay} caps`, go: () => startWork(job, hooks) }]
       : [{ label: `It needs a ${T.name}`, note: `${T.price} caps at any workshop, with the supplies. ${T.note}.`, go: getOn }]);
   }
   // A few cans staked out in front of you, the nearest at 10 m (setUpCans in venues.js), shot from beside the bike.
@@ -2900,7 +2901,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
     if (!firewood(p.x, p.z)) { toast('No dead wood about: sticks lie under the trees.', 3); return; }
     if ((state.wood || 0) >= WOOD_MAX) { toast(`The bag holds ${WOOD_MAX} armfuls of wood already.`, 3); return; }
     startWork({ kind: 'gather', at: [p.x + Math.sin(me.rotation.y), p.z + Math.cos(me.rotation.y)], stand: [p.x, p.z, me.rotation.y],
-      J: { tool: 'hand', strokes: GATHER.strokes, verb: 'gather sticks', doing: 'Picking up dead sticks', unit: 'stoops' } }, {
+      J: { tool: 'hand', strokes: GATHER.strokes, verb: 'gather sticks', doing: 'Picking up dead sticks' } }, {
       finished: () => { state.wood = Math.min(WOOD_MAX, (state.wood || 0) + GATHER.wood); toast(`An armful of dead sticks in the bag: ${woodSay()}.`, 3); save(); } });
   }
   // The axe: walk up to a tree with it in hand and chop. A tree goes over (main.js draws it falling, away from you) and gives
@@ -2912,7 +2913,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
     if ((state.wood || 0) >= WOOD_MAX) { toast(`The bag holds ${WOOD_MAX} armfuls of wood already: light a fire first.`, 3); return; }
     const face = Math.atan2(t[0] - p.x, t[1] - p.z), off = world.treeRadius(t[2]) + 0.75;
     startWork({ kind: 'fell', tree: t, at: [t[0], t[1]], stand: [t[0] - Math.sin(face) * off, t[1] - Math.cos(face) * off, face],
-      J: { tool: 'axe', strokes: fellStrokes(t[2]), verb: 'fell the tree', doing: 'Chopping', unit: 'swings' } }, {
+      J: { tool: 'axe', strokes: fellStrokes(t[2]), verb: 'fell the tree', doing: 'Chopping' } }, {
       finished: () => {
         const n = fellWood(t[2]);
         sound.timber?.();
@@ -5470,7 +5471,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
       if (mode.kind === 'break') { const then = mode.then; getOn(); then?.(); return true; }   // what's left is kept for next time
       if (mode.kind === 'roll') { const seat = mode.seat; meDo.roll = null; toast('Put it away for now.', 1.5); getOn(); if (seat) resit(seat); return true; }
       if (mode.kind === 'shoot' && mode.quick) { toast(`${sling().name} lowered.`, 1.5); getOn(); return true; }
-      if (mode.kind === 'work') { mode.progress?.(mode.job, 0); toast(`Left it for now: ${mode.J.verb ?? mode.J.doing[0].toLowerCase() + mode.J.doing.slice(1)}, ${mode.J.strokes} strokes, starts over.`); getOn(); return true; }
+      if (mode.kind === 'work') { mode.progress?.(mode.job, 0); toast(`Left it for now: ${jobName(mode)}. It starts over next time.`); getOn(); return true; }
       if (mode.kind === 'dominoes') {
         if (mode.table?.back()) return true;      // only stepped back from choosing an end
         if (mode.table?.playing()) toast(`Left the game. ${mode.at.rival} shuffles the tiles back.`);
@@ -5533,7 +5534,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
       warpGlow(dt); onPad = !!aim.pad;
       if (!mode) return false;
       aim = handPad(aim);
-      let words = mode.room ? '' : mode.kind === 'golf' ? golfHelp(aim.pad, fingers()) : mode.kind === 'fish' ? fishing.help(aim.pad) : mode.kind === 'club' ? gunClub.help(aim.pad, fingers()) : mode.kind === 'paint' ? paint.help(aim.pad, fingers()) : mode.kind === 'film' ? film.help(aim.pad) : mode.kind === 'shoot' ? shootHelp(aim.pad, sling().type, owned().length > 1, fingers()) : (CONTROLS[mode.kind === 'foot' && mode.seat ? 'sit' : mode.kind]?.[aim.pad ? 1 : fingers() ? 2 : 0] ?? CONTROLS[mode.kind]?.[0] ?? '').replace('packs up camp', mode.home ? 'gets up' : 'packs up camp');
+      let words = mode.room ? '' : mode.kind === 'work' ? workHelp(aim.pad, fingers()) : mode.kind === 'golf' ? golfHelp(aim.pad, fingers()) : mode.kind === 'fish' ? fishing.help(aim.pad) : mode.kind === 'club' ? gunClub.help(aim.pad, fingers()) : mode.kind === 'paint' ? paint.help(aim.pad, fingers()) : mode.kind === 'film' ? film.help(aim.pad) : mode.kind === 'shoot' ? shootHelp(aim.pad, sling().type, owned().length > 1, fingers()) : (CONTROLS[mode.kind === 'foot' && mode.seat ? 'sit' : mode.kind]?.[aim.pad ? 1 : fingers() ? 2 : 0] ?? CONTROLS[mode.kind]?.[0] ?? '').replace('packs up camp', mode.home ? 'gets up' : 'packs up camp');
       if (words && SIDE_GAMES.includes(mode.kind) && HANDS.some(have))
         words += aim.pad ? ` · L3 ${handNow() === 'smoke' ? 'drag' : handNow() === 'snack' ? 'bite' : 'sip'} (held: more)${HANDS.filter(going).length > 1 ? ' · d-pad ↑ ↓: the other one' : ''}` : fingers() ? `${have('beer') ? ' · Sip' : ''}${have('smoke') ? ' · Drag' : ''}${have('snack') ? ' · Bite' : ''} (held for more)` : `${HANDS.some(have) ? ' · held, a sip or drag goes on' : ''}${have('beer') ? ' · V sip' : ''}${have('smoke') ? ' · N drag' : ''}${have('snack') ? ' · Y bite' : ''}${have('coffee') ? ' · T coffee' : ''}`;
       if (help.textContent !== words) help.textContent = words;   // written only when it changes: a new text node every frame is a layout every frame
