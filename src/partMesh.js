@@ -867,7 +867,7 @@ export function frontMech(part, M, { clamp = v(0.06, 0.02, -0.03), seatDir = v(0
     const at = (y, zs) => zs.map(z => [z, arc(z) + y + (z + 0.03) * 0.06]), zs = [-0.03, -0.0175, -0.005, 0.0075, 0.02];
     plateYZ(cage, black ? c : steel, soft([...at(-0.0005, zs), ...at(0.0018, zs.reverse())], 0.001, 1), -0.0093, 0.001);
   }   // the pressed rib along the outer plate
-  for (const z of [-0.034, 0.024]) box(cage, c, [0.019, 0.004, 0.007], [0.0005, arc(z) + (z < 0 ? -0.006 : 0.005), z]);   // bridges
+  for (const z of [-0.034, 0.024]) box(cage, c, [0.0165, 0.004, 0.007], [0.0005, arc(z) + (z < 0 ? -0.006 : 0.005), z]);   // bridges
   discX(cage, steel, 0.0025, 0.022, 0.0005, arc(-0.034) - 0.006, -0.034, 6);
   // The band clamp: a flat strap round the seat tube, with its two ears and bolt behind.
   const up = seatDir.clone().normalize();
