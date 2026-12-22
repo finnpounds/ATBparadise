@@ -120,6 +120,8 @@ import { fitLifts } from './liftlines.js';
 import { layMetro, METRO, stationAt, legs as metroLegs } from './metro.js';
 import { createMetro } from './metroMesh.js';
 import { layMachines, ask as askMachines } from './machines.js';
+import { layMainStreet } from './mainstreet.js';
+import { createMachineMesh } from './machineMesh.js';
 import { layRail, RAIL, HOUSE } from './railway.js';
 import { golfKeep, paintKeep, bigKeep } from './golfkeep.js';
 import { layField, layBig, FIELDS, PAINT, toWorld } from './paintball.js';
@@ -161,6 +163,7 @@ fitLifts();              // and on the finished ground, each lift's towers are f
 world.sprintsOffLifts();  // and a sprint that started in a lift's station starts just down its trail instead
 layMetro();              // Wrenchberg's underground: its stations' ways down, and its lines (metro.js)
 layMachines();           // and what can be stopped and mended there, with the places to work at (machines.js)
+layMainStreet();         // the counters along its streets (mainstreet.js)
 
 await stage(0.72, 'Building the town');
 
@@ -444,7 +447,7 @@ function skyNow(dt, going) {
     wornLamp.target.position.copy(lampPos).addScaledVector(lookDir, 10);
   }
   for (const o of bikeMesh.userData.headLenses ?? []) o.material.color.setHex(wornOn ? worn.tint : 0xdfe3e8);
-  townLights?.light(night);
+  townLights?.light(night, state.clock);
   nightNow = night;
   harbour?.frame(performance.now() / 1000);
   // The rear light glows after dark (and a flashing one flashes: twice a second, mostly on).
@@ -1267,7 +1270,7 @@ function hearMurph() {
 }
 // The order wall in the shed: every order, the page of the logbook that came with each one done, and, picked, an open one is told again and followed.
 function orderWall() {
-  activities.menu('The order wall', repairs.orderBook(state).map(o => ({ label: `${o.done ? '✓' : o.state === 'shut' ? '…' : '·'} ${o.n}. ${o.name}`,
+  activities.menu('The order wall', repairs.orderBook(state).map(o => ({ label: `${o.done ? '✓' : o.state === 'shut' ? '…' : '·'} ${o.name}`,
     note: o.done ? `Working: ${o.on}` : o.state === 'shut' ? 'Goes up on the wall once a few more are done' : 'Still to do, whenever you like',
     go() {
       if (o.done) return answer('From the logbook', `“${o.page}”`, o.name, 12, null, true);
@@ -2083,7 +2086,13 @@ function crewFrame(dt, now) {
 let skinnyRun = null;   // the skinny being ridden, and how much of its deck
 const chairAt = new THREE.Object3D();
 // Every frame: the trains along their lines (trains.js) and each lift's chairs, cabins or boat.
-const moveChairs = now => { trains.step(now); metro.step(now, nightNow); for (const l of lifts) moveLift(l, now); };
+let movedAt = 0;
+const moveChairs = now => {
+  trains.step(now); metro.step(now, nightNow);
+  machineThings.frame(Math.min(0.1, (now - movedAt) / 1000), camera.position, nightNow, state.wind ? blowing(state.wind) : undefined);
+  movedAt = now;
+  for (const l of lifts) moveLift(l, now);
+};
 function moveLift(l, now) {
   // The rope goes round while the lift works, and runs down or picks up over a few seconds when it is stopped or mended (machines.js).
   const dt = Math.min(0.1, (now - (l.seen ?? now)) / 1000), runs = l.boat || !repairs.liftStopped(state, l) ? 1 : 0;
@@ -2422,7 +2431,7 @@ function parkPose(p) {
 const swimHoles = createSwimHoles({ scene });   // the rope swings by the water, and the splashes (swimMesh.js)
 window.swimHoles = swimHoles;   // for poking at from the browser console
 const activities = createActivities({ sat: (x, z) => storyEvents(repairs.sat(state, x, z)), dares: { flew: (...a) => dares.flew(...a), rest: (...a) => dares.rest(...a), touched: (...a) => dares.touched(...a), at: id => { const d = dares.list.find(q => q.id === id); return d && dares.open(d) && asks(d); },
-    target: (x, z) => dares.list.some(d => d.kind === 'hit' && Math.hypot(d.x - x, d.z - z) < 90) }, riderLook: r => personLook(someone(ROSTER.indexOf(r) + 1)), scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, drawBike: dt => poseBike(bikeMesh, bike, false, dt), award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), openShed: () => openParts('garage', true), phone: () => phone(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z), fell: (t, away, done) => fellTreeMesh(t, away, done), water: swimHoles, sky: () => flying.sky });
+    target: (x, z) => dares.list.some(d => d.kind === 'hit' && Math.hypot(d.x - x, d.z - z) < 90) }, riderLook: r => personLook(someone(ROSTER.indexOf(r) + 1)), scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, drawBike: dt => poseBike(bikeMesh, bike, false, dt), award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), take, chart: () => fog.reveal(0, 0, world.HALF * 1.5), openShed: () => openParts('garage', true), phone: () => phone(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z), fell: (t, away, done) => fellTreeMesh(t, away, done), water: swimHoles, sky: () => flying.sky });
 window.activities = activities;   // the same
 // Boats (boating.js, boats.js): the canoes by the water, the Oru carried on the bike, the sailboats; afloat, a frame of its own.
 const boating = createBoating({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02),
@@ -2441,6 +2450,8 @@ window.liftRide = liftRide; window.lifts = lifts;
 const trains = createTrains({ scene, camera, bike, setRider, bikeMesh: () => bikeMesh, toast: (...a) => toast(...a) });
 const metro = createMetro({ scene, camera, bike, setRider, bikeMesh: () => bikeMesh, sound });
 window.metro = metro;
+const machineThings = createMachineMesh({ scene, world });   // what stands at Wrenchberg's machines, moving while they run
+window.machineThings = machineThings;
 const railCue = document.createElement('div');
 railCue.style.cssText = 'position:fixed;left:50%;bottom:64px;transform:translateX(-50%);color:#fff;font:600 14px system-ui;text-shadow:0 1px 3px #000;text-align:center;display:none;pointer-events:none;white-space:pre-line;z-index:5';
 document.body.appendChild(railCue);
