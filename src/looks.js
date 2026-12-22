@@ -163,6 +163,7 @@ export function reflections(renderer, scene, camera, sheets, waterMat, on, farLa
       if (!o.visible) return false;
       if (mine.includes(o)) return true;
       if (!o.layers.isEnabled(MIRROR) || (pool && o === far)) return false;
+      if (pool && o.material?.defines?.WL_LOD && !('WL_NEAR' in o.material.defines)) return false;   // the plain trees past 75 m, a whole 250 m square at a time: the full ones near by do (trees.js)
       if (!o.geometry || o === far) return true;
       if (o.boundingSphere === null) o.computeBoundingSphere(); else if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
       const b = o.boundingSphere ?? o.geometry.boundingSphere;
