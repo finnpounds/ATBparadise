@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { bake, bakeFlat } from './partMesh.js';
 import * as world from './world.js';
-import { PAINT, COURSE, HX, HZ, MODES, TEAMS, HIT_CAPS, OUT_FOR, groundOf, toWorld, createMatch, paintGun, finish, skillFor, POWER } from './paintball.js';
+import { FIELDS, recKey, TEAMS, HIT_CAPS, OUT_FOR, groundOf, toWorld, createMatch, paintGun, finish, skillFor, POWER } from './paintball.js';
 import { RIFLES, SHOTGUNS, longGuns } from './gear.js';
 import { handItems, wear, smokeLook, burnDown } from './riderMesh.js';
 
@@ -11,82 +11,114 @@ const SPLATS = 220, BALLS = 70, FOV = 70, css = c => `#${c.toString(16).padStart
 const WORDS = { beer: ['🍺', 'a beer', 'V'], smoke: ['🚬', 'a cigarette', 'N'], spliff: ['🌿', 'a spliff', 'N'] };
 
 export function createPaintGame({ scene, camera, state, toast, sound, panel, slingsOwned, mouse, did, touching, standAt, side, bag, over, near: nearPlane }) {
-  const F = PAINT;
-  if (!F) return { start() {}, stop() {}, frame() {}, at: () => false, marks: () => [], spots: () => [], help: () => '', quit: () => true, on: () => false };
-  const lam = color => new THREE.MeshLambertMaterial({ color, flatShading: true }), floor = groundOf(F), y0 = world.height(F.x, F.z);
-  const field = new THREE.Group();                     // everything below is in the field's own metres
-  field.position.set(F.x, y0, F.z); field.rotation.y = F.a; field.updateMatrixWorld(true);
+  if (!FIELDS.length) return { start() {}, stop() {}, frame() {}, at: () => null, field: () => null, fields: [], marks: () => [], spots: () => [], help: () => '', quit: () => true, on: () => false };
+  const lam = color => new THREE.MeshLambertMaterial({ color, flatShading: true }), grounds = new Map();
+  let splatN = 0, F = FIELDS[0], floor = null;                     // the field being played, and its ground
+  const place = (g, F) => { g.position.set(F.x, world.height(F.x, F.z), F.z); g.rotation.y = F.a; g.updateMatrixWorld(true); };
+  const field = new THREE.Group();                     // what moves and what has been painted, in the metres of the field being played
   scene.add(field);
+  const groundFor = F => { if (!grounds.has(F)) grounds.set(F, groundOf(F)); return grounds.get(F); };
+  function goTo(f) {                                   // onto field f: the paint left on another one is gone
+    if (f !== F) { splatN = 0; splats.count = 0; }
+    F = f; floor = groundFor(F); place(field, F);
+  }
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
-  // ---- The course ----
-  const props = new THREE.Group(); field.add(props);
+  const stick = (g, a, b, r, color) => { const d = b.clone().sub(a), m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 8), new THREE.MeshLambertMaterial({ color })); m.position.copy(a).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); g.add(m); return m; };
+  const round = (g, r, color, x, y, z, s = [1, 1, 1]) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 9), new THREE.MeshLambertMaterial({ color })); m.position.set(x, y, z); m.scale.set(...s); g.add(m); return m; };
+  // ---- The courses, each one mesh in a group of its own ----
   const box = (g, w, h, d, color, x, y, z, ry = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), lam(color)); m.position.set(x, y, z); m.rotation.y = ry; g.add(m); return m; };
   const drum = (g, r, h, color, x, y, z, n = 12) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, n), lam(color)); m.position.set(x, y, z); g.add(m); return m; };
-  COURSE.forEach((c, i) => {
-    const y = floor(c.x, c.z), tone = [0xd9b65a, 0xcfa94e, 0xe0c06c][i % 3];
-    const bale = (at, k) => { box(props, c.w, 1.02, c.d, k, c.x, y + at, c.z); for (const s of [-0.28, 0.28]) box(props, 0.05, 1.03, c.d + 0.02, 0xa9853a, c.x + s * c.w, y + at, c.z); };
-    if (c.k === 'bale') bale(0.49, tone);
-    else if (c.k === 'stack') { bale(0.47, tone); bale(1.44, 0xe4c676); }
-    else if (c.k === 'crate') {
-      box(props, c.w - 0.08, 1.05, c.d - 0.08, 0x9c7747, c.x, y + 0.45, c.z);
-      for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) box(props, 0.16, 1.15, 0.16, 0x6f5330, c.x + a * (c.w / 2 - 0.08), y + 0.42, c.z + b * (c.d / 2 - 0.08));
-      for (const h of [0.12, 0.92]) { box(props, c.w, 0.14, c.d, 0x7f6038, c.x, y + h, c.z); }
-    } else if (c.k === 'barrels') [-0.66, 0, 0.66].forEach((u, k) => { const x = c.x + u, col = [0x2f7fc4, 0xd8432f, 0xe8e4d8][(i + k) % 3]; drum(props, 0.33, 1.1, col, x, y + 0.45, c.z); for (const h of [0.3, 0.66]) drum(props, 0.345, 0.05, 0x3c4246, x, y + h, c.z); drum(props, 0.28, 0.02, 0x2a2d31, x, y + 1.0, c.z); });
-    else if (c.k === 'wall') {
-      const along = c.w > c.d, L = along ? c.w : c.d;
-      box(props, along ? L : 0.14, 1.95, along ? 0.14 : L, 0xc9a36a, c.x, y + 0.96, c.z);
-      for (const u of [-0.46, 0, 0.46]) box(props, along ? 0.1 : c.w, 2.0, along ? c.d : 0.1, 0x6f5330, c.x + (along ? u * L : 0), y + 0.95, c.z + (along ? 0 : u * L));
-      for (const h of [0.4, 1.7]) box(props, along ? L : 0.2, 0.1, along ? 0.2 : L, 0x8a6a45, c.x, y + h, c.z);
-    } else {                                           // the old bus everyone fights over
-      const teal = 0x3bb6a6, cream = 0xf3ead2;
-      box(props, c.w, 0.75, c.d, teal, c.x, y + 0.72, c.z); box(props, c.w - 0.02, 0.12, c.d + 0.02, cream, c.x, y + 1.14, c.z);
-      box(props, c.w - 0.12, 0.78, c.d - 0.14, cream, c.x, y + 1.56, c.z); box(props, c.w - 0.3, 0.08, c.d - 0.34, 0xe4d9bb, c.x, y + 1.97, c.z);
-      box(props, c.w - 0.3, 0.5, c.d - 0.5, 0x23262a, c.x, y + 0.2, c.z);
-      for (const s of [-1, 1]) {
-        for (const u of [-1.45, -0.5, 0.45, 1.4]) box(props, 0.72, 0.42, 0.04, 0x2b3a40, c.x + u, y + 1.58, c.z + s * (c.d / 2 - 0.06));
-        box(props, 0.05, 0.44, 1.35, 0x2b3a40, c.x + s * (c.w / 2 - 0.055), y + 1.58, c.z);
-        for (const u of [-1.35, 1.35]) { const w = drum(props, 0.34, 0.22, 0x1c1c1e, c.x + u, y + 0.32, c.z + s * (c.d / 2 - 0.08), 14); w.rotation.x = Math.PI / 2; const h = drum(props, 0.17, 0.24, 0xd9dde1, c.x + u, y + 0.32, c.z + s * (c.d / 2 - 0.08), 10); h.rotation.x = Math.PI / 2; }
-        const l = drum(props, 0.13, 0.05, 0xfff2b0, c.x + c.w / 2 + 0.01, y + 0.85, c.z + s * 0.62, 12); l.rotation.z = Math.PI / 2;
+  const flags = [0xff4fa3, 0x2fb8ff, 0xffd21f, 0x7ddc3a, 0xff7a1a, 0xa368ff];
+  function buildCourse(F) {
+    const c0 = F.c, floor = groundFor(F), ground = new THREE.Group(), props = new THREE.Group();
+    place(ground, F); ground.add(props); scene.add(ground);
+    c0.cover.forEach((c, i) => {
+      const y = floor(...(c.at ?? [c.x, c.z])) + (c.y ?? 0), tone = [0xd9b65a, 0xcfa94e, 0xe0c06c][i % 3];
+      const bale = (at, k) => { box(props, c.w, 1.02, c.d, k, c.x, y + at, c.z); for (const s of [-0.28, 0.28]) box(props, 0.05, 1.03, c.d + 0.02, 0xa9853a, c.x + s * c.w, y + at, c.z); };
+      if (c.k === 'bale') bale(0.49, tone);
+      else if (c.k === 'stack') { bale(0.47, tone); bale(1.44, 0xe4c676); }
+      else if (c.k === 'crate') {
+        box(props, c.w - 0.08, 1.05, c.d - 0.08, 0x9c7747, c.x, y + 0.45, c.z);
+        for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) box(props, 0.16, 1.15, 0.16, 0x6f5330, c.x + a * (c.w / 2 - 0.08), y + 0.42, c.z + b * (c.d / 2 - 0.08));
+        for (const h of [0.12, 0.92]) { box(props, c.w, 0.14, c.d, 0x7f6038, c.x, y + h, c.z); }
+      } else if (c.k === 'barrels') [-0.66, 0, 0.66].forEach((u, k) => { const x = c.x + u, col = [0x2f7fc4, 0xd8432f, 0xe8e4d8][(i + k) % 3]; drum(props, 0.33, 1.1, col, x, y + 0.45, c.z); for (const h of [0.3, 0.66]) drum(props, 0.345, 0.05, 0x3c4246, x, y + h, c.z); drum(props, 0.28, 0.02, 0x2a2d31, x, y + 1.0, c.z); });
+      else if (c.k === 'wall') {
+        const along = c.w > c.d, L = along ? c.w : c.d;
+        box(props, along ? L : 0.14, 1.95, along ? 0.14 : L, 0xc9a36a, c.x, y + 0.96, c.z);
+        for (const u of [-0.46, 0, 0.46]) box(props, along ? 0.1 : c.w, 2.0, along ? c.d : 0.1, 0x6f5330, c.x + (along ? u * L : 0), y + 0.95, c.z + (along ? 0 : u * L));
+        for (const h of [0.4, 1.7]) box(props, along ? L : 0.2, 0.1, along ? 0.2 : L, 0x8a6a45, c.x, y + h, c.z);
+      } else if (c.k === 'ply' || c.k === 'sill' || c.k === 'beam') {      // plywood: weathered sheets, a rail along the top, posts at the ends
+        const along = c.w > c.d, L = along ? c.w : c.d, up = c.k === 'beam', low = up ? 0 : 0.9, sheet = [0xc6a06a, 0xbc9660, 0xcfab78, 0xb58d58][i % 4];
+        box(props, c.w, c.h + low, c.d, up ? 0x7f6038 : sheet, c.x, y + (c.h - low) / 2, c.z);
+        if (!up) for (const u of [-1, 1]) box(props, along ? 0.09 : c.w + 0.05, c.h + low + 0.02, along ? c.d + 0.05 : 0.09, 0x6f5330, c.x + (along ? u * (L / 2 - 0.045) : 0), y + (c.h - low) / 2 + 0.01, c.z + (along ? 0 : u * (L / 2 - 0.045)));
+        box(props, along ? L : c.w + 0.08, 0.07, along ? c.d + 0.08 : L, up ? 0x6f5330 : 0x8a6a45, c.x, y + c.h - 0.02, c.z);
+        if (c.k === 'ply' && L > 1.5) { const s = (c.x + c.z) % 2 > 0 ? 1 : -1, hue = flags[(i * 5) % 6]; box(props, along ? 0.55 : c.w + 0.02, 0.5, along ? c.d + 0.02 : 0.55, hue, c.x + (along ? s * 0.2 * L : 0), y + 1.25, c.z + (along ? 0 : s * 0.2 * L)); }   // an old square of paint
+      } else if (c.k === 'deck' || c.k === 'step' || c.k === 'rail') {     // the tower
+        if (c.k === 'rail') { const along = c.w > c.d; box(props, c.w, 0.94, c.d, 0xb58d58, c.x, y + 2.03, c.z); box(props, along ? c.w : c.w + 0.06, 0.08, along ? c.d + 0.06 : c.d, 0x6f5330, c.x, y + 2.47, c.z); }
+        else { box(props, c.w, c.h + 0.9, c.d, c.k === 'deck' ? 0x9c7747 : 0x8a6a45, c.x, y + (c.h - 0.9) / 2, c.z); box(props, c.w + 0.04, 0.07, c.d + 0.04, 0xcfab78, c.x, y + c.h - 0.03, c.z); }
+        if (c.k === 'deck') { stick(props, V(c.x - 1.6, y + c.h, c.z - 1.6), V(c.x - 1.6, y + 6.4, c.z - 1.6), 0.05, 0x6f5330); const f = box(props, 1.5, 0.8, 0.03, 0xffd21f, c.x - 0.85, y + 5.9, c.z - 1.6); f.rotation.y = 0.2; }
+      } else if (c.k === 'logs') {
+        for (const [v, h, k] of [[-0.36, 0.26, 0x7a5a3a], [0, 0.27, 0x86643f], [0.36, 0.26, 0x7a5a3a], [-0.18, 0.56, 0x8f6d46], [0.18, 0.56, 0x7f5f3c], [0, 0.84, 0x86643f]]) { stick(props, V(c.x - c.w / 2, y + h - 0.06, c.z + v), V(c.x + c.w / 2, y + h - 0.06, c.z + v), 0.2, k); for (const u of [-1, 1]) stick(props, V(c.x + u * c.w / 2, y + h - 0.06, c.z + v), V(c.x + u * (c.w / 2 + 0.01), y + h - 0.06, c.z + v), 0.15, 0xd8b98a); }
+        box(props, c.w - 0.1, 0.8, c.d - 0.2, 0x5f452c, c.x, y - 0.3, c.z);
+      } else if (c.k === 'spool') {                      // a cable drum on its side
+        drum(props, 0.52, 1.2, 0x8a6a45, c.x, y + 0.3, c.z, 14); drum(props, 0.76, 0.1, 0xb58d58, c.x, y + 0.95, c.z, 18); drum(props, 0.76, 0.1, 0xa8814f, c.x, y + 0.08, c.z, 18); drum(props, 0.12, 0.02, 0x2a2d31, c.x, y + 1.01, c.z, 10);
+      } else if (c.k === 'wagon') {
+        box(props, c.w - 0.2, 0.55, c.d - 0.12, 0x8f3b2c, c.x, y + 0.94, c.z); box(props, c.w - 0.1, 0.07, c.d, 0x6f5330, c.x, y + 1.22, c.z); box(props, c.w - 0.5, 1, c.d - 0.6, 0x3a2f26, c.x, y + 0.2, c.z);
+        for (const u of [-1.05, 1.05]) for (const s of [-1, 1]) { const w = drum(props, 0.46, 0.09, 0x6f5330, c.x + u, y + 0.44, c.z + s * (c.d / 2 - 0.06), 14); w.rotation.x = Math.PI / 2; const h = drum(props, 0.33, 0.11, 0xc6a06a, c.x + u, y + 0.44, c.z + s * (c.d / 2 - 0.06), 12); h.rotation.x = Math.PI / 2; }
+      } else {                                           // the old bus everyone fights over
+        const teal = 0x3bb6a6, cream = 0xf3ead2;
+        box(props, c.w, 0.75, c.d, teal, c.x, y + 0.72, c.z); box(props, c.w - 0.02, 0.12, c.d + 0.02, cream, c.x, y + 1.14, c.z);
+        box(props, c.w - 0.12, 0.78, c.d - 0.14, cream, c.x, y + 1.56, c.z); box(props, c.w - 0.3, 0.08, c.d - 0.34, 0xe4d9bb, c.x, y + 1.97, c.z);
+        box(props, c.w - 0.3, 0.5, c.d - 0.5, 0x23262a, c.x, y + 0.2, c.z);
+        for (const s of [-1, 1]) {
+          for (const u of [-1.45, -0.5, 0.45, 1.4]) box(props, 0.72, 0.42, 0.04, 0x2b3a40, c.x + u, y + 1.58, c.z + s * (c.d / 2 - 0.06));
+          box(props, 0.05, 0.44, 1.35, 0x2b3a40, c.x + s * (c.w / 2 - 0.055), y + 1.58, c.z);
+          for (const u of [-1.35, 1.35]) { const w = drum(props, 0.34, 0.22, 0x1c1c1e, c.x + u, y + 0.32, c.z + s * (c.d / 2 - 0.08), 14); w.rotation.x = Math.PI / 2; const h = drum(props, 0.17, 0.24, 0xd9dde1, c.x + u, y + 0.32, c.z + s * (c.d / 2 - 0.08), 10); h.rotation.x = Math.PI / 2; }
+          const l = drum(props, 0.13, 0.05, 0xfff2b0, c.x + c.w / 2 + 0.01, y + 0.85, c.z + s * 0.62, 12); l.rotation.z = Math.PI / 2;
+        }
       }
+    });
+    // The rope round it: posts, a line, and bunting in every player's colour.
+    const rope = [];
+    for (const [ax, az, bx, bz] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) {
+      const X = c0.hx + 1, Z = c0.hz + 1, n = Math.round((Math.abs(ax - bx) * X + Math.abs(az - bz) * Z) / 4.6);
+      for (let i = 0; i < n; i++) rope.push([ax * X + (bx - ax) * X * i / n, az * Z + (bz - az) * Z * i / n]);
     }
-  });
-  // The rope round it: posts, a line, and bunting in every player's colour.
-  const flags = [0xff4fa3, 0x2fb8ff, 0xffd21f, 0x7ddc3a, 0xff7a1a, 0xa368ff], rope = [];
-  for (const [ax, az, bx, bz] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) {
-    const X = HX + 1, Z = HZ + 1, n = Math.round((Math.abs(ax - bx) * X + Math.abs(az - bz) * Z) / 4.6);
-    for (let i = 0; i < n; i++) rope.push([ax * X + (bx - ax) * X * i / n, az * Z + (bz - az) * Z * i / n]);
-  }
-  const flagGeo = [], flagCol = [];
-  rope.forEach(([x, z], i) => {
-    const [qx, qz] = rope[(i + 1) % rope.length], a = V(x, floor(x, z) + 1.25, z), b = V(qx, floor(qx, qz) + 1.25, qz), d = b.clone().sub(a), L = d.length();
-    box(props, 0.09, 1.7, 0.09, 0x7a5f42, x, a.y - 0.45, z);
-    const line = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.025, L), lam(0xe9e4d8)); line.position.copy(a).addScaledVector(d, 0.5); props.add(line); line.lookAt(field.localToWorld(b.clone()));   // on the field first, or it is turned as if it stood at the map's middle
-    for (let k = 0; k < 7; k++) {
-      const p = a.clone().addScaledVector(d, (k + 0.25) / 7), q = a.clone().addScaledVector(d, (k + 0.75) / 7), m = p.clone().lerp(q, 0.5), c = new THREE.Color(flags[(i * 7 + k) % 6]);
-      m.y -= 0.3; flagGeo.push(...p.toArray(), ...q.toArray(), ...m.toArray()); for (let j = 0; j < 3; j++) flagCol.push(c.r, c.g, c.b);
+    const flagGeo = [], flagCol = [];
+    rope.forEach(([x, z], i) => {
+      const [qx, qz] = rope[(i + 1) % rope.length], a = V(x, floor(x, z) + 1.25, z), b = V(qx, floor(qx, qz) + 1.25, qz), d = b.clone().sub(a), L = d.length();
+      box(props, 0.09, 1.7, 0.09, 0x7a5f42, x, a.y - 0.45, z);
+      const line = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.025, L), lam(0xe9e4d8)); line.position.copy(a).addScaledVector(d, 0.5); props.add(line); line.lookAt(ground.localToWorld(b.clone()));   // on the field first, or it is turned as if it stood at the map's middle
+      for (let k = 0; k < 7; k++) {
+        const p = a.clone().addScaledVector(d, (k + 0.25) / 7), q = a.clone().addScaledVector(d, (k + 0.75) / 7), m = p.clone().lerp(q, 0.5), c = new THREE.Color(flags[(i * 7 + k) % 6]);
+        m.y -= 0.3; flagGeo.push(...p.toArray(), ...q.toArray(), ...m.toArray()); for (let j = 0; j < 3; j++) flagCol.push(c.r, c.g, c.b);
+      }
+    });
+    const bunting = new THREE.BufferGeometry();
+    bunting.setAttribute('position', new THREE.Float32BufferAttribute(flagGeo, 3)); bunting.setAttribute('color', new THREE.Float32BufferAttribute(flagCol, 3)); bunting.computeVertexNormals();
+    ground.add(new THREE.Mesh(bunting, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+    // By its sign: a table of rental markers, a hopper of paint, a cooler.
+    if (F.sign) {
+      const { u, v } = F.sign, out = Math.abs(u) > c0.hx ? [Math.sign(u), 0] : [0, Math.sign(v)], yaw = Math.atan2(out[0], out[1]), g = new THREE.Group(), y = floor(u, v);
+      g.position.set(u - out[0] * 1.6, y, v - out[1] * 1.6); g.rotation.y = yaw; props.add(g);
+      for (const s of [-1.9, 1.9]) box(g, 0.12, 3, 0.12, 0x6f5330, s, 1.4, 0);
+      box(g, 1.7, 0.07, 0.7, 0x8a6a45, 2.95, 0.8, 0.5); for (const s of [-0.7, 0.7]) box(g, 0.07, 0.85, 0.6, 0x6f5330, 2.95 + s, 0.38, 0.5);
+      [0xff4fa3, 0x2fb8ff, 0xffd21f].forEach((c, i) => { box(g, 0.05, 0.08, 0.42, 0x1c1c1e, 2.45 + i * 0.5, 0.88, 0.5); box(g, 0.12, 0.13, 0.15, c, 2.45 + i * 0.5, 0.97, 0.45); });
+      box(g, 0.6, 0.4, 0.38, 0xd8432f, -2.7, 0.2, 0.5); box(g, 0.62, 0.08, 0.4, 0xf5f5f0, -2.7, 0.43, 0.5);
+      const c = document.createElement('canvas'); c.width = 768; c.height = 192;
+      const q = c.getContext('2d'); q.fillStyle = '#23262a'; q.fillRect(0, 0, 768, 192);
+      for (let i = 0; i < 26; i++) { q.fillStyle = css(flags[i % 6]); const x = (i * 197) % 768, h = (i * 83) % 192, r = 8 + (i * 13) % 26; for (let k = 0; k < 6; k++) { q.beginPath(); q.arc(x + Math.cos(k * 1.1 + i) * r, h + Math.sin(k * 1.1 + i) * r, r * (0.35 + 0.1 * (k % 3)), 0, 7); q.fill(); } q.beginPath(); q.arc(x, h, r, 0, 7); q.fill(); }
+      q.fillStyle = 'rgba(35,38,42,.72)'; q.fillRect(40, 34, 688, 124); q.fillStyle = '#fff'; q.textAlign = 'center'; q.font = '900 64px system-ui, sans-serif'; q.fillText(F.name.toUpperCase(), 384, 108, 650); q.font = '600 24px system-ui, sans-serif'; q.fillText('BRING WHAT YOU SHOOT · WE SUPPLY THE PAINT', 384, 144, 650);
+      const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
+      const board = new THREE.Mesh(new THREE.BoxGeometry(3.9, 0.98, 0.06), [0, 1, 2, 3, 4, 5].map(k => k < 4 ? lam(0x6f5330) : new THREE.MeshBasicMaterial({ map })));
+      board.position.copy(g.position).setY(y + 2.5); board.rotation.y = yaw; ground.add(board);
     }
-  });
-  const bunting = new THREE.BufferGeometry();
-  bunting.setAttribute('position', new THREE.Float32BufferAttribute(flagGeo, 3)); bunting.setAttribute('color', new THREE.Float32BufferAttribute(flagCol, 3)); bunting.computeVertexNormals();
-  field.add(new THREE.Mesh(bunting, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
-  // By its sign: a table of rental markers, a hopper of paint, a cooler.
-  if (F.sign) {
-    const { u, v } = F.sign, out = Math.abs(u) > HX ? [Math.sign(u), 0] : [0, Math.sign(v)], yaw = Math.atan2(out[0], out[1]), g = new THREE.Group(), y = floor(u, v);
-    g.position.set(u - out[0] * 1.6, y, v - out[1] * 1.6); g.rotation.y = yaw; props.add(g);
-    for (const s of [-1.9, 1.9]) box(g, 0.12, 3, 0.12, 0x6f5330, s, 1.4, 0);
-    box(g, 1.7, 0.07, 0.7, 0x8a6a45, 2.95, 0.8, 0.5); for (const s of [-0.7, 0.7]) box(g, 0.07, 0.85, 0.6, 0x6f5330, 2.95 + s, 0.38, 0.5);
-    [0xff4fa3, 0x2fb8ff, 0xffd21f].forEach((c, i) => { box(g, 0.05, 0.08, 0.42, 0x1c1c1e, 2.45 + i * 0.5, 0.88, 0.5); box(g, 0.12, 0.13, 0.15, c, 2.45 + i * 0.5, 0.97, 0.45); });
-    box(g, 0.6, 0.4, 0.38, 0xd8432f, -2.7, 0.2, 0.5); box(g, 0.62, 0.08, 0.4, 0xf5f5f0, -2.7, 0.43, 0.5);
-    const c = document.createElement('canvas'); c.width = 768; c.height = 192;
-    const q = c.getContext('2d'); q.fillStyle = '#23262a'; q.fillRect(0, 0, 768, 192);
-    for (let i = 0; i < 26; i++) { q.fillStyle = css(flags[i % 6]); const x = (i * 197) % 768, h = (i * 83) % 192, r = 8 + (i * 13) % 26; for (let k = 0; k < 6; k++) { q.beginPath(); q.arc(x + Math.cos(k * 1.1 + i) * r, h + Math.sin(k * 1.1 + i) * r, r * (0.35 + 0.1 * (k % 3)), 0, 7); q.fill(); } q.beginPath(); q.arc(x, h, r, 0, 7); q.fill(); }
-    q.fillStyle = 'rgba(35,38,42,.72)'; q.fillRect(40, 34, 688, 124); q.fillStyle = '#fff'; q.textAlign = 'center'; q.font = '900 64px system-ui, sans-serif'; q.fillText(F.name.toUpperCase(), 384, 108, 650); q.font = '600 24px system-ui, sans-serif'; q.fillText('BRING WHAT YOU SHOOT · WE SUPPLY THE PAINT', 384, 144, 650);
-    const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
-    const board = new THREE.Mesh(new THREE.BoxGeometry(3.9, 0.98, 0.06), [0, 1, 2, 3, 4, 5].map(k => k < 4 ? lam(0x6f5330) : new THREE.MeshBasicMaterial({ map })));
-    board.position.copy(g.position).setY(y + 2.5); board.rotation.y = yaw; field.add(board);
-  }
-  bakeFlat(props); for (const m of props.children) { m.castShadow = m.receiveShadow = true; }
+    bakeFlat(props); for (const m of props.children) { m.castShadow = m.receiveShadow = true; }
+    return ground;
+    }
+
+  FIELDS.forEach(buildCourse);
 
   // ---- Paint: where it has landed stays till you leave the map; what is in the air ----
   const blob = new THREE.BufferGeometry(), bp = [];
@@ -95,7 +127,6 @@ export function createPaintGame({ scene, camera, state, toast, sound, panel, sli
   blob.setAttribute('position', new THREE.Float32BufferAttribute(bp, 3)); blob.computeVertexNormals();
   const splats = new THREE.InstancedMesh(blob, new THREE.MeshLambertMaterial({ color: 0xffffff, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide }), SPLATS);
   splats.count = 0; splats.frustumCulled = false; splats.receiveShadow = true; splats.visible = false; field.add(splats);
-  let splatN = 0;
   const one = new THREE.Object3D(), tint = new THREE.Color(), up = V(0, 0, 1), dir = V(0, 0, 0), roll = new THREE.Quaternion();
   function splat({ x, y, z, face, color, big }) {
     if (!face) return;
@@ -128,13 +159,15 @@ export function createPaintGame({ scene, camera, state, toast, sound, panel, sli
   });
 
   // ---- The riders: a masked head and vest, two arms on what they carry, legs that run. Built once a match. ----
-  const stick = (g, a, b, r, color) => { const d = b.clone().sub(a), m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 8), new THREE.MeshLambertMaterial({ color })); m.position.copy(a).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); g.add(m); return m; };
-  const round = (g, r, color, x, y, z, s = [1, 1, 1]) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 9), new THREE.MeshLambertMaterial({ color })); m.position.set(x, y, z); m.scale.set(...s); g.add(m); return m; };
   const THIGH = 0.44, SHIN = 0.46;
   function gunShape(g, look, color) {                  // pointing along +z from the grip at the origin
     const black = 0x1d1f23, wood = 0x7a4d26;
     if (look === 'marker') { box(g, 0.05, 0.08, 0.3, black, 0, 0.02, 0.06); stick(g, V(0, 0.03, 0.2), V(0, 0.03, 0.5), 0.014, 0x2a2d31); round(g, 0.075, color, 0, 0.12, 0.05, [0.72, 0.75, 1.25]); box(g, 0.03, 0.05, 0.05, black, 0, 0.065, 0.06); stick(g, V(0, -0.02, -0.08), V(0, -0.05, -0.3), 0.036, 0xb9bcc0); box(g, 0.035, 0.12, 0.045, black, 0, -0.07, 0.0); }
     else if (look === 'pistol') { box(g, 0.035, 0.05, 0.2, 0x3c4246, 0, 0.03, 0.07); box(g, 0.03, 0.11, 0.045, black, 0, -0.04, 0); box(g, 0.04, 0.02, 0.05, color, 0, 0.065, 0.12); }
+    else if (look === 'revolver') { stick(g, V(0, 0.045, 0.02), V(0, 0.045, 0.24), 0.011, 0x3c4246); stick(g, V(0, 0.035, -0.02), V(0, 0.035, 0.05), 0.026, 0x3c4246); box(g, 0.022, 0.05, 0.03, black, 0, 0.03, -0.04); box(g, 0.008, 0.025, 0.012, black, 0, 0.065, -0.055); stick(g, V(0, 0, -0.05), V(0, -0.09, -0.075), 0.016, wood); box(g, 0.024, 0.024, 0.02, color, 0, 0.045, 0.235); }
+    else if (look === 'tommy') { stick(g, V(0, 0.03, 0.1), V(0, 0.03, 0.52), 0.012, black); box(g, 0.04, 0.06, 0.3, 0x2a2d31, 0, 0.02, 0.08); box(g, 0.026, 0.2, 0.045, 0x2a2d31, 0, -0.09, 0.14); box(g, 0.032, 0.03, 0.18, wood, 0, 0.005, 0.31); box(g, 0.034, 0.06, 0.24, wood, 0, -0.02, -0.2); box(g, 0.03, 0.03, 0.03, color, 0, 0.03, 0.52); }
+    else if (look === 'crossbow') { box(g, 0.034, 0.04, 0.52, black, 0, 0.01, 0.12); box(g, 0.036, 0.09, 0.16, black, 0, -0.015, -0.2); for (const s of [-1, 1]) { stick(g, V(0, 0.025, 0.36), V(s * 0.25, 0.025, 0.27), 0.013, 0x3c4246); stick(g, V(s * 0.25, 0.025, 0.27), V(0, 0.035, 0.02), 0.003, 0xf5f5f0); } stick(g, V(0, 0.04, 0.02), V(0, 0.04, 0.4), 0.006, 0xd9a441); round(g, 0.035, color, 0, 0.04, 0.42); box(g, 0.02, 0.03, 0.1, black, 0, 0.065, 0.02); }
+    else if (look === 'blowgun') { stick(g, V(0, 0.06, -0.3), V(0, 0.06, 0.85), 0.012, black); stick(g, V(0, 0.06, -0.32), V(0, 0.06, -0.26), 0.02, wood); stick(g, V(0, 0.06, 0.8), V(0, 0.06, 0.86), 0.016, color); }
     else if (look === 'sling') { stick(g, V(0, -0.09, 0), V(0, 0.03, 0), 0.016, wood); for (const s of [-1, 1]) { stick(g, V(0, 0.03, 0), V(s * 0.055, 0.12, 0.01), 0.011, wood); stick(g, V(s * 0.055, 0.12, 0.01), V(0, 0.09, -0.12), 0.005, 0xd9a441); } round(g, 0.04, color, 0, 0.09, -0.13); }
     else if (look === 'bow') { for (const s of [-1, 1]) { stick(g, V(0, 0, 0.03), V(0, s * 0.35, 0), 0.013, wood); stick(g, V(0, s * 0.35, 0), V(0, s * 0.62, -0.1), 0.01, wood); stick(g, V(0, s * 0.62, -0.1), V(0, 0, -0.1), 0.003, 0xf5f5f0); } stick(g, V(0, 0.03, -0.1), V(0, 0.03, 0.5), 0.005, 0xe8e4d8); round(g, 0.025, color, 0, 0.03, 0.5); }
     else {
@@ -189,7 +222,7 @@ export function createPaintGame({ scene, camera, state, toast, sound, panel, sli
     gunG.traverse(m => { m.geometry?.dispose(); [].concat(m.material ?? []).forEach(q => q.dispose()); }); gunG.clear();
     const q = new THREE.Group(); gunShape(q, g.look, color); q.rotation.y = Math.PI; gunG.add(q);   // the camera looks along -z
     round(q, 0.045, 0x23262a, 0, -0.05, 0); stick(q, V(0, -0.06, -0.02), V(-0.06, -0.3, -0.35), 0.04, 0x3c4246);
-    if (!['pistol', 'sling', 'bow'].includes(g.look)) round(q, 0.045, 0x23262a, 0, -0.03, 0.26);
+    if (!['pistol', 'revolver', 'sling', 'bow', 'blowgun'].includes(g.look)) round(q, 0.045, 0x23262a, 0, -0.03, 0.26);
     bake(q, true);
   }
 
@@ -223,10 +256,10 @@ export function createPaintGame({ scene, camera, state, toast, sound, panel, sli
   let G = null, tally = '';
   const guns = () => ['marker', ...slingsOwned(), ...longGuns(state, RIFLES, false), ...longGuns(state, SHOTGUNS, false)].filter(id => paintGun(id));
   const rec = () => (state.club?.paint ?? {});
-  function start(mode, riders, looks) {
-    clearBots();
-    const list = guns(), id = list.includes(state.club?.paintGun) ? state.club.paintGun : 'marker', M = createMatch({ mode, riders, gun: paintGun(id), ground: floor, skill: skillFor(state) });
-    G = { M, mode, riders, id, yaw: M.players[0].yaw, pitch: 0, t: 0, kick: 0, bob: 0, was: { b: true, r: true }, eye: null, feed: [], hit: 0, bigT: 0, roll: 0, zoom: 0, swap: 0, step: 0, armed: false, spare: null, quitAt: -9, mouth: 0, blow: null, best: 0 };
+  function start(f, mode, riders, looks) {
+    clearBots(); goTo(f);
+    const list = guns(), id = list.includes(state.club?.paintGun) ? state.club.paintGun : 'marker', M = createMatch({ course: F.c, mode, riders, gun: paintGun(id), ground: floor, skill: skillFor(state) });
+    G = { M, field: F, mode, riders, id, yaw: M.players[0].yaw, pitch: 0, t: 0, kick: 0, bob: 0, was: { b: true, r: true }, eye: null, feed: [], hit: 0, bigT: 0, roll: 0, zoom: 0, swap: 0, step: 0, armed: false, spare: null, quitAt: -9, mouth: 0, blow: null, best: 0 };
     bots = M.players.slice(1).map(p => figure(looks[p.i - 1], p.color, p.gun));
     take(G.M.players[0].gun, M.players[0].color);
     document.body.classList.add('painting'); hud.style.display = 'block'; view.visible = true; panel.style.display = 'none'; paint = []; tally = '';
@@ -252,8 +285,8 @@ export function createPaintGame({ scene, camera, state, toast, sound, panel, sli
     const M = G.M, me = M.players[0];
     if (e.k === 'shot') {
       const look = e.p.gun.look, v = loud(e.p);
-      if (e.p === me) { G.kick = look === 'shotgun' ? 1.6 : look === 'rifle' ? 1.4 : look === 'marker' ? 0.45 : 0.8; if (look === 'sling' || look === 'bow') sound.twang(); }
-      if (look === 'sling' || look === 'bow') { if (e.p !== me && v > 0.35) sound.puff(v * 0.5); } else sound.puff(v, look === 'shotgun' ? 1.6 : look === 'rifle' ? 1.3 : 1);
+      if (e.p === me) { G.kick = { shotgun: 1.6, rifle: 1.4, marker: 0.45, tommy: 0.4, revolver: 1.3, blowgun: 0.2 }[look] ?? 0.8; if (['sling', 'bow', 'crossbow'].includes(look)) sound.twang(); }
+      if (['sling', 'bow', 'crossbow'].includes(look)) { if (e.p !== me && v > 0.35) sound.puff(v * 0.5); } else sound.puff(look === 'blowgun' ? v * 0.4 : v, look === 'shotgun' ? 1.6 : look === 'rifle' ? 1.3 : 1);
     } else if (e.k === 'splat') {
       splat(e);
       const d = Math.hypot(e.x - me.x, e.z - me.z);
@@ -329,13 +362,13 @@ export function createPaintGame({ scene, camera, state, toast, sound, panel, sli
     if (M.over && !G.done) { G.done = 1.8; const w = M.teams ? (M.drawn ? 'A draw' : `${TEAMS[M.score[0] > M.score[1] ? 0 : 1].name} wins`) : M.place === 1 ? 'You win!' : `${M.order[0].name} wins`; say(w, M.won ? css(me.color) : '#fff', 3); (M.won ? sound.pickup : sound.go)(); }
     draw(dt, M, me, you, hand, zoomed);
     if (G.done && (G.done -= dt) <= 0) {
-      const was = { M, mode: G.mode, riders: G.riders, streak: G.best, hits: G.caps ?? 0 }, res = finish(state, M);
+      const was = { M, field: G.field, mode: G.mode, riders: G.riders, streak: G.best, hits: G.caps ?? 0 }, res = finish(state, M);
       stop(); over(was, res);
     }
   }
   function aimedOn(M, me) {                            // whoever is within a few degrees of your sights, in plain view
     let best = null, m = 0.075;
-    for (const p of M.players) if (p !== me && !p.out && (!M.teams || p.team !== me.team)) { const d = Math.hypot(p.x - me.x, p.z - me.z), w = Math.abs(wrap(Math.atan2(p.x - me.x, p.z - me.z) - G.yaw)), h = Math.abs(Math.atan2(p.y + 1 - M.eyeY(me), d) - G.pitch); if (w < m + 0.35 / d && h < 0.1 + 0.8 / d && d < 32 && M.sees(me, p)) { m = w; best = p; } }
+    for (const p of M.players) if (p !== me && !p.out && (!M.teams || p.team !== me.team)) { const d = Math.hypot(p.x - me.x, p.z - me.z), w = Math.abs(wrap(Math.atan2(p.x - me.x, p.z - me.z) - G.yaw)), h = Math.abs(Math.atan2(p.y + 1 - M.eyeY(me), d) - G.pitch); if (w < m + 0.35 / d && h < 0.1 + 0.8 / d && d < M.course.sight && M.sees(me, p)) { m = w; best = p; } }
     return best;
   }
   function draw(dt, M, me, you, hand, zoomed) {
@@ -409,17 +442,16 @@ export function createPaintGame({ scene, camera, state, toast, sound, panel, sli
   }
   // Where the smoke comes from (activities.js's puffs): your cigarette's end and your mouth.
   const smoke = () => { if (!G || !G.tip) return null; const f = V(0, 0, -1).applyQuaternion(camera.quaternion), m = camera.position.clone().addScaledVector(f, 0.25); m.y -= 0.1; return { tip: G.tip, mouth: m, dir: [f.x, f.z], big: bag.weed() ? 1.5 : 1 }; };
-  const best = m => rec()[m]?.best, sign = F.sign ?? F;
+  const best = F => Math.max(0, ...['ffa', 'team'].map(m => rec()[recKey(m, F.c)]?.best ?? 0)), sign = F => F.sign ?? F;
   return {
     start, stop, frame, took, smoke, on: () => !!G,
     match: () => G?.M, look(yaw, pitch = 0) { if (G) { G.yaw = yaw; G.pitch = pitch; } },   // for poking at from the browser console
-    at: P => Math.hypot(P.x - sign.x, P.z - sign.z) < 6,
-    name: F.name,
-    note: m => { const r = rec()[m]; return r?.played ? ` · won ${r.won} of ${r.played}, best ${r.best} tags` : ''; },
+    at: P => FIELDS.find(F => Math.hypot(P.x - sign(F).x, P.z - sign(F).z) < 6) ?? null, field: () => F,
+    note: (m, F) => { const r = rec()[recKey(m, F.c)]; return r?.played ? ` · won ${r.won} of ${r.played}, best ${r.best} tags` : ''; },
     // Leaving takes a second press, so an Esc meant for the mouse doesn't throw the match away.
     quit() { if (!G || G.done || G.t - G.quitAt < 2.5) return true; G.quitAt = G.t; toast('Press ◯ or Esc again to leave the match.', 2.5); return false; },
     help: (pad, touch) => touch && !pad ? 'Drag to look · stick to run · Fire · Hop · Duck (running: slide) · Gun to change · Load' : pad ? 'R2 fire · ✕ hop · L2 or R3 duck, running: slide · △ change gun · □ reload' : 'Click to lock the mouse · click fire · Space hop · Shift duck, running: slide · F change gun · R reload · Q scope',
-    marks: full => [{ x: sign.x, z: sign.z, color: '#db2777', icon: '🎨', kind: 'games', label: full && `${F.name}: paintball against the riders${best('ffa') || best('team') ? ` (best ${Math.max(best('ffa') ?? 0, best('team') ?? 0)} tags)` : ''}` }],
-    spots: () => [{ name: F.name, x: sign.x, z: sign.z }],
+    marks: full => FIELDS.map(F => ({ x: sign(F).x, z: sign(F).z, color: '#db2777', icon: '🎨', kind: 'games', label: full && `${F.name}: paintball against the riders${best(F) ? ` (best ${best(F)} tags)` : ''}` })),
+    spots: () => FIELDS.map(F => ({ name: F.name, x: sign(F).x, z: sign(F).z })),
   };
 }

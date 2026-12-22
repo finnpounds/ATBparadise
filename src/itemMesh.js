@@ -284,6 +284,8 @@ const MAKE = {
   sling: (g, part) => onStump(g, t => {
     if (part.type && part.type !== 'sling') {
       const steel = 0x2a2b2e, wood = 0x8a5a2b;
+      if (part.look === 'blowgun') { tube(t, v(0, 0.015, -0.7), v(0, 0.015, 0.7), 0.012, 0x161616); return; }
+      if (part.look === 'crossbow') { tube(t, v(0, 0.02, -0.25), v(0, 0.02, 0.35), 0.018, 0x161616); for (const s of [-1, 1]) { tube(t, v(0, 0.02, -0.24), v(s * 0.26, 0.02, -0.15), 0.01, steel); tube(t, v(s * 0.26, 0.02, -0.15), v(0, 0.02, 0), 0.003, 0xd9d2c0); } return; }
       if (part.type === 'pistol') {
         tube(t, v(0, 0.018, -0.07), v(0, 0.018, 0.08), 0.014, 0x161616);
         tube(t, v(0, 0.018, 0.06), v(0.05, 0.018, 0.09), 0.013, 0x161616);

@@ -13,7 +13,7 @@ import { launches } from '../src/boats.js';
 import { holes } from '../src/swim.js';
 import { falls } from '../src/falls.js';
 import { golfKeep, paintKeep } from '../src/golfkeep.js';
-import { layField, PAINT } from '../src/paintball.js';
+import { layField, FIELDS } from '../src/paintball.js';
 import { openViews, VIEWS } from '../src/viewpoints.js';
 import { MOTELS } from '../src/motels.js';
 import { clubGround } from '../src/clubs.js';
@@ -35,7 +35,7 @@ export function things() {
   for (const c of V.COURSES) for (const h of c.holes) { out.push([...h.tee, 30, 'disc golf'], [...h.basket, 30, 'disc golf']); }
   add([V.RANGE, ...V.WILD_RANGES].filter(Boolean).map(r => r.mat), 30, 'range'); add([V.KENDAMA, V.STATION, V.MINIGOLF, ...V.TABLES], 32, 'venue');
   add(V.GOLF_SITES, 35, 'mini golf'); add(CAMPSITES, 30, 'camp'); add([...HUBS, ...WOODS], 30, 'fire'); add([...PEOPLE, ...locals()], 25, 'someone');
-  add(launches(), 28, 'canoe'); add(holes(), 30, 'rope swing'); add(falls(), 40, 'falls'); add(MOTELS, 35, 'motel'); add([PAINT], 45, 'paintball');
+  add(launches(), 28, 'canoe'); add(holes(), 30, 'rope swing'); add(falls(), 40, 'falls'); add(MOTELS, 35, 'motel'); add(FIELDS, 45, 'paintball');
   for (const [x, z] of clubGround()) out.push([x, z, 20, 'club']);
   add(world.SEGMENTS.flatMap(s => [s.pts.slice(0, 2), s.pts.slice(-2)]), 22, 'sprint gate');
   add([...world.GLIDERS, ...world.LOOP, ...world.FAR, world.HELIPAD], 32, 'halt or launch');
