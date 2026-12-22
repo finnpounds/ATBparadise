@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { partModel, buildItem } from './itemMesh.js';
 import { PARTS, PRESETS } from './catalogue.js';
 import { CLOTH } from './apparel.js';
-import { buildBike, disposeBike } from './bikeMesh.js';
+import { buildBike, disposeBike, poseBike } from './bikeMesh.js';
 
 const SIZE = 160;
 const VIEW = { frame: [-1.9, 0.25, 0.35], bars: [-0.35, 0.9, 1.6], kit: [-0.35, 1.6, 0.75] };   // clothes from above, as they lie   // frames nearly side on, bars from in front and above
@@ -53,10 +53,12 @@ function draw(key) {
   if (!scene) setup();
   // A frame is drawn as the bike draws it, side on, with everything bolted to it hidden.
   const frame = slot === 'frame' || !!photo, who = worn.get(key), model = photo ? buildBike(photo, { rider: !!who, who, lite: !!who }) : frame ? bare(id) : slot === 'kit' ? buildItem('cloth', part) : partModel(slot, part, true), obj = frame || model.children.length ? model : buildItem(slot, part);
+  if (who) for (let i = 0; i < 3; i++) poseBike(model, { x: 0, y: 0, z: 0, heading: 0, pitch: 0, lean: 0, wheelie: 0, nose: 0, stand: 0, vx: 0, vz: 0, steer: 0, crank: 0, grounded: true, table: 0, drift: 0 }, false, 1);   // sat on it, hands on the bars
   const box = new THREE.Box3();         // round what is shown only (a frame's hidden parts don't count)
   obj.updateMatrixWorld(true);
   obj.traverseVisible(o => { if (o.geometry) { o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } });
   const size = box.getSize(new THREE.Vector3()).length() || 0.3, centre = box.getCenter(new THREE.Vector3());
+  if (who) centre.y += size * 0.1;      // the clothes more than the wheels
   obj.position.sub(centre);
   scene.add(obj);
   camera.near = size / 20; camera.far = size * 20;
@@ -67,7 +69,7 @@ function draw(key) {
     camera.lookAt(at);
   } else {
     const view = VIEW[photo && !who ? 'frame' : slot] ?? [-1.5, 0.6, 1.25];   // from the drive side, a little above
-    camera.position.set(...view.map(k => k * size * (FAR[photo ? 'frame' : slot] ?? 0.62)));
+    camera.position.set(...view.map(k => k * size * (who ? 0.72 : FAR[photo ? 'frame' : slot] ?? 0.62)));
     camera.lookAt(0, 0, 0);
   }
   camera.updateProjectionMatrix();

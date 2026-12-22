@@ -1056,7 +1056,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       const all = state.outfits ?? [], now = all.findIndex(o => sameOutfit(o.kit, kit)), newest = (state.closet ?? []).slice(-9).reverse().map(id => CLOTH[id]).filter(Boolean);
       return head(`Outfits · ${all.length}`)
         + (now < 0 ? item('data-outfit="save"', 'Keep it', true, 'Keep what you have on', `As “${esc(outfitName(kit, all.map(o => o.name)))}”. You can call it something else after.`)
-          : `<li class="none"><b>You have on</b><input data-outfitname maxlength="28" value="${esc(all[now].name)}"></li>` + item('data-outfit="drop"', 'Let it go', true, `Forget “${esc(all[now].name)}”`, 'The clothes stay in the dresser'))
+          : `<li class="none" style="padding:8px 14px"><b>You have on</b><input data-outfitname maxlength="28" value="${esc(all[now].name)}"></li>` + item('data-outfit="drop"', 'Let it go', true, `Forget “${esc(all[now].name)}”`, 'The clothes stay in the dresser'))
         + item('data-outfit="surprise"', 'Go on', true, 'Surprise me', 'Something of everything you own, picked with your eyes shut')
         + all.map((o, i) => `<li data-outfit="${i}" class="tile ${i === now ? 'on' : ''}">${pic('outfit', outfitPic(o.kit))}<b>${esc(o.name)}</b><small>${[CLOTH[o.kit.over]?.name, CLOTH[o.kit.top]?.name].filter(Boolean).slice(0, 1).map(esc).join('')}</small></li>`).join('')
         + (all.length ? '' : none('Nothing kept yet. Dress on the pages after this one, then keep it here.'))
