@@ -51,8 +51,9 @@ export function findHerds(world, biomeAt = () => [null, 0], avoid = []) {
   for (const s of world.SIGHTS || []) keep.push([s.x, s.z, 12]);
   for (const s of [...(world.LOOP || []), ...(world.GLIDERS || []), world.HELIPAD, world.RULER].filter(Boolean)) keep.push([s.x, s.z, 25]);
   for (const s of world.STASHES) keep.push([s.x, s.z, 6]);
+  for (const [x, z, r] of world.STILL) keep.push([x, z, r + 34]);      // the spots stored for what is laid after the herds
   keep.push([world.SPAWN.x ?? world.SPAWN[0], world.SPAWN.z ?? world.SPAWN[1], 170]);
-  const gap = (x, z) => { const [d, p] = world.nearestPath(x, z, p => !p.newer); return d - p.half; };
+  const gap = (x, z) => { const [d, p, i] = world.nearestPath(x, z, p => !p.newer); return d - world.halfAt(p, i); };
   const ok = (x, z) => Math.max(Math.abs(x), Math.abs(z)) < HALF - 20 && world.surfaceAt(x, z) === 'grass' && !world.capAt(x, z) && !world.woodsAt(x, z) && !world.blocked(x, z, 0);
   const ring = (x, z, r, n, test) => { let k = 0; for (let i = 0; i < n; i++) if (test(x + r * Math.sin(i / n * 6.2832), z + r * Math.cos(i / n * 6.2832))) k++; return k; };
   const quarters = [[], [], [], []];                                   // north, east, south, west

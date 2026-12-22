@@ -1,0 +1,107 @@
+// The shops along Wrenchberg's streets that are not workshops: what each sells over its counter (Finn, 2026-12-22: "an absolute bike
+// utopia. Like a little downtown city"). Each sells one kind of thing, a whole aisle of it. No rendering: townMesh.js paints the
+// names, activities.js opens the counters.
+//
+// SHOPS: by the name over the door, { say, stock(state) }; stock is a list of { name, note, price, give(state), key? } or
+// { part: [slot, id], price, key } for something that goes on a bike. What has a `key` is one of a kind until the next restock
+// (`state.bought`). A brewery or a farm whose machine stands still (machines.js) is shut.
+import * as world from './world.js';
+import { MAP_ID } from './maps.js';
+import { front, works } from './machines.js';
+import { PARTS, SLOTS, colourway, title, resolve, bagRoom } from './catalogue.js';
+import { price, dice, restock, TRUE_PRICE, MAP_PRICE, BEANS_PRICE, BEANS_POTS, BEERS_IN } from './economy.js';
+import { TOOLS } from './trailwork.js';
+import { BEERS, SNACKS, COFFEES, STORE, STRAINS, EIGHTH, addBeer, addTo, addWeed, pantry } from './snacks.js';
+import { CAMERAS, camerasOf, BINOCULARS, glassesOf } from './gear.js';
+import { SHELTERS, BAG, CHAIRS, camp, kitSize } from './camp.js';
+import { roomOf } from './unlimited.js';
+import { kitOf, ROLL_PRICE, TUBE_PRICE, PATCH_PRICE, PATCHES_IN, LINK_PRICE, LINKS_IN, SPOKE_PRICE, SPOKES_IN, PLUG_PRICE, PLUGS_IN, SEALANT_PRICE, VALVES_PRICE } from './breakdowns.js';
+import { CLOTHES, KIT, HAIR, HAIR_COLOR, BEARD } from './apparel.js';
+
+const CUT = 2;                                             // caps: a haircut, a shave or a colour
+const seed = name => [...name].reduce((n, c) => Math.imul(n, 31) + c.charCodeAt(0) | 0, 7);
+// n new parts of a restock out of these slots, taking turns, of the kinds `fits` lets by and you don't have.
+function parts(sign, state, slots, n, fits = () => true) {
+  const roll = dice(seed(sign) + restock(state) * 104729), out = [];
+  const pools = slots.map(slot => PARTS[slot].filter(p => p.id !== 'none' && !p.base && !p.custom && !p.bling && p.brand !== undefined && fits(p, slot) && !(p.id in (state.owned[slot] ?? {}))));
+  for (let k = 0, tries = 0; out.length < n && tries < n * 12; tries++, k++) {
+    const slot = slots[k % slots.length], pool = pools[k % slots.length], pick = roll(), tint = roll() * 97;
+    if (!pool.length) continue;
+    const id = colourway(slot, pool[Math.floor(pick * pool.length)].id, tint), key = `${restock(state)}-${sign}-${slot}-${id}`;
+    if (id in (state.owned[slot] ?? {}) || state.bought.includes(key) || out.some(o => o.key === key)) continue;
+    const p = PARTS[slot].find(q => q.id === id);
+    out.push({ part: [slot, id], key, name: title(p), note: `${SLOTS[slot]}${p.year ? ` · ${p.year}` : ''} · new`, price: price(slot, 1) });
+  }
+  return out;
+}
+const kit = (state, name, note, cost, key, n) => ({ name, note: `${note} · you have ${kitOf(state)[key]}`, price: cost, give: s => { kitOf(s)[key] += n; } });
+const eat = (id, note) => ({ name: SNACKS[id].name, note: note ?? `${SNACKS[id].bites} bites · back ${Math.round(SNACKS[id].legs * 100)}% of the sprint legs`, price: SNACKS[id].price || 2, give: s => addTo(s, 'snack', id, 1) });
+const cup = id => ({ name: COFFEES[id].name, note: COFFEES[id].say ?? `${COFFEES[id].sips} sips · a little more power for a few minutes`, price: COFFEES[id].price, give: s => addTo(s, 'coffee', id, 1) });
+const off = key => STORE.find(o => o.key === key);         // the same thing the corner store has
+const cloth = (state, sign, n, fits) => {
+  const roll = dice(seed(sign) + restock(state) * 3253), pool = CLOTHES.filter(c => !c.bling && !c.tackle && !c.stock && fits(c) && !state.closet?.includes(c.id)), out = [];
+  for (let tries = 0; out.length < n && tries < 60 && pool.length; tries++) {
+    const c = pool[Math.floor(roll() * pool.length)];
+    if (!out.some(o => o.id === c.id)) out.push({ id: c.id, name: `${c.brand ? `${c.brand} ` : ''}${c.name}`, note: `${KIT[c.slot]} · put on as you leave`, price: Math.max(1, c.price), give: s => { (s.closet ??= []).push(c.id); s.kit = { ...s.kit, [c.slot]: c.id }; } });
+  }
+  return out;
+};
+// Camp kit rides on the bike if there is room for it, and waits at the workshops if not (as when a workshop sells it).
+const pack = s => { const c = camp(s), carry = roomOf(s, bagRoom(resolve(s.build))); c.left = kitSize(s) + s.parcels.reduce((n, q) => n + q.size, 0) > carry; };
+const looks = (state, key, list, word) => list.filter(([id]) => state.look[key] !== id).map(([id, name]) => ({ name: `${word}${name}`, note: 'Hop up, two minutes', price: CUT, give: s => { s.look = { ...s.look, [key]: id }; } }));
+
+export const SHOPS = {
+  'Loose Screw Depot': { say: 'Tools, and every small bolt there is', stock: s => [
+    ...Object.entries(TOOLS).filter(([id]) => !s.tools?.[id]).map(([id, t]) => ({ name: t.name, note: t.note, price: t.price, give: q => { (q.tools ??= {})[id] = true; } })),
+    ...parts('Loose Screw Depot', s, ['ringBolts', 'skewers', 'collar', 'ferrules', 'crankCaps'], 8)] },
+  'Tire Depot': { say: 'Tyres to the ceiling, and a truing stand', stock: s => [
+    ...((s.true ?? 1) < 0.995 ? [{ name: 'True my wheels', note: `They are ${Math.round(s.true * 100)}% true`, price: TRUE_PRICE, give: q => { q.true = 1; } }] : []),
+    ...parts('Tire Depot', s, ['tyres'], 9), ...parts('Tire Depot', s, ['rims', 'spokes', 'nipples'], 5)] },
+  'Bread Depot': { say: 'Out of the oven at six, gone by ten, out again at eleven', stock: () => ['bun', 'croissant', 'baguette', 'donut', 'whoopie', 'slice'].map(id => eat(id)) },
+  'Noodle Depot': { say: 'Four bowls, one pot, no menu to speak of', stock: () => ['shoyu', 'udon', 'dandan', 'gyoza'].map(id => eat(id)) },
+  'Tandem Tea Room': { say: 'Tea for two, or for one with time', stock: () => [...['assam', 'sencha', 'chai', 'mint'].map(cup), eat('scone')] },
+  'Velvet Saddle Co.': { say: 'Sit down. No, properly', stock: s => parts('Velvet Saddle Co.', s, ['saddle'], 8) },
+  'Camera Depot': { say: 'Cameras, and glass for the birds', stock: s => [
+    ...Object.entries(CAMERAS).filter(([id, c]) => c.price && !camerasOf(s).includes(id)).map(([id, c]) => ({ name: c.name, note: c.kind, price: c.price, give: q => { camerasOf(q).push(id); q.gear.cam = id; } })),
+    ...Object.entries(BINOCULARS).filter(([id, c]) => c.price && !glassesOf(s).includes(id)).map(([id, c]) => ({ name: c.name, note: c.kind, price: c.price, give: q => { glassesOf(q).push(id); q.gear.bino = id; } }))] },
+  'Spoke & Word Books': { say: 'Maps in the front, everything else in piles', stock: s => {
+    const hid = world.STASHES.map((t, i) => i).filter(i => !world.STASHES[i].bling && !s.found.includes(i) && !s.revealed.includes(i)), D = DOORS.find(d => d.sign === 'Spoke & Word Books');
+    return [
+      ...(hid.length ? [{ name: 'Stash map', note: 'Marks five hidden parts near here', price: MAP_PRICE, give: q => { const far = i => Math.hypot(world.STASHES[i].x - D.x, world.STASHES[i].z - D.z); q.revealed.push(...hid.sort((a, b) => far(a) - far(b)).slice(0, 5)); } }] : []),
+      ...(!s.walked ? [{ name: "The Walker's Map of Wrenchberg", note: 'Every street and trail on the island drawn in: no more grey on your map', price: 8, chart: true, give: q => { q.walked = true; } }] : [])];
+  } },
+  'The Patch Kit': { say: 'For the flat you will have on Thursday', stock: s => [
+    ...(kitOf(s).roll ? [] : [{ name: 'Tool roll', note: 'What every trailside fix is done with', price: ROLL_PRICE, give: q => { kitOf(q).roll = true; } }]),
+    kit(s, 'Tube', 'Ends any flat', TUBE_PRICE, 'tubes', 1), kit(s, `Patches, ${PATCHES_IN}`, 'A flat mended for next to nothing', PATCH_PRICE, 'patches', PATCHES_IN), kit(s, `Quick links, ${LINKS_IN}`, 'A snapped chain joined', LINK_PRICE, 'links', LINKS_IN),
+    kit(s, `Spare spokes, ${SPOKES_IN}`, 'For a broken one', SPOKE_PRICE, 'spokes', SPOKES_IN), kit(s, `Tubeless plugs, ${PLUGS_IN}`, 'Keeps a tubeless tyre tubeless', PLUG_PRICE, 'plugs', PLUGS_IN),
+    kit(s, 'Bottle of sealant', 'One tubeless setup, or a top-up', SEALANT_PRICE, 'sealant', 1), kit(s, 'Tubeless valves, a pair', 'With tubeless rims and tyres', VALVES_PRICE, 'valves', 1)] },
+  'Chainline Barber': { say: 'Two chairs, one clipper, many opinions', stock: s => [
+    ...looks(s, 'hair', Object.entries(HAIR), ''), ...looks(s, 'beard', Object.entries(BEARD), ''), ...looks(s, 'hairColor', Object.keys(HAIR_COLOR).map(k => [k, k]), 'Hair dyed ')] },
+  'Fern & Fender': { say: 'Racks, baskets, bags, and one large fern', stock: s => [...parts('Fern & Fender', s, ['cargo'], 7), ...parts('Fern & Fender', s, ['kickstand'], 2)] },
+  'Bell Depot': { say: 'Go on, ring them all. Everybody does', stock: s => parts('Bell Depot', s, ['bell'], 8) },
+  'Quill Stem Paper Co.': { say: 'Paper on the left, stems on the right', stock: s => [...['papers', 'tips'].map(off), ...parts('Quill Stem Paper Co.', s, ['stem'], 6, p => p.kind === 'quill'), ...parts('Quill Stem Paper Co.', s, ['headset'], 2)] },
+  'Second Wind Outfitters': { say: 'Clothes that have been somewhere', stock: s => cloth(s, 'Second Wind Outfitters', 8, () => true) },
+  'Dynamo Electric': { say: 'Every lamp in the window is on', stock: s => [...parts('Dynamo Electric', s, ['light', 'headlamp', 'tail'], 9)] },
+  'The Lantern Works': { say: 'All you need for a night out, and a chair to have it in', stock: s => {
+    const c = camp(s);
+    return [...Object.entries(SHELTERS).filter(([id]) => c.shelter !== id).map(([id, q]) => ({ name: q.name, note: q.note, price: q.price, give: t => { camp(t).shelter = id; pack(t); } })),
+      ...(c.bag ? [] : [{ name: BAG.name, note: 'Warm, and half a night’s sleep on its own', price: BAG.price, give: t => { camp(t).bag = true; pack(t); } }]),
+      ...Object.entries(CHAIRS).filter(([id]) => c.chair !== id).map(([id, q]) => ({ name: q.name, note: q.note, price: q.price, give: t => { camp(t).chair = id; } })),
+      ...(s.stove ? [] : [off('stove')]), { name: 'Bag of coffee beans', note: `${BEANS_POTS} pots on the camp stove`, price: BEANS_PRICE, give: t => { t.beans = (t.beans || 0) + BEANS_POTS; } }];
+  } },
+  'Drop Bar Brewing': { machine: 'brewery', say: 'The tanks hum, the taps are cold', stock: () => Object.entries(BEERS).filter(([, b]) => b.brewed).map(([id, b]) => ({
+    name: `${b.name}, a six-pack`, note: `${b.abv}% · ${b.say}`, price: b.price, give: s => addBeer(s, id, BEERS_IN) })) },
+  'High Gear Farm': { machine: 'weed-farm', say: 'Four rows, named and labelled', stock: s => [0, 1, 2, 3].map(k => {
+    const at = (restock(s) * 4 + k * 9) % STRAINS.length, t = STRAINS[at];
+    return { name: `An eighth of ${t.name}`, note: `${EIGHTH.g} g · ${t.kick >= 1.4 ? 'strong: sit down first' : t.kick < 0.9 ? 'mild' : 'a good middle'}`, price: EIGHTH.price - 2, give: q => { pantry(q); addWeed(q, EIGHTH.g, at); } };
+  }).concat(['papers', 'tips', 'grinder'].map(off).filter(o => !o.once?.(s))) },
+};
+export const DOORS = [];       // { sign, x, z (where you stand), b (the building), shop }
+export function layMainStreet() {
+  DOORS.length = 0;
+  if (MAP_ID !== 'wheelhouse') return DOORS;
+  for (const b of world.BUILDINGS) if (SHOPS[b.front?.sign]) { const [x, z] = front(b, 1.2); DOORS.push({ sign: b.front.sign, x, z, b, shop: SHOPS[b.front.sign] }); }
+  return DOORS;
+}
+export const doorAt = (x, z, r = 3) => DOORS.find(d => Math.hypot(d.x - x, d.z - z) < r) ?? null;
+export const isOpen = d => !d.shop.machine || works(d.shop.machine);

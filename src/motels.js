@@ -8,6 +8,7 @@
 // (made level under it), its lot toward a road.
 import * as world from './world.js';
 import * as venues from './venues.js';
+import { SPOTS } from './clubs.js';
 import { MAP_ID } from './maps.js';
 import { CAMPSITES } from './camp.js';
 import { HUBS, WOODS } from './hangouts.js';
@@ -63,7 +64,7 @@ export function layMotels(herds = []) {
     const [ax, az, bx, bz] = p.pts.slice(k, k + 4), r = p.half + 8;
     for (let i = Math.floor((Math.min(ax, bx) - r) / 32); i <= Math.floor((Math.max(ax, bx) + r) / 32); i++) for (let j = Math.floor((Math.min(az, bz) - r) / 32); j <= Math.floor((Math.max(az, bz) + r) / 32); j++) {
       const c = legs.get(key(i, j));
-      c ? c.push([ax, az, bx, bz, p.half]) : legs.set(key(i, j), [[ax, az, bx, bz, p.half]]);
+      c ? c.push([ax, az, bx, bz, world.halfAt(p, k)]) : legs.set(key(i, j), [[ax, az, bx, bz, world.halfAt(p, k)]]);
     }
   }
   const edge = (x, z) => {                                // metres to the nearest path's edge, or 8 if none is that near
@@ -77,7 +78,8 @@ export function layMotels(herds = []) {
   // What to keep clear of: [x, z, metres from the plot's middle, on top of the plot's own reach].
   const keep = [], add = (list, r) => { for (const o of list ?? []) if (o) { const x = o.x ?? o[0], z = o.z ?? o[1]; if (isFinite(x) && isFinite(z)) keep.push([x, z, r]); } };
   const line = ([ax, az], [bx, bz], r) => { const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 6); for (let i = 0; i <= n; i++) keep.push([ax + (bx - ax) * i / n, az + (bz - az) * i / n, r]); };
-  add(world.STASHES, 3); add(world.PLATES, 2); add(world.LITTER, 1); add(world.CAPS, 1); add(world.DROP_SPOTS, 2); add(world.WEEDS, 2); add(world.MAILBOXES, 2); add(world.SUMMITS, 10);
+  for (const list of [world.STASHES, world.PLATES, world.CAPS, world.DROP_SPOTS, world.WEEDS]) add(list, 4.6);   // (as far as the ground is levelled and eased out: putUp)
+  add(world.LITTER, 1); add(world.MAILBOXES, 2); add(world.SUMMITS, 10);
   add(world.SIGHTS, 9); add(world.WORKSHOPS, 16); add([world.SPAWN], 12); add([world.STORE, world.POST, world.HELIPAD, world.RULER], 10); add([world.BAR && { x: world.BAR.yard[0], z: world.BAR.yard[1] }], 18);
   add(world.LOOP, 25); add(world.FAR, 25); add(world.GLIDERS, 30); add(world.BOTHIES, 15); add(world.DEADFALL, 6); add(world.MUD, 6); add(world.DIGS, 14); add(world.BERM_SPOTS, 14); add(world.ROLL_SPOTS, 14);
   add(world.SEGMENTS.flatMap(s => [s.pts.slice(0, 2), s.pts.slice(-2)]), 14); add(world.BRIDGES.flatMap(b => [b.a, b.b]), 14); add(world.FERRIES.flatMap(f => [f.a, f.b]), 20); add(world.SKINNIES.map(s => s.a), 14);
@@ -92,6 +94,9 @@ export function layMotels(herds = []) {
   if (venues.MINIGOLF) add([venues.MINIGOLF], 30);
   add(CAMPSITES, 40); add(HUBS, 14); add(HUBS.flatMap(h => h.bikes), 2); add(WOODS, 25); add(PEOPLE, 6); add([BAG], 4); add(anglers(), 12); add(launches(), 15);
   for (const h of herds) add(h.animals, 6);
+  // The shops, ranges and skeet field that go up after these, at spots of their own (clubs.js).
+  const club = SPOTS[MAP_ID], ahead = ([x, z, a], d) => [x + Math.sin(a) * d, z + Math.cos(a) * d];
+  if (club) { add([club.disc, club.shop], 14); add([ahead(club.skeet, 12)], 36); line(club.near, ahead(club.near, 54), 10); line(club.long, ahead(club.long, 312), 5); }
   const near = new Map();
   for (const k of keep) for (let i = Math.floor((k[0] - 60) / 64); i <= Math.floor((k[0] + 60) / 64); i++) for (let j = Math.floor((k[1] - 60) / 64); j <= Math.floor((k[1] + 60) / 64); j++) near.has(key(i, j)) ? near.get(key(i, j)).push(k) : near.set(key(i, j), [k]);
   // Does one fit with its building's middle at (x, z), facing `face`? How far its ground falls, or Infinity.
@@ -111,7 +116,7 @@ export function layMotels(herds = []) {
     let lo = Infinity, hi = -Infinity;
     for (const step of [3, 1]) for (let v = -S.d / 2 - 2; v <= S.d / 2 + S.lot; v += step) for (let u = -S.w / 2 - 2; u <= S.w / 2 + 2; u += step) {
       const px = x + side[0] * u + face[0] * v, pz = z + side[1] * u + face[1] * v, s = surfaceAt(px, pz);
-      if (s === 'water' || edge(px, pz) < (v < S.d / 2 + 1 ? 3 : 0.8) || (blocked(px, pz, 0) && !(fell && treeBy(px, pz)))) return Infinity;
+      if (s === 'water' || edge(px, pz) < (v < S.d / 2 + 1 ? 3 : 1.3) || (blocked(px, pz, 0) && !(fell && treeBy(px, pz)))) return Infinity;
       const h = height(px, pz); lo = Math.min(lo, h); hi = Math.max(hi, h);
       if (hi - lo > most) return Infinity;
     }
@@ -121,7 +126,7 @@ export function layMotels(herds = []) {
     const S = SHAPE[kind], { side, mid } = plot(S, x, z, face), [wall, tiles] = (PAINT[MAP_ID] ?? PLAIN)[kind === 'inn' ? 0 : 1];
     const box = { x, z, w: face[0] ? S.d : S.w, d: face[0] ? S.w : S.d, h: S.h, color: wall, tiles, roof: kind === 'inn' ? 'gable' : 'low' };
     const at = (u, v) => [x + side[0] * u + face[0] * (S.d / 2 + v), z + side[1] * u + face[1] * (S.d / 2 + v)];
-    world.putUp(box, [...mid, reach(S) + 1], (px, pz) => { const dx = px - x, dz = pz - z, u = dx * side[0] + dz * side[1], v = dx * face[0] + dz * face[1]; return Math.abs(u) < S.w / 2 + 1 && v > -S.d / 2 - 1 && v < S.d / 2 + S.lot + 0.5; });
+    world.putUp(box, [...mid, reach(S) + 1], (px, pz) => { const dx = px - x, dz = pz - z, u = dx * side[0] + dz * side[1], v = dx * face[0] + dz * face[1]; return Math.abs(u) < S.w / 2 + 1 && v > -S.d / 2 - 1 && v < S.d / 2 + S.lot + 1.2; });   // (a trunk just past the lot would stand in it)
     const office = kind === 'inn' ? 0 : -S.w / 2 + 1.6, door = at(office, 0), stand = at(office, 1.6);
     MOTELS.push({ name, kind, price: ROOM_PRICE[kind], x: stand[0], z: stand[1], door, office, face, side, w: S.w, d: S.d, h: S.h, lot: S.lot, at, bed: at(-3, S.lot - 1), box });
   };
@@ -148,7 +153,7 @@ export function layMotels(herds = []) {
       const [ax, az, bx, bz] = p.pts.slice(k, k + 4), len = Math.hypot(bx - ax, bz - az) || 1;
       for (; gone < len; gone += 12) for (const s of [1, -1]) {
         const nx = s * (bz - az) / len, nz = -s * (bx - ax) / len, face = Math.abs(nx) > Math.abs(nz) ? [-Math.sign(nx), 0] : [0, -Math.sign(nz)];
-        spots.push({ px: ax + (bx - ax) * gone / len, pz: az + (bz - az) * gone / len, nx, nz, half: p.half, face });
+        spots.push({ px: ax + (bx - ax) * gone / len, pz: az + (bz - az) * gone / len, nx, nz, half: world.halfAt(p, k), face });
       }
       gone -= len;
     }

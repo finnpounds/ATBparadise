@@ -1,17 +1,20 @@
 // A town's street as drawn: shop fronts, windows, awnings and painted names on the buildings that ask for them, and lamps with lights
-// strung over the road (Wheelhouse Island; Finn, 2026-12-22: "an absolute bike utopia. Like a little downtown city").
+// strung over the road (Wrenchberg; Finn, 2026-12-22: "an absolute bike utopia. Like a little downtown city").
 // Looks only: the walls themselves are main.js's, and nothing here is solid.
 //
 // A building's `front` is { sign?, awning? (a colour), house? (a door and windows, no shop window), clock? (faces up its walls) }.
 // `places.lamps` is a list of [x, z, x2, z2]: two lamps facing each other over a road, with bulbs hung between them.
 import * as THREE from 'three';
 import { bakeFlat } from './partMesh.js';
+import { works } from './machines.js';
 
+const OWN = { 'Drop Bar Brewing': 'brewery', 'Wrenchberg Ironworks': 'ironworks', 'High Gear Farm': 'weed-farm' };
 const FRAME = 0xf0ebdf, CREAM = 0xf3ead6, WOOD = 0x6b4a32, IRON = 0x2e3a3a, GLASS = 0x5f7f90, FLOWERS = [0xd9604c, 0xe8b64a, 0xf2efe6, 0xb36aa8];
 const flat = color => new THREE.MeshLambertMaterial({ color, flatShading: true });
 
 export function buildTown({ BUILDINGS, STORE, POST, LAMPS, height, nearestPath }) {
-  const things = new THREE.Group(), lit = new THREE.Group(), out = new THREE.Group(), signs = [];
+  const things = new THREE.Group(), town = new THREE.Group(), out = new THREE.Group(), signs = [], own = [], hands = [];   // own: the lit windows of what can be stopped (machines.js), dark while it is
+  let lit = town;
   const box = (to, w, h, d, color, x, y, z) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), flat(color));
     m.position.set(x, y, z);
@@ -33,6 +36,9 @@ export function buildTown({ BUILDINGS, STORE, POST, LAMPS, height, nearestPath }
   for (const q of [STORE, POST]) if (q) sides(q.box, height(q.x, q.z), q.face, [1.6]);
   BUILDINGS.forEach((b, n) => {
     if (!b.front) return;
+    const id = OWN[b.front.sign] ?? (b.front.clock ? 'town-clock' : null);
+    lit = town;
+    if (id) { lit = new THREE.Group(); own.push([id, lit]); }
     // The front is the side toward the nearest path, as a porch's is (main.js). u runs along it, v out from the wall.
     const f = b.front, y = height(b.x, b.z), [, p, i] = nearestPath(b.x, b.z), dx = p.pts[i] - b.x, dz = p.pts[i + 1] - b.z;
     const alongX = Math.abs(dz) / b.d > Math.abs(dx) / b.w, s = Math.sign(alongX ? dz : dx) || 1, W = alongX ? b.w : b.d, deep = (alongX ? b.d : b.w) / 2;
@@ -70,13 +76,15 @@ export function buildTown({ BUILDINGS, STORE, POST, LAMPS, height, nearestPath }
     if (f.clock) for (const [ox, oz, turn] of [[b.w / 2 + 0.06, 0, Math.PI / 2], [-b.w / 2 - 0.06, 0, Math.PI / 2], [0, b.d / 2 + 0.06, 0], [0, -b.d / 2 - 0.06, 0]]) {
       const face = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.12, 20).rotateX(Math.PI / 2), flat(0xf7efd8));
       face.position.set(b.x + ox, y + b.h - 2.2, b.z + oz); face.rotation.y = turn; lit.add(face);
-      const sx = Math.sign(ox), sz = Math.sign(oz);                       // ten past ten, as every clock in a shop window
-      for (const [len, lean] of [[0.8, 1.05], [1.15, -1.05]]) {
-        const h = box(things, 0.12, len, 0.12, IRON, b.x + ox + sx * 0.08 + (oz ? Math.sin(-lean) * len / 2 : 0), y + b.h - 2.2 + Math.cos(lean) * len / 2, b.z + oz + sz * 0.08 + (ox ? Math.sin(-lean) * len / 2 : 0));
-        if (oz) h.rotation.z = lean; else h.rotation.x = -lean;
+      for (const [len, wide, slow] of [[0.8, 0.14, 12], [1.2, 0.1, 1]]) {      // the hour hand and the minute hand, each turned about the middle of the face
+        const pin = new THREE.Group(), h = box(pin, wide, len, 0.05, IRON, 0, len / 2 - 0.1, 0);
+        pin.position.set(b.x + ox * (1 + 0.1 / Math.abs(ox || oz)), y + b.h - 2.2, b.z + oz * (1 + 0.1 / Math.abs(ox || oz)));
+        pin.rotation.y = ox ? Math.sign(ox) * Math.PI / 2 : oz < 0 ? Math.PI : 0;
+        h.castShadow = false; out.add(pin); hands.push([pin, slow]);
       }
     }
   });
+  lit = town;
   for (const [x1, z1, x2, z2] of LAMPS) {
     const y1 = height(x1, z1), y2 = height(x2, z2), TALL = 4.6;
     for (const [x, z, y] of [[x1, z1, y1], [x2, z2, y2]]) {
@@ -93,7 +101,7 @@ export function buildTown({ BUILDINGS, STORE, POST, LAMPS, height, nearestPath }
       if (k) box(lit, 0.13, 0.17, 0.13, 0xffe2a0, a.x, a.y - 0.1, a.z);
     }
   }
-  bakeFlat(things); bakeFlat(lit);
+  bakeFlat(things); bakeFlat(town); for (const [, g] of own) bakeFlat(g);
   // The names, painted on one sheet.
   if (signs.length) {
     const ROW = 64, c = document.createElement('canvas'), n = signs.length;
@@ -116,10 +124,17 @@ export function buildTown({ BUILDINGS, STORE, POST, LAMPS, height, nearestPath }
     map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
     out.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map })));
   }
-  out.add(things, lit);
+  out.add(things, town, ...own.map(([, g]) => g));
   things.traverse(o => { o.receiveShadow = true; });
-  const glow = lit.children[0]?.material;
-  if (glow) { glow.emissive.set(0xffb55a); glow.emissiveIntensity = 0; lit.children[0].castShadow = false; }
-  // Windows, lamps and bulbs come on as it gets dark (night 0 to 1).
-  return { mesh: out, light(night) { if (glow) glow.emissiveIntensity = Math.min(1, Math.max(0, (night - 0.25) / 0.35)) * 0.85; } };
+  const glows = [[null, town], ...own].map(([id, g]) => [id, g.children[0]]).filter(([, m]) => m);
+  for (const [, m] of glows) { m.material.emissive.set(0xffb55a); m.material.emissiveIntensity = 0; m.castShadow = false; }
+  let told = null;
+  // Windows, lamps and bulbs come on as it gets dark (night 0 to 1), but for those of a place that has stopped. The clock tells the
+  // hour of the day; stopped, it says ten past ten, as every clock in a shop window.
+  return { mesh: out, light(night, hour = 10.17) {
+    const k = Math.min(1, Math.max(0, (night - 0.25) / 0.35)) * 0.85;
+    for (const [id, m] of glows) m.material.emissiveIntensity = id && !works(id) ? 0 : k;
+    const t = works('town-clock') ? Math.floor(hour * 60) : 610;
+    if (t !== told) { told = t; for (const [pin, slow] of hands) pin.rotation.z = -(t / 60 / slow) * Math.PI * 2; }
+  } };
 }
