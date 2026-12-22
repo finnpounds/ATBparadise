@@ -537,7 +537,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     return head(story ? `Story · ${story.n < 0 ? story.chapter : STORY.slice(0, story.n + 1).filter(q => q.chapter).at(-1)?.chapter}` : 'Story · done')
       + (story ? li(story.goal + story.progress, `${story.who ? story.who + ': ' : ''}“${told}”`, null) : li('The story is done', 'Alleycats and the people who want bikes are still out there.', true))
       + (done.length ? li(`Chapters done: ${done.length}`, done.join(' · '), true) : '')
-      + orderBook(state).map(o => li(o.name, o.done ? `${o.on} · “${o.page}”` : 'Still to do', o.done || null)).join('')
+      + orderBook(state).map(o => li(o.name, o.done ? [o.on, o.page && `“${o.page}”`].filter(Boolean).join(' · ') : 'Still to do', o.done || null)).join('')
       + (() => {                              // the passport (locals.js): a row a page
         const T = passportTotal(state);
         return head(`Passport · ${T.got}/${T.of} stamps`) + li('Talk to the locals on every island', `Each has three things to send you to, then a stamp. Do ${LOCAL_ACTS} different things on an island for its own stamp (${Math.min(LOCAL_ACTS, actsHere(state).length)} here so far). The pause menu opens the passport itself.`, null)

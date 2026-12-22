@@ -1284,13 +1284,17 @@ function smallThing(q) {
 }
 const murphHere = (x, z) => { const m = repairs.murph(state); return m && Math.hypot(m.at[0] - x, m.at[1] - z) < 4 ? m : null; };
 function hearMurph() {
-  const m = repairs.murph(state), says = repairs.murphSays(state);
-  if (says) { answer('Murph', state.work.heard > 1 ? 'Has another theory' : 'Has a theory', `“${says}”`, 14, { x: m.at[0], z: m.at[1] }); sound.coin(); save(); }
+  const m = repairs.murph(state), says = repairs.murphSays(state), tract = repairs.orderBook(state).find(o => o.id === m?.id)?.tract;
+  if (says) { answer('Murph', `Pamphlet: ${tract.title}`, `“${says}”`, 14, { x: m.at[0], z: m.at[1] }); sound.coin(); save(); }
 }
-// The order wall in the shed: all eight, and the page of the logbook that came with each one done.
+// The order wall in the shed: every order, with the logbook's page and Murph's pamphlet once you have them.
 function orderWall() {
-  activities.menu('The order wall', repairs.orderBook(state).map(o => ({ label: `${o.done ? '✓' : '·'} ${o.n}. ${o.name}`, note: o.done ? `Working: ${o.on}` : 'Still to do, whenever you like',
-    go() { if (o.done) answer('From the logbook', `“${o.page}”`, o.name, 12, null, true); } })));
+  activities.menu('The order wall', repairs.orderBook(state).map(o => ({ label: `${o.done ? '✓' : '·'} ${o.n}. ${o.name}`, note: [o.wall && `“${o.wall}”`, o.done ? `Working: ${o.on}` : 'Whenever you like', o.page && '📄', o.tract && '📢'].filter(Boolean).join(' · '),
+    go() {
+      if (o.page) answer('From the logbook', o.name, `“${o.page}”`, 12, null, true);
+      if (o.tract) (o.page ? speak : answer)('Murph’s pamphlet', o.tract.title, `“${o.tract.text}”`, 14, null, true);
+      if (!o.page && !o.tract) answer('The order wall', o.name, o.wall ? `“${o.wall}”` : o.on, 7, null, true);
+    } })));
 }
 // The trail work to hand, if stopped or nearly by a job not yet done (and not busy off the bike).
 const trailJob = (x = bike.x, z = bike.z, onFoot = false) => (onFoot || Math.hypot(bike.vx, bike.vz) < 3 && !activities.busy()) ? jobHere(state, x, z) : null;
@@ -2413,7 +2417,7 @@ function parkPose(p) {
 }
 const swimHoles = createSwimHoles({ scene });   // the rope swings by the water, and the splashes (swimMesh.js)
 window.swimHoles = swimHoles;   // for poking at from the browser console
-const activities = createActivities({ talked, sat: (x, z) => storyEvents(repairs.sat(state, x, z)), dares: { flew: (...a) => dares.flew(...a), rest: (...a) => dares.rest(...a), touched: (...a) => dares.touched(...a), at: id => { const d = dares.list.find(q => q.id === id); return d && dares.open(d) && asks(d); },
+const activities = createActivities({ talked, chat: name => repairs.chat(state, name), sat: (x, z) => storyEvents(repairs.sat(state, x, z)), dares: { flew: (...a) => dares.flew(...a), rest: (...a) => dares.rest(...a), touched: (...a) => dares.touched(...a), at: id => { const d = dares.list.find(q => q.id === id); return d && dares.open(d) && asks(d); },
     target: (x, z) => dares.list.some(d => d.kind === 'hit' && Math.hypot(d.x - x, d.z - z) < 90) }, riderLook: r => personLook(someone(ROSTER.indexOf(r) + 1)), scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, drawBike: dt => poseBike(bikeMesh, bike, false, dt), award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), openShed: () => openParts('garage', true), phone: () => phone(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z), fell: (t, away, done) => fellTreeMesh(t, away, done), water: swimHoles, sky: () => flying.sky });
 window.activities = activities;   // the same
 // Boats (boating.js, boats.js): the canoes by the water, the Oru carried on the bike, the sailboats; afloat, a frame of its own.
@@ -2970,7 +2974,14 @@ function storyEvents(list) {
     else if (e.kind === 'left') continue;
     else if (e.kind === 'say' && /^First ride/.test(e.chapter)) lesson(e);
     else if (e.kind === 'say') (e.now ? answer : speak)(e.who || e.chapter || 'Story', e.chapter && e.who ? `${e.chapter}: ${e.goal}` : e.goal, e.who && !/^[“]/.test(e.text) ? `“${e.text}”` : e.text, 11);
-    else if (e.kind === 'page') markMended(state, e.order), speak(`Page ${e.n} of the logbook`, e.text, `Working again: ${e.on}`, 10, null, true);
+    else if (e.kind === 'page') {
+      if (e.book) markCame(state, e.book); else markMended(state, e.order);
+      if (e.text) speak(`Page ${e.n} of the logbook`, e.text, `Working again: ${e.on}`, 10, null, true); else speak(e.order, 'Working again', e.on, 7);
+    }
+    else if (e.kind === 'leaf') { markCame(state, 'Found a page.'); answer('A page of the logbook', e.order, `“${e.text}”`, 14, null, true); }
+    else if (e.kind === 'paper') answer(e.head, e.goal, e.text, 14, null, true);
+    else if (e.kind === 'notice') toast(e.text, 6);
+    else if (e.kind === 'scene') continue;                 // a moment for the cutscenes to show; nothing to say here
     else if (e.kind === 'find') found(e.name, e.note);
     else if (e.kind === 'refit') refit();
     else if (e.kind === 'reveal') fog.reveal(e.x, e.z, e.r);
@@ -4309,6 +4320,7 @@ function openParts(tab, atHome) {
     state.jobsDone.push(...here.map(q => q.key));
     earn(pay, `Delivered ${here.length === 1 ? 'a parcel' : here.length + ' parcels'} to ${world.WORKSHOPS[at].name}.`);
   }
+  if (tab === 'shop' && at >= 0 && repairs.on(state)) { const who = repairs.CHAPTER.counters?.[at]; state.work.counter = who ? { shop: at, text: repairs.chat(state, who, true) } : null; }   // what the shopkeeper says this time (shopkeep.js hello)
   const home = atHome ?? (me ? nearGarage(8, me.x, me.z) : nearGarage(8));                  // at your garage (or walked up to its workbench): its tab, and the wheel builder
   workshop.open(at >= 0 ? world.WORKSHOPS[at].name : home ? world.GARAGE.name : 'Trailside', at, tab, home, home ? null : pausedStill());
 }
@@ -4567,6 +4579,8 @@ function talk(p) {
   if (asks) return storyEvents(askSide(state, asks, padSeen, touch.active));
   const news = repairs.remark(state, p);
   if (news) { save(); return say(p.name, `“${news}”`); }
+  const line = !(p.role === 'lost' && state.pete === 'carried') && repairs.chat(state, p.name, p.role !== 'visitor');   // the story's small talk, turn about with their own business
+  if (line) { save(); return say(p.name, `“${line}”`); }
   if (p.role === 'visitor') return say(p.name, p.line);
   if (p.role === 'local') {
     const a = p.area, r = talkLocal(state, a);

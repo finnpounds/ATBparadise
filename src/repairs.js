@@ -10,12 +10,18 @@
 // An order: { id, name, say, goal(s, p), where(s, p), spots(s, p), done(s, p), frame?(s, p, at), last?, pay, on, page, theory, then?(s, ev) }
 //   p is the order's own part of the save. spots are what can be done now: { id, x, z, r?, label, say?, job?, stand?, need?, do(s, p, ev) };
 //   job is a trail job's shape (activities.js startWork: tool, strokes, doing). ev is the list of things for main.js to show.
+//   leaf { where(), label }: the logbook's page is tucked into the mended thing, to be found (without one it comes with the job done). wall: the
+//   card on the order wall. pamphlet: the title of Murph's theory. book: the day book's sentence. extra: not one the chapter waits for, and not
+//   heard of till ready(s).
+// A chapter's other words: lines (ringhamlines.js; smalltalk.js picks), pairs [{ id, at(s), who, says }] overheard once a day by whoever is near,
+// and finds [{ id, ok(s), where(), label, job?, stand?, near?, do(s, ev) }], things to come across that nobody lists (near: said once, close by).
 import * as world from './world.js';
 import { MAP_ID } from './maps.js';
 import { FIRST_DAY } from './firstday.js';
 import { PEOPLE } from './people.js';
 import { anglers } from './fishing.js';
 import { sunHour } from './climate.js';
+import { pick } from './smalltalk.js';
 
 export const PLACES = world.REPAIRS ?? null;
 export const CHAPTER = PLACES && MAP_ID === FIRST_DAY.map ? FIRST_DAY : null;
@@ -33,15 +39,17 @@ export const fixed = (s, id) => !on(s) || s.work.done.includes(id) || !ORDERS.so
 export const liftStopped = (s, l) => l.name === CHAPTER?.lift && !fixed(s, 'lift') && partOf(s, 'lift').step !== 3;
 export const partOf = (s, id) => (s.work.part[id] ??= {});
 export const over = s => on(s) && s.work.end >= CHAPTER.after.length;
-const rest = s => ORDERS.filter(o => !o.last && !s.work.done.includes(o.id));
-const open = s => s.work.met ? ORDERS.filter(o => !s.work.done.includes(o.id) && (!o.last || !rest(s).length)) : [];
+const heardOf = (s, o) => !o.extra || !!o.ready?.(s) || s.work.done.includes(o.id);
+const rest = s => ORDERS.filter(o => !o.last && !o.extra && !s.work.done.includes(o.id));
+const open = s => s.work.met ? ORDERS.filter(o => !s.work.done.includes(o.id) && heardOf(s, o) && (!o.last || !rest(s).length)) : [];
+const main = s => open(s).filter(o => !o.extra);
 export const isOpen = (s, id) => on(s) && open(s).some(o => o.id === id);
 
 // The step the objective line is on, in the shape story.js current() gives. null once the chapter is over.
 function step(s, at) {
   const w = s.work, C = CHAPTER;
   if (!w.met) return { ...C.meet, key: 'meet' };
-  const o = open(s)[0];
+  const o = main(s)[0];
   if (o) { const p = partOf(s, o.id); return { key: o.id, who: o.who ?? C.who, chapter: `Work order: ${o.name}`, goal: o.goal(s, p, at), say: o.say, where: () => o.where(s, p, at) }; }
   const e = C.after[w.end];
   return e ? { ...e, key: e.id } : null;
@@ -53,20 +61,21 @@ export function current(s, at) {
 // The orders still open besides the one on the objective line, for the map's Missions tab.
 export function missions(s) {
   if (!on(s)) return [];
-  return open(s).slice(1).map(o => { const p = partOf(s, o.id); return { id: `work:${o.id}`, group: 'Work orders', title: o.goal(s, p), note: `${o.name} · any order you like`, at: o.where(s, p) }; });
+  return open(s).filter(o => o !== main(s)[0]).map(o => { const p = partOf(s, o.id); return { id: `work:${o.id}`, group: 'Work orders', title: o.goal(s, p), note: `${o.name} · any order you like`, at: o.where(s, p) }; });
 }
 // The order book, for the shed's wall, the Book tab and any other screen: one entry an order. state is 'shut' (waits for the others), 'open'
 // or 'done'; count [done, of] where it comes in parts; at where it is now; opened who it let move: { who, order, came: [x, z, yaw] | null, ask, asked: null | 'on' | 'done' }.
-export const orderBook = s => !on(s) ? [] : ORDERS.map((o, i) => {
+export const orderBook = s => !on(s) ? [] : ORDERS.filter(o => heardOf(s, o)).map((o, i) => {
   const done = s.work.done.includes(o.id), p = s.work.part[o.id] ?? {}, m = MOVES.find(q => q.order === o.id);
-  return { n: i + 1, id: o.id, name: o.name, who: o.who ?? CHAPTER.who, done, state: done ? 'done' : isOpen(s, o.id) ? 'open' : 'shut', count: o.count?.(p) ?? null, at: o.where(s, p), on: o.on, page: o.page,
+  return { n: i + 1, id: o.id, name: o.name, who: o.who ?? CHAPTER.who, done, state: done ? 'done' : isOpen(s, o.id) ? 'open' : 'shut', count: o.count?.(p) ?? null, at: o.where(s, p), on: o.on, wall: o.wall ?? null, page: done && (!o.leaf || s.work.pages?.includes(o.id)) ? o.page : null,
+    tract: s.work.tracts?.includes(o.id) ? { title: o.pamphlet ?? o.name, text: o.theory } : null,
     opened: m ? { who: folk(m)?.name ?? m.new?.name ?? m.who, order: o.id, came: s.work.came?.[o.id] ?? null, ask: m.ask?.id ?? null, asked: s.side?.done?.includes(m.ask?.id) ? 'done' : s.side?.on?.[m.ask?.id] ? 'on' : null } : null };
 });
 
 function finish(s, o, ev) {
   s.work.done.push(o.id);
   s.caps += o.pay ?? 0;
-  ev.push({ kind: 'done', goal: `${o.name}`, pay: o.pay ?? 0 }, { kind: 'page', n: s.work.done.length, order: o.name, on: o.on, text: o.page });
+  ev.push({ kind: 'done', goal: `${o.name}`, pay: o.pay ?? 0 }, { kind: 'page', n: s.work.done.length, id: o.id, order: o.name, on: o.on, book: o.book, text: o.leaf ? null : o.page });
   (s.work.at ??= {})[o.id] = [s.odo ?? 0, s.day?.k ?? 0];
   o.then?.(s, ev);
   if (o.theory) s.work.murph = { id: o.id, at: murphSpot(o.where(s, partOf(s, o.id))) };
@@ -88,7 +97,8 @@ export function tick(s, at, pad, touch) {
     }
   } else check(s, ev, at);
   moves(s, at, ev);
-  const e = w.met && !open(s).length && CHAPTER.after[w.end];
+  about(s, at, ev);
+  const e = w.met && !main(s).length && CHAPTER.after[w.end];
   if (e && w.said === e.id && e.near && Math.hypot(e.near().x - at.x, e.near().z - at.z) < (e.reach ?? 4.5)) {
     s.caps += e.pay ?? 0;
     ev.push({ kind: 'done', goal: e.goal, pay: e.pay ?? 0 });
@@ -116,18 +126,44 @@ export function spotAt(s, x, z, more = 0) {
   let best = null, far = Infinity;
   const look = (q, by) => { const d = Math.hypot(q.x - x, q.z - z); if (d < (q.r ?? 3.6) + more && d < far) { far = d; best = { ...q, ...by }; } };
   for (const o of open(s)) for (const q of o.spots(s, partOf(s, o.id))) look(q, { order: o.id });
+  for (const f of findable(s)) look({ ...f, ...f.where() }, { find: f });
   for (const m of MOVES) { const q = askStep(s, m); if (q?.label) look({ ...q, ...q.where(s) }, { ask: m }); }
   return best;
 }
 // Done there (the strokes put in, if it wanted any): what happened, as events.
 export function act(s, q) {
   if (q.ask) return stepDone(s, q.ask);
+  if (q.find) { const got = []; q.find.do(s, got); return got; }
   const o = ORDERS.find(k => k.id === q.order), ev = [];
   if (!o || !isOpen(s, o.id)) return ev;
   const p = partOf(s, o.id);
   q.do(s, p, ev);
   if (o.done(s, p)) finish(s, o, ev);
   return ev;
+}
+
+// What is lying about to be found: the logbook's pages, each in the thing it is about once that works, and the chapter's own finds.
+const LEAVES = ORDERS.filter(o => o.leaf).map(o => ({ id: `leaf:${o.id}`, prop: 'page', r: 2.8, ...o.leaf, ok: s => s.work.done.includes(o.id) && !s.work.pages?.includes(o.id),
+  do(s, ev) { (s.work.pages ??= []).push(o.id); ev.push({ kind: 'leaf', id: o.id, n: s.work.pages.length, order: o.name, text: o.page }); } }));
+const FINDS = [...LEAVES, ...(CHAPTER?.finds ?? [])];
+const findable = s => FINDS.filter(f => f.ok(s));
+// What goes on round you: a find that makes itself heard, two people talking, and Murph off to somewhere with a theory still to tell.
+function about(s, at, ev) {
+  const w = s.work, k = s.day?.k ?? 0, by = (q, r) => q && Math.hypot(q.x - at.x, q.z - at.z) < r;
+  for (const f of CHAPTER.finds ?? []) if (f.near && !w.noticed?.includes(f.id) && f.ok(s) && by(f.where(), 7)) { (w.noticed ??= []).push(f.id); ev.push({ kind: 'notice', text: f.near }); }
+  for (const p of CHAPTER.pairs ?? []) if (w.overheard?.[p.id] !== k && by(p.at(s), 10)) { (w.overheard ??= {})[p.id] = k; ev.push({ kind: 'say', who: '', chapter: '', goal: p.who, text: p.says, now: true }); }
+  if (w.murph) return;
+  const o = ORDERS.find(q => q.theory && w.done.includes(q.id) && !w.tracts?.includes(q.id));
+  if (!o || !clearOf(at, o.where(s, partOf(s, o.id)).x, o.where(s, partOf(s, o.id)).z)) return;
+  const to = murphSpot(o.where(s, partOf(s, o.id)));
+  if (to) w.murph = { id: o.id, at: to }; else (w.tracts ??= []).push(o.id);
+}
+// What someone has to say for themselves (smalltalk.js), or null. often: they have other business to talk about as well.
+export function chat(s, name, often = false) {
+  const L = on(s) && CHAPTER.lines?.[name];
+  if (!L) return null;
+  const has = id => s.work.done.includes(id) ? 'done' : ORDERS.some(o => o.id === id) ? 'open' : null, h = s.settings?.daynight === false ? 12.5 : sunHour(s.clock ?? 12.5, s.year);
+  return pick(s, name, L, has, { h, wet: !!s.weather?.raining, day: s.day?.k ?? 0 }, { often, met: !MOVES.some(m => s.work.came?.[m.order] && (folk(m)?.name ?? m.who) === name) });
 }
 
 // Murph, who has a theory: by the last thing mended, till heard. Where: clear, level, dry ground 8 to 14 m off it.
@@ -143,9 +179,10 @@ export function murphSays(s) {
   const o = ORDERS.find(k => k.id === s.work.murph?.id);
   s.work.murph = null;
   if (!o) return null;
+  (s.work.tracts ??= []).push(o.id);
   s.caps++;
   s.work.heard = (s.work.heard ?? 0) + 1;
-  return o.theory;
+  return s.work.heard === 1 && CHAPTER.murph ? `${CHAPTER.murph} ${o.theory}` : o.theory;
 }
 
 // Has a side quest's `after` been reached? The chapter's own table turns the older story's steps into its orders.
@@ -245,10 +282,10 @@ export function sat(s, x, z) {
 // Talking to someone who has moved: the side quest they have not asked yet, or null (they talk as they always have).
 export const wants = (s, p) => on(s) && p.moved?.ask && !s.side?.on?.[p.moved.ask.id] && !s.side?.done?.includes(p.moved.ask.id) ? p.moved.ask.id : null;
 // The things a side quest wants fetched, lying where they are until they are: [{ prop, x, z }]; from the day whoever lost it arrives.
-export const props = s => !on(s) ? [] : MOVES.filter(m => m.ask?.steps && s.work.came?.[m.order] && !s.side?.done?.includes(m.ask.id)).flatMap(m => {
+export const props = s => !on(s) ? [] : findable(s).filter(f => f.prop).map(f => ({ prop: f.prop, id: f.id, ...f.where() })).concat(MOVES.filter(m => m.ask?.steps && s.work.came?.[m.order] && !s.side?.done?.includes(m.ask.id)).flatMap(m => {
   const k = s.work.part[`ask:${m.ask.id}`]?.step ?? 0, q = m.ask.steps[k];
-  return q?.prop ? [{ prop: q.prop, ...q.where(s) }] : [];
-});
+  return q?.prop ? [{ prop: q.prop, id: q.prop, ...q.where(s) }] : [];
+}));
 // What a good time leaves behind: the nice things stay ({ leaves, at }); rubbish is picked up like any other, and a spot left tidy pays a cap.
 export const leavings = s => !on(s) ? [] : MOVES.filter(m => s.work.came?.[m.order]).map(m => ({ id: m.order, leaves: m.leaves, at: s.work.came[m.order] }));
 export const rubbish = s => !on(s) ? [] : MOVES.filter(m => m.litter && s.work.left?.[m.order]).flatMap(m => {

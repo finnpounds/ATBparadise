@@ -11,6 +11,7 @@ import { gain, lose } from './spares.js';
 import { person } from './people.js';
 import { anglers } from './fishing.js';
 import { VIEWS } from './viewpoints.js';
+import { LINES, PAIRS } from './ringhamlines.js';
 
 // The names, in one place each: the town is the island's own name, less its “Island” (maps.js), and every little store on it is a depot of
 // some sort (Finn's joke; nobody in the game explains it).
@@ -28,6 +29,11 @@ export const THIEF = R?.phone && CATS.length ? near(CATS.filter(c => c.home != n
 export const BRIDGE = 'The Footbridge';
 const crossing = () => world.CROSSINGS.findIndex(c => c.name === BRIDGE);
 const lit = s => s.free || ['light', 'headlamp'].some(k => (s.build[k] ?? 'none') !== 'none');
+// The harbour's drawbridge, stuck half up: it has an order only on an island that has one ({ id: 'bascule', crank: { x, z, yaw }, dry?: [x, z, yaw] } in
+// places.drawbridges), and nobody lists it. The order is in a drawer in your shed (Finn, 2026-12-22: "things should like tell you that the work order for
+// the Little Harbor drawbridge is sitting in a drawer"), filed there by Wren, with her logbook's page under it.
+const BASCULE = (world.DRAWBRIDGE_SPOTS ?? []).find(q => q.id === 'bascule' && q.crank) ?? null;
+export const DRAWER = R && { x: world.GARAGE.shed.bench[0], z: world.GARAGE.shed.bench[1], yaw: Math.atan2(world.GARAGE.face[0], world.GARAGE.face[1]) };
 const J = (strokes, doing, tool = 'hammer') => ({ tool, strokes, doing, pay: 0 });
 // A new part, straight into My parts.
 function give(s, slot, id) {
@@ -44,8 +50,9 @@ const ORDERS = !R ? [] : [
     goal: () => 'Get the shed door open', where: () => at(R.shed),
     spots: (s, p) => [{ id: 'door', ...at(R.shed), label: 'work the shed door loose', job: J(6, 'Working the door loose'), stand: stand(R.shed), do: () => { p.open = true; } }],
     done: (s, p) => p.open, then: s => { (s.tools ??= {}).hammer = true; },
+    wall: `Transit Depot. Yours. Mind the step.`, book: `Got a shed. It has a kettle and a smell. Both fine.`, leaf: { where: () => at(R.shed), label: `look behind the shed door` },
     page: `Signal lamp again. Used my own light. Went for a swim after.`,
-    theory: `That door wasn't stuck. It was HELD. There's a tide chart on the inside of it. Why would a transit chief need a tide chart? She was moving the sea. Here, take a pamphlet.` },
+    pamphlet: 'WHO PINS A NOTE ON THE INSIDE', theory: `A note on the INSIDE of a door is a note for somebody who already has the key. She knew you were coming. I'm not saying you're in on it. I'm saying I've written your name down.` },
   { id: 'stand', name: 'The repair stand', pay: 3, on: 'Free fixes at the stand, for anyone',
     say: (pad, touch) => `The public stand fell over in a wind. I've been walking round it. Bolt it back up, then put something on your bike: ${B(pad, touch, 'tap Create', 'Parts, along the top', 'press I')} for your parts. If you've found nothing yet, look in the stand's tray. People leave things.`,
     goal: (s, p) => p.up ? 'Fit a part to your bike' : 'Bolt the repair stand back up', where: () => at(R.stand),
@@ -56,8 +63,9 @@ const ORDERS = !R ? [] : [
       ev.push({ kind: 'find', name: title(PARTS.pedals.find(q => q.id === TRAY)), note: 'Left in the tray. Old, straight, and yours: they are under Bike, This bike, with anything else you have found.' });
     } }],
     done: (s, p) => p.up && (s.free || Object.keys(p.was).some(k => typeof s.build[k] === 'string' && s.build[k] !== p.was[k] && s.build[k] !== 'none')),
-    page: `Stand came loose. Eight bolts, found seven. It holds on seven. Most things do.`,
-    theory: `Seven bolts. Did you count? Where's the EIGHTH? That's how it starts. One bolt. Then a lamp. Then a whole person.` },
+    wall: `Stand, yard. Bolts: some.`, leaf: { where: () => at(R.stand), label: `look under the stand's tray` },
+    page: `Stand's loose. Three bolts. Did two. The third can wait for somebody who wants to learn bolts.`,
+    pamphlet: 'TWO BOLTS OF THREE', theory: `Three holes. Two bolts, till you came along. A person who leaves one bolt out is coming back. Or is NEVER coming back. It's one of those. I've narrowed it down.` },
   { id: 'lamps', name: 'The path lamps', pay: 4, count: p => [(p.had ?? []).length, R.lamps.length], on: 'The lamps, and day and night',
     say: (pad, touch) => `The path lamps are out. Bulbs are fine, wiring's fine. It's the sensors: they come on for a bike light, and nobody's been past with one. Get yourself one: two on my Shop tab, bars or head, and ${B(pad, touch, 'Cross', 'tap', 'click')} it under Bike, Lights to put it on. Then ride past them. Slowly, if you can.`,
     goal: (s, p) => lit(s) ? `Ride past the path lamps with your light on (${(p.had ?? []).length}/${R.lamps.length})` : `Buy a light at ${coop.name} and fit it`,
@@ -68,8 +76,9 @@ const ORDERS = !R ? [] : [
       for (const q of left(R.lamps, p.had)) if (Math.hypot(q.x - from.x, q.z - from.z) < 8) { p.had.push(q.i); ev.push({ kind: 'lamp' }); }
     },
     done: (s, p) => (p.had ?? []).length >= R.lamps.length,
-    page: `Lamps wouldn't start for a ladder. Rode past with my light on and they came up one after another, like geese. Did it again to check. Did it again.`,
-    theory: `You see how they all face the path? They're not lamps. They're COUNTING. She knew exactly who came home at night, every one of us. Every night! Who does that?` },
+    wall: `Lamps, harbour. Dark since.`, leaf: { where: () => at(R.lamps.at(-1)), label: `look in the last lamp's switch box` },
+    page: `Lamps on at dusk. Dot says they're too bright for dominoes. Walt says he can finally see her cheating. Left them on.`,
+    pamphlet: 'THEY WERE NEVER BROKEN', theory: `The lamps go out the season she leaves. Lamps don't grieve. Somebody wanted it DARK. Who sees in the dark? Take your time.` },
   { id: 'signs', name: 'The trail signs', pay: 4, count: p => [(p.had ?? []).length, R.signs.length], on: 'Trail names, and a map with less fog on it',
     say: `Three signs are down, and nobody's been sure where they are since. They'll be lying about where they stood. Stand them up. While you're out there, look about: old riders hid parts all over this island and forgot where.`,
     goal: (s, p) => `Stand up the fallen trail signs (${(p.had ?? []).length}/${R.signs.length})`, where: (s, p, from) => next(R.signs, p.had, from) ?? at(R.signs[0]),
@@ -78,8 +87,9 @@ const ORDERS = !R ? [] : [
       ev.push({ kind: 'reveal', x: q.x, z: q.z, r: 170 }, { kind: 'tip', x: q.x, z: q.z, who: 'The sign', title: `By the ${q.name} sign` });
     } })),
     done: (s, p) => (p.had ?? []).length >= R.signs.length,
-    page: `Signs down after the wind. Put them back. Got lost on purpose on the way home.`,
-    theory: `The wind. THE WIND blew them down. All three? She turned them. I saw her turn one, once, to point the long way round. Now who gains from people going the long way round? They WANT you to think it's just the starting area. It's nice, I'll give it that. Suspiciously nice.` },
+    wall: `Signs, loop. Three down.`, leaf: { where: () => at(R.signs.at(-1)), label: `look at the back of the sign` },
+    page: `Put the signs up. Mo took one down to see if I was paying attention. I was having lunch.`,
+    pamphlet: 'ALL THREE POINT ONE WAY', theory: `Three signs down. All three fell pointing north-east. What's north-east? Wrenchberg. What's IN Wrenchberg? Her name. On the station. They want you to think this is just the starting area. It's nice, I'll give it that. Suspiciously nice.` },
   { id: 'bridge', name: 'The footbridge', pay: 5, count: p => [p.laid ?? 0, R.planks.length], on: 'The short cut over the water',
     say: `The footbridge has gone swimming. The planks are still about, in the shallows. You'll want to get off the bike, they're longer than they look. One at a time. It's warm in.`,
     goal: (s, p) => p.carry != null ? 'Carry the plank to the footbridge' : (p.got ?? []).length ? `Fetch the planks (${(p.laid ?? 0)}/${R.planks.length} laid)` : 'Fetch the planks out of the shallows',
@@ -88,8 +98,9 @@ const ORDERS = !R ? [] : [
       ? [lip(), lip(null, 1)].map((q, k) => ({ id: `lay${k}`, ...q, r: 4.5, foot: true, label: 'nail the plank down', job: J(5, 'Nailing the plank down'), stand: q.stand, do() { p.laid = (p.laid ?? 0) + 1; p.carry = null; } }))
       : left(R.planks, p.got).map(q => ({ id: `plank${q.i}`, i: q.i, ...at(q), foot: true, label: 'pick up the plank', do() { (p.got ??= []).push(q.i); p.carry = q.i; } })),
     done: (s, p) => (p.laid ?? 0) >= R.planks.length, then: (s, ev) => ev.push({ kind: 'mend', crossing: crossing() }),
-    page: `Bridge planks out. Carried them over one at a time. Water was warm. Nobody waiting on me.`,
-    theory: `That pond has no bottom. I've measured it with a rope and I ran out of rope. She went IN there, most afternoons. With a towel. Think about it.` },
+    wall: `Footbridge, pond. Planks: in pond.`, leaf: { where: () => lip(null, 1), label: `look under the last plank` },
+    page: `Fourteen planks. Counted them in. Counted them again from the far side with my feet in the water. Fourteen is the right number of planks.`,
+    pamphlet: 'FOURTEEN', theory: `Fourteen planks. Four-ten. Fourteen. Four, one, nought. One, four. I haven't finished this one, but it's BIG.` },
   LIFT && { id: 'lift', name: 'The little lift', pay: 5, on: `The ${LIFT.name}: the hill without the climb`,
     say: `The lift. One chair, then the next, that's all it's ever wanted to be. Throw the breaker at the bottom and see how far it gets.`,
     goal: (s, p) => [`Throw the breaker at the ${LIFT.name}`, 'Put the chain back on, at the top of the lift', 'Throw the breaker again, at the bottom', `Ride the ${LIFT.name} up`][p.step ?? 0],
@@ -99,8 +110,9 @@ const ORDERS = !R ? [] : [
       [{ id: 'chain', ...top, r: 6, label: 'put the chain back on its wheel', job: J(8, 'Working the chain on'), do(s, p, ev) { p.step = 2; ev.push({ kind: 'say', who: 'The lift', chapter: '', goal: 'The chain is on', text: 'Down at the bottom the breaker wants throwing again. There is a good way down.' }); } }],
       [{ id: 'again', ...foot, r: 6, label: 'throw the breaker again', do(s, p, ev) { p.step = 3; ev.push({ kind: 'clunk' }); } }], []][p.step ?? 0],
     done: (s, p, from) => p.step === 3 && !!from && Math.hypot(from.x - LIFT.to[0], from.z - LIFT.to[1]) < 16,
-    page: `Chain off at the top. Climbed up once, so nobody has to climb it twice.`,
-    theory: `I've watched that lift go up EMPTY. For years. Except once a week there was a sandwich on it. One sandwich, one chair. What's up there that eats sandwiches?` },
+    wall: `Lift, hill. Chain off.`, leaf: { where: () => top, label: `look in the breaker box` },
+    page: `Chain off again. Rode up the slow way to put it back. Forgot why I'd come. Sunset. Remembered at dark. Came down with one glove.`,
+    pamphlet: 'THE HILL IS SHRINKING', theory: `This hill used to be higher. I've a photograph. I've a memory of a photograph. Lifts take people up, people wear the top off. Boots, tyres, PICNICS. She's taking it down one sunset at a time.` },
   { id: 'phone', name: 'The phone box', pay: 4, on: 'The bike messenger, and parcels on the notice board',
     say: `The phone box has no handset. ${HUT ? `Whoever's at ${HUT.name} was the last to ring anybody, ask there.` : 'Ask about.'} It'll be with a cat. It's usually with a cat.`,
     goal: (s, p) => p.got ? 'Fit the handset in the phone box' : p.asked ? `Get the handset back from ${THIEF?.name ?? 'the cat'}` : `Ask at ${HUT?.name ?? coop.name} about the handset`,
@@ -109,8 +121,9 @@ const ORDERS = !R ? [] : [
       : p.asked && THIEF ? [{ id: 'cat', x: THIEF.x, z: THIEF.z, r: 5, label: `ask ${THIEF.name} for the handset`, do(s, p, ev) { p.got = true; ev.push({ kind: 'say', who: THIEF.name, chapter: '', goal: 'You have the handset', text: `${THIEF.name} looks at you for some time, gets up off it, and walks away as if that had been the plan.` }); } }]
       : [{ id: 'ask', ...keeper(HUT ?? coop), r: 5, label: 'ask about the handset', do(s, p, ev) { p.asked = true; if (!THIEF) p.got = true; ev.push({ kind: 'say', who: HUT?.name ?? coop.name, chapter: '', goal: `Ask ${THIEF?.name ?? 'the cat'}`, text: `“The handset? ${THIEF?.name ?? 'The cat'} has it, down by the co-op. Been sitting on it since spring. I think there was a call.”` }); } }],
     done: (s, p) => p.fitted, then: (s, ev) => ev.push({ kind: 'ring' }),
-    page: `Handset gone again. The cat wanted it more. When it came back I rang the box from the hut, to say good morning to it.`,
-    theory: `The cats have the handset. The cats have HAD the handset. Every morning it rang, and every morning a cat picked up. So who was giving her the orders?` },
+    wall: `Phone box. No handset. Ask around.`, leaf: { where: () => at(R.phone), label: `look in the coin tray` },
+    page: `Line's fine. Recorded the message. “Back by four.” Didn't say which four.`,
+    pamphlet: 'WHICH FOUR', theory: `“Back by four.” Every day, for years, on a tape. Four what? O'clock? Islands? CATS? There was a cat on the handset when I got here. I'm only reporting.` },
   { id: 'signal', name: 'The station signal', pay: 5, last: true, on: 'The train',
     say: `That's seven. There's only the signal left. The lamp in it is a bike light, always has been. It wants one that's been somewhere. You've got one.`,
     goal: s => lit(s) ? 'Put your bike light in the station signal' : 'Get a light for the station signal', where: s => lit(s) ? at(R.signal) : keeper(coop),
@@ -121,9 +134,26 @@ const ORDERS = !R ? [] : [
       ev.push({ kind: 'refit' }, { kind: 'say', who: 'The signal', chapter: '', goal: 'Green', text: `The first time in years. You can see it from the dock. You can see it from the co-op.` });
     } }] : [],
     done: (s, p) => p.green, then: (s, ev) => ev.push({ kind: 'train' }),
-    page: `Signal green. Hung my keys on the hook. Took my light. Lovely morning. Going for a ride.`,
-    theory: `It was red ON PURPOSE. She was keeping someone out. Or IN. And where's the old lamp? Gone! She took it with her! What does a person want with a light, unless she's going somewhere DARK?` },
+    wall: `Signal, station. Red.`, leaf: { where: () => at(R.signal), label: `look inside the lamp housing` },
+    page: `Took my light back. I'll need it. Signal's dark. Somebody will notice, sooner or later. That's rather the idea.`,
+    pamphlet: 'RED MEANS SOMETHING', theory: `Red for how long? Years. You don't leave a light red by accident. She was keeping someone OUT. Or in. Which side of a signal are we on? Exactly.` },
+  BASCULE && { id: 'bascule', name: 'The harbour drawbridge', pay: 5, extra: true, ready: s => !!s.work.drawer, on: 'The drawbridge, and the way out for boats', wall: 'Bascule, harbour. Crank. Oil?',
+    book: 'Freed the bridge. A boat went round the island.',
+    say: 'Bascule, harbour. Crank. Oil?',
+    goal: (s, p) => p.oiled ? 'Turn the drawbridge’s crank' : s.free || s.lube > 0 ? 'Oil the drawbridge’s crank' : `Get a bottle of chain oil at ${coop.name}, for the drawbridge’s crank`,
+    where: (s, p) => p.oiled || s.free || s.lube > 0 ? BASCULE.crank : keeper(coop),
+    spots: (s, p) => p.oiled ? [{ id: 'crank', ...BASCULE.crank, label: 'turn the crank', job: J(9, 'Turning the crank', 'hand'), do() { p.free = true; } }]
+      : s.free || s.lube > 0 ? [{ id: 'oil', ...BASCULE.crank, label: 'oil the crank', job: J(4, 'Oiling the crank', 'hand'), do() { p.oiled = true; if (!s.free) s.lube--; } }] : [],
+    done: (s, p) => p.free,
+    page: `Bascule sticks at half. Half is a good height to sit at. Leaving it. Don't tell Hal. (Hal knows.)`,
+    pamphlet: 'HALF', theory: `A bridge half up has decided nothing. That's a MESSAGE. The message is “half”. I'm working on the other half.` },
 ].filter(Boolean);
+const FINDS = !BASCULE ? [] : [{ id: 'drawer', ok: s => s.work.done.includes('shed') && !s.work.drawer, where: () => DRAWER, r: 3, label: 'try the drawer that sticks', job: J(4, 'Working the drawer open', 'hand'),
+  near: 'Something papery rattles in the workbench.',
+  do(s, ev) {
+    s.work.drawer = true;
+    ev.push({ kind: 'scene', id: 'drawer' }, { kind: 'paper', head: 'A work order, with a coffee ring on it', goal: 'Filed in a drawer', text: '“Bascule, harbour. Crank. Oil?” It is in the logbook’s handwriting. It was never put on the wall. You put it on the wall.' });
+  } }];
 
 // The bridge's ends: where you stand to nail, and which way you face. k: the far end; from: the nearer of the two.
 function lip(from, k = 0) {
@@ -192,6 +222,8 @@ const MOVES = !R ? [] : [
     ask: { id: 'luggage', goal: 'Find Juno’s suitcase', pay: 4,
       say: `Is this ${TOWN}? Good. I got on the wrong train and I'm so pleased. My suitcase got off before me, by the harbour somewhere. It's green. It knows where it's going better than I do.`,
       steps: [{ where: () => { const s = world.SIGHTS?.find(q => q.k === 'anchor') ?? coop; const q = beside(s.x, s.z, 2.5, 12); return q ? { x: q[0], z: q[1] } : { x: s.x, z: s.z }; }, label: 'pick up the green suitcase', prop: 'case' }, back('juno', 'give Juno the suitcase', `There you are. No, it's empty. I like to have the room. You never know what you'll want to bring back.`)] } },
+  BASCULE && { order: 'bascule', who: 'ines', new: person('ines') ? undefined : { name: 'Ines', look: [0x2d5a6b, 0x39424a, 0xb07a52, 0x8a8a88, 0xd9c7a0], line: 'Round the island and back before lunch.' },
+    spot: () => BASCULE.dry ?? beside(BASCULE.crank.x, BASCULE.crank.z, 3, 20), line: 'Ines took her boat round the island.' },
 ].filter(Boolean);
 
 // ---- Their hours ----
@@ -258,10 +290,14 @@ const SMALL = !R ? [] : [
     say: n => [DEPOT.lost, pick([`One flip-flop, a kettle lid, and a map of somewhere else.`, `A set of keys with a tag: “not Pete's”. They're Pete's.`, `There's a card in here for a lost cat. Under it, asleep, a cat.`], n)] },
 ].filter(Boolean);
 
+// Overheard, where their hours have brought two of them together.
+const together = { dominoes: s => s.work.now?.Walt?.id === 'dot' && s.work.now.Walt.at, bench: s => s.work.now?.mo?.id === 'dee' && !s.work.now.Dee && s.work.now.mo.at };
 export const FIRST_DAY = {
-  hours: HOURS, small: SMALL,
+  hours: HOURS, small: SMALL, finds: FINDS, lines: LINES, counters: { 0: 'Hal', [world.WORKSHOPS.findIndex(w => w.kind === 'shop')]: 'Dana' },
+  pairs: PAIRS.map(p => ({ ...p, at: s => { const q = together[p.id](s); return q && { x: q[0], z: q[1] }; } })),
   map: 'tutorial', name: 'First Day', who: 'Hal', orders: ORDERS, moves: MOVES, lift: LIFT?.name ?? null,
   letter: { who: 'A letter', chapter: '', goal: `Island Transit Authority, ${TOWN} office`, text: `“Dear trainee. You have the job. It comes with a shed. Bring a bike. Things have stopped, one at a time, and nobody minds, but it would be nice. Ask for Hal.” It isn't signed.` },
+  murph: `You fixed it. Do you know what you've done? No. Neither do I. Yet. Here.`,
   meet: { who: '', chapter: 'First Day', goal: `Take the letter to Hal at ${coop.name}`, where: () => keeper(coop), pay: 12,
     say: `Hal runs the co-op, and what's left of the Island Transit Authority, which is Hal.`,
     then: (s, ev) => ev.push({ kind: 'say', who: 'Hal', chapter: '', goal: 'You have a multitool', text: `Hal reads the letter twice. “Huh. That's my handwriting.” Here's a multitool. There are eight things want fixing, and the last is the station signal: it's been red since before I had a beard. No hurry. Do them how you like.` }) },

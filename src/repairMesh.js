@@ -199,7 +199,7 @@ export function createRepairMesh({ scene, state, litterMesh }) {
     if (handset) { handset.visible = ok('phone'); wire.visible = !handset.visible; }
     if (signal) { const c = ok('signal') || p('signal').green ? 0x39e07a : 0xff3322; eye.material.color.setHex(c); shine.material.color.setHex(c); }
     sync(kept, leavings(state).filter(q => q.leaves), q => q.id, leaving);
-    sync(lost, props(state), q => q.prop, q => { const g = group(PROPS[q.prop]); g.position.set(q.x, top(q.x, q.z), q.z); return g; });
+    sync(lost, props(state), q => q.id, q => { const g = group(PROPS[q.prop]); g.position.set(q.x, top(q.x, q.z), q.z); return g; });
     sync(bits, rubbish(state), q => q.id, litterMesh);
     const m = murph(state);
     him.visible = !!m;
@@ -208,7 +208,7 @@ export function createRepairMesh({ scene, state, litterMesh }) {
   return {
     // dark: 0 by day to 1 at night; walker: you on foot, or null.
     frame(t, dark, walker) {
-      const key = on(state) ? JSON.stringify([state.work.done, state.work.part, state.work.murph, state.work.came, state.work.left, state.work.tidy, state.side?.done]) : '-';
+      const key = on(state) ? JSON.stringify([state.work.done, state.work.part, state.work.murph, state.work.came, state.work.left, state.work.tidy, state.work.pages, state.work.drawer, state.side?.done]) : '-';
       if (key !== was) { was = key; dress(); }
       const had = on(state) ? partOf(state, 'lamps').had ?? [] : [], all = fixed(state, 'lamps');
       lamps.forEach(({ bulb, h, pool }, i) => {

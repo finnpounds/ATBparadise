@@ -61,7 +61,7 @@ export function kendamaDone(state) {
 }
 // Each dominoes table has its regular (TABLES in venues.js): Dot at the café.
 
-export function createActivities({ talked = () => {}, sat = () => {}, dares, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, openShed = () => {}, phone, mail, boatOffer, fell = () => false, water = null, drawBike = () => {}, sky }) {
+export function createActivities({ talked = () => {}, chat = () => null, sat = () => {}, dares, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, openShed = () => {}, phone, mail, boatOffer, fell = () => false, water = null, drawBike = () => {}, sky }) {
   // What can be in the hand (snacks.js): a beer, a smoke (a cigarette, a rollie, a joint or a bowl), a snack, a coffee to go.
   // Each has what is left of the open one (0 to 1) in its own place on the save.
   const HANDS = ['beer', 'smoke', 'snack', 'coffee'];
@@ -3270,6 +3270,8 @@ export function createActivities({ talked = () => {}, sat = () => {}, dares, rid
     import('./dominoTable.js').then(({ openTable }) => {
       if (mode !== m) return;                     // got up before it loaded
       m.table = openTable({ rival: at.rival, state, earn, toast, sound });
+      const line = chat?.(at.rival);
+      if (line) toast(`${at.rival}: “${line}”`, 7);
     }, () => { if (mode === m) { toast('The dominoes would not load.'); getOn(); } });
   }
   function dominoesFrame(dt, aim) {
