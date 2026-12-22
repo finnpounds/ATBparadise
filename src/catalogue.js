@@ -219,11 +219,11 @@ export const PARTS = {
     // pickers and prizes skip them, so no stash moved; shops, drops and the framebuilder's shelf have them. Geometry from Bike
     // Insights' model pages (seat tubes are its centre-to-top less 15 mm; neither head tube is listed, so each is set, as the
     // Appaloosa's is, so that with the site's stack the fork clears the widest tyre the site lists, with a little to spare: room()). Gus Boots Willsen (spelt so; 2019 on, numbers from the 2023 page): the 54, 650b, 2.8" tyres, lugged
-    // and fillet-brazed CrMo in fatter tubes than Rivendell's others, Dark Moss Green, rim brakes, 1 1/8" threadless steerer
+    // and fillet-brazed CrMo in fatter tubes than Rivendell's others, sold in Dark Moss Green and Dark Orange (the one drawn, from the photo Finn sent), rim brakes, 1 1/8" threadless steerer
     // (Bikerumor's review). Wolbis Slugstone (2024, lugged): "Susie W. Longbolts" on the left of the frame, "Wolbis Slugstone" on the
     // right; the 56, 700c, up to 2.5", bubble lugs and a cream head tube, Sergio Green (or Dark Gold), rim brakes, 1" threaded
     // (Bikepacking.com's news and rivbike.com). Its fork rake isn't listed: the Gus's 63 mm is taken.
-    { ...mtb, id: 'rivendell-gus-boots-willsen', late: true, brand: 'Rivendell', name: 'Gus Boots Willsen', year: 2019, size: '54 cm', color: 0x4f5e3a, wheel: '650b', fat: 1.1, stack: 0.616, reach: 0.445, seatTube: 0.525, seatAngle: 71.5, headAngle: 69, headTube: 0.22, chainstay: 0.54, bbDrop: 0.053, rake: 0.063 },
+    { ...mtb, id: 'rivendell-gus-boots-willsen', late: true, brand: 'Rivendell', name: 'Gus Boots Willsen', year: 2019, size: '54 cm', color: 0xb9481c, wheel: '650b', fat: 1.1, stack: 0.616, reach: 0.445, seatTube: 0.525, seatAngle: 71.5, headAngle: 69, headTube: 0.22, chainstay: 0.54, bbDrop: 0.053, rake: 0.063 },
     { ...mtb, id: 'rivendell-wolbis-slugstone', late: true, brand: 'Rivendell', name: 'Wolbis Slugstone (Susie W. Longbolts)', year: 2024, size: '56 cm', color: 0x2f6b4f, wheel: '700c', stack: 0.672, reach: 0.434, seatTube: 0.545, seatAngle: 71.5, headAngle: 69, headTube: 0.244, chainstay: 0.545, bbDrop: 0.075, rake: 0.063 },
     // Fat Tire Island's (2026-12-21): fat bikes and a pair of plus bikes. late, as above. Geometry from Bike Insights' mediums (the
     // 2021 Ice Cream Truck, 2020 Wednesday, 2022 Mukluk, 2020 Plus LWB and 2023 Prospector; seat tubes are its figure less 15 mm). The
@@ -419,7 +419,7 @@ export const PARTS = {
     { id: 'nitto-losco', brand: 'Nitto', name: 'Losco', type: 'sweep', width: 600, rise: 32, sweep: 84, back: 240, stem: 120 },
     { id: 'soma-osprey', brand: 'Soma', name: 'Osprey', type: 'sweep', width: 710, rise: 20, sweep: 40, back: 120, stem: 90 },
     { id: 'leker-leks-snackbar', brand: 'Genosack × Leker Leks', name: 'SnackBar', type: 'sweep', width: 760, rise: 25, sweep: 42, back: 140, stem: 80 },
-    { id: 'velo-orange-klunker', brand: 'Velo Orange', name: 'Klunker Bar', type: 'sweep', width: 680, rise: 75, sweep: 25, back: 90, stem: 80 },
+    { id: 'velo-orange-klunker', brand: 'Velo Orange', name: 'Klunker Bar', type: 'sweep', width: 680, rise: 76, sweep: 45, back: 130, stem: 80 },
     { id: 'tumbleweed-persuader', brand: 'Tumbleweed', name: 'Persuader', type: 'sweep', width: 800, rise: 20, sweep: 20, back: 75, stem: 60 },
     { id: 'ritchey-kyote', brand: 'Ritchey', name: 'Classic Kyote', type: 'sweep', width: 800, rise: 35, sweep: 27, back: 100, stem: 60 },
     { id: 'surly-moloko', brand: 'Surly', name: 'Moloko', type: 'sweep', shape: 'moloko', width: 730, rise: 0, sweep: 34, back: 130, stem: 80 },
