@@ -1240,6 +1240,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   'full' (the Crumbworks Chunk, from photos): every line in housing from the bars to the brake or derailleur, under the down tube and a
   chain stay in brazed tube guides, the front brake down the back of the fork blade; ferrules only at the ends. A frame's odd shape
   (step-through top tube, extra stays, swept fork, badge) is in partMesh.js's FRAMELOOK, drawn by bikeMesh.js.
+  Runs on the frame (Finn, 2026-12-22: "making sure that it takes the right path. And doesn't have any crazy sharp bends"; the bar end he likes, leave it): `flow` bends
+  housing through stations that each have a direction, `loop` is the rear derailleur's (out behind the dropout, round and forward into the barrel, from a stop
+  a hand from the axle). Rear brake housing passes the left of the seat tube and turns down behind it once; a top-pull front derailleur's stop is on the back of the seat
+  tube; a rear disc's line goes down the down tube and along the left chain stay, up into the caliper from in front (`below` in `discCaliper`, which says where its line goes in). `lay()`
+  also keeps housing out of the tubes. check.mjs builds 119 bikes and fails on a bend under 18 mm or a run through a tube (`userData.housed`).
   Every housing end has a ferrule; stops and guides are brazed on in frame paint; front cantis end at a headset hanger, rear
   ones at a hanger on the seat-stay bridge. Rear brakes stand square to the seat stays, front ones upright.
 - The drivetrain is six slots (crankset, front and rear derailleur, cassette, chain, shifters) and brakes
