@@ -2576,7 +2576,7 @@ function drawRiders(dt) {
     }
     if (down === 'at') {                                // off the bike at a venue: it stands where they left it, they walk about
       const a = r.at;
-      const [x, z] = a.walk, youFar = Math.hypot(you.x - x, you.z - z), t = offBike(a), held = activities.holding(r), S = d.me.userData.life;
+      const [x, z] = a.walk, youFar = Math.hypot(you.x - x, you.z - z), t = offBike(a), held = activities.holding(r), S = d.me.userData.life, aim = activities.shooting(r);
       leant(a, d.ride);
       const toYou = Math.atan2(you.x - x, you.z - z), going = S.speed > 0.5 || a.leaving, dancing = a.dance && partyNow && Math.hypot(x - a.stand[0], z - a.stand[1]) < 0.2;
       const yours = !going && !a.dance && youFar < 6 && (a.hub ? activities.eyeing(r) || !!held : a.face == null);
@@ -2587,7 +2587,7 @@ function drawRiders(dt) {
       if (r.gest) { act(d.me, r.gest, [you.x, 0, you.z]); r.gest = null; }
       if (held && doing(d.me) !== 'offer') act(d.me, 'offer', [you.x, 0, you.z]); else if (!held && doing(d.me) === 'offer') putAway(d.me);
       const showing = r.show && now < r.show.until ? r.show.sesh : held ?? r.sesh, lift = showing === r.sesh ? r.sesh?.lift ?? 0 : 0;
-      live(d.me, dt, { x, y: world.height(x, z), z, face: t < 1 ? a.heading : yours ? toYou : a.facing, look: t < 1 || going ? null : look, sesh: showing, lift: doing(d.me) ? 0 : lift,
+      live(d.me, dt, { x, y: world.height(x, z), z, face: t < 1 ? a.heading : aim ? Math.atan2(aim.at[0] - x, aim.at[2] - z) : yours ? toYou : a.facing, look: aim ? aim.at : t < 1 || going ? null : look, sesh: aim ? null : showing, lift: doing(d.me) ? 0 : lift, aim: aim?.draw,
         talk: talks(r.name), off: t < 1 ? { x: a.bike[0], z: a.bike[1], heading: a.heading, t } : null, beat: dancing ? now / 1000 * 116 / 60 : null, dance: i });
       if ((r.sesh?.hold === 'smoke' || r.sesh?.hold === 'joint') && youFar < 30) { d.me.updateMatrixWorld(true); smokers.push({ me: d.me, sesh: r.sesh, d: youFar }); }
       return;

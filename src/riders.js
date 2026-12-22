@@ -440,16 +440,16 @@ export function createRiders(rand = Math.random) {
       return;
     }
     if (a.off < 1) { a.off = Math.min(1, a.off + dt / 0.8); if (a.off === 1) a.walk = beside; return; }
-    const walkTo = ([tx, tz]) => {
+    const walkTo = ([tx, tz], near = 0.3) => {
       const dx = tx - a.walk[0], dz = tz - a.walk[1], d = Math.hypot(dx, dz);
-      if (d < 0.3) return true;
+      if (d < near) return true;
       if (a.joined && d > 40) { a.walk = [tx, tz]; return true; }   // you were put at the next tee: so are they
       a.walk = [a.walk[0] + dx / d * Math.min(d, pace * dt), a.walk[1] + dz / d * Math.min(d, pace * dt)];
       a.facing = Math.atan2(dx, dz);
       return false;
     };
     if (a.leaving) {
-      if (!a.mount && !walkTo(beside)) return;
+      if (!a.mount && !walkTo(beside, 0.03)) return;   // right up to it, or getting on starts with a jump
       a.mount = (a.mount ?? 0) + dt / 0.7;
       if (a.mount < 1) return;
       const [x, z] = a.bike;

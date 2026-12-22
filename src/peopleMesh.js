@@ -206,6 +206,7 @@ export function live(me, dt, want) {
   if (S.gest && (S.gest.t += dt) > S.gest.lasts) S.gest = null;
   me.position.set(S.x, S.y, S.z); me.rotation.set(0, S.yaw, 0);
   solve(me, dt, want);
+  shot(me, want.aim);
 }
 
 // ---- Posing: every bone's matrix, in the figure's own space (+z ahead, +x the left) ----
@@ -266,7 +267,7 @@ function solve(me, dt, want) {
     // ---- The arm: where the hand would go (T), eased there from wherever it is, then the elbow.
     a1.set(s * 0.19 * k, (SHOULDER - HIP) * k, 0).applyMatrix4(mats[CHEST]);
     let rate = 8, curl = 0.45, flat = 0, ex = s * 0.6, ey = -0.5, ez = -0.7;
-    const busy = !i && hold, rest = S.rest, mine = (want.hands ?? me.userData.arms)?.[i];
+    const busy = !i && hold, rest = S.rest, mine = (want.hands ?? (want.aim != null ? aimed(want.aim) : me.userData.arms))?.[i];
     if (mine) { T.set(...mine).multiplyScalar(k); curl = 0.95; flat = 0.6; }                             // held somewhere of their own (a rod, a tyre)
     else if (busy) { T.set(-0.21 * k, 0.12 * k, 0.25 * k).applyMatrix4(mats[CHEST]).lerp(a2.copy(lips).add(hold === 'smoke' || hold === 'joint' ? a4.set(-0.015, -0.03, 0.075) : a4.set(-0.03, -0.075, 0.085)), lift); rate = 14; curl = 0.9; flat = 0.5; ey -= lift; }
     else if (rest === 1 && !(S.go > 0.3)) { T.set(s * 0.17 * k, 0.05 * k, 0.05 * k).applyMatrix4(mats[HIPS]); ex = s; ey = -0.1; ez = -0.5; curl = 0.5; }          // hands on hips
@@ -319,6 +320,28 @@ function solve(me, dt, want) {
   const out = me.skeleton.boneMatrices;
   for (let i = 0; i < BONES; i++) mats[i].toArray(out, i * 16);
   me.skeleton.boneTexture.needsUpdate = true;
+}
+
+// Shooting a slingshot (a can match, activities.js): the fork held out at eye height in the left hand, the pouch drawn back to the cheek in
+// the right, draw 0 to 1. One slingshot does for everyone: there is one match at a time.
+const aimed = draw => [[-0.02 - 0.07 * draw, 1.5, 0.5 - 0.36 * draw], [0.03, 1.5, 0.6]];
+let fork = null;
+function shot(me, draw) {
+  if (draw == null) { if (fork?.parent === me) me.remove(fork); return; }
+  if (!fork) {
+    const wood = new THREE.MeshLambertMaterial({ color: 0x8a5a33 }), stick = (h, x, y, tip) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.011, h, 6), wood); m.position.set(x, y, 0); m.rotation.z = tip; fork.add(m); };
+    fork = new THREE.Group();
+    stick(0.13, 0, 0, 0); stick(0.1, 0.03, 0.105, -0.6); stick(0.1, -0.03, 0.105, 0.6);
+    fork.band = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)), new THREE.LineBasicMaterial({ color: 0xc9a36a }));
+    fork.band.frustumCulled = false;
+    fork.add(fork.band);
+  }
+  if (fork.parent !== me) me.add(fork);
+  const [r, l] = me.userData.life.hands, p = fork.band.geometry.attributes.position;
+  fork.position.set(l.x, l.y + 0.03, l.z + 0.05);
+  p.setXYZ(0, 0.058, 0.145, 0); p.setXYZ(2, -0.058, 0.145, 0);
+  if (draw > 0.02) p.setXYZ(1, r.x - l.x, r.y - l.y, r.z - l.z); else p.setXYZ(1, 0, 0.1, -0.05);     // let go: the band hangs
+  p.needsUpdate = true;
 }
 
 // ---- What is in the right hand (sesh.js: { hold, id, left }), dressed as the kind it is, and tipped to the lips ----
