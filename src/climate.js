@@ -92,6 +92,23 @@ export const CLIMATES = {
       { t: 9,  snow: 0, frozen: 0, mud: 0.1, leaves: 1, turn: 0, fresh: 0, fall: 0.03, showers: 1.5 },
       { t: 12, snow: 0, frozen: 0, mud: 0.1, leaves: 1, turn: 0, fresh: 0, fall: 0.03, showers: 1.5 },
     ] },
+  // Fat Tire Island (Finn, 2026-12-21: "a tropical island ... but it also gets winter ... in the winter, maybe like the sun takes a
+  // lower angle"): the palms are green all year, summer is hot, and from late November to early March the snow comes right down to
+  // the beach. The sea keeps everything from freezing over. The glacier in the middle keeps its snow (world.js capAt).
+  fattire: { name: 'the snowy tropics', lat: 46, aurora: [8.8, 9.6, 11.4, 12], bloom: null, life: t => t > 2 && t < 8 ? 4.3 : t,
+    odds: { clear: 0.34, fair: 0.42, high: 0.12, grey: 0.09, fog: 0.03 },
+    water: [9, 12, 17, 21, 24, 25, 23, 19, 14, 10, 7, 7],
+    keys: [
+      { t: 0,    snow: 0.6,  frozen: 0, mud: 0.2,  leaves: 1, turn: 0, fresh: 0, fall: 0.02, showers: 1.2 },
+      { t: 0.7,  snow: 0.1,  frozen: 0, mud: 0.3,  leaves: 1, turn: 0, fresh: 0, fall: 0.02, showers: 1.2 },
+      { t: 1.3,  snow: 0,    frozen: 0, mud: 0.15, leaves: 1, turn: 0, fresh: 0, fall: 0.02, showers: 1 },
+      { t: 2.5,  snow: 0,    frozen: 0, mud: 0,    leaves: 1, turn: 0, fresh: 0, fall: 0.02, showers: 0.7 },
+      { t: 7.8,  snow: 0,    frozen: 0, mud: 0.05, leaves: 1, turn: 0, fresh: 0, fall: 0.03, showers: 0.9 },
+      { t: 8.5,  snow: 0.15, frozen: 0, mud: 0.15, leaves: 1, turn: 0, fresh: 0, fall: 0.03, showers: 1.2 },
+      { t: 9.2,  snow: 0.8,  frozen: 0, mud: 0.05, leaves: 1, turn: 0, fresh: 0, fall: 0.02, showers: 1.4 },
+      { t: 10.5, snow: 1,    frozen: 0, mud: 0,    leaves: 1, turn: 0, fresh: 0, fall: 0.02, showers: 1.4 },
+      { t: 12,   snow: 0.6,  frozen: 0, mud: 0.2,  leaves: 1, turn: 0, fresh: 0, fall: 0.02, showers: 1.2 },
+    ] },
 };
 export const climateOf = id => CLIMATES[id] ?? NEW_ENGLAND;
 export const CLIMATE = climateOf(MAP_ID);

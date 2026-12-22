@@ -5,13 +5,21 @@
 // have nothing to say about it (check.mjs). full: a full build, the good stuff all over; the framebuilder sells only those.
 // Which shop can have it follows from its parts: the co-op and the bike shop by their own rule (economy.js KINDS), the
 // sheds that sell frames by the frame's year and their bent.
-import { PARTS, STOCK, normalise, unpack } from './catalogue.js';
+import { PARTS, STOCK, WIDE, normalise, unpack } from './catalogue.js';
 import { WORKSHOPS } from './world.js';
-import { KINDS, BENTS, bentOf, dice, restock, price } from './economy.js';
+import { WIDE_SHOPS, KINDS, BENTS, bentOf, dice, restock, price } from './economy.js';
 import { REAL, SHARED, strip, lightsOff, bikeName } from './garage.js';
 import { gain } from './spares.js';
 import { note } from './provenance.js';
 
+const WIDE_BLURB = {
+  'Beach 29+': 'Three-inch Knards on big wheels. Rolls the flats all day.',
+  'Dune 27.5+': 'Plus tyres and loop bars, with a bag in the frame.',
+  'Snow Pugsley': 'Nates and a big front rack. The old hand on the glacier.',
+  'Loop bar 29+': 'Long, steady and comfortable, whatever is underneath.',
+  'Glacier Mukluk': 'Light and quick for a fat bike, on Dillingers.',
+  'Ice Cream Truck': 'The fattest tyres that fit. Floats on anything.',
+};
 export const COMPLETES = [
   // Used, before 2000.
   { id: 'rockhopper', name: 'Weekday Rockhopper', blurb: 'The one everybody had, with the parts it came with.',
@@ -71,6 +79,8 @@ export const COMPLETES = [
     parts: { frame: 'crumbworks-chunk', tyres: 'ultradynamico-mars', rims: 'velocity-cliffhanger', hubs: 'chris-king-iso-disc-matte-mango', spokes: 'sapim-race-black', drivetrain: 'shimano-xt-m8000-2x', bars: 'crust-rons-ortho', stem: 'velo-orange-threadless', brakes: 'paul-klamper', rotors: 'hope-floating-183', levers: 'paul-love-lever', headset: 'chris-king-nothreadset', saddle: 'brooks-c17', pedals: 'mks-lambda', collar: 'paul-qr-seat-collar', grips: 'newbaums-yellow' } },
   { id: 'loglady', name: 'Log Lady, turquoise and King', full: true, blurb: 'King hubs, eeWings, Hope brakes. Climbs quietly, comes down fast.',
     parts: { frame: 'all-city-log-lady', tyres: 'maxxis-ardent', rims: 'stans-flow-mk3', hubs: 'chris-king-iso-disc-matte-turquoise', drivetrain: 'shimano-deore-m6100', cranks: 'cane-creek-eewings', bars: 'ritchey-kyote', stem: 'paul-boxcar-black', brakes: 'hope-tech-4-v4', levers: 'hope-tech-4-levers', rotors: 'hope-floating-183', headset: 'cane-creek-110', saddle: 'wtb-speed-v', pedals: 'crank-brothers-stamp', grips: 'esi-chunky-orange' } },
+  // Plus and fat bikes (catalogue.js WIDE): what every shop on Fat Tire Island sells, and nobody else.
+  ...Object.entries(WIDE).map(([name, parts]) => ({ id: `wide-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, name, wide: true, blurb: WIDE_BLURB[name], parts })),
 ];
 
 const partOf = (s, id) => PARTS[s].find(p => p.id === id);
@@ -88,13 +98,15 @@ const partsIn = build => REAL.filter(s => build[s] && build[s] !== 'none');
 const FULL = 1.1;
 export const FLOOR_BIKES = { coop: { n: 3, mark: 0.6 }, shop: { n: 4, mark: 1 }, frames: { n: 2, mark: 0.95 }, shed: { n: 1, mark: 0.75 } };
 const floorOf = shop => { const W = WORKSHOPS[shop]; return FLOOR_BIKES[W.kind ?? (W.sells.includes('frame') ? 'shed' : '')] ?? null; };
+const SOLD = COMPLETES.filter(c => !c.wide);
 export function stockOf(shop) {
   const W = WORKSHOPS[shop];
   if (!floorOf(shop)) return [];
-  if (W.kind === 'frames') return COMPLETES.filter(c => c.full && KINDS.frames.fits(partOf('frame', c.parts.frame)));
-  if (W.kind) return COMPLETES.filter(c => partsIn(BUILDS.get(c.id)).every(s => { const p = partOf(s, BUILDS.get(c.id)[s]); return KINDS[W.kind].fits(p) || (W.kind === 'shop' && STILL_MADE.includes(p.base ?? p.id)); }));
-  const bent = COMPLETES.filter(c => BENTS[bentOf(shop)].fits(partOf('frame', c.parts.frame)));
-  return bent.length ? bent : COMPLETES;
+  if (WIDE_SHOPS) return COMPLETES.filter(c => c.wide);
+  if (W.kind === 'frames') return SOLD.filter(c => c.full && KINDS.frames.fits(partOf('frame', c.parts.frame)));
+  if (W.kind) return SOLD.filter(c => partsIn(BUILDS.get(c.id)).every(s => { const p = partOf(s, BUILDS.get(c.id)[s]); return KINDS[W.kind].fits(p) || (W.kind === 'shop' && STILL_MADE.includes(p.base ?? p.id)); }));
+  const bent = SOLD.filter(c => BENTS[bentOf(shop)].fits(partOf('frame', c.parts.frame)));
+  return bent.length ? bent : SOLD;
 }
 
 // The bikes on a shop's floor, new each restock, none on a frame you already have (at home or on a bike): [{ key, id, name,

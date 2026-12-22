@@ -89,7 +89,7 @@ const SKY_SUN = { clear: 1, fair: 1, high: 0.8, grey: 0.3, fog: 0.2, rain: 0 };
 // How strong the sun makes thermals now, 0 to 1: hour of the day (12.5 with day and night off), the weather's sky.
 export const thermalSun = (hour, sky = 'fair') => smooth(8.5, 11.5, hour) * (1 - smooth(16, 18.5, hour)) * (SKY_SUN[sky] ?? 1);
 // How readily ground of a kind sets one off: bare rock and sand bake, towns and fields are good, woods poor, water none.
-const KICK = { rock: 1, slickrock: 1, beach: 0.9, road: 0.85, gravel: 0.8, sparse: 0.8, grass: 0.6, dirt: 0.5, marsh: 0.2, mud: 0.2, ice: 0.1, water: 0 };
+const KICK = { rock: 1, slickrock: 1, beach: 0.9, sand: 0.9, wetsand: 0.3, road: 0.85, gravel: 0.8, sparse: 0.8, grass: 0.6, dirt: 0.5, marsh: 0.2, mud: 0.2, ice: 0.1, water: 0 };
 // The thermals round a glider. ground(x, z): { height, surface, woods } there; r: a random source (check.mjs seeds one).
 export function createThermals(ground, half, r = Math.random) {
   const T = THERMALS, list = [], between = ([a, b]) => a + (b - a) * r();

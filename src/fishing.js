@@ -339,7 +339,7 @@ const PIECES = world.WATERS.map((w, i) => {
   const p = w.p; let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, cx = 0, cz = 0;
   for (let k = 0; k < p.length; k += 2) { x0 = Math.min(x0, p[k]); x1 = Math.max(x1, p[k]); z0 = Math.min(z0, p[k + 1]); z1 = Math.max(z1, p[k + 1]); cx += p[k]; cz += p[k + 1]; }
   const n = p.length / 2, a = area(p);
-  return { i, name: w.name || '', y: w.y, p, box: [x0, x1, z0, z1], cx: cx / n, cz: cz / n, area: a, width: 2 * a / perimeter(p) };
+  return { i, name: w.name || '', get y() { return w.y; }, p, box: [x0, x1, z0, z1], cx: cx / n, cz: cz / n, area: a, width: 2 * a / perimeter(p) };
 });
 // Each body: the pieces with one name (a nameless one on its own), its kind from its name and how wide it is.
 export const BODIES = [];
