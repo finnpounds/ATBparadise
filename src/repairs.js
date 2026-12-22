@@ -42,7 +42,7 @@ function step(s, at) {
   const w = s.work, C = CHAPTER;
   if (!w.met) return { ...C.meet, key: 'meet' };
   const o = open(s)[0];
-  if (o) { const p = partOf(s, o.id); return { key: o.id, who: o.who ?? C.who, chapter: `Work order ${ORDERS.indexOf(o) + 1} of ${ORDERS.length}: ${o.name}`, goal: o.goal(s, p, at), say: o.say, where: () => o.where(s, p, at) }; }
+  if (o) { const p = partOf(s, o.id); return { key: o.id, who: o.who ?? C.who, chapter: `Work order: ${o.name}`, goal: o.goal(s, p, at), say: o.say, where: () => o.where(s, p, at) }; }
   const e = C.after[w.end];
   return e ? { ...e, key: e.id } : null;
 }
