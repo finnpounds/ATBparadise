@@ -2644,7 +2644,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   one for each repair (the lift's when the breaker is thrown again), the 4:10 going by while Hal sweeps, the drawer under your workbench with the drawbridge's order in it, the Half Tide sailing out once that bridge opens (the game's own bridge and boat, put in place by `stageDraw` in drawbridges.js), and the last train with everyone out to wave. An order's id in `SCENES` plays by
   itself when that order is done; anything else pushes `{ kind: 'scene', id }` as a story event. Looks only: nothing in the save waits on one, and the word, coins and toast that go with a repair come after it.
   Any key, pad button or tap skips, but not in the first 0.7 s, so the press that finishes a repair never does; that press does nothing else. `readPad` must return null, never `{}`, while one is on: empty controls break the bike's numbers.
-  On other islands only the 4:10 has one (`playable` in scenes.js says which play where): it goes by on Wrenchberg, and on The Big Ring it stops with its doors open (`TRAIN`, 19 s).
+  Seven more on Wrenchberg (the gondola, the mill, both bridges, the ironworks, the last metro line, the lighthouse, 9 to 14 s) and seven on The Big Ring (each piece carried up the clock tower starts its
+  own face, 7 s; the train over the trestle, the schooners through the Headlands Bridge, the clock); the other repairs have none, on purpose, as only the ones that change the island most do. An island's scenes are an object of their own in scenes.js, since chapters share ids (`lift`,
+  `light`), picked by map at the end of it. The 4:10 is on every island: it goes by, and on The Big Ring it stops with its doors open (`TRAIN`, 19 s). Look at a new one in clear weather and in fog, with its order really done (a stuck bridge won't be staged).
   None while riding with friends, and none in a game that never began the chapter. The words, shots and small jokes are Claude's. `cutscene.play('shed', null, true)` in the console shows one. check.mjs flies every camera. Seen headless; not seen or heard by Finn.
 - The story's second chapter, The Tech (Finn, 2026-12-22: "make the story playable, at least the first and second island"; "Deep, not crowded"): begins as you get off the train at Wrenchberg with chapter one done; Explore and older saves
   have none of it, and there everything works. `?test&map=wheelhouse&chapter=2` goes straight to it. Wendell has the board in the hardware store. Fifteen orders, any order you like, a few going up once one to three are done (`from`), the lighthouse
@@ -2687,6 +2689,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   ✕ or R2 records, L1 R1 zoom, d-pad focus and height, △ autofocus, □ lens. The green mark on the ring is where they are.
   A clip is not a video: it is where everything was, 30 times a second (about 100 kB), drawn again (`shoot`, `clipAt`), kept only until the card is closed. The picture goes through one more pass (bend of a fisheye, blur by depth, each camera's look) only while you hold a camera or watch a clip; the target is
   marked `isXRRenderTarget` so no material is compiled again, and its `internalFormat` must stay `RGBA8` or the picture is black. Nothing placed moved. Seen headless with keys; not felt by Finn, nor measured on a real GPU.
+- Smaller found cards (Finn, 2026-12-22: "item found notifications are too big, have a way to adjust their size on screen"): a find's card (`found()` in main.js, class `got`) is about half the size it was.
+  Settings › View and sound › Card size (`settings.cardSize`, 60 to 160%) scales it and the cards people speak on, which share the element (`--card` in index.html), with a sample beside the slider. Headless only.
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
   report numbers, and say what you could not feel or hear.
 

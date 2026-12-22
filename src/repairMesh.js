@@ -130,7 +130,7 @@ function recumbent() {
 
 export function createRepairMesh({ scene, state, litterMesh }) {
   const R = world.REPAIRS ?? {};
-  const show = { door: null, tick: null, lamps: null, signal: null, lift: null };      // what a cutscene has them do meanwhile (scenes.js); null: as they are
+  const show = { door: null, tick: null, lamps: null, signal: null, lift: null, clock: null };      // what a cutscene has them do meanwhile (scenes.js); null: as they are
   if (!CHAPTER) return { frame() {}, show };
   const all = [], lamps = [], signs = [], planks = [];
   const put = (q, g, y = top(q.x, q.z)) => { g.position.set(q.x, y, q.z); g.rotation.y = q.yaw ?? 0; scene.add(g); all.push(g); return g; };
@@ -241,7 +241,10 @@ export function createRepairMesh({ scene, state, litterMesh }) {
   }
   const FOUR_TEN = 250, WRONG = [m => m + 4, m => m + 195 + 25 * Math.sin(m / 40), m => m * 0.94, m => FOUR_TEN - m];   // four minutes fast; odd; slow; backwards
   const tell = () => dials.forEach((d, i) => {
-    const m = (state.clock ?? 12.5) * 60, at = fixed(state, CHAPTER.clock) ? m : fixed(state, CHAPTER.faces[i]) ? WRONG[i](m) : FOUR_TEN;
+    const m = (state.clock ?? 12.5) * 60, right = fixed(state, CHAPTER.clock), wrong = fixed(state, CHAPTER.faces[i]) ? WRONG[i](m) : FOUR_TEN, c = show.clock;
+    let at = right ? m : wrong;
+    // A cutscene has them get there: { k: 0 to 1 }, all four from where they were; with a `face`, only that one, from ten past four.
+    if (c && (c.face ?? i) === i) { const from = c.face === undefined ? wrong : FOUR_TEN; at = from + (at - from) * c.k; }
     d.minute.rotation.z = -at / 60 * Math.PI * 2; d.hour.rotation.z = -at / 720 * Math.PI * 2;
   });
 
