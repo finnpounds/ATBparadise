@@ -938,7 +938,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   brim) and takes 15 minutes to dry. physics.js (`b.puddles`, `world.puddleAt`) adds drag `pud x (0.3 + 0.04 v²)` and takes up to a
   quarter of the grip: a full 4 m puddle costs about 3 km/h from 25. trailfx.js drapes each over the ground and throws water off both
   wheels; they mirror the sky (Finn, 2026-12-22: "water reflections in the puddles"; `puddle` in sky.js, one mesh and one material): its colours,
-  clouds, the sun's and moon's glint, tree crowns overhead where trees stand round, rings in the rain, the wet ground showing where you look down into them; the nearest within 22 m also mirrors the trees, banks and you (looks.js `nearestPool`, under the Pond reflections setting, never while a pond has its picture); sound.js splashes as in shallow water. Wet costs grip
+  clouds, the sun's and moon's glint, tree crowns overhead where trees stand round, rings in the rain, the wet ground showing where you look down into them; the nearest within 16 m also mirrors the trees, banks and you (looks.js `nearestPool`, under the Pond reflections setting, 0.8 to 1 ms a frame on the M3 while one shows); sound.js splashes as in shallow water. Wet costs grip
   on loose ground (knobby tyres keep more) and adds drag. `?rain` starts one. Paradise Valley's pump track is a timed lap (a segment with `lap: true`).
 - Frame sizes (Finn, 2026-12-18: "make them all large or medium"): every frame is its maker's medium or large; the catalogue header says
   where each upsized frame's numbers came from.

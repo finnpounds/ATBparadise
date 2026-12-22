@@ -30,12 +30,11 @@ export function rockShape() {
 // to be drawn every other frame, sliding back and forth as you rode, and to be wrong on all but the nearest water. What
 // is past the reach used to be drawn as well, unseen: leaving it out pays for a picture every frame.)
 // A puddle within POOL metres gets a small picture of its own, the nearest one only (Finn, 2026-12-22: "water reflections in the
-// puddles"): cropped to the piece of the view it takes up, things within POOL_REACH, and you and your bike as well. Not while a
-// pond has one, so there is never more than one a frame. The other puddles mirror the sky alone (`puddle` in sky.js).
+// puddles"): cropped to the piece of the view it takes up, things within POOL_REACH, and you and your bike as well. The other puddles mirror the sky alone (`puddle` in sky.js).
 // What makes it beautiful is the shore's outline, its colours, the sky and the ripples, so those are kept whole, and the
 // mirror saves on what ripples hide: near ground in 2 m squares instead of 1 m, tree trunks without their end caps (`plainer`).
 export const MIRROR = 3;
-const NEAR = 160, REACH = 220, WOODS = 340, SCALE = 1 / 3, MARGIN = 1.1, CLEAR = new THREE.Color(), POOL = 22, POOL_REACH = 80;
+const NEAR = 160, REACH = 220, WOODS = 340, SCALE = 1 / 3, MARGIN = 1.1, CLEAR = new THREE.Color(), POOL = 16, POOL_REACH = 80;
 export function reflections(renderer, scene, camera, sheets, waterMat, on, farLand, lights) {
   const gl = renderer.extensions, fine = gl.has('EXT_color_buffer_float') || gl.has('EXT_color_buffer_half_float');   // 8 bits band in the dark woods
   const size = new THREE.Vector2(), target = new THREE.WebGLRenderTarget(1, 1, { samples: 4, type: fine ? THREE.HalfFloatType : THREE.UnsignedByteType });
@@ -60,7 +59,7 @@ export function reflections(renderer, scene, camera, sheets, waterMat, on, farLa
   const U = Object.assign(waterMat.uniforms, { reflTex: { value: target.texture }, reflMat: { value: tm }, reflOn: { value: 0 } });
   waterMat.defines = { ...waterMat.defines, REFLECT: '' };
   waterMat.needsUpdate = true;
-  // Puddles: a small picture of its own for the nearest one (main.js hands them over with `puddles`), or none while a pond has one.
+  // Puddles: a small picture of its own for the nearest one (main.js hands them over with `puddles`).
   const poolTarget = new THREE.WebGLRenderTarget(640, 320, { samples: 4, type: target.texture.type }), poolMat = new THREE.Matrix4(), ball = new THREE.Sphere();
   const PU = { reflTex: { value: poolTarget.texture }, reflMat: { value: poolMat }, reflOn: { value: 0 }, reflAt: { value: new THREE.Vector3() } };
   let pools = null, shown = null, poolK = 0, poolAt = 0;
@@ -91,7 +90,7 @@ export function reflections(renderer, scene, camera, sheets, waterMat, on, farLa
       renderer.getDrawingBufferSize(size).multiplyScalar(SCALE).floor();
       if (target.width !== size.x || target.height !== size.y) target.setSize(size.x, size.y);
     }
-    const pool = pools && nearestPool(cam, !!best);
+    const pool = pools && nearestPool(cam);
     if (!best && !pool) return render(s, cam);
     // Everything is placed here, once, for both pictures: the first is handed only some of it, and what it leaves out (you, the
     // riders, whatever has just been put up) would else be drawn where it last was.
@@ -104,10 +103,10 @@ export function reflections(renderer, scene, camera, sheets, waterMat, on, farLa
   return { puddles: p => { pools = p; Object.assign(p.uniforms, PU); p.material.defines = { ...p.material.defines, REFLECT: '' }; p.material.needsUpdate = true; } };
 
   // The nearest puddle in view, and how much of its picture shows: it comes in as you near it and is let go before another takes over.
-  function nearestPool(cam, pond) {
+  function nearestPool(cam) {
     const now = performance.now(), dt = Math.min(0.1, (now - poolAt) / 1000); poolAt = now;
     let next = null, d0 = POOL;
-    if (!pond && pools.on()) for (const p of pools.list) {
+    if (pools.on()) for (const p of pools.list) {
       const dx = p.x - cam.position.x, dz = p.z - cam.position.z;
       if (Math.abs(dx) > POOL + 4 || Math.abs(dz) > POOL + 4) continue;
       const d = Math.max(0, Math.hypot(dx, dz) - p.a) * (p === shown ? 0.7 : 1);
