@@ -4,6 +4,7 @@
 // paths, choosing at each junction by the kind of trail they like. They say hello going by. Now and then one of them
 // (never one you can see) breaks down and waits by the trail for a while: stop, and the action button offers what you
 // can give (breakdowns.js NEEDS and helps). No rendering: main.js draws them.
+import { DRAWS, severed, barred } from './drawbridges.js';
 import { PATHS, height, HALF, SNUG } from './world.js';
 import { MAP_ID } from './maps.js';
 import { heavyLegs } from './physics.js';
@@ -45,8 +46,8 @@ const CROWD_CHAT = [
 ];
 const LIKES = [{ dirt: 3, rock: 2, gravel: 1, road: 0.5 }, { gravel: 3, road: 2, dirt: 1, rock: 0.3 }, { dirt: 2, gravel: 2, road: 1, rock: 1 }, { road: 2, gravel: 3, dirt: 1, rock: 0.2 }];
 const DOES = [['coffee'], ['disc'], ['golf', 'coffee'], ['range'], ['kendama', 'coffee'], ['disc', 'golf']];
-CROWD.forEach((name, i) => ROSTER.push({
-  id: name.toLowerCase(), name, rig: CROWD_RIGS[i % CROWD_RIGS.length], skill: 0.3 + ((i * 37) % 50) / 100, does: DOES[i % DOES.length],
+CROWD.forEach((name, i) => ROSTER.push({      // Wren is the last Chief's name now (firstday.js); the rider keeps the id, which saves hold
+  id: name.toLowerCase(), name: name === 'Wren' ? 'Wyn' : name, rig: CROWD_RIGS[i % CROWD_RIGS.length], skill: 0.3 + ((i * 37) % 50) / 100, does: DOES[i % DOES.length],
   pace: 4.8 + ((i * 53) % 26) / 10, likes: LIKES[i % LIKES.length], says: CROWD_SAYS[i % 3], chat: CROWD_CHAT[(i + 1) % 3],
   has: [[], ['beer'], ['smoke'], ['beer', 'smoke']][i % 4], crowd: true,
 }));
@@ -91,7 +92,7 @@ const around = n => {
   const i = Math.floor(n / 65536), k = n % 65536, P = PATHS[i].pts, out = [];
   for (const d of [-2, 2]) if (k + d >= 0 && k + d <= P.length - 2) out.push([key(i, k + d), Math.hypot(P[k + d] - P[k], P[k + d + 1] - P[k + 1])]);
   for (const [q, m] of LINKS.get(n) ?? []) out.push([key(q, m), 0.5]);
-  return out;
+  return DRAWS.some(D => D.br.cut) ? out.filter(([m]) => !severed(P[k], P[k + 1], ...xz(m))) : out;   // no way over a drawbridge stuck open
 };
 const nearestNode = (x, z) => { let best = Infinity, out = null; for (const n of nodes) { const [a, b] = xz(n), d = Math.hypot(a - x, b - z); if (d < best) { best = d; out = n; } } return [out, best]; };
 // A small binary heap for the searches below: [cost, node] pairs, cheapest first.
@@ -164,6 +165,8 @@ function routeTo(id) {
   return true;
 }
 for (const id of Object.keys(VENUES)) routeTo(id);
+// A stuck drawbridge has been freed: every way is worked out again, when next wanted, with the road over it.
+export function replan() { for (const id in NEXT) delete NEXT[id]; }
 // A way in to (x, z) over the paths from about `len` metres off along them (mail.js's messenger): the farthest spot in a straight
 // line among those that far along, then the paths to the point nearest (x, z), then straight across to it. [[x, z]...] or null.
 export function inbound(x, z, len) {
@@ -271,7 +274,7 @@ export function createRiders(rand = Math.random) {
       if (g.ps < tail - 60 || lost) want = 0;            // well back: they wait
       if (g.ps > g.s + 3) want = Math.max(want, Math.min(8, player.v + 0.5));   // you're on the front: they come with you
     }
-    if (g.halt) want = 0;
+    if (g.halt || barred(lx, lz, Math.atan2(nx - lx, nz - lz), 9)) want = 0;   // a drawbridge going up: they wait at the barrier
     g.v += Math.max(-3 * dt, Math.min(1.2 * dt, want - g.v));
     g.s = Math.min(end, g.s + g.v * dt);
     g.members.forEach((r, i) => {
@@ -339,6 +342,7 @@ export function createRiders(rand = Math.random) {
   // Heading for a venue: take the next step on the way there. At a junction the next point is on another path at the same
   // place, so hop onto that path and look again. False if lost (not on the way), and they pick a way as usual.
   function follow(r) {
+    if (!NEXT[r.goal] && !routeTo(r.goal)) return false;
     const next = NEXT[r.goal];
     for (let hop = 0; hop < 4; hop++) {
       const here = key(r.p, r.k);
@@ -403,6 +407,10 @@ export function createRiders(rand = Math.random) {
       // You on the trail ahead: they ease off and swing wide round you, rather than wait for ever behind a parked bike.
       const blocking = gap < 8 && ahead > 0;
       if (blocking) want = Math.min(want, Math.max(3, player.v * 0.9));
+      // A drawbridge's barrier ahead: wait for it to go up, or turn round at one that is stuck.
+      const bar = barred(r.x, r.z, Math.atan2(P[n] - P[r.k], P[n + 1] - P[r.k + 1]), 9);
+      if (bar) want = 0;
+      if (bar === 'cut' && r.v < 0.5) { r.k = n; r.dir = -r.dir; r.t = Math.max(0, len - r.t); place(r, dt); continue; }
       r.swerve += ((blocking ? 1.8 : 0) - r.swerve) * Math.min(1, dt * 3);
       r.v += Math.max(-4 * dt, Math.min(1.5 * dt, want - r.v));
       r.pedalling = grade > -0.03 && r.v < want + 0.3 && r.v > 0.3;
@@ -503,7 +511,7 @@ export function createRiders(rand = Math.random) {
     let i = 0;
     while (i < c.length - 2 && c[i + 1] <= R.s) i++;
     const len = Math.max(0.5, c[i + 1] - c[i]), grade = (height(P[i + 1][0], P[i + 1][1]) - height(P[i][0], P[i][1])) / len;
-    const want = raceSpeed(R.wkg, grade, P[i][2]);
+    const want = barred(r.x, r.z, Math.atan2(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]), 9) ? 0 : raceSpeed(R.wkg, grade, P[i][2]);
     r.v += Math.max(-4 * dt, Math.min(2 * dt, want - r.v));
     R.s = Math.min(end, R.s + r.v * dt);
     while (i < c.length - 2 && c[i + 1] <= R.s) i++;

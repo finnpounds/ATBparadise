@@ -1,0 +1,300 @@
+// Repairs (Finn, 2026-12-22: "cook on a full cohesive story with the repair concept. chapters per island, starling first"): the
+// machinery a chapter of the story runs on. A chapter is a list of work orders, each something broken on the island; mending one
+// switches a piece of the game on. Any order can be done first; only the chapter's last one waits for the rest. Nothing here draws
+// (repairMesh.js does) and nothing here is about one island: the words, places and rules of a chapter are its own file
+// (firstday.js is Starling Island's), and the ground gives the places (world.REPAIRS).
+//
+// state.work, in the map's save, is there only in a game that began with the chapter: { on, met, done: [ids], part: { id: {...} },
+// said, end, murph, at, came, left, tidy, ... }. Without it everything is mended, so an older save and Explore are as they always were.
+//
+// An order: { id, name, say, goal(s, p), where(s, p), spots(s, p), done(s, p), frame?(s, p, at), last?, pay, on, page, theory, then?(s, ev) }
+//   p is the order's own part of the save. spots are what can be done now: { id, x, z, r?, label, say?, job?, stand?, need?, do(s, p, ev) };
+//   from: how many must be done before it is on the board at all (the board grows; whatever is done, there is always something on it).
+//   job is a trail job's shape (activities.js startWork: tool, strokes, doing). ev is the list of things for main.js to show.
+import * as world from './world.js';
+import { MAP_ID } from './maps.js';
+import { FIRST_DAY } from './firstday.js';
+import { THE_TECH } from './thetech.js';
+import { PEOPLE } from './people.js';
+import { anglers } from './fishing.js';
+import { sunHour } from './climate.js';
+
+export const PLACES = world.REPAIRS ?? null;
+export const CHAPTER = [FIRST_DAY, THE_TECH].find(c => c.map === MAP_ID && c.orders.length) ?? null;
+const ORDERS = CHAPTER?.orders ?? [];
+
+// A game with nothing in it yet starts on the first chapter; a later one begins the first time you get off on its island with the one
+// before it done (s.chapter, the rider's save). Called once, on load, before anything reads the save.
+export function begin(s) {
+  if (CHAPTER && s.work === undefined && !s.story && (CHAPTER.n ? s.chapter === CHAPTER.n : !s.pass && (s.odo ?? 0) < 300)) s.work = { on: true, met: false, done: [], part: {}, said: null, end: 0 };
+  return on(s);
+}
+export const on = s => !!(CHAPTER && s.work?.on);
+// Is this thing working? Always, but in a game on the chapter with its order still open.
+export const fixed = (s, id) => !on(s) || s.work.done.includes(id) || !ORDERS.some(o => o.id === id);
+// Standing still for want of mending: a lift, until its order lets it run (its last step is the ride up).
+export const liftStopped = (s, l) => { const id = l.name === CHAPTER?.lift ? 'lift' : CHAPTER?.lifts?.[l.name]; return !!id && !fixed(s, id) && !(id === 'lift' ? partOf(s, id).step === 3 : partOf(s, id).runs?.includes(l.name)); };
+// The same for a machine of Wrenchberg's (machines.js asks): a lift by its line, anything else by the order it belongs to.
+export const machineWorks = (s, id) => { const l = Object.keys(CHAPTER?.lifts ?? {}).find(n => n.toLowerCase().replace(/ /g, '-') === id); return l ? !liftStopped(s, { name: l }) : fixed(s, CHAPTER?.machines?.[id]) || !!partOf(s, CHAPTER.machines[id]).runs?.includes(id); };
+export const partOf = (s, id) => (s.work.part[id] ??= {});
+export const over = s => on(s) && s.work.end >= CHAPTER.after.length;
+const rest = s => ORDERS.filter(o => !o.last && !s.work.done.includes(o.id));
+const open = s => s.work.met ? ORDERS.filter(o => !s.work.done.includes(o.id) && (o.last && o.from === undefined ? !rest(s).length : s.work.done.length >= (o.from ?? 0))) : [];
+export const isOpen = (s, id) => on(s) && open(s).some(o => o.id === id);
+
+// The last order done and its words not all said: they come first, before anything still on the board (a later chapter's last order can be
+// done with others still open).
+const closing = s => ORDERS.some(o => o.last && s.work.done.includes(o.id)) && s.work.end < CHAPTER.after.length;
+// The step the objective line is on, in the shape story.js current() gives. null once the chapter is over.
+function step(s, at) {
+  const w = s.work, C = CHAPTER;
+  if (!w.met) return { ...C.meet, key: 'meet' };
+  const o = !closing(s) && open(s)[0];
+  if (o) { const p = partOf(s, o.id); return { key: o.id, who: o.who ?? C.who, chapter: `Work order ${ORDERS.indexOf(o) + 1} of ${ORDERS.length}: ${o.name}`, goal: o.goal(s, p, at), say: o.say, where: () => o.where(s, p, at) }; }
+  const e = C.after[w.end];
+  return e ? { ...e, key: e.id } : null;
+}
+export function current(s, at) {
+  const q = step(s, at);
+  return q && { id: q.key, who: q.who, chapter: q.chapter ?? CHAPTER.name, say: q.say, goal: q.goal, n: -1, progress: '', target: q.where?.(s) ?? null };
+}
+// The orders still open besides the one on the objective line, for the map's Missions tab.
+export function missions(s) {
+  if (!on(s)) return [];
+  return open(s).slice(closing(s) ? 0 : 1).map(o => { const p = partOf(s, o.id); return { id: `work:${o.id}`, group: 'Work orders', title: o.goal(s, p), note: `${o.name} · any order you like`, at: o.where(s, p) }; });
+}
+// The order book, for the shed's wall, the Book tab and any other screen: one entry an order. state is 'shut' (waits for the others), 'open'
+// or 'done'; count [done, of] where it comes in parts; at where it is now; opened who it let move: { who, order, came: [x, z, yaw] | null, ask, asked: null | 'on' | 'done' }.
+export const orderBook = s => !on(s) ? [] : ORDERS.map((o, i) => {
+  const done = s.work.done.includes(o.id), p = s.work.part[o.id] ?? {}, m = MOVES.find(q => q.order === o.id);
+  return { n: i + 1, id: o.id, name: o.name, who: o.who ?? CHAPTER.who, done, state: done ? 'done' : isOpen(s, o.id) ? 'open' : 'shut', count: o.count?.(p) ?? null, at: o.where(s, p), on: o.on, page: o.page, say: o.say,
+    opened: m ? { who: folk(m)?.name ?? m.new?.name ?? m.who, order: o.id, came: s.work.came?.[o.id] ?? null, ask: m.ask?.id ?? null, asked: s.side?.done?.includes(m.ask?.id) ? 'done' : s.side?.on?.[m.ask?.id] ? 'on' : null } : null };
+});
+
+function finish(s, o, ev) {
+  const had = new Set(open(s).map(q => q.id));
+  s.work.done.push(o.id);
+  s.caps += o.pay ?? 0;
+  ev.push({ kind: 'done', goal: `${o.name}`, pay: o.pay ?? 0 }, { kind: 'page', n: s.work.done.length, order: o.name, on: o.on, text: o.page });
+  (s.work.at ??= {})[o.id] = [s.odo ?? 0, s.day?.k ?? 0];
+  o.then?.(s, ev);
+  const more = open(s).filter(q => q.from && !had.has(q.id)).map(q => q.name);
+  if (more.length) ev.push({ kind: 'board', names: more });
+  if (o.theory) s.work.murph = { id: o.id, at: murphSpot(o.where(s, partOf(s, o.id))) };
+}
+function check(s, ev, at) {
+  for (const o of open(s)) { const p = partOf(s, o.id); o.frame?.(s, p, at, ev); if (o.done(s, p, at)) finish(s, o, ev); }
+}
+// A few times a second, with where the rider is. Events: 'say', 'done' as story.js's, and 'page' (a logbook page), 'refit' (the bike
+// has changed), 'reveal' { x, z, r }, 'tip' { x, z, who, title }, 'mend' { crossing }, 'ring', 'train'.
+export function tick(s, at, pad, touch) {
+  const ev = [], w = s.work;
+  if (!w.met) {
+    const k = CHAPTER.meet.where();
+    if (Math.hypot(k.x - at.x, k.z - at.z) < 4.5) {
+      w.met = true;
+      s.caps += CHAPTER.meet.pay;
+      ev.push({ kind: 'done', goal: CHAPTER.meet.goal, pay: CHAPTER.meet.pay });
+      CHAPTER.meet.then?.(s, ev);
+    }
+  } else check(s, ev, at);
+  // An order you have come to by yourself, not by way of the objective line, is told as you get there (but where the board is: there you'd be told all of them).
+  const board = CHAPTER.meet.where();
+  if (w.met && CHAPTER.n && Math.hypot(board.x - at.x, board.z - at.z) > 40) for (const o of open(s).slice(1)) {
+    const p = partOf(s, o.id), to = !p.told && o.where(s, p, at);
+    if (to && Math.hypot(to.x - at.x, to.z - at.z) < 25) { p.told = true; ev.push({ kind: 'say', who: o.who ?? CHAPTER.who, chapter: o.name, goal: o.goal(s, p, at), text: typeof o.say === 'function' ? o.say(pad, touch, s) : o.say }); break; }
+  }
+  moves(s, at, ev);
+  const e = w.met && (closing(s) || !open(s).length) && CHAPTER.after[w.end];
+  if (e && w.said === e.id && e.near && Math.hypot(e.near().x - at.x, e.near().z - at.z) < (e.reach ?? 4.5)) {
+    s.caps += e.pay ?? 0;
+    ev.push({ kind: 'done', goal: e.goal, pay: e.pay ?? 0 });
+    e.then?.(s, ev);
+    w.end++;
+  }
+  const q = step(s, at), key = q?.key ?? 'over';
+  if (w.said !== key) {
+    w.said = key;
+    const p = q && CHAPTER.n && ORDERS.some(o => o.id === key) && partOf(s, key);
+    if (p?.told) return ev;                               // told already, when you came by it
+    if (p) p.told = true;
+    if (q) ev.push({ kind: 'say', who: q.who, chapter: q.chapter, goal: q.goal, text: typeof q.say === 'function' ? q.say(pad, touch, s) : q.say });
+    else ev.push({ kind: 'say', who: CHAPTER.last.who, chapter: CHAPTER.last.chapter ?? 'The end of the first day', goal: CHAPTER.last.goal, text: CHAPTER.last.say });
+  }
+  return ev;
+}
+// The letter you arrive with: said once, before the first ride's lessons.
+export function letter(s) {
+  if (!on(s) || s.work.letter) return [];
+  s.work.letter = true;
+  return [{ kind: 'say', ...CHAPTER.letter }];
+}
+
+// What there is to do where you stand: the nearest open spot in reach, or null.
+export function spotAt(s, x, z) {
+  if (!on(s)) return null;
+  let best = null, far = Infinity;
+  const look = (q, more) => { const d = Math.hypot(q.x - x, q.z - z); if (d < (q.r ?? 3.6) && d < far) { far = d; best = { ...q, ...more }; } };
+  for (const o of open(s)) for (const q of o.spots(s, partOf(s, o.id))) look(q, { order: o.id });
+  for (const m of MOVES) { const q = askStep(s, m); if (q?.label) look({ ...q, ...q.where(s) }, { ask: m }); }
+  return best;
+}
+// Done there (the strokes put in, if it wanted any): what happened, as events.
+export function act(s, q) {
+  if (q.ask) return stepDone(s, q.ask);
+  const o = ORDERS.find(k => k.id === q.order), ev = [];
+  if (!o || !isOpen(s, o.id)) return ev;
+  const p = partOf(s, o.id);
+  q.do(s, p, ev);
+  if (o.done(s, p)) finish(s, o, ev);
+  return ev;
+}
+
+// Murph, who has a theory: by the last thing mended, till heard. Where: clear, level, dry ground 8 to 14 m off it.
+function murphSpot(to) {
+  for (let r = 8; r <= 16; r += 2) for (let k = 0; k < 16; k++) {
+    const a = k * 2.4, x = to.x + Math.sin(a) * r, z = to.z + Math.cos(a) * r, y = world.height(x, z);
+    if ([[0, 0], [1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]].every(([u, v]) => !world.blocked(x + u, z + v) && !['water', 'ice'].includes(world.surfaceAt(x + u, z + v)) && Math.abs(world.height(x + u, z + v) - y) < 0.35)) return [x, z, Math.atan2(to.x - x, to.z - z)];
+  }
+  return null;
+}
+export const murph = s => on(s) && s.work.murph?.at ? s.work.murph : null;
+export function murphSays(s) {
+  const o = ORDERS.find(k => k.id === s.work.murph?.id);
+  s.work.murph = null;
+  if (!o) return null;
+  s.caps++;
+  s.work.heard = (s.work.heard ?? 0) + 1;
+  return o.theory;
+}
+
+// Has a side quest's `after` been reached? The chapter's own table turns the older story's steps into its orders.
+export const passed = (s, id) => { const k = CHAPTER.after4side?.[id] ?? id; return s.work.done.includes(k) || (s.side?.done ?? []).some(q => q === id || q === k); };
+
+// ---- Who moves ----
+// The point of the whole thing (Finn, 2026-12-22: "fixing things lets people do things, and changes the world ... new side quests when
+// people move as well"). A chapter's `moves`: someone who, once an order is done, goes and does what it was stopping them doing.
+//   { order, who (a person's id or an angler's name), new? (someone not on the island before), spot(s) [x, z, yaw], line (the day book's words),
+//     ask: the side quest they open when you talk to them where they are now { id, goal, pay, say, steps | count }, leaves: what lies about there
+//     from the next time you are away (repairMesh.js draws it), litter: [[kind, right, ahead]] }
+//   A step: { where(s), label, job?, say?, prop? (drawn there until it is done) } done with the action button, or { where, sit: true }, done by
+//   sitting down there.
+// They go the next day, or once you have ridden on a bit, and never while you could see it. Nobody tells you: you come by and there they are.
+// state.work.came[order] is where they went, so it is the same after a load.
+const MOVES = CHAPTER?.moves ?? [], AWAY = 60, SOON = 350, LATER = 700;
+// CHAPTER.cast: people the chapter brings with it, there from its first day: { id, name, look, line (a string, or of the save), home() }.
+const folk = m => PEOPLE.find(p => p.id === m.who) ?? anglers().find(a => a.name === m.who);
+const ago = (s, t, far) => !!t && ((s.odo ?? 0) - t[0] > far || (s.day?.k ?? 0) > t[1]);
+const clearOf = (at, x, z) => Math.hypot(at.x - x, at.z - z) > AWAY;
+function put(s, m) {
+  const [x, z, yaw] = s.work.now?.[m.who]?.at ?? s.work.came[m.order];
+  let p = folk(m);
+  if (!p && m.new) PEOPLE.push(p = { ...m.new, id: m.who, role: 'visitor' });
+  if (!p) return;
+  const sides = [1.4, -1.4].map(k => [x + Math.cos(yaw) * k, z - Math.sin(yaw) * k]).filter(q => !world.blocked(...q) && world.surfaceAt(...q) !== 'water'), free = sides.find(q => world.surfaceAt(...q) === 'grass') ?? sides[0];   // off the trail
+  const pal = m.with && PEOPLE.find(q => q.id === m.with), by = pal && sides[0];                   // and whoever goes with them, beside them
+  if (by) Object.assign(pal, { x: by[0], z: by[1], y: world.height(...by), facing: yaw });
+  Object.assign(p, { x, z, y: world.height(x, z), facing: yaw, moved: m, ...(p.bikeAt && { bikeAt: free ?? p.bikeAt, along: yaw + 0.3 }) });
+}
+// On load, once everything is placed: those who have moved are where they went.
+export function settle(s) {
+  if (!on(s)) return;
+  for (const c of CHAPTER.cast ?? []) { const q = !PEOPLE.some(p => p.id === c.id) && c.home(); if (q) PEOPLE.push({ ...c, role: 'visitor', x: q.x, z: q.z, y: world.height(q.x, q.z), facing: q.stand[2] }); }
+  for (const m of MOVES) if (s.work.came?.[m.order]) put(s, m);
+}
+function moves(s, at, ev) {
+  const w = s.work;
+  for (const m of MOVES) {
+    if (!w.came?.[m.order]) {
+      if (!ago(s, w.at?.[m.order], SOON)) continue;
+      const p = folk(m), to = (p || m.new) && m.spot(s);
+      if (!to || !clearOf(at, to[0], to[1]) || p && !clearOf(at, p.x, p.z)) continue;
+      (w.came ??= {})[m.order] = to;
+      put(s, m);
+      ev.push({ kind: 'came', who: m.who, line: m.line });
+      if (m.with) ev.push({ kind: 'came', who: m.with });
+    } else if (!w.left?.[m.order] && ago(s, w.at?.[m.order], LATER) && clearOf(at, ...w.came[m.order])) { (w.left ??= {})[m.order] = true; ev.push({ kind: 'left' }); }
+    if (w.came?.[m.order]) keepHours(s, m, at, ev);
+  }
+}
+// Where someone who has moved would be just now: a chapter's `hours` (firstday.js says how they are written), null for where they moved to.
+// Only once what they asked is done, so nobody is looked for in vain. They go when you are nowhere near either place.
+const settled = (s, m) => !m.ask || !!s.side?.done?.includes(m.ask.id);
+export function placeFor(s, m) {
+  const h = s.settings?.daynight === false ? 12.5 : sunHour(s.clock ?? 12.5, s.year);
+  return settled(s, m) && CHAPTER.hours?.[m.who]?.places.find(q => (!q.needs || s.work.came?.[q.needs]) && q.when(h, !!s.weather?.raining)) || null;
+}
+function keepHours(s, m, at, ev) {
+  const w = s.work, q = placeFor(s, m), was = w.now?.[m.who];
+  if ((was?.id ?? null) === (q?.id ?? null)) return;
+  const p = folk(m), to = q ? q.spot(s) : w.came[m.order];
+  if (!to || !clearOf(at, to[0], to[1]) || !clearOf(at, p.x, p.z)) return;
+  (w.now ??= {})[m.who] = q && { id: q.id, at: to };
+  put(s, m);
+  ev.push({ kind: 'came', who: m.who });
+}
+// What they are full of today, there: said once a day, before anything else they have to say. null when it has been.
+export function remark(s, p) {
+  const m = on(s) && p.moved, H = m && settled(s, m) && CHAPTER.hours?.[m.who];
+  if (!H) {                                    // someone the chapter brought, the second time you talk: what they think of where you came from (`about`), once
+    const n = on(s) && p.about ? (s.work.spoke ??= {})[`${p.id}:about`] ?? 0 : 2;
+    if (n < 2) s.work.spoke[`${p.id}:about`] = n + 1;
+    return n === 1 ? p.about : null;
+  }
+  const now = s.work.now?.[m.who]?.id, say = now ? H.places.find(q => q.id === now)?.say : H.home, key = `${m.who}:${now ?? 'home'}`, was = (s.work.spoke ??= {})[key], k = s.day?.k ?? 0;
+  if (!say?.length || was?.[1] === k) return null;
+  s.work.spoke[key] = [(was?.[0] ?? -1) + 1, k];
+  return say[s.work.spoke[key][0] % say.length];
+}
+// Small things to do that nobody asks for (a chapter's `small`), there in every game on its island. smalls(): each with its place, for
+// repairMesh.js too; worked out on first asking, once the benches, bridges and level ground are laid.
+let SMALL = null;
+export const smalls = () => SMALL ??= (CHAPTER?.small ?? []).map(q => ({ ...q, at: q.where() })).filter(q => q.at);
+export function smallAt(s, x, z) {
+  const k = s.day?.k ?? 0;
+  return smalls().find(q => Math.hypot(q.at.x - x, q.at.z - z) < (q.r ?? 2) && (!q.ok || q.ok(s, id => fixed(s, id))) && !(q.daily && s.small?.[q.id]?.[1] === k)) ?? null;
+}
+export function doSmall(s, q) {
+  const n = (s.small ??= {})[q.id]?.[0] ?? 0;
+  s.small[q.id] = [n + 1, s.day?.k ?? 0];
+  return q.do ? q.do(s, n) : q.say(n);
+}
+// The side quests people ask where they have moved to, for story.js to keep with the rest (opened by talking, not by the clock).
+export const ASKS = MOVES.filter(m => m.ask).map(m => ({ ...m.ask, move: m, who: () => folk(m)?.name ?? m.who, after: null,
+  where: s => askStep(s, m)?.where(s) ?? folk(m), ...(m.ask.steps && { done: s => (partOf(s, `ask:${m.ask.id}`).step ?? 0) >= m.ask.steps.length }) }));
+const asking = (s, m) => !!(m.ask && s.side?.on?.[m.ask.id]);
+function askStep(s, m) { return asking(s, m) ? m.ask.steps?.[partOf(s, `ask:${m.ask.id}`).step ?? 0] ?? null : null; }
+function stepDone(s, m) {
+  const p = partOf(s, `ask:${m.ask.id}`), q = m.ask.steps[p.step ?? 0];
+  p.step = (p.step ?? 0) + 1;
+  const ev = [];
+  q.then?.(s, ev);
+  return q.say ? [...ev, { kind: 'say', who: q.who ?? folk(m)?.name ?? m.who, chapter: '', goal: q.head ?? m.ask.goal, text: typeof q.say === 'function' ? q.say(s) : q.say, now: true }] : ev;
+}
+// Sat down somewhere nice at (x, z): the step of a side quest that asks no more than that.
+export function sat(s, x, z) {
+  for (const m of on(s) ? MOVES : []) { const q = askStep(s, m), t = q?.sit && q.where(s); if (t && Math.hypot(t.x - x, t.z - z) < 4) return stepDone(s, m); }
+  return [];
+}
+// Something nice a mended thing leaves out for whoever comes by (CHAPTER.stops: { order, n, gives, where() }), a stop as fills.js has them.
+export const stopNear = (s, x, z, r = 5) => on(s) ? (CHAPTER.stops ?? []).filter(q => fixed(s, q.order)).map(q => ({ ...q, ...q.where() })).find(q => Math.hypot(q.x - x, q.z - z) < r) ?? null : null;
+// Talking to someone who has moved: the side quest they have not asked yet, or null (they talk as they always have).
+export const wants = (s, p) => on(s) && p.moved?.ask && !s.side?.on?.[p.moved.ask.id] && !s.side?.done?.includes(p.moved.ask.id) ? p.moved.ask.id : null;
+// The things a side quest wants fetched, lying where they are until they are: [{ prop, x, z }]; from the day whoever lost it arrives.
+export const props = s => !on(s) ? [] : MOVES.filter(m => m.ask?.steps && s.work.came?.[m.order] && !s.side?.done?.includes(m.ask.id)).flatMap(m => {
+  const k = s.work.part[`ask:${m.ask.id}`]?.step ?? 0, q = m.ask.steps[k];
+  return q?.prop ? [{ prop: q.prop, ...q.where(s) }] : [];
+});
+// What a good time leaves behind: the nice things stay ({ leaves, at }); rubbish is picked up like any other, and a spot left tidy pays a cap.
+export const leavings = s => !on(s) ? [] : MOVES.filter(m => s.work.came?.[m.order]).map(m => ({ id: m.order, leaves: m.leaves, at: s.work.came[m.order] }));
+export const rubbish = s => !on(s) ? [] : MOVES.filter(m => m.litter && s.work.left?.[m.order]).flatMap(m => {
+  const [x, z, a] = s.work.came[m.order];
+  return m.litter.map(([kind, r, f], i) => ({ id: `${m.order}:${i}`, kind, x: x + Math.cos(a) * r + Math.sin(a) * f, z: z - Math.sin(a) * r + Math.cos(a) * f, yaw: i * 2.1 })).filter(l => !s.work.tidy?.includes(l.id));
+});
+export function pickUp(s, l) {
+  (s.work.tidy ??= []).push(l.id);
+  if (l.kind === 'can') s.empties = (s.empties ?? 0) + 1;
+  const tidy = !rubbish(s).some(q => q.id.split(':')[0] === l.id.split(':')[0]);
+  if (tidy) s.caps++;
+  return tidy;
+}

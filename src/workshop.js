@@ -22,6 +22,7 @@ import { dupes, lose } from './spares.js';
 import { papers } from './provenance.js';
 import { PEOPLE } from './people.js';
 import { STORY, CHALLENGES, current, planAlleycat } from './story.js';
+import { fixed, orderBook } from './repairs.js';
 import { buildBike, disposeBike, poseBike } from './bikeMesh.js';
 import { KIT, CLOTH, CLOTHES, inKit, NONE, SKIN, HAIR, HAIR_COLOR, BEARD, HEIGHT, hasCloth, wearing, clipless, postFor, riderScale, WASH_PRICE } from './apparel.js';
 import { picture, want, drawSome, photoOf, useRenderer } from './thumbs.js';
@@ -536,6 +537,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     return head(story ? `Story · ${story.n < 0 ? story.chapter : STORY.slice(0, story.n + 1).filter(q => q.chapter).at(-1)?.chapter}` : 'Story · done')
       + (story ? li(story.goal + story.progress, `${story.who ? story.who + ': ' : ''}“${told}”`, null) : li('The story is done', 'Alleycats and the people who want bikes are still out there.', true))
       + (done.length ? li(`Chapters done: ${done.length}`, done.join(' · '), true) : '')
+      + orderBook(state).map(o => li(`Work order ${o.n}: ${o.name}`, o.done ? `${o.on} · “${o.page}”` : 'Still to do', o.done || null)).join('')
       + (() => {                              // the passport (locals.js): a row a page
         const T = passportTotal(state);
         return head(`Passport · ${T.got}/${T.of} stamps`) + li('Talk to the locals on every island', `Each has three things to send you to, then a stamp. Do ${LOCAL_ACTS} different things on an island for its own stamp (${Math.min(LOCAL_ACTS, actsHere(state).length)} here so far). The pause menu opens the passport itself.`, null)
@@ -596,13 +598,14 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       + li(`Fresh drops picked up · ${state.dropsGot ?? 0}`, `Besides the stashes, ${DROPS} parts, kits and spares lie out by the trails at any time. Every ${EVERY / DROPS} m you ride, one moves on to somewhere else with something else, so the woods are always worth a look. A part you have already pays the worse copy's trade-in in caps`, null)
       + li(`Closet · ${(state.closet ?? []).length}/${CLOTHES.length}`, 'Clothes found in the woods, from the co-op\'s thrift rack and the bike shop. Wear them on the Rider tab.', (state.closet ?? []).length === CLOTHES.length)
       + head('Trail work')
-      + Object.entries(tally(state)).map(([k, [done, of]]) => li(`${{ deadfall: 'Deadfall cleared', mud: 'Mud holes armoured', dig: 'Jumps dug', berm: 'Berms built', rollers: 'Rollers dug', bridge: 'Bridges mended' }[k]} · ${done}/${of}`,
+      + Object.entries(tally(state)).filter(([k, [, of]]) => k !== 'draw' || of).map(([k, [done, of]]) => li(`${{ deadfall: 'Deadfall cleared', mud: 'Mud holes armoured', dig: 'Jumps dug', berm: 'Berms built', rollers: 'Rollers dug', bridge: 'Bridges mended', draw: 'Drawbridges freed' }[k]} · ${done}/${of}`,
         { deadfall: `Trees down across the trails. A ${TOOLS.saw.name} saws them out; ${JOBS.deadfall.pay} caps each`,
           mud: `Boggy holes in the singletrack. A ${TOOLS.mcleod.name} lays them with stone; ${JOBS.mud.pay} caps each`,
           dig: `Spots flagged for a jump. Dig a table with the ${TOOLS.mcleod.name}; ${JOBS.dig.pay} caps each`,
           berm: `Bends flagged for a banked turn. Build it with the ${TOOLS.mcleod.name} and rail it; ${JOBS.berm.pay} caps each`,
           rollers: `Straights flagged for three rollers to pump. Dig them with the ${TOOLS.mcleod.name}; ${JOBS.rollers.pay} caps each`,
-          bridge: `Broken bridges over the gullies, boarded off at both ends. A ${TOOLS.hammer.name} mends them; ${JOBS.bridge.pay} caps each` }[k], done === of)).join('')
+          bridge: `Broken bridges over the gullies, boarded off at both ends. A ${TOOLS.hammer.name} mends them; ${JOBS.bridge.pay} caps each`,
+          draw: `Bridges that open for the boats, stuck up or down. A ${TOOLS.wrench.name} frees their gears; ${JOBS.draw.pay} caps each` }[k], done === of)).join('')
       + head('Tricks')
       + li(`Trick list · ${RIDE_TRICKS.filter(t => state.trickList?.[t[0]]).length}/${RIDE_TRICKS.length}`, `Each one's first time pays ${TRICK_FIRST} caps more. Longest line (tricks strung together with no foot down): ${state.trickLine || 0}`, RIDE_TRICKS.every(t => state.trickList?.[t[0]]))
       + RIDE_TRICKS.map(t => li(t[1] + (state.trickList?.[t[0]] ? ` · ${state.trickList[t[0]]}` : ''), t[2], !!state.trickList?.[t[0]])).join('')
@@ -753,7 +756,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       const label = t => t.key === 'camera' && cam.length === 1 ? CAMERAS[cam[0]].name : t.key === 'glass' && glass.length === 1 ? BINOCULARS[glass[0]].name
         : t.key === 'slings' && g.slings?.length === 1 && SLINGS[g.slings[0]] ? SLINGS[g.slings[0]].name
         : t.key === 'longguns' && gun ? gun.name
-        : t.key === 'trailtools' ? [['saw', 'Pocketboy saw'], ['mcleod', 'McLeod'], ['hammer', 'Hammer'], ['axe', 'Small Forest Axe']].filter(([id]) => state.tools?.[id]).map(([, n]) => n).join(', ') : t.name;
+        : t.key === 'trailtools' ? [['saw', 'Pocketboy saw'], ['mcleod', 'McLeod'], ['hammer', 'Hammer'], ['wrench', 'Wrench'], ['axe', 'Small Forest Axe']].filter(([id]) => state.tools?.[id]).map(([, n]) => n).join(', ') : t.name;
       const emoji = t => t.part ? '🔩' : ({ rod: '🎣', discs: '🥏', slings: '🪨', longguns: '🎯', camera: '📷', glass: '🔭', kendama: '🪀', trailtools: '🪓', tools: '🧰', beer: '🍺', smokes: '🚬', coffee: '☕', lube: '🧴', camp: '⛺', chair: '🪑', oru: '🛶', parcel: '📦' })[t.key.split(':')[0]] ?? '🎒';
       const thing = t => {
         const to = otherSide(state, p, t.key), here = t.at === 'back' ? 'Backpack' : t.at === 'pocket' ? 'Pocket' : cap(placeName(t.at));
@@ -837,7 +840,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       const sell = o => item(`data-buy="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, title(partOf(o.slot, o.id)), fits(o) + stockNote(o), o.slot, o.id);
       const shelfName = of => SHELF[of] ?? SLOTS[of];
       const stock = [...common, ...extra, ...groupsets(shop, state), ...[...shelf(shop, state), ...lightRack(shop, state), ...brakeRack(shop, state)].filter(o => !always.has(`${o.slot}|${o.id}`))];
-      const board = jobs(shop, state).map(j => item(`data-job="${j.key}"`, 'Take it', used + j.size <= carry,
+      const board = (fixed(state, 'phone') ? jobs(shop, state) : []).map(j => item(`data-job="${j.key}"`, 'Take it', used + j.size <= carry,
         `Parcel for ${state.known.includes(j.to) ? WORKSHOPS[j.to].name : 'a shed you have not found yet'}`, `size ${j.size} · pays ${j.pay} caps · ${(j.metres / 1000).toFixed(1)} km away`));
       const mine = Object.keys(SLOTS).filter(of => of !== 'paint' && !TWIN[of]).flatMap(of => Object.keys(state.owned[of]).filter(id => !Object.keys(SLOTS).some(s => (TWIN[s] ?? s) === of && build[s] === id) && id !== 'none')
         .map(id => item(`data-sell="${of}|${id}"`, `Sell · ${tradeIn(of, state.owned[of][id])}`, true, title(partOf(of, id)), `${SLOTS[of]} · ${pct(state.owned[of][id])}`, of, id)));
@@ -962,6 +965,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     // The drawing board: a steel frame of your own, made to your choices. Picking a choice puts the drawing on the bike
     // on screen, with its ride numbers; Build it pays and makes it, and it goes on the bike.
     const bench = () => {
+      if (!fixed(state, 'works')) return head('Build a frame') + none('No tubes. They were all drawn at the ironworks up the river, and the ironworks is cold. The drawing board is under the coffee cups till somebody lights it.');
       const d = FB.designOf(design), K = FB.KINDS[d.kind], f = FB.makeFrame(d, { builder: WORKSHOPS[shop].name }), price = state.free ? 0 : FB.priceOf(d);
       const choice = key => { const opts = Object.keys(FB.OPTIONS[key]), next = opts[(opts.indexOf(d[key]) + 1) % opts.length];
         return `<li class="lace look" data-design="${key}|${next}"><b>${FB.LABELS[key]}</b> ${opts.map(o => `<button data-design="${key}|${o}" class="${d[key] === o ? 'on' : ''}">${FB.OPTIONS[key][o]}</button>`).join('')}</li>`; };

@@ -183,7 +183,11 @@ let frozen = false;
 let feet = null;
 const BELOW = 2.2;
 export const feetAt = y => { const was = feet; feet = y; return was; };
-export const surfaceAt = (x, z) => { if (feet !== null && CROSSINGS.length && onBridge(x, z)?.bridge.high) return 'dirt'; const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 ? (frozen ? 'ice' : ebb && bare(WATERS[g - WATER0], x, z) ? 'wetsand' : 'water') : NAMES[g]; };
+// The gaps where a drawbridge is up (drawbridges.js): water, whatever is laid on the span.
+let gaps = [];
+export const setGaps = list => { gaps = list; };
+const gapAt = (x, z) => gaps.some(br => { const s = Math.sin(br.heading), c = Math.cos(br.heading), dx = x - br.a[0], dz = z - br.a[1], u = dx * s + dz * c; return u > br.hole[0] && u < br.hole[1] && Math.abs(dx * c - dz * s) < br.w / 2 + 1; });
+export const surfaceAt = (x, z) => { if (gaps.length && gapAt(x, z)) return frozen ? 'ice' : 'water'; if (feet !== null && CROSSINGS.length && onBridge(x, z)?.bridge.high) return 'dirt'; const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 ? (frozen ? 'ice' : ebb && bare(WATERS[g - WATER0], x, z) ? 'wetsand' : 'water') : NAMES[g]; };
 // The tide (Finn, 2026-12-21: "maybe even the tide that goes up and down"), on a map with one (MAP.tide, how many metres it falls).
 // The world is laid out at high water; only the game, at run time, lets it out: setTide(drop) lowers the tidal waters' own level, so
 // boats, fishing and the drawn sheet follow, and what lies higher than the water is wet sand to ride on. bedAt is the sea floor.
@@ -364,7 +368,7 @@ export const many = n => Math.max(1, Math.round(n * SNUG));
 export const DOMINO_SPOTS = PLACES.dominoes || [], COURSE_SPOTS = PLACES.courses || [];
 export const LAMPS = PLACES.lamps || [];            // pairs of street lamps, [x, z, x2, z2] (townMesh.js draws them; looks only)
 export const STATION_SPOT = PLACES.station || null;   // a map's own train stop ({ name, x, z, facing, depot }); without one venues.js finds a place
-export const LOW_LIFTS = !!PLACES.lowLifts;        // a map whose lifts are short ones, for getting about (Wheelhouse Island)
+export const LOW_LIFTS = !!PLACES.lowLifts;        // a map whose lifts are short ones, for getting about (Wrenchberg)
 export const LIFTS = PLACES.lifts || [];             // chairlifts: { name, from: [x, z], to: [x, z], kind? ('gondola') }, ridden from the bottom
 export const BOTHIES = PLACES.bothies || [];        // bothies (Highland Isle): { n, x, z (by the door), door, face, say, house }, slept in (activities.js)
 export const GOLF_NEAR = PLACES.golfNear || null;      // where a map wants its mini golf looked for first
@@ -883,6 +887,7 @@ function approach(x, z, h) {
 // its walls, sloping evenly from the ground at one end to the ground at the other. The bike rides the
 // deck; the river runs on under it. heading is the way from a to b; len its length.
 export const FOOTBRIDGES = [];   // the ones layFootbridges (at the end of this file) adds to BRIDGES
+export const DRAWBRIDGE_SPOTS = PLACES.drawbridges || [];     // a map's own moving bridges (drawbridges.js)
 export const BRIDGES = (PLACES.bridges || []).map(({ n, a, b, w, style }) => ({ name: n, a, b, w, style, len: Math.hypot(b[0] - a[0], b[1] - a[1]), heading: Math.atan2(b[0] - a[0], b[1] - a[1]) }));
 for (const b of BRIDGES) { b.ya = height(...b.a, false); b.yb = height(...b.b, false); }
 // The bridge at (x, z), if any, within `margin` metres of its walls, with the deck height there:
@@ -893,6 +898,7 @@ function onBridge(x, z, margin = 0) {
     if (Math.abs(dx) > br.len + 10 && Math.abs(dz) > br.len + 10) continue;
     const sx = Math.sin(br.heading), cz = Math.cos(br.heading), u = dx * sx + dz * cz, v = dx * cz - dz * sx;
     if (u < 0 || u > br.len || Math.abs(v) > br.w / 2 + margin) continue;
+    if (br.hole && u > br.hole[0] && u < br.hole[1]) continue;    // its moving span is up (drawbridges.js)
     const y = br.high ? deckAt(br, u) : br.ya + (br.yb - br.ya) * u / br.len;
     if (br.high && feet !== null && feet < y - BELOW) continue;   // you are down in the gully under it
     return { bridge: br, u, v, y };
@@ -1236,6 +1242,12 @@ export function blocked(x, z, up = 0, y, body = BIKE) {
       const sx = Math.sin(on.skinny.heading), cz = Math.cos(on.skinny.heading), side = Math.sign(on.v) || 1;
       return [cz * side, -sx * side, on.skinny.w / 2 + 0.15 - Math.abs(on.v) + 0.01];
     }
+  }
+  // A moving bridge's barriers, while they are down (drawbridges.js): nobody is between them, so you go back out at the nearer one.
+  for (const br of BRIDGES) if (br.shut && !(y < br.ya - 1.5) && Math.abs(x - br.a[0]) < br.len && Math.abs(z - br.a[1]) < br.len) {
+    const dx = x - br.a[0], dz = z - br.a[1], sx = Math.sin(br.heading), cz = Math.cos(br.heading), u = dx * sx + dz * cz;
+    if (u < br.shut[0] - body || u > br.shut[1] + body || Math.abs(dx * cz - dz * sx) > br.w / 2 + 0.2) continue;
+    return u < (br.shut[0] + br.shut[1]) / 2 ? [-sx, -cz, u - br.shut[0] + body + 0.01] : [sx, cz, br.shut[1] + body + 0.01 - u];
   }
   // A covered bridge's walls, 0.2 m thick, the length of the bridge: pushed back the way you came.
   const on = BRIDGES.length && onBridge(x, z, 0.2 + body);
@@ -3746,12 +3758,13 @@ export function putUp(box, [x, z, r], clear) {
 // (`feetAt`). A broken one is boarded off at both lips until it is mended (trailwork.js): then the boards go and it joins the trails. ----
 export const CROSSINGS = [];
 const DECK = { rope: 2.2, log: 2.2, trestle: 2.4, cable: 2.2, bow: 2.4 }, SAG = { rope: 0.035, cable: 0.015, bow: -0.035 };
-export function layCrossings(list) {
+// broke: the name of one a story order mends (repairs.js), laid broken whatever its line says, and not trail work.
+export function layCrossings(list, broke = null) {
   if (CROSSINGS.length) return CROSSINGS;
   const lines = [], graded = [], dirt = NAMES.indexOf('dirt');
   for (const o of [...(PLACES.crossings || []), ...list]) {
     const { name, style, a, b } = o, len = Math.hypot(b[0] - a[0], b[1] - a[1]), sx = (b[0] - a[0]) / len, sz = (b[1] - a[1]) / len;
-    const c = { name, style, a, b, w: o.w ?? DECK[style], trail: o.trail ?? name, broken: !!o.broken, high: true, open: false, len, heading: Math.atan2(sx, sz),
+    const c = { name, style, a, b, w: o.w ?? DECK[style], trail: o.trail ?? name, broken: !!o.broken || name === broke, order: name === broke, high: true, open: false, len, heading: Math.atan2(sx, sz),
       ya: height(...a, false), yb: height(...b, false), sag: len * (SAG[style] ?? 0), x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, ways: [] };
     lines.push([...a, ...b, c.w / 2 + 1.6]);
     // The new bit of trail from each lip, out in line with the bridge and round to the trail it joins.

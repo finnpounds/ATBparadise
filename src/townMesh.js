@@ -1,5 +1,5 @@
 // A town's street as drawn: shop fronts, windows, awnings and painted names on the buildings that ask for them, and lamps with lights
-// strung over the road (Wheelhouse Island; Finn, 2026-12-22: "an absolute bike utopia. Like a little downtown city").
+// strung over the road (Wrenchberg; Finn, 2026-12-22: "an absolute bike utopia. Like a little downtown city").
 // Looks only: the walls themselves are main.js's, and nothing here is solid.
 //
 // A building's `front` is { sign?, awning? (a colour), house? (a door and windows, no shop window), clock? (faces up its walls) }.

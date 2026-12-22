@@ -1,0 +1,288 @@
+// How the things a story chapter mends look (rules in repairs.js, places world.REPAIRS): the shed's door, the public repair stand, the
+// path lamps, the trail signs, the footbridge's planks, the phone box and the station signal, each broken and mended; Murph on his
+// recumbent; one glove; who and what turns up once a thing is mended; and the 4:10. Only what is there is drawn: with no REPAIRS on the map, nothing. Looks only,
+// but for the phone box, the lamps and the signal, which are solid.
+import * as THREE from 'three';
+import * as world from './world.js';
+import { bakeFlat } from './partMesh.js';
+import { buildPerson, buildStand } from './itemMesh.js';
+import { STATION } from './venues.js';
+import { CHAPTER, fixed, on, orderBook, partOf, murph, leavings, rubbish, props, smalls } from './repairs.js';
+import { westBench, DEPOT } from './firstday.js';
+
+const flat = (color, more) => new THREE.MeshLambertMaterial({ color, flatShading: true, ...more });
+const box = (g, w, h, d, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), flat(color)); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = true; g.add(m); return m; };
+const rod = (g, r, len, color, x, y, z, rx = 0, rz = 0, sides = 8) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, sides), flat(color)); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); m.castShadow = true; g.add(m); return m; };
+const group = (...draw) => { const g = new THREE.Group(); draw.forEach(f => f(g)); bakeFlat(g); return g; };
+// The top of the ground at (x, z), or of the water lying on it.
+const top = (x, z) => { const y = world.height(x, z); return world.surfaceAt(x, z) !== 'water' ? y : Math.max(y, ...world.WATERS.filter(w => w.y - y < 3 && near(w, x, z)).map(w => w.y)); };
+const near = (w, x, z) => { let hit = false; for (let i = 0, j = w.p.length - 2; i < w.p.length; j = i, i += 2) if (w.p[i + 1] > z !== w.p[j + 1] > z && x < (w.p[j] - w.p[i]) * (z - w.p[i + 1]) / (w.p[j + 1] - w.p[i + 1]) + w.p[i]) hit = !hit; return hit; };
+// Words on a board: a plane with them painted on.
+function words(text, w, h, back = '#2f5d46', ink = '#f4f1e6') {
+  const c = document.createElement('canvas'), H = 96, W = Math.round(H * w / h), q = c.getContext('2d');
+  c.width = W; c.height = H;
+  q.fillStyle = back; q.fillRect(0, 0, W, H);
+  let size = 58; do q.font = `bold ${size}px "Avenir Next", "Helvetica Neue", Arial, sans-serif`; while (q.measureText(text).width > W - 24 && --size > 14);
+  q.fillStyle = ink; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(text, W / 2, H / 2 + 3);
+  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(c), side: THREE.DoubleSide }));
+}
+let halo = null;
+function glow(color, size) {
+  if (!halo) { const c = document.createElement('canvas'), q = c.getContext('2d'); c.width = c.height = 64; const g = q.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,255,255,.4)'); g.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = g; q.fillRect(0, 0, 64, 64); halo = new THREE.CanvasTexture(c); }
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  s.scale.setScalar(size);
+  return s;
+}
+const WOOD = 0xb08a57, POST = 0x6a5038, GREEN = 0x2f5d46, CREAM = 0xf0e6cc, IRON = 0x2c3034;
+const plank = () => group(g => box(g, 0.28, 0.06, 2.1, WOOD));
+// A canvas work glove lying palm down, a stripe round its cuff; the fingers a little curled, as gloves dry.
+function glove(stripe) {
+  const C = 0xe2b93b;
+  return group(g => {
+    box(g, 0.1, 0.035, 0.11, C, 0, 0.02, 0);
+    for (let i = 0; i < 4; i++) { box(g, 0.021, 0.026, 0.05, C, -0.037 + i * 0.0247, 0.02, 0.078, 0.1); box(g, 0.02, 0.024, 0.035, C, -0.037 + i * 0.0247, 0.011, 0.114 - Math.abs(i - 1.6) * 0.007, 0.55); }
+    box(g, 0.026, 0.028, 0.07, C, 0.066, 0.018, 0.018, 0, 0.7);
+    box(g, 0.108, 0.04, 0.05, 0xf0e2b8, 0, 0.021, -0.078);
+    box(g, 0.111, 0.043, 0.018, stripe, 0, 0.021, -0.078);
+  });
+}
+const foldingChair = color => group(g => {
+  for (const s of [-1, 1]) { rod(g, 0.013, 0.62, 0xb9bec4, s * 0.24, 0.24, 0, 0.75); rod(g, 0.013, 0.62, 0xb9bec4, s * 0.24, 0.24, 0, -0.75); rod(g, 0.013, 0.5, 0xb9bec4, s * 0.24, 0.66, -0.25, -0.22); }
+  box(g, 0.48, 0.025, 0.42, color, 0, 0.44, 0, -0.06); box(g, 0.48, 0.34, 0.02, color, 0, 0.74, -0.27, -0.22);
+});
+// What people leave about once a repair has let them get somewhere (repairs.js leavings; right and ahead of where they stand).
+const paper = (g, x, y, z, ry = 0) => box(g, 0.13, 0.004, 0.19, 0xf6f1e2, x, y, z, 0, ry);
+const LEAVES = {
+  rag: g => { box(g, 0.3, 0.02, 0.24, 0xb8442f, 0.75, 0.02, 0.5, 0, 0.5); rod(g, 0.035, 0.13, 0xe0c040, 1.0, 0.065, 0.35, 0, 0, 10); rod(g, 0.006, 0.08, 0xe0c040, 1.0, 0.16, 0.35, 0, 0, 5); box(g, 0.44, 0.05, 0.3, IRON, 0.85, 0.03, 0.05, 0, 0.1); for (let i = 0; i < 4; i++) rod(g, 0.008, 0.16, 0xb9bec4, 0.72 + i * 0.08, 0.065, 0.05, Math.PI / 2, 0, 5); },
+  reading: (g, chair) => { chair(-0.75, -0.1, 0.1, 0x7a4f8f); box(g, 0.36, 0.3, 0.36, WOOD, -1.3, 0.15, 0.05); box(g, 0.15, 0.03, 0.21, 0x2f6f8f, -1.3, 0.32, 0.05, 0, 0.3); rod(g, 0.036, 0.1, 0xf0e6cc, -1.4, 0.35, -0.08, 0, 0, 10); },
+  chalk: g => { for (let i = 0; i < 9; i++) box(g, 0.26, 0.008, 0.09, 0xf4f4ee, -1.2 + i * 0.3, 0.012, 1.7, 0, (i % 3 - 1) * 0.06); rod(g, 0.013, 1.2, 0xe8e4d8, 1.75, 0.6, 1.7, 0, 0, 6); box(g, 0.3, 0.2, 0.01, 0xf2c531, 1.91, 1.08, 1.7); },
+  bucket: g => { rod(g, 0.13, 0.28, 0xd8dcd8, 0.75, 0.14, 0.1, 0, 0, 12); box(g, 0.42, 0.42, 0.42, WOOD, -0.8, 0.21, -0.4, 0, 0.2); rod(g, 0.04, 0.24, 0x2f5d46, -0.8, 0.54, -0.4, 0, 0, 10); },
+  chairs: (g, chair) => { chair(0.85, 0.05, -0.12, 0xc8553d); chair(-0.8, 0.0, 0.15, 0x3f77a8); },
+  fire: (g, chair) => {
+    for (let i = 0; i < 9; i++) { const a = i * 0.698; box(g, 0.2, 0.15, 0.17, i % 2 ? 0x8b8880 : 0x77746c, Math.sin(a) * 0.48, 0.07, 1.6 + Math.cos(a) * 0.48, 0, a); }
+    for (let i = 0; i < 3; i++) rod(g, 0.045, 0.6, 0x3a2a1c, 0, 0.13, 1.6, Math.PI / 2 - 0.3, i * 1.05);
+    for (const x of [-1.5, 1.5]) rod(g, 0.17, 1.5, POST, x, 0.17, 1.7, Math.PI / 2, 0, 9);
+  },
+  picnic: (g, chair) => { box(g, 1.7, 0.015, 1.3, 0xb8442f, 0, 0.02, 1.7, 0, 0.1); for (let i = 0; i < 3; i++) box(g, 0.2, 0.018, 1.3, CREAM, -0.55 + i * 0.55, 0.022, 1.7, 0, 0.1); box(g, 0.42, 0.24, 0.3, WOOD, 0.4, 0.15, 1.8, 0, 0.4); rod(g, 0.04, 0.26, 0x9aa0a6, -0.3, 0.16, 1.5); chair(2.3, 0.1, -0.15, 0x3f7358); chair(-1.0, 0, 0.12, 0x9a4a6a); },
+  kegs: g => { for (const [x, y, z, r] of [[-1.3, 0.3, 0.2, 0], [-1.85, 0.3, 0.35, 0], [1.4, 0.24, 0.5, Math.PI / 2]]) { rod(g, 0.23, 0.6, 0x9a6a3a, x, y, z, r, 0, 12); for (const k of [-0.18, 0.18]) rod(g, 0.24, 0.04, IRON, x, r ? y : y + k, r ? z + k : z, r, 0, 12); } rod(g, 0.045, 0.13, 0xe8b84a, -1.3, 0.67, 0.2, 0, 0, 10); },
+  loaves: g => { box(g, 1.3, 0.05, 0.5, WOOD, 0, 0.78, 1.0); for (const x of [-0.58, 0.58]) for (const z of [0.8, 1.2]) box(g, 0.05, 0.76, 0.05, POST, x, 0.38, z); for (let i = 0; i < 7; i++) rod(g, 0.065, 0.3, i % 2 ? 0xc98a45 : 0xb5752f, -0.48 + i * 0.16, 0.87, 0.98 + (i % 2) * 0.08, Math.PI / 2 - 0.05, 0, 8); },
+  crates: g => { for (const s of [-0.2, 0.2]) rod(g, 0.022, 2.6, WOOD, 1.0 + s, 1.25, 0.9, 0.22); for (let i = 0; i < 8; i++) box(g, 0.4, 0.03, 0.05, WOOD, 1.0, 0.25 + i * 0.3, 0.68 + i * 0.066); for (const [x, z, y] of [[-1.1, 0.3, 0.15], [-1.6, 0.5, 0.15], [-1.3, 0.4, 0.45]]) { box(g, 0.46, 0.26, 0.34, 0xc9a06a, x, y, z, 0, x); for (let i = 0; i < 4; i++) rod(g, 0.05, 0.09, 0xf0a05a, x - 0.12 + (i % 2) * 0.24, y + 0.15, z - 0.07 + (i >> 1) * 0.14, 0, 0, 8); } },
+  tubes: g => { for (const x of [-1.5, -0.4]) { rod(g, 0.03, 0.8, POST, x, 0.4, 0.75); rod(g, 0.03, 0.8, POST, x, 0.4, 1.15); box(g, 0.05, 0.05, 0.5, POST, x, 0.72, 0.95); } for (let i = 0; i < 8; i++) rod(g, 0.018, 1.7, i % 3 ? 0xaab0b6 : 0x8d9299, -0.95, 0.765 + (i >> 2) * 0.04, 0.78 + (i % 4) * 0.1, 0, Math.PI / 2, 8); },
+  jar: (g, chair) => { rod(g, 0.07, 0.17, 0xcfe8d8, 0.7, 0.1, 0.5, 0, 0, 12); rod(g, 0.074, 0.03, 0xc9a24a, 0.7, 0.2, 0.5, 0, 0, 12); chair(-0.9, 0.1, 0.2, 0x8fb35a); },
+  towel: (g, chair) => { box(g, 0.8, 0.012, 1.7, 0x3f77a8, -1.0, 0.02, 0.6, 0, 0.15); for (let i = 0; i < 4; i++) box(g, 0.8, 0.014, 0.16, CREAM, -1.0 + (i - 1.5) * 0.06, 0.022, 0.6 + (i - 1.5) * 0.42, 0, 0.15); chair(0.95, 0.1, -0.12, 0xc8553d); box(g, 0.26, 0.17, 0.09, 0xe0c040, 0.45, 0.09, 0.7, 0, -0.3); rod(g, 0.005, 0.4, 0xc9ced3, 0.55, 0.36, 0.7, 0.3, 0, 4); for (const x of [0.0, 0.3]) box(g, 0.1, 0.05, 0.24, 0x33363c, x - 0.4, 0.03, 1.5 + x, 0, x * 3); },
+  pedals: g => { for (const [x, y, z, r] of [[-1.2, 0.2, 0.2, 0.1], [-1.75, 0.2, 0.35, -0.1], [-1.45, 0.6, 0.28, 0.3], [1.2, 0.2, 0.5, 0.2]]) { box(g, 0.5, 0.38, 0.4, 0xb98d55, x, y, z, 0, r); box(g, 0.52, 0.05, 0.42, WOOD, x, y + 0.1, z, 0, r); } for (let i = 0; i < 5; i++) { box(g, 0.1, 0.025, 0.09, i % 2 ? 0xc9ced3 : 0x33363c, 0.55 + (i % 3) * 0.2, 0.02, 0.9 + i * 0.13, 0, i); rod(g, 0.007, 0.07, 0xc9ced3, 0.62 + (i % 3) * 0.2, 0.02, 0.93 + i * 0.13, Math.PI / 2, i, 5); } },
+  testbike: g => { box(g, 0.5, 0.42, 0.4, WOOD, -1.0, 0.21, 0.3, 0, 0.2); box(g, 0.2, 0.02, 0.28, 0xf6f1e2, -1.0, 0.435, 0.3, 0, 0.5); rod(g, 0.05, 0.02, 0xc9ced3, -0.86, 0.44, 0.18, 0, 0, 12); rod(g, 0.013, 1.5, 0xe8e4d8, 1.3, 0.75, 0.9, 0, 0, 6); box(g, 0.34, 0.22, 0.01, 0x2f8a4f, 1.48, 1.38, 0.9); },
+  lanterns: g => { const C = [0xe8683a, 0xf2c531, 0xd0452f, 0xf0e6cc]; for (const x of [-2.2, 2.2]) rod(g, 0.03, 2.4, POST, x, 1.2, 1.4); rod(g, 0.008, 4.4, IRON, 0, 2.35, 1.4, 0, Math.PI / 2, 4); for (let i = 0; i < 6; i++) { rod(g, 0.13, 0.26, C[i % 4], -1.8 + i * 0.72, 2.12, 1.4, 0, 0, 10); rod(g, 0.06, 0.3, IRON, -1.8 + i * 0.72, 2.12, 1.4, 0, 0, 6); } },
+  scoreboard: g => { for (const s of [-0.5, 0.5]) rod(g, 0.03, 1.7, POST, 1.3 + s, 0.85, 0.5, -0.1); box(g, 1.2, 0.8, 0.03, 0x24352c, 1.3, 1.25, 0.47, -0.1); for (let i = 0; i < 4; i++) { box(g, 0.4, 0.02, 0.01, 0xf4f4ee, 1.02, 1.5 - i * 0.16, 0.475, -0.1); for (let k = 0; k <= i % 3; k++) box(g, 0.02, 0.09, 0.01, 0xf4f4ee, 1.45 + k * 0.06, 1.5 - i * 0.16, 0.475, -0.1); } rod(g, 0.105, 0.02, 0xd97a1e, -0.9, 0.02, 0.6, 0, 0, 14); rod(g, 0.105, 0.02, 0x3f77a8, -1.05, 0.03, 0.75, 0, 0, 14); },
+  shovels: g => { for (let i = 0; i < 4; i++) { rod(g, 0.017, 1.35, WOOD, 1.1 + i * 0.28, 0.78, 0.5, 0.06 * (i - 1)); box(g, 0.2, 0.27, 0.02, 0x7c8288, 1.1 + i * 0.28, 0.12, 0.5 - 0.03 * (i - 1)); } rod(g, 0.55, 0.5, 0x7a5636, -1.6, 0.12, 0.8, 0, 0, 9); rod(g, 0.3, 0.4, 0x86603c, -1.6, 0.42, 0.8, 0, 0, 8); },
+  kettle: (g, chair) => { box(g, 0.4, 0.4, 0.4, IRON, 1.0, 0.2, 0.5); rod(g, 0.12, 0.16, 0xb8442f, 1.0, 0.49, 0.5, 0, 0, 12); rod(g, 0.02, 0.14, 0xb8442f, 1.15, 0.52, 0.5, 0, -0.8, 6); rod(g, 0.05, 1.1, IRON, 1.12, 0.9, 0.34, 0, 0, 8); chair(-0.95, 0.1, 0.2, 0xb8442f); },
+  bags: g => { box(g, 0.5, 0.34, 0.2, 0x8a5a34, 0.7, 0.17, 0.1, 0, 0.2); box(g, 0.4, 0.26, 0.24, 0xb8442f, 0.72, 0.47, 0.1, 0, -0.1); box(g, 0.16, 0.03, 0.03, IRON, 0.72, 0.62, 0.1); },
+};
+const PROPS = {
+  page: g => { paper(g, 0, 0.03, 0, 0.4); }, tin: g => { box(g, 0.19, 0.06, 0.13, 0x4f8a5b, 0, 0.03, 0, 0, 0.5); box(g, 0.195, 0.015, 0.135, 0xe0c040, 0, 0.066, 0, 0, 0.5); },
+  basket: g => { box(g, 0.5, 0.26, 0.34, 0xc9a06a, 0, 0.14, 0, 0, 0.3); box(g, 0.52, 0.03, 0.36, 0xa87b4f, 0, 0.28, 0, 0, 0.3); box(g, 0.3, 0.012, 0.36, 0xb8442f, 0.02, 0.3, 0, 0, 0.3); },
+  case: g => { box(g, 0.62, 0.42, 0.2, 0x2f7a4a, 0, 0.21, 0, 0, 0.3); box(g, 0.18, 0.04, 0.03, IRON, 0, 0.45, 0, 0, 0.3); for (const x of [-0.2, 0.2]) box(g, 0.04, 0.425, 0.205, 0x8a5a34, Math.cos(0.3) * x, 0.21, -Math.sin(0.3) * x, 0, 0.3); },
+};
+// The small things nobody asks for (repairs.js smalls) that want something to stand there: `yaw` is the way they face.
+const SMALLS = {
+  button: g => { rod(g, 0.045, 1.25, IRON, 0, 0.62, 0); box(g, 0.16, 0.24, 0.1, 0xe0c040, 0, 1.12, 0.05); rod(g, 0.035, 0.03, 0xb8442f, 0, 1.08, 0.11, Math.PI / 2, 0, 10); },
+  bell: g => { box(g, 0.5, 0.12, 0.5, 0xa9a596, 0, 0.06, 0); for (const s of [-1, 1]) rod(g, 0.045, 1.5, CREAM, s * 0.26, 0.85, 0); box(g, 0.68, 0.08, 0.12, CREAM, 0, 1.62, 0); box(g, 0.8, 0.05, 0.34, GREEN, 0, 1.7, 0);
+    rod(g, 0.05, 0.1, 0xb98a2e, 0, 1.5, 0); rod(g, 0.12, 0.16, 0xc99a38, 0, 1.38, 0, 0, 0, 12); rod(g, 0.17, 0.06, 0xc99a38, 0, 1.27, 0, 0, 0, 12); rod(g, 0.009, 0.42, 0xd8cba6, 0, 1.06, 0, 0, 0, 5); },
+  board: g => { for (const s of [-1, 1]) rod(g, 0.035, 1.9, IRON, s * 0.55, 0.95, 0); box(g, 1.3, 0.62, 0.08, 0x1d2422, 0, 1.6, 0); box(g, 1.38, 0.06, 0.16, GREEN, 0, 1.94, 0); for (let i = 0; i < 3; i++) box(g, 1.14, 0.13, 0.02, 0x2f3936, 0, 1.78 - i * 0.18, 0.05); },
+  depot: g => { box(g, 0.62, 0.42, 0.42, WOOD, 0, 0.21, 0); box(g, 0.54, 0.02, 0.34, 0x4a3826, 0, 0.415, 0); for (const y of [0.1, 0.32]) box(g, 0.64, 0.1, 0.44, 0xa07b4c, 0, y, 0); for (const s of [-1, 1]) rod(g, 0.03, 1.35, POST, s * 0.36, 0.67, -0.25); box(g, 1.02, 0.3, 0.04, WOOD, 0, 1.24, -0.2, 0, 0, 0.03); },
+  scope: g => { rod(g, 0.05, 1.15, IRON, 0, 0.57, 0); rod(g, 0.13, 0.06, IRON, 0, 0.03, 0, 0, 0, 10); rod(g, 0.085, 0.62, GREEN, 0, 1.26, 0.04, Math.PI / 2 - 0.08, 0, 12); rod(g, 0.1, 0.05, 0xb98a2e, 0, 1.24, 0.36, Math.PI / 2 - 0.08, 0, 12); rod(g, 0.04, 0.12, IRON, 0, 1.28, -0.32, Math.PI / 2 - 0.08, 0, 8); },
+};
+// Murph's recumbent: a long low bike with a whip aerial and a milk crate of photocopies, on its stand.
+function recumbent() {
+  return group(g => {
+    for (const [z, r] of [[-0.75, 0.33], [0.55, 0.23]]) { const t = new THREE.Mesh(new THREE.TorusGeometry(r, 0.024, 6, 26), flat(0x1c1c1e)); t.rotation.y = Math.PI / 2; t.position.set(0, r + 0.02, z); t.castShadow = true; g.add(t); for (let i = 0; i < 6; i++) rod(g, 0.004, r * 2, 0xaab0b6, 0, r + 0.02, z, i * Math.PI / 6, 0, 4); }
+    rod(g, 0.028, 1.75, 0xd97a1e, 0, 0.47, 0.05, Math.PI / 2 - 0.07); rod(g, 0.02, 0.42, 0xd97a1e, 0, 0.42, 0.51, 0.25); rod(g, 0.018, 0.55, 0xd97a1e, 0, 0.42, -0.5, Math.PI / 2 + 0.25);
+    box(g, 0.36, 0.05, 0.36, IRON, 0, 0.55, -0.15, -0.15); box(g, 0.36, 0.6, 0.05, IRON, 0, 0.82, -0.42, -0.5);
+    rod(g, 0.012, 0.5, 0x9aa0a6, 0, 0.8, 0.42, -0.5); rod(g, 0.012, 0.5, 0x9aa0a6, 0, 1.0, 0.3, 0, Math.PI / 2);
+    rod(g, 0.07, 0.03, 0x9aa0a6, 0, 0.55, 0.92, 0, Math.PI / 2, 12); for (const s of [-1, 1]) box(g, 0.09, 0.02, 0.07, IRON, s * 0.13, 0.55 + s * 0.13, 0.92);
+    for (const [w, h, d, x, z] of [[0.36, 0.26, 0.02, 0, -1.09], [0.36, 0.26, 0.02, 0, -0.75], [0.02, 0.26, 0.34, -0.18, -0.92], [0.02, 0.26, 0.34, 0.18, -0.92]]) box(g, w, h, d, 0x2b62a8, x, 0.88, z);
+    for (let i = 0; i < 5; i++) box(g, 0.24, 0.04, 0.28, i % 2 ? 0xf3f1ea : 0xe6e2d4, (i % 3 - 1) * 0.02, 0.82 + i * 0.045, -0.92, 0, (i % 3 - 1) * 0.12);
+    rod(g, 0.006, 2.3, 0xdadada, 0.17, 1.9, -1.08, 0, 0.03, 4); box(g, 0.26, 0.16, 0.01, 0xff7a1a, 0.27, 2.95, -1.08);
+    rod(g, 0.012, 0.42, 0x9aa0a6, 0.14, 0.2, -0.15, 0, 0.45);
+  });
+}
+
+export function createRepairMesh({ scene, state, litterMesh }) {
+  const R = world.REPAIRS ?? {};
+  if (!CHAPTER) return { frame() {} };
+  const all = [], lamps = [], signs = [], planks = [];
+  const put = (q, g, y = top(q.x, q.z)) => { g.position.set(q.x, y, q.z); g.rotation.y = q.yaw ?? 0; scene.add(g); all.push(g); return g; };
+  const two = (q, shut, open) => { const a = put(q, shut), b = put(q, open); return ok => { a.visible = !ok; b.visible = ok; }; };
+
+  // The shed's door: shut under two boards, or open against the wall. `yaw` is the way out of it.
+  const door = (g, x, z, ry) => { const d = new THREE.Group(); for (let i = 0; i < 5; i++) box(d, 0.2, 2.05, 0.05, i % 2 ? 0x3f7358 : 0x376650, -0.4 + i * 0.205, 1.06, 0); for (const y of [0.4, 1.7]) box(d, 1.02, 0.12, 0.03, 0x2b503f, 0, y, 0.04); box(d, 0.05, 0.12, 0.08, 0xc9a24a, 0.4, 1.05, 0.05); d.position.set(x, 0, z); d.rotation.y = ry; g.add(d); };
+  const frame = g => { for (const s of [-1, 1]) box(g, 0.12, 2.25, 0.14, CREAM, s * 0.6, 1.12, 0); box(g, 1.32, 0.14, 0.14, CREAM, 0, 2.2, 0); };
+  const shed = R.shed && two(R.shed, group(frame, g => { door(g, 0, 0.05, 0); box(g, 1.5, 0.16, 0.03, WOOD, 0, 1.35, 0.13, 0, 0, 0.16); box(g, 1.5, 0.16, 0.03, WOOD, 0, 0.7, 0.13, 0, 0, -0.12); }), group(frame, g => { box(g, 1.05, 2.1, 0.04, 0x241d17, 0, 1.06, 0); door(g, -1.05, 0.12, 0.12); }));
+  if (R.shed) { const w = words(DEPOT.shed, 1.7, 0.26); w.position.set(R.shed.x + Math.sin(R.shed.yaw) * 0.09, world.height(R.shed.x, R.shed.z) + 2.48, R.shed.z + Math.cos(R.shed.yaw) * 0.09); w.rotation.y = R.shed.yaw; scene.add(w); }
+
+  // The order wall: a board beside the door with a card an order, each stamped green once it is done.
+  const wall = R.shed && put(R.shed, group(g => { box(g, 1.5, 0.84, 0.03, 0xa87b4f, 2.35, 1.56, 0.06); }, g => { for (let i = 0; i < 8; i++) box(g, 0.27, 0.32, 0.01, 0xf6f1e2, 1.83 + (i % 4) * 0.345, 1.75 - (i >> 2) * 0.385, 0.082, 0, 0, (i * 7 % 5 - 2) * 0.03); }));
+  const stamps = !wall ? [] : Array.from({ length: 8 }, (_, i) => { const x = 1.83 + (i % 4) * 0.345, y = 1.73 - (i >> 2) * 0.385, m = group(g => { box(g, 0.035, 0.1, 0.012, 0x2f8a4f, x - 0.045, y - 0.02, 0.092, 0, 0, 0.75); box(g, 0.035, 0.2, 0.012, 0x2f8a4f, x + 0.035, y + 0.02, 0.092, 0, 0, -0.6); }); wall.add(m); return m; });
+
+  // The public repair stand, over on its side or bolted up, its tray on the pole and a pump beside it.
+  const rig = g => { g.add(buildStand()); box(g, 0.3, 0.04, 0.2, 0x8d9299, 0.36, 0.95, -0.03); };
+  const stand = R.stand && two(R.stand, group(g => { const s = new THREE.Group(); rig(s); s.rotation.z = -Math.PI / 2 + 0.06; s.position.set(-0.6, 0.36, 0); g.add(s); for (let i = 0; i < 3; i++) rod(g, 0.018, 0.05, 0xb9bec4, 0.5 + i * 0.13, 0.02, 0.2 - i * 0.17, 1.4); }),
+    group(rig, g => { rod(g, 0.03, 0.62, 0xd0452f, -0.35, 0.34, -0.2); rod(g, 0.014, 0.3, IRON, -0.35, 0.68, -0.2, 0, Math.PI / 2); box(g, 0.24, 0.03, 0.12, IRON, -0.35, 0.015, -0.2); }));
+
+  // The path lamps: an iron post with a crook and a glass that is dark until a bike light has been past.
+  for (const q of R.lamps ?? []) {
+    const g = put(q, group(g => { rod(g, 0.05, 2.7, IRON, 0, 1.35, 0); rod(g, 0.09, 0.3, IRON, 0, 0.15, 0); rod(g, 0.03, 0.5, IRON, 0, 2.7, 0.22, Math.PI / 2); rod(g, 0.17, 0.06, IRON, 0, 2.68, 0.42); }));
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 8), new THREE.MeshBasicMaterial({ color: 0x4a4d4a })), h = glow(0xffc46a, 1.6);
+    const pool = new THREE.Mesh(new THREE.CircleGeometry(3.4, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: h.material.map, color: 0xffb45a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    bulb.position.set(0, 2.58, 0.42); h.position.copy(bulb.position); pool.position.set(0, 0.12, 0.6);
+    g.add(bulb, h, pool);
+    lamps.push({ bulb, h, pool });
+    world.addSolid(q.x, q.z, 1, 0, 0.08, 0.08);
+  }
+  // The trail signs: on the grass, or stood up.
+  for (const q of R.signs ?? []) {
+    const make = () => { const g = new THREE.Group(), b = words(q.name, 1.5, 0.34); g.add(group(k => { rod(k, 0.06, 1.9, POST, 0, 0.95, 0); box(k, 1.56, 0.4, 0.05, WOOD, 0, 1.62, 0.07); })); b.position.set(0, 1.62, 0.105); g.add(b); return g; };
+    const up = put(q, make()), down = put(q, new THREE.Group()), lying = make();
+    lying.rotation.set(-Math.PI / 2 + 0.08, 0, 0.5); lying.position.y = 0.07;
+    down.add(lying);
+    signs.push(ok => { up.visible = ok; down.visible = !ok; });
+  }
+  // The planks, floating in the shallows, and the one on your shoulder.
+  for (const q of R.planks ?? []) { const g = put(q, plank(), top(q.x, q.z) + 0.02); planks.push(g); g.userData.y = g.position.y; }
+  const carried = plank(); carried.visible = false; scene.add(carried);
+
+  // The phone box: cream and green, glazed on three sides, open in front (its way out is `yaw`); the hook empty, or not.
+  const booth = R.phone && put(R.phone, group(g => {
+    box(g, 1, 0.1, 1, 0x8f8a7e, 0, 0.05, 0); box(g, 1.08, 0.16, 1.08, GREEN, 0, 2.4, 0); box(g, 0.8, 0.1, 0.8, GREEN, 0, 2.52, 0);
+    for (const x of [-0.45, 0.45]) for (const z of [-0.45, 0.45]) box(g, 0.09, 2.3, 0.09, GREEN, x, 1.2, z);
+    for (const y of [0.35, 0.95, 1.55, 2.1]) { box(g, 0.86, 0.05, 0.04, CREAM, 0, y, -0.45); for (const s of [-1, 1]) box(g, 0.04, 0.05, 0.86, CREAM, s * 0.45, y, 0); }
+    box(g, 0.34, 0.46, 0.14, IRON, 0, 1.35, -0.36); box(g, 0.2, 0.16, 0.02, 0xc9ced3, 0.03, 1.3, -0.28); box(g, 0.05, 0.05, 0.08, 0xc9ced3, -0.12, 1.5, -0.27);
+  }));
+  const handset = booth && group(g => { box(g, 0.05, 0.24, 0.05, 0x141416, -0.12, 1.42, -0.2); for (const y of [1.32, 1.52]) box(g, 0.07, 0.06, 0.08, 0x141416, -0.12, y, -0.22); });
+  const wire = booth && group(g => { rod(g, 0.008, 0.45, 0x141416, -0.08, 1.02, -0.26, 0.1, 0, 5); });
+  if (booth) { booth.add(handset, wire); const w = words('TELEPHONE', 0.8, 0.13, '#f0e6cc', '#2f5d46'); w.position.set(0, 2.4, 0.545); booth.add(w); world.addSolid(R.phone.x, R.phone.z, 1, 0, 0.45, 0.45); }
+
+  // The station signal: a post, a ladder up it, and a lamp that has been red for years.
+  const signal = R.signal && put(R.signal, group(g => { rod(g, 0.07, 3.6, CREAM, 0, 1.8, 0); rod(g, 0.09, 0.5, IRON, 0, 0.25, 0); box(g, 0.34, 0.7, 0.16, IRON, 0, 3.35, 0.08); box(g, 0.42, 0.05, 0.24, IRON, 0, 3.74, 0.12); for (const s of [-1, 1]) rod(g, 0.012, 2.7, IRON, s * 0.13, 1.55, -0.16, 0, 0, 5); for (let i = 0; i < 8; i++) box(g, 0.26, 0.015, 0.015, IRON, 0, 0.4 + i * 0.33, -0.16); }));
+  const eye = signal && new THREE.Mesh(new THREE.CircleGeometry(0.11, 18), new THREE.MeshBasicMaterial({ color: 0xff3322 })), shine = signal && glow(0xff3322, 1.1);
+  if (signal) { eye.position.set(0, 3.4, 0.175); shine.position.set(0, 3.4, 0.24); signal.add(eye, shine); world.addSolid(R.signal.x, R.signal.z, 1, 0, 0.1, 0.1); }
+
+  for (const q of smalls()) if (q.prop) {
+    const g = put({ ...q.at, yaw: q.at.yaw + (q.prop === 'board' ? Math.PI : 0) }, group(SMALLS[q.prop]));
+    if (q.prop === 'board') { const w = words('SOON', 0.7, 0.16, '#f2c531', '#1d2422'); w.position.set(0, 1.78, 0.062); g.add(w); }
+    if (q.sign) { const w = words(q.sign, 0.94, 0.22, '#f0e6cc', '#8c3b2e'); w.position.set(0, 1.24, -0.175); w.rotation.z = 0.03; g.add(w); }
+    world.addSolid(q.at.x, q.at.z, Math.cos(g.rotation.y), Math.sin(g.rotation.y), q.prop === 'board' ? 0.6 : 0.2, 0.1);
+  }
+
+  // Murph, by the last thing mended.
+  const him = new THREE.Group(), bikeHis = recumbent(), body = buildPerson([0x8a8f3c, 0x5b4a3a, 0xd9a57c, 0x8c8c8c, 0xd97a1e]);
+  bikeHis.position.set(1.05, 0, -0.5); bikeHis.rotation.y = 0.5; him.add(body, bikeHis); him.visible = false; scene.add(him);
+
+  // One glove, yellow, over the back of the bench that looks most nearly west (Finn, 2026-12-22: "single gloves ... mysteriously
+  // around"). Nobody says a word about it.
+  const bench = world.REPAIRS && westBench();
+  if (bench) {   // the bench as sightMesh.js draws it
+    const s = Math.sin(bench.a), c = Math.cos(bench.a), x = bench.x - s * 0.275 + c * 0.45, z = bench.z - c * 0.275 - s * 0.45, g = glove(0xb8892a);
+    g.position.set(x, world.height(x, z) + 0.92, z); g.rotation.set(1.42, bench.a, 0, 'YXZ'); scene.add(g);
+  }
+  // What people brought with them, the things they lost, and rubbish.
+  const kept = new Map(), bits = new Map(), lost = new Map();
+  const sync = (map, list, key, make) => {
+    const want = new Set(list.map(key));
+    for (const [k, g] of map) if (!want.has(k)) { scene.remove(g); map.delete(k); }
+    for (const q of list) if (!map.has(key(q))) { const g = make(q); scene.add(g); map.set(key(q), g); }
+  };
+  const leaving = ({ leaves, at: [x, z, a] }) => {
+    const g = new THREE.Group(), chairs = [], s = Math.sin(a), c = Math.cos(a), base = world.height(x, z);
+    LEAVES[leaves]?.(g, (r, f, turn, color) => { const k = foldingChair(color); k.position.set(r, 0, f); k.rotation.y = turn; chairs.push(k); });
+    for (const m of [...g.children, ...chairs]) m.position.y += world.height(x + c * m.position.x + s * m.position.z, z - s * m.position.x + c * m.position.z) - base;   // each on the ground where it is
+    bakeFlat(g);
+    if (chairs.length) g.add(...chairs);
+    g.position.set(x, base, z); g.rotation.y = a;
+    return g;
+  };
+
+  let was = '';
+  function dress() {
+    const p = id => on(state) ? partOf(state, id) : {}, ok = id => fixed(state, id);
+    shed?.(ok('shed'));
+    if (wall) { const book = orderBook(state); wall.visible = book.length > 0 && ok('shed'); stamps.forEach((m, i) => { m.visible = !!book[i]?.done; }); }
+    stand?.(ok('stand') || !!p('stand').up);
+    signs.forEach((f, i) => f(ok('signs') || (p('signs').had ?? []).includes(i)));
+    planks.forEach((g, i) => { g.visible = !ok('bridge') && !(p('bridge').got ?? []).includes(i); });
+    if (handset) { handset.visible = ok('phone'); wire.visible = !handset.visible; }
+    if (signal) { const c = ok('signal') || p('signal').green ? 0x39e07a : 0xff3322; eye.material.color.setHex(c); shine.material.color.setHex(c); }
+    sync(kept, leavings(state).filter(q => q.leaves), q => q.id, leaving);
+    sync(lost, props(state), q => q.prop, q => { const g = group(PROPS[q.prop]); g.position.set(q.x, top(q.x, q.z), q.z); return g; });
+    sync(bits, rubbish(state), q => q.id, litterMesh);
+    const m = murph(state);
+    him.visible = !!m;
+    if (m) { him.position.set(m.at[0], world.height(m.at[0], m.at[1]), m.at[1]); him.rotation.y = m.at[2]; }
+  }
+  return {
+    // dark: 0 by day to 1 at night; walker: you on foot, or null.
+    frame(t, dark, walker) {
+      const key = on(state) ? JSON.stringify([state.work.done, state.work.part, state.work.murph, state.work.came, state.work.left, state.work.tidy, state.side?.done]) : '-';
+      if (key !== was) { was = key; dress(); }
+      const had = on(state) ? partOf(state, 'lamps').had ?? [] : [], all = fixed(state, 'lamps');
+      lamps.forEach(({ bulb, h, pool }, i) => {
+        const lit = all || had.includes(i), k = lit ? dark : 0;
+        bulb.material.color.setHex(lit ? 0xffe0a0 : 0x4a4d4a);
+        h.visible = lit; h.material.opacity = 0.18 + 0.7 * k;
+        pool.visible = k > 0.03; pool.material.opacity = 0.42 * k;
+      });
+      if (shine) shine.material.opacity = 0.45 + 0.5 * dark;
+      planks.forEach((g, i) => { if (g.visible) { g.position.y = g.userData.y + Math.sin(t * 1.1 + i * 2) * 0.025; g.rotation.z = Math.sin(t * 0.8 + i) * 0.03; } });
+      const carry = on(state) && !fixed(state, 'bridge') && partOf(state, 'bridge').carry != null && walker;
+      carried.visible = !!carry;
+      if (carry) { const a = walker.rotation.y; carried.position.set(walker.position.x + Math.cos(a) * 0.24, walker.position.y + 1.5, walker.position.z - Math.sin(a) * 0.24); carried.rotation.set(-0.06, a, 0, 'YXZ'); }
+    },
+  };
+}
+
+// The 4:10: an old dark train with one lamp in its last window, that comes out of nothing past the end of the platform, doesn't stop,
+// and is gone by the other end. Runs for LONG seconds with the camera on the platform; any press ends it.
+const LONG = 11, CARS = 3, CAR = 11.5;
+export function createGhostTrain({ scene, camera }) {
+  let t = -1, train = null, wait = 0;
+  const f = STATION?.facing ?? 0, fx = Math.sin(f), fz = Math.cos(f), rx = fz, rz = -fx;
+  const spot = (a, b) => [STATION.x + rx * a + fx * b, STATION.z + rz * a + fz * b];
+  function build() {
+    const cars = [];
+    for (let i = 0; i < CARS; i++) {
+      const g = new THREE.Group(), mats = [], mat = (color, basic) => { const m = basic ? new THREE.MeshBasicMaterial({ color, transparent: true }) : new THREE.MeshLambertMaterial({ color, transparent: true, flatShading: true }); mats.push(m); return m; };
+      const dark = mat(0x3b4650), roof = mat(0x20262c), pane = mat(0x9fb4bd, true), warm = mat(0xffc873, true), iron = mat(0x15181b);
+      const b = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); g.add(o); };
+      b(CAR - 0.6, 2.3, 2.6, dark, 0, 2.05, 0); b(CAR - 0.4, 0.22, 2.8, roof, 0, 3.3, 0); b(CAR - 1.6, 0.25, 1.9, roof, 0, 3.5, 0); b(CAR - 1, 0.3, 2.2, iron, 0, 0.75, 0);
+      for (const x of [-3.6, 3.6]) b(2.2, 0.6, 1.9, iron, x, 0.45, 0);
+      for (let k = 0; k < 6; k++) for (const s of [-1, 1]) b(1.05, 0.8, 0.03, i === CARS - 1 && k === 5 ? warm : pane, -4.2 + k * 1.68, 2.4, s * 1.31);
+      g.rotation.y = f; g.visible = false;
+      scene.add(g);
+      cars.push({ g, mats });
+    }
+    return cars;
+  }
+  return {
+    on: () => t >= 0,
+    due: () => wait > 0,
+    // In `s` seconds, when nothing else is going on.
+    call(s = 0) { if (STATION && t < 0) wait = Math.max(0.01, s); },
+    waiting(dt, free) { if (wait > 0 && free && (wait -= dt) <= 0) { wait = 0; t = 0; train ??= build(); return true; } return false; },
+    frame(dt, skip) {
+      t += dt;
+      const lead = -46 + (t - 1) * 13.5;
+      train.forEach(({ g, mats }, i) => {
+        const a = lead - i * CAR, [x, z] = spot(a, 6.4), k = Math.max(0, Math.min(1, (34 - Math.abs(a)) / 16));
+        g.visible = k > 0.01;
+        g.position.set(x, world.height(...spot(Math.max(-14, Math.min(14, a)), 6.4)) + 0.1 + Math.sin(t * 9 + i) * 0.012, z);
+        for (const m of mats) m.opacity = k * 0.92;
+      });
+      // From the near end of the platform, turning slowly to follow it out.
+      const [cx, cz] = spot(-9.2, 1.2), [lx, lz] = spot(-6 + Math.min(16, t * 1.6), 9), y = world.height(cx, cz);
+      camera.position.set(cx, y + 2.15, cz);
+      camera.lookAt(lx, y + 1.9, lz);
+      if (t > LONG || (skip && t > 0.6)) { t = -1; for (const { g } of train) g.visible = false; return true; }
+      return false;
+    },
+  };
+}

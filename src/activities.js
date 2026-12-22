@@ -40,9 +40,13 @@ import { CAMPSITES, SHELTERS, CHAIRS, SIT_GROUND, RAIN_CHANCE, RESTED_POWER, SIT
 import { windAt, exposure } from './wind.js';
 import { nightHours, sunAt, lightAt } from './climate.js';
 import { buildSights } from './sightMesh.js';
+import { millWorks } from './machines.js';
 import { VIEWS } from './viewpoints.js';
+import { DRAWS } from './drawbridges.js';
 import { BEERS, SMOKES, SNACKS, COFFEES, HOUSE_BEER, HOUSE_SMOKE, bottleGlass, sipsOf, lightWord, STORE as COUNTER, AISLES, JOINT_G, BOWL_G, GROW_G, pantry, addBeer, addSmoke, kinds, count, openSnack, bite as takeBite, openCoffee, sipCoffee, meals, canCook, cook, cookTime, canRoll, spliffTobacco, addWeed, strainOf, roll as rollUp, rollTime, grams } from './snacks.js';
 import { did } from './awards.js';
+import { fixed } from './repairs.js';
+import { stopped } from './daybook.js';
 import { holes as swimHoles, holeAt, deep, grab, swing as ropeStep, entry, score as scoreSwim, swum, HANDS as ROPE_HANDS, FLOAT } from './swim.js';
 
 const MISS = 10;              // seconds added in the biathlon for each can left standing
@@ -58,7 +62,7 @@ export function kendamaDone(state) {
 }
 // Each dominoes table has its regular (TABLES in venues.js): Dot at the café.
 
-export function createActivities({ dares, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, openShed = () => {}, phone, mail, boatOffer, fell = () => false, water = null, drawBike = () => {}, sky }) {
+export function createActivities({ dares, sat = () => {}, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, openShed = () => {}, phone, mail, boatOffer, fell = () => false, water = null, drawBike = () => {}, sky }) {
   // What can be in the hand (snacks.js): a beer, a smoke (a cigarette, a rollie, a joint or a bowl), a snack, a coffee to go.
   // Each has what is left of the open one (0 to 1) in its own place on the save.
   const HANDS = ['beer', 'smoke', 'snack', 'coffee'];
@@ -334,8 +338,14 @@ export function createActivities({ dares, riderLook, scene, camera, bike, state,
   put(new THREE.CylinderGeometry(0.016, 0.019, 0.5, 6), 0x9a6b3a, 0, -0.62, 0.2, axe).rotation.x = Math.PI / 2;
   put(new THREE.BoxGeometry(0.03, 0.06, 0.13), 0x2b2b2b, 0, -0.62, 0.42, axe);
   put(new THREE.BoxGeometry(0.031, 0.075, 0.025), 0xc8ccd2, 0, -0.66, 0.42, axe);
-  saw.visible = mcleod.visible = hammer.visible = axe.visible = false;
-  arm.add(saw, mcleod, hammer, axe);
+  // The wrench, for a stuck drawbridge: a long bright handle and its jaws.
+  const wrench = new THREE.Group();
+  put(new THREE.BoxGeometry(0.022, 0.045, 0.42), 0xb9bec5, 0, -0.62, 0.16, wrench);
+  put(new THREE.BoxGeometry(0.03, 0.12, 0.09), 0xb9bec5, 0, -0.62, 0.4, wrench);
+  put(new THREE.BoxGeometry(0.028, 0.03, 0.08), 0x9aa0a6, 0, -0.565, 0.47, wrench);
+  put(new THREE.BoxGeometry(0.028, 0.03, 0.08), 0x9aa0a6, 0, -0.665, 0.47, wrench);
+  saw.visible = mcleod.visible = hammer.visible = wrench.visible = axe.visible = false;
+  arm.add(saw, mcleod, hammer, axe, wrench);
   // Wood chips flying off the trunk at each blow of the axe.
   const chips = [...Array(6)].map(() => { const c = put(new THREE.BoxGeometry(0.05, 0.015, 0.03), 0xe8d5a8, 0, 0, 0); c.visible = false; c.castShadow = false; return c; });
   // A break by the trail: a can of beer in the hand, or a cigarette's smoke drifting off.
@@ -1144,7 +1154,7 @@ export function createActivities({ dares, riderLook, scene, camera, bike, state,
     if (mode?.kind === 'golf') { putter.visible = golfBall.visible = golfArrow.visible = false; swingEl.style.display = 'none'; held.visible = true; arm.rotation.set(0, 0, 0); camera.fov = 58; camera.updateProjectionMatrix(); }
     chairG.visible = false;
     tools.visible = false;
-    me.visible = discMesh.visible = stoneMesh.visible = beam.visible = spit.visible = stove.visible = kd.visible = can.visible = mug.visible = saw.visible = mcleod.visible = hammer.visible = axe.visible = false;
+    me.visible = discMesh.visible = stoneMesh.visible = beam.visible = spit.visible = stove.visible = kd.visible = can.visible = mug.visible = saw.visible = mcleod.visible = hammer.visible = axe.visible = wrench.visible = false;
     if (mode?.kind === 'work') { arm.rotation.set(0, 0, 0); held.visible = true; bar.style.display = 'none'; }
     puffs.forEach(p => { p.visible = false; });
     for (const sh of Object.values(shelters)) sh.visible = false;
@@ -2432,7 +2442,7 @@ export function createActivities({ dares, riderLook, scene, camera, bike, state,
     getOff('work', { job, J, strokes: 0, t: 0, swing: 0, gap: 0, progress, finished });
     if (job.stand) stand(...job.stand); else stand(jx + Math.sin(away) * off, jz + Math.cos(away) * off, away + Math.PI);
     held.visible = false;
-    saw.visible = J.tool === 'saw'; mcleod.visible = J.tool === 'mcleod'; hammer.visible = J.tool === 'hammer'; axe.visible = J.tool === 'axe';
+    saw.visible = J.tool === 'saw'; mcleod.visible = J.tool === 'mcleod'; hammer.visible = J.tool === 'hammer'; axe.visible = J.tool === 'axe'; wrench.visible = J.tool === 'wrench';
     bar.style.display = 'block';
     fill.style.width = '0%';
   }
@@ -2442,7 +2452,7 @@ export function createActivities({ dares, riderLook, scene, camera, bike, state,
     m.t += dt; m.gap -= dt;
     if (m.strokes < m.J.strokes && ((press && m.swing <= 0.12) || (aim.a && !press && m.gap <= 0 && m.swing <= 0))) {   // a tap is a quick stroke; held, one every 0.45 s
       m.strokes++; m.swing = 0.3; m.gap = 0.45;
-      if (m.J.tool === 'saw') sound.saw?.(m.strokes % 2); else if (m.J.tool === 'axe' || m.J.tool === 'hammer') sound.axe?.(); else if (m.J.tool === 'hand') sound.footstep?.('leaves'); else if (m.job.kind === 'mud') sound.stone?.(); else sound.chop?.();
+      if (m.J.tool === 'saw') sound.saw?.(m.strokes % 2); else if (m.J.tool === 'axe' || m.J.tool === 'hammer') sound.axe?.(); else if (m.J.tool === 'wrench') sound.ratchet?.(); else if (m.J.tool === 'hand') sound.footstep?.('leaves'); else if (m.job.kind === 'mud') sound.stone?.(); else sound.chop?.();
       m.progress?.(m.job, m.strokes / m.J.strokes);
     }
     m.swing = Math.max(0, m.swing - dt);
@@ -2469,7 +2479,7 @@ export function createActivities({ dares, riderLook, scene, camera, bike, state,
   // The start card for a job: the tool's name and what it pays, or where to get the tool.
   function offerWork(job, has, hooks) {
     const J = job.J ?? JOBS[job.kind], T = TOOLS[J.tool], what = J.verb[0].toUpperCase() + J.verb.slice(1);
-    openMenu(job.kind === 'bridge' ? `Mend the bridge: ${job.trail}` : `${what}${job.trail ? ` on ${job.trail}` : ''}`, has
+    openMenu(job.kind === 'bridge' ? `Mend the bridge: ${job.trail}` : job.kind === 'draw' ? `Free the drawbridge: ${job.trail}` : `${what}${job.trail ? ` on ${job.trail}` : ''}`, has
       ? [{ label: `${what} with the ${T.name.split(' ').slice(-2).join(' ')}`, note: `${J.strokes} strokes: tap or hold ${'✕ or Space'} · +${J.pay} caps`, go: () => startWork(job, hooks) }]
       : [{ label: `It needs a ${T.name}`, note: `${T.price} caps at any workshop, with the supplies. ${T.note}.`, go: getOn }]);
   }
@@ -3776,16 +3786,16 @@ export function createActivities({ dares, riderLook, scene, camera, bike, state,
   // (state.sights, this map's save, by name). A cap each, 15 more for the last.
   const SIGHTS = world.SIGHTS, SIGHT_SET = 15;
   const MILLS = [];
-  for (const m of buildSights([...SIGHTS, ...VIEWS], ground)) {
+  for (const m of buildSights([...SIGHTS, ...VIEWS, ...DRAWS.flatMap(D => D.benches)], ground)) {
     scene.add(m);
-    if (m.userData.sails) MILLS.push({ sails: m.userData.sails, x: m.position.x, z: m.position.z, open: Math.max(1, exposure(world, m.position.x, m.position.z)), rate: 0 });
+    if (m.userData.sails) MILLS.push({ sight: m.userData.sight, sails: m.userData.sails, x: m.position.x, z: m.position.z, open: Math.max(1, exposure(world, m.position.x, m.position.z)), rate: 0 });
   }
   // Windmills turn with the wind over the trees where they stand, gusts and all: still under 0.3 m/s, a turn in 10 s in a light breeze of 2,
   // never faster than one in 4 s. Big sails are slow to pick up and to run down.
   function turnMills(dt) {
     for (const m of MILLS) {
       const [wx, wz] = state.wind ? windAt(state.wind, m.x, m.z, m.open) : [0, 0];
-      m.rate += (Math.min(1.6, Math.max(0, Math.hypot(wx, wz) - 0.3) * 0.37) - m.rate) * Math.min(1, dt / 4);
+      m.rate += ((m.sight && !millWorks(m.sight) ? 0 : Math.min(1.6, Math.max(0, Math.hypot(wx, wz) - 0.3) * 0.37)) - m.rate) * Math.min(1, dt / 4);
       m.sails.rotation.z -= m.rate * dt;
     }
   }
@@ -4054,6 +4064,7 @@ export function createActivities({ dares, riderLook, scene, camera, bike, state,
   function takeRope(hole) {
     if (world.isFrozen()) { toast('The water is frozen hard. Come back when it opens up.', 3); return; }
     mode.swing = grab(hole); mode.wait = 0.25;
+    stopped(state, 'the rope swing');
     mode.run = false;
     Object.assign(meDo, { dance: false, moving: 0, swim: 0 });
     me.rotation.y = hole.yaw;
@@ -4361,7 +4372,7 @@ export function createActivities({ dares, riderLook, scene, camera, bike, state,
     const ven = free && venueAt(p), spot = free && (ven ? { ...ven, place: true } : atStore(p.x, p.z, 3.2) ? null : nearby?.(p.x, p.z)), pal = spot && (spot.place || !near) ? spot : null;
     // Your shed yard, walked into (2026-12-19): up to the workbench, the stand or the crates, △ works on your bikes; up to the
     // couch, the drum or the cooler, it sits you down by the fire.
-    const S = world.GARAGE?.shed, shed = !near && !pal && S && [['work', S.bench], ['work', S.stand], ['work', S.crates], ['work', S.frames], ['couch', S.couch], ['couch', S.drum], ['couch', S.cooler]]
+    const S = fixed(state, 'shed') && world.GARAGE?.shed, shed = !near && !pal && S && [['work', S.bench], ['work', S.stand], ['work', S.crates], ['work', S.frames], ['couch', S.couch], ['couch', S.drum], ['couch', S.cooler]]
       .map(([what, at]) => [what, Math.hypot(p.x - at[0], p.z - at[1])]).filter(([, d]) => d < 1.6).sort((a, b) => a[1] - b[1])[0]?.[0];
     const tub = !near && !pal && !shed ? tubBy(p.x, p.z) : null, seatBy = !near && !pal && !shed && !tub ? benchBy(p.x, p.z) : null;
     const inWater = mode.sink > 0.3, rope = !pal && !inWater ? holeAt(p.x, p.z) : null;   // by a swimming hole's stand: the rope comes before the bike left by it
@@ -4509,13 +4520,15 @@ export function createActivities({ dares, riderLook, scene, camera, bike, state,
   }
   // Benches: the ones at the summits' viewpoints (viewpoints.js) and any that is a sight. On foot, △ or E sits down on it, looking
   // where it looks.
-  const BENCH_Y = 0.56, BENCH_OUT = 0.13, BENCHES = [...VIEWS, ...(world.SIGHTS || []).filter(s => s.k === 'bench')];
+  const BENCH_Y = 0.56, BENCH_OUT = 0.13, BENCHES = [...VIEWS, ...DRAWS.flatMap(D => D.benches), ...(world.SIGHTS || []).filter(s => s.k === 'bench')];
   const benchBy = (x, z) => BENCHES.find(s => Math.hypot(s.x - x, s.z - z) < 2) || null;
   function sitOnBench(b) {
     if (mode?.kind !== 'foot' || mode.seat) return;
     const x = b.x + Math.sin(b.a) * BENCH_OUT, z = b.z + Math.cos(b.a) * BENCH_OUT;   // forward of its middle, or your back goes through the back rest
     me.position.set(x, ground(b.x, b.z), z); me.rotation.y = footCam = b.a; footPitch = 0;
     resit({ bench: b.n, chair: null, stove: false, cook: null, t: 0 });
+    stopped(state, 'the bench with the view');
+    sat(b.x, b.z);
     mode.wait = 0.2;
     snap = true;
   }
@@ -5474,6 +5487,7 @@ export function createActivities({ dares, riderLook, scene, camera, bike, state,
     playWith,                      // play a game against another rider (riders.js): playWith(rider, 'disc' | 'golf' | 'range' | 'kendama', done(result))
     rival: () => versus,
     hole: () => (mode?.kind === 'disc' || mode?.kind === 'golf') ? mode.hole : -1,   // the hole being played, for a rider playing along
+    toWork: startWork,             // straight to it, with no card (a work order's job, repairs.js): toWork({ at, stand, J }, { progress, finished })
     work: offerWork,               // trail work here (main.js finds the job): offerWork(job, has the tool, { progress, finished })
     // The games and places here for the action button (main.js offersHere): [{ label, note, go, card }]. The spots answer at up to
     // 6 m/s (their card stops the bike); fishing, the Oru and a campsite's sign only when stopped.
