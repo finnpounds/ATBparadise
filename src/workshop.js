@@ -315,6 +315,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   // Trying a part on in the shop: picking a part for sale (or in the free bin) puts it on the bike on
   // screen, and the ride numbers, without buying it. Picking it again, or its Buy button, buys it.
   // peek is { key, slot, id } of the part being tried, or null; a complete bike's (completes.js) or a recabling's (shopkeep.js, cables: true) has its whole build.
+  // rest: only shown because the highlight rests on it (preview); picking it, or buying it, is still to come.
   let peek = null;
   // The paint booth: a workshop charges for a paint job once a visit (booth is the workshop paid at), so you can try
   // colours and schemes while you are in it. design: the frame on the framebuilder's drawing board.
@@ -335,6 +336,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (!peek) return;
     peek = null;
     rebuild();
+    showName();
     showStats(getBuild());
     el.parts.querySelector('.peek')?.classList.remove('peek');
   }
@@ -415,7 +417,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       return;
     }
     const now = numbers(build), was = next ? numbers(is) : now;
-    el.stats.innerHTML = `<div class="ttl">${peek ? 'Trying it on' : next ? 'With this part' : 'Ride numbers'}</div>` + now.map(([k, n, unit, full, dp = 0], i) => {
+    el.stats.innerHTML = `<div class="ttl">${peek ? 'Preview' : 'Ride numbers'}</div>` + now.map(([k, n, unit, full, dp = 0], i) => {
       const by = +n.toFixed(dp) - +was[i][1].toFixed(dp), less = full < 0;   // full: what fills the bar; under 0, less is better (and fills it)
       const bar = v => `${Math.round(100 * Math.max(0.03, Math.min(1, less ? 1.15 - v / -full : v / full)))}%`;
       return `<div class="${!by ? '' : (by > 0) !== less ? 'up' : 'down'}"><dt>${k}</dt><dd>${by ? `<em>${by > 0 ? '+' : '−'}${Math.abs(by).toFixed(dp)}</em>` : ''}${n.toFixed(dp)}${unit}</dd>${full ? `<i style="--v:${bar(n)};--was:${bar(was[i][1])}"></i>` : ''}</div>`;
@@ -436,20 +438,33 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     return out;
   }
   const words = build => (f => [['Steering', numbers(build).steering], ['Frame', f.frame], ['At speed', f.speed], ['Climbing', f.climb]])(feelOf(resolve(build), tuneFor(build, conditions())));
-  // What the part under the highlight would do to the numbers, once you have stopped on it a moment: one that is on the shelf,
-  // or yours (or, looking at what is out there, not found yet) and would go on.
-  let pausing = 0;
+  // The bike or part under the highlight goes on the stand by itself once you have stopped on it a moment, name, numbers and all
+  // (Finn, 2026-12-22: "a preview option for the complete bikes ... as well as the parts"): a complete bike, a colour of housing, a part on
+  // the shelf, or one of yours (or, looking at what is out there, not found yet) that would go on. It buys and fits nothing.
+  // rested: whether you moved there; a list just opened, or redrawn after a change, shows the bike as it is.
+  let pausing = 0, rested = false;
+  function previewOf(d = {}) {
+    if (d.complete) return (o => o && { key: o.key, build: o.build })(bikesFor(shop, state).find(q => q.key === d.complete));
+    if (d.spool) return (o => o && { key: o.key, cables: true, build: o.build })(spools(shop, state).find(q => q.key === d.spool));
+    const offer = d.buy ? forSale().find(q => q.key === d.buy) : 'bin' in d ? freeBin(shop, state) : null;
+    if (offer) return { key: d.buy ?? d.bin, slot: offer.slot, id: offer.id };
+    if (d.part && !d.why && (d.in === 'paint' || REAL.includes(d.in)) && getBuild()[d.in] !== d.part) return { key: `part|${d.in}|${d.part}`, slot: d.in, id: d.part };
+  }
   function preview() {
     clearTimeout(pausing);
-    if (peek || !open) return;
+    if (!rested || by === 'touch') return;
     pausing = setTimeout(() => {
-      if (peek || !open || play || look || standing()) return;
-      const li = rows()[focus], d = li?.dataset ?? {};
-      const offer = d.buy ? forSale().find(q => q.key === d.buy) : 'bin' in d ? freeBin(shop, state) : null;
-      const [of, id] = offer ? [offer.slot, offer.id] : d.part && !d.why ? [d.in, d.part] : [];
-      const next = of === 'drivetrain' ? normalise({ ...getBuild(), ...unpack(id) }, () => true) : REAL.includes(of) && getBuild()[of] !== id ? withPart(getBuild(), of, id, (s, q) => owns(s, q) || (s === of && q === id)) : getBuild();
-      if (el.stats.classList.contains('next') || !same(next, getBuild())) showStats(next);
-    }, 160);
+      if (!open || play || look || standing()) return;
+      if (fly) return preview();              // a part is on its way to the bike: after it
+      const to = previewOf(rows()[focus]?.dataset);
+      if (to?.key === peek?.key || peek && !peek.rest && (!to || peek.key === 'draft')) return;   // it is up already, or what you picked stays
+      peek = to ? { ...to, rest: true } : null;
+      el.parts.querySelector('.peek')?.classList.remove('peek');
+      rebuild();
+      showName();
+      showStats(shown());
+      showBar();
+    }, 250);
   }
 
   // The book: kinds of bike built, best scores off the bike, and the ride journal.
@@ -566,11 +581,18 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         `${Math.round(r.climb)} m climbed · top ${Math.round(r.top)} km/h · ${Math.round(r.mins)} min moving${r.trails.length ? ' · ' + r.trails.slice(0, 6).join(', ') + (r.trails.length > 6 ? ` and ${r.trails.length - 6} more` : '') : ''}`, null)).join('');
   }
 
-  function refresh() {
-    const build = getBuild(), p = resolve(build), gear = gearing(p);
-    const on = peek ? resolve(tryOn()) : p;   // the heading names the bike on screen, tried-on part and all
+  // The heading names the bike on screen, tried-on part and all.
+  function showName() {
+    const on = resolve(shown());
     el.title.textContent = [on.frame.year, title(on.frame)].filter(Boolean).join(' ');
-    el.sub.textContent = `${on.frame.size} frame · ${on.tyres.size} · ${on.drivetrain.speeds}`;
+    el.sub.textContent = `${peek ? 'Preview · ' : ''}${on.frame.size} frame · ${on.tyres.size} · ${on.drivetrain.speeds}`;
+  }
+
+  function refresh() {
+    rested = false;
+    if (peek?.rest) { peek = null; rebuild(); }
+    const build = getBuild(), p = resolve(build), gear = gearing(p);
+    showName();
     el.where.textContent = where;
     el.purse.innerHTML = `<span title="Tune-up kits">🔧 ${state.kits} kit${state.kits === 1 ? '' : 's'}</span><span class="caps">${state.caps} caps</span>`;
     el.free.checked = state.free;
@@ -1121,9 +1143,10 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   // A row with several choices on it (the lacing for each wheel) has its own highlight, moved with
   // left and right: sub is its place among the row's choice buttons, starting on the one in use.
   let sub = -1, rigAt = -1, mineOnly = false;   // mineOnly: hide parts not found
-  const untried = row => (q => q && peek?.key !== q)(row?.dataset.complete ?? row?.dataset.spool);   // a complete bike or a recabling is tried on before Cross can buy it
+  const picked = key => !peek?.rest && peek?.key === key;
+  const untried = row => (q => q && !picked(q))(row?.dataset.complete ?? row?.dataset.spool);   // a complete bike or a recabling is picked before Cross can buy it
   const choices = row => [...(row?.querySelectorAll('button:not([data-tune])') || [])];
-  // Left and right leave a tile with two buttons (a complete bike, a spool) for the next one: at once until it is tried on, then
+  // Left and right leave a tile with two buttons (a complete bike, a spool) for the next one: at once until it is picked, then
   // past its last button. Several stand side by side, so keeping them on the buttons shut the others out (Finn, 2026-12-22).
   const passes = (row, many, dir) => row.classList.contains('tile') && (untried(row) || !many[sub + dir]);
   function showFocus(scroll) {
@@ -1164,7 +1187,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     const li = e.target.closest('li'), at = li && !li.classList.contains('focus') ? rows().indexOf(li) : -1;
     if (at < 0) return;
     using('keys');
-    focus = at; sub = -1;
+    focus = at; sub = -1; rested = true;
     showFocus(false);
   });
   el.slots.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { el.slots.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
@@ -1212,8 +1235,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     const j = Math.max(0, Math.min(secs.length - 1, sectionAt(secs, focus) + step)), end = secs[j + 1]?.at ?? list.length;
     const fitted = list.slice(secs[j].at, end).findIndex(li => li.classList.contains('on'));
     focus = secs[j].at + Math.max(0, fitted);          // on the part fitted in that slot, if there is one
-    sub = -1;
-    unpeek();
+    sub = -1; rested = true;
+    if (!peek?.rest) unpeek();
     showFocus(true);
     return true;
   }
@@ -1234,22 +1257,22 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     const button = row?.querySelector('button:not([data-tune])');
     let cross = '';
     if (slider) cross = '';
-    else if (untried(row)) cross = 'Try it on';
+    else if (untried(row)) cross = 'Pick it';
     else if (many.length > 1 && sub >= 0) cross = many[sub].textContent.trim() || many[sub].title.replace(/^./, c => c.toUpperCase());
-    else if (d.buy || 'bin' in d) cross = peek?.key === (d.buy ?? d.bin) ? (button?.textContent.trim() ?? 'Buy') : 'Try it on';
+    else if (d.buy || 'bin' in d) cross = picked(d.buy ?? d.bin) ? (button?.textContent.trim() ?? 'Buy') : 'Pick it';
     else if (button) cross = button.textContent.trim();
     else if (d.part) cross = row.classList.contains('on') ? '' : !row.classList.contains('locked') ? 'Fit it' : d.why ? 'Why not?' : 'Not found yet';
     else if (d.lace) cross = 'Next lacing';
     else if (d.carry) cross = row.classList.contains('on') ? '' : 'Use this one';
     el.bar.innerHTML = legend([
-      !touch && cross && { k: k('✕'), what: cross, act: 'act', main: true, off: row?.classList.contains('locked') && !d.why && cross !== 'Try it on' },
+      !touch && cross && { k: k('✕'), what: cross, act: 'act', main: true, off: row?.classList.contains('locked') && !d.why && cross !== 'Pick it' },
       !touch && tune && { k: k('△'), what: tune.disabled ? 'Tune up: no kits' : 'Tune up', act: 'tune', main: true, off: tune.disabled },
       !touch && (slider || many.length > 1 && !untried(row)) && { k: '← →', what: slider ? 'Adjust' : 'Choose', main: true },
       '|',
       !touch && { k: k('L1 R1'), what: 'Tabs', wide: true }, !touch && !el.subs.hidden && { k: k('L2 R2'), what: 'Headings', wide: true },
       pad && { k: 'R stick', what: 'Scroll and turn', wide: true },
-      { k: k('L3'), what: 'Owned only', act: 'mine', lit: mineOnly }, { k: k('R3'), what: 'Look closer', act: 'look' }, { k: k('□'), what: 'Play build', act: 'play' },
-      { k: k('Touchpad'), what: 'Undo', act: 'undo', off: !undos.length }, { k: k('◯'), what: standing() ? 'Leave it' : 'Ride it', act: 'ride', go: true },
+      { k: k('L3'), what: 'Owned only', act: 'mine', lit: mineOnly }, { k: k('R3'), what: 'Look closer', act: 'look', lit: !!peek }, { k: k('□'), what: 'Play build', act: 'play' },
+      { k: k('Touchpad'), what: 'Undo', act: 'undo', off: !undos.length }, { k: k('◯'), what: standing() ? 'Leave it' : peek ? 'Ride yours' : 'Ride it', act: 'ride', go: true },
     ]);
   }
   // The tabs, in order, for L1 and R1.
@@ -1299,7 +1322,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (n.l3) { mineOnly = el.mine.checked = state.settings.hideUnfound = !mineOnly; save(); focus = 0; refresh(); el.parts.scrollTop = 0; say('Showing', mineOnly ? 'Only parts you own' : 'Every part, found or not'); }
     const list = rows(), row = list[focus], slider = row?.querySelector('input[type=range]');
     const many = choices(row);
-    const move = to => { focus = to; sub = -1; if (peek?.key !== 'draft') unpeek(); showFocus(true); };
+    const move = to => { focus = to; sub = -1; rested = true; if (peek?.key !== 'draft' && !peek?.rest) unpeek(); showFocus(true); };   // a preview stays up until the next one is ready
     if (n.up || n.down) move(gridStep(list, inView(el.parts, list, focus), n.down ? 1 : -1));   // from what shows, if the list was scrolled off the highlight
     if (n.l1 || n.r1) nextTab(n.r1 ? 1 : -1);
     else if ((n.left || n.right) && slider) {
@@ -1336,6 +1359,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     stop = -1;
     ui.classList.toggle('look', on);
     if (!on) wholeBike();
+    else if (peek?.slot) (at => at && goTo(at))(stops().find(q => q.of === peek.slot));   // straight to the part being previewed
     if (by) showBar();
   }
   function wholeBike() { view.off.set(0, 0, 0); view.zoom = wide; view.tip = Math.max(0, Math.min(0.6, view.tip)); }
@@ -1509,6 +1533,11 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   // Swap to a new build: fly the old part off, change the bike, fly the new part on.
   // Paint has nothing to fly, so it just changes. edit takes the current build and returns the new one.
   function change(name, edit) {
+    if (peek?.rest) {                       // it is on the stand already: no swap to watch
+      peek = null;
+      const next = edit(getBuild());
+      return same(next, getBuild()) ? rebuild() : apply(next, name);
+    }
     if (fly?.leaving) apply(fly.next, fly.name);        // a swap is mid-flight: finish it at once
     else if (fly) place(movers(fly.name), fly.name, 0);
     fly = null;
@@ -1698,8 +1727,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       const o = bikesFor(shop, state).find(q => q.key === bikeRow.dataset.complete), b = e.target.closest('button');
       if (!o) return;
       if (!b) {
-        if (peek?.key !== o.key) { peek = { key: o.key, build: o.build }; rebuild(); refresh(); }
-        return say(`Trying it on · ${o.name}`, state.free ? 'Not for sale in free build' : state.caps < o.price ? `${o.price} caps: you have ${state.caps}` : `${o.price} caps · Ride it out, or Send it home`);
+        if (!picked(o.key)) { peek = { key: o.key, build: o.build }; rebuild(); refresh(); }
+        return say(`Picked · ${o.name}`, state.free ? 'Not for sale in free build' : state.caps < o.price ? `${o.price} caps: you have ${state.caps}` : `${o.price} caps · Ride it out, or Send it home`);
       }
       const W = WORKSHOPS[shop], ride = 'ride' in b.dataset, before = bikeName(state.build);
       const no = buyBike(state, o, ride, `bought it whole${W.kind === 'shop' ? ', new,' : ''} at ${W.name}`, fitFor(o.build));
@@ -1717,10 +1746,10 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (spool) {
       const o = spools(shop, state).find(q => q.key === spool.dataset.spool), b = e.target.closest('button');
       if (!o) return;
-      if (!b && peek?.key !== o.key) {
+      if (!b && !picked(o.key)) {
         peek = { key: o.key, cables: true, build: o.build };
         rebuild(); refresh();
-        return say(`Trying it on · ${o.name}`, state.caps < o.price ? `${o.price} caps to recable: you have ${state.caps}` : `Pick it again to recable the bike, ${o.price} caps`);
+        return say(`Picked · ${o.name}`, state.caps < o.price ? `${o.price} caps to recable: you have ${state.caps}` : `Pick it again to recable the bike, ${o.price} caps`);
       }
       const home = b && !('recable' in b.dataset);
       if (state.caps < (home ? o.loose : o.price)) return say(o.name, `${home ? o.loose : o.price} caps: you have ${state.caps}`);
@@ -1738,12 +1767,12 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     // A part for sale, picked on its row rather than its button, is tried on first.
     const offer = deal?.dataset.buy ? forSale().find(q => q.key === deal.dataset.buy) : deal && 'bin' in deal.dataset ? freeBin(shop, state) : null;
     const key = deal?.dataset.buy ?? (offer && deal.dataset.bin);
-    if (offer && !e.target.closest('button') && peek?.key !== key) {
+    if (offer && !e.target.closest('button') && !picked(key)) {
       peek = { key, slot: offer.slot, id: offer.id };
       rebuild();
       refresh();
       const misfit = offer.slot === 'drivetrain' ? '' : why(offer.slot, PARTS[offer.slot].find(q => q.id === offer.id), getBuild());
-      return say(misfit ? `Trying it on · won't fit: ${misfit}` : `Trying it on · ${SLOTS[offer.slot]}`, deal.classList.contains('locked') ? `${title(PARTS[offer.slot].find(q => q.id === offer.id))} · not enough caps`
+      return say(misfit ? `Picked · won't fit: ${misfit}` : `Picked · ${SLOTS[offer.slot]}`, deal.classList.contains('locked') ? `${title(PARTS[offer.slot].find(q => q.id === offer.id))} · not enough caps`
         : `${title(PARTS[offer.slot].find(q => q.id === offer.id))} · pick it again to ${offer.price ? 'buy, ' + offer.price + ' caps' : 'take it'}`);
     }
     if (deal) {
