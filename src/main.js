@@ -2568,7 +2568,7 @@ const legends = createLegends({ scene, world, bike, places: LAIRS, light: () => 
 window.legends = legends;
 // Songbirds round the eye (birds.js, songbirds.js): they sing, flush from the bike, and go on the life list seen or heard.
 const songbirds = createSongbirds({ scene, world, state, sound, camera, bike, earn: (...a) => earn(...a), mapId: MAP_ID,
-  still: () => !!activities.walker() || photo.busy() || Math.hypot(bike.vx, bike.vz) < 0.8 });
+  still: () => !learning(state) && !cutscene.on() && (!!activities.walker() || photo.busy() || Math.hypot(bike.vx, bike.vz) < 0.8) });   // no bird names over the first lessons or a cutscene
 const birdFrame = (dt, walker) => songbirds.frame(dt, { dark: 1 - daylight().day, walker });
 // The basket's seat on the bike as drawn now (for a cat to ride in), or null with no basket.
 let seatOf = null, seatObj = null;
@@ -5025,7 +5025,7 @@ function offersHere() {
   if (groupHere()) add(`join the ${gang.ride.name}`, groupMenu, { note: `With ${gang.names}`, card: true });
   if (groupStopHere()) add(`stop with ${gang.members[0].name} and the others`, groupStop);
   const wade = repairs.spotAt(state, bike.x, bike.z, 4)?.foot;   // a job done on foot here (a plank in the shallows): hopping off is what you came for, not fishing
-  all.push(...activities.offers().filter(o => o.card || !(lines.length || wade)));
+  all.push(...activities.offers().filter(o => o.card || !(lines.length || wade || learning(state))));   // nor in the first lessons
   const big = all.length;
   if (by) add(`hang out with ${by.name}`, () => hangOut(by), { small: true });
   const kitty = animals.catHere(), aboard = v < 1 && animals.inBasket();
