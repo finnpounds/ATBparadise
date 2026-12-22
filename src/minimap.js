@@ -1,6 +1,7 @@
 // Round minimap in the corner: the land around the bike, turned so "ahead" is up, with N E S W round the rim.
 import * as world from './world.js';
 import { RAIL } from './railway.js';
+import { ZONE, LEVELS, chillAt, levelAt } from './zones.js';
 
 const SIZE = 170, RANGE = 140;   // CSS pixels across; metres from the centre to the rim
 const css = hex => '#' + hex.toString(16).padStart(6, '0');
@@ -10,7 +11,8 @@ const css = hex => '#' + hex.toString(16).padStart(6, '0');
 // drawn at the rim, pointing the way.
 export function createMinimap() {
   // Paint the whole world, one pixel per metre. Each pixel's surface is kept, so the season (seasons.js) can
-  // repaint it from a palette: paint(colourOf, treeColour), where colourOf(surface name) gives a colour.
+  // repaint it from a palette: paint(colourOf, treeColour), where colourOf(surface name, level) gives a colour. Where the season
+  // differs over the map (zones.js) there is a palette for each level of it, looked up by 4 m squares; trees have a colour a level too.
   const map = document.createElement('canvas');
   map.width = map.height = 2 * world.HALF;
   const g = map.getContext('2d');
@@ -22,16 +24,26 @@ export function createMinimap() {
       under[z * map.width + x] = names.indexOf(s === 'ice' ? 'water' : s === 'grass' && world.capAt(x - world.HALF, z - world.HALF) > 0.5 ? 'cap' : s);   // the water is painted as the season has it
     }
   }
+  const WATER = names.indexOf('water'), ICE = names.indexOf('ice'), Q = map.width >> 2;
+  const LEVEL = ZONE && Uint8Array.from({ length: Q * Q }, (_, i) => Math.round((chillAt(i % Q * 4 + 2 - world.HALF, Math.floor(i / Q) * 4 + 2 - world.HALF) + 1) * (LEVELS - 1) / 2));
   let as = [];                                         // how it was last painted, to paint it again
-  const paint = (colourOf = name => world.SURFACES[name]?.color ?? 0xe2e8ef, tree = 0x3f7a44) => {
-    as = [colourOf, tree];
-    const pal = names.map(colourOf);
-    for (let i = 0; i < under.length; i++) { const c = pal[under[i]]; img.data[i * 4] = c >> 16; img.data[i * 4 + 1] = c >> 8 & 255; img.data[i * 4 + 2] = c & 255; img.data[i * 4 + 3] = 255; }
+  const paint = (colourOf = name => world.SURFACES[name]?.color ?? 0xe2e8ef, treeOf = () => 0x3f7a44) => {
+    as = [colourOf, treeOf];
+    const pals = Array.from({ length: LEVELS }, (_, l) => names.map(name => colourOf(name, l))), W = map.width, icy = world.isFrozen(), was = world.feetAt(null);
+    let pal = pals[0];
+    for (let i = 0; i < under.length; i++) {
+      const x = i % W, z = (i - x) / W;
+      if (ZONE && x % 4 === 0) pal = pals[LEVEL[(z >> 2) * (W >> 2) + (x >> 2)]];
+      const c = pal[icy && under[i] === WATER && world.surfaceAt(x - world.HALF + 0.5, z - world.HALF + 0.5) === 'ice' ? ICE : under[i]];
+      img.data[i * 4] = c >> 16; img.data[i * 4 + 1] = c >> 8 & 255; img.data[i * 4 + 2] = c & 255; img.data[i * 4 + 3] = 255;
+    }
+    world.feetAt(was);
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.putImageData(img, 0, 0);
     g.translate(world.HALF, world.HALF);
-    g.fillStyle = css(tree);
-    for (const [x, z] of world.TREES) g.fillRect(x - 1.5, z - 1.5, 3, 3);
+    const leaf = pals.map((_, l) => css(treeOf(l)));
+    g.fillStyle = leaf[0];
+    for (const [x, z] of world.TREES) { if (ZONE) g.fillStyle = leaf[levelAt(x, z)]; g.fillRect(x - 1.5, z - 1.5, 3, 3); }
     for (const b of world.BUILDINGS) {
       g.fillStyle = css(b.color);
       g.fillRect(b.x - b.w / 2, b.z - b.d / 2, b.w, b.d);

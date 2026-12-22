@@ -64,10 +64,12 @@ export function keptAt(x, z, out = 0) {
   return best;
 }
 // The word for a named trail or road on its sign and the map, once snow lies (main.js says when): 'plowed', 'groomed', 'snow left lying'.
-let lying = false;
-export const setLying = on => { lying = !!on; };
+let lying = () => false;
+export const setLying = at => { lying = at; };           // (x, z) => whether there is snow about there
 export function careWord(info) {
-  if (!lying || !info) return '';
+  if (!info) return '';
+  const way = PATHS.find(p => p.name === info.name), m = way && way.pts.length >> 2 << 1;
+  if (!way || !lying(way.pts[m], way.pts[m + 1])) return '';
   if (!care) lay();
   const kind = info.surface === 'road' || info.surface === 'gravel' ? info.surface : PATHS.some(p => p.name === info.name && care.get(p) === 'trail') ? 'trail' : null;
   return kind ? WORDS[kind] : 'not groomed';

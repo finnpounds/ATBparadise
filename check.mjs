@@ -2340,6 +2340,34 @@ console.log('\nHandling:');
     world.setFrozen(false);
     console.log(`  a frozen ${pond.name ?? 'pond'}: the surface is ${iceAt[0]}, ${(iceAt[1] - wading).toFixed(2)} m above wading depth`);
     expect(iceAt[0] === 'ice' && Math.abs(iceAt[1] - (pond.y - 0.05)) < 0.01 && surfaceAt(wx, wz) === 'water', 'a frozen pond should be ice at the water level, and open again after');
+    // Seasons inside one map (zones.js, 2026-12-22): longer snow at its cold end and little at its warm one, the middle keeping the
+    // island's own year, no step between neighbours, and each water frozen or open by itself. Every other map has one season all over.
+    {
+      const Z = await import('./src/zones.js'), { CLIMATE } = await import('./src/climate.js');
+      const winter = (x, z) => { let n = 0; for (let t = 0; t < 12; t += 0.02) if (Z.seasonHere(t, x, z).snow > 0.3) n += 0.02; return n; };
+      const H = world.HALF, spots = [];
+      let step = 0;
+      for (let x = -H + 50; x < H; x += 100) for (let z = -H + 50; z < H; z += 100) { spots.push([Z.chillAt(x, z), x, z]); step = Math.max(step, Math.abs(Z.chillAt(x + 25, z) - Z.chillAt(x, z)), Math.abs(Z.chillAt(x, z + 25) - Z.chillAt(x, z))); }
+      spots.sort((a, b) => a[0] - b[0]);
+      const warm = spots[0], cold = spots.at(-1), [w, m, c] = [winter(warm[1], warm[2]), winter(world.SPAWN.x, world.SPAWN.z), winter(cold[1], cold[2])];
+      if (!Z.ZONE) expect(!warm[0] && !cold[0] && Z.LEVELS === 1 && [0, 3.3, 7.5, 10.5].every(t => JSON.stringify(Z.seasonHere(t, 500, -500)) === JSON.stringify(seasonAt(t, CLIMATE)) && Z.frozenNow(Z.seasonsAt(t)) === seasonAt(t, CLIMATE).frozen) && !Z.endsSay(0.5), 'zones: a map with one season should have it all over');
+      else {
+        const slight = MAP_ID === 'wheelhouse', say = Array.from({ length: 12 }, (_, i) => Z.endsSay(i + 0.5));
+        console.log(`  seasons by place: snow lies ${c.toFixed(1)} months at the cold end, ${m.toFixed(1)} at the start, ${w.toFixed(1)} at the warm end; chill changes at most ${step.toFixed(2)} in 25 m; ${say.filter(Boolean).length} mornings say so`);
+        expect(c > m + (slight ? 0.2 : 1.5) && w < m - (slight ? 0.05 : 1), 'zones: the cold end should have more winter than the start, and the warm end less');
+        expect(slight ? c - w < 1.6 : w < 0.1, 'zones: ' + (slight ? 'the ends should differ only slightly' : 'the warm end should have next to no snow'));
+        expect(step < 0.3, 'zones: the season jumps from one place to the next');
+        for (const t of [9.5, 10.5, 0.5]) {
+          const ice = Z.frozenNow(Z.seasonsAt(t));
+          world.setFrozen(ice);
+          let wrong = 0, n = 0;
+          for (let x = -H + 7; x < H; x += 23) for (let z = -H + 7; z < H; z += 23) { const s = surfaceAt(x, z), i = s === 'ice' || s === 'water' ? world.WATERS.findIndex(q => Math.abs(height(x, z, false) - (q.y - (s === 'ice' ? 0.05 : 0.6))) < 1e-6 && ice[world.WATERS.indexOf(q)] === (s === 'ice')) : 0; if (s === 'ice' || s === 'water') n++; if (i < 0) wrong++; }
+          expect(!wrong && n > 20 && world.WATERS.every((q, i) => !ice[i] || !Z.ZONE.open?.includes(q.name)), `zones: ${wrong} of ${n} wet spots at month ${t} are neither ice nor water at their own level, or the sea froze`);
+          world.setFrozen(false);
+        }
+        expect(!world.isFrozen() && say.filter(Boolean).length >= (slight ? 1 : 4), 'zones: the water should be open again after, and the mornings say where it differs');
+      }
+    }
     const part = (slot, id) => PARTS[slot].find(p => p.id === id);
     expect(why('tyres', part('tyres', 'surly-nate'), STOCK) && why('rims', part('rims', 'surly-marge-lite'), STOCK) && !why('rims', part('rims', 'surly-marge-lite'), fatRig) && !why('tyres', part('tyres', 'surly-nate'), fatRig),
       'fat tyres and rims should go on a fat bike and nothing else');

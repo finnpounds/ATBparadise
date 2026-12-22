@@ -5,13 +5,13 @@ import * as world from './world.js';
 const DROP = 1.2, GAP = 4;                             // the least drop, and the most ground between the two pieces, metres
 const box = w => { const b = [Infinity, -Infinity, Infinity, -Infinity]; for (let i = 0; i < w.p.length; i += 2) { b[0] = Math.min(b[0], w.p[i]); b[1] = Math.max(b[1], w.p[i]); b[2] = Math.min(b[2], w.p[i + 1]); b[3] = Math.max(b[3], w.p[i + 1]); } return b; };
 
-// Each fall: { name, x, z (the middle of its lip), dx, dz (the way it falls), top, foot (the two waters' levels), drop, threads }.
+// Each fall: { name, water (the upper one, its place in WATERS), x, z (the middle of its lip), dx, dz (the way it falls), top, foot (the two waters' levels), drop, threads }.
 // A thread is one line of the falling water, side by side about 0.7 m apart: [u (metres across), [[x, y, z], ...] from lip to foot].
 let found = null;
 export function falls() {
   if (found) return found;
   found = [];
-  const W = world.WATERS.map(w => ({ ...w, b: box(w) }));
+  const W = world.WATERS.map((w, i) => ({ ...w, i, b: box(w) }));
   for (const A of W) for (const B of W) {
     if (A.y - B.y < DROP || A.b[0] > B.b[1] + GAP || B.b[0] > A.b[1] + GAP || A.b[2] > B.b[3] + GAP || B.b[2] > A.b[3] + GAP) continue;
     let near = GAP, q = null;
@@ -26,7 +26,7 @@ export function falls() {
   return found;
 }
 
-const bed = (x, z) => world.height(x, z, false), on = (w, x, z) => ['water', 'ice'].includes(world.surfaceAt(x, z)) && Math.abs(bed(x, z) - (w.y - (world.isFrozen() ? 0.05 : 0.6))) < 0.02;   // in this very piece of water
+const bed = (x, z) => world.height(x, z, false), on = (w, x, z) => ['water', 'ice'].includes(world.surfaceAt(x, z)) && Math.abs(bed(x, z) - (w.y - (world.iced(w.i) ? 0.05 : 0.6))) < 0.02;   // in this very piece of water
 function fallAt(A, B, [qx, qz]) {
   // The way down: from the middle of the upper water round here to the middle of the lower.
   let ax = 0, az = 0, an = 0, bx = 0, bz = 0, bn = 0;
@@ -64,5 +64,5 @@ function fallAt(A, B, [qx, qz]) {
   }
   if (threads.length < 2) return null;
   const mid = threads[threads.length >> 1][1], [x, , z] = mid[1], end = mid.at(-1);
-  return { name: A.name, x, z, dx, dz, top, foot, drop, width: threads.at(-1)[0] - threads[0][0], end, threads };
+  return { name: A.name, water: A.i, x, z, dx, dz, top, foot, drop, width: threads.at(-1)[0] - threads[0][0], end, threads };
 }
