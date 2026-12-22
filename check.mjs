@@ -3910,7 +3910,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     expect(lg.gz > 9, `the glider should touch down still going about 40 km/h (${Math.round(lg.gz * 3.6)})`);
     // The helicopter flown by hand (Finn, 2026-12-21): climbs off the pad, flies forward fast, turns the way it is steered,
     // hovers when let go, and comes down onto its skids and stops.
-    const { createHeli, stepHeli, HELI } = await import('./src/flight.js');
+    const { createHeli, stepHeli, flyHome, HELI } = await import('./src/flight.js');
     const hy = world.height(P.x, P.z), hc = createHeli(P.x, P.z, hy, 0), fly = (s, input) => { for (let i = 0; i < s * 60; i++) stepHeli(hc, 1 / 60, input, world.height, HALF); };
     fly(0.5, { pitch: 1 });
     expect(hc.onGround && Math.hypot(hc.x - P.x, hc.z - P.z) < 0.1, 'the helicopter should stay put on the pad until it climbs');
@@ -3926,6 +3926,17 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     for (let i = 0; i < 120 * 60 && !hc.onGround; i++) stepHeli(hc, 1 / 60, { up: -1 }, world.height, HALF);
     fly(2, {});
     expect(hc.onGround && Math.abs(hc.v) < 0.5, 'the helicopter should come down onto its skids and stop');
+    // Sent home by itself from all over the island (the tops, the far trails), it gets to its pad and never flies through a hill on the way.
+    const spot = { x: P.x - 8 * Math.sin(P.face), z: P.z - 8 * Math.cos(P.face), y: hy, heading: 1 }, from = [...world.SUMMITS, ...world.PATHS.filter(p => p.name).map(p => ({ x: p.pts[0], z: p.pts[1] }))];
+    let slowest = 0;
+    for (const q of from) {
+      const h = createHeli(q.x, q.z, world.height(q.x, q.z), 2);
+      let t = 0, home = false, scraped = false;
+      while (!home && t < 240) { home = flyHome(h, 1 / 30, spot, world.height, HALF); t += 1 / 30; if (h.v > 15 && h.y < world.height(h.x, h.z) + 5) scraped = true; }
+      slowest = Math.max(slowest, t);
+      expect(home && !scraped, `the helicopter sent home from ${Math.round(q.x)}, ${Math.round(q.z)} ${home ? 'flew into the ground on the way' : 'never got there'}`);
+    }
+    console.log(`  sent home by itself from ${from.length} places, ${Math.round(slowest)} s at most`);
     // In a story game it is grounded until enough of the island has been seen, then mended once (helifix.js); in Explore, and where it has
     // already been flown, it is as it always was. Riding the named trails has to be plenty to get there.
     const HF = await import('./src/helifix.js'), { createFog } = await import('./src/fog.js'), told = more => ({ chapter: 2, work: { on: true, done: [] }, ...more });
