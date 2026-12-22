@@ -1,14 +1,24 @@
-// Searches a map for its paintball field (paintball.js) and prints its SPOTS line: MAP=highland node tools/paintspots.mjs
+// Searches a map for its paintball fields (paintball.js) and prints their SPOTS and BIG_SPOTS lines: MAP=highland node tools/paintspots.mjs
+// `big` after it keeps the Yard where it is stored and looks for the two bigger courses only.
+import { layLand } from './golfland.mjs';
 const { MAP_ID } = await import('../src/maps.js'), world = await import('../src/world.js'), venues = await import('../src/venues.js'), { CAMPSITES } = await import('../src/camp.js');
 await import('../src/hangouts.js'); await import('../src/people.js');
-const { layRail } = await import('../src/railway.js'), { findHerds, herdsKeepOff } = await import('../src/herds.js'), { layMotels } = await import('../src/motels.js'), { layClubs } = await import('../src/clubs.js');
-world.clearLiftLines(); world.layLateTrails(); world.benchTrails(venues.rangeGround()); world.layLifts(CAMPSITES.map(c => [c.x, c.z, 9])); await world.layFlow(); world.layFootbridges();
-world.levelStands([...venues.COURSES.flatMap(c => c.holes.flatMap(h => [[...h.tee, 2.2], [...h.basket, 1.6]])), ...world.SIGHTS.filter(s => !s.on && !s.afloat).map(s => [s.x, s.z, 2])]);
-layRail(venues.STATION, true);
-const { biomeAt } = await import('../src/biomes.js'), herds = findHerds(world, biomeAt, herdsKeepOff(venues, CAMPSITES));
-layMotels(herds); layClubs(herds);
-const { golfKeep, paintKeep } = await import('../src/golfkeep.js'), { openViews } = await import('../src/viewpoints.js'), { findField } = await import('../src/paintball.js'), { CLUB } = await import('../src/clubs.js');
+const { golfKeep, paintKeep, bigKeep } = await import('../src/golfkeep.js'), { openViews } = await import('../src/viewpoints.js'), { CLUB } = await import('../src/clubs.js'), B = await import('../src/paintball.js');
+const { findHerds, herdsKeepOff } = await import('../src/herds.js'), { biomeAt } = await import('../src/biomes.js'), { layLegends } = await import('../src/legends.js'), { layFills } = await import('../src/fills.js');
+await layLand(CAMPSITES);
+const herds = findHerds(world, biomeAt, herdsKeepOff(venues, CAMPSITES));
 venues.layGolf(golfKeep()); openViews(golfKeep());
-const near = CLUB.shop ?? world.SPAWN, f = findField(paintKeep(herds), near.x, near.z);
-console.log(f ? `  ${MAP_ID}: [${f.x}, ${f.z}, ${+f.a.toFixed(4)}],` : `  // ${MAP_ID}: no room`);
-if (f) console.error(MAP_ID, `${Math.round(f.r)} m from the shooting shop, falls ${f.fall.toFixed(1)} m across, ${f.trees} trees, ${Math.round(f.d)} m from a path`);
+const near = CLUB.shop ?? world.SPAWN, tell = (f, what) => f && console.error(MAP_ID, `${what}: ${Math.round(f.r)} m away, falls ${f.fall.toFixed(1)} m across, ${f.trees} trees, ${Math.round(f.d)} m from a path`), line = f => `[${f.x}, ${f.z}, ${+f.a.toFixed(4)}]`;
+if (!process.argv.includes('big')) {
+  const f = B.findField(paintKeep(herds), near.x, near.z);
+  console.log(f ? `  ${MAP_ID}: ${line(f)},` : `  // ${MAP_ID}: no room`); tell(f, 'the Yard, from the shooting shop');
+}
+const Y = B.layField(paintKeep(herds));
+if (Y) {
+  const lairs = layLegends(world, biomeAt, [...golfKeep(), ...herds.map(h => [h.x, h.z, 40]), [Y.x, Y.z, 40]]);
+  layFills();
+  const keep = bigKeep(herds, lairs), clear = (F, c) => [F.x, F.z, Math.hypot(c.hx, c.hz) + 6], found = [];
+  keep.push(clear(Y, Y.c));
+  for (const id of ['town', 'fort']) { const c = B.COURSES[id], f = B.findField(keep, Y.x, Y.z, c, 3000); tell(f, `${c.name}, from the Yard`); if (f) { found.push(`${id}: ${line(f)}`); keep.push(clear(f, c)); } else console.error(MAP_ID, `${c.name}: no room`); }
+  console.log(`  ${MAP_ID}: { ${found.join(', ')} },`);
+}

@@ -48,6 +48,7 @@ import { BACKROOMS } from './localbook.js';
 import { pages as passportPages, total as passportTotal, actsHere, LOCAL_ACTS } from './locals.js';
 import { LEGENDS, HERE as LEGENDS_HERE, stage as legendStage, hungOnes } from './legends.js';
 import { legendRoom } from './legendMesh.js';
+import { COURSES as PAINT_COURSES, recKey } from './paintball.js';
 import { SHELTERS, BAG, CHAIRS, CAMPSITES, camp, kitSize, kitRoom } from './camp.js';
 import { WIDE_SHOPS, shelf, backRoom, backOf, groupsets, rack, RACKS, lightRack, brakeRack, KINDS, BENTS, bentOf, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, DECAL_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, BRAZE_PRICE, POSTS_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS,
   BEER_PRICE, BEERS_IN, SMOKES_PRICE, SMOKES_IN, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, drink, smoke } from './economy.js';
@@ -490,7 +491,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       + li('Disc bag', state.gear.discs.map(id => DISCS[id].name).join(', ') + ` · ${Object.keys(DISCS).length - state.gear.discs.length} more to find or buy`, state.gear.discs.length > 1)
       + li('Slingshots, BB guns and bows', state.gear.slings.map(id => SLINGS[id].name).join(', ') + ` · ${Object.keys(SLINGS).length - state.gear.slings.length} more to find, win or buy`, state.gear.slings.length > 1)
       + li('Shooting club', state.club ? [Object.keys(state.club.long).length && `long range ${Math.max(...Object.values(state.club.long))} points${state.club.farthest ? `, farthest steel ${state.club.farthest} m` : ''}`, state.club.archery && `archery ${state.club.archery}`, state.club.pops && `pop-ups ${state.club.pops}`, ...Object.entries(state.club.skeet).map(([n, v]) => `skeet ${v}/${n}`), state.club.run && `${state.club.run} clays in a row`].filter(Boolean).join(' · ') || 'Nothing hit yet' : 'Rifles, bows and skeet, out in the country on every map (🏹)', !!state.club)
-      + li('Paintball', state.club?.paint ? [['ffa', 'free-for-all'], ['team', 'team deathmatch']].filter(([k]) => state.club.paint[k]).map(([k, n]) => `${n}: won ${state.club.paint[k].won} of ${state.club.paint[k].played}, best ${state.club.paint[k].best} tags`).join(' · ') : 'Not played yet: 🎨 on the map', !!state.club?.paint)
+      + li('Paintball', state.club?.paint ? Object.values(PAINT_COURSES).flatMap(c => [['ffa', 'free-for-all'], ['team', 'team deathmatch']].map(([m, n]) => [recKey(m, c), c.id === 'yard' ? n : `${c.name}, ${n}`])).filter(([k]) => state.club.paint[k]).map(([k, n]) => `${n}: won ${state.club.paint[k].won} of ${state.club.paint[k].played}, best ${state.club.paint[k].best} tags`).join(' · ') : 'Not played yet: 🎨 on the map', !!state.club?.paint)
       + li('Kendama', `${kendamaDone(state).length}/${TRICKS.length} learned: ${TRICKS.filter(t => state.kendamaDone.includes(t[0])).map(t => t[1]).join(', ') || 'none yet'}`
         + ` · best line ${state.kendamaBest?.line ?? 0} · best moshikame ${state.kendamaBest?.mosh ?? 0}`, state.kendama >= TRICKS.length)
       + (() => {                              // fishing: what has been caught, the biggest of each

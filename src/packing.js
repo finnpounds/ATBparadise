@@ -57,7 +57,7 @@ export function things(state) {
   const g = state.gear ?? {};
   if (g.discs?.length) add({ key: 'discs', name: `${g.discs.length} disc${g.discs.length > 1 ? 's' : ''}`, kind: 'discs', size: g.discs.length > 2 ? 0.5 : 0.25, kg: 0.17 * g.discs.length });
   if (g.slings?.length) add({ key: 'slings', name: g.slings.map(id => SLINGS[id]?.name).filter(Boolean).slice(0, 2).join(', ') + (g.slings.length > 2 ? ` and ${g.slings.length - 2} more` : ''),
-    kind: 'small', size: g.slings.some(id => SLINGS[id]?.type && SLINGS[id].type !== 'sling') ? 1 : 0.25, kg: g.slings.reduce((s, id) => s + (SLINGS[id]?.type === 'sling' || !SLINGS[id]?.type ? 0.2 : 1.1), 0), big: g.slings.some(id => ['lever', 'pump'].includes(SLINGS[id]?.type)) });
+    kind: 'small', size: g.slings.some(id => SLINGS[id]?.type && SLINGS[id].type !== 'sling') ? 1 : 0.25, kg: g.slings.reduce((s, id) => s + (SLINGS[id]?.type === 'sling' || !SLINGS[id]?.type ? 0.2 : SLINGS[id].type === 'crossbow' ? 2.9 : SLINGS[id].type === 'auto' ? 3.5 : SLINGS[id].type === 'blow' ? 0.4 : 1.1), 0), big: g.slings.some(id => ['lever', 'pump', 'auto', 'crossbow', 'blow'].includes(SLINGS[id]?.type)) });
   const long = [...(g.locker?.rifles ?? []).map(id => RIFLES[id]), ...(g.locker?.shotguns ?? []).map(id => SHOTGUNS[id])].filter(Boolean);
   if (long.length) add({ key: 'longguns', name: long.map(q => q.name).slice(0, 2).join(', ') + (long.length > 2 ? ` and ${long.length - 2} more` : ''), kind: 'small', size: 1, kg: long.reduce((s, q) => s + q.kg, 0), big: true });
   const cams = g.cams ?? ['funsaver'];   // everyone starts with the disposable (gear.js camerasOf)

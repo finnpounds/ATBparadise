@@ -36,3 +36,9 @@ export function paintKeep(herds = []) {
     ...world.BUILDINGS.map(b => [b.x, b.z, Math.hypot(b.w, b.d) / 2 + 5]), ...world.PUDDLES.map(p => [p[0] ?? p.x, p[1] ?? p.z, 1]), ...(world.GARAGE ? [[world.GARAGE.x, world.GARAGE.z, 26]] : [])]
     .filter(k => Number.isFinite(k[0]) && Number.isFinite(k[1]));
 }
+
+// The bigger courses, laid after the legends (lairs) and what fills the empty stretches, keep off those as well.
+export function bigKeep(herds, lairs) {
+  return [...paintKeep(herds), ...lairs.map(l => [l.x, l.z, 30]), ...world.JUMPS.map(j => [j[0], j[1], 8]), ...world.SKINNIES.flatMap(s => [[...s.a, 3], [...s.b, 3]])]
+    .filter(k => Number.isFinite(k[0]) && Number.isFinite(k[1]));
+}
