@@ -1094,6 +1094,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   `give` (tune.js; 0 a hard 28 mm tyre, 0.33 stock, 1 a fat one) is how far the tyre gives: a wide soft one loses less over rocks and logs, rolls up taller ones at a walk, and pops a hop a little higher
   off a squashed tyre (`b.stored`). The bounce itself is drawn only (tyrespring.js): the front wheel goes up a log, then the back; the camera stays level (`b.perch`); fat tyres
   thump lower and buzz less. Nothing placed moved. Not felt by Finn. Steepest islands by share of path over 12%: Fells Island 42%, the Fells 31%, Volcano Isle 27%, Ridge and Gap 22%.
+- Calmer camera on rough descents (Finn, 2026-12-22: "a little too much camera shake going down bumpy terrain"): most of the shake was the gaze copying the bike's pitch over every lump, not the random jitter.
+  Both riding views now go by `camSlope` (main.js), the pitch eased over a sixth of a second; the jitter is half, a rock's knock six tenths, a landing's as it was; the chase camera's knock no longer doubles at 120 frames a second.
+  The bike, the rider and the rumble move as before. Not felt by Finn.
 - No more launches off small edges (Finn, 2026-12-22: "getting thrown in the air Off the covered bridges, just going through them", "sharp bumps that would cause you to
   fly up in the air"). A step of a few cm was read in the one physics step that crossed it as a wall: 13 cm at a bridge's end threw the bike 2 m up at 30 km/h. `lipOf` (physics.js) counts
   a sudden edge for no more than its rise over a wheelbase; a real lip or crest throws as before. In world.js, nothing placed moved: every deck meets the road as the land ended up
