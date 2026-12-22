@@ -2,18 +2,25 @@
 // No rendering here. `world` needs height(x, z), surfaceAt(x, z), blocked(x, z), SURFACES and HALF.
 
 const G = 9.8;
-const POWER = 5.8;      // rider power per kg (W/kg, so m²/s³): a strong rider. Sets top speed and how fast hills go by. It was 6.6 (Finn, 2026-12-20:
+const POWER = 6.2;      // rider power per kg (W/kg, so m²/s³): a strong rider. Sets top speed and how fast hills go by. It was 6.6 (Finn, 2026-12-20:
                         // "a little bit stronger"), then 4.9 (2026-12-21: "a touch overpowered ... on flats" on a group ride), then this (same night:
                         // "25 miles an hour" on the flat, "up to 30 if you like really sprint", trails "18 to 22"): 40 km/h seated on the road, 37 on
-                        // dirt, a standing sprint to 46 (where the stock bike's top gear spins out). The seated surge digs in on climbs (CLIMB_DIG)
+                        // dirt, a standing sprint to 46 (where the stock bike's top gear spins out). The seated surge digs in on climbs (CLIMB_DIG).
+                        // Then 5.8 to 6.2 (2026-12-22: "a little more power would be enjoyable"), with most of the new strength where the going is hard (heavyLegs)
 const AERO = 0.0037;    // air drag per (m/s)² per kg: a sitting-up rider on a mountain bike (CdA about 0.55 m², 90 kg with the bike)
 const WHEELBASE = 1.07;
 const CORNER = 7;       // sideways m/s² that full steering asks for; only pavement can hold it
 const SHOVE = 0.6;      // how much harder the first shove from a standstill is, fading out by 3 m/s (11 km/h)
-const PUSH = 4.2;       // hardest shove on the pedals: m/s² in a 1:1 gear, more in a lower one
+const PUSH = 4.9;       // hardest shove on the pedals: m/s² in a 1:1 gear, more in a lower one
 const SURGE = 4;       // W/kg more the legs can give for a short effort (a sprint out of a corner, a short climb)
 const SEATED_SURGE = 0.5;    // share of SURGE a seated rider uses
 const CLIMB_DIG = 0.2;      // and the share of that a seated rider uses on the flat (all of it from a 5% climb up)
+// Strength where it is wanted (Finn, 2026-12-22: "a little faster up steep hills", "the sand also feels a bit too slow. The snow
+// feels too slow", "make the speed like conditional ... increase rider torque"): the heavier the going, the harder the legs dig. `drag`
+// is what the hill and the ground take, m/s² (a 10% climb on dirt 1.2, loose sand on the flat about 0.8): up to HEAVY more
+// power by 1.75, none under 0.55, and none of it from the reserve. So the flat hardly changes, and a wall is a grind, not a crawl.
+const HEAVY = 0.38;
+export const heavyLegs = drag => 1 + HEAVY * Math.max(0, Math.min(1, (drag - 0.55) / 1.2));
 const SEATED_DRAIN = 0.5;    // and how fast, against standing, a seated effort empties the reserve (a little less on a climb, where the rider settles into it)
 const RESERVE = 100;   // J/kg in the tank for those efforts: about 25 s flat out. It refills while riding easy or coasting.
 const SPIN = 3.3;       // m/s per unit of gear ratio at the cadence where the legs make full power (about 95 rpm);
@@ -123,16 +130,15 @@ export function createBike(x, z, heading, world, tune = NEUTRAL) {
 // go on the way up cuts the hop short), and shift / shiftFront (-1 or +1 on that frame) for the
 // rear and front derailleurs.
 // Easy pedalling's pace (Finn, 2026-12-21: "Make the flat pace like nice and high ... faster than the group for sure ... like
-// 25 miles an hour"; it used to be full power). The legs hold 40 km/h on the flat, or as near as all-day legs (POWER, never the
+// 25 miles an hour"; it used to be full power). The legs hold 42 km/h on the flat, or as near as all-day legs (POWER, never the
 // reserve) get on loose ground,
-// ease off up hills (1 - 6 x grade, to 0.35 of it: 28 km/h up 5%, 16 up 10%, which the legs hold without dipping into the
-// reserve) and let the bike roll downhill. How hard they push is kept on the bike (`b.cruise`, a proportional-integral hold,
+// ease off up hills (1 - 5 x grade, to 0.35 of it, or what all-day legs manage if that is less) and let the bike roll downhill. How hard they push is kept on the bike (`b.cruise`, a proportional-integral hold,
 // so it settles without hunting).
-export const CRUISE = 40 / 3.6;
+export const CRUISE = 42 / 3.6;
 export function cruisePedal(b, dt, pace = CRUISE) {
-  const grade = Math.tan(b.pitch || 0), want = pace * (grade > 0 ? Math.max(0.35, 1 - 6 * grade) : 1);
+  const grade = Math.tan(b.pitch || 0), want = pace * (grade > 0 ? Math.max(0.35, 1 - 5 * grade) : 1);
   const short = want - Math.hypot(b.vx, b.vz);
-  const top = Math.min(1, b.legsFull > 0 ? 0.98 * POWER / b.legsFull : 1);   // never into the reserve: easy legs are all-day legs
+  const top = Math.min(1, b.legsFull > 0 ? 0.98 * POWER * (b.heavy ?? 1) / b.legsFull : 1);   // never into the reserve: easy legs are all-day legs
   const held = b.cruise ?? 0.35, push = Math.min(top, held + 0.35 * short);
   if (push > 0 && push < top) b.cruise = Math.max(0, Math.min(1, held + 0.25 * short * dt));   // no wind-up while flat out or coasting
   else b.cruise = held;
@@ -194,7 +200,7 @@ export function stepBike(b, input, dt, world) {
   // Dry sand is the same trouble all year (Finn, 2026-12-21, Fat Tire Island: "territory that fat bikes would be good on"); snow lying
   // on it only counts where it is the deeper. A wide, soft tyre also hangs on to it better.
   const float = T.snowFloat ?? 0.3, sandy = b.surface === 'sand' ? 1 : 0;
-  const sink = hard ? snow * 0.25 : 1.25 * Math.max(snow, 0.7 * sandy) * (1 - 0.75 * float);
+  const sink = hard ? snow * 0.2 : 1.05 * Math.max(snow, 0.7 * sandy) * (1 - 0.9 * float);
   // Off the trail under the trees (Finn, 2026-12-21: trails with "clearer boundaries ... but some bikes should be able to ride out"):
   // leaf litter, sticks and hidden roots. A crawl is no trouble; at speed it shakes the bike down, and a thin hard tyre far more than
   // a fat soft one (T.soft), so a trail is the fast way through the woods and a fat-tyred bike can still roam. A little less grip too.
@@ -273,7 +279,10 @@ export function stepBike(b, input, dt, world) {
   }
   // A hop happens the moment the button goes down. Letting go while still rising cuts it short,
   // so a tap is a small hop and a held press a full one.
-  const hop = input.hop && b.grounded ? HOP : 0;
+  // The tyres give a little back (Finn, 2026-12-22: "fun and bouncy"): hopped while they are still squashed from a landing or a rock
+  // (b.stored, gone in a third of a second), the pop is higher, more on a fat soft tyre (T.give) than a narrow hard one.
+  b.stored = Math.max(0, (b.stored || 0) - 3 * dt);
+  const hop = input.hop && b.grounded ? HOP * (1 + (0.04 + 0.12 * (T.give ?? 0)) * Math.min(1, b.stored)) : 0;
   if (b.hopping && !input.hopHeld && !b.grounded && b.vy > 0) { b.vy *= 0.5; b.hopping = false; }
   // A derailleur only moves the chain while it is moving. Click the shifter while coasting and the cable
   // is wound on but nothing happens; the shift comes with the next turn of the cranks, as on a real bike.
@@ -302,9 +311,14 @@ export function stepBike(b, input, dt, world) {
   }
   // What a gear lets the legs put down at this speed, W/kg: the same limits as the drive below. Too hard a gear caps
   // the push (PUSH / ratio), too easy a one loses power past SPIN (spun) and gives nothing once spun out.
-  const vGo = Math.max(vf, 0.3), fullW = (POWER + SURGE * Math.min(1, b.reserve / (RESERVE * 0.3))) * (1 + 0.15 * b.stand);
-  const can = ratio => vGo < ratio * SPIN * 1.5 ? Math.min(fullW * spun(vGo, ratio), PUSH * (1 + 0.5 * b.stand) * (1 + SHOVE * Math.max(0, 1 - vGo / 3)) / ratio * vGo) : 0;
+  // It follows the climb over half a second or so, so a lump in the trail is not a hill.
+  b.heavy = (b.heavy ?? 1) + ((b.grounded ? heavyLegs(Math.max(0, G * Math.sin(b.pitch)) + roll) : 1) - (b.heavy ?? 1)) * Math.min(1, dt * 2);
+  const vGo = Math.max(vf, 0.3), fullW = b.heavy * (POWER + SURGE * Math.min(1, b.reserve / (RESERVE * 0.3))) * (1 + 0.15 * b.stand);
+  const can = (ratio, v = vGo) => v < ratio * SPIN * 1.5 ? Math.min(fullW * spun(v, ratio), PUSH * (1 + 0.5 * b.stand) * (1 + SHOVE * Math.max(0, 1 - v / 3)) / ratio * v) : 0;
   if (b.auto && b.shifting === 0 && cadence) {
+    // A shift soft-pedals for a moment, and in heavy going the bike slows while it does: a harder gear has to be the better one at
+    // the speed that leaves, or the automatic hunts up and down on a climb.
+    const vAfter = Math.max(0.3, vGo - 0.8 * T.shiftTime * (Math.max(0, G * Math.sin(b.pitch)) + roll)), harder = r => can(r, vAfter) > can(now, vAfter) * 1.04 + 1e-9 || (can(now) === 0 && r > now);
     // The automatic moves to a neighbouring gear only when it gives the legs at least 4% more to push with, so it
     // never hunts: each shift soft-pedals for a moment, and in mud that can cost more than the gear gains.
     const now = R[b.ring] / C[b.cog], last = C.length - 1, better = r => can(r) > can(now) * 1.04 + 1e-9 || (can(now) === 0 && r > now);   // spun out: any harder gear is a step on the way
@@ -312,8 +326,8 @@ export function stepBike(b, input, dt, world) {
     // gives most, the cranks nearest 90% of SPIN among equals.
     const score = (r, c) => can(r / c) - 0.01 * Math.abs(vGo / (r / c * SPIN) - 0.9);
     const match = () => { let k = 0; C.forEach((c, i) => { if (score(R[b.ring], c) > score(R[b.ring], C[k])) k = i; }); b.cog = k; };
-    if (b.cog < last && better(R[b.ring] / C[b.cog + 1])) change(false, 1);
-    else if (b.cog >= last - 1 && b.ring < R.length - 1 && better(R[b.ring + 1] / C[b.cog])) { change(true, 1); match(); }
+    if (b.cog < last && harder(R[b.ring] / C[b.cog + 1])) change(false, 1);
+    else if (b.cog >= last - 1 && b.ring < R.length - 1 && harder(R[b.ring + 1] / C[b.cog])) { change(true, 1); match(); }
     else if (b.cog > 0 && better(R[b.ring] / C[b.cog - 1])) change(false, -1);
     else if (b.cog === 0 && b.ring > 0 && better(R[b.ring - 1] / C[b.cog])) { change(true, -1); match(); }
   }
@@ -606,7 +620,7 @@ export function stepBike(b, input, dt, world) {
     // Seated on the flat the rider cruises on a fraction of the seated surge; on a climb they dig in with all of it (Finn, 2026-12-21:
     // "ride hard up hills if I want to ... and not have that just get in the way").
     const dig = CLIMB_DIG + (1 - CLIMB_DIG) * Math.max(0, Math.min(1, Math.sin(pitchGoal) / 0.05));
-    const power = (POWER + SURGE * (b.stand ? 1 : SEATED_SURGE * dig + (1 - SEATED_SURGE * dig) * Math.max(0, 1 - Math.abs(vf) / 6)) * Math.min(1, b.reserve / (RESERVE * 0.3))) * (1 + 0.15 * b.stand);
+    const power = b.heavy * (POWER + SURGE * (b.stand ? 1 : SEATED_SURGE * dig + (1 - SEATED_SURGE * dig) * Math.max(0, 1 - Math.abs(vf) / 6)) * Math.min(1, b.reserve / (RESERVE * 0.3))) * (1 + 0.15 * b.stand);
     const drive = !b.skid && !b.dropped && !T.snapped && !(b.nose > 0.08) && vf < b.ratio * SPIN * 1.5
       ? Math.min(power * spun(vf, b.ratio) / Math.max(vf, 1), PUSH * (1 + 0.5 * b.stand) * (1 + SHOVE * Math.max(0, 1 - Math.abs(vf) / 3)) / b.ratio,   // off the line the rider throws their weight on the pedal
           grip * G * weight * (b.stand && !hard ? 0.75 : 1) * (pitchGoal > 0.04 ? T.bite ?? 1 : 1) / T.eff)   // out of the saddle the back tyre bites less on loose ground; short stays dig in climbing
@@ -635,7 +649,7 @@ export function stepBike(b, input, dt, world) {
     if (dab) vf -= Math.sign(vf) * Math.min(Math.abs(vf), 3.5 * dt);   // a dragged foot
     vf += (input.pedal * drive - G * Math.sin(pitchGoal) + pumped) * dt;
     const used = input.pedal * drive * Math.max(vf, 0) / (T.eff || 1);   // W/kg the legs are putting out
-    const spend = POWER - used;
+    const spend = POWER * b.heavy - used;
     b.legsFull = drive * Math.max(vf, 0) / (T.eff || 1);   // W/kg a full push would be putting out now (easy pedalling stays under POWER)
     b.reserve = Math.max(0, Math.min(RESERVE * (b.lungs ?? 1), b.reserve + (spend < 0 && !b.stand ? spend * SEATED_DRAIN * (1.2 - 0.45 * dig) : spend) * dt));
 
@@ -744,14 +758,16 @@ export function stepBike(b, input, dt, world) {
   // against it, and the rider stays on. Then the back wheel meets it a wheelbase later: unweighted (a press of stand,
   // throwing the weight forward, or a hop) it follows lightly; seated and slow on a tall one it hangs
   // up on the edge, and the pedals grind it over at a walk.
-  const ROLL_MAX = world.ROLLABLE ?? 0.28;
+  // A tyre that gives (T.give: wide and soft) wraps over the edge of a rock instead of being stopped by it: it keeps more of the speed,
+  // rolls up taller ones at a walk, and bounces up a taller face.
+  const ROLL_MAX = world.ROLLABLE ?? 0.28, give = T.give ?? 0, knock = 0.6 * (1 - 0.65 * give);
   if (world.rockUnder && !walking) {
     const [faceH, faceLift] = world.rockUnder(b.x, b.z), v0 = Math.hypot(b.vx, b.vz);
     const clear = b.y - world.height(b.x, b.z);       // a hop coming down onto it: the wheels meet its top and roll on over, not a dead stop in the air
     if (faceLift > 0 && faceH > ROLL_MAX && !b.climb && (b.grounded || clear > 0.08)) {
-      const up = b.wheelie > 0.12 || b.hopping || !b.grounded || clear > faceH * 0.6, bounce = faceH <= 0.36 && v0 > 3;
+      const up = b.wheelie > 0.12 || b.hopping || !b.grounded || clear > faceH * 0.6, bounce = faceH <= 0.36 + 0.06 * give && v0 > 3 - give;
       if (up || bounce) {
-        const k = 1 - Math.min(0.5, 0.6 * (faceH / WHEEL) ** 2 * (up ? 0.3 : 0.85));
+        const k = 1 - Math.min(0.5, knock * (faceH / WHEEL) ** 2 * (up ? 0.3 : 0.85));
         b.vx *= k; b.vz *= k;
         b.climb = faceH; b.rearDue = T.wheelbase / Math.max(v0 * k, 0.6);
         b.rockHit = faceH * (up ? 0.4 : 1); b.pitch += faceH * (up ? 0.5 : 1.5);
@@ -760,7 +776,7 @@ export function stepBike(b, input, dt, world) {
     if (b.rearDue > 0 && (b.rearDue -= dt) <= 0) {
       const light = b.pump > 0 || b.hopping || !b.grounded, v1 = Math.hypot(b.vx, b.vz);
       if (!light && b.climb > 0.35 && v1 < 2.5) { b.vx *= 0.15; b.vz *= 0.15; b.stuffed = 0.6; }
-      else { const k = 1 - Math.min(0.5, 0.6 * (b.climb / WHEEL) ** 2 * (light ? 0.3 : 0.85)); b.vx *= k; b.vz *= k; }
+      else { const k = 1 - Math.min(0.5, knock * (b.climb / WHEEL) ** 2 * (light ? 0.3 : 0.85)); b.vx *= k; b.vz *= k; }
       b.rockHit = b.climb * (light ? 0.4 : 1);
       b.pitch -= b.climb * 0.8;                        // the back kicks up in its turn
     }
@@ -789,9 +805,10 @@ export function stepBike(b, input, dt, world) {
   const wheelsDown = b.grounded;                       // (as of the last step: a bike still in the air over a root has not met it yet)
   if ((lift > 0 || passed) && !b.onRock && b.grounded && !walking && rockH <= ROLL_MAX) {
     const v0 = Math.hypot(b.vx, b.vz), light = b.pump > 0 || b.wheelie > 0.05 || b.hopping;
-    if (rockH > 0.17 && !light && v0 < 2.5) { b.vx *= 0.1; b.vz *= 0.1; b.stuffed = 0.6; }
-    else { const k = 1 - Math.min(0.5, 0.6 * (rockH / WHEEL) ** 2 * (light ? 0.3 : b.stand ? 0.6 : 0.85)); b.vx *= k; b.vz *= k; }   // a root costs little, a rock half a wheel high a lot
+    if (rockH > 0.17 + 0.08 * give && !light && v0 < 2.5 - give) { b.vx *= 0.1; b.vz *= 0.1; b.stuffed = 0.6; }
+    else { const k = 1 - Math.min(0.5, knock * (rockH / WHEEL) ** 2 * (light ? 0.3 : b.stand ? 0.6 : 0.85)); b.vx *= k; b.vz *= k; }   // a root costs little, a rock half a wheel high a lot
     b.rockHit = rockH * (light ? 0.4 : 1);              // for the camera and rumble
+    b.stored = Math.max(b.stored, Math.min(1, rockH / 0.2));
     b.pitch += rockH * 1.5;                            // the front kicks up as it meets it
   }
   b.onRock = lift > 0 && (wheelsDown || b.onRock);     // landed onto one: the knock comes on the next step, not never
@@ -813,6 +830,7 @@ export function stepBike(b, input, dt, world) {
     const s = world.height(b.x + ux * 0.5, b.z + uz * 0.5) - world.height(b.x - ux * 0.5, b.z - uz * 0.5), n = Math.hypot(1, s);
     const along = (vh + b.vy * s) / n;
     b.impact = Math.max(0, (s * vh - b.vy) / n) * (b.stand ? 0.7 : 1);   // standing, the legs soak up a third of it
+    b.stored = Math.max(b.stored, Math.min(1, b.impact / 4));   // the tyres are squashed: a hop now gets some of it back
     // A landing harder than the tyres can take bottoms the rim out (soft tyres sooner): it costs more speed.
     b.rimStrike = b.impact > T.rimHit;
     // A slack chain (a single speed in vertical dropouts with nothing to tension it) jumps off on a hard landing: two
