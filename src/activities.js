@@ -60,7 +60,7 @@ export function kendamaDone(state) {
 }
 // Each dominoes table has its regular (TABLES in venues.js): Dot at the café.
 
-export function createActivities({ dares, sat = () => {}, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, openShed = () => {}, phone, mail, boatOffer, fell = () => false, water = null, drawBike = () => {}, sky }) {
+export function createActivities({ talked = () => {}, sat = () => {}, dares, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, openShed = () => {}, phone, mail, boatOffer, fell = () => false, water = null, drawBike = () => {}, sky }) {
   // What can be in the hand (snacks.js): a beer, a smoke (a cigarette, a rollie, a joint or a bowl), a snack, a coffee to go.
   // Each has what is left of the open one (0 to 1) in its own place on the save.
   const HANDS = ['beer', 'smoke', 'snack', 'coffee'];
@@ -565,6 +565,7 @@ export function createActivities({ dares, sat = () => {}, riderLook, scene, came
     barBit.material.color.setHex(N.color); potFood.material.color.setHex(N.color);
   }
   function poseMe() {
+    reachNow();
     const d = dressMe(), k = d.k, o = meDo, body = d.body, G = gait(o.speed ?? 1.7), inEyes = fp() && mode?.kind === 'foot' && !o.sit && !o.swim && !o.rope && !o.wing;
     const seatY = o.seatY ?? 0.46;                // a log or bench; a camp chair or the ground when sat down on foot
     const sat = o.sit ? o.sitK ?? 1 : 0;           // how far down onto the seat (a chairlift's eases from standing, liftSeat)
@@ -653,6 +654,7 @@ export function createActivities({ dares, sat = () => {}, riderLook, scene, came
         if (o.wing && !o.what) rest.copy(brakeHand(-1, k, on));
         hand = rolling ? rolling[1] : throwS === -1 ? throwAt(shoulder) : rest.lerp(to, o.lift);
       }
+      if (o.reach && s === o.reachS) hand.lerp(shoulder.clone().add(V(Math.sin(o.reachTo) * 0.56 * k, (inEyes ? -0.1 : -0.22) * k, Math.cos(o.reachTo) * 0.56 * k)), o.reach);   // out to someone (handOver)
       if (s === throwS) {                          // the disc, held by its rim, tipped to its release angle
         grip.position.copy(hand).add(V(T.hand * 0.09, 0.015, 0.03));
         grip.rotation.set(0, 0, -T.bank * T.hand);
@@ -888,7 +890,7 @@ export function createActivities({ dares, sat = () => {}, riderLook, scene, came
     const P = prof(rival);
     versus = { name: rival.name, kind: 'hang', done, chat: chatFor(rival), next: 3, r: rival };
     meet(rival);
-    rival.sesh = having(P);
+    rival.sesh = having(P); rival.gest = 'wave';
     const share = what => {
       const gift = !has(what);
       if (gift) { const a = askFor(state, rival, what, RS(), rival.i); if (!a.ok) { toast(`${rival.name}: “${a.line}”`, 4); return; } }
@@ -922,6 +924,7 @@ export function createActivities({ dares, sat = () => {}, riderLook, scene, came
     const P = prof(rival);
     versus = { name: rival.name, kind: 'hang', foot: true, hub: !!rival.at?.hub, done, chat: chatFor(rival), t: 0, next: quiet ? 14 : 2, at: [x, z], r: rival, offerT: 15 + Math.random() * 15, pending: null, pass: null, lastDo: 0 };
     if (rival.sesh == null || !quiet) rival.sesh = having(P, goingNow());
+    if (!quiet) rival.gest = 'wave';
     if (quiet) return;
     meetNow(rival);
     const gift = ['beer', 'smoke'].find(w => P.carry.includes(w) && !has(w)), a = gift && askFor(state, rival, gift, RS(), rival.i);
@@ -943,6 +946,7 @@ export function createActivities({ dares, sat = () => {}, riderLook, scene, came
   // A level gone up: said, and at best mates one of the seven hands over something of their own (once).
   function levelUp(r, up) {
     if (!up) return;
+    r.gest ??= 'cheer';
     const m = mate(state, r.id), keep = prof(r).keep;
     setTimeout(() => toast(`${r.name} and you: ${up.toLowerCase()}. ${PERKS[up] ?? ''}`, 5), 1800);
     if (up === LEVELS[BEST][1] && keep && !m.kept && PARTS[keep[0]]?.some(q => q.id === keep[1])) {
@@ -956,12 +960,34 @@ export function createActivities({ dares, sat = () => {}, riderLook, scene, came
     if (v.pass) passBack(v, true);
     if (v.r) v.r.sesh = null;
   }
+  // Something going from hand to hand: both reach, and it changes hands where they meet (GIVE seconds on). The save has it changed over
+  // already; only what is drawn waits: `mine` is what your hand still shows till then (undefined: as it is), `theirs` what theirs does.
+  const GIVE = 0.42;
+  function handOver(r, giving, { mine, theirs = r.sesh } = {}) {
+    const now = performance.now(), at = r.at?.walk;
+    if (!afoot || !at || Math.hypot(at[0] - me.position.x, at[1] - me.position.z) > 5) { r.gest = giving ? 'take' : 'nod'; return; }
+    reach = { r, t: now, mine, left: mine === 'smoke' && meDo.left === 'smoke' };
+    r.show = { sesh: theirs, until: now + GIVE * 1000 };
+    r.gest = giving ? 'take' : 'give';
+  }
+  let reach = null;
+  // Your side of it, on what this frame's mode has set in meDo: how far out the hand is (0 to 1), and where to (your own frame).
+  function reachNow() {
+    const u = reach ? (performance.now() - reach.t) / 1000 : 9;
+    meDo.reach = 0;
+    if (u > 1 || !reach.r.at) { reach = null; return; }
+    if (u < GIVE && reach.mine !== undefined && !reach.left) { meDo.what = reach.mine; meDo.lift = 0; }
+    else if (u < GIVE && reach.left) { meDo.left = 'smoke'; meDo.liftL = 0; }
+    const e = Math.max(0, Math.min(1, u / 0.32, (1 - u) / 0.42)), [x, z] = reach.r.at.walk, a = Math.atan2(x - me.position.x, z - me.position.z) - me.rotation.y;
+    meDo.reach = e * e * (3 - 2 * e); meDo.reachS = reach.left ? 1 : -1; meDo.reachTo = Math.max(-0.9, Math.min(0.9, Math.atan2(Math.sin(a), Math.cos(a))));
+  }
   // Puff, puff, pass: the joint (or spliff) you have going goes to them for a couple of hits, then comes back.
   // Passing round what you have going: a joint or a spliff (puff, puff, pass), a vape (a couple of hits), or a bottle of bubbly (a
   // couple of swigs). They have it a moment and hand it back (passBack), less what they had.
   function passJoint(v, what = 'smoke') {
     const r = v.r, beer = what === 'beer', id = beer ? state.now.beer : state.now.smoke, K = beer ? null : SMOKES[id];
     const hold = beer ? 'beer' : K?.weed ? 'joint' : 'smoke';
+    handOver(r, true, { mine: what });
     v.pass = { what, hold, left: beer ? state.can : state.cig, id, was: r.sesh, until: v.t + 16 };
     r.sesh = { hold, id, left: beer ? state.can : state.cig, t: 0, next: 1.2, takes: 0 };
     if (beer) state.can = 0; else state.cig = 0;
@@ -972,6 +998,7 @@ export function createActivities({ dares, sat = () => {}, riderLook, scene, came
   function passBack(v, quiet = false) {
     const r = v.r, p = v.pass, what = p.what ?? 'smoke', beer = what === 'beer';
     const had = beer ? 2 / sipsOf(p.id) : SMOKES[p.id]?.vape ? 2 / SMOKES[p.id].drags : 0.2;      // a couple of swigs or hits
+    if (!quiet) handOver(r, false, { mine: null });
     const left = !beer && r.sesh?.hold === p.hold && SMOKES[p.id]?.weed ? r.sesh.left : p.left - had;
     v.pass = null; r.sesh = p.was;
     if (going(what)) { if (!quiet) toast(`${r.name} finishes it off for you.`, 3); return; }
@@ -984,15 +1011,17 @@ export function createActivities({ dares, sat = () => {}, riderLook, scene, came
   function takeRound(r, o, v) {
     meetNow(r);
     if (v) v.lastDo = v.t;
+    const theirs = { hold: o.what === 'hit' ? 'joint' : o.what, id: o.what === 'hit' ? 'joint' : prof(r)[o.what], left: 1 };
     if (o.what === 'hit') {
       if (going('smoke')) { toast('You already have one going.', 2); return; }
       stock(state, r, RS(), r.i); const m = mate(state, r.id); m.out.weed = (m.out.weed || 0) + 0.15;
-      state.now.smoke = 'joint'; state.cig = 0.35; inHand('smoke');
+      state.now.smoke = 'joint'; state.cig = 0.35; inHand('smoke'); handOver(r, false, { mine: null, theirs });
       toast(`${r.name} passes you the joint. ${HAND_KEY.smoke} or L3 for a hit, hold for a long one.`, 4);
     } else {
       const a = askFor(state, r, o.what, RS(), r.i);
       if (!a.ok) { toast(`${r.name}: “${a.line}”`, 3); return; }
       if (o.what === 'beer' || o.what === 'smoke' || o.what === 'snack') startBreak(o.what);
+      handOver(r, false, { mine: null, theirs });
       toast(`${r.name} hands you ${said(a.t)}.`, 3);
     }
     levelUp(r, bond(state, r.id, 1));
@@ -1015,7 +1044,7 @@ export function createActivities({ dares, sat = () => {}, riderLook, scene, came
   const nextLine = v => { if (!v.chat.length) v.chat = chatFor(v.r); return v.chat.shift(); };
   function seshCard(v) {
     const r = v.r, P = prof(r), rs = RS(), s = carrying(state, r, rs, r.i), l = level(state, r.id), opts = [];
-    v.say ??= nextLine(v);
+    if (!v.say) { v.say = nextLine(v); talked(r.name, `“${v.say}”`); }
     meetNow(r);
     v.next = v.t + 14;
     const done = () => { v.lastDo = v.t; }, again = () => seshCard(v), sub = (title, list) => openMenu(title, list, { back: `Back to ${r.name}`, up: again, talk: r });
@@ -1025,14 +1054,15 @@ export function createActivities({ dares, sat = () => {}, riderLook, scene, came
       opts.push({ label: `Pass ${smokeKind(state).one}`, note: `A couple of hits of ${smokeKind(state).flavour}, and they hand it back`, go: () => { done(); passJoint(v); } });
     if (going('beer') && BEERS[state.now.beer]?.fizz && P.beer && !v.pass)
       opts.push({ label: `Pass the ${BEERS[state.now.beer].short}`, note: 'A couple of swigs straight from the bottle, and they hand it back', go: () => { done(); passJoint(v, 'beer'); } });
-    const talking = { label: 'Keep talking', note: `${r.name}, from ${P.from}. Into ${P.into}`, go: () => { done(); v.say = nextLine(v); again(); } };
+    const talking = { label: 'Keep talking', note: `${r.name}, from ${P.from}. Into ${P.into}`, go: () => { done(); v.say = null; again(); } };
     const mine = yours(state).slice(0, 9).map(t => {
       const k = keen(P, t);
       return { label: said(t)[0].toUpperCase() + said(t).slice(1), note: k === 2 ? 'Just their thing' : k ? "They'd have one" : `${r.name} doesn't ${t.what === 'beer' ? 'drink' : 'smoke that'}`, go: () => {
         done();
         const res = offerTo(state, r, t, r.i);
         toast(`${r.name}: “${res.line}”`, 4);
-        if (!res.ok) return;
+        if (!res.ok) { r.gest = 'shrug'; return; }
+        handOver(r, true, { mine: t.what === 'weed' ? 'smoke' : t.what });
         if (t.what === 'beer') { r.sesh = { hold: 'beer', id: t.id, left: 1 }; (BEERS[t.id]?.fizz ? sound.cork : sound.crack)?.(); }
         else if (t.what === 'smoke') r.sesh = { hold: SMOKES[t.id]?.weed ? 'joint' : 'smoke', id: t.id, left: 1 };
         else if (t.what === 'snack') r.sesh = { hold: 'snack', id: t.id, left: 1 };
@@ -1045,10 +1075,11 @@ export function createActivities({ dares, sat = () => {}, riderLook, scene, came
         done();
         if (l < 1 && has(w === 'weed' ? 'smoke' : w)) { toast(`${r.name}: “Ha, you've got your own.”`, 3); return; }
         const a = askFor(state, r, w, rs, r.i);
+        if (a.ok) handOver(r, false, { theirs: { hold: w === 'weed' ? 'joint' : w, id: a.t.id, left: 1 } }); else r.gest = 'shrug';
         toast(a.ok ? `${r.name} hands you ${said(a.t)}. “${a.line}”` : `${r.name}: “${a.line}”`, 4);
       } });
     for (const d of trades(state, r, rs, r.i))
-      theirs.push({ label: `Swap your ${bare(d.give)} for their ${bare(d.get)}`, note: 'A fair trade, they reckon', go: () => { done(); levelUp(r, doTrade(state, r, d, r.i)); toast(`Swapped. ${r.name}: “Pleasure doing business.”`, 3); if (d.give.what === 'beer') r.sesh = { hold: 'beer', id: d.give.id, left: 1 }; } });
+      theirs.push({ label: `Swap your ${bare(d.give)} for their ${bare(d.get)}`, note: 'A fair trade, they reckon', go: () => { done(); handOver(r, true); levelUp(r, doTrade(state, r, d, r.i)); toast(`Swapped. ${r.name}: “Pleasure doing business.”`, 3); if (d.give.what === 'beer') r.sesh = { hold: 'beer', id: d.give.id, left: 1 }; } });
     const rides = askRides(r), list = (a, n = 3) => a.slice(0, n).join(', ') + (a.length > n ? ' and more' : '');
     if (rides.length) opts.push({ label: 'Go for a ride', note: rides.map(o => o.short ?? o.label).join(', '), go: () => sub(`Where to with ${r.name}?`, rides) });
     opts.push({ label: 'Shoot cans', note: `${MATCH_SHOTS} shots each, ${r.name} first, most cans down wins · your ${sling().name}`, go: () => { done(); canMatch(v); } });
@@ -1066,6 +1097,7 @@ export function createActivities({ dares, sat = () => {}, riderLook, scene, came
     versus = { name: r.name, kind: 'cans', skill: P.shoot ?? 0.5, r, done: res => {
       versus = hang; hang.at = [me.position.x, me.position.z]; hang.lastDo = hang.t;
       const m = mate(state, r.id); m.shot++; if (res === 'won') m.won++;
+      r.gest = { won: 'shrug', lost: 'cheer', tie: 'laugh' }[res] ?? 'nod';
       setTimeout(() => toast(`${r.name}: “${res === 'won' ? 'Rematch. Later. Definitely later.' : res === 'lost' ? 'Ha! Practice, my friend.' : res === 'tie' ? "A tie! Nobody's buying then." : 'Fair enough, another time.'}”`, 4), 2500);
       levelUp(r, bond(state, r.id, 1));
     } };
@@ -4409,7 +4441,7 @@ export function createActivities({ dares, sat = () => {}, riderLook, scene, came
     if (swap) warpSwitch();                          // at once, even in the moment after a throw
     if ((mode.wait -= dt) > 0) { wasA = aim.a; wasB = aim.b; wasAct = aim.act; wasBag = bagKey; return; }
     if (swap) { /* that was the press */ }
-    else if (inWater && !(use && discs && warpOn()) && (act || sitPress || use || putDown || (bagKey && !wasBag))) toast('Swim ashore first.', 1.5);   // both hands are swimming
+    else if (inWater && !(use && discs && warpOn()) && !(act && pal?.wet) && (act || sitPress || use || putDown || (bagKey && !wasBag))) toast('Swim ashore first.', 1.5);   // both hands are swimming
     else if (sitPress) sitHere();
     else if (act) {
       if (versus?.hub && !offered && !chat && (pal || store || post || rope || shed || tub || seatBy)) dropHang();   // on to something else here
@@ -5468,7 +5500,19 @@ export function createActivities({ dares, sat = () => {}, riderLook, scene, came
     hanging: () => (mode?.kind === 'foot' && (!!mode.hangout || !!mode.seat)) || !!mode?.who || mode?.kind === 'break' || mode?.kind === 'brew',
     talkWith,                      // the card for talking to a rider stood by you, off the bike first if on it
     endHang(r) { if (versus?.kind === 'hang' && versus.r === r) dropHang(); },   // they're off on a ride with you
+    // What r is holding out to you (seshTick), as sesh.js has a thing in the hand; or null.
+    holding(r) {
+      const o = round.o?.r === r ? round.o.o : versus?.kind === 'hang' && versus.r === r ? versus.pending : null;
+      if (!o) return null;
+      const P = prof(r), hold = o.what === 'hit' ? 'joint' : o.what;
+      return { hold, id: hold === 'joint' ? 'joint' : P[hold] ?? (hold === 'beer' ? HOUSE_BEER : HOUSE_SMOKE), left: 1 };
+    },
     // Whether you and r have to do with each other just now, so they turn to you (at a fire the rest go on looking at it).
+    // Their go in a can match: the can they are on, and how far drawn (peopleMesh.js draws them shooting). null when they aren't.
+    shooting(r) {
+      const th = mode?.theirs, c = th?.left > 0 && versus?.r === r ? cans.find(c => !c.userData.down) ?? cans[0] : null;
+      return c && { at: [c.position.x, c.position.y, c.position.z], draw: Math.min(1, Math.max(0, 1.05 - th.t)) };
+    },
     eyeing: r => !!round.at && (versus?.r === r || round.o?.r === r || (mode?.kind === 'foot' && round.look === r)),
     // A fire of your own burning (yours, the camp's, the drum in your yard): [x, y, z, how high], for hubMesh.js to light.
     fireAt: () => fireG.visible && fireBurn > 0 ? [fireG.position.x, fireG.position.y + 0.7, fireG.position.z, fireBurn] : null,

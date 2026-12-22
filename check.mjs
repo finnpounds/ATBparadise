@@ -3846,6 +3846,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
 // The weekend's meets (weekend.js; Finn, 2026-12-21: "Add the Sunday swap meet. More to do with people"): the days come round with
 // day and night on or off; the stalls' parts are real and a swap costs what it should and no caps; every theme can be won and lost;
 // a dig crew stands clear; the riders' alleycat is joined up, a sane length, and ridden in the time planned; the locals have trails.
+
 {
   const W = await import('./src/weekend.js'), H = await import('./src/hangouts.js'), Rd = await import('./src/riders.js');
   const { PARTS, PRESETS, STOCK, resolve } = await import('./src/catalogue.js');
@@ -5117,6 +5118,41 @@ if (!process.env.MAP) {
   expect(tight[0] > 0.018, `housing bent to ${(tight[0] * 1000).toFixed(0)} mm: ${tight[1]}`);
   expect(deep[0] < 0.002, `housing ${(deep[0] * 1000).toFixed(1)} mm into a tube: ${deep[1]}`);
   console.log(`Cable housing: ${runs} runs on ${rigs.length} bikes, the tightest bend ${(tight[0] * 1000).toFixed(0)} mm (${tight[1]}), at most ${(deep[0] * 1000).toFixed(1)} mm into a tube`);
+}
+
+// People you meet (Finn, 2026-12-22: "solid animations"): a rider's last metres to a hangout, off the bike, back on and away, with no
+// jumps; and the figure they are drawn as poses with real numbers through every gesture. The same on every map.
+if (!process.env.MAP) {
+  let seed = 31; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const { createRiders } = await import('./src/riders.js'), P = await import('./src/peopleMesh.js'), { someone } = await import('./src/apparel.js'), { HUBS } = await import('./src/hangouts.js');
+  const R = createRiders(rand), r = R.riders[8], h = HUBS.find(h => h.kind !== 'party' && h.kind !== 'meet' && h.stands.length && h.bikes.length), far = { x: 1e5, z: 1e5, v: 0, heading: 0 }, dt = 1 / 60;
+  const [bx, bz, bh] = h.bikes[0], [sx, sz, sf] = h.stands[0];
+  Object.assign(r, { x: bx + 5, z: bz + 5 });
+  R.settle(r, { hub: h.id, standI: 0, bikeI: 0, bike: [bx, bz], heading: bh, facing: sf, stand: [sx, sz] });
+  const me = P.person(someone(9)), seen = { roll: 0, off: 0, mount: 0 };
+  let step = 0, turn = 0, was = null, yaw = 0, t = 0, gone = false;
+  for (; t < 90 && !gone; t += dt) {
+    R.step(dt, far);
+    if (!r.at) { gone = true; break; }
+    const a = r.at;
+    if (a.roll) seen.roll++; else if (a.off < 1) seen.off++; else if (a.mount) seen.mount++;
+    if (!a.roll) {
+      const o = a.off < 1 ? a.off : a.mount ? 1 - Math.min(1, a.mount) : 1;
+      P.live(me, dt, { x: a.walk[0], y: 0, z: a.walk[1], face: a.facing, look: null, sesh: null, lift: 0, talk: t % 6 < 2, off: o < 1 ? { x: bx, z: bz, heading: bh, t: o } : null });
+      const S = me.userData.life;
+      if (was) step = Math.max(step, Math.hypot(me.position.x - was[0], me.position.z - was[1]));   // as drawn: the step to the bike's side is made there
+      was = [me.position.x, me.position.z];
+      if (yaw != null && seen.off > 1) turn = Math.max(turn, Math.abs(S.yaw - yaw) / dt);
+      yaw = S.yaw;
+    }
+    if (t > 30 && !a.leaving) R.leave(r, null);
+  }
+  for (const g of ['wave', 'nod', 'laugh', 'shrug', 'cheer', 'offer', 'give', 'take']) { P.act(me, g, [0, 0, 1]); for (let k = 0; k < 20; k++) P.live(me, dt, { x: sx, y: 0, z: sz, face: 0, look: [0, 1, 0], sesh: { hold: 'beer', id: 'house', left: 1 }, lift: k / 20 }); }
+  let bones = 0, bad = 0;
+  me.traverse(o => o.isSkinnedMesh && o.skeleton.boneMatrices.forEach(v => { bones++; if (!Number.isFinite(v)) bad++; }));
+  console.log(`Meeting people: a rider rides up ${(seen.roll * dt).toFixed(1)} s, off the bike in ${(seen.off * dt).toFixed(1)} s, back on in ${(seen.mount * dt).toFixed(1)} s; never moves more than ${(step * 100).toFixed(0)} cm or turns over ${turn.toFixed(1)} rad/s in a frame; ${bones / 16} bones`);
+  expect(gone && seen.roll && seen.off && seen.mount && step < 0.12 && turn < 4.4, 'riders should ride up, step off, walk over and get back on without a jump');
+  expect(bones > 0 && !bad, 'the figures people are drawn as should pose with real numbers');
 }
 
 // Cargo bikes and mini velos (Finn, 2026-12-22: "some playable omniums in the game"): an Omnium's bed is a place to pack things, and takes a

@@ -53,13 +53,13 @@ const ORDERS = !R ? [] : [
       p.up = true;
       give(s, 'pedals', TRAY);
       p.was = { ...s.build };
-      ev.push({ kind: 'find', name: title(PARTS.pedals.find(q => q.id === TRAY)), note: 'Left in the tray. Old, straight, and yours: fit them on the Cockpit tab, or anything else you have found.' });
+      ev.push({ kind: 'find', name: title(PARTS.pedals.find(q => q.id === TRAY)), note: 'Left in the tray. Old, straight, and yours: they are under Bike, This bike, with anything else you have found.' });
     } }],
     done: (s, p) => p.up && (s.free || Object.keys(p.was).some(k => typeof s.build[k] === 'string' && s.build[k] !== p.was[k] && s.build[k] !== 'none')),
     page: `Stand came loose. Eight bolts, found seven. It holds on seven. Most things do.`,
     theory: `Seven bolts. Did you count? Where's the EIGHTH? That's how it starts. One bolt. Then a lamp. Then a whole person.` },
   { id: 'lamps', name: 'The path lamps', pay: 4, count: p => [(p.had ?? []).length, R.lamps.length], on: 'The lamps, and day and night',
-    say: (pad, touch) => `The path lamps are out. Bulbs are fine, wiring's fine. It's the sensors: they come on for a bike light, and nobody's been past with one. Get yourself one: two on my Shop tab, bars or head, and ${B(pad, touch, 'Cross', 'tap', 'click')} it on the Cockpit tab to put it on. Then ride past them. Slowly, if you can.`,
+    say: (pad, touch) => `The path lamps are out. Bulbs are fine, wiring's fine. It's the sensors: they come on for a bike light, and nobody's been past with one. Get yourself one: two on my Shop tab, bars or head, and ${B(pad, touch, 'Cross', 'tap', 'click')} it under Bike, Lights to put it on. Then ride past them. Slowly, if you can.`,
     goal: (s, p) => lit(s) ? `Ride past the path lamps with your light on (${(p.had ?? []).length}/${R.lamps.length})` : `Buy a light at ${coop.name} and fit it`,
     where: (s, p, from) => lit(s) ? next(R.lamps, p.had, from) ?? at(R.lamps[0]) : keeper(coop), spots: () => [],
     frame(s, p, from, ev) {
@@ -280,5 +280,5 @@ export const FIRST_DAY = {
   // Which order a side quest waits for, where the older story's step isn't one of these.
   after4side: { back1: 'stand', coffee: 'lamps', cat: 'phone', summits: LIFT ? 'lift' : 'signs', hut: 'tin' },
   // The older story's steps that are side quests here, and what each waits for.
-  sides: { chain: 'stand', sprint: 'shed', coffee: 'lamps', stashes: 'signs', parcels: 'phone', hidden: 'signs', hang: 'phone' },
+  sides: { sprint: 'shed', coffee: 'lamps', stashes: 'signs', parcels: 'phone', hidden: 'signs', hang: 'phone' },
 };

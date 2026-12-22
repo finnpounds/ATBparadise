@@ -110,11 +110,11 @@ export function letter(s) {
   return [{ kind: 'say', ...CHAPTER.letter }];
 }
 
-// What there is to do where you stand: the nearest open spot in reach, or null.
-export function spotAt(s, x, z) {
+// What there is to do where you stand: the nearest open spot in reach (`more`: so many metres past it), or null.
+export function spotAt(s, x, z, more = 0) {
   if (!on(s)) return null;
   let best = null, far = Infinity;
-  const look = (q, more) => { const d = Math.hypot(q.x - x, q.z - z); if (d < (q.r ?? 3.6) && d < far) { far = d; best = { ...q, ...more }; } };
+  const look = (q, by) => { const d = Math.hypot(q.x - x, q.z - z); if (d < (q.r ?? 3.6) + more && d < far) { far = d; best = { ...q, ...by }; } };
   for (const o of open(s)) for (const q of o.spots(s, partOf(s, o.id))) look(q, { order: o.id });
   for (const m of MOVES) { const q = askStep(s, m); if (q?.label) look({ ...q, ...q.where(s) }, { ask: m }); }
   return best;
