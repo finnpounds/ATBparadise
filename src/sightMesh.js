@@ -14,7 +14,7 @@ const FAR = new Set(['mill', 'balloon', 'bigwheel', 'dome', 'sungate', 'lighthou
 export function buildSights(SIGHTS, ground) {
   const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   return SIGHTS.map(s => {
-    const pos = [], nor = [], col = [], y0 = ground(s.x, s.z), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color();
+    let pos = [], nor = [], col = [], still = null, hub = null; const y0 = ground(s.x, s.z), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color();
     const ca = Math.cos(s.a), sa = Math.sin(s.a);
     // A piece: its geometry, colour, place (x across, y up, z along the sight's facing), turn and stretch.
     const add = (geo, color, x, y, z, rot = [0, 0, 0], scale = [1, 1, 1]) => {
@@ -25,6 +25,8 @@ export function buildSights(SIGHTS, ground) {
       c.setHex(color);
       for (let i = 0; i < g.attributes.position.count; i++) col.push(c.r, c.g, c.b);
     };
+    // From here on the pieces turn about (x, y, z), the wind behind them: activities.js turns `userData.sails`.
+    const turning = (x, y, z) => { still = [pos, nor, col]; hub = [x, y, z]; pos = []; nor = []; col = []; };
     const box = (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl = (r0, r1, h, n = 8) => new THREE.CylinderGeometry(r0, r1, h, n), lump = r => new THREE.DodecahedronGeometry(r, 0);
     // The ground at a spot given in the sight's own x (across) and z (along), relative to its middle.
     const big = s.size || 1, drop = (x, z) => (ground(s.x + (x * ca + z * sa) * big, s.z + (z * ca - x * sa) * big) - y0) / big;   // `size`: how many times over it is drawn
@@ -554,11 +556,12 @@ export function buildSights(SIGHTS, ground) {
         add(new THREE.SphereGeometry(2.35, 10, 6, 0, 6.283, 0, 1.57), 0x3c4a52, 0, h, 0, [0, 0, 0], [1, 1.05, 1.15]);
         add(box(1.2, 2.2, 0.3), 0x3b6f5c, 0, 1.3, 2.95); for (const y of [6.4, 9.8]) add(box(0.7, 1, 0.3), 0x33424a, 0, y, 2.85 - y * 0.075);
         add(cyl(0.3, 0.3, 1.5, 8), INK, 0, hub, 3.1, [1.57, 0, 0]);
+        turning(0, hub, 3.7);                                       // the sails: a mesh of their own, so the wind can turn them
         for (let k = 0; k < 4; k++) {
-          const a = 0.5 + k * 1.5708, ux = Math.cos(a), uy = Math.sin(a), at = (u, v, z) => [ux * u - uy * v, hub + uy * u + ux * v, z];
-          add(box(8.4, 0.2, 0.16), WOOD, ...at(4.2, 0, 3.7), [0, 0, a]); add(box(6.2, 0.08, 0.08), WOOD, ...at(5.2, 1.5, 3.7), [0, 0, a]);
-          for (let i = 0; i < 8; i++) add(box(0.07, 1.5, 0.07), WOOD, ...at(2.2 + i * 0.86, 0.75, 3.7), [0, 0, a]);
-          add(box(5.9, 1.3, 0.03), 0xf3ead2, ...at(5.2, 0.8, 3.64), [0, 0, a]);
+          const a = 0.5 + k * 1.5708, ux = Math.cos(a), uy = Math.sin(a), at = (u, v, z) => [ux * u - uy * v, uy * u + ux * v, z];
+          add(box(8.4, 0.2, 0.16), WOOD, ...at(4.2, 0, 0), [0, 0, a]); add(box(6.2, 0.08, 0.08), WOOD, ...at(5.2, 1.5, 0), [0, 0, a]);
+          for (let i = 0; i < 8; i++) add(box(0.07, 1.5, 0.07), WOOD, ...at(2.2 + i * 0.86, 0.75, 0), [0, 0, a]);
+          add(box(5.9, 1.3, 0.03), 0xf3ead2, ...at(5.2, 0.8, -0.06), [0, 0, a]);
         }
       },
       balloon() {                                                  // a hot air balloon tethered over its trailer, striped, `s.up` metres to the basket
@@ -668,10 +671,10 @@ export function buildSights(SIGHTS, ground) {
       },
     };
     (kinds[s.k] || islandKinds({ add, box, cyl, lump, drop, dice, s })[s.k] || kinds.cairn)();
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    const mesh = new THREE.Mesh(geo, material);
+    const build = (...parts) => { const g = new THREE.BufferGeometry(); ['position', 'normal', 'color'].forEach((n, i) => g.setAttribute(n, new THREE.Float32BufferAttribute(parts[i], 3))); return new THREE.Mesh(g, material); };
+    const mesh = build(...(still ?? [pos, nor, col]));
     mesh.position.set(s.x, y0, s.z); mesh.rotation.y = s.a; mesh.scale.setScalar(big); mesh.castShadow = true; mesh.userData.far = FAR.has(s.k);
+    if (still) { const sails = mesh.userData.sails = build(pos, nor, col); sails.position.set(...hub); sails.castShadow = true; sails.userData.far = mesh.userData.far; mesh.add(sails); }
     return mesh;
   });
 }
