@@ -1119,7 +1119,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
     chairG.visible = false;
     tools.visible = false;
     me.visible = discMesh.visible = stoneMesh.visible = beam.visible = spit.visible = stove.visible = kd.visible = saw.visible = mcleod.visible = hammer.visible = axe.visible = wrench.visible = false;
-    if (mode?.kind === 'work') { arm.rotation.set(0, 0, 0); held.visible = true; bar.style.display = 'none'; }
+    if (mode?.kind === 'work') { if (mode.aside) parkPose(null); arm.rotation.set(0, 0, 0); held.visible = true; bar.style.display = 'none'; }
     for (const sh of Object.values(shelters)) sh.visible = false;
     bedroll.visible = false;
     fireG.visible = sitter.visible = false; dusk.style.display = 'none';
@@ -2365,14 +2365,33 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
   // easy pace). The saw goes back and forth, the McLeod chops. Done, the rider gets back on; a dug jump is ridden from the top. ----
   function startWork(job, { progress, finished }) {
     const J = job.J ?? JOBS[job.kind], [jx, jz] = job.at;
-    // Stand a metre and a bit off the job, on the bike's side of it, facing it.
-    const away = Math.atan2(bike.x - jx, bike.z - jz), off = job.kind === 'deadfall' ? 1.2 : job.kind === 'mud' ? 0.6 : 1.4;
+    // Stand a metre and a bit off the job, on the side of it you came from, facing it.
+    const from = afoot ? me.position : bike, away = Math.atan2(from.x - jx, from.z - jz), off = job.kind === 'deadfall' ? 1.2 : job.kind === 'mud' ? 0.6 : 1.4;
     getOff('work', { job, J, strokes: 0, t: 0, swing: 0, gap: 0, progress, finished });
     if (job.stand) stand(...job.stand); else stand(jx + Math.sin(away) * off, jz + Math.cos(away) * off, away + Math.PI);
+    workView();
     held.visible = false;
     saw.visible = J.tool === 'saw'; mcleod.visible = J.tool === 'mcleod'; hammer.visible = J.tool === 'hammer'; axe.visible = J.tool === 'axe'; wrench.visible = J.tool === 'wrench';
     bar.style.display = 'block';
     fill.style.width = '0%';
+  }
+  // Where a job is seen from: over a shoulder, on whichever side has most room (walls, trunks and banks are kept out of the way), so the
+  // work is in front of you both. A bike left where you have to stand goes to the other side, on its kickstand, till you get back on.
+  function workView() {
+    const tall = [2, 3, 4], leafy = world.PLANTS.filter(q => tall.includes(q[3]) && Math.hypot(q[0] - me.position.x, q[1] - me.position.z) < 6);   // laurel, witch hazel, swamp shrubs: as tall as you
+    mode.free = (x, y, z) => camFree(x, y, z) && !leafy.some(q => Math.hypot(q[0] - x, q[1] - z) < 1.1 * q[2]);
+    const p = me.position, yaw = me.rotation.y, at = { x: p.x, y: p.y + 1.3, z: p.z };
+    const sides = [0.75, -0.75, 1.15, -1.15, 0.35, -0.35, 1.7, -1.7, 2.3, -2.3].map(a => [a, behind(at, yaw + a, -0.2, 4, mode.free).far]), room = Math.min(3.9, Math.max(...sides.map(q => q[1])));
+    mode.side = sides.find(q => q[1] >= room)[0];
+    if (afoot || Math.hypot(bike.x - p.x, bike.z - p.z) > 1.6) return;
+    const s = Math.sin(yaw), c = Math.cos(yaw), k = -Math.sign(mode.side);     // k: which side of you (right is 1) the view isn't from
+    for (const [side, back] of [[k * 1.5, 0.3], [k * 1.6, 1.2], [-k * 1.7, 0.2], [k * 0.6, 2.4], [-k * 0.6, 2.4]]) {
+      const x = p.x - c * side - s * back, z = p.z + s * side - c * back;
+      if (world.blocked(x, z) || Math.abs(ground(x, z) - p.y) > 0.35) continue;
+      parkPose({ x, z, heading: yaw }); parkBike();
+      mode.aside = true;
+      return;
+    }
   }
   function workFrame(dt, aim) {
     const m = mode, press = aim.a && !wasA;
@@ -2390,8 +2409,8 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
     else if (m.J.tool === 'axe') arm.rotation.set(m.swing > 0 ? -2.6 + 1.25 * k * k : -1.1, 0, 0);   // up over the shoulder, then level into the trunk
     else arm.rotation.set(m.swing > 0 ? -2.3 + 2.0 * k * k : -0.6, 0, 0);   // up over the shoulder, then down into the ground
     fill.style.width = `${Math.min(1, m.strokes / m.J.strokes) * 100}%`;
-    const p = me.position, a = m.t * 0.15 + me.rotation.y + 0.9;
-    follow(p.x + Math.sin(a) * 4, p.y + 2.2, p.z + Math.cos(a) * 4, new THREE.Vector3(...[m.job.at[0], p.y + 0.5, m.job.at[1]]), dt);
+    const p = me.position, yaw = me.rotation.y, q = behind({ x: p.x, y: p.y + 1.3, z: p.z }, yaw + m.side + 0.12 * Math.sin(m.t * 0.4), -0.2, 4, m.free);
+    follow(q.x, q.y, q.z, new THREE.Vector3(p.x + Math.sin(yaw) * 0.9, p.y + 0.85, p.z + Math.cos(yaw) * 0.9), dt);
     if (m.J.tool === 'axe' && m.job.tree) {         // the tree shivers at each blow
       const shake = m.swing > 0.18 ? Math.sin(m.t * 60) * 0.004 : 0;
       chips.forEach((c, i) => { const u = Math.min(1, (0.3 - m.swing) / 0.3 + i * 0.05); c.visible = m.swing > 0 && u < 1; c.position.set(m.job.at[0] + Math.sin(i * 2.3) * u * 0.6 + shake, ground(...m.job.at) + 1 + u * 0.4 - u * u * 0.9, m.job.at[1] + Math.cos(i * 1.7) * u * 0.6); });

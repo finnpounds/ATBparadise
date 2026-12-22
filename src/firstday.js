@@ -29,12 +29,14 @@ const HUT = (() => { const l = world.WORKSHOPS.filter(w => !w.kind && !w.hidden)
 export const THIEF = R?.phone && CATS.length ? near(CATS.filter(c => c.home != null), { x: coop.x, z: coop.z }) : null;
 export const BRIDGE = 'The Footbridge';
 const crossing = () => world.CROSSINGS.findIndex(c => c.name === BRIDGE);
+const boughtLight = s => ['light', 'headlamp'].some(k => Object.keys(s.owned[k] ?? {}).some(id => id !== 'none'));   // one is yours, on the bike or not
 const lit = s => s.free || ['light', 'headlamp'].some(k => (s.build[k] ?? 'none') !== 'none');
 // The harbour's drawbridge, stuck half up: it has an order only on an island that has one ({ id: 'bascule', crank: { x, z, yaw }, dry?: [x, z, yaw] } in
 // places.drawbridges), and nobody lists it. The order is in a drawer in your shed (Finn, 2026-12-22: "things should like tell you that the work order for
 // the Little Harbor drawbridge is sitting in a drawer"), filed there by Wren, with her logbook's page under it.
 const BASCULE = (world.DRAWBRIDGE_SPOTS ?? []).find(q => q.id === 'bascule' && q.crank) ?? null;
-export const DRAWER = R && { x: world.GARAGE.shed.bench[0], z: world.GARAGE.shed.bench[1], yaw: Math.atan2(world.GARAGE.face[0], world.GARAGE.face[1]) };
+export const DRAWER = R && { x: world.GARAGE.shed.bench[0], z: world.GARAGE.shed.bench[1], yaw: Math.atan2(world.GARAGE.face[0], world.GARAGE.face[1]),
+  stand: [world.GARAGE.shed.bench[0] + world.GARAGE.face[0] * 0.95, world.GARAGE.shed.bench[1] + world.GARAGE.face[1] * 0.95, Math.atan2(-world.GARAGE.face[0], -world.GARAGE.face[1])] };
 const J = (strokes, doing, tool = 'hammer') => ({ tool, strokes, doing, pay: 0 });
 // A new part, straight into My parts.
 function give(s, slot, id) {
@@ -69,8 +71,8 @@ const ORDERS = !R ? [] : [
     pamphlet: 'TWO BOLTS OF THREE', theory: `Three holes. Two bolts, till you came along. A person who leaves one bolt out is coming back. Or is NEVER coming back. It's one of those. I've narrowed it down.` },
   { id: 'lamps', name: 'The path lamps', pay: 4, count: p => [(p.had ?? []).length, R.lamps.length], on: 'The lamps, and day and night',
     say: (pad, touch) => `The path lamps are out. Bulbs are fine, wiring's fine. It's the sensors: they come on for a bike light, and nobody's been past with one. Get yourself one: two on my Shop tab, bars or head, and ${B(pad, touch, 'Cross', 'tap', 'click')} it under Bike, Lights to put it on. Then ride past them. Slowly, if you can.`,
-    goal: (s, p) => lit(s) ? `Ride past the path lamps with your light on (${(p.had ?? []).length}/${R.lamps.length})` : `Buy a light at ${coop.name} and fit it`,
-    where: (s, p, from) => lit(s) ? next(R.lamps, p.had, from) ?? at(R.lamps[0]) : keeper(coop), spots: () => [],
+    goal: (s, p) => lit(s) ? `Ride past the path lamps with your light on (${(p.had ?? []).length}/${R.lamps.length})` : boughtLight(s) ? 'Put your light on: Parts, then Bike, Lights' : `Buy a light at ${coop.name} and fit it`,
+    where: (s, p, from) => lit(s) || boughtLight(s) ? next(R.lamps, p.had, from) ?? at(R.lamps[0]) : keeper(coop), spots: () => [],
     frame(s, p, from, ev) {
       if (!from || !lit(s)) return;
       p.had ??= [];

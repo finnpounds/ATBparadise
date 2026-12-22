@@ -15,6 +15,10 @@ const kit = lender('Morag', 'morag');
 const WHEEL = spot(-434.2, 40, 0, 6), SLUICE = spot(-398, 97, 0, 16), CASK = sight('Angels’ Share', 2, 14), RING = sight('Clach an Tursa', 0, 5), SHELTER = sight('Bus Shelter', 2, 14), TABLE = sight('Machair Picnic Table', 2, 14), GAMES = sight('Games Field', 2, 16);
 const CORRIE = () => { const b = world.BOTHIES.find(q => q.n === 'Corrie Bothy'); return { x: b.door[0], z: b.door[1] }; }, BOTHY = near('bothy', CORRIE, 1.5, 14);
 const BOX = near('box', () => seen('Kilbrae Phone Box'), 1.2, 10);
+// A place in the ring of stones at the angle of the one that leans (and `on` round from it), `r` metres out from the middle (longwayMesh.js stands the stone at 6.5 and
+// the sheep's post at 9), and where you stand to work on each: by it, not on the slab in the middle.
+export const LEANS = 4, inRing = (r, on = 0) => { const q = seen('Clach an Tursa'), t = LEANS / 11 * 6.283 - (q.a ?? 0) + on; return { x: q.x + Math.cos(t) * r, z: q.z + Math.sin(t) * r }; };
+const LONE = near('lone', () => inRing(6.5), 1.1, 3), POST = near('sheeppost', () => inRing(9), 1.1, 3);
 const apart = (id, r) => (x, z) => Math.hypot(who(id).x - x, who(id).z - z) > r;
 
 const ORDERS = !HERE ? [] : [
@@ -39,8 +43,8 @@ const ORDERS = !HERE ? [] : [
     list: [
       { goal: 'Stand in the middle of Clach an Tursa', where: RING, r: 5, label: 'stand in the middle', head: 'Ten of them agree', say: `You can feel it, in the middle. Ten of them are all looking at the same thing. The eleventh's looking at something else. It's only out by a hand. There's wool on it.` },
       back(ISHBEL, 'ask Ishbel about the wool', `Och, that's my girls. It's the only one at the right height. There's a queue, mornings. Four thousand years it stood up to the weather, and then it met Blackface sheep.`, { goal: 'Ask Ishbel, in Ardmore, whose wool it is', who: 'Ishbel', head: 'The right height' }),
-      { goal: 'Ease the stone back', where: RING, r: 5, need: 'bar', label: 'ease it back', job: J(10, 'Easing it, a hair at a time'), then: (s, p, ev) => { p.true = true; ev.push({ kind: 'clunk' }); }, head: 'A hair at a time', say: `A hair, and a hair, and a hair. Then it's in. There's no sound here, but somewhere there's a sound, like a door closing in another house. You look at the shadows. They all point the same way now. They point at the pub.` },
-      { goal: 'Put up a post for the sheep', where: RING, r: 5, label: 'knock a post in', job: J(6, 'Knocking a post in'), head: 'The right height', say: `If you only put the stone back you'd be here again in four thousand years. You knock in a good rough post, just outside, at sheep height. There's already somebody behind you, waiting. She has a very patient face.` }],
+      { goal: 'Ease the stone back', where: LONE, r: 5, need: 'bar', label: 'ease it back', job: J(10, 'Easing it, a hair at a time'), then: (s, p, ev) => { p.true = true; ev.push({ kind: 'clunk' }); }, head: 'A hair at a time', say: `A hair, and a hair, and a hair. Then it's in. There's no sound here, but somewhere there's a sound, like a door closing in another house. You look at the shadows. They all point the same way now. They point at the pub.` },
+      { goal: 'Put up a post for the sheep', where: POST, r: 5, label: 'knock a post in', job: J(6, 'Knocking a post in'), head: 'The right height', say: `If you only put the stone back you'd be here again in four thousand years. You knock in a good rough post, just outside, at sheep height. There's already somebody behind you, waiting. She has a very patient face.` }],
     theory: `ELEVEN STONES. Who builds with eleven? It's a clock. It's a clock with one missing. What happened to TWELVE? They've hidden lunch. They've hidden lunch for four thousand years. Also, the cats.` }),
 
   kit({ id: 'bus', name: 'The Bus Stop', pay: 7, on: 'The Thursday bus, which has stopped, at last, in the good way',
@@ -63,14 +67,14 @@ const CAST = !HERE ? [] : [
 ];
 const smiddy = near('moor', () => who(FERGUS), 7, 26);
 const MOVES = !HERE ? [] : [
-  { order: 'wheel', who: 'theo', spot: beside(() => ({ x: -430, z: 28 }), 'theowall', 4, 22), line: 'Theo found out that the back wall of a stillhouse is exactly as warm as bread likes.', leaves: 'loaves', litter: [['wrap', 1.5, 1.1], ['can', -1.3, 1.4]],
+  { order: 'wheel', who: 'theo', spot: beside(() => ({ x: -430, z: 28 }), 'theowall', 4, 22), line: 'Theo found out that the back wall of a stillhouse is exactly as warm as bread likes.', leaves: 'loaves', litter: [['gel', 1.5, 1.1], ['can', -1.3, 1.4]],
     ask: { id: 'draff', goal: 'Take the draff up to the North Moor', pay: 6,
       say: `Feel this wall! It's the still, on the other side. I put the dough here at six and at seven it was looking at me. They've a heap of old barley here, draff, they call it, and Fergus's beasts are daft for it. Would you take a bag up to him?`,
       steps: [{ where: smiddy, r: 6, label: 'tip out the draff', job: J(4, 'Tipping it out', 'hand'), who: 'Fergus', head: 'Elevenses', say: `Watch now. They've not moved since Tuesday. There. That's a Highland cow running. You'll not see that twice. Give the lad this butter, and tell him it's from her with the fringe.` }, back('theo', 'give Theo the butter', `From the one with the fringe? They've all got a fringe. Oh, that's going on the first loaf. That's going on the first loaf NOW. Sit down.`, { who: 'Theo', head: 'Warm' })] } },
-  { order: 'stove', who: 'hamish', with: 'iain', spot: beside(CORRIE, 'distillers', 4, 24), line: 'Hamish and Iain went up to Corrie Bothy for the night, thirty years after looking at it.', leaves: 'kegs', litter: [['bottle', 1.6, 1.3], ['can', -1.5, 1.2], ['wrap', 0.8, 2]],
+  { order: 'stove', who: 'hamish', with: 'iain', spot: beside(CORRIE, 'distillers', 4, 24), line: 'Hamish and Iain went up to Corrie Bothy for the night, thirty years after looking at it.', leaves: 'kegs', litter: [['bottle', 1.6, 1.3], ['can', -1.5, 1.2], ['gel', 0.8, 2]],
     ask: { id: 'bothynight', goal: 'Stay a night in a bothy, or a tent', pay: 7, count: 'camp',
       say: `Shh. Hear that? No, that's it, that's what it is. Iain's not said a word since we got here. He's just been looking down at where we live. You should stop a night up here. It's not a job. I just think you should.` } },
-  { order: 'stone', who: 'ines', spot: beside(() => seen('Clach an Tursa'), 'inesring', 8, 24), line: 'Ines went to draw the stones, now that they would all look the same way.', leaves: 'chalk', litter: [['wrap', 1.4, 1], ['bar', -1.2, 1.3]],
+  { order: 'stone', who: 'ines', spot: beside(() => seen('Clach an Tursa'), 'inesring', 8, 24), line: 'Ines went to draw the stones, now that they would all look the same way.', leaves: 'chalk', litter: [['gel', 1.4, 1], ['bar', -1.2, 1.3]],
     ask: { id: 'twelve', goal: 'Count the stones', pay: 5,
       say: `I've drawn them four times. The first time I got eleven. Then I got twelve. I'm not tired, I had a sandwich. Would you go in and count them for me? Out loud. Slowly.`,
       steps: [{ where: RING, r: 5, label: 'count the stones', head: 'Eleven', say: `Nine, ten, eleven. Eleven. You go round again, to be fair to it.` }, { where: RING, r: 5, label: 'count them again', head: 'Twelve', say: `Nine, ten, eleven, twelve. You stop. You look at twelve. Twelve looks at you. Twelve is chewing.` }, back('ines', 'tell Ines', `A sheep! She's in all four drawings. She's holding very still in all of them. I think she thinks she's helping. I'm going to leave her in.`, { who: 'Ines', head: 'She’s in all of them' })] } },

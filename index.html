@@ -56,11 +56,12 @@
   #power.coast { opacity: .4; }
   #shift { position: fixed; left: 172px; bottom: 79px; font: 700 13px/1 ui-monospace, Menlo, monospace; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
   #credit { left: auto; right: 6px; bottom: 2px; font-size: 9px; line-height: 11px; font-weight: 400; opacity: .6; }   /* in the corner, under the minimap */
-  #toast { position: fixed; left: 50%; top: 124px; transform: translateX(-50%); max-width: min(560px, 80vw); padding: 10px 16px; border-radius: 10px;
+  #toast { position: fixed; left: 50%; bottom: calc(100% - 168px); transform: translateX(-50%); max-width: min(560px, 80vw); padding: 10px 16px; border-radius: 10px;
     background: rgba(30, 30, 32, .88); color: #fff; font: 600 15px/1.35 "Avenir Next", "Helvetica Neue", Arial, sans-serif; text-align: center;
     opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 5; }
   #toast.show { opacity: 1; }
-  @media (max-height: 480px) { body:has(#bigmap:not([hidden])) #toast { top: 6px; padding: 5px 12px; font-size: 13px; } }   /* not over the map's middle */
+  @media (min-height: 481px) { body.in-workshop #toast { top: 150px; bottom: auto; } }   /* under the bike's name, not on it */
+  @media (max-height: 480px) { body:has(#bigmap:not([hidden])) #toast { top: 6px; bottom: auto; padding: 5px 12px; font-size: 13px; } }   /* not over the map's middle */
   /* The trail sign: the name and grade of the trail you have just rolled onto, for a few seconds, low in the middle. */
   #trailsign { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); padding: 7px 14px; border-radius: 8px; white-space: nowrap;
     background: rgba(30, 30, 32, .8); color: #fff; font: 600 15px/1.2 "Avenir Next", "Helvetica Neue", Arial, sans-serif;

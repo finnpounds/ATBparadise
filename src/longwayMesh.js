@@ -10,6 +10,7 @@ import { rideAt, rideLength, inLine, GAPS, SPACE } from './montecassetta.js';
 import { buildBike, poseBike, fuse } from './bikeMesh.js';
 import { PRESETS } from './catalogue.js';
 import { START as ANYONE } from './apparel.js';
+import { LEANS, inRing } from './lochring.js';
 
 const WOOD = 0xb08a57, POST = 0x6a5038, IRON = 0x2c3034, WATER = 0x7fa9b8, STONE = 0x86837b;
 const water = (g, w, h, d, x, y, z, rx = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: WATER, transparent: true, opacity: 0.75 })); m.position.set(x, y, z); m.rotation.x = rx; g.add(m); };
@@ -59,13 +60,12 @@ function lochRing({ scene, state }) {
   const gate = at(group(g => { box(g, 1.4, 0.9, 0.08, WOOD, 0, 0.45, 0); box(g, 0.3, 0.12, 0.14, 0xd8c49a, 0.55, 0.95, 0.04, 0, 0, 0.2); }), gx, gz, 0.9, bed);
 
   // The stone that leans, and what the sheep have instead.
-  const ring = seen('Clach an Tursa'), less = 4, a0 = less / 11 * 6.283, c = Math.cos(ring.a), s = Math.sin(ring.a);
-  const inRing = (a, r) => { const u = Math.cos(a) * r, v = Math.sin(a) * r; return [ring.x + u * c + v * s, ring.z - u * s + v * c]; };
-  ring.less = less;
-  const lone = at(group(g => { box(g, 0.68, 2.9, 0.34, STONE, 0, 1.25, 0); box(g, 0.12, 0.1, 0.05, 0xf2efe6, 0.2, 0.75, 0.19, 0, 0, 0.4); }), ...inRing(a0, 6.5));
+  const ring = seen('Clach an Tursa'), a0 = LEANS / 11 * 6.283, out = (r, on) => { const q = inRing(r, on); return [q.x, q.z]; };
+  ring.less = LEANS;
+  const lone = at(group(g => { box(g, 0.68, 2.9, 0.34, STONE, 0, 1.25, 0); box(g, 0.12, 0.1, 0.05, 0xf2efe6, 0.2, 0.75, 0.19, 0, 0, 0.4); }), ...out(6.5));
   lone.rotation.set(0, ring.a - a0 + Math.PI / 2, 0, 'YXZ');
-  const post = at(group(g => { rod(g, 0.11, 1.3, POST, 0, 0.62, 0); for (let i = 0; i < 5; i++) box(g, 0.24, 0.03, 0.03, WOOD, 0, 0.35 + i * 0.17, 0.05, 0, i * 1.3); }), ...inRing(a0, 9));
-  const sheep = at(group(g => { box(g, 0.5, 0.5, 0.95, 0xe9e4d6, 0, 0.68, 0); box(g, 0.42, 0.14, 0.8, 0xf2eee2, 0, 0.96, 0); box(g, 0.2, 0.26, 0.34, 0x24211f, 0, 0.88, 0.6, 0.3); for (const x of [-1, 1]) { for (const z of [-0.3, 0.3]) box(g, 0.08, 0.45, 0.08, 0x24211f, x * 0.17, 0.22, z); box(g, 0.14, 0.05, 0.06, 0x24211f, x * 0.15, 0.98, 0.52); } box(g, 0.12, 0.1, 0.02, 0x3f6fb5, 0.26, 0.75, -0.2, 0, 1.57); }), ...inRing(a0 + Math.PI / 11, 6.4), 1.2);
+  const post = at(group(g => { rod(g, 0.11, 1.3, POST, 0, 0.62, 0); for (let i = 0; i < 5; i++) box(g, 0.24, 0.03, 0.03, WOOD, 0, 0.35 + i * 0.17, 0.05, 0, i * 1.3); }), ...out(9));
+  const sheep = at(group(g => { box(g, 0.5, 0.5, 0.95, 0xe9e4d6, 0, 0.68, 0); box(g, 0.42, 0.14, 0.8, 0xf2eee2, 0, 0.96, 0); box(g, 0.2, 0.26, 0.34, 0x24211f, 0, 0.88, 0.6, 0.3); for (const x of [-1, 1]) { for (const z of [-0.3, 0.3]) box(g, 0.08, 0.45, 0.08, 0x24211f, x * 0.17, 0.22, z); box(g, 0.14, 0.05, 0.06, 0x24211f, x * 0.15, 0.98, 0.52); } box(g, 0.12, 0.1, 0.02, 0x3f6fb5, 0.26, 0.75, -0.2, 0, 1.57); }), ...out(6.4, Math.PI / 11), 1.2);
 
   // The bus stop, and the bus, which was only ever looking for one. It comes along the road the once, if you are there to see it.
   const shelter = seen('Bus Shelter'), pole = near('buspole', () => shelter, 3.4, 14)(), sign = new THREE.Group();

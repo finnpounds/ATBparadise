@@ -15,6 +15,8 @@ export const KIT = { head: 'Head', eyes: 'Eyes', mouth: 'Mouth', top: 'Top', ove
 // Bottoms have len: how far down the thigh they reach (1 is the knee; past 1 they are long and cover the shin).
 // Tops have sleeve: how far from the shoulder to the grip the sleeve reaches (0 for a tank, 0.95 for long sleeves).
 const c = (slot, id, brand, name, kind, color, more = {}) => ({ id, slot, brand, name, kind, color, ...more });
+// A piece's whole name: the maker first, unless it was thrifted or its name says so already ("Co-op shop tee", not "The co-op Co-op shop tee").
+export const clothName = o => o.brand === 'Thrifted' || o.name.toLowerCase().includes(o.brand.replace(/^The /, '').toLowerCase()) ? o.name : `${o.brand} ${o.name}`;
 // Words in up to three short lines, for the front and back of a shirt.
 function lines(words) {
   const out = [''];
