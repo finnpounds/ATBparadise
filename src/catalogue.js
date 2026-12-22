@@ -196,7 +196,7 @@ export const PARTS = {
     { ...mtb, id: 'rivendell-atlantis', brand: 'Rivendell', name: 'Atlantis 26"', year: 2017, size: '53 cm', color: 0x4d968a, stack: 0.554, reach: 0.375, seatTube: 0.515, seatAngle: 72.5, headAngle: 72, headTube: 0.135, chainstay: 0.46, bbDrop: 0.048, rake: 0.04 },
     { ...mtb, id: 'crust-bombora', brand: 'Crust', name: 'Bombora', year: 2025, size: 'M', color: 0x3b5e8c, wheel: '650b', mounts: 'disc', stack: 0.576, reach: 0.382, seatTube: 0.494, seatAngle: 73, headAngle: 71, headTube: 0.153, chainstay: 0.425, bbDrop: 0.064, rake: 0.048 },
     { ...mtb, id: 'crust-scapegoat', brand: 'Crust', name: 'Scapegoat', year: 2019, size: 'M', color: 0xc9b98a, wheel: '650b', mounts: 'disc', stack: 0.606, reach: 0.419, seatTube: 0.395, seatAngle: 72, headAngle: 69, headTube: 0.143, chainstay: 0.441, bbDrop: 0.073, rake: 0.048 },
-    { ...mtb, id: 'crust-wombat', brand: 'Crust', name: 'Wombat', year: 2026, size: 'M', color: 0x8a5a3a, stack: 0.539, reach: 0.406, seatTube: 0.465, seatAngle: 72, headAngle: 69, headTube: 0.134, chainstay: 0.425, bbDrop: 0.052, rake: 0.053 },
+    { ...mtb, id: 'crust-wombat', brand: 'Crust', name: 'Wombat', year: 2026, size: 'M', color: 0x8a5a3a, wheel: '650b', stack: 0.539, reach: 0.406, seatTube: 0.465, seatAngle: 72, headAngle: 69, headTube: 0.134, chainstay: 0.425, bbDrop: 0.052, rake: 0.053 },
     { ...mtb, id: 'crust-noreaster', brand: 'Crust', name: 'Nor\'Easter', year: 2023, size: 'M', color: 0x1f3f5f, wheel: '650b', mounts: 'disc', stack: 0.559, reach: 0.393, seatTube: 0.55, seatAngle: 73, headAngle: 72, headTube: 0.123, chainstay: 0.46, bbDrop: 0.073, rake: 0.065 },
     { ...mtb, id: 'crust-dreamer', brand: 'Crust', name: 'Dreamer', year: 2021, size: 'M', color: 0xd4a5c0, wheel: '650b', mounts: 'disc', stack: 0.572, reach: 0.378, seatTube: 0.505, seatAngle: 73, headAngle: 71.5, headTube: 0.136, chainstay: 0.43, bbDrop: 0.068, rake: 0.047 },
     { ...mtb, id: 'crust-malocchio', brand: 'Crust', name: 'Malocchio', year: 2022, size: '55 cm', color: 0x2b2b2e, wheel: '700c', stack: 0.553, reach: 0.376, seatTube: 0.55, seatAngle: 73, headAngle: 72.5, headTube: 0.119, chainstay: 0.43, bbDrop: 0.08, rake: 0.052 },
@@ -323,6 +323,9 @@ export const PARTS = {
     { id: 'surly-knard', late: true, brand: 'Surly', name: 'Knard', tubeless: true, year: 2012, knob: 0.4, wall: 'black', fit: { '700c': ['29 × 3.0', 76], '650b': ['27.5 × 3.0', 76], '26': ['26 × 3.8', 97] } },
     { id: 'surly-dirt-wizard', late: true, brand: 'Surly', name: 'Dirt Wizard', tubeless: true, year: 2014, knob: 1, wall: 'black', fit: { '700c': ['29 × 3.0', 76], '650b': ['27.5 × 3.0', 76] } },
     { id: 'wtb-ranger-plus', late: true, brand: 'WTB', name: 'Ranger', tubeless: true, year: 2016, knob: 0.65, wall: 'tan', fit: { '700c': ['29 × 3.0', 76], '650b': ['27.5 × 3.0', 76] } },
+    // The Ranger 2.8 (2026-12-22): 68, since Crust measured the 26 x 2.8 at 69 mm on a 25 mm rim and 70 on a 39 (their page; they sold
+    // it for the Evasion and Scapegoat, black walls). The 27.5 x 2.8 is a size WTB made too.
+    { id: 'wtb-ranger-28', late: true, brand: 'WTB', name: 'Ranger 2.8', tubeless: true, year: 2016, knob: 0.65, wall: 'black', fit: { '26': ['26 × 2.8', 68], '650b': ['27.5 × 2.8', 68] } },
     { id: 'teravail-coronado', late: true, brand: 'Teravail', name: 'Coronado', tubeless: true, year: 2018, knob: 0.7, wall: 'tan', fit: { '700c': ['29 × 2.8', 71], '650b': ['27.5 × 2.8', 71] } },
     { id: 'maxxis-rekon-plus', late: true, brand: 'Maxxis', name: 'Rekon', tubeless: true, year: 2016, knob: 0.7, wall: 'black', fit: { '700c': ['29 × 2.8', 71], '650b': ['27.5 × 2.8', 71] } },
     { id: 'maxxis-minion-dhf-plus', late: true, brand: 'Maxxis', name: 'Minion DHF', tubeless: true, year: 2016, knob: 0.95, wall: 'tan', fit: { '700c': ['29 × 3.0', 76], '650b': ['27.5 × 2.8', 71] } },
@@ -936,13 +939,13 @@ export const PARTS = {
   light: [
     { id: 'none', brand: '', name: 'No light', lumens: 0 },
     { id: 'soubitez-dynamo', brand: 'Soubitez', name: 'bottle dynamo and lamp', year: 1980, lumens: 30, beam: 18, tint: 0xffcf8a, mount: 'crown', power: 'dynamo', style: 'dynamo', color: 0xc4c8cf },
-    { id: 'cateye-hl-500', brand: 'Cateye', name: 'HL-500 halogen', year: 1990, lumens: 40, beam: 14, tint: 0xffd59a, mount: 'bar', power: 'battery', style: 'round', color: 0x1c1c1e },
-    { id: 'niterider-digital-pro-12', brand: 'NiteRider', name: 'Digital Pro 12', year: 1995, lumens: 220, beam: 12, tint: 0xffdca8, mount: 'bar', power: 'battery', style: 'bottle', color: 0x1c1c1e },
-    { id: 'light-and-motion-arc', brand: 'Light & Motion', name: 'ARC HID', year: 2005, lumens: 675, beam: 20, tint: 0xdfe8ff, mount: 'bar', power: 'battery', style: 'bottle', color: 0x26262a },
+    { id: 'cateye-hl-500', brand: 'Cateye', name: 'HL-500 halogen', year: 1990, lumens: 40, beam: 14, tint: 0xffd59a, mount: 'bar', power: 'battery', style: 'halogen', color: 0x1c1c1e },
+    { id: 'niterider-digital-pro-12', brand: 'NiteRider', name: 'Digital Pro 12', year: 1995, lumens: 220, beam: 12, tint: 0xffdca8, mount: 'bar', power: 'battery', style: 'pair', color: 0x1c1c1e },
+    { id: 'light-and-motion-arc', brand: 'Light & Motion', name: 'ARC HID', year: 2005, lumens: 675, beam: 20, tint: 0xdfe8ff, mount: 'bar', power: 'battery', style: 'hid', color: 0x26262a },
     { id: 'lezyne-macro-drive-1100xl', brand: 'Lezyne', name: 'Macro Drive 1100XL', year: 2017, lumens: 1100, beam: 26, tint: 0xf4f6ff, mount: 'bar', power: 'battery', style: 'block', color: 0x1c1c1e },
-    { id: 'lupine-betty-r', brand: 'Lupine', name: 'Betty R', year: 2014, lumens: 3000, beam: 40, tint: 0xf8f8ff, mount: 'bar', power: 'battery', style: 'twin', color: 0x26262a },
+    { id: 'lupine-betty-r', brand: 'Lupine', name: 'Betty R', year: 2014, lumens: 3000, beam: 40, tint: 0xf8f8ff, mount: 'bar', power: 'battery', style: 'drum', color: 0x26262a },
     // From The Radavist's pages (header, RADAVIST).
-    { id: 'sinewave-beacon-2', late: true, brand: 'Sinewave', name: 'Beacon 2 dynamo', lumens: 750, beam: 34, tint: 0xf2f5ff, mount: 'bar', power: 'dynamo', style: 'round', color: 0x1e1e21 },
+    { id: 'sinewave-beacon-2', late: true, brand: 'Sinewave', name: 'Beacon 2 dynamo', lumens: 750, beam: 34, tint: 0xf2f5ff, mount: 'bar', power: 'dynamo', style: 'can', color: 0x1e1e21 },
   ],
 
   // Headlamps (Finn, 2026-12-20: "you got to be able to wear the headlamp on your guy and then have the headlamp point in the direction
@@ -950,9 +953,9 @@ export const PARTS = {
   // a bike light shine at once. The beam goes where the camera looks, riding or on foot. Same fields as the lights.
   headlamp: [
     { id: 'none', brand: '', name: 'No headlamp', lumens: 0 },
-    { id: 'petzl-tikka', brand: 'Petzl', name: 'Tikka headlamp', year: 2000, lumens: 60, beam: 36, tint: 0xeef2ff, mount: 'head', power: 'battery', style: 'helmet', color: 0x3b6fd0 },
-    { id: 'exposure-joystick', brand: 'Exposure', name: 'Joystick', year: 2010, lumens: 500, beam: 16, tint: 0xf4f6ff, mount: 'head', power: 'battery', style: 'helmet', color: 0x26262a },
-    { id: 'black-diamond-spot-400', late: true, brand: 'Black Diamond', name: 'Spot 400 headlamp', year: 2020, lumens: 400, beam: 34, tint: 0xf2f4ff, mount: 'head', power: 'battery', style: 'helmet', color: 0x2f3236 },
+    { id: 'petzl-tikka', brand: 'Petzl', name: 'Tikka headlamp', year: 2000, lumens: 60, beam: 36, tint: 0xeef2ff, mount: 'head', power: 'battery', style: 'band', color: 0x3b6fd0 },
+    { id: 'exposure-joystick', brand: 'Exposure', name: 'Joystick', year: 2010, lumens: 500, beam: 16, tint: 0xf4f6ff, mount: 'head', power: 'battery', style: 'stick', color: 0x26262a },
+    { id: 'black-diamond-spot-400', late: true, brand: 'Black Diamond', name: 'Spot 400 headlamp', year: 2020, lumens: 400, beam: 34, tint: 0xf2f4ff, mount: 'head', power: 'battery', style: 'spot', color: 0x2f3236 },
   ],
 
   // Rear lights (Finn, 2026-12-20: "rear lights that you can put on there just for fun"). mount: 'post' (strapped to the seatpost
@@ -961,10 +964,10 @@ export const PARTS = {
   tail: [
     { id: 'none', brand: '', name: 'No rear light' },
     { id: 'cateye-tl-ld100', brand: 'Cateye', name: 'TL-LD100', year: 1999, mount: 'post', blink: true, style: 'block', color: 0x1c1c1e },
-    { id: 'planet-bike-superflash', brand: 'Planet Bike', name: 'Superflash', year: 2006, mount: 'post', blink: true, style: 'block', color: 0x26262a },
+    { id: 'planet-bike-superflash', brand: 'Planet Bike', name: 'Superflash', year: 2006, mount: 'post', blink: true, style: 'egg', color: 0x26262a },
     { id: 'knog-blinder', brand: 'Knog', name: 'Blinder', year: 2012, mount: 'stay', blink: true, style: 'strap', color: 0x1c1c1e },
     { id: 'busch-muller-toplight', brand: 'Busch & Müller', name: 'Toplight Line', year: 2008, mount: 'rack', blink: false, style: 'bar', color: 0x26262a },
-    { id: 'soubitez-tail', brand: 'Soubitez', name: 'tail lamp', year: 1980, mount: 'stay', blink: false, style: 'round', color: 0xc4c8cf },
+    { id: 'soubitez-tail', brand: 'Soubitez', name: 'tail lamp', year: 1980, mount: 'stay', blink: false, style: 'bullet', color: 0xc4c8cf },
   ],
 
   // Bells (Finn, 2026-12-20: "Perhaps a bell, that would be charming"): on the bar beside the stem. B rings it. pitch: Hz.
@@ -1257,7 +1260,8 @@ const STEERER = { 'rivendell-clem-smith-jr': [1.125, true], 'rivendell-atlantis'
 const ROUTING = { 'klein-attitude-91': 'internal', 'crumbworks-chunk': 'full' };
 // mounts: what brakes the frame and fork take: 'rim' (cantilever or V-brake bosses), 'disc' (caliper
 // mounts only) or 'both'. From memory; the rest are rim.
-const MOUNTS = { 'surly-krampus': 'disc', 'surly-bridge-club': 'disc', 'tumbleweed-stargazer': 'disc', 'velo-orange-piolet': 'disc',
+// The Evasion is a disc frame (I.S. mounts, Crust's page): 'both' only so that one already built up here with rim brakes keeps them.
+const MOUNTS = { 'crust-evasion': 'both', 'surly-krampus': 'disc', 'surly-bridge-club': 'disc', 'tumbleweed-stargazer': 'disc', 'velo-orange-piolet': 'disc',
   'ritchey-outback-20': 'disc', 'surly-1x1': 'both', 'surly-ogre': 'both', 'surly-troll': 'both', 'surly-karate-monkey': 'both' };
 // dropout: how the rear axle sits in the frame. 'vertical' slots hold it in one place, so only a derailleur or a chain
 // tensioner can take up a single speed's slack; 'horizontal' (rear-facing, with a hanger) and 'track' ends let the wheel
@@ -1635,8 +1639,19 @@ export const PLUS_MOST = 84;
 export const WIDE_PART = { frame: p => (p.plus || p.fatTyres) && p.mounts && p.mounts !== 'rim', tyres: p => Object.values(p.fit).some(([, w]) => w > 65), rims: p => p.inner >= 38,
   hubs: p => p.width >= 135 && !!p.disc, brakes: p => p.type === 'disc', rotors: p => p.id !== 'none' };
 const PLUS = ['surly-krampus', 'surly-bridge-club', 'crust-scapegoat', 'rivendell-gus-boots-willsen'];   // sold for 27.5+ or 29+ tyres, from memory
-PARTS.frame.forEach(f => { if (PLUS.includes(f.id)) f.plus = true; });
-const tooFat = (frame, w) => w > 65 && !frame.fatTyres && !(frame.plus && w <= PLUS_MOST);
+// The widest tyre the maker says a frame takes, in mm, by wheel size (Finn, 2026-12-22: Crust's and Stridsland's frames should take the
+// likes of the WTB Ranger 2.8). 2.8" is 71, 3.0" 76. From crustbikes.com's page for each frame, and for the Stridslands from C&L Cycle's
+// (Beachcomber: 26 x 2.8 or 27.5 x 2.6) and the 27.5 x 2.8 the Barge is specified with on Bike Insights. The Wombat is built round 2.6s;
+// Crust says a 2.8 goes in but is tight. The Malocchio's 42 is its fork's: Crust says 35 behind, and the game fits both wheels alike.
+// The Scapegoat takes 27.5 x 3.8, more than its geometry here clears, so it stays a plain plus frame. No figure found for the Dreamer.
+const TAKES = { 'crust-evasion': { '26': 76, '650b': 71 }, 'crust-noreaster': { '650b': 71 }, 'crust-wombat': { '650b': 71 }, 'crust-bombora': { '650b': 60 },
+  'crust-romanceur': { '650b': 57 }, 'crust-lightning-bolt': { '650b': 48 }, 'crust-malocchio': { '700c': 42 },
+  'stridsland-beachcomber': { '26': 71, '650b': 66 }, 'stridsland-barge': { '650b': 71 } };
+PARTS.frame.forEach(f => {
+  if (TAKES[f.id]) f.takes = TAKES[f.id];
+  if (PLUS.includes(f.id) || f.takes?.[f.wheel] > 65) f.plus = true;
+});
+const tooFat = (frame, w, wheel) => w > 65 && !frame.fatTyres && !(frame.plus && w <= (frame.takes?.[wheel] ?? PLUS_MOST));
 // The frame's rear spacing on this build: a workshop may have cold-set it (build.cold, by frame id).
 const rearOf = (frame, build) => +build?.cold?.[frame.id] || frame.rear;
 // What the framebuilder has done to a frame on this build (build.mods, by frame id): disc tabs brazed on (disc), the rim
@@ -1651,6 +1666,8 @@ export const mountsOf = (frame, build) => frame.mounts === 'rim' && modsOf(frame
 // framebuilder to move the posts up, after which they no longer reach a 26" rim. Disc brakes don't care.
 export const CLEAR_26 = 56, LIFT_650 = 12.5;
 export const wheelOf = (frame, build) => frame.wheel === '26' && !frame.fatTyres && build?.wheel === '650b' ? '650b' : frame.wheel;   // not a fat bike
+// The widest tyre a 26" frame takes on 650b wheels: what its maker says, where they do, or CLEAR_26 less LIFT_650.
+export const mostOn650 = frame => frame.takes?.['650b'] ?? Math.floor(CLEAR_26 - LIFT_650);
 const converted = (frame, build) => wheelOf(frame, build) !== frame.wheel;
 // The spoke count of a wheel: the most holes that the rim and hub both come drilled for.
 export const holesOf = (rim, hub) => Math.max(0, ...rim.holes.filter(h => hub.holes.includes(h)));
@@ -1668,7 +1685,7 @@ const wheelName = w => w === '26' ? '26"' : w;
 // Whether any tyre in this wheel size goes on a rim this wide inside and still clears the frame (room() in geometry.js).
 const roomy = (frame, wheel, inner) => {
   const [lo, hi] = tyreRange(inner), fits = room(frame, wheel);
-  return PARTS.tyres.some(t => { const w = t.fit[wheel]?.[1]; return w >= lo && w <= hi && !tooFat(frame, w) && w + 0.4 * (inner - 19) <= fits; });
+  return PARTS.tyres.some(t => { const w = t.fit[wheel]?.[1]; return w >= lo && w <= hi && !tooFat(frame, w, wheel) && w <= (frame.takes?.[wheel] ?? Infinity) && w + 0.4 * (inner - 19) <= fits; });
 };
 // Whether a hub is as wide as the frame's dropouts, or near enough for a steel one.
 const spaced = (frame, rear, hub) => hub.width === rear || (frame.metal === 'steel' && Math.abs(hub.width - rear) <= 5);
@@ -1701,8 +1718,9 @@ export function why(slot, part, build) {
     const wheel = wheelOf(frame, build);
     if (!(wheel in part.fit)) return `not made in ${wheelName(wheel)}`;
     const w = part.fit[wheel][1], inner = on('rims').inner, [lo, hi] = tyreRange(inner);
-    if (converted(frame, build) && w > CLEAR_26 - LIFT_650) return `too tall for a 26" frame on 650b wheels: it rubs the fork crown (up to ${Math.floor(CLEAR_26 - LIFT_650)} mm fits)`;
-    if (tooFat(frame, w)) return `${part.fit[wheel][0]}: a ${w <= PLUS_MOST ? 'plus' : 'fat'} bike tyre, far too wide for this frame`;
+    if (converted(frame, build) && w > mostOn650(frame)) return `too tall for ${frame.takes ? `the ${frame.name}` : 'a 26" frame'} on 650b wheels: it rubs the fork crown (up to ${mostOn650(frame)} mm fits)`;
+    if (tooFat(frame, w, wheel) && !(frame.plus && w <= PLUS_MOST)) return `${part.fit[wheel][0]}: a ${w <= PLUS_MOST ? 'plus' : 'fat'} bike tyre, far too wide for this frame`;
+    if (w > (frame.takes?.[wheel] ?? Infinity)) return `${part.fit[wheel][0]}: wider than ${frame.brand} says the ${frame.name} takes (up to ${frame.takes[wheel]} mm)`;
     const fits = room(frame, wheel), wide = w + 0.4 * (inner - 19);   // as wide as it stands on this rim (resolve)
     if (wide > fits) return `${Math.round(wide)} mm wide on this rim: it rubs the ${frame.name}'s fork crown or tubes (up to ${fits} mm fits)`;
     return w < lo ? `too narrow for a ${inner} mm rim (it takes ${lo}–${hi} mm)` : w > hi ? `too wide for a ${inner} mm rim (it takes ${lo}–${hi} mm)` : null;

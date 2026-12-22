@@ -57,6 +57,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/apparel.js` | What the rider wears (91 real pieces in eleven places: head, eyes, mouth, top, hands, wrist, bottoms, socks, flat shoes, clipless shoes, carried) and looks like (skin, hair, beard, height), the start kit, mud, the seatpost a height wants, and `someone(n)` for other riders' outfits. No rendering. |
 | `src/riderMesh.js` | Draws the rider and the clothes: limbs are bones of pieces (sleeve, bare arm, glove cuff), so short sleeves and shorts show skin; hats, glasses and shoes are shared with found clothes. `tint()` muddies and wets them. |
 | `src/partMesh.js` | How each kind of part looks: one builder per part type (crankset, cassette, derailleurs, chain, pedals by style, saddles by style, brakes, levers, shifters, grips, hubs, tyre tread), shared by the bike, the stashes and the gallery. Looks that the catalogue's fields don't decide are in small tables there, keyed by part id. Meshes are merged per material (`bake`). |
+| `src/cargoMesh.js` | How racks, baskets and bags look, one builder a kind with a small table by part id (`FRONT`, `REAR`, `TRIM`). bikeMesh.js gives each its anchor points on the bike; `cargoAlone` draws one by itself for tiles and stashes. |
 | `parts.html` | A gallery of every part as the game draws it. `?slot=pedals`, `?bikes`, `?stash`, `?colours` (every colourway), `?still`, `?size=400`, `?view=front|side|left|top`, `?zoom=4&at=x,y,z`. |
 | `src/itemMesh.js` | Found parts as they lie at a stash, the shopkeeper, the repair stand. |
 | `src/thumbs.js` | The parts screen's tile pictures: each part drawn once on a small canvas of its own, kept as an image. |
@@ -734,10 +735,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   `DRAGS` 8), each worth its share; a meter (bottom right) shows what is left; Esc/◯ keeps the rest (`state.can`, `state.cig`) for next
   time; △/2 opens another once done. A held cigarette burns away in two minutes. In disc golf, mini golf, dominoes and shooting, V sips
   and N drags; on a controller L3 takes one of whichever is in hand, d-pad up and down pick which (`sideFrame` in activities.js).
-  Switching (Finn, 2026-12-21: "up and down on the D-pad to change between consumables ... Active ones"; the double L3 click kept taking sips): d-pad up and
+  Switching (Finn, 2026-12-21: "up and down on the D-pad to change between consumables ... Active ones"; the double L3 click had kept taking sips): d-pad up and
   down step through what is open (`nextHand`), sipping and opening nothing; anything not open comes out of the bag; L3 only consumes, open things
-  first (`handNow`). On foot, up and down do nothing else; in a game they aim until two things are open. Riding, they stay the front gears
-  unless the bike has one chainring; in the air and afloat they switch.
+  first (`handNow`). On foot, up and down do nothing else; in a game they aim until two things are open. Riding, they are always the front gears,
+  and L3 clicked twice switches (Finn, the same night: "just go with the double click on L3"; `rideClick`): with two open, a click takes nothing until it is
+  held 0.26 s or let go with no second one inside 0.4 s. In the air and afloat both work.
   Held (Finn, 2026-12-20: "instead of tapping to take a drag, it should be hold ... smoke the whole cig in one drag or do the whole sip in one
   beer"): every sip, drag or bite (on foot, sitting, in the games, on a break and riding) goes on while its button is held, a sip's worth every
   `MOUTH[what]` seconds at the lips, one at the least, so a tap is as before (`stepTake`, `takeLift`); a long drag is breathed out bigger.
@@ -873,6 +875,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   steerer, which itself leans back about 19: Nittos, the Cinelli and the Velo Orange quill are -17 now (level), most 90s mountain bike stems 0, the T-Bone 10, the Dirt Drop 35 (a real one
   is that steep). Sources and guesses are over the stems in catalogue.js. `STEM` (partMesh.js) has each quill's make: forged, tube (Velo Orange) or welded (with its weld bead, Salsa's
   gold cap, the A.T.A.C.'s cable guide); threadless ones pinch square behind the steerer, with a solid or windowed faceplate. Grips moved with them: the stock bike's are 2 cm lower, so it leans you 2 degrees further and has 1.2% less air drag; at most 3.5% either way on any stem.
+- Racks, baskets, bags and lights (Finn, 2026-12-22: "Racks, baskets, and bags probably need another pass to be better. Same with lights"). Looks only, by eye from makers' and shops' photos.
+  cargoMesh.js: `FRONT` and `REAR` say each rack's hoop, rungs, rail and kind of legs; soft bags are a `sack` (stations along it, a rounded section) with straps, patches and flaps laid on by `skin` (t along it, a
+  round it in turns), coloured by `TRIM`. A new rack or bag needs a row, or it gets the plain one. `lamp`'s `style` is now each light's own shape (halogen, pair, hid, block, drum, can, dynamo; band, stick, spot worn), and
+  `tailLight`'s egg, block, strap, bar, bullet. A rear light goes on the back of a seat bag when there is one, and a `mount: 'rack'` one on the rear rack. The lens stays a mesh of its own (`userData.lens`,
+  `tailLens`): main.js lights it. Parts for the four newer bag places had a red toolbox for a tile; they have their picture now. A bike with a basket, panniers, a frame bag and two lights: 175,000 triangles to 196,000, a `lite` one 89,000 to 96,000.
 - Pedals and SPD shoes (Finn, 2026-12-22: "add a few more pedals. I like the bear trap pedals a lot ... chill mountain bike platform pedals, low profile ... clip pedals like
   SPDs ... SPD, like shoes and stuff"): 14 pedals, all `late` (three bear traps, five platforms, six to clip into) and six pairs of clipless shoes. Bear traps are rows in `TRAP`, platforms you can see
   through rows in `THIN` (partMesh.js). A clip pedal has `clip: true`, which `clipless()` reads; new clothes are `late` too, so neither the woods nor the other riders' outfits pick them. All SPD
@@ -887,6 +894,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Bolt 52, Hillborne 57, Cross-Check 58). The Appaloosa's head tube (not on the site) was 203 mm, which left its fork 40 mm short of any
   tyre: it is 160 mm, so it takes the site's 55 mm tyres. The Pugsley has rear-entry horizontal ends (from memory) so its Nates clear.
   A new frame whose room comes out small has a wrong number: usually the head tube.
+  Makers' own figures (Finn, 2026-12-22, of Crust's and Stridsland's frames: "consider their tire clearance as well for larger tires. Should be like the WTB Ranger 2.8s in there"):
+  `TAKES` in catalogue.js is the widest tyre a maker says a frame takes, by wheel size, and `why()` holds to it as well as to `room()`; over 65 mm it makes the frame a plus frame. The Nor'Easter,
+  Evasion, Scapegoat, Wombat (tight), Beachcomber (on 26s) and Barge take the new Ranger 2.8 (`wtb-ranger-28`, 26 and 27.5); the Romanceur, Bombora, Lightning Bolt, Malocchio and Dreamer don't. The Wombat is a
+  27.5" frame (it was 26). `mostOn650` lets a 26" frame's maker allow more on 650b than the 43 mm of a conversion. The Evasion takes disc or rim brakes here so old builds keep theirs; the real one is disc.
 - The bike stays "on the ground" until it has floated 6 cm clear (`HUG` in physics.js). Without that
   every crease in the 2 m height grid launched it: 15 take-offs per 100 m, now about 1. Real crests still launch.
 - Steering is left and right, not toward the camera. The camera follows the bike's path. The right stick back looks up into the sky (Finn, 2026-12-20: looking up at night "blocks the moon"): the chase
@@ -1492,17 +1503,35 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   still air; for throws within 40 m a gold tick on the power bar marks the power that reaches the chains. Within 20 m it is a putt
   (Finn asked for a putting view): finer power, camera at eye level zoomed on the basket. Each hole's wind is the map's wind at its tee
   when the hole starts (wind.js, sheltered by the trees round the tee), held for the hole.
+  Lining up round trees (Finn, 2026-12-21: "you should be able to take steps like side to side a little bit ... a few dashed lines for where the
+  disk is going to go just out of the hand, not the full path ... Forehand and backhand ... should come from the different hands"). D-pad left/right (Z X; Step on
+  touch) steps up to 1.5 m either side of the lie, square to the line to the basket (`sidestep`, `ASIDE`), the crosshair staying on what it was on
+  (`keepAim`); the d-pad's left and right no longer aim. A backhand leaves the hand 45 cm to your left, a forehand 45 cm to your right and lower (`release` in throws.js; a putt
+  from the middle), drawn with the right hand (the left if the right holds a drink), and the camera changes shoulder with it. The close view shows dashes for
+  the first 10 m (two fifths of a putt), red with a dot on the trunk if it hits one, and the pad says how far out. The crosshair is now on the disc's own
+  line as far off as the basket (it was up to a metre beside it), and a disc has its own width (`DISC_R`): it used to be given a
+  bike's 0.55 m either side, so it hit trees it had cleared. Stones and BBs still are, since the shooting stands were placed with that. Seen headless; not felt by Finn.
   `basket()` catches, spits out (fast and off-centre), lets through (very fast), and knocks back off band, cage or pole. A scorecard
   shows after each hole and at the end; `state.discHoles` keeps each hole's best.
 - Mini golf (Finn, 2026-12-18: "take a look at the tiki minigolf folder on my computer and build mini golf into the game"): nine
   original holes on felt lanes with timber rails, side by side on a plot near town on every map (`MINIGOLF` in venues.js), par 24.
   From Tiki Golf (Finn's rebuild of a GameCube minigame, `Code Projects/Games/TikiGolf`) only the mechanics and ball numbers were
   taken: constant rolling drag, 5/7 of the slope's pull, 0.9 kept off a rail, bumpers kicking 1.25x, a cup that catches a slow ball and
-  lips out a fast one, the swing meter (✕ starts it running up and down, ✕ again hits, 1.3 s empty to full, a notch at the last power),
+  lips out a fast one, the swing meter,
   water a stroke, picked up at par + 3. None of its ripped art, sound, names or holes: they are another company's and must not go in
-  this public repo. Stick aims (further is faster), L1 or Q fine, d-pad 1° steps, ◯/Esc cancels the shot while the meter runs (no stroke, a tag over the bar says so; Finn asked 2026-12-18), and otherwise gives up the round on a second press, △/2 looks over the hole,
-  □/R the shot guide (the first two bounces at the meter's power). The camera pans round the ball (Finn, 2026-12-18): right stick
-  (R1 held: zoom), J L I K and U O, or a mouse drag and the wheel; R3 or C puts it back behind; it is kept until the next hole. A hole in one pays 3 caps, under par 1; bests are in `state.golf[course id]` (the Fells' start from the older `state.golfHoles`, `golfBest`).
+  this public repo. A hole in one pays 3 caps, under par 1; bests are in `state.golf[course id]` (the Fells' start from the older
+  `state.golfHoles`, `golfBest`).
+  Played as the original is (Finn, 2026-12-22: "exactly the controls and functionality of the actual Madagascar Tiki Mini Golf game ...
+  even L2 to center yourself to the line of the camera ... but then still zoomed out to show the character"; "having it show the line is
+  probably not ideal", so the shot guide is gone): the stick, A D or the d-pad (1° steps; L1 or Q fine) turn a green arrow at the ball while
+  the view stays put; the right stick, J L I K or a drag move the view (R1 with the stick, U O or the wheel zoom); L2, R3 or C swings it in
+  behind the arrow, as it does by itself at each new lie. ✕ starts the swing, a meter on the left that fills and falls (1.55 s each way)
+  with its number under it and a notch at the last power; ✕ again hits; ◯/Esc puts the club down (no stroke), and otherwise gives up the
+  round on a second press. △/2 previews the hole. The prompts along the bottom say only what works now (`golfHelp`). A putt strays a little:
+  2% in strength, and in line by up to 0.75° over half power, 1.5° over three quarters, 3° over nine tenths (`STRAY`; the original strays too,
+  but these amounts are a guess). Right on the stick turns the aim right (it went left until then).
+  A ball rests wherever the felt's drag beats the slope's pull (Finn, 2026-12-22: "froze near the hole on hoodoo putt"; it used to lock the
+  next shot for up to 30 s). Not felt by Finn.
   A course for every place (Finn, 2026-12-21: "some variety of courses from place to place ... holes that are a little bigger or
   something. Cool little features, this and that"): the nine holes above stay on the Fells; every other map has its own course on the
   same plot near town (`GOLF_COURSES`, 6 to 9 holes, felt and rails in its own colours, lava for water on Volcano Isle), and Four Winds
