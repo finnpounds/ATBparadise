@@ -143,6 +143,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/fills.js` | What fills Four Winds' empty stretches (`FILLS`: humps, a table, berms, skinnies, two sprints, sights), laid last of all (`layFills`, main.js and check.mjs), and the stops: sights that give a snack or coffee once a restock, or mend the bike. No rendering. |
 | `tools/quiet.mjs` | Counts a map's quiet stretches: 200 m or more of named trail with nothing to see, do or ride (`MAP=fourwinds node tools/quiet.mjs`, about 30 s). |
 | `tools/fillspots.mjs`, `tools/fillwishes.mjs` | What each empty stretch should get (the wishes, with their words) and the search for a spot where it can go, each hump tried on the physics; prints the lists for fills.js (`MAP=fourwinds node tools/fillspots.mjs`, about a minute). |
+| `src/islandfills.js`, `src/islandSights.js` | The same for the story islands: what fills their empty stretches (`ISLAND_FILLS`, spread into `FILLS`), and how their own kinds of sight look (`islandKinds`, a few an island; the help-yourself `stall` takes a row in `STALLS`). |
+| `tools/islandwishes.mjs`, `tools/fillmoved.mjs` | The story islands' wishes, with their words, for fillspots.mjs; and whether a map's fills moved anything that was there (`MAP=redwood node tools/fillmoved.mjs`, about 20 s). |
 | `src/viewpoints.js` | Viewpoints: each top's best way to look (`seen`, `bestSeat`), the trees in the way thinned and a bench facing it. Opened last of all (main.js, check.mjs), no dice. No rendering; activities.js draws the benches and sits you on them. |
 | `src/farland.js` | Far views: the whole map as one coarse mesh past the near tiles, the open sea and the other islands on the horizon, and the rule that keeps everything else culled where it always was (`CULL`). Looks only. |
 | `src/sky.js` | The sky dome (deep blue overhead, the fog's colour at the horizon, the sun's glow), the sun and moon you can see, the stars, cumulus heaps with flat bellies and their own shading, high cirrus; all ride with the camera, scaled with the view distance. It also patches three's fog and light chunks for every fogged material: drifting cloud shadows and haze lit by the sun (`LIGHT`). Looks only; main.js's `skyNow()` drives it. |
@@ -982,6 +984,13 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   `give` (tune.js; 0 a hard 28 mm tyre, 0.33 stock, 1 a fat one) is how far the tyre gives: a wide soft one loses less over rocks and logs, rolls up taller ones at a walk, and pops a hop a little higher
   off a squashed tyre (`b.stored`). The bounce itself is drawn only (tyrespring.js): the front wheel goes up a log, then the back; the camera stays level (`b.perch`); fat tyres
   thump lower and buzz less. Nothing placed moved. Not felt by Finn. Steepest islands by share of path over 12%: Fells Island 42%, the Fells 31%, Volcano Isle 27%, Ridge and Gap 22%.
+- No more launches off small edges (Finn, 2026-12-22: "getting thrown in the air Off the covered bridges, just going through them", "sharp bumps that would cause you to
+  fly up in the air"). A step of a few cm was read in the one physics step that crossed it as a wall: 13 cm at a bridge's end threw the bike 2 m up at 30 km/h. `lipOf` (physics.js) counts
+  a sudden edge for no more than its rise over a wheelbase; a real lip or crest throws as before. In world.js, nothing placed moved: every deck meets the road as the land ended up
+  (the end of `layFootbridges`) and the last 10 m up to a bridge come in on the deck's line (`approach`); a map's own berms stop short of a road's or gravel road's tread (`offRoad`),
+  but for one that follows that road; roads and gravel are smoothed along their length by at most 0.35 m (`GRADED` in `benchTrails`); no footbridge's deck cuts across a road.
+  check.mjs rides edges of 5 to 22 cm, and every road bridge both ways at 30 and 45 km/h. Left as they are: humps where a lift station's pad meets a road (Alm Road, Headlands Road),
+  dirt trails' own bumps, built jumps. Not felt by Finn.
 - Tipping, progressive (Finn, 2026-12-20: throwing the stick back and forth gave "a glitchy, quick tilting ... make that way more
   progressive"; it also calms the first-person camera): the lean follows what is asked on a spring with no overshoot (`LEAN` 7 a second,
   `b.leanRate`, `ROLL` now 2.8 rad/s at most), so the tipping itself builds and dies away. A full stick lays the bike over in about
@@ -1171,6 +1180,15 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Fire Road, the back of the Whaleback. Left empty for want of room: Alm Road by the station, the foot of Headlands Road, Harbour Road. Humps keep off every older sprint.
   Laid last with no dice, so nothing moved: only bushes and plants in front of a new sight are gone. After a Four Winds rebuild rerun fillspots.
   Not felt by Finn. Another island's empties: write its wishes, run the tool, add a `FILLS` entry.
+- The story islands filled (Finn, 2026-12-21, on the map check: "go ahead with all of it"), one at a time, as Four Winds was: `ISLAND_FILLS`, laid last with no dice, nothing placed moved.
+  Share of named trail in empty stretches of 200 m or more, before and after: Redwood Coast 32% to 7% (Bluff Road's longest was 1960 m; 355 m is now the longest anywhere): 28 sights, 9 runs of
+  rollers and a table, a skinny, a sprint (Bluff Road, 330 m), five stops (huckleberry pie, smoked salmon, a popsicle, two repair stands). Quiet on purpose there: the top of Lookout Fire Road, Sea Lion Rocks.
+  Covered Bridge Country, which had no landmarks at all, 19% to 2% (longest 935 m to 265 m): 32 sights (the village green's soldier, bandstand and cannon, the Moonlight Drive-In, Harold the Moose...), five runs of
+  rollers, a sprint (South Road, 300 m), four stops (cider doughnuts, maple candy, two repair stands). Quiet on purpose: the Corners Loop, the Bald Hill Descent.
+  Strade Bianche 26% to 6% (640 m to 325 m): 31 sights (sector stones, the Three Escapees, two giant fiaschi...), no humps (they are white roads), a sprint (La Piana, 320 m), four stops (schiacciata, espresso, two
+  repair stands). Quiet: the end of Pieve a Salti, the middle of Lucignano d'Asso. Highland Isle 14% to 4% (700 m to 275 m): 18 sights (passing places, a nessie, whisky casks, a caber...), one run of rollers, a sprint
+  (Coast Road, 300 m), three stops (shortbread, two repair stands). Quiet: Tarsuinn Shore, the Heather Loop.
+  To do another: wishes, `fillspots.mjs`, its lists into islandfills.js, then fillmoved.mjs and quiet.mjs. Seen headless; not felt by Finn.
 - View distance (Finn, 2026-12-17): Near / Normal / Far on the settings screen (`VIEWS` in main.js: 0.75, 1.4, 2 times the
   first view of fog 90-280 m, camera 320 m). Ground tiles within 200 m of the bike have 1 m cells, farther ones 4 m cells with a
   6 m skirt so seams show ground, not sky. Normal draws about as many triangles as the old 1x view did.
