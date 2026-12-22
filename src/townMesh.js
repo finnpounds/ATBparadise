@@ -12,7 +12,7 @@ const OWN = { 'Drop Bar Brewing': 'brewery', 'Wrenchberg Ironworks': 'ironworks'
 const FRAME = 0xf0ebdf, CREAM = 0xf3ead6, WOOD = 0x6b4a32, IRON = 0x2e3a3a, GLASS = 0x5f7f90, FLOWERS = [0xd9604c, 0xe8b64a, 0xf2efe6, 0xb36aa8];
 const flat = color => new THREE.MeshLambertMaterial({ color, flatShading: true });
 
-export function buildTown({ BUILDINGS, LAMPS, height, nearestPath }) {
+export function buildTown({ BUILDINGS, STORE, POST, LAMPS, height, nearestPath }) {
   const things = new THREE.Group(), town = new THREE.Group(), out = new THREE.Group(), signs = [], own = [], hands = [];   // own: the lit windows of what can be stopped (machines.js), dark while it is
   let lit = town;
   const box = (to, w, h, d, color, x, y, z) => {
@@ -21,6 +21,19 @@ export function buildTown({ BUILDINGS, LAMPS, height, nearestPath }) {
     to.add(m);
     return m;
   };
+  // The walls that aren't the front: a window or two a floor, but none where the house next door is hard up against it.
+  const sides = (b, y, face, floors) => {
+    for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      if (nx === face[0] && nz === face[1]) continue;
+      const half = (nx ? b.w : b.d) / 2, len = nx ? b.d : b.w, ox = b.x + nx * (half + 1.6), oz = b.z + nz * (half + 1.6);
+      if (BUILDINGS.some(q => q !== b && Math.abs(q.x - ox) < q.w / 2 && Math.abs(q.z - oz) < q.d / 2)) continue;
+      for (const up of floors) for (const u of len > 6 ? [-len * 0.26, len * 0.26] : [0]) {
+        const side = (to, v, w, h, color) => box(to, nx ? 0.1 : w, h, nx ? w : 0.1, color, b.x + (nx ? nx * (half + v) : u), y + up, b.z + (nz ? nz * (half + v) : u));
+        side(things, 0.02, 1.14, 1.34, FRAME); side(lit, 0.05, 0.9, 1.1, GLASS); side(things, 0.08, 0.07, 1.1, FRAME);
+      }
+    }
+  };
+  for (const q of [STORE, POST]) if (q) sides(q.box, height(q.x, q.z), q.face, [1.6]);
   BUILDINGS.forEach((b, n) => {
     if (!b.front) return;
     const id = OWN[b.front.sign] ?? (b.front.clock ? 'town-clock' : null);
@@ -58,6 +71,7 @@ export function buildTown({ BUILDINGS, LAMPS, height, nearestPath }) {
       pane(u, up, 1, 1.2);
       if (u) { at(things, u, 0.2, up - 0.78, 1.2, 0.2, 0.28, WOOD); at(things, u, 0.2, up - 0.62, 1.1, 0.16, 0.24, FLOWERS[(n + 1) % 4]); }
     }
+    if (!f.clock) sides(b, y, alongX ? [0, s] : [s, 0], upper ? [1.7, b.h - 1.1] : [1.7]);
     if (f.clock) for (const [ox, oz, turn] of [[b.w / 2 + 0.06, 0, Math.PI / 2], [-b.w / 2 - 0.06, 0, Math.PI / 2], [0, b.d / 2 + 0.06, 0], [0, -b.d / 2 - 0.06, 0]]) {
       const face = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.12, 20).rotateX(Math.PI / 2), flat(0xf7efd8));
       face.position.set(b.x + ox, y + b.h - 2.2, b.z + oz); face.rotation.y = turn; lit.add(face);
