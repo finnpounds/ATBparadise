@@ -1,6 +1,6 @@
 // Builds src/tutorial.js: Starling Island, the small island a new rider starts on (Finn, 2026-12-22: "go for a redraw. more fun town and
 // starting zone"; it "should be absolutely optimized for the early game and teaching all the mechanics"; "a nice, chill, rolling situation").
-// Run from the game folder:  node tools/build_tutorial.mjs        (about 15 s; add `stat` for each trail's length and grade)
+// Run from the game folder:  node tools/build_tutorial.mjs        (about 3 s; add `stat` for each trail's length and grade)
 //
 // Drawn the other way round from the older islands: the level places come first (the harbour square, the green, the lift's ends), then the
 // trails are routed between them and held to a grade, and the ground is fitted to both. So nothing is dug into a hillside, and the riding is
@@ -8,6 +8,7 @@
 // +x is east, +z south; metres from the middle. Trails that meet must share a point exactly (riders.js joins them there): a name in a trail's
 // list of places (`v`) means the next place is moved onto that trail.
 import { writeFileSync } from 'fs';
+import { bikePark } from './bikepark.mjs';
 
 const HALF = 500, CELL = 4, N = 2 * HALF / CELL + 1, D = 180 / Math.PI;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
@@ -61,7 +62,7 @@ const lakeD = (x, z) => nearLake(x, z)[0];
 const lakeLine = l => Array.from({ length: 96 }, (_, i) => { const a = i / 96 * 2 * Math.PI, w = rim(l, a); return [l.x + Math.cos(a) * l.rx * w, l.z + Math.sin(a) * l.rz * w]; });
 const STREAMS = [
   { n: 'Heron Falls', from: 'Heron Pond', to: 'Starling Pond', w: 3.4, p: [[-32, -180], [-10, -158], [-8, -130], [8, -104], [12, -80]], falls: [[0.35, 0.65], [0.68, 0.35]] },
-  { n: 'Kettle Falls', from: 'Starling Pond', to: null, w: 4, p: [[30, 100], [34, 130], [24, 160], [36, 195], [24, 230], [34, 268], [30, 320]], falls: [[0.18, 0.55], [0.55, 0.3], [0.72, 0.1]] },
+  { n: 'Kettle Falls', from: 'Starling Pond', to: null, w: 4, p: [[30, 100], [34, 130], [24, 160], [36, 195], [24, 230], [34, 268], [30, 320]], falls: [[0.18, 0.55], [0.55, 0.27], [0.72, 0.08]] },
 ];
 const round = p => { for (let k = 0; k < 3; k++) { const o = [p[0]]; for (let i = 1; i < p.length; i++) { const [a, b] = [p[i - 1], p[i]]; o.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); } o.push(p.at(-1)); p = o; } return p; };
 for (const s of STREAMS) {
@@ -84,8 +85,8 @@ function streamD(x, z) {                                 // metres from the near
 
 // ---------- the level places: [x, z, half as wide, half as deep, level] ----------
 const LEVEL = {
-  square: [-140, 154, 68, 34, WALL], quay: [-88, 236, 14, 52, WALL], station: [-268, 232, 16, 34, 4.4], green: [-160, 70, 62, 34, 4.5], lift: [112, 4, 16, 16, 9.6], hut: [226, -62, 26, 20, 30],
-  beach: [172, 248, 18, 14, 4.6], bridgeW: [-28, 12, 12, 10, 8.9], bridgeE: [64, 10, 8, 10, 8.9], heron: [-140, -196, 18, 14, 14.4], ledge: [330, -190, 26, 22, null],
+  square: [-140, 154, 68, 34, WALL], quay: [-88, 236, 14, 52, WALL], station: [-268, 232, 16, 34, 4.4], green: [-160, 70, 62, 34, 4.5], lift: [112, 4, 16, 16, 9.6], golf: [-206, 199, 23, 11, WALL], alley: [-76, 108, 24, 28, 4], east: [-46, 156, 26, 22, 4], framer: [-230, 150, 14, 11, WALL], hut: [226, -62, 26, 20, 30],
+  beach: [172, 248, 18, 14, 4.6], bridgeW: [-20, 12, 21, 9, 10.3], bridgeE: [56, 10, 13, 9, 10.3], heron: [-140, -196, 18, 14, 14.4], ledge: [330, -190, 26, 22, null],
 };
 const mid = k => [LEVEL[k][0], LEVEL[k][1]], edge = (k, u, v) => [LEVEL[k][0] + u * LEVEL[k][2], LEVEL[k][1] + v * LEVEL[k][3]];
 const bank = (n, deg) => { const l = lake(n), a = deg / D, w = rim(l, a); return [l.x + Math.cos(a) * (l.rx * w + 13), l.z + Math.sin(a) * (l.rz * w + 13)]; };   // 13 m back from a pond's edge
@@ -106,14 +107,14 @@ const TRAILS = [
   { n: 'Signpost Trail', k: 'dirt', w: 1.5, g: 0.07, c: 45, sway: 1, roll: 1, v: [mid('heron'), [-96, -130], [-122, -70], [-62, -40], mid('bridgeW')] },
   { n: 'Lift Lane', k: 'gravel', w: 1.8, g: 0.05, c: 14, v: [EAST, mid('lift')] },
   { n: 'Pond Loop', k: 'dirt', w: 1.4, g: 0.07, c: 30, v: [EAST, bank(SP, -50), bank(SP, -85), bank(SP, -125), mid('bridgeW')] },
-  { n: 'Pond Loop', k: 'dirt', w: 1.4, g: 0.07, c: 40, v: [mid('bridgeW'), bank(SP, 125), bank(SP, 92), bank(SP, 50), EAST] },
+  { n: 'Pond Loop', k: 'dirt', w: 1.4, g: 0.07, c: 40, run: [0.12, 15], v: [mid('bridgeW'), bank(SP, 125), bank(SP, 92), bank(SP, 50), EAST] },
   { n: 'Lookout Road', k: 'gravel', w: 1.8, g: 0.08, c: 90, climb: 1, v: [mid('lift'), [128, -70], [225, -175], [290, -120], mid('hut')] },
   { n: 'First Air', k: 'dirt', w: 1.9, g: 0.15, c: 40, park: 'jump', v: [mid('hut'), [188, -66], [156, -56], [134, -30], mid('lift')] },
   { n: 'Easy Does It', k: 'dirt', w: 1.7, g: 0.09, c: 60, park: 'flow', v: [mid('hut'), [228, -24], [172, 4], [222, 44], [160, 78], [214, 118], [232, 176], [200, 222], mid('beach')] },
   { n: 'Ledge Line', k: 'rock', w: 1.5, g: 0.12, c: 70, v: [mid('hut'), [290, -40], [318, -110], edge('ledge', 0.6, 1)] },
   { n: 'The Long Way Home', k: 'dirt', w: 1.6, g: 0.06, c: 45, sway: 1, roll: 1, v: [mid('beach'), [120, 190], [88, 150], [40, 176], [-12, 140], [-52, 92], 'Lamp Lane', [-98, 62]] },
-  { n: 'Sunset Line', k: 'dirt', w: 1.6, g: 0.07, c: 50, sway: 1, roll: 1, v: ['Lamp Lane', [-122, 100], [-165, 101], [-222, 92], [-262, 62], [-292, 118], [-256, 150], 'Harbour Street', [-228, 178]] },
-  { n: 'Back Porch', k: 'dirt', w: 1.4, g: 0.07, c: 45, sway: 1, roll: 1, v: ['Pond Loop', bank(SP, -85), [70, -150], [40, -215], 'Shore Road', [60, -264]] },
+  { n: 'Sunset Line', k: 'dirt', w: 1.6, g: 0.07, c: 50, run: [0.4, 18], sway: 1, roll: 1, v: ['Lamp Lane', [-122, 100], [-165, 101], [-222, 92], [-262, 62], [-292, 118], [-256, 150], 'Harbour Street', [-228, 178]] },
+  { n: 'Back Porch', k: 'dirt', w: 1.4, g: 0.07, c: 45, run: [0.25, 26], v: ['Pond Loop', bank(SP, -85), [70, -150], [40, -215], 'Shore Road', [60, -264]] },
 ];
 const TURN = { road: 10, gravel: 9, dirt: 7, rock: 9 };  // the tightest corner each kind is rounded to, metres
 
@@ -261,7 +262,21 @@ for (const s of TRAILS) {
   }
   line = smooth(line, 3, TURN[s.k]);
   if (s.climb || s.sway) line = smooth(sway(line, ...(s.roll ? [7.5, 62] : [4.2, 68])), 3, TURN[s.k]);
-  PATHS.push({ ...s, line }); mark(line);
+  if (s.run) {                                           // and a straight, with room for a jump or rollers to be dug
+    const [from, n] = s.run, a = Math.round(from * line.length), b = a + n;
+    for (let k = a + 1; k < b; k++) line[k] = [mix(line[a][0], line[b][0], (k - a) / n), mix(line[a][1], line[b][1], (k - a) / n)];
+    line = [...smooth(line.slice(0, a + 1), 3, TURN[s.k]), ...line.slice(a + 1, b), ...smooth(line.slice(b), 3, TURN[s.k])];
+  }
+  const spans = [];                                      // dead straight where it crosses a stream, for the bridge
+  for (let i = 0; i < line.length; i++) if (streamD(...line[i])[0] < 3) {
+    let b = i;
+    while (b < line.length - 1 && streamD(...line[b + 1])[0] < 3) b++;
+    const a = Math.max(1, i - 2);
+    b = Math.min(line.length - 2, b + 2); spans.push([line[a], line[b]]);
+    for (let k = a + 1; k < b; k++) { const t = (k - a) / (b - a); line[k] = [mix(line[a][0], line[b][0], t), mix(line[a][1], line[b][1], t)]; }
+    i = b + 3;
+  }
+  PATHS.push({ ...s, line, spans }); mark(line);
 }
 // Each trail's own profile: the land under it, eased and held to its grade; then the ground is fitted to all of them at once, over and over.
 for (let pass = 0; pass < 14; pass++) {
@@ -270,6 +285,7 @@ for (let pass = 0; pass < 14; pass++) {
     const s = cum(p.line), n = s.length;
     let y = p.line.map(q => at(...q));
     if (!pass || !p.roll) for (let it = 0; it < (p.roll ? 60 : 12); it++) y = y.map((v, i) => i && i < n - 1 ? (y[i - 1] + 2 * v + y[i + 1]) / 4 : v);
+    y = y.map((v, i) => { const [sd, st, t] = streamD(...p.line[i]); return sd < 9 ? Math.max(v, st.at(t) + 1.9) : v; });   // a bridge's deck stands well over the water
     if (!pass && p.roll) y = y.map((v, i) => v + 0.42 * ease((Math.min(s[i], s[n - 1] - s[i]) - 15) / 20) * Math.sin(2 * Math.PI * (s[i] / 29 + 0.35 * Math.sin(s[i] / 61))));
     for (let it = 0; it < 400; it++) {
       let bad = 0;
@@ -341,7 +357,8 @@ const OPEN = [
   { t: 'beach', n: 'Starling Strand', p: strand },
   { t: 'meadow', n: 'Starling Harbour', p: blob(-150, 160, 122, 62, 1) }, { t: 'meadow', n: 'the quay', p: blob(-72, 236, 46, 70, 3) }, { t: 'meadow', n: 'the station', p: blob(-250, 225, 52, 70, 2) },
   { t: 'meadow', n: 'The Green', p: blob(-160, 68, 84, 56, 4) }, { t: 'meadow', n: 'the pond bank', p: blob(-32, 14, 26, 40, 2) }, { t: 'meadow', n: 'Lookout Hill', p: blob(222, -60, 66, 54, 3) },
-  { t: 'meadow', n: 'South Beach', p: blob(172, 240, 62, 36, 5) }, { t: 'slickrock', n: 'Ledge Point', p: blob(338, -188, 66, 56, 2) }, { t: 'sparse', n: 'the lift field', p: blob(120, 4, 40, 34, 1) },
+  { t: 'meadow', n: 'South Beach', p: blob(172, 240, 62, 36, 5) }, { t: 'slickrock', n: 'Ledge Point', p: blob(338, -188, 66, 56, 2) }, { t: 'meadow', n: 'the Commons', p: blob(-270, -20, 40, 62, 1) }, { t: 'meadow', n: 'Heron Pasture', p: blob(130, -205, 62, 32, 2) }, { t: 'meadow', n: 'Pond Pasture', p: blob(-95, -30, 44, 30, 4) },
+  { t: 'sparse', n: 'the lift field', p: blob(120, 4, 40, 34, 1) },
 ];
 
 // ---------- the town ----------
@@ -349,10 +366,10 @@ const OPEN = [
 // quay and the lanes, wherever one has room. The corner store, post office, bar and framebuilder are found by world.js, near where `places` says.
 const PAINT = [0x4f7fa8, 0xe8c86a, 0xb5533c, 0xe8dcc0, 0x7a9a7e, 0xd9c9a0, 0xc97b5a, 0x9c6b8a, 0x5f8f8a, 0xe0a070];
 const house = (x, z, w, d, high, c, porch) => ({ x, z, w, d, h: high, color: PAINT[c], roof: 'gable', ...(porch && { porch: true }) });
-const BUILDINGS = [house(-180, 130, 14, 10, 5.4, 0), house(-164.5, 130, 11, 10, 5, 1, true), house(-196, 150, 10, 14, 5.6, 2), house(-150, 130, 11, 10, 4.6, 3), house(-226, 204, 9, 8, 4.6, 4)];
-const STORE = [-137, 128], POST = [-109, 128], BAR = [-66, 226], FRAMES = [-236, 158], GOLF = [-206, 112];
+const BUILDINGS = [house(-180, 130, 14, 10, 5.4, 0), house(-164.5, 130, 11, 10, 5, 1, true), house(-196, 150, 10, 14, 5.6, 2), house(-150, 130, 11, 10, 4.6, 3), house(-234, 211, 9, 8, 4.6, 4)];
+const STORE = [-137, 128], POST = [-109, 128], BAR = [-66, 226], FRAMES = [-228, 154], GOLF = [-206, 198];
 {
-  const KEPT = [[...STORE, 8], [...POST, 8], [...BAR, 22], [-93, 270, 14]];
+  const KEPT = [[...STORE, 8], [...POST, 8], [...BAR, 20], [-93, 270, 8]];
   const uneven = b => {                                  // its ground and a metre and a half round it, within 12 cm of level and clear of the shore
     const ys = [];
     for (let u = -1; u <= 1; u += 0.25) for (let v = -1; v <= 1; v += 0.25) ys.push(Y(b.x + u * (b.w / 2 + 1.5), b.z + v * (b.d / 2 + 1.5)));
@@ -361,28 +378,16 @@ const STORE = [-137, 128], POST = [-109, 128], BAR = [-66, 226], FRAMES = [-236,
   const shut = b => PATHS.some(p => p.line.some(q => Math.abs(q[0] - b.x) < b.w / 2 + p.w + 1.9 && Math.abs(q[1] - b.z) < b.d / 2 + p.w + 1.9))
     || BUILDINGS.some(o => Math.abs(o.x - b.x) < (o.w + b.w) / 2 + 1.6 && Math.abs(o.z - b.z) < (o.d + b.d) / 2 + 1.6) || KEPT.some(([x, z, r]) => Math.hypot(b.x - x, b.z - z) < r + 5)
     || uneven(b) || Math.abs(b.x + 146) < 44 && b.z > 136 && b.z < 190;
-  let c = 5;
-  const tryAt = (x, z, w, d) => { const b = house(r1(x), r1(z), w, d, +(4.4 + (c * 7 % 5) * 0.45).toFixed(2), c % 10, c % 3 > 0); if (!shut(b)) { BUILDINGS.push(b); c++; } };
-  tryAt(-96, 130, 10, 10);
-  for (const [n, off, from, to] of [['The Quay', 9.5, 0, 1], ['Harbour Street', 10.5, 0, 1], ['Cat Alley', 7.5, 0.15, 1], ['Lamp Lane', 9, 0.1, 0.4]]) {
-    const l = PATHS.find(p => p.n === n).line;
-    for (let i = Math.floor(l.length * from) + 1; i < l.length * to - 1; i++) for (const s of [1, -1]) {
-      const a = l[i - 1], b = l[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / L * s, nz = (b[0] - a[0]) / L * s;
-      if (n !== 'The Quay' || nx > 0) tryAt(l[i][0] + nx * off, l[i][1] + nz * off, 9, 9);
-    }
-  }
+  // Down the quay, round the end of the square, either side of Cat Alley, and out along the start of Shore Road.
+  const HOMES = [[-79, 268], [-78, 255, 10], [-78, 196], [-79, 184, 10], [-97, 130, 10], [-70, 152], [-70, 138], [-68, 125, 8], [-69, 113], [-70, 100, 8], [-72, 88], [-56, 156], [-55, 143, 8], [-42, 158, 10], [-41, 145], [-28, 160], [-54, 118], [-54, 104, 10], [-212, 146], [-214, 133], [-228, 134, 10]];
+  HOMES.forEach(([x, z, w = 9], i) => { const b = house(x, z, w, 9, +(4.4 + (i * 7 % 5) * 0.45).toFixed(2), (i + 5) % 10, i % 3 > 0); if (shut(b)) console.log(`no room for a house at ${x}, ${z}`); else BUILDINGS.push(b); });
 }
 
 // ---------- things to ride: berms on the hill's two ways down, tables on one, rollers on the other, and the Green's pump track and practice line ----------
 const named = n => PATHS.find(p => p.n === n), JUMPS = [], BERMS = [];
 for (const p of PATHS) if (p.park) {
-  const l = p.line;
-  let pts = null, sign = 0;
-  for (let i = 2; i < l.length - 2; i++) {
-    const [a, b, c] = [l[i - 2], l[i], l[i + 2]], s = Math.sign((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]));
-    if (radius(l, i, 2) < 24 && (!pts || s === sign)) { pts ??= []; sign = s; pts.push(b); }
-    else if (pts) { if (pts.length > 4) BERMS.push([sign, 1, ...flat(pts)]); pts = null; }
-  }
+  const { berms } = bikePark(p.line, 'berms', { hAt: at, wetAt: () => false, rand: () => 0 });
+  BERMS.push(...berms);
 }
 const yawOf = (a, b) => +Math.atan2(b[0] - a[0], b[1] - a[1]).toFixed(3);
 function feature(p, gap, len, high, kind) {              // one every `gap` metres where the trail is straight and heads down
@@ -394,28 +399,29 @@ function feature(p, gap, len, high, kind) {              // one every `gap` metr
     if (m > 32 && s[i] - last > gap && at(...l[i - 4]) > at(...l[i + 4]) + 0.3) { last = s[i]; JUMPS.push([r1(l[i][0]), r1(l[i][1]), yawOf(l[i - 4], l[i + 4]), len, high, kind]); }
   }
 }
-feature(named('First Air'), 24, 11, 0.7, 'table'); feature(named('Easy Does It'), 46, 7, 0.35, 'roll');
-const RING = Array.from({ length: 49 }, (_, i) => [-190 + Math.cos(i / 24 * Math.PI) * 24, 70 + Math.sin(i / 24 * Math.PI) * 14]), LINE = [[-146, 86], [-146, 40]];
+feature(named('First Air'), 24, 12, 0.9, 'table'); feature(named('Easy Does It'), 46, 7, 0.35, 'roll');
+const RING = Array.from({ length: 49 }, (_, i) => {           // the pump track: two straights and two round ends
+  const S = 26, R = 12, u = i / 48 * (2 * S + 2 * Math.PI * R), end = Math.PI * R;
+  const [x, z] = u < S ? [u - S / 2, -R] : u < S + end ? [S / 2 + Math.sin((u - S) / R) * R, -Math.cos((u - S) / R) * R] : u < 2 * S + end ? [S / 2 - (u - S - end), R] : [-S / 2 - Math.sin((u - 2 * S - end) / R) * R, Math.cos((u - 2 * S - end) / R) * R];
+  return [-190 + x, 70 + z];
+}), LINE = [[-146, 86], [-146, 40]];
 {
   const s = cum(RING);
   let next = 4;
   RING.forEach((q, i) => { if (s[i] >= next && s.at(-1) - s[i] > 4) { JUMPS.push([r1(q[0]), r1(q[1]), yawOf(RING[i - 1], RING[Math.min(48, i + 1)]), 5, 0.45, 'pump']); next += 8; } });
   for (const z of [78, 71, 64]) JUMPS.push([LINE[0][0], z, Math.PI, 5, 0.3, 'roll']);
-  JUMPS.push([LINE[0][0], 50, Math.PI, 9, 0.45, 'table']);
+  JUMPS.push([LINE[0][0], 50, Math.PI, 11, 0.7, 'table']);
 }
+
+// A first rock garden on the way round to Heron Pond: low ones, rolled over or steered between.
+const GARDEN = (() => {
+  const l = named('Signpost Trail').line, i0 = l.findIndex(q => q[1] < -70);
+  return Array.from({ length: 10 }, (_, k) => { const q = l[i0 + k], p = l[i0 + k - 1], L = Math.hypot(q[0] - p[0], q[1] - p[1]), o = [-0.7, 0.5, -0.1, 0.8][k % 4]; return [+(q[0] - (q[1] - p[1]) / L * o).toFixed(2), +(q[1] + (q[0] - p[0]) / L * o).toFixed(2), 0.3, +(0.12 + (k * 3 % 4) * 0.03).toFixed(2)]; });
+})();
 
 // ---------- water: the ponds, the streams in level pieces between their falls, the sea; and a bridge wherever a trail crosses a stream ----------
 const BRIDGES = [];
-for (const p of PATHS) {
-  const l = p.line, s = cum(l);
-  for (let i = 0; i < l.length; i++) if (streamD(...l[i])[0] < 3) {
-    let a = i, b = i;
-    while (a > 0 && streamD(...l[a])[0] < 8 && s[i] - s[a] < 8) a--;
-    while (b < l.length - 1 && streamD(...l[b])[0] < 8 && s[b] - s[i] < 14) b++;
-    BRIDGES.push({ n: p.n + ' Bridge', a: l[a].map(r1), b: l[b].map(r1), w: p.k === 'dirt' ? 3 : 5, style: p.k === 'dirt' ? 'boardwalk' : 'stone' });
-    i = b + 8;
-  }
-}
+for (const p of PATHS) for (const [a, b] of p.spans) BRIDGES.push({ n: p.n + ' Bridge', a: a.map(r1), b: b.map(r1), w: p.k === 'dirt' ? 3 : 5, style: p.k === 'dirt' ? 'boardwalk' : 'stone' });
 const POOLS = [];
 for (const st of STREAMS) {
   const l = st.line, s = cum(l), L = s.at(-1), cuts = [0, ...st.falls.map(q => q[0]), 1];
@@ -423,7 +429,7 @@ for (const st of STREAMS) {
   for (let c = 0; c < cuts.length - 1; c++) {
     const from = cuts[c] * L + (c ? 1.2 : 0), to = cuts[c + 1] * L - (c < cuts.length - 2 ? 1.2 : 0), A = [], B = [], y = st.at((cuts[c] + cuts[c + 1]) / 2);
     for (let u = from; ; u = Math.min(to, u + 4)) {
-      const a = point(Math.max(0, u - 1)), b = point(Math.min(L, u + 1)), q = point(u), k = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / k * st.w / 2, nz = (b[0] - a[0]) / k * st.w / 2;
+      const a = point(Math.max(0, u - 1)), b = point(Math.min(L, u + 1)), q = point(u), k = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / k * st.w * 0.8, nz = (b[0] - a[0]) / k * st.w * 0.8;
       A.push([q[0] + nx, q[1] + nz]); B.push([q[0] - nx, q[1] - nz]);
       if (u >= to) break;
     }
@@ -435,8 +441,8 @@ for (const st of STREAMS) {
 const FOOTBRIDGE = (() => {
   const [a, b] = [mid('bridgeW'), EAST], L = Math.hypot(b[0] - a[0], b[1] - a[1]), p = u => [a[0] + (b[0] - a[0]) * u / L, a[1] + (b[1] - a[1]) * u / L];
   let u0 = 0, u1 = L;
-  while (lakeD(...p(u0 + 2.5)) > 1.04) u0 += 0.5;
-  while (lakeD(...p(u1 - 2.5)) > 1.04) u1 -= 0.5;
+  while (lakeD(...p(u0 + 5)) > 1.04) u0 += 0.5;
+  while (lakeD(...p(u1 - 5)) > 1.04) u1 -= 0.5;
   return { name: 'The Footbridge', style: 'bow', a: p(u0).map(r1), b: p(u1).map(r1), w: 2.6, to: [a.map(r1), b.map(r1)], at: p, from: u0, to1: u1 };
 })();
 // Each: where it stands, which way it faces (0 is +z), and `at`, a dry spot to stand and work on it. No drawing here (repairMesh.js).
@@ -450,16 +456,16 @@ const REPAIRS = (() => {
   const lane = named('Lamp Lane').line, s = cum(lane), lamps = [];
   for (let k = 0; k < 8; k++) { const i = s.findIndex(v => v > 12 + k * 20), q = lane[i], a = lane[i - 1], b = lane[i + 1], side = k % 2 ? 1 : -1; lamps.push(beside('Lamp Lane', q[0] - (b[1] - a[1]) * side * 3, q[1] + (b[0] - a[0]) * side * 3, 1.5)); }
   const f = FOOTBRIDGE, L = Math.hypot(f.b[0] - f.a[0], f.b[1] - f.a[1]), nx = -(f.b[1] - f.a[1]) / L, nz = (f.b[0] - f.a[0]) / L;
-  const planks = [[2.5, 4], [4, -4.5], [3, 7]].map(([u, v], k) => { const q = f.at(f.from + 2.5 + u); const x = r1(q[0] + nx * v), z = r1(q[1] + nz * v); return { x, z, yaw: k, at: [x, z] }; });
+  const planks = [[2.5, 4], [4, -4.5], [3, 7]].map(([u, v], k) => { const q = f.at(f.from + 5 + u); const x = r1(q[0] + nx * v), z = r1(q[1] + nz * v); return { x, z, yaw: k, at: [x, z] }; });
   return {
     shed: { x: -150, z: 135, yaw: 0, at: [-150, 138] }, stand: { x: -145.5, z: 137.6, yaw: Math.PI, at: [-145.5, 139.4] }, lamps, planks,
-    signs: [['Signpost Trail', -150, 20], ['Signpost Trail', -104, -112], ['Signpost Trail', -146, -178]].map(([name, x, z]) => ({ name, ...beside(name, x, z, 1.1) })),
+    signs: [['Signpost Trail', -150, 20], ['Pond Loop', -104, -112], ['Shore Road', -146, -178]].map(([name, x, z]) => ({ name, ...beside('Signpost Trail', x, z, 1.1) })),
     phone: { x: 188, z: 252, yaw: -Math.PI / 2, at: [185.5, 252] }, signal: { x: -258, z: 208, yaw: Math.PI / 2, at: [-256, 208] },
   };
 })();
 
 const places = {
-  town: [-146, 156], townFlat: 24, snug: 0.5, buildings: BUILDINGS,
+  town: [-146, 156], townFlat: 24, snug: 0.5, mud: 0.012, buildings: BUILDINGS,
   coop: { name: 'Starling Bike Co-op', x: -180, z: 139, door: [-180, 135], face: [0, 1], sells: ['frame', 'drivetrain', 'brakes', 'tyres'], coffee: true, maps: true },
   sheds: [['Lookout Hut', 238, -72, false, ['bars', 'grips', 'saddle'], true, false], ['Pond Shack', -44, -14, false, ['tyres', 'pedals', 'cargo']], ['Beach Shack', 150, 250, false, ['saddle', 'pedals', 'tyres']],
     ['Ledge Point Kiosk', 352, -196, true, ['hubs', 'brakes', 'drivetrain'], true, true]],
@@ -469,8 +475,8 @@ const places = {
   quays: [[BASIN.x0 + 16, BASIN.z0 - 1, BASIN.x1 + 1, BASIN.z0 - 1], [BASIN.x1 + 1, BASIN.z0 - 1, BASIN.x1 + 1, BASIN.z1 - 8]], quayY: WALL,
   bridges: BRIDGES, crossings: [(({ name, style, a, b, w, to }) => ({ name, style, a, b, w, to }))(FOOTBRIDGE)], repairs: REPAIRS,
   lifts: [{ name: 'Lookout Chair', from: mid('lift'), to: [214, -58], top: 'Lookout Hut' }],
-  sprints: [['Signpost Trail', 7], ['The Long Way Home', 7], ['Easy Does It', 8], ['Sunset Line', 7], ['Back Porch', 7], ['Lookout Road', 5]],
-  hides: [[-180, 122, 'behind the co-op'], [-226, 197, 'behind the harbour master'], ...REPAIRS.signs.map(s => [r1(s.x + (s.x - s.at[0]) * 2), r1(s.z + (s.z - s.at[1]) * 2), 'by the signpost'])],
+  sprints: [['Signpost Trail', 7], ['The Long Way Home', 7], ['Easy Does It', 8], ['Lookout Road', 5], ['Ledge Line', 8]],
+  hides: [[-180, 122, 'behind the co-op'], [-234, 204, 'behind the harbour master'], ...REPAIRS.signs.map(s => [r1(s.x + (s.x - s.at[0]) * 2), r1(s.z + (s.z - s.at[1]) * 2), 'by the signpost'])],
   sights: [['bench', 'Sunset Bench', -292, 196], ['picnic', 'Pond Table', -40, 34], ['cairn', 'Lookout Cairn', 243, -40], ['lighthouse', 'Starling Light', -60, 300], ['anchor', 'the Ferry Anchor', -84, 280], ['bench', 'Heron Bench', -122, -206],
     ['picnic', 'Beach Table', 186, 262]].map(([k, n, x, z]) => ({ k, n, x, z, a: 0, say: '' })),
 };
@@ -478,7 +484,7 @@ const out = {
   name: 'Starling Island', size: 2 * HALF, cell: CELLS, base: +lo.toFixed(2), steeper: 1, height: Buffer.from(dm.buffer).toString('base64'),
   paths: [...PATHS.map(p => ({ k: p.k, w: p.w, n: p.n, p: flat(p.line), ...(p.park && { c: 1 }) })), { k: 'dirt', w: 1.5, n: 'Pump Track', p: flat(RING), c: 1 }, { k: 'dirt', w: 1.4, n: 'Practice Line', p: flat(LINE), c: 1 }],
   water: [...LAKES.map(l => ({ n: l.n, y: +(l.y - lo).toFixed(2), p: flat(lakeLine(l)) })), ...POOLS, { n: 'the Sound', y: +(-lo).toFixed(2), p: flat(OUTSIDE), deep: true }],
-  open: OPEN.map(o => ({ ...o, p: flat(o.p) })), jumps: JUMPS, berms: BERMS, rocks: [], trees: [], places, credit: 'Starling Island: made up.',
+  open: OPEN.map(o => ({ ...o, p: flat(o.p) })), jumps: JUMPS, berms: BERMS, rocks: GARDEN, trees: [], places, credit: 'Starling Island: made up.',
 };
 const text = '// Generated by tools/build_tutorial.mjs: Starling Island, a made-up map. Do not edit by hand.\nexport default ' + JSON.stringify(out) + ';\n';
 writeFileSync(new URL('../src/tutorial.js', import.meta.url), text);
