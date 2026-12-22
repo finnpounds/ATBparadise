@@ -379,11 +379,18 @@ export function createSound() {
         [2, [[0, 380], [0.25, 420]]], [2.32, [[0, 430], [0.18, 420]]], [2.56, [[0, 400], [0.18, 395]]], [2.82, [[0, 440], [0.25, 430], [0.85, 300]]]]) note(d, t + at, pts, h);
     },
   };
-  // A song from a bird you can see: pan -1 left to 1 right, dist in metres.
+  // After dark every bird about is an owl, so they take turns: seconds from one hoot to the next, whichever owl it is.
+  const HOOTS = [40, 90];
+  let hootNext = 0;
+  // A song from a bird you can see: pan -1 left to 1 right, dist in metres. False if it is an owl keeping quiet.
   function song(id, pan, dist, near = 1) {
     if (!ctx || !SONGS[id]) return;
     const vol = 0.035 * Math.min(1.2, 10 / (dist + 5)) * near;
     if (vol < 0.0015) return;
+    if (id === 'owl') {
+      if (ctx.currentTime < hootNext) return false;
+      hootNext = ctx.currentTime + rnd(...HOOTS);
+    }
     SONGS[id](voice(pan, dist, vol), ctx.currentTime + 0.03 + dist / 343);
   }
   // Somewhere off in the trees, out of sight: one of the kinds about here (env.birds, from birds.js).
@@ -671,7 +678,7 @@ export function createSound() {
     // A shift asked for while coasting: the lever moves and nothing happens.
     deadClick() { blip({ noise: true, freq: 3200, len: 0.015, vol: 0.08 }); },
     // A bird you can see sings (songbirds.js): its kind (birds.js), which side (-1 left, 1 right), how far (m).
-    song(id, pan, dist) { song(id, pan, dist, 0.45 + 0.55 * hushNow); },
+    song(id, pan, dist) { return song(id, pan, dist, 0.45 + 0.55 * hushNow); },
     // Small wings whirring as a bird is flushed: len is the bird's length (m).
     flush(len) {
       if (!ctx) return;
