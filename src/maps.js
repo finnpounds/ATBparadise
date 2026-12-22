@@ -22,7 +22,7 @@ export const MAPS = {
   volcano: { name: 'Braze Peak', file: './volcano.js', blurb: 'A made-up volcanic island: Mount Ember with a crater lake in its caldera and a trail right round the rim, black lava flows ridden like slickrock down to a black sand beach, rainforest, cinder cones, hot springs to soak in and Port Ember on the shore.' },
   strade: { name: 'Monte Cassetta', file: './strade.js', blurb: 'Made-up Tuscan hill country on the sea: white gravel roads with race sectors, cypress lanes to the farmhouses, a hill town with espresso stops, vineyards, olive groves, sunflowers, stone bridges, travertine and a beach.' },
   fattire: { name: 'Pinch Flats', file: './fattire.js', blurb: 'A made-up snowy tropical island for plus and fat tyres: a glacier that never melts over palm forest, dune fields and a beach right round, four bridges out along the keys, sandbars you can ride when the tide is out, canoes for when it isn\'t, and shops that sell whole plus and fat bikes.' },
-  wheelhouse: { name: 'Wheelhouse Island', file: './wheelhouse.js', blurb: 'The bike town: a little downtown built round cycling on the shore of a big lake, flat flowing trails right round it, a small hill on an island with four ways down, seven lakes, ten waterfalls, and hills to the north and south with lifts that fork halfway up.' },
+  wheelhouse: { name: 'Wrenchberg', file: './wheelhouse.js', blurb: 'The bike town: a little downtown built round cycling on the shore of a big lake, flat flowing trails right round it, a small hill on an island with four ways down, seven lakes, ten waterfalls, and hills to the north and south with lifts that fork halfway up.' },
 };
 export const OPEN = Object.keys(MAPS).filter(id => !MAPS[id].retired);
 
