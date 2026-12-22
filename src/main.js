@@ -4772,7 +4772,7 @@ function crashFrame(dt, pad) {
 }
 const PAID_ROLL = 30 / US.FT;             // a skid, or pedalling backwards on a fixed gear, pays a cap for each of these
 let last = performance.now(), firstFrame = true, wheelieRun = 0, skidRun = 0, backRun = 0, heardShifts = 0, slow = 0, trail = '', airTime = 0;
-let sinceTune = 0, sinceSave = 0, camKick = 0, heardLanded = 0, heardMissed = 0, camYaw = world.SPAWN.heading, camSwing = 0, camTilt = 0;
+let sinceTune = 0, sinceSave = 0, camKick = 0, camSlope = 0, heardLanded = 0, heardMissed = 0, camYaw = world.SPAWN.heading, camSwing = 0, camTilt = 0;
 let footCamera = null;   // the way the camera looked on foot, for the first frame back on the bike
 let screenWas = false;   // the parts, the map or the settings were up last frame
 let mapCursor = null, stuckFor = 0, missionStick = 0;   // missionStick: the right stick's repeat through the map's missions; where the controller points on the full map; seconds spent trying to move and not moving
@@ -5316,7 +5316,7 @@ renderer.setAnimationLoop(now => {
   if (speedBefore - Math.hypot(bike.vx, bike.vz) > 2.5 && !bike.impact) { sound.bonk(); rumble(pad?.pad, 0.8, 0.4, 140); }   // rode into something
   if (bike.rockHit) {                                 // a rock or root under the wheels: a knock through the bars
     const give = bike.tune.give;                      // a fat soft tyre takes the edge off: a dull thump, not a crack
-    camKick = Math.max(camKick, bike.rockHit * (0.3 - 0.18 * give));
+    camKick = Math.max(camKick, bike.rockHit * (0.18 - 0.11 * give));
     sound.rock(bike.rockHit, give);
     rumble(pad?.pad, Math.min(1, bike.rockHit * 3), Math.min(1, bike.rockHit * (5 - 3.5 * give)), 70 + 60 * give);
     bike.rockHit = 0;
@@ -5510,7 +5510,10 @@ renderer.setAnimationLoop(now => {
   turn = Math.atan2(Math.sin(turn), Math.cos(turn));          // the short way round
   const [pull, still] = FOLLOW[state.settings.follow] ?? FOLLOW.soft, rate = pull * (still + (1 - still) * Math.min(1, going / 8));
   camYaw = firstFrame ? bike.heading : camYaw + turn * (1 - Math.exp(-rate * dt));
-  const down = Math.max(0, -bike.pitch), back = 5.6 + going * 0.03, cx = Math.sin(camYaw), cz = Math.cos(camYaw);
+  // The view goes by the slope of the hill, not each lump in it: the bike tips over every one, and a gaze that copied it nodded all the
+  // way down a rough descent (Finn, 2026-12-22: "a little too much camera shake going down bumpy terrain"). Eased over about a sixth of a second.
+  camSlope = firstFrame ? bike.pitch : camSlope + (bike.pitch - camSlope) * (1 - Math.exp(-6 * dt));
+  const down = Math.max(0, -camSlope), back = 5.6 + going * 0.03, cx = Math.sin(camYaw), cz = Math.cos(camYaw);
   const fp = firstPerson(), ground = bike.y - (bike.perch || 0);   // the camera keeps level over rocks and logs, so the bike is seen to bounce
   setHead(!fp);
   if (fp) {
@@ -5520,7 +5523,7 @@ renderer.setAnimationLoop(now => {
     bikeMesh.updateMatrixWorld(true);
     bikeMesh.userData.eye.getWorldPosition(camera.position);
     // The right stick back looks well up into the sky (to about 45 degrees; it used to stop near level), forward looks down.
-    const pitch = Math.max(-0.5, Math.min(0.9, bike.pitch * 0.8 + FP.pitch + camTilt * (camTilt > 0 ? 1.3 : 0.6))), d = Math.cos(pitch);
+    const pitch = Math.max(-0.5, Math.min(0.9, camSlope * 0.8 + FP.pitch + camTilt * (camTilt > 0 ? 1.3 : 0.6))), d = Math.cos(pitch);
     camera.lookAt(camera.position.x + cx * d, camera.position.y + Math.sin(pitch), camera.position.z + cz * d);
     camera.rotateZ(-bike.lean * 0.35 * Math.min(1, going / 4));
   } else {
@@ -5528,12 +5531,12 @@ renderer.setAnimationLoop(now => {
     camera.position.lerp(camGoal, firstFrame ? 1 : 1 - Math.exp(-5 * dt));
     camera.position.y = Math.max(camera.position.y, world.height(camera.position.x, camera.position.z) + 1);
   }
-  camera.position.y -= camKick;                      // a landing knocks the camera down for a moment
+  camera.position.y -= fp ? camKick : camKick * 60 * dt;   // a landing knocks the camera down for a moment (the chase camera's adds up frame by frame: the same drop at any frame rate)
   // Chatter: rough ground shakes the view a little (less standing, or on soft fat tyres), and the pad buzzes.
   const shake = Math.min(1, bike.chatter / 8) * Math.min(1, going / 6);
   if (shake > 0.05) {
-    camera.position.y += (Math.random() - 0.5) * 0.06 * shake;
-    camera.position.x += (Math.random() - 0.5) * 0.03 * shake;
+    camera.position.y += (Math.random() - 0.5) * 0.03 * shake;
+    camera.position.x += (Math.random() - 0.5) * 0.015 * shake;
     if (Math.random() < dt * 6) rumble(pad?.pad, 0, 0.25 * shake, 60);
   }
   // A tyre letting go is felt: a light buzz while the back wheel is locked and sliding, and a rumble that builds as the
