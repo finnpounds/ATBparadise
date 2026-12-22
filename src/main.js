@@ -115,7 +115,7 @@ import { thermalSun } from './flight.js';
 import { drawLift, createLiftRide, LIFT_SPEED } from './lifts.js';
 import { fitLifts } from './liftlines.js';
 import { layMetro } from './metro.js';
-import { layMachines } from './machines.js';
+import { layMachines, ask as askMachines } from './machines.js';
 import { layRail, RAIL, HOUSE } from './railway.js';
 import { golfKeep, paintKeep, bigKeep } from './golfkeep.js';
 import { layField, layBig, FIELDS, PAINT, toWorld } from './paintball.js';
@@ -149,6 +149,7 @@ layField(paintKeep(HERDS));   // and the paintball field, at its stored spot, cl
 const LAIRS = layLegends(world, biomeAt, [...golfKeep(), ...HERDS.map(h => [h.x, h.z, 40]), ...(PAINT ? [[PAINT.x, PAINT.z, 40]] : [])]);   // and where the island's legendary animals live, on ground nothing else has (legends.js)
 layFills();              // what fills Four Winds' empty stretches: humps, skinnies, two sprints, sights and stops (fills.js)
 layBig(bigKeep(HERDS, LAIRS));   // last, the two bigger paintball courses, clear of every bit of it (paintball.js)
+if (TEST && new URLSearchParams(location.search).get('chapter') === '2') { state.chapter ??= 2; state.learn = 99; state.pass = true; }   // ?test&map=wheelhouse&chapter=2: straight to the second chapter
 repairs.begin(state);    // a brand new game on Starling Island is on the story's first chapter, its things broken (repairs.js)
 layCrossings(repairs.fixed(state, 'bridge') ? null : BRIDGE);          // then the bridges over the gaps, whole and broken: a rope bridge, a log, a trestle (crossings.js)
 fitLifts();              // and on the finished ground, each lift's towers are fitted to it so no cable, chair or hung bike goes through a hill (liftlines.js)
@@ -1221,6 +1222,7 @@ if (bagMesh) { bagMesh.position.set(BAG.x, world.height(BAG.x, BAG.z), BAG.z); s
 const gapBridges = createCrossingMesh(scene);       // the bridges over the gaps, whole or broken (crossingMesh.js)
 const trailWork = createTrailWorkMesh({ scene, state, retile, crossings: gapBridges });
 // The story's work orders (repairs.js): what is broken and mended as drawn, the 4:10, and a thing to do where you stand.
+askMachines(id => repairs.machineWorks(state, id));
 repairs.settle(state);   // those a repair has let move on, where they went
 const repairMesh = createRepairMesh({ scene, state, litterMesh: l => litterMesh(l) }), ghostTrain = createGhostTrain({ scene, camera });
 const bridgeOrder = world.CROSSINGS.findIndex(c => c.order), bridgeShare = () => (repairs.partOf(state, 'bridge').laid ?? 0) / world.REPAIRS.planks.length;
@@ -1237,10 +1239,17 @@ function hearMurph() {
   const m = repairs.murph(state), says = repairs.murphSays(state);
   if (says) { answer('Murph', state.work.heard > 1 ? 'Has another theory' : 'Has a theory', `“${says}”`, 14, { x: m.at[0], z: m.at[1] }); sound.coin(); save(); }
 }
-// The order wall in the shed: all eight, and the page of the logbook that came with each one done.
+// The order wall in the shed: every order, the page of the logbook that came with each one done, and, picked, an open one is told again and followed.
 function orderWall() {
-  activities.menu('The order wall', repairs.orderBook(state).map(o => ({ label: `${o.done ? '✓' : '·'} ${o.n}. ${o.name}`, note: o.done ? `Working: ${o.on}` : 'Still to do, whenever you like',
-    go() { if (o.done) answer('From the logbook', `“${o.page}”`, o.name, 12, null, true); } })));
+  activities.menu('The order wall', repairs.orderBook(state).map(o => ({ label: `${o.done ? '✓' : o.state === 'shut' ? '…' : '·'} ${o.n}. ${o.name}`,
+    note: o.done ? `Working: ${o.on}` : o.state === 'shut' ? 'Goes up on the wall once a few more are done' : 'Still to do, whenever you like',
+    go() {
+      if (o.done) return answer('From the logbook', `“${o.page}”`, o.name, 12, null, true);
+      if (o.state === 'shut' || !o.say) return;
+      const text = typeof o.say === 'function' ? o.say(padSeen, touch.active, state) : o.say, m = missions().find(q => q.id === `work:${o.id}`);
+      answer(o.who, o.name, `“${text}”`, 12);
+      if (m && state.tracked !== m.id) pickMission(m);
+    } })));
 }
 // The trail work to hand, if stopped or nearly by a job not yet done (and not busy off the bike).
 const trailJob = (x = bike.x, z = bike.z, onFoot = false) => (onFoot || Math.hypot(bike.vx, bike.vz) < 3 && !activities.busy()) ? jobHere(state, x, z) : null;
@@ -4461,7 +4470,7 @@ function talk(p) {
   const say = (heading, text) => speak(p.name, heading, text, 11, p);   // what they say goes when you ride off
   const asks = repairs.wants(state, p);
   if (asks) return storyEvents(askSide(state, asks, padSeen, touch.active));
-  if (p.role === 'visitor') return say(p.name, p.line);
+  if (p.role === 'visitor') return say(p.name, typeof p.line === 'function' ? p.line(state) : p.line);
   if (p.role === 'local') {
     const a = p.area, r = talkLocal(state, a);
     answer(p.name, r.goal || a.name, `“${r.text}”`, 11, p);

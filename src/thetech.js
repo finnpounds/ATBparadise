@@ -13,6 +13,7 @@ import { MAP_ID } from './maps.js';
 import { PEOPLE } from './people.js';
 import { STATION } from './venues.js';
 import { addWeed } from './snacks.js';
+import { machine, PLACES } from './machines.js';
 import { steps, clear, J, handOver } from './workorder.js';
 
 const HERE = MAP_ID === 'wheelhouse';
@@ -22,14 +23,17 @@ const once = (k, f) => () => { if (!kept.has(k)) kept.set(k, f()); return kept.g
 const by = (x, z, r0 = 0, r1 = 14, ok) => clear(x, z, r0, r1, ok) ?? { x, z, stand: [x, z, 0] };
 const near = (k, f, r0, r1) => once(k, () => { const q = f(); return by(q.x, q.z, r0, r1); });
 const lift = name => world.LIFTS.find(l => l.name === name);
-const foot = name => near(`${name}<`, () => { const l = lift(name); return { x: l.from[0], z: l.from[1] }; }, 0, 16);
-const top = name => near(`${name}>`, () => { const l = lift(name); return { x: l.to[0], z: l.to[1] }; }, 0, 16);
+// A machine's own place to work on it (machines.js), or else the ground by it.
+const part = (id, k, f) => { const other = once(`${id}:${k}`, f); return () => { const q = machine(id)?.spots?.[k]; return q ? { x: q.at[0], z: q.at[1], stand: [...q.at, Math.atan2(q.x - q.at[0], q.z - q.at[1])] } : other(); }; };
+const idOf = name => name.toLowerCase().replace(/ /g, '-');
+const foot = (name, k = 'breaker') => part(idOf(name), k, () => { const l = lift(name); return by(l.from[0], l.from[1], 0, 16); });
+const top = name => part(idOf(name), 'top', () => { const l = lift(name); return by(l.to[0], l.to[1], 0, 16); });
 // Under a lift's line, where a trail passes closest to it.
-const under = name => once(`${name}|`, () => {
+const under = name => part(idOf(name), 'tower', () => {
   const l = lift(name);
   let best = null;
   for (let f = 0.2; f <= 0.8; f += 0.02) {
-    const x = l.from[0] + (l.to[0] - l.from[0]) * f, z = l.from[1] + (l.to[1] - l.from[1]) * f, d = world.nearestPath(x, z).d, q = (!best || d < best.d) && clear(x, z, 2, 14);
+    const x = l.from[0] + (l.to[0] - l.from[0]) * f, z = l.from[1] + (l.to[1] - l.from[1]) * f, d = world.nearestPath(x, z)[0], q = (!best || d < best.d) && clear(x, z, 2, 14);
     if (q) best = { ...q, d };
   }
   return best ?? foot(name)();
@@ -42,9 +46,10 @@ const back = (id, label, say, more) => ({ where: () => who(id), r: 4.5, label, s
 const has = (s, id) => !!s.work?.done.includes(id);
 
 // Wendell's shop, the works, the brewery, the farm: where you stand to deal with each.
-const SHOP = spot(-339, 45, 0, 8), WORKS = spot(-330, -188, 0, 14), WORKS_BACK = spot(-343, -205, 0, 12), BREWERY = spot(-425, -93, 0, 12), FARM = spot(-486, 250, 0, 12);
-const SPRING = spot(-405, -142, 0, 18), MILL = spot(-315, -131, 4, 12), PUMP = spot(-514, 262, 0, 12), BAR = spot(-334, 74, 0, 10);
-const LAMP = spot(768, 120, 4, 14), ROCKS = spot(722, 99, 4, 16), KIOSK = spot(-153.5, -242.9, 2, 10), LANTERN_HUT = spot(47, 463, 2, 10);
+const SHOP = once('shop', () => { const q = PLACES.hardware; return q ? by(q.at[0], q.at[1], 1.2, 8) : by(-339, 45, 0, 8); });
+const WORKS = part('ironworks', 'hammer', () => by(-330, -188, 0, 14)), WORKS_BACK = part('ironworks', 'bellows', () => by(-343, -205, 0, 12)), BREWERY = spot(-425, -93, 0, 12), FARM = spot(-486, 250, 0, 12);
+const SPRING = spot(-405, -142, 0, 18), MILL = part('river-mill', 'gear', () => by(-315, -131, 4, 12)), PUMP = part('weed-farm', 'pump', () => by(-514, 262, 0, 12)), BAR = spot(-334, 74, 0, 10);
+const LAMP = part('lighthouse', 'lamp', () => by(768, 120, 4, 14)), ROCKS = spot(722, 99, 4, 16), KIOSK = spot(-153.5, -242.9, 2, 10), LANTERN_HUT = spot(47, 463, 2, 10);
 const WENDELL = { name: 'Wendell', where: () => SHOP() };
 const order = steps(WENDELL);
 const wen = 'Wendell';
@@ -107,7 +112,7 @@ const ORDERS = !HERE ? [] : [
     say: `The North Gondola goes to the junction, and there's three lifts start from there. A lift to more lifts. She used to say that was the whole idea. It's missing a gear about so big.`,
     list: [
       { goal: s => has(s, 'works') ? 'Pick up the new gear at the ironworks' : 'Find the gear: ask at the Slab Kiosk', where: s => has(s, 'works') ? WORKS() : KIOSK(), r: 6, label: s => has(s, 'works') ? 'pick up the gear' : 'ask about a gear', who: s => has(s, 'works') ? 'Ferris' : 'The Slab Kiosk', head: 'One gear', say: s => has(s, 'works') ? `Still warm. Forty-one teeth. I did forty first, but it looked unhappy.` : `“That? That's our cake stand. Oh. Oh, no, you're right. Well, you'd better have it. Mind, it's sticky.”` },
-      { goal: 'Fit the gear at the North Gondola', where: foot('North Gondola'), r: 6, need: 'spanners', label: 'fit the gear', job: J(9, 'Fitting the gear'), then: (s, p, ev) => { p.runs = ['North Gondola']; ev.push({ kind: 'clunk' }); }, head: 'It takes up the slack', say: `The whole line lifts itself about a hand's breadth, like somebody sitting up.` },
+      { goal: 'Fit the gear at the North Gondola', where: foot('North Gondola', 'gear'), r: 6, need: 'spanners', label: 'fit the gear', job: J(9, 'Fitting the gear'), then: (s, p, ev) => { p.runs = ['North Gondola']; ev.push({ kind: 'clunk' }); }, head: 'It takes up the slack', say: `The whole line lifts itself about a hand's breadth, like somebody sitting up.` },
       { goal: 'Ride the North Gondola up', where: top('North Gondola'), near: 20 }],
     page: `Up on the lift, down on the bike. Up on the lift, down on the bike. Checked it nine times.`,
     theory: `Lifts that go to LIFTS. That go to MORE lifts. Where does it stop? I'll tell you where: nobody's ever checked. She did. She got to the last one, and there was another one.` }),
@@ -219,8 +224,8 @@ const MOVES = !HERE ? [] : [
 export const THE_TECH = {
   map: 'wheelhouse', n: 2, name: 'The Tech', who: wen, orders: ORDERS, moves: MOVES, cast: CAST,
   lifts: { 'Lake Gondola': 'gondola', 'North Gondola': 'north', 'Meadow Chair': 'meadow', 'Maple Chair': 'maple', 'Lantern Chair': 'lantern', 'West Chair': 'sides', 'East Chair': 'sides', 'Summit Chair': 'summit' },
-  letter: { who: 'A letter', chapter: '', goal: 'Island Transit Authority, Wrenchberg office', text: `“Dear Tech.” You were a trainee when you got on the train. “Everything here goes up, or round, or both. At the moment it does neither. Ask at Nuts, Bolts & Sundries. Take your time, it's a nice town.” It isn't signed.` },
-  meet: { who: '', chapter: 'The Tech', goal: 'Find Wendell, at Nuts, Bolts & Sundries on Main Street', where: () => SHOP(), pay: 10,
+  letter: { who: 'A letter', chapter: '', goal: 'Island Transit Authority, Wrenchberg office', text: `“Dear Tech.” You were a trainee when you got on the train. “Everything here goes up, or round, or both. At the moment it does neither. Ask at Bolt Depot. Take your time, it's a nice town.” It isn't signed.` },
+  meet: { who: '', chapter: 'The Tech', goal: 'Find Wendell, at Bolt Depot on Main Street', where: () => SHOP(), pay: 10,
     say: `Wrenchberg. Every shop on Main Street is a bicycle shop, or is thinking about it. The Authority's board is in the hardware store, with Wendell.`,
     then(s, ev) { handOver(s, 'spanners', ev); ev.push({ kind: 'say', who: wen, chapter: '', goal: 'You have the spanners', text: `“You'll be the Tech. We had one before. Went for a ride.” Here's the Authority's spanners. Eight lifts, one brewery, a mill, and a lighthouse, and they've all stopped. There's four on the board to be going on with. Start with whichever's in the direction you were going anyway.` }); } },
   after: !HERE ? [] : [
@@ -230,11 +235,13 @@ export const THE_TECH = {
     ...(STATION ? [{ id: 'onward', who: wen, goal: `The train to Four Winds, at ${STATION.name}`, where: () => STATION, near: () => STATION, reach: 7,
       say: `The big island's Four Winds. It's got the lot: mountains, desert, a square with a clock in it. The train goes when you do. If you've left anything on the board here, it'll keep. It's kept this long.` }] : [])],
   last: { who: wen, chapter: 'The board is empty', goal: 'Everything in Wrenchberg goes round', say: `That's the board. I've turned it over. It's got a picture on the back, a boat. I never knew that. Well. Go for a ride.` },
+  // The machines (machines.js) each order has stopped, besides its lifts.
+  machines: { 'river-mill': 'mill', brewery: 'spring', ironworks: 'works', 'weed-farm': 'farm', lighthouse: 'light' },
   train: { who: 'Bram', goal: 'About that train', text: '“It slowed down. Did you see? It looked at the light, and it slowed down. It’s never done that for me.”' },
   // What a mended thing leaves out for whoever comes by: once a restock, free (fills.js stops).
   stops: !HERE ? [] : [
-    { order: 'mill', n: 'Forty Turns Bakery', gives: 'bun', where: spot(-310, 35, 0, 8) },
-    { order: 'meadow', n: 'The peach tree', gives: 'peach', where: near('tree', () => top('Meadow Chair')(), 6, 24) },
+    { order: 'mill', n: 'Bread Depot', gives: 'bun', where: spot(-310, 35, 0, 8) },
+    { order: 'meadow', n: 'Peach Depot', gives: 'peach', where: near('tree', () => top('Meadow Chair')(), 6, 24) },
     { order: 'summit', n: 'Anselm’s kettle', gives: 'espresso', where: near('tea', () => top('Summit Chair')(), 6, 24) },
   ],
 };
