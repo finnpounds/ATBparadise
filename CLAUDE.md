@@ -1255,7 +1255,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   (Coast Road, 300 m), three stops (shortbread, two repair stands). Quiet: Tarsuinn Shore, the Heather Loop.
   To do another: wishes, `fillspots.mjs`, its lists into islandfills.js, then fillmoved.mjs and quiet.mjs. Seen headless; not felt by Finn.
 - Dares (Finn, 2026-12-22: "instead of things to look at I want things to do. it's getting close in four winds"): 77 of Four Winds' landmarks ask for something, with what the game already
-  had; no new sights, nothing placed moved (hooks only). Pass it at a speed (16, about 84% of flat out on the stock bike), jump so far near it (13), a trick or a line there (14), ring or hit it with a disc,
+  had; no new sights, nothing placed moved (hooks only). Pass it at a speed (17, about 84% of flat out on the stock bike), jump so far near it (11), a trick or a line there (15), ring or hit it with a disc,
   slingshot, BB gun or bow (9), a disc through it (3) or stopped by it (2), fly down to it (2), a coffee, photo, fish, kendama catch or bird there (5), and 13 races on to another landmark, any line (the action button starts one, and gives it up;
   six of them join up in the west). Always on and no menu: near one, a purple sign under the objective line says what it wants and how close you came. 3 caps each once, 15 more for a side (north, east, south,
   west). The nearest five are missions; found landmarks carry a 🚩 on the full map; Book tab. `state.dares` (the map's save) by the landmark's name. A done target still rings when hit; a race can be ridden again for a best.
