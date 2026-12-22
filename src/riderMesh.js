@@ -678,7 +678,7 @@ export function dressRider(bike, L, who, pedal, k) {
     // (bone2), so a piece that crosses it is drawn as two.
     const armPiece = (m, r, t0, t1) => { if (t0 < 0.5 && t1 > 0.5) { piece(L.arm, m, r, t0, 0.5); piece(L.arm, m, r, 0.5, t1); } else piece(L.arm, m, r, t0, t1); };
     const loft = top.kind === 'pile' ? 1.15 : 1;          // thick wool
-    if (sleeve > 0) armPiece(topM, 0.046 * k * loft, 0, sleeve);
+    if (sleeve > 0) armPiece(topM, 0.046 * k * loft, coat && (coat.sleeve || coat.kind === 'cape') ? 0.03 : 0, sleeve);   // under a coat its end sits down inside, or it shows through the coat's
     if (top.kind === 'pile') {                           // the panel down the outside and back of the lower sleeve (half round), and a bound cuff
       const r = 0.0475 * k * loft;
       armPiece(topTrim, r, 0.54, 0.93);
