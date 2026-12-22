@@ -557,16 +557,16 @@ seasonals.push(groundLook);
 // Their segments are kept by 8 m square, so a look-up reads nine squares.
 const DITCH = new THREE.Color(0x4f3d2b), TRODDEN = new THREE.Color(0x30251a);
 const gapTo = kinds => {
-  const B = 8, squares = new Map();
+  const B = 8, squares = new Map(), at = (i, j) => i * 8192 + j;
   for (const p of world.PATHS) if (kinds.includes(p.surface)) for (let i = 0; i + 3 < p.pts.length; i += 2) {
-    const key = `${Math.floor((p.pts[i] + p.pts[i + 2]) / 2 / B)},${Math.floor((p.pts[i + 1] + p.pts[i + 3]) / 2 / B)}`;
+    const key = at(Math.floor((p.pts[i] + p.pts[i + 2]) / 2 / B), Math.floor((p.pts[i + 1] + p.pts[i + 3]) / 2 / B));
     if (!squares.has(key)) squares.set(key, []);
     squares.get(key).push([p.pts[i], p.pts[i + 1], p.pts[i + 2], p.pts[i + 3], p.wide?.[i / 2] ?? p.half, p.wide?.[i / 2 + 1] ?? p.half]);
   }
   return (x, z) => {
     let best = Infinity;
     const bi = Math.floor(x / B), bj = Math.floor(z / B);
-    for (let j = bj - 1; j <= bj + 1; j++) for (let i = bi - 1; i <= bi + 1; i++) for (const [ax, az, bx, bz, h0, h1] of squares.get(`${i},${j}`) || []) {
+    for (let j = bj - 1; j <= bj + 1; j++) for (let i = bi - 1; i <= bi + 1; i++) for (const [ax, az, bx, bz, h0, h1] of squares.get(at(i, j)) || []) {
       const dx = bx - ax, dz = bz - az, u = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
       best = Math.min(best, Math.hypot(x - ax - dx * u, z - az - dz * u) - h0 - (h1 - h0) * u);
     }
@@ -577,7 +577,7 @@ const roadGap = gapTo(['road', 'gravel']);
 // A trail's edge (Finn, 2026-12-21: "the trails just like have like nicer, kind of clearer boundaries"): the grass or leaf litter
 // in the first metre beside a dirt or rock trail is drawn as a darker, trodden lip, the line real singletrack wears at its sides.
 const trailGap = gapTo(['dirt', 'rock', 'mud']);
-// The far land's ground at (x, z) (farland.js), as makeTile colours it but by what lies round about, so a trail or a road is not a
+// The far land's ground at (x, z) (farland.js), as tileSteps colours it but by what lies round about, so a trail or a road is not a
 // dot of its own there.
 const farTint = new THREE.Color(), NARROW = new Set(['dirt', 'mud', 'gravel', 'road']);
 function landTint(x, z, y, out) {
@@ -597,12 +597,14 @@ function landTint(x, z, y, out) {
   if (drift > 0) { const [white, k] = SNOW_ON[name]; out.lerp(white, drift * k); }
 }
 const PAVING = 0xb9b2a0;               // a square's stone (world.js PLAZAS)
-function makeTile(tx, tz, cell) {
+// A step at a time (a row of its corners, its plants, its flowers), so a tile can be made over a few frames (workOn, below).
+function* tileSteps(tx, tz, cell) {
   const skirt = cell > 1 ? cell : 0, n = TILE / cell + (skirt ? 2 : 0), size = TILE + 2 * skirt;
   const geo = new THREE.PlaneGeometry(size, size, n, n).rotateX(-Math.PI / 2).translate(tx + TILE / 2, 0, tz + TILE / 2);
   geo.deleteAttribute('uv');
   const pos = geo.attributes.position, colors = new Float32Array(pos.count * 3), d = cell / 4;
   for (let i = 0; i < pos.count; i++) {
+    if (i % (n + 1) === 0) yield;
     let x = pos.getX(i), z = pos.getZ(i);
     let edge = x < tx || x > tx + TILE || z < tz || z > tz + TILE;   // a skirt vertex: under the tile's edge
     // Out on a frozen pond the skirt's dark wall showed through as lines along the tile edges: there, where the
@@ -649,6 +651,7 @@ function makeTile(tx, tz, cell) {
   }
   // Where the ground is steep, bare rock shows through: the Fells is all ledges. (Not on a bike park's berms: they are dirt.)
   const row = n + 1;
+  yield;
   for (let i = 0; i < pos.count - row - 1; i++) {
     const steep = Math.max(Math.abs(pos.getY(i + 1) - pos.getY(i)), Math.abs(pos.getY(i + row) - pos.getY(i))) / cell;
     const own = HOME?.ledge, bare = own ? own.from + (own.to - own.from) * speckle(pos.getX(i) * 0.13, pos.getZ(i) * 0.13) : 0.42;
@@ -661,26 +664,41 @@ function makeTile(tx, tz, cell) {
   tile.layers.enable(MIRROR);   // seen in a pond's reflection (looks.js); its plants are not
   tile.cell = cell;
   tile.look = lookKey;
+  yield;
   const plants = cell === 1 && plantsFor(tx, tz, TILE, look);   // ferns, blueberry, laurel and the rest, on near tiles only, in the season's colours
   if (plants) tile.add(plants);
+  yield;
   const flowers = cell === 1 && flowersFor(tx, tz, TILE, look, biomeAt);   // and the season's wildflowers, by the country they grow in (flowers.js)
   if (flowers) tile.add(flowers);
   scene.add(tile);
   return tile;
 }
+// Works on a tile until it is made (returned) or `ms` have gone by (null).
+function workOn(steps, ms) {
+  const until = performance.now() + ms, up = world.feetAt(-1e9);   // drawn as the ground is under a bridge over a gap (world.js feetAt), wherever you are
+  let s;
+  do s = steps.next(); while (!s.done && performance.now() < until);
+  world.feetAt(up);
+  return s.done ? s.value : null;
+}
 
 // Makes every missing tile within 150 m at once (the bike needs ground under it), plus one more
 // tile per call, nearest first: a distant one, or one swapped between fine and coarse as the bike
 // comes near or goes away (fine within 200 m of its middle; it stays fine out to 240 m, so a tile on
-// the line is not rebuilt back and forth). Drops tiles well past the fog.
+// the line is not rebuilt back and forth). One swapped is made `TILE_MS` a frame, the old one showing until it is ready: a
+// fine tile at one go was the longest hitch there was while riding. Drops tiles well past the fog.
+const TILE_MS = 3;
+let making = null;                     // the tile being swapped: { key, cell, look, steps }
 function updateTiles(x, z) {
   const reach = 330 * view(), todo = [];
-  const build = (key, tx, tz, cell) => {
+  const build = (key, tx, tz, cell, ms = Infinity) => {
+    if (making?.key !== key || making.cell !== cell || making.look !== lookKey) making = { key, cell, look: lookKey, steps: tileSteps(tx, tz, cell) };
+    const tile = workOn(making.steps, ms);
+    if (!tile) return;
+    making = null;
     const old = tiles.get(key);
     if (old) { scene.remove(old); old.geometry.dispose(); for (const c of old.children) c.geometry.dispose(); }
-    const up = world.feetAt(-1e9);                 // drawn as the ground is under a bridge over a gap (world.js feetAt), wherever you are
-    tiles.set(key, makeTile(tx, tz, cell));
-    world.feetAt(up);
+    tiles.set(key, tile);
   };
   for (let tz = Math.floor((z - reach) / TILE) * TILE; tz <= z + reach; tz += TILE) {
     for (let tx = Math.floor((x - reach) / TILE) * TILE; tx <= x + reach; tx += TILE) {
@@ -692,7 +710,11 @@ function updateTiles(x, z) {
     }
   }
   todo.sort((a, b) => a[0] - b[0]);
-  todo.forEach(([far, key, tx, tz, cell, have], i) => { if ((far < 150 && cell === 1 && have !== 1) || i === 0) build(key, tx, tz, cell); });
+  todo.forEach(([far, key, tx, tz, cell, have], i) => { if ((far < 150 && cell === 1 && have !== 1) || i === 0 && !have) build(key, tx, tz, cell); });
+  const next = todo.find(t => t[1] === making?.key) ?? todo[0];   // the one begun is finished first
+  const old = next && tiles.get(next[1]);
+  if (old && (old.cell !== next[4] || old.look !== lookKey)) build(next[1], next[2], next[3], next[4], TILE_MS);
+
   for (const [key, tile] of tiles) {
     const [tx, tz] = key.split(',').map(Number);
     if (Math.hypot(tx + TILE / 2 - x, tz + TILE / 2 - z) > reach + 150) { scene.remove(tile); tile.geometry.dispose(); tile.children[0]?.geometry.dispose(); tiles.delete(key); }
@@ -701,6 +723,7 @@ function updateTiles(x, z) {
 
 // Drops the tiles within r of (x, z), after the ground there has changed (trail work); updateTiles makes them again.
 function retile(x, z, r) {
+  making = null;
   for (const [key, tile] of tiles) {
     const [tx, tz] = key.split(',').map(Number);
     if (x + r < tx || x - r > tx + TILE || z + r < tz || z - r > tz + TILE) continue;
