@@ -15,7 +15,7 @@
 //   job is a trail job's shape (activities.js startWork: tool, strokes, doing). ev is the list of things for main.js to show.
 //   leaf { where(), label }: the logbook's page is tucked into the mended thing, to be found (without one it comes with the job done). wall: the
 //   card on the order wall. pamphlet: the title of Murph's theory. book: the day book's sentence. extra: not one the chapter waits for, and not
-//   heard of till ready(s).
+//   heard of till ready(s). by: { x, z }, where Murph stands about when the thing itself is out over the water.
 // A chapter's other words: lines (ringhamlines.js; smalltalk.js picks), pairs [{ id, at(s), who, says }] overheard once a day by whoever is near,
 // and finds [{ id, ok(s), where(), label, job?, stand?, near?, do(s, ev) }], things to come across that nobody lists (near: said once, close by).
 import * as world from './world.js';
@@ -100,7 +100,8 @@ function finish(s, o, ev) {
   o.then?.(s, ev);
   const more = open(s).filter(q => (q.from || q.needs) && !had.has(q.id)).map(q => q.name);
   if (more.length) ev.push({ kind: 'board', names: more });
-  if (o.theory) s.work.murph = { id: o.id, at: murphSpot(o.where(s, partOf(s, o.id))) };
+  const spot = o.theory && murphSpot(o.by ?? o.where(s, partOf(s, o.id)));
+  if (spot) s.work.murph = { id: o.id, at: spot };
 }
 function check(s, ev, at) {
   for (const o of open(s)) { const p = partOf(s, o.id); o.frame?.(s, p, at, ev); if (o.done(s, p, at)) finish(s, o, ev); }
@@ -186,7 +187,7 @@ function about(s, at, ev) {
   if (w.murph) return;
   const o = ORDERS.find(q => q.theory && w.done.includes(q.id) && !w.tracts?.includes(q.id));
   if (!o || !clearOf(at, o.where(s, partOf(s, o.id)).x, o.where(s, partOf(s, o.id)).z)) return;
-  const to = murphSpot(o.where(s, partOf(s, o.id)));
+  const to = murphSpot(o.by ?? o.where(s, partOf(s, o.id)));
   if (to) w.murph = { id: o.id, at: to }; else (w.tracts ??= []).push(o.id);
 }
 // What someone has to say for themselves (smalltalk.js), or null. often: they have other business to talk about as well.

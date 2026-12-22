@@ -138,12 +138,12 @@ const ORDERS = !R ? [] : [
     page: `Took my light back. I'll need it. Signal's dark. Somebody will notice, sooner or later. That's rather the idea.`,
     pamphlet: 'RED MEANS SOMETHING', theory: `Red for how long? Years. You don't leave a light red by accident. She was keeping someone OUT. Or in. Which side of a signal are we on? Exactly.` },
   BASCULE && { id: 'bascule', name: 'The harbour drawbridge', pay: 5, extra: true, ready: s => !!s.work.drawer, on: 'The drawbridge, and the way out for boats', wall: 'Bascule, harbour. Crank. Oil?',
-    book: 'Freed the bridge. A boat went round the island.',
+    by: BASCULE.dry && { x: BASCULE.dry[0], z: BASCULE.dry[1] }, book: 'Freed the bridge. A boat went round the island.',
     say: 'Bascule, harbour. Crank. Oil?',
     goal: (s, p) => p.oiled ? 'Turn the drawbridge’s crank' : s.free || s.lube > 0 ? 'Oil the drawbridge’s crank' : `Get a bottle of chain oil at ${coop.name}, for the drawbridge’s crank`,
     where: (s, p) => p.oiled || s.free || s.lube > 0 ? BASCULE.crank : keeper(coop),
-    spots: (s, p) => p.oiled ? [{ id: 'crank', ...BASCULE.crank, label: 'turn the crank', job: J(9, 'Turning the crank', 'hand'), do() { p.free = true; } }]
-      : s.free || s.lube > 0 ? [{ id: 'oil', ...BASCULE.crank, label: 'oil the crank', job: J(4, 'Oiling the crank', 'hand'), do() { p.oiled = true; if (!s.free) s.lube--; } }] : [],
+    spots: (s, p) => p.oiled ? [{ id: 'crank', ...BASCULE.crank, stand: [BASCULE.crank.x, BASCULE.crank.z, BASCULE.crank.yaw], label: 'turn the crank', job: J(9, 'Turning the crank', 'hand'), do() { p.free = true; } }]
+      : s.free || s.lube > 0 ? [{ id: 'oil', ...BASCULE.crank, stand: [BASCULE.crank.x, BASCULE.crank.z, BASCULE.crank.yaw], label: 'oil the crank', job: J(4, 'Oiling the crank', 'hand'), do() { p.oiled = true; if (!s.free) s.lube--; } }] : [],
     done: (s, p) => p.free,
     page: `Bascule sticks at half. Half is a good height to sit at. Leaving it. Don't tell Hal. (Hal knows.)`,
     pamphlet: 'HALF', theory: `A bridge half up has decided nothing. That's a MESSAGE. The message is “half”. I'm working on the other half.` },
