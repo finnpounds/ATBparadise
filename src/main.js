@@ -4847,7 +4847,7 @@ function offerWords() {
   // This save was last on a map that has been retired: said once, and Four Winds is where it is from now on.
   if (CAME_FROM) {
     localStorage.setItem(mapKey(SAVE_TAG), MAP_ID);
-    setTimeout(() => toast(`${MAPS[CAME_FROM].name} has been retired, so you're on ${MAPS[MAP_ID].name} now, with your bikes, parts and caps. Fells Island, by the ferry from Long Wharf, has its trails.`, 9), 300);
+    setTimeout(() => toast(`${MAPS[CAME_FROM].name} has been retired, so you're on ${MAPS[MAP_ID].name} now, with your bikes, parts and caps. ${MAPS.fellsisland.name}, by the ferry from Long Wharf, has its trails.`, 9), 300);
   }
 }
 

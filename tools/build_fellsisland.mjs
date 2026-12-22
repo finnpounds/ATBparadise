@@ -549,7 +549,7 @@ const POSTS = (() => {
 const mid = name => { const p = PATHS.find(p => p.n === name); return p ? p.line[Math.floor(p.line.length / 2)] : null; };
 const sights = [];
 const put = (k, n, x, z, a, say, more = {}) => sights.push({ k, n, x: +x.toFixed(1), z: +z.toFixed(1), a, say, ...more });
-put('firetower', 'Bear Hill Fire Tower', BEAR[0] + 10, BEAR[1] + 8, 0.3, 'A steel tower on the top of the island, five flights up to a little cab with a map table. The warden only comes up in a dry August. From the top: all three reservoirs, the harbour, and on a clear day Four Winds across the water.');
+put('firetower', 'Bear Hill Fire Tower', BEAR[0] + 10, BEAR[1] + 8, 0.3, 'A steel tower on the top of the island, five flights up to a little cab with a map table. The warden only comes up in a dry August. From the top: all three reservoirs, the harbour, and on a clear day the big island across the water.');
 put('stonetower', "Wright's Tower", PINE[0] + 8, PINE[1] - 6, -0.4, 'A round stone tower on Pine Hill, built in 1937 so people would climb something. Thirty-odd steps up a spiral. Someone has chalked the Rock Circuit on the wall inside, wrong.');
 put('gatehouse', 'South Dam Gatehouse', -352, 652, 0.6, 'A granite gatehouse at the foot of the South Reservoir, with a copper roof gone green and an iron wheel nobody is allowed to turn.');
 put('gatehouse', 'North Dam Gatehouse', 300, -700, -0.3, 'The north dam\'s gatehouse, all granite blocks and a padlocked door. Swallows go in and out of a gap under the eaves.');
