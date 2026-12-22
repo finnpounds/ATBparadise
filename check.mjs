@@ -5029,7 +5029,7 @@ if (world.LIFTS.length) {
       const s = m.spots[k];
       expect(s && surfaceAt(...s.at) !== 'water' && !world.walkBlocked(...s.at, height(...s.at)), `${m.id}: nowhere to stand for its ${k}`);
     }
-    expect(M.MACHINES.length === 22 && new Set(M.MACHINES.map(m => m.id)).size === 22, `${M.MACHINES.length} machines`);
+    expect(M.MACHINES.length === 23 && new Set(M.MACHINES.map(m => m.id)).size === 23, `${M.MACHINES.length} machines`);
     const lift = world.LIFTS[0], mill = world.SIGHTS.find(s => s.k === 'mill');
     M.ask(id => id !== M.liftId(lift) && id !== M.millId(mill) && !/station/.test(id));
     expect(!M.liftWorks(lift) && M.liftWorks(world.LIFTS[1]) && !M.millWorks(mill) && !open('central', M.works), 'a stopped machine runs');

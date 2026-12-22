@@ -235,7 +235,11 @@ function keepHours(s, m, at, ev) {
 // What they are full of today, there: said once a day, before anything else they have to say. null when it has been.
 export function remark(s, p) {
   const m = on(s) && p.moved, H = m && settled(s, m) && CHAPTER.hours?.[m.who];
-  if (!H) return null;
+  if (!H) {                                    // someone the chapter brought, the second time you talk: what they think of where you came from (`about`), once
+    const n = on(s) && p.about ? (s.work.spoke ??= {})[`${p.id}:about`] ?? 0 : 2;
+    if (n < 2) s.work.spoke[`${p.id}:about`] = n + 1;
+    return n === 1 ? p.about : null;
+  }
   const now = s.work.now?.[m.who]?.id, say = now ? H.places.find(q => q.id === now)?.say : H.home, key = `${m.who}:${now ?? 'home'}`, was = (s.work.spoke ??= {})[key], k = s.day?.k ?? 0;
   if (!say?.length || was?.[1] === k) return null;
   s.work.spoke[key] = [(was?.[0] ?? -1) + 1, k];
