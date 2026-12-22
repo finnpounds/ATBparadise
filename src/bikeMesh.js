@@ -1511,9 +1511,11 @@ export function poseBike(bike, b, pedalling, dt) {
     // With the can kept in a stem bag, the hand goes down to the bag for it first, then up (the first third of the lift).
     const bag = sm && b.smoke.what === 'can' && b.bagCan && u.stemCan ? bike.worldToLocal(u.stemCan.getWorldPosition(v(0, 0, 0))).add(v(0, 0.03, 0)) : null;
     const lips$ = sm ? onBody(...u.mouth.toArray()).add(v(s * 0.025 * u.k, -0.055 * u.k, 0.065 * u.k)) : null, GET = 0.3;
-    const hand = !(lift > 0) ? grip : bag ? (lift < GET ? grip.clone().lerp(bag, lift / GET) : bag.clone().lerp(lips$, (lift - GET) / (1 - GET))) : grip.clone().lerp(lips$, lift);
+    // Hello to you in passing (b.wave, 0 to 1): the left hand up beside the head, and back to the bar.
+    const wave = i === 1 && !sm && u.body ? b.wave || 0 : 0;
+    const hand = wave > 0 ? grip.clone().lerp(onBody(L.shoulder[0] + (0.2 + 0.07 * Math.sin((b.waveT || 0) * 12)) * u.k, L.shoulder[1] + 0.34 * u.k, L.shoulder[2] + 0.12 * u.k), wave) : !(lift > 0) ? grip : bag ? (lift < GET ? grip.clone().lerp(bag, lift / GET) : bag.clone().lerp(lips$, (lift - GET) / (1 - GET))) : grip.clone().lerp(lips$, lift);
     // The elbow bends out and down, more as the hand comes in to the body.
-    const elbow = bend(shoulder, hand, 0.3 * u.k, 0.32 * u.k, v(s * (1 - 0.4 * lift), -0.35 - 0.8 * lift, -0.2));
+    const elbow = bend(shoulder, hand, 0.3 * u.k, 0.32 * u.k, v(s * (1 - 0.4 * lift), -0.35 - 0.8 * lift - 0.4 * wave, -0.2));
     bone2(limb.arm, shoulder, elbow, hand);
     limb.elbow.position.copy(elbow);
     limb.hand.position.copy(hand);
@@ -1549,7 +1551,7 @@ export function poseBike(bike, b, pedalling, dt) {
     // Fingers: resting on the lever, pulled in with the brake (b.pull: right hand rear, left hand front, 0 to 1);
     // thumb: pushed forward for a quarter of a second at each shift (right hand rear, left hand front).
     limb.grip.position.copy(grip);
-    limb.grip.visible = limb.hand.visible && !(u.carryK > 0.3) && lift < 0.05;    // off the bars when the bike is shouldered, or the hand is up
+    limb.grip.visible = limb.hand.visible && !(u.carryK > 0.3) && lift < 0.05 && wave < 0.05;    // off the bars when the bike is shouldered, or the hand is up
     limb.grip.rotation.y = -b.steer;
     limb.fingers.rotation.x = 0.55 + 0.65 * (b.pull?.[i] || 0);
     const flick = Math.max(0, u.flick[i]) / 0.25;

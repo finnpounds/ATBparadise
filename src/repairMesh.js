@@ -5,7 +5,8 @@
 import * as THREE from 'three';
 import * as world from './world.js';
 import { bakeFlat } from './partMesh.js';
-import { buildPerson, buildStand } from './itemMesh.js';
+import { buildStand } from './itemMesh.js';
+import { person, live } from './peopleMesh.js';
 import { STATION } from './venues.js';
 import { CHAPTER, fixed, on, orderBook, partOf, murph, leavings, rubbish, props, smalls } from './repairs.js';
 import { westBench, DEPOT } from './firstday.js';
@@ -175,8 +176,8 @@ export function createRepairMesh({ scene, state, litterMesh }) {
   }
 
   // Murph, by the last thing mended.
-  const him = new THREE.Group(), bikeHis = recumbent(), body = buildPerson([0x8a8f3c, 0x5b4a3a, 0xd9a57c, 0x8c8c8c, 0xd97a1e]);
-  bikeHis.position.set(1.05, 0, -0.5); bikeHis.rotation.y = 0.5; him.add(body, bikeHis); him.visible = false; scene.add(him);
+  const him = new THREE.Group(), bikeHis = recumbent(), body = person([0x8a8f3c, 0x5b4a3a, 0xd9a57c, 0x8c8c8c, 0xd97a1e]);
+  bikeHis.position.set(1.05, 0, -0.5); bikeHis.rotation.y = 0.5; him.add(body, bikeHis); live(body, 0.016, { x: 0, y: 0, z: 0, face: 0 }); him.visible = false; scene.add(him);
 
   // One glove, yellow, over the back of the bench that looks most nearly west (Finn, 2026-12-22: "single gloves ... mysteriously
   // around"). Nobody says a word about it.
