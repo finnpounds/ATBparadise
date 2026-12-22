@@ -69,6 +69,8 @@ import * as repairs from './repairs.js';
 import { BRIDGE } from './firstday.js';
 import { createRepairMesh, createGhostTrain } from './repairMesh.js';
 import { createCrossingMesh } from './crossingMesh.js';
+import { DRAWS, layDraws, stepDraws } from './drawbridges.js';
+import { createDrawbridgeMesh } from './drawbridgeMesh.js';
 import { BOOK } from './buildbook.js';
 import { DISCS, SLINGS, freshGear, slingNote } from './gear.js';
 import { RODS, LURES, freshFishing, anglers, advice, pieceAt } from './fishing.js';
@@ -86,7 +88,7 @@ import { bikes as bikesFor } from './completes.js';
 import { heal, hidden, say as placeName, waiting } from './stand.js';
 import { runFor, plan } from './partsrun.js';
 import { on as breakdownsOn, rideOn, landed, troubled, tubeless, fixes, fix, troubleName, TROUBLE, helps, help, NEEDS, kitOf } from './breakdowns.js';
-import { createRiders, VENUES, groupRoute, ROSTER } from './riders.js';
+import { createRiders, replan, VENUES, groupRoute, ROSTER } from './riders.js';
 import { fromHash, decode, nameOf } from './share.js';
 import { createTouch } from './touch.js';
 import { createParty } from './party.js';
@@ -125,6 +127,8 @@ import { layMainStreet } from './mainstreet.js';
 import { createMachineMesh } from './machineMesh.js';
 import { layRail, RAIL, HOUSE } from './railway.js';
 import { golfKeep, paintKeep, bigKeep } from './golfkeep.js';
+import { trailKeep } from './trailkeep.js';
+import { trailStill } from './trailstill.js';
 import { layField, layBig, FIELDS, PAINT, toWorld } from './paintball.js';
 import { openViews } from './viewpoints.js';
 import { LEGENDS, LEGEND, HANG_PAY, SET_PAY, layLegends, stage as legendStage, see as seeLegend, snap as snapLegend, toHang, hungOnes, hang as hangLegends } from './legends.js';
@@ -141,6 +145,7 @@ import { takeOne, pick as pickSnack, addBeer, HOUSE_BEER, SNACKS } from './snack
 import { lose as loseSpare } from './spares.js';
 world.clearLiftLines();   // every module has placed its things round the trees: now the late lifts' lines are cleared (world.js)
 world.layLateTrails();    // trails routed after the map was made (the way down from the Kasumi Chair), before the benching so they get it too
+world.openTrails(trailKeep(), trailStill());   // every tread wider and the sharp corners opened out, held off everything there is (world.js, trailkeep.js)
 world.benchTrails(venues.rangeGround());   // the trails are benched into the hillsides, now that everything stands where it stood on the land as it was
 world.layLifts(CAMPSITES.map(c => [c.x, c.z, 9]));   // the lifts' stations get their level pads (which leave the campsites' ground alone) and solid huts, posts and towers
 await world.layFlow();     // and the flow zones by the lifts are laid where nothing is, clear of the stations and towers
@@ -158,6 +163,7 @@ layFills();              // what fills Four Winds' empty stretches: humps, skinn
 layBig(bigKeep(HERDS, LAIRS));   // last, the two bigger paintball courses, clear of every bit of it (paintball.js)
 repairs.begin(state);    // a brand new game on Starling Island is on the story's first chapter, its things broken (repairs.js)
 layCrossings(repairs.fixed(state, 'bridge') ? null : BRIDGE);          // then the bridges over the gaps, whole and broken: a rope bridge, a log, a trestle (crossings.js)
+layDraws();              // and the bridges that raise and lower are put to work: their boats, their barriers, a bench each side (drawbridges.js)
 fitLifts();              // and on the finished ground, each lift's towers are fitted to it so no cable, chair or hung bike goes through a hill (liftlines.js)
 world.sprintsOffLifts();  // and a sprint that started in a lift's station starts just down its trail instead
 layMetro();              // Wrenchberg's underground: its stations' ways down, and its lines (metro.js)
@@ -555,14 +561,14 @@ const gapTo = kinds => {
   for (const p of world.PATHS) if (kinds.includes(p.surface)) for (let i = 0; i + 3 < p.pts.length; i += 2) {
     const key = `${Math.floor((p.pts[i] + p.pts[i + 2]) / 2 / B)},${Math.floor((p.pts[i + 1] + p.pts[i + 3]) / 2 / B)}`;
     if (!squares.has(key)) squares.set(key, []);
-    squares.get(key).push([p.pts[i], p.pts[i + 1], p.pts[i + 2], p.pts[i + 3], p.half]);
+    squares.get(key).push([p.pts[i], p.pts[i + 1], p.pts[i + 2], p.pts[i + 3], p.wide?.[i / 2] ?? p.half, p.wide?.[i / 2 + 1] ?? p.half]);
   }
   return (x, z) => {
     let best = Infinity;
     const bi = Math.floor(x / B), bj = Math.floor(z / B);
-    for (let j = bj - 1; j <= bj + 1; j++) for (let i = bi - 1; i <= bi + 1; i++) for (const [ax, az, bx, bz, half] of squares.get(`${i},${j}`) || []) {
+    for (let j = bj - 1; j <= bj + 1; j++) for (let i = bi - 1; i <= bi + 1; i++) for (const [ax, az, bx, bz, h0, h1] of squares.get(`${i},${j}`) || []) {
       const dx = bx - ax, dz = bz - az, u = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
-      best = Math.min(best, Math.hypot(x - ax - dx * u, z - az - dz * u) - half);
+      best = Math.min(best, Math.hypot(x - ax - dx * u, z - az - dz * u) - h0 - (h1 - h0) * u);
     }
     return best;
   };
@@ -1271,6 +1277,7 @@ if (bagMesh) { bagMesh.position.set(BAG.x, world.height(BAG.x, BAG.z), BAG.z); s
 
 // Trail work: deadfall, mud holes and flagged jump spots (trailworkMesh.js).
 const gapBridges = createCrossingMesh(scene);       // the bridges over the gaps, whole or broken (crossingMesh.js)
+const drawbridges = createDrawbridgeMesh(scene);   // the ones that raise and lower (drawbridgeMesh.js)
 const trailWork = createTrailWorkMesh({ scene, state, retile, crossings: gapBridges });
 // The story's work orders (repairs.js): what is broken and mended as drawn, the 4:10, and a thing to do where you stand.
 repairs.settle(state);   // those a repair has let move on, where they went
@@ -1321,9 +1328,10 @@ function workHere(job) {
       }
       sound.pickup();
       if (j.kind === 'bridge') minimap.bridges();
+      if (j.kind === 'draw') { replan(); setTimeout(() => toast(DRAWS[j.i].after ?? 'It works.', 9), 5000); }
       if (j.kind === 'berm') { const [x, z, heading] = world.BERM_SPOTS[j.i].from; park(x, z); bike.heading = heading; }   // set down before the bend, to rail it
       if (j.kind === 'rollers') { const d = world.ROLL_SPOTS[j.i]; park(d.x - Math.sin(d.angle) * 14, d.z - Math.cos(d.angle) * 14); bike.heading = d.angle; }
-      earn(pay, `${J.done}${j.trail ? ` on ${j.trail}` : ''}${j.kind === 'deadfall' || j.kind === 'mud' ? '.' : j.kind === 'bridge' ? '. Ride it.' : j.kind === 'rollers' ? '. Pump them: press into each dip, let go over the top.' : '. Give it a go!'}`);
+      earn(pay, `${J.done}${j.trail ? ` on ${j.trail}` : ''}${j.kind === 'deadfall' || j.kind === 'mud' ? '.' : j.kind === 'bridge' ? '. Ride it.' : j.kind === 'draw' ? '. Listen for the bell.' : j.kind === 'rollers' ? '. Pump them: press into each dip, let go over the top.' : '. Give it a go!'}`);
     },
   });
 }
@@ -1484,7 +1492,7 @@ function ferryOf(l) {
 // a plank floor on the deck the bike rides (world.height), and stone abutments. The walls are solid.
 const beforeBridges = scene.children.length;
 for (const br of world.BRIDGES) {
-  if (br.high) continue;             // over a gap: drawn by crossingMesh.js
+  if (br.high || br.draw) continue;  // over a gap: drawn by crossingMesh.js; or one that raises and lowers: by drawbridgeMesh.js
   const g = new THREE.Group(), W = br.w, L = br.len, WALL = 2.9, pitch = 0.6, half = W / 2 + 0.6, peak = half * Math.tan(pitch);
   const part = (w, h, d, color, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), flat(color)); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
   if (br.style === 'foot') {         // a footbridge (world.js layFootbridges): planks on two stringers, post and rail sides, trestle legs to the stream bed
@@ -2030,6 +2038,27 @@ function messengerFrame(dt) {
   Object.assign(courier.pose, { x: m.x, y: m.y, z: m.z, heading: m.heading, pitch: m.pitch, lean: 0, steer: 0, crank: m.crank,
     vx: Math.sin(m.heading) * m.v, vz: Math.cos(m.heading) * m.v, stand: 0 });
   poseBike(courier.ride, courier.pose, m.v > 0.3, dt);
+}
+// The bridges that raise and lower (drawbridges.js), wherever you are and whatever you're doing: a span opens only with nobody on it (you, your bike,
+// other riders, friends, the messenger, the winter crews), and never while you race. Its bell, its gears and the boats' horns are heard from 260 m.
+const belled = new Set(), drawBeat = [];
+function drawbridgeFrame(dt, now) {
+  if (!DRAWS.length) return;
+  const at = activities.walker()?.position ?? bike, near = o => DRAWS.some(D => Math.abs(o.x - D.x) < D.br.len && Math.abs(o.z - D.z) < D.br.len);
+  const bodies = [bike, at, ...riders.riders, ...crews.out, ...party.marks(false), ...(messenger ? [messenger] : [])].filter(o => o && near(o)).map(o => [o.x, o.z, o.y]);
+  const events = stepDraws(dt, { bodies, you: { x: at.x, z: at.z, sail: boating.on() && boating.sailing() }, hush: !!(sprint || alleycat || activities.racing() || meetups.racing() || dares.run()), still: world.isFrozen() });
+  for (const { kind, D } of events) {
+    if (kind === 'freed' || kind === 'stuck') { replan(); continue; }   // the story's doing: other riders think again
+    const far = Math.hypot(D.x - at.x, D.z - at.z), vol = Math.max(0, 1 - far / 260);
+    if (kind === 'open' && vol) sound.horn(vol, D.boat === 'schooner' ? 1.6 : 1);
+    if (kind === 'bell' && far < 120 && !belled.has(D.name)) { belled.add(D.name); toast(`That's the bell: the ${D.name} is opening for ${boating.sailing() && far < 50 ? 'you' : D.crew}. It'll be down again in a minute.`, 6); }
+  }
+  DRAWS.forEach((D, i) => {
+    const vol = Math.max(0, 1 - Math.hypot(D.x - at.x, D.z - at.z) / 260), moving = (D.phase === 'opening' || D.phase === 'closing') && D.rise > 0 && D.rise < 1;
+    if (!vol || (drawBeat[i] = (drawBeat[i] ?? 0) - dt) > 0 || !(moving || D.phase === 'bell' || D.phase === 'gates')) return;
+    if (moving) { sound.bridgeMotor(vol); drawBeat[i] = 1.05; } else { sound.bridgeBell(vol); drawBeat[i] = 0.62; }
+  });
+  drawbridges.frame(now / 1000, at.x, at.z, Math.hypot(...(bike.wind ?? [0, 0])));
 }
 // The winter crews' machines (plows.js), while snow lies: a plow on the roads, a groomer on the main trails, drawn while they are out.
 const crews = createCrews(), machines = new Map(), crewMet = new Set();
@@ -3741,7 +3770,7 @@ const photo = createPhoto({ scene, camera, renderer, world, state, bike, mesh: (
   live: {                              // the world going on while you walk about with the camera
     tick(dt, x, z) { const now = performance.now(); critters.frame(dt, now); chickens.frame(dt, now); livestock.frame(dt, now, { x, z }); legends.frame(dt, now, { x, z }); birdFrame(dt, { position: camera.position }); animals.frame(dt, now); riders.step(dt, { x: bike.x, z: bike.z, v: 0, heading: bike.heading }); drawRiders(dt); trailFx.frame(dt, { x, z }); skyNow(dt, 0); lightAt(x, world.height(x, z), z); },
     sky: () => skyNow(0, 0), resume: () => { firstFrame = true; }, scurry: (x, z, yaw) => critters.scurry(x, z, yaw) } });
-window.renderer = renderer; window.songbirds = songbirds; window.party = party; window.simpleRider = simpleRider; window.scene = scene; window.camera = camera; window.animals = animals; window.riders = riders; window.altbike = state; window.photo = photo; window.activities = activities; window.refit = refit; window.workshop = workshop; window.messenger = () => messenger;   // for poking at from the browser console
+window.renderer = renderer; window.songbirds = songbirds; window.party = party; window.simpleRider = simpleRider; window.scene = scene; window.drawbridges = drawbridges; window.camera = camera; window.animals = animals; window.riders = riders; window.altbike = state; window.photo = photo; window.activities = activities; window.refit = refit; window.workshop = workshop; window.messenger = () => messenger;   // for poking at from the browser console
 
 // Skid marks: short dark strips laid under the back tyre. Once there are 1,500 the oldest are reused.
 const MARKS = 1500, markAt = new Float32Array(MARKS * 18), markGeo = new THREE.BufferGeometry();
@@ -4206,6 +4235,7 @@ function mapMarks(full) {
       label: full && s.name + (s.name in state.best ? ` ${clock(state.best[s.name])}` : '') });
   }
   for (const i of state.summits) marks.push({ x: world.SUMMITS[i].x, z: world.SUMMITS[i].z, color: '#6b7280', kind: 'summit', label: full && `${world.SUMMITS[i].asl} m` });
+  if (full) for (const D of DRAWS) if (!D.stuck) marks.push({ x: D.x, z: D.z, color: '#0e7490', icon: '🌉', kind: 'places', label: `${D.name}: opens for the boats` });
   marks.push(...meetups.marks(full), ...activities.marks(full), ...critters.marks(full), ...trailWork.marks(full), ...party.marks(full));
   for (const i of state.revealed) if (!state.found.includes(i)) {
     const s = world.STASHES[i], r = world.RARITY[world.rarity(s)];
@@ -4610,7 +4640,11 @@ function errand() {
 function talk(p) {
   const say = (heading, text) => speak(p.name, heading, text, 11, p);   // what they say goes when you ride off
   const asks = repairs.wants(state, p);
-  if (asks) return storyEvents(askSide(state, asks, padSeen, touch.active));
+  if (asks) {
+    storyEvents(askSide(state, asks, padSeen, touch.active));
+    if (!state.tracked && !storyNow(state, bike)) state.tracked = `side:${asks}`;   // nothing else on: the star goes to what they asked
+    return;
+  }
   const news = repairs.remark(state, p);
   if (news) { save(); return say(p.name, `“${news}”`); }
   if (p.role === 'visitor') return say(p.name, p.line);
@@ -4985,6 +5019,7 @@ renderer.setAnimationLoop(now => {
   swimHoles.dress(look); swimHoles.frame(dt, camera.position, activities.rope());
   smallLife(dt, now);
   { const at = activities.walker()?.position ?? bike; gapBridges.frame(now / 1000, at.x, at.z, Math.hypot(...(bike.wind ?? [0, 0]))); }   // a rope bridge stirs
+  drawbridgeFrame(dt, now);
   boating.world(dt, now);                             // the canoes on the banks and the sailboats going round
   flying.world(dt, now);
   activities.paraTick(dt);
@@ -5271,7 +5306,11 @@ renderer.setAnimationLoop(now => {
     sprint.off = gap(sprint.k) > 45 ? (sprint.off || 0) + dt : 0;
     sprint.ridden = (sprint.ridden || 0) + Math.hypot(bike.vx, bike.vz) * dt;
     if (sprint.s.length * sprint.k / end - sprint.ridden > Math.max(60, sprint.s.length / 8)) sprint.cut = true;
-    if (sprint.off > 4 && sprint.s.lap) { toast(`${sprint.s.name}: left the course.`); sprint = null; ghost.cancel(); }
+    // Off the course and going away from the gate is somebody riding somewhere else, not a short cut: a sprint set off by riding through
+    // its start would otherwise sit on the objective line all the way there.
+    sprint.gone = sprint.off > 0 && gap(end) > Math.hypot(p[end] - p[0], p[end + 1] - p[1]) + 40 ? (sprint.gone || 0) + dt : 0;
+    if (sprint.gone > 4 && !sprint.s.lap) { toast(`${sprint.s.name}: another time.`); sprint = null; ghost.cancel(); }
+    else if (sprint.off > 4 && sprint.s.lap) { toast(`${sprint.s.name}: left the course.`); sprint = null; ghost.cancel(); }
     else if (sprint.s.lap ? sprint.k >= end && gap(sprint.k) < 9 : sprint.away && gap(end) < 9) {
       const { s, t, cut } = sprint, best = state.best[s.name], par = t <= s.par && !cut, gold = par && !state.golds.includes(s.name);
       if (gold) state.golds.push(s.name);
