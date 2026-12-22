@@ -4,7 +4,7 @@ import { state, save, freeze } from './game.js';
 import { glide, inView } from './pad.js';
 import { exportSaves, readSaveFile, importSaves } from './saves.js';
 import * as cloud from './cloud.js';
-import { MAPS, MAP_ID, chooseMap, SAVE_TAG } from './maps.js';
+import { MAPS, OPEN, MAP_ID, chooseMap, SAVE_TAG } from './maps.js';
 import { setUnlimited } from './unlimited.js';
 import { sunTimes, hhmm } from './climate.js';
 import { MONTHS, DAY_MINUTES, MONTH_DAYS, monthDaysName } from './seasons.js';
@@ -13,7 +13,7 @@ import { INK, START_ISLE } from './localbook.js';
 import { rideFirst, footFirst } from './views.js';
 import { canFull, isFull, iPhone, fullscreen } from './screen.js';
 
-const KEYS = [['W / ↑', 'Pedal'], ['S / ↓', 'Both brakes; held when stopped, back up'], ['C · X', 'Front brake · rear brake (held hard: skid)'], ['A D / ← →', 'Steer'], ['Enter', 'Talk to a shopkeeper; at a tee, the range or the kendama bench: a start card (Space or 1 · 2 · Esc); stopped anywhere else: hop off; in a race: give it up'], ['H', 'Hop off (rolling, too). On foot: W A S D move, Shift runs, Space jumps, the mouse or J L look round; E does whatever is in front of you; F or a click uses what is in hand, the wheel changes it; Tab or I the bag; C sits; B the bike'],
+const KEYS = [['W / ↑', 'Pedal'], ['S / ↓', 'Both brakes; held when stopped, back up'], ['C · X', 'Front brake · rear brake (held hard: skid)'], ['A D / ← →', 'Steer'], ['Enter', 'Talk to a shopkeeper; at a tee, the range or the kendama bench: a start card (Space or 1 · 2 · Esc); stopped anywhere else: hop off; in a race: give it up'], ['H', 'Hop off (rolling, too). On foot: W A S D move, Shift runs, Space jumps, the mouse or J L look round; E does whatever is in front of you; F or a click uses what is in hand, the wheel changes it; Tab or I the bag; C sits (sat down, C is first person and back, Space gets up); B the bike'],
   ['Shift', 'Stand; tap it as you drop into a dip to pump; held in the air, steer lays the bike over (tabletop). Steer in the air alone to whip it sideways; let go to land straight. Held when stopped: a track stand (A D to balance; let go and a foot goes down)'], ['Z', 'Lean back: a wheelie pedalling, a manual coasting'],
   ['Space', 'Hop (hold for a full one, tap for a small one)'], ['F', 'Walk the bike; at speed, put a foot down to catch a slide'], ['Shift while walking', 'Shoulder the bike (quicker up steep banks, through mud and water, over boulders); again to put it down'],
   ['C held hard', 'Stoppie; steer while up on the front wheel to nose-pivot'],
@@ -23,7 +23,7 @@ const PAD = [['Cross', 'Pedal, full power (or push the left stick forward: furth
   ['Triangle', 'Going: a foot down, to catch a slide. Stopped or slow: tap to talk to a shopkeeper, open a start card at a minigame (Cross · Triangle · Circle) or hop off; hold to walk the bike'], ['Square while walking', 'Shoulder the bike (quicker up steep banks, through mud and water, over boulders); again to put it down'], ['L2 squeezed hard', 'Stoppie (stick forward tips it further); steer to nose-pivot'], ['D-pad left · right', 'The same as a Triangle tap; in a race: give it up'],
   ['L1 R1 · D-pad ↑ ↓', 'Rear gears · front gears'], ['R3', 'Automatic gears'], ['L3', 'Riding: a drag, a sip or a bite of what is open, or light one (the left hand comes up off the bar). With two open, clicked twice it switches between them and takes nothing (D-pad ↑ ↓ too, in the air and afloat)'], ['Create · Options', 'Create tapped: parts; held: the map (the touchpad opens the map too, in Chrome) · Options: pause and settings (it also closes them)'],
   ['In the parts', 'D-pad or left stick to move round the grid (left and right also go along a row of choices, like lacing), L1 R1 to change tab, L2 R2 to jump between subcategories, Cross to pick (in the shop: once to try on, again to buy), Triangle to tune up, Square to play the build, R3 to look closer (the right stick goes round the bike, the left moves across, R2 L2 zoom, L1 R1 go from part to part, Triangle puts on the next rig, R3 or Circle goes back), L3 owned parts only, right stick left/right to turn the bike and up/down to scroll fast, Circle to close. Free build is on this screen'],
-  ['On foot', 'Triangle hops off (tapped when stopped, tapped twice rolling), then does whatever is in front of you · left stick walks, L1 runs, right stick looks round · Cross jumps, held jumps higher · R2 uses what is in hand, d-pad left and right pick it · Square opens the bag · R1 puts a can down · R3 sits · L3 a sip or a drag, d-pad up and down pick which of the open ones · Circle gets on the bike, or brings it to you (Skate style, a setting) · Create, the touchpad and Options as on the bike'], ['Off the bike', 'Left stick or d-pad aim, up and down · hold Cross to throw · Circle or Options ends the game'], ['Slingshot', 'Hold Cross or R2, or pull the right stick down, to draw'],
+  ['On foot', 'Triangle hops off (tapped when stopped, tapped twice rolling), then does whatever is in front of you · left stick walks, L1 runs, right stick looks round · Cross jumps, held jumps higher · R2 uses what is in hand, d-pad left and right pick it · Square opens the bag · R1 puts a can down · R3 sits (sat down, R3 is first person and back, Cross gets up) · L3 a sip or a drag, d-pad up and down pick which of the open ones · Circle gets on the bike, or brings it to you (Skate style, a setting) · Create, the touchpad and Options as on the bike'], ['Off the bike', 'Left stick or d-pad aim, up and down · hold Cross to throw · Circle or Options ends the game'], ['Slingshot', 'Hold Cross or R2, or pull the right stick down, to draw'],
   ['Disc golf', 'Right stick: pull down for power, tip to curve, flick back to throw · D-pad ◀ ▶ steps left, right · L1 R1 release angle · Square backhand or forehand · Triangle changes disc'],
   ['On the map', 'Left stick or d-pad moves the cursor, L1 R1 jump between places, Cross travels or sets a waypoint, Circle closes']];
 const VIEWS = { near: 'Near', normal: 'Normal', far: 'Far' };
@@ -155,7 +155,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
     <button data-do="wear">How parts wear</button>
     <dl class="wearfaq" hidden>${WEAR_FAQ.map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join('')}</dl>
     <h3>Map and save</h3>
-    <label>Map <select data-opt="map">${Object.entries(MAPS).map(([id, m]) => `<option value="${id}"${id === MAP_ID ? ' selected' : ''}>${m.name}</option>`).join('')}</select>
+    <label>Map <select data-opt="map">${OPEN.map(id => `<option value="${id}"${id === MAP_ID ? ' selected' : ''}>${MAPS[id].name}</option>`).join('')}</select>
       <small>${MAPS[MAP_ID].blurb} Each map keeps its own progress; switching starts the game again there.</small></label>
     <div class="do"><button data-do="export">Export save</button><button data-do="import">Import save</button><button data-do="newGame">Start a new game</button></div>
     <small class="saves">Progress is kept in this browser, in up to three saves (Main menu, on the pause menu). Export writes this save's progress on every map and your saved rigs to a file, to back up or to load on another computer or browser.</small>
@@ -302,7 +302,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
       }
       if (n.circle) { if (view === 'full') { showView('pause'); focus = 0; return show(); } return api.close(); }   // from the settings, back to the pause menu
       if (n.cross && row.dataset.do) return act(row.dataset.do);
-      if (n.cross && name === 'map') { save(); const ids = Object.keys(MAPS); chooseMap(ids[(ids.indexOf(MAP_ID) + 1) % ids.length]); }
+      if (n.cross && name === 'map') { save(); chooseMap(OPEN[(OPEN.indexOf(MAP_ID) + 1) % OPEN.length]); }
       else if ((n.cross || n.left || n.right) && name === 'view') {   // Cross or right steps on, left steps back
         const ids = Object.keys(VIEWS), at = ids.indexOf(state.settings.view ?? 'normal');
         set('view', ids[Math.max(0, Math.min(ids.length - 1, n.left ? at - 1 : n.cross && at === ids.length - 1 ? 0 : at + 1))]);

@@ -91,7 +91,7 @@ const SPOTS = {
   fellsisland: [45, -669, 1.5708], highland: [-202, -622, 0], redwood: [319, 370, 0], volcano: [-680, -15, 2.0944], strade: [437, -97, 2.0944], fattire: [-620, -443, 2.618],
 };
 // And the bigger ones, laid last of all, each at the first of its spots that fits. A map with no level room for one goes without.
-const BIG_SPOTS = {
+export const BIG_SPOTS = {
   fells: { town: [-800, 880, 2.618], fort: [-870, 862, 2.618] },
   paradise: { town: [-112, 349, 0], fort: [-134, 490, 2.0944] },
   ridgegap: { town: [237, -516, 1.5708], fort: [298, -457, 1.5708] },

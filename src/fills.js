@@ -9,9 +9,11 @@ import { addFills, SIGHTS } from './world.js';
 import { SNACKS, COFFEES, addTo } from './snacks.js';
 import { restock, LUBE_LASTS } from './economy.js';
 import { MAP_ID } from './maps.js';
+import { ISLAND_FILLS } from './islandfills.js';
 
 // jumps: [x, z, heading, length, height, kind, width]; berms: [side, height, x, z, x, z, ...]; the rest as addFills takes them.
 export const FILLS = {
+  ...ISLAND_FILLS,                                        // the story islands' (islandfills.js)
   fourwinds: {
     jumps: [
       [-454.1, -501.8, -0.706, 4.5, 0.42, "roll", 1],

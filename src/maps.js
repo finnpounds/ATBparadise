@@ -3,8 +3,11 @@
 // MAP=paradise picks it (check.mjs rides each map in turn).
 // land: which drawing of the map this is (1 if unsaid). Put it up by one when a map is redrawn so that its places move: a save from the
 // one before then lets go of what it kept by place (saves.js relaid).
+// retired: nobody can go there any more (Finn, 2026-12-22: "The original Fells map can get cut"). It keeps its place in this list, since a
+// map's number here seeds what is placed on it, and so that saves, day book pages and passport stamps from it can still be read. Whatever
+// lists or counts the maps there are to ride uses OPEN, not MAPS.
 export const MAPS = {
-  fells: { name: 'Middlesex Fells', file: './fells.js', blurb: 'A real 2 km square of the Fells: reservoirs, ledges and old carriage roads.' },
+  fells: { name: 'Middlesex Fells', retired: true, file: './fells.js', blurb: 'A real 2 km square of the Fells: reservoirs, ledges and old carriage roads.' },
   paradise: { name: 'Paradise Valley', file: './paradise.js', land: 2, blurb: 'A made-up valley built for riding: a mountain, a mesa, a lake with an island, a jump park.' },
   ridgegap: { name: 'Ridge and Gap', file: './ridgegap.js', land: 2, blurb: 'Made-up New England mill country: three ridges, a ski hill with a chairlift, a rail trail through the Water Gap, a flooded quarry.' },
   bridges: { name: 'Covered Bridge Country', file: './bridges.js', blurb: 'Made-up New England lake country: covered bridges over the Wild Branch, three lakes, two quarries, the Palisades cliffs, rolling singletrack and little hamlets.' },
@@ -18,6 +21,7 @@ export const MAPS = {
   strade: { name: 'Strade Bianche', file: './strade.js', blurb: 'Made-up Tuscan hill country on the sea: white gravel roads with race sectors, cypress lanes to the farmhouses, a hill town with espresso stops, vineyards, olive groves, sunflowers, stone bridges, travertine and a beach.' },
   fattire: { name: 'Fat Tire Island', file: './fattire.js', blurb: 'A made-up snowy tropical island for plus and fat tyres: a glacier that never melts over palm forest, dune fields and a beach right round, four bridges out along the keys, sandbars you can ride when the tide is out, canoes for when it isn\'t, and shops that sell whole plus and fat bikes.' },
 };
+export const OPEN = Object.keys(MAPS).filter(id => !MAPS[id].retired);
 
 // Which save this visit uses: anything after a ? in the address (say ?test) gives a separate one, so testing never
 // touches the real save. A ?map= names the map, not the save, so it is left out (?test&map=paradise is ?test's), but an
@@ -38,20 +42,23 @@ export function useSlot(n) { tab?.setItem(SLOT_KEY, n); local?.setItem(SLOT_KEY,
 
 export const mapKey = tag => 'altbike.map' + tag;
 // The map a save opens on. With nothing picked: Four Winds, the flagship, for everyone (Finn, 2026-12-20: "make Four Winds the default map in general when you
-// open the thing"; 2026-12-21: "again make four winds the default map", so a browser holding an old Fells save opens on it too: the
-// Fells and its save are still there on the settings screen and by train). A map picked on the settings screen is kept. Node
-// (check.mjs, the tools) still starts with the Fells.
+// open the thing"; 2026-12-21: "again make four winds the default map"). A map picked on the settings screen is kept, unless it has
+// been retired. Node (check.mjs, the tools) starts with Four Winds too, and can still load a retired map by name (MAP=fells).
 // A save with nothing in it is a new rider: they start on Starling Island, the starting island, and earn the rail
 // pass there (Finn, 2026-12-21; isles.js).
 export function mapOf(tag) {
-  if (!local) return page ? 'fourwinds' : 'fells';
+  if (!local) return 'fourwinds';
   const picked = local.getItem(mapKey(tag));
-  return picked in MAPS ? picked : !local.getItem('altbike.save' + tag) && !local.getItem('altbike.rider' + tag) ? 'tutorial' : 'fourwinds';
+  return OPEN.includes(picked) ? picked : !local.getItem('altbike.save' + tag) && !local.getItem('altbike.rider' + tag) ? 'tutorial' : 'fourwinds';
 }
-const asked = globalThis.process?.env?.MAP || (page && new URLSearchParams(search).get('map'));
-export const MAP_ID = asked in MAPS ? asked : mapOf(slotTag(SLOT));
+const wanted = globalThis.process?.env?.MAP || (page && new URLSearchParams(search).get('map'));
+const asked = OPEN.includes(wanted) || (!page && wanted in MAPS) ? wanted : null;
+export const MAP_ID = asked ?? mapOf(slotTag(SLOT));
+// The retired map this save was last on, if it was: main.js says where they have come to instead.
+const last = local?.getItem(mapKey(slotTag(SLOT)));
+export const CAME_FROM = !TEST && MAPS[last]?.retired ? last : null;
 // A new rider's first island is kept as their pick, so their next visit comes back to it and not to Four Winds.
-if (MAP_ID === 'tutorial' && !(asked in MAPS) && !TEST) local?.setItem(mapKey(SAVE_TAG), 'tutorial');
+if (MAP_ID === 'tutorial' && !asked && !TEST) local?.setItem(mapKey(SAVE_TAG), 'tutorial');
 
 // Remembers the choice and starts the game again in that world. A test tab (one with a save of its own) says the map
 // in its address instead, so the real game's choice is left alone.
