@@ -371,7 +371,7 @@ const OPEN = [
 // quay and the lanes, wherever one has room. The corner store, post office, bar and framebuilder are found by world.js, near where `places` says.
 const PAINT = [0x4f7fa8, 0xe8c86a, 0xb5533c, 0xe8dcc0, 0x7a9a7e, 0xd9c9a0, 0xc97b5a, 0x9c6b8a, 0x5f8f8a, 0xe0a070];
 const TILES = [0x7a3b2c, 0x46586a, 0x6e4a3a, 0x3f6059, 0x8a5a3c];
-const house = (x, z, w, d, high, c, porch) => ({ x, z, w, d, h: high, color: PAINT[c], roof: 'gable', tiles: TILES[c * 3 % 5], ...(porch ? { porch: true } : { front: { house: true } }) });
+const house = (x, z, w, d, high, c, porch) => ({ x, z, w, d, h: high, color: PAINT[c], roof: 'gable', tiles: TILES[c * 3 % 5], front: { house: true }, ...(porch ? { porch: true } : {}) });
 const shop = (b, sign, awning) => ({ ...b, front: { ...(sign && { sign }), ...(awning && { awning }) } });
 const plain = ({ front, ...b }) => b;                     // your garage: its yard is drawn along its front (main.js)
 const BUILDINGS = [shop(house(-180, 130, 14, 10, 5.4, 0), `${NAME} Bike Co-op`, 0x2f7fb8), shop(house(-164.5, 130, 11, 10, 5, 1), 'Harbour Café', 0xd9604c), shop(house(-196, 150, 10, 14, 5.6, 2), 'Harbour Street Cycles', 0x3a6f5a),

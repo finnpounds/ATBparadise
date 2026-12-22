@@ -390,6 +390,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   build_tutorial.mjs's `NAME` only. "have lots of depots, that's a bit of an inside joke": the Loose Screw Depot is a hardware store you can shop in (a shed with a building of its own, the last field of a `places.sheds` row),
   the corner store is the Snack Depot, the post office the Parcel Depot, the bar the Last Depot, the station Little Ringham Depot. Everyone there knows people call it the starting area and is proud of it anyway: `PRIDE` in localbook.js,
   said by riders you talk to and over the counters.
+  Fuller town (same day, "rich as possible"; looks only): every wall of a building with a `front` has windows (townMesh.js `sides`), porch houses have a door, and `gardens` in harbourMesh.js lays flagstones,
+  flower beds, picket fences and, beside a house with room, washing, a vegetable patch or a woodpile. Worked out from the buildings, so nothing is listed in the generator.
 - Driftless (Finn, 2026-12-21, picking two of six pitched island maps: "build first 2 maps but they all sound awesome"): made-up
   Wisconsin coulee country, a 2 km island off Four Winds' north-west (`ISLES`: by train). Flat-topped ridges of farm fields, steep wooded
   coulees with trout creeks, limestone bluffs (small slickrock patches on the faces), gravel farm roads everywhere (20 km gravel, 6.6 road,
@@ -2522,7 +2524,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   and Book. Bike is three steps: an area (`AREAS` in workshop.js: This bike, the shop's own aisles, Saved builds; L2 R2 or Z C), a board of the places there with what is on each and how many more of yours go on (+3), then
   one place (`openPlace`), where L2 R2 go from part to part and Circle or Esc is back (`up`), landing on the tile you came from. In a place a part is one tile whatever its colours, the ones that go on
   first, then "Yours, but not for this bike"; what you have not found is one row that opens (`unfoundRow`, or L3). A tap on the bike opens that part's place. A new slot goes in `AREAS`. Garage, Rider and Book show a heading at a
-  time (`PAGED`), so a new `head()` there is a new page. Saved builds have pictures. The bag on foot is four pages (`BAG`, `bagPages` in activities.js: Gear, Food and smokes, Discs and shooting, Camp; L1 R1 or Q E); it opens on Camp at night and sitting down.
+  time (`PAGED`), so a new `head()` there is a new page. Trophies have a row a thing to do, not one a medal; the garage's spares to bin fold by area. Saved builds have pictures. The bag on foot is four pages (`BAG`, `bagPages` in activities.js: Gear, Food and smokes, Discs and shooting, Camp; L1 R1 or Q E); it opens on Camp at night and sitting down.
   The longest parts list went from 31 screens to 4. The tree is Claude's design, not Finn's words. Seen headless with a fake pad and keys; not felt by Finn.
 - Teleport disc (Finn, 2026-12-22: "works like the ender pearl ... in explore mode you should just always have one in your bag"; "throw a normal disk first ... and then commit to the same line
   with the teleport disk"; "have a button to switch on teleport mode for disks for traversal"; `src/teleport.js`). It is a mode of the discs you have, not another disc: on foot with one in hand, R1, X or
