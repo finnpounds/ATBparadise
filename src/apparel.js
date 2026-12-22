@@ -287,6 +287,7 @@ export const CLOTHES = [
     c('bottoms', 'kilt', 'Kilbrae', 'Kilt', 'kilt', 0xffffff, { pattern: 'tartan', len: 0.92, price: 12, isle: 'highland' }),
     c('top', 'fair-isle', 'Kilbrae', 'Fair Isle sweater', 'sweater', 0xffffff, { pattern: 'fairisle', trim: 0x6b4a32, sleeve: 0.95, price: 12, isle: 'highland' }),
     c('top', 'eroica-jersey', 'Cicli del Corso', 'Wool jersey, chain stitched', 'jersey', 0xb3262e, { trim: 0xf2ead8, says: ['CORSO'], sleeve: 0.3, price: 11, isle: 'strade' }),
+    c('top', 'jersey-eight', 'Castelbianco', 'Number eight, wool', 'jersey', 0xe58fa6, { trim: 0xf2ead8, says: ['8'], sleeve: 0.3, price: 11, stock: 'story' }),   // off a scarecrow (montecassetta.js), and nowhere else
     c('head', 'slug-hat', 'Tanbark', 'Banana slug hat', 'slug', 0xf0c81f, { trim: 0x6b5a1a, price: 6, isle: 'redwood' }),
     c('head', 'moose-hat', 'Hartwell', 'Moose antler hat', 'antlers', 0x6b4a32, { trim: 0xc9a878, price: 6, isle: 'bridges' }),
     c('head', 'mill-cap', 'Gap Mills', 'Tweed mill cap', 'flatcap', 0x6e6552, { price: 6, isle: 'ridgegap' }),

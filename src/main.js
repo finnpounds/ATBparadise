@@ -5163,7 +5163,7 @@ renderer.setAnimationLoop(now => {
   boating.world(dt, now);                             // the canoes on the banks and the sailboats going round
   flying.world(dt, now);
   activities.paraTick(dt);
-  repairMesh.frame(now / 1000, 1 - daylight().day, activities.walker());
+  repairMesh.frame(now / 1000, 1 - daylight().day, activities.walker(), camera.position);
   trainDue(dt);
   cutscene.tick(dt, sceneFree());
   if (cutscene.on()) return sceneFrame(dt, now);

@@ -21,6 +21,7 @@ export const TRADE = {
   fork: { name: 'A tuning fork', note: 'An A, more or less. For a bell that has been waiting for one.' },
   bar: { name: 'A pinch bar', note: 'It moves anything at all, by a hair. You would be surprised how much is only a hair out.' },
   comealong: { name: 'A come-along', note: 'You hook it to a thing, and the thing comes along.' },
+  corkscrew: { name: 'Ugo’s corkscrew', note: 'For wine, for oil, and for anything else that has gone quiet.' },
   bender: { name: 'A tube bender', note: 'Straight in at one end, handlebars out of the other. Keep it in your shed; you’ll know when.' },
 };
 export const hasTrade = (s, id) => !!s.trade?.[id];

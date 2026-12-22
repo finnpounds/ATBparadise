@@ -5684,6 +5684,7 @@ async function theirHours(R, s, away) {
     }
   }
   for (const q of pairs) expect(heard.has(q.id), `${q.who} are never where they can be overheard`);
+  delete s.work.rolled;             // Monte Cassetta's line of riders is stood in the road only until it rolls
   for (const q of C.small) {
     const t = R.smalls().find(k => k.id === q.id)?.at, n = t && R.smallAt(s, t.x, t.z);
     expect(n, `nowhere to ${q.label}`);

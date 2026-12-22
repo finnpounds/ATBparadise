@@ -6,6 +6,10 @@ import { bakeFlat } from './partMesh.js';
 import { box, rod, group, words, glow } from './repairMesh.js';
 import { CHAPTER, fixed, over, partOf, smalls } from './repairs.js';
 import { near, seen } from './longway.js';
+import { rideAt, rideLength, inLine, GAPS, SPACE } from './montecassetta.js';
+import { buildBike, poseBike, fuse } from './bikeMesh.js';
+import { PRESETS } from './catalogue.js';
+import { START as ANYONE } from './apparel.js';
 
 const WOOD = 0xb08a57, POST = 0x6a5038, IRON = 0x2c3034, WATER = 0x7fa9b8, STONE = 0x86837b;
 const water = (g, w, h, d, x, y, z, rx = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: WATER, transparent: true, opacity: 0.75 })); m.position.set(x, y, z); m.rotation.x = rx; g.add(m); };
@@ -206,5 +210,122 @@ function oldChainstay({ scene, state }) {
   };
 }
 
-const ISLANDS = { highland: lochRing, bridges: oldChainstay };
+// The nonni: seven old men on drop bars, one foot down on the Corso with a place left in the line. Once you have taken it they ride, all at one
+// steady pace, down the valley and up the hill to San Gimignello. After that they do it every day: up for lunch, and home by three.
+const PACE = 7.5;
+function nonni({ scene, state }) {
+  const KITS = [['eroica-jersey', 'cap-flipped', 'white', 'moustache'], ['wool-celeste', 'cap-red', 'grey', 'none'], ['wool-jersey', 'cap-green', 'white', 'full'], ['eroica-jersey', 'mill-cap', 'grey', 'moustache'], ['wool-jersey', 'cap-flipped', 'white', 'none'], ['wool-celeste', 'cap-green', 'white', 'moustache'], ['eroica-jersey', 'cap-red', 'grey', 'goatee']];
+  const COLORS = [0xb3262e, 0x7fd0c0, 0x45474c, 0xb3262e, 0x45474c, 0x7fd0c0, 0xb3262e], RIGS = ['My Crust Romanceür', 'Drop-bar tourer', 'Track fixie'], END = rideLength() - 4;
+  const men = KITS.map(([shirt, head, hairColor, beard], i) => {
+    const far = group(g => {                                      // far off: a shape on two wheels
+      for (const z of [-0.5, 0.5]) rod(g, 0.33, 0.04, 0x1c1c1e, 0, 0.34, z, 0, Math.PI / 2, 10);
+      box(g, 0.05, 0.06, 0.6, 0x8d3a32, 0, 0.62, 0.05); box(g, 0.16, 0.5, 0.13, 0x24262a, 0, 0.62, 0, 0.25); box(g, 0.3, 0.5, 0.2, COLORS[i], 0, 1.12, 0.12, 0.7); box(g, 0.06, 0.06, 0.4, COLORS[i], 0, 1.05, 0.42, 0.2); box(g, 0.19, 0.22, 0.2, 0xe0b090, 0, 1.38, 0.4);
+    });
+    far.rotation.order = 'YXZ';
+    scene.add(far);
+    const place = i < GAPS ? i : i + 1;
+    return { far, near: null, place, u: inLine(place), v: 0, dir: 1, heading: rideAt(inLine(place)).heading, side: 1.3, crank: i, pitch: 0, x: 0, y: 0, z: 0,
+      who: { kit: { head, top: shirt, bottoms: 'lycra' }, look: { skin: i % 3, hair: 'short', hairColor, beard, height: 164 + i * 3 % 13 } },
+      pose: { wheelie: 0, nose: 0, stand: 0, grounded: true, walking: false, skid: false, backing: false, drift: 0, table: 0, steer: 0, lean: 0 } };
+  });
+  const dress = m => { const { kit, look } = m.who; return { kit: { ...ANYONE, ...kit }, look }; };
+  let was = null, started = false;
+  return (t, eye) => {
+    const dt = Math.min(0.1, Math.max(0, t - (was ?? t))), hour = state.settings.daynight ? state.clock : 12, up = !!state.work.rolled && (!over(state) || (hour >= 10.5 && hour < 14.5));
+    was = t;
+    const you = Math.min(...men.map(m => Math.hypot(m.x - eye.x, m.z - eye.z)));
+    let built = false;
+    for (const m of men) {
+      const goal = up ? END - m.place * SPACE : inLine(m.place), left = goal - m.u;
+      if (!started || (you > 260 && Math.abs(left) > 1)) { m.u = goal; m.v = 0; m.dir = 1; m.side = 1.3; m.heading = rideAt(goal).heading; }   // nobody there to see: they are where they were going
+      else {
+        const want = Math.abs(left) < 0.05 ? 0 : Math.min(PACE, Math.sqrt(2 * 0.8 * Math.abs(left)) + 0.1);
+        m.v += Math.max(-2 * dt, Math.min(0.9 * dt, want - m.v));
+        if (Math.abs(left) > 0.05) m.dir = Math.sign(left); else if (m.v < 0.2) m.dir = 1;      // stopped, they face the way they go next
+        m.u += Math.sign(left) * Math.min(Math.abs(left), m.v * dt);
+      }
+      const k = Math.min(1, dt * 2.5), q = rideAt(m.u, m.side), turn = Math.atan2(Math.sin(q.heading + (m.dir < 0 ? Math.PI : 0) - m.heading), Math.cos(q.heading + (m.dir < 0 ? Math.PI : 0) - m.heading));
+      m.side += (1.3 * m.dir - m.side) * k; m.heading += turn * k;
+      const fx = Math.sin(m.heading), fz = Math.cos(m.heading), y = world.height(q.x, q.z), rolling = m.v > 0.3;
+      m.x = q.x; m.z = q.z; m.y = y;
+      m.pitch += (Math.atan2(world.height(q.x + fx * 0.6, q.z + fz * 0.6) - world.height(q.x - fx * 0.6, q.z - fz * 0.6), 1.2) - m.pitch) * Math.min(1, started ? dt * 8 : 1);
+      const d = Math.hypot(m.x - eye.x, m.z - eye.z);
+      if (!m.near && d < 55 && !built) { built = true; m.near = fuse(buildBike(PRESETS[RIGS[m.place % 3]], { rider: true, who: dress(m), lite: true })); scene.add(m.near); }
+      else if (m.near && d > 75) { scene.remove(m.near); m.near.traverse(o => o.geometry?.dispose()); m.near = null; }
+      m.far.visible = !m.near && d < 240;
+      if (m.far.visible) { m.far.position.set(m.x, y, m.z); m.far.rotation.set(-m.pitch, m.heading, 0); }
+      if (m.near) {
+        const pedalling = rolling && m.pitch > -0.03;
+        if (pedalling) m.crank += dt * m.v * 1.05;
+        poseBike(m.near, Object.assign(m.pose, { x: m.x, y, z: m.z, heading: m.heading, pitch: m.pitch, lean: rolling ? Math.max(-0.3, Math.min(0.3, turn * 0.8)) : -0.09, crank: m.crank, vx: fx * m.v, vz: fz * m.v, foot: rolling ? 0 : -1 }), pedalling, dt);
+      }
+    }
+    started = true;
+  };
+}
+
+function monteCassetta({ scene, state }) {
+  const at = (g, x, z, yaw = 0, y = world.height(x, z)) => { g.position.set(x, y, z); g.rotation.y = yaw; scene.add(g); return g; };
+  const mended = id => fixed(state, id), CREAM = 0xf0e6cc, PINK = 0xe58fa6, SUIT = 0x24262c, CORK = 0xc49a6a, WINE = 0x7a1730;
+  const stepOf = id => partOf(state, id).step ?? 0;
+
+  // The bell rope, along which it has all been hung out to dry: from the tower to a post; and the cork, when it is out.
+  const wash = at(group(g => {
+    rod(g, 0.05, 2.5, POST, 7, 1.25, 0); rod(g, 0.014, 17, CREAM, 0.06, 10.8, 0, 0, 0, 5); rod(g, 0.012, 7, CREAM, 3.5, 2.3, 0, 0, Math.PI / 2, 5);
+    [[0.7, 0xf4f1e6], [1.7, 0x7fa9c8], [2.7, 0xf4f1e6]].forEach(([x, c]) => { box(g, 0.52, 0.66, 0.05, c, x, 1.94, 0); for (const k of [-1, 1]) box(g, 0.17, 0.5, 0.05, c, x + k * 0.33, 1.98, 0, 0, 0, k * 0.16); });
+    box(g, 1.3, 0.85, 0.03, 0xc8463c, 4.05, 1.86, 0); for (let i = 0; i < 4; i++) box(g, 0.06, 0.85, 0.035, CREAM, 3.6 + i * 0.3, 1.86, 0);
+    for (let i = 0; i < 6; i++) box(g, 0.1, 0.3, 0.05, [0xb3262e, 0x4d6b3c, 0xe9c53a][i >> 1], 5.05 + i * 0.27, 2.14, 0);
+  }), -149.2, -148.68, -1.5);
+  const cork = at(group(g => { rod(g, 0.42, 0.9, CORK, 0, 0.42, 0, 0, Math.PI / 2, 16); for (let i = 0; i < 9; i++) box(g, 0.05, 0.03, 0.06, 0x8f6a42, -0.35 + i * 0.09, 0.42 + Math.sin(i * 2.1) * 0.3, 0.42 * Math.cos(Math.asin(Math.sin(i * 2.1) * 0.3 / 0.42)), 0, 0, i); }), -152, -147.7, -1.2);
+  { const w = words('1961', 0.36, 0.2, '#c49a6a', '#3a2a1c'); w.rotation.y = Math.PI / 2; w.position.set(0.455, 0.42, 0); cork.add(w); }
+
+  // Red, in every basin of the Fonte del Corso, and its medal.
+  const font = seen('Fonte del Corso'), red = at(group(g => { rod(g, 2.06, 0.04, WINE, 0, 0.56, 0, 0, 0, 12); for (const [r, y] of [[1.15, 1.1], [0.75, 1.8], [0.42, 2.45]]) { rod(g, r * 0.91, 0.03, WINE, 0, y + 0.125, 0, 0, 0, 10); for (let i = 0; i < 6; i++) { const a = i * 1.047 + y; rod(g, 0.016, 0.62, WINE, Math.cos(a) * r * 1.01, y - 0.24, Math.sin(a) * r * 1.01, 0, 0, 5); } } }), font.x, font.z, font.a);
+  const medal = at(group(g => { box(g, 0.05, 0.42, 0.012, 0x2f5fa8, -0.06, 0.2, 0, 0, 0, 0.3); box(g, 0.05, 0.42, 0.012, 0x2f5fa8, 0.06, 0.2, 0, 0, 0, -0.3); rod(g, 0.11, 0.025, 0xd5dade, 0, -0.08, 0.01, Math.PI / 2, 0, 16); }), font.x + Math.sin(font.a) * 0.45, font.z + Math.cos(font.a) * 0.45, font.a, world.height(font.x, font.z) + 2.1);
+
+  // The photograph under Il Pioniere: seven, and somebody.
+  const hero = seen('Il Pioniere'), look = near('photosmall', near('sight:Il Pioniere', () => hero, 2.5, 12), 0, 6)();
+  {
+    const c = document.createElement('canvas'), q = c.getContext('2d'); c.width = 256; c.height = 128;
+    q.fillStyle = '#b8a888'; q.fillRect(0, 0, 256, 128); q.fillStyle = '#9a8a6c'; q.fillRect(0, 88, 256, 40);
+    for (let i = 0; i < 8; i++) { const x = 20 + i * 31, blur = i === 7; q.globalAlpha = blur ? 0.3 : 1; for (const o of blur ? [-7, -3, 0, 4, 8] : [0]) { q.fillStyle = '#4a3f30'; q.fillRect(x - 6 + o, 52, 12, 34); q.fillStyle = '#e4d6b8'; q.beginPath(); q.arc(x + o + (blur ? 0 : 2), 44, 6, 0, 7); q.fill(); } q.globalAlpha = 1; q.fillStyle = '#efe4c8'; q.font = 'bold 12px Georgia'; q.textAlign = 'center'; q.fillText(i + 1, x, 68); q.strokeStyle = '#2d261c'; for (const s of [-8, 8]) { q.beginPath(); q.arc(x + s, 96, 7, 0, 7); q.stroke(); } }
+    const dx = look.x - hero.x, dz = look.z - hero.z, d = Math.hypot(dx, dz) || 1, g = new THREE.Group(), p = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.46), new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(c) }));
+    p.position.set(0, 1.06, 0.045); p.rotation.x = -0.35; g.add(p, group(k => { box(k, 1.02, 0.56, 0.05, IRON, 0, 1.05, 0, -0.35); rod(k, 0.05, 1, IRON, 0, 0.5, -0.05); }));
+    at(g, hero.x + dx / d * (d - 0.8), hero.z + dz / d * (d - 0.8), Math.atan2(dx, dz));
+  }
+
+  // The scarecrow, in number eight, and then in a wedding suit, with guests.
+  const crow = seen('Lo Spaventapasseri'), dressed = (body, more) => at(group(g => { box(g, 0.6, 0.75, 0.27, body, 0, 1.3, 0); for (const s of [-1, 1]) box(g, 0.52, 0.24, 0.24, body, s * 0.51, 1.5, 0); more(g); }), crow.x, crow.z, crow.a);
+  const eight = dressed(PINK, g => { box(g, 0.24, 0.05, 0.28, CREAM, 0, 1.68, 0); for (const s of [-1, 1]) box(g, 0.05, 0.25, 0.25, CREAM, s * 0.75, 1.5, 0); });
+  { const w = words('8', 0.4, 0.4, '#e58fa6', '#f7efdc'); w.position.set(0, 1.32, -0.14); w.rotation.y = Math.PI; eight.add(w); }
+  const suit = dressed(SUIT, g => { box(g, 0.2, 0.44, 0.02, 0xf6f3ea, 0, 1.44, 0.137); box(g, 0.16, 0.07, 0.03, SUIT, 0, 1.6, 0.15); for (const s of [-1, 1]) { box(g, 0.05, 0.25, 0.25, 0xf6f3ea, s * 0.76, 1.5, 0); box(g, 0.24, 0.5, 0.2, SUIT, s * 0.15, 0.72, 0); } box(g, 0.08, 0.08, 0.04, 0xc8372d, 0.2, 1.5, 0.15, 0, 0, 0.7); });
+  const guests = Array.from({ length: 9 }, (_, i) => { const u = i % 2 ? 1 : -1, r = 2.2 + (i >> 1) * 0.55, a = crow.a, x = crow.x + Math.cos(a) * u * 0.9 + Math.sin(a) * r, z = crow.z - Math.sin(a) * u * 0.9 + Math.cos(a) * r; return at(group(g => { box(g, 0.13, 0.14, 0.28, 0x17181b, 0, 0.17, 0, -0.35); box(g, 0.1, 0.1, 0.1, 0x17181b, 0, 0.3, 0.12); box(g, 0.03, 0.03, 0.08, 0x3a3a3a, 0, 0.29, 0.2); box(g, 0.02, 0.1, 0.02, 0x3a3a3a, 0, 0.05, 0); }), x, z, a + Math.PI); });
+
+  // Lunch: a table by the press with the oil and the salt, chairs, a card; then crumbs. And one laid for eight at the top.
+  const press = near('press', () => ({ x: 0, z: 0 }), 2.5, 12)(), laid = (g, long, places) => {
+    box(g, long, 0.06, 0.95, WOOD, 0, 0.74, 0); box(g, long - 0.3, 0.012, 0.8, 0xf6f3ea, 0, 0.777, 0); for (const x of [-1, 1]) for (const z of [-0.36, 0.36]) box(g, 0.07, 0.74, 0.07, POST, x * (long / 2 - 0.12), 0.37, z);
+    for (let i = 0; i < places; i++) { const x = ((i >> 1) - (places / 2 - 1) / 2) * 0.72, z = i % 2 ? 1 : -1; rod(g, 0.13, 0.015, 0xfbfaf5, x, 0.79, z * 0.27, 0, 0, 14); box(g, 0.4, 0.04, 0.4, 0x8a5f3a, x, 0.44, z * 0.86); box(g, 0.4, 0.45, 0.04, 0x8a5f3a, x, 0.68, z * 1.05); for (const p of [-0.17, 0.17]) for (const q of [-0.17, 0.17]) box(g, 0.035, 0.44, 0.035, 0x8a5f3a, x + p, 0.22, z * 0.86 + q); }
+  };
+  const table = near('lunchtable', () => press, 3, 14)(), lunch = at(group(g => { laid(g, 2.3, 6); rod(g, 0.05, 0.26, 0x4d6b2c, 0, 0.91, 0); rod(g, 0.02, 0.1, CORK, 0, 1.08, 0); box(g, 0.08, 0.06, 0.08, 0xffffff, 0.3, 0.81, 0); }), table.x, table.z, 0.3);
+  const loaf = new THREE.Group(); loaf.add(group(g => { rod(g, 0.15, 0.13, 0xb9772f, -0.45, 0.85, 0, 0, 0, 12); for (const s of [-0.05, 0.05]) box(g, 0.22, 0.012, 0.02, 0xe6c48c, -0.45, 0.92, s); })); lunch.add(loaf);
+  const card = at(new THREE.Group(), press.x + 1.1, press.z - 0.5, press.stand[2] + Math.PI);
+  { const w = words('TORNO SUBITO', 0.7, 0.24, '#f6f1e2', '#2b2622'); w.position.set(0, 1.35, 0.03); card.add(w, group(g => { rod(g, 0.03, 1.25, POST, 0, 0.62, 0); box(g, 0.76, 0.3, 0.03, POST, 0, 1.35, 0.005); })); }
+  const end = rideAt(rideLength()), T = near('toptable', () => end, 4, 18)(), eightLaid = at(group(g => { laid(g, 3.1, 8); for (let i = 0; i < 8; i++) { const x = ((i >> 1) - 1.5) * 0.72, z = i % 2 ? 1 : -1; rod(g, 0.032, 0.05, 0xffffff, x + 0.19, 0.81, z * 0.2, 0, 0, 10); rod(g, 0.026, 0.01, 0x3a2416, x + 0.19, 0.836, z * 0.2, 0, 0, 10); } rod(g, 0.07, 0.2, 0xb9bec4, 0, 0.88, 0, 0, 0, 8); }), T.x, T.z, 0);
+  const sent = at(group(g => box(g, 0.15, 0.006, 0.1, 0xf2e6c4, 0, 0, 0)), T.x + 1.08 + 0.05, T.z + 0.16, 0.2, world.height(T.x, T.z) + 0.8);
+
+  const ride = nonni({ scene, state });
+  return (t, dark, eye) => {
+    wash.visible = !mended('cork') && !stepOf('cork');
+    cork.visible = mended('cork');
+    red.visible = !mended('red') && stepOf('red') < 2;
+    medal.visible = !!state.side?.done?.includes('medal') || (partOf(state, 'ask:medal').step ?? 0) > 1;
+    eight.visible = !mended('eight'); suit.visible = mended('eight');
+    guests.forEach((g, i) => { g.visible = mended('eight'); if (g.visible) g.rotation.x = Math.max(0, Math.sin(t * 1.3 + i * 2.4) - 0.8) * 1.5; });
+    card.visible = !mended('lunch'); loaf.visible = mended('lunch');
+    eightLaid.visible = CHAPTER.orders.every(o => mended(o.id)); sent.visible = eightLaid.visible && !over(state);
+    ride(t, eye);
+  };
+}
+
+const ISLANDS = { highland: lochRing, bridges: oldChainstay, strade: monteCassetta };
 export const createLongway = o => ISLANDS[CHAPTER.map]?.(o) ?? null;
