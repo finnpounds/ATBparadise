@@ -5246,30 +5246,36 @@ if (MAP_ID === 'tutorial') {
     }
     const before = s.caps, tidied = messy.filter(l => R.pickUp(s, l)).length;
     expect(messy.length > 6 && tidied > 3 && s.caps - before === tidied && !R.rubbish(s).length && caps <= before, `rubbish left behind: ${messy.length} pieces, ${tidied} spots tidied`);
-    // Their hours: at every time of day, dry and wet, each is somewhere clear and not on top of another, with something to say; and the small things are where you can get at them.
-    const seen = new Set();
-    s.settings = { daynight: true }; s.year ??= 3;
-    for (const wet of [false, true]) for (const hour of [2, 7, 12, 18.5]) {
-      s.clock = hour; s.weather = { raining: wet }; s.day = { k: hour + (wet ? 100 : 0) };
-      R.tick(s, away); R.tick(s, away);
-      const all = C.moves.map(m => PEOPLE.find(q => q.id === m.who) ?? anglers().find(a => a.name === m.who)), when = `at ${hour}:00${wet ? ' in the rain' : ''}`;
-      for (const [k, m] of C.moves.entries()) {
-        const p = all[k], want = R.placeFor(s, m)?.id ?? 'home', now = s.work.now?.[m.who]?.id ?? 'home', near = all.find((q, i) => i > k && Math.hypot(q.x - p.x, q.z - p.z) < 1.1);
-        expect(want === now && !blocked(p.x, p.z) && surfaceAt(p.x, p.z) !== 'water', `${p.name} can not get to "${want}" ${when}`);
-        expect(!near, `${p.name} stands on ${near?.name} ${when}`);
-        expect(R.remark(s, p) && !R.remark(s, p), `${p.name} has nothing new to say ${when}, or says it twice`);
-        seen.add(m.who + now);
-      }
-    }
-    for (const q of C.small) {
-      const t = R.smalls().find(k => k.id === q.id)?.at, n = t && R.smallAt(s, t.x, t.z);
-      expect(n, `nowhere to ${q.label}`);
-      if (n) for (let i = 0; i < 6; i++) expect(R.doSmall(s, n).every(w => typeof w === 'string' && w), `${q.id} says nothing`);
-    }
+    const kept = await theirHours(R, s, away);
     const riders = ROSTER.map(r => r.name), clash = PEOPLE.slice(here).filter(p => riders.includes(p.name));
     expect(!clash.length, `${clash[0]?.name} is already a rider`);
-    console.log(`First Day: ${orders.length} work orders played through in ${runs.length} orders, ${ends.map(([, e]) => e.caps)} caps at the end; ${asked.join(', ')} moved (${PEOPLE.length - here} new) and what they ask can be done; ${messy.length} bits of rubbish in ${tidied} spots; they keep ${seen.size} places between them by the hour and weather; ${C.small.length} small things to do.`);
+    console.log(`First Day: ${orders.length} work orders played through in ${runs.length} orders, ${ends.map(([, e]) => e.caps)} caps at the end; ${asked.join(', ')} moved (${PEOPLE.length - here} new) and what they ask can be done; ${messy.length} bits of rubbish in ${tidied} spots; they keep ${kept} places between them by the hour and weather; ${C.small.length} small things to do.`);
   }
+}
+
+// Their hours: at every time of day, dry and wet, each is somewhere clear and not on top of another, with something to say; and the small things are where you can get at them.
+async function theirHours(R, s, away) {
+  const { PEOPLE } = await import('./src/people.js'), { anglers } = await import('./src/fishing.js');
+  const seen = new Set(), C = R.CHAPTER;
+  s.settings = { daynight: true }; s.year ??= 3;
+  for (const wet of [false, true]) for (const hour of [2, 7, 12, 18.5]) {
+    s.clock = hour; s.weather = { raining: wet }; s.day = { k: hour + (wet ? 100 : 0) };
+    R.tick(s, away); R.tick(s, away);
+    const all = C.moves.map(m => PEOPLE.find(q => q.id === m.who) ?? anglers().find(a => a.name === m.who)), when = `at ${hour}:00${wet ? ' in the rain' : ''}`;
+    for (const [k, m] of C.moves.entries()) {
+      const p = all[k], want = R.placeFor(s, m)?.id ?? 'home', now = s.work.now?.[m.who]?.id ?? 'home', near = all.find((q, i) => i > k && Math.hypot(q.x - p.x, q.z - p.z) < 1.1);
+      expect(want === now && !blocked(p.x, p.z) && surfaceAt(p.x, p.z) !== 'water', `${p.name} can not get to "${want}" ${when}`);
+      expect(!near, `${p.name} stands on ${near?.name} ${when}`);
+      expect(R.remark(s, p) && !R.remark(s, p), `${p.name} has nothing new to say ${when}, or says it twice`);
+      seen.add(m.who + now);
+    }
+  }
+  for (const q of C.small) {
+    const t = R.smalls().find(k => k.id === q.id)?.at, n = t && R.smallAt(s, t.x, t.z);
+    expect(n, `nowhere to ${q.label}`);
+    if (n) for (let i = 0; i < 6; i++) expect(R.doSmall(s, n).every(w => typeof w === 'string' && w), `${q.id} says nothing`);
+  }
+  return seen.size;
 }
 
 // The story's second chapter, The Tech (thetech.js), on Wrenchberg: it begins only for a game with the first chapter done; whichever open
@@ -5339,12 +5345,13 @@ if (MAP_ID === 'wheelhouse') {
       expect(s.side.done.includes(id), `${m.who}'s side quest (${m.ask.goal}) can not be done`);
       asked.push(p.name);
     }
+    const kept = await theirHours(R, s, away);
     expect(['spanners', 'pipe', 'press', 'grinder', 'welder', 'bender'].every(k => s.trade[k]), `tools at the end: ${Object.keys(s.trade ?? {}).join(', ')}`);
     const people = PEOPLE.slice(here), names = [...ROSTER.map(r => r.name), ...PEOPLE.slice(0, here).map(p => p.name)], clash = people.find((p, i) => names.includes(p.name) || people.some((q, j) => j !== i && q.name === p.name));
     expect(!clash, `${clash?.name} is on the island twice`);
     const dist = people.flatMap((p, i) => people.slice(i + 1).filter(q => Math.hypot(p.x - q.x, p.z - q.z) < 0.9).map(q => `${p.name} and ${q.name}`));
     expect(!dist.length, `standing in each other: ${dist.join(', ')}`);
-    console.log(`The Tech: ${orders.length} work orders played through in ${runs.length} orders, ${ends.map(e => e.caps)} caps; star to star ${ends.map(e => (e.far / 1000).toFixed(1))} km in a straight line; ${asked.join(', ')} moved and what they ask can be done; ${messy.length} bits of rubbish in ${tidied} spots.`);
+    console.log(`The Tech: ${orders.length} work orders played through in ${runs.length} orders, ${ends.map(e => e.caps)} caps; star to star ${ends.map(e => (e.far / 1000).toFixed(1))} km in a straight line; ${asked.join(', ')} moved and what they ask can be done; ${messy.length} bits of rubbish in ${tidied} spots; they keep ${kept} places between them by the hour and weather; ${C.small.length} small things to do.`);
   }
 }
 

@@ -8,7 +8,7 @@ import { bakeFlat } from './partMesh.js';
 import { buildPerson, buildStand } from './itemMesh.js';
 import { STATION } from './venues.js';
 import { CHAPTER, fixed, on, orderBook, partOf, murph, leavings, rubbish, props, smalls } from './repairs.js';
-import { westBench } from './firstday.js';
+import { westBench, DEPOT } from './firstday.js';
 
 const flat = (color, more) => new THREE.MeshLambertMaterial({ color, flatShading: true, ...more });
 const box = (g, w, h, d, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), flat(color)); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = true; g.add(m); return m; };
@@ -83,9 +83,11 @@ const PROPS = {
 };
 // The small things nobody asks for (repairs.js smalls) that want something to stand there: `yaw` is the way they face.
 const SMALLS = {
+  button: g => { rod(g, 0.045, 1.25, IRON, 0, 0.62, 0); box(g, 0.16, 0.24, 0.1, 0xe0c040, 0, 1.12, 0.05); rod(g, 0.035, 0.03, 0xb8442f, 0, 1.08, 0.11, Math.PI / 2, 0, 10); },
   bell: g => { box(g, 0.5, 0.12, 0.5, 0xa9a596, 0, 0.06, 0); for (const s of [-1, 1]) rod(g, 0.045, 1.5, CREAM, s * 0.26, 0.85, 0); box(g, 0.68, 0.08, 0.12, CREAM, 0, 1.62, 0); box(g, 0.8, 0.05, 0.34, GREEN, 0, 1.7, 0);
     rod(g, 0.05, 0.1, 0xb98a2e, 0, 1.5, 0); rod(g, 0.12, 0.16, 0xc99a38, 0, 1.38, 0, 0, 0, 12); rod(g, 0.17, 0.06, 0xc99a38, 0, 1.27, 0, 0, 0, 12); rod(g, 0.009, 0.42, 0xd8cba6, 0, 1.06, 0, 0, 0, 5); },
   board: g => { for (const s of [-1, 1]) rod(g, 0.035, 1.9, IRON, s * 0.55, 0.95, 0); box(g, 1.3, 0.62, 0.08, 0x1d2422, 0, 1.6, 0); box(g, 1.38, 0.06, 0.16, GREEN, 0, 1.94, 0); for (let i = 0; i < 3; i++) box(g, 1.14, 0.13, 0.02, 0x2f3936, 0, 1.78 - i * 0.18, 0.05); },
+  depot: g => { box(g, 0.62, 0.42, 0.42, WOOD, 0, 0.21, 0); box(g, 0.54, 0.02, 0.34, 0x4a3826, 0, 0.415, 0); for (const y of [0.1, 0.32]) box(g, 0.64, 0.1, 0.44, 0xa07b4c, 0, y, 0); for (const s of [-1, 1]) rod(g, 0.03, 1.35, POST, s * 0.36, 0.67, -0.25); box(g, 1.02, 0.3, 0.04, WOOD, 0, 1.24, -0.2, 0, 0, 0.03); },
   scope: g => { rod(g, 0.05, 1.15, IRON, 0, 0.57, 0); rod(g, 0.13, 0.06, IRON, 0, 0.03, 0, 0, 0, 10); rod(g, 0.085, 0.62, GREEN, 0, 1.26, 0.04, Math.PI / 2 - 0.08, 0, 12); rod(g, 0.1, 0.05, 0xb98a2e, 0, 1.24, 0.36, Math.PI / 2 - 0.08, 0, 12); rod(g, 0.04, 0.12, IRON, 0, 1.28, -0.32, Math.PI / 2 - 0.08, 0, 8); },
 };
 // Murph's recumbent: a long low bike with a whip aerial and a milk crate of photocopies, on its stand.
@@ -114,7 +116,7 @@ export function createRepairMesh({ scene, state, litterMesh }) {
   const door = (g, x, z, ry) => { const d = new THREE.Group(); for (let i = 0; i < 5; i++) box(d, 0.2, 2.05, 0.05, i % 2 ? 0x3f7358 : 0x376650, -0.4 + i * 0.205, 1.06, 0); for (const y of [0.4, 1.7]) box(d, 1.02, 0.12, 0.03, 0x2b503f, 0, y, 0.04); box(d, 0.05, 0.12, 0.08, 0xc9a24a, 0.4, 1.05, 0.05); d.position.set(x, 0, z); d.rotation.y = ry; g.add(d); };
   const frame = g => { for (const s of [-1, 1]) box(g, 0.12, 2.25, 0.14, CREAM, s * 0.6, 1.12, 0); box(g, 1.32, 0.14, 0.14, CREAM, 0, 2.2, 0); };
   const shed = R.shed && two(R.shed, group(frame, g => { door(g, 0, 0.05, 0); box(g, 1.5, 0.16, 0.03, WOOD, 0, 1.35, 0.13, 0, 0, 0.16); box(g, 1.5, 0.16, 0.03, WOOD, 0, 0.7, 0.13, 0, 0, -0.12); }), group(frame, g => { box(g, 1.05, 2.1, 0.04, 0x241d17, 0, 1.06, 0); door(g, -1.05, 0.12, 0.12); }));
-  if (R.shed) { const w = words('Island Transit Authority', 1.7, 0.26); w.position.set(R.shed.x + Math.sin(R.shed.yaw) * 0.09, world.height(R.shed.x, R.shed.z) + 2.48, R.shed.z + Math.cos(R.shed.yaw) * 0.09); w.rotation.y = R.shed.yaw; scene.add(w); }
+  if (R.shed) { const w = words(DEPOT.shed, 1.7, 0.26); w.position.set(R.shed.x + Math.sin(R.shed.yaw) * 0.09, world.height(R.shed.x, R.shed.z) + 2.48, R.shed.z + Math.cos(R.shed.yaw) * 0.09); w.rotation.y = R.shed.yaw; scene.add(w); }
 
   // The order wall: a board beside the door with a card an order, each stamped green once it is done.
   const wall = R.shed && put(R.shed, group(g => { box(g, 1.5, 0.84, 0.03, 0xa87b4f, 2.35, 1.56, 0.06); }, g => { for (let i = 0; i < 8; i++) box(g, 0.27, 0.32, 0.01, 0xf6f1e2, 1.83 + (i % 4) * 0.345, 1.75 - (i >> 2) * 0.385, 0.082, 0, 0, (i * 7 % 5 - 2) * 0.03); }));
@@ -166,6 +168,7 @@ export function createRepairMesh({ scene, state, litterMesh }) {
   for (const q of smalls()) if (q.prop) {
     const g = put({ ...q.at, yaw: q.at.yaw + (q.prop === 'board' ? Math.PI : 0) }, group(SMALLS[q.prop]));
     if (q.prop === 'board') { const w = words('SOON', 0.7, 0.16, '#f2c531', '#1d2422'); w.position.set(0, 1.78, 0.062); g.add(w); }
+    if (q.sign) { const w = words(q.sign, 0.94, 0.22, '#f0e6cc', '#8c3b2e'); w.position.set(0, 1.24, -0.175); w.rotation.z = 0.03; g.add(w); }
     world.addSolid(q.at.x, q.at.z, Math.cos(g.rotation.y), Math.sin(g.rotation.y), q.prop === 'board' ? 0.6 : 0.2, 0.1);
   }
 

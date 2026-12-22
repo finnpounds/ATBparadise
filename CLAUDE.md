@@ -2531,6 +2531,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   They go once you've ridden 350 m or slept, never while you'd see it, and nobody tells you: you come by, they're there, and talking opens a side quest. 700 m on, there is rubbish; a spot tidied pays a cap. The older story's steps are side quests here.
   The 4:10, a dark train with one lit window, goes by once, the first dusk after the lamps (or when the signal is mended). No coach waits at the platform until the signal is green. One yellow glove (Wren's) lies on the bench that looks west; nobody mentions it.
   Tone: nobody nags, nothing has a deadline, no creatures or spirits, no thank-you cards. The crowd rider called Wren is Wyn now (same id). check.mjs plays the chapter in eight orders. Pace, pay and words not felt by Finn.
+  Their own hours (`HOURS`): seven people in twenty places by the sun's hour (`sunHour`) and the rain, once what they asked is done; moved only while you are over 60 m from both places; one new line a day each (`remark`).
+  Small things nobody asks for (`SMALL`, on foot, no pay, no list, nothing says they are there): the harbour bell, the departures board, a telescope, skipping stones, the phone ringing, Dot's crossword and four depots. Another chapter can have `hours` and `small` too.
+  Names: the island is `MAPS.tutorial.name` (Finn's: Little Ringham) through `TOWN`, the depots `DEPOT`, both in firstday.js. The town is called "the starting area" by everyone and is proud of it (Finn: "it's pretty nice here. I like a simple life"); every little store is some sort of Depot, his joke, never explained in the game. "Loose Screw Depot" is not settled.
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
   report numbers, and say what you could not feel or hear.
 

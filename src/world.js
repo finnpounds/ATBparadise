@@ -358,11 +358,11 @@ export const many = n => Math.max(1, Math.round(n * SNUG));
 export const DOMINO_SPOTS = PLACES.dominoes || [], COURSE_SPOTS = PLACES.courses || [];
 export const LAMPS = PLACES.lamps || [];            // pairs of street lamps, [x, z, x2, z2] (townMesh.js draws them; looks only)
 export const STATION_SPOT = PLACES.station || null;   // a map's own train stop ({ name, x, z, facing, depot }); without one venues.js finds a place
-export const REPAIRS = PLACES.repairs || null;       // what a chapter of the story mends here (repairs.js): { shed, stand, lamps, signs, planks, phone, signal }, each { x, z, yaw, at: where you stand to it }
-export const LOW_LIFTS = !!PLACES.lowLifts;        // a map whose lifts are short ones, for getting about (Wrenchberg)
+export const LOW_LIFTS = !!PLACES.lowLifts;        // a map whose lifts are short ones, for getting about (Wheelhouse Island)
 export const LIFTS = PLACES.lifts || [];             // chairlifts: { name, from: [x, z], to: [x, z], kind? ('gondola') }, ridden from the bottom
 export const BOTHIES = PLACES.bothies || [];        // bothies (Highland Isle): { n, x, z (by the door), door, face, say, house }, slept in (activities.js)
 export const GOLF_NEAR = PLACES.golfNear || null;      // where a map wants its mini golf looked for first
+export const REPAIRS = PLACES.repairs || null;       // things the story has you put right (Starling Island), where each stands: { shed, stand, lamps, signs, planks, phone, signal }, each { x, z, yaw, at: [x, z] (where you stand to do it) }
 export const INN_NEAR = PLACES.innNear || null;      // where the town's inn is looked for (motels.js), if not round the shops
 export const HARBOUR = PLACES.harbour || null;       // what is tied up and stands about there (harbourMesh.js)
 export const QUAYS = PLACES.quays || [], QUAY_Y = PLACES.quayY;   // harbour walls, [x0, z0, x1, z1] along their tops, and how high those are: a kerb and a rail nothing rides off (main.js draws them)

@@ -9,7 +9,7 @@
 // and always has one true thing in it: here, that she and the water both came from somewhere else.
 // Where things are is worked out when asked, not on load: lifts and stations are still being laid when this file is read.
 import * as world from './world.js';
-import { MAP_ID } from './maps.js';
+import { MAP_ID, MAPS } from './maps.js';
 import { PEOPLE } from './people.js';
 import { STATION } from './venues.js';
 import { addWeed } from './snacks.js';
@@ -50,7 +50,7 @@ const SHOP = once('shop', () => { const q = PLACES.hardware; return q ? by(q.at[
 const WORKS = part('ironworks', 'hammer', () => by(-330, -188, 0, 14)), WORKS_BACK = part('ironworks', 'bellows', () => by(-343, -205, 0, 12)), BREWERY = spot(-425, -93, 0, 12), FARM = spot(-486, 250, 0, 12);
 const SPRING = spot(-405, -142, 0, 18), MILL = part('river-mill', 'gear', () => by(-315, -131, 4, 12)), PUMP = part('weed-farm', 'pump', () => by(-514, 262, 0, 12)), BAR = spot(-334, 74, 0, 10);
 const LAMP = part('lighthouse', 'lamp', () => by(768, 120, 4, 14)), ROCKS = spot(722, 99, 4, 16), KIOSK = spot(-153.5, -242.9, 2, 10), LANTERN_HUT = spot(47, 463, 2, 10);
-const STORE = 'Loose Screw Depot', FIRST = 'Little Ringham';   // Wendell's hardware store (a working name), and what the starting island is called
+const STORE = 'Loose Screw Depot', FIRST = 'Little Ringham', BIG = MAPS.fourwinds.name;   // Wendell's hardware store (a working name), and what the starting island is called
 const WENDELL = { name: 'Wendell', where: () => SHOP() };
 const order = steps(WENDELL);
 const wen = 'Wendell';
@@ -222,7 +222,63 @@ const MOVES = !HERE ? [] : [
       steps: [{ where: ROCKS, r: 7, label: 'pick up the sardines', prop: 'tin' }, back('bram', 'give Bram the sardines', `That's two for the cat, one for me, one for you, and one to throw to the gull, so it stays honest. Wave at that boat. Go on. There. It's waving back.`)] } },
 ];
 
+// ---- Their hours ----
+// As firstday.js says: where each is once settled, by the sun's hour and the rain. Mostly they go and see each other, on what you mended.
+const day = h => h >= 9 && h < 16.5, evening = h => h >= 16.5 && h < 23, wet = (h, rain) => rain;
+// Somewhere clear r0 m or more from a place, or from where whoever a repair let go (`order`) now is.
+let spots = 0;
+const close = (f, r0, r1 = r0 + 9) => { const k = `hours${spots++}`; return s => { const q = f(s); return q ? near(k, () => Array.isArray(q) ? { x: q[0], z: q[1] } : q, r0, r1)().stand : null; }; };
+const visit = (order, r0) => close(s => s.work.came?.[order], r0);
+const HOURS = {
+  maud: { home: [`First barrel's gone. Second barrel's going. Third barrel thinks it's safe.`, `Windy tomorrow, they say. I've put out more glasses.`],
+    places: [{ id: 'posy', needs: 'meadow', when: day, spot: visit('meadow', 2.4), say: [`I came up to see about one peach. That was this morning.`, `You can see the brewery from here. I've waved at it. It's steaming, it can't wave.`] }] },
+  greta: { home: [`They're gone by one. Then I sweep up, and I eat the sweepings.`, `The bookshop came down for its own loaf today. It's a start.`],
+    places: [
+      { id: 'mill', when: h => h >= 13 && h < 16.5, spot: close(() => MILL(), 5), say: [`I come up after lunch and watch it go round. I know how it works. That isn't why.`, `Somebody's tied the spoon back on. Loosely. I've left it, it looks right.`] },
+      { id: 'anselm', needs: 'summit', when: evening, spot: visit('summit', 2.4), say: [`I bring the bread, he's got the tea. Neither of us has said it's a habit.`] }] },
+  tomo: { home: [`Forty-one teeth, Ferris made. I counted. I counted again, for pleasure.`, `I measured the door. The door is not straight. I like the door more now.`],
+    places: [{ id: 'oona', needs: 'north', when: evening, spot: visit('north', 2.6), say: [`She rode the prototype. She said, “Again.” That's the whole review.`, `It's still at the bottom. But it's at the bottom faster.`] }] },
+  sunny: { home: [`Eleven ducks. I thought it was ten, but one of them's shy.`, `I was going to do something today, and then it was this.`],
+    places: [{ id: 'tea', when: wet, spot: close(() => spot(-397, 34, 0, 10)(), 2.4), say: [`Rain's here, so I've got the day off. It does it better than me.`] }] },
+  edie: { home: [`He's brought the good cups. He carried them on his lap the whole way over.`, `I've thought about it. I'm going to say yes. Don't tell him, I want to finish the sandwich.`],
+    places: [
+      { id: 'cafe', when: wet, spot: close(() => spot(-343, 21, 0, 12)(), 2.4), say: [`We've got the picnic out in here. They don't mind. We gave them a scotch egg.`] },
+      { id: 'lanterns', needs: 'lantern', when: evening, spot: visit('lantern', 3.4), say: [`We came up to see one lantern. Frank's counted the rest, just in case.`] }] },
+  posy: { home: [`I asked it for six and it dropped seven. You can't argue with it.`],
+    places: [{ id: 'bar', needs: 'spring', when: evening, spot: visit('spring', 2.4), say: [`That's my tree in that glass. I've told everybody. I've told some of them twice.`, `It was nearly awful, she says. It was that close. That's how you know it's good.`] }] },
+  oona: { home: [`Same time twice. To the tenth. I'm quite upset.`, `I went down slowly today to see what I'd been missing. There's a bench.`],
+    places: [{ id: 'hut', when: wet, spot: close(() => spot(76, -408, 2, 10)(), 4), say: [`Wet times don't count. I'm writing them down separately so they can not count together.`] }] },
+  ambrose: { home: [`Nine tonight. There were eight when I started, and I only brought seven.`, `Somebody rode down with one on their handlebars. It stayed lit. I didn't know they'd do that.`],
+    places: [{ id: 'works', when: day, spot: close(() => spot(-469, 35, 0, 8)(), 2.4), say: [`You wait an hour for the glue. That's not a problem with the glue.`, `This one's got a bicycle on. It's only got one wheel, the paper ran out. It'll be fine, it's going downhill.`] }] },
+  fitz: { home: [`The league's up to two teams. The other one's also me, but with my left hand.`, `The owl's got a hole in one. It wasn't even its throw. We've allowed it.`],
+    places: [{ id: 'bar', needs: 'spring', when: evening, spot: visit('spring', 4.6), say: [`League meeting. We're waiting for one member. It's me, I went back for my chalk.`] }] },
+  kip: { home: [`We built a berm so good somebody went round it twice. There's no way round it twice. They found one.`, `Rain tonight, I hope. Best thing for dirt. Best thing for a crew, too, they go home.`],
+    places: [{ id: 'bar', needs: 'spring', when: (h, rain) => rain || evening(h), spot: visit('spring', 6.4), say: [`Tools down. We've agreed not to talk about dirt. It's been very quiet.`, `Maud says we're to take our boots off. It's a yard. We've taken them off.`] }] },
+  anselm: { home: [`Storm coming Thursday. I'm looking forward to it. I'll be in the right place, for once.`, `Three people up for tea today and nobody was out of breath. Lovely. I'd got tired of waiting for them to be able to talk.`],
+    places: [{ id: 'bram', needs: 'light', when: h => h >= 23 || h < 5, spot: visit('light', 2.4), say: [`I looked at that light from my window, and it looked at me, and I thought, well, one of us should go round. The kettle's off. I checked. I checked twice.`] }] },
+  bram: { home: [`Four boats. One of them went round again.`, `The cat's had both my cups. It doesn't drink tea. It just likes there to be two.`],
+    places: [{ id: 'rocks', when: day, spot: close(() => ROCKS(), 2), say: [`There's nothing to do in the day. You turn it off, and then you've got all this.`, `People ask is it lonely. There's a cat, a gull and eight lifts. I've had to start shutting the door.`] }] },
+};
+
+// ---- Small things nobody asks for ---- (on foot, no reward, no list: firstday.js says how they are written)
+const pick = (list, n) => list[n % list.length], stand = f => () => { const q = f(); return q && { x: q.x, z: q.z, yaw: q.stand?.[2] ?? 0 }; };
+const SMALL = !HERE ? [] : [
+  { id: 'echo', label: 'shout across the lake', r: 3, where: stand(near('echo', () => foot('Lake Gondola')(), 9, 26)),
+    say: n => ['It comes back', pick([`“Hello?” “Hello.”`, `“Hello?” It's the same voice, but it sounds more pleased about it.`, `You wait. Nothing. You're nearly back on the bike. “Hello?”`, `“Is it soup?” You didn't say that.`, `“Good morning!” “Afternoon,” it says.`], n)] },
+  { id: 'cup', label: 'have the cup of tea', r: 3, daily: true, ok: (s, fixed) => fixed('spring'), where: stand(near('cup', () => SPRING(), 4.5, 16)),
+    say: n => ['The pump room', pick([`It's hot. You drink it, and wash the cup, and put it back upside down on the cloth.`, `The cup's been turned to face the other way. The tea's just as you like it. You never said.`, `There are two cups today. You use the one that's yours.`, `There's a biscuit. It has a bite out of it, very neat. You leave the rest.`], n)] },
+  { id: 'stork', label: 'look up at the stork', r: 3, ok: (s, fixed) => fixed('works'), where: stand(near('stork', () => WORKS(), 5, 16)),
+    say: n => ['The stork', pick([`It looks at your wheels. It looks at its own. It seems satisfied.`, `It has added a bottle cage.`, `It's truing the nest. A quarter turn, then it stands back.`, `It isn't in. There's a spoke key on the rim, where it can find it.`], n)] },
+  { id: 'button', prop: 'button', label: 'press the button', r: 2.2, where: stand(spot(-318, 44, 0, 12)),
+    say: n => ['WAIT', pick([`So you do. It's quite nice.`, `So you do. Somebody comes and waits with you. After a bit they say, “Well,” and go.`, `A light comes on over the road, green, with a little bicycle in it. There's nobody about. You nod to it.`, `So you do. What were you going to do next? It'll come back to you.`], n)] },
+  { id: 'record', label: 'listen to what’s on', r: 2.6, daily: true, where: stand(spot(-382, 34, 1.5, 10)),
+    say: n => ['Slow Roll Records', pick([`It's a recording of a freewheel. Side two is the same freewheel, going home.`, `It's rain on a tin roof, with a bass player. “Which is which?” you ask. They look at you with real respect.`, `Nothing's on. Everyone's listening to it. You stay for the end.`, `It's a slow one about a train. It says when it goes, and not where.`], n)] },
+  { id: 'wave', label: 'wave at the boat', r: 3.5, ok: (s, fixed) => fixed('light'), where: stand(near('wave', () => ROCKS(), 5, 18)),
+    say: n => ['Out on the water', pick([`Somebody waves back. Then they go and fetch somebody else to wave too.`, `A long blast on a horn, and a short one after it, like an afterthought.`, `They hold up a kettle.`, `It wasn't waving. It was washing. You wave at the washing.`], n)] },
+];
+
 export const THE_TECH = {
+  hours: HOURS, small: SMALL,
   map: 'wheelhouse', n: 2, name: 'The Tech', who: wen, orders: ORDERS, moves: MOVES, cast: CAST,
   lifts: { 'Lake Gondola': 'gondola', 'North Gondola': 'north', 'Meadow Chair': 'meadow', 'Maple Chair': 'maple', 'Lantern Chair': 'lantern', 'West Chair': 'sides', 'East Chair': 'sides', 'Summit Chair': 'summit' },
   letter: { who: 'A letter', chapter: '', goal: 'Island Transit Authority, Wrenchberg office', text: `“Dear Tech.” You were a trainee when you got on the train. “Everything here goes up, or round, or both. At the moment it does neither. Ask at ${STORE}. Take your time, it's a nice town.” It isn't signed.` },
@@ -233,8 +289,8 @@ export const THE_TECH = {
     { id: 'wendell', who: wen, chapter: 'The way on', goal: 'Back to Wendell on Main Street', where: () => SHOP(), near: () => SHOP(), pay: 10,
       say: `I saw it from the shop. Went right across the ceiling. I've not looked at that ceiling in years. Come by when you're passing. There's a letter, and a paint job, if you want one.`,
       then: (s, ev) => { s.chapter = 3; ev.push({ kind: 'say', who: wen, chapter: '', goal: 'The Clock', text: `“Dear Tech. There is a clock on the big island, at Hollis. It has been ten past four there for some time. No rush.” That's you, then. They all go, the good ones. No, it's all right. The lifts are running. I'm going to go up one.` }); } },
-    ...(STATION ? [{ id: 'onward', who: wen, goal: `The train to Four Winds, at ${STATION.name}`, where: () => STATION, near: () => STATION, reach: 7,
-      say: `The big island's Four Winds. It's got the lot: mountains, desert, a square with a clock in it. The train goes when you do. If you've left anything on the board here, it'll keep. It's kept this long.` }] : [])],
+    ...(STATION ? [{ id: 'onward', who: wen, goal: `The train to ${BIG}, at ${STATION.name}`, where: () => STATION, near: () => STATION, reach: 7,
+      say: `The big island. ${BIG}, they call it. It's got the lot: mountains, desert, a square with a clock in it. The train goes when you do. If you've left anything on the board here, it'll keep. It's kept this long.` }] : [])],
   last: { who: wen, chapter: 'The board is empty', goal: 'Everything in Wrenchberg goes round', say: `That's the board. I've turned it over. It's got a picture on the back, a boat. I never knew that. Well. Go for a ride.` },
   // The machines (machines.js) each order has stopped, besides its lifts.
   machines: { 'river-mill': 'mill', brewery: 'spring', ironworks: 'works', 'weed-farm': 'farm', lighthouse: 'light' },
