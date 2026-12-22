@@ -224,7 +224,6 @@ export const ISLAND_FILLS = {
   },
   // Wrenchberg's depots, and rolls on its long quiet trails.
   wheelhouse: {
-    skinnies: [],
     jumps: [
       [101.4, -347.1, 4.633, 7, 0.42, "roll", 1.5],
       [122.2, -349.2, 4.867, 7, 0.42, "roll", 1.5],
