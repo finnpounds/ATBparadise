@@ -3848,7 +3848,7 @@ export function createActivities({ dares, riderLook, scene, camera, bike, state,
   }
 
   // A counter on Main Street (mainstreet.js): one list, bought from until you back out of it.
-  function openCounter(d, sel = 0) {
+  function openStreetShop(d, sel = 0) {
     if (!isOpen(d)) { toast(`${d.sign}: shut. ${d.shop.machine === 'brewery' ? 'The tanks have stopped, and so has the beer.' : 'The pump has stopped, and the plants are thirsty.'}`, 4); return; }
     const items = d.shop.stock(state);
     openMenu(`${d.sign} · ${state.caps} caps<div style="font-size:14px;font-weight:400;opacity:.8">${d.shop.say}</div>`, items.map((o, i) => ({ label: `${o.name} · ${o.price} cap${o.price === 1 ? '' : 's'}`, note: o.note, go: () => {
@@ -3860,7 +3860,7 @@ export function createActivities({ dares, riderLook, scene, camera, bike, state,
         if (o.chart) chart?.();
         sound.pickup?.(); toast(o.part ? `Bought: ${o.name}. In My parts.` : o.note === 'Hop up, two minutes' ? 'Very nice.' : `Bought: ${o.name}.`, 2); save();
       }
-      openCounter(d, i);
+      openStreetShop(d, i);
     } })), { sel: Math.max(0, Math.min(sel, items.length - 1)), back: afoot ? 'Back outside' : 'Back on the bike' });
   }
 
@@ -5010,7 +5010,7 @@ export function createActivities({ dares, riderLook, scene, camera, bike, state,
   // Walked up to on foot, the game starts where it is and ends with you on foot; the biathlon is ridden, so it brings the bike.
   function venueAt(P) {
     const shop = doorAt(P.x, P.z);
-    if (shop) return { name: shop.sign, say: isOpen(shop) ? 'opens the counter' : 'reads the note on the door', go: () => openCounter(shop) };
+    if (shop) return { name: shop.sign, say: isOpen(shop) ? 'opens the counter' : 'reads the note on the door', go: () => openStreetShop(shop) };
     const here = teeHere(P);
     if (here) {
       const [c, t] = here;
