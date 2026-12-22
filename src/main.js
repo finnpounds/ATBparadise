@@ -457,9 +457,14 @@ state.year = heldYear() ?? state.year ?? 7.5;
 let year = seasonAt(state.year, CLIMATE), lookKey = Math.round(state.year * 4) / 4, look = seasonAt(lookKey, CLIMATE);   // as this island has it (climate.js)
 window.setMonth = t => { state.year = t; };   // for poking at from the browser console (months from 1 March)
 let farLand = null;   // the whole island seen from afar (farland.js), once the trees are made
-const waterSheets = [], seasonals = [];   // the ponds' surfaces; things to redraw when the look changes (fn(look))
+const waterSheets = [], seasonals = [];   // the ponds' surfaces; things to redraw when the look changes (fn(look), or a generator that does it a piece at a time)
 setLying(look.snow > 0.3);
 world.setFrozen(look.frozen);   // with the look, so the ponds freeze as the ground is redrawn at the ice's level
+// The month turns over in half a minute of the night, maybe with you riding: the redrawing is spread over frames, REDRAW ms in each,
+// so none of them waits for the whole island's trees. The first thing in `seasonals` (the ground's colours) is done at once.
+const REDRAW = 3;
+let redraw = null, mapSeason = null, mapOld = false;   // the maps are painted once the night's change is done, not at every step of it
+function* redrawing(L) { for (const f of seasonals) { const more = f(L); if (more?.next) yield* more; yield; } }
 let monthFrom = null, monthNews = null;   // the time of year tonight's change began from; what the morning has to say of it
 function seasonNow(dt) {
   const held = heldYear();
@@ -468,7 +473,7 @@ function seasonNow(dt) {
     if (held != null) { state.year = held; state.yearTo = monthFrom = null; }
     else if (turned) { monthNews = monthSays(from, state.year); monthFrom = null; }
     else monthFrom = state.yearTo == null ? null : from;
-  } else state.year = held ?? (state.year + dt / (monthMinutes(state.settings) * 60)) % 12;
+  } else { state.yearTo = monthFrom = null; state.year = held ?? (state.year + dt / (monthMinutes(state.settings) * 60)) % 12; }
   year = seasonAt(state.year, CLIMATE);
   const key = Math.round(state.year * 4) / 4;
   if (key !== lookKey) {
@@ -477,8 +482,10 @@ function seasonNow(dt) {
     lookKey = key; look = seasonAt(key, CLIMATE);
     world.setFrozen(look.frozen); setLying(look.snow > 0.3);
     for (const w of waterSheets) w.visible = !look.frozen;
-    for (const f of seasonals) f(look);
-  }
+    redraw = redrawing(look); redraw.next(); mapOld = true;
+  } else if (redraw) {
+    for (const t = performance.now(); redraw && performance.now() - t < REDRAW;) if (redraw.next().done) redraw = null;
+  } else if (mapOld && state.yearTo == null) { mapOld = false; mapSeason?.(); }
 }
 
 const flat = color => new THREE.MeshLambertMaterial({ color, flatShading: true });
@@ -794,7 +801,7 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
   const lift = new THREE.Matrix4(), shrink = new THREE.Matrix4(), drop = new THREE.Matrix4(), mat = new THREE.Matrix4();
   const clamp01 = v => Math.max(0, Math.min(1, v));
   // Colours (and, for broadleaf trees, how much crown there is) for a time of year.
-  const dress = L => {
+  const dress = function* (L) {
     for (const { kind, list, base, crowns, branches, bios } of sets) {
       list.forEach(([x, z], i) => {
         const k = at(autumn, x, z), late = speckle(z * 0.7, x * 1.3), bio = bios[i];   // late: when this tree turns and drops, against the rest
@@ -831,15 +838,16 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
       crowns.instanceColor.needsUpdate = true;
       crowns.computeBoundingSphere();
       if (branches) { branches.visible = L.leaves < 0.97; branches.layers[L.leaves < 0.5 ? 'enable' : 'disable'](MIRROR); branches.computeBoundingSphere(); }
+      yield;
     }
   };
-  dress(look);
+  for (const _ of dress(look));
   nearTrees = createNearTrees(scene, sets);
   scene.onBeforeRender = (r, s, cam) => { if (cam === camera) nearTrees.frame(camera); };   // as it is drawn, wherever the camera has been put
-  seasonals.push(look => { dress(look); nearTrees.refresh(); });
+  seasonals.push(function* (look) { yield* dress(look); nearTrees.refresh(); });
   farLand = createFarLand(scene, { sets, landTint, water: skyThings.water, ice: palette.ice.clone().lerp(SNOW, 0.12) });
   farLand.mesh.layers.enable(MIRROR);   // mountains in a lake (looks.js)
-  farLand.dress(look);
+  for (const _ of farLand.dress(look));
   seasonals.push(farLand.dress);
   // Felling (Finn, 2026-12-21: "an axe where you could like get down a tree"): the standing tree's instances are scaled away (its
   // crown's base too, so the seasons keep it gone), and a copy of it, crown coloured as it was, goes over away from you, slowly
@@ -2204,7 +2212,7 @@ const minimap = createMinimap(), bigmap = createBigMap(minimap.map, mapClick, ()
     return c.getHex();
   }, c.copy(WOODS).lerp(BARE_WOODS, 1 - L.leaves).lerp(SNOW, 0.35 * L.snow).getHex());
   if (look.snow || look.frozen || look.turn < 1 || Math.abs(lookKey - 7.5) > 0.01) mapLook(look);
-  seasonals.push(mapLook);
+  mapSeason = () => mapLook(look);
 }
 setWaypoint(state.waypoint);
 const sound = createSound();
