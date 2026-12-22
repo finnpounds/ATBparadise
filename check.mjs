@@ -5401,13 +5401,18 @@ if (world.LIFTS.length) {
   console.log(`Story loot: ${seen.join(' | ')}; ${Object.values(O).slice(0, 3).reduce((n, o) => n * Object.keys(o).length, 1)} shapes of home-bent bars go on.`);
 }
 
-// Cable housing, on every bike there is a rig for and every frame with each kind of brake it takes: no sharp bend, and nothing run
-// through a tube. The bike is really built, so three.js and a canvas that draws nothing stand in for the browser. Same on every map.
-if (!process.env.MAP) {
+// For checks that build what the game draws: three.js for node, and a canvas that draws nothing in place of the browser's.
+async function drawn() {
   const { registerHooks } = await import('node:module');
   registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: new URL('./vendor/three.module.js', import.meta.url).href, shortCircuit: true } : next(s, c) });
   const pen = new Proxy({}, { get: (t, k) => k in t ? t[k] : k === 'measureText' ? () => ({ width: 100 }) : () => new Proxy({}, { get: () => () => {} }), set: (t, k, x) => (t[k] = x, true) });
   globalThis.document = { createElement: () => ({ width: 1, height: 1, getContext: () => pen }) };
+}
+
+// Cable housing, on every bike there is a rig for and every frame with each kind of brake it takes: no sharp bend, and nothing run
+// through a tube. The bike is really built, so three.js and a canvas that draws nothing stand in for the browser. Same on every map.
+if (!process.env.MAP) {
+  await drawn();
   const { buildBike, fuse } = await import('./src/bikeMesh.js'), { still } = await import('./src/partMesh.js'), { Line3, Vector3 } = await import('./vendor/three.module.js');
   const rigs = Object.entries(PRESETS), brake = type => PARTS.brakes.find(b => b.type === type).id;
   for (const f of PARTS.frame) for (const type of f.mounts === 'disc' ? ['disc'] : f.mounts === 'both' ? ['canti', 'disc'] : ['canti']) rigs.push([`${f.id} (${type})`, normalise({ ...STOCK, frame: f.id, brakes: brake(type) })]);
@@ -5963,16 +5968,21 @@ if ((await import('./src/repairs.js')).CHAPTER?.n === 4) {
 }
 
 // The story's cutscenes (Finn, 2026-12-22: "make little cutscenes for it"): each played with nothing drawn. The camera is never in the ground or
-// a wall and sees what it looks at, people walk on dry land, and none goes on too long. Every work order but the lift's plays one when it is done.
+// a wall and sees what it looks at, people walk on dry land, and none goes on too long. The mended things are built and moved all along, as a scene turns them, so one that throws is caught. Every work order but the lift's plays one when it is done.
 if (world.REPAIRS || ['wheelhouse', 'fourwinds'].includes(MAP_ID)) {
   const first = !!world.REPAIRS, { SCENES, playable, clear, LANDING } = await import('./src/scenes.js'), { FIRST_DAY } = await import('./src/firstday.js'), long = [];
   if (first) for (const o of FIRST_DAY.orders.filter(o => !o.extra)) expect(SCENES[o.id], `"${o.name}" has no cutscene`);
+  await drawn();
+  const { createRepairMesh } = await import('./src/repairMesh.js'), { Group } = await import('./vendor/three.module.js'), game = (await import('./src/saves.js')).loadSaves({ getItem: () => null }, MAP_ID);
+  game.build ??= normalise(STOCK); game.owned ??= {};
+  game.work = { on: true, met: true, done: [], part: {}, said: null, end: 0 };
+  const mended = createRepairMesh({ scene: new Group(), state: game, litterMesh: () => new Group() }), { show } = mended;
   for (const [id, scene] of Object.entries(SCENES).filter(([id]) => playable(id))) {
     let wet = 0, you = null;
     const land = (x, z) => { if (surfaceAt(x, z) === 'water' && !world.CROSSINGS.some(c => Math.hypot(c.x - x, c.z - z) < 40)) wet++; }, nothing = () => {};
     const someone = () => ({ along(path, d) { const [x, z] = path.at(d); land(x, z); }, stand: (x, z) => land(x, z), hide: nothing, act: nothing });
     const thing = () => ({ at: nothing, rock: nothing, ramp: nothing, pull: nothing, lift: nothing, sweep: nothing, walk: nothing });
-    const def = scene({ show: {}, done: 1, here: world.SPAWN, sound: nothing, you: q => { you = q; }, train: nothing, ghost: nothing, draw: nothing, rail: nothing, person: someone, prop: thing }), sum = def?.shots.reduce((a, q) => a + q.s, 0);
+    const def = scene({ show, done: 1, here: world.SPAWN, sound: nothing, you: q => { you = q; }, train: nothing, ghost: nothing, draw: nothing, rail: nothing, person: someone, prop: thing }), sum = def?.shots.reduce((a, q) => a + q.s, 0);
     expect(def, `the cutscene "${id}" can not be set`);
     if (!def) continue;
     long.push(`${id} ${sum.toFixed(0)}`);
@@ -5981,17 +5991,20 @@ if (world.REPAIRS || ['wheelhouse', 'fourwinds'].includes(MAP_ID)) {
       q.start?.();
       for (let t = 0; t <= q.s; t += 0.1) {
         q.frame?.(t, 0.1);
+        try { mended.frame(t, 0.5, null, { x: q.from[0], y: q.from[1], z: q.from[2] }); } catch (e) { expect(false, `"${id}" shot ${n + 1} throws: ${e.message} (${/src\/[^\s)]+/.exec(e.stack)?.[0]})`); }
         const k = t / q.s, e = k * k * (3 - 2 * k), mix = (a, b = a) => a.map((v, i) => v + (b[i] - v) * e), at = mix(q.from, q.to), look = mix(q.look, q.lookTo), up = at[1] - height(at[0], at[2]);
         expect([...at, ...look].every(Number.isFinite), `"${id}" shot ${n + 1} looks nowhere`);
         expect(up > 0.4 && (up > 6 || !blocked(at[0], at[2])), `"${id}" shot ${n + 1}: the camera is in ${up > 0.4 ? blocked(at[0], at[2]) : 'the ground'} at ${at.map(v => v.toFixed(1))}`);
         if (Math.hypot(at[0] - look[0], at[2] - look[2]) < 18) expect(clear(at, look, q.near), `"${id}" shot ${n + 1}: something is in the way at ${t.toFixed(1)} s`);
       }
     });
+    for (const k in show) delete show[k];
     expect(!wet, `"${id}" has someone walk on water`);
     if (id === 'arrive') expect(Math.hypot(you.x - world.SPAWN.x, you.z - world.SPAWN.z) < 0.5, 'you do not roll up to where the game begins');
   }
   if (first) for (let d = 0; d <= LANDING.ferry.len; d++) { const [x, z] = LANDING.ferry.at(d); expect(surfaceAt(x, z) === 'water', `the ferry is aground at ${x.toFixed(0)}, ${z.toFixed(0)}`); }
   if (first) for (let d = 0; d <= LANDING.ashore.len; d += 0.5) { const [x, z] = LANDING.ashore.at(d); expect(!blocked(x, z), `${blocked(x, z)} in the way off the ferry at ${x.toFixed(0)}, ${z.toFixed(0)}`); }
+  delete globalThis.document;
   console.log(`Cutscenes: ${long.join(' s, ')} s`);
 }
 

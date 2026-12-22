@@ -338,15 +338,15 @@ export function createRepairMesh({ scene, state, litterMesh }) {
   let shown = false;
   return {
     show,
-    // dark: 0 by day to 1 at night; walker: you on foot, or null. eye: where the camera is.
-    frame(t, dark, walker, eye) {
+    // dark: 0 by day to 1 at night; walker: you on foot, or null. cam: where the camera is.
+    frame(t, dark, walker, cam) {
       const key = on(state) ? JSON.stringify([state.work.done, state.work.part, state.work.murph, state.work.came, state.work.left, state.work.tidy, state.work.pages, state.work.drawer, state.side?.done]) : '-';
       const over = show.door != null || show.signal != null;
       if (key !== was || over || shown) { was = key; dress(); shown = over; }
       if (show.door != null) { shed?.(true, show.door); if (wall) { wall.visible = true; stamps[0].visible = (show.tick ?? 1) > 0.5; } }
       if (show.signal != null && signal) for (const m of [eye, shine]) m.material.color.setHex(show.signal ? 0x39e07a : 0xff3322);
       tell();
-      island?.(t, dark, eye);
+      island?.(t, dark, cam);
       const had = on(state) ? partOf(state, 'lamps').had ?? [] : [], all = fixed(state, 'lamps');
       lamps.forEach(({ bulb, h, pool }, i) => {
         const lit = show.lamps != null ? i < show.lamps : all || had.includes(i), k = lit ? dark : 0;
