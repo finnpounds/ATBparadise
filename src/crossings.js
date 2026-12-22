@@ -1,6 +1,7 @@
 // Bridges over the gaps (Finn, 2026-12-22, of a waterfall at the head of a deep gully: "there should be little rope bridges and various just cool
 // types of bridges across any gap like this, where there's a trail that could cross it. Like a few of them"; "you should be able to repair bridges").
-// Where each goes, found offline by a search over the finished map (level lips, a real drop between, a short dry way to a trail at each end), and laid last of all with no dice, so nothing placed moves. The ground
+// Where each goes, found offline by a search over the finished map (level lips, a real drop between, a short dry way to a trail at each end),
+// and laid last of all with no dice, so nothing placed moves. The ground
 // under one stays what it was: you can ride or walk along the gully below. The rules are in world.js (layCrossings, mendCrossing), the repair is
 // a trail job (trailwork.js, 'bridge'), and crossingMesh.js draws them. No rendering here.
 //
@@ -65,7 +66,7 @@ export const SPOTS = {
     { name: 'Cauldron Rope Bridge', style: 'rope', a: [85.5, -171.6], b: [47.9, -161.5], to: [[90.5, -188.8, 12], [36.1, -175.1, 12]], broken: true },
   ],
   strade: [
-    { name: 'Ponte del Vento', style: 'bow', a: [778.5, -337.0], b: [787.5, -321.4], to: [[785.6, -346.4, 12], [789.4, -319.2, 8]] },
+    { name: 'Ponte del Vento', style: 'bow', a: [778.5, -337.0], b: [787.5, -321.4], to: [[785.6, -346.4, 12], [789.4, -319.2, 1.5]] },
     { name: 'Ponte Tibetano', style: 'rope', a: [-910.4, -263.8], b: [-914.1, -250.3], to: [[-930.2, -302.9, 12], [-930.1, -224.9, 5]], broken: true },
     { name: 'Ponte del Lago', style: 'trestle', a: [615.0, -273.6], b: [626.5, -253.7], to: [[627.3, -281.2, 1.5], [634.3, -244.3, 8]] },
     { name: 'Ponte dei Lecci', style: 'log', a: [-418.2, 52.2], b: [-429.5, 63.5], to: [[-405.7, 38.3, 1.5], [-454, 48.5, 1.5]], broken: true },

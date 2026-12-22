@@ -574,6 +574,7 @@ function bermShape(x, z, h, bank = false) {
 // The berm at a spot, for the bike to be carried round it (physics.js): { b, s: how far along its line, run: its length, d: how far toward its
 // outside, a: which way the line runs there }, or null. From 3.6 m inside the line to the back of the bank's shoulder.
 export function bermLine(x, z) {
+  if (CROSSINGS.length && onBridge(x, z)?.bridge.high) return null;   // up on a bridge's deck, not on the berm beside its end
   let found = null;
   const near = bermTiles.get(Math.floor(x / BERM_TILE) * 8192 + Math.floor(z / BERM_TILE));
   for (let n = 0, later = BERMS.length - BERMS_LAID, all = (near ? near.length : 0) + later; n < all; n++) {
@@ -776,11 +777,14 @@ const WAY_BANK = 4.5;
 function wayGround(x, z, h) {
   for (const p of WAY_TILES ? WAY_TILES.get(tile(x, z)) || NONE : YARD_WAYS) {
     if (boxGap(p, x, z) > p.half + 0.6 + WAY_BANK) continue;
+    // One from a bridge's lip is at its full height there, and out past the lip gives way to the gully within a couple of metres.
     let best = Infinity, y = 0, end = 0;
     for (let i = 0, n = p.grade.length; i < n - 1; i++) {
       const ax = p.pts[2 * i], az = p.pts[2 * i + 1], dx = p.pts[2 * i + 2] - ax, dz = p.pts[2 * i + 3] - az;
       const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))), d = Math.hypot(x - ax - dx * t, z - az - dz * t);
-      if (d < best) { best = d; y = p.grade[i] + (p.grade[i + 1] - p.grade[i]) * t; end = Math.min(i + t, n - 1 - i - t); }
+      if (d >= best) continue;
+      const past = p.lip && !i ? Math.max(0, -((x - ax) * dx + (z - az) * dz) / Math.hypot(dx, dz)) : 0;
+      best = d + past * 2.5; y = p.grade[i] + (p.grade[i + 1] - p.grade[i]) * t; end = p.lip ? n - 1 - i - t : Math.min(i + t, n - 1 - i - t);
     }
     const w = ease(Math.max(0, Math.min(1, 1 - (best - p.half - 0.6) / WAY_BANK))) * Math.min(1, end / 3);
     h += (y - h) * w;
@@ -3648,7 +3652,7 @@ export function layCrossings(list) {
       // Cut to one even grade from the lip to the trail, as a station yard's paths are (wayGround).
       const run = [0], y0 = k ? c.yb : c.ya, y1 = height(to[0], to[1], false);
       for (let i = 2; i < pts.length; i += 2) run.push(run.at(-1) + Math.hypot(pts[i] - pts[i - 2], pts[i + 1] - pts[i - 1]));
-      const way = latePath(c.trail, pts, { link: true, grade: run.map(r => y0 + (y1 - y0) * r / run.at(-1)) });
+      const way = latePath(c.trail, pts, { link: true, lip: true, grade: run.map(r => y0 + (y1 - y0) * r / run.at(-1)) });
       c.ways.push(way);
       graded.push(way);
     });

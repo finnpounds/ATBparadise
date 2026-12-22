@@ -2469,7 +2469,7 @@ export function createActivities({ dares, riderLook, scene, camera, bike, state,
   // The start card for a job: the tool's name and what it pays, or where to get the tool.
   function offerWork(job, has, hooks) {
     const J = job.J ?? JOBS[job.kind], T = TOOLS[J.tool], what = J.verb[0].toUpperCase() + J.verb.slice(1);
-    openMenu(`${what}${job.trail ? ` on ${job.trail}` : ''}`, has
+    openMenu(job.kind === 'bridge' ? `Mend the bridge: ${job.trail}` : `${what}${job.trail ? ` on ${job.trail}` : ''}`, has
       ? [{ label: `${what} with the ${T.name.split(' ').slice(-2).join(' ')}`, note: `${J.strokes} strokes: tap or hold ${'✕ or Space'} · +${J.pay} caps`, go: () => startWork(job, hooks) }]
       : [{ label: `It needs a ${T.name}`, note: `${T.price} caps at any workshop, with the supplies. ${T.note}.`, go: getOn }]);
   }
