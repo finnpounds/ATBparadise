@@ -57,6 +57,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/apparel.js` | What the rider wears (91 real pieces in eleven places: head, eyes, mouth, top, hands, wrist, bottoms, socks, flat shoes, clipless shoes, carried) and looks like (skin, hair, beard, height), the start kit, mud, the seatpost a height wants, and `someone(n)` for other riders' outfits. No rendering. |
 | `src/riderMesh.js` | Draws the rider and the clothes: limbs are bones of pieces (sleeve, bare arm, glove cuff), so short sleeves and shorts show skin; hats, glasses and shoes are shared with found clothes. `tint()` muddies and wets them. |
 | `src/partMesh.js` | How each kind of part looks: one builder per part type (crankset, cassette, derailleurs, chain, pedals by style, saddles by style, brakes, levers, shifters, grips, hubs, tyre tread), shared by the bike, the stashes and the gallery. Looks that the catalogue's fields don't decide are in small tables there, keyed by part id. Meshes are merged per material (`bake`). |
+| `src/cargoMesh.js` | How racks, baskets and bags look, one builder a kind with a small table by part id (`FRONT`, `REAR`, `TRIM`). bikeMesh.js gives each its anchor points on the bike; `cargoAlone` draws one by itself for tiles and stashes. |
 | `parts.html` | A gallery of every part as the game draws it. `?slot=pedals`, `?bikes`, `?stash`, `?colours` (every colourway), `?still`, `?size=400`, `?view=front|side|left|top`, `?zoom=4&at=x,y,z`. |
 | `src/itemMesh.js` | Found parts as they lie at a stash, the shopkeeper, the repair stand. |
 | `src/thumbs.js` | The parts screen's tile pictures: each part drawn once on a small canvas of its own, kept as an image. |
@@ -735,10 +736,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   `DRAGS` 8), each worth its share; a meter (bottom right) shows what is left; Esc/◯ keeps the rest (`state.can`, `state.cig`) for next
   time; △/2 opens another once done. A held cigarette burns away in two minutes. In disc golf, mini golf, dominoes and shooting, V sips
   and N drags; on a controller L3 takes one of whichever is in hand, d-pad up and down pick which (`sideFrame` in activities.js).
-  Switching (Finn, 2026-12-21: "up and down on the D-pad to change between consumables ... Active ones"; the double L3 click kept taking sips): d-pad up and
+  Switching (Finn, 2026-12-21: "up and down on the D-pad to change between consumables ... Active ones"; the double L3 click had kept taking sips): d-pad up and
   down step through what is open (`nextHand`), sipping and opening nothing; anything not open comes out of the bag; L3 only consumes, open things
-  first (`handNow`). On foot, up and down do nothing else; in a game they aim until two things are open. Riding, they stay the front gears
-  unless the bike has one chainring; in the air and afloat they switch.
+  first (`handNow`). On foot, up and down do nothing else; in a game they aim until two things are open. Riding, they are always the front gears,
+  and L3 clicked twice switches (Finn, the same night: "just go with the double click on L3"; `rideClick`): with two open, a click takes nothing until it is
+  held 0.26 s or let go with no second one inside 0.4 s. In the air and afloat both work.
   Held (Finn, 2026-12-20: "instead of tapping to take a drag, it should be hold ... smoke the whole cig in one drag or do the whole sip in one
   beer"): every sip, drag or bite (on foot, sitting, in the games, on a break and riding) goes on while its button is held, a sip's worth every
   `MOUTH[what]` seconds at the lips, one at the least, so a tap is as before (`stepTake`, `takeLift`); a long drag is breathed out bigger.
@@ -874,6 +876,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   steerer, which itself leans back about 19: Nittos, the Cinelli and the Velo Orange quill are -17 now (level), most 90s mountain bike stems 0, the T-Bone 10, the Dirt Drop 35 (a real one
   is that steep). Sources and guesses are over the stems in catalogue.js. `STEM` (partMesh.js) has each quill's make: forged, tube (Velo Orange) or welded (with its weld bead, Salsa's
   gold cap, the A.T.A.C.'s cable guide); threadless ones pinch square behind the steerer, with a solid or windowed faceplate. Grips moved with them: the stock bike's are 2 cm lower, so it leans you 2 degrees further and has 1.2% less air drag; at most 3.5% either way on any stem.
+- Racks, baskets, bags and lights (Finn, 2026-12-22: "Racks, baskets, and bags probably need another pass to be better. Same with lights"). Looks only, by eye from makers' and shops' photos.
+  cargoMesh.js: `FRONT` and `REAR` say each rack's hoop, rungs, rail and kind of legs; soft bags are a `sack` (stations along it, a rounded section) with straps, patches and flaps laid on by `skin` (t along it, a
+  round it in turns), coloured by `TRIM`. A new rack or bag needs a row, or it gets the plain one. `lamp`'s `style` is now each light's own shape (halogen, pair, hid, block, drum, can, dynamo; band, stick, spot worn), and
+  `tailLight`'s egg, block, strap, bar, bullet. A rear light goes on the back of a seat bag when there is one, and a `mount: 'rack'` one on the rear rack. The lens stays a mesh of its own (`userData.lens`,
+  `tailLens`): main.js lights it. Parts for the four newer bag places had a red toolbox for a tile; they have their picture now. A bike with a basket, panniers, a frame bag and two lights: 175,000 triangles to 196,000, a `lite` one 89,000 to 96,000.
 - Pedals and SPD shoes (Finn, 2026-12-22: "add a few more pedals. I like the bear trap pedals a lot ... chill mountain bike platform pedals, low profile ... clip pedals like
   SPDs ... SPD, like shoes and stuff"): 14 pedals, all `late` (three bear traps, five platforms, six to clip into) and six pairs of clipless shoes. Bear traps are rows in `TRAP`, platforms you can see
   through rows in `THIN` (partMesh.js). A clip pedal has `clip: true`, which `clipless()` reads; new clothes are `late` too, so neither the woods nor the other riders' outfits pick them. All SPD
@@ -1493,6 +1500,14 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   still air; for throws within 40 m a gold tick on the power bar marks the power that reaches the chains. Within 20 m it is a putt
   (Finn asked for a putting view): finer power, camera at eye level zoomed on the basket. Each hole's wind is the map's wind at its tee
   when the hole starts (wind.js, sheltered by the trees round the tee), held for the hole.
+  Lining up round trees (Finn, 2026-12-21: "you should be able to take steps like side to side a little bit ... a few dashed lines for where the
+  disk is going to go just out of the hand, not the full path ... Forehand and backhand ... should come from the different hands"). D-pad left/right (Z X; Step on
+  touch) steps up to 1.5 m either side of the lie, square to the line to the basket (`sidestep`, `ASIDE`), the crosshair staying on what it was on
+  (`keepAim`); the d-pad's left and right no longer aim. A backhand leaves the hand 45 cm to your left, a forehand 45 cm to your right and lower (`release` in throws.js; a putt
+  from the middle), drawn with the right hand (the left if the right holds a drink), and the camera changes shoulder with it. The close view shows dashes for
+  the first 10 m (two fifths of a putt), red with a dot on the trunk if it hits one, and the pad says how far out. The crosshair is now on the disc's own
+  line as far off as the basket (it was up to a metre beside it), and a disc has its own width (`DISC_R`): it used to be given a
+  bike's 0.55 m either side, so it hit trees it had cleared. Stones and BBs still are, since the shooting stands were placed with that. Seen headless; not felt by Finn.
   `basket()` catches, spits out (fast and off-centre), lets through (very fast), and knocks back off band, cage or pole. A scorecard
   shows after each hole and at the end; `state.discHoles` keeps each hole's best.
 - Mini golf (Finn, 2026-12-18: "take a look at the tiki minigolf folder on my computer and build mini golf into the game"): nine

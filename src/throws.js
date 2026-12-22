@@ -44,6 +44,19 @@ export function launch(kind, x, y, z, yaw, pitch, power, g, o = {}) {
     g: kind === 'disc' ? g ?? STOCK_DISC : g, bank: o.bank ?? 0, hand: o.hand ?? 1, wind: o.wind ?? [0, 0], slide: false };
 }
 
+// Where a disc leaves the hand, thrown towards yaw by someone stood at (x, z): [x, z, height over their feet]. A right-hander's
+// backhand comes across the chest and leaves on the left, a forehand from out on the right and lower (Finn, 2026-12-21: "it should come
+// from the different hands. So the trajectory path should be a bit different"); a putt goes from in front of you. The arm does not
+// reach through a trunk: against one, the disc leaves from as far out as there is room.
+export const DISC_R = 0.12, OUT = 0.45, FRONT = 0.35;       // m: a disc's own room; how far to the side and in front of you it leaves
+export function release(x, z, yaw, hand, putt, world) {
+  const fx = Math.sin(yaw), fz = Math.cos(yaw), out = putt ? 0 : OUT * hand, up = putt || hand > 0 ? 1.25 : 1.1;
+  const at = k => [x + (fx * FRONT + fz * out) * k, z + (fz * FRONT - fx * out) * k, up];
+  let k = 0;
+  while (k < 1 && !world.blocked(...at(k + 0.125).slice(0, 2), up, undefined, DISC_R)) k += 0.125;
+  return at(k);
+}
+
 // One step. A stone just falls; a disc flies as above, and when it comes down shallow and quick it skids along
 // the ground (further on rock and paths than on grass) before it stops.
 export function step(p, dt, world) {
@@ -80,7 +93,8 @@ export function step(p, dt, world) {
   p.t += dt;
   const ground = world.height(p.x, p.z);
   // A tree trunk or a building in the way knocks it down where it is.
-  if (!p.hitTree && p.y - ground < 6 && world.blocked(p.x, p.z, p.y - ground)) {
+  // (A disc has only its own width: it used to be given a bike's 0.55 m either side, and hit trees it had cleared.)
+  if (!p.hitTree && p.y - ground < 6 && world.blocked(p.x, p.z, p.y - ground, undefined, p.kind === 'disc' ? DISC_R : undefined)) {
     p.hitTree = true;
     p.vx *= -0.15;
     p.vz *= -0.15;
@@ -111,7 +125,7 @@ function skid(p, dt, world) {
   p.z += p.vz * dt;
   p.y = world.height(p.x, p.z);
   p.t += dt;
-  if (world.blocked(p.x, p.z, 0)) { p.x -= p.vx * dt; p.z -= p.vz * dt; return p.done = 'ground'; }
+  if (world.blocked(p.x, p.z, 0, undefined, DISC_R)) { p.x -= p.vx * dt; p.z -= p.vz * dt; return p.done = 'ground'; }
   if (Math.max(Math.abs(p.x), Math.abs(p.z)) > world.HALF - 2) return p.done = 'gone';
   return null;
 }

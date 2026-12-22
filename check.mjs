@@ -1375,6 +1375,20 @@ console.log('\nRiding moves on flat pavement:');
   const ends = (g, o, power = 1) => { const p = launch('disc', 0, 1.25, 0, 0, 0.12, power, g, o); fly(p, flat); return p.x; };
   const [hy, fl, an] = [0.3, 0, -0.3].map(bank => ends(DISCS.destroyer, { bank }));
   const fh = ends(DISCS.destroyer, { bank: 0.3, hand: -1 });
+  // Lining up round a tree (Finn, 2026-12-21): a backhand leaves the hand on your left and a forehand on your right (+x is left, facing
+  // +z), a putt from the middle. A trunk just off the line blocks one hand and not the other, a disc passes a trunk it clears by
+  // 10 cm, and the arm never reaches through one.
+  {
+    const { release, DISC_R } = await import('./src/throws.js');
+    const trunk = (tx, tz, r) => ({ ...flat, blocked: (x, z, up, y, body = 0.55) => { const d = Math.hypot(x - tx, z - tz); return d < r + body ? [1, 0, r + body - d] : null; } });
+    const hits = (w, hand, side = 0) => { const [x, z, up] = release(side, 0, 0, hand, false, w), p = launch('disc', x, up, z, 0, 0.12, 1, DISCS.aviar, { hand }); while (p.z < 10 && !p.hitTree && !step(p, 1 / 120, w)); return p.hitTree; };
+    const [bx, , bu] = release(0, 0, 0, 1, false, flat), [fx, , fu] = release(0, 0, 0, -1, false, flat), [px] = release(0, 0, 0, 1, true, flat);
+    expect(bx > 0.4 && fx < -0.4 && fu < bu && px === 0, 'backhand, forehand and putt do not leave the hand where they should');
+    const left = trunk(0.5, 6, 0.2);
+    expect(hits(left, 1) && !hits(left, -1) && !hits(left, 1, -0.6) && !hits(trunk(0.45 + 0.2 + DISC_R + 0.1, 6, 0.2), 1), 'changing hands or a step aside does not clear a trunk, or a disc hits one it clears');
+    const by = trunk(0.45, 0.2, 0.15);
+    expect(release(0, 0, 0, 1, false, by)[0] < 0.45 - 0.15 - DISC_R + 1e-6, 'the arm reaches through a trunk');
+  }
   const calm = ends(DISCS.leopard, {}), head = ends(DISCS.leopard, { wind: [0, -4] });
   const softD = ends(DISCS.destroyer, {}, 0.6), softL = ends(DISCS.leopard, {}, 0.6);
   console.log(`  Destroyer at full power finishes ${[hy, fl, an].map(x => `${Math.abs(x).toFixed(0)} m ${x >= 0 ? 'left' : 'right'}`).join(', ')} (hyzer, flat, anhyzer); forehand hyzer ${Math.abs(fh).toFixed(0)} m ${fh >= 0 ? 'left' : 'right'}; Leopard ${(-calm).toFixed(0)} m right in still air, ${(-head).toFixed(0)} m into a 4 m/s headwind; at 60% power Destroyer ${softD.toFixed(1)} m left, Leopard ${(-softL).toFixed(1)} m right`);
@@ -4784,7 +4798,7 @@ if (world.LIFTS.length) {
   spots.filter((_, i) => i % Math.max(1, Math.floor(spots.length / 60)) === 0).forEach(([x, z], i) => { for (let k = 0; k < 8; k++) { const d = fly(x, z, k * Math.PI / 4 + i, 'aviar', k % 2 ? 1 : 0.6); far = Math.max(far, Math.hypot(d.x - x, d.z - z)); land1(d, `from ${x.toFixed(0)}, ${z.toFixed(0)}`); } });
   for (const b of BUILDINGS) land1({ x: b.x, z: b.z, done: 'tree' }, `onto the building at ${b.x.toFixed(0)}, ${b.z.toFixed(0)}`);
   expect(!bad.length, `teleport disc: ${bad.length} bad landings: ${bad.slice(0, 6).join('; ')}`);
-  const [sx, sz] = spots[0], a = fly(sx, sz, 1, 'aviar', 0.8), b = fly(sx, sz, 1, 'aviar', 0.8), line = { at: [sx, 0, sz], view: [1, 0.1], disc: 'aviar' };
+  const [sx, sz] = spots[0], a = fly(sx, sz, 1, 'aviar', 0.8), b = fly(sx, sz, 1, 'aviar', 0.8), line = { from: [sx, sz], view: [1, 0.1], disc: 'aviar' };
   expect(a.x === b.x && a.z === b.z, 'teleport disc: the same line stopped somewhere else');
   expect(onLine(line, sx + 1, sz, 1.05 + 2 * Math.PI, 0.1, 'aviar') && !onLine(line, sx + 4, sz, 1, 0.1, 'aviar') && !onLine(line, sx, sz, 1.3, 0.1, 'aviar') && !onLine(line, sx, sz, 1, 0.1, 'buzzz') && !onLine(null, sx, sz, 1, 0, 'aviar'), 'teleport disc: the scout\'s line is kept or let go wrongly');
   console.log(`Teleport disc: ${thrown} landings with room to walk off (${wet} in water, ${off} off the map), up to ${far.toFixed(0)} m; ${moved} moved clear, ${most.toFixed(1)} m at most`);

@@ -28,9 +28,9 @@ export function landAt(world, x, z) {
   return null;
 }
 
-// Is someone at (x, z) looking (yaw, look) with this disc still on the line of an earlier throw? line: { at, view: [yaw, look], disc }.
+// Is someone at (x, z) looking (yaw, look) with this disc still on the line of an earlier throw? line: { from, view: [yaw, look], disc }.
 export function onLine(line, x, z, yaw, look, disc) {
-  if (!line || line.disc !== disc || Math.hypot(line.at[0] - x, line.at[2] - z) > NEAR) return false;
+  if (!line || line.disc !== disc || Math.hypot(line.from[0] - x, line.from[1] - z) > NEAR) return false;
   const turn = Math.atan2(Math.sin(yaw - line.view[0]), Math.cos(yaw - line.view[0]));
   return Math.abs(turn) < TURNED && Math.abs(look - line.view[1]) < TURNED;
 }
