@@ -6,7 +6,7 @@
 // A stop is a sight you can use: `gives` something to eat or drink (snacks.js; one each restock, free), `fix` a pump and tools on
 // cables: any breakdown put right and the chain lubed, free.
 import { addFills, SIGHTS } from './world.js';
-import { SNACKS, COFFEES, addTo } from './snacks.js';
+import { SNACKS, COFFEES, BEERS, addTo, addBeer } from './snacks.js';
 import { restock, LUBE_LASTS } from './economy.js';
 import { mended } from './breakdowns.js';
 import { MAP_ID } from './maps.js';
@@ -223,7 +223,7 @@ export const layFills = () => addFills(FILLS[MAP_ID] ?? {});
 
 const REACH = 5.5;
 export const stopAt = (x, z, r = REACH) => SIGHTS.find(s => (s.gives || s.fix) && Math.hypot(s.x - x, s.z - z) < r) ?? null;
-export const treat = s => SNACKS[s.gives] ?? COFFEES[s.gives];
+export const treat = s => SNACKS[s.gives] ?? COFFEES[s.gives] ?? BEERS[s.gives];
 // What a stop has for you now, for the prompt, or null: nothing left till the next restock, or nothing to mend.
 export function stopOffer(state, s) {
   if (s.gives) return state.stops?.n === restock(state) && state.stops.had.includes(s.n) ? null : `help yourself: ${treat(s).name[0].toLowerCase()}${treat(s).name.slice(1)}`;
@@ -236,7 +236,8 @@ export function useStop(state, s) {
     const n = restock(state);
     if (state.stops?.n !== n) state.stops = { n, had: [] };
     state.stops.had.push(s.n);
-    addTo(state, s.gives in SNACKS ? 'snack' : 'coffee', s.gives, 1);
+    if (s.gives in BEERS) addBeer(state, s.gives, 1);
+    else addTo(state, s.gives in SNACKS ? 'snack' : 'coffee', s.gives, 1);
     return `${treat(s).name}, in the bag. There'll be more after ${s.k === 'vending' ? 'the van has been' : 'a while'}.`;
   }
   const t = state.trouble;
