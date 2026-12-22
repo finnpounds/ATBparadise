@@ -599,13 +599,14 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       + li(`Fresh drops picked up · ${state.dropsGot ?? 0}`, `Besides the stashes, ${DROPS} parts, kits and spares lie out by the trails at any time. Every ${EVERY / DROPS} m you ride, one moves on to somewhere else with something else, so the woods are always worth a look. A part you have already pays the worse copy's trade-in in caps`, null)
       + li(`Closet · ${(state.closet ?? []).length}/${CLOTHES.length}`, 'Clothes found in the woods, from the co-op\'s thrift rack and the bike shop. Wear them on the Rider tab.', (state.closet ?? []).length === CLOTHES.length)
       + head('Trail work')
-      + Object.entries(tally(state)).map(([k, [done, of]]) => li(`${{ deadfall: 'Deadfall cleared', mud: 'Mud holes armoured', dig: 'Jumps dug', berm: 'Berms built', rollers: 'Rollers dug', bridge: 'Bridges mended' }[k]} · ${done}/${of}`,
+      + Object.entries(tally(state)).filter(([k, [, of]]) => k !== 'draw' || of).map(([k, [done, of]]) => li(`${{ deadfall: 'Deadfall cleared', mud: 'Mud holes armoured', dig: 'Jumps dug', berm: 'Berms built', rollers: 'Rollers dug', bridge: 'Bridges mended', draw: 'Drawbridges freed' }[k]} · ${done}/${of}`,
         { deadfall: `Trees down across the trails. A ${TOOLS.saw.name} saws them out; ${JOBS.deadfall.pay} caps each`,
           mud: `Boggy holes in the singletrack. A ${TOOLS.mcleod.name} lays them with stone; ${JOBS.mud.pay} caps each`,
           dig: `Spots flagged for a jump. Dig a table with the ${TOOLS.mcleod.name}; ${JOBS.dig.pay} caps each`,
           berm: `Bends flagged for a banked turn. Build it with the ${TOOLS.mcleod.name} and rail it; ${JOBS.berm.pay} caps each`,
           rollers: `Straights flagged for three rollers to pump. Dig them with the ${TOOLS.mcleod.name}; ${JOBS.rollers.pay} caps each`,
-          bridge: `Broken bridges over the gullies, boarded off at both ends. A ${TOOLS.hammer.name} mends them; ${JOBS.bridge.pay} caps each` }[k], done === of)).join('')
+          bridge: `Broken bridges over the gullies, boarded off at both ends. A ${TOOLS.hammer.name} mends them; ${JOBS.bridge.pay} caps each`,
+          draw: `Bridges that open for the boats, stuck up or down. A ${TOOLS.wrench.name} frees their gears; ${JOBS.draw.pay} caps each` }[k], done === of)).join('')
       + head('Tricks')
       + li(`Trick list · ${RIDE_TRICKS.filter(t => state.trickList?.[t[0]]).length}/${RIDE_TRICKS.length}`, `Each one's first time pays ${TRICK_FIRST} caps more. Longest line (tricks strung together with no foot down): ${state.trickLine || 0}`, RIDE_TRICKS.every(t => state.trickList?.[t[0]]))
       + RIDE_TRICKS.map(t => li(t[1] + (state.trickList?.[t[0]] ? ` · ${state.trickList[t[0]]}` : ''), t[2], !!state.trickList?.[t[0]])).join('')
@@ -757,7 +758,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       const label = t => t.key === 'camera' && cam.length === 1 ? CAMERAS[cam[0]].name : t.key === 'video' && videosOf(state).length === 1 ? VIDEO[videosOf(state)[0]].name : t.key === 'glass' && glass.length === 1 ? BINOCULARS[glass[0]].name
         : t.key === 'slings' && g.slings?.length === 1 && SLINGS[g.slings[0]] ? SLINGS[g.slings[0]].name
         : t.key === 'longguns' && gun ? gun.name
-        : t.key === 'trailtools' ? [['saw', 'Pocketboy saw'], ['mcleod', 'McLeod'], ['hammer', 'Hammer'], ['axe', 'Small Forest Axe']].filter(([id]) => state.tools?.[id]).map(([, n]) => n).join(', ') : t.name;
+        : t.key === 'trailtools' ? [['saw', 'Pocketboy saw'], ['mcleod', 'McLeod'], ['hammer', 'Hammer'], ['wrench', 'Wrench'], ['axe', 'Small Forest Axe']].filter(([id]) => state.tools?.[id]).map(([, n]) => n).join(', ') : t.name;
       const emoji = t => t.part ? '🔩' : ({ rod: '🎣', discs: '🥏', slings: '🪨', longguns: '🎯', camera: '📷', video: '📹', glass: '🔭', kendama: '🪀', trailtools: '🪓', tools: '🧰', beer: '🍺', smokes: '🚬', coffee: '☕', lube: '🧴', camp: '⛺', chair: '🪑', oru: '🛶', parcel: '📦' })[t.key.split(':')[0]] ?? '🎒';
       const thing = t => {
         const to = otherSide(state, p, t.key), here = t.at === 'back' ? 'Backpack' : t.at === 'pocket' ? 'Pocket' : cap(placeName(t.at));
