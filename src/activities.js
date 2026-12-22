@@ -1080,7 +1080,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
   function getOff(kind, extra) {
     Object.assign(bike, { vx: 0, vz: 0, vy: 0 });  // off the bike, it stays where it is left
     tools.visible = false;
-    if (kind !== 'foot') { parkNow(); vault = null; if (mode?.kind === 'foot') setFov(58); }
+    if (kind !== 'foot') { hideCard(); parkNow(); vault = null; if (mode?.kind === 'foot') setFov(58); }
     setRider(false);
     charge = 0; rising = true; wasHeld = true;   // a button still held from getting off does not throw
     mode = { kind, ...extra };
@@ -1126,6 +1126,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
     bedroll.visible = false;
     fireG.visible = sitter.visible = false; dusk.style.display = 'none';
     hideDisc();
+    if (!cardLast) hideCard();
     cue.style.display = 'none';
     menuEl.style.display = meter.style.display = 'none';
     panel.style.display = bar.style.display = cross.style.display = help.style.display = 'none';
@@ -1267,7 +1268,10 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
   Object.assign(card.style, { position: 'fixed', left: '50%', top: '96px', transform: 'translateX(-50%)', padding: '10px 14px', borderRadius: '10px',
     background: 'rgba(30,30,32,.92)', color: '#fff', font: '600 14px system-ui, sans-serif', display: 'none' });
   document.body.append(pad, dragSvg, card, crosshair);
-  let cardTimer = 0;
+  // Between holes it stays up till you stand at the next tee. A round's last card (`cardLast`) goes by itself after a few seconds, over
+  // whatever you do next; any other goes as the game is left, however it is left (getOn), and all of them as another begins (getOff).
+  let cardTimer = 0, cardLast = false;
+  const hideCard = () => { clearTimeout(cardTimer); cardTimer = 0; cardLast = false; card.style.display = 'none'; };
   const discBar = on => { pad.style.display = on ? 'block' : 'none'; if (!on) { landRing.visible = dashes.visible = dashHit.visible = false; crosshair.style.display = 'none'; dragSvg.style.display = 'none'; } };
   const hideDisc = () => { trail.visible = path.visible = circle.visible = false; crosshair.style.display = 'none'; discBar(false); };
 
@@ -1387,7 +1391,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
     beam.visible = true;
     trail.visible = false;
     drawCircle(h);
-    if (!cardTimer) card.style.display = 'none';
+    if (!cardTimer) hideCard();
   }
   const word = (n, par) => n === 1 ? 'Ace' : ['Albatross', 'Eagle', 'Birdie', 'Par', 'Bogey', 'Double bogey'][n - par + 3] ?? `${n - par} over`;
   function holed(extra, how) {
@@ -1421,7 +1425,8 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
       + `</table>${final ? `<div style="text-align:center;margin-top:6px">${final}</div>` : ''}`;
     card.style.display = 'block';
     clearTimeout(cardTimer);
-    cardTimer = final || pals ? setTimeout(() => { card.style.display = 'none'; cardTimer = 0; }, final ? 7000 : 5000) : 0;
+    cardLast = !!final;
+    cardTimer = final || pals ? setTimeout(hideCard, final ? 7000 : 5000) : 0;
   }
   function finishRound() {
     const total = mode.strokes.reduce((a, b) => a + b, 0), par = HOLES.slice(mode.first).reduce((n, h) => n + h.par, 0), vs = total - par;
@@ -3182,7 +3187,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
     golfBall.visible = me.visible = putter.visible = true;
     held.visible = false;
     snap = true;
-    if (!cardTimer) card.style.display = 'none';
+    if (!cardTimer) hideCard();
   }
   function golfHoled(n, how) {
     const h = site.course.holes[mode.hole], diff = n - h.par, { holes } = golfRec();
@@ -5139,7 +5144,6 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
     if (mode) getOn();                             // walking about: the bike comes too
     const ids = S.players.map(p => p.id), i = ids.indexOf(club.me()), n = ids.length;
     fg = { S, next: null, hold: 0, sent: -1, ids, stones: [], streams: {}, q: [], out: [], outT: 0, play: 0, spot: null, spots: null };
-    clearTimeout(cardTimer); cardTimer = 0;
     if (S.game === 'disc') {
       useCourse(S.course);
       const h = HOLES[0], a = Math.atan2(h.basket[0] - h.tee[0], h.basket[1] - h.tee[1]), side = (i - (n - 1) / 2) * 1.6;
@@ -5487,6 +5491,8 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
         if (performance.now() - mode.giveUpAt < 250) return true;
         toast('Left the game.'); getOn(); return true;
       }
+      // Left in the moment after the last hole: the round is over, not given up, so it counts.
+      if (mode.next === 'done' && (mode.kind === 'disc' || mode.kind === 'golf')) { if (mode.kind === 'golf') finishGolf(); else finishRound(); return true; }
       if (mode.kind === 'camp') { if (!mode.sleep) packUp(); return true; }   // asleep, you sleep on
       if (mode.kind === 'menu') { menuUp(); return true; }
       if (mode.kind === 'foot' && mode.bag) { mode.bag = false; bagShow(false); return true; }
