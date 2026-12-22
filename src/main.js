@@ -1752,8 +1752,9 @@ function readBack() { try { return JSON.parse(sessionStorage.getItem('altbike.ba
 function crossings(port) {
   if (!mayLeave(state, MAP_ID)) return [{ label: 'Rail pass needed', note: 'Finish the first rides and the jobs here to earn a pass off the island', go() {} }];
   const back = readBack();
-  return departures(MAP_ID, port, back).map(d => ({
-    label: d.label, note: d.note,
+  const next = repairs.headedFor(state), lines = departures(MAP_ID, port, back);
+  return [...lines.filter(d => d.id === next), ...lines.filter(d => d.id !== next)].map(d => ({   // where the next work orders are comes first
+    label: d.label, note: d.id === next ? `Your next work orders are there. ${d.note}` : d.note,
     go() {
       save();
       sessionStorage.setItem('altbike.train', ticket(MAP_ID, d.id, port, back));
@@ -2241,7 +2242,7 @@ const aKind = p => `${/^[aeiou]/i.test(p.kind.name) ? 'an' : 'a'} ${p.kind.name.
 function missions(now = performance.now()) {
   if (now - missionsAt < 500) return missionsWere;
   missionsAt = now;
-  const out = [], g = storyNow(state, activities.standing() ?? bike);
+  const out = [], g = storyNow(state, activities.standing() ?? bike) ?? onward();
   out.push(...meetups.missions());
   if (alleycat) {
     const left = alleycat.stops.filter(i => !alleycat.got.includes(i)), i = left.length ? left[0] : 0;
@@ -2301,12 +2302,17 @@ function missions(now = performance.now()) {
 }
 // What the goal line and the pin follow: a sprint's red gate while racing (Finn, 2026-12-21: "the objective should be the end
 // of the course"), else the mission picked, else the story's next step.
+// A chapter told, and the next one waiting on another island: that is the story's next step, until you go.
+function onward() {
+  const id = repairs.on(state) && STATION && repairs.headedFor(state);
+  return id ? { goal: `On to ${MAPS[id].name}, from ${STATION.name}`, progress: '', target: { x: STATION.x, z: STATION.z }, who: '', chapter: 'The next chapter', say: `${MAPS[id].name} has the next work orders. The train goes when you do.` } : null;
+}
 function followed() {
   if (sprint) { const p = sprint.s.pts; return { goal: `Finish the ${sprint.s.name.replace(/^The /, '')}`, progress: '', target: { x: p[p.length - 2], z: p[p.length - 1] }, race: true }; }
   if (dares.run()) { const { to } = dares.run().d; return { goal: `Race to ${to.n.replace(/^The /, 'the ')}`, progress: '', target: { x: to.x, z: to.z }, race: true }; }
   const m = state.tracked && missions().find(q => q.id === state.tracked);
   if (m) return { goal: m.title, progress: '', target: m.at };
-  const at = activities.standing() ?? bike, g = storyNow(state, at);
+  const at = activities.standing() ?? bike, g = storyNow(state, at) ?? onward();
   if (g) return g;
   const n = nextLocal(state, at.x, at.z);                        // the story is told: on to the next stamp
   return n && { goal: n.goal, progress: '', target: { x: n.x, z: n.z } };
