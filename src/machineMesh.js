@@ -109,7 +109,7 @@ export function createMachineMesh({ scene, world }) {
       o.smoke = [x, y + 3.8, z];
     }
     if (o.m.kind === 'lighthouse') {
-      o.beacon = new THREE.Mesh(new THREE.SphereGeometry(0.85, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff0b8, transparent: true, opacity: 0, fog: false, depthWrite: false }));
+      o.beacon = new THREE.Mesh(new THREE.SphereGeometry(1.2, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff0b8, transparent: true, opacity: 0, fog: false, depthWrite: false }));
       o.beacon.position.set(o.m.x, world.height(o.m.x, o.m.z) + 11.95, o.m.z); o.beacon.userData.far = true; scene.add(o.beacon);
     }
   }
@@ -135,7 +135,7 @@ export function createMachineMesh({ scene, world }) {
         }
         if (o.beacon) {                                      // on for two seconds in six, coming up and dying away: no beam
           const q = o.t % 6, glow = q < 2 ? Math.sin(q / 2 * Math.PI) : 0;
-          o.beacon.material.opacity = o.run * Math.min(1, Math.max(0, (night - 0.2) / 0.3)) * (0.25 + 0.75 * glow);
+          o.beacon.material.opacity = o.run * Math.min(1, Math.max(0, (night - 0.2) / 0.3)) * (0.35 + 0.65 * glow);
           o.beacon.visible = o.beacon.material.opacity > 0.01;
           o.beacon.scale.setScalar(1 + glow * 0.8 + glow * Math.min(3, d / 250));
         }

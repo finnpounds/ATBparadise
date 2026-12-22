@@ -14,6 +14,7 @@ const STALLS = [
   [0xd9b98a, 0xb0583a, 0x2f7a4a, [0xd9a860, 0xb8864a, 0x9a3a2a]],           // 4 schiacciata
   [0x7a2f2a, 0xb0583a, 0x7a2f2a, [0x4a2c1a, 0xf1eee6, 0x3a2418]],           // 5 espresso
   [0x2f4a78, 0x4a4a4c, 0x2f4a78, [0xd9c08a, 0xc9a868, 0xe4d2a4]],           // 6 shortbread
+  [0xe8a35c, 0x5d7a4a, 0xd9643a, [0xf0a35a, 0xe0703a, 0xf4b878]],           // 7 peaches
 ];
 
 export const islandKinds = ({ add, box, cyl, lump, drop, dice, s }) => {
@@ -292,6 +293,36 @@ export const islandKinds = ({ add, box, cyl, lump, drop, dice, s }) => {
       rod([-2.6, drop(-2.6, 0) + 0.16, 0], [2.4, 1.25, 0], 0.15, HONEY, 9); for (const k of [-1, 1]) rod([1.7, drop(1.7, k * 0.5), k * 0.5], [1.9, 1.35, -k * 0.16], 0.06, OLD); for (const [x, z, r] of [[-0.8, 0.95, 0.24], [-0.2, 1.05, 0.32], [0.6, 1.0, 0.42]]) add(lump(r), STONE, x, drop(x, z) + r * 0.7, z, [r, r * 7, 0]);
       const g = drop(2.7, 0.8); add(cyl(0.05, 0.05, 3.6, 7), WHITE, 2.7, g + 1.7, 0.8); add(box(0.95, 0.6, 0.03), 0x2f5f9f, 3.2, g + 3.1, 0.8); for (const r of [0.56, -0.56]) add(box(1.08, 0.1, 0.04), WHITE, 3.2, g + 3.1, 0.8, [0, 0, r]);
       rod([-1.7, drop(-1.7, 1) + 0.12, 1.0], [-2.6, drop(-2.6, 1.2) + 0.06, 1.2], 0.025, HONEY, 5); add(ball(0.14, 8), IRON, -1.65, drop(-1.7, 1) + 0.13, 1.0);
+    },
+    // ---- Wrenchberg: its depots ----
+    kegs() {                                                      // kegs stacked on a loading dock, a tap in the end one, and a hand truck
+      add(box(4.2, 0.35, 2.0), WOOD, 0, 0.15, -0.2); for (const x of [-2.0, 0, 2.0]) add(box(0.14, 0.7, 2.0), OLD, x, 0.0, -0.2);
+      const keg = (x, y, z) => { add(cyl(0.27, 0.27, 0.62, 10), 0xa9b0b2, x, y + 0.31, z); for (const h of [0.06, 0.56]) add(cyl(0.3, 0.3, 0.07, 10), 0x6d7679, x, y + h, z); add(cyl(0.05, 0.05, 0.05, 6), 0xc79a4a, x, y + 0.64, z); };
+      for (let i = 0; i < 5; i++) keg(-1.7 + i * 0.62, 0.33, -0.75); for (let i = 0; i < 4; i++) keg(-1.39 + i * 0.62, 0.95, -0.75); for (let i = 0; i < 3; i++) keg(-1.08 + i * 0.62, 1.57, -0.75);
+      keg(1.55, 0.33, 0.1); add(cyl(0.05, 0.05, 0.4, 6), IRON, 1.55, 1.12, 0.1); add(box(0.06, 0.26, 0.06), 0xb8452e, 1.55, 1.42, 0.14, [0.3, 0, 0]); add(cyl(0.03, 0.03, 0.2, 5), 0xc79a4a, 1.55, 1.2, 0.24, [1.57, 0, 0]);
+      for (const k of [-0.18, 0.18]) rod([-1.9 + k, 0.4, 0.75], [-1.9 + k, 1.6, 0.45], 0.03, 0xb8452e); add(box(0.5, 0.04, 0.3), 0xb8452e, -1.9, 0.38, 0.9); for (const k of [-0.27, 0.27]) add(cyl(0.13, 0.13, 0.06, 9), INK, -1.9 + k, 0.46, 0.68, [0, 0, 1.57]);
+      for (const x of [-2.0, 2.0]) add(box(0.1, 2.9, 0.1), WOOD, x, 1.6, -1.15); add(box(4.3, 0.5, 0.08), 0x2f5d62, 0, 2.85, -1.13); add(box(3.2, 0.12, 0.1), WHITE, 0, 2.85, -1.1);
+    },
+    canoes() {                                                    // a rack of canoes, bottoms up, and the paddles
+      const hull = (y, z, c) => { const g = new THREE.CylinderGeometry(0.4, 0.4, 4.4, 9, 6, false, -Math.PI / 2, Math.PI), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = Math.sqrt(Math.max(0, 1 - (p.getY(i) / 2.25) ** 2)); p.setX(i, p.getX(i) * (0.12 + 0.88 * k)); p.setZ(i, p.getZ(i) * (0.35 + 0.65 * k)); } g.rotateZ(Math.PI / 2); g.computeVertexNormals(); add(g, c, 0, y, z); };
+      for (const x of [-1.5, 1.5]) { for (const z of [-0.75, 0.55]) add(box(0.12, 2.5, 0.12), WOOD, x, 1.2, z); for (const y of [0.55, 1.35, 2.15]) add(box(0.1, 0.1, 1.5), OLD, x, y, -0.1); }
+      hull(0.62, -0.1, 0xb8452e); hull(1.42, -0.1, 0x2f6b4a); hull(2.22, -0.1, 0xe0a93a);
+      for (let i = 0; i < 4; i++) { const x = 2.05 + i * 0.22; rod([x, 0.35, 0.5], [x, 1.5, 0.2], 0.022, HONEY); add(box(0.15, 0.5, 0.03), HONEY, x, 0.3, 0.52, [-0.25, 0, 0]); } add(box(1.0, 0.08, 0.1), WOOD, 2.35, 1.3, 0.2); for (const x of [1.9, 2.8]) add(box(0.09, 1.35, 0.09), WOOD, x, 0.65, 0.14);
+    },
+    liftchairs() {                                                // spare chairs for the lifts: one stood in a frame to sit on, the rest in a heap
+      const chair = (x, y, z, turn, c) => { const at = (px, py, pz) => [x + px * Math.cos(turn) + pz * Math.sin(turn), y + py, z - px * Math.sin(turn) + pz * Math.cos(turn)];
+        for (const h of [0.46, 0.46]) add(box(1.5, 0.05, 0.42), HONEY, ...at(0, h, 0), [0, turn, 0]); for (const h of [0.7, 0.95]) add(box(1.5, 0.16, 0.05), HONEY, ...at(0, h, -0.24), [0, turn, 0]);
+        for (const k of [-0.76, 0.76]) { rod(at(k, 0.44, 0.22), at(k, 0.44, -0.24), 0.03, c); rod(at(k, 0.44, -0.24), at(k, 1.15, -0.3), 0.03, c); rod(at(k, 0.72, -0.26), at(k, 0.72, 0.2), 0.025, c); } rod(at(-0.76, 1.15, -0.3), at(0.76, 1.15, -0.3), 0.03, c); };
+      chair(0, 0, 0, 0, 0xb8452e); rod([0, 1.15, -0.3], [0, 2.6, -0.34], 0.04, 0xb8452e); for (const x of [-1.15, 1.15]) { rod([x, 0, -0.75], [x, 2.65, -0.34], 0.05, IRON); rod([x, 0, 0.1], [x, 2.65, -0.34], 0.05, IRON); } rod([-1.25, 2.65, -0.34], [1.25, 2.65, -0.34], 0.05, IRON);
+      chair(2.35, 0, -0.35, -0.5, 0x2f5d62); chair(2.3, 0.62, -0.45, -0.35, 0x5d6f72); chair(2.45, 1.24, -0.4, -0.6, 0xc79a4a); chair(-2.3, 0, -0.3, 0.4, 0x2f5d62); chair(-2.25, 0.62, -0.4, 0.55, 0xb8452e);
+    },
+    tramshed() {                                                  // an old tram stop's shed with half a tram still in it, and a shelf of little depots
+      const y = 0.05; add(box(5.2, 0.12, 3.4), 0xa7a39a, 0, y, -0.4);
+      for (const x of [-2.5, 2.5]) { add(box(0.12, 2.9, 3.2), 0x8a4f33, x, 1.5, -0.4); } add(box(5.0, 2.9, 0.12), 0x8a4f33, 0, 1.5, -1.95);
+      for (const k of [-1, 1]) add(box(2.85, 0.1, 3.7), 0x4a5054, k * 1.33, 3.3, -0.4, [0, 0, -k * 0.32]); add(box(3.4, 0.42, 0.1), WHITE, 0, 2.85, 1.25); add(box(2.6, 0.1, 0.12), INK, 0, 2.85, 1.27);
+      add(box(1.9, 1.75, 2.4), 0xb8452e, -1.2, 1.25, -0.65); add(box(1.94, 0.62, 2.42), 0xf3ead6, -1.2, 1.62, -0.64); for (const x of [-1.72, -1.2, -0.68]) add(box(0.4, 0.5, 0.05), 0x2c3a40, x, 1.62, 0.58); add(cyl(0.13, 0.13, 0.08, 10), 0xffe9a8, -1.2, 0.95, 0.58, [1.57, 0, 0]); add(box(1.0, 0.24, 0.06), INK, -1.2, 2.03, 0.58); add(box(2.0, 0.12, 2.5), 0x4a5054, -1.2, 2.18, -0.65);
+      for (const h of [0.8, 1.35, 1.9]) { add(box(2.0, 0.06, 0.45), HONEY, 1.35, h, -1.6); for (let i = 0; i < 4; i++) { const c = pick([0x2f5d62, 0xb8452e, 0xe0a93a, 0x6b8a5a]), x = 0.62 + i * 0.48; add(box(0.32, 0.2, 0.24), c, x, h + 0.13, -1.58); add(cyl(0.02, 0.24, 0.13, 4), 0x4a5054, x, h + 0.29, -1.58, [0, 0.785, 0]); } }
+      add(cyl(0.06, 0.07, 1.4, 8), 0xe07a2e, 1.6, 0.75, 0.6); add(box(0.5, 0.1, 0.12), IRON, 1.6, 1.42, 0.6); for (let i = 0; i < 3; i++) add(box(0.05, 0.3, 0.05), IRON, 1.42 + i * 0.18, 1.2, 0.68);
     },
   };
 };

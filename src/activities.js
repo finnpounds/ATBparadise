@@ -4528,7 +4528,7 @@ export function createActivities({ dares, riderLook, scene, camera, bike, state,
   }
   // Benches: the ones at the summits' viewpoints (viewpoints.js) and any that is a sight. On foot, △ or E sits down on it, looking
   // where it looks.
-  const BENCH_Y = 0.56, BENCH_OUT = 0.13, BENCHES = [...VIEWS, ...(world.SIGHTS || []).filter(s => s.k === 'bench')];
+  const BENCH_Y = 0.56, BENCH_OUT = 0.13, BENCHES = [...VIEWS, ...(world.SIGHTS || []).filter(s => s.k === 'bench' || s.k === 'liftchairs')];
   const benchBy = (x, z) => BENCHES.find(s => Math.hypot(s.x - x, s.z - z) < 2) || null;
   function sitOnBench(b) {
     if (mode?.kind !== 'foot' || mode.seat) return;

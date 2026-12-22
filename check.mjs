@@ -5035,6 +5035,22 @@ if (world.LIFTS.length) {
     expect(!M.liftWorks(lift) && M.liftWorks(world.LIFTS[1]) && !M.millWorks(mill) && !open('central', M.works), 'a stopped machine runs');
     M.ask(null);
     expect(M.liftWorks(lift) && M.millWorks(mill) && open('central', M.works), 'a mended machine stands still');
+    // Main Street's counters: a door to stand at for each, and something with a name and a price on every shelf, bought out and stocked again.
+    const S = await import('./src/mainstreet.js'), doors = S.layMainStreet(), shopper = { owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, {}])), bought: [], odo: 5000, caps: 9999, gear: { discs: [] }, found: [], revealed: [], parcels: [], look: { hair: 'short', beard: 'none', hairColor: 'brown' }, closet: [], kit: {}, build: STOCK, true: 0.8, settings: {} };
+    let wares = 0;
+    expect(doors.length === Object.keys(S.SHOPS).length, `${doors.length} doors for ${Object.keys(S.SHOPS).length} shops`);
+    for (const d of doors) {
+      expect(!world.walkBlocked(d.x, d.z, height(d.x, d.z)) && surfaceAt(d.x, d.z) !== 'water' && S.doorAt(d.x, d.z) === d, `${d.sign}: no way to its door`);
+      for (let round = 0; round < 3; round++) for (const o of d.shop.stock(shopper)) {
+        wares++;
+        expect(o.price > 0 && o.name && !/undefined|NaN/.test(o.name + o.note), `${d.sign} sells ${o.name} for ${o.price}: ${o.note}`);
+        if (o.part) { expect(PARTS[o.part[0]]?.some(q => q.id === o.part[1]), `${d.sign}: no such part as ${o.part}`); shopper.bought.push(o.key); } else o.give(shopper);
+      }
+    }
+    M.ask(id => id !== 'brewery');
+    expect(doors.filter(d => !S.isOpen(d)).map(d => d.sign).join() === 'Drop Bar Brewing', 'the wrong doors are shut when the brewery stops');
+    M.ask(null);
+    console.log(`Main Street: ${doors.length} counters, ${wares} things on them in three visits.`);
     console.log(`Metro: ${METRO.lines.map(l => `${l.name} ${l.len.toFixed(0)} m`).join(', ')}; ${METRO.lines[3].pts.filter(p => p.kind === 'open').length * 4} m in the open. ${M.MACHINES.length} machines to mend, ${M.MACHINES.reduce((n, m) => n + Object.keys(m.spots).length, 0)} places to work at.`);
   }
 }
