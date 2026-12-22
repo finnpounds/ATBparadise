@@ -14,21 +14,23 @@ import { PEOPLE } from './people.js';
 import { STATION } from './venues.js';
 import { addWeed } from './snacks.js';
 import { machine, PLACES } from './machines.js';
-import { STORY_DRAWS } from './drawbridges.js';
-import { steps, clear, J, handOver, hasTrade } from './workorder.js';
+import { DRAWS, STORY_DRAWS, posts } from './drawbridges.js';
+import { steps, clear, offDeck, J, handOver, hasTrade } from './workorder.js';
 
 const HERE = MAP_ID === 'wheelhouse';
 const kept = new Map();
 const once = (k, f) => () => { if (!kept.has(k)) kept.set(k, f()); return kept.get(k); };
 // By (x, z), r0 to r1 m off it; the place itself if there is no room.
 const by = (x, z, r0 = 0, r1 = 14, ok) => clear(x, z, r0, r1, ok) ?? { x, z, stand: [x, z, 0] };
-const near = (k, f, r0, r1) => once(k, () => { const q = f(); return by(q.x, q.z, r0, r1); });
+const near = (k, f, r0, r1, ok) => once(k, () => { const q = f(); return by(q.x, q.z, r0, r1, ok); });
 const lift = name => world.LIFTS.find(l => l.name === name);
 // A machine's own place to work on it (machines.js), or else the ground by it.
 const part = (id, k, f) => { const other = once(`${id}:${k}`, f); return () => { const q = machine(id)?.spots?.[k]; return q ? { x: q.at[0], z: q.at[1], stand: [...q.at, Math.atan2(q.x - q.at[0], q.z - q.at[1])] } : other(); }; };
 const idOf = name => name.toLowerCase().replace(/ /g, '-');
 const foot = (name, k = 'breaker') => part(idOf(name), k, () => { const l = lift(name); return by(l.from[0], l.from[1], 0, 16); });
 const top = name => part(idOf(name), 'top', () => { const l = lift(name); return by(l.to[0], l.to[1], 0, 16); });
+// Beside a station's deck, where a gondola's works are opened up (`kit`).
+const motor = (name, end) => near(`motor:${name}:${end}`, () => ({ x: lift(name)[end][0], z: lift(name)[end][1] }), 2, 20, offDeck);
 // Under a lift's line, where a trail passes closest to it.
 const under = name => part(idOf(name), 'tower', () => {
   const l = lift(name);
@@ -61,7 +63,7 @@ const wen = 'Wendell';
 const CENTRAL = part('central', 'breaker', () => by(-366, 107, 0, 16));
 // The two bridges that move (drawbridges.js): the barrier at either end, looking at the span.
 const draw = id => STORY_DRAWS.find(d => d.id === id);
-const barriers = id => () => { const [a, b] = draw(id).ends; return [[a, b], [b, a]].map(([p, q]) => ({ x: p[0], z: p[1], stand: [...p, Math.atan2(q[0] - p[0], q[1] - p[1])] })); };
+const barriers = id => () => posts(DRAWS.find(D => D.id === id));
 const FAR = [
   { id: 'fog-shore-station', name: 'Fog Shore', label: 'pump the fog out', job: J(8, 'Pumping out the fog', 'hand'), say: () => `It comes up the stairs, all of it, and goes off along the beach in no hurry. At the bottom there's a hat stand, with one hat.` },
   { id: 'lantern-shore-station', name: 'Lantern Shore', label: 'change the bulbs', job: J(8, 'Changing bulbs', 'hand'), say: s => has(s, 'lantern') ? `Thirty-one sockets, and Ambrose has been: there's a paper lantern in every other one. You do the ones between.` : `Thirty-one bulbs. Somebody took the last one out and hung a paper lantern there instead. You leave that one.` },
@@ -96,7 +98,7 @@ const ORDERS = !HERE ? [] : [
     say: `The Lake Gondola stopped half way through a Tuesday. The top end is over at the High Meadow, on the far side of the lake. It's a nice ride round. It's an even nicer ride over, once somebody's been round.`,
     list: [
       { goal: 'Look at the gondola’s motor, by the lake', where: foot('Lake Gondola'), r: 6, label: 'look at the motor', head: 'It wants to go', say: `It hums. It's humming at something. The brake's still on, and the brake is at the other end, because of course it is.` },
-      { goal: 'Let the brake off, at the High Meadow end', where: top('Lake Gondola'), r: 6, need: 'spanners', label: 'let the brake off', job: J(10, 'Backing the brake off'), then: (s, p, ev) => { p.runs = ['Lake Gondola']; ev.push({ kind: 'clunk' }); }, head: 'Forty cabins move at once', say: `Under the brake lever somebody has left a deckchair, folded, and a very old boiled sweet. You could take the lift back. Somebody ought to.` },
+      { goal: 'Let the brake off, at the High Meadow end', where: motor('Lake Gondola', 'to'), r: 6, need: 'spanners', label: 'let the brake off', kit: 'case', job: J(10, 'Backing the brake off'), then: (s, p, ev) => { p.runs = ['Lake Gondola']; ev.push({ kind: 'clunk' }); }, head: 'Forty cabins move at once', say: `Under the brake lever somebody has left a deckchair, folded, and a very old boiled sweet. You could take the lift back. Somebody ought to.` },
       { goal: 'Ride the Lake Gondola over the water', where: foot('Lake Gondola'), near: 22 }],
     page: `Brake on at the top. Rode round to let it off. Forgot why I was in a hurry about half way.`,
     theory: `You know what a gondola is FOR? Flattening mountains. You hang enough weight on them, every day, for years. That hill used to be bigger. I have a photo. She told me herself: “nobody should have to climb it twice.” Because it won't BE there!` }),
@@ -164,7 +166,7 @@ const ORDERS = !HERE ? [] : [
     say: `The North Gondola goes to the junction, and there's three lifts start from there. A lift to more lifts. She used to say that was the whole idea. It's missing a gear about so big.`,
     list: [
       { goal: s => has(s, 'works') ? 'Pick up the new gear at the ironworks' : 'Find the gear: ask at the Slab Kiosk', where: s => has(s, 'works') ? WORKS() : KIOSK(), r: 6, label: s => has(s, 'works') ? 'pick up the gear' : 'ask about a gear', who: s => has(s, 'works') ? 'Ferris' : 'The Slab Kiosk', head: 'One gear', say: s => has(s, 'works') ? `Still warm. Forty-one teeth. I did forty first, but it looked unhappy.` : `“That? That's our cake stand. Oh. Oh, no, you're right. Well, you'd better have it. Mind, it's sticky.”` },
-      { goal: 'Fit the gear at the North Gondola', where: foot('North Gondola', 'gear'), r: 6, need: 'spanners', label: 'fit the gear', job: J(9, 'Fitting the gear'), then: (s, p, ev) => { p.runs = ['North Gondola']; ev.push({ kind: 'clunk' }); }, head: 'It takes up the slack', say: `The whole line lifts itself about a hand's breadth, like somebody sitting up.` },
+      { goal: 'Fit the gear at the North Gondola', where: motor('North Gondola', 'from'), r: 6, need: 'spanners', label: 'fit the gear', kit: 'case', job: J(9, 'Fitting the gear'), then: (s, p, ev) => { p.runs = ['North Gondola']; ev.push({ kind: 'clunk' }); }, head: 'It takes up the slack', say: `The whole line lifts itself about a hand's breadth, like somebody sitting up.` },
       { goal: 'Ride the North Gondola up', where: top('North Gondola'), near: 20 }],
     page: `Up on the lift, down on the bike. Up on the lift, down on the bike. Checked it nine times.`,
     theory: `Lifts that go to LIFTS. That go to MORE lifts. Where does it stop? I'll tell you where: nobody's ever checked. She did. She got to the last one, and there was another one.` }),
@@ -244,7 +246,7 @@ const MOVES = !HERE ? [] : [
     ask: { id: 'peachale', goal: 'Take a crate of peaches to Maud', pay: 5,
       say: `Nobody's picked it in years, you couldn't get a ladder up here. You can get anything up on a chair, it turns out. Have one. Now, that crate's gone soft, and there's only one thing for soft peaches. Do you know Maud?`,
       steps: [{ where: () => who('posy'), r: 5, label: 'pick up the crate', job: J(3, 'Strapping the crate on', 'hand') }, back('maud', 'give Maud the peaches', s => has(s, 'spring') ? `Peaches. In beer. That's either awful or it's the best idea anybody's had on this island. Come back in a week. Come back in a day. I can't wait a week.` : `Peaches! I've no water, but I've got a barrel, and patience. Well. I've got a barrel.`, { who: 'Maud', then: s => { s.beers = (s.beers ?? 0) + 3; } })] } },
-  { order: 'canal', who: 'hugo', new: { name: 'Hugo', look: [0x25406b, 0x33363c, 0xe8b890, 0x7a3a1c, 0xb8442f], line: 'I don’t read the postcards. I look at the pictures, and then I’ve sort of read them.' }, spot: () => clear(world.POST?.x ?? -300, world.POST?.z ?? 60, 5, 24)?.stand, line: 'Hugo came over the Long Bridge with all the post there’s been.', leaves: 'bags', litter: [['wrap', 1.4, 0.9]],
+  { order: 'canal', who: 'hugo', new: { name: 'Hugo', look: [0x25406b, 0x33363c, 0xe8b890, 0x7a3a1c, 0xb8442f], line: 'I don’t read the postcards. I look at the pictures, and then I’ve sort of read them.' }, spot: () => clear(world.POST?.x ?? -300, world.POST?.z ?? 60, 5, 24)?.stand, line: 'Hugo came over the Long Bridge with all the post there’s been.', leaves: 'bags', litter: [['bar', 1.4, 0.9]],
     ask: { id: 'oldpost', goal: 'Take three old letters round for Hugo', pay: 5,
       say: `It isn't late. It's all here, in order. It's just that the order started a while ago. I'll do the streets, if you'd do three for me: Greta, Ferris and Anselm. There's a fourth, but it only says “Wren, further on”. I'll hang on to that one.`,
       steps: [back('greta', 'give Greta the letter', `Greta reads it standing up. “It's the recipe I asked my sister for. I'd given up and made one up.” She looks at the loaves. “Mine's better. Don't tell the post.”`, { who: 'One' }), back('ferris', 'give Ferris the letter', `“It's a bill,” says Ferris, “for coal.” Folds it very small. “They've put a kiss on it.”`, { who: 'Two' }), back('anselm', 'give Anselm the letter', `“It's from me,” says Anselm. “I posted it at the top, in April. ‘Dear Anselm, you have left the kettle on.’ Well, he wasn't wrong.”`, { who: 'Three' })] } },
@@ -256,18 +258,18 @@ const MOVES = !HERE ? [] : [
     ask: { id: 'tubes', goal: 'Carry the first tubes to the frame shop', pay: 5,
       say: `Eight tubes. Made here. I've been buying them from a catalogue, with pictures! Ferris has them by the door. Carry them to the shop for me? I'd do it, but I'd stop to look at them.`,
       steps: [{ where: WORKS, r: 6, label: 'pick up the tubes', job: J(3, 'Tying the tubes on', 'hand') }, { where: spot(-318, -217, 0, 10), r: 6, label: 'put the tubes down, gently', who: 'Tomo', head: 'For a frame of your own', say: `Tap one. Go on. That's a bicycle, that note. You should have this, it's Ferris's second best. When you want to build one, the drawing board's on the wall in there. Draw what you like. People draw what they need, mostly.`, then: (s, ev) => handOver(s, 'welder', ev) }] } },
-  { order: 'farm', who: 'sunny', spot: ground(-560, 225, 0, 26), line: 'Sunny spent the evening in the field with a jar, not catching fireflies.', leaves: 'jar', litter: [['wrap', 1.4, 0.9], ['can', -1.3, 1.2]],
+  { order: 'farm', who: 'sunny', spot: ground(-560, 225, 0, 26), line: 'Sunny spent the evening in the field with a jar, not catching fireflies.', leaves: 'jar', litter: [['bar', 1.4, 0.9], ['can', -1.3, 1.2]],
     ask: { id: 'harvest', goal: 'Take Sunny’s jars round: the record shop, the bar, the tea room', pay: 5,
       say: `Hey! It's so good out here now it's not a river. I've done some jars for people. Just three. They didn't ask, but, you know. They'd be glad they'd been asked. The record shop, the Slipped Chain, the tea room. Any order. I'd do it myself, but then I wouldn't be here.`,
       steps: [{ where: spot(-382, 34, 0, 10), r: 6, label: 'drop a jar at Slow Roll Records', who: 'Slow Roll Records', head: 'One', say: `They turn the record over without looking. “Is that from Sunny?” A long pause. It's the pause that was on the record. “Nice.”` }, { where: BAR, r: 7, label: 'drop a jar at the Slipped Chain', who: 'Mabel', head: 'Two', say: `“I never saw that,” says Mabel, and puts it on the shelf marked THAT.` }, { where: spot(-397, 34, 0, 10), r: 6, label: 'drop a jar at the Tandem Tea Room', who: 'The Tandem Tea Room', head: 'Three', say: `“Is it for the tea, or for the people having the tea?” It's a good question. They keep the jar.`, then: s => { addWeed(s, 3, 21); } }] } },
-  { order: 'metro', who: 'odile', new: { name: 'Odile', look: [0xc8553d, 0x2c3034, 0x8a5a3c, 0x1c1410, 0xf0e6cc], line: 'You go right to the end, and then you get out. That’s the whole trick to trains.' }, spot: () => BEACH()?.stand, line: 'Odile took the first train to the end of the line, with a towel.', leaves: 'towel', litter: [['wrap', 1.5, -0.6], ['soda', -1.4, 0.8]],
+  { order: 'metro', who: 'odile', new: { name: 'Odile', look: [0xc8553d, 0x2c3034, 0x8a5a3c, 0x1c1410, 0xf0e6cc], line: 'You go right to the end, and then you get out. That’s the whole trick to trains.' }, spot: () => BEACH()?.stand, line: 'Odile took the first train to the end of the line, with a towel.', leaves: 'towel', litter: [['bar', 1.5, -0.6], ['soda', -1.4, 0.8]],
     ask: { id: 'noodles', goal: 'Bring Odile noodles, on the train, while they’re hot', pay: 5,
       say: `Twenty minutes I was in. It's freezing! It's marvellous. I can't feel anything from here down, and I've never felt better. You know what I'd like? Noodles. From Main Street. They'd never have got here hot before, would they? They will now.`,
       steps: [{ where: spot(-455, 34, 0, 10), r: 6, label: 'pick up the noodles', who: 'Noodle Depot', head: 'Mind, it’s full', say: `“For the beach? We don't do the beach.” They look at the pot, and at the station, and at each other. “We do the beach.”` }, back('odile', 'give Odile the noodles', `Still steaming! Look at that. Under a hill, and out the other side, and it's still soup. Here, there's two pairs of chopsticks. There's always two pairs. Somebody at that shop is an optimist.`, { then: s => { s.beers = (s.beers ?? 0) + 1; } })] } },
   { order: 'north', who: 'oona', spot: beside(() => top('North Gondola')(), 'junction', 10, 30), new: { name: 'Oona', look: [0x3f77a8, 0x33363c, 0xf0d0b0, 0xb5653a, 0xd0452f], line: 'Bottom to top to bottom. Top’s just the bit where you turn round.' }, line: 'Oona rode the North Gondola nine times, to make up for it.', leaves: 'testbike', litter: [['gel', 1.3, 0.8], ['soda', -1.4, 0.6]],
     ask: { id: 'secondopinion', goal: 'Ride a sprint, and see what Oona’s stopwatch says', pay: 4, count: 'sprint',
       say: `I've been timing the way down. It's a different time every time! Either it's me or it's the hill. I need a second opinion. Ride a sprint, any one, green gate to red gate. Don't try. Or do. Then we'll know something.` } },
-  { order: 'lantern', who: 'ambrose', new: { name: 'Ambrose', look: [0x7a4f8f, 0x3a3f46, 0xb07850, 0x2a1a12, 0xe9d8a6], line: 'You fold it, you light it, you let go of it. The last one’s the hard one.' }, spot: beside(() => top('Lantern Chair')(), 'lanterns', 9, 30), line: 'Ambrose hung paper lanterns at the top of the Lantern Chair.', leaves: 'lanterns', litter: [['wrap', 1.4, 1.0], ['bar', -1.2, 0.5]],
+  { order: 'lantern', who: 'ambrose', new: { name: 'Ambrose', look: [0x7a4f8f, 0x3a3f46, 0xb07850, 0x2a1a12, 0xe9d8a6], line: 'You fold it, you light it, you let go of it. The last one’s the hard one.' }, spot: beside(() => top('Lantern Chair')(), 'lanterns', 9, 30), line: 'Ambrose hung paper lanterns at the top of the Lantern Chair.', leaves: 'lanterns', litter: [['bar', 1.4, 1.0], ['bar', -1.2, 0.5]],
     ask: { id: 'lanternride', goal: 'Hang three lanterns down the hill for Ambrose', pay: 5,
       say: `We used to ride down from here every autumn, the whole town, with a light each. Then the chair stopped going up when anybody was watching. Three lanterns: one by the line, one at the hut, one in the square. If they're lit, people'll come. You don't have to tell anybody. They're lanterns.`,
       steps: [{ where: under('Lantern Chair'), r: 6, label: 'hang the first lantern', job: J(3, 'Hanging it', 'hand') }, { where: LANTERN_HUT, r: 6, label: 'hang the second lantern', job: J(3, 'Hanging it', 'hand') }, { where: spot(-238, 42, 0, 14), r: 6, label: 'hang the last lantern', job: J(3, 'Hanging it', 'hand'), who: '', head: 'Lit', say: `Somebody comes out of a door and looks at it. They go back in. They come out again with a bike.` }] } },
@@ -277,7 +279,7 @@ const MOVES = !HERE ? [] : [
   { order: 'sides', who: 'kip', spot: beside(() => top('East Chair')(), 'digday', 9, 30), line: 'Kip’s crew went up the East Chair with every shovel they own.', leaves: 'shovels', litter: [['can', 1.6, 0.8], ['can', 1.9, 0.5], ['bar', -1.4, 1.0]],
     ask: { id: 'digday', goal: 'Finish a trail job for Kip’s crew', pay: 5, count: 'trailwork',
       say: `Shovels ride up free. Did you know that? They get a chair to themselves. Do us a job, any job: saw something out, armour a puddle, dig a berm. Anything with a flag on it. Then ride it. The riding's the job. The digging's just how you get it to be there.` } },
-  { order: 'summit', who: 'anselm', spot: beside(() => top('Summit Chair')(), 'kettle', 7, 26), line: 'Anselm went home, up to the Summit Hut, and there is smoke from it.', leaves: 'kettle', litter: [['wrap', 1.3, 0.8]],
+  { order: 'summit', who: 'anselm', spot: beside(() => top('Summit Chair')(), 'kettle', 7, 26), line: 'Anselm went home, up to the Summit Hut, and there is smoke from it.', leaves: 'kettle', litter: [['bar', 1.3, 0.8]],
     ask: { id: 'kettle', goal: 'Sit and have tea with Anselm', pay: 4,
       say: `It had boiled dry. In April, I should think. It's a good kettle, it's forgiven me. The water's best from by the Tarn, if you were going that way, and it's downhill, and then it's a chairlift. Everything's downhill and then it's a chairlift, now. That's you, that is.`,
       steps: [{ where: spot(18.5, -400, 0, 16), r: 6, label: 'fill the kettle', job: J(3, 'Filling the kettle', 'hand') }, back('anselm', 'give Anselm the water', `Now we wait. That's the best part, people always miss it out. Look, that's ${FIRST}. And that's the next one along, with the mountains. They've a clock there that's stopped. No, don't get up. It's been stopped for years, it'll do till the tea's gone.`, { r: 5 })] } },

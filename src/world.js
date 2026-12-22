@@ -3054,6 +3054,12 @@ export function sprintsOffLifts() {
     s.pts = s.pts.slice(i); s.length -= cut; s.par = parFor(s.pts);
     moved.push({ name: s.name, cut });
   }
+  // a mailbox left standing on a deck, where chairs swing through it, goes to the nearest clear ground beside it
+  const inTheWay = (x, z) => [[0, 0], [1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]].some(([i, j]) => onDeck(x + i, z + j));
+  for (const m of MAILBOXES) if (inTheWay(m.x, m.z)) search: for (let r = 1; r < 16; r++) for (let a = 0; a < 16; a++) {
+    const x = m.x + r * Math.cos(a * Math.PI / 8), z = m.z + r * Math.sin(a * Math.PI / 8);
+    if (!inTheWay(x, z) && !blocked(x, z, 0.8) && dry(x, z) && surfaceAt(x, z) === 'grass') { m.x = Math.round(x * 10) / 10; m.z = Math.round(z * 10) / 10; break search; }
+  }
   return moved;
 }
 

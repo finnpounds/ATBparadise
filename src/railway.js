@@ -79,7 +79,7 @@ export function layRail(station, clear = false) {
     const [ex, ez] = h.end ?? [h.x, h.z], L = Math.hypot(ex - hx, ez - hz), ux = (ex - hx) / L, uz = (ez - hz) / L;
     for (let s = 0; s <= PLATFORM; s += 2) for (const v of [-3, 0, 3]) top = Math.max(top, world.height(hx + ux * s + uz * v, hz + uz * s - ux * v), roofOver(hx + ux * s, hz + uz * s) - OVER);
   }
-  RAIL.hub = { x: hx, z: hz, y: Math.round((top + OVER) * 10) / 10, name: 'Hollis Central' };
+  RAIL.hub = { x: hx, z: hz, y: Math.round((top + OVER) * 10) / 10, name: 'Hollis Central', facing: station.facing };
   for (const [i, h] of world.LOOP.entries()) {
     const [ex, ez] = h.end ?? [h.x, h.z];                  // where the track ends: over the halt, or at its station house (a yard, world.js YARDS)
     const L = Math.hypot(ex - hx, ez - hz), ux = (ex - hx) / L, uz = (ez - hz) / L, n = Math.round(L / STEP), step = L / n;

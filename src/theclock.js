@@ -16,18 +16,18 @@ import { PEOPLE } from './people.js';
 import { STATION } from './venues.js';
 import { locals } from './locals.js';
 import { trailState, finishJob } from './trailwork.js';
-import { DRAWS } from './drawbridges.js';
-import { steps, clear, J, handOver, hasTrade } from './workorder.js';
+import { DRAWS, posts } from './drawbridges.js';
+import { steps, clear, offDeck, J, handOver, hasTrade } from './workorder.js';
 
 const HERE = MAP_ID === 'fourwinds';
 const kept = new Map();
 const once = (k, f) => () => { if (!kept.has(k)) kept.set(k, f()); return kept.get(k); };
 const by = (x, z, r0 = 0, r1 = 14, ok) => clear(x, z, r0, r1, ok) ?? { x, z, stand: [x, z, 0] };
-const near = (k, f, r0, r1) => once(k, () => { const q = f(); return by(q.x, q.z, r0, r1); });
+const near = (k, f, r0, r1, ok) => once(k, () => { const q = f(); return by(q.x, q.z, r0, r1, ok); });
 const spot = (x, z, r0 = 0, r1 = 14) => near(`${x},${z}`, () => ({ x, z }), r0, r1);
 const sight = (n, r0 = 2, r1 = 16) => near(`sight:${n}`, () => world.SIGHTS.find(q => q.n.replace(/^The |'/g, '') === n.replace(/^The |[’']/g, '')) ?? { x: 0, z: 0 }, r0, r1);
 const lift = name => world.LIFTS.find(l => l.name === name);
-const foot = name => near(`foot:${name}`, () => ({ x: lift(name).from[0], z: lift(name).from[1] }), 0, 18);
+const foot = name => near(`foot:${name}`, () => ({ x: lift(name).from[0], z: lift(name).from[1] }), 0, 18, offDeck);
 const top = name => near(`top:${name}`, () => ({ x: lift(name).to[0], z: lift(name).to[1] }), 0, 18);
 const halt = name => near(`halt:${name}`, () => world.LOOP.find(h => h.name === name), 0, 14);
 const beside = (f, k, r0 = 3, r1 = 14) => { const g = near(k, f, r0, r1); return () => g().stand; };
@@ -44,14 +44,17 @@ const town = lender('Professor Lim', LIM), north = lender('Resi', RESI), east = 
 const runs = name => (s, p, ev) => { p.runs = [name]; ev.push({ kind: 'clunk' }); };
 
 // The places, a side at a time.
-const TOWER = spot(62, -38, 3, 16), FOUNDER = spot(15, 13, 2, 12), YARD = spot(188, 920, 9, 34), WHARF = spot(-1030, 552, 3, 18), OASIS = spot(-520, 1160, 6, 60);
+// The clock tower's door, in the side with room before it: you work right up to it.
+const HALL = [62, -38, 2.5], TOWER = once('door', () => { const q = spot(HALL[0], HALL[1], 3, 16)(), dx = q.x - HALL[0], dz = q.z - HALL[1], n = Math.abs(dx) > Math.abs(dz) ? [Math.sign(dx), 0] : [0, Math.sign(dz)], k = HALL[2] + 0.8;
+  return { ...q, stand: [HALL[0] + n[0] * k, HALL[1] + n[1] * k, Math.atan2(-n[0], -n[1])] }; });
+const FOUNDER = spot(15, 13, 2, 12), YARD = spot(188, 920, 9, 34), WHARF = spot(-1030, 552, 3, 18), OASIS = spot(-520, 1160, 6, 60);
 const RIM = spot(400, 737, 4, 22), PIER = spot(229, 744, 2, 12), CHERRY = spot(1047, -305, 0, 26), TAP = spot(-49, 38, 4, 14);
-const STATION_AT = near('station', () => STATION, 2, 14), MIDDLE = near('middle', () => ({ x: lift('Hollis Gondola').mid[0], z: lift('Hollis Gondola').mid[1] }), 0, 20);
+const STATION_AT = near('station', () => STATION, 2, 14), MIDDLE = near('middle', () => ({ x: lift('Hollis Gondola').mid[0], z: lift('Hollis Gondola').mid[1] }), 0, 20, offDeck);
 const DEPOT = { cheese: 'Cheese Depot', noodle: 'Noodle Depot', rock: 'Rock Depot', fog: 'Fog Depot', gnome: 'Gnome Depot' };
 const BIG = MAPS.fourwinds.name, FIRST = MAPS.tutorial.name;
 // The Bay Drawbridge is trail work in every game here (trailwork.js 'draw'); freed that way, its order has less to do.
 const freed = s => !!trailState(s).drawn?.includes(0);
-const barriers = () => { const D = DRAWS[0], h = D.br.heading, at = u => [D.br.a[0] + Math.sin(h) * u, D.br.a[1] + Math.cos(h) * u]; return D.gates.map((u, i) => { const [x, z] = at(u + (i ? 2 : -2)); return { x, z, stand: [x, z, h + (i ? Math.PI : 0)] }; }); };
+const barriers = () => posts(DRAWS[0]);
 
 // A piece of the clock carried up the tower: the face that looks that way starts, and runs a little wrong (repairMesh.js draws the four).
 const fit = (part, label, head, say) => ({ goal: `Take ${part} up the clock tower`, where: TOWER, r: 6, label, job: J(4, 'Climbing two hundred and twelve steps', 'hand'), then: (s, p, ev) => ev.push({ kind: 'clunk' }), head, say });
@@ -63,7 +66,7 @@ const ORDERS = !HERE ? [] : [
     list: [
       { goal: 'Look under the train at Alm Halt', where: halt('Alm Halt'), r: 6, label: 'look under the train', head: 'Worn to a coin', say: `It climbs on teeth, this one: a cog under the floor, and a rail like a ladder. The cog has none left. There's grass growing in the luggage end, and a cow who has a ticket.` },
       { goal: 'Ask Resi about a new pinion', where: () => who(RESI), r: 5, label: 'ask Resi for a pinion', who: 'Resi', head: 'Hot enough', say: `The cows go to the high pasture by train. Don't laugh. They did. Now they look up the hill, and then they look at me. A pinion? Hot is easy. Hot enough is thirty years. Sit, eat. Bring me the old one after.` },
-      { goal: 'Fit the new pinion, at Alm Halt', where: halt('Alm Halt'), r: 6, need: 'press', label: 'press the new pinion on', job: J(11, 'Pressing the pinion on'), then: runs('Nordkette Rack Railway'), head: 'It bites', say: `Down a yard, and up a yard, and down a yard. It's remembering which one it likes. The cow stays on.` },
+      { goal: 'Fit the new pinion, at Alm Halt', where: halt('Alm Halt'), r: 6, need: 'press', label: 'press the new pinion on', kit: 'case', job: J(11, 'Pressing the pinion on'), then: runs('Nordkette Rack Railway'), head: 'It bites', say: `Down a yard, and up a yard, and down a yard. It's remembering which one it likes. The cow stays on.` },
       back(RESI, 'give Resi the old pinion', `Your professor wants a gear. This was one. There, it's one again, it only needed asking. And don't tell him it's a railway part. He'll want to study the railway.`, { goal: 'Take Resi the old pinion', who: 'Resi', then: find('A gear, for the clock', 'Cut from a railway. It has been up a mountain more often than most gears.') }),
       fit('the gear', 'fit the gear', 'The north face is running', `“Fast!” says Professor Lim, from the bottom, with a pigeon. “Four minutes fast! This is the best day of my career, and the day's four minutes shorter.”`)],
     page: `Pinion’s going. So is the afternoon. Resi’s cows know the timetable better than I do.`,
@@ -72,14 +75,14 @@ const ORDERS = !HERE ? [] : [
     say: `Gondola, middle. Doors. People would like to get off.`,
     list: [
       { goal: 'Look at the doors of the middle station', where: MIDDLE, r: 7, label: 'try the doors', head: 'Nobody gets off', say: `The cabins come through, slow down, look at you, and go on. Somebody inside waves a sandwich. The cable that opens the doors has been chewed. The teeth marks are quite small and very determined.` },
-      { goal: 'Splice the door cable', where: MIDDLE, r: 7, need: 'cable', label: 'splice the door cable', job: J(9, 'Splicing the cable'), then: runs('Hollis Gondola'), head: 'Ping', say: `The next cabin stops, and the doors open, and six people look at the best trail on the island. Then all six of them look at their sandwiches. It's settled without a word.` }],
+      { goal: 'Splice the door cable', where: MIDDLE, r: 7, need: 'cable', label: 'splice the door cable', kit: 'case', job: J(9, 'Splicing the cable'), then: runs('Hollis Gondola'), head: 'Ping', say: `The next cabin stops, and the doors open, and six people look at the best trail on the island. Then all six of them look at their sandwiches. It's settled without a word.` }],
     page: `Middle station. Got off. Let three cabins go by on purpose.`,
     theory: `NOBODY GETS OFF. A stop where the doors don't open isn't a stop. It's a VIEWING. Who's being shown what? Also, the cats.` }),
   north({ id: 'lake', name: 'The Spiegelsee Chair', from: 3, pay: 5, on: 'The Spiegelsee Chair: up to the high lake',
     say: `Chair, Spiegelsee. Top of the top. Bring a towel.`,
     list: [
       { goal: 'Look at the motor, at the foot of the Spiegelsee Chair', where: foot('Spiegelsee Chair'), r: 6, label: 'look at the motor', head: 'A bearing', say: `It's worn as smooth as a sucked sweet. There's a new one in a box on the wall. The box says: “For when it goes. — W.” She saw it coming. She just didn't see it hurrying.` },
-      { goal: 'Press the new bearing in', where: foot('Spiegelsee Chair'), r: 6, need: 'press', label: 'press the bearing in', job: J(10, 'Pressing the bearing in'), then: runs('Spiegelsee Chair'), head: 'Up', say: s => has(s, 'rack') ? `The chairs swing off up the hill, and from the high pasture there's a bell for each one.` : `The chairs swing off up the hill, one after another, all of them empty and none of them minding.` },
+      { goal: 'Press the new bearing in', where: foot('Spiegelsee Chair'), r: 6, need: 'press', label: 'press the bearing in', kit: 'case', job: J(10, 'Pressing the bearing in'), then: runs('Spiegelsee Chair'), head: 'Up', say: s => has(s, 'rack') ? `The chairs swing off up the hill, and from the high pasture there's a bell for each one.` : `The chairs swing off up the hill, one after another, all of them empty and none of them minding.` },
       { goal: 'Ride the Spiegelsee Chair up', where: top('Spiegelsee Chair'), near: 24 }],
     page: `Lake. Cold. Yes.`,
     theory: `THE LAKE IS AN EYE. A lake above the lifts, flat as glass, pointed straight UP. That's not a lake. That's an eye. Somebody's watching the clouds. Or it's the clouds' eye. I go back and forth. Also, the cats.` }),
@@ -99,14 +102,14 @@ const ORDERS = !HERE ? [] : [
     say: `Tunnel, east. Lamps: all.`,
     list: [
       { goal: 'Look into it at Shiosai Halt', where: halt('Shiosai Halt'), r: 6, label: 'talk to the driver', who: 'The driver', head: 'Two hundred and twenty-four metres', say: `“I went in on a Monday. It was dark, and it was dark, and then there was the sea. But for a while there I thought, what if this is just what it is now?” He pours you some tea from his flask. “So I stopped.”` },
-      { goal: 'Light the lamps, from Shiosai Halt', where: halt('Shiosai Halt'), r: 6, need: 'torch', label: 'go in and light the lamps', job: J(12, 'Lighting the lamps', 'hand'), then: runs('Shiosai Line'), head: 'There’s always one more', say: `You put them so there's always one you can't quite see yet. Then you walk back out by their light, which takes longer than walking in. The driver has his hat on. “I might go slowly, though,” he says.` }],
+      { goal: 'Light the lamps, from Shiosai Halt', where: halt('Shiosai Halt'), r: 6, need: 'torch', label: 'go in and light the lamps', kit: 'lamps', job: J(12, 'Lighting the lamps', 'hand'), then: runs('Shiosai Line'), head: 'There’s always one more', say: `You put them so there's always one you can't quite see yet. Then you walk back out by their light, which takes longer than walking in. The driver has his hat on. “I might go slowly, though,” he says.` }],
     page: `Lamps out. Rode through in the dark. Came out at the sea. It’s better that way round, once.`,
     theory: `DARK ON PURPOSE. Why keep a tunnel dark? So nobody counts the DOORS. Also, the cats.` }),
   east({ id: 'tea', name: 'The Kasumi Chair', from: 3, pay: 5, on: 'The Kasumi Chair: up to the tea',
     say: `Chair, Kasumi. Tea is waiting.`,
     list: [
       { goal: 'Look at the Kasumi Chair, from the bottom', where: foot('Kasumi Chair'), r: 6, label: 'look at the wheel', head: 'Tea', say: `It isn't broken. It's full. Somebody dried tea in the big wheel, because it was warm and went round, and it's been steeping since the last rain. It smells wonderful. It isn't going anywhere.` },
-      { goal: 'Take the wheel apart and clean it', where: foot('Kasumi Chair'), r: 6, need: 'spanners', label: 'clean out the wheel', job: J(10, 'Cleaning out the wheel'), then: runs('Kasumi Chair'), head: 'Four sacks', say: `Four sacks, and a kettle nobody can explain. The chair goes up as quietly as a chair can. It'll smell like that for years.` },
+      { goal: 'Take the wheel apart and clean it', where: foot('Kasumi Chair'), r: 6, need: 'spanners', label: 'clean out the wheel', kit: 'case', job: J(10, 'Cleaning out the wheel'), then: runs('Kasumi Chair'), head: 'Four sacks', say: `Four sacks, and a kettle nobody can explain. The chair goes up as quietly as a chair can. It'll smell like that for years.` },
       { goal: 'Ride the Kasumi Chair up', where: top('Kasumi Chair'), near: 24 }],
     page: `Tea at the top. Second cup. The chair can wait. It’s a chair.`,
     theory: `BALLAST. The pickers pick. The tea goes down the hill. Who drinks that much tea? Nobody. It's BALLAST. For what? Something that has to stay down. Also, the cats.` }),
@@ -117,7 +120,7 @@ const ORDERS = !HERE ? [] : [
     list: [
       { goal: 'Look for the counterweight, at the foot of the Mesa Chair', where: foot('Mesa Chair'), r: 6, label: 'look in the cradle', head: 'Absent', say: `There's a cradle, and a dent in the ground under it as big as a bath, and after that a groove going off down the hill in a very cheerful sort of line. It had a good run. You follow it with your eyes and stop at the sea.` },
       { goal: `Ask Cruz for a stone, at the ${DEPOT.rock}`, where: () => who(CRUZ), r: 5, label: 'ask Cruz for a stone', who: 'Cruz', head: 'Twins', say: `The chair's got no counterweight, so it just sort of sags. We've been carrying the sofa up in pieces. Okay: one for the chair, one for your clock. Same stone, same cut. They're twins. Don't tell them they're being separated.`, then: find('Two stones', 'One for a chair and one for a clock. They are exactly as heavy as they look.') },
-      { goal: 'Hang the counterweight, at the foot of the Mesa Chair', where: foot('Mesa Chair'), r: 6, need: 'spanners', label: 'hang the counterweight', job: J(10, 'Hanging the counterweight'), then: runs('Mesa Chair'), head: 'Up go the chairs', say: `The cable lifts its chin. Chair eleven comes round with a sofa cushion on it.` },
+      { goal: 'Hang the counterweight, at the foot of the Mesa Chair', where: foot('Mesa Chair'), r: 6, need: 'spanners', label: 'hang the counterweight', kit: 'cradle', job: J(10, 'Hanging the counterweight'), then: runs('Mesa Chair'), head: 'Up go the chairs', say: `The cable lifts its chin. Chair eleven comes round with a sofa cushion on it.` },
       fit('the other stone', 'hang the clock’s weight', 'The south face is running', `It loses. Not much, it just isn't in a hurry. “It's had lunch,” says Professor Lim, writing.`)],
     page: `Counterweight. Cruz asked if he could ride it down. I said no. I asked if I could ride it down. I also said no.`,
     theory: `WHERE DID THE WEIGHT GO. Two tonnes of stone doesn't wander off. Unless it was never stone. Unless it HATCHED. Also, the cats.` }),
@@ -134,7 +137,7 @@ const ORDERS = !HERE ? [] : [
     list: [
       { goal: 'Look for the pump by the Hidden Oasis', where: OASIS, r: 7, label: 'work the handle', head: 'It breathes in', say: `You pump, and it takes a long breath, and holds it. Nothing. A frog comes out of the spout to see who's asking. It wants a washer: leather, about so big.` },
       { goal: 'Look for leather on the Borax Wagon', where: sight('Borax Wagon'), label: 'cut a washer from the old harness', job: J(4, 'Cutting a washer', 'hand'), head: 'About so big', say: `Twenty mules pulled this once. There's one strap left, with washers cut out of it already in a neat row. You cut the next one along. There's room for about nine more. That's a hundred years.` },
-      { goal: 'Fit the washer', where: OASIS, r: 7, need: 'pipe', label: 'fit the washer', job: J(8, 'Fitting the washer'), head: 'It breathes out', say: `Cough. Cough. Then water: brown, then clear, then cold enough to make you say something. The frog goes back up the spout and comes out again, much faster, on purpose.` }],
+      { goal: 'Fit the washer', where: OASIS, r: 7, need: 'pipe', label: 'fit the washer', kit: 'pump', job: J(8, 'Fitting the washer'), head: 'It breathes out', say: `Cough. Cough. Then water: brown, then clear, then cold enough to make you say something. The frog goes back up the spout and comes out again, much faster, on purpose.` }],
     page: `Pump. Then the tub. No further entries today.`,
     theory: `GREEN IN A DESERT. What makes a desert green? Rain. Who decides the rain? I'm asking. I'm asking YOU, you've got the work orders. Also, the cats.` }),
 
@@ -171,7 +174,7 @@ const ORDERS = !HERE ? [] : [
     list: [
       { goal: 'Look at the departures board, at the station', where: STATION_AT, r: 7, label: 'look at the board', head: 'SOON', say: `North: SOON. East: SOON. South: SOON. West: SOON. It isn't wrong. There's a handle to turn the numbers over, and there aren't any numbers.` },
       { goal: 'Ask at the Reading Bench', where: sight('Reading Bench'), label: 'look for the numbers', head: 'Bookmarks', say: `There's a box here of books anybody can borrow. Every one has a bookmark, stiff and black, with a white number on. You leave leaves. They seem to do just as well.` },
-      { goal: 'Put the numbers back, at the station', where: STATION_AT, r: 7, need: 'cable', label: 'mend the board', job: J(9, 'Threading the numbers', 'hand'), then: (s, p, ev) => ev.push({ kind: 'clunk' }), head: 'It flips', say: `Flap flap flap flap. Four minutes. FOUR MINUTES! Somebody cheers. A small crowd stands and watches it, holding their bags, and lets the train go.` }],
+      { goal: 'Put the numbers back, at the station', where: STATION_AT, r: 7, need: 'cable', label: 'mend the board', kit: 'board', job: J(9, 'Threading the numbers', 'hand'), then: (s, p, ev) => ev.push({ kind: 'clunk' }), head: 'It flips', say: `Flap flap flap flap. Four minutes. FOUR MINUTES! Somebody cheers. A small crowd stands and watches it, holding their bags, and lets the train go.` }],
     page: `Board’s stuck. Every line says SOON. Hard to argue with.`,
     theory: `SOON. Every line. SOON. Soon isn't a time. Soon is a PROMISE. Or a warning. Who put it up? It's in her handwriting. I've compared. Also, the cats.` }),
   town({ id: 'gnome', name: 'The Gnome Job', pay: 6, on: 'The gnome, back where he was, more or less',
@@ -210,27 +213,27 @@ const CAST = !HERE ? [] : [
 ];
 const NEW = (id, name, line) => ({ name, look: LOOK[id], line });
 const MOVES = !HERE ? [] : [
-  { order: 'rack', who: RESI, spot: beside(() => halt('Alm Halt')(), 'pasture', 40, 95), line: 'Resi took the cows up to the high pasture on the first train.', leaves: 'cheese', litter: [['wrap', 1.6, 0.9], ['bottle', -1.4, 1.5]],
+  { order: 'rack', who: RESI, spot: beside(() => halt('Alm Halt')(), 'pasture', 40, 95), line: 'Resi took the cows up to the high pasture on the first train.', leaves: 'cheese', litter: [['bar', 1.6, 0.9], ['bottle', -1.4, 1.5]],
     ask: { id: 'champ', goal: 'Find out where the champion belongs', pay: 6,
       say: `Hear the bells? That's all of them. I haven't heard all of them at once in years. Now: there's a man asleep in the hay hut, with a trophy. He says he won something. He can't say where. Find out where he belongs.`,
       steps: [back('gordie', 'wake the champion', `There was a putt. Forty feet. Chains. Then a party. Then a gondola, I think. Then a cow. That's all I've got. I put the lid of the trophy somewhere high, so I'd remember. I'd start there.`, { who: 'Gordie', head: 'I won' }),
         { where: sight('Nordspitz Gipfelkreuz'), label: 'take down the lid', head: 'Somewhere high', say: 'It’s on the arm of the summit cross, with rain in it, and a small flower. Scratched inside: HOLLIS OPEN. HOLE NINE. YOU LEFT YOUR SHOE.' },
         { where: near('hollistee', () => ({ x: 240, z: -320 }), 1, 20), r: 6, label: 'look for a shoe', head: 'Hole nine', say: 'One shoe, by the basket, and beside it in the grass the shape of somebody lying down very happily. You send word up the mountain. The answer comes back by cow: ON MY WAY. SAVE MY SPOT.' }] } },
-  { order: 'middle', who: 'isla', new: NEW('isla', 'Isla', 'It’s Kai’s bench. He says so every day. Then he budges up.'), spot: beside(() => MIDDLE(), 'isla', 5, 30), line: 'The lunch crowd got off at the middle station, and stayed.', leaves: 'picnic', litter: [['bar', 1.5, 1.1], ['wrap', -1.2, 1.2]],
+  { order: 'middle', who: 'isla', new: NEW('isla', 'Isla', 'It’s Kai’s bench. He says so every day. Then he budges up.'), spot: beside(() => MIDDLE(), 'isla', 5, 30), line: 'The lunch crowd got off at the middle station, and stayed.', leaves: 'picnic', litter: [['bar', 1.5, 1.1], ['bar', -1.2, 1.2]],
     ask: { id: 'balcony', goal: 'Ride out along the Höhenweg and sign the summit book', pay: 5,
       say: `Six of us! On Kai's bench! He thinks it's wonderful, he's furious. There's a tin at the far end of the Höhenweg with a book in it. He's signed it forty times. Would you go and sign it? No racing. I just want him to see another name.`,
       steps: [{ where: spot(-102, -720, 1, 16), r: 6, label: 'sign the book in the tin', job: J(2, 'Signing', 'hand'), head: 'Kai, Kai, Kai, Kai', say: 'Forty of them, each with a time. You put your name, and where it says TIME you put: lunch.' }, back('isla', 'tell Isla', `He'll be up there within the hour. He won't be cross. He'll sign it again, and he'll stop to read yours, and then he'll look up, and there's a lake.`)] } },
-  { order: 'lake', who: 'priya', spot: beside(() => ({ x: -359, z: -1050 }), 'priya', 3, 40), line: 'Priya and the cold water club went up to the Spiegelsee with a kettle.', leaves: 'towel', litter: [['wrap', 1.4, 0.9]],
+  { order: 'lake', who: 'priya', spot: beside(() => ({ x: -359, z: -1050 }), 'priya', 3, 40), line: 'Priya and the cold water club went up to the Spiegelsee with a kettle.', leaves: 'towel', litter: [['bar', 1.4, 0.9]],
     ask: { id: 'coldwater', goal: 'Catch a fish, for the cold water club’s breakfast', pay: 4, count: 'fishing',
       say: `Don't put a toe in. If you put a toe in you'll never do it. In, shout, out, tea. That's the whole club. Resi came once. She said “good”, and left. We've a kettle and a pan and nothing for the pan. If you were to catch something, anywhere, we'd make you a member.` } },
-  { order: 'rope', who: AIKO, spot: beside(() => CHERRY(), 'aiko', 0, 20), line: 'Aiko rang six, and the east side came out and sat under the cherry trees.', leaves: 'lanterns', litter: [['wrap', 1.6, 0.8], ['soda', -1.5, 1.1]],
+  { order: 'rope', who: AIKO, spot: beside(() => CHERRY(), 'aiko', 0, 20), line: 'Aiko rang six, and the east side came out and sat under the cherry trees.', leaves: 'lanterns', litter: [['bar', 1.6, 0.8], ['soda', -1.5, 1.1]],
     ask: { id: 'foxtrade', goal: 'Get Aiko’s bowl back from the fox, fair and square', pay: 5,
       say: `I rang six. It may have been half past five. Everybody came out anyway. That's what six is. Now, the fox took the offering bowl and left a pine cone. That's a trade. He thinks it's fair. Find out what he wants for the bowl. It'll be something odd.`,
       steps: [{ where: sight('Fox Shrine'), label: 'look at what he’s got', head: 'In order of size', say: 'One sandal. A tennis ball. Four left socks, a harmonica, the bowl. There’s a gap on the end about as big as a bun. Nobody’s here.' },
         { where: sight('Senbon Torii', 2, 18), r: 6, label: 'look for something odd', head: 'A right sock', say: 'Under the last gate, washed and folded. He’s been one short. You count the gates on the way back. Nine. Or ten.' },
         { where: sight('Fox Shrine'), label: 'make the trade', job: J(3, 'Trading', 'hand'), head: 'Fair’s fair', say: 'You put the sock down and take the bowl. When you look back from the path the sock has gone, and there’s a pine cone. That’s change.' },
         back(AIKO, 'give Aiko her bowl', `And a pine cone? Hm. He's never given change before. We still aren't speaking. But I'll sweep his step first tomorrow. He needn't know why.`)] } },
-  { order: 'tunnel', who: 'hana', new: NEW('hana', 'Hana', 'One size. One broth. Sit. The sign says Noodle Depot. It’s a cart. I liked the word.'), spot: beside(() => sight('Floating Gate', 2, 34)(), 'hana', 5, 40), line: 'Hana took the noodle cart through the tunnel, and set up on the sand.', leaves: 'kettle', litter: [['wrap', -1.5, 0.8], ['soda', 1.4, 1.3]],
+  { order: 'tunnel', who: 'hana', new: NEW('hana', 'Hana', 'One size. One broth. Sit. The sign says Noodle Depot. It’s a cart. I liked the word.'), spot: beside(() => sight('Floating Gate', 2, 34)(), 'hana', 5, 40), line: 'Hana took the noodle cart through the tunnel, and set up on the sand.', leaves: 'kettle', litter: [['bar', -1.5, 0.8], ['soda', 1.4, 1.3]],
     ask: { id: 'lowtide', goal: 'Take a bowl of noodles to the Moon-viewing Bench, and sit a while', pay: 5,
       say: `First bowl on the sand in years. A crab watched me the whole time. He's a regular now. There's a woman who used to come every evening and look at the gate. She'd sit on the Moon-viewing Bench and never come down. She's late. Would you take this up, and sit there till she comes? It's rude to leave a bowl alone.`,
       steps: [{ where: sight('Moon-viewing Bench', 1.4, 12), label: 'set the bowl down', head: 'Still hot', say: 'You put the bowl on the end of the bench, with the chopsticks across it. Now all there is to do is sit.' }, { where: sight('Moon-viewing Bench', 1.4, 12), sit: true, who: '', head: 'Taken', say: 'The sea goes in and out. After a while you notice you’ve been breathing along. When you look round the bowl is empty, and somebody small in a big coat is half way across the sand to the gate.' }] } },
@@ -243,7 +246,7 @@ const MOVES = !HERE ? [] : [
       say: `Six runs before lunch. SIX. I used to get one and a nap. Listen, the film needs one shot. Me, off the lip, into the sunset. I can't do it and film it. You're about my height. From far away. In a helmet. The camera's down there already, it's always on. Just go past looking like it's nothing.`,
       steps: [{ where: RIM, r: 7, label: 'go past the camera', job: J(3, 'Looking like it’s nothing', 'hand'), head: 'Cut', say: '“That’s the one!” shouts Cruz. “You looked at the wrong place! Everybody does, it’s perfect.” It wasn’t much of a jump. It’ll be a big one by tonight.' },
         { where: () => who('basil'), r: 5, label: 'give Basil the reel', who: 'Basil', head: 'So that’s how', say: 'The Drive-In’s only ever had the one film. There’s a bit missing in the middle, and everybody goes quiet at the place where it isn’t. Reel three, he rides up to the edge. Reel five, he’s got a different hat on. And now... oh. It’s you, for a second, waving. I’d never have guessed.' }] } },
-  { order: 'trestle', who: 'theo', spot: beside(() => halt('Hoodoo Halt')(), 'theo', 5, 30), line: 'Theo brought the town kids out to Hoodoo Halt on the first train.', leaves: 'pedals', litter: [['soda', 1.5, 0.9], ['soda', -1.3, 1.2], ['wrap', 0.3, 1.8]],
+  { order: 'trestle', who: 'theo', spot: beside(() => halt('Hoodoo Halt')(), 'theo', 5, 30), line: 'Theo brought the town kids out to Hoodoo Halt on the first train.', leaves: 'pedals', litter: [['soda', 1.5, 0.9], ['soda', -1.3, 1.2], ['bar', 0.3, 1.8]],
     ask: { id: 'arches', goal: 'Draw three arches for a school project', pay: 6,
       say: `I said I'd bring them to look at rocks. They've looked at the rocks. They're selling each other lemonade now, and I think somebody's in debt. One of them's got a project: three arches, drawn from life. She's nine and she's delegated it. Would you? She says make them look like they mean it.`,
       steps: [{ where: sight('Keyhole Arch', 2, 20), r: 6, label: 'draw the arch', job: J(3, 'Drawing', 'hand'), head: 'One', say: 'It comes out more like a doughnut. It’s a good doughnut.' }, { where: spot(389, 780, 2, 20), r: 6, label: 'draw the arch', job: J(3, 'Drawing', 'hand'), head: 'Two', say: 'You leave the sky in the middle blank, and it’s the best bit.' }, { where: sight('Coyote’s Window', 2, 24), r: 6, label: 'draw the arch', job: J(3, 'Drawing', 'hand'), head: 'Three', say: 'You draw it twice, because the first time you were only looking.' }, back('theo', 'hand in the arches', `“Again, but mean it.” No, she's joking, she likes them. She's putting her name on them. I'd let her. She's going places.`)] } },
@@ -251,11 +254,11 @@ const MOVES = !HERE ? [] : [
     ask: { id: 'opener', goal: 'Fetch the one thing the soakers forgot', pay: 4,
       say: `We thought of everything. Towels, a cooler, a hat for the frog. There's eleven of us and twenty bottles, and nobody's brought an opener. We've been looking at them for an hour. It's been quite peaceful. There'll be one at the trading post, on a string.`,
       steps: [{ where: spot(181, 922, 5, 26), r: 7, label: 'borrow the bottle opener', head: 'On a string', say: 'It’s on a string. The string’s nailed to the counter. They think about it, and give you the counter’s nail as well.' }, back('arlo', 'hand over the opener', `Pssht! Listen to that. That's the sound of a plan coming together. Get in. Somebody move the frog.`)] } },
-  { order: 'light', who: MARNIE, spot: Y(near('marnie', () => WHARF(), 7, 26)), line: 'Marnie counted eleven boats out this morning, and she’ll count them in.', leaves: 'nets', litter: [['can', -1.5, 0.8], ['wrap', 1.4, 1.3]],
+  { order: 'light', who: MARNIE, spot: Y(near('marnie', () => WHARF(), 7, 26)), line: 'Marnie counted eleven boats out this morning, and she’ll count them in.', leaves: 'nets', litter: [['can', -1.5, 0.8], ['bar', 1.4, 1.3]],
     ask: { id: 'fogday', goal: 'Go up to the Fog Ridge Lookout for Marnie, and sit', pay: 5,
       say: `Eleven boats out. That's what the light's for, really. Counting. Now, there's days the fog sits in the bay and the ridge stands clear of it, like an island with nobody on. My father used to go up. Go up. Don't take anything. Just go up, and sit, and come and tell me.`,
       steps: [{ where: spot(-767, -277, 3, 24), sit: true, who: '', head: 'Up here', say: 'You can see where everything is, and none of it wants you for anything.' }, back(MARNIE, 'tell Marnie about it', `The top of the light sticking up, and nothing under it? Yes. That's how he said it. Well. That's the nets done. I might leave them done, tomorrow.`)] } },
-  { order: 'bay', who: 'noor', spot: beside(() => spot(-1322, -292, 6, 30)(), 'noorbar', 3, 24), line: 'The Annie Lark is tied up at Desmond’s, and Noor is paying in radishes.', leaves: 'kegs', litter: [['can', 1.5, -0.7], ['wrap', -1.4, 0.9]],
+  { order: 'bay', who: 'noor', spot: beside(() => spot(-1322, -292, 6, 30)(), 'noorbar', 3, 24), line: 'The Annie Lark is tied up at Desmond’s, and Noor is paying in radishes.', leaves: 'kegs', litter: [['can', 1.5, -0.7], ['bar', -1.4, 0.9]],
     ask: { id: 'pilot', goal: 'Ring the other schooner in, on the Fog Bell', pay: 5,
       say: `Dry land. It doesn't do much, does it? There's only one of us in, mind. The Second Wind's still out there. They don't believe the bridge opens. They think it's a trick of the light. Go up to the Fog Bell and ring them in, would you? One for “slow down”. Two for “really”.`,
       steps: [{ where: sight('Fog Bell'), label: 'ring the bell, twice', job: J(2, 'Ringing', 'hand'), then: (s, ev) => ev.push({ kind: 'ring' }), head: 'Really', say: 'Nothing, for a while. Then, out in the bay, a hoot, and the bridge goes up, and there’s the sound of a lot of people being right about something.' }] } },
@@ -263,15 +266,15 @@ const MOVES = !HERE ? [] : [
     ask: { id: 'limes', goal: 'Bring ice and limes over from Desmond’s Beach Bar', pay: 5,
       say: `Welcome to Desmond's Other Bar. It's a cooler and a plank. It's the better bar, don't tell the first one. I'm minding it, it's his day off, he's in that hammock. We're out of ice, and we've one lime, and people have started looking at it. There's more at the Beach Bar. Before either one gives up.`,
       steps: [{ where: spot(-1372, -299, 5, 26), r: 7, label: 'load up the ice and limes', head: 'Hurry, he says, lying down', say: 'It’s all in a sack by the door, with a note: “Take the bike path. The ice likes shade.”' }, back('ines', 'hand over the ice', `Still square! The ice, I mean. You're a professional. First one's on the winch.`)] } },
-  { order: 'board', who: 'pete', spot: beside(() => STATION_AT(), 'pete', 5, 26), line: 'Pete stood and watched the board flip till lunch.', leaves: 'chairs', litter: [['wrap', 1.3, 0.8]],
+  { order: 'board', who: 'pete', spot: beside(() => STATION_AT(), 'pete', 5, 26), line: 'Pete stood and watched the board flip till lunch.', leaves: 'chairs', litter: [['bar', 1.3, 0.8]],
     ask: { id: 'rush', goal: 'Take three parcels, to three winds', pay: 7,
       say: `It flips! I came to catch a train, and I've watched eleven of them go. Jules has gone off with one parcel and left me three. I had them just here. Here they are! I'd only lose them. North, east and south: any way you like. Train, bike, both.`,
       steps: [{ where: halt('Alm Halt'), r: 7, label: 'leave the first parcel', head: 'North', say: 'For Resi. It moos a little when you put it down. It’s only a tin.' }, { where: halt('Shiosai Halt'), r: 7, label: 'leave the second parcel', head: 'East', say: 'It just says “H.”, and it smells of oysters, and under that: “What’s she like? No. Don’t.”' }, { where: halt('Hoodoo Halt'), r: 7, label: 'leave the third parcel', head: 'South', say: 'For Cruz: one phone charger. URGENT. ART.' }] } },
-  { order: 'gnome', who: LIM, spot: beside(() => TOWER(), 'limchair', 4, 20), line: 'Professor Lim has moved a chair to where two faces of the clock can be seen at once.', leaves: 'reading', litter: [['wrap', 1.3, 0.8]],
+  { order: 'gnome', who: LIM, spot: beside(() => TOWER(), 'limchair', 4, 20), line: 'Professor Lim has moved a chair to where two faces of the clock can be seen at once.', leaves: 'reading', litter: [['bar', 1.3, 0.8]],
     ask: { id: 'righthalf', goal: 'Find the other half of Professor Lim’s book', pay: 5,
       say: `I've been at the book since breakfast, and I've made a discovery. I've written the wrong half. It begins in the middle. I did the beginning once, on the backs of beer mats, and I believe I left it at the Tap. Or I imagined it. Both would explain the handwriting.`,
       steps: [{ where: TAP, r: 7, label: 'ask at the Tap for the beer mats', who: 'Lefty', head: 'Forty-one beer mats', say: '“These? We’ve been reading them out on Tuesdays. It’s very good. We don’t know how it ends.”' }, back(LIM, 'give the Professor the beginning', `“Chapter one. It was ten past four.” Oh, that is good. Who wrote that? No, don't tell me. They want the end at the Tap? On Tuesdays? I'd better go and read it to them. I'd better go and find out.`)] } },
-  { order: 'clock', who: 'rosa', spot: beside(() => FOUNDER(), 'rosa', 5, 24), line: 'There was a market in Hollis Square at noon. There’s a noon.', leaves: 'loaves', litter: [['wrap', 1.6, 0.8], ['bar', -1.5, 1.1]],
+  { order: 'clock', who: 'rosa', spot: beside(() => FOUNDER(), 'rosa', 5, 24), line: 'There was a market in Hollis Square at noon. There’s a noon.', leaves: 'loaves', litter: [['bar', 1.6, 0.8], ['bar', -1.5, 1.1]],
     ask: { id: 'ontime', goal: 'Meet somebody, and be exactly as late as you like', pay: 4, count: 'hangout',
       say: `I said noon. I said it out loud to people, and they CAME. There's group rides going on the hour, because there's an hour. Everybody's so pleased they've started being late, to see what it's like. Go and meet somebody. Anybody. Say a time. It's lovely.` } },
 ];
@@ -342,7 +345,7 @@ export const THE_CLOCK = {
   // The Loop Line's railways (railway.js) each order has stopped, till its own step sets them off (`runs`).
   lines: { 'Nordkette Rack Railway': 'rack', 'Shiosai Line': 'tunnel', 'Hoodoo Line': 'trestle', 'Headlands Rack Railway': 'light' },
   // The order that sets each face of the clock going (north, east, south, west), and the one that sets it right.
-  faces: ['rack', 'rope', 'mesa', 'light'], clock: 'clock', tower: [62, -38],
+  faces: ['rack', 'rope', 'mesa', 'light'], clock: 'clock', tower: [62, -38], door: TOWER,
   letter: { who: 'A letter', chapter: '', goal: 'Island Transit Authority, Head Office', text: `“Dear Tech. You will have noticed the clock.” You look up. It's ten past four. “All the trains take their time from it, and they have rather taken it. Professor Lim is by the statue, and has a key to everything except the answer. No rush. Clearly.” It isn't signed.` },
   meet: { who: '', chapter: 'The Clock', goal: 'Find Professor Lim, by the Founder in Hollis Square', where: () => who(LIM), pay: 10,
     say: `${BIG}. It's the big one: mountains up there, desert down there, sea both sides, and a square in the middle with a clock in it that says ten past four.`,

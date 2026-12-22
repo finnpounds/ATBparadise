@@ -6,6 +6,7 @@
 //   need: a tool of the trade (TRADE). Without it the step first sends you to whoever has it, who hands it over: nobody is ever stuck for one.
 //   skip: true when somebody a repair has moved on has already seen to it. A mended thing stays mended, so a step once skipped stays so.
 //   ends: () => a list of places the step can be done at (either side of a bridge), instead of `where`; the star is on the nearest.
+//   kit: what stands open in front of you at a job with nothing of its own there to work on (repairMesh.js KITS), shut again once it is done.
 //   near: metres; the step is only to get there (the ride up).
 import * as world from './world.js';
 
@@ -51,6 +52,7 @@ export const steps = lender => ({ list, ...order }) => {
         if (q.say) ev.push({ kind: 'say', who: told(q.who, s) ?? '', chapter: '', goal: told(q.head, s) ?? order.name, text: told(q.say, s) });
       } }));
     },
+    kits: (s, p, over) => list.flatMap((q, k) => !q.kit ? [] : (q.ends?.() ?? [q.where(s)]).map(({ stand: [x, z, a] }, i) => ({ id: `${order.id}:${k}${i || ''}`, kind: q.kit, x: x + Math.sin(a) * 0.85, z: z + Math.cos(a) * 0.85, a: a + Math.PI, open: !over && k >= (p.step ?? 0) }))),
     frame(s, p, at, ev) {
       const k = now(s, p), q = list[k], to = at && q?.near && !wants(s, q) && q.where(s);
       if (!to || Math.hypot(to.x - at.x, to.z - at.z) > q.near) return;
@@ -62,6 +64,7 @@ export const steps = lender => ({ list, ...order }) => {
   };
 };
 
+export const offDeck = (x, z) => !world.onDeck(x, z);
 // Clear, level, dry ground r0 to r1 m from (x, z), off the trails if it can be, looking at it: { x, z, stand: [x, z, yaw] }, or null.
 export function clear(x, z, r0 = 0, r1 = 14, ok = () => true) {
   const dry = (u, v) => !world.blocked(u, v) && !['water', 'ice'].includes(world.surfaceAt(u, v));

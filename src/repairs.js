@@ -167,6 +167,8 @@ export function spotAt(s, x, z, more = 0) {
   for (const m of MOVES) { const q = askStep(s, m); if (q?.label) look({ ...q, ...q.where(s) }, { ask: m }); }
   return best;
 }
+// What stands opened up where a job wants something to be done to (workorder.js `kit`), shut again once it is done.
+export const kits = s => !on(s) ? [] : ORDERS.flatMap(o => o.kits?.(s, partOf(s, o.id), s.work.done.includes(o.id)) ?? []);
 // Done there (the strokes put in, if it wanted any): what happened, as events.
 export function act(s, q) {
   if (q.ask) return stepDone(s, q.ask);

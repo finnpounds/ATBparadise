@@ -74,10 +74,11 @@ function you(ctx, x, y, heading, r) {
   ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(r * 0.7, r * 0.8); ctx.lineTo(0, r * 0.4); ctx.lineTo(-r * 0.7, r * 0.8); ctx.closePath();
   ctx.fillStyle = '#fff'; ctx.strokeStyle = INK; ctx.lineWidth = r / 5; ctx.fill(); ctx.stroke(); ctx.restore();
 }
+const width = (ctx, text, px) => { ctx.font = `700 ${px}px "Avenir Next", "Helvetica Neue", Arial, sans-serif`; return ctx.measureText(text).width; };
 function word(ctx, text, x, y, px, w, color = INK) {                        // a name by a mark, turned back in at the paper's edge
-  ctx.font = `700 ${px}px "Avenir Next", "Helvetica Neue", Arial, sans-serif`;
-  const l = ctx.measureText(text).width, left = x + l + px > w ? x - l - px * 2 : x;
+  const l = width(ctx, text, px), left = x + l + px > w ? x - l - px * 2 : x;
   ctx.lineWidth = px / 3.5; ctx.strokeStyle = PAPER; ctx.strokeText(text, left, y); ctx.fillStyle = color; ctx.fillText(text, left, y);
+  return [left, y - px, left + l, y];
 }
 
 // jobs() the open ones and done() the finished, as jobs.js words them; orders() the story's repairs or []; followed() the id followed;
@@ -198,15 +199,6 @@ export function createJobBook({ jobs, done, orders = () => [], followed, follow,
     const x0 = Math.min(...pts.map(p => p.x)), x1 = Math.max(...pts.map(p => p.x)), z0 = Math.min(...pts.map(p => p.z)), z1 = Math.max(...pts.map(p => p.z));
     const { X, Z } = drawLand(ctx, w, h, (x0 + x1) / 2, (z0 + z1) / 2, Math.max(120, (z1 - z0) * 0.6, (x1 - x0) * 0.6 * h / w)), r = 12 * dots;
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-    for (const o of list) if (o.opened?.came && o.at) {
-      const [x, z] = o.opened.came;
-      ctx.setLineDash([2 * dots, 5 * dots]); ctx.strokeStyle = RED; ctx.lineWidth = 2.2 * dots;
-      ctx.beginPath(); ctx.moveTo(X(o.at.x), Z(o.at.z)); ctx.quadraticCurveTo((X(o.at.x) + X(x)) / 2 + 14 * dots, (Z(o.at.z) + Z(z)) / 2 - 22 * dots, X(x), Z(z)); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle = RED; ctx.strokeStyle = INK; ctx.lineWidth = 1.5 * dots;
-      ctx.beginPath(); ctx.arc(X(x), Z(z) - 7 * dots, 3.6 * dots, 0, 7); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.arc(X(x), Z(z) + 4 * dots, 6 * dots, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
-      word(ctx, o.opened.who, X(x) + 9 * dots, Z(z) + 3 * dots, 12 * dots, w, RED);
-    }
     const spots = list.filter(o => o.at).map(o => ({ o, x: X(o.at.x), z: Z(o.at.z) }));      // two jobs at one door are drawn side by side
     for (let n = 0; n < 60; n++) for (const a of spots) for (const b of spots) if (a !== b) {
       const dx = b.x - a.x || 0.1, dz = b.z - a.z || (spots.indexOf(b) - spots.indexOf(a)) * 0.1, d = Math.hypot(dx, dz), push = (r * 2.4 - d) / 2;
@@ -214,13 +206,32 @@ export function createJobBook({ jobs, done, orders = () => [], followed, follow,
       if (push > 0) { a.x -= dx / d * push; b.x += dx / d * push; }
       a.z -= level; b.z += level;
     }
+    // those who moved: a figure kept off the discs, its line under them, and the name on whichever side of it is clear
+    const moved = list.filter(o => o.opened?.came && o.at).map(o => {
+      let x = X(o.opened.came[0]), z = Z(o.opened.came[1]);
+      for (const q of spots) { const d = Math.hypot(x - q.x, z - q.z) || 0.1, off = r * 1.8 - d; if (off > 0) { x += (x - q.x) / d * off; z += (z - q.z) / d * off; } }
+      for (const q of spots) if (x > q.x && x < q.x + r * 2 + width(ctx, q.o.name, 13 * dots) && Math.abs(z - q.z) < r * 1.5) z = q.z + (z < q.z ? -1.5 : 1.5) * r;   // nor on a name
+      const ax = X(o.at.x), az = Z(o.at.z);
+      ctx.setLineDash([2 * dots, 5 * dots]); ctx.strokeStyle = RED; ctx.lineWidth = 2.2 * dots;
+      ctx.beginPath(); ctx.moveTo(ax, az); ctx.quadraticCurveTo((ax + x) / 2 + 14 * dots, (az + z) / 2 - 22 * dots, x, z); ctx.stroke(); ctx.setLineDash([]);
+      return { who: o.opened.who, x, z };
+    });
+    const taken = [];                                                         // [x0, y0, x1, y1] of what is written and drawn so far
     for (const { o, x, z } of spots) {
       ctx.beginPath(); ctx.arc(x, z, r, 0, 7);
       ctx.setLineDash(o.done ? [] : [4 * dots, 3 * dots]);
       ctx.fillStyle = o.done ? INK : PAPER; ctx.strokeStyle = o.done ? INK : o.state === 'open' ? RED : PENCIL; ctx.lineWidth = 2.2 * dots; ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
       ctx.font = `800 ${13 * dots}px "Avenir Next", Arial, sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = PAPER;
       if (o.done) ctx.fillText('✓', x, z + 4.6 * dots); ctx.textAlign = 'left';
-      word(ctx, o.name, x + r * 1.4, z + 4.5 * dots, 13 * dots, w, o.done || o.state === 'open' ? INK : 'rgba(70, 62, 50, .75)');
+      taken.push([x - r, z - r, x + r, z + r], word(ctx, o.name, x + r * 1.4, z + 4.5 * dots, 13 * dots, w, o.done || o.state === 'open' ? INK : 'rgba(70, 62, 50, .75)'));
+    }
+    for (const { who, x, z } of moved) {
+      ctx.fillStyle = RED; ctx.strokeStyle = INK; ctx.lineWidth = 1.5 * dots;
+      ctx.beginPath(); ctx.arc(x, z - 7 * dots, 3.6 * dots, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, z + 4 * dots, 6 * dots, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      const px = 12 * dots, l = width(ctx, who, px), hits = ([a, b]) => taken.reduce((n, q) => n + Math.max(0, Math.min(a + l, q[2]) - Math.max(a, q[0])) * Math.max(0, Math.min(b, q[3]) - Math.max(b - px, q[1])), a < 0 || a + l > w ? 1e9 : 0);
+      const [left, y] = [[x + 9 * dots, z + 3 * dots], [x - 9 * dots - l, z + 3 * dots], [x - l / 2, z + 17 * dots], [x - l / 2, z - 14 * dots]].reduce((best, q) => hits(q) < hits(best) ? q : best);
+      taken.push(word(ctx, who, left, y, px, w, RED));
     }
     you(ctx, X(H.x), Z(H.z), H.heading, 11 * dots);
   }
