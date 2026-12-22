@@ -2304,6 +2304,33 @@ console.log('\nHandling:');
         expect(bed >= 18 && bed <= 21 && up > 2 && wake >= 5 && wake < 9 && lightAt(sunAt(wake, t, C).up) > 0.5, `climates: bed time or waking is wrong in ${C.name} at ${t}`);
       }
     }
+    // How the day goes by (clock.js): always the settings' length, most of it daylight and little of it dark; a frame's step and the
+    // minutes to an hour agree; and the year moves one stop a night, only at night.
+    {
+      const { hoursIn, minutesTo, turnYear, nextStop, wakeYear, monthSays, TURN } = await import('./src/clock.js'), { MONTHS } = await import('./src/seasons.js');
+      const split = (t, C) => { const o = { day: 0, gold: 0, dark: 0 }; for (let h = 0; h < 24; h += 0.05) { const up = sunAt(h + 0.025, t, C).up * 180 / Math.PI; o[up > 8 ? 'day' : up > -6 ? 'gold' : 'dark'] += minutesTo(h, h + 0.05, t, {}, C); } return o; };
+      for (const id of ['fourwinds', ...Object.keys(CLIMATES)]) {
+        const C = climateOf(id), S = [0.5, 3.5, 9.5].map(t => split(t, C));
+        if (MAP_ID === 'fourwinds') console.log(`  a day in ${C.name}, minutes of daylight, low sun and dark: ${S.map((o, i) => `${['March', 'June', 'December'][i]} ${o.day.toFixed(1)}, ${o.gold.toFixed(1)}, ${o.dark.toFixed(1)}`).join('; ')}`);
+        expect(S.every(o => Math.abs(o.day + o.gold + o.dark - 30) < 0.1 && o.dark < 9.5 && o.day + o.gold > 20) && S[0].dark < 6, `clock: ${C.name}'s day is the wrong shape`);
+      }
+      const s = { clock: 7, year: 7.5, settings: { daynight: true } }, seenAt = [], turns = [];
+      let secs = 0, moved = 0;
+      for (let d = 0; d < 12; ) {
+        const was = s.year, h0 = s.clock;
+        s.clock = (s.clock + hoursIn(0.05, s.clock, s.year, s.settings)) % 24; secs += 0.05;
+        if (turnYear(s)) turns.push(s.year);
+        if (s.year !== was && (s.clock < TURN[0] || s.clock > TURN[1] + 0.05)) moved++;
+        if (s.clock < h0) d++;
+        if (h0 < 12 && s.clock >= 12) seenAt.push(MONTHS[Math.floor(s.year)]);
+      }
+      console.log(`  a year at the default pace: ${(secs / 60).toFixed(0)} min for 12 midnights; at noon: ${seenAt.join(', ')}`);
+      expect(new Set(seenAt).size === 12 && seenAt[0] === 'October' && !moved && turns.length >= 11 && turns.every(t => Math.abs(t % 1 - 0.5) < 1e-9) && Math.abs(secs / 60 - 353) < 8, 'clock: a year should be twelve days, a month each, turning only at night');
+      for (const id of ['fourwinds', ...Object.keys(CLIMATES)]) if (MAP_ID === 'fourwinds') console.log(`  mornings, ${climateOf(id).name}: ${MONTHS.map((m, i) => monthSays((i + 11.5) % 12, i + 0.5, climateOf(id))).join(' / ')}`);
+      const night = { clock: 21, year: 7.5, settings: { daynight: true } }, late = { ...night, clock: 5, year: 8.5 };
+      expect(wakeYear(night) === 8.5 && wakeYear(late) === 8.5 && nextStop(7.93, {}) === 8.5 && nextStop(11.5, {}) === 0.5 && nextStop(7.5, { monthDays: 2 }) === 8 && wakeYear({ ...night, settings: { daynight: true, seasons: 'winter' } }) === 7.5, 'clock: the next month, or the held one, is not what it should be');
+      expect(NE.snow > 1.7 && NE.snow < 2.5, 'seasons: two of New England\'s twelve days should be winter');
+    }
     const pond = WATERS[0], [px, pz] = [pond.p[0], pond.p[1]];
     let wx = null, wz = null;
     for (let r = 1; r < 200 && wx === null; r++) for (let a = 0; a < 16; a++) { const x = px + r * Math.cos(a * 0.39), z = pz + r * Math.sin(a * 0.39); if (surfaceAt(x, z) === 'water') { wx = x; wz = z; break; } }
@@ -3846,6 +3873,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
 // The weekend's meets (weekend.js; Finn, 2026-12-21: "Add the Sunday swap meet. More to do with people"): the days come round with
 // day and night on or off; the stalls' parts are real and a swap costs what it should and no caps; every theme can be won and lost;
 // a dig crew stands clear; the riders' alleycat is joined up, a sane length, and ridden in the time planned; the locals have trails.
+
 {
   const W = await import('./src/weekend.js'), H = await import('./src/hangouts.js'), Rd = await import('./src/riders.js');
   const { PARTS, PRESETS, STOCK, resolve } = await import('./src/catalogue.js');
@@ -5301,6 +5329,41 @@ if (!process.env.MAP) {
   console.log(`Cable housing: ${runs} runs on ${rigs.length} bikes, the tightest bend ${(tight[0] * 1000).toFixed(0)} mm (${tight[1]}), at most ${(deep[0] * 1000).toFixed(1)} mm into a tube`);
 }
 
+// People you meet (Finn, 2026-12-22: "solid animations"): a rider's last metres to a hangout, off the bike, back on and away, with no
+// jumps; and the figure they are drawn as poses with real numbers through every gesture. The same on every map.
+if (!process.env.MAP) {
+  let seed = 31; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const { createRiders } = await import('./src/riders.js'), P = await import('./src/peopleMesh.js'), { someone } = await import('./src/apparel.js'), { HUBS } = await import('./src/hangouts.js');
+  const R = createRiders(rand), r = R.riders[8], h = HUBS.find(h => h.kind !== 'party' && h.kind !== 'meet' && h.stands.length && h.bikes.length), far = { x: 1e5, z: 1e5, v: 0, heading: 0 }, dt = 1 / 60;
+  const [bx, bz, bh] = h.bikes[0], [sx, sz, sf] = h.stands[0];
+  Object.assign(r, { x: bx + 5, z: bz + 5 });
+  R.settle(r, { hub: h.id, standI: 0, bikeI: 0, bike: [bx, bz], heading: bh, facing: sf, stand: [sx, sz] });
+  const me = P.person(someone(9)), seen = { roll: 0, off: 0, mount: 0 };
+  let step = 0, turn = 0, was = null, yaw = 0, t = 0, gone = false;
+  for (; t < 90 && !gone; t += dt) {
+    R.step(dt, far);
+    if (!r.at) { gone = true; break; }
+    const a = r.at;
+    if (a.roll) seen.roll++; else if (a.off < 1) seen.off++; else if (a.mount) seen.mount++;
+    if (!a.roll) {
+      const o = a.off < 1 ? a.off : a.mount ? 1 - Math.min(1, a.mount) : 1;
+      P.live(me, dt, { x: a.walk[0], y: 0, z: a.walk[1], face: a.facing, look: null, sesh: null, lift: 0, talk: t % 6 < 2, off: o < 1 ? { x: bx, z: bz, heading: bh, t: o } : null });
+      const S = me.userData.life;
+      if (was) step = Math.max(step, Math.hypot(me.position.x - was[0], me.position.z - was[1]));   // as drawn: the step to the bike's side is made there
+      was = [me.position.x, me.position.z];
+      if (yaw != null && seen.off > 1) turn = Math.max(turn, Math.abs(S.yaw - yaw) / dt);
+      yaw = S.yaw;
+    }
+    if (t > 30 && !a.leaving) R.leave(r, null);
+  }
+  for (const g of ['wave', 'nod', 'laugh', 'shrug', 'cheer', 'offer', 'give', 'take']) { P.act(me, g, [0, 0, 1]); for (let k = 0; k < 20; k++) P.live(me, dt, { x: sx, y: 0, z: sz, face: 0, look: [0, 1, 0], sesh: { hold: 'beer', id: 'house', left: 1 }, lift: k / 20 }); }
+  let bones = 0, bad = 0;
+  me.traverse(o => o.isSkinnedMesh && o.skeleton.boneMatrices.forEach(v => { bones++; if (!Number.isFinite(v)) bad++; }));
+  console.log(`Meeting people: a rider rides up ${(seen.roll * dt).toFixed(1)} s, off the bike in ${(seen.off * dt).toFixed(1)} s, back on in ${(seen.mount * dt).toFixed(1)} s; never moves more than ${(step * 100).toFixed(0)} cm or turns over ${turn.toFixed(1)} rad/s in a frame; ${bones / 16} bones`);
+  expect(gone && seen.roll && seen.off && seen.mount && step < 0.12 && turn < 4.4, 'riders should ride up, step off, walk over and get back on without a jump');
+  expect(bones > 0 && !bad, 'the figures people are drawn as should pose with real numbers');
+}
+
 // Cargo bikes and mini velos (Finn, 2026-12-22: "some playable omniums in the game"): an Omnium's bed is a place to pack things, and takes a
 // lot; its fork turns with its bars, the rod between keeping its length; the bike shop always has one for sale; and a 20" bike rides at a bike's pace.
 if (!process.env.MAP) {
@@ -5323,6 +5386,23 @@ if (!process.env.MAP) {
   for (let r = 0; r < 12; r++) expect(C.bikes(shop, { odo: r * 4000 + 1, bought: [], owned, build: STOCK, garage: [] }).some(b => b.id === 'omnium-cargo'), `no Omnium at the bike shop at restock ${r}`);
   console.log(`Cargo bikes and mini velos: ${speeds.map(([id, r, t]) => `${id} ${r.road.toFixed(0)} km/h road, ${r.dirt.toFixed(0)} dirt, quick ${t.quick.toFixed(2)}`).join('; ')} (stock ${stock.road.toFixed(0)}, ${stock.dirt.toFixed(0)}, ${tuneFor(STOCK).quick.toFixed(2)})`);
   delete globalThis.document;
+}
+
+// The mission book (Finn, 2026-12-22: "a better mission UI"): every group a mission can be in has a tab of its own choosing, every challenge says
+// how it is done, and what is finished reads back off a save, a new one and one with everything done.
+{
+  const J = await import('./src/jobs.js'), S = await import('./src/story.js'), { readFileSync } = await import('fs'), tabs = J.TABS.flatMap(t => t[2]);
+  const groups = ['main', 'meetups', 'story', 'legends'].flatMap(f => [...readFileSync(new URL(`./src/${f}.js`, import.meta.url), 'utf8').matchAll(/group: ['"]([^'"]+)['"]/g)].map(m => m[1]));
+  for (const g of groups) expect(tabs.includes(g), `the mission book has no tab for "${g}"`);
+  const fresh = { golds: [], summits: [], found: [], plates: [], jobsDone: [], book: [], garage: [], records: {}, areas: {}, story: { step: 0 } };
+  for (const c of S.CHALLENGES) {
+    const e = J.entry({ id: `challenge:${c.id}`, group: 'Challenges', title: c.name, note: `${c.pay} caps`, at: null }, { state: fresh });
+    expect(e.tab === 'challenges' && e.say, `the challenge "${c.name}" doesn't say how it is done`);
+  }
+  const all = J.finished({ ...fresh, story: { step: S.STORY.length }, challenges: S.CHALLENGES.map(c => c.id), side: { done: S.SIDE.map(q => q.id) } });
+  expect(!J.finished(fresh).length && all.filter(m => m.group === 'Challenges').length === S.CHALLENGES.length && all.filter(m => m.group === 'Story').flatMap(m => m.steps).length === S.STORY.length,
+    'the mission book\'s Done tab does not match the save');
+  console.log(`Mission book: ${new Set(groups).size} groups under ${J.TABS.length} tabs, ${all.length} lines on the Done tab with everything done`);
 }
 
 // The story's first chapter (Finn, 2026-12-22: "it should start for everyone with a new account on starling with the initial missions";
@@ -5404,6 +5484,7 @@ if (MAP_ID === 'tutorial') {
 async function theirHours(R, s, away) {
   const { PEOPLE } = await import('./src/people.js'), { anglers } = await import('./src/fishing.js');
   const seen = new Set(), C = R.CHAPTER;
+  for (const [who, [id, open, done]] of Object.entries(C.hints ?? {})) expect(C.moves.some(m => m.who === who && m.order !== id) && C.orders.some(o => o.id === id) && open && done, `${who}'s word about ${id} is about nothing, or their own`);
   s.settings = { daynight: true }; s.year ??= 3;
   for (const wet of [false, true]) for (const hour of [2, 7, 12, 18.5]) {
     s.clock = hour; s.weather = { raining: wet }; s.day = { k: hour + (wet ? 100 : 0) };
@@ -5413,7 +5494,8 @@ async function theirHours(R, s, away) {
       const p = all[k], want = R.placeFor(s, m)?.id ?? 'home', now = s.work.now?.[m.who]?.id ?? 'home', near = all.find((q, i) => i > k && Math.hypot(q.x - p.x, q.z - p.z) < 1.1);
       expect(want === now && !blocked(p.x, p.z) && surfaceAt(p.x, p.z) !== 'water', `${p.name} can not get to "${want}" ${when}`);
       expect(!near, `${p.name} stands on ${near?.name} ${when}`);
-      expect(R.remark(s, p) && !R.remark(s, p), `${p.name} has nothing new to say ${when}, or says it twice`);
+      const more = R.remark(s, p) && R.remark(s, p), hint = C.hints?.[m.who];   // the day's line, then once their word about somebody else's order
+      expect(more === null || (hint && hint.includes(more, 1) && R.remark(s, p) === null), `${p.name} has nothing new to say ${when}, or says it twice`);
       seen.add(m.who + now);
     }
   }

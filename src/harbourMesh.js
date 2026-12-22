@@ -3,7 +3,8 @@
 // Looks only, but for the rail: world.js makes that solid (QUAYS).
 //
 // `places.harbour` holds lists: boats [x, z, yaw, hull colour, length, mast?], tables [x, z, umbrella colour], benches [x, z, yaw],
-// tubs [x, z] (flowers), pots [x, z] (lobster pots and floats), bunting [x, z, x2, z2] (a pole at each end).
+// tubs [x, z] (flowers), pots [x, z] (lobster pots and floats), bunting [x, z, x2, z2] (a pole at each end). And for the station's
+// forecourt: stones [x0, z0, x1, z1] (flagged ground), luggage [x, z, yaw] (a trolley of trunks), racks [x, z, yaw], clocks [x, z].
 import * as THREE from 'three';
 import { bakeFlat } from './partMesh.js';
 
@@ -11,7 +12,7 @@ const STONE = 0xa9a596, CAP = 0xcfcaba, IRON = 0x2e3a3a, WOOD = 0x8b6d47, DARK =
 const FLAGS = [0xe63946, 0xf2c531, 0x2f7fb8, 0xf2efe6, 0x3aa35a], FLOWERS = [0xd9604c, 0xe8b64a, 0xb36aa8, 0xf2efe6];
 const flat = color => new THREE.MeshLambertMaterial({ color, flatShading: true });
 
-export function buildHarbour({ QUAYS, HARBOUR, WATERS, height }) {
+export function buildHarbour({ QUAYS, HARBOUR, WATERS, BUILDINGS, PLAZAS, height, nearestPath }) {
   const out = new THREE.Group(), still = new THREE.Group(), boats = [];
   const add = (to, geo, color, x, y, z, yaw = 0) => { const m = new THREE.Mesh(geo, flat(color)); m.position.set(x, y, z); m.rotation.y = yaw; to.add(m); return m; };
   const box = (to, w, h, d, color, x, y, z, yaw) => add(to, new THREE.BoxGeometry(w, h, d), color, x, y, z, yaw);
@@ -83,9 +84,89 @@ export function buildHarbour({ QUAYS, HARBOUR, WATERS, height }) {
       if (k) add(still, new THREE.ConeGeometry(0.2, 0.42, 3).scale(1, 1, 0.12).rotateX(Math.PI).rotateY(Math.PI / 2), FLAGS[k % 5], a.x, a.y - 0.22, a.z, yaw);
     }
   }
+  for (const [x0, z0, x1, z1] of H.stones || []) {          // flags about 1.5 m across, each lying on the ground under it, with worn corners to the whole
+    const nx = Math.round((x1 - x0) / 1.5), nz = Math.round((z1 - z0) / 1.5), w = (x1 - x0) / nx, d = (z1 - z0) / nz;
+    for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
+      if ((i === 0 || i === nx - 1) && (k === 0 || k === nz - 1)) continue;
+      const x = x0 + (i + 0.5) * w, z = z0 + (k + 0.5) * d, y = Math.max(...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => height(x + a * w / 2, z + b * d / 2)));
+      box(still, w - 0.07, 0.2, d - 0.07, [0xb9b2a0, 0xafa896, 0xc2bba9][(i * 5 + k * 3) % 3], x, y - 0.07, z);
+    }
+  }
+  for (const [x, z, yaw] of H.luggage || []) {
+    const y = height(x, z), c = Math.cos(yaw), s = Math.sin(yaw), on = (u, up, v, w, h, d, color) => box(still, w, h, d, color, x + c * u + s * v, y + up, z - s * u + c * v, yaw);
+    on(0, 0.5, 0, 2, 0.1, 1, WOOD); on(-0.98, 0.95, 0, 0.07, 0.9, 0.9, IRON);
+    for (const u of [-0.65, 0.65]) for (const v of [-0.5, 0.5]) add(still, new THREE.CylinderGeometry(0.24, 0.24, 0.07, 12).rotateX(Math.PI / 2), IRON, x + c * u + s * v, y + 0.26, z - s * u + c * v, yaw);
+    on(-0.45, 0.8, 0, 0.8, 0.5, 0.7, 0x7a3b2c); on(-0.45, 0.8, 0, 0.1, 0.52, 0.72, ROPE); on(0.42, 0.74, 0.05, 0.7, 0.38, 0.6, 0x2f5d62); on(0.4, 1.06, 0, 0.55, 0.26, 0.42, 0xc99a3a); on(-0.45, 1.16, 0.05, 0.5, 0.22, 0.4, WHITE);
+  }
+  for (const [x, z, yaw] of H.racks || []) for (let k = -2; k <= 2; k++) add(still, new THREE.TorusGeometry(0.4, 0.035, 5, 10, Math.PI), 0x2f7fb8, x + Math.cos(yaw) * k * 0.75, height(x, z) + 0.4, z - Math.sin(yaw) * k * 0.75, yaw + Math.PI / 2);
+  for (const [x, z] of H.clocks || []) {                    // a green post with a face each way, at ten past ten
+    const y = height(x, z);
+    add(still, new THREE.CylinderGeometry(0.08, 0.13, 3.2, 8), 0x2f5d3a, x, y + 1.6, z); add(still, new THREE.CylinderGeometry(0.24, 0.3, 0.4, 8), 0x2f5d3a, x, y + 0.2, z);
+    add(still, new THREE.CylinderGeometry(0.52, 0.52, 0.3, 16).rotateZ(Math.PI / 2), 0x2f5d3a, x, y + 3.6, z); add(still, new THREE.CylinderGeometry(0.44, 0.44, 0.34, 16).rotateZ(Math.PI / 2), 0xf7efd8, x, y + 3.6, z);
+    for (const s of [-1, 1]) for (const [len, lean] of [[0.24, 1.05], [0.34, -1.05]]) box(still, 0.03, len, 0.045, IRON, x + s * 0.18, y + 3.6 + Math.cos(lean) * len / 2, z - s * Math.sin(lean) * len / 2).rotation.x = -s * lean;
+  }
+  gardens(BUILDINGS, PLAZAS, height, nearestPath, box, add, still);
   bakeFlat(still);
   still.children.forEach(m => { m.castShadow = m.receiveShadow = true; });
   out.add(still);
   // The boats sit in the water and move with it.
   return { mesh: out, frame(t) { boats.forEach((g, k) => { g.position.y = sea + 0.06 * Math.sin(t * 0.9 + k * 1.7); g.rotation.z = 0.03 * Math.sin(t * 0.7 + k * 2.3); g.rotation.x = 0.012 * Math.sin(t * 0.8 + k); }); } };
+}
+
+// The homes and shops as lived in: flagstones from each door to the way past it, flower beds under the windows, a picket fence, and beside a house, where
+// there is room, washing on a line, a vegetable patch or a woodpile. Low things only: a bike rides over them.
+function gardens(BUILDINGS, PLAZAS, height, nearestPath, box, add, to) {
+  const paved = (x, z) => PLAZAS.some(([x0, z0, x1, z1]) => x > x0 - 0.5 && x < x1 + 0.5 && z > z0 - 0.5 && z < z1 + 0.5);
+  const WASH = [0xf2efe6, 0x2f7fb8, 0xd9604c, 0xe8b64a, 0x7a9a7e, 0xf2efe6], LEAF = 0x4f7a3c;
+  let nth = 0;
+  BUILDINGS.forEach((b, n) => {
+    if (!b.front) return;
+    // u along the front, v out from it, as townMesh.js has them.
+    const [, p, i] = nearestPath(b.x, b.z), dx = p.pts[i] - b.x, dz = p.pts[i + 1] - b.z, alongX = Math.abs(dz) / b.d > Math.abs(dx) / b.w, s = Math.sign(alongX ? dz : dx) || 1;
+    const W = alongX ? b.w : b.d, deep = (alongX ? b.d : b.w) / 2, where = (u, v) => [b.x + (alongX ? u : s * (deep + v)), b.z + (alongX ? s * (deep + v) : u)];
+    const put = (u, v, up, w, h, d, color, turn = 0) => { const [x, z] = where(u, v); return box(to, w, h, d, color, x, height(x, z) + up, z, (alongX ? 0 : Math.PI / 2) + turn); };
+    const ball = (u, v, up, r, color) => { const [x, z] = where(u, v); return add(to, new THREE.IcosahedronGeometry(r, 0), color, x, height(x, z) + up, z); };
+    const onWay = (x, z, room) => { const [d, q] = nearestPath(x, z); return d < q.half + room; };
+    for (let v = b.porch ? 3 : 0.7, k = 0; v < 16; v += 0.95, k++) {      // the flagstones, a little out of line
+      const u = Math.sin(k * 2.3 + n) * 0.16, [x, z] = where(u, v);
+      if (onWay(x, z, 0.5) || paved(x, z)) break;
+      put(u, v, 0.03, 1.05 + 0.2 * Math.sin(k * 1.7), 0.08, 0.72, k % 3 ? 0xb9b2a0 : 0xa9a28f, 0.12 * Math.sin(k * 3.1 + n));
+    }
+    if (!b.front.house) return;
+    if (!b.porch) for (const e of [-1, 1]) for (let u = 1.5; u < W / 2 - 0.3; u += 0.55) {
+      ball(e * u, 0.5, 0.14, 0.32, LEAF);
+      ball(e * u + 0.12, 0.62, 0.42 + 0.1 * Math.sin(u * 5 + n), 0.13, FLOWERS[(n + Math.round(u * 2)) % 4]);
+    }
+    // A low picket fence along the front garden, open at the path, where there is grass for one.
+    if (!b.porch) for (const e of [-1, 1]) for (let u = 1.1; u < W / 2 + 0.4; u += 0.36) {
+      const [x, z] = where(e * u, 3.4);
+      if (onWay(x, z, 1) || paved(x, z)) continue;
+      put(e * u, 3.4, 0.36, 0.11, 0.72, 0.05, WHITE);
+      put(e * u, 3.36, 0.5, 0.36, 0.06, 0.04, WHITE); put(e * u, 3.36, 0.22, 0.36, 0.06, 0.04, WHITE);
+    }
+    // Beside it, on whichever side has five metres clear of other houses and the trails.
+    const clear = e => [1.2, 3, 5.2].every(o => [-1, -4].every(v => { const [x, z] = where(e * (W / 2 + o), v); return !onWay(x, z, 0.8) && !paved(x, z) && !BUILDINGS.some(q => q !== b && Math.abs(q.x - x) < q.w / 2 + 0.4 && Math.abs(q.z - z) < q.d / 2 + 0.4); }));
+    const e = [1, -1].find(clear), kind = nth++ % 3, at = o => e * (W / 2 + o);
+    if (!e) return;
+    if (kind === 0) {                                       // washing out
+      for (const o of [0.9, 5.3]) { put(at(o), -2.5, 0.95, 0.09, 1.9, 0.09, WHITE); put(at(o), -2.5, 1.85, 0.08, 0.08, 0.9, WHITE); }
+      put(at(3.1), -2.5, 1.86, 4.4, 0.02, 0.02, ROPE);
+      for (let k = 0; k < 5; k++) { const h = 0.45 + 0.32 * ((k * 7 + n) % 3) / 2; put(at(1.5 + k * 0.8), -2.5, 1.84 - h / 2, 0.52, h, 0.03, WASH[(k + n) % 6], 0.1 * Math.sin(k * 2)); }
+      put(at(1.1), -1.7, 0.16, 0.6, 0.32, 0.42, 0xb58a54);
+    } else if (kind === 1) {                                // beans, lettuces and pumpkins
+      for (let r = 0; r < 3; r++) {
+        put(at(3), -1 - r * 1.2, 0.05, 4.2, 0.16, 0.7, 0x5d4430);
+        for (let k = 0; k < 6; k++) {
+          const u = at(1.2 + k * 0.72), v = -1 - r * 1.2;
+          if (r === 0) { put(u, v, 0.75, 0.04, 1.5, 0.04, WOOD, 0.4); ball(u, v, 0.45, 0.2, LEAF); ball(u, v, 0.95, 0.16, 0x6b9a4a); }
+          else ball(u, v, 0.22, r === 1 ? 0.2 : 0.17 + 0.05 * (k % 2), r === 1 ? 0x7fae55 : 0xe08a35);
+        }
+      }
+    } else {                                                // a woodpile under a little roof, and a chair in the sun
+      for (let r = 0; r < 4; r++) for (let k = 0; k < 8 - (r > 2); k++) { const [x, z] = where(at(1.1 + k * 0.32), -3.4); const l = add(to, new THREE.CylinderGeometry(0.15, 0.15, 0.9, 6).rotateX(Math.PI / 2), (k + r) % 3 ? 0x8a6238 : 0xa87a48, x, height(x, z) + 0.16 + r * 0.28, z); l.rotation.y = alongX ? 0 : Math.PI / 2; }
+      put(at(2.2), -3.4, 1.42, 3, 0.08, 1.3, 0x46586a);
+      for (const o of [0.8, 3.6]) put(at(o), -3.4, 0.7, 0.09, 1.4, 0.09, DARK);
+      put(at(2.4), -0.9, 0.42, 0.62, 0.07, 0.6, 0x2f7fb8); put(at(2.4), -1.2, 0.72, 0.62, 0.62, 0.07, 0x2f7fb8); for (const o of [2.12, 2.68]) put(at(o), -0.9, 0.3, 0.07, 0.6, 0.6, 0x2f7fb8);
+    }
+  });
 }

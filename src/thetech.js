@@ -349,8 +349,28 @@ const SMALL = !HERE ? [] : [
     say: n => ['Out on the water', pick([`Somebody waves back. Then they go and fetch somebody else to wave too.`, `A long blast on a horn, and a short one after it, like an afterthought.`, `They hold up a kettle.`, `It wasn't waving. It was washing. You wave at the washing.`], n)] },
 ];
 
+// Pointing at somebody else's trouble: once a person has said all they have today, one line about another order while that is on the wall and
+// not done, or the other line if you saw to it already. Each is said once. Nothing hangs on them. [the order, not yet, already]
+const HINTS = {
+  edie: ['lantern', `Frank and I used to go up the Lantern Chair. It only runs in the dark now. At our age you like to see what you're sitting on.`, `We went up the Lantern Chair in daylight. Frank waved at an owl. It was a hat.`],
+  maud: ['mill', `That pump gets wound by hand. Eighty turns a barrel. Greta says there's a line in the mill for me, if the mill ever stops looking at the sunset.`, `Pump's on the mill's line. Windy day, more beer. I've started reading the sky like a sailor.`],
+  greta: ['canal', `My flour goes round the long way while that Long Bridge is up. It gets there tired. Tired flour makes a sulky loaf.`, `Flour went straight over the Long Bridge this morning. You can taste it. No, you can't. I can.`],
+  posy: ['spring', `Soft peaches want a brewer, and the brewer wants water. Maud's got a drip. She's named it.`, `Maud's got her water. She looked at my peaches the way I look at the tree.`],
+  hugo: ['swing', `There's a tug called Pudding with a sack of post for me, the wrong side of the South Bridge. They wave it at me. I can read some of the addresses from here.`, `Pudding's in. The post was dry. The top letter was for the tug.`],
+  cass: ['light', `We come in past the east end by guess. The light's been dark so long that Pudding knows the rocks by name.`, `The light's back. Pudding keeps looking at it. I've told her it's not for her. It's a bit for her.`],
+  tomo: ['north', `It's a downhill bike and the downhill's up there. The North Gondola's short one gear. I've measured the gap. Forty-one teeth, I'd say.`, `Took it up on the North Gondola. Rode it down. It's half a degree out. Or I am.`],
+  sunny: ['summit', `You can see the Summit Hut from the hammock. No smoke. A hut should have smoke. Anselm's down in the café, looking up at it.`, `Smoke from the hut. The hill looks finished now.`],
+  odile: ['light', `I've been to the end of every line, and the east one's dark. I got out anyway. Couldn't see what I'd got out at.`, `I went out east again. You get out, and there's a light. That's a proper end, that is.`],
+  oona: ['sides', `Two chairs on one motor. I've timed the argument. Eleven minutes, most days. I could have been up and down twice.`, `West up, east down. East up, west down. Four new times and no favourite.`],
+  ambrose: ['maple', `I press maple leaves into the paper. The red ones. As far as I can tell they're all in the Maple Chair's motor.`, `I've had a hatful of leaves off the Maple Chair. A red I'd not seen. I've made one lantern of it and I'm not lighting it.`],
+  fitz: ['meadow', `There's a peach tree at the top of the Meadow Chair. Nobody's been up since the chair stopped. I think about that tree.`, `Posy sends us the stones from the peaches. We mark our throws with them. Something's started growing on the second one.`],
+  kip: ['spring', `A trail crew digs for beer. That's not a joke, that's the contract. No water, no beer, no berms.`, `Maud's kegs are back. We'd dig out a whole hill for one. Don't tell her we'd have done it for half.`],
+  anselm: ['gondola', `You can see the Lake Gondola from this window. Forty cabins, hanging still, like washing nobody's fetched in.`, `Forty cabins going over the water. I count them. Thirty-nine. One's always behind the hill.`],
+  bram: ['swing', `Nothing's come out of the south river in years. The bridge there won't turn. I keep a list of boats I've not seen. It's alphabetical.`, `Pudding came past. I wrote her down. First new name in the book in years.`],
+};
+
 export const THE_TECH = {
-  hours: HOURS, small: SMALL,
+  hours: HOURS, hints: HINTS, small: SMALL,
   map: 'wheelhouse', n: 2, name: 'The Tech', who: wen, orders: ORDERS, moves: MOVES, cast: CAST,
   lifts: { 'Lake Gondola': 'gondola', 'North Gondola': 'north', 'Meadow Chair': 'meadow', 'Maple Chair': 'maple', 'Lantern Chair': 'lantern', 'West Chair': 'sides', 'East Chair': 'sides', 'Summit Chair': 'summit' },
   letter: { who: 'A letter', chapter: '', goal: `Island Transit Authority, ${TOWN} office`, text: `“Dear Tech.” You were a trainee when you got on the train. “Everything here goes up, or round, or both. At the moment it does neither. Ask at ${STORE}. Take your time, it's a nice town.” It isn't signed.` },

@@ -156,7 +156,8 @@ export function createFarLand(scene, { sets, landTint, water, ice }) {
   const c = new THREE.Color(), t = new THREE.Color(), TWIGS = new THREE.Color(0x6e5d4b), ROCK = new THREE.Color(0x8c8e89), WHITE = new THREE.Color(0xe2e8ef);
   let was = null;
   // The colours for a time of year: the land's own, and where there are woods, a tree's that stands there.
-  function dress(look) {
+  // A piece at a time: `for (const _ of dress(look));` does it all.
+  function* dress(look) {
     if (look.frozen !== was) {
       was = look.frozen;
       for (const [v, y, top] of bed) P.setY(v, look.frozen ? top - 0.1 : Math.min(y, top) - 25);
@@ -165,6 +166,7 @@ export function createFarLand(scene, { sets, landTint, water, ice }) {
     }
     const bare = 1 - look.leaves;
     for (let v = 0; v < land; v++) {
+      if (v % 1500 === 1499) yield;
       const [x, z, tree, wood] = src[v], y = pos[v * 3 + 1];
       landTint(x, z, y, c);
       const i = v % N, down = v + N < land ? Math.abs(pos[(v + N) * 3 + 1] - y) : 0, side = i < N - 1 ? Math.abs(pos[v * 3 + 4] - y) : 0;

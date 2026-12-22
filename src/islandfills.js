@@ -224,6 +224,7 @@ export const ISLAND_FILLS = {
   },
   // Wrenchberg's depots, and rolls on its long quiet trails.
   wheelhouse: {
+    skinnies: [],
     jumps: [
       [101.4, -347.1, 4.633, 7, 0.42, "roll", 1.5],
       [122.2, -349.2, 4.867, 7, 0.42, "roll", 1.5],
@@ -249,6 +250,9 @@ export const ISLAND_FILLS = {
       [464.9, -514.9, -0.783, 9, 0.6, "roll", 1.3],
       [458.2, -508.2, -0.785, 9, 0.6, "roll", 1.3],
     ],
+    berms: [],
+    skinnies: [],
+    sprints: [],
     sights: [
       { k: "kegs", n: "Keg Depot", x: -439.6, z: -213.9, a: -0.346, r: 10, say: "The brewery's kegs, waiting for a boat, a cart or a nice evening. The end one has a tap in it. ONE EACH, says the chalk.", gives: "downtube" },
       { k: "stall", n: "Peach Depot", x: 350.4, z: 264.2, a: 0.399, r: 10, say: "Peaches in crates under a peach-coloured roof. Take one for the lift. The stone goes in the bucket, and there is an orchard because of that bucket.", c: 7, gives: "peach" },
