@@ -97,6 +97,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/birds.js`, `src/songbirds.js` | Songbirds. birds.js, no rendering: 17 real New England birds (where each lives, which months, how it looks, its song in words, field marks), habitat at a spot, perches on the real limbs main.js draws, the dozen birds round the eye (perched, hopping, flying off, gulls and ravens wheeling), the life list (`state.birds`). songbirds.js draws them (nine instanced meshes for all) and runs them: songs through sound.js `song`, heard close by while stopped puts a bird on the list, binoculars and photos (photo.js) by sight. |
 | `src/critters.js` | Geese grazing by the water (they honk and fly off when ridden at; a cap per flock each restock) and squirrels dashing across woodland trails. Looks only. |
 | `src/herds.js`, `src/livestock.js` | Horses and cows: where the herds graze and which breeds (searched for on every made-up map, no rendering), and the animals drawn and moved. Looks only. |
+| `src/legends.js`, `src/legendMesh.js` | The legends: 28 special animals with an aura, one to four an island (`LEGENDS`; a new map needs one, check.mjs says so). legends.js, no rendering: who they are, where each lives (`layLegends`, called last of all, no dice), seen, photographed, hung (`state.legends`, rider save), their trophies. legendMesh.js draws and moves them, the glow, and their pictures at home. |
 | `src/flowers.js` | Looks only: spring and summer wildflowers in drifts, by biome, one mesh per near ground tile. |
 | `src/swim.js`, `src/swimMesh.js` | Swimming holes. swim.js, no rendering: up to four rope swings a map over deep water (searched for, no dice), the swing, the flight, the entry and its score (`state.swim`, the map's save). swimMesh.js draws the leaning tree, rope and stand, and the rings and splashes (`ripple`, `splash`) for anything that goes in the water. activities.js swims and swings you. |
 | `src/ambience.js` | What the world round you sounds like: how much of each ambient loop is heard for the month, hour, trees, water, wind and rain (`mix`), and when frogs, turtles and fireflies are out. No rendering; main.js's `hearWorld` feeds sound.js's `ambient`. |
@@ -132,6 +133,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/falls.js`, `src/waterMesh.js` | Waterfalls: falls.js finds them (no rendering, no dice); waterMesh.js draws them, their foam, and the shallows and surf along the shores. Looks and sound only. |
 | `src/meadow.js` | Looks only: the meadow grass round the camera. |
 | `src/trees.js` | Looks only: the fuller trees near the camera (spruce, lumpy crowns, birch, redwood). |
+| `src/fills.js` | What fills Four Winds' empty stretches (`FILLS`: humps, a table, berms, skinnies, two sprints, sights), laid last of all (`layFills`, main.js and check.mjs), and the stops: sights that give a snack or coffee once a restock, or mend the bike. No rendering. |
+| `tools/quiet.mjs` | Counts a map's quiet stretches: 200 m or more of named trail with nothing to see, do or ride (`MAP=fourwinds node tools/quiet.mjs`, about 30 s). |
+| `tools/fillspots.mjs`, `tools/fillwishes.mjs` | What each empty stretch should get (the wishes, with their words) and the search for a spot where it can go, each hump tried on the physics; prints the lists for fills.js (`MAP=fourwinds node tools/fillspots.mjs`, about a minute). |
 | `src/viewpoints.js` | Viewpoints: each top's best way to look (`seen`, `bestSeat`), the trees in the way thinned and a bench facing it. Opened last of all (main.js, check.mjs), no dice. No rendering; activities.js draws the benches and sits you on them. |
 | `src/farland.js` | Far views: the whole map as one coarse mesh past the near tiles, the open sea and the other islands on the horizon, and the rule that keeps everything else culled where it always was (`CULL`). Looks only. |
 | `src/sky.js` | The sky dome (deep blue overhead, the fog's colour at the horizon, the sun's glow), the sun and moon you can see, the stars, cumulus heaps with flat bellies and their own shading, high cirrus; all ride with the camera, scaled with the view distance. It also patches three's fog and light chunks for every fogged material: drifting cloud shadows and haze lit by the sun (`LIGHT`). Looks only; main.js's `skyNow()` drives it. |
@@ -1065,6 +1069,15 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   some broadleaves are white birches (`formOf`: by biome or map; aspens on Paradise Valley), and conifers in redwood, fog forest and Sugi biomes have tall red trunks. Farther off main.js's plain cone or ball
   is drawn, and all shadows come from those. sky.js (`WL_LOD`) hides the one where the other is drawn, and a full tree's points slide onto the plain shape over its last third, so none pops. Only the trees in
   view are gathered (0.1 to 0.6 ms, every 10 m or a turn; now and then 10). Plain trunks lost their unseen end caps, which pays for it: slightly fewer triangles a frame than before, 0.1 to 0.9 ms more on the M3 at 2048 x 1536 in thick woods.
+- Empty stretches filled (Finn, 2026-12-21: "do 1", fill the dead stretches on Four Winds, keeping a few quiet on purpose; `src/fills.js`): something about every
+  half minute of riding. `tools/quiet.mjs` counted 48 stretches of 200 m or more with nothing by them (15.2 of 109.6 km of named trail, the longest 920 m of Alpine Road);
+  there are 19 now (5.4 km, the longest 590 m). Each got one thing of its country's: 26 sights (95 in all), 23 humps, rolling dips, a table and a step-down, a berm, three
+  skinnies, two sprints (East Road 320 m, Coast Road 400 m). Eight of the sights are stops: Enter (or ✕ on foot) takes one thing free a restock
+  (cheese at the Alm, a hot can of coffee from the Last Vending Machine, a popsicle, a peach, oysters; `wild` in snacks.js: no shop sells them), and three repair stands
+  mend any breakdown and lube the chain, free; `state.stops`, the map's save; on the full map once found. Quiet on purpose: Tanuki Trail, the Coastal Trail along the bluffs, the top of Fog Ridge
+  Fire Road, the back of the Whaleback. Left empty for want of room: Alm Road by the station, the foot of Headlands Road, Harbour Road. Humps keep off every older sprint.
+  Laid last with no dice, so nothing moved: only bushes and plants in front of a new sight are gone. After a Four Winds rebuild rerun fillspots.
+  Not felt by Finn. Another island's empties: write its wishes, run the tool, add a `FILLS` entry.
 - View distance (Finn, 2026-12-17): Near / Normal / Far on the settings screen (`VIEWS` in main.js: 0.75, 1.4, 2 times the
   first view of fog 90-280 m, camera 320 m). Ground tiles within 200 m of the bike have 1 m cells, farther ones 4 m cells with a
   6 m skirt so seams show ground, not sky. Normal draws about as many triangles as the old 1x view did.
@@ -2122,6 +2135,17 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   photos, finds, nights...). Most things are read off the save as it changes (`SIGNALS`); the games with no counter call `did(id, n,
   detail)`. A new activity: an entry in `ACTS` and a `did()` or a `SIGNALS` reader. Today's sheet and the case are on the Book tab, today's
   count on the pause menu. Not felt by Finn; the day's length and the steps' numbers are guesses.
+- The legends (Finn, 2026-12-21: "a few special animals ... when you see the horse, you should know that horse has like aura ... take a photograph
+  of the horse and ... it puts a secondary objective to ... take that photo back and like put it up in your house ... some kind of like bonus or a
+  trophy"; big cats, very small cats, cool birds, a Highland cow, reindeer). Four Winds has Zephyr the stallion, Kaiser the ibex, Kumo the
+  crane and the Colonel, a very big cat; Fat Tire Island has a white reindeer on its glacier (`want: 'snow'`); the rest are one to three an island. Each stays by its own spot near a trail (small cats in town), 420 m from the
+  next, built within 220 m. A glow in the material's edge, a halo and motes (no lights, no shafts); about 14 to 24 draw calls and 3,000 to 11,000 triangles near
+  one, shadows included. Hoofed ones run off a little from a fast bike, and each has a party piece (rears, bugles, fans). A toast says a glow is off to the NE
+  within 170 m; in view within 75 m (small ones 32) it is seen: its card, a shimmer (`sound.aura`), and a Legends mission. A photograph with it at
+  least `GOOD_FILL` of the frame high (the camera or photo mode; smaller is refused with a word) makes "Hang Zephyr's photo at home" a ◆ at the
+  garage on whichever island; Enter there (first on Your shed's card), or ✕ on foot by the door, bench or couch, hangs every one waiting: 25 caps each, 250 more for all 28, a trophy
+  each and four for how many. They hang in gold frames across the garage's front and on the wall inside (the parts screen at home). Book tab: Legends. The picture is
+  a 320 px JPEG in the save, 10 to 12 kB each. Nothing placed moved. Seen headless; caps and distances not felt, the shimmer not heard, by Finn.
 - The locals and the passport (Finn, 2026-12-21: "an exploration-focused story ... a structure that sends you kind of like around the map ...
   if the people there had quests ... pointed you to nice things to do in that area, or cool things that are hidden ... an old workshop up on
   a hill with this guy who sells crazy old parts, or this person has an awesome collection"; "I do like the passport idea"). Every island but
