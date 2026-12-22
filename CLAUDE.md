@@ -726,7 +726,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   the shops as like I don't know, actual shops"; `src/shopkeep.js`). Housing takes no tune-up kit: worn, it is replaced. Every shop's Cables and housing
   has its own rolls, new colours a restock (co-op plain Shimano, hardware-store ends and three Jagwire colours; bike shop six Jagwire and six of the
   dear ones; framebuilder SimWorks, braided, Nokon; sheds three), each a matched brake and shift pair tried on by picking it: Recable fits it while you
-  wait, Take home is the housing alone. The first is the same again when yours is worn. Housing is off the shelves and out of the free bins.
+  wait, Buy set is the housing alone. Always the full set at one price, whatever the bike runs (Finn, 2026-12-22: "housing should be sold in full sets of brake
+  and shift"): the half it has no use for goes in your spares, housing found by the trail brings its other half (`housingSet`), and brake and shift can still be two colours. The first is the same again when yours is worn. Housing is off the shelves and out of the free bins.
   Clip-in pedals and shoes have a heading of their own at every shop but the framebuilder's, never on the shelves or clothes racks as well; a new clip-in pedal has to match
   `clipless` in apparel.js. The rest was Claude's pick: the shopkeeper opens the Shop tab with what they notice about your bike; Service comes
   next (repairs, truing, wash; a full service at the co-op and bike shop: drivetrain and brakes as new, wheels trued, chain lubed);
@@ -957,6 +958,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   chain against every tyre and rim each frame allows. The chain on the bike you ride is drawn link by link (`fineLinks`, about 7,000 more triangles); every `lite` bike keeps
   the plain bars. Chainrings have pointed teeth, tabs out to the bolts and, direct-mount ones, five openings; arms are waisted; front derailleur cages follow the ring; the
   sidewall lettering lies on the casing.
+- Chainrings clear the chain stays (Finn, 2026-12-22: "sometimes the front chainrings intersect the chainstays in the models. make this not happen"). Looks only. On about nine builds in ten a ring was in the stay or
+  within 2 mm of it. A chain stay is now squeezed flat sideways between the tyre and the rings, as real ones are (`stayHalf` in geometry.js, `squeeze` in bikeMesh.js), and `crankOut` sits the cranks, rings,
+  pedals, chain and front derailleur as much farther out as that frame and those rings still need (0 to about 18 mm, most 5 to 8). A lone ring in a material of its own used to stay behind when a crankset
+  was moved out for a wide frame (`apart` in partMesh.js). The rear derailleur's cable runs under the stay and a rear disc's hose over it where the cranks go round. check.mjs turns every crankset, with every
+  set of rings that fits it, on every frame. Anything new on a chain stay within 185 mm of the bottom bracket must go on top or underneath, not outside.
 - The Crumbworks Chunk's swoop (Finn, 2026-12-22, with two photos of real ones: "swoop on the tubes"). Looks only. Its top tube was bowed up; it sags: steep off the head tube, nearly level by the seat tube, and on past it in the
   same line as two thin stays down into the seat stays. A frame with `step` in FRAMELOOK is drawn so, the framebuilder's Step-through too; check.mjs keeps those stays off the widest tyre the frame takes. `slim` thins a frame's
   drawn tubes, `wordsAt` and `ink` place and colour its name (CHUNK, small, gold), and a fillet frame with a `sweptFork` has its blades' tops capped off beside a plain crown. By eye and measured off photos.
@@ -2724,6 +2730,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   ✕ or R2 records, L1 R1 zoom, d-pad focus and height, △ autofocus, □ lens. The green mark on the ring is where they are.
   A clip is not a video: it is where everything was, 30 times a second (about 100 kB), drawn again (`shoot`, `clipAt`), kept only until the card is closed. Played back, whoever is in it is put back where they stood (`spot`), with nothing in the other hand. The picture goes through one more pass (bend of a fisheye, blur by depth, each camera's look) only while you hold a camera or watch a clip; the target is
   marked `isXRRenderTarget` so no material is compiled again, and its `internalFormat` must stay `RGBA8` or the picture is black. Nothing placed moved. Seen headless with keys; not felt by Finn, nor measured on a real GPU.
+- The waypoint goes on (Finn, 2026-12-22: "when you complete a mission that you set a waypoint to, have the waypoint change to the next closest mission, or maybe just go away"; `carryOn` in jobs.js): a waypoint set to a mission
+  keeps its name (`state.waypoint.for`) and follows it from step to step; the mission over, it goes to the nearest other one you can do now (`later` on a mission: not yet), a story repair to another repair first, or away if there is none.
+  One put down by hand stays. A click on a mission's mark on the full map follows that mission. Story repairs carry `repair`, their order's id, since the one on the objective line is listed as `story`.
 - Small cards at the top (Finn, 2026-12-22: "item found notifications are too big, have a way to adjust their size on screen"; then "mission notifications are still too big and stay on the screen too long. put them at the top"): one card
   (`#found`, `nextLine` in main.js) says finds, missions and what people tell you, all at one small size, at the very top in the objective line's place (a race's line stays, the card under it; on touch under the top row of buttons). It stays as long as it takes to
   read (`readTime`): 3 to 8 seconds, never more than was asked for, up to 10 for someone you are talking to or a logbook page; the mission book has a mission's words after. The toast, dare sign, trail sign and prompt move under it (`--cards`, where it ends).
