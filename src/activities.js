@@ -5446,6 +5446,7 @@ export function createActivities({ renderer, talked = () => {}, sat = () => {}, 
       const th = mode?.theirs, c = th?.left > 0 && versus?.r === r ? cans.find(c => !c.userData.down) ?? cans[0] : null;
       return c && { at: [c.position.x, c.position.y, c.position.z], draw: Math.min(1, Math.max(0, 1.05 - th.t)) };
     },
+    talking: r => (mode?.kind === 'menu' && mode.who === r) || round.o?.r === r,   // on their card, or they're holding something out: looking on doesn't count
     eyeing: r => !!round.at && (versus?.r === r || round.o?.r === r || (mode?.kind === 'foot' && round.look === r)),
     // A fire of your own burning (yours, the camp's, the drum in your yard): [x, y, z, how high], for hubMesh.js to light.
     fireAt: () => fireG.visible && fireBurn > 0 ? [fireG.position.x, fireG.position.y + 0.7, fireG.position.z, fireBurn] : null,
