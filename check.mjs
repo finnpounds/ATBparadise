@@ -4220,7 +4220,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
       worst = Math.max(worst, performance.now() - t);
       if (s.gongs.length) steel++;
       plates += s.gongs.length;
-      expect(s.gongs.every(g => !world.blocked(g.x, g.z) && world.surfaceAt(g.x, g.z) !== 'water'), 'a steel plate is set up in something');
+      expect(s.gongs.every(g => !world.blocked(g.x, g.z, 0.5) && world.surfaceAt(g.x, g.z) !== 'water'), 'a steel plate is set up in something');
       if (!trap) return;
       traps++;
       for (const w of [-0.35, 0, 0.35]) {
