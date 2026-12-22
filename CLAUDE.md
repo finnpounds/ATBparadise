@@ -2686,6 +2686,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   ✕ or R2 records, L1 R1 zoom, d-pad focus and height, △ autofocus, □ lens. The green mark on the ring is where they are.
   A clip is not a video: it is where everything was, 30 times a second (about 100 kB), drawn again (`shoot`, `clipAt`), kept only until the card is closed. The picture goes through one more pass (bend of a fisheye, blur by depth, each camera's look) only while you hold a camera or watch a clip; the target is
   marked `isXRRenderTarget` so no material is compiled again, and its `internalFormat` must stay `RGBA8` or the picture is black. Nothing placed moved. Seen headless with keys; not felt by Finn, nor measured on a real GPU.
+- Smaller found cards (Finn, 2026-12-22: "item found notifications are too big, have a way to adjust their size on screen"): a find's card (`found()` in main.js, class `got`) is about half the size it was.
+  Settings › View and sound › Card size (`settings.cardSize`, 60 to 160%) scales it and the cards people speak on, which share the element (`--card` in index.html), with a sample beside the slider. Headless only.
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
   report numbers, and say what you could not feel or hear.
 
