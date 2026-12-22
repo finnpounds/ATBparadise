@@ -26,6 +26,7 @@ import { THE_CLOCK } from './theclock.js';
 import { LOCH_RING } from './lochring.js';
 import { OLD_CHAINSTAY } from './oldchainstay.js';
 import { MONTE_CASSETTA } from './montecassetta.js';
+import { TALLSTEM } from './tallstem.js';
 import { locals } from './locals.js';
 import { PEOPLE } from './people.js';
 import { anglers } from './fishing.js';
@@ -34,7 +35,7 @@ import { pick } from './smalltalk.js';
 import { prize } from './loot.js';
 
 export const PLACES = world.REPAIRS ?? null;
-const CHAPTERS = [FIRST_DAY, THE_TECH, THE_CLOCK, LOCH_RING, OLD_CHAINSTAY, MONTE_CASSETTA];
+const CHAPTERS = [FIRST_DAY, THE_TECH, THE_CLOCK, LOCH_RING, OLD_CHAINSTAY, MONTE_CASSETTA, TALLSTEM];
 export const CHAPTER = CHAPTERS.find(c => c.map === MAP_ID && c.orders.length) ?? null;
 // The islands the story is on now (map ids) besides this one: the stations put their lines first. A chapter can have several (longway.js), in
 // any order; one that is told is in s.late.

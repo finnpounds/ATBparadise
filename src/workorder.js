@@ -23,6 +23,7 @@ export const TRADE = {
   bar: { name: 'A pinch bar', note: 'It moves anything at all, by a hair. You would be surprised how much is only a hair out.' },
   comealong: { name: 'A come-along', note: 'You hook it to a thing, and the thing comes along.' },
   corkscrew: { name: 'Ugo’s corkscrew', note: 'For wine, for oil, and for anything else that has gone quiet.' },
+  bflat: { name: 'Another tuning fork', note: 'B flat, off a piano that came ashore. Hit it on your knee. Everybody hits it on their knee.' },
   bender: { name: 'A tube bender', note: 'Straight in at one end, handlebars out of the other. Keep it in your shed; you’ll know when.' },
 };
 export const hasTrade = (s, id) => !!s.trade?.[id];
