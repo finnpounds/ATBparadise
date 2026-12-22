@@ -62,7 +62,7 @@ const TOWN_STORY = [
     say: `You've moved to town with an old bike and not much else. The co-op on the main street is where everyone starts: Hal runs it.` },
   { id: 'chain', who: 'Hal', goal: 'Get the chain on your bike above 90%',
     done: s => s.free || (s.owned.chain[s.build.chain] ?? 1) >= 0.9,
-    say: `New in town? Welcome. That chain's stretched like taffy. You've got a tune-up kit: press I, find the chain on the Drivetrain tab and tune it up. Or buy one off my shelf.` },
+    say: `New in town? Welcome. That chain's stretched like taffy. You've got a tune-up kit: press I, open Gears and chain, then the chain, and tune it up. Or buy one off my shelf.` },
   { id: 'sprint', who: 'Hal', goal: `Ride the ${short(first.name)} sprint to the end`, where: () => ({ x: first.pts[0], z: first.pts[1] }),
     done: (s, base) => tally(s).sprints > base.sprints,
     say: `Better. Now go and ride something. The ${short(first.name)} has a timed sprint: ride through the green gate and keep going to the red one. It's marked on your map.` },
@@ -154,7 +154,7 @@ const ISLAND_STORY = !isle ? [] : [
   { ...TOWN_STORY[3], pay: 8 },        // enough for the light and the coffee after it
   { id: 'light', who: 'Hal', chapter: 'Before dark', goal: `Buy a light at ${coop.name} and fit it`, where: () => keeper(coop), pay: 3,
     done: s => s.free || ['light', 'headlamp'].some(k => (s.build[k] ?? 'none') !== 'none'),
-    say: (pad, touch) => `First thing, get yourself a light: there's two on my Shop tab, for the bars or for your head. Buy one, then on the Cockpit tab ${B(pad, touch, 'Cross', 'tap', 'click')} it to put it on. Everything you find or buy goes on the bike like that.` },
+    say: (pad, touch) => `First thing, get yourself a light: there's two on my Shop tab, for the bars or for your head. Buy one, then under Bike, Lights, ${B(pad, touch, 'Cross', 'tap', 'click')} it to put it on. Everything you find or buy goes on the bike like that.` },
   { id: 'coffee', who: 'Hal', chapter: 'Off the bike', goal: 'Get a coffee from the corner store and drink it', where: () => world.STORE, count: act('coffee'), pay: 2,
     say: (pad, touch) => `That's you set for later. Night will come round, it always does. You can take a room at the Harbour Inn, which washes the mud off you too, or sleep on the couch in your garage yard, or camp out, or stay up and ride: it's lovely out there with a light. Now, coffee. The corner store's just past the café. Stop at its door and ${B(pad, touch, 'tap Triangle', 'press Act', 'press Enter')} to shop: a coffee to go is cheap. Then, stopped, ${B(pad, touch, 'tap Triangle', 'Act', 'Enter')} again hops you off, and the bag (${B(pad, touch, 'Square', 'Bag', 'Tab')}) has it. Hold the sip to drink. Coffee puts a bit of go in your legs.` },
   { id: 'cat', who: 'Hal', goal: 'Say hello to a cat', where: () => CATS[0] && { x: CATS[0].x, z: CATS[0].z }, count: act('cat'),
@@ -208,7 +208,7 @@ const ISLAND_SIDE = !isle ? [] : [
   pump && mo && { id: 'pump', who: 'Mo', after: 'summits', goal: 'Ride a lap of the pump track', where: () => ({ x: pump.pts[0], z: pump.pts[1] }), count: act('sprint:Pump track lap'), pay: 3,
     say: (pad, touch) => `There's a pump track up on the Green, behind the shops. Don't pedal it: press ${B(pad, touch, 'Pump', 'Square', 'Shift')} into each dip and let go over each crest, and the bike goes faster on its own. One lap, through the gate and round to it again.` },
   PLATES.length && mo && { id: 'plate', who: 'Mo', after: 'summits', goal: 'Find a race plate', count: more('plates', 1, PLATES.length), pay: 2,
-    say: `The old Starling Fat Tire Classic ran round here. They nailed the race plates to trees by the trails and never took them down. Ride slow through the woods and look. Find one.` },
+    say: `The old Little Ringham Fat Tire Classic ran round here. They nailed the race plates to trees by the trails and never took them down. Ride slow through the woods and look. Find one.` },
   // Fishing was two steps of the story at first (Finn, 2026-12-21: it "should not be main story quest related ... at least on the
   // Starling Island"); nothing else waits for it.
   anglers().length && { id: 'fish', who: 'Hal', after: hut ? 'hut' : 'stashes', goal: `Land a fish: ${walt().name} knows where`, where: walt, count: act('fishing'), pay: 3,

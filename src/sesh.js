@@ -12,6 +12,8 @@
 // over something of their own once you're best mates.
 import { MAP_ID } from './maps.js';
 import { BEERS, SMOKES, SNACKS, HOUSE_BEER, HOUSE_SMOKE, VAPES, STRAINS, JOINT_G, SPLIFF_G, kinds, takeOne, addBeer, addSmoke, addTo, pantry, addWeed } from './snacks.js';
+import { MAP_ID } from './maps.js';
+import { PRIDE } from './localbook.js';
 
 // beer, smoke, snack: their favourite of each (an id in snacks.js), or null for one who doesn't drink or smoke. weed: they smoke it;
 // carry: what they have on them to share ('beer', 'smoke', 'weed', 'snack'). strain: the one they carry (an index in STRAINS).
@@ -199,6 +201,7 @@ export function trade(state, r, deal, i = 0) {
 const FIRE_SAYS = ['Best telly there is, a fire.', "Shift over, the smoke's following me.", "I could sit out here till the coffee's on.", "Somebody always says one more log. Tonight it's me."];
 export function talk(state, r, i = 0, now = {}) {
   const P = profile(r, i), l = level(state, r.id), km = Math.round((state.odo ?? 0) / 1000), out = [...r.chat, `Lately it's all ${P.into} with me.`];
+  if (PRIDE[MAP_ID]) out.push(...PRIDE[MAP_ID].riders);   // proud of where they live
   if (now.fire) out.push(...FIRE_SAYS);
   if (now.night) out.push('Look up. You never see that many stars from the road.', 'I like the ride home in the dark. Just you and the lamp.');
   if (now.rain) out.push("It's only water. That's what I keep telling myself.");

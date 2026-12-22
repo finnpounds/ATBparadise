@@ -319,7 +319,13 @@ const { name: coopName, x: coopX, z: coopZ, sells: coopSells, coffee: coopCoffee
 // 2000, from every tab (economy.js). coopSells, the specialty it had before, is no longer used.
 const EVERYTHING = ['frame', 'tyres', 'bars', 'grips', 'drivetrain', 'brakes', 'saddle', 'pedals', 'cargo'];
 export const WORKSHOPS = [{ name: coopName, x: coopX, z: coopZ, hidden: false, kind: 'coop', sells: EVERYTHING, coffee: coopCoffee, maps: coopMaps, ...yard(coopDoor, coopFace) }];
-for (const [name, x, z, hidden, sells, coffee, maps] of PLACES.sheds) {
+for (const [name, x, z, hidden, sells, coffee, maps, own] of PLACES.sheds) {
+  if (own) {   // one with a building of its own, standing just where the map says (a hardware store in town): { face, w, d, h, ... }
+    const { face, ...b } = own;
+    BUILDINGS.push({ x, z, ...b });
+    WORKSHOPS.push({ name, x: x + face[0] * (b.w / 2 + 2), z: z + face[1] * (b.d / 2 + 2), hidden, sells, coffee: !!coffee, maps: !!maps, ...yard([x + face[0] * b.w / 2, z + face[1] * b.d / 2], face) });
+    continue;
+  }
   const [sx, sz, px, pz] = beside(x, z, 9);
   const face = Math.abs(px - sx) > Math.abs(pz - sz) ? [Math.sign(px - sx), 0] : [0, Math.sign(pz - sz)];
   BUILDINGS.push({ x: sx, z: sz, w: 6, d: 5, h: 3, color: hidden ? 0x7b6a55 : 0xa9864f });
