@@ -617,6 +617,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     el.wearPct.checked = !!state.settings?.showWear;
     if (slot === 'shop' && shop < 0) slot = 'mine';
     if (slot === 'garage' && !garage) slot = 'mine';
+    // Fitting a part can reorder a list: the highlight stays on the part it was on.
+    const held = ui.dataset.tab === slot && rows()[focus]?.classList.contains('tile') ? rows()[focus].dataset : null;
     el.slots.innerHTML = [['mine', 'My parts'], ['bike', 'This bike'], ...(shop >= 0 ? [['shop', 'Shop']] : []), ...(garage ? [['garage', 'Garage']] : []), ...Object.entries(TABS), ['fit', 'Fit'], ['kit', 'Kit'], ['carried', 'Carried'], ['book', 'Book']].map(([id, label]) =>
       `<button data-slot="${id}" class="${id === slot ? 'on' : ''}">${label}</button>`).join('');
     ui.dataset.tab = slot;
@@ -625,12 +627,20 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     // bike (wrong wheel size, hub fitting or bar) or would need another part you haven't found; the
     // row says why. Owned parts show their condition and can be tuned up with a kit. In "My parts"
     // each row also says which slot it goes in.
-    const row = (of, part, when) => {
+    // Where a part stands: whether you have it (or it is in reach at home), and what stops it going on.
+    const standOf = (of, part) => {
       const near = home && !state.free && of !== 'paint' && !owns(of, part.id) ? S.source(state, of, part.id) : null;   // at home the parts bin and the kept bikes are in reach
       const have = owns(of, part.id) || !!near, on = build[of] === part.id && !S.offOf(state).includes(of), stand = standing() && REAL.includes(of), wear = state.free || of === 'paint' ? 1 : state.owned[of][part.id] ?? (near ? (near.from === 'bin' ? state.bin[near.slot][part.id] : state.garage[near.i].parts.find(([q]) => q === near.slot)[2]) : 1);
       const mine = home && !have && S.onCame(state, of, part.id) ? `stays on the ${S.came(state).name} you came on, so you can ride it out; to use it, take it off under Parts on the Garage tab` : '';
       const misfit = mine || (stand && have && !on ? S.stops(state, of, part.id) : on ? null : why(of, part, build)), lacking = !stand && have && !misfit && build[of] !== part.id ? needs(build, of, part.id, owns) : [];
       const stop = misfit || (lacking.length ? `needs ${lacking.map(q => SLOTS[q].toLowerCase()).join(' and ')} you haven't found` : '');
+      return { near, have, on, wear, stop };
+    };
+    // A slot's parts in the order you want them (Finn, 2026-12-22: "I love having a ton of items, but scrolling through all of them is a
+    // little redundant"): what goes on this bike, the rest of yours, then what you have not found.
+    const handiest = (of, list) => list.map(part => { const q = standOf(of, part); return { part, n: q.on || (q.have && !q.stop) ? 0 : q.have ? 1 : 2 }; }).sort((a, b) => a.n - b.n).map(q => q.part);
+    const row = (of, part, when) => {
+      const { near, have, on, wear, stop } = standOf(of, part);
       const pp = of === 'frame' && have && paperOf(part.id);
       const notes = [slot === 'mine' && SLOTS[of], when, near && (near.from === 'bin' ? 'in the parts bin' : `on the ${esc(state.garage[near.i].name)}: comes off that bike`), detail(of, part, build), stop || (!have ? (bin(state)[of]?.[part.id] !== undefined ? 'in the parts bin at home' : (state.wheelsets ?? []).some(w => w.parts.some(([s, id]) => s === of && id === part.id)) ? 'on a kept wheelset'
         : (state.garage ?? []).some(g => g.parts.some(([s, id]) => s === of && id === part.id)) ? 'on a bike in your garage' : 'not found yet') : wear < 1 ? `${Math.round(wear * 100)}% condition${tunable(of) ? '' : ': replaced by recabling at a shop'}` : ''), pp && pp.short];
@@ -1010,7 +1020,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       const fitted = PARTS[of].find(q => isOn(of, q.id)), all = fitted ? coloursOf(of, fitted) : [];
       const colours = all.length < 2 ? '' : `<li class="lace colours"><b>Colour</b> ${all.map(q =>
         `<button data-part="${q.id}" data-in="${of}" class="${q.id === build[of] ? 'on' : ''} ${owns(of, q.id) ? '' : 'locked'}"><i style="background:${swatch(q)}"></i>${q.finish}</button>`).join(' ')}</li>`;
-      return colours + (PARTS[of].filter(part => part.id !== FB.DRAFT_ID && shown(part) && (!BAGS.includes(of) || part.id === 'none' || placeOf(part) === of) && (!(mineOnly || (of === 'frame' && state.settings.hideFrames !== false)) || reach(of, part.id) || isOn(of, part.id))).map(part => row(of, part)).join('')
+      return colours + (handiest(of, PARTS[of].filter(part => part.id !== FB.DRAFT_ID && shown(part) && (!BAGS.includes(of) || part.id === 'none' || placeOf(part) === of) && (!(mineOnly || (of === 'frame' && state.settings.hideFrames !== false)) || reach(of, part.id) || isOn(of, part.id)))).map(part => row(of, part)).join('')
         + (of === 'frame' && !mineOnly && state.settings.hideFrames !== false && !state.free ? none('Frames you have not found yet are hidden: Settings › Hide frames not found yet. Frames off the bike are in the pile at your garage.') : '') || none('None found yet'));
     };
     // The paint job: how a second colour goes on, the lugs, the decals and their colour, over the base colour below.
@@ -1190,6 +1200,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     el.rigs.innerHTML = `<option value="">${current ? '' : 'Unsaved build'}</option>` + Object.keys(rigs).map(n =>
       `<option ${n === current ? 'selected' : ''} value="${n.replace(/"/g, '&quot;')}">${n in mine ? '' : '★ '}${n.replace(/</g, '&lt;')}</option>`).join('');
     if (peek) { el.parts.querySelector(`[data-buy="${peek.key}"], [data-complete="${peek.key}"], [data-bin="${peek.key}"], [data-spool="${peek.key}"]`)?.classList.add('peek'); showStats(tryOn()); }
+    if (held?.part) { const at = rows().findIndex(li => li.dataset.part === held.part && li.dataset.in === held.in); if (at >= 0) focus = at; }
     showFocus(false);
     wantPictures();
   }
