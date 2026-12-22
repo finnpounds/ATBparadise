@@ -769,7 +769,7 @@ const TOWN_BUILDINGS = [
   { x: 122, z: 136, w: 9, d: 8, h: 4.5, color: 0xd9c27a, roof: 'gable', porch: 1 },
   { x: 172, z: 74, w: 10, d: 12, h: 7, color: BARN, roof: 'gable' },                       // the old mill, at the foot of the Mill Pond
 ];
-const COOP = { name: 'Driftless Bike Co-op', x: 172, z: 182, door: [172, 178], face: [0, 1], sells: ['frame', 'drivetrain', 'brakes', 'hubs'], coffee: true, maps: true };
+const COOP = { name: 'Spindle Creek Bike Co-op', x: 172, z: 182, door: [172, 178], face: [0, 1], sells: ['frame', 'drivetrain', 'brakes', 'hubs'], coffee: true, maps: true };
 const SHEDS = [
   ['Ridgeville Implement', -110, -620, false, ['frame', 'drivetrain', 'tyres'], false, true],
   ['Timber Coulee Fly Shop', -380, -170, false, ['saddle', 'bars', 'grips', 'cargo'], true, false],
