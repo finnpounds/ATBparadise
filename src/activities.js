@@ -41,6 +41,8 @@ import { windAt, exposure } from './wind.js';
 import { nightHours, sunAt, lightAt } from './climate.js';
 import { wakeYear } from './clock.js';
 import { buildSights } from './sightMesh.js';
+import { millWorks } from './machines.js';
+import { doorAt, isOpen } from './mainstreet.js';
 import { VIEWS } from './viewpoints.js';
 import { DRAWS } from './drawbridges.js';
 import { BEERS, SMOKES, SNACKS, COFFEES, HOUSE_BEER, HOUSE_SMOKE, bottleGlass, sipsOf, lightWord, STORE as COUNTER, AISLES, JOINT_G, BOWL_G, GROW_G, pantry, addBeer, addSmoke, kinds, count, openSnack, bite as takeBite, openCoffee, sipCoffee, meals, canCook, cook, cookTime, canRoll, spliffTobacco, addWeed, strainOf, roll as rollUp, rollTime, grams } from './snacks.js';
@@ -62,7 +64,7 @@ export function kendamaDone(state) {
 }
 // Each dominoes table has its regular (TABLES in venues.js): Dot at the café.
 
-export function createActivities({ talked = () => {}, sat = () => {}, dares, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, openShed = () => {}, phone, mail, boatOffer, fell = () => false, water = null, drawBike = () => {}, sky }) {
+export function createActivities({ talked = () => {}, sat = () => {}, dares, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, chart, take, openShed = () => {}, phone, mail, boatOffer, fell = () => false, water = null, drawBike = () => {}, sky }) {
   // What can be in the hand (snacks.js): a beer, a smoke (a cigarette, a rollie, a joint or a bowl), a snack, a coffee to go.
   // Each has what is left of the open one (0 to 1) in its own place on the save.
   const HANDS = ['beer', 'smoke', 'snack', 'coffee'];
@@ -3820,14 +3822,14 @@ export function createActivities({ talked = () => {}, sat = () => {}, dares, rid
   const MILLS = [];
   for (const m of buildSights([...SIGHTS, ...VIEWS, ...DRAWS.flatMap(D => D.benches)], ground)) {
     scene.add(m);
-    if (m.userData.sails) MILLS.push({ sails: m.userData.sails, x: m.position.x, z: m.position.z, open: Math.max(1, exposure(world, m.position.x, m.position.z)), rate: 0 });
+    if (m.userData.sails) MILLS.push({ sight: m.userData.sight, sails: m.userData.sails, x: m.position.x, z: m.position.z, open: Math.max(1, exposure(world, m.position.x, m.position.z)), rate: 0 });
   }
   // Windmills turn with the wind over the trees where they stand, gusts and all: still under 0.3 m/s, a turn in 10 s in a light breeze of 2,
   // never faster than one in 4 s. Big sails are slow to pick up and to run down.
   function turnMills(dt) {
     for (const m of MILLS) {
       const [wx, wz] = state.wind ? windAt(state.wind, m.x, m.z, m.open) : [0, 0];
-      m.rate += (Math.min(1.6, Math.max(0, Math.hypot(wx, wz) - 0.3) * 0.37) - m.rate) * Math.min(1, dt / 4);
+      m.rate += ((m.sight && !millWorks(m.sight) ? 0 : Math.min(1.6, Math.max(0, Math.hypot(wx, wz) - 0.3) * 0.37)) - m.rate) * Math.min(1, dt / 4);
       m.sails.rotation.z -= m.rate * dt;
     }
   }
@@ -3885,6 +3887,23 @@ export function createActivities({ talked = () => {}, sat = () => {}, dares, rid
       else { state.caps -= o.price; o.give(state); sound.pickup?.(); toast(`Bought: ${o.name}.`, 2); save(); }
       openAisle(a, i, k);
     } })), { sel: Math.min(sel, items.length - 1), back: 'Back to the aisles', up: () => openStore(k) });
+  }
+
+  // A counter on Main Street (mainstreet.js): one list, bought from until you back out of it.
+  function openStreetShop(d, sel = 0) {
+    if (!isOpen(d)) { toast(`${d.sign}: shut. ${d.shop.machine === 'brewery' ? 'The tanks have stopped, and so has the beer.' : 'The pump has stopped, and the plants are thirsty.'}`, 4); return; }
+    const items = d.shop.stock(state);
+    openMenu(`${d.sign} · ${state.caps} caps<div style="font-size:14px;font-weight:400;opacity:.8">${d.shop.say}</div>`, items.map((o, i) => ({ label: `${o.name} · ${o.price} cap${o.price === 1 ? '' : 's'}`, note: o.note, go: () => {
+      if (state.caps < o.price) toast(`${o.price} caps: you have ${state.caps}.`, 2.5);
+      else {
+        state.caps -= o.price;
+        if (o.key) state.bought.push(o.key);
+        if (o.part) take(...o.part, 1, true, `bought it at ${d.sign}`); else o.give(state);
+        if (o.chart) chart?.();
+        sound.pickup?.(); toast(o.part ? `Bought: ${o.name}. In My parts.` : o.note === 'Hop up, two minutes' ? 'Very nice.' : `Bought: ${o.name}.`, 2); save();
+      }
+      openStreetShop(d, i);
+    } })), { sel: Math.max(0, Math.min(sel, items.length - 1)), back: afoot ? 'Back outside' : 'Back on the bike' });
   }
 
   // The trunk within reach of (x, z), for a hammock strap: its side within a metre.
@@ -4552,7 +4571,7 @@ export function createActivities({ talked = () => {}, sat = () => {}, dares, rid
   }
   // Benches: the ones at the summits' viewpoints (viewpoints.js) and any that is a sight. On foot, △ or E sits down on it, looking
   // where it looks.
-  const BENCH_Y = 0.56, BENCH_OUT = 0.13, BENCHES = [...VIEWS, ...DRAWS.flatMap(D => D.benches), ...(world.SIGHTS || []).filter(s => s.k === 'bench')];
+  const BENCH_Y = 0.56, BENCH_OUT = 0.13, BENCHES = [...VIEWS, ...DRAWS.flatMap(D => D.benches), ...(world.SIGHTS || []).filter(s => s.k === 'bench' || s.k === 'liftchairs')];
   const benchBy = (x, z) => BENCHES.find(s => Math.hypot(s.x - x, s.z - z) < 2) || null;
   function sitOnBench(b) {
     if (mode?.kind !== 'foot' || mode.seat) return;
@@ -5035,6 +5054,8 @@ export function createActivities({ talked = () => {}, sat = () => {}, dares, rid
   // range, a shooting stand in the woods, a dominoes table. { name, say (for the on-foot panel), go (its start card) }, or null.
   // Walked up to on foot, the game starts where it is and ends with you on foot; the biathlon is ridden, so it brings the bike.
   function venueAt(P) {
+    const shop = doorAt(P.x, P.z);
+    if (shop) return { name: shop.sign, say: isOpen(shop) ? 'opens the counter' : 'reads the note on the door', go: () => openStreetShop(shop) };
     const here = teeHere(P);
     if (here) {
       const [c, t] = here;

@@ -157,4 +157,22 @@ export const WISHES = {
     sight('Balnain Burn', 130, 'library', 'The Balnain Library', 'Two shelves, waterproofed. Half of it is in Gaelic and the other half is about trains.', { room: 0.9 }),
     sight('Glen Brae Trail', 340, 'bench', 'The Midge Bench', 'A lovely spot. Sit as long as you like, says the plaque, and then, from experience: two minutes.', { by: [139, -99], room: 1.2, view: 1 }),
   ],
+  // Wrenchberg's depots (a joke of the town's, never explained), each with something to take, use or sit on, and rolling ground on the
+  // quiet flats. Left quiet on purpose: the Hot Slab, Fog Drip and the Lantern Steps.
+  wheelhouse: [
+    sight('Sundown', 325, 'kegs', 'Keg Depot', 'The brewery\'s kegs, waiting for a boat, a cart or a nice evening. The end one has a tap in it. ONE EACH, says the chalk.', { gives: 'downtube', room: 2.2, reach: 60 }),
+    sight('Golden Hour', 134, 'stall', 'Peach Depot', 'Peaches in crates under a peach-coloured roof. Take one for the lift. The stone goes in the bucket, and there is an orchard because of that bucket.', { c: 7, gives: 'peach', room: 1.7, reach: 90 }),
+    sight('Lake Loop', 300, 'canoes', 'Canoe Depot', 'Three canoes on a rack, kept for spare. The ones by the water are for you. The top one has a wasp in it, who is also a member.', { room: 2.4, reach: 110 }),
+    sight('North Road', 200, 'liftchairs', 'Chair Depot', 'Spare chairs for every lift on the island. One is hung up so you can try it. People have been known to wait here for it to go.', { room: 2.6, reach: 140 }),
+    sight('Disc Way', 104, 'tramshed', 'Depot Depot', 'Where the depots come from. There is half a tram, a shelf of small depots, and a stand with a pump and every tool on a cable.', { fix: 1, room: 2.8, reach: 100 }),
+    sight('Summit Road', 300, 'library', 'Book Depot', 'A book box at the bend. Mostly manuals. Someone has written AND THEN THEY KISSED at the end of the headset chapter.', { room: 1.1 }),
+    sight('Easy Up', 100, 'bench', 'Bench Depot', 'There is one bench. They sent the others out, says the plaque, and this one was too comfortable to go.', { room: 1.3, view: 1 }),
+    hump('North Road', 330, 'bars'),
+    hump('Summit Road', 430, 'bars'),
+    hump('Skipping Stone', 360, 'rolls'),
+    hump('Lantern Way', 320, 'rolls'),
+    hump('Maple Way', 370, 'rolls'),
+    hump('Old Giants', 360, 'waves'),
+    hump('Fern Line', 290, 'waves'),
+  ],
 };

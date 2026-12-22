@@ -3397,7 +3397,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const by = R.riders.find(r => !r.at && !r.broken), st = [by.x + 2, by.z + 1];
   R.hang(by, st);
   for (let i = 0; i < 600; i++) R.step(0.1, me);
-  const stood = by.at && Math.hypot(by.at.walk[0] - st[0], by.at.walk[1] - st[1]) < 0.5 && !R.passing(by.x, by.z, 1);
+  const stood = by.at && Math.hypot(by.at.walk[0] - st[0], by.at.walk[1] - st[1]) < 0.5 && !R.passing(by.x, by.z, 1, r => r === by);   // someone else may ride by just then
   R.join(by, false);
   let gone = false;
   for (let i = 0; i < 300 && !gone; i++) { R.step(0.1, me); gone = !by.at && Number.isFinite(by.x + by.z); }
@@ -5097,6 +5097,59 @@ if (world.LIFTS.length) {
   }
   for (const m of moved) { const s = world.SEGMENTS.find(q => q.name === m.name); expect(s.length >= 150 && s.par > 8 && !blocked(s.pts[0], s.pts[1]), `${s.name} is no good with its start moved`); }
   if (moved.length) console.log(`  sprint starts moved out of lift stations: ${moved.map(m => `${m.name} ${m.cut.toFixed(0)} m`).join(', ')}`);
+}
+
+// The metro and the machines (metro.js, machines.js): on Wrenchberg every station has a way down you can stand at, each line runs
+// under the land with ground over it and over the trails with room under it; every machine has all its places to work at, each dry and
+// clear of anything solid; nothing that was there moves for them, and what is stopped is stopped till it is mended.
+{
+  const { layMetro, METRO, legs, along, open } = await import('./src/metro.js'), M = await import('./src/machines.js');
+  const keep = () => JSON.stringify([world.STASHES, world.CAPS, world.SIGHTS, world.PATHS.length, world.BUILDINGS, world.PLATES, world.ROCKS]), had = keep();
+  layMetro(); M.layMachines();
+  expect(keep() === had, 'the metro or the machines moved something');
+  if (MAP_ID !== 'wheelhouse') expect(!METRO.stations.length && !M.MACHINES.length && M.works('anything'), 'a metro or a machine on another island');
+  else {
+    expect(METRO.stations.length === 5 && METRO.lines.length === 4, `${METRO.stations.length} metro stations and ${METRO.lines.length} lines`);
+    for (const s of METRO.stations) expect(!world.walkBlocked(...s.stand, height(...s.stand)) && surfaceAt(...s.stand) !== 'water', `${s.name} metro station: nowhere to stand at its stairs`);
+    for (const l of METRO.lines) {
+      l.pts.forEach((p, i) => {
+        const where = `${l.name}, ${p.s.toFixed(0)} m out`, [d, q] = world.nearestPath(p.x, p.z);
+        if (p.kind !== 'open' && p.kind !== 'mouth') expect(p.wet || p.ground - p.y > 5, `${where}: only ${(p.ground - p.y).toFixed(1)} m under the ground`);
+        else if (d < q.half + 2.4) expect(p.y - p.ground > 4.5, `${where}: ${(p.y - p.ground).toFixed(1)} m over ${q.name}`);
+        if (i) expect(Math.abs(p.y - l.pts[i - 1].y) / (p.s - l.pts[i - 1].s) < 0.08, `${where}: too steep for a train`);
+      });
+      for (let s = 1; s <= l.len; s++) { const a = along(l, s - 1), b = along(l, s); expect(Math.abs(Math.atan2(Math.sin(a.heading - b.heading), Math.cos(a.heading - b.heading))) < 0.05, `${l.name}: a kink ${s} m out`); }
+    }
+    for (const a of METRO.stations) for (const b of METRO.stations) if (a !== b) expect(legs(a.id, b.id).length === (a.id === 'central' || b.id === 'central' ? 1 : 2), `${a.name} to ${b.name}: no way`);
+    const has = { lift: ['breaker', 'gear', 'tower', 'top', 'after'], mill: ['gear', 'vane', 'after'], station: ['door', 'breaker', 'after'], clock: ['door', 'gear', 'after'], brewery: ['door', 'chain', 'pump', 'after'], ironworks: ['door', 'bellows', 'hammer', 'after'], farm: ['door', 'pump', 'after'], lighthouse: ['door', 'lamp', 'after'] };
+    for (const m of [...M.MACHINES, { id: 'the town', kind: 'town', spots: M.PLACES }]) for (const k of has[m.kind] ?? ['orders', 'hardware']) {
+      const s = m.spots[k];
+      expect(s && surfaceAt(...s.at) !== 'water' && !world.walkBlocked(...s.at, height(...s.at)), `${m.id}: nowhere to stand for its ${k}`);
+    }
+    expect(M.MACHINES.length === 23 && new Set(M.MACHINES.map(m => m.id)).size === 23, `${M.MACHINES.length} machines`);
+    const lift = world.LIFTS[0], mill = world.SIGHTS.find(s => s.k === 'mill');
+    M.ask(id => id !== M.liftId(lift) && id !== M.millId(mill) && !/station/.test(id));
+    expect(!M.liftWorks(lift) && M.liftWorks(world.LIFTS[1]) && !M.millWorks(mill) && !open('central', M.works), 'a stopped machine runs');
+    M.ask(null);
+    expect(M.liftWorks(lift) && M.millWorks(mill) && open('central', M.works), 'a mended machine stands still');
+    // Main Street's counters: a door to stand at for each, and something with a name and a price on every shelf, bought out and stocked again.
+    const S = await import('./src/mainstreet.js'), doors = S.layMainStreet(), shopper = { owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, {}])), bought: [], odo: 5000, caps: 9999, gear: { discs: [] }, found: [], revealed: [], parcels: [], look: { hair: 'short', beard: 'none', hairColor: 'brown' }, closet: [], kit: {}, build: STOCK, true: 0.8, settings: {} };
+    let wares = 0;
+    expect(doors.length === Object.keys(S.SHOPS).length, `${doors.length} doors for ${Object.keys(S.SHOPS).length} shops`);
+    for (const d of doors) {
+      expect(!world.walkBlocked(d.x, d.z, height(d.x, d.z)) && surfaceAt(d.x, d.z) !== 'water' && S.doorAt(d.x, d.z) === d, `${d.sign}: no way to its door`);
+      for (let round = 0; round < 3; round++) for (const o of d.shop.stock(shopper)) {
+        wares++;
+        expect(o.price > 0 && o.name && !/undefined|NaN/.test(o.name + o.note), `${d.sign} sells ${o.name} for ${o.price}: ${o.note}`);
+        if (o.part) { expect(PARTS[o.part[0]]?.some(q => q.id === o.part[1]), `${d.sign}: no such part as ${o.part}`); shopper.bought.push(o.key); } else o.give(shopper);
+      }
+    }
+    M.ask(id => id !== 'brewery');
+    expect(doors.filter(d => !S.isOpen(d)).map(d => d.sign).join() === 'Drop Bar Brewing', 'the wrong doors are shut when the brewery stops');
+    M.ask(null);
+    console.log(`Main Street: ${doors.length} counters, ${wares} things on them in three visits.`);
+    console.log(`Metro: ${METRO.lines.map(l => `${l.name} ${l.len.toFixed(0)} m`).join(', ')}; ${METRO.lines[3].pts.filter(p => p.kind === 'open').length * 4} m in the open. ${M.MACHINES.length} machines to mend, ${M.MACHINES.reduce((n, m) => n + Object.keys(m.spots).length, 0)} places to work at.`);
+  }
 }
 
 // On foot (footwork.js): the walk, the jog, the run and the jump on the flat, then real walking on this map: along its trails, up
