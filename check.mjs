@@ -5225,7 +5225,7 @@ if (MAP_ID === 'tutorial') {
       }
     }
     for (const q of C.small) {
-      const t = R.SMALL.find(k => k.id === q.id)?.at, n = t && R.smallAt(s, t.x, t.z);
+      const t = R.smalls().find(k => k.id === q.id)?.at, n = t && R.smallAt(s, t.x, t.z);
       expect(n, `nowhere to ${q.label}`);
       if (n) for (let i = 0; i < 6; i++) expect(R.doSmall(s, n).every(w => typeof w === 'string' && w), `${q.id} says nothing`);
     }

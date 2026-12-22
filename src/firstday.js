@@ -221,7 +221,7 @@ const HOURS = !R ? {} : {
   juno: { home: [`I asked when the next train was and Hal said “a train”. I've written it down.`],
     places: [
       { id: 'dry', when: (h, wet) => wet, spot: () => beside(R.signal.at[0], R.signal.at[1], 4, 14), say: [`I like a station in the rain. Nobody can accuse you of not going anywhere.`] },
-      { id: 'pete', needs: 'phone', when: h => evening(h), spot: s => by(came(s, 'phone'), 2.2, 7), say: [`I was only going to stay for one marshmallow. That was Tuesday, or it felt like one.`, `Pete's telling me about a band nobody's heard of. I'm starting to think nobody includes the band.`] },
+      { id: 'pete', needs: 'phone', when: h => evening(h), spot: s => by(came(s, 'phone'), 3.4, 8), say: [`I was only going to stay for one marshmallow. That was Tuesday, or it felt like one.`, `Pete's telling me about a band nobody's heard of. I'm starting to think nobody includes the band.`] },
       { id: 'quay', when: day, spot: () => quay(5), say: [`Every boat here has a name except that one. I've been trying a few on it.`, `I've put a pebble in the suitcase. Now it's luggage.`] }] },
 };
 

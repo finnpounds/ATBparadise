@@ -1238,7 +1238,7 @@ function doOrder(q) {
   if (q.job) activities.toWork({ at: [q.x, q.z], stand: q.stand, J: q.job }, { finished: done });
   else done();
 }
-// A small thing nobody asks for (repairs.js SMALL), on foot.
+// A small thing nobody asks for (repairs.js smalls), on foot.
 function smallThing(q) {
   const [head, text] = repairs.doSmall(state, q);
   if (q.ring) sound.bell(q.ring);

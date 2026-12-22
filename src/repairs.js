@@ -214,11 +214,13 @@ export function remark(s, p) {
   s.work.spoke[key] = [(was?.[0] ?? -1) + 1, k];
   return say[s.work.spoke[key][0] % say.length];
 }
-// Small things to do that nobody asks for (a chapter's `small`), there in every game on its island. SMALL: each with its place, for repairMesh.js too.
-export const SMALL = (CHAPTER?.small ?? []).map(q => ({ ...q, at: q.where() })).filter(q => q.at);
+// Small things to do that nobody asks for (a chapter's `small`), there in every game on its island. smalls(): each with its place, for
+// repairMesh.js too; worked out on first asking, once the benches, bridges and level ground are laid.
+let SMALL = null;
+export const smalls = () => SMALL ??= (CHAPTER?.small ?? []).map(q => ({ ...q, at: q.where() })).filter(q => q.at);
 export function smallAt(s, x, z) {
   const k = s.day?.k ?? 0;
-  return SMALL.find(q => Math.hypot(q.at.x - x, q.at.z - z) < (q.r ?? 2) && (!q.ok || q.ok(s, id => fixed(s, id))) && !(q.daily && s.small?.[q.id]?.[1] === k)) ?? null;
+  return smalls().find(q => Math.hypot(q.at.x - x, q.at.z - z) < (q.r ?? 2) && (!q.ok || q.ok(s, id => fixed(s, id))) && !(q.daily && s.small?.[q.id]?.[1] === k)) ?? null;
 }
 export function doSmall(s, q) {
   const n = (s.small ??= {})[q.id]?.[0] ?? 0;
