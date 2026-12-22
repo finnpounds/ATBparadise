@@ -201,6 +201,7 @@ export function createFilmGame({ scene, camera, renderer, sound, talked, toast, 
     step = dt; stamp++;
     const now = clock();
     for (const a of [...acts]) {
+      if (a === Pl?.act) continue;                  // on tape: it runs till the tape does
       const both = [a.player, a.filmer].filter(Boolean), far = Math.hypot(a.player.x - at.x, a.player.z - at.z);
       if (far > 45 || both.some(r => !here(r) || (r.at.dance))) { if (a.hub) rested.set(a.hub, now + 60); endAct(a); continue; }
       a.t += dt; a.held = both.some(busy);
@@ -327,7 +328,12 @@ export function createFilmGame({ scene, camera, renderer, sound, talked, toast, 
     const M = model(a), at = V(want.x, want.y, want.z);
     M.seen = stamp;
     let fist;
-    if (Pl && !Pl.clip.you && Pl.clip.id === r.id) { const c = Pl.now; fist = V(c[14], c[15], c[16]); want.face = Pl.clip.face; want.look = [c[7], c[8], c[9]]; }
+    if (Pl && !Pl.clip.you && Pl.clip.id === r.id) {          // where they stood as it was shot: they have walked back to their place since
+      const c = Pl.now, [x, z] = Pl.clip.spot, S = me.userData.life;
+      if (!Pl.body) { Pl.body = S; S.placed = false; S.go = 0; S.gest = null; }
+      Object.assign(want, { x, z, y: ground(x, z), off: null, face: c[31], look: [c[7], c[8], c[9]] });
+      fist = V(c[14], c[15], c[16]);
+    }
     else {
       if (a.player.at.venue === 'kendama' && !F) a.face = r.at.facing;
       const rest = a.P.k.phase === 'rest', on = F?.act === a ? camera.position : null;
@@ -383,7 +389,7 @@ export function createFilmGame({ scene, camera, renderer, sound, talked, toast, 
   function record() {
     if (F.rec) { cut(); return; }
     F.rec = F.go = true; F.act.P.ready = true; F.after = -1; F.all = F.seen = F.sharp = F.nearest = 0;
-    F.clip = createClip({ id: F.r.id, name: F.r.name, cam: F.id, lens: F.i, you: false, at: [...F.r.at.walk], face: F.act.face, trick: null, day: when() });
+    F.clip = createClip({ id: F.r.id, name: F.r.name, cam: F.id, lens: F.i, you: false, spot: [...F.r.at.walk], trick: null, day: when() });
     sound.tick?.();
   }
   function cut() {
@@ -391,7 +397,6 @@ export function createFilmGame({ scene, camera, renderer, sound, talked, toast, 
     const clip = F.clip;
     F.clip = null;
     if (lengthOf(clip) < 1.5) { F.go = false; return; }
-    clip.face = F.act.face;
     clip.verdict = verdict({ seen: F.seen, sharp: F.sharp, all: F.all, fish: !!F.L.fish, near: F.nearest / Math.max(F.all, 0.1) });
     stop(); ended(clip, false);
   }
@@ -399,7 +404,7 @@ export function createFilmGame({ scene, camera, renderer, sound, talked, toast, 
   function stop() {
     if (F) { endAct(F.act); F = null; }
     if (Y) { goHome(Y.r); Y = null; }
-    if (Pl) { if (Pl.act) endAct(Pl.act); if (Pl.clip.you) { you.me.position.copy(Pl.was); you.me.rotation.y = Pl.turn; you.pose.hands = null; you.me.visible = Pl.shown; } Pl = null; }
+    if (Pl) { if (Pl.act) endAct(Pl.act); if (Pl.body) Pl.body.placed = false; if (Pl.clip.you) { you.me.position.copy(Pl.was); you.me.rotation.y = Pl.turn; you.pose.hands = null; you.me.visible = Pl.shown; } Pl = null; }
     document.body.classList.remove('filming');
     el.style.display = 'none';
     camera.up.set(0, 1, 0); camera.fov = 58; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
@@ -457,7 +462,7 @@ export function createFilmGame({ scene, camera, renderer, sound, talked, toast, 
       F.all += dt; F.nearest += F.dist * dt;
       if (seen) F.seen += dt;
       if (smear(F.C, F.L, F.mm, F.focus.at, F.dist) < 0.01) F.sharp += dt;
-      shoot(F.clip, dt, { ken: { p: K.kenAt, q: K.kenQ }, tama: { p: K.tamaAt, q: K.tamaQ }, fist: K.fist, tie: K.tie, cam: { p: camera.position, q: camera.quaternion }, more: [fov, F.focus.at, F.dist, F.mm] });
+      shoot(F.clip, dt, { ken: { p: K.kenAt, q: K.kenQ }, tama: { p: K.tamaAt, q: K.tamaQ }, fist: K.fist, tie: K.tie, cam: { p: camera.position, q: camera.quaternion }, more: [fov, F.focus.at, F.dist, F.mm, F.act.face] });
       if (F.after > 0 && (F.after -= dt) <= 0) { cut(); return; }
     }
     if (!F.rec && !F.go && F.t > 18) F.go = F.act.P.ready = true;                 // tired of waiting for you

@@ -138,14 +138,15 @@ export function createPlayer({ seed = 1, skill = 0.5, wait = false } = {}) {
 // played back by drawing it all again, so half a minute is about 100 kB. In memory, for this visit.
 export const RATE = 30, KEEP = 30;                 // samples a second; seconds kept (the last of them)
 const QUATS = [[3, 7], [10, 14], [23, 27]];        // where in a sample the turnings are: ken, tama, camera
+// info.spot: where the one who plays stood ([x, z]).
 export const createClip = info => ({ ...info, at: [], marks: [], t: 0, owed: 0 });
-// ken, tama, cam: { p, q } (three.js's or plain x y z w); fist, tie: points; more: [fov, focused at, how far they were, zoom mm].
+// ken, tama, cam: { p, q } (three.js's or plain x y z w); fist, tie: points; more: [fov, focused at, how far they were, zoom mm, the way they faced].
 export function shoot(clip, dt, { ken, tama, fist, tie, cam, more }) {
   clip.t += dt; clip.owed += dt;
   const n = clip.at.length ? Math.floor(clip.owed * RATE + 1e-6) : 1, was = clip.at.at(-1);
   if (!n) return;
   clip.owed = was ? Math.max(0, clip.owed - n / RATE) : 0;
-  const a = new Float32Array(31), v = (i, p) => { a[i] = p.x; a[i + 1] = p.y; a[i + 2] = p.z; }, w = (i, q) => { v(i, q); a[i + 3] = q.w; };
+  const a = new Float32Array(32), v = (i, p) => { a[i] = p.x; a[i + 1] = p.y; a[i + 2] = p.z; }, w = (i, q) => { v(i, q); a[i + 3] = q.w; };
   v(0, ken.p); w(3, ken.q); v(7, tama.p); w(10, tama.q); v(14, fist); v(17, tie); v(20, cam.p); w(23, cam.q); a.set(more, 27);
   for (let i = 1; i <= n; i++) clip.at.push(i === n ? a : between(was, a, i / n));      // a slow frame is filled in, so a clip runs as long as it took
   while (clip.at.length > RATE * KEEP) { clip.at.shift(); for (const m of clip.marks) m.t -= 1 / RATE; clip.marks = clip.marks.filter(m => m.t >= 0); }
@@ -154,8 +155,8 @@ export const lengthOf = clip => Math.max(0, clip.at.length - 1) / RATE;
 // Something that happened as it ran (a catch, a miss, the landing), to be heard and acted again.
 export const mark = (clip, what) => clip.marks.push({ ...what, t: lengthOf(clip) });
 function between(A, B, u) {
-  const a = new Float32Array(31);
-  for (let j = 0; j < 31; j++) a[j] = A[j] + (B[j] - A[j]) * u;
+  const a = new Float32Array(32);
+  for (let j = 0; j < 32; j++) a[j] = A[j] + (B[j] - A[j]) * u;
   for (const [s, e] of QUATS) {
     let dot = 0, len = 0;
     for (let j = s; j < e; j++) dot += A[j] * B[j];

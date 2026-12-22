@@ -4955,7 +4955,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
     } else if (clip) line = `<div style="font-size:15px;opacity:.9;margin-top:4px">${clip.trick ? `${clip.trick}, on tape` : 'No land in this one, but it is all on tape'}</div>`;
     const cam = camFor(r), again = () => filmCard(r, clip, played);
     openMenu(`Filming with ${r.name}${line}`, [
-      ...(clip ? [{ label: played ? 'Watch it again' : 'Watch it back', note: `${clip.name === r.name && !clip.you ? r.name : 'You'}, on the ${VIDEO[clip.cam].name}`, go: () => { getOff('film', { r }); me.visible = false; film.play(clip, r); } }] : []),
+      ...(clip ? [{ label: played ? 'Watch it again' : 'Watch it back', note: `${clip.name === r.name && !clip.you ? r.name : 'You'}, on the ${VIDEO[clip.cam].name}`, go: () => { getOff('film', { r }); me.visible = held.visible = false; film.play(clip, r); } }] : []),
       { label: clip && !clip.you ? 'Film another' : `Film ${r.name}`, note: 'You on the camera: frame it, hold focus, follow the tama', go: () => filmThem(r) },
       { label: `${r.name} films you`, note: 'You on the kendama, and see how it looked after', go: () => filmMe(r) },
       { label: 'Another camera', note: `In hand: ${VIDEO[cam].name}`, go: () => {
