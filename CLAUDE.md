@@ -1304,7 +1304,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   visit (`booth` in workshop.js), decals alone `DECAL_PRICE`. The framebuilder's Shop tab has a drawing board (`src/framebuild.js`): kind,
   size, head angle, chainstays, tubing (fat 0.9/1/1.15, so flex and weight follow), joints, brake mounts, dropouts, steerer, bosses, colour;
   each pick puts the drawing (`own-draft`) on the bike on screen; Build it (45 caps, fillets +10, lugs +15) makes `own-<n>-...`, takes it
-  (papers: "had it built new at ..."), and fits it. Built frames are `custom`: kept out of stashes, shelves, bins and prizes, appended to
+  (papers: "had it built new at ..."), and fits it.
+  Bends and lugs (Finn, 2026-12-22: "put like bend in the tubes and stuff, and pick the lug style"): top tube straight, arched, swooped or step-through, down tube arched,
+  seat stays bowed, fork blades raked, swept or straight; lugs pointed, spearpoint, plain, scalloped or windowed (`LUGS` in partMesh.js; the row shows only on a lugged frame). Looks only,
+  3 caps a bend, 3 to 6 for the finer lugs. `shapes` (framebuild.js) turns them into look fields (`hump`, `swoop`, `step`, `arc`, `bow`, `sweptFork`, `straightFork`, `lugs`) any frame in FRAMELOOK can have too.
+  In bikeMesh.js anything on the down tube asks `onDT(t)`, as the top tube's asks `onTop(t)`. The down tube arches away from the front tyre, so `room()` still holds. check.mjs builds them all for housing. Built frames are `custom`: kept out of stashes, shelves, bins and prizes, appended to
   the end of `PARTS.frame` so nothing placed in the world moves; a share link carries the frame's drawing.
 - More parts (Finn, 2026-12-20, from the big ramble): Brooks B17, Swift and C17 colours (Racing Green), Paul two-tones with Pewter, anodised
   extractor and preload caps, Middleburn RS7 and RS8 X-Type, Rivendell Silver, White Industries M30 and MR30 (CNC arms with a groove), modern
