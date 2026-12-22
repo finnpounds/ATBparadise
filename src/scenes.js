@@ -1,5 +1,5 @@
 // The story's cutscenes (Finn, 2026-12-22: "make little cutscenes for it"): what happens in each, as data, with no drawing. cutscene.js plays
-// them. All are 5 to 17 seconds, looks only, and any button skips one: nothing in the save waits on them.
+// them. All are 5 to 17 seconds (19 where the 4:10 stops), looks only, and any button skips one: nothing in the save waits on them.
 //
 // SCENES[id] is a function of the stage S, called as the scene starts. It gives { sun?, black?, shots }, or null where it can't be set here.
 //   id: a work order's id plays when that order is done (repairs.js finish); any other when something pushes { kind: 'scene', id } to storyEvents.
@@ -12,13 +12,26 @@ import { MAP_ID } from './maps.js';
 import { STATION } from './venues.js';
 import { PEOPLE } from './people.js';
 import { anglers } from './fishing.js';
+import { CHAPTER } from './repairs.js';
 import { FIRST_DAY, TOWN, THIEF, BRIDGE } from './firstday.js';
 
 const R = world.REPAIRS ?? {}, HERE = MAP_ID === FIRST_DAY.map;
 // These are Little Ringham's, but for the 4:10, which goes by wherever a chapter calls it.
 export const playable = id => id in SCENES && (HERE || id === 'train');
-const ground = (x, z) => world.height(x, z);
 const smooth = t => { const k = Math.max(0, Math.min(1, t)); return k * k * (3 - 2 * k); };
+// How the 4:10 goes, for repairMesh.js too: `lead(t)` is how far along the platform its first car is, t seconds in, and `doors(t)` how far open its
+// doors are. It goes straight through; a chapter's `train.stops` has it slow over 5 s, stand 7 with its last car at the platform, and go.
+export const TRAIN = (() => {
+  const CARS = 3, CAR = 11.5, V = 13.5, SLOW = 5, STAND = 7, stops = !!CHAPTER?.train?.stops, IN = 1 + ((CARS - 1) * CAR - 7 + 46 - V * SLOW / 2) / V;
+  const lead = t => {
+    if (!stops) return -46 + (t - 1) * V;
+    const u = t - IN, a = Math.min(SLOW, Math.max(0, u)), off = Math.max(0, u - SLOW - STAND);
+    return -46 + (Math.min(t, IN) - 1) * V + V * (a - a * a / (2 * SLOW)) + 1.3 * off * off;
+  };
+  const doors = t => { const u = t - IN - SLOW; return stops ? smooth(Math.min((u - 0.8) / 1.2, (STAND - 0.4 - u) / 1.2)) : 0; };
+  return { CARS, CAR, stops, lead, doors, s: stops ? IN + SLOW + STAND + 4 : 11 };
+})();
+const ground = (x, z) => world.height(x, z);
 // A point `right` and `ahead` of a thing that faces yaw, `up` over the ground at the thing.
 const by = (q, right, ahead, up = 0) => { const s = Math.sin(q.yaw), c = Math.cos(q.yaw); return [q.x + c * right + s * ahead, ground(q.x, q.z) + up, q.z - s * right + c * ahead]; };
 // Is the way from the camera at a to what it looks at (b) clear of the ground, walls and trunks? near: how close to b it stops mattering.
@@ -209,7 +222,7 @@ export const SCENES = {
   train(S) {
     if (!STATION || STATION.depot) return null;
     const hal = HERE && S.person('Hal'), at = platform(-5.4, 2.5), track = platform(-5.4, 6), broom = hal && S.prop('broom', hal);
-    return { sun: 18.3, shots: [{ s: 11, from: platform(-9.2, 1.2, 1.35), look: platform(-6, 9, 1.8), lookTo: platform(8, 9, 1.8), fov: 52, start: () => { S.train(null); S.sound('bell', 620); }, frame(t) {
+    return { sun: 18.3, shots: [{ s: TRAIN.s, from: platform(-9.2, 1.2, 1.35), look: platform(TRAIN.stops ? -2 : -6, 9, 1.8), lookTo: platform(TRAIN.stops ? -2 : 8, 9, 1.8), fov: 52, start: () => { S.train(null); S.sound('bell', 620); }, frame(t) {
       S.ghost(t);
       if (!hal) return;                                 // nobody about: only the train
       const s = Math.sin(t * 2.6);

@@ -162,7 +162,7 @@ layField(paintKeep(HERDS));   // and the paintball field, at its stored spot, cl
 const LAIRS = layLegends(world, biomeAt, [...golfKeep(), ...HERDS.map(h => [h.x, h.z, 40]), ...(PAINT ? [[PAINT.x, PAINT.z, 40]] : [])]);   // and where the island's legendary animals live, on ground nothing else has (legends.js)
 layFills();              // what fills Four Winds' empty stretches: humps, skinnies, two sprints, sights and stops (fills.js)
 layBig(bigKeep(HERDS, LAIRS));   // last, the two bigger paintball courses, clear of every bit of it (paintball.js)
-if (TEST && new URLSearchParams(location.search).get('chapter') === '2') { state.chapter ??= 2; state.learn = 99; state.pass = true; }   // ?test&map=wheelhouse&chapter=2: straight to the second chapter
+{ const n = TEST && +new URLSearchParams(location.search).get('chapter'); if (n >= 2) { state.chapter ??= n; state.learn = 99; state.pass = true; } }   // ?test&map=wheelhouse&chapter=2: straight to the second chapter; ?test&map=fourwinds&chapter=3 to the third
 repairs.begin(state);    // a brand new game on Starling Island is on the story's first chapter, its things broken (repairs.js)
 layCrossings(repairs.fixed(state, 'bridge') ? null : BRIDGE);          // then the bridges over the gaps, whole and broken: a rope bridge, a log, a trestle (crossings.js)
 layDraws();              // and the bridges that raise and lower are put to work: their boats, their barriers, a bench each side (drawbridges.js)
@@ -707,6 +707,7 @@ function updateTiles(x, z) {
     for (let tx = Math.floor((x - reach) / TILE) * TILE; tx <= x + reach; tx += TILE) {
       if (tx < -world.HALF || tx >= world.HALF || tz < -world.HALF || tz >= world.HALF) continue;
       const key = `${tx},${tz}`, have = tiles.get(key)?.cell, far = Math.hypot(tx + TILE / 2 - x, tz + TILE / 2 - z);
+      if (far > reach + 150) continue;   // a corner past where tiles are dropped, below: it was made and dropped again every frame
       const cell = far < FINE || (have === 1 && far < FINE + 40) ? 1 : 4;
       for (const c of tiles.get(key)?.children || []) c.visible = far < 160;   // the plants are small: past this the fog has them anyway
       if (have !== cell || tiles.get(key).look !== lookKey) todo.push([far, key, tx, tz, cell, have]);   // or drawn for another time of year
@@ -1224,7 +1225,7 @@ function buildLocal(px, pz) {
     for (const { curio: c } of a.leads) if (c) show(a.id + ':curio', c.x, c.z, 110, () => { const g = curioMesh(c.kind); g.rotation.y = c.turn; return g; });
   }
 }
-const asFolk = a => a && { role: 'local', name: a.who, x: a.x, z: a.z, area: a };
+const asFolk = a => a && { role: 'local', id: a.id, name: a.who, x: a.x, z: a.z, moved: a.moved, area: a };
 const nearFolk = (x = bike.x, z = bike.z) => PEOPLE.find(p => Math.hypot(p.x - x, p.z - z) < TALK) ?? ANGLERS.find(a => Math.hypot(a.x - x, a.z - z) < TALK + 1) ?? asFolk(nearLocal(x, z));
 const nearGarage = (r = 4.5, x = bike.x, z = bike.z) => Math.hypot(world.GARAGE.x - x, world.GARAGE.z - z) < r;
 // Pete's saddlebag, lying by the trail until it is picked up.
@@ -1839,7 +1840,10 @@ function loopStops(from) {
     const off = () => { putBike(x, z, heading); save(); setTimeout(() => toast(words, 6), 300); };
     if (!trains.start(from, to, off)) off();
   };
-  const out = LOOP.map((h, i) => i !== from && ({
+  // A line a work order has standing still takes nobody (repairs.js): from its own halt, nowhere; from another, not there.
+  const line = i => RAIL.lines.find(l => l.i === i), still = i => !!line(i) && repairs.lineStopped(state, line(i));
+  if (from >= 0 && still(from)) return [{ label: `The ${line(from).name}`, note: 'Not running. It would like to be', go() {} }];
+  const out = LOOP.map((h, i) => i !== from && (still(i) ? { label: `The Loop Line to ${h.name}`, note: `The ${line(i).name} isn't running just now`, go() {} } : {
     label: `The Loop Line to ${h.name}`, note: `Out in ${h.area}, with the bike in the luggage end${RAIL.lines.length ? `, by ${from >= 0 ? 'Hollis Central and ' : ''}the ${RAIL.lines.find(l => l.i === i)?.name ?? 'railway'}` : ''}`,
     go: go(i, h.x, h.z, h.face + Math.PI / 2, `Off the train at ${h.name}, in ${h.area}.`),
   })).filter(Boolean);
@@ -2186,7 +2190,7 @@ function moveLift(l, now) {
 // Where a lift can be got on: a load line at either end, one each way at a mid station, a ferry's dock (it is a lift each way of its own).
 const boardsOf = l => l.boat ? [{ x: l.from[0], z: l.from[1] }] : l.boards;
 // Every ride from where you are standing: [{ l (the lift), i, j (its board), way }], the way up first at a mid station.
-const liftsNear = (x, z) => lifts.flatMap((l, i) => (running(l) ? boardsOf(l) : []).map((q, j) => ({ l, i, j, d: Math.hypot(q.x - x, q.z - z), here: l.boat ? Math.hypot(q.x - x, q.z - z) < 7 : world.atStop(l, q.stop, x, z), way: l.boat ? `to ${l.dest}` : q.up ? `up to ${l.top || 'the top'}` : 'down to the bottom' }))).filter(o => o.here);
+const liftsNear = (x, z) => lifts.flatMap((l, i) => (running(l) ? boardsOf(l) : []).map((q, j) => ({ l, i, j, d: Math.hypot(q.x - x, q.z - z), here: q.at === 'mid' && repairs.middleShut(state, l) ? false : l.boat ? Math.hypot(q.x - x, q.z - z) < 7 : world.atStop(l, q.stop, x, z), way: l.boat ? `to ${l.dest}` : q.up ? `up to ${l.top || 'the top'}` : 'down to the bottom' }))).filter(o => o.here);
 function rideLift(i, j) {
   const l = lifts[i];
   if (!l.boat) { activities.cancelRun(); return liftRide.start(l, j); }   // ridden up, sped up, in a frame of its own (liftFrame)
@@ -2525,7 +2529,7 @@ const liftRide = createLiftRide({ scene, camera, bike, state, sound, toast: (...
   seat: p => activities.liftSeat(p), save: () => save(), done: () => { sprint = null; ghost.cancel(); photo.cut(); firstFrame = true; } });
 window.liftRide = liftRide; window.lifts = lifts;
 // The Loop Line's trains (trains.js, railway.js): one going out and back on each line, and a ride on one, sped up, the camera free.
-const trains = createTrains({ scene, camera, bike, setRider, bikeMesh: () => bikeMesh, toast: (...a) => toast(...a) });
+const trains = createTrains({ scene, camera, bike, setRider, bikeMesh: () => bikeMesh, toast: (...a) => toast(...a), stopped: l => repairs.lineStopped(state, l) });
 const metro = createMetro({ scene, camera, bike, setRider, bikeMesh: () => bikeMesh, sound });
 window.metro = metro;
 const machineThings = createMachineMesh({ scene, world });   // what stands at Wrenchberg's machines, moving while they run
@@ -3068,7 +3072,7 @@ function storyFrame(dt, at) {
 function storyEvents(list) {
   for (const e of list) {
     if (e.kind === 'scene') { if (cutscene.has(e.id) && !party.riding()) cutscene.play(e.id, sceneOver, e.id === 'arrive'); }   // first in its list: the words and the coin wait for it
-    else if (e.kind === 'came') { const k = PEOPLE.findIndex(p => p.id === e.who), n = ANGLERS.findIndex(a => a.name === e.who); if (folks[k]) buildFolk(k); if (anglerMesh[n]) { scene.remove(anglerMesh[n]); buildAngler(n); } if (e.line) markCame(state, e.line); }
+    else if (e.kind === 'came') { const k = PEOPLE.findIndex(p => p.id === e.who), n = ANGLERS.findIndex(a => a.name === e.who); if (folks[k]) buildFolk(k); if (anglerMesh[n]) { scene.remove(anglerMesh[n]); buildAngler(n); } if (localMade.has(e.who)) { scene.remove(localMade.get(e.who)); localMade.delete(e.who); } if (e.line) markCame(state, e.line); }
     else if (e.kind === 'left') continue;
     else if (e.kind === 'say' && /^First ride/.test(e.chapter)) lesson(e);
     else if (e.kind === 'say' && !e.now && e.chapter && e.chapter !== 'Side quest' && (e.who || onStep(e.goal))) nextStep(e);
@@ -3097,6 +3101,7 @@ function trainDue(dt) {
   if (coach && !cutscene.on()) coach.visible = repairs.fixed(state, 'signal');      // no train comes in while the signal is red
   if (!repairs.on(state) || state.work.train) return;
   if (!ghostTrain.due() && world.REPAIRS && state.settings.daynight && repairs.fixed(state, 'lamps') && state.clock > 15 && daylight().elev < 0.12) ghostTrain.call(1);
+  if (!ghostTrain.due() && repairs.CHAPTER.train?.due?.(state)) ghostTrain.call(1);
   if (!ghostTrain.waiting(dt, sceneFree() && !cutscene.due() && !speaking && !lines.length && (activities.standing() || Math.hypot(bike.vx, bike.vz) < 3))) return;
   state.work.train = true; save();
   const q = repairs.CHAPTER.train ?? { who: 'Hal', goal: 'About that train', text: '“That\u2019s the 4:10. It\u2019s not ours.”' };
@@ -3147,12 +3152,13 @@ function sceneFrame(dt, now) {
   setHead(true);
   const me = activities.walker(), eye = camera.position, near = o => Math.hypot(o.x - eye.x, o.z - eye.z) < 2.4;
   cutscene.frame(dt);
-  const bikeWas = bikeMesh.visible, meWas = me?.visible;    // whoever stands in the camera's way is not drawn
+  const bikeWas = bikeMesh.visible, meWas = me?.visible, pinWas = storyPin.visible;    // whoever stands in the camera's way is not drawn, nor the pin
+  storyPin.visible = false;
   if (near(bikeMesh.position)) bikeMesh.visible = false;
   if (me && (near(me.position) || footFirst(state.settings))) me.visible = false;
   moveChairs(now);
   renderer.render(scene, camera);
-  bikeMesh.visible = bikeWas; if (me) me.visible = meWas;
+  bikeMesh.visible = bikeWas; storyPin.visible = pinWas; if (me) me.visible = meWas;
 }
 // Any key or touch skips one, and does nothing else (a controller's buttons: readPad). Held down, it is not a press of the game's after either.
 addEventListener('keydown', e => {
