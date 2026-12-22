@@ -50,3 +50,59 @@ export const WISHES = [
   { t: 'Bald Knob Fire Road', m: 140, w: 'sight', k: 'library', c: 1, room: 1.1, n: 'The Tide Table Box', say: 'A book box with this year\'s tide tables, last year\'s tide tables, and every one of the others back to 1961.' },
   { t: 'Coastal Trail', m: 1250, w: 'skinny', kind: 'log' },
 ];
+
+// The west again (Finn, 2026-12-22, out there: "too spaced out, not enough stuff going on"; then "Put more in it"): run on top of what is
+// already laid with `MAP=fourwinds node tools/fillspots.mjs --more` (take the west's own lines out of fills.js first), so nothing before it moves. Five things big enough to spot from
+// the hilltops (`far` in sightMesh.js), what the four winding trails carry, and the long gaps. Still quiet: the Coastal Trail along the
+// bluffs and the top of Fog Ridge Fire Road.
+export const MORE = [
+  // To spot from Bald Knob and Fog Ridge, and ride to
+  { t: 'Saltgrass', m: 150, w: 'sight', k: 'mill', bare: 1, tall: 1, reach: 130, room: 4, size: 1.4, r: 18, n: 'The Headlands Mill', say: 'It ground barley for the whole coast until 1931. The sails are patched every spring by people who no longer remember why, and would not dream of stopping.' },
+  { t: 'Olive Road', m: 130, w: 'sight', k: 'balloon', bare: 1, tall: 1, reach: 260, room: 3, r: 14, size: 1.5, n: 'The Marmalade', say: 'A hot air balloon on three ropes. The pilot has gone for sandwiches. The pilot went for sandwiches in August.' },
+  { t: 'Coast Road', m: 499, w: 'sight', k: 'bigwheel', bare: 1, tall: 1, reach: 40, room: 2.6, r: 14, n: 'The Big Wheel', say: 'A bicycle wheel ten metres across, thirty-two spokes short of true. It was meant to have a bicycle. The council saw the first invoice.' },
+  { t: 'Fog Ridge Fire Road', m: 1480, w: 'sight', k: 'dome', bare: 1, tall: 1, reach: 260, room: 3.6, r: 15, n: 'Fog Ridge Observatory', say: 'The only observatory ever built on a hill named for its fog. On the forty clear nights a year it is the best place on the island.' },
+  { t: 'Seaward', m: 165, w: 'sight', k: 'sungate', bare: 1, tall: 1, reach: 100, room: 3, r: 13, a: -1.571, n: 'The Sun Gate', say: 'A ring of cut stone stood on end, facing dead west. Ride out to it at the end of the day and see what it was built to hold.' },
+  // Lantern Wood
+  { t: 'Lantern Wood', m: 190, w: 'rolls', n: 2, reach: 170 },
+  { t: 'Lantern Wood', m: 150, w: 'sight', k: 'lantern', room: 0.9, n: 'The First Lantern', say: 'A stone lantern where the trees close over. Somebody keeps it swept.' },
+  { t: 'Lantern Wood', m: 215, w: 'berm' },
+  { t: 'Lantern Wood', m: 300, w: 'sight', k: 'piano', room: 1.1, n: 'The Wood\'s Piano', say: 'An upright piano with ferns growing out of the lid. One key is missing. The rest are nearly in tune with each other.' },
+  // The Dawdle
+  { t: 'The Dawdle', m: 70, w: 'sight', k: 'bottletree', room: 1.2, n: 'The Bottle Tree', say: 'A dead tree with a bottle on every branch. When the wind is in the west it hums, about a quarter tone flat.' },
+  { t: 'The Dawdle', m: 145, w: 'rolls', n: 4 },
+  { t: 'The Dawdle', m: 215, w: 'sight', k: 'stand', gives: 'bun', room: 1.5, n: 'The Honesty Bakery', say: 'A counter in the middle of the woods, a cloth over a tray, still warm. There is no house. There is no road. Best not to ask.' },
+  { t: 'The Dawdle', m: 290, w: 'skinny', kind: 'log' },
+  { t: 'The Dawdle', m: 360, w: 'berm' },
+  // Saltgrass
+  { t: 'Saltgrass', m: 210, w: 'rolls', n: 3, reach: 200 },
+  { t: 'Saltgrass', m: 260, w: 'sight', k: 'whalebone', room: 1.8, view: 1, n: 'The Jawbones', say: 'Two whale jawbones set up as an arch by sailors who came home, for the ones who were still out. The vertebrae are for sitting on.' },
+  { t: 'Saltgrass', m: 330, w: 'berm', reach: 90 },
+  // Last Light
+  { t: 'Last Light', m: 70, w: 'sight', k: 'hives', room: 1.2, n: 'The Night Shift', say: 'Four hives painted black, for bees that prefer the evening. The honey is very dark and nobody can say why.' },
+  { t: 'Last Light', m: 150, w: 'rolls', n: 4 },
+  { t: 'Last Light', m: 235, w: 'berm' },
+  { t: 'Last Light', m: 320, w: 'skinny', kind: 'ladder' },
+  // The long gaps
+  { t: 'Oak Hollow', m: 500, w: 'sight', k: 'plantbike', room: 1.1, n: 'The Geranium Express', say: 'A delivery bike painted white from bars to tyres, geraniums fore and aft. It has not moved in years and has never looked better.' },
+  { t: 'Oak Hollow', m: 590, w: 'sight', k: 'koi', c: 1, room: 1.1, n: 'The Laundry Line', say: 'Jerseys pegged out along a string in the oaks, every one of them clean and none of them claimed.' },
+  { t: 'Headlands Road', m: 190, reach: 190, w: 'sight', k: 'tyrefence', c: 1, room: 2, n: 'Hubcap Corner', say: 'Every hubcap the bend has ever claimed, polished and hung up in order. There is an empty nail at the end.' },
+  { t: 'Bald Knob Fire Road', m: 2500, w: 'sight', k: 'windpump', bare: 1, tall: 1, reach: 500, room: 1.6, n: 'The Knob Windpump', say: 'It pumps water up for cows that moved to the other hill years ago. They come back to visit it.' },
+  { t: 'Bald Knob Fire Road', m: 720, w: 'sight', k: 'spyglass', room: 1.1, a: 0.07, n: 'The Mill Glass', say: 'A brass telescope on a post, set by somebody on the white mill across the valley.' },
+  { t: 'Bald Knob Fire Road', m: 1690, w: 'waves', n: 3 },
+  { t: 'Bald Knob Fire Road', m: 2280, w: 'berm' },
+  { t: 'Bluff Trail', m: 480, w: 'sight', k: 'anchor', room: 1.4, n: 'The Uphill Anchor', say: 'An anchor, a hundred and forty metres above the sea. Whoever dropped it was being very careful.' },
+  { t: 'Bluff Trail', m: 1700, w: 'sight', k: 'bench', room: 1.2, view: 1, n: 'Second Breakfast', say: 'A bench out of the wind with a view of the islands and crumbs from at least three kinds of pastry.' },
+  { t: 'Bluff Trail', m: 1820, w: 'drop' },
+  { t: 'Harbour Road', m: 165, w: 'sight', k: 'phonebox', room: 1, reach: 120, n: 'The Harbour Phone', say: 'A red phone box. Pick it up and it plays the shipping forecast, and then the shipping forecast asks how you are.' },
+  { t: 'Poppy Line', m: 380, w: 'sight', k: 'bench', view: 1, room: 1.2, n: 'The Halfway Bench', say: 'Carved along the back: you are exactly as far from the top as you were from the bottom. Somebody has added: ish.' },
+  { t: 'Coast Road', m: 640, w: 'sight', k: 'signpost', room: 1.1, n: 'The Optimist\'s Signpost', say: 'Eleven boards, eleven places, and every distance crossed out and made shorter.' },
+  { t: 'Coast Road', m: 1395, w: 'bars', n: 2 },
+  { t: 'Mill Race', m: 450, w: 'sight', k: 'trough', room: 1.2, n: 'The Mill Trough', say: 'Cold water from the hill into a hollow log. Good for bottles, faces and hot rims.' },
+  { t: 'Sunflower Road', m: 530, w: 'sight', k: 'table', room: 1.6, n: 'The Long Lunch', say: 'A picnic table in the sunflowers. A card says reserved, the ink so faded it may have been reserved for you.' },
+  { t: 'Fog Ridge Fire Road', m: 330, w: 'sight', k: 'hayhut', room: 2.4, n: 'The Shepherd\'s Nap', say: 'A log hut, half full of hay. The shape of a sleeping person is still in it, and a second, smaller shape, probably the dog.' },
+  { t: 'Föhn Trail', m: 470, w: 'sight', k: 'cairn', room: 1.2, n: 'The Warm Wind Cairn', say: 'One stone for every hat the Föhn has taken off somebody on this corner.' },
+  { t: 'Stairsteps', m: 320, w: 'sight', k: 'fixit', fix: 1, room: 1.1, n: 'The Stairsteps Stand', say: 'A pump and tools on cables at the place where, on average, things come loose.' },
+  { t: 'Knob Trail', m: 310, w: 'sight', k: 'bottletree', room: 1.2, n: 'The Other Bottle Tree', say: 'Tuned, they say, to go with the one in the big wood. On a windy night you can nearly hear them agree.' },
+  { t: 'Alpine Road', m: 2560, w: 'bars' },
+  { t: 'Alpine Road', m: 2850, w: 'sight', k: 'shelter', room: 1.8, n: 'The Last Bus', say: 'A bus shelter with a timetable for a route that was cancelled before the road was finished. People still wait. It is a good place to.' },
+];

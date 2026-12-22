@@ -3,13 +3,15 @@
 // along it, tries spots outward from there on the finished map, and prints them as they stand in fills.js. A thing in the tread is
 // kept off every sprint's timed stretch (its par and ghosts stay true), off rocks, logs, roots and puddles, and ridden on the physics
 // first; a sight stands on level ground beside the trail. A wish that finds no place is said so.
-// `node tools/quiet.mjs` says which stretches are empty.
+// `--more` does the second list (the west's) on top of what is there. `node tools/quiet.mjs` says which stretches are empty.
 const world = await import('../src/world.js');
 const { land, things } = await import('./quiet.mjs');
+const { RAIL, along } = await import('../src/railway.js');
 const { golfKeep } = await import('../src/golfkeep.js');
 const { createBike, stepBike } = await import('../src/physics.js');
-import { WISHES } from './fillwishes.mjs';
-await land({ fills: false });
+import { WISHES, MORE } from './fillwishes.mjs';
+const more = process.argv[2] === '--more';              // the second lot of wishes, found room for round what fills.js already has: prints only the new ones
+await land({ fills: more });
 
 const keep = [...golfKeep(), ...[...world.DIGS, ...world.BERM_SPOTS, ...world.ROLL_SPOTS, ...world.MUD].map(d => [d.x, d.z, 22]), ...world.SKINNIES.flatMap(s => [[...s.a, 18], [...s.b, 18]]),
   ...world.JUMPS.map(j => [j[0], j[1], j[3] / 2 + 15]), ...world.BERMS.map(b => [b.p[0], b.p[1], 14]), ...world.BUILDINGS.map(b => [b.x, b.z, Math.hypot(b.w, b.d) / 2 + 6])];
@@ -19,6 +21,9 @@ for (const s of world.SEGMENTS) for (let i = 0; i < s.pts.length; i += 4) sprint
 const timed = (x, z) => sprinted.some(([a, b]) => Math.hypot(a - x, b - z) < 14);
 const litter = [...world.ROCKS.map(r => [r[0], r[1], r[2] + 1.4]), ...world.LOGS.map(l => [l[0], l[1], 3]), ...world.DEADFALL.map(d => [d.x, d.z, 5]), ...world.ROOTS.map(r => [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2, 2]), ...world.PUDDLES.map(p => [p.x ?? p[0], p.z ?? p[1], 3])];
 const clean = (x, z) => litter.every(([a, b, r]) => Math.abs(a - x) > r || Math.abs(b - z) > r) && !world.blocked(x, z) && world.surfaceAt(x, z) !== 'water';
+// Something tall keeps 25 m off a lift's line and the railway's.
+const overhead = [...world.LIFTS.map(l => [...l.from, ...l.to]), ...RAIL.lines.map(l => { const a = along(l, 0), b = along(l, l.len); return [a.x, a.z, b.x, b.z]; })];
+const under = (x, z) => overhead.some(([ax, az, bx, bz]) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(ax + dx * t - x, az + dz * t - z) < 25; });
 const r1 = v => Math.round(v * 10) / 10, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 // The longest path of a name, as a point and heading at so many metres along it.
@@ -128,10 +133,11 @@ const kinds = {
   sight(w, L) {
     const room = w.room ?? 1.6, ring = [0, 1, 2, 3, 4, 5, 6, 7].map(i => [room * Math.sin(i * 0.785), room * Math.cos(i * 0.785)]);
     let best = null;
-    for (const m of spots(w.m, w.reach ?? 80)) for (const side of [1, -1]) for (let out = L.p.half + 2 + room; out < L.p.half + 9 + room; out += 1) {
+    for (const m of spots(w.m, w.reach ?? 80).filter(m => m > 0 && m < L.length)) for (const side of [1, -1]) for (let out = L.p.half + 2 + room; out < L.p.half + 9 + room; out += 1) {
       const [px, pz] = L.at(m), hd = L.hd(m), x = r1(px + Math.cos(hd) * side * out), z = r1(pz - Math.sin(hd) * side * out), y = world.height(x, z);
       const all = [[0, 0], ...ring].map(([a, b]) => [x + a, z + b]), [near, path] = world.nearestPath(x, z);
       if (!all.every(([a, b]) => world.surfaceAt(a, b) !== 'water' && !world.blocked(a, b)) || near - path.half < 1.4 + room * 0.6) { why('wet, solid or path'); continue; }
+      if (w.tall && under(x, z)) { why('under a lift or by the railway'); continue; }
       if (!free(x, z, -5)) { why('near something'); continue; }
       if (world.TREES.some(t => Math.abs(t[0] - x) < room + 0.9 && Math.abs(t[1] - z) < room + 0.9) || (w.bare && world.woodsAt(x, z))) { why('trees'); continue; }
       const tilt = Math.max(...all.map(([a, b]) => Math.abs(world.height(a, b) - y))) / room, down = Math.abs(world.height(px, pz) - y), cost = tilt * 60 + down * 3 + out * 0.7 + Math.abs(m - w.m) * 0.06;
@@ -139,7 +145,7 @@ const kinds = {
       if (!best || cost < best.cost) best = { cost, m, tilt, x, z, hold: tilt > 0.12 ? +(room + 0.4).toFixed(1) : undefined, a: +Math.atan2(px - x, pz - z).toFixed(3) };
     }
     if (!best) return;
-    const { t, m, w: what, reach, room: _, bare, view, ...rest } = w;
+    const { t, m, w: what, reach, room: _, bare, view, tall, ...rest } = w;
     if (view) { let low = Infinity; for (let a = 0; a < 6.28; a += 0.2) { const y = world.height(best.x + Math.sin(a) * 40, best.z + Math.cos(a) * 40); if (y < low) { low = y; best.a = +a.toFixed(3); } } }   // facing down the hill
     const s = { k: w.k, n: w.n, x: best.x, z: best.z, a: best.a, r: 10, ...(best.hold && { hold: best.hold }), ...rest };
     out.sights.push(s); world.addFills({ sights: [s] }); keep.push([s.x, s.z, 16]);
@@ -147,8 +153,8 @@ const kinds = {
   },
 };
 let missed = 0;
-const only = process.argv[2];                            // a trail's name: just its wishes
-for (const w of WISHES) {
+const only = more ? null : process.argv[2];                            // a trail's name: just its wishes
+for (const w of more ? MORE : WISHES) {
   if (only && w.t !== only) continue;
   whys = {};
   const L = line(w.t), got = kinds[w.w](w, L);

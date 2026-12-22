@@ -3898,7 +3898,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
 
 // Late trails (world.layLateTrails, laid before the benching once everything was placed, so nothing placed moved): the way down
 // from the Kasumi Chair, which had only the gravel road. Each is dry dirt with nothing standing on it, clear of lift towers, joins
-// a path at both ends, never climbs much on the way down, is no steeper than 22% over any 12 m, and is ridden down and back up on
+// a path at both ends, never climbs much on the way down (the west's winding ones, `newer`, may roll), is no steeper than 22% over any 12 m, and is ridden down and back up on
 // the physics at 29 km/h asked for, within 3.5 m of its line, with no crash.
 {
   const { createBike: mk, stepBike: go } = await import('./src/physics.js'), rows = [];
@@ -3911,7 +3911,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
       ok &&= !blocked(x, z) && surfaceAt(x, z) !== 'water' && !world.LIFTS.some(l => l.towers.some(t => Math.hypot(t.x - x, t.z - z) < 3));
     }
     const drop = height(...L[0]) - height(...L.at(-1)), joins = [L[0], L.at(-1)].every(e => PATHS.some(q => q !== p && world.nearestPath(e[0], e[1], o => o === q)[0] < q.half + 3));
-    expect(ok && joins && up < 8 && worst < 0.22 && PATHS.includes(p) && world.trailInfo(p.name)?.length > 100, `${p.name}: ${ok ? '' : 'wet, blocked or on a tower, '}${joins ? '' : 'an end joins nothing, '}${up.toFixed(1)} m of climbing on the way down, ${Math.round(worst * 100)}% at its steepest`);
+    expect(ok && joins && (p.newer || up < 8) && worst < 0.22 && PATHS.includes(p) && world.trailInfo(p.name)?.length > 100, `${p.name}: ${ok ? '' : 'wet, blocked or on a tower, '}${joins ? '' : 'an end joins nothing, '}${up.toFixed(1)} m of climbing on the way down, ${Math.round(worst * 100)}% at its steepest`);
     const times = [];
     for (const dir of [1, -1]) {
       const P = dir > 0 ? L : L.slice().reverse(), hd = Math.atan2(P[2][0] - P[0][0], P[2][1] - P[0][1]), b = mk(P[0][0], P[0][1], hd, world);
