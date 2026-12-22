@@ -411,7 +411,7 @@ export function bakeFlat(g, only = () => true) {
 const PEDAL = {
   'suntour-xc-ii': 'beartrap', 'mks-sylvan-touring': 'quill', 'mks-lambda': 'ribbed', 'mks-allways': 'ribbed',
   'wellgo-mg1': 'pins', 'crank-brothers-stamp': 'pins', 'mks-gr9': 'blocks', 'shimano-pd-m737': 'spd', 'shimano-pd-m520': 'spd',
-  'shimano-pd-m324': 'spdPlatform', 'time-atac': 'atac', 'onza-ho': 'onza',
+  'shimano-pd-m324': 'spdPlatform', 'time-atac': 'atac', 'onza-ho': 'onza', 'simworks-tiny-bubbly': 'pierced', 'yoshimura-chilao': 'pins',
 };
 // shape: 'leather' (a stretched hide on a frame), 'padded', 'cambium'; rivets: 'steel' | 'copper' | 'big';
 // springs; slot (a cut-out down the middle); kick (how far the tail turns up).
@@ -420,7 +420,7 @@ const SADDLE = {
   'brooks-b67': { shape: 'leather', rivets: 'steel', springs: true }, 'brooks-flyer': { shape: 'leather', rivets: 'steel', springs: true },
   'brooks-swift': { shape: 'leather', rivets: 'copper' }, 'selle-san-marco-regal': { shape: 'leather', rivets: 'big' },
   'gilles-berthoud-aspin': { shape: 'leather', rivets: 'steel' }, 'selle-anatomica-x1': { shape: 'leather', rivets: 'steel', slot: true },
-  'brooks-c17': { shape: 'cambium' },
+  'brooks-c17': { shape: 'cambium' }, 'brooks-c15': { shape: 'cambium' }, 'brooks-team-pro': { shape: 'leather', rivets: 'big' },
   'selle-italia-flite': { shape: 'padded', thin: true, kick: 0.25 }, 'selle-italia-turbo': { shape: 'padded', kick: 0.1 },
   'selle-san-marco-rolls': { shape: 'padded', kick: 0.15 }, 'wtb-sst': { shape: 'padded', kick: 0.3 },
   'wtb-rocket-v': { shape: 'padded', kick: 0.55 }, 'wtb-speed-v': { shape: 'padded', kick: 0.4 },
@@ -440,9 +440,9 @@ const GRIP = {
 const SHELL = { cup: [[0, 11.5], [0.5, 11.5], [0.78, 14.5], [0.93, 16.5]], tube: [[0, 16], [0.8, 16], [0.93, 18]],
   waist: [[0, 12], [0.35, 12.8], [0.65, 15.5], [0.93, 20]], step: [[0, 14.5], [0.42, 14.5], [0.46, 17], [0.74, 17], [0.93, 21]] };
 const HUBLOOK = { 'chris-king-classic': 'waist', 'chris-king-iso-disc': 'waist', 'white-industries-mi5': 'waist', 'white-industries-xmr': 'waist',
-  'white-industries-eno-eccentric': 'waist', 'phil-wood-track': 'tube', 'surly-ultra-new-135': 'tube', 'suntour-xc-pro-hub': 'tube', 'salsa-mukluk-177': 'tube',
+  'white-industries-eno-eccentric': 'waist', 'phil-wood-track': 'tube', 'phil-wood-touring-135': 'tube', 'phil-wood-disc-135': 'tube', 'ringle-super-bubba-boost': 'waist', 'surly-ultra-new-135': 'tube', 'suntour-xc-pro-hub': 'tube', 'salsa-mukluk-177': 'tube',
   'hope-pro-4': 'step', 'hope-pro-2-evo': 'step', 'hope-fatsno-177': 'step', 'hope-fatsno-197': 'step', 'industry-nine-hydra': 'step', 'onyx-vesper': 'step' };
-const FLANGE = { 'hope-pro-4': 0.031, 'chris-king-classic': 0.0255, 'industry-nine-hydra': 0.029, 'onyx-vesper': 0.03, 'white-industries-mi5': 0.026 };
+const FLANGE = { 'hope-pro-4': 0.031, 'chris-king-classic': 0.0255, 'industry-nine-hydra': 0.029, 'onyx-vesper': 0.03, 'white-industries-mi5': 0.026, 'phil-wood-touring-135': 0.0295, 'phil-wood-disc-135': 0.033 };
 
 // Drivetrain looks by group. A part's id minus its slot suffix (-rd, -fd, -cranks, -shifters) is the key.
 // rd: the rear derailleur's outer cage plate: 'swoop' (an S-curve, SunTour XC and early XT), 'teardrop'
@@ -476,6 +476,9 @@ const LOOK = {
   'white-industries-vbc-46-30': { arm: 'cnc' }, 'middleburn-rs7': { arm: 'cnc' }, 'middleburn-rs8-xtype': { arm: 'cnc' }, 'hope-evo': { arm: 'cnc' }, 'cane-creek-eewings': { arm: 'cnc' },
   'shimano-xt-m8100': { arm: 'hollow' }, 'sram-gx-eagle': { arm: 'hollow' }, 'race-face-turbine-cinch': { arm: 'hollow' }, 'rivendell-silver1-double': { arm: 'forged' }, 'rivendell-silver3-low-double': { arm: 'forged' },
   'rivendell-silver2-thumb': { thumb: 'silver' },
+  'madrone-jab': { rd: 'shadow', plate: 0x1e1e21, knuckle: 'square', clutch: true }, 'paul-powerglide': { rd: 'straight', plate: 0xc9cdd3, knuckle: 'round' },
+  'huret-duopar': { rd: 'straight', plate: 0xd8dbe0, knuckle: 'round' }, 'suntour-v-gt': { rd: 'teardrop', plate: 0xd8dbe0, label: true, knuckle: 'round' },
+  'rene-herse': { arm: 'forged' }, 'ta-cyclotouriste': { arm: 'forged' }, 'kooka': { arm: 'cnc' }, 'grafton-speed-stix': { arm: 'cnc' }, 'appleman-2xr': { arm: 'cnc' }, 'ingrid-crs-r2': { arm: 'cnc' },
 };
 // A colourway of a part (catalogue.js) looks like the part: tables here are keyed by the first colour's id.
 // A drilled-out part looks like the one it was made from (`looks`), with holes.
@@ -1825,6 +1828,7 @@ const TREAD = {
   'ritchey-z-max': { turn: 0.3 }, 'specialized-ground-control': { turn: 0.3 }, 'vittoria-barzo': { turn: 0.25 }, 'wtb-nano': { turn: 0.4 },
   'kenda-small-block-eight': { small: true }, 'panaracer-gravelking-sk': { small: true }, 'continental-race-king': { small: true }, 'schwalbe-billy-bonkers': { small: true },
   'schwalbe-jumbo-jim': { small: true }, 'vittoria-terreno-mix': { small: true },
+  'teravail-ehline': { small: true }, 'schwalbe-nobby-nic': { turn: 0.25 },
 };
 // One block: a box drawn in at the top, as a moulded block is.
 const block = (x, y, z, top = 0.76) => {
