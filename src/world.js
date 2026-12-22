@@ -3492,7 +3492,7 @@ export function openTrails(keep = [], still = []) {
     });
     p.oldHalf = half;
   }
-  for (const p of PATHS) if (p.wide) p.half += WIDER[kind(p)];
+  for (const p of PATHS) if (p.wide) { p.laid = p.half; p.half += WIDER[kind(p)]; }
   // The ground where the old line ran goes back to what lay round it; then every tread is painted again, wider kinds over narrower ones.
   const left = new Uint8Array(grid.length), swept = [], strip = (P, half, each) => { for (let i = 0; i < P.length - 2; i += 2) { const dx = P[i + 2] - P[i], dz = P[i + 3] - P[i + 1], m = Math.ceil(Math.hypot(dx, dz)) || 1; for (let s = 0; s <= m; s++) each(P[i] + dx * s / m, P[i + 1] + dz * s / m, half(i / 2 + s / m), i); } };
   const cells = (x, z, r, each) => { for (let cz = z - r; cz <= z + r; cz += 0.5) for (let cx = x - r; cx <= x + r; cx += 0.5) if ((cx - x) ** 2 + (cz - z) ** 2 <= r * r && inside(cx, cz)) each(cell(cx, cz), Math.hypot(cx - x, cz - z)); };

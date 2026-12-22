@@ -8,6 +8,7 @@
 // (made level under it), its lot toward a road.
 import * as world from './world.js';
 import * as venues from './venues.js';
+import { SPOTS } from './clubs.js';
 import { MAP_ID } from './maps.js';
 import { CAMPSITES } from './camp.js';
 import { HUBS, WOODS } from './hangouts.js';
@@ -89,6 +90,9 @@ export function layMotels(herds = []) {
   if (venues.MINIGOLF) add([venues.MINIGOLF], 30);
   add(CAMPSITES, 40); add(HUBS, 14); add(HUBS.flatMap(h => h.bikes), 2); add(WOODS, 25); add(PEOPLE, 6); add([BAG], 4); add(anglers(), 12); add(launches(), 15);
   for (const h of herds) add(h.animals, 6);
+  // The shops, ranges and skeet field that go up after these, at spots of their own (clubs.js).
+  const club = SPOTS[MAP_ID], ahead = ([x, z, a], d) => [x + Math.sin(a) * d, z + Math.cos(a) * d];
+  if (club) { add([club.disc, club.shop], 14); add([ahead(club.skeet, 12)], 36); line(club.near, ahead(club.near, 54), 10); line(club.long, ahead(club.long, 312), 5); }
   const near = new Map();
   for (const k of keep) for (let i = Math.floor((k[0] - 60) / 64); i <= Math.floor((k[0] + 60) / 64); i++) for (let j = Math.floor((k[1] - 60) / 64); j <= Math.floor((k[1] + 60) / 64); j++) near.has(key(i, j)) ? near.get(key(i, j)).push(k) : near.set(key(i, j), [k]);
   // Does one fit with its building's middle at (x, z), facing `face`? How far its ground falls, or Infinity.
