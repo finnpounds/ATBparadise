@@ -55,7 +55,7 @@ export function jobHere(state, x, z) {
   world.DIGS.forEach((g, i) => consider('dig', i, g.x, g.z, 7, g.trail));
   world.BERM_SPOTS.forEach((g, i) => consider('berm', i, g.x, g.z, 7, g.trail));
   world.ROLL_SPOTS.forEach((g, i) => consider('rollers', i, g.x, g.z, 7, g.trail));
-  world.CROSSINGS.forEach((c, i) => { if (c.broken) for (const lip of [c.a, c.b]) consider('bridge', i, ...lip, 5, c.name); });   // from either side
+  world.CROSSINGS.forEach((c, i) => { if (c.broken && !c.order) for (const lip of [c.a, c.b]) consider('bridge', i, ...lip, 5, c.name); });   // from either side
   return best;
 }
 
@@ -77,4 +77,4 @@ export function buyTool(state, id) {
 }
 
 // How much is done, for the Book tab: [done, of] for each kind.
-export const tally = state => Object.fromEntries(Object.keys(JOBS).map(k => [k, [trailState(state)[KEY[k]].length, LIST[k].filter(o => o.broken !== false).length]]));
+export const tally = state => Object.fromEntries(Object.keys(JOBS).map(k => [k, [trailState(state)[KEY[k]].length, LIST[k].filter(o => o.broken !== false && !o.order).length]]));
