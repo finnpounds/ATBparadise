@@ -379,11 +379,18 @@ export function createSound() {
         [2, [[0, 380], [0.25, 420]]], [2.32, [[0, 430], [0.18, 420]]], [2.56, [[0, 400], [0.18, 395]]], [2.82, [[0, 440], [0.25, 430], [0.85, 300]]]]) note(d, t + at, pts, h);
     },
   };
-  // A song from a bird you can see: pan -1 left to 1 right, dist in metres.
+  // After dark every bird about is an owl, so they take turns: seconds from one hoot to the next, whichever owl it is.
+  const HOOTS = [40, 90];
+  let hootNext = 0;
+  // A song from a bird you can see: pan -1 left to 1 right, dist in metres. False if it is an owl keeping quiet.
   function song(id, pan, dist, near = 1) {
     if (!ctx || !SONGS[id]) return;
     const vol = 0.035 * Math.min(1.2, 10 / (dist + 5)) * near;
     if (vol < 0.0015) return;
+    if (id === 'owl') {
+      if (ctx.currentTime < hootNext) return false;
+      hootNext = ctx.currentTime + rnd(...HOOTS);
+    }
     SONGS[id](voice(pan, dist, vol), ctx.currentTime + 0.03 + dist / 343);
   }
   // Somewhere off in the trees, out of sight: one of the kinds about here (env.birds, from birds.js).
@@ -671,7 +678,7 @@ export function createSound() {
     // A shift asked for while coasting: the lever moves and nothing happens.
     deadClick() { blip({ noise: true, freq: 3200, len: 0.015, vol: 0.08 }); },
     // A bird you can see sings (songbirds.js): its kind (birds.js), which side (-1 left, 1 right), how far (m).
-    song(id, pan, dist) { song(id, pan, dist, 0.45 + 0.55 * hushNow); },
+    song(id, pan, dist) { return song(id, pan, dist, 0.45 + 0.55 * hushNow); },
     // Small wings whirring as a bird is flushed: len is the bird's length (m).
     flush(len) {
       if (!ctx) return;
@@ -789,6 +796,7 @@ export function createSound() {
     axe() { blip({ type: 'triangle', freq: rnd(520, 620), to: 300, len: 0.07, vol: 0.22 }); blip({ type: 'sine', freq: 130, to: 75, len: 0.12, vol: 0.26 }); blip({ noise: true, freq: 1400, len: 0.08, vol: 0.1 }); },   // an axe biting into a trunk: a woody tock and the thud
     timber() { for (let i = 0; i < 7; i++) blip({ noise: true, at: i * 0.11, freq: rnd(500, 1100), len: 0.18, vol: 0.05 + i * 0.012 }); blip({ type: 'sine', at: 0.95, freq: 90, to: 40, len: 0.5, vol: 0.4 }); blip({ noise: true, at: 0.95, freq: 300, len: 0.6, vol: 0.22 }); },   // a tree going over: cracking, then the crash
     stone() { blip({ type: 'triangle', freq: rnd(700, 900), to: 500, len: 0.06, vol: 0.16 }); blip({ type: 'sine', at: 0.02, freq: 160, to: 90, len: 0.1, vol: 0.2 }); },   // a flat stone set down on another
+    warp() { [392, 587, 880, 1175].forEach((f, k) => blip({ type: 'sine', at: k * 0.035, freq: f, to: f * 1.5, len: 0.28, vol: 0.09, wet: 0.35 })); blip({ noise: true, freq: 1800, len: 0.3, vol: 0.05 }); },   // the teleport disc: you are there
     whoosh() { blip({ noise: true, freq: 700, len: 0.25, vol: 0.12 }); },
     chains() { for (let i = 0; i < 9; i++) blip({ at: i * 0.03 + Math.random() * 0.02, freq: rnd(2600, 4200), to: 1800, len: 0.09, vol: 0.06 }); },
     gong(at = 0) { blip({ type: 'sine', at, freq: rnd(560, 620), to: 520, len: 0.7, vol: 0.2 }); blip({ type: 'triangle', at, freq: rnd(1500, 1700), to: 1400, len: 0.3, vol: 0.07 }); },   // a stone ringing a steel plate

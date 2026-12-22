@@ -5037,7 +5037,7 @@ renderer.setAnimationLoop(now => {
   // Power: how much of the legs' power this gear lets them put down at this speed, against the best gear on the bike.
   // Green is a good gear. Amber and ▼ is too hard a gear (the push is capped): shift down. Blue and ▲ is spinning
   // past 110 rpm, where the legs start to lose power (spun in physics.js; none left by 141): shift up. Dim while coasting, out when walking.
-  const topGear = Math.max(...T.rings) / Math.min(...T.cogs);   // the hardest gear: no ▲ in it
+  const topGear = Math.max(...T.rings) / Math.min(...T.cogs) * (T.radius ?? 0.335) / 0.335;   // the hardest gear: no ▲ in it
   const gp = bike.walking ? 0 : bike.gearPower ?? 0, shiftUp = bike.rpm > 110 && bike.ratio < topGear - 1e-6, shiftDown = !shiftUp && gp < 0.8 && (speed > 0.5 || bike.pedalling);
   powerFill.style.width = `${(gp * 100).toFixed(1)}%`;
   powerFill.style.background = shiftUp ? '#38bdf8' : shiftDown ? '#f59e0b' : '#4ade80';

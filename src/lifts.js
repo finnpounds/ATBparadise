@@ -185,7 +185,7 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
     if (tilt <= 0) return;
     tilt = Math.min(1, tilt);
     const ang = -1.3 * tilt;
-    A.set(0, L.R, L.front[2]).applyEuler(E.set(ang, heading, sway * tilt, 'YXZ'));
+    A.set(0, L.Rf, L.front[2]).applyEuler(E.set(ang, heading, sway * tilt, 'YXZ'));
     const t = ease(tilt);
     m.rotation.set(ang, heading, sway * tilt, 'YXZ');
     m.position.set(lerp(gx, hx - A.x, t), lerp(gy, hy - 0.28 - A.y, t), lerp(gz, hz - A.z, t));
