@@ -2759,7 +2759,8 @@ function drawRiders(dt) {
     if (r.sesh) { r.sesh.clock = now / 1000; r.sesh.lift = sip(r.sesh, dt); if (r.sesh.left <= 0) r.sesh = null; }
     const far = Math.hypot(r.x - you.x, r.z - you.z), down = r.broken ? 'down' : r.at && !r.at.roll ? 'at' : '';
     // At a hub and over 40 m off: the two simple meshes, and the whole bike and body let go.
-    const hubFar = r.at?.hub && !r.at.roll && (Math.hypot(r.at.walk[0] - you.x, r.at.walk[1] - you.z) > (riderMeshes[i] ? 45 : 40) || (built && !riderMeshes[i])) && far < 260;
+    // (A plain true or false: three draws a thing whose `visible` is undefined, and theirs stayed at the hub when they rode off.)
+    const hubFar = !!r.at?.hub && !r.at.roll && (Math.hypot(r.at.walk[0] - you.x, r.at.walk[1] - you.z) > (riderMeshes[i] ? 45 : 40) || (built && !riderMeshes[i])) && far < 260;
     if (hubSimples[i]) hubSimples[i].ride.visible = hubSimples[i].me.visible = hubFar;
     if (hubFar) {
       const h = hubSimples[i] ?? (hubSimples[i] = simpleHub(i, r));
