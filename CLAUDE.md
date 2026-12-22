@@ -32,6 +32,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/world.js` | The land as data and maths: surfaces, height, trees, rocks, logs, buildings, workshops, stashes, caps, sprints, summits. No rendering. |
 | `tools/bikepark.mjs` | The made-up maps' bike park features: berms, park jumps, wide hairpins. |
 | `tools/bermride.mjs`, `tools/slam.mjs` | Rides every berm and a sample of plain corners on a map with the stick slammed over, as a player does, and says how many are got round (`MAP=fourwinds node tools/bermride.mjs`, about a minute; name an older physics file in `src/` to compare). check.mjs uses slam.mjs too. |
+| `tools/squeeze.mjs` | Draws a made-up map's 2 km plan in to a smaller square: a smooth, one-way map from the plan to the ground (`at`) and back (`plan`), by a few knots on each axis. Paradise Valley and Ridge and Gap use it. |
 | `tools/flowspots.mjs` | Searches Four Winds for flow zone spots (`layFlow({ search: true })`, about 30 s) and prints the `FLOW_SPOTS` line for world.js. |
 | `tools/latetrail.mjs` | Routes a late trail down from a lift's top (`MAP=fourwinds node tools/latetrail.mjs "Kasumi Chair" 0.16`, about 40 s) and prints its points for `LATE_TRAILS` in world.js. |
 | `src/maps.js` | The maps there are, and which one this visit uses (settings screen, `?map=`, or `MAP=` in node). |
@@ -113,6 +114,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/animals.js` | Deer herds (`DEER` in venues.js) that graze, look up and bound off with their tails up, a cat by every building (`CATS`: names and seven coats) that loafs, naps, washes, scoots from a fast bike and comes to say hello to a stopped one (a cap per cat each restock, `state.catsMet`), and rabbits on open grass. A cat saying hello by the stopped bike takes a cat treat (Enter or d-pad; `state.treats`, a bag of 10 for 3 caps at the corner store and every workshop, topped up by unlimited inventory; Finn, 2026-12-19 and 2026-12-20) and rides along: on the basket's `userData.basket` spot from bikeMesh.js, or with no basket draped across your shoulders (`perch` from riderMesh.js, on the bike or on foot; not drawn in first person on the bike), until let out (it walks home, or turns up there once out of sight), the basket comes off, the bike goes over, or you start a game off the bike. Looks only. |
 | `src/drops.js` | Fresh drops: which parts, kits and spares lie out now at which of `world.DROP_SPOTS`, from the map, the drop's number and the distance ridden. No rendering; main.js draws them and hands them over like stashes. |
 | `src/flight.js`, `src/flying.js` | Hang gliding. flight.js, no rendering: the glider's polar, bank and turn, ridge lift, a step of flight. flying.js draws the launches, the helipad and its helicopter, and runs a flight (main.js's `flyFrame`). check.mjs flies every launch. |
+| `src/paraglide.js` | The paraglider carried on foot: opens the wing, flies it on flight.js's rules (`PARA`, `tryPara`) and draws it. activities.js (`paraFrame`, `mode.para`) has you under it, the buttons, the view and the landing. |
 | `src/lifts.js` | Lifts drawn (towers, stations, cables, chairs with bike hooks, gondola cabins with a bike rack, T-bars, a bike lift's rail) from what `layLifts` in world.js laid out, and a ride up one: getting on, the line sped up with the camera free, getting off at the top. main.js's `liftFrame` while riding. |
 | `src/liftlines.js` | Where each lift's cable goes (`cableY`) and `fitLifts()`, the last thing laid: a tower on every brow a chair would touch, none in a hollow the cable can span, trees in the chairs' way felled. No rendering. |
 | `src/railway.js`, `src/trains.js` | The Loop Line's railway. railway.js, no rendering: four lines straight out from Hollis Central (over the town's station) to each halt, a height profile found by a search (viaducts, cuttings, tunnels, never low across a trail), rack lines past 8%, piers, portals, the shuttles' timetable (`shuttle`), the legs of a ride (`legs`). trains.js draws the track and trains and runs a ride (main.js's `railFrame`). |
@@ -143,7 +145,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/trees.js` | Looks only: the fuller trees near the camera (spruce, lumpy crowns, birch, redwood). |
 | `src/fills.js` | What fills Four Winds' empty stretches (`FILLS`: humps, a table, berms, skinnies, two sprints, sights), laid last of all (`layFills`, main.js and check.mjs), and the stops: sights that give a snack or coffee once a restock, or mend the bike. No rendering. |
 | `tools/quiet.mjs` | Counts a map's quiet stretches: 200 m or more of named trail with nothing to see, do or ride (`MAP=fourwinds node tools/quiet.mjs`, about 30 s). |
-| `tools/fillspots.mjs`, `tools/fillwishes.mjs` | What each empty stretch should get (the wishes, with their words) and the search for a spot where it can go, each hump tried on the physics; prints the lists for fills.js (`MAP=fourwinds node tools/fillspots.mjs`, about a minute). |
+| `tools/fillspots.mjs`, `tools/fillwishes.mjs` | What each empty stretch should get (the wishes, with their words) and the search for a spot where it can go, each hump tried on the physics; prints the lists for fills.js (`MAP=fourwinds node tools/fillspots.mjs`, about a minute; `--more west` or `--more south` puts one of the later lists, `MORE`, on top of what fills.js has and prints only that). |
+| `tools/windtrail.mjs` | Routes winding late trails, a bend every 55 m or so at under 10%, between places on the finished map (`MAP=fourwinds node tools/windtrail.mjs 'Lantern Wood'`, about 30 s each) and prints them for `LATE_TRAILS` in world.js. `--look x0 z0 x1 z1` tries pairs of places in a box (two minutes). |
 | `src/islandfills.js`, `src/islandSights.js` | The same for the story islands: what fills their empty stretches (`ISLAND_FILLS`, spread into `FILLS`), and how their own kinds of sight look (`islandKinds`, a few an island; the help-yourself `stall` takes a row in `STALLS`). |
 | `tools/islandwishes.mjs`, `tools/fillmoved.mjs` | The story islands' wishes, with their words, for fillspots.mjs; and whether a map's fills moved anything that was there (`MAP=redwood node tools/fillmoved.mjs`, about 20 s). |
 | `src/viewpoints.js` | Viewpoints: each top's best way to look (`seen`, `bestSeat`), the trees in the way thinned and a bench facing it. Opened last of all (main.js, check.mjs), no dice. No rendering; activities.js draws the benches and sits you on them. |
@@ -201,6 +204,14 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   2026-12-18: "a ski lift where you can get up the big mountain"); a meadow ribbon keeps trees off each line (the later ones: see More lifts, below). The Fells has none:
   its highest ground is 85 m and it is real land. A made-up map's buildings outside the town's flat
   ground get their own level plot in world.js.
+- Paradise Valley and Ridge and Gap made smaller (Finn, 2026-12-21, of the map check: "go ahead with all of it"): both are 1.5 km across (they were 2). Nothing was
+  cropped: the places are drawn in closer together (`tools/squeeze.mjs`; coordinates in the two generators are still the 2 km plan's, put through `at`) and what is built (town,
+  jumps, pump track, lifts' stations) keeps its size; hills are 0.85 and 0.8 as tall. `snug` is 0.75 on both. Trail with nothing by it: Paradise 8.0 of 30.6 km before,
+  6.0 of 24.4 after; Ridge and Gap 11.4 of 34.6, 6.3 of 26.0. `land` is 2 for both, so an old save lets go of what it had found on those two and nothing else. After a rebuild
+  run clubspots and paintspots for the map, and read its leads in localbook.js against where the camps, summits and fires came out (they are named by number or name).
+  A brook's pools now step down with its bed (a pool ends after a 2 m drop): the top one used to lie in a slot up to 50 m deep.
+  Ridge and Gap's steep woods were drawn as plain grey rock by the rule for the Fells' low ledges: a map in `HOMES` (biomes.js) can have a `ledge` of its own (colour, and the
+  slopes bare rock starts from, uneven), and only this one does. Seen headless; not ridden by Finn.
 - Covered Bridge Country (Finn, 2026-12-18: "another New England paradise ... covered bridges, lakes, quarries, cliffs,
   rolling fun single track trails, lots of little communities and sheds", and the games spread about rather than one of each)
   is the fourth map: the Wild Branch valley with the village of Hartwell, the Palisades (a 10-26 m cliff along the upland's edge,
@@ -499,6 +510,16 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   and touching down on land puts you on the bike at once at the glider's ground speed along its nose (`g.gx`, `g.gz`; about 40 km/h),
   set through the bike's state (`vx`, `vz`), not physics.js. On a chairlift the rider sits 7 cm higher and back against the rest
   (they sat in the cushion), and sits down and gets up over about half a second (`liftSeat` in activities.js, `meDo.sitK` in `poseMe`). 🪂 and 🚁 on the maps. No sound of its own, no first-person view, not felt by Finn yet.
+- The paraglider (Finn, 2026-12-21: "jump off something and paraglide, or like set up the paraglider ... maybe it has something to do with wind ... it could just like
+  pop up and then just catch and go ... buttons for like land on bike versus land on foot"). Everyone has one from the start, on every map: 🪂 on the hotbar and in the bag. R2, F or a
+  click opens it: on the ground you run a few steps as the wing comes up, off an edge or a jump it catches at once. It is tried first by flying it (`tryPara`: five
+  headings within 30 degrees, hands off): under five seconds in the air (`FLIES`) it says no and why, and the chip says when it would go. Still air wants about a 10% slope falling away ahead, a
+  5 m/s headwind 8% and a bigger kick up. 37 km/h and 9 to 1 hands off; stick forward faster, back the brakes (a soft landing low down), left and right turn; the hang glider's ridge
+  lift and thermals. △ or E lands on your feet, ◯ or B on the bike, which comes under you there and then, so you see which it will be; swap as often as you like. Landed on the bike it rolls on at the
+  ground speed; on foot you run it out, and the bike stays where you left it. Riding, the action button (d-pad left/right, Enter) in the air off a jump opens it with the bike
+  under you, if there are five seconds of air; not in a race. First flight 3 caps, then none; the longest is kept (`state.glides.para`, `paraFar`), and it counts as the day's glide. Nothing placed moved.
+  Looks like flying but is `mode.kind === 'foot'` with `mode.para` set, so the parked bike, map, riders, sips and smokes go on as on foot; `footWorld` picks nothing up while it is out.
+  The fallen wing folds ahead of you, not behind (the camera came in through it). Seen headless with keys and touch; not felt by Finn: how fast it turns, how fussy it is about slopes, the camera.
 - Porches, hens and pizza (Finn, 2026-12-20: "the downtown will be cooler with all the stuff going on, the porches ... maybe have some
   chickens here and there ... there should probably be pizza"). A building can have `porch` (Four Winds' generator gives it to houses and
   shops, not halls, towers or sheds: 35): main.js draws a deck with a step, posts, a lean-to roof and a bench on the side toward the
@@ -1213,6 +1234,15 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Fire Road, the back of the Whaleback. Left empty for want of room: Alm Road by the station, the foot of Headlands Road, Harbour Road. Humps keep off every older sprint.
   Laid last with no dice, so nothing moved: only bushes and plants in front of a new sight are gone. After a Four Winds rebuild rerun fillspots.
   Not felt by Finn. Another island's empties: write its wishes, run the tool, add a `FILLS` entry.
+- More in the west of Four Winds (Finn, 2026-12-22, riding west: "too spaced out, not enough stuff going on"; then of shrinking it, "maybe just putting more in it is a better one", "Yeah, awesome. Put
+  more in it"): the map keeps its size. Four winding trails (`LATE_TRAILS` with `newer: true`: Lantern Wood, The Dawdle, Saltgrass, Last Light; 1.7 km), shaped like the climb Finn
+  liked ("corners and straights ... the right sort of distance"), and in fills.js 28 sights, 22 humps, five berms, two skinnies. Five are landmarks to spot from Bald Knob and ride to: a windmill, a tethered
+  balloon, a ten metre bicycle wheel, an observatory, a stone ring to the sunset. In sightMesh.js the kinds in `FAR` are drawn as far as the land is; a sight's `size` scales it. Time on the
+  west's trails spent more than 20 s from the next thing went from 53% to 41% (north 39, east 37, south 35). Nothing placed moved (hashed): herds don't see `newer` trails when they look for a
+  field (herds.js). Never raise Four Winds' `land` in maps.js for this. Slow riding there is the hills, not the grass: 38% of straight-line time is on climbs over 12%. Not felt by Finn.
+  Then the Slickrock (Finn, the same day: "Slickrock sections in 4 winds feel a bit empty"): five rock trails (Lizard Line, Desert Varnish, Moonwalk, Sidewinder, Fossil Alley; 2.2 km), 28 sights, 37
+  humps, a drop and six berms. To spot across the slabs: a balanced rock, a pink concrete dinosaur, a crashed saucer, a drive-in's screen. An `over` wish stands a sight across its trail (an arch, the giant's
+  ribs), ridden through. The south's trails: 35% to 25% of the time over 20 s from the next thing. The Whaleback's back is still quiet on purpose, and no hump goes on a sprint. Not felt by Finn.
 - The story islands filled (Finn, 2026-12-21, on the map check: "go ahead with all of it"), one at a time, as Four Winds was: `ISLAND_FILLS`, laid last with no dice, nothing placed moved.
   Share of named trail in empty stretches of 200 m or more, before and after: Redwood Coast 32% to 7% (Bluff Road's longest was 1960 m; 355 m is now the longest anywhere): 28 sights, 9 runs of
   rollers and a table, a skinny, a sprint (Bluff Road, 330 m), five stops (huckleberry pie, smoked salmon, a popsicle, two repair stands). Quiet on purpose there: the top of Lookout Fire Road, Sea Lion Rocks.
@@ -1721,8 +1751,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   bin. Order matters only where a part hangs on another (`HANGS`: bars on the stem, tyres on the rims): taking one off takes what hangs on it
   off too, into My parts. Parts in My parts, in the bin and on kept bikes are all in reach at home. Small hardware (housing, ring bolts, caps, clamp, skewers,
   nipples, ferrules) comes and goes with its part. Any whole bike can be taken apart the same way at home. Only a whole bike is ridden: leaving
-  with one unfinished keeps it in the garage ("Into the stand" goes back to it; the yard draws it as far as it has got) and puts you on the bike
-  you came on; if that one gave up parts too, the screen says what is missing and stays. A page loaded mid-build does the same (`heal`). Fit the
+  with one unfinished keeps it in the garage (the yard draws it as far as it has got) and puts you on the bike
+  you came on (Finn, 2026-12-22: "put a few parts on it and pause and still ride your same normal bike out of there"). So that bike (`rode`) keeps its parts: they are
+  not in reach for the build unless you take them off it yourself under Parts, and then leaving puts them back, or a spare. Go back to the build from Carry on, first on
+  the shed's card and on the Garage tab. A page loaded mid-build does the same (`heal`). Fit the
   rest for me fills what is left. Undo steps through all of it. Rigs, Play build, sharing and wheelset keeping wait until it is whole.
 - Home shed (Finn, 2026-12-19: "a little home shed where you can dump parts ... a place you can chill"): the garage's front wall has a
   yard (`GARAGE.shed` in world.js, drawn by `buildShed` in main.js): workbench and pegboard, milk crates holding the parts bin, a repair
@@ -1734,9 +1766,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   workbench, stand or crates and ✕/Space opens the Garage tab (`openShed`); to the couch, drum or cooler and it sits you down by the fire.
 - Breakdowns and other riders (Finn, 2026-12-19: "possible, but also kind of a sparse occurrence" since the game is a best day ever;
   "other just like NPC riders whipping around ... broken down on the side of the trail, and you can like fix their stuff if you have the
-  right materials"; "You should also be able to have tubeless"). `breakdowns.js`: a flat (a thorn, about one in 100 km since Finn's "a little less often" 2026-12-20, more on gravel and
-  rock and on perished tyres; or a pinch flat on a quarter of rim strikes), a snapped chain (only a chain under 35% stood on, or under 20%),
-  a loose stem (shaking ground), a broken spoke (huge landings, knocks the wheel to 55% true). Never two within 8 km, none in a new save's
+  right materials"; "You should also be able to have tubeless"). `breakdowns.js`: a flat (a thorn, about one in 200 km, more on gravel and
+  rock and on perished tyres; or a pinch flat on one in 25 of the rim strikes 1.5 m/s or more past the tyre's limit: Finn, 2026-12-21, "Make rear flats happen less"; ridden hard on Four Winds,
+  a flat every 100 km or so where it was 9), a snapped chain (only a chain under 35% stood on, or under 20%),
+  a loose stem (shaking ground), a broken spoke (huge landings, knocks the wheel to 55% true). Never two within 8 km of the last being fixed, none in a new save's
   first 8 km, none in free build; a settings checkbox (`breakdowns`, on by default) turns them off. `state.trouble`; `troubled()` changes the
   tune (a flat drags and squirms, `snapped` in physics.js drives nothing so pedalling scoots at a walk, a loose stem slows `quick`). Fixed
   stopped, with the action button, from the tool roll (`state.toolkit`: roll once, tubes, patches, quick links, spokes, plugs; sold at every
@@ -1928,6 +1961,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Every lift is got on at the bottom, the top or a mid station, and a mid station's card asks up or down. `l.boards` each have `up`; `l.exit` is `{ up, down }`. A ride down
   is the same ride along the line turned round (`start` in lifts.js), T-bars and bike lifts too. Top stations are on both maps. check.mjs fails if a
   cable is too low anywhere or an end can't be got on. Seen headless; not ridden by Finn.
+- Lift stations and drinks on the way up (Finn, 2026-12-22: "the actual gondola goes down onto the trail. The loading zone's not inside the physical station"; "Sometimes the
+  chairlifts like drag the bike in the ground"; "Got to be able to drink and smoke on the chairlifts"). The cable is level all through a station (`FLAT` in liftlines.js) and the chairs
+  and cabins go round both end wheels on one loop (`ropeOf`): yours comes in, stops inside the building and leaves. You get on anywhere in a gondola's building or on a chair's
+  deck, and nowhere else (`world.atStop`), and get off in there too. The hook is higher and a hung bike is held clear of the ground; check.mjs tries it all round every rope. V, N, Y, T or L3
+  work on every lift as riding (`liftFrame`): from your own hands on a chair or stood in the cabin, whose windows are down (`OPEN_CABIN`), on the bike on T-bars and bike lifts. No grass, flowers or ferns
+  through a station's floor (`world.onDeck`). Nothing placed moved. Seen headless; not felt by Finn.
 - Kinds of beer, smokes, snacks and coffee (same ask: "different kinds of beer ... cigarettes ... a convenience store ... snacks and
   coffee ... weed ... roll your own"; `src/snacks.js`): Narragansett and Marlboro Reds are the house kinds (what the workshops sell),
   six more beers (bottles and cans, a stronger one buzzes more), four more cigarette brands, eight snacks (bites give back the sprint legs
@@ -2413,7 +2452,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   first and bigger, then tabs, headings and the rest, Ride it last; what can't be done now is dimmed, not gone. It is worded for whatever was used last, controller, keys or
   fingers (`using`), and its entries can be clicked or tapped. Write its buttons with PlayStation names. Keys work the whole screen (`key` in workshop.js, sent from main.js):
   arrows or W A S D, Enter, Q E tabs, Z C headings, T, L, P, O, U, Esc. Resting on a part shows what it would do to the numbers, in green and red (`preview`). Cross
-  tries a complete bike on before it can buy one. Tiles, headings and rows keep their old class names (`li.tile`, `li.head`, `item()`). Seen headless with a fake pad, keys, mouse and touch; not felt by Finn.
+  picks a complete bike before it can buy one. Resting on a complete bike, a colour of housing or a part puts it on the stand by itself after a quarter of a second (`preview`,
+  `previewOf`, `peek.rest`; Finn, 2026-12-22: "need like a preview option for the complete bikes ... as well as the parts"), after a move only, never for a list just opened or
+  redrawn; it buys and fits nothing, Cross picks it, Cross again buys, and R3 goes straight to the part. Left and right leave a tile with two buttons for the next one until it is picked (`passes`). Tiles, headings and rows keep their old class names (`li.tile`, `li.head`, `item()`). Seen headless with a fake pad, keys, mouse and touch; not felt by Finn.
 - Teleport disc (Finn, 2026-12-22: "works like the ender pearl ... in explore mode you should just always have one in your bag"; "throw a normal disk first ... and then commit to the same line
   with the teleport disk"; "have a button to switch on teleport mode for disks for traversal"; `src/teleport.js`). It is a mode of the discs you have, not another disc: on foot with one in hand, R1, X or
   Can switches it (`gear.warp`; a can is put down with anything else in hand), and the bag has a tile. Off, a throw is the scout and its line is kept (`scout` in activities.js, scatter and wind too). On, thrown from within 2.5 m

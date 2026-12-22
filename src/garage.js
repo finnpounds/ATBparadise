@@ -136,8 +136,10 @@ function fillGaps(state, bike, mine = false) {
     else if (PARTS[s].some(p => p.id === 'none')) build[s] = 'none';
     else lacking.push(s);
   }
+  const made = normalise(build, has);             // a part made up may ask for others: hydraulic brakes their own levers
+  for (const s of REAL) if (!lacking.includes(s) && !has(s, made[s])) lacking.push(s);
   if (lacking.length && !mine) return fillGaps(state, bike, true);   // no spare: the part comes off the bike you rode in on
-  return lacking.length ? { lacking } : { build };
+  return lacking.length ? { lacking } : { build: made };
 }
 
 // Wheelsets (Finn, 2026-12-20: "build wheel sets just like independently and have them lying around"): the wheels off

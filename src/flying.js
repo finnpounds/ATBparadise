@@ -153,6 +153,26 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     }
     g.rotation.y = k * 1.7; g.visible = false; scene.add(g); return g;
   });
+  // The cumulus over each thermal, at its top, brought in to the camera's reach at the size it looks from here.
+  function heapsNow() {
+    const reach = CULL.reach * 0.85;
+    heaps.forEach((h, k) => {
+      const t = thermals.list[k], grow = t ? thermals.grown(t) * Math.min(1, t.s / 2.5) : 0;
+      h.visible = grow > 0.08;
+      if (!h.visible) return;
+      Q.set(t.x, t.top + 15, t.z).sub(camera.position);
+      const d = Q.length(), k2 = Math.min(1, reach / d);
+      h.position.copy(camera.position).addScaledVector(Q, k2);
+      h.scale.setScalar(t.r * 0.75 * (0.4 + 0.6 * grow) * k2);
+    });
+  }
+  // The same sky for the paraglider (paraglide.js): its thermals, their clouds and lift, while you are up.
+  const sky = {
+    start: (x, z, heading, y) => thermals.start(x, z, heading, sun(), y),
+    step(dt, wind, x, z) { thermals.step(dt, wind, x, z, sun()); heapsNow(); },
+    lift: thermals.lift,
+    stop() { thermals.list.length = 0; for (const h of heaps) h.visible = false; },
+  };
   // Where the bike rides: hung level under the pilot's harness, lashed along the keel, so it banks and pitches with the
   // wing (it used to dangle a metre lower, half as banked). Worked out from the bike's own size when you clip in.
   const seat = new THREE.Matrix4(), straps = [];
@@ -186,7 +206,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
   }
   function finish(quiet) {
     wing.removeFromParent(); wing = pilot = null;
-    thermals.list.length = 0; for (const h of heaps) h.visible = false;
+    sky.stop();
     cue.style.display = 'none';
     Object.assign(bike, { lean: 0, pitch: 0 });
     setRider(true);
@@ -200,7 +220,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     const roll = !wet && !world.blocked(g.x, g.z) ? Math.max(0, (g.gx ?? 0) * Math.sin(g.heading) + (g.gz ?? 0) * Math.cos(g.heading)) : 0;
     putBike(r ? r.x : g.x, r ? r.z : g.z, r ? r.heading ?? g.heading : g.heading);
     if (roll > 0) Object.assign(bike, { vx: Math.sin(g.heading) * roll, vz: Math.cos(g.heading) * roll });
-    const first = !L.n, best = far > L.far;
+    const first = L.n === (L.para ?? 0), best = far > L.far;
     L.n++; L.far = Math.max(L.far, far); L.long = Math.max(L.long, secs);
     let pay = (first ? 3 : 0) + (spot ? 3 : 0);
     if (spot) L.spot++;
@@ -225,17 +245,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     const m = bikeMesh();
     poseBike(m, bike);
     M.decompose(m.position, m.quaternion, S);
-    // The cumulus over each thermal, at its top, brought in to the camera's reach at the size it looks from here.
-    const reach = CULL.reach * 0.85;
-    heaps.forEach((h, k) => {
-      const t = thermals.list[k], grow = t ? thermals.grown(t) * Math.min(1, t.s / 2.5) : 0;
-      h.visible = grow > 0.08;
-      if (!h.visible) return;
-      Q.set(t.x, t.top + 15, t.z).sub(camera.position);
-      const d = Q.length(), k2 = Math.min(1, reach / d);
-      h.position.copy(camera.position).addScaledVector(Q, k2);
-      h.scale.setScalar(t.r * 0.75 * (0.4 + 0.6 * grow) * k2);
-    });
+    heapsNow();
     // The vario: a beep that quickens and rises the faster you climb, as a real one does.
     if (f.vy > 0.25 && (beep -= dt) <= 0) { sound.vario?.(f.vy); beep = Math.max(0.12, 0.5 - 0.09 * f.vy); }
     holdUp(input.hand, [Math.sin(f.heading) * f.v, Math.cos(f.heading) * f.v]);
@@ -372,7 +382,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     }
   }
   return {
-    on: () => !!f || !!hf, frame: (dt, input, now) => hf ? heliFrame(dt, input) : frame(dt, input, now), smokeAt: () => smokeAt, here, world: step,
+    sky, on: () => !!f || !!hf, frame: (dt, input, now) => hf ? heliFrame(dt, input) : frame(dt, input, now), smokeAt: () => smokeAt, here, world: step,
     abandon() { if (f) finish(true); if (hf) heliAway(); },
     action() { if (hf) heliOut(); },
     hide() { cue.style.display = 'none'; }, show() { if (f || hf) cue.style.display = 'block'; },

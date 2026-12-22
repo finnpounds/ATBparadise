@@ -38,8 +38,8 @@ export const EYE = 1.55;
 // shop and the shooting shop, [x, z, facing] of the skeet field and the two ranges. If one no longer fits, the map is searched again.
 const SPOTS = {
   fells: { disc: [709, -832], course: "", shop: [-474, 728], skeet: [-474, 780, 4.7124], long: [-521.6, 712.5, 4.4506], near: [-466.9, 737.7, 2.3562] },
-  paradise: { disc: [-196, 351], course: "", shop: [116, 827], skeet: [116, 865, 0], long: [127.4, 830.7, 1.0472], near: [104.6, 823.3, 5.1051] },
-  ridgegap: { disc: [-368, -653], course: "", shop: [-243, 830], skeet: [-205, 830, 0], long: [-235.9, 820.3, 4.7124], near: [-243, 848, 0.7854] },
+  paradise: { disc: [-277, 533], course: "", shop: [51, 555], skeet: [83.9, 574, 1.5708], long: [29.8, 584.1, 4.9742], near: [62.4, 551.3, 1.9635] },
+  ridgegap: { disc: [-182, -155], course: "", shop: [447, -496], skeet: [485, -496, 0], long: [454.1, -505.7, 4.4506], near: [447, -478, 0] },
   bridges: { disc: [290, -685], course: "Lakeview Links", shop: [-633, 240], skeet: [-652, 272.9, 4.7124], long: [-657.7, 232, 4.7124], near: [-625.9, 249.7, 1.5708] },
   fourwinds: { disc: [-692, -161], course: "Fog Ridge", shop: [-100, 1340], skeet: [-67.1, 1321, 0.7854], long: [-100, 1328, 4.4506], near: [-111.4, 1343.7, 4.7124] },
   driftless: { disc: [-101, -889], course: "Ridgeville Farm", shop: [-632, 153], skeet: [-573.1, 187, 0.7854], long: [-639.1, 143.3, 4.4506], near: [-620.6, 156.7, 1.9635] },
@@ -304,7 +304,7 @@ export function setUpSteel(x, z, heading) {
     if (towards(x, z, a, 260)) continue;
     for (const d of STEEL) for (const u of [1, -1]) {
       const side = u * (gongs.length % 2 ? -1 : 1) * (0.8 + d * 0.015), gx = x + s * d + c * side, gz = z + c * d - s * side;
-      if (Math.max(Math.abs(gx), Math.abs(gz)) > world.HALF - 8 || world.surfaceAt(gx, gz) === 'water' || world.blocked(gx, gz, 0.5)) continue;
+      if (Math.max(Math.abs(gx), Math.abs(gz)) > world.HALF - 8 || world.surfaceAt(gx, gz) === 'water' || world.blocked(gx, gz)) continue;
       const gy = world.height(gx, gz) + GONG_UP, up = Math.atan2(gy - ey, Math.hypot(d, side)), r = d < 60 ? 0.13 : d < 100 ? 0.18 : d < 150 ? 0.25 : 0.32;
       const n = Math.ceil(d / 4);
       let seen = Math.abs(up) < 0.3;
