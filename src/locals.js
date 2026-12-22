@@ -78,7 +78,7 @@ function crowded(x, z, r) {
     ...WORKSHOPS.map(w => [...w.keeper, 5.5]), ...SIGHTS.map(s => [s.x, s.z, 3.5]), ...PEOPLE.map(p => [p.x, p.z, 7]), ...anglers().map(a => [a.x, a.z, 7]),
     ...world.STASHES.map(s => [s.x, s.z, 5]), ...world.DROP_SPOTS.map(s => [s.x, s.z, 3]), ...HUBS.map(h => [h.x, h.z, 7]), ...CAMPSITES.map(c => [c.x, c.z, 7]),
     ...TABLES.map(t => [t.x, t.z, 6]), ...launches().map(l => [l.x, l.z, 6]), ...COURSES.flatMap(c => c.holes.flatMap(h => [[...h.tee, 5], [...h.basket, 4]])),
-    ...world.LIFTS.flatMap(l => [l.from, l.to, l.mid].filter(Boolean).map(p => [...p, 14])), ...world.LOOP.map(h => [h.x, h.z, 9]), ...world.FAR.map(h => [h.x, h.z, 9]),
+    ...world.liftsWere().flatMap(l => [l.from, l.to, l.mid].filter(Boolean).map(p => [...p, 14])), ...world.LOOP.map(h => [h.x, h.z, 9]), ...world.FAR.map(h => [h.x, h.z, 9]),
     ...world.GLIDERS.map(h => [h.x, h.z, 8]), ...(world.HELIPAD ? [[world.HELIPAD.x, world.HELIPAD.z, 12]] : []), ...world.MAILBOXES.map(m => [m.x, m.z, 3]),
     ...[world.STORE, world.POST, world.BAR, STATION, MINIGOLF, KENDAMA].filter(Boolean).map(p => [p.x, p.z, 7]), ...(RANGE ? [[...RANGE.mat, 6]] : []), ...world.BOTHIES.map(b => [b.x, b.z, 6]),
     ...world.PLATES.map(p => [p.x, p.z, 3]), ...MOTELS.map(m => [m.x, m.z, 7]), ...clubGround(),

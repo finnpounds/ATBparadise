@@ -31,6 +31,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 |---|---|
 | `src/world.js` | The land as data and maths: surfaces, height, trees, rocks, logs, buildings, workshops, stashes, caps, sprints, summits. No rendering. |
 | `tools/bikepark.mjs` | The made-up maps' bike park features: berms, park jumps, wide hairpins. |
+| `tools/liftspots.mjs` | Searches the finished map for level spots beside a trail for each lift's stations, within 130 m of where they are (`MAP=fourwinds node tools/liftspots.mjs`, a few minutes; `LIFT='Kasumi' REACH=80` for one), and prints the `LIFT_MOVES` lines for world.js. |
 | `tools/bermride.mjs`, `tools/slam.mjs` | Rides every berm and a sample of plain corners on a map with the stick slammed over, as a player does, and says how many are got round (`MAP=fourwinds node tools/bermride.mjs`, about a minute; name an older physics file in `src/` to compare). check.mjs uses slam.mjs too. |
 | `tools/squeeze.mjs` | Draws a made-up map's 2 km plan in to a smaller square: a smooth, one-way map from the plan to the ground (`at`) and back (`plan`), by a few knots on each axis. Paradise Valley and Ridge and Gap use it. |
 | `tools/flowspots.mjs` | Searches Four Winds for flow zone spots (`layFlow({ search: true })`, about 30 s) and prints the `FLOW_SPOTS` line for world.js. |
@@ -1991,6 +1992,13 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   deck, and nowhere else (`world.atStop`), and get off in there too. The hook is higher and a hung bike is held clear of the ground; check.mjs tries it all round every rope. V, N, Y, T or L3
   work on every lift as riding (`liftFrame`): from your own hands on a chair or stood in the cabin, whose windows are down (`OPEN_CABIN`), on the bike on T-bars and bike lifts. No grass, flowers or ferns
   through a station's floor (`world.onDeck`). Nothing placed moved. Seen headless; not felt by Finn.
+- Lift stations on level ground (Finn, 2026-12-22: "any area with a gondola or something like that ... make sure. It's on a flat section that actually makes sense. It seems like the
+  map was developed and then the gondolas were put in"). About half stood on 20 to 60% hillsides, dug in up to 15 m, with trails bent over their pads (the humps on Alm Road and Headlands
+  Road). `LIFT_MOVES` (world.js, by map and lift) says where they stand now: level spots beside a trail found by `tools/liftspots.mjs`. `clearLiftLines()` applies it once everything is placed, so
+  no stash, find, shop or game moved; the generators still have the old places, and whatever keeps off lifts while placing things asks `liftsWere()`. A trail that passes a pad keeps its own
+  ground (`p.by`), and a deeper pad eases out farther (`p.blend`). The middle station is now cut under 1 m into the land. Still dug in about 5 m for want of a better spot: the Mesa Chair's and the
+  Sea Lion T-bar's bottoms. Bike lifts have no stations and did not move. check.mjs calls `clearLiftLines()` too and fails on a station dug in over 7 m or a flow zone pushed out. After a rebuild of a map
+  with lifts, run the tool again. Seen headless; not felt by Finn.
 - Kinds of beer, smokes, snacks and coffee (same ask: "different kinds of beer ... cigarettes ... a convenience store ... snacks and
   coffee ... weed ... roll your own"; `src/snacks.js`): Narragansett and Marlboro Reds are the house kinds (what the workshops sell),
   six more beers (bottles and cans, a stronger one buzzes more), four more cigarette brands, eight snacks (bites give back the sprint legs
