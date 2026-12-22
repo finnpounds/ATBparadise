@@ -308,6 +308,7 @@ let townLights = null;                 // a town's windows and street lamps (tow
 let harbour = null;                    // and its harbour (harbourMesh.js)
 function skyNow(dt, going) {
   awardsNow(dt);
+  if (dt) smokeNow(dt);
   firesNow();
   if (state.settings.daynight && !activities.asleep()) {
     // A day of the settings' length, slow while the sun is low and quick in the small hours (clock.js); a party you're at goes on longer.
@@ -2607,37 +2608,25 @@ function hubPose(r, i, ride, me, now, face) {
   me.rotation.y = face + (dancing ? 0.35 * Math.sin((now / 1000) * 116 / 120 * Math.PI + i) : 0);
   me.rotation.z = dancing ? 0.08 * Math.sin((now / 1000) * 116 / 60 * Math.PI + i * 2) : 0;
 }
-// Another rider's smoke (sesh.js, peopleMesh.js): a wisp off the lit end and each drag breathed out, for the two nearest smoking.
-const npcPuffs = [...Array(12)].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshBasicMaterial({ color: 0xdedede, transparent: true, opacity: 0, depthWrite: false })); m.visible = false; scene.add(m); return m; });
-function npcSmoke(smokers, t) {
-  smokers.sort((a, b) => a.d - b.d);
-  npcPuffs.forEach((p, k) => {
-    const s = smokers[Math.floor(k / 6)], j = k % 6;
-    if (!s) { p.visible = false; return; }
-    const vape = !!SMOKES[s.sesh.id]?.vape, at = smokeAt(s.me), big = s.sesh.hold === 'joint' ? 1.4 : vape ? 1.7 : 1;
-    if (j < 2 && vape) { p.visible = false; return; }   // a vape: nothing lit, only the cloud
-    if (j < 2) {                                        // the wisp off the lit end
-      const u = (t * 0.32 + j / 2) % 1;
-      p.visible = true;
-      p.position.set(at.tip.x + Math.sin(j * 2.3 + t * 1.3) * 0.05 * u, at.tip.y + u * 0.7, at.tip.z + Math.cos(j * 1.9 + t) * 0.05 * u);
-      p.material.opacity = 0.18 * (1 - u) * Math.min(1, u * 8); p.scale.setScalar(0.25 + u * 1.8);
-      return;
-    }
-    const age = s.sesh.clock - (s.sesh.puffAt ?? -9) - 0.4 - (j - 2) * 0.15;   // breathed out after a drag
-    if (age < 0 || age > 3) { p.visible = false; return; }
-    const u = age / 3, out = 1 - Math.exp(-age * 2.2), fx = Math.sin(s.me.rotation.y), fz = Math.cos(s.me.rotation.y);
-    p.visible = true;
-    p.position.set(at.mouth.x + fx * 0.45 * out + Math.sin(j * 1.7 + t) * 0.06 * u, at.mouth.y + 0.04 * out + 0.25 * u * u, at.mouth.z + fz * 0.45 * out + Math.cos(j * 2.1 + t) * 0.06 * u);
-    p.material.opacity = 0.45 * big * (1 - u) * Math.min(1, age * 6); p.scale.setScalar((0.5 + u * 4) * big);
-  });
+// Everyone's smoke (smoke.js): goes with the breeze where you are, as light as the sky and the sun make it.
+const smokeLight = new THREE.Color();
+let airAt = [Infinity, 0], air = 1;
+function smokeNow(dt) {
+  smokeLight.copy(hemi.color).multiplyScalar(hemi.intensity * 0.26).add(tmpLight.copy(sun.color).multiplyScalar(sun.intensity * 0.12)).addScalar(0.035);
+  smokeLight.lerp(tmpLight.setScalar((smokeLight.r + smokeLight.g + smokeLight.b) / 3), 0.6);   // mostly grey, a little of the sky
+  activities.smoke.frame(dt, (x, z) => {
+    if (Math.hypot(x - airAt[0], z - airAt[1]) > 4) { airAt = [x, z]; air = exposure(world, x, z); }
+    return windAt(state.wind ?? freshWind(), x, z, air);
+  }, smokeLight);
 }
+const tmpLight = new THREE.Color();
 // The riders go on (riders.js), riding or off the bike: the ones by you keep having theirs and the rest ride on.
 function stepRiders(dt) {
   riderEvents(riders.step(dt, { x: bike.x, z: bike.z, v: Math.hypot(bike.vx, bike.vz), heading: bike.heading }));
   drawRiders(dt);
 }
 function drawRiders(dt) {
-  const now = performance.now(), you = activities.standing() ?? bike, smokers = [];
+  const now = performance.now(), you = activities.standing() ?? bike;
   // Someone at a hangout saying something: the ones round them look at them, and some nod or laugh once it's said.
   const speaker = riders.riders.find(r => r.at?.hub && talks(r.name)) ?? null;
   let built = false;                                    // one whole bike and rider is made a frame (each is tens of ms): the rest keep their simple shape a frame longer
@@ -2700,7 +2689,7 @@ function drawRiders(dt) {
       const showing = r.show && now < r.show.until ? r.show.sesh : held ?? r.sesh, lift = showing === r.sesh ? r.sesh?.lift ?? 0 : 0;
       live(d.me, dt, { x, y: world.height(x, z), z, face: t < 1 ? a.heading : aim ? Math.atan2(aim.at[0] - x, aim.at[2] - z) : yours ? toYou : a.facing, look: aim ? aim.at : t < 1 || going ? null : look, sesh: aim ? null : showing, lift: doing(d.me) ? 0 : lift, aim: aim?.draw,
         talk: talks(r.name), off: t < 1 ? { x: a.bike[0], z: a.bike[1], heading: a.heading, t } : null, beat: dancing ? now / 1000 * 116 / 60 : null, dance: i });
-      if ((r.sesh?.hold === 'smoke' || r.sesh?.hold === 'joint') && youFar < 30) { d.me.updateMatrixWorld(true); smokers.push({ me: d.me, sesh: r.sesh, d: youFar }); }
+      if (showing && youFar < 30 && (showing.hold === 'smoke' || showing.hold === 'joint') && !aim) { d.me.updateMatrixWorld(true); const K = SMOKES[showing.id]; activities.smoke.follow(r, { ...smokeAt(d.me), lift: doing(d.me) ? 0 : lift, big: showing.hold === 'joint' || K?.weed ? 1.4 : K?.vape ? 1.7 : 1 }, dt); }
       return;
     }
     if (down) {                                         // laid down on its left side, the rider crouched at it, till you turn up: up and waving
@@ -2723,7 +2712,6 @@ function drawRiders(dt) {
       vx: Math.sin(r.heading) * r.v, vz: Math.cos(r.heading) * r.v, stand: r.pitch > 0.08 && r.pedalling ? 1 : 0 });
     poseBike(d.ride, d.pose, r.pedalling, dt);
   });
-  npcSmoke(smokers, now / 1000);
 }
 // Group rides (groupride.js): at the ride's time a few riders gather in the co-op's yard, bikes leant, chatting. Enter there
 // joins them; they ride the loop (riders.js startGroup), pull over at the halfway for coffee or beers (Enter by them for the

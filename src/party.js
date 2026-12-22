@@ -7,7 +7,8 @@
 import * as THREE from 'three';
 import { buildBike, poseBike, disposeBike, fuse } from './bikeMesh.js';
 import { buildItem, buildStand } from './itemMesh.js';
-import { person, live } from './peopleMesh.js';
+import { person, live, smokeAt } from './peopleMesh.js';
+import { SMOKES } from './snacks.js';
 import { PARTS, SLOTS, title } from './catalogue.js';
 import { spares } from './garage.js';
 import { MAP_ID, MAPS, OPEN, chooseMap } from './maps.js';
@@ -59,6 +60,7 @@ export function createParty({ scene, bike, state, world, take, save, toast, foun
     riders.delete(id);
   }
   const angle = (a, b, k) => a + (((b - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * k;
+  const ahead = new THREE.Vector3();
   function draw(r, dt) {
     if (!r.target) return;
     const t = r.target.b;
@@ -70,13 +72,16 @@ export function createParty({ scene, bike, state, world, take, save, toast, foun
     s.heading = angle(s.heading, t.heading, k);
     s.crank = angle(s.crank, t.crank, Math.min(1, dt * 20));
     for (const f of ['vx', 'vz', 'foot', 'ring', 'cog', 'grounded', 'walking', 'skid', 'backing', 'carry', 'onStand', 'pedalling']) s[f] = t[f];
-    const foot = r.target.foot, show = (m, on) => { if (m) m.visible = on; };
+    const foot = r.target.foot, has = r.target.has, to = has?.lift ?? 0;
+    r.lift = Math.abs(to - (r.lift ?? 0)) < 0.02 ? to : (r.lift ?? 0) + (to - (r.lift ?? 0)) * Math.min(1, dt * 14);
+    s.smoke = has && { ...has, lift: r.lift };
+    const show = (m, on) => { if (m) m.visible = on; };
     let mesh;
     if (foot) {                                       // off the bike: it stands where it was left, they walk about
       mesh = r.parked ??= (m => (scene.add(m), m))(fuse(buildBike(r.build, { rider: false, lite: true })));
       r.person ??= (p => (scene.add(p), p))(person(r.looks));
       r.person.visible = true;
-      live(r.person, dt, { x: foot.x, y: world.height(foot.x, foot.z), z: foot.z, face: foot.yaw, loose: true });
+      live(r.person, dt, { x: foot.x, y: world.height(foot.x, foot.z), z: foot.z, face: foot.yaw, loose: true, sesh: has && { hold: has.what, id: has.id, left: has.left }, lift: r.lift });
       r.label.position.set(foot.x, r.person.position.y + 2.15, foot.z);
     } else {
       mesh = r.ride ??= (m => (scene.add(m), m))(fuse(buildBike(r.build, { who: r.looks, lite: true })));
@@ -85,6 +90,12 @@ export function createParty({ scene, bike, state, world, take, save, toast, foun
     }
     show(r.ride, mesh === r.ride); show(r.parked, mesh === r.parked);
     poseBike(mesh, s, s.pedalling, dt);
+    if (has?.what === 'smoke' && Math.hypot(s.x - bike.x, s.z - bike.z) < 60) {     // theirs smokes too, off the end and breathed out
+      const K = SMOKES[has.id], body = foot ? r.person : mesh;
+      body.updateMatrixWorld(true);
+      const from = foot ? smokeAt(body) : body.userData.smokeAt;
+      if (from) activities.smoke.follow(r, { tip: K?.vape ? null : from.tip, mouth: from.mouth, dir: from.dir ?? ahead.set(Math.sin(s.heading), 0, Math.cos(s.heading)), lift: r.lift, big: K?.weed ? 1.4 : K?.vape ? 1.7 : 1 }, dt);
+    }
   }
 
   // ---- Things dropped on the ground ----
@@ -345,7 +356,7 @@ export function createParty({ scene, bike, state, world, take, save, toast, foun
   // anything dropped that you ride over is asked for (the host says who got it first).
   function frame(dt, now) {
     if (!net) return;
-    if (now - sent > 1000 / RATE) { sent = now; net.state(pack(bike, standing())); }
+    if (now - sent > 1000 / RATE) { sent = now; const at = standing(); net.state(pack(bike, at, at ? activities.inHand() : bike.smoke)); }
     if (net.hosting && now - told > 5000) {
       told = now;
       net.world({ map: MAP_ID, daynight: !!state.settings.daynight, clock: state.clock, year: state.year, weather: state.weather, wind: state.wind });

@@ -12,10 +12,10 @@
 // world, or null to look about), sesh what they have going (sesh.js), beat the music's beat (counting up) and dance which way they
 // dance, squat 0 to 1 down by a broken bike, rest how the arms hang (REST), off getting off a bike ({ x, z, heading, t } 0 to 1).
 import * as THREE from 'three';
-import { dressRider, handItems, wear, burnDown, smokeLook } from './riderMesh.js';
+import { dressRider } from './riderMesh.js';
+import { makeHeld } from './handheld.js';
 import { riderScale } from './apparel.js';
 import { gait } from './footwork.js';
-import { BEERS, SMOKES, SNACKS, HOUSE_BEER, bottleGlass } from './snacks.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -137,10 +137,9 @@ export function person(who, { extra = null, rest = null } = {}) {
   me.castShadow = true;
   geo.addEventListener('dispose', () => skeleton.dispose());
   // What the right hand holds.
-  const hand = new THREE.Group(), { cig, held } = handItems();
-  hand.add(cig, held); me.add(hand);
+  const held = makeHeld(me);
   const seed = Math.random() * 100;
-  me.userData.hand = { hand, cig, held, shown: null };
+  me.userData.held = held;
   me.userData.life = { k, seed, t: seed, mouth: r.mouth.clone().sub(at[HEAD]), placed: false, x: 0, y: 0, z: 0, yaw: 0, step: 0, speed: 0, go: 0, turning: 0, lookYaw: 0, lookUp: 0, glance: 0, glanceT: 0, weight: seed % 1 < 0.5 ? 0.8 : -0.8, weightTo: 0.8, weightT: 3 + seed % 5,
     rest: rest ?? Math.floor(seed) % 4, restT: 8 + seed % 20, talk: 0, beatT: 0, side: 1, squat: 0, dance: 0, gest: null, hands: [null, null], curl: [0.4, 0.4], pull: 0, offered: null, mouthAt: V(0, 0, 0) };
   solve(me, 0, {});
@@ -226,7 +225,7 @@ function bend(a, b, l1, l2, tx, ty, tz) {
   return mid.copy(a).addScaledVector(dir, at).addScaledVector(a3.normalize(), out);
 }
 function solve(me, dt, want) {
-  const S = me.userData.life, rig = me.userData.hand, k = S.k, t = S.t, G = gait(S.speed), go = S.go, D = S.dance, sq = S.squat, still = (1 - go) * (1 - D) * (1 - sq);
+  const S = me.userData.life, rig = me.userData.held, k = S.k, t = S.t, G = gait(S.speed), go = S.go, D = S.dance, sq = S.squat, still = (1 - go) * (1 - D) * (1 - sq);
   const gest = S.gest, g = gest?.name, gt = gest ? gest.t : 0, on = gest ? smooth(clamp(Math.min(gt / 0.3, (gest.lasts - gt) / 0.35), 0, 1)) : 0;
   const o = want.off && want.off.t < 1 ? want.off.t : 1, hold = want.sesh?.hold ?? null, lift = want.lift ?? 0;
   const beat = want.beat ?? 0, pb = Math.PI * beat, way = want.dance ?? 0;
@@ -269,7 +268,7 @@ function solve(me, dt, want) {
     let rate = 8, curl = 0.45, flat = 0, ex = s * 0.6, ey = -0.5, ez = -0.7;
     const busy = !i && hold, rest = S.rest, mine = (want.hands ?? (want.aim != null ? aimed(want.aim) : me.userData.arms))?.[i];
     if (mine) { T.set(...mine).multiplyScalar(k); curl = 0.95; flat = 0.6; }                             // held somewhere of their own (a rod, a tyre)
-    else if (busy) { T.set(-0.21 * k, 0.12 * k, 0.25 * k).applyMatrix4(mats[CHEST]).lerp(a2.copy(lips).add(hold === 'smoke' || hold === 'joint' ? a4.set(-0.015, -0.03, 0.075) : a4.set(-0.03, -0.075, 0.085)), lift); rate = 14; curl = 0.9; flat = 0.5; ey -= lift; }
+    else if (busy) { T.set(-0.21 * k, 0.12 * k, 0.25 * k).applyMatrix4(mats[CHEST]); rate = 14; curl = 0.9; flat = 0.5; }
     else if (rest === 1 && !(S.go > 0.3)) { T.set(s * 0.17 * k, 0.05 * k, 0.05 * k).applyMatrix4(mats[HIPS]); ex = s; ey = -0.1; ez = -0.5; curl = 0.5; }          // hands on hips
     else if (rest === 2 && !hold && S.go < 0.3) { T.set(-s * 0.1 * k, (i ? 0.27 : 0.22) * k, (i ? 0.19 : 0.165) * k).applyMatrix4(mats[CHEST]); ex = s; ey = -0.9; ez = 0.1; curl = 0.3; flat = 0.2; }   // arms folded
     else if (rest === 3 && S.go < 0.3) { T.set(s * 0.165 * k, -0.07 * k, 0.05 * k).applyMatrix4(mats[HIPS]); ex = s * 0.8; ez = -1; curl = 0.7; }                                                       // in the pockets
@@ -302,20 +301,30 @@ function solve(me, dt, want) {
     const H = S.hands[i] ??= T.clone();
     H.lerp(T, dt ? ease(dt, rate) : 1);
     a2.copy(H);
+    // What they have going in the right hand (sesh.js: { hold, id, left }) says itself how the hand holds it and gets it to the lips (handheld.js).
+    let c, thumb;
+    if (!i) rig.want(mine || !hold ? null : { what: hold, id: want.sesh.id, left: want.sesh.left }, dt, !dt || want.off != null);
+    if (!i && rig.what) {
+      const P = rig.pose({ s, k, shoulder: a1.clone(), rest: H.clone(), pocket: V(-0.2 * k, 0.02 * k, 0.06 * k).applyMatrix4(mats[HIPS]), mouth: lips.clone(), lift: on > 0 && (g === 'offer' || g === 'give' || g === 'take') ? 0 : lift, upper: UPPER * k, fore: FORE * k, dt });
+      segment(b + UPPER_B, a1, P.elbow); segment(b + FORE_B, P.elbow, P.wrist);
+      mats[b + HAND_B].makeBasis(P.x, P.y, P.z).setPosition(P.at);
+      c = S.curl[0] = P.curl; thumb = P.thumb;
+    } else {
     bend(a1, a2, UPPER * k, FORE * k, ex, ey, ez);
     segment(b + UPPER_B, a1, mid); segment(b + FORE_B, mid, a2);
     // The hand on the end of it: along the forearm, its back out (flat 0), up (1) or in front of an open palm (below 0).
-    const c = S.curl[i] += (curl - S.curl[i]) * (dt ? ease(dt, 10) : 1), f = clamp(flat, -1, 1);
+    c = thumb = S.curl[i] += (curl - S.curl[i]) * (dt ? ease(dt, 10) : 1);
+    const f = clamp(flat, -1, 1);
     hz.copy(a2).sub(mid).normalize();
     hy.set(s * (1 - Math.abs(f)), f, f < 0 ? f * 0.6 : 0.001); hy.addScaledVector(hz, -hz.dot(hy)).normalize();
     hx.crossVectors(hy, hz);
     mats[b + HAND_B].makeBasis(hx, hy, hz).setPosition(a2);
+    }
     // Fingers: the near joints, the far ones, the thumb (mirrored on the left hand).
     const m = i ? -1 : 1;
     M4.compose(a4.set(0, 0, 0.043 * k), Q.setFromEuler(E.set(0.1 + 1.25 * c, 0, 0)), ONE); mats[b + NEAR_B].multiplyMatrices(mats[b + HAND_B], M4);
     M4.compose(a4.set(0, 0, 0.038 * k), Q.setFromEuler(E.set(0.15 + 1.5 * c, 0, 0)), ONE); mats[b + FAR_B].multiplyMatrices(mats[b + NEAR_B], M4);
-    M4.compose(a4.set(m * 0.032 * k, 0, -0.018 * k), Q.setFromEuler(E.set(0.25 + 0.5 * c, m * (0.55 - 0.85 * c), 0)), ONE); mats[b + THUMB_B].multiplyMatrices(mats[b + HAND_B], M4);
-    if (!i) holding(rig, want.sesh, lift, a2);
+    M4.compose(a4.set(m * 0.032 * k, 0, -0.018 * k), Q.setFromEuler(E.set(0.25 + 0.5 * thumb, m * (0.55 - 0.85 * thumb), 0)), ONE); mats[b + THUMB_B].multiplyMatrices(mats[b + HAND_B], M4);
   }
   const out = me.skeleton.boneMatrices;
   for (let i = 0; i < BONES; i++) mats[i].toArray(out, i * 16);
@@ -344,31 +353,10 @@ function shot(me, draw) {
   p.needsUpdate = true;
 }
 
-// ---- What is in the right hand (sesh.js: { hold, id, left }), dressed as the kind it is, and tipped to the lips ----
-function holding(rig, h, lift, at) {
-  const what = h?.hold ?? null, smoke = what === 'smoke' || what === 'joint';
-  rig.cig.visible = smoke; rig.held.visible = !!what && !smoke;
-  if (what !== rig.shown || h?.id !== rig.id) {
-    rig.shown = what; rig.id = h?.id;
-    if (smoke) {
-      smokeLook(rig.cig, SMOKES[h.id] ?? SMOKES.marlboro);
-      rig.cig.scale.setScalar(what === 'joint' ? 1.35 : 1);
-    } else if (what) {
-      const B = BEERS[h.id] ?? BEERS[HOUSE_BEER], N = SNACKS[h.id];
-      wear(rig.held, what === 'snack' ? { what: 'snack', color: N?.wrap ?? 0x1f5130, band: N?.color } : what === 'coffee' ? { what: 'can', color: 0xf5f0e6, band: 0xf26b21 }
-        : { what: 'can', color: B.bottle ? bottleGlass(B) : B.body, band: B.band });
-    }
-  }
-  if (smoke) {
-    burnDown(rig.cig, h.left);
-    rig.cig.position.copy(at).add(a4.set(0.015, 0.045, 0.03)).lerp(a3.copy(lips).add(a4.set(0, 0, 0.005)), smooth(clamp(lift * 1.3 - 0.3, 0, 1)));
-    rig.cig.rotation.set(0.2 * (1 - lift), -0.45 * (1 - lift), 0, 'YXZ');
-  } else if (what) { rig.held.position.copy(at).add(a4.set(0.035, 0.03, 0.005)); rig.held.rotation.set(-1.25 * lift * lift, 0, 0); }
-}
-// Where the lit end and the mouth are, in the world: for the smoke (main.js).
+// Where the lit end (null for a vape or nothing lit), the mouth and the way the face points are, in the world: for the smoke (smoke.js follow).
 export function smokeAt(me) {
-  const { cig } = me.userData.hand;
-  return { tip: cig.localToWorld(V(0, 0, cig.userData.ember.position.z)), mouth: me.localToWorld(me.userData.life.mouthAt.clone().add(V(0, 0, 0.06))) };
+  const { held, life } = me.userData, a = life.yaw + life.lookYaw;
+  return { tip: held.smoking && held.k > 0.9 ? me.localToWorld(held.tip()) : null, mouth: me.localToWorld(life.mouthAt.clone().add(V(0, 0, 0.05))), dir: V(Math.sin(a), life.lookUp - 0.05, Math.cos(a)) };
 }
 
 // The shopkeeper: a beard, a beanie, an apron, and a tyre over the left shoulder, the arm through it. About 1.75 m tall.

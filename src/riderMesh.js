@@ -400,13 +400,9 @@ export function dressRider(bike, L, who, pedal, k) {
     L.shoe.position.y = -0.03;
     bike.add(L.shoe);
     if (who?.fingers) { L.fist = makeHand(k, handMat, digits); bike.add(L.fist); L.hand.visible = false; }   // on foot: a real hand (setHand)
+    else L.makeFist = () => { L.fist = makeHand(k, handMat, digits); bike.add(L.fist); return L.fist; };   // riding, made the first time it leaves the bar for a sip (bikeMesh.js)
     return L;
   });
-  // A cigarette and a can or snack for the left hand (bikeMesh and activities.js hold them and bring them to the mouth).
-  const { cig, held } = handItems();
-  bike.add(cig, held);
-  limbs[1].cig = cig;
-  limbs[1].held = held;
   // Iced out (bling.js): the grill glistens with the head; socks and watch with their own pieces, which stretch as the limbs move.
   glitter(face, 6000);
   for (const L of limbs) for (const list of [L.shin, L.arm]) for (const m of list) if (m.material.userData.bling) glitter(m, 160);
@@ -418,7 +414,7 @@ export function dressRider(bike, L, who, pedal, k) {
 
 // A hand for the figure on foot, seen close in first person (Finn, 2026-12-21: "what the arms do ... arms and the fingers"): a palm,
 // four fingers in two rows that curl, and a thumb. Along +z from the wrist, the thumb to +x, the back of the hand to +y.
-function makeHand(k, palmMat, fingerMat) {
+export function makeHand(k, palmMat, fingerMat) {
   const hand = new THREE.Group(), put = (g, w, h, d, x, y, z, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w * k, h * k, d * k).translate(x * k, y * k, z * k), m); g.add(o); return o; };
   // Four fingers as one mesh: the middle ones longest.
   const row = (g, thick, len, m) => {
@@ -454,38 +450,6 @@ export function setHand(L, at, elbow, s, curl, flat = 0) {
   thumb.rotation.set(0.25 + 0.5 * curl, 0.55 - 0.85 * curl, 0);
 }
 
-// What a hand holds, riding, flying or in a boat: a cigarette (filter, paper and a glowing end, along +z with the filter at
-// the origin, its paper scaled by what is left: burnDown) and a can (beer or coffee) or a snack bar, coloured as it comes out
-// (wear() below). Both start hidden.
-export function handItems() {
-  const lam = c => new THREE.MeshLambertMaterial({ color: c }), put = (g, geo, m) => { const o = new THREE.Mesh(geo, m); o.castShadow = true; g.add(o); return o; };
-  const cig = new THREE.Group();
-  put(cig, new THREE.CylinderGeometry(0.0045, 0.0045, 0.022, 6).rotateX(Math.PI / 2).translate(0, 0, 0.011), lam(0xc98a4a));
-  const paper = put(cig, new THREE.CylinderGeometry(0.0045, 0.0045, 0.06, 6).rotateX(Math.PI / 2).translate(0, 0, 0.03), lam(0xf2efe6));
-  const ember = put(cig, new THREE.CylinderGeometry(0.0047, 0.0047, 0.005, 6).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff5a1f }));
-  paper.position.z = 0.022; ember.position.z = 0.082;
-  // A vape in the same place (smokeLook shows one or the other): a body and a mouthpiece at the lips' end (the origin).
-  const vape = new THREE.Group(), vBody = put(vape, new THREE.BoxGeometry(1, 1, 1), lam(0x2563eb)), vTip = put(vape, new THREE.BoxGeometry(1, 1, 1), lam(0x111827));
-  vape.visible = false; cig.add(vape);
-  cig.userData = { paper, ember, filter: cig.children[0], vape, vBody, vTip };
-  cig.visible = false;
-  const held = new THREE.Group(), heldCan = new THREE.Group();
-  const canBody = put(heldCan, new THREE.CylinderGeometry(0.033, 0.033, 0.12, 10), lam(0xf1f1ee));
-  const canBand = put(heldCan, new THREE.CylinderGeometry(0.0335, 0.0335, 0.03, 10), lam(0xc62828));
-  canBand.position.y = 0.01;
-  const bar = put(held, new THREE.BoxGeometry(0.035, 0.11, 0.016), lam(0x1f5130));
-  held.add(heldCan);
-  held.userData = { can: heldCan, bar, body: canBody, band: canBand };
-  held.visible = false;
-  return { cig, held };
-}
-// The can or snack in `held` dressed as `look` ({ what: 'can' | 'snack', color, band }) says.
-export function wear(held, look) {
-  const H = held.userData, can = look.what === 'can';
-  H.can.visible = can; H.bar.visible = !can;
-  if (H.color !== look.color) { H.color = look.color; (can ? H.body : H.bar).material.color.setHex(look.color); H.band.material.color.setHex(look.band ?? 0xffffff); }
-}
-
 // Put a bone's pieces between a and b.
 export function bone(list, a, b) {
   for (const m of list) {
@@ -494,29 +458,6 @@ export function bone(list, a, b) {
     m.scale.y = Math.max(1e-4, d.length());
     if (d.lengthSq() > 1e-12) m.quaternion.setFromUnitVectors(UP, d.normalize());
   }
-}
-
-// A smoke in the hand dressed as its kind K (snacks.js SMOKES): a cigarette in its filter and paper, or a vape (a Geek Bar's flat
-// box, a Krave's or a JUUL's slim stick) in its colours, with nothing lit. Only redone when the kind changes.
-export function smokeLook(cig, K) {
-  const U = cig.userData;
-  if (!K || U.kind === K) return;
-  U.kind = K;
-  const v = !!K.vape;
-  U.filter.visible = U.paper.visible = U.ember.visible = !v; U.vape.visible = v;
-  if (v) {
-    const box = K.shape === 'box', w = box ? 0.024 : 0.011, d = box ? 0.012 : 0.009, len = box ? 0.075 : 0.09, tip = box ? 0.016 : 0.012;
-    U.vTip.scale.set(w * 0.55, d * 0.8, tip); U.vTip.position.set(0, 0, tip / 2);
-    U.vBody.scale.set(w, d, len); U.vBody.position.set(0, 0, tip + len / 2);
-    U.vBody.material.color.setHex(K.paper); U.vTip.material.color.setHex(K.filter);
-  } else { U.filter.material.color.setHex(K.filter); U.paper.material.color.setHex(K.paper); }
-}
-
-// A cigarette burnt down to `left` (0 to 1): the paper shortens and the glowing end follows it.
-export function burnDown(cig, left) {
-  const { paper, ember, kind } = cig.userData, k = kind?.vape ? 1 : Math.max(0.05, left);   // a vape doesn't burn down
-  paper.scale.z = k;
-  ember.position.z = 0.022 + 0.06 * k;
 }
 
 // Put a bone's pieces from a through the joint m to b: the first half of the bone (t up to 0.5) from a to m, the rest from m to b.
