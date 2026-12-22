@@ -60,6 +60,7 @@ const GAMES = {
   disc: [['Tilt ◀', 'KeyQ', 'q'], ['Tilt ▶', 'KeyE', 'e'], ['Fore / back', 'KeyR', 'r'], ['Step ◀', 'KeyZ', 'z'], ['Step ▶', 'KeyX', 'x'], ['Disc', 'KeyF', 'f'], SIP, DRAG, ['Throw', 'Space', ' ']],
   golf: [['Fine', 'KeyQ', 'q'], ['Preview', 'KeyF', 'f'], ['Center', 'KeyC', 'c'], null, null, null, SIP, DRAG, ['Hit', 'Space', ' ']],
   kendama: [null, null, null, ['Grip', 'KeyF', 'f'], ['Kenflip', 'KeyR', 'r'], null, null, null, ['Toss', 'Space', ' ']],
+  film: [['Wide', 'KeyQ', 'q'], ['Long', 'KeyE', 'e'], ['Lens', 'KeyR', 'r'], ['Focus ◀', 'KeyZ', 'z'], ['Focus ▶', 'KeyX', 'x'], ['Auto', 'KeyF', 'f'], ['Lower', 'KeyU', 'u'], ['Higher', 'KeyO', 'o'], ['Rec', 'Space', ' ']],   // filming a rider on the kendama; watching, Rec stops it
   shoot: [null, null, null, ['Change', 'KeyF', 'f'], null, null, SIP, DRAG, ['Fire', 'Space', ' ']],
   club: [null, null, null, ['Change', 'KeyF', 'f'], ['Zoom', 'KeyR', 'r'], null, SIP, DRAG, ['Fire', 'Space', ' ']],   // the shooting club's ranges
   paint: [SIP, DRAG, null, ['Gun', 'KeyF', 'f'], ['Load', 'KeyR', 'r'], null, ['Duck', 'KeyC', 'c'], ['Hop', 'Space', ' '], ['Fire', 'Enter', 'Enter']],   // paintball

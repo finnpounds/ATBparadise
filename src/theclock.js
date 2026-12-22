@@ -335,7 +335,7 @@ const SMALL = !HERE ? [] : [
 
 export const THE_CLOCK = {
   hours: HOURS, small: SMALL,
-  map: 'fourwinds', n: 3, name: 'The Clock', who: 'The board', orders: ORDERS, moves: MOVES, cast: CAST,
+  map: 'fourwinds', n: 3, pages: 24, name: 'The Clock', who: 'The board', orders: ORDERS, moves: MOVES, cast: CAST,
   lifts: { 'Spiegelsee Chair': 'lake', 'Kasumi Chair': 'tea', 'Mesa Chair': 'mesa' },
   // A lift that goes, but can't be got off half way.
   middle: { 'Hollis Gondola': 'middle' },

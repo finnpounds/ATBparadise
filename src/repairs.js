@@ -11,6 +11,7 @@
 //   p is the order's own part of the save. spots are what can be done now: { id, x, z, r?, label, say?, job?, stand?, need?, do(s, p, ev) };
 //   from: how many must be done before it is on the board at all (the board grows; whatever is done, there is always something on it).
 //   needs: [ids] that must be done first, instead (a last order that waits for some, not all).
+// A chapter's `pages` is how many of the logbook come before it: it is one book, all the islands long (nine on Little Ringham, the drawbridge's with them).
 //   job is a trail job's shape (activities.js startWork: tool, strokes, doing). ev is the list of things for main.js to show.
 import * as world from './world.js';
 import { MAP_ID } from './maps.js';
@@ -84,7 +85,7 @@ function finish(s, o, ev) {
   const had = new Set(open(s).map(q => q.id));
   s.work.done.push(o.id);
   s.caps += o.pay ?? 0;
-  ev.push({ kind: 'done', goal: `${o.name}`, pay: o.pay ?? 0 }, { kind: 'page', n: s.work.done.length, order: o.name, on: o.on, text: o.page });
+  ev.push({ kind: 'done', goal: `${o.name}`, pay: o.pay ?? 0 }, { kind: 'page', n: (CHAPTER.pages ?? 0) + s.work.done.length, order: o.name, on: o.on, text: o.page });
   (s.work.at ??= {})[o.id] = [s.odo ?? 0, s.day?.k ?? 0];
   o.then?.(s, ev);
   const more = open(s).filter(q => (q.from || q.needs) && !had.has(q.id)).map(q => q.name);
