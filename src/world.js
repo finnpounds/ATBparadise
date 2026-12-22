@@ -21,7 +21,7 @@ const STEEPER = MAP.steeper ?? 1.25; // the game's hills are this much taller th
 // roll = rolling drag in m/s², grip = share of gravity the tyres can hold sideways
 // roll is rolling drag in m/s² (2026-12-20: about halved off-road, so the bike carries its speed: dirt was a 4% grade's worth).
 export const SURFACES = {
-  grass:  { roll: 0.5,  grip: 0.5,  color: 0x6f9d4c },
+  grass:  { roll: 0.36, grip: 0.5,  color: 0x6f9d4c },
   road:   { roll: 0.1,  grip: 0.9,  color: 0x55555c },
   gravel: { roll: 0.28, grip: 0.6,  color: 0xc2ad82 },
   dirt:   { roll: 0.2,  grip: 0.7,  color: 0xb08d5e },

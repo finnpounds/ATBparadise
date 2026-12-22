@@ -68,7 +68,7 @@ const PUMP = 0.36;      // share of the extra weight in a dip that a well-timed 
 const PUMP_TIME = 0.35; // s: one push of the legs, from pressing stand
 const NO_WIND = [0, 0];
 const CAMBER = 0.6;      // how much of a side slope's pull the tyres feel: a trail's tread is worn flatter than the hillside it crosses
-const FLOOR = 0.014;    // the woods' floor off the trail: rolling drag per (m/s)² on top of the grass's own (T.soft² of it)
+const FLOOR = 0.009;    // the woods' floor off the trail: rolling drag per (m/s)² on top of the grass's own (T.soft² of it)
 const CHATTER = 0.012;  // how much speed a seated rider on a rigid bike loses to bumps (per v² per 1/m of curvature)
 
 // What the parts on the bike change. This one rides like the bike before parts existed.
