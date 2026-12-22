@@ -391,6 +391,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   said by riders you talk to and over the counters.
   Fuller town (same day, "rich as possible"; looks only): every wall of a building with a `front` has windows (townMesh.js `sides`), porch houses have a door, and `gardens` in harbourMesh.js lays flagstones,
   flower beds, picket fences and, beside a house with room, washing, a vegetable patch or a woodpile. Worked out from the buildings, so nothing is listed in the generator.
+  The station has a forecourt (`stones`, `luggage`, `racks`, `clocks` in `places.harbour`, a pair of `places.lamps`; looks only).
 - Driftless (Finn, 2026-12-21, picking two of six pitched island maps: "build first 2 maps but they all sound awesome"): made-up
   Wisconsin coulee country, a 2 km island off Four Winds' north-west (`ISLES`: by train). Flat-topped ridges of farm fields, steep wooded
   coulees with trout creeks, limestone bluffs (small slickrock patches on the faces), gravel farm roads everywhere (20 km gravel, 6.6 road,
