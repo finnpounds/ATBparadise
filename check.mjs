@@ -3980,8 +3980,14 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
 // the physics at 29 km/h asked for, within 3.5 m of its line, with no crash.
 {
   const { createBike: mk, stepBike: go } = await import('./src/physics.js'), rows = [];
-  for (const p of world.LATE) {
-    const L = []; for (let i = 0; i < p.pts.length; i += 2) L.push([p.pts[i], p.pts[i + 1]]);
+  // And the ways out of a station yard (world.js YARDS): the same, each cut to its own even grade. The yard itself is level and clear.
+  for (const h of world.LOOP) if (h.end) {
+    const y = []; for (let a = 0; a < 6.28; a += 0.4) for (const r of [1.5, 3.5]) { const x = h.x + Math.sin(a) * r, z = h.z + Math.cos(a) * r; y.push(height(x, z)); expect(!blocked(x, z), `${h.name}: something stands in its square`); }
+    expect(Math.max(...y) - Math.min(...y) < 0.35 && Math.abs(h.deck - y[0]) < 0.35, `${h.name}: its square is not level with the station (${Math.min(...y).toFixed(1)} to ${Math.max(...y).toFixed(1)} m, the deck ${h.deck})`);
+    expect(world.nearestPath(...h.signs.at)[0] - world.nearestPath(...h.signs.at)[1].half > 1, `${h.name}: its signpost stands on a path`);
+  }
+  for (const p of [...world.LATE, ...world.YARD_WAYS]) {
+    const L = []; for (let i = 0; i < p.pts.length; i += p.grade ? 6 : 2) L.push([p.pts[i], p.pts[i + 1]]);   // a way's line is a point a metre: every third
     let len = 0, up = 0, worst = 0, ok = true;
     for (let i = 1; i < L.length; i++) {
       const [ax, az] = L[i - 1], [x, z] = L[i]; len += Math.hypot(x - ax, z - az); up += Math.max(0, height(x, z) - height(ax, az));
@@ -3989,7 +3995,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
       ok &&= !blocked(x, z) && surfaceAt(x, z) !== 'water' && !world.LIFTS.some(l => l.towers.some(t => Math.hypot(t.x - x, t.z - z) < 3));
     }
     const drop = height(...L[0]) - height(...L.at(-1)), joins = [L[0], L.at(-1)].every(e => PATHS.some(q => q !== p && world.nearestPath(e[0], e[1], o => o === q)[0] < q.half + 3));
-    expect(ok && joins && up < 8 && worst < 0.22 && PATHS.includes(p) && world.trailInfo(p.name)?.length > 100, `${p.name}: ${ok ? '' : 'wet, blocked or on a tower, '}${joins ? '' : 'an end joins nothing, '}${up.toFixed(1)} m of climbing on the way down, ${Math.round(worst * 100)}% at its steepest`);
+    expect(ok && joins && up < 8 && worst < 0.22 && PATHS.includes(p) && world.trailInfo(p.name)?.length > (p.grade ? 30 : 100), `${p.name}: ${ok ? '' : 'wet, blocked or on a tower, '}${joins ? '' : 'an end joins nothing, '}${up.toFixed(1)} m of climbing on the way down, ${Math.round(worst * 100)}% at its steepest`);
     const times = [];
     for (const dir of [1, -1]) {
       const P = dir > 0 ? L : L.slice().reverse(), hd = Math.atan2(P[2][0] - P[0][0], P[2][1] - P[0][1]), b = mk(P[0][0], P[0][1], hd, world);
