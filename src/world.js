@@ -3029,10 +3029,15 @@ export function layLifts(keep = []) {   // keep: [x, z, metres] spots placed bef
     const load = kind === 'gondola' || kind === 'cable' ? 0 : 2.4, wide = kind === 'gondola' ? side + 1.25 : side;
     const downSide = kind === 'cable' ? 0.7 : -wide;   // a bike lift's rail is 35 cm to the right of the line: going down you ride its other side
     const place = (s, up, u) => { const [x, z] = frame(s.x, s.z, up ? u : -u, up ? wide : downSide); return { x, z }; };
-    l.exit = { up: { ...place(top, true, off), heading: l.heading }, down: { ...place(l.stops[0], false, off), heading: l.heading + Math.PI } };
+    // Set down past the station you picked, going up or down, a mid station's too (Finn, 2026-12-22: "select which station you want to go to").
+    for (const s of l.stops) s.off = { up: { ...place(s, true, off), heading: l.heading }, down: { ...place(s, false, off), heading: l.heading + Math.PI } };
+    l.exit = { up: top.off.up, down: l.stops[0].off.down };
     l.boards = [true, false].flatMap(up => l.stops.filter(s => s.at !== (up ? 'to' : 'from')).map(s => ({ ...place(s, up, load), t: s.t + (kind === 'chair' ? (up ? load : -load) / len : 0), at: s.at, up, stop: s })));
   }
 }
+
+// The stations a ride from board `b` of lift `l` can get off at: those ahead of it the way it goes, the end of the line first.
+export const stopsFrom = (l, b) => { const on = l.stops.filter(s => b.up ? s.t > b.stop.t : s.t < b.stop.t); return b.up ? on.reverse() : on; };
 
 // A sprint's start line, crossed: from `a` to `b` passes between the gate's posts (2.3 m either side), the way the sprint goes.
 export function crossesStart(s, a, b) {
