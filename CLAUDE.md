@@ -735,10 +735,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   `DRAGS` 8), each worth its share; a meter (bottom right) shows what is left; Esc/◯ keeps the rest (`state.can`, `state.cig`) for next
   time; △/2 opens another once done. A held cigarette burns away in two minutes. In disc golf, mini golf, dominoes and shooting, V sips
   and N drags; on a controller L3 takes one of whichever is in hand, d-pad up and down pick which (`sideFrame` in activities.js).
-  Switching (Finn, 2026-12-21: "up and down on the D-pad to change between consumables ... Active ones"; the double L3 click kept taking sips): d-pad up and
+  Switching (Finn, 2026-12-21: "up and down on the D-pad to change between consumables ... Active ones"; the double L3 click had kept taking sips): d-pad up and
   down step through what is open (`nextHand`), sipping and opening nothing; anything not open comes out of the bag; L3 only consumes, open things
-  first (`handNow`). On foot, up and down do nothing else; in a game they aim until two things are open. Riding, they stay the front gears
-  unless the bike has one chainring; in the air and afloat they switch.
+  first (`handNow`). On foot, up and down do nothing else; in a game they aim until two things are open. Riding, they are always the front gears,
+  and L3 clicked twice switches (Finn, the same night: "just go with the double click on L3"; `rideClick`): with two open, a click takes nothing until it is
+  held 0.26 s or let go with no second one inside 0.4 s. In the air and afloat both work.
   Held (Finn, 2026-12-20: "instead of tapping to take a drag, it should be hold ... smoke the whole cig in one drag or do the whole sip in one
   beer"): every sip, drag or bite (on foot, sitting, in the games, on a break and riding) goes on while its button is held, a sip's worth every
   `MOUTH[what]` seconds at the lips, one at the least, so a tap is as before (`stepTake`, `takeLift`); a long drag is breathed out bigger.
@@ -1502,6 +1503,14 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   still air; for throws within 40 m a gold tick on the power bar marks the power that reaches the chains. Within 20 m it is a putt
   (Finn asked for a putting view): finer power, camera at eye level zoomed on the basket. Each hole's wind is the map's wind at its tee
   when the hole starts (wind.js, sheltered by the trees round the tee), held for the hole.
+  Lining up round trees (Finn, 2026-12-21: "you should be able to take steps like side to side a little bit ... a few dashed lines for where the
+  disk is going to go just out of the hand, not the full path ... Forehand and backhand ... should come from the different hands"). D-pad left/right (Z X; Step on
+  touch) steps up to 1.5 m either side of the lie, square to the line to the basket (`sidestep`, `ASIDE`), the crosshair staying on what it was on
+  (`keepAim`); the d-pad's left and right no longer aim. A backhand leaves the hand 45 cm to your left, a forehand 45 cm to your right and lower (`release` in throws.js; a putt
+  from the middle), drawn with the right hand (the left if the right holds a drink), and the camera changes shoulder with it. The close view shows dashes for
+  the first 10 m (two fifths of a putt), red with a dot on the trunk if it hits one, and the pad says how far out. The crosshair is now on the disc's own
+  line as far off as the basket (it was up to a metre beside it), and a disc has its own width (`DISC_R`): it used to be given a
+  bike's 0.55 m either side, so it hit trees it had cleared. Stones and BBs still are, since the shooting stands were placed with that. Seen headless; not felt by Finn.
   `basket()` catches, spits out (fast and off-centre), lets through (very fast), and knocks back off band, cage or pole. A scorecard
   shows after each hole and at the end; `state.discHoles` keeps each hole's best.
 - Mini golf (Finn, 2026-12-18: "take a look at the tiki minigolf folder on my computer and build mini golf into the game"): nine

@@ -14,7 +14,7 @@ import { BALL_R, METER_SWEEP, heightAt, baseAt, inside, ballAt, ballY, moving, l
 import { createGolfLooks } from './golfMesh.js';
 import { DISCS, SLINGS, LOST_DISCS, PRIZE_SLING, RIFLES, SHOTGUNS, freshGear, glassOf, isGun, isArrow, reloads, slingIcon, slingNote, rifleNote, shotgunNote, locker, longGuns, inUse, trigger, drift, shotSound } from './gear.js';
 import { listCount, IDS as BIRD_IDS } from './birds.js';
-import { launch, step, sightIn, holdover, passBy, basket, BASKET, shapeOf } from './throws.js';
+import { release, launch, step, sightIn, holdover, passBy, basket, BASKET, shapeOf } from './throws.js';
 import { COFFEE_LASTS, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, SIPS, DRAGS, open as openSupply, sip as takeSip, drag as takeDrag, burn, shake, drink, smokeKind, restock } from './economy.js';
 import { profile, mate, level, levelName, LEVELS, FRIEND, GOOD, BEST, bond, stock as carrying, word as said, bare, keen, yours, offer as offerTo, ask as askFor, trades, trade as doTrade, having, handRound, talk, MATCH_SHOTS, hitChance } from './sesh.js';
 import { roomOf } from './unlimited.js';
@@ -216,6 +216,8 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
   };
   const held = put(new THREE.CylinderGeometry(0.11, 0.11, 0.025, 14), 0xf2c531, 0, -0.62, 0.05, arm);   // a disc (in its colour), or the slingshot's pouch
   me.add(arm);
+  const grip = put(new THREE.CylinderGeometry(0.11, 0.1, 0.022, 18), 0xf2c531, 0, 0, 0, me);   // disc golf's disc, in the throwing hand (throwAt)
+  grip.visible = false;
   let dressed = null;                               // { group, body, limbs, hide, mouth, k, key }
   function dressMe() {
     const pedal = resolve(state.build).pedals, key = JSON.stringify([state.kit, state.look, pedal?.name]);
@@ -571,6 +573,10 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     // Dancing at the party (hangouts.js): the knees give on every beat, the hips sway and the shoulders turn with the bar.
     const beatNow = (performance.now() / 1000 * 116 / 60) % 1, dancing = o.dance && !o.sit;
     if (dancing) { body.position.y -= 0.07 * Math.abs(Math.sin(Math.PI * beatNow)); body.rotation.z = 0.09 * Math.sin(Math.PI * (performance.now() / 1000 * 116 / 60) / 2); body.rotation.y = 0.25 * Math.sin(Math.PI * (performance.now() / 1000 * 116 / 60) / 4); }
+    // Disc golf: side on for a backhand, the right shoulder to the target and further round as it is drawn back; open for a forehand.
+    const T = mode?.kind === 'disc' ? o.throws : null, throwS = T && (o.what ? 1 : -1);   // which hand throws: the right one, unless it has a drink or a smoke
+    if (T) body.rotation.y = (T.hand > 0 ? 0.6 + 0.6 * T.pull - 1.1 * T.thru : -0.25 - 0.35 * T.pull + 0.8 * T.thru) * (throwS < 0 ? 1 : 0.3);
+    grip.visible = !!T?.disc;
     body.updateMatrix();
     const on = (x, y, z) => V(x, y, z).applyMatrix4(body.matrix), mouth = d.mouth.clone().applyMatrix4(body.matrix);
     if (mode?.kind === 'foot' || o.sit) arm.rotation.set(o.sit ? 0 : dancing ? -2.3 - 0.45 * Math.sin(Math.PI * 2 * beatNow) : 0, 0, 0);   // dancing, it's up; walking, armAt (below) swings it
@@ -592,6 +598,13 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
       const at = (full ? 0.25 : 1) * G.arm * pump + (full ? 0.12 : 0.04), bend = full ? 1.15 : G.bend * go + 0.12 * (1 - go);
       const h = shoulder.clone().add(V(s * 0.05 * k, -(UPPER * Math.cos(at) + FORE * Math.cos(at + bend)) * k, (UPPER * Math.sin(at) + FORE * Math.sin(at + bend)) * k));
       return air ? h.lerp(shoulder.clone().add(V(s * (full ? 0.12 : 0.3) * k, -0.3 * k, 0.2 * k)), air * 0.8) : h;
+    };
+    // The throwing hand in disc golf: across you on the left for a backhand, out on the right for a forehand; back with the pull, and
+    // through in front as it goes. No further than the arm reaches.
+    const throwAt = shoulder => {
+      const [rest, back, end] = T.hand > 0 ? [[0.28, 1.14, 0.3], [0.44, 1.2, -0.2], [-0.35, 1.36, 0.5]] : [[-0.42, 1.06, 0.2], [-0.52, 1.2, -0.28], [-0.12, 1.12, 0.58]];
+      const h = V(...rest).lerp(V(...back), T.pull).lerp(V(...end), T.thru).multiplyScalar(k).sub(shoulder);
+      return h.clampLength(0, 0.97 * (UPPER + FORE) * k).add(shoulder);
     };
     let handL = null;                               // the left hand, which can hold a smoke while the right has a drink
     [1, -1].forEach(s => {                          // the left first, so the smoke can be put in it below
@@ -621,6 +634,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
         if (rolling) hand = rolling[0];
         else if (wet || rope) hand.lerp(waterHand(1, k, on), rope ? 1 : wet);
         else if (o.left === 'smoke' && o.liftL > 0) hand.lerp(mouth.clone().add(fp() && mode?.kind !== 'camp' ? V(0.06, -0.05, 0.05) : V(0.015, -0.03, 0.075)), o.liftL);
+        if (throwS === 1) hand = throwAt(shoulder);
         handL = hand;
       } else {
         const rest = inEyes && !dancing ? armAt(-1, shoulder) : o.what ? on(-0.19 * k, 1.0 * k, 0.24 * k) : dancing ? on(-0.3 * k, (1.42 + 0.12 * Math.sin(Math.PI * 2 * beatNow + 1)) * k, 0.2 * k) : o.sit ? knee.clone().add(V(-0.01, 0.07, -0.05)) : armAt(-1, shoulder);
@@ -629,13 +643,17 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
         // cigarette's filter at the lips (the view looks down at it, footFrame), a snack to the mouth.
         const to = mouth.clone().add(fp() && mode?.kind !== 'camp' ? (POV[o.what] ?? V(-0.035, -0.005, 0.05)) : o.what === 'smoke' ? V(-0.015, -0.03, 0.075) : V(-0.02, -0.075, 0.085));
         if (rope || (wet && !o.what)) rest.lerp(waterHand(-1, k, on), rope ? 1 : wet);
-        hand = rolling ? rolling[1] : rest.lerp(to, o.lift);
+        hand = rolling ? rolling[1] : throwS === -1 ? throwAt(shoulder) : rest.lerp(to, o.lift);
+      }
+      if (s === throwS) {                          // the disc, held by its rim, tipped to its release angle
+        grip.position.copy(hand).add(V(T.hand * 0.09, 0.015, 0.03));
+        grip.rotation.set(0, 0, -T.bank * T.hand);
       }
       const elbow = joint(shoulder, hand, UPPER * k, FORE * k, V(s * 0.6, -0.5 - (s < 0 ? o.lift : o.liftL || 0), -0.7));
       bone2(L.arm, shoulder, elbow, hand);
       L.elbow.position.copy(elbow);
       // The hand (riderMesh.js): along the forearm, its back outward; the fingers round what it holds, half shut on the move, loose at rest.
-      const has = s === toolS ? tool : null, fist = has || rolling || (s > 0 ? o.left : o.what);
+      const has = s === toolS ? tool : null, fist = has || s === throwS || rolling || (s > 0 ? o.left : o.what);
       setHand(L, hand, elbow, s, fist ? 0.95 : wet ? 0.1 : 0.4 + 0.45 * Math.min(1, (o.speed || 0) / 4) * o.moving, mode?.kind !== 'foot' || o.sit ? 0.9 : inEyes ? (has === 'sling' || has === 'axe' || has === 'kendama' ? 0.15 : 0.75) : fist ? 0.5 : 0);
       if (s === toolS) showTool(tool, L);
       if (s > 0) return;
@@ -763,9 +781,9 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     background: 'rgba(30,30,32,.85)', color: '#fff', font: '600 14px system-ui, sans-serif', display: 'none', maxWidth: 'min(640px, 62vw)', textAlign: 'center' });
   let helpOf = null, helpAge = 0;
   const CONTROLS = {
-    disc: ['A D aim · W S aim up, down · Q E release angle · R backhand or forehand · 2 changes disc · Esc back on the bike',
-      'Left stick or d-pad aim, up and down · L1 R1 release angle · □ backhand or forehand · △ changes disc · ◯ back on the bike',
-      'Stick aims, and up and down · drag down on the view to pull back, sideways to curve, let go to throw (or hold Throw) · Tilt sets the release angle · Fore / back swaps hands · Disc changes disc · Menu back on the bike'],
+    disc: ['A D aim · W S aim up, down · Z X step left, right · Q E release angle · R backhand or forehand · 2 changes disc · Esc back on the bike',
+      'Left stick aims, up and down · d-pad ◀ ▶ steps left, right · L1 R1 release angle · □ backhand or forehand · △ changes disc · ◯ back on the bike',
+      'Stick aims, and up and down · drag down on the view to pull back, sideways to curve, let go to throw (or hold Throw) · Step ◀ ▶ moves you over · Tilt sets the release angle · Fore / back swaps hands · Disc changes disc · Menu back on the bike'],
     kendama: ['Space tosses (again while the ken flips: a juggle) · A D W S tip the ken · R flips (again: two, three) · F changes grip or swaps hands, held puts it down · Esc puts it away',
       '✕ tosses (again while the ken flips: a juggle) · the stick tips the ken · □ flips (again: two, three) · △ changes grip or swaps hands, held puts it down · ◯ puts it away',
       'Toss tosses (again while the ken flips: a juggle) · the stick tips the ken · Kenflip flips (again: two, three) · Grip changes grip or swaps hands, held puts it down · Menu puts it away'],
@@ -1148,6 +1166,9 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
   // new each hole. The basket catches a disc in the chains, spits out one that comes in fast and off the
   // middle, and knocks back one that hits the band, cage or pole.
   const PUTT = 20, PUTT_POWER = 0.85;               // m; a putt's full power
+  // Stepping aside (Finn, 2026-12-21: "you should be able to take steps like side to side a little bit, because sometimes it's easy to
+  // get blocked by a tree"): up to ASIDE either side of the lie, square to the line to the basket, so no nearer to it.
+  const ASIDE = 1.5, ASIDE_V = 1.2, NEAR_LINE = 10;   // m, m/s; and how much of the flight the dashes out of the hand show, m
   const TIP = 0.6, SCATTER = 0.012;                 // radians of release angle with the pull tipped all the way; aim scatter at full power
   const FLICK = 0.35;                               // s: a pull let go faster than this throws; slower puts it away
   // The mouse pull: press anywhere on the game, drag down for power and sideways to tip, let go to throw.
@@ -1215,7 +1236,8 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     const curve = deg < 2 ? 'flat' : `${bank > 0 ? 'hyzer' : 'anhyzer'} ${deg}°`, far = mode.lands != null ? ` · lands ~${Math.round(mode.lands)} m` : '';
     padText.textContent = mode.pull ? `${Math.round(mode.pullPower * 100)}%${far} · ${curve}`
       : `${putt ? 'Putt' : mode.hand > 0 ? 'Backhand' : 'Forehand'} · ${curve} · aim ${Math.round(mode.pitch * 57.3)}° ${mode.pitch >= 0 ? 'up' : 'down'}${need != null ? ' · gold line reaches the chains' : ''}`;
-    padHint.textContent = mode.pull ? (mode.pull.how === 'stick' ? 'flick the stick back to throw · ease it back to cancel' : mode.pull.how === 'mouse' ? 'let go to throw · drag back up to cancel' : 'let go to throw')
+    if (mode.hits != null && !mode.pull) padHint.textContent = `Hits a tree ${mode.hits.toFixed(0)} m out: step aside${putt ? '' : ' or change hands'}`;
+    else padHint.textContent = mode.pull ? (mode.pull.how === 'stick' ? 'flick the stick back to throw · ease it back to cancel' : mode.pull.how === 'mouse' ? 'let go to throw · drag back up to cancel' : 'let go to throw')
       : aim.pad ? 'pull the right stick down · tip it to curve' : 'drag the mouse down · sideways to curve · or hold Space';
     dragSvg.style.display = drag.on && mode.pull?.how === 'mouse' ? 'block' : 'none';
     if (drag.on) { dragLine.setAttribute('x1', drag.x); dragLine.setAttribute('y1', drag.y); dragLine.setAttribute('x2', drag.x + drag.dx); dragLine.setAttribute('y2', drag.y + drag.dy); dragStart.setAttribute('cx', drag.x); dragStart.setAttribute('cy', drag.y); }
@@ -1232,6 +1254,28 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
   crosshair.innerHTML = '<svg viewBox="-22 -22 44 44" width="44" height="44" fill="none" stroke="#facc15" stroke-width="2.2" style="filter:drop-shadow(0 0 1.5px rgba(0,0,0,.8))">'
     + '<circle r="11"/><circle r="2" fill="#facc15" stroke="none"/><path d="M0-21V-14M0 21V14M-21 0H-14M21 0H14"/></svg>';
   const lineView = () => !!state.settings.discLine;
+  // The first few metres out of the hand, in the close view (Finn, 2026-12-21: "a few dashed lines for where the disk is going to go
+  // just out of the hand, not the full path ... so you can see if it's going to hit a tree or not"): dashes along the flight, red with
+  // a red dot on the trunk when it hits something that soon.
+  const dashes = new THREE.InstancedMesh(new THREE.BoxGeometry(0.07, 0.012, 0.5), new THREE.MeshBasicMaterial({ color: 0xfacc15 }), 12);
+  const dashHit = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 8), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+  dashes.frustumCulled = false; dashes.visible = dashHit.visible = false;
+  scene.add(dashes, dashHit);
+  const dashAt = new THREE.Object3D();
+  function setDashes(pts, hit) {                  // pts close together, from the hand on
+    let n = 0, gone = 0, next = 0.6;               // one every 0.95 m
+    for (let i = 1; i < pts.length && n < 12; i++) {
+      const [x, y, z] = pts[i], [a, b, c] = pts[i - 1];
+      gone += Math.hypot(x - a, y - b, z - c);
+      if (gone < next) continue;
+      next += 0.95;
+      dashAt.position.set(x, y, z); dashAt.lookAt(2 * x - a, 2 * y - b, 2 * z - c); dashAt.updateMatrix();
+      dashes.setMatrixAt(n++, dashAt.matrix);
+    }
+    dashes.count = n; dashes.instanceMatrix.needsUpdate = true;
+    dashes.material.color.setHex(hit ? 0xef4444 : 0xfacc15);
+    if (hit) dashHit.position.set(...hit);
+  }
   const circle = line(65, 0xffffff, 0.45);
   function drawCircle(h) {
     setLine(circle, [...Array(65).keys()].map(i => { const a = i / 64 * Math.PI * 2, x = h.basket[0] + Math.sin(a) * 10, z = h.basket[1] + Math.cos(a) * 10; return [x, ground(x, z) + 0.06, z]; }));
@@ -1243,7 +1287,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     background: 'rgba(30,30,32,.92)', color: '#fff', font: '600 14px system-ui, sans-serif', display: 'none' });
   document.body.append(pad, dragSvg, card, crosshair);
   let cardTimer = 0;
-  const discBar = on => { pad.style.display = on ? 'block' : 'none'; if (!on) { landRing.visible = false; crosshair.style.display = 'none'; dragSvg.style.display = 'none'; } };
+  const discBar = on => { pad.style.display = on ? 'block' : 'none'; if (!on) { landRing.visible = dashes.visible = dashHit.visible = false; crosshair.style.display = 'none'; dragSvg.style.display = 'none'; } };
   const hideDisc = () => { trail.visible = path.visible = circle.visible = false; crosshair.style.display = 'none'; discBar(false); };
 
   // ---- Throwing in the field: off the bike anywhere, a disc from your bag, thrown from beside the bike for as long
@@ -1293,6 +1337,8 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     mode.key = mode.lineKey = null;
     mode.puttThrow = false;
     stand(...mode.lie, mode.yaw);
+    mode.putt = putt;
+    aimAt(...h.basket);
     beam.position.set(h.basket[0], ground(...h.basket) + 20, h.basket[1]);
     beam.visible = true;
     trail.visible = false;
@@ -1353,11 +1399,14 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     const p = me.position, h = mode.field ? null : HOLES[mode.hole], scale = putt ? PUTT_POWER : 1, o = { bank: mode.bank + -mode.tip * TIP * mode.hand, hand: mode.hand };
     const chains = h ? ground(...h.basket) + 1.05 : 0;
     let landed = null, passes = null;
+    const near = [], [rx, rz, up] = letGo(), short = Math.min(NEAR_LINE, left * 0.4);
+    let hit = null;
     const go = (power, pts) => {
-      const d = launch('disc', p.x, p.y + 1.25, p.z, mode.yaw, mode.pitch, power * scale, disc(), o);
+      const d = launch('disc', rx, p.y + up, rz, mode.yaw, mode.pitch, power * scale, disc(), o);
       let at = -Infinity;
       for (let k = 0; !step(d, 1 / 120, world) && k < 1500; k++) {
         if (pts && k % 6 === 0) pts.push([d.x, d.y, d.z]);
+        if (pts && !hit && Math.hypot(d.x - rx, d.z - rz) <= short) { near.push([d.x, d.y, d.z]); if (d.hitTree) hit = [d.x, d.y, d.z]; }
         if (at === -Infinity && !d.slide && Math.hypot(d.x - p.x, d.z - p.z) >= left) { at = d.y; if (pts) passes = [d.x, d.y, d.z]; else break; }
       }
       if (pts) { pts.push([d.x, d.y, d.z]); landed = d.done === 'ground' || d.done === 'tree' ? (d.landed ?? [d.x, d.z]) : null; }
@@ -1374,7 +1423,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     }
     const pts = [];
     go(mode.pull ? Math.max(0.02, mode.pullPower) : need ?? 1, pts);
-    return { pts, need, lands: landed && Math.hypot(landed[0] - p.x, landed[1] - p.z), at: landed, passes };
+    return { pts, need, near, hit, lands: landed && Math.hypot(landed[0] - p.x, landed[1] - p.z), at: landed, passes };
   }
   function drawDisc(d, dt) {                        // the disc in the air, and the line it leaves
     discMesh.position.set(d.x, d.y + 0.02, d.z);
@@ -1391,13 +1440,15 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
       toast(`${disc().name}: ${disc().kind} (${disc().flight}). ${flies(disc(), mode.hand)}`, 4);
     }
     mode.wasB = aim.b;
+    if (!mode.pull && swing > 0) swing = Math.max(0, swing - dt);
     const left = h ? Math.hypot(mode.lie[0] - h.basket[0], mode.lie[1] - h.basket[1]) : Infinity, putt = left <= PUTT;
+    if (!mode.disc && mode.wait <= 0) mode.putt = putt;
     if (mode.fly) return flyover(dt, aim, h);
     if (mode.wait > 0) {                          // a pause to see where it went
       discBar(false);
       if ((mode.wait -= dt) <= 0) {
         if (mode.quick) { const y = mode.yaw; discMesh.visible = trail.visible = false; hideDisc(); getOn(); footCam = y; me.rotation.y = y; return; }   // walking about again
-        if (mode.field) { discMesh.visible = trail.visible = false; mode.key = null; stand(...mode.lie, mode.yaw); return; }   // the disc back in your hand
+        if (mode.field) { discMesh.visible = trail.visible = false; mode.key = null; stand(me.position.x, me.position.z, mode.yaw); return; }   // the disc back in your hand, where you had stepped to
         if (mode.next === 'done') return finishRound();
         const fresh = mode.next === 'hole';
         if (fresh) { mode.hole++; mode.throws = 0; mode.lie = [...HOLES[mode.hole].tee]; }
@@ -1443,7 +1494,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
         if (mode.friends) friendSend('lie', { x: mode.lie[0], z: mode.lie[1], n: mode.throws });
       }
     } else if (discThrow(dt, aim, putt)) {
-      const { power: pull, tip } = mode.threw, p = me.position, bank = mode.bank - tip * TIP * mode.hand;
+      const { power: pull, tip } = mode.threw, p = me.position, [rx, rz, up] = letGo(), bank = mode.bank - tip * TIP * mode.hand;
       const deg = Math.round(Math.abs(bank) * 57.3);
       mode.release = `${Math.round(pull * 100)}% power, ${deg < 2 ? 'flat' : `${bank > 0 ? 'hyzer' : 'anhyzer'} ${deg}°`}`;
       mode.throws++;
@@ -1451,26 +1502,27 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
       mode.puttThrow = putt;
       // A little scatter off the aim, more the harder you throw.
       const off = (Math.random() + Math.random() - 1) * SCATTER * pull * (putt ? 0.5 : 1) * shake(state);   // steadier after a cigarette, wilder after a beer
-      mode.disc = launch('disc', p.x, p.y + 1.25, p.z, mode.yaw + off, mode.pitch, pull * (putt ? PUTT_POWER : 1), disc(),
+      mode.disc = launch('disc', rx, p.y + up, rz, mode.yaw + off, mode.pitch, pull * (putt ? PUTT_POWER : 1), disc(),
         { bank, hand: mode.hand, wind: mode.wind });
-      if (mode.friends) club.send({ show: { k: 'disc', disc: gear.disc, p: [p.x, p.y + 1.25, p.z, mode.yaw + off, mode.pitch, pull * (putt ? PUTT_POWER : 1), bank, mode.hand] } });
+      if (mode.friends) club.send({ show: { k: 'disc', disc: gear.disc, p: [rx, p.y + up, rz, mode.yaw + off, mode.pitch, pull * (putt ? PUTT_POWER : 1), bank, mode.hand] } });
       discMesh.visible = trail.visible = true;
       tint(discMesh, disc().color);
-      setLine(trail, [[p.x, p.y + 1.25, p.z]]);
+      setLine(trail, [[rx, p.y + up, rz]]);
       path.visible = false;
       sound.whoosh();
     }
     // The flight line for the current aim, worked out again when the aim changes (at most ten times a second).
     if (!mode.disc && mode.wait <= 0) {
       // Worked out again when anything changes, at most 25 times a second; the chains power only when the line itself changes.
-      const lineKey = [mode.yaw, mode.pitch, mode.bank, mode.hand, gear.disc, putt, Math.round(mode.tip * 25)].map(v => typeof v === 'number' ? v.toFixed(3) : v).join();
+      const lineKey = [mode.yaw, mode.pitch, me.position.x, me.position.z, mode.bank, mode.hand, gear.disc, putt, Math.round(mode.tip * 25)].map(v => typeof v === 'number' ? v.toFixed(3) : v).join();
       const key = lineKey + (mode.pull ? Math.round(mode.pullPower * 60) : -1);
       mode.since = (mode.since ?? 0) + dt;
       if (key !== mode.key && mode.since > 0.04) {
         const fresh = lineKey !== mode.lineKey;
         mode.key = key; mode.lineKey = lineKey; mode.since = 0;
-        const { pts, need, lands, at, passes } = preview(putt, left, fresh);
-        setLine(path, pts);
+        const { pts, near, hit, need, lands, at } = preview(putt, h ? Math.hypot(h.basket[0] - me.position.x, h.basket[1] - me.position.z) : left, fresh);
+        setLine(path, pts); setDashes(near, hit);
+        mode.hits = hit && Math.hypot(hit[0] - me.position.x, hit[2] - me.position.z);
         mode.need = need; mode.lands = lands;
         if (at) landRing.position.set(at[0], ground(...at) + 0.05, at[1]);
       }
@@ -1478,25 +1530,30 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
       path.visible = line;
       landRing.visible = line && !!mode.lands;
       crosshair.style.display = line ? 'none' : 'block';
+      dashes.visible = !line; dashHit.visible = !line && mode.hits != null;
       drawPad(dt, putt, aim);
-    } else { path.visible = landRing.visible = false; crosshair.style.display = 'none'; dragSvg.style.display = 'none'; }
+    } else { path.visible = landRing.visible = dashes.visible = dashHit.visible = false; crosshair.style.display = 'none'; dragSvg.style.display = 'none'; }
     // The camera: behind your shoulder while you aim, then after the disc. Putting, it drops to your eyes and
     // zooms in on the basket (the basket about a quarter of the screen high), and stays there while the putt flies.
     const fx = Math.sin(mode.yaw), fz = Math.cos(mode.yaw), p = me.position;
+    const gone = !!mode.disc || mode.wait > 0;       // thrown: the arm goes through, then waits
+    if (gone) meDo.moving = 0;
+    meDo.throws = { hand: mode.hand, pull: mode.pullPower || 0, thru: gone ? 1 - swing / 0.25 : 0, bank: mode.bank - (mode.tip || 0) * TIP * mode.hand, disc: !gone };
+    grip.material.color.setHex(disc().color);
     const view = putt && (!mode.disc || mode.puttThrow) && mode.next !== 'hole' && mode.next !== 'done' || mode.puttThrow && mode.wait > 0;
     me.visible = !view;
     const fov = view ? Math.max(24, Math.min(58, 4 * Math.atan(1.5 / Math.max(1, left)) * 57.3)) : 58;
     if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 4); camera.updateProjectionMatrix(); }
     if (view) {
       const from = [p.x - fx * 0.3, p.y + 1.6, p.z - fz * 0.3];
-      follow(...from, aimLook(from), dt);
+      follow(...from, aimLook(), dt);
     } else if (fp()) {                             // first person: from your eyes, then watching the disc go from where you threw
       const e = eye();
       if (mode.disc) follow(e.x, e.y, e.z, discMesh.position, dt);
-      else follow(e.x, e.y, e.z, aimLook([e.x, e.y, e.z]), dt);
+      else follow(e.x, e.y, e.z, aimLook(), dt);
     } else if (mode.disc) follow(mode.disc.x - Math.sin(mode.yaw) * 6, mode.disc.y + 3, mode.disc.z - Math.cos(mode.yaw) * 6, discMesh.position, dt);
     else if (lineView()) follow(p.x - fx * 3.6 + fz * 0.6, p.y + 2.1, p.z - fz * 3.6 - fx * 0.6, new THREE.Vector3(p.x + fx * 12, p.y + 1 + mode.pitch * 14, p.z + fz * 12), dt);
-    else follow(...closeCam(p, fx, fz), aimLook(closeCam(p, fx, fz)), dt);   // close over the shoulder, looking the way you aim
+    else follow(...closeCam(p, fx, fz), aimLook(), dt);   // close over the shoulder the disc leaves by, looking where you aim
     const [wx, wz] = mode.wind, ws = Math.hypot(wx, wz), rel = Math.atan2(wx, wz) - mode.yaw;
     const arrow = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'][((Math.round(-rel / (Math.PI / 4)) % 8) + 8) % 8];
     const windWords = ws < 0.5 ? 'calm' : `wind ${ws.toFixed(1)} m/s ${arrow}`, best = state.fieldBest?.[gear.disc];
@@ -1513,24 +1570,52 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     const fin = end >= 8 ? `hooks hard ${l}` : end >= 1.5 ? `fades ${l} at the end` : end > -1.5 ? 'finishes straight' : `finishes ${r}`;
     return `Thrown flat and full: ${turn}${fin}, about ${Math.round(far / 5) * 5} m.`;
   }
-  // The close view: just behind and beside your shoulder. Every aiming view looks from where it is the way the disc
-  // will leave your hand (aimLook), so the crosshair in the middle of the screen is the throw's direction, up and down too.
-  const closeCam = (p, fx, fz) => [p.x - fx * 1.8 + fz * 0.95, p.y + 1.7, p.z - fz * 1.8 - fx * 0.95];
-  const aimLook = ([x, y, z]) => { const c = Math.cos(mode.pitch); return new THREE.Vector3(x + Math.sin(mode.yaw) * c * 25, y + Math.sin(mode.pitch) * 25, z + Math.cos(mode.yaw) * c * 25); };
+  // Where the disc leaves your hand (release in throws.js), and the close view: just behind and beside the shoulder on that side, so
+  // you never stand in front of the dashes. Every aiming view looks at the point the throw sets off for, as far away as the
+  // basket (aimLook), so the crosshair in the middle of the screen is on the disc's own line and not beside it.
+  const letGo = () => release(me.position.x, me.position.z, mode.yaw, mode.hand, mode.putt, world);
+  const closeCam = (p, fx, fz) => [p.x - fx * 1.8 + fz * 0.95 * mode.hand, p.y + 1.7, p.z - fz * 1.8 - fx * 0.95 * mode.hand];
+  function aimLook() {
+    const h = mode.field ? null : HOLES[mode.hole], D = h ? Math.max(3, Math.min(60, Math.hypot(h.basket[0] - mode.lie[0], h.basket[1] - mode.lie[1]))) : 25;
+    const [x, z, up] = letGo(), c = Math.cos(mode.pitch) * D;
+    return new THREE.Vector3(x + Math.sin(mode.yaw) * c, me.position.y + up + Math.sin(mode.pitch) * D, z + Math.cos(mode.yaw) * c);
+  }
+  // Turned so the throw sets off for (x, z): the hand moves as you turn, so in a few goes.
+  function aimAt(x, z) {
+    for (let i = 0; i < 4; i++) { const [a, b] = letGo(); mode.yaw = Math.atan2(x - a, z - b); }
+    me.rotation.y = mode.yaw;
+  }
+  // Moving over or changing hands keeps the crosshair on what it was on.
+  function keepAim(change) { const t = aimLook(); change(); aimAt(t.x, t.z); }
+  // A step to the side (side: 1 right, -1 left), as far as ASIDE from the lie and never into a trunk or the water.
+  function sidestep(dt, side) {
+    meDo.moving = side ? 1 : 0; meDo.speed = ASIDE_V; meDo.way = [-side, 0];
+    if (!side) return;
+    meDo.step += dt * 7;
+    const p = me.position, h = mode.field ? null : HOLES[mode.hole], line = h ? Math.atan2(h.basket[0] - mode.lie[0], h.basket[1] - mode.lie[1]) : mode.yaw;
+    const go = side * dt * ASIDE_V * (Math.cos(mode.yaw - line) < 0 ? -1 : 1);
+    let x = p.x - Math.cos(line) * go - mode.lie[0], z = p.z + Math.sin(line) * go - mode.lie[1];
+    const k = Math.min(1, ASIDE / Math.max(1e-6, Math.hypot(x, z)));
+    x = mode.lie[0] + x * k; z = mode.lie[1] + z * k;
+    const hit = world.walkBlocked(x, z, ground(x, z)), was = hit && world.walkBlocked(p.x, p.z, p.y);
+    if (hit && !(was && was[2] >= hit[2]) || world.surfaceAt(x, z) === 'water' || Math.hypot(x - p.x, z - p.z) < 1e-4) { meDo.moving = 0; return; }
+    keepAim(() => p.set(x, ground(x, z), z));
+  }
   // The hole flyover: from high behind the basket, along the fairway and down to your shoulder at the tee. Any
   // aim, pull or button cuts it short (the press only skips; it does not throw).
   function flyover(dt, aim, h) {
     const f = mode.fly, p = me.position, fx = Math.sin(mode.yaw), fz = Math.cos(mode.yaw), [bx, bz] = h.basket, by = ground(bx, bz);
-    const skip = f.t > 0.3 && (aim.held || aim.b || aim.style || drag.on || Math.abs(aim.x) > 0.3 || Math.abs(aim.y) > 0.3 || (aim.ry || 0) > 0.3);
+    const skip = f.t > 0.3 && (aim.held || aim.b || aim.style || aim.side || drag.on || Math.abs(aim.x) > 0.3 || Math.abs(aim.y) > 0.3 || (aim.ry || 0) > 0.3);
     f.t += dt;
     const u = Math.min(1, f.t / f.len), e = u * u * (3 - 2 * u), shoulder = lineView() ? [p.x - fx * 3.6 + fz * 0.6, p.y + 2.1, p.z - fz * 3.6 - fx * 0.6] : closeCam(p, fx, fz);
     const start = [bx - fx * 9, by + 5, bz - fz * 9], arc = Math.sin(e * Math.PI) * (4 + h.length * 0.1);   // just short of the basket, looking at it
     const cam = start.map((v, i) => v + (shoulder[i] - v) * e + (i === 1 ? arc : 0));
-    const k = Math.max(0, (u - 0.7) / 0.3), want = lineView() ? [p.x + fx * 12, p.y + 1 + mode.pitch * 14, p.z + fz * 12] : aimLook(closeCam(p, fx, fz)).toArray();   // the last part turns to your aim
+    const k = Math.max(0, (u - 0.7) / 0.3), want = lineView() ? [p.x + fx * 12, p.y + 1 + mode.pitch * 14, p.z + fz * 12] : aimLook().toArray();   // the last part turns to your aim
     const at = new THREE.Vector3(bx + (want[0] - bx) * k, by + 1 + (want[1] - by - 1) * k, bz + (want[2] - bz) * k);
     if (f.t <= dt) snap = true;
     follow(...cam, at, dt * 4);
     me.visible = true; path.visible = landRing.visible = false; discBar(false);
+    meDo.throws = { hand: mode.hand, pull: 0, thru: 0, bank: mode.bank, disc: true };
     cue.style.display = 'block'; cue.style.color = '#fff'; cue.style.transform = 'translate(-50%, -50%) scale(1)';
     cue.innerHTML = `Hole ${mode.hole + 1}<div style="font:600 18px system-ui,sans-serif;margin-top:4px">${h.length.toFixed(0)} m · par ${h.par}${HOLES.length > 1 ? ` · ${mode.hole + 1} of ${mode.friends ? fg.S.count : HOLES.length}` : ''}</div>`;
     panel.textContent = `${courseName()} · hole ${mode.hole + 1}\n${aim.pad ? 'any button' : 'any key'} to skip`;
@@ -1543,10 +1628,11 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
   // Aims, sets the release, and draws the power while the button is held; true on the frame it is let go.
   function discThrow(dt, aim, putt) {
     const slow = putt ? 0.4 : 1, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-    mode.yaw -= aim.x * dt * 0.9 * slow;
+    if (!aim.dpx) mode.yaw -= aim.x * dt * 0.9 * slow;   // the d-pad's left and right are steps
+    sidestep(dt, mode.pull ? 0 : aim.side || 0);
     mode.pitch = clamp(mode.pitch + aim.y * dt * 0.45 * slow, -0.2, 0.75);   // up and down: W S, the stick or the d-pad
     mode.bank = clamp(mode.bank + (aim.tilt || 0) * dt * 0.6, -0.7, 0.7);
-    if (aim.style && !mode.wasStyle && !putt) mode.hand = -mode.hand;
+    if (aim.style && !mode.wasStyle && !putt) keepAim(() => { mode.hand = -mode.hand; });
     mode.wasStyle = aim.style;
     me.rotation.y = mode.yaw;
     discBar(true);
@@ -1579,10 +1665,6 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     mode.pullPower = mode.pull?.power ?? 0;
     mode.tip = mode.pull?.tip ?? 0;
     wasHeld = aim.held || (mode.quick && (aim.r2 || mouseHeld));
-    if (mode.pull) arm.rotation.x = mode.pullPower * 1.2;            // drawn back
-    else if (swing > 0) { swing -= dt; arm.rotation.x = -1.4 * (1 - swing / 0.25); } else arm.rotation.x *= 0.9;
-    held.visible = !mode.disc;
-    held.material.color.setHex(disc().color);
     return threw;
   }
 
@@ -2057,7 +2139,23 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     if (what === 'smoke' && holding !== 'smoke' && going(holding)) second = 'smoke';
     else { second = what !== 'smoke' && going('smoke') && (holding === 'smoke' || second === 'smoke') ? 'smoke' : null; holding = what; }
   }
-  const ride = { lit: false, t: -1, puffAt: -9, clock: 0, what: 'smoke' };   // something in hand riding (rideHand)
+  const ride = { lit: false, t: -1, puffAt: -9, clock: 0, what: 'smoke', click: 0 };   // something in hand riding (rideHand)
+  // Riding, L3 clicked twice switches between what is open (Finn, 2026-12-21: "switching consumables while riding ... the double click on
+  // L3"). So with two open a click waits to see if it is the first of two before it takes anything: HELD ms if kept down, TWICE if let go.
+  const HELD = 260, TWICE = 400;
+  function rideClick(press, hold) {
+    const now = performance.now();
+    if (ride.click && now - ride.click > 1000) ride.click = 0;      // left over from before a game or a menu
+    if (press === 'hand') {
+      if (ride.click) { ride.click = 0; nextHand(1); return null; }
+      if (HANDS.filter(going).length < 2) return press;
+      ride.click = now;
+      return null;
+    }
+    if (!ride.click || now - ride.click < (hold ? HELD : TWICE)) return press;
+    ride.click = 0;
+    return press || 'hand';
+  }
   // How a beer, a coffee or a snack in hand looks, riding, flying or afloat: a can (or bottle) or a bar, and its colours.
   function looksOf(what) {
     const B = BEERS[state.now?.beer] ?? BEERS[HOUSE_BEER], C = COFFEES[state.now?.coffee] ?? COFFEES.dunkin, N = SNACKS[state.now?.snack] ?? SNACKS.clif;
@@ -4521,7 +4619,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
       arm.rotation.x = charge * 1.2;              // drawn back
     } else if (wasHeld && charge > 0.02) { threw = true; swing = 0.25; }
     if (!aim.held && swing > 0) { swing -= dt; arm.rotation.x = -1.4 * (1 - swing / 0.25); } else if (!aim.held) arm.rotation.x *= 0.9;
-    held.visible = mode.kind !== 'disc' || !mode.disc;
+    held.visible = mode.kind !== 'disc';         // a disc is held by the hand that throws it (grip, in poseMe)
     wasHeld = aim.held;
     fill.style.width = `${(threw ? charge : aim.held ? charge : 0) * 100}%`;
     return threw;
@@ -4873,7 +4971,8 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     }
     // Behind whoever is up, looking where they look, then after the disc, then at where it lies.
     const lie = S.lie[S.turn] ?? h.tee, yaw = club.at(S.turn)?.yaw ?? Math.atan2(h.basket[0] - lie[0], h.basket[1] - lie[1]), fx = Math.sin(yaw), fz = Math.cos(yaw), y = ground(...lie);
-    me.visible = true; held.visible = true; me.rotation.y = yaw;
+    me.visible = true; held.visible = false; me.rotation.y = yaw;
+    meDo.throws = { hand: 1, pull: 0, thru: 0, bank: 0, disc: false };
     if (camera.fov !== 58) { camera.fov = 58; camera.updateProjectionMatrix(); }
     if (mode.disc) { const d = mode.disc; follow(d.x - Math.sin(mode.theirYaw) * 6, d.y + 3, d.z - Math.cos(mode.theirYaw) * 6, discMesh.position, dt); }
     else if (mode.wait > 0) follow(camera.position.x, camera.position.y, camera.position.z, discMesh.position, dt);
@@ -5215,6 +5314,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
       // Riding (2026-12-20, Finn: "anywhere where you should be able to smoke a cig, you could also like have a snack ... or
       // drink a beer"): V a sip of beer, Y a bite, T a sip of coffee, all in the left hand off the bar. press is which, or
       // 'hand' (L3): whatever is in hand.
+      press = rideClick(press, hold);
       if (press === 'hand') press = handNow() ?? 'smoke';
       if (press && ride.t < 0) {
         if (press === 'smoke') {
@@ -5232,7 +5332,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
       let lift = 0;
       if (ride.t >= 0) {                           // held, the drag or sip goes on (stepTake)
         const k = ride.take ??= newTake(ride.what);
-        if (!stepTake(k, dt, !!hold, (w, n) => { if (w === 'smoke') { takeDrag(state, n); ride.puffAt = ride.clock; } else useOne(w, n); })) { if (k.what === 'smoke') dragSize = k.took; ride.t = -1; ride.take = null; }
+        if (!stepTake(k, dt, !!hold && !ride.click, (w, n) => { if (w === 'smoke') { takeDrag(state, n); ride.puffAt = ride.clock; } else useOne(w, n); })) { if (k.what === 'smoke') dragSize = k.took; ride.t = -1; ride.take = null; }
         else { ride.t = k.t; lift = takeLift(k); }
       }
       if (ride.lit && !(state.cig > 0) && !(ride.t >= 0 && ride.what === 'smoke')) {
@@ -5243,7 +5343,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
       if (!ride.lit && !other) { if (ride.shown) { ride.shown = false; meter.style.display = 'none'; puffs.forEach(p => { p.visible = false; }); } return null; }
       ride.shown = true;
       meter.style.display = 'block';
-      drawMeter(other ? ride.what : 'smoke');
+      drawMeter(other ? ride.what : going(active) ? active : 'smoke');
       if (ride.lit && at) { const it = { ...at, vel: at.vel ?? [bike.vx, bike.vz], big: (smokeKind(state).weed ? 1.5 : smokeKind(state).vape ? 1.8 : 1) * Math.min(2.2, 0.8 + 0.25 * dragSize), vape: !!smokeKind(state).vape, dir: at.dir ?? [Math.sin(bike.heading), Math.cos(bike.heading)] }; puffs.forEach((p, i) => smokeFrom(p, i, ride.clock, ride.clock - ride.puffAt, it)); }
       else puffs.forEach(p => { p.visible = false; });
       if (other) return { lift, left: state[SLOT[ride.what]], ...looksOf(ride.what) };

@@ -1380,6 +1380,20 @@ console.log('\nRiding moves on flat pavement:');
   const ends = (g, o, power = 1) => { const p = launch('disc', 0, 1.25, 0, 0, 0.12, power, g, o); fly(p, flat); return p.x; };
   const [hy, fl, an] = [0.3, 0, -0.3].map(bank => ends(DISCS.destroyer, { bank }));
   const fh = ends(DISCS.destroyer, { bank: 0.3, hand: -1 });
+  // Lining up round a tree (Finn, 2026-12-21): a backhand leaves the hand on your left and a forehand on your right (+x is left, facing
+  // +z), a putt from the middle. A trunk just off the line blocks one hand and not the other, a disc passes a trunk it clears by
+  // 10 cm, and the arm never reaches through one.
+  {
+    const { release, DISC_R } = await import('./src/throws.js');
+    const trunk = (tx, tz, r) => ({ ...flat, blocked: (x, z, up, y, body = 0.55) => { const d = Math.hypot(x - tx, z - tz); return d < r + body ? [1, 0, r + body - d] : null; } });
+    const hits = (w, hand, side = 0) => { const [x, z, up] = release(side, 0, 0, hand, false, w), p = launch('disc', x, up, z, 0, 0.12, 1, DISCS.aviar, { hand }); while (p.z < 10 && !p.hitTree && !step(p, 1 / 120, w)); return p.hitTree; };
+    const [bx, , bu] = release(0, 0, 0, 1, false, flat), [fx, , fu] = release(0, 0, 0, -1, false, flat), [px] = release(0, 0, 0, 1, true, flat);
+    expect(bx > 0.4 && fx < -0.4 && fu < bu && px === 0, 'backhand, forehand and putt do not leave the hand where they should');
+    const left = trunk(0.5, 6, 0.2);
+    expect(hits(left, 1) && !hits(left, -1) && !hits(left, 1, -0.6) && !hits(trunk(0.45 + 0.2 + DISC_R + 0.1, 6, 0.2), 1), 'changing hands or a step aside does not clear a trunk, or a disc hits one it clears');
+    const by = trunk(0.45, 0.2, 0.15);
+    expect(release(0, 0, 0, 1, false, by)[0] < 0.45 - 0.15 - DISC_R + 1e-6, 'the arm reaches through a trunk');
+  }
   const calm = ends(DISCS.leopard, {}), head = ends(DISCS.leopard, { wind: [0, -4] });
   const softD = ends(DISCS.destroyer, {}, 0.6), softL = ends(DISCS.leopard, {}, 0.6);
   console.log(`  Destroyer at full power finishes ${[hy, fl, an].map(x => `${Math.abs(x).toFixed(0)} m ${x >= 0 ? 'left' : 'right'}`).join(', ')} (hyzer, flat, anhyzer); forehand hyzer ${Math.abs(fh).toFixed(0)} m ${fh >= 0 ? 'left' : 'right'}; Leopard ${(-calm).toFixed(0)} m right in still air, ${(-head).toFixed(0)} m into a 4 m/s headwind; at 60% power Destroyer ${softD.toFixed(1)} m left, Leopard ${(-softL).toFixed(1)} m right`);
