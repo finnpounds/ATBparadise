@@ -109,6 +109,7 @@ import { openViews } from './viewpoints.js';
 import { LEGENDS, LEGEND, HANG_PAY, SET_PAY, layLegends, stage as legendStage, see as seeLegend, snap as snapLegend, toHang, hungOnes, hang as hangLegends } from './legends.js';
 import { createLegends, legendWall } from './legendMesh.js';
 import { lineClear, GOOD_FILL } from './lens.js';
+import { layFills, stopAt, stopOffer, useStop, treat } from './fills.js';
 import { createTrains } from './trains.js';
 import { createFog } from './fog.js';
 import { HUBS, WOODS, PARTY, partyOn, beat, createHangouts, beside } from './hangouts.js';
@@ -131,7 +132,8 @@ layClubs(HERDS);          // then the disc shop and the shooting club, clear of 
 venues.layGolf(golfKeep());   // and after them Four Winds' extra mini golf courses, on level ground clear of everything (venues.js)
 openViews(golfKeep());    // and each summit's best view is opened: the trees in its way thinned and a bench set facing it (viewpoints.js)
 layField(paintKeep(HERDS));   // and the paintball field, at its stored spot, clear of everything above (paintball.js)
-const LAIRS = layLegends(world, biomeAt, [...golfKeep(), ...HERDS.map(h => [h.x, h.z, 40]), ...(PAINT ? [[PAINT.x, PAINT.z, 40]] : [])]);   // and where the island's legendary animals live, last, on ground nothing else has (legends.js)
+const LAIRS = layLegends(world, biomeAt, [...golfKeep(), ...HERDS.map(h => [h.x, h.z, 40]), ...(PAINT ? [[PAINT.x, PAINT.z, 40]] : [])]);   // and where the island's legendary animals live, on ground nothing else has (legends.js)
+layFills();              // last, what fills Four Winds' empty stretches: humps, skinnies, two sprints, sights and stops (fills.js)
 
 await stage(0.72, 'Building the town');
 
@@ -2865,6 +2867,14 @@ function motelCard(m) {
     { label: `Just the shower · ${SHOWER_PRICE} cap`, note: muddy ? `You're ${state.dirt > 0.6 ? 'caked in mud' : state.dirt > 0.3 ? 'muddy' : 'a bit dusty'}: wash it off, kit and all` : "You're clean already", go: () => { if (!muddy) toast("You're clean already.", 3); else if (pay(SHOWER_PRICE)) { state.dirt = 0; save(); toast('Clean from top to toe.', 3); } } },
   ]);
 }
+// A stop by the trail (fills.js): something to eat or drink, help yourself, or a repair stand.
+const stopHere = (x = bike.x, z = bike.z) => { const s = stopAt(x, z); return s && stopOffer(state, s) ? s : null; };
+function useStopHere(s) {
+  const said = useStop(state, s);
+  if (!said) return;
+  if (s.fix) { bike.tune = tuneNow(); }
+  sound.pickup(); toast(said, 5); save();
+}
 function placeOnFoot(x, z) {
   const put = (name, say, go) => ({ name, say, place: true, go });
   const carried = (name, say, go) => put(name, say, () => { if (activities.bring()) go(); });   // the bike under you first, then off you go
@@ -2907,6 +2917,8 @@ function placeOnFoot(x, z) {
   if (bothy) return put(bothy.n, 'stays the night', () => activities.bothy(bothy));
   const inn = motelAt(x, z, 3);
   if (inn) return put(inn.name, 'takes a room or a shower', () => motelCard(inn));
+  const stop = stopHere(x, z);
+  if (stop) return put(stop.n, stopOffer(state, stop), () => useStopHere(stop));
   const canoe = boating.launchHere(x, z);
   if (canoe) return carried(`A canoe on ${canoe.name}`, 'takes it out', () => boating.takeCanoe(canoe));
   if (groupHere(x, z)) return put(gang.ride.name, `rides with ${gang.names}`, groupMenu);
@@ -3800,6 +3812,8 @@ function mapMarks(full) {
   for (const l of boating.racks()) if (full || Math.hypot(l.x - bike.x, l.z - bike.z) < 200) marks.push({ x: l.x, z: l.z, color: '#2f6b3a', icon: '🛶', kind: 'places', label: full && `Canoes: ${l.name}, free to take out` });
   for (const n of boating.fleet()) if (full ? true : Math.hypot(n.x - bike.x, n.z - bike.z) < 250) marks.push({ x: n.x, z: n.z, color: '#f2efe6', icon: '⛵', kind: 'places', label: full && `The ${n.S.name}, sailing ${n.S.body.name}: paddle up alongside to climb aboard` });
   for (const m of MOTELS) if (full || Math.hypot(m.x - bike.x, m.z - bike.z) < 250) marks.push({ x: m.x, z: m.z, color: '#0f766e', icon: '🛏️', kind: 'places', label: full && `${m.name}: a room till morning, ${m.price} caps; a shower, ${SHOWER_PRICE}` });
+  for (const s of world.SIGHTS) if ((s.gives || s.fix) && (full ? state.sights?.includes(s.n) : Math.hypot(s.x - bike.x, s.z - bike.z) < 200))   // on the full map once found
+    marks.push({ x: s.x, z: s.z, color: s.fix ? '#ea580c' : '#be185d', icon: s.fix ? '🔧' : s.gives in SNACKS ? '🧺' : '☕', kind: 'places', label: full && `${s.n}: ${s.fix ? 'mends a breakdown and lubes the chain, free' : `${treat(s).name}, help yourself`}` });
   if (world.POST) marks.push({ x: world.POST.x, z: world.POST.z, color: '#1d3f8f', icon: '📮', kind: 'places', label: full && `${world.POST.name}: mail your finds home, free` });
   for (const m of world.MAILBOXES) if (full || Math.hypot(m.x - bike.x, m.z - bike.z) < 160) marks.push({ x: m.x, z: m.z, color: '#1d3f8f', kind: 'places', label: full && `Mailbox: mail your finds home, ${MAIL_PRICE.box} cap` });
   if (messenger) marks.push({ x: messenger.x, z: messenger.z, color: '#22d3ee', kind: 'riders', label: full && `${MESSENGER.name}, the bike messenger` });
@@ -4342,6 +4356,8 @@ function offersHere() {
   if (bothy) add(bothy.n, () => activities.menu(bothy.n, [
     { label: 'Stay the night', note: `${bothy.say} A fire by the door; inside, a full night's sleep whatever the weather, no kit needed`, go: () => activities.bothy(bothy) },
   ]), { card: true });
+  const stop = v < 1.5 && stopHere();
+  if (stop) add(stopOffer(state, stop), () => useStopHere(stop), { note: stop.n, direct: true });
   if (inn) add(`${inn.name}: a room or a shower`, () => motelCard(inn), { card: true });
   if (canoe) add(`take a canoe out on ${canoe.name}`, () => boating.takeCanoe(canoe), { note: 'The bike goes across the thwarts' });
   if (lift >= 0) { const l = lifts[lift]; add(l.boat ? `take the ${l.name} to ${l.dest}` : `ride the ${l.name} up${l.top ? ` to ${l.top}` : ''}`, () => rideLift(lift), { direct: true }); }

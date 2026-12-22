@@ -4470,6 +4470,51 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   console.log(`Legends: ${here.map(l => `${l.name} (${l.what}) near ${l.near}`).join('; ')}`);
 }
 
+// What fills the empty stretches (fills.js, laid last of all as main.js does): every hump, table and drop ridden through on the physics the way
+// it is meant and back, off every sprint's timed stretch; skinnies ridden end to end; sights dry, clear and level; and the stops give and mend.
+{
+  const F = await import('./src/fills.js'), SN = await import('./src/snacks.js'), { createBike, stepBike } = await import('./src/physics.js'), mine = F.FILLS[MAP_ID];
+  const paths = world.PATHS.length, was = { jumps: world.JUMPS.length, sights: world.SIGHTS.length, segs: world.SEGMENTS.length }, timed = world.SEGMENTS.slice();
+  F.layFills();
+  if (mine) {
+    const run = (x, z, a, back, speed, past) => {
+      const fx = Math.sin(a), fz = Math.cos(a), b = createBike(x - fx * back, z - fz * back, a, world); b.vx = fx * speed; b.vz = fz * speed;
+      let crash = null, air = 0, most = 0;
+      for (let t = 0; t < 12 && (b.x - x) * fx + (b.z - z) * fz < past; t += 1 / 60) { stepBike(b, { pedal: Math.hypot(b.vx, b.vz) < speed ? 1 : 0, steer: 0 }, 1 / 60, world); air = b.grounded ? 0 : air + 1 / 60; most = Math.max(most, air); crash ||= b.crash; }
+      return { ok: (b.x - x) * fx + (b.z - z) * fz >= past && !crash, air: most };
+    };
+    let airs = 0;
+    for (const [x, z, a, len, , kind] of mine.jumps) {
+      const there = [5, 9].map(v => run(x, z, a, len / 2 + 2, v, len / 2 + 1)), back = run(x, z, a + Math.PI, len / 2 + 2, 5, len / 2 + 1);
+      expect(there.every(r => r.ok) && back.ok, `a filled ${kind} at ${x}, ${z} can't be ridden`);
+      if (there[1].air > 0.1) airs++;
+      expect(timed.every(s => s.pts.every((v, i) => i % 2 || Math.hypot(v - x, s.pts[i + 1] - z) > 8)), `a filled ${kind} at ${x}, ${z} is on a sprint`);
+    }
+    for (const s of mine.skinnies) {
+      const a = Math.atan2(s.b[0] - s.a[0], s.b[1] - s.a[1]), L = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]), mid = world.onSkinny((s.a[0] + s.b[0]) / 2, (s.a[1] + s.b[1]) / 2);
+      expect(mid && mid.y > world.height((s.a[0] + s.b[0]) / 2, (s.a[1] + s.b[1]) / 2, false) + 0.1 && run(...s.a, a, 3, 4, L + 1).ok, `the skinny at ${s.a} can't be ridden`);
+    }
+    for (const s of world.SEGMENTS.slice(was.segs)) expect(s.par > 15 && s.length > 200 && s.pts.length > 100 && !world.blocked(s.pts[0], s.pts[1]), `${s.name} is no good`);
+    let tilt = 0;
+    for (const s of mine.sights) {
+      const y = world.height(s.x, s.z), lean = Math.max(...[0, 1, 2, 3, 4, 5].map(i => Math.abs(world.height(s.x + Math.sin(i) * 1.1, s.z + Math.cos(i) * 1.1) - y))) / 1.1, [d, p] = world.nearestPath(s.x, s.z);
+      tilt = Math.max(tilt, lean);
+      expect(world.surfaceAt(s.x, s.z) !== 'water' && !world.blocked(s.x, s.z) && d - p.half > 1.2 && d < 25 && lean < 0.3, `${s.n} is in the way, wet or on a slope (${lean.toFixed(2)})`);
+    }
+    const { PAINT, HX, HZ } = await import('./src/paintball.js'), field = (x, z) => PAINT && Math.hypot(x - PAINT.x, z - PAINT.z) < Math.hypot(HX, HZ) + 5;
+    expect(![...mine.sights.map(s => [s.x, s.z]), ...mine.jumps, ...mine.skinnies.map(s => s.a), ...mine.berms.map(b => b.slice(2))].some(([x, z]) => field(x, z)), 'something that fills a stretch is on the paintball field');
+    expect(new Set(world.SIGHTS.map(s => s.n)).size === world.SIGHTS.length, 'a filled sight has a name already taken');
+    // The stops: one each a restock, back after the next; the stands mend a breakdown and lube the chain, and say nothing when there is nothing to do.
+    const st = { odo: 100, lubed: 0, trouble: { kind: 'flat', where: 'rear' }, true: 1 }, stops = mine.sights.filter(s => s.gives), stands = mine.sights.filter(s => s.fix);
+    SN.pantry(st);
+    const once = stops.map(s => !!F.useStop(st, s) && !F.useStop(st, s)); st.odo += 4000;
+    expect(once.every(Boolean) && stops.every(s => F.treat(s) && F.stopOffer(st, s) && F.stopAt(s.x + 2, s.z) === s), 'a help-yourself stop gives twice, or never again');
+    expect(!!F.useStop(st, stands[0]) && !st.trouble && st.lubed > 0 && !F.stopOffer(st, stands[0]), "a repair stand doesn't mend the bike");
+    expect(!SN.STORE.some(o => /^(snack\.(peach|cheese|oysters|popsicle)|coffee\.hotcan)$/.test(o.key)), 'the corner store sells what only the stands have');
+    console.log(`\nFills: ${mine.jumps.length} humps, tables and drops (${airs} give air at 32 km/h), ${mine.berms.length} berm, ${mine.skinnies.length} skinnies, ${mine.sprints.length} sprints, ${mine.sights.length} sights, ${stops.length + stands.length} of them stops; steepest ground under one ${(tilt * 100).toFixed(0)}%`);
+  } else expect(world.JUMPS.length === was.jumps && world.SIGHTS.length === was.sights && world.SEGMENTS.length === was.segs && world.PATHS.length === paths, 'fills on a map that has none');
+}
+
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map: the Fells here, then each other map in a fresh process.
 let failed = fail.length > 0;
