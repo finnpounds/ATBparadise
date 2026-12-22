@@ -4439,6 +4439,37 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   }
 }
 
+// The legends (legends.js), laid last of all as the game does: every island has one at least, each on dry, clear, fairly level ground near
+// a trail and apart from the others, the same on every load, moving nothing. Then one is seen, photographed (too small in the picture is
+// refused) and hung once; the set pays its lump; the trophies follow.
+{
+  const { PAINT } = await import('./src/paintball.js');
+  const L = await import('./src/legends.js'), { biomeAt } = await import('./src/biomes.js'), { findHerds, herdsKeepOff } = await import('./src/herds.js'), { golfKeep } = await import('./src/golfkeep.js');
+  const { RIDER } = await import('./src/saves.js'), { caption, GOOD_FILL } = await import('./src/lens.js'), venues = await import('./src/venues.js'), { CAMPSITES } = await import('./src/camp.js');
+  const keep = [...golfKeep(), ...findHerds(world, biomeAt, herdsKeepOff(venues, CAMPSITES)).map(h => [h.x, h.z, 40]), ...(PAINT ? [[PAINT.x, PAINT.z, 40]] : [])];
+  const count = () => [world.TREES, world.ROCKS, world.STASHES, world.PLANTS].map(q => q.length).join(), had = count(), here = L.layLegends(world, biomeAt, keep);
+  expect(L.HERE.length > 0, `no legendary animal lives on ${MAPS[MAP_ID].name}: add one to LEGENDS (legends.js)`);
+  expect(here.length === L.HERE.length, `${L.HERE.length - here.length} of the legends found nowhere to live`);
+  expect(count() === had && JSON.stringify(L.layLegends(world, biomeAt, keep)) === JSON.stringify(here), 'the legends moved something, or live somewhere else each time');
+  for (const l of here) {
+    const at = `${l.name} at ${Math.round(l.x)}, ${Math.round(l.z)}`, y = world.height(l.x, l.z), [d, p] = world.nearestPath(l.x, l.z);
+    expect(!['water', 'ice', 'road'].includes(world.surfaceAt(l.x, l.z)) && !world.blocked(l.x, l.z, 0), `${at} is in water, on a road or in the way of something`);
+    expect(d - p.half > 3 && d - p.half < 36, `${at} is ${(d - p.half).toFixed(0)} m off a trail`);
+    expect([[2, 0], [-2, 0], [0, 2], [0, -2]].every(([i, j]) => Math.abs(world.height(l.x + i, l.z + j) - y) < 0.9), `${at} is on a slope`);
+    expect(!here.some(o => o !== l && Math.hypot(o.x - l.x, o.z - l.z) < 30), `${at} stands on another`);
+  }
+  const s = {}, id = L.LEGENDS[0].id, pic = fill => [{ kind: 'legend', id, name: L.LEGENDS[0].name, fill, dist: 9 }], shut = L.LEGEND_TROPHIES.filter(t => t.test({}, s)).length;
+  const once = L.see(s, id) && !L.see(s, id), far = L.snap(s, pic(GOOD_FILL / 2), 'T', '1', GOOD_FILL).length, got = L.snap(s, pic(GOOD_FILL * 2), 'T', '2', GOOD_FILL).length, again = L.snap(s, pic(GOOD_FILL * 2), 'U', '3', GOOD_FILL).length;
+  expect(once && !far && got === 1 && !again && s.legends[id].photo === '3', 'a legend is seen once, photographed close, and its latest picture kept');
+  const one = L.hang(s), none = L.hang(s);
+  expect(one.pay === L.HANG_PAY && one.list.length === 1 && none.pay === 0 && L.stage(s, id) === 'hung', 'a legend is hung once and paid once');
+  expect(!shut && L.LEGEND_TROPHIES.filter(t => t.test({}, s)).length === 2, 'the first legend hung should win its own trophy and the first of the set\'s');
+  for (const l of L.LEGENDS) L.snap(s, [{ kind: 'legend', id: l.id, name: l.name, fill: 1 }], 'T', l.id, GOOD_FILL);
+  expect(L.hang(s).pay === (L.LEGENDS.length - 1) * L.HANG_PAY + L.SET_PAY && L.LEGEND_TROPHIES.every(t => t.test({}, s)), 'every legend hung should pay the set and win every trophy');
+  expect(RIDER.includes('legends') && caption(pic(0.5)).startsWith(L.LEGENDS[0].name) && new Set(L.LEGENDS.map(l => l.id)).size === L.LEGENDS.length, 'the legends belong in the rider\'s save, and a picture of one says its name');
+  console.log(`Legends: ${here.map(l => `${l.name} (${l.what}) near ${l.near}`).join('; ')}`);
+}
+
 // What fills the empty stretches (fills.js, laid last of all as main.js does): every hump, table and drop ridden through on the physics the way
 // it is meant and back, off every sprint's timed stretch; skinnies ridden end to end; sights dry, clear and level; and the stops give and mend.
 {

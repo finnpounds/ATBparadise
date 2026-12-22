@@ -46,6 +46,8 @@ import { TOOLS, JOBS, tally, buyTool } from './trailwork.js';
 import { COURSES, TABLES } from './venues.js';
 import { BACKROOMS } from './localbook.js';
 import { pages as passportPages, total as passportTotal, actsHere, LOCAL_ACTS } from './locals.js';
+import { LEGENDS, HERE as LEGENDS_HERE, stage as legendStage, hungOnes } from './legends.js';
+import { legendRoom } from './legendMesh.js';
 import { SHELTERS, BAG, CHAIRS, CAMPSITES, camp, kitSize, kitRoom } from './camp.js';
 import { WIDE_SHOPS, shelf, backRoom, backOf, groupsets, rack, RACKS, lightRack, brakeRack, KINDS, BENTS, bentOf, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, DECAL_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, BRAZE_PRICE, POSTS_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS,
   BEER_PRICE, BEERS_IN, SMOKES_PRICE, SMOKES_IN, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, drink, smoke } from './economy.js';
@@ -207,8 +209,10 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     stand.scale.z = -1;                         // its post on the far side from the drive side, where the work is
     room.traverse(o => { if (o.isMesh && o !== stand) { o.updateMatrix(); o.matrixAutoUpdate = false; } });
   }
+  const legendsUp = legendRoom(room, state);   // the photographs of legends you've hung (legends.js)
   function setHome(on) {
     home = on;
+    if (on) legendsUp();
     ui.classList.toggle('home', on);
     room.visible = on;
     floor.visible = !on;
@@ -421,6 +425,13 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         const T = passportTotal(state);
         return head(`Passport · ${T.got}/${T.of} stamps`) + li('Talk to the locals on every island', `Each has three things to send you to, then a stamp. Do ${LOCAL_ACTS} different things on an island for its own stamp (${Math.min(LOCAL_ACTS, actsHere(state).length)} here so far). The pause menu opens the passport itself.`, null)
           + passportPages(state).map(p => li(`${p.name} · ${p.got}/${p.stamps.length}`, p.stamps.map(q => (q.at ? '✓ ' : '') + q.name).join(' · '), p.full || null)).join('');
+      })()
+      + (() => {                              // the legends (legends.js): the ones met anywhere, and what's said of this island's others
+        const met = LEGENDS.filter(l => legendStage(state, l.id)), SAY = { seen: 'Seen: now get a photograph, off the bike with the camera', shot: 'Photographed: hang it at your garage', hung: 'Hung at home, in a gold frame' };
+        return head(`Legends · ${hungOnes(state).length}/${LEGENDS.length} hung at home`)
+          + met.map(l => li(l.name, `${l.what[0].toUpperCase() + l.what.slice(1)} · ${SAY[legendStage(state, l.id)]}`, legendStage(state, l.id) === 'hung' || null)).join('')
+          + LEGENDS_HERE.filter(l => !legendStage(state, l.id)).map(l => li('A rumour', l.rumour, null)).join('')
+          + (met.length < LEGENDS.length ? li('Every island has its own', 'An animal with an aura you can see from a long way off. Photograph it, and hang the picture at home.', null) : '');
       })()
       + head(`Challenges · ${(state.challenges ?? []).length}/${CHALLENGES.length}`)
       + CHALLENGES.map(c => li(c.name, `${c.pay} caps`, (state.challenges ?? []).includes(c.id))).join('')

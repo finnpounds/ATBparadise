@@ -28,7 +28,7 @@ export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'setting
   'pass',   // the rail pass off the starting island (isles.js)
   'load', 'pack',   // what rides on the bike and where it is packed (packing.js)
   'pantry', 'now', 'can', 'cig', 'bite', 'cup', 'high', 'fed',
-  'mates',
+  'mates', 'legends',
   'club',   // best rounds at the shooting clubs (clubgames.js)
   'week', 'ribbons', 'swaps', 'digs',   // weekend.js: which weekend it is, bike show ribbons, parts swapped, crew digs
   'page', 'daybook',   // daybook.js: today's page as it is gathered, and the pages of days gone
