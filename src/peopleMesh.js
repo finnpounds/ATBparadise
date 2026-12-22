@@ -1,0 +1,364 @@
+// Looks only: everyone who stands about (riders off their bikes, the locals, people who want a bike, anglers, shopkeepers, friends
+// off theirs), drawn and moved. Finn, 2026-12-22: "interacting with other people in the world is getting pretty good ... making that
+// just like really good with like solid animations". They are dressed as the riders are (riderMesh.js dressRider) and drawn as one
+// skinned mesh each: one draw call, 21 bones, every piece stiff on its bone, the bones set by hand (solve) and not by three's own
+// walk over a skeleton. One material and one small picture of all the cloth prints serve everybody.
+//
+//   const me = person(who)        who: { kit, look } (apparel.js), or five colours [shirt, legs, skin, hair, cap] (dressed from a few plain clothes)
+//   live(me, dt, want)            each frame: where they are and what they do; everything eases, so nothing snaps
+//   act(me, 'wave')               a gesture, once: wave, nod, laugh, shrug, cheer, offer (held out till letGo), give, take
+//
+// want: { x, y, z, face, look, sesh, lift, talk, beat, dance, squat, rest, off }: face the way they'd stand, look what they watch ([x, y, z] in the
+// world, or null to look about), sesh what they have going (sesh.js), beat the music's beat (counting up) and dance which way they
+// dance, squat 0 to 1 down by a broken bike, rest how the arms hang (REST), off getting off a bike ({ x, z, heading, t } 0 to 1).
+import * as THREE from 'three';
+import { dressRider, handItems, wear, burnDown, smokeLook } from './riderMesh.js';
+import { riderScale } from './apparel.js';
+import { gait } from './footwork.js';
+import { BEERS, SMOKES, SNACKS, HOUSE_BEER, bottleGlass } from './snacks.js';
+
+const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+const ease = (dt, rate) => 1 - Math.exp(-dt * rate), smooth = t => t * t * (3 - 2 * t);
+// The figure's measures at 178 cm, as you are on foot (activities.js poseMe).
+const HIP = 0.94, SHOULDER = HIP + 0.48, UPPER = 0.31, FORE = 0.34, THIGH = 0.44, SHIN = 0.47, NECK = SHOULDER + 0.03;
+// The bones. Limbs come in pairs, the right (-x) first.
+const HIPS = 0, CHEST = 1, HEAD = 2, LIMB = 3, PER = 9, THIGH_B = 0, SHIN_B = 1, FOOT_B = 2, UPPER_B = 3, FORE_B = 4, HAND_B = 5, NEAR_B = 6, FAR_B = 7, THUMB_B = 8, BONES = LIMB + 2 * PER;
+
+// ---- One material, one picture: white in the first cell, then each print as it is first worn ----
+const CELL = 64, COLS = 128, ROWS = 8;
+let sheet = null;
+const cells = new Map();
+function cloth() {
+  if (sheet) return sheet;
+  const canvas = document.createElement('canvas');
+  canvas.width = COLS; canvas.height = CELL * ROWS;
+  const g = canvas.getContext('2d');
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, COLS, CELL);
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace; map.generateMipmaps = false; map.minFilter = THREE.LinearFilter;
+  return (sheet = { g, map, mat: new THREE.MeshLambertMaterial({ vertexColors: true, map }) });
+}
+function cellOf(m) {
+  if (!m.map) return 0;
+  const { g, map } = cloth(), pic = m.map.image, key = pic;
+  if (!cells.has(key)) {
+    const n = cells.size + 1;
+    if (n >= ROWS) return 0;                                  // more prints than room: plain cloth
+    cells.set(key, n);
+    for (let i = 0, w = COLS / m.map.repeat.x; i < m.map.repeat.x; i++) g.drawImage(pic, i * w, n * CELL, w, CELL);
+    map.needsUpdate = true;
+  }
+  return cells.get(key);
+}
+
+// ---- Building one ----
+// Someone given as five colours: a plain outfit of the right cut, in those colours. The same colours always dress the same.
+function outfit([shirt, legs, skin, hair, cap]) {
+  const n = Math.abs((shirt * 31 + legs * 17 + (hair || 0) * 7) % 9973), pick = (list, k) => list[Math.floor(n / k) % list.length];
+  return {
+    kit: { head: cap == null ? 'none' : pick(['cap-green', 'five-panel', 'cap-flipped', 'beanie'], 1), top: pick(['tee-rust', 'thermal', 'pocket-tee-navy', 'tee-sky'], 3), bottoms: pick(['jeans-rolled', 'carhartt-shorts', 'work-pants', 'g-shorts'], 5),
+      socks: pick(['crew-white', 'crew-black', 'darn-tough'], 2), shoes: pick(['boots', 'vans-old-skool', 'work-boots', 'chucks-black'], 7) },
+    look: { skin: 2, hair: pick(['short', 'shaggy', 'long', 'curly', 'ponytail', 'bun'], 11), hairColor: 'brown', beard: pick(['none', 'none', 'none', 'stubble', 'none', 'full'], 13), height: 168 + n % 17 },
+    paint: { shirt, legs, skin, hair, cap },
+  };
+}
+const M4 = new THREE.Matrix4(), N3 = new THREE.Matrix3();
+// extra(add): pieces of their own (a shopkeeper's apron and tyre): add(mesh, bone), in the standing figure's own metres.
+export function person(who, { extra = null, rest = null } = {}) {
+  const w = Array.isArray(who) ? outfit(who) : who, k = riderScale(w.look?.height), rig = new THREE.Group();
+  const r = dressRider(rig, { hip: [0, HIP * k, 0], shoulder: [0.19 * k, SHOULDER * k, 0] }, { kit: w.kit, look: w.look, fingers: true }, null, k);
+  const [, , botM, botTrim] = r.dyed, neckM = r.hide[0], p = w.paint;
+  if (p) {
+    const skin = neckM.material, brown = 0x6b4226;
+    r.dyed[0].color.setHex(p.shirt); r.dyed[1].color.setHex(p.shirt).multiplyScalar(0.8); botM.color.setHex(p.legs); botTrim.color.setHex(p.legs).lerp(new THREE.Color(0xffffff), 0.25);
+    r.face.traverse(o => { if (o.material?.color.getHex() === brown) o.material.color.setHex(p.hair ?? brown); });
+    skin.color.setHex(p.skin);
+    if (p.cap != null) r.face.traverse(o => { if (r.dyed.includes(o.material)) o.material.color.setHex(p.cap); });
+  }
+  const parts = [], take = (mesh, bone, m, mirror = false) => parts.push({ mesh, bone, m, mirror });
+  // The body: what the hips carry, the chest, and the head from the neck up, each in its bone's own frame.
+  rig.updateMatrixWorld(true);
+  const at = { [HIPS]: V(0, HIP * k, 0), [CHEST]: V(0, HIP * k, 0), [HEAD]: V(0, NECK * k, 0) };
+  const under = (mesh, bone, m = mesh.matrixWorld) => take(mesh, bone, new THREE.Matrix4().makeTranslation(-at[bone].x, -at[bone].y, -at[bone].z).multiply(m));
+  r.body.traverse(o => {
+    if (!o.isMesh) return;
+    let head = false;
+    for (let q = o; q && q !== r.body; q = q.parent) if (r.hide.includes(q)) head = true;
+    under(o, head ? HEAD : o.material === botM || o.material === botTrim ? HIPS : CHEST);
+  });
+  extra?.((mesh, bone) => { mesh.updateMatrix(); under(mesh, bone, mesh.matrix); });
+  // The limbs: each piece along its bone (+y from the joint nearer the body).
+  const along = (mesh, bone, len, t0, t1) => { const s = mesh.scale; take(mesh, bone, new THREE.Matrix4().compose(V(0, (t0 + t1) / 2 * len, 0), new THREE.Quaternion(), V(s.x, Math.max(1e-4, (t1 - t0) * len), s.z))); };
+  r.limbs.forEach((L, i) => {
+    const b = LIMB + i * PER;
+    for (const m of L.thigh) along(m, b + THIGH_B, THIGH * k, ...m.userData.t);
+    for (const m of L.shin) along(m, b + SHIN_B, SHIN * k, ...m.userData.t);
+    for (const m of L.arm) { const [a, z] = m.userData.t, up = z <= 0.5 + 1e-9; if (up) along(m, b + UPPER_B, UPPER * k, a * 2, z * 2); else along(m, b + FORE_B, FORE * k, a * 2 - 1, z * 2 - 1); }
+    take(L.knee, b + SHIN_B, new THREE.Matrix4().makeScale(...L.knee.scale)); take(L.elbow, b + FORE_B, new THREE.Matrix4().makeScale(...L.elbow.scale));
+    L.shoe.position.set(0, 0, 0); L.shoe.updateMatrixWorld(true);
+    L.shoe.traverse(o => { if (o.isMesh) take(o, b + FOOT_B, o.matrixWorld.clone()); });
+    // The hand: the palm and its fingers, the left one the right one's mirror.
+    const F = L.fist, hands = [[F, HAND_B], [F.userData.near, NEAR_B], [F.userData.far, FAR_B], [F.userData.thumb, THUMB_B]];
+    for (const [g, bone] of hands) for (const o of g.children) if (o.isMesh) take(o, b + bone, new THREE.Matrix4(), i === 1);
+  });
+  // All of it into one mesh.
+  let nv = 0, ni = 0;
+  for (const { mesh: { geometry: G } } of parts) { nv += G.attributes.position.count; ni += G.index ? G.index.count : G.attributes.position.count; }
+  const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), bone = new Uint8Array(nv * 4), weight = new Uint8Array(nv * 4), index = new Uint16Array(ni), q = V(0, 0, 0);
+  let v0 = 0, i0 = 0;
+  for (const { mesh, bone: b, m, mirror } of parts) {
+    const G = mesh.geometry, P = G.attributes.position, N = G.attributes.normal, U = G.attributes.uv, c = mesh.material.color, cell = cellOf(mesh.material), n = P.count, x = mirror ? -1 : 1;
+    N3.getNormalMatrix(m);
+    for (let j = 0; j < n; j++) {
+      const v = v0 + j;
+      q.fromBufferAttribute(P, j).applyMatrix4(m); pos[v * 3] = q.x * x; pos[v * 3 + 1] = q.y; pos[v * 3 + 2] = q.z;
+      q.fromBufferAttribute(N, j).applyMatrix3(N3).normalize(); nor[v * 3] = q.x * x; nor[v * 3 + 1] = q.y; nor[v * 3 + 2] = q.z;
+      col[v * 3] = c.r; col[v * 3 + 1] = c.g; col[v * 3 + 2] = c.b;
+      const a = cell && U ? 0.01 + 0.98 * clamp(U.getX(j), 0, 1) : 0.5, d = cell && U ? 0.02 + 0.96 * clamp(U.getY(j), 0, 1) : 0.5;
+      uv[v * 2] = a; uv[v * 2 + 1] = 1 - (cell + 1 - d) / ROWS;
+      bone[v * 4] = b; weight[v * 4] = 255;
+    }
+    const I = G.index, count = I ? I.count : n, turn = (m.determinant() < 0) !== mirror;
+    for (let j = 0; j < count; j++) { const e = j % 3, s = turn && e ? j + (e === 1 ? 1 : -1) : j; index[i0 + j] = v0 + (I ? I.getX(s) : s); }
+    v0 += n; i0 += count;
+    G.dispose();
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  geo.setAttribute('skinIndex', new THREE.BufferAttribute(bone, 4)); geo.setAttribute('skinWeight', new THREE.BufferAttribute(weight, 4, true));
+  geo.setIndex(new THREE.BufferAttribute(index, 1));
+  const me = new THREE.SkinnedMesh(geo, cloth().mat), skeleton = new THREE.Skeleton(Array.from({ length: BONES }, () => new THREE.Bone()), Array.from({ length: BONES }, () => new THREE.Matrix4()));
+  skeleton.update = () => {};                                  // solve() writes the bones' matrices, in the figure's own space
+  skeleton.computeBoneTexture();
+  me.bindMode = 'detached';
+  me.bind(skeleton, new THREE.Matrix4());
+  me.boundingSphere = new THREE.Sphere(V(0, 0.9 * k, 0), 1.35 * k);     // or three works it out from every corner, every bone
+  me.castShadow = true;
+  geo.addEventListener('dispose', () => skeleton.dispose());
+  // What the right hand holds.
+  const hand = new THREE.Group(), { cig, held } = handItems();
+  hand.add(cig, held); me.add(hand);
+  const seed = Math.random() * 100;
+  me.userData.hand = { hand, cig, held, shown: null };
+  me.userData.life = { k, seed, t: seed, mouth: r.mouth.clone().sub(at[HEAD]), placed: false, x: 0, y: 0, z: 0, yaw: 0, step: 0, speed: 0, go: 0, turning: 0, lookYaw: 0, lookUp: 0, glance: 0, glanceT: 0, weight: seed % 1 < 0.5 ? 0.8 : -0.8, weightTo: 0.8, weightT: 3 + seed % 5,
+    rest: rest ?? Math.floor(seed) % 4, restT: 8 + seed % 20, talk: 0, beatT: 0, side: 1, squat: 0, dance: 0, gest: null, hands: [null, null], curl: [0.4, 0.4], pull: 0, offered: null, mouthAt: V(0, 0, 0) };
+  solve(me, 0, {});
+  return me;
+}
+
+// ---- What they do ----
+const LASTS = { wave: 1.7, nod: 1.1, laugh: 1.5, shrug: 1.3, cheer: 1.5, offer: 11, give: 0.9, take: 1 };
+// A gesture, once. to: [x, y, z] in the world, who it is held out to (offer, take). One already going of the same kind goes on.
+export function act(me, name, to = null, lasts = LASTS[name]) {
+  const S = me?.userData.life;
+  if (!S || (S.gest?.name === name && S.gest.t < S.gest.lasts * 0.8)) return;
+  S.gest = { name, to, t: 0, lasts };
+}
+export const doing = me => me?.userData.life?.gest?.name ?? null;
+// An offer over with (taken, or not): the hand goes back.
+export const letGo = me => { const S = me?.userData.life; if (S?.gest?.name === 'offer') S.gest.lasts = Math.min(S.gest.lasts, S.gest.t + 0.25); };
+
+export function live(me, dt, want) {
+  const S = me.userData.life, h = 1 / Math.max(1e-3, dt);
+  let { x, y, z } = want;
+  if (want.off && want.off.t < 1) {                           // swinging off a bike, or onto it: from astride it to a step to its left
+    const o = want.off, side = 0.5 * smooth(o.t);
+    x = o.x + Math.cos(o.heading) * side; z = o.z - Math.sin(o.heading) * side;
+  }
+  const dx = x - S.x, dz = z - S.z, d = Math.hypot(dx, dz);
+  if (!S.placed || d > 3) { S.placed = true; S.x = x; S.y = y; S.z = z; S.yaw = want.face; S.speed = 0; }
+  else {
+    const e = want.loose ? ease(dt, 10) : 1;                  // a friend's place comes ten times a second: eased between
+    S.x += dx * e; S.z += dz * e; S.y += (y - S.y) * ease(dt, 14);
+    S.speed += (Math.min(7, d * e * h) - S.speed) * ease(dt, 10);
+  }
+  // Turning: toward where they'd face, no faster than a person turns, the feet stepping round under them.
+  const off = wrap(want.face - S.yaw), rate = clamp(off * 5, -4.2, 4.2), by = Math.abs(rate * dt) > Math.abs(off) ? off : rate * dt;
+  S.yaw += by;
+  S.turning += (Math.min(1, Math.abs(by * h) / 1.6) - S.turning) * ease(dt, 8);
+  S.go += (clamp(S.speed / 1.1, 0, 1) - S.go) * ease(dt, 9);
+  const G = gait(S.speed);
+  S.step += (S.speed / G.stride * Math.PI + Math.abs(by * h) * 1.9) * dt;
+  // Where the head looks: at what they watch, as far round as a neck goes (the body follows, above); with nothing to watch, here and there.
+  S.t += dt;
+  let ly = 0, lp = 0;
+  if (want.look) {
+    const a = want.look[0] - S.x, b = want.look[2] - S.z, far = Math.hypot(a, b);
+    ly = wrap(Math.atan2(a, b) - S.yaw);
+    if (Math.abs(ly) > 2.3) ly = 0;                            // behind them
+    ly = clamp(ly, -1.15, 1.15); lp = clamp(Math.atan2(want.look[1] - S.y - 1.6 * S.k, Math.max(0.6, far)), -0.7, 0.5);
+  } else {
+    if ((S.glanceT -= dt) < 0) { S.glanceT = 1.5 + Math.random() * 4; S.glance = Math.random() < 0.4 ? 0 : (Math.random() - 0.5) * 1.3; S.glanceUp = (Math.random() - 0.6) * 0.25; }
+    ly = S.glance * (1 - S.go); lp = S.glanceUp ?? 0;
+  }
+  S.lookYaw += (ly - S.lookYaw) * ease(dt, 6); S.lookUp += (lp - S.lookUp) * ease(dt, 6);
+  // The weight on one leg, then the other; now and then another way to stand.
+  if ((S.weightT -= dt) < 0) { S.weightT = 5 + Math.random() * 9; S.weightTo = -Math.sign(S.weightTo) * (0.5 + Math.random() * 0.5); }
+  S.weight += (S.weightTo - S.weight) * ease(dt, 2.2);
+  if (want.rest != null) S.rest = want.rest;
+  else if ((S.restT -= dt) < 0) { S.restT = 14 + Math.random() * 25; S.rest = Math.floor(Math.random() * 4); }
+  // Talking: the hands go in bursts.
+  S.talk += ((want.talk ? 1 : 0) - S.talk) * ease(dt, 6);
+  if (want.talk && (S.beatT -= dt) < 0) { S.beatT = 0.7 + Math.random() * 1.1; S.side = Math.random() < 0.3 ? 0 : Math.random() < 0.5 ? 1 : 2; }   // neither, the left, both
+  S.squat += ((want.squat ?? 0) - S.squat) * ease(dt, 4);
+  S.dance += ((want.beat != null ? 1 : 0) - S.dance) * ease(dt, 5);
+  if (S.gest && (S.gest.t += dt) > S.gest.lasts) S.gest = null;
+  me.position.set(S.x, S.y, S.z); me.rotation.set(0, S.yaw, 0);
+  solve(me, dt, want);
+}
+
+// ---- Posing: every bone's matrix, in the figure's own space (+z ahead, +x the left) ----
+const mats = Array.from({ length: BONES }, () => new THREE.Matrix4()), E = new THREE.Euler(0, 0, 0, 'YXZ'), Q = new THREE.Quaternion();
+const a1 = V(0, 0, 0), a2 = V(0, 0, 0), a3 = V(0, 0, 0), a4 = V(0, 0, 0), dir = V(0, 0, 0), mid = V(0, 0, 0), T = V(0, 0, 0), hx = V(0, 0, 0), hy = V(0, 0, 0), hz = V(0, 0, 0), lips = V(0, 0, 0), ONE = V(1, 1, 1);
+const set = (i, x, y, z, rx, ry, rz) => mats[i].compose(a4.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), ONE);
+const segment = (i, from, to) => mats[i].compose(from, Q.setFromUnitVectors(UP, dir.copy(to).sub(from).normalize()), ONE);
+// The joint of a limb of bones l1, l2 from a to b, bent toward t (as riderMesh.js joint, with nothing made); b comes in if out of reach.
+function bend(a, b, l1, l2, tx, ty, tz) {
+  dir.copy(b).sub(a);
+  let d = Math.max(1e-4, dir.length()); dir.divideScalar(d);
+  const most = (l1 + l2) * 0.998;
+  if (d > most) { d = most; b.copy(a).addScaledVector(dir, d); }
+  const at = clamp((l1 * l1 + d * d - l2 * l2) / (2 * d), -l1, l1), out = Math.sqrt(Math.max(0, l1 * l1 - at * at));
+  a3.set(tx, ty, tz); a3.addScaledVector(dir, -a3.dot(dir));
+  if (a3.lengthSq() < 1e-8) a3.set(0, 0, 1);
+  return mid.copy(a).addScaledVector(dir, at).addScaledVector(a3.normalize(), out);
+}
+function solve(me, dt, want) {
+  const S = me.userData.life, rig = me.userData.hand, k = S.k, t = S.t, G = gait(S.speed), go = S.go, D = S.dance, sq = S.squat, still = (1 - go) * (1 - D) * (1 - sq);
+  const gest = S.gest, g = gest?.name, gt = gest ? gest.t : 0, on = gest ? smooth(clamp(Math.min(gt / 0.3, (gest.lasts - gt) / 0.35), 0, 1)) : 0;
+  const o = want.off && want.off.t < 1 ? want.off.t : 1, hold = want.sesh?.hold ?? null, lift = want.lift ?? 0;
+  const beat = want.beat ?? 0, pb = Math.PI * beat, way = want.dance ?? 0;
+  // Hips: over the leg that bears the weight, bobbing with the stride, down to squat, going with the music.
+  const w = S.weight * still, laugh = g === 'laugh' ? on : 0, breath = Math.sin(t * 1.55), shuffle = S.turning * (1 - go) * (1 - D);
+  const hy0 = HIP * k + 0.024 * still - 0.012 * Math.abs(w) - G.bob * go * Math.abs(Math.sin(S.step)) - 0.02 * go - D * (0.03 + 0.06 * Math.abs(Math.sin(pb))) - 0.44 * k * sq - (o < 1 ? 0.02 : 0);
+  const hX = 0.035 * w * k + D * 0.045 * Math.sin(pb), hipYaw = D * 0.22 * Math.sin(pb / 2) + 0.05 * w, hipRoll = 0.055 * w - D * 0.06 * Math.sin(pb);
+  set(HIPS, hX, hy0, -0.12 * sq * k, 0.1 * sq, hipYaw + 0.5 * G.twist * Math.sin(S.step) * go, hipRoll);
+  // Chest: on the hips, level again over them; breathing, leaning into a walk, turned a little to what they look at.
+  const lookY = S.lookYaw, lean = G.lean * go + 0.012 * breath - 0.02 * still + 0.42 * sq + D * 0.05 * Math.cos(pb * 2) - 0.1 * laugh + 0.05 * laugh * Math.sin(gt * 26) + (g === 'offer' || g === 'give' || g === 'take' ? 0.09 * on : 0) + 0.03 * S.talk * Math.sin(t * 2.3);
+  const chestYaw = 0.25 * lookY - G.twist * Math.sin(S.step) * go - hipYaw * 0.6 * D + 0.04 * S.talk * Math.sin(t * 1.7);
+  set(CHEST, hX, hy0, -0.12 * sq * k, lean, chestYaw, -0.7 * hipRoll);
+  // Head: the rest of the look, and what it says: a nod, a tilt.
+  const nod = (g === 'nod' ? 0.22 * on * Math.sin(gt * 11) : 0) + S.talk * (0.045 * Math.sin(t * 6.1) + 0.04 * Math.sin(t * 3.7)) + D * 0.12 * Math.sin(pb * 2) * (way % 2 ? 1 : 0.5);
+  const tilt = 0.08 * Math.sin(t * 0.43 + S.seed) * still + (g === 'shrug' || g === 'wave' ? 0.16 * on : 0) + S.talk * 0.05 * Math.sin(t * 1.9);
+  a1.set(0, (NECK - HIP) * k, 0).applyMatrix4(mats[CHEST]);
+  set(HEAD, a1.x, a1.y, a1.z, -S.lookUp + 0.2 * lean + nod - 0.25 * laugh - 0.12 * lift, 0.95 * lookY, tilt);
+  lips.copy(S.mouth).applyMatrix4(mats[HEAD]);
+  S.mouthAt.copy(lips);
+
+  for (let i = 0; i < 2; i++) {
+    const s = i ? 1 : -1, b = LIMB + i * PER;
+    // ---- The leg: a stride, a step on the spot turning, the free leg eased out, a squat, a step to the music, a leg over the bike.
+    const p = S.step + (i ? Math.PI : 0), up = Math.max(0, Math.cos(p + (G.lift - 0.08) * 3.2)), sn = Math.sin(p), free = Math.max(0, -s * w);
+    a1.set(s * 0.09 * k, 0, 0).applyMatrix4(mats[HIPS]);
+    a2.set(s * (0.105 - 0.03 * go + 0.035 * free + 0.05 * sq) * k, 0.07 + G.lift * up * go + 0.05 * shuffle * Math.max(0, sn), G.reach * k * sn * go + 0.07 * free * k + sq * (i ? 0.2 : -0.14) * k + 0.01 * still * s);
+    let toe = ((sn < 0 ? 0.9 * G.lift / 0.34 * up - 0.35 * sn : -0.3 * sn) * go), out = s * (0.12 + 0.18 * free) * still;
+    if (sq > 0.01 && !i) { a2.y += 0.05 * sq; toe += 0.7 * sq; }                                     // the back foot up on its toes
+    if (D > 0.01) { const l = Math.max(0, Math.sin(pb + (i ? Math.PI : 0))); a2.x += D * s * 0.05; a2.y += D * 0.06 * l; a2.z += D * 0.05 * l; toe += 0.35 * l * D; }
+    if (o < 1) {                                               // astride, then the right leg back and over
+      const e = clamp(o / 0.75, 0, 1), arc = Math.sin(Math.PI * e);
+      if (i) a2.x += 0.1 * (1 - e); else { a2.x += (-0.12 - 0.35 * arc) * (1 - e * 0.6); a2.y += 0.78 * arc * k; a2.z -= 0.5 * arc * k; toe += 0.9 * arc; }
+    }
+    bend(a1, a2, THIGH * k, SHIN * k, s * (0.12 + 0.35 * sq + 0.1 * free), 0.05, 1);
+    segment(b + THIGH_B, a1, mid); segment(b + SHIN_B, mid, a2);
+    set(b + FOOT_B, a2.x, a2.y - 0.05, a2.z + 0.04, toe, out, 0);
+
+    // ---- The arm: where the hand would go (T), eased there from wherever it is, then the elbow.
+    a1.set(s * 0.19 * k, (SHOULDER - HIP) * k, 0).applyMatrix4(mats[CHEST]);
+    let rate = 8, curl = 0.45, flat = 0, ex = s * 0.6, ey = -0.5, ez = -0.7;
+    const busy = !i && hold, rest = S.rest, mine = (want.hands ?? me.userData.arms)?.[i];
+    if (mine) { T.set(...mine).multiplyScalar(k); curl = 0.95; flat = 0.6; }                             // held somewhere of their own (a rod, a tyre)
+    else if (busy) { T.set(-0.21 * k, 0.12 * k, 0.25 * k).applyMatrix4(mats[CHEST]).lerp(a2.copy(lips).add(hold === 'smoke' || hold === 'joint' ? a4.set(-0.015, -0.03, 0.075) : a4.set(-0.03, -0.075, 0.085)), lift); rate = 14; curl = 0.9; flat = 0.5; ey -= lift; }
+    else if (rest === 1 && !(S.go > 0.3)) { T.set(s * 0.17 * k, 0.05 * k, 0.05 * k).applyMatrix4(mats[HIPS]); ex = s; ey = -0.1; ez = -0.5; curl = 0.5; }          // hands on hips
+    else if (rest === 2 && !hold && S.go < 0.3) { T.set(-s * 0.1 * k, (i ? 0.27 : 0.22) * k, (i ? 0.19 : 0.165) * k).applyMatrix4(mats[CHEST]); ex = s; ey = -0.9; ez = 0.1; curl = 0.3; flat = 0.2; }   // arms folded
+    else if (rest === 3 && S.go < 0.3) { T.set(s * 0.165 * k, -0.07 * k, 0.05 * k).applyMatrix4(mats[HIPS]); ex = s * 0.8; ez = -1; curl = 0.7; }                                                       // in the pockets
+    else T.set(a1.x + s * 0.06 * k, a1.y - 0.955 * (UPPER + FORE) * k, a1.z + 0.05 * k);                                                                                                               // loose
+    if (go > 0.02 && !busy && !mine) {                          // swung with the stride
+      const pump = s * Math.sin(S.step), q1 = G.arm * pump + 0.04, q2 = q1 + G.bend + 0.1;
+      a2.set(a1.x + s * 0.05 * k, a1.y - (UPPER * Math.cos(q1) + FORE * Math.cos(q2)) * k, a1.z + (UPPER * Math.sin(q1) + FORE * Math.sin(q2)) * k);
+      T.lerp(a2, Math.min(1, go * 1.4)); rate = 8 + 16 * go;
+    }
+    const talks = S.talk * (busy ? 0 : S.side === 2 || (S.side === 1) === !!i ? 1 : 0);
+    if (talks > 0.05 && !mine) { T.lerp(a2.set(s * (0.2 + 0.05 * Math.sin(t * 3.1)) * k, (0.2 + 0.05 * Math.sin(t * 5.3 + i)) * k, (0.3 + 0.04 * Math.sin(t * 4.1)) * k).applyMatrix4(mats[CHEST]), talks); curl = 0.2; flat = 0.35; ez = -0.4; }
+    if (sq > 0.05 && !mine) { T.lerp(a2.set(s * (0.13 + 0.03 * Math.sin(t * 2.7 + i * 2)) * k, (0.42 + 0.04 * Math.sin(t * 3.9 + i)) * k, (0.5 + 0.03 * Math.sin(t * 2.1)) * k), sq); curl = 0.6; }
+    if (D > 0.05) {
+      const e = Math.sin(pb * (way % 3 === 0 ? 2 : 1) + (way % 3 === 1 && i ? Math.PI : 0)), high = way % 3 === 0 || (way % 3 === 2 && i);
+      if (!busy) { T.lerp(high ? a2.set(s * 0.26 * k, (0.78 + 0.07 * e) * k, 0.16 * k).applyMatrix4(mats[CHEST]) : a2.set(s * (0.24 - 0.05 * e) * k, (0.24 + 0.09 * e) * k, (0.27 + 0.05 * e) * k).applyMatrix4(mats[CHEST]), D); rate = 18; curl = 0.8; }
+    }
+    if (o < 1) { T.lerp(a2.set(s * 0.27 * k, 0.98, 0.5 * k), clamp((1 - o) * 1.6, 0, 1)); rate = 14; curl = 0.9; }                 // on the bars till they're off it
+    // Gestures: with the free hand, or the one that holds the thing for an offer.
+    if (on > 0) {
+      if (g === 'wave' && !!i === !!hold) { T.lerp(a2.set(s * (0.34 + 0.09 * Math.sin(gt * 13)) * k, 0.72 * k, 0.16 * k).applyMatrix4(mats[CHEST]), on); rate = 20; curl = 0.05; flat = -0.3; ex = s; ez = -0.2; }
+      if ((g === 'offer' || g === 'give' || g === 'take') && !i && !mine) {
+        a2.set(0, 1.18 * k, 0.6 * k);
+        if (gest.to) { const x = gest.to[0] - S.x, z = gest.to[2] - S.z, c = Math.cos(S.yaw), q = Math.sin(S.yaw), d = Math.hypot(x, z) || 1, r = Math.min(0.62 * k, d * 0.5); a2.set((x * c - z * q) / d * r + s * 0.05, 1.18 * k, (x * q + z * c) / d * r); }
+        T.lerp(a2, on); rate = 12; curl = g !== 'take' ? 0.8 : 0.35 + 0.6 * smooth(clamp((gt - 0.35) / 0.2, 0, 1)); flat = g === 'take' ? -0.6 : 0.3; ey = -0.9; ez = -0.3;
+      }
+      if (g === 'shrug' && !busy && !mine) { T.lerp(a2.set(s * 0.34 * k, 0.22 * k, 0.26 * k).applyMatrix4(mats[CHEST]), on); curl = 0.1; flat = -0.8; }
+      if (g === 'cheer' && !i && !mine) { T.lerp(a2.set(-0.3 * k, (0.62 + 0.05 * Math.sin(gt * 9)) * k, 0.38 * k).applyMatrix4(mats[CHEST]), on); rate = 13; curl = 0.95; }
+      if (g === 'laugh' && !busy && !mine && i) { T.lerp(a2.set(0.05 * k, 0.2 * k, 0.17 * k).applyMatrix4(mats[CHEST]), on); curl = 0.3; }
+    }
+    const H = S.hands[i] ??= T.clone();
+    H.lerp(T, dt ? ease(dt, rate) : 1);
+    a2.copy(H);
+    bend(a1, a2, UPPER * k, FORE * k, ex, ey, ez);
+    segment(b + UPPER_B, a1, mid); segment(b + FORE_B, mid, a2);
+    // The hand on the end of it: along the forearm, its back out (flat 0), up (1) or in front of an open palm (below 0).
+    const c = S.curl[i] += (curl - S.curl[i]) * (dt ? ease(dt, 10) : 1), f = clamp(flat, -1, 1);
+    hz.copy(a2).sub(mid).normalize();
+    hy.set(s * (1 - Math.abs(f)), f, f < 0 ? f * 0.6 : 0.001); hy.addScaledVector(hz, -hz.dot(hy)).normalize();
+    hx.crossVectors(hy, hz);
+    mats[b + HAND_B].makeBasis(hx, hy, hz).setPosition(a2);
+    // Fingers: the near joints, the far ones, the thumb (mirrored on the left hand).
+    const m = i ? -1 : 1;
+    M4.compose(a4.set(0, 0, 0.043 * k), Q.setFromEuler(E.set(0.1 + 1.25 * c, 0, 0)), ONE); mats[b + NEAR_B].multiplyMatrices(mats[b + HAND_B], M4);
+    M4.compose(a4.set(0, 0, 0.038 * k), Q.setFromEuler(E.set(0.15 + 1.5 * c, 0, 0)), ONE); mats[b + FAR_B].multiplyMatrices(mats[b + NEAR_B], M4);
+    M4.compose(a4.set(m * 0.032 * k, 0, -0.018 * k), Q.setFromEuler(E.set(0.25 + 0.5 * c, m * (0.55 - 0.85 * c), 0)), ONE); mats[b + THUMB_B].multiplyMatrices(mats[b + HAND_B], M4);
+    if (!i) holding(rig, want.sesh, lift, a2);
+  }
+  const out = me.skeleton.boneMatrices;
+  for (let i = 0; i < BONES; i++) mats[i].toArray(out, i * 16);
+  me.skeleton.boneTexture.needsUpdate = true;
+}
+
+// ---- What is in the right hand (sesh.js: { hold, id, left }), dressed as the kind it is, and tipped to the lips ----
+function holding(rig, h, lift, at) {
+  const what = h?.hold ?? null, smoke = what === 'smoke' || what === 'joint';
+  rig.cig.visible = smoke; rig.held.visible = !!what && !smoke;
+  if (what !== rig.shown || h?.id !== rig.id) {
+    rig.shown = what; rig.id = h?.id;
+    if (smoke) {
+      smokeLook(rig.cig, SMOKES[h.id] ?? SMOKES.marlboro);
+      rig.cig.scale.setScalar(what === 'joint' ? 1.35 : 1);
+    } else if (what) {
+      const B = BEERS[h.id] ?? BEERS[HOUSE_BEER], N = SNACKS[h.id];
+      wear(rig.held, what === 'snack' ? { what: 'snack', color: N?.wrap ?? 0x1f5130, band: N?.color } : what === 'coffee' ? { what: 'can', color: 0xf5f0e6, band: 0xf26b21 }
+        : { what: 'can', color: B.bottle ? bottleGlass(B) : B.body, band: B.band });
+    }
+  }
+  if (smoke) {
+    burnDown(rig.cig, h.left);
+    rig.cig.position.copy(at).add(a4.set(0.015, 0.045, 0.03)).lerp(a3.copy(lips).add(a4.set(0, 0, 0.005)), smooth(clamp(lift * 1.3 - 0.3, 0, 1)));
+    rig.cig.rotation.set(0.2 * (1 - lift), -0.45 * (1 - lift), 0, 'YXZ');
+  } else if (what) { rig.held.position.copy(at).add(a4.set(0.035, 0.03, 0.005)); rig.held.rotation.set(-1.25 * lift * lift, 0, 0); }
+}
+// Where the lit end and the mouth are, in the world: for the smoke (main.js).
+export function smokeAt(me) {
+  const { cig } = me.userData.hand;
+  return { tip: cig.localToWorld(V(0, 0, cig.userData.ember.position.z)), mouth: me.localToWorld(me.userData.life.mouthAt.clone().add(V(0, 0, 0.06))) };
+}
+
+// The shopkeeper: a beard, a beanie, an apron, and a tyre over the left shoulder, the arm through it. About 1.75 m tall.
+export function keeper(apron = 0x3f6b4f) {
+  const lam = c => new THREE.MeshLambertMaterial({ color: c });
+  const me = person({ kit: { head: 'beanie', top: 'flannel-red', bottoms: 'jeans-rolled', socks: 'darn-tough', shoes: 'work-boots' }, look: { skin: 3, hair: 'short', hairColor: 'brown', beard: 'full', height: 178 } }, { rest: 1, extra(add) {
+    const put = (geo, c, bone, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, lam(c)); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); add(m, bone); };
+    put(new THREE.BoxGeometry(0.22, 0.3, 0.02), apron, CHEST, 0, 1.2, 0.128);                          // the bib, and the skirt from the hips
+    put(new THREE.BoxGeometry(0.31, 0.42, 0.02), apron, HIPS, 0, 0.86, 0.137);
+    for (const s of [-1, 1]) put(new THREE.BoxGeometry(0.02, 0.2, 0.012), apron, CHEST, s * 0.085, 1.42, 0.115, -0.5);
+    put(new THREE.TorusGeometry(0.31, 0.036, 8, 26), 0x26262a, CHEST, 0.29, 1.14, 0.03, 0, Math.PI / 2, 0.12);   // the tyre and its tan walls
+    put(new THREE.TorusGeometry(0.288, 0.024, 6, 26), 0xc9a26b, CHEST, 0.29, 1.14, 0.03, 0, Math.PI / 2, 0.12);
+  } });
+  me.userData.arms = [null, [0.27, 1.06, 0.3]];
+  return me;
+}
