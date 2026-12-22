@@ -278,7 +278,7 @@ export function createParty({ scene, bike, state, world, take, save, toast, foun
     setTimeout(() => chooseMap(map), 600);
   }
   function apply(w) {
-    mine ??= { daynight: state.settings.daynight, clock: state.clock, weather: structuredClone(state.weather), wind: state.wind && { ...state.wind } };
+    mine ??= { daynight: state.settings.daynight, clock: state.clock, year: state.year, weather: structuredClone(state.weather), wind: state.wind && { ...state.wind } };
     state.settings.daynight = w.daynight;
     state.clock = w.clock;
     if (w.year != null) state.year = w.year;
@@ -293,7 +293,7 @@ export function createParty({ scene, bike, state, world, take, save, toast, foun
     for (const key of [...items.keys()]) { const d = items.get(key); scene.remove(d.g); items.delete(key); }
     shared.clear();
     stands(0);
-    if (mine) { state.settings.daynight = mine.daynight; state.clock = mine.clock; Object.assign(state.weather, mine.weather); state.wind = mine.wind ?? state.wind; mine = null; }
+    if (mine) { state.settings.daynight = mine.daynight; state.clock = mine.clock; state.year = mine.year; state.yearTo = null; Object.assign(state.weather, mine.weather); state.wind = mine.wind ?? state.wind; mine = null; }
     sessionStorage.removeItem(KEEP);
   }
 

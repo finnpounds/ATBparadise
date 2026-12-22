@@ -129,9 +129,9 @@ export function beside(h, folk, from) {
 }
 export const hub = id => HUBS.find(h => h.id === id);
 
-// Party nights: from 21:00 to half past one, on the nights the roll at 20:30 says so (main.js keeps it in state.partyTonight,
+// Party nights: from 21:00 to half past one, on the days the roll at 14:00 says so (main.js keeps it in state.partyTonight,
 // two nights in three), and only with day and night on.
-export const PARTY = { from: 21, to: 1.5, odds: 2 / 3, roll: 20.5 };
+export const PARTY = { from: 21, to: 1.5, odds: 2 / 3, roll: 14 };
 export function partyOn(hour, tonight, daynight) {
   return !!(daynight && tonight && hub('party') && (hour >= PARTY.from || hour < PARTY.to));
 }
