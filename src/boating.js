@@ -19,7 +19,7 @@ const cloth = () => mats.cloth ??= new THREE.MeshLambertMaterial({ color: 0xf3ec
 // A hull: sections along its length, each a U from one gunwale under the keel to the other, closing to a stem at each end
 // and rising there (sheer). Open on top, drawn both sides. v: how deep the U is (round 1, flatter less); chine: a harder
 // turn of the bilge (the Oru's folded panels).
-function hullGeo(len, beam, depth, sheer, { chine = 0, n = 14, m = 8 } = {}) {
+export function hullGeo(len, beam, depth, sheer, { chine = 0, n = 14, m = 8 } = {}) {
   const pos = [], idx = [];
   for (let i = 0; i <= n; i++) {
     const u = i / n * 2 - 1, half = beam / 2 * Math.sqrt(Math.max(0, 1 - Math.abs(u) ** 2.2)), top = depth * 0.62 + sheer * u * u, keel = -depth * 0.38 * (1 - 0.35 * u * u);

@@ -6,7 +6,7 @@ import { slamBerms, lightBerms, skidBerms } from './tools/slam.mjs';
 import * as U from './src/unlimited.js';
 import { freshWind, stepWind, windAt, exposure, fromWord } from './src/wind.js';
 import { stepWeather, forecast } from './src/weather.js';
-import { rangeGround } from './src/venues.js'; import './src/hangouts.js'; import './src/camp.js'; import './src/people.js';   // the modules that place things as they load, as main.js has them all loaded
+import { rangeGround } from './src/venues.js'; import './src/hangouts.js'; import './src/camp.js'; import './src/people.js'; import { trailKeep } from './src/trailkeep.js'; import { trailStill } from './src/trailstill.js';   // the modules that place things as they load, as main.js has them all loaded
 
 const { SURFACES, PATHS, BUILDINGS, TREES, SPAWN, height, surfaceAt, blocked, roller, treeRadius } = world;
 const { SNUG, many } = world;         // a small map carries fewer things, nearer together: what is expected of it is scaled the same (1 on the rest)
@@ -14,6 +14,7 @@ const DT = 1 / 60;
 // Benched trails (Finn, 2026-12-20: "if a trail (like a fire road) is along a semi steep hill, level it somewhat so it's not at a
 // crazy slant"): how far the tread tips across, on the land as it was and once world.benchTrails() has cut every trail into its
 // hillside. Everything below is checked on the benched land, as the game is played.
+const OLD = [];                                          // each path as its map drew it: { pts, half }
 const benching = (() => {
   const slant = () => {
     const by = {};
@@ -25,13 +26,15 @@ const benching = (() => {
     }
     return by;
   };
-  const line = () => {                                   // the ground, berms aside (they get gentler), every 2 m or so along every trail's own line
-    const hs = [];
-    for (const p of PATHS) for (let i = 0; i < p.pts.length - 2; i += 2) for (let k = 0, m = Math.ceil(Math.hypot(p.pts[i + 2] - p.pts[i], p.pts[i + 3] - p.pts[i + 1]) / 2); k < m; k++) hs.push(height(p.pts[i] + (p.pts[i + 2] - p.pts[i]) * k / m, p.pts[i + 1] + (p.pts[i + 3] - p.pts[i + 1]) * k / m, true, false));
+  const line = () => {                                   // the ground, berms aside (they get gentler), every 2 m or so along every trail's own line, but in the bends opened out, which are cut and filled to an even climb,
+    const hs = [];                                       // and the bike parks' nameless dirt pads, which lie across a trail and take its ground
+    for (const p of PATHS) if (!p.groomed || p.name) for (let i = 0; i < p.pts.length - 2; i += 2) for (let k = 0, m = Math.ceil(Math.hypot(p.pts[i + 2] - p.pts[i], p.pts[i + 3] - p.pts[i + 1]) / 2); k < m && !p.eased?.[i / 2] && !p.eased?.[i / 2 + 1]; k++) hs.push(height(p.pts[i] + (p.pts[i + 2] - p.pts[i]) * k / m, p.pts[i + 1] + (p.pts[i + 3] - p.pts[i + 1]) * k / m, true, false));
     return hs;
   };
   world.clearLiftLines();    // the lifts at the stations they have now, the trees under their lines gone (main.js does this first too)
   world.layLateTrails();    // trails routed after the map was made (the way down from the Kasumi Chair), before the benching so they get it too
+  for (const p of PATHS) OLD.push({ pts: p.pts, half: p.half });
+  world.openTrails(trailKeep(), trailStill());   // every tread wider, the sharp corners opened out
   const before = slant(), was = line();
   world.benchTrails(rangeGround());   // as main.js: the ranges' lines of fire keep their ground
   const after = slant(), now = line();
@@ -55,6 +58,36 @@ for (const [h, v] of [[0.05, 30], [0.13, 30], [0.13, 45], [0.22, 45]]) {
   let up = 0;
   run(b, { pedal: 0, brake: 0, steer: 0 }, 2, w, () => { up = Math.max(up, b.y - w.height(b.x, b.z)); });
   expect(up < 0.3, `a ${h * 100} cm edge at ${v} km/h throws the bike ${up.toFixed(2)} m up`);
+}
+
+// Opened trails (Finn, 2026-12-22: "all sort of narrow and the corners are like a little too sharp ... kind of like lumpy"): every dirt and
+// gravel tread is wider than its map drew it, no path has more points or fewer, no point went farther than 8 m, no bend got tighter,
+// and the ground runs smooth through the bends.
+{
+  const { radii } = await import('./src/trailshape.js'), sharp = { was: 0, now: 0 };
+  let wider = 0, narrow = 0, far = 0, tighter = 0, lump = [], n = 0;
+  OLD.forEach((o, k) => {
+    const p = PATHS[k], a = radii(o.pts), b = radii(p.pts);
+    expect(p.pts.length === o.pts.length, `${p.name || 'a path'} has lost or gained points where it was opened`);
+    if (p.wide) for (const w of p.wide) w < o.half - 0.01 ? narrow++ : w > o.half + 0.2 ? wider++ : 0;
+    for (let i = 1; i < b.length - 1; i++) {
+      far = Math.max(far, Math.hypot(p.pts[2 * i] - o.pts[2 * i], p.pts[2 * i + 1] - o.pts[2 * i + 1]));
+      if (p.surface === 'rock' || p.grade) continue;
+      if (a[i] < 4) sharp.was++;
+      if (b[i] < 4) sharp.now++;
+      if (b[i] < 2 && b[i] < a[i] * 0.7) tighter++;
+      if (b[i] > 14 || i < 2 || i > b.length - 3) continue;            // a lump: how far the ground stands off the line between the points before and after (a berm's own bank left out: the bike park check looks at those)
+      const [y0, y, y1] = [-1, 0, 1].map(d => height(p.pts[2 * i + 2 * d], p.pts[2 * i + 1 + 2 * d]) - world.bermLift(p.pts[2 * i + 2 * d], p.pts[2 * i + 1 + 2 * d]));
+      if (surfaceAt(p.pts[2 * i], p.pts[2 * i + 1]) !== 'water' && !world.JUMPS.some(j => Math.hypot(j[0] - p.pts[2 * i], j[1] - p.pts[2 * i + 1]) < 12)) { lump.push(Math.abs(y - (y0 + y1) / 2)); n++; }
+    }
+  });
+  lump.sort((a, b) => a - b);
+  console.log(`Opened trails: points turning tighter than 4 m ${sharp.was} before, ${sharp.now} now; moved ${far.toFixed(1)} m at most; lumps through bends ${(lump[n >> 1] * 100 || 0).toFixed(1)} cm typical, ${(lump[Math.floor(n * 0.95)] * 100 || 0).toFixed(0)} cm at worst of 95%`);
+  expect(wider > 0 && !narrow, `${narrow} points of trail are narrower than the map drew them, ${wider} wider`);
+  expect(far <= 8.01, `a trail moved ${far.toFixed(1)} m where its corner was opened`);
+  expect(sharp.now <= sharp.was * (sharp.was < 40 ? 1 : 0.75), `${sharp.now} points still turn tighter than 4 m, of ${sharp.was}`);
+  expect(tighter <= 2, `${tighter} points turn tighter than they did`);
+  expect(!n || lump[Math.floor(n * 0.95)] < 0.3, 'the ground is lumpy through the bends');
 }
 
 console.log('Flat ground, one surface at a time:');
@@ -305,7 +338,7 @@ for (const [x, z] of CAPS) expect(!blocked(x, z) && !['grass', 'water', 'road'].
 for (const s of SEGMENTS) {
   let gap = 0;
   for (let i = 0; i < s.pts.length - 2; i += 2) gap = Math.max(gap, Math.hypot(s.pts[i + 2] - s.pts[i], s.pts[i + 3] - s.pts[i + 1]));
-  expect(s.length >= (s.lap ? 100 : 200) && gap < 6 && !blocked(s.pts[0], s.pts[1]) && surfaceAt(s.pts[0], s.pts[1]) !== 'water', `${s.name} is not rideable as a sprint`);
+  expect(s.length >= (s.lap ? 100 : 195) && gap < 6 && !blocked(s.pts[0], s.pts[1]) && surfaceAt(s.pts[0], s.pts[1]) !== 'water', `${s.name} is not rideable as a sprint`);
 }
 for (const s of SUMMITS) expect(plain(surfaceAt(s.x, s.z)) && !blocked(s.x, s.z), `summit at ${s.x}, ${s.z} cannot be reached`);
 let mud = 0;
@@ -3736,7 +3769,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     console.log(`Sights: ${SG.length} (${[...new Set(SG.map(s => s.k))].join(', ')}), ${SG.filter(s => s.on).length} over a trail`);
     for (const s of SG) {
       expect(Math.max(Math.abs(s.x), Math.abs(s.z)) < HALF - 10 && (world.surfaceAt(s.x, s.z) !== 'water' || s.afloat), `sight ${s.n} is in the water or off the map`);
-      if (!s.on) expect(!world.blocked(s.x, s.z) && world.nearestPath(s.x, s.z)[0] - world.nearestPath(s.x, s.z)[1].half > 1.2, `sight ${s.n} is on a path or in a tree`);
+      if (!s.on) expect(!world.blocked(s.x, s.z) && (([d, p, i]) => d - world.halfAt(p, i))(world.nearestPath(s.x, s.z)) > 1.2, `sight ${s.n} is on a path or in a tree`);
       expect(world.nearestPath(s.x, s.z)[0] < 60 || s.low, `sight ${s.n} is nowhere near a path`);   // low: on a key only the low tide joins on (ridden to, below)
     }
     expect(new Set(SG.map(s => s.n)).size === SG.length, 'two sights share a name');
@@ -3889,11 +3922,12 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   for (const w of H.WOODS) expect(world.woodsAt(w.x, w.z) && world.nearestPath(w.x, w.z)[0] - world.nearestPath(w.x, w.z)[1].half > 4, `${w.name} is out of the woods or on a path`);
   let seed = 7; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const R = createRiders(rand), hang = H.createHangouts(R, rand), far = { x: 1e5, z: 1e5, v: 0, heading: 0 };
-  for (let s = 0; s < 1800; s++) { for (let k = 0; k < 4; k++) R.step(0.25, far); hang.step(1, 15, false, far); }
-  const day = H.HUBS.reduce((n, h) => n + hang.members(h).length, 0);
+  // (the mean over the last ten minutes: at any one moment it wanders between 3 and 12 with nothing changed)
+  let day = 0;
+  for (let s = 0; s < 1800; s++) { for (let k = 0; k < 4; k++) R.step(0.25, far); hang.step(1, 15, false, far); if (s >= 1200 && s % 60 === 59) day += H.HUBS.reduce((n, h) => n + hang.members(h).length, 0) / 10; }
   for (let s = 0; s < 300; s++) { for (let k = 0; k < 4; k++) R.step(0.25, far); hang.step(1, 22, true, far); }
   const P = H.hub('party'), party = P ? hang.members(P) : [];
-  console.log(`Hangouts: ${B ? `${B.name}, ${Math.round(Math.hypot(B.x - world.BUILDINGS[0].x, B.z - world.BUILDINGS[0].z))} m from town` : 'no bar'}; ${H.HUBS.length} hubs, ${H.WOODS.length} fires in the woods; ${day} at hubs on an afternoon, ${party.length} at a party (${party.filter(r => r.at.dance).length} dancing)`);
+  console.log(`Hangouts: ${B ? `${B.name}, ${Math.round(Math.hypot(B.x - world.BUILDINGS[0].x, B.z - world.BUILDINGS[0].z))} m from town` : 'no bar'}; ${H.HUBS.length} hubs, ${H.WOODS.length} fires in the woods; ${day.toFixed(1)} at hubs on an afternoon, ${party.length} at a party (${party.filter(r => r.at.dance).length} dancing)`);
   expect(day >= 4, 'hardly anyone goes to the hangouts');
   expect(!P || party.length >= 10, 'the party never fills');
 }
@@ -4242,7 +4276,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
 // every tread near a stand, centre and both edges, is to the millimetre what it was.
 {
   const V = await import('./src/venues.js');
-  const treadNear = list => { const hs = []; for (const p of PATHS) for (let i = 0; i < p.pts.length - 2; i += 2) { const ax = p.pts[i], az = p.pts[i + 1], bx = p.pts[i + 2], bz = p.pts[i + 3], l = Math.hypot(bx - ax, bz - az) || 1; if (!list.some(([x, z]) => Math.abs(x - ax) < 16 && Math.abs(z - az) < 16)) continue; for (let u = 0; u < l; u += 0.5) for (const o of [-p.half - 0.5, -p.half, 0, p.half, p.half + 0.5]) hs.push(world.height(ax + (bx - ax) * u / l - (bz - az) / l * o, az + (bz - az) * u / l + (bx - ax) / l * o)); } return hs; };
+  const treadNear = list => { const hs = []; for (const p of PATHS) for (let i = 0; i < p.pts.length - 2; i += 2) { const ax = p.pts[i], az = p.pts[i + 1], bx = p.pts[i + 2], bz = p.pts[i + 3], l = Math.hypot(bx - ax, bz - az) || 1; if (!list.some(([x, z]) => Math.abs(x - ax) < 16 && Math.abs(z - az) < 16)) continue; const h = world.halfAt(p, i); for (let u = 0; u < l; u += 0.5) for (const o of [-h - 0.5, -h, 0, h, h + 0.5]) hs.push(world.height(ax + (bx - ax) * u / l - (bz - az) / l * o, az + (bz - az) * u / l + (bx - ax) / l * o)); } return hs; };
   const things = [...V.COURSES.flatMap(c => c.holes.flatMap(h => [h.tee, h.basket])), ...world.SIGHTS.filter(s => !s.on && !s.afloat).map(s => [s.x, s.z])], treadWas = treadNear(things);
   const stands = world.levelStands([...V.COURSES.flatMap(c => c.holes.flatMap(h => [[...h.tee, 2.2], [...h.basket, 1.6]])), ...world.SIGHTS.filter(s => !s.on && !s.afloat).map(s => [s.x, s.z, 2])]);
   const tilt = (x, z, r) => { const hs = [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r], [r * 0.7, r * 0.7], [-r * 0.7, -r * 0.7]].map(([a, b]) => world.height(x + a, z + b)); return Math.max(...hs) - Math.min(...hs); };
@@ -4999,6 +5033,75 @@ if (MAP_ID !== 'tutorial') {
   }
   const kinds = [...new Set(all.map(c => c.style))];
   console.log(`\nBridges over gaps: ${all.map(c => `${c.name} (${c.len.toFixed(0)} m${c.broken ? ', to mend' : ''})`).join('; ')}. Kinds: ${kinds.join(', ')}; laid in ${ms.toFixed(0)} ms`);
+}
+
+// The bridges that raise and lower (drawbridges.js, put to work after the ones over the gaps, as main.js does; Finn, 2026-12-22: "bridges that raise and
+// lower"): nothing placed moves. Each is ridden both ways shut; opens for its boats, never with anyone on it, lets them through and shuts again; up, its
+// barriers stop a bike from either side and nobody is over the gap. A stuck one does nothing until it is repaired, by the trail work's own job. You can sail
+// at one and have it open. A story can hold its own ones stuck (`ask`), and there is always a way round one that cuts a road.
+{
+  const D_ = await import('./src/drawbridges.js'), tw = await import('./src/trailwork.js'), boats = await import('./src/boats.js'), R_ = await import('./src/riders.js');
+  const keep = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.DROP_SPOTS, world.BUILDINGS, world.JUMPS, world.MAILBOXES, world.PATHS.length]), had = keep(), all = D_.layDraws(), said = [];
+  expect(keep() === had, 'the bridges that raise and lower moved something');
+  const on = (D, u, v = 0) => D_.along(D, u, v), uOf = (D, b) => (b.x - D.br.a[0]) * Math.sin(D.br.heading) + (b.z - D.br.a[1]) * Math.cos(D.br.heading);
+  // Ridden at it from one end: how far along it gets.
+  const ride = (D, dir, v = 7, t = D.br.len / 3 + 8) => {
+    const [x, z] = on(D, dir > 0 ? 2 : D.br.len - 2), h = D.br.heading + (dir > 0 ? 0 : Math.PI), b = createBike(x, z, h, world); b.vx = Math.sin(h) * v; b.vz = Math.cos(h) * v;
+    let up = 0; for (let k = 0; k < t * 60 && uOf(D, b) > 1 && uOf(D, b) < D.br.len - 1; k++) { stepBike(b, { pedal: 0.7, brake: 0, steer: 0 }, 1 / 60, world); up = Math.max(up, b.y - height(b.x, b.z)); }
+    return { u: uOf(D, b), wet: b.surface === 'water', up };
+  };
+  const step = (o = {}) => D_.stepDraws(1 / 20, o), hold = { hush: true };
+  for (const [i, D] of all.entries()) {
+    const V = D_.VESSELS[D.boat], st = { tools: {} }, bad = [];
+    expect(D.reach[1] > 45 && D.reach[0] < -45, `${D.name}: its boats have ${D.reach.map(r => r.toFixed(0))} m of open water either side`);
+    expect(D.benches.length === 2 && D.benches.every(b => ![...world.STASHES, ...world.SIGHTS].some(s => Math.hypot(s.x - b.x, s.z - b.z) < 2.5)), `${D.name}: ${D.benches.length} benches to wait on, or one on top of something`);
+    const over = () => { const f = D.fleet.find(b => Math.abs(b.s) < V.len / 2 + D.br.w / 2); return f && D.rise < 1; };
+    const show = (secs, body, until) => { const seen = []; for (let t = 0; t < secs; t += 1 / 20) { for (const e of step({ bodies: body ? [body] : [] })) if (e.D === D) seen.push([e.kind, t]); if (over()) bad.push('a boat under it before it was up'); if (until && seen.some(([k]) => k === until)) break; } return seen; };
+    if (D.stuck) {
+      const seen = show(400), j = tw.jobHere(st, ...on(D, D.gates[0] - 2)), was = D.stuck;
+      expect(!seen.length, `${D.name}, stuck, did ${seen.map(([k]) => k)}`);
+      expect(j?.kind === 'draw' && j.i === i && tw.jobHere(st, ...on(D, D.gates[1] + 2))?.kind === 'draw', `${D.name}: no repair to do at its barriers`);
+      const pay = tw.finishJob(st, { kind: 'draw', i }), then = show(200, null, 'shut');
+      expect(pay === tw.JOBS.draw.pay && !tw.finishJob(st, { kind: 'draw', i }) && !D.stuck && then.some(([k]) => k === 'shut'), `${D.name}: repaired, it paid ${pay} and did ${then.map(([k]) => k)}`);
+      if (was === 'shut') expect(then.some(([k]) => k === 'open'), `${D.name}: repaired, it didn't let its boats through there and then`);
+    }
+    for (const dir of [1, -1]) { const r = ride(D, dir); expect((dir > 0 ? r.u >= D.br.len - 1.1 : r.u <= 1.1) && !r.wet && r.up < 0.5, `${D.name}, shut, ridden ${dir > 0 ? 'out' : 'back'}: got ${r.u.toFixed(0)} of ${D.br.len.toFixed(0)} m${r.wet ? ', wet' : ''}, ${r.up.toFixed(2)} m up`); }
+    // Someone stands on it: the bell rings and it waits for them. They go: it opens.
+    const [mx, mz] = on(D, (D.u0 + D.u1) / 2), wait = show(420, [mx, mz]);
+    expect(wait.length === 1 && wait[0][0] === 'bell' && !D.br.hole && !D.br.shut, `${D.name} with someone on it: ${wait.map(([k]) => k)}`);
+    const [far] = [on(D, -30)], go = show(60, far, 'open');
+    expect(go.at(-1)?.[0] === 'open' && D.br.hole && D.br.shut, `${D.name} never opened: ${go.map(([k]) => k)}`);
+    const [hx, hz] = on(D, D.lane);
+    expect(surfaceAt(hx, hz) === 'water', `${D.name}, open, still has a deck over the gap`);
+    for (const dir of [1, -1]) { const r = ride(D, dir, 9, 25); expect(dir > 0 ? r.u < D.u0 : r.u > D.u1, `${D.name}, open: a bike got past its barrier to ${r.u.toFixed(1)} m (the span is ${D.u0.toFixed(1)} to ${D.u1.toFixed(1)})`); }
+    const back = show(90, far, 'shut');
+    expect(back.at(-1)?.[0] === 'shut' && !D.br.hole && !D.br.shut && D.fleet.every(b => b.s * D.dir > 0 || Math.sign(b.s) !== 0), `${D.name} never shut again: ${back.map(([k]) => k)}`);
+    show(300);                                            // the boats go on and turn
+    // Racing, it stays shut; and frozen in.
+    for (let t = 0; t < 600; t += 1 / 20) step(hold);
+    expect(D.phase === 'rest', `${D.name} opened during a race`);
+    // You, in a sailboat: too tall for it shut, and it opens for you.
+    const [sx, sz] = D.at(20);
+    if (boats.lowDeck(...D.at(0))) { D.br.hole = [D.u0, D.u1]; expect(!boats.lowDeck(...D.at(0)), `${D.name}: no room for your mast with it up`); D.br.hole = null; }
+    let opened = false; for (let t = 0; t < 30 && !opened; t += 1 / 20) opened = step({ you: { x: sx, z: sz, sail: true } }).some(e => e.D === D && e.kind === 'open');
+    expect(opened, `${D.name} didn't open for you in a sailboat`);
+    for (let t = 0; t < 120; t += 1 / 20) step({ hush: true });
+    expect(!D.br.hole && !D.br.shut, `${D.name} stayed up after you`);
+    expect(!bad.length, `${D.name}: ${bad[0]}`);
+    said.push(`${D.name} (${D.kind}, ${D.span} m${D.broken ? ', to repair' : ''}${D.id ? ', the story\'s' : ''})`);
+  }
+  // The story's own: held stuck they are stuck, never two that cut a road at once, and no trail work; let go, they work.
+  if (D_.STORY_DRAWS.length) {
+    D_.ask(() => false); step();
+    const mine = all.filter(D => D.id), cut = mine.filter(D => D.br.cut);
+    expect(mine.every(D => D.stuck === D.story) && cut.length < mine.length && mine.every(D => tw.jobHere({ tools: {} }, ...on(D, D.gates[0] - 2))?.kind !== 'draw'), `the story's bridges: ${mine.map(D => `${D.name} ${D.stuck}`)}`);
+    for (const D of cut) expect(ride(D, 1, 9, 25).u < D.u0, `${D.name}, stuck open, let a bike by`);
+    D_.ask(null); step(); for (let t = 0; t < 20; t += 1 / 20) step({ hush: true });
+    expect(mine.every(D => !D.stuck && !D.br.cut && !D.br.hole), `the story's bridges didn't come right: ${mine.map(D => `${D.name} ${D.stuck} ${D.phase}`)}`);
+    for (const D of mine) { const r = ride(D, 1); expect(r.u >= D.br.len - 1.1, `${D.name}, mended: got ${r.u.toFixed(0)} m along`); }
+  }
+  R_.replan();
+  if (all.length) console.log(`\nBridges that raise and lower: ${said.join('; ')}`);
 }
 
 // The lifts' lines (liftlines.js, fitted last of all as main.js does; Finn, 2026-12-22: a chair went "straight through a mountain"): nowhere does

@@ -583,8 +583,8 @@ export function layGolf(keep = [], search = false) {
         const px = x + rx * a + fx * b, pz = z + rz * a + fz * b;
         if (!clear(px, pz)) return null;
         const y = height(px, pz); top = Math.max(top, y); low = Math.min(low, y);
-        const [d, path] = world.nearestPath(px, pz);
-        if (path && d - path.half < 1.5) return null;       // a rock trail's surface is the bare rock's, so clear() can't tell
+        const [d, path, i] = world.nearestPath(px, pz);
+        if (path && d - world.halfAt(path, i) < 1.5) return null;       // a rock trail's surface is the bare rock's, so clear() can't tell
       }
       return top - low;
     };
