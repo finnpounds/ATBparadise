@@ -60,7 +60,7 @@ function by(x, z, off = 0, reach = 14) {
 }
 const after = (x, z) => { const at = place(x, z, 3, 0.5, 45); return at && { x: at[0], z: at[1], yaw: Math.atan2(x - at[0], z - at[1]), at }; };
 // The middle of a building's front, the side toward the nearest trail (as townMesh.js), `out` metres off the wall, `along` it.
-function front(b, out, along = 0) {
+export function front(b, out, along = 0) {
   const [, p, i] = world.nearestPath(b.x, b.z), dx = p.pts[i] - b.x, dz = p.pts[i + 1] - b.z, alongX = Math.abs(dz) / b.d > Math.abs(dx) / b.w, s = Math.sign(alongX ? dz : dx) || 1;
   return alongX ? [b.x + along, b.z + s * (b.d / 2 + out)] : [b.x + s * (b.w / 2 + out), b.z + along];
 }
