@@ -65,6 +65,7 @@ const CENTRAL = part('central', 'breaker', () => by(-366, 107, 0, 16));
 // The two bridges that move (drawbridges.js): the barrier at either end, looking at the span.
 const draw = id => STORY_DRAWS.find(d => d.id === id);
 const barriers = id => () => posts(DRAWS.find(D => D.id === id));
+const bank = id => { const [x, z] = DRAWS.find(D => D.id === id)?.br.a ?? [0, 0]; return { x, z }; };      // where the bridge meets the land: Murph's end of it
 const FAR = [
   { id: 'fog-shore-station', name: 'Fog Shore', label: 'pump the fog out', job: J(8, 'Pumping out the fog', 'hand'), say: () => `It comes up the stairs, all of it, and goes off along the beach in no hurry. At the bottom there's a hat stand, with one hat.` },
   { id: 'lantern-shore-station', name: 'Lantern Shore', label: 'change the bulbs', job: J(8, 'Changing bulbs', 'hand'), say: s => has(s, 'lantern') ? `Thirty-one sockets, and Ambrose has been: there's a paper lantern in every other one. You do the ones between.` : `Thirty-one bulbs. Somebody took the last one out and hung a paper lantern there instead. You leave that one.` },
@@ -130,14 +131,14 @@ const ORDERS = !HERE ? [] : [
     page: `Tower four. Good view from tower four. There is a peach tree up here nobody planted.`,
     theory: `One tower, humming a tune. I wrote the tune down. Play it backwards and it's STILL a tune. Coincidence? She used to hum it. She hummed it first!` }),
 
-  order({ id: 'canal', name: 'The Long Bridge', from: 1, pay: 5, on: 'The Long Bridge: the short way over, and boats when they want one',
+  order({ id: 'canal', name: 'The Long Bridge', by: bank('canal'), from: 1, pay: 5, on: 'The Long Bridge: the short way over, and boats when they want one',
     say: `The Long Bridge goes up for boats. It went up for one some time ago and it's not come down, in case there was another. Our postman was on the far side. He's been very good about it.`,
     list: [
       { goal: 'Look at the Long Bridge', ends: barriers('canal'), r: 7, label: 'look in the keeper’s box', head: 'It’s waiting', say: `There's a lever, UP and DOWN, and it's at DOWN. The cable from the lever goes into a pipe, and comes out of the pipe a good deal shorter.` },
       { goal: 'Splice the Long Bridge’s cable, and bring it down', ends: barriers('canal'), r: 7, need: 'cable', label: 'splice the cable', job: J(10, 'Splicing the cable'), then: (s, p, ev) => ev.push({ kind: 'clunk' }), head: 'Down it comes', say: `The bell first, then the lamps, then the whole road, coming down out of the sky like it's remembered something.` }],
     page: `Up for a boat. Lovely boat. Left it up a while, in case.`,
     theory: `A road. That goes UP. Where's it going? Nobody asks! I sat here a whole night. She'd raise it for every boat, and she'd raise it when there WASN'T one. “There might be,” she says. To the SKY.` }),
-  order({ id: 'swing', name: 'The South Bridge', from: 3, pay: 5, on: 'The South Bridge: turns for the boats, and turns back',
+  order({ id: 'swing', name: 'The South Bridge', by: bank('swing'), from: 3, pay: 5, on: 'The South Bridge: turns for the boats, and turns back',
     say: `The South Bridge is meant to swing round for boats. It's the opposite trouble to the other one: it won't. There's a tug called Pudding been waiting to come in. They've started waving at people.`,
     list: [
       { goal: 'Look at what the South Bridge turns on', ends: barriers('swing'), r: 7, label: 'look at the pivot', head: 'Rust, mostly', say: `It turns on one big pin, and the pin has turned into the bridge. The tug gives you a small toot, for encouragement.` },
