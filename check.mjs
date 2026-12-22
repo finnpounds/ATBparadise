@@ -3445,7 +3445,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const store = m => ({ m, getItem: k => m[k] ?? null, setItem(k, v) { m[k] = v; }, removeItem(k) { delete m[k]; } });
   const st = store({
     'altbike.save?t': JSON.stringify({ build: { frame: 'a' }, owned: { frame: { a: 0.9, b: 0.2 } }, caps: 7, found: [1, 2], odo: 5000, garage: [{ name: 'One' }], gear: { discs: ['aviar', 'buzzz'], slings: ['fork'], disc: 'buzzz', lost: [0] }, camp: { shelter: 'bivy', bag: true, left: true, nights: 2, sites: ['fells:site0'], wild: 1 } }),
-    'altbike.save.paradise?t': JSON.stringify({ build: { frame: 'b' }, owned: { frame: { b: 0.8 } }, caps: 3, found: [9], odo: 1000, garage: [{ name: 'Two' }], gear: { discs: ['aviar'], slings: ['fork', 'b52'], disc: 'aviar', lost: [] }, camp: { shelter: 'tent', bag: false, nights: 1, sites: ['paradise:site2'], wild: 0 } }),
+    'altbike.save.paradise?t': JSON.stringify({ land: MAPS.paradise.land, build: { frame: 'b' }, owned: { frame: { b: 0.8 } }, caps: 3, found: [9], odo: 1000, garage: [{ name: 'Two' }], gear: { discs: ['aviar'], slings: ['fork', 'b52'], disc: 'aviar', lost: [] }, camp: { shelter: 'tent', bag: false, nights: 1, sites: ['paradise:site2'], wild: 0 } }),
   });
   const p = loadSaves(st, 'paradise', '?t');
   p.caps += 1; p.found.push(10);
@@ -3470,6 +3470,11 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const again = loadSaves(old, 'tutorial');
   expect(!now.found && !now.plates && !now.best && now.story.id === 'cat' && !('stashes' in now.story.base) && now.side.done[0] === 'b' && !Object.keys(now.side.on).length && now.caps === 12
     && String(again.found) === '3', 'a save from before Starling Island was redrawn keeps places that have moved, or loses the story');
+  for (const id of ['paradise', 'ridgegap']) {   // the same for the two drawn in to 1.5 km, whose saves have no story to keep, and only for them
+    const was = JSON.stringify({ found: [3], sights: ['a'], plates: [2] }), s = store({ [`altbike.save.${id}`]: was, 'altbike.save.bridges': was, 'altbike.rider': '{"build":{},"owned":{"frame":{"a":1}},"caps":12,"garage":[{"name":"One"}]}' });
+    const here = loadSaves(s, id), there = loadSaves(s, 'bridges');
+    expect(!here.found && !here.plates && here.caps === 12 && here.owned.frame.a === 1 && here.garage.length === 1 && String(there.found) === '3', `an old save of ${MAPS[id].name} keeps finds that have moved, or loses the rider's things, or touches another map`);
+  }
   const { STATION } = await import('./src/venues.js');
   const back = STATION?.arrive;
   const far = STATION ? Math.hypot(STATION.x - SPAWN.x, STATION.z - SPAWN.z) : Infinity, path = STATION ? world.nearestPath(STATION.x, STATION.z)[0] : Infinity;
@@ -3976,7 +3981,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
 
 // Late trails (world.layLateTrails, laid before the benching once everything was placed, so nothing placed moved): the way down
 // from the Kasumi Chair, which had only the gravel road. Each is dry dirt with nothing standing on it, clear of lift towers, joins
-// a path at both ends, never climbs much on the way down, is no steeper than 22% over any 12 m, and is ridden down and back up on
+// a path at both ends, never climbs much on the way down (the west's winding ones, `newer`, may roll), is no steeper than 22% over any 12 m, and is ridden down and back up on
 // the physics at 29 km/h asked for, within 3.5 m of its line, with no crash.
 {
   const { createBike: mk, stepBike: go } = await import('./src/physics.js'), rows = [];
@@ -3995,7 +4000,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
       ok &&= !blocked(x, z) && surfaceAt(x, z) !== 'water' && !world.LIFTS.some(l => l.towers.some(t => Math.hypot(t.x - x, t.z - z) < 3));
     }
     const drop = height(...L[0]) - height(...L.at(-1)), joins = [L[0], L.at(-1)].every(e => PATHS.some(q => q !== p && world.nearestPath(e[0], e[1], o => o === q)[0] < q.half + 3));
-    expect(ok && joins && up < 8 && worst < 0.22 && PATHS.includes(p) && world.trailInfo(p.name)?.length > (p.grade ? 30 : 100), `${p.name}: ${ok ? '' : 'wet, blocked or on a tower, '}${joins ? '' : 'an end joins nothing, '}${up.toFixed(1)} m of climbing on the way down, ${Math.round(worst * 100)}% at its steepest`);
+    expect(ok && joins && (p.newer || up < 8) && worst < 0.22 && PATHS.includes(p) && world.trailInfo(p.name)?.length > (p.grade ? 30 : 100), `${p.name}: ${ok ? '' : 'wet, blocked or on a tower, '}${joins ? '' : 'an end joins nothing, '}${up.toFixed(1)} m of climbing on the way down, ${Math.round(worst * 100)}% at its steepest`);
     const times = [];
     for (const dir of [1, -1]) {
       const P = dir > 0 ? L : L.slice().reverse(), hd = Math.atan2(P[2][0] - P[0][0], P[2][1] - P[0][1]), b = mk(P[0][0], P[0][1], hd, world);
@@ -4230,7 +4235,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
       worst = Math.max(worst, performance.now() - t);
       if (s.gongs.length) steel++;
       plates += s.gongs.length;
-      expect(s.gongs.every(g => !world.blocked(g.x, g.z) && world.surfaceAt(g.x, g.z) !== 'water'), 'a steel plate is set up in something');
+      expect(s.gongs.every(g => !world.blocked(g.x, g.z, 0.5) && world.surfaceAt(g.x, g.z) !== 'water'), 'a steel plate is set up in something');
       if (!trap) return;
       traps++;
       for (const w of [-0.35, 0, 0.35]) {
@@ -4713,6 +4718,15 @@ function paintField(B, F, ROSTER) {
     let tilt = 0;
     for (const s of mine.sights) {
       const y = world.height(s.x, s.z), lean = Math.max(...[0, 1, 2, 3, 4, 5].map(i => Math.abs(world.height(s.x + Math.sin(i) * 1.1, s.z + Math.cos(i) * 1.1) - y))) / 1.1, [d, p] = world.nearestPath(s.x, s.z);
+      if (s.on) {                                                     // ridden through: on the trail's line (nearestPath only measures to its corners), and square to it
+        let off = Infinity, turn = 0;
+        for (let i = 0; i + 3 < p.pts.length; i += 2) {
+          const [ax, az, bx, bz] = p.pts.slice(i, i + 4), L2 = (bx - ax) ** 2 + (bz - az) ** 2 || 1, t = Math.max(0, Math.min(1, ((s.x - ax) * (bx - ax) + (s.z - az) * (bz - az)) / L2)), o = Math.hypot(ax + (bx - ax) * t - s.x, az + (bz - az) * t - s.z);
+          if (o < off) { off = o; turn = Math.abs(Math.sin(Math.atan2(bx - ax, bz - az) - s.a)); }
+        }
+        expect(off < 0.5 && turn < 0.35 && s.w > 2 * p.half + 1, `${s.n} isn't square over its trail (${off.toFixed(2)} m off, ${turn.toFixed(2)} round)`);
+        continue;
+      }
       tilt = Math.max(tilt, lean);
       expect(world.surfaceAt(s.x, s.z) !== 'water' && !world.blocked(s.x, s.z) && d - p.half > 1.2 && d < 25 && lean < 0.3, `${s.n} is in the way, wet or on a slope (${lean.toFixed(2)})`);
     }
@@ -4725,7 +4739,7 @@ function paintField(B, F, ROSTER) {
     const once = stops.map(s => !!F.useStop(st, s) && !F.useStop(st, s)); st.odo += 4000;
     expect(once.every(Boolean) && stops.every(s => F.treat(s) && F.stopOffer(st, s) && F.stopAt(s.x + 2, s.z) === s), 'a help-yourself stop gives twice, or never again');
     expect(!!F.useStop(st, stands[0]) && !st.trouble && st.lubed > 0 && !F.stopOffer(st, stands[0]), "a repair stand doesn't mend the bike");
-    expect(!SN.STORE.some(o => /^(snack\.(peach|cheese|oysters|popsicle|pie|salmon|maple|focaccia|shortbread)|coffee\.(hotcan|espresso))$/.test(o.key)), 'the corner store sells what only the stands have');
+    expect(!SN.STORE.some(o => /^(snack\.(peach|cheese|oysters|popsicle|bun|melon|pie|salmon|maple|focaccia|shortbread)|coffee\.(hotcan|espresso))$/.test(o.key)), 'the corner store sells what only the stands have');
     console.log(`\nFills: ${mine.jumps.length} humps, tables and drops (${airs} give air at 32 km/h), ${mine.berms.length} berm, ${mine.skinnies.length} skinnies, ${mine.sprints.length} sprints, ${mine.sights.length} sights, ${stops.length + stands.length} of them stops; steepest ground under one ${(tilt * 100).toFixed(0)}%`);
   } else expect(world.JUMPS.length === was.jumps && world.SIGHTS.length === was.sights && world.SEGMENTS.length === was.segs && world.PATHS.length === paths, 'fills on a map that has none');
 }
@@ -4749,7 +4763,7 @@ if (MAP_ID !== 'tutorial') {
 // a chair, its bike or a cabin touch the ground, a roof, a train or a rider on a trail under it, and no tower stands on a trail or in water.
 // And every lift is got on at either end, going up or down, and at a mid station either way, dry and clear on the finished ground.
 if (world.LIFTS.length) {
-  const { fitLifts, floorOf, cableY } = await import('./src/liftlines.js');
+  const { fitLifts, floorOf, cableY, ropeOf } = await import('./src/liftlines.js');
   const keep = () => JSON.stringify([world.STASHES, world.CAPS, world.SIGHTS, world.PATHS.length, world.BUILDINGS, world.PLATES, world.ROCKS]), before = keep(), t0 = performance.now(), { added, gone, felled } = fitLifts(), ms = performance.now() - t0;
   expect(keep() === before, 'fitting the lifts moved something placed');
   let high = 0, steep = 0;
@@ -4760,6 +4774,15 @@ if (world.LIFTS.length) {
     if (kind === 'cable') continue;
     const floor = floorOf(l);
     let low = 0, where = 0;
+    // Round the whole rope, stations and all, the hung bike (the longest, on a chair's hook or a cabin's rack) and the cabin stay off the ground
+    // (Finn, 2026-12-22: the chairlifts "drag the bike in the ground"): [behind, beside, under the cable] of the lowest bits.
+    if (kind !== 'tbar') {
+      const rope = ropeOf(l), bits = kind === 'chair' ? [[-0.6, 0.32, 2.5], [-1.1, 0.32, 2.5], [-1.5, 0.32, 2.3], [0.3, 0, 2.5]] : [[0.1, 1.25, 3.6], [0.7, 1.25, 3.2], [-0.95, 0.95, 3.75], [0.95, 0.95, 3.75], [-0.95, -0.95, 3.75], [0.95, -0.95, 3.75]];
+      let room = Infinity, spot = 0;
+      for (let s = 0; s < rope.total; s += 0.5) { const p = rope.at(s), sh = Math.sin(p.heading), ch = Math.cos(p.heading); for (const [u, v, d] of bits) { const c = p.y - d - height(p.x + sh * u + ch * v, p.z + ch * u - sh * v); if (c < room) { room = c; spot = s; } } }
+      expect(room > 0.04, `${l.name}: ${spot.toFixed(0)} m round its rope what hangs there is ${room.toFixed(2)} m off the ground`);
+    }
+    for (const b of l.boards) expect(world.atStop(l, b.stop, b.x, b.z), `${l.name}: the place to get on at ${b.at} is outside its station`);
     floor.forEach((f, m) => { const y = cableY(l, m / l.len), [x, z] = [l.from[0] + l.ux * m, l.from[1] + l.uz * m]; if (f - y > low) { low = f - y; where = m; } high = Math.max(high, y - height(x, z)); });
     expect(low < 0.05, `${l.name}: ${where} m up its line the cable is ${low.toFixed(1)} m too low for what hangs from it`);
     T.forEach((t, i) => {

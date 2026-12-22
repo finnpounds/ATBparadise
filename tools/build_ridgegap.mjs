@@ -1,4 +1,4 @@
-// Builds src/ridgegap.js: Ridge and Gap, a made-up 2 km square of old New England mill country.
+// Builds src/ridgegap.js: Ridge and Gap, a made-up 1.5 km square of old New England mill country.
 // Run from the game folder:  node tools/build_ridgegap.mjs
 // Same kind of data as tools/build_paradise.mjs writes, and much of the same machinery (copied from
 // it: noise, shapes, the path router). Everything comes from fixed seeds, so a rerun gives the same world.
@@ -19,8 +19,15 @@
 // Old stone walls wander through the low woods, gapped where the trails go through.
 import { writeFileSync } from 'fs';
 import { bikePark, zigzag, dice, openHairpins } from './bikepark.mjs';
+import { squeeze } from './squeeze.mjs';
 
-const SIZE = 2000, HALF = SIZE / 2, CELL = 2, COLS = SIZE / CELL + 1, BASE = 180;
+// The map was laid out 2 km across and drawn in to 1.5 (Finn, 2026-12-22): the places below are still where the 2 km plan has them, and
+// `at` puts them on the ground (squeeze.mjs). The long quiet valleys east and west come in most, the ski hill and town least. Heights are STAND of the plan's.
+const { at, plan } = squeeze(
+  [[-990, -742], [-560, -506], [-20, -20], [290, 212], [560, 468], [990, 742]],
+  [[-990, -742], [-910, -690], [-660, -540], [-250, -191], [-60, -1], [450, 346], [600, 466], [860, 648], [990, 742]]);
+const STAND = 0.8;
+const SIZE = 1500, HALF = SIZE / 2, CELL = 2, COLS = SIZE / CELL + 1, BASE = 180;
 
 // ---------- noise ----------
 const lattice = (i, j, seed) => { let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(seed, 1442695041); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -117,15 +124,18 @@ const meander = (line, amp, sd) => {
     return [p[0] - dz / len * off, p[1] + dx / len * off];
   });
 };
+// A pool ends after POOL metres, or sooner where the bed has dropped 2 m, so a brook comes down a hillside in steps and none lies in a
+// slot at its top end. Nothing before `from`.
 const POOL = 110;
-function pools(line, bed, total, from = 0) {
+function pools(line, bed, from = 0) {
   const out = [], pts = resample(line, 4);
-  let s = 0, start = 0, k = 0;
+  let s = 0, start = 0, s0 = 0;
   for (let i = 1; i < pts.length; i++) {
     s += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-    if ((s - from >= (k + 1) * POOL && s > from) || i === pts.length - 1) {
-      if (s > from) out.push({ seg: pts.slice(start, i + 1), level: bed(s) + 0.7, s0: Math.max(from, s - POOL), s1: s });
-      start = i; k++;
+    if (s <= from) { start = i; s0 = s; continue; }
+    if (s - s0 >= POOL || bed(s0) - bed(s) > 2 || i === pts.length - 1) {
+      out.push({ seg: pts.slice(start, i + 1), level: bed(s) + 0.7, s0, s1: s });
+      start = i; s0 = s;
     }
   }
   return out;
@@ -159,6 +169,7 @@ function nearLine(line, R) {
     return best.d <= R ? best : { d: Infinity, s: 0 };
   };
 }
+const CREST = LEDGE.map(at);
 const crestOf = (plan, x) => { let k = 0; while (k < plan.length - 2 && plan[k + 1][0] < x) k++; const u = clamp((x - plan[k][0]) / (plan[k + 1][0] - plan[k][0])); return plan[k][2] + (plan[k + 1][2] - plan[k][2]) * sstep(u); };
 const HOG_Z = zLine(HOG), LONG_Z = zLine(LONG), LEDGE_Z = zLine(LEDGE);
 const GAP_X = 385, NOTCH_X = -480;
@@ -171,7 +182,8 @@ function ridge(x, z, line, plan, sigma, sd, smooth = 0) {
   const spur = ((1 - Math.abs(2 * fbm(x, z, 130, sd + 2) - 1)) - 0.5) * (1 - smooth);
   return crest * f * (1 + 0.45 * spur * 4 * f * (1 - f));
 }
-function land(x, z) {
+const land = (x, z) => STAND * planLand(...plan(x, z));
+function planLand(x, z) {
   // The valley floors fall gently to the east, where the river leaves.
   let h = 16 - 0.0045 * x - 0.002 * z + 6 * (fbm(x, z, 400, 1) - 0.5) + 2.5 * (fbm(x, z, 90, 2) - 0.5) + 1.2 * (noise(x, z, 26, 3) - 0.5);
   let hog = ridge(x, z, HOG_Z, HOG_PLAN, 320, 10);
@@ -191,12 +203,12 @@ function land(x, z) {
 // The Sawmill River runs east down the Mill Valley, turns south through the Water Gap, and leaves
 // east along the Bottomlands. Kettle Brook falls off Hogback in a ravine; Beaver Brook wanders the
 // Bottomlands through a chain of beaver ponds.
-const RIVER = meander([[-1010, -70], [-700, -100], [-400, -78], [-150, -98], [100, -86], [290, -72], [378, -40], [392, 100], [378, 250], [398, 380], [470, 470], [690, 530], [1010, 520]], 18, 70);
-const KETTLE = meander([[95, -660], [125, -520], [160, -390], [188, -280], [212, -175], [232, -92]], 8, 71);
-const BEAVER = meander([[-1010, 572], [-740, 552], [-440, 530], [-160, 510], [140, 504], [400, 478], [468, 474]], 12, 72);
-const QUARRY = [470, 740], QPIT = blob(470, 740, 60, 42, 0.15, 25, 48);
+const RIVER = meander([[-1010, -70], [-700, -100], [-400, -78], [-150, -98], [100, -86], [290, -72], [378, -40], [392, 100], [378, 250], [398, 380], [470, 470], [690, 530], [1010, 520]].map(at), 18, 70);
+const KETTLE = meander([[95, -660], [125, -520], [160, -390], [188, -280], [212, -175], [232, -92]].map(at), 8, 71);
+const BEAVER = meander([[-1010, 572], [-740, 552], [-440, 530], [-160, 510], [140, 504], [400, 478], [468, 474]].map(at), 12, 72);
+const QUARRY = at([470, 740]).map(Math.round), QPIT = blob(...QUARRY, 60, 42, 0.15, 25, 48);
 // The railway, laid out first so the water and paths know where it runs.
-const RAIL = resample(chaikin([[-1004, -252], [-650, -244], [-330, -222], [-60, -230], [150, -268], [290, -238], [420, -150], [446, -10], [440, 160], [446, 300], [510, 430], [640, 580], [800, 615], [1004, 622]], 4), 3);
+const RAIL = resample(chaikin([[-1004, -252], [-650, -244], [-330, -222], [-60, -230], [150, -268], [290, -238], [420, -150], [446, -10], [440, 160], [446, 300], [510, 430], [640, 580], [800, 615], [1004, 622]].map(at), 4), 3);
 
 // A river's bed falls along it, never rising, and ends at `end`.
 function bedOf(line, end, drop) {
@@ -206,14 +218,13 @@ function bedOf(line, end, drop) {
   pts.forEach((p, i) => { const t = i / (pts.length - 1); lo = Math.min(lo, land(...p) - 2.5, top + (end - top) * t); out.push(Math.max(end, lo)); });
   return s => out[Math.min(out.length - 1, Math.max(0, Math.round(s / 4)))];
 }
-const riverBed = bedOf(RIVER, 2, 0), riverLen = lengthOf(RIVER);
-const kettleLen = lengthOf(KETTLE), beaverLen = lengthOf(BEAVER);
+const riverBed = bedOf(RIVER, 2, 0);
 // Brooks end where they meet the river's bed.
 const riverAt = (x, z) => riverBed(polyDist(x, z, RIVER).s);
 const NEAR = new Map([[RIVER, nearLine(RIVER, 125)], [KETTLE, nearLine(KETTLE, 45)], [BEAVER, nearLine(BEAVER, 75)]]);
 const kettleBed = bedOf(KETTLE, riverAt(...KETTLE[KETTLE.length - 1]) + 0.2, 0);
 const beaverBed = bedOf(BEAVER, riverAt(...BEAVER[BEAVER.length - 1]) + 0.2, 0);
-const BEAVER_PONDS = [[-735, 552, 44, 28], [-440, 530, 52, 32], [-150, 510, 38, 26]].map(([x, z, rx, rz], i) => ({ poly: blob(x, z, rx, rz, 0.25, 80 + i, 36), level: beaverBed(polyDist(x, z, BEAVER).s) + 1.4 }));
+const BEAVER_PONDS = [[-735, 552, 38, 25], [-440, 530, 48, 29], [-150, 510, 36, 25]].map(at).map(([x, z, rx, rz], i) => ({ poly: blob(x, z, rx, rz, 0.25, 80 + i, 36), level: beaverBed(polyDist(x, z, BEAVER).s) + 1.4 }));
 
 const H = new Float32Array(COLS * COLS);
 for (let j = 0; j < COLS; j++) for (let i = 0; i < COLS; i++) {
@@ -231,8 +242,8 @@ for (let j = 0; j < COLS; j++) for (let i = 0; i < COLS; i++) {
 }
 const WATER = [];
 const nearRail = (x, z, r) => polyDist(x, z, RAIL).d < r;   // (used for a few hundred points only)
-for (const [line, bed, len, name, half, from, deep] of [[RIVER, riverBed, riverLen, 'Sawmill River', 6.5, 0, false], [KETTLE, kettleBed, kettleLen, 'Kettle Brook', 2.6, 150, false], [BEAVER, beaverBed, beaverLen, 'Beaver Brook', 3, 60, false]]) {
-  for (const p of pools(line, bed, len, from)) {
+for (const [line, bed, name, half, from, deep] of [[RIVER, riverBed, 'Sawmill River', 6.5, 0, false], [KETTLE, kettleBed, 'Kettle Brook', 2.6, 150, false], [BEAVER, beaverBed, 'Beaver Brook', 3, 60, false]]) {
+  for (const p of pools(line, bed, from)) {
     if (name === 'Kettle Brook' && p.seg.some(q => nearRail(...q, 26))) continue;     // the brook runs under the railway in a culvert
     if (name === 'Beaver Brook' && BEAVER_PONDS.some(b => p.seg.some(q => insidePoly(...q, b.poly)))) continue;
     const poly = ribbon(p.seg, half);
@@ -291,6 +302,9 @@ WATER.forEach((w, n) => {
 const wetAt = (x, z) => WET[Math.round(clamp((z + HALF) / CELL, 0, COLS - 1)) * COLS + Math.round(clamp((x + HALF) / CELL, 0, COLS - 1))];
 
 
+// The town is its real size, so its places are so far from its middle; so is the jump line in the hayfield.
+const TOWN = at([-60, -180]).map(Math.round), inTown = (dx, dz) => [TOWN[0] + dx, TOWN[1] + dz], HAY = at([85, 412]).map(Math.round);
+
 // ---------- the railway ----------
 // An old railway grade, now a rail trail: it never climbs more than 1.2%, so it cuts through the
 // spurs and crosses Kettle Brook's ravine on a tall earth fill (the High Fill).
@@ -306,7 +320,7 @@ const railProfile = (() => {
 })();
 function along2(line) { const out = [0]; for (let i = 1; i < line.length; i++) out.push(out[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1])); return out; }
 // The depot at Gap Mills stands on a level platform beside the line, 10 m north of it.
-const DEPOT_I = (() => { let best = [Infinity, 0]; RAIL.forEach((p, i) => { const d = Math.hypot(p[0] + 20, p[1] + 230); if (d < best[0]) best = [d, i]; }); return best[1]; })();
+const DEPOT_I = (() => { let best = [Infinity, 0]; RAIL.forEach((p, i) => { const d = Math.hypot(p[0] - TOWN[0] - 40, p[1] - TOWN[1] + 50); if (d < best[0]) best = [d, i]; }); return best[1]; })();
 const depot = (() => { const i = DEPOT_I, [x, z] = RAIL[i], a = Math.atan2(RAIL[i + 1][0] - RAIL[i - 1][0], RAIL[i + 1][1] - RAIL[i - 1][1]); const nx = Math.cos(a), nz = -Math.sin(a), s = nz < 0 ? 1 : -1; return [x + nx * 10 * s, z + nz * 10 * s]; })();
 {
   const R = 40, best = new Float32Array(COLS * COLS).fill(Infinity), prof = new Float32Array(COLS * COLS);
@@ -338,17 +352,10 @@ function plot(x, z, r) {
     H[k] += (y - H[k]) * t;
   }
 }
-const LODGE = [-285, -300], LIFT_BOTTOM = [-238, -350], LIFT_TOP = [-236, -600], TOWER = [760, 842];
-// More lifts (Finn, 2026-12-20: "more chairlifts for hills, maybe chairlifts, gondolas, etc."), each from a path at the foot of a
-// big climb to a path at its top. `late`: nothing else on the map is laid round them (no meadow ribbon here), so no stash, sprint
-// or tree moved; world.js clears the trees under their lines once everything is placed (clearLiftLines).
-const MORE_LIFTS = [
-  { name: 'Gap Gondola', from: [220, -84], to: [119, -640], kind: 'gondola', top: 'Hogback Ridge', late: true },   // Gap Road up to the Hogback Ridge Trail
-  { name: 'Long Mountain Chair', from: [-79, 503], to: [-178, 187], top: 'Long Mountain', late: true },            // Beaver Meadow Path up to Long Mountain
-  { name: 'Ledge Ridge Chair', from: [454, 461], to: [305, 842], top: 'Ledge Ridge', late: true },                 // Quarry Road up to Ledge Ridge
-];
+const [LODGE, LIFT_BOTTOM, LIFT_TOP, TOWER] = [[-285, -300], [-238, -350], [-236, -600], [760, 842]].map(p => at(p).map(Math.round));
+const MILL = inTown(80, 52);
 plot(...LODGE, 16);
-plot(20, -128, 12);            // the old mill, by the river
+plot(...MILL, 12);            // the old mill, by the river
 plot(...TOWER, 8);
 // ---------- paths ----------
 // Routed on a 4 m grid. A step costs its length, more the steeper it is past the path's grade,
@@ -445,33 +452,33 @@ const QUARRY_RIM = (() => {
 })();
 const PATHS_SPEC = [
   { n: 'Rail Trail', k: 'gravel', w: 2.2, line: RAIL, pace: 10 },
-  { n: 'Main Street', k: 'road', w: 3.2, g: 0.06, via: [[-170, -180], [-60, -180], [50, -180]], straight: true },
-  { n: 'West Valley Road', k: 'road', w: 3.0, g: 0.06, via: [[-170, -180], [-330, -160], [-520, -150], [-760, -150], [-990, -160]] },
-  { n: 'Gap Road', k: 'road', w: 3.0, g: 0.06, via: [[50, -180], [110, -168], [200, -140], [318, -30], [328, 60], [322, 200], [330, 330], [300, 455]] },
-  { n: 'Bottom Road', k: 'gravel', w: 2.2, g: 0.07, via: [[-990, 470], [-700, 468], [-400, 455], [-100, 450], [300, 455], [460, 452], [620, 440], [800, 462], [990, 455]], pace: 10 },
-  { n: 'Notch Road', k: 'gravel', w: 2.0, g: 0.08, via: [[-480, -150], [-486, -60], [-480, 60], [-482, 190], [-470, 330], [-460, 455]], pace: 6 },
-  { n: 'Ski Area Road', k: 'road', w: 2.6, g: 0.1, via: [[-170, -180], [-220, -240], [-250, -288]] },
-  { n: 'Tote Road', k: 'gravel', w: 2.0, g: 0.09, via: [[-220, -242], [-190, -300], [-160, -420], [-140, -520], [-236, -592]], pace: 4.5 },
-  { n: 'Lift Line', k: 'dirt', w: 1.4, g: 0.17, groomed: true, via: [[-236, -592], [-300, -530], [-262, -460], [-320, -400], [-215, -305]], wiggle: 2, pace: 8.5, jumps: true, park: 'berms' },
-  { n: "Racer's Edge", k: 'dirt', w: 1.1, g: 0.34, via: [[-246, -600], [-335, -560], [-372, -470], [-380, -380], [-335, -322]], pace: 9 },
-  { n: 'Hogback Ridge Trail', k: 'dirt', w: 1.1, g: 0.16, via: [[-990, -660], [-700, -670], [-450, -645], [-240, -606], [0, -612], [150, -600], [400, -590], [700, -585], [990, -565]], wiggle: 2, pace: 7 },
-  { n: 'Backside Loop', k: 'dirt', w: 1.0, g: 0.16, via: [[-560, -655], [-640, -790], [-520, -900], [-330, -860], [-250, -740], [-245, -612]], wiggle: 3, pace: 7, gardens: true },
-  { n: 'Kettle Brook Trail', k: 'dirt', w: 1.0, g: 0.2, via: [[150, -600], [112, -520], [150, -400], [176, -300], [205, -140]], wiggle: 2, ford: true, pace: 7, gardens: true },
-  { n: 'Water Gap Trail', k: 'dirt', w: 1.0, g: 0.18, via: [[470, -165], [540, -40], [512, 100], [540, 230], [500, 350], [520, 445]], wiggle: 2, pace: 7, gardens: true },
-  { n: 'Long Mountain Trail', k: 'dirt', w: 1.1, g: 0.16, via: [[-990, 195], [-750, 200], [-482, 190], [-250, 186], [0, 190], [200, 200], [322, 200]], wiggle: 2, pace: 7.5 },
-  { n: 'Gap Ridge Trail', k: 'dirt', w: 1.1, g: 0.16, via: [[448, 220], [600, 205], [800, 200], [990, 190]], wiggle: 2, pace: 7.5 },
-  { n: 'Sugarbush Trail', k: 'dirt', w: 1.1, g: 0.15, via: [[50, -180], [52, -150], [20, -100], [-30, 0], [-55, 85], [-90, 190], [-120, 320], [-100, 450]], wiggle: 2.5, ford: true, pace: 7.5 },
-  { n: 'Cellar Hole Loop', k: 'dirt', w: 1.0, g: 0.16, via: [[-330, -160], [-340, -80], [-380, 20], [-260, 80], [-170, 10], [-220, -70], [-250, -165]], wiggle: 3, ford: true, pace: 7 },
-  { n: 'Beaver Meadow Path', k: 'dirt', w: 1.1, g: 0.12, via: [[-990, 520], [-780, 600], [-560, 545], [-440, 590], [-300, 525], [-150, 555], [0, 500], [150, 452]], wiggle: 2, ford: true, pace: 7.5 },
-  { n: 'Hayfield Line', k: 'dirt', w: 1.6, g: 0.2, groomed: true, via: [[-40, 412], [210, 412]], straight: true },
-  { n: 'Quarry Road', k: 'gravel', w: 2.0, g: 0.08, via: [[300, 455], [340, 580], [400, 630], [460, 655]] },
+  { n: 'Main Street', k: 'road', w: 3.2, g: 0.06, via: [[-170, -180], [-60, -180], [50, -180]].map(at), straight: true },
+  { n: 'West Valley Road', k: 'road', w: 3.0, g: 0.06, via: [[-170, -180], [-330, -160], [-520, -150], [-760, -150], [-990, -160]].map(at) },
+  { n: 'Gap Road', k: 'road', w: 3.0, g: 0.08, via: [...[[50, -180], [180, -165]].map(at), [62, -84], ...[[318, -30], [328, 60], [322, 200], [330, 330], [300, 455]].map(at)] },   // one long switchback down to the river, east of the church
+  { n: 'Bottom Road', k: 'gravel', w: 2.2, g: 0.07, via: [[-990, 470], [-700, 468], [-400, 455], [-100, 450], [300, 455], [460, 452], [620, 440], [800, 462], [990, 455]].map(at), pace: 10 },
+  { n: 'Notch Road', k: 'gravel', w: 2.0, g: 0.08, via: [[-480, -150], [-486, -60], [-480, 60], [-482, 190], [-470, 330], [-460, 455]].map(at), pace: 6 },
+  { n: 'Ski Area Road', k: 'road', w: 2.6, g: 0.1, via: [[-170, -180], [-220, -240], [-250, -288]].map(at) },
+  { n: 'Tote Road', k: 'gravel', w: 2.0, g: 0.09, via: [[-220, -242], [-190, -300], [-160, -420], [-140, -520], [-236, -592]].map(at), pace: 4.5 },
+  { n: 'Lift Line', k: 'dirt', w: 1.4, g: 0.17, groomed: true, via: [[-236, -592], [-300, -530], [-262, -460], [-320, -400], [-215, -305]].map(at), wiggle: 2, pace: 8.5, jumps: true, park: 'berms' },
+  { n: "Racer's Edge", k: 'dirt', w: 1.1, g: 0.34, via: [[-246, -600], [-335, -560], [-372, -470], [-380, -380], [-335, -322]].map(at), pace: 9 },
+  { n: 'Hogback Ridge Trail', k: 'dirt', w: 1.1, g: 0.16, via: [[-990, -660], [-700, -670], [-450, -645], [-240, -606], [0, -612], [150, -600], [400, -590], [700, -585], [990, -565]].map(at), wiggle: 2, pace: 7 },
+  { n: 'Backside Loop', k: 'dirt', w: 1.0, g: 0.16, via: [[-560, -655], [-640, -790], [-520, -900], [-330, -860], [-250, -740], [-245, -612]].map(at), wiggle: 3, pace: 7, gardens: true },
+  { n: 'Kettle Brook Trail', k: 'dirt', w: 1.0, g: 0.2, via: [[150, -600], [112, -520], [150, -400], [176, -300], [205, -140]].map(at), wiggle: 2, ford: true, pace: 7, gardens: true },
+  { n: 'Water Gap Trail', k: 'dirt', w: 1.0, g: 0.18, via: [[470, -165], [540, -40], [512, 100], [540, 230], [500, 350], [520, 445]].map(at), wiggle: 2, pace: 7, gardens: true },
+  { n: 'Long Mountain Trail', k: 'dirt', w: 1.1, g: 0.16, via: [[-990, 195], [-750, 200], [-482, 190], [-250, 186], [0, 190], [200, 200], [322, 200]].map(at), wiggle: 2, pace: 7.5 },
+  { n: 'Gap Ridge Trail', k: 'dirt', w: 1.1, g: 0.16, via: [[448, 220], [600, 205], [800, 200], [990, 190]].map(at), wiggle: 2, pace: 7.5 },
+  { n: 'Sugarbush Trail', k: 'dirt', w: 1.1, g: 0.15, via: [[50, -180], [52, -150], [20, -100], [-30, 0], [-55, 85], [-90, 190], [-120, 320], [-100, 450]].map(at), wiggle: 2.5, ford: true, pace: 7.5 },
+  { n: 'Cellar Hole Loop', k: 'dirt', w: 1.0, g: 0.16, via: [[-330, -160], [-340, -80], [-380, 20], [-260, 80], [-170, 10], [-220, -70], [-250, -165]].map(at), wiggle: 3, ford: true, pace: 7 },
+  { n: 'Beaver Meadow Path', k: 'dirt', w: 1.1, g: 0.12, via: [[-990, 520], [-780, 600], [-560, 545], [-440, 590], [-300, 525], [-150, 555], [0, 500], [150, 452]].map(at), wiggle: 2, ford: true, pace: 7.5 },
+  { n: 'Hayfield Line', k: 'dirt', w: 1.6, g: 0.2, groomed: true, via: [[HAY[0] - 125, HAY[1]], [HAY[0] + 125, HAY[1]]], straight: true },
+  { n: 'Quarry Road', k: 'gravel', w: 2.0, g: 0.08, via: [[300, 455], [340, 580], [400, 630]].map(at).concat([[QUARRY[0] - 10, QUARRY[1] - 98]]) },
   { n: 'Quarry Rim', k: 'rock', w: 1.3, g: 0.2, line: QUARRY_RIM },
-  { n: 'Ledge Ridge Trail', k: 'rock', w: 1.4, g: 0.2, via: [[-990, 850], [-700, 845], [-400, 840], [-100, 834], [200, 836], [470, 845], [700, 850], [990, 832]], pace: 8 },
-  { n: 'Fire Tower Road', k: 'gravel', w: 2.0, g: 0.09, via: [[800, 462], [790, 600], [775, 740], [760, 830]] },
+  { n: 'Ledge Ridge Trail', k: 'rock', w: 1.4, g: 0.2, via: [[-990, 850], [-700, 845], [-400, 840], [-100, 834], [200, 836], [470, 845], [700, 850], [990, 832]].map(at), pace: 8 },
+  { n: 'Fire Tower Road', k: 'gravel', w: 2.0, g: 0.09, via: [[800, 462], [790, 600], [775, 740], [760, 830]].map(at) },
   // Hogback Bike Park (tools/bikepark.mjs): Freight Train, a jump line down the open slope east of the Hogback
   // Double, berming every turn; the Lift Line west of it keeps its tables and gets berms too. Laid last, so every
   // trail before it keeps its line.
-  { n: 'Freight Train', k: 'dirt', w: 1.5, g: 0.25, groomed: true, via: zigzag([-226, -592], [-226, -356], 100, 5, -62), wiggle: 1, pace: 9, park: 'jump' },
+  { n: 'Freight Train', k: 'dirt', w: 1.5, g: 0.25, groomed: true, via: zigzag(at([-226, -592]), at([-226, -356]), 90, 5, -56), wiggle: 1, pace: 9, park: 'jump' },
 ];
 const PATHS = [];
 const allPts = () => PATHS.flatMap(p => p.line);
@@ -570,8 +577,8 @@ const headingAt = (line, i) => { const a = line[Math.max(0, i - 2)], b = line[Ma
 const bend = (line, i, span) => { const n = Math.ceil(span / 3); let t = 0; for (let k = Math.max(2, i - n); k < Math.min(line.length - 2, i + n); k++) t += Math.abs(((headingAt(line, k + 1) - headingAt(line, k) + 3 * Math.PI) % (2 * Math.PI)) - Math.PI); return t; };
 // The Hayfield Line: a jump line across the flat Bottomlands hayfield, four tables growing in size and
 // a drop to finish. Ridden east.
-[[20, 12, 0.8], [58, 14, 1.1], [100, 16, 1.4], [146, 18, 1.7]].forEach(([x, len, h]) => JUMPS.push([x, 412, Math.PI / 2, len, h, 'table']));
-JUMPS.push([188, 412, Math.PI / 2, 9, 1.3, 'drop']);
+[[20, 12, 0.8], [58, 14, 1.1], [100, 16, 1.4], [146, 18, 1.7]].forEach(([x, len, h]) => JUMPS.push([HAY[0] - 85 + x, HAY[1], Math.PI / 2, len, h, 'table']));
+JUMPS.push([HAY[0] + 103, HAY[1], Math.PI / 2, 9, 1.3, 'drop']);
 for (const p of PATHS.filter(p => p.jumps)) {        // tables on the straight, gently downhill bits
   const s = along(p.line);
   let next = 60;
@@ -612,17 +619,16 @@ for (const [x, z, a, len] of JUMPS) pieces.push({ k: 'dirt', w: 2.6, n: '', groo
 // The stone walls: old farm walls wandering through the woods of the valleys and low
 // slopes, gapped wherever a path goes through. Low enough to hop.
 const nearPath = (x, z, r) => PATHS.some(p => p.line.some(q => Math.abs(q[0] - x) < r + p.w && Math.abs(q[1] - z) < r + p.w && Math.hypot(q[0] - x, q[1] - z) < r + p.w));
-const TOWN = [-60, -180];
-for (let n = 0, walls = 0; n < 400 && walls < 34; n++) {
-  let x = -950 + rand() * 1900, z = -450 + rand() * 1250, a = rand() * Math.PI * 2;
-  if (hAt(x, z) > 60 || Math.hypot(x - TOWN[0], z - TOWN[1]) < 170 || wetAt(x, z) || insidePoly(x, z, QPIT)) continue;
+for (let n = 0, walls = 0; n < 400 && walls < 26; n++) {
+  let x = -712 + rand() * 1424, z = -360 + rand() * 970, a = rand() * Math.PI * 2;
+  if (hAt(x, z) > 48 || Math.hypot(x - TOWN[0], z - TOWN[1]) < 170 || wetAt(x, z) || insidePoly(x, z, QPIT)) continue;
   walls++;
   const len = 80 + rand() * 160;
   let laid = 0, gap = 0;
   for (let s = 0; s < len; s += 0.8) {
     a += (noise(s, n, 40, 90) - 0.5) * 0.06;
     x += Math.sin(a) * 0.8; z += Math.cos(a) * 0.8;
-    if (Math.abs(x) > HALF - 10 || Math.abs(z) > HALF - 10 || wetAt(x, z) || hAt(x, z) > 70) break;
+    if (Math.abs(x) > HALF - 10 || Math.abs(z) > HALF - 10 || wetAt(x, z) || hAt(x, z) > 56) break;
     if (gap > 0) { gap -= 0.8; continue; }
     if (noise(s, n, 30, 91) < 0.12) { gap = 3; continue; }                      // a fallen-down stretch
     if (nearPath(x, z, 2.5)) continue;
@@ -636,97 +642,108 @@ for (let n = 0; n < 160; n++) {
   if (!wetAt(x, z) && !nearPath(x, z, 3) && !insidePoly(x, z, QPIT)) ROCKS.push([+x.toFixed(1), +z.toFixed(1), +(0.7 + rand() * 0.9).toFixed(2), +(0.6 + rand() * 0.9).toFixed(2)]);
 }
 // Granite boulders along Ledge Ridge.
-for (let n = 0; n < 700; n++) {
-  const x = -980 + rand() * 1960, z = 760 + rand() * 180, r = 0.6 + rand() ** 2 * 2;
-  if (polyDist(x, z, LEDGE).d < 70 && !nearPath(x, z, r + 3) && !wetAt(x, z)) ROCKS.push([+x.toFixed(1), +z.toFixed(1), +r.toFixed(2), +(0.5 + rand() * 1.5).toFixed(2)]);
+for (let n = 0; n < 420; n++) {
+  const x = -735 + rand() * 1470, z = 575 + rand() * 130, r = 0.6 + rand() ** 2 * 2;
+  if (polyDist(x, z, CREST).d < 50 && !nearPath(x, z, r + 3) && !wetAt(x, z)) ROCKS.push([+x.toFixed(1), +z.toFixed(1), +r.toFixed(2), +(0.5 + rand() * 1.5).toFixed(2)]);
 }
 
 // ---------- open land and planted trees ----------
 const poly = pts => pts.flatMap(([x, z]) => [+x.toFixed(1), +z.toFixed(1)]);
 const pathLine = name => PATHS.find(p => p.n === name).line;
+const patch = (x, z, rx, rz, ...rest) => blob(...at([x, z]), rx * 0.75, rz * 0.85, ...rest);
 const OPEN = [
   { t: 'meadow', n: 'Gap Mills', p: blob(...TOWN, 160, 110, 0.2, 40) },
-  { t: 'meadow', n: 'Mill Valley', p: blob(-760, -110, 200, 70, 0.3, 41) },
-  { t: 'meadow', n: 'Mill Valley', p: blob(120, -110, 110, 55, 0.3, 42) },
+  { t: 'meadow', n: 'Mill Valley', p: patch(-760, -110, 200, 70, 0.3, 41) },
+  { t: 'meadow', n: 'Mill Valley', p: patch(120, -110, 110, 55, 0.3, 42) },
   // The ski hill: open trails down the fall line, the lift line, a clearing at the top and the base.
   { t: 'meadow', n: 'Hogback ski area', p: ribbon(resample(pathLine('Lift Line'), 6), 16, 0) },
   { t: 'meadow', n: 'Hogback ski area', p: ribbon(resample(pathLine("Racer's Edge"), 6), 13, 0) },
   { t: 'meadow', n: 'Hogback ski area', p: ribbon([LIFT_BOTTOM, LIFT_TOP], 7, 0) },
   { t: 'meadow', n: 'Hogback summit', p: blob(...LIFT_TOP, 55, 40, 0.2, 43) },
-  { t: 'meadow', n: 'Hogback base', p: blob(-270, -315, 75, 45, 0.2, 44) },
-  { t: 'sparse', n: 'Hogback', p: ribbon(HOG, 40, 65) },
+  { t: 'meadow', n: 'Hogback base', p: patch(-270, -315, 75, 45, 0.2, 44) },
+  { t: 'sparse', n: 'Hogback', p: ribbon(HOG.map(at), 34, 65) },
   // The Bottomlands: hayfields and pasture along the valley floor.
-  { t: 'meadow', n: 'Bottomlands', p: blob(-600, 430, 220, 50, 0.3, 45) },
-  { t: 'meadow', n: 'Bottomlands', p: blob(80, 430, 200, 55, 0.3, 46) },
-  { t: 'meadow', n: 'Bottomlands', p: blob(700, 420, 220, 45, 0.3, 47) },
-  { t: 'meadow', n: 'Bottomlands', p: blob(780, 560, 160, 40, 0.3, 48) },
-  { t: 'marsh', n: 'Beaver Meadow', p: blob(-735, 552, 80, 48, 0.35, 49) },
-  { t: 'marsh', n: 'Beaver Meadow', p: blob(-440, 530, 90, 52, 0.35, 50) },
-  { t: 'marsh', n: 'Beaver Meadow', p: blob(-150, 510, 70, 44, 0.35, 51) },
-  { t: 'meadow', n: 'Long Mountain', p: blob(NOTCH_X, 195, 60, 50, 0.3, 52) },
+  { t: 'meadow', n: 'Bottomlands', p: patch(-600, 430, 220, 50, 0.3, 45) },
+  { t: 'meadow', n: 'Bottomlands', p: patch(80, 430, 200, 55, 0.3, 46) },
+  { t: 'meadow', n: 'Bottomlands', p: patch(700, 420, 220, 45, 0.3, 47) },
+  { t: 'meadow', n: 'Bottomlands', p: patch(780, 560, 160, 40, 0.3, 48) },
+  { t: 'marsh', n: 'Beaver Meadow', p: patch(-735, 552, 80, 48, 0.35, 49) },
+  { t: 'marsh', n: 'Beaver Meadow', p: patch(-440, 530, 90, 52, 0.35, 50) },
+  { t: 'marsh', n: 'Beaver Meadow', p: patch(-150, 510, 70, 44, 0.35, 51) },
+  { t: 'meadow', n: 'Long Mountain', p: patch(NOTCH_X, 195, 60, 50, 0.3, 52) },
   // Bare granite: the crest of Ledge Ridge, and the quarry floor round the pit.
-  { t: 'slickrock', n: 'Ledge Ridge', p: ribbon(resample(LEDGE, 6), 34, 66) },
+  { t: 'slickrock', n: 'Ledge Ridge', p: ribbon(resample(CREST, 6), 28, 66) },
   { t: 'slickrock', n: 'The Quarry', p: blob(QUARRY[0] - 5, QUARRY[1] - 8, 95, 78, 0.15, 53) },
   { t: 'meadow', n: 'Fire Tower', p: blob(...TOWER, 30, 26, 0.2, 54) },
 ];
-const TREES = [];
+const TREES = [], BUSH = at([-55, 95]), PINES = at([-470, -860]), ORCHARD = at([640, 395]).map(Math.round);
 const clearOf = (x, z, gap) => !wetAt(x, z) && !nearPath(x, z, gap) && Math.hypot(x - TOWN[0], z - TOWN[1]) > 60;
 // The sugarbush: big old maples round the sugar shack. Cathedral Pines: a grove of giant white pines on Hogback's back side.
 for (let n = 0; n < 70; n++) {
-  const a = rand() * Math.PI * 2, r = 12 + rand() * 90, x = -55 + Math.cos(a) * r, z = 95 + Math.sin(a) * r;
+  const a = rand() * Math.PI * 2, r = 12 + rand() * 74, x = BUSH[0] + Math.cos(a) * r, z = BUSH[1] + Math.sin(a) * r;
   if (clearOf(x, z, 3)) TREES.push([+x.toFixed(1), +z.toFixed(1), +(1.6 + rand() * 0.6).toFixed(2), 1]);
 }
 for (let n = 0; n < 22; n++) {
-  const a = rand() * Math.PI * 2, r = 10 + rand() * 55, x = -470 + Math.cos(a) * r, z = -860 + Math.sin(a) * r;
+  const a = rand() * Math.PI * 2, r = 10 + rand() * 50, x = PINES[0] + Math.cos(a) * r, z = PINES[1] + Math.sin(a) * r;
   if (clearOf(x, z, 4)) TREES.push([+x.toFixed(1), +z.toFixed(1), +(3 + rand() * 0.9).toFixed(2), 0]);
 }
 // An orchard by the farm stand, and lone trees left standing in the hayfields.
 for (let a = 0; a < 8; a++) for (let b = 0; b < 5; b++) {
-  const x = 640 + a * 9 + rand(), z = 395 + b * 8 + rand();
+  const x = ORCHARD[0] + a * 9 + rand(), z = ORCHARD[1] + b * 8 + rand();
   if (clearOf(x, z, 3)) TREES.push([x, z, 0.8, 1]);
 }
 for (let n = 0; n < 40; n++) {
-  const x = -900 + rand() * 1800, z = 400 + rand() * 60;
+  const [x, z] = at([-900 + rand() * 1800, 400 + rand() * 60]);
   if (clearOf(x, z, 8)) TREES.push([+x.toFixed(1), +z.toFixed(1), +(1.3 + rand() * 0.8).toFixed(2), 1]);
 }
 
 // ---------- the game's places ----------
+// More lifts (Finn, 2026-12-20: "more chairlifts for hills, maybe chairlifts, gondolas, etc."), each from a path at the foot of a
+// big climb to a path at its top. `late`: nothing else on the map is laid round them (no meadow ribbon here), so no stash, sprint
+// or tree moved; world.js clears the trees under their lines once everything is placed (clearLiftLines).
+const onPath = (name, x, z) => { const p = at([x, z]); return PATHS.filter(q => q.n === name).flatMap(q => q.line).reduce((a, q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < Math.hypot(a[0] - p[0], a[1] - p[1]) ? q : a).map(Math.round); };
+const MORE_LIFTS = [
+  { name: 'Gap Gondola', from: onPath('Gap Road', 290, -70), to: onPath('Hogback Ridge Trail', 200, -640), kind: 'gondola', top: 'Hogback Ridge', late: true },   // Gap Road up to the Hogback Ridge Trail
+  { name: 'Long Mountain Chair', from: onPath('Beaver Meadow Path', -79, 503), to: onPath('Long Mountain Trail', -178, 187), top: 'Long Mountain', late: true },            // Beaver Meadow Path up to Long Mountain
+  { name: 'Ledge Ridge Chair', from: onPath('Quarry Road', 320, 520), to: onPath('Ledge Ridge Trail', 305, 842), top: 'Ledge Ridge', late: true },                 // Quarry Road up to Ledge Ridge
+];
+const spot = (x, z) => at([x, z]).map(Math.round);
 const PLACES = {
-  town: TOWN, townFlat: 62,
+  town: TOWN, townFlat: 62, snug: 0.75,
   buildings: [
-    { x: -80, z: -196, w: 16, d: 12, h: 5, color: 0x3f6b4f },     // the bike shop, in an old green storefront
-    { x: -52, z: -195, w: 12, d: 10, h: 4.5, color: 0xe8dcc0 },   // the diner
-    { x: -80, z: -166, w: 14, d: 10, h: 5, color: 0xb5533c },     // general store
-    { x: -50, z: -167, w: 10, d: 9, h: 4.5, color: 0xc9d6d0 },
-    { x: -10, z: -168, w: 8, d: 12, h: 6, color: 0xf2efe6 },      // the white church
-    { x: -10, z: -158, w: 3, d: 3, h: 15, color: 0xf2efe6 },      // its steeple, seen from the ridges
-    { x: 20, z: -128, w: 18, d: 10, h: 8, color: 0x9b3b2c },      // the old mill, on the river
+    { x: TOWN[0] - 20, z: TOWN[1] - 16, w: 16, d: 12, h: 5, color: 0x3f6b4f },     // the bike shop, in an old green storefront
+    { x: TOWN[0] + 8, z: TOWN[1] - 15, w: 12, d: 10, h: 4.5, color: 0xe8dcc0 },   // the diner
+    { x: TOWN[0] - 20, z: TOWN[1] + 14, w: 14, d: 10, h: 5, color: 0xb5533c },     // general store
+    { x: TOWN[0] + 10, z: TOWN[1] + 13, w: 10, d: 9, h: 4.5, color: 0xc9d6d0 },
+    { x: TOWN[0] + 50, z: TOWN[1] + 12, w: 8, d: 12, h: 6, color: 0xf2efe6 },      // the white church
+    { x: TOWN[0] + 50, z: TOWN[1] + 22, w: 3, d: 3, h: 15, color: 0xf2efe6 },      // its steeple, seen from the ridges
+    { x: TOWN[0] + 80, z: TOWN[1] + 52, w: 18, d: 10, h: 8, color: 0x9b3b2c },      // the old mill, on the river
     { x: +depot[0].toFixed(1), z: +depot[1].toFixed(1), w: 12, d: 6, h: 4, color: 0x8a6a3f },   // the depot
     { x: LODGE[0], z: LODGE[1], w: 20, d: 12, h: 6, color: 0x6e4a3a },   // the ski lodge
     { x: TOWER[0], z: TOWER[1], w: 3, d: 3, h: 18, color: 0x8b8d88 },    // the fire tower on Ledge Ridge
   ],
-  coop: { name: 'Gap Mills Cycle Works', x: -80, z: -186, door: [-80, -190], face: [0, 1], sells: ['frame', 'drivetrain', 'brakes', 'hubs'], coffee: true, maps: true },
+  coop: { name: 'Gap Mills Cycle Works', x: TOWN[0] - 20, z: TOWN[1] - 6, door: inTown(-20, -10), face: [0, 1], sells: ['frame', 'drivetrain', 'brakes', 'hubs'], coffee: true, maps: true },
   sheds: [
-    ['Base Lodge Rentals', -200, -275, false, ['bars', 'pedals', 'brakes', 'tyres'], true, false],
-    ['Summit Warming Hut', -215, -612, true, ['tyres', 'saddle', 'grips']],
-    ['Sugar Shack', -55, 85, true, ['hubs', 'grips', 'cargo'], true, false],
-    ['Whistle Stop', 700, 600, false, ['frame', 'cargo', 'drivetrain'], false, true],
-    ['Quarry Shed', 430, 662, true, ['drivetrain', 'tyres', 'pedals']],
-    ['Mill Bridge Farm Stand', 560, 445, false, ['saddle', 'bars', 'grips'], true, true],
-    ['Beaver Lodge Lean-to', -610, 600, true, ['hubs', 'frame', 'brakes']],
-    ['Fire Tower Cabin', 785, 760, true, ['brakes', 'drivetrain', 'saddle']],
-    ['Notch Hut', -480, 175, true, ['pedals', 'bars', 'cargo'], true, false],
+    ['Base Lodge Rentals', ...spot(-200, -275), false, ['bars', 'pedals', 'brakes', 'tyres'], true, false],
+    ['Summit Warming Hut', LIFT_TOP[0] + 21, LIFT_TOP[1] - 12, true, ['tyres', 'saddle', 'grips']],
+    ['Sugar Shack', ...spot(-55, 85), true, ['hubs', 'grips', 'cargo'], true, false],
+    ['Whistle Stop', ...spot(700, 600), false, ['frame', 'cargo', 'drivetrain'], false, true],
+    ['Quarry Shed', QUARRY[0] - 40, QUARRY[1] - 90, true, ['drivetrain', 'tyres', 'pedals']],
+    ['Mill Bridge Farm Stand', ...spot(560, 445), false, ['saddle', 'bars', 'grips'], true, true],
+    ['Beaver Lodge Lean-to', -535, 451, true, ['hubs', 'frame', 'brakes']],
+    ['Fire Tower Cabin', ...spot(785, 760), true, ['brakes', 'drivetrain', 'saddle']],
+    ['Notch Hut', ...spot(-480, 175), true, ['pedals', 'bars', 'cargo'], true, false],
   ],
   // The chairlift: press Enter (or d-pad left/right) at the bottom station to ride up with the bike.
   lifts: [{ name: 'Hogback Double', from: LIFT_BOTTOM, to: LIFT_TOP }, ...MORE_LIFTS],
-  spawn: { x: -66, z: -184, heading: Math.PI / 2 },    // outside the Cycle Works, facing east down Main Street
+  spawn: { x: TOWN[0] - 6, z: TOWN[1] - 4, heading: Math.PI / 2 },    // outside the Cycle Works, facing east down Main Street
   // The train to the other maps stops at the depot: you stand between it and the rail trail. facing points at the line.
   station: (() => {
     const [x, z] = RAIL[DEPOT_I], dx = x - depot[0], dz = z - depot[1], k = 5.5 / Math.hypot(dx, dz);
     return { name: 'Gap Mills Depot', x: +(depot[0] + dx * k).toFixed(1), z: +(depot[1] + dz * k).toFixed(1), facing: +Math.atan2(dx, dz).toFixed(3), depot: true };
   })(),
   sprints: PATHS.filter(p => p.pace).map(p => [p.n, p.pace]),
-  hides: [[-84, -203.5, 'behind the Cycle Works'], [-80, -159.5, 'behind the general store'], [-10, -155, 'under the steeple']],
+  hides: [[...inTown(-24, -23.5), 'behind the Cycle Works'], [...inTown(-20, 20.5), 'behind the general store'], [...inTown(50, 25), 'under the steeple']],
 };
 
 // ---------- write ----------

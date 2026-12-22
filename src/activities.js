@@ -2200,7 +2200,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     if (what === 'smoke' && holding !== 'smoke' && going(holding)) second = 'smoke';
     else { second = what !== 'smoke' && going('smoke') && (holding === 'smoke' || second === 'smoke') ? 'smoke' : null; holding = what; }
   }
-  const ride = { lit: false, t: -1, puffAt: -9, clock: 0, what: 'smoke', click: 0 };   // something in hand riding (rideHand)
+  const ride = { lit: false, t: -1, puffAt: -9, clock: 0, what: 'smoke', click: 0, up: 0 };   // something in hand riding (rideHand)
   // Riding, L3 clicked twice switches between what is open (Finn, 2026-12-21: "switching consumables while riding ... the double click on
   // L3"). So with two open a click waits to see if it is the first of two before it takes anything: HELD ms if kept down, TWICE if let go.
   const HELD = 260, TWICE = 400;
@@ -4744,7 +4744,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
   const look = new THREE.Vector3();
   let snap = false;
   // First person (a setting): the camera is at your eyes, a little in front of where your head would be.
-  const fp = () => (mode?.seat?.first ?? footFirst(state.settings)) && !mode?.swing;   // the rope swing is watched from the bank
+  const fp = () => (mode?.seat?.first ?? footFirst(state.settings)) && !mode?.swing && lifted.t == null;   // the rope swing is watched from the bank
   const eye = () => new THREE.Vector3(Math.sin(me.rotation.y) * 0.12, 1.64 * (dressed?.k ?? 1), Math.cos(me.rotation.y) * 0.12).add(me.position);
   // A change of view a short way off (on or off the bike, sitting down, a slingshot raised or put away) glides there instead of
   // cutting: glide(T) keeps where the camera is now, and glided(dt), after each frame has put the camera where it wants it, eases
@@ -5202,17 +5202,24 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     // take a moment (Finn, 2026-12-21: "a slight animation for sitting down"): the knees bend and the hips go back and down
     // onto the seat over about half a second, and the other way at the top.
     liftSeat(p) {
-      if (!p) { Object.assign(lifted, { t: null, k: 0, seat: null, stand: null }); meDo.sitK = undefined; if (!mode && me.visible) { me.visible = false; meIdle(); } return; }
+      if (!p) { if (lifted.t != null) { meDo.what = meDo.left = null; meDo.lift = meDo.liftL = 0; meSmoke = null; } Object.assign(lifted, { t: null, k: 0, seat: null, stand: null }); meDo.sitK = undefined; if (!mode && me.visible) { me.visible = false; meIdle(); } return; }
       const now = performance.now(), dt = lifted.t == null ? 1 : Math.min(0.1, (now - lifted.t) / 1000);
       lifted.t = now;
       lifted.k = p.sit ? Math.min(1, lifted.k + dt / 0.55) : Math.max(0, lifted.k - dt / 0.4);
       if (p.sit) lifted.seat = p; else lifted.stand = p;
       const e = lifted.k * lifted.k * (3 - 2 * lifted.k), a = lifted.stand ?? p, b = lifted.seat ?? p;
       me.position.set(a.x + (b.x - a.x) * e, a.y + (b.y - a.y) * e, a.z + (b.z - a.z) * e); me.rotation.set(0, p.yaw, 0); me.visible = true; held.visible = false;
-      meDo.sit = e > 0; meDo.sitK = e; meDo.seatY = 0.46; meDo.moving = 0; meDo.what = null; meDo.lift = 0;
+      meDo.sit = e > 0; meDo.sitK = e; meDo.seatY = 0.46; meDo.moving = 0;
+      // A beer, a smoke, a snack or a coffee on the way (Finn, 2026-12-22: "Got to be able to drink and smoke on the chairlifts"; rideSmoke
+      // counts them, as riding): the drink or the bite in the right hand, a smoke in it too or, beside a drink, in the left.
+      const taking = ride.t >= 0 ? ride.what : null, right = taking && taking !== 'smoke' ? taking : going('beer') ? 'beer' : going('coffee') ? 'coffee' : ride.lit ? 'smoke' : null;
+      meDo.what = right === 'coffee' ? (COFFEES[state.now?.coffee]?.cup === 'mug' ? 'coffee' : 'togo') : right; meDo.lift = taking === right ? ride.up : 0;
+      meDo.left = ride.lit && right !== 'smoke' ? 'smoke' : null; meDo.liftL = meDo.left && taking === 'smoke' ? ride.up : 0;
+      meDo.full = right === 'coffee' ? state.cup : null;
       poseMe();
       if (!p.sit && !lifted.k) meDo.sitK = undefined;
     },
+    liftSmoke: () => lifted.t != null ? meSmoke : null,   // where a smoke's lit end and your mouth are on a lift, for rideSmoke
     // Games with the friends on your ride (party.js, friendgames.js).
     setClub: c => { club = c; }, friendGame, friendSaw, slingId, slingName: () => sling().name,
     friendsOn: id => !!fg && (!id || fg.S.id === id),
@@ -5454,6 +5461,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
         if (!stepTake(k, dt, !!hold && !ride.click, (w, n) => { if (w === 'smoke') { takeDrag(state, n); ride.puffAt = ride.clock; } else useOne(w, n); })) { if (k.what === 'smoke') dragSize = k.took; ride.t = -1; ride.take = null; }
         else { ride.t = k.t; lift = takeLift(k); }
       }
+      ride.up = lift;
       if (ride.lit && !(state.cig > 0) && !(ride.t >= 0 && ride.what === 'smoke')) {
         ride.lit = false;
         toast(`Done.${state.smokes ? ` N or L3 lights another (${state.smokes} left).` : ''}`, 3);

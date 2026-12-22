@@ -600,7 +600,8 @@ function makeTile(tx, tz, cell) {
   const row = n + 1;
   for (let i = 0; i < pos.count - row - 1; i++) {
     const steep = Math.max(Math.abs(pos.getY(i + 1) - pos.getY(i)), Math.abs(pos.getY(i + row) - pos.getY(i))) / cell;
-    if (steep > 0.42 && i % row < n && !(world.BERMS.length && world.bermLift(pos.getX(i), pos.getZ(i)) > 0.05)) sum.fromArray(colors, i * 3).lerp(LEDGE, Math.min(1, (steep - 0.42) * 6)).toArray(colors, i * 3);
+    const own = HOME?.ledge, bare = own ? own.from + (own.to - own.from) * speckle(pos.getX(i) * 0.13, pos.getZ(i) * 0.13) : 0.42;
+    if (steep > bare && i % row < n && !(world.BERMS.length && world.bermLift(pos.getX(i), pos.getZ(i)) > 0.05)) sum.fromArray(colors, i * 3).lerp(own ? bioGround.setHex(own.hex) : LEDGE, Math.min(1, (steep - bare) * 6)).toArray(colors, i * 3);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   if (cell === 1) plainer(geo, coarseIndex(n));   // for a pond's reflection
@@ -1971,9 +1972,10 @@ const chairAt = new THREE.Object3D();
 const moveChairs = now => { trains.step(now); for (const l of lifts) moveLift(l, now); };
 function moveLift(l, now) {
   for (let i = 0; i < (l.count || 0); i++) {
-    const s = (now / 1000 * LIFT_SPEED + i * l.gap) % (2 * l.len), up = s < l.len;
-    chairAt.position.set(...l.at(up ? s / l.len : 2 - s / l.len, up ? 1 : -1));
-    chairAt.rotation.y = l.heading + (up ? 0 : Math.PI);
+    const p = l.rope.at(now / 1000 * LIFT_SPEED + i * l.gap);
+    chairAt.position.set(p.x, p.y, p.z);
+    chairAt.rotation.y = p.heading;
+    chairAt.scale.setScalar(liftRide.on() && liftRide.near(p, l.gap / 2) ? 0 : 1);   // the one you ride has the rope to itself, not one passing through it
     chairAt.updateMatrix();
     l.hung.setMatrixAt(i, chairAt.matrix);
   }
@@ -1988,7 +1990,7 @@ function moveLift(l, now) {
 // Where a lift can be got on: a load line at either end, one each way at a mid station, a ferry's dock (it is a lift each way of its own).
 const boardsOf = l => l.boat ? [{ x: l.from[0], z: l.from[1] }] : l.boards;
 // Every ride from where you are standing: [{ l (the lift), i, j (its board), way }], the way up first at a mid station.
-const liftsNear = (x, z) => lifts.flatMap((l, i) => boardsOf(l).map((q, j) => ({ l, i, j, d: Math.hypot(q.x - x, q.z - z), way: l.boat ? `to ${l.dest}` : q.up ? `up to ${l.top || 'the top'}` : 'down to the bottom' }))).filter(o => o.d < 7);
+const liftsNear = (x, z) => lifts.flatMap((l, i) => boardsOf(l).map((q, j) => ({ l, i, j, d: Math.hypot(q.x - x, q.z - z), here: l.boat ? Math.hypot(q.x - x, q.z - z) < 7 : world.atStop(l, q.stop, x, z), way: l.boat ? `to ${l.dest}` : q.up ? `up to ${l.top || 'the top'}` : 'down to the bottom' }))).filter(o => o.here);
 function rideLift(i, j) {
   const l = lifts[i];
   if (!l.boat) { activities.cancelRun(); return liftRide.start(l, j); }   // ridden up, sped up, in a frame of its own (liftFrame)
@@ -4405,6 +4407,12 @@ function railFrame(dt, pad, now) {
   renderer.render(scene, camera);
 }
 function liftFrame(dt, pad, now) {
+  // A drag, a sip or a bite on the way, as riding: on a chair or in a cabin from your own hands, on a T-bar or a bike lift on the bike.
+  if (pad?.shiftFront) activities.nextHand(-pad.shiftFront);
+  const aboard = liftRide.aboard(), on = aboard ? activities.liftSmoke() : bikeMesh.userData.smokeAt;
+  const hand = activities.rideSmoke(dt, tap.drag || pad?.drag || null, on && { ...on, vel: liftRide.drift(), dir: liftRide.facing() }, held('KeyN', 'KeyV', 'KeyY', 'KeyT') || !!pad?.l3Held);
+  bike.smoke = aboard ? null : hand;
+  bike.bagCan = aboard ? null : activities.openDrink();
   hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
   promptEl.classList.remove('show');
   tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;

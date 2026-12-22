@@ -87,14 +87,14 @@ const NAMES = { fells: 'Sheepfold Splat', paradise: 'Paradise Paintball', ridgeg
   driftless: 'Uff Da Paintball', fellsisland: 'Harbour Splat', highland: 'Heather & Splatter', redwood: 'Tanbark Paintball', volcano: 'Lava Splat', strade: 'Splat Bianche', fattire: 'Low Tide Splat' };
 // Where the search below put it on each map (`node tools/paintspots.mjs` prints these): [x, z, turn].
 export const SPOTS = {
-  fells: [-716, 873, 1.0472], paradise: [19, 808, 0.5236], ridgegap: [-536, 863, 1.5708], bridges: [-740, -50, 1.5708], fourwinds: [-307, 1383, 1.0472], driftless: [-840, -223, 1.0472],
+  fells: [-716, 873, 1.0472], paradise: [-42, 349, 1.5708], ridgegap: [382, -464, 1.5708], bridges: [-740, -50, 1.5708], fourwinds: [-307, 1383, 1.0472], driftless: [-840, -223, 1.0472],
   fellsisland: [45, -669, 1.5708], highland: [-202, -622, 0], redwood: [319, 370, 0], volcano: [-680, -15, 2.0944], strade: [437, -97, 2.0944], fattire: [-620, -443, 2.618],
 };
 // And the bigger ones, laid last of all, each at the first of its spots that fits. A map with no level room for one goes without.
 export const BIG_SPOTS = {
   fells: { town: [-800, 880, 2.618], fort: [-870, 862, 2.618] },
-  paradise: { town: [77, 769, 0], fort: [-73, 667, 1.5708] },
-  ridgegap: { town: [-467, 877, 2.0944], fort: [-606, 817, 1.5708] },
+  paradise: { town: [-112, 349, 0], fort: [-134, 490, 2.0944] },
+  ridgegap: { town: [237, -516, 1.5708], fort: [298, -457, 1.5708] },
   bridges: { town: [-903, -9, 1.5708], fort: [-949, -67, 1.5708] },
   fourwinds: { town: [-97, 1380, 2.0944], fort: [-197, 1021, 2.618] },
   driftless: { town: [-887, -193, 1.0472], fort: [-771, -209, 1.0472] },

@@ -8,6 +8,9 @@ import { islandKinds } from './islandSights.js';
 const RED = 0xc8372d, INK = 0x26221f, STONE = 0x8d8d86, MOSS = 0x6f7f5c, SAND = 0xc46a3c, SAND2 = 0xa9532e, WOOD = 0x6b4a2f, OLD = 0x4a3b2c,
   WHITE = 0xf1eee6, BRONZE = 0x5c7a66, GRANITE = 0x9a958c, COPPER = 0x4f8f7a, WATER = 0x5aa6c8, GLASS = 0xffe9a0, RUST = 0x2b2b2e;
 
+// Big enough to spot from a hilltop and ride to: drawn as far as the land is (farland.js), not only near by.
+const FAR = new Set(['mill', 'balloon', 'bigwheel', 'dome', 'sungate', 'lighthouse', 'windpump', 'firetower', 'stonetower', 'skijump', 'wreck', 'seastack', 'broch', 'balanced', 'dino', 'saucer', 'redscreen']);
+
 export function buildSights(SIGHTS, ground) {
   const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   return SIGHTS.map(s => {
@@ -24,7 +27,7 @@ export function buildSights(SIGHTS, ground) {
     };
     const box = (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl = (r0, r1, h, n = 8) => new THREE.CylinderGeometry(r0, r1, h, n), lump = r => new THREE.DodecahedronGeometry(r, 0);
     // The ground at a spot given in the sight's own x (across) and z (along), relative to its middle.
-    const drop = (x, z) => ground(s.x + x * ca + z * sa, s.z - x * sa + z * ca) - y0;
+    const big = s.size || 1, drop = (x, z) => (ground(s.x + (x * ca + z * sa) * big, s.z + (z * ca - x * sa) * big) - y0) / big;   // `size`: how many times over it is drawn
     const dice = (() => { let t = Math.round(s.x * 7 + s.z * 13) | 0; return () => { t = Math.imul(t ^ t >>> 15, t | 1) + 0x6D2B79F5 | 0; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();
 
     const torii = (gx, gz, turn, w) => {   // at a spot and turn in the sight's frame
@@ -481,8 +484,8 @@ export function buildSights(SIGHTS, ground) {
         }
         for (const y of [0.45, 1.0]) add(box(4.6, 0.08, 0.06), WOOD, 0, y, -0.06);
       },
-      stand() {                                                    // help yourself: a counter under an awning; c: 0 peaches, 1 oysters, 2 the Alm's fridge, 3 a solar freezer
-        const c = s.c || 0, wall = [0xe9dcc0, 0x3f7fae, 0x7a5a3a, 0xf1eee6][c], roof = [0xd9603a, 0xf1eee6, 0x5a5148, 0x1f2f55][c], alt = [WHITE, 0x3f7fae, 0x5a5148, 0x2a3f70][c];
+      stand() {                                                    // help yourself: a counter under an awning; c: 0 peaches, 1 oysters, 2 the Alm's fridge, 3 a solar freezer, 4 watermelon
+        const c = s.c || 0, wall = [0xe9dcc0, 0x3f7fae, 0x7a5a3a, 0xf1eee6, 0x7fae6a][c], roof = [0xd9603a, 0xf1eee6, 0x5a5148, 0x1f2f55, 0x3f7f3a][c], alt = [WHITE, 0x3f7fae, 0x5a5148, 0x2a3f70, WHITE][c];
         if (c === 3) {
           add(box(1.5, 0.85, 0.75), wall, 0, 0.45, 0); add(box(1.56, 0.08, 0.8), 0xd9dcdf, 0, 0.92, 0); add(box(0.9, 0.3, 0.02), 0xd7263d, 0, 0.5, 0.385);
           for (const x of [-0.95, 0.95]) add(cyl(0.05, 0.05, 2.2, 6), STONE, x, 1.1, -0.2);
@@ -494,7 +497,7 @@ export function buildSights(SIGHTS, ground) {
         add(box(2.2, 1.9, 0.07), c ? wall : 0xcdb98f, 0, 0.95, -0.75);
         for (let i = 0; i < 8; i++) add(box(0.32, 0.05, 1.75), i % 2 ? alt : roof, -1.12 + i * 0.32, 2.2, -0.05, [0.22, 0, 0]);
         if (c === 2) { add(box(0.7, 1.3, 0.55), 0xe9ecee, -0.65, 1.45, -0.42); add(box(0.62, 1.1, 0.02), 0x9fc4d4, -0.65, 1.5, -0.14); }
-        const fruit = [0xf0a35a, 0x9aa39c, 0xe8c860][c];
+        const fruit = [0xf0a35a, 0x9aa39c, 0xe8c860, 0, 0x3f7f3a][c];
         for (let b = 0; b < (c === 2 ? 1 : 3); b++) { const x = c === 2 ? 0.45 : -0.7 + b * 0.62; add(box(0.52, 0.16, 0.5), c === 1 ? 0xdfeaf0 : 0xa9824f, x, 1.0, 0.12); for (let i = 0; i < 9; i++) add(lump(0.075), i % 4 ? fruit : [0xe07b5a, 0xbfc6bf, 0xd9b548][c], x - 0.16 + (i % 3) * 0.16, 1.1, -0.03 + Math.floor(i / 3) * 0.15, [dice() * 3, 0, 0], c === 1 ? [1.2, 0.45, 0.9] : [1, 1, 1]); }
         add(box(0.16, 0.18, 0.14), INK, 0.98, 1.03, 0.35);                                                        // the honesty box
         add(box(1.3, 0.34, 0.04), WHITE, 0, 0.5, 0.47); add(box(1.0, 0.07, 0.05), roof === WHITE ? 0x3f7fae : roof, 0, 0.55, 0.475); add(box(0.7, 0.05, 0.05), INK, 0, 0.43, 0.475);
@@ -544,6 +547,116 @@ export function buildSights(SIGHTS, ground) {
         add(new THREE.SphereGeometry(0.3, 8, 5), 0x7fa86a, 0.15, 2.06, -0.1, [0, 0, 0], [0.85, 0.16, 4.6]); for (const z of [-0.9, 0.8]) add(box(1.4, 0.05, 0.06), INK, 0, 2.0, z);
         for (const [x, z] of [[1, 1.3], [-1, -1.2], [1, -1.4], [-1, 1.1], [0.95, 0.1]]) add(new THREE.ConeGeometry(0.16, 0.5, 5), 0x7f8f4a, x, drop(x, z) + 0.2, z, [0, dice(), dice() * 0.3]);
       },
+      mill() {                                                     // a white tower mill: a dark cap, four lattice sails half in canvas, a gallery round it
+        const h = 13, hub = h + 1;
+        add(cyl(2.1, 3.1, h, 12), WHITE, 0, h / 2, 0); add(cyl(3.3, 3.5, 0.6, 12), GRANITE, 0, 0.05, 0); add(cyl(3.9, 3.9, 0.14, 12), WOOD, 0, 4.4, 0);
+        for (let i = 0; i < 12; i++) { const a = i * 0.5236; add(box(0.08, 0.9, 0.08), WOOD, Math.cos(a) * 3.75, 4.9, Math.sin(a) * 3.75); add(box(0.1, 1.3, 0.1), WOOD, Math.cos(a) * 3.3, 3.8, Math.sin(a) * 3.3, [0.6 * Math.sin(a), 0, -0.6 * Math.cos(a)]); }
+        add(new THREE.SphereGeometry(2.35, 10, 6, 0, 6.283, 0, 1.57), 0x3c4a52, 0, h, 0, [0, 0, 0], [1, 1.05, 1.15]);
+        add(box(1.2, 2.2, 0.3), 0x3b6f5c, 0, 1.3, 2.95); for (const y of [6.4, 9.8]) add(box(0.7, 1, 0.3), 0x33424a, 0, y, 2.85 - y * 0.075);
+        add(cyl(0.3, 0.3, 1.5, 8), INK, 0, hub, 3.1, [1.57, 0, 0]);
+        for (let k = 0; k < 4; k++) {
+          const a = 0.5 + k * 1.5708, ux = Math.cos(a), uy = Math.sin(a), at = (u, v, z) => [ux * u - uy * v, hub + uy * u + ux * v, z];
+          add(box(8.4, 0.2, 0.16), WOOD, ...at(4.2, 0, 3.7), [0, 0, a]); add(box(6.2, 0.08, 0.08), WOOD, ...at(5.2, 1.5, 3.7), [0, 0, a]);
+          for (let i = 0; i < 8; i++) add(box(0.07, 1.5, 0.07), WOOD, ...at(2.2 + i * 0.86, 0.75, 3.7), [0, 0, a]);
+          add(box(5.9, 1.3, 0.03), 0xf3ead2, ...at(5.2, 0.8, 3.64), [0, 0, a]);
+        }
+      },
+      balloon() {                                                  // a hot air balloon tethered over its trailer, striped, `s.up` metres to the basket
+        const up = s.up || 20, cols = [0xd9412e, 0xf6efe0, 0xf0b13a, 0xf6efe0, 0x2f7f92, 0xf6efe0], n = 12, R = 6.4, cy = up + 13;
+        const prof = [[0.9, -9.2], [2.6, -6.6], [4.7, -3.4], [6, -0.4], [6.4, 1.8], [5.9, 4.1], [4.4, 6], [2.3, 7.1], [0.05, 7.4]];
+        for (let i = 0; i < n; i++) add(new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 1, i / n * 6.2832, 6.2832 / n), cols[i % 6], 0, cy, 0);
+        add(new THREE.CylinderGeometry(R + 0.05, R + 0.02, 0.7, 12, 1, true), 0x2b3a55, 0, cy + 1.6, 0);
+        add(box(1.7, 1.1, 1.3), 0xa9743c, 0, up, 0); add(box(1.84, 0.14, 1.44), WOOD, 0, up + 0.58, 0); add(cyl(0.18, 0.22, 0.4, 7), 0xb9bcc0, 0, up + 2.4, 0);
+        for (const x of [-0.8, 0.8]) for (const z of [-0.6, 0.6]) add(cyl(0.025, 0.025, 3.4, 4), INK, x, up + 2.2, z);
+        for (let k = 0; k < 3; k++) {                                // three lines down to stakes
+          const a = k * 2.094 + 0.4, x = Math.cos(a) * 4, z = Math.sin(a) * 4, g = drop(x, z), h = up - 0.5 - g, l = Math.hypot(4, h), d = new THREE.Vector3(x, -h, z).normalize(), e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d));
+          add(cyl(0.03, 0.03, l, 4), 0xd8c9a0, x / 2, g + h / 2, z / 2, [e.x, e.y, e.z]); add(box(0.2, 0.7, 0.2), WOOD, x, g + 0.2, z);
+        }
+        add(box(1.6, 0.5, 2.4), 0x4f6f7a, 0, 0.65, 0); for (const x of [-0.85, 0.85]) add(cyl(0.32, 0.32, 0.16, 10), INK, x, 0.32, 0, [0, 0, 1.57]); add(cyl(0.2, 0.2, 1, 8), 0xb9bcc0, 0.3, 1.35, 0.3); add(cyl(0.2, 0.2, 1, 8), 0xb9bcc0, -0.3, 1.35, 0.3);
+      },
+      bigwheel() {                                                 // a bicycle wheel ten metres across stood on end in a concrete foot, big enough to ride through
+        const R = 5, cy = R + 0.5;
+        add(new THREE.TorusGeometry(R, 0.28, 8, 40), INK, 0, cy, 0); add(new THREE.TorusGeometry(R - 0.36, 0.13, 6, 40), 0xd9dcdf, 0, cy, 0);
+        for (let i = 0; i < 24; i++) { const a = i * 0.2618, side = i % 2 ? 1 : -1, off = (i % 4 < 2 ? 0.34 : -0.34), hx = Math.cos(a + off) * 0.42, hy = Math.sin(a + off) * 0.42, rx = Math.cos(a) * (R - 0.42), ry = Math.sin(a) * (R - 0.42); add(cyl(0.028, 0.028, Math.hypot(rx - hx, ry - hy), 4), 0xe4e7ea, (hx + rx) / 2, cy + (hy + ry) / 2, side * 0.2, [0, 0, Math.atan2(ry - hy, rx - hx) - 1.5708]); }
+        add(cyl(0.3, 0.3, 0.8, 12), 0xd0402f, 0, cy, 0, [1.57, 0, 0]); for (const z of [-0.38, 0.38]) add(cyl(0.52, 0.52, 0.08, 14), 0xd0402f, 0, cy, z, [1.57, 0, 0]);
+        add(box(3.4, 1.1, 1.5), STONE, 0, 0.25, 0); add(box(0.9, 0.35, 0.04), BRONZE, 0, 0.45, 0.77); add(cyl(0.07, 0.07, 0.5, 6), 0xc09a3e, 0, cy - R + 0.75, 0);
+      },
+      dome() {                                                     // a small observatory: a white drum, a silver dome with its slit open on a telescope
+        add(cyl(2.9, 3, 3, 14), WHITE, 0, 1.4, 0); add(cyl(3.12, 3.12, 0.22, 14), 0x8f9aa2, 0, 2.95, 0); add(cyl(3.3, 3.4, 0.4, 14), GRANITE, 0, 0, 0);
+        add(new THREE.SphereGeometry(2.95, 16, 8, 2.05, 5.75, 0, 1.57), 0xd5dde2, 0, 3.05, 0); add(new THREE.SphereGeometry(2.6, 10, 6, 0, 6.283, 0, 1.57), INK, 0, 3, 0);
+        add(cyl(0.42, 0.36, 3.4, 10), 0xe8e4d8, 0, 5.1, 1.1, [0.75, 0, 0]); add(cyl(0.47, 0.47, 0.3, 10), 0x2f5f8a, 0, 6.3, 2.2, [0.75, 0, 0]);
+        add(box(0.95, 1.9, 0.2), 0x2f5f8a, 0, 1.1, 2.9); for (const x of [-1.7, 1.7]) add(box(0.6, 0.7, 0.2), 0x33424a, x, 1.7, 2.42, [0, x * 0.36, 0]); add(box(1.4, 0.25, 0.9), GRANITE, 0, 0.05, 3.4);
+      },
+      sungate() {                                                  // a ring of cut stone five metres across, stood on end to look through
+        for (let i = 0; i < 18; i++) { const a = i * 0.34907; add(box(1.0, 1.0, 1.1), i % 3 ? 0xb3a890 : 0x9d9279, Math.cos(a) * 2.75, 2.95 + Math.sin(a) * 2.75, 0, [0, 0, a]); }
+        add(box(3.4, 0.7, 1.7), GRANITE, 0, 0.1, 0); for (const x of [-3.9, 3.9]) add(lump(0.6), MOSS, x, drop(x, 0.4) + 0.2, 0.4, [dice(), dice(), 0]);
+      },
+      piano() {                                                    // an upright piano left in the woods, ferns on its lid
+        add(box(1.5, 1.2, 0.5), 0x5a3320, 0, 0.62, -0.05, [0, 0, 0.03]); add(box(1.56, 0.06, 0.6), 0x4a2918, 0, 1.24, -0.05, [0, 0, 0.03]); add(box(1.44, 0.1, 0.34), 0x4a2918, 0, 0.7, 0.32);
+        for (let i = 0; i < 14; i++) { if (i === 9) continue; add(box(0.088, 0.04, 0.26), WHITE, -0.63 + i * 0.097, 0.77, 0.33); if (![2, 6, 13].includes(i)) add(box(0.045, 0.04, 0.16), INK, -0.58 + i * 0.097, 0.8, 0.27); }
+        for (const x of [-0.66, 0.66]) add(box(0.1, 0.7, 0.1), 0x4a2918, x, 0.33, 0.42); add(cyl(0.2, 0.2, 0.08, 10), 0x7a2f2a, 0.1, 0.52, 1.0); add(cyl(0.05, 0.12, 0.5, 6), INK, 0.1, 0.25, 1.0);
+        for (let i = 0; i < 6; i++) add(new THREE.ConeGeometry(0.1, 0.5, 4), 0x5f7f3a, -0.6 + i * 0.2, 1.42, -0.1, [(dice() - 0.5), 0, (dice() - 0.5)]); add(lump(0.3), MOSS, -0.6, 1.25, -0.1, [0, 0, 0], [1.2, 0.35, 0.8]);
+      },
+      bottletree() {                                               // a dead tree with a coloured bottle on every branch
+        add(cyl(0.09, 0.16, 2.6, 6), OLD, 0, 1.25, 0); const cols = [0x2f5fc0, 0x3f8f5a, 0xb5651d, 0x7fc4d8, 0x8a3fa0];
+        for (let i = 0; i < 16; i++) { const a = i * 2.4, y = 1.0 + i * 0.105, l = 1.05 - i * 0.035, ux = Math.cos(a), uz = Math.sin(a); add(cyl(0.025, 0.045, l, 4), OLD, ux * l * 0.42, y + l * 0.27, uz * l * 0.42, [uz * 0.95, 0, -ux * 0.95]); add(cyl(0.05, 0.065, 0.3, 7), cols[i % 5], ux * l * 0.9, y + l * 0.62, uz * l * 0.9, [uz * 0.95, 0, -ux * 0.95]); }
+      },
+      plantbike() {                                                // an old roadster painted white, geraniums in its baskets
+        const t = (x0, y0, x1, y1, c = WHITE) => add(cyl(0.022, 0.022, Math.hypot(x1 - x0, y1 - y0), 5), c, (x0 + x1) / 2, (y0 + y1) / 2, 0, [0, 0, Math.atan2(y1 - y0, x1 - x0) - 1.5708]);
+        for (const x of [-0.53, 0.53]) { add(new THREE.TorusGeometry(0.33, 0.025, 5, 18), WHITE, x, 0.36, 0); for (let i = 0; i < 4; i++) add(box(0.64, 0.01, 0.01), WHITE, x, 0.36, 0, [0, 0, i * 0.785]); }
+        t(-0.53, 0.36, -0.1, 0.32); t(-0.1, 0.32, -0.22, 0.9); t(-0.53, 0.36, -0.2, 0.8); t(-0.1, 0.32, 0.36, 0.78); t(-0.2, 0.78, 0.35, 0.86); t(0.53, 0.36, 0.34, 1.0);
+        add(box(0.26, 0.07, 0.15), WOOD, -0.24, 0.95, 0); add(box(0.05, 0.04, 0.6), WHITE, 0.3, 1.03, 0);
+        for (const [x, y] of [[0.62, 0.86], [-0.6, 0.78]]) { add(box(0.36, 0.24, 0.42), 0xa9824f, x, y, 0); for (let i = 0; i < 9; i++) add(lump(0.075), [0xd7263d, 0xf07fa0, 0x4f7f3a][i % 3], x - 0.13 + (i % 3) * 0.13, y + 0.18 + dice() * 0.08, -0.14 + Math.floor(i / 3) * 0.14); }
+      },
+      whalebone() {                                                // a whale's two jawbones set up as an arch, a vertebra to sit on
+        for (const sx of [-1, 1]) for (let i = 0; i < 7; i++) { const a = i * 0.2, x = sx * Math.cos(a * 1.1) * 1.5, y = i * 0.62 + 0.25; add(cyl(0.17 - i * 0.012, 0.2 - i * 0.012, 0.72, 7), i % 2 ? 0xe6dfcc : 0xded6c0, x, y + (i ? 0 : drop(sx * 1.5, 0)), 0, [0, 0, sx * (0.05 + i * 0.09)]); }
+        for (const [x, z] of [[2.3, 0.9], [-2.2, 1.1]]) { const g = drop(x, z); add(cyl(0.3, 0.32, 0.42, 9), 0xe6dfcc, x, g + 0.2, z); for (let k = 0; k < 3; k++) add(box(0.5, 0.07, 0.2), 0xded6c0, x + Math.cos(k * 2.1) * 0.4, g + 0.25, z + Math.sin(k * 2.1) * 0.4, [0, -k * 2.1, 0]); }
+      },
+      balanced() {                                                 // a boulder the size of a house on a waisted stone foot, banded like the cliffs
+        const tiers = [[3.1, 2.5, 1.5, SAND2], [2.4, 1.9, 1.5, SAND], [1.8, 1.35, 1.6, 0x8f4a2c], [1.35, 1.0, 1.5, SAND], [0.95, 1.15, 1.2, SAND2]]; let y = -0.5;
+        for (const [r0, r1, h, col] of tiers) { add(cyl(r1, r0, h, 9), col, (dice() - 0.5) * 0.15, y + h / 2, 0, [0, dice() * 3, 0], [1.15, 1, 0.95]); y += h; }
+        add(lump(3), SAND, 0.5, y + 1.9, 0, [0.2, 0.5, 0.12], [1.25, 0.78, 1]); add(lump(2.4), SAND2, -0.7, y + 3.1, 0.2, [0.9, 1.2, 0.1], [1.2, 0.62, 1]);
+        for (let i = 0; i < 6; i++) { const a = i * 1.05 + dice(), r = 3.4 + dice() * 1.2, x = Math.cos(a) * r, z = Math.sin(a) * r; add(lump(0.3 + dice() * 0.45), i % 2 ? SAND : SAND2, x, drop(x, z) + 0.15, z, [dice() * 3, dice() * 3, 0]); }
+      },
+      dino() {                                                     // a roadside concrete long-neck, its pink paint fading, nose toward the trail
+        const P = 0xe58a9a, P2 = 0xc96f84, spine = (pts, col) => { for (let i = 1; i < pts.length; i++) { const [y0, z0, r0] = pts[i - 1], [y1, z1, r1] = pts[i], l = Math.hypot(y1 - y0, z1 - z0); add(cyl(r1, r0, l + 0.12, 9), col, 0, (y0 + y1) / 2, (z0 + z1) / 2, [Math.atan2(z1 - z0, y1 - y0), 0, 0]); } };
+        add(new THREE.SphereGeometry(1.35, 10, 7), P, 0, 2.7, -0.4, [0, 0, 0], [0.95, 0.95, 1.55]); add(new THREE.SphereGeometry(1.2, 10, 6), 0xf0b9bf, 0, 2.45, -0.4, [0, 0, 0], [0.85, 0.9, 1.5]);
+        spine([[3.0, 1.0, 0.75], [4.2, 1.8, 0.55], [5.7, 2.4, 0.42], [7.0, 2.7, 0.36], [7.7, 3.1, 0.34]], P); spine([[2.8, -2.0, 0.75], [2.0, -3.3, 0.45], [1.2, -4.6, 0.25], [0.9, -5.9, 0.08]], P);
+        add(new THREE.SphereGeometry(0.45, 9, 6), P, 0, 7.75, 3.45, [0.15, 0, 0], [0.85, 0.75, 1.45]); add(box(0.5, 0.05, 0.4), 0x7a3f4c, 0, 7.6, 3.95);
+        for (const x of [-1, 1]) { add(new THREE.SphereGeometry(0.11, 7, 5), WHITE, x * 0.33, 7.98, 3.55); add(new THREE.SphereGeometry(0.06, 6, 4), INK, x * 0.41, 7.99, 3.6); for (const z of [0.9, -1.6]) { const g = drop(x * 0.85, z); add(cyl(0.42, 0.36, 2.4 - g, 8), P, x * 0.85, 1.2 + g / 2, z); add(cyl(0.42, 0.46, 0.25, 8), P2, x * 0.85, g + 0.12, z); } }
+        for (let i = 0; i < 9; i++) add(lump(0.24), P2, (i % 3 - 1) * 0.5, 3.8 - (i % 3 !== 1 ? 0.2 : 0), 0.7 - i * 0.28, [0, 0, 0], [1, 0.4, 1]);
+        add(box(1.6, 0.7, 0.08), WHITE, 1.9, 1.3, 1.9, [0, 0.3, 0]); add(box(1.2, 0.09, 0.1), 0xd7263d, 1.9, 1.42, 1.9, [0, 0.3, 0]); add(box(0.8, 0.07, 0.1), INK, 1.9, 1.2, 1.9, [0, 0.3, 0]); add(cyl(0.05, 0.05, 1.2, 5), WOOD, 1.9, 0.5, 1.88);
+      },
+      saucer() {                                                   // a flying saucer on its edge in the slab, a hatch open and a ladder down
+        const t = [0.32, 0, 0.2], up = new THREE.Euler(...t), at = (x, y, z) => { const v = new THREE.Vector3(x, y, z).applyEuler(up); return [v.x, v.y + 1.35, v.z]; };
+        add(cyl(1.6, 4.2, 0.95, 20), 0xc3cbd0, ...at(0, 0.45, 0), t); add(cyl(4.2, 1.9, 0.8, 20), 0x949fa6, ...at(0, -0.42, 0), t); add(cyl(4.26, 4.26, 0.16, 20), 0x5c6870, ...at(0, 0, 0), t);
+        add(new THREE.SphereGeometry(1.45, 12, 6, 0, 6.283, 0, 1.57), 0x8fd4c0, ...at(0, 0.9, 0), t);
+        for (let i = 0; i < 12; i++) { const a = i * 0.5236; add(new THREE.SphereGeometry(0.16, 6, 4), i % 3 ? 0xffd76a : 0xe0533a, ...at(Math.cos(a) * 3.35, 0.42, Math.sin(a) * 3.35)); }
+        for (let i = 0; i < 9; i++) { const a = -2.4 + i * 0.32 + dice() * 0.1, r = 3.6 + dice() * 0.8, x = Math.cos(a) * r, z = Math.sin(a) * r; add(lump(0.35 + dice() * 0.45), i % 2 ? SAND : SAND2, x, drop(x, z) + 0.15, z, [dice() * 3, dice() * 3, 0]); }
+        for (const x of [-0.25, 0.25]) add(cyl(0.03, 0.03, 2.2, 5), 0xd9dcdf, 1.2 + x, 0.75, 4.05, [-0.5, 0, 0]); for (let i = 0; i < 5; i++) add(box(0.5, 0.04, 0.05), 0xd9dcdf, 1.2, 0.1 + i * 0.36, 4.35 - i * 0.2);
+      },
+      redscreen() {                                                  // a drive-in's screen on its timber frame, three speaker posts and a row of folding chairs before it
+        add(box(9, 4.8, 0.2), 0xf6f3ea, 0, 4.9, -1.2); add(box(9.4, 0.22, 0.3), 0x3f6f7a, 0, 7.4, -1.2); add(box(9.4, 0.22, 0.3), 0x3f6f7a, 0, 2.42, -1.2);
+        for (const x of [-4, -1.4, 1.4, 4]) { const g = drop(x, -1.4), h = 7.2 - g; add(box(0.24, h, 0.24), WOOD, x, g + h / 2, -1.45); const k = drop(x, -3.6); add(box(0.16, 6.4, 0.16), OLD, x, 2.7 + k / 2, -2.6, [0.4, 0, 0]); }
+        for (const [w, x, c] of [[1.4, -3.4, 0xe0533a], [1.4, -1.7, 0xf0b13a], [1.4, 0, 0xe0533a], [1.4, 1.7, 0xf0b13a], [1.4, 3.4, 0xe0533a]]) add(box(w, 0.75, 0.14), c, x, 7.95, -1.2);
+        for (const x of [-2.4, 0, 2.4]) { const g = drop(x, 3); add(cyl(0.05, 0.07, 1.2, 6), STONE, x, g + 0.6, 3); add(box(0.24, 0.3, 0.16), 0x9aa39c, x - 0.16, g + 1.05, 3); add(box(0.24, 0.3, 0.16), 0x9aa39c, x + 0.16, g + 1.05, 3); }
+        for (const [x, c] of [[-1.5, 0x2f7f92], [-0.85, 0xd9603a], [0.9, 0xe0b13a]]) { const g = drop(x, 2); add(box(0.5, 0.05, 0.45), c, x, g + 0.42, 2); add(box(0.5, 0.45, 0.05), c, x, g + 0.7, 2.24, [0.15, 0, 0]); for (const d of [-0.2, 0.2]) add(cyl(0.015, 0.015, 0.44, 4), 0xd9dcdf, x + d, g + 0.2, 2); }
+      },
+      ribs() {                                                     // a long-dead giant's ribs standing out of the rock, ridden through; `w` metres between them
+        const w = s.w / 2 + 0.7;
+        for (let i = 0; i < 6; i++) { const z = (i - 2.5) * 1.5, k = 1 - Math.abs(i - 2.3) * 0.09, top = 3.9 * k + 0.3; for (const sx of [-1, 1]) { const g = drop(sx * w * k, z); let px = sx * w * k * 0.92, py = g - 0.2;
+          for (const [fx, fy] of [[1.12, 0.3], [1.1, 0.62], [0.8, 0.88], [0.3, 1]]) { const x = sx * w * k * fx, y = g + (top - g) * fy, l = Math.hypot(x - px, y - py); add(cyl(0.11, 0.15, l + 0.08, 6), i % 2 ? 0xe9dfc6 : 0xdccfae, (x + px) / 2, (y + py) / 2, z, [0, 0, Math.atan2(y - py, x - px) - 1.5708]); px = x; py = y; } }
+          add(lump(0.36 * k + 0.08), 0xd6c8a4, 0, top + 0.1, z, [0, dice(), 0], [1, 0.9, 1.35]); }
+      },
+      tracks() {                                                   // three-toed prints as long as a wheel, pressed in the slab, walking off
+        for (let i = 0; i < 6; i++) { const x = (i % 2 ? 0.42 : -0.42), z = -3 + i * 1.2, y = drop(x, z) + 0.03; add(cyl(0.2, 0.2, 0.04, 8), 0x7d3f28, x, y, z - 0.12); for (const d of [-0.45, 0, 0.45]) add(new THREE.ConeGeometry(0.09, 0.42, 5), 0x7d3f28, x + Math.sin(d) * 0.3, y, z + 0.02 + Math.cos(d) * 0.26, [1.5708, d, 0].map((v, j) => j === 0 ? 1.5708 : j === 2 ? -d : 0), [1, 1, 0.3]); }
+        add(box(0.7, 0.45, 0.05), WHITE, 1.5, drop(1.5, 0) + 0.8, 0, [-0.5, 0, 0]); add(box(0.5, 0.05, 0.06), INK, 1.5, drop(1.5, 0) + 0.86, 0, [-0.5, 0, 0]); add(cyl(0.04, 0.04, 0.8, 5), WOOD, 1.5, drop(1.5, 0) + 0.4, -0.02);
+      },
+      tinaja() {                                                   // a pothole worn in the slab, still full of last week's rain, with reeds and a frog's worth of shade
+        add(cyl(1.5, 1.4, 0.1, 14), SAND2, 0, 0.04, 0, [0, 0, 0], [1.25, 1, 0.9]); add(cyl(1.2, 1.2, 0.02, 14), WATER, 0, 0.1, 0, [0, 0, 0], [1.25, 1, 0.9]);
+        for (let i = 0; i < 9; i++) { const a = i * 0.7 + dice() * 0.3, x = Math.cos(a) * 1.75, z = Math.sin(a) * 1.35; add(lump(0.2 + dice() * 0.22), i % 2 ? SAND : SAND2, x, drop(x, z) + 0.1, z, [dice() * 3, dice() * 3, 0], [1, 0.6, 1]); }
+        for (let i = 0; i < 8; i++) add(new THREE.ConeGeometry(0.03, 0.8 + dice() * 0.4, 4), 0x6f9a4a, -1.1 + dice() * 0.35, 0.45, -0.5 + dice() * 0.4, [(dice() - 0.5) * 0.4, 0, (dice() - 0.5) * 0.4]);
+      },
       tyrefence() {                                                // a ranch fence hung with dead tyres; c 1: with hubcaps and chainrings
         for (const x of [-2.4, -0.8, 0.8, 2.4]) add(box(0.13, 1.5, 0.13), 0x8a7a66, x, drop(x, 0) + 0.6, 0, [0, 0, (dice() - 0.5) * 0.1]);
         for (const y of [0.55, 1.1]) for (const x of [-1.6, 0, 1.6]) add(box(1.65, 0.12, 0.05), 0x9a8a74, x, (drop(x - 0.8, 0) + drop(x + 0.8, 0)) / 2 + y, 0.06, [0, 0, Math.atan2(drop(x + 0.8, 0) - drop(x - 0.8, 0), 1.6)]);
@@ -558,7 +671,7 @@ export function buildSights(SIGHTS, ground) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     const mesh = new THREE.Mesh(geo, material);
-    mesh.position.set(s.x, y0, s.z); mesh.rotation.y = s.a; mesh.castShadow = true;
+    mesh.position.set(s.x, y0, s.z); mesh.rotation.y = s.a; mesh.scale.setScalar(big); mesh.castShadow = true; mesh.userData.far = FAR.has(s.k);
     return mesh;
   });
 }
