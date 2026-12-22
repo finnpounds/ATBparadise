@@ -111,7 +111,7 @@ export function createParaglide({ scene, state, sound, sky }) {
       if (g.vy > 0.25 && g.t > 2 && (s.beep -= dt) <= 0) { sound.vario?.(g.vy); s.beep = Math.max(0.12, 0.5 - 0.09 * g.vy); }   // as the hang glider's
       hang(s, g.x, g.y, g.z, g.heading, g.bank, 0.03 * (g.v - PARA.trim), 0.85 + 0.15 * s.open - 0.5 * (1 - s.open));
       s.agl = Math.max(0, g.y - world.height(g.x, g.z));
-      s.words = `${Math.round(g.ground * 3.6)} km/h · ${Math.round(s.agl)} m up · ${s.vario >= 0.05 ? `▲ ${s.vario.toFixed(1)}` : `▼ ${(-s.vario).toFixed(1)}`} m/s${g.warm > 0.3 ? ' · in a thermal: circle tight' : g.lift > 0.3 ? ' · ridge lift' : g.lift + g.warm < -0.3 ? ' · sinking air' : ''} · ${windWords(wind)}`;
+      s.words = `${Math.round(g.ground * 3.6)} km/h · ${Math.round(s.agl)} m up · ${`${s.vario >= 0.05 ? '▲' : '▼'} ${Math.abs(s.vario).toFixed(1)}`} m/s${g.warm > 0.3 ? ' · in a thermal: circle tight' : g.lift > 0.3 ? ' · ridge lift' : g.lift + g.warm < -0.3 ? ' · sinking air' : ''} · ${windWords(wind)}`;
       return g;
     },
     // Down, or put away: the wing folds and drops ahead of where you landed (tick; behind, the camera would come in through it), or is gone at once.
