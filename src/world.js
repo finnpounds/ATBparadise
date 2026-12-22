@@ -185,6 +185,7 @@ export const iced = i => frozen === true || frozen !== false && frozen[i];   // 
 let feet = null;
 const BELOW = 2.2;
 export const feetAt = y => { const was = feet; feet = y; return was; };
+export const waterAt = (x, z) => { const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 ? g - WATER0 : -1; };   // which of WATERS lies here, or -1
 export const surfaceAt = (x, z) => { if (feet !== null && CROSSINGS.length && onBridge(x, z)?.bridge.high) return 'dirt'; const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 ? (iced(g - WATER0) ? 'ice' : ebb && bare(WATERS[g - WATER0], x, z) ? 'wetsand' : 'water') : NAMES[g]; };
 // The tide (Finn, 2026-12-21: "maybe even the tide that goes up and down"), on a map with one (MAP.tide, how many metres it falls).
 // The world is laid out at high water; only the game, at run time, lets it out: setTide(drop) lowers the tidal waters' own level, so
