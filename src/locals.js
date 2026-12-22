@@ -161,7 +161,7 @@ export function want(s, a) {
   if (stamped(s, a)) return null;
   const l = leadOf(s, a), p = progress(s, a);
   if (l) return { x: l.spot?.x, z: l.spot?.z, goal: l.go + (p ? ` ${p.got}/${p.need}` : ''), lead: l };
-  return { x: a.x, z: a.z, goal: met(s, a) ? `Back to ${a.who} for your stamp` : `Meet ${a.who} of ${a.name}`, back: met(s, a) };
+  return { x: a.x, z: a.z, goal: met(s, a) ? `Back to ${a.who} for your stamp` : `Talk to ${a.who} of ${a.name}`, back: met(s, a) };
 }
 // What to do next here, nearest first: someone you're partway with before someone new. { area, ...want } or null.
 export function next(s, x, z) {
@@ -177,7 +177,7 @@ export function talk(s, a) {
   if (!b.met) {
     b.met = 1; b.seen = 1;
     begin(s, a);
-    return { text: `${a.hi} ${a.leads[0].say}`, goal: a.leads[0].go, first: true };
+    return { text: `${s.work?.done?.length && a.known || a.hi} ${a.leads[0].say}`, goal: a.leads[0].go, first: true };
   }
   const l = leadOf(s, a);
   if (l) return { text: l.say, goal: want(s, a).goal };
