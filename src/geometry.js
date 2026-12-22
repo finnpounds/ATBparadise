@@ -15,11 +15,13 @@ const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 export function barShape(b) {
   const W = b.width / 2000;
   if (b.type === 'drop') {
-    const f = Math.tan(rad(b.flare));            // flare pushes the drops outwards
+    // flare pushes the drops outwards on the way down, out turns their tails outwards; reach is how far ahead of the clamp the
+    // bend goes, drop how far below the tops the tails are, rise how far the tops climb from the clamp.
+    const f = Math.tan(rad(b.flare)), o = Math.tan(rad(b.out ?? 0)), r = (b.reach ?? 100) / 1000, d = (b.drop ?? 125) / 1000, y = (b.rise ?? 0) / 1000;
+    const at = (down, z) => [W + down * f + Math.max(0, r * 0.5 - z) * o, y - down, z];
     return {
-      line: [[0, 0, 0], [W, 0, 0], [W, 0, 0.075], [W + 0.045 * f, -0.045, 0.1], [W + 0.105 * f, -0.105, 0.075],
-        [W + 0.125 * f, -0.125, 0], [W + 0.125 * f, -0.125, -0.05]],
-      gripFrom: 1, hand: [W, 0.02, 0.085],       // hands on the hoods
+      line: [[0, 0, 0], [W, y, 0], [W, y, r * 0.75], at(d * 0.36, r), at(d * 0.84, r * 0.75), at(d, 0), at(d, -0.05)],
+      gripFrom: 1, hand: [W, y + 0.02, r - 0.015],       // hands on the hoods
     };
   }
   const a = rad(b.sweep), rise = b.rise / 1000, GRIP = 0.13;

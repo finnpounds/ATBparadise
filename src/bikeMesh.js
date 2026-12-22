@@ -84,15 +84,15 @@ function forkEnd(m, at) {
 
 // A decal: text printed round a tube, centred at t (0-1 from a to b), on the side `out` points to. It reads left to
 // right for someone looking at that side, upright, in plain bold capitals (names as text, no logos).
-function decal(parent, text, a, b, r, t, out, color, cap = 0.6, edge = null) {
-  const c = document.createElement('canvas'), x = c.getContext('2d'), font = '900 92px "Helvetica Neue", Arial, sans-serif';
-  const setup = () => { x.font = font; if (x.letterSpacing !== undefined) x.letterSpacing = '6px'; };
+function decal(parent, text, a, b, r, t, out, color, cap = 0.6, edge = null, serif = false) {
+  const c = document.createElement('canvas'), x = c.getContext('2d'), font = serif ? '700 122px Georgia, "Times New Roman", serif' : '900 92px "Helvetica Neue", Arial, sans-serif', gap = serif ? 20 : 6;
+  const setup = () => { x.font = font; if (x.letterSpacing !== undefined) x.letterSpacing = gap + 'px'; };
   setup();                                   // measure with the spacing on, or the first and last letters are cut off
-  const w = Math.ceil(x.measureText(text).width + 6 * text.length) + 32;
+  const w = Math.ceil(x.measureText(text).width + gap * text.length) + 32;
   c.width = w; c.height = 128;               // (resizing clears the context's settings)
   setup(); x.fillStyle = '#' + color.toString(16).padStart(6, '0'); x.textAlign = 'center'; x.textBaseline = 'middle';
   if (edge != null) {                        // retro decals: the letters outlined in a second colour
-    x.lineWidth = 14; x.lineJoin = 'round'; x.strokeStyle = '#' + edge.toString(16).padStart(6, '0');
+    x.lineWidth = serif ? 6 : 14; x.lineJoin = 'round'; x.strokeStyle = '#' + edge.toString(16).padStart(6, '0');
     x.strokeText(text, w / 2, 68);
   }
   x.fillText(text, w / 2, 68);
@@ -223,7 +223,7 @@ export function buildBike(build, { rider = true, who = null, lite = false } = {}
     const words = decals === 'own' ? (job.text || f.brand).toUpperCase() : f.brand.toUpperCase();
     // look.words: some makers put only the model's name on the down tube, small (one for each side of the frame, left first).
     if (look.words && decals !== 'own') for (const s of [-1, 1]) {
-      decal(fr, look.words[s < 0 ? look.words.length - 1 : 0], bb, dtEnd, 0.018 * k, 0.62, v(s, 0, 0), job.ink === 'auto' && lum <= 0.55 ? 0xeee4c8 : ink, 0.62, edge);
+      decal(fr, look.words[s < 0 ? look.words.length - 1 : 0], bb, dtEnd, 0.018 * k, 0.62, v(s, 0, 0), job.ink === 'auto' && lum <= 0.55 ? 0xeee4c8 : ink, look.serif ? 1.3 : 0.62, edge ?? look.serif ?? null, look.serif != null);
     } else for (const s of [-1, 1]) {
       decal(fr, words, bb, dtEnd, 0.018 * k, 0.56, v(s, 0, 0), ink, 1.4, edge);
       if (!stepAt && decals !== 'own') decal(fr, f.name.toUpperCase(), cluster, ttEnd, 0.015 * k, f.triple ? 0.6 : 0.52, v(s, 0, 0), ink, 0.85, edge);
@@ -233,7 +233,7 @@ export function buildBike(build, { rider = true, who = null, lite = false } = {}
   else ptube(0.015 * k, cluster, ttEnd);
   ptube(0.018 * k, bb, dtEnd);
   tube(fr, scheme === 'panels' ? second : coat(headTop), 0.021 * k, headTop, headBot);
-  if (scheme === 'panels') tube(fr, second, 0.0165 * k, along(bb, cluster, 0.45), along(bb, cluster, 0.75));   // the seat-tube band
+  if (scheme === 'panels') tube(fr, second, 0.0165 * k, along(bb, cluster, look.band?.[0] ?? 0.45), along(bb, cluster, look.band?.[1] ?? 0.75));   // the seat-tube band
   if (scheme === 'bands') for (const t of [0.6, 0.68, 0.76]) {     // three stripes round the seat tube and the down tube, 80s style
     tube(fr, second, 0.0166 * k, along(bb, seatTop, t - 0.018), along(bb, seatTop, t + 0.018));
     tube(fr, second, 0.0186 * k, along(bb, dtEnd, t * 0.55 + 0.53 - 0.012), along(bb, dtEnd, t * 0.55 + 0.53 + 0.012));   // up by the head tube, clear of the decal
@@ -301,6 +301,16 @@ export function buildBike(build, { rider = true, who = null, lite = false } = {}
   const j = (at, to, r, kind = look.joins) => joint(fr, jm ?? coat(at), kind, at, [dir(at, to)], r, edge ?? (kind === 'lugs' ? line : null));
   j(ttEnd, ttCurve ? ttCurve.getPointAt(0.05) : cluster, 0.015 * k); j(dtEnd, bb, 0.018 * k);
   if (look.joins === 'lugs') { j(headTop, headBot, 0.021 * k); j(headBot, headTop, 0.021 * k); }
+  // Cream windows (look.windows): a small triangle cut in each lug, at the front of the head tube's and on the sides of the seat lug's.
+  const windows = look.windows && scheme === 'panels', win = (at, out, up, size) => {
+    const a = at.clone().addScaledVector(up, size), side = up.clone().cross(out).multiplyScalar(size * 0.85), geo = new THREE.BufferGeometry().setFromPoints([a, at.clone().add(side), at.clone().sub(side)]);
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute([out, out, out].flatMap(n => [n.x, n.y, n.z]), 3)); geo.setIndex([0, 1, 2, 0, 2, 1]);
+    shape(fr, geo, second, v(0, 0, 0));
+  };
+  if (windows) {
+    const out = perpTo(steerer); out.set(0, -steerer.z, steerer.y); if (out.z < 0) out.negate();
+    for (const [a, b] of [[headTop, headBot], [headBot, headTop]]) win(a.clone().addScaledVector(dir(a, b), 0.017).addScaledVector(out, 0.0241 * k), out, dir(a, b), 0.009);
+  }
   else if (line) for (const [a, b] of [[headTop, headBot], [headBot, headTop]]) {   // a band round each end of the head tube, its edge picked out
     const d = dir(a, b), p = t => a.clone().addScaledVector(d, t);
     tube(fr, jm ?? coat(a), 0.0222 * k, a, p(0.014), 16);
@@ -350,6 +360,7 @@ export function buildBike(build, { rider = true, who = null, lite = false } = {}
     // The crown: a bar rounded front and back, a boss round the steerer in the middle, and a socket over each blade (below).
     const cb = shape(fork, new THREE.CylinderGeometry(0.0165, 0.0165, sp.blade * 2, 16).rotateZ(Math.PI / 2).scale(1, 0.72, 1), forkPaint, rel(crown));
     cb.quaternion.setFromUnitVectors(UP, steerer.clone().negate());
+    if (windows) shape(fork, new THREE.CylinderGeometry(0.0169, 0.0169, sp.blade * 2 - 0.012, 8, 1, true, Math.PI / 2 - 0.75, 1.5).rotateZ(Math.PI / 2).scale(1, 0.72, 1), second, rel(crown)).quaternion.copy(cb.quaternion);   // the crown's cream top
     tube(fork, forkPaint, 0.0195, rel(crown).addScaledVector(steerer, 0.006), rel(crown).addScaledVector(steerer, -0.0115), 18);
   }
   const blades = {};                 // each blade's centre line (steer coordinates), for cables run down it
@@ -360,6 +371,10 @@ export function buildBike(build, { rider = true, who = null, lite = false } = {}
     if (!uni) {
       tube(fork, forkPaint, 0.0158, top.clone().addScaledVector(down, -0.0115), top.clone().addScaledVector(down, 0.02), 14);
       tube(fork, forkPaint, 0.0158, top.clone().addScaledVector(down, 0.02), top.clone().addScaledVector(down, 0.04), 14, 0.0136);   // drawn down onto the blade
+      if (windows) for (const [z, y] of [[-0.007, 0.001], [0, -0.004], [0.007, 0.001]]) {          // three cream dots on the crown's side
+        const q = top.clone().addScaledVector(down, y); q.z += z;
+        tube(fork, second, 0.0019, q.clone().setX(top.x + s * 0.012), q.clone().setX(top.x + s * (Math.sqrt(0.0158 ** 2 - z * z) + 0.0006)), 8);
+      }
       if (line) shape(fork, new THREE.TorusGeometry(0.0157, 0.0011, 5, 18), line, top.clone().addScaledVector(down, 0.02)).quaternion.setFromUnitVectors(v(0, 0, 1), down);
     }
     if (look.sweptFork) {          // straight down the steering axis for half its length, then one long sweep forward
@@ -636,7 +651,7 @@ export function buildBike(build, { rider = true, who = null, lite = false } = {}
     fit('rearMech', bike, rearMech(parts.rearMech, mat, { lower: pulley.clone().sub(hanger) }), hanger);
     chainLoop(links, chain, [ringW, cogW, { at: pulley, r: JOCKEY, turn: -1 }], !lite);
   } else if (cage) {
-    fit('rearMech', bike, rearMech(parts.rearMech, mat, { lower: lower.clone().sub(upper), axleY: 0.065, out: rdOut }), upper);
+    fit('rearMech', bike, rearMech(parts.rearMech, mat, { lower: lower.clone().sub(upper), axleY: 0.065, out: rdOut, words: !lite }), upper);
     if (rdOut.anchor) rdOut.anchor.add(upper);
     chainLoop(links, chain, [ringW, cogW, { at: upper, r: JOCKEY, turn: -1 }, { at: lower, r: JOCKEY, turn: 1 }], !lite);
   } else chainLoop(links, chain, [ringW, cogW], !lite);
@@ -999,20 +1014,20 @@ export function buildBike(build, { rider = true, who = null, lite = false } = {}
   const front_ = carriers.find(([s]) => s === 'cargo')?.[1];
   if (front_ && (front_.type === 'porteur' || front_.type === 'basket')) {
     const g = part('cargo', steer), c = rel(v(0, deckY, front.z + 0.03));
-    const basket = front_.type === 'basket', w = basket ? 0.38 : 0.36, l = basket ? 0.25 : 0.3;
+    const basket = front_.type === 'basket', [w, l, tall] = (front_.deck ?? [360, 300, 120]).map(n => n / 1000);
     const deck = rect(g, metal, basket ? 0.004 : 0.006, c, w, l);
     for (const z of [-l / 4, 0, l / 4]) tube(g, metal, 0.004, c.clone().add(v(-w / 2, 0, z)), c.clone().add(v(w / 2, 0, z)));
     if (basket) {                   // wire sides
-      const rim = rect(g, metal, 0.005, c.clone().add(v(0, 0.12, 0)), w + 0.03, l + 0.03);
+      const rim = rect(g, metal, 0.005, c.clone().add(v(0, tall, 0)), w + 0.03, l + 0.03);
       const seat = new THREE.Object3D();   // where a cat sits (animals.js): on the floor, a little back so its front paws are in
       seat.position.copy(c).add(v(0, 0.006, -0.08)); seat.userData.basket = true; g.add(seat);
       deck.forEach((p, i) => {
         for (const t of [0, 0.33, 0.66]) tube(g, metal, 0.003, along(p, deck[(i + 1) % 4], t), along(rim[i], rim[(i + 1) % 4], t));
       });
-    } else rect(g, metal, 0.005, c.clone().add(v(0, 0.045, 0)), w, l);        // low rail
+    } else if (front_.rail) rect(g, metal, 0.005, c.clone().add(v(0, 0.045, 0)), w, l);        // low rail
     for (const s of [-1, 1]) tube(g, metal, 0.005, rel(front).add(v(s * (sp.blade + 0.01), 0, 0)), c.clone().add(v(s * w * 0.4, 0, 0)));
     tube(g, metal, 0.005, rel(crown), c.clone().add(v(0, 0, -l / 2)));
-    decks.cargo = { parent: steer, at: c.clone().add(v(0, 0.006, 0)), w, l, walls: basket ? 0.12 : 0.045 };
+    decks.cargo = { parent: steer, at: c.clone().add(v(0, 0.006, 0)), w, l, walls: basket ? tall : front_.rail ? 0.045 : 0 };
   }
   const back_ = carriers.find(([s]) => s === 'rack')?.[1];
   if (back_) {                      // a rear rack, with panniers hung off it if they came with it

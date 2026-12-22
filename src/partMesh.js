@@ -330,7 +330,15 @@ const GRIP = {
   'grab-on-foam': 'foam', 'odi-ruffian-blue': 'lockon',
 };
 // Flange radius of each hub, metres; large-flange hubs make the spokes start further out.
-const FLANGE = { 'hope-pro-4': 0.031, 'chris-king-classic': 0.024, 'industry-nine-hydra': 0.029, 'onyx-vesper': 0.03, 'white-industries-mi5': 0.026 };
+// A hub shell's outline between its flanges: [how far out from the middle, 0 to 1; radius in mm] from one side to the other half's
+// mirror. 'cup': Shimano's and its kin, a slim barrel flaring to each flange over the bearing cups; 'tube': a fat straight barrel;
+// 'waist': machined, a big smooth curve in to a narrow middle; 'step': Hope's and Industry Nine's, a fat middle stepping up.
+const SHELL = { cup: [[0, 11.5], [0.5, 11.5], [0.78, 14.5], [0.93, 16.5]], tube: [[0, 16], [0.8, 16], [0.93, 18]],
+  waist: [[0, 12], [0.35, 12.8], [0.65, 15.5], [0.93, 20]], step: [[0, 14.5], [0.42, 14.5], [0.46, 17], [0.74, 17], [0.93, 21]] };
+const HUBLOOK = { 'chris-king-classic': 'waist', 'chris-king-iso-disc': 'waist', 'white-industries-mi5': 'waist', 'white-industries-xmr': 'waist',
+  'white-industries-eno-eccentric': 'waist', 'phil-wood-track': 'tube', 'surly-ultra-new-135': 'tube', 'suntour-xc-pro-hub': 'tube', 'salsa-mukluk-177': 'tube',
+  'hope-pro-4': 'step', 'hope-pro-2-evo': 'step', 'hope-fatsno-177': 'step', 'hope-fatsno-197': 'step', 'industry-nine-hydra': 'step', 'onyx-vesper': 'step' };
+const FLANGE = { 'hope-pro-4': 0.031, 'chris-king-classic': 0.0255, 'industry-nine-hydra': 0.029, 'onyx-vesper': 0.03, 'white-industries-mi5': 0.026 };
 
 // Drivetrain looks by group. A part's id minus its slot suffix (-rd, -fd, -cranks, -shifters) is the key.
 // rd: the rear derailleur's outer cage plate: 'swoop' (an S-curve, SunTour XC and early XT), 'teardrop'
@@ -618,6 +626,8 @@ export function pedal(part, M, s = 1) {
     box(g, bright, [span * 0.6, 0.0018, 0.005], [0, (y + 0.0055) * f, -l * 0.205]);
     discX(g, dark, 0.002, 0.004, span * 0.35, (y + 0.002) * f, -l * 0.33, 6);                   // tension screw
   };
+  // the amber reflector bolted to a cage's or platform's edge, in its dark frame (the pedals sold for the road have them)
+  const reflector = (z, wide, h) => { box(g, dark, [w * wide + 0.004, h + 0.003, 0.003], [0, 0, z]); box(g, M(0xe8871e), [w * wide, h, 0.004], [0, 0, z + Math.sign(z) * 0.0008]); };
   if (style === 'beartrap') {
     const h = 0.022, body = M(SILVER);
     const holes = [-0.3, -0.1, 0.1, 0.3].map(k => [k * w, 0, w * 0.045, 0.003]);
@@ -632,6 +642,7 @@ export function pedal(part, M, s = 1) {
   } else if (style === 'quill') {           // MKS Sylvan: two flat plates with windows, a quill on the outer end
     const h = 0.018, holes = [-0.3, -0.1, 0.1, 0.3].map(k => [k * w, 0, w * 0.065, 0.004]);
     for (const z of [-1, 1]) toothed(c, z * l / 2, h, 9, false, 0, holes);
+    for (const z of [-1, 1]) reflector(z * (l / 2 + 0.0022), 0.4, 0.0095);
     barrel(0.0095);
     for (const e of [-1, 1]) {
       slab(c, oct(0.0025, l / 2, 0.001), h * 0.8, 0).position.x = e * w / 2;
@@ -687,6 +698,7 @@ export function pedal(part, M, s = 1) {
         for (const e of [-1, 1]) put(g, new THREE.CylinderGeometry(0.0016, 0.0016, 0.005, 5), steel, [e * (a - 0.004), y * (t / 2 + 0.003), 0]);
       }
     } else {
+      for (const z of [-1, 1]) reflector(z * (b + 0.0005), 0.45, 0.009);
       // Lambda's humped top: ridges across, highest over the spindle
       for (const y of [-1, 1]) for (let k = -3; k <= 3; k++) {
         const hump = 0.003 * (1 - (k / 3.5) ** 2);
@@ -749,7 +761,7 @@ export function pulleyGeometry(teeth = 11, R = 0.0215, thick = 0.0045) {
 // block, nearly as tall as the knuckles, carrying the model's label; a cast P-knuckle that curls
 // down to the cage pivot; jockey wheels with short rounded teeth on a solid web.
 // out, if given, gets the cable clamp bolt's head (out.anchor), for the bike to hang the wire's tail from.
-export function rearMech(part, M, { lower = v(0, -0.08, 0.03), axleY = 0.065, out = null } = {}) {
+export function rearMech(part, M, { lower = v(0, -0.08, 0.03), axleY = 0.065, out = null, words = false } = {}) {
   if (part.kind === 'tensioner') return tensioner(part, M, { to: lower });
   const g = new THREE.Group(), st = look(part), c = M(st.body ?? part.color ?? SILVER), dark = M(BLACK), steel = M(STEEL);
   const style = st.rd ?? (part.cage === 'shadow' ? 'shadow' : 'teardrop'), shadow = style === 'shadow';
@@ -839,7 +851,14 @@ export function rearMech(part, M, { lower = v(0, -0.08, 0.03), axleY = 0.065, ou
   rod(g, steel, 0.0032, b0, b1, 6);
   rod(g, shadow || st.clutch || st.label ? dark : steel, 0.005, b0.clone().lerp(b1, 0.5), b1, 10);
   if (st.label) for (let k = 0; k < 5; k++) rod(g, dark, 0.0057, b0.clone().lerp(b1, 0.56 + k * 0.09), b0.clone().lerp(b1, 0.59 + k * 0.09), 10);
-  return bake(g);
+  const baked = bake(g), name = words && !st.clutch && part.name.replace(/\s*(rear derailleur|RD-\S+|\(.*\))/gi, '').trim().replace(/(\S) M\d+$/, '$1').toUpperCase();
+  if (name) {                              // the model's name along the outer link, as plain text
+    const { tex, aspect } = wordsTexture(name, st.label ? '#e4e6ea' : '#d2d4d8'), h = Math.min(w * 1.15, len * 0.56 / aspect), r = Math.atan(along.y / along.z);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(h * aspect, h).rotateY(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: tex, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 }));
+    m.position.set(ox - depth - 0.0024, mid.y + along.y * 0.07, mid.z + along.z * 0.07); m.rotation.x = -r;
+    baked.add(m);
+  }
+  return baked;
 }
 
 // The front derailleur. Origin at the middle of its cage, over the big ring; clamp is where the seat
@@ -1424,15 +1443,13 @@ export function seatpostHead(M, dir = UP, tilt = 0) {
 
 export function hub(part, M, { rear = false, flangeX = 0.026, half = null, rotorX = ROTOR_X, holes = part.holes?.[part.holes.length - 1] ?? 28 } = {}) {
   const g = new THREE.Group(), c = M(part.color ?? SILVER), steel = M(STEEL), fr = FLANGE[pid(part)] ?? 0.027;
-  const king = pid(part) === 'chris-king-classic';
-  rod(g, c, king ? 0.013 : 0.016, v(-flangeX, 0, 0), v(0, 0, 0), 10, king ? 0.019 : 0.016);
-  rod(g, c, king ? 0.019 : 0.016, v(0, 0, 0), v(flangeX, 0, 0), 10, king ? 0.013 : 0.016);
-  for (const x of [-flangeX, flangeX]) {
-    discX(g, c, fr, 0.004, x, 0, 0, 16);
-    for (let k = 0; k < holes / 2; k++) {   // spoke holes show as dark dots round the flange
-      const a = k / (holes / 2) * Math.PI * 2;
-      discX(g, M(0x3a3a3e), 0.0016, 0.0045, x, Math.cos(a) * fr * 0.8, Math.sin(a) * fr * 0.8, 4);
-    }
+  // The shell turned between the flanges, each flange a flat plate with its edge taken off, the bearing seat outside it.
+  const prof = SHELL[HUBLOOK[pid(part)] ?? 'cup'].map(([t, r]) => [t * flangeX, Math.min(r / 1000, fr * 0.66)]);
+  put(g, new THREE.LatheGeometry([...prof.slice(1).reverse().map(([x, r]) => new THREE.Vector2(r, -x)), ...prof.map(([x, r]) => new THREE.Vector2(r, x))], 18), c, [0, 0, 0], [0, 0, -Math.PI / 2]);
+  for (const x of [-flangeX, flangeX]) { discX(g, c, fr, 0.0026, x, 0, 0, 24); discX(g, c, fr - 0.0009, 0.004, x, 0, 0, 24); discX(g, c, 0.0135, 0.0075, x, 0, 0, 14); }
+  for (const x of [-flangeX, flangeX]) for (let k = 0; k < holes / 2; k++) {   // spoke holes show as dark dots round the flange
+    const a = k / (holes / 2) * Math.PI * 2;
+    discX(g, M(0x3a3a3e), 0.0016, 0.0045, x, Math.cos(a) * fr * 0.8, Math.sin(a) * fr * 0.8, 6);
   }
   if (half) {                                    // on a bike: the axle runs out to the dropouts, a locknut and cone inside each
     discX(g, steel, 0.0055, half * 2, 0, 0, 0, 10);
@@ -1471,13 +1488,16 @@ export function hub(part, M, { rear = false, flangeX = 0.026, half = null, rotor
 // dropout: 'forged' (vertical, with a hanger; most frames before 2000) or 'plate' (flat plates, later frames).
 // Joins and schemes for the 1980s-90s frames are from photos looked at on 2026-12-17 (Bridgestone MB-1/MB-3/MB-4
 // lugs and white head-tube panels) and from memory; treat them as looks, not history.
+const ATLANTIS = { joins: 'lugs', scheme: 'panels', second: 0xeee4c8, windows: true, band: [0.51, 0.74], words: ['Atlantis'], serif: 0x3a2f24 };
 const FRAMELOOK = {
   'iced-out-bust-down': { joins: 'lugs' },   // gold lugs (bikeMesh.js)
   'bridgestone-mb1-93': { joins: 'lugs' }, 'bridgestone-mb0-91': { joins: 'lugs' }, 'bridgestone-mb2-91': { joins: 'lugs' },
   'bridgestone-mb3-92': { joins: 'lugs' }, 'bridgestone-xo1-92': { joins: 'lugs' },
   'miyata-ridge-runner-87': { joins: 'lugs' }, 'ross-mt-hood-85': { joins: 'lugs' }, 'diamondback-ascent-87': { joins: 'lugs' },
   'trek-8000-93': { joins: 'lugs', lug: 0xc4c8cf },
-  'rivendell-atlantis': { joins: 'lugs', scheme: 'panels', second: 0xeee4c8 }, 'rivendell-sam-hillborne': { joins: 'lugs', scheme: 'panels', second: 0xeee4c8 },
+  // The Atlantis, from Rivendell's own photos of a 53: cream head tube and seat-tube band, lugs with cream windows, a crown with a cream top and
+  // three cream dots each side, and its name in big outlined serif letters. The older 26" one wears the same.
+  'rivendell-atlantis': ATLANTIS, 'rivendell-atlantis-650b': ATLANTIS, 'rivendell-sam-hillborne': { joins: 'lugs', scheme: 'panels', second: 0xeee4c8 },
   'rivendell-appaloosa': { scheme: 'panels', second: 0xeee4c8 }, 'rivendell-clem-smith-jr': { scheme: 'panels', second: 0xeee4c8 },
   // The two hillibikes, from photos of each side on (Finn's of a dark orange Gus, 2026-12-21; Bikepacking.com's of a dark gold Susie W.
   // Longbolts): swoop is how far up the seat tube the swooped top tube meets it. The Gus is mostly fillet-brazed, with a seat lug and cream lines
@@ -1509,15 +1529,24 @@ export function frameLook(f) {
 const FILLET = [[1.33, 0], [1.21, 0.005], [1.12, 0.011], [1.05, 0.019], [1.0, 0.029]];   // a fillet's profile: tube radii out, metres along
 export function joint(g, m, kind, at, dirs, r, edge) {
   if (kind === 'lugs') for (const d of dirs) {
-    const len = 0.024, q = new THREE.Quaternion().setFromUnitVectors(UP, d);
-    const sleeve = put(g, new THREE.CylinderGeometry(r * 1.16, r * 1.16, len, 12), m);
-    sleeve.position.copy(at).addScaledVector(d, len / 2); sleeve.quaternion.copy(q);
-    const tip = put(g, new THREE.ConeGeometry(r * 1.12, 0.022, 12, 1, true), m);       // the lug's point, tapering onto the tube
-    tip.position.copy(at).addScaledVector(d, len + 0.011); tip.quaternion.copy(q);
-    if (edge) {                                                                          // the lug's edge picked out in paint
-      const t = put(g, new THREE.TorusGeometry(r * 1.15, 0.0011, 4, 18), edge);
-      t.position.copy(at).addScaledVector(d, len); t.quaternion.setFromUnitVectors(v(0, 0, 1), d);
-    }
+    // A sleeve whose end runs out into a long point along the tube's top and its underside, with a short one between on each side.
+    const x = v(1, 0, 0).addScaledVector(d, -d.x).normalize();          // across the bike, square to the tube
+    if (Math.abs(d.x) > 0.9) x.set(0, 1, 0).addScaledVector(d, -d.y).normalize();
+    const y = d.clone().cross(x), R = r * 1.12, long = Math.min(0.022, r * 1.3), N = 24;
+    const end = a => 0.02 + long * Math.abs(Math.sin(a)) ** 5 + long * 0.35 * Math.abs(Math.cos(a)) ** 9;
+    const band = (from, to, mat) => {                                       // from and to: [radius, how far along] at an angle
+      const pos = [], idx = [];
+      for (let i = 0; i <= N; i++) for (const f of [from, to]) {
+        const a = i / N * Math.PI * 2, [q, h] = f(a), p = at.clone().addScaledVector(d, h).addScaledVector(x, Math.cos(a) * q).addScaledVector(y, Math.sin(a) * q);
+        pos.push(p.x, p.y, p.z);
+        if (f === to && i < N) idx.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+      put(g, geo, mat);
+    };
+    band(() => [R, 0], a => [R, end(a)], m);
+    band(a => [R, end(a)], a => [r, end(a) + 0.0016], edge ?? m);       // the lug's thin edge, picked out in paint on some
   } else if (kind === 'fillet' || kind === 'smooth') {
     const b = put(g, new THREE.SphereGeometry(r * (kind === 'fillet' ? 1.35 : 1.2), 12, 8), m);
     b.position.copy(at);
@@ -1629,30 +1658,50 @@ export function discCaliper(part, M, { R = 0.08, dir = v(0, 0.5, -0.87), cap = n
 // Tread for a tyre: an InstancedMesh of knobs round the tyre. R is the outer radius, w the width.
 // knob 1 is a full knobby, 0 a slick: big square blocks, then small close knobs, then a file tread
 // with a centre ridge; slicks get only a faint centre line.
+// Tyres whose blocks have a shape people know: turn is how far each side's blocks are turned, making arrows or chevrons (radians);
+// small: many little blocks close together. From memory of the tyres.
+const TREAD = {
+  'panaracer-dart': { turn: 0.6 }, 'wtb-velociraptor': { turn: 0.55 }, 'irc-mythos-xc': { turn: 0.5 }, 'panaracer-fire-xc': { turn: 0.35 }, 'tioga-psycho': { turn: 0.7 },
+  'ritchey-z-max': { turn: 0.3 }, 'specialized-ground-control': { turn: 0.3 }, 'vittoria-barzo': { turn: 0.25 }, 'wtb-nano': { turn: 0.4 },
+  'kenda-small-block-eight': { small: true }, 'panaracer-gravelking-sk': { small: true }, 'continental-race-king': { small: true }, 'schwalbe-billy-bonkers': { small: true },
+  'schwalbe-jumbo-jim': { small: true }, 'vittoria-terreno-mix': { small: true },
+};
+// One block: a box drawn in at the top, as a moulded block is.
+const block = (x, y, z, top = 0.76) => {
+  const geo = new THREE.BoxGeometry(x, y, z), p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) p.setXYZ(i, p.getX(i) * top, p.getY(i), p.getZ(i) * top);
+  geo.computeVertexNormals();
+  return geo;
+};
 export function tread(tyre, R, w, m) {
-  const k = tyre.knob ?? 0, o = new THREE.Object3D(), rows = [], fat = w > 0.07;
-  let geo, N;
+  const k = tyre.knob ?? 0, o = new THREE.Object3D(), rows = [], fat = w > 0.07, { turn = 0, small = false } = TREAD[tyre.base ?? tyre.id] ?? {}, Y = new THREE.Vector3(0, 1, 0), yaw = new THREE.Quaternion();
+  let geo, N, out = 0.003;
   // Each row: how far round the casing from the middle of the tread (radians), how far round the wheel it is staggered. Every
   // knob stands square on the casing, so the shoulder ones lean out over the wall and none floats beside a fat tyre.
-  if (k >= 0.85) {
-    // A full knobby (the Smoke and its kin, from photos): many small tall knobs, a staggered pair down the middle,
+  if (small) {
+    geo = block(w * 0.105, 0.007, 0.0095); N = fat ? 84 : 92; out = 0.0026;
+    for (const [x, off] of [[0.17, 0], [0.5, 0.5], [0.83, 0]]) rows.push([-x, off], [x, off]);
+  } else if (k >= 0.85) {
+    // A full knobby (the Smoke and its kin, from photos): tall blocks with bare casing between, a staggered pair down the middle,
     // a row either side between, and shoulder knobs leaning out over the tan wall. Fat tyres have another row to fill.
-    geo = new THREE.BoxGeometry(w * (fat ? 0.11 : 0.15), 0.008, fat ? 0.013 : 0.0095); N = 76;
-    for (const [x, off] of fat ? [[0.17, 0], [0.5, 0.5], [0.82, 0], [1.13, 0.5]] : [[0.26, 0], [0.74, 0.25], [1.12, 0]]) rows.push([-x, off], [x, off + 0.5]);
+    geo = block(w * (fat ? 0.14 : 0.19), 0.0095, fat ? 0.018 : 0.0135); N = fat ? 60 : 62; out = 0.0036;
+    for (const [x, off] of fat ? [[0.17, 0], [0.5, 0.5], [0.82, 0], [1.13, 0.5]] : [[0.25, 0], [0.72, 0.25], [1.12, 0]]) rows.push([-x, off], [x, off + 0.5]);
   } else if (k >= 0.45) {
-    geo = new THREE.BoxGeometry(w * 0.2, 0.007, 0.012); N = 64;
+    geo = block(w * 0.2, 0.008, 0.0125); N = 64;
     rows.push([-0.36, 0], [0.36, 0.5], [-0.98, 0.5], [0.98, 0]);
     if (fat) rows.push([-0.67, 0.25], [0.67, 0.75]);
   } else if (k >= 0.2) {
-    geo = new THREE.BoxGeometry(w * 0.14, 0.005, 0.01); N = 56;
+    geo = block(w * 0.14, 0.005, 0.01); N = 56;
     rows.push([-0.9, 0], [0.9, 0.5]);
   } else return null;
+  if (turn) for (const row of rows) row[1] = row[0] > 0 ? row[1] - 0.5 : row[1];   // arrows are the same both sides, not staggered
   const mesh = new THREE.InstancedMesh(geo, m, N * rows.length), c = w / 2, tall = geo.parameters.height;
   let i = 0;
   for (const [x, off] of rows) for (let j = 0; j < N; j++) {
-    const a = (j + off) / N * Math.PI * 2, d = c + 0.003 - tall / 2, r = R - c + Math.cos(x) * d;   // standing 3 mm out of the casing
+    const a = (j + off) / N * Math.PI * 2, d = c + out - tall / 2, r = R - c + Math.cos(x) * d;   // standing `out` clear of the casing
     o.position.set(Math.sin(x) * d, Math.cos(a) * r, Math.sin(a) * r);
     o.rotation.set(a, 0, -x);
+    if (turn) o.quaternion.multiply(yaw.setFromAxisAngle(Y, Math.sign(x) * turn));
     o.updateMatrix();
     mesh.setMatrixAt(i++, o.matrix);
   }
@@ -1680,22 +1729,26 @@ export function tyre(part, M, { R = 0.335, w = (Object.values(part.fit ?? {})[0]
 const LABELS = new Map();
 // Coloured sidewalls: tan (gumwall) and grey (Vittoria's anthracite). Black walls are the tread's rubber.
 export const WALLS = { tan: 0xb98a55, grey: 0x5c5f63 };
+// Words as a texture, kept for the next time: plain slanted capitals, never a maker's logo.
+function wordsTexture(text, ink) {
+  const key = text + ink;
+  let tex = LABELS.get(key);
+  if (!tex) {
+    const c = document.createElement('canvas'), x = c.getContext('2d'), font = 'italic 900 80px "Helvetica Neue", Arial, sans-serif';
+    x.font = font;
+    c.width = Math.ceil(x.measureText(text).width) + 30; c.height = 100;
+    x.font = font; x.fillStyle = ink; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, c.width / 2, 54);
+    tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    tex.userData = { aspect: c.width / c.height };
+    LABELS.set(key, tex);
+  }
+  return { tex, aspect: tex.userData.aspect };
+}
 export function tyreLabels(part, R, w) {
   const walled = !!WALLS[part.wall], c0 = R - w - (walled ? 0.007 : 0), sx = walled ? 1.07 : 1, plain = part.wall === 'tan' ? '#2a2420' : '#d9d9d4';
   const out = [];
   const label = (text, at, ink = plain) => {
-    const key = text + ink;
-    let tex = LABELS.get(key), aspect;
-    if (!tex) {
-      const c = document.createElement('canvas'), x = c.getContext('2d'), font = 'italic 900 80px "Helvetica Neue", Arial, sans-serif';
-      x.font = font;
-      c.width = Math.ceil(x.measureText(text).width) + 30; c.height = 100;
-      x.font = font; x.fillStyle = ink; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, c.width / 2, 54);
-      tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-      tex.userData = { aspect: c.width / c.height };
-      LABELS.set(key, tex);
-    }
-    aspect = tex.userData.aspect;
+    const { tex, aspect } = wordsTexture(text, ink);
     const r0 = c0 - w * 0.45, r1 = c0 + w * 0.3, h = r1 - r0, span = h * aspect / ((r0 + r1) / 2);   // arc, in radians, for the text's width
     const mat = new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
     for (const sd of [-1, 1]) {

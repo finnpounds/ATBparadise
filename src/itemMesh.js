@@ -43,7 +43,7 @@ export function partModel(slot, part) {
   if (slot === 'cranks') g.add(crankset(part, mat));
   else if (slot === 'pedals') pair(s => pedal(part, mat, s), 0.07);
   else if (slot === 'cassette') g.add(cassette(part, mat));
-  else if (slot === 'rearMech') g.add(rearMech(part, mat));
+  else if (slot === 'rearMech') g.add(rearMech(part, mat, { words: true }));
   else if (slot === 'frontMech') g.add(frontMech(part, mat));
   else if (slot === 'chain') {          // a loop of chain
     const c = mat(part.color ?? 0x8d9096), p = [v(0, 0.05, -0.12), v(0, 0.05, 0.12), v(0, -0.05, 0.12), v(0, -0.05, -0.12)];
