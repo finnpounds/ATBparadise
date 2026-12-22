@@ -5595,6 +5595,25 @@ if (!process.env.MAP) {
   const all = J.finished({ ...fresh, story: { step: S.STORY.length }, challenges: S.CHALLENGES.map(c => c.id), side: { done: S.SIDE.map(q => q.id) } });
   expect(!J.finished(fresh).length && all.filter(m => m.group === 'Challenges').length === S.CHALLENGES.length && all.filter(m => m.group === 'Story').flatMap(m => m.steps).length === S.STORY.length,
     'the mission book\'s Done tab does not match the save');
+  // The waypoint after a mission: on to the nearest other, a repair to another repair, and one put down by hand left alone.
+  const M = (id, x, more) => ({ id, at: x === null ? null : { x, z: 0 }, ...more }), at = { x: 0, z: 0 };
+  const goes = (why, w, tracked, was, list, to, star) => {
+    const a = J.carryOn(w, tracked, was, was, at), b = J.carryOn(a.waypoint, a.tracked, list, was, at);
+    expect((b.waypoint?.x ?? null) === to && b.tracked === star, `the waypoint, ${why}: at ${b.waypoint?.x ?? 'nowhere'}, following ${b.tracked}`);
+  };
+  const A = M('tip:1', 50), B = M('mo', 200), D = M('tour:a', -90), wants = M('buyer:x', 10, { later: true }), any = M('challenge:air', null), P = (x, name) => ({ x, z: 0, for: name });
+  goes('its mission done', P(50), 'tip:1', [A, B, D], [any, wants, B, D], -90, 'tour:a');
+  goes('the last mission done', P(50), 'tip:1', [A], [any, wants], null, null);
+  goes('its mission gone on to another place', P(50), 'tip:1', [A, B], [M('tip:1', 70), B], 70, 'tip:1');
+  goes('put down by hand', P(33), 'tip:1', [A, B], [B], 33, null);
+  goes('set to a mission not followed', P(50, 'tip:1'), null, [A, B], [B], 200, null);
+  goes('another mission done', P(200), 'mo', [A, B], [B], 200, 'mo');
+  const S1 = M('story', 40, { repair: 'lamps' }), S2 = M('story', 300, { repair: 'signs' }), W2 = M('work:signs', 300), W3 = M('work:lift', 120);
+  goes('a repair done', P(40), 'story', [S1, W2, W3, A], [S2, W3, A], 120, 'work:lift');
+  goes('a repair that comes onto the objective line', P(300), 'work:signs', [S1, W2, W3], [S2, W3], 300, 'story');
+  goes('the last repair done', P(40), 'story', [S1, A], [M('story', 500), A], 500, 'story');
+  goes('a meet on meanwhile', P(50, 'tip:1'), 'meet', [A, B, M('meet', 5)], [B, M('meet', 5)], 5, 'meet');
+  expect(J.carryOn(P(50, 'tip:1'), 'tip:1', [B], [], at).waypoint.x === 50, 'the waypoint goes before its mission has been heard of');
   console.log(`Mission book: ${new Set(groups).size} groups under ${J.TABS.length} tabs, ${all.length} lines on the Done tab with everything done`);
 }
 
