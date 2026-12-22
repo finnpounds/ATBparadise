@@ -1808,6 +1808,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   A mesh marked by `lighten` swaps `geometry.index` as it is drawn, so don't give one an index of its own. Ground tiles that change between fine and coarse, or with the season, are built `TILE_MS` (3)
   a frame while the old one shows (`tileSteps`): frames over 33 ms in a 440 to 590 frame ride went from 8 and 9 to 2 and 2. Ground, placement and heights hash the same. A square past the drop circle is never begun (`updateTiles`; one was made and dropped every frame, 1 to 2 ms).
   Another rider's bike left standing or lying (a hangout, a game, a breakdown) is `still`, not `fuse`: the same picture in half the draw calls.
+  A broadleaf's bare branches are drawn tree by tree (`slot` in main.js's `dress`), only for the trees losing their leaves: with seasons that differ by place one such tree used to bring out its whole square's.
 - The big garage (Finn, 2026-12-20: "pick out a frame, put the frame in the stand ... fully build the bike at your stand ... unlimited
   inventory for the workshop garage ... selling duplicates at the stores ... all the frames you have not found yet are hidden"; "leave many
   [bikes], and they should all be like nicely sort of there, displayed ... default take your lights off"; "make the home shop like way

@@ -845,6 +845,7 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
       const wood = kind === 'pines' || kind === 'leafy';
       const trunks = trunkShape && new THREE.InstancedMesh(trunkShape, wood ? barkFar : bark, list.length), crowns = new THREE.InstancedMesh(crownShape, wood ? whiteFar : white, list.length);
       const branches = kind === 'leafy' ? new THREE.InstancedMesh(branchShape, barkFar, list.length) : null;
+      if (branches) branches.userData.slot = [];                   // where each tree's branches are in it, -1 for none (dress, below)
       const bios = [];                                             // each tree's biome (biomes.js), which shapes and colours it
       const base = list.map(([x, z, size], i) => {
         const y = world.height(x, z), bio = bios[i] = kind === 'palms' || kind === 'cacti' || kind === 'cypress' ? null : HOME ?? biomeOf(x, z, y), wide = size * (bio?.wide ?? 1);
@@ -853,7 +854,6 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
         m.scale.set(wide, size * (0.85 + 0.4 * speckle(z, x)) * (bio?.tall ?? 1), wide);
         m.updateMatrix();
         trunks?.setMatrixAt(i, m.matrix);
-        branches?.setMatrixAt(i, m.matrix);
         return m.matrix.clone();
       });
       for (const mesh of [trunks, branches, crowns]) if (mesh) { mesh.castShadow = kind !== 'bushes'; if (kind !== 'bushes' && mesh !== branches) mesh.layers.enable(MIRROR); mesh.matrixAutoUpdate = false; scene.add(mesh); }   // trunks and crowns show in a pond (looks.js), and bare branches once the leaves are down (below)
@@ -867,7 +867,7 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
   // Colours (and, for broadleaf trees, how much crown there is) for a time of year.
   const dress = function* (look) {
     for (const { kind, list, base, crowns, branches, bios } of sets) {
-      let least = 1;                                     // the leaves on the barest of them
+      let least = 1, bare = 0;                           // the leaves on the barest of them; how many show branches
       list.forEach(([x, z], i) => {
         const L = look.at(x, z);
         least = Math.min(least, L.leaves);
@@ -895,6 +895,8 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
           if (isCherry(list[i])) tint.lerp(other.setHex(list[i][4] ? BLOSSOM[k % BLOSSOM.length] : 0xf3eef0), (L.bloom ?? 0) * 0.92);
           const r = isCherry(list[i]) && (L.bloom ?? 0) > 0.05 ? Math.max(0.75, leafed) : leafed < 0.05 ? 0 : 0.35 + 0.65 * leafed;   // the crown shrinks about its middle
           crowns.setMatrixAt(i, mat.copy(base[i]).multiply(lift.makeTranslation(0, 7.7, 0)).multiply(shrink.makeScale(r, r, r)).multiply(drop.makeTranslation(0, -7.7, 0)));
+          branches.userData.slot[i] = L.leaves < 0.97 ? bare : -1;   // in full leaf the crown hides them, so they aren't drawn
+          if (L.leaves < 0.97) branches.setMatrixAt(bare++, base[i]);
         }
         if (kind !== 'leafy') crowns.setMatrixAt(i, base[i]);
         // No two trees quite the same green: a little warmer or cooler, lighter or darker (Finn, 2026-12-21: more natural beauty).
@@ -904,7 +906,7 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
       crowns.instanceMatrix.needsUpdate = true;
       crowns.instanceColor.needsUpdate = true;
       crowns.computeBoundingSphere();
-      if (branches) { branches.visible = least < 0.97; branches.layers[least < 0.5 ? 'enable' : 'disable'](MIRROR); branches.computeBoundingSphere(); }
+      if (branches) { branches.count = bare; branches.instanceMatrix.needsUpdate = true; branches.visible = bare > 0; branches.layers[least < 0.5 ? 'enable' : 'disable'](MIRROR); branches.computeBoundingSphere(); }
       yield;
     }
   };
@@ -929,7 +931,7 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
     const crownLocal = baseInv.multiply(crownM), crownSize = new THREE.Vector3().setFromMatrixScale(crownLocal).x;   // a bare broadleaf's crown is scaled away
     set.base[i].decompose(ps, q, sc);
     set.base[i] = ZERO.clone();
-    for (const m of [set.trunks, set.branches, set.crowns]) if (m) { m.setMatrixAt(i, ZERO); m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere(); }
+    for (const m of [set.trunks, set.branches, set.crowns]) { const k = m === set.branches ? m?.userData.slot[i] ?? -1 : i; if (!m || k < 0) continue; m.setMatrixAt(k, ZERO); m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere(); }
     world.fellTree(t);
     nearTrees.refresh();
     const pivot = new THREE.Group(), tree = new THREE.Group();
