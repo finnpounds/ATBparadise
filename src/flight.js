@@ -4,7 +4,12 @@
 //   Stick forward is faster and steeper, back is slower and floatier; left and right bank it, and the bank turns it.
 export const GLIDER = { slow: 8, trim: 11, fast: 19, sink: 0.95, best: 9.5, k: 0.03, bank: 0.75, clear: 0.9 };
 // Sink through the air at an airspeed, wings level, m/s: least near 9.5 m/s, 1.0 at trim (about 11 to 1), 3.7 flat out (5 to 1).
-export const sinkAt = v => GLIDER.sink + GLIDER.k * (v - GLIDER.best) ** 2;
+export const sinkAt = (v, G = GLIDER) => G.sink + G.k * (v - G.best) ** 2;
+// The paraglider you carry on foot (Finn, 2026-12-21: "jump off something and paraglide ... it could just like pop up and then
+// just catch and go"): slower and floatier than the hang glider, 37 km/h hands off at about 9 to 1, 50 with the speed bar
+// (2.3 m/s down), 23 on the brakes. `roll` is how quickly it leans, `flare` the m/s of sink the brakes take off low over the ground.
+// Numbers are an ordinary beginner's wing's, from general knowledge.
+export const PARA = { slow: 6.5, trim: 10.2, fast: 14, sink: 1.05, best: 9, k: 0.05, bank: 0.68, clear: 0, roll: 3, flare: 0.85 };
 // How fast the air is going up at a place: the wind's push up (or down) the slope under it, fading out by 90 m over the
 // ground. A hill facing a 5 m/s wind at 20% gives 1 m/s: enough to hold a slow glider up along it.
 export function ridgeLift(wind, x, z, y, height) {
@@ -13,25 +18,27 @@ export function ridgeLift(wind, x, z, y, height) {
   const up = wind[0] * (height(x + 8, z) - height(x - 8, z)) / 16 + wind[1] * (height(x, z + 8) - height(x, z - 8)) / 16;
   return Math.max(-2, Math.min(3, up)) * Math.max(0, 1 - agl / 90);
 }
-export const createGlide = (x, z, y, heading) => ({ x, z, y, heading, v: GLIDER.trim, bank: 0, vy: -1, t: 0, dist: 0, from: [x, z], top: y, landed: false });
+export const createGlide = (x, z, y, heading, wing = GLIDER) => ({ x, z, y, heading, wing, v: wing.trim, bank: 0, vy: -1, t: 0, dist: 0, from: [x, z], top: y, landed: false });
 // A step of flight. input: { pitch: -1 (bar out, slow) to 1 (bar in, fast), roll: -1 to 1 (right positive) }; wind [x, z] m/s;
 // height(x, z) the ground; half the map's half-width (the glider is turned back at its edge). Sets g.landed on touching down.
 // air(x, z, y): more lift from elsewhere (thermals), m/s, or none.
 export function stepGlide(g, dt, input, wind, height, half = Infinity, air = null) {
   if (g.landed) return g;
-  const G = GLIDER, p = Math.max(-1, Math.min(1, input.pitch || 0)), r = Math.max(-1, Math.min(1, input.roll || 0));
+  const G = g.wing ?? GLIDER, p = Math.max(-1, Math.min(1, input.pitch || 0)), r = Math.max(-1, Math.min(1, input.roll || 0));
   const want = p >= 0 ? G.trim + (G.fast - G.trim) * p : G.trim + (G.trim - G.slow) * p;
   g.v += (want - g.v) * Math.min(1, dt * 1.2);
-  g.bank += (r * G.bank - g.bank) * Math.min(1, dt * 2.5);
+  g.bank += (r * G.bank - g.bank) * Math.min(1, dt * (G.roll ?? 2.5));
   g.heading -= 9.81 * Math.tan(g.bank) / g.v * dt;
   const edge = Math.max(Math.abs(g.x), Math.abs(g.z)) - (half - 60);
   if (edge > 0) {                                       // out by the edge of the map: eased round toward the middle
     const home = Math.atan2(-g.x, -g.z), off = Math.atan2(Math.sin(home - g.heading), Math.cos(home - g.heading));
     g.heading += Math.sign(off) * Math.min(Math.abs(off), dt * Math.min(1.5, edge / 30));
   }
-  const ridge = ridgeLift(wind, g.x, g.z, g.y, height), warm = air ? air(g.x, g.z, g.y) : 0, lift = ridge + warm;
+  const ridge = ridgeLift(wind, g.x, g.z, g.y, height), warm = air ? air(g.x, g.z, g.y) : 0;
+  const flare = G.flare && p < 0 && g.y - height(g.x, g.z) < 3.5 ? -p * G.flare : 0;   // speed traded for a soft touch
+  const lift = ridge + warm + flare;
   g.lift = ridge; g.warm = warm;
-  g.vy += (lift - sinkAt(g.v) / Math.cos(g.bank) ** 1.5 - g.vy) * Math.min(1, dt * 2);
+  g.vy += (lift - sinkAt(g.v, G) / Math.cos(g.bank) ** 1.5 - g.vy) * Math.min(1, dt * 2);
   const vx = Math.sin(g.heading) * g.v + wind[0], vz = Math.cos(g.heading) * g.v + wind[1];
   g.x = Math.max(-half + 5, Math.min(half - 5, g.x + vx * dt)); g.z = Math.max(-half + 5, Math.min(half - 5, g.z + vz * dt));
   g.y += g.vy * dt;
@@ -40,6 +47,24 @@ export function stepGlide(g, dt, input, wind, height, half = Infinity, air = nul
   if (g.y <= floor) { g.y = floor; g.landed = true; }
   return g;
 }
+
+// Whether the paraglider would fly from here, tried by flying it: from (x, z) with your feet at y, facing `heading` or up to 30
+// degrees either side of it, hands off, with the kick it leaves with (`up`, m/s) and your speed. { heading, t }: the best of those
+// ways and how long it stays up, s, tried for no more than FLIES + 2 s. FLIES or more is worth opening it for: a slope falling
+// away ahead, an edge, or a gentler slope with the wind in your face (it covers less ground a second, and the hill lifts it).
+export const FLIES = 5;
+export function tryPara(x, z, y, heading, wind, height, { up = 0, v = PARA.trim, half = Infinity } = {}) {
+  let best = { heading, t: 0 };
+  for (const off of [0, 0.25, -0.25, 0.5, -0.5]) {
+    const g = Object.assign(createGlide(x, z, y, heading + off, PARA), { v, vy: up });
+    while (!g.landed && g.t < FLIES + 2) stepGlide(g, 0.2, {}, wind, height, half);
+    if (g.t > best.t + 0.5) best = { heading: heading + off, t: g.t };
+    if (best.t >= FLIES + 1.5) break;
+  }
+  return best;
+}
+// The kick it leaves the ground with: the wing coming up overhead and catching, more with the wind in your face.
+export const paraKick = (wind, heading) => 2.4 + 0.45 * Math.max(0, Math.min(6, -(wind[0] * Math.sin(heading) + wind[1] * Math.cos(heading))));
 
 // The helicopter, flown by you (Finn, 2026-12-21: "make it so you can just like fly the helicopter in very basic terms"): an
 // arcade machine, not rotor maths. The stick forward or back asks for a speed along the nose (up to `fast` forward, `back`

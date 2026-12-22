@@ -3659,6 +3659,43 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(R && Math.hypot(R.x, R.z) < 400 && world.surfaceAt(R.x, R.z) !== 'water' && !world.blocked(R.x, R.z), 'the mysterious ruler should stand near the middle of the map, on dry, open ground');
 }
 
+// The paraglider (Finn, 2026-12-21: "jump off something and paraglide ... maybe it has something to do with wind"): it opens where it
+// would fly and says no on the flat; a headwind helps; it turns the way it is steered; the brakes soften the landing; and off every
+// map's tops, on foot with a light wind up the slope, it flies somewhere and comes down on the map.
+{
+  const { PARA, FLIES, createGlide, stepGlide, sinkAt, tryPara, paraKick } = await import('./src/flight.js');
+  const slope = k => (x, z) => -k * z, off = (wind, h, v = {}) => tryPara(0, 0, h(0, 0), 0, wind, h, { up: paraKick(wind, 0), ...v }).t;
+  const down = pitch => { const g = createGlide(0, 0, 40, 0, PARA); while (!g.landed) stepGlide(g, 1 / 60, { pitch: g.y < 4 ? pitch : 0 }, [0, 0], () => 0); return g; };
+  const free = down(0), soft = down(-1), turn = createGlide(0, 0, 500, 0, PARA);
+  for (let i = 0; i < 90; i++) stepGlide(turn, 1 / 60, { roll: 1 }, [0, 0], () => 0);
+  const steep = k => off([0, 0], slope(k)) >= FLIES, windy = k => off([0, -5], slope(k)) >= FLIES, need = f => [0.02, 0.05, 0.08, 0.1, 0.12, 0.15, 0.2, 0.25, 0.3].find(f) ?? 9;
+  const calm = need(steep), into = need(windy), ratio = PARA.trim / sinkAt(PARA.trim, PARA);
+  console.log(`Paraglider: ${ratio.toFixed(1)} to 1 at ${Math.round(PARA.trim * 3.6)} km/h; opens on a ${Math.round(calm * 100)}% slope in still air, ${Math.round(into * 100)}% into 5 m/s; touches down at ${(-free.vy).toFixed(1)} m/s, ${(-soft.vy).toFixed(1)} on the brakes`);
+  expect(ratio > 7 && ratio < 11, 'the paraglider should glide about 9 to 1');
+  expect(off([0, 0], () => 0) < FLIES && off([0, -5], () => 0) < FLIES, 'the paraglider should not open on the flat');
+  expect(calm <= 0.3 && into < calm, 'the paraglider should open on a hillside, and on a gentler one into the wind');
+  expect(tryPara(0, 0, 12, 0, [0, 0], (x, z) => z < 1 ? 12 : 0, { up: -2, v: 5 }).t >= FLIES && tryPara(0, 0, 1.2, 0, [0, 0], () => 0, { up: 0, v: 5 }).t < FLIES, 'off a 12 m edge it should open, off a hop on the flat not');
+  expect(turn.bank > 0.4 && turn.heading < -0.4 && turn.x < 0, 'the paraglider with the stick right should turn right');
+  expect(-soft.vy < 0.75 && -soft.vy < -free.vy - 0.3, 'the brakes should soften the landing');
+  let flew = 0, longest = 0;
+  for (const s of world.SUMMITS) {
+    let best = { t: 0 }, wind;
+    for (let k = 0; k < 8 && best.t < FLIES; k++) {
+      const a = k * Math.PI / 4, w = [-3 * Math.sin(a), -3 * Math.cos(a)], y = world.height(s.x, s.z), r = tryPara(s.x, s.z, y, a, w, world.height, { up: paraKick(w, a), half: HALF });
+      if (r.t > best.t) { best = r; wind = w; }
+    }
+    if (best.t < FLIES) continue;
+    flew++;
+    const g = createGlide(s.x, s.z, world.height(s.x, s.z), best.heading, PARA);
+    g.vy = paraKick(wind, best.heading);
+    while (!g.landed && g.t < 900) stepGlide(g, 1 / 30, {}, [0, 0], world.height, HALF);
+    expect(g.landed && Number.isFinite(g.y) && Math.max(Math.abs(g.x), Math.abs(g.z)) < HALF, `the paraglider off ${s.name ?? 'a top'} never came down on the map`);
+    longest = Math.max(longest, Math.hypot(g.x - s.x, g.z - s.z));
+  }
+  console.log(`  it flies off ${flew} of ${world.SUMMITS.length} tops, hands off ${Math.round(longest)} m at best`);
+  expect(!world.SUMMITS.length || flew >= Math.min(1, world.SUMMITS.length), 'the paraglider flies off none of the tops');
+}
+
 // Hangouts (Finn, 2026-12-20: a bar in town, places riders chill, parties at night): the bar stands on level, dry ground clear of the
 // paths with its yard; every hub's stands and the woods' fires are on dry ground off the paths; an hour of the crowd going hub to
 // hub leaves people at some, and a party fills its floor.
