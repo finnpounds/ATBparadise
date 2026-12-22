@@ -8,7 +8,7 @@ import { ROUND, clean, seeded, judgeLine } from './friendgames.js';
 import * as THREE from 'three';
 import { bakeFlat } from './partMesh.js';
 import * as world from './world.js';
-import { MAPS, MAP_ID } from './maps.js';
+import { OPEN, MAP_ID } from './maps.js';
 import { HOLES, COURSE_PAR, COURSES, COURSE, useCourse, RANGE, WILD_RANGES, TARGETS, KENDAMA, TABLES, LOST, GOLF_SITES, viewAt, setUpCans } from './venues.js';
 import { BALL_R, METER_SWEEP, heightAt, baseAt, inside, ballAt, ballY, moving, lookFrom, hit as putt, roll } from './minigolf.js';
 import { createGolfLooks } from './golfMesh.js';
@@ -3657,7 +3657,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
   // The mysterious ruler (world.RULER): a boxwood folding rule stood upright at the very middle of the map. It is the same ruler
   // on every map: found once, it turns up at the middle of the next one too, and the pencil on its back has more to say each time.
   // state.ruler lists the maps it was found on (rider save). No map shows it.
-  const RULER = world.RULER, MAP_COUNT = Object.keys(MAPS).length, rulerAt = () => (state.ruler ??= []);
+  const RULER = world.RULER, MAP_COUNT = OPEN.length, rulerAt = () => (state.ruler ??= []);
   const rulerMesh = RULER && (() => {
     const c = document.createElement('canvas'); c.width = 32; c.height = 512;
     const g = c.getContext('2d'); g.fillStyle = '#d9b877'; g.fillRect(0, 0, 32, 512); g.fillStyle = '#2a2116';
@@ -3686,7 +3686,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     if (!rulerMesh || !rulerMesh.visible || Math.abs(RULER.x - x) > 1.6 || Math.abs(RULER.z - z) > 1.6 || Math.hypot(RULER.x - x, RULER.z - z) > 1.6) return;
     rulerAt().push(MAP_ID);
     rulerMesh.visible = false;
-    const n = rulerAt().length, last = n >= MAP_COUNT, pay = last ? 13 : 1;
+    const n = OPEN.filter(id => rulerAt().includes(id)).length, last = n >= MAP_COUNT, pay = last ? 13 : 1;
     state.caps += pay;
     sound.pickup?.();
     found('A mysterious ruler', (last ? 'The middle of every map, measured. The pencil on the back: "that\'s all of them. thank you." Something drops out of the hinge'
