@@ -4898,6 +4898,51 @@ if (MAP_ID !== 'tutorial') {
   console.log(`  the bigger two laid in ${ms.toFixed(0)} ms`);
 }
 
+// Bridges over the gaps (crossings.js, laid as main.js does, after the bigger paintball courses; Finn, 2026-12-22: "little rope bridges and various just
+// cool types of bridges across any gap like this"; "you should be able to repair bridges"): nothing placed moves; a broken one stops a bike at both
+// ends until it is mended, by the trail work's own job; then every one is ridden both ways, from its own bit of trail on to the other, dry, clear, on the
+// deck and never thrown up; its deck is over the ground all the way; and the ground under a high one is still there to whoever is down there.
+{
+  const { layCrossings } = await import('./src/crossings.js'), tw = await import('./src/trailwork.js');
+  const keep = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.DROP_SPOTS, world.BUILDINGS, world.JUMPS, world.MAILBOXES]), had = keep(), t0 = performance.now(), all = layCrossings(), ms = performance.now() - t0;
+  expect(keep() === had, 'the bridges over the gaps moved something');
+  expect(all.length >= 1 && (MAP_ID === 'tutorial' || all.some(c => c.broken)) && new Set(all.map(c => c.name)).size === all.length, `${all.length} bridges over gaps, ${all.filter(c => c.broken).length} broken`);
+  const st = { tools: {} }, on = (c, u, v = 0) => [c.a[0] + Math.sin(c.heading) * u + Math.cos(c.heading) * v, c.a[1] + Math.cos(c.heading) * u - Math.sin(c.heading) * v];
+  // Rolled at an end from 4 m out: how far along the deck it gets (beside the deck is not on it).
+  const roll = (c, dir) => { const [x, z] = on(c, dir > 0 ? -4 : c.len + 4), h = c.heading + (dir > 0 ? 0 : Math.PI), b = createBike(x, z, h, world); b.vx = Math.sin(h) * 5; b.vz = Math.cos(h) * 5; run(b, { pedal: 0.5, brake: 0, steer: 0 }, 4, world); const u = (b.x - c.a[0]) * Math.sin(c.heading) + (b.z - c.a[1]) * Math.cos(c.heading), v = (b.x - c.a[0]) * Math.cos(c.heading) - (b.z - c.a[1]) * Math.sin(c.heading); return Math.abs(v) < c.w / 2 ? u : dir > 0 ? -1 : c.len + 1; };
+  for (const [i, c] of all.entries()) if (c.broken) {
+    const at = roll(c, 1), back = roll(c, -1);
+    expect(at < 0.5 && back > c.len - 0.5, `${c.name}, broken, let a bike on: ${at.toFixed(1)} m and ${(c.len - back).toFixed(1)} m along it`);
+    for (const lip of [c.a, c.b]) { const j = tw.jobHere(st, ...lip); expect(j?.kind === 'bridge' && j.i === i, `${c.name}: no repair to do at its end (${j?.kind})`); }
+    const pay = tw.finishJob(st, { kind: 'bridge', i }), again = tw.finishJob(st, { kind: 'bridge', i });
+    expect(c.open && pay === tw.JOBS.bridge.pay && again === 0 && tw.jobHere(st, ...c.a)?.kind !== 'bridge', `${c.name}: mended, it paid ${pay} then ${again}`);
+  }
+  for (const c of all) {
+    let dry = true, clear = true, low = Infinity, deep = 0, steep = 0;
+    for (let u = 1; u < c.len; u += 0.5) { const [x, z] = on(c, u), d = height(x, z) - height(x, z, false); world.feetAt(height(x, z)); dry &&= surfaceAt(x, z) !== 'water'; clear &&= !blocked(x, z); world.feetAt(null); if (u > 3 && u < c.len - 3) low = Math.min(low, d); deep = Math.max(deep, d); }
+    for (const p of c.ways) for (let i = 0; i + 3 < p.pts.length; i += 2) {
+      const [x, z] = p.pts.slice(i, i + 2); dry &&= surfaceAt(x, z) !== 'water'; clear &&= !blocked(x, z);
+      if (i + 7 < p.pts.length) { let run = 0; for (let k = i; k < i + 6; k += 2) run += Math.hypot(p.pts[k + 2] - p.pts[k], p.pts[k + 3] - p.pts[k + 1]); steep = Math.max(steep, Math.abs(height(p.pts[i + 6], p.pts[i + 7], false) - height(x, z, false)) / run); }   // over three lengths of it, about 3 m
+    }
+    expect(dry && clear, `${c.name}: ${dry ? '' : 'water on it or its trail, '}${clear ? '' : 'something stands on it or its trail'}`);
+    expect(low > -0.1 && deep > 2, `${c.name}: its deck is ${low.toFixed(2)} m over the ground at the least, ${deep.toFixed(1)} at the most`);
+    expect(steep < 0.3, `${c.name}: its trail is ${Math.round(steep * 100)}% steep`);
+    for (const dir of [1, -1]) for (const v of [10, 25]) {
+      const [x, z] = on(c, dir > 0 ? 0 : c.len), h = c.heading + (dir > 0 ? 0 : Math.PI), b = createBike(x, z, h, world), done = () => { const u = (b.x - c.a[0]) * Math.sin(c.heading) + (b.z - c.a[1]) * Math.cos(c.heading); return dir > 0 ? u > c.len : u < 0; };
+      b.vx = Math.sin(h) * v / 3.6; b.vz = Math.cos(h) * v / 3.6;
+      let up = 0, wet = false, t = 0;
+      for (; t < c.len / 1.5 + 5 && !done(); t += 1 / 60) { world.feetAt(b.y); stepBike(b, { pedal: v > 20 ? 1 : 0.5, brake: 0, steer: 0 }, 1 / 60, world); up = Math.max(up, b.y - height(b.x, b.z)); wet ||= b.surface === 'water'; }
+      world.feetAt(null);
+      expect(done() && !wet && !b.crash && up < 0.5, `${c.name} at ${v} km/h ${dir > 0 ? 'out' : 'back'}: ${done() ? 'across' : 'not across'}${wet ? ', wet' : ''}${b.crash ? `, ${b.crash}` : ''}, ${up.toFixed(2)} m up`);
+    }
+    // Down under the middle, the ground is the ground; up on it, the deck.
+    const [x, z] = on(c, c.len / 2), bed = height(x, z, false);
+    if (world.deckAt(c, c.len / 2) - bed > 2.5) { world.feetAt(bed); expect(Math.abs(height(x, z) - bed) < 0.01, `${c.name}: under it you stand on its deck`); world.feetAt(world.deckAt(c, c.len / 2)); expect(height(x, z) - bed > 2, `${c.name}: on it you stand on the ground below`); world.feetAt(null); }
+  }
+  const kinds = [...new Set(all.map(c => c.style))];
+  console.log(`\nBridges over gaps: ${all.map(c => `${c.name} (${c.len.toFixed(0)} m${c.broken ? ', to mend' : ''})`).join('; ')}. Kinds: ${kinds.join(', ')}; laid in ${ms.toFixed(0)} ms`);
+}
+
 // The lifts' lines (liftlines.js, fitted last of all as main.js does; Finn, 2026-12-22: a chair went "straight through a mountain"): nowhere does
 // a chair, its bike or a cabin touch the ground, a roof, a train or a rider on a trail under it, and no tower stands on a trail or in water.
 // And every lift is got on at either end, going up or down, and at a mid station either way, dry and clear on the finished ground.

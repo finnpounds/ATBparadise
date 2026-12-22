@@ -22,7 +22,9 @@ export function createMinimap() {
       under[z * map.width + x] = names.indexOf(s === 'ice' ? 'water' : s === 'grass' && world.capAt(x - world.HALF, z - world.HALF) > 0.5 ? 'cap' : s);   // the water is painted as the season has it
     }
   }
+  let as = [];                                         // how it was last painted, to paint it again
   const paint = (colourOf = name => world.SURFACES[name]?.color ?? 0xe2e8ef, tree = 0x3f7a44) => {
+    as = [colourOf, tree];
     const pal = names.map(colourOf);
     for (let i = 0; i < under.length; i++) { const c = pal[under[i]]; img.data[i * 4] = c >> 16; img.data[i * 4 + 1] = c >> 8 & 255; img.data[i * 4 + 2] = c & 255; img.data[i * 4 + 3] = 255; }
     g.setTransform(1, 0, 0, 1, 0, 0);
@@ -34,6 +36,9 @@ export function createMinimap() {
       g.fillStyle = css(b.color);
       g.fillRect(b.x - b.w / 2, b.z - b.d / 2, b.w, b.d);
     }
+    // The bridges over the gaps that can be ridden (crossings.js): a pale plank line.
+    g.strokeStyle = '#d9b98a'; g.lineCap = 'butt'; g.lineWidth = 2.4;
+    for (const c of world.CROSSINGS) if (c.open) { g.beginPath(); g.moveTo(...c.a); g.lineTo(...c.b); g.stroke(); }
     // The Loop Line's railway (railway.js): a dark red line on its viaducts, dashed where it runs in a tunnel.
     g.strokeStyle = '#7a1f1a'; g.lineCap = 'round';
     for (const l of RAIL.lines) for (let k = 1; k < l.pts.length; k++) {
@@ -137,7 +142,7 @@ export function createMinimap() {
     ctx.fillStyle = '#fff'; ctx.strokeStyle = '#222'; ctx.lineWidth = 1.5 * k;
     ctx.fill(); ctx.stroke();
   };
-  return { map, draw, paint };
+  return { map, draw, paint, bridges: () => paint(...as) };   // bridges: one has been mended
 }
 
 // The shapes that say what a mark is for (Finn, 2026-12-20: "a little star on the map or a special symbol for your story

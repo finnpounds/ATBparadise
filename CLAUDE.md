@@ -140,6 +140,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/climate.js` | Each island's climate: its own season keyframes, pond temperatures, sky odds, northern lights, blossom, latitude; and the sun (`sunAt`, `sunTimes`, `sunHour`, `lightAt`, `nightHours`). Maps with none have New England's year. No rendering. |
 | `src/seasons.js` | The time of year (`state.year`, months from 1 March): keyframes for snow, frozen ponds, mud, leaves and their colour, falling leaves and showers; month names; what to say when it changes. No rendering; main.js draws it. |
 | `src/plows.js`, `src/crewMesh.js` | Winter crews: which ways are salted, plowed or groomed (`ways`, `keptAt`), the snow left on them (`snowAt`), and the plow truck and trail groomer that come by. plows.js has no rendering; crewMesh.js draws the two machines. |
+| `src/crossings.js`, `src/crossingMesh.js` | Bridges over the gaps: rope, log, trestle, hanging and bowed ones, whole or broken. crossings.js, no rendering: where each stands on each map (`SPOTS`; a map's own `places.crossings` come first). The rules are in world.js (`layCrossings`, `mendCrossing`, `feetAt`), the repair in trailwork.js. crossingMesh.js draws them, a broken one filling in plank by plank, and sways them. |
 | `src/trailwork.js`, `src/trailworkMesh.js` | Trail work: the rules (tools, jobs, pay, what is done in the save) with no drawing, and how deadfall, armoured mud holes and flagged jump, berm and roller spots look. The places are at the end of world.js. |
 | `src/plants.js` | Looks only: the plants in `world.PLANTS` (ferns, blueberry, mountain laurel, witch hazel, shrub swamp, cattails, sedge, goldenrod, scrub oak), one mesh per near ground tile, hidden past 160 m. |
 | `src/biomes.js` | Looks only: a made-up map's `biomes` (patches of country, each an ellipse with a soft, wobbling rim and maybe a height band) and which one a place or a tree belongs to. main.js draws trees and ground by them. |
@@ -1048,6 +1049,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   but for one that follows that road; roads and gravel are smoothed along their length by at most 0.35 m (`GRADED` in `benchTrails`); no footbridge's deck cuts across a road.
   check.mjs rides edges of 5 to 22 cm, and every road bridge both ways at 30 and 45 km/h. Left as they are: humps where a lift station's pad meets a road (Alm Road, Headlands Road),
   dirt trails' own bumps, built jumps. Not felt by Finn.
+- Freer grass (Finn, 2026-12-22: "slowed down a little too much by grass ... a little stick in the muddy", without more torque, which would spoil slow handling; he said yes to
+  this): grass rolls at 0.36 m/s² (was 0.5), the woods' `FLOOR` is 0.009 (was 0.014). Stock bike, easy pedalling: flat grass 33.3 km/h (29.6; dirt 37.5), up 10% 19.1 (18.1), coasting from
+  30 km/h 68 m (53), the woods' floor 22.6 (20.6). Straight across the west of Four Winds it is only 3% quicker: steep open ground is what slows you there. Nothing placed moved, no sprint's par changed; one dare's (Twelve down to nine) went from 35 s to 30. Not felt by Finn.
 - Tipping, progressive (Finn, 2026-12-20: throwing the stick back and forth gave "a glitchy, quick tilting ... make that way more
   progressive"; it also calms the first-person camera): the lean follows what is asked on a spring with no overshoot (`LEAN` 7 a second,
   `b.leanRate`, `ROLL` now 2.8 rad/s at most), so the tipping itself builds and dies away. A full stick lays the bike over in about
@@ -2491,6 +2495,14 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   of there and looking the same way, one press sends it down that very line; from anywhere else you aim and draw as usual. The camera goes along behind the disc and you are walking where it stops, or the nearest clear
   spot (`landAt`); in deep water you swim, and may throw again from there. Off the map, or past the leash of "Walk back to it", the disc comes back and you stay. The bike is called as ever (◯, B). A disc thrown on foot flies up to
   40 s (`FLIES`), so one off a summit gets down. No caps, and no longest-throw record. In story mode it is to be found or bought: `hasTeleport` is the place for that. check.mjs throws it on every map. Seen headless with keys and a fake pad; not felt by Finn.
+- Bridges over the gaps, and repairing them (Finn, 2026-12-22, under a waterfall in a deep gully: "you should be able to repair bridges. And there should be little rope bridges and various
+  just cool types of bridges across any gap like this, where there's a trail that could cross it. Like a few of them"). 36 on the twelve maps, one to five each: 14 rope, 8 trestles, 6 logs, 4 hanging, 4 bowed.
+  Each has a short new trail from its ends to the trails near (cut to one even grade, `lip` ways in `wayGround`). Half are broken: boards across both ends, planks missing, 🔨 on the maps. Mending one is a trail
+  job (`bridge` in trailwork.js: 28 strokes with an Estwing hammer, 9 caps at any workshop, 6 caps pay, `state.trail.bridged`); it can be done from either end, and stays mended. Starling Island's one is whole.
+  `layCrossings()` runs after `layBig` and before `fitLifts` (main.js, check.mjs), no dice, so nothing placed moved; some trees and a few rocks and roots on the new lines went. The gully under a bridge is still
+  there to ride or walk: `world.feetAt(y)`, set each frame, says how high you are, and a deck more than 2.2 m over you isn't there. A bridge in `BRIDGES` with `high` is one of these; anything that asks
+  `height` with no `feetAt` set gets the deck, and `surfaceAt` the ground under it. A berm by a bridge's end doesn't take hold of a bike on the deck. Add new ones at the end of a map's list (saves count
+  them) and after any map rebuild see that check.mjs still rides them all. Other riders don't use them (their path graph is made before). Seen headless, one mended and ridden; not felt by Finn: the strokes, the pay, the sway.
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
   report numbers, and say what you could not feel or hear.
 
