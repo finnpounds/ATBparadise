@@ -112,6 +112,9 @@ export function createSettings({ bike, sound, actions, triggers }) {
       <small>Front brake on R2 and rear on L2, as bikes are set up in Britain, Australia and Japan.</small></label>
     <h3>View and sound</h3>
     <label>Objective line <select data-opt="goalLine"><option value="on">Always there</option><option value="fade">Fades while you ride</option><option value="off">Off</option></select></label>
+    <label>Card size <input type="range" min="0.6" max="1.6" step="0.1" data-opt="cardSize"> <b class="cardNow"></b>
+      <small>The cards at the top of the screen: what you found, and what people say to you.</small>
+      <div class="findcard"><i>You found</i><b>Paul Klamper</b><span>Brakes · in the woods · 80% · press I to fit it</span></div></label>
     <label>View on the bike <select data-opt="viewRide">${Object.entries(EYES).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
       <small>Third person rides behind you. First person is a helmet camera: the bars, your hands and the trail.</small></label>
     <label>View off the bike <select data-opt="viewFoot">${Object.entries(EYES).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
@@ -228,6 +231,10 @@ export function createSettings({ bike, sound, actions, triggers }) {
     opt('stickDead').value = sd; opt('stickCurve').value = sc;
     el.querySelector('.deadNow').textContent = `${Math.round(sd * 100)}%${sd === 0.12 ? ' (as it came)' : ''}`;
     el.querySelector('.curveNow').textContent = `${sc <= 1 ? 'linear' : sc < 1.5 ? 'a little gentle' : sc < 1.9 ? 'gentle' : 'very gentle'}${sc === 1.6 ? ' (as it came)' : ''}`;
+    const cs = state.settings.cardSize ?? 1;
+    opt('cardSize').value = cs;
+    el.querySelector('.cardNow').textContent = `${Math.round(cs * 100)}%`;
+    el.querySelector('.findcard').style.zoom = cs;
     opt('view').value = state.settings.view ?? 'normal';
     opt('sharp').value = state.settings.sharp ?? 'full';
     opt('follow').value = state.settings.follow ?? 'soft';
@@ -263,7 +270,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
     const name = e.target.dataset.opt;
     if (name === 'map') { save(); chooseMap(e.target.value); }
     else if (name === 'view' || name === 'sharp' || name === 'viewRide' || name === 'viewFoot' || name === 'follow' || name === 'bikeCall' || name === 'goalLine' || name === 'seasons' || name === 'month') set(name, e.target.value);
-    else if (name) set(name, name === 'volume' || name === 'clock' || name === 'dayMinutes' || name === 'monthDays' || name === 'stickDead' || name === 'stickCurve' ? Number(e.target.value) : e.target.checked);
+    else if (name) set(name, name === 'volume' || name === 'clock' || name === 'dayMinutes' || name === 'monthDays' || name === 'stickDead' || name === 'stickCurve' || name === 'cardSize' ? Number(e.target.value) : e.target.checked);
   });
 
   const api = {
@@ -338,8 +345,8 @@ export function createSettings({ bike, sound, actions, triggers }) {
       else if ((n.cross || n.left || n.right) && name === 'month') set('month', (Math.floor((((state.year ?? 7.5) % 12) + 12) % 12) + (n.left ? -1 : 1) + 12) % 12);
       else if ((n.left || n.right) && (name === 'dayMinutes' || name === 'monthDays')) set(name, Number(row.value) + (n.right ? 1 : -1));
       else if ((n.left || n.right) && name === 'clock') set('clock', (state.clock ?? 9) + (n.right ? 0.5 : -0.5));
-      else if ((n.left || n.right) && (name === 'stickDead' || name === 'stickCurve')) set(name, Math.round(Math.max(Number(row.min), Math.min(Number(row.max), Number(row.value) + (n.right ? 1 : -1) * Number(row.step))) * 100) / 100);
-      else if (n.cross && name && name !== 'volume' && name !== 'clock' && name !== 'dayMinutes' && name !== 'monthDays' && name !== 'stickDead' && name !== 'stickCurve') set(name, !row.checked);
+      else if ((n.left || n.right) && (name === 'stickDead' || name === 'stickCurve' || name === 'cardSize')) set(name, Math.round(Math.max(Number(row.min), Math.min(Number(row.max), Number(row.value) + (n.right ? 1 : -1) * Number(row.step))) * 100) / 100);
+      else if (n.cross && name && name !== 'volume' && name !== 'clock' && name !== 'dayMinutes' && name !== 'monthDays' && name !== 'stickDead' && name !== 'stickCurve' && name !== 'cardSize') set(name, !row.checked);
       if ((n.left || n.right) && name === 'volume') set('volume', Math.max(0, Math.min(1, state.settings.volume + (n.right ? 0.1 : -0.1))));
   }
   // Saves as a file. The file picker may not open from a controller press (browsers want a click or

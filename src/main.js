@@ -4135,13 +4135,13 @@ function objectiveLine(g, far) {
 // A find shows at once; a line being spoken (below) is put back to be said again after it.
 function found(name, note) {
   if (speaking && saying) lines.unshift(saying);
-  lines.unshift(['You found', name, note, 6]);
+  lines.unshift([FOUND, name, note, 6]);
   clearTimeout(speaking);
   nextLine();
 }
 // Someone talking (the story, the people by the trails): who, a heading, and what they say, on the found card.
 // Lines wait their turn, so one doesn't hide another.
-const lines = [];
+const lines = [], FOUND = 'You found';
 let speaking = 0, saying = null;
 // at, for someone standing by the trail: the line goes once you ride away from them. The same line twice is said once.
 // paper: a page of the logbook, on paper.
@@ -4196,6 +4196,8 @@ function nextLine() {
   if (!line) return foundEl.classList.remove('show');
   const [who, heading, text, seconds, , paper] = line;
   foundEl.classList.toggle('paper', !!paper);
+  foundEl.classList.toggle('got', who === FOUND);                       // a find is a small card (index.html)
+  foundEl.style.setProperty('--card', state.settings.cardSize ?? 1);
   talked(who, text);
   foundEl.innerHTML = '<small></small><b></b><span></span>';
   foundEl.querySelector('small').textContent = who;

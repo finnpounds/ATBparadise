@@ -100,20 +100,28 @@
   body.in-game #trailsign, body.touching #trailsign { bottom: auto; top: 168px; }
   #found, #prompt { position: fixed; left: 50%; transform: translateX(-50%); border-radius: 12px; background: rgba(30, 30, 32, .9); color: #fff;
     font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif; text-align: center; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 5; }
-  #found { top: 176px; padding: 14px 26px 16px; max-width: min(620px, 86vw); border: 2px solid #ffd23a; }
+  #found { top: 176px; padding: 14px 26px 16px; max-width: min(620px, 86vw / var(--card, 1)); border: 2px solid #ffd23a; transform: translateX(-50%) scale(var(--card, 1)); transform-origin: top center; }   /* --card: Settings › Card size */
   #found small { display: block; font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #ffd23a; }
   #found b { display: block; font-size: 26px; line-height: 1.2; margin: 2px 0 4px; }
   #found span { font-size: 14px; opacity: .85; }
-  #found.paper { background: #f3ead3; color: #3b3327; border: 0; border-radius: 3px; max-width: min(460px, 86vw); padding: 18px 30px 20px; box-shadow: 0 6px 22px rgba(0, 0, 0, .35); transform: translateX(-50%) rotate(-.8deg); }   /* a page of the logbook */
+  #found.paper { background: #f3ead3; color: #3b3327; border: 0; border-radius: 3px; max-width: min(460px, 86vw / var(--card, 1)); padding: 18px 30px 20px; box-shadow: 0 6px 22px rgba(0, 0, 0, .35); transform: translateX(-50%) scale(var(--card, 1)) rotate(-.8deg); }   /* a page of the logbook */
   #found.paper small { color: #8a7650; }
   #found.paper b { font: 21px/1.4 "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive; margin: 6px 0 8px; }
+  /* Something found: small, since you only glance at it. .findcard is the sample beside Card size in the settings. */
+  #found.got, .findcard { padding: 6px 14px 7px; border: 1px solid #ffd23a; border-radius: 9px; }
+  #found.got { max-width: min(380px, 86vw / var(--card, 1)); }
+  #found.got small, .findcard i { display: block; font: 700 9px/1.4 "Avenir Next", "Helvetica Neue", Arial, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #ffd23a; }
+  #found.got b, .findcard b { display: block; font-size: 16px; line-height: 1.2; margin: 1px 0 2px; }
+  #found.got span, .findcard span { display: block; font-size: 12px; line-height: 1.3; opacity: .85; }
+  .findcard { width: fit-content; max-width: 380px; margin-top: 8px; background: rgba(30, 30, 32, .9); color: #fff; text-align: center; }
   #prompt { bottom: 96px; padding: 9px 18px; font-weight: 600; font-size: 15px; }
   #found.show, #prompt.show { opacity: 1; }
   body.in-workshop #found, body.in-workshop #prompt { display: none; }
   body.hanging-out #goal { opacity: 0; }
   body.in-workshop #goal, body:has(:is(#bigmap, #settings):not([hidden])) #goal { display: none; }   /* the objective line would sit on the bike's name, and the map's Missions tab says it */
   body.painting #goal, body.painting #info, body.painting #minimap { display: none; }   /* paintball: the view is for seeing who is shooting at you, so other cards stay small at the top */
-  body.painting #found, body.touching.painting #found { top: 8px; padding: 8px 16px; transform: translateX(-50%) scale(.7); transform-origin: top center; }
+  body.painting #found, body.touching.painting #found { top: 8px; padding: 8px 16px; transform: translateX(-50%) scale(calc(.7 * var(--card, 1))); }
+  body.painting #found.got, body.touching.painting #found.got { padding: 6px 14px 7px; transform: translateX(-50%) scale(var(--card, 1)); }
   body:has(#bigmap:not([hidden])) #prompt, body:has(#settings:not([hidden])) #prompt { display: none; }   /* the hop-off hint is not for the map or the pause menu */
   body:has(#bigmap:not([hidden])) #found { display: none; }
   body:has(:is(#bigmap, #settings, #workshop):not([hidden])) .foot-ui { display: none !important; }   /* the hotbar, prompt and button line */
