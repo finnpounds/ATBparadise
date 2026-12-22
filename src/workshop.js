@@ -24,15 +24,16 @@ import { PEOPLE } from './people.js';
 import { STORY, CHALLENGES, current, planAlleycat } from './story.js';
 import { fixed, orderBook } from './repairs.js';
 import { buildBike, disposeBike, poseBike } from './bikeMesh.js';
-import { KIT, CLOTH, CLOTHES, inKit, NONE, SKIN, HAIR, HAIR_COLOR, BEARD, HEIGHT, hasCloth, wearing, clipless, postFor, riderScale, WASH_PRICE } from './apparel.js';
+import { KIT, CLOTH, CLOTHES, inKit, NONE, SKIN, HAIR, HAIR_COLOR, BEARD, HEIGHT, hasCloth, wearing, clipless, postFor, riderScale, WASH_PRICE, LAYER, sameOutfit, outfitName, saveOutfit, wearOutfit, surprise } from './apparel.js';
 import { picture, want, drawSome, photoOf, useRenderer } from './thumbs.js';
+import { buildItem } from './itemMesh.js';
 import { linkFor, cardFor } from './share.js';
 import { rideStats, testLoop, LOOP, feelOf, tuneFor } from './tune.js';
 import { lowestPost, layout, SPACERS_AT } from './geometry.js';
 import { state, save, owns, conditions, keepToOwned, take } from './game.js';
 import { TRICKS as RIDE_TRICKS, FIRST as TRICK_FIRST } from './tricklist.js';
 import { roomOf } from './unlimited.js';
-import { packed, bagsOn, nextPlace, packAt, placeName, summary, dropOff, onYou, otherSide } from './packing.js';
+import { packed, bagsOn, nextPlace, packAt, placeName, summary, dropOff, loadWords, onYou, otherSide } from './packing.js';
 import { forecast } from './weather.js';
 import { fromWord } from './wind.js';
 import { DARES, PAY, SIDE_PAY } from './dares.js';
@@ -214,10 +215,39 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     stand.scale.z = -1;                         // its post on the far side from the drive side, where the work is
     room.traverse(o => { if (o.isMesh && o !== stand) { o.updateMatrix(); o.matrixAutoUpdate = false; } });
   }
+  // The dresser and the clothes rail past the fridge: the shirts and coats that came home last, hung up (Finn, 2026-12-22).
+  const rail = new THREE.Group();
+  let hungUp = '';
+  rail.rotation.y = -Math.PI / 2;                        // along the right-hand wall, under the hung wheels
+  room.add(rail);
+  function railUp() {
+    const list = (state.closet ?? []).map(id => CLOTH[id]).filter(c => c && (c.slot === 'top' || c.slot === 'over') && c.id !== state.kit?.top && c.id !== state.kit?.over).slice(-9), key = list.map(c => c.id).join();
+    if (key === hungUp && rail.children.length) return;
+    hungUp = key;
+    for (const o of [...rail.children]) { rail.remove(o); o.traverse(q => q.geometry?.dispose()); }
+    const box = (w, h, d, c, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: c })); m.position.set(x, y, z); rail.add(m); return m; };
+    box(1.3, 0.95, 0.55, 0x8a5a34, -1.2, 0.49, -5.12);
+    for (let r = 0; r < 3; r++) for (const s of [-1, 1]) { box(0.58, 0.25, 0.02, 0xa06c40, -1.2 + s * 0.31, 0.2 + r * 0.29, -4.84); box(0.09, 0.025, 0.03, 0xd8b56a, -1.2 + s * 0.31, 0.2 + r * 0.29, -4.82); }
+    box(0.8, 0.8, 0.03, 0x6b4f33, -1.2, 1.4, -5.4); box(0.7, 0.7, 0.02, 0xa9c0cc, -1.2, 1.4, -5.38);   // a mirror
+    for (const x of [-4.2, -2.1]) { box(0.04, 1.75, 0.04, 0x3a3f44, x, 0.88, -5.1); box(0.04, 0.04, 0.5, 0x3a3f44, x, 0.02, -5.1); }
+    box(2.14, 0.035, 0.035, 0x3a3f44, -3.15, 1.75, -5.1);
+    list.forEach((c, k) => {
+      const m = buildItem('cloth', c), b = new THREE.Box3().setFromObject(m), size = b.getSize(new THREE.Vector3());
+      const flat = size.y < Math.min(size.x, size.z), on = new THREE.Group();
+      if (flat) m.rotation.x = Math.PI / 2;
+      on.add(m);
+      on.scale.setScalar(0.62 / Math.max(size.x, size.z, size.y));
+      on.rotation.y = 0.95;                              // side by side, turned enough to see the front of each
+      on.updateMatrixWorld(true);
+      const at = new THREE.Box3().setFromObject(on);
+      on.position.set(-4 + k * 0.215 - (at.min.x + at.max.x) / 2, 1.7 - at.max.y, -5.1 - (at.min.z + at.max.z) / 2);
+      rail.add(on);
+    });
+  }
   const legendsUp = legendRoom(room, state);   // the photographs of legends you've hung (legends.js)
   function setHome(on) {
     home = on;
-    if (on) legendsUp();
+    if (on) { legendsUp(); railUp(); }
     ui.classList.toggle('home', on);
     room.visible = on;
     floor.visible = !on;
@@ -330,6 +360,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     return f && rec && papers(f, rec, GRAILS.includes(id), state.free ? 1 : state.owned.frame[id] ?? 1); };
   // A whole bike's picture, by its build: the key for pic('whole', ...).
   const wholePic = build => { const k = JSON.stringify(build); let h = 0; for (let i = 0; i < k.length; i++) h = h * 31 + k.charCodeAt(i) | 0; photoOf(`whole|${h}`, build); return h; };
+  // An outfit's picture: you in it, on the bike you have.
+  const outfitPic = kit => { const who = { kit: { ...kit }, look: { ...state.look } }, k = JSON.stringify([who, getBuild()]); let h = 0; for (let i = 0; i < k.length; i++) h = h * 31 + k.charCodeAt(i) | 0; photoOf(`outfit|${h}`, getBuild(), who); return h; };
   const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const listed = l => l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l.at(-1)}` : l[0];
   const paperLines = pp => [`Serial ${pp.serial}, stamped ${pp.where}.`, ...pp.lines, pp.marks.length ? `It wears ${listed(pp.marks)}.` : ''].filter(Boolean);
@@ -722,7 +754,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         + (list.length ? list.map(t => item(`data-pack="${esc(t.key)}"`, 'Move', true, t.name,
           `${t.at === 'back' ? 'In the backpack' : t.at === 'pocket' ? 'In your pockets' : `In the ${placeName(t.at)}: ${title(p[t.at])}`} · ${r(t.size)} room · ${t.kg.toFixed(1)} kg${t.part ? ' · found out on the trails: left at the next workshop or home' : ''}${t.must ? ' · needs room in a bag' : ''}`)).join('')
           : none('Nothing to carry yet. Parts you find ride along in the racks and bags until you stop at a workshop or home.'))
-        + (state.load?.length && (shop >= 0 || garage) ? item('data-pack="drop"', 'Leave them', true, 'Leave the found parts here', 'They stay in your spares; the bike gets lighter') : '');
+        + (state.load?.length && (shop >= 0 || garage) ? item('data-pack="drop"', 'Leave them', true, 'Leave what you found here', 'Parts stay in your spares, clothes in your dresser; the bike gets lighter') : '');
     };
     // Carried (Finn, 2026-12-21: "an option for just like on the person versus the bike. Like I should be able to look at my camera and
     // fishing rods and stuff"): everything you carry, on you (pockets, backpack) and on the bike (each rack and bag), each thing opened
@@ -756,7 +788,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         : t.key === 'slings' && g.slings?.length === 1 && SLINGS[g.slings[0]] ? SLINGS[g.slings[0]].name
         : t.key === 'longguns' && gun ? gun.name
         : t.key === 'trailtools' ? [['saw', 'Pocketboy saw'], ['mcleod', 'McLeod'], ['hammer', 'Hammer'], ['axe', 'Small Forest Axe']].filter(([id]) => state.tools?.[id]).map(([, n]) => n).join(', ') : t.name;
-      const emoji = t => t.part ? '🔩' : ({ rod: '🎣', discs: '🥏', slings: '🪨', longguns: '🎯', camera: '📷', glass: '🔭', kendama: '🪀', trailtools: '🪓', tools: '🧰', beer: '🍺', smokes: '🚬', coffee: '☕', lube: '🧴', camp: '⛺', chair: '🪑', oru: '🛶', parcel: '📦' })[t.key.split(':')[0]] ?? '🎒';
+      const emoji = t => t.part ? t.part.slot === 'cloth' ? '👕' : '🔩' : ({ rod: '🎣', discs: '🥏', slings: '🪨', longguns: '🎯', camera: '📷', glass: '🔭', kendama: '🪀', trailtools: '🪓', tools: '🧰', beer: '🍺', smokes: '🚬', coffee: '☕', lube: '🧴', camp: '⛺', chair: '🪑', oru: '🛶', parcel: '📦' })[t.key.split(':')[0]] ?? '🎒';
       const thing = t => {
         const to = otherSide(state, p, t.key), here = t.at === 'back' ? 'Backpack' : t.at === 'pocket' ? 'Pocket' : cap(placeName(t.at));
         return item(`data-hold="${esc(t.key)}"`, to ? onYou(t.at) ? 'Onto the bike' : 'Carry it' : '', true, `${emoji(t)} ${esc(label(t))}`,
@@ -1014,18 +1046,33 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       + opts.map(([val, name]) => `<button data-look="${key}|${val}" title="${name}" class="${String(look[key]) === String(val) ? 'on' : ''}${swatch ? ' swatch' : ''}"${swatch ? ` style="background:#${swatch(val).toString(16).padStart(6, '0')}"` : ''}>${swatch ? '' : name}</button>`).join('') + '</li>';
     const clothRow = (of, c) => {
       const id = c?.id ?? 'none', have = hasCloth(state, id), wearingIt = kit[of] === id;
-      const note = !c ? '' : [c.brand !== 'Thrifted' ? c.brand : 'thrifted', !have ? 'not found yet' : of === 'shoes' && worn.cleats ? 'on flat pedals' : of === 'cleats' && !clipless(p.pedals) ? 'on clipless pedals' : ''].filter(Boolean).join(' · ');
+      const note = !c ? '' : [c.brand !== 'Thrifted' ? c.brand : 'thrifted', !have ? c.isle ? `only on ${MAPS[c.isle].name}` : 'not found yet' : state.load?.some(f => f.slot === 'cloth' && f.id === id) ? 'on its way home with you' : of === 'shoes' && worn.cleats ? 'on flat pedals' : of === 'cleats' && !clipless(p.pedals) ? 'on clipless pedals' : ''].filter(Boolean).join(' · ');
       return `<li data-cloth="${id}" data-in="${of}" class="tile ${wearingIt ? 'on' : ''} ${have ? '' : 'locked'}">${c ? pic('kit', id) : '<i style="background:#e2e3de"></i>'}<b>${c ? c.name : NONE[of]}</b><small>${note}</small></li>`;
     };
     const dirty = state.dirt > 0.08 ? none(`Your clothes are ${state.dirt > 0.6 ? 'caked in mud' : state.dirt > 0.3 ? 'muddy' : 'a bit dusty'}. Any workshop washes them for ${WASH_PRICE} cap; rain rinses the worst off.`) : '';
-    const kitRows = () => head('The rider')
+    // Outfits (Finn, 2026-12-22: "you could just have your dresser at your house and like figure out outfits, and like as you accumulate stuff,
+    // ship them back"): whole kits kept by name, each a picture of you in it. The one you have on can be renamed or let go. Then what came home last.
+    const outfitRows = () => {
+      const all = state.outfits ?? [], now = all.findIndex(o => sameOutfit(o.kit, kit)), newest = (state.closet ?? []).slice(-9).reverse().map(id => CLOTH[id]).filter(Boolean);
+      return head(`Outfits · ${all.length}`)
+        + (now < 0 ? item('data-outfit="save"', 'Keep it', true, 'Keep what you have on', `As “${esc(outfitName(kit, all.map(o => o.name)))}”. You can call it something else after.`)
+          : `<li class="none"><b>You have on</b><input data-outfitname maxlength="28" value="${esc(all[now].name)}"></li>` + item('data-outfit="drop"', 'Let it go', true, `Forget “${esc(all[now].name)}”`, 'The clothes stay in the dresser'))
+        + item('data-outfit="surprise"', 'Go on', true, 'Surprise me', 'Something of everything you own, picked with your eyes shut')
+        + all.map((o, i) => `<li data-outfit="${i}" class="tile ${i === now ? 'on' : ''}">${pic('outfit', outfitPic(o.kit))}<b>${esc(o.name)}</b><small>${[CLOTH[o.kit.over]?.name, CLOTH[o.kit.top]?.name].filter(Boolean).slice(0, 1).map(esc).join('')}</small></li>`).join('')
+        + (all.length ? '' : none('Nothing kept yet. Dress on the pages after this one, then keep it here.'))
+        + head('Newest') + newest.map(c => clothRow(c.slot, c)).join('')
+        + none('Clothes you find ride along until you stop at a workshop or home, or post them, like parts. You can put them on any time.');
+    };
+    // Where the layer over your top is: on you, round your waist, or on the bike.
+    const layerRow = () => { const ways = Object.keys(LAYER); return kit.over === 'none' ? '' : `<li class="lace look" data-layer="${ways[(ways.indexOf(kit.layer) + 1) % ways.length]}"><b>Where it is</b> ${ways.map(w => `<button data-layer="${w}" class="${kit.layer === w ? 'on' : ''}">${LAYER[w]}</button>`).join('')}</li>`; };
+    const kitRows = () => outfitRows() + head('The rider')
       + choose('skin', SKIN.map((col, i) => [i, `Skin tone ${i + 1}`]), i => SKIN[i])
       + choose('hair', Object.entries(HAIR)) + choose('hairColor', Object.entries(HAIR_COLOR).map(([k]) => [k, k]), k => HAIR_COLOR[k]) + choose('beard', Object.entries(BEARD))
       + `<li class="none"><b>Height <i>${look.height} cm</i></b><input type="range" data-height min="${HEIGHT[0]}" max="${HEIGHT[1]}" step="1" value="${look.height}"></li>`
       + none('Height changes how the rider sits on this bike: Fit to you, under Bike › Frames, says whether the frame fits you. Everything on this tab is looks only.')
       + dirty
       + (clipless(p.pedals) ? none(kit.cleats === 'none' ? 'Clipless pedals on the bike and no clipless shoes: you are riding them in your flat shoes.' : `Clipless pedals on the bike, so you're in the ${CLOTH[kit.cleats].name}.`) : '')
-      + Object.entries(KIT).map(([of, label]) => head(label) + (of in NONE ? clothRow(of, null) : '')
+      + Object.entries(KIT).map(([of, label]) => head(label) + (of === 'over' ? layerRow() : '') + (of in NONE ? clothRow(of, null) : '')
         + [...inKit(of)].sort((a, b) => !hasCloth(state, a.id) - !hasCloth(state, b.id)).filter(c => !mineOnly || hasCloth(state, c.id)).map(c => clothRow(of, c)).join('')
         + unfoundRow(inKit(of).filter(c => !hasCloth(state, c.id)).length, mineOnly)).join('');
     // Recently acquired: the last eight parts found, bought or taken from a free bin, newest first,
@@ -1884,10 +1931,21 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       state.look = { ...state.look, [key]: key === 'skin' ? +val : val };
       return dressed(`${{ skin: 'Skin', hair: 'Hair', hairColor: 'Hair colour', beard: 'Beard' }[key]}`, key === 'skin' ? `Tone ${+val + 1}` : key === 'hair' ? HAIR[val] : key === 'beard' ? BEARD[val] : val);
     }
+    const ly = e.target.closest('[data-layer]');
+    if (ly) { state.kit = { ...state.kit, layer: ly.dataset.layer }; return dressed(CLOTH[state.kit.over]?.name ?? 'Nothing', LAYER[ly.dataset.layer]); }
+    const fit = e.target.closest('[data-outfit]')?.dataset.outfit;
+    if (fit) {
+      const all = state.outfits ??= [];
+      if (fit === 'save') return dressed('Kept', saveOutfit(state).name);
+      if (fit === 'surprise') { surprise(state); return dressed('Surprise', outfitName(state.kit)); }
+      if (fit === 'drop') { const i = all.findIndex(o => sameOutfit(o.kit, state.kit)), [gone] = i < 0 ? [] : all.splice(i, 1); return dressed('Let go', gone?.name ?? 'Nothing'); }
+      if (all[fit]) { wearOutfit(state, all[fit]); return dressed('You have on', all[fit].name); }
+      return;
+    }
     const cl = e.target.closest('[data-cloth]');
     if (cl) {
       const id = cl.dataset.cloth, of = cl.dataset.in;
-      if (!hasCloth(state, id)) return say('Not found yet', of === 'cleats' ? 'Any workshop but the framebuilder has clip-in shoes' : 'Look in the woods, the co-op\'s thrift rack or the bike shop');
+      if (!hasCloth(state, id)) return say('Not found yet', of === 'cleats' ? 'Any workshop but the framebuilder has clip-in shoes' : CLOTH[id].isle && CLOTH[id].isle !== MAP_ID ? `Only on ${MAPS[CLOTH[id].isle].name}` : 'Look in the woods, the co-op\'s thrift rack or the bike shop');
       state.kit = { ...state.kit, [of]: id };
       return dressed(KIT[of], id === 'none' ? NONE[of] : CLOTH[id].name);
     }
@@ -1929,7 +1987,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     const pk = e.target.closest('[data-pack]');
     if (pk) {
       const key = pk.dataset.pack, p = resolve(getBuild());
-      if (key === 'drop') { const n = dropOff(state); save(); changed?.(); refresh(); return say('Left here', `${n} found part${n === 1 ? '' : 's'} off the bike. They are still in your spares.`); }
+      if (key === 'drop') { const words = loadWords(state) || 'nothing'; dropOff(state); save(); changed?.(); refresh(); return say('Left here', `${words[0].toUpperCase() + words.slice(1)} off the bike and on the way home.`); }
       const at = nextPlace(state, p, key), t = packed(state, p).find(q => q.key === key);
       if (!t) return;
       packAt(state, key, at);
@@ -2270,6 +2328,13 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     else change('frame', () => normalise(rig, owns));
   });
   // Free build unlocks every part, as new. Switching it off puts back only what you own.
+  el.parts.addEventListener('change', e => {     // an outfit's name
+    if (!('outfitname' in e.target.dataset)) return;
+    const o = state.outfits?.find(q => sameOutfit(q.kit, state.kit)), name = e.target.value.trim();
+    if (!o || !name || name === o.name) return void (o && (e.target.value = o.name));
+    o.name = name;
+    save(); refresh(); say('Outfit', name);
+  });
   el.parts.addEventListener('change', e => {     // your own words for the decals, set when the box is left or Enter pressed
     if (!('coattext' in e.target.dataset)) return;
     const job = { ...COAT, ...coatOf(getBuild()) }, text = e.target.value.trim();

@@ -73,7 +73,7 @@ export function createParty({ scene, bike, state, world, take, save, toast, foun
     const foot = r.target.foot, show = (m, on) => { if (m) m.visible = on; };
     let mesh;
     if (foot) {                                       // off the bike: it stands where it was left, they walk about
-      mesh = r.parked ??= (m => (scene.add(m), m))(fuse(buildBike(r.build, { rider: false, lite: true })));
+      mesh = r.parked ??= (m => (scene.add(m), m))(fuse(buildBike(r.build, { rider: false, lite: true, who: r.looks })));
       r.person ??= (p => (scene.add(p), p))(person(r.looks));
       r.person.visible = true;
       live(r.person, dt, { x: foot.x, y: world.height(foot.x, foot.z), z: foot.z, face: foot.yaw, loose: true });

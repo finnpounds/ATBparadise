@@ -207,6 +207,7 @@ export function talk(state, r, i = 0, now = {}) {
   if (km >= 20) out.push(`${km} km on that bike of yours? It shows, in a good way.`);
   if (l >= FRIEND) out.push(...(P.friend ?? []), 'Good to see you again. Pull in close.');
   out.sort(() => Math.random() - 0.5);
+  if (now.wear) out.unshift(now.wear);                     // what you turned up in (apparel.js remarkOn)
   if (!mate(state, r.id).met) out.unshift(`I'm ${r.name}. ${P.from}, originally. Mostly into ${P.into}.`);
   return out;
 }

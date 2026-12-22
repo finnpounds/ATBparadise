@@ -8,10 +8,10 @@ import { buildBike, poseBike, disposeBike, buildRagdoll, poseRagdoll, packLoad, 
 import { lamp, still, bakeFlat } from './partMesh.js';
 import { buildTown } from './townMesh.js';
 import { buildHarbour } from './harbourMesh.js';
-import { packed, weight, laden, carryHome, dropOff, settle } from './packing.js';
+import { packed, weight, laden, carryHome, dropOff, loadWords, settle } from './packing.js';
 import { mailAt, nearestMail, offer as mailOffer, post as mailPost, call as callMessenger, MESSENGER, PRICE as MAIL_PRICE } from './mail.js';
 import { tint } from './riderMesh.js';
-import { soil, CLOTH, KIT, someone, SKIN, HAIR_COLOR, riderScale, polarOf } from './apparel.js';
+import { soil, CLOTH, KIT, someone, SKIN, HAIR_COLOR, riderScale, polarOf, remarkOn } from './apparel.js';
 // A rider's clothes and looks as the colours the simpler figures are drawn in (paintball, boats, gliders).
 const personLook = ({ kit, look }) => [CLOTH[kit.top]?.pattern ? 0x777777 : CLOTH[kit.top]?.color ?? 0xd9603b, CLOTH[kit.bottoms]?.color ?? 0x2d3a4f,
   SKIN[look.skin], HAIR_COLOR[look.hairColor], kit.head !== 'none' ? CLOTH[kit.head]?.color ?? null : null];
@@ -1330,7 +1330,7 @@ function showDrops() {
   dropsNow = drops.live(state.odo, state.drops);
   for (const [key, meshes] of dropShown) if (!dropsNow.some(d => d.key === key)) { scene.remove(...meshes); dropShown.delete(key); }
   for (const d of dropsNow) if (!dropShown.has(d.key)) {
-    const item = d.supply ? buildItem('supply', { kind: d.supply }) : buildItem(d.kits ? 'kit' : d.slot, d.kits ? {} : PARTS[d.slot].find(q => q.id === d.id));
+    const item = d.cloth ? buildItem('cloth', CLOTH[d.cloth]) : d.supply ? buildItem('supply', { kind: d.supply }) : buildItem(d.kits ? 'kit' : d.slot, d.kits ? {} : PARTS[d.slot].find(q => q.id === d.id));
     item.position.set(d.x, world.height(d.x, d.z), d.z);
     item.rotation.y = d.g * 2.4 + d.k;
     const m = new THREE.Mesh(markerShape, new THREE.MeshBasicMaterial({ color: world.RARITY[world.rarity(d)].color }));
@@ -1943,8 +1943,8 @@ const farCard = i => activities.menu(`${FAR[i].name}: the far station`, crossing
 function openPost(spot) {
   const how = spot.kind === 'post' ? 'post' : 'box', o = mailOffer(state, how);
   activities.menu(`${spot.name} · ${state.caps} caps`, [{ label: 'Mail your finds home', note: o.note, go() {
-    const n = mailPost(state, how);
-    if (n) { sound.pickup?.(); toast(`Mailed ${n} found part${n > 1 ? 's' : ''} home: the bike is lighter. They're in your parts.`, 4); save(); stackLoad(); }
+    const sent = loadWords(state), n = mailPost(state, how);
+    if (n) { sound.pickup?.(); toast(`Mailed ${sent} home: the bike is lighter.`, 4); save(); stackLoad(); }
     else toast(o.note, 3);
   } }]);
 }
@@ -1973,9 +1973,9 @@ function phone() {
 // The messenger: rides in on a track bike with a bag on their back, waits, takes the load, rides off.
 function messengerFrame(dt) {
   if (!messenger) return;
-  const me = activities.standing() ?? bike, ev = messenger.tick(dt, me);
+  const carrying = loadWords(state), me = activities.standing() ?? bike, ev = messenger.tick(dt, me);
   if (ev === 'here') speak(MESSENGER.name, MESSENGER.outfit, `“Here. Hand it over.” Come up to ${MESSENGER.name}.`, 5);
-  if (ev === 'took') { sound.pickup?.(); toast(`${MESSENGER.name} took ${messenger.took} found part${messenger.took > 1 ? 's' : ''} home for ${MAIL_PRICE.messenger} caps. They're in your parts.`, 5); save(); stackLoad(); }
+  if (ev === 'took') { sound.pickup?.(); toast(`${MESSENGER.name} took ${carrying || 'the lot'} home for ${MAIL_PRICE.messenger} caps.`, 5); save(); stackLoad(); }
   if (ev === 'gaveup') toast(`${MESSENGER.name}: “Couldn't find you. No charge.”`, 4);
   if (ev === 'gone' || messenger.phase === 'gone') {
     if (courier) { scene.remove(courier.g); disposeBike(courier.ride); courier = null; }
@@ -2900,7 +2900,7 @@ function riderEvents(list) {
     if (meetups.event(e)) continue;
     if (e.kind.startsWith('group')) groupEvent(e);
     if (e.kind === 'say') e.r.waveAt = performance.now();
-    if (e.kind === 'say') toast(`${e.r.name}: “${e.text}”`, 3);
+    if (e.kind === 'say') toast(`${e.r.name}: “${(Math.random() < 0.3 && remarkOn(state, Math.random() * 9, look.snow > 0.3)) || e.text}”`, 3);   // now and then it's your clothes they notice
     if (e.kind === 'calls') speak(e.r.name, 'Broken down by the trail', `“${e.text}” Stop by them and press ${padSeen ? 'd-pad ◀ ▶' : 'Enter'}.`, 9);
     if (e.kind === 'gone') toast(`${e.r.name} got it going and rode off.`);
     questRiderEvent(e);
@@ -2913,8 +2913,9 @@ function leaveLoad(dt, x, z, v = 0) {
   if ((loadCheck -= dt) <= 0) {
     loadCheck = 0.5;
     if (state.load?.length && v < 1.5 && (nearWorkshop(x, z) >= 0 || nearGarage(8, x, z))) {
-      const n = dropOff(state), at = nearWorkshop(x, z) >= 0 ? world.WORKSHOPS[nearWorkshop(x, z)].name : 'home';
-      toast(`Left ${n} found part${n > 1 ? 's' : ''} ${at === 'home' ? 'at home' : `at ${at}`}: the bike is lighter. They're in your parts.`);
+      const words = loadWords(state); dropOff(state);
+      const at = nearWorkshop(x, z) >= 0 ? world.WORKSHOPS[nearWorkshop(x, z)].name : 'home';
+      toast(`Left ${words} ${at === 'home' ? 'at home' : `at ${at}, to be sent home`}: the bike is lighter.`);
       save();
     }
     stackLoad();
@@ -4188,8 +4189,8 @@ function handOver(s, more = '') {
     state.caps += bonus;
     if (s.cloth) {                        // clothes: into the closet, or caps if you have them already
       const c = CLOTH[s.cloth], had = state.closet.includes(c.id);
-      if (had) state.caps += 2; else state.closet.push(c.id);
-      found(`${tier === 'iced' ? 'Iced out! ' : ''}${c.brand === 'Thrifted' ? '' : c.brand + ' '}${c.name}`, `${KIT[c.slot]}${had ? ' · you have these, so 2 caps' : ' · press I, then Kit, to wear it'}${paid}`);
+      if (had) state.caps += 2; else { state.closet.push(c.id); carryHome(state, 'cloth', c.id); }
+      found(`${tier === 'iced' ? 'Iced out! ' : ''}${c.brand === 'Thrifted' ? '' : c.brand + ' '}${c.name}`, `${KIT[c.slot]}${had ? ' · you have these, so 2 caps' : ' · wear it now on the Rider tab (press I), or it goes home to your dresser with the parts'}${paid}`);
     }
     else if (s.kits) { state.kits += s.kits; found('Tune-up kits', `${s.kits > 1 ? `${s.kits} of them, each makes` : 'One, makes'} one part as new${more}`); }
     else if (s.supply) {                  // tubeless sealant, valves or a spare tube someone dropped: into the tool roll
@@ -4728,6 +4729,7 @@ function offersHere() {
     ...(toHang(state).length ? [{ label: `Hang ${legendNames()}`, note: `Up on the wall in a gold frame · ${toHang(state).length * HANG_PAY} caps and a trophy${toHang(state).length > 1 ? ' each' : ''}`, go: hangUp }] : []),
     ...unfinished().map(([b, i]) => ({ label: `Carry on with the ${b.name}`, note: `Half built: still to fit ${missing(b).map(placeName).join(', ')}`, go: () => { openParts('garage'); workshop.carryOn(i); } })),
     ...(repairs.on(state) ? [{ label: 'The order wall', note: `${state.work.done.length} of ${repairs.orderBook(state).length} work orders done`, go: () => setTimeout(orderWall) }] : []),
+    { label: 'Your dresser', note: `${state.closet?.length ?? 0} things to wear${state.outfits?.length ? `, ${state.outfits.length} outfit${state.outfits.length > 1 ? 's' : ''} kept` : ''}`, go: () => openParts('kit') },
     { label: 'Work on your bikes', note: `The garage (${state.garage?.length ?? 0} kept), the workbench and the parts bin (${binned(state).length} in it)`, go: () => openParts('garage') },
     { label: 'Sit on the couch', note: 'By the fire drum, with the whole bag: a beer and a smoke, rolling one, the stove, coffee from the kitchen; let the evening go; sleep in your own bed', go: activities.home },
   ]), { card: true });

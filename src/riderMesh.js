@@ -616,7 +616,7 @@ export function dressRider(bike, L, who, pedal, k) {
     } else if (sheet) {                                  // a rain cape or a poncho: one cone from the neck to the hips, the arms out under it
       overM.side = THREE.DoubleSide;
       mesh(body, new THREE.CylinderGeometry(0.06 * k, R * 1.95, 0.46 * k, 18, 1, true), overM, up(0.31), [1.15, 1, 1]).quaternion.setFromUnitVectors(UP, spine);
-      ball(body, overM, OR, chestTop, [1.4, 0.82, 1.02]);
+      ball(body, overM, OR * 1.06, chestTop.clone().addScaledVector(spine, -0.05 * k), [1.4, 1.15, 1.06]);
       round(overT, 0.062, 0.02, throat);
     } else {
       stick(body, overM, OR, up(kind === 'robe' || kind === 'pile' ? 0.0 : 0.05), chestTop, 14);
