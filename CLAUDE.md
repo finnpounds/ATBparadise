@@ -306,6 +306,13 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Other maps have no Loop Line and so no railway. Seen headless; not ridden by Finn. Not built: the outer ring, a train map, stops between.
   Tours (`src/tours.js`, `state.tours`, the map's save): four, one to each country, three steps each, one step open at a time in the Missions
   tab's Round the map group; coming within a step's reach on the bike pays 2 caps, the last 6, all four 15 more. On the bike or on foot.
+- Station yards (Finn, 2026-12-21, off the train at Alm Halt: "a little cluttered ... a little flat plateau there or something. Just paths that make
+  sense when you get to the train station"). `YARDS` in world.js, by hand, a halt at a time: where the halt stands, where its track ends (`end`, `deck`),
+  a gravel square, a signpost (`signs`) and new paths out of it (`ways`, each cut to its own even grade: `wayGround`, last in `height()`). `layYards()` runs inside
+  `layLateTrails`, so nothing placed moves. Alm Halt was on a slope under the gondola's cable by Alm Road's hairpins; it is now on the meadow over the
+  gondola's top station: a timber station house at the end of the viaduct (trains.js `houseBoxes`), a square on the Nordspitz Spur, and the Stationsweg (49 m, 7 m
+  down, 19% at most) to the gondola, Hut Road and the bike park trails. You get off facing the signpost. The other three halts have none: Shiosai is level, Hoodoo and
+  Driftwood stand on ground that falls about 2 m across, with nothing crowding them. Not felt by Finn.
 - The archipelago (Finn, 2026-12-21: Four Winds "should ultimately just like be an island", the other maps islands round it, "the train
   is good ... public transport", a starting island where a rail pass is earned; plan in the project's scope doc). `src/isles.js`: each map
   is an island (`ISLES`), reached by ferry or by train over a causeway (`crossingBy`: train only when both ends have a line). The

@@ -21,6 +21,7 @@ export const PLATFORM = 34;                // metres of level platform at each e
 export const OVER = 6.5;                   // the deck's height over the ground at a platform (and the least over a road or trail)
 export const SPEED = { train: 16, rack: 8 };   // m/s, as run (a ride is sped up three times)
 const ADHESION = 0.08;                     // the steepest a train's wheels take; past it a line is a rack railway
+export const HOUSE = { w: 7.2, d: 3.6, out: 2.1 }, FOOT = 6;   // a yard's station house, its middle `out` metres past the buffers; and the metres of stone footing under the deck
 const SPAN = 24;                           // metres between piers
 export const RAIL = { hub: null, lines: [] };
 
@@ -75,12 +76,13 @@ export function layRail(station, clear = false) {
   // The hub's level: over the highest ground under its four platforms, so each line leaves it level.
   let top = world.height(hx, hz);
   for (const h of world.LOOP) {
-    const L = Math.hypot(h.x - hx, h.z - hz), ux = (h.x - hx) / L, uz = (h.z - hz) / L;
+    const [ex, ez] = h.end ?? [h.x, h.z], L = Math.hypot(ex - hx, ez - hz), ux = (ex - hx) / L, uz = (ez - hz) / L;
     for (let s = 0; s <= PLATFORM; s += 2) for (const v of [-3, 0, 3]) top = Math.max(top, world.height(hx + ux * s + uz * v, hz + uz * s - ux * v), roofOver(hx + ux * s, hz + uz * s) - OVER);
   }
   RAIL.hub = { x: hx, z: hz, y: Math.round((top + OVER) * 10) / 10, name: 'Hollis Central' };
   for (const [i, h] of world.LOOP.entries()) {
-    const L = Math.hypot(h.x - hx, h.z - hz), ux = (h.x - hx) / L, uz = (h.z - hz) / L, n = Math.round(L / STEP), step = L / n;
+    const [ex, ez] = h.end ?? [h.x, h.z];                  // where the track ends: over the halt, or at its station house (a yard, world.js YARDS)
+    const L = Math.hypot(ex - hx, ez - hz), ux = (ex - hx) / L, uz = (ez - hz) / L, n = Math.round(L / STEP), step = L / n;
     const pts = [];
     for (let k = 0; k <= n; k++) {
       const s = k * step, x = hx + ux * s, z = hz + uz * s;
@@ -89,7 +91,7 @@ export function layRail(station, clear = false) {
     // The halt's platform level: over the ground under it.
     let end = -Infinity;
     for (const p of pts) if (L - p.s <= PLATFORM) for (const v of [-3, 0, 3]) end = Math.max(end, world.height(p.x + uz * v, p.z - ux * v), p.roof - OVER);
-    end = Math.round((end + OVER) * 10) / 10;
+    end = h.deck ?? Math.round((end + OVER) * 10) / 10;    // a yard's deck is level with its square
     const fixed = pts.map(p => p.s <= PLATFORM ? RAIL.hub.y : L - p.s <= PLATFORM ? end : null);
     // The ruling grade: a train's 8% where that gets there, else a rack railway at what it needs and a quarter more.
     const need = Math.abs(end - RAIL.hub.y) / Math.max(1, L - 2 * PLATFORM), rack = need * 1.25 > ADHESION, grade = rack ? Math.min(0.48, Math.max(0.25, need * 2)) : ADHESION;
@@ -127,9 +129,11 @@ export function layRail(station, clear = false) {
       }
       if (p) piers.push({ x: p.x, z: p.z, g: p.g, y: p.y });
     }
+    // A yard's station house stands across the end of the track, and the deck behind it on a stone footing to where it is well off the ground.
+    if (h.end) { world.addSolid(ex + ux * HOUSE.out, ez + uz * HOUSE.out, ux, uz, HOUSE.w / 2, HOUSE.d / 2); world.addSolid(ex - ux * FOOT / 2, ez - uz * FOOT / 2, ux, uz, HOUSE.w / 2, FOOT / 2); }
     for (const p of piers) if (world.surfaceAt(p.x, p.z) !== 'water') world.addSolid(p.x, p.z, ux, uz, 1.1, 0.7);
     const climb = (pts[pts.length - 1].y - pts[0].y), steep = Math.max(...pts.slice(1).map((p, k) => Math.abs(p.y - pts[k].y) / step));
-    RAIL.lines.push({ halt: h.name, area: h.area, i, rack, grade: steep, climb, len: L, ux, uz, heading: Math.atan2(ux, uz), pts, piers, portals,
+    RAIL.lines.push({ halt: h.name, area: h.area, i, house: !!h.end, rack, grade: steep, climb, len: L, ux, uz, heading: Math.atan2(ux, uz), pts, piers, portals,
       name: rack ? `${h.area.replace(/^the /, '')} Rack Railway` : `${h.name.replace(/ Halt$/, '')} Line` });
   }
   if (clear) {
