@@ -69,7 +69,7 @@ import * as repairs from './repairs.js';
 import { BRIDGE } from './firstday.js';
 import { createRepairMesh, createGhostTrain } from './repairMesh.js';
 import { createCrossingMesh } from './crossingMesh.js';
-import { DRAWS, layDraws, stepDraws } from './drawbridges.js';
+import { DRAWS, layDraws, stepDraws, ask as askDraws } from './drawbridges.js';
 import { createDrawbridgeMesh } from './drawbridgeMesh.js';
 import { BOOK } from './buildbook.js';
 import { DISCS, SLINGS, freshGear, slingNote } from './gear.js';
@@ -1278,6 +1278,7 @@ if (bagMesh) { bagMesh.position.set(BAG.x, world.height(BAG.x, BAG.z), BAG.z); s
 // Trail work: deadfall, mud holes and flagged jump spots (trailworkMesh.js).
 const gapBridges = createCrossingMesh(scene);       // the bridges over the gaps, whole or broken (crossingMesh.js)
 const drawbridges = createDrawbridgeMesh(scene);   // the ones that raise and lower (drawbridgeMesh.js)
+askDraws(id => repairs.fixed(state, id));   // and those a work order frees (drawbridges.js)
 const trailWork = createTrailWorkMesh({ scene, state, retile, crossings: gapBridges });
 // The story's work orders (repairs.js): what is broken and mended as drawn, the 4:10, and a thing to do where you stand.
 repairs.settle(state);   // those a repair has let move on, where they went

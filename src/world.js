@@ -895,7 +895,7 @@ function approach(x, z, h) {
 // its walls, sloping evenly from the ground at one end to the ground at the other. The bike rides the
 // deck; the river runs on under it. heading is the way from a to b; len its length.
 export const FOOTBRIDGES = [];   // the ones layFootbridges (at the end of this file) adds to BRIDGES
-export const DRAWBRIDGE_SPOTS = PLACES.drawbridges || [];     // a map's own moving bridges (drawbridges.js)
+export const DRAWBRIDGE_SPOTS = (PLACES.drawbridges || []).map(o => o.a ? { ...o, br: { name: o.bridge, a: o.a, b: o.b, w: o.w, len: Math.hypot(o.b[0] - o.a[0], o.b[1] - o.a[1]), heading: Math.atan2(o.b[0] - o.a[0], o.b[1] - o.a[1]) } } : o);     // a map's own moving bridges (drawbridges.js); one with its own ends (a, b) is a new bridge, put up by layCrossings
 export const BRIDGES = (PLACES.bridges || []).map(({ n, a, b, w, style }) => ({ name: n, a, b, w, style, len: Math.hypot(b[0] - a[0], b[1] - a[1]), heading: Math.atan2(b[0] - a[0], b[1] - a[1]) }));
 for (const b of BRIDGES) { b.ya = height(...b.a, false); b.yb = height(...b.b, false); }
 // The bridge at (x, z), if any, within `margin` metres of its walls, with the deck height there:
@@ -4009,26 +4009,38 @@ export function layCrossings(list, broke = null) {
     const { name, style, a, b } = o, len = Math.hypot(b[0] - a[0], b[1] - a[1]), sx = (b[0] - a[0]) / len, sz = (b[1] - a[1]) / len;
     const c = { name, style, a, b, w: o.w ?? DECK[style], trail: o.trail ?? name, broken: !!o.broken || name === broke, order: name === broke, high: true, open: false, len, heading: Math.atan2(sx, sz),
       ya: height(...a, false), yb: height(...b, false), sag: len * (SAG[style] ?? 0), x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, ways: [] };
+    join(c, o);
+    if (c.broken) for (const [x, z] of [a, b]) addSolid(x, z, sx, sz, c.w / 2 + 0.3, 0.12);
+    CROSSINGS.push(c);
+  }
+  // And a bridge that raises and lowers built where there was none: a level road over the water from the start, not one of the ones to mend.
+  for (const { br, to, bridge, k: surface = 'dirt', half = 0.7 } of DRAWBRIDGE_SPOTS) if (br) {
+    br.ya = height(...br.a, false); br.yb = height(...br.b, false);
+    join(Object.assign(br, { trail: bridge, ways: [] }), { to, surface, half });
+    BRIDGES.push(br);
+    for (let u = 0; u <= br.len; u++) stamp(grid, br.a[0] + (br.b[0] - br.a[0]) * u / br.len, br.a[1] + (br.b[1] - br.a[1]) * u / br.len, br.w / 2, NAMES.indexOf(surface));   // ridden dry
+    latePath(bridge, deckLine(br), { bridge: true, gap: true, surface, half });
+  }
+  // The new bit of trail from each lip of a bridge, out in line with it and round to the trail it joins.
+  function join(c, o) {
+    const { a, b, len } = c, sx = (b[0] - a[0]) / len, sz = (b[1] - a[1]) / len;
     lines.push([...a, ...b, c.w / 2 + 1.6]);
-    // The new bit of trail from each lip, out in line with the bridge and round to the trail it joins.
     [a, b].forEach((lip, k) => {
       const to = o.to?.[k], d = to && Math.hypot(to[0] - lip[0], to[1] - lip[1]), out = k ? 1 : -1;
       if (!to || d < 1) return;
       const m = to[2] ?? Math.min(8, d / 2), q = [lip[0] + sx * out * m, lip[1] + sz * out * m], n = Math.max(3, Math.ceil((d + m) * 0.9)), pts = [];
       for (let i = 0; i <= n; i++) { const t = i / n; for (const j of [0, 1]) pts.push(+(lip[j] * (1 - t) ** 2 + 2 * q[j] * t * (1 - t) + to[j] * t * t).toFixed(2)); }
       for (let i = 0; i < pts.length - 2; i += 2) {
-        lines.push([pts[i], pts[i + 1], pts[i + 2], pts[i + 3], 2.2]);
-        for (let u = 0; u < 1; u += 0.2) { const x = pts[i] + (pts[i + 2] - pts[i]) * u, z = pts[i + 1] + (pts[i + 3] - pts[i + 1]) * u; if (inside(x, z) && !grid[cell(x, z)]) stamp(grid, x, z, 0.75, dirt); }
+        lines.push([pts[i], pts[i + 1], pts[i + 2], pts[i + 3], 1.5 + (o.half ?? 0.7)]);
+        for (let u = 0; u < 1; u += 0.2) { const x = pts[i] + (pts[i + 2] - pts[i]) * u, z = pts[i + 1] + (pts[i + 3] - pts[i + 1]) * u; if (inside(x, z) && !grid[cell(x, z)]) stamp(grid, x, z, Math.max(0.75, o.half ?? 0), o.surface ? NAMES.indexOf(o.surface) : dirt); }
       }
       // Cut to one even grade from the lip to the trail, as a station yard's paths are (wayGround).
       const run = [0], y0 = k ? c.yb : c.ya, y1 = height(to[0], to[1], false);
       for (let i = 2; i < pts.length; i += 2) run.push(run.at(-1) + Math.hypot(pts[i] - pts[i - 2], pts[i + 1] - pts[i - 1]));
-      const way = latePath(c.trail, pts, { link: true, lip: true, grade: run.map(r => y0 + (y1 - y0) * r / run.at(-1)) });
+      const way = latePath(c.trail, pts, { link: true, lip: true, ...(o.surface && { surface: o.surface, half: o.half }), grade: run.map(r => y0 + (y1 - y0) * r / run.at(-1)) });
       c.ways.push(way);
       graded.push(way);
     });
-    if (c.broken) for (const [x, z] of [a, b]) addSolid(x, z, sx, sz, c.w / 2 + 0.3, 0.12);
-    CROSSINGS.push(c);
   }
   YARD_WAYS.push(...graded);
   const round = YARD_WAYS.map(p => { const [x0, z0, x1, z1] = BOXES.get(p); return [(x0 + x1) / 2, (z0 + z1) / 2, Math.max(x1 - x0, z1 - z0) / 2 + p.half + 0.6 + WAY_BANK, p]; });
@@ -4044,6 +4056,7 @@ function latePath(name, pts, more) {
   indexPath(p);
   return p;
 }
+const deckLine = ({ a, b, len }) => Array.from({ length: Math.ceil(len / 3) + 1 }, (_, k, n = Math.ceil(len / 3)) => [0, 1].map(j => +(a[j] + (b[j] - a[j]) * k / n).toFixed(2))).flat();   // points along a deck
 // A bridge made whole: the boards across its ends gone, its deck there to ride, and the trail over it.
 export function mendCrossing(i) {
   const c = CROSSINGS[i];
@@ -4051,8 +4064,6 @@ export function mendCrossing(i) {
   c.open = true;
   if (c.broken) for (const lip of [c.a, c.b]) dropSolid(...lip);
   BRIDGES.push(c);
-  const n = Math.ceil(c.len / 3), pts = [];
-  for (let k = 0; k <= n; k++) for (const j of [0, 1]) pts.push(+(c.a[j] + (c.b[j] - c.a[j]) * k / n).toFixed(2));
-  latePath(c.trail, pts, { bridge: true, gap: true });
+  latePath(c.trail, deckLine(c), { bridge: true, gap: true });
   trailInfos.delete(c.trail);
 }
