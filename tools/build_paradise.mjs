@@ -1,4 +1,4 @@
-// Builds src/paradise.js: Paradise Valley, a made-up 2 km square laid out for riding.
+// Builds src/paradise.js: Paradise Valley, a made-up 1.5 km square laid out for riding.
 // Run from the game folder:  node tools/build_paradise.mjs
 // It writes the same kind of data as tools/build_map.py writes for the Fells (a height grid, paths,
 // water, open land) plus the map's own places (town, workshops, sprints) and built features (jumps,
@@ -18,8 +18,15 @@
 // grade, so the fire road switchbacks on its own and the singletrack finds its own way down.
 import { writeFileSync } from 'fs';
 import { bikePark, zigzag, dice, openHairpins } from './bikepark.mjs';
+import { squeeze } from './squeeze.mjs';
 
-const SIZE = 2000, HALF = SIZE / 2, CELL = 2, COLS = SIZE / CELL + 1, BASE = 180;
+// The map was laid out 2 km across and drawn in to 1.5 (Finn, 2026-12-22): the places below are still where the 2 km plan has them, and
+// `at` puts them on the ground (squeeze.mjs). The long roads between the mountain, the lake and the farms come in most. Heights are STAND of the plan's.
+const { at, plan } = squeeze(
+  [[-950, -735], [-560, -432], [-240, -190], [110, 88], [350, 232], [830, 612], [990, 742]],
+  [[-990, -742], [-800, -625], [-540, -424], [100, 78], [470, 375], [900, 676], [990, 742]]);
+const STAND = 0.85;
+const SIZE = 1500, HALF = SIZE / 2, CELL = 2, COLS = SIZE / CELL + 1, BASE = 180;
 
 // ---------- noise ----------
 const lattice = (i, j, seed) => { let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(seed, 1442695041); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -122,19 +129,20 @@ const meander = (line, amp, sd) => {
 const SPINE = meander(SPINE_PLAN.map(p => [p[0], p[1]]), 30, 62);
 // The crest's height, by how far east: the ridge runs west to east.
 const crestAt = x => { let k = 0; while (k < SPINE_PLAN.length - 2 && SPINE_PLAN[k + 1][0] < x) k++; const u = clamp((x - SPINE_PLAN[k][0]) / (SPINE_PLAN[k + 1][0] - SPINE_PLAN[k][0])); return SPINE_PLAN[k][2] + (SPINE_PLAN[k + 1][2] - SPINE_PLAN[k][2]) * sstep(u); };
-const CREEK = meander([[-230, -410], [-170, -280], [-80, -160], [10, -50], [60, 70], [80, 190], [150, 290], [270, 340], [380, 372]], 22, 60);
-const OUTLET = meander([[790, 430], [870, 560], [925, 700], [1010, 790]], 18, 61);
-const LAKE = { c: [585, 400], rx: 225, rz: 142, level: 6.0 };
-const ISLAND = blob(620, 412, 52, 44, 0.18, 7, 40);
-const LAKE_OUTLINE = blob(LAKE.c[0], LAKE.c[1], LAKE.rx, LAKE.rz, 0.12, 3, 72);
-const TOWN = [-60, 200];
+const CREEK = meander([[-230, -410], [-170, -280], [-80, -160], [10, -50], [60, 70], [80, 190], [150, 290], [270, 340], [380, 372]], 22, 60).map(at);
+const OUTLET = meander([[790, 430], [870, 560], [925, 700], [1010, 790]], 18, 61).map(at);
+const LAKE = { c: [585, 400], rx: 225, rz: 142, level: 5.1 };
+const ISLE = at([620, 412]), ISLAND = blob(...ISLE, 50, 42, 0.18, 7, 40);   // as big as it was, near enough
+const LAKE_OUTLINE = blob(LAKE.c[0], LAKE.c[1], LAKE.rx, LAKE.rz, 0.12, 3, 72).map(at);
+const TOWN = at([-60, 200]).map(Math.round), inTown = (dx, dz) => [TOWN[0] + dx, TOWN[1] + dz];   // the town is its real size: so far from its middle
 const MESA_ZONE = blob(-700, 680, 440, 430, 0.22, 20);
 const BIG_MESA_C = [-640, 650], MESA_TOP = 60;
 const DOMES = [[-470, 380], [-540, 470], [-760, 360], [-420, 860], [-820, 840], [-360, 560]];
 const MARSH = [-800, 0], MARSH_BASIN = blob(-800, 0, 200, 160, 0.3, 21);
 
 // Height of the land before water and paths, in metres above BASE.
-function land(x, z) {
+const land = (x, z) => STAND * planLand(...plan(x, z));
+function planLand(x, z) {
   // The valley floor: higher to the north-west, falling to the lake and the south-east.
   let h = 15 - 0.0055 * (x + z) + 10 * (fbm(x, z, 420, 1) - 0.5) + 3 * (fbm(x, z, 90, 2) - 0.5);
   // Old Baldy: a big rounded mountain, with spurs and gullies down its sides.
@@ -186,24 +194,27 @@ const BED = (() => {
   return out;
 })();
 const creekBed = s => BED[Math.min(BED.length - 1, Math.max(0, Math.round(s / 4)))];
-const outletBed = s => (LAKE.level - 0.4) - 4.5 * clamp(s / outletLen);
+const outletBed = s => (LAKE.level - 0.4) - 3.6 * clamp(s / outletLen);
+// A pool ends after POOL metres, or sooner where the bed has dropped 2 m, so a brook comes down a hillside in steps and none lies in a
+// slot at its top end. Nothing before `from`.
 const POOL = 110;
-function pools(line, bed, total, from = 0) {
+function pools(line, bed, from = 0) {
   const out = [], pts = resample(line, 4);
-  let s = 0, start = 0, k = 0;
+  let s = 0, start = 0, s0 = 0;
   for (let i = 1; i < pts.length; i++) {
     s += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-    if ((s - from >= (k + 1) * POOL && s > from) || i === pts.length - 1) {
-      if (s > from) out.push({ seg: pts.slice(start, i + 1), level: bed(s) + 0.7, s0: Math.max(from, s - POOL), s1: s });
-      start = i; k++;
+    if (s <= from) { start = i; s0 = s; continue; }
+    if (s - s0 >= POOL || bed(s0) - bed(s) > 2 || i === pts.length - 1) {
+      out.push({ seg: pts.slice(start, i + 1), level: bed(s) + 0.7, s0, s1: s });
+      start = i; s0 = s;
     }
   }
   return out;
 }
-const CREEK_POOLS = pools(CREEK, creekBed, creekLen, 140);   // the top of the creek is a dry gully
-const OUTLET_POOLS = pools(OUTLET, outletBed, outletLen);
-const PONDS = [[-760, 20, 34, 24], [-850, -60, 26, 30], [-700, -60, 20, 16], [-880, 80, 22, 18], [-770, 120, 16, 20]].map(([x, z, rx, rz], i) => blob(x, z, rx, rz, 0.25, 30 + i, 32));
-const POND_LEVEL = 9.5;
+const CREEK_POOLS = pools(CREEK, creekBed, 140);   // the top of the creek is a dry gully
+const OUTLET_POOLS = pools(OUTLET, outletBed);
+const PONDS = [[-760, 20, 34, 24], [-850, -60, 26, 30], [-700, -60, 20, 16], [-880, 80, 22, 18], [-770, 120, 16, 20]].map(([x, z, rx, rz], i) => blob(x, z, rx, rz, 0.25, 30 + i, 32).map(at));
+const POND_LEVEL = 8.1;
 
 const H = new Float32Array(COLS * COLS);
 for (let j = 0; j < COLS; j++) for (let i = 0; i < COLS; i++) {
@@ -361,46 +372,48 @@ function pull(line, { g, ford, water }) {
 // The paths, in the order they are laid. k: road, gravel, dirt or rock; w: half width; g: the
 // grade it tries to stay under; via: the places it must pass. wiggle: metres of sway either side for
 // singletrack. snap: join the nearest path already laid at each end. pace: sprint par speed in m/s.
+// The Dirt Lab and the pump track are their real size: so far from the top of the line, and round the track's own middle.
+const LAB = [Math.round(at([-180, 0])[0]), TOWN[1] + 2], lab = z => LAB[1] + z, PUMP = at([-80, 380]);
 const PATHS_SPEC = [
-  { n: 'Main Street', k: 'road', w: 3.2, g: 0.06, via: [[-240, 200], [-60, 200], [110, 200]], straight: true },
-  { n: 'Lake Road', k: 'road', w: 3.0, g: 0.06, via: [[110, 200], [260, 215], [420, 205], [600, 195], [820, 235], [990, 290]] },
-  { n: 'Valley Road', k: 'road', w: 3.2, g: 0.06, via: [[-20, 203], [-10, 420], [10, 620], [50, 800], [70, 990]] },
-  { n: 'Baldy Road', k: 'gravel', w: 2.2, g: 0.085, via: [[-240, 200], [-320, 60], [-380, -120], [-430, -330], [-505, -540]], pace: 4.5 },
-  { n: 'Creek Road', k: 'gravel', w: 2.0, g: 0.07, via: [[90, 200], [55, 40], [-40, -120], [-140, -280], [-230, -470], [-300, -650]], pace: 7 },
-  { n: 'Spine Road', k: 'gravel', w: 2.0, g: 0.08, via: [[-300, -650], [-40, -660], [260, -640], [560, -610], [900, -600]], pace: 8 },
-  { n: 'Hollow Road', k: 'gravel', w: 2.0, g: 0.08, via: [[560, -610], [620, -360], [690, -110], [760, 120], [820, 235]], pace: 8 },
-  { n: 'Mesa Road', k: 'gravel', w: 2.0, g: 0.08, via: [[0, 700], [-200, 690], [-380, 600], [-440, 500], [-600, 380], [-700, 250]], pace: 8 },
-  { n: 'Westside Road', k: 'gravel', w: 2.0, g: 0.08, via: [[-700, 250], [-650, 110], [-560, 20], [-340, 30]], pace: 8 },
-  { n: 'Farm Road', k: 'gravel', w: 2.0, g: 0.07, via: [[10, 620], [200, 640], [400, 700], [650, 720], [900, 660], [990, 640]], pace: 9 },
-  { n: 'Orchard Lane', k: 'gravel', w: 1.8, g: 0.07, via: [[50, 800], [300, 860], [600, 900], [900, 880]], pace: 9 },
-  { n: 'Heron Causeway', k: 'gravel', w: 1.6, g: 0.1, via: [[610, 600], [618, 545], [620, 445]], water: true, straight: true },
+  { n: 'Main Street', k: 'road', w: 3.2, g: 0.06, via: [[-240, 200], [-60, 200], [110, 200]].map(at), straight: true },
+  { n: 'Lake Road', k: 'road', w: 3.0, g: 0.06, via: [[110, 200], [260, 215], [420, 205], [600, 195], [820, 235], [990, 290]].map(at) },
+  { n: 'Valley Road', k: 'road', w: 3.2, g: 0.06, via: [inTown(40, 3), ...[[-10, 420], [10, 620], [50, 800], [70, 990]].map(at)] },
+  { n: 'Baldy Road', k: 'gravel', w: 2.2, g: 0.085, via: [[-240, 200], [-320, 60], [-380, -120], [-430, -330], [-505, -540]].map(at), pace: 4.5 },
+  { n: 'Creek Road', k: 'gravel', w: 2.0, g: 0.07, via: [[90, 200], [55, 40], [-40, -120], [-140, -280], [-230, -470], [-300, -650]].map(at), pace: 7 },
+  { n: 'Spine Road', k: 'gravel', w: 2.0, g: 0.08, via: [[-300, -650], [-40, -660], [260, -640], [560, -610], [900, -600]].map(at), pace: 8 },
+  { n: 'Hollow Road', k: 'gravel', w: 2.0, g: 0.08, via: [[560, -610], [620, -360], [690, -110], [760, 120], [820, 235]].map(at), pace: 8 },
+  { n: 'Mesa Road', k: 'gravel', w: 2.0, g: 0.08, via: [[0, 700], [-200, 690], [-380, 600], [-440, 500], [-600, 380], [-700, 250]].map(at), pace: 8 },
+  { n: 'Westside Road', k: 'gravel', w: 2.0, g: 0.08, via: [[-700, 250], [-650, 110], [-560, 20], [-340, 30]].map(at), pace: 8 },
+  { n: 'Farm Road', k: 'gravel', w: 2.0, g: 0.07, via: [[10, 620], [200, 640], [400, 700], [560, 690], [610, 600]].map(at), pace: 9 },
+  { n: 'Orchard Lane', k: 'gravel', w: 1.8, g: 0.07, via: [[50, 800], [300, 860], [430, 830], [520, 700]].map(at), pace: 9 },
+  { n: 'Heron Causeway', k: 'gravel', w: 1.6, g: 0.1, via: [...[[610, 600], [618, 545]].map(at), [ISLE[0], ISLE[1] + 33]], water: true, straight: true },
   // Singletrack.
-  { n: 'Flowtrain', k: 'dirt', w: 1.2, g: 0.14, groomed: true, via: [[-505, -540], [-420, -500], [-330, -420], [-250, -300], [-190, -170], [-140, -50], [-110, 80], [-120, 197]], wiggle: 2.5, pace: 8.5, jumps: true },
-  { n: 'Rattlesnake', k: 'dirt', w: 1.1, g: 0.2, via: [[-530, -530], [-580, -420], [-540, -300], [-580, -180], [-500, -60], [-400, 60], [-300, 150], [-240, 200]], wiggle: 2, pace: 7, gardens: true },
-  { n: 'Widowmaker', k: 'dirt', w: 1.0, g: 0.38, via: [[-500, -560], [-420, -545], [-340, -515], [-262, -472]], pace: 9 },
-  { n: 'Skyline Trail', k: 'dirt', w: 1.1, g: 0.16, via: [[-520, -560], [-380, -715], [-130, -795], [130, -765], [390, -795], [640, -728], [900, -760]], wiggle: 2, pace: 7 },
-  { n: 'Loam Ranger', k: 'dirt', w: 1.1, g: 0.14, via: [[260, -640], [330, -470], [440, -330], [380, -190], [250, -250], [180, -420], [260, -640]], wiggle: 3, pace: 7.5 },
-  { n: 'Root Canal', k: 'dirt', w: 1.0, g: 0.16, via: [[620, -360], [500, -470], [470, -300], [600, -200], [760, -280], [880, -400], [900, -600]], wiggle: 3, pace: 7 },
-  { n: 'Cathedral Path', k: 'dirt', w: 1.0, g: 0.14, via: [[440, -330], [520, -440], [620, -360]], wiggle: 2 },
-  { n: 'Deer Run', k: 'dirt', w: 1.0, g: 0.14, via: [[55, 40], [200, -40], [380, -90], [540, -20], [690, -110]], wiggle: 3, pace: 7.5 },
-  { n: 'Bear Gully', k: 'dirt', w: 1.0, g: 0.18, via: [[250, -250], [230, -140], [200, -40]], wiggle: 2.5 },
-  { n: 'Kingfisher Trail', k: 'dirt', w: 1.1, g: 0.12, via: [[120, 205], [105, 262], [200, 330], [290, 328], [372, 352]], wiggle: 2, ford: true, pace: 7.5 },
-  { n: 'Shore Path', k: 'dirt', w: 1.1, g: 0.12, via: [[372, 352], [400, 500], [500, 580], [610, 600], [740, 570], [860, 500], [830, 300]], wiggle: 1.5, ford: true, pace: 8 },
-  { n: 'Heron Loop', k: 'dirt', w: 0.9, g: 0.2, via: [[620, 445], [580, 425], [600, 380], [655, 385], [665, 430], [620, 445]], wiggle: 1 },
-  { n: 'Sheep Hills', k: 'dirt', w: 1.1, g: 0.15, groomed: true, via: [[-10, 520], [150, 560], [260, 600], [330, 780], [200, 850]], wiggle: 2.5, pace: 8, jumps: true },
-  { n: 'Slickrock Loop', k: 'rock', w: 1.4, g: 0.2, via: [[-440, 500], [-560, 430], [-720, 440], [-820, 600], [-770, 790], [-600, 860], [-450, 780], [-400, 640], [-440, 500]], pace: 8 },
-  { n: 'Mesa Ramp', k: 'rock', w: 1.6, g: 0.16, via: [[-440, 500], [-500, 545], [-570, 590], [-640, 640]], pace: 4.5 },
-  { n: 'Mesa Top', k: 'rock', w: 1.4, g: 0.1, via: [[-640, 640], [-690, 600], [-710, 660], [-670, 710], [-610, 700], [-640, 640]] },
-  { n: 'Huck Line', k: 'rock', w: 1.6, g: 0.6, via: [[-710, 655], [-840, 655]], straight: true },
-  { n: 'Marsh Boardwalk', k: 'gravel', w: 1.4, g: 0.05, via: [[-610, 62], [-700, 30], [-760, 18], [-815, -25], [-852, -62], [-905, -130]], water: true, straight: true },
-  { n: 'Dirt Lab Line', k: 'dirt', w: 1.6, g: 0.2, groomed: true, via: [[-180, 202], [-180, 480]], straight: true },
-  { n: 'Pump Track', k: 'dirt', w: 1.5, g: 0.2, groomed: true, loop: [-62, 380, 32, 20] },
-  { n: 'Pump Track', k: 'dirt', w: 1.2, g: 0.2, groomed: true, via: [[-30, 380], [-12, 380]], straight: true },
+  { n: 'Flowtrain', k: 'dirt', w: 1.2, g: 0.14, groomed: true, via: [[-505, -540], [-420, -500], [-330, -420], [-250, -300], [-190, -170], [-140, -50], [-110, 80], [-120, 197]].map(at), wiggle: 2.5, pace: 8.5, jumps: true },
+  { n: 'Rattlesnake', k: 'dirt', w: 1.1, g: 0.2, via: [[-530, -530], [-580, -420], [-540, -300], [-580, -180], [-500, -60], [-400, 60], [-300, 150], [-240, 200]].map(at), wiggle: 2, pace: 7, gardens: true },
+  { n: 'Widowmaker', k: 'dirt', w: 1.0, g: 0.38, via: [[-500, -560], [-420, -545], [-340, -515], [-262, -472]].map(at), pace: 9 },
+  { n: 'Skyline Trail', k: 'dirt', w: 1.1, g: 0.16, via: [[-520, -560], [-380, -715], [-130, -795], [130, -765], [390, -795], [640, -728], [900, -760]].map(at), wiggle: 2, pace: 7 },
+  { n: 'Loam Ranger', k: 'dirt', w: 1.1, g: 0.14, via: [[260, -640], [330, -470], [440, -330], [380, -190], [250, -250], [180, -420], [260, -640]].map(at), wiggle: 3, pace: 7.5 },
+  { n: 'Root Canal', k: 'dirt', w: 1.0, g: 0.16, via: [[620, -360], [500, -470], [470, -300], [600, -200], [760, -280], [880, -400], [900, -600]].map(at), wiggle: 3, pace: 7 },
+  { n: 'Cathedral Path', k: 'dirt', w: 1.0, g: 0.14, via: [[440, -330], [520, -440], [620, -360]].map(at), wiggle: 2 },
+  { n: 'Deer Run', k: 'dirt', w: 1.0, g: 0.14, via: [[55, 40], [200, -40], [380, -90], [540, -20], [690, -110]].map(at), wiggle: 3, pace: 7.5 },
+  { n: 'Bear Gully', k: 'dirt', w: 1.0, g: 0.18, via: [[250, -250], [230, -140], [200, -40]].map(at), wiggle: 2.5 },
+  { n: 'Kingfisher Trail', k: 'dirt', w: 1.1, g: 0.12, via: [[120, 205], [105, 262], [200, 330], [290, 328], [372, 352]].map(at), wiggle: 2, ford: true, pace: 7.5 },
+  { n: 'Shore Path', k: 'dirt', w: 1.1, g: 0.12, via: [[372, 352], [400, 500], [500, 580], [610, 600], [740, 570], [860, 500], [830, 300]].map(at), wiggle: 1.5, ford: true, pace: 8 },
+  { n: 'Heron Loop', k: 'dirt', w: 0.9, g: 0.2, via: [[0, 33], [-38, 13], [-19, -30], [33, -25], [43, 18], [0, 33]].map(([x, z]) => [ISLE[0] + x, ISLE[1] + z]), wiggle: 1 },
+  { n: 'Sheep Hills', k: 'dirt', w: 1.1, g: 0.15, groomed: true, via: [[-10, 520], [150, 560], [260, 600], [330, 780], [200, 850]].map(at), wiggle: 2.5, pace: 8, jumps: true },
+  { n: 'Slickrock Loop', k: 'rock', w: 1.4, g: 0.2, via: [[-440, 500], [-560, 430], [-720, 440], [-820, 600], [-770, 790], [-600, 860], [-450, 780], [-400, 640], [-440, 500]].map(at), pace: 8 },
+  { n: 'Mesa Ramp', k: 'rock', w: 1.6, g: 0.16, via: [[-440, 500], [-500, 545], [-570, 590], [-640, 640]].map(at), pace: 4.5 },
+  { n: 'Mesa Top', k: 'rock', w: 1.4, g: 0.1, via: [[-640, 640], [-690, 600], [-710, 660], [-670, 710], [-610, 700], [-640, 640]].map(at) },
+  { n: 'Huck Line', k: 'rock', w: 1.6, g: 0.6, via: [[-710, 655], [-840, 655]].map(at), straight: true },
+  { n: 'Marsh Boardwalk', k: 'gravel', w: 1.4, g: 0.05, via: [[-610, 62], [-700, 30], [-760, 18], [-815, -25], [-852, -62], [-905, -130]].map(at), water: true, straight: true },
+  { n: 'Dirt Lab Line', k: 'dirt', w: 1.6, g: 0.2, groomed: true, via: [LAB, [LAB[0], lab(248)]], straight: true },
+  { n: 'Pump Track', k: 'dirt', w: 1.5, g: 0.2, groomed: true, loop: [...PUMP, 32, 20] },
+  { n: 'Pump Track', k: 'dirt', w: 1.2, g: 0.2, groomed: true, via: [[PUMP[0] + 32, PUMP[1]], at([-12, 380])], straight: true },
   // Baldy Bike Park: two lift-served lines from the top of the Baldy Express to its bottom, either side of the
   // lift. Huckleberry is the jump line (big tables, step-downs), Roller Derby the flow line (rollers, small
   // tables); both berm every turn. Laid last, so every trail before them keeps its line.
-  { n: 'Huckleberry', k: 'dirt', w: 1.5, g: 0.16, groomed: true, via: zigzag([-500, -528], [-306, 84], 100, 8, 60), wiggle: 1, pace: 9, park: 'jump' },
-  { n: 'Roller Derby', k: 'dirt', w: 1.5, g: 0.15, groomed: true, via: zigzag([-492, -532], [-290, 86], 90, 9, -55), wiggle: 1, pace: 8.5, park: 'flow' },
+  { n: 'Huckleberry', k: 'dirt', w: 1.5, g: 0.16, groomed: true, via: zigzag(at([-500, -528]), at([-306, 84]), 100, 7, 60), wiggle: 1, pace: 9, park: 'jump' },
+  { n: 'Roller Derby', k: 'dirt', w: 1.5, g: 0.15, groomed: true, via: zigzag(at([-492, -532]), at([-290, 86]), 80, 8, -42), wiggle: 1, pace: 8.5, park: 'flow' },
 ];
 
 const PATHS = [];
@@ -498,10 +511,9 @@ const along = line => { const out = [0]; for (let i = 1; i < line.length; i++) o
 const headingAt = (line, i) => { const a = line[Math.max(0, i - 2)], b = line[Math.min(line.length - 1, i + 2)]; return Math.atan2(b[0] - a[0], b[1] - a[1]); };
 // How much the path turns over the `span` metres either side of point i, in radians.
 const bend = (line, i, span) => { const n = Math.ceil(span / 3); let t = 0; for (let k = Math.max(2, i - n); k < Math.min(line.length - 2, i + n); k++) t += Math.abs(((headingAt(line, k + 1) - headingAt(line, k) + 3 * Math.PI) % (2 * Math.PI)) - Math.PI); return t; };
-const lab = PATHS.find(p => p.n === 'Dirt Lab Line');
 // The Dirt Lab: four tables, each a bit bigger, then a drop to finish. Ridden south.
-[[320, 12, 0.8], [352, 14, 1.1], [388, 16, 1.4], [427, 18, 1.7]].forEach(([z, len, h]) => JUMPS.push([-180, z, 0, len, h, 'table']));
-JUMPS.push([-180, 458, 0, 9, 1.3, 'drop']);
+[[90, 12, 0.8], [122, 14, 1.1], [158, 16, 1.4], [197, 18, 1.7]].forEach(([z, len, h]) => JUMPS.push([LAB[0], lab(z), 0, len, h, 'table']));
+JUMPS.push([LAB[0], lab(228), 0, 9, 1.3, 'drop']);
 {
   const pump = PATHS.find(p => p.n === 'Pump Track'), s = along(pump.line);
   for (let i = 0, next = 4; i < pump.line.length; i++) if (s[i] >= next) { JUMPS.push([...pump.line[i], headingAt(pump.line, i), 5, 0.55, 'roll']); next += 8; }
@@ -544,36 +556,38 @@ const BERMS = [];
 for (const [x, z, a, len] of JUMPS) pieces.push({ k: 'dirt', w: 2.6, n: '', groomed: true, line: [[x - Math.sin(a) * len / 2, z - Math.cos(a) * len / 2], [x + Math.sin(a) * len / 2, z + Math.cos(a) * len / 2]] });
 // Boulders strewn over the slickrock, and piled at the foot of the big mesa.
 const nearPath = (x, z, r) => PATHS.some(p => p.line.some(q => Math.abs(q[0] - x) < r + p.w && Math.abs(q[1] - z) < r + p.w && Math.hypot(q[0] - x, q[1] - z) < r + p.w));
-for (let n = 0; n < 900; n++) {
-  const x = -1000 + rand() * 760, z = 230 + rand() * 770, r = 0.6 + rand() ** 2 * 2.2;
-  if (insidePoly(x, z, MESA_ZONE) && !nearPath(x, z, r + 3) && !wetAt(x, z)) ROCKS.push([+x.toFixed(1), +z.toFixed(1), +r.toFixed(2), +(0.5 + rand() * 1.8).toFixed(2)]);
+for (let n = 0; n < 580; n++) {
+  const p = [-1000 + rand() * 760, 230 + rand() * 770], [x, z] = at(p), r = 0.6 + rand() ** 2 * 2.2;
+  if (insidePoly(...p, MESA_ZONE) && !nearPath(x, z, r + 3) && !wetAt(x, z)) ROCKS.push([+x.toFixed(1), +z.toFixed(1), +r.toFixed(2), +(0.5 + rand() * 1.8).toFixed(2)]);
 }
 
 // ---------- open land and planted trees ----------
 const poly = pts => pts.flatMap(([x, z]) => [+x.toFixed(1), +z.toFixed(1)]);
 // The Baldy Express: a chairlift from Baldy Road, north of town, to Old Baldy's summit.
-const LIFT_BOTTOM = [-297, 102], LIFT_TOP = [...BALDY];
+const LIFT_BOTTOM = at([-297, 102]).map(Math.round), LIFT_TOP = at(BALDY).map(Math.round);
+// A lift's end on a path: the point of that path nearest to where the plan has it.
+const onPath = (name, x, z) => { const p = at([x, z]); return PATHS.filter(q => q.n === name).flatMap(q => q.line).reduce((a, q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < Math.hypot(a[0] - p[0], a[1] - p[1]) ? q : a).map(Math.round); };
 // More lifts (Finn, 2026-12-20: "more chairlifts for hills, maybe chairlifts, gondolas, etc."), each from a path at the foot of a
 // big climb to a path at its top. `late`: nothing else on the map is laid round them (no meadow ribbon here), so no stash, sprint
 // or tree moved; world.js clears the trees under their lines once everything is placed (clearLiftLines).
 const MORE_LIFTS = [
-  { name: 'Westside Chair', from: [-652, 111], to: [-505, -540], top: 'Old Baldy', late: true },                  // Westside Road up Baldy's west face
-  { name: 'Skyline Gondola', from: [209, -69], to: [128, -769], kind: 'gondola', top: 'the Skyline', late: true },   // Bear Gully up to the Skyline Trail
-  { name: 'Cathedral Chair', from: [602, -388], to: [547, -756], top: 'the Skyline', late: true },               // Cathedral Path up to the Skyline's east end
+  { name: 'Westside Chair', from: onPath('Westside Road', -652, 111), to: onPath('Baldy Road', -505, -540), top: 'Old Baldy', late: true },                  // Westside Road up Baldy's west face
+  { name: 'Skyline Gondola', from: onPath('Bear Gully', 209, -69), to: onPath('Skyline Trail', 128, -769), kind: 'gondola', top: 'the Skyline', late: true },   // Bear Gully up to the Skyline Trail
+  { name: 'Cathedral Chair', from: onPath('Cathedral Path', 602, -388), to: onPath('Skyline Trail', 547, -756), top: 'the Skyline', late: true },               // Cathedral Path up to the Skyline's east end
 ];
 const OPEN = [
-  { t: 'meadow', n: 'Paradise', p: blob(...TOWN, 150, 120, 0.2, 40) },
-  { t: 'meadow', n: 'The Dirt Lab', p: blob(-130, 380, 110, 120, 0.15, 41) },
-  { t: 'meadow', n: 'Baldy summit', p: blob(...BALDY, 120, 105, 0.25, 42) },
-  { t: 'sparse', n: 'Baldy shoulders', p: blob(BALDY[0] + 20, BALDY[1] + 20, 300, 260, 0.2, 43) },
-  { t: 'sparse', n: 'The Spine', p: ribbon(SPINE, 45, 64) },
-  { t: 'meadow', n: 'Lowlands', p: blob(250, 740, 380, 230, 0.2, 44) },
-  { t: 'meadow', n: 'Lowlands', p: blob(-120, 620, 150, 120, 0.2, 45) },
-  { t: 'meadow', n: 'Bluebird beach', p: blob(LAKE.c[0], LAKE.c[1] - 40, LAKE.rx + 70, LAKE.rz + 40, 0.1, 46) },
-  { t: 'slickrock', n: 'Red Mesa', p: MESA_ZONE },
-  { t: 'marsh', n: 'Cattail Marsh', p: blob(-790, -20, 120, 95, 0.4, 47) },
-  { t: 'marsh', n: 'Cattail Marsh', p: blob(-880, 70, 60, 50, 0.4, 49) },
-  { t: 'sparse', n: 'Cattail Marsh', p: blob(-800, 0, 240, 200, 0.3, 48) },
+  { t: 'meadow', n: 'Paradise', p: blob(...TOWN, 130, 105, 0.2, 40) },
+  { t: 'meadow', n: 'The Dirt Lab', p: blob(LAB[0] + 45, lab(170), 105, 115, 0.15, 41) },
+  { t: 'meadow', n: 'Baldy summit', p: blob(...BALDY, 120, 105, 0.25, 42).map(at) },
+  { t: 'sparse', n: 'Baldy shoulders', p: blob(BALDY[0] + 20, BALDY[1] + 20, 300, 260, 0.2, 43).map(at) },
+  { t: 'sparse', n: 'The Spine', p: ribbon(SPINE, 45, 64).map(at) },
+  { t: 'meadow', n: 'Lowlands', p: blob(250, 740, 380, 230, 0.2, 44).map(at) },
+  { t: 'meadow', n: 'Lowlands', p: blob(-120, 620, 150, 120, 0.2, 45).map(at) },
+  { t: 'meadow', n: 'Bluebird beach', p: blob(LAKE.c[0], LAKE.c[1] - 40, LAKE.rx + 70, LAKE.rz + 40, 0.1, 46).map(at) },
+  { t: 'slickrock', n: 'Red Mesa', p: MESA_ZONE.map(at) },
+  { t: 'marsh', n: 'Cattail Marsh', p: blob(-790, -20, 120, 95, 0.4, 47).map(at) },
+  { t: 'marsh', n: 'Cattail Marsh', p: blob(-880, 70, 60, 50, 0.4, 49).map(at) },
+  { t: 'sparse', n: 'Cattail Marsh', p: blob(-800, 0, 240, 200, 0.3, 48).map(at) },
   { t: 'meadow', n: 'Baldy Express', p: ribbon([LIFT_BOTTOM, LIFT_TOP], 7, 0) },
 ];
 // The island keeps its woods; the beach outline must not clear them.
@@ -593,45 +607,48 @@ for (const p of PATHS.filter(p => ['Farm Road', 'Orchard Lane'].includes(p.n))) 
     }
   }
 }
+const ORCHARD = at([345, 760]).map(Math.round);
 for (let a = 0; a < 9; a++) for (let b = 0; b < 6; b++) {
-  const x = 360 + a * 9 + rand(), z = 790 + b * 8 + rand();
+  const x = ORCHARD[0] + a * 9 + rand(), z = ORCHARD[1] + b * 8 + rand();
   if (clearOf(x, z, 3)) TREES.push([x, z, 0.8, 1]);
 }
-for (let n = 0; n < 1600; n++) {
-  const x = -1000 + rand() * 760, z = 230 + rand() * 770;
-  if (insidePoly(x, z, MESA_ZONE) && Math.hypot(x - BIG_MESA_C[0], z - BIG_MESA_C[1]) > 130 && rand() < 0.5 && clearOf(x, z, 3)) TREES.push([+x.toFixed(1), +z.toFixed(1), +(0.5 + rand() * 0.45).toFixed(2), 0]);
+for (let n = 0; n < 1030; n++) {
+  const p = [-1000 + rand() * 760, 230 + rand() * 770], [x, z] = at(p);
+  if (insidePoly(...p, MESA_ZONE) && Math.hypot(p[0] - BIG_MESA_C[0], p[1] - BIG_MESA_C[1]) > 130 && rand() < 0.5 && clearOf(x, z, 3)) TREES.push([+x.toFixed(1), +z.toFixed(1), +(0.5 + rand() * 0.45).toFixed(2), 0]);
 }
+const GROVE = at([520, -420]);
 for (let n = 0; n < 14; n++) {
-  const a = rand() * Math.PI * 2, r = 12 + rand() * 45, x = 520 + Math.cos(a) * r, z = -420 + Math.sin(a) * r;
+  const a = rand() * Math.PI * 2, r = 12 + rand() * 45, x = GROVE[0] + Math.cos(a) * r, z = GROVE[1] + Math.sin(a) * r;
   if (clearOf(x, z, 4)) TREES.push([+x.toFixed(1), +z.toFixed(1), +(3 + rand() * 0.9).toFixed(2), 0]);
 }
 
 // ---------- the game's places ----------
+const spot = (x, z) => at([x, z]).map(Math.round), ISLE_HUT = [Math.round(ISLE[0]), Math.round(ISLE[1] + 18)];
 const PLACES = {
-  town: TOWN, townFlat: 45,
+  town: TOWN, townFlat: 45, snug: 0.75,
   buildings: [
-    { x: -80, z: 186, w: 16, d: 12, h: 5, color: 0x4f8fa8 },     // the bike co-op
-    { x: -52, z: 188, w: 12, d: 10, h: 4.5, color: 0xe2c35a },   // café
-    { x: -80, z: 214, w: 14, d: 10, h: 5, color: 0xb5533c },     // general store
-    { x: -50, z: 213, w: 10, d: 9, h: 4.5, color: 0xe8dcc0 },
-    { x: -30, z: 184, w: 4, d: 4, h: 14, color: 0x9aa0a6 },      // the water tower: you can see it from the hills
+    { x: TOWN[0] - 20, z: TOWN[1] - 14, w: 16, d: 12, h: 5, color: 0x4f8fa8 },     // the bike co-op
+    { x: TOWN[0] + 8, z: TOWN[1] - 12, w: 12, d: 10, h: 4.5, color: 0xe2c35a },   // café
+    { x: TOWN[0] - 20, z: TOWN[1] + 14, w: 14, d: 10, h: 5, color: 0xb5533c },     // general store
+    { x: TOWN[0] + 10, z: TOWN[1] + 13, w: 10, d: 9, h: 4.5, color: 0xe8dcc0 },
+    { x: TOWN[0] + 30, z: TOWN[1] - 16, w: 4, d: 4, h: 14, color: 0x9aa0a6 },      // the water tower: you can see it from the hills
   ],
-  coop: { name: 'Paradise Cyclery', x: -80, z: 195, door: [-80, 192], face: [0, 1], sells: ['frame', 'drivetrain', 'brakes', 'tyres'], coffee: true, maps: true },
+  coop: { name: 'Paradise Cyclery', x: TOWN[0] - 20, z: TOWN[1] - 5, door: inTown(-20, -8), face: [0, 1], sells: ['frame', 'drivetrain', 'brakes', 'tyres'], coffee: true, maps: true },
   sheds: [
-    ['Summit Hut', -470, -520, false, ['bars', 'grips', 'saddle'], true, false],
-    ['Mesa Trading Post', -430, 480, false, ['tyres', 'pedals', 'cargo'], false, true],
-    ['Heron Island Boathouse', 620, 430, true, ['hubs', 'frame', 'bars']],
-    ['Dark Hollow Lean-to', 470, -330, true, ['drivetrain', 'tyres', 'brakes']],
-    ['Lakeside Kiosk', 775, 300, false, ['grips', 'pedals', 'cargo'], true, false],
-    ['Marsh Shack', -900, -110, true, ['cargo', 'tyres', 'hubs']],
-    ['Farm Stand', 400, 700, false, ['saddle', 'bars', 'grips'], true, true],
-    ['Dirt Lab Container', -150, 470, false, ['pedals', 'brakes', 'drivetrain']],
-    ['Ridge Bivvy', 390, -790, true, ['frame', 'saddle', 'hubs']],
+    ['Summit Hut', ...spot(-470, -520), false, ['bars', 'grips', 'saddle'], true, false],
+    ['Mesa Trading Post', ...spot(-430, 480), false, ['tyres', 'pedals', 'cargo'], false, true],
+    ['Heron Island Boathouse', ...ISLE_HUT, true, ['hubs', 'frame', 'bars']],
+    ['Dark Hollow Lean-to', ...spot(470, -330), true, ['drivetrain', 'tyres', 'brakes']],
+    ['Lakeside Kiosk', ...spot(775, 300), false, ['grips', 'pedals', 'cargo'], true, false],
+    ['Marsh Shack', ...spot(-900, -110), true, ['cargo', 'tyres', 'hubs']],
+    ['Farm Stand', ...spot(400, 700), false, ['saddle', 'bars', 'grips'], true, true],
+    ['Dirt Lab Container', LAB[0] + 30, lab(240), false, ['pedals', 'brakes', 'drivetrain']],
+    ['Ridge Bivvy', ...spot(390, -790), true, ['frame', 'saddle', 'hubs']],
   ],
-  spawn: { x: -66, z: 199, heading: Math.PI / 2 },    // outside the Cyclery, facing east down Main Street
+  spawn: { x: TOWN[0] - 6, z: TOWN[1] - 1, heading: Math.PI / 2 },    // outside the Cyclery, facing east down Main Street
   sprints: PATHS.filter(p => p.pace).map(p => [p.n, p.pace]),
   lifts: [{ name: 'Baldy Express', from: LIFT_BOTTOM, to: LIFT_TOP }, ...MORE_LIFTS],
-  hides: [[-84, 177.5, 'behind the Cyclery'], [-80, 221.5, 'behind the general store'], [-28, 178.5, 'under the water tower']],
+  hides: [[...inTown(-24, -22.5), 'behind the Cyclery'], [...inTown(-20, 21.5), 'behind the general store'], [...inTown(32, -21.5), 'under the water tower']],
 };
 
 // ---------- write ----------
