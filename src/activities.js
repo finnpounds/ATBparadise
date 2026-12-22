@@ -32,6 +32,7 @@ import { resolve, bagRoom } from './catalogue.js';
 import { dressRider, bone, bone2, joint, burnDown, smokeLook, setHand } from './riderMesh.js';
 import { createWalker, stepWalker, gait, behind, drift as lookDrift } from './footwork.js';
 import { footFirst } from './views.js';
+import { hasTeleport, landAt, onLine, FLIES } from './teleport.js';
 import { riderScale } from './apparel.js';
 import { LURES, freshFishing, pieceAt, tempOf } from './fishing.js';
 import { CAMPSITES, SHELTERS, CHAIRS, SIT_GROUND, RAIN_CHANCE, RESTED_POWER, SITE_PAY, FIRST_NIGHT_PAY, camp, hasKit, packed, campable, firewood, siteAt, tentSpot, sleepy, nightLength, sleep as sleepNight, sleepHome, sleepRoom, HANG, hangable, STARS, shelterOf, WOOD_MAX, FIRE_WOOD, BURN, GATHER, fellStrokes, fellWood, fellable, fireable } from './camp.js';
@@ -721,7 +722,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     if (!what) return;
     if (!toolOf[what]) { const g = toolOf[what] = new THREE.Group(); makeTool[what](g); tools.add(g); }
     for (const [k, g] of Object.entries(toolOf)) g.visible = k === what;
-    if (what === 'disc') toolOf.disc.userData.disc.material.color.setHex(disc().color);
+    if (what === 'disc') toolOf.disc.userData.disc.material.color.setHex(warpOn() ? WARP : disc().color);
     me.updateMatrix();
     tools.matrixAutoUpdate = false;
     tools.matrix.copy(me.matrix).multiply(L.fist.matrix);
@@ -1257,9 +1258,10 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     getOff('disc', { field: true, quick, lie: [x, z], strokes: [], throws: 0, disc: null, wait: 0, hand: 1, bank: 0, wind, said: '', pull: null, tip: 0, pullPower: 0,
       yaw: quick ? footCam : yaw, pitch: quick ? Math.max(0, Math.min(0.5, 0.15 + footPitch * 0.5)) : 0.15, key: null, lineKey: null, puttThrow: false });
     stand(x, z, quick ? footCam : yaw);
+    mode.warp = warpOn();
     if (quick) { wasHeld = false; snap = false; }   // the press that raised it draws the power
     beam.visible = circle.visible = false;
-    if (!quick) toast(`${disc().name} in hand. Pull back to throw: right stick down or drag the mouse down, tip it to curve, flick it back.`, 5);
+    if (!quick) toast(`${disc().name} in hand${mode.warp ? ', set to teleport: you go where it stops' : ''}. Pull back to throw: right stick down or drag the mouse down, tip it to curve, flick it back.`, 5);
   }
   function fieldLanded(d, far) {
     mode.wait = 1.8;
@@ -1268,6 +1270,68 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     const id = gear.disc, best = (state.fieldBest ??= {})[id] ?? 0, m = Math.round(far);
     mode.said = `${m} m${d.done === 'tree' ? ', off a tree' : ''}${d.landed ? `, skidded ${Math.hypot(d.x - d.landed[0], d.z - d.landed[1]).toFixed(0)} m` : ''} · ${mode.release}`;
     if (m > best) { state.fieldBest[id] = m; if (best) toast(`${m} m: your longest with the ${disc().name}.`, 3); }
+  }
+
+  // ---- The teleport disc (teleport.js): R1 or X with a disc in hand on foot switches it. Normal, a throw is a scout and its line is
+  // kept; teleport, you are where the disc stops, and from the scout's spot, looking the same way, it goes down that same line. ----
+  const WARP = 0xa78bfa;                             // the disc's colour, and its trail's, while it is set to teleport
+  let scout = null;                                  // the last throw on foot: { at, yaw, pitch, power, bank, hand, wind, disc, view, far }
+  const warpOn = () => hasTeleport() && !!gear.warp;
+  const scouted = () => onLine(scout, me.position.x, me.position.z, footCam, footPitch, gear.disc) ? scout : null;
+  function warpSwitch(on = !gear.warp) {
+    gear.warp = on;
+    sound.click?.();
+    const same = on && scouted();
+    toast(!on ? 'Teleport off: the disc is just a disc.' : same ? `Teleport on: the next throw goes down that same line, ${same.far} m.` : 'Teleport on: throw it and you go where it stops. Scout first with a normal throw if you like.', 3);
+    save();
+  }
+  // Lets go of the disc on a line { at, yaw, pitch, power, bank, hand, wind }.
+  function letGo(o) {
+    mode.from = [o.at[0], o.at[2]];
+    mode.disc = launch('disc', ...o.at, o.yaw, o.pitch, o.power, disc(), { bank: o.bank, hand: o.hand, wind: o.wind });
+    if (mode.field) mode.disc.last = FLIES;
+    discMesh.visible = trail.visible = true;
+    tint(discMesh, mode.warp ? WARP : disc().color);
+    trail.material.color.setHex(mode.warp ? WARP : 0xffffff);
+    setLine(trail, [o.at]);
+    path.visible = false;
+    sound.whoosh();
+  }
+  // Teleport down the scout's line, with nothing to draw or aim.
+  function commitLine(o) {
+    startField(true);
+    mode.throws = 1; mode.yaw = o.yaw; me.rotation.y = o.yaw;
+    letGo(o);
+  }
+  // The disc has stopped: you are there, on foot, looking the way it flew. Off the map, or past the bike's leash, it comes back to your hand.
+  function warpTo(d) {
+    const yaw = mode.yaw, to = d.done === 'gone' ? null : landAt(world, d.x, d.z), far = Math.hypot(d.x - mode.from[0], d.z - mode.from[1]);
+    const tied = to && Math.hypot(to.x - bike.x, to.z - bike.z) > leash();
+    if (to && !tied) me.position.set(to.x, ground(to.x, to.z), to.z);
+    me.rotation.y = yaw;
+    hideDisc();
+    getOn();                                         // walking, from where that is
+    footCam = yaw;
+    if (!to || tied) { toast(tied ? 'Too far from the bike (Settings › Bike comes to you lets you roam). The disc comes back.' : d.done === 'gone' ? 'Off the map: the disc comes back to your hand.' : 'No room to stand there: the disc comes back.', 3.5); return; }
+    footPitch = Math.max(-0.25, Math.min(0.25, footPitch));
+    scout = null;
+    sound.warp?.();
+    if (d.done === 'water') sound.splash();
+    warpRing.position.set(to.x, ground(to.x, to.z) + 0.08, to.z);
+    warpT = 0.6;
+    if (far >= 100) toast(`${Math.round(far)} m.`, 1.5);
+  }
+  const warpRing = new THREE.Mesh(new THREE.RingGeometry(0.75, 0.95, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: WARP, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+  let warpT = 0, onPad = false;                      // onPad: a controller was used last, for the bag's words
+  warpRing.visible = false;
+  scene.add(warpRing);
+  function warpGlow(dt) {                             // a ring opening out on the ground where you arrived
+    if (warpT <= 0) return;
+    warpT -= dt;
+    const u = 1 - Math.max(0, warpT) / 0.6;
+    warpRing.visible = warpT > 0;
+    warpRing.scale.setScalar(0.5 + 2 * u);
+    warpRing.material.opacity = 0.9 * (1 - u);
   }
 
   function startRound(first) {
@@ -1428,7 +1492,8 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
       if (d.done) {
         mode.disc = null;
         const far = Math.hypot(d.x - mode.from[0], d.z - mode.from[1]);
-        if (mode.field) fieldLanded(d, far);
+        if (mode.warp) return warpTo(d);
+        if (mode.field) { if (scout) scout.far = Math.round(far); fieldLanded(d, far); }
         else if (d.done === 'water' || d.done === 'gone') {
           if (d.done === 'water') sound.splash();
           mode.throws++;
@@ -1451,14 +1516,10 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
       mode.puttThrow = putt;
       // A little scatter off the aim, more the harder you throw.
       const off = (Math.random() + Math.random() - 1) * SCATTER * pull * (putt ? 0.5 : 1) * shake(state);   // steadier after a cigarette, wilder after a beer
-      mode.disc = launch('disc', p.x, p.y + 1.25, p.z, mode.yaw + off, mode.pitch, pull * (putt ? PUTT_POWER : 1), disc(),
-        { bank, hand: mode.hand, wind: mode.wind });
+      const o = { at: [p.x, p.y + 1.25, p.z], yaw: mode.yaw + off, pitch: mode.pitch, power: pull * (putt ? PUTT_POWER : 1), bank, hand: mode.hand, wind: mode.wind };
+      letGo(o);
+      if (mode.field) { scout = { ...o, disc: gear.disc, view: [mode.yaw, footPitch], far: 0 }; }
       if (mode.friends) club.send({ show: { k: 'disc', disc: gear.disc, p: [p.x, p.y + 1.25, p.z, mode.yaw + off, mode.pitch, pull * (putt ? PUTT_POWER : 1), bank, mode.hand] } });
-      discMesh.visible = trail.visible = true;
-      tint(discMesh, disc().color);
-      setLine(trail, [[p.x, p.y + 1.25, p.z]]);
-      path.visible = false;
-      sound.whoosh();
     }
     // The flight line for the current aim, worked out again when the aim changes (at most ten times a second).
     if (!mode.disc && mode.wait <= 0) {
@@ -1490,6 +1551,10 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     if (view) {
       const from = [p.x - fx * 0.3, p.y + 1.6, p.z - fz * 0.3];
       follow(...from, aimLook(from), dt);
+    } else if (mode.warp && mode.disc) {            // teleport, in either view: along behind the disc, so you are already there when it stops
+      const d = mode.disc, back = Math.min(5, 1.2 + 0.35 * Math.hypot(d.x - mode.from[0], d.z - mode.from[1]));
+      if (fp()) me.visible = false;
+      follow(d.x - fx * back, d.y + 0.4 + back * 0.35, d.z - fz * back, discMesh.position, dt * 2);
     } else if (fp()) {                             // first person: from your eyes, then watching the disc go from where you threw
       const e = eye();
       if (mode.disc) follow(e.x, e.y, e.z, discMesh.position, dt);
@@ -1501,7 +1566,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     const arrow = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'][((Math.round(-rel / (Math.PI / 4)) % 8) + 8) % 8];
     const windWords = ws < 0.5 ? 'calm' : `wind ${ws.toFixed(1)} m/s ${arrow}`, best = state.fieldBest?.[gear.disc];
     const sofar = h && mode.strokes.reduce((a, b) => a + b, 0) - HOLES.slice(mode.first, mode.first + mode.strokes.length).reduce((n, q) => n + q.par, 0);
-    panel.textContent = !h ? `Throwing in the field · ${windWords} · throw ${mode.throws + 1}${best ? ` · longest with this disc ${best} m` : ''}`
+    panel.textContent = !h && mode.warp ? `Teleport · ${disc().name} · ${windWords} · you go where it stops` : !h ? `Throwing in the field · ${windWords} · throw ${mode.throws + 1}${best ? ` · longest with this disc ${best} m` : ''}`
       : `Hole ${mode.hole + 1} of ${mode.friends ? fg.S.count : HOLES.length} · par ${h.par} · ${left.toFixed(0)} m to the basket · ${windWords}`
       + `\n${mode.next ? 'Holed' : `Throw ${mode.throws + 1}`} · round ${sofar === 0 ? 'level' : sofar > 0 ? '+' + sofar : sofar}`
       + `\n${disc().name} (${disc().kind}, ${disc().flight})${gear.discs.length > 1 ? ` · ${aim.pad ? '△' : '2'} changes` : ''}${mode.said ? ` · last: ${mode.said}` : ''}${mode.friends ? `\nYour throw · ${scores()}` : ''}`;
@@ -1582,7 +1647,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     if (mode.pull) arm.rotation.x = mode.pullPower * 1.2;            // drawn back
     else if (swing > 0) { swing -= dt; arm.rotation.x = -1.4 * (1 - swing / 0.25); } else arm.rotation.x *= 0.9;
     held.visible = !mode.disc;
-    held.material.color.setHex(disc().color);
+    held.material.color.setHex(mode.warp ? WARP : disc().color);
     return threw;
   }
 
@@ -3331,7 +3396,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
   }
   const hopRow = () => ({ label: bike.carry ? 'Put the bike down' : 'Hop off', note: 'Park the bike and walk about; the bag has the rest', go: hopDown, alt: true }), withHop = l => l.length > 2 ? [...l, hopRow()] : [l[0], hopRow(), ...l.slice(1)];   // second, or last in a long list
   function toFoot(x, z, yaw) {
-    getOff('foot', { bag: false, sel: 0, wait: 0.2, wasY: 0, wasX: 0, wasJump: true, wasUse: true, wasR2: true, wasR3: true, wasMouse: true });
+    getOff('foot', { bag: false, sel: 0, wait: 0.2, wasY: 0, wasX: 0, wasJump: true, wasUse: true, wasR2: true, wasR3: true, wasMouse: true, wasPut: true });
     stand(x, z, yaw);
     if (Math.hypot(walker.x - x, walker.z - z) > 0.3 || Math.abs(walker.y - me.position.y) > 2) walker = createWalker(x, me.position.y, z);
     else me.position.y = walker.y;                 // still where you stood (up on a rock, say)
@@ -3376,7 +3441,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
   const handName = () => HAND[gear.hand]?.();
   function useHand() {
     const p = me.position;
-    if (gear.hand === 'disc') { startField(true); }
+    if (gear.hand === 'disc') { const line = warpOn() && scouted(); if (line) commitLine(line); else startField(true); }
     else if (gear.hand === 'sling') raiseSling();
     else if (gear.hand === 'rifle' && myRifle()) takeAim('steel');
     else if (gear.hand === 'shotgun' && myShotgun()) takeAim('clays');
@@ -3691,7 +3756,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
   // What can be held, in order: empty hands, then each kind of thing you own (the disc and slingshot or gun last picked).
   function hotbar() {
     const out = [{ id: '', icon: '✋', name: 'Hands free' }];
-    if (gear.discs.length) out.push({ id: 'disc', icon: '🥏', name: disc().name, set: () => { gear.hand = 'disc'; } });
+    if (gear.discs.length) out.push({ id: 'disc', icon: warpOn() ? '🌀' : '🥏', name: warpOn() ? `Teleport: ${disc().name}` : disc().name, short: warpOn() ? 'Teleport' : undefined, set: () => { gear.hand = 'disc'; } });
     if (owned().length) out.push({ id: 'sling', icon: slingIcon(sling()), name: sling().name, set: () => { gear.hand = 'sling'; } });
     if (myRifle()) out.push({ id: 'rifle', icon: '🎯', name: myRifle().name });
     if (myShotgun()) out.push({ id: 'shotgun', icon: '🟠', name: myShotgun().name });
@@ -3715,7 +3780,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     const now = list.findIndex(h => h.id === (gear.hand ?? ''));
     const html = list.map((h, i) => `<div data-h="${h.id}" style="width:46px;height:46px;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;`
       + `background:${i === now ? '#4a3f12' : '#2b2b30'};border:2px solid ${i === now ? '#facc15' : '#45454c'}"><div style="font-size:22px;line-height:1">${h.icon}</div>`
-      + `<div style="font-size:9px;opacity:.85;margin-top:2px">${i < 9 ? '' : ''}${h.name.split(' ')[0].slice(0, 7)}</div></div>`).join('')
+      + `<div style="font-size:9px;opacity:.85;margin-top:2px">${i < 9 ? '' : ''}${h.short ?? h.name.split(' ')[0].slice(0, 7)}</div></div>`).join('')
       + (now >= 0 ? `<div style="align-self:center;padding:0 8px;max-width:160px;font-size:12px;opacity:.9">${list[now].name}</div>` : '');
     if (html !== hotHtml) { hotEl.innerHTML = hotHtml = html; }
   }
@@ -3989,13 +4054,17 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
       const aSay = offered ? `Take it · ${offered.o.label}` : chat && !(tree && tree !== hang?.a) ? `Talk to ${chat.name}` : tree && tree !== hang?.a ? 'Tie a strap round this tree' : pal?.place ? bid(pal.say) : store ? `Go into ${SHOP.name}` : post ? 'Mail your finds home'
         : rope ? 'Take the rope' : near ? 'Get on the bike' : pal ? `Hang out with ${pal.name}` : shed === 'work' ? 'Work on your bikes' : shed === 'couch' ? 'Sit by the fire' : tub ? 'Get in for a soak' : seatBy ? 'Sit down and look' : '';
       const reach = gear.hand === 'axe' ? treeInReach(p.x, p.z, 1.6) : null;
-      const useSay = gear.hand === 'axe' ? (reach ? (fellable(reach) ? 'Fell this tree' : '') : '') : gear.hand === 'disc' ? `Throw the ${disc().name}` : gear.hand === 'sling' ? `Raise the ${sling().name}` : gear.hand === 'rifle' && myRifle() ? `Shoot steel with the ${myRifle().name}` : gear.hand === 'shotgun' && myShotgun() ? `Shoot clays with the ${myShotgun().name}` : gear.hand === 'kendama' ? 'Play kendama'
+      const useSay = gear.hand === 'axe' ? (reach ? (fellable(reach) ? 'Fell this tree' : '') : '') : gear.hand === 'disc' ? (!warpOn() ? `Throw the ${disc().name}` : scouted() ? `Teleport down that line, ${scouted().far} m` : 'Throw it and go there') : gear.hand === 'sling' ? `Raise the ${sling().name}` : gear.hand === 'rifle' && myRifle() ? `Shoot steel with the ${myRifle().name}` : gear.hand === 'shotgun' && myShotgun() ? `Shoot clays with the ${myShotgun().name}` : gear.hand === 'kendama' ? 'Play kendama'
         : gear.hand === 'camera' ? 'Take a picture' : gear.hand === 'glass' ? 'Look through the binoculars' : gear.hand === 'rod' ? (fishing.offer(p.x, p.z) ? 'Cast from here' : '') : '';
       const k = s => `<b style="color:#facc15">${s}</b>`;
-      chip([aSay && `${k(X)} ${aSay}`, useSay && `${k(USE)} ${useSay}`, byFire(2.5) && `${k(aim.pad ? 'R3' : 'C')} Sit by the fire`].filter(Boolean).join(' &nbsp;·&nbsp; '), fp());
+      const swap = gear.hand === 'disc' && hasTeleport() ? `${k(CAN)} Teleport ${warpOn() ? 'off' : 'on'}` : '';
+      chip([aSay && `${k(X)} ${aSay}`, useSay && `${k(USE)} ${useSay}`, swap, byFire(2.5) && `${k(aim.pad ? 'R3' : 'C')} Sit by the fire`].filter(Boolean).join(' &nbsp;·&nbsp; '), fp());
     }
+    const discs = gear.hand === 'disc' && hasTeleport(), swap = putDown && discs;   // R1 or X is the disc's switch while one is in hand,
+    if (swap) warpSwitch();                          // at once, even in the moment after a throw
     if ((mode.wait -= dt) > 0) { wasA = aim.a; wasB = aim.b; wasAct = aim.act; wasBag = bagKey; return; }
-    if (inWater && (act || sitPress || use || putDown || (bagKey && !wasBag))) toast('Swim ashore first.', 1.5);   // both hands are swimming
+    if (swap) { /* that was the press */ }
+    else if (inWater && !(use && discs && warpOn()) && (act || sitPress || use || putDown || (bagKey && !wasBag))) toast('Swim ashore first.', 1.5);   // both hands are swimming
     else if (sitPress) sitHere();
     else if (act) {
       if (versus?.hub && !offered && !chat && (pal || store || post || rope || shed || tub || seatBy)) dropHang();   // on to something else here
@@ -4366,6 +4435,8 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
       (() => { const f = fishing.offer(me.position.x, me.position.z); return f && { icon: '🎣', name: 'Fishing', note: `${f.where}: ${f.note}`, go: () => startFishing(f.spot) }; })(),
       !mode.seat && { icon: '☕', name: 'Coffee', note: !state.stove ? 'No stove: the workshops sell them' : state.beans > 0 ? `${state.beans} pot${state.beans > 1 ? 's' : ''} of beans` : 'Out of beans', go: state.stove && state.beans > 0 && startBrew },
       ...kindTiles(),
+      hasTeleport() && gear.discs.length && { icon: '🌀', name: 'Teleport disc', note: `Throw your ${disc().name} and you are where it stops. ${onPad ? 'R1' : fingers() ? 'Can' : 'X'} switches it on and off with a disc in hand. A normal throw first is a scout: teleport then goes down the same line`,
+        hand: () => { gear.hand = 'disc'; gear.warp = true; }, on: gear.hand === 'disc' && warpOn(), go: () => warpSwitch(true) },
       ...gear.discs.map(id => ({ icon: '🥏', name: DISCS[id].name, note: `${DISCS[id].kind}${far(id) ? ` · longest ${far(id)} m` : ''}`, hand: () => { gear.hand = 'disc'; gear.disc = id; }, on: gear.hand === 'disc' && gear.disc === id, go: () => { gear.disc = id; startField(); } })),
       ...owned().map(id => ({ icon: slingIcon(SLINGS[id]), name: SLINGS[id].name, note: state.empties ? `set up your ${state.empties} empt${state.empties > 1 ? 'ies' : 'y'}` : 'set up some cans', hand: () => { gear.hand = 'sling'; gear.sling = id; }, on: gear.hand === 'sling' && slingId() === id, go: () => { gear.sling = id; startCans(); } })),
       ...longGuns(state, RIFLES).map(id => { const pick = () => { gear.hand = 'rifle'; locker(state).rifle = id; }; return { icon: '🎯', name: RIFLES[id].name, note: 'Steel plates out in front of you, near and far, and any cans you put down', hand: pick, on: gear.hand === 'rifle' && myRifle() === RIFLES[id], go: () => { pick(); takeAim('steel'); } }; }),
@@ -5126,6 +5197,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     },
     // Every frame while off the bike, with the aim: { x, y: -1..1, held: throw button }.
     frame(dt, aim) {
+      warpGlow(dt); onPad = !!aim.pad;
       if (!mode) return false;
       let words = mode.room ? '' : mode.kind === 'fish' ? fishing.help(aim.pad) : mode.kind === 'club' ? gunClub.help(aim.pad, fingers()) : mode.kind === 'paint' ? paint.help(aim.pad, fingers()) : mode.kind === 'shoot' ? shootHelp(aim.pad, sling().type, owned().length > 1, fingers()) : (CONTROLS[mode.kind === 'foot' && mode.seat ? 'sit' : mode.kind]?.[aim.pad ? 1 : fingers() ? 2 : 0] ?? CONTROLS[mode.kind]?.[0] ?? '').replace('packs up camp', mode.home ? 'gets up' : 'packs up camp');
       if (SIDE_GAMES.includes(mode.kind) && HANDS.some(have))

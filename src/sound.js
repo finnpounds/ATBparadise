@@ -789,6 +789,7 @@ export function createSound() {
     axe() { blip({ type: 'triangle', freq: rnd(520, 620), to: 300, len: 0.07, vol: 0.22 }); blip({ type: 'sine', freq: 130, to: 75, len: 0.12, vol: 0.26 }); blip({ noise: true, freq: 1400, len: 0.08, vol: 0.1 }); },   // an axe biting into a trunk: a woody tock and the thud
     timber() { for (let i = 0; i < 7; i++) blip({ noise: true, at: i * 0.11, freq: rnd(500, 1100), len: 0.18, vol: 0.05 + i * 0.012 }); blip({ type: 'sine', at: 0.95, freq: 90, to: 40, len: 0.5, vol: 0.4 }); blip({ noise: true, at: 0.95, freq: 300, len: 0.6, vol: 0.22 }); },   // a tree going over: cracking, then the crash
     stone() { blip({ type: 'triangle', freq: rnd(700, 900), to: 500, len: 0.06, vol: 0.16 }); blip({ type: 'sine', at: 0.02, freq: 160, to: 90, len: 0.1, vol: 0.2 }); },   // a flat stone set down on another
+    warp() { [392, 587, 880, 1175].forEach((f, k) => blip({ type: 'sine', at: k * 0.035, freq: f, to: f * 1.5, len: 0.28, vol: 0.09, wet: 0.35 })); blip({ noise: true, freq: 1800, len: 0.3, vol: 0.05 }); },   // the teleport disc: you are there
     whoosh() { blip({ noise: true, freq: 700, len: 0.25, vol: 0.12 }); },
     chains() { for (let i = 0; i < 9; i++) blip({ at: i * 0.03 + Math.random() * 0.02, freq: rnd(2600, 4200), to: 1800, len: 0.09, vol: 0.06 }); },
     gong(at = 0) { blip({ type: 'sine', at, freq: rnd(560, 620), to: 520, len: 0.7, vol: 0.2 }); blip({ type: 'triangle', at, freq: rnd(1500, 1700), to: 1400, len: 0.3, vol: 0.07 }); },   // a stone ringing a steel plate

@@ -122,6 +122,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/locals.js` | Locals and the passport, no rendering: where each local, board and hidden thing goes (worked out on first asking, on the finished ground, no dice), what a lead's `at` names (`place`), talking, leads done (`tick`), the stamps (`state.passport`). |
 | `src/localMesh.js` | How the locals' things look: twelve hidden curios and the board a collection hangs on, with the real parts. |
 | `src/footwork.js` | Moving on foot: the walk, jog, run and jump (`stepWalker`, on `world.standOn` and `world.walkBlocked`), how legs and arms go at each speed (`gait`), where the camera behind you fits (`behind`). No rendering; activities.js draws it, check.mjs walks it on every map. |
+| `src/teleport.js` | The teleport disc with no drawing: whether you have it (`hasTeleport`, always for now), where there is room to stand by where a disc stopped (`landAt`), whether you are still on the scout's line (`onLine`). activities.js runs it. |
 | `src/views.js` | Which view you see from, on the bike (`rideFirst`) and off it (`footFirst`): two settings. |
 | `src/people.js` | People by the trails, placed beside sprint gates: buyers who want a kind of bike from the build book, Mo the racer, Pete and his lost saddlebag. No rendering. |
 | `src/garage.js` | Your garage: whole bikes kept with their parts, swapped out, sold to the people who want them, and the photo wall. No rendering. |
@@ -2308,6 +2309,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   fingers (`using`), and its entries can be clicked or tapped. Write its buttons with PlayStation names. Keys work the whole screen (`key` in workshop.js, sent from main.js):
   arrows or W A S D, Enter, Q E tabs, Z C headings, T, L, P, O, U, Esc. Resting on a part shows what it would do to the numbers, in green and red (`preview`). Cross
   tries a complete bike on before it can buy one. Tiles, headings and rows keep their old class names (`li.tile`, `li.head`, `item()`). Seen headless with a fake pad, keys, mouse and touch; not felt by Finn.
+- Teleport disc (Finn, 2026-12-22: "works like the ender pearl ... in explore mode you should just always have one in your bag"; "throw a normal disk first ... and then commit to the same line
+  with the teleport disk"; "have a button to switch on teleport mode for disks for traversal"; `src/teleport.js`). It is a mode of the discs you have, not another disc: on foot with one in hand, R1, X or
+  Can switches it (`gear.warp`; a can is put down with anything else in hand), and the bag has a tile. Off, a throw is the scout and its line is kept (`scout` in activities.js, scatter and wind too). On, thrown from within 2.5 m
+  of there and looking the same way, one press sends it down that very line; from anywhere else you aim and draw as usual. The camera goes along behind the disc and you are walking where it stops, or the nearest clear
+  spot (`landAt`); in deep water you swim, and may throw again from there. Off the map, or past the leash of "Walk back to it", the disc comes back and you stay. The bike is called as ever (◯, B). A disc thrown on foot flies up to
+  40 s (`FLIES`), so one off a summit gets down. No caps, and no longest-throw record. In story mode it is to be found or bought: `hasTeleport` is the place for that. check.mjs throws it on every map. Seen headless with keys and a fake pad; not felt by Finn.
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
   report numbers, and say what you could not feel or hear.
 
