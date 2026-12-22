@@ -4059,7 +4059,8 @@ function readPad() {
   // Settings: swapped brake levers (front on the right, as bikes are set up outside North America), and easy pedalling:
   // Cross tapped twice within 0.3 s keeps the pedals turning until a brake is touched at all (or a walk), or Cross is
   // pressed once more (Finn, 2026-12-21: "pressing X again cancels it"): held, that press pedals as Cross always does, and
-  // let go, the legs stop.
+  // let go, the legs stop. Landing a 180 ends it too (Finn, 2026-12-22): the legs do nothing rolling backwards, and must not
+  // start again by themselves, driving the bike back the way it came, once it stops or swings round.
   const swap = state.settings.swapBrakes, front = B(swap ? 7 : 6), rear = B(swap ? 6 : 7), cross = B(0) > 0.5;
   if (cross && !crossWas) {
     const t = performance.now();
@@ -4069,7 +4070,7 @@ function readPad() {
   }
   crossWas = cross;
   if (!cross || activities.busy()) crossKept = cross;       // still held from a job's last stroke or a card: not the pedals till it is let go
-  if (cruise && (state.settings.easyPedal === false || front > 0.04 || rear > 0.04 || walk || busy || settings.isOpen())) cruise = false;
+  if (cruise && (bike.fakie || state.settings.easyPedal === false || front > 0.04 || rear > 0.04 || walk || busy || settings.isOpen())) cruise = false;
   // Legs on the right stick (a setting, off by default): while the bike is rolling or in the air, the stick down is the legs
   // pushed (Square held), let up is the legs sucked up (Square let go), and flicked from down to up within 0.22 s it is a hop
   // (Circle pressed, and held for as long as the stick stays up). Left and right still swing the camera; its tilt waits
