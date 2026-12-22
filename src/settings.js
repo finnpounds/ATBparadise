@@ -7,7 +7,7 @@ import * as cloud from './cloud.js';
 import { MAPS, OPEN, MAP_ID, chooseMap, SAVE_TAG } from './maps.js';
 import { setUnlimited } from './unlimited.js';
 import { sunTimes, hhmm } from './climate.js';
-import { MONTHS, DAY_MINUTES, MONTH_DAYS, monthDaysName } from './seasons.js';
+import { MONTHS, DAY_MINUTES, MONTH_DAYS, dayMinutes, monthDays, monthDaysName } from './seasons.js';
 import { pages as passport, total as stampTotal, actsHere, LOCAL_ACTS } from './locals.js';
 import { INK, START_ISLE } from './localbook.js';
 import { rideFirst, footFirst } from './views.js';
@@ -130,17 +130,17 @@ export function createSettings({ bike, sound, actions, triggers }) {
     <label>Volume <input type="range" min="0" max="1" step="0.05" data-opt="volume"></label>
     <h3>Time and seasons</h3>
     <label><input type="checkbox" data-opt="daynight"> Day and night
-      <small>The sun goes down and comes up again: a day takes 24 minutes. After dark you ride by moonlight and your bike light (Parts › Cockpit › Light).</small></label>
+      <small>The sun goes down and comes up again: a day takes 30 minutes, the nights the quickest part of it. After dark you ride by moonlight and your bike light (Parts › Cockpit › Light).</small></label>
     <label>Time of day <input type="range" min="0" max="23.5" step="0.5" data-opt="clock"> <b class="clockNow"></b>
       <small>Sets the clock and turns Day and night on. Left and right on the controller move it half an hour.</small></label>
     <label>Day length <input type="range" min="0" max="${DAY_MINUTES.length - 1}" step="1" data-opt="dayMinutes"> <b class="dayNow"></b>
-      <small>Real minutes for a day and night, when Day and night is on. The year goes by days too, so this speeds it up or slows it down.</small></label>
+      <small>Real minutes for a day and night, when Day and night is on: most of it daylight, a sixth of it dark. The year goes by days too, so this speeds it up or slows it down.</small></label>
     <label>Seasons <select data-opt="seasons">${Object.entries(SEASONS).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
       <small>The year turns as you ride (as fast as the Month length below): snow and frozen ponds in winter, mud in April, green summers, autumn leaves. Each island has its own climate: deep snow in the Driftless, hardly any on Strade Bianche, summer all year on Volcano Isle.</small></label>
     <label>Month <select data-opt="month">${MONTHS.map((m, i) => `<option value="${i}">${m}</option>`).join('')}</select>
       <small>Jump to a month (mid-month). If the season is held, the year starts turning again from there.</small></label>
     <label>Month length <input type="range" min="0" max="${MONTH_DAYS.length - 1}" step="1" data-opt="monthDays"> <b class="monthNow"></b>
-      <small>Days to a month. At its shortest every day is a new season, and they still blend into each other.</small></label>
+      <small>Days to a month. The month turns over at night, so you wake up to it. At its shortest every day is a new season.</small></label>
     <h3>Parts and inventory</h3>
     <label><input type="checkbox" data-opt="free"> Free build
       <small>Every part unlocked and as new, to try builds out. Off again, the bike keeps only parts you own.</small></label>
@@ -235,11 +235,11 @@ export function createSettings({ bike, sound, actions, triggers }) {
     opt('month').value = String(Math.floor((((state.year ?? 7.5) % 12) + 12) % 12));
     opt('clock').value = state.clock ?? 9;
     const m = Math.round((state.clock ?? 9) * 60) % 1440;
-    const dm = state.settings.dayMinutes ?? 24, md = state.settings.monthDays ?? 2;
+    const dm = dayMinutes(state.settings), md = monthDays(state.settings);
     opt('dayMinutes').value = Math.max(0, DAY_MINUTES.indexOf(dm));
     opt('monthDays').value = Math.max(0, MONTH_DAYS.indexOf(md));
     el.querySelector('.dayNow').textContent = `${dm} min`;
-    el.querySelector('.monthNow').textContent = `${monthDaysName(md)} (a month is ${Math.round(dm * md)} min)`;
+    el.querySelector('.monthNow').textContent = `${monthDaysName(md)} (a year is ${+(dm * md / 5).toFixed(1)} hours)`;
     el.querySelector('.clockNow').textContent = state.settings.daynight ? `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')} (on ${MAPS[MAP_ID].name} the sun is up ${hhmm(sunTimes(state.year).rise)} to ${hhmm(sunTimes(state.year).set)})` : 'off (always just after noon)';
     for (const r of [...all.pause, ...all.full, ...all.passport]) (r.closest('label') || r).classList.toggle('focus', r === rows[focus]);
   };
@@ -248,7 +248,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
     if (name === 'leverFeel') { state.settings.leverFeel = value; save(); if (value) triggers?.start().then(ok => ok || triggers.ask()).then(show); else triggers?.off(); return show(); }
     if (name === 'auto') bike.auto = value;
     else if (name === 'unlimited') setUnlimited(state, value);
-    else if (name === 'month') { state.year = Number(value) + 0.5; if (state.settings.seasons && state.settings.seasons !== 'turn') state.settings.seasons = 'turn'; }
+    else if (name === 'month') { state.year = Number(value) + 0.5; state.yearTo = null; if (state.settings.seasons && state.settings.seasons !== 'turn') state.settings.seasons = 'turn'; }
     else if (name === 'dayMinutes') state.settings.dayMinutes = DAY_MINUTES[Math.max(0, Math.min(DAY_MINUTES.length - 1, value))];
     else if (name === 'monthDays') state.settings.monthDays = MONTH_DAYS[Math.max(0, Math.min(MONTH_DAYS.length - 1, value))];
     else if (name === 'clock') { state.clock = ((Number(value) % 24) + 24) % 24; state.settings.daynight = true; }

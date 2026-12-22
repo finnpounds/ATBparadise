@@ -11,12 +11,12 @@ import { MAP_ID } from './maps.js';
 
 const NEW_ENGLAND = { name: 'New England', lat: 42.4, aurora: [8.4, 9, 11.6, 12] };
 export const CLIMATES = {
-  // Wisconsin's coulees: colder and snowier, winter from late November to the end of March, the maples over by early November.
+  // Wisconsin's coulees: colder and snowier, three winter months where New England has two, the maples over by early November.
   driftless: { name: 'the upper Midwest', lat: 43.6, aurora: [7.6, 8.4, 11.8, 12],
     water: [2, 7, 14, 20, 24, 23, 18, 11, 5, 1, 1, 1],
     keys: [
-      { t: 0,    snow: 0.95, frozen: 1, mud: 0.05, leaves: 0,   turn: 0, fresh: 1, fall: 0,    showers: 1 },
-      { t: 0.9,  snow: 0.45, frozen: 0, mud: 0.6,  leaves: 0,   turn: 0, fresh: 1, fall: 0,    showers: 1.1 },
+      { t: 0,    snow: 0.6,  frozen: 1, mud: 0.1,  leaves: 0,   turn: 0, fresh: 1, fall: 0,    showers: 1 },
+      { t: 0.45, snow: 0.2,  frozen: 0, mud: 0.45, leaves: 0,   turn: 0, fresh: 1, fall: 0,    showers: 1.1 },
       { t: 1.4,  snow: 0,    frozen: 0, mud: 0.9,  leaves: 0,   turn: 0, fresh: 1, fall: 0,    showers: 1.3 },
       { t: 2.3,  snow: 0,    frozen: 0, mud: 0.3,  leaves: 0.8, turn: 0, fresh: 1, fall: 0.05, showers: 1.3 },
       { t: 3.2,  snow: 0,    frozen: 0, mud: 0.05, leaves: 1,   turn: 0, fresh: 0, fall: 0.05, showers: 1.2 },
@@ -27,7 +27,8 @@ export const CLIMATES = {
       { t: 8.6,  snow: 0.35, frozen: 0, mud: 0.05, leaves: 0,   turn: 1, fresh: 0, fall: 0.1,  showers: 1 },
       { t: 9.1,  snow: 0.9,  frozen: 1, mud: 0,    leaves: 0,   turn: 1, fresh: 0, fall: 0,    showers: 1.2 },
       { t: 9.6,  snow: 1,    frozen: 1, mud: 0,    leaves: 0,   turn: 1, fresh: 0, fall: 0,    showers: 1.2 },
-      { t: 12,   snow: 0.95, frozen: 1, mud: 0.05, leaves: 0,   turn: 0, fresh: 1, fall: 0,    showers: 1 },
+      { t: 11.2, snow: 0.95, frozen: 1, mud: 0,    leaves: 0,   turn: 1, fresh: 0, fall: 0,    showers: 1.1 },
+      { t: 12,   snow: 0.6,  frozen: 1, mud: 0.1,  leaves: 0,   turn: 0, fresh: 1, fall: 0,    showers: 1 },
     ] },
   // The Hebrides: wet, windy and mild for how far north it is. Snow comes and goes in patches, the lochans never bear, the ground
   // is soft all winter, the birches are out late.
@@ -35,7 +36,7 @@ export const CLIMATES = {
     odds: { clear: 0.12, fair: 0.36, high: 0.12, grey: 0.28, fog: 0.12 },
     water: [5, 7, 10, 13, 15, 15, 13, 10, 7, 5, 4, 4],
     keys: [
-      { t: 0,    snow: 0.3,  frozen: 0, mud: 0.45, leaves: 0,   turn: 0, fresh: 1, fall: 0,   showers: 1.4 },
+      { t: 0,    snow: 0.15, frozen: 0, mud: 0.45, leaves: 0,   turn: 0, fresh: 1, fall: 0,   showers: 1.4 },
       { t: 0.8,  snow: 0,    frozen: 0, mud: 0.45, leaves: 0,   turn: 0, fresh: 1, fall: 0,   showers: 1.2 },
       { t: 1.6,  snow: 0,    frozen: 0, mud: 0.3,  leaves: 0.1, turn: 0, fresh: 1, fall: 0,   showers: 1 },
       { t: 2.6,  snow: 0,    frozen: 0, mud: 0.15, leaves: 0.8, turn: 0, fresh: 1, fall: 0,   showers: 0.9 },
@@ -46,11 +47,11 @@ export const CLIMATES = {
       { t: 8.2,  snow: 0,    frozen: 0, mud: 0.4,  leaves: 0,   turn: 1, fresh: 0, fall: 0.3, showers: 1.5 },
       { t: 9.4,  snow: 0.2,  frozen: 0, mud: 0.45, leaves: 0,   turn: 1, fresh: 0, fall: 0,   showers: 1.5 },
       { t: 10.3, snow: 0.45, frozen: 0, mud: 0.35, leaves: 0,   turn: 1, fresh: 0, fall: 0,   showers: 1.5 },
-      { t: 11.4, snow: 0.45, frozen: 0, mud: 0.35, leaves: 0,   turn: 1, fresh: 0, fall: 0,   showers: 1.4 },
-      { t: 12,   snow: 0.3,  frozen: 0, mud: 0.45, leaves: 0,   turn: 0, fresh: 1, fall: 0,   showers: 1.4 },
+      { t: 11.4, snow: 0.35, frozen: 0, mud: 0.35, leaves: 0,   turn: 1, fresh: 0, fall: 0,   showers: 1.4 },
+      { t: 12,   snow: 0.15, frozen: 0, mud: 0.45, leaves: 0,   turn: 0, fresh: 1, fall: 0,   showers: 1.4 },
     ] },
   // California's North Coast: wet winters, dry foggy summers, no snow; the alders and maples yellow late and stand bare a while.
-  redwood: { name: 'the North Coast', lat: 40.4, aurora: null, bloom: -0.7, turning: 'The alders and big-leaf maples are starting to yellow.',
+  redwood: { name: 'the North Coast', lat: 40.4, aurora: null, bloom: -0.9, turning: 'The alders and big-leaf maples are starting to yellow.',
     odds: { clear: 0.1, fair: 0.22, high: 0.13, grey: 0.2, fog: 0.35 },
     water: [11, 12, 14, 16, 18, 18, 17, 15, 12, 10, 9, 10],
     keys: [

@@ -72,6 +72,7 @@ import { resolve } from './catalogue.js';
 import { createSky, LIGHT } from './sky.js';
 import { createFarLand, bigWater, FAR as HORIZON, CULL } from './farland.js';
 import { seasonAt, dateName, news, HOLD, dayMinutes, monthMinutes } from './seasons.js';
+import { hoursIn, minutesTo, turnYear, monthSays } from './clock.js';
 import { CLIMATE, auroraAt, sunAt, sunTimes, sunHour, lightAt as skyLight, hhmm } from './climate.js';
 import { keptAt, snowAt, stepFresh, createCrews, careWord, setLying, MACHINES, WORDS as CARE } from './plows.js';
 import { buildMachine } from './crewMesh.js';
@@ -221,7 +222,7 @@ scene.add(sun, sun.target);
 renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.toneMappingExposure = 1.15;
 
-// Day and night (a setting, off unless chosen). A day takes 24 minutes, an hour a minute, and runs only
+// Day and night (a setting, on unless turned off). A day takes 30 minutes (clock.js says how they go by), and runs only
 // while you ride or play. The sun climbs and sets across the sky; after dusk the moon gives a faint blue
 // light, the stars come out and the bike's light (the Light slot) lights the trail. With it off it is
 // always just after noon, as it always was. ?night starts at ten at night with it on (for testing).
@@ -282,12 +283,15 @@ function tideNow(dt) {
   if (k < 0.45 && tideWas >= 0.45) toast('The tide is coming in: the sandbars are going under. The bridges and the canoes stay.', 5);
   tideWas = k;
 }
+let partyNow = false;                  // a party at the bar (hubFrame)
+const atParty = () => partyNow && Math.hypot(world.BAR.yard[0] - bike.x, world.BAR.yard[1] - bike.z) < 200;
 let townLights = null;                 // a town's windows and street lamps (townMesh.js), set where the buildings are drawn
 function skyNow(dt, going) {
   awardsNow(dt);
   firesNow();
-  if (state.settings.daynight) {
-    const c = state.clock + dt * 24 / (dayMinutes(state.settings) * 60);   // a day of the settings' length
+  if (state.settings.daynight && !activities.asleep()) {
+    // A day of the settings' length, slow while the sun is low and quick in the small hours (clock.js); a party you're at goes on longer.
+    const c = state.clock + hoursIn(dt, state.clock, state.year, state.settings, { party: atParty() });
     state.clock = clockOn(state, MAP_ID, c);     // a new rider's first morning waits until they have a light (isles.js)
   }
   if (world.TIDE) tideNow(dt);
@@ -438,7 +442,7 @@ function skyNow(dt, going) {
   if (night < 0.2) darkSaid = false;
 }
 
-// Seasons (seasons.js): the time of year turns while you ride or play, a month every 24 minutes, unless the
+// Seasons (seasons.js): the time of year turns while you ride or play, a month a day, at night (clock.js), unless the
 // settings hold it at one season. year is what the calendar says now; look is the same rounded to a quarter
 // of a month, and the land (ground colours, snow, trees) is redrawn only when that changes, a tile a frame.
 // ?season=winter (or spring, summer, autumn) or ?month=10.5 (months from 1 March) hold it there, for testing.
@@ -453,14 +457,20 @@ let farLand = null;   // the whole island seen from afar (farland.js), once the 
 const waterSheets = [], seasonals = [];   // the ponds' surfaces; things to redraw when the look changes (fn(look))
 setLying(look.snow > 0.3);
 world.setFrozen(look.frozen);   // with the look, so the ponds freeze as the ground is redrawn at the ice's level
+let monthFrom = null, monthNews = null;   // the time of year tonight's change began from; what the morning has to say of it
 function seasonNow(dt) {
   const held = heldYear();
-  state.year = held ?? (state.year + dt / (monthMinutes(state.settings) * 60)) % 12;
+  if (state.settings.daynight) {
+    const from = monthFrom ?? state.year, turned = turnYear(state);   // every frame, so it knows the hour last seen
+    if (held != null) { state.year = held; state.yearTo = monthFrom = null; }
+    else if (turned) { monthNews = monthSays(from, state.year); monthFrom = null; }
+    else monthFrom = state.yearTo == null ? null : from;
+  } else state.year = held ?? (state.year + dt / (monthMinutes(state.settings) * 60)) % 12;
   year = seasonAt(state.year, CLIMATE);
   const key = Math.round(state.year * 4) / 4;
   if (key !== lookKey) {
     const said = news(look, seasonAt(key, CLIMATE), CLIMATE);
-    if (said) toast(said, 8);
+    if (said && !(state.settings.daynight && (state.yearTo != null || monthNews))) toast(said, 8);
     lookKey = key; look = seasonAt(key, CLIMATE);
     world.setFrozen(look.frozen); setLying(look.snow > 0.3);
     for (const w of waterSheets) w.visible = !look.frozen;
@@ -2383,15 +2393,18 @@ const riderMeshes = riders.riders.map(() => null);
 // Hangouts (hangouts.js): the crowd go hub to hub, the bar's yard, fires, campsites and porches; some nights a party at the bar.
 const hangouts = createHangouts(riders), hubLooks = createHubLooks({ scene, world, HUBS, WOODS, ground: (x, z) => world.height(x, z) });
 const motelLooks = createMotelLooks({ scene, MOTELS, ground: (x, z) => world.height(x, z) });
-let partyNow = false, hourWas = null;
+let hourWas = null;
 function hubFrame(dt, now) {
   if (rideWith && (activities.onFoot() || !activities.busy())) { const w = rideWith; rideWith = null; rideOut(w); }
   const { h, day } = daylight();
-  if (hourWas != null && hourWas < PARTY.roll && h >= PARTY.roll) state.partyTonight = Math.random() < PARTY.odds;   // tonight's roll
+  if (hourWas != null && hourWas < PARTY.roll && h >= PARTY.roll) {   // tonight's roll, said in the afternoon: the evening goes by quickly
+    state.partyTonight = Math.random() < PARTY.odds;
+    if (state.partyTonight && world.BAR && state.settings.daynight) toast(`There's a party at ${world.BAR.name} tonight, from ${PARTY.from}:00.`, 6);
+  }
   hourWas = h;
   const was = partyNow;
   partyNow = partyOn(h, state.partyTonight, state.settings.daynight);
-  if (partyNow && !was && world.BAR) toast(`There's a party at ${world.BAR.name} tonight.`, 6);
+  if (partyNow && !was && world.BAR) toast(`The party at ${world.BAR.name} has started.`, 6);
   hangouts.step(dt, h, partyNow, bike);
   motelLooks.frame(1 - day);
   // The music, heard from about 140 m.
@@ -3252,7 +3265,7 @@ function barMenu() {
     } });
   }
   if (ready(state, 'sunset') && state.settings.daynight && h >= sunTimes(state.year).set - 6 && h < sunTimes(state.year).set - 0.6) {
-    const minutes = (sunTimes(state.year).set - h) * dayMinutes(state.settings) / 24, top = sunsetTop(minutes * 60 * 6);
+    const minutes = minutesTo(h, sunTimes(state.year).set, state.year, state.settings), top = sunsetTop(minutes * 60 * 6);
     if (top) {
       const who = freeCrowd([], 0).slice(0, 2);
       if (who.length) opts.push({ label: `Sunset ride with ${sayNames(who.map(r => r.name))}`, note: `Up on the top, ${top.asl} m, before the sun's down at ${hhmm(sunTimes(state.year).set)} · ${Math.round(minutes)} minutes`, go() {
@@ -3829,7 +3842,7 @@ const awardLines = dayTurnedOn ? ['Day and night are on now: the sun sets. Setti
 // The day book (daybook.js, daypage.js): today's page is gathered as you go, closed with the day, and shown in the morning.
 let pageDue = 0;
 const PAGE_CREDIT = { fells: 'Map © OpenStreetMap contributors, USGS', fellsisland: 'Map after © OpenStreetMap contributors, USGS' };
-const pageMore = more => ({ map: MAP_ID, month: dateName(state.year), bike: bikeName(state.build), who: id => ROSTER.find(r => r.id === id)?.name, ...more });
+const pageMore = more => ({ map: MAP_ID, month: dateName(state.page?.year ?? state.year), bike: bikeName(state.build), who: id => ROSTER.find(r => r.id === id)?.name, ...more });
 const dayPage = createDayPage({ here: { id: MAP_ID, map: minimap.map }, toast: (...a) => toast(...a),
   mapName: id => MAPS[id]?.name ?? id, creditOf: id => PAGE_CREDIT[id] ?? '',
   partName: (slot, id) => { const p = PARTS[slot]?.find(p => p.id === id); return p ? `${slot === 'frame' ? 'a ' : ''}${title(p)}${slot === 'frame' ? ' frame' : ''}` : 'a part'; },
@@ -3870,6 +3883,8 @@ function awardsNow(dt) {
   localsNow(dt);
   legendsNow(dt);
   if (awardLines.length && performance.now() > toastUntil) toast(awardLines.shift(), 3.5);
+  // The new month, said in the morning: once it is light, and you are up and have put the day's page down.
+  if (monthNews && performance.now() > toastUntil && !pageDue && !dayPage.isOpen() && !activities.asleep() && daylight().day > 0.5) { toast(monthNews, 8); monthNews = null; }
   markPage(state, MAP_ID, bike.x, bike.z);           // the line on today's page (daybook.js)
   if (pageDue && performance.now() > pageDue && !settings.isOpen() && !workshop.isOpen() && !bigmap.isOpen() && !photo.busy()) { pageDue = 0; dayPage.open(true); }
   if ((awardT += dt) < 0.5) return;

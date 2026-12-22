@@ -39,6 +39,7 @@ import { LURES, freshFishing, pieceAt, tempOf } from './fishing.js';
 import { CAMPSITES, SHELTERS, CHAIRS, SIT_GROUND, RAIN_CHANCE, RESTED_POWER, SITE_PAY, FIRST_NIGHT_PAY, camp, hasKit, packed, campable, firewood, siteAt, tentSpot, sleepy, nightLength, sleep as sleepNight, sleepHome, sleepRoom, HANG, hangable, STARS, shelterOf, WOOD_MAX, FIRE_WOOD, BURN, GATHER, fellStrokes, fellWood, fellable, fireable } from './camp.js';
 import { windAt, exposure } from './wind.js';
 import { nightHours, sunAt, lightAt } from './climate.js';
+import { wakeYear } from './clock.js';
 import { buildSights } from './sightMesh.js';
 import { VIEWS } from './viewpoints.js';
 import { BEERS, SMOKES, SNACKS, COFFEES, HOUSE_BEER, HOUSE_SMOKE, bottleGlass, sipsOf, lightWord, STORE as COUNTER, AISLES, JOINT_G, BOWL_G, GROW_G, pantry, addBeer, addSmoke, kinds, count, openSnack, bite as takeBite, openCoffee, sipCoffee, meals, canCook, cook, cookTime, canRoll, spliffTobacco, addWeed, strainOf, roll as rollUp, rollTime, grams } from './snacks.js';
@@ -2769,7 +2770,7 @@ export function createActivities({ dares, riderLook, scene, camera, bike, state,
   }
   // Off to bed: the view comes in and up to the sky, and the night goes by (campFrame, sleepView).
   function goToSleep() {
-    const hours = state.settings.daynight ? nightLength(state.clock, state.year) : 0;
+    const hours = state.settings.daynight ? nightLength(state.clock, wakeYear(state)) : 0;
     mode.sleep = { t: 0, from: state.clock, hours, len: state.settings.daynight ? RISE + 5 + Math.min(hours, 14) * 0.5 : 2.5, rain: state.weather.raining || Math.random() < RAIN_CHANCE, yaw: mode.yaw + Math.PI, pitch: 0.1, lookX: 0, lookY: 0 };
   }
   // The fire: flames dance, embers float up and fade, smoke drifts; the light is a glow by day and the whole world by night.
@@ -5433,6 +5434,7 @@ export function createActivities({ dares, riderLook, scene, camera, bike, state,
     // Where the worn headlamp shines from off the bike (main.js): you, drawn (on foot, or seen from behind in a game), with the
     // lamp on your head; 'eye' in first person (shooting, kendama, fishing, a break), from the camera along the look; 'off'
     // asleep; null on the bike (a start card picked from the saddle too).
+    asleep: () => !!mode?.sleep,                    // the night running by (sleepView moves the clock itself)
     lampFrom: () => (!mode && !afoot || mode?.kind === 'menu' && !mode.foot ? null : me.visible ? me : mode?.sleep ? 'off' : 'eye'),
     // Settings › Back to the bike: on it from wherever you walked to.
     backToBike() { if (mode?.kind !== 'foot') return false; getOn(); return true; },

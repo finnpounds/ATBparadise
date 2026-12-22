@@ -10,7 +10,7 @@ const STEP = 10, JUMP = 60;              // metres between points of the line; f
 const RAW = 2400, POINTS = 300;          // points kept while riding before they are thinned; points on a finished page
 const UNIT = 2;                          // metres to a step of the written line
 
-const fresh = state => ({ from: state.settings?.daynight ? state.clock : null, legs: {}, trails: {}, climb: 0, top: 0, photos: [], finds: [], rain: false });
+const fresh = state => ({ year: state.year, from: state.settings?.daynight ? state.clock : null, legs: {}, trails: {}, climb: 0, top: 0, photos: [], finds: [], rain: false });
 const pageOf = state => (state.page ??= fresh(state));
 
 // ---- Gathering ----
