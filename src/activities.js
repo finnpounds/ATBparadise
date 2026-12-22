@@ -581,8 +581,9 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     // In first person the hands are set by the view instead: low and out of the way standing, pumping at its lower corners at a
     // run, up when you jump, and what the left one holds kept in sight.
     const tool = mode?.kind === 'foot' && !o.sit && !dancing && !wet && !rope ? handTool() : null;
+    const toolS = tool === 'kendama' && !o.what ? -1 : 1;   // which hand has it: the kendama is right-handed, unless that hand has a drink or a bite
     const armAt = (s, shoulder) => {
-      const air = o.air || 0, go = o.moving * (1 - air), pump = s * Math.sin(o.step) * go, full = (s > 0 ? !!tool || o.left : !!o.what);
+      const air = o.air || 0, go = o.moving * (1 - air), pump = s * Math.sin(o.step) * go, full = (tool && s === toolS) || (s > 0 ? o.left : !!o.what);
       if (inEyes) {
         const run = Math.max(0, Math.min(1, ((o.speed || 0) - 2) / 2.4)) * go, a = (footPitch - 0.12) * 0.75, u = Math.max(run, air, full ? 1 : 0);
         const x = s * (0.27 - 0.05 * u + 0.05 * air), y = -0.52 + 0.28 * u + 0.05 * air + 0.05 * run * pump - 0.02 * Math.abs(pump), z = 0.34 + 0.09 * u + (full ? 0.03 : 0.13) * pump;
@@ -634,9 +635,10 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
       bone2(L.arm, shoulder, elbow, hand);
       L.elbow.position.copy(elbow);
       // The hand (riderMesh.js): along the forearm, its back outward; the fingers round what it holds, half shut on the move, loose at rest.
-      const fist = s > 0 ? tool || o.left || rolling : o.what || rolling;
-      setHand(L, hand, elbow, s, fist ? 0.95 : wet ? 0.1 : 0.4 + 0.45 * Math.min(1, (o.speed || 0) / 4) * o.moving, mode?.kind !== 'foot' || o.sit ? 0.9 : inEyes ? (s > 0 && (tool === 'sling' || tool === 'axe' || tool === 'kendama') ? 0.15 : 0.75) : fist ? 0.5 : 0);
-      if (s > 0) { showTool(tool, L); return; }
+      const has = s === toolS ? tool : null, fist = has || rolling || (s > 0 ? o.left : o.what);
+      setHand(L, hand, elbow, s, fist ? 0.95 : wet ? 0.1 : 0.4 + 0.45 * Math.min(1, (o.speed || 0) / 4) * o.moving, mode?.kind !== 'foot' || o.sit ? 0.9 : inEyes ? (has === 'sling' || has === 'axe' || has === 'kendama' ? 0.15 : 0.75) : fist ? 0.5 : 0);
+      if (s === toolS) showTool(tool, L);
+      if (s > 0) return;
       // What the right hand holds. A can or a bottle tips back as it comes up (further as it empties); a cigarette sits
       // between two fingers pointing ahead, and at the mouth its filter is at the lips; a snack goes to the mouth.
       const cig = d.limbs[1].cig, eyes = fp() && mode?.kind !== 'camp', lips = mouth.clone();
@@ -693,7 +695,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     for (const m of d.hide) m.visible = own;
   }
 
-  // What is in hand on foot (the hotbar), drawn in the left hand: small shapes of our own, each lying along the hand (+z, away from
+  // What is in hand on foot (the hotbar), drawn in the left hand (the kendama in the right): small shapes of our own, each lying along the hand (+z, away from
   // the wrist; +x the thumb's side). A smoke in that hand (a drink in the other) puts it away.
   const tools = new THREE.Group(), toolOf = {};
   scene.add(tools);
@@ -2831,7 +2833,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     }
 
     // Your eyes, and your hand in front of your chest. It jumps up a little as it tosses and gives as it catches.
-    const f = mode.facing, R = new THREE.Vector3(Math.cos(f), 0, -Math.sin(f)), F = new THREE.Vector3(Math.sin(f), 0, Math.cos(f)), U = new THREE.Vector3(0, 1, 0);
+    const f = mode.facing, R = new THREE.Vector3(-Math.cos(f), 0, Math.sin(f)), F = new THREE.Vector3(Math.sin(f), 0, Math.cos(f)), U = new THREE.Vector3(0, 1, 0);   // R: your right (at facing 0 you look along +z, and your right is -x)
     me.position.y = ground(me.position.x, me.position.z);
     me.rotation.y = f;
     const hf = (v, [r, u, fw]) => v.clone().addScaledVector(R, r).addScaledVector(U, u).addScaledVector(F, fw);   // a point in the hand's frame
@@ -2844,7 +2846,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     mode.swapT = Math.max(0, mode.swapT - dt);
     // How the ken is turned: its own axes, given in the hand's frame, as a rotation in the world.
     const basisQ = (b, out) => out.setFromRotationMatrix(kM.makeBasis(hf(new THREE.Vector3(), b.x), hf(new THREE.Vector3(), b.y), hf(new THREE.Vector3(), b.z)));
-    const UPRIGHT = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
+    const UPRIGHT = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, -1] };
     const ease = t => t * t * (3 - 2 * t);
     let kenAt, tamaAt;
     if (!tamaHeld) {
@@ -2863,7 +2865,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
         basisQ(KD.POSES[k.prev], kq); basisQ(KD.POSES[k.pose], kq2);
         kq.slerp(kq2, ease(k.poseT));
       }
-      if (k.flip > 0 || k.flipT > 0) kq.premultiply(kq2.setFromAxisAngle(R, -2 * Math.PI * k.flipT));
+      if (k.flip > 0 || k.flipT > 0) kq.premultiply(kq2.setFromAxisAngle(R, 2 * Math.PI * k.flipT));
       if (!mode.q) mode.q = kq.clone();
       mode.q.slerp(kq, 1 - Math.exp(-(mode.swapT > 0 ? 18 : 30) * dt));
       // Where the hand holds it: the handle's end in ken grip, the sarado in sara grip.
@@ -2884,9 +2886,9 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
       }
       if (!flying) { const d = tamaAt.clone().sub(H); mode.hx = d.dot(R); mode.hz = d.dot(F); }
       tamaG.position.copy(tamaAt);
-      if (flying) tamaG.quaternion.setFromAxisAngle(R, 2 * Math.PI * k.tilt);
+      if (flying) tamaG.quaternion.setFromAxisAngle(R, -2 * Math.PI * k.tilt);
       else if (st.pose) tamaG.quaternion.copy(mode.q);
-      else tamaG.quaternion.setFromAxisAngle(F, k.swing);
+      else tamaG.quaternion.setFromAxisAngle(F, -k.swing);
     } else {
       // Tama grip: the tama is held hole up, and the ken flies over it.
       tamaAt = H;
@@ -2895,11 +2897,11 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
       basisQ(UPRIGHT, kq);
       let turn;
       if (flying) { turn = 2 * Math.PI * k.tilt; kenAt = hf(H, [0, k.y, 0]); }
-      else if (k.state === 'lh_st') { turn = k.lean; kenAt = H.clone().addScaledVector(U, 0.03).add(new THREE.Vector3(0, KD.KEN_SPOTS.lighthouse.at - 0.03, 0).applyAxisAngle(F, -turn)); }
+      else if (k.state === 'lh_st') { turn = k.lean; kenAt = H.clone().addScaledVector(U, 0.03).add(new THREE.Vector3(0, KD.KEN_SPOTS.lighthouse.at - 0.03, 0).applyAxisAngle(F, turn)); }
       else if (k.state === 'planed') { turn = Math.PI; kenAt = hf(H, [0, KD.KEN_SPOTS.airplane.at, 0]); }
-      else if (k.state === 'lunar_st') { turn = Math.PI / 2 + k.lean; kenAt = H.clone().addScaledVector(U, 0.03).add(new THREE.Vector3(0, KD.KEN_SPOTS.lunar.at, 0).applyAxisAngle(F, -k.lean)); }
+      else if (k.state === 'lunar_st') { turn = Math.PI / 2 + k.lean; kenAt = H.clone().addScaledVector(U, 0.03).add(new THREE.Vector3(0, KD.KEN_SPOTS.lunar.at, 0).applyAxisAngle(F, k.lean)); }
       else { turn = k.swing; kenAt = H.clone().addScaledVector(R, Math.sin(k.swing) * KD.STRING).addScaledVector(U, -Math.cos(k.swing) * KD.STRING - KD.TIE); }
-      kq.premultiply(kq2.setFromAxisAngle(F, -turn));
+      kq.premultiply(kq2.setFromAxisAngle(F, turn));
       if (mode.swapT > 0 && mode.q) mode.q.slerp(kq, 1 - Math.exp(-18 * dt)); else mode.q = kq.clone();
       mode.hx = mode.hz = 0;
     }
@@ -2960,7 +2962,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     mode.camUp += (up - mode.camUp) * Math.min(1, 6 * dt);
     const eye = hf(me.position, [0, 1.62, 0]), focus = hf(H0, [-0.04, 0.1 + mode.camUp, 0.05]);
     if (mode.shake > 0) { mode.shake -= dt; eye.addScaledVector(R, (Math.random() - 0.5) * 0.012).addScaledVector(U, (Math.random() - 0.5) * 0.012); }
-    if (mode.watch) { const c = hf(me.position, [-0.75, 1.62, 1.75]); follow(c.x, c.y, c.z, hf(H0, [0, 0.1 + mode.camUp, 0]), dt); }   // a friend's go, from beside them
+    if (mode.watch) { const c = hf(me.position, [0.75, 1.62, 1.75]); follow(c.x, c.y, c.z, hf(H0, [0, 0.1 + mode.camUp, 0]), dt); }   // a friend's go, from beside them
     else follow(eye.x, eye.y, eye.z, focus, dt);
 
     // The big cue: on the first visits, what to do now; after that, combo counts and called lines.
