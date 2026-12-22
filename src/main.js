@@ -2347,13 +2347,21 @@ function pickMission(m) {
   save();
 }
 function placeStoryPin(now) {
-  const H = here(), g = !alleycat && followed()?.target, far = g && Math.hypot(g.x - H.x, g.z - H.z);
-  storyPin.visible = !!g && far > 25;
+  const H = here(), g = !alleycat && followed()?.target, y = g && world.height(g.x, g.z);
+  storyPin.visible = !!g && Math.hypot(g.x - H.x, y - (H.y ?? y), g.z - H.z) > 25;   // from high over it, it still shows
   if (!storyPin.visible) return;
-  const size = Math.max(1, far / 25);                  // grows with distance, so it stays about the same size on screen far off
+  // Grows with its distance from the camera (up as well as along), so it stays about the same size on screen however far off.
+  const size = Math.max(1, Math.hypot(g.x - camera.position.x, y - camera.position.y, g.z - camera.position.z) / 25);
   storyPin.scale.setScalar(size);
-  storyPin.position.set(g.x, world.height(g.x, g.z) + 2.5 + size * 0.6 + Math.sin(now / 400) * 0.25 * size, g.z);
+  storyPin.position.set(g.x, y + 2.5 + size * 0.6 + Math.sin(now / 400) * 0.25 * size, g.z);
   storyPin.rotation.y = now / 900;
+}
+// The objective line and its pin, from where you are now. Every way of getting about calls this each frame, once its camera is
+// placed: one that doesn't leaves the pin at the size it had when you set off, huge by the time you get there.
+function goalFrame(now) {
+  const g = followed(), H = here();
+  objectiveLine(g, g?.target && Math.round(Math.hypot(g.target.x - H.x, g.target.z - H.z)));
+  placeStoryPin(now);
 }
 // The waypoint set on the full map shows in the world as a tall beam of light.
 const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 90, 6), new THREE.MeshBasicMaterial({ color: 0xd946ef, transparent: true, opacity: 0.5, fog: false }));
@@ -3238,9 +3246,7 @@ function footHud(dt, now) {
   leaveLoad(dt, w.x, w.z);
   storyFrame(dt, { x: w.x, z: w.z, vx: 0, vz: 0, grounded: !activities.para() });
   bobMarkers(now);
-  placeStoryPin(now);
-  const g = followed();
-  objectiveLine(g, g?.target && Math.round(Math.hypot(g.target.x - w.x, g.target.z - w.z)));
+  goalFrame(now);
 }
 function footWorld(dt, now) {
   const w = activities.standing();
@@ -3895,7 +3901,7 @@ function photoSubjects() {
 // ground drawn go by it, so walking off from the bike they come with you.
 function here() {
   const w = activities.standing();
-  return w ? { x: w.x, z: w.z, heading: activities.camYaw() } : bike;
+  return w ? { x: w.x, y: activities.walker()?.position.y, z: w.z, heading: activities.camYaw() } : bike;
 }
 // Moves the sunlight's shadows (and the detailed ground) to wherever the picture is being taken.
 function lightAt(x, y, z) {
@@ -4889,6 +4895,7 @@ function flyFrame(dt, pad, now) {
   sound.quiet();
   updateTiles(bike.x, bike.z);
   fog.step(bike.x, bike.z);
+  goalFrame(now);
   minimap.draw(bike, [...mapMarks(false), ...flying.marks()], []);
   fallNow(dt);
   trailFx.frame(dt, camera.position);
@@ -4923,6 +4930,7 @@ function railFrame(dt, pad, now) {
   sound.quiet();
   updateTiles(bike.x, bike.z);
   fog.step(bike.x, bike.z);
+  goalFrame(now);
   minimap.draw(bike, mapMarks(false), []);
   fallNow(dt);
   trailFx.frame(dt, camera.position);
@@ -4967,6 +4975,7 @@ function liftFrame(dt, pad, now) {
   sound.quiet();
   updateTiles(bike.x, bike.z);
   fog.step(bike.x, bike.z);
+  goalFrame(now);
   minimap.draw(bike, mapMarks(false), []);
   fallNow(dt);
   trailFx.frame(dt, camera.position);
@@ -4997,6 +5006,7 @@ function boatFrame(dt, pad, now) {
   sound.quiet();
   updateTiles(bike.x, bike.z);
   fog.step(bike.x, bike.z);                           // the full map's fog clears round the water you paddle too
+  goalFrame(now);
   minimap.draw(bike, mapMarks(false), []);
   fallNow(dt);
   trailFx.frame(dt, camera.position);
@@ -5652,11 +5662,7 @@ renderer.setAnimationLoop(now => {
   hud.textContent = `${US.mph(speed)} mph · ${T.rings[bike.ring]}×${Math.round(T.cogs[bike.cog])}${bike.auto ? '' : ' manual'} · ${bike.surface}${year.snow > 0.3 && bike.kept ? `, ${CARE[bike.kept]}${bike.snow > 0.3 ? ', fresh snow' : ''}` : bike.snow > 0.3 && bike.surface !== 'ice' ? ', snow' : bike.wet > 0.5 ? ', wet' : bike.wet > 0.15 ? ', damp' : ''}${doing && ' · ' + doing}`;
   if ((slow += dt) > 0.5) { slow = 0; trail = world.trailAt(bike.x, bike.z); }      // looking up the trail name is slow, so not every frame
   trailSign(trail, dt, speed, !!sprint);
-  {
-    const g = followed(), far = g?.target && Math.round(Math.hypot(g.target.x - bike.x, g.target.z - bike.z));
-    objectiveLine(g, far);
-    placeStoryPin(now);
-  }
+  goalFrame(now);
   info.textContent = [sprint && `${sprint.s.name} ${clock(sprint.t)} (par ${clock(sprint.s.par)})`,
     alleycat && `Alleycat ${clock(alleycat.t).slice(0, -2)} / ${clock(alleycat.par).slice(0, -2)} · ${alleycat.got.length}/${alleycat.stops.length} checkpoints`, meetups.line(), activities.ride(dt), party.line(), trail, dateName(state.year) + (state.settings.daynight ? ` ${timeOfDay()}` : ''),
     state.waypoint && `waypoint ${US.far(Math.hypot(state.waypoint.x - bike.x, state.waypoint.z - bike.z))}`,
