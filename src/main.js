@@ -3379,6 +3379,8 @@ function placeOnFoot(x, z) {
   if (pals) return put('Your friends', pals.label, pals.go);
   const order = orderHere(x, z, true);
   if (order) return { ...put('A work order', order.label, () => doOrder(order)), wet: true };   // some of them are in the water
+  const tiny = q => put('', q.label, () => smallThing(q)), close = repairs.smallFirst(state, x, z);
+  if (close) return tiny(close);
   if (murphHere(x, z)) return put('Murph', 'hears a theory', hearMurph);
   const G = world.GARAGE;
   if (toHang(state).length && [G.door, G.shed.bench, G.shed.couch].some(([gx, gz]) => Math.hypot(gx - x, gz - z) < 2.6)) return put('Home', `hangs ${legendNames()}`, hangUp);
@@ -3428,7 +3430,7 @@ function placeOnFoot(x, z) {
   if (groupHere(x, z)) return put(gang.ride.name, `rides with ${gang.names}`, groupMenu);
   if (groupStopHere(x, z)) return put(`${gang.members[0].name} and the others`, `stops for ${gang.ride.stop === 'beer' ? 'a beer' : 'a coffee'}`, groupStop);
   const small = repairs.smallAt(state, x, z);
-  if (small) return put('', small.label, () => smallThing(small));
+  if (small) return tiny(small);
   return null;
 }
 function hangDone(r, result) {
