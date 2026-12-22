@@ -56,7 +56,7 @@ export function entry(m, { state: s, ride = {}, pad = false, touch = false, orde
     if (q) Object.assign(out, { who: call(q.who, s), say: call(q.say, pad, touch), pay: q.pay });
   } else if (m.id.startsWith('work:')) {
     const o = orders.find(p => p.id === id);
-    if (o) Object.assign(out, { order: o, along: `Work order ${o.n}`, count: o.count, opens: o.on });
+    if (o) Object.assign(out, { order: o, along: o.name, count: o.count && [...o.count, 'done'], opens: o.on, note: o.done ? '' : 'Any order you like' });   // no number: nothing here comes first
   } else if (m.id.startsWith('local:')) {
     const a = locals().find(p => p.id === id);
     if (a) {

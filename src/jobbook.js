@@ -191,7 +191,7 @@ export function createJobBook({ jobs, done, orders = () => [], followed, follow,
     if (!named) for (const p of world.PATHS) if (p.name) for (let i = 0; i < p.pts.length; i += 2) { const d = Math.hypot(p.pts[i] - m.at.x, p.pts[i + 1] - m.at.z); if (d < 60 && (!named || d < named.d)) named = { d, name: p.name }; }
     if (named) word(ctx, named.name, X(m.at.x) + r * 1.5, Z(m.at.z) + 5 * dots, 14 * dots, w);
   }
-  // The island and its orders. Broken: a pencil ring with its number. Mended: an inked disc, ticked. Whoever a repair brought out stands where
+  // The island and its orders. Broken: a dashed ring, with no number, since they are mended in any order. Mended: an inked disc, ticked. Whoever a repair brought out stands where
   // they went, on a dotted line from it.
   function drawIsland(canvas, list, dots) {
     const ctx = canvas.getContext('2d'), { width: w, height: h } = canvas, H = here(), pts = [H, ...list.filter(o => o.at).map(o => o.at), ...list.filter(o => o.opened?.came).map(o => ({ x: o.opened.came[0], z: o.opened.came[1] }))];
@@ -218,8 +218,8 @@ export function createJobBook({ jobs, done, orders = () => [], followed, follow,
       ctx.beginPath(); ctx.arc(x, z, r, 0, 7);
       ctx.setLineDash(o.done ? [] : [4 * dots, 3 * dots]);
       ctx.fillStyle = o.done ? INK : PAPER; ctx.strokeStyle = o.done ? INK : o.state === 'open' ? RED : PENCIL; ctx.lineWidth = 2.2 * dots; ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
-      ctx.font = `800 ${13 * dots}px "Avenir Next", Arial, sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = o.done ? PAPER : o.state === 'open' ? RED : PENCIL;
-      ctx.fillText(o.done ? '✓' : o.n, x, z + 4.6 * dots); ctx.textAlign = 'left';
+      ctx.font = `800 ${13 * dots}px "Avenir Next", Arial, sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = PAPER;
+      if (o.done) ctx.fillText('✓', x, z + 4.6 * dots); ctx.textAlign = 'left';
       word(ctx, o.name, x + r * 1.4, z + 4.5 * dots, 13 * dots, w, o.done || o.state === 'open' ? INK : 'rgba(70, 62, 50, .75)');
     }
     you(ctx, X(H.x), Z(H.z), H.heading, 11 * dots);
