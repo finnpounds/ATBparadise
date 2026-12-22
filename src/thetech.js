@@ -14,6 +14,7 @@ import { PEOPLE } from './people.js';
 import { STATION } from './venues.js';
 import { addWeed } from './snacks.js';
 import { machine, PLACES } from './machines.js';
+import { STORY_DRAWS } from './drawbridges.js';
 import { steps, clear, J, handOver, hasTrade } from './workorder.js';
 
 const HERE = MAP_ID === 'wheelhouse';
@@ -58,6 +59,9 @@ const wen = 'Wendell';
 // The metro: Central's switchboard first, then the three far stations in any order, each line running as soon as its station is seen to. So the
 // long way out is only ever ridden once, and there is a train home from it.
 const CENTRAL = part('central', 'breaker', () => by(-366, 107, 0, 16));
+// The two bridges that move (drawbridges.js): the barrier at either end, looking at the span.
+const draw = id => STORY_DRAWS.find(d => d.id === id);
+const barriers = id => () => { const [a, b] = draw(id).ends; return [[a, b], [b, a]].map(([p, q]) => ({ x: p[0], z: p[1], stand: [...p, Math.atan2(q[0] - p[0], q[1] - p[1])] })); };
 const FAR = [
   { id: 'fog-shore-station', name: 'Fog Shore', label: 'pump the fog out', job: J(8, 'Pumping out the fog', 'hand'), say: () => `It comes up the stairs, all of it, and goes off along the beach in no hurry. At the bottom there's a hat stand, with one hat.` },
   { id: 'lantern-shore-station', name: 'Lantern Shore', label: 'change the bulbs', job: J(8, 'Changing bulbs', 'hand'), say: s => has(s, 'lantern') ? `Thirty-one sockets, and Ambrose has been: there's a paper lantern in every other one. You do the ones between.` : `Thirty-one bulbs. Somebody took the last one out and hung a paper lantern there instead. You leave that one.` },
@@ -123,6 +127,20 @@ const ORDERS = !HERE ? [] : [
     page: `Tower four. Good view from tower four. There is a peach tree up here nobody planted.`,
     theory: `One tower, humming a tune. I wrote the tune down. Play it backwards and it's STILL a tune. Coincidence? She used to hum it. She hummed it first!` }),
 
+  order({ id: 'canal', name: 'The Long Bridge', from: 1, pay: 5, on: 'The Long Bridge: the short way over, and boats when they want one',
+    say: `The Long Bridge goes up for boats. It went up for one some time ago and it's not come down, in case there was another. Our postman was on the far side. He's been very good about it.`,
+    list: [
+      { goal: 'Look at the Long Bridge', ends: barriers('canal'), r: 7, label: 'look in the keeper’s box', head: 'It’s waiting', say: `There's a lever, UP and DOWN, and it's at DOWN. The cable from the lever goes into a pipe, and comes out of the pipe a good deal shorter.` },
+      { goal: 'Splice the Long Bridge’s cable, and bring it down', ends: barriers('canal'), r: 7, need: 'cable', label: 'splice the cable', job: J(10, 'Splicing the cable'), then: (s, p, ev) => ev.push({ kind: 'clunk' }), head: 'Down it comes', say: `The bell first, then the lamps, then the whole road, coming down out of the sky like it's remembered something.` }],
+    page: `Up for a boat. Lovely boat. Left it up a while, in case.`,
+    theory: `A road. That goes UP. Where's it going? Nobody asks! I sat here a whole night. She'd raise it for every boat, and she'd raise it when there WASN'T one. “There might be,” she says. To the SKY.` }),
+  order({ id: 'swing', name: 'The South Bridge', from: 3, pay: 5, on: 'The South Bridge: turns for the boats, and turns back',
+    say: `The South Bridge is meant to swing round for boats. It's the opposite trouble to the other one: it won't. There's a tug called Pudding been waiting to come in. They've started waving at people.`,
+    list: [
+      { goal: 'Look at what the South Bridge turns on', ends: barriers('swing'), r: 7, label: 'look at the pivot', head: 'Rust, mostly', say: `It turns on one big pin, and the pin has turned into the bridge. The tug gives you a small toot, for encouragement.` },
+      { goal: 'Grind the pin clean and walk the bridge round', ends: barriers('swing'), r: 7, need: 'grinder', label: 'grind the pin clean', job: J(10, 'Grinding the pin clean'), then: (s, p, ev) => ev.push({ kind: 'clunk' }), head: s => has(s, 'canal') ? 'That’s both of them' : 'Round it goes', say: `A pebble drops out of the works, very smooth, like one somebody had kept in a pocket. Then the bridge goes round by itself, as if it had only been waiting to be asked by the right person, and the right person was anybody.` }],
+    page: `Bridge stuck. Waved to the tug. Tug waved back. Stayed till it got dark, waving.`,
+    theory: `PUDDING. Who calls a boat that? Somebody with something to HIDE. And I'll tell you what else, the last morning, she was on that bridge. The skipper saw her. On her bike, going east, no bag. Who goes east with no BAG?` }),
   order({ id: 'works', name: 'The ironworks', from: 1, pay: 8, on: 'Wrenchberg Ironworks: tubes, gears, and a frame of your own',
     say: `The ironworks has been cold for years. Ferris goes and sits outside it. If that fire was lit there'd be gears for the lifts, and tubes, and somebody could build a bicycle here from nothing. You, for instance.`,
     list: [
@@ -226,6 +244,14 @@ const MOVES = !HERE ? [] : [
     ask: { id: 'peachale', goal: 'Take a crate of peaches to Maud', pay: 5,
       say: `Nobody's picked it in years, you couldn't get a ladder up here. You can get anything up on a chair, it turns out. Have one. Now, that crate's gone soft, and there's only one thing for soft peaches. Do you know Maud?`,
       steps: [{ where: () => who('posy'), r: 5, label: 'pick up the crate', job: J(3, 'Strapping the crate on', 'hand') }, back('maud', 'give Maud the peaches', s => has(s, 'spring') ? `Peaches. In beer. That's either awful or it's the best idea anybody's had on this island. Come back in a week. Come back in a day. I can't wait a week.` : `Peaches! I've no water, but I've got a barrel, and patience. Well. I've got a barrel.`, { who: 'Maud', then: s => { s.beers = (s.beers ?? 0) + 3; } })] } },
+  { order: 'canal', who: 'hugo', new: { name: 'Hugo', look: [0x25406b, 0x33363c, 0xe8b890, 0x7a3a1c, 0xb8442f], line: 'I don’t read the postcards. I look at the pictures, and then I’ve sort of read them.' }, spot: () => clear(world.POST?.x ?? -300, world.POST?.z ?? 60, 5, 24)?.stand, line: 'Hugo came over the Long Bridge with all the post there’s been.', leaves: 'bags', litter: [['wrap', 1.4, 0.9]],
+    ask: { id: 'oldpost', goal: 'Take three old letters round for Hugo', pay: 5,
+      say: `It isn't late. It's all here, in order. It's just that the order started a while ago. I'll do the streets, if you'd do three for me: Greta, Ferris and Anselm. There's a fourth, but it only says “Wren, further on”. I'll hang on to that one.`,
+      steps: [back('greta', 'give Greta the letter', `Greta reads it standing up. “It's the recipe I asked my sister for. I'd given up and made one up.” She looks at the loaves. “Mine's better. Don't tell the post.”`, { who: 'One' }), back('ferris', 'give Ferris the letter', `“It's a bill,” says Ferris, “for coal.” Folds it very small. “They've put a kiss on it.”`, { who: 'Two' }), back('anselm', 'give Anselm the letter', `“It's from me,” says Anselm. “I posted it at the top, in April. ‘Dear Anselm, you have left the kettle on.’ Well, he wasn't wrong.”`, { who: 'Three' })] } },
+  { order: 'swing', who: 'cass', new: { name: 'Cass', look: [0xe0c040, 0x24405a, 0x8a5a3c, 0x120d0a, 0xc8553d], line: 'She’s not fast. She’s never once been late, mind, because nobody’s ever asked her when.' }, spot: () => { const { ends: [a, b] } = draw('swing'), e = Math.hypot(a[0] + 330, a[1] - 40) < Math.hypot(b[0] + 330, b[1] - 40) ? a : b; return clear(e[0], e[1], 20, 60)?.stand; }, line: 'Cass brought the Pudding in, and has been unloading it since.', leaves: 'pedals', litter: [['can', 1.5, -0.7], ['bar', -1.5, 0.6]],
+    ask: { id: 'pedals', goal: 'Ask Wrenchberg Cycles about the other pedals', pay: 5,
+      say: `Forty crates of pedals. All left ones. The right ones were on the other boat, and I've not seen the other boat since we both set off. Would you take one up to Wrenchberg Cycles, and see if they've heard anything? Break it to them gently.`,
+      steps: [{ where: spot(-324.5, 45, 0, 8), r: 6, label: 'show them a left pedal', who: 'Wrenchberg Cycles', head: 'A long silence', say: `They look at the pedal. They look at each other. Somebody goes and opens the back room, and it is forty crates high. “We thought it was us,” they say. “We thought we'd ordered wrong. We've not liked to mention it.”` }, back('cass', 'tell Cass where the right ones are', `All this time! And I've been going round and round the island feeling lopsided. Well, that's that. Now I've nothing to deliver. Listen to that. It's lovely, isn't it, nothing.`)] } },
   { order: 'works', who: 'tomo', spot: ground(-300, -196, 0, 16), line: 'Tomo has been in and out of the ironworks with a tape measure.', leaves: 'tubes', litter: [['can', 1.6, -0.7]],
     ask: { id: 'tubes', goal: 'Carry the first tubes to the frame shop', pay: 5,
       say: `Eight tubes. Made here. I've been buying them from a catalogue, with pictures! Ferris has them by the door. Carry them to the shop for me? I'd do it, but I'd stop to look at them.`,
@@ -285,6 +311,11 @@ const HOURS = {
       { id: 'lanterns', needs: 'lantern', when: evening, spot: visit('lantern', 3.4), say: [`We came up to see one lantern. Frank's counted the rest, just in case.`] }] },
   posy: { home: [`I asked it for six and it dropped seven. You can't argue with it.`],
     places: [{ id: 'bar', needs: 'spring', when: evening, spot: visit('spring', 2.4), say: [`That's my tree in that glass. I've told everybody. I've told some of them twice.`, `It was nearly awful, she says. It was that close. That's how you know it's good.`] }] },
+  hugo: { home: [`Only four today, and one of them's a leaf. I delivered it. It was addressed, sort of.`, `Every letterbox has its own sound. Yours is a sort of “oh”.`],
+    places: [{ id: 'cass', needs: 'swing', when: evening, spot: visit('swing', 2.6), say: [`Cass is teaching me knots. I've learned one, and I can't get out of it.`] },
+      { id: 'dry', when: wet, spot: close(() => spot(-440, 34, 0, 10)(), 2.4), say: [`Post keeps. That's the thing about paper, it's only in a hurry if you are.`] }] },
+  cass: { home: [`She's got a new noise. It's not a bad noise. I've been trying to work out what it goes with.`, `They asked would I take the crates away again. I said, away where? They're having them as seats.`],
+    places: [{ id: 'bar', needs: 'spring', when: evening, spot: visit('spring', 8.4), say: [`I've been ashore two hours and the ground's still not going anywhere. It takes some getting used to.`] }] },
   odile: { home: [`I've been in. I'm going in again. I'm just letting it think I've finished.`, `The last train waits for me now. I didn't ask. It just doesn't go until I've found my other shoe.`],
     places: [{ id: 'noodles', when: (h, rain) => rain || evening(h), spot: close(() => spot(-455, 34, 0, 10)(), 2.4), say: [`I came to the noodles, for once. It seemed only fair.`, `Rained off. You can't swim in the rain, you'd get wet all over.`] }] },
   oona: { home: [`Same time twice. To the tenth. I'm quite upset.`, `I went down slowly today to see what I'd been missing. There's a bench.`],

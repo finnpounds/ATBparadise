@@ -5,6 +5,7 @@
 //   goal, label, say, head and job may each be a function of the save, for the second wording a step has when something else was mended first.
 //   need: a tool of the trade (TRADE). Without it the step first sends you to whoever has it, who hands it over: nobody is ever stuck for one.
 //   skip: true when somebody a repair has moved on has already seen to it. A mended thing stays mended, so a step once skipped stays so.
+//   ends: () => a list of places the step can be done at (either side of a bridge), instead of `where`; the star is on the nearest.
 //   near: metres; the step is only to get there (the ride up).
 import * as world from './world.js';
 
@@ -23,28 +24,29 @@ export function handOver(s, id, ev) {
   ev.push({ kind: 'find', name: TRADE[id].name, note: TRADE[id].note });
 }
 const told = (q, s) => typeof q === 'function' ? q(s) : q;
+const nearest = (list, at) => at ? list.reduce((a, b) => Math.hypot(b.x - at.x, b.z - at.z) < Math.hypot(a.x - at.x, a.z - at.z) ? b : a) : list[0];
 export const J = (strokes, doing, tool = 'hammer') => ({ tool, strokes, doing, pay: 0 });
 
 // lender: { name, where() }, who has the tools.
 export const steps = lender => ({ list, ...order }) => {
   const now = (s, p) => { let k = p.step ?? 0; while (k < list.length && list[k].skip?.(s)) k++; return k; };
   const wants = (s, q) => q?.need && !hasTrade(s, q.need) ? q.need : null;
-  const target = (s, q) => q && (wants(s, q) ? lender.where(s) : q.where(s));
+  const target = (s, q, at) => q && (wants(s, q) ? lender.where(s) : q.ends ? nearest(q.ends(), at) : q.where(s));
   return {
     ...order, list,
     goal(s, p) { const q = list[now(s, p)], t = wants(s, q); return !q ? order.name : t ? `Ask ${lender.name} for ${TRADE[t].name.replace(/^An? /, m => m.toLowerCase())}` : told(q.goal, s); },
-    where: (s, p) => target(s, list[now(s, p)] ?? list.at(-1)),
+    where: (s, p, at) => target(s, list[now(s, p)] ?? list.at(-1), at),
     spots(s, p) {
       const k = now(s, p), q = list[k], t = wants(s, q);
       if (!q) return [];
       if (t) return [{ id: `${order.id}:${t}`, ...lender.where(s), r: 4.5, label: `ask ${lender.name} for ${TRADE[t].name.replace(/^An? /, m => m.toLowerCase())}`, do: (s, p, ev) => handOver(s, t, ev) }];
       if (q.near) return [];
-      const at = q.where(s), job = told(q.job, s);
-      return [{ id: `${order.id}:${k}`, r: 4.5, ...at, ...(q.r && { r: q.r }), foot: q.foot, label: told(q.label, s), ...(job && { job, stand: at.stand }), do(s, p, ev) {
+      const job = told(q.job, s);
+      return (q.ends?.() ?? [q.where(s)]).map((at, i) => ({ id: `${order.id}:${k}${i || ''}`, r: 4.5, ...at, ...(q.r && { r: q.r }), foot: q.foot, label: told(q.label, s), ...(job && { job, stand: at.stand }), do(s, p, ev) {
         p.step = k + 1;
         q.then?.(s, p, ev);
         if (q.say) ev.push({ kind: 'say', who: told(q.who, s) ?? '', chapter: '', goal: told(q.head, s) ?? order.name, text: told(q.say, s) });
-      } }];
+      } }));
     },
     frame(s, p, at, ev) {
       const k = now(s, p), q = list[k], to = at && q?.near && !wants(s, q) && q.where(s);

@@ -746,6 +746,12 @@ export function createSound() {
       play(pick('knock'), ctx.currentTime, { rate: rnd(0.95, 1.2) * (1.12 - 0.36 * give), vol: Math.min(0.3, 0.05 + 0.8 * k), wet: 0.06 });
       if (k > 0.15) slap(ctx.currentTime + 0.01, Math.min(1, k * 2) * (1.2 - 0.7 * give));
     },
+    // A drawbridge (drawbridges.js), heard from as far off as vol says, 0 to 1: one stroke of its bell, its motor and gears turning (about a second
+    // of it), and a boat's horn (low: how much lower a big one's is). And the wrench that frees a stuck one.
+    bridgeBell(vol) { blip({ type: 'sine', freq: 830, len: 0.7, vol: 0.16 * vol, wet: 0.3 }); blip({ type: 'sine', freq: 2210, len: 0.35, vol: 0.06 * vol, wet: 0.3 }); blip({ noise: true, freq: 3200, len: 0.02, vol: 0.08 * vol }); },
+    bridgeMotor(vol) { blip({ type: 'sawtooth', freq: 58, to: 62, len: 1.1, vol: 0.09 * vol }); for (let i = 0; i < 5; i++) blip({ at: i * 0.21, noise: true, freq: 900, len: 0.05, vol: 0.09 * vol, wet: 0.1 }); },
+    horn(vol, low = 1) { for (const f of [196, 247]) blip({ type: 'triangle', freq: f / low, to: f / low * 0.98, len: 1.5, vol: 0.2 * vol, wet: 0.4 }); },
+    ratchet() { for (let i = 0; i < 4; i++) blip({ at: i * 0.05, noise: true, freq: 2300, len: 0.02, vol: 0.16 }); blip({ type: 'triangle', freq: 310, to: 240, len: 0.09, vol: 0.07 }); },
     pickup() { [660, 880, 1320].forEach((freq, i) => blip({ type: 'sine', at: i * 0.09, freq, len: 0.22, vol: 0.2, wet: 0.2 })); },
     tuneUp() {      // a ratchet, then a clean ping
       for (let i = 0; i < 7; i++) blip({ at: i * 0.07, noise: true, freq: 3000, len: 0.02, vol: 0.2 });
