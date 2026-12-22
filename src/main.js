@@ -1758,8 +1758,8 @@ function crossings(port) {
   if (!mayLeave(state, MAP_ID)) return [{ label: 'Rail pass needed', note: 'Finish the first rides and the jobs here to earn a pass off the island', go() {} }];
   const back = readBack();
   const next = repairs.headedFor(state), lines = departures(MAP_ID, port, back);
-  return [...lines.filter(d => d.id === next), ...lines.filter(d => d.id !== next)].map(d => ({   // where the next work orders are comes first
-    label: d.label, note: d.id === next ? `Your next work orders are there. ${d.note}` : d.note,
+  return [...lines.filter(d => next.includes(d.id)), ...lines.filter(d => !next.includes(d.id))].map(d => ({   // where the next work orders are comes first
+    label: d.label, note: next.includes(d.id) ? `Your next work orders are there. ${d.note}` : d.note,
     go() {
       save();
       sessionStorage.setItem('altbike.train', ticket(MAP_ID, d.id, port, back));
@@ -2309,8 +2309,8 @@ function missions(now = performance.now()) {
 // of the course"), else the mission picked, else the story's next step.
 // A chapter told, and the next one waiting on another island: that is the story's next step, until you go.
 function onward() {
-  const id = repairs.on(state) && STATION && repairs.headedFor(state);
-  return id ? { goal: `On to ${MAPS[id].name}, from ${STATION.name}`, progress: '', target: { x: STATION.x, z: STATION.z }, who: '', chapter: 'The next chapter', say: `${MAPS[id].name} has the next work orders. The train goes when you do.` } : null;
+  const [id] = repairs.on(state) && STATION ? repairs.headedFor(state) : [];
+  return id ? { goal: `On to ${MAPS[id].name}, from ${STATION.name}`, progress: '', target: { x: STATION.x, z: STATION.z }, who: '', chapter: 'The next chapter', say: `${MAPS[id].name} has the next work orders.${repairs.headedFor(state).length > 1 ? ' So have the other islands. Any of them, any order.' : ''} It goes when you do.` } : null;
 }
 function followed() {
   if (sprint) { const p = sprint.s.pts; return { goal: `Finish the ${sprint.s.name.replace(/^The /, '')}`, progress: '', target: { x: p[p.length - 2], z: p[p.length - 1] }, race: true }; }
