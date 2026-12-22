@@ -1,6 +1,7 @@
 // Frame building at the framebuilder (Finn, 2026-12-20: "It would be pretty neat if there was even an option to build
 // frames as well"). You draw up a steel frame there: what kind of bike, its size, how slack the front is, how long the
-// back is, the tubing, how it is joined, the brake mounts, dropouts, steerer, bosses and colour, and the builder makes it.
+// back is, the tubing, which tubes are bent (Finn, 2026-12-22: "put like bend in the tubes and stuff, and pick the lug style"),
+// how it is joined, the brake mounts, dropouts, steerer, bosses and colour, and the builder makes it.
 // It becomes a frame like any other (catalogue.js addFrames), owned and kept in the rider's save (state.myFrames), with
 // the shop's name on the down tube. Rules only; workshop.js draws the bench and bikeMesh.js the frame.
 //
@@ -28,18 +29,31 @@ export const OPTIONS = {
   head: { slack: 'Slack', mid: 'Standard', steep: 'Steep' },
   stays: { short: 'Short', mid: 'Standard', long: 'Long' },
   tubing: { light: 'Thin-wall', mid: 'Standard', stout: 'Oversize' },
+  top: { straight: 'Straight', arch: 'Arched', swoop: 'Swooped', step: 'Step-through' },
+  down: { straight: 'Straight', arch: 'Arched' },
+  back: { straight: 'Straight', bow: 'Bowed' },
+  fork: { raked: 'Raked', sweep: 'Long sweep', straight: 'Straight' },
   joins: { tig: 'TIG welded', fillet: 'Fillet brazed', lugs: 'Lugged' },
+  lugs: { points: 'Pointed', spear: 'Spearpoint', plain: 'Plain', fancy: 'Scalloped', windows: 'Windowed' },
   mounts: { rim: 'Rim brake posts', disc: 'Disc tabs', both: 'Both' },
   dropout: { vertical: 'Vertical', horizontal: 'Horizontal' },
   steerer: { quill1: '1" threaded', quill: '1⅛" threaded', threadless: '1⅛" threadless' },
   bosses: { plain: 'Two bottles', loaded: 'Bikepacking' },
 };
-export const LABELS = { kind: 'Kind', size: 'Size', head: 'Head angle', stays: 'Chainstays', tubing: 'Tubing', joins: 'Joints', mounts: 'Brakes',
+export const LABELS = { kind: 'Kind', size: 'Size', head: 'Head angle', stays: 'Chainstays', tubing: 'Tubing', top: 'Top tube', down: 'Down tube', back: 'Seat stays', fork: 'Fork blades', joins: 'Joints', lugs: 'Lugs', mounts: 'Brakes',
   dropout: 'Dropouts', steerer: 'Steerer', bosses: 'Bosses', color: 'Colour' };
-export const DRAFT = { kind: 'trail', size: 'M', head: 'mid', stays: 'mid', tubing: 'mid', joins: 'tig', mounts: 'rim', dropout: 'vertical', steerer: 'threadless', bosses: 'plain', color: 'red' };
-// Caps: the steel, the time, and more time for fillets and lugs.
-export const FRAME_PRICE = 45, JOIN_PRICE = { tig: 0, fillet: 10, lugs: 15 };
-export const priceOf = d => FRAME_PRICE + (JOIN_PRICE[d.joins] ?? 0);
+export const DRAFT = { kind: 'trail', size: 'M', head: 'mid', stays: 'mid', tubing: 'mid', top: 'straight', down: 'straight', back: 'straight', fork: 'raked', joins: 'tig', lugs: 'points', mounts: 'rim', dropout: 'vertical', steerer: 'threadless', bosses: 'plain', color: 'red' };
+// Caps: the steel, the time, more time for fillets and lugs, a trip to the bender for each bent tube (a raked fork is the usual one), and filing for the finer lugs.
+export const FRAME_PRICE = 45, JOIN_PRICE = { tig: 0, fillet: 10, lugs: 15 }, BEND_PRICE = 3, LUG_PRICE = { spear: 3, fancy: 6, windows: 6 };
+const BENT = ['top', 'down', 'back'];
+export const priceOf = d => FRAME_PRICE + (JOIN_PRICE[d.joins] ?? 0) + BENT.filter(k => (d[k] ?? 'straight') !== 'straight').length * BEND_PRICE + (d.joins === 'lugs' ? LUG_PRICE[d.lugs] ?? 0 : 0);
+// What the bends and lugs are to bikeMesh.js and partMesh.js (frameLook): looks only, the ride is the numbers'. Plain ones say nothing.
+const shapes = d => ({
+  ...{ arch: { hump: 0.03 }, swoop: { swoop: 0.74, climb: true }, step: { step: 0.6, lowStays: 0.33 } }[d.top],
+  ...(d.down === 'arch' ? { arc: d.top === 'swoop' || d.top === 'step' ? 0.02 : 0.038 } : {}), ...(d.back === 'bow' ? { bow: 0.028 } : {}),   // (a low top tube leaves the down tube less room)
+  ...{ sweep: { sweptFork: true }, straight: { straightFork: true } }[d.fork],
+  ...(d.joins === 'lugs' ? { lugs: d.lugs } : {}),
+});
 export const DRAFT_ID = 'own-draft';
 
 // A design with anything missing or unknown set to the plain choice.
@@ -60,7 +74,7 @@ export function makeFrame(design, { id = DRAFT_ID, builder = 'Framebuilder', n =
     chainstay: +(K.chainstay + { short: -0.02, mid: 0, long: 0.025 }[d.stays]).toFixed(3), bbDrop: K.bbDrop,
     fat: { light: 0.9, mid: 1, stout: 1.15 }[d.tubing], metal: 'steel', mounts: d.mounts, dropout: d.dropout, rear: 135,
     steerer: steer, threaded, routing: 'down',
-    look: { joins: d.joins, dropout: d.dropout === 'horizontal' ? 'forged' : 'plate', ...(d.bosses === 'loaded' ? { bosses: { down: 2, top: 1, fork: 3 } } : {}) },
+    look: { joins: d.joins, dropout: d.dropout === 'horizontal' ? 'forged' : 'plate', ...shapes(d), ...(d.bosses === 'loaded' ? { bosses: { down: 2, top: 1, fork: 3 } } : {}) },
     design: d,
   };
 }

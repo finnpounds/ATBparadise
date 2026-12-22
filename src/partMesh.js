@@ -1888,13 +1888,23 @@ export function frameLook(f) {
 // ending in points; fillets a smooth swelling; TIG welds a bead round each tube; smooth welds a slight swell.
 // edge: a material for a thin line round where each fillet ends (bare brass on a raw frame).
 const FILLET = [[1.33, 0], [1.21, 0.005], [1.12, 0.011], [1.05, 0.019], [1.0, 0.029]];   // a fillet's profile: tube radii out, metres along
-export function joint(g, m, kind, at, dirs, r, edge) {
+// The edge of a lug: how far along the tube it runs, `s` 0 to 1 toward the tube's top and underside, `c` toward its sides (a the angle
+// round). points is what every lugged frame in the catalogue wears; the framebuilder cuts the rest (framebuild.js). window: a hole
+// filed through each side, from and to so far along, showing the tube's own paint.
+const LUGS = {
+  points: { edge: (s, c, long) => 0.02 + long * s ** 5 + long * 0.35 * c ** 9 },
+  spear: { edge: (s, c, long) => 0.021 + long * 1.9 * s ** 11 + long * 0.75 * c ** 17 },
+  plain: { edge: (s, c, long) => 0.027 + long * 0.12 * s * s },
+  fancy: { edge: (s, c, long, a) => 0.028 + long * 0.35 * (s ** 12 + c ** 12) + 0.008 * Math.sqrt(Math.abs(Math.cos(a * 4))) },
+  windows: { edge: (s, c, long) => 0.027 + long * 0.75 * s ** 5 + long * 0.75 * c ** 6, window: [0.0245, 0.0345] },
+};
+export function joint(g, m, kind, at, dirs, r, edge, { style = 'points', cut = null } = {}) {
   if (kind === 'lugs') for (const d of dirs) {
     // A sleeve whose end runs out into a long point along the tube's top and its underside, with a short one between on each side.
     const x = v(1, 0, 0).addScaledVector(d, -d.x).normalize();          // across the bike, square to the tube
     if (Math.abs(d.x) > 0.9) x.set(0, 1, 0).addScaledVector(d, -d.y).normalize();
-    const y = d.clone().cross(x), R = r * 1.12, long = Math.min(0.022, r * 1.3), N = 24;
-    const end = a => 0.02 + long * Math.abs(Math.sin(a)) ** 5 + long * 0.35 * Math.abs(Math.cos(a)) ** 9;
+    const y = d.clone().cross(x), R = r * 1.12, long = Math.min(0.022, r * 1.3), L = LUGS[style] ?? LUGS.points, N = L === LUGS.points ? 24 : 48;
+    const end = a => L.edge(Math.abs(Math.sin(a)), Math.abs(Math.cos(a)), long, a);
     const band = (from, to, mat) => {                                       // from and to: [radius, how far along] at an angle
       const pos = [], idx = [];
       for (let i = 0; i <= N; i++) for (const f of [from, to]) {
@@ -1908,6 +1918,14 @@ export function joint(g, m, kind, at, dirs, r, edge) {
     };
     band(() => [R, 0], a => [R, end(a)], m);
     band(a => [R, end(a)], a => [r, end(a) + 0.0016], edge ?? m);       // the lug's thin edge, picked out in paint on some
+    if (L.window && cut) for (const side of [0, Math.PI]) {              // a teardrop on each side, pointing along the tube
+      const [h0, h1] = L.window, pos = [], idx = [], M = 10, on = (a, h) => { const p = at.clone().addScaledVector(d, h).addScaledVector(x, Math.cos(a) * R * 1.02).addScaledVector(y, Math.sin(a) * R * 1.02); pos.push(p.x, p.y, p.z); };
+      for (let i = 0; i <= M; i++) { const t = i / M, w = 0.42 * Math.sqrt(t) * (1 - t) * 2.6; for (const q of [-1, -0.5, 0, 0.5, 1]) on(side + q * w, h0 + (h1 - h0) * t); }
+      for (let i = 0; i < M; i++) for (let q = 0; q < 4; q++) { const a = i * 5 + q; idx.push(a, a + 1, a + 5, a + 1, a + 6, a + 5); }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+      put(g, geo, cut);
+    }
   } else if (kind === 'fillet' || kind === 'smooth') {
     const b = put(g, new THREE.SphereGeometry(r * (kind === 'fillet' ? 1.35 : 1.2), 12, 8), m);
     b.position.copy(at);
