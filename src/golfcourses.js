@@ -142,7 +142,7 @@ export const GOLF_COURSES = {
     { name: 'Lookout Hill', outline: cut(1.1, 7.6), tee: [0, 0.7], cup: [0, 6.6], hills: [{ u: 0, v: 3.8, r: 1, h: 0.14 }], blurb: 'Over the hill, or bend it round' },
     { name: 'Fern Pond', outline: rect(-1.3, 0, 1.3, 7.8), tee: [0.6, 0.7], cup: [-0.5, 6.8], water: [{ u: -0.6, v: 4, r: 0.65 }], blurb: 'Keep left of the pond' },
     { name: 'The Buoys', outline: rect(-0.95, 0, 0.95, 8), tee: [0, 0.7], cup: [0, 7.1], movers: [{ u: 0, v: 3.2, du: 0.6, r: 0.13, T: 4.5, look: 'buoy' }, { u: 0, v: 5, du: 0.6, r: 0.13, T: 4.5, phase: PI, look: 'buoy' }], blurb: 'They bob about. Wait for it' },
-    { name: 'Starling Light', lane: { pts: snake(2, 2, 7.6, 0.4), w: 0.75 }, tee: [0, 0.7], cup: [2, 1.6], posts: [{ u: 2, v: 4.6, r: 0.22, look: 'lighthouse' }], berms: [[6.6, 11.6, 0.18, -1]], blurb: 'Round the point and past the light' },
+    { name: 'Ringham Light', lane: { pts: snake(2, 2, 7.6, 0.4), w: 0.75 }, tee: [0, 0.7], cup: [2, 1.6], posts: [{ u: 2, v: 4.6, r: 0.22, look: 'lighthouse' }], berms: [[6.6, 11.6, 0.18, -1]], blurb: 'Round the point and past the light' },
   ] },
 
   driftless: { name: 'Uff Da Mini Golf', blurb: 'Cows, cheese and a ski jump', look: { ...GREEN, felt: 0x5a9e3e, rail: 0xf1efe6, deck: 0x8f2d2d, flag: 0xffc93c }, holes: [
