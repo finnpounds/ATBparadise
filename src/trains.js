@@ -134,7 +134,7 @@ function trainMesh(rack) {
 }
 
 export function createTrains({ scene, camera, bike, setRider, bikeMesh, toast, stopped = () => false }) {
-  if (!RAIL.lines.length) return { on: () => false, frame() {}, start() {}, step() {}, abandon() {}, legs: () => [] };
+  if (!RAIL.lines.length) return { on: () => false, frame() {}, start() {}, step() {}, stage() {}, abandon() {}, legs: () => [] };
   const meshes = [];
   for (const l of RAIL.lines) { const m = new THREE.Mesh(boxes(lineBoxes(l)), mat); m.castShadow = m.receiveShadow = true; meshes.push(m); }
   const hub = new THREE.Mesh(boxes(hubBoxes()), mat); hub.castShadow = hub.receiveShadow = true; meshes.push(hub);
@@ -154,13 +154,14 @@ export function createTrains({ scene, camera, bike, setRider, bikeMesh, toast, s
   const Q = new THREE.Vector3();
 
   // The trains going about their lines (every frame, wherever you are); one whose line you ride is hidden.
+  let staged = null;                                   // a cutscene's: { name, s, dir }, one line's train put where a shot wants it (scenes.js)
   function step(now) {
     const t = now / 1000;
     RAIL.lines.forEach((l, i) => {
       const busy = r && r.legs.some(g => g.line === l);
       trains[i].visible = !busy;
       if (busy) return;
-      const at = stopped(l) ? { s: l.len, dir: -1 } : shuttle(l, t), [lo, hi] = ends(l, trains[i]);
+      const at = staged?.name === l.name ? staged : stopped(l) ? { s: l.len, dir: -1 } : shuttle(l, t), [lo, hi] = ends(l, trains[i]);
       place(trains[i], l, lo + (hi - lo) * at.s / l.len, at.dir);
     });
   }
@@ -226,5 +227,5 @@ export function createTrains({ scene, camera, bike, setRider, bikeMesh, toast, s
     input.cue?.(`${cl.name}${r.legs.length > 1 && r.i === 0 ? ' · in to Hollis Central, then out' : ''} · to ${last.to === 0 ? 'Hollis Central' : last.line.halt}${r.phase === 'go' ? ` · ${left} s` : r.phase === 'wait' && r.i ? ' · Hollis Central' : ''}`);
   }
 
-  return { on: () => !!r, start, frame, step, abandon() { if (r) { r.done = null; finish(); } }, meshes };
+  return { on: () => !!r, start, frame, step, stage(q) { staged = q; }, abandon() { if (r) { r.done = null; finish(); } }, meshes };
 }

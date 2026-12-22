@@ -1676,10 +1676,12 @@ for (const br of world.BRIDGES) {
   for (const s of [-1, 1]) {
     part(0.2, WALL + 0.6, L, 0x9b3b2c, s * (W / 2 + 0.1), WALL / 2 - 0.3, L / 2);
     part(0.24, 0.45, L - 2.4, 0x2a211c, s * (W / 2 + 0.1), 1.55, L / 2);
-    part(Math.hypot(half, peak) + 0.3, 0.14, L + 1.2, 0x5a4a40, s * half / 2, WALL + peak / 2, L / 2).rotation.z = -s * pitch;
+    const slope = part(Math.hypot(half, peak) + 0.3, 0.14, L + 1.2, 0x5a4a40, s * half / 2, WALL + peak / 2, L / 2);
+    slope.rotation.z = -s * pitch;
+    (br.roof ??= []).push(slope);   // a story may have borrowed it (longwayMesh.js)
   }
   const gable = new THREE.Shape([new THREE.Vector2(-W / 2 - 0.2, 0), new THREE.Vector2(W / 2 + 0.2, 0), new THREE.Vector2(0, peak)]);
-  for (const z of [0, L - 0.15]) { const m = new THREE.Mesh(new THREE.ExtrudeGeometry(gable, { depth: 0.15, bevelEnabled: false }), flat(0x9b3b2c)); m.position.set(0, WALL, z); m.castShadow = true; g.add(m); }
+  for (const z of [0, L - 0.15]) { const m = new THREE.Mesh(new THREE.ExtrudeGeometry(gable, { depth: 0.15, bevelEnabled: false }), flat(0x9b3b2c)); m.position.set(0, WALL, z); m.castShadow = true; g.add(m); br.roof.push(m); }
   for (const z of [0.9, L - 0.9]) part(W + 1.2, 4, 1.8, 0x8c8e89, 0, -2.3, z);
   g.position.set(br.a[0], br.ya, br.a[1]);
   g.rotation.set(-Math.asin((br.yb - br.ya) / L), br.heading, 0, 'YXZ');
@@ -3147,7 +3149,7 @@ const cutscene = createCutscene({ scene, camera, from: {
   },
   train(d) { if (!coach) return; coach.visible = d !== null; if (d !== null) coach.position.set(Math.cos(STATION.facing) * d, 0, -Math.sin(STATION.facing) * d); },
   ghost: t => ghostTrain.frame(t),
-  draw: stageDraw,
+  draw: stageDraw, rail: q => trains.stage(q),
   // The game's own figures of the people in it are put away meanwhile, or there would be two of them.
   hide(names) {
     for (const o of sceneHid) o.visible = true;
@@ -3181,6 +3183,7 @@ function sceneFrame(dt, now) {
   if (near(bikeMesh.position)) bikeMesh.visible = false;
   if (me && (near(me.position) || footFirst(state.settings))) me.visible = false;
   moveChairs(now);
+  activities.golfTick(dt);                             // the windmills
   renderer.render(scene, camera);
   bikeMesh.visible = bikeWas; storyPin.visible = pinWas; if (me) me.visible = meWas;
 }
@@ -5260,7 +5263,15 @@ renderer.setAnimationLoop(now => {
   bike.wind = windAt(state.wind, bike.x, bike.z, shelter);
   bike.lungs = 1 - (state.lungs || 0);                // cigarettes take some of the sprint reserve
   if (fixingNow) for (const k in input) input[k] = 0;
+  const [fromX, fromZ] = [bike.x, bike.z];
   stepBike(bike, input, dt, world);
+  // A covered bridge the story has not made its peace with hands you back out of the end you came in at (repairs.js sentBack).
+  const handed = sprint || alleycat || activities.racing() || meetups.racing() ? null : repairs.sentBack(state, fromX, fromZ, bike);
+  if (handed) {
+    Object.assign(bike, { x: fromX, z: fromZ, vx: -bike.vx, vz: -bike.vz, heading: bike.heading + Math.PI });
+    camYaw += Math.PI;
+    toast(handed, 6);
+  }
   stepTyres(bike, dt, world);                         // the bike as drawn, bouncing on its tyres (tyrespring.js)
   // A skinny ridden from one end to the other without coming off pays like a trick.
   {

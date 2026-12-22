@@ -139,10 +139,11 @@ export function freeDraw(i, now = false) {
 }
 
 // For a cutscene: one that works, `up` open (0 to 1) and opening, its first boat s metres past it (short of it under 0) and under way. It goes on from there.
-export function stageDraw(id, up, s) {
-  const D = DRAWS.find(d => d.id === id);
+// id: its id, or its name where it has none. closing: it is on its way down instead.
+export function stageDraw(id, up, s, closing = false) {
+  const D = DRAWS.find(d => (d.id ?? d.name) === id);
   if (!D || D.stuck) return;
-  Object.assign(D, { phase: up < 1 ? 'opening' : 'open', t: 0, rise: up, gate: 1 });
+  Object.assign(D, { phase: closing ? 'closing' : up < 1 ? 'opening' : 'open', t: 0, rise: up, gate: 1 });
   Object.assign(D.fleet[0], { s: s * D.dir, going: true, v: s < -HOLD + 1 ? 0 : VESSELS[D.boat].speed, heading: Math.atan2(Math.cos(D.br.heading) * D.dir, -Math.sin(D.br.heading) * D.dir) });
   tell(D);
 }
