@@ -90,6 +90,7 @@ import { bikeName, missing } from './garage.js';
 import { bikes as bikesFor } from './completes.js';
 import { heal, hidden, say as placeName, waiting } from './stand.js';
 import { runFor, plan } from './partsrun.js';
+import { housingSet } from './shopkeep.js';
 import { on as breakdownsOn, rideOn, landed, troubled, tubeless, fixes, fix, troubleName, TROUBLE, helps, help, NEEDS, kitOf } from './breakdowns.js';
 import { createRiders, replan, VENUES, groupRoute, ROSTER } from './riders.js';
 import { fromHash, decode, nameOf } from './share.js';
@@ -3814,6 +3815,7 @@ function helpMenu(r) {
       const list = PARTS[slot].filter(q => q.id !== 'none'), part = list[Math.floor(Math.random() * list.length)], c = Math.round((0.5 + Math.random() * 0.3) * 100) / 100;
       take(slot, part.id, c);
       carryHome(state, slot, part.id);
+      withSet(slot, part.id, c);
       thanks += ` And take this ${title(part)}, it's been rattling about in my bag.`;
     }
     speak(r.name, `Helped ${r.name}: +${pay} caps`, `“${thanks}”`, 8);
@@ -4476,6 +4478,16 @@ function mapMarks(full) {
   return marks;
 }
 
+// Housing comes in full sets, found as well as bought (shopkeep.js): the other half comes to you too. Returns what it is, or ''.
+function withSet(slot, id, c, how) {
+  const set = /Housing$/.test(slot) && housingSet(id), other = set && (set.brake === id ? set.shift : set.brake);
+  if (!other || other === id) return '';
+  const s = other === set.shift ? 'shiftHousing' : 'brakeHousing', had = state.owned[s][other];
+  take(s, other, c, true, how);
+  if (had === undefined || c > had) carryHome(state, s, other);
+  return title(PARTS[s].find(q => q.id === other));
+}
+
 // What a stash or a drop holds goes to you, with its card. A part you have already: you keep the better copy and the
 // other's trade-in is paid in caps (Finn, 2026-12-20: "there probably also need to be like duplicate parts too").
 function handOver(s, more = '') {
@@ -4517,10 +4529,11 @@ function handOver(s, more = '') {
       const had = state.free ? undefined : state.owned[s.slot]?.[s.id], c = s.condition;
       take(s.slot, s.id, c, true, foundAt(s.spot, world.trailAt(s.x, s.z, 40)));
       if (had === undefined || c > had) carryHome(state, s.slot, s.id);   // it rides home on the racks (packing.js); a worse copy is only caps
+      const both = withSet(s.slot, s.id, c, foundAt(s.spot, world.trailAt(s.x, s.z, 40)));
       const spare = had === undefined ? 0 : tradeIn(s.slot, Math.min(had, c));   // two of one part: the worse one is kept with the duplicates at home (spares.js), worth its trade-in at any workshop
       const twice = had === undefined ? '' : (c > had ? ` · better than yours (${Math.round(had * 100)}%), which` : ' · you have a better one, so this') + ` goes home with your duplicates: any workshop gives ${spare} cap${spare > 1 ? 's' : ''} for it`;
       found((tier === 'legendary' ? 'Grail! ' : tier === 'iced' ? 'Iced out! ' : '') + title(PARTS[s.slot].find(q => q.id === s.id)),
-        `${inStory(state) && SLOTS[s.slot] ? `${TIERS[tierOf(s.slot, s.id, c)]} · ` : ''}${SLOTS[s.slot] ?? 'Whole groupset'} · ${c > 0.85 ? 'clean' : c > 0.5 ? 'worn' : 'rough'}, ${Math.round(c * 100)}%${twice}${paid}`
+        `${inStory(state) && SLOTS[s.slot] ? `${TIERS[tierOf(s.slot, s.id, c)]} · ` : ''}${SLOTS[s.slot] ?? 'Whole groupset'} · ${c > 0.85 ? 'clean' : c > 0.5 ? 'worn' : 'rough'}, ${Math.round(c * 100)}%${both ? ` · the full set, with the ${both}` : ''}${twice}${paid}`
         + (s.slot === 'frame' ? ` · ${papers(PARTS.frame.find(q => q.id === s.id), state.papers[s.id], tier === 'legendary', c).short}; its papers are on the Book tab` : '') + ' · press I to fit it');
     }
     sound.pickup();
