@@ -182,10 +182,10 @@ const MOVES = !R ? [] : [
     ask: { id: 'call', goal: 'Bring Pete’s parcel from the post office', pay: 4,
       say: `First thing I did when it rang again was ring somebody. My sister. We talked about nothing for an hour, it was marvellous. She's sent a parcel. It's at the post office, if you're going by. If you're not going by, it'll wait. It isn't alive. I did ask.`,
       steps: [{ where: () => ({ x: world.POST?.x ?? coop.x, z: world.POST?.z ?? coop.z }), r: 9, label: 'collect Pete’s parcel' }, back('pete', 'give Pete the parcel', `Marshmallows. Four kilos of marshmallows. Sit down, sit down. This is going to take all of us.`)] } },
-  STATION && { order: 'signal', who: 'odile', new: { name: 'Odile', look: [0x3a6ea5, 0x4a4038, 0xc98d62, 0x2a1a12, 0xe9d8a6], line: 'First off the first train. I thought there would be more of a queue.' }, spot: () => beside(STATION.x, STATION.z, 4, 16), line: 'Odile came in on the first train.', leaves: 'bags',
-    ask: { id: 'luggage', goal: 'Find Odile’s suitcase', pay: 4,
+  STATION && { order: 'signal', who: 'juno', new: { name: 'Juno', look: [0x3a6ea5, 0x4a4038, 0xc98d62, 0x2a1a12, 0xe9d8a6], line: 'First off the first train. I thought there would be more of a queue.' }, spot: () => beside(STATION.x, STATION.z, 4, 16), line: 'Juno came in on the first train.', leaves: 'bags',
+    ask: { id: 'luggage', goal: 'Find Juno’s suitcase', pay: 4,
       say: `Is this Starling? Good. I got on the wrong train and I'm so pleased. My suitcase got off before me, by the harbour somewhere. It's green. It knows where it's going better than I do.`,
-      steps: [{ where: () => { const s = world.SIGHTS?.find(q => q.k === 'anchor') ?? coop; const q = beside(s.x, s.z, 2.5, 12); return q ? { x: q[0], z: q[1] } : { x: s.x, z: s.z }; }, label: 'pick up the green suitcase', prop: 'case' }, back('odile', 'give Odile the suitcase', `There you are. No, it's empty. I like to have the room. You never know what you'll want to bring back.`)] } },
+      steps: [{ where: () => { const s = world.SIGHTS?.find(q => q.k === 'anchor') ?? coop; const q = beside(s.x, s.z, 2.5, 12); return q ? { x: q[0], z: q[1] } : { x: s.x, z: s.z }; }, label: 'pick up the green suitcase', prop: 'case' }, back('juno', 'give Juno the suitcase', `There you are. No, it's empty. I like to have the room. You never know what you'll want to bring back.`)] } },
 ].filter(Boolean);
 
 export const FIRST_DAY = {
