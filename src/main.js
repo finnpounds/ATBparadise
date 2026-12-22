@@ -31,7 +31,7 @@ import { curioMesh, boardMesh } from './localMesh.js';
 import { createMeetups } from './meetups.js';
 import { week } from './weekend.js';
 import { rideFirst, footFirst } from './views.js';
-import { tick as storyTick, current as storyNow, learning, skipLessons, record, alleycatFrame, ALLEYCAT_PAY, CHECK, CHALLENGES, sideQuests } from './story.js';
+import { tick as storyTick, current as storyNow, learning, skipLessons, record, alleycatFrame, ALLEYCAT_PAY, CHECK, CHALLENGES, sideQuests, ask as askSide } from './story.js';
 import { worth, sell as sellBike, hang, binned, whole, framePile } from './garage.js';
 import { tuneFor } from './tune.js';
 import { createWorkshop } from './workshop.js';
@@ -46,7 +46,7 @@ import * as drops from './drops.js';
 import { FED_POWER, SMOKES } from './snacks.js';
 import { MAP_ID, MAPS, SAVE_TAG, CAME_FROM, mapKey, chooseMap } from './maps.js';
 import { STATION, TRACK, PLATFORM, BOARD } from './venues.js';
-import { departures, ticket, readTicket, grantPass, mayLeave, clockOn } from './isles.js';
+import { departures, ticket, readTicket, grantPass, mayLeave, clockOn, PASS_NEEDED } from './isles.js';
 import * as venues from './venues.js';
 import { createActivities } from './activities.js';
 import { RESTED_POWER, CAMPSITES } from './camp.js';
@@ -65,6 +65,9 @@ import { isSea } from './shore.js';
 import { createDog, DOG } from './dog.js';
 import { createTrailFx } from './trailfx.js';
 import { layCrossings } from './crossings.js';
+import * as repairs from './repairs.js';
+import { BRIDGE } from './firstday.js';
+import { createRepairMesh, createGhostTrain } from './repairMesh.js';
 import { createCrossingMesh } from './crossingMesh.js';
 import { BOOK } from './buildbook.js';
 import { DISCS, SLINGS, freshGear, slingNote } from './gear.js';
@@ -90,7 +93,7 @@ import { gathering, nextRide, tick as groupTick, finish as groupFinish, RIDERS a
 import { applyTrailWork, jobHere, hasTool, finishJob, JOBS, tally as trailTally } from './trailwork.js';
 import { createDares, asks } from './dares.js';
 import { tick as awardsTick, did, summary as daySummary, today, STEPS as AWARD_STEPS } from './awards.js';
-import { mark as markPage, rode, photographed, gathered, pageNow, closePage, worth as pageWorth } from './daybook.js';
+import { mark as markPage, rode, photographed, gathered, mended as markMended, came as markCame, pageNow, closePage, worth as pageWorth } from './daybook.js';
 import { createDayPage } from './daypage.js';
 import { createTrailWorkMesh } from './trailworkMesh.js';
 import { plantsFor } from './plants.js';
@@ -150,7 +153,8 @@ layField(paintKeep(HERDS));   // and the paintball field, at its stored spot, cl
 const LAIRS = layLegends(world, biomeAt, [...golfKeep(), ...HERDS.map(h => [h.x, h.z, 40]), ...(PAINT ? [[PAINT.x, PAINT.z, 40]] : [])]);   // and where the island's legendary animals live, on ground nothing else has (legends.js)
 layFills();              // what fills Four Winds' empty stretches: humps, skinnies, two sprints, sights and stops (fills.js)
 layBig(bigKeep(HERDS, LAIRS));   // last, the two bigger paintball courses, clear of every bit of it (paintball.js)
-layCrossings();          // then the bridges over the gaps, whole and broken: a rope bridge, a log, a trestle (crossings.js)
+repairs.begin(state);    // a brand new game on Starling Island is on the story's first chapter, its things broken (repairs.js)
+layCrossings(repairs.fixed(state, 'bridge') ? null : BRIDGE);          // then the bridges over the gaps, whole and broken: a rope bridge, a log, a trestle (crossings.js)
 fitLifts();              // and on the finished ground, each lift's towers are fitted to it so no cable, chair or hung bike goes through a hill (liftlines.js)
 world.sprintsOffLifts();  // and a sprint that started in a lift's station starts just down its trail instead
 layMetro();              // Wrenchberg's underground: its stations' ways down, and its lines (metro.js)
@@ -320,7 +324,9 @@ function skyNow(dt, going) {
     // Mornings: a thin mist, thicker after rain, and about two in five a proper sea of cloud that burns off by ten.
     const n = Math.abs(Math.sin((state.week?.n ?? 0) * 12.99 + 4.1) * 43758.5) % 1, thick = n < 0.4;
     skyGoal[4] = kind === 'fog' ? 1 - pre : 0;
-    if (state.settings.daynight) skyGoal[4] = Math.max(skyGoal[4], smooth(4, 5.5, sunHour(h, state.year)) * (1 - smooth(thick ? 8.5 : 7.5, thick ? 10.5 : 9.5, sunHour(h, state.year))) * (thick ? 1 : 0.35 + 0.4 * Math.max(W.wet || 0, W.puddles || 0)));
+    const newHere = PASS_NEEDED.has(MAP_ID) && !state.pass;   // a new rider's first morning is clear: the clock waits (isles.js), so mist would never burn off
+    if (newHere) skyGoal[3] = skyGoal[4] = 0;
+    else if (state.settings.daynight) skyGoal[4] = Math.max(skyGoal[4], smooth(4, 5.5, sunHour(h, state.year)) * (1 - smooth(thick ? 8.5 : 7.5, thick ? 10.5 : 9.5, sunHour(h, state.year))) * (thick ? 1 : 0.35 + 0.4 * Math.max(W.wet || 0, W.puddles || 0)));
     skyGoal[5] = W.see ?? 0.5;
     for (let i = 0; i < 6; i++) skyLook[i] = skyFresh ? skyGoal[i] : skyLook[i] + (skyGoal[i] - skyLook[i]) * Math.min(1, dt / 45);
     skyFresh = false;
@@ -1102,25 +1108,27 @@ const folks = [];
 function buildFolk(k) {
   const p = PEOPLE[k], g = new THREE.Group();
   if (folks[k]) { scene.remove(folks[k].g); folks[k].g.traverse(o => o.geometry?.dispose()); }
-  const me = person(p.look);
+  const me = person(p.look), who = { me, name: p.name, x: p.x, z: p.z, facing: p.facing, moved: !!p.moved };
+  g.add(me);
+  scene.add(g);
+  if (!p.bikeAt) return folks[k] = { g, who };            // came by train
   const parked = buildBike(state.sold?.[p.id]?.build ?? RIGS[(k + 2) % RIGS.length], { rider: false, lite: true });
   parked.position.set(p.bikeAt[0], world.height(...p.bikeAt), p.bikeAt[1]);
   parked.rotation.order = 'YXZ';
   parked.rotation.set(0, p.along, -0.12);         // on its kickstand
   still(parked);                                  // it stands there for good: a few meshes, not a hundred
-  g.add(me, parked);
-  scene.add(g);
-  return folks[k] = { g, who: { me, name: p.name, x: p.x, z: p.z, facing: p.facing } };
+  g.add(parked);
+  return folks[k] = { g, who };
 }
 // Anglers on the banks (fishing.js anglers; Finn, 2026-12-20: "NPCs tell you advice on like what lures to use by the
 // river"): someone with a rod, facing the water, who tells you what's biting and what to throw. Talked to as people are.
-const ANGLERS = anglers().map(a => ({ ...a, role: 'angler' })), anglerMesh = [];
+const ANGLERS = anglers().map(a => Object.assign(a, { role: 'angler' })), anglerMesh = [];
 function buildAngler(k) {
   const a = ANGLERS[k], me = person(a.look);
   me.userData.arms = [[-0.2, 1.0, 0.25], [-0.17, 1.1, 0.42]];   // both hands on the rod
   const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.014, 2.2, 5).translate(0, 1.1, 0), flat(0x2a2a2a));
   rod.position.set(-0.22, 1.0, 0.25); rod.rotation.x = 1.05;   // held out over the water
-  me.add(rod);
+  if (!a.moved || a.moved.order === 'bridge') me.add(rod);   // Dee, gone up the hill for the view, left hers at home
   scene.add(me);
   anglerMesh[k] = me;
   me.userData.who = { me, name: a.name, x: a.x, z: a.z, facing: a.facing, still: true };
@@ -1134,7 +1142,7 @@ function standing(who, px, pz) {
   who.posed = true;
   const to = Math.atan2(px - who.x, pz - who.z);
   if (far < 13 && far > 2 && !who.still && now - (who.waved ?? -1e9) > 120e3) { who.waved = now; act(who.me, 'wave'); }
-  live(who.me, standDt, { x: who.x, y: who.y ??= world.height(who.x, who.z), z: who.z, face: far < 9 && !who.still ? to : who.facing, look: far < 22 ? [px, eyeY(px, pz), pz] : null, talk: talks(who.name) });
+  live(who.me, standDt, { x: who.x, y: who.y ??= world.height(who.x, who.z), z: who.z, face: far < (who.moved ? 5 : 9) && !who.still ? to : who.facing, look: far < 22 ? [px, eyeY(px, pz), pz] : null, talk: talks(who.name) });
 }
 const eyeY = (x, z) => world.height(x, z) + 1.6;
 // Who is talking just now, by name: whoever the words on screen are from ("Kai: “...”", a card with a quote on it), for as long as they take to say.
@@ -1244,6 +1252,36 @@ if (bagMesh) { bagMesh.position.set(BAG.x, world.height(BAG.x, BAG.z), BAG.z); s
 // Trail work: deadfall, mud holes and flagged jump spots (trailworkMesh.js).
 const gapBridges = createCrossingMesh(scene);       // the bridges over the gaps, whole or broken (crossingMesh.js)
 const trailWork = createTrailWorkMesh({ scene, state, retile, crossings: gapBridges });
+// The story's work orders (repairs.js): what is broken and mended as drawn, the 4:10, and a thing to do where you stand.
+repairs.settle(state);   // those a repair has let move on, where they went
+const repairMesh = createRepairMesh({ scene, state, litterMesh: l => litterMesh(l) }), ghostTrain = createGhostTrain({ scene, camera });
+const bridgeOrder = world.CROSSINGS.findIndex(c => c.order), bridgeShare = () => (repairs.partOf(state, 'bridge').laid ?? 0) / world.REPAIRS.planks.length;
+if (bridgeOrder >= 0) gapBridges.show(bridgeOrder, bridgeShare() * 0.99);   // its last boards come away when it is whole
+// The spot is a place for the action button, on the bike or on foot; planks are for hands, so not from the bike.
+const orderHere = (x, z, onFoot) => { const q = repairs.spotAt(state, x, z); return q && (onFoot || !q.foot) ? q : null; };
+function doOrder(q) {
+  const done = () => { storyEvents(repairs.act(state, q)); sound.pickup(); if (bridgeOrder >= 0 && !world.CROSSINGS[bridgeOrder].open) gapBridges.show(bridgeOrder, bridgeShare() * 0.99); };
+  if (q.job) activities.toWork({ at: [q.x, q.z], stand: q.stand, J: q.job }, { finished: done });
+  else done();
+}
+// A small thing nobody asks for (repairs.js smalls), on foot.
+function smallThing(q) {
+  const [head, text] = repairs.doSmall(state, q);
+  if (q.ring) sound.bell(q.ring);
+  if (q.sound) sound[q.sound]?.();
+  answer('', head, text, 7, { x: q.at.x, z: q.at.z });
+  save();
+}
+const murphHere = (x, z) => { const m = repairs.murph(state); return m && Math.hypot(m.at[0] - x, m.at[1] - z) < 4 ? m : null; };
+function hearMurph() {
+  const m = repairs.murph(state), says = repairs.murphSays(state);
+  if (says) { answer('Murph', state.work.heard > 1 ? 'Has another theory' : 'Has a theory', `“${says}”`, 14, { x: m.at[0], z: m.at[1] }); sound.coin(); save(); }
+}
+// The order wall in the shed: all eight, and the page of the logbook that came with each one done.
+function orderWall() {
+  activities.menu('The order wall', repairs.orderBook(state).map(o => ({ label: `${o.done ? '✓' : '·'} ${o.n}. ${o.name}`, note: o.done ? `Working: ${o.on}` : 'Still to do, whenever you like',
+    go() { if (o.done) answer('From the logbook', `“${o.page}”`, o.name, 12, null, true); } })));
+}
 // The trail work to hand, if stopped or nearly by a job not yet done (and not busy off the bike).
 const trailJob = (x = bike.x, z = bike.z, onFoot = false) => (onFoot || Math.hypot(bike.vx, bike.vz) < 3 && !activities.busy()) ? jobHere(state, x, z) : null;
 function workHere(job) {
@@ -1344,7 +1382,7 @@ const plates = world.PLATES.map((p, i) => {
   return m;
 });
 // Litter just off the trails: a crushed can, a soda can, a bottle or a wrapper, lying in the grass.
-const litter = world.LITTER.map((l, i) => {
+const litterMesh = l => {
   const g = new THREE.Group();
   if (l.kind === 'can' || l.kind === 'soda') {
     const c = new THREE.Mesh(new THREE.CylinderGeometry(0.033, 0.033, 0.09, 8).scale(1, 1, 0.6), flat(l.kind === 'can' ? 0xc8ccd2 : 0xc2342b));
@@ -1358,10 +1396,10 @@ const litter = world.LITTER.map((l, i) => {
   }
   g.position.set(l.x, world.height(l.x, l.z), l.z);
   g.rotation.y = l.yaw;
-  g.visible = !state.litter.includes(i);
   scene.add(g);
   return g;
-});
+};
+const litter = world.LITTER.map((l, i) => { const g = litterMesh(l); g.visible = !state.litter.includes(i); return g; });
 const hideCap = i => { capMesh.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0)); capMesh.instanceMatrix.needsUpdate = true; };
 
 // Sprints: a green start gate and a red finish gate across the trail. They never move, so all of them are one mesh (bakeFlat).
@@ -1564,13 +1602,14 @@ for (const g of scene.children.slice(beforeBridges)) g.traverse(o => o.layers.en
 // The train station (venues.js STATION): a timber platform, a shelter with a bench, a sign with the station's name, and
 // a length of track with a buffer stop at each end and a coach waiting. Ridge and Gap's is its old depot on the rail
 // trail, so there it is only the sign and a bench. Looks only: Enter (d-pad left/right) beside the sign boards.
+let coach = null;       // the one waiting at the platform
 if (STATION) {
   const { x: sx, z: sz, facing: f } = STATION, fx = Math.sin(f), fz = Math.cos(f), rx = fz, rz = -fx;
   const at = (a, b) => [sx + rx * a + fx * b, sz + rz * a + fz * b];
-  const part = (w, h, d, color, a, b, up, ground) => {             // a box in the station's frame, up metres over the ground at (a, b)
+  const part = (w, h, d, color, a, b, up, ground, into = built) => { // a box in the station's frame, up metres over the ground at (a, b)
     const [x, z] = at(a, b), m = box(w, h, d, color, x, (ground ?? world.height(x, z)) + up, z);
     m.rotation.y = f;
-    built.add(m);
+    into.add(m);
     return m;
   };
   const built = new THREE.Group();                                 // every box of it, made one mesh once they are all in
@@ -1589,10 +1628,12 @@ if (STATION) {
     for (let a = -TRACK / 2 + 2; a < TRACK / 2; a += 4) for (const s of [-0.72, 0.72]) part(4.02, 0.12, 0.08, 0x7c7f84, a, 6.4 + s, 0.14);
     for (const a of [-TRACK / 2 - 0.4, TRACK / 2 + 0.4]) part(0.4, 0.9, 2.2, 0xb83a2e, a, 6.4, 0.45);
     const cy = world.height(...at(-4, 6.4));
-    part(13, 2.5, 2.8, 0x2f5d3a, -4, 6.4, 2.1, cy);                 // the coach
-    part(13.2, 0.25, 3, 0x4b4f54, -4, 6.4, 3.45, cy);
-    for (const b of [6.4 - 1.41, 6.4 + 1.41]) part(11, 0.75, 0.02, 0x1d2730, -4, b, 2.5, cy);
-    for (const a of [-8.5, 0.5]) part(2.2, 0.6, 1.9, 0x222222, a, 6.4, 0.55, cy);
+    coach = new THREE.Group();
+    part(13, 2.5, 2.8, 0x2f5d3a, -4, 6.4, 2.1, cy, coach);          // the coach
+    part(13.2, 0.25, 3, 0x4b4f54, -4, 6.4, 3.45, cy, coach);
+    for (const b of [6.4 - 1.41, 6.4 + 1.41]) part(11, 0.75, 0.02, 0x1d2730, -4, b, 2.5, cy, coach);
+    for (const a of [-8.5, 0.5]) part(2.2, 0.6, 1.9, 0x222222, a, 6.4, 0.55, cy, coach);
+    scene.add(coach = bakeFlat(coach));
   } else part(3, 0.1, 0.5, 0x8b5a2b, -4, 0.8, 0.5);                // at the depot, a bench by the door
   // The sign: two posts and a board with the station's name on it, both sides.
   const c = document.createElement('canvas');
@@ -1927,6 +1968,7 @@ function openPost(spot) {
 let messenger = null, courier = null;
 function phone() {
   if (Math.hypot(bike.vx, bike.vz) > 2 && !activities.standing()) { toast('Stop to use the phone.', 2.5); return; }
+  if (!repairs.fixed(state, 'phone')) { toast('No answer. The line goes through the phone box, and it has no handset.', 4); return; }
   const at = activities.standing() ?? bike, o = mailOffer(state, 'messenger'), near = nearestMail(at.x, at.z);
   const busy = messenger && messenger.phase !== 'gone';
   activities.menu(`📱 Phone · ${state.caps} caps`, [
@@ -2031,9 +2073,11 @@ const moveChairs = now => {
   movedAt = now;
   for (const l of lifts) moveLift(l, now);
 };
+// Stood still for want of mending: Wrenchberg's machines (machines.js), or a lift a story order has yet to mend (repairs.js).
+const running = l => l.boat || (liftWorks(l) && !repairs.liftStopped(state, l));
 function moveLift(l, now) {
   // The rope goes round while the lift works, and runs down or picks up over a few seconds when it is stopped or mended (machines.js).
-  const dt = Math.min(0.1, (now - (l.seen ?? now)) / 1000), runs = l.boat || liftWorks(l) ? 1 : 0;
+  const dt = Math.min(0.1, (now - (l.seen ?? now)) / 1000), runs = running(l) ? 1 : 0;
   l.seen = now; l.going = l.going === undefined ? runs : l.going + Math.max(-dt / 3, Math.min(dt / 5, runs - l.going)); l.wound = (l.wound ?? now / 1000) + dt * l.going;
   for (let i = 0; i < (l.count || 0); i++) {
     const p = l.rope.at(l.wound * LIFT_SPEED + i * l.gap);
@@ -2054,7 +2098,7 @@ function moveLift(l, now) {
 // Where a lift can be got on: a load line at either end, one each way at a mid station, a ferry's dock (it is a lift each way of its own).
 const boardsOf = l => l.boat ? [{ x: l.from[0], z: l.from[1] }] : l.boards;
 // Every ride from where you are standing: [{ l (the lift), i, j (its board), way }], the way up first at a mid station.
-const liftsNear = (x, z) => lifts.flatMap((l, i) => (l.boat || liftWorks(l) ? boardsOf(l) : []).map((q, j) => ({ l, i, j, d: Math.hypot(q.x - x, q.z - z), here: l.boat ? Math.hypot(q.x - x, q.z - z) < 7 : world.atStop(l, q.stop, x, z), way: l.boat ? `to ${l.dest}` : q.up ? `up to ${l.top || 'the top'}` : 'down to the bottom' }))).filter(o => o.here);
+const liftsNear = (x, z) => lifts.flatMap((l, i) => (running(l) ? boardsOf(l) : []).map((q, j) => ({ l, i, j, d: Math.hypot(q.x - x, q.z - z), here: l.boat ? Math.hypot(q.x - x, q.z - z) < 7 : world.atStop(l, q.stop, x, z), way: l.boat ? `to ${l.dest}` : q.up ? `up to ${l.top || 'the top'}` : 'down to the bottom' }))).filter(o => o.here);
 function rideLift(i, j) {
   const l = lifts[i];
   if (!l.boat) { activities.cancelRun(); return liftRide.start(l, j); }   // ridden up, sped up, in a frame of its own (liftFrame)
@@ -2097,6 +2141,7 @@ function missions(now = performance.now()) {
     out.push({ id: 'alleycat', group: 'Racing now', title: 'The alleycat', note: left.length ? `${left.length} checkpoint${left.length > 1 ? 's' : ''} to go` : 'Back to the co-op', at: { x: world.WORKSHOPS[i].x, z: world.WORKSHOPS[i].z } });
   }
   if (g) out.push({ id: 'story', group: 'Story', title: `${g.goal}${g.progress}`, note: [g.chapter, g.who && `with ${g.who}`].filter(Boolean).join(' · '), at: g.target });
+  if (!learning(state)) out.push(...repairs.missions(state));
   out.push(...sideQuests(state));
   for (const a of locals()) {              // the locals: someone to meet, the lead they have you on, or back to them for the stamp
     const w = want(state, a);
@@ -2367,7 +2412,7 @@ function parkPose(p) {
 }
 const swimHoles = createSwimHoles({ scene });   // the rope swings by the water, and the splashes (swimMesh.js)
 window.swimHoles = swimHoles;   // for poking at from the browser console
-const activities = createActivities({ talked, dares: { flew: (...a) => dares.flew(...a), rest: (...a) => dares.rest(...a), touched: (...a) => dares.touched(...a), at: id => { const d = dares.list.find(q => q.id === id); return d && dares.open(d) && asks(d); },
+const activities = createActivities({ talked, sat: (x, z) => storyEvents(repairs.sat(state, x, z)), dares: { flew: (...a) => dares.flew(...a), rest: (...a) => dares.rest(...a), touched: (...a) => dares.touched(...a), at: id => { const d = dares.list.find(q => q.id === id); return d && dares.open(d) && asks(d); },
     target: (x, z) => dares.list.some(d => d.kind === 'hit' && Math.hypot(d.x - x, d.z - z) < 90) }, riderLook: r => personLook(someone(ROSTER.indexOf(r) + 1)), scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, drawBike: dt => poseBike(bikeMesh, bike, false, dt), award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), take, chart: () => fog.reveal(0, 0, world.HALF * 1.5), openShed: () => openParts('garage', true), phone: () => phone(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z), fell: (t, away, done) => fellTreeMesh(t, away, done), water: swimHoles, sky: () => flying.sky });
 window.activities = activities;   // the same
 // Boats (boating.js, boats.js): the canoes by the water, the Oru carried on the bike, the sailboats; afloat, a frame of its own.
@@ -2915,13 +2960,58 @@ function storyFrame(dt, at) {
       speak(e.tour.name, e.step.go, `${e.step.say} +${e.pay} caps${e.all ? ': every corner of the map ridden' : e.last ? `. ${e.tour.from} will want to hear about it` : ''}`);
       sound.coin(); missionsAt = -1; save();
     }
-    for (const e of storyTick(state, at, ride, learnEv, padSeen, touch.active)) {
-      if (e.kind === 'say') speak(e.who || e.chapter || 'Story', e.chapter && e.who ? `${e.chapter}: ${e.goal}` : e.goal, e.who ? `“${e.text}”` : e.text);
-      else { toast(`${e.kind === 'challenge' ? 'Challenge' : e.kind === 'side' ? 'Side quest done' : 'Done'}: ${e.goal}${e.pay ? ` +${e.pay} caps` : ''}`); if (e.pay) sound.coin(); }
-      missionsAt = -1;
-      save();
-    }
+    storyEvents(storyTick(state, at, ride, learnEv, padSeen, touch.active));
   }
+}
+// What the story and its work orders say has happened, shown.
+function storyEvents(list) {
+  for (const e of list) {
+    if (e.kind === 'came') { const k = PEOPLE.findIndex(p => p.id === e.who), n = ANGLERS.findIndex(a => a.name === e.who); if (folks[k]) buildFolk(k); if (anglerMesh[n]) { scene.remove(anglerMesh[n]); buildAngler(n); } if (e.line) markCame(state, e.line); }
+    else if (e.kind === 'left') continue;
+    else if (e.kind === 'say' && /^First ride/.test(e.chapter)) lesson(e);
+    else if (e.kind === 'say') (e.now ? answer : speak)(e.who || e.chapter || 'Story', e.chapter && e.who ? `${e.chapter}: ${e.goal}` : e.goal, e.who && !/^[“]/.test(e.text) ? `“${e.text}”` : e.text, 11);
+    else if (e.kind === 'page') markMended(state, e.order), speak(`Page ${e.n} of the logbook`, e.text, `Working again: ${e.on}`, 10, null, true);
+    else if (e.kind === 'find') found(e.name, e.note);
+    else if (e.kind === 'refit') refit();
+    else if (e.kind === 'reveal') fog.reveal(e.x, e.z, e.r);
+    else if (e.kind === 'tip') {                          // the nearest stash not found or told of yet
+      const known = new Set([...state.found, ...state.revealed]), i = world.STASHES.map((s, k) => [Math.hypot(s.x - e.x, s.z - e.z), k]).filter(q => !known.has(q[1])).sort((a, b) => a[0] - b[0])[0]?.[1];
+      if (i !== undefined) { state.revealed.push(i); (state.tips ??= []).push({ i, who: e.who, title: e.title }); }
+    }
+    else if (e.kind === 'mend') { world.mendCrossing(e.crossing); gapBridges.show(e.crossing, 1); minimap.bridges(); }
+    else if (e.kind === 'lamp') { sound.pickup(); toast('The lamp comes on.', 2.5); }
+    else if (e.kind === 'clunk') sound.axe();
+    else if (e.kind === 'ring') sound.bell(1500);
+    else if (e.kind === 'train') ghostTrain.call(1);
+    else { toast(`${e.kind === 'challenge' ? 'Challenge' : e.kind === 'side' ? 'Side quest done' : 'Done'}: ${e.goal}${e.pay ? ` +${e.pay} caps` : ''}`); if (e.pay) sound.coin(); }
+  }
+  if (list.length) { missionsAt = -1; save(); }
+}
+// The 4:10: due the first evening the path lamps are lit, or when the signal goes green if that comes sooner. It waits until you have
+// stopped or are only rolling, and is seen once.
+function trainDue(dt) {
+  if (coach) coach.visible = repairs.fixed(state, 'signal') && !ghostTrain.on();      // no train comes in while the signal is red
+  if (!repairs.on(state) || state.work.train) return;
+  if (!ghostTrain.due() && state.settings.daynight && repairs.fixed(state, 'lamps') && state.clock > 15 && daylight().elev < 0.12) ghostTrain.call(1);
+  const calm = activities.standing() ? activities.onFoot() : !activities.busy() && bike.grounded && Math.hypot(bike.vx, bike.vz) < 3;
+  if (ghostTrain.waiting(dt, calm && !sprint && !crash && !liftRide.on() && !trains.on() && !flying.on() && !boating.on() && !photo.busy() && !speaking && !lines.length)) { state.work.train = true; save(); sound.bell(620); }
+}
+function ghostFrame(dt, pad, now) {
+  hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
+  promptEl.classList.remove('show');
+  document.body.classList.add('watching');
+  tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
+  sound.quiet();
+  if (ghostTrain.frame(dt, held('Space', 'Enter', 'NumpadEnter', 'Escape') || !!pad?.hopHeld || (pad?.pedal || 0) > 0.5)) {
+    firstFrame = true;
+    document.body.classList.remove('watching');
+    activities.hush();
+    speak('Hal', 'About that train', '“That\u2019s the 4:10. It\u2019s not ours.”', 7);
+  }
+  updateTiles(camera.position.x, camera.position.z);
+  skyNow(dt, 0);
+  moveChairs(now);
+  renderer.render(scene, camera);
 }
 function bobMarkers(now) {
   const bob = h => {                                   // the markers over the crates and drops turn and bob
@@ -3051,6 +3141,13 @@ function collect(px, pz, v, marks = []) {
     sound.pickup();
     save();
   });
+  // And what a good time left behind, where a repair has brought someone (repairs.js): the same, and a cap when the spot is tidy.
+  for (const l of repairs.rubbish(state)) if (Math.hypot(l.x - px, l.z - pz) < 1.6 && v < 5) {
+    const tidy = repairs.pickUp(state, l);
+    toast(`Picked up ${world.LITTER_KINDS[l.kind]}${tidy ? ' · that’s the last of it here · +1 cap' : ''}${l.kind === 'can' ? ' · in the bag to shoot at' : ''}`, 3);
+    sound.pickup();
+    save();
+  }
   // Race plates on the trees: ride up to the trunk to take one down.
   world.PLATES.forEach((p, i) => {
     if (state.plates.includes(i)) return;
@@ -3088,7 +3185,8 @@ function motelCard(m) {
   ]);
 }
 // A stop by the trail (fills.js): something to eat or drink, help yourself, or a repair stand.
-const stopHere = (x = bike.x, z = bike.z) => { const s = stopAt(x, z); return s && stopOffer(state, s) ? s : null; };
+const PUBLIC = world.REPAIRS?.stand && { ...world.REPAIRS.stand, n: 'The public repair stand', fix: 1 };   // mended, the story's stand is a stop like any other
+const stopHere = (x = bike.x, z = bike.z) => { const s = stopAt(x, z) ?? (PUBLIC && repairs.fixed(state, 'stand') && Math.hypot(PUBLIC.x - x, PUBLIC.z - z) < 4 ? PUBLIC : null); return s && stopOffer(state, s) ? s : null; };
 function useStopHere(s) {
   const said = useStop(state, s);
   if (!said) return;
@@ -3100,6 +3198,9 @@ function placeOnFoot(x, z) {
   const carried = (name, say, go) => put(name, say, () => { if (activities.bring()) go(); });   // the bike under you first, then off you go
   const pals = party.invite();
   if (pals) return put('Your friends', pals.label, pals.go);
+  const order = orderHere(x, z, true);
+  if (order) return { ...put('A work order', order.label, () => doOrder(order)), wet: true };   // some of them are in the water
+  if (murphHere(x, z)) return put('Murph', 'hears a theory', hearMurph);
   const G = world.GARAGE;
   if (toHang(state).length && [G.door, G.shed.bench, G.shed.couch].some(([gx, gz]) => Math.hypot(gx - x, gz - z) < 2.6)) return put('Home', `hangs ${legendNames()}`, hangUp);
   const w = talkTo(x, z);
@@ -3147,6 +3248,8 @@ function placeOnFoot(x, z) {
   if (canoe) return carried(`A canoe on ${canoe.name}`, 'takes it out', () => boating.takeCanoe(canoe));
   if (groupHere(x, z)) return put(gang.ride.name, `rides with ${gang.names}`, groupMenu);
   if (groupStopHere(x, z)) return put(`${gang.members[0].name} and the others`, `stops for ${gang.ride.stop === 'beer' ? 'a beer' : 'a coffee'}`, groupStop);
+  const small = repairs.smallAt(state, x, z);
+  if (small) return put('', small.label, () => smallThing(small));
   return null;
 }
 function hangDone(r, result) {
@@ -3839,15 +3942,23 @@ function found(name, note) {
 const lines = [];
 let speaking = 0, saying = null;
 // at, for someone standing by the trail: the line goes once you ride away from them. The same line twice is said once.
-function speak(who, heading, text, seconds = 11, at = null) {
+// paper: a page of the logbook, on paper.
+function speak(who, heading, text, seconds = 11, at = null, paper = false) {
   if ([saying, ...lines].some(l => l && l[0] === who && l[1] === heading)) return;
-  lines.push([who, heading, text, seconds, at]);
+  lines.push([who, heading, text, seconds, at, paper]);
   if (!speaking) nextLine();
 }
+// A lesson of the first ride: what an earlier one still had to say goes, so a quick rider reads the one they are on.
+function lesson(e) {
+  const old = l => /^First ride/.test(l?.[0] ?? '');
+  for (let i = lines.length - 1; i >= 0; i--) if (old(lines[i])) lines.splice(i, 1);
+  lines.push([e.chapter, e.goal, e.text, 11]);
+  if (!speaking || old(saying)) { clearTimeout(speaking); nextLine(); }
+}
 // Someone you have just asked: their answer comes at once, and the card it cut short comes back after it.
-function answer(who, heading, text, seconds, at) {
+function answer(who, heading, text, seconds, at, paper) {
   if (saying && speaking && saying[0] !== who) lines.unshift(saying);
-  lines.unshift([who, heading, text, seconds, at]);
+  lines.unshift([who, heading, text, seconds, at, paper]);
   clearTimeout(speaking);
   nextLine();
 }
@@ -3861,7 +3972,8 @@ function nextLine() {
   const line = saying = lines.shift();
   speaking = 0;
   if (!line) return foundEl.classList.remove('show');
-  const [who, heading, text, seconds] = line;
+  const [who, heading, text, seconds, , paper] = line;
+  foundEl.classList.toggle('paper', !!paper);
   talked(who, text);
   foundEl.innerHTML = '<small></small><b></b><span></span>';
   foundEl.querySelector('small').textContent = who;
@@ -3883,6 +3995,7 @@ function toast(text, seconds = 4) {
 const signEl = document.getElementById('trailsign'), signSeen = new Map();
 let signOn = '', signFor = 0, signUntil = 0;
 function trailSign(name, dt, speed, racing) {
+  if (!repairs.fixed(state, 'signs')) return;            // the signs are down (repairs.js)
   const now = performance.now();
   if (now > signUntil) signEl.classList.remove('show');
   if (name !== signOn) { signOn = name; signFor = 0; return; }
@@ -4067,7 +4180,7 @@ function mapMarks(full) {
   for (const h of FAR) if (full || Math.hypot(h.x - H.x, h.z - H.z) < 200) marks.push({ x: h.x, z: h.z, color: '#1f3b5a', icon: h.kind === 'dock' ? '⛴' : '🚁', kind: 'places', label: full && `${h.name}: the far station, ${h.kind === 'dock' ? `the ${farBoat(h)}` : 'a helicopter'} to ${departures(MAP_ID, h.name).map(d => MAPS[d.id].name).join(' and ')}` });
   for (const h of LOOP) if (full || Math.hypot(h.x - H.x, h.z - H.z) < 200) marks.push({ x: h.x, z: h.z, color: '#7a1f1a', icon: '🚃', kind: 'places', label: full && `${h.name}: the Loop Line round the map${departures(MAP_ID, h.name).length ? `, and the far station to ${departures(MAP_ID, h.name).map(d => MAPS[d.id].name).join(' and ')}` : ''}` });
   for (const a of ANGLERS) if (full || Math.hypot(a.x - H.x, a.z - H.z) < 150)
-    marks.push({ x: a.x, z: a.z, color: '#f9fafb', kind: 'people', icon: '🎣', label: full && `${a.name}, fishing ${a.body.name}: ask what's biting` });
+    marks.push({ x: a.x, z: a.z, color: '#f9fafb', kind: 'people', icon: repairs.wants(state, a) ? '💬' : '🎣', label: full && `${a.name}, fishing ${a.body.name}: ask what's biting` });
   // Hangouts: the bar always; the fires in the woods once you've been near (the fog), each saying who's there now.
   for (const h of HUBS) if (h.kind === 'bar' || h.woods) {
     if (h.woods && !fog.seen(h.x, h.z)) continue;
@@ -4088,7 +4201,7 @@ function mapMarks(full) {
   for (const a of locals()) if (stamped(state, a) || want(state, a).lead) if (full || Math.hypot(a.x - H.x, a.z - H.z) < 150)   // the rest have a mission's diamond on them
     marks.push({ x: a.x, z: a.z, color: '#f9fafb', kind: 'people', label: full && `${a.who}, ${a.name}${stamped(state, a) ? ' (stamped)' : ''}` });
   for (const p of PEOPLE) if (full || Math.hypot(p.x - H.x, p.z - H.z) < 150)
-    marks.push({ x: p.x, z: p.z, color: '#f9fafb', kind: 'people', label: full && (p.kind ? `${p.name}${state.sold?.[p.id] ? '' : ` wants ${aKind(p)}`}` : p.name) });
+    marks.push({ x: p.x, z: p.z, color: '#f9fafb', kind: 'people', icon: repairs.wants(state, p) ? '💬' : undefined, label: full && (p.kind ? `${p.name}${state.sold?.[p.id] ? '' : ` wants ${aKind(p)}`}` : p.name) });
   // Missions with a place: the one you're on is a gold star (on the minimap it points the way from the rim, and it pulses);
   // the others are diamonds, gold for the story and silver for the rest, on the minimap only once within 140 m.
   for (const m of missions()) if (m.at && !alleycat && !(star && m.at.x === star.x && m.at.z === star.z))
@@ -4442,6 +4555,11 @@ function errand() {
 // Talking to someone by the trail: what they want, and a sale if a bike in your garage is what they want.
 function talk(p) {
   const say = (heading, text) => speak(p.name, heading, text, 11, p);   // what they say goes when you ride off
+  const asks = repairs.wants(state, p);
+  if (asks) return storyEvents(askSide(state, asks, padSeen, touch.active));
+  const news = repairs.remark(state, p);
+  if (news) { save(); return say(p.name, `“${news}”`); }
+  if (p.role === 'visitor') return say(p.name, p.line);
   if (p.role === 'local') {
     const a = p.area, r = talkLocal(state, a);
     answer(p.name, r.goal || a.name, `“${r.text}”`, 11, p);
@@ -4646,6 +4764,9 @@ function offersHere() {
   const lines = v < 3 ? liftsNear(bike.x, bike.z) : [];
   for (const { l, i, j, way } of lines) add(`${l.boat ? 'take' : 'ride'} the ${l.name} ${way}`, () => rideLift(i, j), { direct: true, where: `The ${l.name}` });
   if (sprint && lines.length) return { list: all, ask: all.length > 1 };
+  const order = slow && out && orderHere(bike.x, bike.z);
+  if (order) add(order.label, () => doOrder(order), { note: 'A work order', direct: true });
+  if (slow && out && murphHere(bike.x, bike.z)) add('hear what Murph has to say', hearMurph);
   if (talkTo() >= 0) add(state.trouble ? `get the ${troubleName(state.trouble)} sorted` : 'talk to the shopkeeper', () => openParts('shop'), { note: world.WORKSHOPS[talkTo()].name, direct: true });
   if (alleycat) add('give up the alleycat', () => { toast('Alleycat: given up.'); alleycat = null; });
   if (meetups.racing()) add('give up the alleycat', () => meetups.giveUp());
@@ -4659,9 +4780,10 @@ function offersHere() {
   const crowd = !sprint && v < 1.5 && hangouts.near(bike.x, bike.z, 9);
   if (crowd && !barHere()) add(crowd.kind === 'meet' ? meetups.label() : crowd.kind === 'party' ? `join the party at ${world.BAR.name}` : `hang out at ${crowd.name}`, () => hubMenu(crowd), crowd.kind === 'meet' || crowd.kind === 'party' ? { card: true } : { direct: true });
   if (state.trouble && v < 1.5 && talkTo() < 0) add(`fix the ${troubleName(state.trouble)}`, fixMenu, { card: fixes(state).some(o => o.ok) });
-  if (nearGarage()) add(toHang(state).length ? `hang ${legendNames()}` : 'your shed', () => activities.menu('Your shed', [
+  if (nearGarage() && repairs.fixed(state, 'shed')) add(toHang(state).length ? `hang ${legendNames()}` : 'your shed', () => activities.menu('Your shed', [
     ...(toHang(state).length ? [{ label: `Hang ${legendNames()}`, note: `Up on the wall in a gold frame · ${toHang(state).length * HANG_PAY} caps and a trophy${toHang(state).length > 1 ? ' each' : ''}`, go: hangUp }] : []),
     ...unfinished().map(([b, i]) => ({ label: `Carry on with the ${b.name}`, note: `Half built: still to fit ${missing(b).map(placeName).join(', ')}`, go: () => { openParts('garage'); workshop.carryOn(i); } })),
+    ...(repairs.on(state) ? [{ label: 'The order wall', note: `${state.work.done.length} of ${repairs.orderBook(state).length} work orders done`, go: () => setTimeout(orderWall) }] : []),
     { label: 'Work on your bikes', note: `The garage (${state.garage?.length ?? 0} kept), the workbench and the parts bin (${binned(state).length} in it)`, go: () => openParts('garage') },
     { label: 'Sit on the couch', note: 'By the fire drum, with the whole bag: a beer and a smoke, rolling one, the stove, coffee from the kitchen; let the evening go; sleep in your own bed', go: activities.home },
   ]), { card: true });
@@ -4701,9 +4823,9 @@ function offersHere() {
 }
 // The prompt's words for it: up to two things, and hopping off, which is always there once you've stopped.
 function offerWords() {
-  const { list, ask } = offersHere();
-  if (!list.length) return activities.canHop();
-  return ask ? `${list.slice(0, 2).map(o => o.label).join(' · ')}${list.length > 2 ? ` · ${list.length - 2} more` : ''} · hop off` : list[0].label;
+  const { list, ask } = offersHere(), by = repairs.spotAt(state, bike.x, bike.z, 4), off = by?.foot ? `hop off to ${by.label}` : 'hop off';   // a plank in the shallows is got on foot
+  if (!list.length) return activities.canHop().replace(/^hop off$/, off);
+  return ask ? `${list.slice(0, 2).map(o => o.label).join(' · ')}${list.length > 2 ? ` · ${list.length - 2} more` : ''} · ${off}` : list[0].label;
 }
 
 // A shared build (share.js): a link with #bike= puts it in your rigs (the parts screen's list) and offers to ride it now.
@@ -4809,6 +4931,9 @@ renderer.setAnimationLoop(now => {
   boating.world(dt, now);                             // the canoes on the banks and the sailboats going round
   flying.world(dt, now);
   activities.paraTick(dt);
+  repairMesh.frame(now / 1000, 1 - daylight().day, activities.walker());
+  trainDue(dt);
+  if (ghostTrain.on()) return ghostFrame(dt, pad, now);
   if (crash) return crashFrame(dt, pad);
   const offBike = activities.busy();                  // off the bike the riding keys and numbers are not wanted
   if (offBike) { boating.hide(); flying.hide(); }
