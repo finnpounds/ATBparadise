@@ -113,7 +113,11 @@ export function stayLine(f, which, len, end) {
   const { tyre, drop } = spread(f), r = tyre + LUG + AIR + STAY_R[which] * (f.fat ?? 1), at = RIM[f.wheel] + tyre, pts = [[0, drop]];
   for (let i = 0; i <= 24; i++) { const a = Math.PI * (1 - i / 24), d = at + Math.cos(a) * r; if (d > 0 && d < len) pts.push([d, Math.sin(a) * r]); }
   pts.push([len, end]);
-  const out = [];                      // the outer side of the points' convex hull
+  return taut(pts);
+}
+// A string pulled tight over points [along, out]: the outer side of their convex hull.
+export function taut(pts) {
+  const out = [];
   for (const p of pts) {
     while (out.length > 1) {
       const [a, b] = out.slice(-2);
