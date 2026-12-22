@@ -82,6 +82,8 @@ export function tuneFor(build, condition = {}) {
     snowFloat: clamp01((p.tyres.width - 38) / 52),           // how well the tyre rides on top of snow and loose sand: 0 at 38 mm, 0.3 stock, 0.9 for a 3.0" plus tyre, 1 for a fat one
     soft: (1.25 - 0.5 * clamp01((p.tyres.width - 32) / 28)) * (1 + 0.3 * psi)   // fat, soft tyres soak up the chatter,
       * (0.9 + 0.45 * (1 - flex)),                                                // and so does a springy steel frame; stiff aluminium passes it on
+    // How far the tyre gives over a rock and springs back (physics.js, tyrespring.js): 0 at 28 mm, 0.33 stock, 0.6 for 3", 1 for a fat one; soft gives more.
+    give: clamp01((p.tyres.width - 28) / 75 * (1 - 0.3 * psi)),
     flex,                                                    // 1 thin steel, about 0.1 a fat aluminium tube
     frameKg,
     mass: (87.7 + frameKg - Object.values(p).reduce((g, q) => g + (q?.saves ?? 0), 0) / 1000) / 90,   // less what was drilled out;                            // rider and bike against a 90 kg reference with a 2.3 kg steel frame

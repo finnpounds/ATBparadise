@@ -1278,7 +1278,7 @@ export function poseBike(bike, b, pedalling, dt) {
   const tip = b.wheelie - (b.nose || 0), pz = tip >= 0 ? L.rear[2] : L.front[2];
   const back = pz * (1 - Math.cos(tip));
   const face = b.heading + (b.flip || 0);            // riding fakie the bike points back the way it came (physics.js)
-  bike.position.set(b.x + Math.sin(face) * back, b.y - pz * Math.sin(tip), b.z + Math.cos(face) * back);
+  bike.position.set(b.x + Math.sin(face) * back, b.y + (b.bob || 0) - pz * Math.sin(tip), b.z + Math.cos(face) * back);   // bob, nod: the bike on its tyres (tyrespring.js)
   // Out of the saddle and pedalling, the bike rocks from side to side under the rider with each stroke.
   u.stand += (b.stand - u.stand) * Math.min(1, dt * 10);
   const vf = b.vx * Math.sin(face) + b.vz * Math.cos(face);
@@ -1294,7 +1294,7 @@ export function poseBike(bike, b, pedalling, dt) {
   u.offK = (u.offK || 0) + ((b.footOut ? 1 : 0) - (u.offK || 0)) * Math.min(1, dt * 12);   // a foot kicked out in the air
   const rock = (pedalling && !b.walking ? 0.075 * u.stand * Math.sin(b.crank) : 0) + 0.035 * sway;
   const turned = b.flip ? Math.cos(b.flip) : 1;      // turned round, the slope and the lean are the other way about to the bike
-  bike.rotation.set(-b.pitch * turned - tip, face, (b.lean + (b.table || 0)) * turned + rock, 'YXZ');   // table: laid over in a tabletop
+  bike.rotation.set(-(b.pitch + (b.nod || 0)) * turned - tip, face, (b.lean + (b.table || 0)) * turned + rock, 'YXZ');   // table: laid over in a tabletop
 
   u.carryK = (u.carryK || 0) + ((b.carry ? 1 : 0) - (u.carryK || 0)) * Math.min(1, dt * 6);   // up on the shoulder, 0 to 1
   const rolling = 1 - u.carryK;                 // a carried bike's wheels stop turning
@@ -1312,10 +1312,11 @@ export function poseBike(bike, b, pedalling, dt) {
   // legs soak up the lumps, fully when standing or coasting, a little when seated and pedalling);
   // it shifts forward on climbs and back on descents, tucks in the air, turns into corners and
   // stays upright while the bike rocks.
-  u.floatY = u.floatY === undefined ? b.y : u.floatY + (b.y - u.floatY) * Math.min(1, dt * 9);
-  if (Math.abs(u.floatY - b.y) > 1) u.floatY = b.y;      // a teleport, not a bump
+  const rideY = b.y + (b.bob || 0);
+  u.floatY = u.floatY === undefined ? rideY : u.floatY + (rideY - u.floatY) * Math.min(1, dt * 9);
+  if (Math.abs(u.floatY - rideY) > 1) u.floatY = rideY;      // a teleport, not a bump
   const legs = 0.3 + 0.7 * Math.max(u.stand, u.level);
-  const soak = Math.max(-0.11, Math.min(0.13, u.floatY - b.y)) * legs;
+  const soak = Math.max(-0.11, Math.min(0.13, u.floatY - rideY)) * legs;
   const up = 0.11 * u.stand + soak - (b.grounded ? 0 : 0.05) - 0.1 * u.waddle - 0.06 * u.footK;
   const fwd = 0.1 * u.stand + Math.max(-0.1, Math.min(0.08, b.pitch * 0.35)) + 0.12 * u.waddle + 0.09 * u.footK;
   const side = 0.05 * sway + 0.05 * (u.footX || 0) * u.footK;   // the waddle shifts the rider's weight from foot to foot
