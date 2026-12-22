@@ -56,11 +56,12 @@ vec3 wlRainbow( vec3 d ) {
     if (!C[name].includes(from)) throw new Error(`sky.js: three's ${name} chunk has changed`);
     C[name] = C[name].replace(from, to);
   };
-  C.fog_pars_vertex += '\n#ifdef USE_FOG\n\tvarying vec3 vWorldLight;\n\tuniform vec4 wlFar;\n\tuniform vec4 wlWind;\n\t#if defined( WL_SWAY ) && ! defined( WL_TREE )\n\t\tattribute float swayUp;\n\t#endif\n#endif';
+  C.fog_pars_vertex += '\n#ifdef USE_FOG\n\tvarying vec3 vWorldLight;\n\tuniform vec4 wlFar;\n\tuniform vec4 wlWind;\n\t#if defined( WL_SWAY ) && ! defined( WL_TREE )\n\t\tattribute float swayUp;\n\t#endif\n\t#ifdef WL_NEAR\n\t\tattribute vec3 plain;\n\t#endif\n#endif';
   // Leaves in the wind (materials with the WL_SWAY define): a crown or a plant leans downwind and rocks, more the higher up it is,
   // with the same gusts rolling over the land that the rider feels (wind.js gust), and flutters a little on top. A tree
   // (WL_TREE, instanced) also shrinks away over the last quarter of the way to where the near land stops, as the far
-  // land's woods come up (farland.js). Instances and plants are placed in the world, so mvPosition here is a world place.
+  // land's woods come up (farland.js). WL_LOD: near the camera trees.js draws a fuller tree (WL_NEAR) in place of this one, each
+  // tree changing over at a distance of its own. Instances and plants are placed in the world, so mvPosition here is a world place.
   swap('project_vertex', 'mvPosition = modelViewMatrix * mvPosition;', `#if defined( WL_SWAY ) && ( defined( USE_INSTANCING ) || ! defined( WL_TREE ) )
 	{
 		#ifdef WL_TREE
@@ -79,6 +80,19 @@ vec3 wlRainbow( vec3 d ) {
 		mvPosition.xz += wlWind.xy * wlLean * ( 0.6 + 0.5 * sin( wlWind.w * 1.5 + wlOwn ) ) + vec2( - wlWind.y, wlWind.x ) * wlLean * 0.35 * sin( wlWind.w * 2.3 + wlOwn * 1.3 );
 		#ifdef WL_TREE
 			float wlGone = wlFar.x * smoothstep( 0.8, 0.97, distance( wlAt, cameraPosition.xz ) / wlFar.z );
+			#ifdef WL_LOD
+				float wlOff = distance( wlAt, cameraPosition.xz ), wlSwap = WL_LOD * ( 0.85 + 0.15 * fract( wlOwn * 0.37 ) );
+				#ifdef WL_NEAR
+					float wlPlain = smoothstep( 0.68 * wlSwap, 0.96 * wlSwap, wlOff );
+					mvPosition.xyz += mat3( instanceMatrix ) * ( plain - position ) * wlPlain;
+					#ifdef LEAFY
+						vColor.rgb *= mix( vec3( 1.0 ), 1.0 / color.rgb, wlPlain );   // trunks carry their own colour
+					#endif
+					if ( wlOff >= wlSwap ) wlGone = 1.0;
+				#else
+					if ( wlOff < wlSwap ) wlGone = 1.0;
+				#endif
+			#endif
 			mvPosition.xyz = mix( mvPosition.xyz, instanceMatrix[ 3 ].xyz, wlGone );
 		#endif
 	}
