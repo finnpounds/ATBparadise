@@ -2687,6 +2687,29 @@ export function layLifts(keep = []) {   // keep: [x, z, metres] spots placed bef
   }
 }
 
+// A sprint's start line, crossed: from `a` to `b` passes between the gate's posts (2.3 m either side), the way the sprint goes.
+export function crossesStart(s, a, b) {
+  const [x, z, x2, z2] = s.pts, len = Math.hypot(x2 - x, z2 - z) || 1, ux = (x2 - x) / len, uz = (z2 - z) / len;
+  const was = (a.x - x) * ux + (a.z - z) * uz, now = (b.x - x) * ux + (b.z - z) * uz;
+  return was < 0 && now >= 0 && Math.abs((b.x - x) * uz - (b.z - z) * ux) < 2.6;
+}
+// A sprint that starts in a lift's station got in the lift's way (Finn, 2026-12-22, at the Hollis Gondola: "I just want to do the
+// gondola"): its start moves down its own trail until it is OFF_LIFT metres from every station and load line, its par worked out
+// again. main.js calls it once the stations stand (layLifts), so nothing placed by a gate moved.
+export const OFF_LIFT = 16;
+export function sprintsOffLifts() {
+  const keep = LIFTS.flatMap(l => [...l.stops, ...l.boards]), moved = [];
+  const clear = (x, z) => !blocked(x, z) && keep.every(q => Math.hypot(q.x - x, q.z - z) > OFF_LIFT);
+  for (const s of SEGMENTS) if (!s.lap && !keep.every(q => Math.hypot(q.x - s.pts[0], q.z - s.pts[1]) > OFF_LIFT)) {
+    let i = 0, cut = 0;
+    while (i < s.pts.length - 4 && !clear(s.pts[i], s.pts[i + 1])) { cut += Math.hypot(s.pts[i + 2] - s.pts[i], s.pts[i + 3] - s.pts[i + 1]); i += 2; }
+    if (s.length - cut < 150) continue;               // too little trail left
+    s.pts = s.pts.slice(i); s.length -= cut; s.par = parFor(s.pts);
+    moved.push({ name: s.name, cut });
+  }
+  return moved;
+}
+
 // ---- Flow zones under the lifts (Finn, 2026-12-20: "in the northern section of the map, there's a lot of like section under the
 // chairlift that trails kind of crisscross underneath, and it would be fun to have kind of like little fun lappable jib sections ...
 // flowy, chill kind of stuff ... some berms, some little jumps and rollers, things that are predictable, nothing too spammy ... a nice
