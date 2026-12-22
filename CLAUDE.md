@@ -848,6 +848,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - Parts from The Radavist (Finn, 2026-12-22: "adding more parts to the game ... the radivist.com would be a nice spot to look"): 46 parts and their colours, all `late`
   (Sunliner and Dualist frames, Rene Herse, T.A., Kooka, Grafton, Appleman and Ingrid cranks, Jab, Powerglide, Duopar and V-GT derailleurs, Maven, Equal and Spyke
   brakes...). The site gave names only: no photos or text copied; numbers are from makers' and shops' pages. The RADAVIST note in catalogue.js's header says which are guesses.
+- Derailleurs and Paul brakes (Finn, 2026-12-22: "derailleurs still need more detail"; "except for some of the Paul brakes"). Looks only. The rear derailleurs used to share one body; `RD` (partMesh.js)
+  now has twelve families (classic, bow, sleek, suntour, sram, shadow, vgt, campy, jubilee, duopar, paul, jab), each its B-knuckle's arm, linkage, front knuckle, barrel and cage; a `LOOK` row's `rd` picks one
+  and its `plate`, `body`, `cage` and `ink` colour it. A new derailleur needs only a row. `fd` picks a front one's kind (old, sleek, side, road). `rearMech` hands bikeMesh.js the barrel's place, and the
+  shift housing loops round behind into it (it used to come in from the front). `PAUL` has the four rim brakes, `discCaliper` the Klamper with its orange dial. A canti's straddle yoke never hangs into the
+  tyre. Shapes are by eye from makers' and shops' photos, not measured. Your own bike went from about 152,000 triangles to 168,000, a `lite` one from 84,600 to 86,600. Not measured on a real GPU.
 - Tyre clearance (Finn, 2026-12-20: a fat tyre drawn through an Appaloosa's fork crown and down tube, "make some rules that make it
   so that this will always work on all bikes"): the fork is as long as the frame's numbers make it, so `room(frame, wheel)` in geometry.js
   is the widest tyre a frame takes: 6 mm under the crown's underside (`CROWN`, 37 mm down the steering axis from the head tube, which
@@ -1206,8 +1211,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   drawn on the hat (hidden in first person, on foot too; on foot it rides on the head itself, `me.userData.head`, so it stays put when you sit or crouch), lit by a second spot, `wornLamp` in main.js, with no shadow, from the head along the
   camera's look, riding or walking; the bike light stays on the bike. Old saves move a headlamp worn as the light over (game.js, `normalise`);
   the lost lights keep their old order so no stash changed. "Hide parts not found
-  yet" on the settings screen (`settings.hideUnfound`) is the parts screen's Owned only box, kept. The NiteRider's battery is a small pack
-  strapped under the top tube (Finn: no big battery on the down tube). Jones H, Loop H and Surly
+  yet" on the settings screen (`settings.hideUnfound`) is the parts screen's Owned only box, kept. No light has a battery drawn on
+  the frame (Finn, 2026-12-22: "I don't like the batteries being on the frames for any of these"). Jones H, Loop H and Surly
   Moloko bars are drawn with their extra loops (`shape` on the bar, `extra` lines in `barShape`).
 - Drillium (Finn, 2026-12-21: "add some drillium components"): 18 parts drilled out for lightness, 1970s style: Campagnolo Super Record,
   XT M730 and Sugino 75 cranks, four chainring sets, a four-hole Record front mech, Huret Jubilee and Super Record rear mechs, a track cog, Mafac and
