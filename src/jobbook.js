@@ -132,7 +132,8 @@ export function createJobBook({ jobs, done, orders = () => [], followed, follow,
 
   const picked = () => rows[Math.min(at[tab] ?? 0, rows.length - 1)] ?? null;
   // The first page of the Story tab, when there are repairs: the island and all its orders.
-  const island = list => list.length ? [{ id: 'island', tab: 'story', group: 'Work orders', title: 'The order book', note: `${list.filter(o => o.done).length} of ${list.length} mended`, at: null, steps: [], island: list }] : [];
+  const island = list => list.length ? [{ id: 'island', tab: 'story', group: 'Work orders', title: 'The order book', note: `${list.filter(o => o.done).length} of ${list.length} mended`, at: null, island: list,
+    steps: list.map(o => [o.done && o.on ? `${o.name}: ${o.on[0].toLowerCase()}${o.on.slice(1)}` : o.name, o.done ? 'done' : o.state === 'open' ? 'now' : 'later']) }] : [];
   function read() {
     const book = orders(), open = jobs();
     all = [...island(book), ...open, ...done()];
@@ -170,7 +171,7 @@ export function createJobBook({ jobs, done, orders = () => [], followed, follow,
       + (m.steps.length > 1 || (m.done && m.steps.length) ? `<ol>${m.steps.map(([t, how]) => `<li class="${how}">${esc(t)}</li>`).join('')}</ol>` : '');
     const canvas = sheet.querySelector('canvas');
     if (!canvas) return;
-    const dots = Math.min(devicePixelRatio || 1, 2), w = Math.round(sheet.clientWidth * dots), h = Math.round(m.island ? w * 0.86 : w * 0.5);
+    const dots = Math.min(devicePixelRatio || 1, 2), w = Math.round(sheet.clientWidth * dots), h = Math.round(m.island ? Math.max(w * 0.5, Math.min(w * 0.86, (pageEl.clientHeight - 150) * dots)) : w * 0.5);   // the island whole on the page
     canvas.width = w; canvas.height = h;
     drawing = setTimeout(() => m.island ? drawIsland(canvas, m.island, dots) : drawWay(canvas, m, dots), 90);   // once the highlight rests on it
   }
@@ -206,8 +207,14 @@ export function createJobBook({ jobs, done, orders = () => [], followed, follow,
       ctx.beginPath(); ctx.arc(X(x), Z(z) + 4 * dots, 6 * dots, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
       word(ctx, o.opened.who, X(x) + 9 * dots, Z(z) + 3 * dots, 12 * dots, w, RED);
     }
-    for (const o of list) if (o.at) {
-      const x = X(o.at.x), z = Z(o.at.z);
+    const spots = list.filter(o => o.at).map(o => ({ o, x: X(o.at.x), z: Z(o.at.z) }));      // two jobs at one door are drawn side by side
+    for (let n = 0; n < 60; n++) for (const a of spots) for (const b of spots) if (a !== b) {
+      const dx = b.x - a.x || 0.1, dz = b.z - a.z || (spots.indexOf(b) - spots.indexOf(a)) * 0.1, d = Math.hypot(dx, dz), push = (r * 2.4 - d) / 2;
+      const level = Math.abs(dz) < r * 1.7 && Math.abs(dx) < r * 13 ? (r * 1.7 - Math.abs(dz)) / 4 * Math.sign(dz) : 0;   // and one under the other, so their names are clear
+      if (push > 0) { a.x -= dx / d * push; b.x += dx / d * push; }
+      a.z -= level; b.z += level;
+    }
+    for (const { o, x, z } of spots) {
       ctx.beginPath(); ctx.arc(x, z, r, 0, 7);
       ctx.setLineDash(o.done ? [] : [4 * dots, 3 * dots]);
       ctx.fillStyle = o.done ? INK : PAPER; ctx.strokeStyle = o.done ? INK : o.state === 'open' ? RED : PENCIL; ctx.lineWidth = 2.2 * dots; ctx.fill(); ctx.stroke(); ctx.setLineDash([]);

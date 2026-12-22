@@ -34,7 +34,7 @@ const TELL = {
   air: 'Off anything big, wheels off the ground for two seconds.', speed: 'A long hill and no brakes.', km: 'From when you start playing until you stop.', climb: 'Every metre up counts, from when you start playing until you stop.',
   golds: 'A sprint starts at its green gate. Get to the red one before par.', summits: 'There is a cairn on each.', stashes: 'Old riders hid parts in the woods and forgot where.', plates: 'Old number plates, nailed to trees beside the trails.',
   parcels: "They are on the notice board, on any workshop's Shop tab.", helped: 'Stop by a rider with a bike upside down. Carry a tool roll.', book: 'The kinds are in the Book tab, on the parts screen.', garage: 'Keep them at home, whole.',
-  sold: 'The people under People want one built. Keep it in your garage and ride it over.', cat: "Start one from the co-op's Shop tab.",
+  sold: 'The people under People want one built. Keep it in your garage and ride it over.', iced: 'Four pieces, each hidden on some island. They glitter.', cat: "Start one from the co-op's Shop tab.",
 };
 const round = n => n < 10 ? Math.round(n * 10) / 10 : Math.round(n);
 
@@ -42,6 +42,7 @@ const round = n => n < 10 ? Math.round(n * 10) / 10 : Math.round(n);
 export function entry(m, { state: s, ride = {}, pad = false, touch = false, orders = [] }) {
   const out = { ...m, tab: tabOf(m.group), who: '', where: '', say: '', steps: [] }, id = id2(m.id);
   if (m.id === 'story') {
+    if (orders.length) Object.assign(out, { who: m.who || '', say: call(m.say, pad, touch) || '' });
     const k = learning(s) ? -1 : s.story?.step ?? -1, q = STORY[k];
     if (q && m.group === 'Story' && !orders.length) {
       let from = k;                                       // the chapter's steps so far: a chapter is named on its first step
