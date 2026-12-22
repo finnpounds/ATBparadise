@@ -128,6 +128,7 @@ import { layMetro, METRO, stationAt, legs as metroLegs } from './metro.js';
 import { createMetro } from './metroMesh.js';
 import { layMachines, liftWorks, ask as askMachines } from './machines.js';
 import { layMainStreet } from './mainstreet.js';
+import { clearThings } from './clearance.js';
 import { createMachineMesh } from './machineMesh.js';
 import { layRail, RAIL, HOUSE } from './railway.js';
 import { golfKeep, paintKeep, bigKeep } from './golfkeep.js';
@@ -177,6 +178,7 @@ world.sprintsOffLifts();  // and a sprint that started in a lift's station start
 layMetro();              // Wrenchberg's underground: its stations' ways down, and its lines (metro.js)
 layMachines();           // and what can be stopped and mended there, with the places to work at (machines.js)
 layMainStreet();         // the counters along its streets (mainstreet.js)
+clearThings();           // and last of all, whatever tree, bush or fern grows through any of it comes out (clearance.js)
 
 await stage(0.72, 'Building the town');
 
