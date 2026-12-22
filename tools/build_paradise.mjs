@@ -621,6 +621,13 @@ for (let n = 0; n < 14; n++) {
   const a = rand() * Math.PI * 2, r = 12 + rand() * 45, x = GROVE[0] + Math.cos(a) * r, z = GROVE[1] + Math.sin(a) * r;
   if (clearOf(x, z, 4)) TREES.push([+x.toFixed(1), +z.toFixed(1), +(3 + rand() * 0.9).toFixed(2), 0]);
 }
+// Two rows of larches on the marsh by the water, wide enough apart to hang a hammock between.
+for (let n = 0; n < 8; n++) {
+  const x = -668 + (n % 4) * 4.4, z = -2 + Math.floor(n / 4) * 5;
+  if (clearOf(x, z, 3)) TREES.push([+(x + rand() * 0.6).toFixed(1), +(z + rand() * 0.6).toFixed(1), +(0.8 + rand() * 0.3).toFixed(2), 0]);
+}
+// The Baldy Express has a mid station where the park crosses under it: its level pad would swallow a jump there.
+for (let i = JUMPS.length - 1; i >= 0; i--) if (Math.hypot(JUMPS[i][0] - (LIFT_BOTTOM[0] + LIFT_TOP[0]) / 2, JUMPS[i][1] - (LIFT_BOTTOM[1] + LIFT_TOP[1]) / 2) < 26) JUMPS.splice(i, 1);
 
 // ---------- the game's places ----------
 const spot = (x, z) => at([x, z]).map(Math.round), ISLE_HUT = [Math.round(ISLE[0]), Math.round(ISLE[1] + 18)];
@@ -635,7 +642,7 @@ const PLACES = {
   ],
   coop: { name: 'Paradise Cyclery', x: TOWN[0] - 20, z: TOWN[1] - 5, door: inTown(-20, -8), face: [0, 1], sells: ['frame', 'drivetrain', 'brakes', 'tyres'], coffee: true, maps: true },
   sheds: [
-    ['Summit Hut', ...spot(-470, -520), false, ['bars', 'grips', 'saddle'], true, false],
+    ['Summit Hut', -355, -411, false, ['bars', 'grips', 'saddle'], true, false],
     ['Mesa Trading Post', ...spot(-430, 480), false, ['tyres', 'pedals', 'cargo'], false, true],
     ['Heron Island Boathouse', ...ISLE_HUT, true, ['hubs', 'frame', 'bars']],
     ['Dark Hollow Lean-to', ...spot(470, -330), true, ['drivetrain', 'tyres', 'brakes']],

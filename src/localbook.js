@@ -161,7 +161,7 @@ export const LOCALS = {
       hi: `Shh. No, it's fine, I just like saying it. Everything out here is quieter than you. Try keeping up with it.`,
       leads: [
         L('Find the Marsh Shack and see its back room', `End of the boards, off to the side, there's a shack on legs. He's got tyres in there soft as bread. You'll float.`, `The Marsh Shack. Tyres, tan as toast, stacked to the ceiling.`, 'shop:Marsh Shack', { back: 'tan' }),
-        L('Find the lost boot near the marsh camp', `Somebody lost a boot at the camp by the water. A big one. If you meet the other foot, be polite.`, `One boot. It would fit a very large person, or a family of mice, which it does.`, 'camp:1', { hide: 'boot' }),
+        L('Find the lost boot near the marsh camp', `Somebody lost a boot at the camp by the water. A big one. If you meet the other foot, be polite.`, `One boot. It would fit a very large person, or a family of mice, which it does.`, 'camp:2', { hide: 'boot' }),
         L('Take a photo', `Now get the camera out and take a picture of anything at all. The marsh is always posing.`, `One picture, taken.`, 'angler:2', { act: 'photo' }),
       ],
       bye: `(very quietly) Stamp.` },
@@ -172,7 +172,7 @@ export const LOCALS = {
       hi: `Bottom of the hill, top of the morning. I run the lodge, which means I shovel, summer and winter. You want the mountain? Take it in this order.`,
       leads: [
         L('Find the Summit Warming Hut and see its back room', `Top of the lift there's a warming hut, not on the map because the owner of the map fell out with the owner of the hut. Friction shifters. He won't hear of anything that clicks.`, `The Summit Warming Hut. It is warm. It does not click.`, 'shop:Summit Warming Hut', { back: 'friction' }),
-        L('Ride out to the camp on the ridge', `Then west along the top to the camp on Hogback Ridge. Nobody goes past the lift and they're wrong not to.`, `The camp on Hogback Ridge. Wind, a ring of stones, nobody.`, 'camp:0'),
+        L('Find the camp over the back of the ridge', `Then over the back of the ridge to the camp by Backside Loop. Everybody turns round at the lift and they're wrong to.`, `The camp by Backside Loop. Wind, a ring of stones, nobody.`, 'camp:0'),
         L('Look in at the Mossy Ring', `And then all the way down and over the river: the Mossy Ring, by the old cellar holes. Please don't sit on the moss, sit next to it.`, `The Mossy Ring. You sit next to it.`, 'fire:Mossy Ring'),
       ],
       bye: `The hut, the ridge and the far side of the river. That's more than some of my staff. Hogback, stamped.` },

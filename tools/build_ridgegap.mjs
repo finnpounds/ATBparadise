@@ -454,7 +454,7 @@ const PATHS_SPEC = [
   { n: 'Rail Trail', k: 'gravel', w: 2.2, line: RAIL, pace: 10 },
   { n: 'Main Street', k: 'road', w: 3.2, g: 0.06, via: [[-170, -180], [-60, -180], [50, -180]].map(at), straight: true },
   { n: 'West Valley Road', k: 'road', w: 3.0, g: 0.06, via: [[-170, -180], [-330, -160], [-520, -150], [-760, -150], [-990, -160]].map(at) },
-  { n: 'Gap Road', k: 'road', w: 3.0, g: 0.08, via: [[50, -180], [180, -165], [318, -30], [328, 60], [322, 200], [330, 330], [300, 455]].map(at) },
+  { n: 'Gap Road', k: 'road', w: 3.0, g: 0.08, via: [...[[50, -180], [180, -165]].map(at), [62, -84], ...[[318, -30], [328, 60], [322, 200], [330, 330], [300, 455]].map(at)] },   // one long switchback down to the river, east of the church
   { n: 'Bottom Road', k: 'gravel', w: 2.2, g: 0.07, via: [[-990, 470], [-700, 468], [-400, 455], [-100, 450], [300, 455], [460, 452], [620, 440], [800, 462], [990, 455]].map(at), pace: 10 },
   { n: 'Notch Road', k: 'gravel', w: 2.0, g: 0.08, via: [[-480, -150], [-486, -60], [-480, 60], [-482, 190], [-470, 330], [-460, 455]].map(at), pace: 6 },
   { n: 'Ski Area Road', k: 'road', w: 2.6, g: 0.1, via: [[-170, -180], [-220, -240], [-250, -288]].map(at) },
@@ -703,7 +703,7 @@ for (let n = 0; n < 40; n++) {
 // or tree moved; world.js clears the trees under their lines once everything is placed (clearLiftLines).
 const onPath = (name, x, z) => { const p = at([x, z]); return PATHS.filter(q => q.n === name).flatMap(q => q.line).reduce((a, q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < Math.hypot(a[0] - p[0], a[1] - p[1]) ? q : a).map(Math.round); };
 const MORE_LIFTS = [
-  { name: 'Gap Gondola', from: onPath('Gap Road', 220, -84), to: onPath('Hogback Ridge Trail', 119, -640), kind: 'gondola', top: 'Hogback Ridge', late: true },   // Gap Road up to the Hogback Ridge Trail
+  { name: 'Gap Gondola', from: onPath('Gap Road', 290, -70), to: onPath('Hogback Ridge Trail', 200, -640), kind: 'gondola', top: 'Hogback Ridge', late: true },   // Gap Road up to the Hogback Ridge Trail
   { name: 'Long Mountain Chair', from: onPath('Beaver Meadow Path', -79, 503), to: onPath('Long Mountain Trail', -178, 187), top: 'Long Mountain', late: true },            // Beaver Meadow Path up to Long Mountain
   { name: 'Ledge Ridge Chair', from: onPath('Quarry Road', 320, 520), to: onPath('Ledge Ridge Trail', 305, 842), top: 'Ledge Ridge', late: true },                 // Quarry Road up to Ledge Ridge
 ];
@@ -730,7 +730,7 @@ const PLACES = {
     ['Whistle Stop', ...spot(700, 600), false, ['frame', 'cargo', 'drivetrain'], false, true],
     ['Quarry Shed', QUARRY[0] - 40, QUARRY[1] - 90, true, ['drivetrain', 'tyres', 'pedals']],
     ['Mill Bridge Farm Stand', ...spot(560, 445), false, ['saddle', 'bars', 'grips'], true, true],
-    ['Beaver Lodge Lean-to', ...spot(-610, 600), true, ['hubs', 'frame', 'brakes']],
+    ['Beaver Lodge Lean-to', -535, 451, true, ['hubs', 'frame', 'brakes']],
     ['Fire Tower Cabin', ...spot(785, 760), true, ['brakes', 'drivetrain', 'saddle']],
     ['Notch Hut', ...spot(-480, 175), true, ['pedals', 'bars', 'cargo'], true, false],
   ],

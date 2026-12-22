@@ -39,7 +39,7 @@ export const EYE = 1.55;
 const SPOTS = {
   fells: { disc: [709, -832], course: "", shop: [-474, 728], skeet: [-474, 780, 4.7124], long: [-521.6, 712.5, 4.4506], near: [-466.9, 737.7, 2.3562] },
   paradise: { disc: [-277, 533], course: "", shop: [51, 555], skeet: [83.9, 574, 1.5708], long: [29.8, 584.1, 4.9742], near: [62.4, 551.3, 1.9635] },
-  ridgegap: { disc: [-182, -155], course: "", shop: [130, -486], skeet: [130, -524, 2.3562], long: [130, -474, 1.309], near: [130, -460, 0.3927] },
+  ridgegap: { disc: [-182, -155], course: "", shop: [447, -496], skeet: [485, -496, 0], long: [454.1, -505.7, 4.4506], near: [447, -478, 0] },
   bridges: { disc: [290, -685], course: "Lakeview Links", shop: [-633, 240], skeet: [-652, 272.9, 4.7124], long: [-657.7, 232, 4.7124], near: [-625.9, 249.7, 1.5708] },
   fourwinds: { disc: [-692, -161], course: "Fog Ridge", shop: [-100, 1340], skeet: [-67.1, 1321, 0.7854], long: [-100, 1328, 4.4506], near: [-111.4, 1343.7, 4.7124] },
   driftless: { disc: [-101, -889], course: "Ridgeville Farm", shop: [-632, 153], skeet: [-573.1, 187, 0.7854], long: [-639.1, 143.3, 4.4506], near: [-620.6, 156.7, 1.9635] },
