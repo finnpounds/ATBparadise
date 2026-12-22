@@ -12,7 +12,7 @@ import { OPEN, MAP_ID } from './maps.js';
 import { HOLES, COURSE_PAR, COURSES, COURSE, useCourse, RANGE, WILD_RANGES, TARGETS, KENDAMA, TABLES, LOST, GOLF_SITES, viewAt, setUpCans } from './venues.js';
 import { BALL_R, METER_SWEEP, heightAt, baseAt, inside, ballAt, ballY, moving, lookFrom, hit as putt, roll } from './minigolf.js';
 import { createGolfLooks } from './golfMesh.js';
-import { DISCS, SLINGS, LOST_DISCS, PRIZE_SLING, RIFLES, SHOTGUNS, freshGear, glassOf, isGun, isArrow, reloads, slingIcon, slingNote, rifleNote, shotgunNote, locker, longGuns, inUse, trigger, drift, shotSound } from './gear.js';
+import { DISCS, SLINGS, LOST_DISCS, PRIZE_SLING, RIFLES, SHOTGUNS, freshGear, glassOf, isGun, isArrow, reloads, slingIcon, slingNote, rifleNote, shotgunNote, locker, longGuns, inUse, trigger, drift, shotSound, DISC_GROUPS, ARM_GROUPS, grouped, bySpeed } from './gear.js';
 import { listCount, IDS as BIRD_IDS } from './birds.js';
 import { release, launch, step, sightIn, holdover, passBy, basket, BASKET, shapeOf } from './throws.js';
 import { COFFEE_LASTS, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, SIPS, DRAGS, open as openSupply, sip as takeSip, drag as takeDrag, burn, shake, drink, smokeKind, restock } from './economy.js';
@@ -4662,10 +4662,20 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
     ].filter(Boolean);
     return out;
   }
-  // The bag's four pages (Finn, 2026-12-22: "scrolling through all of them is a little redundant"), L1 R1 or Q E between them. It
+  // The bag's five pages (Finn, 2026-12-22: "scrolling through all of them is a little redundant"), L1 R1 or Q E between them. It
   // opens on the one it was left on, but on Camp at night and while you sit, where what you want then is.
-  const BAG = ['Gear', 'Food and smokes', 'Discs and shooting', 'Camp'];
+  // Discs and Shooting are in groups (Finn, the same day: "inventory subcategories for disks and shooting"; gear.js), a strip under the pages,
+  // L2 R2 or Z C, as on the parts screen: a tile with a `sub` shows under that one only, a tile without under all of them.
+  const BAG = ['Gear', 'Food and smokes', 'Discs', 'Shooting', 'Camp'], CAMP_PAGE = 4;
   let bagPage = 0;
+  const bagSub = {};                                     // the group each page was left on, by name
+  const subsOf = page => [...new Set(page.map(o => o.sub).filter(Boolean))];
+  const subNow = () => { const subs = subsOf(mode.pages[bagPage]); return subs.includes(bagSub[bagPage]) ? bagSub[bagPage] : subs[0]; };
+  function turnSub(by) {
+    const subs = subsOf(mode.pages[bagPage]);
+    if (subs.length < 2) return;
+    bagSub[bagPage] = subs[(subs.indexOf(subNow()) + by + subs.length) % subs.length]; mode.sel = 0; mode.shown = null;
+  }
   function bagPages() {
     const far = id => state.fieldBest?.[id], best = state.kendamaBest;
     const night = state.settings.daynight && sleepy(state.clock, true, state.year) && !mode.seat?.couch;
@@ -4682,12 +4692,13 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
       !mode.seat && { icon: '☕', name: 'Coffee', note: !state.stove ? 'No stove: the workshops sell them' : state.beans > 0 ? `${state.beans} pot${state.beans > 1 ? 's' : ''} of beans` : 'Out of beans', go: state.stove && state.beans > 0 && startBrew },
       ...kindTiles(),
     ], [
+      ...grouped(DISC_GROUPS, [...gear.discs].sort(bySpeed)).flatMap(([sub, ids]) => ids.map(id => ({ sub, icon: '🥏', name: DISCS[id].name, note: `${DISCS[id].kind}${far(id) ? ` · longest ${US.feet(far(id))}` : ''}`, hand: () => { gear.hand = 'disc'; gear.disc = id; }, on: gear.hand === 'disc' && gear.disc === id, go: () => { gear.disc = id; startField(); } }))),
       hasTeleport() && gear.discs.length && { icon: '🌀', name: 'Teleport disc', note: `Throw your ${disc().name} and you are where it stops. ${onPad ? 'R1' : fingers() ? 'Can' : 'X'} switches it on and off with a disc in hand. A normal throw first is a scout: teleport then goes down the same line`,
         hand: () => { gear.hand = 'disc'; gear.warp = true; }, on: gear.hand === 'disc' && warpOn(), go: () => warpSwitch(true) },
-      ...gear.discs.map(id => ({ icon: '🥏', name: DISCS[id].name, note: `${DISCS[id].kind}${far(id) ? ` · longest ${US.feet(far(id))}` : ''}`, hand: () => { gear.hand = 'disc'; gear.disc = id; }, on: gear.hand === 'disc' && gear.disc === id, go: () => { gear.disc = id; startField(); } })),
-      ...owned().map(id => ({ icon: slingIcon(SLINGS[id]), name: SLINGS[id].name, note: state.empties ? `set up your ${state.empties} empt${state.empties > 1 ? 'ies' : 'y'}` : 'set up some cans', hand: () => { gear.hand = 'sling'; gear.sling = id; }, on: gear.hand === 'sling' && slingId() === id, go: () => { gear.sling = id; startCans(); } })),
-      ...longGuns(state, RIFLES).map(id => { const pick = () => { gear.hand = 'rifle'; locker(state).rifle = id; }; return { icon: '🎯', name: RIFLES[id].name, note: 'Steel plates out in front of you, near and far, and any cans you put down', hand: pick, on: gear.hand === 'rifle' && myRifle() === RIFLES[id], go: () => { pick(); takeAim('steel'); } }; }),
-      ...longGuns(state, SHOTGUNS).map(id => { const pick = () => { gear.hand = 'shotgun'; locker(state).shotgun = id; }; return { icon: '🟠', name: SHOTGUNS[id].name, note: `Clays off a little trap${gunClub.best().run ? ` · best run ${gunClub.best().run}` : ''}`, hand: pick, on: gear.hand === 'shotgun' && myShotgun() === SHOTGUNS[id], go: () => { pick(); takeAim('clays'); } }; }),
+    ], [
+      ...grouped(ARM_GROUPS, owned()).flatMap(([sub, ids]) => ids.map(id => ({ sub, icon: slingIcon(SLINGS[id]), name: SLINGS[id].name, note: state.empties ? `set up your ${state.empties} empt${state.empties > 1 ? 'ies' : 'y'}` : 'set up some cans', hand: () => { gear.hand = 'sling'; gear.sling = id; }, on: gear.hand === 'sling' && slingId() === id, go: () => { gear.sling = id; startCans(); } }))),
+      ...longGuns(state, RIFLES).map(id => { const pick = () => { gear.hand = 'rifle'; locker(state).rifle = id; }; return { sub: 'Rifles', icon: '🎯', name: RIFLES[id].name, note: 'Steel plates out in front of you, near and far, and any cans you put down', hand: pick, on: gear.hand === 'rifle' && myRifle() === RIFLES[id], go: () => { pick(); takeAim('steel'); } }; }),
+      ...longGuns(state, SHOTGUNS).map(id => { const pick = () => { gear.hand = 'shotgun'; locker(state).shotgun = id; }; return { sub: 'Shotguns', icon: '🟠', name: SHOTGUNS[id].name, note: `Clays off a little trap${gunClub.best().run ? ` · best run ${gunClub.best().run}` : ''}`, hand: pick, on: gear.hand === 'shotgun' && myShotgun() === SHOTGUNS[id], go: () => { pick(); takeAim('clays'); } }; }),
       { icon: '🥫', name: 'Empties', note: state.empties ? `${state.empties} · set up as targets when you shoot` : 'None yet: drink a beer, or pick up cans', go: null, have: state.empties > 0 },
     ], [
       ...(night ? nightTiles() : []),
@@ -4699,15 +4710,20 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
   }
   function turnBag(to) { bagPage = (to + BAG.length) % BAG.length; mode.sel = 0; mode.shown = null; }
   function openBag() {
-    mode.bag = true; mode.pages = bagPages(); mode.wait = 0.2; mode.wasTurn = 0;
-    if (mode.seat || (state.settings.daynight && sleepy(state.clock, true, state.year))) turnBag(3); else turnBag(bagPage);
+    mode.bag = true; mode.pages = bagPages(); mode.wait = 0.2; mode.wasTurn = 0; mode.wasLeaf = null;
+    mode.pages.forEach((page, i) => { const held = page.find(o => o.on && o.sub); if (held) bagSub[i] = held.sub; });   // on the group of what is in hand
+    if (mode.seat || (state.settings.daynight && sleepy(state.clock, true, state.year))) turnBag(CAMP_PAGE); else turnBag(bagPage);
     bagShow(true);
   }
   function bagFrame(dt, aim, bagKey) {
     const turn = Math.sign(aim.tilt || 0);               // L1 or Q is +1
     if (bagDo?.startsWith('page')) { turnBag(+bagDo.slice(4)); bagDo = null; } else if (turn && turn !== mode.wasTurn) turnBag(bagPage - turn);
     mode.wasTurn = turn;
-    const items = mode.pages[bagPage], n = items.length, COLS = 4;
+    const leaf = Math.sign(aim.leaf || 0);               // R2 or C is +1; one still held from before the bag opened doesn't count
+    if (bagDo?.startsWith('sub')) { turnSub(+bagDo.slice(3) - subsOf(mode.pages[bagPage]).indexOf(subNow())); bagDo = null; } else if (leaf && mode.wasLeaf === 0) turnSub(leaf);
+    mode.wasLeaf = leaf;
+    const subs = subsOf(mode.pages[bagPage]), sub = subNow();
+    const items = mode.pages[bagPage].filter(o => !o.sub || o.sub === sub), n = items.length, COLS = 4;
     const x = Math.abs(aim.x) > 0.5 ? Math.sign(aim.x) : 0, y = Math.abs(aim.y) > 0.5 ? Math.sign(aim.y) : 0;   // up is +1
     if (x && x !== mode.wasX) mode.sel = (mode.sel + x + n) % n;
     if (y && y !== mode.wasY) { const to = mode.sel - y * COLS; if (to >= 0 && to < n) mode.sel = to; else if (y < 0) mode.sel = n - 1; }
@@ -4719,10 +4735,11 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
     if (tap != null && tap < n) mode.sel = tap;
     const tapping = fingers() && !aim.pad;
     const it = items[mode.sel], k = (pad, key) => tapping ? '' : aim.pad ? pad : key;
-    const html = `<nav>${caps(k('L1', 'Q'))}${BAG.map((b, i) => `<button data-do="page${i}" class="${i === bagPage ? 'on' : ''}">${b}</button>`).join('')}${caps(k('R1', 'E'))}</nav><div class="grid">` + items.map((o, i) => `<div data-i="${i}" ${i === mode.sel ? 'data-sel ' : ''}class="${o.go || o.have ? '' : 'none'} ${o.on ? 'on' : ''}"><i>${o.icon}</i>${o.name}</div>`).join('')
+    const html = `<nav>${caps(k('L1', 'Q'))}${BAG.map((b, i) => `<button data-do="page${i}" class="${i === bagPage ? 'on' : ''}">${b}</button>`).join('')}${caps(k('R1', 'E'))}</nav>`
+      + (subs.length > 1 ? `<nav class="subs">${caps(k('L2', 'Z'))}${subs.map((b, i) => `<button data-do="sub${i}" class="${b === sub ? 'on' : ''}">${b}</button>`).join('')}${caps(k('R2', 'C'))}</nav>` : '') + '<div class="grid">' + items.map((o, i) => `<div data-i="${i}" ${i === mode.sel ? 'data-sel ' : ''}class="${o.go || o.have ? '' : 'none'} ${o.on ? 'on' : ''}"><i>${o.icon}</i>${o.name}</div>`).join('')
       + `</div><div class="about"><b>${it.name}</b><small>${it.note}</small></div>`;
     const bar = legend([it.go && { k: k('✕', 'Space'), what: 'Use it', act: 'use', main: true }, it.hand && { k: k('△', 'F'), what: it.on ? 'Put it away' : 'Carry it', act: 'carry', main: true },
-      !tapping && { k: k('L1 R1', 'Q E'), what: 'Pages' }, !tapping && { k: k('D-pad', 'Arrows'), what: 'Move' }, aim.pad && { k: 'R stick', what: 'Scroll' }, { k: k('◯', 'Esc'), what: 'Close', act: 'close', go: true }]);
+      !tapping && { k: k('L1 R1', 'Q E'), what: 'Pages' }, !tapping && subs.length > 1 && { k: k('L2 R2', 'Z C'), what: 'Groups' }, !tapping && { k: k('D-pad', 'Arrows'), what: 'Move' }, aim.pad && { k: 'R stick', what: 'Scroll' }, { k: k('◯', 'Esc'), what: 'Close', act: 'close', go: true }]);
     if (bar !== mode.bagBar) bagBar.innerHTML = mode.bagBar = bar;
     if (html !== mode.bagHtml) bagEl.innerHTML = mode.bagHtml = html;   // written only when it changes
     if (mode.shown !== mode.sel) { mode.shown = mode.sel; bagEl.querySelector('[data-sel]')?.scrollIntoView({ block: 'nearest' }); }   // a full bag scrolls:
@@ -5047,24 +5064,40 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
     return true;
   }
   const outside = () => ({ back: afoot ? 'Back outside' : 'Back on the bike' });
-  function openDiscShop(sel = 0) {
-    const list = Object.entries(DISCS).filter(([id, g]) => g.price && !gear.discs.includes(id)).sort((a, b) => parseFloat(a[1].flight) - parseFloat(b[1].flight));
-    openMenu(`${CLUB.disc.name} · ${state.caps} caps`, list.length ? list.map(([id, g], i) => ({ label: `${g.name} · ${g.price} caps`, note: `${g.kind[0].toUpperCase()}${g.kind.slice(1)}, ${g.flight}. ${flies(g, 1)}`,
-      go: () => { if (buy(g.price, g.name, () => { gear.discs.push(id); gear.disc = id; })) toast(`Bought: ${g.name}. It's the one in your hand now.`, 3); openDiscShop(i); } }))
-      : [{ label: 'You own every disc they sell', note: 'The rest lie lost in the rough and the woods', go: () => openDiscShop() }], { sel: Math.min(sel, Math.max(0, list.length - 1)), ...outside() });
+  // A club's counter: its groups (gear.js), each a list of its own, and backing out of one is the groups again, as the corner store's aisles are.
+  // goods: [[the group, what is left in it to buy]], asked afresh each time; tile(id) is { g, note, give, said }.
+  function openGoods(title, goods, tile, none, out, sel = 0) {
+    const all = goods();
+    openMenu(`${title} · ${state.caps} caps`, all.length ? all.map(([name, ids], k) => {
+      const prices = ids.map(id => tile(id).g.price), lo = Math.min(...prices), hi = Math.max(...prices);
+      return { label: name, note: `${ids.length} to buy · ${lo === hi ? lo : `${lo} to ${hi}`} caps`, go: () => openGroup(name, 0, k) };
+    }) : [none], { sel: Math.min(sel, Math.max(0, all.length - 1)), ...out() });
+    function openGroup(name, at, k) {
+      const ids = goods().find(x => x[0] === name)?.[1];
+      if (!ids) { openGoods(title, goods, tile, none, out, k); return; }     // the last one in it sold
+      openMenu(`${title} · ${name} · ${state.caps} caps`, ids.map((id, i) => {
+        const { g, note, give, said } = tile(id);
+        return { label: `${g.name} · ${g.price} caps`, note, go: () => { if (buy(g.price, g.name, give) && said) toast(said, 3); openGroup(name, i, k); } };
+      }), { sel: Math.min(at, ids.length - 1), back: 'Back', up: () => openGoods(title, goods, tile, none, out, k) });
+    }
+  }
+  function openDiscShop() {
+    openGoods(CLUB.disc.name, () => grouped(DISC_GROUPS, Object.keys(DISCS).filter(id => DISCS[id].price && !gear.discs.includes(id)).sort(bySpeed)),
+      id => { const g = DISCS[id]; return { g, note: `${g.kind[0].toUpperCase()}${g.kind.slice(1)}, ${g.flight}. ${flies(g, 1)}`, give: () => { gear.discs.push(id); gear.disc = id; }, said: `Bought: ${g.name}. It's the one in your hand now.` }; },
+      { label: 'You own every disc they sell', note: 'The rest lie lost in the rough and the woods', go: () => openDiscShop() }, outside);
   }
   function openGunShop(sel = 0) {
     openMenu(`${CLUB.shop.name} · ${state.caps} caps`, [
       { label: 'The counter', note: 'Slingshots, BB guns, bows, rifles and shotguns, all yours to take along', go: () => openCounter() },
       ...Object.values(clubOption).map(f => f())], { sel, ...outside() });
   }
-  function openCounter(sel = 0) {
-    const L = locker(state);
-    const list = [...Object.entries(SLINGS).filter(([id, g]) => g.price && !gear.slings.includes(id)).map(([id, g]) => [g, slingNote(g), () => { gear.slings.push(id); gear.sling = id; }]),
-      ...Object.entries(RIFLES).filter(([id, g]) => g.price && !L.rifles.includes(id)).map(([id, g]) => [g, `${rifleNote(g)}. Shoots steel anywhere, on foot`, () => { L.rifles.push(id); L.rifle = id; gear.hand = 'rifle'; }]),
-      ...Object.entries(SHOTGUNS).filter(([id, g]) => g.price && !L.shotguns.includes(id)).map(([id, g]) => [g, `${shotgunNote(g)}. Clays anywhere, on foot`, () => { L.shotguns.push(id); L.shotgun = id; gear.hand = 'shotgun'; }])];
-    openMenu(`${CLUB.shop.name} · the counter · ${state.caps} caps`, list.length ? list.map(([g, note, give], i) => ({ label: `${g.name} · ${g.price} caps`, note, go: () => { buy(g.price, g.name, give); openCounter(i); } }))
-      : [{ label: 'You own everything on the wall', note: 'Go and shoot it', go: () => openGunShop() }], { sel: Math.min(sel, Math.max(0, list.length - 1)), back: 'Back', up: () => openGunShop() });
+  function openCounter() {
+    const L = locker(state), mine = id => gear.slings.includes(id) || L.rifles.includes(id) || L.shotguns.includes(id);
+    openGoods(`${CLUB.shop.name} · the counter`, () => grouped(ARM_GROUPS, Object.entries({ ...SLINGS, ...RIFLES, ...SHOTGUNS }).filter(([id, g]) => g.price && !mine(id)).map(([id]) => id)),
+      id => id in SLINGS ? { g: SLINGS[id], note: slingNote(SLINGS[id]), give: () => { gear.slings.push(id); gear.sling = id; } }
+        : id in RIFLES ? { g: RIFLES[id], note: `${rifleNote(RIFLES[id])}. Shoots steel anywhere, on foot`, give: () => { L.rifles.push(id); L.rifle = id; gear.hand = 'rifle'; } }
+        : { g: SHOTGUNS[id], note: `${shotgunNote(SHOTGUNS[id])}. Clays anywhere, on foot`, give: () => { L.shotguns.push(id); L.shotgun = id; gear.hand = 'shotgun'; } },
+      { label: 'You own everything on the wall', note: 'Go and shoot it', go: () => openGunShop() }, () => ({ back: 'Back', up: () => openGunShop() }));
   }
   // ---- Fishing (angling.js): from the bank, in first person. ----
   const fishing = window.fishing = createFishing({ scene, camera, state, save, earn, toast, sound, panel });
