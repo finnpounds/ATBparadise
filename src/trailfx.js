@@ -5,7 +5,7 @@
 // seasons.js): October's storm of gold and rust, a few green ones in summer, petals in May, none on snow.
 import * as THREE from 'three';
 
-const SPRAY = 220, LEAVES = 260;
+const SPRAY = 360, LEAVES = 260;
 const SHADES = [0xc8642a, 0xd9a03a, 0x9c3b22, 0xb5892f, 0x8a6a2a, 0x7d8a34, 0xe0b04a];
 const GREEN = [0x5a8a3a, 0x4f7d35, 0x6f8f3a, 0x8a7a3a], PETALS = [0xf2eeee, 0xf6e4ea, 0xece6e4], PINK = [0xf7c6d6, 0xf4b3c8, 0xfadde6, 0xf2eeee], BROWN = [0x7a5a36, 0x8a6a40, 0x6a4a2c, 0x9c7a4a];
 
@@ -123,12 +123,14 @@ export function createTrailFx({ scene, world, bike, season = () => ({ fall: 1, t
     const sliding = riding && bike.grounded && speed > 1.5 && (bike.skid || bike.landDrift > 0 || bike.slide > 0.05 || bike.dab);
     if (sliding) {
       const surf = bike.surface, color = surf === 'water' || surf === 'ice' || ((bike.snow > 0.3 || bike.snow > 0.05 && bike.kept === 'trail') && surf !== 'road') ? 0xdfeef0 : surf === 'road' ? 0x6a6a6e : world.SURFACES[surf]?.color ?? 0x8a6a4a;
-      owed += dt * Math.min(90, speed * (surf === 'road' ? 2 : 9));
+      // Kicked out on a berm it digs into the bank: far more dirt, thrown up and out over the top, most of it as the back steps out.
+      const bank = bike.bankKick && bike.skid && surf !== 'road' ? Math.max(0.3, 1 - (bike.skidFor || 0) / 0.6) : 0;
+      owed += dt * (Math.min(90, speed * (surf === 'road' ? 2 : 9)) + 330 * bank);
       const rx = bike.x - fx * 0.5, rz = bike.z - fz * 0.5, side = Math.sign(bike.drift || bike.steer || 1);
       for (; owed >= 1; owed--) {
-        const out = (Math.random() - 0.2) * side * 1.6, back = 0.25 + Math.random() * 0.4;
+        const out = (Math.random() - 0.2) * side * (1.6 + 3 * bank), back = 0.25 + Math.random() * 0.4;
         kick(rx + (Math.random() - 0.5) * 0.2, rz + (Math.random() - 0.5) * 0.2, world.height(rx, rz) + 0.05,
-          bike.vx * back - fz * out, bike.vz * back + fx * out, color, surf === 'road' ? 0.6 : 0.7 + Math.random() * 0.9);
+          bike.vx * back - fz * out, bike.vz * back + fx * out, color, surf === 'road' ? 0.6 : 0.7 + Math.random() * (0.9 + 0.7 * bank), 0.8 + Math.random() * (1.8 + 2 * bank));
       }
     } else owed = 0;
     bits.forEach((b, i) => {

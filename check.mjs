@@ -2,6 +2,7 @@
 import * as world from './src/world.js';
 import { createBike, stepBike, NEUTRAL, cruisePedal } from './src/physics.js';
 import { MAPS, OPEN, MAP_ID } from './src/maps.js';
+import { slamBerms, lightBerms, skidBerms } from './tools/slam.mjs';
 import * as U from './src/unlimited.js';
 import { freshWind, stepWind, windAt, exposure, fromWord } from './src/wind.js';
 import { stepWeather, forecast } from './src/weather.js';
@@ -24,9 +25,9 @@ const benching = (() => {
     }
     return by;
   };
-  const line = () => {                                   // the ground every 2 m or so along every trail's own line
+  const line = () => {                                   // the ground, berms aside (they get gentler), every 2 m or so along every trail's own line
     const hs = [];
-    for (const p of PATHS) for (let i = 0; i < p.pts.length - 2; i += 2) for (let k = 0, m = Math.ceil(Math.hypot(p.pts[i + 2] - p.pts[i], p.pts[i + 3] - p.pts[i + 1]) / 2); k < m; k++) hs.push(height(p.pts[i] + (p.pts[i + 2] - p.pts[i]) * k / m, p.pts[i + 1] + (p.pts[i + 3] - p.pts[i + 1]) * k / m));
+    for (const p of PATHS) for (let i = 0; i < p.pts.length - 2; i += 2) for (let k = 0, m = Math.ceil(Math.hypot(p.pts[i + 2] - p.pts[i], p.pts[i + 3] - p.pts[i + 1]) / 2); k < m; k++) hs.push(height(p.pts[i] + (p.pts[i + 2] - p.pts[i]) * k / m, p.pts[i + 1] + (p.pts[i + 3] - p.pts[i + 1]) * k / m, true, false));
     return hs;
   };
   world.layLateTrails();    // trails routed after the map was made (the way down from the Kasumi Chair), before the benching so they get it too
@@ -440,26 +441,53 @@ if (world.LIFTS.length) {
   const rows = parks.map(p => [p.name, Math.round(p.pts.length / 2 * 3), count(p, BERMS, b => b.p), count(p, JUMPS, j => j)]);
   console.log(`Bike park trails from the top of the lift: ${rows.map(([n, m, b, j]) => `${n} ${m} m, ${b} berms, ${j} jumps`).join('; ')}`);
   expect(rows.some(r => r[2] >= 6 && r[3] >= 3), 'no bike park trail with berms and jumps from the top of a lift');
-  const yaw = (w, x, z, heading, steer) => {
-    const b = createBike(x, z, heading, w);
-    b.vx = Math.sin(heading) * 8; b.vz = Math.cos(heading) * 8;
-    let most = 0, h0 = b.heading;
-    run(b, { pedal: 1, brake: 0, steer }, 0.5, w, () => { most = Math.max(most, Math.abs(b.heading - h0)); });
-    return most;
-  };
-  let tighter = 0, banks = [];
+  const banks = [];
   for (const b of BERMS) {
     const k = 2 * Math.floor(b.p.length / 4), x = b.p[k], z = b.p[k + 1], heading = Math.atan2(b.p[k + 2] - b.p[k - 2], b.p[k + 3] - b.p[k - 1]);
     const rx = -Math.cos(heading) * b.side, rz = Math.sin(heading) * b.side;   // toward the outside
     // (one whose middle is by a road has less bank or none there: it stops short of the tread, offRoad in world.js)
     if (![0, 1, 2, 3, 4, 5, 6, 7].some(a => [0, 2, 4].some(r => ['road', 'gravel'].includes(surfaceAt(x + r * Math.sin(a * 0.785), z + r * Math.cos(a * 0.785))))))
       banks.push(height(x + rx * 0.5, z + rz * 0.5) - height(x - rx * 0.5, z - rz * 0.5));
-    const steer = -b.side;                             // into the turn: the outside on the right is a left turn
-    if (yaw(world, x, z, heading, steer) > yaw(flat('dirt'), x, z, heading, steer) * 1.3) tighter++;
   }
   banks.sort((a, b) => a - b);
-  console.log(`${BERMS.length} berms, ${BERMS.map(b => b.h).sort()[0]}-${BERMS.map(b => b.h).sort().pop()} m high, banked ${Math.round(Math.atan(banks[0]) * 57.3)}-${Math.round(Math.atan(banks[banks.length - 1]) * 57.3)} degrees where the bike rides; ${tighter} let a bike at 8 m/s turn 30% harder than flat dirt`);
-  expect(banks[Math.floor(banks.length / 10)] > 0.25 && tighter >= BERMS.length * 0.8, 'berms are not banked, or do not hold the bike in the turn');
+  const deg = k => Math.round(Math.atan(banks[Math.floor((banks.length - 1) * k)]) * 57.3), high = BERMS.map(b => b.high).sort((a, b) => a - b);
+  console.log(`${BERMS.length} berms, ${high[0].toFixed(1)}-${high[high.length - 1].toFixed(1)} m high, banked ${deg(0.5)} degrees where the bike rides (${deg(0.1)} to ${deg(0.9)} for eight in ten)`);
+  // Gentle, not walls (Finn, 2026-12-22: "berms in general should just be like more chill"); that they hold the bike is under Cornering.
+  expect(deg(0.5) >= 13 && deg(0.9) <= 25 && high[high.length - 1] <= 1, 'berms are not banked, or are too steep or tall');
+}
+// Cornering (Finn, 2026-12-22: "slam sideways on the stick and almost always kind of get around it"). Berms ridden as a player does,
+// the stick thrown right over 2, 4 or 6 m after the berm starts and held until the bike points out of it, coasting and with the back wheel
+// locked (tools/slam.mjs): nearly all are got round on the trail. On the flat, a held stick turns the bike round soon; one thrown side to side stays calm.
+{
+  const P = { createBike, stepBike }, curves = r => r.kink < 0.8;   // (a berm on a line that turns 46 degrees or more at one point is not counted)
+  for (const [v, skid, need] of [[7, 0, 0.75], [10, 0, 0.75], [8, 1, 0.65]]) {
+    const all = slamBerms(world, P, v, skid, 2).filter(curves), ok = all.filter(r => r.ok).length;
+    if (all.length < 12) continue;
+    console.log(`Berms with the stick slammed over at ${Math.round(v * 3.6)} km/h${skid ? ', skidding' : ''}: ${ok} of ${all.length} got round`);
+    expect(ok >= all.length * need, `only ${ok} of ${all.length} berms can be got round with the stick slammed over at ${v} m/s${skid ? ', skidding' : ''}`);
+  }
+  // Come in light on the stick, or with none, a berm holds the bike too (Finn, 2026-12-22: it "launched me over the edge in a crazy sort of way").
+  for (const stick of [0.3, 0]) {
+    const all = lightBerms(world, P, 10, stick).filter(curves), thrown = all.filter(r => r.air > 0.4).length;
+    if (all.length < 12) continue;
+    console.log(`Berms at 36 km/h with ${stick ? 'a light touch on' : 'nothing on'} the stick: ${thrown} of ${all.length} throw the bike off the top`);
+    expect(thrown <= all.length * 0.15, `${thrown} of ${all.length} berms throw a bike off their top at 36 km/h, stick ${stick}`);
+  }
+  // A little skid kicked out in a berm (Finn, the same day: "kick out a little skid ... and then proceed with the speed").
+  {
+    const all = skidBerms(world, P, 8).filter(curves), mid = k => all.map(r => r[k]).sort((x, y) => x - y)[all.length >> 1];
+    if (all.length >= 12) {
+      console.log(`A half-second skid in a berm at 29 km/h: kicks out ${mid('kick').toFixed(0)} degrees, back in line ${mid('back').toFixed(2)} s after, keeps ${Math.round(mid('keeps') * 100)}% of the speed`);
+      expect(mid('keeps') > 0.85 && mid('kick') > 25 && mid('back') < 0.5, 'a little skid in a berm should kick the back out, come back in line and keep the speed');
+    }
+  }
+  const w = flat('dirt'), b = createBike(0, 0, 0, w), c = createBike(0, 0, 0, w);
+  b.vz = 8; c.vz = 7;
+  let t90 = 0, rock = 0;
+  run(b, { pedal: 0, brake: 0, steer: 1 }, 3, w, t => { if (!t90 && b.vz <= 0) t90 = t; });
+  for (let t = 0; t < 3; t += DT) { stepBike(c, { pedal: 0, brake: 0, steer: Math.floor(t / 0.15) % 2 ? -1 : 1 }, DT, w); if (t > 1) rock = Math.max(rock, Math.abs(c.lean) * 57.3); }
+  console.log(`A held stick at 29 km/h on dirt turns the bike 90 degrees in ${t90.toFixed(2)} s; thrown side to side every 0.15 s it rocks ${rock.toFixed(0)} degrees`);
+  expect(t90 > 1 && t90 < 1.6 && rock < 10, 'a held stick does not turn the bike in time, or a flicked one is twitchy');
 }
 // Skinnies (Finn, 2026-12-19: "in the forest, add a few little like skinny sections"): on every map, in the trees by
 // woodland trails. A bike rolled straight on from 6 m back at about 11 km/h rides up the ramp, along the whole deck and off the far
@@ -1949,7 +1977,8 @@ console.log('\nHandling:');
       && Object.values(CA.CHAIRS).every(c => c.seat > 0 && c.seat < 0.5), 'sitting: chairs, cooking and brewing on the stove should work');
   }
   // Progressive steering: a gentle weave (a third of the stick) is bars first. The turn starts at once while
-  // the lean comes in more slowly than it does for full steer.
+  // the lean takes over half a second to come in, at less than half the speed it does for full steer (which goes on leaning as the
+  // rider commits to the corner, so the two are compared by how fast, not by how long).
   {
     const lag = steer => { const [b, w] = at('dirt', 25); let lean = -1, t = 0;
       run(b, { pedal: 1, brake: 0, steer }, 1.5, w); const goal = Math.abs(b.lean);
@@ -1960,7 +1989,7 @@ console.log('\nHandling:');
     const [w0, ww] = at('dirt', 25); stepBike(w0, { pedal: 1, brake: 0, steer: 0.3 }, DT, ww); stepBike(w0, { pedal: 1, brake: 0, steer: 0.3 }, DT, ww);
     const early = Math.abs(w0.heading) / (2 * DT), leanEarly = Math.abs(w0.lean);
     console.log(`  a gentle weave (30% steer) at 25 km/h: ${(g1 * 57.3).toFixed(0)}° of lean, 90% of it in ${l1.toFixed(2)} s (full steer ${(g2 * 57.3).toFixed(0)}° in ${l2.toFixed(2)} s); the bars turn it ${(early * 57.3).toFixed(0)}°/s in the first 2 frames with ${(leanEarly * 57.3).toFixed(1)}° of lean`);
-    expect(l1 > l2 && early > 0.05, 'small steering should start with the bars and lean in gently');
+    expect(l1 > 0.5 && g1 / l1 < g2 / l2 / 2 && early > 0.05, 'small steering should start with the bars and lean in gently');
   }
   // Hops: from a standstill the bike goes up and comes down level; at speed on flat it lands near level.
   {
@@ -3579,11 +3608,11 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const banks = BERM_SPOTS.map((d, i) => {
     const before = bermLift(...out(d, 3, 1.8));
     buildBerm(i);
-    expect(!TREES.some(([x, z]) => bermLift(x, z) - before > 0.3 && Math.hypot(x - d.x, z - d.z) < 14), `a tree stands in the berm on ${d.trail || 'a trail'}`);
+    expect(!TREES.some(([x, z]) => Math.hypot(x - d.x, z - d.z) < 14 && world.bermLine(x, z)?.d > -1 && world.bermLine(x, z).d < 2.4), `a tree stands where the bike rides the berm on ${d.trail || 'a trail'}`);
     return [bermLift(...out(d, 3, 1.8)) - before, bermLift(...out(d, 3, -2))];
   });
   console.log(`Berms to build: ${BERM_SPOTS.length} (${banks.map(([up]) => up.toFixed(1)).join(', ')} m of bank on the outside once built), on ${[...new Set(BERM_SPOTS.map(d => d.trail || 'a trail'))].join(', ')}`);
-  expect(banks.every(([up, inside]) => up > 0.9 && inside < 0.05), 'a built berm does not stand on the outside of its bend');
+  expect(banks.every(([up, inside]) => up > 0.6 && inside < 0.1), 'a built berm does not stand on the outside of its bend');
   const rolled = ROLL_SPOTS.map((d, i) => {
     digRollers(i);
     const fx = Math.sin(d.angle), fz = Math.cos(d.angle), ride = pump => {
@@ -3608,7 +3637,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const ringPath = world.PATHS.filter(p => p.name === 'Pump Track').sort((a, b) => b.pts.length - a.pts.length)[0];
   if (ringPath) {
     let banked = 0, n = ringPath.pts.length / 2;
-    for (let i = 0; i < n; i++) if (bermLift(ringPath.pts[2 * i], ringPath.pts[2 * i + 1]) > 0.2) banked++;
+    for (let i = 0; i < n; i++) if (bermLift(ringPath.pts[2 * i], ringPath.pts[2 * i + 1]) > 0.12) banked++;
     console.log(`Pump track: ${banked} of ${n} points of the ring ride a berm`);
     expect(banked >= 6 && banked < n * 0.7, 'the pump track has no berms, or is bermed all the way round');
   }
