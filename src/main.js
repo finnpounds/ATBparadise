@@ -44,7 +44,7 @@ import { stockUp } from './unlimited.js';
 import { wear, knock, wearOff, trickPay, COFFEE_LASTS, tradeIn } from './economy.js';
 import * as drops from './drops.js';
 import { FED_POWER, SMOKES } from './snacks.js';
-import { MAP_ID, MAPS, SAVE_TAG, CAME_FROM, mapKey, chooseMap } from './maps.js';
+import { MAP_ID, MAPS, SAVE_TAG, TEST, CAME_FROM, mapKey, chooseMap } from './maps.js';
 import { STATION, TRACK, PLATFORM, BOARD } from './venues.js';
 import { departures, ticket, readTicket, grantPass, mayLeave, clockOn, PASS_NEEDED } from './isles.js';
 import * as venues from './venues.js';
@@ -69,7 +69,7 @@ import * as repairs from './repairs.js';
 import { BRIDGE } from './firstday.js';
 import { createRepairMesh, createGhostTrain } from './repairMesh.js';
 import { createCrossingMesh } from './crossingMesh.js';
-import { DRAWS, layDraws, stepDraws } from './drawbridges.js';
+import { DRAWS, layDraws, stepDraws, ask as askDraws } from './drawbridges.js';
 import { createDrawbridgeMesh } from './drawbridgeMesh.js';
 import { BOOK } from './buildbook.js';
 import { DISCS, SLINGS, freshGear, slingNote } from './gear.js';
@@ -122,7 +122,7 @@ import { drawLift, createLiftRide, LIFT_SPEED } from './lifts.js';
 import { fitLifts } from './liftlines.js';
 import { layMetro, METRO, stationAt, legs as metroLegs } from './metro.js';
 import { createMetro } from './metroMesh.js';
-import { layMachines, liftWorks } from './machines.js';
+import { layMachines, liftWorks, ask as askMachines } from './machines.js';
 import { layMainStreet } from './mainstreet.js';
 import { createMachineMesh } from './machineMesh.js';
 import { layRail, RAIL, HOUSE } from './railway.js';
@@ -161,6 +161,7 @@ layField(paintKeep(HERDS));   // and the paintball field, at its stored spot, cl
 const LAIRS = layLegends(world, biomeAt, [...golfKeep(), ...HERDS.map(h => [h.x, h.z, 40]), ...(PAINT ? [[PAINT.x, PAINT.z, 40]] : [])]);   // and where the island's legendary animals live, on ground nothing else has (legends.js)
 layFills();              // what fills Four Winds' empty stretches: humps, skinnies, two sprints, sights and stops (fills.js)
 layBig(bigKeep(HERDS, LAIRS));   // last, the two bigger paintball courses, clear of every bit of it (paintball.js)
+if (TEST && new URLSearchParams(location.search).get('chapter') === '2') { state.chapter ??= 2; state.learn = 99; state.pass = true; }   // ?test&map=wheelhouse&chapter=2: straight to the second chapter
 repairs.begin(state);    // a brand new game on Starling Island is on the story's first chapter, its things broken (repairs.js)
 layCrossings(repairs.fixed(state, 'bridge') ? null : BRIDGE);          // then the bridges over the gaps, whole and broken: a rope bridge, a log, a trestle (crossings.js)
 layDraws();              // and the bridges that raise and lower are put to work: their boats, their barriers, a bench each side (drawbridges.js)
@@ -1303,6 +1304,8 @@ const gapBridges = createCrossingMesh(scene);       // the bridges over the gaps
 const drawbridges = createDrawbridgeMesh(scene);   // the ones that raise and lower (drawbridgeMesh.js)
 const trailWork = createTrailWorkMesh({ scene, state, retile, crossings: gapBridges });
 // The story's work orders (repairs.js): what is broken and mended as drawn, the 4:10, and a thing to do where you stand.
+askMachines(id => repairs.machineWorks(state, id));
+askDraws(id => repairs.fixed(state, id));   // and the two bridges a work order frees (drawbridges.js)
 repairs.settle(state);   // those a repair has let move on, where they went
 const repairMesh = createRepairMesh({ scene, state, litterMesh: l => litterMesh(l) }), ghostTrain = createGhostTrain({ scene, camera });
 const bridgeOrder = world.CROSSINGS.findIndex(c => c.order), bridgeShare = () => (repairs.partOf(state, 'bridge').laid ?? 0) / world.REPAIRS.planks.length;
@@ -1330,10 +1333,17 @@ function hearMurph() {
   const m = repairs.murph(state), says = repairs.murphSays(state);
   if (says) { answer('Murph', state.work.heard > 1 ? 'Has another theory' : 'Has a theory', `“${says}”`, 14, { x: m.at[0], z: m.at[1] }); sound.coin(); save(); }
 }
-// The order wall in the shed: all eight, and the page of the logbook that came with each one done.
+// The order wall in the shed: every order, the page of the logbook that came with each one done, and, picked, an open one is told again and followed.
 function orderWall() {
-  activities.menu('The order wall', repairs.orderBook(state).map(o => ({ label: `${o.done ? '✓' : '·'} ${o.n}. ${o.name}`, note: o.done ? `Working: ${o.on}` : 'Still to do, whenever you like',
-    go() { if (o.done) answer('From the logbook', `“${o.page}”`, o.name, 12, null, true); } })));
+  activities.menu('The order wall', repairs.orderBook(state).map(o => ({ label: `${o.done ? '✓' : o.state === 'shut' ? '…' : '·'} ${o.name}`,
+    note: o.done ? `Working: ${o.on}` : o.state === 'shut' ? 'Goes up on the wall once a few more are done' : 'Still to do, whenever you like',
+    go() {
+      if (o.done) return answer('From the logbook', `“${o.page}”`, o.name, 12, null, true);
+      if (o.state === 'shut' || !o.say) return;
+      const text = typeof o.say === 'function' ? o.say(padSeen, touch.active, state) : o.say, m = missions().find(q => q.id === `work:${o.id}`);
+      answer(o.who, o.name, `“${text}”`, 12);
+      if (m && state.tracked !== m.id) pickMission(m);
+    } })));
 }
 // The trail work to hand, if stopped or nearly by a job not yet done (and not busy off the bike).
 const trailJob = (x = bike.x, z = bike.z, onFoot = false) => (onFoot || Math.hypot(bike.vx, bike.vz) < 3 && !activities.busy()) ? jobHere(state, x, z) : null;
@@ -3071,6 +3081,7 @@ function storyEvents(list) {
     else if (e.kind === 'lamp') { sound.pickup(); toast('The lamp comes on.', 2.5); }
     else if (e.kind === 'clunk') sound.axe();
     else if (e.kind === 'ring') sound.bell(1500);
+    else if (e.kind === 'board') toast(`New on the board: ${e.names.join(', ')}.`, 5);
     else if (e.kind === 'train') ghostTrain.call(1);
     else { toast(`${e.kind === 'challenge' ? 'Challenge' : e.kind === 'side' ? 'Side quest done' : 'Done'}: ${e.goal}${e.pay ? ` +${e.pay} caps` : ''}`); if (e.pay) sound.coin(); }
   }
@@ -3081,7 +3092,7 @@ function storyEvents(list) {
 function trainDue(dt) {
   if (coach) coach.visible = repairs.fixed(state, 'signal') && !ghostTrain.on();      // no train comes in while the signal is red
   if (!repairs.on(state) || state.work.train) return;
-  if (!ghostTrain.due() && state.settings.daynight && repairs.fixed(state, 'lamps') && state.clock > 15 && daylight().elev < 0.12) ghostTrain.call(1);
+  if (!ghostTrain.due() && world.REPAIRS && state.settings.daynight && repairs.fixed(state, 'lamps') && state.clock > 15 && daylight().elev < 0.12) ghostTrain.call(1);
   const calm = activities.standing() ? activities.onFoot() : !activities.busy() && bike.grounded && Math.hypot(bike.vx, bike.vz) < 3;
   if (ghostTrain.waiting(dt, calm && !sprint && !crash && !liftRide.on() && !trains.on() && !flying.on() && !boating.on() && !photo.busy() && !speaking && !lines.length)) { state.work.train = true; save(); sound.bell(620); }
 }
@@ -3095,7 +3106,8 @@ function ghostFrame(dt, pad, now) {
     firstFrame = true;
     document.body.classList.remove('watching');
     activities.hush();
-    speak('Hal', 'About that train', '“That\u2019s the 4:10. It\u2019s not ours.”', 7);
+    const q = repairs.CHAPTER.train ?? { who: 'Hal', goal: 'About that train', text: '“That\u2019s the 4:10. It\u2019s not ours.”' };
+    speak(q.who, q.goal, q.text, 7);
   }
   updateTiles(camera.position.x, camera.position.z);
   skyNow(dt, 0);
@@ -3275,7 +3287,7 @@ function motelCard(m) {
 }
 // A stop by the trail (fills.js): something to eat or drink, help yourself, or a repair stand.
 const PUBLIC = world.REPAIRS?.stand && { ...world.REPAIRS.stand, n: 'The public repair stand', fix: 1 };   // mended, the story's stand is a stop like any other
-const stopHere = (x = bike.x, z = bike.z) => { const s = stopAt(x, z) ?? (PUBLIC && repairs.fixed(state, 'stand') && Math.hypot(PUBLIC.x - x, PUBLIC.z - z) < 4 ? PUBLIC : null); return s && stopOffer(state, s) ? s : null; };
+const stopHere = (x = bike.x, z = bike.z) => { const s = stopAt(x, z) ?? (PUBLIC && repairs.fixed(state, 'stand') && Math.hypot(PUBLIC.x - x, PUBLIC.z - z) < 4 ? PUBLIC : null) ?? repairs.stopNear(state, x, z); return s && stopOffer(state, s) ? s : null; };
 function useStopHere(s) {
   const said = useStop(state, s);
   if (!said) return;
@@ -4675,7 +4687,7 @@ function talk(p) {
   }
   const news = repairs.remark(state, p);
   if (news) { save(); return say(p.name, `“${news}”`); }
-  if (p.role === 'visitor') return say(p.name, p.line);
+  if (p.role === 'visitor') return say(p.name, typeof p.line === 'function' ? p.line(state) : p.line);
   if (p.role === 'local') {
     const a = p.area, r = talkLocal(state, a);
     answer(p.name, r.goal || a.name, `“${r.text}”`, 11, p);
