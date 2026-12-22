@@ -57,6 +57,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/apparel.js` | What the rider wears (91 real pieces in eleven places: head, eyes, mouth, top, hands, wrist, bottoms, socks, flat shoes, clipless shoes, carried) and looks like (skin, hair, beard, height), the start kit, mud, the seatpost a height wants, and `someone(n)` for other riders' outfits. No rendering. |
 | `src/riderMesh.js` | Draws the rider and the clothes: limbs are bones of pieces (sleeve, bare arm, glove cuff), so short sleeves and shorts show skin; hats, glasses and shoes are shared with found clothes. `tint()` muddies and wets them. |
 | `src/partMesh.js` | How each kind of part looks: one builder per part type (crankset, cassette, derailleurs, chain, pedals by style, saddles by style, brakes, levers, shifters, grips, hubs, tyre tread), shared by the bike, the stashes and the gallery. Looks that the catalogue's fields don't decide are in small tables there, keyed by part id. Meshes are merged per material (`bake`). |
+| `src/cargoMesh.js` | How racks, baskets and bags look, one builder a kind with a small table by part id (`FRONT`, `REAR`, `TRIM`). bikeMesh.js gives each its anchor points on the bike; `cargoAlone` draws one by itself for tiles and stashes. |
 | `parts.html` | A gallery of every part as the game draws it. `?slot=pedals`, `?bikes`, `?stash`, `?colours` (every colourway), `?still`, `?size=400`, `?view=front|side|left|top`, `?zoom=4&at=x,y,z`. |
 | `src/itemMesh.js` | Found parts as they lie at a stash, the shopkeeper, the repair stand. |
 | `src/thumbs.js` | The parts screen's tile pictures: each part drawn once on a small canvas of its own, kept as an image. |
@@ -868,6 +869,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   steerer, which itself leans back about 19: Nittos, the Cinelli and the Velo Orange quill are -17 now (level), most 90s mountain bike stems 0, the T-Bone 10, the Dirt Drop 35 (a real one
   is that steep). Sources and guesses are over the stems in catalogue.js. `STEM` (partMesh.js) has each quill's make: forged, tube (Velo Orange) or welded (with its weld bead, Salsa's
   gold cap, the A.T.A.C.'s cable guide); threadless ones pinch square behind the steerer, with a solid or windowed faceplate. Grips moved with them: the stock bike's are 2 cm lower, so it leans you 2 degrees further and has 1.2% less air drag; at most 3.5% either way on any stem.
+- Racks, baskets, bags and lights (Finn, 2026-12-22: "Racks, baskets, and bags probably need another pass to be better. Same with lights"). Looks only, by eye from makers' and shops' photos.
+  cargoMesh.js: `FRONT` and `REAR` say each rack's hoop, rungs, rail and kind of legs; soft bags are a `sack` (stations along it, a rounded section) with straps, patches and flaps laid on by `skin` (t along it, a
+  round it in turns), coloured by `TRIM`. A new rack or bag needs a row, or it gets the plain one. `lamp`'s `style` is now each light's own shape (halogen, pair, hid, block, drum, can, dynamo; band, stick, spot worn), and
+  `tailLight`'s egg, block, strap, bar, bullet. A rear light goes on the back of a seat bag when there is one, and a `mount: 'rack'` one on the rear rack. The lens stays a mesh of its own (`userData.lens`,
+  `tailLens`): main.js lights it. Parts for the four newer bag places had a red toolbox for a tile; they have their picture now. A bike with a basket, panniers, a frame bag and two lights: 175,000 triangles to 196,000, a `lite` one 89,000 to 96,000.
 - Tyre clearance (Finn, 2026-12-20: a fat tyre drawn through an Appaloosa's fork crown and down tube, "make some rules that make it
   so that this will always work on all bikes"): the fork is as long as the frame's numbers make it, so `room(frame, wheel)` in geometry.js
   is the widest tyre a frame takes: 6 mm under the crown's underside (`CROWN`, 37 mm down the steering axis from the head tube, which
