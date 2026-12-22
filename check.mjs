@@ -2749,21 +2749,26 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
       for (const b of s.garage) for (const [q, id] of b.parts) add(q, id);
       for (const q in s.bin ?? {}) for (const id in s.bin[q]) add(q, id);
       return JSON.stringify(Object.entries(n).sort()); };
-    let built = 0, halves = 0, wrong = [];
+    let built = 0, halves = 0, lent = 0, wrong = [];
     for (const [name, raw] of Object.entries(PRESETS)) {
       const rig = normalise(raw), s = mine();
       if (rig.frame === STOCK.frame) continue;
       for (const q of Object.keys(SLOTS)) if (rig[q] !== 'none' && q !== 'paint') s.owned[q][rig[q]] ??= 0.7;
       const n0 = count(s), no = S.startBare(s, rig.frame), all = S.toFit(s).length;
+      let halved = false;
       if (no || G.onBike(s).filter(([q]) => S.ORDER.includes(q)).length) wrong.push(`${name}: not bare ${no}`);
       while (S.toFit(s).length) {
+        // The rig's parts that the bike you came on has too: it keeps them until you take them off it yourself.
+        const kept = s.garage.findIndex(b => b.rode), hers = S.toFit(s).filter(q => kept >= 0 && rig[q] !== 'none' && !S.source(s, q, rig[q]));
+        for (const q of hers) { if (!S.onCame(s, q, rig[q])) wrong.push(`${name}: no ${q} anywhere`); G.takeOff(s, kept, s.garage[kept].parts.find(([t, id]) => G.pile(t) === G.pile(q) && id === rig[q])[0]); }
         const q = S.toFit(s).find(q => !S.stops(s, q, rig[q])), on = G.onBike(s);
         const bad = q ? S.fit(s, q, rig[q]) : `nothing goes on of ${S.toFit(s)}`;
         if (bad || on.some(([o, id]) => s.build[o] !== id)) { wrong.push(`${name}: ${q} ${bad}`); break; }
-        if (S.toFit(s).length === all - 4 && G.whole(s.garage[0])) {   // stopped part way, and back to it (unless the bike you came on gave up a part)
-          halves++;
+        if (S.toFit(s).length === all - 4 && !halved) {   // stopped part way, out on the whole bike you came on, whatever you took off it, and back to it
+          halves++; halved = true;
+          const gave = !G.whole(s.garage.find(b => b.rode)); if (gave) lent++;
           const r = S.leave(s), i = s.garage.findIndex(b => b.parts.some(([o, id]) => o === 'frame' && id === rig.frame));
-          if (!r.ok || s.build.frame !== STOCK.frame || s.off.length || i < 0 || G.whole(s.garage[i]) || S.toStand(s, i) || S.toFit(s).length !== all - 4) wrong.push(`${name}: half built not kept`);
+          if (!r.ok || s.build.frame !== STOCK.frame || s.off.length || !G.whole({ build: s.build, parts: G.onBike(s) }) || (i < 0 ? !G.framePile(s).includes(rig.frame) || S.startBare(s, rig.frame) : G.whole(s.garage[i]) || (!gave && r.back.length) || S.toStand(s, i)) || (S.toFit(s).length !== all - 4 && !gave)) wrong.push(`${name}: half built not kept`);
         }
       }
       if (S.ORDER.some(q => s.build[q] !== rig[q]) || count(s) !== n0 || !S.leave(s).ok || s.build.frame !== rig.frame) wrong.push(`${name}: not the rig, or parts lost`);
@@ -2775,8 +2780,8 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     const frameStays = !S.unfit(s, 'frame').length;
     S.unfit(s, 'cranks'); S.heal(s);
     const healed = !s.off.length && G.onBike(s).every(([q, id]) => id in s.owned[q]);
-    console.log(`Piece by piece: ${built} rigs built from the bare frame, ${halves} of them left half built and gone back to: ${wrong.length ? wrong.join('; ') : 'yes'}. Stem off takes ${gone.join(', ')} with it; grips first: "${early}"; not ridden like that: "${stuck}"`);
-    expect(!wrong.length && built > 5 && halves > 2 && early && gone.includes('bars') && gone.includes('grips') && stuck && fetched && rest && frameStays && healed && count(s) === n0, `building piece by piece is wrong ${[fetched, rest, frameStays, healed]}`);
+    console.log(`Piece by piece: ${built} rigs built from the bare frame, ${halves} of them left half built and gone back to (${lent} after taking parts off the bike you came on): ${wrong.length ? wrong.join('; ') : 'yes'}. Stem off takes ${gone.join(', ')} with it; grips first: "${early}"; not ridden like that: "${stuck}"`);
+    expect(!wrong.length && built > 5 && halves === built && lent && early && gone.includes('bars') && gone.includes('grips') && stuck && fetched && rest && frameStays && healed && count(s) === n0, `building piece by piece is wrong ${[fetched, rest, frameStays, healed]}`);
   }
 
   // People: eight on every map, clear of the trees and the water, every buyer's kind in the build book.

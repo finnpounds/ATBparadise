@@ -1722,8 +1722,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   bin. Order matters only where a part hangs on another (`HANGS`: bars on the stem, tyres on the rims): taking one off takes what hangs on it
   off too, into My parts. Parts in My parts, in the bin and on kept bikes are all in reach at home. Small hardware (housing, ring bolts, caps, clamp, skewers,
   nipples, ferrules) comes and goes with its part. Any whole bike can be taken apart the same way at home. Only a whole bike is ridden: leaving
-  with one unfinished keeps it in the garage ("Into the stand" goes back to it; the yard draws it as far as it has got) and puts you on the bike
-  you came on; if that one gave up parts too, the screen says what is missing and stays. A page loaded mid-build does the same (`heal`). Fit the
+  with one unfinished keeps it in the garage (the yard draws it as far as it has got) and puts you on the bike
+  you came on (Finn, 2026-12-22: "put a few parts on it and pause and still ride your same normal bike out of there"). So that bike (`rode`) keeps its parts: they are
+  not in reach for the build unless you take them off it yourself under Parts, and then leaving puts them back, or a spare. Go back to the build from Carry on, first on
+  the shed's card and on the Garage tab. A page loaded mid-build does the same (`heal`). Fit the
   rest for me fills what is left. Undo steps through all of it. Rigs, Play build, sharing and wheelset keeping wait until it is whole.
 - Home shed (Finn, 2026-12-19: "a little home shed where you can dump parts ... a place you can chill"): the garage's front wall has a
   yard (`GARAGE.shed` in world.js, drawn by `buildShed` in main.js): workbench and pegboard, milk crates holding the parts bin, a repair
