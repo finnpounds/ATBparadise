@@ -75,7 +75,8 @@ export function layMotels(herds = []) {
   // What to keep clear of: [x, z, metres from the plot's middle, on top of the plot's own reach].
   const keep = [], add = (list, r) => { for (const o of list ?? []) if (o) { const x = o.x ?? o[0], z = o.z ?? o[1]; if (isFinite(x) && isFinite(z)) keep.push([x, z, r]); } };
   const line = ([ax, az], [bx, bz], r) => { const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 6); for (let i = 0; i <= n; i++) keep.push([ax + (bx - ax) * i / n, az + (bz - az) * i / n, r]); };
-  add(world.STASHES, 3); add(world.PLATES, 2); add(world.LITTER, 1); add(world.CAPS, 1); add(world.DROP_SPOTS, 2); add(world.WEEDS, 2); add(world.MAILBOXES, 2); add(world.SUMMITS, 10);
+  for (const list of [world.STASHES, world.PLATES, world.CAPS, world.DROP_SPOTS, world.WEEDS]) add(list, 4.6);   // (as far as the ground is levelled and eased out: putUp)
+  add(world.LITTER, 1); add(world.MAILBOXES, 2); add(world.SUMMITS, 10);
   add(world.SIGHTS, 9); add(world.WORKSHOPS, 16); add([world.SPAWN], 12); add([world.STORE, world.POST, world.HELIPAD, world.RULER], 10); add([world.BAR && { x: world.BAR.yard[0], z: world.BAR.yard[1] }], 18);
   add(world.LOOP, 25); add(world.FAR, 25); add(world.GLIDERS, 30); add(world.BOTHIES, 15); add(world.DEADFALL, 6); add(world.MUD, 6); add(world.DIGS, 14); add(world.BERM_SPOTS, 14); add(world.ROLL_SPOTS, 14);
   add(world.SEGMENTS.flatMap(s => [s.pts.slice(0, 2), s.pts.slice(-2)]), 14); add(world.BRIDGES.flatMap(b => [b.a, b.b]), 14); add(world.FERRIES.flatMap(f => [f.a, f.b]), 20); add(world.SKINNIES.map(s => s.a), 14);
@@ -107,7 +108,7 @@ export function layMotels(herds = []) {
     let lo = Infinity, hi = -Infinity;
     for (const step of [3, 1]) for (let v = -S.d / 2 - 2; v <= S.d / 2 + S.lot; v += step) for (let u = -S.w / 2 - 2; u <= S.w / 2 + 2; u += step) {
       const px = x + side[0] * u + face[0] * v, pz = z + side[1] * u + face[1] * v, s = surfaceAt(px, pz);
-      if (s === 'water' || edge(px, pz) < (v < S.d / 2 + 1 ? 3 : 0.8) || (blocked(px, pz, 0) && !(fell && treeBy(px, pz)))) return Infinity;
+      if (s === 'water' || edge(px, pz) < (v < S.d / 2 + 1 ? 3 : 1.3) || (blocked(px, pz, 0) && !(fell && treeBy(px, pz)))) return Infinity;
       const h = height(px, pz); lo = Math.min(lo, h); hi = Math.max(hi, h);
       if (hi - lo > most) return Infinity;
     }

@@ -49,15 +49,15 @@ const onLine = (l, m, v = 0) => [l.from[0] + l.ux * m + l.uz * v, l.from[1] + l.
 // The lowest the cable may be, metre by metre up a lift: what is under it (ground, a roof, the railway's trains and the roof of its platform) and what
 // hangs from it. -Infinity over the stations' own decks.
 export function floorOf(l) {
-  const kind = world.liftKind(l), across = world.LIFT_LOOK[kind].across, out = [];
+  const kind = world.liftKind(l), across = world.LIFT_LOOK[kind].across, wide = kind === 'gondola' ? 1.3 : 0.7, out = [];
   const roofs = world.BUILDINGS.filter(b => { const [m, v] = local(l, b.x, b.z), r = Math.hypot(b.w, b.d) / 2 + across + 1; return m > -r && m < l.len + r && Math.abs(v) < r; });
   const rails = RAIL.lines.flatMap(r => r.pts.filter(p => p.kind !== 'tun').map(p => [p.x, p.z, p.y + 3.6, across + (p.s > r.len - PLATFORM ? 5.5 : 3.5)])).filter(([x, z, , r]) => { const [m, v] = local(l, x, z); return m > -5 && m < l.len + 5 && Math.abs(v) < r; });
   for (let m = 0; m <= l.len; m++) {
     const d = Math.min(...l.stops.map(s => Math.abs(s.t * l.len - m)));
     if (d < DECK) { out.push(-Infinity); continue; }
     const hang = Math.min(HANGS[kind], LOW[kind] + (d - DECK) * 0.15);
-    let y = -Infinity;
-    for (const v of [-across - 0.7, -across, 0, across, across + 0.7]) {
+    let y = -Infinity;                                  // (a gondola's bike rack stands out past the cabin)
+    for (const v of [-across - wide, -across, 0, across, across + wide]) {
       const [x, z] = onLine(l, m, v);
       y = Math.max(y, world.height(x, z) + hang);
       for (const b of roofs) if (Math.abs(x - b.x) < b.w / 2 + 0.5 && Math.abs(z - b.z) < b.d / 2 + 0.5) y = Math.max(y, world.height(b.x, b.z) + (b.h || 5) * 1.4 + hang);
@@ -67,7 +67,8 @@ export function floorOf(l) {
     for (const [a, b, top, r] of rails) if (Math.hypot(a - x, b - z) < r) y = Math.max(y, top + hang);
     out.push(y);
   }
-  return out;
+  // A cabin is a metre long either way of where it hangs: on a steep bank its uphill end is what comes near the ground.
+  return kind === 'gondola' ? out.map((y, m) => y === -Infinity ? y : Math.max(out[m - 1] ?? y, y, out[m + 1] ?? y)) : out;
 }
 function local(l, x, z) { const dx = x - l.from[0], dz = z - l.from[1]; return [dx * l.ux + dz * l.uz, dx * l.uz - dz * l.ux]; }
 
