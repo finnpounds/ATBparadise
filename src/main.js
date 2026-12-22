@@ -67,8 +67,9 @@ import { createTrailFx } from './trailfx.js';
 import { layCrossings } from './crossings.js';
 import * as repairs from './repairs.js';
 import { dress, dressDrop, story as inStory, tierOf, TIERS } from './loot.js';
-import { BRIDGE } from './firstday.js';
+import { BRIDGE, FIRST_DAY } from './firstday.js';
 import { createRepairMesh, createGhostTrain } from './repairMesh.js';
+import { createCutscene } from './cutscene.js';
 import { createCrossingMesh } from './crossingMesh.js';
 import { DRAWS, layDraws, stepDraws, ask as askDraws } from './drawbridges.js';
 import { createDrawbridgeMesh } from './drawbridgeMesh.js';
@@ -286,8 +287,9 @@ let darkSaid = false;
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // How light it is now, 0 (night) to 1 (day), and the sun's height (elev, about 0.94 of a radian to 1): the island's own sun for
 // the month (climate.js). With day and night off, always just after noon.
+let sceneClock = null;                 // the hour a cutscene is played at (cutscene.js), whatever the clock says
 function daylight() {
-  const on = state.settings.daynight, h = on ? state.clock : 12.5, elev = on ? sunAt(h, state.year).up / 0.94 : 0.99;
+  const on = sceneClock !== null || state.settings.daynight, h = sceneClock ?? (on ? state.clock : 12.5), elev = on ? sunAt(h, state.year).up / 0.94 : 0.99;
   return { h, elev, day: skyLight(elev * 0.94), dusk: Math.max(0, 1 - Math.abs(elev + 0.05) / 0.25) };
 }
 const timeOfDay = () => { const m = Math.floor(state.clock * 60) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
@@ -375,7 +377,7 @@ function skyNow(dt, going) {
   // The sun rises toward the east (+x), is in the south (+z) at noon and sets toward the west, as high and as far round as
   // the island's latitude and the month have it (climate.js). With day and night off it stays where the light always came from. sunDir is where it really is, below the horizon at night;
   // the light is held a little above the horizon until the moon (low in the north-west, faint) takes over.
-  const daynight = state.settings.daynight, S = daynight && sunAt(h, state.year), a = S ? Math.atan2(S.south, S.east) : Math.atan2(NOON.z, NOON.x);
+  const daynight = sceneClock !== null || state.settings.daynight, S = daynight && sunAt(h, state.year), a = S ? Math.atan2(S.south, S.east) : Math.atan2(NOON.z, NOON.x);
   const up = daynight ? elev * 0.94 : Math.atan2(NOON.y, Math.hypot(NOON.x, NOON.z));
   sunDir.set(Math.cos(up) * Math.cos(a), Math.sin(up), Math.cos(up) * Math.sin(a));
   if (day > 0.3) {
@@ -1310,7 +1312,7 @@ const trailWork = createTrailWorkMesh({ scene, state, retile, crossings: gapBrid
 askMachines(id => repairs.machineWorks(state, id));
 askDraws(id => repairs.fixed(state, id));   // and the two bridges a work order frees (drawbridges.js)
 repairs.settle(state);   // those a repair has let move on, where they went
-const repairMesh = createRepairMesh({ scene, state, litterMesh: l => litterMesh(l) }), ghostTrain = createGhostTrain({ scene, camera });
+const repairMesh = createRepairMesh({ scene, state, litterMesh: l => litterMesh(l) }), ghostTrain = createGhostTrain({ scene });
 const bridgeOrder = world.CROSSINGS.findIndex(c => c.order), bridgeShare = () => (repairs.partOf(state, 'bridge').laid ?? 0) / world.REPAIRS.planks.length;
 if (bridgeOrder >= 0) gapBridges.show(bridgeOrder, bridgeShare() * 0.99);   // its last boards come away when it is whole
 // The spot is a place for the action button, on the bike or on foot; planks are for hands, so not from the bike.
@@ -1691,9 +1693,10 @@ if (STATION) {
     part(6, 0.15, 3.2, 0x7a3b2c, 4, 2.7, 0.05, roofY);
     part(3, 0.1, 0.5, 0x8b5a2b, 4, 3.6, 0.75, roofY - 2.8);
     // The track: sleepers, two rails, a red buffer stop at each end, and a green coach on it.
-    for (let a = -TRACK / 2; a <= TRACK / 2; a += 0.75) part(0.22, 0.12, 2.5, 0x5b4636, a, 6.4, 0.02);
-    for (let a = -TRACK / 2 + 2; a < TRACK / 2; a += 4) for (const s of [-0.72, 0.72]) part(4.02, 0.12, 0.08, 0x7c7f84, a, 6.4 + s, 0.14);
-    for (const a of [-TRACK / 2 - 0.4, TRACK / 2 + 0.4]) part(0.4, 0.9, 2.2, 0xb83a2e, a, 6.4, 0.45);
+    const west = world.REPAIRS ? -44 : -TRACK / 2;                  // where the story's trains come in from (scenes.js) the line goes on, and has no stop
+    for (let a = west; a <= TRACK / 2; a += 0.75) part(0.22, 0.12, 2.5, 0x5b4636, a, 6.4, 0.02);
+    for (let a = west + 2; a < TRACK / 2; a += 4) for (const s of [-0.72, 0.72]) part(4.02, 0.12, 0.08, 0x7c7f84, a, 6.4 + s, 0.14);
+    for (const a of [-TRACK / 2 - 0.4, TRACK / 2 + 0.4]) if (a > west) part(0.4, 0.9, 2.2, 0xb83a2e, a, 6.4, 0.45);
     const cy = world.height(...at(-4, 6.4));
     coach = new THREE.Group();
     part(13, 2.5, 2.8, 0x2f5d3a, -4, 6.4, 2.1, cy, coach);          // the coach
@@ -2171,7 +2174,7 @@ function moveLift(l, now) {
   const dt = Math.min(0.1, (now - (l.seen ?? now)) / 1000), runs = running(l) ? 1 : 0;
   l.seen = now; l.going = l.going === undefined ? runs : l.going + Math.max(-dt / 3, Math.min(dt / 5, runs - l.going)); l.wound = (l.wound ?? now / 1000) + dt * l.going;
   for (let i = 0; i < (l.count || 0); i++) {
-    const p = l.rope.at(l.wound * LIFT_SPEED + i * l.gap);
+    const p = l.rope.at((l.name === FIRST_DAY.lift ? repairMesh.show.lift ?? l.wound * LIFT_SPEED : l.wound * LIFT_SPEED) + i * l.gap);   // a cutscene turns the little lift itself
     chairAt.position.set(p.x, p.y, p.z);
     chairAt.rotation.y = p.heading;
     chairAt.scale.setScalar(liftRide.on() && liftRide.near(p, l.gap / 2) ? 0 : 1);   // the one you ride has the rope to itself, not one passing through it
@@ -3070,7 +3073,8 @@ function storyFrame(dt, at) {
 // What the story and its work orders say has happened, shown.
 function storyEvents(list) {
   for (const e of list) {
-    if (e.kind === 'came') { const k = PEOPLE.findIndex(p => p.id === e.who), n = ANGLERS.findIndex(a => a.name === e.who); if (folks[k]) buildFolk(k); if (anglerMesh[n]) { scene.remove(anglerMesh[n]); buildAngler(n); } if (localMade.has(e.who)) { scene.remove(localMade.get(e.who)); localMade.delete(e.who); } if (e.line) markCame(state, e.line); }
+    if (e.kind === 'scene') { if (cutscene.has(e.id) && !party.riding()) cutscene.play(e.id, sceneOver, e.id === 'arrive'); }   // first in its list: the words and the coin wait for it
+    else if (e.kind === 'came') { const k = PEOPLE.findIndex(p => p.id === e.who), n = ANGLERS.findIndex(a => a.name === e.who); if (folks[k]) buildFolk(k); if (anglerMesh[n]) { scene.remove(anglerMesh[n]); buildAngler(n); } if (localMade.has(e.who)) { scene.remove(localMade.get(e.who)); localMade.delete(e.who); } if (e.line) markCame(state, e.line); }
     else if (e.kind === 'left') continue;
     else if (e.kind === 'say' && /^First ride/.test(e.chapter)) lesson(e);
     else if (e.kind === 'say' && !e.now && e.chapter && e.chapter !== 'Side quest' && (e.who || onStep(e.goal))) nextStep(e);
@@ -3086,41 +3090,88 @@ function storyEvents(list) {
     else if (e.kind === 'mend') { world.mendCrossing(e.crossing); gapBridges.show(e.crossing, 1); minimap.bridges(); }
     else if (e.kind === 'lamp') { sound.pickup(); toast('The lamp comes on.', 2.5); }
     else if (e.kind === 'clunk') sound.axe();
-    else if (e.kind === 'ring') sound.bell(1500);
+    else if (e.kind === 'ring') { if (!sceneHolds()) sound.bell(1500); }
     else if (e.kind === 'board') toast(`New on the board: ${e.names.join(', ')}.`, 5);
     else if (e.kind === 'train') ghostTrain.call(1);
-    else { toast(`${e.kind === 'challenge' ? 'Challenge' : e.kind === 'side' ? 'Side quest done' : 'Done'}: ${e.goal}${e.pay ? ` +${e.pay} caps` : ''}`); if (e.pay) sound.coin(); }
+    else afterScene(() => { toast(`${e.kind === 'challenge' ? 'Challenge' : e.kind === 'side' ? 'Side quest done' : 'Done'}: ${e.goal}${e.pay ? ` +${e.pay} caps` : ''}`); if (e.pay) sound.coin(); });
   }
   if (list.length) { missionsAt = -1; save(); }
 }
 // The 4:10: due the first evening the path lamps are lit, or when the signal goes green if that comes sooner. It waits until you have
 // stopped or are only rolling, and is seen once.
 function trainDue(dt) {
-  if (coach) coach.visible = repairs.fixed(state, 'signal') && !ghostTrain.on();      // no train comes in while the signal is red
+  if (coach && !cutscene.on()) coach.visible = repairs.fixed(state, 'signal');      // no train comes in while the signal is red
   if (!repairs.on(state) || state.work.train) return;
   if (!ghostTrain.due() && world.REPAIRS && state.settings.daynight && repairs.fixed(state, 'lamps') && state.clock > 15 && daylight().elev < 0.12) ghostTrain.call(1);
   if (!ghostTrain.due() && repairs.CHAPTER.train?.due?.(state)) ghostTrain.call(1);
-  const calm = activities.standing() ? activities.onFoot() : !activities.busy() && bike.grounded && Math.hypot(bike.vx, bike.vz) < 3;
-  if (ghostTrain.waiting(dt, calm && !sprint && !crash && !liftRide.on() && !trains.on() && !flying.on() && !boating.on() && !photo.busy() && !speaking && !lines.length)) { state.work.train = true; save(); sound.bell(620); }
+  if (!ghostTrain.waiting(dt, sceneFree() && !cutscene.due() && !speaking && !lines.length && (activities.standing() || Math.hypot(bike.vx, bike.vz) < 3))) return;
+  state.work.train = true; save();
+  const q = repairs.CHAPTER.train ?? { who: 'Hal', goal: 'About that train', text: '“That\u2019s the 4:10. It\u2019s not ours.”' };
+  const says = () => { sceneOver(); speak(q.who, q.goal, q.text, 7); };
+  if (party.riding()) says(); else cutscene.play('train', says);
 }
-function ghostFrame(dt, pad, now) {
-  hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
-  promptEl.classList.remove('show');
-  document.body.classList.add('watching');
-  tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
-  sound.quiet();
-  if (ghostTrain.frame(dt, held('Space', 'Enter', 'NumpadEnter', 'Escape') || !!pad?.hopHeld || (pad?.pedal || 0) > 0.5)) {
+// Cutscenes (cutscene.js, scenes.js; Finn, 2026-12-22: "make little cutscenes for it"). While one is on or about to be, whatever anyone has to say
+// waits its turn. A good moment for one: riding or standing about, wheels on the ground, nothing else going on.
+const sceneFree = () => (activities.standing() ? activities.onFoot() : !activities.busy() && bike.grounded) && !sprint && !crash && !liftRide.on() && !trains.on() && !metro.on() && !flying.on() && !boating.on() && !photo.busy();
+const sceneHolds = () => cutscene.on() || cutscene.due(), toldAfter = [];
+const afterScene = f => { if (sceneHolds()) toldAfter.push(f); else f(); };
+function sceneOver() { for (const f of toldAfter.splice(0)) f(); if (!speaking) nextLine(); }
+let sceneRode = false, sceneHid = [], swallow = null;
+const cutscene = createCutscene({ scene, camera, from: {
+  sound, show: repairMesh.show, keeper: () => buildKeeper(APRONS[0], false), here: () => here(), done: () => state.work?.done.length ?? 1, place: id => world.REPAIRS?.[id] ?? null,
+  you(q) {                                             // you on your bike, for the camera only: null puts it back where it is
+    if (!q) { if (sceneRode) poseBike(bikeMesh, bike, false, 0.02); sceneRode = false; return; }
+    sceneRode = true;
+    poseBike(bikeMesh, { ...bike, vx: 0, vz: 0, lean: 0, pitch: 0, wheelie: 0, foot: 0, onStand: false, stand: 0, ...q, vx: Math.sin(q.heading) * (q.v || 0), vz: Math.cos(q.heading) * (q.v || 0), crank: (sceneCrank += (q.pedal ? 0.13 : 0)) }, !!q.pedal, 0.016);
+  },
+  train(d) { if (!coach) return; coach.visible = d !== null; if (d !== null) coach.position.set(Math.cos(STATION.facing) * d, 0, -Math.sin(STATION.facing) * d); },
+  ghost: t => ghostTrain.frame(t),
+  // The game's own figures of the people in it are put away meanwhile, or there would be two of them.
+  hide(names) {
+    for (const o of sceneHid) o.visible = true;
+    sceneHid = names ? [...(names.includes('Hal') ? [yards[0]?.keeper] : []), ...folks.map(f => f?.who).filter(w => w && names.includes(w.name)).map(w => w.me), ...anglerMesh.filter(m => names.includes(m?.userData.who?.name))].filter(o => o?.visible) : [];
+    for (const o of sceneHid) o.visible = false;
+  },
+  sun(hour) { sceneClock = hour === null ? null : Array.from({ length: 240 }, (_, i) => i / 10).reduce((a, c) => Math.abs(sunHour(c, state.year) - hour) < Math.abs(sunHour(a, state.year) - hour) ? c : a); },
+  set(on) {
+    document.body.classList.toggle('watching', on);
+    promptEl.classList.remove('show');
+    tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
+    if (on) { if (speaking && saying) { clearTimeout(speaking); lines.unshift(saying); } nextLine(); return; }
     firstFrame = true;
-    document.body.classList.remove('watching');
-    activities.hush();
-    const q = repairs.CHAPTER.train ?? { who: 'Hal', goal: 'About that train', text: '“That\u2019s the 4:10. It\u2019s not ours.”' };
-    speak(q.who, q.goal, q.text, 7);
-  }
-  updateTiles(camera.position.x, camera.position.z);
-  skyNow(dt, 0);
+    if (activities.standing()) activities.hush();
+    const v = Math.hypot(bike.vx, bike.vz);              // you come out of it rolling, not flat out at a tree you had forgotten
+    if (v > 2.5) { bike.vx *= 2.5 / v; bike.vz *= 2.5 / v; }
+  },
+  view(x, y, z, dt) { skyNow(dt, 0); lightAt(x, y, z); },
+} });
+let sceneCrank = 0;
+window.cutscene = cutscene;
+function sceneFrame(dt, now) {
+  world.feetAt(null);                                  // a bridge is there to be stood on, whatever is under the bike
+  hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
+  sound.quiet();
+  setHead(true);
+  const me = activities.walker(), eye = camera.position, near = o => Math.hypot(o.x - eye.x, o.z - eye.z) < 2.4;
+  cutscene.frame(dt);
+  const bikeWas = bikeMesh.visible, meWas = me?.visible, pinWas = storyPin.visible;    // whoever stands in the camera's way is not drawn, nor the pin
+  storyPin.visible = false;
+  if (near(bikeMesh.position)) bikeMesh.visible = false;
+  if (me && (near(me.position) || footFirst(state.settings))) me.visible = false;
   moveChairs(now);
   renderer.render(scene, camera);
+  bikeMesh.visible = bikeWas; storyPin.visible = pinWas; if (me) me.visible = meWas;
 }
+// Any key or touch skips one, and does nothing else (a controller's buttons: readPad). Held down, it is not a press of the game's after either.
+addEventListener('keydown', e => {
+  if (swallow === e.code && e.repeat) { e.preventDefault(); return e.stopImmediatePropagation(); }
+  if (!cutscene.on() || /^F\d/.test(e.key) || e.metaKey || e.ctrlKey || e.altKey) return;
+  sound.start();
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (!e.repeat) { swallow = e.code; cutscene.skip(); }
+}, true);
+addEventListener('keyup', e => { if (swallow === e.code) swallow = null; }, true);
+addEventListener('pointerdown', e => { if (!cutscene.on()) return; sound.start(); e.preventDefault(); e.stopImmediatePropagation(); cutscene.skip(); }, true);
 function bobMarkers(now) {
   const bob = h => {                                   // the markers over the crates and drops turn and bob
     h.rotation.y = now / 650;
@@ -3603,7 +3654,7 @@ function questFrame(dt) {
       const face = Math.atan2(top.x - bike.x, top.z - bike.z) + Math.PI;
       waitAt(r, top.x + 2, top.z + 1, face);
       const q = startQuest(state, { kind: 'bonk', who: r.name, rider: r.id, x: top.x, z: top.z, asl: top.asl, until: (state.odo ?? 0) + 6000 });
-      if (!state.tracked) questTrack(q, { x: top.x, z: top.z });   // a text: followed at once, unless you're following something
+      if (!state.tracked && !repairs.current(state, bike)) questTrack(q, { x: top.x, z: top.z });   // a text: followed at once, unless you're following something or have a work order on
       speak(r.name, '📱 A text', `“Totally bonked on the top (${top.asl} m). Legs gone. Got anything to eat?” ${compass(top.x - bike.x, top.z - bike.z)}, ${(Math.hypot(top.x - bike.x, top.z - bike.z) / 1000).toFixed(1)} km.`, 9);
       save();
     }
@@ -3888,6 +3939,13 @@ function readPad() {
   if (pad.buttons.some(b => b.pressed)) touch.padUsed();   // the on-screen controls make way for a controller as it is used
   const B = i => pad.buttons[i]?.value ?? 0;
   const hit = i => { const down = B(i) > 0.5, was = padWas[i]; padWas[i] = down; return down && !was; };
+  if (cutscene.on()) {                   // any button skips a cutscene, and is not a press of anything after it
+    let any = false;
+    for (let i = 0; i < pad.buttons.length; i++) if (hit(i)) any = true;
+    triWas = B(3) > 0.5; triSlow = false; triAt = 0; crossWas = B(0) > 0.5; viewSince = 0; viewDone = B(8) > 0.5;
+    if (any) cutscene.skip();
+    return null;                         // as if there were none: the frame a scene is skipped in goes on to ride
+  }
   // Dead middle, gentle near it: both are settings (Stick dead zone, Stick response; 12% and 1.6 as they came).
   const dead = Math.max(0.02, Math.min(0.4, state.settings.stickDead ?? 0.12)), bend = Math.max(1, Math.min(3, state.settings.stickCurve ?? 1.6));
   const curve = v => Math.abs(v) < dead ? 0 : Math.sign(v) * ((Math.abs(v) - dead) / (1 - dead)) ** bend;
@@ -4094,6 +4152,7 @@ function walkedOff(x, z) {
   if (speaking && gone(saying)) { clearTimeout(speaking); nextLine(); }
 }
 function nextLine() {
+  if (sceneHolds()) { speaking = 0; saying = null; return foundEl.classList.remove('show'); }     // after the cutscene
   while (typeof lines[0]?.[6] === 'string' && !onStep(lines[0][6])) lines.shift();   // a step's card cut short, and the step done since
   const line = saying = lines.shift();
   speaking = 0;
@@ -4674,7 +4733,7 @@ let sprint = null;   // the sprint being ridden: { s: the segment, t: seconds so
 const gateWas = { x: 0, z: 0 };   // where the bike was last frame: a sprint starts as it crosses the start line
 const learnEv = { stood: 0, pumps: 0, hops: 0, stops: 0, off: 0, on: 0 }, learnWas = {};   // the first ride's lessons (story.js)
 let alleycat = null; // the alleycat being ridden: { stops, got, t, par } (story.js)
-let sinceStory = 0;
+let sinceStory = 1;     // told at once on the first frame: a new game opens on its cutscene
 
 // Pete's errand lit on the minimap in the waypoint's purple: his stretch of trail to the bag, and back again with it.
 function errand() {
@@ -4895,12 +4954,13 @@ function offersHere() {
   const add = (label, go, more) => all.push({ label, go, ...more });
   const racing = !out || alleycat || meetups.racing() || dares.run(), pals = party.invite();
   if (pals) return { list: [{ label: pals.label, go: pals.go }], ask: false };          // friends getting a game together: in
-  // In a lift's station the lift comes first, over a sprint too; fishing and the like wait until you are out of it.
+  // A work order comes before all else, the lift or ferry it is about too.
+  const order = slow && !activities.racing() && orderHere(bike.x, bike.z);
+  if (order) add(order.label, () => doOrder(order), { note: 'A work order', where: repairs.orderBook(state).find(o => o.id === order.order)?.name ?? 'Right here', direct: true });
+  // In a lift's station the lift comes next, over a sprint too; fishing and the like wait until you are out of it.
   const lines = v < 3 ? liftsNear(bike.x, bike.z) : [];
   for (const { l, i, j, way } of lines) add(`${l.boat ? 'take' : 'ride'} the ${l.name} ${way}`, () => rideLift(i, j), { direct: true, where: `The ${l.name}` });
   if (sprint && lines.length) return { list: all, ask: all.length > 1 };
-  const order = slow && !activities.racing() && orderHere(bike.x, bike.z);
-  if (order) add(order.label, () => doOrder(order), { note: 'A work order', where: repairs.orderBook(state).find(o => o.id === order.order)?.name ?? 'Right here', direct: true });
   if (sprint && order) return { list: all, ask: false };   // a sprint set off on the way to it (the lift's top to Lookout Hut) doesn't hide it
   if (slow && out && murphHere(bike.x, bike.z)) add('hear what Murph has to say', hearMurph);
   if (talkTo() >= 0) add(state.trouble ? `get the ${troubleName(state.trouble)} sorted` : 'talk to the shopkeeper', () => openParts('shop'), { note: world.WORKSHOPS[talkTo()].name, direct: true });
@@ -4946,7 +5006,8 @@ function offersHere() {
   if (job) add(JOBS[job.kind].verb, () => workHere(job), { card: true });
   if (groupHere()) add(`join the ${gang.ride.name}`, groupMenu, { note: `With ${gang.names}`, card: true });
   if (groupStopHere()) add(`stop with ${gang.members[0].name} and the others`, groupStop);
-  all.push(...activities.offers().filter(o => o.card || !lines.length));
+  const wade = repairs.spotAt(state, bike.x, bike.z, 4)?.foot;   // a job done on foot here (a plank in the shallows): hopping off is what you came for, not fishing
+  all.push(...activities.offers().filter(o => o.card || !(lines.length || wade)));
   const big = all.length;
   if (by) add(`hang out with ${by.name}`, () => hangOut(by), { small: true });
   const kitty = animals.catHere(), aboard = v < 1 && animals.inBasket();
@@ -5071,7 +5132,8 @@ renderer.setAnimationLoop(now => {
   activities.paraTick(dt);
   repairMesh.frame(now / 1000, 1 - daylight().day, activities.walker());
   trainDue(dt);
-  if (ghostTrain.on()) return ghostFrame(dt, pad, now);
+  cutscene.tick(dt, sceneFree());
+  if (cutscene.on()) return sceneFrame(dt, now);
   if (crash) return crashFrame(dt, pad);
   const offBike = activities.busy();                  // off the bike the riding keys and numbers are not wanted
   if (offBike) { boating.hide(); flying.hide(); }

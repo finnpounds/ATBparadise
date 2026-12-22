@@ -7,7 +7,7 @@
 // state.work, in the map's save, is there only in a game that began with the chapter: { on, met, done: [ids], part: { id: {...} },
 // said, end, murph, at, came, left, tidy, ... }. Without it everything is mended, so an older save and Explore are as they always were.
 //
-// An order: { id, name, say, goal(s, p), where(s, p), spots(s, p), done(s, p), frame?(s, p, at), last?, pay, on, page, theory, then?(s, ev) }
+// An order: { id, name, say, goal(s, p), where(s, p), spots(s, p), done(s, p), frame?(s, p, at), last?, scene?: false (none when it is done), pay, on, page, theory, then?(s, ev) }
 //   p is the order's own part of the save. spots are what can be done now: { id, x, z, r?, label, say?, job?, stand?, need?, do(s, p, ev) };
 //   from: how many must be done before it is on the board at all (the board grows; whatever is done, there is always something on it).
 //   needs: [ids] that must be done first, instead (a last order that waits for some, not all).
@@ -86,6 +86,7 @@ function finish(s, o, ev) {
   const had = new Set(open(s).map(q => q.id));
   s.work.done.push(o.id);
   s.caps += o.pay ?? 0;
+  if (o.scene !== false) ev.push({ kind: 'scene', id: o.id });      // its cutscene, if it has one (scenes.js): what is said comes after it
   ev.push({ kind: 'done', goal: `${o.name}`, pay: o.pay ?? 0 }, { kind: 'page', n: (CHAPTER.pages ?? 0) + s.work.done.length, order: o.name, on: o.on, text: o.page });
   (s.work.at ??= {})[o.id] = [s.odo ?? 0, s.day?.k ?? 0];
   o.then?.(s, ev);
@@ -98,7 +99,7 @@ function check(s, ev, at) {
   for (const o of open(s)) { const p = partOf(s, o.id); o.frame?.(s, p, at, ev); if (o.done(s, p, at)) finish(s, o, ev); }
 }
 // A few times a second, with where the rider is. Events: 'say', 'done' as story.js's, and 'page' (a logbook page), 'refit' (the bike
-// has changed), 'reveal' { x, z, r }, 'tip' { x, z, who, title }, 'mend' { crossing }, 'ring', 'train'.
+// has changed), 'reveal' { x, z, r }, 'tip' { x, z, who, title }, 'mend' { crossing }, 'ring', 'train', 'scene' { id } (scenes.js).
 export function tick(s, at, pad, touch) {
   const ev = [], w = s.work;
   if (!w.met) {
@@ -139,7 +140,7 @@ export function tick(s, at, pad, touch) {
 export function letter(s) {
   if (!on(s) || s.work.letter) return [];
   s.work.letter = true;
-  return [{ kind: 'say', ...CHAPTER.letter }];
+  return [{ kind: 'scene', id: 'arrive' }, { kind: 'say', ...CHAPTER.letter }];
 }
 
 // What there is to do where you stand: the nearest open spot in reach (`more`: so many metres past it), or null.

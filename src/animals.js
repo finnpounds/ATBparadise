@@ -112,6 +112,9 @@ function buildCat(coatName) {
   return finish(a);
 }
 
+// A cat for a cutscene (cutscene.js), and how to pose it.
+export const catProp = coat => { const a = make('cat-' + coat, () => buildCat(coat)); return { root: a.root, pose: q => pose(a, q) }; };
+
 // A cottontail rabbit.
 function buildRabbit() {
   const fur = 0x8f7a62, light = 0xd9cdb8;

@@ -372,16 +372,16 @@ export function smokeAt(me) {
 }
 
 // The shopkeeper: a beard, a beanie, an apron, and a tyre over the left shoulder, the arm through it. About 1.75 m tall.
-export function keeper(apron = 0x3f6b4f) {
+export function keeper(apron = 0x3f6b4f, tyre = true) {
   const lam = c => new THREE.MeshLambertMaterial({ color: c });
   const me = person({ kit: { head: 'beanie', top: 'flannel-red', bottoms: 'jeans-rolled', socks: 'darn-tough', shoes: 'work-boots' }, look: { skin: 3, hair: 'short', hairColor: 'brown', beard: 'full', height: 178 } }, { rest: 1, extra(add) {
     const put = (geo, c, bone, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, lam(c)); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); add(m, bone); };
     put(new THREE.BoxGeometry(0.22, 0.3, 0.02), apron, CHEST, 0, 1.2, 0.128);                          // the bib, and the skirt from the hips
     put(new THREE.BoxGeometry(0.31, 0.42, 0.02), apron, HIPS, 0, 0.86, 0.137);
     for (const s of [-1, 1]) put(new THREE.BoxGeometry(0.02, 0.2, 0.012), apron, CHEST, s * 0.085, 1.42, 0.115, -0.5);
-    put(new THREE.TorusGeometry(0.31, 0.036, 8, 26), 0x26262a, CHEST, 0.29, 1.14, 0.03, 0, Math.PI / 2, 0.12);   // the tyre and its tan walls
-    put(new THREE.TorusGeometry(0.288, 0.024, 6, 26), 0xc9a26b, CHEST, 0.29, 1.14, 0.03, 0, Math.PI / 2, 0.12);
+    if (tyre) put(new THREE.TorusGeometry(0.31, 0.036, 8, 26), 0x26262a, CHEST, 0.29, 1.14, 0.03, 0, Math.PI / 2, 0.12);   // the tyre and its tan walls
+    if (tyre) put(new THREE.TorusGeometry(0.288, 0.024, 6, 26), 0xc9a26b, CHEST, 0.29, 1.14, 0.03, 0, Math.PI / 2, 0.12);
   } });
-  me.userData.arms = [null, [0.27, 1.06, 0.3]];
+  if (tyre) me.userData.arms = [null, [0.27, 1.06, 0.3]];
   return me;
 }
