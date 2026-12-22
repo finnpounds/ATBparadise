@@ -11,16 +11,17 @@ import { STATION } from './venues.js';
 import { CHAPTER, fixed, on, orderBook, partOf, murph, leavings, rubbish, props, smalls, kits } from './repairs.js';
 import { westBench, DEPOT } from './firstday.js';
 import { TRAIN } from './scenes.js';
+import { createLongway } from './longwayMesh.js';
 
 const flat = (color, more) => new THREE.MeshLambertMaterial({ color, flatShading: true, ...more });
-const box = (g, w, h, d, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), flat(color)); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = true; g.add(m); return m; };
-const rod = (g, r, len, color, x, y, z, rx = 0, rz = 0, sides = 8) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, sides), flat(color)); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); m.castShadow = true; g.add(m); return m; };
-const group = (...draw) => { const g = new THREE.Group(); draw.forEach(f => f(g)); bakeFlat(g); return g; };
+export const box = (g, w, h, d, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), flat(color)); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = true; g.add(m); return m; };
+export const rod = (g, r, len, color, x, y, z, rx = 0, rz = 0, sides = 8) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, sides), flat(color)); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); m.castShadow = true; g.add(m); return m; };
+export const group = (...draw) => { const g = new THREE.Group(); draw.forEach(f => f(g)); bakeFlat(g); return g; };
 // The top of the ground at (x, z), or of the water lying on it.
 const top = (x, z) => { const y = world.height(x, z); return world.surfaceAt(x, z) !== 'water' ? y : Math.max(y, ...world.WATERS.filter(w => w.y - y < 3 && near(w, x, z)).map(w => w.y)); };
 const near = (w, x, z) => { let hit = false; for (let i = 0, j = w.p.length - 2; i < w.p.length; j = i, i += 2) if (w.p[i + 1] > z !== w.p[j + 1] > z && x < (w.p[j] - w.p[i]) * (z - w.p[i + 1]) / (w.p[j + 1] - w.p[i + 1]) + w.p[i]) hit = !hit; return hit; };
 // Words on a board: a plane with them painted on.
-function words(text, w, h, back = '#2f5d46', ink = '#f4f1e6') {
+export function words(text, w, h, back = '#2f5d46', ink = '#f4f1e6') {
   const c = document.createElement('canvas'), H = 96, W = Math.round(H * w / h), q = c.getContext('2d');
   c.width = W; c.height = H;
   q.fillStyle = back; q.fillRect(0, 0, W, H);
@@ -29,7 +30,7 @@ function words(text, w, h, back = '#2f5d46', ink = '#f4f1e6') {
   return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(c), side: THREE.DoubleSide }));
 }
 let halo = null;
-function glow(color, size) {
+export function glow(color, size) {
   if (!halo) { const c = document.createElement('canvas'), q = c.getContext('2d'); c.width = c.height = 64; const g = q.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,255,255,.4)'); g.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = g; q.fillRect(0, 0, 64, 64); halo = new THREE.CanvasTexture(c); }
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   s.scale.setScalar(size);
@@ -312,6 +313,7 @@ export function createRepairMesh({ scene, state, litterMesh }) {
     return g;
   };
 
+  const island = on(state) ? createLongway({ scene, state }) : null;   // a side island's own things (chapter four)
   let was = '';
   function dress() {
     const p = id => on(state) ? partOf(state, id) : {}, ok = id => fixed(state, id);
@@ -341,6 +343,7 @@ export function createRepairMesh({ scene, state, litterMesh }) {
       if (show.door != null) { shed?.(true, show.door); if (wall) { wall.visible = true; stamps[0].visible = (show.tick ?? 1) > 0.5; } }
       if (show.signal != null && signal) for (const m of [eye, shine]) m.material.color.setHex(show.signal ? 0x39e07a : 0xff3322);
       tell();
+      island?.(t, dark);
       const had = on(state) ? partOf(state, 'lamps').had ?? [] : [], all = fixed(state, 'lamps');
       lamps.forEach(({ bulb, h, pool }, i) => {
         const lit = show.lamps != null ? i < show.lamps : all || had.includes(i), k = lit ? dark : 0;

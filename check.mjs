@@ -5843,6 +5843,88 @@ if (MAP_ID === 'fourwinds') {
   reset();
 }
 
+// The story's fourth chapter, The Long Way Round (longway.js), an island at a time: a small chapter each, all numbered 4. It begins only for a game
+// with the third done, on whichever island is come to first; its orders can be done in any order; the last step leaves a postcard and notes the
+// island in s.late, and the stations stop pointing there; every place to stand is dry, clear and near a path; and whoever moves, as above.
+if ((await import('./src/repairs.js')).CHAPTER?.n === 4) {
+  const R = await import('./src/repairs.js'), S = await import('./src/story.js'), { PEOPLE } = await import('./src/people.js'), { anglers } = await import('./src/fishing.js'), { locals } = await import('./src/locals.js'), { ROSTER } = await import('./src/riders.js'), F = await import('./src/fills.js'), { PRIZES } = await import('./src/loot.js');
+  const C = R.CHAPTER, orders = C.orders, here = PEOPLE.length, folk = m => PEOPLE.find(p => p.id === m.who) ?? anglers().find(a => a.name === m.who) ?? locals().find(a => a.id === m.who);
+  const all0 = [...PEOPLE, ...locals()].map(p => [p, { ...p }]), reset = () => { PEOPLE.length = here; for (const [p, was] of all0) { for (const k of Object.keys(p)) if (!(k in was)) delete p[k]; Object.assign(p, was); } };
+  const fresh = more => ({ learn: S.LESSONS.length, odo: 9000, caps: 3, kits: 0, pass: true, chapter: 4, build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, { [STOCK[k]]: 1 }])), jobsDone: [], known: [0], found: [], summits: [], plates: [], book: [], best: {}, golds: [], garage: [], sold: {}, bought: [], tricks: 0, ...more });
+  for (const [why, old] of [['no chapter begun', { chapter: undefined }], ['the first chapter going', { chapter: 1 }], ['the third chapter going', { chapter: 3 }], ['its story here begun', { story: { id: 'x' } }]]) {
+    const s = fresh(old);
+    expect(!R.begin(s) && !s.work && orders.every(o => R.fixed(s, o.id)) && !C.small.some(q => R.smallAt(s, q.where().x, q.where().z)), `a save with ${why} is put on the fourth chapter, or finds something of it`);
+    if (s.early) { s.story = { id: 'x' }; s.chapter = 4; expect(R.begin(s), 'come early, the fourth chapter never begins'); }
+  }
+  const bad = new Set(), wet = q => blocked(q.x, q.z) || ['water', 'ice'].includes(surfaceAt(q.x, q.z)), far = q => world.nearestPath(q.x, q.z)[0] > 55;
+  const play = pick => {
+    const s = fresh(), at = { x: 9999, z: 9999 }, go = q => Object.assign(at, { x: q.x, z: q.z }), papers = [], tick = () => papers.push(...S.tick(s, at, { km: 0 }, {}, true, false).filter(e => e.kind === 'paper')), took = [];
+    let km = 0, was = null;
+    R.begin(s); R.settle(s); tick(); go(C.meet.where()); tick();
+    if (!s.work.met) return 'whoever has the board can not be met';
+    for (const c of C.cast) if (wet(PEOPLE.find(p => p.id === c.id))) bad.add(`${c.name} stands in the wet or a wall`);
+    while (orders.some(o => R.isOpen(s, o.id))) {
+      const o = pick(orders.filter(o => R.isOpen(s, o.id)), s), p = R.partOf(s, o.id);
+      took.push(o.id);
+      for (let n = 0; n < 16 && !s.work.done.includes(o.id); n++) {
+        const to = o.where(s, p, at), goal = o.goal(s, p, at);
+        if (!to || !goal) return `${o.id} has no place or no words at step ${p.step}`;
+        if (wet(to)) bad.add(`${o.id}: ${goal} (wet or blocked at ${to.x.toFixed(0)}, ${to.z.toFixed(0)})`);
+        if (far(to)) bad.add(`${o.id}: ${goal} (${world.nearestPath(to.x, to.z)[0].toFixed(0)} m from a path)`);
+        if (was) km += Math.hypot(to.x - was.x, to.z - was.z) / 1000;
+        was = { x: to.x, z: to.z };
+        go(to);
+        const q = R.spotAt(s, to.x, to.z);
+        if (q && q.order !== o.id) bad.add(`${o.id}: at its star, ${q.order ?? 'a side quest'} is offered`);
+        if (q) R.act(s, q);
+        tick();
+      }
+      if (!s.work.done.includes(o.id)) return `${o.id} can not be finished (after ${took.join(', ')}): ${o.goal(s, p, at)}`;
+    }
+    for (let n = 0; n < 6 && s.work.end < C.after.length; n++) { const g = R.current(s, at); if (!g?.target) return 'the way on is not on the objective line'; if (wet(g.target)) bad.add(`${g.goal} (wet or blocked)`); go(g.target); tick(); }
+    tick();
+    return s.work.done.length === orders.length && R.over(s) && s.work.said === 'over' && s.chapter === 4 && s.late?.[MAP_ID] && papers.length === 1 ? Object.assign(s, { km, took }) : `the end is not reached: ${s.work.done.length} done, ${papers.length} postcards`;
+  };
+  const roll = dice(411), runs = [open => open[0], open => open.at(-1), ...Array.from({ length: 10 }, () => open => open[Math.floor(roll() * open.length)])];
+  const ends = runs.map(pick => { reset(); return play(pick); }), stuck = ends.find(e => typeof e === 'string');
+  expect(!stuck, `the fourth chapter here: ${stuck}`);
+  expect(!bad.size, `the fourth chapter's places: ${[...bad].join('; ')}`);
+  reset();
+  const s = play(runs[2]), away = { x: 9999, z: 9999 }, tick = at => S.tick(s, at, { km: 0 }, {}, true, false), asked = [];
+  if (typeof s === 'object') {
+    for (const q of C.stops) { const w = q.where(), t = w && R.stopNear(s, w.x, w.z); expect(t && !wet(w) && F.treat(t) && F.stopOffer(s, t), `${q.n} has nothing to give`); }
+    s.odo += 400; tick(away); tick(away); s.odo += 400; tick(away);
+    const messy = R.rubbish(s), before = s.caps, tidied = messy.filter(l => R.pickUp(s, l)).length;
+    expect(messy.length > 5 && tidied === C.moves.filter(m => m.litter).length && s.caps - before === tidied && !R.rubbish(s).length, `rubbish left behind: ${messy.length} pieces, ${tidied} spots tidied`);
+    for (const m of C.moves) {
+      const p = folk(m), ok = p?.moved && !wet(p);
+      expect(ok, `${m.who} has nowhere to go once ${m.order} is mended`);
+      const id = ok && R.wants(s, p);
+      if (!id) { expect(!ok, `${m.who} has nothing to ask`); continue; }
+      S.ask(s, id, true, false);
+      for (let n = 0; n < 6 && !s.side.done.includes(id); n++) {
+        const q = S.sideQuests(s).find(k => k.id === `side:${id}`), spot = q?.at && R.spotAt(s, q.at.x, q.at.z);
+        if (q?.at && wet(q.at)) expect(false, `${m.who}'s side quest leads into the water or a wall`);
+        if (spot) R.act(s, spot); else if (q?.at) R.sat(s, q.at.x, q.at.z);
+        if (m.ask.count) (((s.done ??= {})[MAP_ID] ??= {})[m.ask.count] ??= { n: 0 }).n++;
+        tick(away);
+      }
+      expect(s.side.done.includes(id), `${m.who}'s side quest (${m.ask.goal}) can not be done`);
+      asked.push(p.who ?? p.name);
+    }
+    const short = [...orders.map(o => o.id), ...C.moves.map(m => m.ask.id)].map(id => PRIZES[4][id]).filter(q => q && !(s.owned[q[0]]?.[q[1]] > 0)).map(q => q[1]);
+    expect(!short.length, `the fourth chapter leaves you without: ${short.join(', ')}`);
+    const kept = await theirHours(R, s, away);
+    const people = [...PEOPLE.slice(here), ...C.moves.map(folk), ...locals()].filter((p, i, all) => all.indexOf(p) === i), names = [...ROSTER.map(r => r.name), ...PEOPLE.slice(0, here).map(p => p.name)], clash = PEOPLE.slice(here).find((p, i, all) => names.includes(p.name) || locals().some(l => l.who === p.name) || all.some((q, j) => j !== i && q.name === p.name));
+    expect(!clash, `${clash?.name} is on the island twice`);
+    const dist = people.flatMap((p, i) => people.slice(i + 1).filter(q => Math.hypot(p.x - q.x, p.z - q.z) < 0.9).map(q => `${p.name} and ${q.name}`));
+    expect(!dist.length, `standing in each other: ${dist.join(', ')}`);
+    const all = ends.filter(e => typeof e === 'object');
+    console.log(`The Long Way Round, here: ${orders.length} work orders played through in ${runs.length} orders, ${all[0]?.caps} caps; star to star ${all.map(e => e.km.toFixed(1))} km in a straight line; ${asked.join(', ')} moved and what they ask can be done; ${messy.length} bits of rubbish in ${tidied} spots; they keep ${kept} places between them by the hour and weather; ${C.small.length} small things to do.`);
+  }
+  reset();
+}
+
 // The story's cutscenes (Finn, 2026-12-22: "make little cutscenes for it"): each played with nothing drawn. The camera is never in the ground or
 // a wall and sees what it looks at, people walk on dry land, and none goes on too long. Every work order but the lift's plays one when it is done.
 if (world.REPAIRS || ['wheelhouse', 'fourwinds'].includes(MAP_ID)) {
