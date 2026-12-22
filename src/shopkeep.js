@@ -10,6 +10,7 @@ import { WORKSHOPS } from './world.js';
 import { MAP_ID } from './maps.js';
 import { PRIDE } from './localbook.js';
 import { CLOTHES, clipless, remarkOn } from './apparel.js';
+import { gain } from './spares.js';
 import { dice, restock, charge, NEW_FROM, OLD_BEFORE, LUBE_LASTS } from './economy.js';
 
 const HOUSING = ['brakeHousing', 'shiftHousing'];
@@ -18,7 +19,8 @@ const kindAt = shop => WORKSHOPS[shop].kind ?? (WORKSHOPS[shop].hidden ? 'hidden
 const some = (list, n, roll) => { const left = [...list], out = []; while (out.length < n && left.length) out.push(left.splice(Math.floor(roll() * left.length), 1)[0]); return out; };
 
 // ---- Cables and housing ----
-// A line is a maker's brake and shift housing sold together; more is what one length of it costs over plain housing, in caps.
+// A line is a maker's brake and shift housing, always sold together (Finn, 2026-12-22: "housing should be sold in full sets of brake
+// and shift"), whatever the bike runs; more is what one length of it costs over plain housing, in caps.
 const LINES = {
   plain: { name: 'Shimano housing', brake: 'shimano-brake-housing', shift: 'shimano-sis-sp', more: 0 },
   ends: { name: 'Hardware-store brake housing, Shimano shift', brake: 'hardware-store', shift: 'shimano-sis-sp', more: -1 },
@@ -37,6 +39,13 @@ const colours = line => {
   return coloursOf('brakeHousing', housing(L.brake)).map(b => [b, shift.length > 1 ? shift.find(s => s.finish === b.finish) : shift[0]]).filter(([, s]) => s)
     .map(([b, s]) => ({ line, finish: b.finish, brake: b.id, shift: s.id, more: L.more }));
 };
+// The set a length of housing belongs to, in its colour: { brake, shift }. A half found by the trail comes with its other half too.
+const PAIRS = [['jagwire-keb-blue', 'jagwire-lex-blue'], ['nokon-red', 'nokon-red']];   // colours from before the rest, with ids of their own
+export function housingSet(id) {
+  for (const line in LINES) { const set = colours(line).find(c => c.brake === id || c.shift === id); if (set) return set; }
+  const old = PAIRS.find(q => q.includes(id));
+  return old ? { brake: old[0], shift: old[1], more: moreOf(id) } : null;
+}
 export const LABOUR = 2;               // cutting it all to length and setting it up
 // What each kind of shop keeps: [line, how many colours of it]. The co-op has the ends of old spools, the bike shop a wall of
 // colours and the good stuff, the framebuilder what suits a hand-built frame, a shed black and a few colours, a hidden one something rarer.
@@ -49,29 +58,32 @@ const SPOOLS = {
 };
 // Which housing a bike runs: none for hydraulic brakes or no brakes, none for no shifters.
 export const cabled = p => [p.brakes.id !== 'none' && !p.brakes.hydraulic && 'brakeHousing', p.shifters.id !== 'none' && 'shiftHousing'].filter(Boolean);
-// The spools behind a shop's counter for this bike: [{ key, name, build, ids, price (fitted), loose (to take home) }]. First, what is
-// on the bike now, in new housing, once it has worn. [] for a bike with no cables.
+// The spools behind a shop's counter for this bike: [{ key, name, build, ids, on, price (fitted), loose (to take home) }]. ids is the
+// whole set, on the slots of it this bike runs (none for a bike with no cables). First, what is on the bike now, new, once it has worn.
 export function spools(shop, state) {
   const p = resolve(state.build), on = cabled(p), roll = dice(shop * 463 + restock(state) * 5051 + 19);
-  if (!on.length) return [];
   const list = [...colours('plain'), ...SPOOLS[kindAt(shop)](roll).flatMap(([line, n]) => some(colours(line), n, roll))];
   const now = { brake: state.build.brakeHousing, shift: state.build.shiftHousing }, half = { brakeHousing: 'brake', shiftHousing: 'shift' };
-  const worn = on.some(slot => (state.owned[slot][state.build[slot]] ?? 1) < 0.995), same = o => on.every(slot => o[half[slot]] === now[half[slot]]);
+  const worn = on.some(slot => (state.owned[slot][state.build[slot]] ?? 1) < 0.995), same = o => on.length > 0 && on.every(slot => o[half[slot]] === now[half[slot]]);
   if (worn) {
     const at = list.findIndex(same), was = at >= 0 ? list.splice(at, 1)[0] : null;
-    list.unshift({ ...(was ?? { ...now, more: Math.max(0, ...on.map(slot => moreOf(now[half[slot]]))) }), again: true });
+    const set = was ?? (on.length < HOUSING.length ? housingSet(now[half[on[0]]]) : null);   // one half in use: the set it is from
+    list.unshift({ ...(set ?? { ...now, more: Math.max(0, ...on.map(slot => moreOf(now[half[slot]]))) }), again: true });
   }
   return list.filter(o => o.again || !same(o)).map(o => {
-    const ids = Object.fromEntries(on.map(slot => [slot, o[half[slot]]])), metres = on.reduce((n, slot) => n + Math.max(1, charge(shop, slot, 1) + o.more), 0);
-    return { key: `spool-${shop}-${o.brake}-${o.shift}`, again: !!o.again, ids, name: o.line ? LINES[o.line].name + (o.finish ? `, ${o.finish.toLowerCase()}` : '') : 'The same as is on it now',
-      build: { ...state.build, ...ids }, price: metres + LABOUR, loose: metres };
+    const ids = Object.fromEntries(HOUSING.map(slot => [slot, o[half[slot]]])), metres = HOUSING.reduce((n, slot) => n + Math.max(1, charge(shop, slot, 1) + o.more), 0);
+    return { key: `spool-${shop}-${o.brake}-${o.shift}`, again: !!o.again, ids, on, name: o.line ? LINES[o.line].name + (o.finish ? `, ${o.finish.toLowerCase()}` : '') : 'The same as is on it now',
+      build: { ...state.build, ...Object.fromEntries(on.map(slot => [slot, ids[slot]])) }, price: metres + LABOUR, loose: metres };
   });
 }
 const moreOf = id => { const base = housing(id)?.base ?? id; return Object.values(LINES).find(L => L.brake === base || L.shift === base)?.more ?? 0; };
 // The bike recabled: new housing on, paid for. What came off, if it was something else, is yours still, as worn as it was.
+// The half of the set a bike has no use for goes into your spares.
 export function recable(state, o, owns) {
   state.caps -= o.price;
-  for (const [slot, id] of Object.entries(o.ids)) state.owned[slot][id] = 1;
+  const fitted = o.on.map(slot => o.ids[slot]);
+  for (const slot of o.on) state.owned[slot][o.ids[slot]] = 1;
+  for (const [slot, id] of Object.entries(o.ids)) if (!o.on.includes(slot) && !fitted.includes(id)) gain(state, slot, id, 1);
   state.build = normalise(o.build, owns);
   return state.build;
 }

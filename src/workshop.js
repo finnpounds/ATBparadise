@@ -888,9 +888,9 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         .map(id => item(`data-sell="${of}|${id}"`, `Sell · ${tradeIn(of, state.owned[of][id])}`, true, title(partOf(of, id)), `${SLOTS[of]} · ${pct(state.owned[of][id])}`, of, id)));
       // Cables and housing off the spool, and the clip-in corner (shopkeep.js).
       const reels = spools(shop, state), clips = clipIns(shop, state), svc = service(shop, state);
-      const cables = reels.map(o => { const can = state.caps >= o.price, [of, id] = Object.entries(o.ids)[0];
-        return `<li data-spool="${o.key}" class="tile ${can ? '' : 'locked'}">${pic(of, id)}<b>${o.name}</b><small>${o.again ? `Yours is ${Object.keys(o.ids).map(s => `${pct(state.owned[s][build[s]] ?? 1)} (${s === 'brakeHousing' ? 'brakes' : 'gears'})`).join(', ')}` : Object.keys(o.ids).length > 1 ? 'Brakes and gears' : 'brakeHousing' in o.ids ? 'Brakes only: no geared cables on this bike' : 'Gears only: no cable brakes on this bike'}</small>`
-          + `<button data-recable="1" ${can ? '' : 'disabled'}>Recable · ${o.price}</button><button ${state.caps >= o.loose ? '' : 'disabled'}>Take home · ${o.loose}</button></li>`; });
+      const cables = reels.map(o => { const fit = o.on.length > 0, can = state.caps >= (fit ? o.price : o.loose), [of, id] = Object.entries(o.ids)[0];
+        return `<li data-spool="${o.key}" class="tile ${can ? '' : 'locked'}">${pic(of, id)}<b>${o.name}</b><small>${o.again ? `Full set. Yours is ${o.on.map(s => `${pct(state.owned[s][build[s]] ?? 1)} (${s === 'brakeHousing' ? 'brakes' : 'gears'})`).join(', ')}` : 'Full set: brake and shift'}</small>`
+          + `${fit ? `<button data-recable="1" ${can ? '' : 'disabled'}>Recable · ${o.price}</button>` : ''}<button ${state.caps >= o.loose ? '' : 'disabled'}>Buy set · ${o.loose}</button></li>`; });
       const clipRows = clips.pedals.map(sell).concat(clips.shoes.map(o => item(`data-buycloth="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, clothName(CLOTH[o.id]), 'Shoes with cleats, worn on clip-in pedals', 'kit', o.id)));
       // Every workshop has the forecast pinned up: the next half hour or so of rain and the wind (weather.js).
       const outlook = head(`Forecast at ${W.name}`) + none(forecast(state.weather, state.wind, fromWord).join('<br>'));
@@ -979,7 +979,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         W.kind === 'frames' && ['bench', 'Frame building', frameWork],
         ready && ['ready', 'Complete bikes', () => ready],
         ...partAisles,
-        ['cables', 'Cables', () => head('Cables and housing') + none(PLAIN.brakeHousing) + none(cables.length ? 'New housing cut to length for the bike you are on, brakes and gears together. Take home is the housing alone, to fit yourself.' : 'Nothing on this bike runs on a cable.') + cables.join('')],
+        ['cables', 'Cables', () => head('Cables and housing') + none('The outer sleeves the brake and gear cables run in. Worn ones drag. Sold in full sets: brake and shift housing together. ' + (!reels[0]?.on.length ? 'Nothing on this bike runs on a cable, so a set goes in your spares.' : 'Recable fits it to the bike you are on. Buy set is the housing alone, to fit yourself.'
+          + (reels[0].on.length > 1 ? '' : ` This bike only takes the ${reels[0].on[0] === 'brakeHousing' ? 'brake' : 'shift'} half; the other goes in your spares.`))) + cables.join('')],
         room && ['back', 'Back room', () => head(`The back room: ${BACKROOMS[room].name.toLowerCase()}`) + forWhich() + (backRoom(shop, state).map(o => item(`data-buy="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, title(partOf(o.slot, o.id)), `${fits(o)}${SLOTS[o.slot]} · ${stockNote(o)}`, o.slot, o.id)).join('') || none('Nothing out the back until the next delivery.'))],
         RACKS[W.kind] && ['clothes', 'Clothes', () => head(RACKS[W.kind].blurb) + (rack(shop, state).map(o => item(`data-buycloth="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price,
           clothName(CLOTH[o.id]), `${KIT[CLOTH[o.id].slot]} · ${RACKS[W.kind].blurb === 'Thrift rack' ? 'used' : 'new'}`, 'kit', o.id)).join('') || none('Nothing your size until the next delivery.'))],
@@ -2063,9 +2064,9 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       if (!b && !picked(o.key)) {
         peek = { key: o.key, cables: true, build: o.build };
         rebuild(); refresh();
-        return say(`Picked · ${o.name}`, state.caps < o.price ? `${o.price} caps to recable: you have ${state.caps}` : `Pick it again to recable the bike, ${o.price} caps`);
+        return say(`Picked · ${o.name}`, !o.on.length ? `Pick it again to buy the set, ${o.loose} caps` : state.caps < o.price ? `${o.price} caps to recable: you have ${state.caps}` : `Pick it again to recable the bike, ${o.price} caps`);
       }
-      const home = b && !('recable' in b.dataset);
+      const home = !o.on.length || (b && !('recable' in b.dataset));
       if (state.caps < (home ? o.loose : o.price)) return say(o.name, `${home ? o.loose : o.price} caps: you have ${state.caps}`);
       peek = null;
       if (home) { state.caps -= o.loose; for (const [of, id] of Object.entries(o.ids)) if (of === 'brakeHousing' || id !== o.ids.brakeHousing) take(of, id, 1, true); }
