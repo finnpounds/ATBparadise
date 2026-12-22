@@ -151,6 +151,12 @@ function build(D) {
     rod([x + 0.7, 2.6, u - 0.6], [x + 0.7, 3.7, u - 0.6], 0.09, GEAR);
     rod([x + 1.3, 2.3, u + 1.4], [x + 1.3, 1.95, u + 1.4], 0.2, 0xc9a13b, base, 10, 0.09);   // the bell under its eave
   }
+  if (D.crank) {                                                // one worked by hand: a cast wheel on a post at the rail, with its handle
+    const u = D.gates[0] - 1.6, x = -(half + 0.12);
+    box(0.3, 1.15, 0.36, GEAR, x, 0.55, u); rod([x, 1.15, u], [x + 0.34, 1.15, u], 0.05, GEAR);
+    for (let i = 0; i < 12; i++) { const p = k => [x + 0.32, 1.15 + 0.36 * Math.sin(k * Math.PI / 6), u + 0.36 * Math.cos(k * Math.PI / 6)]; rod(p(i), p(i + 1), 0.035, 0xb4372f, base, 5); if (i % 3 === 0) rod([x + 0.32, 1.15, u], p(i), 0.025, 0xb4372f, base, 4); }
+    rod([x + 0.32, 1.51, u], [x + 0.52, 1.51, u], 0.035, 0x5b3a28);
+  }
   bakeFlat(base);
   g.add(base);
 
