@@ -768,6 +768,12 @@ export function createSound() {
       }
     },
     vario(climb) { const f = 620 + 170 * Math.min(4, climb); blip({ type: 'square', freq: f, to: f * 1.04, len: 0.07, vol: 0.045 }); },   // a flight vario's beep, higher the faster you climb
+    aura() {   // a legend near (legends.js): a slow shimmer of high, bell-like notes, rising and hanging in the air
+      [523, 784, 1047, 1319, 1568, 2093].forEach((f, k) => {
+        blip({ type: 'sine', at: k * 0.13, freq: f, to: f * 1.004, len: 1.6, vol: 0.05, wet: 0.5 });
+        blip({ type: 'sine', at: k * 0.13 + 0.03, freq: f * 2.005, len: 0.7, vol: 0.012, wet: 0.5 });
+      });
+    },
     coin() { blip({ type: 'sine', freq: 1320, to: 1980, len: 0.12, vol: 0.16, wet: 0.15 }); },
     go() { [0, 0.14].forEach(at => blip({ type: 'square', at, freq: 880, len: 0.09, vol: 0.12 })); },
     bonk() {        // riding into something: a thud and the whole bike clanking
@@ -870,7 +876,7 @@ export function createSound() {
       blip({ noise: true, at: 0.02, freq: 2500, len: 0.45, vol: 0.05 });                         // and the fizz
     },
     // A cork out of a sparkling wine: the pop, a hollow ring from the neck, then a long fizz. And a vape's button clicked.
-    pop() {
+    cork() {
       blip({ type: 'sine', freq: rnd(520, 600), to: 180, len: 0.06, vol: 0.3 });
       blip({ noise: true, freq: 1800, len: 0.04, vol: 0.22 });
       blip({ type: 'sine', at: 0.02, freq: rnd(880, 960), to: 760, len: 0.12, vol: 0.05, wet: 0.2 });

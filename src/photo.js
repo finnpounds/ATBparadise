@@ -47,7 +47,7 @@ export const album = {
   del: async id => ask((await store('readwrite')).delete(id)),
 };
 
-export function createPhoto({ scene, camera, renderer, world, state, bike, mesh, poseBike, setRider, toast, earn, save, subjects, live, lightAt, mapId, credit, menu, shot, spotted = () => {}, kept = () => {} }) {
+export function createPhoto({ scene, camera, renderer, world, state, bike, mesh, poseBike, setRider, toast, earn, save, subjects, live, lightAt, mapId, credit, menu, shot, spotted = () => {}, kept = () => {}, legends = () => false }) {
   let mode = null;                     // null, or { kind: 'photo' | 'replay' | 'camera' | 'album', ... }
   const replay = createReplay(30);
 
@@ -437,11 +437,13 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
     flash.style.transition = 'none'; flash.style.opacity = 0.85;
     requestAnimationFrame(() => { flash.style.transition = 'opacity .35s'; flash.style.opacity = 0; });
     click();
+    let legend = false;                 // a legend in the picture (legends.js): main.js says so, and the photo is one to take home
     const words = caption(seen), entries = kind === 'camera' ? newEntries(seen, state.guide ?? {}) : [];
     const thumbC = document.createElement('canvas'), tw = 320;
     thumbC.width = tw; thumbC.height = Math.round(tw * H / W);
     thumbC.getContext('2d').drawImage(out, 0, 0, thumbC.width, thumbC.height);
     const thumb = thumbC.toDataURL('image/jpeg', 0.72);
+    legend = legends(seen, thumb, `${now.getTime()}`);
     out.toBlob(blob => {
       const p = { id: `${now.getTime()}`, t: now.getTime(), map: mapId, caption: words || (kind === 'camera' ? `With the ${cam.name}.` : 'Photo mode.'), blob, thumb };
       album.put(p).then(() => { state.photos = (state.photos || 0) + 1; kept(p); save(); }).catch(() => toast('The picture could not be kept: this browser has no room for it.'));
@@ -453,9 +455,9 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
       if (entries.length) {
         const pay = entries.reduce((n, e) => n + e.pay, 0);
         earn(pay, `Field guide: ${entries.map(e => e.name).join(', ')}. ${guideCount()}.`);
-      } else toast(words ? `${words} In the album.` : 'In the album.', 2.5);
+      } else if (!legend) toast(words ? `${words} In the album.` : 'In the album.', 2.5);
       for (const s of seen) if (s.kind === 'bird') spotted(s.id);   // a bird in a picture goes on the life list (birds.js)
-    } else toast('In the album.', 1.5);
+    } else if (!legend) toast('In the album.', 1.5);
   }
   function guideCount() {
     const g = state.guide ?? {}, kinds = Object.keys(GUIDE).filter(k => g[k]).length, cat = Object.keys(g).filter(k => k.startsWith('cat:')).length;
