@@ -230,7 +230,7 @@ const ISLAND_SIDE = !isle ? [] : [
   dee() && { id: 'photo', who: () => dee().name, after: 'birds', goal: 'Take a photo', where: dee, count: act('photo'), pay: 2,
     say: `Nice! Now get a picture. The camera's in the bag on foot: a deer, a goose, a cat or the bike leant on a tree, whatever looks good. They go in your album, and on the garage wall if you like.` },
   DEADFALL.length && { id: 'trail', who: 'Hal', after: 'parcels', goal: 'Finish a trail job', where: () => { const d = near(DEADFALL, keeper(coop)); return { x: d.x, z: d.z }; }, count: act('trailwork'), pay: 3,
-    say: (pad, touch) => `A tree's come down across a trail. Buy a saw (any shop, under Supplies), ride up to the tree and ${B(pad, touch, 'Triangle', 'Act', 'Enter')}, then ${B(pad, touch, 'Cross', 'the button', 'Space')}, stroke by stroke. There are mud holes to armour and jumps to dig too.` },
+    say: (pad, touch) => `A tree's come down across a trail. Buy a saw (any shop, under Supplies), ride up to the tree and ${B(pad, touch, 'Triangle', 'Act', 'Enter')}, then ${B(pad, touch, 'Cross', 'the button', 'Space')} to saw it out. There are mud holes to armour and jumps to dig too.` },
   camp0() && { id: 'camp', who: 'Hal', after: 'hang', goal: 'Make camp for the night', where: () => { const c = camp0(); return { x: c.x, z: c.z }; }, count: act('camp'), pay: 4,
     say: (pad, touch) => `Ever slept out? I sell a tarp or a tent and a sleeping bag. Pack them, ride out to a camp with a fire ring and, stopped on the grass, ${B(pad, touch, 'Triangle', 'Act', 'Enter')}: Make camp. Sit by the fire, sleep till morning, ride out rested.` },
 ].filter(Boolean);

@@ -1339,7 +1339,7 @@ const overSprint = () => liftsNear(bike.x, bike.z).length > 0 || (Math.hypot(bik
 function doOrder(q) {
   if (sprint) { sprint = null; ghost.cancel(); }
   const done = () => { storyEvents(repairs.act(state, q)); sound.pickup(); if (bridgeOrder >= 0 && !world.CROSSINGS[bridgeOrder].open) gapBridges.show(bridgeOrder, bridgeShare() * 0.99); };
-  if (q.job) activities.toWork({ at: [q.x, q.z], stand: q.stand, J: q.job }, { finished: done });
+  if (q.job) activities.toWork({ at: [q.x, q.z], stand: q.stand, J: q.job, label: q.label }, { finished: done });
   else done();
 }
 // A small thing nobody asks for (repairs.js smalls), on foot.
@@ -2580,13 +2580,14 @@ const liftRide = createLiftRide({ scene, camera, bike, state, sound, toast: (...
   seat: p => activities.liftSeat(p), save: () => save(), done: () => { sprint = null; ghost.cancel(); photo.cut(); firstFrame = true; } });
 window.liftRide = liftRide; window.lifts = lifts;
 // The Loop Line's trains (trains.js, railway.js): one going out and back on each line, and a ride on one, sped up, the camera free.
-const trains = createTrains({ scene, camera, bike, setRider, bikeMesh: () => bikeMesh, toast: (...a) => toast(...a), stopped: l => repairs.lineStopped(state, l) });
-const metro = createMetro({ scene, camera, bike, setRider, bikeMesh: () => bikeMesh, sound });
+const trains = createTrains({ scene, camera, bike, setRider, bikeMesh: () => bikeMesh, toast: (...a) => toast(...a), stopped: l => repairs.lineStopped(state, l),
+  seat: p => activities.liftSeat(p), carry: (...d) => activities.smoke.carry(...d) });
+const metro = createMetro({ scene, camera, bike, setRider, bikeMesh: () => bikeMesh, sound, look: () => personLook(state), smoke: () => activities.smoke });
 window.metro = metro;
 const machineThings = createMachineMesh({ scene, world });   // what stands at Wrenchberg's machines, moving while they run
 window.machineThings = machineThings;
 const railCue = document.createElement('div');
-railCue.style.cssText = 'position:fixed;left:50%;bottom:64px;transform:translateX(-50%);color:#fff;font:600 14px system-ui;text-shadow:0 1px 3px #000;text-align:center;display:none;pointer-events:none;white-space:pre-line;z-index:5';
+railCue.style.cssText = 'position:fixed;left:50%;bottom:64px;transform:translateX(-50%);color:#fff;font:600 14px system-ui;text-shadow:0 1px 3px #000;width:max-content;max-width:94vw;text-align:center;display:none;pointer-events:none;white-space:pre-line;z-index:5';
 document.body.appendChild(railCue);
 window.trains = trains;
 // Riding with friends (party.js, net.js): up to four, from a link.
@@ -2730,7 +2731,9 @@ let airAt = [Infinity, 0], air = 1;
 function smokeNow(dt) {
   smokeLight.copy(hemi.color).multiplyScalar(hemi.intensity * 0.26).add(tmpLight.copy(sun.color).multiplyScalar(sun.intensity * 0.12)).addScalar(0.035);
   smokeLight.lerp(tmpLight.setScalar((smokeLight.r + smokeLight.g + smokeLight.b) / 3), 0.6);   // mostly grey, a little of the sky
+  if (metro.on()) smokeLight.setRGB(0.6, 0.57, 0.52);   // lit by the car's own lamps, and no wind in there
   activities.smoke.frame(dt, (x, z) => {
+    if (metro.on()) return [0, 0];
     if (Math.hypot(x - airAt[0], z - airAt[1]) > 4) { airAt = [x, z]; air = exposure(world, x, z); }
     return windAt(state.wind ?? freshWind(), x, z, air);
   }, smokeLight);
@@ -4904,15 +4907,26 @@ function flyFrame(dt, pad, now) {
   renderer.render(scene, camera);
 }
 // On a lift (lifts.js): the right stick, J L I K or a mouse drag looks round, ✕, Space or Enter held hurries it.
+// What the train and the metro take from you: the view, hurrying, being there at once, and a sip, a drag or a bite on the way, as riding.
+function railHand(dt, pad, at) {
+  if (pad?.shiftFront) activities.nextHand(-pad.shiftFront);
+  const hand = activities.rideSmoke(dt, tap.drag || pad?.drag || null, at, held('KeyN', 'KeyV', 'KeyY', 'KeyT') || !!pad?.l3Held);
+  bike.smoke = bike.bagCan = null;                    // in your hand, not the bike's
+  tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
+  return hand;
+}
+const railInput = (pad, hand) => ({ hand, sip: hand?.lift > 0, lookX: (pad?.lookX || 0) + held('KeyL') - held('KeyJ'), lookY: (pad?.lookY || 0) + held('KeyK') - held('KeyI'),
+  hurry: held('Space', 'Enter', 'NumpadEnter') || (pad?.pedal || 0) > 0.5, skip: held('KeyQ') || !!pad?.hopHeld,
+  cue: words => { railCue.textContent = `${words}\n${pad ? 'Right stick: look round · L3: a sip or a drag · hold ✕ to hurry · ◯: be there'
+    : touch.active ? 'Sip, Drag or Bite on the way · hold Hurry to go faster' : 'J L I K: look round · V: a sip · N: a drag · hold Space to hurry · Q: be there'}`; } });
 // On the Loop Line's train (trains.js): look round as on a lift; ✕, Space or Enter held hurries it, ◯ or Q puts you there.
 function railFrame(dt, pad, now) {
   hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
   promptEl.classList.remove('show');
-  tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
+  const hand = railHand(dt, pad, activities.liftSmoke());
   weatherNow(dt);
   railCue.style.display = 'block';
-  trains.frame(dt, { lookX: (pad?.lookX || 0) + held('KeyL') - held('KeyJ'), lookY: (pad?.lookY || 0) + held('KeyK') - held('KeyI'), hurry: held('Space', 'Enter', 'NumpadEnter') || (pad?.pedal || 0) > 0.5,
-    skip: held('KeyQ') || !!pad?.hopHeld, cue: words => { railCue.textContent = `${words}\n${pad ? 'Right stick: look round · hold ✕ to hurry · ◯: be there' : 'J L I K: look round · hold Space to hurry · Q: be there'}`; } });
+  trains.frame(dt, railInput(pad, hand));
   if (!trains.on()) { railCue.style.display = 'none'; firstFrame = true; }
   sound.quiet();
   updateTiles(bike.x, bike.z);
@@ -4930,11 +4944,10 @@ function railFrame(dt, pad, now) {
 function metroFrame(dt, pad, now) {
   hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
   promptEl.classList.remove('show');
-  tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
+  const hand = railHand(dt, pad, metro.smokeAt());
   weatherNow(dt);
   railCue.style.display = 'block';
-  const seen = metro.frame(dt, { lookX: (pad?.lookX || 0) + held('KeyL') - held('KeyJ'), lookY: (pad?.lookY || 0) + held('KeyK') - held('KeyI'), hurry: held('Space', 'Enter', 'NumpadEnter') || (pad?.pedal || 0) > 0.5,
-    skip: held('KeyQ') || !!pad?.hopHeld, cue: words => { railCue.textContent = `${words}\n${pad ? 'Right stick: look round · hold ✕ to hurry · ◯: be there' : 'J L I K: look round · hold Space to hurry · Q: be there'}`; } }, now);
+  const seen = metro.frame(dt, railInput(pad, hand), now);
   if (!metro.on()) { railCue.style.display = 'none'; firstFrame = true; }
   sound.quiet();
   updateTiles(bike.x, bike.z);
@@ -4943,7 +4956,7 @@ function metroFrame(dt, pad, now) {
   seasonNow(dt);
   moveChairs(now);
   activities.golfTick(dt);
-  if (seen?.under) rain.visible = false;
+  if (seen?.under) { rain.visible = false; hemi.color.setRGB(1, 0.96, 0.88); hemi.groundColor.setRGB(0.5, 0.45, 0.38); hemi.intensity = Math.max(2, hemi.intensity); }   // by the car's lamps, whatever the hour up there
   if (seen?.far) { camera.far = seen.far; camera.updateProjectionMatrix(); }
   renderer.render(scene, camera);
 }
@@ -5217,7 +5230,7 @@ renderer.setAnimationLoop(now => {
   if (crash) return crashFrame(dt, pad);
   const offBike = activities.busy();                  // off the bike the riding keys and numbers are not wanted
   if (offBike) { boating.hide(); flying.hide(); }
-  touch.layout(offBike ? activities.game() : null);   // the on-screen grid becomes that game's own buttons
+  touch.layout(offBike ? activities.game() : trains.on() || metro.on() ? 'rail' : null);   // the on-screen grid becomes that game's own buttons
   document.body.classList.toggle('hanging-out', activities.hanging());   // by a fire with people the objective can wait
   document.body.classList.toggle('on-foot', offBike && activities.onFoot());
   document.body.classList.toggle('in-game', offBike && !activities.onFoot());   // touch.js: on a phone a game's own lines want the objective line's room

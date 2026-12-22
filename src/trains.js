@@ -115,8 +115,26 @@ function hubBoxes() {
 }
 
 // A train: two cars along +z (a rack railway's one car), the floor at y 0, from z -L/2 to L/2.
-function trainMesh(rack) {
+// `open` is the one you ride: its windows are down, with a floor and benches inside, so you are seen in it (SEAT is yours).
+const FLOOR = 1.05, SEAT = { x: -0.88, train: -4.7, rack: 0.6 };
+function trainMesh(rack, open = false) {
   const out = [], car = (z0, len) => {
+    if (open) {
+      const body = rack ? GREEN : RED;
+      out.push([2.7, 0.7, len, body, 0, 0.7, z0], [2.9, 0.22, len + 0.2, 0x4b4f54, 0, 3, z0], [2.56, 0.04, len - 0.1, 0x7a5a45, 0, FLOOR - 0.01, z0]);
+      for (const x of [-1.31, 1.31]) {
+        out.push([0.08, 0.5, len, body, x, 1.3, z0], [0.08, 0.12, len, CREAM, x, 1.61, z0], [0.08, 0.22, len, CREAM, x, 2.8, z0]);
+        for (let z = -len / 2 + 0.05; z < len / 2; z += (len - 0.1) / 6) out.push([0.1, 1.05, 0.1, CREAM, x, 2.18, z0 + z]);
+      }
+      for (const zz of [-len / 2 + 0.04, len / 2 - 0.04]) out.push([2.7, 0.62, 0.08, body, 0, 1.36, z0 + zz], [2.7, 0.22, 0.08, CREAM, 0, 2.8, z0 + zz]);
+      for (const zz of [-len / 2 + 2, len / 2 - 2]) out.push([2, 0.5, 2.2, 0x222222, 0, 0.3, z0 + zz]);
+      const at = SEAT[rack ? 'rack' : 'train'] - z0, first = -len / 2 + 0.6;
+      for (let z = first + (((at - first) % 1.7) + 1.7) % 1.7; z < len / 2 - 0.5; z += 1.7) for (const x of [-0.8, 0.8]) {      // benches for two either side of the way through, facing ahead
+        if (x > 0 && Math.abs(z - at) < 1.8) continue;                     // room for the bike across from you
+        out.push([0.9, 0.08, 0.46, 0x9a6a3c, x, FLOOR + 0.42, z0 + z], [0.9, 0.5, 0.07, 0x9a6a3c, x, FLOOR + 0.68, z0 + z - 0.24], [0.8, 0.38, 0.3, 0x3c4246, x, FLOOR + 0.19, z0 + z]);
+      }
+      return;
+    }
     out.push([2.7, 1.2, len, rack ? GREEN : RED, 0, 0.95, z0]);
     out.push([2.7, 1.35, len, CREAM, 0, 2.2, z0]);
     out.push([2.9, 0.22, len + 0.2, 0x4b4f54, 0, 3, z0]);
@@ -133,15 +151,15 @@ function trainMesh(rack) {
   return m;
 }
 
-export function createTrains({ scene, camera, bike, setRider, bikeMesh, toast, stopped = () => false }) {
+export function createTrains({ scene, camera, bike, setRider, bikeMesh, toast, stopped = () => false, seat = () => {}, carry = () => {} }) {
   if (!RAIL.lines.length) return { on: () => false, frame() {}, start() {}, step() {}, stage() {}, abandon() {}, legs: () => [] };
   const meshes = [];
   for (const l of RAIL.lines) { const m = new THREE.Mesh(boxes(lineBoxes(l)), mat); m.castShadow = m.receiveShadow = true; meshes.push(m); }
   const hub = new THREE.Mesh(boxes(hubBoxes()), mat); hub.castShadow = hub.receiveShadow = true; meshes.push(hub);
   for (const m of meshes) { m.matrixAutoUpdate = false; m.updateMatrix(); scene.add(m); }
   const trains = RAIL.lines.map(l => { const t = trainMesh(l.rack); scene.add(t); return t; });
-  const ride = trainMesh(false); ride.visible = false; scene.add(ride);
-  const rideRack = trainMesh(true); rideRack.visible = false; scene.add(rideRack);
+  const ride = trainMesh(false, true); ride.visible = false; scene.add(ride);
+  const rideRack = trainMesh(true, true); rideRack.visible = false; scene.add(rideRack);
   // A train stood on the line at s, its nose facing dir (1 out from the hub): sat on the rails at both its ends.
   const place = (m, l, s, dir) => {
     const half = m.userData.len / 2 - 1, a = along(l, s - half * dir), b = along(l, s + half * dir);
@@ -150,8 +168,8 @@ export function createTrains({ scene, camera, bike, setRider, bikeMesh, toast, s
   };
   // Where a train stands at each end: at the far end of the hub's platform (clear of the concourse), and at the buffers at the halt.
   const ends = (l, m) => [PLATFORM - m.userData.len / 2 + 1, l.len - m.userData.len / 2];
-  let r = null, camYaw = 0, camPitch = 0.3, dist = 26;
-  const Q = new THREE.Vector3();
+  let r = null, camYaw = 0, camPitch = 0.3, dist = 26, close = 0;
+  const Q = new THREE.Vector3(), was = new THREE.Vector3(), you = new THREE.Vector3();
 
   // The trains going about their lines (every frame, wherever you are); one whose line you ride is hidden.
   let staged = null;                                   // a cutscene's: { name, s, dir }, one line's train put where a shot wants it (scenes.js)
@@ -171,8 +189,8 @@ export function createTrains({ scene, camera, bike, setRider, bikeMesh, toast, s
     if (!g.length) return false;
     r = { legs: g, i: 0, s: g[0].from, k: 0, phase: 'wait', hurry: 0, done, mesh: null };
     pick();
-    camYaw = 0.6; camPitch = 0.32; dist = 26;
-    setRider(false); bikeMesh().visible = false;
+    camYaw = 0.6; camPitch = 0.32; dist = 26; close = 0;
+    setRider(false);
     return true;
   }
   function pick() {
@@ -183,6 +201,7 @@ export function createTrains({ scene, camera, bike, setRider, bikeMesh, toast, s
   }
   function finish() {
     ride.visible = rideRack.visible = false;
+    seat(null);
     bikeMesh().visible = true; setRider(true);
     const done = r.done;
     r = null;
@@ -212,13 +231,26 @@ export function createTrains({ scene, camera, bike, setRider, bikeMesh, toast, s
     } else if (r.k > 0.9) { finish(); return; }
     if (r.phase === 'end') r.s = stop;
     const cur = r.legs[r.i], cl = cur.line, cd = Math.sign(cur.to - cur.from) || 1;
+    was.copy(r.mesh.position); const moved = r.placed === r.mesh; r.placed = r.mesh;
     place(r.mesh, cl, r.s, cd);
+    r.mesh.updateMatrixWorld();
+    if (moved) { was.subVectors(r.mesh.position, was); carry(was.x * 0.97, was.y, was.z * 0.97); } else was.set(0, 0, 0);   // smoke goes along with the train, and back out of the window a little
+    // You sit by an open window with the bike across from you (Finn, 2026-12-22: "gotta be able to drink and smoke on the train").
+    const at = SEAT[cl.rack ? 'rack' : 'train'], h = r.mesh.rotation.y, b = bikeMesh();
+    you.set(SEAT.x, FLOOR + 0.02, at).applyMatrix4(r.mesh.matrixWorld);
+    seat({ x: you.x, y: you.y, z: you.z, yaw: h, sit: true });
+    b.visible = true; b.position.set(0.75, FLOOR, at).applyMatrix4(r.mesh.matrixWorld); b.rotation.set(r.mesh.rotation.x, h, 0.06, 'YXZ');
+    // The view comes in to your window for a sip or a drag, and goes back out to the train after.
+    r.near = input.sip ? 6 : Math.max(0, (r.near ?? 0) - dt);
+    close += ((r.near > 0 ? 1 : 0) - close) * (1 - Math.exp(-2.2 * dt));
     // The bike rides along: kept under the train (hidden), so the world round it (tiles, birds) follows.
     const p = along(cl, r.s);
     Object.assign(bike, { x: p.x, z: p.z, y: p.y, vx: 0, vz: 0, vy: 0 });
-    const focus = [r.mesh.position.x, r.mesh.position.y + 2, r.mesh.position.z], yaw = r.mesh.rotation.y + Math.PI + camYaw;
-    const cx = focus[0] + Math.sin(yaw) * Math.cos(camPitch) * dist, cz = focus[2] + Math.cos(yaw) * Math.cos(camPitch) * dist;
-    const cy = Math.max(focus[1] + Math.sin(camPitch) * dist, world.height(cx, cz) + 2);
+    const mix = (a, b) => a + (b - a) * close, far = mix(dist, 2.9), up = mix(camPitch, camPitch - 0.22);
+    const focus = [mix(r.mesh.position.x, you.x), mix(r.mesh.position.y + 2, you.y + 1.05), mix(r.mesh.position.z, you.z)], yaw = h + Math.PI + camYaw + 1.35 * close;
+    const cx = focus[0] + Math.sin(yaw) * Math.cos(up) * far, cz = focus[2] + Math.cos(yaw) * Math.cos(up) * far;
+    const cy = Math.max(focus[1] + Math.sin(up) * far, world.height(cx, cz) + mix(2, 0.5));
+    camera.position.addScaledVector(was, close);          // close to, it goes along with the train rather than after it
     camera.position.lerp(Q.set(cx, cy, cz), 1 - Math.exp(-5 * dt));
     camera.lookAt(...focus);
     const toGo = r.legs.slice(r.i).reduce((a, g, j) => a + (j ? Math.abs(g.to - g.from) : Math.abs(stop - r.s)), 0);
