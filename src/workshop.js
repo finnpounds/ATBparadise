@@ -54,7 +54,7 @@ import { WIDE_SHOPS, shelf, backRoom, backOf, groupsets, rack, RACKS, lightRack,
   BEER_PRICE, BEERS_IN, SMOKES_PRICE, SMOKES_IN, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, drink, smoke } from './economy.js';
 import { tunable, spools, recable, clipIns, service, serviced, fridge, hello } from './shopkeep.js';
 import { ROLL_PRICE, TUBE_PRICE, PATCH_PRICE, PATCHES_IN, LINK_PRICE, LINKS_IN, SPOKE_PRICE, SPOKES_IN, PLUG_PRICE, PLUGS_IN, TUBELESS_PRICE, SPLIT_PRICE, SEALANT_PRICE, VALVES_PRICE, TOPUP_PRICE, SEALANT_LASTS,
-  TROUBLE, troubleName, shopFix, kitOf, tubeless, tubelessKind, setupMissing, setUp, topUp, sellsValves } from './breakdowns.js';
+  TROUBLE, troubleName, shopFix, mended, kitOf, tubeless, tubelessKind, setupMissing, setUp, topUp, sellsValves } from './breakdowns.js';
 const FRAMER = WORKSHOPS.find(w => w.kind === 'frames');   // the framebuilder, for pointing riders to it
 
 const RIGS_KEY = 'altbike.rigs';
@@ -1607,7 +1607,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       if (what === 'lube') { state.lubed = LUBE_LASTS; say('Workbench', 'Chain lubed'); }
       if (what === 'tubeless') { const kind = setUp(state, resolve(getBuild()).rims, resolve(getBuild()).tyres); if (kind) say('Workbench', kind === 'ready' ? 'Set up tubeless' : 'Set up tubeless on a split tube'); }
       if (what === 'sealant' && topUp(state)) say('Workbench', 'Sealant topped up');
-      if (what === 'fix' && state.trouble) { const t = state.trouble, said = troubleName(t); if (t.kind === 'spoke') state.true = Math.max(state.true ?? 1, 0.95); state.trouble = null; say('Workbench', `Sorted the ${said}`); }
+      if (what === 'fix' && state.trouble) { const t = state.trouble, said = troubleName(t); if (t.kind === 'spoke') state.true = Math.max(state.true ?? 1, 0.95); mended(state); say('Workbench', `Sorted the ${said}`); }
       if (what === 'fput' && friends?.put(of, id)) say('In the friends\' bin', title(PARTS[of].find(q => q.id === id)));
       if (what === 'fget') { friends?.take(of); setTimeout(() => { changed(); refresh(); }, 800); }
       if (what === 'in' && step(`Binned the ${title(PARTS[of].find(q => q.id === id))}`, () => toBin(state, of, id))) say('In the parts bin', title(PARTS[of].find(q => q.id === id)));

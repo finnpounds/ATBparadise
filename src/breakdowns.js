@@ -4,7 +4,7 @@
 //
 // What can go wrong: a flat (a thorn, or a pinch flat when the rim bottoms out on a landing), a snapped chain (a worn one,
 // stamped on), the stem's bolts rattling loose on rough ground, a spoke snapping on a big landing. Most of it is earned:
-// a cared-for bike on sensible tyre pressure goes about 40 km between troubles, and never two within 8 km. A new save
+// a cared-for bike on sensible tyre pressure goes about 100 km or more between troubles, and never two within 8 km. A new save
 // rides its first 8 km without any. Free build has none, and the settings screen can turn them off.
 //
 // The fix is in the tool roll (a multitool, tyre levers, a mini pump, a chain tool and a spoke key, bought once) and what
@@ -13,8 +13,7 @@
 import { PARTS } from './catalogue.js';
 
 export const ROLL_PRICE = 14, TUBE_PRICE = 3, PATCH_PRICE = 3, PATCHES_IN = 6, LINK_PRICE = 2, LINKS_IN = 2, SPOKE_PRICE = 2, SPOKES_IN = 3;
-export const GAP = 8000;        // metres between two breakdowns, at least
-export const EARNED_GAP = 1500; // ...for one the rider brought on (a rim strike, a huge landing)
+export const GAP = 8000;        // metres between one breakdown being fixed and the next, at least
 export const GRACE = 8000;      // metres a new save rides before the first
 export const freshKit = () => ({ roll: false, tubes: 0, patches: 0, links: 0, spokes: 0, plugs: 0, sealant: 0, valves: 0 });
 export const PLUG_PRICE = 2, PLUGS_IN = 3;
@@ -35,15 +34,20 @@ function start(state, kind, where) {
   state.troubleAt = state.odo;
   return state.trouble;
 }
-const clear = (state, gap) => on(state) && !state.trouble && state.odo >= GRACE && state.odo - (state.troubleAt ?? -Infinity) >= gap;
+// Put right: the metres to the next one count from here, not from when it went (a flat ridden on for miles used them up).
+export function mended(state) {
+  state.trouble = null;
+  state.troubleAt = state.odo;
+}
+const clear = state => on(state) && !state.trouble && state.odo >= GRACE && state.odo - (state.troubleAt ?? -Infinity) >= GAP;
 
 // Riding along: metres ridden this step, and how. tyres and chain are the fitted parts' condition (0 to 1).
-// Chances are per kilometre: a puncture about one in 100 km on good tyres (Finn, 2026-12-20: "a little less often"; it was 60) (three times as likely on perished ones, more
+// Chances are per kilometre: a puncture about one in 200 km on good tyres (Finn, 2026-12-21: "Make rear flats happen less"; it was 100) (three times as likely on perished ones, more
 // on gravel and rock, less on tarmac and grass); a loose stem one in 100 km of shaking ground; a snapped chain only on a
 // chain worn under 35%, stood on hard (one in 3 km of that), or under 20% at any pedalling (one in 10 km).
-export const PER_KM = { puncture: 1 / 100, loose: 1 / 100, chainStood: 1 / 3, chainWorn: 1 / 10 };
+export const PER_KM = { puncture: 1 / 200, loose: 1 / 100, chainStood: 1 / 3, chainWorn: 1 / 10 };
 export function rideOn(state, metres, { surface = 'dirt', pedal = 0, stand = 0, chatter = 0, tyres = 1, chain = 1 } = {}, rand = Math.random) {
-  if (!(metres > 0) || !clear(state, GAP)) return null;
+  if (!(metres > 0) || !clear(state)) return null;
   const km = metres / 1000, ground = { gravel: 1.5, rock: 1.5, road: 0.7, grass: 0.5, mud: 0.8, water: 0, sand: 0.2, wetsand: 0.2 }[surface] ?? 1;
   const tl = tubeless(state);
   if (tl) tl.sealant = Math.max(0, tl.sealant - metres);
@@ -58,12 +62,15 @@ export function rideOn(state, metres, { surface = 'dirt', pedal = 0, stand = 0, 
   return null;
 }
 
-// A landing: a rim strike pinches the tube a quarter of the time (the back wheel more often), and a landing well past what
-// the wheels are built for can snap a spoke (strength is wheelStrength() of the build). A spoke knocks the wheel out of true.
-export function landed(state, { impact = 0, rimStrike = false, strength = 1 } = {}, rand = Math.random) {
-  if (!clear(state, EARNED_GAP)) return null;
+// A landing: a rim strike well past what the tyre can take (PINCH_OVER m/s past rimHit, tune.js) pinches the tube one time in
+// PINCHES (the back wheel more often), and a landing well past what the wheels are built for can snap a spoke (strength is
+// wheelStrength() of the build). A spoke knocks the wheel out of true. Ridden hard, a bike strikes a rim about once a
+// kilometre: any strike used to flat it a quarter of the time, a flat every 5 km (Finn, 2026-12-21: "Make rear flats happen less").
+export const PINCH_OVER = 1.5, PINCHES = 0.04;
+export function landed(state, { impact = 0, rimStrike = false, rimHit = 0, strength = 1 } = {}, rand = Math.random) {
+  if (!clear(state)) return null;
   const tl = tubeless(state);
-  if (rimStrike && rand() < (tl ? BURPS[tl.kind] : 0.25)) {           // tubeless has no tube to pinch, but the bead can burp air out
+  if (rimStrike && impact > rimHit + PINCH_OVER && rand() < (tl ? BURPS[tl.kind] : PINCHES)) {           // tubeless has no tube to pinch, but the bead can burp air out
     const t = start(state, 'flat', rand() < 0.65 ? 'rear' : 'front');
     if (tl) t.burp = true;
     return t;
@@ -139,7 +146,7 @@ export function fix(state, id) {
   if (id === 'pin') { const c = state.build.chain; if (c in state.owned.chain) state.owned.chain[c] = Math.max(0.15, state.owned.chain[c] - 0.15); }
   if (id === 'spoke') { k.spokes--; state.true = Math.max(state.true ?? 1, 0.9); }
   if (id === 'open') state.true = Math.max(state.true ?? 1, 0.8);
-  state.trouble = null;
+  mended(state);
   state.fixed = (state.fixed || 0) + 1;
   return `${f.label}: ${f.minutes} minutes by the trail, and you're riding again.`;
 }
@@ -151,7 +158,7 @@ export function shopFix(state) {
   const pay = Math.min(state.caps, TROUBLE[t.kind].shop);
   state.caps -= pay;
   if (t.kind === 'spoke') state.true = Math.max(state.true ?? 1, 0.95);
-  state.trouble = null;
+  mended(state);
   return pay;
 }
 
@@ -167,7 +174,7 @@ export function shopFix(state) {
 // the tool roll. Change the tyres or the rims, or put a tube in by the trail, and the setup goes (the valves come back
 // to the tool roll; the sealant is lost).
 export const TUBELESS_PRICE = 3, SPLIT_PRICE = 2, TOPUP_PRICE = 1, SEALANT_PRICE = 3, VALVES_PRICE = 3, SEALANT_LASTS = 60000;
-export const SEALS = 0.85, BURPS = { ready: 0.06, split: 0.18 };
+export const SEALS = 0.85, BURPS = { ready: 0.01, split: 0.03 };
 export const tubelessKind = (rim, tyre) => rim?.tubeless && tyre?.tubeless ? 'ready' : 'split';
 export const sellsValves = kind => ['coop', 'shop', 'frames'].includes(kind);
 // The setup going: tubed again. A tubeless-ready setup's valves come out and go back in the tool roll.
@@ -183,7 +190,7 @@ export function tubeless(state) {
 }
 export function setTubeless(state, kind) {
   state.tubeless = { tyres: state.build.tyres, rims: state.build.rims, kind, sealant: SEALANT_LASTS };
-  if (state.trouble?.kind === 'flat') state.trouble = null;
+  if (state.trouble?.kind === 'flat') mended(state);
 }
 // What setting these wheels up takes that isn't in the bag, in words ([] when it can be done).
 export function setupMissing(state, rim, tyre) {

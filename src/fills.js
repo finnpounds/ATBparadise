@@ -8,6 +8,7 @@
 import { addFills, SIGHTS } from './world.js';
 import { SNACKS, COFFEES, addTo } from './snacks.js';
 import { restock, LUBE_LASTS } from './economy.js';
+import { mended } from './breakdowns.js';
 import { MAP_ID } from './maps.js';
 import { ISLAND_FILLS } from './islandfills.js';
 
@@ -103,7 +104,8 @@ export function useStop(state, s) {
     return `${treat(s).name}, in the bag. There'll be more after ${s.k === 'vending' ? 'the van has been' : 'a while'}.`;
   }
   const t = state.trouble;
-  state.trouble = null; state.lubed = LUBE_LASTS;
+  if (state.trouble) mended(state);
+  state.lubed = LUBE_LASTS;
   if (t?.kind === 'spoke') state.true = Math.max(state.true ?? 1, 0.9);
   if (t) state.fixed = (state.fixed || 0) + 1;
   return t ? 'Fixed at the stand, and the chain lubed. Riding again.' : 'Chain lubed and tyres pumped.';
