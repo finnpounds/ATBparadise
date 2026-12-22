@@ -1001,6 +1001,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     // The drawing board: a steel frame of your own, made to your choices. Picking a choice puts the drawing on the bike
     // on screen, with its ride numbers; Build it pays and makes it, and it goes on the bike.
     const bench = () => {
+      if (!fixed(state, 'works')) return head('Build a frame') + none('No tubes. They were all drawn at the ironworks up the river, and the ironworks is cold. The drawing board is under the coffee cups till somebody lights it.');
       const d = FB.designOf(design), K = FB.KINDS[d.kind], f = FB.makeFrame(d, { builder: WORKSHOPS[shop].name }), price = state.free ? 0 : FB.priceOf(d);
       const choice = key => { const opts = Object.keys(FB.OPTIONS[key]), next = opts[(opts.indexOf(d[key]) + 1) % opts.length];
         return `<li class="lace look" data-design="${key}|${next}"><b>${FB.LABELS[key]}</b> ${opts.map(o => `<button data-design="${key}|${o}" class="${d[key] === o ? 'on' : ''}">${FB.OPTIONS[key][o]}</button>`).join('')}</li>`; };

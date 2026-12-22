@@ -9,6 +9,7 @@ import { iceMaterial, goldMaterial, glitter } from './bling.js';
 import { riderScale, wearing, CLOTH, SKIN, HAIR_COLOR, START, START_LOOK } from './apparel.js';
 import { crankset, pedal, cassette, rearMech, frontMech, chainRun, chainLoop, cogX, lever, roadLever, shifter, grip, brakeSet, PAD_UP, CANTI_WIDE, saddle as saddleMesh, seatpostHead, hub as hubMesh, stem as stemMesh, headset as headsetMesh, tread, orient, bake, TOOTH, tyreLabels, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo, seatCollar, skewer, bell as bellMesh, tailLight, wireTail, housingMat, housingTube, fine, isFine, creased, rounded } from './partMesh.js';
 import { frontRack, basket, rearRack, pannier, seatPack, barRoll, frameBag, saddleBag, wedge, stemBag, tankBag } from './cargoMesh.js';
+import { lighten } from './coarse.js';
 export { rounded };
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -1300,7 +1301,7 @@ export function fuse(bike) {
   bake(bike, true);
   for (const o of movers) if (!o.isMesh && o.children.length) { o.userData.keep = false; bake(o, true); o.userData.keep = true; }
   for (const [o, keep] of was) o.userData.keep = keep;
-  return bike;
+  return lighten(bike);
 }
 
 // The bars turned by `a`: about straight up, which is near enough on most bikes. A cargo bike's tall head tube would show it, so its bars
