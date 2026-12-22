@@ -617,6 +617,7 @@ export function dressRider(bike, L, who, pedal, k) {
       overM.side = THREE.DoubleSide;
       mesh(body, new THREE.CylinderGeometry(0.06 * k, R * 1.95, 0.46 * k, 18, 1, true), overM, up(0.31), [1.15, 1, 1]).quaternion.setFromUnitVectors(UP, spine);
       ball(body, overM, OR * 1.06, chestTop.clone().addScaledVector(spine, -0.05 * k), [1.4, 1.15, 1.06]);
+      ball(body, overM, OR * 1.03, chestTop, [1.38, 0.86, 1.04]);     // and over the shirt's own shoulders
       round(overT, 0.062, 0.02, throat);
     } else {
       stick(body, overM, OR, up(kind === 'robe' || kind === 'pile' ? 0.0 : 0.05), chestTop, 14);

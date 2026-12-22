@@ -26,7 +26,7 @@ import { fixed, orderBook } from './repairs.js';
 import { buildBike, disposeBike, poseBike } from './bikeMesh.js';
 import { KIT, CLOTH, CLOTHES, inKit, NONE, SKIN, HAIR, HAIR_COLOR, BEARD, HEIGHT, hasCloth, wearing, clipless, postFor, riderScale, WASH_PRICE, LAYER, sameOutfit, outfitName, saveOutfit, wearOutfit, surprise } from './apparel.js';
 import { picture, want, drawSome, photoOf, useRenderer } from './thumbs.js';
-import { buildItem } from './itemMesh.js';
+import { clothMaterial } from './riderMesh.js';
 import { linkFor, cardFor } from './share.js';
 import { rideStats, testLoop, LOOP, feelOf, tuneFor } from './tune.js';
 import { lowestPost, layout, SPACERS_AT } from './geometry.js';
@@ -231,16 +231,16 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     box(0.8, 0.8, 0.03, 0x6b4f33, -1.2, 1.4, -5.4); box(0.7, 0.7, 0.02, 0xa9c0cc, -1.2, 1.4, -5.38);   // a mirror
     for (const x of [-4.2, -2.1]) { box(0.04, 1.75, 0.04, 0x3a3f44, x, 0.88, -5.1); box(0.04, 0.04, 0.5, 0x3a3f44, x, 0.02, -5.1); }
     box(2.14, 0.035, 0.035, 0x3a3f44, -3.15, 1.75, -5.1);
-    list.forEach((c, k) => {
-      const m = buildItem('cloth', c), b = new THREE.Box3().setFromObject(m), size = b.getSize(new THREE.Vector3());
-      const flat = size.y < Math.min(size.x, size.z), on = new THREE.Group();
-      if (flat) m.rotation.x = Math.PI / 2;
-      on.add(m);
-      on.scale.setScalar(0.62 / Math.max(size.x, size.z, size.y));
-      on.rotation.y = 0.95;                              // side by side, turned enough to see the front of each
-      on.updateMatrixWorld(true);
-      const at = new THREE.Box3().setFromObject(on);
-      on.position.set(-4 + k * 0.215 - (at.min.x + at.max.x) / 2, 1.7 - at.max.y, -5.1 - (at.min.z + at.max.z) / 2);
+    list.forEach((c, k) => {                             // each on its hanger, turned enough to see the front of it
+      const on = new THREE.Group(), m = clothMaterial(c), trim = clothMaterial(c, true), part = (geo, mat, x, y, z = 0, turn = 0) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.rotation.z = turn; on.add(o); return o; };
+      const long = c.kind === 'robe' || c.kind === 'cape' ? 0.8 : 0.56, arm = Math.min(1, c.sleeve ?? 0.3) * 0.5 + 0.05;
+      part(new THREE.TorusGeometry(0.025, 0.004, 5, 10, Math.PI * 1.4), new THREE.MeshLambertMaterial({ color: 0x9ca3af }), 0, 0.01, 0, -0.6);
+      part(new THREE.CylinderGeometry(0.1, 0.2, 0.09, 4, 1).rotateY(Math.PI / 4), m, 0, -0.07).scale.z = 0.35;
+      part(new THREE.BoxGeometry(0.29, long, 0.09), m, 0, -0.11 - long / 2);
+      part(new THREE.CylinderGeometry(0.05, 0.05, 0.015, 10), trim, 0, -0.025);
+      if (arm > 0.06) for (const s of [-1, 1]) part(new THREE.CylinderGeometry(0.045, 0.04, arm, 8), m, s * (0.15 + arm * 0.12), -0.1 - arm / 2, 0, s * 0.24);
+      on.position.set(-4 + k * 0.215, 1.73, -5.1);
+      on.rotation.y = 0.95;
       rail.add(on);
     });
   }

@@ -1404,6 +1404,12 @@ export function packLoad(bike, list) {
     u.load.push(pile);
     // Four spots across the deck; each thing goes on the lowest, flat things (frames, wheels) across the middle, over everything.
     const spots = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => ({ x: x * deck.w / 4, z: z * deck.l / 4, y: 0 }));
+    if (u.layer?.at === at) {                                    // your layer lies across the bottom, as big as there is room for
+      const t = thingMesh(on.shift());
+      t.g.scale.setScalar(Math.min(1.1, deck.w / 0.27, deck.l / 0.22));
+      pile.add(t.g);
+      for (const s of spots) s.y = t.h;
+    }
     const things = on.map(thingMesh).sort((a, b) => a.flat - b.flat);
     for (const t of things) {
       if (t.flat) { const y = Math.max(...spots.map(s => s.y), deck.walls * 0.6); t.g.position.set(0, y, 0); spots.forEach(s => { s.y = y + t.h; }); }
