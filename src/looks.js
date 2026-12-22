@@ -29,10 +29,13 @@ export function rockShape() {
 // drawn for (a river's next pool, a lake by its outlet). (Finn, 2026-12-21: "still a little strange sometimes": it used
 // to be drawn every other frame, sliding back and forth as you rode, and to be wrong on all but the nearest water. What
 // is past the reach used to be drawn as well, unseen: leaving it out pays for a picture every frame.)
+// A puddle within POOL metres gets a small picture of its own, the nearest one only (Finn, 2026-12-22: "water reflections in the
+// puddles"): cropped to the piece of the view it takes up, things within POOL_REACH, and you and your bike as well. Not while a
+// pond has one, so there is never more than one a frame. The other puddles mirror the sky alone (`puddle` in sky.js).
 // What makes it beautiful is the shore's outline, its colours, the sky and the ripples, so those are kept whole, and the
 // mirror saves on what ripples hide: near ground in 2 m squares instead of 1 m, tree trunks without their end caps (`plainer`).
 export const MIRROR = 3;
-const NEAR = 160, REACH = 220, WOODS = 340, SCALE = 1 / 3, MARGIN = 1.1, CLEAR = new THREE.Color(), POOL = 22, POOL_REACH = 120;
+const NEAR = 160, REACH = 220, WOODS = 340, SCALE = 1 / 3, MARGIN = 1.1, CLEAR = new THREE.Color(), POOL = 22, POOL_REACH = 80;
 export function reflections(renderer, scene, camera, sheets, waterMat, on, farLand, lights) {
   const gl = renderer.extensions, fine = gl.has('EXT_color_buffer_float') || gl.has('EXT_color_buffer_half_float');   // 8 bits band in the dark woods
   const size = new THREE.Vector2(), target = new THREE.WebGLRenderTarget(1, 1, { samples: 4, type: fine ? THREE.HalfFloatType : THREE.UnsignedByteType });
@@ -167,8 +170,11 @@ export function reflections(renderer, scene, camera, sheets, waterMat, on, farLa
     });
     const full = cast.map(o => o.geometry);
     for (const o of cast) if (o.geometry?.userData.mirror) o.geometry = o.geometry.userData.mirror;   // its plainer shape (plainer, below)
+    const light = [];                         // your bike by the coarser triangles its shadow is drawn with (coarse.js)
+    for (const b of mine) b.traverse(o => { const g = o.geometry; if (g?.userData.shade && !g.index) { g.index = g.userData.shade; light.push(g); } });
     s.children = cast;
     renderer.setRenderTarget(target); render(s, mirror); renderer.setRenderTarget(was);
+    for (const g of light) g.index = null;
     s.children = all;
     cast.forEach((o, i) => { if (full[i]) o.geometry = full[i]; });
     F.z = near0; LIGHT.wlMirror.value = 0;
