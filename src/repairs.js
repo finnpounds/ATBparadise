@@ -12,7 +12,7 @@
 //   from: how many must be done before it is on the board at all (the board grows; whatever is done, there is always something on it).
 //   needs: [ids] that must be done first, instead (a last order that waits for some, not all).
 // A chapter's `pages` is how many of the logbook come before it: it is one book, all the islands long (nine on Little Ringham, the drawbridge's with them).
-//   job is a trail job's shape (activities.js startWork: tool, strokes, doing). ev is the list of things for main.js to show.
+//   job is a trail job's shape (activities.js startWork: tool, strokes, doing); the hint while you work is "Tap ✕ to" and the spot's label, so a label starts with a verb. ev is the list of things for main.js to show.
 //   leaf { where(), label }: the logbook's page is tucked into the mended thing, to be found (without one it comes with the job done). wall: the
 //   card on the order wall. pamphlet: the title of Murph's theory. book: the day book's sentence. extra: not one the chapter waits for, and not
 //   heard of till ready(s). by: { x, z }, where Murph stands about when the thing itself is out over the water.

@@ -58,7 +58,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/physics.js` | The bike: a point that follows the ground. Gears, brakes, wheelies, hops, skids, walking. No rendering. |
 | `src/tyrespring.js` | The bike as drawn, bouncing on its tyres: each wheel a spring that rolls over what is under it (`stepTyres`, called by main.js after `stepBike`). Leaves `b.bob`, `b.nod`, `b.perch` for bikeMesh.js and the camera. Looks only, no rendering. |
 | `src/catalogue.js` | Real frames and parts, by slot, and the compatibility rules (`why`, `gearing`). Its header says which facts were checked against a source and which fields say how a part looks. |
-| `src/framebuild.js` | Frame building at the framebuilder: the kinds (trail 26", 650b hillibike, 29er, all-road 700c), the choices, the price, `makeFrame`; built frames go into `PARTS.frame` through `addFrames` (catalogue.js) and live in `state.myFrames`. No rendering. |
+| `src/framebuild.js` | Frame building at the framebuilder: the widest tyre it takes (`TIRES`, eight sizes), the choices, the price, `makeFrame`; built frames go into `PARTS.frame` through `addFrames` (catalogue.js) and live in `state.myFrames`. No rendering. |
 | `src/geometry.js`, `src/tune.js` | Where things sit on a given build; how a build rides, and its measured stats. |
 | `src/bikeMesh.js` | Draws bike and rider from a build, and animates them. |
 | `src/apparel.js` | What the rider wears (235 pieces in twelve places: head, eyes, mouth, top, over the top, hands, wrist, bottoms, socks, flat shoes, clipless shoes, carried), outfits kept by name, what people say about your clothes (`remarkOn`) and looks like (skin, hair, beard, height), the start kit, mud, the seatpost a height wants, and `someone(n)` for other riders' outfits. No rendering. |
@@ -956,6 +956,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   chain against every tyre and rim each frame allows. The chain on the bike you ride is drawn link by link (`fineLinks`, about 7,000 more triangles); every `lite` bike keeps
   the plain bars. Chainrings have pointed teeth, tabs out to the bolts and, direct-mount ones, five openings; arms are waisted; front derailleur cages follow the ring; the
   sidewall lettering lies on the casing.
+- The Crumbworks Chunk's swoop (Finn, 2026-12-22, with two photos of real ones: "swoop on the tubes"). Looks only. Its top tube was bowed up; it sags: steep off the head tube, nearly level by the seat tube, and on past it in the
+  same line as two thin stays down into the seat stays. A frame with `step` in FRAMELOOK is drawn so, the framebuilder's Step-through too; check.mjs keeps those stays off the widest tyre the frame takes. `slim` thins a frame's
+  drawn tubes, `wordsAt` and `ink` place and colour its name (CHUNK, small, gold), and a fillet frame with a `sweptFork` has its blades' tops capped off beside a plain crown. By eye and measured off photos.
 - The Rivendell Atlantis (Finn, 2026-12-22: "definitely add the Rivendell Atlantis and consider the frame geometry in the same way" as the Gus): the one sold now is
   `rivendell-atlantis-650b`, a new `late` frame (53 cm, numbers from Rivendell's own November 2026 chart, looks from its photos). The older 26" one keeps its id, `rivendell-atlantis`,
   so saves and stashes hold. Both wear `ATLANTIS` (partMesh.js): the classic greenish blue, cream head tube and seat-tube `band`, `windows` (cream triangles in the head lugs, a cream crown
@@ -1059,7 +1062,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   minimap.js, shared with bigmap.js). A gold ★ is what you're on now (`followed()`: the tracked mission, else the story's step): it pulses,
   points from the minimap's rim when far, and the gold pin floats over it in the world. Other missions with a place are ◆ diamonds (gold
   for the story when you track something else, silver for the rest; on the minimap only within 140 m, `near`); stashes a bought map or a
-  rider told you of are a ? in the stash's rarity colour. A rider's stash tip is a mission of its own (`state.tips`, Tips group) and is
+  rider told you of are a ? in the stash's rarity colour. The pin and the objective line are kept up by `goalFrame` (main.js), which every way of
+  getting about calls each frame: flying, boats, lifts and trains didn't, so the pin kept its size from take-off and filled the screen (Finn, 2026-12-22). A rider's stash tip is a mission of its own (`state.tips`, Tips group) and is
   tracked at once. The objective line sits top middle: ★, the goal, how far and which compass way, and an arrow
   turned to point at it from the camera's view (gone within 25 m).
 - First ride (same batch): six lessons before the story (`LESSONS` in story.js: ride 100 m, stand 4 s, pump three times, hop twice, brake to a
@@ -1414,6 +1418,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   size, head angle, chainstays, tubing (fat 0.9/1/1.15, so flex and weight follow), joints, brake mounts, dropouts, steerer, bosses, colour;
   each pick puts the drawing (`own-draft`) on the bike on screen; Build it (45 caps, fillets +10, lugs +15) makes `own-<n>-...`, takes it
   (papers: "had it built new at ..."), and fits it.
+  Max tire clearance (Finn, 2026-12-22: "under 'kind' just have that be 'max tire clearance'") took the place of Kind: eight sizes from 26 × 2.35 to 29 × 3.0 (`TIRES`), each settling the wheel, the starting numbers and the name.
+  The frame takes that tyre whatever else is picked (`clear` lengthens the stays, else the fork, until `room()` has it) and nothing wider (`takes`); check.mjs draws all 576. No fat bikes: they want a 177 or 197 mm rear end. `KINDS` stays for links
+  to frames drawn before, whose `design` has a `kind` and no `tire`; frames already built are kept whole in the save.
   Bends and lugs (Finn, 2026-12-22: "put like bend in the tubes and stuff, and pick the lug style"): top tube straight, arched, swooped or step-through, down tube arched,
   seat stays bowed, fork blades raked, swept or straight; lugs pointed, spearpoint, plain, scalloped or windowed (`LUGS` in partMesh.js; the row shows only on a lugged frame). Looks only,
   3 caps a bend, 3 to 6 for the finer lugs. `shapes` (framebuild.js) turns them into look fields (`hump`, `swoop`, `step`, `arc`, `bow`, `sweptFork`, `straightFork`, `lugs`) any frame in FRAMELOOK can have too.
@@ -2075,12 +2082,19 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Every lift is got on at the bottom, the top or a mid station, and a mid station's card asks up or down. `l.boards` each have `up`; `l.exit` is `{ up, down }`. A ride down
   is the same ride along the line turned round (`start` in lifts.js), T-bars and bike lifts too. Top stations are on both maps. check.mjs fails if a
   cable is too low anywhere or an end can't be got on. Seen headless; not ridden by Finn.
+- Pick your stop (Finn, 2026-12-22: "Gondolas need better options for the mid-load stations. Like select which station you want to go to"): on any lift with a middle station (gondolas and chairs), its card lists every station
+  ahead of you, the end of the line first, each with the trail it is by and how far up or down. From the bottom that is the top or the middle; from the top, the bottom or the middle; you used to go straight past the middle. `world.stopsFrom(l, board)` says which, `s.off.up` and `s.off.down` on a
+  stop are where you are set down, `liftsNear` in main.js makes the rows. A lift with no middle station still starts at once. On foot the card used to leave you standing (`bikeHere` puts the on-foot mode back before getting on). More than one ride from where you are always asks, rolling in or racing too. A middle station a story has shut (`middleShut`) isn't offered. Nothing placed moved. Seen headless; not felt by Finn.
 - Lift stations and drinks on the way up (Finn, 2026-12-22: "the actual gondola goes down onto the trail. The loading zone's not inside the physical station"; "Sometimes the
   chairlifts like drag the bike in the ground"; "Got to be able to drink and smoke on the chairlifts"). The cable is level all through a station (`FLAT` in liftlines.js) and the chairs
   and cabins go round both end wheels on one loop (`ropeOf`): yours comes in, stops inside the building and leaves. You get on anywhere in a gondola's building or on a chair's
   deck, and nowhere else (`world.atStop`), and get off in there too. The hook is higher and a hung bike is held clear of the ground; check.mjs tries it all round every rope. V, N, Y, T or L3
   work on every lift as riding (`liftFrame`): from your own hands on a chair or stood in the cabin, whose windows are down (`OPEN_CABIN`), on the bike on T-bars and bike lifts. No grass, flowers or ferns
   through a station's floor (`world.onDeck`). Nothing placed moved. Seen headless; not felt by Finn.
+- Drinks and smokes on the train and the metro (Finn, 2026-12-22: "gotta be able to drink and smoke on the train"): V, N, Y, T or L3, as riding (`railHand`, `railInput` in main.js). The Loop Line train you ride
+  has its windows down (`trainMesh(rack, true)` in trains.js) and you sit in it with the bike across from you, all the ride (`SEAT`, `activities.liftSeat`); a sip or a drag brings the view in to your window for six seconds, then it goes back
+  out. On the metro it is your own hand coming up in front of you (`holdUp` in metroMesh.js), on layer `BELOW` like all that is drawn down there. `smoke.carry` moves the smoke along with the car. On touch both have a layout of their own (`rail` in touch.js).
+  Ferries have no ride to sit through: a jump on the map, or a loading screen. Seen headless with keys; not felt by Finn.
 - Lift stations on level ground (Finn, 2026-12-22: "any area with a gondola or something like that ... make sure. It's on a flat section that actually makes sense. It seems like the
   map was developed and then the gondolas were put in"). About half stood on 20 to 60% hillsides, dug in up to 15 m, with trails bent over their pads (the humps on Alm Road and Headlands
   Road). `LIFT_MOVES` (world.js, by map and lift) says where they stand now: level spots beside a trail found by `tools/liftspots.mjs`. `clearLiftLines()` applies it once everything is placed, so
@@ -2608,6 +2622,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   first, then "Yours, but not for this bike"; what you have not found is one row that opens (`unfoundRow`, or L3). A tap on the bike opens that part's place. A new slot goes in `AREAS`. Garage, Rider and Book show a heading at a
   time (`PAGED`), so a new `head()` there is a new page. Trophies have a row a thing to do, not one a medal; the garage's spares to bin fold by area. Saved builds have pictures. The bag on foot is four pages (`BAG`, `bagPages` in activities.js: Gear, Food and smokes, Discs and shooting, Camp; L1 R1 or Q E); it opens on Camp at night and sitting down.
   The longest parts list went from 31 screens to 4. The tree is Claude's design, not Finn's words. Seen headless with a fake pad and keys; not felt by Finn.
+- What a job's button says (Finn, 2026-12-22: "tap x to fix" or "something more specific. x for each stroke has gotta go"): the hint names the job, "Tap ✕ to saw out the deadfall" (`workHelp` in activities.js: a repair's own `label`, a trail job's `verb`, else "fix it"), and no stroke counts are shown; the bar says how far along. So a new repair's `label` must start with a verb. The tapping itself is unchanged.
 - Teleport disc (Finn, 2026-12-22: "works like the ender pearl ... in explore mode you should just always have one in your bag"; "throw a normal disk first ... and then commit to the same line
   with the teleport disk"; "have a button to switch on teleport mode for disks for traversal"; `src/teleport.js`). It is a mode of the discs you have, not another disc: on foot with one in hand, R1, X or
   Can switches it (`gear.warp`; a can is put down with anything else in hand), and the bag has a tile. Off, a throw is the scout and its line is kept (`scout` in activities.js, scatter and wind too). On, thrown from within 2.5 m
@@ -2703,7 +2718,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   they swap after two lands and sometimes ask you to take the camera. Talk to anyone and Film some kendama: you film them (they go for a trick, miss a few, land it), or they film you while you play, and you watch it back together. No score: they say how it looked (`verdict`). The first clip with each rider pays
   2 caps and a little friendship. Four cameras: a Sony Hi8 to start with (the date burnt in, slow autofocus that hunts), then a Canon 514XL (Super 8, 18 frames a second, focus by hand), a VX1000 with a Century fisheye and a GH5 with three lenses, sold where the other cameras are (`state.gear.vids`, `vid`); a rider lends you theirs.
   ✕ or R2 records, L1 R1 zoom, d-pad focus and height, △ autofocus, □ lens. The green mark on the ring is where they are.
-  A clip is not a video: it is where everything was, 30 times a second (about 100 kB), drawn again (`shoot`, `clipAt`), kept only until the card is closed. The picture goes through one more pass (bend of a fisheye, blur by depth, each camera's look) only while you hold a camera or watch a clip; the target is
+  A clip is not a video: it is where everything was, 30 times a second (about 100 kB), drawn again (`shoot`, `clipAt`), kept only until the card is closed. Played back, whoever is in it is put back where they stood (`spot`), with nothing in the other hand. The picture goes through one more pass (bend of a fisheye, blur by depth, each camera's look) only while you hold a camera or watch a clip; the target is
   marked `isXRRenderTarget` so no material is compiled again, and its `internalFormat` must stay `RGBA8` or the picture is black. Nothing placed moved. Seen headless with keys; not felt by Finn, nor measured on a real GPU.
 - Small cards at the top (Finn, 2026-12-22: "item found notifications are too big, have a way to adjust their size on screen"; then "mission notifications are still too big and stay on the screen too long. put them at the top"): one card
   (`#found`, `nextLine` in main.js) says finds, missions and what people tell you, all at one small size, at the very top in the objective line's place (a race's line stays, the card under it; on touch under the top row of buttons). It stays as long as it takes to

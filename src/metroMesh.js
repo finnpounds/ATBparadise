@@ -10,6 +10,7 @@ import { METRO, ENTRANCE, HALL, SPEED, along, legs, open } from './metro.js';
 import { works } from './machines.js';
 import { bakeFlat } from './partMesh.js';
 import { person } from './peopleMesh.js';
+import { makeSipArm } from './handheld.js';
 import * as world from './world.js';
 
 const C = new THREE.Color(), D = new THREE.Color();
@@ -237,7 +238,7 @@ function buildBridge(l) {
   return g;
 }
 
-export function createMetro({ scene, camera, bike, setRider, bikeMesh, sound }) {
+export function createMetro({ scene, camera, bike, setRider, bikeMesh, sound, look = () => [], smoke = () => null }) {
   if (!METRO.lines.length) return { on: () => false, start() {}, frame() {}, step() {}, abandon() {}, stops: () => [] };
   const ways = METRO.stations.map(s => { const g = buildWayDown(s); g.userData.s = s; scene.add(g); return g; });
   const lake = METRO.lines.find(l => l.pts.some(p => p.kind === 'open')), bridge = lake && buildBridge(lake), train = lake && buildTrain();
@@ -249,6 +250,19 @@ export function createMetro({ scene, camera, bike, setRider, bikeMesh, sound }) 
   shade.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;display:none;pointer-events:none;z-index:4';
   document.body.appendChild(shade);
   let r = null, yaw = 0, pitch = 0, veil = 0, veilTo = 0;
+  // A sip or a drag on the way (activities.js rideSmoke keeps the count, main.js passes what it says as input.hand): your own hand,
+  // coming up into the view, drawn half size and half as far so nothing in the car is in its way (as in paintgame.js).
+  const view = new THREE.Group(), mine = new THREE.Group(), V = (x, y, z) => new THREE.Vector3(x, y, z), was = V(0, 0, 0);
+  view.scale.setScalar(0.5); view.visible = false; mine.rotation.y = Math.PI; view.add(mine); scene.add(view);
+  let arm = null, smokeAt = null;
+  const nearTo = n => { if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } };
+  function holdUp(hand, dt) {
+    view.position.copy(camera.position); view.quaternion.copy(camera.quaternion); view.visible = true;
+    arm.step(hand, dt, { shoulder: V(0.2, -0.36, 0.02), rest: V(0.23, -0.21, 0.46), pocket: V(0.3, -0.55, 0.3), mouth: V(0, -0.1, 0.26), lift: hand?.lift ?? 0, eyes: true });
+    under(view); view.updateMatrixWorld(true);
+    nearTo(arm.up ? 0.025 : 0.1);
+    smokeAt = { tip: arm.up && arm.held.smoking && arm.held.k > 0.9 ? mine.localToWorld(arm.held.tip()) : null, mouth: mine.localToWorld(V(0, -0.1, 0.3)), dir: [Math.sin(car.rotation.y + yaw), Math.cos(car.rotation.y + yaw)] };
+  }
   const isOpen = id => open(id, works);
 
   // Every frame, wherever you are: the ways down shut or lit, and the train over the lake: one crossing each way every 80 s.
@@ -270,6 +284,8 @@ export function createMetro({ scene, camera, bike, setRider, bikeMesh, sound }) 
     setRider(false); car.visible = true; shade.style.display = 'block';
     sound.bell?.(1400);
     under(bikeMesh()); scene.traverse(o => { if (o.isLight) o.layers.enable(BELOW); });
+    arm = makeSipArm(mine, { s: 1, sleeve: look()[0], skin: look()[2] }); smokeAt = null;
+    if (smoke()) under(smoke().mesh);
     board1();
     return true;
   }
@@ -281,7 +297,7 @@ export function createMetro({ scene, camera, bike, setRider, bikeMesh, sound }) 
   function finish() {
     for (const g of tubes.values()) g.visible = false;
     car.visible = false; shade.style.display = 'none'; bikeMesh().visible = true; setRider(true);
-    camera.layers.set(0);
+    camera.layers.set(0); nearTo(0.1); arm?.remove(); arm = smokeAt = null; view.visible = false;
     const done = r.done; r = null; done?.();
   }
   // Returns { under } while riding: how deep in the dark you are (main.js draws no farther than a tunnel shows, and no rain in it).
@@ -301,13 +317,16 @@ export function createMetro({ scene, camera, bike, setRider, bikeMesh, sound }) 
       if (veil > 0.97) { if (last) { finish(); return null; } r.i++; board1(); sound.bell?.(1400); return { under: 1 }; }
     }
     const s = r.from + r.dir * r.d, p = along(l, s), eye = along(l, s + r.dir * 3);
-    car.position.set(p.x, p.y, p.z); car.rotation.set(-p.pitch * r.dir, p.heading + (r.dir > 0 ? 0 : Math.PI), 0, 'YXZ');
+    was.copy(car.position); car.position.set(p.x, p.y, p.z);
+    if (r.d > 0) smoke()?.carry(car.position.x - was.x, car.position.y - was.y, car.position.z - was.z);   // the air in the car goes along with it
+    car.rotation.set(-p.pitch * r.dir, p.heading + (r.dir > 0 ? 0 : Math.PI), 0, 'YXZ');
     if (r.phase === 'go') car.position.y += 0.012 * Math.sin(s * 1.9);
     car.updateMatrixWorld();
     const b = bikeMesh(); b.visible = true; b.position.set(0.98, CAR.floor, 4.9).applyMatrix4(car.matrixWorld); b.rotation.set(car.rotation.x, car.rotation.y, 0.06, 'YXZ');
     camera.position.set(-0.1, CAR.floor + 1.6, 3.3).applyMatrix4(car.matrixWorld);
     const h = car.rotation.y + yaw;
     camera.lookAt(camera.position.x + Math.sin(h) * Math.cos(pitch), camera.position.y + Math.sin(pitch) - (yaw ? 0 : 0.03), camera.position.z + Math.cos(h) * Math.cos(pitch));
+    holdUp(input.hand ?? null, dt);
     // The bike goes along (unseen by the world), so the land round it is there when you come up.
     Object.assign(bike, { x: p.x, z: p.z, y: p.y, vx: 0, vz: 0, vy: 0 });
     tubes.get(l).userData.life.fish?.(now / 1000);
@@ -324,5 +343,5 @@ export function createMetro({ scene, camera, bike, setRider, bikeMesh, sound }) 
     camera.layers.set(day < 160 ? 0 : BELOW);
     return { under: p.kind === 'open' ? 0 : 1, far: day < 160 ? null : 230 };
   }
-  return { on: () => !!r, start, frame, step, isOpen, stops: id => METRO.stations.filter(s => s.id !== id && isOpen(s.id)), abandon() { if (r) { r.done = null; finish(); } } };
+  return { on: () => !!r, start, frame, step, isOpen, smokeAt: () => smokeAt, stops: id => METRO.stations.filter(s => s.id !== id && isOpen(s.id)), abandon() { if (r) { r.done = null; finish(); } } };
 }
