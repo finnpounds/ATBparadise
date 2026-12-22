@@ -3489,7 +3489,8 @@ export function openTrails(keep = [], still = []) {
   const pads = new Set(PATHS.filter(p => p.groomed && !p.name && p.pts.length < 80 && p.pts.every((_, i) => i % 2 || nearestPath(p.pts[i], p.pts[i + 1], q => q.groomed && q.name)[0] < 4)));
   // What holds the line, [x, z, metres].
   const at = (list, r) => list.map(o => [o.x ?? o[0], o.z ?? o[1], typeof r === 'function' ? r(o) : r]);
-  const calm = [...still, ...(FLOW_SPOTS[MAP_ID] ?? []).map(f => [f[0], f[1], 62])];
+  const calm = [...still, ...(FLOW_SPOTS[MAP_ID] ?? []).map(f => [f[0], f[1], 62]),
+    ...(PLACES.crossings ?? []).flatMap(c => [[...c.a, 10], [...c.b, 10]])];   // the lips of a map's own gaps: a wider tread would be cut into the deck's end
   const holds = [...keep, ...calm, ...at(CAPS, 1), ...at(STASHES, 4), ...at(PLATES, 3), ...at(LITTER, 1), ...at(DROP_SPOTS, 4), ...at(WEEDS, 3), ...at(MAILBOXES, 4), ...at(SIGHTS, 5), ...at(SUMMITS, 5),
     ...at(LOOP, 12), ...at(GLIDERS, 12), ...at([HELIPAD, RULER, STORE, POST, BAR].filter(Boolean), 14), ...at(WORKSHOPS, 10), ...at(BUILDINGS, b => Math.hypot(b.w, b.d) / 2 + 3), ...at(CANOES, 6),
     ...at(DEADFALL, 9), ...at(MUD_HOLES, m => m.r + 1.5), ...at(DIGS, 17), ...at([...BERM_SPOTS, ...ROLL_SPOTS], 17), ...at(JUMPS, j => j[3] / 2 + 4), ...at(ROLLERS, 5),
