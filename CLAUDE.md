@@ -1730,7 +1730,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   T sips (on a pad, L3 or R3 takes one of what's in hand). A sip, drag or bite pressed mid-take is kept for after.
 - Bubbly and vapes (Finn, 2026-12-21: "add new beverages, like champagne etc ... and vapes lol, like a geek bar and a crave and stuff").
   More `BEERS` in snacks.js: three sparkling wines (Veuve Clicquot, André, La Marca; `fizz`, a whole bottle, `sips` 12, `pack` 1, sold
-  one at a time under Bubbly at the corner store; popped, `sound.pop`; drawn as a bigger dark green bottle with foil, `bottleGlass`) and
+  one at a time under Bubbly at the corner store; popped, `sound.cork`; drawn as a bigger dark green bottle with foil, `bottleGlass`) and
   White Claw, Twisted Tea and Downeast cider in six-packs. A bottle's buzz is about two and a half cans'. Vapes are `SMOKES` kinds with
   `vape: true` (Geek Bar Pulse, Elf Bar BC5000, Krave, JUUL; a disposable is `pack` sessions of `drags` hits, `burn` 0 so it never burns
   away held, steadies a little less than a cigarette and costs the legs about two fifths as much); never split for a spliff. In the
