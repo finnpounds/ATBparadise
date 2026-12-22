@@ -91,7 +91,7 @@ export function monthSays(from, to, C = CLIMATE) {
   if (now.bloom > 0.5) out.push('The cherries are in blossom.');
   if (now.mud >= 0.6) out.push('Mud season: the trails are soft, and knobby tyres help.');
   if (was.leaves < 0.5 && now.leaves >= 0.5) out.push('The leaves are out.');
-  if (life >= 3.1 && life <= 4.8 && !C.life) out.push('Fireflies over the grass after dark.');
+  if (life >= 3.1 && life <= 4.8 && lifeOf(from, C) < 3.1 && !C.life) out.push('Fireflies over the grass after dark.');
   if (Math.floor(to) === 5) out.push('Shooting stars tonight, if it stays clear.');
   if (was.turn < 0.3 && now.turn >= 0.3 && now.leaves > 0.5) out.push(C.turning ?? 'The maples are starting to turn.');
   else if (now.turn > 0.9 && now.leaves > 0.7) out.push('The leaves are at their best.');

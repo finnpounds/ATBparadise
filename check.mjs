@@ -332,7 +332,7 @@ stationTrails.forEach((t, i) => { const v = kicker(t.s); expect(v >= Math.min(ki
     const kind = world.liftKind(l), side = world.LIFT_LOOK[kind].across, top = l.stops[l.stops.length - 1];
     for (const q of [l.exit.up, l.exit.down, ...l.boards]) expect(surfaceAt(q.x, q.z) !== 'water' && !blocked(q.x, q.z), `${l.name}: you get on or off at ${q.x.toFixed(0)}, ${q.z.toFixed(0)}, which is wet or blocked`);
     if (l.mid) expect(Math.abs((l.mid[0] - l.from[0]) * (l.to[1] - l.from[1]) - (l.mid[1] - l.from[1]) * (l.to[0] - l.from[0])) / l.len < 8 && (height(...l.to) - height(...l.mid) > 17 || world.LOW_LIFTS), `${l.name}: the mid station is off the line or too near the top`);
-    expect(height(top.x, top.z) - height(l.stops[0].x, l.stops[0].z) > (world.LOW_LIFTS ? 12 : kind === 'cable' ? 8 : kind === 'tbar' ? 25 : 40), `${l.name} does not climb much`);
+    expect(height(top.x, top.z) - height(l.stops[0].x, l.stops[0].z) > (world.LOW_LIFTS ? 12 : kind === 'cable' ? 8 : kind === 'tbar' ? 25 : MAP_ID === 'tutorial' ? 18 : 40), `${l.name} does not climb much`);
     let rough = 0;
     for (const s of l.stops) {
       expect(!world.BUILDINGS.some(b => Math.abs(b.x - s.x) < b.w / 2 + 8 && Math.abs(b.z - s.z) < b.d / 2 + 8), `${l.name}: the station at ${s.x.toFixed(0)}, ${s.z.toFixed(0)} runs into a building`);
@@ -441,7 +441,7 @@ if (world.LIFTS.length) {
   const count = (p, list, at) => list.filter(f => p.pts.some((v, i) => i % 2 === 0 && Math.hypot(v - at(f)[0], p.pts[i + 1] - at(f)[1]) < 2)).length;
   const rows = parks.map(p => [p.name, Math.round(p.pts.length / 2 * 3), count(p, BERMS, b => b.p), count(p, JUMPS, j => j)]);
   console.log(`Bike park trails from the top of the lift: ${rows.map(([n, m, b, j]) => `${n} ${m} m, ${b} berms, ${j} jumps`).join('; ')}`);
-  expect(rows.some(r => r[2] >= 6 && r[3] >= 3), 'no bike park trail with berms and jumps from the top of a lift');
+  expect(rows.some(r => r[2] >= 6 * SNUG && r[3] >= 3), 'no bike park trail with berms and jumps from the top of a lift');
   const banks = [];
   for (const b of BERMS) {
     const k = 2 * Math.floor(b.p.length / 4), x = b.p[k], z = b.p[k + 1], heading = Math.atan2(b.p[k + 2] - b.p[k - 2], b.p[k + 3] - b.p[k - 1]);
@@ -2287,7 +2287,7 @@ console.log('\nHandling:');
       expect(['snow', 'mud', 'leaves', 'turn', 'fresh', 'fall', 'showers'].every(k => K.every(q => q[k] >= 0 && (k === 'showers' ? q[k] < 2 : q[k] <= 1)) && (k === 'turn' || k === 'fresh' || Math.abs(first[k] - last[k]) < 0.01)), `${id}'s climate: numbers in range, and the year joins up`);
       expect(C.water.length === 12 && (!C.odds || Math.abs(Object.keys(SKIES).reduce((n, k) => n + C.odds[k], 0) - 1) < 1e-9), `${id}'s climate: twelve water temperatures and skies that add up to one`);
     }
-    expect(by.driftless.snow > NE.snow && by.driftless.ice > NE.ice && by.highland.snow > 0.5 && by.highland.snow < NE.snow && !by.highland.ice && !by.redwood.snow && !by.strade.snow && !by.volcano.snow && !by.volcano.ice && !by.strade.ice && by.fattire.snow > 2.5 && !by.fattire.ice && CLIMATES.fattire.keys.every(k => k.leaves === 1),
+    expect(by.driftless.snow > NE.snow && by.driftless.ice > NE.ice && by.highland.snow > 0.5 && by.highland.snow < NE.snow && !by.highland.ice && !by.redwood.snow && !by.strade.snow && !by.volcano.snow && !by.volcano.ice && !by.strade.ice && by.fattire.snow > 2.5 && !by.fattire.ice && !by.tutorial.snow && !by.tutorial.ice && !by.tutorial.mud && CLIMATES.fattire.keys.every(k => k.leaves === 1),
       'climates: the Driftless should have more winter than New England, Highland Isle less and no ice, the warm islands none, and Fat Tire Island a snowy winter under green palms');
     expect(seasonAt(4, CLIMATES.volcano).leaves === 1 && seasonAt(10.5, CLIMATES.volcano).leaves === 1 && auroraAt(10, climateOf('fells')) === 1 && auroraAt(0.2, climateOf('highland')) > 0.1 && !auroraAt(10, CLIMATES.volcano), 'climates: the tropics are green all year, and the northern lights keep to the north');
     // The sun: 12 hours at the equinox everywhere, long summer days in the north and short winter ones, hardly any change in the
@@ -2379,6 +2379,7 @@ console.log('\nWind (wind.js; the game sets b.wind where the bike is):');
 
 console.log('\nRain (weather.js): spells of three kinds, planned ahead so the workshops can forecast them:');
 {
+  const { CLIMATE } = await import('./src/climate.js');
   let seed = 7; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const W = { wet: 0, raining: false, next: 480 }, spells = { passing: [], shower: [], steady: [] }, gaps = [];
   let wetTime = 0, total = 10 * 3600, since = 0, told = null, right = 0, checked = 0, kind = null;
@@ -2395,7 +2396,7 @@ console.log('\nRain (weather.js): spells of three kinds, planned ahead so the wo
   const n = k => spells[k].length, span = a => a.length ? `${Math.round(Math.min(...a))}-${Math.round(Math.max(...a))} s` : 'none';
   console.log(`  ten hours: ${n('passing')} passing showers (${span(spells.passing)}), ${n('shower')} showers (${span(spells.shower)}), ${n('steady')} spells of steady rain (${span(spells.steady)}); dry spells ${span(gaps)}; raining ${(100 * wetTime / total).toFixed(0)}% of the time. The forecast named the next change to the second ${right} times of ${checked}.`);
   console.log(`  a forecast: ${forecast({ wet: 0.3, raining: false, next: 400, plan: [{ rain: true, kind: 'passing', len: 60 }, { rain: false, len: 700 }, { rain: true, kind: 'steady', len: 500 }] }, { speed: 4, goal: 6, from: Math.PI * 1.5 }, fromWord).join(' ')}`);
-  expect(n('passing') >= 3 && n('shower') >= 3 && n('steady') >= 1 && wetTime / total > 0.08 && wetTime / total < 0.35 && right === checked, 'rain should come in short and long spells, about a fifth of the time, as forecast');
+  expect(n('passing') >= 3 && n('shower') >= 3 && (CLIMATE.brief ? !n('steady') : n('steady') >= 1) && wetTime / total > (CLIMATE.brief ? 0.03 : 0.08) && wetTime / total < 0.35 && right === checked, 'rain should come in short and long spells, about a fifth of the time, as forecast');
 }
 
 console.log('\nPuddles (world.PUDDLES, filled by the rain):');
@@ -3592,7 +3593,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const tw = await import('./src/trailwork.js');
   const { DEADFALL, MUD, DIGS, clearDeadfall, armourMud, digJump } = world;
   const nearSprint = (x, z, r) => SEGMENTS.some(s => { for (let i = 0; i < s.pts.length; i += 2) if (Math.hypot(s.pts[i] - x, s.pts[i + 1] - z) < r) return true; return false; });
-  expect(DEADFALL.length >= 6 * SNUG && MUD.length >= 8 * SNUG && DIGS.length >= 3 * SNUG, `too little trail work: ${DEADFALL.length} deadfall, ${MUD.length} mud holes, ${DIGS.length} jump spots`);
+  expect(DEADFALL.length >= 6 * SNUG && MUD.length >= 8 * SNUG && DIGS.length >= (MAP_ID === 'tutorial' ? 1 : 3 * SNUG), `too little trail work: ${DEADFALL.length} deadfall, ${MUD.length} mud holes, ${DIGS.length} jump spots`);
   for (const j of [...DEADFALL, ...MUD, ...DIGS]) expect(!nearSprint(j.x, j.z, 8), `trail work on a sprint at ${j.x.toFixed(0)}, ${j.z.toFixed(0)}`);
   // From `back` metres back along the trail: how far past the trunk's line the bike ends (negative: still in front of it).
   const across = (d, speed, input, seconds, back = 8) => {

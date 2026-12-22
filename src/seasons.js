@@ -38,8 +38,8 @@ export const HOLD = { turn: null, spring: 1.6, summer: 4.5, autumn: 7.5, winter:
 const NEW_ENGLAND = [
   { t: 0,    snow: 0.2,  frozen: 1, mud: 0.2,  leaves: 0,    turn: 0,    fresh: 1, fall: 0,    showers: 1 },
   { t: 0.3,  snow: 0.1,  frozen: 0, mud: 0.35, leaves: 0,    turn: 0,    fresh: 1, fall: 0,    showers: 1.1 },
-  { t: 1.2,  snow: 0,    frozen: 0, mud: 0.75, leaves: 0.1,  turn: 0,    fresh: 1, fall: 0,    showers: 1.3 },
-  { t: 2,    snow: 0,    frozen: 0, mud: 0.35, leaves: 0.75, turn: 0,    fresh: 1, fall: 0.05, showers: 1.2 },
+  { t: 1.2,  snow: 0,    frozen: 0, mud: 0.85, leaves: 0.1,  turn: 0,    fresh: 1, fall: 0,    showers: 1.3 },
+  { t: 2,    snow: 0,    frozen: 0, mud: 0.45, leaves: 0.75, turn: 0,    fresh: 1, fall: 0.05, showers: 1.2 },
   { t: 3,    snow: 0,    frozen: 0, mud: 0.05, leaves: 1,    turn: 0,    fresh: 0, fall: 0.05, showers: 0.8 },
   { t: 5.5,  snow: 0,    frozen: 0, mud: 0,    leaves: 1,    turn: 0,    fresh: 0, fall: 0.1,  showers: 0.7 },
   { t: 6.6,  snow: 0,    frozen: 0, mud: 0,    leaves: 1,    turn: 0.35, fresh: 0, fall: 0.4,  showers: 0.9 },
