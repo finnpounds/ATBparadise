@@ -82,6 +82,7 @@ export const SNACKS = {
   cheese:   { name: 'Mountain cheese and bread', bites: 5, legs: 0.45, fed: 480, color: 0xe8c860, wrap: 0xa9824f, shape: 'slice', price: 0, wild: true },
   oysters:  { name: 'Half a dozen oysters', bites: 6, legs: 0.35, fed: 300, color: 0xbfc6bf, wrap: 0x8a9189, shape: 'round', price: 0, wild: true },
   bun:      { name: 'Cinnamon bun', bites: 4, legs: 0.35, fed: 360, color: 0xc98a4a, wrap: 0xf1eee6, shape: 'round', price: 0, wild: true },
+  melon:    { name: 'Slice of watermelon', bites: 4, legs: 0.3, fed: 220, color: 0xe5485a, wrap: 0x3f7f3a, shape: 'slice', price: 0, wild: true },
   popsicle: { name: 'Cherry popsicle', bites: 4, legs: 0.3, fed: 150, color: 0xd7263d, wrap: 0xd7263d, shape: 'bar', price: 0, wild: true },
   // Camp food (Finn, 2026-12-20: "Put the camp stove out, cook food, make coffee"): kept apart in `pantry.meal`, cooked on the
   // stove sat down (cook), then eaten from the pot in bites like a snack: a meal's worth of legs and fed.

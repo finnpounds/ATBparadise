@@ -3,7 +3,7 @@
 // along it, tries spots outward from there on the finished map, and prints them as they stand in fills.js. A thing in the tread is
 // kept off every sprint's timed stretch (its par and ghosts stay true), off rocks, logs, roots and puddles, and ridden on the physics
 // first; a sight stands on level ground beside the trail. A wish that finds no place is said so.
-// `--more` does the second list (the west's) on top of what is there. `node tools/quiet.mjs` says which stretches are empty.
+// `--more west` or `--more south` does one of the later lists on top of what is there. `node tools/quiet.mjs` says which stretches are empty.
 const world = await import('../src/world.js');
 const { land, things } = await import('./quiet.mjs');
 const { RAIL, along } = await import('../src/railway.js');
@@ -129,6 +129,15 @@ const kinds = {
       return `${m} m along, ${w.len} m, par ${world.SEGMENTS.at(-1).par.toFixed(1)} s`;
     }
   },
+  // One ridden through: over the trail, square to it, on a straight bit with nothing in the tread.
+  over(w, L) {
+    for (const m of spots(w.m, w.reach ?? 80)) {
+      if (!straight(L, m - 7, m + 7, 1) || !free(...L.at(m))) continue;
+      const { t, m: _, w: __, reach, ...rest } = w, [x, z] = L.at(m).map(r1), s = { k: w.k, n: w.n, x, z, a: +L.hd(m).toFixed(3), r: 8, on: 1, w: +(2 * L.p.half + (w.wide ?? 1.6)).toFixed(1), ...rest };
+      delete s.wide; out.sights.push(s); world.addFills({ sights: [s] }); keep.push([x, z, 16]);
+      return `${m} m along at ${x}, ${z}`;
+    }
+  },
   // A sight on level ground beside the trail (`hold`: a small level stand is cut for it), `room` metres clear round it, facing the trail.
   sight(w, L) {
     const room = w.room ?? 1.6, ring = [0, 1, 2, 3, 4, 5, 6, 7].map(i => [room * Math.sin(i * 0.785), room * Math.cos(i * 0.785)]);
@@ -154,7 +163,7 @@ const kinds = {
 };
 let missed = 0;
 const only = more ? null : process.argv[2];                            // a trail's name: just its wishes
-for (const w of more ? MORE : WISHES) {
+for (const w of more ? MORE[process.argv[3]] : WISHES) {
   if (only && w.t !== only) continue;
   whys = {};
   const L = line(w.t), got = kinds[w.w](w, L);

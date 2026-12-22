@@ -55,7 +55,7 @@ export const WISHES = [
 // already laid with `MAP=fourwinds node tools/fillspots.mjs --more` (take the west's own lines out of fills.js first), so nothing before it moves. Five things big enough to spot from
 // the hilltops (`far` in sightMesh.js), what the four winding trails carry, and the long gaps. Still quiet: the Coastal Trail along the
 // bluffs and the top of Fog Ridge Fire Road.
-export const MORE = [
+export const MORE = { west: [
   // To spot from Bald Knob and Fog Ridge, and ride to
   { t: 'Saltgrass', m: 150, w: 'sight', k: 'mill', bare: 1, tall: 1, reach: 130, room: 4, size: 1.4, r: 18, n: 'The Headlands Mill', say: 'It ground barley for the whole coast until 1931. The sails are patched every spring by people who no longer remember why, and would not dream of stopping.' },
   { t: 'Olive Road', m: 130, w: 'sight', k: 'balloon', bare: 1, tall: 1, reach: 260, room: 3, r: 14, size: 1.5, n: 'The Marmalade', say: 'A hot air balloon on three ropes. The pilot has gone for sandwiches. The pilot went for sandwiches in August.' },
@@ -105,4 +105,59 @@ export const MORE = [
   { t: 'Knob Trail', m: 310, w: 'sight', k: 'bottletree', room: 1.2, n: 'The Other Bottle Tree', say: 'Tuned, they say, to go with the one in the big wood. On a windy night you can nearly hear them agree.' },
   { t: 'Alpine Road', m: 2560, w: 'bars' },
   { t: 'Alpine Road', m: 2850, w: 'sight', k: 'shelter', room: 1.8, n: 'The Last Bus', say: 'A bus shelter with a timetable for a route that was cancelled before the road was finished. People still wait. It is a good place to.' },
-];
+], south: [
+  // The Slickrock (Finn, 2026-12-22: "Slickrock sections in 4 winds feel a bit empty"). To spot across the slabs, and ride to
+  { t: 'Desert Varnish', m: 190, w: 'sight', k: 'balanced', bare: 1, tall: 1, reach: 130, room: 4, size: 1.5, r: 16, n: 'The Undecided Rock', say: 'Three hundred tons on a stalk of stone. It has leaned both ways in living memory and will not be drawn on which it prefers.' },
+  { t: 'Lizard Line', m: 220, w: 'sight', k: 'dino', bare: 1, tall: 1, reach: 150, room: 3.4, size: 1.3, r: 15, n: 'Brenda', say: 'A concrete brontosaurus, built to sell petrol on a road that was never finished. The pink was meant to be temporary.' },
+  { t: 'Moonwalk', m: 270, w: 'sight', k: 'saucer', bare: 1, tall: 1, reach: 180, room: 4, size: 1.25, r: 15, n: 'The Weather Balloon', say: 'The official word is weather balloon. Most weather balloons do without a ladder.' },
+  { t: 'Sidewinder', m: 300, w: 'sight', k: 'drivein', bare: 1, tall: 1, reach: 200, room: 4, size: 1.2, r: 15, n: 'The Red Rock Drive-In', say: 'One screen, no cars. Tonight and every night: the sunset, in colour, two showings if you climb the mesa after the first.' },
+  // Lizard Line
+  { t: 'Lizard Line', m: 70, w: 'waves', n: 4 },
+  { t: 'Lizard Line', m: 140, w: 'berm' },
+  { t: 'Lizard Line', m: 330, w: 'rolls', n: 4 },
+  { t: 'Lizard Line', m: 375, w: 'sight', k: 'tinaja', room: 1.6, n: 'The Lizard\'s Bath', say: 'A pothole of old rain. The lizard on the rim was here first and does several press-ups to make the point.' },
+  // Desert Varnish
+  { t: 'Desert Varnish', m: 60, w: 'bars', n: 2, reach: 170 },
+  { t: 'Desert Varnish', m: 120, w: 'berm' },
+  { t: 'Desert Varnish', m: 320, w: 'over', k: 'arch', n: 'The Letterbox', say: 'A low arch over the trail, just wide enough for handlebars and good news.' },
+  // Moonwalk
+  { t: 'Moonwalk', m: 60, w: 'waves', n: 5 },
+  { t: 'Desert Varnish', m: 260, w: 'sight', k: 'tracks', room: 1.6, n: 'The Morning Commute', say: 'Something with three toes walked across here when it was mud, in no hurry, and about a hundred and ninety million years later it still looks sure of the way.' },
+  { t: 'Moonwalk', m: 200, w: 'berm' },
+  { t: 'Moonwalk', m: 420, w: 'waves', n: 2, reach: 110 },
+  { t: 'Moonwalk', m: 490, w: 'sight', k: 'hoodoo', room: 2.4, n: 'The Committee', say: 'A ring of stone figures with flat hats, leaning in. Whatever they are deciding, they have not decided it yet.' },
+  // Sidewinder
+  { t: 'Sidewinder', m: 55, w: 'bars', n: 2, reach: 120 },
+  { t: 'Sidewinder', m: 130, w: 'sight', k: 'tinaja', room: 1.6, n: 'Cloud Storage', say: 'A round pool in the bare slab. On a good day it has more sky in it than the sky does.' },
+  { t: 'Sidewinder', m: 190, w: 'berm' },
+  { t: 'Sidewinder', m: 370, w: 'waves', n: 2, reach: 130 },
+  { t: 'Sidewinder', m: 430, w: 'berm' },
+  { t: 'Sidewinder', m: 480, w: 'over', k: 'arch', big: 1.3, n: 'The Yawn', say: 'It opened a little wider every winter for a million winters, and it is still not finished.' },
+  // Fossil Alley
+  { t: 'Fossil Alley', m: 160, w: 'over', k: 'ribs', wide: 2.4, n: 'The Late Gerald', say: 'Ribs taller than a house door, standing where he lay down. The trail goes straight through. He would probably have liked the company.' },
+  { t: 'Fossil Alley', m: 60, w: 'bars', n: 2, reach: 90 },
+  { t: 'Fossil Alley', m: 230, w: 'berm' },
+  { t: 'Fossil Alley', m: 280, w: 'sight', k: 'tracks', room: 1.6, n: 'The Turnaround', say: 'Big tracks going out along the slab, and the same big tracks coming back. It forgot something.' },
+  // The long gaps on the older trails
+  { t: 'Juniper Flow', m: 770, w: 'sight', k: 'signpost', room: 1.1, n: 'Three Ways to Nowhere', say: 'Three boards, three names, one of them spelled four different ways by four different people with four different knives.' },
+  { t: 'Juniper Flow', m: 940, w: 'waves', n: 3 },
+  { t: 'Juniper Flow', m: 1000, w: 'sight', k: 'windpump', bare: 1, room: 1.6, tall: 1, n: 'The Dry Pump', say: 'It turns, it creaks, it brings up nothing at all. The man who dug the well moved to the coast and became a fisherman.' },
+  { t: 'Juniper Flow', m: 1290, w: 'sight', k: 'piano', room: 1.1, n: 'The Desert Upright', say: 'Every string is a semitone sharp with the heat. It suits a slow tune.' },
+  { t: 'Whaleback', m: 200, w: 'sight', k: 'cairn', room: 1.2, n: 'The Wrong Way Cairn', say: 'It marks a turning that everybody agrees was a mistake. Everybody also agrees the view was good.' },
+  { t: 'Whaleback', m: 450, w: 'sight', k: 'bigchair', room: 1.7, view: 1, n: 'The Lifeguard\'s Mistake', say: 'A chair three metres tall, looking out over a sea that left in the Jurassic. Still on duty.' },
+  { t: 'Canyon Road', m: 310, w: 'sight', k: 'wagon', room: 1.8, n: 'The Late Freight', say: 'A freight wagon with one wheel off, due in Hollis in 1889. The driver walked on to get help and opened a bakery.' },
+  { t: 'Canyon Road', m: 530, w: 'sight', k: 'stand', c: 4, gives: 'melon', room: 1.6, n: 'Melon Honesty', say: 'Cold slices under a wet cloth and a box for coins with a pebble in it, so it always sounds like somebody paid.' },
+  { t: 'Canyon Road', m: 720, w: 'sight', k: 'phonebox', room: 1, n: 'The Collect Call', say: 'It rings now and then. It is always for whoever picks it up.' },
+  { t: 'Mesa Road', m: 110, w: 'sight', k: 'skull', room: 1, n: 'The Doorman', say: 'A steer\'s skull on a post at the edge of town. It has seen everybody go out and is keeping count of who comes back.' },
+  { t: 'Mesa Road', m: 540, w: 'sight', k: 'van', room: 2.2, n: 'The Permanent Camper', say: 'Came for a weekend. The awning has been up so long that something has nested in it, twice.' },
+  { t: 'Mesa Road', m: 800, w: 'bars', n: 2 },
+  { t: 'Mesa Road', m: 940, w: 'sight', k: 'library', room: 1, n: 'The Dry Read', say: 'A book box. Three westerns, a bird guide and a manual for a boat.' },
+  { t: 'Arroyo', m: 250, w: 'sight', k: 'bottletree', room: 1.2, n: 'The Cottonwood Choir', say: 'Bottles on a dead cottonwood. They only know one note but they know it very well.' },
+  { t: 'Slickrock Loop', m: 340, w: 'sight', k: 'spyglass', room: 1.1, a: 2.2, n: 'The Lizard Glass', say: 'A brass telescope looking over the slabs. Somebody has worn the brass bright pointing it at something large and pink.' },
+  { t: 'Slickrock Loop', m: 730, w: 'drop' },
+  { t: 'The Halfpipe', m: 90, w: 'sight', k: 'fixit', fix: 1, room: 1.1, n: 'The Pit Lane', say: 'A stand, a pump and a tyre lever on a cable, at the mouth of the pipe. Convenient, and a little pointed.' },
+  { t: 'Red Ledge', m: 1070, w: 'sight', k: 'bench', room: 1.2, view: 1, n: 'Ledge Seats', say: 'A plank on two rocks at the lip of everything. Unreserved.' },
+  { t: 'Hoodoo Alley', m: 730, w: 'sight', k: 'boules', room: 2.6, n: 'The Alley Court', say: 'Boules on red gravel, a chalk score on the rock behind. It is 11 to 12 and has been since spring.' },
+  { t: 'Gooseneck', m: 780, w: 'rolls', n: 5 },
+  { t: 'Sunset Rim', m: 65, w: 'waves', n: 4 },
+] };
