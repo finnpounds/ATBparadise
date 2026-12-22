@@ -71,7 +71,7 @@ import { BRIDGE, FIRST_DAY } from './firstday.js';
 import { createRepairMesh, createGhostTrain } from './repairMesh.js';
 import { createCutscene } from './cutscene.js';
 import { createCrossingMesh } from './crossingMesh.js';
-import { DRAWS, layDraws, stepDraws, ask as askDraws } from './drawbridges.js';
+import { DRAWS, layDraws, stepDraws, stageDraw, ask as askDraws } from './drawbridges.js';
 import { createDrawbridgeMesh } from './drawbridgeMesh.js';
 import { BOOK } from './buildbook.js';
 import { DISCS, SLINGS, freshGear, slingNote } from './gear.js';
@@ -3129,7 +3129,7 @@ const afterScene = f => { if (sceneHolds()) toldAfter.push(f); else f(); };
 function sceneOver() { for (const f of toldAfter.splice(0)) f(); if (!speaking) nextLine(); }
 let sceneRode = false, sceneHid = [], swallow = null;
 const cutscene = createCutscene({ scene, camera, from: {
-  sound, show: repairMesh.show, keeper: () => buildKeeper(APRONS[0], false), here: () => here(), done: () => state.work?.done.length ?? 1, place: id => world.REPAIRS?.[id] ?? null,
+  sound, show: repairMesh.show, keeper: () => buildKeeper(APRONS[0], false), here: () => here(), done: () => state.work?.done.length ?? 1,
   you(q) {                                             // you on your bike, for the camera only: null puts it back where it is
     if (!q) { if (sceneRode) poseBike(bikeMesh, bike, false, 0.02); sceneRode = false; return; }
     sceneRode = true;
@@ -3137,6 +3137,7 @@ const cutscene = createCutscene({ scene, camera, from: {
   },
   train(d) { if (!coach) return; coach.visible = d !== null; if (d !== null) coach.position.set(Math.cos(STATION.facing) * d, 0, -Math.sin(STATION.facing) * d); },
   ghost: t => ghostTrain.frame(t),
+  draw: stageDraw,
   // The game's own figures of the people in it are put away meanwhile, or there would be two of them.
   hide(names) {
     for (const o of sceneHid) o.visible = true;

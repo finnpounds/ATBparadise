@@ -12,6 +12,7 @@ import { pieceAt } from './fishing.js';
 // between two towers; 'swing' turns on a pier in the middle; 'bascule' is two leaves tipping up; 'dutch' one leaf under balance beams.
 // up: how far open one stuck open has stuck, 1 all the way (left out) or part of it, which stops the boats as well. A map's own may be a new bridge: its
 // ends a and b, w, and to: where its ends join the trails, with those bits' k and half (world.js, layCrossings). crank: where it is worked by hand.
+// home: which end of the lane its boats start from, -1 or 1 (left out: the longer one).
 // id, story: a bridge that works in Explore, and in a story is stuck that way until the story says it is mended (`ask`).
 // Saves count the stuck ones by their place in this list: add new ones at its end.
 export const DRAWBRIDGES = {
@@ -70,7 +71,7 @@ export function layDraws() {
     D.br.water = D.piece?.i ?? -1;
     D.at = s => [cx + nx * s, cz + nz * s];
     // Its boats, astern of each other at whichever end is longer; dir: which way they go through next.
-    const end = D.reach[1] >= -D.reach[0] ? 1 : -1, gap = V.len * (1 + APART);
+    const end = D.home ?? (D.reach[1] >= -D.reach[0] ? 1 : -1), gap = V.len * (1 + APART);
     D.dir = -end;
     D.fleet = Array.from({ length: D.boats ?? 1 }, (_, i) => ({ s: (end > 0 ? D.reach[1] : D.reach[0]) - end * i * gap, heading: Math.atan2(nx * -end, nz * -end), v: 0 }));
     D.gap = gap;
@@ -129,6 +130,15 @@ export function freeDraw(i, now = false) {
   if (now && was === 'open' && D.up < 1) { D.phase = 'opening'; D.t = 0; for (const b of D.fleet) b.going = true; }   // the rest of the way up, for the boat it kept in
   else if (now && was === 'open') { D.phase = 'closing'; D.t = 0; }
   else { D.phase = 'rest'; D.t = now ? 0 : 40; D.rise = D.gate = 0; }
+  tell(D);
+}
+
+// For a cutscene: one that works, `up` open (0 to 1) and opening, its first boat s metres past it (short of it under 0) and under way. It goes on from there.
+export function stageDraw(id, up, s) {
+  const D = DRAWS.find(d => d.id === id);
+  if (!D || D.stuck) return;
+  Object.assign(D, { phase: up < 1 ? 'opening' : 'open', t: 0, rise: up, gate: 1 });
+  Object.assign(D.fleet[0], { s: s * D.dir, going: true, v: s < -HOLD + 1 ? 0 : VESSELS[D.boat].speed, heading: Math.atan2(Math.cos(D.br.heading) * D.dir, -Math.sin(D.br.heading) * D.dir) });
   tell(D);
 }
 

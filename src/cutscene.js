@@ -59,13 +59,11 @@ const PROPS = {
     who.me.add(bakeFlat(g));
     return { g: null, sweep(s) { g.position.set(0.02 + s * 0.24, 0, 0.42); g.rotation.set(-0.16, 0, s * 0.2); } };
   },
-  // A bench with two drawers, a board behind it; the right-hand one opens and what is in it can be held up to read.
+  // The drawer under your workbench (main.js buildShed, whose top is 0.87 to 0.93 m up): it opens, and what is in it can be held up to read.
   drawer(lines) {
     const g = new THREE.Group(), b = new THREE.Group(), d = new THREE.Group(), WOOD = 0x9b7448, DARK = 0x6b4f33;
-    box(b, 2.6, 0.07, 0.62, WOOD, 0, 0.92, -0.22); for (const x of [-1.2, 0.62]) box(b, 0.08, 0.9, 0.55, DARK, x, 0.45, -0.22); box(b, 2.5, 1.5, 0.04, 0xb58d5a, 0, 1.7, -0.56);
-    box(b, 1.75, 0.22, 0.03, WOOD, -0.95, 0.77, 0.06); box(b, 0.6, 0.22, 0.03, WOOD, 0.62, 0.77, 0.06); box(b, 1.4, 0.9, 0.03, DARK, 0, 0.36, -0.45);
-    box(b, 0.3, 0.14, 0.2, 0xd23b2a, -0.7, 1.02, -0.25); box(b, 0.1, 0.12, 0.1, 0xf0e6cc, 0.75, 1.02, -0.2);
-    for (let k = 0; k < 8; k++) box(b, 0.03, 0.2 + (k % 3) * 0.07, 0.02, [0xd23b2a, 0x9ca3af, 0x2f5d8a, 0xe8b53a][k % 4], -0.95 + k * 0.27, 1.55, -0.52);
+    for (const x of [-0.22, 0.36]) box(b, 0.04, 0.24, 0.5, DARK, x, 0.75, -0.21);
+    box(b, 0.62, 0.02, 0.5, DARK, 0.07, 0.64, -0.21); box(b, 0.62, 0.24, 0.02, DARK, 0.07, 0.75, -0.45);
     box(d, 0.48, 0.02, 0.44, DARK, 0, -0.09, -0.2); for (const s of [-1, 1]) box(d, 0.02, 0.16, 0.44, WOOD, s * 0.24, -0.02, -0.2); box(d, 0.5, 0.21, 0.03, 0xa67d4e, 0, 0, 0.03); box(d, 0.12, 0.025, 0.04, 0xc9a24a, 0, 0.02, 0.06);
     box(d, 0.05, 0.02, 0.2, 0x9ca3af, -0.16, -0.07, -0.18, 0, 0.4); box(d, 0.09, 0.03, 0.09, 0x2f8a4f, 0.17, -0.065, -0.3);
     const p = paper(lines);
@@ -73,14 +71,14 @@ const PROPS = {
     d.add(p); g.add(b, d);
     const lie = () => { p.position.set(0.02, -0.066, -0.17); p.rotation.set(-Math.PI / 2, 0, 0.12); };
     lie();
-    const put = k => { d.position.set(0.07, 0.77, 0.03 + 0.34 * k); };
+    const put = k => { d.position.set(0.07, 0.758, 0.03 + 0.34 * k); };
     put(0);
     return { g, at(x, y, z, yaw) { g.position.set(x, y, z); g.rotation.y = yaw; }, pull: put, lift(k) { lie(); p.position.lerp(new THREE.Vector3(-0.07, 0.33, 0.02), k); p.rotation.x = -Math.PI / 2 * (1 - k) - 0.28 * k; p.rotation.z = 0.12 - 0.09 * k; } };
   },
 };
 
-// from: what the game lends (main.js): keeper() a figure of Hal, you(pose | null), train(metres | null), ghost(t | null), show (repairMesh.js),
-// here(), place(id), hide(names) people of the game drawn twice otherwise, sound, sun(hour | null), set(on) the screen, view(x, y, z, dt) sky, land and light, busy().
+// from: what the game lends (main.js): keeper() a figure of Hal, you(pose | null), train(metres | null), ghost(t | null), draw(id, up, s) (stageDraw, drawbridges.js), show (repairMesh.js),
+// here(), hide(names) people of the game drawn twice otherwise, sound, sun(hour | null), set(on) the screen, view(x, y, z, dt) sky, land and light, busy().
 export function createCutscene({ scene, camera, from }) {
   const el = document.getElementById('scene'), dark = el.querySelector('.dark'), titleEl = el.querySelector('.title'), sayEl = el.querySelector('.say');
   let now = null, waiting = null, actors = [], groups = [];
@@ -88,9 +86,9 @@ export function createCutscene({ scene, camera, from }) {
 
   function stage() {
     return {
-      show: from.show, here: from.here(), done: from.done(), place: from.place,
+      show: from.show, here: from.here(), done: from.done(),
       sound: (name, ...args) => from.sound[name]?.(...args),
-      you: from.you, train: from.train, ghost: from.ghost,
+      you: from.you, train: from.train, ghost: from.ghost, draw: from.draw,
       // Someone: 'Hal', or a name and their colours; size under 1 for a child. along() walks or runs them, stand() has them stay, watching q.
       person(name, colours, size = 1) {
         const me = name === 'Hal' ? from.keeper() : person(colours), g = new THREE.Group(), p = { me, name, hands: null, look: true };
