@@ -1969,7 +1969,8 @@ console.log('\nHandling:');
       && Object.values(CA.CHAIRS).every(c => c.seat > 0 && c.seat < 0.5), 'sitting: chairs, cooking and brewing on the stove should work');
   }
   // Progressive steering: a gentle weave (a third of the stick) is bars first. The turn starts at once while
-  // the lean comes in more slowly than it does for full steer.
+  // the lean takes over half a second to come in, at less than half the speed it does for full steer (which goes on leaning as the
+  // rider commits to the corner, so the two are compared by how fast, not by how long).
   {
     const lag = steer => { const [b, w] = at('dirt', 25); let lean = -1, t = 0;
       run(b, { pedal: 1, brake: 0, steer }, 1.5, w); const goal = Math.abs(b.lean);
@@ -1980,7 +1981,7 @@ console.log('\nHandling:');
     const [w0, ww] = at('dirt', 25); stepBike(w0, { pedal: 1, brake: 0, steer: 0.3 }, DT, ww); stepBike(w0, { pedal: 1, brake: 0, steer: 0.3 }, DT, ww);
     const early = Math.abs(w0.heading) / (2 * DT), leanEarly = Math.abs(w0.lean);
     console.log(`  a gentle weave (30% steer) at 25 km/h: ${(g1 * 57.3).toFixed(0)}° of lean, 90% of it in ${l1.toFixed(2)} s (full steer ${(g2 * 57.3).toFixed(0)}° in ${l2.toFixed(2)} s); the bars turn it ${(early * 57.3).toFixed(0)}°/s in the first 2 frames with ${(leanEarly * 57.3).toFixed(1)}° of lean`);
-    expect(l1 > l2 && early > 0.05, 'small steering should start with the bars and lean in gently');
+    expect(l1 > 0.5 && g1 / l1 < g2 / l2 / 2 && early > 0.05, 'small steering should start with the bars and lean in gently');
   }
   // Hops: from a standstill the bike goes up and comes down level; at speed on flat it lands near level.
   {
