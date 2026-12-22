@@ -619,6 +619,12 @@ uniform float ripple, fill, rain, time, heapAmt, deckAmt, crowns;
 uniform vec2 drift;
 varying float vRim, vWood;
 varying vec3 vW;
+#ifdef REFLECT
+uniform sampler2D reflTex;
+uniform mat4 reflMat;
+uniform float reflOn;
+uniform vec3 reflAt;
+#endif
 // One drop at a time in each square, its ring spreading and dying away: the slope of the water there.
 vec2 rings( vec2 p, float t ) {
 	vec2 cell = floor( p );
@@ -647,10 +653,19 @@ void main() {
 	sky = mix( sky, mix( deckDark, deckPale, smoothstep( 0.25, 0.75, lump ) ), deckAmt );
 	float g = max( dot( r, glintDir ), 0.0 );
 	sky += glintCol * wlShade() * ( 6.0 * pow( g, 600.0 ) + 0.35 * pow( g, 60.0 ) );
+	vec3 open = sky;
 	// Crowns overhead, 6 m up: they slide over the water as you pass, low down more of them than straight up.
 	vec2 crown = vW.xz + up * 6.0;
 	float leaf = 0.6 * wlNoise( crown * 0.45 ) + 0.4 * wlNoise( crown * 1.7 );
 	sky = mix( sky, leafCol, vWood * crowns * smoothstep( 0.62, 0.42, leaf - 0.45 * ( 1.0 - r.y ) ) );
+	#ifdef REFLECT
+	if ( reflOn > 0.0 && distance( vW.xz, reflAt.xy ) < reflAt.z ) {   // the nearest one shows what really stands round it (looks.js)
+		vec3 rm = reflect( v, normalize( vec3( - slope.x * 0.3, 1.0, - slope.y * 0.3 ) ) );
+		vec4 rp = reflMat * vec4( vW + vec3( rm.x, max( rm.y, 0.0 ), rm.z ) * 10.0, 1.0 );
+		vec4 m = texture2D( reflTex, rp.xy / rp.w );
+		sky = mix( sky, open * ( 1.0 - m.a ) + m.rgb, reflOn );
+	}
+	#endif
 	float shine = clamp( 0.34 + 0.8 * pow( 1.0 - max( dot( - v, n ), 0.0 ), 4.0 ), 0.0, 1.0 );
 	gl_FragColor = vec4( sky, 1.0 );
 	#include <tonemapping_fragment>

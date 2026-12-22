@@ -32,7 +32,7 @@ export function rockShape() {
 // What makes it beautiful is the shore's outline, its colours, the sky and the ripples, so those are kept whole, and the
 // mirror saves on what ripples hide: near ground in 2 m squares instead of 1 m, tree trunks without their end caps (`plainer`).
 export const MIRROR = 3;
-const NEAR = 160, REACH = 220, WOODS = 340, SCALE = 1 / 3, MARGIN = 1.1, CLEAR = new THREE.Color();
+const NEAR = 160, REACH = 220, WOODS = 340, SCALE = 1 / 3, MARGIN = 1.1, CLEAR = new THREE.Color(), POOL = 22, POOL_REACH = 120;
 export function reflections(renderer, scene, camera, sheets, waterMat, on, farLand, lights) {
   const gl = renderer.extensions, fine = gl.has('EXT_color_buffer_float') || gl.has('EXT_color_buffer_half_float');   // 8 bits band in the dark woods
   const size = new THREE.Vector2(), target = new THREE.WebGLRenderTarget(1, 1, { samples: 4, type: fine ? THREE.HalfFloatType : THREE.UnsignedByteType });
@@ -57,11 +57,14 @@ export function reflections(renderer, scene, camera, sheets, waterMat, on, farLa
   const U = Object.assign(waterMat.uniforms, { reflTex: { value: target.texture }, reflMat: { value: tm }, reflOn: { value: 0 } });
   waterMat.defines = { ...waterMat.defines, REFLECT: '' };
   waterMat.needsUpdate = true;
-  mirror.layers.set(MIRROR);
+  // Puddles: a small picture of its own for the nearest one (main.js hands them over with `puddles`), or none while a pond has one.
+  const poolTarget = new THREE.WebGLRenderTarget(640, 320, { samples: 4, type: target.texture.type }), poolMat = new THREE.Matrix4(), ball = new THREE.Sphere();
+  const PU = { reflTex: { value: poolTarget.texture }, reflMat: { value: poolMat }, reflOn: { value: 0 }, reflAt: { value: new THREE.Vector3() } };
+  let pools = null, shown = null, poolK = 0, poolAt = 0;
   const render = renderer.render.bind(renderer);
   let last = null;
   renderer.render = (s, cam) => {
-    U.reflOn.value = 0;
+    U.reflOn.value = PU.reflOn.value = 0;
     if (s !== scene || !on()) { if (s === scene) last = null; return render(s, cam); }
     cam.updateMatrixWorld();
     const { x, y, z } = cam.position;
@@ -81,21 +84,59 @@ export function reflections(renderer, scene, camera, sheets, waterMat, on, farLa
     }
     U.reflOn.value = best ? Math.min(1, (NEAR - near) / 40) : 0;
     last = best;
-    if (!best) return render(s, cam);
-    renderer.getDrawingBufferSize(size).multiplyScalar(SCALE).floor();
-    if (target.width !== size.x || target.height !== size.y) target.setSize(size.x, size.y);
-    const y0 = best.sh.position.y;
+    if (best) {
+      renderer.getDrawingBufferSize(size).multiplyScalar(SCALE).floor();
+      if (target.width !== size.x || target.height !== size.y) target.setSize(size.x, size.y);
+    }
+    const pool = pools && nearestPool(cam, !!best);
+    if (!best && !pool) return render(s, cam);
+    // Everything is placed here, once, for both pictures: the first is handed only some of it, and what it leaves out (you, the
+    // riders, whatever has just been put up) would else be drawn where it last was.
+    s.updateMatrixWorld(); s.matrixWorldAutoUpdate = false;
+    if (best) picture(s, cam, target, tm, best.sh.position.y, null);
+    if (pool) picture(s, cam, poolTarget, poolMat, pool.y, pool);
+    render(s, cam);
+    s.matrixWorldAutoUpdate = true;
+  };
+  return { puddles: p => { pools = p; Object.assign(p.uniforms, PU); p.material.defines = { ...p.material.defines, REFLECT: '' }; p.material.needsUpdate = true; } };
+
+  // The nearest puddle in view, and how much of its picture shows: it comes in as you near it and is let go before another takes over.
+  function nearestPool(cam, pond) {
+    const now = performance.now(), dt = Math.min(0.1, (now - poolAt) / 1000); poolAt = now;
+    let next = null, d0 = POOL;
+    if (!pond && pools.on()) for (const p of pools.list) {
+      const dx = p.x - cam.position.x, dz = p.z - cam.position.z;
+      if (Math.abs(dx) > POOL + 4 || Math.abs(dz) > POOL + 4) continue;
+      const d = Math.max(0, Math.hypot(dx, dz) - p.a) * (p === shown ? 0.7 : 1);
+      if (d >= d0 || cam.position.y < p.y + 0.05) continue;
+      ball.center.set(p.x, p.y, p.z); ball.radius = Math.max(p.a, p.b);
+      if (frustum.intersectsSphere(ball)) { d0 = d; next = p; }
+    }
+    if (next !== shown && poolK <= 0) shown = next;
+    poolK = Math.max(0, Math.min(1, poolK + (shown && next === shown ? dt : -dt) * 4));
+    PU.reflOn.value = 0;
+    if (!shown || !frustum.intersectsSphere(ball.set(at.set(shown.x, shown.y, shown.z), Math.max(shown.a, shown.b)))) { if (next !== shown) poolK = 0; return null; }
+    const d = Math.max(0, Math.hypot(shown.x - cam.position.x, shown.z - cam.position.z) - shown.a);
+    PU.reflOn.value = poolK * Math.min(1, (POOL - d) / 6);
+    PU.reflAt.value.set(shown.x, shown.z, Math.max(shown.a, shown.b) + 0.3);
+    return PU.reflOn.value > 0 ? shown : null;
+  }
+
+  // The land drawn from under the water at height y0. For a puddle, only the piece of the view it takes up, near things only, and you as well.
+  function picture(s, cam, target, tm, y0, pool) {
+    const { x, y, z } = cam.position;
     at.set(x, y0, z);
     cam.getWorldDirection(look); look.add(cam.position);
     mirror.position.set(x, 2 * y0 - y, z);   // the camera and what it looks at, mirrored in the water
     mirror.up.set(0, 1, 0).applyQuaternion(cam.quaternion).reflect(normal);
     mirror.lookAt(look.x, 2 * y0 - look.y, look.z);
-    const F = LIGHT.wlFar.value, near0 = F.z, open = F.x > 0.5, reach = Math.min(open ? WOODS : REACH, cam.far, near0);   // open: the far land shows
+    const F = LIGHT.wlFar.value, near0 = F.z, open = F.x > 0.5 && !pool, reach = Math.min(pool ? POOL_REACH : open ? WOODS : REACH, cam.far, near0);   // open: the far land shows
     mirror.near = cam.near; mirror.far = open ? cam.far : reach; mirror.projectionMatrix.copy(cam.projectionMatrix);
     const e = mirror.projectionMatrix.elements;
     e[0] /= MARGIN; e[5] /= MARGIN;           // a little wider than the view: ripples look past its edges
     e[10] = -(mirror.far + mirror.near) / (mirror.far - mirror.near); e[14] = -2 * mirror.far * mirror.near / (mirror.far - mirror.near);
     mirror.updateMatrixWorld(); mirror.matrixWorldInverse.copy(mirror.matrixWorld).invert();
+    if (pool) crop(pool, e);
     // From a place in the world to where it is in the picture, 0 to 1.
     tm.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(mirror.projectionMatrix).multiply(mirror.matrixWorldInverse);
     // Cut off everything under the water with an oblique near plane (as three's Reflector does).
@@ -111,13 +152,14 @@ export function reflections(renderer, scene, camera, sheets, waterMat, on, farLa
     F.z = reach; if (!open) LIGHT.wlMirror.value = reach;
     // The mirror is handed only what it shows (and what holds a light), not the whole scene to look through. The slanted near
     // plane pushes the far one out, so the near land past the reach is left out here too.
-    // Everything is placed here, once, for both pictures: the first is handed only some of it, and what it leaves out (you, the
-    // riders, whatever has just been put up) would else be drawn where it last was.
-    s.updateMatrixWorld(); s.matrixWorldAutoUpdate = false;
+    const mine = pool ? pools.bodies() : [];
+    if (pool) mirror.layers.enable(0); else mirror.layers.set(MIRROR);
     const far = farLand()?.mesh, all = s.children, lit = new Set(lights.map(l => { while (l.parent && l.parent !== s) l = l.parent; return l; }));
     const cast = all.filter(o => {
       if (lit.has(o)) return true;
-      if (!o.visible || !o.layers.test(mirror.layers)) return false;
+      if (!o.visible) return false;
+      if (mine.includes(o)) return true;
+      if (!o.layers.isEnabled(MIRROR) || (pool && o === far)) return false;
       if (!o.geometry || o === far) return true;
       if (o.boundingSphere === null) o.computeBoundingSphere(); else if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
       const b = o.boundingSphere ?? o.geometry.boundingSphere;
@@ -132,9 +174,23 @@ export function reflections(renderer, scene, camera, sheets, waterMat, on, farLa
     F.z = near0; LIGHT.wlMirror.value = 0;
     s.background = bg; renderer.setClearColor(CLEAR, alpha);
     renderer.shadowMap.autoUpdate = auto;
-    render(s, cam);
-    s.matrixWorldAutoUpdate = true;
-  };
+  }
+
+  // Narrows the mirror's view to where the puddle lies on the screen, a little wider for the ripples.
+  function crop(p, e) {
+    let x0 = 1, x1 = -1, y0 = 1, y1 = -1;
+    const sn = Math.sin(p.heading), cs = Math.cos(p.heading);
+    for (let i = 0; i < 12; i++) {
+      const u = Math.cos(i * Math.PI / 6) * p.a * 1.1, v = Math.sin(i * Math.PI / 6) * p.b * 1.1;
+      q.set(p.x + sn * u + cs * v, p.y, p.z + cs * u - sn * v, 1).applyMatrix4(mirror.matrixWorldInverse);
+      const w = Math.max(0.3, -q.z), px = q.x * e[0] / w, py = q.y * e[5] / w;   // right under the camera: as if a little ahead of it
+      x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py);
+    }
+    x0 = Math.max(-1, x0 - 0.08); x1 = Math.min(1, x1 + 0.08); y0 = Math.max(-1, y0 - 0.08); y1 = Math.min(1, y1 + 0.08);
+    if (x1 - x0 < 0.02 || y1 - y0 < 0.02) return;
+    const kx = 2 / (x1 - x0), ky = 2 / (y1 - y0);
+    e[0] *= kx; e[5] *= ky; e[8] = kx * (x0 + x1) / 2; e[9] = ky * (y0 + y1) / 2;
+  }
 }
 
 // A shape's plainer stand-in for the mirror: the same corners (shared, so no more memory for them), fewer triangles.
