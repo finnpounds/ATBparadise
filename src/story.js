@@ -208,7 +208,7 @@ const ISLAND_SIDE = !isle ? [] : [
   pump && mo && { id: 'pump', who: 'Mo', after: 'summits', goal: 'Ride a lap of the pump track', where: () => ({ x: pump.pts[0], z: pump.pts[1] }), count: act('sprint:Pump track lap'), pay: 3,
     say: (pad, touch) => `There's a pump track up on the Green, behind the shops. Don't pedal it: press ${B(pad, touch, 'Pump', 'Square', 'Shift')} into each dip and let go over each crest, and the bike goes faster on its own. One lap, through the gate and round to it again.` },
   PLATES.length && mo && { id: 'plate', who: 'Mo', after: 'summits', goal: 'Find a race plate', count: more('plates', 1, PLATES.length), pay: 2,
-    say: `The old Starling Fat Tire Classic ran round here. They nailed the race plates to trees by the trails and never took them down. Ride slow through the woods and look. Find one.` },
+    say: `The old Little Ringham Fat Tire Classic ran round here. They nailed the race plates to trees by the trails and never took them down. Ride slow through the woods and look. Find one.` },
   // Fishing was two steps of the story at first (Finn, 2026-12-21: it "should not be main story quest related ... at least on the
   // Starling Island"); nothing else waits for it.
   anglers().length && { id: 'fish', who: 'Hal', after: hut ? 'hut' : 'stashes', goal: `Land a fish: ${walt().name} knows where`, where: walt, count: act('fishing'), pay: 3,

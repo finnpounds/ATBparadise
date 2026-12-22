@@ -1,4 +1,4 @@
-// Builds src/tutorial.js: Starling Island, the small island a new rider starts on (Finn, 2026-12-22: "go for a redraw. more fun town and
+// Builds src/tutorial.js: Little Ringham (it was Starling Island), the small island a new rider starts on (Finn, 2026-12-22: "go for a redraw. more fun town and
 // starting zone"; it "should be absolutely optimized for the early game and teaching all the mechanics"; "a nice, chill, rolling situation").
 // Run from the game folder:  node tools/build_tutorial.mjs        (about 3 s; add `stat` for each trail's length and grade)
 //
@@ -10,6 +10,9 @@
 import { writeFileSync } from 'fs';
 import { bikePark } from './bikepark.mjs';
 
+// Finn, 2026-12-22: "Little Ringham is awesome", and of the shops: "have lots of depots, that's a bit of an inside joke". The island's name
+// is here and in src/maps.js, nowhere else.
+const NAME = 'Little Ringham', HARDWARE = 'Loose Screw Depot';
 const HALF = 500, CELL = 4, N = 2 * HALF / CELL + 1, D = 180 / Math.PI;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
 const ease = t => { t = clamp(t); return t * t * (3 - 2 * t); }, between = (a, b, v) => ease((v - a) / (b - a));
@@ -354,8 +357,8 @@ const strand = (() => {                                  // 13 m of sand inside 
   return [...SEA, SEA[0], inner[0], ...inner.slice(1).reverse(), inner[0]];
 })();
 const OPEN = [
-  { t: 'beach', n: 'Starling Strand', p: strand },
-  { t: 'meadow', n: 'Starling Harbour', p: blob(-150, 160, 122, 62, 1) }, { t: 'meadow', n: 'the quay', p: blob(-72, 236, 46, 70, 3) }, { t: 'meadow', n: 'the station', p: blob(-250, 225, 52, 70, 2) },
+  { t: 'beach', n: 'Ringham Strand', p: strand },
+  { t: 'meadow', n: 'the harbour', p: blob(-150, 160, 122, 62, 1) }, { t: 'meadow', n: 'the quay', p: blob(-72, 236, 46, 70, 3) }, { t: 'meadow', n: 'the station', p: blob(-250, 225, 52, 70, 2) },
   { t: 'meadow', n: 'The Green', p: blob(-160, 68, 84, 56, 4) }, { t: 'meadow', n: 'the pond bank', p: blob(-32, 14, 26, 40, 2) }, { t: 'meadow', n: 'Lookout Hill', p: blob(222, -60, 66, 54, 3) },
   { t: 'meadow', n: 'South Beach', p: blob(172, 240, 62, 36, 5) }, { t: 'slickrock', n: 'Ledge Point', p: blob(338, -188, 66, 56, 2) }, { t: 'meadow', n: 'the Commons', p: blob(-270, -20, 40, 62, 1) }, { t: 'meadow', n: 'Heron Pasture', p: blob(130, -205, 62, 32, 2) }, { t: 'meadow', n: 'Pond Pasture', p: blob(-95, -30, 44, 30, 4) },
   // Harbour Square: a stone forecourt along the shops, the promenade by the water and up the quay's edge, and a walk between them.
@@ -371,7 +374,7 @@ const TILES = [0x7a3b2c, 0x46586a, 0x6e4a3a, 0x3f6059, 0x8a5a3c];
 const house = (x, z, w, d, high, c, porch) => ({ x, z, w, d, h: high, color: PAINT[c], roof: 'gable', tiles: TILES[c * 3 % 5], ...(porch ? { porch: true } : { front: { house: true } }) });
 const shop = (b, sign, awning) => ({ ...b, front: { ...(sign && { sign }), ...(awning && { awning }) } });
 const plain = ({ front, ...b }) => b;                     // your garage: its yard is drawn along its front (main.js)
-const BUILDINGS = [shop(house(-180, 130, 14, 10, 5.4, 0), 'Starling Bike Co-op', 0x2f7fb8), shop(house(-164.5, 130, 11, 10, 5, 1), 'Harbour Café', 0xd9604c), shop(house(-196, 150, 10, 14, 5.6, 2), 'Harbour Street Cycles', 0x3a6f5a),
+const BUILDINGS = [shop(house(-180, 130, 14, 10, 5.4, 0), `${NAME} Bike Co-op`, 0x2f7fb8), shop(house(-164.5, 130, 11, 10, 5, 1), 'Harbour Café', 0xd9604c), shop(house(-196, 150, 10, 14, 5.6, 2), 'Harbour Street Cycles', 0x3a6f5a),
   plain(house(-150, 130, 11, 10, 4.6, 3)), house(-234, 211, 9, 8, 4.6, 4)];
 const STORE = [-137, 128], POST = [-109, 128], BAR = [-66, 226], FRAMES = [-228, 154], GOLF = [-206, 198];
 {
@@ -385,7 +388,7 @@ const STORE = [-137, 128], POST = [-109, 128], BAR = [-66, 226], FRAMES = [-228,
     || BUILDINGS.some(o => Math.abs(o.x - b.x) < (o.w + b.w) / 2 + 1.6 && Math.abs(o.z - b.z) < (o.d + b.d) / 2 + 1.6) || KEPT.some(([x, z, r]) => Math.hypot(b.x - x, b.z - z) < r + 5)
     || uneven(b) || Math.abs(b.x + 146) < 44 && b.z > 136 && b.z < 190;
   // Down the quay, round the end of the square, either side of Cat Alley, and out along the start of Shore Road.
-  const HOMES = [[-79, 268], [-78, 255, 10], [-78, 196], [-68, 125, 8], [-69, 113], [-70, 100, 8], [-72, 88], [-42, 158, 10], [-41, 145], [-28, 160], [-212, 146]];
+  const HOMES = [[-79, 268], [-78, 255, 10], [-78, 196], [-68, 125, 8], [-69, 113], [-70, 100, 8], [-72, 88], [-42, 158, 10], [-41, 145], [-28, 160]];
   HOMES.forEach(([x, z, w = 9], i) => { const b = house(x, z, w, 9, +(4.4 + (i * 7 % 5) * 0.45).toFixed(2), (i + 5) % 10, i % 3 > 0); if (shut(b)) console.log(`no room for a house at ${x}, ${z}`); else BUILDINGS.push(b); });
 }
 
@@ -470,11 +473,13 @@ const REPAIRS = (() => {
 
 const places = {
   town: [-146, 156], townFlat: 24, snug: 0.5, mud: 0.012, buildings: BUILDINGS,
-  coop: { name: 'Starling Bike Co-op', x: -180, z: 139, door: [-180, 135], face: [0, 1], sells: ['frame', 'drivetrain', 'brakes', 'tyres'], coffee: true, maps: true },
+  coop: { name: `${NAME} Bike Co-op`, x: -180, z: 139, door: [-180, 135], face: [0, 1], sells: ['frame', 'drivetrain', 'brakes', 'tyres'], coffee: true, maps: true },
   sheds: [['Lookout Hut', 238, -72, false, ['bars', 'grips', 'saddle'], true, false], ['Pond Shack', -44, -14, false, ['tyres', 'pedals', 'cargo']], ['Beach Shack', 150, 250, false, ['saddle', 'pedals', 'tyres']],
-    ['Ledge Point Kiosk', 352, -196, true, ['hubs', 'brakes', 'drivetrain'], true, true]],
+    ['Ledge Point Kiosk', 352, -196, true, ['hubs', 'brakes', 'drivetrain'], true, true],
+    [HARDWARE, -212, 146, false, ['brakes', 'drivetrain', 'cargo'], false, false, { face: [0, 1], w: 11, d: 9, h: 4.6, color: PAINT[8], roof: 'gable', tiles: TILES[1], front: { sign: HARDWARE, awning: 0xc99a3a } }]],
+  store: 'Snack Depot', post: 'Parcel Depot', bar: 'The Last Depot',
   storeNear: STORE, postNear: POST, barNear: BAR, framesNear: FRAMES, golfNear: GOLF, innNear: [-58, 155],
-  station: { name: 'Starling Station', x: -272, z: 226, facing: -Math.PI / 2 },
+  station: { name: `${NAME} Depot`, x: -272, z: 226, facing: -Math.PI / 2 },
   spawn: { x: -93, z: 262, heading: Math.PI },           // off the boat at the end of the quay, looking up it to the square
   quays: [[BASIN.x0 + 16, BASIN.z0 - 1, BASIN.x1 + 1, BASIN.z0 - 1], [BASIN.x1 + 1, BASIN.z0 - 1, BASIN.x1 + 1, BASIN.z1 - 8]], quayY: WALL,
   harbour: {
@@ -489,20 +494,20 @@ const places = {
   lifts: [{ name: 'Lookout Chair', from: mid('lift'), to: [214, -58], top: 'Lookout Hut' }],
   sprints: [['Signpost Trail', 7], ['The Long Way Home', 7], ['Easy Does It', 8], ['Lookout Road', 5], ['Ledge Line', 8]],
   hides: [[-180, 122, 'behind the co-op'], [-234, 204, 'behind the harbour master'], ...REPAIRS.signs.map(s => [r1(s.x + (s.x - s.at[0]) * 2), r1(s.z + (s.z - s.at[1]) * 2), 'by the signpost'])],
-  sights: [['bench', 'Sunset Bench', -292, 196], ['picnic', 'Pond Table', -40, 34], ['cairn', 'Lookout Cairn', 243, -40], ['lighthouse', 'Starling Light', -60, 300], ['anchor', 'the Ferry Anchor', -84, 280], ['bench', 'Heron Bench', -122, -206],
+  sights: [['bench', 'Sunset Bench', -292, 196], ['picnic', 'Pond Table', -40, 34], ['cairn', 'Lookout Cairn', 243, -40], ['lighthouse', 'Ringham Light', -60, 300], ['anchor', 'the Ferry Anchor', -84, 280], ['bench', 'Heron Bench', -122, -206],
     ['picnic', 'Beach Table', 186, 262]].map(([k, n, x, z]) => ({ k, n, x, z, a: 0, say: '' })),
 };
 // Shade trees about the square and down the quay: [x, z, size, 1 for a broadleaf].
 const SHADE = [[-184, 150], [-172, 150.5], [-160, 150], [-135, 148], [-158, 168], [-135, 168], [-124, 167.5], [-113, 168.5], [-135, 175.5], [-122, 175], [-109, 175.5], [-87, 212], [-86.5, 241], [-128, 138]].map(([x, z], i) => [x, z, +(1 + (i * 3 % 5) * 0.09).toFixed(2), 1]);
 const out = {
-  name: 'Starling Island', size: 2 * HALF, cell: CELLS, base: +lo.toFixed(2), steeper: 1, height: Buffer.from(dm.buffer).toString('base64'),
+  name: NAME, size: 2 * HALF, cell: CELLS, base: +lo.toFixed(2), steeper: 1, height: Buffer.from(dm.buffer).toString('base64'),
   paths: [...PATHS.map(p => ({ k: p.k, w: p.w, n: p.n, p: flat(p.line), ...(p.park && { c: 1 }) })), { k: 'dirt', w: 1.5, n: 'Pump Track', p: flat(RING), c: 1 }, { k: 'dirt', w: 1.4, n: 'Practice Line', p: flat(LINE), c: 1 }],
   water: [...LAKES.map(l => ({ n: l.n, y: +(l.y - lo).toFixed(2), p: flat(lakeLine(l)) })), ...POOLS, { n: 'the Sound', y: +(-lo).toFixed(2), p: flat(OUTSIDE), deep: true }],
-  open: OPEN.map(o => ({ ...o, p: flat(o.p) })), jumps: JUMPS, berms: BERMS, rocks: GARDEN, trees: SHADE, places, credit: 'Starling Island: made up.',
+  open: OPEN.map(o => ({ ...o, p: flat(o.p) })), jumps: JUMPS, berms: BERMS, rocks: GARDEN, trees: SHADE, places, credit: `${NAME}: made up.`,
 };
-const text = '// Generated by tools/build_tutorial.mjs: Starling Island, a made-up map. Do not edit by hand.\nexport default ' + JSON.stringify(out) + ';\n';
+const text = `// Generated by tools/build_tutorial.mjs: ${NAME}, a made-up map. Do not edit by hand.\nexport default ` + JSON.stringify(out) + ';\n';
 writeFileSync(new URL('../src/tutorial.js', import.meta.url), text);
-console.log(`Starling Island: ${(text.length / 1024).toFixed(0)} kB, ${(PATHS.reduce((s, p) => s + cum(p.line).at(-1), 0) / 1000).toFixed(1)} km of trail, ${BUILDINGS.length} buildings, ${JUMPS.length} jumps and rollers, ${BERMS.length} berms, bridges ${BRIDGES.map(b => `${b.n} ${Math.hypot(b.a[0] - b.b[0], b.a[1] - b.b[1]).toFixed(0)} m`).join(', ')}, footbridge ${Math.hypot(FOOTBRIDGE.a[0] - FOOTBRIDGE.b[0], FOOTBRIDGE.a[1] - FOOTBRIDGE.b[1]).toFixed(1)} m`);
+console.log(`${NAME}: ${(text.length / 1024).toFixed(0)} kB, ${(PATHS.reduce((s, p) => s + cum(p.line).at(-1), 0) / 1000).toFixed(1)} km of trail, ${BUILDINGS.length} buildings, ${JUMPS.length} jumps and rollers, ${BERMS.length} berms, bridges ${BRIDGES.map(b => `${b.n} ${Math.hypot(b.a[0] - b.b[0], b.a[1] - b.b[1]).toFixed(0)} m`).join(', ')}, footbridge ${Math.hypot(FOOTBRIDGE.a[0] - FOOTBRIDGE.b[0], FOOTBRIDGE.a[1] - FOOTBRIDGE.b[1]).toFixed(1)} m`);
 if (process.argv[2] === 'stat') for (const p of PATHS) {
   const s = cum(p.line), y = p.line.map(q => at(...q));
   let most = 0, steep = 0;

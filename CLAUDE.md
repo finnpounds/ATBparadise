@@ -382,6 +382,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   New for any map: open ground of type `plaza` (an upright box, stone, ridden as road; `pavedAt`); `places.quays` and `quayY` (a harbour wall with a solid rail), `places.harbour` (moored boats, tables, benches, tubs,
   pots, bunting), both drawn by harbourMesh.js; a building's `front` (townMesh.js); `storeNear`, `postNear`, `barNear`, `golfNear`, `innNear` say where those are looked for; `mud` its share. `places.repairs` (`world.REPAIRS`) is where the
   story's broken things stand. Climate `tutorial`: no snow, ice or steady rain, buds by January. The other eleven maps hash the same. Seen headless; not ridden by Finn.
+- Little Ringham (Finn, 2026-12-22: "Little Ringham is awesome") is what Starling Island is called now; older entries here say Starling. The map id is still `tutorial`, and the name is written in `MAPS` (maps.js) and
+  build_tutorial.mjs's `NAME` only. "have lots of depots, that's a bit of an inside joke": the Loose Screw Depot is a hardware store you can shop in (a shed with a building of its own, the last field of a `places.sheds` row),
+  the corner store is the Snack Depot, the post office the Parcel Depot, the bar the Last Depot, the station Little Ringham Depot. Everyone there knows people call it the starting area and is proud of it anyway: `PRIDE` in localbook.js,
+  said by riders you talk to and over the counters.
 - Driftless (Finn, 2026-12-21, picking two of six pitched island maps: "build first 2 maps but they all sound awesome"): made-up
   Wisconsin coulee country, a 2 km island off Four Winds' north-west (`ISLES`: by train). Flat-topped ridges of farm fields, steep wooded
   coulees with trout creeks, limestone bluffs (small slickrock patches on the faces), gravel farm roads everywhere (20 km gravel, 6.6 road,
