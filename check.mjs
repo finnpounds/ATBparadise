@@ -5315,8 +5315,8 @@ if (world.LIFTS.length) {
     seen.push(`up to ${names[most]}: ${names.map((n, i) => count[i] && `${count[i]} ${n.toLowerCase()}`).filter(Boolean).join(', ')}`);
   }
   for (const l of Object.values(L.PRIZES)) for (const [id, [slot, part]] of Object.entries(l)) if (!PARTS[slot]?.some(p => p.id === part)) wrong.push(`the prize for ${id}, ${part}, is no part`);
-  const chapter = (await import('./src/repairs.js')).CHAPTER;                     // the island's own chapter: nothing in it goes without
-  if (chapter) for (const id of [...chapter.orders.map(o => o.id), ...chapter.moves.map(m => m.ask?.id)]) if (id && !L.PRIZES[chapter.n ?? 1]?.[id]) wrong.push(`${id} gives no part`);
+  const chapter = (await import('./src/repairs.js')).CHAPTER;                     // the island's own chapter: nothing in it goes without, but the three that give a tool, or whose part comes with Hal's badge
+  if (chapter) for (const id of [...chapter.orders.map(o => o.id), ...chapter.moves.map(m => m.ask?.id)]) if (id && !L.PRIZES[chapter.n ?? 1]?.[id] && !['1 signal', '2 works', '2 light'].includes(`${chapter.n ?? 1} ${id}`)) wrong.push(`${id} gives no part`);
   const opens = (...t) => ['wheels', 'draw', 'frames', 'bars'].filter(k => L.can(save({ chapter: 3, trade: Object.fromEntries(t.map(k => [k, 1])) }), k)).join();
   if (opens() || opens('truing') !== 'wheels' || opens('grinder') !== 'draw' || opens('welder') || opens('grinder', 'welder') !== 'draw,frames' || opens('bender') !== 'bars') wrong.push('the tools do not open what they should');
   // Bars: every one that can be bent.
