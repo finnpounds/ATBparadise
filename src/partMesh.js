@@ -109,9 +109,9 @@ function boxGeo(w, h, d) {
 }
 // A forged or moulded bar: a rounded section run through stations [centre, width, thickness], its width along `wide` and its
 // thickness square to that and to the way it runs. sq 2 is an ellipse, higher is squarer. Both ends are closed and rounded off.
-function loft(g, m, stations, wide = v(1, 0, 0), sq = 2.8, n = 14) {
+function loft(g, m, stations, wide = v(1, 0, 0), sq = 2.8, n = 14, dome = 0.22) {      // dome: how far the ends swell, as a share of the narrower way
   if (!FINE) n = 8;
-  const ends = (a, b, k) => [a[0].clone().addScaledVector(a[0].clone().sub(b[0]).normalize(), Math.min(a[1], a[2]) * 0.22 * k), a[1] * (1 - 0.45 * k), a[2] * (1 - 0.45 * k)];
+  const ends = (a, b, k) => [a[0].clone().addScaledVector(a[0].clone().sub(b[0]).normalize(), Math.min(a[1], a[2]) * dome * k), a[1] * (1 - 0.45 * k), a[2] * (1 - 0.45 * k)];
   const st = FINE ? [ends(stations[0], stations[1], 1), ends(stations[0], stations[1], 0.6), ...stations, ends(stations.at(-1), stations.at(-2), 0.6), ends(stations.at(-1), stations.at(-2), 1)] : stations;
   const pos = [], idx = [], pw = 2 / sq, bend = t => Math.sign(t) * Math.abs(t) ** pw, L = st.length;
   st.forEach(([c, w, t], i) => {
@@ -234,6 +234,17 @@ function bar(g, m, w, t, a, b, flat = v(1, 0, 0)) {
 }
 // A disc whose axis runs along x.
 const discX = (g, m, r, t, x = 0, y = 0, z = 0, seg = 14) => put(g, new THREE.CylinderGeometry(r, r, t, seg), m, [x, y, z], [0, 0, Math.PI / 2]);
+// A line through pts with its corners bent round, each bend starting `cut` metres before the corner (less on short pieces): bent tubing.
+export function rounded(pts, cut, closed = false) {
+  const path = new THREE.CurvePath(), n = pts.length, at = i => pts[(i + n) % n];
+  const toward = (a, b) => a.clone().lerp(b, Math.min(0.5, cut / a.distanceTo(b)));
+  for (let i = 0; i < (closed ? n : n - 1); i++) {
+    const a = at(i), b = at(i + 1), p = closed || i > 0 ? toward(a, b) : a, q = closed || i < n - 2 ? toward(b, a) : b;
+    if (p.distanceTo(q) > 1e-5) path.add(new THREE.LineCurve3(p, q));
+    if (closed || i < n - 2) path.add(new THREE.QuadraticBezierCurve3(q, b, toward(b, at(i + 2))));
+  }
+  return path;
+}
 // A ring around the x axis.
 const hoopX = (g, m, R, r, at = [0, 0, 0], seg = 16) => put(g, new THREE.TorusGeometry(R, r, FINE ? 8 : 5, many(seg)), m, at, [0, Math.PI / 2, 0]);
 
@@ -2300,50 +2311,110 @@ export function stem(part, M, { top = v(0, 0, 0), clamp = v(0, 0.02, 0.1), axis 
 // (the lamp sits on top of it), the front of the crown for a dynamo lamp, the front of the helmet for a
 // headlamp. The lens is its own mesh with a plain bright material (userData.lens), so it can glow after
 // dark; an empty object at the front of the lens (userData.beam) is where the beam comes from.
-// Looks from memory: the HL-500 a round black can with a clear lens; the NiteRider and ARC heads small
-// cans on the bar; the Lezyne an alloy block with fins;
-// the Betty two lamps side by side on one bracket; the Tikka a little lamp on a headband; the Soubitez a
-// chromed lamp on a bracket.
+// Each is after photos of the real one, by eye: see the styles below.
 export function lamp(part, M) {
-  const g = new THREE.Group(), c = M(part.color ?? BLACK), steel = M(STEEL), lens = new THREE.MeshBasicMaterial({ color: 0xdfe3e8 });
-  const lenses = [];
-  const can = (r, len, x, y, z) => {                                      // a round lamp head with its lens
-    rod(g, c, r, v(x, y, z - len / 2), v(x, y, z + len / 2), 12, r * 1.08);
-    rod(g, steel, r * 1.1, v(x, y, z + len / 2 - 0.003), v(x, y, z + len / 2 + 0.002), 12);   // bezel
-    lenses.push([new THREE.CylinderGeometry(r * 0.9, r * 0.9, 0.002, 12), [x, y, z + len / 2 + 0.002]]);
+  const g = new THREE.Group(), glass = new THREE.Group(), c = M(part.color ?? BLACK), steel = M(STEEL), dark = M(0x121315), lens = new THREE.MeshBasicMaterial({ color: 0xdfe3e8 });
+  // Round things pointing ahead: a profile of [z, radius] round the point (x, y).
+  const round = (o, m, prof, x, y, seg = 28) => turned(o, m, prof, [x, y, 0], seg, [0, -Math.PI / 2, 0]);
+  // The clamp round the bar, with its screw and a neck up to the lamp.
+  const mount = (y, z = 0, m = c, w = 0.015) => {
+    turned(g, m, [[-w / 2, 0.015], [-w / 2, 0.0185], [-w / 2 + 0.001, 0.0195], [w / 2 - 0.001, 0.0195], [w / 2, 0.0185], [w / 2, 0.015]], [0, 0, 0], 24);
+    box(g, m, [w * 0.8, 0.012, 0.01], [0, -0.004, -0.021]); rod(g, steel, 0.003, v(0, -0.014, -0.021), v(0, 0.007, -0.021), 8);
+    if (y > 0.018) loft(g, m, [[v(0, 0.014, z * 0.4), w, 0.022], [v(0, y, z), w * 0.85, 0.018]], v(1, 0, 0), 4, 12);
   };
-  const strap = (y, z) => { box(g, steel, [0.018, 0.006, 0.026], [0, 0.014, z]); box(g, c, [0.012, y - 0.014, 0.014], [0, (y + 0.014) / 2, z]); };   // the bracket over the bar
+  const leds = (list, r, z) => { for (const [x, y] of list) round(glass, lens, [[z - 0.002, 0], [z - 0.002, r], [z, r * 0.8], [z + r * 0.35, 0]], x, y, 12); };
+  const bend = (o, m, pts, w, t) => loft(o, m, pts.map(p => [p, w, t]), v(1, 0, 0), 7, 8);              // a flat strap along pts
   let front;
-  if (part.style === 'round') { can(0.027, 0.055, 0, 0.045, 0.012); strap(0.02, 0.005); front = [0, 0.045, 0.042]; }
-  else if (part.style === 'bottle') { can(0.022, 0.05, 0, 0.04, 0.01); strap(0.02, 0.005); front = [0, 0.04, 0.037]; }
-  else if (part.style === 'block') {
-    box(g, c, [0.036, 0.03, 0.095], [0, 0.04, 0.012]);
-    for (let i = -2; i <= 2; i++) box(g, c, [0.04, 0.003, 0.05], [0, 0.04 + i * 0.006, -0.012]);   // cooling fins
-    box(g, M(0x3a8be0), [0.008, 0.002, 0.008], [0, 0.0555, 0.03]);                                    // the button
-    lenses.push([new THREE.BoxGeometry(0.03, 0.024, 0.002), [0, 0.04, 0.06]]);
-    strap(0.025, 0); front = [0, 0.04, 0.062];
-  } else if (part.style === 'twin') {
-    for (const s of [-1, 1]) can(0.018, 0.045, s * 0.021, 0.04, 0.012);
-    box(g, c, [0.06, 0.008, 0.02], [0, 0.022, 0.005]);
-    strap(0.02, 0.005); front = [0, 0.04, 0.036];
-  } else if (part.style === 'helmet') {
-    box(g, c, [0.034, 0.026, 0.02], [0, 0, 0.01]);
-    // the strap, level round the rider's cap (its middle 12 cm back from the lamp)
-    put(g, new THREE.TorusGeometry(0.115, 0.005, 4, 28), M(0x2a2a2e), [0, 0, -0.115], [Math.PI / 2, 0, 0]);
-    lenses.push([new THREE.CylinderGeometry(0.009, 0.009, 0.002, 10), [0, 0, 0.021]]);
-    front = [0, 0, 0.022];
-  } else {                                                                  // dynamo: a chromed lamp on a bracket off the crown
-    box(g, steel, [0.012, 0.004, 0.03], [0, 0, 0.015]);
-    can(0.024, 0.04, 0, 0.02, 0.04); front = [0, 0.02, 0.062];
+  if (part.style === 'halogen') {            // Cateye's HL-500: a long moulded body, small at the back, opening to an oval lens
+    const y = 0.043;
+    loft(g, c, [[v(0, y - 0.002, -0.052), 0.03, 0.03], [v(0, y - 0.002, -0.046), 0.038, 0.036], [v(0, y - 0.001, 0.0), 0.043, 0.039], [v(0, y, 0.034), 0.058, 0.046], [v(0, y, 0.052), 0.063, 0.05]], v(1, 0, 0), 3, 24, 0.03);
+    loft(g, dark, [[v(0, y, 0.049), 0.066, 0.053], [v(0, y, 0.057), 0.066, 0.053]], v(1, 0, 0), 3, 24, 0.02);
+    loft(glass, lens, [[v(0, y, 0.056), 0.058, 0.045], [v(0, y, 0.0595), 0.057, 0.044], [v(0, y, 0.062), 0.044, 0.033]], v(1, 0, 0), 3, 24, 0.05);
+    box(g, M(0xb8352c), [0.01, 0.003, 0.014], [0, y + 0.0205, 0.006]);                                 // the switch
+    for (const x of [-1, 1]) for (let i = 0; i < 4; i++) box(g, dark, [0.0015, 0.018, 0.0025], [x * 0.0205, y - 0.002, -0.036 + i * 0.006]);   // the grip on the battery door
+    mount(0.024, 0.004); front = [0, y, 0.062];
+  } else if (part.style === 'pair') {        // NiteRider's Digital Pro 12: two lamps, a wide and a narrow, in one housing
+    const y = 0.041;
+    loft(g, c, [[v(0, y, -0.03), 0.05, 0.026], [v(0, y, -0.024), 0.07, 0.036], [v(0, y, 0.026), 0.088, 0.045], [v(0, y, 0.032), 0.088, 0.045]], v(1, 0, 0), 4, 28, 0.03);
+    for (const x of [-0.0215, 0.0215]) {
+      round(g, c, [[0.03, 0.0185], [0.036, 0.0205], [0.039, 0.0205], [0.039, 0.0182], [0.034, 0.0165]], x, y);
+      round(glass, lens, [[0.033, 0], [0.033, 0.0175], [0.0355, 0.0172], [0.0375, 0.01], [0.038, 0]], x, y);
+    }
+    for (let i = -2; i <= 2; i++) box(g, c, [0.056, 0.005, 0.0022], [0, y + 0.0205, 0.004 + i * 0.006]);
+    rod(g, dark, 0.003, v(0, y - 0.006, -0.03), v(0, y - 0.006, -0.042), 8);                       // the cable's plug, no battery (Finn)
+    mount(0.022, 0.002); front = [0, y, 0.04];
+  } else if (part.style === 'hid') {         // Light & Motion's ARC: a bell of a head on a slim neck
+    const y = 0.043;
+    round(g, c, [[-0.036, 0], [-0.036, 0.0125], [-0.034, 0.0145], [-0.012, 0.0155], [0.002, 0.0195], [0.018, 0.0265], [0.026, 0.0275], [0.028, 0.0265], [0.028, 0.0245], [0.022, 0.023]], 0, y);
+    for (const z of [-0.028, -0.022, -0.016]) round(g, c, [[z - 0.0012, 0.013], [z - 0.0012, 0.0178], [z + 0.0012, 0.0178], [z + 0.0012, 0.013]], 0, y);
+    round(glass, lens, [[0.021, 0], [0.021, 0.0238], [0.024, 0.0232], [0.0262, 0.013], [0.0268, 0]], 0, y);
+    rod(g, dark, 0.0028, v(0, y - 0.004, -0.035), v(0, y - 0.006, -0.046), 8);
+    mount(0.03, -0.006); front = [0, y, 0.029];
+  } else if (part.style === 'block') {       // Lezyne's Macro Drive: a machined alloy bar, two lenses, a rubber strap
+    const y = 0.041;
+    loft(g, c, [[v(0, y, -0.056), 0.032, 0.022], [v(0, y, -0.052), 0.04, 0.029], [v(0, y, 0.044), 0.044, 0.031], [v(0, y, 0.05), 0.043, 0.03]], v(1, 0, 0), 5.5, 28, 0.03);
+    for (let i = 0; i < 6; i++) for (const x of [-1, 1]) box(g, dark, [0.0025, 0.017, 0.0022], [x * 0.0205, y, 0.036 - i * 0.0055]);   // cooling slots
+    loft(g, dark, [[v(0, y, 0.0485), 0.039, 0.025], [v(0, y, 0.0512), 0.038, 0.024]], v(1, 0, 0), 4.5, 24, 0.02);
+    for (const x of [-0.0095, 0.0095]) round(glass, lens, [[0.05, 0], [0.05, 0.0092], [0.0535, 0.0088], [0.0555, 0.005], [0.056, 0]], x, y, 20);
+    round(g, steel, [[0.0, 0], [0.0, 0.0065], [0.0012, 0.006], [0.0012, 0]], 0, 0).position.set(0, y + 0.0158, 0.024);   // (turned up, below)
+    g.children.at(-1).rotation.set(0, 0, Math.PI / 2);
+    box(g, M(0x3a8be0), [0.005, 0.0012, 0.005], [0, y + 0.0172, 0.024]);
+    loft(g, dark, [[v(0, 0.029, 0.018), 0.026, 0.005], [v(0, 0.026, -0.03), 0.026, 0.005]], v(1, 0, 0), 5, 12);   // the cradle and its strap
+    turned(g, dark, [[-0.009, 0.0148], [-0.009, 0.0185], [0.009, 0.0185], [0.009, 0.0148]], [0, 0, 0], 24);
+    loft(g, dark, [[v(0, 0.014, 0), 0.018, 0.026], [v(0, 0.028, 0), 0.022, 0.032]], v(1, 0, 0), 4, 12);
+    bend(g, dark, [v(0, 0.01, -0.0185), v(0, -0.012, -0.021), v(0, -0.03, -0.018)], 0.012, 0.003);
+    front = [0, y, 0.056];
+  } else if (part.style === 'drum') {        // Lupine's Betty R: one fat finned head with seven lamps in it
+    const y = 0.052;
+    round(g, c, [[-0.012, 0], [-0.012, 0.026], [-0.01, 0.0275], [0.006, 0.0285], [0.01, 0.0315], [0.021, 0.0325], [0.0235, 0.0315], [0.0235, 0.029], [0.0185, 0.0285], [0.0185, 0]], 0, y, 36);
+    for (let i = -4; i <= 4; i++) box(g, c, [0.0022, 2 * Math.sqrt(0.0265 ** 2 - (i * 0.0055) ** 2), 0.012], [i * 0.0055, y, -0.017]);   // fins
+    round(g, steel, [[0.0182, 0], [0.0182, 0.0282], [0.019, 0.0282], [0.019, 0]], 0, y);
+    leds([[0, y], ...Array.from({ length: 6 }, (_, i) => [Math.cos(i * Math.PI / 3) * 0.0176, y + Math.sin(i * Math.PI / 3) * 0.0176])], 0.0082, 0.021);
+    for (const x of [-1, 1]) loft(g, c, [[v(x * 0.012, 0.018, 0), 0.004, 0.016], [v(x * 0.0135, 0.03, 0.002), 0.004, 0.014]], v(1, 0, 0), 4, 10);
+    mount(0.024, 0.0); front = [0, y, 0.025];
+  } else if (part.style === 'can') {         // Sinewave's Beacon: a plain machined can with a flange at each end, on a silver bracket
+    const y = 0.045;
+    round(g, c, [[-0.03, 0], [-0.03, 0.021], [-0.0285, 0.0225], [-0.025, 0.0225], [-0.024, 0.0195], [0.016, 0.0195], [0.017, 0.0225], [0.025, 0.0225], [0.0265, 0.0215], [0.0265, 0.0195], [0.021, 0.019]], 0, y, 32);
+    round(g, steel, [[0.0205, 0], [0.0205, 0.0192], [0.0213, 0.0192], [0.0213, 0]], 0, y);
+    leds([[-0.0065, y + 0.005], [0.0065, y + 0.005], [0, y - 0.0075]], 0.0062, 0.0235);
+    round(g, dark, [[-0.0325, 0], [-0.0325, 0.006], [-0.03, 0.007]], 0, y - 0.006, 14);                 // the port in its back
+    mount(0.027, -0.003, steel, 0.013); front = [0, y, 0.027];
+  } else if (part.style === 'band' || part.style === 'stick' || part.style === 'spot') {   // worn on the head
+    const elastic = M(0x2a2a2e);
+    // the strap, level round the rider's cap (its middle 11.5 cm back from the lamp)
+    turned(g, elastic, [[-0.01, 0.114], [-0.01, 0.1168], [0.01, 0.1168], [0.01, 0.114], [-0.01, 0.114]], [0, 0, -0.115], 36, [0, 0, Math.PI / 2]);
+    turned(g, part.style === 'band' ? c : M(0x7d8288), [[-0.0022, 0.1165], [-0.0022, 0.1174], [0.0022, 0.1174], [0.0022, 0.1165]], [0, 0, -0.115], 36, [0, 0, Math.PI / 2]);   // the stripe woven in it
+    if (part.style === 'stick') {            // Exposure's Joystick: a slim machined torch in a clip
+      const y = 0.022;
+      round(g, c, [[-0.062, 0], [-0.062, 0.009], [-0.06, 0.0105], [-0.02, 0.0112], [0.012, 0.0115], [0.02, 0.0135], [0.032, 0.0138], [0.033, 0.0128], [0.033, 0.0115], [0.03, 0.011]], 0, y);
+      for (const z of [0.016, 0.0205, 0.025]) round(g, c, [[z - 0.001, 0.012], [z - 0.001, 0.0148], [z + 0.001, 0.0148], [z + 0.001, 0.012]], 0, y);
+      round(glass, lens, [[0.029, 0], [0.029, 0.0112], [0.0305, 0.011], [0.032, 0]], 0, y, 20);
+      round(g, M(0xd23a2e), [[-0.0635, 0], [-0.0635, 0.006], [-0.061, 0.007]], 0, y, 14);              // the red button on its tail
+      loft(g, elastic, [[v(0, 0.0, -0.006), 0.02, 0.03], [v(0, 0.012, -0.012), 0.014, 0.03]], v(1, 0, 0), 4, 12);
+      front = [0, y, 0.034];
+    } else {
+      const spot = part.style === 'spot', w = spot ? 0.058 : 0.056, h = spot ? 0.036 : 0.034;
+      loft(g, elastic, [[v(0, 0, -0.003), w * 0.92, h * 0.86], [v(0, 0, 0.004), w * 0.9, h * 0.84]], v(1, 0, 0), 3.2, 20);                              // the plate against the forehead
+      loft(g, c, [[v(0, 0, 0.004), w * 0.94, h * 0.92], [v(0, 0, 0.009), w, h], [v(0, 0, 0.02), w * 0.95, h * 0.95], [v(0, 0, 0.0255), w * 0.78, h * 0.76]], v(1, 0, 0), spot ? 3.4 : 2.3, 24, 0.03);
+      round(g, dark, [[0.024, 0], [0.0262, 0.0095], [0.028, 0.0105], [0.028, 0.009], [0.0265, 0.0085]], spot ? 0.01 : 0, 0, 20);
+      if (spot) { round(glass, lens, [[0.0262, 0], [0.0262, 0.0086], [0.0282, 0.006], [0.0287, 0]], 0.01, 0, 18); leds([[-0.0125, 0.004], [-0.0125, -0.006]], 0.0036, 0.0275); }
+      else leds([[-0.0045, 0.0035], [0.0045, 0.0035], [0, -0.0045]], 0.0032, 0.0275);                                                                                          // three little LEDs
+      box(g, dark, [0.013, 0.003, 0.008], [spot ? -0.008 : 0, h / 2, 0.013]);                       // the button on top
+      front = [0, 0, 0.029];
+    }
+  } else {                                   // dynamo: Soubitez's chromed bowl on a bracket off the crown, its glass ribbed
+    const y = 0.026, z = 0.03;
+    bend(g, steel, [v(0, -0.004, -0.002), v(0, -0.002, 0.008), v(0, 0.004, 0.02), v(0, 0.012, 0.028)], 0.014, 0.0028);
+    rod(g, steel, 0.0045, v(0, -0.004, 0.0), v(0, -0.004, 0.006), 6);
+    round(g, c, [[z - 0.032, 0], [z - 0.031, 0.006], [z - 0.024, 0.015], [z - 0.01, 0.0235], [z + 0.006, 0.0275], [z + 0.014, 0.0285], [z + 0.0155, 0.0295], [z + 0.019, 0.0295], [z + 0.0205, 0.0285], [z + 0.0205, 0.0262], [z + 0.016, 0.026]], 0, y, 32);
+    round(glass, lens, [[z + 0.014, 0], [z + 0.014, 0.0262], [z + 0.018, 0.0258], [z + 0.0215, 0.014], [z + 0.0225, 0]], 0, y);
+    for (let i = -3; i <= 3; i++) { const x = i * 0.0064, h = Math.sqrt(0.0245 ** 2 - x * x); box(g, M(0xb7bec6), [0.0011, 2 * h, 0.0022], [x, y, z + 0.0212 - x * x * 8]); }   // the ribs in the glass
+    rod(g, dark, 0.0035, v(0, y + 0.02, z - 0.014), v(0, y + 0.026, z - 0.016), 8);
+    front = [0, y, z + 0.024];
   }
-  const out = bake(g);
-  for (const [geo, at] of lenses) {
-    if (geo.type === 'CylinderGeometry') geo.rotateX(Math.PI / 2);
-    const m = new THREE.Mesh(geo, lens);
-    m.position.set(...at);
-    m.userData.lens = true;
-    out.add(m);
-  }
+  const out = bake(g), lit = bake(glass);
+  lit.traverse(o => { if (o.isMesh) o.userData.lens = true; });
+  out.add(...lit.children);
   const beam = new THREE.Object3D();
   beam.position.set(...front);
   beam.userData.beam = true;
@@ -2351,12 +2422,16 @@ export function lamp(part, M) {
   return out;
 }
 
-// A bottle dynamo: the body standing beside the fork blade, its roller on the tyre's sidewall.
+// A bottle dynamo: a chromed bottle standing beside the fork blade, its knurled roller up at the tyre's sidewall, on a sprung arm.
 export function bottleDynamo(part, M) {
-  const g = new THREE.Group(), c = M(part.color ?? SILVER), dark = M(BLACK);
-  rod(g, c, 0.016, v(0, -0.035, 0), v(0, 0.035, 0), 10);
-  rod(g, dark, 0.009, v(0, -0.05, 0), v(0, -0.035, 0), 8);                 // the roller
-  box(g, M(STEEL), [0.03, 0.006, 0.012], [0.015, 0.02, 0]);                 // its bracket
+  const g = new THREE.Group(), c = M(part.color ?? SILVER), dark = M(BLACK), steel = M(STEEL), up = [0, 0, Math.PI / 2];
+  turned(g, c, [[-0.046, 0], [-0.046, 0.009], [-0.044, 0.0115], [-0.036, 0.016], [-0.032, 0.0175], [0.004, 0.0175], [0.01, 0.0165], [0.017, 0.0105], [0.026, 0.0085], [0.032, 0.008]], [0, 0, 0], 24, up);
+  turned(g, dark, [[-0.0285, 0.0172], [-0.0285, 0.0181], [-0.02, 0.0181], [-0.02, 0.0172]], [0, 0, 0], 24, up);
+  turned(g, steel, [[0.032, 0], [0.032, 0.0095], [0.033, 0.0105], [0.043, 0.0105], [0.044, 0.0095], [0.044, 0]], [0, 0, 0], 20, up);
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; box(g, steel, [0.0016, 0.0095, 0.0016], [Math.cos(a) * 0.0106, 0.038, Math.sin(a) * 0.0106], [0, -a, 0]); }   // the roller's knurl
+  loft(g, steel, [[v(0.002, 0, 0.013), 0.014, 0.004], [v(0.007, 0.002, 0.022), 0.016, 0.005], [v(0.012, 0.002, 0.027), 0.012, 0.005]], v(0, 1, 0), 4, 10);   // the sprung bracket to the blade
+  rod(g, steel, 0.0035, v(0.006, 0.013, 0.02), v(0.006, -0.01, 0.02), 8);
+  rod(g, dark, 0.0018, v(0, -0.046, 0), v(0.006, -0.056, -0.004), 6);                               // the wire's tail
   return bake(g);
 }
 
@@ -2438,20 +2513,51 @@ export function bell(part, M) {
 
 // A rear light: origin at its mount, facing back along -z. The lens has a material of its own, marked
 // userData.tailLens, so the game can light it after dark (main.js); it is not baked in.
-export function tailLight(part, M) {
-  const g = new THREE.Group(), body = M(part.color ?? BLACK), lens = new THREE.MeshStandardMaterial({ color: 0x8c1414, emissive: 0xff2a1a, emissiveIntensity: 0, roughness: 0.35 });
+// on: 'post' (its strap goes round the seatpost, 24 mm ahead), 'stay' (round the seat stay, whose line runs along `dir`) or 'bag' (clipped to one).
+export function tailLight(part, M, { on = 'post', dir = v(0, 1, 0) } = {}) {
+  const g = new THREE.Group(), glass = new THREE.Group(), body = M(part.color ?? BLACK), rubber = M(0x1d1e20), lens = new THREE.MeshStandardMaterial({ color: 0x8c1414, emissive: 0xff2a1a, emissiveIntensity: 0, roughness: 0.35 });
   lens.userData.tailLens = part;
-  const [w, h] = { bar: [0.085, 0.018], round: [0.04, 0.04], strap: [0.026, 0.026], block: [0.03, 0.052] }[part.style] ?? [0.03, 0.05];
-  if (part.style === 'round') {
-    put(g, new THREE.CylinderGeometry(0.02, 0.022, 0.022, 16), body, [0, 0, -0.008], [Math.PI / 2, 0, 0]);
-    const l = put(g, new THREE.CylinderGeometry(0.017, 0.017, 0.006, 16), lens, [0, 0, -0.021], [Math.PI / 2, 0, 0]);
-    l.userData.tailLens = part;
-    return g;
+  // Its shape from the front plate to the lens: a rounded box w by h, from z a to z b (the lens faces -z), tapering to k of its size.
+  const slab = (o, m, w, h, a, b, k = 1, sq = 4, at = [0, 0]) => loft(o, m, [[v(...at, a), w, h], [v(...at, a + (b - a) * 0.75), w * (1 + k) / 2, h * (1 + k) / 2], [v(...at, b), w * k * 0.92, h * k * 0.94]], v(1, 0, 0), sq, 20, 0.02);
+  const back = (o, m, prof, x, y, seg = 18) => turned(o, m, prof.map(([z, r]) => [-z, r]), [x, y, 0], seg, [0, Math.PI / 2, 0]);     // round, facing back: [z, r]
+  if (part.style === 'egg') {                // Planet Bike's Superflash: a black shell, a red window, one bright eye at the bottom
+    loft(g, body, [[v(0, -0.034, -0.006), 0.026, 0.016], [v(0, -0.028, -0.007), 0.036, 0.022], [v(0, 0.004, -0.007), 0.039, 0.024], [v(0, 0.024, -0.006), 0.031, 0.021], [v(0, 0.034, -0.004), 0.014, 0.013]], v(1, 0, 0), 2.8, 22);
+    loft(glass, lens, [[v(0, -0.008, -0.0165), 0.027, 0.008], [v(0, 0.006, -0.0172), 0.0275, 0.0085], [v(0, 0.021, -0.0145), 0.018, 0.007]], v(1, 0, 0), 3, 16);
+    back(glass, lens, [[-0.017, 0.0108], [-0.02, 0.0095], [-0.0218, 0.005], [-0.0222, 0]], 0, -0.02);
+    back(g, M(0xc9ced4), [[-0.0165, 0.0112], [-0.0185, 0.0118], [-0.019, 0.0112], [-0.0188, 0.0104]], 0, -0.02);
+  } else if (part.style === 'strap') {       // Knog's Blinder: a square of LEDs on a rubber loop
+    slab(g, body, 0.034, 0.034, 0.002, -0.012, 0.97, 6);
+    slab(g, M(0xb9bec4), 0.029, 0.029, -0.0112, -0.0128, 1, 6);
+    slab(glass, lens, 0.0265, 0.0265, -0.012, -0.0138, 1, 6);
+    for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) back(glass, lens, [[-0.013, 0.005], [-0.0155, 0.0035], [-0.0162, 0]], x * 0.0062, y * 0.0062, 12);
+  } else if (part.style === 'bar') {         // Busch & Müller's Toplight Line: wide and low, a line of light across a big reflector
+    slab(g, body, 0.092, 0.04, 0.004, -0.013, 0.96, 3.4);
+    slab(glass, lens, 0.083, 0.031, -0.011, -0.0162, 0.97, 3.4);
+    box(glass, lens, [0.074, 0.0045, 0.004], [0, 0.0045, -0.0168]);
+    for (const x of [-1, 1]) box(g, M(0x5f0f10), [0.03, 0.0008, 0.0008], [x * 0.018, -0.006, -0.0163]);
+  } else if (part.style === 'bullet') {      // Soubitez's: a chromed bullet with a red glass
+    back(g, body, [[0.018, 0], [0.0165, 0.006], [0.008, 0.0125], [-0.004, 0.0155], [-0.01, 0.0162], [-0.0115, 0.0172], [-0.014, 0.0172], [-0.0145, 0.016]], 0, 0, 24);
+    back(glass, lens, [[-0.012, 0.0158], [-0.018, 0.015], [-0.0235, 0.0105], [-0.026, 0.0045], [-0.0265, 0]], 0, 0, 24);
+  } else {                                   // Cateye's TL-LD100: a small ribbed block, three lights in it
+    slab(g, body, 0.036, 0.054, 0.002, -0.009, 0.98, 5);
+    slab(glass, lens, 0.032, 0.05, -0.008, -0.02, 0.9, 5);
+    for (let i = -3; i <= 3; i++) box(glass, lens, [0.0265, 0.0028, 0.002], [0, i * 0.0062, -0.0202]);
+    for (const x of [-1, 1]) for (const y of [-0.016, 0, 0.016]) box(g, body, [0.0012, 0.005, 0.009], [x * 0.0165, y, -0.012]);
   }
-  box(g, body, [w + 0.004, h + 0.004, 0.02], [0, 0, -0.006]);
-  const l = box(g, lens, [w, h, 0.006], [0, 0, -0.018]);
-  l.userData.tailLens = part;
-  if (part.style === 'block') for (let i = -1; i <= 1; i++) box(g, M(0xff6050), [w * 0.7, 0.002, 0.001], [0, i * h * 0.28, -0.0215]);   // the lens's ribs
-  if (part.style === 'strap') box(g, M(0x26262a), [0.012, 0.004, 0.05], [0, 0, 0.016]);   // its silicone strap
-  return g;
+  if (on === 'post') {                       // a strap round the post, its screw at the side
+    const w = part.style === 'strap' ? 0.009 : 0.007;
+    turned(g, rubber, [[-w, 0.0132], [-w, 0.0155], [w, 0.0155], [w, 0.0132]], [0, 0, 0.024], 22, [0, 0, Math.PI / 2]);
+    box(g, rubber, [0.015, w * 1.8, 0.012], [0, 0, 0.005]); box(g, rubber, [0.01, w * 1.6, 0.007], [0.0185, 0, 0.024]); rod(g, M(STEEL), 0.0024, v(0.019, 0, 0.018), v(0.019, 0, 0.03), 8);
+  } else if (on === 'stay') {                // the band round the stay, which passes inboard and ahead of it
+    const band = put(g, new THREE.CylinderGeometry(0.0102, 0.0102, 0.013, 18), part.style === 'bullet' ? body : rubber, [-0.012, 0, 0.01]);
+    band.quaternion.setFromUnitVectors(v(0, 1, 0), dir.clone().normalize());
+    box(g, part.style === 'bullet' ? body : rubber, [0.012, 0.012, 0.009], [-0.006, 0, 0.005]);
+  }
+  const out = bake(g), lit = bake(glass);
+  lit.traverse(o => { if (o.isMesh) o.userData.tailLens = part; });
+  out.add(...lit.children);
+  return out;
 }
+
+// The plain pieces, for cargoMesh.js.
+export { box, rod, put, loft, turned };

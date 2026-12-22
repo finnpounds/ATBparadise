@@ -936,13 +936,13 @@ export const PARTS = {
   light: [
     { id: 'none', brand: '', name: 'No light', lumens: 0 },
     { id: 'soubitez-dynamo', brand: 'Soubitez', name: 'bottle dynamo and lamp', year: 1980, lumens: 30, beam: 18, tint: 0xffcf8a, mount: 'crown', power: 'dynamo', style: 'dynamo', color: 0xc4c8cf },
-    { id: 'cateye-hl-500', brand: 'Cateye', name: 'HL-500 halogen', year: 1990, lumens: 40, beam: 14, tint: 0xffd59a, mount: 'bar', power: 'battery', style: 'round', color: 0x1c1c1e },
-    { id: 'niterider-digital-pro-12', brand: 'NiteRider', name: 'Digital Pro 12', year: 1995, lumens: 220, beam: 12, tint: 0xffdca8, mount: 'bar', power: 'battery', style: 'bottle', color: 0x1c1c1e },
-    { id: 'light-and-motion-arc', brand: 'Light & Motion', name: 'ARC HID', year: 2005, lumens: 675, beam: 20, tint: 0xdfe8ff, mount: 'bar', power: 'battery', style: 'bottle', color: 0x26262a },
+    { id: 'cateye-hl-500', brand: 'Cateye', name: 'HL-500 halogen', year: 1990, lumens: 40, beam: 14, tint: 0xffd59a, mount: 'bar', power: 'battery', style: 'halogen', color: 0x1c1c1e },
+    { id: 'niterider-digital-pro-12', brand: 'NiteRider', name: 'Digital Pro 12', year: 1995, lumens: 220, beam: 12, tint: 0xffdca8, mount: 'bar', power: 'battery', style: 'pair', color: 0x1c1c1e },
+    { id: 'light-and-motion-arc', brand: 'Light & Motion', name: 'ARC HID', year: 2005, lumens: 675, beam: 20, tint: 0xdfe8ff, mount: 'bar', power: 'battery', style: 'hid', color: 0x26262a },
     { id: 'lezyne-macro-drive-1100xl', brand: 'Lezyne', name: 'Macro Drive 1100XL', year: 2017, lumens: 1100, beam: 26, tint: 0xf4f6ff, mount: 'bar', power: 'battery', style: 'block', color: 0x1c1c1e },
-    { id: 'lupine-betty-r', brand: 'Lupine', name: 'Betty R', year: 2014, lumens: 3000, beam: 40, tint: 0xf8f8ff, mount: 'bar', power: 'battery', style: 'twin', color: 0x26262a },
+    { id: 'lupine-betty-r', brand: 'Lupine', name: 'Betty R', year: 2014, lumens: 3000, beam: 40, tint: 0xf8f8ff, mount: 'bar', power: 'battery', style: 'drum', color: 0x26262a },
     // From The Radavist's pages (header, RADAVIST).
-    { id: 'sinewave-beacon-2', late: true, brand: 'Sinewave', name: 'Beacon 2 dynamo', lumens: 750, beam: 34, tint: 0xf2f5ff, mount: 'bar', power: 'dynamo', style: 'round', color: 0x1e1e21 },
+    { id: 'sinewave-beacon-2', late: true, brand: 'Sinewave', name: 'Beacon 2 dynamo', lumens: 750, beam: 34, tint: 0xf2f5ff, mount: 'bar', power: 'dynamo', style: 'can', color: 0x1e1e21 },
   ],
 
   // Headlamps (Finn, 2026-12-20: "you got to be able to wear the headlamp on your guy and then have the headlamp point in the direction
@@ -950,9 +950,9 @@ export const PARTS = {
   // a bike light shine at once. The beam goes where the camera looks, riding or on foot. Same fields as the lights.
   headlamp: [
     { id: 'none', brand: '', name: 'No headlamp', lumens: 0 },
-    { id: 'petzl-tikka', brand: 'Petzl', name: 'Tikka headlamp', year: 2000, lumens: 60, beam: 36, tint: 0xeef2ff, mount: 'head', power: 'battery', style: 'helmet', color: 0x3b6fd0 },
-    { id: 'exposure-joystick', brand: 'Exposure', name: 'Joystick', year: 2010, lumens: 500, beam: 16, tint: 0xf4f6ff, mount: 'head', power: 'battery', style: 'helmet', color: 0x26262a },
-    { id: 'black-diamond-spot-400', late: true, brand: 'Black Diamond', name: 'Spot 400 headlamp', year: 2020, lumens: 400, beam: 34, tint: 0xf2f4ff, mount: 'head', power: 'battery', style: 'helmet', color: 0x2f3236 },
+    { id: 'petzl-tikka', brand: 'Petzl', name: 'Tikka headlamp', year: 2000, lumens: 60, beam: 36, tint: 0xeef2ff, mount: 'head', power: 'battery', style: 'band', color: 0x3b6fd0 },
+    { id: 'exposure-joystick', brand: 'Exposure', name: 'Joystick', year: 2010, lumens: 500, beam: 16, tint: 0xf4f6ff, mount: 'head', power: 'battery', style: 'stick', color: 0x26262a },
+    { id: 'black-diamond-spot-400', late: true, brand: 'Black Diamond', name: 'Spot 400 headlamp', year: 2020, lumens: 400, beam: 34, tint: 0xf2f4ff, mount: 'head', power: 'battery', style: 'spot', color: 0x2f3236 },
   ],
 
   // Rear lights (Finn, 2026-12-20: "rear lights that you can put on there just for fun"). mount: 'post' (strapped to the seatpost
@@ -961,10 +961,10 @@ export const PARTS = {
   tail: [
     { id: 'none', brand: '', name: 'No rear light' },
     { id: 'cateye-tl-ld100', brand: 'Cateye', name: 'TL-LD100', year: 1999, mount: 'post', blink: true, style: 'block', color: 0x1c1c1e },
-    { id: 'planet-bike-superflash', brand: 'Planet Bike', name: 'Superflash', year: 2006, mount: 'post', blink: true, style: 'block', color: 0x26262a },
+    { id: 'planet-bike-superflash', brand: 'Planet Bike', name: 'Superflash', year: 2006, mount: 'post', blink: true, style: 'egg', color: 0x26262a },
     { id: 'knog-blinder', brand: 'Knog', name: 'Blinder', year: 2012, mount: 'stay', blink: true, style: 'strap', color: 0x1c1c1e },
     { id: 'busch-muller-toplight', brand: 'Busch & Müller', name: 'Toplight Line', year: 2008, mount: 'rack', blink: false, style: 'bar', color: 0x26262a },
-    { id: 'soubitez-tail', brand: 'Soubitez', name: 'tail lamp', year: 1980, mount: 'stay', blink: false, style: 'round', color: 0xc4c8cf },
+    { id: 'soubitez-tail', brand: 'Soubitez', name: 'tail lamp', year: 1980, mount: 'stay', blink: false, style: 'bullet', color: 0xc4c8cf },
   ],
 
   // Bells (Finn, 2026-12-20: "Perhaps a bell, that would be charming"): on the bar beside the stem. B rings it. pitch: Hz.
