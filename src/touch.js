@@ -36,18 +36,13 @@ const STYLE = `
   body.touching #minimap { top: 56px; bottom: auto; width: 120px; height: 120px; }
   body.touching #hud, body.touching #info { left: 190px; }
   body.touching #legs, body.touching #power, body.touching #shift { left: 190px; }
-  body.touching #prompt { bottom: auto; top: 60px; }
+  body.touching #prompt { bottom: auto; top: max(60px, var(--cards, 0px) + 7px); }
   body.touching #goal { top: 104px; font-size: 13px; }
-  body.touching #toast { top: 146px; bottom: auto; } body.touching #found { top: 194px; }
-  /* A phone on its side is under 480 px tall: the button grid reaches up under the minimap, and the yellow
-     card ran under the grid's left column. */
-  @media (max-height: 480px) {
-    body.touching #found { top: 140px; max-width: calc((100vw - 552px) / var(--card, 1)); }
-    body.touching #found:not(.got) { padding: 9px 16px 11px; }
-    body.touching #found.got { box-sizing: border-box; max-width: max(200px, calc((100vw - 596px) / var(--card, 1))); }   /* clear of the riding buttons, which start 293 px from the right */
-    body.touching #found:not(.got) b { font-size: 19px; }
-    body.touching #found:not(.got) span { font-size: 13px; }
-  }
+  body.touching #toast { top: max(146px, var(--cards, 0px) + 50px); bottom: auto; }
+  body.touching #found { top: 54px; max-width: min(480px, (100vw - 300px) / var(--card, 1)); }   /* right under the top row, clear of the minimap; the prompt goes under it */
+  body.touching.in-game #found { top: 140px; }
+  /* A phone on its side is under 480 px tall: a game's buttons, from 293 px off the right, reach up beside the card, which is lower there. */
+  @media (max-height: 480px) { body.touching.in-game #found { max-width: max(200px, calc((100vw - 596px) / var(--card, 1))); } }
   @media (max-width: 700px) { #touch .pad { grid-template-columns: repeat(3, 54px); } #touch .ride { grid-template-columns: repeat(4, 54px); grid-template-rows: repeat(6, 23px); } #touch button { height: 54px; } #touch .stick { width: 124px; height: 124px; } }`;
 // [label, key code, key] for the buttons, in rows of three, bottom right; and along the top.
 const PAD = [['Gear −', 'KeyQ', 'q'], ['Gear +', 'KeyE', 'e'], ['Act', 'Enter', 'Enter'], ['Front', 'KeyC', 'c'], ['Rear', 'KeyX', 'x'], ['Lean', 'KeyZ', 'z'],

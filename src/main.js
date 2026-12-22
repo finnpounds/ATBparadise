@@ -4120,6 +4120,7 @@ function objectiveLine(g, far) {
   const text = g ? `${g.goal}${g.progress ?? ''}` : '', now = performance.now(), how = state.settings.goalLine ?? 'on';
   if (text !== goalWas) { goalWas = text; goalUntil = now + 10000; }
   else if (Math.hypot(bike.vx, bike.vz) < 1) goalUntil = Math.max(goalUntil, now + 4000);   // stopped, it comes back
+  goalEl.classList.toggle('race', !!g?.race);
   goalEl.classList.toggle('none', !g || (!g.race && (how === 'off' || (how === 'fade' && now > goalUntil))));   // a race's finish always shows
   if (!g) return;
   if (goalText.textContent !== text) goalText.textContent = text;
@@ -4188,15 +4189,18 @@ function atWork(on) {
   working = on;
   nextLine();
 }
+// How long a card stays (Finn, 2026-12-22: "stay on the screen too long"): as long as it takes to read, 3 to 8 seconds and never more
+// than was asked for; what someone you are with is telling you, or a page, up to 10. The mission book (O) has a mission's words after.
+const readTime = (asked, words, slow) => Math.min(asked, slow ? 10 : 8, Math.max(3, 1.5 + words.length / 22));
 function nextLine() {
-  if (working || sceneHolds()) { speaking = 0; saying = null; return foundEl.classList.remove('show'); }     // after the cutscene
+  const away = () => { foundEl.classList.remove('show'); document.body.style.setProperty('--cards', '0px'); };
+  if (working || sceneHolds()) { speaking = 0; saying = null; return away(); }     // after the cutscene
   while (typeof lines[0]?.[6] === 'string' && !onStep(lines[0][6])) lines.shift();   // a step's card cut short, and the step done since
   const line = saying = lines.shift();
   speaking = 0;
-  if (!line) return foundEl.classList.remove('show');
-  const [who, heading, text, seconds, , paper] = line;
+  if (!line) return away();
+  const [who, heading, text, seconds, at, paper] = line;
   foundEl.classList.toggle('paper', !!paper);
-  foundEl.classList.toggle('got', who === FOUND);                       // a find is a small card (index.html)
   foundEl.style.setProperty('--card', state.settings.cardSize ?? 1);
   talked(who, text);
   foundEl.innerHTML = '<small></small><b></b><span></span>';
@@ -4204,7 +4208,8 @@ function nextLine() {
   foundEl.querySelector('b').textContent = heading;
   foundEl.querySelector('span').textContent = text?.replace?.(/\bpress I\b/, padSeen ? 'tap Create' : touch.active ? 'tap Parts' : 'press I') ?? text;   // the parts screen's button, for whatever is in your hands
   foundEl.classList.add('show');
-  speaking = setTimeout(nextLine, seconds * 1000);
+  document.body.style.setProperty('--cards', `${Math.round(foundEl.getBoundingClientRect().bottom)}px`);   // what else is up there goes under it (index.html)
+  speaking = setTimeout(nextLine, readTime(seconds, `${heading}${text ?? ''}`, at || paper) * 1000);
 }
 function toast(text, seconds = 4) {
   if (text?.includes?.('“')) talked(/^([^:“]{1,24}): “/.exec(text)?.[1], text);
