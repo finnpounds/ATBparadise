@@ -484,12 +484,16 @@ export const BERMS = (MAP.berms || []).map(([side, h, ...p]) => {
 });
 // The map's own berms by 32 m square, so a spot looks only at the few near it. Berms added later (the pump track's,
 // ones dug or tried out) come after these in BERMS and are few: they are looked through one by one.
-const BERM_TILE = 32, bermTiles = new Map(), BERMS_LAID = BERMS.length;
-for (const b of BERMS) for (let i = Math.floor(b.x0 / BERM_TILE); i <= Math.floor(b.x1 / BERM_TILE); i++) for (let j = Math.floor(b.z0 / BERM_TILE); j <= Math.floor(b.z1 / BERM_TILE); j++) {
-  const k = i * 8192 + j;
-  bermTiles.has(k) ? bermTiles.get(k).push(b) : bermTiles.set(k, [b]);
+const BERM_TILE = 32, bermTiles = new Map(), BERMS_LAID = BERMS.length, BERM_OUT = 4.5;   // BERM_OUT: how far past its box a berm's fill can reach
+function tileBerm(b) {
+  for (let i = Math.floor((b.x0 - BERM_OUT) / BERM_TILE); i <= Math.floor((b.x1 + BERM_OUT) / BERM_TILE); i++) for (let j = Math.floor((b.z0 - BERM_OUT) / BERM_TILE); j <= Math.floor((b.z1 + BERM_OUT) / BERM_TILE); j++) {
+    const k = i * 8192 + j;
+    bermTiles.has(k) ? bermTiles.get(k).push(b) : bermTiles.set(k, [b]);
+  }
 }
+for (const b of BERMS) tileBerm(b);
 export function bermLift(x, z) {
+  if (benched) return bermShape(x, z, 0, true);
   let top = 0;
   const near = bermTiles.get(Math.floor(x / BERM_TILE) * 8192 + Math.floor(z / BERM_TILE));
   for (let n = 0, later = BERMS.length - BERMS_LAID, all = (near ? near.length : 0) + later; n < all; n++) {
@@ -504,43 +508,100 @@ export function bermLift(x, z) {
     }
     const across = d < -1.2 || d > 3 ? 0 : d < 1.8 ? ease((d + 1.2) / 3) : ease((3 - d) / 1.2);
     const lift = across ? b.h * across * ease(Math.min(1, s / 5, (run - s) / 5)) : 0;
-    if (lift > top) top = Math.max(top, benched && n >= later ? lift * offRoad(x, z, b) : lift);
+    if (lift > top) top = lift;
   }
   return top;
 }
+// The berms as they are ridden (Finn, 2026-12-22: "berms in general should just be like more chill ... now they're kind of like
+// lumpy and too sharp", and one "launched me over the edge"). The shape above is what everything was placed round, so it is only
+// used until the benching; from then on a berm is lower and wider: 0.8 to 1 m high, rising over 4.2 m to about 16 to 20 degrees at its
+// steepest, with a level shoulder along the top and a long back slope instead of a knife edge. Its line is rounded (a corner in the line was a crease up
+// the bank), and one of the map's own, or a dug one, is graded: it stands on its line's own height, smoothed along, not on
+// the bumps and the falling hillside beside it.
+const BANK_IN = -1.5, BANK_TOP = 2.7, SHOULDER = 3.3, BACK = 4;
+const softer = (a, rounds) => {                          // each value eased toward its neighbours, the ends held
+  for (let k = 0; k < rounds; k++) { let was = a[0]; for (let i = 1; i < a.length - 1; i++) { const here = a[i]; a[i] = (was + 2 * here + a[i + 1]) / 4; was = here; } }
+  return a;
+};
+function shape(b) {
+  const xs = [], zs = [];                                // its line in steps of a metre, rounded
+  for (let i = 0; i < b.p.length - 2; i += 2) {
+    const dx = b.p[i + 2] - b.p[i], dz = b.p[i + 3] - b.p[i + 1], n = Math.max(1, Math.round(Math.hypot(dx, dz)));
+    for (let k = 0; k < n; k++) { xs.push(b.p[i] + dx * k / n); zs.push(b.p[i + 1] + dz * k / n); }
+  }
+  xs.push(b.p[b.p.length - 2]); zs.push(b.p[b.p.length - 1]);
+  softer(xs, 8); softer(zs, 8);
+  b.line = xs.flatMap((x, i) => [x, zs[i]]);
+  b.high = Math.min(1, 0.45 + 0.35 * b.h);
+}
+function gradeBerm(b) {                                  // the height it stands on, along its line: the ground there without any berm
+  shape(b);
+  b.base = softer(Array.from({ length: b.line.length / 2 }, (_, i) => height(b.line[2 * i], b.line[2 * i + 1], true, false)), 32);
+}
+// h: the ground without the berms. Gives it with them (or, with `bank`, only how much bank there is).
+function bermShape(x, z, h, bank = false) {
+  const near = bermTiles.get(Math.floor(x / BERM_TILE) * 8192 + Math.floor(z / BERM_TILE));
+  let top = 0;
+  for (let n = 0, later = BERMS.length - BERMS_LAID, all = (near ? near.length : 0) + later; n < all; n++) {
+    const b = n < later ? BERMS[BERMS_LAID + n] : near[n - later];
+    if (x < b.x0 - BERM_OUT || x > b.x1 + BERM_OUT || z < b.z0 - BERM_OUT || z > b.z1 + BERM_OUT) continue;
+    if (!b.line) shape(b);
+    const q = b.line;
+    let best = Infinity, d = 0, s = 0, run = 0, base = 0;
+    for (let i = 0; i < q.length - 2; i += 2) {
+      const dx = q[i + 2] - q[i], dz = q[i + 3] - q[i + 1], L = Math.hypot(dx, dz) || 1, ox = x - q[i], oz = z - q[i + 1];
+      const t = Math.max(0, Math.min(1, (ox * dx + oz * dz) / (L * L))), dist = Math.hypot(ox - dx * t, oz - dz * t);
+      if (dist < best) { best = dist; d = dist * Math.sign((ox * -dz + oz * dx) * b.side); s = run + t * L; if (b.base) base = b.base[i / 2] + (b.base[i / 2 + 1] - b.base[i / 2]) * t; }
+      run += L;
+    }
+    if (d < BANK_IN - 1.5 || d > SHOULDER + BACK) continue;
+    const fade = Math.min(6, run / 3), ends = ease(Math.min(1, s / fade, (run - s) / fade));   // it fades in and out over 6 m, less on a short one
+    if (!ends) continue;
+    const [road, room] = b.dug ? [1, 1] : offRoad(x, z, b), back = 1.2 + (BACK - 1.2) * room;
+    // (one dug by hand stands where it was flagged, whatever is beside it; past any other, another tread out past the bank keeps its own ground)
+    const w = ends * (n < later ? 1 : road) * (1 - ease(Math.max(0, 1 - room * BACK / 1.5)) * ease(Math.max(0, Math.min(1, (d - 1.5) / 1.2)))) * (d > SHOULDER ? ease(Math.max(0, 1 - (d - SHOULDER) / back)) : 1), rise = b.high * ease(Math.max(0, Math.min(1, (d - BANK_IN) / (BANK_TOP - BANK_IN))));
+    if (bank || !b.base) top = Math.max(top, w * rise);
+    else h += (base + rise - h) * w * (d < BANK_IN + 0.5 ? ease((d - BANK_IN + 1.5) / 2) : 1);
+  }
+  return bank ? top : h + top;
+}
 // The berm at a spot, for the bike to be carried round it (physics.js): { b, s: how far along its line, run: its length, d: how far toward its
-// outside, a: which way the line runs there }, or null. From 3 m inside the line to the back of the bank's top.
+// outside, a: which way the line runs there }, or null. From 3.6 m inside the line to the back of the bank's shoulder.
 export function bermLine(x, z) {
   let found = null;
   const near = bermTiles.get(Math.floor(x / BERM_TILE) * 8192 + Math.floor(z / BERM_TILE));
   for (let n = 0, later = BERMS.length - BERMS_LAID, all = (near ? near.length : 0) + later; n < all; n++) {
     const b = n < later ? BERMS[BERMS_LAID + n] : near[n - later];
     if (x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) continue;
+    if (!b.line) shape(b);
+    const q = b.line;
     let run = 0, best = null;
-    for (let i = 0; i < b.p.length - 2; i += 2) {
-      const ax = b.p[i], az = b.p[i + 1], dx = b.p[i + 2] - ax, dz = b.p[i + 3] - az, L = Math.hypot(dx, dz) || 1;
+    for (let i = 0; i < q.length - 2; i += 2) {
+      const ax = q[i], az = q[i + 1], dx = q[i + 2] - ax, dz = q[i + 3] - az, L = Math.hypot(dx, dz) || 1;
       const along = ((x - ax) * dx + (z - az) * dz) / (L * L), t = Math.max(0, Math.min(1, along)), dist = Math.hypot(x - ax - dx * t, z - az - dz * t);
       // (past either end is off the berm, not beside it)
-      if (!(i === 0 && along < 0) && !(i === b.p.length - 4 && along > 1) && (!best || dist < best.dist)) best = { b, dist, s: run + t * L, d: ((x - ax) * -dz + (z - az) * dx) / L * b.side, a: Math.atan2(dx, dz) };
+      if (!(i === 0 && along < 0) && !(i === q.length - 4 && along > 1) && (!best || dist < best.dist)) best = { b, dist, s: run + t * L, d: ((x - ax) * -dz + (z - az) * dx) / L * b.side, a: Math.atan2(dx, dz) };
       run += L;
     }
-    if (best && best.dist < 3 && best.d < 2.6 && (!found || best.dist < found.dist)) { found = best; found.run = run; }
+    if (best && best.dist < 3.6 && (!found || best.dist < found.dist)) { found = best; found.run = run; }
   }
   return found;
 }
 // A place on a berm's line, s metres along it and `out` metres toward its outside (straight on past its ends).
 export function bermPoint(b, s, out) {
+  const q = b.line;
   let run = 0;
-  for (let i = 0; i < b.p.length - 2; i += 2) {
-    const dx = b.p[i + 2] - b.p[i], dz = b.p[i + 3] - b.p[i + 1], L = Math.hypot(dx, dz) || 1;
-    if (s <= run + L || i === b.p.length - 4) { const t = (s - run) / L; return [b.p[i] + dx * t - dz / L * out * b.side, b.p[i + 1] + dz * t + dx / L * out * b.side]; }
+  for (let i = 0; i < q.length - 2; i += 2) {
+    const dx = q[i + 2] - q[i], dz = q[i + 3] - q[i + 1], L = Math.hypot(dx, dz) || 1;
+    if (s <= run + L || i === q.length - 4) { const t = (s - run) / L; return [q[i] + dx * t - dz / L * out * b.side, q[i + 1] + dz * t + dx / L * out * b.side]; }
     run += L;
   }
 }
 // Where a bike park trail comes out over a road or a gravel road, its berm used to stand right across it: up to 1.9 m of bank in
 // a metre of road (Finn, 2026-12-22: "sharp bumps that would cause you to fly up in the air"). A berm now stops short of the
 // tread: none within half a metre of its edge, all of it 2 m farther out. One on the road's own bend stays
-// as it is, and so do berms dug or laid later. From the benching on, so nothing placed moved.
+// as it is. From the benching on, so nothing placed moved. offRoad gives [how much of the berm there is here, how much room its
+// back slope has]: beside any other trail, or another leg of its own, the back is short, so it doesn't bury the tread.
 const crosses = (b, p) => {                               // does path p cross berm b, rather than run along it?
   b.crossed ??= new Map();
   if (!b.crossed.has(p)) {
@@ -558,16 +619,26 @@ function lineGap(p, x, z) {
   }
   return gap;
 }
+const otherTread = (b, p, i) => {                            // is piece i of path p some other tread than the one the berm stands on?
+  b.others ??= new Map();
+  let known = b.others.get(p);
+  if (!known) b.others.set(p, known = new Uint8Array(p.bench.pts.length / 2));
+  if (!known[i]) { const q = p.bench.pts; known[i] = lineGap({ pts: b.line }, (q[2 * i] + q[2 * i + 2]) / 2, (q[2 * i + 1] + q[2 * i + 3]) / 2) > 2.5 ? 2 : 1; }
+  return known[i] === 2;
+};
 function offRoad(x, z, b) {
   const segs = benchSegs.get(benchKey(Math.floor(x / BENCH_TILE), Math.floor(z / BENCH_TILE))) || NONE;
-  let k = 1;
-  for (let n = 0; n < segs.length && k > 0; n += 2) {
-    const p = segs[n], i = 2 * segs[n + 1], q = p.bench.pts;
-    if (!GRADED[p.surface] || !crosses(b, p)) continue;
+  let road = 1, room = 1;
+  for (let n = 0; n < segs.length; n += 2) {
+    const p = segs[n], i = 2 * segs[n + 1], q = p.bench.pts, graded = GRADED[p.surface];
+    if (!graded && !p.name) continue;
     const dx = q[i + 2] - q[i], dz = q[i + 3] - q[i + 1], t = Math.max(0, Math.min(1, ((x - q[i]) * dx + (z - q[i + 1]) * dz) / (dx * dx + dz * dz || 1)));
-    k = Math.min(k, ease(Math.max(0, Math.min(1, (Math.hypot(x - q[i] - dx * t, z - q[i + 1] - dz * t) - p.half - 0.5) / 2))));
+    const gap = Math.hypot(x - q[i] - dx * t, z - q[i + 1] - dz * t) - p.half - 0.5;
+    if (gap >= BACK) continue;
+    if (graded && gap < 2 && crosses(b, p)) road = Math.min(road, ease(Math.max(0, gap / 2)));
+    if (otherTread(b, p, segs[n + 1])) room = Math.min(room, Math.max(0, gap / BACK));
   }
-  return k;
+  return [road, room];
 }
 
 // ---- Benched trails (Finn, 2026-12-20: "if a trail (like a fire road) is along a semi steep hill, level it somewhat so it's
@@ -641,6 +712,7 @@ export function benchTrails(keep = []) {
     return [at, Math.max(0.3, least)];   // and no lower than 30 cm: a bike coming up over the bench's edge is not lifted onto it
   });
   benched = true;
+  for (const b of BERMS.slice(0, BERMS_LAID)) gradeBerm(b);
   SKINNIES.forEach((s, i) => {
     const [at, least] = over[i];
     s.ya = height(...at(s.ramp), false); s.yb = height(...at(s.len - s.ramp), false);
@@ -709,7 +781,8 @@ function wayGround(x, z, h) {
   return h;
 }
 // deck: false gives the ground under a covered bridge or a skinny rather than its deck (the terrain is drawn that way).
-export function height(x, z, deck = true) {
+// berms: false gives it without them.
+export function height(x, z, deck = true, berms = true) {
   if (deck && BRIDGES.length) { const b = onBridge(x, z); if (b) return b.y; }
   if (!deck && FOOTBRIDGES.length) { const b = onBridge(x, z, 0.5); if (b && b.bridge.wet && b.u >= b.bridge.wet[0] && b.u <= b.bridge.wet[1]) return b.bridge.bed; }   // the stream bed under a footbridge
   if (deck && SKINNIES.length) { const s = onSkinny(x, z); if (s) return s.y; }
@@ -732,7 +805,7 @@ export function height(x, z, deck = true) {
   if (flowRaster.length) h = flowGround(x, z, h);   // a flow zone's graded line and its jumps (layFlow, at the end of this file)
   for (const j of JUMP_TILES.get(tile(x, z)) || NONE) if (Math.abs(x - j[0]) < j[3] && Math.abs(z - j[1]) < j[3]) h += jumpHeight(x, z, j);
   for (const j of DUG) if (Math.abs(x - j[0]) < j[3] && Math.abs(z - j[1]) < j[3]) h += jumpHeight(x, z, j);
-  if (BERMS.length || flowRaster.length) h += bermLift(x, z);
+  if (berms && (BERMS.length || flowRaster.length)) h = benched ? bermShape(x, z, h) : h + bermLift(x, z);
   if (PAD_TILES) { const pads = PAD_TILES.get(tile(x, z)); if (pads) h = padded(pads, x, z, h); }
   if (HOLD_TILES) {
     let most = 0, sum = 0, weight = 0;                   // stands that share a point share it by weight, each one's own flat staying its own
@@ -2553,7 +2626,10 @@ export function buildBerm(i) {
   const d = BERM_SPOTS[i];
   if (!d || d.built) return;
   d.built = true;
-  BERMS.push(bank(d.side, d.h, d.pts));
+  const b = bank(d.side, d.h, d.pts);
+  b.dug = true;
+  if (benched) gradeBerm(b);
+  BERMS.push(b);
 }
 export function digRollers(i) {
   const d = ROLL_SPOTS[i];
@@ -3123,10 +3199,7 @@ function buildFlow({ spot, lift, loop, parts, T, spur, cross, x, z }, nth) {
 }
 // A berm laid after load, looked up by square like the map's own.
 function addBerm(b) {
-  for (let i = Math.floor(b.x0 / BERM_TILE); i <= Math.floor(b.x1 / BERM_TILE); i++) for (let j = Math.floor(b.z0 / BERM_TILE); j <= Math.floor(b.z1 / BERM_TILE); j++) {
-    const k = i * 8192 + j;
-    bermTiles.has(k) ? bermTiles.get(k).push(b) : bermTiles.set(k, [b]);
-  }
+  tileBerm(b);
 }
 
 // ---- Footbridges and missing links (Finn, 2026-12-20: "audits of 4 winds just to make 4 winds like the best thing ever") ----
@@ -3477,6 +3550,7 @@ export function addFills({ jumps = [], berms = [], skinnies = [], sprints = [], 
   }
   for (const [side, h, ...p] of berms) {
     const b = bank(side, h, p.filter((_, i) => i % 2 === 0).map((x, i) => [x, p[2 * i + 1]]));
+    if (benched) gradeBerm(b);
     BERMS.push(b);
   }
   for (const { kind, a, b, H, trail } of skinnies) {

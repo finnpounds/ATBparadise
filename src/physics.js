@@ -440,16 +440,22 @@ export function stepBike(b, input, dt, world) {
   // Carried round a berm: which one, which way it is being ridden, and the turn that follows its line from here (railYaw).
   const travel = v > 1 ? Math.atan2(b.vx, b.vz) : b.heading;
   let railYaw = 0, railing = 0;
-  const on = world.bermLine && b.grounded && !walking && !b.fakie && v > 1.5 && st0 ? world.bermLine(b.x, b.z) : null;
+  // Up toward the top of the bank it holds on whatever the stick asks, short of steering out over it: that is what stops a
+  // bike that came in light on the stick going off the top (Finn, 2026-12-22: "it somehow didn't grab enough and launched me over the edge").
+  const on = world.bermLine && b.grounded && !walking && !b.fakie && v > 1.5 ? world.bermLine(b.x, b.z) : null;
   if (on) {
-    const way = Math.cos(travel - on.a) >= 0 ? 1 : -1, inward = -on.b.side * way;   // along its line or back up it; which way the stick goes for the turn
+    const facing = Math.cos(travel - on.a), way = b.rail > 0.2 && Math.abs(facing) < 0.5 ? b.railWay : facing >= 0 ? 1 : -1;   // along its line or back up it
+    const inward = -on.b.side * way;                      // which way the stick goes for the turn
     const left = way > 0 ? on.run - on.s : on.s;
-    if (st0 * inward > 0 && Math.abs(Math.cos(travel - on.a)) > 0.35) {
+    const soon = on.d + 0.35 * v * -Math.sin(travel - on.a) * on.b.side;   // how far up the bank it is about to be
+    const grab = clamp((soon - 1) / 1.2, 0, 1);
+    if ((st0 * inward > 0 || (grab && st0 * inward > -0.15)) && Math.abs(facing) > (b.rail > 0.2 ? 0.1 : 0.35)) {
+      b.railWay = way;
       const ahead = clamp(0.45 * v, 2.2, 5), [px, pz] = world.bermPoint(on.b, on.s + way * ahead, clamp(0.1 * v, 0.3, 1.1));
       const off = Math.atan2(px - b.x, pz - b.z) - travel;
       railYaw = -2 * v * Math.sin(clamp(Math.atan2(Math.sin(off), Math.cos(off)), -1.5, 1.5)) / Math.hypot(px - b.x, pz - b.z);
-      railing = clamp((Math.abs(st0) - 0.15) / 0.6, 0, 1) * clamp(left / 2, 0, 1);
-      b.railSide = Math.sign(st0);
+      railing = Math.max(grab, clamp((Math.abs(st0) - 0.15) / 0.6, 0, 1)) * clamp(left / 2, 0, 1);
+      b.railSide = inward;
     }
   }
   b.rail = clamp((b.rail || 0) + (railing > (b.rail || 0) ? 8 : -5) * dt, 0, Math.max(railing, (b.rail || 0) - 5 * dt));
@@ -612,6 +618,12 @@ export function stepBike(b, input, dt, world) {
     // speed, rather than the bike sliding on sideways and washing out.
     if (b.skidWas && !b.skid && Math.abs(b.drift || 0) > 0.12 && b.grounded) { b.landDrift = 0.6; b.letGo = true; }
     b.skidWas = b.skid;
+    // A skid kicked out on a berm (Finn, 2026-12-22: "hit the berm, kick out a little skid, have it kick some dirt off the berm, and then
+    // proceed with the speed"): the bank carries the bike, so a short one costs little, and let go of the brake it snaps straight and
+    // rolls on. Held past half a second or so it drags as any skid does.
+    b.skidFor = b.skid ? (b.skidFor || 0) + dt : 0;
+    if (!b.skid && !b.landDrift) b.bankKick = 0;
+    else if (rail > 0.3) b.bankKick = 1;
     if (b.skid || b.landDrift) {
       const v0 = Math.hypot(b.vx, b.vz);
       let path = v0 > 0.3 ? Math.atan2(b.vx, b.vz) : b.heading;
@@ -625,7 +637,7 @@ export function stepBike(b, input, dt, world) {
       const reach = (b.stand ? 0.75 : 0.6) * Math.min(1, v0 / 3), st = input.steer || 0;
       const catching = b.skid && st && drift && Math.sign(-st) !== Math.sign(drift);
       const hips = !b.skid ? 0 : catching ? -st * reach * 0.2 : -st * reach;
-      const spring = !b.skid ? (b.letGo ? 45 : 12) : catching ? 45 : st ? 70 : 6, damp = !b.skid ? (b.letGo ? 13 : 7) : catching ? 12 : st ? 10 : 5;
+      const spring = !b.skid ? (b.letGo ? (b.bankKick ? 80 : 45) : 12) : catching ? 45 : st ? 70 : 6, damp = !b.skid ? (b.letGo ? (b.bankKick ? 17 : 13) : 7) : catching ? 12 : st ? 10 : 5;
       b.driftRate = (b.driftRate || 0) + (spring * (hips - drift) - damp * (b.driftRate || 0)) * dt;
       drift += b.driftRate * dt;
       if (!b.skid && Math.abs(drift) < 0.04) { b.landDrift = 0; b.driftRate = 0; b.letGo = false; }
@@ -646,6 +658,8 @@ export function stepBike(b, input, dt, world) {
     // Tyres cancel sideways slip, but only as fast as the surface can hold (latMax, above). A side slope pulls the bike down it.
     const hold = latMax * dt;
     if (drift === null) { vl -= pull * dt; vl -= Math.max(-hold, Math.min(hold, vl)); }   // (in a skid the hips set the slide instead)
+    // Carried round a berm the turn costs no speed: the bank pushes the bike round, square to where it is going, and the tyres don't scrub.
+    if (drift === null && rail) vf = Math.sqrt(Math.max(0, vf * vf + (b.vx * b.vx + b.vz * b.vz - vf * vf - vl * vl) * rail)) * Math.sign(vf);
     // A slide that goes on too long (more than half a second crossed up past 22 degrees) washes out, unless the rider dabs a foot to catch it. A skid is
     // on purpose and the rider's weight is on it, so it doesn't count.
     if (dab) { vl *= Math.exp(-10 * dt); b.slide = 0; }
@@ -692,7 +706,12 @@ export function stepBike(b, input, dt, world) {
     b.chatter = (Math.abs(press) + floor * Math.min(3, 0.5 * vNow)) * (b.stand || up || b.suck > 0 ? 0.35 : 1) * T.soft;   // the woods' floor rattles too
     const before = vf;
     if (dab) vf -= Math.sign(vf) * Math.min(Math.abs(vf), 3.5 * dt);   // a dragged foot
-    vf += (input.pedal * drive - G * Math.sin(pitchGoal) + pumped) * dt;
+    let grade = Math.sin(pitchGoal);
+    if (b.bankKick && drift !== null) {                  // sideways on a bank it points down the bank but rolls along it: only the slope along its way counts
+      const a = b.heading - drift, px = Math.sin(a) * 0.5, pz = Math.cos(a) * 0.5;
+      grade = Math.sin(Math.atan(world.height(b.x + px, b.z + pz) - world.height(b.x - px, b.z - pz))) * Math.cos(drift);
+    }
+    vf += (input.pedal * drive - G * grade + pumped) * dt;
     const used = input.pedal * drive * Math.max(vf, 0) / (T.eff || 1);   // W/kg the legs are putting out
     const spend = POWER * b.heavy - used;
     b.legsFull = drive * Math.max(vf, 0) / (T.eff || 1);   // W/kg a full push would be putting out now (easy pedalling stays under POWER)
@@ -718,8 +737,8 @@ export function stepBike(b, input, dt, world) {
       const air = AERO * T.aero * (1 + 0.25 * b.stand) * Math.hypot(airF, airL) * airF;   // m/s² back along the bike
       if (air < 0 && Math.abs(vf) > 0.3) vf -= air * dt;                                  // blown along
       const resist = (roll * (b.manual && b.wheelie > 0.1 ? 1.5 : 1) + pud * (0.3 + 0.04 * vf * vf) + CHATTER * b.chatter * Math.abs(vf) + Math.max(0, air) + braking * stopMax
-        + (b.skid ? skidBite(b, lean, drift, vf, hard) * (1 - 0.3 * rail) * grip * G * weight * Math.max(0.75, Math.min(1.2, rearLoad)) : 0)   // a locked back wheel slides on the part of the weight it carries (about 0.4 g on dirt, less downhill): see skidBite
-        + (drift !== null && !b.skid ? 0.5 * grip * G * Math.abs(Math.sin(drift)) : 0)   // a crossed-up landing scrubs speed as it straightens
+        + (b.skid ? skidBite(b, lean, drift, vf, hard) * (b.bankKick ? clamp(0.35 + 1.2 * (b.skidFor - 0.5), 0.35, 0.8) : 1) * grip * G * weight * Math.max(0.75, Math.min(1.2, rearLoad)) : 0)   // a locked back wheel slides on the part of the weight it carries (about 0.4 g on dirt, less downhill): see skidBite
+        + (drift !== null && !b.skid ? (b.bankKick && b.letGo ? 0.1 : 0.5) * grip * G * Math.abs(Math.sin(drift)) : 0)   // a crossed-up landing scrubs speed as it straightens
         // A fixed gear's legs: the rear brake input is the rider resisting the pedals (back-pressure, up to about a fifth of a g),
         // and past about 140 rpm the legs can't keep up and fight the cranks, so a fixed gear can't run away down a hill.
         + (fixedLegs ? (T.brakeless ? 3 * pushBack : 2.2 * rear) + 3 * Math.max(0, vf - b.ratio * SPIN * 1.45) : 0)) * dt;   // brakeless, the legs do all of it
