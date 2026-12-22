@@ -41,7 +41,7 @@ import { fromWord } from './wind.js';
 import { DARES, PAY, SIDE_PAY } from './dares.js';
 import { WORKSHOPS, STASHES, PLATES, PLATE_SET, GRAILS, LITTER, LITTER_EVERY, LITTER_SET, rarity, RARITY, SIGHTS, LIFTS, GLIDERS } from './world.js';
 import { summary as daySummary, trophies, trophyList, DAILY, STEPS as DAY_STEPS, ACTS, CLIFFORD } from './awards.js';
-import { DISCS, SLINGS, RIFLES, SHOTGUNS, locker, inUse, rifleNote, shotgunNote, sellsGear, slingIcon, slingNote } from './gear.js';
+import { DISCS, SLINGS, RIFLES, SHOTGUNS, locker, inUse, rifleNote, shotgunNote, sellsGear, slingIcon, slingNote, DISC_GROUPS, ARM_GROUPS, grouped, bySpeed } from './gear.js';
 import { DROPS, EVERY } from './drops.js';
 import { RODS, LURES, FISH, sellsTackle, freshFishing, sayLen, fits as rodTakes } from './fishing.js';
 import { ORU, hasOru } from './boats.js';
@@ -776,6 +776,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       // A plain list (Finn, 2026-12-21: "just go for like list format ... keep some emojis, keep some stats for the disks"): each thing a
       // row, what it holds indented under it, the one in hand ticked.
       const row = (attrs, e, name, note, on) => `<li ${attrs} class="${on ? 'on' : ''}" style="padding-left:28px"><b>${e} ${esc(name)}${on ? ' ✓' : ''}</b><small>${esc(note)}</small></li>`;
+      const group = (name, ids) => `<li class="none group">${name} · ${ids.length}</li>`;      // discs and things to shoot with, by kind (gear.js)
       const cap = s => s[0].toUpperCase() + s.slice(1);
       const cam = camerasOf(state), glass = glassesOf(state);
       const camNow = cam.includes(g.cam) ? g.cam : cam.at(-1), glassNow = glass.includes(g.bino) ? g.bino : glass.at(-1);
@@ -785,10 +786,10 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         if (t.key === 'rod') return fs.rods.filter(id => RODS[id]).map(id => row(`data-carry="rod|${id}"`, '🎣', RODS[id].name, `${RODS[id].kind === 'spin' ? 'Spinning' : RODS[id].kind === 'fly' ? 'Fly rod' : 'Tenkara'}, ${RODS[id].line} lb line`, id === fs.rod)).join('')
           + Object.entries(fs.lures ?? {}).filter(([id, n]) => n > 0 && LURES[id]).map(([id, n]) => row(`data-carry="lure|${id}"`, LURES[id].bait ? '🪱' : LURES[id].on === 'spin' ? '🪝' : '🪰', `${LURES[id].name} ×${n}`,
             rodTakes(fs.rod, id) ? 'Fits the rod in hand' : `For a ${LURES[id].on === 'spin' ? 'spinning' : 'fly'} rod`, id === fs.lure)).join('');
-        if (t.key === 'discs') return (g.discs ?? []).filter(id => DISCS[id]).map(id => row(`data-carry="disc|${id}"`, '🥏', DISCS[id].name, `${cap(DISCS[id].kind)} · flight ${DISCS[id].flight}`, id === g.disc)).join('');
-        if (t.key === 'slings' && (g.slings ?? []).length > 1) return (g.slings ?? []).filter(id => SLINGS[id]).map(id => row(`data-carry="sling|${id}"`, slingIcon(SLINGS[id]), SLINGS[id].name, slingNote(SLINGS[id]), id === slingNow)).join('');
-        if (t.key === 'longguns' && L.rifles.length + L.shotguns.length > 1) return L.rifles.map(id => row(`data-carry="rifle|${id}"`, '🎯', RIFLES[id].name, rifleNote(RIFLES[id]), id === inUse(L.rifles, L.rifle))).join('')
-          + L.shotguns.map(id => row(`data-carry="shotgun|${id}"`, '🟠', SHOTGUNS[id].name, shotgunNote(SHOTGUNS[id]), id === inUse(L.shotguns, L.shotgun))).join('');
+        if (t.key === 'discs') return grouped(DISC_GROUPS, (g.discs ?? []).filter(id => DISCS[id]).sort(bySpeed)).map(([name, ids]) => group(name, ids) + ids.map(id => row(`data-carry="disc|${id}"`, '🥏', DISCS[id].name, `${cap(DISCS[id].kind)} · flight ${DISCS[id].flight}`, id === g.disc)).join('')).join('');
+        if (t.key === 'slings' && (g.slings ?? []).length > 1) return grouped(ARM_GROUPS, (g.slings ?? []).filter(id => SLINGS[id])).map(([name, ids]) => group(name, ids) + ids.map(id => row(`data-carry="sling|${id}"`, slingIcon(SLINGS[id]), SLINGS[id].name, slingNote(SLINGS[id]), id === slingNow)).join('')).join('');
+        if (t.key === 'longguns' && L.rifles.length + L.shotguns.length > 1) return (L.rifles.length ? group('Rifles', L.rifles) : '') + L.rifles.map(id => row(`data-carry="rifle|${id}"`, '🎯', RIFLES[id].name, rifleNote(RIFLES[id]), id === inUse(L.rifles, L.rifle))).join('')
+          + (L.shotguns.length ? group('Shotguns', L.shotguns) : '') + L.shotguns.map(id => row(`data-carry="shotgun|${id}"`, '🟠', SHOTGUNS[id].name, shotgunNote(SHOTGUNS[id]), id === inUse(L.shotguns, L.shotgun))).join('');
         if (t.key === 'camera' && cam.length > 1) return cam.map(id => row(`data-carry="cam|${id}"`, '📷', CAMERAS[id].name, cap(CAMERAS[id].kind), id === camNow)).join('');
         if (t.key === 'video' && videosOf(state).length > 1) return videosOf(state).map(id => row(`data-carry="vid|${id}"`, '📹', VIDEO[id].name, cap(VIDEO[id].kind), id === videoOf(state))).join('');
         if (t.key === 'glass' && glass.length > 1) return glass.map(id => row(`data-carry="glass|${id}"`, '🔭', BINOCULARS[id].name, cap(BINOCULARS[id].kind), id === glassNow)).join('');
