@@ -3910,6 +3910,21 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     for (let i = 0; i < 120 * 60 && !hc.onGround; i++) stepHeli(hc, 1 / 60, { up: -1 }, world.height, HALF);
     fly(2, {});
     expect(hc.onGround && Math.abs(hc.v) < 0.5, 'the helicopter should come down onto its skids and stop');
+    // In a story game it is grounded until enough of the island has been seen, then mended once (helifix.js); in Explore, and where it has
+    // already been flown, it is as it always was. Riding the named trails has to be plenty to get there.
+    const HF = await import('./src/helifix.js'), { createFog } = await import('./src/fog.js'), told = more => ({ chapter: 2, work: { on: true, done: [] }, ...more });
+    expect(!HF.grounded({}) && !HF.grounded({ chapter: 1 }) && !HF.grounded(told({ free: true })) && !HF.grounded(told({ glides: { heli: 1 } })) && HF.grounded(told({ glides: { n: 3 } })), 'the helicopter should be grounded in a story game that has not flown it, and nowhere else');
+    const hs = told(), chart = createFog(world, hs);
+    chart.reveal(world.SPAWN.x, world.SPAWN.z, 260);
+    const start = chart.share();
+    expect(HF.grounded(hs) && !HF.ready(hs, start) && HF.percent(start) < HF.needed, `the helicopter should not be ready to mend as you set out (${HF.percent(start)}% seen)`);
+    for (const p of world.PATHS) if (p.name) for (let i = 0; i < p.pts.length; i += 2) chart.reveal(p.pts[i], p.pts[i + 1]);
+    const ridden = chart.share(), [sx, sz] = HF.standBy({ x: P.x - 8 * Math.sin(P.face), z: P.z - 8 * Math.cos(P.face), heading: P.face + Math.PI + 0.5 });
+    expect(HF.ready(hs, ridden) && ridden > 1.5 * HF.NEED && Math.abs(createFog(world, hs).share() - ridden) < 1e-9, `the named trails show ${HF.percent(ridden)}% of the island, and the helicopter needs ${HF.needed}%`);
+    expect(!world.blocked(sx, sz) && world.surfaceAt(sx, sz) !== 'water', 'no room to stand and mend the helicopter');
+    HF.fix(hs);
+    expect(!HF.grounded(hs), 'mended, the helicopter should fly');
+    console.log(`  in a story game: ${HF.percent(start)}% of the island seen at the start, ${HF.needed}% to mend it, ${HF.percent(ridden)}% along the named trails`);
     console.log(`  helicopter: ${Math.round(up8)} m up in 8 s, ${Math.round(fast * 3.6)} km/h flat out, down again in ${Math.round(hc.t)} s all told`);
   }
   if (world.TOURS.length) {

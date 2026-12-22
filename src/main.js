@@ -140,6 +140,7 @@ import { lineClear, GOOD_FILL } from './lens.js';
 import { layFills, stopAt, stopOffer, useStop, treat } from './fills.js';
 import { createTrains } from './trains.js';
 import { createFog } from './fog.js';
+import { PAY as HELI_PAY } from './helifix.js';
 import { HUBS, WOODS, PARTY, partyOn, beat, createHangouts, beside } from './hangouts.js';
 import { createHubLooks } from './hubMesh.js';
 import { book as questBook, onNow, ready, start as startQuest, end as endQuest, KINDS as QUEST_KINDS, barkeep, someoneFor, rumour, wantedPart, partName, spare as questSpare,
@@ -2290,6 +2291,9 @@ function missions(now = performance.now()) {
   if (outing) out.push({ id: 'outing', group: 'Errands', title: `Meet ${outing.names} at ${OUTING_GAMES[outing.venue]}`, note: `Ride over and press ${padSeen ? 'Triangle' : 'Enter'} by them to play`, at: outing.at });
   for (const o of tours.open(state, world.TOURS))
     out.push({ id: `tour:${o.tour.id}`, group: 'Round the map', title: o.step.go, note: `${o.tour.name} · ${o.n} of ${o.of} · ${o.tour.from} sent you`, at: { x: o.step.x, z: o.step.z } });
+  const chopper = flying.toFix();           // the helicopter, once you have looked it over or it can be mended
+  if (chopper) out.push({ id: 'helicopter', group: 'Round the map', title: chopper.ready ? 'Fix the helicopter' : "Fill in the helicopter's chart", note: chopper.ready ? `At the ${flying.pad().name} · ${HELI_PAY} caps, and it's yours to fly` : `Get about: ${chopper.got}% of the island seen, and it takes ${chopper.need}% to fly by`,
+    count: chopper.ready ? null : [chopper.got, chopper.need, '%'], at: chopper.ready ? { x: flying.pad().x, z: flying.pad().z } : null });
   for (const d of dares.nearest(here().x, here().z)) out.push({ id: `dare:${d.id}`, group: 'Dares near you', title: d.title, note: asks(d), at: { x: d.x, z: d.z } });
   out.push(...questMissions(), ...legendMissions());
   for (const q of state.parcels ?? []) {
@@ -2552,6 +2556,7 @@ const boating = createBoating({ scene, camera, bike, state, sound, toast: (...a)
 window.boating = boating;
 // Hang gliders on the tops and the helicopter in town (flying.js, flight.js); in the air, a frame of its own.
 const flying = createFlying({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02),
+  seen: () => fog.share(), tell: (head, text) => answer('', head, text, 9), mend: (job, done) => activities.toWork(job, { finished: () => { done(); earn(HELI_PAY, 'The helicopter flies again.'); } }),   // broken in a story game (helifix.js)
   look: () => personLook(state), save: () => save(), menu: (...a) => activities.menu(...a), putBike: (...a) => putBike(...a), landed: () => { firstFrame = true; dares.touched(bike.x, bike.z); },
   sun: () => thermalSun(state.settings.daynight ? sunHour(state.clock, state.year) : 12.5, state.weather.raining ? 'rain' : state.weather.sky) });
 window.flying = flying;
@@ -3422,6 +3427,7 @@ function placeOnFoot(x, z) {
   if (far >= 0) return carried(FAR[far].name, FAR[far].kind === 'dock' ? `takes the ${farBoat(FAR[far])} off the island` : 'takes the helicopter off the island', () => farCard(far));
   const pad = flying.pad(), launch = flying.launches().find(l => Math.hypot(l.x - x, l.z - z) < 6);
   if (launch) return carried(`The ${launch.name} launch`, 'flies the hang glider', () => flying.here()?.go());
+  if (pad && Math.hypot(pad.x - x, pad.z - z) < 6 && flying.grounded()) return put(pad.name, flying.padSay(), flying.lookOver);
   if (pad && Math.hypot(pad.x - x, pad.z - z) < 6) return carried(pad.name, 'takes the helicopter up', () => flying.here()?.go());
   const parked = flying.parked();
   if (parked && Math.hypot(parked.x - x, parked.z - z) < 8) return carried('The helicopter', 'flies it', () => flying.here()?.go());
@@ -4410,7 +4416,7 @@ function mapMarks(full) {
   for (const s of METRO.stations) if (full || Math.hypot(s.x - H.x, s.z - H.z) < 200) marks.push({ x: s.x, z: s.z, color: '#25406b', icon: '🚇', kind: 'places', label: full && `${s.name}: the metro${metro.isOpen(s.id) ? '' : ', closed for repairs'}` });
   for (const l of flying.launches()) if (full || Math.hypot(l.x - H.x, l.z - H.z) < 250) marks.push({ x: l.x, z: l.z, color: '#f08a24', icon: '🪂', kind: 'places', label: full && `${l.name}: a hang glider to fly down` });
   if (flying.parked()) marks.push({ x: flying.parked().x, z: flying.parked().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && 'The helicopter, parked where you set it down' });
-  if (flying.pad() && (full || Math.hypot(flying.pad().x - H.x, flying.pad().z - H.z) < 250)) marks.push({ x: flying.pad().x, z: flying.pad().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && `${flying.pad().name}: the helicopter up to any glider launch` });
+  if (flying.pad() && (full || Math.hypot(flying.pad().x - H.x, flying.pad().z - H.z) < 250)) marks.push({ x: flying.pad().x, z: flying.pad().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && `${flying.pad().name}: ${flying.grounded() ? `the helicopter, grounded: ${flying.padSay()}` : 'the helicopter up to any glider launch'}` });
   for (const h of FAR) if (full || Math.hypot(h.x - H.x, h.z - H.z) < 200) marks.push({ x: h.x, z: h.z, color: '#1f3b5a', icon: h.kind === 'dock' ? '⛴' : '🚁', kind: 'places', label: full && `${h.name}: the far station, ${h.kind === 'dock' ? `the ${farBoat(h)}` : 'a helicopter'} to ${departures(MAP_ID, h.name).map(d => MAPS[d.id].name).join(' and ')}` });
   for (const h of LOOP) if (full || Math.hypot(h.x - H.x, h.z - H.z) < 200) marks.push({ x: h.x, z: h.z, color: '#7a1f1a', icon: '🚃', kind: 'places', label: full && `${h.name}: the Loop Line round the map${departures(MAP_ID, h.name).length ? `, and the far station to ${departures(MAP_ID, h.name).map(d => MAPS[d.id].name).join(' and ')}` : ''}` });
   for (const a of ANGLERS) if (full || Math.hypot(a.x - H.x, a.z - H.z) < 150)

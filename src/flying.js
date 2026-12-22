@@ -10,6 +10,7 @@ import { CULL } from './farland.js';
 import { bakeFlat } from './partMesh.js';
 import { makeSipArm } from './handheld.js';
 import * as US from './units.js';
+import * as helifix from './helifix.js';
 
 const mats = {};
 const mat = (c, two = false) => mats[c + (two ? 'd' : '')] ??= new THREE.MeshLambertMaterial({ color: c, side: two ? THREE.DoubleSide : THREE.FrontSide });
@@ -67,7 +68,7 @@ export function heliMesh() {
   return { body, rotor, tail };
 }
 
-export function createFlying({ scene, camera, bike, state, sound, toast, setRider, bikeMesh, poseBike, look, save, menu, putBike, sun = () => 1, landed = () => {} }) {
+export function createFlying({ scene, camera, bike, state, sound, toast, setRider, bikeMesh, poseBike, look, save, menu, putBike, sun = () => 1, landed = () => {}, seen = () => 1, tell = () => {}, mend = () => {} }) {
   const LAUNCHES = world.GLIDERS.map((l, i) => ({ ...l, i }));
   const PAD = world.HELIPAD;
   // ---- The launches: a plank ramp tipped down the hill, a windsock, and a glider standing on its base bar. ----
@@ -89,7 +90,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     return { l, g };
   });
   // ---- The helipad: a grey pad with a white H, and a helicopter whose rotor idles round. ----
-  let heli = null, rotor = null, tailRotor = null, padBody = null, padSpot = null;
+  let heli = null, rotor = null, tailRotor = null, padBody = null, padSpot = null, broke = null;
   if (PAD) {
     const g = new THREE.Group(), y = Math.max(...[[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]].map(([a, b]) => world.height(PAD.x + a, PAD.z + b)));
     const back = PAD.face + Math.PI;                                   // the pad lies behind where you stand, away from the path
@@ -99,6 +100,11 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     box(padG, 2.2, 0.02, 0.4, 0xf2efe6, [0, 0.06, 0]);
     const hm = heliMesh(), body = hm.body; rotor = hm.rotor; tailRotor = hm.tail; padBody = body;
     body.position.set(0, 0.05, 0); body.rotation.y = 0.5; padG.add(body);
+    // Grounded (helifix.js): the engine's cowl off and lying by the skid, the works showing, a red tag on the door.
+    broke = new THREE.Group(); body.add(broke);
+    box(broke, 0.9, 0.35, 0.8, 0x8a9096, [0, 2.32, 0.3]); box(broke, 0.3, 0.5, 0.3, 0xb8862f, [0.45, 2.3, -0.3]);
+    for (const s of [-1, 1]) box(broke, 1.1, 0.06, 0.9, 0xd7263d, [s * 2.3, 0.12, -1.3], [0, 0.5 * s, 0.12]);
+    for (const s of [-1, 1]) box(broke, 0.03, 0.42, 0.26, 0xffc24a, [s * 0.87, 1.5, 0.9]);
     box(g, 0.1, 2.4, 0.1, 0x3a3a3a, [-2.2, 1.2, 1.2]);                // a sign post by where you stand
     box(g, 1.6, 0.5, 0.06, 0x1f3b5a, [-2.2, 2.2, 1.2]);
     g.position.set(PAD.x, y, PAD.z); g.rotation.y = back;
@@ -255,8 +261,16 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     const l = LAUNCHES.find(l => Math.hypot(l.x - bike.x, l.z - bike.z) < 6);
     if (l) return { label: `fly the hang glider off the ${l.name}`, go: () => start(l) };
     if (parked && Math.hypot(parked.x - bike.x, parked.z - bike.z) < 8) return { label: 'fly the helicopter', go: heliStart };
-    if (PAD && Math.hypot(PAD.x - bike.x, PAD.z - bike.z) < 6) return { label: `${PAD.name}: take the helicopter up`, go: heliCard };
+    if (atPad(bike.x, bike.z) && helifix.grounded(state)) return { label: padSay(), go: lookOver };
+    if (atPad(bike.x, bike.z)) return { label: `${PAD.name}: take the helicopter up`, go: heliCard };
     return null;
+  }
+  const atPad = (x, z) => PAD && Math.hypot(PAD.x - x, PAD.z - z) < 6;
+  // Grounded, in a story game (helifix.js): what is wrong and how much of the island is still to see, or, that done, the mending.
+  const padSay = () => helifix.ready(state, seen()) ? 'fix the helicopter' : `look over the helicopter (chart ${helifix.percent(seen())}% of ${helifix.needed}%)`;
+  function lookOver() {
+    if (!helifix.ready(state, seen())) { log().looked = 1; save(); return tell("The helicopter won't fly yet", helifix.why(seen())); }
+    mend({ at: [padSpot.x, padSpot.z], stand: helifix.standBy(padSpot), J: helifix.JOB }, () => { helifix.fix(state); save(); });
   }
   function heliCard() {
     const fly = parked
@@ -358,7 +372,11 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     for (const s of sites) s.g.visible = Math.hypot(s.l.x - bike.x, s.l.z - bike.z) < 500;
     if (heli) {
       heli.visible = Math.hypot(PAD.x - bike.x, PAD.z - bike.z) < 500;
-      if (heli.visible) { rotor.rotation.y = now / 1000 * 2.2; tailRotor.rotation.x = now / 1000 * 9; }
+      const down = helifix.grounded(state);
+      broke.visible = down;
+      rotor.rotation.z = down ? 0.1 : 0;
+      if (down) { if (!log().told && helifix.ready(state, seen())) { log().told = 1; save(); tell('Enough of the island on the chart', `The helicopter at the ${PAD.name} can be fixed now. Go and see to it whenever you like.`); } }
+      else if (heli.visible) { rotor.rotation.y = now / 1000 * 2.2; tailRotor.rotation.x = now / 1000 * 9; }
     }
     if (parked && hm) {
       const d = Math.hypot(parked.x - bike.x, parked.z - bike.z);
@@ -373,7 +391,10 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     abandon() { if (f) finish(true); if (hf) heliAway(); },
     action() { if (hf) heliOut(); },
     hide() { cue.style.display = 'none'; }, show() { if (f || hf) cue.style.display = 'block'; },
-    launches: () => LAUNCHES, pad: () => PAD, parked: () => parked,
+    launches: () => LAUNCHES, pad: () => PAD, grounded: () => helifix.grounded(state), padSay, lookOver,
+    // What the maps and the mission book say of it while it is grounded: nothing until you have been to look, or it can be fixed.
+    toFix: () => !helifix.grounded(state) ? null : helifix.ready(state, seen()) ? { ready: true } : log().looked ? { got: helifix.percent(seen()), need: helifix.needed } : null,
+    parked: () => parked,
     // In the air, a cloud on the maps over each thermal that has grown.
     marks: () => thermals.list.filter(t => thermals.grown(t) > 0.3).map(t => ({ x: t.x, z: t.z, color: '#8fb8de', icon: '☁️', kind: 'places', label: 'a thermal: circle under the cloud' })),
     thermals: () => thermals.list,

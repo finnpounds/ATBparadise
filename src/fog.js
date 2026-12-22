@@ -11,6 +11,10 @@ export function createFog(world, state) {
   for (let i = 0; i < bits.length && 2 * i + 1 < hex.length; i++) bits[i] = parseInt(hex.slice(2 * i, 2 * i + 2), 16) || 0;
   let canvas = null, small = null, dirty = true, last = -1;
   const has = i => bits[i >> 3] & (1 << (i & 7));
+  // The squares with land in the middle, looked up once as the map loads (the tide and the ice come later), and how many of them are seen.
+  const land = [];
+  for (let k = 0; k < N * N; k++) if (!['water', 'ice'].includes(world.surfaceAt((k % N + 0.5) * CELL - world.HALF, (Math.floor(k / N) + 0.5) * CELL - world.HALF))) land.push(k);
+  let share = -1;
   const reveal = (x, z, r = SIGHT) => {
     const cx = (x + world.HALF) / CELL, cz = (z + world.HALF) / CELL, rc = r / CELL;
     let got = false;
@@ -20,11 +24,12 @@ export function createFog(world, state) {
         const k = j * N + i;
         if (!has(k)) { bits[k >> 3] |= 1 << (k & 7); got = true; }
       }
-    if (got) { dirty = true; state.seen = Array.from(bits, v => v.toString(16).padStart(2, '0')).join('').replace(/0+$/, ''); }
+    if (got) { dirty = true; share = -1; state.seen = Array.from(bits, v => v.toString(16).padStart(2, '0')).join('').replace(/0+$/, ''); }
     return got;
   };
   return {
     N, reveal,
+    share() { return share < 0 ? share = land.reduce((n, k) => n + !!has(k), 0) / land.length : share; },   // how much of the island's land has been seen, 0 to 1
     seen: (x, z) => { const i = Math.floor((x + world.HALF) / CELL), j = Math.floor((z + world.HALF) / CELL); return i >= 0 && j >= 0 && i < N && j < N && !!has(j * N + i); },
     // Called each frame with the bike: only a step into a new square looks again.
     step(x, z) {
