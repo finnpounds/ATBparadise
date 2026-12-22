@@ -59,8 +59,8 @@ export function jobHere(state, x, z) {
   world.DIGS.forEach((g, i) => consider('dig', i, g.x, g.z, 7, g.trail));
   world.BERM_SPOTS.forEach((g, i) => consider('berm', i, g.x, g.z, 7, g.trail));
   world.ROLL_SPOTS.forEach((g, i) => consider('rollers', i, g.x, g.z, 7, g.trail));
-  DRAWS.forEach((D, i) => { if (D.stuck && !D.id) for (const u of D.gates) consider('draw', i, D.br.a[0] + Math.sin(D.br.heading) * u, D.br.a[1] + Math.cos(D.br.heading) * u, 7, D.name); });   // at either barrier
   world.CROSSINGS.forEach((c, i) => { if (c.broken && !c.order) for (const lip of [c.a, c.b]) consider('bridge', i, ...lip, 5, c.name); });   // from either side
+  DRAWS.forEach((D, i) => { if (D.stuck && !D.id) for (const u of D.gates) consider('draw', i, D.br.a[0] + Math.sin(D.br.heading) * u, D.br.a[1] + Math.cos(D.br.heading) * u, 7, D.name); });   // at either barrier
   return best;
 }
 

@@ -1,0 +1,73 @@
+// A work order told as a list of steps (repairs.js runs it, a chapter's file writes it: thetech.js), and the ground for people to stand on.
+// No rendering, no dice.
+//
+// A step: { goal, where(s), label, job?, r?, foot?, say?, who?, head?, then?(s, p, ev), need?, skip?(s), near? }
+//   goal, label, say, head and job may each be a function of the save, for the second wording a step has when something else was mended first.
+//   need: a tool of the trade (TRADE). Without it the step first sends you to whoever has it, who hands it over: nobody is ever stuck for one.
+//   skip: true when somebody a repair has moved on has already seen to it. A mended thing stays mended, so a step once skipped stays so.
+//   ends: () => a list of places the step can be done at (either side of a bridge), instead of `where`; the star is on the nearest.
+//   near: metres; the step is only to get there (the ride up).
+import * as world from './world.js';
+
+export const TRADE = {
+  spanners: { name: 'A set of Authority spanners', note: 'Every size but ten, which is under something. For anything that holds a lift together.' },
+  pipe: { name: 'A pipe wrench', note: 'For springs, pumps, and anything else that would rather be somewhere else.' },
+  cable: { name: 'A cable splicing kit', note: 'Two clamps, a spike and a lot of patience. The patience is sold separately; everybody has some.' },
+  press: { name: 'A bearing press', note: 'Puts round things into round holes, slowly, and is always right.' },
+  grinder: { name: 'An angle grinder', note: 'It is loud. It would like you to know that it is sorry about it.' },
+  welder: { name: 'A welder', note: 'Ferris’s second best. Two bits of steel, one evening. For the day you build a frame of your own.' },
+  torch: { name: 'A miner’s torch', note: 'It lights what is in front of you. You bring the rest.' },
+  fork: { name: 'A tuning fork', note: 'An A, more or less. For a bell that has been waiting for one.' },
+  bender: { name: 'A tube bender', note: 'Straight in at one end, handlebars out of the other. Keep it in your shed; you’ll know when.' },
+};
+export const hasTrade = (s, id) => !!s.trade?.[id];
+export function handOver(s, id, ev) {
+  (s.trade ??= {})[id] = true;
+  ev.push({ kind: 'find', name: TRADE[id].name, note: TRADE[id].note });
+}
+const told = (q, s) => typeof q === 'function' ? q(s) : q;
+const nearest = (list, at) => at ? list.reduce((a, b) => Math.hypot(b.x - at.x, b.z - at.z) < Math.hypot(a.x - at.x, a.z - at.z) ? b : a) : list[0];
+export const J = (strokes, doing, tool = 'hammer') => ({ tool, strokes, doing, pay: 0 });
+
+// lender: { name, where() }, who has the tools.
+export const steps = lender => ({ list, ...order }) => {
+  const now = (s, p) => { let k = p.step ?? 0; while (k < list.length && list[k].skip?.(s)) k++; return k; };
+  const wants = (s, q) => q?.need && !hasTrade(s, q.need) ? q.need : null;
+  const target = (s, q, at) => q && (wants(s, q) ? lender.where(s) : q.ends ? nearest(q.ends(), at) : q.where(s));
+  return {
+    ...order, list,
+    goal(s, p) { const q = list[now(s, p)], t = wants(s, q); return !q ? order.name : t ? `Ask ${lender.name} for ${TRADE[t].name.replace(/^An? /, m => m.toLowerCase())}` : told(q.goal, s); },
+    where: (s, p, at) => target(s, list[now(s, p)] ?? list.at(-1), at),
+    spots(s, p) {
+      const k = now(s, p), q = list[k], t = wants(s, q);
+      if (!q) return [];
+      if (t) return [{ id: `${order.id}:${t}`, ...lender.where(s), r: 4.5, label: `ask ${lender.name} for ${TRADE[t].name.replace(/^An? /, m => m.toLowerCase())}`, do: (s, p, ev) => handOver(s, t, ev) }];
+      if (q.near) return [];
+      const job = told(q.job, s);
+      return (q.ends?.() ?? [q.where(s)]).map((at, i) => ({ id: `${order.id}:${k}${i || ''}`, r: 4.5, ...at, ...(q.r && { r: q.r }), foot: q.foot, label: told(q.label, s), ...(job && { job, stand: at.stand }), do(s, p, ev) {
+        p.step = k + 1;
+        q.then?.(s, p, ev);
+        if (q.say) ev.push({ kind: 'say', who: told(q.who, s) ?? '', chapter: '', goal: told(q.head, s) ?? order.name, text: told(q.say, s) });
+      } }));
+    },
+    frame(s, p, at, ev) {
+      const k = now(s, p), q = list[k], to = at && q?.near && !wants(s, q) && q.where(s);
+      if (!to || Math.hypot(to.x - at.x, to.z - at.z) > q.near) return;
+      p.step = k + 1;
+      q.then?.(s, p, ev);
+      if (q.say) ev.push({ kind: 'say', who: told(q.who, s) ?? '', chapter: '', goal: told(q.head, s) ?? order.name, text: told(q.say, s) });
+    },
+    done: (s, p) => now(s, p) >= list.length,
+  };
+};
+
+// Clear, level, dry ground r0 to r1 m from (x, z), off the trails if it can be, looking at it: { x, z, stand: [x, z, yaw] }, or null.
+export function clear(x, z, r0 = 0, r1 = 14, ok = () => true) {
+  const dry = (u, v) => !world.blocked(u, v) && !['water', 'ice'].includes(world.surfaceAt(u, v));
+  for (const grass of [true, false]) for (let r = r0; r <= r1; r += 0.5) for (let k = 0; k < 24; k++) {
+    const a = k * 2.4, u = x + Math.sin(a) * r, v = z + Math.cos(a) * r, y = world.height(u, v);
+    if (grass && world.surfaceAt(u, v) !== 'grass') continue;
+    if ([[0, 0], [1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]].every(([i, j]) => dry(u + i, v + j) && Math.abs(world.height(u + i, v + j) - y) < 0.45) && ok(u, v)) return { x: u, z: v, stand: [u, v, Math.atan2(x - u, z - v)] };
+  }
+  return null;
+}
