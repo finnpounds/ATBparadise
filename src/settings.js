@@ -10,9 +10,10 @@ import { sunTimes, hhmm } from './climate.js';
 import { MONTHS, DAY_MINUTES, MONTH_DAYS, monthDaysName } from './seasons.js';
 import { pages as passport, total as stampTotal, actsHere, LOCAL_ACTS } from './locals.js';
 import { INK, START_ISLE } from './localbook.js';
+import { rideFirst, footFirst } from './views.js';
 import { canFull, isFull, iPhone, fullscreen } from './screen.js';
 
-const KEYS = [['W / ↑', 'Pedal'], ['S / ↓', 'Both brakes; held when stopped, back up'], ['C · X', 'Front brake · rear brake (held hard: skid)'], ['A D / ← →', 'Steer'], ['Enter', 'Talk to a shopkeeper; at a tee, the range or the kendama bench: a start card (Space or 1 · 2 · Esc); stopped anywhere else: hop off; in a race: give it up'], ['H', 'Hop off and walk (W A S D, J L look round); Tab, I or R opens the bag; Space by the bike gets back on'],
+const KEYS = [['W / ↑', 'Pedal'], ['S / ↓', 'Both brakes; held when stopped, back up'], ['C · X', 'Front brake · rear brake (held hard: skid)'], ['A D / ← →', 'Steer'], ['Enter', 'Talk to a shopkeeper; at a tee, the range or the kendama bench: a start card (Space or 1 · 2 · Esc); stopped anywhere else: hop off; in a race: give it up'], ['H', 'Hop off (rolling, too). On foot: W A S D move, Shift runs, Space jumps, the mouse or J L look round; E does whatever is in front of you; F or a click uses what is in hand, the wheel changes it; Tab or I the bag; C sits; B the bike'],
   ['Shift', 'Stand; tap it as you drop into a dip to pump; held in the air, steer lays the bike over (tabletop). Steer in the air alone to whip it sideways; let go to land straight. Held when stopped: a track stand (A D to balance; let go and a foot goes down)'], ['Z', 'Lean back: a wheelie pedalling, a manual coasting'],
   ['Space', 'Hop (hold for a full one, tap for a small one)'], ['F', 'Walk the bike; at speed, put a foot down to catch a slide'], ['Shift while walking', 'Shoulder the bike (quicker up steep banks, through mud and water, over boulders); again to put it down'],
   ['C held hard', 'Stoppie; steer while up on the front wheel to nose-pivot'],
@@ -22,10 +23,11 @@ const PAD = [['Cross', 'Pedal, full power (or push the left stick forward: furth
   ['Triangle', 'Going: a foot down, to catch a slide. Stopped or slow: tap to talk to a shopkeeper, open a start card at a minigame (Cross · Triangle · Circle) or hop off; hold to walk the bike'], ['Square while walking', 'Shoulder the bike (quicker up steep banks, through mud and water, over boulders); again to put it down'], ['L2 squeezed hard', 'Stoppie (stick forward tips it further); steer to nose-pivot'], ['D-pad left · right', 'The same as a Triangle tap; in a race: give it up'],
   ['L1 R1 · D-pad ↑ ↓', 'Rear gears · front gears'], ['R3', 'Automatic gears'], ['L3', 'Riding: light a cigarette and take a drag (the left hand comes up off the bar)'], ['Create · Options', 'Create tapped: parts; held: the map (the touchpad opens the map too, in Chrome) · Options: pause and settings (it also closes them)'],
   ['In the parts', 'D-pad or left stick to move round the grid (left and right also go along a row of choices, like lacing), L1 R1 to change tab, L2 R2 to jump between subcategories, Cross to pick (in the shop: once to try on, again to buy), Triangle to tune up, Square to play the build, R3 to look closer (the right stick goes round the bike, the left moves across, R2 L2 zoom, L1 R1 go from part to part, Triangle puts on the next rig, R3 or Circle goes back), L3 owned parts only, right stick left/right to turn the bike and up/down to scroll fast, Circle to close. Free build is on this screen'],
-  ['On foot', 'Triangle tapped, stopped: hop off · left stick walk, L1 runs, L3 a sip or a drag, right stick looks round · Square opens the bag (the camera is in it) · d-pad left and right pick what is in hand, R2 uses it · Cross or Circle by the bike gets on; away from it Circle brings the bike (Skate style, a setting) · Options, then Back to the bike, from anywhere'], ['Off the bike', 'Left stick or d-pad aim, up and down · hold Cross to throw · Circle or Options ends the game'], ['Slingshot', 'Hold Cross or R2, or pull the right stick down, to draw'],
+  ['On foot', 'Triangle hops off (tapped when stopped, tapped twice rolling), then does whatever is in front of you · left stick walks, L1 runs, right stick looks round · Cross jumps, held jumps higher · R2 uses what is in hand, d-pad left and right pick it · Square opens the bag · R1 puts a can down · R3 sits · L3 a sip or a drag · Circle gets on the bike, or brings it to you (Skate style, a setting) · Create, the touchpad and Options as on the bike'], ['Off the bike', 'Left stick or d-pad aim, up and down · hold Cross to throw · Circle or Options ends the game'], ['Slingshot', 'Hold Cross or R2, or pull the right stick down, to draw'],
   ['Disc golf', 'Right stick: pull down for power, tip to curve, flick back to throw · L1 R1 release angle · Square backhand or forehand · Triangle changes disc'],
   ['On the map', 'Left stick or d-pad moves the cursor, L1 R1 jump between places, Cross travels or sets a waypoint, Circle closes']];
 const VIEWS = { near: 'Near', normal: 'Normal', far: 'Far' };
+const EYES = { third: 'Third person', first: 'First person' };   // views.js
 const SHARPS = { full: 'Full', balanced: 'Balanced', fast: 'Fast' };
 const CALLS = { skate: 'Skate style (Circle anywhere)', hold: 'Held (L2 or B)', walk: 'Walk back to it' };   // activities.js callMode
 const FOLLOWS = { loose: 'Loose', soft: 'Soft', firm: 'Firm' };   // how hard the chase camera swings back behind the bike (main.js FOLLOW)
@@ -109,8 +111,10 @@ export function createSettings({ bike, sound, actions, triggers }) {
     <label><input type="checkbox" data-opt="swapBrakes"> Swap brake levers
       <small>Front brake on R2 and rear on L2, as bikes are set up in Britain, Australia and Japan.</small></label>
     <h3>View and sound</h3>
-    <label><input type="checkbox" data-opt="firstPerson"> First-person view
-      <small>See the trail from the rider's eyes, and play disc golf, mini golf and the rest from them too. Off, the camera rides behind.</small></label>
+    <label>View on the bike <select data-opt="viewRide">${Object.entries(EYES).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
+      <small>Third person rides behind you. First person is a helmet camera: the bars, your hands and the trail.</small></label>
+    <label>View off the bike <select data-opt="viewFoot">${Object.entries(EYES).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
+      <small>Walking about, and in a boat, at disc golf, mini golf and the rest. The two views are set apart: any mix works.</small></label>
     <label>Camera follow <select data-opt="follow">${Object.entries(FOLLOWS).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
       <small>How hard the camera swings back behind you. Soft and Loose let it lag more when you ride slowly and tighten as you go faster; Firm is the old pull, the same at every speed.</small></label>
     <label>View distance <select data-opt="view">${Object.entries(VIEWS).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
@@ -205,7 +209,8 @@ export function createSettings({ bike, sound, actions, triggers }) {
     el.querySelector('.leverNow').textContent = !triggers?.supported ? 'L2 and R2 push back like brake levers: free play, then the pads bite and it firms up; a locked back wheel buzzes. This browser can\'t do it: it needs Chrome or Edge.'
       : state.settings.leverFeel && !triggers.connected() ? 'On, but no DualSense is allowed yet. Untick and tick this box with the mouse (not the controller) and pick the controller in the list the browser shows.'
       : 'L2 and R2 push back like brake levers: free play, then the pads bite and it firms up; a locked back wheel buzzes. Tick it with the mouse: the browser asks once which controller to allow.';
-    opt('firstPerson').checked = !!state.settings.firstPerson;
+    opt('viewRide').value = rideFirst(state.settings) ? 'first' : 'third';
+    opt('viewFoot').value = footFirst(state.settings) ? 'first' : 'third';
     opt('ragdoll').checked = !!state.settings.ragdoll;
     opt('breakdowns').checked = state.settings.breakdowns !== false;
     opt('free').checked = !!state.free;
@@ -255,7 +260,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
   el.addEventListener('input', e => {
     const name = e.target.dataset.opt;
     if (name === 'map') { save(); chooseMap(e.target.value); }
-    else if (name === 'view' || name === 'sharp' || name === 'follow' || name === 'bikeCall' || name === 'seasons' || name === 'month') set(name, e.target.value);
+    else if (name === 'view' || name === 'sharp' || name === 'viewRide' || name === 'viewFoot' || name === 'follow' || name === 'bikeCall' || name === 'seasons' || name === 'month') set(name, e.target.value);
     else if (name) set(name, name === 'volume' || name === 'clock' || name === 'dayMinutes' || name === 'monthDays' || name === 'stickDead' || name === 'stickCurve' ? Number(e.target.value) : e.target.checked);
   });
 
@@ -302,6 +307,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
         const ids = Object.keys(VIEWS), at = ids.indexOf(state.settings.view ?? 'normal');
         set('view', ids[Math.max(0, Math.min(ids.length - 1, n.left ? at - 1 : n.cross && at === ids.length - 1 ? 0 : at + 1))]);
       }
+      else if ((n.cross || n.left || n.right) && (name === 'viewRide' || name === 'viewFoot')) set(name, row.value === 'first' ? 'third' : 'first');
       else if ((n.cross || n.left || n.right) && name === 'sharp') {
         const ids = Object.keys(SHARPS), at = ids.indexOf(state.settings.sharp ?? 'full');
         set('sharp', ids[Math.max(0, Math.min(ids.length - 1, n.left ? at - 1 : n.cross && at === ids.length - 1 ? 0 : at + 1))]);
