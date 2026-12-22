@@ -9,6 +9,7 @@
 import { STASHES, SUMMITS, PATHS, BAR, STORE, POST, GRAILS, rarity, blocked, surfaceAt, height, HALF } from './world.js';
 import { PARTS, title } from './catalogue.js';
 import { tradeIn } from './economy.js';
+import { cut } from './loot.js';
 import { routeBetween, raceSpeed, ROSTER } from './riders.js';
 import { SNACKS, addBeer, addTo } from './snacks.js';
 
@@ -69,7 +70,7 @@ const findable = (s, p) => p.id !== 'none' && !p.late && !p.winter && !p.custom 
 export const spare = (state, s, id) => id in (state.owned[s] ?? {}) && !Object.keys(state.build).some(t => t === s && state.build[t] === id);
 export function wantedPart(state, seed) {
   const pool = [];
-  for (const s of WANT) for (const p of PARTS[s] ?? []) if (findable(s, p)) pool.push([s, p.id]);
+  for (const s of WANT) for (const p of cut(state, null, s, PARTS[s] ?? [])) if (findable(s, p)) pool.push([s, p.id]);
   const mine = pool.filter(([s, id]) => spare(state, s, id));
   const from = seed % 2 && mine.length ? mine : pool;
   const [slot, id] = from[Math.floor(hash(seed) * from.length)];

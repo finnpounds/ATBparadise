@@ -25,6 +25,7 @@ export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'setting
   'ruler',   // the maps the mysterious ruler was found on (world.RULER, activities.js)
   'myFrames',   // frames built for you at a framebuilder (framebuild.js)
   'lent',   // a kept bike out on loan (quests.js)
+  'loot', 'myBars',   // how far a story game's good parts have come (loot.js), and bars you bent yourself (ownbars.js)
   'chapter', 'trade',   // the story's chapter you are up to, once the first is done, and the repair tech's tools (repairs.js, workorder.js)
   'pass',   // the rail pass off the starting island (isles.js)
   'load', 'pack',   // what rides on the bike and where it is packed (packing.js)

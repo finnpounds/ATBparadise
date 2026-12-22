@@ -2831,7 +2831,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     for (const i of town) for (const o of R.staples(i)) { const p = PARTS[o.slot].find(q => q.id === o.id); if (!p || !(o.price > 0) || !(WORKSHOPS[i].kind === 'shop' ? p.year == null || p.year >= 1999 : E.KINDS.coop.fits(p))) wrong.push(`${WORKSHOPS[i].kind} can't have ${o.slot} ${o.id}`); }
     const caps = []; let ordered = 0, frames = 0;
     for (const f of PARTS.frame.filter(q => !q.base && !q.custom && !q.bling && q.id !== STOCK.frame)) {
-      const s = { free: false, off: [], build: normalise(STOCK), garage: [], bought: [], odo: 0, caps: 999, owned: Object.fromEntries(Object.keys(SLOTS).map(q => [q, { [STOCK[q]]: 1 }])) };
+      const s = { free: false, off: [], build: normalise(STOCK), garage: [], bought: [], odo: 0, caps: 999, ...(['tutorial', 'wheelhouse'].includes(MAP_ID) && { chapter: 2 }), owned: Object.fromEntries(Object.keys(SLOTS).map(q => [q, { [STOCK[q]]: 1 }])) };   // on the story's two islands, in a story game (loot.js)
       s.owned.shiftHousing = s.owned.brakeHousing = { ...s.owned.brakeHousing, ...s.owned.shiftHousing };
       s.owned.frame[f.id] = 1; frames++;
       const no = S.startBare(s, f.id) || S.leave(s).no, run = R.runFor(s);
@@ -5197,6 +5197,61 @@ if (world.LIFTS.length) {
   console.log(`Teleport disc: ${thrown} landings with room to walk off (${wet} in water, ${off} off the map), up to ${far.toFixed(0)} m; ${moved} moved clear, ${most.toFixed(1)} m at most`);
 }
 
+// What turns up when, in a story game (loot.js; Finn, 2026-12-22: "loot progression through the game is key"): outside one nothing is touched;
+// in one, whatever is sold or lies about is within what the place has yet, by every shop and restock; Rivendell and Crust frames come from
+// their one dealer; tools open the benches; every prize is a real part; and home-bent bars go on, ride and come back from a save.
+{
+  const L = await import('./src/loot.js'), E = await import('./src/economy.js'), C = await import('./src/completes.js'), OB = await import('./src/ownbars.js'), wrong = [];
+  const save = more => ({ odo: 0, caps: 99, bins: {}, known: [0], found: [], revealed: [], bought: [], jobsDone: [], garage: [], build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, { [STOCK[k]]: 1 }])), ...more });
+  const list = PARTS.bars, lie = JSON.stringify(world.STASHES), copy = () => JSON.parse(lie), at = l => l.map(q => [q.x, q.z, q.gear, q.kits, q.cloth, q.supply].join());
+  for (const s of [save(), save({ chapter: 2, free: true }), save({ pass: true, story: { id: 'x' } })]) {
+    const l = copy(); L.dress(s, l);
+    if (L.story(s) || L.cut(s, 0, 'bars', list) !== list || L.cutBoxes(s, list) !== list || L.cutBikes(s, 0, list) !== list || JSON.stringify(l) !== lie || L.can(s, 'frames') || L.can(s, 'bars') || !L.can(s, 'wheels') || !L.can(s, 'draw')) wrong.push('something changes outside a story game');
+  }
+  const names = [...L.TIERS], told = MAP_ID === 'tutorial' ? [{ work: { on: true, done: [] } }] : MAP_ID === 'wheelhouse' ? [{ chapter: 2, work: { on: true, done: [] } }, { chapter: 2, loot: { blue: true }, work: { on: true, done: ['gondola'] } }, { chapter: 3, loot: { blue: true }, work: { on: true, done: ['gondola'] } }] : [{ chapter: 2 }, { chapter: 3 }];
+  const seen = [];
+  for (const stage of told) {
+    const count = names.map(() => 0), most = L.cap(save(stage));
+    for (let r = 0; r < 6; r++) {
+      const s = save({ ...stage, odo: r * 4000 + 1 });
+      for (const i of WORKSHOPS.keys()) {
+        const shelf = E.shelf(i, s), D = L.dealer(s, i), dealt = E.dealt(i, s), W = WORKSHOPS[i].name;
+        if (shelf.length < 4 && WORKSHOPS[i].kind !== 'frames') wrong.push(`${W} has ${shelf.length} things for sale`);
+        if (!!dealt.length !== !!D?.open(s) || dealt.some(o => PARTS.frame.find(p => p.id === o.id).brand !== D.brand)) wrong.push(`${W} deals ${dealt.length} frames`);
+        for (const o of [...shelf, ...E.brakeRack(i, s), ...E.backRoom(i, s), E.freeBin(i, s)].filter(o => o?.id && PARTS[o.slot] && o.slot !== 'drivetrain')) {
+          const p = PARTS[o.slot].find(q => q.id === o.id), t = L.baseTier(o.slot, p);
+          count[L.tierOf(o.slot, o.id, o.condition)]++;
+          if (t > most || o.slot === 'frame' && (MAP_ID === 'tutorial' || ['Rivendell', 'Crust'].includes(p.brand))) wrong.push(`${W} has the ${o.id} too soon`);
+        }
+      }
+    }
+    const l = copy(); L.dress(save(stage), l);
+    if (at(l).join('|') !== at(copy()).join('|')) wrong.push('a stash moved');
+    for (const q of l.filter(q => q.slot && !q.gear && !q.cloth && !q.kits && !q.supply)) if (!PARTS[q.slot]?.some(p => p.id === q.id)) wrong.push(`a stash holds no such part: ${q.slot} ${q.id}`);
+    if (MAP_ID === 'tutorial' && l.some(q => q.slot && PARTS[q.slot] && !q.bling && !['light', 'headlamp'].includes(q.slot) && L.tierOf(q.slot, q.id) > 1)) wrong.push('a stash on the first island is better than white');
+    seen.push(`up to ${names[most]}: ${names.map((n, i) => count[i] && `${count[i]} ${n.toLowerCase()}`).filter(Boolean).join(', ')}`);
+  }
+  for (const l of Object.values(L.PRIZES)) for (const [id, [slot, part]] of Object.entries(l)) if (!PARTS[slot]?.some(p => p.id === part)) wrong.push(`the prize for ${id}, ${part}, is no part`);
+  const opens = (...t) => ['wheels', 'draw', 'frames', 'bars'].filter(k => L.can(save({ chapter: 3, trade: Object.fromEntries(t.map(k => [k, 1])) }), k)).join();
+  if (opens() || opens('truing') !== 'wheels' || opens('grinder') !== 'draw' || opens('welder') || opens('grinder', 'welder') !== 'draw,frames' || opens('bender') !== 'bars') wrong.push('the tools do not open what they should');
+  // Bars: every one that can be bent.
+  const s = save(), rides = new Set(), before = PARTS.bars.length, O = OB.BAR_OPTIONS;
+  for (const width of Object.keys(O.width)) for (const rise of Object.keys(O.rise)) for (const sweep of Object.keys(O.sweep)) {
+    const b = OB.makeBars({ width, rise, sweep }, { id: 'own-bars-check' });
+    const { addBars } = await import('./src/catalogue.js'); addBars([b]);
+    const on = normalise({ ...STOCK, bars: b.id }), Y = layout(resolve(on)), nums = [...Object.values(tuneFor(on)).flat().filter(v => typeof v === 'number'), Y.lean, ...Y.hand, ...Y.bar.line.flat()];
+    if (on.bars !== b.id || nums.some(v => !Number.isFinite(v))) wrong.push(`bars ${width}/${rise}/${sweep} do not go on`);
+    rides.add(JSON.stringify(rideStats(on)));
+  }
+  const one = OB.bend(s, { width: '800' }), two = OB.bend(s, {});
+  PARTS.bars.splice(before);
+  OB.loadBars(JSON.parse(JSON.stringify(s)));
+  if (one.id === two.id || PARTS.bars.length !== before + 2 || L.tierOf('bars', one.id) !== 4 || rides.size < 10) wrong.push('home-bent bars are lost, or all ride alike');
+  PARTS.bars.splice(before);
+  expect(!wrong.length, `story loot: ${[...new Set(wrong)].slice(0, 8).join('; ')}`);
+  console.log(`Story loot: ${seen.join(' | ')}; ${Object.values(O).slice(0, 3).reduce((n, o) => n * Object.keys(o).length, 1)} shapes of home-bent bars go on.`);
+}
+
 // Cable housing, on every bike there is a rig for and every frame with each kind of brake it takes: no sharp bend, and nothing run
 // through a tube. The bike is really built, so three.js and a canvas that draws nothing stand in for the browser. Same on every map.
 if (!process.env.MAP) {
@@ -5214,6 +5269,11 @@ if (!process.env.MAP) {
     const f = FB.makeFrame({ kind, top, down, back: n % 2 ? 'bow' : 'straight', fork: ['raked', 'sweep', 'straight'][n % 3], size: n % 4 < 2 ? 'S' : 'XL', tubing: n % 5 ? 'stout' : 'light', joins: 'lugs', lugs: Object.keys(FB.OPTIONS.lugs)[n % 5], mounts: type === 'disc' ? 'disc' : 'rim' }, { id: `own-check-${n++}` });
     bends.push(f); rigs.push([`a built ${kind} ${f.design.size}, top ${top}, down ${down} (${type})`, null, f, type]);
   }
+  // Bars bent at home (ownbars.js), the widest and narrowest, flat and tall, straight and swept.
+  const OB = await import('./src/ownbars.js'), { addBars } = await import('./src/catalogue.js'), own = [];
+  for (const width of ['600', '800']) for (const rise of ['0', '90']) for (const sweep of ['8', '35', '65']) own.push(OB.makeBars({ width, rise, sweep }, { id: `own-bars-${width}-${rise}-${sweep}` }));
+  addBars(own);
+  for (const b of own) rigs.push([`home-bent bars ${b.width}/${b.rise}/${b.sweep}`, normalise({ ...STOCK, bars: b.id })]);
   addFrames(bends);
   for (const r of rigs) if (r[2]) r[1] = normalise({ ...STOCK, frame: r[2].id, brakes: brake(r[3]) });
   const tube = new Line3(), near = new Vector3();
@@ -5307,6 +5367,8 @@ if (MAP_ID === 'tutorial') {
   const first = orders.filter(o => !o.last).map(o => o.id), last = orders.filter(o => o.last).map(o => o.id), roll = dice(1510), runs = [first];
   for (let n = 0; n < 7; n++) runs.push([first[n], ...first.filter((_, k) => k !== n).map(id => [roll(), id]).sort((a, b) => a[0] - b[0]).map(q => q[1])]);
   const ends = runs.map(l => [l, play([...l, ...last])]), stuck = ends.filter(([, e]) => typeof e === 'string');
+  const { PRIZES } = await import('./src/loot.js'), given = (ids, e) => ids.filter(id => PRIZES[1][id] && !((e.owned[PRIZES[1][id][0]] ?? {})[PRIZES[1][id][1]] > 0));
+  for (const [, e] of ends) if (typeof e === 'object') expect(!given([...orders.map(o => o.id), 'badge'], e).length, `not handed over: ${given([...orders.map(o => o.id), 'badge'], e).join(', ')}`);
   expect(!stuck.length, `the first chapter: ${stuck[0]?.[1]} (taken ${stuck[0]?.[0].join(', ')})`);
 
   expect(ends.every(([, e]) => typeof e === 'string' || R.orderBook(e).every(o => o.state === 'done' && (!o.count || o.count[0] === o.count[1]))), 'the order book does not add up');
@@ -5404,6 +5466,9 @@ if (MAP_ID === 'wheelhouse') {
   const ends = runs.map(play), stuck = ends.find(e => typeof e === 'string');
   expect(!stuck, `the second chapter: ${stuck}`);
   expect(!bad.size, `the second chapter's places: ${[...bad].join('; ')}`);
+  // Whatever the order, all the same parts and tools are yours at the end (loot.js), and the good stuff has begun.
+  const { PRIZES } = await import('./src/loot.js'), short = e => orders.map(o => PRIZES[2][o.id]).filter(q => q && !(e.owned[q[0]]?.[q[1]] > 0)).map(q => q[1]);
+  for (const e of ends) if (typeof e === 'object') expect(!short(e).length && e.loot?.blue && e.trade.grinder && e.trade.bender, `the second chapter leaves you without: ${short(e).join(', ')}`);
   const s0 = fresh(); R.begin(s0);
   const still = MACHINES.filter(m => !R.machineWorks(s0, m.id)).map(m => m.id);
   expect(world.LIFTS.every(l => R.liftStopped(s0, l)) && ['river-mill', 'brewery', 'ironworks', 'weed-farm', 'lighthouse'].every(id => still.includes(id)), `stopped at the start: ${still.join(', ')}`);
@@ -5431,7 +5496,7 @@ if (MAP_ID === 'wheelhouse') {
       asked.push(p.name);
     }
     const kept = await theirHours(R, s, away);
-    expect(['spanners', 'pipe', 'press', 'grinder', 'welder', 'bender'].every(k => s.trade[k]), `tools at the end: ${Object.keys(s.trade ?? {}).join(', ')}`);
+    expect(['spanners', 'pipe', 'press', 'grinder', 'welder', 'bender', 'truing'].every(k => s.trade[k]), `tools at the end: ${Object.keys(s.trade ?? {}).join(', ')}`);
     const people = PEOPLE.slice(here), names = [...ROSTER.map(r => r.name), ...PEOPLE.slice(0, here).map(p => p.name)], clash = people.find((p, i) => names.includes(p.name) || people.some((q, j) => j !== i && q.name === p.name));
     expect(!clash, `${clash?.name} is on the island twice`);
     const dist = people.flatMap((p, i) => people.slice(i + 1).filter(q => Math.hypot(p.x - q.x, p.z - q.z) < 0.9).map(q => `${p.name} and ${q.name}`));

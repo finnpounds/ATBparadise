@@ -23,6 +23,8 @@ import { papers } from './provenance.js';
 import { PEOPLE } from './people.js';
 import { STORY, CHALLENGES, current, planAlleycat } from './story.js';
 import { fixed, orderBook } from './repairs.js';
+import { story, can as tooled, dealer, lean, tierOf, TIERS, TIER_COLOUR } from './loot.js';
+import * as OB from './ownbars.js';
 import { buildBike, disposeBike, poseBike } from './bikeMesh.js';
 import { KIT, CLOTH, CLOTHES, inKit, NONE, SKIN, HAIR, HAIR_COLOR, BEARD, HEIGHT, hasCloth, wearing, clipless, postFor, riderScale, WASH_PRICE } from './apparel.js';
 import { picture, want, drawSome, photoOf, useRenderer } from './thumbs.js';
@@ -53,7 +55,7 @@ import { LEGENDS, HERE as LEGENDS_HERE, stage as legendStage, hungOnes } from '.
 import { legendRoom } from './legendMesh.js';
 import { COURSES as PAINT_COURSES, recKey } from './paintball.js';
 import { SHELTERS, BAG, CHAIRS, CAMPSITES, camp, kitSize, kitRoom } from './camp.js';
-import { WIDE_SHOPS, shelf, backRoom, backOf, groupsets, rack, RACKS, lightRack, brakeRack, KINDS, BENTS, bentOf, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, DECAL_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, BRAZE_PRICE, POSTS_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS,
+import { WIDE_SHOPS, shelf, backRoom, backOf, groupsets, dealt, rack, RACKS, lightRack, brakeRack, KINDS, BENTS, bentOf, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, DECAL_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, BRAZE_PRICE, POSTS_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS,
   BEER_PRICE, BEERS_IN, SMOKES_PRICE, SMOKES_IN, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, drink, smoke } from './economy.js';
 import { tunable, spools, recable, clipIns, service, serviced, fridge, hello } from './shopkeep.js';
 import { ROLL_PRICE, TUBE_PRICE, PATCH_PRICE, PATCHES_IN, LINK_PRICE, LINKS_IN, SPOKE_PRICE, SPOKES_IN, PLUG_PRICE, PLUGS_IN, TUBELESS_PRICE, SPLIT_PRICE, SEALANT_PRICE, VALVES_PRICE, TOPUP_PRICE, SEALANT_LASTS,
@@ -367,7 +369,12 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   let peek = null;
   // The paint booth: a workshop charges for a paint job once a visit (booth is the workshop paid at), so you can try
   // colours and schemes while you are in it. design: the frame on the framebuilder's drawing board.
-  let booth = -1, design = { ...FB.DRAFT };
+  let booth = -1, design = { ...FB.DRAFT }, bent = { ...OB.BAR_DRAFT };   // bent: the bars on your bender at home
+  // Whether wheels can be built here: at any workshop, or on your own bench (in a story game, once it has a truing stand).
+  const NO_STAND = 'Your bench has no truing stand yet. Any workshop builds wheels';
+  const ownWheels = () => garage && (tooled(state, 'wheels') || standing());
+  // Who builds a frame here, and for what: at home you pay for the tubes alone.
+  const HOME_SAVES = 30, builder = () => home ? 'Home-built' : WORKSHOPS[shop]?.name ?? 'Framebuilder', framePrice = d => FB.priceOf(d) - (home ? HOME_SAVES : 0);
   // A boxed groupset (at the bike shop) is tried on as its six parts.
   const tryOn = () => {
     if (peek.cables) return peek.build;
@@ -378,7 +385,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   };
   // A complete bike is set up for whoever is trying it: the seatpost at the height your legs want.
   const fitFor = b => ({ ...fitOf(b), post: Math.max(lowestPost(resolve(b).frame), FIT.post[0], Math.min(FIT.post[1], postFor(state.look.height))) });
-  const forSale = () => [...shelf(shop, state), ...groupsets(shop, state), ...lightRack(shop, state), ...brakeRack(shop, state), ...backRoom(shop, state), ...clipIns(shop, state).pedals, ...staples(shop), ...gotIn(state, shop)];
+  const forSale = () => [...shelf(shop, state), ...groupsets(shop, state), ...lightRack(shop, state), ...brakeRack(shop, state), ...dealt(shop, state), ...backRoom(shop, state), ...clipIns(shop, state).pedals, ...staples(shop), ...gotIn(state, shop)];
   const shown = () => peek ? tryOn() : getBuild();
   // The shop is laid out in aisles (Finn, 2026-12-22: "more clear sections of, like, oh, this is the headset section"), one shown at a time.
   // aisles: [id, name] of those this shop has; aisle: the one you are in. With a bike left half built in your stand (partsrun.js), the
@@ -835,11 +842,11 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         return no ? `<em class="no">✗ ${esc(no)}</em> · ` : best.has(o.key) ? '<em class="yes">★ The one to get</em> · ' : `<em class="yes">✓ ${need ? 'Goes on, and it needs one' : 'Goes on'}</em> · `;
       };
       const common = staples(shop), extra = gotIn(state, shop), always = new Set(common.map(o => `${o.slot}|${o.id}`));
-      const stockNote = o => { const q = partOf(o.slot, o.id);
-        return [o.gotIn ? 'got in for your build' : o.always ? 'always in stock' : '', o.slot === 'drivetrain' ? `new in the box, with ${Object.keys(unpack(o.id)).map(t => SLOTS[t].toLowerCase()).join(', ')}` : pct(o.condition), q.lumens && `${q.lumens} lumens`, q.year ?? 'undated', o.slot === 'brakes' && q.hydraulic && 'needs disc mounts and its own levers'].filter(Boolean).join(' · '); };
+      const stockNote = o => { const q = partOf(o.slot, o.id), tier = story(state) && o.slot !== 'drivetrain' && tierOf(o.slot, o.id, o.condition);
+        return [tier !== false && `<b style="display:inline;color:${TIER_COLOUR[tier]}">${TIERS[tier]}</b>`, o.gotIn ? 'got in for your build' : o.always ? 'always in stock' : '', o.slot === 'drivetrain' ? `new in the box, with ${Object.keys(unpack(o.id)).map(t => SLOTS[t].toLowerCase()).join(', ')}` : pct(o.condition), q.lumens && `${q.lumens} lumens`, q.year ?? 'undated', o.slot === 'brakes' && q.hydraulic && 'needs disc mounts and its own levers'].filter(Boolean).join(' · '); };
       const sell = o => item(`data-buy="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, title(partOf(o.slot, o.id)), fits(o) + stockNote(o), o.slot, o.id);
       const shelfName = of => SHELF[of] ?? SLOTS[of];
-      const stock = [...common, ...extra, ...groupsets(shop, state), ...[...shelf(shop, state), ...lightRack(shop, state), ...brakeRack(shop, state)].filter(o => !always.has(`${o.slot}|${o.id}`))];
+      const stock = [...common, ...extra, ...groupsets(shop, state), ...[...shelf(shop, state), ...lightRack(shop, state), ...brakeRack(shop, state), ...dealt(shop, state)].filter(o => !always.has(`${o.slot}|${o.id}`))];
       const board = (fixed(state, 'phone') ? jobs(shop, state) : []).map(j => item(`data-job="${j.key}"`, 'Take it', used + j.size <= carry,
         `Parcel for ${state.known.includes(j.to) ? WORKSHOPS[j.to].name : 'a shed you have not found yet'}`, `size ${j.size} · pays ${j.pay} caps · ${(j.metres / 1000).toFixed(1)} km away`));
       const mine = Object.keys(SLOTS).filter(of => of !== 'paint' && !TWIN[of]).flatMap(of => Object.keys(state.owned[of]).filter(id => !Object.keys(SLOTS).some(s => (TWIN[s] ?? s) === of && build[s] === id) && id !== 'none')
@@ -926,7 +933,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       const all = [
         ['counter', 'Counter', () => head(W.name) + none(`“${hello(shop, state)}”`)
           + (waits ? `<li class="lace" data-aisle="run"><b>The ${esc(waits.bike.name)} in your stand</b><button data-aisle="run">See what it needs</button><small>${list.some(q => !q.have) ? `${list.filter(q => !q.have).length} parts still to get` : 'You have every part it needs'}</small></li>` : '')
-          + none(KINDS[W.kind]?.blurb ?? `${W.sells.map(of => TABS[of] ?? SLOTS[of]).join(', ')} · ${BENTS[bentOf(shop)].blurb}`)
+          + none(KINDS[W.kind]?.blurb ?? `${W.sells.map(of => TABS[of] ?? SLOTS[of]).join(', ')} · ${lean(state, shop)?.blurb ?? BENTS[bentOf(shop)].blurb}`)
+          + (dealer(state, shop) ? none(dealer(state, shop).open(state) ? `The only place about that sells ${dealer(state, shop).brand} frames.` : dealer(state, shop).shut) : '')
           + desk + outlook + (shop === 0 ? alley() : '')
           + head('Free bin') + (bin ? item(`data-bin="bin-${shop}-${restock(state)}"`, 'Take', true, title(partOf(bin.slot, bin.id)), `${SLOTS[bin.slot]} · ${pct(bin.condition)} · free`, bin.slot, bin.id) : none('Empty. It fills again after a few kilometres of riding.'))
           + head(`Notice board · saddlebag ${used}/${carry === Infinity ? '∞' : carry}`) + (board.join('') || none('Nothing needs carrying just now.'))],
@@ -965,20 +973,32 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     // The drawing board: a steel frame of your own, made to your choices. Picking a choice puts the drawing on the bike
     // on screen, with its ride numbers; Build it pays and makes it, and it goes on the bike.
     const bench = () => {
+      if (!tooled(state, home ? 'frames' : 'draw')) return head('Build a frame') + none(`${home ? 'There is room on the bench for a drawing board. A frame wants an angle grinder to cut the tubes and a welder to join them.' : 'Bring an angle grinder and there is a bench here to cut your tubes at.'} The tubes come from the ironworks on ${MAPS.wheelhouse.name}, and so do people who know about grinders.`);
       if (!fixed(state, 'works')) return head('Build a frame') + none('No tubes. They were all drawn at the ironworks up the river, and the ironworks is cold. The drawing board is under the coffee cups till somebody lights it.');
-      const d = FB.designOf(design), K = FB.KINDS[d.kind], f = FB.makeFrame(d, { builder: WORKSHOPS[shop].name }), price = state.free ? 0 : FB.priceOf(d);
+      const d = FB.designOf(design), K = FB.KINDS[d.kind], f = FB.makeFrame(d, { builder: builder() }), price = state.free ? 0 : framePrice(d);
       const choice = key => { const opts = Object.keys(FB.OPTIONS[key]), next = opts[(opts.indexOf(d[key]) + 1) % opts.length];
         return `<li class="lace look" data-design="${key}|${next}"><b>${FB.LABELS[key]}</b> ${opts.map(o => `<button data-design="${key}|${o}" class="${d[key] === o ? 'on' : ''}">${FB.OPTIONS[key][o]}</button>`).join('')}</li>`; };
       const paints = PARTS.paint.filter(q => q.color != null);
       return head(`Build a frame · ${price ? price + ' caps' : 'free'}`)
         + none(`${K.note}. ${f.size} ${K.wheel === '26' ? '26"' : K.wheel} · head ${f.headAngle}° · seat ${f.seatAngle}° · stays ${Math.round(f.chainstay * 1000)} mm · reach ${Math.round(f.reach * 1000)} · stack ${Math.round(f.stack * 1000)}. `
-          + 'Steel, made here by hand and yours from new. Thin-wall tubing is lively and springy, oversize stiff; a slack head and long stays are steady, a steep head and short stays quick. Bends and lugs are looks: they cost a little more and ride the same.')
+          + (home ? 'Steel, made by you, for the price of the tubes.' : 'Steel, made here by hand and yours from new.') + ' Thin-wall tubing is lively and springy, oversize stiff; a slack head and long stays are steady, a steep head and short stays quick. Bends and lugs are looks: they cost a little more and ride the same.')
         + Object.keys(FB.OPTIONS).filter(k => k !== 'lugs' || d.joins === 'lugs').map(choice).join('')
         + `<li class="lace look" data-design="color|${paints[(paints.findIndex(q => q.id === d.color) + 1) % paints.length].id}"><b>Colour</b> `
           + paints.map(q => `<button data-design="color|${q.id}" title="${q.name}" class="swatch ${d.color === q.id ? 'on' : ''}" style="background:${hex(q.color)}"></button>`).join('') + '</li>'
-        + item('data-design="try"', 'Try it', true, 'Put the drawing on the bike', 'See it on screen with its ride numbers before it is built')
-        + item('data-design="make"', price ? `Build · ${price}` : 'Build', state.free || state.caps >= price, `Have it built: ${title(f).replace(' No. 1', '')}`,
-          `${state.caps >= price || state.free ? 'It goes on the bike, and your old frame into your spares.' : `You have ${state.caps} caps.`} Paint it any way you like under Bike › Frames`);
+        + item('data-design="try"', 'Try it', !standing(), 'Put the drawing on the bike', 'See it on screen with its ride numbers before it is built')
+        + item('data-design="make"', price ? `Build · ${price}` : 'Build', state.free || state.caps >= price, `${home ? 'Build it' : 'Have it built'}: ${title(f).replace(' No. 1', '')}`,
+          `${state.caps >= price || state.free ? home ? 'It goes in the frame pile, to build up in the stand.' : 'It goes on the bike, and your old frame into your spares.' : `You have ${state.caps} caps.`} Paint it any way you like under Bike › Frames`);
+    };
+    // The bender on your bench at home (ownbars.js): bars of your own, once you have it.
+    const barBench = () => {
+      if (!tooled(state, 'bars')) return '';
+      const d = OB.barsOf(bent), b = OB.makeBars(d);
+      const choice = key => { const opts = Object.keys(OB.BAR_OPTIONS[key]), next = opts[(opts.indexOf(d[key]) + 1) % opts.length];
+        return `<li class="lace look" data-bend="${key}|${next}"><b>${OB.BAR_LABELS[key]}</b> ${opts.map(o => `<button data-bend="${key}|${o}" class="${d[key] === o ? 'on' : ''}">${OB.BAR_OPTIONS[key][o]}</button>`).join('')}</li>`; };
+      return head(`Bend some bars · ${OB.BAR_PRICE} caps`) + none('Straight tube in at one end, handlebars out of the other. Wide steers slow and steady, tall and swept back sits you up.')
+        + Object.keys(OB.BAR_OPTIONS).map(choice).join('')
+        + item('data-bend="try"', 'Try them', !standing(), 'Put them on the bike', 'See them on screen with the ride numbers before you bend anything')
+        + item('data-bend="make"', `Bend · ${OB.BAR_PRICE}`, state.caps >= OB.BAR_PRICE, `Bend them: ${b.width} mm wide, ${b.rise} up, ${b.sweep}° back`, state.caps >= OB.BAR_PRICE ? 'They go in your spares, for a stem with a 25.4 mm clamp.' : `You have ${state.caps} caps.`);
     };
     // Fit: three sliders that set the bike up for the rider. They move the bike as they are dragged (see the input listener).
     // The seatpost goes down only as far as this frame lets it: a tall frame stops it sooner.
@@ -1044,7 +1064,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       return `<li class="lace" data-lace="${end}|${next}"><b>${end === 'front' ? 'Front' : 'Rear'}</b> ${kinds.map(k =>
         `<button data-lace="${end}|${k}" class="${lacing[end] === k ? 'on' : ''}">${LACING[k].name}</button>`).join(' ')}</li>`;
     }).join('')
-      + none(`${p.holes} spokes a wheel. ${shop >= 0 || garage || state.free ? `Rims, spokes, hubs and lacing are built here: ${state.free ? 'free in free build' : garage && shop < 0 ? 'free, on your own bench' : BUILD_PRICE + ' caps a wheel build'}.` : 'Rims, spokes, hubs and lacing are changed by a wheel builder, at any workshop. Tyres change anywhere.'}`);
+      + none(`${p.holes} spokes a wheel. ${shop >= 0 || ownWheels() || state.free ? `Rims, spokes, hubs and lacing are built here: ${state.free ? 'free in free build' : garage && shop < 0 ? 'free, on your own bench' : BUILD_PRICE + ' caps a wheel build'}.` : 'Rims, spokes, hubs and lacing are changed by a wheel builder, at any workshop. Tyres change anywhere.'}`);
     // Wheel size, for a 26" frame: 26" or 650b (a conversion; see wheelOf in catalogue.js). A wheel build, like a rim.
     const sizeRows = () => {
       const f = partOf('frame', build.frame), now = build.wheel === '650b' ? '650b' : '26';
@@ -1064,7 +1084,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     const hiding = of => !state.free && (of === 'frame' ? state.settings.hideFrames !== false : mineOnly);
     // The row that shows what is folded away, or folds it away again.
     const unfoundRow = (n, hid) => n ? `<li class="lace unfound" data-do="unfound"><b>Not found yet: ${n}</b><small>${hid ? 'Out in the woods, the shops and fresh drops' : 'All of them are shown'}</small><button data-do="unfound">${hid ? 'Show them' : 'Hide them'}</button></li>` : '';
-    const partsFor = of => PARTS[of].filter(q => q.id !== FB.DRAFT_ID && (!BAGS.includes(of) || q.id === 'none' || placeOf(q) === of));
+    const partsFor = of => PARTS[of].filter(q => q.id !== FB.DRAFT_ID && q.id !== OB.BAR_DRAFT_ID && (!BAGS.includes(of) || q.id === 'none' || placeOf(q) === of));
     const slotRows = of => {
       const hid = hiding(of), models = new Map(), mine = q => !state.free && q.id in state.owned[of];
       for (const q of partsFor(of)) { const k = q.base ?? q.id; models.has(k) ? models.get(k).push(q) : models.set(k, [q]); }
@@ -1190,12 +1210,13 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
             + none(`<b>This bike</b>: ${fa.frame}; ${fa.speed}; ${fa.climb}<br><b>The ${esc(kept[compare].name)}</b>: ${fb.frame}; ${fb.speed}; ${fb.climb}`);
         })() : '')
         // The workbench: your own truing stand, a bottle of lube, a spoke key and a pump. Wheel builds are free here too.
+        + (story(state) ? bench() + barBench() : '')
         + head('Workbench')
-        + item('data-home="true"', 'True', !state.free && (state.true ?? 1) < 0.995, 'True the wheels', `On your own truing stand: free · they are ${Math.round((state.free ? 1 : state.true ?? 1) * 100)}% true`)
+        + item('data-home="true"', 'True', tooled(state, 'wheels') && !state.free && (state.true ?? 1) < 0.995, 'True the wheels', !tooled(state, 'wheels') ? `${NO_STAND}, and trues them · they are ${Math.round((state.true ?? 1) * 100)}% true` : `On your own truing stand: free · they are ${Math.round((state.free ? 1 : state.true ?? 1) * 100)}% true`)
         + item('data-home="lube"', 'Lube', !(state.lubed > 0), 'Lube the chain', state.lubed > 0 ? `Lubed for another ${(state.lubed / 1000).toFixed(1)} km` : `From the bottle on the bench: free · slows chain wear for ${LUBE_LASTS / 1000} km`)
         + (state.trouble ? item('data-home="fix"', 'Fix', true, `Sort out the ${troubleName(state.trouble)}`, 'With the tools on the pegboard: free') : '')
         + tubelessRows(true)
-        + none('Rims, spokes, hubs and lacing are built here for nothing: pick them under Bike › Wheels and tyres.')
+        + (tooled(state, 'wheels') ? none('Rims, spokes, hubs and lacing are built here for nothing: pick them under Bike › Wheels and tyres.') : '')
         // Riding with friends: the friends' bin, shared by everyone on the ride (party.js). First to take a part gets it.
         + (friends?.on() ? head(`Friends' bin · ${friends.list().length} in it`)
           + (friends.list().map(it => item(`data-home="fget|${it.key}"`, 'Take', true, title(partOf(it.slot, it.id)), `${SLOTS[it.slot]} · ${pct(it.cond ?? 1)} · put in by ${esc(it.from)}`, it.slot, it.id)).join('')
@@ -1259,12 +1280,12 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     };
     // Wheelsets: the wheels on the bike kept whole, tyres on, and put back on later, anywhere (garage.js).
     const wheelsetRows = () => {
-      const kept = state.wheelsets ?? [], spare = spareWheels(state), bench = shop >= 0 || garage;
+      const kept = state.wheelsets ?? [], spare = spareWheels(state), bench = shop >= 0 || ownWheels();
       const can = !state.free && !standing() && bench && kept.length < WHEELSETS && !spare.no;
       const worst = w => Math.min(...w.parts.map(([, , c]) => c));
       return head(`Wheelsets · ${kept.length} kept`)
         + item('data-wset="keep"', 'Keep them', can, 'Keep these wheels as a set', state.free ? 'Not in free build.' : standing() ? 'Finish the bike in the stand first.'
-          : !bench ? 'Spare wheels are built at a workshop or in your garage. Kept wheels go on anywhere.' : kept.length >= WHEELSETS ? 'The wheel rack is full.' : spare.no ? spare.no
+          : !bench ? garage ? `${NO_STAND}.` : 'Spare wheels are built at a workshop or in your garage. Kept wheels go on anywhere.' : kept.length >= WHEELSETS ? 'The wheel rack is full.' : spare.no ? spare.no
           : `Tyres on, lacing and all. The bike gets wheels built from your spares: ${title(partOf('rims', spare.build.rims))} on ${title(partOf('hubs', spare.build.hubs))}, ${title(partOf('tyres', spare.build.tyres))} · ${garage && shop < 0 ? 'free on your own bench' : `${BUILD_PRICE} caps`}.`, 'rims', build.rims)
         + kept.map((w, i) => `<li class="lace wset"><b>${esc(w.name)}</b><small>${title(partIn(w, 'tyres'))} · ${title(partIn(w, 'spokes'))}${w.wheel === '650b' ? ' · 650b' : ''} · ${Math.round((w.true ?? 1) * 100)}% true${w.tubeless ? ' · tubeless' : ''}${w.parts.some(([, , c]) => c < 1) ? ` · most worn ${Math.round(worst(w) * 100)}%` : ''}</small>`
           + `<button data-wset="on|${i}" class="${state.free ? 'locked' : ''}">Put on</button> <button data-wset="apart|${i}">Take apart</button></li>`).join('')
@@ -2113,28 +2134,49 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     // The framebuilder's drawing board (Shop tab, at the framebuilder).
     const dz = e.target.closest('[data-design]');
     if (dz) {
-      const [key, val] = dz.dataset.design.split('|'), builder = WORKSHOPS[shop]?.name ?? 'Framebuilder';
+      const [key, val] = dz.dataset.design.split('|'), by = builder();
       if (key === 'make') {
-        const d = FB.designOf(design), price = state.free ? 0 : FB.priceOf(d);
+        const d = FB.designOf(design), price = state.free ? 0 : framePrice(d);
         if (!state.free && state.caps < price) return say('Framebuilder', `A frame costs ${price} caps; you have ${state.caps}`);
         state.caps -= price;
-        const f = FB.build(state, d, builder);
-        take('frame', f.id, 1, true, `had it built new at ${builder}`);
+        const f = FB.build(state, d, by);
+        take('frame', f.id, 1, true, home ? 'built it yourself, in your own shed' : `had it built new at ${by}`);
         peek = null;
         sound.coin();
+        if (home) { rebuild(); changed(); refresh(); return say('Built by you', `${title(f)} · in the frame pile, for the stand`); }
         change('frame', b => withPart(b, 'frame', f.id, owns));
         changed();
         refresh();
         return say('Built for you', `${title(f)} · on the bike, ${f.size}`);
       }
       if (key !== 'try') design = { ...design, [key]: val };
-      FB.draft(design, builder);
-      peek = { key: 'draft', slot: 'frame', id: FB.DRAFT_ID };
-      rebuild();
+      FB.draft(design, by);
+      if (!standing()) { peek = { key: 'draft', slot: 'frame', id: FB.DRAFT_ID }; rebuild(); }
       refresh();
       const f = PARTS.frame.find(q => q.id === FB.DRAFT_ID);
       return say(key === 'try' ? 'On the drawing board' : `${FB.LABELS[key]}: ${key === 'color' ? PARTS.paint.find(q => q.id === val).name : FB.OPTIONS[key][val]}`,
-        `${f.size} · head ${f.headAngle}° · stays ${Math.round(f.chainstay * 1000)} mm · Build it for ${state.free ? 'nothing' : FB.priceOf(FB.designOf(design)) + ' caps'}`);
+        `${f.size} · head ${f.headAngle}° · stays ${Math.round(f.chainstay * 1000)} mm · Build it for ${state.free ? 'nothing' : framePrice(FB.designOf(design)) + ' caps'}`);
+    }
+    const bd = e.target.closest('[data-bend]');
+    if (bd) {
+      const [key, val] = bd.dataset.bend.split('|');
+      if (key === 'make') {
+        if (state.caps < OB.BAR_PRICE) return say('Tube bender', `The tube costs ${OB.BAR_PRICE} caps; you have ${state.caps}`);
+        state.caps -= OB.BAR_PRICE;
+        const b = OB.bend(state, bent);
+        take('bars', b.id, 1);
+        peek = null;
+        sound.clank?.();
+        rebuild();
+        changed();
+        refresh();
+        return say('Bent by you', `${title(b)} · in your spares`);
+      }
+      if (key !== 'try') bent = { ...bent, [key]: val };
+      OB.draftBars(bent);
+      if (!standing()) { peek = { key: 'bend', slot: 'bars', id: OB.BAR_DRAFT_ID }; rebuild(); }
+      refresh();
+      return say(key === 'try' ? 'On the bender' : `${OB.BAR_LABELS[key]}: ${OB.BAR_OPTIONS[key][val]}`, `Bend them for ${OB.BAR_PRICE} caps`);
     }
     const way = e.target.closest('[data-aisle]');
     if (way) return walk(way.dataset.aisle);
@@ -2177,9 +2219,9 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       const next = normalise({ ...b, wheel: want === '650b' ? '650b' : undefined }, owns);
       const swapped = Object.keys(SLOTS).filter(s => next[s] !== b[s]), lacking = swapped.filter(s => !owns(s, next[s]));
       if (lacking.length) return say('Wheel builder', `${want === '650b' ? '650b' : '26"'} wheels need ${lacking.map(q => SLOTS[q].toLowerCase()).join(' and ')} you haven't found${lacking.includes('tyres') && want === '650b' ? ` (a tyre no wider than ${Math.floor(CLEAR_26 - LIFT_650)} mm)` : ''}`);
-      if (!state.free && shop < 0 && garage) state.true = 1;   // built on your own bench at home: free
+      if (!state.free && shop < 0 && ownWheels()) state.true = 1;   // built on your own bench at home: free
       else if (!state.free) {
-        if (shop < 0 && !garage) return say('Wheel builder', 'Wheels are built at a workshop or in your garage');
+        if (shop < 0) return say('Wheel builder', garage ? NO_STAND : 'Wheels are built at a workshop or in your garage');
         if (state.caps < BUILD_PRICE) return say('Wheel builder', `A wheel build costs ${BUILD_PRICE} caps`);
         state.caps -= BUILD_PRICE;
         state.true = 1;
@@ -2194,9 +2236,9 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     const lace = t.dataset.lace?.split('|');
     const rebuilding = lace ? lacingOf(getBuild())[lace[0]] !== lace[1]
       : !standing() && t.dataset.part && WHEEL.includes(of) && getBuild()[of] !== t.dataset.part && owns(of, t.dataset.part) && !t.classList.contains('locked');
-    if (rebuilding && !state.free && shop < 0 && garage) state.true = 1;   // built on your own bench at home: free
+    if (rebuilding && !state.free && shop < 0 && ownWheels()) state.true = 1;   // built on your own bench at home: free
     else if (rebuilding && !state.free) {
-      if (shop < 0 && !garage) return say('Wheel builder', 'Wheels are built at a workshop or in your garage');
+      if (shop < 0) return say('Wheel builder', garage ? NO_STAND : 'Wheels are built at a workshop or in your garage');
       if (state.caps < BUILD_PRICE) return say('Wheel builder', `A wheel build costs ${BUILD_PRICE} caps`);
       state.caps -= BUILD_PRICE;
       state.true = 1;

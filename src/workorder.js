@@ -16,6 +16,7 @@ export const TRADE = {
   press: { name: 'A bearing press', note: 'Puts round things into round holes, slowly, and is always right.' },
   grinder: { name: 'An angle grinder', note: 'It is loud. It would like you to know that it is sorry about it.' },
   welder: { name: 'A welder', note: 'Ferris’s second best. Two bits of steel, one evening. For the day you build a frame of your own.' },
+  truing: { name: 'A truing stand', note: 'Wrenchberg Cycles’ old one. For your shed: build your own wheels there, and get them round again.' },
   bender: { name: 'A tube bender', note: 'Straight in at one end, handlebars out of the other. Keep it in your shed; you’ll know when.' },
 };
 export const hasTrade = (s, id) => !!s.trade?.[id];
