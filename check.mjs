@@ -991,6 +991,12 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   const [quick, calm] = variants.map(f => [tuneFor({ ...STOCK, frame: f.id }), testLoop({ ...STOCK, frame: f.id })]);
   console.log(`  steep head, short stays, thin-wall: quick ${quick[0].quick.toFixed(2)}, flex ${quick[0].flex.toFixed(2)}, flick ${quick[1].flick.t.toFixed(2)} s; slack, long, oversize: quick ${calm[0].quick.toFixed(2)}, flex ${calm[0].flex.toFixed(2)}, flick ${calm[1].flick.t.toFixed(2)} s`);
   expect(quick[0].quick > calm[0].quick && quick[0].flex > calm[0].flex, 'the framebuilder\'s choices do not change how the frame rides');
+  // Bent tubes and lug styles (Finn, 2026-12-22): looks only, for a few caps more; a drawing from before them comes out straight.
+  const plain = FB.makeFrame({ joins: 'lugs' }), bent = FB.makeFrame({ joins: 'lugs', top: 'arch', down: 'arch', back: 'bow', fork: 'sweep', lugs: 'fancy' }), ride = f => (C.addFrames([f]), JSON.stringify([rideStats({ ...STOCK, frame: f.id }), tuneFor({ ...STOCK, frame: f.id })]));
+  expect(ride(plain) === ride(bent), 'bent tubes or lugs change how a built frame rides');
+  PARTS.frame.splice(PARTS.frame.findIndex(q => q.id === plain.id), 1);
+  expect(FB.priceOf(plain.design) < FB.priceOf(bent.design) && FB.priceOf({ joins: 'tig' }) === FB.FRAME_PRICE && Object.keys(FB.OPTIONS).every(k => FB.LABELS[k] && FB.DRAFT[k] in FB.OPTIONS[k]), 'a bend or a lug has no price, name or plain choice');
+  expect(['hump', 'swoop', 'step', 'arc', 'bow', 'sweptFork', 'straightFork'].every(k => !(k in FB.makeFrame({ kind: 'niner', top: 'nonsense' }).look)), 'a plain frame comes out bent');
   const job = { scheme: 'sweep', second: 'teal', accent: 'cream', decals: 'own', ink: 'black', text: 'Best <day> ever!' }, painted = normalise({ ...STOCK, coat: job });
   console.log(`  paint job kept as ${JSON.stringify(painted.coat)}`);
   expect(painted.coat?.scheme === 'sweep' && painted.coat.text === 'Best day ever!' && !normalise(STOCK).coat && !normalise({ ...STOCK, coat: C.COAT }).coat, 'a paint job is not kept, or not cleaned up');
@@ -4849,6 +4855,34 @@ function paintField(B, F, ROSTER) {
   } else expect(world.JUMPS.length === was.jumps && world.SIGHTS.length === was.sights && world.SEGMENTS.length === was.segs && world.PATHS.length === paths, 'fills on a map that has none');
 }
 
+// The dares: every landmark one hangs on is there, each can be done (ridden and thrown on the game's own rules, tools/dareride.mjs), and doing it is seen and paid once.
+{
+  const D = await import('./src/dares.js'), P = await import('./tools/dareride.mjs'), { routeBetween } = await import('./src/riders.js'), { DISCS, SLINGS } = await import('./src/gear.js'), { ACT } = await import('./src/awards.js'), { TRICKS } = await import('./src/tricklist.js');
+  const list = D.layDares(world, MAP_ID);
+  expect(list.length === (D.DARES[MAP_ID] ?? []).length && new Set(list.map(d => d.id)).size === list.length, 'a dare hangs on a landmark that is not on the map, or two on one');
+  expect(list.every(d => D.asks(d) && !/undefined|NaN/.test(D.asks(d)) && (!d.act || ACT[d.act]) && (d.tricks ?? []).every(t => TRICKS.some(q => q[0] === t))), 'a dare asks for something the game does not know');
+  if (list.length) {
+    for (const { d, ok, say } of P.prove(world, list, { struck: D.struck, routeBetween, tools: [['disc', DISCS.buzzz], ['stone', SLINGS.stick]] })) expect(ok, `the dare "${d.title}" at ${d.id} can't be done as it stands: ${say}`);
+    const state = { caps: 0, done: {} }, won = [], of = k => list.find(d => d.kind === k), T = D.createDares({ world, map: MAP_ID, state, won: d => won.push(d.id) }), bike = (d, v) => ({ x: d.x, z: d.z, vx: v / 3.6, vz: 0, grounded: true });
+    const pace = of('pace'), air = of('air'), hit = list.find(d => d.kind === 'hit' && !d.n), dash = of('dash'), near = of('near'), land = of('land'), act = of('act');
+    const by = (d, v) => { T.tick(0.3, d, bike(d, v)); T.tick(0.3, d, bike(d, v)); };
+    by(pace, pace.kmh - 3); expect(!won.length, 'a dare is won too slowly');
+    by(pace, pace.kmh + 1); by(pace, pace.kmh + 1);
+    T.jump(air.x, air.z, air.x + air.m - 0.5, air.z); T.jump(air.x, air.z, air.x + air.m + 0.5, air.z);
+    const over = dy => [[hit.at[0] - 3, hit.at[1] + dy, hit.at[2]], [hit.at[0] + 3, hit.at[1] + dy, hit.at[2]]];
+    T.flew({}, ...over(0), [hit.x + hit.from - 5, hit.z], false); T.flew({}, ...over(hit.r + 0.3), [hit.x + hit.from + 5, hit.z], false);
+    expect(won.length === 2, 'a target counts from too near, or missed');
+    T.flew({}, ...over(0), [hit.x + hit.from + 5, hit.z], false);
+    T.rest(near.x + 1, near.z, [near.x + near.from + 2, near.z]);
+    T.touched(land.x + 5, land.z);
+    T.tick(0.3, act, null); T.tick(0.3, act, null); state.done[MAP_ID] = { [act.act]: { n: 1 } }; T.tick(0.3, act, null);
+    T.tick(0.3, dash, null); T.start(dash); const n = 40; for (let i = 0; i <= n; i++) { const at = { x: dash.x + (dash.to.x - dash.x) * i / n, z: dash.z + (dash.to.z - dash.z) * i / n }; T.tick(dash.par * 0.9 / n, at, null); }
+    expect(!T.run() && won.join() === [pace, air, hit, near, land, act, dash].map(d => d.id).join() && state.caps === 7 * D.PAY && T.count() === 7, `dares done are not seen or paid once: ${won.join(', ')}, ${state.caps} caps`);
+    T.start(dash); T.tick(1, dash, null); T.tick(1, { x: dash.x + 200, z: dash.z }, null); expect(!T.run(), 'fast travel goes on with a race between landmarks');
+    console.log(`\nDares: ${list.length} at the landmarks, each one possible (${Object.entries(list.reduce((o, d) => (o[d.kind] = (o[d.kind] ?? 0) + 1, o), {})).map(([k, n]) => `${n} ${k}`).join(', ')}).`);
+  }
+}
+
 // And the two bigger paintball courses, the very last thing laid: nothing that was there has moved, and nothing to find, do or meet is on them.
 if (MAP_ID !== 'tutorial') {
   const B = await import('./src/paintball.js'), { bigKeep } = await import('./src/golfkeep.js'), { ROSTER } = await import('./src/riders.js');
@@ -4995,6 +5029,15 @@ if (!process.env.MAP) {
   const { buildBike } = await import('./src/bikeMesh.js'), { Line3, Vector3 } = await import('./vendor/three.module.js');
   const rigs = Object.entries(PRESETS), brake = type => PARTS.brakes.find(b => b.type === type).id;
   for (const f of PARTS.frame) for (const type of f.mounts === 'disc' ? ['disc'] : f.mounts === 'both' ? ['canti', 'disc'] : ['canti']) rigs.push([`${f.id} (${type})`, normalise({ ...STOCK, frame: f.id, brakes: brake(type) })]);
+  // The framebuilder's bends, each with each, on every kind of frame, small and extra large.
+  const FB = await import('./src/framebuild.js'), { addFrames } = await import('./src/catalogue.js'), bends = [];
+  let n = 0;
+  for (const kind of Object.keys(FB.KINDS)) for (const top of Object.keys(FB.OPTIONS.top)) for (const down of Object.keys(FB.OPTIONS.down)) for (const type of ['canti', 'v', 'disc']) {
+    const f = FB.makeFrame({ kind, top, down, back: n % 2 ? 'bow' : 'straight', fork: ['raked', 'sweep', 'straight'][n % 3], size: n % 4 < 2 ? 'S' : 'XL', tubing: n % 5 ? 'stout' : 'light', joins: 'lugs', lugs: Object.keys(FB.OPTIONS.lugs)[n % 5], mounts: type === 'disc' ? 'disc' : 'rim' }, { id: `own-check-${n++}` });
+    bends.push(f); rigs.push([`a built ${kind} ${f.design.size}, top ${top}, down ${down} (${type})`, null, f, type]);
+  }
+  addFrames(bends);
+  for (const r of rigs) if (r[2]) r[1] = normalise({ ...STOCK, frame: r[2].id, brakes: brake(r[3]) });
   const tube = new Line3(), near = new Vector3();
   let runs = 0, tight = [Infinity], deep = [0];
   for (const [name, build] of rigs) {
@@ -5014,6 +5057,7 @@ if (!process.env.MAP) {
       }
     }
   }
+  for (const f of bends) PARTS.frame.splice(PARTS.frame.findIndex(q => q.id === f.id), 1);
   expect(tight[0] > 0.018, `housing bent to ${(tight[0] * 1000).toFixed(0)} mm: ${tight[1]}`);
   expect(deep[0] < 0.002, `housing ${(deep[0] * 1000).toFixed(1)} mm into a tube: ${deep[1]}`);
   console.log(`Cable housing: ${runs} runs on ${rigs.length} bikes, the tightest bend ${(tight[0] * 1000).toFixed(0)} mm (${tight[1]}), at most ${(deep[0] * 1000).toFixed(1)} mm into a tube`);

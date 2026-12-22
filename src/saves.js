@@ -91,7 +91,7 @@ const union2 = lists => [...new Set(lists.flatMap(l => l ?? []))];
 // A map's save from before the map was redrawn (maps.js land): what was kept by place, or by its number on the old drawing, is let go,
 // since it would point at something else now. The story and side quests stay where they were and count from now; parts, caps
 // and everything the rider has done are the rider's, and are not touched.
-const PLACED = ['found', 'seen', 'capsGot', 'summits', 'plates', 'litter', 'revealed', 'trail', 'weedPicked', 'brewedAt', 'drops', 'sights', 'glides',
+const PLACED = ['found', 'seen', 'capsGot', 'summits', 'plates', 'litter', 'revealed', 'trail', 'weedPicked', 'brewedAt', 'drops', 'sights', 'dares', 'glides',
   'best', 'golds', 'ghosts', 'waypoint', 'tracked', 'tips', 'anglerTips', 'quests', 'wild', 'groupRiding', 'parcels', 'gear'];
 function relaid(map, land) {
   const kept = Object.fromEntries(Object.entries(map).filter(([k]) => !PLACED.includes(k)));
