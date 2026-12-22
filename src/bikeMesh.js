@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { resolve, LACING, BAGS, placeOf, PARTS, COAT, SPACER_COLOURS } from './catalogue.js';
 import { partModel } from './itemMesh.js';
 import { layout, TOP_STACK, CROWN, REAR_GAP, STAY_R, spread, stayLine, stayOut } from './geometry.js';
-import { dressRider, bone, bone2, joint as bend, burnDown, smokeLook, clothMaterial, wear } from './riderMesh.js';
+import { dressRider, bone, bone2, joint as bend, clothMaterial } from './riderMesh.js';
+import { makeSide, layHand, propMesh, dressProp } from './handheld.js';
 import { iceMaterial, goldMaterial, glitter } from './bling.js';
 import { riderScale, wearing, CLOTH, SKIN, HAIR_COLOR, START, START_LOOK } from './apparel.js';
 import { crankset, pedal, cassette, rearMech, frontMech, chainRun, chainLoop, cogX, lever, roadLever, shifter, grip, brakeSet, PAD_UP, CANTI_WIDE, saddle as saddleMesh, seatpostHead, hub as hubMesh, stem as stemMesh, headset as headsetMesh, tread, orient, bake, TOOTH, tyreLabels, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo, seatCollar, skewer, bell as bellMesh, tailLight, wireTail, housingMat, housingTube, fine, isFine, creased, rounded } from './partMesh.js';
@@ -1222,11 +1223,8 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
       stemBag(g, its('stembag'), mat, { c, bar: barAt(0.07) });
       // The open can rides in it between sips (Finn, 2026-12-20: "the stem bags, so you can put like a beer or something in
       // that on the ride"): its top showing over the cinch. poseBike shows it (b.bagCan, from main.js) and the hand reaches down for it.
-      const can = new THREE.Group(), lam = c => new THREE.MeshLambertMaterial({ color: c });
-      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.033, 0.033, 0.12, 10), lam(0xf1f1ee)), top = new THREE.Mesh(new THREE.CylinderGeometry(0.0335, 0.0335, 0.03, 10), lam(0xc62828));
-      top.position.y = 0.035; can.add(body, top);
-      can.position.copy(c).add(v(0, 0.04, 0));
-      can.userData = { body, top, color: null };
+      const can = propMesh();
+      can.position.copy(c).add(v(0, 0.05, 0));
       can.visible = false;
       steer.add(can);
       stemCan = can;
@@ -1538,53 +1536,45 @@ export function poseBike(bike, b, pedalling, dt) {
     const gx = s * (L.hand[0] - 0.02), gz = L.hand[2] - L.pivotZ;
     const grip = u.rod ? v(gx, L.hand[1] + 0.03, gz).applyMatrix4(u.steer.matrix) : v(gx * cs - gz * sn, L.hand[1] + 0.03, L.pivotZ + gx * sn + gz * cs);
     const shoulder = onBody(s * L.shoulder[0], L.shoulder[1], L.shoulder[2]);
-    // A cigarette (b.smoke: { lift, left }, main.js) rides in the left hand on the grip; for a drag the hand comes off
-    // the bar to the mouth (lift 0 to 1) and back.
-    const sm = i === 1 && b.smoke && u.mouth, lift = sm ? b.smoke.lift : 0;
-    // With the can kept in a stem bag, the hand goes down to the bag for it first, then up (the first third of the lift).
-    const bag = sm && b.smoke.what === 'can' && b.bagCan && u.stemCan ? bike.worldToLocal(u.stemCan.getWorldPosition(v(0, 0, 0))).add(v(0, 0.03, 0)) : null;
-    const lips$ = sm ? onBody(...u.mouth.toArray()).add(v(s * 0.025 * u.k, -0.055 * u.k, 0.065 * u.k)) : null, GET = 0.3;
+    // A sip, a drag or a bite on the way (b.smoke: { lift, what, id, left }, main.js): the left hand comes off the bar for it, down to the
+    // stem bag or a pocket and up to the mouth (handheld.js makeSide). A lit smoke rides between its fingers on the bar.
+    const off = i === 0 || !u.mouth || !limb.hand.visible || u.carryK > 0.3, side = off ? (i && u.side) || null : b.smoke ? u.side ??= makeSide(bike) : u.side;
+    let S = null, raise = 0;
+    if (side && off) side.held.clear();
+    else if (side) {
+      const has = b.smoke?.what ?? side.held.what, bagged = b.bagCan && u.stemCan && (has === 'beer' || has === 'coffee');
+      const pocket = bagged ? bike.worldToLocal(u.stemCan.getWorldPosition(v(0, 0, 0))).add(v(0, 0.05, -0.02)) : onBody(0.17 * u.k, L.shoulder[1] - 0.3 * u.k, L.shoulder[2] - 0.02 * u.k);
+      S = side.step(b.smoke || null, dt, { s, k: u.k, shoulder, rest: grip.clone().add(v(-0.01, 0.03, -0.045)), pocket, mouth: onBody(...u.mouth.toArray()), lift: b.smoke?.lift || 0, upper: 0.3 * u.k, fore: 0.32 * u.k, away: [0.35, 0.35, 1] });
+      raise = S?.raise ?? 0;
+    }
     // Hello to you in passing (b.wave, 0 to 1): the left hand up beside the head, and back to the bar.
-    const wave = i === 1 && !sm && u.body ? b.wave || 0 : 0;
-    const hand = wave > 0 ? grip.clone().lerp(onBody(L.shoulder[0] + (0.2 + 0.07 * Math.sin((b.waveT || 0) * 12)) * u.k, L.shoulder[1] + 0.34 * u.k, L.shoulder[2] + 0.12 * u.k), wave) : !(lift > 0) ? grip : bag ? (lift < GET ? grip.clone().lerp(bag, lift / GET) : bag.clone().lerp(lips$, (lift - GET) / (1 - GET))) : grip.clone().lerp(lips$, lift);
+    const wave = i === 1 && !S && u.body ? b.wave || 0 : 0;
+    const hand = wave > 0 ? grip.clone().lerp(onBody(L.shoulder[0] + (0.2 + 0.07 * Math.sin((b.waveT || 0) * 12)) * u.k, L.shoulder[1] + 0.34 * u.k, L.shoulder[2] + 0.12 * u.k), wave) : raise > 0 ? grip.clone().lerp(S.wrist, raise) : grip;
     // The elbow bends out and down, more as the hand comes in to the body.
-    const elbow = bend(shoulder, hand, 0.3 * u.k, 0.32 * u.k, v(s * (1 - 0.4 * lift), -0.35 - 0.8 * lift - 0.4 * wave, -0.2));
+    const elbow = bend(shoulder, hand, 0.3 * u.k, 0.32 * u.k, v(s, -0.35 - 0.4 * wave, -0.2));
+    if (raise > 0) elbow.lerp(S.elbow, raise);
     bone2(limb.arm, shoulder, elbow, hand);
     limb.elbow.position.copy(elbow);
     limb.hand.position.copy(hand);
-    if (limb.held) {                                   // a can or a snack instead (b.smoke.what 'can' or 'snack'), to the mouth the same way
-      const H = limb.held, on = !!sm && b.smoke.what !== 'smoke' && limb.hand.visible && !(u.carryK > 0.3) && !(bag && lift < GET);
-      H.visible = on;
-      if (on) {
-        const can = b.smoke.what === 'can', lips = onBody(...u.mouth.toArray()), up = bag ? (lift - GET) / (1 - GET) : lift;
-        wear(H, b.smoke);
-        H.position.copy(hand.clone().add(v(s * 0.03 * u.k, 0.035 * u.k, 0.01 * u.k)).lerp(lips.add(v(0, can ? -0.065 * u.k : -0.03 * u.k, 0.03 * u.k)), up));
-        H.rotation.set(can ? -1.3 * up : -0.3 - 0.8 * up, 0, 0);
+    if (i === 1) {
+      const up = raise > 0.05;
+      if (up && !limb.fist) limb.makeFist?.();
+      if (limb.fist) { limb.fist.visible = up; if (up) layHand(limb.fist, S); }
+      limb.hand.scale.setScalar(up ? 0.62 : 1); if (!up) limb.hand.scale.set(0.8, 1, 1.12);     // the plain fist is the wrist of the real hand
+      if (u.stemCan) {                                 // the open can in the stem bag, unless it is in the hand
+        const it = b.bagCan, inHand = side?.held.what === it?.what && side?.held.k > 0.05;
+        u.stemCan.visible = !!it && !inHand;
+        if (it && !inHand) dressProp(u.stemCan, it.what, it.id, it.left);
       }
-    }
-    if (i === 1 && u.stemCan) {                        // the open can in the stem bag, unless it is in the hand
-      const C = u.stemCan, show = !!b.bagCan && !limb.held?.visible;
-      C.visible = show;
-      if (show && C.userData.color !== b.bagCan.color) { C.userData.color = b.bagCan.color; C.userData.body.material.color.setHex(b.bagCan.color); C.userData.top.material.color.setHex(b.bagCan.band ?? 0xffffff); }
-    }
-    if (limb.cig) {
-      limb.cig.visible = !!sm && b.smoke.what !== 'can' && b.smoke.what !== 'snack' && limb.hand.visible && !(u.carryK > 0.3);
-      if (limb.cig.visible) {
-        // On the bar it pokes out between two fingers, forward and out; at the mouth the filter is at the lips.
-        const at = hand.clone().add(v(s * 0.035 * u.k, 0.03 * u.k, 0.02 * u.k)), lips = onBody(...u.mouth.toArray());
-        limb.cig.position.copy(at.lerp(lips, lift));
-        limb.cig.rotation.set(-0.35 * (1 - lift), s * 0.5 * (1 - lift) - b.steer * (1 - lift), 0, 'YXZ');
-        if (b.smoke.kind) smokeLook(limb.cig, b.smoke.kind);
-        burnDown(limb.cig, b.smoke.left);
-        // Where the smoke comes from, in the world, for activities.js's wisps (a frame late does not show).
-        bike.updateMatrixWorld();
-        u.smokeAt = { tip: limb.cig.localToWorld(v(0, 0, limb.cig.userData.ember.position.z)), mouth: lips.applyMatrix4(bike.matrixWorld) };
+      if (S && side.held.k > 0.9 && side.held.what === 'smoke') {        // where the smoke comes from, in the world (activities.js)
+        bike.updateWorldMatrix(true, false);
+        u.smokeAt = { tip: bike.localToWorld(side.held.tip()), mouth: bike.localToWorld(onBody(...u.mouth.toArray()).add(v(0, 0, 0.05))) };
       }
     }
     // Fingers: resting on the lever, pulled in with the brake (b.pull: right hand rear, left hand front, 0 to 1);
     // thumb: pushed forward for a quarter of a second at each shift (right hand rear, left hand front).
     limb.grip.position.copy(grip);
-    limb.grip.visible = limb.hand.visible && !(u.carryK > 0.3) && lift < 0.05 && wave < 0.05;    // off the bars when the bike is shouldered, or the hand is up
+    limb.grip.visible = limb.hand.visible && !(u.carryK > 0.3) && raise < 0.05 && wave < 0.05;    // off the bars when the bike is shouldered, or the hand is up
     limb.grip.rotation.y = -b.steer;
     limb.fingers.rotation.x = 0.55 + 0.65 * (b.pull?.[i] || 0);
     const flick = Math.max(0, u.flick[i]) / 0.25;

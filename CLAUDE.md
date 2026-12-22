@@ -99,6 +99,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/weekend.js`, `src/meetups.js`, `src/weekendMesh.js` | What the riders do together: the weekend's crew dig, bike show and swap meet, the alleycat against other riders, a local's favourite trail. weekend.js is the rules (calendar, stalls and what a swap is worth, show themes and judges, the dig's job, the race planned), no rendering; meetups.js runs them in the game (cards, prompts, missions, marks), weekendMesh.js draws the blankets, boards and the crew's tools. |
 | `src/quests.js` | Favours and errands (the bar's card, a bonked rider's text): rumours, parts, photos, lending a bike, the sunset ride, the party run, lost and found, Kai's hill climb. No rendering; main.js runs and draws them. |
 | `src/riders.js` | Other riders on the trails: a roster on rigs, riding the path network through its junctions, saying hello, and now and then broken down by the trail. No rendering; main.js draws them. |
+| `src/handheld.js` | What is in a hand: every can, bottle, mug, smoke, vape and snack as an object (`propMesh`, `dressProp`), the fingers round it (`layHand`), where it is held, and how it comes up to the lips, is opened and is lit (`makeHeld`; one for your own hands, other people's, the bike, boats, gliders and paintball). A new kind needs only its fields in snacks.js. |
+| `src/smoke.js` | All smoke from smokes and vapes, everybody's, as soft puffs in one draw call: the thread off a lit end (`wisp`), a breath out (`breathe`), someone else's (`follow`). Drifts on `windAt`; as light as the sky is. |
 | `src/peopleMesh.js` | Everyone standing about (riders off their bikes, shopkeepers, locals, buyers, anglers, bartenders), looks only: one skinned mesh each on 36 bones, in their own clothes. `person(who)`, `keeper(apron)`; `live(me, dt, want)` moves one a frame (walk, turn, look, talk, sip, dance, squat, on and off a bike, `hands`, `aim`); `act(me, 'wave')` plays a gesture once. |
 | `src/sesh.js` | Seshing with riders: each rider's tastes and what they carry (`profile`), how well you know them (`state.mates`, levels Stranger to Best mates), offers, asks, swaps, passing a joint, their sips and drags (`having`, `sip`), what they hand round. No rendering. |
 | `src/camp.js` | Overnighters: shelters and the sleeping bag, the room they take, campsites (searched for on every map), where you may camp, and what a night's sleep does. No rendering; activities.js draws the camp. |
@@ -1935,8 +1937,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   (`profile`: the seven named ones written out, with where they're from, what they're into, their beer, smoke, weed, snack and coffee,
   what they turn down, how well they shoot and a keepsake part; the 21 crowd riders made from lists) and carries a few of their own a
   restock (`stock`). Riders stood about (hangs, hubs, the woods' fires) hold their own can, cigarette, joint or snack in a hand of their
-  own (peopleMesh.js) and lift it to the mouth (`sip`), smoke puffing off it (main.js
-  `npcSmoke`, 12 puffs pooled). On foot with a rider (✕/Space), the sesh card: pass a joint (puff, puff, pass: they take two and hand it
+  own (peopleMesh.js) and lift it to the mouth (`sip`), smoke puffing off it
+  (smoke.js). On foot with a rider (✕/Space), the sesh card: pass a joint (puff, puff, pass: they take two and hand it
   back), offer any beer, smoke, spliff or snack you have (a favourite pleases them more, some turn things down), ask for one of theirs
   (once you've met), swap, shoot cans (`MATCH_SHOTS` 8 each, they go first, their stones knock cans down at `hitChance`; most down wins),
   sit down with them, or ask about them. Riders also hand theirs round unasked, now and then (`handRound`). How well you know them
@@ -1958,6 +1960,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   until you answer. Riders ride the last few metres to a fire, swing off and walk over, and walk right up to the bike to go; one riding by waves from the bars. Keepers, locals and people by the trail wave once as you come up; a broken-down rider crouches at the bike, then stands and waves you in.
   In a can match they really draw and shoot the slingshot. `toast` tells it who is speaking (`talked`), so a line must keep its "Name: ..." form. Hands are in the person's own space in metres (`want.hands`, [right, left]). Nothing placed moved.
   A full party measured the same as before headless (1,540 to 1,650 draw calls against 1,690 to 1,790; script within the noise). check.mjs rides one up, off, on and away and fails on a jump over 12 cm. Not measured on a real GPU, nor felt by Finn.
+- Drinking and smoking, second pass (Finn, 2026-12-22: "do another pass on like the drinking and smoking animation mechanics. Like they could be better for sure"; `src/handheld.js`, `src/smoke.js`). Where older entries
+  differ, this wins. Each place used to have its own can and cigarette stuck to a fist. Now there is one set of objects and one way of holding them, for you on foot, sitting, riding, afloat, flying and at paintball,
+  for the people you meet and for friends on your ride: fingers round it, the elbow leading, the lip of the can meeting the mouth and the can tipping further the emptier it is, a cigarette between two fingers that burns down and glows on the drag.
+  Opening a can and lighting up are two-handed. Smoke is soft puffs that thin out down the wind (it was hard balls); a long drag, a joint and a vape breathe out more. What a friend has in hand goes over the wire in spare bits
+  of the flags number (`pack`), so an older page just doesn't see it. A rider holding the bottle or joint you passed no longer offers you one of theirs till it comes back. Buttons, amounts and what they do to you are as they were.
+  Nothing placed moved. A party's frame measured the same as before headless. check.mjs lifts every kind. Not measured on a real GPU, nor felt by Finn.
 - Firelight (Finn, same message: "make the fire ... like a light source of its own in a nice way. You can see firelight through the trees"): up to
   three fires (hubs', your own, the camp's, the drum at home) light the ground, trees and people within 30 m, in sky.js's shader patch (`setFires`,
   `LIGHT.wlFire`), not by three's lights, so none recompiles a material and with none near it costs one test a pixel. It casts no shadows. hubMesh.js
@@ -2094,7 +2102,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   White Claw, Twisted Tea and Downeast cider in six-packs. A bottle's buzz is about two and a half cans'. Vapes are `SMOKES` kinds with
   `vape: true` (Geek Bar Pulse, Elf Bar BC5000, Krave, JUUL; a disposable is `pack` sessions of `drags` hits, `burn` 0 so it never burns
   away held, steadies a little less than a cigarette and costs the legs about two fifths as much); never split for a spliff. In the
-  hand they are a box or a stick (`smokeLook` in riderMesh.js, used by the walking, riding, flying, boat and other riders' hands), with no
+  hand they are a box or a stick (handheld.js), with no
   lit end: no wisp, a bigger cloud breathed out. Seshing: anyone who drinks takes bubbly as their favourite, you can pass the bottle
   (a couple of swigs) or the vape (a couple of hits) as you pass a joint (`passJoint(v, what)`), every fourth smoking crowd rider vapes
   and every sixth drinker has a seltzer, hard tea or cider. Works sat down, in the hot tubs and on the couch like any drink. Not felt by Finn.
@@ -2114,8 +2122,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   rolling, the stove, snacks); the bag adds Coffee from the kitchen (free) and Sleep in your own bed (camp's night, `startHome` then
   `goToSleep`); △ held lets the evening go by; the camera stays out in the yard. Rolling now keeps you sat where you were (`resit`).
   Flying and afloat, N V Y T or L3 work as riding: main.js's `flyFrame`/`boatFrame` call `activities.rideSmoke` and pass what it says as
-  `input.hand`; flying.js and boating.js bring the pilot's or paddler's hand up with the cigarette or can (`handItems`, `wear` in
-  riderMesh.js, shared with the bike). A beer or coffee open while riding sits in a stem bag between sips (`bike.bagCan` from
+  `input.hand`; flying.js and boating.js bring the pilot's or paddler's hand up with the cigarette or can (`makeSipArm` in
+  handheld.js; the bike has `makeSide`). A beer or coffee open while riding sits in a stem bag between sips (`bike.bagCan` from
   `activities.openDrink`, `userData.stemCan` in bikeMesh.js), and the hand goes down to the bag for it. Not felt by Finn yet.
 - In the hand, first person (same ask: "can should come up to the face ... like POV ... more smoke ... the direction of the wind"): a can
   or bottle tips right up into the view, the cigarette's lit end tips up into the bottom of it, an iced coffee's straw comes up; while it is
