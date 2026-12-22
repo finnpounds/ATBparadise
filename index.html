@@ -171,191 +171,278 @@
   .in-workshop .hud, .in-workshop #minimap { display: none; }
 
   /* Workshop: the 3D bike shows through; only the panels take clicks. */
-  #workshop { position: fixed; inset: 0; font: 14px/1.35 "Avenir Next", "Helvetica Neue", Arial, sans-serif; color: #1d1d1f;
-    --orange: #e8742c; --panel: 384px; cursor: grab; touch-action: none; }
-  #workshop[hidden] { display: none; }
-  #workshop > * { cursor: auto; }
-  #workshop header { position: absolute; top: 22px; left: var(--panel); right: 0; text-align: center; pointer-events: none; }
-  #workshop h1 { margin: 0 12px; font: 800 clamp(20px, 3.6vw, 34px)/1 "Avenir Next Condensed", "Arial Narrow", sans-serif; letter-spacing: .04em; text-transform: uppercase; }
-  #workshop header p { margin: 8px 0 0; font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: #555; }
-  #workshop.home header h1 { color: #f1e6d4; } #workshop.home header p { color: #b9ab96; }   /* at home: the garage behind is dark */
-  /* Away from home the backdrop is where you paused, blurred (main.js pausedStill()): light words with a shadow over it, the panel
-     a frosted pane that lets it show, and the tiles solid cards on it (Finn, 2026-12-21). */
-  #workshop.still header h1 { color: #fff; text-shadow: 0 2px 10px rgba(0, 0, 0, .55); }
-  #workshop.still header p { color: #f1f1ee; text-shadow: 0 1px 6px rgba(0, 0, 0, .7); }
-  #workshop.still aside { background: rgba(246, 246, 242, .72); }
-  #workshop.still li.tile { background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .22); }
-  #workshop.still li.tile.on { background: #fff4ec; }
-  #workshop.still li.tile.peek { background: #eef4fb; }
-  #workshop.still li:not(.tile):not(.head):not(.none) { background: rgba(255, 255, 255, .9); }
-  #workshop.still li.on:not(.tile) { background: #fff4ec; }
-  #workshop aside { position: absolute; left: 0; top: 0; bottom: 0; width: var(--panel); box-sizing: border-box; padding: 14px;
-    background: rgba(255, 255, 255, .92); border-right: 1px solid #d5d7d2; display: flex; flex-direction: column; gap: 12px; }
-  #workshop select, #workshop input, #workshop button { font: inherit; }
-  #workshop .status { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 6px; font-size: 12px; color: #444; }
-  #workshop .status span { flex: 1 0 100%; }
-  #workshop .status button { padding: 2px 8px; font-size: 12px; }
-  #workshop .status button:disabled { opacity: .45; cursor: default; }
-  /* How worn a part is, on its tile (Wear %): green from 70%, amber from 40%, red under. */
-  #workshop li.tile em.wear { position: absolute; top: 8px; left: 8px; font: 700 11px/1 "Avenir Next", Arial, sans-serif; font-style: normal; color: #fff;
-    padding: 3px 5px; border-radius: 4px; pointer-events: none; }
-  #workshop em.wear.good { background: #3d8a4f; } #workshop em.wear.fair { background: #c98a16; } #workshop em.wear.poor { background: #c0392b; }
   #settings .wearfaq { max-width: 640px; font-size: 13px; color: #333; }
   #settings .wearfaq[hidden] { display: none; }
   #settings .wearfaq dt { font-weight: 700; margin-top: 6px; }
   #settings .wearfaq dd { margin: 0 0 0 12px; }
-  #workshop .rigs select { width: 100%; padding: 6px; }
-  #workshop aside > button:disabled { opacity: .45; cursor: default; }
-  #workshop li.locked { opacity: .45; }
-  #workshop li.peek { border-color: #2b6cb0; background: #eef4fb; }   /* a shop part being tried on */
-  #workshop .padbar { display: none; flex-wrap: wrap; gap: 4px 10px; padding-top: 8px; border-top: 1px solid #d5d7d2; font-size: 12px; color: #333; }
-  #workshop.pad .padbar { display: flex; }   /* what each controller button does for the highlighted row */
-  #workshop .padbar span { white-space: nowrap; }
-  #workshop .padbar span.off { opacity: .45; }
-  #workshop .padbar .count { font-weight: 700; color: #8a4a1c; margin-right: auto; }   /* the highlight's place in the list */
-  #workshop .padbar kbd { display: inline-block; min-width: 16px; margin-right: 4px; padding: 1px 5px; border-radius: 5px; background: #2b2b2e; color: #fff; font: 700 11px/16px inherit; text-align: center; }
-  #workshop .subs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin-top: -4px; }   /* the headings inside a tab */
-  #workshop .subs[hidden] { display: none; }
-  #workshop .subs button { flex: none; font-size: 11px; padding: 3px 8px; border-radius: 12px; border: 1px solid #c9ccc7; background: #fff; cursor: pointer; }
-  #workshop .subs .on { background: #2b2b2e; border-color: #2b2b2e; color: #fff; }
-  #workshop.pad li.focus button.sub { outline: 2px solid #2b2b2e; outline-offset: 1px; }   /* the choice Cross will pick on a row of several */
-  #workshop.pad button[data-tune]::before { content: '△ '; }
-  body.xbox #workshop.pad button[data-tune]::before { content: 'Ⓨ '; }   /* an Xbox pad: src/pad.js */
-  #workshop.pad li.focus { outline: 2px solid #2b2b2e; outline-offset: -2px; }   /* where the controller is */
-  #workshop li.head { margin-top: 10px; padding: 4px 10px; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8a4a1c; cursor: default; }
-  #workshop li.head:hover, #workshop li.none:hover { background: none; }
-  #workshop li.head.sub { margin-top: 4px; padding: 2px 10px; font-size: 10px; color: #b07a4e; }
-  #workshop li.none { cursor: default; }
-  #workshop li input[type=range] { display: block; width: 100%; margin-top: 6px; accent-color: #d9662b; }
-  #workshop li b i { float: right; font-style: normal; font-weight: 500; opacity: .7; white-space: nowrap; }
-  #workshop li button { float: right; font-size: 12px; padding: 3px 8px; }
-  #workshop li button:disabled { opacity: .4; cursor: default; }
-  #workshop li.lace { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-  #workshop li.lace b { flex: 1; }
-  #workshop li.lace button { float: none; }
-  #workshop li.lace button.on { background: var(--orange); border-color: var(--orange); color: #fff; }
-  #workshop li.gap { border-style: dashed; }   /* an empty place on the bike in the stand */
-  #workshop li.gap small { flex: 0 0 100%; }
-  #workshop li.fitted img { width: 40px; height: 40px; border-radius: 6px; background: #ecece8; }
-  #workshop li.fitted b small { display: block; font-weight: 400; }
-  #workshop li.fitted { flex-wrap: wrap; }
-  #workshop li.fitted b { flex: 1 1 70%; }
-  #workshop li.lace.look { flex-wrap: wrap; }
-  #workshop li.lace.look b { flex: 0 0 100%; }
-  #workshop li.lace button.swatch { width: 24px; height: 24px; padding: 0; border: 2px solid #fff; box-shadow: 0 0 0 1px #c9ccc7; }
-  #workshop li.lace button.swatch.on { box-shadow: 0 0 0 3px var(--orange); }
-  #workshop li.colours { flex-wrap: wrap; }
-  #workshop li.colours b { flex: 0 0 100%; }
-  #workshop li.wset b, #workshop li.wset small { flex: 0 0 100%; }   /* a kept wheelset: its name and parts over its two buttons */
-  #workshop li.colours button i { float: none; display: inline-block; width: 10px; height: 10px; margin-right: 4px; border-radius: 50%; border: 1px solid #0003; vertical-align: -1px; }
-  #workshop li.colours button.locked { opacity: 0.45; }
+  /* The parts screen and the bag on foot (Finn, 2026-12-22: "more kind of polished and video game-like ... definitely have like a legend
+     for buttons and controls ... at the bottom"): the game's own dark panels and gold, the tabs across the top, the list down the
+     left, the ride numbers on the right, and the legend along the foot of the screen. */
+  #workshop { position: fixed; inset: 0; font: 14px/1.35 "Avenir Next", "Helvetica Neue", Arial, sans-serif; color: #f3efe4;
+    --orange: #e8742c; --gold: #ffd23a; --dim: #b3b6ae; --line: rgba(255, 255, 255, .12); --glass: rgba(19, 22, 21, .9); --well: rgba(255, 255, 255, .07);
+    --panel: 412px; --side: 0px; --top: 50px; --foot: 54px; cursor: grab; touch-action: none; }
+  #workshop[hidden] { display: none; }
+  #workshop > * { cursor: auto; }
+  #workshop select, #workshop input, #workshop button { font: inherit; }
+  #workshop button { border: 1px solid rgba(255, 255, 255, .22); background: rgba(255, 255, 255, .1); color: inherit; border-radius: 6px; padding: 5px 9px; cursor: pointer; }
+  #workshop button:hover { background: rgba(255, 255, 255, .2); }
+  #workshop button:disabled { opacity: .45; cursor: default; }
+  #workshop input:not([type]), #workshop select { background: rgba(0, 0, 0, .35); color: inherit; border: 1px solid rgba(255, 255, 255, .22); border-radius: 6px; padding: 6px 8px; }
+  #workshop option { color: #1d1d1f; }
+
+  /* A button's picture, in the legends and beside the tabs: PlayStation's four in their colours, the rest as caps. */
+  .cap { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 24px; height: 22px; padding: 0 6px; border-radius: 6px;
+    background: #f3efe4; color: #1b1d1c; font: 800 11px/1 "Avenir Next", "Helvetica Neue", Arial, sans-serif; box-shadow: 0 2px 0 rgba(0, 0, 0, .45); white-space: nowrap; }
+  .cap.face { min-width: 24px; width: 24px; height: 24px; padding: 0; border-radius: 50%; background: #0c0e0d; border: 2px solid currentColor; font-size: 13px; font-weight: 900; }
+  .cap.x { color: #86aeff; } .cap.o { color: #ff7d74; } .cap.s { color: #f29ad0; } .cap.t { color: #63dcae; }
+  .cap.stick { border-radius: 50%; min-width: 24px; width: 24px; height: 24px; padding: 0; box-shadow: 0 0 0 2px #0c0e0d inset, 0 2px 0 rgba(0, 0, 0, .45); }
+  body:not(.xbox) .cap.o { font-size: 0; }   /* ◯ is a different size in every font: its ring is drawn */
+  body:not(.xbox) .cap.o::before { content: ''; width: 55%; height: 55%; border: 2px solid; border-radius: 50%; box-sizing: border-box; }
+  .legend .go .cap.o { color: #fff !important; }
+  body.xbox .cap.face { border: 0; font-size: 23px; background: none; box-shadow: none; }
+  body.xbox .cap.x { color: #7fd35f; } body.xbox .cap.o { color: #ff7a6b; } body.xbox .cap.s { color: #74a9ff; } body.xbox .cap.t { color: #ffd23a; }
+
+  /* The legend: what each button does now. What it does to the thing you are on comes first and bigger. */
+  .legend { position: fixed; left: 0; right: 0; bottom: 0; box-sizing: border-box; height: var(--foot, 54px); padding: 0 16px; display: flex; align-items: center; gap: 4px;
+    background: rgba(12, 14, 13, .95); border-top: 2px solid rgba(255, 210, 58, .55); color: #dcd9cf; font: 600 13px/1 "Avenir Next", "Helvetica Neue", Arial, sans-serif; }
+  .legend button, #workshop .legend button { display: inline-flex; align-items: center; gap: 6px; flex: none; margin: 0; padding: 7px 8px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; white-space: nowrap; cursor: pointer; }
+  .legend button:hover, #workshop .legend button:hover { background: rgba(255, 255, 255, .12); color: #fff; }
+  .legend button.main, #workshop .legend button.main { color: #fff; font-size: 16px; font-weight: 700; }
+  .legend button.off, #workshop .legend button.off { opacity: .4; }
+  .legend button.lit, #workshop .legend button.lit { color: #ffd23a; }
+  .legend .gap { flex: 1; min-width: 6px; }
+  .legend button.go, #workshop .legend button.go { padding: 8px 16px; background: #e8742c; color: #fff; font-size: 14px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+  .legend button.go:hover, #workshop .legend button.go:hover { background: #f58640; }
+  .legend button.idle { pointer-events: none; }
+
+  /* The tabs, right across the top on one line. */
+  #workshop .tabs { position: absolute; left: 0; right: 0; top: 0; height: var(--top); box-sizing: border-box; padding: 0 12px; display: flex; align-items: center; gap: 8px;
+    background: rgba(12, 14, 13, .95); border-bottom: 1px solid var(--line); }
+  #workshop nav { flex: 1; height: 100%; display: flex; align-items: stretch; overflow-x: auto; scrollbar-width: none; }
+  #workshop nav::before, #workshop nav::after { content: ''; margin: auto; }   /* in the middle when they all fit */
+  #workshop nav button { flex: none; border: 0; border-bottom: 3px solid transparent; border-top: 3px solid transparent; border-radius: 0; padding: 0 8px; background: none; color: var(--dim);
+    font: 700 15px/1 "Avenir Next Condensed", "Arial Narrow", sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+  #workshop nav button:hover { background: var(--well); color: #fff; }
+  #workshop nav .on, #workshop nav .on:hover { color: var(--gold); border-bottom-color: var(--gold); background: linear-gradient(rgba(255, 210, 58, 0), rgba(255, 210, 58, .16)); }
+
+  /* The bike's name, over the bike. */
+  #workshop header { position: absolute; top: calc(var(--top) + 20px); left: var(--panel); right: var(--side); text-align: center; pointer-events: none; }
+  #workshop h1 { margin: 0 12px; font: 800 clamp(20px, 3.2vw, 34px)/1 "Avenir Next Condensed", "Arial Narrow", sans-serif; letter-spacing: .04em; text-transform: uppercase; color: #fff; text-shadow: 0 2px 10px rgba(0, 0, 0, .6); }
+  #workshop header p { margin: 8px 0 0; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: #f1f1ee; text-shadow: 0 1px 6px rgba(0, 0, 0, .8); }
+
+  #workshop aside { position: absolute; left: 0; top: var(--top); bottom: var(--foot); width: var(--panel); box-sizing: border-box; padding: 12px 12px 10px;
+    background: var(--glass); border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+  /* Where you are and what you have to spend; the list's three switches under them. */
+  #workshop .status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 6px; font-size: 12px; }
+  #workshop .status b { flex: 1; min-width: 0; font: 800 17px/1.1 "Avenir Next Condensed", "Arial Narrow", sans-serif; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #workshop .purse { display: flex; gap: 6px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  #workshop .purse span { padding: 4px 9px; border-radius: 999px; background: rgba(0, 0, 0, .4); }
+  #workshop .purse .caps { color: var(--gold); }
+  #workshop .purse .caps::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 50%; border: 2px dotted #7a5b00; background: var(--gold); vertical-align: -2px; }
+  #workshop .opts { flex: 0 0 100%; display: flex; gap: 6px; }
+  #workshop .opts label { display: flex; align-items: center; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .18); color: var(--dim); cursor: pointer; white-space: nowrap; }
+  #workshop .opts label:hover { color: #fff; }
+  #workshop .opts label:has(:checked) { background: rgba(255, 210, 58, .16); border-color: var(--gold); color: var(--gold); }
+  #workshop .opts input { position: absolute; opacity: 0; width: 0; height: 0; }
+  #workshop .rigs { display: none; }                         /* saved builds: on the This bike tab */
+  #workshop[data-tab=bike] .rigs { display: block; }
+  #workshop .rigs select { width: 100%; box-sizing: border-box; }
   #workshop .rigs div { display: flex; gap: 6px; margin-top: 6px; }
-  #workshop .rigs input { flex: 1; min-width: 0; padding: 5px 7px; }
-  #workshop button { border: 1px solid #c9cbc6; background: #fff; border-radius: 6px; padding: 5px 9px; cursor: pointer; }
-  #workshop nav { display: flex; flex-wrap: wrap; gap: 6px; }
-  #workshop nav button { text-transform: uppercase; font-size: 11px; font-weight: 700; letter-spacing: .08em; }
-  #workshop nav .on { background: var(--orange); border-color: var(--orange); color: #fff; }
-  /* The list is a grid: parts are picture tiles, three or so across; everything else spans the width. */
-  #workshop ul { list-style: none; margin: 0; padding: 2px; overflow-y: auto; flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-    gap: 6px; align-content: start; }
+  #workshop .rigs input { flex: 1; min-width: 0; }
+  /* The headings inside a tab. */
+  #workshop .sections { display: flex; align-items: center; gap: 6px; }
+  #workshop .sections:has([hidden]) { display: none; }
+  #workshop .subs { flex: 1; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+  #workshop .subs button { flex: none; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; border-color: transparent; background: var(--well); color: var(--dim); }
+  #workshop .subs button:hover { color: #fff; }
+  #workshop .subs .on, #workshop .subs .on:hover { background: #f3efe4; color: #1b1d1c; }
+
+  /* The list is a grid: parts are picture tiles, three across; everything else spans the width. */
+  #workshop ul { list-style: none; margin: 0 -6px; padding: 5px 6px; overflow-y: auto; flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    gap: 8px; align-content: start; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .3) transparent; }
+  #workshop li { position: relative; padding: 9px 11px; border-radius: 9px; cursor: pointer; border: 2px solid transparent; background: var(--well); }
   #workshop li:not(.tile) { grid-column: 1 / -1; }
-  #workshop li.tile { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 5px 5px 7px; background: #f6f6f3; border-color: #e2e3de; text-align: center; min-width: 0; }
+  #workshop li:hover { background: rgba(255, 255, 255, .12); }
+  #workshop li b { display: block; }
+  #workshop li small { color: var(--dim); }
+  #workshop li i { float: right; width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, .25); }
+  #workshop li b i { width: auto; height: auto; border: 0; border-radius: 0; font-style: normal; font-weight: 700; color: var(--gold); white-space: nowrap; }   /* a slider's value */
+  #workshop li button { float: right; margin-left: 6px; font-size: 12px; font-weight: 700; padding: 4px 10px; }
+  #workshop li button.price, #workshop li button.price:hover { background: var(--gold); border-color: var(--gold); color: #2a2106; font-variant-numeric: tabular-nums; }
+  #workshop li.head, #workshop li.head:hover { margin-top: 8px; padding: 4px 2px 5px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; cursor: default;
+    font: 800 15px/1.1 "Avenir Next Condensed", "Arial Narrow", sans-serif; letter-spacing: .07em; text-transform: uppercase; color: var(--gold); }
+  #workshop li.head:first-child { margin-top: 0; }
+  #workshop li.head.sub, #workshop li.head.sub:hover { margin-top: 2px; padding: 2px; border: 0; font-size: 12px; color: #d9b98f; }
+  #workshop li.none, #workshop li.none:hover { padding: 2px; background: none; border: 0; cursor: default; }
+  #workshop li input[type=range] { display: block; width: 100%; margin: 8px 0 2px; accent-color: var(--gold); }
+
+  #workshop li.tile { display: flex; flex-direction: column; gap: 3px; padding: 4px 4px 7px; text-align: center; min-width: 0; transition: transform .1s; }
   #workshop li.tile img, #workshop li.tile > i { display: block; float: none; width: 100%; height: auto; aspect-ratio: 1; box-sizing: border-box; border-radius: 6px;
-    background: radial-gradient(circle at 50% 45%, #fff, #e4e5e0); margin-bottom: 3px; }
-  #workshop li.tile > i { border: 6px solid #f0f0ec; }   /* a paint colour */
-  #workshop li.tile b, #workshop li.tile small { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+    background: radial-gradient(circle at 50% 42%, #e6e7e1, #aeb2ac); margin-bottom: 2px; }
+  #workshop li.tile > i { border: 6px solid rgba(255, 255, 255, .16); }   /* a paint colour */
+  #workshop li.tile b, #workshop li.tile small { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word; padding: 0 3px; }
   #workshop li.tile b { font-size: 12px; line-height: 1.2; -webkit-line-clamp: 2; }
   #workshop li.tile small { font-size: 11px; line-height: 1.25; -webkit-line-clamp: 2; }
-  #workshop li.tile button { position: absolute; top: 8px; right: 8px; float: none; font-size: 11px; padding: 2px 6px; }
-  #workshop li.tile button + button { top: 36px; }   /* a second button under the first, not over it */
-  #workshop li.tile[data-complete] button { position: static; width: 100%; margin-top: 3px; }   /* a complete bike's two buttons stand under its words, clear of the picture */
-  #workshop li.tile.on { background: #fff4ec; }
-  #workshop .card { padding: 8px 10px; border-radius: 8px; background: #2b2b2e; color: #fff; font-size: 12px; }   /* the whole of the highlighted tile */
+  #workshop li.tile button { position: absolute; top: 8px; right: 8px; float: none; margin: 0; font-size: 11px; padding: 3px 7px; background: rgba(19, 22, 21, .82); color: #fff; }
+  #workshop li.tile button:hover { background: #000; }
+  #workshop li.tile button + button { top: 38px; }   /* a second button under the first, not over it */
+  #workshop li.tile:is([data-complete], [data-spool]) button { position: static; width: 100%; margin-top: 3px; }   /* two buttons (a complete bike, housing off the spool) stand under its words, clear of the picture */
+  /* How worn a part is, on its tile (Wear %): green from 70%, amber from 40%, red under. */
+  #workshop li.tile em.wear { position: absolute; top: 9px; left: 9px; font: 700 11px/1 "Avenir Next", Arial, sans-serif; font-style: normal; color: #fff;
+    padding: 3px 5px; border-radius: 4px; pointer-events: none; }
+  #workshop em.wear.good { background: #3d8a4f; } #workshop em.wear.fair { background: #c98a16; } #workshop em.wear.poor { background: #c0392b; }
+  /* On the bike: orange, with a tick. Not to be had, or won't go on: the picture greyed, the words still readable. Tried on: blue. */
+  #workshop li.on { border-color: var(--orange); background: rgba(232, 116, 44, .2); }
+  #workshop li.tile.on::after { content: '✓ On'; position: absolute; left: 50%; top: 0; transform: translate(-50%, -45%); padding: 2px 8px; border-radius: 999px; background: var(--orange); color: #fff; font: 800 10px/1.3 "Avenir Next", Arial, sans-serif; letter-spacing: .05em; text-transform: uppercase; }
+  #workshop li.locked { opacity: .5; }
+  #workshop li.tile.locked { opacity: 1; background: rgba(255, 255, 255, .035); }
+  #workshop li.tile.locked img { filter: grayscale(1); opacity: .5; }
+  #workshop li.tile.locked b { color: #bdbfb8; } #workshop li.tile.locked small { color: #92968e; }
+  #workshop li.peek { border-color: #63a8f0; background: rgba(66, 140, 220, .28); }
+  #workshop li.tile.peek::after { content: 'Trying on'; position: absolute; left: 50%; top: 0; transform: translate(-50%, -45%); padding: 2px 8px; border-radius: 999px; background: #2f7fd0; color: #fff; font: 800 10px/1.3 "Avenir Next", Arial, sans-serif; white-space: nowrap; }
+  /* Where you are: a gold ring, by controller, keys or mouse. */
+  #workshop li.focus { box-shadow: 0 0 0 3px var(--gold), 0 6px 18px rgba(0, 0, 0, .5); background: rgba(255, 210, 58, .14); z-index: 1; }
+  #workshop li.tile.focus { transform: scale(1.03); }
+  #workshop[data-by=touch] li.focus { box-shadow: none; transform: none; }
+  #workshop li.focus button.sub { outline: 3px solid var(--gold); outline-offset: 1px; }   /* the choice Cross will pick on a row of several */
+
+  #workshop li.lace { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  #workshop li.lace b { flex: 1; }
+  #workshop li.lace button { float: none; margin: 0; }
+  #workshop li.lace button.on { background: var(--orange); border-color: var(--orange); color: #fff; }
+  #workshop li.gap { border: 2px dashed rgba(255, 255, 255, .25); }   /* an empty place on the bike in the stand */
+  #workshop li.gap small { flex: 0 0 100%; }
+  #workshop li.fitted img { width: 40px; height: 40px; border-radius: 6px; background: #d6d8d2; }
+  #workshop li.fitted b small { display: block; font-weight: 400; }
+  #workshop li.fitted b { flex: 1 1 70%; }
+  #workshop li.lace.look b, #workshop li.colours b { flex: 0 0 100%; }
+  #workshop li.lace button.swatch { width: 26px; height: 26px; padding: 0; border: 2px solid rgba(255, 255, 255, .75); }
+  #workshop li.lace button.swatch.on { box-shadow: 0 0 0 3px var(--orange); }
+  #workshop li.wset b, #workshop li.wset small { flex: 0 0 100%; }   /* a kept wheelset: its name and parts over its two buttons */
+  #workshop li.colours button i { float: none; display: inline-block; width: 10px; height: 10px; margin-right: 4px; border-radius: 50%; border: 1px solid #0003; vertical-align: -1px; }
+  #workshop li.colours button.locked { opacity: .45; }
+
+  /* The whole of the tile you are on. */
+  #workshop .card { flex: none; padding: 10px 12px; border-radius: 9px; background: rgba(0, 0, 0, .45); border-left: 3px solid var(--gold); font-size: 12.5px; }
   #workshop .card[hidden] { display: none; }
-  #workshop .card b { display: block; font-size: 13px; }
-  #workshop .card small { color: #ddd; }
-  #workshop .card .papers { margin-top: 6px; max-height: 30vh; overflow-y: auto; font-size: 11px; line-height: 1.35; color: #e8e2d0; }   /* a frame's papers */
-  #workshop li { padding: 8px 10px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; }
-  #workshop li:hover { background: #f1f2ee; }
-  #workshop li.on { border-color: var(--orange); background: #fff4ec; }
-  #workshop li b { display: block; }
-  #workshop li small { color: #666; }
-  #workshop li i { float: right; width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, .25); }
-  #workshop .chip { position: absolute; left: var(--panel); right: 0; bottom: 96px; text-align: center; pointer-events: none; opacity: 0; }
+  #workshop .card b { display: block; font-size: 15px; line-height: 1.2; margin-bottom: 2px; }
+  #workshop .card em { float: right; margin-left: 8px; font: 600 11px/1.6 inherit; font-style: normal; color: var(--dim); font-variant-numeric: tabular-nums; }
+  #workshop .card small { color: #d5d3ca; }
+  #workshop .card .papers { margin-top: 6px; max-height: 22vh; overflow-y: auto; font-size: 11px; line-height: 1.35; color: #e8e2d0; }   /* a frame's papers */
+
+  #workshop .chip { position: absolute; left: var(--panel); right: var(--side); bottom: calc(var(--foot) + 26px); text-align: center; pointer-events: none; opacity: 0; }
   #workshop .chip.show { animation: chip 2.6s ease-out forwards; }
   #workshop .chip span { display: inline-block; background: var(--orange); color: #fff; font-size: 11px; font-weight: 700;
     letter-spacing: .16em; text-transform: uppercase; padding: 3px 10px; border-radius: 4px; }
-  #workshop .chip strong { display: block; width: fit-content; margin: 8px auto 0; background: #2b2b2e; color: #fff; padding: 8px 18px;
+  #workshop .chip strong { display: block; width: fit-content; margin: 8px auto 0; background: var(--glass); color: #fff; padding: 8px 18px;
     border-radius: 8px; font: 800 22px/1 "Avenir Next Condensed", "Arial Narrow", sans-serif; letter-spacing: .05em; text-transform: uppercase; }
   @keyframes chip { 0% { opacity: 0; transform: translateY(10px); } 12%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
-  #workshop dl { position: absolute; right: 16px; top: 132px; margin: 0; background: rgba(255, 255, 255, .88); border: 1px solid #d5d7d2;
-    border-radius: 10px; padding: 8px 12px; }
-  #workshop dl div { display: flex; justify-content: space-between; gap: 18px; padding: 2px 0; }
-  #workshop dt { color: #555; }
-  #workshop dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
-  #workshop .ride, #workshop .play { position: absolute; right: 16px; bottom: 16px; background: #2b2b2e; color: #fff; border-color: #2b2b2e;
-    padding: 10px 20px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-  #workshop .play { bottom: 66px; background: #fff; color: #2b2b2e; }
-  #workshop .closer { position: absolute; right: 16px; bottom: 116px; padding: 10px 20px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-  /* Looking closer: only the bike and a line saying how to look round it. */
-  #workshop .lookbar { display: none; position: absolute; left: 0; right: 0; bottom: 16px; justify-content: center; align-items: center; gap: 12px; pointer-events: none; font-size: 12px; }
-  #workshop.look .lookbar { display: flex; }
-  #workshop .lookbar button { pointer-events: auto; font-weight: 700; padding: 8px 14px; }
-  #workshop .lookbar > span { padding: 6px 12px; border-radius: 8px; background: rgba(20, 20, 22, .72); color: #fff; }
-  #workshop .lookbar .finger, #workshop .lookbar .keys, #workshop.pad .lookbar > .mouse, #workshop.pad .lookbar > .finger, body.touching #workshop .lookbar .mouse { display: none; }
-  body.touching #workshop:not(.pad) .lookbar .finger { display: inline; }
-  #workshop.pad .lookbar .keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; }
-  #workshop .lookbar kbd { margin-right: 4px; padding: 1px 5px; border-radius: 5px; background: #fff; color: #1d1d1f; font: 700 11px/16px inherit; }
-  #workshop.look aside, #workshop.look dl, #workshop.look .ride, #workshop.look .play, #workshop.look .closer, #workshop.look header { display: none; }
-  #workshop.look .chip { left: 0; }
-  #workshop.playing .lookbar { display: none; }
-  #workshop.playing aside, #workshop.playing dl, #workshop.playing button { display: none; }
-  #workshop.playing header, #workshop.playing .chip { left: 0; }
+
+  /* The ride numbers: a bar each, and what the part you are on would change (green better, red worse). */
+  #workshop dl { position: absolute; right: 16px; top: calc(var(--top) + 16px); width: 216px; box-sizing: border-box; margin: 0; background: var(--glass); border: 1px solid var(--line);
+    border-radius: 12px; padding: 10px 14px 12px; font-size: 13px; }
+  #workshop dl div { position: relative; display: flex; align-items: baseline; gap: 6px; padding: 3px 0 7px; }
+  #workshop dl div.ttl { padding: 0 0 5px; font: 800 14px/1.1 "Avenir Next Condensed", "Arial Narrow", sans-serif; letter-spacing: .07em; text-transform: uppercase; color: var(--gold); }
+  #workshop dl.next div.ttl { color: #8cc2fb; }
+  #workshop dt { flex: 1; color: var(--dim); white-space: nowrap; }
+  #workshop dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #workshop dd em { font-style: normal; font-size: 12px; margin-right: 5px; }
+  #workshop dl .up em { color: #6fdc8c; } #workshop dl .down em { color: #ff8a7a; }
+  #workshop dl i { position: absolute; left: 0; right: 0; bottom: 2px; height: 3px; border-radius: 2px; background: linear-gradient(90deg, #f3efe4 var(--v), rgba(255, 255, 255, .15) 0); }
+  #workshop dl .up i { background: linear-gradient(90deg, #f3efe4 var(--was), #6fdc8c 0 var(--v), rgba(255, 255, 255, .15) 0); }
+  #workshop dl .down i { background: linear-gradient(90deg, #f3efe4 var(--v), #ff8a7a 0 var(--was), rgba(255, 255, 255, .15) 0); }
+  #workshop dl .words { display: block; padding: 3px 0; }
+  #workshop dl .words dt { font-size: 11px; } #workshop dl .words dd { font-weight: 600; white-space: normal; line-height: 1.25; }
+
+  /* Looking closer: only the bike, and the legend saying how to look round it. */
+  #workshop.look aside, #workshop.look dl, #workshop.look .tabs, #workshop.look header { display: none; }
+  #workshop.look .chip, #workshop.playing header, #workshop.playing .chip { left: 0; right: 0; }
+  #workshop.playing aside, #workshop.playing dl, #workshop.playing .tabs { display: none; }
+  #workshop.playing .legend { background: none; border: 0; }
+
+  @media (max-width: 1099px) { #workshop dl { top: calc(var(--top) + 90px); } }   /* under the bike's name */
+  @media (max-width: 1099px) and (orientation: portrait) { #workshop dl { top: auto; bottom: calc(var(--foot) + 16px); }
+    #workshop dl .words { display: none; } }
+  @media (min-width: 1100px) { #workshop { --side: 232px; } }   /* room for the numbers beside the bike */
+  @media (max-width: 1240px) { .legend .wide, #workshop .legend .wide { display: none; } }   /* the ones shown beside the tabs and headings anyway go first */
   @media (max-width: 720px) and (min-height: 481px) {   /* a phone held upright: the list under the bike */
-    #workshop aside { top: auto; width: auto; right: 0; height: 42%; border-right: 0; border-top: 1px solid #d5d7d2; }
+    #workshop aside { top: auto; width: auto; right: 0; height: 46%; border-right: 0; border-top: 1px solid var(--line); }
     #workshop header, #workshop .chip { left: 0; }
-    #workshop .chip { bottom: 44%; }
-    #workshop dl { top: 80px; font-size: 12px; }
-    #workshop .ride { bottom: calc(42% + 12px); }
-    #workshop .play { bottom: calc(42% + 62px); }
-    #workshop .closer { bottom: calc(42% + 112px); }
+    #workshop .chip { bottom: calc(48% + var(--foot)); }
+    #workshop dl { top: calc(var(--top) + 76px); right: 8px; width: 150px; font-size: 11px; padding: 6px 10px; }
+    #workshop dl .words { display: none; }
     #workshop.look .chip { bottom: 96px; }
+    .legend { overflow-x: auto; scrollbar-width: none; padding: 0 8px; }
   }
   /* A phone on its side, whatever its width (an iPhone in Safari is about 750 × 340; an SE 667 × 375), and with a controller
-     (Finn, 2026-12-21: "just the phone with the DualShock 5, that's kind of fun"): the list beside the bike gets the room. The
-     rig row goes, the tabs and the button bar scroll sideways in one line each, the card under the grid keeps to its first lines,
-     and the ride numbers are a strip of chips under the bike's name instead of a box over the bike. */
+     (Finn, 2026-12-21: "just the phone with the DualShock 5, that's kind of fun"): the same, with every bar as low as it goes, and
+     the ride numbers a strip of chips under the bike's name instead of a box over the bike. */
   @media (max-height: 480px) and (orientation: landscape) {
-    #workshop { --panel: min(46vw, 400px); }
-    #workshop aside { padding: 8px 8px 6px; gap: 6px; }
-    #workshop .status { font-size: 10.5px; gap: 2px 5px; }
-    #workshop .status label { white-space: nowrap; }
-    #workshop .status span { flex: 1 0 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    #workshop .status button { padding: 1px 6px; font-size: 11px; }
-    #workshop .rigs { display: none; }
-    #workshop nav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; flex: none; gap: 4px; }
-    #workshop nav button { flex: none; padding: 4px 8px; font-size: 10px; }
-    #workshop ul { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 5px; min-height: 0; }
+    #workshop { --panel: min(47vw, 400px); --top: 34px; --foot: 38px; }
+    .cap { min-width: 19px; height: 17px; padding: 0 4px; font-size: 9.5px; border-radius: 5px; }
+    .cap.face, .cap.stick { min-width: 19px; width: 19px; height: 19px; font-size: 10px; }
+    body.xbox .cap.face { font-size: 18px; }
+    .legend { --foot: 38px; padding: 0 6px; gap: 0; font-size: 11px; overflow-x: auto; scrollbar-width: none; }
+    .legend button, #workshop .legend button { padding: 6px 5px; gap: 4px; }
+    .legend button.main, #workshop .legend button.main { font-size: 12.5px; }
+    .legend button.go, #workshop .legend button.go { padding: 6px 10px; font-size: 11.5px; }
+    #workshop .tabs { padding: 0 6px; gap: 5px; }
+    #workshop nav button { padding: 0 8px; font-size: 13px; border-width: 2px; }
+    #workshop aside { padding: 6px 8px; gap: 5px; }
+    #workshop .status { gap: 4px; font-size: 10.5px; }
+    #workshop .status b { font-size: 14px; }
+    #workshop .purse span { padding: 2px 7px; }
+    #workshop .opts label { padding: 2px 8px; }
+    #workshop[data-by=pad] .opts label:not(:has(:checked)), #workshop[data-by=pad] .opts:not(:has(:checked)) { display: none; }
+    #workshop[data-tab=bike] .rigs { display: none; }
+    #workshop .subs button { font-size: 10.5px; padding: 2px 8px; }
+    #workshop ul { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 7px; }
+    #workshop li:not(.tile) { padding: 6px 9px; font-size: 12px; }
+    #workshop li.none { padding: 2px; }
+    #workshop li.head { margin-top: 4px; font-size: 13px; }
+    #workshop li.tile img { aspect-ratio: 5 / 4; object-fit: contain; }
+    #workshop li.tile:is([data-complete], [data-spool]) img { aspect-ratio: 2 / 1; }
+    #workshop li.tile:is([data-complete], [data-spool]) button { font-size: 10px; padding: 2px; white-space: nowrap; }
+    #workshop[data-tab=kit] dl { display: none; }   /* they lay over the rider's head */
     #workshop li.tile b { font-size: 11px; }
     #workshop li.tile small { font-size: 10px; -webkit-line-clamp: 1; }
-    #workshop .card { flex: none; padding: 5px 8px; font-size: 11px; max-height: 3.6em; overflow: hidden; }
-    #workshop .card b { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #workshop .card { padding: 5px 9px; font-size: 11px; line-height: 1.25; max-height: 3.9em; overflow: hidden; }
+    #workshop .card b { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0; }
     #workshop .card small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
     #workshop .card .papers { display: none; }
-    #workshop.pad .padbar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; flex: none; gap: 4px 8px; padding-top: 5px; font-size: 11px; }
-    #workshop header { top: 6px; }
-    #workshop h1 { font-size: 20px; }
+    #workshop header { top: calc(var(--top) + 6px); }
+    #workshop h1 { font-size: 19px; }
     #workshop header p { margin-top: 3px; font-size: 9px; }
-    #workshop dl { left: calc(var(--panel) + 8px); right: 8px; top: 52px; display: flex; flex-wrap: wrap; justify-content: center; gap: 3px;
+    #workshop dl { left: calc(var(--panel) + 8px); right: 8px; top: calc(var(--top) + 44px); width: auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 3px;
       padding: 0; background: none; border: 0; font-size: 10px; }
-    #workshop dl div { gap: 4px; padding: 1px 6px; border-radius: 9px; background: rgba(255, 255, 255, .85); }
-    #workshop dl div:nth-child(n+11) { display: none; }   /* the frame's feel in words: the Frame tab's card says it */
-    #workshop .chip { bottom: 52px; }
-    #workshop .ride, #workshop .play { bottom: 8px; padding: 7px 14px; font-size: 12px; }
-    #workshop .ride { right: 8px; }
-    #workshop .play { right: 112px; }
-    #workshop .closer { right: 8px; bottom: 48px; padding: 7px 14px; font-size: 12px; }
-    #workshop .lookbar { bottom: 8px; font-size: 11px; }
+    #workshop dl div { gap: 4px; padding: 2px 7px; border-radius: 9px; background: rgba(19, 22, 21, .78); }
+    #workshop dl i, #workshop dl div.ttl, #workshop dl .words { display: none; }   /* the frame's feel in words: the Frame tab's card says it */
+    #workshop dd em { font-size: 10px; margin-right: 3px; }
+    #workshop .chip { bottom: calc(var(--foot) + 10px); }
+    #workshop .chip strong { font-size: 16px; padding: 6px 12px; margin-top: 4px; }
+  }
+
+  /* The bag, on foot: the same panel, tiles and legend. */
+  #bag { position: fixed; left: 50%; top: calc(50% - 27px); transform: translate(-50%, -50%); z-index: 60; box-sizing: border-box; width: min(620px, 94vw); max-height: calc(100vh - 84px); display: none; flex-direction: column; gap: 10px;
+    padding: 14px 16px; border-radius: 14px; background: rgba(19, 22, 21, .95); border: 1px solid rgba(255, 255, 255, .14); color: #f3efe4; font: 600 14px/1.3 "Avenir Next", "Helvetica Neue", Arial, sans-serif; }
+  #bag h2 { margin: 0; font: 800 22px/1 "Avenir Next Condensed", "Arial Narrow", sans-serif; letter-spacing: .05em; text-transform: uppercase; }
+  #bag .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0 -5px; padding: 5px; overflow-y: auto; min-height: 0; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .3) transparent; }
+  #bag .grid div { position: relative; min-width: 0; padding: 8px 4px; border-radius: 9px; background: rgba(255, 255, 255, .07); text-align: center; font-size: 13px; line-height: 1.2; cursor: pointer; }
+  #bag .grid i { display: block; font: 30px/1.25 system-ui, "Apple Color Emoji", sans-serif; }
+  #bag .grid .none { opacity: .42; }
+  #bag .grid .on { background: rgba(232, 116, 44, .28); }
+  #bag .grid .on::after { content: '✓ In hand'; position: absolute; left: 50%; top: 0; transform: translate(-50%, -45%); padding: 2px 8px; border-radius: 999px; background: #e8742c; color: #fff; font-size: 10px; font-weight: 800; white-space: nowrap; }
+  #bag .grid [data-sel] { box-shadow: 0 0 0 3px #ffd23a; background: rgba(255, 210, 58, .16); }
+  #bag .about { flex: none; min-height: 2.7em; padding: 9px 12px; border-radius: 9px; background: rgba(0, 0, 0, .45); border-left: 3px solid #ffd23a; }
+  #bag .about b { display: block; font-size: 15px; }
+  #bag .about small { font-weight: 500; font-size: 13px; color: #d5d3ca; }
+  #baglegend { z-index: 61; display: none; justify-content: center; background: #0e1110; }
+  @media (max-height: 480px) and (orientation: landscape) {
+    #bag { top: calc(50% - 19px); max-height: calc(100vh - 50px); padding: 8px 10px; gap: 6px; }
+    #bag h2 { font-size: 16px; }
+    #bag .grid { grid-template-columns: repeat(4, 1fr); }
+    #bag .grid div { padding: 4px; font-size: 11px; } #bag .grid i { font-size: 22px; }
+    #bag .about { padding: 5px 10px; } #bag .about small { font-size: 11.5px; }
   }
 
   /* The loading screen (src/loading.js moves the bar): drawn before any script, gone once the game is on screen. */

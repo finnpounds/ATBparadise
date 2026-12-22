@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { hat, glasses, shoe, clothMaterial, grill } from './riderMesh.js';
 import { personHand } from './seshMesh.js';
 import { iceMaterial, goldMaterial, glitter } from './bling.js';
+import { BAGS } from './catalogue.js';
+import { cargoAlone } from './cargoMesh.js';
 import { bake, fine, crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle, hub, rotor, stem as stemModel, orient, lamp, bottleDynamo, tyre, gearGeometry, TOOTH, seatCollar, skewer, bell, tailLight, housingMat, housingTube, cableEnd } from './partMesh.js';
 
 const SILVER = 0xc3c7cc, RUBBER = 0x26262a, TAN = 0xc9a36b, WALL = { tan: TAN, grey: 0x63666a };
@@ -72,7 +74,8 @@ function modelOf(slot, part) {
       tube(g, v(s * 0.015, 0, 0), foot, 0.009, c);
       add(g, new THREE.BoxGeometry(0.03, 0.01, 0.05), c, [foot.x, foot.y, foot.z]);
     }
-  } else if (slot === 'light' || slot === 'headlamp') {
+  } else if (BAGS.includes(slot) && part.id !== 'none') g.add(cargoAlone(part, mat));
+  else if (slot === 'light' || slot === 'headlamp') {
     g.add(lamp(part, mat));
     if (part.mount === 'bar') tube(g, v(-0.06, 0, 0), v(0.06, 0, 0), 0.011, SILVER);    // a stub of bar under it
     if (part.mount === 'crown') { const d = bottleDynamo(part, mat); d.position.set(0.07, 0, 0); g.add(d); }
@@ -218,34 +221,10 @@ const MAKE = {
     block(t, 0.03, 0.02, 0.045, part.color ?? 0x8f9399, [0.09, 0.012, -0.03]);
     for (const z of [-0.07, 0.0]) add(t, new THREE.CylinderGeometry(0.014, 0.014, 0.008, 8), RUBBER, [0.1, 0.01, z]);
   }),
-  // A basket or a rack: an open wire box.
+  // A rack, a basket or a bag, as it is on the bike (cargoMesh.js), set down or tipped over a little.
   cargo(g, part) {
-    if (['wedge', 'stembag', 'toptube'].includes(part.type)) {   // a little bag on its own
-      const c = part.color ?? 0x2b2d2f;
-      if (part.type === 'stembag') add(g, new THREE.CylinderGeometry(0.045, 0.04, 0.13, 10), c, [0, 0.065, 0]);
-      else add(g, new THREE.BoxGeometry(part.type === 'wedge' ? 0.1 : 0.06, 0.07, part.type === 'wedge' ? 0.16 : 0.2), c, [0, 0.035, 0], [0, 0.5, 0]);
-      return;
-    }
-    if (['seatpack', 'barroll', 'framebag', 'bikepacking', 'saddlebag'].includes(part.type)) {   // soft bags, lying in a heap
-      const c = part.color ?? 0x2b2d2f, kinds = part.type === 'bikepacking' ? ['seatpack', 'barroll', 'framebag'] : [part.type];
-      kinds.forEach((k, i) => {
-        const at = [(i - (kinds.length - 1) / 2) * 0.2, 0, i % 2 ? 0.1 : -0.05];
-        if (k === 'seatpack') add(g, new THREE.CylinderGeometry(0.05, 0.075, 0.38, 10), c, [at[0], 0.075, at[2]], [Math.PI / 2, 0.3, 0]);
-        if (k === 'barroll') add(g, new THREE.CylinderGeometry(0.07, 0.07, 0.34, 10), c, [at[0], 0.07, at[2]], [0, 0, Math.PI / 2]);
-        if (k === 'framebag') add(g, new THREE.BoxGeometry(0.4, 0.05, 0.22), c, [at[0], 0.03, at[2]], [0, 0.4, 0]);
-        if (k === 'saddlebag') { add(g, new THREE.BoxGeometry(0.3, 0.18, 0.17), c, [0, 0.09, 0]); add(g, new THREE.BoxGeometry(0.31, 0.02, 0.18), 0x1f2a1c, [0, 0.185, 0]); }
-      });
-      return;
-    }
-    const w = 0.36, h = part.type === 'rack' ? 0.03 : 0.22, d = 0.26, c = part.color ?? 0x55585c;
-    for (const y of [0.02, h]) for (const s of [-1, 1]) {
-      tube(g, v(-w / 2, y, s * d / 2), v(w / 2, y, s * d / 2), 0.008, c);
-      tube(g, v(s * w / 2, y, -d / 2), v(s * w / 2, y, d / 2), 0.008, c);
-    }
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) tube(g, v(sx * w / 2, 0.02, sz * d / 2), v(sx * w / 2, h, sz * d / 2), 0.008, c);
-    for (let i = -2; i <= 2; i++) tube(g, v(i * w / 6, 0.02, -d / 2), v(i * w / 6, 0.02, d / 2), 0.004, c);
-    if (part.type === 'panniers') for (const s of [-1, 1]) add(g, new THREE.BoxGeometry(0.3, 0.3, 0.1), part.color ?? 0xd9a21b, [s * 0.1, 0.15, s * 0.22], [0, 0.2, 0]);
-    g.rotation.z = 0.12;
+    g.add(cargoAlone(part, mat));
+    if (['porteur', 'basket', 'rear'].includes(part.type)) g.rotation.z = 0.12;
   },
   // Tune-up kits: a red toolbox.
   kit(g) {
@@ -382,7 +361,7 @@ const MAKE = {
 // The thing found at a stash: slot is a part slot or 'kit'; part is its catalogue entry.
 export function buildItem(slot, part = {}) {
   const g = new THREE.Group();
-  (MAKE[slot] || MAKE.kit)(g, part);
+  (MAKE[slot] || (BAGS.includes(slot) ? MAKE.cargo : MAKE.kit))(g, part);
   return g;
 }
 

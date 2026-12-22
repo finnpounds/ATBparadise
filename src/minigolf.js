@@ -14,12 +14,13 @@
 export const BALL_R = 0.03;        // a bit bigger than a real ball (21 mm) so it can be seen from behind
 export const CUP_R = 0.06;         // the cup (a real one is 54 mm)
 export const MAX_SPEED = 4.6;      // m/s at a full meter: about 17 m of roll on flat felt
-export const METER_SWEEP = 1.3;    // s from empty to full, as Tiki Golf's
+export const METER_SWEEP = 1.55;   // s from empty to full, as the original's
 const G = 9.81 * 5 / 7;            // the slope's pull on a rolling solid ball
 const ROLL = 0.62, SAND = 3.2;     // m/s² lost rolling on felt, and in a sand trap
 const RAIL = 0.9, RAIL_T = 0.035;  // speed kept off a rail; half a rail's thickness
 const KICK = 1.25, KICK_MIN = 1.3; // a tyre bumper: 1.25 times the speed in, at least this
-const STOP = 0.04, HOLD = 0.4;     // below this speed, on ground steeper than this pull (m/s²) can't hold, it rests
+const STOP = 0.04;                 // below this speed, where the slope pulls less than the felt drags, it rests
+const STILL = 0.01, WAIT = 1;      // a ball that has not got this far (m) in this long (s) is at rest whatever holds it (a rail on a steep bank)
 const CAPTURE = 1.55;              // m/s: slower than this over the cup's middle drops; faster lips out
 const PIPE_MAX = 2.8;              // m/s: faster than this rolls over a pipe's mouth
 const MAX_ROLL = 30;               // s: a ball still going after this is stopped where it is
@@ -167,7 +168,7 @@ export const moving = ball => ball.state === 'roll' || ball.state === 'pipe' || 
 // Hits it toward yaw at power 0..1 of a full meter.
 export function hit(ball, yaw, power) {
   const s = Math.max(0, Math.min(1, power)) * MAX_SPEED;
-  Object.assign(ball, { vu: Math.sin(yaw) * s, vv: Math.cos(yaw) * s, state: 'roll', time: 0, lip: false, up: 0, rest: [ball.u, ball.v] });
+  Object.assign(ball, { vu: Math.sin(yaw) * s, vv: Math.cos(yaw) * s, state: 'roll', time: 0, lip: false, up: 0, mark: null, rest: [ball.u, ball.v] });
 }
 
 // Pushes the ball out of the segment a-b (moving at velocity vel(point) if it moves) and bounces it.
@@ -223,15 +224,16 @@ export function roll(ball, h, dt, t = 0) {
   const k = dt / n;
   for (let i = 0; i < n && (ball.state === 'roll' || ball.state === 'air'); i++) {
     const now = t + k * (i + 1), air = ball.state === 'air', low = !air || ball.up < LOW, pu = ball.u, pv = ball.v, ground = air || h.kicks ? heightAt(h, pu, pv) : 0;
-    let pull = 0;
+    let pull = 0, drag = ROLL;
     if (!air) {
       const [gu, gv] = slope(h, ball.u, ball.v);
       pull = G * Math.hypot(gu, gv);
       ball.vu -= G * gu * k; ball.vv -= G * gv * k;
       const belt = h.belts?.find(b => within(b, ball.u, ball.v));
-      if (belt) { const f = Math.min(1, 2.5 * k); ball.vu += ((belt.vu ?? 0) - ball.vu) * f; ball.vv += ((belt.vv ?? 0) - ball.vv) * f; pull = HOLD; }
+      if (belt) { const f = Math.min(1, 2.5 * k); ball.vu += ((belt.vu ?? 0) - ball.vu) * f; ball.vv += ((belt.vv ?? 0) - ball.vv) * f; pull = drag; }
       else {
-        const sp = Math.hypot(ball.vu, ball.vv), drag = surface(h, ball.u, ball.v) === 'sand' ? SAND : ROLL;
+        const sp = Math.hypot(ball.vu, ball.vv);
+        if (surface(h, ball.u, ball.v) === 'sand') drag = SAND;
         if (sp > 0) { const f = Math.max(0, sp - drag * k) / sp; ball.vu *= f; ball.vv *= f; }
       }
     }
@@ -296,11 +298,12 @@ export function roll(ball, h, dt, t = 0) {
     }
     if (ball.state !== 'roll') break;
     if (h.water && surface(h, ball.u, ball.v) === 'water') { ball.state = 'water'; ev.push('water'); break; }
-    if (sp2 < STOP && pull < HOLD) { ball.vu = ball.vv = 0; ball.state = 'rest'; ev.push('rest'); break; }
+    if (sp2 < STOP && pull < drag) { ball.vu = ball.vv = 0; ball.state = 'rest'; ev.push('rest'); break; }
   }
   // Squeezed through a rail: can't happen, but costs a stroke if it does.
   if ((ball.state === 'roll' || ball.state === 'air' || ball.state === 'rest') && !inside(h, ball.u, ball.v)) { ball.state = 'water'; ev.push('lost'); }
-  if (moving(ball) && (ball.time += dt) > MAX_ROLL) { ball.vu = ball.vv = ball.up = 0; ball.state = 'rest'; ev.push('rest'); }
+  if (moving(ball) && (ball.time += dt) && (!ball.mark || Math.hypot(ball.u - ball.mark[0], ball.v - ball.mark[1]) > STILL)) ball.mark = [ball.u, ball.v, ball.time];
+  if (ball.state === 'roll' && ball.time - ball.mark[2] > WAIT || moving(ball) && ball.time > MAX_ROLL) { ball.vu = ball.vv = ball.up = 0; ball.state = 'rest'; ev.push('rest'); }
   return ev;
 }
 

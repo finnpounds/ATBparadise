@@ -109,9 +109,9 @@ function boxGeo(w, h, d) {
 }
 // A forged or moulded bar: a rounded section run through stations [centre, width, thickness], its width along `wide` and its
 // thickness square to that and to the way it runs. sq 2 is an ellipse, higher is squarer. Both ends are closed and rounded off.
-function loft(g, m, stations, wide = v(1, 0, 0), sq = 2.8, n = 14) {
+function loft(g, m, stations, wide = v(1, 0, 0), sq = 2.8, n = 14, dome = 0.22) {      // dome: how far the ends swell, as a share of the narrower way
   if (!FINE) n = 8;
-  const ends = (a, b, k) => [a[0].clone().addScaledVector(a[0].clone().sub(b[0]).normalize(), Math.min(a[1], a[2]) * 0.22 * k), a[1] * (1 - 0.45 * k), a[2] * (1 - 0.45 * k)];
+  const ends = (a, b, k) => [a[0].clone().addScaledVector(a[0].clone().sub(b[0]).normalize(), Math.min(a[1], a[2]) * dome * k), a[1] * (1 - 0.45 * k), a[2] * (1 - 0.45 * k)];
   const st = FINE ? [ends(stations[0], stations[1], 1), ends(stations[0], stations[1], 0.6), ...stations, ends(stations.at(-1), stations.at(-2), 0.6), ends(stations.at(-1), stations.at(-2), 1)] : stations;
   const pos = [], idx = [], pw = 2 / sq, bend = t => Math.sign(t) * Math.abs(t) ** pw, L = st.length;
   st.forEach(([c, w, t], i) => {
@@ -234,6 +234,17 @@ function bar(g, m, w, t, a, b, flat = v(1, 0, 0)) {
 }
 // A disc whose axis runs along x.
 const discX = (g, m, r, t, x = 0, y = 0, z = 0, seg = 14) => put(g, new THREE.CylinderGeometry(r, r, t, seg), m, [x, y, z], [0, 0, Math.PI / 2]);
+// A line through pts with its corners bent round, each bend starting `cut` metres before the corner (less on short pieces): bent tubing.
+export function rounded(pts, cut, closed = false) {
+  const path = new THREE.CurvePath(), n = pts.length, at = i => pts[(i + n) % n];
+  const toward = (a, b) => a.clone().lerp(b, Math.min(0.5, cut / a.distanceTo(b)));
+  for (let i = 0; i < (closed ? n : n - 1); i++) {
+    const a = at(i), b = at(i + 1), p = closed || i > 0 ? toward(a, b) : a, q = closed || i < n - 2 ? toward(b, a) : b;
+    if (p.distanceTo(q) > 1e-5) path.add(new THREE.LineCurve3(p, q));
+    if (closed || i < n - 2) path.add(new THREE.QuadraticBezierCurve3(q, b, toward(b, at(i + 2))));
+  }
+  return path;
+}
 // A ring around the x axis.
 const hoopX = (g, m, R, r, at = [0, 0, 0], seg = 16) => put(g, new THREE.TorusGeometry(R, r, FINE ? 8 : 5, many(seg)), m, at, [0, Math.PI / 2, 0]);
 
@@ -411,7 +422,26 @@ export function bakeFlat(g, only = () => true) {
 const PEDAL = {
   'suntour-xc-ii': 'beartrap', 'mks-sylvan-touring': 'quill', 'mks-lambda': 'ribbed', 'mks-allways': 'ribbed',
   'wellgo-mg1': 'pins', 'crank-brothers-stamp': 'pins', 'mks-gr9': 'blocks', 'shimano-pd-m737': 'spd', 'shimano-pd-m520': 'spd',
+  'shimano-xt-m730-pedals': 'beartrap', 'mks-xc-iii': 'beartrap', 'mks-bm-7': 'beartrap', 'dmr-v8': 'thin', 'oneup-aluminum': 'thin',
+  'specialized-boomslang': 'thin', 'deity-black-kat': 'thin', 'race-face-chester': 'thin', 'shimano-pd-m747': 'spd', 'shimano-pd-m959': 'spd',
+  'shimano-pd-m8120': 'spdTrail', 'shimano-pd-eh500': 'spdPlatform', 'crank-brothers-eggbeater': 'egg', 'crank-brothers-mallet-e': 'egg',
   'shimano-pd-m324': 'spdPlatform', 'time-atac': 'atac', 'onza-ho': 'onza', 'simworks-tiny-bubbly': 'pierced', 'yoshimura-chilao': 'pins',
+};
+// Bear trap cages. teeth along each plate; tall: every other tooth stands proud; sag dips the plate's middle; h is its height;
+// ends: the cage goes on round both ends (a BMX cage); body: the middle's colour.
+const TRAP = {
+  'suntour-xc-ii': {}, 'mks-xc-iii': { teeth: 10, sag: 0.0035 },
+  'shimano-xt-m730-pedals': { teeth: 9, sag: 0.002, h: 0.024, body: 0x3a3c42, slots: true },
+  'mks-bm-7': { teeth: 13, tall: false, sag: 0, h: 0.02, ends: true },
+};
+// Thin platforms, seen from above in halves of the pedal: k is the corners' cut (m), waist how far the ends draw in at the spindle,
+// ribs the windows a side of the spindle, edge and mid the thickness (m) at the rim and over the spindle, pins [x, z] on the +z half.
+const THIN = {
+  'dmr-v8': { k: 0.013, waist: 0, ribs: 2, edge: 0.0135, mid: 0.021, pins: [[-0.82, 0.88], [-0.27, 0.9], [0.27, 0.9], [0.82, 0.88]] },
+  'oneup-aluminum': { k: 0.016, waist: 0.03, ribs: 2, edge: 0.0084, mid: 0.012, pins: [[-0.72, 0.88], [-0.24, 0.92], [0.24, 0.92], [0.72, 0.88], [0.92, 0.5]] },
+  'specialized-boomslang': { k: 0.024, waist: 0.08, ribs: 3, edge: 0.0105, mid: 0.0129, pins: [[-0.6, 0.9], [-0.2, 0.93], [0.2, 0.93], [0.6, 0.9], [0.9, 0.52]] },
+  'deity-black-kat': { k: 0.01, waist: 0.05, ribs: 3, edge: 0.009, mid: 0.0125, pins: [[-0.84, 0.88], [-0.3, 0.92], [0.3, 0.92], [0.84, 0.88]] },
+  'race-face-chester': { k: 0.018, waist: 0.04, ribs: 2, edge: 0.0149, mid: 0.0185, pins: [[-0.7, 0.88], [-0.24, 0.92], [0.24, 0.92], [0.7, 0.88]] },
 };
 // shape: 'leather' (a stretched hide on a frame), 'padded', 'cambium'; rivets: 'steel' | 'copper' | 'big';
 // springs; slot (a cut-out down the middle); kick (how far the tail turns up).
@@ -709,29 +739,84 @@ export function pedal(part, M, s = 1) {
     return put(g, geo, m, [0, y, 0]);
   };
   const oct = (a, b, k) => [[-a, -b + k], [-a + k, -b], [a - k, -b], [a, -b + k], [a, b - k], [a - k, b], [-a + k, b], [-a, b - k]];
-  // an SPD-style binding on one face (f = 1 top, -1 bottom): a steel front claw, the spring-loaded
-  // rear jaw with its tension screw, and the plate under them
-  const binding = (f, y, span) => {
-    box(g, steel, [span, 0.0018, l * 0.42], [0, y * f, 0]);
-    box(g, bright, [span * 0.9, 0.004, 0.006], [0, (y + 0.0025) * f, l * 0.26]);                // front claw
-    box(g, bright, [span * 0.8, 0.0018, 0.004], [0, (y + 0.0045) * f, l * 0.22]);               // its lip
-    box(g, bright, [span, 0.005, 0.008], [0, (y + 0.0028) * f, -l * 0.24]);                     // rear jaw
-    box(g, bright, [span * 0.6, 0.0018, 0.005], [0, (y + 0.0055) * f, -l * 0.205]);
-    discX(g, dark, 0.002, 0.004, span * 0.35, (y + 0.002) * f, -l * 0.33, 6);                   // tension screw
+  // an SPD binding on one face (f = 1 top, -1 bottom): the steel claw the cleat's nose hooks under, the sprung jaw behind it that snaps
+  // over its tail, the plate the cleat rests on, the coil springs on their pin and the tension screw
+  const binding = (f, y, span, l = part.size[1]) => {
+    const a = span / 2, q = l * 0.3, at = (m, pts, t, up) => slab(m, pts, t, (y + up) * f);
+    box(g, dark, [span * 0.62, 0.0016, l * 0.4], [0, y * f, 0]);
+    for (const e of [-1, 1]) box(g, steel, [span * 0.13, 0.0022, l * 0.34], [e * span * 0.27, (y + 0.0008) * f, 0]);          // the rails under the cleat
+    at(bright, [[-a, q * 0.35], [-a, q * 0.95], [-a * 0.55, q * 1.3], [a * 0.55, q * 1.3], [a, q * 0.95], [a, q * 0.35], [a * 0.62, q * 0.3], [a * 0.5, q * 0.72], [-a * 0.5, q * 0.72], [-a * 0.62, q * 0.3]].reverse(), 0.0026, 0.0042);   // the front claw, a U
+    for (const e of [-1, 1]) box(g, bright, [a * 0.36, 0.0045, q * 0.5], [e * a * 0.8, (y + 0.0018) * f, q * 0.62]);           // its feet
+    at(bright, [[-a, -q * 1.0], [-a * 0.86, -q * 0.42], [-a * 0.45, -q * 0.55], [a * 0.45, -q * 0.55], [a * 0.86, -q * 0.42], [a, -q * 1.0], [a * 0.6, -q * 1.18], [-a * 0.6, -q * 1.18]], 0.0026, 0.0044);                                      // the rear jaw
+    for (const e of [-1, 1]) box(g, bright, [0.0022, 0.0062, q * 0.62], [e * a * 0.96, (y + 0.0016) * f, -q * 0.86]);          // its cheeks
+    discX(g, steel, 0.0014, span * 1.02, 0, (y + 0.0012) * f, -q * 1.1, 8);                                                    // the pin
+    if (FINE) for (const e of [-1, 1]) for (let i = 0; i < 5; i++) put(g, new THREE.TorusGeometry(0.0026, 0.0007, 5, 12).rotateY(Math.PI / 2), steel, [e * (a * 0.35 + i * 0.0016), (y + 0.0012) * f, -q * 1.1]);   // the springs
+    put(g, new THREE.CylinderGeometry(0.0019, 0.0019, 0.0045, 6).rotateX(Math.PI / 2), dark, [0, (y + 0.0022) * f, -q * 1.22]);   // the tension screw
   };
   // the amber reflector bolted to a cage's or platform's edge, in its dark frame (the pedals sold for the road have them)
   const reflector = (z, wide, h) => { box(g, dark, [w * wide + 0.004, h + 0.003, 0.003], [0, 0, z]); box(g, M(0xe8871e), [w * wide, h, 0.004], [0, 0, z + Math.sign(z) * 0.0008]); };
+  const pin = (x, y, z, f, tall = 0.0045) => put(g, new THREE.CylinderGeometry(0.0013, 0.0015, tall, 6), steel, [x, (y + tall / 2) * f, z]);
   if (style === 'beartrap') {
-    const h = 0.022, body = M(SILVER);
-    const holes = [-0.3, -0.1, 0.1, 0.3].map(k => [k * w, 0, w * 0.045, 0.003]);
-    for (const z of [-1, 1]) toothed(c, z * l / 2, h, 8, true, 0.003, holes);
+    const { teeth = 8, tall = true, sag = 0.003, h = 0.022, ends: boxed, slots, body: tone } = TRAP[pid(part)] ?? {}, body = M(tone ?? SILVER);
+    const holes = (slots ? [-0.24, 0, 0.24] : [-0.3, -0.1, 0.1, 0.3]).map(k => [k * w, 0, w * (slots ? 0.09 : 0.045), slots ? 0.0035 : 0.003]);
+    for (const z of [-1, 1]) toothed(c, z * l / 2, h, teeth, tall, sag, holes);
     barrel(0.0105, body, w * 0.86);
     for (const e of [-1, 1]) {
+      if (boxed) {                                                        // the cage's own ends, rounded into the plates, bolted to a straight body
+        box(g, c, [0.0028, h, l], [e * w * 0.5, 0, 0]);
+        for (const z of [-1, 1]) discX(g, body, 0.0035, 0.005, e * (w / 2), 0, z * l * 0.3, 6);
+        box(g, body, [0.014, h * 0.6, l * 0.94], [e * w * 0.3, 0, 0]);
+        continue;
+      }
       for (const z of [-1, 1]) bar(g, body, 0.008, 0.006, v(e * w * 0.3, 0, 0), v(e * w * 0.48, 0, z * (l / 2 - 0.002)), v(0, 1, 0));   // the X
       box(g, body, [0.005, h * 0.7, l * 0.5], [e * w * 0.47, 0, 0]);
     }
-    for (const z of [-1, 1]) for (const e of [-1, 1]) discX(g, body, 0.0035, 0.004, e * (w / 2 - 0.004), 0, z * (l / 2 - 0.003), 6);   // cage screws
+    if (!boxed) for (const z of [-1, 1]) for (const e of [-1, 1]) discX(g, body, 0.0035, 0.004, e * (w / 2 - 0.004), 0, z * (l / 2 - 0.003), 6);   // cage screws
     ends(0.0095, body);
+  } else if (style === 'thin') {             // a machined or moulded platform you can see through, thin at the rim, on steel pins
+    const { k, waist, ribs, edge, mid, pins } = THIN[pid(part)], a = w / 2, b = l / 2, hub = 0.0085, rim = 0.0075, rib = 0.0055, wa = a * (1 - waist);
+    const outline = [[-a, -b + k], [-a + k, -b], [a - k, -b], [a, -b + k], [wa, 0], [a, b - k], [a - k, b], [-a + k, b], [-a, b - k], [-wa, 0]];
+    const windows = [];
+    for (const z of [-1, 1]) for (let i = 0; i < ribs; i++) {             // each window: straight along the spindle, following the cut corners outside
+      const span = (2 * a - 2 * rim - (ribs - 1) * rib) / ribs, x0 = -a + rim + i * (span + rib), x1 = x0 + span, c0 = i ? 0.002 : k * 0.75, c1 = i < ribs - 1 ? 0.002 : k * 0.75;
+      const q = [[x0 + (i ? 0 : a * waist), hub + 0.003], [x1 - (i < ribs - 1 ? 0 : a * waist), hub + 0.003], [x1, b - rim - c1], [x1 - c1, b - rim], [x0 + c0, b - rim], [x0, b - rim - c0]].map(([x, y]) => [x, y * z]);
+      windows.push(z > 0 ? q.reverse() : q);
+    }
+    slab(c, outline, edge, 0, windows);
+    for (let i = 0; i < 2; i++) box(g, c, [w * 0.86, mid * (1 - 0.18 * i), hub * (1.1 + 0.75 * i)], [0, 0, 0]);   // the axle's housing, stepping down to the frame
+    discX(g, c, Math.max(0.0088, mid * 0.56), w * 0.24, -s * w * 0.4, 0, 0, 14);                                  // the bearing's bulge by the crank
+    for (const y of [-1, 1]) for (const z of [-1, 1]) for (const [x, q] of pins) pin(x * a * z, edge / 2, q * b * z, y);
+    discX(g, steel, 0.0065, 0.006, -s * (w / 2 + 0.002), 0, 0, 12);
+    discX(g, M(BLACK), 0.005, 0.0015, s * (w * 0.43 + 0.001), 0, 0, 8);
+  } else if (style === 'spdTrail') {         // XT trail SPD: the race pedal's body and bindings in a slim cage, open fore and aft
+    const a = w / 2, b = l / 2, t = 0.0155;
+    const rail = [[-a * 0.42, b * 0.64], [a * 0.42, b * 0.64], [a * 0.52, b * 0.8], [a * 0.34, b * 0.87], [-a * 0.34, b * 0.87], [-a * 0.52, b * 0.8]];
+    const cheek = e => [[e * a * 0.62, -b * 0.6], [e * a * 0.86, -b * 0.52], [e * a * 0.86, b * 0.52], [e * a * 0.62, b * 0.6]];
+    slab(c, oct(a, b, 0.018), t * 0.66, 0, [[...rail].reverse(), rail.map(([x, z]) => [x, -z]), cheek(1).reverse(), cheek(-1)]);   // windows fore, aft and beside
+    for (const z of [-1, 1]) box(g, c, [w * 0.42, t * 0.86, 0.004], [0, 0, z * (b - 0.003)]);                                      // the toe and heel rests
+    slab(c, oct(w * 0.29, 0.029, 0.006), t);
+    for (const e of [-1, 1]) discX(g, c, t * 0.44, w * 0.2, e * w * 0.38, 0, 0, 12);
+    for (const f of [-1, 1]) binding(f, t / 2, w * 0.52, l * 0.62);
+    barrel(0.0085, steel, w * 1.02);
+    ends(0.0085);
+  } else if (style === 'egg') {              // Crank Brothers: four wings round the spindle, bare (Eggbeater) or in a pinned platform (Mallet)
+    const mallet = pid(part).includes('mallet'), a = w / 2, b = l / 2, reach = 0.0215, half = 0.018, wing = M(mallet ? 0xb9bdc4 : part.color ?? SILVER);
+    if (mallet) {
+      const t = 0.013;
+      slab(c, oct(a, b, 0.016), t, 0, [oct(a * 0.7, 0.031, 0.006).reverse()]);
+      for (const z of [-1, 1]) for (const e of [-1, 1]) slab(M(0x3a3c42), oct(a * 0.24, 0.0055, 0.002), t + 0.0006).position.set(e * a * 0.4, 0, z * b * 0.82);   // pockets in the plate
+      for (const f of [-1, 1]) for (const z of [-1, 1]) for (const x of [-0.78, 0, 0.78]) pin(x * a, t / 2, z * b * (x ? 0.7 : 0.92), f);
+      for (const f of [-1, 1]) for (const z of [-1, 1]) box(g, M(0x8e2a26), [a * 1.1, 0.0016, 0.004], [0, f * (t / 2 + 0.0004), z * b * 0.58]);                  // the red traction pads
+    }
+    for (let i = 0; i < 4; i++) {                                          // each wing: an arm at each end and the bar a cleat snaps under
+      const q = i * Math.PI / 2 + (mallet ? 0.35 : Math.PI / 4), y = Math.cos(q) * reach, z = Math.sin(q) * reach, side = i % 2 ? 0.82 : 1;
+      for (const e of [-1, 1]) bar(g, wing, 0.0065, 0.0028, v(e * half * side, y * 0.36, z * 0.36), v(e * half * side, y, z), v(-0, Math.cos(q + Math.PI / 2), Math.sin(q + Math.PI / 2)));
+      discX(g, wing, 0.0024, half * 2 * side + 0.0028, 0, y, z, 10);
+    }
+    barrel(0.0085, wing, half * 2 + 0.006);
+    for (let i = -4; i <= 4; i++) put(g, new THREE.TorusGeometry(0.0098, 0.0009, 5, 14).rotateY(Math.PI / 2), steel, [i * 0.0021, 0, 0]);   // the spring wound on the body
+    discX(g, steel, 0.006, w * 0.96, 0, 0, 0, 12);
+    ends(0.0075, mallet ? steel : wing);
   } else if (style === 'quill') {           // MKS Sylvan: two flat plates with windows, a quill on the outer end
     const h = 0.018, holes = [-0.3, -0.1, 0.1, 0.3].map(k => [k * w, 0, w * 0.065, 0.004]);
     for (const z of [-1, 1]) toothed(c, z * l / 2, h, 9, false, 0, holes);
@@ -746,9 +831,13 @@ export function pedal(part, M, s = 1) {
     ends(0.0085, M(SILVER));
   } else if (style === 'spd' || style === 'atac' || style === 'onza') {
     const a = w / 2, b = l / 2, t = 0.018;
-    if (style === 'spd' && pid(part) === 'shimano-pd-m520') {   // an open body: two side wings round a middle block
+    if (style === 'spd' && ['shimano-pd-m520', 'shimano-pd-m959'].includes(pid(part))) {   // an open body: two side wings round a middle block
       slab(c, oct(a, b, 0.012), t * 0.8, 0, [oct(a * 0.72, b * 0.7, 0.006).reverse()]);
       slab(c, oct(a * 0.42, b * 0.86, 0.004), t);
+    } else if (style === 'spd') {                             // the dense early body: a waisted block, its ends stepped down under the bindings
+      slab(c, [[-a * 0.8, -b], [a * 0.8, -b], [a, -b * 0.7], [a * 0.9, 0], [a, b * 0.7], [a * 0.8, b], [-a * 0.8, b], [-a, b * 0.7], [-a * 0.9, 0], [-a, -b * 0.7]], t * 0.66);
+      slab(c, oct(a * 0.8, b * 0.8, 0.007), t);
+      for (const e of [-1, 1]) box(g, c, [a * 0.3, t * 0.86, b * 0.7], [e * a * 0.76, 0, 0]);
     } else slab(c, oct(a, b, 0.012), t);
     barrel(0.0085, steel, w * 1.02);
     if (style === 'spd') for (const f of [-1, 1]) binding(f, t / 2, w * 0.55);
@@ -762,7 +851,7 @@ export function pedal(part, M, s = 1) {
       bar(g, bright, 0.004, 0.003, v(w * 0.35, f * (t / 2 + 0.003), -l * 0.3), v(-w * 0.35, f * (t / 2 + 0.003), l * 0.3));
     }
     ends(0.0085);
-  } else if (style === 'spdPlatform') {      // PD-M324: a platform cage round an SPD body, the binding on top only
+  } else if (style === 'spdPlatform') {      // PD-M324, EH500: a platform cage round an SPD body, the binding on top only
     const a = w / 2, b = l / 2, t = 0.016;
     slab(c, oct(a, b, 0.01), t, 0, [oct(a * 0.8, b * 0.8, 0.006).reverse()]);
     slab(M(0x3a3c42), oct(w * 0.24, l * 0.3, 0.005), t * 1.15);
@@ -1906,13 +1995,15 @@ export function rotor(part, M) {
 
 // A disc caliper astride a rotor of radius R, on the side dir points (a unit Vector3 in the y-z plane, from
 // the axle out to where the caliper sits). Origin on the axle in the rotor's plane; the frame side is -x.
-// Hydraulic calipers have round piston caps and a hose fitting; cable ones an arm and barrel adjuster.
-export function discCaliper(part, M, { R = 0.08, dir = v(0, 0.5, -0.87), cap = null, out = null } = {}) {
+// Hydraulic calipers have round piston caps and a hose fitting; cable ones an arm and barrel adjuster. below: the line comes to it
+// along the chain stay, from in front. out, if given, gets where the line goes in (out.stop) and the way it goes in (out.into).
+export function discCaliper(part, M, { R = 0.08, dir = v(0, 0.5, -0.87), cap = null, out = null, below = false } = {}) {
   const g = new THREE.Group(), c = M(part.color ?? 0x2a2a2e), dark = M(BLACK), steel = M(STEEL);
   const k = new THREE.Group();
   k.rotation.x = Math.atan2(dir.z, dir.y);       // local y runs out along dir, z along the rotor's edge
   g.add(k);
   const y = R - 0.007, low = part.caliper === 'flat';
+  const ends = (stop, into) => { if (out) { out.stop = stop.applyEuler(k.rotation); out.into = into.applyEuler(k.rotation).normalize(); } };
   // Two forged halves bolted together over the rotor: long, waisted, swelling round the pistons.
   const half = [[-0.027, -0.005], [-0.021, -0.0125], [-0.008, -0.0135], [0.008, -0.0135], [0.021, -0.0125], [0.027, -0.005], [0.0265, 0.008], [0.019, 0.0135], [0.007, 0.0125], [-0.007, 0.0125], [-0.019, 0.0135], [-0.0265, 0.008]];
   for (const e of [-1, 1]) {
@@ -1932,10 +2023,12 @@ export function discCaliper(part, M, { R = 0.08, dir = v(0, 0.5, -0.87), cap = n
     for (const z of [-0.012, 0.012]) { discX(k, c, 0.0085, 0.004, 0.015, y - 0.002, z, 14); discX(k, dark, 0.0038, 0.0008, 0.0172, y - 0.002, z, 6); }   // piston caps
     discX(k, steel, 0.0035, 0.008, 0.006, y + 0.02, 0.016, 6);                              // hose fitting and bleed nipple
     discX(k, steel, 0.0022, 0.006, 0.006, y + 0.02, -0.016, 6);
+    if (below) { rod(k, steel, 0.0032, v(0.006, y + 0.02, 0.016), v(0.006, y + 0.029, 0.027), 8); ends(v(0.006, y + 0.029, 0.027), v(0, -0.63, -0.77)); }
   } else if (pid(part) === 'paul-klamper') {
     // Paul's own photos: a round housing with a big scalloped dial on its face (it sets the pads), the lever arm turning on a domed
-    // bolt in its middle, and a second arm that holds the cable's barrel. e: which way round, so the barrel looks up at the cable.
-    const e = dir.z < 0 ? -1 : 1, o = [y - 0.001, e * 0.001], at = (x, up, z) => v(x, y + up, e * z), arm = pts => strap(pts.map(([z, up, r]) => [e * z, y + up, r]));
+    // bolt in its middle, and a second arm that holds the cable's barrel. e: which way round, so the barrel looks up at the cable, or down
+    // the chain stay where it comes from below.
+    const e = dir.z < 0 || below ? -1 : 1, o = [y - 0.001, e * 0.001], at = (x, up, z) => v(x, y + up, e * z), arm = pts => strap(pts.map(([z, up, r]) => [e * z, y + up, r]));
     turned(k, c, [[0.011, 0.0165], [0.0165, 0.0165], [0.0178, 0.0152], [0.0178, 0]], [0, ...o], 26);
     const n = FINE ? 72 : 24, dial = Array.from({ length: n }, (_, i) => { const q = i / n * Math.PI * 2, r = 0.0148 - 0.0011 * Math.max(0, Math.cos(q * 12)); return [o[1] + Math.cos(q) * r, o[0] + Math.sin(q) * r]; });
     cast(k, M(0xd8652a), dial, 0.0178, 0.0226, 0.0008);
@@ -1947,11 +2040,12 @@ export function discCaliper(part, M, { R = 0.08, dir = v(0, 0.5, -0.87), cap = n
     turned(k, steel, [[0.0272, 0.0062], [0.0288, 0.0058], [0.0302, 0.0042], [0.0308, 0]], [0, ...o], 16);
     discX(k, steel, 0.0036, 0.011, 0.024, y + 0.022, e * 0.028, 6);
     if (cap != null) wireTail(k, M(0x55585e), M(cap), [at(0.0205, 0.022, 0.028), at(0.021, 0.023, 0.035), at(0.021, 0.021, 0.041)]);
-    if (out) out.stop = at(0.0175, 0.0277, -0.035).applyEuler(k.rotation);
+    ends(at(0.0175, 0.0277, -0.035), v(0, -0.21, e * 0.98));
   } else {
     discX(k, dark, 0.009, 0.006, 0.017, y, -0.006, 12);                                      // the pad adjust dial
     bar(k, c, 0.008, 0.004, v(0.016, y + 0.004, 0.008), v(0.017, y + 0.022, 0.028));          // cable arm
-    rod(k, steel, 0.003, v(0.012, y + 0.012, 0.026), v(0.012, y + 0.014, 0.04), 6);           // barrel adjuster
+    if (below) { rod(k, steel, 0.003, v(0.012, y + 0.012, 0.024), v(0.012, y + 0.021, 0.035), 6); ends(v(0.012, y + 0.021, 0.035), v(0, -0.63, -0.77)); }
+    else rod(k, steel, 0.003, v(0.012, y + 0.012, 0.026), v(0.012, y + 0.014, 0.04), 6);      // barrel adjuster
     if (cap != null) wireTail(k, M(0x55585e), M(cap), [v(0.018, y + 0.022, 0.028), v(0.02, y + 0.03, 0.02), v(0.021, y + 0.036, 0.008)]);   // the wire's tail out of the arm's clamp
   }
   // The mount on the frame side: a post-mount adapter, or IS tabs, or bolts up through a flat mount.
@@ -2116,39 +2210,67 @@ export function headset(part, M, { top, bottom, up, r = 0.021, threaded = true, 
 // the bar clamp at `clamp`. A quill dives down into the steerer to the headset at `head` and has a
 // small round clamp; a threadless stem wraps the steerer, which stands up through it with spacers
 // and a top cap, and holds the bar with a bolted faceplate, bigger for a 31.8 mm bar.
+// A quill's make: forged (Nitto, Cinelli, Kalloy: one polished piece), tube (Velo Orange) or, the rest, welded, as 90s
+// mountain bike stems were. bolts: at a quill's bar clamp; window: a threadless stem's
+// faceplate is open in the middle. By eye from photos, the threadless ones' plates from memory.
+const STEM = {
+  'kalloy-quill': { make: 'forged' }, 'kalloy-quill-1': { make: 'forged' }, 'nitto-technomic': { make: 'forged' }, 'nitto-technomic-26': { make: 'forged' },
+  'nitto-dirt-drop': { make: 'forged' }, 'velo-orange-quill-31': { make: 'tube' }, 'syncros-cattle-prod': { bolts: 2 }, 'answer-atac': { hanger: true },
+  'salsa-moto': { cap: 0xd4a73a }, 'ritchey-4-axis': { window: true }, 'salsa-guide': { window: true },
+};
 export function stem(part, M, { top = v(0, 0, 0), clamp = v(0, 0.02, 0.1), axis = UP, head = v(0, -0.06, 0), headset = false } = {}) {
   const g = new THREE.Group(), c = M(part.color ?? SILVER), steel = M(STEEL), dark = M(BLACK);
   const barR = part.clamp / 2000 + 0.004;
   const out = clamp.clone().sub(top).normalize();
-  // Looks from photos (Kalloy AS-007, Syncros Cattle Prod, Answer A-TAC, Thomson Elite X4): a quill
-  // stem is a fat boss over a bright quill, a broad squared extension and a clamp pinched by a bolt
-  // underneath; a threadless stem has a split steerer clamp with two pinch bolts at the back and a
+  // Looks from photos: a quill by its make (STEM, above) with a clamp pinched by a bolt underneath; a threadless stem has a split steerer clamp with two pinch bolts at the back and a
   // faceplate with two or four bolts.
   const at = (p, ...ds) => { const q = p.clone(); for (let i = 0; i < ds.length; i += 2) q.addScaledVector(ds[i], ds[i + 1]); return q; };
   const side = v(1, 0, 0), down = side.clone().cross(out).normalize();       // down: under the extension
   const bolt = (p, d, r = 0.0032) => { rod(g, steel, r, p, at(p, d, 0.003), 6); rod(g, dark, r * 0.5, at(p, d, 0.0028), at(p, d, 0.0032), 6); };
   if (part.kind === 'quill') {
-    const shaft = M(SILVER);
-    rod(g, shaft, 0.0105, head, at(top, axis, -0.012), 10);                                         // the quill, down into the steerer
-    rod(g, shaft, 0.0105, at(head, axis, -0.01), head, 10);                                          // the wedge below it
+    const { make = 'welded', bolts = 1, cap, hanger } = STEM[pid(part)] ?? {}, forged = make === 'forged', q = part.steerer === 1 ? 0.0111 : 0.0127;   // the quill's radius: 22.2 or 25.4 mm
+    const neck = at(clamp, out, -barR * 0.8), e = t => top.clone().lerp(neck, t), m = forged || make === 'tube' ? c : M(SILVER);
+    rod(g, m, q, at(head, axis, -0.01), at(top, axis, -0.012), 14);                                  // the quill, down into the steerer
     if (!headset) rod(g, steel, 0.017, head, at(head, axis, 0.012), 12);                            // headset locknut (the bike draws its own headset)
-    turned(g, c, [[-0.019, 0.0095], [-0.019, 0.0128], [-0.0175, 0.014], [0.0035, 0.0142], [0.0068, 0.0128], [0.0085, 0.0095], [0.0085, 0]], [top.x, top.y, top.z], 18).quaternion.setFromUnitVectors(v(1, 0, 0), axis);                             // the boss on top of the quill
-    rod(g, dark, 0.007, at(top, axis, 0.008), at(top, axis, 0.0095), 8);                            // the expander bolt's recess
-    rod(g, steel, 0.0035, at(top, axis, 0.007), at(top, axis, 0.0098), 6);
-    const neck = at(clamp, out, -barR * 0.8);
+    const lid = d => { rod(g, dark, 0.0062, at(top, axis, d - 0.001), at(top, axis, d + 0.0004), 12); rod(g, steel, 0.0036, at(top, axis, d - 0.001), at(top, axis, d + 0.0008), 6); };   // the expander bolt in its recess
+    const boss = (prof, col = c) => turned(g, col, prof, [top.x, top.y, top.z], 18).quaternion.setFromUnitVectors(v(1, 0, 0), axis);
     if (part.drilled) {                     // drillium: the extension with a row of holes right through it, side to side
+      boss([[-0.05, q - 0.0004], [-0.022, q + 0.0011], [0.0055, q + 0.0014], [0.0105, q + 0.0002], [0.012, q - 0.0028], [0.012, 0]]); lid(0.012);
       const d = neck.clone().sub(top), u = d.clone().normalize(), w = down.clone(), n = 5, P = (t, k) => { const q = at(top, d, t, w, k); return [q.z, q.y]; };
-      plateYZ(g, c, [P(0, -0.0105), P(1, -0.0095), P(1, 0.0095), P(0, 0.0105)], 0, 0.017, Array.from({ length: n }, (_, i) => { const t = 0.27 + i * 0.6 / (n - 1); return [...P(t, 0), 0.0058 - 0.001 * t, 0.0058 - 0.001 * t, 0]; }));
-    } else {                                                                                               // the extension: forged, deep where it leaves the quill, slimming out to the clamp
-      const e = t => top.clone().lerp(neck, t);
-      loft(g, c, [[at(e(0), axis, -0.004), 0.0215, 0.029], [at(e(0.22), axis, -0.003), 0.0195, 0.026], [at(e(0.5), axis, -0.0015), 0.0175, 0.0225], [at(e(0.8), axis, -0.0005), 0.0175, 0.0205], [e(1.12), 0.022, 0.021]], side, 2.7, 18);
+      plateYZ(g, c, [P(0, -0.0118), P(1, -0.0098), P(1, 0.0098), P(0, 0.0118)], 0, 0.017, Array.from({ length: n }, (_, i) => { const t = 0.27 + i * 0.6 / (n - 1); return [...P(t, 0), 0.0058 - 0.001 * t, 0.0058 - 0.001 * t, 0]; }));
+    } else if (forged) {                    // forged and polished in one piece: the quill runs up into a rounded corner, the extension slims toward the clamp
+      boss([[-0.05, q - 0.0004], [-0.022, q + 0.0011], [0.0055, q + 0.0014], [0.0105, q + 0.0002], [0.012, q - 0.0028], [0.012, 0]]); lid(0.012);
+      const dip = part.rise > 20 ? 0.011 : 0;   // a steep one leaves the quill lower down, clear of the bolt
+      loft(g, c, [[at(top, axis, -0.0035 - dip), 0.0225, 0.03 - dip], [at(top, out, 0.017, axis, -0.0022 - dip * 0.6), 0.0205, 0.0255 - dip * 0.3], [at(top, out, 0.03, axis, -0.0008 - dip * 0.2), 0.0185, 0.0212], [e(0.55), 0.0168, 0.0178], [e(0.82), 0.0172, 0.0172], [e(1.1), 0.022, 0.019]], side, 2.2, 18);
+    } else if (make === 'tube') {           // one straight tube laid across the top of the quill and cut off square behind it, the bolt standing on top
+      rod(g, c, 0.0145, at(top, out, -0.024), at(neck, out, 0.004), 20);
+      rod(g, dark, 0.0118, at(top, out, -0.0246), at(top, out, -0.0238), 16);
+      rod(g, c, 0.0062, at(top, axis, 0.012), at(top, axis, 0.0205), 14); rod(g, dark, 0.0032, at(top, axis, 0.0202), at(top, axis, 0.0208), 6);
+      rod(g, c, q + 0.0012, at(top, axis, -0.021), at(top, axis, -0.01), 16);
+    } else {                                // welded: an upright tube, the extension's bigger tube butted to it with a bead of weld, and a cap on top
+      const rb = 0.0156, H = 0.0182;
+      boss([[-0.0235, q], [-0.0235, rb - 0.0008], [-0.0225, rb], [0.0185, rb], [0.0195, rb - 0.0008], [0.0195, 0]]);
+      if (cap) boss([[0.0195, rb + 0.0004], [0.0215, rb + 0.0004], [0.0232, rb - 0.002], [0.0236, 0]], M(cap));
+      lid(cap ? 0.0236 : 0.0195);
+      loft(g, c, [[e(0.04), 0.0285, 2 * H], [e(0.3), 0.029, 2 * H - 0.0015], [e(0.7), 0.0295, 0.0325], [e(1.06), 0.03, 0.031]], side, 2.1, 18);
+      if (FINE) {                           // the weld, where the one tube meets the other
+        const ring = Array.from({ length: 28 }, (_, i) => { const a = i / 28 * Math.PI * 2, x = 0.0143 * Math.cos(a); return at(top, side, x, down, H * Math.sin(a), out, Math.sqrt(rb * rb - x * x) + 0.0004); });
+        put(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ring, true), 56, 0.0015, 6, true), c);
+      }
+      if (hanger) {                         // the front brake cable's guide under the extension
+        const p = at(e(0.33), down, H - 0.002);
+        put(g, new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(p, at(p, out, -0.004, down, 0.013), at(p, out, 0.009, down, 0.021)), 10, 0.0031, 8), c);
+      }
     }
-    turned(g, c, [[-0.0175, barR - 0.004], [-0.0175, barR + 0.0008], [-0.0158, barR + 0.002], [0.0158, barR + 0.002], [0.0175, barR + 0.0008], [0.0175, barR - 0.004]], [clamp.x, clamp.y, clamp.z], 18);   // bar clamp
-    const ear = at(clamp, down, barR + 0.004, out, 0.003);
-    const lug = box(g, c, [0.0145, 0.0125, 0.0135], [ear.x, ear.y, ear.z]), slit = at(ear, out, 0.0012);                     // the pinch ears, split between
-    lug.quaternion.setFromUnitVectors(v(0, 0, 1), out);
-    box(g, dark, [0.0149, 0.0129, 0.0012], [slit.x, slit.y + 0.0006, slit.z]).quaternion.copy(lug.quaternion);
-    bolt(at(ear, out, 0.0068), out, 0.0038);                                                         // and their bolt
+    const W = bolts > 1 ? 0.019 : 0.0175;                                                             // bar clamp
+    turned(g, c, [[-W, barR - 0.004], [-W, barR + 0.0008], [-W + 0.0017, barR + 0.002], [W - 0.0017, barR + 0.002], [W, barR + 0.0008], [W, barR - 0.004]], [clamp.x, clamp.y, clamp.z], 18);
+    for (const x of bolts > 1 ? [-0.0105, 0.0105] : [0]) {                                             // the pinch ears under it, split between, and their bolt
+      const ear = at(clamp, down, barR + 0.0045, side, x), r = bolts > 1 ? 0.0056 : 0.0062;
+      rod(g, c, r, at(ear, out, -0.0085), at(ear, out, -0.0007), 14); rod(g, c, r, at(ear, out, 0.0007), at(ear, out, 0.0075), 14);
+      const root = box(g, c, [r * 1.9, 0.007, 0.0145], [0, 0, 0]); root.position.copy(at(ear, down, -0.0045, out, -0.0008)); root.quaternion.setFromUnitVectors(v(0, 0, 1), out);
+      const slit = at(ear, down, -0.0042); box(g, dark, [r * 1.92, 0.0072, 0.0013], [slit.x, slit.y, slit.z]).quaternion.copy(root.quaternion);
+      bolt(at(ear, out, 0.0068), out, 0.0036);
+    }
   } else {
     const h = 0.04, big = part.clamp > 30;
     rod(g, steel, 0.0145, head, top.clone().addScaledVector(axis, h / 2 + 0.006), 12);              // the steerer, up through the stem
@@ -2156,25 +2278,27 @@ export function stem(part, M, { top = v(0, 0, 0), clamp = v(0, 0.02, 0.1), axis 
     rod(g, c, 0.019, top.clone().addScaledVector(axis, -h / 2), top.clone().addScaledVector(axis, h / 2), 14);   // the clamp round the steerer
     rod(g, dark, 0.016, top.clone().addScaledVector(axis, h / 2), top.clone().addScaledVector(axis, h / 2 + 0.006), 12);   // top cap
     rod(g, steel, 0.004, at(top, axis, h / 2 + 0.005), at(top, axis, h / 2 + 0.0075), 6);           // its bolt
-    const back = at(top, out, -0.019);
-    box(g, dark, [0.0015, h * 0.98, 0.006], [back.x, back.y, back.z]);                               // the split at the back
-    for (const k of [-1, 1]) for (const e of [-1, 1]) bolt(at(back, axis, k * h * 0.25, side, e * 0.006, out, 0.003), side.clone().multiplyScalar(e), 0.003);   // pinch bolts
+    const aft = side.clone().cross(axis).normalize(); if (aft.dot(out) > 0) aft.negate();            // straight back, square to the steerer
+    const back = at(top, aft, 0.019), lean = new THREE.Quaternion().setFromUnitVectors(UP, axis);
+    for (const e of [-1, 1]) box(g, c, [0.0085, h * 0.94, 0.009], [e * 0.0052, back.y, back.z]).quaternion.copy(lean);   // the two lips, split between
+    box(g, dark, [0.0019, h * 0.9, 0.0088], [0, back.y, back.z]).quaternion.copy(lean);
+    for (const k of [-1, 1]) for (const e of [-1, 1]) bolt(at(back, axis, k * h * 0.25, side, e * 0.0088, aft, 0.0005), side.clone().multiplyScalar(e), 0.003);   // pinch bolts
     const neck = clamp.clone().addScaledVector(out, -barR);
     const e = t => top.clone().lerp(neck, t), H = big ? 0.033 : 0.028;                               // the extension
     loft(g, c, [[e(0.1), 0.029, 0.036], [e(0.35), 0.0265, H], [e(0.7), 0.0265, H], [e(1.02), 0.033, H + 0.002]], side, 3.4, 18);
     // The bar clamp: the stem's own half behind the bar, a separate faceplate in front with a gap above and below.
-    const W = big ? 0.046 : 0.038, R = barR + 0.0025, seat = new THREE.Quaternion().setFromUnitVectors(v(0, 0, 1), out), hug = (a0, a1, r0, r1, w) => {
+    const W = big ? 0.046 : 0.038, R = barR + 0.0025, seat = new THREE.Quaternion().setFromUnitVectors(v(0, 0, 1), out), hug = (a0, a1, r0, r1, w, x = 0) => {
       const q = [], n = FINE ? 14 : 6;
       for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; q.push(new THREE.Vector2(Math.cos(a) * r1, Math.sin(a) * r1)); }
       for (let i = n; i >= 0; i--) { const a = a0 + (a1 - a0) * i / n; q.push(new THREE.Vector2(Math.cos(a) * r0, Math.sin(a) * r0)); }
       const geo = new THREE.ExtrudeGeometry(new THREE.Shape(q), { depth: w - 0.002, bevelEnabled: true, bevelThickness: 0.001, bevelSize: 0.001, bevelOffset: -0.001, bevelSegments: FINE ? 2 : 1 });
       geo.translate(0, 0, -w / 2 + 0.001); geo.rotateY(-Math.PI / 2);                               // shape x runs forward, y up
-      put(g, geo, c, [clamp.x, clamp.y, clamp.z]).quaternion.copy(seat);
+      put(g, geo, c, [clamp.x + x, clamp.y, clamp.z]).quaternion.copy(seat);
     };
     hug(Math.PI / 2 + 0.06, Math.PI * 1.5 - 0.06, barR - 0.004, R, W);
-    if (big && FINE) { for (const [a, b] of [[-1.42, -0.62], [0.62, 1.42]]) hug(a, b, barR - 0.004, R + 0.001, W); hug(-0.75, 0.75, barR - 0.004, R + 0.001, 0.012); }   // a windowed plate: top and bottom bands and a spine
+    if (STEM[pid(part)]?.window && FINE) { for (const [a, b] of [[-1.42, -0.62], [0.62, 1.42]]) hug(a, b, barR - 0.004, R + 0.001, W); for (const e2 of [-1, 1]) hug(-0.7, 0.7, barR - 0.004, R + 0.001, 0.0085, e2 * (W / 2 - 0.00425)); }   // a plate with a window cut in the middle
     else hug(-Math.PI / 2 + 0.12, Math.PI / 2 - 0.12, barR - 0.004, R + 0.001, W);
-    for (const e2 of [-1, 1]) for (const k of big ? [-1, 1] : [-1]) {                               // the bolts, each in its own lug
+    for (const e2 of big ? [-1, 1] : [0]) for (const k of [-1, 1]) {                                // the bolts, each in its own lug: four, or two on a stem for a thinner bar
       const p = at(clamp, side, e2 * (W / 2 - 0.0065), down, k * (R + 0.0012), out, 0.001);
       rod(g, c, 0.0056, at(p, out, -0.009), at(p, out, -0.0008), 14); rod(g, c, 0.0056, p, at(p, out, 0.0075), 14);
       bolt(at(p, out, 0.0066), out, 0.0036);
@@ -2187,50 +2311,110 @@ export function stem(part, M, { top = v(0, 0, 0), clamp = v(0, 0.02, 0.1), axis 
 // (the lamp sits on top of it), the front of the crown for a dynamo lamp, the front of the helmet for a
 // headlamp. The lens is its own mesh with a plain bright material (userData.lens), so it can glow after
 // dark; an empty object at the front of the lens (userData.beam) is where the beam comes from.
-// Looks from memory: the HL-500 a round black can with a clear lens; the NiteRider and ARC heads small
-// cans on the bar; the Lezyne an alloy block with fins;
-// the Betty two lamps side by side on one bracket; the Tikka a little lamp on a headband; the Soubitez a
-// chromed lamp on a bracket.
+// Each is after photos of the real one, by eye: see the styles below.
 export function lamp(part, M) {
-  const g = new THREE.Group(), c = M(part.color ?? BLACK), steel = M(STEEL), lens = new THREE.MeshBasicMaterial({ color: 0xdfe3e8 });
-  const lenses = [];
-  const can = (r, len, x, y, z) => {                                      // a round lamp head with its lens
-    rod(g, c, r, v(x, y, z - len / 2), v(x, y, z + len / 2), 12, r * 1.08);
-    rod(g, steel, r * 1.1, v(x, y, z + len / 2 - 0.003), v(x, y, z + len / 2 + 0.002), 12);   // bezel
-    lenses.push([new THREE.CylinderGeometry(r * 0.9, r * 0.9, 0.002, 12), [x, y, z + len / 2 + 0.002]]);
+  const g = new THREE.Group(), glass = new THREE.Group(), c = M(part.color ?? BLACK), steel = M(STEEL), dark = M(0x121315), lens = new THREE.MeshBasicMaterial({ color: 0xdfe3e8 });
+  // Round things pointing ahead: a profile of [z, radius] round the point (x, y).
+  const round = (o, m, prof, x, y, seg = 28) => turned(o, m, prof, [x, y, 0], seg, [0, -Math.PI / 2, 0]);
+  // The clamp round the bar, with its screw and a neck up to the lamp.
+  const mount = (y, z = 0, m = c, w = 0.015) => {
+    turned(g, m, [[-w / 2, 0.015], [-w / 2, 0.0185], [-w / 2 + 0.001, 0.0195], [w / 2 - 0.001, 0.0195], [w / 2, 0.0185], [w / 2, 0.015]], [0, 0, 0], 24);
+    box(g, m, [w * 0.8, 0.012, 0.01], [0, -0.004, -0.021]); rod(g, steel, 0.003, v(0, -0.014, -0.021), v(0, 0.007, -0.021), 8);
+    if (y > 0.018) loft(g, m, [[v(0, 0.014, z * 0.4), w, 0.022], [v(0, y, z), w * 0.85, 0.018]], v(1, 0, 0), 4, 12);
   };
-  const strap = (y, z) => { box(g, steel, [0.018, 0.006, 0.026], [0, 0.014, z]); box(g, c, [0.012, y - 0.014, 0.014], [0, (y + 0.014) / 2, z]); };   // the bracket over the bar
+  const leds = (list, r, z) => { for (const [x, y] of list) round(glass, lens, [[z - 0.002, 0], [z - 0.002, r], [z, r * 0.8], [z + r * 0.35, 0]], x, y, 12); };
+  const bend = (o, m, pts, w, t) => loft(o, m, pts.map(p => [p, w, t]), v(1, 0, 0), 7, 8);              // a flat strap along pts
   let front;
-  if (part.style === 'round') { can(0.027, 0.055, 0, 0.045, 0.012); strap(0.02, 0.005); front = [0, 0.045, 0.042]; }
-  else if (part.style === 'bottle') { can(0.022, 0.05, 0, 0.04, 0.01); strap(0.02, 0.005); front = [0, 0.04, 0.037]; }
-  else if (part.style === 'block') {
-    box(g, c, [0.036, 0.03, 0.095], [0, 0.04, 0.012]);
-    for (let i = -2; i <= 2; i++) box(g, c, [0.04, 0.003, 0.05], [0, 0.04 + i * 0.006, -0.012]);   // cooling fins
-    box(g, M(0x3a8be0), [0.008, 0.002, 0.008], [0, 0.0555, 0.03]);                                    // the button
-    lenses.push([new THREE.BoxGeometry(0.03, 0.024, 0.002), [0, 0.04, 0.06]]);
-    strap(0.025, 0); front = [0, 0.04, 0.062];
-  } else if (part.style === 'twin') {
-    for (const s of [-1, 1]) can(0.018, 0.045, s * 0.021, 0.04, 0.012);
-    box(g, c, [0.06, 0.008, 0.02], [0, 0.022, 0.005]);
-    strap(0.02, 0.005); front = [0, 0.04, 0.036];
-  } else if (part.style === 'helmet') {
-    box(g, c, [0.034, 0.026, 0.02], [0, 0, 0.01]);
-    // the strap, level round the rider's cap (its middle 12 cm back from the lamp)
-    put(g, new THREE.TorusGeometry(0.115, 0.005, 4, 28), M(0x2a2a2e), [0, 0, -0.115], [Math.PI / 2, 0, 0]);
-    lenses.push([new THREE.CylinderGeometry(0.009, 0.009, 0.002, 10), [0, 0, 0.021]]);
-    front = [0, 0, 0.022];
-  } else {                                                                  // dynamo: a chromed lamp on a bracket off the crown
-    box(g, steel, [0.012, 0.004, 0.03], [0, 0, 0.015]);
-    can(0.024, 0.04, 0, 0.02, 0.04); front = [0, 0.02, 0.062];
+  if (part.style === 'halogen') {            // Cateye's HL-500: a long moulded body, small at the back, opening to an oval lens
+    const y = 0.043;
+    loft(g, c, [[v(0, y - 0.002, -0.052), 0.03, 0.03], [v(0, y - 0.002, -0.046), 0.038, 0.036], [v(0, y - 0.001, 0.0), 0.043, 0.039], [v(0, y, 0.034), 0.058, 0.046], [v(0, y, 0.052), 0.063, 0.05]], v(1, 0, 0), 3, 24, 0.03);
+    loft(g, dark, [[v(0, y, 0.049), 0.066, 0.053], [v(0, y, 0.057), 0.066, 0.053]], v(1, 0, 0), 3, 24, 0.02);
+    loft(glass, lens, [[v(0, y, 0.056), 0.058, 0.045], [v(0, y, 0.0595), 0.057, 0.044], [v(0, y, 0.062), 0.044, 0.033]], v(1, 0, 0), 3, 24, 0.05);
+    box(g, M(0xb8352c), [0.01, 0.003, 0.014], [0, y + 0.0205, 0.006]);                                 // the switch
+    for (const x of [-1, 1]) for (let i = 0; i < 4; i++) box(g, dark, [0.0015, 0.018, 0.0025], [x * 0.0205, y - 0.002, -0.036 + i * 0.006]);   // the grip on the battery door
+    mount(0.024, 0.004); front = [0, y, 0.062];
+  } else if (part.style === 'pair') {        // NiteRider's Digital Pro 12: two lamps, a wide and a narrow, in one housing
+    const y = 0.041;
+    loft(g, c, [[v(0, y, -0.03), 0.05, 0.026], [v(0, y, -0.024), 0.07, 0.036], [v(0, y, 0.026), 0.088, 0.045], [v(0, y, 0.032), 0.088, 0.045]], v(1, 0, 0), 4, 28, 0.03);
+    for (const x of [-0.0215, 0.0215]) {
+      round(g, c, [[0.03, 0.0185], [0.036, 0.0205], [0.039, 0.0205], [0.039, 0.0182], [0.034, 0.0165]], x, y);
+      round(glass, lens, [[0.033, 0], [0.033, 0.0175], [0.0355, 0.0172], [0.0375, 0.01], [0.038, 0]], x, y);
+    }
+    for (let i = -2; i <= 2; i++) box(g, c, [0.056, 0.005, 0.0022], [0, y + 0.0205, 0.004 + i * 0.006]);
+    rod(g, dark, 0.003, v(0, y - 0.006, -0.03), v(0, y - 0.006, -0.042), 8);                       // the cable's plug, no battery (Finn)
+    mount(0.022, 0.002); front = [0, y, 0.04];
+  } else if (part.style === 'hid') {         // Light & Motion's ARC: a bell of a head on a slim neck
+    const y = 0.043;
+    round(g, c, [[-0.036, 0], [-0.036, 0.0125], [-0.034, 0.0145], [-0.012, 0.0155], [0.002, 0.0195], [0.018, 0.0265], [0.026, 0.0275], [0.028, 0.0265], [0.028, 0.0245], [0.022, 0.023]], 0, y);
+    for (const z of [-0.028, -0.022, -0.016]) round(g, c, [[z - 0.0012, 0.013], [z - 0.0012, 0.0178], [z + 0.0012, 0.0178], [z + 0.0012, 0.013]], 0, y);
+    round(glass, lens, [[0.021, 0], [0.021, 0.0238], [0.024, 0.0232], [0.0262, 0.013], [0.0268, 0]], 0, y);
+    rod(g, dark, 0.0028, v(0, y - 0.004, -0.035), v(0, y - 0.006, -0.046), 8);
+    mount(0.03, -0.006); front = [0, y, 0.029];
+  } else if (part.style === 'block') {       // Lezyne's Macro Drive: a machined alloy bar, two lenses, a rubber strap
+    const y = 0.041;
+    loft(g, c, [[v(0, y, -0.056), 0.032, 0.022], [v(0, y, -0.052), 0.04, 0.029], [v(0, y, 0.044), 0.044, 0.031], [v(0, y, 0.05), 0.043, 0.03]], v(1, 0, 0), 5.5, 28, 0.03);
+    for (let i = 0; i < 6; i++) for (const x of [-1, 1]) box(g, dark, [0.0025, 0.017, 0.0022], [x * 0.0205, y, 0.036 - i * 0.0055]);   // cooling slots
+    loft(g, dark, [[v(0, y, 0.0485), 0.039, 0.025], [v(0, y, 0.0512), 0.038, 0.024]], v(1, 0, 0), 4.5, 24, 0.02);
+    for (const x of [-0.0095, 0.0095]) round(glass, lens, [[0.05, 0], [0.05, 0.0092], [0.0535, 0.0088], [0.0555, 0.005], [0.056, 0]], x, y, 20);
+    round(g, steel, [[0.0, 0], [0.0, 0.0065], [0.0012, 0.006], [0.0012, 0]], 0, 0).position.set(0, y + 0.0158, 0.024);   // (turned up, below)
+    g.children.at(-1).rotation.set(0, 0, Math.PI / 2);
+    box(g, M(0x3a8be0), [0.005, 0.0012, 0.005], [0, y + 0.0172, 0.024]);
+    loft(g, dark, [[v(0, 0.029, 0.018), 0.026, 0.005], [v(0, 0.026, -0.03), 0.026, 0.005]], v(1, 0, 0), 5, 12);   // the cradle and its strap
+    turned(g, dark, [[-0.009, 0.0148], [-0.009, 0.0185], [0.009, 0.0185], [0.009, 0.0148]], [0, 0, 0], 24);
+    loft(g, dark, [[v(0, 0.014, 0), 0.018, 0.026], [v(0, 0.028, 0), 0.022, 0.032]], v(1, 0, 0), 4, 12);
+    bend(g, dark, [v(0, 0.01, -0.0185), v(0, -0.012, -0.021), v(0, -0.03, -0.018)], 0.012, 0.003);
+    front = [0, y, 0.056];
+  } else if (part.style === 'drum') {        // Lupine's Betty R: one fat finned head with seven lamps in it
+    const y = 0.052;
+    round(g, c, [[-0.012, 0], [-0.012, 0.026], [-0.01, 0.0275], [0.006, 0.0285], [0.01, 0.0315], [0.021, 0.0325], [0.0235, 0.0315], [0.0235, 0.029], [0.0185, 0.0285], [0.0185, 0]], 0, y, 36);
+    for (let i = -4; i <= 4; i++) box(g, c, [0.0022, 2 * Math.sqrt(0.0265 ** 2 - (i * 0.0055) ** 2), 0.012], [i * 0.0055, y, -0.017]);   // fins
+    round(g, steel, [[0.0182, 0], [0.0182, 0.0282], [0.019, 0.0282], [0.019, 0]], 0, y);
+    leds([[0, y], ...Array.from({ length: 6 }, (_, i) => [Math.cos(i * Math.PI / 3) * 0.0176, y + Math.sin(i * Math.PI / 3) * 0.0176])], 0.0082, 0.021);
+    for (const x of [-1, 1]) loft(g, c, [[v(x * 0.012, 0.018, 0), 0.004, 0.016], [v(x * 0.0135, 0.03, 0.002), 0.004, 0.014]], v(1, 0, 0), 4, 10);
+    mount(0.024, 0.0); front = [0, y, 0.025];
+  } else if (part.style === 'can') {         // Sinewave's Beacon: a plain machined can with a flange at each end, on a silver bracket
+    const y = 0.045;
+    round(g, c, [[-0.03, 0], [-0.03, 0.021], [-0.0285, 0.0225], [-0.025, 0.0225], [-0.024, 0.0195], [0.016, 0.0195], [0.017, 0.0225], [0.025, 0.0225], [0.0265, 0.0215], [0.0265, 0.0195], [0.021, 0.019]], 0, y, 32);
+    round(g, steel, [[0.0205, 0], [0.0205, 0.0192], [0.0213, 0.0192], [0.0213, 0]], 0, y);
+    leds([[-0.0065, y + 0.005], [0.0065, y + 0.005], [0, y - 0.0075]], 0.0062, 0.0235);
+    round(g, dark, [[-0.0325, 0], [-0.0325, 0.006], [-0.03, 0.007]], 0, y - 0.006, 14);                 // the port in its back
+    mount(0.027, -0.003, steel, 0.013); front = [0, y, 0.027];
+  } else if (part.style === 'band' || part.style === 'stick' || part.style === 'spot') {   // worn on the head
+    const elastic = M(0x2a2a2e);
+    // the strap, level round the rider's cap (its middle 11.5 cm back from the lamp)
+    turned(g, elastic, [[-0.01, 0.114], [-0.01, 0.1168], [0.01, 0.1168], [0.01, 0.114], [-0.01, 0.114]], [0, 0, -0.115], 36, [0, 0, Math.PI / 2]);
+    turned(g, part.style === 'band' ? c : M(0x7d8288), [[-0.0022, 0.1165], [-0.0022, 0.1174], [0.0022, 0.1174], [0.0022, 0.1165]], [0, 0, -0.115], 36, [0, 0, Math.PI / 2]);   // the stripe woven in it
+    if (part.style === 'stick') {            // Exposure's Joystick: a slim machined torch in a clip
+      const y = 0.022;
+      round(g, c, [[-0.062, 0], [-0.062, 0.009], [-0.06, 0.0105], [-0.02, 0.0112], [0.012, 0.0115], [0.02, 0.0135], [0.032, 0.0138], [0.033, 0.0128], [0.033, 0.0115], [0.03, 0.011]], 0, y);
+      for (const z of [0.016, 0.0205, 0.025]) round(g, c, [[z - 0.001, 0.012], [z - 0.001, 0.0148], [z + 0.001, 0.0148], [z + 0.001, 0.012]], 0, y);
+      round(glass, lens, [[0.029, 0], [0.029, 0.0112], [0.0305, 0.011], [0.032, 0]], 0, y, 20);
+      round(g, M(0xd23a2e), [[-0.0635, 0], [-0.0635, 0.006], [-0.061, 0.007]], 0, y, 14);              // the red button on its tail
+      loft(g, elastic, [[v(0, 0.0, -0.006), 0.02, 0.03], [v(0, 0.012, -0.012), 0.014, 0.03]], v(1, 0, 0), 4, 12);
+      front = [0, y, 0.034];
+    } else {
+      const spot = part.style === 'spot', w = spot ? 0.058 : 0.056, h = spot ? 0.036 : 0.034;
+      loft(g, elastic, [[v(0, 0, -0.003), w * 0.92, h * 0.86], [v(0, 0, 0.004), w * 0.9, h * 0.84]], v(1, 0, 0), 3.2, 20);                              // the plate against the forehead
+      loft(g, c, [[v(0, 0, 0.004), w * 0.94, h * 0.92], [v(0, 0, 0.009), w, h], [v(0, 0, 0.02), w * 0.95, h * 0.95], [v(0, 0, 0.0255), w * 0.78, h * 0.76]], v(1, 0, 0), spot ? 3.4 : 2.3, 24, 0.03);
+      round(g, dark, [[0.024, 0], [0.0262, 0.0095], [0.028, 0.0105], [0.028, 0.009], [0.0265, 0.0085]], spot ? 0.01 : 0, 0, 20);
+      if (spot) { round(glass, lens, [[0.0262, 0], [0.0262, 0.0086], [0.0282, 0.006], [0.0287, 0]], 0.01, 0, 18); leds([[-0.0125, 0.004], [-0.0125, -0.006]], 0.0036, 0.0275); }
+      else leds([[-0.0045, 0.0035], [0.0045, 0.0035], [0, -0.0045]], 0.0032, 0.0275);                                                                                          // three little LEDs
+      box(g, dark, [0.013, 0.003, 0.008], [spot ? -0.008 : 0, h / 2, 0.013]);                       // the button on top
+      front = [0, 0, 0.029];
+    }
+  } else {                                   // dynamo: Soubitez's chromed bowl on a bracket off the crown, its glass ribbed
+    const y = 0.026, z = 0.03;
+    bend(g, steel, [v(0, -0.004, -0.002), v(0, -0.002, 0.008), v(0, 0.004, 0.02), v(0, 0.012, 0.028)], 0.014, 0.0028);
+    rod(g, steel, 0.0045, v(0, -0.004, 0.0), v(0, -0.004, 0.006), 6);
+    round(g, c, [[z - 0.032, 0], [z - 0.031, 0.006], [z - 0.024, 0.015], [z - 0.01, 0.0235], [z + 0.006, 0.0275], [z + 0.014, 0.0285], [z + 0.0155, 0.0295], [z + 0.019, 0.0295], [z + 0.0205, 0.0285], [z + 0.0205, 0.0262], [z + 0.016, 0.026]], 0, y, 32);
+    round(glass, lens, [[z + 0.014, 0], [z + 0.014, 0.0262], [z + 0.018, 0.0258], [z + 0.0215, 0.014], [z + 0.0225, 0]], 0, y);
+    for (let i = -3; i <= 3; i++) { const x = i * 0.0064, h = Math.sqrt(0.0245 ** 2 - x * x); box(g, M(0xb7bec6), [0.0011, 2 * h, 0.0022], [x, y, z + 0.0212 - x * x * 8]); }   // the ribs in the glass
+    rod(g, dark, 0.0035, v(0, y + 0.02, z - 0.014), v(0, y + 0.026, z - 0.016), 8);
+    front = [0, y, z + 0.024];
   }
-  const out = bake(g);
-  for (const [geo, at] of lenses) {
-    if (geo.type === 'CylinderGeometry') geo.rotateX(Math.PI / 2);
-    const m = new THREE.Mesh(geo, lens);
-    m.position.set(...at);
-    m.userData.lens = true;
-    out.add(m);
-  }
+  const out = bake(g), lit = bake(glass);
+  lit.traverse(o => { if (o.isMesh) o.userData.lens = true; });
+  out.add(...lit.children);
   const beam = new THREE.Object3D();
   beam.position.set(...front);
   beam.userData.beam = true;
@@ -2238,12 +2422,16 @@ export function lamp(part, M) {
   return out;
 }
 
-// A bottle dynamo: the body standing beside the fork blade, its roller on the tyre's sidewall.
+// A bottle dynamo: a chromed bottle standing beside the fork blade, its knurled roller up at the tyre's sidewall, on a sprung arm.
 export function bottleDynamo(part, M) {
-  const g = new THREE.Group(), c = M(part.color ?? SILVER), dark = M(BLACK);
-  rod(g, c, 0.016, v(0, -0.035, 0), v(0, 0.035, 0), 10);
-  rod(g, dark, 0.009, v(0, -0.05, 0), v(0, -0.035, 0), 8);                 // the roller
-  box(g, M(STEEL), [0.03, 0.006, 0.012], [0.015, 0.02, 0]);                 // its bracket
+  const g = new THREE.Group(), c = M(part.color ?? SILVER), dark = M(BLACK), steel = M(STEEL), up = [0, 0, Math.PI / 2];
+  turned(g, c, [[-0.046, 0], [-0.046, 0.009], [-0.044, 0.0115], [-0.036, 0.016], [-0.032, 0.0175], [0.004, 0.0175], [0.01, 0.0165], [0.017, 0.0105], [0.026, 0.0085], [0.032, 0.008]], [0, 0, 0], 24, up);
+  turned(g, dark, [[-0.0285, 0.0172], [-0.0285, 0.0181], [-0.02, 0.0181], [-0.02, 0.0172]], [0, 0, 0], 24, up);
+  turned(g, steel, [[0.032, 0], [0.032, 0.0095], [0.033, 0.0105], [0.043, 0.0105], [0.044, 0.0095], [0.044, 0]], [0, 0, 0], 20, up);
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; box(g, steel, [0.0016, 0.0095, 0.0016], [Math.cos(a) * 0.0106, 0.038, Math.sin(a) * 0.0106], [0, -a, 0]); }   // the roller's knurl
+  loft(g, steel, [[v(0.002, 0, 0.013), 0.014, 0.004], [v(0.007, 0.002, 0.022), 0.016, 0.005], [v(0.012, 0.002, 0.027), 0.012, 0.005]], v(0, 1, 0), 4, 10);   // the sprung bracket to the blade
+  rod(g, steel, 0.0035, v(0.006, 0.013, 0.02), v(0.006, -0.01, 0.02), 8);
+  rod(g, dark, 0.0018, v(0, -0.046, 0), v(0.006, -0.056, -0.004), 6);                               // the wire's tail
   return bake(g);
 }
 
@@ -2325,20 +2513,51 @@ export function bell(part, M) {
 
 // A rear light: origin at its mount, facing back along -z. The lens has a material of its own, marked
 // userData.tailLens, so the game can light it after dark (main.js); it is not baked in.
-export function tailLight(part, M) {
-  const g = new THREE.Group(), body = M(part.color ?? BLACK), lens = new THREE.MeshStandardMaterial({ color: 0x8c1414, emissive: 0xff2a1a, emissiveIntensity: 0, roughness: 0.35 });
+// on: 'post' (its strap goes round the seatpost, 24 mm ahead), 'stay' (round the seat stay, whose line runs along `dir`) or 'bag' (clipped to one).
+export function tailLight(part, M, { on = 'post', dir = v(0, 1, 0) } = {}) {
+  const g = new THREE.Group(), glass = new THREE.Group(), body = M(part.color ?? BLACK), rubber = M(0x1d1e20), lens = new THREE.MeshStandardMaterial({ color: 0x8c1414, emissive: 0xff2a1a, emissiveIntensity: 0, roughness: 0.35 });
   lens.userData.tailLens = part;
-  const [w, h] = { bar: [0.085, 0.018], round: [0.04, 0.04], strap: [0.026, 0.026], block: [0.03, 0.052] }[part.style] ?? [0.03, 0.05];
-  if (part.style === 'round') {
-    put(g, new THREE.CylinderGeometry(0.02, 0.022, 0.022, 16), body, [0, 0, -0.008], [Math.PI / 2, 0, 0]);
-    const l = put(g, new THREE.CylinderGeometry(0.017, 0.017, 0.006, 16), lens, [0, 0, -0.021], [Math.PI / 2, 0, 0]);
-    l.userData.tailLens = part;
-    return g;
+  // Its shape from the front plate to the lens: a rounded box w by h, from z a to z b (the lens faces -z), tapering to k of its size.
+  const slab = (o, m, w, h, a, b, k = 1, sq = 4, at = [0, 0]) => loft(o, m, [[v(...at, a), w, h], [v(...at, a + (b - a) * 0.75), w * (1 + k) / 2, h * (1 + k) / 2], [v(...at, b), w * k * 0.92, h * k * 0.94]], v(1, 0, 0), sq, 20, 0.02);
+  const back = (o, m, prof, x, y, seg = 18) => turned(o, m, prof.map(([z, r]) => [-z, r]), [x, y, 0], seg, [0, Math.PI / 2, 0]);     // round, facing back: [z, r]
+  if (part.style === 'egg') {                // Planet Bike's Superflash: a black shell, a red window, one bright eye at the bottom
+    loft(g, body, [[v(0, -0.034, -0.006), 0.026, 0.016], [v(0, -0.028, -0.007), 0.036, 0.022], [v(0, 0.004, -0.007), 0.039, 0.024], [v(0, 0.024, -0.006), 0.031, 0.021], [v(0, 0.034, -0.004), 0.014, 0.013]], v(1, 0, 0), 2.8, 22);
+    loft(glass, lens, [[v(0, -0.008, -0.0165), 0.027, 0.008], [v(0, 0.006, -0.0172), 0.0275, 0.0085], [v(0, 0.021, -0.0145), 0.018, 0.007]], v(1, 0, 0), 3, 16);
+    back(glass, lens, [[-0.017, 0.0108], [-0.02, 0.0095], [-0.0218, 0.005], [-0.0222, 0]], 0, -0.02);
+    back(g, M(0xc9ced4), [[-0.0165, 0.0112], [-0.0185, 0.0118], [-0.019, 0.0112], [-0.0188, 0.0104]], 0, -0.02);
+  } else if (part.style === 'strap') {       // Knog's Blinder: a square of LEDs on a rubber loop
+    slab(g, body, 0.034, 0.034, 0.002, -0.012, 0.97, 6);
+    slab(g, M(0xb9bec4), 0.029, 0.029, -0.0112, -0.0128, 1, 6);
+    slab(glass, lens, 0.0265, 0.0265, -0.012, -0.0138, 1, 6);
+    for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) back(glass, lens, [[-0.013, 0.005], [-0.0155, 0.0035], [-0.0162, 0]], x * 0.0062, y * 0.0062, 12);
+  } else if (part.style === 'bar') {         // Busch & Müller's Toplight Line: wide and low, a line of light across a big reflector
+    slab(g, body, 0.092, 0.04, 0.004, -0.013, 0.96, 3.4);
+    slab(glass, lens, 0.083, 0.031, -0.011, -0.0162, 0.97, 3.4);
+    box(glass, lens, [0.074, 0.0045, 0.004], [0, 0.0045, -0.0168]);
+    for (const x of [-1, 1]) box(g, M(0x5f0f10), [0.03, 0.0008, 0.0008], [x * 0.018, -0.006, -0.0163]);
+  } else if (part.style === 'bullet') {      // Soubitez's: a chromed bullet with a red glass
+    back(g, body, [[0.018, 0], [0.0165, 0.006], [0.008, 0.0125], [-0.004, 0.0155], [-0.01, 0.0162], [-0.0115, 0.0172], [-0.014, 0.0172], [-0.0145, 0.016]], 0, 0, 24);
+    back(glass, lens, [[-0.012, 0.0158], [-0.018, 0.015], [-0.0235, 0.0105], [-0.026, 0.0045], [-0.0265, 0]], 0, 0, 24);
+  } else {                                   // Cateye's TL-LD100: a small ribbed block, three lights in it
+    slab(g, body, 0.036, 0.054, 0.002, -0.009, 0.98, 5);
+    slab(glass, lens, 0.032, 0.05, -0.008, -0.02, 0.9, 5);
+    for (let i = -3; i <= 3; i++) box(glass, lens, [0.0265, 0.0028, 0.002], [0, i * 0.0062, -0.0202]);
+    for (const x of [-1, 1]) for (const y of [-0.016, 0, 0.016]) box(g, body, [0.0012, 0.005, 0.009], [x * 0.0165, y, -0.012]);
   }
-  box(g, body, [w + 0.004, h + 0.004, 0.02], [0, 0, -0.006]);
-  const l = box(g, lens, [w, h, 0.006], [0, 0, -0.018]);
-  l.userData.tailLens = part;
-  if (part.style === 'block') for (let i = -1; i <= 1; i++) box(g, M(0xff6050), [w * 0.7, 0.002, 0.001], [0, i * h * 0.28, -0.0215]);   // the lens's ribs
-  if (part.style === 'strap') box(g, M(0x26262a), [0.012, 0.004, 0.05], [0, 0, 0.016]);   // its silicone strap
-  return g;
+  if (on === 'post') {                       // a strap round the post, its screw at the side
+    const w = part.style === 'strap' ? 0.009 : 0.007;
+    turned(g, rubber, [[-w, 0.0132], [-w, 0.0155], [w, 0.0155], [w, 0.0132]], [0, 0, 0.024], 22, [0, 0, Math.PI / 2]);
+    box(g, rubber, [0.015, w * 1.8, 0.012], [0, 0, 0.005]); box(g, rubber, [0.01, w * 1.6, 0.007], [0.0185, 0, 0.024]); rod(g, M(STEEL), 0.0024, v(0.019, 0, 0.018), v(0.019, 0, 0.03), 8);
+  } else if (on === 'stay') {                // the band round the stay, which passes inboard and ahead of it
+    const band = put(g, new THREE.CylinderGeometry(0.0102, 0.0102, 0.013, 18), part.style === 'bullet' ? body : rubber, [-0.012, 0, 0.01]);
+    band.quaternion.setFromUnitVectors(v(0, 1, 0), dir.clone().normalize());
+    box(g, part.style === 'bullet' ? body : rubber, [0.012, 0.012, 0.009], [-0.006, 0, 0.005]);
+  }
+  const out = bake(g), lit = bake(glass);
+  lit.traverse(o => { if (o.isMesh) o.userData.tailLens = part; });
+  out.add(...lit.children);
+  return out;
 }
+
+// The plain pieces, for cargoMesh.js.
+export { box, rod, put, loft, turned };
