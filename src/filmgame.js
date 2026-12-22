@@ -146,13 +146,13 @@ const CSS = `
 #film .tl { left: 4%; top: 5%; } #film .tr { right: 4%; top: 11%; text-align: right; opacity: .85; }
 #film .rec { color: #ff4a3a; } #film .bl { left: 4%; bottom: 5%; } #film .date { right: 5%; bottom: 5%; font-size: 5cqh; letter-spacing: .04em; color: #ffd9a0; }
 #film .say { left: 0; right: 0; bottom: 28%; text-align: center; font: 600 19px system-ui, sans-serif; white-space: normal; padding: 0 12%; }
-#film .ring { left: 50%; bottom: 5%; width: 40%; margin-left: -20%; height: 20px; }
+#film .ring { left: 25%; bottom: 5%; width: 33%; height: 20px; }
 #film .ring i { position: absolute; left: 0; right: 0; top: 12px; height: 2px; background: rgba(255,255,255,.55); }
 #film .ring b { position: absolute; top: 5px; width: 3px; height: 15px; margin-left: -1px; background: #fff; box-shadow: 0 0 3px #000; }
 #film .ring u { position: absolute; top: 9px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: #facc15; }
 #film .ring.sharp b { background: #4ade80; }
 #film .mark { left: 50%; top: 50%; width: 9%; aspect-ratio: 1.4; transform: translate(-50%, -50%); opacity: .5; background: linear-gradient(#fff,#fff) 0 0/22% 1px, linear-gradient(#fff,#fff) 0 0/1px 30%, linear-gradient(#fff,#fff) 100% 0/22% 1px, linear-gradient(#fff,#fff) 100% 0/1px 30%, linear-gradient(#fff,#fff) 0 100%/22% 1px, linear-gradient(#fff,#fff) 0 100%/1px 30%, linear-gradient(#fff,#fff) 100% 100%/22% 1px, linear-gradient(#fff,#fff) 100% 100%/1px 30%; background-repeat: no-repeat; }
-body.filming :is(#goal, #info, #minimap, #dare, #trailsign, #prompt) { display: none !important; }
+body.filming :is(#goal, #offpanel, #info, #minimap, #dare, #trailsign, #prompt) { display: none !important; }
 body.touching #film .bl, body.touching #film .date, body.touching #film .ring { bottom: auto; top: 15%; } body.touching #film .say { bottom: 8%; }
 `;
 
@@ -370,7 +370,7 @@ export function createFilmGame({ scene, camera, renderer, sound, talked, toast, 
     const act = { ...newAct(r, null, { wait: true }), cam: null };
     act.P.again(); act.P.ready = false;
     act.face = Math.atan2(p.x - x, p.z - z);
-    F = { r, act, ...lensOf(id, i), yaw: act.face + Math.PI, pitch: -0.1, tall: 1.5, focus: { at: Math.hypot(p.x - x, p.z - z) }, auto: VIDEO[id].af != null, rec: false, go: false, t: 0, moving: 0, dist: 2, clip: null, after: -1, was: true, wasB: true, wasC: true };
+    F = { r, act, ...lensOf(id, i), yaw: act.face + Math.PI, pitch: Math.atan2(ground(x, z) - ground(p.x, p.z) - 0.28, Math.hypot(p.x - x, p.z - z)), tall: 1.5, focus: { at: Math.hypot(p.x - x, p.z - z) }, auto: VIDEO[id].af != null, rec: false, go: false, t: 0, moving: 0, dist: 2, clip: null, after: -1, was: true, wasB: true, wasC: true };
     you.me.visible = false; mouse.take();
     open();
     say(r, from ?? pick(['Tell me when you are rolling.', 'Say when.', 'Okay. Hit the red button.']), act);
@@ -484,14 +484,14 @@ export function createFilmGame({ scene, camera, renderer, sound, talked, toast, 
   // ---- Them behind it, on you ----
   function roll(r, id = 'hi8', at = you.me.position, facing = you.me.rotation.y) {
     const was = actOf(r); if (was) endAct(was);
-    const C = VIDEO[id], L = C.lenses[0], d = L.fish ? 1.15 : 2.1, there = clearBy(at.x, at.z, facing + 0.3, d) ?? [at.x + Math.sin(facing) * d, at.z + Math.cos(facing) * d];
+    const C = VIDEO[id], L = C.lenses[0], d = L.fish ? 1.15 : 2.6, there = clearBy(at.x, at.z, facing + 0.3, d) ?? [at.x + Math.sin(facing) * d, at.z + Math.cos(facing) * d];
     if (r.at.stay != null) r.at.stay = Math.max(r.at.stay, 900);
     r.at.left = Math.max(r.at.left, 900);
     moveTo(r, there); r.at.face = null;
     if (!r.at.hub) r.at.face = Math.atan2(at.x - there[0], at.z - there[1]);
     const face = Math.atan2(there[0] - at.x, there[1] - at.z) - 0.22;
     Y = { r, id, C, L, mm: L.mm[0], t: 0, aim: V(at.x, at.y + 1.3, at.z), eye: null, focus: { at: d }, q: null, said: 0, best: -1,
-      clip: createClip({ id: r.id, name: r.name, cam: id, lens: 0, you: true, at: [at.x, at.z], face, trick: null, day: when() }) };
+      clip: createClip({ id: r.id, name: r.name, cam: id, lens: 0, you: true, spot: [at.x, at.z], face, trick: null, day: when() }) };
     return { x: at.x, z: at.z, facing: face };
   }
   const op = new THREE.PerspectiveCamera();
@@ -535,7 +535,7 @@ export function createFilmGame({ scene, camera, renderer, sound, talked, toast, 
     Pl = { clip, r, C, L, t: clip.from ?? 0, end: clip.to ?? lengthOf(clip), held: 0, now: null, focus: { at: 2 }, mm: 0, was: p.clone(), turn: you.me.rotation.y, shown: you.me.visible, act: null, skip: true };
     Pl.now = clipAt(clip, Pl.t); Pl.mark = clip.marks.findIndex(m => m.t >= Pl.t); if (Pl.mark < 0) Pl.mark = clip.marks.length;
     if (clip.you) {
-      p.set(clip.at[0], ground(...clip.at), clip.at[1]); you.me.rotation.y = clip.face; you.me.visible = true;
+      p.set(clip.spot[0], ground(...clip.spot), clip.spot[1]); you.me.rotation.y = clip.face; you.me.visible = true;
       Pl.act = { S: kenPose(), M: null }; model(Pl.act);
     } else {
       const was = actOf(r); if (was) endAct(was);

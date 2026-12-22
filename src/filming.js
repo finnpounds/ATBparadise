@@ -142,19 +142,18 @@ export const createClip = info => ({ ...info, at: [], marks: [], t: 0, owed: 0 }
 // ken, tama, cam: { p, q } (three.js's or plain x y z w); fist, tie: points; more: [fov, focused at, how far they were, zoom mm].
 export function shoot(clip, dt, { ken, tama, fist, tie, cam, more }) {
   clip.t += dt; clip.owed += dt;
-  if (clip.at.length && clip.owed < 1 / RATE) return;
-  clip.owed = clip.at.length ? clip.owed % (1 / RATE) : 0;
+  const n = clip.at.length ? Math.floor(clip.owed * RATE + 1e-6) : 1, was = clip.at.at(-1);
+  if (!n) return;
+  clip.owed = was ? Math.max(0, clip.owed - n / RATE) : 0;
   const a = new Float32Array(31), v = (i, p) => { a[i] = p.x; a[i + 1] = p.y; a[i + 2] = p.z; }, w = (i, q) => { v(i, q); a[i + 3] = q.w; };
   v(0, ken.p); w(3, ken.q); v(7, tama.p); w(10, tama.q); v(14, fist); v(17, tie); v(20, cam.p); w(23, cam.q); a.set(more, 27);
-  clip.at.push(a);
-  if (clip.at.length > RATE * KEEP) { clip.at.shift(); for (const m of clip.marks) m.t -= 1 / RATE; clip.marks = clip.marks.filter(m => m.t >= 0); }
+  for (let i = 1; i <= n; i++) clip.at.push(i === n ? a : between(was, a, i / n));      // a slow frame is filled in, so a clip runs as long as it took
+  while (clip.at.length > RATE * KEEP) { clip.at.shift(); for (const m of clip.marks) m.t -= 1 / RATE; clip.marks = clip.marks.filter(m => m.t >= 0); }
 }
 export const lengthOf = clip => Math.max(0, clip.at.length - 1) / RATE;
 // Something that happened as it ran (a catch, a miss, the landing), to be heard and acted again.
 export const mark = (clip, what) => clip.marks.push({ ...what, t: lengthOf(clip) });
-// The clip at t seconds in: { ken: { p, q }, ... } as plain numbers, eased between samples.
-export function clipAt(clip, t) {
-  const f = Math.max(0, Math.min(clip.at.length - 1, t * RATE)), i = Math.floor(f), u = f - i, A = clip.at[i], B = clip.at[Math.min(i + 1, clip.at.length - 1)];
+function between(A, B, u) {
   const a = new Float32Array(31);
   for (let j = 0; j < 31; j++) a[j] = A[j] + (B[j] - A[j]) * u;
   for (const [s, e] of QUATS) {
@@ -164,6 +163,11 @@ export function clipAt(clip, t) {
     for (let j = s; j < e; j++) a[j] /= Math.sqrt(len) || 1;
   }
   return a;
+}
+// The clip at t seconds in: { ken: { p, q }, ... } as plain numbers, eased between samples.
+export function clipAt(clip, t) {
+  const f = Math.max(0, Math.min(clip.at.length - 1, t * RATE)), i = Math.floor(f), u = f - i, A = clip.at[i];
+  return between(A, clip.at[i + 1] ?? A, u);
 }
 // How it came out, in a word or two for whoever is in it. seen: seconds the tama was in the picture; sharp: seconds it was; all: seconds.
 export function verdict({ seen, sharp, all, fish, near }) {

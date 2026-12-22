@@ -4958,7 +4958,7 @@ export function createActivities({ renderer, talked = () => {}, dares, riderLook
     steadiness: () => shake(state) * inTheDark(), pickSling: id => { gear.sling = id; }, windAt: (x, z) => windAt(state.wind, x, z, exposure(world, x, z)), touching: fingers, end: () => getOn(),
     standAt: (x, z, yaw) => { stand(x, z, yaw); me.visible = false; }, mouse: gameMouse });
   // ---- Filming on the kendama (filming.js, filmgame.js): you film them, they film you, and you watch it back. ----
-  const film = window.film = createFilmGame({ scene, camera, renderer, sound, talked, toast, touching: fingers, near: nearFor, mouse: gameMouse, ground, you: { me, pose: meDo },
+  const film = window.film = createFilmGame({ scene, camera, renderer, sound, talked, toast, touching: fingers, near: nearFor, mouse: gameMouse, ground, you: { me, get pose() { return meDo; } },
     walk: (aim, yaw, dt) => walkOn(aim, yaw, dt, 0.45), when: filmDate,
     ended(clip, played) {
       const r = mode?.r;
