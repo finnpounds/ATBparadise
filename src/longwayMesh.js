@@ -5,8 +5,9 @@ import * as world from './world.js';
 import { bakeFlat } from './partMesh.js';
 import { box, rod, group, words, glow } from './repairMesh.js';
 import { CHAPTER, fixed, over, partOf, smalls } from './repairs.js';
-import { near, seen } from './longway.js';
+import { near, seen, who } from './longway.js';
 import { rideAt, rideLength, inLine, GAPS, SPACE } from './montecassetta.js';
+import { TREE } from './tallstem.js';
 import { buildBike, poseBike, fuse } from './bikeMesh.js';
 import { PRESETS } from './catalogue.js';
 import { START as ANYONE } from './apparel.js';
@@ -327,5 +328,90 @@ function monteCassetta({ scene, state }) {
   };
 }
 
-const ISLANDS = { highland: lochRing, bridges: oldChainstay, strade: monteCassetta };
+// Tallstem: a lamp that is always on, a very small frame, eleven elk, and a mayor.
+function tallstem({ scene, state }) {
+  const at = (g, x, z, yaw = 0, y = world.height(x, z)) => { g.position.set(x, y, z); g.rotation.y = yaw; scene.add(g); return g; };
+  const mended = id => fixed(state, id), stepOf = id => partOf(state, id).step ?? 0, asked = id => !!state.side?.done?.includes(id);
+  const RED = 0xc23a2c, GREEN = 0x3f7a4e, STEEL = 0x8a9096, PAPER = 0xf2ead4;
+
+  // Merle's piano, off the Fannie Hare, with its back to the sea.
+  const m = near('piano', () => { const q = world.BAR ?? { x: 0, z: 0 }; return { x: q.x + 2.6, z: q.z + 4.4 }; }, 0, 6)();
+  at(group(g => {
+    box(g, 1.5, 1.2, 0.5, 0x4a3022, 0, 0.62, 0, 0, 0, 0.04); box(g, 1.56, 0.06, 0.56, 0x5a3c2a, 0, 1.25, 0, 0, 0, 0.04); box(g, 1.46, 0.08, 0.3, 0x4a3022, 0, 0.66, 0.38, 0, 0, 0.04); box(g, 1.3, 0.03, 0.2, PAPER, 0, 0.72, 0.42, 0, 0, 0.04);
+    for (let i = 0; i < 14; i++) if (i % 7 !== 2 && i % 7 !== 6) box(g, 0.045, 0.03, 0.12, 0x1d1b1a, -0.58 + i * 0.09, 0.74 - 0.02 + i * 0.0036, 0.37);
+    for (const [x, y] of [[-0.7, 0.3], [-0.62, 0.42], [-0.72, 0.52], [0.68, 0.24]]) box(g, 0.07, 0.07, 0.05, 0xd9d4c4, x, y, 0.26, 0.4, 0.3, 0.7);   // barnacles
+    rod(g, 0.2, 0.42, POST, 0, 0.21, 1.0, 0, 0, 10);
+  }), m.x, m.z, 0);
+
+  // The lookout's ON AIR lamp, by the foot of the stair with the radio's box under it; and the kettle's steam from the cab.
+  const L = seen('King Ridge Lookout'), foot = near('onair', () => near('sight:King Ridge Lookout', () => L, 4, 16)(), 1.6, 8)(), top = world.height(L.x, L.z) + 16.6;
+  const box2 = at(group(g => { rod(g, 0.05, 1.5, IRON, 0, 0.75, 0); box(g, 0.5, 0.42, 0.24, 0x55604a, 0, 1.45, 0); rod(g, 0.08, 0.03, IRON, -0.12, 1.45, 0.13, Math.PI / 2, 0, 12); rod(g, 0.012, 1.3, IRON, 0.2, 2.2, 0); }), foot.x, foot.z, Math.atan2(foot.x - L.x, foot.z - L.z));
+  const lamp = on => { const g = new THREE.Group(), h = glow(on ? 0xff5030 : 0x60ff90, 0.6), w = words(on ? 'ON AIR' : 'LISTENING', 0.5, 0.16, on ? '#b3281c' : '#2f6b42', '#fff4e0'); w.position.set(0, 1.78, 0.02); h.position.set(0.14, 1.52, 0.16); g.add(w, h); box2.add(g); return g; };
+  const talking = lamp(true), hearing = lamp(false), steam = smoke(scene, L.x + 0.6, top, L.z + 0.4);
+
+  // The framebuilder's one hook, on the wall by the door: number one, then number two not started, then started. And over Loretta's.
+  const wall = (n, z) => { const w = world.WORKSHOPS.find(q => q.name === n) ?? { x: 0, z: 0 }, b = world.BUILDINGS.reduce((a, q) => Math.hypot(q.x - w.x, q.z - w.z) < Math.hypot(a.x - w.x, a.z - w.z) ? q : a); return [b, z]; };
+  const little = (g, paint) => {
+    const P = { bb: [0, 0], seat: [-0.1, 0.27], head: [0.27, 0.33], low: [0.3, 0.23], axle: [-0.3, 0.04], tip: [0.42, 0.02] };
+    for (const [a, b, r] of [['bb', 'seat', 0.016], ['seat', 'head', 0.014], ['bb', 'low', 0.016], ['head', 'low', 0.02], ['bb', 'axle', 0.01], ['seat', 'axle', 0.009], ['low', 'tip', 0.012]]) { const [x0, y0] = P[a], [x1, y1] = P[b]; rod(g, r, Math.hypot(x1 - x0, y1 - y0), paint, (x0 + x1) / 2, (y0 + y1) / 2, 0, 0, Math.atan2(x0 - x1, y1 - y0)); }
+    rod(g, 0.024, 0.06, 0xd8dde0, 0, 0, 0, Math.PI / 2, 0, 10);
+  };
+  const [shop] = wall('Redwood Frame Works'), hookAt = at(group(g => { box(g, 1.3, 1.0, 0.05, WOOD, 0, 0, 0); box(g, 0.05, 0.05, 0.16, 0xc9a24a, 0.05, 0.36, 0.08); }), shop.x - shop.w / 2 - 0.05, shop.z + 1.7, -Math.PI / 2, world.height(shop.x, shop.z) + 1.75);
+  const hung = f => { const g = new THREE.Group(); g.add(group(f)); g.children[0].position.set(0, -0.05, 0.14); hookAt.add(g); return g; };
+  const one = hung(g => little(g, GREEN)), two = hung(g => little(g, 0xb9b2a6));
+  two.scale.setScalar(1.35);
+  { const w = words('No. 1: FINISHED', 0.9, 0.16, '#efe6cf', '#2f5d46'); w.position.set(0, -0.38, 0.035); one.add(w); }
+  { const w = words('NOW BUILDING: No. 2', 0.7, 0.12, '#efe6cf', '#7a3a22'); w.position.set(0, -0.28, 0.026); two.add(w); }
+  const [feed] = wall('Elkhorn Feed & Tack'), lo = near('hangside', () => who('baldhills'), 0, 6)(), side = Math.sign(lo.x - feed.x) || 1;
+  const gift = at(group(g => { box(g, 1.1, 0.06, 0.05, POST, 0, 0.42, -0.04); little(g, GREEN); }), feed.x + side * (feed.w / 2 + 0.12), feed.z + 0.9, side * Math.PI / 2, world.height(feed.x, feed.z) + 2.35);
+
+  // The fog signal, and the eleven who like it. They stand about in front of it, and now and then one of them says so.
+  const T = seen('Punta Niebla Light'), spots = [];
+  const ha = 1.9;                                                        // which way the horn faces: along the shore, clear of the door
+  at(group(g => { rod(g, 0.12, 0.7, RED, 0, 0, 0.3, Math.PI / 2, 0, 12); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.13, 1.1, 16, 1, true), new THREE.MeshLambertMaterial({ color: RED, side: THREE.DoubleSide })); c.rotation.x = Math.PI / 2; c.position.z = 1.15; g.add(c); box(g, 0.14, 0.7, 0.14, IRON, 0, -0.35, 0.5); }), T.x + Math.sin(ha) * 1.6, T.z + Math.cos(ha) * 1.6, ha, world.height(T.x, T.z) + 3);
+  for (let r = 8; r < 26 && spots.length < 11; r += 2.7) for (let i = 0; i < 5 && spots.length < 11; i++) {
+    const a = ha + (i - 2) * 0.27 + (r % 5.4 < 2.7 ? 0.12 : 0), x = T.x + Math.sin(a) * r, z = T.z + Math.cos(a) * r;
+    if (world.surfaceAt(x, z) !== 'water' && !world.blocked(x, z, 1) && world.nearestPath(x, z)[0] > 2.2) spots.push([x, z]);
+  }
+  const HIDE = 0x9a7250, DARK = 0x4a3426, RUMP = 0xe0c9a0;
+  const elk = spots.map(([x, z], i) => {
+    const big = i === 0 ? 1.15 : 0.85 + (i * 7 % 5) * 0.04, bull = i % 3 === 0, g = new THREE.Group(), head = new THREE.Group();
+    g.add(group(b => { box(b, 0.52, 0.6, 1.35, HIDE, 0, 1.2, 0); box(b, 0.42, 0.4, 0.1, RUMP, 0, 1.28, -0.69); for (const s of [-1, 1]) for (const q of [-0.52, 0.5]) box(b, 0.11, 0.95, 0.12, DARK, s * 0.17, 0.47, q); }));
+    head.add(group(b => {
+      box(b, 0.32, 0.85, 0.36, DARK, 0, 0.3, 0.12, 0.45); box(b, 0.24, 0.26, 0.52, DARK, 0, 0.72, 0.5, 0.15); for (const s of [-1, 1]) box(b, 0.16, 0.08, 0.05, HIDE, s * 0.2, 0.86, 0.3, 0, 0, s * 0.4);
+      if (bull) for (const s of [-1, 1]) { rod(b, 0.028, 0.95, RUMP, s * 0.32, 1.25, 0.1, -0.5, -s * 0.5, 5); for (let k = 0; k < 4; k++) rod(b, 0.018, 0.34, RUMP, s * (0.16 + k * 0.12), 1.05 + k * 0.17, 0.32 - k * 0.1, 0.7, -s * 0.2, 5); }
+    }));
+    head.position.set(0, 1.3, 0.6); g.add(head); g.scale.setScalar(big);
+    return { g: at(g, x, z, Math.atan2(T.x - x, T.z - z) + (i * 3 % 5 - 2) * 0.05), head, i };
+  });
+  const branch = (x, z) => at(group(g => { rod(g, 0.025, 1.2, POST, 0, 0.05, 0, 0, Math.PI / 2, 5); for (let k = 0; k < 6; k++) box(g, 0.05, 0.03, 0.42, 0x3d6a3c, -0.4 + k * 0.17, 0.07, k % 2 ? 0.16 : -0.16, 0, k % 2 ? 0.5 : -0.5); }), x, z, 0.4);
+  branch(T.x + Math.sin(ha) * 4.4, T.z + Math.cos(ha) * 4.4);
+
+  // The mayor's sash, wherever it is now; the corner of a ballot box in a tree; and the count.
+  const S = seen('Sluggo'), tree = seen('The Chandelier Tree'), hole = TREE();
+  const sash = at(group(g => { box(g, 1.27, 0.95, 0.2, 0xc8372d, 0, 1.04, 0.25, 0, 0, 0); box(g, 1.29, 0.97, 0.05, 0xf0d060, 0, 1.04, 0.25); }), S.x, S.z, S.a);
+  const ta = Math.atan2(hole.x - tree.x, hole.z - tree.z), out = (r, y, g, da = 0) => at(g, tree.x + Math.sin(ta + da) * r, tree.z + Math.cos(ta + da) * r, ta + da, world.height(tree.x, tree.z) + y);
+  const band = out(0, 2.6, group(g => { for (let i = 0; i < 22; i++) { const a = (i + 0.5) / 22 * Math.PI * 2; if (Math.abs(Math.sin(a + ta - tree.a) * 4.7) < 2.1) continue; box(g, 1.42, 0.5, 0.06, 0xc8372d, Math.sin(a) * 4.72, 0, Math.cos(a) * 4.72, 0, a); box(g, 1.42, 0.08, 0.08, 0xf0d060, Math.sin(a) * 4.72, 0, Math.cos(a) * 4.72, 0, a); } }));
+  { const w = words('MAYOR', 1.1, 0.36, '#c8372d', '#f6e7b0'); w.position.set(Math.sin(0.75) * 4.88, 0, Math.cos(0.75) * 4.88); w.rotation.y = 0.75; band.add(w); }
+  const caught = out(4.66, 1.35, group(g => { box(g, 0.42, 0.34, 0.3, 0x2f5d78, 0, 0, 0, 0.1, 0.5, 0.35); box(g, 0.2, 0.02, 0.03, 0x101418, 0.02, 0.17, 0.06, 0.1, 0.5, 0.35); for (const [x, y, r] of [[-0.3, 0.1, 0.5], [0.3, -0.05, -0.4], [0, -0.28, 1.5], [0.05, 0.3, 1.4]]) box(g, 0.16, 0.55, 0.3, 0x7a3a22, x, y, 0, 0, 0, r); }), 0.5);
+  const c = near('counttable', () => ({ x: S.x - 3.2, z: S.z + 2.6 }), 0, 8)(), count = at(group(g => {
+    box(g, 1.3, 0.05, 0.6, WOOD, 0, 0.74, 0); for (const x of [-0.55, 0.55]) box(g, 0.06, 0.74, 0.5, POST, x, 0.37, 0); box(g, 0.4, 0.34, 0.3, 0x2f5d78, 0, 0.94, 0); box(g, 0.2, 0.01, 0.03, 0x101418, 0, 1.115, 0);
+    for (const [x, n] of [[-0.45, 12], [0.45, 13]]) for (let i = 0; i < n; i++) box(g, 0.16, 0.012, 0.11, PAPER, x + (i * 5 % 3 - 1) * 0.008, 0.775 + i * 0.013, 0, 0, (i * 7 % 5 - 2) * 0.05);
+  }), c.x, c.z, 0);
+
+  // The night of the horn: everybody's chairs, a lantern each, and somebody's kettle.
+  const seats = Array.from({ length: 6 }, (_, i) => { const p = near('sight:Punta Niebla Light', () => T, 5, 18)(), a = Math.atan2(p.x - T.x, p.z - T.z) + (i < 3 ? -0.75 + i * 0.2 : 0.35 + (i - 3) * 0.2), r = 9 + i % 2, x = T.x + Math.sin(a) * r, z = T.z + Math.cos(a) * r; const g = new THREE.Group(), h = glow(0xffc060, 1.3); h.position.set(0.5, 0.3, 0.1); g.add(group(k => { box(k, 0.44, 0.05, 0.42, [0x3f6fb5, 0xc8573a, 0x4d8a5a][i % 3], 0, 0.42, 0); box(k, 0.44, 0.5, 0.04, [0x3f6fb5, 0xc8573a, 0x4d8a5a][i % 3], 0, 0.68, -0.22, -0.15); for (const u of [-0.2, 0.2]) for (const v of [-0.18, 0.18]) box(k, 0.03, 0.42, 0.03, IRON, u, 0.21, v); rod(k, 0.07, 0.22, 0xe8b860, 0.5, 0.13, 0.1); rod(k, 0.08, 0.04, IRON, 0.5, 0.26, 0.1); }), h); g.userData.h = h; return at(g, x, z, a + Math.PI); });
+
+  return (t, dark) => {
+    const up = mended('radio'), gone = mended('horn') || stepOf('horn') > 1, all = CHAPTER.orders.every(o => mended(o.id));
+    talking.visible = !up; hearing.visible = up;
+    steam(t, !up || asked('fourclock'), dark);
+    one.visible = !mended('first') && stepOf('first') < 3; two.visible = mended('first') || stepOf('first') >= 3; gift.visible = mended('first');
+    for (const e of elk) { e.g.visible = !gone; if (e.g.visible) e.head.rotation.set(Math.sin(t * 0.5 + e.i * 1.9) * 0.08 - 0.25 * Math.max(0, Math.sin(t * 0.23 + e.i * 2.3) - 0.8), Math.sin(t * 0.17 + e.i * 1.3) * 0.18, 0); }
+    sash.visible = !mended('vote'); band.visible = mended('vote'); caught.visible = !mended('vote') && stepOf('vote') < 4; count.visible = mended('vote') || stepOf('vote') >= 4;
+    seats.forEach((g, i) => { g.visible = all; g.userData.h.material.opacity = (0.15 + 0.75 * dark) * (0.9 + 0.1 * Math.sin(t * 7 + i * 2)); });
+  };
+}
+
+const ISLANDS = { highland: lochRing, bridges: oldChainstay, strade: monteCassetta, redwood: tallstem };
 export const createLongway = o => ISLANDS[CHAPTER.map]?.(o) ?? null;
