@@ -2091,7 +2091,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
   // A sip, a drag or a bite in the middle of a game or walking about (Finn, 2026-12-19: "smoke and drink when you play dominoes
   // and golf and disc golf"; 2026-12-20: "anywhere where you should be able to smoke a cig, you could also like have a snack or
   // make coffee or drink a beer"): V a sip of beer, N a drag, Y a bite, T a sip of coffee; on a controller L3
-  // uses whatever is in hand, and held half a second swaps to the next thing you have. An open one is used first; else a
+  // uses what is in hand (handNow), and d-pad up and down pick which of the open ones that is. An open one is used first; else a
   // new one is opened. The meter shows in the corner.
   const SIDE_GAMES = ['disc', 'golf', 'dominoes', 'shoot', 'club', 'paint', 'foot'];
   // Seconds the hand takes up to the mouth, a moment there, and back: a sip held, a drag pulled in, a bite.
@@ -2112,11 +2112,12 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
   }
   const takeLift = k => { const u = k.down < 0 ? Math.min(1, k.t / UP) : Math.max(0, 1 - (k.t - k.down) / DOWN); return u * u * (3 - 2 * u); };
   let dragSize = 1;                                // how long the last drag was, in drags: a long one is breathed out bigger
-  let sipping = null, holding = 'beer', was = { l3: true };
+  let sipping = null, holding = 'beer', active = 'beer', upNext = null, was = { l3: true };
   // On foot a smoke can go in the left hand while the right holds a beer, a coffee or a bite (Finn, 2026-12-20: "start the cig
   // and then have the cig and have the beer, have them both at the same time"): `second` is what the left hand holds.
   let second = null;
   function inHand(what) {
+    active = what; upNext = null;
     if (mode?.kind !== 'foot') { holding = what; second = null; return; }
     if (what === 'smoke' && holding !== 'smoke' && going(holding)) second = 'smoke';
     else { second = what !== 'smoke' && going('smoke') && (holding === 'smoke' || second === 'smoke') ? 'smoke' : null; holding = what; }
@@ -2144,24 +2145,43 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     if (!going(what)) toast(what === 'beer' ? `Empty.${state.beers ? ` ${state.beers} more in the bag.` : ''}` : what === 'smoke' ? `Done.${state.smokes ? ` ${state.smokes} more to smoke.` : ''}`
       : what === 'snack' ? 'All gone.' : 'Empty cup.', 2);
   }
-  // L3 held: the next thing you have in hand.
-  function swapHand(pad) {
-    const list = HANDS.filter(have);
-    if (!list.length) return;
-    holding = list[(list.indexOf(holding) + 1) % list.length];
-    if (holding === second) second = null;
-    toast(`${HAND_WORD[holding][0].toUpperCase() + HAND_WORD[holding].slice(1)} in hand. ${pad ? 'Click it' : HAND_KEY[holding]} to ${holding === 'smoke' ? 'take a drag' : holding === 'snack' ? 'take a bite' : 'take a sip'}.`, 2.5);
+  // What L3 takes a sip, a drag or a bite of: what was just rolled or found, else of what is open the one last had or picked on
+  // the d-pad, and with nothing open one more of the last. The bag gets out anything else.
+  function handNow() {
+    if (upNext && have(upNext)) return upNext;
+    const open = [active, holding, ...HANDS].find(going);
+    return open ?? [active, ...HANDS].find(have) ?? null;
+  }
+  // D-pad up and down (Finn, 2026-12-21: "up and down on the D-pad to change between consumables ... Active ones, at least. Like, you
+  // have to go to square to ... select one that ... you're not using"): the next of what is open. It takes no sip and opens nothing.
+  // False when there are not two open, so the press can do what it does otherwise (aim, or the front gears: main.js).
+  function nextHand(dir) {
+    const open = HANDS.filter(going);
+    if (open.length < 2) return false;
+    const to = open[(open.indexOf(handNow()) + dir + open.length) % open.length];
+    inHand(to);
+    toast(`${HAND_WORD[to][0].toUpperCase() + HAND_WORD[to].slice(1)}: L3 takes a ${to === 'smoke' ? 'drag' : to === 'snack' ? 'bite' : 'sip'}.`, 1.8);
+    return true;
+  }
+  // The same off the bike: on foot the d-pad up and down is only this (the stick walks); in a game it aims until two are open.
+  let wasDpy = 0;
+  function handPad(aim) {
+    const press = aim.pad && aim.dpy && aim.dpy !== wasDpy ? aim.dpy : 0, foot = mode.kind === 'foot';
+    wasDpy = aim.dpy;
+    if (!aim.pad || !aim.dpy || !SIDE_GAMES.includes(mode.kind) || mode.bag || (!foot && HANDS.filter(going).length < 2)) return aim;
+    if (press && !nextHand(-press) && HANDS.some(have)) {
+      const one = HANDS.find(going);
+      toast(`${one ? `Only ${HAND_WORD[one]} open` : 'Nothing open'}: □ is the bag, to get ${one ? 'another' : 'something'} out.`, 2.5);
+    }
+    return { ...aim, y: aim.sy || 0 };
   }
   let nextTake = null;
   function sideFrame(dt, aim) {
     const keys = { beer: !!aim.sipBeer, smoke: !!aim.sipSmoke, snack: !!aim.eat, coffee: !!aim.sipCoffee }, l3 = !!aim.l3;
     let want = null, byL3 = false;
     for (const w of HANDS) if (keys[w] && !was[w]) want = w;
-    // L3 takes one of what is in hand, held for as long as it is held; clicked twice quickly (before the hand is up) it swaps.
-    if (l3 && !was.l3) {
-      if (sipping?.byL3 && sipping.t < UP) { sipping = null; swapHand(aim.pad); }
-      else { want = have(holding) ? holding : HANDS.find(have) ?? null; byL3 = true; }
-    }
+    // L3 takes one of what is in hand, held for as long as it is held.
+    if (l3 && !was.l3) { want = handNow(); byL3 = true; }
     was = { ...keys, l3 };
     if (want && sipping) { nextTake = want; want = null; }      // pressed mid-sip: kept, and done once this one is down
     if (!want && !sipping && nextTake) { want = nextTake; nextTake = null; }
@@ -2175,7 +2195,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     if (second && (mode.kind !== 'foot' || !going(second) || !going(holding) || holding === second)) { if (!going(holding) && going(second)) holding = second; second = null; }
     if (state.cig > 0 && (holding === 'smoke' || second === 'smoke')) burn(state, dt);
     const right = going(holding) ? holding : HANDS.find(w => going(w) && w !== second) ?? null;
-    const shown = sipping?.what ?? right;
+    const shown = sipping?.what ?? (going(active) ? active : right);
     meter.style.display = shown ? 'block' : 'none';
     if (shown) drawMeter(shown);
     // In the right hand, coming up to the mouth for each sip, drag or bite (poseMe draws it); a smoke beside it in the left.
@@ -4342,7 +4362,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
       const seat = mode.seat;
       getOn();
       if (seat) resit(seat);
-      holding = 'smoke';
+      holding = upNext = 'smoke';
       toast(`${{ rollie: 'Rolled a cigarette', joint: 'Rolled a joint', spliff: 'Rolled a spliff', bowl: 'Packed a bowl' }[what]}${what === 'rollie' ? '' : ` of ${strainOf(state).name}`}. ${aim0()} lights it.`, 4);
       save();
     }
@@ -4673,7 +4693,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
         const what = kind === 'beer' ? 'beer' : 'smoke', id = kind === 'beer' ? HOUSE_BEER : kind === 'smoke' ? HOUSE_SMOKE : kind;
         (what === 'beer' ? addBeer : addSmoke)(state, id, 1);
         pantry(state); (state.now.want ??= {})[what] = id;
-        if (!sipping) holding = what;
+        if (!sipping) holding = upNext = what;
       } },
     over(was, res) {
       const { M } = was, top = M.order.slice(0, 3).map((p, i) => `${i + 1}. ${p.name} ${p.tags}`).join(' · '), other = was.mode === 'ffa' ? 'team' : 'ffa', prize = M.won && winGun(was.field.c.prize);
@@ -5199,9 +5219,10 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     frame(dt, aim) {
       warpGlow(dt); onPad = !!aim.pad;
       if (!mode) return false;
+      aim = handPad(aim);
       let words = mode.room ? '' : mode.kind === 'fish' ? fishing.help(aim.pad) : mode.kind === 'club' ? gunClub.help(aim.pad, fingers()) : mode.kind === 'paint' ? paint.help(aim.pad, fingers()) : mode.kind === 'shoot' ? shootHelp(aim.pad, sling().type, owned().length > 1, fingers()) : (CONTROLS[mode.kind === 'foot' && mode.seat ? 'sit' : mode.kind]?.[aim.pad ? 1 : fingers() ? 2 : 0] ?? CONTROLS[mode.kind]?.[0] ?? '').replace('packs up camp', mode.home ? 'gets up' : 'packs up camp');
       if (SIDE_GAMES.includes(mode.kind) && HANDS.some(have))
-        words += aim.pad ? ` · L3 ${holding === 'smoke' ? 'drag' : holding === 'snack' ? 'bite' : 'sip'} (held: more · twice: swap)` : fingers() ? `${have('beer') ? ' · Sip' : ''}${have('smoke') ? ' · Drag' : ''}${have('snack') ? ' · Bite' : ''} (held for more)` : `${HANDS.some(have) ? ' · held, a sip or drag goes on' : ''}${have('beer') ? ' · V sip' : ''}${have('smoke') ? ' · N drag' : ''}${have('snack') ? ' · Y bite' : ''}${have('coffee') ? ' · T coffee' : ''}`;
+        words += aim.pad ? ` · L3 ${handNow() === 'smoke' ? 'drag' : handNow() === 'snack' ? 'bite' : 'sip'} (held: more)${HANDS.filter(going).length > 1 ? ' · d-pad ↑ ↓: the other one' : ''}` : fingers() ? `${have('beer') ? ' · Sip' : ''}${have('smoke') ? ' · Drag' : ''}${have('snack') ? ' · Bite' : ''} (held for more)` : `${HANDS.some(have) ? ' · held, a sip or drag goes on' : ''}${have('beer') ? ' · V sip' : ''}${have('smoke') ? ' · N drag' : ''}${have('snack') ? ' · Y bite' : ''}${have('coffee') ? ' · T coffee' : ''}`;
       if (help.textContent !== words) help.textContent = words;   // written only when it changes: a new text node every frame is a layout every frame
       // On a touch screen the buttons say what they do and the line lies across a small view: it goes after twelve seconds of a game.
       if (helpOf !== mode.kind) { if (mode.kind === 'foot') state.settings.footTold = (state.settings.footTold || 0) + 1; helpOf = mode.kind; helpAge = 0; } else helpAge += dt;   // on foot, only for a few seconds, the first few times
@@ -5261,21 +5282,22 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     // last one if there is any), each press takes a drag: the left hand comes off the bar to the mouth and back (bikeMesh,
     // from what this returns: { lift, left } or null). It burns down as you ride; the meter shows what is left. at is
     // where bikeMesh last put the lit end and the mouth, in the world.
+    nextHand,
     rideSmoke(dt, press, at, hold) {
       // Riding (2026-12-20, Finn: "anywhere where you should be able to smoke a cig, you could also like have a snack ... or
       // drink a beer"): V a sip of beer, Y a bite, T a sip of coffee, all in the left hand off the bar. press is which, or
       // 'hand' (L3): whatever is in hand.
-      if (press === 'hand') press = have(holding) ? holding : HANDS.find(have) ?? 'smoke';
+      if (press === 'hand') press = handNow() ?? 'smoke';
       if (press && ride.t < 0) {
         if (press === 'smoke') {
           const had = state.cig > 0;
           if (!ride.lit && !openOne(state, 'smoke')) toast(NONE.smoke, 2.5);
           else {
             if (!ride.lit) toast(had ? `${lightWord(smokeKind(state))} the rest of ${smokeKind(state).one}.` : `${lightWord(smokeKind(state))} ${smokeKind(state).one}. ${state.smokes} more to smoke.`, 2.5);
-            ride.lit = true; ride.t = 0; ride.what = 'smoke'; holding = 'smoke';
+            ride.lit = true; ride.t = 0; ride.what = 'smoke'; inHand('smoke');
           }
         } else if (!openOne(state, press)) toast(NONE[press], 2.5);
-        else { ride.t = 0; ride.what = press; holding = press; }
+        else { ride.t = 0; ride.what = press; inHand(press); }
       }
       ride.clock += dt;
       if (ride.lit) burn(state, dt);
