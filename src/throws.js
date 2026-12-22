@@ -100,7 +100,7 @@ export function step(p, dt, world) {
 }
 
 // A disc skidding along the ground: friction by surface, stopped by a trunk, wet when it reaches water.
-const GRIP = { grass: 0.9, sparse: 0.8, marsh: 1.4, dirt: 0.6, gravel: 0.6, paved: 0.4, rock: 0.35 };
+const GRIP = { grass: 0.9, sparse: 0.8, marsh: 1.4, dirt: 0.6, gravel: 0.6, paved: 0.4, rock: 0.35, sand: 1.6, wetsand: 0.9 };
 function skid(p, dt, world) {
   const surf = world.surfaceAt(p.x, p.z), h = Math.hypot(p.vx, p.vz) || 1e-6, slow = (GRIP[surf] ?? 0.8) * 1.4 * G * dt;
   if (surf === 'water') return p.done = 'water';

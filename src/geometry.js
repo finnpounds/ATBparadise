@@ -64,7 +64,7 @@ export const lowestPost = frame => Math.ceil((frame.seatTube + POST_SHOWS - SADD
 // the steering axis (bikeMesh.js draws the crown's middle 12 mm above that). The front tyre must clear the crown and the
 // down tube by TYRE_GAP; the back one the seat tube by REAR_GAP, and in horizontal or track dropouts the axle slides back up
 // to SLOT to give it room, as a real one would. room() is the widest tyre, in mm, that this frame takes; catalogue.why()
-// locks anything wider, and check.mjs checks every frame against every tyre it allows.
+// (a frame's own `slot` where it has one) locks anything wider, and check.mjs checks every frame against every tyre it allows.
 export const CROWN = 0.037, TYRE_GAP = 0.006, REAR_GAP = 0.003, SLOT = 0.02;
 // How far the front axle is from the crown and the down tube, and the back axle from the seat tube (as drawn, at the
 // chainstay's length), less the tubes' radii: metres the wheel has, rim and tyre together.
@@ -82,7 +82,7 @@ function clearances(f) {
   return {
     front: Math.min(Math.hypot(crown[0] - front[0], crown[1] - front[1]), seg(at(headBot, down, -0.02), bb, front) - 0.018 * k) - TYRE_GAP,
     rear: seg(bb, at(bb, [Math.sin(sa), -Math.cos(sa)], f.seatTube), rear) - 0.016 * k - REAR_GAP,
-    slot: f.dropout && f.dropout !== 'vertical' ? SLOT * Math.sin(sa) : 0,   // sliding back by SLOT moves the axle this much farther from the seat tube
+    slot: f.dropout && f.dropout !== 'vertical' ? (f.slot ?? SLOT) * Math.sin(sa) : 0,   // sliding back by SLOT moves the axle this much farther from the seat tube
   };
 }
 export function room(f, wheel = f.wheel) {
@@ -90,7 +90,7 @@ export function room(f, wheel = f.wheel) {
   return Math.floor((Math.min(c.front, c.rear + c.slot) - RIM[wheel]) * 1000 + 1e-6);
 }
 // How far back in its slots the axle sits so that a tyre of outer radius R clears the seat tube (0 in vertical dropouts).
-const slid = (f, R) => { const c = clearances(f); return c.slot ? Math.min(SLOT, Math.max(0, R - c.rear) / Math.sin(rad(f.seatAngle))) : 0; };
+const slid = (f, R) => { const c = clearances(f); return c.slot ? Math.min(f.slot ?? SLOT, Math.max(0, R - c.rear) / Math.sin(rad(f.seatAngle))) : 0; };
 
 // parts is what catalogue.resolve() returns. k is the rider's size (apparel.js riderScale: 1 for 178 cm): a taller rider's
 // back and arms are longer, so the rider sits more upright to reach the same grips. The ride numbers use k = 1.
