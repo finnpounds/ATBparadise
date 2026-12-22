@@ -20,7 +20,7 @@ function bend(world, P, line, a, e, v, late, skid) {
   const outA = (() => { let s = 0; for (let i = a; i < e; i++) s += wrap(Math.atan2(line[i + 1][0] - line[i][0], line[i + 1][1] - line[i][1]) - Math.atan2(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1])); return s; })();
   const sg = Math.sign(outA), b = P.createBike(...line[from], h0, world);
   b.vx = Math.sin(h0) * v; b.vz = Math.cos(h0) * v;
-  let on = false, done = false, wide = 0, inside = 0, air = 0, airOn = 0, hit = 0, k = from, t = 0;
+  let on = false, done = false, slow = false, wide = 0, inside = 0, air = 0, airOn = 0, hit = 0, k = from, t = 0;
   for (; t < 20; t += DT) {
     const q = near(line, b.x, b.z, Math.max(0, k - 4), k + 14); k = Math.max(k, q.i);
     if (q.i >= Math.min(line.length - 3, e + 6)) break;
@@ -29,7 +29,8 @@ function bend(world, P, line, a, e, v, late, skid) {
     const err = wrap(Math.atan2(ahead[0] - b.x, ahead[1] - b.z) - b.heading), exit = Math.atan2(line[Math.min(line.length - 1, e + 2)][0] - b.x, line[Math.min(line.length - 1, e + 2)][1] - b.z);
     if (on && !done && (wrap(exit - b.heading) * sg < 0.12 && q.i > a + (e - a) * 0.4)) done = true;
     const steer = on && !done ? -sg : Math.max(-1, Math.min(1, -err * 2.5));
-    const locked = skid && on && !done && q.i < Math.min(a + (e - a) * 0.5, a + late + 8);   // the back wheel locked for 8 m or to the middle of the bend, then pedalled out
+    const locked = skid && on && !done && q.i < Math.min(a + (e - a) * 0.5, a + late + 8) && !slow;   // the back wheel locked for 8 m, to the middle of the bend or until half the speed is gone, then pedalled out
+    if (locked && Math.hypot(b.vx, b.vz) < v * 0.5) slow = true;
     P.stepBike(b, { pedal: Math.hypot(b.vx, b.vz) < v * 0.8 && !locked ? 1 : 0, brake: 0, steer, rear: locked ? 1 : 0 }, DT, world);
     if (Math.abs(b.y - world.height(b.x, b.z)) > 0.3) { air += DT; if (on && !done) airOn += DT; }
     const off = near(line, b.x, b.z, Math.max(0, k - 6), k + 14);
