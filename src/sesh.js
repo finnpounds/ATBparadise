@@ -1,7 +1,7 @@
 // Seshing with the other riders (Finn, 2026-12-21: "smoking and drinking with npc's should have them smoking and drinking as well,
 // and option to pass and trade brews smokes spliffs etc. make chilling and seshing well developed ... when you encounter someone.
 // Mostly just being able to be like, offer spliff, offer cigarette, offer beer, etc. You know, compete at can shooting ...
-// Develop the players a little bit more"). No rendering: activities.js runs a hang out with these rules, seshMesh.js draws a rider's
+// Develop the players a little bit more"). No rendering: activities.js runs a hang out with these rules, peopleMesh.js draws a rider's
 // hand, main.js puts riders at your fire.
 //
 // Each rider has a profile: where they're from, what they're into, what they drink, smoke and eat (their favourite kind of each, or
