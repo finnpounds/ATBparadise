@@ -9,7 +9,7 @@ seed = """<script>
 if (!location.search.includes('test=paint')) location.search = '?test=paint&map=fourwinds';
 else if (!localStorage.getItem('altbike.rider?test=paint')) localStorage.setItem('altbike.rider?test=paint', JSON.stringify({
   learn: 99, caps: 100, pass: true, beers: 6, smokes: 10, clock: 10, year: 7.5,
-  gear: { discs: ['aviar'], disc: 'aviar', slings: SLINGS, locker: { rifles: ['cz457', 't3x'], shotguns: ['r870', 'citori'] } } }));
+  gear: { discs: ['aviar'], disc: 'aviar', slings: SLINGS, locker: { rifles: ['cz457', 't3x', 'henry', 'r1022', 'sharps'], shotguns: ['r870', 'citori', 'coach', 'm2'] } } }));
 </script>
 <script type="module">
 const wait = setInterval(async () => {

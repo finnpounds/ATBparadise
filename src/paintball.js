@@ -1,18 +1,38 @@
 // Paintball (Finn, 2026-12-21: "another mini game where it's paintball and you can use all the various weapons you get in the game, but
 // they just all switch to ... paint"; of the riders: "I don't think that the CPUs have to be that sophisticated, just enough to be fun").
 // The course, the paint, the players and the riders who play it; no rendering (paintgame.js draws and runs it, check.mjs plays it).
-//   PAINT           the field laid on this map: { x, z, a (its turn), name, sign: { x, z } (where you walk up to it) }, or null
-//   layField(keep)  lays it, last of all (main.js, check.mjs): a stored spot per map, no dice, so nothing placed moves
-//   createMatch()   a match: free-for-all or two teams of three, stepped by frame(dt, you)
-// A match is played in the field's own metres: x across (-13 to 13), z along (-20 to 20), y up from the middle of the field.
+//   COURSES         the three courses: the Yard, and two bigger ones (Finn, 2026-12-22: "slightly bigger maps"), Ghost Town and the Fort
+//   PAINT           the Yard laid on this map: { x, z, a (its turn), c (its course), name, sign: { x, z } (where you walk up to it) }, or null
+//   FIELDS          every field laid on this map, the Yard first
+//   layField(keep)  lays the Yard, layBig(keep) the bigger ones, last of all (main.js, check.mjs): stored spots per map, no dice, so nothing placed moves
+//   createMatch()   a match: free-for-all or two teams, stepped by frame(dt, you)
+// A match is played in the field's own metres: x across (-hx to hx), z along (-hz to hz), y up from the middle of the field.
 import * as world from './world.js';
 import { MAP_ID } from './maps.js';
 import { SLINGS, RIFLES, SHOTGUNS } from './gear.js';
 
-export const HX = 13, HZ = 20;                         // half the field, metres
 const LOW = 1.0, TALL = 1.95;
 export const STAND_EYE = 1.6, DUCK_EYE = 0.9, BODY = 0.34;
-// The course: cover either side of a painted bus, the same turned half round, so neither end is better. { k, x, z, w (across), d, h }.
+// A course is cover (cover: { k, x, z, w (across), d, h }), the same turned half round, so neither end is better. A piece may have y, how far
+// over the ground it starts (a beam over a door or a window: it stops paint, never you), and step: low enough to walk up onto.
+const turned = list => [...list, ...list.map(c => ({ ...c, x: -c.x, z: -c.z, ...(c.at && { at: c.at.map(v => -v) }) }))];
+// Four plywood walls round (x, z), open to the sky. Each side, going round, is a list of [what, metres]: w a wall, d a doorway, s a window.
+const T = 0.24, UP = 2.35;
+function house(x, z, w, d, sides) {
+  const out = [];
+  sides.forEach((list, k) => {
+    const long = k % 2 ? d : w, off = (k % 2 ? w : d) / 2 - T / 2, all = list.reduce((n, [, m]) => n + m, 0), run = long - (k % 2 ? 2 * T : 0);
+    let at = -run / 2;
+    for (const [what, share] of list) {
+      const m = share / all * run, mid = at + m / 2, [u, v] = [[mid, -off], [off, mid], [-mid, off], [-off, -mid]][k], size = k % 2 ? { w: T, d: m } : { w: m, d: T };
+      const put = o => out.push({ x: x + u, z: z + v, ...size, ...o });
+      if (what === 'w') put({ k: 'ply', h: UP });
+      else { if (what === 's') put({ k: 'sill', h: 1.02 }); put({ k: 'beam', y: 2.1, h: UP - 2.1 }); }
+      at += m;
+    }
+  });
+  return out;
+}
 const HALF_COURSE = [
   { k: 'wall', x: 0, z: -16.3, w: 3.6, d: 0.35, h: TALL }, { k: 'bale', x: -7.2, z: -14.8, w: 2, d: 1, h: LOW }, { k: 'bale', x: 7.2, z: -14.8, w: 2, d: 1, h: LOW },
   { k: 'stack', x: -3.4, z: -11.6, w: 2, d: 1, h: TALL }, { k: 'crate', x: 3.8, z: -11.2, w: 1.7, d: 1.7, h: LOW }, { k: 'wall', x: 9.6, z: -10, w: 0.35, d: 3, h: TALL },
@@ -20,7 +40,47 @@ const HALF_COURSE = [
   { k: 'stack', x: 6, z: -6.2, w: 2, d: 1, h: TALL }, { k: 'bale', x: -10.6, z: -3.8, w: 2, d: 1, h: LOW }, { k: 'barrels', x: 9.7, z: -3, w: 2, d: 0.75, h: LOW },
   { k: 'crate', x: -5.6, z: -1.4, w: 1.7, d: 1.7, h: LOW },
 ];
-export const COURSE = [{ k: 'bus', x: 0, z: 0, w: 4.4, d: 1.9, h: 2 }, ...HALF_COURSE, ...HALF_COURSE.map(c => ({ ...c, x: -c.x, z: -c.z }))];
+const bale = (x, z) => ({ k: 'bale', x, z, w: 2, d: 1, h: LOW }), stack = (x, z) => ({ k: 'stack', x, z, w: 2, d: 1, h: TALL }), crate = (x, z) => ({ k: 'crate', x, z, w: 1.7, d: 1.7, h: LOW });
+const barrels = (x, z) => ({ k: 'barrels', x, z, w: 2, d: 0.75, h: LOW }), wagon = (x, z) => ({ k: 'wagon', x, z, w: 3.4, d: 1.5, h: 1.25 }), logs = (x, z) => ({ k: 'logs', x, z, w: 3, d: 1.1, h: LOW });
+const spool = (x, z) => ({ k: 'spool', x, z, w: 1.5, d: 1.5, h: LOW }), wall = (x, z, w, d) => ({ k: 'wall', x, z, w, d, h: TALL });
+// Ghost Town: a saloon in the middle of the street, two more houses a side to run through or shoot out of.
+const SALOON = [['w', 1.6], ['s', 1.8], ['d', 1.5], ['s', 1.8], ['w', 1.6]], SIDE = [['w', 2], ['d', 1.4], ['w', 2]];
+const TOWN = [...house(0, 0, 8.4, 6, [SALOON, SIDE, SALOON, SIDE]), ...turned([
+  ...house(-10.6, -10.4, 6, 5.2, [[['w', 1.4], ['d', 1.4], ['w', 1], ['s', 1.6], ['w', 0.6]], [['w', 1.6], ['d', 1.4], ['w', 1.6]], [['w', 1], ['s', 1.6], ['w', 0.8], ['s', 1.6], ['w', 1]], [['w', 1.4], ['s', 1.6], ['w', 1.4]]]),
+  ...house(10.4, -9.4, 5, 6.6, [[['w', 1.6], ['s', 1.6], ['w', 1.6]], [['w', 2.4], ['d', 1.4], ['w', 2.4]], [['w', 1.6], ['d', 1.4], ['w', 1.6]], [['w', 1], ['s', 1.6], ['w', 0.8], ['d', 1.4], ['w', 1]]]),
+  wall(0, -21, 4, 0.35), bale(-8, -20.6), bale(8, -20.4), crate(-3.8, -16.6), crate(4.2, -16), wagon(0, -11.4), stack(-14, -17.6), barrels(13.6, -16.4), bale(-3.6, -6.6), barrels(4.4, -7.2),
+  crate(15, -3.4), bale(-15, -4.4), wall(-7.6, -2.2, 0.35, 3), barrels(7.6, -2.6),
+])];
+// The Fort: a stockade with a gate in each side and a tower in the middle you can climb; sheds, log piles and wagons in the woods round it.
+const GATE = [['w', 2.6], ['s', 1.8], ['w', 1], ['d', 2.2], ['w', 1], ['s', 1.8], ['w', 2.6]], GATE2 = [['w', 1.6], ['s', 1.8], ['w', 1], ['d', 2], ['w', 1], ['s', 1.8], ['w', 1.6]];
+const HUT = [['w', 1.8], ['d', 1.4], ['w', 1.8]], HUT2 = [['w', 1], ['s', 1.6], ['w', 0.8], ['s', 1.6], ['w', 1]];
+const tower = o => ({ at: [0, 0], ...o });              // all of it stands on the ground at the middle, so it is one level
+const FORT = [
+  ...house(0, 0, 14.6, 12.6, [GATE, GATE2, GATE, GATE2]),
+  tower({ k: 'deck', x: 0, z: 0, w: 3.4, d: 3.4, h: 1.56, step: true }),
+  ...turned([
+    ...[0, 1, 2].map(i => tower({ k: 'step', x: 2.02 + i * 0.64, z: 0, w: 0.64, d: 1.3, h: 1.17 - i * 0.39, step: true })),
+    tower({ k: 'rail', x: 0, z: -1.63, w: 3.4, d: 0.14, h: 2.5 }), tower({ k: 'rail', x: 1.63, z: -1.12, w: 0.14, d: 0.88, h: 2.5 }), tower({ k: 'rail', x: 1.63, z: 1.12, w: 0.14, d: 0.88, h: 2.5 }),
+    bale(4.2, -3.9), crate(-4.4, -3.7),
+    ...house(-13.4, -17.4, 5.6, 6, [HUT, HUT2, HUT, HUT2]),
+    wall(0, -27.4, 5, 0.35), bale(-9.6, -26), bale(9.6, -26), logs(-4.6, -22), logs(5.6, -21.4), stack(0, -17.2), wagon(13.4, -19), spool(8, -15.6), barrels(-6.6, -13.6), bale(1.6, -10.6), logs(16.4, -12.4), crate(10.6, -9.4),
+    wall(-10.8, -8.4, 0.35, 3.6), spool(-16.6, -9.6), stack(17.4, -4.6), barrels(11.4, -3), bale(-17, -2.6), crate(-11.2, -2.6),
+  ]),
+];
+const at4 = (xs, z) => xs.flatMap(x => [[x, -z], [x, z]]), both = l => l.flatMap(([x, z]) => [[x, z], [-x, -z]]);
+// hx, hz: half the ground. n: players. to, time (seconds): how a match ends, by mode. starts: where you come on in a free-for-all (a team lines up across
+// its own end). items: where what you can drink and smoke lies; out: how many at once. fall: the most the land may fall across it. prize: yours the first time you win there.
+export const COURSES = {
+  yard: { id: 'yard', name: 'The Yard', say: 'small and quick, round an old bus', hx: 13, hz: 20, n: 6, to: { ffa: 12, team: 20 }, time: { ffa: 240, team: 300 }, fall: 3.4, sight: 32,
+    cover: [{ k: 'bus', x: 0, z: 0, w: 4.4, d: 1.9, h: 2 }, ...turned(HALF_COURSE)], starts: [...at4([-10, 0, 10], 18.6), [-11.8, -7], [11.8, 7], [-11.8, 6.4], [11.8, -6.4]],
+    items: [[11.9, 0.4], [-11.9, -0.4], [2.8, -4.2], [-2.8, 4.2], [-6.4, -12.6], [6.4, 12.6], [11.6, -14.5], [-11.6, 14.5], [3, -8.6], [-3, 8.6]], out: 4 },
+  town: { id: 'town', name: 'Ghost Town', say: 'plywood houses to run through and shoot out of', hx: 17, hz: 25, n: 8, to: { ffa: 15, team: 30 }, time: { ffa: 300, team: 390 }, fall: 4.6, sight: 36,
+    cover: TOWN, starts: [...at4([-13, -4.5, 4.5, 13], 23.6), ...both([[-15.8, -0.6], [15.8, -13.4]])],
+    items: both([[0, 1.2], [-10.6, -10.4], [10.4, -9.4], [16, -7.4], [-5.6, -13.6], [6.2, -12.8], [-13.4, -21.6]]), out: 5, prize: 'peacemaker' },
+  fort: { id: 'fort', name: 'The Fort', say: 'a stockade with a tower to hold, and sheds and log piles round it', hx: 21, hz: 31, n: 10, to: { ffa: 18, team: 40 }, time: { ffa: 360, team: 480 }, fall: 5.8, sight: 42,
+    cover: FORT, starts: [...at4([-17, -6, 6, 17], 29.6), ...both([[-19.6, -13.6], [19.6, -8.4]])],
+    items: [[0, 0], ...both([[5.9, 0.7], [-13.4, -17.4], [13.4, -14.6], [0, -13.6], [-14, -5.6], [19, -1], [2, -24.2]])], out: 7, prize: 'recruit' },
+};
 
 // ---- Where it is ----
 const NAMES = { fells: 'Sheepfold Splat', paradise: 'Paradise Paintball', ridgegap: 'Mill Yard Paintball', bridges: 'Back Forty Paintball', fourwinds: 'Four Winds Paintball',
@@ -30,16 +90,32 @@ const SPOTS = {
   fells: [-716, 873, 1.0472], paradise: [19, 808, 0.5236], ridgegap: [-536, 863, 1.5708], bridges: [-740, -50, 1.5708], fourwinds: [-307, 1383, 1.0472], driftless: [-840, -223, 1.0472],
   fellsisland: [45, -669, 1.5708], highland: [-202, -622, 0], redwood: [319, 370, 0], volcano: [-680, -15, 2.0944], strade: [437, -97, 2.0944], fattire: [-620, -443, 2.618],
 };
+// And the bigger ones, laid last of all, each at the first of its spots that fits. A map with no level room for one goes without.
+const BIG_SPOTS = {
+  fells: { town: [-800, 880, 2.618], fort: [-870, 862, 2.618] },
+  paradise: { town: [77, 769, 0], fort: [-73, 667, 1.5708] },
+  ridgegap: { town: [-467, 877, 2.0944], fort: [-606, 817, 1.5708] },
+  bridges: { town: [-903, -9, 1.5708], fort: [-949, -67, 1.5708] },
+  fourwinds: { town: [-97, 1380, 2.0944], fort: [-197, 1021, 2.618] },
+  driftless: { town: [-887, -193, 1.0472], fort: [-771, -209, 1.0472] },
+  fellsisland: { town: [-32, -587, 1.0472], fort: [477, -552, 0] },
+  highland: { town: [-121, -785, 2.0944], fort: [-400, -726, 2.0944] },
+  redwood: { town: [368, 321, 0], fort: [319, 454, 0.5236] },
+  volcano: { town: [-542, 499, 1.0472], fort: [-754, -79, 0] },
+  strade: { town: [131, 101, 2.618], fort: [227, -87, 2.618] },
+  fattire: { town: [-587, -488, 1.0472], fort: [-278, 446, 2.0944] },
+};
 export let PAINT = null;
-let laid = false;
+export const FIELDS = [];
+let laid = false, laidBig = false;
 const OUT = 1.6;                                       // the rope stands this far outside the playing ground
 export const toWorld = (F, x, z) => [F.x + x * Math.cos(F.a) + z * Math.sin(F.a), F.z - x * Math.sin(F.a) + z * Math.cos(F.a)];
 export const toField = (F, x, z) => { const dx = x - F.x, dz = z - F.z; return [dx * Math.cos(F.a) - dz * Math.sin(F.a), dx * Math.sin(F.a) + dz * Math.cos(F.a)]; };
 
 // Is there room at (x, z) turned a? Dry, off the paths, clear of everything in keep, and level enough: how far it falls from its lowest
 // to its highest corner, or null.
-export function fits(x, z, a, keep, fall = 3.4) {
-  const F = { x, z, a }, R = Math.hypot(HX, HZ) + OUT;
+export function fits(x, z, a, keep, c = COURSES.yard) {
+  const F = { x, z, a }, { hx: HX, hz: HZ, fall } = c, nu = Math.ceil(HX / 5), nv = Math.ceil(HZ / 5), R = Math.hypot(HX, HZ) + OUT;
   if (Math.max(Math.abs(x), Math.abs(z)) > world.HALF - 45) return null;
   for (const [kx, kz, r] of keep) {
     if (Math.abs(kx - x) > R + r || Math.abs(kz - z) > R + r) continue;
@@ -47,29 +123,30 @@ export function fits(x, z, a, keep, fall = 3.4) {
     if (Math.hypot(Math.max(0, Math.abs(u) - HX - OUT), Math.max(0, Math.abs(v) - HZ - OUT)) < r) return null;
   }
   const ys = [];
-  for (let v = -HZ - OUT; v <= HZ + OUT + 0.1; v += (HZ + OUT) / 5) for (let u = -HX - OUT; u <= HX + OUT + 0.1; u += (HX + OUT) / 3) {
+  for (let v = -HZ - OUT; v <= HZ + OUT + 0.1; v += (HZ + OUT) / (nv + 1)) for (let u = -HX - OUT; u <= HX + OUT + 0.1; u += (HX + OUT) / nu) {
     const [wx, wz] = toWorld(F, u, v);
     if (!['grass', 'rock', 'gravel', 'dirt'].includes(world.surfaceAt(wx, wz))) return null;
     ys.push(world.height(wx, wz));
     if (Math.max(...ys) - Math.min(...ys) > fall) return null;
   }
-  for (let v = -HZ - OUT; v <= HZ + OUT + 0.1; v += (HZ + OUT) / 4) for (let u = -HX - OUT; u <= HX + OUT + 0.1; u += (HX + OUT) / 2) {
+  for (let v = -HZ - OUT; v <= HZ + OUT + 0.1; v += (HZ + OUT) / nv) for (let u = -HX - OUT; u <= HX + OUT + 0.1; u += (HX + OUT) / (nu - 1)) {
     const [wx, wz] = toWorld(F, u, v), [d, p] = world.nearestPath(wx, wz);
     if (p && d < p.half + 1.8) return null;
   }
   return Math.max(...ys) - Math.min(...ys);
 }
 // Searched for round (x0, z0), nearest first: a path within reach, the leveller and the fewer trees to clear the better. For tools/paintspots.mjs.
-export function findField(keep, x0, z0) {
+export function findField(keep, x0, z0, c = COURSES.yard, far = 1500) {
   let best = null;
-  const trees = (x, z) => { let n = 0; for (const t of world.TREES) if (Math.abs(t[0] - x) < 22 && Math.abs(t[1] - z) < 22) n++; return n; };
-  for (let r = 0; r < 1500 && !(best && r > best.r + 260); r += 14) for (let k = 0, n = Math.max(1, Math.round(r * 0.45)); k < n; k++) {
+  const HX = c.hx, big = c.hz + 2;
+  const trees = (x, z) => { let n = 0; for (const t of world.TREES) if (Math.abs(t[0] - x) < big && Math.abs(t[1] - z) < big) n++; return n; };
+  for (let r = 0; r < far && !(best && r > best.r + 260); r += 14) for (let k = 0, n = Math.max(1, Math.round(r * 0.45)); k < n; k++) {
     const b = k / n * Math.PI * 2, x = Math.round(x0 + Math.sin(b) * r), z = Math.round(z0 + Math.cos(b) * r);
     if (Math.max(Math.abs(x), Math.abs(z)) > world.HALF - 45 || world.surfaceAt(x, z) === 'water') continue;
     const [d, p] = world.nearestPath(x, z);
-    if (!p || d > 34 || d < HX) continue;
+    if (!p || d > HX + 21 || d < HX) continue;
     for (let q = 0; q < 6; q++) {
-      const a = q * Math.PI / 6, fall = fits(x, z, a, keep);
+      const a = q * Math.PI / 6, fall = fits(x, z, a, keep, c);
       if (fall == null) continue;
       const cost = r / 40 + fall * 6 + trees(x, z) * 0.35 + d / 6;
       if (!best || cost < best.cost) best = { x, z, a, fall, r, cost, trees: trees(x, z), d };
@@ -81,24 +158,34 @@ export function layField(keep) {
   const at = SPOTS[MAP_ID];
   if (laid || !NAMES[MAP_ID] || !at) return PAINT;
   laid = true;
-  const [x, z, a] = at;
-  if (fits(x, z, a, keep) == null) return null;        // the land has changed under it: run tools/paintspots.mjs (check.mjs says so)
-  PAINT = { x, z, a, name: NAMES[MAP_ID] };
-  const F = PAINT, lanes = [];
+  return PAINT = lay(COURSES.yard, at, keep);          // null: the land has changed under it: run tools/paintspots.mjs (check.mjs says so)
+}
+export function layBig(keep) {
+  if (laidBig || !PAINT) return FIELDS;
+  laidBig = true;
+  for (const [id, at] of Object.entries(BIG_SPOTS[MAP_ID] ?? {})) lay(COURSES[id], at, [...keep, ...FIELDS.map(F => [F.x, F.z, Math.hypot(F.c.hx, F.c.hz) + 6])]);
+  return FIELDS;
+}
+function lay(c, [x, z, a], keep) {
+  if (fits(x, z, a, keep, c) == null) return null;
+  const HX = c.hx, HZ = c.hz, F = { x, z, a, c, name: c.id === 'yard' ? NAMES[MAP_ID] : `${NAMES[MAP_ID]}: ${c.name}` }, lanes = [];
+  FIELDS.push(F);
   for (let u = -HX - OUT + 3; u <= HX + OUT; u += 5.5) lanes.push([...toWorld(F, Math.min(u, HX), -HZ + 1), ...toWorld(F, Math.min(u, HX), HZ - 1), 3.6]);
   world.clearLanes(lanes);
-  for (const c of COURSE) { const [wx, wz] = toWorld(F, c.x, c.z); world.addSolid(wx, wz, Math.sin(a), Math.cos(a), c.w / 2, c.d / 2); }
+  for (const q of c.cover) if (!q.y) { const [wx, wz] = toWorld(F, q.x, q.z); world.addSolid(wx, wz, Math.sin(a), Math.cos(a), q.w / 2, q.d / 2); }
   // Its sign stands outside the rope on the side nearest a path.
   let near = Infinity;
   for (const [u, v] of [[0, HZ + 3.2], [0, -HZ - 3.2], [HX + 3.2, 0], [-HX - 3.2, 0], [HX + 3.2, 12], [HX + 3.2, -12], [-HX - 3.2, 12], [-HX - 3.2, -12]]) {
     const [wx, wz] = toWorld(F, u, v), [d] = world.nearestPath(wx, wz);
     if (d < near && !world.blocked(wx, wz) && world.surfaceAt(wx, wz) !== 'water') { near = d; F.sign = { x: wx, z: wz, u, v }; }
   }
-  return PAINT;
+  return F;
 }
+// Is (x, z) on a field, or within m metres of one?
+export const onField = (x, z, m = 0) => FIELDS.some(F => { const [u, v] = toField(F, x, z); return Math.abs(u) < F.c.hx + OUT + m && Math.abs(v) < F.c.hz + OUT + m; });
 // The ground of a field in its own metres, read off a 1 m grid (a match asks for it thousands of times a second).
 export function groundOf(F) {
-  const nx = HX * 2 + 13, nz = HZ * 2 + 13, g = new Float32Array(nx * nz), y0 = world.height(F.x, F.z);
+  const { hx: HX, hz: HZ } = F.c, nx = HX * 2 + 13, nz = HZ * 2 + 13, g = new Float32Array(nx * nz), y0 = world.height(F.x, F.z);
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) g[j * nx + i] = world.height(...toWorld(F, i - HX - 6, j - HZ - 6)) - y0;
   return (x, z) => {
     const u = Math.max(0, Math.min(nx - 1.001, x + HX + 6)), v = Math.max(0, Math.min(nz - 1.001, z + HZ + 6)), i = Math.floor(u), j = Math.floor(v), s = u - i, t = v - j, k = j * nx + i;
@@ -114,19 +201,28 @@ export const MARKER = { id: 'marker', name: 'Tippmann 98 Custom', kind: 'auto', 
 export function paintGun(id) {
   const S = SLINGS[id], R = RIFLES[id], B = SHOTGUNS[id];
   if (id === 'marker') return MARKER;
+  if (R?.action === 'lever') return { id, name: R.name, kind: 'semi', look: 'rifle', v: 100, gap: 0.55, scatter: 0.0025, mag: 8, reload: 1.8, zoom: 0.55, note: 'work the lever, eight balls' };
+  if (R?.action === 'semi') return { id, name: R.name, kind: 'semi', look: 'rifle', v: 95, gap: 0.24, scatter: 0.0045, mag: 10, reload: 1.5, zoom: 0.55, note: 'ten, as fast as you can pull' };
+  if (R?.action === 'single') return { id, name: R.name, kind: 'semi', look: 'rifle', v: 130, gap: 1.2, scatter: 0.0008, mag: 1, reload: 1.7, zoom: 0.36, splash: 0.9, note: 'one great fat ball that bursts, then load again' };
   if (R) return { id, name: R.name, kind: 'semi', look: 'rifle', v: 120, gap: 1.05, scatter: 0.0015, mag: 5, reload: 1.9, zoom: 0.42, note: 'one ball, a long way' };
+  if (B?.kind === 'side-by-side') return { id, name: B.name, kind: 'semi', look: 'shotgun', double: true, v: 52, gap: 0.16, scatter: 0.08, balls: 10, mag: 2, reload: 1.2, note: 'ten balls a barrel: round a corner, nothing better' };
+  if (B?.kind === 'semi-auto') return { id, name: B.name, kind: 'semi', look: 'shotgun', v: 55, gap: 0.34, scatter: 0.05, balls: 5, mag: 6, reload: 2.1, note: 'five balls at once, six times over' };
   if (B) { const pump = B.kind === 'pump'; return { id, name: B.name, kind: 'semi', look: 'shotgun', double: !pump, v: 55, gap: pump ? 0.75 : 0.2, scatter: 0.055, balls: 7, mag: pump ? 5 : 2, reload: pump ? 2 : 1.3, note: 'seven balls at once: get close' }; }
   if (!S) return null;
   if (S.type === 'sling') return { id, name: S.name, kind: 'draw', look: 'sling', v: 34 * S.speed, draw: 0.45, gap: 0.2, scatter: 0.006, splash: 1.15, note: 'a paint balloon: it bursts on what it hits' };
   if (S.type === 'bow') return { id, name: S.name, kind: 'draw', look: 'bow', v: 58, draw: 0.6, gap: 0.2, scatter: 0.002, note: 'a paint-tipped arrow: hold to draw' };
   if (S.type === 'lever') return { id, name: S.name, kind: 'semi', look: 'long', v: 80, gap: 0.5, scatter: 0.004, mag: 8, reload: 1.6, note: 'straight and steady' };
   if (S.type === 'pump') return { id, name: S.name, kind: 'semi', look: 'long', v: 92, gap: 0.42, scatter: 0.003, mag: 10, reload: 1.7, note: 'quick and flat' };
+  if (S.type === 'auto') return { id, name: S.name, kind: 'auto', look: 'tommy', v: 70, gap: 0.09, scatter: 0.026, mag: 30, reload: 1.9, note: 'hold it down: thirty, all over the place' };
+  if (S.type === 'crossbow') return { id, name: S.name, kind: 'semi', look: 'crossbow', v: 66, gap: 0.3, scatter: 0.002, mag: 1, reload: 1.35, splash: 1.9, note: 'a paint bomb on a bolt: near is enough' };
+  if (S.type === 'blow') return { id, name: S.name, kind: 'draw', look: 'blowgun', v: 88, draw: 0.35, gap: 0.25, scatter: 0.002, quiet: true, note: 'a breath, and nobody hears where it came from' };
+  if (S.look === 'revolver') return { id, name: S.name, kind: 'semi', look: 'revolver', v: 74, gap: 0.34, scatter: 0.004, mag: 6, reload: 1.7, note: 'six, and every one goes where you point it' };
   return { id, name: S.name, kind: 'semi', look: 'pistol', v: 62, gap: 0.13, scatter: 0.014, mag: 12, reload: 1.0, note: 'as fast as you can pull' };
 }
 
 // ---- The match ----
-export const MODES = { ffa: { name: 'Free-for-all', to: 12, time: 240, n: 6 }, team: { name: 'Team deathmatch', to: 20, time: 300, n: 6 } };
-export const COLOURS = [0xff4fa3, 0x2fb8ff, 0xffd21f, 0x7ddc3a, 0xff7a1a, 0xa368ff], TEAMS = [{ name: 'Pink', color: 0xff4fa3 }, { name: 'Blue', color: 0x2fb8ff }];
+export const MODES = { ffa: 'Free-for-all', team: 'Team deathmatch' };
+export const COLOURS = [0xff4fa3, 0x2fb8ff, 0xffd21f, 0x7ddc3a, 0xff7a1a, 0xa368ff, 0xf4f4ee, 0xd92f2f, 0x2ee6c0, 0x3a50e0], TEAMS = [{ name: 'Pink', color: 0xff4fa3 }, { name: 'Blue', color: 0x2fb8ff }];
 export const RUN = 5.0, SPRINT = 6.6, WALK_DUCK = 2.3, SLIDE = 8.2, HOP = 4.7, FALL = 11, OUT_FOR = 2.2, SHIELD = 1.6;
 // Beers, cigarettes and spliffs lie about the course (Finn, 2026-12-21: "function as like power-ups ... beers increase your movement speed,
 // but slightly make aim harder. Cigarettes will make your aim better, but then slightly decrease your run stamina ... spliffs ... caps for
@@ -134,8 +230,7 @@ export const RUN = 5.0, SPRINT = 6.6, WALK_DUCK = 2.3, SLIDE = 8.2, HOP = 4.7, F
 // One picked up only goes in the bag; M.took(player, what, n) is n sips or drags of it, each good for FADE seconds, FULL of them at most.
 export const FULL = 5, FADE = 14, HIT_CAPS = 10;       // HIT_CAPS: the most caps the hits of a spliff pay in one match
 export const POWER = { beer: { speed: 0.055, aim: 0.16 }, smoke: { aim: 0.11, legs: 0.09 } };
-export const ITEMS = [[11.9, 0.4], [-11.9, -0.4], [2.8, -4.2], [-2.8, 4.2], [-6.4, -12.6], [6.4, 12.6], [11.6, -14.5], [-11.6, 14.5], [3, -8.6], [-3, 8.6]];
-const ITEM_KINDS = ['beer', 'smoke', 'spliff', 'beer', 'smoke'], ITEMS_OUT = 4, ITEM_WAIT = 12;
+const ITEM_KINDS = ['beer', 'smoke', 'spliff', 'beer', 'smoke'], ITEM_WAIT = 12;
 const seg = (ax, ay, az, bx, by, bz, c) => {           // where the line from a to b goes into a box c (0 to 1, and which face), or null
   let t0 = 0, t1 = 1, face = 0;
   for (const [p, q, lo, hi, f] of [[ax, bx, c.x0, c.x1, 1], [ay, by, c.y0, c.y1, 2], [az, bz, c.z0, c.z1, 3]]) {
@@ -149,13 +244,13 @@ const seg = (ax, ay, az, bx, by, bz, c) => {           // where the line from a 
   }
   return { t: t0, face };
 };
-// How each rider plays: near and far are the distances they like, stay how long they keep a spot, shy how long they duck, burst shots a look.
+// How each rider plays: near and far are the distances they like, stay how long they keep a spot, shy how long they duck, guns what they turn up with, one or the other.
 export const STYLES = {
-  rusher: { near: 4, far: 10, stay: [1, 2], shy: [0.5, 1.2], look: [0.9, 1.6], speed: 5.0, aim: 1.0, gun: 'marker', onRun: 1 },
-  camper: { near: 13, far: 26, stay: [3, 5], shy: [0.9, 1.9], look: [1.2, 2.1], speed: 4.3, aim: 0.8, gun: 'pump760', onRun: 0 },
-  flanker: { near: 6, far: 13, stay: [1, 2], shy: [0.4, 1], look: [0.9, 1.5], speed: 4.9, aim: 0.95, gun: 'xt15', wide: 1, onRun: 0.4 },
-  sprayer: { near: 7, far: 16, stay: [1, 3], shy: [0.5, 1.1], look: [1.4, 2.4], speed: 4.5, aim: 1.25, gun: 'marker', onRun: 0.7 },
-  lobber: { near: 6, far: 13, stay: [1, 3], shy: [0.4, 1], look: [1.6, 2.4], speed: 4.6, aim: 0.8, gun: 'rocket', onRun: 0 },
+  rusher: { near: 4, far: 10, stay: [1, 2], shy: [0.5, 1.2], look: [0.9, 1.6], speed: 5.0, aim: 1.0, guns: ['marker', 'm1a1'], onRun: 1 },
+  camper: { near: 13, far: 26, stay: [3, 5], shy: [0.9, 1.9], look: [1.2, 2.1], speed: 4.3, aim: 0.8, guns: ['pump760', 'r1022'], onRun: 0 },
+  flanker: { near: 6, far: 13, stay: [1, 2], shy: [0.4, 1], look: [0.9, 1.5], speed: 4.9, aim: 0.95, guns: ['xt15', 'peacemaker'], wide: 1, onRun: 0.4 },
+  sprayer: { near: 7, far: 16, stay: [1, 3], shy: [0.5, 1.1], look: [1.4, 2.4], speed: 4.5, aim: 1.25, guns: ['marker', 'm1a1'], onRun: 0.7 },
+  lobber: { near: 6, far: 13, stay: [1, 3], shy: [0.4, 1], look: [1.6, 2.4], speed: 4.6, aim: 0.8, guns: ['rocket', 'recruit'], onRun: 0 },
 };
 const PERSONAS = { kai: 'rusher', remy: 'rusher', june: 'lobber', bea: 'lobber', dez: 'sprayer', ola: 'camper', sam: 'flanker' };
 export const styleOf = r => PERSONAS[r.id] ?? Object.keys(STYLES)[[...r.id].reduce((n, c) => n * 7 + c.charCodeAt(0), 3) % 5];
@@ -166,16 +261,21 @@ const SAY = {
   near: ['Whoa!', 'Close!', 'Hey!'], last: ['One more and it\'s over!', 'This is it!'],
 };
 
-// Everywhere worth standing, and the straight ways between, worked out once: covers never move.
-let NAV = null;
-function nav() {
-  if (NAV) return NAV;
-  const m = 0.55, boxes = COURSE.map(c => [c.x - c.w / 2, c.x + c.w / 2, c.z - c.d / 2, c.z + c.d / 2]);
+// Everywhere worth standing, and the straight ways between, worked out once a course: covers never move.
+const NAV = {};
+function nav(course) {
+  if (NAV[course.id]) return NAV[course.id];
+  const { hx: HX, hz: HZ } = course, COVER = course.cover.filter(c => !c.y), m = 0.55, boxes = COVER.map(c => [c.x - c.w / 2, c.x + c.w / 2, c.z - c.d / 2, c.z + c.d / 2]);
   const inside = (x, z, r) => Math.abs(x) > HX - 0.4 || Math.abs(z) > HZ - 0.4 || boxes.some(b => x > b[0] - r && x < b[1] + r && z > b[2] - r && z < b[3] + r);
   const clear = (a, b) => { for (const c of boxes) if (seg(a.x, 0.5, a.z, b.x, 0.5, b.z, { x0: c[0] - 0.42, x1: c[1] + 0.42, y0: 0, y1: 1, z0: c[2] - 0.42, z1: c[3] + 0.42 })) return false; return true; };
   const pts = [], spots = [];
-  const add = (x, z) => inside(x, z, 0.45) ? -1 : pts.push({ x, z }) - 1;
-  COURSE.forEach((c, i) => {
+  const add = (x, z) => {
+    if (inside(x, z, 0.45)) return -1;
+    const k = pts.findIndex(p => Math.hypot(p.x - x, p.z - z) < 0.4);   // two pieces side by side share a corner
+    return k >= 0 ? k : pts.push({ x, z }) - 1;
+  };
+  COVER.forEach((c, i) => {
+    if (c.k === 'step' || c.k === 'rail') return;                         // the tower: only you climb it
     const X = c.w / 2 + m, Z = c.d / 2 + m;
     for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) add(c.x + u * X, c.z + v * Z);
     for (const [nx, nz] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {          // behind each side of it
@@ -188,25 +288,25 @@ function nav() {
       spots.push({ x, z, node, cover: i, nx, nz, low: c.h <= 1.5, looks });
     }
   });
-  for (const x of [-10, -5, 0, 5, 10]) for (const z of [-18.6, 18.6]) add(x, z);
+  for (let x = -Math.floor((HX - 3) / 5) * 5; x <= HX - 3; x += 5) for (const z of [1.4 - HZ, HZ - 1.4]) add(x, z);
   const n = pts.length, far = new Float32Array(n * n).fill(1e9), next = new Int16Array(n * n).fill(-1);
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (i !== j) { const d = Math.hypot(pts[i].x - pts[j].x, pts[i].z - pts[j].z); if (d < 14 && clear(pts[i], pts[j])) { far[i * n + j] = d; next[i * n + j] = j; } } else far[i * n + j] = 0;
   for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const a = far[i * n + k]; if (a < 1e8) for (let j = 0; j < n; j++) { const d = a + far[k * n + j]; if (d < far[i * n + j]) { far[i * n + j] = d; next[i * n + j] = next[i * n + k]; } } }
-  return NAV = { pts, spots, far, next, n, clear, inside };
+  return NAV[course.id] = { pts, spots, far, next, n, clear, inside };
 }
-export const navCheck = () => { const N = nav(); return { spots: N.spots.length, points: N.n, cut: N.far.filter(d => d > 1e8).length }; };
+export const navCheck = (course = COURSES.yard) => { const N = nav(course); return { spots: N.spots.length, points: N.n, cut: N.far.filter(d => d > 1e8).length }; };
 
 // riders: who plays, first to last ({ id, name }); you are player 0. ground: groundOf(field). skill: 0 to 1, how sharp the riders are.
 // frame(dt, you): you = { x, y (-1..1, right and forward), yaw, pitch, fire, duck, hop, reload }. What happened is left in M.events for the drawing.
-export function createMatch({ mode = 'ffa', riders, gun = MARKER, ground = () => 0, skill = 0.4, rand = Math.random, auto = false }) {
-  const R = MODES[mode], N = nav(), teams = mode === 'team', pick = l => l[Math.floor(rand() * l.length)], between = ([a, b]) => a + (b - a) * rand();
-  const boxes = COURSE.map(c => { const y = ground(c.x, c.z); return { x0: c.x - c.w / 2, x1: c.x + c.w / 2, z0: c.z - c.d / 2, z1: c.z + c.d / 2, y0: y - 1, y1: y + c.h }; });
-  const M = { mode, teams, t: 0, count: 3, over: false, left: R.time, to: R.to, players: [], balls: [], events: [], score: [0, 0] };
+export function createMatch({ course = COURSES.yard, mode = 'ffa', riders, gun = MARKER, ground = () => 0, skill = 0.4, rand = Math.random, auto = false }) {
+  const R = { to: course.to[mode], time: course.time[mode], n: course.n }, { hx: HX, hz: HZ, items: ITEMS } = course, half = R.n / 2, N = nav(course), teams = mode === 'team', pick = l => l[Math.floor(rand() * l.length)], between = ([a, b]) => a + (b - a) * rand();
+  const boxes = course.cover.map(c => { const y = ground(...(c.at ?? [c.x, c.z])); return { beam: !!c.y, reach: c.step ? 0.5 : 0.12, x0: c.x - c.w / 2, x1: c.x + c.w / 2, z0: c.z - c.d / 2, z1: c.z + c.d / 2, y0: c.y ? y + c.y : y - 1, y1: y + (c.y ?? 0) + c.h }; }), solid = boxes.filter(c => !c.beam);
+  const M = { mode, course, teams, t: 0, count: 3, over: false, left: R.time, to: R.to, players: [], balls: [], events: [], score: [0, 0] };
   const event = (k, e = {}) => M.events.push({ k, ...e });
   const player = (id, name, i, r) => {
-    const team = teams ? (i < 3 ? 0 : 1) : i, style = r ? STYLES[styleOf(r)] : null;
+    const team = teams ? (i < half ? 0 : 1) : i, style = r ? STYLES[styleOf(r)] : null;
     return { i, id, name, you: !r, team, color: teams ? TEAMS[team].color : COLOURS[i], x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, duck: 0, slide: 0, ducked: false, hopped: false, air: false,
-      out: 0, shield: 0, tags: 0, outs: 0, run: 0, streak: 0, gun: r ? paintGun(style.gun) : gun, cool: 0, mag: 0, reload: 0, draw: 0, was: true, bloom: 0, shots: 0, hits: 0, style, styleName: r ? styleOf(r) : null, brain: null, path: 0, legs: 1, sprint: false, fx: { beer: 0, smoke: 0 }, sip: 0, has: null };
+      out: 0, shield: 0, tags: 0, outs: 0, run: 0, streak: 0, gun: r ? paintGun(pick(style.guns)) : gun, cool: 0, mag: 0, reload: 0, draw: 0, was: true, bloom: 0, shots: 0, hits: 0, style, styleName: r ? styleOf(r) : null, brain: null, path: 0, legs: 1, sprint: false, fx: { beer: 0, smoke: 0 }, sip: 0, has: null };
   };
   const P = M.players = [player('you', 'You', 0, auto ? { id: 'kai' } : null), ...riders.slice(0, R.n - 1).map((r, i) => player(r.id, r.name, i + 1, r))];
   if (auto) { P[0].you = false; P[0].gun = gun; }        // check.mjs: a rider in your place, with your gun
@@ -217,9 +317,9 @@ export function createMatch({ mode = 'ffa', riders, gun = MARKER, ground = () =>
   M.hits = 0;                                          // hits of a spliff that have paid
   function drop() {
     const free = ITEMS.filter(([x, z]) => !M.items.some(i => i.x === x && i.z === z)), [x, z] = pick(free);
-    M.items.push({ kind: ITEM_KINDS[next++ % ITEM_KINDS.length], x, z, y: ground(x, z) });
+    M.items.push({ kind: ITEM_KINDS[next++ % ITEM_KINDS.length], x, z, y: solid.reduce((y, c) => x > c.x0 && x < c.x1 && z > c.z0 && z < c.z1 ? Math.max(y, c.y1) : y, ground(x, z)) });
   }
-  for (let i = 0; i < ITEMS_OUT; i++) drop();
+  for (let i = 0; i < course.out; i++) drop();
   function grab(p) {
     const k = M.items.findIndex(i => Math.hypot(i.x - p.x, i.z - p.z) < 0.95 && Math.abs(i.y - p.y) < 1);
     if (k < 0 || (!p.you && (p.has || M.items[k].kind === 'spliff'))) return;   // a rider takes one at a time, and leaves you the spliffs
@@ -242,10 +342,10 @@ export function createMatch({ mode = 'ffa', riders, gun = MARKER, ground = () =>
   const sees = (a, b) => { const y = eyeY(a); return open(a.x, y, a.z, b.x, topY(b) - 0.15, b.z) || open(a.x, y, a.z, b.x, b.y + 0.7, b.z); };
 
   function spawn(p, first = false) {
-    const row = teams ? [-1, 0, 1].map(k => [k * 5, p.team ? 18.6 : -18.6]) : [-10, 0, 10].flatMap(x => [[x, -18.6], [x, 18.6]]).concat([[-11.8, -7], [11.8, 7], [-11.8, 6.4], [11.8, -6.4]]);
+    const row = teams ? Array.from({ length: half }, (_, k) => [(k - (half - 1) / 2) * 5, (HZ - 1.4) * (p.team ? 1 : -1)]) : course.starts;
     let at = null, most = -Infinity;
     for (const [i, [x, z]] of row.entries()) {
-      let s = rand() * 3 + (first && (teams ? i === p.i % 3 : i === p.i) ? 500 : 0);
+      let s = rand() * 3 + (first && (teams ? i === p.i % half : i === p.i) ? 500 : 0);
       for (const q of P) if (q !== p && !q.out) { const d = Math.hypot(q.x - x, q.z - z); if (foes(p, q)) s += Math.min(d, 18) - (d < 7 ? 25 : 0) - (first ? 0 : open(q.x, q.y + 1.6, q.z, x, ground(x, z) + 1.4, z) ? 5 : 0); else if (d < 2) s -= 30; }
       if (s > most) { most = s; at = [x, z]; }
     }
@@ -257,7 +357,7 @@ export function createMatch({ mode = 'ffa', riders, gun = MARKER, ground = () =>
 
   // ---- Moving: anyone, by a wish (wx, wz up to 1) ----
   function move(p, dt, wx, wz, top, { duck = false, hop = false } = {}) {
-    const floor = () => { let y = ground(p.x, p.z); for (const c of boxes) if (p.x > c.x0 - 0.2 && p.x < c.x1 + 0.2 && p.z > c.z0 - 0.2 && p.z < c.z1 + 0.2 && c.y1 <= p.y + 0.12) y = Math.max(y, c.y1); return y; };
+    const floor = () => { let y = ground(p.x, p.z); for (const c of solid) if (p.x > c.x0 - 0.2 && p.x < c.x1 + 0.2 && p.z > c.z0 - 0.2 && p.z < c.z1 + 0.2 && c.y1 <= p.y + c.reach) y = Math.max(y, c.y1); return y; };
     const speed = Math.hypot(p.vx, p.vz), on = !p.air;
     if (duck && !p.ducked && on && speed > 3.6 && p.slide <= 0) { p.slide = 0.75; const k = SLIDE / speed; p.vx *= k; p.vz *= k; event('slide', { p }); }   // ducked at a run: a slide
     p.ducked = duck;
@@ -269,8 +369,8 @@ export function createMatch({ mode = 'ffa', riders, gun = MARKER, ground = () =>
     if (hop && !p.hopped && on) { p.vy = HOP; p.air = true; p.slide = 0; event('hop', { p }); }
     p.hopped = hop;
     p.x += p.vx * dt; p.z += p.vz * dt;
-    for (const c of boxes) {                           // out of whatever stands higher than your feet, the short way
-      if (p.y >= c.y1 - 0.12) continue;
+    for (const c of solid) {                           // out of whatever stands higher than your feet, the short way
+      if (p.y >= c.y1 - c.reach) continue;
       const qx = Math.max(c.x0, Math.min(c.x1, p.x)), qz = Math.max(c.z0, Math.min(c.z1, p.z)), dx = p.x - qx, dz = p.z - qz, d = Math.hypot(dx, dz);
       if (d >= BODY) continue;
       if (d > 1e-6) { p.x = qx + dx / d * BODY; p.z = qz + dz / d * BODY; }
@@ -290,7 +390,7 @@ export function createMatch({ mode = 'ffa', riders, gun = MARKER, ground = () =>
     const up = 0.5 * G9 * ZERO / (g.v * g.v), y = eyeY(p) - 0.06, s0 = [p.x, y, p.z];
     for (let n = 0; n < (g.balls ?? 1); n++) {
       const a = rand() * Math.PI * 2, r = wide * Math.sqrt(rand()), yaw = p.yaw + Math.cos(a) * r, pitch = p.pitch + Math.sin(a) * r + up, c = Math.cos(pitch);
-      M.balls.push({ p, x: s0[0], y: s0[1], z: s0[2], vx: Math.sin(yaw) * c * v, vy: Math.sin(pitch) * v, vz: Math.cos(yaw) * c * v, t: 0, splash: g.splash ?? 0, arrow: g.look === 'bow', big: g.look === 'sling' });
+      M.balls.push({ p, x: s0[0], y: s0[1], z: s0[2], vx: Math.sin(yaw) * c * v, vy: Math.sin(pitch) * v, vz: Math.cos(yaw) * c * v, t: 0, splash: g.splash ?? 0, arrow: g.look === 'bow' || g.look === 'crossbow', big: g.look === 'sling' });
     }
     p.cool = g.gap; p.shield = 0; p.shots++;
     p.bloom = Math.min(0.03, p.bloom + (g.kind === 'auto' ? 0.0035 : 0.002));
@@ -338,7 +438,7 @@ export function createMatch({ mode = 'ffa', riders, gun = MARKER, ground = () =>
       if (q === b.p || q.out > 0 || (teams && q.team === b.p.team)) continue;
       const u = Math.max(0, Math.min(1, ((q.x - ax) * dx + (q.z - az) * dz) / L)), miss = Math.hypot(ax + dx * u - q.x, az + dz * u - q.z), y = ay + (by - ay) * u;
       if (u <= t && miss < BODY && y > q.y && y < topY(q) + 0.05) { t = u; who = q; }
-      else if (miss < 1.1 && b.t > 0.03 && u < t && y > q.y && y < topY(q) + 0.6) { if (!q.you && q.brain) q.brain.scare = Math.max(q.brain.scare, 0.5); else if (q.you && !b.near) { b.near = true; event('whizz', { p: q, by: b.p, side: Math.sign((b.x - q.x) * Math.cos(q.yaw) - (b.z - q.z) * Math.sin(q.yaw)) }); } }
+      else if (miss < 1.1 && b.t > 0.03 && u < t && y > q.y && y < topY(q) + 0.6) { if (!q.you && q.brain && !b.p.gun.quiet) q.brain.scare = Math.max(q.brain.scare, 0.5); else if (q.you && !b.near) { b.near = true; event('whizz', { p: q, by: b.p, side: Math.sign((b.x - q.x) * Math.cos(q.yaw) - (b.z - q.z) * Math.sin(q.yaw)) }); } }
     }
     b.x = ax + dx * Math.min(1, t); b.y = ay + (by - ay) * Math.min(1, t); b.z = az + dz * Math.min(1, t);
     if (who) { if (b.splash) burst(b, b.x, b.y, b.z, 0); else tag(who, b.p, b); return true; }
@@ -375,7 +475,7 @@ export function createMatch({ mode = 'ffa', riders, gun = MARKER, ground = () =>
       let best = null, m = 1e9;
       for (const q of P) if (foes(p, q) && !q.out && q.shield < 0.4) {
         let d = Math.hypot(q.x - p.x, q.z - p.z);
-        if (d > 32 || !sees(p, q)) continue;
+        if (d > course.sight || !sees(p, q)) continue;
         if (q === B.foe) d -= 4;
         if (q.you && B.foe !== q && aimedAt(q) >= 2) d += 25;                 // never more than two on you if there is anyone else
         if (d < m) { m = d; best = q; }
@@ -481,12 +581,13 @@ export function createMatch({ mode = 'ffa', riders, gun = MARKER, ground = () =>
   return M;
 }
 
-// What a match pays and what is kept (state.club.paint, the rider's save): { ffa: { played, won, best }, team: {...} }.
+// What a match pays and what is kept (state.club.paint, the rider's save): { ffa: { played, won, best }, team: {...}, 'ffa-town': {...} ... }.
+export const recKey = (mode, course) => course.id === 'yard' ? mode : `${mode}-${course.id}`;
 export function finish(state, M) {
-  const club = state.club ??= { long: {}, archery: 0, pops: 0, skeet: {}, plates: {} }, rec = (club.paint ??= {})[M.mode] ??= { played: 0, won: 0, best: 0 }, you = M.players[0];
+  const club = state.club ??= { long: {}, archery: 0, pops: 0, skeet: {}, plates: {} }, rec = (club.paint ??= {})[recKey(M.mode, M.course)] ??= { played: 0, won: 0, best: 0 }, you = M.players[0];
   const first = !rec.played, best = you.tags > rec.best && !first;
   rec.played++; if (M.won) rec.won++;
   rec.best = Math.max(rec.best, you.tags);
   return { caps: (first ? 4 : 0) + (M.won ? 6 : M.teams ? 1 : M.place <= 3 ? 4 - M.place : 0) + (best ? 2 : 0), first, best };
 }
-export const skillFor = state => { const p = state.club?.paint, w = (p?.ffa?.won ?? 0) + (p?.team?.won ?? 0); return Math.min(0.85, 0.3 + 0.045 * w); };   // they get sharper as you win
+export const skillFor = state => { const p = state.club?.paint, w = Object.values(p ?? {}).reduce((n, r) => n + (r.won ?? 0), 0); return Math.min(0.85, 0.3 + 0.045 * w); };   // they get sharper as you win

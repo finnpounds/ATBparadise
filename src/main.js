@@ -103,8 +103,8 @@ import { createSwimHoles } from './swimMesh.js';
 import { thermalSun } from './flight.js';
 import { drawLift, createLiftRide, LIFT_SPEED } from './lifts.js';
 import { layRail, RAIL } from './railway.js';
-import { golfKeep, paintKeep } from './golfkeep.js';
-import { layField, PAINT, HX, HZ, toWorld } from './paintball.js';
+import { golfKeep, paintKeep, bigKeep } from './golfkeep.js';
+import { layField, layBig, FIELDS, PAINT, toWorld } from './paintball.js';
 import { openViews } from './viewpoints.js';
 import { LEGENDS, LEGEND, HANG_PAY, SET_PAY, layLegends, stage as legendStage, see as seeLegend, snap as snapLegend, toHang, hungOnes, hang as hangLegends } from './legends.js';
 import { createLegends, legendWall } from './legendMesh.js';
@@ -133,7 +133,8 @@ venues.layGolf(golfKeep());   // and after them Four Winds' extra mini golf cour
 openViews(golfKeep());    // and each summit's best view is opened: the trees in its way thinned and a bench set facing it (viewpoints.js)
 layField(paintKeep(HERDS));   // and the paintball field, at its stored spot, clear of everything above (paintball.js)
 const LAIRS = layLegends(world, biomeAt, [...golfKeep(), ...HERDS.map(h => [h.x, h.z, 40]), ...(PAINT ? [[PAINT.x, PAINT.z, 40]] : [])]);   // and where the island's legendary animals live, on ground nothing else has (legends.js)
-layFills();              // last, what fills Four Winds' empty stretches: humps, skinnies, two sprints, sights and stops (fills.js)
+layFills();              // what fills Four Winds' empty stretches: humps, skinnies, two sprints, sights and stops (fills.js)
+layBig(bigKeep(HERDS, LAIRS));   // last, the two bigger paintball courses, clear of every bit of it (paintball.js)
 
 await stage(0.72, 'Building the town');
 
@@ -652,7 +653,7 @@ function retile(x, z, r) {
   keep.push([world.GARAGE.x, world.GARAGE.z, 14], [world.RULER.x, world.RULER.z, 2]);
   const golf = venues.MINIGOLF;
   if (golf) golf.holes.forEach((h, i) => { for (let v = 0; v <= golf.length; v += 2) keep.push([...golf.toWorld(i, 0, v), 5]); });
-  if (PAINT) for (let u = -HX; u <= HX; u += 6.5) for (let v = -HZ; v <= HZ; v += 5) keep.push([...toWorld(PAINT, u, v), 5]);   // the paintball field is mown
+  for (const F of FIELDS) for (let u = -F.c.hx; u <= F.c.hx; u += 6) for (let v = -F.c.hz; v <= F.c.hz; v += 5) keep.push([...toWorld(F, u, v), 5]);   // the paintball fields are mown
   meadow = createMeadow(scene, { keep, gap: (x, z) => Math.min(roadGap(x, z), trailGap(x, z)), tint: landTint });
 }
 

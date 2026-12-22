@@ -30,6 +30,9 @@ export const DISCS = {
 //   pump:   a multi-pump gun. Hold to pump (pump s a stroke, up to pumps); let go to fire. More pumps, a faster BB;
 //           sighted in at full pumps, so a short-pumped shot hits low.
 //   pistol: a CO2 BB pistol. Each press fires; held out at arm's length, so it sways more.
+//   auto:   a CO2 BB submachine gun. Held, it keeps firing.
+//   crossbow: one press spans it (cocks it, slowly), the next looses the bolt.
+//   blow:   a blowgun. Hold to fill your lungs (draw s), let go to blow.
 // spread is how far the aim drifts (radians); scatter is a BB gun's random throw off the aim on each shot (a
 // smooth bore and a round BB: they never group as tight as the drift alone would say). A BB gun's muzzle is the
 // BB's speed in m/s at full power, from the maker's printed fps (Red Ryder 350, Buck 240, 760 Pumpmaster 625 at
@@ -51,35 +54,53 @@ export const SLINGS = {
   // arm shakes, long on a compound, whose cams let off most of the weight; draw: seconds to full draw.
   sage: { name: 'Samick Sage', type: 'bow', muzzle: 53, drag: 0.001, blown: true, spread: 0.0032, draw: 0.9, hold: 1.8, price: 18, shop: true },
   legit: { name: 'Bear Legit', type: 'bow', muzzle: 82, drag: 0.001, blown: true, spread: 0.0013, draw: 1.1, hold: 7, compound: true, price: 38, shop: true },
+  // More (2026-12-22, Finn: "various different weapons that could be just applied throughout the rest of the game"), sold only at the shooting
+  // shops; the Peacemaker and the Recruit are also what a first win on the two bigger paintball courses gives (paintball.js). Speeds as the
+  // makers print them, the BB guns' from CO2 (M1A1 435 fps, Peacemaker 410, Recruit about 300); the blowgun's is a guess at good lungs. look: how it is drawn.
+  m1a1: { name: 'Umarex Legends M1A1', type: 'auto', look: 'tommy', muzzle: 133, drag: BB, spread: 0.0035, scatter: 0.0075, cock: 0.08, price: 44, shop: true },
+  peacemaker: { name: 'Umarex Colt Peacemaker', type: 'pistol', look: 'revolver', muzzle: 125, drag: BB, spread: 0.0034, scatter: 0.0022, cock: 0.55, price: 30, shop: true },
+  recruit: { name: 'Barnett Recruit crossbow', type: 'crossbow', look: 'crossbow', muzzle: 91, drag: 0.0015, blown: true, spread: 0.0013, scatter: 0.0008, cock: 1.6, price: 42, shop: true },
+  blowgun: { name: 'Cold Steel Big Bore blowgun', type: 'blow', look: 'blowgun', muzzle: 85, drag: 0.008, blown: true, spread: 0.0022, scatter: 0.0015, draw: 0.6, price: 12, shop: true },
 };
 // Rifles and shotguns (same ask: "a long distance rifle or two ... skeet shooting"; then "absolutely have the rifles travel with you too"),
 // sold only at the shooting shops. One you own rides along and is used anywhere on foot: a rifle on steel plates set up out in front of you,
 // a shotgun on clays off a small trap. The first of each is also the clubs' loaner (loan), for their own ranges only. muzzle in m/s; drag per metre, from
 // the round's ballistic coefficient (a .22 standard velocity load loses 12% in 100 yards, a .308 match 7%); zero: metres it is sighted in
-// at; bolt: seconds to work it; sway: how far the crosshair wanders (radians); scatter: what the rifle itself groups to.
+// at; action: how the next round gets in (a bolt unless it says); bolt: seconds that takes; sway: how far the crosshair wanders (radians); scatter: what the rifle itself groups to.
 export const RIFLES = {
   cz457: { name: 'CZ 457', round: '.22 LR', muzzle: 326, drag: 0.0015, blown: true, zero: 50, bolt: 0.9, sway: 0.0011, scatter: 0.0003, kg: 2.8, loan: true, price: 26 },
   t3x: { name: 'Tikka T3x', round: '.308', muzzle: 808, drag: 0.00081, blown: true, zero: 100, bolt: 1.2, sway: 0.0009, scatter: 0.00015, kick: 3, kg: 3, price: 60 },
+  // 2026-12-22, with the new slings above. The .22s shoot the same round as the CZ, quicker and a little looser; the Sharps throws a slow, heavy one in a high arc.
+  henry: { name: 'Henry Golden Boy', round: '.22 LR', action: 'lever', muzzle: 326, drag: 0.0015, blown: true, zero: 50, bolt: 0.5, sway: 0.0012, scatter: 0.0005, kg: 3.1, price: 34 },
+  r1022: { name: 'Ruger 10/22', round: '.22 LR', action: 'semi', muzzle: 326, drag: 0.0015, blown: true, zero: 50, bolt: 0.16, sway: 0.0014, scatter: 0.0007, kg: 2.3, price: 30 },
+  sharps: { name: 'Shiloh Sharps 1874', round: '.45-70', action: 'single', muzzle: 405, drag: 0.0011, blown: true, zero: 100, bolt: 2.1, sway: 0.0008, scatter: 0.00025, kick: 3.6, kg: 4.6, price: 75 },
 };
 // Shotguns: second: seconds between the two shots; open: how fast the pattern spreads (its radius, metres a metre).
 export const SHOTGUNS = {
   r870: { name: 'Remington 870', kind: 'pump', second: 0.55, open: 0.021, kg: 3.2, loan: true, price: 24 },
   citori: { name: 'Browning Citori CX', kind: 'over-under', second: 0.12, open: 0.024, kg: 3.6, price: 55 },
+  coach: { name: 'Stoeger Coach Gun', kind: 'side-by-side', second: 0.12, open: 0.028, kg: 2.95, price: 30 },
+  m2: { name: 'Benelli M2', kind: 'semi-auto', second: 0.22, open: 0.022, kg: 3.2, price: 62 },
 };
 export const PELLETS = { muzzle: 365, drag: 0.012 };         // a skeet load of nines: 1200 fps, and it slows fast
 // What you own (and, as rifle and shotgun, which of each is in use), and what there is to shoot with: at a club its loaners too.
 export const locker = state => (state.gear.locker ??= { rifles: [], shotguns: [] });
 export const longGuns = (state, all, club) => { const own = locker(state)[all === RIFLES ? 'rifles' : 'shotguns']; return Object.keys(all).filter(k => own.includes(k) || (club && all[k].loan)); };
 export const inUse = (list, id) => list.includes(id) ? id : list.at(-1);
-export const rifleNote = g => `Bolt-action rifle, ${g.round}: ${Math.round(g.muzzle * 3.281)} fps, sighted in at ${g.zero} m`;
-export const shotgunNote = g => g.kind === 'pump' ? 'Pump shotgun: a slide of the hand between shots' : 'Over-under shotgun: the second barrel is there at once, and a skeet choke throws a wider pattern';
+const ACTION = { bolt: 'Bolt-action rifle', lever: 'Lever-action rifle', semi: 'Semi-automatic rifle, a shot each press', single: 'Single-shot buffalo rifle: slow to load, a high arc' };
+export const rifleNote = g => `${ACTION[g.action ?? 'bolt']}, ${g.round}: ${Math.round(g.muzzle * 3.281)} fps, sighted in at ${g.zero} m`;
+export const shotgunNote = g => ({ pump: 'Pump shotgun: a slide of the hand between shots', 'over-under': 'Over-under shotgun: the second barrel is there at once, and a skeet choke throws a wider pattern',
+  'side-by-side': 'Side-by-side shotgun, short barrels: the widest pattern there is, best up close', 'semi-auto': 'Semi-automatic shotgun: the next shell is there by itself' })[g.kind];
 export const isGun = g => g.type !== 'sling' && g.type !== 'bow';
-export const slingIcon = g => g?.type === 'sling' ? '🪨' : g?.type === 'bow' ? '🏹' : '🔫';
+export const isArrow = g => g.type === 'bow' || g.type === 'crossbow';           // what it looses is seen in the air, and stays where it sticks
+export const reloads = g => g.type === 'pistol' || g.type === 'auto';            // the next shot is there by itself, cock seconds on
+export const slingIcon = g => g?.type === 'sling' ? '🪨' : isArrow(g ?? {}) ? '🏹' : g?.type === 'blow' ? '💨' : '🔫';
 // What it says on a shop shelf or a found card.
 export const slingNote = g => g.type === 'bow' ? `${g.compound ? 'Compound' : 'Recurve'} bow: arrows at ${Math.round(g.muzzle * 3.281)} fps${g.compound ? ', and the cams hold the weight for you at full draw' : '; it wants letting go soon after full draw'}`
   : g.type === 'sling' ? `Slingshot: ${Math.round((g.speed - 1) * 100)}% faster stones, ${g.spread < 0.002 ? 'very steady' : g.spread < 0.005 ? 'steadier' : 'a wobbly'} aim`
-  : `${{ lever: 'Lever-action BB gun', pump: 'Pump BB gun', pistol: 'CO2 BB pistol' }[g.type]}: ${Math.round(g.muzzle * 3.281)} fps, `
-    + { lever: 'work the lever between shots', pump: `pump it up to ${g.pumps} times, more for a flatter shot`, pistol: 'a shot each press, but it sways' }[g.type];
+  : `${g.look === 'revolver' ? 'CO2 BB revolver' : { lever: 'Lever-action BB gun', pump: 'Pump BB gun', pistol: 'CO2 BB pistol', auto: 'CO2 BB submachine gun', crossbow: 'Crossbow', blow: 'Blowgun, five feet of tube' }[g.type]}: ${Math.round(g.muzzle * 3.281)} fps, `
+    + { lever: 'work the lever between shots', pump: `pump it up to ${g.pumps} times, more for a flatter shot`, pistol: g.look === 'revolver' ? 'the hammer to thumb back between shots, and true for a pistol' : 'a shot each press, but it sways',
+      auto: 'hold it and it keeps going, all over the place', crossbow: 'slow to span, then dead steady', blow: 'a deep breath and a quiet puff' }[g.type];
 // How you get each one that you don't start with. Lost discs lie in the rough by the course (LOST in
 // venues.js); the B52 is the prize for the first clean five at the range; the rest are sold at every
 // other workshop (sellsGear). Those marked found lie in the woods on every map (world.js, after the stashes).
@@ -120,7 +141,7 @@ export const DRAW = 0.7;                        // seconds to draw a slingshot
 export function trigger(g, m, { pull, press, loose, ready }, dt, sound) {
   if (m.cockT > 0 && (m.cockT -= dt) <= 0) m.cocked = true;
   let fire = null, drawn = 1;
-  if (g.type === 'sling' || g.type === 'bow' || g.type === 'pump') {
+  if (g.type === 'sling' || g.type === 'bow' || g.type === 'pump' || g.type === 'blow') {
     const pump = g.type === 'pump', T = pump ? g.pump * g.pumps : g.draw ?? DRAW;
     if (press && ready) m.armed = true;
     if (pull && m.armed) {
@@ -131,13 +152,13 @@ export function trigger(g, m, { pull, press, loose, ready }, dt, sound) {
     }
     drawn = pump ? Math.floor(m.draw / g.pump + 1e-6) / g.pumps : m.draw / T;
     if (loose && m.armed) {
-      if (drawn > (pump ? 0 : g.type === 'bow' ? 0.4 : 0.15)) fire = drawn;   // a bow barely drawn is eased back down
+      if (drawn > (pump ? 0 : g.type === 'bow' || g.type === 'blow' ? 0.4 : 0.15)) fire = drawn;   // a bow barely drawn is eased back down
       m.armed = false; m.draw = 0; m.full = 0;
     }
   } else {
-    if (press && ready) {
+    if ((press || (pull && g.type === 'auto')) && ready) {
       if (m.cocked) fire = 1;
-      else if (g.type === 'lever' && !(m.cockT > 0)) { m.cockT = g.cock; sound.lever(); }
+      else if ((g.type === 'lever' || g.type === 'crossbow') && !(m.cockT > 0)) { m.cockT = g.cock; g.type === 'lever' ? sound.lever() : sound.pumpStroke(); }
     }
     drawn = m.cocked ? 1 : m.cockT > 0 ? 1 - m.cockT / (g.cock ?? g.bolt) : 0;
   }
@@ -146,4 +167,4 @@ export function trigger(g, m, { pull, press, loose, ready }, dt, sound) {
 // How far the aim drifts with g in hand (radians), before a beer, a cigarette or the dark: a drawn arm tires.
 export const drift = (g, m, drawn, hold = 1.5) => g.type === 'sling' || g.type === 'bow'
   ? g.spread * (m.armed ? (drawn < 1 ? 1.4 : 0.8) : 1.2) + Math.max(0, m.full - (g.hold ?? hold)) * 0.007 : g.spread;
-export const shotSound = (g, sound) => g.type === 'sling' ? sound.snap() : g.type === 'bow' ? sound.twang() : sound.pop(g.type === 'pistol');
+export const shotSound = (g, sound) => g.type === 'sling' ? sound.snap() : isArrow(g) ? sound.twang() : g.type === 'blow' ? sound.puff(1) : sound.pop(reloads(g));
