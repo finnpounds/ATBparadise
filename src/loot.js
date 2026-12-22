@@ -109,7 +109,7 @@ export function dressDrop(s, d) {
 
 // ---- What a job gives ----
 // By chapter, then by the id of the order or of what somebody asks: [slot, part, how much life it has left]. The first chapter's are sound
-// used things; the second's get better as it goes on.
+// used things; the second's get better as it goes on; the third's are the good stuff, and some of it violet.
 export const PRIZES = {
   1: { stand: ['pedals', 'mks-sylvan-touring', 0.8], lamps: ['tail', 'cateye-tl-ld100', 0.9], signs: ['tyres', 'panaracer-dart', 0.8], bridge: ['bars', 'nitto-b352-albatross', 0.75], lift: ['saddle', 'brooks-b67', 0.8], phone: ['bell', 'crane-suzu-riten', 1],
     squeak: ['chain', 'shimano-hg-chain', 0.95], page: ['grips', 'cork', 0.9], lap: ['tyres', 'specialized-ground-control', 0.7], tin: ['cargo', 'wald-137', 0.7], sitdown: ['kickstand', 'greenfield-sk2', 0.9], call: ['stem', 'nitto-dirt-drop', 0.8], luggage: ['seatbag', 'topeak-aero-wedge', 1],
@@ -118,6 +118,12 @@ export const PRIZES = {
     north: ['cranks', 'white-industries-vbc-46-30', 0.9], metro: ['headset', 'chris-king-gripnut', 0.95], swing: ['pedals', 'mks-lambda', 1], lantern: ['levers', 'paul-canti-lever', 1], maple: ['brakes', 'paul-neo-retro', 1], sides: ['saddle', 'gilles-berthoud-aspin', 0.95], summit: ['cargo', 'nitto-m18', 1],
     picnic: ['cargo', 'wald-139', 0.9], kegrun: ['collar', 'salsa-flip-lock', 1], bread: ['grips', 'brooks-slender', 1], peachale: ['bell', 'crane-karen', 1], oldpost: ['stem', 'salsa-moto', 0.9], pedals: ['pedals', 'mks-gr9', 0.9], tubes: ['skewers', 'paul-qr-skewers', 1], harvest: ['tyres', 'ultradynamico-rose', 0.9],
     noodles: ['bars', 'nitto-b353-bosco', 1], secondopinion: ['brakes', 'paul-motolite', 0.9], lanternride: ['tail', 'busch-muller-toplight', 1], hillleague: ['tyres', 'ultradynamico-mars', 1], digday: ['rims', 'velocity-cliffhanger', 1], kettle: ['cargo', 'pass-and-stow', 0.95], nightcrossing: ['bell', 'spurcycle-bell', 1] },
+  3: { rack: ['cassette', 'white-industries-eno-freewheel-18', 1], middle: ['collar', 'paul-qr-seat-collar', 1], lake: ['headset', 'cane-creek-110', 1], rope: ['bars', 'simworks-fun-3', 1], tunnel: ['light', 'sinewave-beacon-2', 1], tea: ['cargo', 'simworks-obento', 1],
+    mesa: ['rearMech', 'huret-duopar-rd', 0.85], trestle: ['cranks', 'kooka-cranks', 0.9], pump: ['tyres', 'rene-herse-fleecer-ridge', 1], light: ['hubs', 'phil-wood-touring-135', 0.95], bay: ['cargo', 'carradice-camper', 1], ferry: ['pedals', 'simworks-tiny-bubbly', 1],
+    board: ['shifters', 'rivendell-silver2-thumb', 1], gnome: ['stem', 'cinelli-1a-drilled', 0.95], clock: ['cranks', 'rene-herse-cranks', 1],
+    champ: ['stem', 'syncros-cattle-prod', 0.9], balcony: ['saddle', 'selle-anatomica-x1', 1], coldwater: ['bars', 'crust-towel-rack', 1], foxtrade: ['pedals', 'yoshimura-chilao', 1], lowtide: ['tyres', 'rene-herse-babyshoe-pass', 1], firstflush: ['frontMech', 'campagnolo-record-4-hole-fd', 0.9],
+    stunt: ['brakes', 'mafac-cantilever', 0.85], arches: ['rearMech', 'paul-powerglide-rd', 0.85], opener: ['bars', 'jones-loop-h-bar', 1], fogday: ['cargo', 'swift-zeitgeist', 1], pilot: ['skewers', 'ringle-twister', 0.9], limes: ['stem', 'paul-boxcar', 1],
+    rush: ['cranks', 'cook-bros-e-cranks', 0.85], righthalf: ['rims', 'h-plus-son-archetype', 1], ontime: ['headset', 'chris-king-nothreadset', 0.95] },
 };
 // A tool of the trade that comes with one, on top (the others are handed over in thetech.js): the bike shop's thanks for the pedals.
 const TOOL = { 2: { pedals: 'truing' } };
@@ -128,7 +134,7 @@ export const can = (s, what) => {
   const told = story(s), has = id => hasTrade(s, id);
   return { wheels: !told || has('truing'), draw: !told || has('grinder'), frames: told && has('grinder') && has('welder'), bars: told && has('bender') }[what];
 };
-const CHAPTER_OF = { tutorial: 1, wheelhouse: 2 };
+const CHAPTER_OF = { tutorial: 1, wheelhouse: 2, fourwinds: 3 };
 // A job is done: hands over what it gives, and says so ('find', as story.js's events). Also notes the second lift, when blue begins.
 export function prize(s, id, ev) {
   if (!story(s)) return;
