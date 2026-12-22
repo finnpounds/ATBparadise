@@ -254,10 +254,10 @@
   #workshop .opts label:hover { color: #fff; }
   #workshop .opts label:has(:checked) { background: rgba(255, 210, 58, .16); border-color: var(--gold); color: var(--gold); }
   #workshop .opts input { position: absolute; opacity: 0; width: 0; height: 0; }
-  #workshop .rigs { display: none; }                         /* saved builds: on the This bike tab */
-  #workshop[data-tab=bike] .rigs { display: block; }
-  #workshop .rigs select { width: 100%; box-sizing: border-box; }
-  #workshop .rigs div { display: flex; gap: 6px; margin-top: 6px; }
+  #workshop .rigs { display: none; }                         /* its name and Share, over the saved builds; the list itself is tiles */
+  #workshop[data-page=rigs] .rigs { display: block; }
+  #workshop .rigs select { display: none; }
+  #workshop .rigs div { display: flex; gap: 6px; }
   #workshop .rigs input { flex: 1; min-width: 0; }
   /* The headings inside a tab. */
   #workshop .sections { display: flex; align-items: center; gap: 6px; }
@@ -300,6 +300,9 @@
   /* How worn a part is, on its tile (Wear %): green from 70%, amber from 40%, red under. */
   #workshop li.tile em.wear { position: absolute; top: 9px; left: 9px; font: 700 11px/1 "Avenir Next", Arial, sans-serif; font-style: normal; color: #fff;
     padding: 3px 5px; border-radius: 4px; pointer-events: none; }
+  /* A place on the bike: how many more of yours would go on, on the picture's corner; an empty one dashed. */
+  #workshop li.tile em.more { position: absolute; top: 9px; right: 9px; font: 800 12px/1 "Avenir Next", Arial, sans-serif; color: #1b1d1c; background: var(--gold); padding: 4px 6px; border-radius: 999px; pointer-events: none; }
+  #workshop li.tile.empty { border: 2px dashed rgba(255, 255, 255, .22); }
   #workshop em.wear.good { background: #3d8a4f; } #workshop em.wear.fair { background: #c98a16; } #workshop em.wear.poor { background: #c0392b; }
   /* On the bike: orange, with a tick. Not to be had, or won't go on: the picture greyed, the words still readable. Tried on: blue. */
   #workshop li.on { border-color: var(--orange); background: rgba(232, 116, 44, .2); }
@@ -405,7 +408,6 @@
     #workshop .purse span { padding: 2px 7px; }
     #workshop .opts label { padding: 2px 8px; }
     #workshop[data-by=pad] .opts label:not(:has(:checked)), #workshop[data-by=pad] .opts:not(:has(:checked)) { display: none; }
-    #workshop[data-tab=bike] .rigs { display: none; }
     #workshop .subs button { font-size: 10.5px; padding: 2px 8px; }
     #workshop ul { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 7px; }
     #workshop li:not(.tile) { padding: 6px 9px; font-size: 12px; }

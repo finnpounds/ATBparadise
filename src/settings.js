@@ -146,10 +146,10 @@ export function createSettings({ bike, sound, actions, triggers }) {
       <small>Every part unlocked and as new, to try builds out. Off again, the bike keeps only parts you own.</small></label>
     <label><input type="checkbox" data-opt="unlimited"> Unlimited inventory
       <small>The bags hold everything, and beers, smokes, coffee, tune-up kits, lube, the tool roll's spares and worms never run out. Parts and caps are still found and earned. Off again, you have what you had before.</small></label>
-    <label><input type="checkbox" data-opt="hideUnfound"> Hide parts not found yet
-      <small>The parts screen lists only parts you have (and what is on the bike), so each tab is short. Off, every part is there, greyed until found. The Owned only box and L3 on the parts screen do the same.</small></label>
+    <label><input type="checkbox" data-opt="ownedOnly"> Hide parts not found yet
+      <small>The parts screen lists what you have, and how many more are out there. On by default. Off, every part is there, greyed until found. The Owned only box and L3 on the parts screen do the same.</small></label>
     <label><input type="checkbox" data-opt="hideFrames"> Hide frames not found yet
-      <small>The Frame tab lists only frames you have, so the ones still out there stay a surprise. On by default. Off, every frame is there, greyed until found.</small></label>
+      <small>The frames listed are only the ones you have, so the ones still out there stay a surprise. On by default. Off, every frame is there, greyed until found.</small></label>
     <label><input type="checkbox" data-opt="showWear"> Wear % on parts
       <small>Each part's tile in the parts screen shows how worn it is: green, amber under 70%, red under 40%. The Wear % box there does the same.</small></label>
     <button data-do="wear">How parts wear</button>
@@ -214,7 +214,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
     opt('ragdoll').checked = !!state.settings.ragdoll;
     opt('breakdowns').checked = state.settings.breakdowns !== false;
     opt('free').checked = !!state.free;
-    opt('hideUnfound').checked = !!state.settings.hideUnfound;
+    opt('ownedOnly').checked = state.settings.ownedOnly !== false;
     opt('hideFrames').checked = state.settings.hideFrames !== false;
     opt('unlimited').checked = !!state.settings.unlimited;
     opt('showWear').checked = !!state.settings.showWear;
