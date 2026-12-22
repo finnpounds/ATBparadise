@@ -1,5 +1,5 @@
 // The islands (Finn, 2026-12-21: the archipelago; "Four Winds should ultimately just like be an island ... the train is good ...
-// public transport"). Every map is an island of one archipelago, with Four Winds, the home island, in the middle. Going from one
+// public transport"). Every map there is to ride (maps.js OPEN) is an island of one archipelago, with Four Winds, the home island, in the middle. Going from one
 // to another is still a page load (one island in memory at a time); the crossing is a ferry or a train over a causeway, and
 // index.html draws it as the loading screen. On Four Winds every island also has a far station (Finn, 2026-12-21: "rough outer
 // islands with the far train stations that go to the other islands"): the Loop Line halt out on the side it lies, whose trains or
@@ -10,14 +10,13 @@ import { MAPS } from './maps.js';
 // or ferry to this island leaves from, and where it comes back in. at: where the island lies on the world map, as a compass word.
 export const ISLES = {
   fourwinds: { by: 'ferry', at: 'the middle', home: true },
-  fells: { by: 'train', at: 'the north-east', over: 'the causeway', port: 'Murmelsee Helipad', via: 'heli' },
   ridgegap: { by: 'train', at: 'the north', over: 'the long trestle', port: 'Alm Halt', via: 'tunnel' },
   paradise: { by: 'ferry', at: 'the west', port: 'Driftwood Halt' },
   bridges: { by: 'ferry', at: 'the east', port: 'Shiosai Halt' },
   tutorial: { by: 'train', at: 'the south', over: 'the causeway', port: 'Hoodoo Halt' },
   driftless: { by: 'train', at: 'the north-west', port: 'Steamboat Landing', via: 'steamer' },
   fellsisland: { by: 'ferry', at: 'the far west', port: 'Long Wharf', via: 'harbour' },
-  highland: { by: 'ferry', at: 'the far north', port: 'Murmelsee Helipad', via: 'heli' },   // shares the helipad with the Fells
+  highland: { by: 'ferry', at: 'the far north', port: 'Murmelsee Helipad', via: 'heli' },
   redwood: { by: 'ferry', at: 'the west, past Fog Ridge', port: 'Fog Cove Landing', via: 'trawler' },
   volcano: { by: 'ferry', at: 'the far east', port: 'Pine Beach Pier', via: 'launch' },
   strade: { by: 'train', at: 'the south-west', over: 'the causeway', port: 'Hoodoo Halt' },   // shares Hoodoo Halt's causeway train with Starling

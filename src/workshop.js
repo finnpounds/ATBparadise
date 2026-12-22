@@ -2,7 +2,7 @@
 // parts for each slot, and saved rigs. It opens anywhere; picking a part flies the old one off and
 // the new one on. Opened at a workshop it also has a Shop tab: parts for sale, a free bin, supplies,
 // a notice board of delivery jobs, and trade-in.
-import { MAPS } from './maps.js';
+import { MAPS, OPEN } from './maps.js';
 import { caps, glide, inView, legend } from './pad.js';
 import { EIGHTH, STRAINS, pantry, grams, addWeed, TREATS, BEERS, SMOKES, SNACKS } from './snacks.js';
 import { ROSTER } from './riders.js';
@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { buildStand, CLAMP } from './itemMesh.js';
 import { BOOK } from './buildbook.js';
 import { TRICKS, kendamaDone } from './activities.js';
-import { SLOTS, TABS, GROUPS, WHEEL, LACING, lacingOf, slotsIn, PARTS, PRESETS, FIT, fitOf, SPACER_COLOURS, psiFor, why, needs, gearing, resolve, withPart, normalise, title, detail, unpack, coloursOf, CLEAR_26, LIFT_650, COAT, SCHEMES, DECALS, coatOf, BAGS, TWIN, placeOf, bagRoom } from './catalogue.js';
+import { SLOTS, TABS, GROUPS, WHEEL, LACING, lacingOf, slotsIn, PARTS, PRESETS, FIT, fitOf, SPACER_COLOURS, psiFor, why, needs, gearing, resolve, withPart, normalise, title, detail, unpack, coloursOf, mostOn650, COAT, SCHEMES, DECALS, coatOf, BAGS, TWIN, placeOf, bagRoom } from './catalogue.js';
 import * as FB from './framebuild.js';
 import { ROOM, spareBike, store, swap, worth, bikeName, hang, takeDown, WALL, toBin, fromBin, binned, spares, bin, missing, whole, takeOff, putOn, fitsGap, onBike, REAL,
   WHEELSET, WHEELSETS, keepWheels, spareWheels, wheelsOn, wheelsApart, partIn, framePile, buildPlan, buildUp } from './garage.js';
@@ -508,7 +508,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       }).join('')
       + li(`Race plates · ${state.plates.length}/${PLATES.length}`, `Old number plates nailed to trees beside the trails. The whole set pays ${PLATE_SET} caps`
         + (state.plates.length ? ': ' + state.plates.map(i => `#${PLATES[i].n} ${PLATES[i].race}`).join(', ') : ''), state.plates.length === PLATES.length)
-      + ((state.ruler ?? []).length ? li(`A mysterious ruler · ${state.ruler.length}/${Object.keys(MAPS).length} maps`, `A boxwood folding rule, thirteen inches to the foot. It stood at the very middle of ${state.ruler.map(m => MAPS[m]?.name ?? m).join(', ')}. There is only ever one in the bag`, state.ruler.length >= Object.keys(MAPS).length) : '')
+      + ((state.ruler ?? []).length ? li(`A mysterious ruler · ${OPEN.filter(m => state.ruler.includes(m)).length}/${OPEN.length} maps`, `A boxwood folding rule, thirteen inches to the foot. It stood at the very middle of ${state.ruler.map(m => MAPS[m]?.name ?? m).join(', ')}. There is only ever one in the bag`, OPEN.every(m => state.ruler.includes(m))) : '')
       + (SIGHTS.length ? li(`Sights · ${(state.sights ?? []).length}/${SIGHTS.length}`, 'Landmarks to come across: gates, shrines and lanterns, summit crosses and cairns, arches and hoodoos, a lighthouse, a wreck. A cap each, 15 more for them all'
         + ((state.sights ?? []).length ? ': ' + state.sights.join(', ') : ''), (state.sights ?? []).length === SIGHTS.length) : '')
       + li(`Litter picked up · ${(state.litter ?? []).length}/${LITTER.length}`, `Cans, bottles and wrappers just off the trails. A cap for every ${LITTER_EVERY}th, ${LITTER_SET} more for the lot`
@@ -923,7 +923,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       if (f.wheel !== '26' || f.fatTyres) return '';   // a fat bike's frame is built round its own fat wheels
       return head('Wheel size') + `<li class="lace" data-wheel="${now === '26' ? '650b' : '26'}"><b>Wheels</b> ${['26', '650b'].map(w =>
         `<button data-wheel="${w}" class="${now === w ? 'on' : ''}">${w === '26' ? '26"' : '650b'}</button>`).join(' ')}</li>`
-        + none(`A 26" frame takes 650b wheels with tyres up to ${Math.floor(CLEAR_26 - LIFT_650)} mm (a 650b × 42 stands as tall as a 26 × 2.1). Cantilever pads slide up to reach the rims; V-brakes need a framebuilder to move the posts up; disc brakes don't mind.`);
+        + none(`A 26" frame takes 650b wheels with tyres up to ${mostOn650(f)} mm (a 650b × 42 stands as tall as a 26 × 2.1). Cantilever pads slide up to reach the rims; V-brakes need a framebuilder to move the posts up; disc brakes don't mind.`);
     };
     // A slot's tiles. A part that comes in several colours (catalogue.js, COLOURWAYS) has one tile: the colour fitted,
     // or each colour you own, or else its first colour. Over the tiles, a row of the fitted part's colours, picked like

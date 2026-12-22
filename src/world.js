@@ -2558,7 +2558,7 @@ export const LOOP = (() => (PLACES.loop || []).map(h => clearSpot(h, 3, 14, 90))
 // after the halts and clear of them (Finn, 2026-12-20: "maybe even like a helicopter ... a hang glider kind of option").
 export const GLIDERS = (() => (PLACES.gliders || []).map(h => clearSpot(h, 2.5, Infinity, 75, brink)).filter(Boolean))();
 export const HELIPAD = PLACES.helipad ? clearSpot(PLACES.helipad, 4, 20, 90) : null;
-// Far stations that are not Loop Line halts (isles.js FAR_PADS: the Murmelsee Helipad, the Fells' way off Four Winds), found the
+// Far stations that are not Loop Line halts (isles.js FAR_PADS: the Murmelsee Helipad, Highland Isle's way off Four Winds), found the
 // same way. Nothing else reads them as it is placed, so nothing moved.
 export const FAR = (() => (FAR_PADS[MAP_ID] ?? []).map(h => clearSpot(h, 4, 20, 90)).filter(Boolean))();
 export const LOOP_ASKED = (PLACES.loop || []).length, GLIDERS_ASKED = (PLACES.gliders || []).length;
