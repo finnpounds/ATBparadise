@@ -1067,6 +1067,7 @@ export const PARTS = {
     { id: 'ritchey-4-axis', brand: 'Ritchey', name: '4-Axis', kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 80, rise: 6, color: 0x1c1c1e },
     { id: 'salsa-guide', brand: 'Salsa', name: 'Guide', kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 60, rise: 0, color: 0x1c1c1e },
     { id: 'velo-orange-threadless-1', brand: 'Velo Orange', name: 'threadless, 1"', kind: 'threadless', steerer: 1, clamp: 25.4, length: 90, rise: 12, color: 0xd8dbe0 },
+    { id: 'velo-orange-threadless-26', late: true, brand: 'Velo Orange', name: 'threadless, 26.0', kind: 'threadless', steerer: 1.125, clamp: 26, length: 90, rise: 12, color: 0xd8dbe0 },
     { id: 'cinelli-1a-drilled', late: true, drilled: true, brand: 'Cinelli', name: '1A quill, drilled out', year: 1975, kind: 'quill', steerer: 1, clamp: 26, length: 100, rise: -17, saves: 30, color: 0xd8dbe0 },
   ],
 
