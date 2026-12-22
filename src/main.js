@@ -6,6 +6,8 @@ import { createBike, stepBike, RESERVE, cruisePedal } from './physics.js';
 import { stepTyres } from './tyrespring.js';
 import { buildBike, poseBike, disposeBike, buildRagdoll, poseRagdoll, packLoad, fuse } from './bikeMesh.js';
 import { lamp, still, bakeFlat } from './partMesh.js';
+import { buildTown } from './townMesh.js';
+import { buildHarbour } from './harbourMesh.js';
 import { packed, weight, laden, carryHome, dropOff, settle } from './packing.js';
 import { mailAt, nearestMail, offer as mailOffer, post as mailPost, call as callMessenger, MESSENGER, PRICE as MAIL_PRICE } from './mail.js';
 import { tint } from './riderMesh.js';
@@ -281,6 +283,8 @@ function tideNow(dt) {
   if (k < 0.45 && tideWas >= 0.45) toast('The tide is coming in: the sandbars are going under. The bridges and the canoes stay.', 5);
   tideWas = k;
 }
+let townLights = null;                 // a town's windows and street lamps (townMesh.js), set where the buildings are drawn
+let harbour = null;                    // and its harbour (harbourMesh.js)
 function skyNow(dt, going) {
   awardsNow(dt);
   firesNow();
@@ -426,6 +430,8 @@ function skyNow(dt, going) {
     wornLamp.target.position.copy(lampPos).addScaledVector(lookDir, 10);
   }
   for (const o of bikeMesh.userData.headLenses ?? []) o.material.color.setHex(wornOn ? worn.tint : 0xdfe3e8);
+  townLights?.light(night);
+  harbour?.frame(performance.now() / 1000);
   // The rear light glows after dark (and a flashing one flashes: twice a second, mostly on).
   for (const m of bikeMesh.userData.tails ?? []) m.emissiveIntensity = night > 0.3 ? (m.userData.tailLens.blink && (performance.now() % 500) > 330 ? 0.15 : 2.2) * Math.min(1, (night - 0.3) / 0.2) : 0;
   if (night > 0.6 && !darkSaid && state.settings.daynight) {
@@ -549,6 +555,7 @@ function landTint(x, z, y, out) {
   const drift = Math.max(0, Math.min(1, Math.max(look.snow, world.capAt(x, z)) * 1.6 - 0.6 * speckle(x * 0.21, z * 0.19)));
   if (drift > 0) { const [white, k] = SNOW_ON[name]; out.lerp(white, drift * k); }
 }
+const PAVING = 0xb9b2a0;               // a square's stone (world.js PLAZAS)
 function makeTile(tx, tz, cell) {
   const skirt = cell > 1 ? cell : 0, n = TILE / cell + (skirt ? 2 : 0), size = TILE + 2 * skirt;
   const geo = new THREE.PlaneGeometry(size, size, n, n).rotateX(-Math.PI / 2).translate(tx + TILE / 2, 0, tz + TILE / 2);
@@ -577,6 +584,7 @@ function makeTile(tx, tz, cell) {
     for (const ox of [-d, d]) for (const oz of [-d, d]) {
       const on = world.surfaceAt(x + ox, z + oz), name = world.TIDE && on === 'water' ? 'wetsand' : on;   // the tide leaves the sea floor bare
       cellColor.copy(name === 'grass' ? (world.openAt(x + ox, z + oz) ? grass : floor) : palette[name]);
+      if (name === 'road' && world.PLAZAS.length && world.pavedAt(x + ox, z + oz)) cellColor.setHex(PAVING);
       if (bio && name !== 'grass' && bio[name] != null) cellColor.lerp(bioGround.setHex(bio[name]), much);   // a biome's own sand, lava or cinder (Volcano Isle)
       if ((name === 'dirt' || name === 'mud') && look.mud > 0) cellColor.multiplyScalar(1 - 0.25 * look.mud);
       if (drift > 0) { const [white, k] = (name === 'gravel' || name === 'dirt' || name === 'mud' || name === 'rock') && KEPT_ON[keptAt(x + ox, z + oz)] || SNOW_ON[name]; cellColor.lerp(white, drift * k); }
@@ -923,6 +931,16 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
   scene.add(bakeFlat(walls), bakeFlat(tops));
   walls.children.forEach(m => { m.receiveShadow = true; });
   for (const g of [walls, tops]) g.traverse(o => o.layers.enable(MIRROR));   // in a pond's reflection (looks.js)
+  if (world.BUILDINGS.some(b => b.front)) {        // a town with shop fronts and lamps (townMesh.js)
+    townLights = buildTown(world);
+    townLights.mesh.traverse(o => o.layers.enable(MIRROR));
+    scene.add(townLights.mesh);
+  }
+  if (world.QUAYS.length) {                        // a harbour with a quay (harbourMesh.js)
+    harbour = buildHarbour(world);
+    harbour.mesh.traverse(o => o.layers.enable(MIRROR));
+    scene.add(harbour.mesh);
+  }
 }
 
 // Outside each workshop: the shopkeeper, a bike up in the repair stand and one leaning on the wall.
