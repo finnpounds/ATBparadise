@@ -868,6 +868,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   steerer, which itself leans back about 19: Nittos, the Cinelli and the Velo Orange quill are -17 now (level), most 90s mountain bike stems 0, the T-Bone 10, the Dirt Drop 35 (a real one
   is that steep). Sources and guesses are over the stems in catalogue.js. `STEM` (partMesh.js) has each quill's make: forged, tube (Velo Orange) or welded (with its weld bead, Salsa's
   gold cap, the A.T.A.C.'s cable guide); threadless ones pinch square behind the steerer, with a solid or windowed faceplate. Grips moved with them: the stock bike's are 2 cm lower, so it leans you 2 degrees further and has 1.2% less air drag; at most 3.5% either way on any stem.
+- Pedals and SPD shoes (Finn, 2026-12-22: "add a few more pedals. I like the bear trap pedals a lot ... chill mountain bike platform pedals, low profile ... clip pedals like
+  SPDs ... SPD, like shoes and stuff"): 14 pedals, all `late` (three bear traps, five platforms, six to clip into) and six pairs of clipless shoes. Bear traps are rows in `TRAP`, platforms you can see
+  through rows in `THIN` (partMesh.js). A clip pedal has `clip: true`, which `clipless()` reads; new clothes are `late` too, so neither the woods nor the other riders' outfits pick them. All SPD
+  bindings and all clipless shoes were redrawn (`cycling` in riderMesh.js; `close`, `lace` and `sole` on a shoe). Which sizes and years are guesses: the PEDALS note in catalogue.js's header.
 - Tyre clearance (Finn, 2026-12-20: a fat tyre drawn through an Appaloosa's fork crown and down tube, "make some rules that make it
   so that this will always work on all bikes"): the fork is as long as the frame's numbers make it, so `room(frame, wheel)` in geometry.js
   is the widest tyre a frame takes: 6 mm under the crown's underside (`CROWN`, 37 mm down the steering axis from the head tube, which

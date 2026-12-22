@@ -2554,7 +2554,9 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(A.wearing(kit, spd).shoes === 'spd-shoes' && A.wearing(kit, flat).shoes === A.START.shoes && A.wearing(A.START, spd).shoes === A.START.shoes,
     'the rider wears the wrong shoes for the pedals');
   const clip = PARTS.pedals.filter(A.clipless).map(p => p.name);
+  expect(PARTS.pedals.every(p => !p.clip || A.clipless(p)) && ['mks-xc-iii', 'oneup-aluminum'].every(id => !A.clipless(PARTS.pedals.find(p => p.id === id))), 'a clip pedal is not ridden in cleats, or a flat one is');
   const lost = STASHES.filter(s => s.cloth && !s.bling);
+  expect(lost.every(s => !A.CLOTH[s.cloth].late), 'clothes added later (late) lie in the woods: the stashes must hold what they always held');
   expect(lost.length === many(8) && lost.every(s => A.CLOTH[s.cloth] && !Object.values(A.START).includes(s.cloth)) && new Set(lost.map(s => s.cloth)).size === many(8), `${lost.length} pieces of clothing lie in the woods, not ${many(8)} different ones`);
   const coop = WORKSHOPS.findIndex(w => w.kind === 'coop'), shopNo = WORKSHOPS.findIndex(w => w.kind === 'shop');
   let racksOk = true;
