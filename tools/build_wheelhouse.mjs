@@ -793,12 +793,13 @@ const mark = l => {
   }
 };
 // Where a trail meets a stream it goes straight over, square to the water, on a level deck: DECKS keeps each one's line and height.
-// GORGES: the four worth stopping on, each just below a waterfall, longer and higher over the water. [trail, stream, half the span, height, style]
+// GORGES: the four worth stopping on, each just below a waterfall, longer and higher over the water: the game's bridges over gaps (places.crossings, src/crossings.js),
+// two of them broken. [trail, stream, half the span, height, style, name, broken]
 const GORGES = [
-  ['Long Way Home', 'Upper Falls', 13, 6, 'boardwalk'],
-  ['Long Way Home', 'Tarn Falls', 12, 5, 'boardwalk'],
-  ['Golden Hour', 'Moss Falls', 11, 5, 'boardwalk'],
-  ['Golden Hour', 'Maple Falls', 12, 5.5, 'boardwalk'],
+  ['Long Way Home', 'Upper Falls', 13, 6, 'cable', 'Upper Falls Hanging Bridge'],
+  ['Long Way Home', 'Tarn Falls', 12, 5, 'rope', 'Tarn Falls Rope Bridge'],
+  ['Golden Hour', 'Moss Falls', 10.8, 5, 'log', 'Moss Falls Log', true],
+  ['Golden Hour', 'Maple Falls', 12, 5.5, 'trestle', 'Maple Falls Trestle', true],
 ];
 const DECKS = [];
 function cross(l, s) {
@@ -844,7 +845,7 @@ function cross(l, s) {
         y: g ? low + g[3] : Math.min(y, low + 1.5) + 2.1,
         style: g?.[4] ?? (s.k === 'dirt' || s.k === 'rock' ? 'boardwalk' : 'stone'),
         w: s.k === 'dirt' || s.k === 'rock' ? 3 : 5.5,
-        gorge: !!g,
+        gorge: g ?? null,
       });
     i = A + deck.length + 2;
   }
@@ -1454,13 +1455,40 @@ const SIGHTS = [
   return { k, n, x: +line[i][0].toFixed(1), z: +line[i][1].toFixed(1), a: +Math.atan2(q[0] - p[0], q[1] - p[1]).toFixed(3), w: +(2 * (w ?? 1.6) + 1.6).toFixed(1), on: 1, say, ...more };
 });
 const r1 = v => +v.toFixed(1);
+const GAPS = DECKS.filter(d => d.gorge),
+  lips = d => [-1, 1].map(k => d.c.map((c, j) => r1(c + d.u[j] * d.half * k)));
+const CROSSINGS = GORGES.map(g => {
+  const d = GAPS.find(d => d.gorge === g),
+    [a, b] = lips(d);
+  return { name: g[5], style: g[4], a, b, trail: g[0], ...(g[6] && { broken: true }) };
+});
+// A trail stops at one lip of a gap and goes on from the other: the bridge brings its own piece of trail.
+const cutAtGaps = l => {
+  const out = [[]];
+  l.forEach((p, i) => {
+    const d = GAPS.find(d => Math.abs((p[0] - d.c[0]) * d.u[1] - (p[1] - d.c[1]) * d.u[0]) < 1 && Math.abs((p[0] - d.c[0]) * d.u[0] + (p[1] - d.c[1]) * d.u[1]) < d.half);
+    if (!d) return void out.at(-1).push(p);
+    const [a, b] = lips(d),
+      near = Math.hypot(p[0] - a[0], p[1] - a[1]) < Math.hypot(p[0] - b[0], p[1] - b[1]) ? a : b;
+    if (out.at(-1).length) {
+      out.at(-1).push(near);
+      out.push([]);
+    }
+    const next = l[i + 1];
+    if (next && Math.abs((next[0] - d.c[0]) * d.u[0] + (next[1] - d.c[1]) * d.u[1]) >= d.half) out[out.length - 1] = [near];
+  });
+  return out.filter(q => q.length > 3);
+};
 const BR = DECKS.map((d, i) => ({
-  n: `${d.n} Bridge${DECKS.filter((o, k) => k < i && o.n === d.n).length ? ' ' + (DECKS.filter((o, k) => k < i && o.n === d.n).length + 1) : ''}`,
+  gap: d.gorge,
+  n: `${d.n} Bridge${DECKS.filter((o, k) => k < i && o.n === d.n && !o.gorge).length ? ' ' + (DECKS.filter((o, k) => k < i && o.n === d.n && !o.gorge).length + 1) : ''}`,
   a: d.u.map((u, k) => r1(d.c[k] - u * d.half)),
   b: d.u.map((u, k) => r1(d.c[k] + u * d.half)),
   w: d.w,
   style: d.style,
-}));
+}))
+  .filter(b => !b.gap)
+  .map(({ gap, ...b }) => b);
 for (const p of PATHS) {
   if (p.wet) {
     const l = p.line,
@@ -1527,6 +1555,7 @@ const places = {
   post: 'Wheelhouse Post Office',
   bar: 'The Slipped Chain',
   bridges: BR,
+  crossings: CROSSINGS,
   lowLifts: true,
   sheds: [
     ['Junction Hut', 78, -416, false, ['tyres', 'brakes'], true, false],
@@ -1566,7 +1595,7 @@ const out = {
   base: +lo.toFixed(2),
   steeper: 1,
   height: Buffer.from(dm.buffer).toString('base64'),
-  paths: PATHS.map(p => ({ k: p.k, w: p.w, n: p.n, p: f(p.line), ...((p.park || p.k === 'gravel') && { c: 1 }) })),
+  paths: PATHS.flatMap(p => cutAtGaps(p.line).map(l => ({ k: p.k, w: p.w, n: p.n, p: f(l), ...((p.park || p.k === 'gravel') && { c: 1 }) }))),
   water: [...LAKES.map(l => ({ n: l.n, y: +(l.y - lo).toFixed(2), p: f(lakePoly(l)) })), ...SW, { n: 'the Sound', y: +(-lo).toFixed(2), p: f(sea), deep: true }],
   open: open.map(o => ({ ...o, p: f(o.p) })),
   jumps,

@@ -1900,7 +1900,8 @@ function rideAt(x, z, heading, back, speed, upTo = speed) {
     for (let tries = 0; tries < 1500; tries++) {
       const p = trails[Math.floor(dice() * trails.length)], i = 2 * (2 + Math.floor(dice() * (p.pts.length / 2 - 4))), s = straight(p, i, 15);
       if (!s || !quiet(s.x, s.z, 16) || DIGS.some(d => Math.hypot(d.x - s.x, d.z - s.z) < 150 * SNUG) || DEADFALL.some(d => Math.hypot(d.x - s.x, d.z - s.z) < 40)
-        || MUD.some(m => Math.hypot(m.x - s.x, m.z - s.z) < m.r + 15)) continue;
+        || MUD.some(m => Math.hypot(m.x - s.x, m.z - s.z) < m.r + 15)
+        || LIFTS.some(l => [l.from, l.to, l.mid].some(e => e && Math.hypot(e[0] - s.x, e[1] - s.z) < 16))) continue;   // a station's deck would lie over it
       let fx = Math.sin(s.heading), fz = Math.cos(s.heading), heading = s.heading;
       const grade = (height(s.x + fx * 10, s.z + fz * 10) - height(s.x - fx * 10, s.z - fz * 10)) / 20;
       if (grade > 0) { fx = -fx; fz = -fz; heading += Math.PI; }   // ridden downhill
@@ -3400,6 +3401,7 @@ export function layFootbridges() {
     for (const first of [true, false]) {
       const back = [];
       for (let k = 0; k < 6; k++) { const i = first ? 2 * k : p.pts.length - 2 - 2 * k; back.push([p.pts[i], p.pts[i + 1]]); }
+      if ((PLACES.crossings || []).some(c => [c.a, c.b].some(l => Math.hypot(l[0] - back[0][0], l[1] - back[0][1]) < 4))) continue;   // the lip of a gap: layCrossings bridges it
       if (inside(...back[0])) ends.push({ p, back, x: back[0][0], z: back[0][1], done: false });
     }
   }
