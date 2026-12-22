@@ -149,6 +149,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `tools/quiet.mjs` | Counts a map's quiet stretches: 200 m or more of named trail with nothing to see, do or ride (`MAP=fourwinds node tools/quiet.mjs`, about 30 s). |
 | `tools/fillspots.mjs`, `tools/fillwishes.mjs` | What each empty stretch should get (the wishes, with their words) and the search for a spot where it can go, each hump tried on the physics; prints the lists for fills.js (`MAP=fourwinds node tools/fillspots.mjs`, about a minute; `--more west` or `--more south` puts one of the later lists, `MORE`, on top of what fills.js has and prints only that). |
 | `tools/windtrail.mjs` | Routes winding late trails, a bend every 55 m or so at under 10%, between places on the finished map (`MAP=fourwinds node tools/windtrail.mjs 'Lantern Wood'`, about 30 s each) and prints them for `LATE_TRAILS` in world.js. `--look x0 z0 x1 z1` tries pairs of places in a box (two minutes). |
+| `src/dares.js` | Dares: something to do at a landmark (`DARES`, by map: speed traps, jumps, tricks, targets for a disc or a stone, races on to the next landmark), and the tracker that sees them done (`createDares`). No rendering; main.js shows the sign and feeds it the riding, activities.js what is thrown. |
+| `tools/dareride.mjs` | Proves every dare can be done, by riding and throwing on the game's own rules (`MAP=fourwinds node tools/dareride.mjs`, about a minute; a kind after it for just those; check.mjs runs the same); `--sights` says how fast every landmark is passed flat out and how far its jumps throw you, to pick new ones from. |
 | `src/islandfills.js`, `src/islandSights.js` | The same for the story islands: what fills their empty stretches (`ISLAND_FILLS`, spread into `FILLS`), and how their own kinds of sight look (`islandKinds`, a few an island; the help-yourself `stall` takes a row in `STALLS`). |
 | `tools/islandwishes.mjs`, `tools/fillmoved.mjs` | The story islands' wishes, with their words, for fillspots.mjs; and whether a map's fills moved anything that was there (`MAP=redwood node tools/fillmoved.mjs`, about 20 s). |
 | `src/viewpoints.js` | Viewpoints: each top's best way to look (`seen`, `bestSeat`), the trees in the way thinned and a bench facing it. Opened last of all (main.js, check.mjs), no dice. No rendering; activities.js draws the benches and sits you on them. |
@@ -1261,6 +1263,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   repair stands). Quiet: the end of Pieve a Salti, the middle of Lucignano d'Asso. Highland Isle 14% to 4% (700 m to 275 m): 18 sights (passing places, a nessie, whisky casks, a caber...), one run of rollers, a sprint
   (Coast Road, 300 m), three stops (shortbread, two repair stands). Quiet: Tarsuinn Shore, the Heather Loop.
   To do another: wishes, `fillspots.mjs`, its lists into islandfills.js, then fillmoved.mjs and quiet.mjs. Seen headless; not felt by Finn.
+- Dares (Finn, 2026-12-22: "instead of things to look at I want things to do. it's getting close in four winds"): 77 of Four Winds' landmarks ask for something, with what the game already
+  had; no new sights, nothing placed moved (hooks only). Pass it at a speed (17, about 84% of flat out on the stock bike), jump so far near it (11), a trick or a line there (15), ring or hit it with a disc,
+  slingshot, BB gun or bow (9), a disc through it (3) or stopped by it (2), fly down to it (2), a coffee, photo, fish, kendama catch or bird there (5), and 13 races on to another landmark, any line (the action button starts one, and gives it up;
+  six of them join up in the west). Always on and no menu: near one, a purple sign under the objective line says what it wants and how close you came. 3 caps each once, 15 more for a side (north, east, south,
+  west). The nearest five are missions; found landmarks carry a 🚩 on the full map; Book tab. `state.dares` (the map's save) by the landmark's name. A done target still rings when hit; a race can be ridden again for a best.
+  A new dare is a line in `DARES`; `at` is in the sight's own metres as sightMesh.js draws it. A renamed sight needs its dare renamed. check.mjs fails if one can't be done. Seen headless (riding past, a race, a slingshot, a disc thrown); not felt by Finn: speeds, distances, race times.
 - View distance (Finn, 2026-12-17): Near / Normal / Far on the settings screen (`VIEWS` in main.js: 0.75, 1.4, 2 times the
   first view of fog 90-280 m, camera 320 m). Ground tiles within 200 m of the bike have 1 m cells, farther ones 4 m cells with a
   6 m skirt so seams show ground, not sky. Normal draws about as many triangles as the old 1x view did.
@@ -1331,7 +1339,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   visit (`booth` in workshop.js), decals alone `DECAL_PRICE`. The framebuilder's Shop tab has a drawing board (`src/framebuild.js`): kind,
   size, head angle, chainstays, tubing (fat 0.9/1/1.15, so flex and weight follow), joints, brake mounts, dropouts, steerer, bosses, colour;
   each pick puts the drawing (`own-draft`) on the bike on screen; Build it (45 caps, fillets +10, lugs +15) makes `own-<n>-...`, takes it
-  (papers: "had it built new at ..."), and fits it. Built frames are `custom`: kept out of stashes, shelves, bins and prizes, appended to
+  (papers: "had it built new at ..."), and fits it.
+  Bends and lugs (Finn, 2026-12-22: "put like bend in the tubes and stuff, and pick the lug style"): top tube straight, arched, swooped or step-through, down tube arched,
+  seat stays bowed, fork blades raked, swept or straight; lugs pointed, spearpoint, plain, scalloped or windowed (`LUGS` in partMesh.js; the row shows only on a lugged frame). Looks only,
+  3 caps a bend, 3 to 6 for the finer lugs. `shapes` (framebuild.js) turns them into look fields (`hump`, `swoop`, `step`, `arc`, `bow`, `sweptFork`, `straightFork`, `lugs`) any frame in FRAMELOOK can have too.
+  In bikeMesh.js anything on the down tube asks `onDT(t)`, as the top tube's asks `onTop(t)`. The down tube arches away from the front tyre, so `room()` still holds. check.mjs builds them all for housing. Built frames are `custom`: kept out of stashes, shelves, bins and prizes, appended to
   the end of `PARTS.frame` so nothing placed in the world moves; a share link carries the frame's drawing.
 - More parts (Finn, 2026-12-20, from the big ramble): Brooks B17, Swift and C17 colours (Racing Green), Paul two-tones with Pewter, anodised
   extractor and preload caps, Middleburn RS7 and RS8 X-Type, Rivendell Silver, White Industries M30 and MR30 (CNC arms with a groove), modern
