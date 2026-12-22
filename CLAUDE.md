@@ -497,7 +497,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Town west, Big Lake with a little hill in it (four ways down) in the middle, the High Meadow east; each hill has a level junction half way up where lifts fork (three north, two south), eight lifts in all.
   `places.lowLifts` lets lifts be shorter than check.mjs otherwise asks. Two trails over a stream at one spot must share a bridge (`cross()`), and no building may stand within 40 m of a bridge (its level plot tips the deck's ends).
   Of the painted shops on Main Street only the co-op, the café and the bike shop open. The five windmills (Finn: "Windmills would be an amazing addition") turn with the wind at them, as Four Winds' Headlands Mill now
-  does: `mill` in sightMesh.js hands its sails over as `userData.sails`, `turnMills` in activities.js turns them. An `arch` or `torii` sight needs `w` and `on`, or it is drawn as nothing. Not built: broken lifts, bridges and mills to repair, the metro, the story there.
+  does: `mill` in sightMesh.js hands its sails over as `userData.sails`, `turnMills` in activities.js turns them. An `arch` or `torii` sight needs `w` and `on`, or it is drawn as nothing. Four gaps below waterfalls
+  carry crossings.js bridges (`GORGES`, written to `places.crossings`; the generator ends the trails at their lips, and `layFootbridges` leaves those alone): Moss Falls Log and Maple Falls Trestle are broken. Not built: lifts and mills to repair, the metro, the story there.
   After a rebuild: clubspots, paintspots, golfpar, and read its leads in localbook.js. Nothing on the other maps moved (hashed). Seen headless; not ridden by Finn.
 - Hang gliders and the helicopter (Finn, 2026-12-20: "maybe even like a helicopter ... a hang glider kind of option would be really, really
   cool"; `src/flight.js` rules, `src/flying.js` drawing and running). A made-up map can give `places.gliders` (launches) and `places.helipad`;
