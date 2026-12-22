@@ -12,7 +12,7 @@ import { MAPS, MAP_ID } from './maps.js';
 import { HOLES, COURSE_PAR, COURSES, COURSE, useCourse, RANGE, WILD_RANGES, TARGETS, KENDAMA, TABLES, LOST, GOLF_SITES, viewAt, setUpCans } from './venues.js';
 import { BALL_R, METER_SWEEP, heightAt, baseAt, inside, ballAt, ballY, moving, lookFrom, hit as putt, roll, play } from './minigolf.js';
 import { createGolfLooks } from './golfMesh.js';
-import { DISCS, SLINGS, LOST_DISCS, PRIZE_SLING, RIFLES, SHOTGUNS, freshGear, glassOf, isGun, slingIcon, slingNote, rifleNote, shotgunNote, locker, longGuns, inUse, trigger, drift, shotSound } from './gear.js';
+import { DISCS, SLINGS, LOST_DISCS, PRIZE_SLING, RIFLES, SHOTGUNS, freshGear, glassOf, isGun, isArrow, reloads, slingIcon, slingNote, rifleNote, shotgunNote, locker, longGuns, inUse, trigger, drift, shotSound } from './gear.js';
 import { listCount, IDS as BIRD_IDS } from './birds.js';
 import { launch, step, sightIn, holdover, passBy, basket, BASKET, shapeOf } from './throws.js';
 import { COFFEE_LASTS, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, SIPS, DRAGS, open as openSupply, sip as takeSip, drag as takeDrag, burn, shake, drink, smokeKind, restock } from './economy.js';
@@ -25,7 +25,7 @@ import { createFishing } from './angling.js';
 import { CLUB, LONG_SHOTS, ENDS, POP_TIME } from './clubs.js';
 import { createClubGames, buildBow, buildArrow, aimArrow } from './clubgames.js';
 import { createPaintGame } from './paintgame.js';
-import { PAINT, MODES as PAINT_MODES } from './paintball.js';
+import { FIELDS, MODES as PAINT_MODES } from './paintball.js';
 import { ROSTER } from './riders.js';
 import { JOBS, TOOLS } from './trailwork.js';
 import { resolve, bagRoom } from './catalogue.js';
@@ -796,7 +796,8 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     const fire = walks && !touch ? (pad ? 'R2' : 'F or a mouse button') : pad ? '✕ or R2' : touch ? 'Fire' : 'Space or a mouse button';
     const how = { sling: `hold ${fire}${pad && !walks ? ', or pull the right stick down,' : ''} to draw all the way, let go`,
       bow: `hold ${fire} to draw, let go to loose`,
-      lever: `${fire} works the lever, again fires`, pump: `hold ${fire} to pump (it is sighted in at ten pumps; fewer shoot low), let go to fire`, pistol: `${fire} fires` }[type];
+      lever: `${fire} works the lever, again fires`, pump: `hold ${fire} to pump (it is sighted in at ten pumps; fewer shoot low), let go to fire`, pistol: `${fire} fires`,
+      auto: `hold ${fire} to keep firing`, crossbow: `${fire} spans it, again looses`, blow: `hold ${fire} for a deep breath, let go to blow` }[type];
     return `${walks && !touch ? (pad ? 'Left stick walks, right stick aims' : 'W A S D walks, the mouse aims') : pad ? 'Left stick aim' : touch ? 'The stick or a finger on the view aims' : 'A D W S or the mouse aim'} · ${how} · dot on the 10 m target, the matching mark on a farther one${swap ? ` · ${pad ? '△' : touch ? 'Change' : '2'} changes ${type === 'sling' ? 'slingshot' : type === 'bow' ? 'bow' : 'gun'}` : ''} · ${pad ? '◯' : touch ? 'Menu' : 'Esc'} gives up`;
   };
   panel.id = 'offpanel';   // touch.js moves it clear of its top row of buttons
@@ -1627,6 +1628,19 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
   const gunBox = (w, h, d, mat, x, y, z, parent = gunGroup) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); parent.add(m); return m; };
   function buildGun(g) {
     gunGroup.clear(); gunMoving = null;
+    if (g.look === 'revolver') {                   // the back of the frame and hammer, the cylinder, a long barrel past it
+      gunBox(0.016, 0.018, 0.2, gunMats.steel, 0.01, -0.08, -0.82); gunBox(0.036, 0.036, 0.045, gunMats.steel, 0.01, -0.088, -0.69);
+      gunBox(0.022, 0.04, 0.03, gunMats.steel, 0.01, -0.088, -0.65); gunBox(0.008, 0.016, 0.01, gunMats.steel, 0.01, -0.062, -0.635);
+      gunBox(0.026, 0.08, 0.035, gunMats.wood, 0.01, -0.14, -0.635).rotation.x = -0.35; gunBox(0.004, 0.01, 0.006, gunMats.steel, 0.01, -0.066, -0.91);
+      return;
+    }
+    if (g.look === 'blowgun') { gunBox(0.02, 0.02, 1.5, gunMats.black, 0, -0.075, -0.95); gunBox(0.034, 0.034, 0.05, gunMats.wood, 0, -0.075, -0.22); return; }
+    if (g.look === 'crossbow') {                   // the rail and stock, the limbs across the front, a string back from their tips and the bolt
+      gunBox(0.03, 0.035, 0.6, gunMats.black, 0.02, -0.095, -0.5); gunBox(0.034, 0.07, 0.2, gunMats.black, 0.02, -0.12, -0.22);
+      for (const s of [-1, 1]) { gunBox(0.24, 0.022, 0.03, gunMats.steel, 0.02 + s * 0.12, -0.085, -0.76 + 0.03).rotation.y = -s * 0.28; gunBox(0.25, 0.003, 0.003, gunMats.wood, 0.02 + s * 0.12, -0.078, -0.63).rotation.y = s * 0.24; }
+      gunBox(0.006, 0.006, 0.42, gunMats.gold, 0.02, -0.074, -0.72); gunBox(0.022, 0.03, 0.12, gunMats.steel, 0.02, -0.045, -0.4);
+      return;
+    }
     if (g.type === 'pistol') {                     // held out at arm's length, under the targets: the back of the slide and the grip
       gunBox(0.026, 0.03, 0.17, gunMats.black, 0.01, -0.085, -0.72);
       gunBox(0.024, 0.075, 0.035, gunMats.black, 0.01, -0.13, -0.66).rotation.x = -0.25;
@@ -1639,6 +1653,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     barrel.rotation.x = Math.PI / 2; barrel.position.set(X, Y, -0.75); gunGroup.add(barrel);
     gunBox(0.03, 0.045, 0.22, g.id === 'ryder' ? gunMats.gold : gunMats.steel, X, Y - 0.015, -0.42);   // the receiver
     gunBox(0.034, 0.06, 0.22, gunMats.wood, X, Y - 0.05, -0.22).rotation.x = 0.2;                       // the stock, to the shoulder
+    if (g.look === 'tommy') { gunBox(0.022, 0.16, 0.04, gunMats.steel, X, Y - 0.11, -0.52); gunBox(0.03, 0.03, 0.2, gunMats.wood, X, Y - 0.018, -0.72); return; }   // its long straight magazine and the fore-end
     gunBox(0.003, 0.012, 0.003, gunMats.steel, X, Y + 0.013, -1.04);                                    // the front sight
     if (g.type === 'lever') {
       const pivot = new THREE.Group(); pivot.position.set(X, Y - 0.04, -0.48); gunGroup.add(pivot);
@@ -1718,7 +1733,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     if (!R.loose) setCans(true);                   // cans put down on foot stay as they are, knocked over or not
     const first = R.cans[0], eyeY = ground(...R.mat) + EYE, d = first ? Math.hypot(first[0] - R.mat[0], first[2] - R.mat[1]) : 1;
     getOff('shoot', { yaw: look ? look.yaw : Math.atan2(first[0] - R.mat[0], first[2] - R.mat[1]), pitch: look ? look.pitch : Math.atan2(first[1] - eyeY, d), stones: [], left: R.free ? Infinity : R.stones ?? cans.length, cleared: 0, wait: 0, practice, t: Math.random() * 9, draw: 0, full: 0, armed: false, slow: 0, noteT: 0, wasB: true, quick: !!look, step: 0 });
-    inHand();
+    raised();
     stand(...R.mat, mode.yaw);
     me.visible = false;                            // first person
     cross.style.display = 'block';
@@ -1731,13 +1746,13 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
   const inTheDark = () => (PARTS.headlamp.find(p => p.id === state.build.headlamp)?.lumens ?? 0) > 0 ? 1 : 1 + 0.6 * nightNow();
   // Whatever is in hand: its holdover marks (each sights in differently), its model, and a fresh start: a lever gun
   // comes up uncocked, a pistol ready.
-  function inHand() {
+  function raised() {
     const g = sling(), farther = R.dist.filter(D => D !== ZERO);
     ticks.forEach(t => t.remove());
     makeTicks(farther);
     holds = farther.map(D => holdover(g, ZERO, D));
     if (isGun(g)) buildGun({ ...g, id: slingId() });
-    Object.assign(mode, { draw: 0, full: 0, armed: false, cocked: g.type === 'pistol', cockT: 0 });
+    Object.assign(mode, { draw: 0, full: 0, armed: false, cocked: reloads(g), cockT: 0 });
   }
   function endShooting() {
     if (R.free && !R.loose) { scene.remove(freeCans); freeCans.traverse(m => { m.geometry?.dispose(); m.material?.map?.dispose(); m.material?.dispose(); }); freeCans.clear(); }
@@ -1828,7 +1843,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     }
     const live = mode.stones.find(s => !s.done);
     stoneMesh.visible = stoneTrail.visible = !!live;
-    if (g.type === 'bow') {                        // an arrow, which stays where it stuck until the next
+    if (isArrow(g)) {                              // an arrow, which stays where it stuck until the next
       const s = live ?? mode.stones.at(-1);
       stoneMesh.visible = false; arrow.visible = !!s && s.done !== 'can' && s.done !== 'gone';
       if (arrow.visible) aimArrow(arrow, s);
@@ -1859,7 +1874,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     if (aim.b && !(mode.quick && aim.use) && !mode.wasB && !live && !mode.armed && !(mode.cockT > 0) && owned().length > 1 && !mode.friends) {
       const list = owned();
       gear.sling = list[(list.indexOf(slingId()) + 1) % list.length];
-      inHand();
+      raised();
       note(sling().name, '#facc15');
     }
     mode.wasB = aim.b;
@@ -1884,11 +1899,11 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
       const shot = [...e, yaw + r * Math.cos(a), zero(pitch + r * Math.sin(a), g), fire];
       mode.stones.push(Object.assign(launch('stone', ...shot, g), { drawn: fire }));
       if (mode.friends) club.send({ show: { k: 'cans', p: shot } });
-      if (isGun(g)) { mode.cocked = false; if (type === 'pistol') mode.cockT = g.cock; }
+      if (isGun(g)) { mode.cocked = false; if (reloads(g)) mode.cockT = g.cock; }
     }
     wasHeld = pull;
     fill.style.width = `${drawn * 100}%`;
-    const tight = !isGun(g) || type === 'pump' ? drawn : mode.cocked ? 1 : 0;
+    const tight = !isGun(g) || type === 'pump' || type === 'blow' ? drawn : mode.cocked ? 1 : 0;
     drawRing.style.width = drawRing.style.height = `${(1.9 - 0.9 * tight) * 100}%`;
     drawRing.style.borderColor = !isGun(g) && mode.full > (g.hold ?? HOLD) ? '#ef4444' : tight >= 1 ? '#4ade80' : '#facc15';
     if ((mode.noteT -= realDt) <= 0) shotNote.style.display = 'none';
@@ -1962,7 +1977,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     if (type === 'bow') bowView.set(camera, drawn, mode.left > 0 && !live);
     if (gunGroup.visible) {
       gunGroup.position.copy(camera.position); gunGroup.quaternion.copy(camera.quaternion);
-      if (type === 'pistol' && mode.cockT > 0) gunGroup.rotateX(0.12 * mode.cockT / g.cock);   // the kick
+      if (reloads(g) && mode.cockT > 0) gunGroup.rotateX((type === 'auto' ? 0.02 : 0.12) * mode.cockT / g.cock);   // the kick
       if (gunMoving) gunMoving.rotation.x = type === 'lever' ? (mode.cockT > 0 ? Math.sin(Math.PI * (1 - mode.cockT / g.cock)) * 0.9 : 0)
         : mode.armed ? Math.sin(Math.PI * ((mode.draw / g.pump) % 1)) * 0.5 : 0;
     }
@@ -1973,8 +1988,8 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     pouch.position.set(0, py, pz);
     pouch.visible = mode.left > 0 && !live;
     const marks = cans.map((c, i) => `${R.dist[i]} ${c.userData.down ? '●' : '○'}`).join('  ');
-    const state_ = type === 'lever' ? (mode.cocked ? ' · cocked' : mode.cockT > 0 ? '' : ' · uncocked') : type === 'pump' && mode.armed ? ` · ${Math.round(drawn * g.pumps)} pump${Math.round(drawn * g.pumps) === 1 ? "" : "s"}` : '';
-    panel.textContent = `${mode.theirs ? (mode.theirs.left ? `${versus?.name} shooting: ${mode.theirs.hit} down, ${mode.theirs.left} to go` : `Match: you ${mode.hits}, ${versus?.name} ${mode.theirs.hit} · ${mode.left} shots left`) : run ? `Biathlon ${clock(run.t)}` : R.wild ? R.name : R.loose ? `Your cans (${cans.filter(c => c.userData.down).length}/${cans.length} down)` : R.free ? 'Cans by the trail' : 'Practice'} · ${marks} · ${R.loose ? 'shoot what you like' : R.free ? `cleared ${mode.cleared}` : `${type === 'sling' ? 'stones' : type === 'bow' ? 'arrows' : 'BBs'} left ${mode.left}`}\n${g.name}${state_}${document.pointerLockElement ? '' : aim.pad ? '' : fingers() ? ' · drag a finger on the view to aim' : ' · click the view to aim with the mouse'}`;
+    const state_ = type === 'lever' || type === 'crossbow' ? (mode.cocked ? ' · cocked' : mode.cockT > 0 ? '' : ' · uncocked') : type === 'pump' && mode.armed ? ` · ${Math.round(drawn * g.pumps)} pump${Math.round(drawn * g.pumps) === 1 ? "" : "s"}` : '';
+    panel.textContent = `${mode.theirs ? (mode.theirs.left ? `${versus?.name} shooting: ${mode.theirs.hit} down, ${mode.theirs.left} to go` : `Match: you ${mode.hits}, ${versus?.name} ${mode.theirs.hit} · ${mode.left} shots left`) : run ? `Biathlon ${clock(run.t)}` : R.wild ? R.name : R.loose ? `Your cans (${cans.filter(c => c.userData.down).length}/${cans.length} down)` : R.free ? 'Cans by the trail' : 'Practice'} · ${marks} · ${R.loose ? 'shoot what you like' : R.free ? `cleared ${mode.cleared}` : `${type === 'sling' ? 'stones' : type === 'bow' ? 'arrows' : type === 'crossbow' ? 'bolts' : type === 'blow' ? 'darts' : 'BBs'} left ${mode.left}`}\n${g.name}${state_}${document.pointerLockElement ? '' : aim.pad ? '' : fingers() ? ' · drag a finger on the view to aim' : ' · click the view to aim with the mouse'}`;
     if (mode.friends) panel.textContent = `${fg.open ? `${Math.ceil(fg.left)} s left` : 'Cans'} · ${scores()}\n${marks} · ${g.name}, the same for everyone${state_}`;
   }
 
@@ -4561,7 +4576,8 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     } };
     const at = gunClub.at(P);
     if (at) return clubCard(at);
-    if (paint.at(P)) return { name: paint.name, say: 'plays paintball', go: paintCard };
+    const field = paint.at(P);
+    if (field) return { name: field.name, say: 'plays paintball', go: () => paintCard(field) };
     const table = tableHere(P);
     if (table) return { name: `Dominoes at ${table.name}`, say: `sits down with ${table.rival}`, table: true, go() {
       const r = state.dominoes;
@@ -4587,31 +4603,41 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
         if (!sipping) holding = what;
       } },
     over(was, res) {
-      const { M } = was, top = M.order.slice(0, 3).map((p, i) => `${i + 1}. ${p.name} ${p.tags}`).join(' · '), again = PAINT_MODES[was.mode].name;
+      const { M } = was, top = M.order.slice(0, 3).map((p, i) => `${i + 1}. ${p.name} ${p.tags}`).join(' · '), other = was.mode === 'ffa' ? 'team' : 'ffa', prize = M.won && winGun(was.field.c.prize);
       getOn();
       for (const r of was.riders) { mate(state, r.id).met++; levelUp(r, bond(state, r.id, 1)); }   // a match together is time spent together
       if (res.caps) earn(res.caps, M.won ? 'Paintball won' : 'Paintball'); else save();
+      if (prize) toast(`First win at ${was.field.c.name}: the ${prize} is yours. Take it anywhere.`, 6);
       openMenu(M.won ? (M.teams ? 'Your team won!' : 'You won!') : M.drawn ? 'A draw' : M.teams ? `${M.score[1]} to ${M.score[0]}: next time` : `${ordinal(M.place)} of ${M.players.length}`, [
-        { label: 'Again', note: `${top}${was.streak > 2 ? ` · best run ${was.streak}` : ''}${was.hits ? ` · ${was.hits} caps off the spliff` : ''}${res.best ? ' · your best yet' : ''}`, go: () => startPaint(was.mode, was.riders) },
-        { label: was.mode === 'ffa' ? PAINT_MODES.team.name : PAINT_MODES.ffa.name, note: PAINT_SAYS[was.mode === 'ffa' ? 'team' : 'ffa'], go: () => startPaint(was.mode === 'ffa' ? 'team' : 'ffa') },
+        { label: 'Again', note: `${top}${was.streak > 2 ? ` · best run ${was.streak}` : ''}${was.hits ? ` · ${was.hits} caps off the spliff` : ''}${res.best ? ' · your best yet' : ''}`, go: () => startPaint(was.field, was.mode, was.riders) },
+        { label: PAINT_MODES[other], note: paintSays(other, was.field.c), go: () => startPaint(was.field, other) },
+        ...elsewhere(was.field),
         { label: 'Done', note: '', go() {} }]);
     } });
   const ordinal = n => ['', '1st', '2nd', '3rd'][n] ?? `${n}th`;
-  const PAINT_SAYS = { ffa: `Everyone for themselves, first to ${PAINT_MODES.ffa.to}`, team: `Three on three, first to ${PAINT_MODES.team.to}` };
-  const paintSpot = () => [PAINT.sign.x, PAINT.sign.z, Math.atan2(PAINT.x - PAINT.sign.x, PAINT.z - PAINT.sign.z)];
-  // Who turns up: three of the riders you know best (or haven't met: a bit of luck in it), and two of the crowd.
-  function paintRiders() {
-    const by = r => mate(state, r.id).n / 10 + Math.random(), named = ROSTER.filter(r => !r.crowd).sort((a, b) => by(b) - by(a)).slice(0, 3), crowd = ROSTER.filter(r => r.crowd).sort((a, b) => by(b) - by(a)).slice(0, 2);
-    return [named[0], crowd[0], named[1], crowd[1], named[2]];
+  const paintSays = (mode, c) => mode === 'ffa' ? `Everyone for themselves, ${c.n} of you, first to ${c.to.ffa}` : `${['Three on three', 'Four on four', 'Five on five'][c.n / 2 - 3]}, first to ${c.to.team}`;
+  const paintSpot = (F = paint.field()) => [F.sign.x, F.sign.z, Math.atan2(F.x - F.sign.x, F.z - F.sign.z)];
+  // The gun a bigger course gives for the first win there, if you haven't it yet: its name.
+  function winGun(id) { if (!id || gear.slings.includes(id)) return null; gear.slings.push(id); return SLINGS[id].name; }
+  // Who turns up, n of them: riders you know best (or haven't met: a bit of luck in it) and the crowd, turn about.
+  function paintRiders(n) {
+    const by = r => mate(state, r.id).n / 10 + Math.random(), named = ROSTER.filter(r => !r.crowd).sort((a, b) => by(b) - by(a)), crowd = ROSTER.filter(r => r.crowd).sort((a, b) => by(b) - by(a));
+    return Array.from({ length: n }, (_, i) => (i % 2 ? crowd : named)[i >> 1]);
   }
-  function startPaint(kind, riders = paintRiders()) {
-    if (!afoot) { const [x, z] = paintSpot(); if (!near([x, z], 5)) park(x, z); }
+  function startPaint(F, kind, riders = paintRiders(F.c.n - 1)) {
+    const [x, z] = paintSpot(F);
+    if (!afoot) { if (!near([x, z], 5)) park(x, z); }
+    else if (!near([x, z], 12, me.position)) { parkPose(null); parkAt(x, z); parkBike(); }   // off to another course: the bike comes along
     getOff('paint', {});
-    paint.start(kind, riders, riders.map(riderLook));   // in the clothes they ride in
+    paint.start(F, kind, riders, riders.map(riderLook));   // in the clothes they ride in
     if (inTheDark() > 1.2) toast('Dark out: a headlamp helps you see who is painting you (Parts › Cockpit › Headlamp).', 5);
   }
-  function paintCard() {
-    openMenu(paint.name, ['ffa', 'team'].map(k => ({ label: PAINT_MODES[k].name, note: `${PAINT_SAYS[k]} · every sling, gun and bow you own, in paint${paint.note(k)}`, go: () => startPaint(k) })));
+  // The other courses on this map, from any of their signs: straight there, bike and all.
+  const elsewhere = F => FIELDS.filter(o => o !== F).map(o => ({ label: `Play ${o.c.name}`, note: `${o.c.n} players: ${o.c.say}`, go: () => paintCard(o, F) }));
+  function paintCard(F, from = null) {
+    const gun = SLINGS[F.c.prize], more = gun && !gear.slings.includes(F.c.prize) ? ` · win here once and the ${gun.name} is yours` : '';
+    openMenu(F.name, [...['ffa', 'team'].map(k => ({ label: PAINT_MODES[k], note: `${paintSays(k, F.c)}${k === 'ffa' ? ' · every sling, gun and bow you own, in paint' : more}${paint.note(k, F)}`, go: () => startPaint(F, k) })),
+      ...(from ? [] : elsewhere(F))], from ? { back: 'Back', up: () => paintCard(from) } : {});
   }
   function startClub(kind, round) {
     const at = kind === 'skeet' ? CLUB.skeet.stations[3] : kind === 'long' ? CLUB.long.mat : CLUB.near.mat, a = (kind === 'skeet' ? CLUB.skeet : kind === 'long' ? CLUB.long : CLUB.near).facing;
