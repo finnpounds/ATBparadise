@@ -13,6 +13,7 @@ import { PARTS, BAGS, placeOf, bagRoom, title } from './catalogue.js';
 import { kitOf } from './breakdowns.js';
 import { camp, kitRoom, SHELTERS, CHAIRS } from './camp.js';
 import { unlimited } from './unlimited.js';
+import { CLOTH } from './apparel.js';
 import { DISCS, SLINGS, RIFLES, SHOTGUNS } from './gear.js';
 
 // Places, in the order things are packed when they have no place of their own, and what to call each.
@@ -28,6 +29,9 @@ const SIZE = { frame: [2, 2.4, true], tyres: [1, 0.7], rims: [1, 0.5, true], spo
   brakeHousing: [0.25, 0.1], stem: [0.25, 0.3], headset: [0.25, 0.1], ringBolts: [0.1, 0.02], crankCaps: [0.1, 0.02], brakes: [0.5, 0.35], rotors: [0.25, 0.15],
   levers: [0.25, 0.2], saddle: [0.5, 0.4], pedals: [0.5, 0.35], cargo: [1, 1, true], kickstand: [0.5, 0.4], light: [0.25, 0.2], drivetrain: [1.5, 2.5] };
 export const sizeOf = slot => SIZE[slot] ?? [0.5, 0.4];
+// Clothes found by the trail ride along the same way (`{ slot: 'cloth', id }`): a coat takes a bag's half, a tee or a pair of socks next to nothing.
+const CLOTH_SIZE = { over: [0.5, 0.6], bottoms: [0.25, 0.4], shoes: [0.5, 0.7], cleats: [0.5, 0.7], head: [0.25, 0.1] };
+const clothSize = id => CLOTH_SIZE[CLOTH[id]?.slot] ?? [0.25, 0.2];
 
 // The racks and bags on a build (p from resolve()), by place: { slot, part, room, open }.
 export function bagsOn(p) {
@@ -73,6 +77,7 @@ export function things(state) {
   if (tools.length) add({ key: 'trailtools', name: tools.map(([, n]) => n).join(', '), kind: 'small',
     size: state.tools.mcleod ? 1 : 0.5, kg: (state.tools.saw ? 0.3 : 0) + (state.tools.axe ? 0.9 : 0) + (state.tools.hammer ? 0.7 : 0) + (state.tools.wrench ? 0.6 : 0) + (state.tools.mcleod ? 2.3 : 0), big: !!state.tools.mcleod });
   (state.load ?? []).forEach((f, i) => {
+    if (f.slot === 'cloth') { const [size, kg] = clothSize(f.id); return add({ key: `find:${i}:cloth:${f.id}`, name: CLOTH[f.id]?.name ?? 'Clothes', kind: 'cloth', size, kg, part: f }); }
     const [size, kg, big] = sizeOf(f.slot), part = PARTS[f.slot]?.find(q => q.id === f.id);
     add({ key: `find:${i}:${f.slot}:${f.id}`, name: part ? title(part) : f.slot === 'drivetrain' ? 'A boxed groupset' : 'A part', kind: 'part', size, kg, big: !!big, part: f });
   });
@@ -165,14 +170,19 @@ export function dropOff(state) {
   state.load = [];
   return n;
 }
-// A part fitted to the bike is off the pile; a part no longer owned (sold, binned, stored on a garage bike) too.
+// A part fitted to the bike is off the pile, and so is a shirt put on; a part no longer owned (sold, binned, stored on a garage bike) too.
 export function settle(state) {
   const before = (state.load ?? []).length;
-  state.load = (state.load ?? []).filter(f => f.slot === 'drivetrain' || (state.build[f.slot] !== f.id && f.id in (state.owned[f.slot] ?? {})));
+  state.load = (state.load ?? []).filter(f => f.slot === 'cloth' ? state.closet?.includes(f.id) && !Object.values(state.kit ?? {}).includes(f.id) : f.slot === 'drivetrain' || (state.build[f.slot] !== f.id && f.id in (state.owned[f.slot] ?? {})));
   return before !== state.load.length;
+}
+// What is riding along, in words: "3 found parts", "a found part and 2 pieces of clothing". "" with nothing.
+export function loadWords(state) {
+  const all = state.load ?? [], c = all.filter(f => f.slot === 'cloth').length, n = all.length - c;
+  return [n && (n > 1 ? `${n} found parts` : 'a found part'), c && (c > 1 ? `${c} pieces of clothing` : 'a piece of clothing')].filter(Boolean).join(' and ');
 }
 // For the HUD and the Cargo tab: "4.2 kg on the bike · 3 found parts".
 export function summary(state, p) {
-  const w = weight(state, p), n = (state.load ?? []).length;
-  return [w.kg >= 0.05 ? `${w.kg.toFixed(1)} kg on the bike` : null, n ? `${n} found part${n > 1 ? 's' : ''} riding along` : null].filter(Boolean).join(' · ');
+  const w = weight(state, p), n = loadWords(state);
+  return [w.kg >= 0.05 ? `${w.kg.toFixed(1)} kg on the bike` : null, n ? `${n} riding along` : null].filter(Boolean).join(' · ');
 }
