@@ -869,6 +869,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   steerer, which itself leans back about 19: Nittos, the Cinelli and the Velo Orange quill are -17 now (level), most 90s mountain bike stems 0, the T-Bone 10, the Dirt Drop 35 (a real one
   is that steep). Sources and guesses are over the stems in catalogue.js. `STEM` (partMesh.js) has each quill's make: forged, tube (Velo Orange) or welded (with its weld bead, Salsa's
   gold cap, the A.T.A.C.'s cable guide); threadless ones pinch square behind the steerer, with a solid or windowed faceplate. Grips moved with them: the stock bike's are 2 cm lower, so it leans you 2 degrees further and has 1.2% less air drag; at most 3.5% either way on any stem.
+- Pedals and SPD shoes (Finn, 2026-12-22: "add a few more pedals. I like the bear trap pedals a lot ... chill mountain bike platform pedals, low profile ... clip pedals like
+  SPDs ... SPD, like shoes and stuff"): 14 pedals, all `late` (three bear traps, five platforms, six to clip into) and six pairs of clipless shoes. Bear traps are rows in `TRAP`, platforms you can see
+  through rows in `THIN` (partMesh.js). A clip pedal has `clip: true`, which `clipless()` reads; new clothes are `late` too, so neither the woods nor the other riders' outfits pick them. All SPD
+  bindings and all clipless shoes were redrawn (`cycling` in riderMesh.js; `close`, `lace` and `sole` on a shoe). Which sizes and years are guesses: the PEDALS note in catalogue.js's header.
 - Tyre clearance (Finn, 2026-12-20: a fat tyre drawn through an Appaloosa's fork crown and down tube, "make some rules that make it
   so that this will always work on all bikes"): the fork is as long as the frame's numbers make it, so `room(frame, wheel)` in geometry.js
   is the widest tyre a frame takes: 6 mm under the crown's underside (`CROWN`, 37 mm down the steering axis from the head tube, which
@@ -900,10 +904,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   under the grid gives the highlighted or hovered tile's whole name and notes. The d-pad moves round the grid, L1/R1 change
   tab, L2/R2 jump between a tab's subcategories (shown as a strip under the tabs; landing on the fitted part), left/right
   move along a row of choices (lacing) for Cross to pick, Triangle tunes up, Square plays the build, R3 looks closer (below; the next
-  rig is Triangle there). Free build is a checkbox on the settings screen (and in the panel). With a controller
-  connected a button bar at the foot of the list says what each button does for the highlighted row (2026-12-17).
+  rig is Triangle there). Free build is a checkbox on the settings screen (and in the panel). The legend
+  along the bottom says what each button does for the highlighted row (Inventory screens, below).
   The list glides to keep the highlight centred; held d-pad repeats quicken; the right stick scrolls the list smoothly and leaves the highlight where it is, and the next d-pad move starts from what shows (Finn, 2026-12-20: "one stick should just be to like clean scroll on the menus, and the other one should be to like move between items"; `glide` and `inView` in pad.js, also on the settings screen, the start card and the bag; the full map keeps the right stick for the missions, since its left stick is the cursor);
-  the bar shows the row's place (12 / 149); L3 or the Owned only box hides parts not found yet.
+  the card shows the row's place (12 / 149); L3 or the Owned only box hides parts not found yet.
   Naming a rig still needs the keyboard; the This bike tab has a Save this build as a rig row that names it after the bike (`rigName` in workshop.js).
   The map: a cursor on the left stick, L1/R1 jump between places, Cross travels or sets a waypoint.
   The full map zooms (Finn, 2026-12-19), 1x to 8x: mouse wheel about the pointer, + and - about the bike, drag to pan, R2/L2 about
@@ -2304,6 +2308,14 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Ambient sound: leaves, pines, lapping, brook, surf, rain (there was none), rain on water, crickets, katydids and peepers are loops made in
   soundkit.js, mixed by where the camera is and going on in every mode (off the bike the world used to fall silent). About 0.05 ms a frame for
   the animals. Seen headless; not heard, felt or run on a real GPU by anyone yet.
+- Inventory screens (Finn, 2026-12-22: "it looks a little ... out of place ... more kind of polished and video game-like with like really good
+  control usability. Definitely have like a legend for Buttons"). The parts screen is one strip of tabs across the top, the list down the left, the bike's name over
+  the bike, its numbers on the right and a legend across the whole foot; the bag on foot has the same look and legend. Dark glass, gold (`--gold`) for where you are,
+  orange (`--orange`) for what is on the bike and the way out. The legend (`legend`, `caps` in pad.js; `showBar` in workshop.js) always keeps its order: what Cross does here
+  first and bigger, then tabs, headings and the rest, Ride it last; what can't be done now is dimmed, not gone. It is worded for whatever was used last, controller, keys or
+  fingers (`using`), and its entries can be clicked or tapped. Write its buttons with PlayStation names. Keys work the whole screen (`key` in workshop.js, sent from main.js):
+  arrows or W A S D, Enter, Q E tabs, Z C headings, T, L, P, O, U, Esc. Resting on a part shows what it would do to the numbers, in green and red (`preview`). Cross
+  tries a complete bike on before it can buy one. Tiles, headings and rows keep their old class names (`li.tile`, `li.head`, `item()`). Seen headless with a fake pad, keys, mouse and touch; not felt by Finn.
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
   report numbers, and say what you could not feel or hear.
 

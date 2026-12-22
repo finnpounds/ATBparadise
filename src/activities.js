@@ -18,7 +18,7 @@ import { launch, step, sightIn, holdover, passBy, basket, BASKET, shapeOf } from
 import { COFFEE_LASTS, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, SIPS, DRAGS, open as openSupply, sip as takeSip, drag as takeDrag, burn, shake, drink, smokeKind, restock } from './economy.js';
 import { profile, mate, level, levelName, LEVELS, FRIEND, GOOD, BEST, bond, stock as carrying, word as said, bare, keen, yours, offer as offerTo, ask as askFor, trades, trade as doTrade, having, handRound, talk, MATCH_SHOTS, hitChance } from './sesh.js';
 import { roomOf } from './unlimited.js';
-import { glide } from './pad.js';
+import { glide, legend } from './pad.js';
 import * as KD from './kendama.js';
 import { PARTS } from './catalogue.js';
 import { createFishing } from './angling.js';
@@ -1102,7 +1102,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     firstStrap.visible = false;
     ride.lit = mode?.kind === 'foot' && holding === 'smoke' && state.cig > 0;   // a cigarette going as you walk rides on in the hand
     if (mode?.kind === 'foot') {                 // back on: the bike as it was left; the cans put down packed up; the mouse let go
-      if (bike.onStand) sound.kickstand?.(true); rolls = vault = null; setFov(58); bagEl.style.display = 'none'; afoot = false; parkPose(null);
+      if (bike.onStand) sound.kickstand?.(true); rolls = vault = null; setFov(58); bagShow(false); afoot = false; parkPose(null);
       if (ownFire) { ownFire = null; toast('You put the fire out before riding off.', 2.5); }
       packCans();
       if (document.pointerLockElement) document.exitPointerLock?.();
@@ -3913,7 +3913,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
   function footFrame(dt, aim) {
     const bagKey = aim.style || aim.bag;
     if (mode.bag) { footUI(false); bagFrame(dt, aim, bagKey); return; }
-    bagEl.style.display = 'none';
+    bagShow(false);
     if (standPending) { standUp(); stand(...standPending.slice(0, 3)); footCam = standPending[3] ?? standPending[2]; snap = true; footPitch = 0; standPending = null; }
     const { mateBy, offered, at: hangout } = seshTick(dt, aim);
     mode.hangout = !!hangout || versus?.kind === 'hang';
@@ -4282,11 +4282,13 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
 
   // The bag: a grid of tiles, four across. Things you have none of are greyed, with what it would take.
   const bagEl = document.createElement('div');
-  Object.assign(bagEl.style, { position: 'fixed', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', padding: '16px 18px', borderRadius: '14px',
-    background: 'rgba(30,30,32,.93)', color: '#fff', font: '600 15px system-ui, sans-serif', display: 'none', width: 'min(560px, 90vw)', maxHeight: '88vh', overflowY: 'auto', border: '2px solid #facc15', zIndex: 60 });
-  document.body.append(bagEl);
+  const bagBar = document.createElement('footer');   // its legend, along the foot of the screen as the parts screen's is (index.html)
+  bagEl.id = 'bag'; bagBar.id = 'baglegend'; bagBar.className = 'legend';
+  document.body.append(bagEl, bagBar);
+  const bagShow = on => { bagEl.style.display = bagBar.style.display = on ? 'flex' : 'none'; };
   // A tile can be tapped or clicked: once picks it (its note shows), again uses it. A drag still scrolls a full bag.
-  let bagTap = null, bagPress = null;
+  let bagTap = null, bagPress = null, bagDo = null;   // bagDo: a button of the legend's, clicked or tapped: 'use', 'carry' or 'close'
+  bagBar.addEventListener('click', e => { if (mode?.bag) bagDo = e.target.closest?.('[data-do]')?.dataset.do ?? null; });
   bagEl.addEventListener('pointerdown', e => { const tile = e.target.closest?.('[data-i]'); bagPress = tile ? { id: e.pointerId, x: e.clientX, y: e.clientY, i: +tile.dataset.i } : null; });
   bagEl.addEventListener('pointerup', e => { if (bagPress && e.pointerId === bagPress.id && Math.hypot(e.clientX - bagPress.x, e.clientY - bagPress.y) < 10 && mode?.bag) bagTap = bagPress.i; bagPress = null; });
   // The camera from the bag: first person from where you stand (the walker hidden), and back on foot where you finish.
@@ -4375,7 +4377,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
   function openBag() {
     mode.bag = true; mode.items = bagItems(); mode.wait = 0.2;
     mode.sel = Math.min(mode.sel, mode.items.length - 1);
-    bagEl.style.display = 'block';
+    bagShow(true);
   }
   function bagFrame(dt, aim, bagKey) {
     const items = mode.items, n = items.length, COLS = 4;
@@ -4384,27 +4386,27 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
     if (y && y !== mode.wasY) { const to = mode.sel - y * COLS; if (to >= 0 && to < n) mode.sel = to; else if (y < 0) mode.sel = n - 1; }
     mode.wasX = x; mode.wasY = y;
     const tap = bagTap; bagTap = null;
-    const again = tap != null && tap === mode.sel && mode.wait <= 0;   // the picked tile tapped again: use it
-    if (tap === -1) { mode.bag = false; bagEl.style.display = 'none'; wasA = aim.a; wasB = aim.b; wasBag = bagKey; return; }   // Close, top right: on a phone the bag lies over the Bag button
+    const said = bagDo; bagDo = null;
+    const again = (said === 'use' || (tap != null && tap === mode.sel)) && mode.wait <= 0;   // the picked tile tapped again: use it
+    if (said === 'close') { mode.bag = false; bagShow(false); wasA = aim.a; wasB = aim.b; wasBag = bagKey; return; }
     if (tap != null && tap < n) mode.sel = tap;
     const tapping = fingers() && !aim.pad;
-    const it = items[mode.sel], go = aim.pad ? '✕' : 'Space', back = aim.pad ? '◯ or □' : tapping ? 'Close' : 'Esc or Tab';
-    const html = `<div style="font-size:20px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center">The bag${aim.pad ? '' : '<span data-i="-1" style="cursor:pointer;font-size:14px;padding:5px 12px;border-radius:9px;background:rgba(255,255,255,.12)">Close ✕</span>'}</div>`
-      + `<div style="display:grid;grid-template-columns:repeat(${COLS},1fr);gap:8px">` + items.map((o, i) => `<div data-i="${i}" ${i === mode.sel ? 'data-sel ' : ''}style="cursor:pointer;padding:8px 4px;border-radius:10px;text-align:center;`
-        + `background:${i === mode.sel ? 'rgba(250,204,21,.22)' : 'rgba(255,255,255,.06)'};border:2px solid ${i === mode.sel ? '#facc15' : 'transparent'};opacity:${o.go || o.have ? 1 : 0.45}">`
-        + `<div style="font-size:30px;line-height:1.2">${o.icon}</div><div style="font-size:13px;margin-top:2px">${o.name}</div>${o.on ? '<div style="font-size:11px;color:#facc15">in hand</div>' : ''}</div>`).join('') + '</div>'
-      + `<div style="margin-top:10px;min-height:2.6em"><b>${it.name}</b><div style="font:500 13px system-ui;opacity:.8">${it.note}</div></div>`
-      + `<div style="margin-top:6px;opacity:.8">${aim.pad ? 'D-pad or stick moves' : tapping ? 'Tap a tile' : 'W A S D or the arrows move'} · <b style="color:#facc15">${tapping ? 'Tap it again' : go}</b> ${it.go ? 'uses it' : '—'}${it.hand ? ` · <b style="color:#facc15">${aim.pad ? '△' : tapping ? 'Use' : 'F'}</b> ${it.on ? 'puts it away' : 'carries it'}` : ''} · <b>${back}</b> closes</div>`;
+    const it = items[mode.sel], k = (pad, key) => tapping ? '' : aim.pad ? pad : key;
+    const html = `<h2>The bag</h2><div class="grid">` + items.map((o, i) => `<div data-i="${i}" ${i === mode.sel ? 'data-sel ' : ''}class="${o.go || o.have ? '' : 'none'} ${o.on ? 'on' : ''}"><i>${o.icon}</i>${o.name}</div>`).join('')
+      + `</div><div class="about"><b>${it.name}</b><small>${it.note}</small></div>`;
+    const bar = legend([it.go && { k: k('✕', 'Space'), what: 'Use it', act: 'use', main: true }, it.hand && { k: k('△', 'F'), what: it.on ? 'Put it away' : 'Carry it', act: 'carry', main: true },
+      !tapping && { k: k('D-pad', 'Arrows'), what: 'Move' }, aim.pad && { k: 'R stick', what: 'Scroll' }, { k: k('◯', 'Esc'), what: 'Close', act: 'close', go: true }]);
+    if (bar !== mode.bagBar) bagBar.innerHTML = mode.bagBar = bar;
     if (html !== mode.bagHtml) bagEl.innerHTML = mode.bagHtml = html;   // written only when it changes
     if (mode.shown !== mode.sel) { mode.shown = mode.sel; bagEl.querySelector('[data-sel]')?.scrollIntoView({ block: 'nearest' }); }   // a full bag scrolls:
-    glide(bagEl, aim.ry, dt);                    // to the highlight when it moves, and with the right stick any time
+    glide(bagEl.querySelector('.grid'), aim.ry, dt);                    // to the highlight when it moves, and with the right stick any time
     if ((mode.wait -= dt) > 0) { wasA = aim.a; wasB = aim.b; wasBag = bagKey; return; }
-    if (aim.b && !wasB && it.hand) {             // carry it, or put it away
+    if (((aim.b && !wasB) || said === 'carry') && it.hand) {             // carry it, or put it away
       if (it.on) delete gear.hand; else it.hand();
       toast(gear.hand ? `${handName()} in hand. ${aim.pad ? 'R2' : 'F or a click'} uses it.` : 'Put away.', 2.5);
       mode.items = bagItems(); save();
-    } else if (bagKey && !wasBag) { mode.bag = false; bagEl.style.display = 'none'; }
-    else if (((aim.a && !wasA) || again) && it.go) { mode.bag = false; bagEl.style.display = 'none'; it.hand?.(); it.go(); }
+    } else if (bagKey && !wasBag) { mode.bag = false; bagShow(false); }
+    else if (((aim.a && !wasA) || again) && it.go) { mode.bag = false; bagShow(false); it.hand?.(); it.go(); }
     wasA = aim.a; wasB = aim.b; wasBag = bagKey;
   }
 
@@ -5052,7 +5054,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
       }
       if (mode.kind === 'camp') { if (!mode.sleep) packUp(); return true; }   // asleep, you sleep on
       if (mode.kind === 'menu') { menuUp(); return true; }
-      if (mode.kind === 'foot' && mode.bag) { mode.bag = false; bagEl.style.display = 'none'; return true; }
+      if (mode.kind === 'foot' && mode.bag) { mode.bag = false; bagShow(false); return true; }
       if (mode.kind === 'foot') {                // by the bike: on it. Away from it, Skate 3 style, it comes to you (a setting)
         if (mode.mount) return true;
         if (toBike() < 2.2) { mountUp(); return true; }

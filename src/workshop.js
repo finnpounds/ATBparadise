@@ -3,7 +3,7 @@
 // the new one on. Opened at a workshop it also has a Shop tab: parts for sale, a free bin, supplies,
 // a notice board of delivery jobs, and trade-in.
 import { MAPS } from './maps.js';
-import { glide, inView } from './pad.js';
+import { caps, glide, inView, legend } from './pad.js';
 import { EIGHTH, STRAINS, pantry, grams, addWeed, TREATS, BEERS, SMOKES, SNACKS } from './snacks.js';
 import { ROSTER } from './riders.js';
 import { profile, mate, level, LEVELS } from './sesh.js';
@@ -100,7 +100,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (undos.length > 40) undos.shift();
     undoButton();
   }
-  const undoButton = () => { el.undo.disabled = !undos.length; el.undo.textContent = undos.length ? `↶ Undo (${undos.length})` : '↶ Undo'; };
+  const undoButton = () => { const b = el.bar.querySelector('[data-do="undo"]'); b?.classList.toggle('off', !undos.length); };
   const step = (what, fn) => { remember(what); const r = fn(); if (r === false || (typeof r === 'string' && r)) { undos.pop(); undoButton(); } return r; };
   const setBuild = next => { if (!same(next, getBuild())) remember('build'); putBuild(next); };
   function undo() {
@@ -237,28 +237,36 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   const ui = document.getElementById('workshop');
   ui.innerHTML = `
     <header><h1></h1><p></p></header>
+    <div class="tabs"><span></span><nav></nav><span></span></div>
     <aside>
-      <div class="status"><span></span><label><input type="checkbox" data-mine> Owned only</label><label title="How worn each part is, on its tile"><input type="checkbox" data-wearpct> Wear %</label><label><input type="checkbox" data-free> Free build</label><button data-do="undo" title="Undo the last change (Ctrl+Z; touchpad on the controller)">↶ Undo</button></div>
+      <div class="status"><b></b><span class="purse"></span><span class="opts"><label title="Only the parts you have"><input type="checkbox" data-mine>Owned only</label><label title="How worn each part is, on its tile"><input type="checkbox" data-wearpct>Wear %</label><label title="Every part, as new, to try"><input type="checkbox" data-free>Free build</label></span></div>
       <div class="rigs">
         <select aria-label="My rigs"></select>
         <div><input placeholder="Name this rig" maxlength="30"><button data-do="save">Save</button><button data-do="delete">Delete</button><button data-do="share" title="A link and a picture card of this build, for friends">Share</button></div>
       </div>
-      <nav></nav>
-      <div class="subs"></div>
+      <div class="sections"><span></span><div class="subs"></div><span></span></div>
       <ul></ul>
       <div class="card"></div>
-      <div class="padbar"></div>
     </aside>
     <div class="chip"><span></span><strong></strong></div>
     <dl></dl>
-    <div class="lookbar"><button data-do="look">← Parts</button><span class="mouse">Drag to look round · wheel to zoom · click a part to go to it · right-drag to move</span><span class="finger">Drag to look round · pinch to zoom · tap a part to go to it · two fingers to move</span><span class="keys"></span></div>
-    <button class="closer" data-do="look" title="Put the list away and look round the bike up close">🔍 Look closer</button>
-    <button class="play" data-do="play">▶ Play build</button>
-    <button class="ride" data-do="ride">Ride it</button>`;
+    <footer class="legend"></footer>`;
   const $ = q => ui.querySelector(q);
-  $('.lookbar .keys').innerHTML = [['R stick', 'Look round'], ['L stick', 'Move'], ['R2 L2', 'Zoom'], ['L1 R1', 'Next part'], ['△', 'Next rig'], ['□', 'Play build'], ['R3 ◯', 'Back']].map(([k, what]) => `<span><kbd>${k}</kbd>${what}</span>`).join('');
-  const el = { card: $('.card'), bar: $('.padbar'), subs: $('.subs'), title: $('h1'), sub: $('header p'), rigs: $('select'), name: $('.rigs input'), slots: $('nav'), parts: $('ul'),
-    chip: $('.chip'), stats: $('dl'), status: $('.status span'), free: $('[data-free]'), mine: $('[data-mine]'), wearPct: $('[data-wearpct]'), undo: $('[data-do="undo"]') };
+  const el = { card: $('.card'), bar: $('.legend'), subs: $('.subs'), title: $('h1'), sub: $('header p'), rigs: $('select'), name: $('.rigs input'), slots: $('nav'), parts: $('ul'),
+    chip: $('.chip'), stats: $('dl'), where: $('.status b'), purse: $('.purse'), free: $('[data-free]'), mine: $('[data-mine]'), wearPct: $('[data-wearpct]') };
+
+  // What you are working the screen with: 'pad', 'keys' (and the mouse) or 'touch', whichever was used last. The legend, and the
+  // buttons shown beside the tabs and the headings, are for that one.
+  let by = '';
+  function using(what) {
+    if (by === what) return;
+    by = what;
+    ui.dataset.by = by;
+    const ends = (box, a, b) => { const [l, r] = $(box).querySelectorAll(':scope > span'); l.innerHTML = caps(a); r.innerHTML = caps(b); };
+    ends('.tabs', ...(by === 'pad' ? ['L1', 'R1'] : by === 'keys' ? ['Q', 'E'] : ['', '']));
+    ends('.sections', ...(by === 'pad' ? ['L2', 'R2'] : by === 'keys' ? ['Z', 'C'] : ['', '']));
+    showBar();
+  }
 
   let compare = -1;                       // the garage bike being compared with this one on the test loop, or -1
   const partAt = (of, id) => PARTS[of].find(q => q.id === id);
@@ -395,23 +403,53 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     }
   }
 
-  // The ride numbers under the bike, measured on the build as it stands.
+  // The ride numbers, measured on a build: a bar each, and against the bike as it is where this is another build (a part tried
+  // on, or the one under the highlight): green where that is better, red where worse.
   function showStats(build) {
+    const is = getBuild(), next = !standing() && !same(build, is);
+    el.stats.classList.toggle('next', next);
     if (standing()) {
       const on = onBike(state).length, left = S.toFit(state);
-      el.stats.innerHTML = `<div><dt>In the stand</dt><dd>${on} part${on === 1 ? '' : 's'} on, ${left.length} place${left.length === 1 ? '' : 's'} to fill</dd></div>`
-        + (left.length ? `<div><dt>Still to fit</dt><dd>${left.length > 4 ? `${list(left.slice(0, 3))} and ${left.length - 3} more`.replace(' and ', ', ') : list(left)}</dd></div>` : '');
+      el.stats.innerHTML = `<div class="ttl">In the stand</div><div><dt>Parts on</dt><dd>${on}</dd></div><div><dt>Places to fill</dt><dd>${left.length}</dd></div>`
+        + (left.length ? `<div class="words"><dt>Still to fit</dt><dd>${left.length > 4 ? `${list(left.slice(0, 3))} and ${left.length - 3} more`.replace(' and ', ', ') : list(left)}</dd></div>` : '');
       return;
     }
-    const s = rideStats(build, conditions()), gear = gearing(resolve(build));
-    el.stats.innerHTML = [
-      ['Road', `${s.road.toFixed(0)} km/h`], ['Dirt', `${s.dirt.toFixed(0)} km/h`], ['Mud', `${s.mud.toFixed(0)} km/h`],
-      ...(WIDE_SHOPS ? [['Loose sand', `${s.sand.toFixed(0)} km/h`], ['Deep snow', `${s.deep.toFixed(0)} km/h`]] : []),   // where they matter: Fat Tire Island
-      ['Dirt grip', `${s.grip.toFixed(2)} g`], ['Steepest climb', `${s.climb.toFixed(0)}%`],
-      ['Stop from 30', `${s.stop.toFixed(1)} m`], ['Gears', `${gear.rings.length * gear.cogs.length}`], ['Shift', `${s.shift.toFixed(2)} s`], ['Comfort', `${s.comfort}/10`], ['Carries', `${s.carry}`],
-      ['Steering', `${s.steering > 1.08 ? 'quick' : s.steering < 0.92 ? 'calm' : 'neutral'} · ${s.trail.toFixed(0)} mm trail`],
-      ...(f => [['Frame', f.frame], ['At speed', f.speed], ['Climbing', f.climb]])(feelOf(resolve(build), tuneFor(build, conditions()))),
-    ].map(([k, val]) => `<div><dt>${k}</dt><dd>${val}</dd></div>`).join('');
+    const now = numbers(build), was = next ? numbers(is) : now;
+    el.stats.innerHTML = `<div class="ttl">${peek ? 'Trying it on' : next ? 'With this part' : 'Ride numbers'}</div>` + now.map(([k, n, unit, full, dp = 0], i) => {
+      const by = +n.toFixed(dp) - +was[i][1].toFixed(dp), less = full < 0;   // full: what fills the bar; under 0, less is better (and fills it)
+      const bar = v => `${Math.round(100 * Math.max(0.03, Math.min(1, less ? 1.15 - v / -full : v / full)))}%`;
+      return `<div class="${!by ? '' : (by > 0) !== less ? 'up' : 'down'}"><dt>${k}</dt><dd>${by ? `<em>${by > 0 ? '+' : '−'}${Math.abs(by).toFixed(dp)}</em>` : ''}${n.toFixed(dp)}${unit}</dd>${full ? `<i style="--v:${bar(n)};--was:${bar(was[i][1])}"></i>` : ''}</div>`;
+    }).join('') + words(build).map(([k, v]) => `<div class="words"><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+  }
+  const measured = new Map();             // a build's numbers, kept: it is ridden to get them
+  function numbers(build) {
+    const how = conditions(), key = JSON.stringify([build, how]);
+    if (measured.has(key)) return measured.get(key);
+    const s = rideStats(build, how), gear = gearing(resolve(build));
+    const out = [['Road', s.road, ' km/h', 55], ['Dirt', s.dirt, ' km/h', 50], ['Mud', s.mud, ' km/h', 35],
+      ...(WIDE_SHOPS ? [['Loose sand', s.sand, ' km/h', 40], ['Deep snow', s.deep, ' km/h', 35]] : []),   // where they matter: Fat Tire Island
+      ['Dirt grip', s.grip, ' g', 1.1, 2], ['Steepest climb', s.climb, '%', 90], ['Stop from 30', s.stop, ' m', -9, 1], ['Comfort', s.comfort, '/10', 10],
+      ['Shift', s.shift, ' s', -0.7, 2], ['Gears', gear.rings.length * gear.cogs.length, '', 0], ['Carries', s.carry, '', 0]];
+    if (measured.size > 300) measured.clear();
+    measured.set(key, out);
+    out.steering = `${s.steering > 1.08 ? 'Quick' : s.steering < 0.92 ? 'Calm' : 'Neutral'} · ${s.trail.toFixed(0)} mm trail`;
+    return out;
+  }
+  const words = build => (f => [['Steering', numbers(build).steering], ['Frame', f.frame], ['At speed', f.speed], ['Climbing', f.climb]])(feelOf(resolve(build), tuneFor(build, conditions())));
+  // What the part under the highlight would do to the numbers, once you have stopped on it a moment: one that is on the shelf,
+  // or yours (or, looking at what is out there, not found yet) and would go on.
+  let pausing = 0;
+  function preview() {
+    clearTimeout(pausing);
+    if (peek || !open) return;
+    pausing = setTimeout(() => {
+      if (peek || !open || play || look || standing()) return;
+      const li = rows()[focus], d = li?.dataset ?? {};
+      const offer = d.buy ? forSale().find(q => q.key === d.buy) : 'bin' in d ? freeBin(shop, state) : null;
+      const [of, id] = offer ? [offer.slot, offer.id] : d.part && !d.why ? [d.in, d.part] : [];
+      const next = of === 'drivetrain' ? normalise({ ...getBuild(), ...unpack(id) }, () => true) : REAL.includes(of) && getBuild()[of] !== id ? withPart(getBuild(), of, id, (s, q) => owns(s, q) || (s === of && q === id)) : getBuild();
+      if (el.stats.classList.contains('next') || !same(next, getBuild())) showStats(next);
+    }, 160);
   }
 
   // The book: kinds of bike built, best scores off the bike, and the ride journal.
@@ -529,20 +567,20 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   }
 
   function refresh() {
-    const build = getBuild(), p = resolve(build), s = rideStats(build, conditions()), gear = gearing(p);
+    const build = getBuild(), p = resolve(build), gear = gearing(p);
     const on = peek ? resolve(tryOn()) : p;   // the heading names the bike on screen, tried-on part and all
     el.title.textContent = [on.frame.year, title(on.frame)].filter(Boolean).join(' ');
     el.sub.textContent = `${on.frame.size} frame · ${on.tyres.size} · ${on.drivetrain.speeds}`;
-    el.status.textContent = `${where} · ${state.kits} kit${state.kits === 1 ? '' : 's'} · ${state.caps} caps`;
+    el.where.textContent = where;
+    el.purse.innerHTML = `<span title="Tune-up kits">🔧 ${state.kits} kit${state.kits === 1 ? '' : 's'}</span><span class="caps">${state.caps} caps</span>`;
     el.free.checked = state.free;
     el.wearPct.checked = !!state.settings?.showWear;
-    ui.querySelector('.ride').textContent = standing() ? 'Leave it' : 'Ride it';
-    undoButton();
     if (slot === 'shop' && shop < 0) slot = 'mine';
     if (slot === 'garage' && !garage) slot = 'mine';
     el.slots.innerHTML = [['mine', 'My parts'], ['bike', 'This bike'], ...(shop >= 0 ? [['shop', 'Shop']] : []), ...(garage ? [['garage', 'Garage']] : []), ...Object.entries(TABS), ['fit', 'Fit'], ['kit', 'Kit'], ['carried', 'Carried'], ['book', 'Book']].map(([id, label]) =>
       `<button data-slot="${id}" class="${id === slot ? 'on' : ''}">${label}</button>`).join('');
-    el.slots.querySelector(".on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    ui.dataset.tab = slot;
+    showTab();
     // One row of the list. Parts not found yet are greyed out, and so are parts that can't go on this
     // bike (wrong wheel size, hub fitting or bar) or would need another part you haven't found; the
     // row says why. Owned parts show their condition and can be tuned up with a kit. In "My parts"
@@ -568,7 +606,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     const partOf = (of, id) => PARTS[of].find(q => q.id === id);
     // A row at the counter; one with a part (of, id) is a tile with its picture.
     const item = (attrs, button, can, name, note, of, id, cond) =>
-      `<li ${attrs} class="${of ? 'tile' : ''} ${can ? '' : 'locked'}">${of ? pic(of, id) : ''}${badge(cond)}${button ? `<button ${can ? '' : 'disabled'}>${button}</button>` : ''}<b>${name}</b><small>${note}</small></li>`;
+      `<li ${attrs} class="${of ? 'tile' : ''} ${can ? '' : 'locked'}">${of ? pic(of, id) : ''}${badge(cond)}${button ? `<button ${/ · \d+$/.test(button) ? 'class="price" ' : ''}${can ? '' : 'disabled'}>${button}</button>` : ''}<b>${name}</b><small>${note}</small></li>`;
     const head = text => `<li class="head">${text}</li>`, none = text => `<li class="none"><small>${text}</small></li>`;
     // Parts that go on but don't work well together, shown on the tabs they concern.
     const warnings = () => gear.notes.length && !standing() ? head('Fits, but') + gear.notes.map(none).join('') : '';
@@ -1083,6 +1121,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   // A row with several choices on it (the lacing for each wheel) has its own highlight, moved with
   // left and right: sub is its place among the row's choice buttons, starting on the one in use.
   let sub = -1, rigAt = -1, mineOnly = false;   // mineOnly: hide parts not found
+  const untried = row => (q => q && peek?.key !== q)(row?.dataset.complete ?? row?.dataset.spool);   // a complete bike or a recabling is tried on before Cross can buy it
   const choices = row => [...(row?.querySelectorAll('button:not([data-tune])') || [])];
   function showFocus(scroll) {
     const list = rows();
@@ -1099,18 +1138,33 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     }
     showSubs(list);
     showBar(list[focus], many);
-    showCard(ui.classList.contains('pad') ? list[focus] : null);
+    showCard(by === 'touch' ? null : list[focus]);
+    preview();
+  }
+  // The tab you are on in the middle of the strip, so the ones either side show.
+  function showTab() {
+    const on = el.slots.querySelector('.on');
+    if (on) el.slots.scrollTo({ left: on.offsetLeft - el.slots.offsetLeft - (el.slots.clientWidth - on.offsetWidth) / 2, behavior: 'smooth' });
   }
   // The card under the grid: the whole name and notes of the tile highlighted or under the pointer,
   // which a tile has only room to start.
   function showCard(li) {
     const tile = li?.classList.contains('tile');
     el.card.hidden = !tile;
-    if (tile) el.card.innerHTML = `<b>${li.querySelector('b').innerHTML}</b><small>${li.querySelector('small').innerHTML}</small>`
+    const all = tile && by !== 'touch' ? rows() : [], at = all.indexOf(li);
+    if (tile) el.card.innerHTML = (at >= 0 ? `<em>${at + 1} / ${all.length}</em>` : '') + `<b>${li.querySelector('b').innerHTML}</b><small>${li.querySelector('small').innerHTML}</small>`
       + (li.dataset.papers ? `<div class="papers">${li.dataset.papers}</div>` : '');
   }
-  el.parts.addEventListener('mouseover', e => { const li = e.target.closest('li.tile'); if (li) showCard(li); });
-  el.parts.addEventListener('mouseleave', () => showCard(ui.classList.contains('pad') ? rows()[focus] : null));
+  // The mouse moves the highlight too (only when it has moved: the list also scrolls under a mouse lying still).
+  el.parts.addEventListener('mousemove', e => {
+    if (!e.movementX && !e.movementY) return;
+    const li = e.target.closest('li'), at = li && !li.classList.contains('focus') ? rows().indexOf(li) : -1;
+    if (at < 0) return;
+    using('keys');
+    focus = at; sub = -1;
+    showFocus(false);
+  });
+  el.slots.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { el.slots.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 
   // Up and down in the grid: to the tile in the row above or below nearest across. Rows that span the
   // list (headings' notes, lacing, sliders) are stepped through one at a time.
@@ -1146,7 +1200,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     const secs = sections(list), now = sectionAt(secs, focus);
     el.subs.hidden = secs.length < 2;
     el.subs.innerHTML = secs.length < 2 ? '' : secs.map((s, j) => `<button data-sec="${s.at}" class="${j === now ? 'on' : ''}">${s.name}</button>`).join('');
-    el.subs.querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const on = el.subs.querySelector('.on');
+    if (on) el.subs.scrollLeft = on.offsetLeft - el.subs.offsetLeft - (el.subs.clientWidth - on.offsetWidth) / 2;
   }
   function jumpSection(step) {
     const list = rows(), secs = sections(list);
@@ -1160,30 +1215,39 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     return true;
   }
 
-  // The controller's button bar: what each button does for the row under the highlight, so nothing
-  // has to be remembered. Shown only while a controller is connected.
-  function showBar(row, many) {
-    const key = (k, what, off) => `<span class="${off ? 'off' : ''}"><kbd>${k}</kbd>${what}</span>`;
+  // The legend along the foot of the screen (Finn, 2026-12-22: "definitely have like a legend for buttons and controls"): first what
+  // the buttons do to the row under the highlight, then what they always do, in the same places on every tab. Each can be clicked
+  // or tapped as well. Written for a controller, the keys or a finger, whichever is in use.
+  const KEY = { '✕': 'Enter', '△': 'T', '□': 'P', '◯': 'Esc', 'L1 R1': 'Q E', 'L2 R2': 'Z C', L3: 'O', R3: 'L', Touchpad: 'U' };
+  function showBar(row = rows()[focus], many = choices(row)) {
+    const pad = by === 'pad', touch = by === 'touch', k = q => touch ? '' : pad ? q : KEY[q] ?? q;
+    if (play) return void (el.bar.innerHTML = legend(['|', { k: k('◯'), what: 'Stop', act: 'stop' }]));
+    if (look) {
+      const how = pad ? [['R stick', 'Look round'], ['L stick', 'Move'], ['L2 R2', 'Zoom'], ['L1 R1', 'Next part']]
+        : touch ? [['Drag', 'Look round'], ['Pinch', 'Zoom'], ['Tap', 'Go to a part'], ['Two-fingers', 'Move']] : [['Drag', 'Look round'], ['Wheel', 'Zoom'], ['Click', 'Go to a part'], ['Right-drag', 'Move'], ['Q E', 'Next part']];
+      return void (el.bar.innerHTML = legend([...how.map(([q, what]) => ({ k: q, what })), '|', { k: k('△'), what: 'Next rig', act: 'rig' }, { k: k('□'), what: 'Play build', act: 'play' }, { k: k(pad ? 'R3' : '◯'), what: 'Back to the list', act: 'look', go: true }]));
+    }
     const d = row?.dataset ?? {}, slider = row?.querySelector('input[type=range]'), tune = row?.querySelector('[data-tune]');
     const button = row?.querySelector('button:not([data-tune])');
     let cross = '';
     if (slider) cross = '';
-    else if (many.length > 1 && sub >= 0) cross = many[sub].textContent.trim();
+    else if (untried(row)) cross = 'Try it on';
+    else if (many.length > 1 && sub >= 0) cross = many[sub].textContent.trim() || many[sub].title.replace(/^./, c => c.toUpperCase());
     else if (d.buy || 'bin' in d) cross = peek?.key === (d.buy ?? d.bin) ? (button?.textContent.trim() ?? 'Buy') : 'Try it on';
-    else if (d.complete) cross = peek?.key === d.complete ? '' : 'Try it on';
-    else if (d.spool) cross = peek?.key === d.spool ? button.textContent.trim() : 'Try it on';
     else if (button) cross = button.textContent.trim();
-    else if (d.part) cross = row.classList.contains('on') ? '' : row.classList.contains('locked') ? 'Why not?' : 'Fit it';
+    else if (d.part) cross = row.classList.contains('on') ? '' : !row.classList.contains('locked') ? 'Fit it' : d.why ? 'Why not?' : 'Not found yet';
     else if (d.lace) cross = 'Next lacing';
-    const secs = sections();
-    const list = rows();
-    el.bar.innerHTML = [
-      list.length > 1 && `<span class="count">${focus + 1} / ${list.length}</span>`,
-      cross && key('✕', cross, row?.classList.contains('locked') && !d.part),
-      tune ? key('△', tune.disabled ? 'Tune up: no kits' : `Tune up (${state.kits} kit${state.kits === 1 ? '' : 's'})`, tune.disabled) : '',
-      slider ? key('← →', 'Adjust') : many.length > 1 ? key('← →', 'Choose') : '',
-      key('R stick', 'Scroll'), key('L1 R1', 'Tab'), key('L2 R2', secs.length > 1 ? 'Subcategory' : 'Tab'), key('L3', mineOnly ? 'Show all parts' : 'Owned only'), key('R3', 'Look closer'), key('□', 'Play build'), key('Touchpad', 'Undo', !undos.length), key('◯', 'Close'),
-    ].filter(Boolean).join('');
+    else if (d.carry) cross = row.classList.contains('on') ? '' : 'Use this one';
+    el.bar.innerHTML = legend([
+      !touch && cross && { k: k('✕'), what: cross, act: 'act', main: true, off: row?.classList.contains('locked') && !d.why && cross !== 'Try it on' },
+      !touch && tune && { k: k('△'), what: tune.disabled ? 'Tune up: no kits' : 'Tune up', act: 'tune', main: true, off: tune.disabled },
+      !touch && (slider || many.length > 1) && { k: '← →', what: slider ? 'Adjust' : 'Choose', main: true },
+      '|',
+      !touch && { k: k('L1 R1'), what: 'Tabs', wide: true }, !touch && !el.subs.hidden && { k: k('L2 R2'), what: 'Headings', wide: true },
+      pad && { k: 'R stick', what: 'Scroll and turn', wide: true },
+      { k: k('L3'), what: 'Owned only', act: 'mine', lit: mineOnly }, { k: k('R3'), what: 'Look closer', act: 'look' }, { k: k('□'), what: 'Play build', act: 'play' },
+      { k: k('Touchpad'), what: 'Undo', act: 'undo', off: !undos.length }, { k: k('◯'), what: standing() ? 'Leave it' : 'Ride it', act: 'ride', go: true },
+    ]);
   }
   // The tabs, in order, for L1 and R1.
   function nextTab(step) {
@@ -1194,7 +1258,6 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     rebuild();
     refresh();
     el.parts.scrollTop = 0;
-    el.slots.querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   // The controller, once a frame: d-pad or left stick moves round the grid of tiles (left and right
   // also move a slider, or along a row of choices), L1 and R1 change tab, L2 and R2 jump between a
@@ -1202,15 +1265,34 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   // closer (steerLook; the next rig is Triangle there), the right stick turns the bike (sideways) or scrolls the list (up and down),
   // Circle closes. Free build is on the settings screen. The button bar spells it out.
   function steer(pad, dt) {
-    ui.classList.toggle('pad', !!pad);
-    if (!pad) return;
+    if (!by) using(pad ? 'pad' : document.body.classList.contains('touching') ? 'touch' : 'keys');
+    if (!pad) { if (by === 'pad') using('keys'); return; }
     const n = pad.nav;
+    if (Object.values(n).some(Boolean) || Math.abs(pad.lookX) + Math.abs(pad.lookY) > 0.3) using('pad');
     if (play) { if (n.cross || n.circle) stopPlay(); return; }
     if (look) return steerLook(pad, n, dt);
-    if (n.circle) return api.close();
-    if (n.undo) undo();
     view.yaw -= pad.lookX * 2.4 * dt;
     glide(el.parts, pad.lookY, dt);       // the right stick, up or down, scrolls the list; the highlight stays where it is
+    press(n);
+  }
+  // The keys do all the buttons do (Finn, 2026-12-22: "really good control usability"): the arrows or W A S D move, Enter or Space
+  // picks, Q E change tab, Z C jump between headings, T tunes up, P plays the build, L looks closer, O is Owned only. main.js
+  // sends each press; true if it was one of these. U undoes and Esc closes there, as they do on every screen.
+  const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Enter: 'cross', NumpadEnter: 'cross', Space: 'cross',
+    KeyQ: 'l1', KeyE: 'r1', KeyZ: 'l2', KeyC: 'r2', KeyT: 'triangle', KeyP: 'square', KeyL: 'r3', KeyO: 'l3' };
+  function key(e) {
+    const what = KEYS[e.code];
+    if (!what || e.metaKey || e.ctrlKey || e.altKey) return false;
+    using('keys');
+    if (e.repeat && !['up', 'down', 'left', 'right'].includes(what)) return true;
+    if (play) { if (what === 'cross') stopPlay(); return true; }
+    if (look) steerLook({ lookX: 0, lookY: 0, steer: 0, lean: 0 }, { [what]: true }, 0); else press({ [what]: true });
+    return true;
+  }
+  // One press, from the controller or the keys.
+  function press(n) {
+    if (n.circle) return api.close();
+    if (n.undo) undo();
     if (n.l3) { mineOnly = el.mine.checked = state.settings.hideUnfound = !mineOnly; save(); focus = 0; refresh(); el.parts.scrollTop = 0; say('Showing', mineOnly ? 'Only parts you own' : 'Every part, found or not'); }
     const list = rows(), row = list[focus], slider = row?.querySelector('input[type=range]');
     const many = choices(row);
@@ -1224,7 +1306,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       sub = Math.max(0, Math.min(many.length - 1, sub + (n.right ? 1 : -1)));
       showFocus(false);
     } else if (n.left || n.right) move(Math.max(0, Math.min(list.length - 1, inView(el.parts, list, focus) + (n.right ? 1 : -1))));   // along the grid
-    if (n.cross && row && !slider) (many.length > 1 && sub >= 0 ? many[sub] : row).click();
+    if (n.cross && row && !slider) (many.length > 1 && sub >= 0 && !untried(row) ? many[sub] : row).click();
     // L2 and R2 jump between a tab's subcategories (or change tab where it has none).
     if ((n.l2 || n.r2) && !jumpSection(n.r2 ? 1 : -1)) nextTab(n.r2 ? 1 : -1);
     if (n.r3) return setLook(true);
@@ -1251,6 +1333,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     stop = -1;
     ui.classList.toggle('look', on);
     if (!on) wholeBike();
+    if (by) showBar();
   }
   function wholeBike() { view.off.set(0, 0, 0); view.zoom = wide; view.tip = Math.max(0, Math.min(0.6, view.tip)); }
   // How far out the camera is at zoom 1: farther on narrow screens, and for the rider.
@@ -1439,6 +1522,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     change('frame', build => build);        // finish any swap that is mid-flight
     play = { t: 0, shown: 0 };
     ui.classList.add('playing');
+    showBar();
   }
   function stopPlay() {
     for (const name in bike.userData.slots) {
@@ -1448,10 +1532,16 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     hideBare();
     play = null;
     ui.classList.remove('playing');
+    showBar();
   }
 
   ui.addEventListener('click', e => {
     if (play) return stopPlay();
+    if (e.target.closest('button')) document.activeElement?.blur?.();   // Enter and Space are the highlight's, not the last button clicked
+    // On the legend: the highlighted row's own two, as ✕ and △ do them, and the rest by name.
+    const said = e.target.closest('.legend [data-do]')?.dataset.do, does = { act: 'cross', tune: 'triangle', mine: 'l3' }[said];
+    if (does) return press({ [does]: true });
+    if (said === 'rig') return nextRig();
     if (e.target.closest('[data-saverig]:not(.locked)')) {
       const name = rigName(getBuild());
       localStorage.setItem(RIGS_KEY, JSON.stringify({ ...savedRigs(), [name]: getBuild() }));
@@ -1861,7 +1951,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (t.dataset.do === 'play') startPlay();
     if (t.dataset.do === 'look') return setLook(!look);
     if (t.dataset.do === 'undo') return undo();
-    if (t.dataset.slot) { const was = slot; slot = t.dataset.slot; if (peek || (was === 'kit') !== (slot === 'kit')) { peek = null; rebuild(); } refresh(); }
+    if (t.dataset.slot) { const was = slot; slot = t.dataset.slot; focus = 0; sub = -1; el.parts.scrollTop = 0; if (peek || (was === 'kit') !== (slot === 'kit')) { peek = null; rebuild(); } refresh(); }
     if (t.dataset.part && of === 'paint' && !state.free && getBuild().paint !== t.dataset.part) {   // the paint booth
       if (!payBooth(PAINT_PRICE)) return;
     }
@@ -1918,6 +2008,9 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (!payBooth(DECAL_PRICE)) { e.target.value = job.text; return; }
     recoat({ ...job, text }, `Decals: ${text || 'the maker\'s name'}`);
   });
+  // A slider, box or list let go of gives the keys back to the highlight.
+  ui.addEventListener('change', e => { if (e.target.matches('select, [type=range], [type=checkbox]')) e.target.blur(); });
+  ui.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') using('touch'); }, true);
   el.wearPct.addEventListener('change', () => { (state.settings ??= {}).showWear = el.wearPct.checked; save(); refresh(); });
   el.mine.addEventListener('change', () => { mineOnly = state.settings.hideUnfound = el.mine.checked; save(); focus = 0; refresh(); el.parts.scrollTop = 0; });
   el.free.addEventListener('change', () => {
@@ -1987,6 +2080,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       setHome(garage && atWorkshop < 0);
       if (tab) slot = tab;
       open = true;
+      by = '';
       ui.hidden = false;
       document.body.classList.add('in-workshop');
       focus = 0;
@@ -2007,6 +2101,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     back() { look && !play ? setLook(false) : api.close(); },   // Esc and Options: from looking closer to the list, else out
     toggle() { open ? api.close() : api.open(); },
     undo() { if (open && !play) undo(); },
+    key: e => open && key(e),
     setFree(on) { el.free.checked = on; el.free.dispatchEvent(new Event('change')); },   // from the settings screen
     frame(dt, pad) {
       steer(pad, dt);
@@ -2041,7 +2136,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         if (play.t >= built + 0.4 && play.shown === order.length) { play.shown++; showChip('frame'); }
         if (play.t > built + 3) stopPlay();
       }
-      const w = innerWidth, h = innerHeight, aside = ui.querySelector('aside'), panel = !play && aside.offsetHeight > h * 0.7 ? aside.offsetWidth : 0;   // the list beside the bike, not under it
+      const w = innerWidth, h = innerHeight, aside = ui.querySelector('aside'), panel = !play && aside.offsetHeight > h * 0.6 ? aside.offsetWidth - (w >= 1100 ? 232 : 0) : 0;   // the list beside the bike, not under it, and the numbers on its other side (--side)
       const rider = slot === 'kit' && !play;
       if (rider !== onRider) { onRider = rider; if (!play) wholeBike(); }
       const k = 1 - Math.exp(-dt * 14);
