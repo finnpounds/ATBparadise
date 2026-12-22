@@ -22,7 +22,9 @@ export function tuneFor(build, condition = {}) {
   // axis meets the ground) comes from the head angle, the wheel's size and the fork's rake (offset);
   // more trail and a longer wheelbase make a calmer, slower-steering bike, less a quicker, twitchier
   // one. Short chainstays put the rider over the back wheel, so the front comes up more easily.
-  const L = layout(p), ha = p.frame.headAngle * Math.PI / 180, trail = (L.R * Math.cos(ha) - (p.frame.rake ?? 0.045)) / Math.sin(ha);
+  const L = layout(p), ha = p.frame.headAngle * Math.PI / 180, small = p.frame.wheel === '20', smallF = small || p.frame.wheelF === '20';   // 20" wheels
+  // A cargo bike's little front wheel leaves it almost no trail on paper, but the rod and the bed's weight steady it: it counts as 60 mm.
+  const trail = Math.max(p.frame.bed ? 0.06 : -1, (L.Rf * Math.cos(ha) - (p.frame.rake ?? 0.045)) / Math.sin(ha));
   const wheelbase = L.front[2] - L.rear[2], clampTo = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
   const float = clamp01((p.tyres.width - 32) / 28) - 0.75, knob = p.tyres.knob - 0.8;
   const fat = clamp01((p.tyres.width - 60) / 40);        // past 60 mm: a fat bike's tyre, heavy and draggy on hard ground
@@ -40,17 +42,18 @@ export function tuneFor(build, condition = {}) {
   // stays put weight on the back tyre, so it digs in.
   const metal = p.frame.metal ?? 'steel', tubes = p.frame.fat ?? 1;
   const flex = clampTo({ steel: 1, titanium: 0.75, aluminium: 0.3 }[metal] / tubes ** 2, 0.08, 1);
-  const frameKg = metal === 'aluminium' ? 1.7 * tubes ** 0.3 : metal === 'titanium' ? 1.5 : 2.3 * tubes ** 0.6;
+  const frameKg = p.frame.kg ?? (metal === 'aluminium' ? 1.7 * tubes ** 0.3 : metal === 'titanium' ? 1.5 : 2.3 * tubes ** 0.6);
   // Steering from the geometry (raw), then each frame's difference from the stock Karakoram's made 1.7 times as big (Finn's
   // next batch, 2026-12-20: "if you can't feel the frame differences yet, make them stronger"): most 90s frames sat within 3%
   // of each other. The Karakoram itself steers exactly as before.
   const raw = 0.07 / Math.max(0.03, trail) * 1.07 / wheelbase * clampTo((100 / L.stemLength) ** 0.25, 0.85, 1.2);
   const quick = clampTo(QUICK_STOCK + FEEL * (raw - QUICK_STOCK), 0.7, 1.4);
-  const lift = clampTo((0.44 / p.frame.chainstay) ** 3, 0.7, 1.4);
+  const lift = p.frame.bed ? 0.6 : clampTo((0.44 / p.frame.chainstay) ** 3, 0.7, 1.4);   // a metre of bike out in front hardly comes up
   return {
     rollHard: Math.max(0.4, 1 + knob + 0.3 * float) * (1 - 0.15 * psi) * (1 + 0.8 * rub)        // knobs and width drag on pavement,
       * (1 + 0.5 * fat) * (p.tyres.studs ? 1.25 : 1),                                          // and so do fat tyres and studs (they buzz on dry tarmac)
-    rollLoose: (1 - 0.6 * float - 0.15 * knob) * (1 + 0.12 * psi) * (1 + 0.5 * rub) * (1 + 0.3 * fat),   // width floats, knobs dig in a little; a fat tyre is heavy work off the snow
+    rollLoose: (1 - 0.6 * float - 0.15 * knob) * (1 + 0.12 * psi) * (1 + 0.5 * rub) * (1 + 0.3 * fat)
+      * (small ? 1.2 : smallF ? 1.08 : 1),   // width floats, knobs dig in a little; a fat tyre is heavy work off the snow; a small wheel drops into every hole
     gripHard: (1 - 0.1 * knob) * (0.85 + 0.15 * c('tyres')) * (1 - 0.04 * psi),              // perished rubber grips less
     gripLoose: (1 + 0.5 * knob + 0.3 * float) * (0.85 + 0.15 * c('tyres')) * (1 - 0.1 * psi),
     rimHit: Math.max(2.5, 3.5 + 2.5 * psi + 4 * clamp01((p.tyres.width - 32) / 28)),   // m/s into the ground that bottoms the rim out
@@ -75,6 +78,7 @@ export function tuneFor(build, condition = {}) {
     // A short stem quickens the steering and a long one calms it (a 100 mm stem is neutral).
     quick,
     lift,
+    radius: small ? L.R : undefined, radiusF: smallF ? L.Rf : undefined,   // 20" wheels meet a rock steeper and turn the cranks faster (physics.js WHEEL otherwise)
     wheelbase,
     bbHeight: L.bb[1],                                       // m off the ground: a low bottom bracket strikes its pedals sooner in corners
     knob: p.tyres.knob,                                      // knobs shed mud: wet trails cost them less grip
@@ -128,7 +132,7 @@ export function rideStats(build, condition) {
   // The steepest dirt slope the bike can be ridden up from a crawl: what the lowest gear (or the
   // tyres' traction) can push, less rolling drag, against gravity. Beyond this the rider walks.
   const { G, PUSH } = G_PUSH, dirtGrip = SURFACES.dirt.grip * tune.gripLoose;
-  const spare = Math.min(PUSH * tune.eff / (tune.rings[0] / tune.cogs[0]), dirtGrip * G) - SURFACES.dirt.roll * tune.rollLoose;
+  const spare = Math.min(PUSH * tune.eff / (tune.rings[0] / tune.cogs[0] * (tune.radius ?? 0.335) / 0.335), dirtGrip * G) - SURFACES.dirt.roll * tune.rollLoose;
   return {
     road: cruise(road),                       // km/h flat out on pavement
     dirt: cruise(ground('dirt')),             // km/h flat out on singletrack

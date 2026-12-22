@@ -36,7 +36,7 @@ export const ROSTER = [
 // lists the same way every load, so the trails feel busy. Far off they are drawn as one simple shape (main.js); close up,
 // like the seven above, as a whole bike and rider.
 const CROWD = ['Ari', 'Moss', 'Tess', 'Cal', 'Nina', 'Otis', 'Pia', 'Rob', 'Lou', 'Vic', 'Ida', 'Gus', 'Wren', 'Hank', 'Suki', 'Nell', 'Bo', 'Fern', 'Jules', 'Mack', 'Rue'];
-const CROWD_RIGS = MAP_ID === 'fattire' ? Object.keys(WIDE) : ['My Fuji Sundance', 'My Hardrock', 'My Crust Romanceür', "Stock '92 Karakoram", 'Basket bike', 'Freewheel klunker', 'Drop-bar tourer', 'Singlespeed 1x1', 'Disc 2× monstercross', 'Track fixie'];
+const CROWD_RIGS = MAP_ID === 'fattire' ? Object.keys(WIDE) : ['My Fuji Sundance', 'My Hardrock', 'My Crust Romanceür', "Stock '92 Karakoram", 'Basket bike', 'Freewheel klunker', 'Drop-bar tourer', 'Singlespeed 1x1', 'Disc 2× monstercross', 'Track fixie', 'Omnium Cargo', 'Neutrino mini velo'];
 const CROWD_SAYS = [['Hey!', 'Nice day for it.', 'Howdy.'], ['Morning!', 'On your left.', 'Good riding!'], ['Yo.', 'Cool bike.', 'Lovely out.']];
 const CROWD_CHAT = [
   ['Just out for a spin. No plan.', 'I come out here to think. Mostly I think about snacks.', 'The light under the oaks this time of day, though.', 'Somebody stuck a ruler in the ground smack in the middle of everything. Who measures the woods?'],

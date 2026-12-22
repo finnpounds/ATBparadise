@@ -5,7 +5,7 @@
 // sped up (hold ✕ / Space to hurry it, ◯ / Esc to be there), the camera free to circle it as on a lift. The bike rides in the
 // luggage end; you are set down at the halt with it. main.js's `railFrame` while riding.
 import * as THREE from '../vendor/three.module.js';
-import { RAIL, along, legs, shuttle, SPEED, PLATFORM } from './railway.js';
+import { RAIL, along, legs, shuttle, SPEED, PLATFORM, HOUSE, FOOT } from './railway.js';
 import * as world from './world.js';
 
 const WARP = 4;                                        // a ride runs four times as fast as the trains do
@@ -58,18 +58,44 @@ function lineBoxes(l) {
     out.push([7.6, 0.6, 2.2, 0x6e665a, x, p.y + 5.3, z, h]);
   }
   // The platform at the halt: side platforms on the deck, a canopy, and a lift tower down to the halt's ground beside the end.
-  const end = pts[pts.length - 1];
-  for (const v of [-3.1, 3.1]) {
-    for (let s = l.len - PLATFORM + 2; s < l.len; s += 4) { const p = along(l, s), [px, pz] = side(p.x, p.z, v); out.push([2.4, 0.7, 4.05, PLAT, px, p.y - 0.15, pz, h]); }
+  // At a yard (world.js YARDS) the platforms are narrower and run level into the station house instead.
+  const end = pts[pts.length - 1], wide = l.house ? 1.9 : 2.4;
+  for (const v of l.house ? [-2.6, 2.6] : [-3.1, 3.1]) {
+    for (let s = l.len - PLATFORM + 2; s < l.len; s += 4) { const p = along(l, s), [px, pz] = side(p.x, p.z, v); out.push([wide, 0.7, 4.05, PLAT, px, p.y - 0.15, pz, h]); }
     const p = along(l, l.len - PLATFORM / 2), [px, pz] = side(p.x, p.z, v * 0.95);
     for (const o of [-10, 0, 10]) { const [qx, qz] = [px + ux * o, pz + uz * o]; out.push([0.2, 3, 0.2, 0x5f646b, qx, p.y + 1.7, qz, h]); }
-    out.push([2.8, 0.2, PLATFORM - 6, ROOF, px, p.y + 3.25, pz, h]);
+    out.push([wide + 0.4, 0.2, PLATFORM - 6, ROOF, px, p.y + 3.25, pz, h]);
   }
+  if (l.house) { houseBoxes(out, l, end, side); return out; }
   const [tx, tz] = side(end.x, end.z, 5.6), tg = world.height(tx, tz), tall = end.y + 3.6 - tg;
   out.push([2.8, tall, 2.8, 0xc9c0ae, tx, tg + tall / 2, tz, h]);                // the lift tower
   out.push([3.2, 0.3, 3.2, ROOF, tx, tg + tall + 0.15, tz, h]);
   out.push([1.2, 2.2, 0.1, 0x2a3440, tx - ux * 1.42, tg + 1.1, tz - uz * 1.42, h]);   // its door at the ground, facing the hub
   return out;
+}
+
+// A yard's station house: a timber chalet across the end of the track, its doors on the square, and the square's few things kept
+// to its edge (two benches, bike stands, flower tubs), so the middle is clear to ride.
+function houseBoxes(out, l, end, side) {
+  const { ux, uz, heading: h } = l, y = end.y - 0.05, { w, d, out: mid } = HOUSE;
+  // a: metres out from the buffers toward the square; v: across; up: over the square
+  const put = (bw, bh, bd, colour, v, a, up, pitch = 0) => { const [x, z] = side(end.x + ux * a, end.z + uz * a, v); out.push([bw, bh, bd, colour, x, y + up, z, h, pitch]); };
+  const TIMBER = 0x8a5a3a, DARK = 0x4a2e1e, face = mid + d / 2;
+  put(w, 9, FOOT, STONE, 0, -FOOT / 2, -5.4);                                      // the footing under the deck, down into the bank
+  put(w + 0.2, 1.6, d + 0.2, STONE, 0, mid, -0.15);                                // a stone base, timber over it
+  put(w, 2.7, d, TIMBER, 0, mid, 1.95);
+  for (const s of [-1, 1]) put(w + 1.4, 0.18, d / 2 + 1.15, ROOF, 0, mid + s * (d / 4 + 0.35), 3.75, -s * 0.5);   // the roof, its ridge across the track
+  for (const v of [-w / 2 + 0.06, w / 2 - 0.06]) put(0.1, 0.9, d * 0.5, TIMBER, v, mid, 3.65);
+  put(2.2, 2.3, 0.1, 0x2a3440, 0, face + 0.03, 1.15);                              // the doors, a window each side with red shutters and a flower box
+  put(2.5, 0.16, 0.16, DARK, 0, face + 0.05, 2.38);
+  for (const v of [-2.45, 2.45]) {
+    put(1, 1, 0.1, 0xf3e3a8, v, face + 0.03, 1.65);
+    for (const s of [-0.7, 0.7]) put(0.34, 1.1, 0.12, RED, v + s, face + 0.05, 1.65);
+    put(1.2, 0.22, 0.3, DARK, v, face + 0.2, 1.02); put(1.1, 0.16, 0.26, 0xd8432f, v, face + 0.2, 1.2);
+    put(1.6, 0.08, 0.45, TIMBER, v, face + 0.55, 0.46); for (const s of [-0.65, 0.65]) put(0.1, 0.44, 0.4, DARK, v + s, face + 0.55, 0.22);   // a bench under it
+    put(0.6, 0.5, 0.6, STONE, Math.sign(v) * 1.45, face + 0.5, 0.25); put(0.5, 0.3, 0.5, 0xe8c547, Math.sign(v) * 1.45, face + 0.5, 0.62);   // a flower tub either side of the doors
+  }
+  for (const a of [0, 0.9, 1.8]) for (const s of [-0.45, 0.45]) put(0.07, 0.8, 0.07, 0x5f646b, 4.6 + s, face + 0.2 + a, 0.4), s > 0 && put(0.97, 0.07, 0.07, 0x5f646b, 4.6, face + 0.2 + a, 0.8);   // the bike stands
 }
 
 // Hollis Central: a high concourse over the town's station where the lines meet, on columns, under one roof.

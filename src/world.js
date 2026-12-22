@@ -562,6 +562,7 @@ export function benchTrails(keep = []) {
   if (benched) return;
   benchKeep = keep;
   for (const p of PATHS) {
+    if (p.grade) continue;                                      // a station yard's way has a line of its own (wayGround)
     const pts = [];                                             // the line in steps of 3 m or less (the Fells' real trails have corners far apart)
     for (let i = 0; i < p.pts.length; i += 2) {
       if (i) for (let k = 1, x0 = p.pts[i - 2], z0 = p.pts[i - 1], m = Math.ceil(Math.hypot(p.pts[i] - x0, p.pts[i + 1] - z0) / 3); k < m; k++) pts.push(x0 + (p.pts[i] - x0) * k / m, z0 + (p.pts[i + 1] - z0) * k / m);
@@ -660,6 +661,24 @@ function benchAt(x, z) {
   return ((g[m] * (1 - ax) + g[m + 1] * ax) * (1 - az) + (g[m + BENCH_TILE + 1] * (1 - ax) + g[m + BENCH_TILE + 2] * ax) * az) / 1000;
 }
 
+export const YARD_WAYS = [];   // the paths out of a station yard (layYards, at the end of this file)
+// The ground on and beside a way: the way's own height across its tread and a shoulder, eased back into the land over WAY_BANK metres,
+// and into the paths it joins over its last 3.
+const WAY_BANK = 4.5;
+function wayGround(x, z, h) {
+  for (const p of YARD_WAYS) {
+    if (boxGap(p, x, z) > p.half + 0.6 + WAY_BANK) continue;
+    let best = Infinity, y = 0, end = 0;
+    for (let i = 0, n = p.grade.length; i < n - 1; i++) {
+      const ax = p.pts[2 * i], az = p.pts[2 * i + 1], dx = p.pts[2 * i + 2] - ax, dz = p.pts[2 * i + 3] - az;
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))), d = Math.hypot(x - ax - dx * t, z - az - dz * t);
+      if (d < best) { best = d; y = p.grade[i] + (p.grade[i + 1] - p.grade[i]) * t; end = Math.min(i + t, n - 1 - i - t); }
+    }
+    const w = ease(Math.max(0, Math.min(1, 1 - (best - p.half - 0.6) / WAY_BANK))) * Math.min(1, end / 3);
+    h += (y - h) * w;
+  }
+  return h;
+}
 // deck: false gives the ground under a covered bridge or a skinny rather than its deck (the terrain is drawn that way).
 export function height(x, z, deck = true) {
   if (deck && BRIDGES.length) { const b = onBridge(x, z); if (b) return b.y; }
@@ -700,6 +719,7 @@ export function height(x, z, deck = true) {
     }
     if (weight) h += (sum / weight - h) * most;
   }
+  if (YARD_WAYS.length) h = wayGround(x, z, h);
   return settled ? approach(x, z, h) : h;
 }
 // The road up to a bridge's end comes in on the deck's own line, easing over from the land in RUN_IN metres, so no crease there
@@ -3133,6 +3153,57 @@ const LATE_TRAILS = {
     { name: 'Fossil Alley', newer: true, surface: 'rock', half: 1.1, pts: [115.4, 1201.6, 117.4, 1203.8, 119.6, 1205.9, 122.1, 1207.6, 124.8, 1208.9, 127.6, 1209.9, 130.4, 1210.9, 133.2, 1212.0, 136.0, 1213.1, 138.7, 1214.5, 141.2, 1216.1, 143.7, 1217.8, 146.3, 1219.2, 149.2, 1219.9, 152.2, 1220.2, 155.2, 1220.4, 158.2, 1220.7, 161.1, 1221.4, 163.9, 1222.5, 166.3, 1224.2, 168.3, 1226.5, 169.8, 1229.1, 170.8, 1231.9, 171.5, 1234.8, 172.0, 1237.8, 172.5, 1240.8, 173.1, 1243.7, 174.3, 1246.4, 176.0, 1248.9, 178.1, 1251.0, 180.5, 1252.8, 183.1, 1254.4, 185.7, 1255.7, 188.5, 1257.0, 191.2, 1258.3, 193.8, 1259.8, 196.3, 1261.4, 198.6, 1263.3, 200.7, 1265.5, 202.4, 1267.9, 204.0, 1270.5, 205.4, 1273.1, 207.0, 1275.7, 208.7, 1278.1, 210.7, 1280.4, 212.9, 1282.4, 215.4, 1284.1, 218.1, 1285.5, 220.9, 1286.5, 223.8, 1287.1, 226.8, 1287.4, 229.8, 1287.5, 232.8, 1287.6, 235.8, 1287.9, 238.7, 1288.5, 241.6, 1289.3, 244.4, 1290.4, 247.1, 1291.8, 249.6, 1293.4, 251.9, 1295.3, 254.1, 1297.4, 256.1, 1299.6, 258.1, 1301.9, 260.1, 1304.1, 262.2, 1306.2, 264.6, 1308.0, 267.2, 1309.5, 270.0, 1310.6, 272.8, 1311.4, 275.8, 1312.1, 278.7, 1312.6, 281.7, 1313.2, 284.6, 1313.9, 287.4, 1315.0, 290.1, 1316.3, 292.5, 1318.1, 294.6, 1320.3, 296.4, 1322.7, 298.1, 1325.1, 299.9, 1327.5, 302.1, 1329.5, 304.8, 1330.9, 307.7, 1331.7, 310.7, 1332.0, 313.7, 1332.2, 316.6, 1332.5, 319.6, 1332.9, 322.5, 1333.6, 325.4, 1334.5, 328.2, 1335.5, 331.1, 1336.2, 334.1, 1336.5, 337.1, 1336.1, 340.0, 1335.5, 343.0, 1334.8, 346.0, 1334.5, 349.0, 1334.6, 351.9, 1335.2, 354.7, 1336.4, 357.2, 1338.0, 359.4, 1340.0, 361.3, 1342.3, 363.1, 1344.7, 364.9, 1347.1, 367.0, 1349.3, 369.4, 1351.1, 372.0, 1352.5, 374.9, 1353.5, 377.7, 1354.5] },
   ],
 };
+// Station yards (Finn, 2026-12-21, off the train at Alm Halt: "a little cluttered ... a little flat plateau there or something. Just
+// paths that make sense when you get to the train station"). A halt the search left on a slope is given a better place by hand: the
+// halt moves to { x, z, face } on a level square of gravel (`square`: a run of [x, z, metres]), its railway ends at `end` with the
+// deck at the square's own level (railway.js, trains.js draw the station house at the buffers), and `ways` are new paths out of it,
+// each cut to an even grade of its own (level for `flat` metres at `from`, then down to `to`), whatever the ground about it does. Laid with the late trails, so nothing placed moves.
+const YARDS = {
+  fourwinds: [{
+    halt: 'Alm Halt', x: 51.2, z: -911.6, face: 2.07, end: [52.5, -901.5], deck: 264.75,
+    square: [[50.5, -908.5, 4.5], [50.5, -913.5, 4.5], [46.5, -911.5, 4.5], [53, -910, 3]],
+    // The signpost where the ways part: what each arm says, and the spot its way sets off toward.
+    signs: { at: [47.6, -917.4], arms: [['Nordspitz Chair', 52, -930], ['Hut Road · west', 36, -908], ['Gondola · bike trails', 45.3, -900], ['Alm Launch', 64, -899]] },
+    ways: [{ name: 'Stationsweg', surface: 'gravel', half: 1.5, flat: 6, from: 264.7, to: 257.5, pts: [42, -916, 44.6, -910.5, 45.4, -904, 45, -897.5, 43, -891.5, 38.5, -887, 33, -884.4, 28.5, -882, 26, -879, 27.3, -876.4] }],
+  }],
+};
+// Heights along a way: level, then down, eased in and out over 6 m.
+function wayGrade(pts, { flat, from, to }) {
+  const s = [0];
+  for (let i = 2; i < pts.length; i += 2) s.push(s.at(-1) + Math.hypot(pts[i] - pts[i - 2], pts[i + 1] - pts[i - 1]));
+  const L = s.at(-1) - flat, E = 6;
+  return s.map(m => { const d = m - flat; return from + (to - from) * (d < 0 ? 0 : d < E ? d * d / (2 * E) : d < L - E ? d - E / 2 : L - E - (L - d) * (L - d) / (2 * E)) / (L - E); });
+}
+function layYards() {
+  const lines = [], gravel = NAMES.indexOf('gravel');
+  for (const y of YARDS[MAP_ID] || []) {
+    const h = LOOP.find(o => o.name === y.halt);
+    if (!h) continue;
+    Object.assign(h, { x: y.x, z: y.z, face: y.face, end: y.end, deck: y.deck, signs: y.signs });
+    for (const t of y.ways) {
+      const pts = curve(t.pts), p = { name: t.name, surface: t.surface, half: t.half, pts, late: true, grade: wayGrade(pts, t) };
+      let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+      for (let i = 0; i < pts.length; i += 2) {
+        x0 = Math.min(x0, pts[i]); z0 = Math.min(z0, pts[i + 1]); x1 = Math.max(x1, pts[i]); z1 = Math.max(z1, pts[i + 1]);
+        stamp(grid, pts[i], pts[i + 1], t.half, NAMES.indexOf(t.surface), true);
+        if (i) lines.push([pts[i - 2], pts[i - 1], pts[i], pts[i + 1], t.half + 1.5]);
+      }
+      PATHS.push(p); BOXES.set(p, [x0, z0, x1, z1]); indexPath(p); YARD_WAYS.push(p);
+    }
+    for (const [x, z, r] of y.square) { stamp(grid, x, z, r, gravel, true); lines.push([x, z, x + 0.1, z, r + 1]); }
+  }
+  clearLines(lines);
+}
+// A smooth line through the points given (Catmull-Rom), a point a metre or so.
+function curve(p) {
+  const n = p.length / 2, at = i => { const k = Math.max(0, Math.min(n - 1, i)); return [p[2 * k], p[2 * k + 1]]; }, out = [];
+  for (let i = 0; i < n - 1; i++) {
+    const [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)], m = Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]));
+    for (let k = 0; k < m; k++) { const t = k / m; for (const j of [0, 1]) out.push(Math.round(5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t)) / 10); }
+  }
+  out.push(p[2 * n - 2], p[2 * n - 1]);
+  return out;
+}
 export const LATE = [];
 let lateLaid = false;
 export function layLateTrails() {
@@ -3154,6 +3225,7 @@ export function layLateTrails() {
     PATHS.push(p); BOXES.set(p, [x0, z0, x1, z1]); indexPath(p); LATE.push(p);
   }
   clearLines(lines);
+  layYards();
   return LATE;
 }
 
