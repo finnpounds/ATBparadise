@@ -4726,7 +4726,7 @@ function endCrash(getBack) {
     const g = getUp(crash);
     let { x, z } = g;
     for (let r = 0; world.blocked(x, z) && r < 6; r += 0.5) { x = g.x + r * Math.cos(g.heading); z = g.z - r * Math.sin(g.heading); }
-    Object.assign(bike, { x, z, y: world.height(x, z), vx: 0, vz: 0, vy: 0, heading: g.heading, lean: 0, steer: 0, wheelie: 0, wheelieRate: 0,
+    Object.assign(bike, { x, z, y: world.height(x, z), vx: 0, vz: 0, vy: 0, heading: g.heading, lean: 0, steer: 0, flipOver: 0, flipDir: 0, flipped: 0, wheelie: 0, wheelieRate: 0,
       nose: 0, noseRate: 0, looped: 0, table: 0, tableMost: 0, slide: 0, drift: 0, pump: 0, grounded: true, walking: false, skid: false, hopping: false });
     poseBike(bikeMesh, bike, false, 0.02);
   }
@@ -5235,6 +5235,7 @@ renderer.setAnimationLoop(now => {
     steer: keySteer(held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft'), dt),
     front: Math.max(held('KeyC'), touch.brakes().front), rear: Math.max(held('KeyX'), touch.brakes().rear),          // each brake on its own; X pulled hard is the skid
     stand: held('ShiftLeft', 'ShiftRight'), lean: held('KeyZ'), walk: held('KeyF'), hopHeld: held('Space'), ...tap,
+    over: held('KeyW', 'ArrowUp') && !held('KeyZ'),                   // in the air, the hop held: a front flip (physics.js)
   };
   tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
   if (touch.steer() != null) input.steer = touch.steer();           // the on-screen stick steers smoothly, not as a key
@@ -5296,7 +5297,7 @@ renderer.setAnimationLoop(now => {
     }
   }
   if (bike.trick) {                                   // a trick landed: a cap for each
-    trick(1, bike.trick === 'tabletop' ? 'Tabletop!' : bike.trick === 'nose-pivot' ? 'Nose-pivot!' : bike.trick === 'whip' ? 'Whip!' : bike.trick);
+    trick(/flip!$/.test(bike.trick) ? /^Double/.test(bike.trick) ? 6 : 3 : 1, bike.trick === 'tabletop' ? 'Tabletop!' : bike.trick === 'nose-pivot' ? 'Nose-pivot!' : bike.trick === 'whip' ? 'Whip!' : bike.trick);
     bike.trick = '';
   }
   if (!bike.pedalling) input.pedal = 0;               // a locked rear wheel stops the legs: the animation and sound follow
@@ -5523,6 +5524,7 @@ renderer.setAnimationLoop(now => {
     const pitch = Math.max(-0.5, Math.min(0.9, bike.pitch * 0.8 + FP.pitch + camTilt * (camTilt > 0 ? 1.3 : 0.6))), d = Math.cos(pitch);
     camera.lookAt(camera.position.x + cx * d, camera.position.y + Math.sin(pitch), camera.position.z + cz * d);
     camera.rotateZ(-bike.lean * 0.35 * Math.min(1, going / 4));
+    if (bike.flipOver) camera.rotateX(bike.flipOver);        // over with the bike in a flip
   } else {
     camGoal.set(bike.x - cx * back, ground + 2.8 + down * 5 - camTilt * 2, bike.z - cz * back);
     camera.position.lerp(camGoal, firstFrame ? 1 : 1 - Math.exp(-5 * dt));
@@ -5593,7 +5595,7 @@ renderer.setAnimationLoop(now => {
     if (backRun >= PAID_ROLL) trick(Math.min(3, Math.floor(backRun / PAID_ROLL)), `Backwards, ${US.feet(backRun)}!`);
     backRun = 0;
   }
-  const doing = bike.looped ? bike.crash : airTime > 0.15 ? (Math.abs(bike.table) > 0.5 ? 'tabletop!' : Math.abs(bike.drift) > 0.4 ? 'whip!' : 'air!') : wheelieRun ? `${pedalledUp ? 'wheelie' : 'manual'} ${US.feet(wheelieRun)}`
+  const doing = bike.looped ? bike.crash : airTime > 0.15 ? (bike.flipDir ? bike.flipDir > 0 ? 'backflip!' : 'front flip!' : Math.abs(bike.table) > 0.5 ? 'tabletop!' : Math.abs(bike.drift) > 0.4 ? 'whip!' : 'air!') : wheelieRun ? `${pedalledUp ? 'wheelie' : 'manual'} ${US.feet(wheelieRun)}`
     : bike.dropped ? 'dropped the chain!' : bike.skidWait ? 'pedals coming level…' : bike.nose > 0.1 ? (bike.pivoted > 0.3 ? 'nose-pivot' : 'stoppie') : bike.stall ? bike.stall.replace('!', '').toLowerCase() : bike.fakie ? 'fakie' : bike.dab ? 'foot down!' : bike.spunOut ? 'spun out!' : bike.pedalStrike > 0.2 ? 'pedal strike!' : bike.pedalling && bike.reserve < 25 ? 'legs burning'
     : bike.walking ? (bike.carry ? 'bike on the shoulder' : `walking (${pad ? '□' : 'Shift'}: shoulder the bike)`) : bike.backing ? 'backing up' : backRun > 0.5 ? `backwards ${US.feet(backRun)}` : bike.skid ? (skidRun >= 3 ? `skid ${US.feet(skidRun)}` : 'skid') : bike.stand ? 'standing' : '';
   // The legs: the sprint reserve as a bar over the speed. It empties standing up and sprinting, and fills riding easy;
