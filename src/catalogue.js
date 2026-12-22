@@ -176,7 +176,7 @@ export const PARTS = {
     { ...mtb, id: 'surly-troll', brand: 'Surly', name: 'Troll', year: 2015, size: 'M', color: 0x7a8a3a, fat: 1.1, stack: 0.57, reach: 0.421, seatTube: 0.443, seatAngle: 73, headAngle: 71, headTube: 0.11, chainstay: 0.419, bbDrop: 0.04, rake: 0.04 },
     { ...mtb, id: 'ritchey-outback-20', brand: 'Ritchey', name: 'Outback', year: 2020, size: 'M', color: 0x2f4f3f, wheel: '650b', stack: 0.567, reach: 0.383, seatTube: 0.475, seatAngle: 73, headAngle: 70.5, headTube: 0.15, chainstay: 0.453, bbDrop: 0.068, rake: 0.05 },
     { ...mtb, id: 'surly-krampus', brand: 'Surly', name: 'Krampus', year: 2014, size: 'M', color: 0x5a7a3a, fat: 1.2, wheel: '700c', stack: 0.595, reach: 0.422, seatTube: 0.41, seatAngle: 72.5, headAngle: 69.5, headTube: 0.088, chainstay: 0.446, bbDrop: 0.06, rake: 0.047 },
-    { ...mtb, id: 'rivendell-atlantis', brand: 'Rivendell', name: 'Atlantis', year: 2017, size: '53 cm', color: 0x3a6b4a, stack: 0.554, reach: 0.375, seatTube: 0.515, seatAngle: 72.5, headAngle: 72, headTube: 0.135, chainstay: 0.46, bbDrop: 0.048, rake: 0.04 },
+    { ...mtb, id: 'rivendell-atlantis', brand: 'Rivendell', name: 'Atlantis 26"', year: 2017, size: '53 cm', color: 0x4d968a, stack: 0.554, reach: 0.375, seatTube: 0.515, seatAngle: 72.5, headAngle: 72, headTube: 0.135, chainstay: 0.46, bbDrop: 0.048, rake: 0.04 },
     { ...mtb, id: 'crust-bombora', brand: 'Crust', name: 'Bombora', year: 2025, size: 'M', color: 0x3b5e8c, wheel: '650b', mounts: 'disc', stack: 0.576, reach: 0.382, seatTube: 0.494, seatAngle: 73, headAngle: 71, headTube: 0.153, chainstay: 0.425, bbDrop: 0.064, rake: 0.048 },
     { ...mtb, id: 'crust-scapegoat', brand: 'Crust', name: 'Scapegoat', year: 2019, size: 'M', color: 0xc9b98a, wheel: '650b', mounts: 'disc', stack: 0.606, reach: 0.419, seatTube: 0.395, seatAngle: 72, headAngle: 69, headTube: 0.143, chainstay: 0.441, bbDrop: 0.073, rake: 0.048 },
     { ...mtb, id: 'crust-wombat', brand: 'Crust', name: 'Wombat', year: 2026, size: 'M', color: 0x8a5a3a, stack: 0.539, reach: 0.406, seatTube: 0.465, seatAngle: 72, headAngle: 69, headTube: 0.134, chainstay: 0.425, bbDrop: 0.052, rake: 0.053 },
@@ -225,6 +225,9 @@ export const PARTS = {
     // (Bikepacking.com's news and rivbike.com). Its fork rake isn't listed: the Gus's 63 mm is taken.
     { ...mtb, id: 'rivendell-gus-boots-willsen', late: true, brand: 'Rivendell', name: 'Gus Boots Willsen', year: 2019, size: '54 cm', color: 0xb9481c, wheel: '650b', fat: 1.1, stack: 0.616, reach: 0.445, seatTube: 0.525, seatAngle: 71.5, headAngle: 69, headTube: 0.22, chainstay: 0.54, bbDrop: 0.053, rake: 0.063 },
     { ...mtb, id: 'rivendell-wolbis-slugstone', late: true, brand: 'Rivendell', name: 'Wolbis Slugstone (Susie W. Longbolts)', year: 2024, size: '56 cm', color: 0x2f6b4f, wheel: '700c', stack: 0.672, reach: 0.434, seatTube: 0.545, seatAngle: 71.5, headAngle: 69, headTube: 0.244, chainstay: 0.545, bbDrop: 0.075, rake: 0.063 },
+    // The Atlantis as sold now: Rivendell's own geometry chart (November 2026) for the 53, and its photos of one. Rake from Bike Insights; the head
+    // tube is what lets the fork clear the 58 mm tyre the chart allows.
+    { ...mtb, id: 'rivendell-atlantis-650b', late: true, brand: 'Rivendell', name: 'Atlantis', year: 2025, size: '53 cm', color: 0x4d968a, wheel: '650b', stack: 0.596, reach: 0.399, seatTube: 0.515, seatAngle: 72, headAngle: 70, headTube: 0.19, chainstay: 0.525, bbDrop: 0.068, rake: 0.06 },
     // Fat Tire Island's (2026-12-21): fat bikes and a pair of plus bikes. late, as above. Geometry from Bike Insights' mediums (the
     // 2021 Ice Cream Truck, 2020 Wednesday, 2022 Mukluk, 2020 Plus LWB and 2023 Prospector; seat tubes are its figure less 15 mm). The
     // rear spacings are from memory. slot: how far the axle slides back, set so the biggest tyre each is sold with clears the seat tube, which
@@ -403,33 +406,43 @@ export const PARTS = {
   // width, rise and back in mm; sweep in degrees (which way the grips point: 0 straight across,
   // 90 straight back); stem is the stem length in mm that suits the bar (a Bullmoose bar is its own
   // stem, so on it this is the real length). clamp: the diameter in mm where the stem grips it, set
-  // below the list (25.4 unless named there; from memory).
+  // below the list (25.4 unless named there). Drop bars: reach is how far ahead of the clamp the bend goes, drop how far below
+  // the tops the tails sit, out how far the tails turn outwards (degrees); without them, a typical bar's. Sizes and clamps checked 2026-12-22
+  // against the makers' and shops' own pages (Blue Lug, Crust, Jones, Velo Orange, Surly, Salsa, Soma, Ritchey, Campfire Cycling, Bikepacking.com, The Radavist).
+  // Not from backsweep.com: its terms forbid taking its data.
   bars: [
     { id: 'answer-hyperlite', brand: 'Answer', name: 'Hyperlite', year: 1990, type: 'sweep', width: 580, rise: 0, sweep: 5, back: 15, stem: 120 },
-    { id: 'nitto-b353-bosco', brand: 'Nitto', name: 'B353 Bosco', type: 'sweep', width: 580, rise: 100, sweep: 80, back: 240, stem: 110 },
-    { id: 'nitto-b352-albatross', brand: 'Nitto', name: 'B352 Albatross', type: 'sweep', width: 550, rise: 50, sweep: 74, back: 170, stem: 100 },
+    { id: 'nitto-b353-bosco', brand: 'Nitto', name: 'B353 Bosco', type: 'sweep', width: 550, rise: 100, sweep: 80, back: 248, stem: 110 },
+    { id: 'nitto-b352-albatross', brand: 'Nitto', name: 'B352 Albatross', type: 'sweep', width: 550, rise: 50, sweep: 74, back: 172, stem: 100 },
     { id: 'magic-components-moth', brand: 'Magic Components', name: 'Moth Bar', type: 'sweep', width: 745, rise: 50, sweep: 60, back: 170, stem: 100 },
-    { id: 'crust-rons-ortho', brand: 'Crust', name: "Ron's Ortho Bar", type: 'sweep', width: 690, rise: 69, sweep: 69, back: 150, stem: 120 },
+    { id: 'crust-rons-ortho', brand: 'Crust', name: "Ron's Ortho Bar", type: 'sweep', width: 690, rise: 69, sweep: 69, back: 262, stem: 120 },
     { id: 'velo-orange-seine', brand: 'Velo Orange', name: 'Seine Bar', type: 'sweep', width: 780, rise: 40, sweep: 35, back: 110, stem: 80 },
     { id: 'sklar-pbj', brand: 'Sklar', name: 'PBJ Bar', type: 'sweep', width: 795, rise: 40, sweep: 28, back: 95, stem: 60 },
-    { id: 'fairweather-b923-bullmoose', brand: 'Fairweather', name: 'B923 Bullmoose', type: 'bullmoose', width: 750, rise: 40, sweep: 15, back: 50, stem: 90 },
-    { id: 'nitto-noodle', brand: 'Nitto', name: 'Noodle Mod. 177', type: 'drop', width: 440, flare: 0, stem: 90 },
-    { id: 'crust-towel-rack', brand: 'Crust', name: 'Towel Rack', type: 'drop', width: 555, flare: 25, stem: 70 },
+    { id: 'fairweather-b923-bullmoose', brand: 'Fairweather', name: 'B923 Bullmoose', type: 'bullmoose', width: 750, rise: 64, sweep: 15, back: 94, stem: 135 },
+    { id: 'nitto-noodle', brand: 'Nitto', name: 'Noodle Mod. 177', type: 'drop', width: 440, flare: 0, stem: 90, reach: 95, drop: 140 },
+    { id: 'crust-towel-rack', brand: 'Crust', name: 'Towel Rack', type: 'drop', width: 555, flare: 25, stem: 70, reach: 100, drop: 105, out: 20 },
     { id: 'jones-h-bar', brand: 'Jones', name: 'H-Bar', type: 'sweep', shape: 'h', width: 710, rise: 0, sweep: 45, back: 150, stem: 100 },
     { id: 'nitto-losco', brand: 'Nitto', name: 'Losco', type: 'sweep', width: 480, rise: 32, sweep: 84, back: 240, stem: 120 },
-    { id: 'soma-osprey', brand: 'Soma', name: 'Osprey', type: 'sweep', width: 710, rise: 20, sweep: 40, back: 120, stem: 90 },
+    { id: 'soma-osprey', brand: 'Soma', name: 'Osprey', type: 'sweep', width: 710, rise: 12, sweep: 40, back: 120, stem: 90 },
     { id: 'leker-leks-snackbar', brand: 'Genosack × Leker Leks', name: 'SnackBar', type: 'sweep', width: 760, rise: 25, sweep: 42, back: 140, stem: 80 },
     { id: 'velo-orange-klunker', brand: 'Velo Orange', name: 'Klunker Bar', type: 'sweep', width: 680, rise: 76, sweep: 45, back: 130, stem: 80 },
     { id: 'tumbleweed-persuader', brand: 'Tumbleweed', name: 'Persuader', type: 'sweep', width: 800, rise: 50, sweep: 20, back: 75, stem: 60 },
-    { id: 'ritchey-kyote', brand: 'Ritchey', name: 'Classic Kyote', type: 'sweep', width: 800, rise: 35, sweep: 27, back: 100, stem: 60 },
-    { id: 'surly-moloko', brand: 'Surly', name: 'Moloko', type: 'sweep', shape: 'moloko', width: 730, rise: 0, sweep: 34, back: 130, stem: 80 },
-    { id: 'surly-truck-stop', brand: 'Surly', name: 'Truck Stop', type: 'sweep', width: 730, rise: 50, sweep: 17, back: 60, stem: 70 },
-    { id: 'velo-orange-crazy', brand: 'Velo Orange', name: 'Crazy Bar', type: 'sweep', width: 640, rise: 30, sweep: 45, back: 140, stem: 90 },
-    { id: 'velo-orange-tourist', brand: 'Velo Orange', name: 'Tourist Bar', type: 'sweep', width: 590, rise: 60, sweep: 55, back: 160, stem: 100 },
+    { id: 'ritchey-kyote', brand: 'Ritchey', name: 'Classic Kyote', type: 'sweep', width: 800, rise: 35, sweep: 27.5, back: 100, stem: 60 },
+    { id: 'surly-moloko', brand: 'Surly', name: 'Moloko', type: 'sweep', shape: 'moloko', width: 735, rise: 0, sweep: 34, back: 130, stem: 80 },
+    { id: 'surly-truck-stop', brand: 'Surly', name: 'Sunrise', type: 'sweep', width: 820, rise: 83, sweep: 14.7, back: 60, stem: 70 },
+    { id: 'velo-orange-crazy', brand: 'Velo Orange', name: 'Crazy Bar', type: 'sweep', width: 780, rise: 40, sweep: 35, back: 110, stem: 90 },
+    { id: 'velo-orange-tourist', brand: 'Velo Orange', name: 'Tourist Bar', type: 'sweep', width: 570, rise: 70, sweep: 50, back: 160, stem: 100 },
     { id: 'jones-loop-h-bar', brand: 'Jones', name: 'Loop H-Bar', type: 'sweep', shape: 'hloop', width: 710, rise: 63.5, sweep: 45, back: 150, stem: 80 },
-    { id: 'nitto-randonneur', brand: 'Nitto', name: 'Randonneur', type: 'drop', width: 440, flare: 8, stem: 100 },
-    { id: 'salsa-cowchipper', brand: 'Salsa', name: 'Cowchipper', type: 'drop', width: 460, flare: 24, stem: 90 },
-    { id: 'salsa-woodchipper', brand: 'Salsa', name: 'Woodchipper', type: 'drop', width: 480, flare: 25, stem: 80 },
+    { id: 'nitto-randonneur', brand: 'Nitto', name: 'Randonneur', type: 'drop', width: 440, flare: 8, stem: 100, reach: 105, drop: 120 },
+    { id: 'salsa-cowchipper', brand: 'Salsa', name: 'Cowchipper', type: 'drop', width: 460, flare: 24, stem: 90, reach: 68, drop: 116, out: 12 },
+    { id: 'salsa-woodchipper', brand: 'Salsa', name: 'Woodchipper', type: 'drop', width: 460, flare: 25, stem: 80, reach: 56, drop: 114, out: 38 },
+    // Added 2026-12-22, numbers from the makers' and shops' own pages. late: no stash changed.
+    { id: 'surly-truck-stop-drop', late: true, brand: 'Surly', name: 'Truck Stop', type: 'drop', width: 480, flare: 12, reach: 74, drop: 115, rise: 30, out: 6, stem: 90 },
+    { id: 'crust-harvey-mushman', late: true, brand: 'Crust', name: 'Harvey Mushman', type: 'sweep', width: 800, rise: 75, sweep: 24, back: 85, stem: 60 },
+    { id: 'rivendell-billie', late: true, brand: 'Rivendell × Nitto', name: 'Billie Bar', type: 'sweep', width: 580, rise: 35, sweep: 70, back: 216, stem: 110 },
+    { id: 'velo-orange-left-bank', late: true, brand: 'Velo Orange', name: 'Left Bank', type: 'sweep', width: 490, rise: 70, sweep: 56, back: 165, stem: 100 },
+    { id: 'velo-orange-granola', late: true, brand: 'Velo Orange', name: 'Granola Bar', type: 'sweep', width: 650, rise: 30, sweep: 60, back: 170, stem: 100 },
+    { id: 'surly-open-bar', late: true, brand: 'Surly', name: 'Open Bar', type: 'sweep', width: 714, rise: 40, sweep: 53, back: 160, stem: 90 },
   ],
 
   // On drop bars the grip colour is the bar tape.
@@ -476,7 +489,7 @@ export const PARTS = {
     { id: 'shimano-xt-m737-cranks', brand: 'Shimano', name: 'Deore XT M737 crankset', year: 1994, rings: [42, 32, 22], arms: 5, color: 0xaeb2b8 },
     { id: 'shimano-xt-m739-cranks', brand: 'Shimano', name: 'Deore XT M739 crankset', year: 1996, rings: [42, 32, 22], arms: 5, color: 0xaeb2b8 },
     { id: 'shimano-xtr-m900-cranks', brand: 'Shimano', name: 'XTR M900 crankset', year: 1991, rings: [46, 36, 26], arms: 5, color: 0x8b8f97 },
-    { id: 'shimano-xtr-m950-cranks', brand: 'Shimano', name: 'XTR M950 crankset', year: 1996, rings: [46, 34, 24], arms: 5, color: 0x9a9ea6 },
+    { id: 'shimano-xtr-m950-cranks', brand: 'Shimano', name: 'XTR M950 crankset', year: 1996, rings: [46, 34, 24], arms: 4, color: 0x9a9ea6 },
     { id: 'shimano-xtr-m952-cranks', brand: 'Shimano', name: 'XTR M952 crankset', year: 1999, rings: [44, 32, 22], arms: 4, color: 0x9a9ea6 },
     { id: 'shimano-xt-m750-cranks', brand: 'Shimano', name: 'Deore XT M750 crankset', year: 1999, rings: [44, 32, 22], arms: 4, color: 0xaeb2b8 },
     { id: 'shimano-stx-rc-cranks', brand: 'Shimano', name: 'STX-RC crankset', year: 1995, rings: [42, 32, 22], arms: 5, color: 0x8b8f97 },
@@ -786,17 +799,18 @@ export const PARTS = {
     // COLOURWAYS) and the Cambium in green. late: added 2026-12-20, so the older stash pickers skip it and nothing moved.
   ],
 
-  // carry is how many found parts fit, a game number.
+  // carry is how many found parts fit, a game number. deck: a front rack's or basket's width, length and wall height in mm (xbikebuild's
+  // rack list, which links the makers' pages; Wald's from its own sizes in inches); rail: a low rail round it.
   cargo: [
     { id: 'none', brand: '', name: 'Nothing', type: 'none', carry: 1 },
-    { id: 'velo-orange-porteur', brand: 'Velo Orange', name: 'Porteur Rack', type: 'porteur', carry: 4 },
-    { id: 'wald-137', brand: 'Wald', name: '137 Basket', type: 'basket', carry: 3 },
+    { id: 'velo-orange-porteur', brand: 'Velo Orange', name: 'Porteur Rack', type: 'porteur', carry: 4, deck: [360, 290], rail: true },
+    { id: 'wald-137', brand: 'Wald', name: '137 Basket', type: 'basket', carry: 3, deck: [380, 250, 120] },
     { id: 'tubus-cargo', brand: 'Tubus', name: 'Cargo rear rack', type: 'rear', carry: 4 },
-    { id: 'wald-139', brand: 'Wald', name: '139 Basket', type: 'basket', carry: 4 },
-    { id: 'surly-8-pack', brand: 'Surly', name: '8-Pack Rack', type: 'porteur', carry: 3 },
+    { id: 'wald-139', brand: 'Wald', name: '139 Basket', type: 'basket', carry: 4, deck: [457, 330, 152] },
+    { id: 'surly-8-pack', brand: 'Surly', name: '8-Pack Rack', type: 'porteur', carry: 3, deck: [270, 160] },
     { id: 'jandd-expedition', brand: 'Jandd', name: 'Expedition rear rack', type: 'rear', carry: 5 },
-    { id: 'nitto-m18', brand: 'Nitto', name: 'M18 front rack', type: 'porteur', carry: 2 },
-    { id: 'pass-and-stow', brand: 'Pass & Stow', name: 'Porteur rack', type: 'porteur', carry: 4 },
+    { id: 'nitto-m18', brand: 'Nitto', name: 'M18 front rack', type: 'porteur', carry: 2, deck: [108, 190] },
+    { id: 'pass-and-stow', brand: 'Pass & Stow', name: 'Porteur rack', type: 'porteur', carry: 4, deck: [318, 279], rail: true },
     { id: 'blackburn-mountain', brand: 'Blackburn', name: 'Mountain rear rack', type: 'rear', carry: 4 },
     // Bikepacking bags (Finn, 2026-12-19: overnighters): strapped to the saddle rails and seatpost, inside the main
     // triangle and under the bars, no rack needed. 'bikepacking' is all three. A Carradice hangs off a saddle's loops.
@@ -1136,7 +1150,7 @@ const NOT_STEEL = { 'cannondale-m800-92': 'aluminium', 'cannondale-beast-of-the-
 // keep threaded steerers for quill stems, and Bridgestone kept 1" threaded ones.
 const STEERER = { 'rivendell-clem-smith-jr': [1.125, true], 'rivendell-atlantis': [1.125, true], 'rivendell-sam-hillborne': [1, true], 'bridgestone-xo1-92': [1, true],
   'bridgestone-mb0-91': [1, true], 'bridgestone-mb2-91': [1, true], 'rivendell-appaloosa': [1.125, true], 'surly-long-haul-trucker': [1.125, false],
-  'rivendell-gus-boots-willsen': [1.125, false], 'rivendell-wolbis-slugstone': [1, true] };
+  'rivendell-gus-boots-willsen': [1.125, false], 'rivendell-wolbis-slugstone': [1, true], 'rivendell-atlantis-650b': [1, true] };
 // routing: where the gear cables run (looks only). 'top': late-80s and 90s mountain bikes ran all three
 // cables along the top of the top tube, with a top-pull front derailleur and the rear cable down the
 // drive-side seat stay. 'down': earlier mountain bikes and today's tourers and monstercross frames run
@@ -1176,10 +1190,12 @@ export function addFrames(list = []) {
     if (at >= 0) PARTS.frame[at] = made; else PARTS.frame.push(made);
   }
 }
-// Bar clamp diameters other than 25.4 mm: road drops at 26.0, modern oversize bars at 31.8. From memory.
-const BAR_CLAMP = { 'nitto-noodle': 26, 'nitto-randonneur': 26, 'crust-towel-rack': 31.8, 'salsa-cowchipper': 31.8, 'salsa-woodchipper': 31.8,
+// Bar clamp diameters other than 25.4 mm: road drops at 26.0, modern oversize bars at 31.8, from the makers' and shops' pages
+// (2026-12-22). The Sunrise keeps the id it had when it was called a Truck Stop, which is really a drop bar.
+const BAR_CLAMP = { 'nitto-noodle': 26, 'crust-rons-ortho': 26, 'crust-towel-rack': 26, 'salsa-cowchipper': 31.8, 'salsa-woodchipper': 31.8,
   'jones-h-bar': 31.8, 'jones-loop-h-bar': 31.8, 'sklar-pbj': 31.8, 'leker-leks-snackbar': 31.8, 'tumbleweed-persuader': 31.8,
-  'surly-moloko': 31.8, 'surly-truck-stop': 31.8, 'ritchey-kyote': 31.8, 'soma-osprey': 31.8, 'magic-components-moth': 31.8 };
+  'surly-moloko': 31.8, 'surly-truck-stop': 31.8, 'ritchey-kyote': 31.8, 'soma-osprey': 31.8,
+  'velo-orange-seine': 31.8, 'velo-orange-crazy': 31.8, 'surly-truck-stop-drop': 31.8, 'crust-harvey-mushman': 31.8, 'velo-orange-granola': 31.8 };
 for (const b of PARTS.bars) b.clamp ??= BAR_CLAMP[b.id] ?? 25.4;
 // Cranks: spindle 'square' for arms bolted onto the bottom bracket's axle (square taper, and Octalink,
 // which takes the same bolt, cap and extractor), 'external' for a spindle fixed to the arm, running in
@@ -1193,9 +1209,10 @@ for (const c of PARTS.cranks) {
 }
 // Bolt circles (mm): bcd the big ring's, inner the small ring's on a triple, for swapping chainrings (the rings slot). A
 // direct-mount ring has no bolt circle. From memory, not checked: 110/74 on the 80s and early-90s triples, 94/58 on the
-// compact triples of 1994-98 (a 22 or 20 granny), 104/64 on the four-arm ones, 81/56 on SunTour's MicroDrive.
-const BCD = { 'shimano-xt-m737-cranks': [94, 58], 'shimano-xt-m739-cranks': [94, 58], 'shimano-stx-rc-cranks': [94, 58], 'shimano-xtr-m950-cranks': [94, 58],
-  'shimano-xtr-m952-cranks': [104, 64], 'shimano-xt-m750-cranks': [104, 64], 'suntour-xc-pro-cranks': [81, 56], 'surly-od-crankset': [104],
+// compact triples of 1994-98 (a 22 or 20 granny), 104/64 on the four-arm ones. Read (Sheldon Brown's
+// crib sheet, xbikebuild): 112/68 on the four-arm XTR M950 and M952, 94/56 on SunTour's MicroDrive.
+const BCD = { 'shimano-xt-m737-cranks': [94, 58], 'shimano-xt-m739-cranks': [94, 58], 'shimano-stx-rc-cranks': [94, 58], 'shimano-xtr-m950-cranks': [112, 68],
+  'shimano-xtr-m952-cranks': [112, 68], 'shimano-xt-m750-cranks': [104, 64], 'suntour-xc-pro-cranks': [94, 56], 'surly-od-crankset': [104],
   'white-industries-vbc-46-30': ['vbc'], 'shimano-deore-m6000-2x-cranks': [96, 64], 'shimano-xt-m8000-2x-cranks': [96, 64] };
 const X_TYPE = ['middleburn-rs8-xtype', 'shimano-xt-m8100-cranks', 'sram-gx-eagle-cranks', 'race-face-turbine-cinch', 'hope-evo-cranks', 'cane-creek-eewings', 'white-industries-m30'];
 for (const c of PARTS.cranks) {
@@ -1394,11 +1411,11 @@ const WIDE_KIT = { drivetrain: 'shimano-deore-m6100', brakes: 'avid-bb7-mtb', le
   stem: 'velo-orange-threadless', spokes: 'dt-swiss-champion-black', brakeHousing: 'yokozuna-reaction', shiftHousing: 'shimano-sis-sp', crankCaps: 'shimano-preload-cap',
   grips: 'ergon-gp1', saddle: 'wtb-speed-v', pedals: 'crank-brothers-stamp', cargo: 'none', paint: 'factory' };
 export const WIDE = {
-  'Beach 29+': { ...WIDE_KIT, frame: 'surly-krampus', tyres: 'surly-knard', rims: 'surly-rabbit-hole', hubs: 'hope-pro-2-evo', drivetrain: 'shimano-deore-m6000-2x', bars: 'velo-orange-seine' },
+  'Beach 29+': { ...WIDE_KIT, frame: 'surly-krampus', tyres: 'surly-knard', rims: 'surly-rabbit-hole', hubs: 'hope-pro-2-evo', drivetrain: 'shimano-deore-m6000-2x', stem: 'salsa-guide', bars: 'velo-orange-seine' },
   'Dune 27.5+': { ...WIDE_KIT, frame: 'tumbleweed-prospector', tyres: 'wtb-ranger-plus', rims: 'wtb-scraper-i45', hubs: 'dt-swiss-350-boost', stem: 'thomson-elite-x4', bars: 'jones-loop-h-bar', framebag: 'revelate-tangle' },
   'Snow Pugsley': { ...WIDE_KIT, frame: 'surly-pugsley', tyres: 'surly-nate', rims: 'surly-large-marge', hubs: 'hope-pro-2-evo', drivetrain: 'shimano-deore-m6000-2x', stem: 'thomson-elite-x4', bars: 'jones-h-bar', cargo: 'surly-8-pack' },
   'Loop bar 29+': { ...WIDE_KIT, frame: 'jones-plus-lwb', tyres: 'teravail-coronado', rims: 'velocity-dually', hubs: 'dt-swiss-350-boost', stem: 'thomson-elite-x4', bars: 'jones-loop-h-bar', cargo: 'revelate-sweetroll' },
-  'Glacier Mukluk': { ...WIDE_KIT, frame: 'salsa-mukluk', tyres: '45nrth-dillinger-4', rims: 'surly-marge-lite', hubs: 'dt-swiss-350-big-ride', bars: 'velo-orange-seine' },
+  'Glacier Mukluk': { ...WIDE_KIT, frame: 'salsa-mukluk', tyres: '45nrth-dillinger-4', rims: 'surly-marge-lite', hubs: 'dt-swiss-350-big-ride', stem: 'salsa-guide', bars: 'velo-orange-seine' },
   'Ice Cream Truck': { ...WIDE_KIT, frame: 'surly-ice-cream-truck', tyres: 'surly-bud', rims: 'surly-marge-lite', hubs: 'hope-fatsno-197', stem: 'thomson-elite-x4', bars: 'sklar-pbj' },
 };
 

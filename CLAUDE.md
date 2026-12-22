@@ -827,7 +827,18 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   bikeMesh.js bends the tube along it: anything hung on a stay asks `onCS(side, t)` or `onSS(side, t)` (0 the dropout, 1 the other end). check.mjs (`beside`) checks stays, blades and
   chain against every tyre and rim each frame allows. The chain on the bike you ride is drawn link by link (`fineLinks`, about 7,000 more triangles); every `lite` bike keeps
   the plain bars. Chainrings have pointed teeth, tabs out to the bolts and, direct-mount ones, five openings; arms are waisted; front derailleur cages follow the ring; the
-  sidewall lettering lies on the casing. Bars set right from backsweep's numbers: Albatross, Ron's Ortho, Losco, Persuader, Loop H-Bar (they move the hands a little).
+  sidewall lettering lies on the casing.
+- The Rivendell Atlantis (Finn, 2026-12-22: "definitely add the Rivendell Atlantis and consider the frame geometry in the same way" as the Gus): the one sold now is
+  `rivendell-atlantis-650b`, a new `late` frame (53 cm, numbers from Rivendell's own November 2026 chart, looks from its photos). The older 26" one keeps its id, `rivendell-atlantis`,
+  so saves and stashes hold. Both wear `ATLANTIS` (partMesh.js): the classic greenish blue, cream head tube and seat-tube `band`, `windows` (cream triangles in the head lugs, a cream crown
+  top, three dots a side) and the name in outlined serif letters (`serif`, the outline's colour). Every lugged frame's lugs now run out into points (`joint`).
+- Every handlebar checked (Finn, 2026-12-22: "use as much of the information in there that's freely available as possible"; "make sure we're in the clear legally of any of
+  Backsweep's policies"). backsweep.com's terms forbid copying or extracting its data, by hand or by script, or building another app on it: look at it for ideas, never take
+  numbers from it. xbikebuild's facts are fine. Bar sizes come from the makers' and shops' pages (catalogue.js says which); drop bars now have their own `reach`, `drop`, `out` and
+  `rise`; six bars added, all `late`. The bar called Surly Truck Stop was a riser: it is now the Surly Sunrise under its old id (`surly-truck-stop`), and the real Truck Stop,
+  a drop bar, is `surly-truck-stop-drop`. Front racks and baskets are drawn at their real size (`deck`). Hub shells are turned by make (`SHELL`, `HUBLOOK`) with flat drilled flanges, tyre blocks
+  taper, arrow treads and small-block treads have tables of their own (`TREAD`, from memory), the MKS Sylvan and Lambda wear amber reflectors, and the bike you ride has its rear
+  derailleur's name on it as plain text.
 - Tyre clearance (Finn, 2026-12-20: a fat tyre drawn through an Appaloosa's fork crown and down tube, "make some rules that make it
   so that this will always work on all bikes"): the fork is as long as the frame's numbers make it, so `room(frame, wheel)` in geometry.js
   is the widest tyre a frame takes: 6 mm under the crown's underside (`CROWN`, 37 mm down the steering axis from the head tube, which
@@ -1176,7 +1187,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   hollow MTB cranks (XT M8100, GX Eagle, Turbine Cinch, Hope Evo, eeWings), and new hydraulic discs (XT M8120, Level, Code, MT5, Trail EVO,
   Dominion A4, Tech 4) with their levers. New parts are `late: true`, which every older stash and prize picker skips, so nothing found moved.
   Chainrings are a slot (`rings`, Drivetrain tab; 'none' is the crank's own): a ring goes on when its `bcd`, `arms` and (for doubles and triples)
-  `inner` match the crank's (BCD table in catalogue.js: 110/74, 104/64, 94/58, 81/56, 96/64, VBC; direct-mount and X-Type take none); `resolve`
+  `inner` match the crank's (BCD table in catalogue.js: 110/74, 104/64, 94/58, 112/68, 94/56, 96/64, VBC; direct-mount and X-Type take none); `resolve`
   puts its teeth on the crank, and `normalise` takes it off when a new crank can't hold it. Stridsland narrow-wide 104 rings in eight anodised
   colours. More slots: `tail` (rear lights on the post or a stay, glowing after dark, some blinking), `bell` (T rings it, `sound.bell`),
   `collar` (seatpost clamps), `skewers`, `ferrules` (brass, alloy colours with cable-end crimps) and `nipples` (spoke nipple colours); the last
