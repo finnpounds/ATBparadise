@@ -4739,6 +4739,16 @@ if (world.LIFTS.length) {
   }
   expect(steep < 1.3, `a lift's cable climbs at ${(steep * 100).toFixed(0)}%`);
   console.log(`Lift lines: ${added} towers put in, ${gone} taken out, ${felled} trees felled; clear all the way, at most ${high.toFixed(0)} m up and ${(steep * 100).toFixed(0)}% steep; every lift ridden from either end (${ms.toFixed(0)} ms)`);
+  // A sprint that started in a station starts down its trail instead (Finn, 2026-12-22: "I just want to do the gondola"): no start line
+  // within reach of a lift, what is left is a sprint still, and only crossing the line the sprint's way starts it.
+  const moved = world.sprintsOffLifts();
+  for (const s of world.SEGMENTS) {
+    const [x, z, x2, z2] = s.pts, n = Math.hypot(x2 - x, z2 - z), ux = (x2 - x) / n, uz = (z2 - z) / n, at = (u, v) => ({ x: x + ux * u + uz * v, z: z + uz * u - ux * v });
+    if (!s.lap) for (const l of world.LIFTS) for (const q of [...l.stops, ...l.boards]) expect(Math.hypot(q.x - x, q.z - z) > world.OFF_LIFT, `${s.name} starts ${Math.hypot(q.x - x, q.z - z).toFixed(1)} m from the ${l.name}`);
+    expect(world.crossesStart(s, at(-0.1, 1), at(0.1, 1)) && !world.crossesStart(s, at(0.1, 0), at(-0.1, 0)) && !world.crossesStart(s, at(-0.1, 4), at(0.1, 4)) && !world.crossesStart(s, at(-3, 0), at(-2.8, 0)), `${s.name}: its start line starts it from somewhere it should not`);
+  }
+  for (const m of moved) { const s = world.SEGMENTS.find(q => q.name === m.name); expect(s.length >= 150 && s.par > 8 && !blocked(s.pts[0], s.pts[1]), `${s.name} is no good with its start moved`); }
+  if (moved.length) console.log(`  sprint starts moved out of lift stations: ${moved.map(m => `${m.name} ${m.cut.toFixed(0)} m`).join(', ')}`);
 }
 
 // On foot (footwork.js): the walk, the jog, the run and the jump on the flat, then real walking on this map: along its trails, up

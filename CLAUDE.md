@@ -1052,6 +1052,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   touchpad, which opens the map too). L3 is the sip or drag everywhere; on foot L1 starts a run (until you stop). Two settings: Easy
   pedalling (on unless turned off, since Finn's "Add the XX tap for just forward ride", 2026-12-20; `settings.easyPedal`: Cross tapped twice keeps the pedals turning until a brake is touched at all, or a walk; Finn, 2026-12-20: "it only gets disrupted if you like tap the brakes at all"; since 2026-12-21 also "pressing X again cancels it": a third press pedals while held, then lets go of the lock; and since 2026-12-21 it holds a pace, not full power (`cruisePedal` in physics.js; Finn: "Make the flat pace like nice and high ... faster than the group for sure ... like 25 miles an hour"): 40 km/h asked for on the flat, never more than the all-day legs (`POWER`, never the reserve), so the stock bike holds 38.6 on the road and 35.6 on dirt, 24 up 5% and 16 up 10% (`1 - 6 x grade`), rolling free downhill; the stick or Cross still push harder) and, off by default, Swap
   brake levers (`settings.swapBrakes`: front on R2). All in `readPad` in main.js. The words on screen say "foot down", not "dab".
+- Lifts before sprints (Finn, 2026-12-22, at the Hollis Gondola's top: "keep getting Alm Road Sprint when I'm near the gondola. And I just want to do the
+  gondola"). On four maps 19 sprints started in or by a lift's station, some on the deck itself. `world.sprintsOffLifts()` (main.js calls it after
+  `fitLifts`; check.mjs too) moves such a start down its own trail to 16 m clear (`OFF_LIFT`) of every station and load line, its par worked out again (an
+  old best stands, from the longer course). A sprint starts only as the bike crosses its start line between the posts, going the sprint's way
+  (`crossesStart`; it was anywhere within 5 m). In a station the lift is first in `offersHere()` and Triangle takes it even with a sprint running; fishing
+  and the like aren't offered there. On foot the lift comes before cats, the dog and the turtle. Checked headless; not felt by Finn.
 - One button, several things (Finn, 2026-12-21: the evening ride's zone "is too large ... I can't select going to the shops"; by a canoe or
   someone to talk to "I just want to get off my bike"). `offersHere()` in main.js lists everything the action button could do where the bike is,
   shops first; the prompt and the button both read it, so a new thing to do on the bike is one `add(...)` there (it used to be two long
@@ -1333,7 +1339,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   closes in), let go to shoot; the aim drifts a little (less with a better slingshot, more after 1.5 s at full draw). Mouse aims once
   the view is clicked (pointer lock); R2 or the right stick pulled down (as in disc golf) draws too. Each miss says how far high/low/left/right; hit cans tumble,
   bounce and rattle; the last one goes in slow motion.
-  The same button gives up the race being ridden (a sprint or the biathlon); a sprint given up does not restart until you leave its gate. Aim with A D W S or the left stick, hold Space or
+  The same button gives up the race being ridden (a sprint or the biathlon); a sprint given up starts again only when you ride through its gate again. Aim with A D W S or the left stick, hold Space or
   Cross to draw the power (it rises and falls), Esc or Circle to get back on. The bike waits while you are off it.
   Kendama by the water: a bench (`KENDAMA` in venues.js), after Finn's kendama projects (Trick Space ids, states, lines). First
   person since 2026-12-18 (Finn: "first-person kendama... a button for throwing the thing up... pull the stick back, it'll put spike
