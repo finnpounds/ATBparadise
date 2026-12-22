@@ -2123,6 +2123,22 @@ console.log('\nHandling:');
     console.log(`  stall: a held hop at 14 km/h with both brakes lands a stall from ${window.toFixed(1)} m of take-off spots (${kinds.join(', ')}); without brakes it ${free.b.stall ? 'stalls' : 'rides on'}; balanced with the stick it holds ${held >= 11.9 ? 'for 12 s and more' : `${held.toFixed(1)} s`}, hands off a foot is down after ${fellAt.toFixed(1)} s; hop with the stick back: ${dropTrick}, ${drop.b.fakie ? 'rolling fakie' : 'not fakie'}`);
     expect(window >= 0.8 && kinds.includes('Stall!') && kinds.includes('Front wheel stall!') && kinds.includes('Rear wheel stall!') && !free.b.stall && free.b.z > logAt + 0.5, 'a hop onto a log with both brakes held should stall on it, and ride on without them');
     expect(held >= 11.9 && fellAt > 1 && fellAt < 11 && !handsOff.b.stall && handsOff.b.foot && dropTrick === 'Fakie drop!' && drop.b.fakie && Math.hypot(drop.b.vx, drop.b.vz) > 1.5, 'a stall should balance with the stick, tip over left alone, and pop off backwards into fakie');
+    // Flips (2026-12-22): the hop held with the stick right back or forward, off something with the air for it. An ordinary hop, a
+    // tapped one, a stick already forward from pedalling, and a spin never go over; let go early it comes level, half way round it is a crash.
+    const flip = (vy, input, { hop = 1, arm = 1 } = {}) => { const w = flat('dirt'), b = createBike(0, 0, 0, w); b.vz = 8; let trick = '', most = 0, crash = '', air = 0;
+      stepBike(b, { pedal: 0, brake: 0, steer: 0, hop: 1, hopHeld: 1 }, DT, w); if (vy) b.vy = vy;
+      for (let t = 0; t < 4 && !(air && b.grounded); t += DT) { const on = air > 0.05 * arm;   // arm: the stick is centred for a moment after take-off
+        stepBike(b, { pedal: 0, brake: 0, steer: 0, hopHeld: hop, ...(on || !arm ? typeof input === 'function' ? input(air) : input : {}) }, DT, w);
+        if (!b.grounded) air += DT; most = Math.max(most, Math.abs(b.flipOver)); if (b.trick) { trick = b.trick; b.trick = ''; } if (b.crash) crash ||= b.crash; }
+      return { trick, crash: b.looped ? crash : '', most, air, face: b.flipOver, b }; };
+    const back = flip(6.3, { lean: 1 }), front = flip(6.3, { lean: -1 }), keys = flip(6.3, { over: true }), two = flip(10.5, { lean: 1 }), twoF = flip(10.5, { lean: -1 });
+    const never = [flip(0, { lean: 1 }), flip(0, { lean: -1 }), flip(0, { over: true }), flip(6.3, { lean: 1 }, { hop: 0 }), flip(6.3, { lean: -1 }, { arm: 0 }), flip(6.3, { lean: 0.6 }), flip(6.3, { steer: 1, lean: 1 }), flip(6.3, a => ({ lean: a > 0.6 ? 1 : 0 }))];
+    const early = flip(6.3, a => ({ lean: a < 0.28 ? 1 : 0 })), half = flip(6.3, a => ({ lean: a < 0.6 ? 1 : 0 }));
+    console.log(`  flips: ${back.air.toFixed(2)} s of air, hop held: stick back ${back.trick || back.crash}, forward ${front.trick || front.crash}, W ${keys.trick || keys.crash}; ${two.air.toFixed(1)} s: ${two.trick || two.crash}, ${twoF.trick || twoF.crash}; let go early it turned ${(early.most * 57.3).toFixed(0)}° and came down ${early.crash || 'level'}, half way round ${half.crash || half.trick || 'level'}; hops, taps, spins and a stick still forward from pedalling turn it at most ${(Math.max(...never.map(n => n.most)) * 57.3).toFixed(0)}°`);
+    expect(back.trick === 'Backflip!' && front.trick === 'Front flip!' && keys.trick === 'Front flip!' && two.trick === 'Double backflip!' && twoF.trick === 'Double front flip!' && ![back, front, keys, two, twoF].some(f => f.crash), 'a held hop with the stick back or forward and the air for it should flip, land and pay');
+    expect(never.every(n => n.most === 0 && !/flip/.test(n.trick)), 'an ordinary hop, a tapped one, a spin or a stick still forward from pedalling should never flip the bike');
+    expect(early.most > 0.1 && !early.crash && !early.trick && half.crash && !half.trick, 'a flip let go early should come back level, and one let go half way should not be landed');
+    const wire = await import('./src/net.js'), flown = wire.unpack(wire.pack({ ...back.b, flipOver: -4 })).b; expect(Math.abs(flown.flipOver + 4) < 0.03, 'a friend should see how far round your flip is');
     // Foot off (2026-12-20): the walk button in the air takes a foot off; back on before the landing it is a trick, still off it is a foot down.
     const footOff = keep => { const w = flat('road'), b = createBike(0, 0, 0, w); b.vz = 6; let name = '', t = 0, dabbed = false;
       stepBike(b, { pedal: 0, brake: 0, steer: 0, hop: 1, hopHeld: 1 }, DT, w);

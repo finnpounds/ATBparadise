@@ -28,6 +28,8 @@ export function pack(b, foot = null, has = null) {
   FLAGS.forEach((k, i) => { if (b[k]) f |= 1 << i; });
   const n = has ? kindNumber(has.what, has.id) : 0;
   if (n) f |= (n & 127) << 7 | Math.round(15 * Math.max(0, Math.min(1, has.lift || 0))) << 14 | Math.round(15 * Math.max(0, Math.min(1, has.left ?? 1))) << 18;
+  // And over that, how far round a flip they are, in 256ths of a turn (nothing: 0).
+  if (b.flipOver) f |= Math.round(Math.max(-1, Math.min(1, b.flipOver / (2 * Math.PI))) * 255) + 256 << 22;
   const p = [r2(b.x), r2(b.y), r2(b.z), r3(b.heading + (b.flip || 0)), r3(b.pitch), r3(b.lean), r3(b.steer), r3(b.crank), r3(b.wheelie), r3(b.nose), r2(b.stand),
     f, r2(b.vx), r2(b.vz), b.foot ? (b.foot > 0 ? 1 : -1) : 0, b.ring | 0, b.cog | 0, r3(b.drift), r3(b.table)];
   if (foot) p.push(r2(foot.x), r2(foot.z), r3(foot.yaw));
@@ -37,6 +39,7 @@ export function unpack(p) {
   const [x, y, z, heading, pitch, lean, steer, crank, wheelie, nose, stand, f, vx, vz, foot, ring, cog, drift, table] = p;
   const b = { x, y, z, heading, pitch, lean, steer, crank, wheelie, nose, stand, vx, vz, foot, ring, cog, drift, table };
   FLAGS.forEach((k, i) => { b[k] = !!(f & (1 << i)); });
+  b.flipOver = f >> 22 & 511 ? ((f >> 22 & 511) - 256) / 255 * 2 * Math.PI : 0;
   const kind = kindAt(f >> 7 & 127);
   return { b, has: kind && { ...kind, lift: (f >> 14 & 15) / 15, left: (f >> 18 & 15) / 15 }, foot: p.length > 19 ? { x: p[19], z: p[20], yaw: p[21] } : null };
 }
