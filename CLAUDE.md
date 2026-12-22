@@ -2081,6 +2081,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   deck, and nowhere else (`world.atStop`), and get off in there too. The hook is higher and a hung bike is held clear of the ground; check.mjs tries it all round every rope. V, N, Y, T or L3
   work on every lift as riding (`liftFrame`): from your own hands on a chair or stood in the cabin, whose windows are down (`OPEN_CABIN`), on the bike on T-bars and bike lifts. No grass, flowers or ferns
   through a station's floor (`world.onDeck`). Nothing placed moved. Seen headless; not felt by Finn.
+- Drinks and smokes on the train and the metro (Finn, 2026-12-22: "gotta be able to drink and smoke on the train"): V, N, Y, T or L3, as riding (`railHand`, `railInput` in main.js). The Loop Line train you ride
+  has its windows down (`trainMesh(rack, true)` in trains.js) and you sit in it with the bike across from you, all the ride (`SEAT`, `activities.liftSeat`); a sip or a drag brings the view in to your window for six seconds, then it goes back
+  out. On the metro it is your own hand coming up in front of you (`holdUp` in metroMesh.js), on layer `BELOW` like all that is drawn down there. `smoke.carry` moves the smoke along with the car. On touch both have a layout of their own (`rail` in touch.js).
+  Ferries have no ride to sit through: a jump on the map, or a loading screen. Seen headless with keys; not felt by Finn.
 - Lift stations on level ground (Finn, 2026-12-22: "any area with a gondola or something like that ... make sure. It's on a flat section that actually makes sense. It seems like the
   map was developed and then the gondolas were put in"). About half stood on 20 to 60% hillsides, dug in up to 15 m, with trails bent over their pads (the humps on Alm Road and Headlands
   Road). `LIFT_MOVES` (world.js, by map and lift) says where they stand now: level spots beside a trail found by `tools/liftspots.mjs`. `clearLiftLines()` applies it once everything is placed, so
