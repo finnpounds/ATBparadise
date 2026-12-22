@@ -1,0 +1,107 @@
+// The mission book's words (Finn, 2026-12-22: "a better mission UI like ... Red Dead Redemption or something like that"): every open
+// mission from main.js's missions(), with what its page says of it. Who asked and in their own words, what it takes, how far along it
+// is, what it pays, and what came before it. And everything already done, read back off the save: nothing new is kept. No rendering,
+// jobbook.js draws it. An order from the story's repairs (repairs.js `orderBook`) is handed in as `orders`.
+import * as world from './world.js';
+import { STORY, SIDE, CHALLENGES, learning } from './story.js';
+import { locals, met, stamped, leadOf, progress, LEAD_PAY, STAMP_PAY } from './locals.js';
+import { DARES, PAY as DARE_PAY } from './dares.js';
+import { MAP_ID } from './maps.js';
+import { STEP_PAY, LAST_PAY } from './tours.js';
+
+// The book's tabs, and which groups of missions go under each, in the order they are listed.
+export const TABS = [
+  ['story', 'Story', ['Racing now', 'Story', 'Work orders', 'Side quests']],
+  ['people', 'People', ['Errands', 'Favours', 'The weekend', 'Locals', 'People who want a bike']],
+  ['places', 'Places', ['Deliveries', 'Tips', 'Round the map', 'Dares near you', 'Legends']],
+  ['challenges', 'Challenges', ['Challenges']],
+  ['done', 'Done', []],
+];
+export const tabOf = group => (TABS.find(t => t[2].includes(group)) ?? TABS[1])[0];
+
+const call = (f, ...a) => typeof f === 'function' ? f(...a) : f;
+const id2 = id => id.slice(id.indexOf(':') + 1);
+// How far a challenge has got: [got, need, unit]. Those with no line here are done or not.
+const HOW = {
+  manual: (s, r) => [r.manual, 30, 'm'], wheelie: (s, r) => [r.wheelie, 100, 'm'], skid: (s, r) => [r.skid, 30, 'm'], air: (s, r) => [r.air, 2, 's'], speed: (s, r) => [r.speed, 55, 'km/h'],
+  km: (s, r, ride) => [ride.km, 20, 'km'], climb: (s, r, ride) => [ride.climb, 400, 'm'], golds: s => [s.golds.length, 3], summits: s => [s.summits.length, world.SUMMITS.length],
+  stashes: s => [s.found.length, Math.min(25, world.STASHES.length)], plates: s => [s.plates.length, Math.min(5, world.PLATES.length)], parcels: s => [s.jobsDone.length, 10],
+  helped: s => [s.helped || 0, 3], book: s => [s.book.length, 5], garage: s => [s.garage?.length ?? 0, 3], sold: s => [Object.keys(s.sold ?? {}).length, 3],
+};
+// How each is done, for its page.
+const TELL = {
+  manual: 'Coasting, lean back and hold the front wheel up. No pedalling.', wheelie: 'Lean back and pedal, and keep the front up. The back brake sets it down.', skid: 'All of the back brake, on dirt or gravel, going well.',
+  air: 'Off anything big, wheels off the ground for two seconds.', speed: 'A long hill and no brakes.', km: 'From when you start playing until you stop.', climb: 'Every metre up counts, from when you start playing until you stop.',
+  golds: 'A sprint starts at its green gate. Get to the red one before par.', summits: 'There is a cairn on each.', stashes: 'Old riders hid parts in the woods and forgot where.', plates: 'Old number plates, nailed to trees beside the trails.',
+  parcels: "They are on the notice board, on any workshop's Shop tab.", helped: 'Stop by a rider with a bike upside down. Carry a tool roll.', book: 'The kinds are in the Book tab, on the parts screen.', garage: 'Keep them at home, whole.',
+  sold: 'The people under People want one built. Keep it in your garage and ride it over.', cat: "Start one from the co-op's Shop tab.",
+};
+const round = n => n < 10 ? Math.round(n * 10) / 10 : Math.round(n);
+
+// One open mission with what its page says: { ...m, tab, who, where, say, count: [got, need, unit], pay, steps: [[words, 'done' | 'now' | 'later']] }.
+export function entry(m, { state: s, ride = {}, pad = false, touch = false, orders = [] }) {
+  const out = { ...m, tab: tabOf(m.group), who: '', where: '', say: '', steps: [] }, id = id2(m.id);
+  if (m.id === 'story') {
+    const k = learning(s) ? -1 : s.story?.step ?? -1, q = STORY[k];
+    if (q && m.group === 'Story' && !orders.length) {
+      let from = k;                                       // the chapter's steps so far: a chapter is named on its first step
+      while (from > 0 && !call(STORY[from].chapter, s)) from--;
+      out.where = call(STORY[from].chapter, s) ?? '';
+      out.steps = [...STORY.slice(from, k).map(p => [call(p.goal, s), 'done']), [call(q.goal, s), 'now']];
+      Object.assign(out, { who: call(q.who, s) || '', say: call(q.say, pad, touch), pay: q.pay, along: `Step ${k + 1} of ${STORY.length}` });
+    }
+  } else if (m.id.startsWith('side:')) {
+    const q = SIDE.find(p => p.id === id);
+    if (q) Object.assign(out, { who: call(q.who, s), say: call(q.say, pad, touch), pay: q.pay });
+  } else if (m.id.startsWith('work:')) {
+    const o = orders.find(p => p.id === id);
+    if (o) Object.assign(out, { order: o, along: `Work order ${o.n}`, count: o.count, opens: o.on });
+  } else if (m.id.startsWith('local:')) {
+    const a = locals().find(p => p.id === id);
+    if (a) {
+      const known = met(s, a), l = leadOf(s, a), p = progress(s, a), n = l ? a.leads.indexOf(l) : known ? a.leads.length : -1;
+      Object.assign(out, { who: known ? a.who : '', where: a.name, pay: l ? LEAD_PAY : known ? STAMP_PAY : 0,
+        say: !known ? '' : l ? l.say : a.bye, count: p && [p.got, p.need],
+        steps: known ? [...a.leads.map((q, i) => i < n ? [q.go, 'done'] : i === n ? [q.go, 'now'] : ['Something else to see', 'later']), [`Back to ${a.who} for the stamp`, l ? 'later' : 'now']] : [] });
+    }
+  } else if (m.id.startsWith('tour:')) {
+    const t = world.TOURS.find(p => p.id === id), k = s.tours?.[id] ?? 0;
+    if (t) Object.assign(out, { who: t.from, where: t.name, say: t.steps[k].say ?? '', pay: k === t.steps.length - 1 ? LAST_PAY : STEP_PAY,
+      steps: t.steps.map((q, i) => i < k ? [q.go, 'done'] : i === k ? [q.go, 'now'] : ['The next place', 'later']) });
+  } else if (m.id.startsWith('dare:')) Object.assign(out, { pay: DARE_PAY, named: id });
+  else if (m.id.startsWith('buyer:')) {                    // what they are after, in a sentence, then what to do about it
+    const cut = m.note.indexOf(' Build one and keep');
+    if (cut > 0) Object.assign(out, { say: m.note.slice(0, cut), note: m.note.slice(cut + 1) });
+  } else if (m.id.startsWith('legend:') && !m.at) {        // four rumours in a row read alike: name each by where it is told of
+    const near = m.note.match(/ Look near (.+)\.$/);
+    if (near) Object.assign(out, { title: `A rumour from ${near[1]}`, say: m.note.replace(near[0], ''), note: 'Go and look' });
+  }
+  else if (m.id.startsWith('challenge:')) {
+    const c = CHALLENGES.find(p => p.id === id), h = HOW[id]?.(s, { manual: 0, wheelie: 0, skid: 0, air: 0, speed: 0, ...s.records }, { km: 0, climb: 0, ...ride });
+    Object.assign(out, { pay: c?.pay, say: TELL[id] ?? '', count: h && [round(Math.min(h[0], h[1])), h[1], h[2]], note: ['km', 'climb'].includes(id) ? 'In one ride, anywhere' : HOW[id] ? 'Anywhere, any time' : m.note.replace(/ · .*/, '') });
+  }
+  if (out.pay) out.note = m.id.startsWith('challenge:') ? out.note : m.note.replace(new RegExp(` · ${out.pay} caps.*$`), '');
+  return out;
+}
+
+// What is done on this map, newest kinds first: [{ id, group, title, note }].
+export function finished(s, orders = []) {
+  const out = [], add = (group, id, title, note = '') => out.push({ id: `done:${id}`, tab: 'done', group, title, note, at: null, steps: [], done: true });
+  for (const o of orders) if (o.done) add('Repairs', `work:${o.id}`, o.name, o.on);
+  const upto = Math.min(STORY.length, s.story?.step ?? 0), over = upto >= STORY.length;
+  if (!orders.length) {
+    let chapter = null;                                    // the story by chapter, not a line for every step of it
+    STORY.slice(0, upto).forEach((q, i) => {
+      const c = call(q.chapter, s);
+      if (c || !chapter) out.push(chapter = { id: `done:story:${q.id}`, tab: 'done', group: 'Story', title: c || 'The start', note: '', at: null, steps: [], done: true });
+      chapter.steps.push([call(q.goal, s), 'done']);
+      if (i === upto - 1 && !over && !call(STORY[upto]?.chapter, s)) out.splice(out.indexOf(chapter), 1);   // the one you are in the middle of is on the Story tab
+    });
+  }
+  for (const id of s.side?.done ?? []) { const q = SIDE.find(p => p.id === id); if (q) add('Side quests', `side:${id}`, call(q.goal, s), `For ${call(q.who, s)}`); }
+  for (const a of locals()) if (stamped(s, a)) { add('Locals', `local:${a.id}`, a.name, `${a.who} stamped your passport`); out.at(-1).steps = a.leads.map(l => [l.go, 'done']); }
+  for (const t of world.TOURS ?? []) if ((s.tours?.[t.id] ?? 0) >= t.steps.length) { add('Round the map', `tour:${t.id}`, t.name, `${t.from} sent you`); out.at(-1).steps = t.steps.map(q => [q.go, 'done']); }
+  for (const c of CHALLENGES) if (s.challenges?.includes(c.id)) add('Challenges', `challenge:${c.id}`, c.name);
+  for (const d of DARES[MAP_ID] ?? []) if (s.dares?.[d[0]]) add('Dares', `dare:${d[0]}`, d[2], `At ${d[0].replace(/^The /, 'the ')}`);
+  return out;
+}

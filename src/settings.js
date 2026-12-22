@@ -111,6 +111,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
     <label><input type="checkbox" data-opt="swapBrakes"> Swap brake levers
       <small>Front brake on R2 and rear on L2, as bikes are set up in Britain, Australia and Japan.</small></label>
     <h3>View and sound</h3>
+    <label>Objective line <select data-opt="goalLine"><option value="on">Always there</option><option value="fade">Fades while you ride</option><option value="off">Off</option></select></label>
     <label>View on the bike <select data-opt="viewRide">${Object.entries(EYES).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
       <small>Third person rides behind you. First person is a helmet camera: the bars, your hands and the trail.</small></label>
     <label>View off the bike <select data-opt="viewFoot">${Object.entries(EYES).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
@@ -231,6 +232,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
     opt('sharp').value = state.settings.sharp ?? 'full';
     opt('follow').value = state.settings.follow ?? 'soft';
     opt('bikeCall').value = state.settings.bikeCall ?? 'skate';
+    opt('goalLine').value = state.settings.goalLine ?? 'on';
     opt('seasons').value = state.settings.seasons ?? 'turn';
     opt('month').value = String(Math.floor((((state.year ?? 7.5) % 12) + 12) % 12));
     opt('clock').value = state.clock ?? 9;
@@ -260,7 +262,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
   el.addEventListener('input', e => {
     const name = e.target.dataset.opt;
     if (name === 'map') { save(); chooseMap(e.target.value); }
-    else if (name === 'view' || name === 'sharp' || name === 'viewRide' || name === 'viewFoot' || name === 'follow' || name === 'bikeCall' || name === 'seasons' || name === 'month') set(name, e.target.value);
+    else if (name === 'view' || name === 'sharp' || name === 'viewRide' || name === 'viewFoot' || name === 'follow' || name === 'bikeCall' || name === 'goalLine' || name === 'seasons' || name === 'month') set(name, e.target.value);
     else if (name) set(name, name === 'volume' || name === 'clock' || name === 'dayMinutes' || name === 'monthDays' || name === 'stickDead' || name === 'stickCurve' ? Number(e.target.value) : e.target.checked);
   });
 
@@ -320,6 +322,10 @@ export function createSettings({ bike, sound, actions, triggers }) {
       else if ((n.cross || n.left || n.right) && name === 'follow') {
         const ids = Object.keys(FOLLOWS), at = ids.indexOf(state.settings.follow ?? 'soft');
         set('follow', ids[Math.max(0, Math.min(ids.length - 1, n.left ? at - 1 : n.cross && at === ids.length - 1 ? 0 : at + 1))]);
+      }
+      else if ((n.cross || n.left || n.right) && name === 'goalLine') {
+        const ids = ['on', 'fade', 'off'], at = ids.indexOf(state.settings.goalLine ?? 'on');
+        set('goalLine', ids[(at + (n.left ? -1 : 1) + ids.length) % ids.length]);
       }
       else if ((n.cross || n.left || n.right) && name === 'bikeCall') {
         const ids = Object.keys(CALLS), at = ids.indexOf(state.settings.bikeCall ?? 'skate');

@@ -99,7 +99,7 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
 
   help.addEventListener('click', e => {
     const what = e.target.closest('[data-do]')?.dataset.do;
-    if (what === 'choose') api.choose(); else if (what === 'side') api.show(); else if (what === 'close') api.close();
+    if (what === 'choose') api.choose(); else if (what === 'side') api.show(); else if (what === 'book') { api.close(); quests.book(); } else if (what === 'close') api.close();
     else if (what) api.zoom(what === 'in' ? 1 : -1);
   });
 
@@ -137,6 +137,7 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
     side: () => tab,                               // which side tab shows: 'missions' or 'key'
     show(t) { showTab(t ?? (tab === 'missions' ? 'key' : 'missions')); },   // a side tab, or the other one
     zoom(step, about = seen) { zoomBy(step > 0 ? 1.5 : 1 / 1.5, about); },   // a step in (1) or out (-1), about a world point, or the bike
+    look(x, z) { view.zoom = Math.max(view.zoom, 3); view.x = x; view.z = z; hold(); },   // that place, close in
     close() { open = false; el.hidden = true; },
     draw(bike, marks, waypoint, summary, cursor) {
       seen = bike;
@@ -297,6 +298,7 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
         !pad && { what: touch ? 'Tap a mark to travel, anywhere else for a waypoint' : 'Click a mark to travel, anywhere else for a waypoint' },
         beside && !touch && { k: k2('□', 'Enter'), what: tab === 'key' ? (off2 ? 'Show it' : 'Hide it') : lit && lit.id === on ? 'Stop tracking' : 'Track it', act: 'choose', main: true, off: tab === 'key' ? !ksel : !lit && !pad },
         '|',
+        { k: k2('R3', 'O'), what: 'Mission book', act: 'book' },
         beside && !touch && { k: k2('R stick', '↑ ↓'), what: tab === 'key' ? 'Kinds' : 'Missions' },
         beside && pad && { k: '△', what: tab === 'key' ? 'Missions' : 'Key', act: 'side' },
         pad && { k: 'L1 R1', what: 'Next place', wide: true },
