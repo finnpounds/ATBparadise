@@ -64,7 +64,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
   const openOne = (st, what) => {
     const was = st[SLOT[what]] > 0, ok = what === 'snack' ? openSnack(st) : what === 'coffee' ? openCoffee(st) : openSupply(st, what);
     // A sparkling wine pops its cork; a vape just clicks on.
-    if (ok && !was) (what === 'beer' && BEERS[st.now.beer]?.fizz ? sound.pop : what === 'beer' || (what === 'coffee' && COFFEES[st.now.coffee]?.cup === 'can') ? sound.crack : what === 'smoke' ? (SMOKES[st.now.smoke]?.vape ? sound.click : sound.lighter) : null)?.();
+    if (ok && !was) (what === 'beer' && BEERS[st.now.beer]?.fizz ? sound.cork : what === 'beer' || (what === 'coffee' && COFFEES[st.now.coffee]?.cup === 'can') ? sound.crack : what === 'smoke' ? (SMOKES[st.now.smoke]?.vape ? sound.click : sound.lighter) : null)?.();
     return ok;
   };
   // What a footstep on foot lands on: boards on a covered bridge or a skinny, snow, leaves under the trees, else the ground.
@@ -938,7 +938,7 @@ export function createActivities({ riderLook, scene, camera, bike, state, save, 
         const res = offerTo(state, r, t, r.i);
         toast(`${r.name}: “${res.line}”`, 4);
         if (!res.ok) return;
-        if (t.what === 'beer') { r.sesh = { hold: 'beer', id: t.id, left: 1 }; (BEERS[t.id]?.fizz ? sound.pop : sound.crack)?.(); }
+        if (t.what === 'beer') { r.sesh = { hold: 'beer', id: t.id, left: 1 }; (BEERS[t.id]?.fizz ? sound.cork : sound.crack)?.(); }
         else if (t.what === 'smoke') r.sesh = { hold: SMOKES[t.id]?.weed ? 'joint' : 'smoke', id: t.id, left: 1 };
         else if (t.what === 'snack') r.sesh = { hold: 'snack', id: t.id, left: 1 };
         levelUp(r, res.up);

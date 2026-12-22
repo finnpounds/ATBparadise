@@ -4384,6 +4384,13 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   console.log(`Waterfalls: ${F.length}${F.length ? `, the tallest ${Math.max(...F.map(f => f.drop)).toFixed(1)} m` : ''}`);
 }
 
+// No two of sound.js's sounds share a name: the later one would quietly win (the BB guns once made the champagne cork's pop).
+{
+  const names = [...(await import('node:fs')).readFileSync(new URL('./src/sound.js', import.meta.url), 'utf8').matchAll(/^    (\w+)\([^)]*\) \{/gm)].map(m => m[1]).filter(n => !['if', 'for', 'while', 'switch'].includes(n));
+  const twice = names.filter((n, i) => names.indexOf(n) !== i);
+  expect(names.length > 40 && !twice.length, `sound.js: ${names.length} sounds found, named twice: ${twice.join(', ')}`);
+}
+
 // Paintball (paintball.js), laid after everything else as the game does: at its stored spot, dry and fairly level, off the paths, its
 // sign walked up to; every cover solid, every corner of the field reached; matches the riders play out end in good time with nobody
 // stuck; and a beer, a cigarette or a spliff picked up does nothing until it is drunk or smoked.

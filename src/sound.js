@@ -870,7 +870,7 @@ export function createSound() {
       blip({ noise: true, at: 0.02, freq: 2500, len: 0.45, vol: 0.05 });                         // and the fizz
     },
     // A cork out of a sparkling wine: the pop, a hollow ring from the neck, then a long fizz. And a vape's button clicked.
-    pop() {
+    cork() {
       blip({ type: 'sine', freq: rnd(520, 600), to: 180, len: 0.06, vol: 0.3 });
       blip({ noise: true, freq: 1800, len: 0.04, vol: 0.22 });
       blip({ type: 'sine', at: 0.02, freq: rnd(880, 960), to: 760, len: 0.12, vol: 0.05, wet: 0.2 });
