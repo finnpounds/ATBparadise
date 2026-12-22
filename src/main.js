@@ -3652,7 +3652,7 @@ function questFrame(dt) {
       const face = Math.atan2(top.x - bike.x, top.z - bike.z) + Math.PI;
       waitAt(r, top.x + 2, top.z + 1, face);
       const q = startQuest(state, { kind: 'bonk', who: r.name, rider: r.id, x: top.x, z: top.z, asl: top.asl, until: (state.odo ?? 0) + 6000 });
-      if (!state.tracked) questTrack(q, { x: top.x, z: top.z });   // a text: followed at once, unless you're following something
+      if (!state.tracked && !repairs.current(state, bike)) questTrack(q, { x: top.x, z: top.z });   // a text: followed at once, unless you're following something or have a work order on
       speak(r.name, '📱 A text', `“Totally bonked on the top (${top.asl} m). Legs gone. Got anything to eat?” ${compass(top.x - bike.x, top.z - bike.z)}, ${(Math.hypot(top.x - bike.x, top.z - bike.z) / 1000).toFixed(1)} km.`, 9);
       save();
     }
@@ -4952,12 +4952,13 @@ function offersHere() {
   const add = (label, go, more) => all.push({ label, go, ...more });
   const racing = !out || alleycat || meetups.racing() || dares.run(), pals = party.invite();
   if (pals) return { list: [{ label: pals.label, go: pals.go }], ask: false };          // friends getting a game together: in
-  // In a lift's station the lift comes first, over a sprint too; fishing and the like wait until you are out of it.
+  // A work order comes before all else, the lift or ferry it is about too.
+  const order = slow && !activities.racing() && orderHere(bike.x, bike.z);
+  if (order) add(order.label, () => doOrder(order), { note: 'A work order', where: repairs.orderBook(state).find(o => o.id === order.order)?.name ?? 'Right here', direct: true });
+  // In a lift's station the lift comes next, over a sprint too; fishing and the like wait until you are out of it.
   const lines = v < 3 ? liftsNear(bike.x, bike.z) : [];
   for (const { l, i, j, way } of lines) add(`${l.boat ? 'take' : 'ride'} the ${l.name} ${way}`, () => rideLift(i, j), { direct: true, where: `The ${l.name}` });
   if (sprint && lines.length) return { list: all, ask: all.length > 1 };
-  const order = slow && !activities.racing() && orderHere(bike.x, bike.z);
-  if (order) add(order.label, () => doOrder(order), { note: 'A work order', where: repairs.orderBook(state).find(o => o.id === order.order)?.name ?? 'Right here', direct: true });
   if (sprint && order) return { list: all, ask: false };   // a sprint set off on the way to it (the lift's top to Lookout Hut) doesn't hide it
   if (slow && out && murphHere(bike.x, bike.z)) add('hear what Murph has to say', hearMurph);
   if (talkTo() >= 0) add(state.trouble ? `get the ${troubleName(state.trouble)} sorted` : 'talk to the shopkeeper', () => openParts('shop'), { note: world.WORKSHOPS[talkTo()].name, direct: true });
@@ -5003,7 +5004,8 @@ function offersHere() {
   if (job) add(JOBS[job.kind].verb, () => workHere(job), { card: true });
   if (groupHere()) add(`join the ${gang.ride.name}`, groupMenu, { note: `With ${gang.names}`, card: true });
   if (groupStopHere()) add(`stop with ${gang.members[0].name} and the others`, groupStop);
-  all.push(...activities.offers().filter(o => o.card || !lines.length));
+  const wade = repairs.spotAt(state, bike.x, bike.z, 4)?.foot;   // a job done on foot here (a plank in the shallows): hopping off is what you came for, not fishing
+  all.push(...activities.offers().filter(o => o.card || !(lines.length || wade)));
   const big = all.length;
   if (by) add(`hang out with ${by.name}`, () => hangOut(by), { small: true });
   const kitty = animals.catHere(), aboard = v < 1 && animals.inBasket();
