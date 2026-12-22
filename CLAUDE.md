@@ -2005,7 +2005,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   their `shy` distance (closer on foot, a whirr of wings, `sound.flush`) in bounding arcs; gulls and ravens wheel overhead (three at most).
   Each kind sings its own song from oscillators in sound.js (`SONGS`: fee-bee, peter-peter, the robin's carol, cheer cheer, jay!, po-ta-to-chip,
   the song sparrow's notes and trill, conk-la-ree, the wood thrush's flute with its second voice, drumming, the junco's trill, the dove's coo,
-  who-cooks-for-you), panned and dulled with distance; out of sight the woods' far songs are the kinds about here (`env.birds`). Birding:
+  who-cooks-for-you; the owls take turns, one hoot every 40 to 90 s however many are about, `HOOTS`: Finn, 2026-12-22, "a little too frequent"), panned and dulled with distance; out of sight the woods' far songs are the kinds about here (`env.birds`). Birding:
   binoculars (`BINOCULARS` in gear.js; everyone has the Tasco 7x35, three better pairs sold where cameras are) from the bag on foot, a camera
   mode with two round fields (`glassFrame` in photo.js): hold a bird in the middle (`hold` seconds) and it is named with its field marks; a bird
   in a camera photo counts too; heard within 30 m while stopped or on foot counts by ear (1 cap); seen pays 2-4 caps; the whole list 15. Book
