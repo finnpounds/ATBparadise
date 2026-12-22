@@ -12,7 +12,6 @@
 // over something of their own once you're best mates.
 import { MAP_ID } from './maps.js';
 import { BEERS, SMOKES, SNACKS, HOUSE_BEER, HOUSE_SMOKE, VAPES, STRAINS, JOINT_G, SPLIFF_G, kinds, takeOne, addBeer, addSmoke, addTo, pantry, addWeed } from './snacks.js';
-import { MAP_ID } from './maps.js';
 import { PRIDE } from './localbook.js';
 
 // beer, smoke, snack: their favourite of each (an id in snacks.js), or null for one who doesn't drink or smoke. weed: they smoke it;
