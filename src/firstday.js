@@ -7,6 +7,9 @@ import * as world from './world.js';
 import { PARTS, title } from './catalogue.js';
 import { STATION, CATS } from './venues.js';
 import { gain, lose } from './spares.js';
+import { person } from './people.js';
+import { anglers } from './fishing.js';
+import { VIEWS } from './viewpoints.js';
 
 const R = world.REPAIRS, coop = world.WORKSHOPS[0];
 const keeper = w => ({ x: w.keeper[0], z: w.keeper[1] });
@@ -125,8 +128,68 @@ function lip(from, k = 0) {
 }
 const foot = LIFT && { x: LIFT.from[0], z: LIFT.from[1] }, top = LIFT && { x: LIFT.to[0], z: LIFT.to[1] };
 
+// ---- Who moves, order by order (repairs.js) ----
+// Clear, level, dry ground r0 to r1 m from (x, z), off the trails if it can be, looking at it: [x, z, yaw].
+function beside(x, z, r0 = 3, r1 = 14, ok = () => true) {
+  const dry = (u, v) => !world.blocked(u, v) && !['water', 'ice'].includes(world.surfaceAt(u, v));
+  for (const grass of [true, false]) for (let r = r0; r <= r1; r += 0.5) for (let k = 0; k < 24; k++) {
+    const a = k * 2.4, u = x + Math.sin(a) * r, v = z + Math.cos(a) * r, y = world.height(u, v);
+    if (grass && world.surfaceAt(u, v) !== 'grass') continue;
+    if ([[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].every(([i, j]) => dry(u + i, v + j) && Math.abs(world.height(u + i, v + j) - y) < 0.45) && ok(u, v)) return [u, v, Math.atan2(x - u, z - v)];
+  }
+  return null;
+}
+// Dry ground at the water's edge 9 to 26 m from the bridge's far end, facing the water.
+function farBank() {
+  const b = world.CROSSINGS[crossing()]?.b, wet = (x, z) => world.surfaceAt(x, z) === 'water';
+  if (b) for (let r = 9; r <= 26; r += 1) for (let k = 0; k < 24; k++) {
+    const a = k * Math.PI / 12, x = b[0] + Math.sin(a) * r, z = b[1] + Math.cos(a) * r;
+    if (wet(x, z) || world.blocked(x, z)) continue;
+    for (let j = 0; j < 12; j++) { const f = j * Math.PI / 6, at = d => [x + Math.sin(f) * d, z + Math.cos(f) * d]; if (wet(...at(1.6)) && wet(...at(6)) && wet(...at(9)) && !wet(...at(0.7)) && Math.abs(world.height(...at(-0.6)) - world.height(x, z)) < 0.25) return [x, z, f]; }
+  }
+  return null;
+}
+// The bench that looks most nearly west: the yellow glove is on it.
+export const westBench = () => [...VIEWS].sort((a, b) => Math.sin(a.a) - Math.sin(b.a))[0] ?? null;
+const who = id => person(id) ?? anglers().find(a => a.name === id) ?? { x: 0, z: 0 };
+const walt = anglers().find(a => a.name === 'Walt'), waltWas = walt && { x: walt.x, z: walt.z };   // before he goes anywhere
+const back = (id, label, say) => ({ where: () => who(id), r: 4.5, label, say });
+const MOVES = !R ? [] : [
+  { order: 'stand', who: 'rosa', spot: () => beside(R.stand.x, R.stand.z, 2.6, 12, (x, z) => Math.hypot(x - R.stand.at[0], z - R.stand.at[1]) > 2.2), line: 'Rosa has been at the repair stand all morning, looking for a squeak.', leaves: 'rag',
+    ask: { id: 'squeak', goal: 'Find Rosa’s squeak', pay: 3,
+      say: `I came down as soon as I heard the stand was up. There's a squeak. I've greased everything on it that turns, and one thing that doesn't. Could you listen? You've got ears.`,
+      steps: [
+        { where: () => at(R.stand), label: 'listen to Rosa’s bike', job: J(5, 'Turning the pedals, listening', 'hand'), stand: stand(R.stand), head: 'It isn’t the bike', say: `There! No, wait. The wheels aren't turning. It squeaks when it's standing still. That's worse, isn't it? Or is it coming from your shed?` },
+        { where: () => at(R.shed), label: 'oil the shed door', job: J(4, 'Oiling the hinges', 'hand'), stand: stand(R.shed), head: 'Quiet', say: `It was your door. In the wind. I've had this bike to bits four times. Well. It's a very clean bike.` }] } },
+  { order: 'lamps', who: 'priya', spot: () => { const q = R.lamps[2]; return beside(q.x, q.z, 1.6, 9); }, line: 'Priya reads under the third lamp now.', leaves: 'reading', litter: [['bar', 1.1, 0.8]],
+    ask: { id: 'page', goal: 'Find the last page of Priya’s book', pay: 3,
+      say: `I can sit out as late as I like, now there's a light to sit under. I'm two pages from the end of this, and there's only one page. The wind had it. It went off down the path from lamp to lamp, as if it was reading them.`,
+      steps: [
+        { where: () => { const q = R.lamps.at(-1); return { x: q.at[0], z: q.at[1] }; }, label: 'pick up the page', prop: 'page' },
+        back('priya', 'give Priya the page', `Don't tell me. Right. “And then they went home the long way.” Oh, that's good. I'm going to start it again.`)] } },
+  { order: 'signs', who: 'mo', spot: () => { const q = R.signs[1]; return beside(q.x, q.z, 3, 14); }, line: 'Mo has chalked a start line across Signpost Trail.', leaves: 'chalk', litter: [['gel', 1.4, 0.6], ['gel', -1.7, 1.1], ['soda', 0.5, -1.2]],
+    ask: { id: 'lap', goal: 'Ride a sprint for Mo, start to finish', pay: 3, count: true,
+      say: `Now there's a sign, there's a start line. Can't have a race from “round about here”. Ride one of the sprints for me, any of them: green gate to red gate. I'll say go. I'll say it now, so you've got it with you. Go.` } },
+  { order: 'bridge', who: 'Walt', spot: farBank, line: 'Walt fished the far bank.', leaves: 'bucket', litter: [['can', 1.3, -0.8], ['can', 1.6, -1.1], ['bar', -1.2, -0.7]],
+    ask: { id: 'tin', goal: 'Fetch Walt’s tin from his old spot', pay: 3,
+      say: `Eleven years I've looked at this bank from the other one. It's just as good. The other one looks nice from here, mind. I've left my tin over there, with the flies in. No rush. I'm only looking at it.`,
+      steps: [{ where: () => waltWas ?? at(R.planks[0]), label: 'pick up Walt’s tin', prop: 'tin' }, back('Walt', 'give Walt his tin', `That's the one. There's a biscuit in it too. Had you looked? You could have had the biscuit.`)] } },
+  LIFT && { order: 'lift', who: 'Dee', spot: () => { const b = westBench(); return b && beside(b.x + Math.sin(b.a + 0.9) * 3.2, b.z + Math.cos(b.a + 0.9) * 3.2, 0, 8, (x, z) => Math.hypot(x - b.x, z - b.z) > 1.8)?.slice(0, 2).concat(b.a); }, line: 'Dee took two chairs up on the lift.', leaves: 'chairs', litter: [['bottle', -1.2, -0.6], ['bar', 1.3, -0.4]],
+    ask: { id: 'sitdown', goal: 'Sit on the bench at the top with Dee', pay: 3,
+      say: `Two chairs, one lift, no carrying. I've lived here all my life and only ever come up with a bike on my back, looking at my feet. Have the bench. Go on, sit down. That's all, there isn't a second part.`,
+      steps: [{ where: () => { const b = westBench(); return { x: b.x, z: b.z }; }, sit: true, head: 'Sitting down', say: `See that dark bit of water? Comes and goes. I don't know what it is. I could find out. I'm not going to.` }] } },
+  { order: 'phone', who: 'pete', spot: () => beside(R.phone.x, R.phone.z, 9, 26), line: 'Pete rang from the phone box and lit a fire on the beach.', leaves: 'fire', litter: [['can', 1.5, 1.2], ['bottle', -1.6, 0.9], ['bar', 0.9, 2.3]],
+    ask: { id: 'call', goal: 'Bring Pete’s parcel from the post office', pay: 4,
+      say: `First thing I did when it rang again was ring somebody. My sister. We talked about nothing for an hour, it was marvellous. She's sent a parcel. It's at the post office, if you're going by. If you're not going by, it'll wait. It isn't alive. I did ask.`,
+      steps: [{ where: () => ({ x: world.POST?.x ?? coop.x, z: world.POST?.z ?? coop.z }), r: 9, label: 'collect Pete’s parcel' }, back('pete', 'give Pete the parcel', `Marshmallows. Four kilos of marshmallows. Sit down, sit down. This is going to take all of us.`)] } },
+  STATION && { order: 'signal', who: 'nell', new: { name: 'Nell', look: [0x3a6ea5, 0x4a4038, 0xc98d62, 0x2a1a12, 0xe9d8a6], line: 'First off the first train. I thought there would be more of a queue.' }, spot: () => beside(STATION.x, STATION.z, 4, 16), line: 'Nell came in on the first train.', leaves: 'bags',
+    ask: { id: 'luggage', goal: 'Find Nell’s suitcase', pay: 4,
+      say: `Is this Starling? Good. I got on the wrong train and I'm so pleased. My suitcase got off before me, by the harbour somewhere. It's green. It knows where it's going better than I do.`,
+      steps: [{ where: () => { const s = world.SIGHTS?.find(q => q.k === 'anchor') ?? coop; const q = beside(s.x, s.z, 2.5, 12); return q ? { x: q[0], z: q[1] } : { x: s.x, z: s.z }; }, label: 'pick up the green suitcase', prop: 'case' }, back('nell', 'give Nell the suitcase', `There you are. No, it's empty. I like to have the room. You never know what you'll want to bring back.`)] } },
+].filter(Boolean);
+
 export const FIRST_DAY = {
-  map: 'tutorial', name: 'First Day', who: 'Hal', orders: ORDERS, lift: LIFT?.name ?? null,
+  map: 'tutorial', name: 'First Day', who: 'Hal', orders: ORDERS, moves: MOVES, lift: LIFT?.name ?? null,
   letter: { who: 'A letter', chapter: '', goal: 'Island Transit Authority, Starling office', text: `“Dear trainee. You have the job. It comes with a shed. Bring a bike. Things have stopped, one at a time, and nobody minds, but it would be nice. Ask for Hal.” It isn't signed.` },
   meet: { who: '', chapter: 'First Day', goal: `Take the letter to Hal at ${coop.name}`, where: () => keeper(coop), pay: 12,
     say: `Hal runs the co-op, and what's left of the Island Transit Authority, which is Hal.`,
@@ -144,7 +207,7 @@ export const FIRST_DAY = {
       say: `That's the first day done. There's a bigger island over the water with a good deal more wrong with it. The train goes when you do. Or have a swim first. She always did.` }] : [])],
   last: { who: 'Hal', goal: 'The first day is done', say: `The train to the big island is at the platform whenever you want it. Anything you've not done here will keep.` },
   // Which order a side quest waits for, where the older story's step isn't one of these.
-  after4side: { back1: 'stand', coffee: 'lamps', cat: 'phone', summits: LIFT ? 'lift' : 'signs', hut: 'bridge' },
+  after4side: { back1: 'stand', coffee: 'lamps', cat: 'phone', summits: LIFT ? 'lift' : 'signs', hut: 'tin' },
   // The older story's steps that are side quests here, and what each waits for.
   sides: { chain: 'stand', sprint: 'shed', coffee: 'lamps', stashes: 'signs', parcels: 'phone', hidden: 'signs', hang: 'phone' },
 };

@@ -60,7 +60,7 @@ export function kendamaDone(state) {
 }
 // Each dominoes table has its regular (TABLES in venues.js): Dot at the café.
 
-export function createActivities({ dares, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, openShed = () => {}, phone, mail, boatOffer, fell = () => false, water = null, drawBike = () => {}, sky }) {
+export function createActivities({ dares, sat = () => {}, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, openShed = () => {}, phone, mail, boatOffer, fell = () => false, water = null, drawBike = () => {}, sky }) {
   // What can be in the hand (snacks.js): a beer, a smoke (a cigarette, a rollie, a joint or a bowl), a snack, a coffee to go.
   // Each has what is left of the open one (0 to 1) in its own place on the save.
   const HANDS = ['beer', 'smoke', 'snack', 'coffee'];
@@ -4507,6 +4507,7 @@ export function createActivities({ dares, riderLook, scene, camera, bike, state,
     me.position.set(x, ground(b.x, b.z), z); me.rotation.y = footCam = b.a; footPitch = 0;
     resit({ bench: b.n, chair: null, stove: false, cook: null, t: 0 });
     stopped(state, 'the bench with the view');
+    sat(b.x, b.z);
     mode.wait = 0.2;
     snap = true;
   }

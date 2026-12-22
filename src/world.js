@@ -357,7 +357,6 @@ export const REPAIRS = PLACES.repairs || null;       // what a chapter of the st
 export const LIFTS = PLACES.lifts || [];             // chairlifts: { name, from: [x, z], to: [x, z], kind? ('gondola') }, ridden from the bottom
 export const BOTHIES = PLACES.bothies || [];        // bothies (Highland Isle): { n, x, z (by the door), door, face, say, house }, slept in (activities.js)
 export const GOLF_NEAR = PLACES.golfNear || null;      // where a map wants its mini golf looked for first
-export const REPAIRS = PLACES.repairs || null;       // things the story has you put right (Starling Island), where each stands: { shed, stand, lamps, signs, planks, phone, signal }, each { x, z, yaw, at: [x, z] (where you stand to do it) }
 export const QUAYS = PLACES.quays || [], QUAY_Y = PLACES.quayY;   // harbour walls, [x0, z0, x1, z1] along their tops, and how high those are: a kerb and a rail nothing rides off (main.js draws them)
 export const FERRIES = PLACES.ferries || [];         // boats: { name, a: [x, z], b: [x, z], to, back }, taken either way from a dock
 export const REACH = 16;                                // metres from a workshop at which it can be used

@@ -149,7 +149,7 @@ const near = (list, p) => [...list].sort((a, b) => Math.hypot(a.x - p.x, a.z - p
 const hut = near(WORKSHOPS.filter(w => !w.kind && !w.hidden), SUMMITS.reduce((a, b) => (b.asl > a.asl ? b : a), SUMMITS[0] ?? { x: 0, z: 0, asl: 0 }) ?? coop);
 const top = SUMMITS.length && hut ? near(SUMMITS, hut) : null;
 const kiosk = WORKSHOPS.find(w => w.hidden);
-const walt = () => near(anglers(), keeper(coop));
+const WALT = near(anglers(), keeper(coop)), walt = () => WALT;   // whoever fishes nearest the co-op when the map loads: he may move (repairs.js)
 const isle = MAP_ID === 'tutorial';
 const ISLAND_STORY = !isle ? [] : [
   ...TOWN_STORY.slice(0, 3),
@@ -232,7 +232,7 @@ const ISLAND_SIDE = !isle ? [] : [
 ].filter(Boolean);
 export const SIDE = ISLAND_SIDE;
 // In a game on the first chapter (firstday.js) the work orders are the story, and what the older one led you through comes as side quests.
-const ORDER_SIDE = [...Object.entries(FIRST_DAY.sides).map(([id, after]) => ({ ...ISLAND_STORY.find(q => q.id === id), after })).filter(q => q.id), ...ISLAND_SIDE];
+const ORDER_SIDE = [...Object.entries(FIRST_DAY.sides).map(([id, after]) => ({ ...ISLAND_STORY.find(q => q.id === id), after })).filter(q => q.id), ...ISLAND_SIDE, ...repairs.ASKS.map(q => q.count ? { ...q, count: act('sprint') } : q)];
 const sides = s => repairs.on(s) ? ORDER_SIDE : SIDE;
 export const STORY = MAP_ID === 'tutorial' ? ISLAND_STORY : VISIT_STORY ?? TOWN_STORY;
 const ISLAND_LAST = { who: 'Hal', say: `Press Enter at the station for the train to ${home}. Come back and see us some time: anything you've not done here is on the map's Missions tab.` };
@@ -398,6 +398,12 @@ function sideTick(s, st, spoke, pad, touch) {
     out.push({ kind: 'say', who: whoOf(next), text: sayOf(next, pad, touch), goal: next.goal, chapter: 'Side quest' });
   }
   return out;
+}
+// Someone who has moved asks for something when you talk to them (repairs.js wants): the side quest opens there and then.
+export function ask(s, id, pad, touch) {
+  const q = ORDER_SIDE.find(k => k.id === id), sd = s.side ??= { on: {}, done: [] };
+  sd.on[id] = tally(s);
+  return [{ kind: 'say', who: whoOf(q), text: sayOf(q, pad, touch), goal: q.goal, chapter: 'Side quest', now: true }];
 }
 // The side quests open now, for the map's Missions tab.
 export function sideQuests(s) {

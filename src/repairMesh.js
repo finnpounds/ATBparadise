@@ -1,15 +1,14 @@
 // How the things a story chapter mends look (rules in repairs.js, places world.REPAIRS): the shed's door, the public repair stand, the
 // path lamps, the trail signs, the footbridge's planks, the phone box and the station signal, each broken and mended; Murph on his
-// recumbent; the two single gloves; and the 4:10. Only what is there is drawn: with no REPAIRS on the map, nothing. Looks only,
+// recumbent; one glove; who and what turns up once a thing is mended; and the 4:10. Only what is there is drawn: with no REPAIRS on the map, nothing. Looks only,
 // but for the phone box, the lamps and the signal, which are solid.
 import * as THREE from 'three';
 import * as world from './world.js';
 import { bakeFlat } from './partMesh.js';
 import { buildPerson, buildStand } from './itemMesh.js';
-import { holes } from './swim.js';
-import { VIEWS } from './viewpoints.js';
 import { STATION } from './venues.js';
-import { fixed, on, partOf, murph } from './repairs.js';
+import { fixed, on, partOf, murph, leavings, rubbish, props } from './repairs.js';
+import { westBench } from './firstday.js';
 
 const flat = (color, more) => new THREE.MeshLambertMaterial({ color, flatShading: true, ...more });
 const box = (g, w, h, d, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), flat(color)); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = true; g.add(m); return m; };
@@ -38,15 +37,38 @@ const WOOD = 0xb08a57, POST = 0x6a5038, GREEN = 0x2f5d46, CREAM = 0xf0e6cc, IRON
 const plank = () => group(g => box(g, 0.28, 0.06, 2.1, WOOD));
 // A canvas work glove lying palm down, a stripe round its cuff; the fingers a little curled, as gloves dry.
 function glove(stripe) {
-  const C = 0xcbb68b;
+  const C = 0xe2b93b;
   return group(g => {
     box(g, 0.1, 0.035, 0.11, C, 0, 0.02, 0);
     for (let i = 0; i < 4; i++) { box(g, 0.021, 0.026, 0.05, C, -0.037 + i * 0.0247, 0.02, 0.078, 0.1); box(g, 0.02, 0.024, 0.035, C, -0.037 + i * 0.0247, 0.011, 0.114 - Math.abs(i - 1.6) * 0.007, 0.55); }
     box(g, 0.026, 0.028, 0.07, C, 0.066, 0.018, 0.018, 0, 0.7);
-    box(g, 0.108, 0.04, 0.05, 0xe4d6b4, 0, 0.021, -0.078);
+    box(g, 0.108, 0.04, 0.05, 0xf0e2b8, 0, 0.021, -0.078);
     box(g, 0.111, 0.043, 0.018, stripe, 0, 0.021, -0.078);
   });
 }
+const foldingChair = color => group(g => {
+  for (const s of [-1, 1]) { rod(g, 0.013, 0.62, 0xb9bec4, s * 0.24, 0.24, 0, 0.75); rod(g, 0.013, 0.62, 0xb9bec4, s * 0.24, 0.24, 0, -0.75); rod(g, 0.013, 0.5, 0xb9bec4, s * 0.24, 0.66, -0.25, -0.22); }
+  box(g, 0.48, 0.025, 0.42, color, 0, 0.44, 0, -0.06); box(g, 0.48, 0.34, 0.02, color, 0, 0.74, -0.27, -0.22);
+});
+// What people leave about once a repair has let them get somewhere (repairs.js leavings; right and ahead of where they stand).
+const paper = (g, x, y, z, ry = 0) => box(g, 0.13, 0.004, 0.19, 0xf6f1e2, x, y, z, 0, ry);
+const LEAVES = {
+  rag: g => { box(g, 0.3, 0.02, 0.24, 0xb8442f, 0.75, 0.02, 0.5, 0, 0.5); rod(g, 0.035, 0.13, 0xe0c040, 1.0, 0.065, 0.35, 0, 0, 10); rod(g, 0.006, 0.08, 0xe0c040, 1.0, 0.16, 0.35, 0, 0, 5); box(g, 0.44, 0.05, 0.3, IRON, 0.85, 0.03, 0.05, 0, 0.1); for (let i = 0; i < 4; i++) rod(g, 0.008, 0.16, 0xb9bec4, 0.72 + i * 0.08, 0.065, 0.05, Math.PI / 2, 0, 5); },
+  reading: (g, chair) => { chair(-0.75, -0.1, 0.1, 0x7a4f8f); box(g, 0.36, 0.3, 0.36, WOOD, -1.3, 0.15, 0.05); box(g, 0.15, 0.03, 0.21, 0x2f6f8f, -1.3, 0.32, 0.05, 0, 0.3); rod(g, 0.036, 0.1, 0xf0e6cc, -1.4, 0.35, -0.08, 0, 0, 10); },
+  chalk: g => { for (let i = 0; i < 9; i++) box(g, 0.26, 0.008, 0.09, 0xf4f4ee, -1.2 + i * 0.3, 0.012, 1.7, 0, (i % 3 - 1) * 0.06); rod(g, 0.013, 1.2, 0xe8e4d8, 1.75, 0.6, 1.7, 0, 0, 6); box(g, 0.3, 0.2, 0.01, 0xf2c531, 1.91, 1.08, 1.7); },
+  bucket: g => { rod(g, 0.13, 0.28, 0xd8dcd8, 0.75, 0.14, 0.1, 0, 0, 12); box(g, 0.42, 0.42, 0.42, WOOD, -0.8, 0.21, -0.4, 0, 0.2); rod(g, 0.04, 0.24, 0x2f5d46, -0.8, 0.54, -0.4, 0, 0, 10); },
+  chairs: (g, chair) => { chair(0.85, 0.05, -0.12, 0xc8553d); chair(-0.8, 0.0, 0.15, 0x3f77a8); },
+  fire: (g, chair) => {
+    for (let i = 0; i < 9; i++) { const a = i * 0.698; box(g, 0.2, 0.15, 0.17, i % 2 ? 0x8b8880 : 0x77746c, Math.sin(a) * 0.48, 0.07, 1.6 + Math.cos(a) * 0.48, 0, a); }
+    for (let i = 0; i < 3; i++) rod(g, 0.045, 0.6, 0x3a2a1c, 0, 0.13, 1.6, Math.PI / 2 - 0.3, i * 1.05);
+    for (const x of [-1.5, 1.5]) rod(g, 0.17, 1.5, POST, x, 0.17, 1.7, Math.PI / 2, 0, 9);
+  },
+  bags: g => { box(g, 0.5, 0.34, 0.2, 0x8a5a34, 0.7, 0.17, 0.1, 0, 0.2); box(g, 0.4, 0.26, 0.24, 0xb8442f, 0.72, 0.47, 0.1, 0, -0.1); box(g, 0.16, 0.03, 0.03, IRON, 0.72, 0.62, 0.1); },
+};
+const PROPS = {
+  page: g => { paper(g, 0, 0.03, 0, 0.4); }, tin: g => { box(g, 0.19, 0.06, 0.13, 0x4f8a5b, 0, 0.03, 0, 0, 0.5); box(g, 0.195, 0.015, 0.135, 0xe0c040, 0, 0.066, 0, 0, 0.5); },
+  case: g => { box(g, 0.62, 0.42, 0.2, 0x2f7a4a, 0, 0.21, 0, 0, 0.3); box(g, 0.18, 0.04, 0.03, IRON, 0, 0.45, 0, 0, 0.3); for (const x of [-0.2, 0.2]) box(g, 0.04, 0.425, 0.205, 0x8a5a34, Math.cos(0.3) * x, 0.21, -Math.sin(0.3) * x, 0, 0.3); },
+};
 // Murph's recumbent: a long low bike with a whip aerial and a milk crate of photocopies, on its stand.
 function recumbent() {
   return group(g => {
@@ -62,7 +84,7 @@ function recumbent() {
   });
 }
 
-export function createRepairMesh({ scene, state }) {
+export function createRepairMesh({ scene, state, litterMesh }) {
   const R = world.REPAIRS;
   if (!R) return { frame() {} };
   const all = [], lamps = [], signs = [], planks = [];
@@ -122,12 +144,29 @@ export function createRepairMesh({ scene, state }) {
   const him = new THREE.Group(), bikeHis = recumbent(), body = buildPerson([0x8a8f3c, 0x5b4a3a, 0xd9a57c, 0x8c8c8c, 0xd97a1e]);
   bikeHis.position.set(1.05, 0, -0.5); bikeHis.rotation.y = 0.5; him.add(body, bikeHis); him.visible = false; scene.add(him);
 
-  // Two single gloves, each somewhere worth stopping (Finn, 2026-12-22: "single gloves please ... mysteriously around"): on the stand of
-  // the rope swing nearest the footbridge, and over the back of the bench that looks most nearly west. Nobody says a word about them.
-  const pond = R.planks?.[0], swing = pond && [...holes()].sort((a, b) => Math.hypot(a.x - pond.x, a.z - pond.z) - Math.hypot(b.x - pond.x, b.z - pond.z))[0];
-  if (swing) { const g = glove(0x3f8f4f), s = Math.sin(swing.yaw), c = Math.cos(swing.yaw); g.position.set(swing.x + c * 0.38 - s * 0.3, swing.y + 0.002, swing.z - s * 0.38 - c * 0.3); g.rotation.y = swing.yaw + 2.3; scene.add(g); }
-  const bench = [...VIEWS].sort((a, b) => Math.sin(a.a) - Math.sin(b.a))[0];
-  if (bench) { const g = glove(0x3a6fb0), s = Math.sin(bench.a), c = Math.cos(bench.a); g.position.set(bench.x - s * 0.275 + c * 0.45, world.height(bench.x, bench.z) + 0.92, bench.z - c * 0.275 - s * 0.45); g.rotation.set(1.42, bench.a, 0, 'YXZ'); scene.add(g); }   // the bench as sightMesh.js draws it
+  // One glove, yellow, over the back of the bench that looks most nearly west (Finn, 2026-12-22: "single gloves ... mysteriously
+  // around"). Nobody says a word about it.
+  const bench = westBench();
+  if (bench) {   // the bench as sightMesh.js draws it
+    const s = Math.sin(bench.a), c = Math.cos(bench.a), x = bench.x - s * 0.275 + c * 0.45, z = bench.z - c * 0.275 - s * 0.45, g = glove(0xb8892a);
+    g.position.set(x, world.height(x, z) + 0.92, z); g.rotation.set(1.42, bench.a, 0, 'YXZ'); scene.add(g);
+  }
+  // What people brought with them, the things they lost, and rubbish.
+  const kept = new Map(), bits = new Map(), lost = new Map();
+  const sync = (map, list, key, make) => {
+    const want = new Set(list.map(key));
+    for (const [k, g] of map) if (!want.has(k)) { scene.remove(g); map.delete(k); }
+    for (const q of list) if (!map.has(key(q))) { const g = make(q); scene.add(g); map.set(key(q), g); }
+  };
+  const leaving = ({ leaves, at: [x, z, a] }) => {
+    const g = new THREE.Group(), chairs = [], s = Math.sin(a), c = Math.cos(a), base = world.height(x, z);
+    LEAVES[leaves]?.(g, (r, f, turn, color) => { const k = foldingChair(color); k.position.set(r, 0, f); k.rotation.y = turn; chairs.push(k); });
+    for (const m of [...g.children, ...chairs]) m.position.y += world.height(x + c * m.position.x + s * m.position.z, z - s * m.position.x + c * m.position.z) - base;   // each on the ground where it is
+    bakeFlat(g);
+    if (chairs.length) g.add(...chairs);
+    g.position.set(x, base, z); g.rotation.y = a;
+    return g;
+  };
 
   let was = '';
   function dress() {
@@ -138,6 +177,9 @@ export function createRepairMesh({ scene, state }) {
     planks.forEach((g, i) => { g.visible = !ok('bridge') && !(p('bridge').got ?? []).includes(i); });
     if (handset) { handset.visible = ok('phone'); wire.visible = !handset.visible; }
     if (signal) { const c = ok('signal') || p('signal').green ? 0x39e07a : 0xff3322; eye.material.color.setHex(c); shine.material.color.setHex(c); }
+    sync(kept, leavings(state).filter(q => q.leaves), q => q.id, leaving);
+    sync(lost, props(state), q => q.prop, q => { const g = group(PROPS[q.prop]); g.position.set(q.x, top(q.x, q.z), q.z); return g; });
+    sync(bits, rubbish(state), q => q.id, litterMesh);
     const m = murph(state);
     him.visible = !!m;
     if (m) { him.position.set(m.at[0], world.height(m.at[0], m.at[1]), m.at[1]); him.rotation.y = m.at[2]; }
@@ -145,7 +187,7 @@ export function createRepairMesh({ scene, state }) {
   return {
     // dark: 0 by day to 1 at night; walker: you on foot, or null.
     frame(t, dark, walker) {
-      const key = on(state) ? JSON.stringify([state.work.done, state.work.part, state.work.murph]) : '-';
+      const key = on(state) ? JSON.stringify([state.work.done, state.work.part, state.work.murph, state.work.came, state.work.left, state.work.tidy, state.side?.done]) : '-';
       if (key !== was) { was = key; dress(); }
       const had = on(state) ? partOf(state, 'lamps').had ?? [] : [], all = fixed(state, 'lamps');
       lamps.forEach(({ bulb, h, pool }, i) => {

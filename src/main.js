@@ -29,7 +29,7 @@ import { curioMesh, boardMesh } from './localMesh.js';
 import { createMeetups } from './meetups.js';
 import { week } from './weekend.js';
 import { rideFirst, footFirst } from './views.js';
-import { tick as storyTick, current as storyNow, learning, skipLessons, record, alleycatFrame, ALLEYCAT_PAY, CHECK, CHALLENGES, sideQuests } from './story.js';
+import { tick as storyTick, current as storyNow, learning, skipLessons, record, alleycatFrame, ALLEYCAT_PAY, CHECK, CHALLENGES, sideQuests, ask as askSide } from './story.js';
 import { worth, sell as sellBike, hang, binned, whole, framePile } from './garage.js';
 import { tuneFor } from './tune.js';
 import { createWorkshop } from './workshop.js';
@@ -91,7 +91,7 @@ import { gathering, nextRide, tick as groupTick, finish as groupFinish, RIDERS a
 import { applyTrailWork, jobHere, hasTool, finishJob, JOBS, tally as trailTally } from './trailwork.js';
 import { createDares, asks } from './dares.js';
 import { tick as awardsTick, did, summary as daySummary, today, STEPS as AWARD_STEPS } from './awards.js';
-import { mark as markPage, rode, photographed, gathered, pageNow, closePage, worth as pageWorth } from './daybook.js';
+import { mark as markPage, rode, photographed, gathered, mended as markMended, came as markCame, pageNow, closePage, worth as pageWorth } from './daybook.js';
 import { createDayPage } from './daypage.js';
 import { createTrailWorkMesh } from './trailworkMesh.js';
 import { plantsFor } from './plants.js';
@@ -1080,25 +1080,27 @@ function buildFolk(k) {
   const me = buildPerson(p.look);
   me.position.set(p.x, world.height(p.x, p.z), p.z);
   me.rotation.y = p.facing;
+  g.add(me);
+  scene.add(g);
+  if (!p.bikeAt) return folks[k] = { g, me };             // came by train
   const parked = buildBike(state.sold?.[p.id]?.build ?? RIGS[(k + 2) % RIGS.length], { rider: false, lite: true });
   parked.position.set(p.bikeAt[0], world.height(...p.bikeAt), p.bikeAt[1]);
   parked.rotation.order = 'YXZ';
   parked.rotation.set(0, p.along, -0.12);         // on its kickstand
   still(parked);                                  // it stands there for good: a few meshes, not a hundred
-  g.add(me, parked);
-  scene.add(g);
+  g.add(parked);
   return folks[k] = { g, me };
 }
 // Anglers on the banks (fishing.js anglers; Finn, 2026-12-20: "NPCs tell you advice on like what lures to use by the
 // river"): someone with a rod, facing the water, who tells you what's biting and what to throw. Talked to as people are.
-const ANGLERS = anglers().map(a => ({ ...a, role: 'angler' })), anglerMesh = [];
+const ANGLERS = anglers().map(a => Object.assign(a, { role: 'angler' })), anglerMesh = [];
 function buildAngler(k) {
   const a = ANGLERS[k], me = buildPerson(a.look);
   me.position.set(a.x, world.height(a.x, a.z), a.z);
   me.rotation.y = a.facing;
   const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.014, 2.2, 5).translate(0, 1.1, 0), flat(0x2a2a2a));
   rod.position.set(-0.22, 1.0, 0.25); rod.rotation.x = 1.05;   // held out over the water
-  me.add(rod);
+  if (!a.moved || a.moved.order === 'bridge') me.add(rod);   // Dee, gone up the hill for the view, left hers at home
   scene.add(me);
   return anglerMesh[k] = me;
 }
@@ -1207,7 +1209,8 @@ if (bagMesh) { bagMesh.position.set(BAG.x, world.height(BAG.x, BAG.z), BAG.z); s
 const gapBridges = createCrossingMesh(scene);       // the bridges over the gaps, whole or broken (crossingMesh.js)
 const trailWork = createTrailWorkMesh({ scene, state, retile, crossings: gapBridges });
 // The story's work orders (repairs.js): what is broken and mended as drawn, the 4:10, and a thing to do where you stand.
-const repairMesh = createRepairMesh({ scene, state }), ghostTrain = createGhostTrain({ scene, camera });
+repairs.settle(state);   // those a repair has let move on, where they went
+const repairMesh = createRepairMesh({ scene, state, litterMesh: l => litterMesh(l) }), ghostTrain = createGhostTrain({ scene, camera });
 const bridgeOrder = world.CROSSINGS.findIndex(c => c.order), bridgeShare = () => (repairs.partOf(state, 'bridge').laid ?? 0) / world.REPAIRS.planks.length;
 if (bridgeOrder >= 0) gapBridges.show(bridgeOrder, bridgeShare() * 0.99);   // its last boards come away when it is whole
 // The spot is a place for the action button, on the bike or on foot; planks are for hands, so not from the bike.
@@ -1327,7 +1330,7 @@ const plates = world.PLATES.map((p, i) => {
   return m;
 });
 // Litter just off the trails: a crushed can, a soda can, a bottle or a wrapper, lying in the grass.
-const litter = world.LITTER.map((l, i) => {
+const litterMesh = l => {
   const g = new THREE.Group();
   if (l.kind === 'can' || l.kind === 'soda') {
     const c = new THREE.Mesh(new THREE.CylinderGeometry(0.033, 0.033, 0.09, 8).scale(1, 1, 0.6), flat(l.kind === 'can' ? 0xc8ccd2 : 0xc2342b));
@@ -1341,10 +1344,10 @@ const litter = world.LITTER.map((l, i) => {
   }
   g.position.set(l.x, world.height(l.x, l.z), l.z);
   g.rotation.y = l.yaw;
-  g.visible = !state.litter.includes(i);
   scene.add(g);
   return g;
-});
+};
+const litter = world.LITTER.map((l, i) => { const g = litterMesh(l); g.visible = !state.litter.includes(i); return g; });
 const hideCap = i => { capMesh.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0)); capMesh.instanceMatrix.needsUpdate = true; };
 
 // Sprints: a green start gate and a red finish gate across the trail. They never move, so all of them are one mesh (bakeFlat).
@@ -2337,7 +2340,7 @@ function parkPose(p) {
 }
 const swimHoles = createSwimHoles({ scene });   // the rope swings by the water, and the splashes (swimMesh.js)
 window.swimHoles = swimHoles;   // for poking at from the browser console
-const activities = createActivities({ dares: { flew: (...a) => dares.flew(...a), rest: (...a) => dares.rest(...a), touched: (...a) => dares.touched(...a), at: id => { const d = dares.list.find(q => q.id === id); return d && dares.open(d) && asks(d); },
+const activities = createActivities({ sat: (x, z) => storyEvents(repairs.sat(state, x, z)), dares: { flew: (...a) => dares.flew(...a), rest: (...a) => dares.rest(...a), touched: (...a) => dares.touched(...a), at: id => { const d = dares.list.find(q => q.id === id); return d && dares.open(d) && asks(d); },
     target: (x, z) => dares.list.some(d => d.kind === 'hit' && Math.hypot(d.x - x, d.z - z) < 90) }, riderLook: r => personLook(someone(ROSTER.indexOf(r) + 1)), scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, drawBike: dt => poseBike(bikeMesh, bike, false, dt), award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), openShed: () => openParts('garage', true), phone: () => phone(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z), fell: (t, away, done) => fellTreeMesh(t, away, done), water: swimHoles, sky: () => flying.sky });
 window.activities = activities;   // the same
 // Boats (boating.js, boats.js): the canoes by the water, the Oru carried on the bike, the sailboats; afloat, a frame of its own.
@@ -2868,8 +2871,10 @@ function storyFrame(dt, at) {
 // What the story and its work orders say has happened, shown.
 function storyEvents(list) {
   for (const e of list) {
-    if (e.kind === 'say') speak(e.who || e.chapter || 'Story', e.chapter && e.who ? `${e.chapter}: ${e.goal}` : e.goal, e.who && !/^[“]/.test(e.text) ? `“${e.text}”` : e.text);
-    else if (e.kind === 'page') speak(`Page ${e.n} of the logbook`, e.text, `Working again: ${e.on}`, 10, null, true);
+    if (e.kind === 'came') { const k = PEOPLE.findIndex(p => p.id === e.who), n = ANGLERS.findIndex(a => a.name === e.who); if (folks[k]) buildFolk(k); if (anglerMesh[n]) { scene.remove(anglerMesh[n]); buildAngler(n); } markCame(state, e.line); }
+    else if (e.kind === 'left') continue;
+    else if (e.kind === 'say') (e.now ? answer : speak)(e.who || e.chapter || 'Story', e.chapter && e.who ? `${e.chapter}: ${e.goal}` : e.goal, e.who && !/^[“]/.test(e.text) ? `“${e.text}”` : e.text, 11);
+    else if (e.kind === 'page') markMended(state, e.order), speak(`Page ${e.n} of the logbook`, e.text, `Working again: ${e.on}`, 10, null, true);
     else if (e.kind === 'find') found(e.name, e.note);
     else if (e.kind === 'refit') refit();
     else if (e.kind === 'reveal') fog.reveal(e.x, e.z, e.r);
@@ -3035,6 +3040,13 @@ function collect(px, pz, v, marks = []) {
     sound.pickup();
     save();
   });
+  // And what a good time left behind, where a repair has brought someone (repairs.js): the same, and a cap when the spot is tidy.
+  for (const l of repairs.rubbish(state)) if (Math.hypot(l.x - px, l.z - pz) < 1.6 && v < 5) {
+    const tidy = repairs.pickUp(state, l);
+    toast(`Picked up ${world.LITTER_KINDS[l.kind]}${tidy ? ' · that’s the last of it here · +1 cap' : ''}${l.kind === 'can' ? ' · in the bag to shoot at' : ''}`, 3);
+    sound.pickup();
+    save();
+  }
   // Race plates on the trees: ride up to the trunk to take one down.
   world.PLATES.forEach((p, i) => {
     if (state.plates.includes(i)) return;
@@ -4053,7 +4065,7 @@ function mapMarks(full) {
   for (const h of FAR) if (full || Math.hypot(h.x - H.x, h.z - H.z) < 200) marks.push({ x: h.x, z: h.z, color: '#1f3b5a', icon: h.kind === 'dock' ? '⛴' : '🚁', kind: 'places', label: full && `${h.name}: the far station, ${h.kind === 'dock' ? `the ${farBoat(h)}` : 'a helicopter'} to ${departures(MAP_ID, h.name).map(d => MAPS[d.id].name).join(' and ')}` });
   for (const h of LOOP) if (full || Math.hypot(h.x - H.x, h.z - H.z) < 200) marks.push({ x: h.x, z: h.z, color: '#7a1f1a', icon: '🚃', kind: 'places', label: full && `${h.name}: the Loop Line round the map${departures(MAP_ID, h.name).length ? `, and the far station to ${departures(MAP_ID, h.name).map(d => MAPS[d.id].name).join(' and ')}` : ''}` });
   for (const a of ANGLERS) if (full || Math.hypot(a.x - H.x, a.z - H.z) < 150)
-    marks.push({ x: a.x, z: a.z, color: '#f9fafb', kind: 'people', icon: '🎣', label: full && `${a.name}, fishing ${a.body.name}: ask what's biting` });
+    marks.push({ x: a.x, z: a.z, color: '#f9fafb', kind: 'people', icon: repairs.wants(state, a) ? '💬' : '🎣', label: full && `${a.name}, fishing ${a.body.name}: ask what's biting` });
   // Hangouts: the bar always; the fires in the woods once you've been near (the fog), each saying who's there now.
   for (const h of HUBS) if (h.kind === 'bar' || h.woods) {
     if (h.woods && !fog.seen(h.x, h.z)) continue;
@@ -4074,7 +4086,7 @@ function mapMarks(full) {
   for (const a of locals()) if (stamped(state, a) || want(state, a).lead) if (full || Math.hypot(a.x - H.x, a.z - H.z) < 150)   // the rest have a mission's diamond on them
     marks.push({ x: a.x, z: a.z, color: '#f9fafb', kind: 'people', label: full && `${a.who}, ${a.name}${stamped(state, a) ? ' (stamped)' : ''}` });
   for (const p of PEOPLE) if (full || Math.hypot(p.x - H.x, p.z - H.z) < 150)
-    marks.push({ x: p.x, z: p.z, color: '#f9fafb', kind: 'people', label: full && (p.kind ? `${p.name}${state.sold?.[p.id] ? '' : ` wants ${aKind(p)}`}` : p.name) });
+    marks.push({ x: p.x, z: p.z, color: '#f9fafb', kind: 'people', icon: repairs.wants(state, p) ? '💬' : undefined, label: full && (p.kind ? `${p.name}${state.sold?.[p.id] ? '' : ` wants ${aKind(p)}`}` : p.name) });
   // Missions with a place: the one you're on is a gold star (on the minimap it points the way from the rim, and it pulses);
   // the others are diamonds, gold for the story and silver for the rest, on the minimap only once within 140 m.
   for (const m of missions()) if (m.at && !alleycat && !(star && m.at.x === star.x && m.at.z === star.z))
@@ -4427,6 +4439,9 @@ function errand() {
 // Talking to someone by the trail: what they want, and a sale if a bike in your garage is what they want.
 function talk(p) {
   const say = (heading, text) => speak(p.name, heading, text, 11, p);   // what they say goes when you ride off
+  const asks = repairs.wants(state, p);
+  if (asks) return storyEvents(askSide(state, asks, padSeen, touch.active));
+  if (p.role === 'visitor') return say(p.name, p.line);
   if (p.role === 'local') {
     const a = p.area, r = talkLocal(state, a);
     answer(p.name, r.goal || a.name, `“${r.text}”`, 11, p);
