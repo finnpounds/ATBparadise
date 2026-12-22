@@ -328,7 +328,7 @@ stationTrails.forEach((t, i) => { const v = kicker(t.s); expect(v >= Math.min(ki
   const rows = [];
   for (const l of world.LIFTS) {
     const kind = world.liftKind(l), side = world.LIFT_LOOK[kind].across, top = l.stops[l.stops.length - 1];
-    for (const q of [l.exit, ...l.boards]) expect(surfaceAt(q.x, q.z) !== 'water' && !blocked(q.x, q.z), `${l.name}: you get on or off at ${q.x.toFixed(0)}, ${q.z.toFixed(0)}, which is wet or blocked`);
+    for (const q of [l.exit.up, l.exit.down, ...l.boards]) expect(surfaceAt(q.x, q.z) !== 'water' && !blocked(q.x, q.z), `${l.name}: you get on or off at ${q.x.toFixed(0)}, ${q.z.toFixed(0)}, which is wet or blocked`);
     if (l.mid) expect(Math.abs((l.mid[0] - l.from[0]) * (l.to[1] - l.from[1]) - (l.mid[1] - l.from[1]) * (l.to[0] - l.from[0])) / l.len < 8 && height(...l.to) - height(...l.mid) > 20, `${l.name}: the mid station is off the line or too near the top`);
     expect(height(top.x, top.z) - height(l.stops[0].x, l.stops[0].z) > (kind === 'cable' ? 8 : kind === 'tbar' ? 25 : 40), `${l.name} does not climb much`);
     let rough = 0;
@@ -1428,22 +1428,25 @@ const golfPlot = (site, G) => {
 };
 {
   const { GOLF_SITES } = await import('./src/venues.js'), { GOLF_COURSES, CLASSIC } = await import('./src/golfcourses.js');
-  const G = await import('./src/minigolf.js'), { perfect, spray } = await import('./tools/golfplay.mjs');
+  const G = await import('./src/minigolf.js'), { perfect, spray, longestWait } = await import('./tools/golfplay.mjs');
   const site = GOLF_SITES[0], { clear, lift } = golfPlot(site, G);
   console.log(`\nMini golf: ${site.course.name}, ${Math.round(Math.hypot(site.x - SPAWN.x, site.z - SPAWN.z))} m from the start, decks up to ${lift.toFixed(2)} m above the ground`);
   expect(clear && lift < 1.5, 'the mini golf course sits on a tree, water, a path or a building, or too high off the ground');
   const here = Object.values(GOLF_COURSES).filter(c => c.id === MAP_ID || c.map === MAP_ID);
   expect(here[0]?.id === site.course.id, 'the map does not have its own mini golf course');
   for (const c of here) {
-    let aces = 0, wet = 0, lost = 0, shots = 0, total = 0;
+    let aces = 0, wet = 0, lost = 0, shots = 0, total = 0, wait = 0;
     const line = c.holes.map((h, i) => {
       const s = spray(h), { n, done } = perfect(h, h.par);
       aces += s.aces; wet += s.wet; lost += s.lost; shots += s.shots; total += n;
+      const w = longestWait(h, 120);          // Finn, 2026-12-22: "Mini golf froze near the hole on hoodoo putt, hole 3"
+      wait = Math.max(wait, w);
+      expect(w < 4, `mini golf: a ball stands still ${w.toFixed(0)} s before it counts as at rest at ${c.name} hole ${i + 1} (${h.name})`);
       expect(done, `mini golf: ${c.name} hole ${i + 1} (${h.name}) cannot be holed within par`);
       return `${h.name} ${n} (par ${h.par})`;
     });
     console.log(`  ${c.name}, the best shot each time: ${line.join(', ')}; ${total} against par ${c.par}`);
-    console.log(`    ${shots} shots from the tees: ${(aces / shots * 100).toFixed(1)}% go in, ${(wet / shots * 100).toFixed(0)}% in the water, ${lost} off the felt`);
+    console.log(`    ${shots} shots from the tees: ${(aces / shots * 100).toFixed(1)}% go in, ${(wet / shots * 100).toFixed(0)}% in the water, ${lost} off the felt; the longest a ball stood still before the next shot ${wait.toFixed(1)} s`);
     expect(lost === 0, `a mini golf ball got off the felt at ${c.name}`);
     expect(aces / shots < 0.03, `too many random mini golf shots go in at ${c.name}`);
   }
@@ -2512,6 +2515,44 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(WORKSHOPS[framer].kind === 'frames' && steel.length && steel.every(o => o.slot === 'frame' && part(o).metal === 'steel'), 'the framebuilder sells steel frames');
 }
 
+// Shops as shops (Finn, 2026-12-22): housing is replaced, not tuned up: every shop recables the bike with new housing off its own spools,
+// never the wrong kind, in several colours; clip-in pedals and shoes are at every shop but the framebuilder's, not on the shelves
+// or the clothes racks too; a service puts right what it says; every shop has something to say.
+{
+  const K = await import('./src/shopkeep.js'), E = await import('./src/economy.js'), A = await import('./src/apparel.js'), { why, STOCK } = await import('./src/catalogue.js');
+  const save = (more = {}, c = 0.4) => { const build = normalise({ ...STOCK, ...more }), owned = Object.fromEntries(Object.keys(SLOTS).map(s => [s, { [build[s]]: c }]));
+    owned.shiftHousing = owned.brakeHousing = { ...owned.brakeHousing, ...owned.shiftHousing };
+    return { build, owned, free: false, odo: 0, lubed: 0, true: 0.7, caps: 100, bought: [], closet: [] }; };
+  const colours = new Set(), wrong = [], few = [], quiet = [];
+  WORKSHOPS.forEach((w, i) => {
+    for (let r = 0; r < 12; r++) {
+      const st = { ...save(), odo: r * E.RESTOCK + 1 }, list = K.spools(i, st), c = K.clipIns(i, st);
+      if (list.length < 4 || !list[0].again || new Set(list.map(o => o.key)).size !== list.length) few.push(w.name);
+      for (const o of list) {
+        for (const [slot, id] of Object.entries(o.ids)) { colours.add(id); const q = PARTS[slot].find(x => x.id === id), no = !q ? 'no such part' : slot === 'shiftHousing' && q.kind === 'brake' ? 'brake housing on the gears' : why(slot, q, st.build); if (no) wrong.push(`${w.name} ${id}: ${no}`); }
+        if (!(o.price > o.loose && o.loose > 0)) wrong.push(`${w.name} ${o.name} costs ${o.price}`);
+      }
+      if (w.kind === 'frames' ? c.pedals.length + c.shoes.length : !c.pedals.length || !c.shoes.length || !c.pedals.every(o => A.clipless(PARTS.pedals.find(q => q.id === o.id)))) few.push(`${w.name}'s clip-in corner`);
+      if (E.shelf(i, st).some(o => !K.tunable(o.slot) || (o.slot === 'pedals' && A.clipless(PARTS.pedals.find(q => q.id === o.id)))) || E.rack(i, st).some(o => A.CLOTH[o.id].slot === 'cleats')) wrong.push(`${w.name} shelves what has a place of its own`);
+      if (!K.hello(i, st) || !K.hello(i, { ...save({}, 1), true: 1, odo: st.odo })) quiet.push(w.name);
+    }
+  });
+  const st = save(), o = K.spools(0, st).find(q => /jagwire/.test(q.ids.brakeHousing)), old = st.build.brakeHousing;
+  K.recable(st, o, (slot, id) => id in st.owned[slot]);
+  const done = Object.entries(o.ids).every(([slot, id]) => st.build[slot] === id && st.owned[slot][id] === 1) && st.owned.brakeHousing[old] === 0.4 && st.caps === 100 - o.price;
+  const same = save(); K.recable(same, K.spools(0, same)[0], (slot, id) => id in same.owned[slot]);
+  const renewed = K.cabled(resolve(same.build)).every(slot => same.owned[slot][same.build[slot]] === 1) && same.build.brakeHousing === old && !K.spools(0, same).some(q => q.again);
+  const hydro = PARTS.brakes.find(q => q.hydraulic), only = K.cabled({ brakes: hydro, shifters: { id: 'x' } }).join(), none = K.cabled({ brakes: { id: 'none' }, shifters: { id: 'none' } }).length;
+  const sv = save(), job = K.service(0, sv); K.serviced(sv, job);
+  const well = sv.true === 1 && sv.lubed > 0 && job.parts.every(slot => sv.owned[slot][sv.build[slot]] === 1) && sv.owned.brakeHousing[old] === 0.4 && K.service(0, sv) === null;
+  console.log(`Shop counters: ${colours.size} kinds and colours of housing over 12 restocks at ${WORKSHOPS.length} shops; a recabling is ${K.spools(0, save())[0].price} caps at the co-op, a full service of a worn-out bike ${job.price}.`);
+  expect(!wrong.length, `a shop's counter is wrong: ${wrong.slice(0, 3).join('; ')}`);
+  expect(!few.length, `a shop has too little: ${[...new Set(few)].slice(0, 3).join('; ')}`);
+  expect(!quiet.length && colours.size >= 20, 'a shopkeeper has nothing to say, or the shops have few colours of housing');
+  expect(done && renewed && only === 'shiftHousing' && none === 0, 'recabling does not put new housing on, loses the old, or cables a bike that has none');
+  expect(well && !K.tunable('brakeHousing') && !K.tunable('shiftHousing') && K.tunable('chain'), 'a full service leaves something out, or housing can be tuned up');
+}
+
 // Clothes and the rider (Finn, 2026-12-19: "t-shirts and jean shorts ... jorts ... Patagonia baggies"; "hair, beard, skin tone ...
 // height correlating with frame size"): every piece is whole and in a real slot; the start kit is real; cleated shoes go on only
 // with clipless pedals; eight pieces lie in the woods; the co-op's thrift rack is old and used, the bike shop's rack the dearer
@@ -2527,7 +2568,9 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(A.wearing(kit, spd).shoes === 'spd-shoes' && A.wearing(kit, flat).shoes === A.START.shoes && A.wearing(A.START, spd).shoes === A.START.shoes,
     'the rider wears the wrong shoes for the pedals');
   const clip = PARTS.pedals.filter(A.clipless).map(p => p.name);
+  expect(PARTS.pedals.every(p => !p.clip || A.clipless(p)) && ['mks-xc-iii', 'oneup-aluminum'].every(id => !A.clipless(PARTS.pedals.find(p => p.id === id))), 'a clip pedal is not ridden in cleats, or a flat one is');
   const lost = STASHES.filter(s => s.cloth && !s.bling);
+  expect(lost.every(s => !A.CLOTH[s.cloth].late), 'clothes added later (late) lie in the woods: the stashes must hold what they always held');
   expect(lost.length === many(8) && lost.every(s => A.CLOTH[s.cloth] && !Object.values(A.START).includes(s.cloth)) && new Set(lost.map(s => s.cloth)).size === many(8), `${lost.length} pieces of clothing lie in the woods, not ${many(8)} different ones`);
   const coop = WORKSHOPS.findIndex(w => w.kind === 'coop'), shopNo = WORKSHOPS.findIndex(w => w.kind === 'shop');
   let racksOk = true;
@@ -4668,6 +4711,35 @@ if (MAP_ID !== 'tutorial') {
   console.log(`  the bigger two laid in ${ms.toFixed(0)} ms`);
 }
 
+// The lifts' lines (liftlines.js, fitted last of all as main.js does; Finn, 2026-12-22: a chair went "straight through a mountain"): nowhere does
+// a chair, its bike or a cabin touch the ground, a roof, a train or a rider on a trail under it, and no tower stands on a trail or in water.
+// And every lift is got on at either end, going up or down, and at a mid station either way, dry and clear on the finished ground.
+if (world.LIFTS.length) {
+  const { fitLifts, floorOf, cableY } = await import('./src/liftlines.js');
+  const keep = () => JSON.stringify([world.STASHES, world.CAPS, world.SIGHTS, world.PATHS.length, world.BUILDINGS, world.PLATES, world.ROCKS]), before = keep(), t0 = performance.now(), { added, gone, felled } = fitLifts(), ms = performance.now() - t0;
+  expect(keep() === before, 'fitting the lifts moved something placed');
+  let high = 0, steep = 0;
+  for (const l of world.LIFTS) {
+    const kind = world.liftKind(l), T = l.towers;
+    for (const [up, at] of [[true, 'from'], [false, 'to'], ...(l.mid ? [[true, 'mid'], [false, 'mid']] : [])]) expect(l.boards.some(b => b.up === up && b.at === at), `${l.name}: you can't get on at ${at} going ${up ? 'up' : 'down'}`);
+    for (const q of [l.exit.up, l.exit.down, ...l.boards]) expect(surfaceAt(q.x, q.z) !== 'water' && !blocked(q.x, q.z), `${l.name}: on the finished ground you get on or off at ${q.x.toFixed(0)}, ${q.z.toFixed(0)}, which is wet or blocked`);
+    if (kind === 'cable') continue;
+    const floor = floorOf(l);
+    let low = 0, where = 0;
+    floor.forEach((f, m) => { const y = cableY(l, m / l.len), [x, z] = [l.from[0] + l.ux * m, l.from[1] + l.uz * m]; if (f - y > low) { low = f - y; where = m; } high = Math.max(high, y - height(x, z)); });
+    expect(low < 0.05, `${l.name}: ${where} m up its line the cable is ${low.toFixed(1)} m too low for what hangs from it`);
+    T.forEach((t, i) => {
+      if (i) steep = Math.max(steep, Math.abs(t.y + t.tall - T[i - 1].y - T[i - 1].tall) / (t.t - T[i - 1].t) / l.len);
+      if (t.station) return;
+      const [gap, p] = world.nearestPath(t.x, t.z);
+      expect(gap - p.half > 0.9 && surfaceAt(t.x, t.z) !== 'water' && Math.abs(height(t.x, t.z) - t.y) < 0.3, `${l.name}: a tower at ${t.x.toFixed(0)}, ${t.z.toFixed(0)} stands on a path, in water or off the ground`);
+      expect(t.tall < 45, `${l.name}: a tower ${t.tall.toFixed(0)} m tall`);
+    });
+  }
+  expect(steep < 1.3, `a lift's cable climbs at ${(steep * 100).toFixed(0)}%`);
+  console.log(`Lift lines: ${added} towers put in, ${gone} taken out, ${felled} trees felled; clear all the way, at most ${high.toFixed(0)} m up and ${(steep * 100).toFixed(0)}% steep; every lift ridden from either end (${ms.toFixed(0)} ms)`);
+}
+
 // On foot (footwork.js): the walk, the jog, the run and the jump on the flat, then real walking on this map: along its trails, up
 // onto its rocks and logs, straight at trunks and walls, and the camera behind you kept out of the ground and out of buildings.
 {
@@ -4709,6 +4781,41 @@ if (MAP_ID !== 'tutorial') {
   for (const r of stones) if (world.standOn(r[0], r[1], height(r[0], r[1]) + 1) > height(r[0], r[1]) + 0.2) up++;
   expect(!through, `on foot: ran into ${through} trunks or walls`); expect(!stones.length || up > stones.length * 0.9, `on foot: only ${up} of ${stones.length} rocks can be stood on`);
   console.log(`On foot: ${speeds.map(v => v.toFixed(1)).join(', ')} m/s jogging, running, strolling; a jump of ${big[0].toFixed(2)} m held (${big[1].toFixed(2)} s), ${small[0].toFixed(2)} tapped; ${(walked / 1000).toFixed(1)} km of trail run without a snag; ${up} of ${stones.length} rocks to stand on`);
+}
+
+// Cable housing, on every bike there is a rig for and every frame with each kind of brake it takes: no sharp bend, and nothing run
+// through a tube. The bike is really built, so three.js and a canvas that draws nothing stand in for the browser. Same on every map.
+if (!process.env.MAP) {
+  const { registerHooks } = await import('node:module');
+  registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: new URL('./vendor/three.module.js', import.meta.url).href, shortCircuit: true } : next(s, c) });
+  const pen = new Proxy({}, { get: (t, k) => k in t ? t[k] : k === 'measureText' ? () => ({ width: 100 }) : () => new Proxy({}, { get: () => () => {} }), set: (t, k, x) => (t[k] = x, true) });
+  globalThis.document = { createElement: () => ({ width: 1, height: 1, getContext: () => pen }) };
+  const { buildBike } = await import('./src/bikeMesh.js'), { Line3, Vector3 } = await import('./vendor/three.module.js');
+  const rigs = Object.entries(PRESETS), brake = type => PARTS.brakes.find(b => b.type === type).id;
+  for (const f of PARTS.frame) for (const type of f.mounts === 'disc' ? ['disc'] : f.mounts === 'both' ? ['canti', 'disc'] : ['canti']) rigs.push([`${f.id} (${type})`, normalise({ ...STOCK, frame: f.id, brakes: brake(type) })]);
+  const tube = new Line3(), near = new Vector3();
+  let runs = 0, tight = [Infinity], deep = [0];
+  for (const [name, build] of rigs) {
+    const { housed } = buildBike(build, { rider: false, lite: true }).userData;
+    for (const { of, r, pts } of housed.runs) {
+      runs++;
+      for (let i = 1; i < pts.length - 1; i++) {
+        const a = pts[i].clone().sub(pts[i - 1]), b = pts[i + 1].clone().sub(pts[i]);
+        const bend = a.dot(b) < 0 ? 0 : pts[i - 1].distanceTo(pts[i + 1]) / 2 / Math.max(1e-6, Math.sin(a.angleTo(b)));
+        if (bend < tight[0]) tight = [bend, `${name}, ${of}`];
+        if (pts[0].distanceTo(pts[i]) < 0.012 || pts.at(-1).distanceTo(pts[i]) < 0.012) continue;      // by its stop, which sits on the tube
+        for (const s of housed.solid) {
+          tube.set(s.a, s.b).closestPointToPoint(pts[i], true, near);
+          const d = s.r + r - near.distanceTo(pts[i]);
+          if (d > deep[0]) deep = [d, `${name}, ${of}`];
+        }
+      }
+    }
+  }
+  expect(tight[0] > 0.018, `housing bent to ${(tight[0] * 1000).toFixed(0)} mm: ${tight[1]}`);
+  expect(deep[0] < 0.002, `housing ${(deep[0] * 1000).toFixed(1)} mm into a tube: ${deep[1]}`);
+  console.log(`Cable housing: ${runs} runs on ${rigs.length} bikes, the tightest bend ${(tight[0] * 1000).toFixed(0)} mm (${tight[1]}), at most ${(deep[0] * 1000).toFixed(1)} mm into a tube`);
+  delete globalThis.document;
 }
 
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);

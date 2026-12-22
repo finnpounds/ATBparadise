@@ -1500,7 +1500,7 @@ export const PLATES = [];
     t ^= t + Math.imul(t ^ t >>> 7, t | 61);
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
-  const lost = CLOTHES.filter(c => !c.bling && !c.tackle && !c.stock && !Object.values(START_KIT).includes(c.id)), mapNo = Object.keys(MAPS).indexOf(MAP_ID);
+  const lost = CLOTHES.filter(c => !c.bling && !c.tackle && !c.stock && !c.late && !Object.values(START_KIT).includes(c.id)), mapNo = Object.keys(MAPS).indexOf(MAP_ID);
   const trails = PATHS.filter(p => p.surface !== 'road' && p.pts.length >= 4);
   for (let k = 0; k < many(8); k++) {
     for (let tries = 0; tries < 300; tries++) {
@@ -2592,6 +2592,7 @@ export const clearTrees = where => dropTrees(where);
 export const clearLanes = lines => clearLines(lines);   // everything growing or lying within r of each line [ax, az, bx, bz, r] (the shooting clubs' lanes, clubs.js)
 // A solid box laid late, turned with (ux, uz) along hd and across hw (railway.js: a viaduct's piers), as the lifts' towers are.
 export const addSolid = (x, z, ux, uz, hw, hd) => SOLIDS.push({ x, z, ux, uz, hw, hd, r: Math.hypot(hw, hd) + BIKE + 0.1 });
+export function dropSolid(x, z) { const i = SOLIDS.findIndex(o => o.x === x && o.z === z); if (i >= 0) SOLIDS.splice(i, 1); }   // one taken away again (liftlines.js: a lift's tower)
 // A tree felled with the axe (activities.js): out of TREES and the collision buckets until the next load (the woods grow back).
 export const fellTree = t => dropTrees((x, z) => x === t[0] && z === t[1]);
 // Takes the trees standing where `where(x, z)` says out of TREES and out of the bike's collision buckets.
@@ -2600,7 +2601,7 @@ function dropTrees(where) {
   let keep = 0;                                          // closed up in place (a splice a tree is slow among 300,000), the order kept
   for (let i = 0; i < TREES.length; i++) {
     const t = TREES[i];
-    if (where(t[0], t[1])) { gone.add(`${t[0]},${t[1]}`); squares.add(bucket(t[0], t[1])); } else TREES[keep++] = t;
+    if (where(t[0], t[1], t)) { gone.add(`${t[0]},${t[1]}`); squares.add(bucket(t[0], t[1])); } else TREES[keep++] = t;
   }
   TREES.length = keep;
   for (const map of [buckets, rideBuckets]) for (const k of squares) { const list = map.get(k); if (list) map.set(k, list.filter(s => !(s[3] === Infinity && gone.has(`${s[0]},${s[1]}`)))); }
@@ -2731,12 +2732,15 @@ export function layLifts(keep = []) {   // keep: [x, z, metres] spots placed bef
       s.hut = [s.at === 'from' ? -1.5 : 1.5, (p?.half ?? 2) + 0.7];
       solid(hx, hz, ux, uz, 0.35, 0.7);
     }
-    // Where you get on, and where you are set down at the top: on the up side of the line, past the load line, facing on up it.
+    // Where you get on and where you are set down, either way (Finn, 2026-12-22: "I can't get on it going both ways"): going up on
+    // the up side of the line, going down on the other, past the load line and facing on along it. A mid station has a board for each.
     const side = look.across, top = l.stops[l.stops.length - 1];
     const off = kind === 'cable' ? 2 : kind === 'tbar' ? 5 : kind === 'gondola' ? 8.5 : 3.5;
-    const [ex, ez] = frame(top.x, top.z, off, kind === 'gondola' ? 0 : side);
-    l.exit = { x: ex, z: ez, heading: l.heading };
-    l.boards = l.stops.filter(s => s.at !== 'to').map(s => { const [x, z] = frame(s.x, s.z, kind === 'gondola' ? 0 : kind === 'cable' ? 0 : 2.4, kind === 'gondola' ? 0 : side); return { x, z, t: s.t, at: s.at }; });
+    const load = kind === 'gondola' || kind === 'cable' ? 0 : 2.4, wide = kind === 'gondola' ? 0 : side;
+    const downSide = kind === 'cable' ? 0.7 : -wide;   // a bike lift's rail is 35 cm to the right of the line: going down you ride its other side
+    const place = (s, up, u) => { const [x, z] = frame(s.x, s.z, up ? u : -u, up ? wide : downSide); return { x, z }; };
+    l.exit = { up: { ...place(top, true, off), heading: l.heading }, down: { ...place(l.stops[0], false, off), heading: l.heading + Math.PI } };
+    l.boards = [true, false].flatMap(up => l.stops.filter(s => s.at !== (up ? 'to' : 'from')).map(s => ({ ...place(s, up, load), t: s.t, at: s.at, up })));
   }
 }
 

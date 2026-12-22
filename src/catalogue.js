@@ -99,6 +99,12 @@
 // 750 lumens. The Dualist's chainstay is 435 mm, 6 mm longer here so that the 29 x 2.5 tyres it is sold with clear a seat tube drawn straight. From memory or guessed: the Rene Herse 70 mm circle, the Speed Stix's rings, the Powerglide's cable pull, largest cog and
 // capacity, the V-GT's capacity, years on the Kooka, Grafton, Duopar and Ingrid, brake powers and shift scores, and the Beacon's colours
 // past black. The Maven runs mineral oil, so it takes only its own levers (`hose`).
+//
+// PEDALS (Finn, 2026-12-22: "add a few more pedals. I like the bear trap pedals a lot ... chill mountain bike platform pedals, low
+// profile ... clip pedals like SPDs"): sizes and thicknesses read that day on shops' and reviewers' pages: XC-III (100 x 90 mm and its
+// colours, Velo Orange), BM-7 (98 x 61, bike24), Aluminum pedal, Boomslang and Chester (blisterreview.com), Black Kat (singletracks.com),
+// M8120 (100 x 71, outdoorgearlab.com), Mallet E (94 x 75, theloamwolf.com); years: M730 (1987, mtbtimeline.com), V8 (1998, the same),
+// M959 (2002, pinkbike.com). Guessed or from memory: the sizes of the M730, V8, M747, M959, EH500 and Eggbeater, and every other year.
 
 import { room } from './geometry.js';   // the widest tyre a frame takes (why)
 
@@ -516,6 +522,21 @@ export const PARTS = {
     // From The Radavist's pages (header, RADAVIST).
     { id: 'simworks-tiny-bubbly', late: true, brand: 'SimWorks', name: 'Tiny Bubbly', year: 2024, size: [0.096, 0.086], color: 0xc9cdd3 },
     { id: 'yoshimura-chilao', late: true, brand: 'Yoshimura', name: 'Chilao, large', size: [0.11, 0.107], color: 0x1e1e21 },
+    // More pedals (header, PEDALS): bear traps, thin platforms, and pedals to clip into. A clip pedal's `clip` puts the rider in cleats.
+    { id: 'shimano-xt-m730-pedals', late: true, brand: 'Shimano', name: 'Deore XT PD-M730 bear trap', year: 1987, size: [0.098, 0.078], color: 0x26262a },
+    { id: 'mks-xc-iii', late: true, brand: 'MKS', name: 'XC-III bear trap', size: [0.1, 0.09], color: 0x1e1e21 },
+    { id: 'mks-bm-7', late: true, brand: 'MKS', name: 'BM-7 bear trap', size: [0.098, 0.061], color: 0x1e1e21 },
+    { id: 'dmr-v8', late: true, brand: 'DMR', name: 'V8', year: 1998, size: [0.1, 0.095], color: 0x6b6e74 },
+    { id: 'oneup-aluminum', late: true, brand: 'OneUp', name: 'Aluminum pedal', year: 2017, size: [0.112, 0.105], color: 0x1e1e21 },
+    { id: 'specialized-boomslang', late: true, brand: 'Specialized', name: 'Boomslang', year: 2015, size: [0.11, 0.101], color: 0x1e1e21 },
+    { id: 'deity-black-kat', late: true, brand: 'Deity', name: 'Black Kat', year: 2018, size: [0.1, 0.1], color: 0x1e1e21 },
+    { id: 'race-face-chester', late: true, brand: 'Race Face', name: 'Chester', year: 2015, size: [0.101, 0.111], color: 0x1e1e21 },
+    { id: 'shimano-pd-m747', late: true, clip: true, brand: 'Shimano', name: 'PD-M747 SPD', year: 1995, size: [0.052, 0.06], color: 0x4a4d54 },
+    { id: 'shimano-pd-m959', late: true, clip: true, brand: 'Shimano', name: 'PD-M959 XTR SPD', year: 2002, size: [0.05, 0.061], color: 0x9a9da3 },
+    { id: 'shimano-pd-m8120', late: true, clip: true, brand: 'Shimano', name: 'Deore XT PD-M8120 SPD', year: 2019, size: [0.071, 0.1], color: 0x2a2b30 },
+    { id: 'shimano-pd-eh500', late: true, clip: true, brand: 'Shimano', name: 'PD-EH500 SPD, flat on the back', year: 2018, size: [0.09, 0.086], color: 0x55585e },
+    { id: 'crank-brothers-eggbeater', late: true, clip: true, brand: 'Crank Brothers', name: 'Eggbeater', year: 2001, size: [0.05, 0.05], color: 0xc4c8cf },
+    { id: 'crank-brothers-mallet-e', late: true, clip: true, brand: 'Crank Brothers', name: 'Mallet E', year: 2015, size: [0.075, 0.094], color: 0x1e1e21 },
   ],
 
   // ---- The drivetrain, part by part. ----
@@ -915,13 +936,13 @@ export const PARTS = {
   light: [
     { id: 'none', brand: '', name: 'No light', lumens: 0 },
     { id: 'soubitez-dynamo', brand: 'Soubitez', name: 'bottle dynamo and lamp', year: 1980, lumens: 30, beam: 18, tint: 0xffcf8a, mount: 'crown', power: 'dynamo', style: 'dynamo', color: 0xc4c8cf },
-    { id: 'cateye-hl-500', brand: 'Cateye', name: 'HL-500 halogen', year: 1990, lumens: 40, beam: 14, tint: 0xffd59a, mount: 'bar', power: 'battery', style: 'round', color: 0x1c1c1e },
-    { id: 'niterider-digital-pro-12', brand: 'NiteRider', name: 'Digital Pro 12', year: 1995, lumens: 220, beam: 12, tint: 0xffdca8, mount: 'bar', power: 'battery', style: 'bottle', color: 0x1c1c1e },
-    { id: 'light-and-motion-arc', brand: 'Light & Motion', name: 'ARC HID', year: 2005, lumens: 675, beam: 20, tint: 0xdfe8ff, mount: 'bar', power: 'battery', style: 'bottle', color: 0x26262a },
+    { id: 'cateye-hl-500', brand: 'Cateye', name: 'HL-500 halogen', year: 1990, lumens: 40, beam: 14, tint: 0xffd59a, mount: 'bar', power: 'battery', style: 'halogen', color: 0x1c1c1e },
+    { id: 'niterider-digital-pro-12', brand: 'NiteRider', name: 'Digital Pro 12', year: 1995, lumens: 220, beam: 12, tint: 0xffdca8, mount: 'bar', power: 'battery', style: 'pair', color: 0x1c1c1e },
+    { id: 'light-and-motion-arc', brand: 'Light & Motion', name: 'ARC HID', year: 2005, lumens: 675, beam: 20, tint: 0xdfe8ff, mount: 'bar', power: 'battery', style: 'hid', color: 0x26262a },
     { id: 'lezyne-macro-drive-1100xl', brand: 'Lezyne', name: 'Macro Drive 1100XL', year: 2017, lumens: 1100, beam: 26, tint: 0xf4f6ff, mount: 'bar', power: 'battery', style: 'block', color: 0x1c1c1e },
-    { id: 'lupine-betty-r', brand: 'Lupine', name: 'Betty R', year: 2014, lumens: 3000, beam: 40, tint: 0xf8f8ff, mount: 'bar', power: 'battery', style: 'twin', color: 0x26262a },
+    { id: 'lupine-betty-r', brand: 'Lupine', name: 'Betty R', year: 2014, lumens: 3000, beam: 40, tint: 0xf8f8ff, mount: 'bar', power: 'battery', style: 'drum', color: 0x26262a },
     // From The Radavist's pages (header, RADAVIST).
-    { id: 'sinewave-beacon-2', late: true, brand: 'Sinewave', name: 'Beacon 2 dynamo', lumens: 750, beam: 34, tint: 0xf2f5ff, mount: 'bar', power: 'dynamo', style: 'round', color: 0x1e1e21 },
+    { id: 'sinewave-beacon-2', late: true, brand: 'Sinewave', name: 'Beacon 2 dynamo', lumens: 750, beam: 34, tint: 0xf2f5ff, mount: 'bar', power: 'dynamo', style: 'can', color: 0x1e1e21 },
   ],
 
   // Headlamps (Finn, 2026-12-20: "you got to be able to wear the headlamp on your guy and then have the headlamp point in the direction
@@ -929,9 +950,9 @@ export const PARTS = {
   // a bike light shine at once. The beam goes where the camera looks, riding or on foot. Same fields as the lights.
   headlamp: [
     { id: 'none', brand: '', name: 'No headlamp', lumens: 0 },
-    { id: 'petzl-tikka', brand: 'Petzl', name: 'Tikka headlamp', year: 2000, lumens: 60, beam: 36, tint: 0xeef2ff, mount: 'head', power: 'battery', style: 'helmet', color: 0x3b6fd0 },
-    { id: 'exposure-joystick', brand: 'Exposure', name: 'Joystick', year: 2010, lumens: 500, beam: 16, tint: 0xf4f6ff, mount: 'head', power: 'battery', style: 'helmet', color: 0x26262a },
-    { id: 'black-diamond-spot-400', late: true, brand: 'Black Diamond', name: 'Spot 400 headlamp', year: 2020, lumens: 400, beam: 34, tint: 0xf2f4ff, mount: 'head', power: 'battery', style: 'helmet', color: 0x2f3236 },
+    { id: 'petzl-tikka', brand: 'Petzl', name: 'Tikka headlamp', year: 2000, lumens: 60, beam: 36, tint: 0xeef2ff, mount: 'head', power: 'battery', style: 'band', color: 0x3b6fd0 },
+    { id: 'exposure-joystick', brand: 'Exposure', name: 'Joystick', year: 2010, lumens: 500, beam: 16, tint: 0xf4f6ff, mount: 'head', power: 'battery', style: 'stick', color: 0x26262a },
+    { id: 'black-diamond-spot-400', late: true, brand: 'Black Diamond', name: 'Spot 400 headlamp', year: 2020, lumens: 400, beam: 34, tint: 0xf2f4ff, mount: 'head', power: 'battery', style: 'spot', color: 0x2f3236 },
   ],
 
   // Rear lights (Finn, 2026-12-20: "rear lights that you can put on there just for fun"). mount: 'post' (strapped to the seatpost
@@ -940,10 +961,10 @@ export const PARTS = {
   tail: [
     { id: 'none', brand: '', name: 'No rear light' },
     { id: 'cateye-tl-ld100', brand: 'Cateye', name: 'TL-LD100', year: 1999, mount: 'post', blink: true, style: 'block', color: 0x1c1c1e },
-    { id: 'planet-bike-superflash', brand: 'Planet Bike', name: 'Superflash', year: 2006, mount: 'post', blink: true, style: 'block', color: 0x26262a },
+    { id: 'planet-bike-superflash', brand: 'Planet Bike', name: 'Superflash', year: 2006, mount: 'post', blink: true, style: 'egg', color: 0x26262a },
     { id: 'knog-blinder', brand: 'Knog', name: 'Blinder', year: 2012, mount: 'stay', blink: true, style: 'strap', color: 0x1c1c1e },
     { id: 'busch-muller-toplight', brand: 'Busch & Müller', name: 'Toplight Line', year: 2008, mount: 'rack', blink: false, style: 'bar', color: 0x26262a },
-    { id: 'soubitez-tail', brand: 'Soubitez', name: 'tail lamp', year: 1980, mount: 'stay', blink: false, style: 'round', color: 0xc4c8cf },
+    { id: 'soubitez-tail', brand: 'Soubitez', name: 'tail lamp', year: 1980, mount: 'stay', blink: false, style: 'bullet', color: 0xc4c8cf },
   ],
 
   // Bells (Finn, 2026-12-20: "Perhaps a bell, that would be charming"): on the bar beside the stem. B rings it. pitch: Hz.
@@ -1052,7 +1073,12 @@ export const PARTS = {
   // Stems. kind: 'quill' (a wedge inside a threaded steerer) or 'threadless' (clamped round the
   // outside of a threadless steerer). steerer: the fork steerer it fits, 1 or 1.125 inches. clamp: the bar
   // diameter it takes, mm. length in mm and rise in degrees (up from square to the steerer); tall: how
-  // much higher than usual a quill can be pulled up, mm. Which stems came in which sizes is from memory.
+  // much higher than usual a quill can be pulled up, mm. A head tube leans back about 19 degrees, so rise 0 looks 19
+  // degrees up and -17 is the classic road stem, level with the ground.
+  // Angles (2026-12-22): Nitto Technomic -17 and Dirt Drop MT-10 +35 (Blue Lug, Wheel & Sprocket, Ben's Cycle), Velo Orange
+  // quill -17 and threadless 6 (Velo Orange), Paul Boxcar 0 (Paul), Cattle Prod 0 (a listing; it came in more), Moto 0 (a
+  // listing). T-Bone by eye from photos. Kalloy, A.T.A.C., Force and Hammerhead 0 are guesses: most were sold in more
+  // than one angle. Which stems came in which sizes is from memory.
   // Rotors, front and rear the same. size in mm; mount: how it fixes to the hub ('6-bolt' or Shimano's
   // 'centerlock' splines). A 6-bolt rotor goes on a Center Lock hub with an adapter; not the other way round.
   // style is how it looks. A bigger rotor gives the caliper more leverage. From memory.
@@ -1119,26 +1145,26 @@ export const PARTS = {
   ],
 
   stem: [
-    { id: 'kalloy-quill', brand: 'Kalloy', name: 'AS-007 quill', year: 1990, kind: 'quill', steerer: 1.125, clamp: 25.4, length: 120, rise: 10, color: 0xc4c8cf },
-    { id: 'kalloy-quill-1', brand: 'Kalloy', name: 'AS-007 quill, 1"', year: 1988, kind: 'quill', steerer: 1, clamp: 25.4, length: 110, rise: 10, color: 0xc4c8cf },
-    { id: 'syncros-cattle-prod', brand: 'Syncros', name: 'Cattle Prod', year: 1992, kind: 'quill', steerer: 1.125, clamp: 25.4, length: 135, rise: 5, color: 0x9a9da3 },
+    { id: 'kalloy-quill', brand: 'Kalloy', name: 'AS-007 quill', year: 1990, kind: 'quill', steerer: 1.125, clamp: 25.4, length: 120, rise: 0, color: 0xc4c8cf },
+    { id: 'kalloy-quill-1', brand: 'Kalloy', name: 'AS-007 quill, 1"', year: 1988, kind: 'quill', steerer: 1, clamp: 25.4, length: 110, rise: 0, color: 0xc4c8cf },
+    { id: 'syncros-cattle-prod', brand: 'Syncros', name: 'Cattle Prod', year: 1992, kind: 'quill', steerer: 1.125, clamp: 25.4, length: 135, rise: 0, color: 0x9a9da3 },
     { id: 'answer-atac', brand: 'Answer', name: 'A.T.A.C.', year: 1992, kind: 'quill', steerer: 1.125, clamp: 25.4, length: 135, rise: 0, color: 0x26262a },
-    { id: 'ritchey-force', brand: 'Ritchey', name: 'Force quill', year: 1991, kind: 'quill', steerer: 1.125, clamp: 25.4, length: 120, rise: 5, color: 0xb9bdc4 },
-    { id: 'salsa-moto', brand: 'Salsa', name: 'Moto quill', year: 1990, kind: 'quill', steerer: 1, clamp: 25.4, length: 130, rise: 15, color: 0xc2312b },
+    { id: 'ritchey-force', brand: 'Ritchey', name: 'Force quill', year: 1991, kind: 'quill', steerer: 1.125, clamp: 25.4, length: 120, rise: 0, color: 0xb9bdc4 },
+    { id: 'salsa-moto', brand: 'Salsa', name: 'Moto quill', year: 1990, kind: 'quill', steerer: 1, clamp: 25.4, length: 130, rise: 0, color: 0xc2312b },
     { id: 'tioga-t-bone', brand: 'Tioga', name: 'T-Bone', year: 1989, kind: 'quill', steerer: 1, clamp: 25.4, length: 140, rise: 10, color: 0x2a2a2c },
-    { id: 'nitto-technomic', brand: 'Nitto', name: 'Technomic', kind: 'quill', steerer: 1, clamp: 25.4, length: 100, rise: 6, tall: 70, color: 0xd8dbe0 },
-    { id: 'nitto-technomic-26', brand: 'Nitto', name: 'Technomic, 26.0 road', kind: 'quill', steerer: 1, clamp: 26, length: 90, rise: 6, tall: 70, color: 0xd8dbe0 },
-    { id: 'nitto-dirt-drop', brand: 'Nitto', name: 'Dirt Drop', kind: 'quill', steerer: 1.125, clamp: 26, length: 100, rise: -10, tall: 40, color: 0xd8dbe0 },
-    { id: 'velo-orange-quill-31', brand: 'Velo Orange', name: 'Grand Cru quill, 1⅛"', kind: 'quill', steerer: 1.125, clamp: 25.4, length: 90, rise: 17, tall: 30, color: 0xd8dbe0 },
-    { id: 'syncros-hammerhead', brand: 'Syncros', name: 'Hammerhead', year: 1997, kind: 'threadless', steerer: 1.125, clamp: 25.4, length: 120, rise: 5, color: 0x9a9da3 },
-    { id: 'velo-orange-threadless', brand: 'Velo Orange', name: 'Grand Cru threadless, 25.4', kind: 'threadless', steerer: 1.125, clamp: 25.4, length: 90, rise: 12, color: 0xd8dbe0 },
+    { id: 'nitto-technomic', brand: 'Nitto', name: 'Technomic', kind: 'quill', steerer: 1, clamp: 25.4, length: 100, rise: -17, tall: 70, color: 0xd8dbe0 },
+    { id: 'nitto-technomic-26', brand: 'Nitto', name: 'Technomic, 26.0 road', kind: 'quill', steerer: 1, clamp: 26, length: 90, rise: -17, tall: 70, color: 0xd8dbe0 },
+    { id: 'nitto-dirt-drop', brand: 'Nitto', name: 'Dirt Drop', kind: 'quill', steerer: 1.125, clamp: 26, length: 100, rise: 35, color: 0xd8dbe0 },
+    { id: 'velo-orange-quill-31', brand: 'Velo Orange', name: 'Grand Cru quill, 1⅛"', kind: 'quill', steerer: 1.125, clamp: 25.4, length: 100, rise: -17, tall: 30, color: 0xd8dbe0 },
+    { id: 'syncros-hammerhead', brand: 'Syncros', name: 'Hammerhead', year: 1997, kind: 'threadless', steerer: 1.125, clamp: 25.4, length: 120, rise: 0, color: 0x9a9da3 },
+    { id: 'velo-orange-threadless', brand: 'Velo Orange', name: 'Grand Cru threadless, 25.4', kind: 'threadless', steerer: 1.125, clamp: 25.4, length: 90, rise: 6, color: 0xd8dbe0 },
     { id: 'thomson-elite-x4', brand: 'Thomson', name: 'Elite X4', year: 2006, kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 90, rise: 0, color: 0xb9bdc4 },
     { id: 'thomson-elite-x4-short', brand: 'Thomson', name: 'Elite X4, 50 mm', year: 2006, kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 50, rise: 0, color: 0x26262a },
     { id: 'paul-boxcar', brand: 'Paul Component', name: 'Boxcar', year: 2015, kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 70, rise: 0, color: 0xd8dbe0 },
     { id: 'ritchey-4-axis', brand: 'Ritchey', name: '4-Axis', kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 80, rise: 6, color: 0x1c1c1e },
     { id: 'salsa-guide', brand: 'Salsa', name: 'Guide', kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 60, rise: 0, color: 0x1c1c1e },
-    { id: 'velo-orange-threadless-1', brand: 'Velo Orange', name: 'threadless, 1"', kind: 'threadless', steerer: 1, clamp: 25.4, length: 90, rise: 12, color: 0xd8dbe0 },
-    { id: 'velo-orange-threadless-26', late: true, brand: 'Velo Orange', name: 'threadless, 26.0', kind: 'threadless', steerer: 1.125, clamp: 26, length: 90, rise: 12, color: 0xd8dbe0 },
+    { id: 'velo-orange-threadless-1', brand: 'Velo Orange', name: 'threadless, 1"', kind: 'threadless', steerer: 1, clamp: 25.4, length: 90, rise: 6, color: 0xd8dbe0 },
+    { id: 'velo-orange-threadless-26', late: true, brand: 'Velo Orange', name: 'threadless, 26.0', kind: 'threadless', steerer: 1.125, clamp: 26, length: 90, rise: 6, color: 0xd8dbe0 },
     { id: 'cinelli-1a-drilled', late: true, drilled: true, brand: 'Cinelli', name: '1A quill, drilled out', year: 1975, kind: 'quill', steerer: 1, clamp: 26, length: 100, rise: -17, saves: 30, color: 0xd8dbe0 },
   ],
 
@@ -1424,6 +1450,12 @@ const COLOURWAYS = {
   'phil-wood-touring-135': ['Silver', pick(PHIL, 'Silver', 'Black')], 'phil-wood-disc-135': ['Silver', pick(PHIL, 'Silver', 'Black')],
   'ringle-super-bubba-boost': ['Black', { Black: 0x1e1e21, '3D Violet': 0x6b3a9e }],
   'simworks-tiny-bubbly': ['Silver', pick(ANO, 'Silver', 'Gold')], 'yoshimura-chilao': ['Black', { Black: 0x1e1e21, Ice: 0xd5dde2, Pewter: 0x7d8086 }],
+  'shimano-xt-m730-pedals': ['Black', { Black: 0x26262a, Silver: 0xc4c8cf }],
+  'mks-xc-iii': ['Black', pick(ANO2, 'Black', 'Silver', 'Blue', 'Orange', 'Red', 'Purple', 'Green', 'Turquoise')],
+  'mks-bm-7': ['Black', pick(ANO2, 'Black', 'Silver', 'Red', 'Blue', 'Gold', 'Copper')],
+  'oneup-aluminum': ['Black', { Black: 0x1e1e21, Grey: 0x7d8086, ...pick(ANO, 'Green', 'Blue', 'Orange', 'Red', 'Purple') }],
+  'race-face-chester': ['Black', { Black: 0x1e1e21, Blue: 0x2457c0, Green: 0x4f9a4a, Orange: 0xe8701e, Purple: 0x5f3a8e, Red: 0xb8282a, Turquoise: 0x35aaa8, Yellow: 0xe6c42e, Forest: 0x2f4a35, Mustard: 0xc0922e, Magenta: 0xb8307a, Mint: 0xa4d8c0 }],
+  'crank-brothers-eggbeater': ['Silver', pick(ANO, 'Silver', 'Black')],
   'sram-maven': ['Silver', { Silver: 0xb9bdc4, 'Red Splash': 0xc0282e }], 'sram-maven-levers': ['Silver', { Silver: 0xb9bdc4, 'Red Splash': 0xc0282e }],
   'teravail-ehline': ['Black', { Black: { wall: 'black' }, Tan: { wall: 'tan' } }],
   'tumbleweed-t-rack': ['Black', pick(ANO, 'Black', 'Silver')], 'simworks-obento': ['Silver', pick(ANO, 'Silver', 'Black')],

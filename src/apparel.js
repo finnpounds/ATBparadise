@@ -81,6 +81,15 @@ export const CLOTHES = [
   // ---- Shoes for clipless pedals ----
   c('cleats', 'spd-shoes', 'Shimano', 'SPD trail shoes', 'cleat', 0x2f3238, { trim: 0x8a8d93, year: 1990, price: 10 }),
   c('cleats', 'kestrel', 'Five Ten', 'Kestrel Lace, clipless', 'cleat', 0x3d4a3a, { trim: 0x1c1c1e, year: 2016, price: 14 }),
+  // More of them (Finn, 2026-12-22: "SPD, like shoes and stuff"). late: added after the woods and the riders' outfits were dealt, so
+  // neither picks them and nothing moved. close: 'lace', 'strap' or 'buckle' (straps with a ratchet on top) or 'sandal'; lace and sole are colours.
+  // Closures and colours from shops' and reviewers' pages; the first SPD shoe was the M100 of 1990; most years and all prices are guesses.
+  c('cleats', 'shimano-m100', 'Shimano', 'SH-M100 SPD shoes, grey', 'cleat', 0x7d8086, { late: true, trim: 0x34363c, lace: 0x3f6fb8, year: 1990, price: 8 }),
+  c('cleats', 'sidi-dominator', 'Sidi', 'Dominator 5, black', 'cleat', 0x1e1e21, { late: true, trim: 0x55585e, close: 'buckle', year: 2009, price: 18 }),
+  c('cleats', 'chrome-kursk', 'Chrome', 'Kursk Pro SPD sneakers, black', 'cleat', 0x26262a, { late: true, trim: 0x3a3a3f, lace: 0x1a1a1c, sole: 0xe8e4d8, year: 2014, price: 11 }),
+  c('cleats', 'giro-rumble', 'Giro', 'Rumble VR, black and red', 'cleat', 0x2a2b2f, { late: true, trim: 0x3f4147, lace: 0xc0282e, sole: 0x1c1c1e, year: 2015, price: 12 }),
+  c('cleats', 'quoc-gran-tourer', 'Quoc', 'Gran Tourer, sand', 'cleat', 0xc2ab84, { late: true, trim: 0xa38c66, lace: 0xe8dfc8, sole: 0x2b2620, year: 2019, price: 19 }),
+  c('cleats', 'shimano-spd-sandals', 'Shimano', 'SPD sandals, black', 'cleat', 0x26262a, { late: true, trim: 0x3a3a3f, close: 'sandal', year: 1997, price: 10 }),
 
   // ---- Socks ----
   c('socks', 'tube-red', 'Thrifted', 'Tube socks, red stripes', 'tube', 0xf2f2ee, { trim: 0xb8322b, price: 1 }),
@@ -171,7 +180,7 @@ export function kitOf(state) {
 export const hasCloth = (state, id) => id === 'none' || state.free || state.closet?.includes(id);
 
 // Clipless pedals have a cleat to clip into; every other pedal is a platform.
-export const clipless = pedal => /SPD|ATAC|H\.O\./.test(pedal?.name ?? '');
+export const clipless = pedal => !!pedal?.clip || /SPD|ATAC|H\.O\./.test(pedal?.name ?? '');
 // What the rider has on: the kit, with the pair of shoes that suits the pedals (cleats on clipless pedals,
 // if the rider has a pair; otherwise the flat shoes, as people do ride clipless pedals in trainers).
 export function wearing(kit, pedal) {
@@ -207,7 +216,7 @@ export function someone(n) {
   const kit = {};
   for (const slot in KIT) {
     if (slot === 'mouth') { kit[slot] = 'none'; continue; }    // no rolls, so everyone looks as they did before the grill came
-    const list = inKit(slot).filter(p => !p.bling && !p.tackle && !p.stock).map(p => p.id);
+    const list = inKit(slot).filter(p => !p.bling && !p.tackle && !p.stock && !p.late).map(p => p.id);
     kit[slot] = slot in NONE && roll() < (slot === 'head' ? 0.25 : slot === 'cleats' ? 0.6 : 0.55) ? 'none' : pick(list);
   }
   return { kit, look: { skin: Math.floor(roll() * SKIN.length), hair: pick(Object.keys(HAIR)), hairColor: pick(Object.keys(HAIR_COLOR).slice(0, 9)),

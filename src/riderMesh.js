@@ -133,6 +133,58 @@ export function glasses(item, r, mat = clothMaterial(item), lens = clothMaterial
   }
   return g;
 }
+// A shoe for clipless pedals: a foot-shaped upper on a lugged sole, a heel cup and toe cap in the trim, closed by laces, straps
+// or straps with a ratchet on top. Everything is in metres before the rider's size k.
+function cycling(g, item, k, w, l, mat, trim, skin) {
+  const flat = color => { const m = new THREE.MeshLambertMaterial({ color }); m.userData.clean = m.color.clone(); return m; };
+  // the foot from above, heel to toe: [z, half width], and how high the upper stands there
+  const foot = [[-0.49, 0.2], [-0.45, 0.31], [-0.34, 0.37], [-0.12, 0.35], [0.1, 0.42], [0.26, 0.48], [0.38, 0.42], [0.46, 0.27], [0.495, 0.1]];
+  const tall = [0.05, 0.062, 0.066, 0.064, 0.054, 0.042, 0.034, 0.028, 0.022].map(y => y * k), N = 10;
+  const sole = item.sole == null ? trim : flat(item.sole), base = 0.016 * k;
+  const outline = (grow, from = 0, to = foot.length - 1) => {
+    const side = foot.slice(from, to + 1), s = new THREE.Shape();
+    side.forEach(([z, x], i) => s[i ? 'lineTo' : 'moveTo'](x * w * grow, -z * l * (1 + (grow - 1) / 3)));
+    [...side].reverse().forEach(([z, x]) => s.lineTo(-x * w * grow, -z * l * (1 + (grow - 1) / 3)));
+    return s;
+  };
+  mesh(g, new THREE.ExtrudeGeometry(outline(1.08), { depth: base * 0.7, bevelEnabled: false }).rotateX(-Math.PI / 2), sole, v(0, base * 0.35, 0));
+  for (const z of [-0.4, -0.31, 0.2, 0.3, 0.4]) box(g, sole, w * (z === 0.4 ? 0.6 : 0.78), base * 0.7, 0.012 * k, v(0, base * 0.2, z * l));   // the lugs
+  // the upper: rings from heel to toe, each an arch over the foot; `shell` lays a piece of the same shape over it, grown a little
+  const shell = (m, from, to, grow, lift = 1) => {
+    const pos = [], idx = [];
+    for (let i = from; i <= to; i++) for (let j = 0; j <= N; j++) {
+      const a = j / N * Math.PI, c = Math.cos(a), x = Math.sign(c) * Math.abs(c) ** 0.55 * foot[i][1] * w * grow;
+      pos.push(x, base + Math.sin(a) ** 0.7 * tall[i] * grow * lift, foot[i][0] * l * (1 + (grow - 1) / 3));
+    }
+    for (let i = 0; i < to - from; i++) for (let j = 0; j < N; j++) { const a = i * (N + 1) + j, b = a + N + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+    for (let j = 1; j < N; j++) { const e = (to - from) * (N + 1); idx.push(0, j + 1, j, e, e + j, e + j + 1); }          // both ends closed
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(pos.flatMap((_, i) => i % 3 ? [] : [0, 0]), 2));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    return mesh(g, geo, m, v(0, 0, 0));
+  };
+  const open = item.close === 'sandal';
+  shell(open ? skin : mat, 0, 8, open ? 0.93 : 1);
+  shell(open ? mat : trim, 0, 2, 1.035, 0.7);          // the heel cup
+  if (!open) shell(trim, 6, 8, 1.05, 0.95);            // the toe cap
+  const top = z => { let i = 0; while (i < 7 && foot[i + 1][0] < z) i++; const f = (z - foot[i][0]) / (foot[i + 1][0] - foot[i][0]); return [base + tall[i] + (tall[i + 1] - tall[i]) * f, (tall[i + 1] - tall[i]) / ((foot[i + 1][0] - foot[i][0]) * l), 2 * w * (foot[i][1] + (foot[i + 1][1] - foot[i][1]) * f)]; };
+  const over = (m, z, wide, t, deep, x = 0, turn = 0) => { const [y, slope] = top(z), o = box(g, m, wide, t, deep, v(x, y + t * 0.3, z * l)); o.rotation.set(-Math.atan(slope), turn, 0); return o; };
+  if (!item.close || item.close === 'lace') {
+    const lace = flat(item.lace ?? 0xd8d8d2);
+    over(trim, 0.06, w * 0.34, 0.004 * k, l * 0.3);    // the tongue
+    for (let i = 0; i < 5; i++) for (const s of [-1, 1]) over(lace, -0.06 + i * 0.058, w * 0.44, 0.0045 * k, 0.0055 * k, 0, s * 0.24);   // laces, crossed
+    for (const s of [-1, 1]) over(lace, -0.09, w * 0.26, 0.005 * k, 0.006 * k, s * w * 0.13, s * 0.7);                                    // the bow
+  } else {
+    const strap = (i, z) => {                          // a band over the foot, from sole to sole
+      const [y, , wide] = top(z), pts = Array.from({ length: 9 }, (_, j) => { const a = j / 8 * Math.PI, c = Math.cos(a); return [Math.sign(c) * Math.abs(c) ** 0.55 * wide / 2 * 1.04, base + Math.sin(a) ** 0.7 * (y - base) * 1.05]; });
+      for (let j = 0; j < 8; j++) { const [x0, y0] = pts[j], [x1, y1] = pts[j + 1]; box(g, open ? mat : trim, Math.hypot(x1 - x0, y1 - y0) * 1.08, 0.003 * k, 0.026 * k, v((x0 + x1) / 2, (y0 + y1) / 2, z * l)).rotation.z = Math.atan2(y1 - y0, x1 - x0); }
+    };
+    (open ? [0.27, 0.1, -0.12] : [0.2, 0.07, -0.07]).forEach((z, i) => strap(i, z));
+    if (item.close === 'buckle') { over(flat(0xb9bdc4), -0.07, w * 0.34, 0.009 * k, 0.02 * k, w * 0.12); over(flat(0x26262a), -0.07, w * 0.16, 0.013 * k, 0.014 * k, w * 0.2); }
+  }
+}
 // A shoe, its sole on the group's origin, toe towards +z. k is the rider's size; skin shows in a sandal.
 // A grill over the teeth: an upper and a lower row in gold, set with diamonds, showing between the lips. r is the head's
 // radius; the group's origin is the head's centre, facing +z.
@@ -148,16 +200,17 @@ export function grill(item, r, mat = clothMaterial(item), trim = clothMaterial(i
 }
 export function shoe(item, k = 1, mat = clothMaterial(item), trim = clothMaterial(item, true), skin = new THREE.MeshLambertMaterial({ color: SKIN[2] })) {
   const g = new THREE.Group(), w = 0.095 * k, l = 0.26 * k, kind = item.kind;
-  box(g, kind === 'skate' || kind === 'hitop' ? trim : mat === trim ? mat : trim, w * 1.04, 0.018, l * 1.02, v(0, 0.009, 0));   // sole
+  if (kind !== 'cleat') box(g, kind === 'skate' || kind === 'hitop' ? trim : mat === trim ? mat : trim, w * 1.04, 0.018, l * 1.02, v(0, 0.009, 0));   // sole
   if (kind === 'sandal') {
     box(g, skin, w * 0.9, 0.04, l * 0.95, v(0, 0.035, 0));
     for (const z of [-0.06, 0.04]) box(g, mat, w * 1.02, 0.014, 0.025, v(0, 0.05, z * k));
+  } else if (kind === 'cleat') {
+    cycling(g, item, k, w, l, mat, trim, skin);
   } else {
     const h = kind === 'hitop' ? 0.1 : kind === 'boot' ? 0.11 : 0.055;
     box(g, mat, w, h, l * 0.97, v(0, 0.018 + h / 2, -0.005));
     if (kind === 'hitop') box(g, trim, w * 1.02, 0.03, 0.05 * k, v(0, 0.035, l * 0.44));          // the rubber toe cap
     if (kind === 'skate' && !item.pattern) for (const s of [-1, 1]) box(g, trim, 0.004, 0.02, 0.09 * k, v(s * w / 2, 0.045, -0.02)).rotation.x = -0.35;   // the side stripe
-    if (kind === 'cleat') box(g, trim, w * 1.02, 0.012, 0.05 * k, v(0, 0.075, 0.02));               // the strap
   }
   return g;
 }

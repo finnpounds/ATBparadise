@@ -3,7 +3,7 @@
 // the new one on. Opened at a workshop it also has a Shop tab: parts for sale, a free bin, supplies,
 // a notice board of delivery jobs, and trade-in.
 import { MAPS } from './maps.js';
-import { glide, inView } from './pad.js';
+import { caps, glide, inView, legend } from './pad.js';
 import { EIGHTH, STRAINS, pantry, grams, addWeed, TREATS, BEERS, SMOKES, SNACKS } from './snacks.js';
 import { ROSTER } from './riders.js';
 import { profile, mate, level, LEVELS } from './sesh.js';
@@ -52,6 +52,7 @@ import { COURSES as PAINT_COURSES, recKey } from './paintball.js';
 import { SHELTERS, BAG, CHAIRS, CAMPSITES, camp, kitSize, kitRoom } from './camp.js';
 import { WIDE_SHOPS, shelf, backRoom, backOf, groupsets, rack, RACKS, lightRack, brakeRack, KINDS, BENTS, bentOf, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, DECAL_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, BRAZE_PRICE, POSTS_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS,
   BEER_PRICE, BEERS_IN, SMOKES_PRICE, SMOKES_IN, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, drink, smoke } from './economy.js';
+import { tunable, spools, recable, clipIns, service, serviced, fridge, hello } from './shopkeep.js';
 import { ROLL_PRICE, TUBE_PRICE, PATCH_PRICE, PATCHES_IN, LINK_PRICE, LINKS_IN, SPOKE_PRICE, SPOKES_IN, PLUG_PRICE, PLUGS_IN, TUBELESS_PRICE, SPLIT_PRICE, SEALANT_PRICE, VALVES_PRICE, TOPUP_PRICE, SEALANT_LASTS,
   TROUBLE, troubleName, shopFix, kitOf, tubeless, tubelessKind, setupMissing, setUp, topUp, sellsValves } from './breakdowns.js';
 const FRAMER = WORKSHOPS.find(w => w.kind === 'frames');   // the framebuilder, for pointing riders to it
@@ -99,7 +100,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (undos.length > 40) undos.shift();
     undoButton();
   }
-  const undoButton = () => { el.undo.disabled = !undos.length; el.undo.textContent = undos.length ? `↶ Undo (${undos.length})` : '↶ Undo'; };
+  const undoButton = () => { const b = el.bar.querySelector('[data-do="undo"]'); b?.classList.toggle('off', !undos.length); };
   const step = (what, fn) => { remember(what); const r = fn(); if (r === false || (typeof r === 'string' && r)) { undos.pop(); undoButton(); } return r; };
   const setBuild = next => { if (!same(next, getBuild())) remember('build'); putBuild(next); };
   function undo() {
@@ -236,28 +237,36 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   const ui = document.getElementById('workshop');
   ui.innerHTML = `
     <header><h1></h1><p></p></header>
+    <div class="tabs"><span></span><nav></nav><span></span></div>
     <aside>
-      <div class="status"><span></span><label><input type="checkbox" data-mine> Owned only</label><label title="How worn each part is, on its tile"><input type="checkbox" data-wearpct> Wear %</label><label><input type="checkbox" data-free> Free build</label><button data-do="undo" title="Undo the last change (Ctrl+Z; touchpad on the controller)">↶ Undo</button></div>
+      <div class="status"><b></b><span class="purse"></span><span class="opts"><label title="Only the parts you have"><input type="checkbox" data-mine>Owned only</label><label title="How worn each part is, on its tile"><input type="checkbox" data-wearpct>Wear %</label><label title="Every part, as new, to try"><input type="checkbox" data-free>Free build</label></span></div>
       <div class="rigs">
         <select aria-label="My rigs"></select>
         <div><input placeholder="Name this rig" maxlength="30"><button data-do="save">Save</button><button data-do="delete">Delete</button><button data-do="share" title="A link and a picture card of this build, for friends">Share</button></div>
       </div>
-      <nav></nav>
-      <div class="subs"></div>
+      <div class="sections"><span></span><div class="subs"></div><span></span></div>
       <ul></ul>
       <div class="card"></div>
-      <div class="padbar"></div>
     </aside>
     <div class="chip"><span></span><strong></strong></div>
     <dl></dl>
-    <div class="lookbar"><button data-do="look">← Parts</button><span class="mouse">Drag to look round · wheel to zoom · click a part to go to it · right-drag to move</span><span class="finger">Drag to look round · pinch to zoom · tap a part to go to it · two fingers to move</span><span class="keys"></span></div>
-    <button class="closer" data-do="look" title="Put the list away and look round the bike up close">🔍 Look closer</button>
-    <button class="play" data-do="play">▶ Play build</button>
-    <button class="ride" data-do="ride">Ride it</button>`;
+    <footer class="legend"></footer>`;
   const $ = q => ui.querySelector(q);
-  $('.lookbar .keys').innerHTML = [['R stick', 'Look round'], ['L stick', 'Move'], ['R2 L2', 'Zoom'], ['L1 R1', 'Next part'], ['△', 'Next rig'], ['□', 'Play build'], ['R3 ◯', 'Back']].map(([k, what]) => `<span><kbd>${k}</kbd>${what}</span>`).join('');
-  const el = { card: $('.card'), bar: $('.padbar'), subs: $('.subs'), title: $('h1'), sub: $('header p'), rigs: $('select'), name: $('.rigs input'), slots: $('nav'), parts: $('ul'),
-    chip: $('.chip'), stats: $('dl'), status: $('.status span'), free: $('[data-free]'), mine: $('[data-mine]'), wearPct: $('[data-wearpct]'), undo: $('[data-do="undo"]') };
+  const el = { card: $('.card'), bar: $('.legend'), subs: $('.subs'), title: $('h1'), sub: $('header p'), rigs: $('select'), name: $('.rigs input'), slots: $('nav'), parts: $('ul'),
+    chip: $('.chip'), stats: $('dl'), where: $('.status b'), purse: $('.purse'), free: $('[data-free]'), mine: $('[data-mine]'), wearPct: $('[data-wearpct]') };
+
+  // What you are working the screen with: 'pad', 'keys' (and the mouse) or 'touch', whichever was used last. The legend, and the
+  // buttons shown beside the tabs and the headings, are for that one.
+  let by = '';
+  function using(what) {
+    if (by === what) return;
+    by = what;
+    ui.dataset.by = by;
+    const ends = (box, a, b) => { const [l, r] = $(box).querySelectorAll(':scope > span'); l.innerHTML = caps(a); r.innerHTML = caps(b); };
+    ends('.tabs', ...(by === 'pad' ? ['L1', 'R1'] : by === 'keys' ? ['Q', 'E'] : ['', '']));
+    ends('.sections', ...(by === 'pad' ? ['L2', 'R2'] : by === 'keys' ? ['Z', 'C'] : ['', '']));
+    showBar();
+  }
 
   let compare = -1;                       // the garage bike being compared with this one on the test loop, or -1
   const partAt = (of, id) => PARTS[of].find(q => q.id === id);
@@ -305,13 +314,14 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
 
   // Trying a part on in the shop: picking a part for sale (or in the free bin) puts it on the bike on
   // screen, and the ride numbers, without buying it. Picking it again, or its Buy button, buys it.
-  // peek is { key, slot, id } of the part being tried, or null; a complete bike's (completes.js) has its whole build.
+  // peek is { key, slot, id } of the part being tried, or null; a complete bike's (completes.js) or a recabling's (shopkeep.js, cables: true) has its whole build.
   let peek = null;
   // The paint booth: a workshop charges for a paint job once a visit (booth is the workshop paid at), so you can try
   // colours and schemes while you are in it. design: the frame on the framebuilder's drawing board.
   let booth = -1, design = { ...FB.DRAFT };
   // A boxed groupset (at the bike shop) is tried on as its six parts.
   const tryOn = () => {
+    if (peek.cables) return peek.build;
     if (peek.build) return { ...peek.build, fit: fitFor(peek.build) };
     if (peek.slot !== 'drivetrain') return withPart(getBuild(), peek.slot, peek.id, (of, id) => owns(of, id) || (of === peek.slot && id === peek.id));
     const box = unpack(peek.id);
@@ -319,7 +329,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   };
   // A complete bike is set up for whoever is trying it: the seatpost at the height your legs want.
   const fitFor = b => ({ ...fitOf(b), post: Math.max(lowestPost(resolve(b).frame), FIT.post[0], Math.min(FIT.post[1], postFor(state.look.height))) });
-  const forSale = () => [...shelf(shop, state), ...groupsets(shop, state), ...lightRack(shop, state), ...brakeRack(shop, state), ...backRoom(shop, state)];
+  const forSale = () => [...shelf(shop, state), ...groupsets(shop, state), ...lightRack(shop, state), ...brakeRack(shop, state), ...backRoom(shop, state), ...clipIns(shop, state).pedals];
   const shown = () => peek ? tryOn() : getBuild();
   function unpeek() {
     if (!peek) return;
@@ -393,23 +403,53 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     }
   }
 
-  // The ride numbers under the bike, measured on the build as it stands.
+  // The ride numbers, measured on a build: a bar each, and against the bike as it is where this is another build (a part tried
+  // on, or the one under the highlight): green where that is better, red where worse.
   function showStats(build) {
+    const is = getBuild(), next = !standing() && !same(build, is);
+    el.stats.classList.toggle('next', next);
     if (standing()) {
       const on = onBike(state).length, left = S.toFit(state);
-      el.stats.innerHTML = `<div><dt>In the stand</dt><dd>${on} part${on === 1 ? '' : 's'} on, ${left.length} place${left.length === 1 ? '' : 's'} to fill</dd></div>`
-        + (left.length ? `<div><dt>Still to fit</dt><dd>${left.length > 4 ? `${list(left.slice(0, 3))} and ${left.length - 3} more`.replace(' and ', ', ') : list(left)}</dd></div>` : '');
+      el.stats.innerHTML = `<div class="ttl">In the stand</div><div><dt>Parts on</dt><dd>${on}</dd></div><div><dt>Places to fill</dt><dd>${left.length}</dd></div>`
+        + (left.length ? `<div class="words"><dt>Still to fit</dt><dd>${left.length > 4 ? `${list(left.slice(0, 3))} and ${left.length - 3} more`.replace(' and ', ', ') : list(left)}</dd></div>` : '');
       return;
     }
-    const s = rideStats(build, conditions()), gear = gearing(resolve(build));
-    el.stats.innerHTML = [
-      ['Road', `${s.road.toFixed(0)} km/h`], ['Dirt', `${s.dirt.toFixed(0)} km/h`], ['Mud', `${s.mud.toFixed(0)} km/h`],
-      ...(WIDE_SHOPS ? [['Loose sand', `${s.sand.toFixed(0)} km/h`], ['Deep snow', `${s.deep.toFixed(0)} km/h`]] : []),   // where they matter: Fat Tire Island
-      ['Dirt grip', `${s.grip.toFixed(2)} g`], ['Steepest climb', `${s.climb.toFixed(0)}%`],
-      ['Stop from 30', `${s.stop.toFixed(1)} m`], ['Gears', `${gear.rings.length * gear.cogs.length}`], ['Shift', `${s.shift.toFixed(2)} s`], ['Comfort', `${s.comfort}/10`], ['Carries', `${s.carry}`],
-      ['Steering', `${s.steering > 1.08 ? 'quick' : s.steering < 0.92 ? 'calm' : 'neutral'} · ${s.trail.toFixed(0)} mm trail`],
-      ...(f => [['Frame', f.frame], ['At speed', f.speed], ['Climbing', f.climb]])(feelOf(resolve(build), tuneFor(build, conditions()))),
-    ].map(([k, val]) => `<div><dt>${k}</dt><dd>${val}</dd></div>`).join('');
+    const now = numbers(build), was = next ? numbers(is) : now;
+    el.stats.innerHTML = `<div class="ttl">${peek ? 'Trying it on' : next ? 'With this part' : 'Ride numbers'}</div>` + now.map(([k, n, unit, full, dp = 0], i) => {
+      const by = +n.toFixed(dp) - +was[i][1].toFixed(dp), less = full < 0;   // full: what fills the bar; under 0, less is better (and fills it)
+      const bar = v => `${Math.round(100 * Math.max(0.03, Math.min(1, less ? 1.15 - v / -full : v / full)))}%`;
+      return `<div class="${!by ? '' : (by > 0) !== less ? 'up' : 'down'}"><dt>${k}</dt><dd>${by ? `<em>${by > 0 ? '+' : '−'}${Math.abs(by).toFixed(dp)}</em>` : ''}${n.toFixed(dp)}${unit}</dd>${full ? `<i style="--v:${bar(n)};--was:${bar(was[i][1])}"></i>` : ''}</div>`;
+    }).join('') + words(build).map(([k, v]) => `<div class="words"><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+  }
+  const measured = new Map();             // a build's numbers, kept: it is ridden to get them
+  function numbers(build) {
+    const how = conditions(), key = JSON.stringify([build, how]);
+    if (measured.has(key)) return measured.get(key);
+    const s = rideStats(build, how), gear = gearing(resolve(build));
+    const out = [['Road', s.road, ' km/h', 55], ['Dirt', s.dirt, ' km/h', 50], ['Mud', s.mud, ' km/h', 35],
+      ...(WIDE_SHOPS ? [['Loose sand', s.sand, ' km/h', 40], ['Deep snow', s.deep, ' km/h', 35]] : []),   // where they matter: Fat Tire Island
+      ['Dirt grip', s.grip, ' g', 1.1, 2], ['Steepest climb', s.climb, '%', 90], ['Stop from 30', s.stop, ' m', -9, 1], ['Comfort', s.comfort, '/10', 10],
+      ['Shift', s.shift, ' s', -0.7, 2], ['Gears', gear.rings.length * gear.cogs.length, '', 0], ['Carries', s.carry, '', 0]];
+    if (measured.size > 300) measured.clear();
+    measured.set(key, out);
+    out.steering = `${s.steering > 1.08 ? 'Quick' : s.steering < 0.92 ? 'Calm' : 'Neutral'} · ${s.trail.toFixed(0)} mm trail`;
+    return out;
+  }
+  const words = build => (f => [['Steering', numbers(build).steering], ['Frame', f.frame], ['At speed', f.speed], ['Climbing', f.climb]])(feelOf(resolve(build), tuneFor(build, conditions())));
+  // What the part under the highlight would do to the numbers, once you have stopped on it a moment: one that is on the shelf,
+  // or yours (or, looking at what is out there, not found yet) and would go on.
+  let pausing = 0;
+  function preview() {
+    clearTimeout(pausing);
+    if (peek || !open) return;
+    pausing = setTimeout(() => {
+      if (peek || !open || play || look || standing()) return;
+      const li = rows()[focus], d = li?.dataset ?? {};
+      const offer = d.buy ? forSale().find(q => q.key === d.buy) : 'bin' in d ? freeBin(shop, state) : null;
+      const [of, id] = offer ? [offer.slot, offer.id] : d.part && !d.why ? [d.in, d.part] : [];
+      const next = of === 'drivetrain' ? normalise({ ...getBuild(), ...unpack(id) }, () => true) : REAL.includes(of) && getBuild()[of] !== id ? withPart(getBuild(), of, id, (s, q) => owns(s, q) || (s === of && q === id)) : getBuild();
+      if (el.stats.classList.contains('next') || !same(next, getBuild())) showStats(next);
+    }, 160);
   }
 
   // The book: kinds of bike built, best scores off the bike, and the ride journal.
@@ -527,20 +567,20 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   }
 
   function refresh() {
-    const build = getBuild(), p = resolve(build), s = rideStats(build, conditions()), gear = gearing(p);
+    const build = getBuild(), p = resolve(build), gear = gearing(p);
     const on = peek ? resolve(tryOn()) : p;   // the heading names the bike on screen, tried-on part and all
     el.title.textContent = [on.frame.year, title(on.frame)].filter(Boolean).join(' ');
     el.sub.textContent = `${on.frame.size} frame · ${on.tyres.size} · ${on.drivetrain.speeds}`;
-    el.status.textContent = `${where} · ${state.kits} kit${state.kits === 1 ? '' : 's'} · ${state.caps} caps`;
+    el.where.textContent = where;
+    el.purse.innerHTML = `<span title="Tune-up kits">🔧 ${state.kits} kit${state.kits === 1 ? '' : 's'}</span><span class="caps">${state.caps} caps</span>`;
     el.free.checked = state.free;
     el.wearPct.checked = !!state.settings?.showWear;
-    ui.querySelector('.ride').textContent = standing() ? 'Leave it' : 'Ride it';
-    undoButton();
     if (slot === 'shop' && shop < 0) slot = 'mine';
     if (slot === 'garage' && !garage) slot = 'mine';
     el.slots.innerHTML = [['mine', 'My parts'], ['bike', 'This bike'], ...(shop >= 0 ? [['shop', 'Shop']] : []), ...(garage ? [['garage', 'Garage']] : []), ...Object.entries(TABS), ['fit', 'Fit'], ['kit', 'Kit'], ['carried', 'Carried'], ['book', 'Book']].map(([id, label]) =>
       `<button data-slot="${id}" class="${id === slot ? 'on' : ''}">${label}</button>`).join('');
-    el.slots.querySelector(".on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    ui.dataset.tab = slot;
+    showTab();
     // One row of the list. Parts not found yet are greyed out, and so are parts that can't go on this
     // bike (wrong wheel size, hub fitting or bar) or would need another part you haven't found; the
     // row says why. Owned parts show their condition and can be tuned up with a kit. In "My parts"
@@ -552,12 +592,12 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       const stop = misfit || (lacking.length ? `needs ${lacking.map(q => SLOTS[q].toLowerCase()).join(' and ')} you haven't found` : '');
       const pp = of === 'frame' && have && paperOf(part.id);
       const notes = [slot === 'mine' && SLOTS[of], when, near && (near.from === 'bin' ? 'in the parts bin' : `on the ${esc(state.garage[near.i].name)}: comes off that bike`), detail(of, part, build), stop || (!have ? (bin(state)[of]?.[part.id] !== undefined ? 'in the parts bin at home' : (state.wheelsets ?? []).some(w => w.parts.some(([s, id]) => s === of && id === part.id)) ? 'on a kept wheelset'
-        : (state.garage ?? []).some(g => g.parts.some(([s, id]) => s === of && id === part.id)) ? 'on a bike in your garage' : 'not found yet') : wear < 1 ? `${Math.round(wear * 100)}% condition` : ''), pp && pp.short];
+        : (state.garage ?? []).some(g => g.parts.some(([s, id]) => s === of && id === part.id)) ? 'on a bike in your garage' : 'not found yet') : wear < 1 ? `${Math.round(wear * 100)}% condition${tunable(of) ? '' : ': replaced by recabling at a shop'}` : ''), pp && pp.short];
       return `
       <li data-part="${part.id}" data-in="${of}" data-why="${stop.replace(/"/g, '&quot;')}"${pp ? ` data-papers="${esc(paperLines(pp).map(esc).join('<br>'))}"` : ''} class="tile ${on ? 'on' : ''} ${have && !stop ? '' : 'locked'}">
         ${of === 'paint' ? `<i style="background:#${(part.color ?? p.frame.color).toString(16).padStart(6, '0')}"></i>` : pic(of, part.id)}
         ${have && of !== 'paint' && !state.free ? badge(wear) : ''}
-        ${have && !near && wear < 1 ? `<button data-tune="${part.id}" data-in="${of}" ${state.kits ? '' : 'disabled'}>Tune up</button>` : ''}
+        ${have && !near && wear < 1 && tunable(of) ? `<button data-tune="${part.id}" data-in="${of}" ${state.kits ? '' : 'disabled'}>Tune up</button>` : ''}
         <b>${title(part)}</b><small>${notes.filter(Boolean).join(' · ')}</small>
       </li>`;
     };
@@ -566,7 +606,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     const partOf = (of, id) => PARTS[of].find(q => q.id === id);
     // A row at the counter; one with a part (of, id) is a tile with its picture.
     const item = (attrs, button, can, name, note, of, id, cond) =>
-      `<li ${attrs} class="${of ? 'tile' : ''} ${can ? '' : 'locked'}">${of ? pic(of, id) : ''}${badge(cond)}${button ? `<button ${can ? '' : 'disabled'}>${button}</button>` : ''}<b>${name}</b><small>${note}</small></li>`;
+      `<li ${attrs} class="${of ? 'tile' : ''} ${can ? '' : 'locked'}">${of ? pic(of, id) : ''}${badge(cond)}${button ? `<button ${/ · \d+$/.test(button) ? 'class="price" ' : ''}${can ? '' : 'disabled'}>${button}</button>` : ''}<b>${name}</b><small>${note}</small></li>`;
     const head = text => `<li class="head">${text}</li>`, none = text => `<li class="none"><small>${text}</small></li>`;
     // Parts that go on but don't work well together, shown on the tabs they concern.
     const warnings = () => gear.notes.length && !standing() ? head('Fits, but') + gear.notes.map(none).join('') : '';
@@ -701,9 +741,27 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         `Parcel for ${state.known.includes(j.to) ? WORKSHOPS[j.to].name : 'a shed you have not found yet'}`, `size ${j.size} · pays ${j.pay} caps · ${(j.metres / 1000).toFixed(1)} km away`));
       const mine = Object.keys(SLOTS).filter(of => of !== 'paint' && !TWIN[of]).flatMap(of => Object.keys(state.owned[of]).filter(id => !Object.keys(SLOTS).some(s => (TWIN[s] ?? s) === of && build[s] === id) && id !== 'none')
         .map(id => item(`data-sell="${of}|${id}"`, `Sell · ${tradeIn(of, state.owned[of][id])}`, true, title(partOf(of, id)), `${SLOTS[of]} · ${pct(state.owned[of][id])}`, of, id)));
+      // Cables and housing off the spool, and the clip-in corner (shopkeep.js).
+      const reels = spools(shop, state), clips = clipIns(shop, state), svc = service(shop, state);
+      const cables = reels.map(o => { const can = state.caps >= o.price, [of, id] = Object.entries(o.ids)[0];
+        return `<li data-spool="${o.key}" class="tile ${can ? '' : 'locked'}">${pic(of, id)}<b>${o.name}</b><small>${o.again ? `Yours is ${Object.keys(o.ids).map(s => `${pct(state.owned[s][build[s]] ?? 1)} (${s === 'brakeHousing' ? 'brakes' : 'gears'})`).join(', ')}` : Object.keys(o.ids).length > 1 ? 'Brakes and gears' : 'brakeHousing' in o.ids ? 'Brakes only: no geared cables on this bike' : 'Gears only: no cable brakes on this bike'}</small>`
+          + `<button data-recable="1" ${can ? '' : 'disabled'}>Recable · ${o.price}</button><button ${state.caps >= o.loose ? '' : 'disabled'}>Take home · ${o.loose}</button></li>`; });
+      const clipRows = clips.pedals.map(o => item(`data-buy="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, title(partOf('pedals', o.id)), `Clip-in pedals · ${pct(o.condition)}`, 'pedals', o.id))
+        .concat(clips.shoes.map(o => item(`data-buycloth="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, `${CLOTH[o.id].brand} ${CLOTH[o.id].name}`, 'Shoes with cleats, worn on clip-in pedals', 'kit', o.id)));
       // Every workshop has the forecast pinned up: the next half hour or so of rain and the wind (weather.js).
       const outlook = head(`Forecast at ${W.name}`) + none(forecast(state.weather, state.wind, fromWord).join('<br>'));
-      return outlook + (shop === 0 ? head('Alleycat') + item('data-alleycat="go"', 'Start', true, `Alleycat · ${state.alleycat?.won ?? 0} won`,
+      const desk = head('Service')
+        + (state.trouble ? item('data-supply="shopfix"', `Fix · ${Math.min(state.caps, TROUBLE[state.trouble.kind].shop)}`, true, `Sort out the ${troubleName(state.trouble)}`,
+          state.caps >= TROUBLE[state.trouble.kind].shop ? 'Done while you wait' : 'You are short of caps: they do it for what you have') : '')
+        + (svc ? item('data-service="full"', `Service · ${svc.price}`, state.caps >= svc.price, 'Full service', `${[svc.parts.length && `${svc.parts.map(s => SLOTS[s].toLowerCase()).join(', ')} as new`, svc.bent && 'wheels trued', 'chain lubed'].filter(Boolean).join(' · ')}. Cables, tyres and rims are separate`) : '')
+        + item('data-service="true"', `True · ${TRUE_PRICE}`, state.caps >= TRUE_PRICE && trueNow < 0.995, 'True the wheels', `They are ${Math.round(trueNow * 100)}% true`)
+        + tubelessRows()
+        + (state.dirt > 0.08 ? item('data-service="wash"', `Wash · ${WASH_PRICE}`, state.caps >= WASH_PRICE, 'Hose off and wash your kit', `Your clothes are ${Math.round(state.dirt * 100)}% muddy`) : '')
+        + none(`Rims, spokes, hubs, lacing and wheel size are changed on the Wheels tab: ${BUILD_PRICE} caps a wheel build.`
+          + (W.kind === 'frames' || !FRAMER ? '' : ` Frames are bent and brazed at ${FRAMER.name}.`))
+        + (W.kind === 'frames' ? frameWork() : '')
+        + head('Cables and housing') + none(cables.length ? 'New housing cut to length, brakes and gears together. Take home is the housing alone, to fit yourself.' : 'Nothing on this bike runs on a cable.') + cables.join('');
+      return head(W.name) + none(`“${hello(shop, state)}”`) + desk + outlook + (shop === 0 ? head('Alleycat') + item('data-alleycat="go"', 'Start', true, `Alleycat · ${state.alleycat?.won ?? 0} won`,
           'Four workshops as checkpoints, any order, then back here inside the time. The checkpoints are new each time.' + (state.alleycat?.best ? ` Best ${Math.floor(state.alleycat.best / 60)}:${String(Math.round(state.alleycat.best % 60)).padStart(2, '0')}.` : ''))
           + item('data-alleycat="field"', 'Start', true, `Alleycat against other riders${state.alleycat?.raced ? ` · ${state.alleycat.first ?? 0} won of ${state.alleycat.raced}` : ''}`,
           'Three checkpoints close by, any order, then back here before five of the riders you see about. Pays the first three home.')
@@ -712,14 +770,13 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         + head(KINDS[W.kind] ? `For sale: ${KINDS[W.kind].blurb.toLowerCase()}` : `For sale: ${W.sells.map(of => (TABS[of] ?? SLOTS[of]).toLowerCase()).join(', ')} · ${BENTS[bentOf(shop)].blurb}`) + (sale.join('') || none('Sold out until the next delivery.'))
         + (state.backs?.includes(shop) && backOf(shop) ? head(`The back room: ${BACKROOMS[backOf(shop)].name.toLowerCase()}`) + (backRoom(shop, state).map(o => item(`data-buy="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, title(partOf(o.slot, o.id)),
           `${SLOTS[o.slot]} · ${partOf(o.slot, o.id).year ?? 'undated'} · ${pct(o.condition)}`, o.slot, o.id)).join('') || none('Nothing out the back until the next delivery.')) : '')
+        + (clipRows.length ? head('Clip-in pedals and shoes') + clipRows.join('') : '')
         + head('Lights') + (lamps.join('') || none('No lights in until the next delivery.'))
         + (W.kind === 'shop' ? head('Hydraulic disc brakes') + (discs.join('') || none('No brakes in until the next delivery.')) : '')
         + (W.kind === 'shop' ? head('Groupsets') + (boxes.join('') || none('No boxes in until the next delivery.')) : '')
         + (RACKS[W.kind] ? head(RACKS[W.kind].blurb) + (rack(shop, state).map(o => item(`data-buycloth="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price,
           `${CLOTH[o.id].brand === 'Thrifted' ? '' : CLOTH[o.id].brand + ' '}${CLOTH[o.id].name}`, `${KIT[CLOTH[o.id].slot]} · ${RACKS[W.kind].blurb === 'Thrift rack' ? 'used' : 'new'}`, 'kit', o.id)).join('') || none('Nothing your size until the next delivery.')) : '')
         + head('Free bin') + (bin ? item(`data-bin="bin-${shop}-${restock(state)}"`, 'Take', true, title(partOf(bin.slot, bin.id)), `${SLOTS[bin.slot]} · ${pct(bin.condition)} · free`, bin.slot, bin.id) : none('Empty. It fills again after a few kilometres of riding.'))
-        + (state.trouble ? head('Repairs') + item('data-supply="shopfix"', `Fix · ${Math.min(state.caps, TROUBLE[state.trouble.kind].shop)}`, true, `Sort out the ${troubleName(state.trouble)}`,
-          state.caps >= TROUBLE[state.trouble.kind].shop ? 'Done while you wait' : 'You are short of caps: they do it for what you have') : '')
         + head('Supplies')
         + (kitOf(state).roll ? '' : item('data-supply="roll"', `Buy · ${ROLL_PRICE}`, state.caps >= ROLL_PRICE, 'Tool roll', 'Multitool, tyre levers, a mini pump, a chain tool and a spoke key: fix breakdowns by the trail'))
         + item('data-supply="tube"', `Buy · ${TUBE_PRICE}`, state.caps >= TUBE_PRICE, 'Spare tube', `Fixes a flat in eight minutes, or helps a rider who has one · ${kitOf(state).tubes} carried`)
@@ -729,14 +786,14 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         + item('data-supply="sealant"', `Buy · ${SEALANT_PRICE}`, state.caps >= SEALANT_PRICE, 'Tubeless sealant', `A bottle: sets up both tyres, or tops them up for another ${SEALANT_LASTS / 1000} km · ${kitOf(state).sealant || 0} carried`)
         + (sellsValves(W.kind) ? item('data-supply="valves"', `Buy · ${VALVES_PRICE}`, state.caps >= VALVES_PRICE, 'Tubeless valves', `A pair of valve stems, for tubeless-ready rims and tyres · ${kitOf(state).valves || 0} carried`) : '')
         + (tubeless(state) ? item('data-supply="plugs"', `Buy · ${PLUG_PRICE}`, state.caps >= PLUG_PRICE, 'Tyre plugs', `${PLUGS_IN} sticky strings for a hole the sealant can't close: stays tubeless · ${kitOf(state).plugs} left`) : '')
-        + item('data-supply="kit"', `Buy · ${KIT_PRICE}`, state.caps >= KIT_PRICE, 'Tune-up kit', 'Makes one part as new')
+        + item('data-supply="kit"', `Buy · ${KIT_PRICE}`, state.caps >= KIT_PRICE, 'Tune-up kit', 'Makes one part as new, but not cable housing: that is replaced')
         + item('data-supply="lube"', `Buy · ${LUBE_PRICE}`, state.caps >= LUBE_PRICE, 'Chain lube', `One use slows chain wear for ${LUBE_LASTS / 1000} km`)
         + (W.coffee ? item('data-supply="coffee"', `Buy · ${COFFEE_PRICE}`, state.caps >= COFFEE_PRICE, 'Coffee', `12% more power for ${COFFEE_LASTS / 60} minutes`) : '')
         + (W.coffee && !state.stove ? item('data-supply="stove"', `Buy · ${STOVE_PRICE}`, state.caps >= STOVE_PRICE, 'Camp stove and pot', 'For coffee outside: stop anywhere and press Enter. Twice as long at a summit or by the water') : '')
         + (W.coffee ? item('data-supply="beans"', `Buy · ${BEANS_PRICE}`, state.caps >= BEANS_PRICE, 'Bag of coffee beans', `${BEANS_POTS} pots${state.stove ? '' : ', for a camp stove'} · ${state.beans} in the bag`) : '')
         + (W.coffee || W.kind ? head('Camping') + campShop() : '')
-        + item('data-supply="beer"', `Buy · ${BEER_PRICE}`, state.caps >= BEER_PRICE, 'Six-pack of Narragansett', `Tricks pay double for ${BUZZ_LASTS / 60} minutes a can; the aim wobbles · ${state.beers} carried`)
-        + item('data-supply="cigs"', `Buy · ${SMOKES_PRICE}`, state.caps >= SMOKES_PRICE, 'Pack of Marlboro Reds', `A steadier aim at the range, the tee and the mini golf for ${STEADY_LASTS / 60} minutes; each costs ${Math.round(LUNGS_PER * 100)}% of the sprint reserve · ${state.smokes} carried`)
+        + (!fridge(shop) ? '' : item('data-supply="beer"', `Buy · ${BEER_PRICE}`, state.caps >= BEER_PRICE, 'Six-pack of Narragansett', `Tricks pay double for ${BUZZ_LASTS / 60} minutes a can; the aim wobbles · ${state.beers} carried`)
+        + item('data-supply="cigs"', `Buy · ${SMOKES_PRICE}`, state.caps >= SMOKES_PRICE, 'Pack of Marlboro Reds', `A steadier aim at the range, the tee and the mini golf for ${STEADY_LASTS / 60} minutes; each costs ${Math.round(LUNGS_PER * 100)}% of the sprint reserve · ${state.smokes} carried`))
         + item('data-supply="treats"', `Buy · ${TREATS.price}`, state.caps >= TREATS.price, `Bag of ${TREATS.name}`, `${TREATS.n} treats: stopped, a cat that comes to say hello takes one and rides along, in the basket or on your shoulders · ${state.treats || 0} carried`)
         + (W.hidden ? item('data-supply="weed"', `Buy · ${EIGHTH.price}`, state.caps >= EIGHTH.price, `An eighth of ${STRAINS[(shop * 5 + restock(state) * 2 + 13) % STRAINS.length].name}`, `${EIGHTH.g} g, under the counter. Roll it with papers, or pack a pipe (the corner store has both) · ${grams(pantry(state).weed || 0)} carried`) : '')
         + (sellsGear(shop) ? [...Object.entries(DISCS).map(([id, g]) => ['disc', id, g, `Golf disc: ${g.kind}, flight ${g.flight}`, state.gear.discs.includes(id)]),
@@ -756,13 +813,6 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
           .map(([id, g]) => item(`data-glass="${id}"`, `Buy · ${g.price}`, state.caps >= g.price, g.name, `Binoculars: ${g.kind}. From the bag on foot, hold a bird in the middle to name it for your life list`)).join('') : '')
         + Object.entries(TOOLS).filter(([id]) => !state.tools?.[id]).map(([id, t]) => item(`data-supply="tool" data-tool="${id}"`, `Buy · ${t.price}`, state.caps >= t.price, t.name, `Trail tool, kept for good. ${t.note}`)).join('')
         + (W.maps ? item('data-supply="map"', `Buy · ${MAP_PRICE}`, state.caps >= MAP_PRICE && left, 'Stash map', 'Marks the five nearest stashes you have not found') : '')
-        + (state.dirt > 0.08 ? item('data-service="wash"', `Wash · ${WASH_PRICE}`, state.caps >= WASH_PRICE, 'Hose off and wash your kit', `Your clothes are ${Math.round(state.dirt * 100)}% muddy`) : '')
-        + (W.kind === 'frames' ? frameWork() : '')
-        + head('Wheel builder')
-        + item('data-service="true"', `True · ${TRUE_PRICE}`, state.caps >= TRUE_PRICE && trueNow < 0.995, 'True the wheels', `They are ${Math.round(trueNow * 100)}% true`)
-        + tubelessRows()
-        + none(`Rims, spokes, hubs, lacing and wheel size are changed on the Wheels tab: ${BUILD_PRICE} caps a wheel build.`
-          + (W.kind === 'frames' || !FRAMER ? '' : ` Frames are bent and brazed at ${FRAMER.name}.`))
         + head(`Notice board · saddlebag ${used}/${carry === Infinity ? '∞' : carry}`) + (board.join('') || none('Nothing needs carrying just now.'))
         + head('Trade in') + (mine.join('') || none('You have nothing spare to sell.'))
         + dupeRows(true);
@@ -1029,7 +1079,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       const fittedRow = of => {
         const id = build[of], c = state.owned[of][id] ?? 1;
         if (!home || state.free || of === 'frame' || !REAL.includes(of)) return row(of, partOf(of, id), SLOTS[of]);
-        return `<li class="lace fitted">${pic(of, id)}<b>${title(partOf(of, id))}<small>${SLOTS[of]} · ${pct(c)}</small></b>${c < 1 ? `<button data-tune="${id}" data-in="${of}" ${state.kits ? '' : 'disabled'}>Tune up</button>` : ''}<button data-off="${of}">Take off</button><button data-off="${of}|bin">To the bin</button></li>`;
+        return `<li class="lace fitted">${pic(of, id)}<b>${title(partOf(of, id))}<small>${SLOTS[of]} · ${pct(c)}</small></b>${c < 1 && tunable(of) ? `<button data-tune="${id}" data-in="${of}" ${state.kits ? '' : 'disabled'}>Tune up</button>` : ''}<button data-off="${of}">Take off</button><button data-off="${of}|bin">To the bin</button></li>`;
       };
       return (left.length ? head(`In the stand · ${left.length} to fit`) + none(`Fit them in any order that works. ${(state.garage ?? []).some(b => b.rode && whole(b)) ? 'Stop whenever you like: it waits here unfinished, and you leave on the bike you came on.' : 'You can only ride it once it is whole.'}`)
         + left.map(gap).join('') + `<li class="lace" data-do="fitall"><b>Fit the rest for me</b><small>From My parts and the parts bin</small><button data-do="fitall">Fit the rest</button></li>` : '')
@@ -1061,7 +1111,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     const current = Object.keys(rigs).find(n => same(rigs[n], build));
     el.rigs.innerHTML = `<option value="">${current ? '' : 'Unsaved build'}</option>` + Object.keys(rigs).map(n =>
       `<option ${n === current ? 'selected' : ''} value="${n.replace(/"/g, '&quot;')}">${n in mine ? '' : '★ '}${n.replace(/</g, '&lt;')}</option>`).join('');
-    if (peek) { el.parts.querySelector(`[data-buy="${peek.key}"], [data-complete="${peek.key}"], [data-bin="${peek.key}"]`)?.classList.add('peek'); showStats(tryOn()); }
+    if (peek) { el.parts.querySelector(`[data-buy="${peek.key}"], [data-complete="${peek.key}"], [data-bin="${peek.key}"], [data-spool="${peek.key}"]`)?.classList.add('peek'); showStats(tryOn()); }
     showFocus(false);
     wantPictures();
   }
@@ -1071,6 +1121,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   // A row with several choices on it (the lacing for each wheel) has its own highlight, moved with
   // left and right: sub is its place among the row's choice buttons, starting on the one in use.
   let sub = -1, rigAt = -1, mineOnly = false;   // mineOnly: hide parts not found
+  const untried = row => (q => q && peek?.key !== q)(row?.dataset.complete ?? row?.dataset.spool);   // a complete bike or a recabling is tried on before Cross can buy it
   const choices = row => [...(row?.querySelectorAll('button:not([data-tune])') || [])];
   function showFocus(scroll) {
     const list = rows();
@@ -1087,18 +1138,33 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     }
     showSubs(list);
     showBar(list[focus], many);
-    showCard(ui.classList.contains('pad') ? list[focus] : null);
+    showCard(by === 'touch' ? null : list[focus]);
+    preview();
+  }
+  // The tab you are on in the middle of the strip, so the ones either side show.
+  function showTab() {
+    const on = el.slots.querySelector('.on');
+    if (on) el.slots.scrollTo({ left: on.offsetLeft - el.slots.offsetLeft - (el.slots.clientWidth - on.offsetWidth) / 2, behavior: 'smooth' });
   }
   // The card under the grid: the whole name and notes of the tile highlighted or under the pointer,
   // which a tile has only room to start.
   function showCard(li) {
     const tile = li?.classList.contains('tile');
     el.card.hidden = !tile;
-    if (tile) el.card.innerHTML = `<b>${li.querySelector('b').innerHTML}</b><small>${li.querySelector('small').innerHTML}</small>`
+    const all = tile && by !== 'touch' ? rows() : [], at = all.indexOf(li);
+    if (tile) el.card.innerHTML = (at >= 0 ? `<em>${at + 1} / ${all.length}</em>` : '') + `<b>${li.querySelector('b').innerHTML}</b><small>${li.querySelector('small').innerHTML}</small>`
       + (li.dataset.papers ? `<div class="papers">${li.dataset.papers}</div>` : '');
   }
-  el.parts.addEventListener('mouseover', e => { const li = e.target.closest('li.tile'); if (li) showCard(li); });
-  el.parts.addEventListener('mouseleave', () => showCard(ui.classList.contains('pad') ? rows()[focus] : null));
+  // The mouse moves the highlight too (only when it has moved: the list also scrolls under a mouse lying still).
+  el.parts.addEventListener('mousemove', e => {
+    if (!e.movementX && !e.movementY) return;
+    const li = e.target.closest('li'), at = li && !li.classList.contains('focus') ? rows().indexOf(li) : -1;
+    if (at < 0) return;
+    using('keys');
+    focus = at; sub = -1;
+    showFocus(false);
+  });
+  el.slots.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { el.slots.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 
   // Up and down in the grid: to the tile in the row above or below nearest across. Rows that span the
   // list (headings' notes, lacing, sliders) are stepped through one at a time.
@@ -1134,7 +1200,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     const secs = sections(list), now = sectionAt(secs, focus);
     el.subs.hidden = secs.length < 2;
     el.subs.innerHTML = secs.length < 2 ? '' : secs.map((s, j) => `<button data-sec="${s.at}" class="${j === now ? 'on' : ''}">${s.name}</button>`).join('');
-    el.subs.querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const on = el.subs.querySelector('.on');
+    if (on) el.subs.scrollLeft = on.offsetLeft - el.subs.offsetLeft - (el.subs.clientWidth - on.offsetWidth) / 2;
   }
   function jumpSection(step) {
     const list = rows(), secs = sections(list);
@@ -1148,29 +1215,39 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     return true;
   }
 
-  // The controller's button bar: what each button does for the row under the highlight, so nothing
-  // has to be remembered. Shown only while a controller is connected.
-  function showBar(row, many) {
-    const key = (k, what, off) => `<span class="${off ? 'off' : ''}"><kbd>${k}</kbd>${what}</span>`;
+  // The legend along the foot of the screen (Finn, 2026-12-22: "definitely have like a legend for buttons and controls"): first what
+  // the buttons do to the row under the highlight, then what they always do, in the same places on every tab. Each can be clicked
+  // or tapped as well. Written for a controller, the keys or a finger, whichever is in use.
+  const KEY = { '✕': 'Enter', '△': 'T', '□': 'P', '◯': 'Esc', 'L1 R1': 'Q E', 'L2 R2': 'Z C', L3: 'O', R3: 'L', Touchpad: 'U' };
+  function showBar(row = rows()[focus], many = choices(row)) {
+    const pad = by === 'pad', touch = by === 'touch', k = q => touch ? '' : pad ? q : KEY[q] ?? q;
+    if (play) return void (el.bar.innerHTML = legend(['|', { k: k('◯'), what: 'Stop', act: 'stop' }]));
+    if (look) {
+      const how = pad ? [['R stick', 'Look round'], ['L stick', 'Move'], ['L2 R2', 'Zoom'], ['L1 R1', 'Next part']]
+        : touch ? [['Drag', 'Look round'], ['Pinch', 'Zoom'], ['Tap', 'Go to a part'], ['Two-fingers', 'Move']] : [['Drag', 'Look round'], ['Wheel', 'Zoom'], ['Click', 'Go to a part'], ['Right-drag', 'Move'], ['Q E', 'Next part']];
+      return void (el.bar.innerHTML = legend([...how.map(([q, what]) => ({ k: q, what })), '|', { k: k('△'), what: 'Next rig', act: 'rig' }, { k: k('□'), what: 'Play build', act: 'play' }, { k: k(pad ? 'R3' : '◯'), what: 'Back to the list', act: 'look', go: true }]));
+    }
     const d = row?.dataset ?? {}, slider = row?.querySelector('input[type=range]'), tune = row?.querySelector('[data-tune]');
     const button = row?.querySelector('button:not([data-tune])');
     let cross = '';
     if (slider) cross = '';
-    else if (many.length > 1 && sub >= 0) cross = many[sub].textContent.trim();
+    else if (untried(row)) cross = 'Try it on';
+    else if (many.length > 1 && sub >= 0) cross = many[sub].textContent.trim() || many[sub].title.replace(/^./, c => c.toUpperCase());
     else if (d.buy || 'bin' in d) cross = peek?.key === (d.buy ?? d.bin) ? (button?.textContent.trim() ?? 'Buy') : 'Try it on';
-    else if (d.complete) cross = peek?.key === d.complete ? '' : 'Try it on';
     else if (button) cross = button.textContent.trim();
-    else if (d.part) cross = row.classList.contains('on') ? '' : row.classList.contains('locked') ? 'Why not?' : 'Fit it';
+    else if (d.part) cross = row.classList.contains('on') ? '' : !row.classList.contains('locked') ? 'Fit it' : d.why ? 'Why not?' : 'Not found yet';
     else if (d.lace) cross = 'Next lacing';
-    const secs = sections();
-    const list = rows();
-    el.bar.innerHTML = [
-      list.length > 1 && `<span class="count">${focus + 1} / ${list.length}</span>`,
-      cross && key('✕', cross, row?.classList.contains('locked') && !d.part),
-      tune ? key('△', tune.disabled ? 'Tune up: no kits' : `Tune up (${state.kits} kit${state.kits === 1 ? '' : 's'})`, tune.disabled) : '',
-      slider ? key('← →', 'Adjust') : many.length > 1 ? key('← →', 'Choose') : '',
-      key('R stick', 'Scroll'), key('L1 R1', 'Tab'), key('L2 R2', secs.length > 1 ? 'Subcategory' : 'Tab'), key('L3', mineOnly ? 'Show all parts' : 'Owned only'), key('R3', 'Look closer'), key('□', 'Play build'), key('Touchpad', 'Undo', !undos.length), key('◯', 'Close'),
-    ].filter(Boolean).join('');
+    else if (d.carry) cross = row.classList.contains('on') ? '' : 'Use this one';
+    el.bar.innerHTML = legend([
+      !touch && cross && { k: k('✕'), what: cross, act: 'act', main: true, off: row?.classList.contains('locked') && !d.why && cross !== 'Try it on' },
+      !touch && tune && { k: k('△'), what: tune.disabled ? 'Tune up: no kits' : 'Tune up', act: 'tune', main: true, off: tune.disabled },
+      !touch && (slider || many.length > 1) && { k: '← →', what: slider ? 'Adjust' : 'Choose', main: true },
+      '|',
+      !touch && { k: k('L1 R1'), what: 'Tabs', wide: true }, !touch && !el.subs.hidden && { k: k('L2 R2'), what: 'Headings', wide: true },
+      pad && { k: 'R stick', what: 'Scroll and turn', wide: true },
+      { k: k('L3'), what: 'Owned only', act: 'mine', lit: mineOnly }, { k: k('R3'), what: 'Look closer', act: 'look' }, { k: k('□'), what: 'Play build', act: 'play' },
+      { k: k('Touchpad'), what: 'Undo', act: 'undo', off: !undos.length }, { k: k('◯'), what: standing() ? 'Leave it' : 'Ride it', act: 'ride', go: true },
+    ]);
   }
   // The tabs, in order, for L1 and R1.
   function nextTab(step) {
@@ -1181,7 +1258,6 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     rebuild();
     refresh();
     el.parts.scrollTop = 0;
-    el.slots.querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   // The controller, once a frame: d-pad or left stick moves round the grid of tiles (left and right
   // also move a slider, or along a row of choices), L1 and R1 change tab, L2 and R2 jump between a
@@ -1189,15 +1265,34 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   // closer (steerLook; the next rig is Triangle there), the right stick turns the bike (sideways) or scrolls the list (up and down),
   // Circle closes. Free build is on the settings screen. The button bar spells it out.
   function steer(pad, dt) {
-    ui.classList.toggle('pad', !!pad);
-    if (!pad) return;
+    if (!by) using(pad ? 'pad' : document.body.classList.contains('touching') ? 'touch' : 'keys');
+    if (!pad) { if (by === 'pad') using('keys'); return; }
     const n = pad.nav;
+    if (Object.values(n).some(Boolean) || Math.abs(pad.lookX) + Math.abs(pad.lookY) > 0.3) using('pad');
     if (play) { if (n.cross || n.circle) stopPlay(); return; }
     if (look) return steerLook(pad, n, dt);
-    if (n.circle) return api.close();
-    if (n.undo) undo();
     view.yaw -= pad.lookX * 2.4 * dt;
     glide(el.parts, pad.lookY, dt);       // the right stick, up or down, scrolls the list; the highlight stays where it is
+    press(n);
+  }
+  // The keys do all the buttons do (Finn, 2026-12-22: "really good control usability"): the arrows or W A S D move, Enter or Space
+  // picks, Q E change tab, Z C jump between headings, T tunes up, P plays the build, L looks closer, O is Owned only. main.js
+  // sends each press; true if it was one of these. U undoes and Esc closes there, as they do on every screen.
+  const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Enter: 'cross', NumpadEnter: 'cross', Space: 'cross',
+    KeyQ: 'l1', KeyE: 'r1', KeyZ: 'l2', KeyC: 'r2', KeyT: 'triangle', KeyP: 'square', KeyL: 'r3', KeyO: 'l3' };
+  function key(e) {
+    const what = KEYS[e.code];
+    if (!what || e.metaKey || e.ctrlKey || e.altKey) return false;
+    using('keys');
+    if (e.repeat && !['up', 'down', 'left', 'right'].includes(what)) return true;
+    if (play) { if (what === 'cross') stopPlay(); return true; }
+    if (look) steerLook({ lookX: 0, lookY: 0, steer: 0, lean: 0 }, { [what]: true }, 0); else press({ [what]: true });
+    return true;
+  }
+  // One press, from the controller or the keys.
+  function press(n) {
+    if (n.circle) return api.close();
+    if (n.undo) undo();
     if (n.l3) { mineOnly = el.mine.checked = state.settings.hideUnfound = !mineOnly; save(); focus = 0; refresh(); el.parts.scrollTop = 0; say('Showing', mineOnly ? 'Only parts you own' : 'Every part, found or not'); }
     const list = rows(), row = list[focus], slider = row?.querySelector('input[type=range]');
     const many = choices(row);
@@ -1211,13 +1306,14 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       sub = Math.max(0, Math.min(many.length - 1, sub + (n.right ? 1 : -1)));
       showFocus(false);
     } else if (n.left || n.right) move(Math.max(0, Math.min(list.length - 1, inView(el.parts, list, focus) + (n.right ? 1 : -1))));   // along the grid
-    if (n.cross && row && !slider) (many.length > 1 && sub >= 0 ? many[sub] : row).click();
+    if (n.cross && row && !slider) (many.length > 1 && sub >= 0 && !untried(row) ? many[sub] : row).click();
     // L2 and R2 jump between a tab's subcategories (or change tab where it has none).
     if ((n.l2 || n.r2) && !jumpSection(n.r2 ? 1 : -1)) nextTab(n.r2 ? 1 : -1);
     if (n.r3) return setLook(true);
     if (n.triangle) {                     // tune up the part under the highlight, or say why not
       const tune = row?.querySelector('[data-tune]');
       if (tune && !tune.disabled) tune.click();
+      else if (row?.dataset.in && !tunable(row.dataset.in)) say('Cables', 'Housing can\'t be tuned up: any shop recables the bike, in the colours it has');
       else say('Tune up', tune ? 'You have no tune-up kits: buy one at a workshop' : 'Pick a worn part you own to tune it up');
     }
     if (n.square) startPlay();
@@ -1237,6 +1333,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     stop = -1;
     ui.classList.toggle('look', on);
     if (!on) wholeBike();
+    if (by) showBar();
   }
   function wholeBike() { view.off.set(0, 0, 0); view.zoom = wide; view.tip = Math.max(0, Math.min(0.6, view.tip)); }
   // How far out the camera is at zoom 1: farther on narrow screens, and for the rider.
@@ -1425,6 +1522,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     change('frame', build => build);        // finish any swap that is mid-flight
     play = { t: 0, shown: 0 };
     ui.classList.add('playing');
+    showBar();
   }
   function stopPlay() {
     for (const name in bike.userData.slots) {
@@ -1434,10 +1532,16 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     hideBare();
     play = null;
     ui.classList.remove('playing');
+    showBar();
   }
 
   ui.addEventListener('click', e => {
     if (play) return stopPlay();
+    if (e.target.closest('button')) document.activeElement?.blur?.();   // Enter and Space are the highlight's, not the last button clicked
+    // On the legend: the highlighted row's own two, as ✕ and △ do them, and the rest by name.
+    const said = e.target.closest('.legend [data-do]')?.dataset.do, does = { act: 'cross', tune: 'triangle', mine: 'l3' }[said];
+    if (does) return press({ [does]: true });
+    if (said === 'rig') return nextRig();
     if (e.target.closest('[data-saverig]:not(.locked)')) {
       const name = rigName(getBuild());
       localStorage.setItem(RIGS_KEY, JSON.stringify({ ...savedRigs(), [name]: getBuild() }));
@@ -1523,7 +1627,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     const cl = e.target.closest('[data-cloth]');
     if (cl) {
       const id = cl.dataset.cloth, of = cl.dataset.in;
-      if (!hasCloth(state, id)) return say('Not found yet', 'Look in the woods, the co-op\'s thrift rack or the bike shop');
+      if (!hasCloth(state, id)) return say('Not found yet', of === 'cleats' ? 'Any workshop but the framebuilder has clip-in shoes' : 'Look in the woods, the co-op\'s thrift rack or the bike shop');
       state.kit = { ...state.kit, [of]: id };
       return dressed(KIT[of], id === 'none' ? NONE[of] : CLOTH[id].name);
     }
@@ -1531,7 +1635,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (pf) { setBuild({ ...getBuild(), fit: { ...fitOf(getBuild()), post: +pf.dataset.postfit } }); rebuild(); refresh(); changed(); return say('Seatpost', `${pf.dataset.postfit} mm, for your legs`); }
     const bc = e.target.closest('[data-buycloth]');
     if (bc && !bc.classList.contains('locked')) {
-      const o = rack(shop, state).find(q => q.key === bc.dataset.buycloth);
+      const o = [...rack(shop, state), ...clipIns(shop, state).shoes].find(q => q.key === bc.dataset.buycloth);
       state.caps -= o.price;
       state.closet.push(o.id);
       state.bought.push(o.key);
@@ -1604,6 +1708,27 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       changed();
       refresh();
       return say(`Yours · ${o.name}`, ride ? `Riding out on it. The ${before} is on its way to your garage` : 'It will be waiting in your garage');
+    }
+    // Recabling: a spool's row tries its colour on, and again (or its first button) has the bike recabled; the second takes the housing home.
+    const spool = e.target.closest('[data-spool]');
+    if (spool) {
+      const o = spools(shop, state).find(q => q.key === spool.dataset.spool), b = e.target.closest('button');
+      if (!o) return;
+      if (!b && peek?.key !== o.key) {
+        peek = { key: o.key, cables: true, build: o.build };
+        rebuild(); refresh();
+        return say(`Trying it on · ${o.name}`, state.caps < o.price ? `${o.price} caps to recable: you have ${state.caps}` : `Pick it again to recable the bike, ${o.price} caps`);
+      }
+      const home = b && !('recable' in b.dataset);
+      if (state.caps < (home ? o.loose : o.price)) return say(o.name, `${home ? o.loose : o.price} caps: you have ${state.caps}`);
+      peek = null;
+      if (home) { state.caps -= o.loose; for (const [of, id] of Object.entries(o.ids)) if (of === 'brakeHousing' || id !== o.ids.brakeHousing) take(of, id, 1, true); }
+      else { recable(state, o, owns); putBuild(state.build); sound.tuneUp(); }
+      rebuild();
+      sound.coin();
+      changed();
+      refresh();
+      return say(home ? 'Bought · in My parts' : 'Recabled', home ? o.name : `${o.name}: new cables all round`);
     }
     // The shop counter: buying, the free bin, supplies, jobs and selling.
     const deal = e.target.closest('[data-buy], [data-bin], [data-supply], [data-job], [data-sell], [data-selldupe], [data-service], [data-gear], [data-tackle], [data-camera], [data-glass], [data-camp]');
@@ -1685,6 +1810,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         say(gone.length === 1 ? 'Sold a duplicate' : `Sold ${gone.length} duplicates`, `${got} cap${got === 1 ? '' : 's'}`);
       }
       if (d.service === 'true') { state.caps -= TRUE_PRICE; state.true = 1; }
+      if (d.service === 'full') { const o = service(shop, state); if (o) { serviced(state, o); sound.tuneUp(); say('Full service', 'Good as new. Mind the first corner, the brakes bite'); } }
       if (d.service === 'wash') { state.caps -= WASH_PRICE; state.dirt = 0; }
       if (offer) { rebuild(); say(d.buy ? `Bought · ${Math.round(offer.condition * 100)}% condition · in My parts` : 'Taken from the free bin', title(PARTS[offer.slot].find(q => q.id === offer.id))); }
       if (d.service === 'disc' || d.service === 'posts') {   // brazing: the frame takes disc brakes, or its rim brakes reach 650b
@@ -1825,7 +1951,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (t.dataset.do === 'play') startPlay();
     if (t.dataset.do === 'look') return setLook(!look);
     if (t.dataset.do === 'undo') return undo();
-    if (t.dataset.slot) { const was = slot; slot = t.dataset.slot; if (peek || (was === 'kit') !== (slot === 'kit')) { peek = null; rebuild(); } refresh(); }
+    if (t.dataset.slot) { const was = slot; slot = t.dataset.slot; focus = 0; sub = -1; el.parts.scrollTop = 0; if (peek || (was === 'kit') !== (slot === 'kit')) { peek = null; rebuild(); } refresh(); }
     if (t.dataset.part && of === 'paint' && !state.free && getBuild().paint !== t.dataset.part) {   // the paint booth
       if (!payBooth(PAINT_PRICE)) return;
     }
@@ -1882,6 +2008,9 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (!payBooth(DECAL_PRICE)) { e.target.value = job.text; return; }
     recoat({ ...job, text }, `Decals: ${text || 'the maker\'s name'}`);
   });
+  // A slider, box or list let go of gives the keys back to the highlight.
+  ui.addEventListener('change', e => { if (e.target.matches('select, [type=range], [type=checkbox]')) e.target.blur(); });
+  ui.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') using('touch'); }, true);
   el.wearPct.addEventListener('change', () => { (state.settings ??= {}).showWear = el.wearPct.checked; save(); refresh(); });
   el.mine.addEventListener('change', () => { mineOnly = state.settings.hideUnfound = el.mine.checked; save(); focus = 0; refresh(); el.parts.scrollTop = 0; });
   el.free.addEventListener('change', () => {
@@ -1951,11 +2080,13 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       setHome(garage && atWorkshop < 0);
       if (tab) slot = tab;
       open = true;
+      by = '';
       ui.hidden = false;
       document.body.classList.add('in-workshop');
       focus = 0;
       rebuild();
       refresh();
+      if (shop >= 0) el.parts.scrollTop = 0;   // a shop opens at the counter, not where the last one was left
     },
     close() {
       if (play) stopPlay();
@@ -1970,6 +2101,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     back() { look && !play ? setLook(false) : api.close(); },   // Esc and Options: from looking closer to the list, else out
     toggle() { open ? api.close() : api.open(); },
     undo() { if (open && !play) undo(); },
+    key: e => open && key(e),
     setFree(on) { el.free.checked = on; el.free.dispatchEvent(new Event('change')); },   // from the settings screen
     frame(dt, pad) {
       steer(pad, dt);
@@ -2004,7 +2136,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         if (play.t >= built + 0.4 && play.shown === order.length) { play.shown++; showChip('frame'); }
         if (play.t > built + 3) stopPlay();
       }
-      const w = innerWidth, h = innerHeight, aside = ui.querySelector('aside'), panel = !play && aside.offsetHeight > h * 0.7 ? aside.offsetWidth : 0;   // the list beside the bike, not under it
+      const w = innerWidth, h = innerHeight, aside = ui.querySelector('aside'), panel = !play && aside.offsetHeight > h * 0.6 ? aside.offsetWidth - (w >= 1100 ? 232 : 0) : 0;   // the list beside the bike, not under it, and the numbers on its other side (--side)
       const rider = slot === 'kit' && !play;
       if (rider !== onRider) { onRider = rider; if (!play) wholeBike(); }
       const k = 1 - Math.exp(-dt * 14);
