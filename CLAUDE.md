@@ -893,6 +893,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Bolt 52, Hillborne 57, Cross-Check 58). The Appaloosa's head tube (not on the site) was 203 mm, which left its fork 40 mm short of any
   tyre: it is 160 mm, so it takes the site's 55 mm tyres. The Pugsley has rear-entry horizontal ends (from memory) so its Nates clear.
   A new frame whose room comes out small has a wrong number: usually the head tube.
+  Makers' own figures (Finn, 2026-12-22, of Crust's and Stridsland's frames: "consider their tire clearance as well for larger tires. Should be like the WTB Ranger 2.8s in there"):
+  `TAKES` in catalogue.js is the widest tyre a maker says a frame takes, by wheel size, and `why()` holds to it as well as to `room()`; over 65 mm it makes the frame a plus frame. The Nor'Easter,
+  Evasion, Scapegoat, Wombat (tight), Beachcomber (on 26s) and Barge take the new Ranger 2.8 (`wtb-ranger-28`, 26 and 27.5); the Romanceur, Bombora, Lightning Bolt, Malocchio and Dreamer don't. The Wombat is a
+  27.5" frame (it was 26). `mostOn650` lets a 26" frame's maker allow more on 650b than the 43 mm of a conversion. The Evasion takes disc or rim brakes here so old builds keep theirs; the real one is disc.
 - The bike stays "on the ground" until it has floated 6 cm clear (`HUG` in physics.js). Without that
   every crease in the 2 m height grid launched it: 15 take-offs per 100 m, now about 1. Real crests still launch.
 - Steering is left and right, not toward the camera. The camera follows the bike's path. The right stick back looks up into the sky (Finn, 2026-12-20: looking up at night "blocks the moon"): the chase
