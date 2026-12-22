@@ -1059,7 +1059,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   minimap.js, shared with bigmap.js). A gold ★ is what you're on now (`followed()`: the tracked mission, else the story's step): it pulses,
   points from the minimap's rim when far, and the gold pin floats over it in the world. Other missions with a place are ◆ diamonds (gold
   for the story when you track something else, silver for the rest; on the minimap only within 140 m, `near`); stashes a bought map or a
-  rider told you of are a ? in the stash's rarity colour. A rider's stash tip is a mission of its own (`state.tips`, Tips group) and is
+  rider told you of are a ? in the stash's rarity colour. The pin and the objective line are kept up by `goalFrame` (main.js), which every way of
+  getting about calls each frame: flying, boats, lifts and trains didn't, so the pin kept its size from take-off and filled the screen (Finn, 2026-12-22). A rider's stash tip is a mission of its own (`state.tips`, Tips group) and is
   tracked at once. The objective line sits top middle: ★, the goal, how far and which compass way, and an arrow
   turned to point at it from the camera's view (gone within 25 m).
 - First ride (same batch): six lessons before the story (`LESSONS` in story.js: ride 100 m, stand 4 s, pump three times, hop twice, brake to a
