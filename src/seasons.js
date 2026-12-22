@@ -1,23 +1,23 @@
 // Seasons (Finn, 2026-12-19: "Seasons are great"): a New England year, as data and maths, no rendering.
 // The year is state.year, in months from the first of March (0) to the end of February (12). It turns
-// while you ride or play, a month every 24 minutes (as long as a day with day and night on), so a year
-// is under five hours of riding; the settings screen can hold it at one time of year instead.
+// while you ride or play, a month a day (clock.js: it turns over in the small hours), so a year is twelve days,
+// about six hours; the settings screen can change the pace or hold it at one time of year instead.
 // main.js draws what this says (trees, ground, snow, ice, falling leaves) and feeds the ride numbers to
 // physics.js (b.snow, a floor under b.wet); world.js's setFrozen() turns ponds to ice.
 //
-// The calendar, as it goes in the Fells: snow lies into March and the ponds stay frozen to the middle of
-// it; April is mud season, when the frost comes out of the ground and the trails are soft; leaves come
-// out in May; June to August are green and dry; the maples turn in late September and peak in mid
-// October (the game always looked like that); November is bare oaks hanging on to brown leaves; snow
-// comes in December and stays, and the ponds freeze over by the new year.
+// The calendar. A day is one month, seen at its middle (t = 0.5, 1.5 ...), so each has something of its own and winter is two of the
+// twelve (Finn, 2026-12-22: "seasonality to be shown well, but for it to never get in the way"): the ice goes out in March; April is
+// mud and cherry blossom; the leaves come out in May; June to August are green and dry; the maples turn in September and peak in mid
+// October (the game always looked like that); November is bare oaks hanging on to brown leaves; December has a dusting of snow;
+// January is deep snow and frozen ponds; February is bright and thawing, the ice still good.
 
-export const MONTH_MINUTES = 24;        // real minutes of play in a month before the speeds could be set (kept for old callers)
 // How fast the clock and the year go (Finn, 2026-12-19: sliders for "the lengths of seasons and the lengths of days ... maybe
 // 2 days per month"): a day of DAY_MINUTES real minutes (state.settings.dayMinutes), a month of MONTH_DAYS days (settings.monthDays).
-// A third of a day a month is a season a day. The land still changes a quarter month at a time, so even then it eases over.
-export const DAY_MINUTES = [6, 12, 24, 48, 96], MONTH_DAYS = [1 / 3, 1 / 2, 1, 2, 4, 8, 30];
-export const dayMinutes = settings => settings?.dayMinutes ?? 24;
-export const monthMinutes = settings => dayMinutes(settings) * (settings?.monthDays ?? 2);
+// A third of a day a month is a season a day. Unless changed: 30 minutes and a day a month (Finn, 2026-12-22; it was 24 and two).
+export const DAY_MINUTES = [6, 12, 24, 30, 48, 96], MONTH_DAYS = [1 / 3, 1 / 2, 1, 2, 4, 8, 30];
+export const dayMinutes = settings => settings?.dayMinutes ?? 30;
+export const monthDays = settings => settings?.monthDays ?? 1;
+export const monthMinutes = settings => dayMinutes(settings) * monthDays(settings);
 export const monthDaysName = d => d < 0.4 ? 'a season a day' : d < 0.6 ? 'half a day a month' : d === 1 ? 'a day a month' : `${d} days a month`;
 export const MONTHS = ['March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December', 'January', 'February'];
 export const SEASON_OF = ['spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter', 'winter', 'winter'];
@@ -36,19 +36,22 @@ export const HOLD = { turn: null, spring: 1.6, summer: 4.5, autumn: 7.5, winter:
 //   fall:   leaves coming down in the woods, 0 to 1 (1 is mid-October's rate)
 //   showers: how often it rains, 1 as before (summer has fewer, spring more)
 const NEW_ENGLAND = [
-  { t: 0,    snow: 0.75, frozen: 1, mud: 0.2,  leaves: 0,    turn: 0,    fresh: 1, fall: 0,    showers: 1 },
-  { t: 0.6,  snow: 0.2,  frozen: 0, mud: 0.7,  leaves: 0,    turn: 0,    fresh: 1, fall: 0,    showers: 1.2 },
+  { t: 0,    snow: 0.2,  frozen: 1, mud: 0.2,  leaves: 0,    turn: 0,    fresh: 1, fall: 0,    showers: 1 },
+  { t: 0.3,  snow: 0.1,  frozen: 0, mud: 0.35, leaves: 0,    turn: 0,    fresh: 1, fall: 0,    showers: 1.1 },
   { t: 1.2,  snow: 0,    frozen: 0, mud: 0.85, leaves: 0.1,  turn: 0,    fresh: 1, fall: 0,    showers: 1.3 },
-  { t: 2,    snow: 0,    frozen: 0, mud: 0.35, leaves: 0.75, turn: 0,    fresh: 1, fall: 0.05, showers: 1.2 },
+  { t: 2,    snow: 0,    frozen: 0, mud: 0.45, leaves: 0.75, turn: 0,    fresh: 1, fall: 0.05, showers: 1.2 },
   { t: 3,    snow: 0,    frozen: 0, mud: 0.05, leaves: 1,    turn: 0,    fresh: 0, fall: 0.05, showers: 0.8 },
   { t: 5.5,  snow: 0,    frozen: 0, mud: 0,    leaves: 1,    turn: 0,    fresh: 0, fall: 0.1,  showers: 0.7 },
   { t: 6.6,  snow: 0,    frozen: 0, mud: 0,    leaves: 1,    turn: 0.35, fresh: 0, fall: 0.4,  showers: 0.9 },
   { t: 7.5,  snow: 0,    frozen: 0, mud: 0,    leaves: 1,    turn: 1,    fresh: 0, fall: 1,    showers: 1 },
   { t: 8.3,  snow: 0,    frozen: 0, mud: 0.1,  leaves: 0.3,  turn: 1,    fresh: 0, fall: 0.8,  showers: 1 },
-  { t: 9,    snow: 0.15, frozen: 0, mud: 0.1,  leaves: 0,    turn: 1,    fresh: 0, fall: 0.1,  showers: 1 },
-  { t: 9.7,  snow: 0.8,  frozen: 1, mud: 0,    leaves: 0,    turn: 1,    fresh: 0, fall: 0,    showers: 1 },
-  { t: 11.5, snow: 1,    frozen: 1, mud: 0,    leaves: 0,    turn: 1,    fresh: 0, fall: 0,    showers: 1 },
-  { t: 12,   snow: 0.75, frozen: 1, mud: 0.2,  leaves: 0,    turn: 0,    fresh: 1, fall: 0,    showers: 1 },
+  { t: 9,    snow: 0.05, frozen: 0, mud: 0.1,  leaves: 0,    turn: 1,    fresh: 0, fall: 0.1,  showers: 1 },
+  { t: 9.7,  snow: 0.25, frozen: 0, mud: 0.05, leaves: 0,    turn: 1,    fresh: 0, fall: 0,    showers: 1 },
+  { t: 10.1, snow: 0.8,  frozen: 1, mud: 0,    leaves: 0,    turn: 1,    fresh: 0, fall: 0,    showers: 1 },
+  { t: 10.4, snow: 1,    frozen: 1, mud: 0,    leaves: 0,    turn: 1,    fresh: 0, fall: 0,    showers: 1 },
+  { t: 10.8, snow: 1,    frozen: 1, mud: 0,    leaves: 0,    turn: 1,    fresh: 0, fall: 0,    showers: 1 },
+  { t: 11.5, snow: 0.5,  frozen: 1, mud: 0.05, leaves: 0,    turn: 1,    fresh: 0, fall: 0,    showers: 0.8 },
+  { t: 12,   snow: 0.2, frozen: 1, mud: 0.2,  leaves: 0,    turn: 0,    fresh: 1, fall: 0,    showers: 1 },
 ];
 
 // What the year is like at t (months from 1 March, any number: it wraps). C: the island's climate (climate.js); without one,
@@ -62,10 +65,10 @@ export function seasonAt(t, C = null) {
   for (const key of ['snow', 'mud', 'leaves', 'turn', 'fresh', 'fall', 'showers']) out[key] = a[key] + (b[key] - a[key]) * k;
   out.frozen = !!a.frozen;
   // Spring blossom (Finn, 2026-12-20: "in the spring, there should be like cherry blossoms and flowers ... they all fall in the
-  // wind"): cherries flower from mid-April, are full in late April and are over by mid-May; meadow flowers run April to June.
+  // wind"): cherries are full in mid-April and over by mid-May; meadow flowers run April to June.
   const ramp = v => v <= 0 ? 0 : v >= 1 ? 1 : v * v * (3 - 2 * v);
   const b0 = t - (C?.bloom ?? 0);                    // earlier or later where the climate says so, or never
-  out.bloom = C?.bloom === null ? 0 : ramp((b0 - 1.3) / 0.35) * (1 - ramp((b0 - 2.05) / 0.35));
+  out.bloom = C?.bloom === null ? 0 : ramp((b0 - 1) / 0.4) * (1 - ramp((b0 - 2.05) / 0.35));
   out.flowers = ramp((t - 1.4) / 0.6) * (1 - ramp((t - 3.7) / 0.7));
   out.life = C?.life ? C.life(t) : t;                // the time of year its flowers and small animals keep
   out.month = Math.floor(t);
@@ -75,11 +78,11 @@ export function seasonAt(t, C = null) {
   return out;
 }
 
-// "mid-October", "early January": for the HUD.
+// "October", "early January": for the HUD.
 export function dateName(t) {
   t = ((t % 12) + 12) % 12;
   const m = Math.floor(t), f = t - m;
-  return `${f < 1 / 3 ? 'early' : f < 2 / 3 ? 'mid' : 'late'} ${MONTHS[m]}`;
+  return `${f < 1 / 3 ? 'early ' : f < 2 / 3 ? '' : 'late '}${MONTHS[m]}`;
 }
 
 // What changed between two times of year that is worth a word on screen, or null.
