@@ -22,7 +22,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - Finn's real controller also drives a background test tab. Before a test, set `navigator.getGamepads`
   to return nothing (or a fake pad), close the settings screen if it opened, and move the bike to open trail.
 - The browser can serve a stale copy of a file that had not changed for a long time (it happened with
-  `catalogue.js`: "does not provide an export"). Re-fetch the changed files with `fetch(url, { cache: 'reload' })`, then reload.
+  `catalogue.js`: "does not provide an export"). Re-fetch the changed files with `fetch(url, { cache: 'reload' })`, then reload. Out on the web the page does this by itself, once a minute at most (`stale`, `afresh` in index.html).
 - Sound cannot be checked by ear from here: measure `window.sound.level()` and say so.
 
 ## Layout
@@ -143,6 +143,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/provenance.js` | Frame papers: each owned frame's serial, marks and history of owners, made again from a seed in `state.papers`. No rendering. |
 | `src/buildbook.js` | The build book: kinds of bike to build, each a rule on the resolved parts, with an example build check.mjs puts together. |
 | `src/climate.js` | Each island's climate: its own season keyframes, pond temperatures, sky odds, northern lights, blossom, latitude; and the sun (`sunAt`, `sunTimes`, `sunHour`, `lightAt`, `nightHours`). Maps with none have New England's year. No rendering. |
+| `src/clock.js` | How the day and the year go by: how long each hour lasts (`PACE`, `hoursIn`), real minutes from one hour to another (`minutesTo`), the month turning over in the night (`turnYear`), the new month's line in the morning (`monthSays`). No rendering. |
 | `src/seasons.js` | The time of year (`state.year`, months from 1 March): keyframes for snow, frozen ponds, mud, leaves and their colour, falling leaves and showers; month names; what to say when it changes. No rendering; main.js draws it. |
 | `src/plows.js`, `src/crewMesh.js` | Winter crews: which ways are salted, plowed or groomed (`ways`, `keptAt`), the snow left on them (`snowAt`), and the plow truck and trail groomer that come by. plows.js has no rendering; crewMesh.js draws the two machines. |
 | `src/crossings.js`, `src/crossingMesh.js` | Bridges over the gaps: rope, log, trestle, hanging and bowed ones, whole or broken. crossings.js, no rendering: where each stands on each map (`SPOTS`; a map's own `places.crossings` come first). The rules are in world.js (`layCrossings`, `mendCrossing`, `feetAt`), the repair in trailwork.js. crossingMesh.js draws them, a broken one filling in plank by plank, and sways them. |
@@ -176,6 +177,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/triggers.js` | The DualSense's adaptive triggers as brake levers, over WebHID (a setting): the effect bytes, the output report for USB and Bluetooth, finding and asking for the controller. No rendering; main.js calls `frame()`. |
 | `src/screen.js` | Full screen on its side: the pause menu's Full screen button and a phone's first touch (where the browser can), whether the page already fills the screen (home-screen app), and the iPhone note. `src/manifest.webmanifest` and `src/icons/` make AltBike a home-screen app. No rendering. |
 | `src/pad.js` | Which controller is in use: an Xbox pad (named by its id) gets its own button names in every hint (Ⓐ Ⓑ Ⓧ Ⓨ, LB RB LT RT, LS RS, View, Menu), rewritten as text lands on the page; place and part names are left alone. PlayStation pads (DualSense, DualShock 4) keep the written names. |
+| `src/jobs.js`, `src/jobbook.js` | The mission book. jobs.js, no rendering: its tabs (`TABS`, by mission group), what a mission's page says (`entry`) and what is done, read off the save (`finished`). jobbook.js draws it: the list, the page, the pencil map, and the order book of the story's repairs. |
 | `src/minimap.js`, `src/bigmap.js`, `src/sound.js`, `src/game.js`, `src/settings.js` | Minimap; full map with waypoints and fast travel; sound; saved progress; settings screen. |
 | `src/soundkit.js` | Sounds made from scratch as plain numbers (no Web Audio, so node renders them too): crunch banks per surface (many tiny impacts ringing at a stone's pitch), pavement and slickrock roll loops, skids (stick-slip), brake pads on a rim or rotor, the chain's rollers on the teeth, landings, rim and pedal strikes, rock knocks, hop pops. sound.js makes them a few a frame after start(). `node tools/soundkit_check.mjs dir` writes each to a WAV. |
 | `tools/soundride.mjs` | Renders a scripted ride of about 3.5 minutes (`tools/soundride.js`: dirt, gravel, skids, road, brakes, rocks, landings, puddle, snow, each songbird, paddling, then twelve places to stand and listen) through sound.js offline in headless Chromium to a WAV, and prints each section's loudness, the audio nodes made a second and update()'s time. Use it before and after any change to the sound. |
@@ -790,7 +792,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   leaves fall under the trees, lie on the trail and blow up as a bike goes through (`trailfx.js`, looks only).
 - Day and night (Finn, 2026-12-18: "night mode also with flashlight on the bike. You can get different bike lights and stuff.
   Make it like a toggle in settings that there's a day-night cycle"): a settings checkbox, off by default until 2026-12-21, on since (below); off, it is always just
-  after noon and the lighting is exactly as before. On, a day takes 24 minutes (`state.clock`, hours, runs only while riding or
+  after noon and the lighting is exactly as before. On, a day takes 30 minutes, and its hours are not all as long (see How time goes by) (`state.clock`, hours, runs only while riding or
   playing); the sun rises in the east (+x), is south (+z) at noon, 54° up, and sets in the west; dusk turns the sky and clouds warm, night is
   moonlight, stars and a moon low in the north-west. `skyNow()` in main.js; the sun disc, moon, stars and clouds (Finn, 2026-12-18: "the
   moon and the sun in the sky and like pretty clouds") are drawn by `src/sky.js`, with the setting off too.
@@ -1868,7 +1870,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   the paths (`headFor`, `settle`, `leave` in riders.js), stay 4-10 minutes and pick the next by how much it wants people at this hour and how
   far it is; the seven named riders roam as before. Out of sight (150 m) a hub starts with its people already there. Bikes are leant or laid
   down; flames burn at a hub fire while anyone is there. Past 40 m a hub rider is two simple meshes (`simpleHub` in main.js).
-  Party nights (`PARTY`, `partyOn`): with day and night on, at 20:30 a roll (two nights in three, `state.partyTonight`) says whether there is a
+  Party nights (`PARTY`, `partyOn`): with day and night on, at 14:00 a roll (two nights in three, `state.partyTonight`) says whether there is a
   party in the bar's yard from 21:00 to 1:30: everyone not near you comes (the party takes people from the other hubs too), 12 dance on the
   floor, bikes lie all round, the bulbs change colour on the beat, four coloured beams sweep from the far poles, a DJ table with speakers,
   and a little house beat made in sound.js (`party(vol)`, 116 a minute, heard from about 140 m; not heard by ear here). `?party` starts one.
@@ -2250,17 +2252,24 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   after sunrise, 5:00 at the earliest), the sunset ride, where the view turns at dawn when you sleep. Still by the clock: the party, bar hours,
   weekend meets, group rides, hatches. Settings shows the island's sunrise and sunset by the time slider. A new game starts at 7:00 (October's
   sunrise is 6:38). With day and night off nothing changed.
-- Seasons (Finn, 2026-12-19: "Seasons are great"): the year turns while riding or playing, a month every 48 minutes by default (`state.year`,
-  `seasons.js`); the settings screen can hold it at one season instead (`state.settings.seasons`); its Month row jumps to any month and its Time of day slider sets `state.clock` (and turns day and night on); Day length (6-96 min, `settings.dayMinutes`, default 24) and Month length (a third of a day, a season a day, up to 30 days; `settings.monthDays`, default 2, Finn's pick) set the speeds (`dayMinutes`, `monthMinutes` in seasons.js); `?season=winter` or `?month=10.5`
+- Seasons (Finn, 2026-12-19: "Seasons are great"): the year turns while riding or playing, a month a day by default (it was one every 48 minutes; see How time goes by) (`state.year`,
+  `seasons.js`); the settings screen can hold it at one season instead (`state.settings.seasons`); its Month row jumps to any month and its Time of day slider sets `state.clock` (and turns day and night on); Day length (6-96 min, `settings.dayMinutes`, default 30) and Month length (a third of a day, a season a day, up to 30 days; `settings.monthDays`, default 1) set the speeds (`dayMinutes`, `monthDays` in seasons.js); `?season=winter` or `?month=10.5`
   hold it for testing. A new save starts in mid-October, which looks exactly as the game always did. The land is redrawn a quarter
   month at a time (`look` in main.js; ground tiles one a frame, nearest first; trees all at once): leaves pale green in May, green in
-  summer, turning from September, bare branches from November; leaf litter, grass and bushes follow; snow lies December to March in
-  patches as it comes and goes, packed on trails, slush on roads. From January to mid-March the ponds (and streams) freeze:
+  summer, turning from September, bare branches from November; leaf litter, grass and bushes follow; snow lies in January and February (a dusting in December) in
+  patches as it comes and goes, packed on trails, slush on roads. In January and February the ponds (and streams) freeze:
   `world.setFrozen` makes their surface `ice` at the water's level, rideable, glass unless the tyres have `studs`. Snow (`b.snow` in
   physics.js) drags narrow tyres and costs grip; a fat tyre floats (`snowFloat` from its width); packed snow glazes pavement and rock,
   which studs bite into. Frozen, the trails' puddles are ice too (`b.puddleIce`: no drag or splash, slick unless studded), and snow doesn't fill them. The minimap and full map are repainted with the season (`minimap.paint`). Winter showers fall as snow and leave powder; April is mud season (a floor under `b.wet`); summer showers are
   rarer. Winter parts (`winter: true`, kept out of the older stash pickers): five studded tyres, three fat tyres, two fat rims and the
   Surly Pugsley (the only frame with `fatTyres`; tyres past 65 mm and fat rims need it), five hidden per map in appended stashes (seed 6600).
+- How time goes by (Finn, 2026-12-22: "maybe 30 or 28"; "a month per day could be cool"; "the shorter nights overall are nice"; seasons "shown well, but ... never get in the way";
+  `src/clock.js`). A day is 30 real minutes, whatever the month: about 19 of daylight, 6 with the sun low and 5 dark in spring and autumn on Four Winds (June 21, 6, 3; December
+  14, 8, 8). An hour is longest while the sun is low, half as long after dark, a sixth in the small hours; at the party the night slows down. It goes by the island's own sun, so the far
+  islands' days differ (a Hebridean June is 9 minutes of low sun); Starling, Wheelhouse and Four Winds share New England's, and there is one clock for all, so a crossing never changes the time.
+  Use `minutesTo` for how long till an hour, never a share of the day. One month a day: it turns between 2:00 and 4:00 (`state.yearTo` is where it is going), asleep or awake, so a day is one
+  month from morning to bed and nothing changes mid-ride; a line in the morning says what is new. A year is about six hours. Winter in New England is two days: deep snow and ice in January, bright and melting in February.
+  With day and night off the year goes by evenly. A pace or season picked in the settings before this is kept. Not felt by Finn.
 - Winter crews (Finn, 2026-12-21: "have like some trail crews or plows ... some roads that are salted ... easier to still get around.
   You don't have to make a build with snow tires"; he likes the snow on the trails and wants the snow builds to matter): while snow lies, every
   road is salted, every gravel road plowed and nearly every dirt and rock trail groomed; they keep `KEEP` (4, 8, 10%) of the season's snow.
@@ -2551,6 +2560,13 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   no longer goes under a low deck (`lowDeck` in boats.js). Other riders wait at a barrier and plan round a bridge stuck open (`replan` in riders.js). The Headlands Bridge starts stuck down with two schooners waiting: job `draw` in trailwork.js,
   24 strokes, 8 caps, a Bahco wrench (9 caps at any workshop). Wheelhouse's two have an `id` and work in Explore; a story holds them stuck with `ask(id => mended?)`: only a plain false does, and no two that cut a road.
   `layDraws()` runs after `layCrossings`, no dice. While a span is up, `br.hole` and `br.shut` are what world.js goes by, and `setGaps` makes the gap water. With friends each screen runs its own. Seen headless; not felt or heard by Finn.
+- The mission book (Finn, 2026-12-22: "a good way to keep track of missions ... a better mission UI like think like, you know, Red Dead Redemption"; how that works, none of its look or words): O, R3 on the map, or
+  Missions on the pause menu. Five tabs: Story, People, Places, Challenges, Done. A mission has a page: who asked and their words, how far and which way, what it pays, how far along, the steps so far, and
+  a pencil map of the ground between you and it. Cross or a click follows it (once more lets go), Square shows it on the full map. Following the story lets go of anything else. Done is read back off the save, so
+  nothing new is kept. One thing at a time shows while riding, and Settings › View and sound › Objective line can fade it after 10 s or turn it off (a race's always shows). A new mission group needs a tab in `TABS`,
+  a new challenge a line in `TELL` (check.mjs says so). The story's repairs come in through `orders` in main.js: a page with the whole island drawn, what is broken in pencil, what is mended inked in, and who
+  moved where once you have seen them there. Pause, settings and the map's list wear the same dark glass and gold as the parts screen (`--gold`, `--orange`, `--dim`, `--cream` are on `:root`); the passport stays
+  paper. Seen headless with a fake pad, keys and touch; not felt by Finn.
 - The story's first chapter, First Day (Finn, 2026-12-22: "it should start for everyone with a new account on starling with the initial missions"; the main idea: "fixing things lets people do things, and
   changes the world ... new side quests when people move as well"; "stopping to enjoy things because they are beautiful and fun"). You are the new repair tech of the Island Transit Authority. Only a game with nothing in it begins it (`begin`: no story, no
   pass, under 300 m ridden); every older save keeps Starling's older story, and a thing with an order is simply whole there. Hal at the co-op, then seven orders in any order: the shed (your door, a hammer), the public repair stand, eight path lamps
