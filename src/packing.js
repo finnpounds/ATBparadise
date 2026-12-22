@@ -67,9 +67,9 @@ export function things(state) {
   // Binoculars and the kendama everyone has (gear.js, activities.js); trail tools once bought (trailwork.js). Light, but they have a place too.
   add({ key: 'glass', name: (g.glass?.length ?? 1) > 1 ? `${g.glass.length} pairs of binoculars` : 'Binoculars', kind: 'small', size: 0.25, kg: 0.6 * (g.glass?.length ?? 1) });
   add({ key: 'kendama', name: 'Kendama', kind: 'small', size: 0.25, kg: 0.15 });
-  const tools = Object.entries({ saw: 'Saw', mcleod: 'McLeod', axe: 'Axe' }).filter(([id]) => state.tools?.[id]);
+  const tools = Object.entries({ saw: 'Saw', mcleod: 'McLeod', hammer: 'Hammer', axe: 'Axe' }).filter(([id]) => state.tools?.[id]);
   if (tools.length) add({ key: 'trailtools', name: tools.map(([, n]) => n).join(', '), kind: 'small',
-    size: state.tools.mcleod ? 1 : 0.5, kg: (state.tools.saw ? 0.3 : 0) + (state.tools.axe ? 0.9 : 0) + (state.tools.mcleod ? 2.3 : 0), big: !!state.tools.mcleod });
+    size: state.tools.mcleod ? 1 : 0.5, kg: (state.tools.saw ? 0.3 : 0) + (state.tools.axe ? 0.9 : 0) + (state.tools.hammer ? 0.7 : 0) + (state.tools.mcleod ? 2.3 : 0), big: !!state.tools.mcleod });
   (state.load ?? []).forEach((f, i) => {
     const [size, kg, big] = sizeOf(f.slot), part = PARTS[f.slot]?.find(q => q.id === f.id);
     add({ key: `find:${i}:${f.slot}:${f.id}`, name: part ? title(part) : f.slot === 'drivetrain' ? 'A boxed groupset' : 'A part', kind: 'part', size, kg, big: !!big, part: f });

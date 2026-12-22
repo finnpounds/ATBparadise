@@ -8,6 +8,7 @@ import * as world from './world.js';
 export const TOOLS = {
   saw: { name: 'Silky Pocketboy folding saw', price: 8, note: 'Saws out deadfall lying across a trail' },
   mcleod: { name: 'McLeod', price: 12, note: 'A trail crew’s rake and hoe in one: armours mud holes with stone and digs jumps' },
+  hammer: { name: 'Estwing framing hammer', price: 9, note: 'And a pouch of nails: puts new planks on a broken bridge' },
   // Not for a trail job: carried on foot (the bag's Axe tile, or the hotbar), it fells a tree for firewood (camp.js, activities.js).
   axe: { name: 'Gränsfors Bruk Small Forest Axe', price: 10, note: 'Carried on foot: walk up to a tree, R2 or a click, and fell it for firewood' },
 };
@@ -20,10 +21,12 @@ export const JOBS = {
   // on a flagged bend, and three rollers to pump on a flagged straight.
   berm: { tool: 'mcleod', strokes: 30, pay: 5, verb: 'build a berm', doing: 'Shaping the berm', done: 'Berm built', icon: '⛏️' },
   rollers: { tool: 'mcleod', strokes: 26, pay: 4, verb: 'dig three rollers', doing: 'Digging', done: 'Rollers dug', icon: '⛏️' },
+  // A bridge over a gap with half its planks gone (Finn, 2026-12-22: "in the fix-it spirit of things, you should be able to repair bridges").
+  bridge: { tool: 'hammer', strokes: 28, pay: 6, verb: 'mend the bridge', doing: 'Nailing planks', done: 'Bridge mended', icon: '🔨' },
 };
-const LIST = { deadfall: world.DEADFALL, mud: world.MUD, dig: world.DIGS, berm: world.BERM_SPOTS, rollers: world.ROLL_SPOTS };
-const KEY = { deadfall: 'cleared', mud: 'armoured', dig: 'dug', berm: 'bermed', rollers: 'rolled' };
-const DO = { deadfall: world.clearDeadfall, mud: world.armourMud, dig: world.digJump, berm: world.buildBerm, rollers: world.digRollers };
+const LIST = { deadfall: world.DEADFALL, mud: world.MUD, dig: world.DIGS, berm: world.BERM_SPOTS, rollers: world.ROLL_SPOTS, bridge: world.CROSSINGS };
+const KEY = { deadfall: 'cleared', mud: 'armoured', dig: 'dug', berm: 'bermed', rollers: 'rolled', bridge: 'bridged' };
+const DO = { deadfall: world.clearDeadfall, mud: world.armourMud, dig: world.digJump, berm: world.buildBerm, rollers: world.digRollers, bridge: world.mendCrossing };
 
 // What has been done, by index into each list. An old save has none.
 export function trailState(state) {
@@ -36,7 +39,7 @@ export const isDone = (state, kind, i) => trailState(state)[KEY[kind]].includes(
 // Puts the save's trail work into the world (on load).
 export function applyTrailWork(state) {
   const t = trailState(state);
-  for (const k in KEY) t[KEY[k]].forEach(DO[k]);
+  for (const k in KEY) t[KEY[k]].forEach(i => DO[k](i));
 }
 
 // The job to hand at (x, z), not yet done: { kind, i, at: [x, z], trail }, or null. Deadfall within 4.5 m of where
@@ -52,6 +55,7 @@ export function jobHere(state, x, z) {
   world.DIGS.forEach((g, i) => consider('dig', i, g.x, g.z, 7, g.trail));
   world.BERM_SPOTS.forEach((g, i) => consider('berm', i, g.x, g.z, 7, g.trail));
   world.ROLL_SPOTS.forEach((g, i) => consider('rollers', i, g.x, g.z, 7, g.trail));
+  world.CROSSINGS.forEach((c, i) => { if (c.broken) for (const lip of [c.a, c.b]) consider('bridge', i, ...lip, 5, c.name); });   // from either side
   return best;
 }
 
@@ -73,4 +77,4 @@ export function buyTool(state, id) {
 }
 
 // How much is done, for the Book tab: [done, of] for each kind.
-export const tally = state => Object.fromEntries(Object.keys(JOBS).map(k => [k, [trailState(state)[KEY[k]].length, LIST[k].length]]));
+export const tally = state => Object.fromEntries(Object.keys(JOBS).map(k => [k, [trailState(state)[KEY[k]].length, LIST[k].filter(o => o.broken !== false).length]]));

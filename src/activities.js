@@ -322,7 +322,9 @@ export function createActivities({ dares, riderLook, scene, camera, bike, state,
   const spitFish = put(new THREE.SphereGeometry(1, 8, 5), 0xb8c4cc, 0, 0.06, 0.12, spit); spitFish.scale.set(0.035, 0.05, 0.16);
   spit.visible = false; scene.add(spit);
   // Trail tools, in the hand: a folding saw (blade along the forearm's line), a McLeod (a long handle, a flat head).
-  const saw = new THREE.Group(), mcleod = new THREE.Group();
+  const saw = new THREE.Group(), mcleod = new THREE.Group(), hammer = new THREE.Group();   // and a hammer, for a broken bridge
+  put(new THREE.CylinderGeometry(0.015, 0.018, 0.34, 6), 0x2f4f8a, 0, -0.62, 0.12, hammer).rotation.x = Math.PI / 2;
+  put(new THREE.BoxGeometry(0.032, 0.14, 0.032), 0xb9bec5, 0, -0.64, 0.3, hammer);
   put(new THREE.BoxGeometry(0.035, 0.13, 0.04), 0x2b2b2b, 0, -0.64, 0, saw);
   put(new THREE.BoxGeometry(0.004, 0.32, 0.045), 0xc8ccd2, 0, -0.86, 0.01, saw);
   put(new THREE.CylinderGeometry(0.018, 0.018, 1.3, 6), 0x9a7a52, 0, -0.62, 0.35, mcleod).rotation.x = Math.PI / 2;
@@ -332,8 +334,8 @@ export function createActivities({ dares, riderLook, scene, camera, bike, state,
   put(new THREE.CylinderGeometry(0.016, 0.019, 0.5, 6), 0x9a6b3a, 0, -0.62, 0.2, axe).rotation.x = Math.PI / 2;
   put(new THREE.BoxGeometry(0.03, 0.06, 0.13), 0x2b2b2b, 0, -0.62, 0.42, axe);
   put(new THREE.BoxGeometry(0.031, 0.075, 0.025), 0xc8ccd2, 0, -0.66, 0.42, axe);
-  saw.visible = mcleod.visible = axe.visible = false;
-  arm.add(saw, mcleod, axe);
+  saw.visible = mcleod.visible = hammer.visible = axe.visible = false;
+  arm.add(saw, mcleod, hammer, axe);
   // Wood chips flying off the trunk at each blow of the axe.
   const chips = [...Array(6)].map(() => { const c = put(new THREE.BoxGeometry(0.05, 0.015, 0.03), 0xe8d5a8, 0, 0, 0); c.visible = false; c.castShadow = false; return c; });
   // A break by the trail: a can of beer in the hand, or a cigarette's smoke drifting off.
@@ -1142,7 +1144,7 @@ export function createActivities({ dares, riderLook, scene, camera, bike, state,
     if (mode?.kind === 'golf') { putter.visible = golfBall.visible = golfArrow.visible = false; swingEl.style.display = 'none'; held.visible = true; arm.rotation.set(0, 0, 0); camera.fov = 58; camera.updateProjectionMatrix(); }
     chairG.visible = false;
     tools.visible = false;
-    me.visible = discMesh.visible = stoneMesh.visible = beam.visible = spit.visible = stove.visible = kd.visible = can.visible = mug.visible = saw.visible = mcleod.visible = axe.visible = false;
+    me.visible = discMesh.visible = stoneMesh.visible = beam.visible = spit.visible = stove.visible = kd.visible = can.visible = mug.visible = saw.visible = mcleod.visible = hammer.visible = axe.visible = false;
     if (mode?.kind === 'work') { arm.rotation.set(0, 0, 0); held.visible = true; bar.style.display = 'none'; }
     puffs.forEach(p => { p.visible = false; });
     for (const sh of Object.values(shelters)) sh.visible = false;
@@ -2430,7 +2432,7 @@ export function createActivities({ dares, riderLook, scene, camera, bike, state,
     getOff('work', { job, J, strokes: 0, t: 0, swing: 0, gap: 0, progress, finished });
     if (job.stand) stand(...job.stand); else stand(jx + Math.sin(away) * off, jz + Math.cos(away) * off, away + Math.PI);
     held.visible = false;
-    saw.visible = J.tool === 'saw'; mcleod.visible = J.tool === 'mcleod'; axe.visible = J.tool === 'axe';
+    saw.visible = J.tool === 'saw'; mcleod.visible = J.tool === 'mcleod'; hammer.visible = J.tool === 'hammer'; axe.visible = J.tool === 'axe';
     bar.style.display = 'block';
     fill.style.width = '0%';
   }
@@ -2440,7 +2442,7 @@ export function createActivities({ dares, riderLook, scene, camera, bike, state,
     m.t += dt; m.gap -= dt;
     if (m.strokes < m.J.strokes && ((press && m.swing <= 0.12) || (aim.a && !press && m.gap <= 0 && m.swing <= 0))) {   // a tap is a quick stroke; held, one every 0.45 s
       m.strokes++; m.swing = 0.3; m.gap = 0.45;
-      if (m.J.tool === 'saw') sound.saw?.(m.strokes % 2); else if (m.J.tool === 'axe') sound.axe?.(); else if (m.J.tool === 'hand') sound.footstep?.('leaves'); else if (m.job.kind === 'mud') sound.stone?.(); else sound.chop?.();
+      if (m.J.tool === 'saw') sound.saw?.(m.strokes % 2); else if (m.J.tool === 'axe' || m.J.tool === 'hammer') sound.axe?.(); else if (m.J.tool === 'hand') sound.footstep?.('leaves'); else if (m.job.kind === 'mud') sound.stone?.(); else sound.chop?.();
       m.progress?.(m.job, m.strokes / m.J.strokes);
     }
     m.swing = Math.max(0, m.swing - dt);
@@ -2467,7 +2469,7 @@ export function createActivities({ dares, riderLook, scene, camera, bike, state,
   // The start card for a job: the tool's name and what it pays, or where to get the tool.
   function offerWork(job, has, hooks) {
     const J = job.J ?? JOBS[job.kind], T = TOOLS[J.tool], what = J.verb[0].toUpperCase() + J.verb.slice(1);
-    openMenu(`${what}${job.trail ? ` on ${job.trail}` : ''}`, has
+    openMenu(job.kind === 'bridge' ? `Mend the bridge: ${job.trail}` : `${what}${job.trail ? ` on ${job.trail}` : ''}`, has
       ? [{ label: `${what} with the ${T.name.split(' ').slice(-2).join(' ')}`, note: `${J.strokes} strokes: tap or hold ${'✕ or Space'} · +${J.pay} caps`, go: () => startWork(job, hooks) }]
       : [{ label: `It needs a ${T.name}`, note: `${T.price} caps at any workshop, with the supplies. ${T.note}.`, go: getOn }]);
   }

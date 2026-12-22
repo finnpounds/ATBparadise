@@ -173,7 +173,13 @@ export const openAt = (x, z) => inside(x, z) && keepClear[cell(x, z)] >= 2;   //
 // In deep winter (seasons.js) the ponds freeze: the water is ice you can ride on, at the water's level.
 // The world is laid out with the water open; only the game, at run time, freezes it.
 let frozen = false;
-export const surfaceAt = (x, z) => { const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 ? (frozen ? 'ice' : ebb && bare(WATERS[g - WATER0], x, z) ? 'wetsand' : 'water') : NAMES[g]; };
+// Bridges over the gaps (layCrossings, at the end) leave the gully under them as it was, so what is at (x, z) depends on how high you are. While you
+// are being moved, main.js and activities.js say how high your wheels or feet are (`feetAt`): well below such a deck it isn't there, and on it the
+// ground is its boards. With nothing said the deck is there, and surfaceAt gives the ground beneath.
+let feet = null;
+const BELOW = 2.2;
+export const feetAt = y => { const was = feet; feet = y; return was; };
+export const surfaceAt = (x, z) => { if (feet !== null && CROSSINGS.length && onBridge(x, z)?.bridge.high) return 'dirt'; const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 ? (frozen ? 'ice' : ebb && bare(WATERS[g - WATER0], x, z) ? 'wetsand' : 'water') : NAMES[g]; };
 // The tide (Finn, 2026-12-21: "maybe even the tide that goes up and down"), on a map with one (MAP.tide, how many metres it falls).
 // The world is laid out at high water; only the game, at run time, lets it out: setTide(drop) lowers the tidal waters' own level, so
 // boats, fishing and the drawn sheet follow, and what lies higher than the water is wet sand to ride on. bedAt is the sea floor.
@@ -239,7 +245,7 @@ export function trailAt(x, z, within = 12) {
 // { x, z, heading } with the bike facing along the path.
 export function rescue(x, z) {
   let best = null, far = Infinity;
-  for (const p of PATHS) for (let i = 0; i < p.pts.length; i += 2) {
+  for (const p of PATHS) if (!p.gap) for (let i = 0; i < p.pts.length; i += 2) {   // (not up on a bridge over a gap, when you are down in it)
     const px = p.pts[i], pz = p.pts[i + 1], d = Math.hypot(px - x, pz - z);
     if (d >= far || !inside(px, pz) || [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3], [2, 2], [-2, 2], [2, -2], [-2, -2]]
       .some(([ox, oz]) => surfaceAt(px + ox, pz + oz) === 'water' || blocked(px + ox, pz + oz))) continue;   // room all round: no rock or tree just ahead
@@ -568,6 +574,7 @@ function bermShape(x, z, h, bank = false) {
 // The berm at a spot, for the bike to be carried round it (physics.js): { b, s: how far along its line, run: its length, d: how far toward its
 // outside, a: which way the line runs there }, or null. From 3.6 m inside the line to the back of the bank's shoulder.
 export function bermLine(x, z) {
+  if (CROSSINGS.length && onBridge(x, z)?.bridge.high) return null;   // up on a bridge's deck, not on the berm beside its end
   let found = null;
   const near = bermTiles.get(Math.floor(x / BERM_TILE) * 8192 + Math.floor(z / BERM_TILE));
   for (let n = 0, later = BERMS.length - BERMS_LAID, all = (near ? near.length : 0) + later; n < all; n++) {
@@ -762,18 +769,22 @@ function benchAt(x, z) {
   return ((g[m] * (1 - ax) + g[m + 1] * ax) * (1 - az) + (g[m + BENCH_TILE + 1] * (1 - ax) + g[m + BENCH_TILE + 2] * ax) * az) / 1000;
 }
 
-export const YARD_WAYS = [];   // the paths out of a station yard (layYards, at the end of this file)
+export const YARD_WAYS = [];   // the paths out of a station yard (layYards, at the end of this file), and those to a bridge over a gap (layCrossings)
+let WAY_TILES = null;          // them by tile, once layCrossings has laid the last
 // The ground on and beside a way: the way's own height across its tread and a shoulder, eased back into the land over WAY_BANK metres,
 // and into the paths it joins over its last 3.
 const WAY_BANK = 4.5;
 function wayGround(x, z, h) {
-  for (const p of YARD_WAYS) {
+  for (const p of WAY_TILES ? WAY_TILES.get(tile(x, z)) || NONE : YARD_WAYS) {
     if (boxGap(p, x, z) > p.half + 0.6 + WAY_BANK) continue;
+    // One from a bridge's lip is at its full height there, and out past the lip gives way to the gully within a couple of metres.
     let best = Infinity, y = 0, end = 0;
     for (let i = 0, n = p.grade.length; i < n - 1; i++) {
       const ax = p.pts[2 * i], az = p.pts[2 * i + 1], dx = p.pts[2 * i + 2] - ax, dz = p.pts[2 * i + 3] - az;
       const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))), d = Math.hypot(x - ax - dx * t, z - az - dz * t);
-      if (d < best) { best = d; y = p.grade[i] + (p.grade[i + 1] - p.grade[i]) * t; end = Math.min(i + t, n - 1 - i - t); }
+      if (d >= best) continue;
+      const past = p.lip && !i ? Math.max(0, -((x - ax) * dx + (z - az) * dz) / Math.hypot(dx, dz)) : 0;
+      best = d + past * 2.5; y = p.grade[i] + (p.grade[i + 1] - p.grade[i]) * t; end = p.lip ? n - 1 - i - t : Math.min(i + t, n - 1 - i - t);
     }
     const w = ease(Math.max(0, Math.min(1, 1 - (best - p.half - 0.6) / WAY_BANK))) * Math.min(1, end / 3);
     h += (y - h) * w;
@@ -832,7 +843,7 @@ let settled = false;
 const RUN_IN = 10;
 function approach(x, z, h) {
   for (const br of BRIDGES) {
-    if (br.style === 'foot') continue;
+    if (br.style === 'foot' || br.high) continue;
     const dx = x - br.a[0], dz = z - br.a[1];
     if (Math.abs(dx) > br.len + 20 || Math.abs(dz) > br.len + 20) continue;
     const sx = Math.sin(br.heading), cz = Math.cos(br.heading), u = dx * sx + dz * cz, v = Math.abs(dx * cz - dz * sx), out = u < 0 ? -u : u - br.len;
@@ -855,10 +866,16 @@ function onBridge(x, z, margin = 0) {
     const dx = x - br.a[0], dz = z - br.a[1];
     if (Math.abs(dx) > br.len + 10 && Math.abs(dz) > br.len + 10) continue;
     const sx = Math.sin(br.heading), cz = Math.cos(br.heading), u = dx * sx + dz * cz, v = dx * cz - dz * sx;
-    if (u >= 0 && u <= br.len && Math.abs(v) <= br.w / 2 + margin) return { bridge: br, u, v, y: br.ya + (br.yb - br.ya) * u / br.len };
+    if (u < 0 || u > br.len || Math.abs(v) > br.w / 2 + margin) continue;
+    const y = br.high ? deckAt(br, u) : br.ya + (br.yb - br.ya) * u / br.len;
+    if (br.high && feet !== null && feet < y - BELOW) continue;   // you are down in the gully under it
+    return { bridge: br, u, v, y };
   }
   return null;
 }
+
+// How high the deck of a bridge over a gap is, u metres along: level with each lip where it leaves it, hanging (or, sag under 0, bowed up) between.
+export const deckAt = (br, u) => br.ya + (br.yb - br.ya) * u / br.len - br.sag * (1 - Math.cos(2 * Math.PI * u / br.len)) / 2;
 
 // ---- Skinnies (Finn, 2026-12-19: "in the forest, add a few little like skinny sections") ----
 // A narrow raised line on a straight bit of woodland singletrack, set to one side so there is room to ride
@@ -1196,7 +1213,7 @@ export function blocked(x, z, up = 0, y, body = BIKE) {
   }
   // A covered bridge's walls, 0.2 m thick, the length of the bridge: pushed back the way you came.
   const on = BRIDGES.length && onBridge(x, z, 0.2 + body);
-  if (on && Math.abs(on.v) > on.bridge.w / 2 - body) {
+  if (on && !(on.bridge.high && y < on.y - BELOW) && Math.abs(on.v) > on.bridge.w / 2 - body) {
     const { heading } = on.bridge, side = Math.sign(on.v) || 1, inner = Math.abs(on.v) < on.bridge.w / 2 + 0.1;
     const nx = Math.cos(heading) * side * (inner ? -1 : 1), nz = -Math.sin(heading) * side * (inner ? -1 : 1);
     return [nx, nz, inner ? Math.abs(on.v) - (on.bridge.w / 2 - body) : on.bridge.w / 2 + 0.2 + body - Math.abs(on.v)];
@@ -1222,7 +1239,7 @@ export function walkBlocked(x, z, y, body = BODY) {
   let wall = blocked(x, z, Infinity, y, body);        // buildings, stations, bridge walls and the side of a skinny
   if (wall && BRIDGES.length) {                       // a footbridge's rail is waist high: jumped over, from its deck or the bank at its end
     const on = onBridge(x, z, 0.2 + body);
-    if (on?.bridge.style === 'foot' && y > on.y + 0.5) wall = null;
+    if (on && (on.bridge.style === 'foot' || on.bridge.high) && y > on.y + 0.5) wall = null;
   }
   return wall && (!best || wall[2] > best[2]) ? wall : best;
 }
@@ -3606,4 +3623,65 @@ export function putUp(box, [x, z, r], clear) {
   BUILDINGS.push(box);
   dropTrees((px, pz) => Math.abs(px - x) < r + 2 && Math.abs(pz - z) < r + 2 && clear(px, pz));
   for (const list of [BUSHES, PLANTS]) for (let i = list.length; i--;) if (Math.abs(list[i][0] - x) < r + 2 && Math.abs(list[i][1] - z) < r + 2 && clear(list[i][0], list[i][1])) list.splice(i, 1);
+}
+
+// ---- Bridges over the gaps (Finn, 2026-12-22: "little rope bridges and various just cool types of bridges across any gap like this ... you should be
+// able to repair bridges"). Laid the very last thing, from crossings.js and the map's own places.crossings, with no dice, so nothing placed moves: all
+// that goes is the trees and plants in the way. A whole one is a bridge like any other to whoever rides it, but the ground beneath is still there
+// (`feetAt`). A broken one is boarded off at both lips until it is mended (trailwork.js): then the boards go and it joins the trails. ----
+export const CROSSINGS = [];
+const DECK = { rope: 2.2, log: 2.2, trestle: 2.4, cable: 2.2, bow: 2.4 }, SAG = { rope: 0.035, cable: 0.015, bow: -0.035 };
+export function layCrossings(list) {
+  if (CROSSINGS.length) return CROSSINGS;
+  const lines = [], graded = [], dirt = NAMES.indexOf('dirt');
+  for (const o of [...(PLACES.crossings || []), ...list]) {
+    const { name, style, a, b } = o, len = Math.hypot(b[0] - a[0], b[1] - a[1]), sx = (b[0] - a[0]) / len, sz = (b[1] - a[1]) / len;
+    const c = { name, style, a, b, w: o.w ?? DECK[style], trail: o.trail ?? name, broken: !!o.broken, high: true, open: false, len, heading: Math.atan2(sx, sz),
+      ya: height(...a, false), yb: height(...b, false), sag: len * (SAG[style] ?? 0), x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, ways: [] };
+    lines.push([...a, ...b, c.w / 2 + 1.6]);
+    // The new bit of trail from each lip, out in line with the bridge and round to the trail it joins.
+    [a, b].forEach((lip, k) => {
+      const to = o.to?.[k], d = to && Math.hypot(to[0] - lip[0], to[1] - lip[1]), out = k ? 1 : -1;
+      if (!to || d < 1) return;
+      const m = to[2] ?? Math.min(8, d / 2), q = [lip[0] + sx * out * m, lip[1] + sz * out * m], n = Math.max(3, Math.ceil((d + m) * 0.9)), pts = [];
+      for (let i = 0; i <= n; i++) { const t = i / n; for (const j of [0, 1]) pts.push(+(lip[j] * (1 - t) ** 2 + 2 * q[j] * t * (1 - t) + to[j] * t * t).toFixed(2)); }
+      for (let i = 0; i < pts.length - 2; i += 2) {
+        lines.push([pts[i], pts[i + 1], pts[i + 2], pts[i + 3], 2.2]);
+        for (let u = 0; u < 1; u += 0.2) { const x = pts[i] + (pts[i + 2] - pts[i]) * u, z = pts[i + 1] + (pts[i + 3] - pts[i + 1]) * u; if (inside(x, z) && !grid[cell(x, z)]) stamp(grid, x, z, 0.75, dirt); }
+      }
+      // Cut to one even grade from the lip to the trail, as a station yard's paths are (wayGround).
+      const run = [0], y0 = k ? c.yb : c.ya, y1 = height(to[0], to[1], false);
+      for (let i = 2; i < pts.length; i += 2) run.push(run.at(-1) + Math.hypot(pts[i] - pts[i - 2], pts[i + 1] - pts[i - 1]));
+      const way = latePath(c.trail, pts, { link: true, lip: true, grade: run.map(r => y0 + (y1 - y0) * r / run.at(-1)) });
+      c.ways.push(way);
+      graded.push(way);
+    });
+    if (c.broken) for (const [x, z] of [a, b]) addSolid(x, z, sx, sz, c.w / 2 + 0.3, 0.12);
+    CROSSINGS.push(c);
+  }
+  YARD_WAYS.push(...graded);
+  const round = YARD_WAYS.map(p => { const [x0, z0, x1, z1] = BOXES.get(p); return [(x0 + x1) / 2, (z0 + z1) / 2, Math.max(x1 - x0, z1 - z0) / 2 + p.half + 0.6 + WAY_BANK, p]; });
+  WAY_TILES = new Map([...tiles(round, o => o[2])].map(([k, list]) => [k, list.map(o => o[3])]));
+  clearLines(lines);
+  CROSSINGS.forEach((c, i) => { if (!c.broken) mendCrossing(i); });
+  return CROSSINGS;
+}
+function latePath(name, pts, more) {
+  const p = { name, surface: 'dirt', half: 0.7, pts, ...more }, xs = pts.filter((_, i) => !(i % 2)), zs = pts.filter((_, i) => i % 2);
+  PATHS.push(p);
+  BOXES.set(p, [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)]);
+  indexPath(p);
+  return p;
+}
+// A bridge made whole: the boards across its ends gone, its deck there to ride, and the trail over it.
+export function mendCrossing(i) {
+  const c = CROSSINGS[i];
+  if (!c || c.open) return;
+  c.open = true;
+  if (c.broken) for (const lip of [c.a, c.b]) dropSolid(...lip);
+  BRIDGES.push(c);
+  const n = Math.ceil(c.len / 3), pts = [];
+  for (let k = 0; k <= n; k++) for (const j of [0, 1]) pts.push(+(c.a[j] + (c.b[j] - c.a[j]) * k / n).toFixed(2));
+  latePath(c.trail, pts, { bridge: true, gap: true });
+  trailInfos.delete(c.trail);
 }
