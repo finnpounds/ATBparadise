@@ -405,7 +405,7 @@ const BIG_RING = {
     return { shots: [
       { s: 4.6, from: at(mid - 14, -52, 5), to: at(mid - 14, -47, 6), look: at(mid, 0, 11), near: 16, fov: 50, start: () => { S.draw(id, 0.25, -27); S.sound('clank'); }, frame: wait },
       { s: 5.6, from: at(mid - 13, 36, 3.2), to: at(mid - 15, 40, 4), look: at(mid, 0, 8), lookTo: at(mid, 8, 7), near: 16, fov: 56, start: () => { S.draw(id, 1, -14); S.sound('horn', 0.75); }, frame: wait },
-      { s: 4.2, from: [at(D.u0 - 11, -2.6, 0)[0], deck + 1.9, at(D.u0 - 11, -2.6, 0)[2]], look: [p[0], deck + 1.5, p[2]], lookTo: at(mid - 4, 12, 11), near: 3, fov: 52, say: ['Noor', '“They’ve been waiting so long they’ve got a book club.”'], start: () => S.draw(id, 1, 9), frame(t) { wait(); if (t > 1.2 && !waved) { waved = true; noor.act('wave'); } } },
+      { s: 4.2, from: [at(D.u0 - 11, -2.6, 0)[0], deck + 1.9, at(D.u0 - 11, -2.6, 0)[2]], look: [p[0], deck + 1.5, p[2]], lookTo: at(mid - 4, 12, 11), near: 13, fov: 52, say: ['Noor', '“They’ve been waiting so long they’ve got a book club.”'], start: () => S.draw(id, 1, 9), frame(t) { wait(); if (t > 1.2 && !waved) { waved = true; noor.act('wave'); } } },
     ] };
   },
 
