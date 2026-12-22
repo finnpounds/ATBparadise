@@ -9,7 +9,7 @@ import { dice } from './herds.js';
 // kind: which body legendMesh.js gives it. want: the ground it keeps to ('open', 'high', 'shore', 'woods', 'town', 'snow' on a glacier); biome: the country,
 // where the map has it. h: how tall it stands (for the camera). aura: its glow's colour. rumour: what's said of it before you've met.
 export const LEGENDS = [
-  { id: 'crumb', map: 'tutorial', kind: 'tinycat', name: 'Crumb', what: 'the smallest cat on Starling Island', want: 'town', h: 0.3, aura: 0xffd27a,
+  { id: 'crumb', map: 'tutorial', kind: 'tinycat', name: 'Crumb', what: 'the smallest cat in Little Ringham', want: 'town', h: 0.3, aura: 0xffd27a,
     rumour: 'Somebody saw a cat no bigger than a biscuit, sat on a stump near town.', say: 'A whole cat, and it would fit in a coffee mug. It looks at you as if it owns the island.' },
   { id: 'sundance', map: 'paradise', kind: 'mustang', name: 'Sundance', what: 'a golden mustang', want: 'open', h: 1.9, aura: 0xffc94d, coat: 'palomino',
     rumour: 'A gold mustang runs loose in Paradise Valley. Nobody has ever got a rope near her.', say: 'She shines like a new chainring. No brand, no halter, never has had.' },

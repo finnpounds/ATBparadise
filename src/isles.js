@@ -20,7 +20,7 @@ export const ISLES = {
   redwood: { by: 'ferry', at: 'the west, past Fog Ridge', port: 'Fog Cove Landing', via: 'trawler' },
   volcano: { by: 'ferry', at: 'the far east', port: 'Pine Beach Pier', via: 'launch' },
   strade: { by: 'train', at: 'the south-west', over: 'the causeway', port: 'Hoodoo Halt' },   // shares Hoodoo Halt's causeway train with Starling
-  wheelhouse: { by: 'train', at: 'the south-east, just past Starling', over: 'the causeway', port: 'Hoodoo Halt' },   // between Starling and Four Winds, on Starling's line
+  wheelhouse: { by: 'train', at: 'the south-east, just past Little Ringham', over: 'the causeway', port: 'Hoodoo Halt' },   // between Starling and Four Winds, on Starling's line
   fattire: { by: 'ferry', at: 'the south-east', port: 'Pine Beach Pier', via: 'launch' },   // shares Pine Beach's launch with Volcano Isle
 };
 const isle = id => ISLES[id] ?? { by: 'ferry', at: 'the sea' };
