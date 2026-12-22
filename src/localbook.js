@@ -129,7 +129,7 @@ export const LOCALS = {
       hi: `Morning. Or whatever it is. I look after the dam, and mostly it looks after itself, so I've time to talk. You like finding things?`,
       leads: [
         L('Find South Dam Shack and see its back room', `There's a shack right near here most people ride past. Bags, racks, baskets: if it carries something, she's got it.`, `South Dam Shack. Bags hang from the rafters like hams.`, 'shop:South Dam Shack', { back: 'bags' }),
-        L('Paddle a canoe 200 m', `Now get out on the water. The canoes are free. Two hundred metres will do, and don't stand up.`, `Two hundred metres, and dry.`, 'canoe:South Reservoir', { act: 'boat', n: 200 }),
+        L('Paddle a canoe 650 ft', `Now get out on the water. The canoes are free. Two hundred yards will do, and don't stand up.`, `Two hundred yards, and dry.`, 'canoe:South Reservoir', { act: 'boat', n: 198 }),
         L('Look in at Owl Hollow', `Finish at Owl Hollow. You won't see the owl. The owl will see you.`, `Owl Hollow. You have the feeling of being looked at.`, 'fire:Owl Hollow'),
       ],
       bye: `Did it see you? It did. That's South Dam: one stamp.` },
@@ -194,7 +194,7 @@ export const LOCALS = {
       leads: [
         L('Find Beaver Lodge Lean-to and see its back room', `West end of the ponds there's a lean-to that looks like a beaver lodge, and there's a woman in it with cantilever brakes. I don't know why either.`, `Beaver Lodge Lean-to. Little boxes, each with a pair of brakes wrapped in newspaper.`, 'shop:Beaver Lodge Lean-to', { back: 'cantis' }),
         L('Look in at the Hemlock Fire', `And at the other end, east, the Hemlock Fire. Quietly. The beavers can smell a marshmallow.`, `The Hemlock Fire, deep in the dark trees. No beavers. One marshmallow, missing.`, 'fire:Hemlock Fire'),
-        L('Paddle a canoe 200 m', `Now count from the water with me. Two hundred metres in a canoe, quietly.`, `You counted five. Opal writes down five.`, 'canoe:Beaver Ponds', { act: 'boat', n: 200 }),
+        L('Paddle a canoe 650 ft', `Now count from the water with me. Two hundred yards in a canoe, quietly.`, `You counted five. Opal writes down five.`, 'canoe:Beaver Ponds', { act: 'boat', n: 198 }),
       ],
       bye: `Five! That changes everything. Here, I'll stamp you: Beaver Ponds.` },
     { id: 'longmountain', name: 'Long Mountain', who: 'Clem', at: 'summit:1',
@@ -388,7 +388,7 @@ export const LOCALS = {
       hi: `Dude. You came by road? There's barely a road. This coast is so lost we get mail for other coasts. Want the tour? It's all sand. It's so good.`,
       leads: [
         L('Find the wreck of the Fannie Hare', `North up the beach: the Fannie Hare. Went aground in 1902 with a full cargo of pianos. Low tide, you can hear them.`, `The Fannie Hare. You put an ear to the hull. Middle C, or a crab.`, 'sight:The Fannie Hare'),
-        L('Find the Driftwood Shack and see its back room', `Keep going and there's a shack made of driftwood. It moves, a bit, every winter, so nobody can map it. Fat tyres, studs. For the sand, man.`, `The Driftwood Shack. It's about two metres from where it was.`, 'shop:Driftwood Shack', { back: 'winter' }),
+        L('Find the Driftwood Shack and see its back room', `Keep going and there's a shack made of driftwood. It moves, a bit, every winter, so nobody can map it. Fat tyres, studs. For the sand, man.`, `The Driftwood Shack. It's about six feet from where it was.`, 'shop:Driftwood Shack', { back: 'winter' }),
         L('Sit on the Lost Coast Bench', `And then the bench, on the way back down. That's the end of the tour. You just sit there till you're done.`, `The Lost Coast Bench. You sit there till you're done.`, 'sight:Lost Coast Bench'),
       ],
       bye: `You look different, man. Lost, but in a good way. Boom. Stamped.` },
@@ -446,7 +446,7 @@ export const LOCALS = {
       ],
       bye: `Yeah. We don't put a cross up for that one, seemed rude. Red Cone. It's orange now, your passport. Sorry.` },
     { id: 'emberpoint', name: 'Steam Cove', who: 'Pilar', at: 'sight:Steam Cove Spring',
-      hi: `I came for a week. That was eleven years ago. The water's thirty-nine degrees. You do the sums.`,
+      hi: `I came for a week. That was eleven years ago. The water's a hundred and two degrees. You do the sums.`,
       leads: [
         L('Find the Steam Cove Kiosk and see its back room', `There's a kiosk right in the steam, you'll walk past it twice. Bells and lamps, sensibly: it's how we find each other.`, `The Steam Cove Kiosk. Somewhere in the white, a bell.`, 'shop:Steam Cove Kiosk', { back: 'bells' }),
         L('See Ember Point Light', `North to Ember Point Light. It's the only thing here that keeps a schedule.`, `Ember Point Light. On. Off. On.`, 'sight:Ember Point Light'),

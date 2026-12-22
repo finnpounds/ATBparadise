@@ -15,6 +15,7 @@ import { camp, kitRoom, SHELTERS, CHAIRS } from './camp.js';
 import { unlimited } from './unlimited.js';
 import { CLOTH } from './apparel.js';
 import { DISCS, SLINGS, RIFLES, SHOTGUNS } from './gear.js';
+import * as US from './units.js';
 
 // Places, in the order things are packed when they have no place of their own, and what to call each.
 export const PLACES = ['rack', 'cargo', 'seatbag', 'framebag', 'stembag', 'pocket', 'back'];
@@ -184,5 +185,5 @@ export function loadWords(state) {
 // For the HUD and the Cargo tab: "4.2 kg on the bike · 3 found parts".
 export function summary(state, p) {
   const w = weight(state, p), n = loadWords(state);
-  return [w.kg >= 0.05 ? `${w.kg.toFixed(1)} kg on the bike` : null, n ? `${n} riding along` : null].filter(Boolean).join(' · ');
+  return [w.kg >= 0.05 ? `${US.pounds(w.kg, 1)} on the bike` : null, n ? `${n} riding along` : null].filter(Boolean).join(' · ');
 }

@@ -3,6 +3,7 @@ import { resolve, gearing, wheelStrength, bagRoom } from './catalogue.js';
 import { layout } from './geometry.js';
 import { createBike, stepBike, G_PUSH } from './physics.js';
 import { SURFACES } from './world.js';
+import * as US from './units.js';
 
 const clamp01 = x => Math.max(0, Math.min(1, x));
 
@@ -110,12 +111,13 @@ export function tuneFor(build, condition = {}) {
 export function feelOf(p, tune) {
   const metal = p.frame.metal ?? 'steel';
   return {
-    frame: `${tune.flex > 0.85 ? 'springy' : tune.flex > 0.45 ? 'lively' : tune.flex > 0.2 ? 'firm' : 'stiff'} ${metal}, about ${tune.frameKg.toFixed(1)} kg`,
+    frame: `${tune.flex > 0.85 ? 'springy' : tune.flex > 0.45 ? 'lively' : tune.flex > 0.2 ? 'firm' : 'stiff'} ${metal}, about ${US.pounds(tune.frameKg, 1)}`,
     speed: tune.nervous > 0.5 ? 'darty over rough ground' : tune.nervous > 0.15 ? 'a little lively when it\'s rough' : 'holds its line',
     climb: tune.wander > 0.5 ? 'front wanders on steep seated climbs' : tune.wander > 0.2 ? 'front goes light on steep climbs' : 'front stays planted',
   };
 }
 
+export const STOP_FROM = 20;   // mph
 // Measured by riding the physics on endless test ground, so the numbers are what you get in the world.
 export function rideStats(build, condition) {
   const p = resolve(build), tune = tuneFor(build, condition), DT = 1 / 60;
@@ -127,7 +129,7 @@ export function rideStats(build, condition) {
     return Math.max(0, b.vz * 3.6);
   };
   const road = ground('road'), stopper = createBike(0, 0, 0, road, tune);
-  stopper.vz = 30 / 3.6;
+  stopper.vz = STOP_FROM / US.MPH;
   while (stopper.vz > 0) stepBike(stopper, { pedal: 0, brake: 1, steer: 0 }, DT, road);
   // The steepest dirt slope the bike can be ridden up from a crawl: what the lowest gear (or the
   // tyres' traction) can push, less rolling drag, against gravity. Beyond this the rider walks.
@@ -141,7 +143,7 @@ export function rideStats(build, condition) {
     get deep() { return cruise(ground('grass'), 0.9); },
     climb: 100 * Math.tan(Math.asin(Math.max(0, Math.min(0.99, spare / G)))),   // steepest rideable dirt climb, %
     grip: dirtGrip,                           // sideways g the tyres hold on dirt
-    stop: stopper.z,                          // metres to stop from 30 km/h on pavement
+    stop: stopper.z,                          // metres to stop from STOP_FROM on pavement
     shift: tune.shiftTime,                    // seconds a rear shift takes
     comfort: Math.round(p.saddle.comfort * 0.6 + (62 - layout(p).lean) / 52 * 2 + clamp01((p.tyres.width - 32) / 28) * 2 - (p.fit?.psi || 0) / 10 + (tune.flex - 0.5)),   // steel's spring is comfier than stiff aluminium   // out of 10; firm tyres are harsher
     carry: bagRoom(p),                        // room in all the racks and bags
@@ -156,10 +158,10 @@ export function rideStats(build, condition) {
 // rides every bike round the same made-up loop, a section at a time, on the real physics, so two bikes can be
 // put side by side. Each section is timed; the rough descent also says how much it shook. Same ground and same rider every time, so the differences are the bike's.
 export const LOOP = [
-  { id: 'sprint', name: 'Sprint', note: '200 m of flat dirt from a standstill, standing' },
-  { id: 'flick', name: 'Flick', note: 'at 20 km/h, leant hard one way, thrown over the other way' },
-  { id: 'climb', name: 'Climb', note: '150 m of 12% dirt, seated' },
-  { id: 'descent', name: 'Rough descent', note: '300 m down 8% over roots and rocks, coasting' },
+  { id: 'sprint', name: 'Sprint', note: 'an eighth of a mile of flat dirt from a standstill, standing' },
+  { id: 'flick', name: 'Flick', note: 'at 12 mph, leant hard one way, thrown over the other way' },
+  { id: 'climb', name: 'Climb', note: '500 ft of 12% dirt, seated' },
+  { id: 'descent', name: 'Rough descent', note: '1,000 ft down 8% over roots and rocks, coasting' },
   { id: 'hairpin', name: 'Hairpin', note: 'a 180° switchback on gravel, braking in' },
 ];
 export function testLoop(build, condition) {

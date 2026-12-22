@@ -8,10 +8,11 @@
 import * as world from './world.js';
 import { legend, glide, inView } from './pad.js';
 import { TABS } from './jobs.js';
+import * as US from './units.js';
 
 const PAPER = '#e9e0c8', PENCIL = 'rgba(70, 62, 50, .55)', INK = '#2b2a26', WATER = '#a9c3c6', GOLD = '#d9971c', RED = '#b4432e';
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const far = d => d == null ? '' : d < 1000 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1)} km`;
+const far = d => d == null ? '' : US.far(d);
 // A hand that isn't quite steady: the same wobble every time for the same spot.
 const shake = (x, z, k) => (Math.sin(x * 0.31 + z * 0.17 + k * 9.1) + Math.sin(x * 0.11 - z * 0.23 + k * 4.7)) * 0.5;
 const dice = (i, j, k) => { const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v); };

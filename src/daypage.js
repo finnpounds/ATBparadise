@@ -2,6 +2,7 @@
 // left with the line on it, the day's name, words, numbers and photos on the right. The same picture is what the screen shows and
 // what is saved or shared, so there is only one to get right. Opened by itself in the morning, and from the pause menu.
 import { nameOf, words, deeds, medals, read } from './daybook.js';
+import * as US from './units.js';
 
 const W = 1600, H = 1000, PAPER = '#f6f0e1', INK = '#2b2925', SOFT = '#7a7264', LINE = '#e2571e';
 const HEAD = '"Avenir Next Condensed", "Arial Narrow", "Roboto Condensed", sans-serif', BODY = 'system-ui, sans-serif';
@@ -69,9 +70,9 @@ function drawMap(g, x, y, w, h, map, pieces, pins, name) {
   g.font = `800 24px ${HEAD}`;
   const label = name.toUpperCase(), lw = g.measureText(label).width;
   g.fillStyle = 'rgba(246,240,225,.92)'; g.fillRect(x, y, lw + 28, 40); g.fillStyle = INK; g.fillText(label, x + 14, y + 29);
-  const bar = [100, 200, 250, 500, 1000].filter(m => m * k < w * 0.3).pop() ?? 100;
+  const [bar, long] = [[300 / US.FT, '300 ft'], [500 / US.FT, '500 ft'], [1000 / US.FT, '1,000 ft'], [US.MI / 4, '¼ mile'], [US.MI / 2, '½ mile'], [US.MI, '1 mile']].filter(([m]) => m * k < w * 0.3).pop() ?? [300 / US.FT, '300 ft'];
   g.fillStyle = 'rgba(246,240,225,.92)'; g.fillRect(x + w - bar * k - 32, y + h - 44, bar * k + 32, 44);
-  g.fillStyle = INK; g.fillRect(x + w - bar * k - 16, y + h - 13, bar * k, 4); g.font = `600 17px ${BODY}`; g.textAlign = 'right'; g.fillText(bar < 1000 ? `${bar} m` : '1 km', x + w - 16, y + h - 20);
+  g.fillStyle = INK; g.fillRect(x + w - bar * k - 16, y + h - 13, bar * k, 4); g.font = `600 17px ${BODY}`; g.textAlign = 'right'; g.fillText(long, x + w - 16, y + h - 20);
   g.fillText('N ↑', x + w - 14, y + 28); g.textAlign = 'left';
   g.restore();
   g.strokeStyle = '#fff'; g.lineWidth = 10; g.strokeRect(x, y, w, h);
@@ -106,7 +107,7 @@ async function draw(page, { here, mapName, partName, creditOf, picture }) {
   if (won.length) { g.font = `700 22px ${BODY}`; g.fillStyle = '#9a5a12'; y = wrap(g, won.map(m => m.replaceAll(' ', '\u00a0')).join('   '), x, y + 24, w, 30, 2) - 24; }
   // Numbers.
   y += 22;
-  const nums = [[`${page.km}`, 'km'], [`${page.climb}`, 'm climbed'], [`${page.top}`, 'km/h top'], [page.mins >= 60 ? `${Math.floor(page.mins / 60)}:${String(page.mins % 60).padStart(2, '0')}` : `${page.mins}`, page.mins >= 60 ? 'hours out' : 'min out']];
+  const nums = [[US.miles(page.km * 1000), 'miles'], [US.ft(page.climb), 'ft climbed'], [US.kmhToMph(page.top), 'mph top'], [page.mins >= 60 ? `${Math.floor(page.mins / 60)}:${String(page.mins % 60).padStart(2, '0')}` : `${page.mins}`, page.mins >= 60 ? 'hours out' : 'min out']];
   nums.forEach(([n, what], i) => {
     const px = x + i * w / 4;
     g.fillStyle = INK; g.font = `800 46px ${HEAD}`; g.fillText(n, px, y + 40);

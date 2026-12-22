@@ -8,6 +8,7 @@ import { MAPS, MAP_ID } from './maps.js';
 import { launch, step, passBy, sightIn, holdover } from './throws.js';
 import { SLINGS } from './gear.js';
 import { stage } from './loading.js';
+import * as US from './units.js';
 await stage(0.54, 'Pacing out the disc golf course');
 
 const { HALF, SPAWN, SNUG, many, PATHS, BUILDINGS, SUMMITS, height, surfaceAt, blocked, openAt } = world;
@@ -195,7 +196,7 @@ function along(p, i, metres) {
 // ---- Places for coffee outside: a summit, or the water's edge. Elsewhere a brew is just a brew. ----
 export function viewAt(x, z) {
   const s = SUMMITS.findIndex(t => Math.hypot(t.x - x, t.z - z) < 30);
-  if (s >= 0) return { summit: s, name: `the ${SUMMITS[s].asl} m summit` };
+  if (s >= 0) return { summit: s, name: `the ${US.feet(SUMMITS[s].asl)} summit` };
   let wet = 0;
   for (let a = 0; a < 12; a++) if (surfaceAt(x + 14 * Math.cos(a * 0.5236), z + 14 * Math.sin(a * 0.5236)) === 'water') wet++;
   if (wet >= 2) return { name: 'the water' };

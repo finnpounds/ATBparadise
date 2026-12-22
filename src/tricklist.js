@@ -7,9 +7,9 @@ export const FIRST = 2, GAP = 3, LINE_PAYS = [3, 5, 8, 12];
 
 // [id, name, how it is done with a controller, what its payout's words start with]
 export const TRICKS = [
-  ['wheelie', 'Wheelie', 'Stick back while pedalling, 25 m', 'Wheelie'],
-  ['manual', 'Manual', 'Stick back while coasting, 15 m', 'Manual'],
-  ['skid', 'Skid', 'Rear brake locked for 10 m', 'Skid'],
+  ['wheelie', 'Wheelie', 'Stick back while pedalling, 80 ft', 'Wheelie'],
+  ['manual', 'Manual', 'Stick back while coasting, 50 ft', 'Manual'],
+  ['skid', 'Skid', 'Rear brake locked for 30 ft', 'Skid'],
   ['track', 'Track stand', 'Stopped, hold stand and balance with the stick for 5 s', 'Track stand'],
   ['air', 'Big air', '0.9 s off the ground', 'Big air'],
   ['whip', 'Whip', 'Steer in the air, let it come back before landing', 'Whip'],
@@ -17,9 +17,9 @@ export const TRICKS = [
   ['footoff', 'Foot off', 'Triangle in the air, foot back on before landing', 'Foot off'],
   ['nosepivot', 'Nose-pivot', 'Front brake alone, steer while the back wheel is up', 'Nose-pivot'],
   ['rearpivot', 'Rear pivot', 'Front up at a crawl, steer round the back wheel', 'Rear pivot'],
-  ['nosemanual', 'Nose manual', 'Stick forward in the air, land on the front wheel and roll 8 m', 'Nose manual'],
+  ['nosemanual', 'Nose manual', 'Stick forward in the air, land on the front wheel and roll 25 ft', 'Nose manual'],
   ['180', '180', 'Hold hop with the stick right over: half a turn, landed backwards', '180'],
-  ['fakie', 'Fakie', 'Roll backwards for 10 m after a 180', 'Fakie!'],
+  ['fakie', 'Fakie', 'Roll backwards for 30 ft after a 180', 'Fakie!'],
   ['halfcab', 'Half cab', 'Rolling fakie, a held hop with the stick over back to forwards', 'Half cab'],
   ['turnout', 'Fakie turnout', 'Rolling fakie, stick back and to one side', 'Fakie turnout'],
   ['rollback', 'Rollback', 'Stop in a stoppie, let the brake go with the stick back', 'Rollback'],
@@ -33,7 +33,7 @@ export const TRICKS = [
   ['fakiedrop', 'Fakie drop', 'From a stall, hop with the stick back', 'Fakie drop'],
   ['skinny', 'Skinny', 'Ride a ladder bridge end to end', 'Skinny'],
   ['logride', 'Log ride', 'Ride a log skinny end to end', 'Log ride'],
-  ['backwards', 'Backwards', 'On a fixed gear, pedal backwards 10 m', 'Backwards'],
+  ['backwards', 'Backwards', 'On a fixed gear, pedal backwards 30 ft', 'Backwards'],
 ];
 
 // Which trick a payout's words name (the longest start that fits, so "Fakie turnout!" is not "Fakie!").

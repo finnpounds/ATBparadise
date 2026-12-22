@@ -16,6 +16,7 @@ import { HAND, kenModel, kenPose, kenEvent, poseKen, hangString } from './kenMes
 import { VIDEO, viewOf, smear, ringOf, ringAt, NEAR, autofocus, hands, createPlayer, createClip, shoot, lengthOf, mark, clipAt, verdict, dice } from './filming.js';
 import { bakeFlat } from './partMesh.js';
 import * as world from './world.js';
+import * as US from './units.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const pick = list => list[Math.floor(Math.random() * list.length)];
@@ -472,7 +473,7 @@ export function createFilmGame({ scene, camera, renderer, sound, talked, toast, 
     if (F) {
       const u = ringOf(F.focus.at), them = ringOf(F.dist);
       text(tr, `${C.name}\n${F.L.name}`.replace('\n', ' · '));
-      text(bl, `${F.L.fish ? 'FISHEYE' : `${F.mm < 10 ? F.mm.toFixed(1) : Math.round(F.mm)} mm`}  ${F.auto ? 'AF' : 'MF'} ${F.focus.at > 25 ? '∞' : `${F.focus.at.toFixed(1)} m`}`);
+      text(bl, `${F.L.fish ? 'FISHEYE' : `${F.mm < 10 ? F.mm.toFixed(1) : Math.round(F.mm)} mm`}  ${F.auto ? 'AF' : 'MF'} ${F.focus.at > 25 ? '∞' : US.feet(F.focus.at, 1)}`);
       dotEl.style.left = `${u * 100}%`; themEl.style.left = `${them * 100}%`;
       ringEl.classList.toggle('sharp', smear(F.C, F.L, F.mm, F.focus.at, F.dist) < 0.01);
     }

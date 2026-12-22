@@ -146,6 +146,7 @@ import { book as questBook, onNow, ready, start as startQuest, end as endQuest, 
   PHOTO, photoWant, photoMatches, LOST, lostSpot, bonkTop, BONK_PAY, sunsetTop, RUNS, climb as climbOf, kaiWkg, CLIMB_PAY, LEND_KM, lend, lentBack } from './quests.js';
 import { takeOne, pick as pickSnack, addBeer, HOUSE_BEER, SNACKS } from './snacks.js';
 import { lose as loseSpare } from './spares.js';
+import * as US from './units.js';
 world.clearLiftLines();   // every module has placed its things round the trees: now the late lifts' lines are cleared (world.js)
 world.layLateTrails();    // trails routed after the map was made (the way down from the Kasumi Chair), before the benching so they get it too
 world.openTrails(trailKeep(), trailStill());   // every tread wider and the sharp corners opened out, held off everything there is (world.js, trailkeep.js)
@@ -2076,7 +2077,7 @@ function phone() {
         messenger = m;
         speak(MESSENGER.name, MESSENGER.outfit, `“On my way, about ${m.eta()} seconds. Stay put.” ${MAIL_PRICE.messenger} caps when they take it.`, 6);
       } },
-    ...(near ? [{ label: `Nearest ${near.kind === 'post' ? 'post office' : 'mailbox'}: ${Math.round(Math.hypot(near.x - at.x, near.z - at.z))} m ${compass(near.x - at.x, near.z - at.z)}`,
+    ...(near ? [{ label: `Nearest ${near.kind === 'post' ? 'post office' : 'mailbox'}: ${US.far(Math.hypot(near.x - at.x, near.z - at.z))} ${compass(near.x - at.x, near.z - at.z)}`,
       note: `Mark it as the waypoint · ${near.kind === 'post' ? 'free' : `${MAIL_PRICE.box} cap`} to mail finds home`, go() { setWaypoint({ x: near.x, z: near.z }); save(); toast('Waypoint set.', 2); } }] : []),
   ]);
 }
@@ -2424,9 +2425,9 @@ const settings = createSettings({ bike, sound, triggers, actions: {
   onFoot: () => activities.onFoot(), bike: () => activities.backToBike(), friends: () => party.open(), phone: () => phone(), daybook: () => dayPage.open(),
   mainMenu: () => { party.leave(); save(); toMenu(); },
   missions: () => jobs.open(),
-  objective: () => { const g = !alleycat && followed(); return g ? `★ ${g.goal}${g.progress ?? ''}${g.target ? ` · ${Math.round(Math.hypot(g.target.x - here().x, g.target.z - here().z))} m ${compass(g.target.x - here().x, g.target.z - here().z)}` : ''}` : alleycat ? 'Racing the alleycat' : 'Ride wherever you like.'; },
+  objective: () => { const g = !alleycat && followed(); return g ? `★ ${g.goal}${g.progress ?? ''}${g.target ? ` · ${US.far(Math.hypot(g.target.x - here().x, g.target.z - here().z))} ${compass(g.target.x - here().x, g.target.z - here().z)}` : ''}` : alleycat ? 'Racing the alleycat' : 'Ride wherever you like.'; },
   learning: () => learning(state), skip: () => { skipLessons(state); save(); toast('Lessons skipped. The story starts at the co-op.'); },
-  tally: () => `${state.caps} caps · ${(t => `${t.got}/${t.of} passport stamps`)(passportTotal(state))} · ${state.found.length}/${world.STASHES.length} stashes · ${((state.odo ?? 0) / 1000).toFixed(1)} km ridden`
+  tally: () => `${state.caps} caps · ${(t => `${t.got}/${t.of} passport stamps`)(passportTotal(state))} · ${state.found.length}/${world.STASHES.length} stashes · ${US.miles(state.odo ?? 0)} miles ridden`
     + (d => ` · Today ${d.n}/${d.all}${d.next ? ` (${d.next.name} at ${d.nextNeed})` : ' 💎'}${d.clifford === 'gone' ? '' : ' · Matt Clifford on'}`)(daySummary(state, awardCan())) } });
 window.sound = sound;
 
@@ -2844,7 +2845,7 @@ function groupFrame(dt) {
       riders.gather(r, bx, bz, along + Math.PI / 2, [bx + W.face[0] * 1.6 + Math.sin(along) * 0.3, bz + W.face[1] * 1.6 + Math.cos(along) * 0.3]);
     });
     gang = { ...gat, start, route, members, names: members.map(r => r.name).join(', ').replace(/, ([^,]*)$/, ' and $1'), waiting: true };
-    speak('Group ride', gat.ride.name, `${gang.names} are at the co-op, leaving ${gat.leaves}: ${(route.length / 1000).toFixed(1)} km with a ${gat.ride.stop} stop. Ride over and press ${padSeen ? 'd-pad ◀ ▶' : 'Enter'} to join.`, 9);
+    speak('Group ride', gat.ride.name, `${gang.names} are at the co-op, leaving ${gat.leaves}: ${US.miles(route.length)} miles with a ${gat.ride.stop} stop. Ride over and press ${padSeen ? 'd-pad ◀ ▶' : 'Enter'} to join.`, 9);
   }
   if (!gat && gang && !gang.riding) {                 // the time's up and nobody came: they ride off without you
     for (const r of gang.members) riders.join(r, false);
@@ -2861,7 +2862,7 @@ function groupFrame(dt) {
 const groupHere = (x = bike.x, z = bike.z) => gang?.waiting && Math.hypot(gang.start[0] - x, gang.start[1] - z) < 6 && Math.hypot(bike.vx, bike.vz) < 3;   // in among them, not the whole street (it was 15 m)
 function groupMenu() {
   activities.menu(gang.ride.name, [
-    { label: 'Ride with them', note: `${(gang.route.length / 1000).toFixed(1)} km with a ${gang.ride.stop} stop, with ${gang.names}`, go() {
+    { label: 'Ride with them', note: `${US.miles(gang.route.length)} miles with a ${gang.ride.stop} stop, with ${gang.names}`, go() {
       riders.startGroup(gang.route, gang.members);
       gang.waiting = false; gang.riding = true; state.groupRiding = true;
       speak(gang.members[0].name, gang.ride.name, `“${gang.ride.says}”`, 7);
@@ -2980,7 +2981,7 @@ function rideOptions(r) {
   const gap = o => Math.hypot(o.at.walk[0] - r.at.walk[0], o.at.walk[1] - r.at.walk[1]);
   const who = [r, ...hangouts.members(h).filter(o => o !== r && !o.at.leaving).sort((a, b) => gap(a) - gap(b)).slice(0, 1)], names = sayNames(who.map(o => o.name));
   const games = Object.keys(OUTING_GAMES).filter(g => VENUES[g]).map(g => ({ g, d: Math.hypot(VENUES[g].spots[0][0] - h.x, VENUES[g].spots[0][1] - h.z) })).sort((a, b) => a.d - b.d);
-  for (const { g, d } of games) out.push({ label: `Ride to ${OUTING_GAMES[g]}`, short: OUTING_GAMES[g], note: `With ${names} · ${d < 1000 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1)} km`} · play them when you get there`, go() { rideWith = { g, who }; } });
+  for (const { g, d } of games) out.push({ label: `Ride to ${OUTING_GAMES[g]}`, short: OUTING_GAMES[g], note: `With ${names} · ${US.far(d)} · play them when you get there`, go() { rideWith = { g, who }; } });
   return out;
 }
 function rideOut({ g, who }) {
@@ -3349,7 +3350,7 @@ function collect(px, pz, v, marks = []) {
   world.SUMMITS.forEach((s, i) => {
     if (Math.hypot(s.x - px, s.z - pz) > 6 || state.summits.includes(i)) return;
     state.summits.push(i);
-    earn(5, `Summit: ${s.asl} m above sea level, near ${world.trailAt(s.x, s.z, 400) || 'nowhere in particular'} (${state.summits.length}/${world.SUMMITS.length}).`);
+    earn(5, `Summit: ${US.feet(s.asl)} above sea level, near ${world.trailAt(s.x, s.z, 400) || 'nowhere in particular'} (${state.summits.length}/${world.SUMMITS.length}).`);
   });
 }
 // On foot (Finn, 2026-12-20: "you gotta be able to interact with shops etc from on foot"): walked up to a shopkeeper, someone by
@@ -3453,8 +3454,8 @@ function hangDone(r, result) {
         (state.tips ??= []).push({ i: near.i, who: r.name });
         state.tracked = null;
         pickMission({ id: `tip:${near.i}`, at: { x: near.s.x, z: near.s.z } });
-        tip = ` Oh, and there's something stashed out that way, about ${Math.round(near.d / 10) * 10} m. I'll mark it for you.`;
-        setTimeout(() => toast(`★ ${r.name}'s stash is marked on your map, ${Math.round(near.d / 10) * 10} m ${compass(near.s.x - bike.x, near.s.z - bike.z)}. Follow the star.`, 6), 400);
+        tip = ` Oh, and there's something stashed out that way, about ${US.said(near.d)}. I'll mark it for you.`;
+        setTimeout(() => toast(`★ ${r.name}'s stash is marked on your map, ${US.far(near.d)} ${compass(near.s.x - bike.x, near.s.z - bike.z)}. Follow the star.`, 6), 400);
       }
     }
     const line = result === 'chat' ? r.chat[Math.floor(Math.random() * r.chat.length)] : ['Good to see you out here.', 'Right, better get going. Ride safe.', 'That hit the spot. See you round.'][Math.floor(Math.random() * 3)];
@@ -3553,13 +3554,13 @@ function questMissions() {
       : { title: `Find ${LOST[q.what]} for ${q.who}`, note: `Lost beside the ${q.trail}, about where the star is`, at: q.near });
     if (q.kind === 'party') Object.assign(m, q.got ? { title: `Take ${RUNS[q.run].name} to ${world.BAR.name}`, note: `Before the party starts at 21:00 · ${QUEST_KINDS.party.pay} caps`, at: { x: world.BAR.x, z: world.BAR.z } }
       : { title: `Pick up ${RUNS[q.run].name}`, note: `At ${RUNS[q.run].where()}, for the party tonight`, at: { x: RUNS[q.run].from().x, z: RUNS[q.run].from().z } });
-    if (q.kind === 'bonk') Object.assign(m, { title: `Bring ${q.who} a snack`, note: `Bonked on the top, ${q.asl} m · ${BONK_PAY} caps`, at: { x: q.x, z: q.z } });
-    if (q.kind === 'sunset') Object.assign(m, { title: `Sunset ride with ${q.names}`, note: `Be on the top (${q.asl} m) before ${hhmm(sunTimes(state.year).set)} · ${QUEST_KINDS.sunset.pay} caps`, at: { x: q.x, z: q.z } });
-    if (q.kind === 'climb') Object.assign(m, q.going ? { title: 'Race Kai to the top!', note: `${Math.round(q.gain)} m up`, at: { x: q.top.x, z: q.top.z } }
-      : { title: "Kai's hill climb", note: `Meet Kai at the foot: ${Math.round(q.len / 10) * 10} m and ${Math.round(q.gain)} m up to the top`, at: { x: q.pts[0][0], z: q.pts[0][1] } });
+    if (q.kind === 'bonk') Object.assign(m, { title: `Bring ${q.who} a snack`, note: `Bonked on the top, ${US.feet(q.asl)} · ${BONK_PAY} caps`, at: { x: q.x, z: q.z } });
+    if (q.kind === 'sunset') Object.assign(m, { title: `Sunset ride with ${q.names}`, note: `Be on the top (${US.feet(q.asl)}) before ${hhmm(sunTimes(state.year).set)} · ${QUEST_KINDS.sunset.pay} caps`, at: { x: q.x, z: q.z } });
+    if (q.kind === 'climb') Object.assign(m, q.going ? { title: 'Race Kai to the top!', note: `${US.feet(q.gain)} up`, at: { x: q.top.x, z: q.top.z } }
+      : { title: "Kai's hill climb", note: `Meet Kai at the foot: ${US.far(q.len)}, ${US.feet(q.gain)} up to the top`, at: { x: q.pts[0][0], z: q.pts[0][1] } });
     if (m.title) out.push(m);
   }
-  if (state.lent) out.push({ id: 'quest:lend', group: 'Favours', title: `${state.lent.who} has your ${state.lent.bike.name}`, note: `Back after another ${Math.max(0.1, (state.lent.back - (state.odo ?? 0)) / 1000).toFixed(1)} km of riding`, at: null });
+  if (state.lent) out.push({ id: 'quest:lend', group: 'Favours', title: `${state.lent.who} has your ${state.lent.bike.name}`, note: `Back after another ${US.miles(Math.max(160, state.lent.back - (state.odo ?? 0)))} miles of riding`, at: null });
   return out;
 }
 const spareOf = q => q.kind === 'part' && questSpare(state, q.slot, q.id);
@@ -3585,7 +3586,7 @@ function barMenu() {
       (state.tips ??= []).push({ i, who: keep, title: `${keep}'s rumour` });
       endQuest(state, { kind: 'rumour' });
       state.tracked = null; pickMission({ id: `tip:${i}`, at: { x: s.x, z: s.z } });
-      speak(keep, 'A rumour', `“${r === 'legendary' ? "Fella in here last week swore there's a real grail frame stashed out there. Swore it." : r === 'rare' ? 'Heard somebody left something good out that way. Proper bits, not junk.' : 'There was talk of a stash out that way.'} About ${d < 1000 ? `${Math.round(d / 50) * 50} m` : `${(d / 1000).toFixed(1)} km`} ${compass(s.x - bike.x, s.z - bike.z)}. You didn't hear it from me.”`, 10);
+      speak(keep, 'A rumour', `“${r === 'legendary' ? "Fella in here last week swore there's a real grail frame stashed out there. Swore it." : r === 'rare' ? 'Heard somebody left something good out that way. Proper bits, not junk.' : 'There was talk of a stash out that way.'} About ${US.said(d)} ${compass(s.x - bike.x, s.z - bike.z)}. You didn't hear it from me.”`, 10);
       save();
     } });
   }
@@ -3608,7 +3609,7 @@ function barMenu() {
   const kept = (state.garage ?? []).filter(b => whole(b));
   if (ready(state, 'lend') && !state.lent && kept.length) {
     const who = someoneFor(state, 3);
-    opts.push({ label: `${who} wants to borrow a bike`, note: `One of your kept bikes for about ${LEND_KM / 1000} km of your riding; it comes back with a gift`, go() {
+    opts.push({ label: `${who} wants to borrow a bike`, note: `One of your kept bikes for about ${US.miles(LEND_KM)} miles of your riding; it comes back with a gift`, go() {
       activities.menu(`Lend ${who} a bike`, kept.slice(-4).map(b => ({ label: `The ${b.name}`, note: `Kept in your garage, ${b.parts.length} parts`, go() {
         lend(state, state.garage.indexOf(b), who);
         speak(who, `Borrowing the ${b.name}`, '“Oh, she\'s lovely. I\'ll look after her, promise.”', 7);
@@ -3620,7 +3621,7 @@ function barMenu() {
     const minutes = minutesTo(h, sunTimes(state.year).set, state.year, state.settings), top = sunsetTop(minutes * 60 * 6);
     if (top) {
       const who = freeCrowd([], 0).slice(0, 2);
-      if (who.length) opts.push({ label: `Sunset ride with ${sayNames(who.map(r => r.name))}`, note: `Up on the top, ${top.asl} m, before the sun's down at ${hhmm(sunTimes(state.year).set)} · ${Math.round(minutes)} minutes`, go() {
+      if (who.length) opts.push({ label: `Sunset ride with ${sayNames(who.map(r => r.name))}`, note: `Up on the top, ${US.feet(top.asl)}, before the sun's down at ${hhmm(sunTimes(state.year).set)} · ${Math.round(minutes)} minutes`, go() {
         const q = startQuest(state, { kind: 'sunset', names: sayNames(who.map(r => r.name)), riders: who.map(r => r.id), x: top.x, z: top.z, asl: top.asl, placed: false });
         questTrack(q, { x: top.x, z: top.z });
         speak(who[0].name, 'Sunset ride', '“We\'re heading up to watch the sun go down. Meet you on the top?”', 7);
@@ -3639,7 +3640,7 @@ function barMenu() {
   }
   if (ready(state, 'climb') && !riders.group()) {
     const c = climbOf(), kai = questRider('kai');
-    if (c && kai) opts.push({ label: "Kai's hill climb", note: `Kai's at the bar: ${Math.round(c.len / 10) * 10} m and ${Math.round(c.gain)} m up, first to the top · ${CLIMB_PAY[(state.quests.done.climbWon ?? 0) ? 1 : 0]} caps`, go() {
+    if (c && kai) opts.push({ label: "Kai's hill climb", note: `Kai's at the bar: ${US.far(c.len)}, ${US.feet(c.gain)} up, first to the top · ${CLIMB_PAY[(state.quests.done.climbWon ?? 0) ? 1 : 0]} caps`, go() {
       riders.race(kai, c.pts, kaiWkg(state));
       const q = startQuest(state, { kind: 'climb', pts: c.pts, top: c.top, gain: c.gain, len: c.len, going: false, until: (state.odo ?? 0) + 6000 });
       questTrack(q, { x: c.pts[0][0], z: c.pts[0][1] });
@@ -3682,7 +3683,7 @@ function questFrame(dt) {
       waitAt(r, top.x + 2, top.z + 1, face);
       const q = startQuest(state, { kind: 'bonk', who: r.name, rider: r.id, x: top.x, z: top.z, asl: top.asl, until: (state.odo ?? 0) + 6000 });
       if (!state.tracked && !repairs.current(state, bike)) questTrack(q, { x: top.x, z: top.z });   // a text: followed at once, unless you're following something or have a work order on
-      speak(r.name, '📱 A text', `“Totally bonked on the top (${top.asl} m). Legs gone. Got anything to eat?” ${compass(top.x - bike.x, top.z - bike.z)}, ${(Math.hypot(top.x - bike.x, top.z - bike.z) / 1000).toFixed(1)} km.`, 9);
+      speak(r.name, '📱 A text', `“Totally bonked on the top (${US.feet(top.asl)}). Legs gone. Got anything to eat?” ${compass(top.x - bike.x, top.z - bike.z)}, ${US.far(Math.hypot(top.x - bike.x, top.z - bike.z))}.`, 9);
       save();
     }
   }
@@ -4124,7 +4125,7 @@ function objectiveLine(g, far) {
   goalEl.classList.toggle('none', !g || (!g.race && (how === 'off' || (how === 'fade' && now > goalUntil))));   // a race's finish always shows
   if (!g) return;
   if (goalText.textContent !== text) goalText.textContent = text;
-  const where = far > 10 ? `${far < 1000 ? `${far} m` : `${(far / 1000).toFixed(1)} km`} ${compass(g.target.x - here().x, g.target.z - here().z)}` : g.target ? 'here' : '';
+  const where = far > 10 ? `${US.far(far)} ${compass(g.target.x - here().x, g.target.z - here().z)}` : g.target ? 'here' : '';
   if (goalFar.textContent !== where) goalFar.textContent = where;
   goalArrow.classList.toggle('here', !g.target || far < 25);
   if (g.target) {
@@ -4235,7 +4236,7 @@ function trailSign(name, dt, speed, racing) {
   const t = world.trailInfo(name);
   if (!t) return;
   signSeen.set(name, now);
-  signEl.innerHTML = `<b style="color:${t.colour}">${t.mark}</b>${name}<span>${t.length < 950 ? `${Math.round(t.length / 10) * 10} m` : `${(t.length / 1000).toFixed(1)} km`}${t.jumps ? ` · ${t.jumps} jump${t.jumps === 1 ? '' : 's'}` : ''}${careWord(t) && ` · ${careWord(t)}`}</span>`;
+  signEl.innerHTML = `<b style="color:${t.colour}">${t.mark}</b>${name}<span>${US.far(t.length)}${t.jumps ? ` · ${t.jumps} jump${t.jumps === 1 ? '' : 's'}` : ''}${careWord(t) && ` · ${careWord(t)}`}</span>`;
   signEl.classList.add('show');
   signUntil = now + 4000;
 }
@@ -4337,7 +4338,7 @@ function localsNow(dt) {
   if (!out.length) return;
   for (const e of out) {
     const a = e.area;
-    if (e.kind === 'hello') toast(`${a.who} is about: ${a.name}. ${Math.round(Math.hypot(a.x - at.x, a.z - at.z))} m ${compass(a.x - at.x, a.z - at.z)}, a ◆ on the map.`, 6);
+    if (e.kind === 'hello') toast(`${a.who} is about: ${a.name}. ${US.far(Math.hypot(a.x - at.x, a.z - at.z))} ${compass(a.x - at.x, a.z - at.z)}, a ◆ on the map.`, 6);
     else if (e.kind === 'warm') toast(`You're close. ${e.lead.go.split(' near ')[0].replace('Find ', '')[0].toUpperCase()}${e.lead.go.split(' near ')[0].replace('Find ', '').slice(1)} is somewhere just here.`, 5);
     else if (e.kind === 'local') stampCard(e);
     else {
@@ -4384,7 +4385,7 @@ function mapMarks(full) {
     marks.push({ x: s.pts[0], z: s.pts[1], color: state.golds.includes(s.name) ? '#f2c531' : s.name in state.best ? '#9ca3af' : '#3b82f6', kind: 'sprint',
       label: full && s.name + (s.name in state.best ? ` ${clock(state.best[s.name])}` : '') });
   }
-  for (const i of state.summits) marks.push({ x: world.SUMMITS[i].x, z: world.SUMMITS[i].z, color: '#6b7280', kind: 'summit', label: full && `${world.SUMMITS[i].asl} m` });
+  for (const i of state.summits) marks.push({ x: world.SUMMITS[i].x, z: world.SUMMITS[i].z, color: '#6b7280', kind: 'summit', label: full && US.feet(world.SUMMITS[i].asl) });
   if (full) for (const D of DRAWS) if (!D.stuck) marks.push({ x: D.x, z: D.z, color: '#0e7490', icon: '🌉', kind: 'places', label: `${D.name}: opens for the boats` });
   marks.push(...meetups.marks(full), ...activities.marks(full), ...critters.marks(full), ...trailWork.marks(full), ...party.marks(full));
   for (const i of state.revealed) if (!state.found.includes(i)) {
@@ -4546,7 +4547,7 @@ function travelSpots() {
     const heading = Math.atan2(s.pts[2] - s.pts[0], s.pts[3] - s.pts[1]);
     spots.push({ x: s.pts[0] - Math.sin(heading) * 8, z: s.pts[1] - Math.cos(heading) * 8, heading, name: `the start of the ${s.name.replace(/^The /, '')}`, mark: [s.pts[0], s.pts[1]] });
   }
-  for (const i of state.summits) spots.push({ x: world.SUMMITS[i].x + 3, z: world.SUMMITS[i].z, heading: 0, name: `the ${world.SUMMITS[i].asl} m summit` });
+  for (const i of state.summits) spots.push({ x: world.SUMMITS[i].x + 3, z: world.SUMMITS[i].z, heading: 0, name: `the ${US.feet(world.SUMMITS[i].asl)} summit` });
   if (STATION) spots.push({ x: STATION.arrive[0], z: STATION.arrive[1], heading: STATION.arrive[2], name: STATION.name, mark: [STATION.x, STATION.z] });
   spots.push({ x: world.GARAGE.x + world.GARAGE.face[0] * 4, z: world.GARAGE.z + world.GARAGE.face[1] * 4, heading: Math.atan2(-world.GARAGE.face[0], -world.GARAGE.face[1]), name: 'your garage' });
   return spots.concat(activities.spots());
@@ -4760,7 +4761,7 @@ function crashFrame(dt, pad) {
   updateTiles(px, pz);
   const up = done || (crash.t > 1 && (tap.hop || pad?.hop));
   tap.hop = tap.shift = tap.shiftFront = 0;
-  hud.textContent = `0 km/h · ${crash.kind === 'hit' ? 'crashed!' : crash.kind === 'landing' ? 'cased it!' : crash.kind}`;
+  hud.textContent = `0 mph · ${crash.kind === 'hit' ? 'crashed!' : crash.kind === 'landing' ? 'cased it!' : crash.kind}`;
   promptEl.textContent = crash.t > 1 ? `${pad ? 'Circle' : 'Space'}: get up` : '';
   promptEl.classList.toggle('show', crash.t > 1);
   if (up) endCrash(true);
@@ -4768,6 +4769,7 @@ function crashFrame(dt, pad) {
   minimap.draw(bike, mapMarks(false), []);
   renderer.render(scene, camera);
 }
+const PAID_ROLL = 30 / US.FT;             // a skid, or pedalling backwards on a fixed gear, pays a cap for each of these
 let last = performance.now(), firstFrame = true, wheelieRun = 0, skidRun = 0, backRun = 0, heardShifts = 0, slow = 0, trail = '', airTime = 0;
 let sinceTune = 0, sinceSave = 0, camKick = 0, heardLanded = 0, heardMissed = 0, camYaw = world.SPAWN.heading, camSwing = 0, camTilt = 0;
 let footCamera = null;   // the way the camera looked on foot, for the first frame back on the bike
@@ -5307,7 +5309,7 @@ renderer.setAnimationLoop(now => {
       crashThud = 0;
       sound.bonk(); rumble(pad?.pad, 1, 0.8, 300);
       tap.hop = 0;
-      if (kind === 'hit') toast(`Crashed at ${Math.round(speedBefore * 3.6)} km/h!`, 3);
+      if (kind === 'hit') toast(`Crashed at ${US.mph(speedBefore)} mph!`, 3);
     }
   }
   if (speedBefore - Math.hypot(bike.vx, bike.vz) > 2.5 && !bike.impact) { sound.bonk(); rumble(pad?.pad, 0.8, 0.4, 140); }   // rode into something
@@ -5421,7 +5423,7 @@ renderer.setAnimationLoop(now => {
     if (bike.stand && !bike.walking && v > 2) learnEv.stood += dt;
     if (input.stand && !learnWas.stand && !bike.walking && v > 2) learnEv.pumps++;
     if (bike.hopped && !learnWas.hop) learnEv.hops++;
-    if (v > 4.1) learnWas.fast = true; else if (v < 0.3 && learnWas.fast) { learnWas.fast = false; learnEv.stops++; }
+    if (v > 4.4) learnWas.fast = true; else if (v < 0.3 && learnWas.fast) { learnWas.fast = false; learnEv.stops++; }
     if (learnEv.off) learnEv.on = 1;
     learnWas.stand = input.stand; learnWas.hop = bike.hopped;
   }
@@ -5564,10 +5566,10 @@ renderer.setAnimationLoop(now => {
   camera.updateProjectionMatrix();
   if (bike.wheelie > 0.15) { wheelieRun += speed * dt; if (!bike.manual) pedalledUp = true; }
   else {
-    // A manual (front up with no pedalling the whole way) pays every 15 m; a wheelie every 25 m.
-    const each = pedalledUp ? 25 : 15, kind = pedalledUp ? 'Wheelie' : 'Manual';
+    // A manual (front up with no pedalling the whole way) pays every 50 ft; a wheelie every 80.
+    const each = (pedalledUp ? 80 : 50) / US.FT, kind = pedalledUp ? 'Wheelie' : 'Manual';
     if (wheelieRun && !bike.looped) record(state, pedalledUp ? 'wheelie' : 'manual', wheelieRun);
-    if (wheelieRun >= each && !bike.looped) trick(Math.min(3, Math.floor(wheelieRun / each)), `${kind}, ${wheelieRun.toFixed(0)} m!`);
+    if (wheelieRun >= each && !bike.looped) trick(Math.min(3, Math.floor(wheelieRun / each)), `${kind}, ${US.feet(wheelieRun)}!`);
     wheelieRun = 0; pedalledUp = false;
   }
   // A line of tricks ends with a foot down, a walk, a crash, or three seconds of plain riding.
@@ -5580,19 +5582,19 @@ renderer.setAnimationLoop(now => {
   if (bike.skid && bike.grounded && speed > 1) skidRun += speed * dt;
   else if (!bike.skid) {
     if (skidRun && !bike.looped) record(state, 'skid', skidRun);
-    if (skidRun >= 10 && !bike.looped) trick(Math.min(3, Math.floor(skidRun / 10)), `Skid, ${skidRun.toFixed(0)} m!`);
+    if (skidRun >= PAID_ROLL && !bike.looped) trick(Math.min(3, Math.floor(skidRun / PAID_ROLL)), `Skid, ${US.feet(skidRun)}!`);
     skidRun = 0;
   }
   // Pedalling a fixed gear backwards (the stick pulled back while stopped) pays a cap for every 10 m, up to three.
   const backwards = T.fixed && bike.grounded && bike.vx * Math.sin(bike.heading) + bike.vz * Math.cos(bike.heading) < -0.5 && !bike.backing;
   if (backwards) backRun += speed * dt;
   else {
-    if (backRun >= 10) trick(Math.min(3, Math.floor(backRun / 10)), `Backwards, ${backRun.toFixed(0)} m!`);
+    if (backRun >= PAID_ROLL) trick(Math.min(3, Math.floor(backRun / PAID_ROLL)), `Backwards, ${US.feet(backRun)}!`);
     backRun = 0;
   }
-  const doing = bike.looped ? bike.crash : airTime > 0.15 ? (Math.abs(bike.table) > 0.5 ? 'tabletop!' : Math.abs(bike.drift) > 0.4 ? 'whip!' : 'air!') : wheelieRun ? `${pedalledUp ? 'wheelie' : 'manual'} ${wheelieRun.toFixed(0)} m`
+  const doing = bike.looped ? bike.crash : airTime > 0.15 ? (Math.abs(bike.table) > 0.5 ? 'tabletop!' : Math.abs(bike.drift) > 0.4 ? 'whip!' : 'air!') : wheelieRun ? `${pedalledUp ? 'wheelie' : 'manual'} ${US.feet(wheelieRun)}`
     : bike.dropped ? 'dropped the chain!' : bike.skidWait ? 'pedals coming level…' : bike.nose > 0.1 ? (bike.pivoted > 0.3 ? 'nose-pivot' : 'stoppie') : bike.stall ? bike.stall.replace('!', '').toLowerCase() : bike.fakie ? 'fakie' : bike.dab ? 'foot down!' : bike.spunOut ? 'spun out!' : bike.pedalStrike > 0.2 ? 'pedal strike!' : bike.pedalling && bike.reserve < 25 ? 'legs burning'
-    : bike.walking ? (bike.carry ? 'bike on the shoulder' : `walking (${pad ? '□' : 'Shift'}: shoulder the bike)`) : bike.backing ? 'backing up' : backRun > 0.5 ? `backwards ${backRun.toFixed(0)} m` : bike.skid ? (skidRun >= 3 ? `skid ${skidRun.toFixed(0)} m` : 'skid') : bike.stand ? 'standing' : '';
+    : bike.walking ? (bike.carry ? 'bike on the shoulder' : `walking (${pad ? '□' : 'Shift'}: shoulder the bike)`) : bike.backing ? 'backing up' : backRun > 0.5 ? `backwards ${US.feet(backRun)}` : bike.skid ? (skidRun >= 3 ? `skid ${US.feet(skidRun)}` : 'skid') : bike.stand ? 'standing' : '';
   // The legs: the sprint reserve as a bar over the speed. It empties standing up and sprinting, and fills riding easy;
   // the dark end is what the cigarettes have taken.
   const legs = bike.reserve / RESERVE, gone = Math.min(1, state.lungs || 0);
@@ -5611,7 +5613,7 @@ renderer.setAnimationLoop(now => {
   powerEl.classList.toggle('coast', !bike.pedalling);
   shiftEl.textContent = bike.walking || speed < 0.5 && !bike.pedalling ? '' : shiftUp ? '▲' : shiftDown ? '▼' : '';
   shiftEl.style.color = shiftUp ? '#38bdf8' : '#f59e0b';
-  hud.textContent = `${Math.round(speed * 3.6)} km/h · ${T.rings[bike.ring]}×${Math.round(T.cogs[bike.cog])}${bike.auto ? '' : ' manual'} · ${bike.surface}${year.snow > 0.3 && bike.kept ? `, ${CARE[bike.kept]}${bike.snow > 0.3 ? ', fresh snow' : ''}` : bike.snow > 0.3 && bike.surface !== 'ice' ? ', snow' : bike.wet > 0.5 ? ', wet' : bike.wet > 0.15 ? ', damp' : ''}${doing && ' · ' + doing}`;
+  hud.textContent = `${US.mph(speed)} mph · ${T.rings[bike.ring]}×${Math.round(T.cogs[bike.cog])}${bike.auto ? '' : ' manual'} · ${bike.surface}${year.snow > 0.3 && bike.kept ? `, ${CARE[bike.kept]}${bike.snow > 0.3 ? ', fresh snow' : ''}` : bike.snow > 0.3 && bike.surface !== 'ice' ? ', snow' : bike.wet > 0.5 ? ', wet' : bike.wet > 0.15 ? ', damp' : ''}${doing && ' · ' + doing}`;
   if ((slow += dt) > 0.5) { slow = 0; trail = world.trailAt(bike.x, bike.z); }      // looking up the trail name is slow, so not every frame
   trailSign(trail, dt, speed, !!sprint);
   {
@@ -5621,7 +5623,7 @@ renderer.setAnimationLoop(now => {
   }
   info.textContent = [sprint && `${sprint.s.name} ${clock(sprint.t)} (par ${clock(sprint.s.par)})`,
     alleycat && `Alleycat ${clock(alleycat.t).slice(0, -2)} / ${clock(alleycat.par).slice(0, -2)} · ${alleycat.got.length}/${alleycat.stops.length} checkpoints`, meetups.line(), activities.ride(dt), party.line(), trail, dateName(state.year) + (state.settings.daynight ? ` ${timeOfDay()}` : ''),
-    state.waypoint && `waypoint ${Math.round(Math.hypot(state.waypoint.x - bike.x, state.waypoint.z - bike.z))} m`,
+    state.waypoint && `waypoint ${US.far(Math.hypot(state.waypoint.x - bike.x, state.waypoint.z - bike.z))}`,
     state.boost > 0 && `coffee ${clock(state.boost).slice(0, -2)}`, state.rested > 0 && `rested ${clock(state.rested).slice(0, -2)}`, state.buzz > 0 && `buzzed ${clock(state.buzz).slice(0, -2)}`, state.steady > 0 && `steady ${clock(state.steady).slice(0, -2)}`, state.high > 0 && `high ${clock(state.high).slice(0, -2)}`, state.fed > 0 && `fed ${clock(state.fed).slice(0, -2)}`, state.parcels.length && `${state.parcels.length} parcel${state.parcels.length > 1 ? 's' : ''}`,
     state.trouble && `⚠ ${troubleName(state.trouble)}`, `caps ${state.caps}`, `kits ${state.kits}`, at >= 0 && world.WORKSHOPS[at].name].filter(Boolean).join(' · ');
   minimap.draw(bike, marks, [sprint && { pts: sprint.s.pts.slice(sprint.k), color: '#38bdf8' }, activities.route(), errand()].filter(Boolean), bike.wind);   // the race being ridden, lit up

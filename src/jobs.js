@@ -8,6 +8,7 @@ import { locals, met, stamped, leadOf, progress, LEAD_PAY, STAMP_PAY } from './l
 import { DARES, PAY as DARE_PAY } from './dares.js';
 import { MAP_ID } from './maps.js';
 import { STEP_PAY, LAST_PAY } from './tours.js';
+import * as US from './units.js';
 
 // The book's tabs, and which groups of missions go under each, in the order they are listed.
 export const TABS = [
@@ -23,15 +24,15 @@ const call = (f, ...a) => typeof f === 'function' ? f(...a) : f;
 const id2 = id => id.slice(id.indexOf(':') + 1);
 // How far a challenge has got: [got, need, unit]. Those with no line here are done or not.
 const HOW = {
-  manual: (s, r) => [r.manual, 30, 'm'], wheelie: (s, r) => [r.wheelie, 100, 'm'], skid: (s, r) => [r.skid, 30, 'm'], air: (s, r) => [r.air, 2, 's'], speed: (s, r) => [r.speed, 55, 'km/h'],
-  km: (s, r, ride) => [ride.km, 20, 'km'], climb: (s, r, ride) => [ride.climb, 400, 'm'], golds: s => [s.golds.length, 3], summits: s => [s.summits.length, world.SUMMITS.length],
+  manual: (s, r) => [r.manual * US.FT, 100, 'ft'], wheelie: (s, r) => [r.wheelie * US.FT, 300, 'ft'], skid: (s, r) => [r.skid * US.FT, 100, 'ft'], air: (s, r) => [r.air, 2, 's'], speed: (s, r) => [r.speed * 1000 / US.MI, 35, 'mph'],
+  km: (s, r, ride) => [ride.km * 1000 / US.MI, 12, 'miles'], climb: (s, r, ride) => [ride.climb * US.FT, 1300, 'ft'], golds: s => [s.golds.length, 3], summits: s => [s.summits.length, world.SUMMITS.length],
   stashes: s => [s.found.length, Math.min(25, world.STASHES.length)], plates: s => [s.plates.length, Math.min(5, world.PLATES.length)], parcels: s => [s.jobsDone.length, 10],
   helped: s => [s.helped || 0, 3], book: s => [s.book.length, 5], garage: s => [s.garage?.length ?? 0, 3], sold: s => [Object.keys(s.sold ?? {}).length, 3],
 };
 // How each is done, for its page.
 const TELL = {
   manual: 'Coasting, lean back and hold the front wheel up. No pedalling.', wheelie: 'Lean back and pedal, and keep the front up. The back brake sets it down.', skid: 'All of the back brake, on dirt or gravel, going well.',
-  air: 'Off anything big, wheels off the ground for two seconds.', speed: 'A long hill and no brakes.', km: 'From when you start playing until you stop.', climb: 'Every metre up counts, from when you start playing until you stop.',
+  air: 'Off anything big, wheels off the ground for two seconds.', speed: 'A long hill and no brakes.', km: 'From when you start playing until you stop.', climb: 'Every foot up counts, from when you start playing until you stop.',
   golds: 'A sprint starts at its green gate. Get to the red one before par.', summits: 'There is a cairn on each.', stashes: 'Old riders hid parts in the woods and forgot where.', plates: 'Old number plates, nailed to trees beside the trails.',
   parcels: "They are on the notice board, on any workshop's Shop tab.", helped: 'Stop by a rider with a bike upside down. Carry a tool roll.', book: 'The kinds are in the Book tab, on the parts screen.', garage: 'Keep them at home, whole.',
   sold: 'The people under People want one built. Keep it in your garage and ride it over.', iced: 'Four pieces, each hidden on some island. They glitter.', cat: "Start one from the co-op's Shop tab.",

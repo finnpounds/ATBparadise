@@ -7,6 +7,7 @@ import { CLUB, SKEET, EYE, GONG_UP, LONG_SHOTS, ENDS, POP_TIME, ROUNDS, CLASSES,
 import { CULL } from './farland.js';
 import { SLINGS, RIFLES, SHOTGUNS, locker, longGuns, inUse, trigger, drift, shotSound, isGun, isArrow, reloads } from './gear.js';
 import { launch, step, sightIn, holdover, passBy, CLAY, patternAt } from './throws.js';
+import * as US from './units.js';
 
 const canvasTexture = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
 
@@ -87,7 +88,7 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
     const plate = new THREE.Mesh(new THREE.CylinderGeometry(g.r, g.r, 0.02, 20), bright(0xff8a1f)); plate.rotation.x = Math.PI / 2; plate.position.y = -g.r - 0.2;
     const spot = new THREE.Mesh(new THREE.CylinderGeometry(g.r * 0.35, g.r * 0.35, 0.022, 14), bright(0xffffff)); spot.position.copy(plate.position); spot.rotation.x = Math.PI / 2;
     frame.add(plate, spot); to.add(frame);
-    const big = Math.max(0.5, g.dist * 0.0045), b = board(big, big * 0.5, g.x - c * (w + big * 0.7), gy + big * 0.35 + 0.1, g.z + s * (w + big * 0.7), a + Math.PI, (q, W, H) => { q.fillStyle = '#f5f0e6'; q.fillRect(0, 0, W, H); words(q, `${g.dist}`, W / 2, H / 2, H * 0.8, '#1c1c1c', W); }, 160);
+    const big = Math.max(0.5, g.dist * 0.0045), b = board(big, big * 0.5, g.x - c * (w + big * 0.7), gy + big * 0.35 + 0.1, g.z + s * (w + big * 0.7), a + Math.PI, (q, W, H) => { q.fillStyle = '#f5f0e6'; q.fillRect(0, 0, W, H); words(q, `${US.yd(g.dist)}`, W / 2, H / 2, H * 0.8, '#1c1c1c', W); }, 160);
     b.material.fog = false; to.add(b);
     return { ...g, frame, plate, swing: 0, v: 0 };
   }
@@ -97,7 +98,7 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
   box(0.5, 0.12, 0.7, 0x3c4246, 0, 0.08, 0, 0, trap); box(0.16, 0.3, 0.3, 0xf97316, 0, 0.28, -0.1, 0, trap); box(0.07, 0.03, 0.6, 0xb9bcc0, 0.1, 0.44, 0.1, 0.5, trap);
   if (CLUB.long) {
     const L = CLUB.long, s = Math.sin(L.facing), c = Math.cos(L.facing), [x, z] = L.mat, y = ground(x, z);
-    mat(L, 'LONG RANGE', `STEEL AT ${L.gongs.map(g => g.dist).join(' ')} M`);
+    mat(L, 'LONG RANGE', `STEEL AT ${L.gongs.map(g => US.yd(g.dist)).join(' ')} YD`);
     box(1.5, 0.07, 0.55, 0x8a6a45, x + s * 0.8, y + 0.98, z + c * 0.8, L.facing);          // the bench, with a sandbag
     for (const u of [-0.65, 0.65]) box(0.08, 0.95, 0.5, 0x6b4f33, x + s * 0.8 - c * u, y + 0.48, z + c * 0.8 + s * u, L.facing);
     box(0.35, 0.13, 0.2, 0xb8a47c, x + s * 0.9, y + 1.08, z + c * 0.9, L.facing);
@@ -108,7 +109,7 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
   }
   if (CLUB.near) {
     const N = CLUB.near, s = Math.sin(N.facing), c = Math.cos(N.facing);
-    mat(N, 'ARCHERY & POP-UPS', 'BUTTS AT 18, 30 AND 45 M');
+    mat(N, 'ARCHERY & POP-UPS', 'BUTTS AT 20, 33 AND 49 YARDS');
     for (const b of N.butts) {                   // a straw boss on an easel with a paper face
       const r = BUTT[b.dist], y = ground(b.x, b.z);
       box(r * 2 + 0.3, r * 2 + 0.3, 0.3, 0xc9a85c, b.x + s * 0.18, b.y, b.z + c * 0.18, N.facing);
@@ -186,7 +187,6 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
   document.body.append(shout);
   let G = null;                                  // the game going on
   const say = (text, color = '#fff', t = 2) => { shout.textContent = text; shout.style.color = color; shout.style.display = 'block'; G.sayT = t; };
-  const cm = v => Math.abs(v) >= 1 ? `${Math.abs(v).toFixed(1)} m` : `${Math.round(Math.abs(v) * 100)} cm`;
   const best = () => (state.club ??= { long: {}, archery: 0, pops: 0, skeet: {}, plates: {} });
   const rifles = () => longGuns(state, RIFLES, !G.field), guns = () => longGuns(state, SHOTGUNS, !G.field);   // the club lends one of each; anywhere else, your own
   const bows = () => { const own = slingsOwned().filter(k => SLINGS[k].type === 'bow'); return own.length ? own : ['sage']; };   // the club lends its Sage to anyone without a bow
@@ -224,7 +224,7 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
       if (dy < at || dy > r) continue;
       at = dy + 12;
       g.strokeStyle = color; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 9, y + dy); g.lineTo(x + 9, y + dy); g.stroke();
-      g.strokeStyle = color === '#fff' ? '#000' : 'rgba(255,255,255,.75)'; g.lineWidth = 3; g.strokeText(`${dist}`, x + 14, y + dy); g.fillStyle = color; g.fillText(`${dist}`, x + 14, y + dy);
+      g.strokeStyle = color === '#fff' ? '#000' : 'rgba(255,255,255,.75)'; g.lineWidth = 3; g.strokeText(`${US.yd(dist)}`, x + 14, y + dy); g.fillStyle = color; g.fillText(`${US.yd(dist)}`, x + 14, y + dy);
     }
   }
 
@@ -238,7 +238,7 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
     if (kind === 'long') {
       const seen = gongs.filter(g => g.dist < CULL.reach * 0.94);
       Object.assign(G, { left: LONG_SHOTS, hit: {}, seen }, face(...pos, gongs[0].x, gongs[0].y, gongs[0].z));
-      if (seen.length < gongs.length) toast(`It is too thick to see past ${seen.at(-1)?.dist ?? 0} m just now${state.settings.view === 'far' ? '' : ' (Settings › View distance helps)'}.`, 4);
+      if (seen.length < gongs.length) toast(`It is too thick to see past ${US.yd(seen.at(-1)?.dist ?? 0)} yards just now${state.settings.view === 'far' ? '' : ' (Settings › View distance helps)'}.`, 4);
       useRifle();
     } else if (kind === 'archery') { Object.assign(G, { left: ENDS, arrows: [] }, face(...pos, butts[0].x, butts[0].y, butts[0].z)); useBow(inUse(bows(), slingId())); arrows.forEach(a => { a.visible = false; }); }
     else if (kind === 'pops') {
@@ -264,7 +264,7 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
       Object.assign(G, { left: Infinity, hit: {}, seen: [...own, ...cans], knock, rung: 0 });
       const o = G.seen[0];
       if (o) Object.assign(G, face(x, z, o.x, o.y, o.z)); else G.pitch = 0;
-      toast(own.length ? `Steel set up at ${own.map(g => g.dist).join(', ')} m.` : 'No clear line for steel plates here: try somewhere more open.', 4);
+      toast(own.length ? `Steel set up at ${own.map(g => US.yd(g.dist)).join(', ')} yards.` : 'No clear line for steel plates here: try somewhere more open.', 4);
       useRifle();
     } else {
       trap.visible = true; trap.position.set(at.x, at.y, at.z); trap.rotation.y = at.facing;
@@ -432,23 +432,23 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
     if (G.kind === 'pops') { G.streak = 0; return; }
     if (G.field && !G.seen.length) return;
     if (!s.near || s.near[0] > 6) { say(s.drawn < 0.95 ? 'Short: draw it all the way back' : 'Way off', '#fca5a5'); return; }
-    const [, o, up, side] = s.near, parts = [Math.abs(up) > 0.04 && `${cm(up)} ${up > 0 ? 'high' : 'low'}`, Math.abs(side) > 0.04 && `${cm(side)} ${side > 0 ? 'right' : 'left'}`].filter(Boolean);
-    say(`Missed the ${o.dist} m ${o.can ? 'can' : G.kind === 'archery' ? 'butt' : 'plate'}: ${parts.join(', ') || 'just off the edge'}`, '#fca5a5', 3.5);
+    const [, o, up, side] = s.near, parts = [Math.abs(up) > 0.04 && `${US.gap(up)} ${up > 0 ? 'high' : 'low'}`, Math.abs(side) > 0.04 && `${US.gap(side)} ${side > 0 ? 'right' : 'left'}`].filter(Boolean);
+    say(`Missed the ${US.yd(o.dist)} yd ${o.can ? 'can' : G.kind === 'archery' ? 'butt' : 'plate'}: ${parts.join(', ') || 'just off the edge'}`, '#fca5a5', 3.5);
   }
-  const windWords = () => { const w = G.wind, a = G.facing, v = Math.hypot(...w), side = -w[0] * Math.cos(a) + w[1] * Math.sin(a); return v < 0.4 ? 'no wind' : `wind ${v.toFixed(1)} m/s${Math.abs(side) > 0.3 ? `, pushing ${side > 0 ? 'right' : 'left'} ${Math.abs(side).toFixed(1)}` : ''}`; };
+  const windWords = () => { const w = G.wind, a = G.facing, v = Math.hypot(...w), side = -w[0] * Math.cos(a) + w[1] * Math.sin(a); return v < 0.4 ? 'no wind' : `wind ${US.mph(v)} mph${Math.abs(side) > 0.3 ? `, pushing ${side > 0 ? 'right' : 'left'} ${US.mph(Math.abs(side))}` : ''}`; };
   const change = (n, thing) => n > 1 ? ` · ${touching() ? 'Change' : '△ or 2'}: ${thing}` : '';
 
   // The long range: ten rounds, a plate worth its distance, half when hit again. The ring comes back at the speed of sound.
   function ring(o, s) {
-    if (o.can) { G.seen.splice(G.seen.indexOf(o), 1); G.knock(o.can, s); did('shooting'); say(`The can at ${o.dist} m!`, '#4ade80', 2); return; }
+    if (o.can) { G.seen.splice(G.seen.indexOf(o), 1); G.knock(o.can, s); did('shooting'); say(`The can at ${US.yd(o.dist)} yards!`, '#4ade80', 2); return; }
     G.rung++;
     const again = G.hit[o.dist], pts = plateScore(o.dist, again);
     G.hit[o.dist] = (again ?? 0) + 1; G.score += pts; o.v = 2.2 * Math.min(1.5, Math.hypot(s.vx, s.vz) / 300) * (0.32 / o.r);
     sound.gong(o.dist / 343); did('shooting');
     const far = best(); if (o.dist > (far.farthest ?? 0)) { far.farthest = o.dist; }
-    say(`Hit at ${o.dist} m!${G.field ? '' : ` +${pts}`}`, '#4ade80', 2.5);
+    say(`Hit at ${US.yd(o.dist)} yards!${G.field ? '' : ` +${pts}`}`, '#4ade80', 2.5);
   }
-  const steelWords = () => `${G.gun.name}, ${G.gun.round}, on at ${G.gun.zero} m${G.cockT > 0 && G.gun.action !== 'semi' ? ` · ${{ lever: 'working the lever', single: 'loading' }[G.gun.action] ?? 'working the bolt'}` : ''} · ${windWords()}\n${own.length ? `Steel: ${own.map(g => `${g.dist}${G.hit[g.dist] ? ' ●' : ' ○'}`).join('  ')} · ${G.rung} rung` : 'No steel out here'}${change(rifles().length, 'the other rifle')}`;
+  const steelWords = () => `${G.gun.name}, ${G.gun.round}, on at ${US.yd(G.gun.zero)} yd${G.cockT > 0 && G.gun.action !== 'semi' ? ` · ${{ lever: 'working the lever', single: 'loading' }[G.gun.action] ?? 'working the bolt'}` : ''} · ${windWords()}\n${own.length ? `Steel: ${own.map(g => `${US.yd(g.dist)}${G.hit[g.dist] ? ' ●' : ' ○'}`).join('  ')} · ${G.rung} rung` : 'No steel out here'}${change(rifles().length, 'the other rifle')}`;
   function longWords(dt, live) {
     if (!G.over && !live && G.left <= 0) { G.over = true; G.wait = 0; }
     if (G.over && (G.wait += dt) > 1.6) {
@@ -458,14 +458,14 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
       finish(`Long range with the ${name}: ${G.score} points, ${hits} of ${LONG_SHOTS} on steel.${all ? ' Every plate rung!' : ''}${was == null ? '' : G.score > was ? ' A new best.' : ` Your best is ${was}.`}`, G.score > (was ?? 0), was == null && hits > 0, clean ? 8 : 0);
       return '';
     }
-    return `Long range · ${G.score} points · rounds left ${G.left} · ${windWords()}\n${G.gun.name}, ${G.gun.round}, on at ${G.gun.zero} m${G.cockT > 0 && G.gun.action !== 'semi' ? ` · ${{ lever: 'working the lever', single: 'loading' }[G.gun.action] ?? 'working the bolt'}` : ''} · ${G.seen.map(g => `${g.dist}${G.hit[g.dist] ? ' ●' : ' ○'}`).join('  ')}${change(rifles().length, 'the other rifle')}`;
+    return `Long range · ${G.score} points · rounds left ${G.left} · ${windWords()}\n${G.gun.name}, ${G.gun.round}, on at ${US.yd(G.gun.zero)} yd${G.cockT > 0 && G.gun.action !== 'semi' ? ` · ${{ lever: 'working the lever', single: 'loading' }[G.gun.action] ?? 'working the bolt'}` : ''} · ${G.seen.map(g => `${US.yd(g.dist)}${G.hit[g.dist] ? ' ●' : ' ○'}`).join('  ')}${change(rifles().length, 'the other rifle')}`;
   }
   // Archery: nine arrows at whichever butt you like, ten in the gold; a farther butt's face is bigger, and an arrow there scores more.
   function stuck(o, s, off) {
     const ring10 = ringScore(off, o.r), pts = ring10 + (ring10 ? { 18: 0, 30: 2, 45: 4 }[o.dist] : 0);
     G.score += pts; sound.thunk();
     if (ring10) did('shooting');
-    say(ring10 === 10 ? `Gold at ${o.dist} m! +${pts}` : ring10 ? `${ring10} at ${o.dist} m · +${pts}` : 'In the straw, off the face', ring10 >= 9 ? '#facc15' : ring10 ? '#4ade80' : '#fca5a5', 2.5);
+    say(ring10 === 10 ? `Gold at ${US.yd(o.dist)} yards! +${pts}` : ring10 ? `${ring10} at ${US.yd(o.dist)} yards · +${pts}` : 'In the straw, off the face', ring10 >= 9 ? '#facc15' : ring10 ? '#4ade80' : '#fca5a5', 2.5);
   }
   function archeryWords(dt, live) {
     if (!G.over && !live && G.left <= 0) { G.over = true; G.wait = 0; }
@@ -475,7 +475,7 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
       finish(`Archery: ${G.score} points with ${ENDS} arrows.${!was ? '' : G.score > was ? ' A new best.' : ` Your best is ${was}.`}`, G.score > was, !was && G.score > 0, G.score >= 90 && was < 90 ? 6 : 0);
       return '';
     }
-    return `Archery · ${G.score} points · arrows left ${G.left} · ${windWords()}\n${G.gun.name}${bows()[0] === 'sage' && !slingsOwned().includes('sage') ? ' (the club\'s)' : ''} · 10 in the gold, 2 more at 30 m, 4 more at 45${change(bows().length, 'the other bow')}`;
+    return `Archery · ${G.score} points · arrows left ${G.left} · ${windWords()}\n${G.gun.name}${bows()[0] === 'sage' && !slingsOwned().includes('sage') ? ' (the club\'s)' : ''} · 10 in the gold, 2 more at ${US.yd(30)} yards, 4 more at ${US.yd(45)}${change(bows().length, 'the other bow')}`;
   }
   // Pop-ups: plates spring up out of the grass for a moment, quicker as the clock runs down. Orange 10, the white bottle 25, blue is a friend.
   function popped(p) {
@@ -558,7 +558,7 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
   function behind(s) {
     if (!s.near) { say('Nowhere near', '#fca5a5', 1.5); return; }
     const { lead, up } = s.near;
-    say(Math.abs(lead) >= Math.abs(up) ? `${cm(lead)} ${lead < 0 ? 'behind it: swing through and lead it more' : 'in front'}` : `${cm(up)} ${up > 0 ? 'over' : 'under'} it`, '#fca5a5', 2);
+    say(Math.abs(lead) >= Math.abs(up) ? `${US.gap(lead)} ${lead < 0 ? 'behind it: swing through and lead it more' : 'in front'}` : `${US.gap(up)} ${up > 0 ? 'over' : 'under'} it`, '#fca5a5', 2);
   }
 
   const near2 = (p, P, r) => Math.hypot(p[0] - P.x, p[1] - P.z) < r;
@@ -578,7 +578,7 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
     help(pad, touch) {
       const fire = pad ? '✕ or R2' : touch ? 'Fire' : 'Space or a mouse button', aimed = pad ? 'Left stick aims' : touch ? 'The stick or a finger on the view aims' : 'The mouse or A D W S aim', out = pad ? '◯' : touch ? 'Menu' : 'Esc';
       const how = { long: `${fire} shoots · hold still and it steadies · the marks are the farther plates · ${pad ? '□' : touch ? 'Zoom' : 'R'} zooms`,
-        archery: `hold ${fire} to draw, let go to loose · green dot at 18 m, the marks at 30 and 45`, pops: `shoot what pops up, not the blue · dot at 15 m`,
+        archery: `hold ${fire} to draw, let go to loose · green dot at ${US.yd(18)} yards, the marks at ${US.yd(30)} and ${US.yd(45)}`, pops: `shoot what pops up, not the blue · dot at ${US.yd(15)} yards`,
         skeet: `${fire} calls the clay, again shoots · swing through it and shoot in front` }[{ steel: 'long', clays: 'skeet' }[G?.kind] ?? G?.kind];
       return `${aimed} · ${how} · ${out} ${G?.field ? 'puts it down' : 'gives up'}`;
     },

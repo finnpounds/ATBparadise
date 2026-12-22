@@ -67,7 +67,7 @@ export const LINES = {
   Maud: {
     hours: {
       morning: ['Smell that? That’s Tuesday. Thursday smells better.'],
-      afternoon: ['Forty litres on the front, forty on the back. Brakes are a rumour.'],
+      afternoon: ['Ten gallons on the front, ten on the back. Brakes are a rumour.'],
       evening: ['I taste it at six. Then I taste it at seven, to see what I meant.'] },
     rain: 'The steam wants out and the rain wants in. They can sort it out between them.',
     before: { spring: 'The yard’s shut. No water, no beer. No beer, no yard. It’s a short chain.' },
@@ -154,14 +154,14 @@ export const LINES = {
     before: { works: 'I’ve got four tubes left and three are spoken for. The fourth’s a secret.' },
     after: [
       ['works', 'Real tube. From up the road. It’s still a bit warm. I slept with one next to the bed. For the temperature.'],
-      ['sides', 'Kip’s berm has a radius of nine metres and a bit. I love the bit.'],
+      ['sides', 'Kip’s berm has a radius of thirty feet and a bit. I love the bit.'],
       ['metro', 'The metro seats are at ninety-four degrees. Who DID that? I’d like to meet them.']],
     subject: [
       'Quick or calm. You can’t have both. You can have a bit of each, and that’s the whole job.',
       'I’m not riding. I’m measuring with my hands.',
       'Nobody’s ever noticed the inside of my lugs. I do little stars in there. Now you know.'],
     likes: [['Ferris', 'Ferris can hear a bad weld across the yard. And you’ll be told, too.'], ['Oona', 'Oona doesn’t say if a bike’s good. Oona says when it is. To the tenth.']],
-    bike: [[['bars', 'stem', 'saddle'], 'You’ve moved. Two centimetres, up here. It suits you. You look like you’re about to say something.'], [null, 'Who fitted that? You? It’s fine. It’s fine! The bolt’s a choice.']],
+    bike: [[['bars', 'stem', 'saddle'], 'You’ve moved. An inch, up here. It suits you. You look like you’re about to say something.'], [null, 'Who fitted that? You? It’s fine. It’s fine! The bolt’s a choice.']],
   },
   // They talk as two, wherever you find them; Frank has his own say when you ask him.
   Edie: {

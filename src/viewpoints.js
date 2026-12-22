@@ -2,6 +2,7 @@
 // to look, the trees in that way of it thinned, and a bench facing it. Called once everything on the map is laid (main.js and
 // check.mjs, after the last golf course), with no dice, so nothing placed moves. No rendering.
 import * as world from './world.js';
+import * as US from './units.js';
 
 const { SUMMITS, HALF, height, blocked, surfaceAt, woodsAt } = world;
 const RAYS = 24, FAN = 0.45, SEAT = 1.3;               // bearings tried; half the width of the opened view (radians); a sat rider's eyes
@@ -47,7 +48,7 @@ export function openViews(keep = []) {
       if (holy.has(`${t[0]},${t[1]}`) || (d > 30 && speckle(t[0], t[1]) < 0.11)) continue;
       gone.add(`${t[0]},${t[1]}`); cut++;
     }
-    VIEWS.push({ x, z, a, k: 'bench', n: `The ${s.asl} m view`, cut, score: spot.score });
+    VIEWS.push({ x, z, a, k: 'bench', n: `The ${US.feet(s.asl)} view`, cut, score: spot.score });
   }
   if (gone.size) world.clearTrees((x, z) => gone.has(`${x},${z}`));
   // No bush or fern in the bench, nor in the first few metres in front of it.

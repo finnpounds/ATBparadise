@@ -16,6 +16,7 @@ import { CAMERAS, camerasOf, glassOf } from './gear.js';
 import { WALL as GARAGE_WALL } from './garage.js';
 import { SPECIES } from './birds.js';
 import { fovFor, framed, lineClear, caption, newEntries, createReplay, GUIDE, GOOD_FILL } from './lens.js';
+import * as US from './units.js';
 
 const WALL = 8;                       // camera pictures framed on the garage's front wall
 const EYE = 1.62, WALK = 1.8;         // m: eye height on foot; m/s walking
@@ -377,7 +378,7 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
     if (b && b.id === m.target) m.hold += dt; else { m.target = b?.id; m.hold = 0; }
     if (b && m.hold >= g.hold) {
       if (!m.named?.has(b.id)) { (m.named ??= new Set()).add(b.id); spotted(b.id); }
-      seenEl.innerHTML = `<b>${b.name}</b> · ${Math.round(b.dist)} m${list[b.id]?.seen ? ' · ✓ on your life list' : ''}<br><span style="color:#e5e7eb;font-weight:500">${SPECIES[b.id].marks}</span>`;
+      seenEl.innerHTML = `<b>${b.name}</b> · ${US.feet(b.dist)}${list[b.id]?.seen ? ' · ✓ on your life list' : ''}<br><span style="color:#e5e7eb;font-weight:500">${SPECIES[b.id].marks}</span>`;
     } else seenEl.textContent = b ? `A bird${'.'.repeat(1 + Math.min(3, Math.floor(m.hold / g.hold * 4)))} hold it steady` : '';
     titleEl.textContent = `${g.name}${document.pointerLockElement || I.pad ? '' : ' · click the view to look with the mouse'}`;
     const keys = I.pad ? ['◯', 'left stick', 'right stick', '△'] : ['Esc', 'W A S D', 'mouse or arrows', 'C'];

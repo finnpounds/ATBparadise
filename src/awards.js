@@ -18,11 +18,12 @@
 // `logDone`. A new activity: an entry in ACTS, then either a did('id') where it happens or a reader in SIGNALS.
 import { MAP_ID } from './maps.js';
 import { LEGEND_TROPHIES } from './legends.js';
+import * as US from './units.js';
 
 export const DAY_CAP = 2 * 3600;          // seconds of play: a day with no sleep in it closes after two hours
-export const CLIFFORD = { mins: 20, km: 3, pay: 8 };   // the Matt Clifford Award: a whole day clean, and a real day of it
+export const CLIFFORD = { mins: 20, far: 2 * US.MI, pay: 8 };   // the Matt Clifford Award: a whole day clean, and a real day of it
 
-// Things to do in a day. need: how many in a day count (in the activity's units); trophy: [bronze, silver, gold] in all time,
+// Things to do in a day. need: how many in a day count (in the activity's units, metres for boat: per turns one into what is shown, say words them); trophy: [bronze, silver, gold] in all time,
 // with each tier's name. unit names the count on the Book tab.
 export const ACTS = [
   { id: 'sprint', icon: '⏱️', name: 'Ride a sprint', how: 'Through a green gate and on to the red one', unit: 'sprints', trophy: [[1, 'Off the line'], [25, 'Gate crasher'], [100, 'Segment hunter']] },
@@ -41,7 +42,7 @@ export const ACTS = [
   { id: 'find', icon: '🎁', name: 'Find a stash or a fresh drop', how: 'Parts lying out by the trails', unit: 'finds', trophy: [[1, 'Finders keepers'], [50, 'Picker'], [200, 'Dumpster diver']] },
   { id: 'errand', icon: '📦', name: 'Run an errand', how: 'Deliver a parcel, help a rider broken down, or do a favour', unit: 'errands', trophy: [[1, 'Good egg'], [25, 'Trail angel'], [100, 'Pillar of the community']] },
   { id: 'cat', icon: '🐈', name: 'Say hello to a cat', how: 'Stop by any building: its cat comes over', unit: 'cats', trophy: [[1, 'Psst psst'], [25, 'Cat person'], [100, 'Cat whisperer']] },
-  { id: 'boat', icon: '🛶', name: 'Paddle or sail 200 m', need: 200, how: 'A canoe at a launch, the Oru, or a sailboat', unit: 'm afloat', trophy: [[1000, 'Put-in'], [10000, 'Paddle on'], [50000, 'Old man and the sea']] },
+  { id: 'boat', icon: '🛶', name: 'Paddle or sail 650 ft', need: 198, per: US.FT, say: m => `${US.far(m).replace('.0 ', ' ')} afloat`, how: 'A canoe at a launch, the Oru, or a sailboat', unit: 'm afloat', trophy: [[US.MI / 2, 'Put-in'], [6 * US.MI, 'Paddle on'], [30 * US.MI, 'Old man and the sea']] },
   { id: 'lift', icon: '🚡', name: 'Ride a lift up', how: 'A chair, a gondola, a T-bar or a bike lift', unit: 'lifts', can: 'lifts', trophy: [[1, 'Lift line'], [25, 'Laps'], [100, 'Season pass']] },
   { id: 'glide', icon: '🪂', name: 'Fly a hang glider', how: 'Enter at a launch', unit: 'flights', can: 'gliders', trophy: [[1, 'Leap of faith'], [10, 'Ridge lift'], [50, 'Cloud base']] },
   { id: 'trailwork', icon: '🪓', name: 'Finish a trail job', how: 'Saw out deadfall, armour mud, dig a jump, a berm or rollers', unit: 'jobs', can: 'jobs', trophy: [[1, 'Volunteer'], [10, 'Trail crew'], [30, 'Builder']] },
@@ -59,8 +60,8 @@ export const STEPS = [
 ];
 // Other things a day can be (once a day each).
 export const DAILY = [
-  { id: 'clifford', name: 'The Matt Clifford Award', how: `A whole day with no beer, cigarette, spliff or joint (at least ${CLIFFORD.mins} min of it and ${CLIFFORD.km} km ridden)`, pay: CLIFFORD.pay },
-  { id: 'far', name: 'Big day out', how: 'Ride 15 km in a day', pay: 5, test: (d, s) => (s.odo ?? 0) - d.odo >= 15000 },
+  { id: 'clifford', name: 'The Matt Clifford Award', how: `A whole day with no beer, cigarette, spliff or joint (at least ${CLIFFORD.mins} min of it and ${US.miles(CLIFFORD.far, 0)} miles ridden)`, pay: CLIFFORD.pay },
+  { id: 'far', name: 'Big day out', how: 'Ride 10 miles in a day', pay: 5, test: (d, s) => (s.odo ?? 0) - d.odo >= 10 * US.MI },
   { id: 'social', name: 'Social butterfly', how: 'Hang out with three different riders in a day', pay: 4, test: d => d.mates.length >= 3 },
   { id: 'litter', name: 'Leave no trace', how: 'Pick up five bits of litter in a day', pay: 3, test: d => (d.litter ?? 0) >= 5 },
   { id: 'cats', name: 'Crazy cat lady', how: 'Say hello to three cats in a day', pay: 3, test: d => (d.did.cat ?? 0) >= 3 },
@@ -72,7 +73,7 @@ export const DAY_TROPHIES = [
   ...[[1, 'Sober curious'], [7, 'Clean week'], [30, 'Straight edge']].map(([n, name], k) => ({ id: `clifford:${k}`, name, how: `${n === 1 ? 'A' : n} Matt Clifford day${n > 1 ? 's' : ''}`, medal: MEDAL[k], pay: TROPHY_PAY[k], test: t => (t.clifford ?? 0) >= n })),
 ];
 export const trophyList = () => [
-  ...ACTS.flatMap(a => a.trophy.map(([n, name], k) => ({ id: `${a.id}:${k}`, act: a.id, name, how: `${a.name.replace(/^./, c => c.toLowerCase()).replace(/ (five tricks|200 m)$/, '')}: ${n.toLocaleString('en')} ${a.unit}`, medal: MEDAL[k], pay: TROPHY_PAY[k], need: n, test: t => (t.n[a.id] ?? 0) >= n }))),
+  ...ACTS.flatMap(a => a.trophy.map(([n, name], k) => ({ id: `${a.id}:${k}`, act: a.id, name, how: `${a.name.replace(/^./, c => c.toLowerCase()).replace(/ (five tricks|650 ft)$/, '')}: ${a.say?.(n) ?? `${n.toLocaleString('en')} ${a.unit}`}`, medal: MEDAL[k], pay: TROPHY_PAY[k], need: n, test: t => (t.n[a.id] ?? 0) >= n }))),
   ...DAY_TROPHIES,
   ...LEGEND_TROPHIES,
 ];
@@ -190,7 +191,7 @@ export function tick(state, dt, can = {}) {
   if (sleeping || d.t >= DAY_CAP) {
     const why = sleeping ? 'sleep' : 'long';
     sleeping = false;
-    const clean = !d.vice && d.t >= CLIFFORD.mins * 60 && (state.odo ?? 0) - d.odo >= CLIFFORD.km * 1000;
+    const clean = !d.vice && d.t >= CLIFFORD.mins * 60 && (state.odo ?? 0) - d.odo >= CLIFFORD.far;
     if (clean) { d.got.push('clifford'); T.clifford = (T.clifford ?? 0) + 1; state.caps += CLIFFORD.pay; }
     const step = [...STEPS].reverse().find(st => d.got.includes(st.id));
     T.past = [{ k: d.k, n, all, step: step?.id ?? null, clifford: clean, km: Math.round(((state.odo ?? 0) - d.odo) / 100) / 10, mins: Math.round(d.t / 60) }, ...(T.past ?? [])].slice(0, 7);
@@ -216,9 +217,9 @@ export function summary(state, can = {}) {
   const acts = ACTS.filter(can$).map(a => ({ ...a, got: Math.min(d.did[a.id] ?? 0, needOf(a)), done: (d.did[a.id] ?? 0) >= needOf(a) }));
   const n = acts.filter(a => a.done).length, all = acts.length;
   const next = STEPS.find(st => !d.got?.includes(st.id));
-  const km = ((state.odo ?? 0) - d.odo) / 1000;
-  const clifford = d.vice ? 'gone' : d.t >= CLIFFORD.mins * 60 && km >= CLIFFORD.km ? 'earned at bedtime' : 'on';
-  return { day: d.k, n, all, acts, next, nextNeed: next ? Math.min(next.need, all) : null, mins: d.t / 60, km, clifford, got: d.got ?? [], left: Math.max(0, DAY_CAP - d.t) };
+  const rode = (state.odo ?? 0) - d.odo;
+  const clifford = d.vice ? 'gone' : d.t >= CLIFFORD.mins * 60 && rode >= CLIFFORD.far ? 'earned at bedtime' : 'on';
+  return { day: d.k, n, all, acts, next, nextNeed: next ? Math.min(next.need, all) : null, mins: d.t / 60, rode, clifford, got: d.got ?? [], left: Math.max(0, DAY_CAP - d.t) };
 }
 
 // For check.mjs: forget the readings, as a page load does.

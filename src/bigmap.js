@@ -11,6 +11,7 @@ import * as world from './world.js';
 import { drawShape, SHAPES } from './minimap.js';
 import { careWord } from './plows.js';
 import { legend } from './pad.js';
+import * as US from './units.js';
 
 // The kinds of mark, most important first (drawn on top, named first). Goals (the waypoint, the story, races) can't be hidden.
 export const KINDS = [
@@ -56,7 +57,7 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
   const canvas = el.querySelector('canvas'), caption = el.querySelector('p'), help = el.querySelector('.legend'), ctx = canvas.getContext('2d');
   let open = false, size = 0, hover = '', barWas = '';
   // A trail's name as its sign has it: its grade mark first, its length after (world.trailInfo).
-  const signed = name => { const t = name && world.trailInfo(name); return t ? `${t.mark} ${name}, ${t.length < 950 ? `${Math.round(t.length / 10) * 10} m` : `${(t.length / 1000).toFixed(1)} km`}${t.jumps ? `, ${t.jumps} jumps` : ''}${careWord(t) && `, ${careWord(t)}`}` : name; };
+  const signed = name => { const t = name && world.trailInfo(name); return t ? `${t.mark} ${name}, ${US.far(t.length)}${t.jumps ? `, ${t.jumps} jumps` : ''}${careWord(t) && `, ${careWord(t)}`}` : name; };
   // What is in view: its middle in world metres, and the zoom (1 is the whole world, up to 8 times closer).
   const view = { x: 0, z: 0, zoom: 1 }, MOST = 8;
   let seen = view;                                    // the bike, as last drawn: + and - zoom about it
@@ -174,7 +175,7 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
       sideEl.style.maxHeight = `${css + 6}px`;
       // The missions: grouped, each with how far off it is; the one tracked lit. Rewritten when any of that changes.
       const list = missions(), on = quests.tracked(), far = m => m.at ? Math.hypot(m.at.x - bike.x, m.at.z - bike.z) : null;
-      const sayFar = d => d == null ? '' : d < 1000 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1)} km`;
+      const sayFar = d => d == null ? '' : US.far(d);
       const questsNow = list.map(m => `${m.id}${m.title}${m.note}${sayFar(far(m))}`).join() + on + sel;
       if (questsNow !== questsWere) {
         questsWere = questsNow;

@@ -8,6 +8,7 @@ import { COURSES, RANGE, KENDAMA, TABLES, MINIGOLF, WILD_RANGES, LOST } from './
 import { MAPS, MAP_ID } from './maps.js';
 import { slept } from './awards.js';
 import { nightHours } from './climate.js';
+import * as US from './units.js';
 
 const { HALF, SPAWN, SNUG, many, PATHS, BUILDINGS, SUMMITS, WORKSHOPS, height, surfaceAt, blocked, woodsAt } = world;
 
@@ -19,7 +20,7 @@ export const SHELTERS = {
   tent: { name: 'Big Agnes Copper Spur UL1', room: 2, price: 30, rest: 1, wet: 1, note: 'A one-person tent. Dry whatever the night does' },
   // Finn, 2026-12-20: "There should be hammocks and hammock camping as well. You should be able to pitch a hammock between two trees
   // of your choice from the walking position." Hung between two trunks HANG apart (see hangable), off the ground; no tarp over it.
-  hammock: { name: 'ENO DoubleNest hammock and Atlas straps', room: 1, price: 20, rest: 0.95, wet: 0.65, hang: true, note: 'Hung between two trees 3 to 5½ m apart: on foot, the bag\'s Hang the hammock, then a strap round each tree you pick. Light; rain gets in' },
+  hammock: { name: 'ENO DoubleNest hammock and Atlas straps', room: 1, price: 20, rest: 0.95, wet: 0.65, hang: true, note: 'Hung between two trees 10 to 18 ft apart: on foot, the bag\'s Hang the hammock, then a strap round each tree you pick. Light; rain gets in' },
 };
 export const BAG = { name: 'Sleeping bag and pad', room: 1, price: 16 };
 // No shelter at all (Finn, 2026-12-21: "anytime it's the night, you should be able to go into your inventory and ... sleep"): lying
@@ -116,12 +117,12 @@ export function campable(x, z) {
 }
 // Where a hammock can hang: between two trunks HANG[0] to HANG[1] apart (centre to centre), out of town, not over water or a trail.
 // a and b are trees as world.TREES has them ([x, z, size, kind]). '' if it can go there, or why not.
-export const HANG = [3, 5.5];
+export const HANG = [3, 5.5], HANG_FT = '10 to 18 ft';
 export function hangable(a, b) {
   if (!a || !b || a === b) return 'Pick a second tree.';
   const d = Math.hypot(a[0] - b[0], a[1] - b[1]), mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
-  if (d < HANG[0]) return `Those trees are ${d.toFixed(1)} m apart: too close for the hammock to hang. Pick one ${HANG[0]} to ${HANG[1]} m from the first.`;
-  if (d > HANG[1]) return `Those trees are ${d.toFixed(1)} m apart: the straps don't reach. Pick one ${HANG[0]} to ${HANG[1]} m from the first.`;
+  if (d < HANG[0]) return `Those trees are ${US.feet(d, 1)} apart: too close for the hammock to hang. Pick one ${HANG_FT} from the first.`;
+  if (d > HANG[1]) return `Those trees are ${US.feet(d, 1)} apart: the straps don't reach. Pick one ${HANG_FT} from the first.`;
   const s = surfaceAt(mx, mz);
   if (s === 'water') return 'Not over the water.';
   if (s === 'road' || s === 'gravel' || s === 'dirt' || s === 'boardwalk') return 'Not across the trail: pick two trees off it.';

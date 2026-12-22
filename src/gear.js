@@ -3,6 +3,7 @@
 // those are what the game flies (throws.js says how each number moves the disc). The stock putter, an
 // Aviar, is the disc the course was tuned with. Slingshots: speed scales the stone's speed, spread is how far a shot can
 // wander off the aim (radians, either way). Real names, as text only. A disc's colour is only how it looks.
+import * as US from './units.js';
 export const DISCS = {
   aviar: { name: 'Innova Aviar', kind: 'putter', flight: '2 / 3 / 0 / 1', color: 0xf2c531 },
   buzzz: { name: 'Discraft Buzzz', kind: 'midrange', flight: '5 / 4 / -1 / 1', color: 0xe0399a },
@@ -88,7 +89,7 @@ export const locker = state => (state.gear.locker ??= { rifles: [], shotguns: []
 export const longGuns = (state, all, club) => { const own = locker(state)[all === RIFLES ? 'rifles' : 'shotguns']; return Object.keys(all).filter(k => own.includes(k) || (club && all[k].loan)); };
 export const inUse = (list, id) => list.includes(id) ? id : list.at(-1);
 const ACTION = { bolt: 'Bolt-action rifle', lever: 'Lever-action rifle', semi: 'Semi-automatic rifle, a shot each press', single: 'Single-shot buffalo rifle: slow to load, a high arc' };
-export const rifleNote = g => `${ACTION[g.action ?? 'bolt']}, ${g.round}: ${Math.round(g.muzzle * 3.281)} fps, sighted in at ${g.zero} m`;
+export const rifleNote = g => `${ACTION[g.action ?? 'bolt']}, ${g.round}: ${Math.round(g.muzzle * 3.281)} fps, sighted in at ${US.yd(g.zero)} yards`;
 export const shotgunNote = g => ({ pump: 'Pump shotgun: a slide of the hand between shots', 'over-under': 'Over-under shotgun: the second barrel is there at once, and a skeet choke throws a wider pattern',
   'side-by-side': 'Side-by-side shotgun, short barrels: the widest pattern there is, best up close', 'semi-auto': 'Semi-automatic shotgun: the next shell is there by itself' })[g.kind];
 export const isGun = g => g.type !== 'sling' && g.type !== 'bow';

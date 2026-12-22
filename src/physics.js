@@ -10,6 +10,7 @@ const POWER = 6.2;      // rider power per kg (W/kg, so m²/s³): a strong rider
 const AERO = 0.0037;    // air drag per (m/s)² per kg: a sitting-up rider on a mountain bike (CdA about 0.55 m², 90 kg with the bike)
 const WHEELBASE = 1.07;
 const CORNER = 7;       // sideways m/s² that full steering asks for; only pavement can hold it
+const FAKIE = 9.144, NOSE = 7.62;   // 30 ft rolled backwards after a 180, and 25 ft rolled on the front wheel: each a trick
 const SHOVE = 0.6;      // how much harder the first shove from a standstill is, fading out by 3 m/s (11 km/h)
 const PUSH = 4.9;       // hardest shove on the pedals: m/s² in a 1:1 gear, more in a lower one
 const SURGE = 4;       // W/kg more the legs can give for a short effort (a sprint out of a corner, a short climb)
@@ -189,7 +190,7 @@ export function stepBike(b, input, dt, world) {
     else if (b.looped || b.grounded && (sp < 0.8 || input.walk)) { b.fakie = false; b.flip = 0; b.heading += Math.PI; }
     else {
       b.flip = Math.PI;
-      if (b.grounded) { b.fakieRun += sp * dt; if (b.fakieRun >= 10 && b.fakieRun - sp * dt < 10 && !b.trick) b.trick = 'Fakie!'; }
+      if (b.grounded) { b.fakieRun += sp * dt; if (b.fakieRun >= FAKIE && b.fakieRun - sp * dt < FAKIE && !b.trick) b.trick = 'Fakie!'; }
       input = { ...input, pedal: 0, lean: 0, wheelie: 0, steer: b.grounded ? st * 0.7 : st, front: Math.min(input.front || 0, 0.55), brake: Math.min(input.brake || 0, 0.55) };
     }
   } else if (b.flip) b.flip -= Math.sign(b.flip) * Math.min(Math.abs(b.flip), 9 * dt);   // swinging round out of it
@@ -400,7 +401,7 @@ export function stepBike(b, input, dt, world) {
     // with the brake let go, the bike rolls on on its front wheel until the rider eases back or the speed runs out.
     const rolling = !holding && b.nose > 0.08 && lean < -0.3 && vf > 1.5;
     b.noseRun = rolling ? b.noseRun + vf * dt : 0;
-    if (rolling && b.noseRun >= 8 && b.noseRun - vf * dt < 8) b.trick = 'Nose manual!';
+    if (rolling && b.noseRun >= NOSE && b.noseRun - vf * dt < NOSE) b.trick = 'Nose manual!';
     const target = holding ? Math.min(0.75, Math.max(0, (decel - tip) / 6) + (vf < 0.5 ? b.nose * (1 - 0.8 * dt) : 0) + forward * 0.4)
       : rolling ? 0.3 * Math.min(1, -lean) * Math.min(1, (vf - 1) / 2) : 0;
     b.noseRate += (40 * (target - b.nose) - 9 * b.noseRate) * dt;

@@ -976,10 +976,10 @@ const PLACES = {
   const rail = PATHS.find(p => p.rail);
   PLACES.sights = [
     put('bigcow', 'Bessie', 162, 160, 0.4, 'A fibreglass Holstein the size of a pickup, outside the cheese co-op since 1974. Her udder has been painted gold for the centennial, and nobody has painted it back.'),
-    ...(TUNNEL ? [{ k: 'tunnel', n: 'Tunnel No. 3', x: +TUNNEL.x.toFixed(1), z: +TUNNEL.z.toFixed(1), a: +TUNNEL.a.toFixed(3), w: 6, len: +TUNNEL.len.toFixed(1), on: 1, say: `Cut through Tunnel Hill by the railroad in 1873, ${Math.round(TUNNEL.len)} metres of limestone and dark. It drips in summer and grows ice candles in winter. Ring your bell going in.` }] : []),
+    ...(TUNNEL ? [{ k: 'tunnel', n: 'Tunnel No. 3', x: +TUNNEL.x.toFixed(1), z: +TUNNEL.z.toFixed(1), a: +TUNNEL.a.toFixed(3), w: 6, len: +TUNNEL.len.toFixed(1), on: 1, say: `Cut through Tunnel Hill by the railroad in 1873, ${Math.round(TUNNEL.len / 0.3048)} feet of limestone and dark. It drips in summer and grows ice candles in winter. Ring your bell going in.` }] : []),
     put('skijump', 'Snowflake Jump', LIFT_TOP[0] - 40, LIFT_TOP[1] + 30, 0, 'The old ski jump on Snowflake Hill, a timber scaffold down the face. Norwegians from Westby have flown off it every February for a hundred years. In summer the bike park runs underneath it.'),
     off('effigy', 'The Bear Mound', 'Effigy Mound Trail', 0.2, 1, 14, 'A bear shaped in earth a thousand years ago, a long low hump in the grass with its head to the river. The trail goes round it, not over. Please do the same.'),
-    off('effigy', 'The Bird Mound', 'Effigy Mound Trail', 0.65, -1, 14, 'A bird with its wings spread, forty metres tip to tip, raised a knee high by people who lived here long before the farms. You only see the shape from the air, or by walking its edge.', { bird: 1 }),
+    off('effigy', 'The Bird Mound', 'Effigy Mound Trail', 0.65, -1, 14, 'A bird with its wings spread, a hundred and thirty feet tip to tip, raised a knee high by people who lived here long before the farms. You only see the shape from the air, or by walking its edge.', { bird: 1 }),
     off('bench', 'Goat Prairie Overlook', 'Goat Prairie Trail', 0.5, -1, 5, 'A bench on the bare south face. Below: the Bluestem in its bends, the rail trail, a red barn, and a hawk turning on the warm air off the slope.'),
     off('cross', 'Norway Ridge Cross', 'Norway Ridge Descent', 0.08, 1, 6, 'A white wooden cross where the first Lutheran church stood before it burned in 1888. The pews were carried down to town on sleds.'),
     off('windpump', 'Hegg Windmill', 'Hegg Ridge Road', 0.55, 1, 9, 'An Aermotor on a steel tower, still pumping into a stock tank. On a windy day it clanks like a train.'),
@@ -988,7 +988,7 @@ const PLACES = {
     off('scarecrow', 'The Corn Bishop', 'Ridgeville Road', 0.4, -1, 10, 'A scarecrow in a church robe and a Packers hat, standing over the oats. The crows sit on him.'),
     off('table', 'Fish Fry Table', 'Timber Creek Trail', 0.7, 1, 6, 'A picnic table by the creek, carved with forty years of initials and one very detailed brown trout.'),
     off('signpost', 'Coon Prairie Corners', 'Coon Prairie Road', 0.45, 1, 5, 'A fingerpost: Westby 9, Viroqua 14, Norway 4,200. The last arm points straight up.'),
-    off('cairn', 'Bluff Top Cairn', 'Bluff Trail', 0.5, 1, 4, 'A cairn on the bluff\'s lip, built a stone a visit. The river is a hundred metres down, straight below.'),
+    off('cairn', 'Bluff Top Cairn', 'Bluff Trail', 0.5, 1, 4, 'A cairn on the bluff\'s lip, built a stone a visit. The river is three hundred feet down, straight below.'),
     off('bench', 'Esofea Lookout', 'Esofea Ridge Trail', 0.15, -1, 5, 'A bench on the ridge, facing south over four coulees one behind the other, each a little bluer.'),
     off('hayhut', 'The Tobacco Shed', 'Fireside Descent', 0.85, 1, 9, 'An old tobacco shed, its side boards hinged to swing open and dry the leaves. It hasn\'t held tobacco since 1992. It holds an ice-fishing shanty and a canoe.'),
     put('jizo', 'Castle Rock Pines', CASTLE[0], CASTLE[1], 0, 'The top of Castle Rock: a sandstone table with three bent jack pines growing out of the cracks and names cut into it from 1871.', { cairn: 1 }),
