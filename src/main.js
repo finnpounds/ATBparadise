@@ -4765,6 +4765,8 @@ function talk(p) {
   }
   const news = repairs.remark(state, p);
   if (news) { save(); return say(p.name, `“${news}”`); }
+  const ask = p.moved?.ask;
+  if (['visitor', 'angler'].includes(p.role) && ask && state.side?.on?.[ask.id] && !state.side.done?.includes(ask.id)) return say(ask.goal, `“${ask.say}”`);   // what they asked, again
   if (p.role === 'visitor') return say(p.name, typeof p.line === 'function' ? p.line(state) : p.line);
   if (p.role === 'local') {
     const a = p.area, r = talkLocal(state, a);
@@ -4775,6 +4777,7 @@ function talk(p) {
     return save();
   }
   const kept = state.garage ?? [];
+  if (p.role === 'angler' && ask && p.moved.order !== 'bridge') return say(p.name, `“${ask.steps.at(-1).say}”`);   // Dee up the hill, no water to talk about
   if (p.role === 'angler') {          // a tip for this water, now: the best the first time, the next best after
     const n = (state.anglerTips ??= {})[p.name] = (state.anglerTips[p.name] ?? -1) + 1;
     return say(n ? 'Another thing' : p.line, advice(p.body, { hour: state.settings?.daynight ? sunHour(state.clock, state.year) : 12.5, rain: state.weather?.raining ? 1 : 0, ice: world.isFrozen?.() && world.surfaceAt(p.x + Math.sin(p.facing) * 3, p.z + Math.cos(p.facing) * 3) === 'ice', n, polar: polarOf(state), month: state.year }));
