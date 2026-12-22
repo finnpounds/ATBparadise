@@ -1407,6 +1407,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     for (const of of STOPS) {
       const boxes = (bike.userData.slots[of] ?? []).filter(drawn).map(g => new THREE.Box3().setFromObject(g)).filter(b => !b.isEmpty());
       if (!boxes.length) continue;
+      if (of === 'pedals') boxes.length = 1;   // one of the pair: between the two is only the crank
       const z = b => (b.min.z + b.max.z) / 2, split = Math.max(...boxes.map(z)) - Math.min(...boxes.map(z)) > 0.5;
       for (const list of split ? [boxes.filter(b => z(b) > 0), boxes.filter(b => z(b) <= 0)] : [boxes]) if (list.length) {
         const box = list.reduce((a, b) => a.union(b), new THREE.Box3());
