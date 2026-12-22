@@ -22,7 +22,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - Finn's real controller also drives a background test tab. Before a test, set `navigator.getGamepads`
   to return nothing (or a fake pad), close the settings screen if it opened, and move the bike to open trail.
 - The browser can serve a stale copy of a file that had not changed for a long time (it happened with
-  `catalogue.js`: "does not provide an export"). Re-fetch the changed files with `fetch(url, { cache: 'reload' })`, then reload.
+  `catalogue.js`: "does not provide an export"). Re-fetch the changed files with `fetch(url, { cache: 'reload' })`, then reload. Out on the web the page does this by itself, once a minute at most (`stale`, `afresh` in index.html).
 - Sound cannot be checked by ear from here: measure `window.sound.level()` and say so.
 
 ## Layout
@@ -175,6 +175,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/triggers.js` | The DualSense's adaptive triggers as brake levers, over WebHID (a setting): the effect bytes, the output report for USB and Bluetooth, finding and asking for the controller. No rendering; main.js calls `frame()`. |
 | `src/screen.js` | Full screen on its side: the pause menu's Full screen button and a phone's first touch (where the browser can), whether the page already fills the screen (home-screen app), and the iPhone note. `src/manifest.webmanifest` and `src/icons/` make AltBike a home-screen app. No rendering. |
 | `src/pad.js` | Which controller is in use: an Xbox pad (named by its id) gets its own button names in every hint (Ⓐ Ⓑ Ⓧ Ⓨ, LB RB LT RT, LS RS, View, Menu), rewritten as text lands on the page; place and part names are left alone. PlayStation pads (DualSense, DualShock 4) keep the written names. |
+| `src/jobs.js`, `src/jobbook.js` | The mission book. jobs.js, no rendering: its tabs (`TABS`, by mission group), what a mission's page says (`entry`) and what is done, read off the save (`finished`). jobbook.js draws it: the list, the page, the pencil map, and the order book of the story's repairs. |
 | `src/minimap.js`, `src/bigmap.js`, `src/sound.js`, `src/game.js`, `src/settings.js` | Minimap; full map with waypoints and fast travel; sound; saved progress; settings screen. |
 | `src/soundkit.js` | Sounds made from scratch as plain numbers (no Web Audio, so node renders them too): crunch banks per surface (many tiny impacts ringing at a stone's pitch), pavement and slickrock roll loops, skids (stick-slip), brake pads on a rim or rotor, the chain's rollers on the teeth, landings, rim and pedal strikes, rock knocks, hop pops. sound.js makes them a few a frame after start(). `node tools/soundkit_check.mjs dir` writes each to a WAV. |
 | `tools/soundride.mjs` | Renders a scripted ride of about 3.5 minutes (`tools/soundride.js`: dirt, gravel, skids, road, brakes, rocks, landings, puddle, snow, each songbird, paddling, then twelve places to stand and listen) through sound.js offline in headless Chromium to a WAV, and prints each section's loudness, the audio nodes made a second and update()'s time. Use it before and after any change to the sound. |
@@ -2544,6 +2545,13 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   there to ride or walk: `world.feetAt(y)`, set each frame, says how high you are, and a deck more than 2.2 m over you isn't there. A bridge in `BRIDGES` with `high` is one of these; anything that asks
   `height` with no `feetAt` set gets the deck, and `surfaceAt` the ground under it. A berm by a bridge's end doesn't take hold of a bike on the deck. Add new ones at the end of a map's list (saves count
   them) and after any map rebuild see that check.mjs still rides them all. Other riders don't use them (their path graph is made before). Seen headless, one mended and ridden; not felt by Finn: the strokes, the pay, the sway.
+- The mission book (Finn, 2026-12-22: "a good way to keep track of missions ... a better mission UI like think like, you know, Red Dead Redemption"; how that works, none of its look or words): O, R3 on the map, or
+  Missions on the pause menu. Five tabs: Story, People, Places, Challenges, Done. A mission has a page: who asked and their words, how far and which way, what it pays, how far along, the steps so far, and
+  a pencil map of the ground between you and it. Cross or a click follows it (once more lets go), Square shows it on the full map. Following the story lets go of anything else. Done is read back off the save, so
+  nothing new is kept. One thing at a time shows while riding, and Settings › View and sound › Objective line can fade it after 10 s or turn it off (a race's always shows). A new mission group needs a tab in `TABS`,
+  a new challenge a line in `TELL` (check.mjs says so). The story's repairs come in through `orders` in main.js: a page with the whole island drawn, what is broken in pencil, what is mended inked in, and who
+  moved where once you have seen them there. Pause, settings and the map's list wear the same dark glass and gold as the parts screen (`--gold`, `--orange`, `--dim`, `--cream` are on `:root`); the passport stays
+  paper. Seen headless with a fake pad, keys and touch; not felt by Finn.
 - The story's first chapter, First Day (Finn, 2026-12-22: "it should start for everyone with a new account on starling with the initial missions"; the main idea: "fixing things lets people do things, and
   changes the world ... new side quests when people move as well"; "stopping to enjoy things because they are beautiful and fun"). You are the new repair tech of the Island Transit Authority. Only a game with nothing in it begins it (`begin`: no story, no
   pass, under 300 m ridden); every older save keeps Starling's older story, and a thing with an order is simply whole there. Hal at the co-op, then seven orders in any order: the shed (your door, a hammer), the public repair stand, eight path lamps
