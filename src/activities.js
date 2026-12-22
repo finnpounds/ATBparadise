@@ -3740,6 +3740,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
   }
   // The bike brought to where you stand, facing the way you face, and you on it: unless you stand in the water or in a trunk.
   function bikeHere() {
+    if (!mode && afoot) toFoot(me.position.x, me.position.z, me.rotation.y);   // picked from a card opened on foot: standing again first, or getting on wouldn't take
     const p = me.position, yaw = me.rotation.y, v = Math.min(5, walker.speed);
     // Where you stand, or a step to one side when a trunk is too close for the bars.
     let at = null;
@@ -3993,6 +3994,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
     me.position.y = from.y;
     afoot = true; rolls = vault = null;
     if (!openPara(from, true)) { getOn(); return false; }
+    Object.assign(bike, { flipOver: 0, flipDir: 0, flipped: 0 });   // opened part way round a flip: the wing rights you
     paraBike(true);
     return true;
   }
@@ -4955,7 +4957,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
     } else if (clip) line = `<div style="font-size:15px;opacity:.9;margin-top:4px">${clip.trick ? `${clip.trick}, on tape` : 'No land in this one, but it is all on tape'}</div>`;
     const cam = camFor(r), again = () => filmCard(r, clip, played);
     openMenu(`Filming with ${r.name}${line}`, [
-      ...(clip ? [{ label: played ? 'Watch it again' : 'Watch it back', note: `${clip.name === r.name && !clip.you ? r.name : 'You'}, on the ${VIDEO[clip.cam].name}`, go: () => { getOff('film', { r }); me.visible = false; film.play(clip, r); } }] : []),
+      ...(clip ? [{ label: played ? 'Watch it again' : 'Watch it back', note: `${clip.name === r.name && !clip.you ? r.name : 'You'}, on the ${VIDEO[clip.cam].name}`, go: () => { getOff('film', { r }); me.visible = held.visible = false; film.play(clip, r); } }] : []),
       { label: clip && !clip.you ? 'Film another' : `Film ${r.name}`, note: 'You on the camera: frame it, hold focus, follow the tama', go: () => filmThem(r) },
       { label: `${r.name} films you`, note: 'You on the kendama, and see how it looked after', go: () => filmMe(r) },
       { label: 'Another camera', note: `In hand: ${VIDEO[cam].name}`, go: () => {
@@ -5411,7 +5413,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
     fireAt: () => fireG.visible && fireBurn > 0 ? [fireG.position.x, fireG.position.y + 0.7, fireG.position.z, fireBurn] : null,
     // Your camp's fire, for friends who turn up at it (main.js): { x, z, sleep } or null.
     campFire: () => mode?.kind === 'camp' && !mode.home && !mode.room ? { x: fireG.position.x, z: fireG.position.z, sleep: !!mode.sleep, morning: mode.morning } : null,
-    bring: () => mode?.kind === 'foot' ? bikeHere() : true,   // on foot: the bike brought to where you stand and you on it (false if there's no room)
+    bring: () => !afoot || bikeHere(),   // on foot (or picked from a card opened on foot): the bike brought to where you stand and you on it (false if there's no room)
     hangWith,                      // hang out with a rider stopped beside you (riders.js): hangWith(rider, done(result))
     playWith,                      // play a game against another rider (riders.js): playWith(rider, 'disc' | 'golf' | 'range' | 'kendama', done(result))
     rival: () => versus,

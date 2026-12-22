@@ -2213,11 +2213,25 @@ function moveLift(l, now) {
 }
 // Where a lift can be got on: a load line at either end, one each way at a mid station, a ferry's dock (it is a lift each way of its own).
 const boardsOf = l => l.boat ? [{ x: l.from[0], z: l.from[1] }] : l.boards;
-// Every ride from where you are standing: [{ l (the lift), i, j (its board), way }], the way up first at a mid station.
-const liftsNear = (x, z) => lifts.flatMap((l, i) => (running(l) ? boardsOf(l) : []).map((q, j) => ({ l, i, j, d: Math.hypot(q.x - x, q.z - z), here: q.at === 'mid' && repairs.middleShut(state, l) ? false : l.boat ? Math.hypot(q.x - x, q.z - z) < 7 : world.atStop(l, q.stop, x, z), way: l.boat ? `to ${l.dest}` : q.up ? `up to ${l.top || 'the top'}` : 'down to the bottom' }))).filter(o => o.here);
-function rideLift(i, j) {
+// Every ride from where you are standing, one for each station you could get off at (Finn, 2026-12-22: "select which station you want to go
+// to"): [{ l (the lift), i, j (its board), stop, way, note }], the way up first at a mid station and the end of the line before its middle.
+const liftWay = (l, up, s) => s.at === 'mid' ? `${up ? 'up' : 'down'} to the middle station` : up ? `up to ${l.top || 'the top'}` : 'down to the bottom';
+// What a station is by, and how far up or down it is: "By Alpine Road · 250 ft up".
+const liftNote = (l, q, s) => {
+  const [d, p] = world.nearestPath(s.x, s.z, o => !!o.name), rise = s.y - q.stop.y;
+  return `${p && d < 40 ? `By ${p.name.replace(/^The /, 'the ')} · ` : ''}${US.feet(Math.abs(rise))} ${rise < 0 ? 'down' : 'up'}`;
+};
+const liftsNear = (x, z) => lifts.flatMap((l, i) => (running(l) ? boardsOf(l) : []).flatMap((q, j) => {
+  if (l.boat) return Math.hypot(q.x - x, q.z - z) < 7 ? [{ l, i, j, way: `to ${l.dest}` }] : [];
+  const shut = repairs.middleShut(state, l);
+  if (q.at === 'mid' && shut || !world.atStop(l, q.stop, x, z)) return [];
+  return world.stopsFrom(l, q).filter(s => s.at !== 'mid' || !shut).map(stop => ({ l, i, j, stop, way: liftWay(l, q.up, stop), get note() { return liftNote(l, q, stop); } }));
+}));
+// How the rides here read on a card: just the way they go when they are all the one lift's, whose name is the card's title.
+const liftRow = (o, lines) => lines.some(q => q.i !== o.i) ? `${o.l.name}, ${o.way}` : o.way[0].toUpperCase() + o.way.slice(1);
+function rideLift({ i, j, stop, way }) {
   const l = lifts[i];
-  if (!l.boat) { activities.cancelRun(); return liftRide.start(l, j); }   // ridden up, sped up, in a frame of its own (liftFrame)
+  if (!l.boat) { activities.cancelRun(); return liftRide.start(l, j, stop, way); }   // ridden up, sped up, in a frame of its own (liftFrame)
   const x = l.to[0] + Math.sin(l.heading) * 6, z = l.to[1] + Math.cos(l.heading) * 6;
   Object.assign(bike, { x, z, y: world.height(x, z), vx: 0, vz: 0, vy: 0, heading: l.heading, wheelie: 0 });
   sprint = null;
@@ -2732,9 +2746,9 @@ function drawRiders(dt) {
     if (!r.at && r.sesh) r.sesh = null;
     else if (r.at?.hub && !r.sesh && !r.at.leaving && now > (r.seshNext ?? 0)) { r.seshNext = now + 60e3 + Math.random() * 120e3; r.sesh = Math.random() < 0.75 ? having(profile(r, r.i)) : null; }
     if (r.sesh) { r.sesh.clock = now / 1000; r.sesh.lift = sip(r.sesh, dt); if (r.sesh.left <= 0) r.sesh = null; }
-    const far = Math.hypot(r.x - bike.x, r.z - bike.z), down = r.broken ? 'down' : r.at && !r.at.roll ? 'at' : '';
+    const far = Math.hypot(r.x - you.x, r.z - you.z), down = r.broken ? 'down' : r.at && !r.at.roll ? 'at' : '';
     // At a hub and over 40 m off: the two simple meshes, and the whole bike and body let go.
-    const hubFar = r.at?.hub && !r.at.roll && (Math.hypot(r.at.walk[0] - bike.x, r.at.walk[1] - bike.z) > (riderMeshes[i] ? 45 : 40) || (built && !riderMeshes[i])) && far < 260;
+    const hubFar = r.at?.hub && !r.at.roll && (Math.hypot(r.at.walk[0] - you.x, r.at.walk[1] - you.z) > (riderMeshes[i] ? 45 : 40) || (built && !riderMeshes[i])) && far < 260;
     if (hubSimples[i]) hubSimples[i].ride.visible = hubSimples[i].me.visible = hubFar;
     if (hubFar) {
       const h = hubSimples[i] ?? (hubSimples[i] = simpleHub(i, r));
@@ -3404,9 +3418,9 @@ function placeOnFoot(x, z) {
   const crew = meetups.here(x, z);
   if (crew) return put(crew.name, crew.label, crew.go);
   const lines = liftsNear(x, z), [line] = lines;
-  if (lines.length > 1) return put(`The ${line.l.name}`, `rides it ${lines.every(o => o.i === line.i) ? 'up or down' : 'or another lift'}, bike and all`, () => activities.menu(`The ${line.l.name}`,
-    lines.map(o => ({ label: `${o.l.name}, ${o.way}`, note: 'Bike and all', go() { if (activities.bring()) rideLift(o.i, o.j); } }))));
-  if (line) return carried(`The ${line.l.name}`, `${line.l.boat ? 'takes' : 'rides'} it ${line.way}, bike and all`, () => rideLift(line.i, line.j));
+  if (lines.length > 1) return put(`The ${line.l.name}`, `rides it ${lines.every(o => o.i === line.i) ? 'to the stop you pick' : 'or another lift'}, bike and all`, () => activities.menu(`The ${line.l.name}`,
+    lines.map(o => ({ label: liftRow(o, lines), note: o.note ?? 'Bike and all', go() { if (activities.bring()) rideLift(o); } }))));
+  if (line) return carried(`The ${line.l.name}`, `${line.l.boat ? 'takes' : 'rides'} it ${line.way}, bike and all`, () => rideLift(line));
   if (pondlife.turtleHere(x, z)) return put('Box turtle', 'carries it over the trail, the way it was headed', () => pondlife.carry());
   if (shopDog.here(x, z)) return put(`${DOG.name}, the shop dog`, 'gives a pat', () => shopDog.pat());
   const kitty = animals.catHere(x, z);
@@ -4059,7 +4073,8 @@ function readPad() {
   // Settings: swapped brake levers (front on the right, as bikes are set up outside North America), and easy pedalling:
   // Cross tapped twice within 0.3 s keeps the pedals turning until a brake is touched at all (or a walk), or Cross is
   // pressed once more (Finn, 2026-12-21: "pressing X again cancels it"): held, that press pedals as Cross always does, and
-  // let go, the legs stop.
+  // let go, the legs stop. Landing a 180 ends it too (Finn, 2026-12-22): the legs do nothing rolling backwards, and must not
+  // start again by themselves, driving the bike back the way it came, once it stops or swings round.
   const swap = state.settings.swapBrakes, front = B(swap ? 7 : 6), rear = B(swap ? 6 : 7), cross = B(0) > 0.5;
   if (cross && !crossWas) {
     const t = performance.now();
@@ -4069,7 +4084,7 @@ function readPad() {
   }
   crossWas = cross;
   if (!cross || activities.busy()) crossKept = cross;       // still held from a job's last stroke or a card: not the pedals till it is let go
-  if (cruise && (state.settings.easyPedal === false || front > 0.04 || rear > 0.04 || walk || busy || settings.isOpen())) cruise = false;
+  if (cruise && (bike.fakie || state.settings.easyPedal === false || front > 0.04 || rear > 0.04 || walk || busy || settings.isOpen())) cruise = false;
   // Legs on the right stick (a setting, off by default): while the bike is rolling or in the air, the stick down is the legs
   // pushed (Square held), let up is the legs sucked up (Square let go), and flicked from down to up within 0.22 s it is a hop
   // (Circle pressed, and held for as long as the stick stays up). Left and right still swing the camera; its tilt waits
@@ -4404,7 +4419,7 @@ function mapMarks(full) {
   for (const r of riders.riders) if (r.broken || r.at ? Math.hypot(r.x - H.x, r.z - H.z) < 300 : !full && Math.hypot(r.x - H.x, r.z - H.z) < 120)
     marks.push({ x: r.at ? r.at.walk[0] : r.x, z: r.at ? r.at.walk[1] : r.z, color: r.broken ? '#f97316' : r.at ? '#a3e635' : '#bae6fd', kind: 'riders',
       label: full && (r.broken ? `${r.name}: broken down` : `${r.name}: ${VENUES[r.at.venue]?.name ?? 'hanging out'}`) });
-  for (const l of world.LIFTS) for (const p of [l.from, l.mid, l.to]) if (p && (full || Math.hypot(p[0] - H.x, p[1] - H.z) < 200)) marks.push({ x: p[0], z: p[1], color: '#1f3b5a', icon: LIFT_ICON[world.liftKind(l)], kind: 'places', label: full && (p === l.to ? `${l.name}, top station: down to the bottom` : `${l.name}${p === l.mid ? `, mid station: up to ${l.top || 'the top'} or down` : `: up to ${l.top || 'the top'}`}`) });
+  for (const l of world.LIFTS) for (const p of [l.from, l.mid, l.to]) if (p && (full || Math.hypot(p[0] - H.x, p[1] - H.z) < 200)) marks.push({ x: p[0], z: p[1], color: '#1f3b5a', icon: LIFT_ICON[world.liftKind(l)], kind: 'places', label: full && (p === l.to ? `${l.name}, top station: down to ${l.mid ? 'the middle station or ' : ''}the bottom` : `${l.name}${p === l.mid ? `, middle station: up to ${l.top || 'the top'} or down` : `: up to ${l.top || 'the top'}${l.mid ? ' or the middle station' : ''}`}`) });
   if (STATION) marks.push({ x: STATION.x, z: STATION.z, color: '#1f3b5a', icon: '🚂', kind: 'places', label: full && `${STATION.name}: trains and ferries to the other islands${LOOP.length ? ', and the Loop Line' : ''}` });
   for (const s of METRO.stations) if (full || Math.hypot(s.x - H.x, s.z - H.z) < 200) marks.push({ x: s.x, z: s.z, color: '#25406b', icon: '🚇', kind: 'places', label: full && `${s.name}: the metro${metro.isOpen(s.id) ? '' : ', closed for repairs'}` });
   for (const l of flying.launches()) if (full || Math.hypot(l.x - H.x, l.z - H.z) < 250) marks.push({ x: l.x, z: l.z, color: '#f08a24', icon: '🪂', kind: 'places', label: full && `${l.name}: a hang glider to fly down` });
@@ -4725,7 +4740,7 @@ function endCrash(getBack) {
     const g = getUp(crash);
     let { x, z } = g;
     for (let r = 0; world.blocked(x, z) && r < 6; r += 0.5) { x = g.x + r * Math.cos(g.heading); z = g.z - r * Math.sin(g.heading); }
-    Object.assign(bike, { x, z, y: world.height(x, z), vx: 0, vz: 0, vy: 0, heading: g.heading, lean: 0, steer: 0, wheelie: 0, wheelieRate: 0,
+    Object.assign(bike, { x, z, y: world.height(x, z), vx: 0, vz: 0, vy: 0, heading: g.heading, lean: 0, steer: 0, flipOver: 0, flipDir: 0, flipped: 0, wheelie: 0, wheelieRate: 0,
       nose: 0, noseRate: 0, looped: 0, table: 0, tableMost: 0, slide: 0, drift: 0, pump: 0, grounded: true, walking: false, skid: false, hopping: false });
     poseBike(bikeMesh, bike, false, 0.02);
   }
@@ -4771,7 +4786,7 @@ function crashFrame(dt, pad) {
 }
 const PAID_ROLL = 30 / US.FT;             // a skid, or pedalling backwards on a fixed gear, pays a cap for each of these
 let last = performance.now(), firstFrame = true, wheelieRun = 0, skidRun = 0, backRun = 0, heardShifts = 0, slow = 0, trail = '', airTime = 0;
-let sinceTune = 0, sinceSave = 0, camKick = 0, heardLanded = 0, heardMissed = 0, camYaw = world.SPAWN.heading, camSwing = 0, camTilt = 0;
+let sinceTune = 0, sinceSave = 0, camKick = 0, camSlope = 0, heardLanded = 0, heardMissed = 0, camYaw = world.SPAWN.heading, camSwing = 0, camTilt = 0;
 let footCamera = null;   // the way the camera looked on foot, for the first frame back on the bike
 let screenWas = false;   // the parts, the map or the settings were up last frame
 let mapCursor = null, stuckFor = 0, missionStick = 0;   // missionStick: the right stick's repeat through the map's missions; where the controller points on the full map; seconds spent trying to move and not moving
@@ -4990,7 +5005,7 @@ function doAction() {
   if (!bike.grounded && !sprint && !alleycat && !meetups.racing() && !activities.busy() && activities.paraRiding()) return;   // off a jump with air under it: the paraglider
   if (activities.busy()) return;                      // a card is up, or you're off the bike: Enter is the pick there
   const { list, ask } = offersHere();
-  if (ask) return activities.menu(list.find(o => o.where)?.where ?? 'Right here', activities.withHop(list.map(o => ({ label: o.label[0].toUpperCase() + o.label.slice(1), note: o.note, go: o.go }))));
+  if (ask) return activities.menu(list.find(o => o.where)?.where ?? 'Right here', activities.withHop(list.map(o => ({ label: o.row || o.label[0].toUpperCase() + o.label.slice(1), note: o.note, go: o.go }))));
   if (!list.length) { activities.hopOff(); return; }
   list[0].go();
   if (list[0].card) activities.addHop();
@@ -5011,7 +5026,9 @@ function offersHere() {
   if (order) add(order.label, () => doOrder(order), { note: 'A work order', where: repairs.orderBook(state).find(o => o.id === order.order)?.name ?? 'Right here', direct: true });
   // In a lift's station the lift comes next, over a sprint too; fishing and the like wait until you are out of it.
   const lines = v < 3 ? liftsNear(bike.x, bike.z) : [];
-  for (const { l, i, j, way } of lines) add(`${l.boat ? 'take' : 'ride'} the ${l.name} ${way}`, () => rideLift(i, j), { direct: true, where: `The ${l.name}` });
+  for (const o of lines) add(`${o.l.boat ? 'take' : 'ride'} the ${o.l.name} ${o.way}`, () => rideLift(o), { direct: true, where: `The ${o.l.name}`, note: lines.length > 1 ? o.note : undefined,
+    row: lines.length > 1 && liftRow(o, lines), says: lines.some(q => q !== o && q.i === o.i) && `ride the ${o.l.name} to the stop you pick` });
+  const first = lines.length > 1 ? { list: all.slice(), ask: true } : null;   // more than one ride from here always asks, rolling in or racing too
   if (sprint && lines.length) return { list: all, ask: all.length > 1 };
   if (sprint && order) return { list: all, ask: false };   // a sprint set off on the way to it (the lift's top to Lookout Hut) doesn't hide it
   if (slow && out && murphHere(bike.x, bike.z)) add('hear what Murph has to say', hearMurph);
@@ -5052,7 +5069,7 @@ function offersHere() {
   if (sprint) add('give up the race', () => { toast(`${sprint.s.name}: given up.`); sprint = null; ghost.cancel(); });
   if (activities.racing()) add('give up the race', () => activities.giveUp());
   if (dares.run()) add('give up the race', () => { toast(`${dares.run().d.title}: given up.`); dares.stop(); });
-  if (racing) return { list: all.slice(0, 1), ask: false };
+  if (racing) return first ?? { list: all.slice(0, 1), ask: false };
   const dash = v < 6 && dares.dashAt(bike.x, bike.z);
   if (dash) add(`race to ${dash.to.n.replace(/^The /, 'the ')}`, () => { dares.start(dash); sound.go(); toast(`${dash.title}: go! ${asks(dash)}.`, 4); }, { note: state.dares?.[dash.id] ? `${asks(dash)} · your best ${state.dares[dash.id]} s` : asks(dash), direct: true });
   const job = trailJob();
@@ -5067,7 +5084,7 @@ function offersHere() {
   if (v < 1 && pondlife.turtleHere()) add('carry the box turtle over the trail', () => pondlife.carry(), { small: true });
   if (kitty) add(state.treats > 0 ? `give ${kitty.c.name} a treat (${animals.where() === 'basket' ? 'into the basket' : 'up on your shoulders'})` : `${kitty.c.name} wants a treat`, () => toast(animals.toBasket(kitty), 3), { small: true });
   else if (aboard) add(`let ${aboard.c.name} ${aboard.on === 'basket' ? 'out' : 'down'}`, () => toast(animals.letOut(), 3), { small: true });
-  if (!slow) return { list: all.slice(0, 1), ask: false };      // rolling by: the first thing, as it comes
+  if (!slow) return first ?? { list: all.slice(0, 1), ask: false };      // rolling by: the first thing, as it comes
   if (big === 1 && (all[0].direct || all[0].card)) return { list: all.slice(0, 1), ask: false };
   return { list: all, ask: all.length > 0 };
 }
@@ -5075,7 +5092,8 @@ function offersHere() {
 function offerWords() {
   const { list, ask } = offersHere(), by = repairs.spotAt(state, bike.x, bike.z, 4), off = by?.foot ? `hop off to ${by.label}` : 'hop off';   // a plank in the shallows is got on foot
   if (!list.length) return activities.canHop().replace(/^hop off$/, off);
-  return ask ? `${list.slice(0, 2).map(o => o.label).join(' · ')}${list.length > 2 ? ` · ${list.length - 2} more` : ''} · ${off}` : list[0].label;
+  const words = [...new Set(list.map(o => o.says || o.label))];   // a lift's stops are one thing here, picked on its card
+  return ask ? `${words.slice(0, 2).join(' · ')}${words.length > 2 ? ` · ${words.length - 2} more` : ''} · ${off}` : list[0].label;
 }
 
 // A shared build (share.js): a link with #bike= puts it in your rigs (the parts screen's list) and offers to ride it now.
@@ -5234,6 +5252,7 @@ renderer.setAnimationLoop(now => {
     steer: keySteer(held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft'), dt),
     front: Math.max(held('KeyC'), touch.brakes().front), rear: Math.max(held('KeyX'), touch.brakes().rear),          // each brake on its own; X pulled hard is the skid
     stand: held('ShiftLeft', 'ShiftRight'), lean: held('KeyZ'), walk: held('KeyF'), hopHeld: held('Space'), ...tap,
+    over: held('KeyW', 'ArrowUp') && !held('KeyZ'),                   // in the air, the hop held: a front flip (physics.js)
   };
   tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
   if (touch.steer() != null) input.steer = touch.steer();           // the on-screen stick steers smoothly, not as a key
@@ -5295,7 +5314,7 @@ renderer.setAnimationLoop(now => {
     }
   }
   if (bike.trick) {                                   // a trick landed: a cap for each
-    trick(1, bike.trick === 'tabletop' ? 'Tabletop!' : bike.trick === 'nose-pivot' ? 'Nose-pivot!' : bike.trick === 'whip' ? 'Whip!' : bike.trick);
+    trick(/flip!$/.test(bike.trick) ? /^Double/.test(bike.trick) ? 6 : 3 : 1, bike.trick === 'tabletop' ? 'Tabletop!' : bike.trick === 'nose-pivot' ? 'Nose-pivot!' : bike.trick === 'whip' ? 'Whip!' : bike.trick);
     bike.trick = '';
   }
   if (!bike.pedalling) input.pedal = 0;               // a locked rear wheel stops the legs: the animation and sound follow
@@ -5315,7 +5334,7 @@ renderer.setAnimationLoop(now => {
   if (speedBefore - Math.hypot(bike.vx, bike.vz) > 2.5 && !bike.impact) { sound.bonk(); rumble(pad?.pad, 0.8, 0.4, 140); }   // rode into something
   if (bike.rockHit) {                                 // a rock or root under the wheels: a knock through the bars
     const give = bike.tune.give;                      // a fat soft tyre takes the edge off: a dull thump, not a crack
-    camKick = Math.max(camKick, bike.rockHit * (0.3 - 0.18 * give));
+    camKick = Math.max(camKick, bike.rockHit * (0.18 - 0.11 * give));
     sound.rock(bike.rockHit, give);
     rumble(pad?.pad, Math.min(1, bike.rockHit * 3), Math.min(1, bike.rockHit * (5 - 3.5 * give)), 70 + 60 * give);
     bike.rockHit = 0;
@@ -5509,7 +5528,10 @@ renderer.setAnimationLoop(now => {
   turn = Math.atan2(Math.sin(turn), Math.cos(turn));          // the short way round
   const [pull, still] = FOLLOW[state.settings.follow] ?? FOLLOW.soft, rate = pull * (still + (1 - still) * Math.min(1, going / 8));
   camYaw = firstFrame ? bike.heading : camYaw + turn * (1 - Math.exp(-rate * dt));
-  const down = Math.max(0, -bike.pitch), back = 5.6 + going * 0.03, cx = Math.sin(camYaw), cz = Math.cos(camYaw);
+  // The view goes by the slope of the hill, not each lump in it: the bike tips over every one, and a gaze that copied it nodded all the
+  // way down a rough descent (Finn, 2026-12-22: "a little too much camera shake going down bumpy terrain"). Eased over about a sixth of a second.
+  camSlope = firstFrame ? bike.pitch : camSlope + (bike.pitch - camSlope) * (1 - Math.exp(-6 * dt));
+  const down = Math.max(0, -camSlope), back = 5.6 + going * 0.03, cx = Math.sin(camYaw), cz = Math.cos(camYaw);
   const fp = firstPerson(), ground = bike.y - (bike.perch || 0);   // the camera keeps level over rocks and logs, so the bike is seen to bounce
   setHead(!fp);
   if (fp) {
@@ -5519,20 +5541,21 @@ renderer.setAnimationLoop(now => {
     bikeMesh.updateMatrixWorld(true);
     bikeMesh.userData.eye.getWorldPosition(camera.position);
     // The right stick back looks well up into the sky (to about 45 degrees; it used to stop near level), forward looks down.
-    const pitch = Math.max(-0.5, Math.min(0.9, bike.pitch * 0.8 + FP.pitch + camTilt * (camTilt > 0 ? 1.3 : 0.6))), d = Math.cos(pitch);
+    const pitch = Math.max(-0.5, Math.min(0.9, camSlope * 0.8 + FP.pitch + camTilt * (camTilt > 0 ? 1.3 : 0.6))), d = Math.cos(pitch);
     camera.lookAt(camera.position.x + cx * d, camera.position.y + Math.sin(pitch), camera.position.z + cz * d);
     camera.rotateZ(-bike.lean * 0.35 * Math.min(1, going / 4));
+    if (bike.flipOver) camera.rotateX(bike.flipOver);        // over with the bike in a flip
   } else {
     camGoal.set(bike.x - cx * back, ground + 2.8 + down * 5 - camTilt * 2, bike.z - cz * back);
     camera.position.lerp(camGoal, firstFrame ? 1 : 1 - Math.exp(-5 * dt));
     camera.position.y = Math.max(camera.position.y, world.height(camera.position.x, camera.position.z) + 1);
   }
-  camera.position.y -= camKick;                      // a landing knocks the camera down for a moment
+  camera.position.y -= fp ? camKick : camKick * 60 * dt;   // a landing knocks the camera down for a moment (the chase camera's adds up frame by frame: the same drop at any frame rate)
   // Chatter: rough ground shakes the view a little (less standing, or on soft fat tyres), and the pad buzzes.
   const shake = Math.min(1, bike.chatter / 8) * Math.min(1, going / 6);
   if (shake > 0.05) {
-    camera.position.y += (Math.random() - 0.5) * 0.06 * shake;
-    camera.position.x += (Math.random() - 0.5) * 0.03 * shake;
+    camera.position.y += (Math.random() - 0.5) * 0.03 * shake;
+    camera.position.x += (Math.random() - 0.5) * 0.015 * shake;
     if (Math.random() < dt * 6) rumble(pad?.pad, 0, 0.25 * shake, 60);
   }
   // A tyre letting go is felt: a light buzz while the back wheel is locked and sliding, and a rumble that builds as the
@@ -5592,7 +5615,7 @@ renderer.setAnimationLoop(now => {
     if (backRun >= PAID_ROLL) trick(Math.min(3, Math.floor(backRun / PAID_ROLL)), `Backwards, ${US.feet(backRun)}!`);
     backRun = 0;
   }
-  const doing = bike.looped ? bike.crash : airTime > 0.15 ? (Math.abs(bike.table) > 0.5 ? 'tabletop!' : Math.abs(bike.drift) > 0.4 ? 'whip!' : 'air!') : wheelieRun ? `${pedalledUp ? 'wheelie' : 'manual'} ${US.feet(wheelieRun)}`
+  const doing = bike.looped ? bike.crash : airTime > 0.15 ? (bike.flipDir ? bike.flipDir > 0 ? 'backflip!' : 'front flip!' : Math.abs(bike.table) > 0.5 ? 'tabletop!' : Math.abs(bike.drift) > 0.4 ? 'whip!' : 'air!') : wheelieRun ? `${pedalledUp ? 'wheelie' : 'manual'} ${US.feet(wheelieRun)}`
     : bike.dropped ? 'dropped the chain!' : bike.skidWait ? 'pedals coming level…' : bike.nose > 0.1 ? (bike.pivoted > 0.3 ? 'nose-pivot' : 'stoppie') : bike.stall ? bike.stall.replace('!', '').toLowerCase() : bike.fakie ? 'fakie' : bike.dab ? 'foot down!' : bike.spunOut ? 'spun out!' : bike.pedalStrike > 0.2 ? 'pedal strike!' : bike.pedalling && bike.reserve < 25 ? 'legs burning'
     : bike.walking ? (bike.carry ? 'bike on the shoulder' : `walking (${pad ? '□' : 'Shift'}: shoulder the bike)`) : bike.backing ? 'backing up' : backRun > 0.5 ? `backwards ${US.feet(backRun)}` : bike.skid ? (skidRun >= 3 ? `skid ${US.feet(skidRun)}` : 'skid') : bike.stand ? 'standing' : '';
   // The legs: the sprint reserve as a bar over the speed. It empties standing up and sprinting, and fills riding easy;

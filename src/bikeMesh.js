@@ -11,6 +11,7 @@ import { riderScale, wearing, CLOTH, SKIN, HAIR_COLOR, START, START_LOOK } from 
 import { crankset, pedal, cassette, rearMech, frontMech, chainRun, chainLoop, cogX, lever, roadLever, shifter, grip, brakeSet, PAD_UP, CANTI_WIDE, saddle as saddleMesh, seatpostHead, hub as hubMesh, stem as stemMesh, headset as headsetMesh, tread, orient, bake, TOOTH, tyreLabels, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo, seatCollar, skewer, bell as bellMesh, tailLight, wireTail, housingMat, housingTube, fine, isFine, creased, rounded } from './partMesh.js';
 import { frontRack, basket, rearRack, pannier, seatPack, barRoll, frameBag, saddleBag, wedge, stemBag, tankBag } from './cargoMesh.js';
 import { lighten } from './coarse.js';
+import { FLIP_MIDDLE } from './physics.js';
 export { rounded };
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -1453,6 +1454,7 @@ export function packLoad(bike, list) {
   }
 }
 
+const MIDDLE = new THREE.Vector3();
 export function poseBike(bike, b, pedalling, dt) {
   const u = bike.userData, L = u.L;
   // The kickstand: down while the bike is parked on it (b.onStand), folded back along the chain stay otherwise.
@@ -1482,6 +1484,11 @@ export function poseBike(bike, b, pedalling, dt) {
   const rock = (pedalling && !b.walking ? 0.075 * u.stand * Math.sin(b.crank) : 0) + 0.035 * sway;
   const turned = b.flip ? Math.cos(b.flip) : 1;      // turned round, the slope and the lean are the other way about to the bike
   bike.rotation.set(-(b.pitch + (b.nod || 0)) * turned - tip, face, (b.lean + (b.table || 0)) * turned + rock, 'YXZ');   // table: laid over in a tabletop
+  if (b.flipOver) {                                      // a flip turns about the bike and rider's middle, not the tyres
+    bike.position.add(MIDDLE.set(0, FLIP_MIDDLE, 0).applyEuler(bike.rotation));
+    bike.rotation.x -= b.flipOver;
+    bike.position.sub(MIDDLE.set(0, FLIP_MIDDLE, 0).applyEuler(bike.rotation));
+  }
 
   u.carryK = (u.carryK || 0) + ((b.carry ? 1 : 0) - (u.carryK || 0)) * Math.min(1, dt * 6);   // up on the shoulder, 0 to 1
   const rolling = 1 - u.carryK;                 // a carried bike's wheels stop turning
@@ -1504,7 +1511,7 @@ export function poseBike(bike, b, pedalling, dt) {
   if (Math.abs(u.floatY - rideY) > 1) u.floatY = rideY;      // a teleport, not a bump
   const legs = 0.3 + 0.7 * Math.max(u.stand, u.level);
   const soak = Math.max(-0.11, Math.min(0.13, u.floatY - rideY)) * legs;
-  const up = 0.11 * u.stand + soak - (b.grounded ? 0 : 0.05) - 0.1 * u.waddle - 0.06 * u.footK;
+  const up = 0.11 * u.stand + soak - (b.grounded ? 0 : 0.05) - 0.1 * u.waddle - 0.06 * u.footK - 0.1 * Math.abs(Math.sin((b.flipOver || 0) / 2));   // tucked in a flip
   const fwd = 0.1 * u.stand + Math.max(-0.1, Math.min(0.08, b.pitch * 0.35)) + 0.12 * u.waddle + 0.09 * u.footK;
   const side = 0.05 * sway + 0.05 * (u.footX || 0) * u.footK;   // the waddle shifts the rider's weight from foot to foot
   if (u.body) {

@@ -37,6 +37,20 @@ const skidBite = (b, lean, drift, vf, hard) => ((b.stand ? 0.32 : 0.5) + 0.16 * 
   + (hard ? 0 : 0.25 * Math.abs(Math.sin(drift || 0)) + 0.4 * Math.max(0, 1 - Math.abs(vf) / 4)));
 const HOP = 3.7;        // m/s upward from a bunny hop
 const SPIN_RATE = 4.6;   // rad/s the bike turns in the air with the hop held and the stick hard over: a held hop's 0.75 s is a 180 and a bit
+// Flips (Finn, 2026-12-22: "an option to do flips? like when you hold circle you can also go back and forward"): in the air with the hop
+// held, the stick right back turns a backflip and right forward a front flip. Never by accident: both have to be held for FLIP_ASK, and
+// only where the bike will be off the ground long enough to get all the way round (about a second: no hop on flat ground is). Anything
+// shorter is the weight in the air it always was. Let go in the first fifth and the bike comes back level; later, the rider opens up
+// and it turns slower, perhaps too slow.
+const FLIP_RATE = 7, FLIP_OPEN = 4;   // rad/s tucked, and opened up
+const FLIP_ASK = 0.1, FLIP_NEAR = 0.6;   // s held before it goes; rad from level that still lands on the wheels
+const TURN = 2 * Math.PI;
+export const FLIP_MIDDLE = 0.85;   // m above the tyres: what a flip turns about, the middle of the bike and rider together (for drawing)
+// Will the bike, flying as it is, still be clear of the ground for this many seconds?
+function airFor(b, secs, world) {
+  for (let t = secs; t > 0; t -= 0.08) if (b.y + b.vy * t - G * t * t / 2 <= world.height(b.x + b.vx * t, b.z + b.vz * t)) return false;
+  return true;
+}
 const BUNNY = 1.12;     // a hop with the front pulled up first leaves this much faster (a quarter higher)
 const WALK = 1.2;       // m/s: when the bike can't be ridden (too steep, too deep), the rider pushes it
 // How steeply the ground throws the bike (Finn, 2026-12-22: "getting thrown in the air off the covered bridges, just going through them").
@@ -110,6 +124,7 @@ export function createBike(x, z, heading, world, tune = NEUTRAL) {
     chatter: 0,         // how hard the ground is shaking the bike, m/s² (for the camera and rumble)
     stall: '', stallT: 0, stallLean: 0, stallRate: 0, stallY: 0,   // perched on a log or rock with the brakes on: which stall (its name), for how long, and the balance
     fakie: false, flip: 0, fakieRun: 0, spun: 0,   // rolling backwards (heading is then the way it rolls, and the bike is drawn turned by flip); metres ridden so; how far it has spun this jump (rad)
+    flipOver: 0, overRate: 0, flipDir: 0, flipLast: 0, flipAsk: 0, flipped: 0,   // a flip: how far over the bike has turned (rad, + a backflip) and how fast; which way, 1 back, -1 front, 0 none; seconds it has been asked for; whole ones this jump
     footOff: 0, footOut: false,   // a foot off the pedal in the air: for how long, and whether it is out now
     airTip: 0, airArmed: false, noseRun: 0, swung: 0,   // weight thrown back (+) or forward (-) in the air (rad of tip); the stick has been off forward since take-off; metres rolled on the front wheel; how far the bike has pivoted on its back wheel
     nose: 0, noseRate: 0, pivoted: 0,   // a stoppie: how far the back wheel is up (rad), and how far the bike has pivoted on its front wheel
@@ -140,6 +155,7 @@ export function createBike(x, z, heading, world, tune = NEUTRAL) {
 // input: { pedal: 0..1, brake: 0..1 (both brakes), steer: -1..1 } and optionally front and rear (each
 // brake on its own, 0..1; the rear locks into a skid when pulled all the way), lean (-1 forward to 1
 // back, for wheelies), and stand, wheelie, skid (held: 0 or 1),
+// over (held: the stick forward in the air for a flip, for a keyboard, which has no other way to lean forward),
 // walk (held: get off and push; it turns on the spot and steps over logs and small rocks),
 // hop (1 on the frame the button goes down: the bike jumps at once) with hopHeld (still held: letting
 // go on the way up cuts the hop short), and shift / shiftFront (-1 or +1 on that frame) for the
@@ -194,6 +210,7 @@ export function stepBike(b, input, dt, world) {
       input = { ...input, pedal: 0, lean: 0, wheelie: 0, steer: b.grounded ? st * 0.7 : st, front: Math.min(input.front || 0, 0.55), brake: Math.min(input.brake || 0, 0.55) };
     }
   } else if (b.flip) b.flip -= Math.sign(b.flip) * Math.min(Math.abs(b.flip), 9 * dt);   // swinging round out of it
+  if (b.grounded && b.flipOver) b.flipOver = Math.abs(b.flipOver) < 0.01 ? 0 : b.flipOver * Math.exp(-9 * dt);   // what was left of a flip at the landing, settling
   let fx = Math.sin(b.heading), fz = Math.cos(b.heading);
   let vf = b.vx * fx + b.vz * fz;                      // speed along the bike
   b.surface = world.surfaceAt(b.x, b.z);
@@ -767,24 +784,40 @@ export function stepBike(b, input, dt, world) {
     // manual; forward pushes the bars down, to land front wheel first into a nose manual. Forward counts only once the
     // stick has been off forward since take-off, so pedalling with the stick over a lip changes nothing.
     const weight = Math.max(-1, Math.min(1, input.lean ?? 0));
-    if (weight > -0.3) b.airArmed = true;
+    if (weight > -0.3 && !input.over) b.airArmed = true;
     // A foot off (the walk button in the air): out while it is held, a trick if it is back on the pedal before the landing.
     b.footOut = !!input.walk && !b.looped;
     if (b.footOut) b.footOff = (b.footOff || 0) + dt;
-    const tipGoal = weight > 0.3 ? weight * 0.32 : weight < -0.3 && b.airArmed ? weight * 0.3 : 0;
+    // A flip (see FLIP_RATE): the hop held with the stick right back or forward, given the air for it.
+    const tuck = !input.hopHeld || input.stand || b.fakie || b.looped || Math.abs(input.steer || 0) > 0.8 ? 0 : weight > 0.7 ? 1 : b.airArmed && (weight < -0.7 || input.over) ? -1 : 0;
+    b.flipAsk = tuck ? b.flipAsk + dt : 0;
+    if (!b.flipDir && b.flipAsk > FLIP_ASK && airFor(b, (TURN - FLIP_NEAR) / FLIP_RATE + 0.2, world)) { b.flipDir = b.flipLast = tuck; b.overRate = 0; }
+    if (b.flipDir) {
+      const held = tuck === b.flipDir, turned = Math.abs(b.flipOver), left = TURN - turned;
+      if (!held && turned < 1.2) {                     // thought better of it: back to level
+        b.overRate = 0; b.flipOver *= Math.exp(-6 * dt);
+        if (turned < 0.03) b.flipOver = b.flipDir = 0;
+      } else {
+        b.overRate += ((held ? FLIP_RATE : FLIP_OPEN) - b.overRate) * Math.min(1, dt * 10);
+        const again = held && left < 0.8 && airFor(b, (TURN + left - FLIP_NEAR) / FLIP_RATE + 0.1, world);   // room for another: straight on into it
+        b.flipOver += b.flipDir * (left < 0.8 && !again ? Math.max(0.5, Math.min(b.overRate, 8 * left)) : b.overRate) * dt;
+        if (Math.abs(b.flipOver) >= TURN) { b.flipped++; b.flipOver -= b.flipDir * TURN; if (!again) b.flipOver = b.overRate = b.flipDir = 0; }
+      }
+    }
+    const tipGoal = b.flipDir || b.flipped && tuck ? 0 : weight > 0.3 ? weight * 0.32 : weight < -0.3 && b.airArmed ? weight * 0.3 : 0;
     b.airTip += (tipGoal - b.airTip) * Math.min(1, dt * 7);
     pitchGoal = (b.vy > 0 ? arc * follow : below + (arc - below) * follow * 0.35) + b.hopTip + b.airTip;
     // In the air the rider can twist the bike to line up the landing, but not change where it is
     // going: land crossed up and the tyres have to scrub the difference off.
     // Holding stand in the air turns the steer into a tabletop instead: the bike laid flat sideways.
-    const goal = input.stand ? input.steer * 1.2 : 0;
+    const goal = input.stand && !b.flipDir ? input.steer * 1.2 : 0;
     b.table += (goal - b.table) * Math.min(1, dt * (goal ? 6 : 12));
     b.tableMost = Math.max(b.tableMost, Math.abs(b.table));
     // A whip: steering in the air kicks the bike sideways across the way it is flying (up to about 50
     // degrees), and letting go brings it back in line for the landing. Where it goes doesn't change.
     // A spin: with the hop still held and the stick hard over, the bike keeps turning instead (a 180 in a held hop, a 360
     // off a real lip). Let go and it settles to whichever way is nearer, straight or backwards, for the landing.
-    const vh = Math.hypot(b.vx, b.vz), st = input.steer || 0, spinning = !!input.hopHeld && Math.abs(st) > 0.8 && !input.stand;
+    const vh = Math.hypot(b.vx, b.vz), st = b.flipDir ? 0 : input.steer || 0, spinning = !!input.hopHeld && Math.abs(st) > 0.8 && !input.stand;
     if (spinning) b.spun += SPIN_RATE * dt;
     if (vh > 1) {
       const travel = Math.atan2(b.vx, b.vz);
@@ -923,6 +956,11 @@ export function stepBike(b, input, dt, world) {
       if (b.spun > 5.2 && Math.abs(crossed) < 0.5) b.trick = '360!';
       else if (b.whipMost > 0.6 && !b.trick) b.trick = 'whip';
     }
+    // A flip: all the way round, or near enough, is landed on the wheels; short of that it isn't.
+    if (Math.abs(b.flipOver) > Math.PI) { b.flipOver -= Math.sign(b.flipOver) * TURN; if (Math.abs(b.flipOver) < FLIP_NEAR) b.flipped++; }
+    if (Math.abs(b.flipOver) >= FLIP_NEAR && !b.looped) { b.looped = 1.5; b.crash = Math.abs(b.flipOver) > 2 ? 'landed upside down!' : 'not quite round!'; b.vx *= 0.4; b.vz *= 0.4; }
+    else if (b.flipped && !b.looped) b.trick = b.flipLast > 0 ? b.flipped > 1 ? 'Double backflip!' : 'Backflip!' : b.flipped > 1 ? 'Double front flip!' : 'Front flip!';
+    b.flipDir = b.overRate = b.flipAsk = b.flipped = 0;
     b.table = 0; b.tableMost = 0; b.whipMost = 0; b.spun = 0;
     // Landed on a log or a rock (a wheel, or the bike's middle) with both brakes on: a stall. Which wheel is on it names it;
     // with the weight thrown the other way the far wheel hangs in the air (a nose pick, a back wheel stall).

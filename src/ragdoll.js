@@ -4,6 +4,7 @@
 // everything lies still, the rider gets up and the ride goes on. No rendering: bikeMesh.js draws it.
 // The riding physics is not touched; physics.js only reports what was hit (b.hit) for main.js to decide.
 import { BIKE } from './world.js';
+import { FLIP_MIDDLE } from './physics.js';
 
 const G = 9.8;
 const STEP = 1 / 240;     // s: the longest substep; short steps keep the sticks from stretching
@@ -40,6 +41,10 @@ function toWorld(b, [x, y, z]) {
   const cl = Math.cos(b.lean), sl = Math.sin(b.lean), cp = Math.cos(-b.pitch), sp = Math.sin(-b.pitch), ch = Math.cos(b.heading), sh = Math.sin(b.heading);
   [x, y] = [x * cl - y * sl, x * sl + y * cl];
   [y, z] = [y * cp - z * sp, y * sp + z * cp];
+  if (b.flipOver) {                                      // part way round a flip, about its middle (as bikeMesh.js draws it)
+    const c = Math.cos(-b.flipOver), s = Math.sin(-b.flipOver), my = FLIP_MIDDLE * cp, mz = FLIP_MIDDLE * sp;
+    [y, z] = [my + (y - my) * c - (z - mz) * s, mz + (y - my) * s + (z - mz) * c];
+  }
   [x, z] = [x * ch + z * sh, -x * sh + z * ch];
   return [b.x + x, b.y + y, b.z + z];
 }
