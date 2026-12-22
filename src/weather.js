@@ -17,7 +17,7 @@ export const KINDS = {
   steady: { name: 'steady rain', lo: 360, hi: 720 },
 };
 const dryLen = (r = Math.random) => 240 + 1080 * r() ** 1.3;
-const rainKind = (r = Math.random) => { const x = r(); return x < 0.45 ? 'passing' : x < 0.85 ? 'shower' : 'steady'; };
+const rainKind = (r = Math.random) => { const x = r(); return x < (CLIMATE.brief ? 0.75 : 0.45) ? 'passing' : x < 0.85 || CLIMATE.brief ? 'shower' : 'steady'; };   // brief: Starling Island's rain (climate.js)
 const spell = (rain, r = Math.random) => {
   if (!rain) return { rain: false, len: dryLen(r) };
   const kind = rainKind(r), K = KINDS[kind];
