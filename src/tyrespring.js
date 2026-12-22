@@ -12,8 +12,8 @@ export const springOf = give => ({
   hz: 6.6 - 3.4 * give,          // bounces a second: a narrow tyre chatters, a fat one lollops
   damp: 0.27 - 0.1 * give,       // how soon it settles (1 would be no bounce at all); the legs add to it standing
   most: 0.012 + 0.05 * give,     // m it squashes before the rim is near and the legs take the rest
-  kick: 0.5 + 0.55 * give,       // m/s, the most it throws the wheel back up
-  back: 0.18 + 0.2 * give,       // share of the hit it gives back
+  kick: 0.75 + 0.35 * give,      // m/s, the most it throws the wheel back up
+  back: 0.26 + 0.13 * give,      // share of the hit it gives back
 });
 // The small lumps a trail has and the 2 m height grid has not, m: only the tyres feel them.
 const LUMPS = { dirt: 0.006, gravel: 0.004, grass: 0.009, rock: 0.005, mud: 0.004, sand: 0.006, wetsand: 0.002 };
