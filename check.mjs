@@ -1717,13 +1717,14 @@ console.log('\nHandling:');
       const ROCK = { ...flat('dirt'), ROLLABLE, CLIMBABLE, rockUnder: (x, z) => { const d = Math.abs(z - 6); return d < 0.5 ? [0.18, 0.216 * (1 - (d / 0.5) ** 2)] : [0, 0]; } };
       const over = (build, w) => {                     // [speed lost, highest rebound past it, seconds to settle]
         const b = createBike(0, 0, 0, w, tuneFor(build)); b.vz = 5.5;
-        let up = 0, calm = 0, sane = true, past = 0;
+        let up = 0, calm = 0, sane = true, past = 0, before = 0, after = 0;
         for (let t = 0; t < 5; t += DT) {
           stepBike(b, { pedal: 0, brake: 0, steer: 0 }, DT, w); stepTyres(b, DT, w);
+          if (b.z < 5.3) before = b.vz; else if (b.z < 6.8) after = b.vz;
           sane &&= Number.isFinite(b.bob + b.nod + b.perch) && Math.abs(b.bob) < 0.46 && Math.abs(b.nod) < 0.51;
           if (b.z > 7.2 && b.grounded) { past ||= t; up = Math.max(up, b.bob); if (Math.abs(b.bob) > 0.015) calm = t - past; }
         }
-        return [5.5 - b.vz, up, calm, sane];
+        return [before - after, up, calm, sane];
       };
       const fat = WIDE['Ice Cream Truck'] ?? Object.values(WIDE).at(-1), thin = PRESETS['My Crust Romanceür'];
       const [nl, sl, fl] = [thin, STOCK, fat].map(x => over(x, LOG)), [nr, sr, fr] = [thin, STOCK, fat].map(x => over(x, ROCK));
