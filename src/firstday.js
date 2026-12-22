@@ -1,5 +1,5 @@
 // Chapter one, First Day (Finn, 2026-12-22: "it should start for everyone with a new account on starling with the initial missions"):
-// Starling Island's eight work orders, their words, and the pages of Wren's logbook. The rules they run on are repairs.js's, the
+// Little Ringham's eight work orders, their words, and the pages of Wren's logbook. The rules they run on are repairs.js's, the
 // places world.REPAIRS's. Nothing is drawn here. The whole story is in the project's story doc; what this chapter sets down for the
 // later ones is that Wren, the last Chief, rode off one morning; that her own bike light used to be in the signal; and the 4:10.
 // How it is told: nothing odd surprises anyone, Hal never chases, nothing has a deadline. Every theory of Murph's is wrong and has one true thing in it.
@@ -15,7 +15,7 @@ import { VIEWS } from './viewpoints.js';
 // The names, in one place each: the town is the island's own name, less its “Island” (maps.js), and every little store on it is a depot of
 // some sort (Finn's joke; nobody in the game explains it).
 export const TOWN = MAPS.tutorial.name.replace(/ Island$/, '');
-export const DEPOT = { shed: 'Transit Depot', tools: 'Loose Screw Depot', bait: 'Bait Depot', snack: 'Snack Depot', lost: 'Lost Depot' };
+export const DEPOT = { shed: 'Transit Depot', tools: 'Spare Screw Depot', bait: 'Bait Depot', snack: 'Day-Old Bun Depot', lost: 'Lost Depot' };
 const R = world.REPAIRS, coop = world.WORKSHOPS[0];
 const keeper = w => ({ x: w.keeper[0], z: w.keeper[1] });
 const at = q => ({ x: q.at[0], z: q.at[1] });
