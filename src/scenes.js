@@ -1,23 +1,25 @@
 // The story's cutscenes (Finn, 2026-12-22: "make little cutscenes for it"): what happens in each, as data, with no drawing. cutscene.js plays
 // them. All are 5 to 17 seconds (19 where the 4:10 stops), looks only, and any button skips one: nothing in the save waits on them.
 //
-// SCENES[id] is a function of the stage S, called as the scene starts. It gives { sun?, black?, shots }, or null where it can't be set here.
+// An island's scenes are one object, picked by the map at the end of this file. SCENES[id] is a function of the stage S, called as the scene starts. It gives { sun?, black?, shots }, or null where it can't be set here.
 //   id: a work order's id plays when that order is done (repairs.js finish); any other when something pushes { kind: 'scene', id } to storyEvents.
 //   sun: the hour it is played at by the sun (18 is sunset), whatever the clock says. black: it opens on black, with no view before it.
 //   A shot: { s, from, to?, look, lookTo?, near? (metres round what it looks at where something may stand in front), fov?, title?, sub?, say?: [who, words], start?(), frame?(t, dt) }. from and look are [x, y, z] in the
 //   world; the camera eases from `from` to `to` over its s seconds. t is the time into the shot.
-// What S does is in cutscene.js (stage). To add a scene for a new repair, add an entry with its order's id; check.mjs then tries its cameras.
+// What S does is in cutscene.js (stage). To add a scene for a new repair, add an entry with its order's id to its island's; check.mjs then tries its cameras.
 import * as world from './world.js';
-import { MAP_ID } from './maps.js';
+import { MAPS, MAP_ID } from './maps.js';
 import { STATION } from './venues.js';
+import { DRAWS, along } from './drawbridges.js';
+import { machine } from './machines.js';
+import { METRO } from './metro.js';
+import { RAIL, along as railAt } from './railway.js';
 import { PEOPLE } from './people.js';
 import { anglers } from './fishing.js';
 import { CHAPTER } from './repairs.js';
 import { FIRST_DAY, TOWN, THIEF, BRIDGE } from './firstday.js';
 
 const R = world.REPAIRS ?? {}, HERE = MAP_ID === FIRST_DAY.map;
-// These are Little Ringham's, but for the 4:10, which goes by wherever a chapter calls it.
-export const playable = id => id in SCENES && (HERE || id === 'train');
 const smooth = t => { const k = Math.max(0, Math.min(1, t)); return k * k * (3 - 2 * k); };
 // How the 4:10 goes, for repairMesh.js too: `lead(t)` is how far along the platform its first car is, t seconds in, and `doors(t)` how far open its
 // doors are. It goes straight through; a chapter's `train.stops` has it slow over 5 s, stand 7 with its last car at the platform, and go.
@@ -75,7 +77,7 @@ export function way(pts) {
   } };
 }
 // Whoever a repair lets move, as they look: [name, colours].
-const looks = id => { const p = PEOPLE.find(q => q.id === id) ?? anglers().find(a => a.name === id) ?? FIRST_DAY.moves.find(m => m.who === id)?.new; return p && [p.name, p.look]; };
+const looks = id => { const p = PEOPLE.find(q => q.id === id) ?? anglers().find(a => a.name === id) ?? (CHAPTER ?? FIRST_DAY).moves.find(m => m.who === id)?.new; return p && [p.name, p.look]; };
 const KIDS = [[0xe8b53a, 0x2f5d8a, 0xc98d62, 0x2a1a12, 0xd23b2a], [0x5fae7a, 0x7a4f8f, 0xf0c8a0, 0x9e5b2a, null]];
 // A place by the station's platform: a along it, b out toward the track (the platform is b 1 to 4.5, the track 6.4).
 const platform = (a, b, up = 0) => { const f = STATION.facing, s = Math.sin(f), c = Math.cos(f), x = STATION.x + c * a + s * b, z = STATION.z - s * a + c * b; return [x, ground(STATION.x, STATION.z) + up, z]; };
@@ -86,7 +88,7 @@ const FERRY = way([[-168, 334], [-150, 322], [-130, 302], [-115.5, 296.5]]), SEA
 const ASHORE = way([[-115.5, 296.5], [-108, 296], [-100.5, 292], [-95.5, 282], [world.SPAWN.x, world.SPAWN.z + 6], [world.SPAWN.x, world.SPAWN.z]]);
 export const LANDING = { ferry: FERRY, ashore: ASHORE, sea: SEA };
 
-export const SCENES = {
+const RINGHAM = {
   // Off the ferry, with the letter still in your pocket.
   arrive(S) {
     const boat = S.prop('ferry'), IN = 10.2;
@@ -218,20 +220,6 @@ export const SCENES = {
     ] };
   },
 
-  // The 4:10 goes by, and Hal goes on sweeping.
-  train(S) {
-    if (!STATION || STATION.depot) return null;
-    const hal = HERE && S.person('Hal'), at = platform(-5.4, 2.5), track = platform(-5.4, 6), broom = hal && S.prop('broom', hal);
-    return { sun: 18.3, shots: [{ s: TRAIN.s, from: platform(-9.2, 1.2, 1.35), look: platform(TRAIN.stops ? -2 : -6, 9, 1.8), lookTo: platform(TRAIN.stops ? -2 : 8, 9, 1.8), fov: 52, start: () => { S.train(null); S.sound('bell', 620); }, frame(t) {
-      S.ghost(t);
-      if (!hal) return;                                 // nobody about: only the train
-      const s = Math.sin(t * 2.6);
-      hal.stand(at[0] + 0.02 * s, at[2], { x: track[0], z: track[2] }); hal.look = false;
-      hal.hands = [[-0.12 + s * 0.1, 0.86, 0.3], [0.1 + s * 0.05, 1.16, 0.22]];
-      broom.sweep(s);
-    } }] };
-  },
-
   // Half up for six years; and out goes the Half Tide. The bridge and the boat are the game's own, put where a shot wants them: they carry on from there.
   bascule(S) {
     const o = world.DRAWBRIDGE_SPOTS.find(q => q.id === 'bascule');
@@ -256,3 +244,186 @@ export const SCENES = {
     ] };
   },
 };
+
+// The 4:10 goes by, and Hal goes on sweeping.
+function train(S) {
+  if (!STATION || STATION.depot) return null;
+  const hal = HERE && S.person('Hal'), at = platform(-5.4, 2.5), track = platform(-5.4, 6), broom = hal && S.prop('broom', hal);
+  return { sun: 18.3, shots: [{ s: TRAIN.s, from: platform(-9.2, 1.2, 1.35), look: platform(TRAIN.stops ? -2 : -6, 9, 1.8), lookTo: platform(TRAIN.stops ? -2 : 8, 9, 1.8), fov: 52, start: () => { S.train(null); S.sound('bell', 620); }, frame(t) {
+    S.ghost(t);
+    if (!hal) return;                                 // nobody about: only the train
+    const s = Math.sin(t * 2.6);
+    hal.stand(at[0] + 0.02 * s, at[2], { x: track[0], z: track[2] }); hal.look = false;
+    hal.hands = [[-0.12 + s * 0.1, 0.86, 0.3], [0.1 + s * 0.05, 1.16, 0.22]];
+    broom.sweep(s);
+  } }] };
+}
+
+// ---- The islands after it ----
+// n clear places for people round (x, z), r0 to r1 m off it.
+const round = (x, z, n, r0 = 0, r1 = 12) => {
+  const out = [];
+  for (let k = 0; k < 400 && out.length < n; k++) {
+    const r = r0 + (r1 - r0) * k / 400, u = x + Math.sin(k * 2.4) * r, v = z + Math.cos(k * 2.4) * r;
+    if ([[0, 0], [0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]].every(([i, j]) => !world.blocked(u + i, v + j)) && !['water', 'ice'].includes(world.surfaceAt(u, v)) && out.every(q => Math.hypot(q[0] - u, q[1] - v) > 1.3)) out.push([u, v]);
+  }
+  return out;
+};
+const crowd = (S, ids, spots) => spots.map((at, i) => ({ at, p: ids[i] && looks(ids[i]) ? S.person(...looks(ids[i])) : S.person('', KIDS[i % 2]) }));
+// A bridge that moves (drawbridges.js), by its id or name: at(u, v, up) is u along its deck, v the way its boat goes, up over the water.
+const span = id => {
+  const D = DRAWS.find(d => (d.id ?? d.name) === id), y = world.WATERS[D?.br.water]?.y;
+  return D && y !== undefined && { D, at: (u, v, up) => { const [x, z] = along(D, u, v * D.dir); return [x, y + up, z]; } };
+};
+// Along a lift's line, d metres from its bottom, `side` to the right of it, `up` over the lower of its ends.
+const line = l => { const [ax, az] = l.from, [bx, bz] = l.to, len = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / len, uz = (bz - az) / len, y = Math.min(ground(ax, az), ground(bx, bz)); return { len, at: (d, side, up) => [ax + ux * d - uz * side, y + up, az + uz * d + ux * side] }; };
+
+// ---- Wrenchberg: The Tech ----
+const WRENCHBERG = {
+  // Over the water. They were first in the queue; they have been for years.
+  gondola(S) {
+    const l = world.LIFTS.find(q => q.name === 'Lake Gondola'), { at } = line(l), foot = at(0, 0, 2.2), [ox, , oz] = at(-12, 0, 0), two = crowd(S, ['edie', 'frank'], round(ox, oz, 2, 0, 9));
+    const [a, b] = two.map(q => q.at), mid = [(a[0] + b[0]) / 2, ground(a[0], a[1]) + 1.5, (a[1] + b[1]) / 2], away = Math.atan2(mid[0] - foot[0], mid[2] - foot[2]);
+    const from = seat(mid, 5, 1.2, away + 0.3), wait = () => two.forEach(({ p, at }) => p.stand(at[0], at[1], { x: foot[0], z: foot[2] }));
+    return { shots: [
+      { s: 4, from, look: mid, lookTo: [foot[0], foot[1] + 1, foot[2]], near: 9, fov: 48, say: ['Edie', '“After you.”'], start: () => S.sound('chains'), frame: wait },
+      { s: 5.4, from: at(96, 30, 9), to: at(150, 24, 13), look: at(165, 0, 13), lookTo: at(235, 0, 15), fov: 52, say: ['Frank', '“No, no. After you.”'], start: () => S.sound('bell', 900), frame: wait },
+    ] };
+  },
+
+  // Forty turns to a loaf.
+  mill(S) {
+    const m = world.SIGHTS.find(q => q.n === 'The River Mill'), q = { x: m.x, z: m.z, yaw: m.a }, sails = by(q, 0, 2, 8.5), from = seat(by(q, 0, 2, 2), 18, 1.4, q.yaw - 0.45, 6);
+    const [g] = crowd(S, ['greta'], round(...[by(q, 3, 8)].map(p => [p[0], p[2]])[0], 1, 0, 9)), face = [g.at[0], ground(...g.at) + 1.5, g.at[1]], cam = seat(face, 4.2, 1.1, Math.atan2(g.at[0] - m.x, g.at[1] - m.z) + 0.3);
+    return { shots: [
+      { s: 4.4, from, to: [from[0], from[1] + 1.4, from[2]], look: sails, near: 7, fov: 54, start: () => S.sound('clank'), frame: () => g.p.stand(g.at[0], g.at[1], m) },
+      { s: 4.6, from: cam, look: face, lookTo: [face[0], face[1] + 0.35, face[2]], fov: 50, say: ['Greta', '“Forty turns to a loaf. Thirty-eight, if you like it soft.”'], frame(t) { g.p.stand(g.at[0], g.at[1], t < 1.6 ? m : { x: cam[0], z: cam[2] }); } },
+    ] };
+  },
+
+  // Down it comes, and over goes the post.
+  canal(S) {
+    const b = span('canal');
+    if (!b) return null;
+    const { D, at } = b, mid = D.lane, hugo = S.person(...looks('hugo')), walk = way([D.u0 - 9, D.u0, D.u1, D.u1 + 12].map(u => at(u, 0.6, 0)).map(p => [p[0], p[2]]));
+    return { shots: [
+      { s: 5, from: at(mid - 13, 30, 2.6), to: at(mid - 11, 27, 3), look: at(mid, 0, 7), lookTo: at(mid, 0, 4), near: 14, fov: 52, start: () => { S.draw('canal', 1, 40, true); S.sound('clank'); }, frame: () => hugo.hide() },
+      { s: 5.4, from: at(D.u1 + 13, -1.3, 5.2), to: at(D.u1 + 12, -1.1, 5), look: at(D.u0, 0.6, 3.4), lookTo: at(D.u1 - 1, 0.6, 3.4), near: 10, fov: 44, say: ['Hugo', '“Some of this says ‘urgent’. It’s calmed down.”'], start: () => S.draw('canal', 0, 60, true), frame: t => hugo.along(walk, 13 + t * 2.4) },
+    ] };
+  },
+
+  // The Pudding has somewhere to be.
+  swing(S) {
+    const b = span('swing');
+    if (!b) return null;
+    const { D, at } = b, mid = D.lane, cass = S.person(...looks('cass')), p = at(D.u0 - 6, 0.8, 0), boat = { x: at(mid, 0, 0)[0], z: at(mid, 0, 0)[2] };
+    let waved = false;
+    const wait = () => cass.stand(p[0], p[2], boat);
+    return { shots: [
+      { s: 4.6, from: at(mid - 14, 27, 7), to: at(mid - 13, 29, 9), look: at(mid - 3, 0, 2.5), near: 14, fov: 54, start: () => { S.draw('swing', 0.12, -26); S.sound('clank'); }, frame: wait },
+      { s: 5.2, from: at(mid + 9, 24, 2), to: at(mid + 8, 26, 2.3), look: at(mid, 0, 2), lookTo: at(mid, 10, 1.8), near: 14, fov: 50, say: ['Cass', '“She’s not late. Nobody ever asked her when.”'], start: () => { S.draw('swing', 1, -8); S.sound('horn', 1.1); }, frame(t) { wait(); if (t > 1.6 && !waved) { waved = true; cass.act('wave'); } } },
+    ] };
+  },
+
+  // It was only cold.
+  works(S) {
+    const m = machine('ironworks'), [hx, hz] = m.spots.hammer.at, [bx, bz] = m.spots.bellows.at, y = ground(m.x, m.z), out = Math.atan2(hx + bx - 2 * m.x, hz + bz - 2 * m.z), roof = [m.x, y + 6.5, m.z];
+    const [f] = crowd(S, ['ferris'], round((hx + bx) / 2, (hz + bz) / 2, 1, 0, 9)), face = [f.at[0], ground(...f.at) + 1.45, f.at[1]], from = seat([m.x + Math.sin(out) * 6, y + 2, m.z + Math.cos(out) * 6], 19, 2.2, out + 0.5, 8), cam = seat(face, 3.8, 1.4, out - 0.7);
+    let rung = 0;
+    const ring = t => { if (t > 0.8 + rung * 1.7) { rung++; S.sound('clank'); } };
+    return { shots: [
+      { s: 4.6, from, to: [from[0], from[1] + 2.5, from[2]], look: [m.x, y + 3, m.z], lookTo: roof, near: 12, fov: 54, frame(t) { ring(t); f.p.stand(f.at[0], f.at[1], m); } },
+      { s: 4.6, from: cam, look: face, fov: 42, say: ['Ferris', '“There. It only wanted asking.”'], frame(t) { ring(4.6 + t); f.p.stand(f.at[0], f.at[1], t < 1.4 ? m : { x: cam[0], z: cam[2] }); if (t > 2.4 && !f.nod) { f.nod = true; f.p.act('nod'); } } },
+    ] };
+  },
+
+  // Up out of the ground they come, at whichever of the far ends was the last.
+  metro(S) {
+    const q = METRO.stations.filter(s => !['central', 'pier-station'].includes(s.id)).sort((a, b) => Math.hypot(a.x - S.here.x, a.z - S.here.z) - Math.hypot(b.x - S.here.x, b.z - S.here.z))[0];
+    if (!q) return null;
+    const [dx, dz] = q.door, [sx, sz] = q.stand, yaw = Math.atan2(sx - dx, sz - dz), s = Math.sin(yaw), c = Math.cos(yaw), top = [dx, ground(sx, sz) + 1.6, dz], from = seat(top, 8.5, 1.6, yaw + 0.35, 3);
+    const all = ['odile', 'oona', 'fitz', 'ambrose'].map((id, i) => { const side = [0.4, -0.5, 0.2, -0.3][i], far = [-1.8, 2.2, 0.4, -3.4][i]; return { p: S.person(...looks(id)), way: way([[dx, dz], [sx + c * side, sz - s * side], [sx + s * (3.4 + i % 2 * 1.4) + c * far, sz + c * (3.4 + i % 2 * 1.4) - s * far]]) }; });
+    const come = t => all.forEach(({ p, way }, i) => { const d = (t - 0.7 - i * 1.15) * 1.35; if (d < 0) p.hide(); else p.along(way, d, { x: from[0] + s * 40, z: from[2] + c * 40 }); });
+    const wide = seat(top, 19, 6.5, yaw - 0.5, 5);
+    return { shots: [
+      { s: 5.6, from, look: top, near: 3, fov: 46, say: ['Odile', '“Right to the end, and then you get out.”'], start: () => S.sound('bell', 1250), frame: come },
+      { s: 4, from: wide, to: [wide[0] + s * 3, wide[1] + 2.5, wide[2] + c * 3], look: top, near: 5, fov: 50, say: ['', `Four lines. Everybody on ${MAPS.wheelhouse.name} is from the middle now.`], frame: t => come(5.6 + t) },
+    ] };
+  },
+
+  // The last one: out over the water, and round.
+  light(S) {
+    const m = machine('lighthouse'), y = ground(m.x, m.z), out = Math.atan2(m.x, m.z), side = out + 1.2, lamp = [m.x, y + 13, m.z], [b] = crowd(S, ['bram'], round(m.spots.lamp.at[0], m.spots.lamp.at[1], 1, 0, 10)), face = [b.at[0], ground(...b.at) + 1.5, b.at[1]];
+    const low = seat([m.x, y + 2, m.z], 21, 1.8, side, 8), cam = seat(face, 4.4, 1.2, Math.atan2(b.at[0] - m.x, b.at[1] - m.z) + 0.4), sea = r => [m.x + Math.sin(out) * r, y, m.z + Math.cos(out) * r], land = r => { const [x, z] = [m.x - Math.sin(out - 0.65) * r, m.z - Math.cos(out - 0.65) * r]; return [x, ground(x, z) + 2.5 + r * 0.08, z]; };
+    const stand = to => b.p.stand(b.at[0], b.at[1], to), far = { x: sea(200)[0], z: sea(200)[2] };
+    return { sun: 18.5, shots: [
+      { s: 4.4, from: low, look: [m.x, y + 5, m.z], lookTo: lamp, near: 10, fov: 56, start: () => S.sound('clank'), frame: () => stand(m) },
+      { s: 4.4, from: cam, look: face, fov: 44, say: ['Bram', '“Somebody out there just waved.”'], start: () => S.sound('horn', 0.7), frame(t) { stand(far); if (t > 1.8 && !b.waved) { b.waved = true; b.p.act('wave'); } } },
+      { s: 5, from: land(40), to: land(75), look: [m.x, y + 9, m.z], lookTo: [m.x, y + 10, m.z], near: 8, fov: 50, title: 'The Tech', sub: `${MAPS.wheelhouse.name} works, right out to the end.`, frame: () => stand(far) },
+    ] };
+  },
+};
+
+// ---- The Big Ring: The Clock ----
+const TOWER = CHAPTER?.tower && world.BUILDINGS.find(b => b.x === CHAPTER.tower[0] && b.z === CHAPTER.tower[1]);
+// `r` metres out from the clock's face i (north, east, south, west), `right` along it, `up` from its middle.
+const dial = (i, r, right = 0, up = 0) => { const [dx, dz] = [[0, -1], [1, 0], [0, 1], [-1, 0]][i]; return [TOWER.x + dx * (TOWER.w / 2 + r) + dz * right, ground(TOWER.x, TOWER.z) + TOWER.h - 2.3 + up, TOWER.z + dz * (TOWER.w / 2 + r) - dx * right]; };
+// A piece of the clock goes back in: that side's face lets go of ten past four, and is wrong in its own way.
+const faced = (i, text) => S => {
+  if (!TOWER) return null;
+  let ticks = 0;
+  return { shots: [
+    { s: 3.4, from: dial(i, 7.5, 2.2, -1), to: dial(i, 5.6, 1.2, -0.6), look: dial(i, 0), near: 3, fov: 40, start: () => { S.show.clock = { face: i, k: 0 }; }, frame(t) { if (t > 0.8 + ticks * 0.5) { ticks++; S.sound('tock'); } S.show.clock.k = t < 1.8 ? 0.002 * ticks : 0.006 + 0.3 * smooth((t - 1.8) / 1.6) ** 2; } },
+    { s: 4, from: dial(i, 11, -4, -4), to: dial(i, 24, -9, -5), look: dial(i, 0), lookTo: dial(i, 0, 0, -3), near: 3, fov: 48, say: ['', text], start: () => S.sound('chains'), frame(t) { S.show.clock.k = 0.306 + 0.694 * smooth(t / 2.6); } },
+  ] };
+};
+const BIG_RING = {
+  rack: faced(0, 'North is going again. It is four minutes fast, and very pleased with itself.'),
+  rope: faced(1, 'East is going again. It has some ideas about what time it is.'),
+  mesa: faced(2, 'South is going again. It’ll get there.'),
+  light: faced(3, 'West is going again. Backwards, but it’s going.'),
+
+  // All the way over.
+  trestle(S) {
+    const l = RAIL.lines.find(q => q.name === 'Hoodoo Line');
+    if (!l) return null;
+    const s0 = Array.from({ length: Math.floor(l.len / 4) }, (_, i) => i * 4).reduce((a, s) => { const d = q => { const p = railAt(l, q); return Math.hypot(p.x - 229, p.z - 744); }; return d(s) < d(a) ? s : a; }), p = railAt(l, s0), a = p.heading + Math.PI / 2;
+    const at = (d, side, up) => { const q = railAt(l, s0 + d); return [q.x + Math.sin(a) * side, q.y + up, q.z + Math.cos(a) * side]; }, run = t => S.rail({ name: l.name, s: s0 - 62 + t * 13, dir: 1 }), low = seat([p.x, ground(p.x, p.z) + 2, p.z], 17, 1.6, a + 0.35, 7);
+    return { shots: [
+      { s: 5, from: low, look: at(-14, 0, 1), lookTo: at(8, 0, 1), near: 8, fov: 58, start: () => S.sound('bell', 620), frame: run },
+      { s: 4.8, from: at(34, 26, 13), to: at(46, 24, 15), look: at(8, 0, 1.5), lookTo: at(66, 0, 1.5), near: 10, fov: 50, say: ['', 'It gets as far as the middle, and then it just carries on.'], start: () => S.sound('whoosh'), frame: t => run(5 + t) },
+    ] };
+  },
+
+  // Two schooners, and a woman with a flask.
+  bay(S) {
+    const id = 'Headlands Bridge', b = span(id);
+    if (!b || b.D.stuck) return null;
+    const { D, at } = b, mid = D.lane, noor = S.person(...looks('noor')), p = at(D.u0 - 7, -1.6, 0), boat = { x: at(mid, 0, 0)[0], z: at(mid, 0, 0)[2] };
+    let waved = false;
+    const wait = () => noor.stand(p[0], p[2], boat), deck = ground(p[0], p[2]);
+    return { shots: [
+      { s: 4.6, from: at(mid - 14, -52, 5), to: at(mid - 14, -47, 6), look: at(mid, 0, 11), near: 16, fov: 50, start: () => { S.draw(id, 0.25, -27); S.sound('clank'); }, frame: wait },
+      { s: 5.6, from: at(mid - 13, 36, 3.2), to: at(mid - 15, 40, 4), look: at(mid, 0, 8), lookTo: at(mid, 8, 7), near: 16, fov: 56, start: () => { S.draw(id, 1, -14); S.sound('horn', 0.75); }, frame: wait },
+      { s: 4.2, from: [at(D.u0 - 11, -2.6, 0)[0], deck + 1.9, at(D.u0 - 11, -2.6, 0)[2]], look: [p[0], deck + 1.5, p[2]], lookTo: at(mid - 4, 12, 11), near: 3, fov: 52, say: ['Noor', '“They’ve been waiting so long they’ve got a book club.”'], start: () => S.draw(id, 1, 9), frame(t) { wait(); if (t > 1.2 && !waved) { waved = true; noor.act('wave'); } } },
+    ] };
+  },
+
+  // The last one: what time it is.
+  clock(S) {
+    if (!TOWER) return null;
+    const spots = round(TOWER.x - 42, TOWER.z - 4, 7, 0, 12), all = crowd(S, ['isla', 'hana', 'pete', 'noor', 'gordie', 'basil', 'ines'], spots), mid = [0, 1].map(k => spots.reduce((a, q) => a + q[k], 0) / spots.length), look = [mid[0], ground(...mid) + 1.5, mid[1]];
+    const back = Math.atan2(mid[0] - TOWER.x, mid[1] - TOWER.z), from = seat(look, 9, 1.7, back + 0.2, 5), wait = () => all.forEach(({ p, at }) => p.stand(at[0], at[1], TOWER));
+    let struck = 0, cheered = 0;
+    const strike = t => { if (struck < 5 && t > struck * 1.5) { struck++; S.sound('bell', 392); } };
+    return { shots: [
+      { s: 5, from: dial(2, 9, 7.5, 1.4), to: dial(2, 10, 9, 0.6), look: [TOWER.x + 1, dial(2, 0)[1], TOWER.z + 1], near: 6, fov: 44, start: () => { S.show.clock = { k: 0 }; S.sound('clank'); }, frame(t) { wait(); S.show.clock.k = smooth((t - 0.7) / 3.6); if (t > 4.4) strike(t - 4.4); } },
+      { s: 5.2, from, look, lookTo: [TOWER.x, dial(3, 0)[1] - 9, TOWER.z], near: 5, fov: 56, say: ['', 'It is exactly what it says it is.'], frame(t) { wait(); strike(0.6 + t); all.forEach(({ p }, i) => { if (t > 1.6 + i * 0.25 && cheered <= i) { cheered = i + 1; p.act(i % 3 ? 'cheer' : 'wave'); } }); } },
+      { s: 5, from: dial(2, 26, -12, 3), to: dial(2, 44, -22, 9), look: [TOWER.x, dial(2, 0)[1] - 2, TOWER.z], near: 6, fov: 50, title: 'The Clock', sub: 'Four faces. One time.', frame(t) { wait(); strike(5.8 + t); } },
+    ] };
+  },
+};
+
+// The scenes of the island you are on, by a repair's id (the chapters share some ids). The 4:10 goes by wherever a chapter calls it.
+export const SCENES = { ...{ tutorial: RINGHAM, wheelhouse: WRENCHBERG, fourwinds: BIG_RING }[MAP_ID], train };
+export const playable = id => id in SCENES;
