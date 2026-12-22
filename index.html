@@ -29,6 +29,7 @@
   .hud { position: fixed; left: 16px; font: 600 15px/1.3 ui-monospace, Menlo, monospace; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
   #hud { bottom: 40px; font-size: 22px; }
   #info { bottom: 16px; max-width: calc(100vw - 224px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* never under the minimap */
+  body.on-foot #info { max-width: calc(50vw - 290px); white-space: normal; }   /* nor under the hotbar on foot: it goes on in lines instead */
   /* The objective line (Finn, 2026-12-20: "kind of hard to see what your objective is"): top middle, a star, the goal, how far and
      which way, and an arrow turning to point at it from where the camera looks. */
   #goal { top: 14px; left: 50%; transform: translateX(-50%); max-width: min(620px, 70vw); display: flex; align-items: center; gap: 9px;

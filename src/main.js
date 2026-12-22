@@ -560,16 +560,16 @@ seasonals.push(groundLook);
 // Their segments are kept by 8 m square, so a look-up reads nine squares.
 const DITCH = new THREE.Color(0x4f3d2b), TRODDEN = new THREE.Color(0x30251a);
 const gapTo = kinds => {
-  const B = 8, squares = new Map();
+  const B = 8, squares = new Map(), at = (i, j) => i * 8192 + j;
   for (const p of world.PATHS) if (kinds.includes(p.surface)) for (let i = 0; i + 3 < p.pts.length; i += 2) {
-    const key = `${Math.floor((p.pts[i] + p.pts[i + 2]) / 2 / B)},${Math.floor((p.pts[i + 1] + p.pts[i + 3]) / 2 / B)}`;
+    const key = at(Math.floor((p.pts[i] + p.pts[i + 2]) / 2 / B), Math.floor((p.pts[i + 1] + p.pts[i + 3]) / 2 / B));
     if (!squares.has(key)) squares.set(key, []);
     squares.get(key).push([p.pts[i], p.pts[i + 1], p.pts[i + 2], p.pts[i + 3], p.wide?.[i / 2] ?? p.half, p.wide?.[i / 2 + 1] ?? p.half]);
   }
   return (x, z) => {
     let best = Infinity;
     const bi = Math.floor(x / B), bj = Math.floor(z / B);
-    for (let j = bj - 1; j <= bj + 1; j++) for (let i = bi - 1; i <= bi + 1; i++) for (const [ax, az, bx, bz, h0, h1] of squares.get(`${i},${j}`) || []) {
+    for (let j = bj - 1; j <= bj + 1; j++) for (let i = bi - 1; i <= bi + 1; i++) for (const [ax, az, bx, bz, h0, h1] of squares.get(at(i, j)) || []) {
       const dx = bx - ax, dz = bz - az, u = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
       best = Math.min(best, Math.hypot(x - ax - dx * u, z - az - dz * u) - h0 - (h1 - h0) * u);
     }
@@ -580,7 +580,7 @@ const roadGap = gapTo(['road', 'gravel']);
 // A trail's edge (Finn, 2026-12-21: "the trails just like have like nicer, kind of clearer boundaries"): the grass or leaf litter
 // in the first metre beside a dirt or rock trail is drawn as a darker, trodden lip, the line real singletrack wears at its sides.
 const trailGap = gapTo(['dirt', 'rock', 'mud']);
-// The far land's ground at (x, z) (farland.js), as makeTile colours it but by what lies round about, so a trail or a road is not a
+// The far land's ground at (x, z) (farland.js), as tileSteps colours it but by what lies round about, so a trail or a road is not a
 // dot of its own there.
 const farTint = new THREE.Color(), NARROW = new Set(['dirt', 'mud', 'gravel', 'road']);
 function landTint(x, z, y, out) {
@@ -600,12 +600,14 @@ function landTint(x, z, y, out) {
   if (drift > 0) { const [white, k] = SNOW_ON[name]; out.lerp(white, drift * k); }
 }
 const PAVING = 0xb9b2a0;               // a square's stone (world.js PLAZAS)
-function makeTile(tx, tz, cell) {
+// A step at a time (a row of its corners, its plants, its flowers), so a tile can be made over a few frames (workOn, below).
+function* tileSteps(tx, tz, cell) {
   const skirt = cell > 1 ? cell : 0, n = TILE / cell + (skirt ? 2 : 0), size = TILE + 2 * skirt;
   const geo = new THREE.PlaneGeometry(size, size, n, n).rotateX(-Math.PI / 2).translate(tx + TILE / 2, 0, tz + TILE / 2);
   geo.deleteAttribute('uv');
   const pos = geo.attributes.position, colors = new Float32Array(pos.count * 3), d = cell / 4;
   for (let i = 0; i < pos.count; i++) {
+    if (i % (n + 1) === 0) yield;
     let x = pos.getX(i), z = pos.getZ(i);
     let edge = x < tx || x > tx + TILE || z < tz || z > tz + TILE;   // a skirt vertex: under the tile's edge
     // Out on a frozen pond the skirt's dark wall showed through as lines along the tile edges: there, where the
@@ -652,6 +654,7 @@ function makeTile(tx, tz, cell) {
   }
   // Where the ground is steep, bare rock shows through: the Fells is all ledges. (Not on a bike park's berms: they are dirt.)
   const row = n + 1;
+  yield;
   for (let i = 0; i < pos.count - row - 1; i++) {
     const steep = Math.max(Math.abs(pos.getY(i + 1) - pos.getY(i)), Math.abs(pos.getY(i + row) - pos.getY(i))) / cell;
     const own = HOME?.ledge, bare = own ? own.from + (own.to - own.from) * speckle(pos.getX(i) * 0.13, pos.getZ(i) * 0.13) : 0.42;
@@ -664,26 +667,41 @@ function makeTile(tx, tz, cell) {
   tile.layers.enable(MIRROR);   // seen in a pond's reflection (looks.js); its plants are not
   tile.cell = cell;
   tile.look = lookKey;
+  yield;
   const plants = cell === 1 && plantsFor(tx, tz, TILE, look);   // ferns, blueberry, laurel and the rest, on near tiles only, in the season's colours
   if (plants) tile.add(plants);
+  yield;
   const flowers = cell === 1 && flowersFor(tx, tz, TILE, look, biomeAt);   // and the season's wildflowers, by the country they grow in (flowers.js)
   if (flowers) tile.add(flowers);
   scene.add(tile);
   return tile;
 }
+// Works on a tile until it is made (returned) or `ms` have gone by (null).
+function workOn(steps, ms) {
+  const until = performance.now() + ms, up = world.feetAt(-1e9);   // drawn as the ground is under a bridge over a gap (world.js feetAt), wherever you are
+  let s;
+  do s = steps.next(); while (!s.done && performance.now() < until);
+  world.feetAt(up);
+  return s.done ? s.value : null;
+}
 
 // Makes every missing tile within 150 m at once (the bike needs ground under it), plus one more
 // tile per call, nearest first: a distant one, or one swapped between fine and coarse as the bike
 // comes near or goes away (fine within 200 m of its middle; it stays fine out to 240 m, so a tile on
-// the line is not rebuilt back and forth). Drops tiles well past the fog.
+// the line is not rebuilt back and forth). One swapped is made `TILE_MS` a frame, the old one showing until it is ready: a
+// fine tile at one go was the longest hitch there was while riding. Drops tiles well past the fog.
+const TILE_MS = 3;
+let making = null;                     // the tile being swapped: { key, cell, look, steps }
 function updateTiles(x, z) {
   const reach = 330 * view(), todo = [];
-  const build = (key, tx, tz, cell) => {
+  const build = (key, tx, tz, cell, ms = Infinity) => {
+    if (making?.key !== key || making.cell !== cell || making.look !== lookKey) making = { key, cell, look: lookKey, steps: tileSteps(tx, tz, cell) };
+    const tile = workOn(making.steps, ms);
+    if (!tile) return;
+    making = null;
     const old = tiles.get(key);
     if (old) { scene.remove(old); old.geometry.dispose(); for (const c of old.children) c.geometry.dispose(); }
-    const up = world.feetAt(-1e9);                 // drawn as the ground is under a bridge over a gap (world.js feetAt), wherever you are
-    tiles.set(key, makeTile(tx, tz, cell));
-    world.feetAt(up);
+    tiles.set(key, tile);
   };
   for (let tz = Math.floor((z - reach) / TILE) * TILE; tz <= z + reach; tz += TILE) {
     for (let tx = Math.floor((x - reach) / TILE) * TILE; tx <= x + reach; tx += TILE) {
@@ -695,7 +713,11 @@ function updateTiles(x, z) {
     }
   }
   todo.sort((a, b) => a[0] - b[0]);
-  todo.forEach(([far, key, tx, tz, cell, have], i) => { if ((far < 150 && cell === 1 && have !== 1) || i === 0) build(key, tx, tz, cell); });
+  todo.forEach(([far, key, tx, tz, cell, have], i) => { if ((far < 150 && cell === 1 && have !== 1) || i === 0 && !have) build(key, tx, tz, cell); });
+  const next = todo.find(t => t[1] === making?.key) ?? todo[0];   // the one begun is finished first
+  const old = next && tiles.get(next[1]);
+  if (old && (old.cell !== next[4] || old.look !== lookKey)) build(next[1], next[2], next[3], next[4], TILE_MS);
+
   for (const [key, tile] of tiles) {
     const [tx, tz] = key.split(',').map(Number);
     if (Math.hypot(tx + TILE / 2 - x, tz + TILE / 2 - z) > reach + 150) { scene.remove(tile); tile.geometry.dispose(); tile.children[0]?.geometry.dispose(); tiles.delete(key); }
@@ -704,6 +726,7 @@ function updateTiles(x, z) {
 
 // Drops the tiles within r of (x, z), after the ground there has changed (trail work); updateTiles makes them again.
 function retile(x, z, r) {
+  making = null;
   for (const [key, tile] of tiles) {
     const [tx, tz] = key.split(',').map(Number);
     if (x + r < tx || x - r > tx + TILE || z + r < tz || z - r > tz + TILE) continue;
@@ -2485,7 +2508,7 @@ function parkPose(p) {
 }
 const swimHoles = createSwimHoles({ scene });   // the rope swings by the water, and the splashes (swimMesh.js)
 window.swimHoles = swimHoles;   // for poking at from the browser console
-const activities = createActivities({ talked, sat: (x, z) => storyEvents(repairs.sat(state, x, z)), dares: { flew: (...a) => dares.flew(...a), rest: (...a) => dares.rest(...a), touched: (...a) => dares.touched(...a), at: id => { const d = dares.list.find(q => q.id === id); return d && dares.open(d) && asks(d); },
+const activities = createActivities({ renderer, talked, sat: (x, z) => storyEvents(repairs.sat(state, x, z)), dares: { flew: (...a) => dares.flew(...a), rest: (...a) => dares.rest(...a), touched: (...a) => dares.touched(...a), at: id => { const d = dares.list.find(q => q.id === id); return d && dares.open(d) && asks(d); },
     target: (x, z) => dares.list.some(d => d.kind === 'hit' && Math.hypot(d.x - x, d.z - z) < 90) }, riderLook: r => personLook(someone(ROSTER.indexOf(r) + 1)), scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, drawBike: dt => poseBike(bikeMesh, bike, false, dt), award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), take, chart: () => fog.reveal(0, 0, world.HALF * 1.5), openShed: () => openParts('garage', true), phone: () => phone(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z), fell: (t, away, done) => fellTreeMesh(t, away, done), water: swimHoles, sky: () => flying.sky });
 window.activities = activities;   // the same
 // Boats (boating.js, boats.js): the canoes by the water, the Oru carried on the bike, the sailboats; afloat, a frame of its own.
@@ -2677,6 +2700,7 @@ function stepRiders(dt) {
 }
 function drawRiders(dt) {
   const now = performance.now(), you = activities.standing() ?? bike, smokers = [];
+  activities.film.world(dt, riders.riders, you, r => activities.talking(r) || !!activities.holding(r));   // two of them filming each other on the kendama
   // Someone at a hangout saying something: the ones round them look at them, and some nod or laugh once it's said.
   const speaker = riders.riders.find(r => r.at?.hub && talks(r.name)) ?? null;
   let built = false;                                    // one whole bike and rider is made a frame (each is tens of ms): the rest keep their simple shape a frame longer
@@ -2737,8 +2761,8 @@ function drawRiders(dt) {
       if (r.gest) { act(d.me, r.gest, [you.x, 0, you.z]); r.gest = null; }
       if (held && doing(d.me) !== 'offer') act(d.me, 'offer', [you.x, 0, you.z]); else if (!held && doing(d.me) === 'offer') putAway(d.me);
       const showing = r.show && now < r.show.until ? r.show.sesh : held ?? r.sesh, lift = showing === r.sesh ? r.sesh?.lift ?? 0 : 0;
-      live(d.me, dt, { x, y: world.height(x, z), z, face: t < 1 ? a.heading : aim ? Math.atan2(aim.at[0] - x, aim.at[2] - z) : yours ? toYou : a.facing, look: aim ? aim.at : t < 1 || going ? null : look, sesh: aim ? null : showing, lift: doing(d.me) ? 0 : lift, aim: aim?.draw,
-        talk: talks(r.name), off: t < 1 ? { x: a.bike[0], z: a.bike[1], heading: a.heading, t } : null, beat: dancing ? now / 1000 * 116 / 60 : null, dance: i });
+      live(d.me, dt, activities.film.dress(r, { x, y: world.height(x, z), z, face: t < 1 ? a.heading : aim ? Math.atan2(aim.at[0] - x, aim.at[2] - z) : yours ? toYou : a.facing, look: aim ? aim.at : t < 1 || going ? null : look, sesh: aim ? null : showing, lift: doing(d.me) ? 0 : lift, aim: aim?.draw,
+        talk: talks(r.name), off: t < 1 ? { x: a.bike[0], z: a.bike[1], heading: a.heading, t } : null, beat: dancing ? now / 1000 * 116 / 60 : null, dance: i }, d.me));
       if ((r.sesh?.hold === 'smoke' || r.sesh?.hold === 'joint') && youFar < 30) { d.me.updateMatrixWorld(true); smokers.push({ me: d.me, sesh: r.sesh, d: youFar }); }
       return;
     }
@@ -2763,6 +2787,7 @@ function drawRiders(dt) {
     poseBike(d.ride, d.pose, r.pedalling, dt);
   });
   npcSmoke(smokers, now / 1000);
+  activities.film.tidy();
 }
 // Group rides (groupride.js): at the ride's time a few riders gather in the co-op's yard, bikes leant, chatting. Enter there
 // joins them; they ride the loop (riders.js startGroup), pull over at the halfway for coffee or beers (Enter by them for the
@@ -3046,7 +3071,7 @@ function storyEvents(list) {
     else if (e.kind === 'came') { const k = PEOPLE.findIndex(p => p.id === e.who), n = ANGLERS.findIndex(a => a.name === e.who); if (folks[k]) buildFolk(k); if (anglerMesh[n]) { scene.remove(anglerMesh[n]); buildAngler(n); } if (e.line) markCame(state, e.line); }
     else if (e.kind === 'left') continue;
     else if (e.kind === 'say' && /^First ride/.test(e.chapter)) lesson(e);
-    else if (e.kind === 'say' && e.who && !e.now && e.chapter && e.chapter !== 'Side quest') nextStep(e);
+    else if (e.kind === 'say' && !e.now && e.chapter && e.chapter !== 'Side quest' && (e.who || onStep(e.goal))) nextStep(e);
     else if (e.kind === 'say') (e.now ? answer : speak)(e.who || e.chapter || 'Story', e.chapter && e.who ? `${e.chapter}: ${e.goal}` : e.goal, e.who && !/^[“]/.test(e.text) ? `“${e.text}”` : e.text, 11);
     else if (e.kind === 'page') markMended(state, e.order), speak(`Page ${e.n} of the logbook`, e.text, `Working again: ${e.on}`, 10, null, true);
     else if (e.kind === 'find') found(e.name, e.note);
@@ -4099,9 +4124,12 @@ function lesson(e) {
 // The story's next step: what was waiting to be said about an earlier one goes, since that one is done.
 function nextStep(e) {
   for (let i = lines.length - 1; i >= 0; i--) if (lines[i][6]) lines.splice(i, 1);
-  lines.push([e.who, `${e.chapter}: ${e.goal}`, /^[“]/.test(e.text) ? e.text : `“${e.text}”`, 11, null, false, true]);
+  lines.push([e.who || e.chapter, e.who ? `${e.chapter}: ${e.goal}` : e.goal, !e.who || /^[“]/.test(e.text) ? e.text : `“${e.text}”`, 11, null, false, onStep(e.goal) ? e.goal : true]);
   if (!speaking) nextLine();
 }
+// Whether the story is still on this goal, whatever its count has got to.
+const plainGoal = g => g?.replace(/ \(.*\)$/, '');
+const onStep = goal => plainGoal(storyNow(state, here())?.goal) === plainGoal(goal);
 // Someone you have just asked: their answer comes at once, and the card it cut short comes back after it.
 function answer(who, heading, text, seconds, at, paper) {
   if (saying && speaking && saying[0] !== who) lines.unshift(saying);
@@ -4117,6 +4145,7 @@ function walkedOff(x, z) {
 }
 function nextLine() {
   if (sceneHolds()) { speaking = 0; saying = null; return foundEl.classList.remove('show'); }     // after the cutscene
+  while (typeof lines[0]?.[6] === 'string' && !onStep(lines[0][6])) lines.shift();   // a step's card cut short, and the step done since
   const line = saying = lines.shift();
   speaking = 0;
   if (!line) return foundEl.classList.remove('show');
@@ -5109,7 +5138,7 @@ renderer.setAnimationLoop(now => {
     bike.bagCan = null;                               // a drink open on foot is in the hand, not the stem bag
     if (activities.onFoot()) learnEv.off = 1;
     const aim = pad?.aim || { x: 0, y: 0, held: 0 };
-    const nearYou = activities.campFire() || activities.game() === 'shoot' || activities.game() === 'club' || activities.game() === 'menu' || activities.game() === 'break';
+    const nearYou = activities.campFire() || activities.game() === 'shoot' || activities.game() === 'club' || activities.game() === 'menu' || activities.game() === 'break' || activities.filming();
     if (activities.onFoot()) footWorld(dt, now);   // walking about, the world goes on round you
     else { animals.ride(); if (nearYou) stepRiders(dt); }   // the riders round you go on: a can match, a friend at your fire
     if (activities.onFoot() || nearYou) campVisit(dt);
@@ -5127,7 +5156,8 @@ renderer.setAnimationLoop(now => {
     trailFx.frame(dt, camera.position);                // leaves go on falling round you in every game off the bike
     skyNow(dt, 0);
     seasonNow(dt);
-    return renderer.render(scene, camera);
+    if (!activities.film.render()) renderer.render(scene, camera);
+    return;
   }
   if (liftRide.on()) return liftFrame(dt, pad, now);
   if (trains.on()) return railFrame(dt, pad, now);
