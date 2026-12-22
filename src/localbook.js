@@ -603,7 +603,7 @@ export const PRIDE = {
       "It's one hill. But it's a good hill, and it's always there when I want it.",
       "I like a simple life. Coffee, a lap of the pond, home before my toast goes cold.",
       "They say it's for beginners. I've been a beginner for thirty years and I'm getting quite good at it.",
-      "My cousin moved to Four Winds for the mountains. She rings me up to ask how the pond is.",
+      "My cousin moved to the big island for the mountains. She rings me up to ask how the pond is.",
       "Little Ringham. One ring up front, that's all you need round here.",
       "Six holes of mini golf, and I've never had to wait for one. You tell me who's living right.",
       "Nobody's ever been lost here. Some of us have tried.",

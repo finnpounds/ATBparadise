@@ -386,6 +386,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   build_tutorial.mjs's `NAME` only. "have lots of depots, that's a bit of an inside joke": the Loose Screw Depot is a hardware store you can shop in (a shed with a building of its own, the last field of a `places.sheds` row),
   the corner store is the Snack Depot, the post office the Parcel Depot, the bar the Last Depot, the station Little Ringham Depot. Everyone there knows people call it the starting area and is proud of it anyway: `PRIDE` in localbook.js,
   said by riders you talk to and over the counters.
+  Fuller town (same day, "rich as possible"; looks only): every wall of a building with a `front` has windows (townMesh.js `sides`), porch houses have a door, and `gardens` in harbourMesh.js lays flagstones,
+  flower beds, picket fences and, beside a house with room, washing, a vegetable patch or a woodpile. Worked out from the buildings, so nothing is listed in the generator.
 - Driftless (Finn, 2026-12-21, picking two of six pitched island maps: "build first 2 maps but they all sound awesome"): made-up
   Wisconsin coulee country, a 2 km island off Four Winds' north-west (`ISLES`: by train). Flat-topped ridges of farm fields, steep wooded
   coulees with trout creeks, limestone bluffs (small slickrock patches on the faces), gravel farm roads everywhere (20 km gravel, 6.6 road,
