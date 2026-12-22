@@ -277,7 +277,7 @@ export const LESSONS = [
   { id: 'stop', goal: 'Get up to 15 km/h, then brake to a stop', test: (s, ev) => ev.stops >= 1,
     say: (pad, touch) => `${touch ? 'Front and Rear are the brake levers: the higher your finger on one, the harder it pulls' : pad ? 'L2 is the front brake, R2 the rear' : 'S pulls both brakes; C is the front alone, X the rear'}. Pull the rear hard and it locks into a skid. Stopped, a foot goes down.` },
   { id: 'off', goal: 'Hop off the bike, then get back on', test: (s, ev) => ev.off && ev.on, pay: 3,
-    say: (pad, touch) => `Stopped, ${touch ? 'Act' : pad ? 'a tap of Triangle' : 'Enter'} gets you off to walk about: your bag, the camera, a beer, a game. Walk back to the bike and ${touch ? 'Hop' : pad ? 'Cross' : 'Space'} gets you on.` },
+    say: (pad, touch) => `Stopped, ${touch ? 'Act' : pad ? 'a tap of Triangle' : 'Enter'} gets you off to walk about: your bag, the camera, a beer, a game. The same button does whatever is in front of you on foot, and ${touch ? 'Hop' : pad ? 'Cross' : 'Space'} jumps. Walk back to the bike and ${touch ? 'Act' : pad ? 'Triangle or Circle' : 'E or Enter'} gets you on.` },
 ];
 const lessonsDone = s => (s.learn ??= (s.odo ?? 0) > 300 || (s.story?.step ?? 0) > 0 ? LESSONS.length : 0) >= LESSONS.length;
 export const learning = s => !lessonsDone(s);

@@ -372,5 +372,5 @@ export function createParty({ scene, bike, state, world, take, save, toast, foun
     else if (again) setTimeout(() => { net = host(me(), on, again); toast(`Still hosting ride ${again}: your friends will follow you here.`, 5); }, 1500);
   }
   addEventListener('pagehide', () => net?.close(true));
-  return { open, games, invite: invite1, game: () => game, frame, line, marks, riding: () => !!net, hosting: () => !!net?.hosting, host: hostRide, join: joinRide, link: () => net && link(), riders, items, drop: item => net?.drop(item), friendsBin };
+  return { open, games, invite: invite1, game: () => game, frame, line, marks, riding: () => !!net, hosting: () => !!net?.hosting, host: hostRide, join: joinRide, link: () => net && link(), leave() { end(); sessionStorage.removeItem(KEEP + '.host'); }, riders, items, drop: item => net?.drop(item), friendsBin };
 }

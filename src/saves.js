@@ -2,7 +2,7 @@
 // carried to another browser or computer, and read back in. No drawing here; the settings screen
 // has the buttons. Saves are filed by map id, not by browser key, so a file from a ?test tab loads
 // into a real one and back.
-import { MAPS } from './maps.js';
+import { MAPS, SLOTS, slotTag, mapKey } from './maps.js';
 
 export const keyFor = (id, suffix) => 'altbike.save' + (id === 'fells' ? '' : '.' + id) + suffix;
 const RIGS = 'altbike.rigs';
@@ -32,6 +32,7 @@ export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'setting
   'club',   // best rounds at the shooting clubs (clubgames.js)
   'week', 'ribbons', 'swaps', 'digs',   // weekend.js: which weekend it is, bike show ribbons, parts swapped, crew digs
   'page', 'daybook',   // daybook.js: today's page as it is gathered, and the pages of days gone
+  'saveName',   // what the player calls this save on the main menu (menu.js)
   'day', 'trophies', 'done', 'passport'];   // awards.js: today's sheet, the trophy case, and everything done by map (the passport reads it)   // sesh.js: how well you know each rider, and what they've handed over this restock   // snacks.js: kinds of beer and smokes, snacks, coffee to go, weed and the rolling kit; what is open; high and fed
 
 // A whole save in memory, cut into the rider's part and the map's. The lost discs picked up are the map's, though
@@ -125,11 +126,11 @@ export function exportSaves(storage, suffix = '') {
     const raw = storage.getItem(keyFor(id, suffix));
     if (raw) saves[id] = JSON.parse(raw);
   }
-  const rigs = JSON.parse(storage.getItem(RIGS) || 'null'), rider = JSON.parse(storage.getItem(riderKey(suffix)) || 'null');
-  return { game: 'altbike', version: 2, exported: new Date().toISOString(), saves, ...(rider ? { rider } : {}), ...(rigs ? { rigs } : {}) };
+  const rigs = JSON.parse(storage.getItem(RIGS) || 'null'), rider = JSON.parse(storage.getItem(riderKey(suffix)) || 'null'), map = storage.getItem(mapKey(suffix));
+  return { game: 'altbike', version: 2, exported: new Date().toISOString(), saves, ...(rider ? { rider } : {}), ...(rigs ? { rigs } : {}), ...(map ? { map } : {}) };
 }
 
-// Reads a save file's text. Returns { saves, rigs, summary } or throws an Error saying what is wrong
+// Reads a save file's text. Returns { saves, rider, rigs, map (the island it was on), summary } or throws an Error saying what is wrong
 // with it, in words for the player.
 export function readSaveFile(text) {
   let file;
@@ -152,14 +153,61 @@ export function readSaveFile(text) {
       ...Object.entries(saves).map(([id, s]) => `${MAPS[id].name}: ${s.found?.length ?? 0} stashes found`)]
     : Object.entries(saves).map(([id, s]) =>
       `${MAPS[id].name}: ${s.caps ?? 0} caps, ${s.found?.length ?? 0} stashes found, ${((s.odo ?? 0) / 1000).toFixed(1)} km ridden`);
-  return { saves, rider, rigs, summary };
+  return { saves, rider, rigs, map: file.map in MAPS ? file.map : null, summary };
 }
 
 // Writes what readSaveFile returned. Only the maps in the file are replaced; others are kept. A file from before the
 // train (version 1) has a bike in each map's save: the rider is dropped, to be put together from them again on load.
-export function importSaves(storage, { saves, rider, rigs }, suffix = '') {
+export function importSaves(storage, { saves, rider, rigs, map }, suffix = '') {
   for (const [id, s] of Object.entries(saves)) storage.setItem(keyFor(id, suffix), JSON.stringify(s));
   if (rider) storage.setItem(riderKey(suffix), JSON.stringify(rider));
   else storage.removeItem(riderKey(suffix));
   if (rigs) storage.setItem(RIGS, JSON.stringify(rigs));
+  if (map) storage.setItem(mapKey(suffix), map);
+}
+
+// ---- The three saves (maps.js SLOTS, menu.js) ----
+// Whether a save has been played: a rider with only settings and a name (left by a new game) hasn't.
+export function played(storage, suffix = '') {
+  let r;
+  try { r = JSON.parse(storage.getItem(riderKey(suffix)) || 'null'); } catch { r = { damaged: 1 }; }
+  return (!!r && Object.keys(r).some(k => k !== 'settings' && k !== 'saveName')) || Object.keys(MAPS).some(id => storage.getItem(keyFor(id, suffix)));
+}
+export function clearSave(storage, suffix = '') {
+  for (const id in MAPS) storage.removeItem(keyFor(id, suffix));
+  storage.removeItem(riderKey(suffix));
+  storage.removeItem(mapKey(suffix));
+}
+
+// Every save in one, for the account (cloud.js): the first as Export writes it, which is all an account held before there were three,
+// and the others under slots, null where there is none.
+export function exportAll(storage) {
+  const slots = {};
+  for (const n of SLOTS.slice(1)) {
+    if (!played(storage, slotTag(n))) { slots[n] = null; continue; }
+    const { exported, rigs, ...one } = exportSaves(storage, slotTag(n));   // the rigs are shared, and go with the first
+    slots[n] = one;
+  }
+  return { ...exportSaves(storage, ''), slots };
+}
+// Reads what exportAll wrote: { whole, rigs, slots: { n: what readSaveFile returns, or null }, summary }. An account last written before
+// there were three saves (whole: false) says nothing about the others.
+export function readAll(all) {
+  const whole = !!all?.slots, slots = {}, summary = [];
+  for (const n of whole ? SLOTS : [1]) {
+    const one = n === 1 ? all : all.slots[n];
+    slots[n] = whole && !Object.keys(one?.saves ?? {}).length ? null : readSaveFile(JSON.stringify(one));
+    if (slots[n]) summary.push(...(whole ? [`${slots[n].rider?.saveName || `Save ${n}`}:`] : []), ...slots[n].summary);
+  }
+  return { whole, rigs: all.rigs ?? null, slots, summary };
+}
+// Puts them in this browser in place of what is here, keeping each save's settings here (they suit the device, not the player).
+export function importAll(storage, { whole, rigs, slots }) {
+  if (rigs) storage.setItem(RIGS, JSON.stringify(rigs));
+  for (const [n, one] of Object.entries(slots)) {
+    const tag = slotTag(+n), mine = JSON.parse(storage.getItem(riderKey(tag)) || 'null');
+    if (whole) clearSave(storage, tag);
+    if (!one) continue;
+    importSaves(storage, one.rider && mine?.settings ? { ...one, rider: { ...one.rider, settings: mine.settings } } : one, tag);
+  }
 }

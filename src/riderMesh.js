@@ -346,6 +346,7 @@ export function dressRider(bike, L, who, pedal, k) {
     L.shoe = shoe(shoes, k, cloth(shoes), cloth(shoes, true), skin);
     L.shoe.position.y = -0.03;
     bike.add(L.shoe);
+    if (who?.fingers) { L.fist = makeHand(k, handMat, digits); bike.add(L.fist); L.hand.visible = false; }   // on foot: a real hand (setHand)
     return L;
   });
   // A cigarette and a can or snack for the left hand (bikeMesh and activities.js hold them and bring them to the mouth).
@@ -360,6 +361,44 @@ export function dressRider(bike, L, who, pedal, k) {
   // the rider is kind of in the way ... you should just see the knees and the hands"), so the view is of bars, hands, knees and legs.
   const torso = body.children.filter(m => !hide.includes(m) && m !== eye && m !== perch);
   return { body, limbs, dyed, hide, torso, sleeves, eye, perch, face, mouth: head.clone().add(v(0, -0.045 * k, headR * 0.95)), lampAt: head.clone().add(v(0, 0.05 * k + (hatItem?.kind === 'helmet' ? 0.03 : 0), 0.12 * k)) };
+}
+
+// A hand for the figure on foot, seen close in first person (Finn, 2026-12-21: "what the arms do ... arms and the fingers"): a palm,
+// four fingers in two rows that curl, and a thumb. Along +z from the wrist, the thumb to +x, the back of the hand to +y.
+function makeHand(k, palmMat, fingerMat) {
+  const hand = new THREE.Group(), put = (g, w, h, d, x, y, z, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w * k, h * k, d * k).translate(x * k, y * k, z * k), m); g.add(o); return o; };
+  // Four fingers as one mesh: the middle ones longest.
+  const row = (g, thick, len, m) => {
+    const parts = [0.027, 0.009, -0.009, -0.027].map((x, i) => { const l = len * [0.93, 1.05, 1, 0.8][i]; return new THREE.BoxGeometry(0.0155 * k, thick * k, l * k).translate(x * k, 0, l * k / 2).toNonIndexed(); });
+    const geo = new THREE.BufferGeometry();
+    for (const name of ['position', 'normal']) geo.setAttribute(name, new THREE.BufferAttribute(new Float32Array(parts.flatMap(q => [...q.attributes[name].array])), 3));
+    g.add(new THREE.Mesh(geo, m));
+  };
+  put(hand, 0.072, 0.027, 0.08, 0, 0, 0.005, palmMat);
+  put(hand, 0.05, 0.034, 0.03, 0, 0, -0.045, palmMat);   // the heel of the hand, into the wrist
+  const near = new THREE.Group(), far = new THREE.Group(), thumb = new THREE.Group();
+  near.position.set(0, 0, 0.043 * k); far.position.set(0, 0, 0.038 * k); thumb.position.set(0.032 * k, 0, -0.018 * k);
+  row(near, 0.018, 0.04, fingerMat); row(far, 0.0165, 0.036, fingerMat);
+  put(thumb, 0.019, 0.02, 0.058, 0, 0, 0.029, fingerMat);
+  near.add(far); hand.add(near, thumb);
+  hand.userData = { near, far, thumb };
+  hand.matrixAutoUpdate = false;
+  return hand;
+}
+// Sets L's hand at `at` on the end of the forearm from `elbow`. s: 1 the left hand, -1 the right. curl: 0 open to 1 a fist.
+// flat: 0 the back of the hand faces out (an arm hanging), 1 it faces up (hands ahead of you).
+const hx = new THREE.Vector3(), hy = new THREE.Vector3(), hz = new THREE.Vector3();
+export function setHand(L, at, elbow, s, curl, flat = 0) {
+  const f = L.fist;
+  if (!f) return;
+  hz.copy(at).sub(elbow).normalize();
+  hy.set(s * (1 - flat), flat, 0.001).addScaledVector(hz, -hz.dot(hy)).normalize();   // the back of the hand
+  hx.crossVectors(hy, hz);                              // for the right hand this is the thumb's side; the left is its mirror
+  f.matrix.makeBasis(s > 0 ? hx.negate() : hx, hy, hz).setPosition(at.x, at.y, at.z);
+  f.matrixWorldNeedsUpdate = true;
+  const { near, far, thumb } = f.userData;
+  near.rotation.x = 0.1 + 1.25 * curl; far.rotation.x = 0.15 + 1.5 * curl;
+  thumb.rotation.set(0.25 + 0.5 * curl, 0.55 - 0.85 * curl, 0);
 }
 
 // What a hand holds, riding, flying or in a boat: a cigarette (filter, paper and a glowing end, along +z with the filter at

@@ -19,32 +19,44 @@ export const MAPS = {
   fattire: { name: 'Fat Tire Island', file: './fattire.js', blurb: 'A made-up snowy tropical island for plus and fat tyres: a glacier that never melts over palm forest, dune fields and a beach right round, four bridges out along the keys, sandbars you can ride when the tide is out, canoes for when it isn\'t, and shops that sell whole plus and fat bikes.' },
 };
 
-const asked = globalThis.process?.env?.MAP
-  || (typeof location !== 'undefined' && new URLSearchParams(location.search).get('map'))
-  || (typeof localStorage !== 'undefined' && localStorage.getItem('altbike.map'));
-// With nothing asked for: Four Winds, the flagship, for everyone (Finn, 2026-12-20: "make Four Winds the default map in general when you
-// open the thing"; 2026-12-21: "again make four winds the default map", so a browser holding an old Fells save opens on it too: the
-// Fells and its save are still there on the settings screen and by train). A map picked on the settings screen is kept. Node
-// (check.mjs, the tools) still starts with the Fells.
-// A browser with no save at all is a new rider: they start on Starling Island, the starting island, and earn the rail
-// pass there (Finn, 2026-12-21; isles.js).
-const stored = typeof location !== 'undefined' && typeof localStorage !== 'undefined' ? k => localStorage.getItem(k) : null;
-const first = typeof location === 'undefined' ? 'fells' : stored && !stored('altbike.save') && !stored('altbike.rider') ? 'tutorial' : 'fourwinds';
-export const MAP_ID = asked in MAPS ? asked : first;
-
 // Which save this visit uses: anything after a ? in the address (say ?test) gives a separate one, so testing never
 // touches the real save. A ?map= names the map, not the save, so it is left out (?test&map=paradise is ?test's), but an
 // address with nothing else still gets a save of its own.
-const search = typeof location !== 'undefined' ? location.search ?? '' : '';
+const page = typeof location !== 'undefined', search = page ? location.search ?? '' : '';
 const unmapped = search.replace(/([?&])map=[^&]*&?/, '$1').replace(/[?&]$/, '');
-export const SAVE_TAG = unmapped || (search ? '?map' : '');
+export const TEST = unmapped || (search ? '?map' : '');   // '' in the real game
+// The real game has three saves (Finn, 2026-12-22: the main menu, menu.js). The first keeps the keys the game always had; the others
+// have ~2 or ~3 on the end of theirs. The one being played is this tab's own (sessionStorage), so two tabs can play two saves, and
+// the one played last is where the menu starts. A test tab has only its own save.
+export const SLOTS = [1, 2, 3];
+export const slotTag = n => n > 1 ? '~' + n : '';
+const local = page && typeof localStorage !== 'undefined' ? localStorage : null, tab = local && typeof sessionStorage !== 'undefined' ? sessionStorage : null;
+const SLOT_KEY = 'altbike.slot', lastSlot = +(tab?.getItem(SLOT_KEY) ?? local?.getItem(SLOT_KEY) ?? 1);
+export const SLOT = !TEST && SLOTS.includes(lastSlot) ? lastSlot : 1;
+export const SAVE_TAG = TEST || slotTag(SLOT);
+export function useSlot(n) { tab?.setItem(SLOT_KEY, n); local?.setItem(SLOT_KEY, n); }
+
+export const mapKey = tag => 'altbike.map' + tag;
+// The map a save opens on. With nothing picked: Four Winds, the flagship, for everyone (Finn, 2026-12-20: "make Four Winds the default map in general when you
+// open the thing"; 2026-12-21: "again make four winds the default map", so a browser holding an old Fells save opens on it too: the
+// Fells and its save are still there on the settings screen and by train). A map picked on the settings screen is kept. Node
+// (check.mjs, the tools) still starts with the Fells.
+// A save with nothing in it is a new rider: they start on Starling Island, the starting island, and earn the rail
+// pass there (Finn, 2026-12-21; isles.js).
+export function mapOf(tag) {
+  if (!local) return page ? 'fourwinds' : 'fells';
+  const picked = local.getItem(mapKey(tag));
+  return picked in MAPS ? picked : !local.getItem('altbike.save' + tag) && !local.getItem('altbike.rider' + tag) ? 'tutorial' : 'fourwinds';
+}
+const asked = globalThis.process?.env?.MAP || (page && new URLSearchParams(search).get('map'));
+export const MAP_ID = asked in MAPS ? asked : mapOf(slotTag(SLOT));
 // A new rider's first island is kept as their pick, so their next visit comes back to it and not to Four Winds.
-if (MAP_ID === 'tutorial' && !(asked in MAPS) && stored && !SAVE_TAG) localStorage.setItem('altbike.map', 'tutorial');
+if (MAP_ID === 'tutorial' && !(asked in MAPS) && !TEST) local?.setItem(mapKey(SAVE_TAG), 'tutorial');
 
 // Remembers the choice and starts the game again in that world. A test tab (one with a save of its own) says the map
 // in its address instead, so the real game's choice is left alone.
 export function chooseMap(id) {
-  if (SAVE_TAG) { location.search = (unmapped ? unmapped + '&' : '?') + 'map=' + id; return; }
-  localStorage.setItem('altbike.map', id);
+  if (TEST) { location.search = (unmapped ? unmapped + '&' : '?') + 'map=' + id; return; }
+  localStorage.setItem(mapKey(SAVE_TAG), id);
   location.search = '';
 }

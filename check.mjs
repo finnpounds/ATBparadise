@@ -3229,6 +3229,28 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     && b.m['altbike.rigs'] === '{"Mine":{}}' && !('ridgegap' in read.saves) && refused.length === 4, 'a save file does not carry progress across, or a bad one is let in');
 }
 
+// The three saves (menu.js): each keeps to itself, the account carries all of them and back, one deleted on another device goes here too,
+// and an account from before there were three leaves the other two alone.
+{
+  const S = await import('./src/saves.js');
+  const store = m => ({ m, getItem: k => m[k] ?? null, setItem(k, v) { m[k] = v; }, removeItem(k) { delete m[k]; } });
+  const rider = (caps, more) => JSON.stringify({ build: {}, owned: {}, caps, ...more });
+  const a = store({ 'altbike.rider': rider(1, { settings: { view: 'far' } }), 'altbike.save': '{"found":[1]}', 'altbike.map': 'fells', 'altbike.rigs': '{"Mine":{}}',
+    'altbike.rider~3': rider(3, { saveName: 'Sam' }), 'altbike.save.volcano~3': '{"found":[7]}', 'altbike.map~3': 'volcano' });
+  const all = JSON.parse(JSON.stringify(S.exportAll(a)));
+  const b = store({ 'altbike.rider': rider(9, { settings: { view: 'near' } }), 'altbike.save.paradise': '{}', 'altbike.rider~2': rider(2), 'altbike.save~2': '{}' });
+  const old = store({ ...b.m });
+  S.importAll(b, S.readAll(all));
+  const { slots, ...before } = all;
+  S.importAll(old, S.readAll(before));
+  const one = JSON.parse(b.m['altbike.rider']), three = S.loadSaves(b, 'volcano', '~3'), empty = store({ 'altbike.rider~2': '{"settings":{}}' });
+  const bare = S.readAll(JSON.parse(JSON.stringify(S.exportAll(store({ 'altbike.rider~2': rider(2), 'altbike.save~2': '{}' })))));
+  console.log(`\nThree saves: the account carries ${Object.values(S.readAll(all).slots).filter(Boolean).length} of 3; ${three.saveName} has ${three.caps} caps on ${b.m['altbike.map~3']}.`);
+  expect(one.caps === 1 && one.settings.view === 'near' && three.caps === 3 && String(three.found) === '7' && b.m['altbike.map~3'] === 'volcano' && b.m['altbike.rigs'] === '{"Mine":{}}'
+    && !b.m['altbike.rider~2'] && !b.m['altbike.save.paradise'] && old.m['altbike.rider~2'] && old.m['altbike.save.paradise'] && !S.played(empty, '~2') && S.played(a, '~3') && !bare.slots[1] && bare.slots[2],
+    'the three saves run into each other, or the account loses one');
+}
+
 // Photos (lens.js): what a camera sees and what a picture is of, the replay's last half minute, and room on the garage wall.
 {
   const L = await import('./src/lens.js');
@@ -4535,6 +4557,49 @@ if (MAP_ID !== 'tutorial') {
     for (const o of [...world.STASHES, ...world.CAPS, ...world.PLATES, ...world.SIGHTS, ...world.DROP_SPOTS, ...world.MAILBOXES, ...CAMPSITES]) { const [x, z] = Array.isArray(o) ? o : [o.x, o.z], [u, v] = B.toField(F, x, z); expect(Math.abs(u) > F.c.hx || Math.abs(v) > F.c.hz, `${F.name}: something to find is inside it at ${x.toFixed(0)}, ${z.toFixed(0)}`); }
   }
   console.log(`  the bigger two laid in ${ms.toFixed(0)} ms`);
+}
+
+// On foot (footwork.js): the walk, the jog, the run and the jump on the flat, then real walking on this map: along its trails, up
+// onto its rocks and logs, straight at trunks and walls, and the camera behind you kept out of the ground and out of buildings.
+{
+  const F = await import('./src/footwork.js'), level = { stand: () => 0, blocked: () => null }, land = { stand: world.standOn, blocked: world.walkBlocked };
+  const go = (w, want, s, g, each) => { for (let t = 0; t < s; t += DT) { F.stepWalker(w, { dx: 0, dz: 1, m: 0, run: false, jump: t === 0 && want.hold !== undefined, ...want }, DT, g); each?.(t); } return w; };
+  const speeds = [[{ m: 1 }, F.PACE.jog], [{ m: 1, run: true }, F.PACE.run], [{ m: 0.3 }, F.PACE.stroll]].map(([want, v]) => { const got = go(F.createWalker(), want, 1, level).speed; expect(Math.abs(got - v) < 0.2, `on foot: ${got.toFixed(1)} m/s where ${v} was asked`); return got; });
+  const leap = hold => { let top = 0, air = 0; go(F.createWalker(), { hold }, 1.2, { ...level }, () => {}); const w = F.createWalker(); go(w, { hold }, 1.2, level, () => { top = Math.max(top, w.y); if (w.air) air += DT; }); return [top, air]; };
+  const big = leap(true), small = leap(false), w = go(F.createWalker(), { m: 1, run: true }, 1, level), z0 = w.z; go(w, {}, 1, level);
+  expect(big[0] > 0.9 && big[0] < 1.15 && big[1] < 0.8 && small[0] < big[0] * 0.6, `on foot: a jump of ${big[0].toFixed(2)} m, tapped ${small[0].toFixed(2)}`);
+  expect(w.speed < 0.01 && w.z - z0 < 1, `on foot: ${(w.z - z0).toFixed(2)} m to stop from a run`);
+  // Along the trails, a corner at a time: never stuck for long (a tree down is jumped, a bridge's corner stepped round), never under the ground.
+  let walked = 0, under = 0, near = 0, inside = 0; const stuck = [];
+  for (const p of PATHS.filter(p => p.name).filter((_, i, a) => i % Math.max(1, Math.floor(a.length / 24)) === 0)) {
+    const at = i => [p.pts[2 * i], p.pts[2 * i + 1]], n = p.pts.length / 2, [x, z] = at(0), me = F.createWalker(x, height(x, z), z);
+    let i = 1, still = 0, left = 60 * 40, best = Infinity;
+    while (i < Math.min(n, 60) && left-- > 0) {
+      const [tx, tz] = at(i), dx = tx - me.x, dz = tz - me.z, d = Math.hypot(dx, dz) || 1;
+      if (d < 1.5) { i++; best = Infinity; still = 0; continue; }
+      if (d < best - 0.01) { best = d; still = 0; } else still++;
+      const a = Math.atan2(dx, dz) + (still > 60 ? (still < 130 ? 1 : still < 200 ? 0 : still < 340 ? -1 : 0) : 0);   // square to a wall: a step to one side, as anyone would, then the other
+      F.stepWalker(me, { dx: Math.sin(a), dz: Math.cos(a), m: 1, run: true, jump: still % 40 === 20, hold: true }, DT, land);
+      walked += me.speed * DT;
+      if (me.y < height(me.x, me.z) - 0.05) under++;
+      if (still > 400) { stuck.push(`${p.name} ${me.x.toFixed(0)}, ${me.z.toFixed(0)}`); i++; best = Infinity; still = 0; const [nx, nz] = at(Math.min(n - 1, i - 1)); Object.assign(me, F.createWalker(nx, height(nx, nz), nz)); }
+      if (left % 30 === 0) {                              // the camera behind, looking along the trail
+        const free = (x, y, z) => y > height(x, z) + 0.3 && !blocked(x, z, Infinity, undefined, 0.25), c = F.behind({ x: me.x, y: me.y + 1.5, z: me.z }, Math.atan2(dx, dz), -0.16, 3.5, free);
+        near++; if (c.far > 0.6 && !free(c.x, c.y, c.z)) inside++;
+      }
+    }
+  }
+  expect(!stuck.length, `on foot: stuck along the trails: ${stuck.join('; ')}`); expect(!under, `on foot: under the ground ${under} frames`); expect(!inside, `on foot: the camera inside something ${inside} times of ${near}`);
+  // Straight at trunks and buildings, running: never in them. And up onto rocks and logs you can stand on.
+  let through = 0, up = 0;
+  const trunks = TREES.filter((_, i) => i % Math.ceil(TREES.length / 60) === 0), charge = (x, z, h, far, s) => { const px = x - Math.sin(h) * far, pz = z - Math.cos(h) * far; if (world.walkBlocked(px, pz, height(px, pz)) || surfaceAt(px, pz) === 'water') return null; const me = F.createWalker(px, height(px, pz), pz); let deep = 0;
+    for (let t = 0; t < s; t += DT) { F.stepWalker(me, { dx: Math.sin(h), dz: Math.cos(h), m: 1, run: true, jump: Math.round(t * 60) % 50 === 30, hold: true }, DT, land); const hit = world.walkBlocked(me.x, me.z, me.y); deep = Math.max(deep, hit?.[2] ?? 0); } me.deep = deep; return me; };
+  trunks.forEach((t, k) => { const me = charge(t[0], t[1], k, 4, 1.5); if (me && me.deep > 0.2) through++; });
+  for (const b of BUILDINGS) { const me = charge(b.x, b.z, (b.rot || 0) + 0.3, Math.hypot(b.w, b.d) / 2 + 3, 2.5); if (me && Math.hypot(me.x - b.x, me.z - b.z) < Math.min(b.w, b.d) / 2 - 0.3) through++; }
+  const stones = world.ROCKS.filter(r => r[3] > 0.3 && r[3] < 0.9).slice(0, 40);
+  for (const r of stones) if (world.standOn(r[0], r[1], height(r[0], r[1]) + 1) > height(r[0], r[1]) + 0.2) up++;
+  expect(!through, `on foot: ran into ${through} trunks or walls`); expect(!stones.length || up > stones.length * 0.9, `on foot: only ${up} of ${stones.length} rocks can be stood on`);
+  console.log(`On foot: ${speeds.map(v => v.toFixed(1)).join(', ')} m/s jogging, running, strolling; a jump of ${big[0].toFixed(2)} m held (${big[1].toFixed(2)} s), ${small[0].toFixed(2)} tapped; ${(walked / 1000).toFixed(1)} km of trail run without a snag; ${up} of ${stones.length} rocks to stand on`);
 }
 
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);

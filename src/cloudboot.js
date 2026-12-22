@@ -1,7 +1,8 @@
 // Runs first of all, before any module reads the address or the save (index.html imports it, then main.js).
 // Coming back from signing in with Google, the address carries ?code=...: it is taken out here, before maps.js
 // reads location.search (anything after a ? names a separate save), and handed to cloud.js. Then, when you are
-// signed in, cloud.js brings a newer save down from the cloud before game.js reads the save from this browser.
+// signed in, cloud.js brings a newer save down from the cloud before game.js reads the save from this browser, and the
+// main menu asks which save to play.
 if (typeof location !== 'undefined') {
   const q = new URLSearchParams(location.search);
   const code = q.get('code');
@@ -21,4 +22,6 @@ if (typeof location !== 'undefined') {
       await cloud.boot();
     }
   } catch (e) { console.warn('cloud save', e); }
+  // Then the main menu (menu.js), unless this tab is already playing.
+  try { await (await import('./menu.js')).menu(); } catch (e) { console.warn('main menu', e); }
 }
