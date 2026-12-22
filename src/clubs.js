@@ -81,7 +81,7 @@ export function layClubs(herds = [], search = false) {
   if (MINIGOLF) busy(MINIGOLF.x, MINIGOLF.z, 32);
   for (const c of COURSES) for (const h of c.holes) line(h.tee, h.basket, 9);
   for (const r of [RANGE, ...WILD_RANGES]) if (r) for (const c of r.cans) line(r.mat, [c[0] * 1.4 - r.mat[0] * 0.4, c[2] * 1.4 - r.mat[1] * 0.4], 7);
-  for (const l of world.LIFTS) line(l.from, l.to, 14);
+  for (const l of world.liftsWere()) line(l.from, l.to, 14);
   for (const f of world.FERRIES) { busy(...f.a, 25); busy(...f.b, 25); }
   for (const b of world.BRIDGES) line(b.a, b.b, 10);
   for (const f of world.FLOW) for (const p of f.loop) busy(p[0], p[1], 9);

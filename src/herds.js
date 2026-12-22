@@ -46,7 +46,7 @@ const ELSEWHERE = [null, ['holstein', 'hereford', 'jersey', 'holstein'], ['bay',
 export function findHerds(world, biomeAt = () => [null, 0], avoid = []) {
   if (MAP_ID === 'fells') return [];
   const { HALF } = world, keep = [...avoid];
-  for (const l of world.LIFTS) for (const p of [l.from, l.to, l.mid].filter(Boolean)) keep.push([p[0], p[1], 40]);
+  for (const l of (world.liftsWere?.() ?? world.LIFTS)) for (const p of [l.from, l.to, l.mid].filter(Boolean)) keep.push([p[0], p[1], 40]);
   for (const f of world.FLOW || []) keep.push([f.x, f.z, 70]);
   for (const s of world.SIGHTS || []) keep.push([s.x, s.z, 12]);
   for (const s of [...(world.LOOP || []), ...(world.GLIDERS || []), world.HELIPAD, world.RULER].filter(Boolean)) keep.push([s.x, s.z, 25]);
