@@ -131,7 +131,7 @@ function trainMesh(rack) {
   return m;
 }
 
-export function createTrains({ scene, camera, bike, setRider, bikeMesh, toast }) {
+export function createTrains({ scene, camera, bike, setRider, bikeMesh, toast, stopped = () => false }) {
   if (!RAIL.lines.length) return { on: () => false, frame() {}, start() {}, step() {}, abandon() {}, legs: () => [] };
   const meshes = [];
   for (const l of RAIL.lines) { const m = new THREE.Mesh(boxes(lineBoxes(l)), mat); m.castShadow = m.receiveShadow = true; meshes.push(m); }
@@ -158,7 +158,7 @@ export function createTrains({ scene, camera, bike, setRider, bikeMesh, toast })
       const busy = r && r.legs.some(g => g.line === l);
       trains[i].visible = !busy;
       if (busy) return;
-      const at = shuttle(l, t), [lo, hi] = ends(l, trains[i]);
+      const at = stopped(l) ? { s: l.len, dir: -1 } : shuttle(l, t), [lo, hi] = ends(l, trains[i]);
       place(trains[i], l, lo + (hi - lo) * at.s / l.len, at.dir);
     });
   }
