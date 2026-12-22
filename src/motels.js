@@ -144,7 +144,7 @@ export function layMotels(herds = []) {
       const [ax, az, bx, bz] = p.pts.slice(k, k + 4), len = Math.hypot(bx - ax, bz - az) || 1;
       for (; gone < len; gone += 12) for (const s of [1, -1]) {
         const nx = s * (bz - az) / len, nz = -s * (bx - ax) / len, face = Math.abs(nx) > Math.abs(nz) ? [-Math.sign(nx), 0] : [0, -Math.sign(nz)];
-        spots.push({ px: ax + (bx - ax) * gone / len, pz: az + (bz - az) * gone / len, nx, nz, half: p.half, face });
+        spots.push({ px: ax + (bx - ax) * gone / len, pz: az + (bz - az) * gone / len, nx, nz, half: world.halfAt(p, k), face });
       }
       gone -= len;
     }

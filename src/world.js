@@ -3468,9 +3468,10 @@ export function openTrails(keep = [], still = []) {
     if (pts.some((v, i) => v !== p.pts[i])) { padWas.set(p, p.pts); p.pts = pts; }
   }
   for (const [p, old] of padWas) was.set(p, old);
-  // The widths: more round a bend, eased in along the trail, never into the next tread, a stash or drop, a race plate's tree or round the end of a fallen trunk.
+  // The widths: more round a bend, eased in along the trail, never into the next tread, a stash, a drop, a sight, a building, a race plate's tree or round the end of a fallen trunk.
   index();
-  const tight = [...at([...PLATES, ...STASHES, ...DROP_SPOTS], 0.8), ...at(DEADFALL, 9), ...calm], thin = new Map();
+  const tight = [...at([...PLATES, ...STASHES, ...DROP_SPOTS], 0.8), ...at(DEADFALL, 9), ...at(SIGHTS.filter(o => !o.on), 1.3), ...calm], thin = new Map(), walls = new Map();
+  for (const b of BUILDINGS) put(walls, b.x, b.z, Math.max(b.w, b.d) / 2 + 5, b);
   for (const h of tight) put(thin, h[0], h[1], h[2] + 5, h);
   for (const p of PATHS) {
     const k = kind(p), n = p.pts.length / 2, half = p.half;
@@ -3486,6 +3487,7 @@ export function openTrails(keep = [], still = []) {
         const d = offLine(p.pts, i, hx, hz);
         w = r > 5 ? (d < r ? half : w) : Math.min(w, d - r);
       }
+      for (const b of walls.get(sq(x, z)) || NONE) w = Math.min(w, Math.hypot(Math.max(0, Math.abs(x - b.x) - b.w / 2), Math.max(0, Math.abs(z - b.z) - b.d / 2)) - 1.8);
       return Math.max(half, w);
     });
     p.oldHalf = half;
