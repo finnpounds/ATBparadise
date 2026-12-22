@@ -4,6 +4,7 @@
 // later ones is that Wren, the last Chief, rode off one morning; that her own bike light used to be in the signal; and the 4:10.
 // How it is told: nothing odd surprises anyone, Hal never chases, nothing has a deadline. Every theory of Murph's is wrong and has one true thing in it.
 import * as world from './world.js';
+import { MAPS } from './maps.js';
 import { PARTS, title } from './catalogue.js';
 import { STATION, CATS, CAFE, KENDAMA } from './venues.js';
 import { gain, lose } from './spares.js';
@@ -11,6 +12,10 @@ import { person } from './people.js';
 import { anglers } from './fishing.js';
 import { VIEWS } from './viewpoints.js';
 
+// The names, in one place each: the town is the island's own name, less its “Island” (maps.js), and every little store on it is a depot of
+// some sort (Finn's joke; nobody in the game explains it).
+export const TOWN = MAPS.tutorial.name.replace(/ Island$/, '');
+export const DEPOT = { shed: 'Transit Depot', tools: 'Loose Screw Depot', bait: 'Bait Depot', snack: 'Snack Depot', lost: 'Lost Depot' };
 const R = world.REPAIRS, coop = world.WORKSHOPS[0];
 const keeper = w => ({ x: w.keeper[0], z: w.keeper[1] });
 const at = q => ({ x: q.at[0], z: q.at[1] });
@@ -74,7 +79,7 @@ const ORDERS = !R ? [] : [
     } })),
     done: (s, p) => (p.had ?? []).length >= R.signs.length,
     page: `Signs down after the wind. Put them back. Got lost on purpose on the way home.`,
-    theory: `The wind. THE WIND blew them down. All three? She turned them. I saw her turn one, once, to point the long way round. Now who gains from people going the long way round?` },
+    theory: `The wind. THE WIND blew them down. All three? She turned them. I saw her turn one, once, to point the long way round. Now who gains from people going the long way round? They WANT you to think it's just the starting area. It's nice, I'll give it that. Suspiciously nice.` },
   { id: 'bridge', name: 'The footbridge', pay: 5, count: p => [p.laid ?? 0, R.planks.length], on: 'The short cut over the water',
     say: `The footbridge has gone swimming. The planks are still about, in the shallows. You'll want to get off the bike, they're longer than they look. One at a time. It's warm in.`,
     goal: (s, p) => p.carry != null ? 'Carry the plank to the footbridge' : (p.got ?? []).length ? `Fetch the planks (${(p.laid ?? 0)}/${R.planks.length} laid)` : 'Fetch the planks out of the shallows',
@@ -151,6 +156,7 @@ function farBank() {
 }
 // The bench that looks most nearly west: the yellow glove is on it.
 export const westBench = () => [...VIEWS].sort((a, b) => Math.sin(a.a) - Math.sin(b.a))[0] ?? null;
+const PETE = (p => p && { x: p.x, z: p.z })(person('pete'));   // where he starts out
 const who = id => person(id) ?? anglers().find(a => a.name === id) ?? { x: 0, z: 0 };
 const walt = anglers().find(a => a.name === 'Walt'), waltWas = walt && { x: walt.x, z: walt.z };   // before he goes anywhere
 const back = (id, label, say) => ({ where: () => who(id), r: 4.5, label, say });
@@ -184,7 +190,7 @@ const MOVES = !R ? [] : [
       steps: [{ where: () => ({ x: world.POST?.x ?? coop.x, z: world.POST?.z ?? coop.z }), r: 9, label: 'collect Pete’s parcel' }, back('pete', 'give Pete the parcel', `Marshmallows. Four kilos of marshmallows. Sit down, sit down. This is going to take all of us.`)] } },
   STATION && { order: 'signal', who: 'juno', new: { name: 'Juno', look: [0x3a6ea5, 0x4a4038, 0xc98d62, 0x2a1a12, 0xe9d8a6], line: 'First off the first train. I thought there would be more of a queue.' }, spot: () => beside(STATION.x, STATION.z, 4, 16), line: 'Juno came in on the first train.', leaves: 'bags',
     ask: { id: 'luggage', goal: 'Find Juno’s suitcase', pay: 4,
-      say: `Is this Starling? Good. I got on the wrong train and I'm so pleased. My suitcase got off before me, by the harbour somewhere. It's green. It knows where it's going better than I do.`,
+      say: `Is this ${TOWN}? Good. I got on the wrong train and I'm so pleased. My suitcase got off before me, by the harbour somewhere. It's green. It knows where it's going better than I do.`,
       steps: [{ where: () => { const s = world.SIGHTS?.find(q => q.k === 'anchor') ?? coop; const q = beside(s.x, s.z, 2.5, 12); return q ? { x: q[0], z: q[1] } : { x: s.x, z: s.z }; }, label: 'pick up the green suitcase', prop: 'case' }, back('juno', 'give Juno the suitcase', `There you are. No, it's empty. I like to have the room. You never know what you'll want to bring back.`)] } },
 ].filter(Boolean);
 
@@ -196,29 +202,29 @@ const day = h => h >= 9 && h < 16.5, evening = h => h >= 16.5 && h < 23, early =
 const came = (s, id) => s.work.came?.[id], by = (q, r0, r1) => q && beside(q[0], q[1], r0, r1), shop = () => beside(coop.keeper[0], coop.keeper[1], 2.6, 9);
 const quay = k => { const b = world.HARBOUR?.benches?.[k]; return b && beside(b[0], b[1], 1.2, 6); };
 const HOURS = !R ? {} : {
-  rosa: { home: [`Free fixes, and nobody ever comes just for the fix. I've had eleven conversations and tightened one bolt.`, `Somebody left a very good spanner here. I've put a label on it: “somebody's”.`],
+  rosa: { home: [`Free fixes, and nobody ever comes just for the fix. I've had eleven conversations and tightened one bolt.`, `Somebody left a very good spanner here. I've put a label on it: “somebody's”.`, `Everyone calls it the starting area. I've started a great many things here. It's a good place for it.`],
     places: [
       { id: 'dry', when: (h, wet) => wet, spot: shop, say: [`I'm not sheltering. I'm looking in the window. It happens to be dry here.`] },
       { id: 'quay', when: h => evening(h), spot: () => quay(1), say: [`I shut the stand up at teatime. It doesn't shut. I just stop standing by it.`, `Priya read me a bit of her book. I didn't follow it, but I'd like to go there.`] }] },
-  priya: { home: [`Same book, second time. It's got better. I think it noticed.`, `The lamp makes a small noise when it comes on. It sounds pleased.`, `People slow down when they pass a person reading. I do it as a service.`],
+  priya: { home: [`Same book, second time. It's got better. I think it noticed.`, `It's only the starting area, people say. So is page one, and I've never skipped a page one.`, `The lamp makes a small noise when it comes on. It sounds pleased.`, `People slow down when they pass a person reading. I do it as a service.`],
     places: [
       { id: 'dry', when: (h, wet) => wet, spot: () => beside(R.signal.at[0], R.signal.at[1], 2, 14), say: [`Stations are the best places to read. Everybody assumes you're waiting.`] },
       { id: 'quay', when: h => h >= 6.5 && h < 16.5, spot: () => quay(3), say: [`By day I read here. Every page smells of rope now.`, `Rosa oils her chain at me while I read. It's a nice sound. Don't tell her, she'll be careful.`] }] },
-  mo: { home: [`Forty-one starts today. Two finishes. It's the starting I like.`, `Somebody beat my time and left a biscuit on the line. That's class.`],
+  mo: { home: [`It's the starting area, so I've got the start line. Nobody else has a start line.`, `I race in the big ring. I live in the little one.`, `Forty-one starts today. Two finishes. It's the starting I like.`, `Somebody beat my time and left a biscuit on the line. That's class.`],
     places: [
       { id: 'dee', needs: 'lift', when: h => evening(h), spot: s => by(came(s, 'lift'), 1.8, 7), say: [`Dee said sit still for one whole sunset. I've done four minutes. That's a personal best.`, `I raced the sun down. It won. It wasn't even trying, that's what gets me.`] },
       { id: 'dry', when: (h, wet) => wet, spot: () => beside(R.phone.x, R.phone.z, 3.6, 14), say: [`Wet line, no grip, nobody about. Perfect. I'm only stopping till I can feel my hands.`] }] },
-  Walt: { home: [`Nothing's biting. It's going very well.`, `I waved at my old spot this morning. Felt I should.`],
+  Walt: { home: [`They've got bigger ponds over the water. I've got this one and I know who lives in it.`, `Spin, don't mash. That's the whole town, really.`, `Nothing's biting. It's going very well.`, `I waved at my old spot this morning. Felt I should.`],
     places: [
       { id: 'dot', when: (h, wet) => wet || evening(h), spot: () => CAFE && beside(CAFE.x, CAFE.z, 1.8, 8), say: [`Dot's winning. Dot says she isn't, and that's how you know.`, `I brought her a fish. She said what am I meant to do with that. Then she asked how I wanted it done.`] }] },
-  Dee: { home: [`There's a minute where the water goes the same colour as the sky and you can't find the join. That's in about a minute.`, `Mo came up. Sat there vibrating. Then went quiet. It gets everyone in the end.`],
+  Dee: { home: [`Everyone says you leave the starting area eventually. I keep meaning to. Then the sun does that.`, `There's a minute where the water goes the same colour as the sky and you can't find the join. That's in about a minute.`, `Mo came up. Sat there vibrating. Then went quiet. It gets everyone in the end.`],
     places: [
       { id: 'dry', when: (h, wet) => wet, spot: () => beside(coop.keeper[0], coop.keeper[1], 4.8, 12), say: [`Rain on the pond from up there would be something. I'll go up in a bit. I'm building up to it.`] },
       { id: 'cup', when: h => h >= 6 && h < 16.5, spot: () => KENDAMA && beside(KENDAMA.x, KENDAMA.z, 2, 10), say: [`I've nearly got this one. I've nearly had it since March. Nearly is a good place, I know my way around it.`, `Three in a row, and nobody saw. I'm glad, actually. That one's just mine.`] }] },
-  pete: { home: [`I've lost the lid of the kettle. It's fine. It was a lonely sort of lid.`, `Somebody played a guitar down here last night. I think it was me.`],
+  pete: { home: [`It's a hard place to lose things, the starting area. I manage.`, `I've lost the lid of the kettle. It's fine. It was a lonely sort of lid.`, `Somebody played a guitar down here last night. I think it was me.`],
     places: [
       { id: 'box', when: (h, wet) => wet || early(h), spot: () => beside(R.phone.x, R.phone.z, 1.3, 8), say: [`My sister's ringing at some point. I didn't ask which day. It's nice to have something on.`, `I ordered a tent peg and they've sent me a bell. Well, I've a bell now.`] }] },
-  juno: { home: [`I asked when the next train was and Hal said “a train”. I've written it down.`],
+  juno: { home: [`I asked when the next train was and Hal said “a train”. I've written it down.`, `They told me on the train it was only the starting area. I said, what's wrong with that? I'd like to start.`],
     places: [
       { id: 'dry', when: (h, wet) => wet, spot: () => beside(R.signal.at[0], R.signal.at[1], 4, 14), say: [`I like a station in the rain. Nobody can accuse you of not going anywhere.`] },
       { id: 'pete', needs: 'phone', when: h => evening(h), spot: s => by(came(s, 'phone'), 3.4, 8), say: [`I was only going to stay for one marshmallow. That was Tuesday, or it felt like one.`, `Pete's telling me about a band nobody's heard of. I'm starting to think nobody includes the band.`] },
@@ -240,13 +246,22 @@ const SMALL = !R ? [] : [
   { id: 'phone', label: 'answer the phone', ok: (s, fixed) => fixed('phone'), daily: true, ring: 1500, where: () => at(R.phone),
     say: n => ['A wrong number', pick([`“Is that the bakery?” It isn't. You talk about bread for a while anyway.`, `“Sorry, I wanted my mother.” You say you hope she's well. She is. She's taken up the trombone.`, `“Hello? Is it still sunny there?” You look. You say yes. “Good,” they say. “Good.”`, `Somebody humming. You hum the next bit. They laugh and hang up.`], n)] },
   { id: 'clue', label: 'look at Dot’s crossword', daily: true, r: 2.6, where: () => CAFE && { x: CAFE.x, z: CAFE.z },
-    say: n => ['One clue left', pick([`“It goes all the way round and gets nowhere, happily (5).” You write in WHEEL. Dot lets you think she hadn't got it.`, `“Left behind on a bench (5).” GLOVE fits. Dot looks at it for some time, and says she wonders whose.`, `“What there's plenty of (4).” TIME. Dot says she'd put TEAS, and it's in pen.`, `“Opposite of late (4).” There isn't one, says Dot, not here.`], n)] },
+    say: n => ['One clue left', pick([`“It goes all the way round and gets nowhere, happily (5).” You write in WHEEL. Dot lets you think she hadn't got it.`, `“Left behind on a bench (5).” GLOVE fits. Dot looks at it for some time, and says she wonders whose.`, `“What there's plenty of (4).” TIME. Dot says she'd put TEAS, and it's in pen.`, `“Where everyone begins (8, 4).” STARTING AREA, says Dot. She started here and she'll finish here, and the bit in between has been very nice, thank you.`, `“Opposite of late (4).” There isn't one, says Dot, not here.`], n)] },
+  // The depots: a crate under a hand-painted sign.
+  { id: 'tools', prop: 'depot', sign: DEPOT.tools, label: `look in the ${DEPOT.tools}`, where: () => spotXZ(shop()),
+    say: n => [DEPOT.tools, pick([`One of every screw there is, and nothing they fit. Take one, leave one.`, `A jar marked “the eighth bolt”. It's empty.`, `Somebody has left a screw with a little note: “Sorry, this was yours.”`], n)] },
+  walt && { id: 'bait', prop: 'depot', sign: DEPOT.bait, label: `look in the ${DEPOT.bait}`, where: () => spotXZ(beside(waltWas.x, waltWas.z, 2.5, 12)),
+    say: n => [DEPOT.bait, pick([`Worms, honesty box, and a biscuit marked “not bait”.`, `The worms are asleep. The sign says back in ten minutes. It's always said that.`, `Three flies, tied very well, and one tied by somebody's grandson. That one's the best seller.`], n)] },
+  world.STORE && { id: 'snack', prop: 'depot', sign: DEPOT.snack, label: `look in the ${DEPOT.snack}`, where: () => spotXZ(beside(...world.STORE.door, 2.5, 12)),
+    say: n => [DEPOT.snack, pick([`Yesterday's buns, for whoever was up too early for today's. There's one bite out of one. It's a neat bite.`, `Crisps, one flavour. The label just says “crisps”.`, `Empty, but it smells wonderful.`], n)] },
+  { id: 'lost', prop: 'depot', sign: DEPOT.lost, label: `look in the ${DEPOT.lost}`, where: () => { const p = PETE; return p && spotXZ(beside(p.x, p.z, 2.5, 14)); },
+    say: n => [DEPOT.lost, pick([`One flip-flop, a kettle lid, and a map of somewhere else.`, `A set of keys with a tag: “not Pete's”. They're Pete's.`, `There's a card in here for a lost cat. Under it, asleep, a cat.`], n)] },
 ].filter(Boolean);
 
 export const FIRST_DAY = {
   hours: HOURS, small: SMALL,
   map: 'tutorial', name: 'First Day', who: 'Hal', orders: ORDERS, moves: MOVES, lift: LIFT?.name ?? null,
-  letter: { who: 'A letter', chapter: '', goal: 'Island Transit Authority, Starling office', text: `“Dear trainee. You have the job. It comes with a shed. Bring a bike. Things have stopped, one at a time, and nobody minds, but it would be nice. Ask for Hal.” It isn't signed.` },
+  letter: { who: 'A letter', chapter: '', goal: `Island Transit Authority, ${TOWN} office`, text: `“Dear trainee. You have the job. It comes with a shed. Bring a bike. Things have stopped, one at a time, and nobody minds, but it would be nice. Ask for Hal.” It isn't signed.` },
   meet: { who: '', chapter: 'First Day', goal: `Take the letter to Hal at ${coop.name}`, where: () => keeper(coop), pay: 12,
     say: `Hal runs the co-op, and what's left of the Island Transit Authority, which is Hal.`,
     then: (s, ev) => ev.push({ kind: 'say', who: 'Hal', chapter: '', goal: 'You have a multitool', text: `Hal reads the letter twice. “Huh. That's my handwriting.” Here's a multitool. There are eight things want fixing, and the last is the station signal: it's been red since before I had a beard. No hurry. Do them how you like.` }) },
@@ -261,7 +276,7 @@ export const FIRST_DAY = {
       } },
     ...(STATION ? [{ id: 'station', who: 'Hal', goal: `Ride to ${STATION.name}`, where: () => STATION, near: () => STATION, reach: 6,
       say: `That's the first day done. There's a bigger island over the water with a good deal more wrong with it. The train goes when you do. Or have a swim first. She always did.` }] : [])],
-  last: { who: 'Hal', goal: 'The first day is done', say: `The train to the big island is at the platform whenever you want it. Anything you've not done here will keep.` },
+  last: { who: 'Hal', goal: 'The first day is done', say: `The train to the big island is at the platform whenever you want it. Anything you've not done here will keep. The starting area, they call us over there. Well. Everything starts somewhere, and this is a good somewhere. Little ring, they say, like it's an insult. It's the gear that gets you up everything.` },
   // Which order a side quest waits for, where the older story's step isn't one of these.
   after4side: { back1: 'stand', coffee: 'lamps', cat: 'phone', summits: LIFT ? 'lift' : 'signs', hut: 'tin' },
   // The older story's steps that are side quests here, and what each waits for.
