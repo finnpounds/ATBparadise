@@ -22,6 +22,7 @@ import { locals } from './locals.js';
 import { PEOPLE } from './people.js';
 import { anglers } from './fishing.js';
 import { sunHour } from './climate.js';
+import { prize } from './loot.js';
 
 export const PLACES = world.REPAIRS ?? null;
 export const CHAPTER = [FIRST_DAY, THE_TECH, THE_CLOCK].find(c => c.map === MAP_ID && c.orders.length) ?? null;
@@ -89,6 +90,7 @@ function finish(s, o, ev) {
   ev.push({ kind: 'done', goal: `${o.name}`, pay: o.pay ?? 0 }, { kind: 'page', n: (CHAPTER.pages ?? 0) + s.work.done.length, order: o.name, on: o.on, text: o.page });
   (s.work.at ??= {})[o.id] = [s.odo ?? 0, s.day?.k ?? 0];
   o.then?.(s, ev);
+  prize(s, o.id, ev);
   const more = open(s).filter(q => (q.from || q.needs) && !had.has(q.id)).map(q => q.name);
   if (more.length) ev.push({ kind: 'board', names: more });
   if (o.theory) s.work.murph = { id: o.id, at: murphSpot(o.where(s, partOf(s, o.id))) };

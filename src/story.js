@@ -23,6 +23,7 @@ import { locals, next as nextLocal, stampsHere } from './locals.js';
 import { LOCALS } from './localbook.js';
 import * as repairs from './repairs.js';
 import { FIRST_DAY } from './firstday.js';
+import { prize } from './loot.js';
 
 const SHOP = WORKSHOPS.findIndex(w => w.kind === 'shop');
 const coop = WORKSHOPS[0], shop = WORKSHOPS[SHOP], mo = person('mo');
@@ -390,6 +391,7 @@ function sideTick(s, st, spoke, pad, touch) {
     delete sd.on[q.id];
     s.caps += q.pay ?? 0;
     out.push({ kind: 'side', goal: q.goal, pay: q.pay ?? 0 });
+    if (repairs.on(s)) prize(s, q.id, out);
   }
   if (--sideWait > 0 || spoke) return out;
   const next = list.find(q => !sd.on[q.id] && !sd.done.includes(q.id) && passed(s, st, q.after));
