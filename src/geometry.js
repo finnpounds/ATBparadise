@@ -104,7 +104,7 @@ const slid = (f, R) => { const c = clearances(f); return c.slot ? Math.min(f.slo
 const LUG = 0.004, AIR = 0.003;         // what a tyre's side knobs stand out of its casing, and the air left beside them
 export const STAY_R = { chain: 0.0085, seat: 0.0068 }, BLADE_R = 0.0135;   // tube radii beside the tyre (the stays' times the frame's fat)
 export function spread(f) {
-  const tyre = Math.min(room(f), f.fatTyres ? 130 : f.plus ? 86 : 68) / 2000, wide = Math.max(0, (f.rear - 135) / 2000, f.fatTyres ? 0.0225 : 0);
+  const tyre = Math.min(room(f), f.fatTyres ? 130 : f.plus ? 86 : 70) / 2000, wide = Math.max(0, (f.rear - 135) / 2000, f.fatTyres ? 0.0225 : 0);
   return { tyre, wide, drop: Math.min(f.rear, 135) / 2000 + wide, shell: 0.034 + Math.min(wide, 0.016), blade: Math.max(0.055, tyre + LUG + AIR + BLADE_R) };
 }
 // Chainrings and chain stays (Finn, 2026-12-22: "sometimes the front chainrings intersect the chainstays ... make this not happen").
