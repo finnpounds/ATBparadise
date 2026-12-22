@@ -88,6 +88,8 @@ export const read = text => (text ? text.split('|') : []).map(piece => {
 });
 
 // ---- The page ----
+// Somewhere you stopped only because it was nice there (a rope swing, a bench with a view): a plain line on the page.
+export function stopped(state, where) { const p = pageOf(state); if (!(p.stops ??= []).includes(where)) p.stops.push(where); }
 // The day so far as a page. sheet: awards.js's day ({ k, did, got, mates, t, odo }); more: { map, month, bike, who (a rider's id to
 // a name), n, all, clifford, place (where you slept) }.
 export function pageNow(state, sheet, more = {}) {
@@ -103,7 +105,7 @@ export function pageNow(state, sheet, more = {}) {
     did: Object.fromEntries(Object.entries(sheet.did ?? {}).map(([id, n]) => [id, Math.round(n)])), n: more.n ?? 0, all: more.all ?? 0,
     with: (sheet.mates ?? []).map(who).filter(Boolean).slice(0, 12), bike: more.bike ?? '', place: more.place ?? null, rain: p.rain,
     trails: Object.entries(p.trails).filter(t => t[1] > 40).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([name, m]) => [name, Math.round(m)]),
-    finds: p.finds.slice(0, 12), photos: p.photos.slice(-8),
+    finds: p.finds.slice(0, 12), stops: (p.stops ?? []).slice(0, 3), photos: p.photos.slice(-8),
     legs: legs.map(([map, len, line]) => [map, write(thinTo(line, Math.max(40, Math.round(POINTS * len / total))))]),
   };
 }
@@ -152,6 +154,7 @@ export function words(page, { mapName = id => id, partName = (slot, id) => id } 
   if (page.trails.length) out.push(`Mostly ${and(page.trails.slice(0, 3).map(t => t[0]))}.`);
   if (page.with.length) out.push(`Hung out with ${and(page.with.slice(0, 5))}${page.with.length > 5 ? ' and more' : ''}.`);
   if (page.finds.length) out.push(`Brought home ${and(page.finds.slice(0, 3).map(f => partName(...f)))}${page.finds.length > 3 ? ` and ${page.finds.length - 3} more` : ''}.`);
+  if (page.stops?.length) out.push(`Stopped at ${and(page.stops)}.`);
   if (page.rain) out.push('It rained for some of it.');
   if (page.place) out.push(`Slept ${PLACES[page.place] ?? `at ${page.place}`}.`);
   return out;

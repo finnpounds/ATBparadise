@@ -43,6 +43,8 @@ import { buildSights } from './sightMesh.js';
 import { VIEWS } from './viewpoints.js';
 import { BEERS, SMOKES, SNACKS, COFFEES, HOUSE_BEER, HOUSE_SMOKE, bottleGlass, sipsOf, lightWord, STORE as COUNTER, AISLES, JOINT_G, BOWL_G, GROW_G, pantry, addBeer, addSmoke, kinds, count, openSnack, bite as takeBite, openCoffee, sipCoffee, meals, canCook, cook, cookTime, canRoll, spliffTobacco, addWeed, strainOf, roll as rollUp, rollTime, grams } from './snacks.js';
 import { did } from './awards.js';
+import { fixed } from './repairs.js';
+import { stopped } from './daybook.js';
 import { holes as swimHoles, holeAt, deep, grab, swing as ropeStep, entry, score as scoreSwim, swum, HANDS as ROPE_HANDS, FLOAT } from './swim.js';
 
 const MISS = 10;              // seconds added in the biathlon for each can left standing
@@ -4041,6 +4043,7 @@ export function createActivities({ dares, riderLook, scene, camera, bike, state,
   function takeRope(hole) {
     if (world.isFrozen()) { toast('The water is frozen hard. Come back when it opens up.', 3); return; }
     mode.swing = grab(hole); mode.wait = 0.25;
+    stopped(state, 'the rope swing');
     mode.run = false;
     Object.assign(meDo, { dance: false, moving: 0, swim: 0 });
     me.rotation.y = hole.yaw;
@@ -4348,7 +4351,7 @@ export function createActivities({ dares, riderLook, scene, camera, bike, state,
     const ven = free && venueAt(p), spot = free && (ven ? { ...ven, place: true } : atStore(p.x, p.z, 3.2) ? null : nearby?.(p.x, p.z)), pal = spot && (spot.place || !near) ? spot : null;
     // Your shed yard, walked into (2026-12-19): up to the workbench, the stand or the crates, △ works on your bikes; up to the
     // couch, the drum or the cooler, it sits you down by the fire.
-    const S = world.GARAGE?.shed, shed = !near && !pal && S && [['work', S.bench], ['work', S.stand], ['work', S.crates], ['work', S.frames], ['couch', S.couch], ['couch', S.drum], ['couch', S.cooler]]
+    const S = fixed(state, 'shed') && world.GARAGE?.shed, shed = !near && !pal && S && [['work', S.bench], ['work', S.stand], ['work', S.crates], ['work', S.frames], ['couch', S.couch], ['couch', S.drum], ['couch', S.cooler]]
       .map(([what, at]) => [what, Math.hypot(p.x - at[0], p.z - at[1])]).filter(([, d]) => d < 1.6).sort((a, b) => a[1] - b[1])[0]?.[0];
     const tub = !near && !pal && !shed ? tubBy(p.x, p.z) : null, seatBy = !near && !pal && !shed && !tub ? benchBy(p.x, p.z) : null;
     const inWater = mode.sink > 0.3, rope = !pal && !inWater ? holeAt(p.x, p.z) : null;   // by a swimming hole's stand: the rope comes before the bike left by it
@@ -4503,6 +4506,7 @@ export function createActivities({ dares, riderLook, scene, camera, bike, state,
     const x = b.x + Math.sin(b.a) * BENCH_OUT, z = b.z + Math.cos(b.a) * BENCH_OUT;   // forward of its middle, or your back goes through the back rest
     me.position.set(x, ground(b.x, b.z), z); me.rotation.y = footCam = b.a; footPitch = 0;
     resit({ bench: b.n, chair: null, stove: false, cook: null, t: 0 });
+    stopped(state, 'the bench with the view');
     mode.wait = 0.2;
     snap = true;
   }
@@ -5449,6 +5453,7 @@ export function createActivities({ dares, riderLook, scene, camera, bike, state,
     playWith,                      // play a game against another rider (riders.js): playWith(rider, 'disc' | 'golf' | 'range' | 'kendama', done(result))
     rival: () => versus,
     hole: () => (mode?.kind === 'disc' || mode?.kind === 'golf') ? mode.hole : -1,   // the hole being played, for a rider playing along
+    toWork: startWork,             // straight to it, with no card (a work order's job, repairs.js): toWork({ at, stand, J }, { progress, finished })
     work: offerWork,               // trail work here (main.js finds the job): offerWork(job, has the tool, { progress, finished })
     // The games and places here for the action button (main.js offersHere): [{ label, note, go, card }]. The spots answer at up to
     // 6 m/s (their card stops the bike); fishing, the Oru and a campsite's sign only when stopped.

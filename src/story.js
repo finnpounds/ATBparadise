@@ -21,6 +21,8 @@ import { launches } from './boats.js';
 import { CAMPSITES } from './camp.js';
 import { locals, next as nextLocal, stampsHere } from './locals.js';
 import { LOCALS } from './localbook.js';
+import * as repairs from './repairs.js';
+import { FIRST_DAY } from './firstday.js';
 
 const SHOP = WORKSHOPS.findIndex(w => w.kind === 'shop');
 const coop = WORKSHOPS[0], shop = WORKSHOPS[SHOP], mo = person('mo');
@@ -229,6 +231,9 @@ const ISLAND_SIDE = !isle ? [] : [
     say: (pad, touch) => `Ever slept out? I sell a tarp or a tent and a sleeping bag. Pack them, ride out to a camp with a fire ring and, stopped on the grass, ${B(pad, touch, 'Triangle', 'Act', 'Enter')}: Make camp. Sit by the fire, sleep till morning, ride out rested.` },
 ].filter(Boolean);
 export const SIDE = ISLAND_SIDE;
+// In a game on the first chapter (firstday.js) the work orders are the story, and what the older one led you through comes as side quests.
+const ORDER_SIDE = [...Object.entries(FIRST_DAY.sides).map(([id, after]) => ({ ...ISLAND_STORY.find(q => q.id === id), after })).filter(q => q.id), ...ISLAND_SIDE];
+const sides = s => repairs.on(s) ? ORDER_SIDE : SIDE;
 export const STORY = MAP_ID === 'tutorial' ? ISLAND_STORY : VISIT_STORY ?? TOWN_STORY;
 const ISLAND_LAST = { who: 'Hal', say: `Press Enter at the station for the train to ${home}. Come back and see us some time: anything you've not done here is on the map's Missions tab.` };
 const VISIT_LAST = { who: '', say: `Every corner of ${here}, seen and stamped. Do eight different things here for the island's own stamp and the page is full. The next island is a ticket away at the station.` };
@@ -310,6 +315,7 @@ function story(s) {
 // One step of the story, with its goal as words and its progress. null once the story is over.
 export function current(s, at) {
   if (!lessonsDone(s)) { const l = LESSONS[s.learn]; return { ...l, who: '', chapter: 'First ride', n: -1, progress: ` (${s.learn + 1}/${LESSONS.length})`, target: null }; }
+  if (repairs.on(s)) return repairs.current(s, at);
   const st = story(s);
   const step = STORY[st.step];
   if (!step) return null;
@@ -321,7 +327,7 @@ export function current(s, at) {
 // Called a few times a second with the bike's position and this ride. Moves the story on and pays out, and returns
 // what to show: [{ kind: 'say' | 'done' | 'challenge', who, text, goal, pay }].
 export function tick(s, at, ride, ev = {}, pad = false, touch = false) {
-  const out = [];
+  const out = repairs.letter(s);
   if (!lessonsDone(s)) {                    // the first ride's lessons, before the story begins
     const l = LESSONS[s.learn], base = s.learnBase ??= { odo: s.odo ?? 0 };
     if (s.learnSaid !== s.learn) { s.learnSaid = s.learn; out.push({ kind: 'say', who: '', chapter: `First ride ${s.learn + 1}/${LESSONS.length}`, text: l.say(pad, touch), goal: l.goal }); }
@@ -334,10 +340,11 @@ export function tick(s, at, ride, ev = {}, pad = false, touch = false) {
     }
     return out;                             // the story waits until they're done (challenges too: nothing to pay yet)
   }
-  const st = story(s);
+  const orders = repairs.on(s), st = orders ? null : story(s);
   s.records ??= {};
   s.challenges ??= [];
-  for (let guard = 0; guard < STORY.length; guard++) {
+  if (orders) out.push(...repairs.tick(s, at, pad, touch));
+  else for (let guard = 0; guard < STORY.length; guard++) {
     const step = STORY[st.step];
     if (!step) break;
     if (st.said !== st.step) { st.said = st.step; out.push({ kind: 'say', who: whoOf(step), text: sayOf(step, pad, touch), goal: step.goal, chapter: step.chapter }); }
@@ -365,13 +372,14 @@ export function tick(s, at, ride, ev = {}, pad = false, touch = false) {
 // ---- Side quests ----
 // state.side: { on: { id: the tally when it opened }, done: [ids] }. One opens at most every SIDE_GAP ticks (tick() runs about
 // three times a second) and never on a tick the story speaks, so each is said on its own.
-const SIDE_GAP = 40;
+const SIDE_GAP = 40, ORDER_GAP = 110;   // slower on the work orders, which are the reason you are here
 let sideWait = 8;
-const passed = (s, st, id) => (s.side?.done ?? []).includes(id) || (STORY.findIndex(q => q.id === id) >= 0 && STORY.findIndex(q => q.id === id) < st.step);
+const passed = (s, st, id) => repairs.on(s) ? repairs.passed(s, id) : (s.side?.done ?? []).includes(id) || (STORY.findIndex(q => q.id === id) >= 0 && STORY.findIndex(q => q.id === id) < st.step);
 function sideTick(s, st, spoke, pad, touch) {
-  if (!SIDE.length) return [];
+  const list = sides(s);
+  if (!list.length) return [];
   const out = [], sd = s.side ??= { on: {}, done: [] };
-  for (const q of SIDE) {
+  for (const q of list) {
     const base = sd.on[q.id];
     if (!base || sd.done.includes(q.id)) continue;
     fill(s, base);
@@ -383,9 +391,9 @@ function sideTick(s, st, spoke, pad, touch) {
     out.push({ kind: 'side', goal: q.goal, pay: q.pay ?? 0 });
   }
   if (--sideWait > 0 || spoke) return out;
-  const next = SIDE.find(q => !sd.on[q.id] && !sd.done.includes(q.id) && passed(s, st, q.after));
+  const next = list.find(q => !sd.on[q.id] && !sd.done.includes(q.id) && passed(s, st, q.after));
   if (next) {
-    sideWait = SIDE_GAP;
+    sideWait = st ? SIDE_GAP : ORDER_GAP;
     sd.on[next.id] = tally(s);
     out.push({ kind: 'say', who: whoOf(next), text: sayOf(next, pad, touch), goal: next.goal, chapter: 'Side quest' });
   }
@@ -395,7 +403,7 @@ function sideTick(s, st, spoke, pad, touch) {
 export function sideQuests(s) {
   const sd = s.side;
   if (!sd) return [];
-  return SIDE.filter(q => sd.on[q.id] && !sd.done.includes(q.id)).map(q => {
+  return sides(s).filter(q => sd.on[q.id] && !sd.done.includes(q.id)).map(q => {
     const c = q.count?.(s, fill(s, sd.on[q.id]));
     return { id: `side:${q.id}`, group: 'Side quests', title: `${q.goal}${c && c.need > 1 ? ` ${c.got}/${c.need}` : ''}`, note: `${whoOf(q)} asked${q.pay ? ` · ${q.pay} caps` : ''}`, at: q.where?.(s) ?? null };
   });

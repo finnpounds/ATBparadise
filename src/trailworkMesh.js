@@ -143,7 +143,7 @@ export function createTrailWorkMesh({ scene, state, retile, crossings }) {
       DIGS.forEach((d, i) => { if (!isDone(state, 'dig', i)) out.push({ x: d.x, z: d.z, color: '#ea580c', icon: JOBS.dig.icon, kind: 'work', label: full && `Flagged for a jump on ${d.trail || 'the trail'}: dig it (+${JOBS.dig.pay} caps)` }); });
       BERM_SPOTS.forEach((d, i) => { if (!isDone(state, 'berm', i)) out.push({ x: d.x, z: d.z, color: '#ea580c', icon: JOBS.berm.icon, kind: 'work', label: full && `Flagged for a berm on ${d.trail || 'the trail'}: build it (+${JOBS.berm.pay} caps)` }); });
       ROLL_SPOTS.forEach((d, i) => { if (!isDone(state, 'rollers', i)) out.push({ x: d.x, z: d.z, color: '#ea580c', icon: JOBS.rollers.icon, kind: 'work', label: full && `Flagged for rollers on ${d.trail || 'the trail'}: dig them (+${JOBS.rollers.pay} caps)` }); });
-      CROSSINGS.forEach((c, i) => { if (c.broken && !isDone(state, 'bridge', i)) out.push({ x: c.x, z: c.z, color: '#b45309', icon: JOBS.bridge.icon, kind: 'work', label: full && `${c.name}, broken: mend it from either side (+${JOBS.bridge.pay})` }); });
+      CROSSINGS.forEach((c, i) => { if (c.broken && !c.order && !isDone(state, 'bridge', i)) out.push({ x: c.x, z: c.z, color: '#b45309', icon: JOBS.bridge.icon, kind: 'work', label: full && `${c.name}, broken: mend it from either side (+${JOBS.bridge.pay})` }); });
       MUD.forEach((m, i) => { if (!isDone(state, 'mud', i)) out.push({ x: m.x, z: m.z, color: '#6b4f33', kind: 'work', label: full && 'Mud hole: armour it with stone' }); });
       return out;
     },
