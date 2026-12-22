@@ -95,6 +95,8 @@ import { createDares, asks } from './dares.js';
 import { tick as awardsTick, did, summary as daySummary, today, STEPS as AWARD_STEPS } from './awards.js';
 import { mark as markPage, rode, photographed, gathered, mended as markMended, came as markCame, pageNow, closePage, worth as pageWorth } from './daybook.js';
 import { createDayPage } from './daypage.js';
+import { createJobBook } from './jobbook.js';
+import { entry as jobEntry, finished } from './jobs.js';
 import { createTrailWorkMesh } from './trailworkMesh.js';
 import { plantsFor } from './plants.js';
 import { flowersFor } from './flowers.js';
@@ -2113,7 +2115,7 @@ function missions(now = performance.now()) {
     const left = alleycat.stops.filter(i => !alleycat.got.includes(i)), i = left.length ? left[0] : 0;
     out.push({ id: 'alleycat', group: 'Racing now', title: 'The alleycat', note: left.length ? `${left.length} checkpoint${left.length > 1 ? 's' : ''} to go` : 'Back to the co-op', at: { x: world.WORKSHOPS[i].x, z: world.WORKSHOPS[i].z } });
   }
-  if (g) out.push({ id: 'story', group: 'Story', title: `${g.goal}${g.progress}`, note: [g.chapter, g.who && `with ${g.who}`].filter(Boolean).join(' · '), at: g.target });
+  if (g) out.push({ id: 'story', group: 'Story', title: `${g.goal}${g.progress}`, note: [g.chapter, g.who && `with ${g.who}`].filter(Boolean).join(' · '), at: g.target, who: g.who, say: g.say });
   if (!learning(state)) out.push(...repairs.missions(state));
   out.push(...sideQuests(state));
   for (const a of locals()) {              // the locals: someone to meet, the lead they have you on, or back to them for the stamp
@@ -2237,7 +2239,7 @@ if (!state.seen) {
   for (const i of state.found) if (world.STASHES[i]) fog.reveal(world.STASHES[i].x, world.STASHES[i].z);
   for (const i of state.summits) if (world.SUMMITS[i]) fog.reveal(world.SUMMITS[i].x, world.SUMMITS[i].z);
 }
-const minimap = createMinimap(), bigmap = createBigMap(minimap.map, mapClick, () => state.settings, { list: () => missions(), pick: pickMission, tracked: () => state.tracked }, () => fog.canvas());
+const minimap = createMinimap(), bigmap = createBigMap(minimap.map, mapClick, () => state.settings, { list: () => missions(), pick: pickMission, tracked: () => state.tracked, book: () => jobs.open() }, () => fog.canvas());
 // The minimap and the full map follow the season (seasons.js): the grass as the ground has it, snow over the land
 // (packed on trails, slush on roads), the ponds iced over, the woods' dots brown once the leaves are down.
 // Mid-October paints exactly the old map.
@@ -2262,11 +2264,19 @@ if (state.settings.leverFeel) triggers.start();
 window.triggers = triggers;
 addEventListener('pagehide', () => triggers.off());
 cloudStart(save, freeze);
+// The mission book (jobbook.js, jobs.js): every mission with a page of its own. `orders` is for the story's repairs.
+const orders = () => repairs.orderBook(state);
+const jobs = createJobBook({ jobs: () => missions().map(m => jobEntry(m, { state, ride, pad: padSeen, touch: document.body.classList.contains('touching'), orders: orders() })), done: () => finished(state, orders()), orders,
+  followed: () => state.tracked ?? (missions().some(m => m.id === 'story') ? 'story' : null), here: () => ({ ...here(), heading: bike.heading }),
+  // With nothing picked the story is what is followed, so picking the story lets go of whatever else was.
+  follow: m => { const p = m.id === 'story' ? missions().find(q => q.id === state.tracked) : m; if (p) pickMission(p); },
+  map: m => { bigmap.open(here()); bigmap.look(m.at.x, m.at.z); mapCursor = { x: m.at.x, z: m.at.z }; } });
+window.jobs = jobs;
 const settings = createSettings({ bike, sound, triggers, actions: {
   map: () => bigmap.open(here()), parts: () => openParts(), unstick, free: on => workshop.setFree(on),
   onFoot: () => activities.onFoot(), bike: () => activities.backToBike(), friends: () => party.open(), phone: () => phone(), daybook: () => dayPage.open(),
   mainMenu: () => { party.leave(); save(); toMenu(); },
-  missions: () => { bigmap.open(here()); bigmap.show('missions'); },
+  missions: () => jobs.open(),
   objective: () => { const g = !alleycat && followed(); return g ? `★ ${g.goal}${g.progress ?? ''}${g.target ? ` · ${Math.round(Math.hypot(g.target.x - here().x, g.target.z - here().z))} m ${compass(g.target.x - here().x, g.target.z - here().z)}` : ''}` : alleycat ? 'Racing the alleycat' : 'Ride wherever you like.'; },
   learning: () => learning(state), skip: () => { skipLessons(state); save(); toast('Lessons skipped. The story starts at the co-op.'); },
   tally: () => `${state.caps} caps · ${(t => `${t.got}/${t.of} passport stamps`)(passportTotal(state))} · ${state.found.length}/${world.STASHES.length} stashes · ${((state.odo ?? 0) / 1000).toFixed(1)} km ridden`
@@ -3777,6 +3787,10 @@ function readPad() {
     const sx = pad.axes[0] || 0, close = hit(1) | hit(0) | hit(9);
     return { page: { left: repeat('left', B(14) > 0.5 || sx < -0.6), right: repeat('right', B(15) > 0.5 || sx > 0.6), save: hit(2), close } };
   }
+  if (jobs.isOpen() && !settings.isOpen()) {         // the mission book
+    const sy = pad.axes[1] || 0;
+    return { book: { up: repeat('up', B(12) > 0.5 || sy < -0.6), down: repeat('down', B(13) > 0.5 || sy > 0.6), cross: hit(0), square: hit(2), l1: hit(4), r1: hit(5), l2: hit(6), r2: hit(7), close: hit(1) | hit(9) | hit(11), scroll: curve(pad.axes[3] || 0) } };
+  }
   if (photo.busy()) return { raw: pad };            // photo mode, the replay, the camera: photo.js reads the controller itself
   const busy = workshop.isOpen() || bigmap.isOpen();
   const footNow = activities.onFoot() && !busy;
@@ -3797,6 +3811,7 @@ function readPad() {
   screenButtons();
   const r3 = hit(11);
   if (r3 && !busy) bike.auto = true;
+  if (r3 && bigmap.isOpen()) { bigmap.close(); jobs.open(); return null; }   // from the map to the mission book
   const l3 = hit(10), drag = l3 && !busy && !settings.isOpen() ? 'hand' : 0;   // L3, riding: whatever is in hand (a drag, a sip, a bite), as in the games
   const sx = pad.axes[0] || 0, sy = pad.axes[1] || 0;
   const up = hit(12), down = hit(13), left = hit(14), right = hit(15), l1 = hit(4), r1 = hit(5), circle = hit(1);
@@ -3883,10 +3898,13 @@ const goalArrow = goalEl.querySelector('.arrow'), goalText = goalEl.querySelecto
 const camAhead = new THREE.Vector3();
 // The objective line: what you're doing now, how far and which way, and an arrow that points at it from the camera's view
 // (up is straight ahead on screen). The arrow fades out once you're within 25 m.
+let goalWas = '', goalUntil = 0;
 function objectiveLine(g, far) {
-  goalEl.classList.toggle('none', !g);
+  const text = g ? `${g.goal}${g.progress ?? ''}` : '', now = performance.now(), how = state.settings.goalLine ?? 'on';
+  if (text !== goalWas) { goalWas = text; goalUntil = now + 10000; }
+  else if (Math.hypot(bike.vx, bike.vz) < 1) goalUntil = Math.max(goalUntil, now + 4000);   // stopped, it comes back
+  goalEl.classList.toggle('none', !g || (!g.race && (how === 'off' || (how === 'fade' && now > goalUntil))));   // a race's finish always shows
   if (!g) return;
-  const text = `${g.goal}${g.progress ?? ''}`;
   if (goalText.textContent !== text) goalText.textContent = text;
   const where = far > 10 ? `${far < 1000 ? `${far} m` : `${(far / 1000).toFixed(1)} km`} ${compass(g.target.x - here().x, g.target.z - here().z)}` : g.target ? 'here' : '';
   if (goalFar.textContent !== where) goalFar.textContent = where;
@@ -4340,7 +4358,8 @@ addEventListener('keydown', e => {
   sound.start();
   if (e.target.matches?.('input, select')) return;    // typing a rig name is not riding
   if (dayPage.isOpen() && !settings.isOpen()) { if (!/^F\d+$/.test(e.code) && !e.metaKey && !e.ctrlKey) e.preventDefault(); return dayPage.key(e); }
-  if (e.repeat && dayPage.justClosed()) return;
+  if (jobs.isOpen() && !settings.isOpen()) { if (!/^F\d+$/.test(e.code) && !e.metaKey && !e.ctrlKey) e.preventDefault(); return jobs.key(e); }
+  if (e.repeat && (dayPage.justClosed() || jobs.justClosed())) return;
   keys[e.code] = true;
   if (photo.busy()) { photo.key(e); if (e.code !== 'F12') e.preventDefault(); return; }
   if (e.code === 'KeyP' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) {   // photos are taken on foot
@@ -4349,6 +4368,7 @@ addEventListener('keydown', e => {
   }
   if (activities.busy() && e.code === 'Tab') e.preventDefault();   // on foot, Tab opens the bag, not the next link
   const screen = workshop.isOpen() || bigmap.isOpen() || settings.isOpen();
+  if (e.code === 'KeyO' && !e.repeat && !workshop.isOpen() && !settings.isOpen() && (!activities.busy() || activities.onFoot())) { bigmap.close(); return jobs.open(); }   // the mission book, from the bike, on foot or the map
   if (activities.onFoot() && !screen && e.code === 'KeyM' && !e.repeat) return bigmap.open(here());   // walking about, the map opens as it does riding
   if (activities.busy() && !screen && e.code !== 'Escape') return;   // off the bike, the keys only aim and throw
   if (workshop.isOpen() && ((e.code === 'KeyZ' && (e.ctrlKey || e.metaKey)) || (e.code === 'KeyU' && !e.repeat))) { e.preventDefault(); return workshop.undo(); }   // undo in the parts screen
@@ -4435,7 +4455,7 @@ function hearWorld(dt) {
   if ((sinceEnv += dt) > 0.5) { sinceEnv = 0; listen(); sound.setEnv(surroundings()); }
   const { h, day } = daylight(), off = activities.busy() || crash;
   sound.ambient(dt, { mix: mix({ ...heard, leaves: look.leaves, rain: shower, snowing: year.snowing, frozen: look.frozen, t: year.life, h, dark: 1 - day, speed: off ? 0 : Math.hypot(bike.vx, bike.vz) }),
-    side: heard.side, rate: cricketRate(year.life), speed: off ? 0 : Math.hypot(bike.vx, bike.vz), paused: settings.isOpen() || workshop.isOpen() || bigmap.isOpen() || dayPage.isOpen() || photo.busy() });
+    side: heard.side, rate: cricketRate(year.life), speed: off ? 0 : Math.hypot(bike.vx, bike.vz), paused: settings.isOpen() || workshop.isOpen() || bigmap.isOpen() || dayPage.isOpen() || jobs.isOpen() || photo.busy() });
 }
 
 const camGoal = new THREE.Vector3();
@@ -4826,10 +4846,11 @@ renderer.setAnimationLoop(now => {
   padSeen = !!pad;
   stockUp(state);                                     // unlimited inventory: nothing carried runs out
   party.frame(dt, now);                               // friends riding with you: sent, drawn, even while paused
-  if (settings.isOpen() || workshop.isOpen() || bigmap.isOpen() || dayPage.isOpen()) screenWas = true;
-  if (settings.isOpen() || workshop.isOpen() || bigmap.isOpen() || dayPage.isOpen()) sound.quiet();   // a paused world makes no noise
+  if (settings.isOpen() || workshop.isOpen() || bigmap.isOpen() || dayPage.isOpen() || jobs.isOpen()) screenWas = true;
+  if (settings.isOpen() || workshop.isOpen() || bigmap.isOpen() || dayPage.isOpen() || jobs.isOpen()) sound.quiet();   // a paused world makes no noise
   hearWorld(dt);                                      // but the woods, the water and the weather are heard whatever you are doing
   if (settings.isOpen()) return settings.frame(pad, dt);
+  if (jobs.isOpen()) return jobs.frame(pad?.book ?? null, dt);
   if (dayPage.isOpen()) return dayPage.frame(pad?.page ?? null);   // the world waits while you read
   if (workshop.isOpen()) return workshop.frame(dt, pad);   // the world waits while you build
   if (activities.busy() && screenWas && !bigmap.isOpen()) { screenWas = false; activities.hush(); }   // the button that closed a screen is not a press on foot
@@ -4862,7 +4883,7 @@ renderer.setAnimationLoop(now => {
       if (pad.nav.circle) bigmap.close();
       if (!bigmap.isOpen()) return;
       const t = mapTarget(mapCursor);
-      mapCursor.label = t.spot ? `Cross: travel to ${t.spot.name}` : t.clear ? 'Cross: clear the waypoint' : 'Cross: set a waypoint here';
+      mapCursor.label = t.spot ? `Travel to ${t.spot.name}` : t.clear ? 'Clear the waypoint' : 'Set a waypoint';
     }
     const done = Object.keys(state.best).length;
     return bigmap.draw(here(), mapMarks(true), state.waypoint, `Stashes ${state.found.length}/${world.STASHES.length} · Summits ${state.summits.length}/${world.SUMMITS.length} · Plates ${state.plates.length}/${world.PLATES.length} · Sprints ${done}/${world.SEGMENTS.length} (${state.golds.length} gold) · Caps ${state.caps}`, pad && mapCursor);

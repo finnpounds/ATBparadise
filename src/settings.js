@@ -75,8 +75,8 @@ export function createSettings({ bike, sound, actions, triggers }) {
   el.innerHTML = `<div class="paused">
     <h2>Paused</h2>
     <p class="now"></p>
-    <div class="menu"><button data-do="close">Resume</button><button data-do="fullscreen">Full screen</button><button data-do="map">Map</button><button data-do="missions">Missions</button><button data-do="passport">Passport</button>
-      <button data-do="parts">Parts</button><button data-do="phone">Phone</button><button data-do="daybook">Day book</button><button data-do="friends">Ride with friends</button><button data-do="settings">Settings and controls</button><button data-do="unstick">Stuck? Back to a path</button><button data-do="mainMenu">Main menu</button><button data-do="skip">Skip the first-ride lessons</button></div>
+    <div class="menu"><button data-do="close">Resume</button><button data-do="missions">Missions</button><button data-do="map">Map</button><button data-do="parts">Parts</button><button data-do="passport">Passport</button><button data-do="daybook">Day book</button>
+      <button data-do="phone">Phone</button><button data-do="friends">Ride with friends</button><button data-do="settings">Settings and controls</button><button data-do="fullscreen">Full screen</button><button data-do="unstick">Stuck? Back to a path</button><button data-do="mainMenu">Main menu</button><button data-do="skip">Skip the first-ride lessons</button></div>
     <small class="fulltip" hidden></small>
     <small class="tally"></small>
   </div><div class="passport" hidden>
@@ -87,7 +87,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
   </div><div class="full" hidden>
     <h2>Settings</h2>
     <p class="pad"></p>
-    <div class="do"><button data-do="close">Back to riding</button><button data-do="map">Map</button><button data-do="parts">Parts</button><button data-do="unstick">Stuck? Back to a path</button></div>
+    <div class="do"><button data-do="pause">Back</button></div>
     <h3>Riding</h3>
     <label><input type="checkbox" data-opt="auto"> Automatic gears</label>
     <label><input type="checkbox" data-opt="easyPedal"> Easy pedalling (Cross twice)
@@ -111,6 +111,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
     <label><input type="checkbox" data-opt="swapBrakes"> Swap brake levers
       <small>Front brake on R2 and rear on L2, as bikes are set up in Britain, Australia and Japan.</small></label>
     <h3>View and sound</h3>
+    <label>Objective line <select data-opt="goalLine"><option value="on">Always there</option><option value="fade">Fades while you ride</option><option value="off">Off</option></select></label>
     <label>View on the bike <select data-opt="viewRide">${Object.entries(EYES).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
       <small>Third person rides behind you. First person is a helmet camera: the bars, your hands and the trail.</small></label>
     <label>View off the bike <select data-opt="viewFoot">${Object.entries(EYES).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
@@ -231,6 +232,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
     opt('sharp').value = state.settings.sharp ?? 'full';
     opt('follow').value = state.settings.follow ?? 'soft';
     opt('bikeCall').value = state.settings.bikeCall ?? 'skate';
+    opt('goalLine').value = state.settings.goalLine ?? 'on';
     opt('seasons').value = state.settings.seasons ?? 'turn';
     opt('month').value = String(Math.floor((((state.year ?? 7.5) % 12) + 12) % 12));
     opt('clock').value = state.clock ?? 9;
@@ -260,7 +262,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
   el.addEventListener('input', e => {
     const name = e.target.dataset.opt;
     if (name === 'map') { save(); chooseMap(e.target.value); }
-    else if (name === 'view' || name === 'sharp' || name === 'viewRide' || name === 'viewFoot' || name === 'follow' || name === 'bikeCall' || name === 'seasons' || name === 'month') set(name, e.target.value);
+    else if (name === 'view' || name === 'sharp' || name === 'viewRide' || name === 'viewFoot' || name === 'follow' || name === 'bikeCall' || name === 'goalLine' || name === 'seasons' || name === 'month') set(name, e.target.value);
     else if (name) set(name, name === 'volume' || name === 'clock' || name === 'dayMinutes' || name === 'monthDays' || name === 'stickDead' || name === 'stickCurve' ? Number(e.target.value) : e.target.checked);
   });
 
@@ -281,13 +283,18 @@ export function createSettings({ bike, sound, actions, triggers }) {
       status.textContent = pad ? `Controller connected: ${pad.pad.id.replace(/\s*\(.*\)/, '')}.`
         : 'No controller seen. Pair it in System Settings › Bluetooth (hold the PS button with Create on a DualSense or Share on a DualShock 4, or the pair button on top of an Xbox pad, until the light flashes), then press any button on it with this window in front.';
       if (!pad) return;
-      const n = pad.nav, row = rows[focus], name = row.dataset.opt;
+      glide(el.querySelector(':scope > div:not([hidden])'), pad.lookY, dt);      // the right stick scrolls the card; the d-pad or left stick moves the highlight
+      press(pad.nav);
+    },
+  };
+  // One press, from the controller or the keyboard: n says which (up, down, left, right, cross, circle, l1, r1).
+  function press(n) {
+      const row = rows[focus], name = row.dataset.opt;
       if (view === 'passport') {      // L1 R1 or left and right turn the page; Circle or Cross goes back
         if (n.l1 || n.left) act('pageBack'); else if (n.r1 || n.right) act('pageOn'); else if (n.circle || n.cross) act('pause');
         return;
       }
       const box = el.querySelector(':scope > div:not([hidden])');
-      glide(box, pad.lookY, dt);      // the right stick scrolls the card; the d-pad or left stick moves the highlight
       if (n.up || n.down) {
         const from = inView(box, rows.map(r => r.closest('label') || r), focus);
         focus = from !== focus ? from : (focus + (n.down ? 1 : -1) + rows.length) % rows.length;
@@ -300,7 +307,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
         if (next !== undefined) { focus = next; show(); (heads[firsts.indexOf(next)] ?? rows[focus]).scrollIntoView({ block: 'start', behavior: 'smooth' }); }
         return;
       }
-      if (n.circle) { if (view === 'full') { showView('pause'); focus = 0; return show(); } return api.close(); }   // from the settings, back to the pause menu
+      if (n.circle) { if (view === 'full') return act('pause'); return api.close(); }   // from the settings, back to the pause menu
       if (n.cross && row.dataset.do) return act(row.dataset.do);
       if (n.cross && name === 'map') { save(); chooseMap(OPEN[(OPEN.indexOf(MAP_ID) + 1) % OPEN.length]); }
       else if ((n.cross || n.left || n.right) && name === 'view') {   // Cross or right steps on, left steps back
@@ -316,6 +323,10 @@ export function createSettings({ bike, sound, actions, triggers }) {
         const ids = Object.keys(FOLLOWS), at = ids.indexOf(state.settings.follow ?? 'soft');
         set('follow', ids[Math.max(0, Math.min(ids.length - 1, n.left ? at - 1 : n.cross && at === ids.length - 1 ? 0 : at + 1))]);
       }
+      else if ((n.cross || n.left || n.right) && name === 'goalLine') {
+        const ids = ['on', 'fade', 'off'], at = ids.indexOf(state.settings.goalLine ?? 'on');
+        set('goalLine', ids[(at + (n.left ? -1 : 1) + ids.length) % ids.length]);
+      }
       else if ((n.cross || n.left || n.right) && name === 'bikeCall') {
         const ids = Object.keys(CALLS), at = ids.indexOf(state.settings.bikeCall ?? 'skate');
         set('bikeCall', ids[(at + (n.left ? -1 : 1) + ids.length) % ids.length]);
@@ -330,8 +341,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
       else if ((n.left || n.right) && (name === 'stickDead' || name === 'stickCurve')) set(name, Math.round(Math.max(Number(row.min), Math.min(Number(row.max), Number(row.value) + (n.right ? 1 : -1) * Number(row.step))) * 100) / 100);
       else if (n.cross && name && name !== 'volume' && name !== 'clock' && name !== 'dayMinutes' && name !== 'monthDays' && name !== 'stickDead' && name !== 'stickCurve') set(name, !row.checked);
       if ((n.left || n.right) && name === 'volume') set('volume', Math.max(0, Math.min(1, state.settings.volume + (n.right ? 0.1 : -0.1))));
-    },
-  };
+  }
   // Saves as a file. The file picker may not open from a controller press (browsers want a click or
   // a key for that), so the note says to use the mouse if nothing happens.
   const note = el.querySelector('.saves'), picker = el.querySelector('input[type=file]');
@@ -401,7 +411,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
     if (what === 'import') return importFile();
     if (what === 'passport') { showView('passport'); focus = 1; return show(); }
     if (what === 'pageBack' || what === 'pageOn') { leaf += what === 'pageOn' ? 1 : -1; focus = what === 'pageOn' ? 1 : 0; drawPage(); return show(); }
-    if (what === 'pause') { showView('pause'); focus = Math.max(0, rows.findIndex(b => b.dataset.do === 'passport')); return show(); }
+    if (what === 'pause') { const from = view === 'full' ? 'settings' : 'passport'; showView('pause'); focus = Math.max(0, rows.findIndex(b => b.dataset.do === from)); return show(); }
     if (what === 'settings') { showView('full'); focus = 0; return show(); }
     if (what === 'wear') { const faq = el.querySelector('.wearfaq'); faq.hidden = !faq.hidden; if (!faq.hidden) faq.scrollIntoView({ block: 'nearest' }); return; }
     if (what === 'fullscreen') {
@@ -414,15 +424,18 @@ export function createSettings({ bike, sound, actions, triggers }) {
     api.close(); if (what !== 'close') actions[what]();
   };
   el.querySelectorAll('[data-do]').forEach(b => b.addEventListener('click', () => act(b.dataset.do)));
-  // The pause menu from the keyboard too: ↑ ↓ move, Enter picks.
+  // The pause menu and the settings from the keyboard too: ↑ ↓ move, Enter picks, ← → change, PageUp and PageDown jump between headings, Esc goes back.
   addEventListener('keydown', e => {
     if (open && view === 'passport' && ['ArrowLeft', 'ArrowRight', 'Enter', 'Escape', 'Backspace'].includes(e.code)) {
       e.preventDefault(); e.stopImmediatePropagation();
       return void (e.repeat || act(e.code === 'ArrowLeft' ? 'pageBack' : e.code === 'ArrowRight' ? 'pageOn' : 'pause'));
     }
-    if (!open || view !== 'pause' || e.repeat) return;
-    if (e.code === 'ArrowUp' || e.code === 'ArrowDown') { e.preventDefault(); e.stopImmediatePropagation(); focus = (focus + (e.code === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length; show(); }
-    if (e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); e.stopImmediatePropagation(); act(rows[focus].dataset.do); }
+    if (!open) return;
+    if (view === 'full' && e.target.matches?.('select, input[type=range]') && e.code.startsWith('Arrow')) return;   // clicked with the mouse: its own keys
+    const n = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'cross', NumpadEnter: 'cross', PageUp: 'l1', PageDown: 'r1' }[e.code] ?? (view === 'full' && e.code === 'Escape' && 'circle');
+    if (!n) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (!e.repeat || n !== 'cross' && n !== 'circle') press({ [n]: true });
   }, true);
   return api;
 }
