@@ -5495,20 +5495,22 @@ if (MAP_ID === 'tutorial') {
     const kept = await theirHours(R, s, away);
     const riders = ROSTER.map(r => r.name), clash = PEOPLE.slice(here).filter(p => riders.includes(p.name));
     expect(!clash.length, `${clash[0]?.name} is already a rider`);
+    const next = (await import('./src/thetech.js')).THE_TECH.pages;
+    expect(((R.CHAPTER.pages ?? 0) + orders.length <= next && next - orders.length - (R.CHAPTER.pages ?? 0) <= 1), `the next chapter's logbook starts after page ${next}, and this one ends on ${(R.CHAPTER.pages ?? 0) + orders.length}`);
     console.log(`First Day: ${orders.length} work orders played through in ${runs.length} orders, ${ends.map(([, e]) => e.caps)} caps at the end; ${asked.join(', ')} moved (${PEOPLE.length - here} new) and what they ask can be done; ${messy.length} bits of rubbish in ${tidied} spots; they keep ${kept} places between them by the hour and weather; ${C.small.length} small things to do.`);
   }
 }
 
 // Their hours: at every time of day, dry and wet, each is somewhere clear and not on top of another, with something to say; and the small things are where you can get at them.
 async function theirHours(R, s, away) {
-  const { PEOPLE } = await import('./src/people.js'), { anglers } = await import('./src/fishing.js');
+  const { locals } = await import('./src/locals.js'), { PEOPLE } = await import('./src/people.js'), { anglers } = await import('./src/fishing.js');
   const seen = new Set(), C = R.CHAPTER;
   for (const [who, [id, open, done]] of Object.entries(C.hints ?? {})) expect(C.moves.some(m => m.who === who && m.order !== id) && C.orders.some(o => o.id === id) && open && done, `${who}'s word about ${id} is about nothing, or their own`);
   s.settings = { daynight: true }; s.year ??= 3;
   for (const wet of [false, true]) for (const hour of [2, 7, 12, 18.5]) {
     s.clock = hour; s.weather = { raining: wet }; s.day = { k: hour + (wet ? 100 : 0) };
     R.tick(s, away); R.tick(s, away);
-    const all = C.moves.map(m => PEOPLE.find(q => q.id === m.who) ?? anglers().find(a => a.name === m.who)), when = `at ${hour}:00${wet ? ' in the rain' : ''}`;
+    const all = C.moves.map(m => PEOPLE.find(q => q.id === m.who) ?? anglers().find(a => a.name === m.who) ?? locals().find(a => a.id === m.who)), when = `at ${hour}:00${wet ? ' in the rain' : ''}`;
     for (const [k, m] of C.moves.entries()) {
       const p = all[k], want = R.placeFor(s, m)?.id ?? 'home', now = s.work.now?.[m.who]?.id ?? 'home', near = all.find((q, i) => i > k && Math.hypot(q.x - p.x, q.z - p.z) < 1.1);
       expect(want === now && !blocked(p.x, p.z) && surfaceAt(p.x, p.z) !== 'water', `${p.name} can not get to "${want}" ${when}`);
@@ -5599,8 +5601,99 @@ if (MAP_ID === 'wheelhouse') {
     expect(!clash, `${clash?.name} is on the island twice`);
     const dist = people.flatMap((p, i) => people.slice(i + 1).filter(q => Math.hypot(p.x - q.x, p.z - q.z) < 0.9).map(q => `${p.name} and ${q.name}`));
     expect(!dist.length, `standing in each other: ${dist.join(', ')}`);
+    const next = (await import('./src/theclock.js')).THE_CLOCK.pages;
+    expect(((R.CHAPTER.pages ?? 0) + orders.length <= next && next - orders.length - (R.CHAPTER.pages ?? 0) <= 0), `the next chapter's logbook starts after page ${next}, and this one ends on ${(R.CHAPTER.pages ?? 0) + orders.length}`);
     console.log(`The Tech: ${orders.length} work orders played through in ${runs.length} orders, ${ends.map(e => e.caps)} caps; star to star ${ends.map(e => (e.far / 1000).toFixed(1))} km in a straight line; ${asked.join(', ')} moved and what they ask can be done; ${messy.length} bits of rubbish in ${tidied} spots; they keep ${kept} places between them by the hour and weather; ${C.small.length} small things to do.`);
   }
+}
+
+// The story's third chapter, The Clock (theclock.js): it begins only for a game with the second done, so Explore and older saves find every
+// lift, line and clock face as they always were; whichever open order is taken next there is always another and none is ever stuck, the clock's
+// own done as soon as it can be; every place to stand is dry, clear and near a path; and whoever moves, and what they ask, as above.
+if (MAP_ID === 'fourwinds') {
+  const R = await import('./src/repairs.js'), S = await import('./src/story.js'), { PEOPLE } = await import('./src/people.js'), { anglers } = await import('./src/fishing.js'), { locals } = await import('./src/locals.js'), { ROSTER } = await import('./src/riders.js'), F = await import('./src/fills.js'), { RAIL } = await import('./src/railway.js');
+  const C = R.CHAPTER, orders = C?.orders ?? [], here = PEOPLE.length, folk = m => PEOPLE.find(p => p.id === m.who) ?? anglers().find(a => a.name === m.who) ?? locals().find(a => a.id === m.who);
+  const homes = C.moves.map(m => folk(m) && [folk(m), { ...folk(m) }]).filter(Boolean), reset = () => { for (const [p, was] of homes) { for (const k of Object.keys(p)) if (!(k in was)) delete p[k]; Object.assign(p, was); } };
+  const fresh = more => ({ learn: S.LESSONS.length, odo: 9000, caps: 3, kits: 0, pass: true, chapter: 3, build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, { [STOCK[k]]: 1 }])), jobsDone: [], known: [0], found: [], summits: [], plates: [], book: [], best: {}, golds: [], garage: [], sold: {}, bought: [], tricks: 0, ...more });
+  const running = s => world.LIFTS.every(l => !R.liftStopped(s, l) && !R.middleShut(s, l)) && RAIL.lines.every(l => !R.lineStopped(s, l));
+  for (const [why, old] of [['no chapter begun', { chapter: undefined }], ['the first chapter going', { chapter: 1 }], ['the second chapter going', { chapter: 2 }], ['its story here begun', { story: { id: 'x' } }], ['the third chapter over elsewhere', { chapter: 4 }]]) {
+    const s = fresh(old);
+    expect(!R.begin(s) && !s.work && running(s), `a save with ${why} is put on the third chapter, or finds something stopped`);
+    if (s.early) { s.story = { id: 'x' }; s.chapter = 3; expect(R.begin(s), 'come early, the third chapter never begins'); }
+  }
+  for (const [what, names, all] of [['lifts', C.lifts, world.LIFTS], ['lifts', C.middle, world.LIFTS], ['railways', C.lines, RAIL.lines]]) for (const [n, id] of Object.entries(names)) expect(all.some(l => l.name === n) && orders.some(o => o.id === id), `no such ${what}, or order: ${n}, ${id}`);
+  expect(world.BUILDINGS.some(b => b.x === C.tower[0] && b.z === C.tower[1]), 'the clock tower has gone');
+  const bad = new Set(), wet = q => blocked(q.x, q.z) || ['water', 'ice'].includes(surfaceAt(q.x, q.z)), far = q => world.nearestPath(q.x, q.z)[0] > 55;
+  const play = pick => {
+    const s = fresh(), at = { x: 9999, z: 9999 }, go = q => Object.assign(at, { x: q.x, z: q.z }), tick = () => S.tick(s, at, { km: 0 }, {}, true, false), took = [];
+    let km = 0, was = null;
+    R.begin(s); R.settle(s); tick(); go(C.meet.where()); tick();
+    if (!s.work.met) return 'Professor Lim can not be met';
+    for (let k = 0; k < orders.length + 1; k++) {
+      const open = orders.filter(o => R.isOpen(s, o.id));
+      if (!open.length) break;
+      const o = pick(open, s), p = R.partOf(s, o.id);
+      took.push(o.id);
+      for (let n = 0; n < 16 && !s.work.done.includes(o.id); n++) {
+        const to = o.where(s, p, at), goal = o.goal(s, p, at);
+        if (!to || !goal) return `${o.id} has no place or no words at step ${p.step}`;
+        if (wet(to)) bad.add(`${o.id}: ${goal} (wet or blocked at ${to.x.toFixed(0)}, ${to.z.toFixed(0)})`);
+        if (far(to)) bad.add(`${o.id}: ${goal} (${world.nearestPath(to.x, to.z)[0].toFixed(0)} m from a path)`);
+        if (was) km += Math.hypot(to.x - was.x, to.z - was.z) / 1000;
+        was = { x: to.x, z: to.z };
+        go(to);
+        const q = R.spotAt(s, to.x, to.z);
+        if (q && q.order !== o.id && !o.spots(s, p).some(k => Math.hypot(k.x - q.x, k.z - q.z) < 0.5)) bad.add(`${o.id}: at its star, ${q.order ?? 'a side quest'} is offered`);
+        if (q) R.act(s, q);
+        tick();
+      }
+      if (!s.work.done.includes(o.id)) return `${o.id} can not be finished (after ${took.join(', ')}): ${o.goal(s, p, at)}`;
+      if (o.last) for (let n = 0; n < 6 && s.work.end < C.after.length; n++) { const g = R.current(s, at); if (!g?.target) return 'the way on is not on the objective line'; go(g.target); tick(); }
+    }
+    if (!C.train.due(s)) return 'the 4:10 never comes';
+    const hush = s.work.said; tick(); if (s.work.said === 'over') return `the last words do not wait for the train (${hush})`;
+    s.work.train = true; tick();
+    return s.work.done.length === orders.length && R.over(s) && s.work.said === 'over' && s.chapter === 4 ? Object.assign(s, { km, took }) : `the end is not reached: ${s.work.done.length} done`;
+  };
+  const roll = dice(410), runs = [open => open[0], open => open.at(-1), open => open.find(o => o.last || C.faces.includes(o.id) || o.id === 'gnome') ?? open[0], ...Array.from({ length: 12 }, () => open => open[Math.floor(roll() * open.length)])];
+  const ends = runs.map(pick => { reset(); return play(pick); }), stuck = ends.find(e => typeof e === 'string');
+  expect(!stuck, `the third chapter: ${stuck}`);
+  expect(!bad.size, `the third chapter's places: ${[...bad].join('; ')}`);
+  const s0 = fresh(); R.begin(s0);
+  expect(Object.keys(C.lifts).every(n => R.liftStopped(s0, { name: n })) && Object.keys(C.middle).every(n => R.middleShut(s0, { name: n })) && Object.keys(C.lines).every(n => R.lineStopped(s0, { name: n })), 'something runs before it is mended');
+  reset();
+  const s = play(runs[2]), away = { x: 9999, z: 9999 }, tick = at => S.tick(s, at, { km: 0 }, {}, true, false), asked = [];
+  if (typeof s === 'object') {
+    expect(running(s), 'something is still stopped at the end');
+    for (const q of C.stops) { const w = q.where(), t = w && R.stopNear(s, w.x, w.z); expect(t && !wet(w) && F.treat(t) && F.stopOffer(s, t), `${q.n} has nothing to give`); }
+    s.odo += 400; tick(away); tick(away); s.odo += 400; tick(away);
+    const messy = R.rubbish(s), before = s.caps, tidied = messy.filter(l => R.pickUp(s, l)).length;
+    expect(messy.length > 12 && tidied > 6 && s.caps - before === tidied && !R.rubbish(s).length, `rubbish left behind: ${messy.length} pieces, ${tidied} spots tidied`);
+    for (const m of C.moves) {
+      const p = folk(m), ok = p?.moved && !wet(p);
+      expect(ok, `${m.who} has nowhere to go once ${m.order} is mended`);
+      const id = ok && R.wants(s, p);
+      if (!id) { expect(!ok, `${m.who} has nothing to ask`); continue; }
+      S.ask(s, id, true, false);
+      for (let n = 0; n < 6 && !s.side.done.includes(id); n++) {
+        const q = S.sideQuests(s).find(k => k.id === `side:${id}`), spot = q?.at && R.spotAt(s, q.at.x, q.at.z);
+        if (q?.at && wet(q.at)) expect(false, `${m.who}'s side quest leads into the water or a wall`);
+        if (spot) R.act(s, spot); else if (q?.at) R.sat(s, q.at.x, q.at.z);
+        if (m.ask.count) (((s.done ??= {})[MAP_ID] ??= {})[m.ask.count] ??= { n: 0 }).n++;
+        tick(away);
+      }
+      expect(s.side.done.includes(id), `${m.who}'s side quest (${m.ask.goal}) can not be done`);
+      asked.push(p.who ?? p.name);
+    }
+    const kept = await theirHours(R, s, away);
+    const people = [...PEOPLE.slice(here), ...C.moves.map(folk)].filter((p, i, all) => all.indexOf(p) === i), names = [...ROSTER.map(r => r.name), ...PEOPLE.slice(0, here).map(p => p.name)], clash = PEOPLE.slice(here).find((p, i, all) => names.includes(p.name) || locals().some(l => l.who === p.name) || all.some((q, j) => j !== i && q.name === p.name));
+    expect(!clash, `${clash?.name} is on the island twice`);
+    const dist = people.flatMap((p, i) => people.slice(i + 1).filter(q => Math.hypot(p.x - q.x, p.z - q.z) < 0.9).map(q => `${p.name} and ${q.name}`));
+    expect(!dist.length, `standing in each other: ${dist.join(', ')}`);
+    const all = ends.filter(e => typeof e === 'object');
+    console.log(`The Clock: ${orders.length} work orders played through in ${runs.length} orders, ${all.map(e => e.caps)} caps; star to star ${all.map(e => e.km.toFixed(1))} km in a straight line; ${asked.join(', ')} moved and what they ask can be done; ${messy.length} bits of rubbish in ${tidied} spots; they keep ${kept} places between them by the hour and weather; ${C.small.length} small things to do.`);
+  }
+  reset();
 }
 
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
