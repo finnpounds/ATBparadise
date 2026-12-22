@@ -24,7 +24,7 @@ export function golfKeep() {
     ...[KENDAMA, STATION, world.HELIPAD, world.BAR, world.STORE, world.POST, ...TABLES, ...DEER, ...HUBS, ...WOODS, ...CAMPSITES, ...PEOPLE, ...launches(), ...anglers(), ...swimHoles(), ...MOTELS, ...locals(), ...locals().flatMap(a => [a.board, ...a.leads.map(l => l.curio)]),
       ...world.SIGHTS, ...world.GLIDERS, ...world.LOOP, ...world.FAR, ...world.WORKSHOPS].filter(Boolean).map(spot(16)),
     ...[...LOST, ...world.STASHES, ...world.CAPS, ...world.PLATES, ...world.LITTER, ...world.DROP_SPOTS, ...world.WEEDS, ...world.MAILBOXES, ...world.DEADFALL].map(spot(2)),
-    ...world.LIFTS.flatMap(l => [...along(l.from, l.to, 30, 7), [...l.from, 24], [...l.to, 24]]), ...world.FLOW.map(f => [f.x, f.z, 45]),
+    ...world.liftsWere().flatMap(l => [...along(l.from, l.to, 30, 7), [...l.from, 24], [...l.to, 24]]), ...world.FLOW.map(f => [f.x, f.z, 45]),
     ...world.BRIDGES.flatMap(b => [[...b.a, 8], [...b.b, 8]]), ...RAIL.lines.flatMap(l => l.pts.map(p => [p.x, p.z, 8])),
   ].filter(k => Number.isFinite(k[0]) && Number.isFinite(k[1]));
 }

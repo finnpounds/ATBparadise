@@ -31,6 +31,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 |---|---|
 | `src/world.js` | The land as data and maths: surfaces, height, trees, rocks, logs, buildings, workshops, stashes, caps, sprints, summits. No rendering. |
 | `tools/bikepark.mjs` | The made-up maps' bike park features: berms, park jumps, wide hairpins. |
+| `tools/liftspots.mjs` | Searches the finished map for level spots beside a trail for each lift's stations, within 130 m of where they are (`MAP=fourwinds node tools/liftspots.mjs`, a few minutes; `LIFT='Kasumi' REACH=80` for one), and prints the `LIFT_MOVES` lines for world.js. |
 | `tools/squeeze.mjs` | Draws a made-up map's 2 km plan in to a smaller square: a smooth, one-way map from the plan to the ground (`at`) and back (`plan`), by a few knots on each axis. Paradise Valley and Ridge and Gap use it. |
 | `src/trailshape.js`, `src/trailkeep.js`, `src/trailstill.js` | Opening the trails (`openTrails` in world.js): how a line's sharp bends are eased onto wider arcs and its ground graded; what holds a line where it is (`trailKeep`); where neither line nor width changes (`trailStill`). No rendering. |
 | `tools/bermride.mjs`, `tools/slam.mjs` | Rides every berm and a sample of plain corners on a map with the stick slammed over, as a player does, and says how many are got round (`MAP=fourwinds node tools/bermride.mjs`, about a minute; name an older physics file in `src/` to compare). check.mjs uses slam.mjs too. |
@@ -139,6 +140,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/climate.js` | Each island's climate: its own season keyframes, pond temperatures, sky odds, northern lights, blossom, latitude; and the sun (`sunAt`, `sunTimes`, `sunHour`, `lightAt`, `nightHours`). Maps with none have New England's year. No rendering. |
 | `src/seasons.js` | The time of year (`state.year`, months from 1 March): keyframes for snow, frozen ponds, mud, leaves and their colour, falling leaves and showers; month names; what to say when it changes. No rendering; main.js draws it. |
 | `src/plows.js`, `src/crewMesh.js` | Winter crews: which ways are salted, plowed or groomed (`ways`, `keptAt`), the snow left on them (`snowAt`), and the plow truck and trail groomer that come by. plows.js has no rendering; crewMesh.js draws the two machines. |
+| `src/crossings.js`, `src/crossingMesh.js` | Bridges over the gaps: rope, log, trestle, hanging and bowed ones, whole or broken. crossings.js, no rendering: where each stands on each map (`SPOTS`; a map's own `places.crossings` come first). The rules are in world.js (`layCrossings`, `mendCrossing`, `feetAt`), the repair in trailwork.js. crossingMesh.js draws them, a broken one filling in plank by plank, and sways them. |
 | `src/trailwork.js`, `src/trailworkMesh.js` | Trail work: the rules (tools, jobs, pay, what is done in the save) with no drawing, and how deadfall, armoured mud holes and flagged jump, berm and roller spots look. The places are at the end of world.js. |
 | `src/plants.js` | Looks only: the plants in `world.PLANTS` (ferns, blueberry, mountain laurel, witch hazel, shrub swamp, cattails, sedge, goldenrod, scrub oak), one mesh per near ground tile, hidden past 160 m. |
 | `src/biomes.js` | Looks only: a made-up map's `biomes` (patches of country, each an ellipse with a soft, wobbling rim and maybe a height band) and which one a place or a tree belongs to. main.js draws trees and ground by them. |
@@ -1997,6 +1999,13 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   deck, and nowhere else (`world.atStop`), and get off in there too. The hook is higher and a hung bike is held clear of the ground; check.mjs tries it all round every rope. V, N, Y, T or L3
   work on every lift as riding (`liftFrame`): from your own hands on a chair or stood in the cabin, whose windows are down (`OPEN_CABIN`), on the bike on T-bars and bike lifts. No grass, flowers or ferns
   through a station's floor (`world.onDeck`). Nothing placed moved. Seen headless; not felt by Finn.
+- Lift stations on level ground (Finn, 2026-12-22: "any area with a gondola or something like that ... make sure. It's on a flat section that actually makes sense. It seems like the
+  map was developed and then the gondolas were put in"). About half stood on 20 to 60% hillsides, dug in up to 15 m, with trails bent over their pads (the humps on Alm Road and Headlands
+  Road). `LIFT_MOVES` (world.js, by map and lift) says where they stand now: level spots beside a trail found by `tools/liftspots.mjs`. `clearLiftLines()` applies it once everything is placed, so
+  no stash, find, shop or game moved; the generators still have the old places, and whatever keeps off lifts while placing things asks `liftsWere()`. A trail that passes a pad keeps its own
+  ground (`p.by`), and a deeper pad eases out farther (`p.blend`). The middle station is now cut under 1 m into the land. Still dug in about 5 m for want of a better spot: the Mesa Chair's and the
+  Sea Lion T-bar's bottoms. Bike lifts have no stations and did not move. check.mjs calls `clearLiftLines()` too and fails on a station dug in over 7 m or a flow zone pushed out. After a rebuild of a map
+  with lifts, run the tool again. Seen headless; not felt by Finn.
 - Kinds of beer, smokes, snacks and coffee (same ask: "different kinds of beer ... cigarettes ... a convenience store ... snacks and
   coffee ... weed ... roll your own"; `src/snacks.js`): Narragansett and Marlboro Reds are the house kinds (what the workshops sell),
   six more beers (bottles and cans, a stronger one buzzes more), four more cigarette brands, eight snacks (bites give back the sprint legs
@@ -2491,6 +2500,14 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   of there and looking the same way, one press sends it down that very line; from anywhere else you aim and draw as usual. The camera goes along behind the disc and you are walking where it stops, or the nearest clear
   spot (`landAt`); in deep water you swim, and may throw again from there. Off the map, or past the leash of "Walk back to it", the disc comes back and you stay. The bike is called as ever (◯, B). A disc thrown on foot flies up to
   40 s (`FLIES`), so one off a summit gets down. No caps, and no longest-throw record. In story mode it is to be found or bought: `hasTeleport` is the place for that. check.mjs throws it on every map. Seen headless with keys and a fake pad; not felt by Finn.
+- Bridges over the gaps, and repairing them (Finn, 2026-12-22, under a waterfall in a deep gully: "you should be able to repair bridges. And there should be little rope bridges and various
+  just cool types of bridges across any gap like this, where there's a trail that could cross it. Like a few of them"). 36 on the twelve maps, one to five each: 14 rope, 8 trestles, 6 logs, 4 hanging, 4 bowed.
+  Each has a short new trail from its ends to the trails near (cut to one even grade, `lip` ways in `wayGround`). Half are broken: boards across both ends, planks missing, 🔨 on the maps. Mending one is a trail
+  job (`bridge` in trailwork.js: 28 strokes with an Estwing hammer, 9 caps at any workshop, 6 caps pay, `state.trail.bridged`); it can be done from either end, and stays mended. Starling Island's one is whole.
+  `layCrossings()` runs after `layBig` and before `fitLifts` (main.js, check.mjs), no dice, so nothing placed moved; some trees and a few rocks and roots on the new lines went. The gully under a bridge is still
+  there to ride or walk: `world.feetAt(y)`, set each frame, says how high you are, and a deck more than 2.2 m over you isn't there. A bridge in `BRIDGES` with `high` is one of these; anything that asks
+  `height` with no `feetAt` set gets the deck, and `surfaceAt` the ground under it. A berm by a bridge's end doesn't take hold of a bike on the deck. Add new ones at the end of a map's list (saves count
+  them) and after any map rebuild see that check.mjs still rides them all. Other riders don't use them (their path graph is made before). Seen headless, one mended and ridden; not felt by Finn: the strokes, the pay, the sway.
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
   report numbers, and say what you could not feel or hear.
 

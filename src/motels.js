@@ -81,7 +81,7 @@ export function layMotels(herds = []) {
   add(world.SIGHTS, 9); add(world.WORKSHOPS, 16); add([world.SPAWN], 12); add([world.STORE, world.POST, world.HELIPAD, world.RULER], 10); add([world.BAR && { x: world.BAR.yard[0], z: world.BAR.yard[1] }], 18);
   add(world.LOOP, 25); add(world.FAR, 25); add(world.GLIDERS, 30); add(world.BOTHIES, 15); add(world.DEADFALL, 6); add(world.MUD, 6); add(world.DIGS, 14); add(world.BERM_SPOTS, 14); add(world.ROLL_SPOTS, 14);
   add(world.SEGMENTS.flatMap(s => [s.pts.slice(0, 2), s.pts.slice(-2)]), 14); add(world.BRIDGES.flatMap(b => [b.a, b.b]), 14); add(world.FERRIES.flatMap(f => [f.a, f.b]), 20); add(world.SKINNIES.map(s => s.a), 14);
-  for (const l of world.LIFTS) { line(l.from, l.to, 8); add([l.from, l.to, l.mid], 25); }   // (and the trees by a late lift's line stand in node only: well clear, a motel is in the same place in both)
+  for (const l of world.liftsWere()) { line(l.from, l.to, 8); add([l.from, l.to, l.mid], 25); }   // (and the trees by a late lift's line stand in node only: well clear, a motel is in the same place in both)
   for (const l of RAIL.lines) line([l.pts[0].x, l.pts[0].z], [l.pts.at(-1).x, l.pts.at(-1).z], 6);
   for (const f of world.FLOW) add([f], 45);
   for (const c of venues.COURSES) for (const h of c.holes) line(h.tee, h.basket, 8);

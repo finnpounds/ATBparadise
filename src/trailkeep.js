@@ -6,6 +6,7 @@ import { CAMPSITES } from './camp.js';
 import { HUBS, WOODS } from './hangouts.js';
 import { PEOPLE, BAG } from './people.js';
 import { FILLS } from './fills.js';
+import { SPOTS } from './crossings.js';
 import { MAP_ID } from './maps.js';
 
 export function trailKeep() {
@@ -15,6 +16,7 @@ export function trailKeep() {
     ...COURSES.flatMap(c => c.holes.flatMap(h => [[...h.tee, 6], [...h.basket, 6]])),
     ...[RANGE, ...WILD_RANGES].filter(Boolean).flatMap(R => [[...R.mat, 6], ...R.cans.flatMap(c => line(R.mat, [c[0], c[2]], 4))]), ...(RANGE ? [[...RANGE.turn, 10]] : []),
     ...[KENDAMA, STATION, ...TABLES, ...HUBS, ...WOODS].filter(Boolean).map(spot(8)), ...CAMPSITES.map(spot(11)), ...PEOPLE.map(spot(5)), ...[...LOST, ...DEER, BAG].filter(Boolean).map(spot(2)), ...GOLF_SITES.map(spot(24)),
+    ...(SPOTS[MAP_ID] ?? []).flatMap(c => [[...c.a, 5], [...c.b, 5], ...(c.to ?? []).filter(Boolean).map(t => [t[0], t[1], 5])]),   // where the bridges over the gaps come out on the trails
     ...(f.jumps ?? []).map(j => [j[0], j[1], j[3] / 2 + 4]), ...(f.berms ?? []).flatMap(([, , ...p]) => p.filter((_, i) => i % 2 === 0).map((x, i) => [x, p[2 * i + 1], 5])),
     ...(f.skinnies ?? []).flatMap(s => line(s.a, s.b, 5)), ...(f.sights ?? []).map(spot(5)), ...(f.sprints ?? []).map(s => [...s.at, 6]),
   ].filter(k => Number.isFinite(k[0]) && Number.isFinite(k[1]));
