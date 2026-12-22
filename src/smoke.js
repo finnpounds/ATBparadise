@@ -57,6 +57,8 @@ export function createSmoke(scene) {
       if (lift > 0.9) s.up += dt;
       else if (s.up > 0) { if (s.up > 0.15) smoke.breathe(b => { b.at.copy(s.mouth); b.dir.copy(s.dir); }, { big: big * Math.min(1.8, 0.75 + 0.3 * s.up) }); s.up = 0; }
     },
+    // In a train the air goes along with you (trains.js, metroMesh.js): what is in it is moved as far as the car went.
+    carry(dx, dy, dz) { for (const q of live) { q.x += dx; q.y += dy; q.z += dz; } },
     // Once a frame. wind(x, z) gives the air's own movement there; light: how bright the sky makes it.
     frame(dt, wind, light) {
       if (light) mat.uniforms.light.value.copy(light);
