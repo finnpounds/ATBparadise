@@ -51,7 +51,7 @@ const SHOP = once('shop', () => { const q = PLACES.hardware; return q ? by(q.at[
 const WORKS = part('ironworks', 'hammer', () => by(-330, -188, 0, 14)), WORKS_BACK = part('ironworks', 'bellows', () => by(-343, -205, 0, 12)), BREWERY = spot(-425, -93, 0, 12), FARM = spot(-486, 250, 0, 12);
 const SPRING = spot(-405, -142, 0, 18), MILL = part('river-mill', 'gear', () => by(-315, -131, 4, 12)), PUMP = part('weed-farm', 'pump', () => by(-514, 262, 0, 12)), BAR = spot(-334, 74, 0, 10);
 const LAMP = part('lighthouse', 'lamp', () => by(768, 120, 4, 14)), ROCKS = spot(722, 99, 4, 16), KIOSK = spot(-153.5, -242.9, 2, 10), LANTERN_HUT = spot(47, 463, 2, 10);
-const STORE = 'Loose Screw Depot', FIRST = 'Little Ringham', BIG = MAPS.fourwinds.name;   // Wendell's hardware store (a working name), and what the starting island is called
+const STORE = 'Loose Screw Depot', FIRST = MAPS.tutorial.name, TOWN = MAPS.wheelhouse.name, BIG = MAPS.fourwinds.name;   // Wendell's hardware store (a working name), and what the starting island is called
 const WENDELL = { name: 'Wendell', where: () => SHOP() };
 const order = steps(WENDELL);
 const wen = 'Wendell';
@@ -73,7 +73,7 @@ const METRO = {
   id: 'metro', name: 'The metro', from: 2, pay: 8, on: 'The metro: four lines, and a train home from anywhere',
   count: p => [p.runs?.length ?? 0, 4],
   say: `There's a railway under the town. Four lines! One's under the lake, you look up and it's fish. It went quiet all at once. Start at Central, there's a switchboard. It's got little lamps on it.`,
-  goal: (s, p, at) => !p.runs ? hasTrade(s, 'cable') ? 'Splice the switchboard at Wrenchberg Central' : 'Ask Wendell for a cable splicing kit' : `Open the metro's far stations (${3 - farLeft(p).length}/3)`,
+  goal: (s, p, at) => !p.runs ? hasTrade(s, 'cable') ? `Splice the switchboard at ${TOWN} Central` : 'Ask Wendell for a cable splicing kit' : `Open the metro's far stations (${3 - farLeft(p).length}/3)`,
   where: (s, p, at) => !p.runs ? hasTrade(s, 'cable') ? CENTRAL() : SHOP() : (farLeft(p).sort((a, b) => byWay(a, at) - byWay(b, at))[0] ?? FAR[0]).at(),
   spots(s, p) {
     if (!p.runs && !hasTrade(s, 'cable')) return [{ id: 'metro:cable', ...SHOP(), r: 4.5, label: 'ask Wendell for a cable splicing kit', do: (s, p, ev) => handOver(s, 'cable', ev) }];
@@ -353,9 +353,9 @@ export const THE_TECH = {
   hours: HOURS, small: SMALL,
   map: 'wheelhouse', n: 2, name: 'The Tech', who: wen, orders: ORDERS, moves: MOVES, cast: CAST,
   lifts: { 'Lake Gondola': 'gondola', 'North Gondola': 'north', 'Meadow Chair': 'meadow', 'Maple Chair': 'maple', 'Lantern Chair': 'lantern', 'West Chair': 'sides', 'East Chair': 'sides', 'Summit Chair': 'summit' },
-  letter: { who: 'A letter', chapter: '', goal: 'Island Transit Authority, Wrenchberg office', text: `“Dear Tech.” You were a trainee when you got on the train. “Everything here goes up, or round, or both. At the moment it does neither. Ask at ${STORE}. Take your time, it's a nice town.” It isn't signed.` },
+  letter: { who: 'A letter', chapter: '', goal: `Island Transit Authority, ${TOWN} office`, text: `“Dear Tech.” You were a trainee when you got on the train. “Everything here goes up, or round, or both. At the moment it does neither. Ask at ${STORE}. Take your time, it's a nice town.” It isn't signed.` },
   meet: { who: '', chapter: 'The Tech', goal: `Find Wendell, at ${STORE} on Main Street`, where: () => SHOP(), pay: 10,
-    say: `Wrenchberg. Every shop on Main Street is a bicycle shop, or is thinking about it. The Authority's board is in the hardware store, with Wendell.`,
+    say: `${TOWN}. Every shop on Main Street is a bicycle shop, or is thinking about it. The Authority's board is in the hardware store, with Wendell.`,
     then(s, ev) { handOver(s, 'spanners', ev); ev.push({ kind: 'say', who: wen, chapter: '', goal: 'You have the spanners', text: `“You'll be the Tech. We had one before. Went for a ride.” Here's the Authority's spanners. Eight lifts, one brewery, a mill, and a lighthouse, and they've all stopped. There's four on the board to be going on with. Start with whichever's in the direction you were going anyway.` }); } },
   after: !HERE ? [] : [
     { id: 'wendell', who: wen, chapter: 'The way on', goal: 'Back to Wendell on Main Street', where: () => SHOP(), near: () => SHOP(), pay: 10,
@@ -363,7 +363,7 @@ export const THE_TECH = {
       then: (s, ev) => { s.chapter = 3; ev.push({ kind: 'say', who: wen, chapter: '', goal: 'The Clock', text: `“Dear Tech. There is a clock on the big island, at Hollis. It has been ten past four there for some time. No rush.” That's you, then. They all go, the good ones. No, it's all right. The lifts are running. I'm going to go up one.` }); } },
     ...(STATION ? [{ id: 'onward', who: wen, goal: `The train to ${BIG}, at ${STATION.name}`, where: () => STATION, near: () => STATION, reach: 7,
       say: `The big island. ${BIG}, they call it. It's got the lot: mountains, desert, a square with a clock in it. The train goes when you do. If you've left anything on the board here, it'll keep. It's kept this long.` }] : [])],
-  last: { who: wen, chapter: 'The board is empty', goal: 'Everything in Wrenchberg goes round', say: `That's the board. I've turned it over. It's got a picture on the back, a boat. I never knew that. Well. Go for a ride.` },
+  last: { who: wen, chapter: 'The board is empty', goal: `Everything in ${TOWN} goes round`, say: `That's the board. I've turned it over. It's got a picture on the back, a boat. I never knew that. Well. Go for a ride.` },
   // The machines (machines.js) each order has stopped, besides its lifts.
   machines: { 'pier-station': 'metro', 'fog-shore-station': 'metro', 'lantern-shore-station': 'metro', 'lighthouse-station': 'metro', 'river-mill': 'mill', brewery: 'spring', ironworks: 'works', 'weed-farm': 'farm', lighthouse: 'light' },
   train: { who: 'Bram', goal: 'About that train', text: '“It slowed down. Did you see? It looked at the light, and it slowed down. It’s never done that for me.”' },
