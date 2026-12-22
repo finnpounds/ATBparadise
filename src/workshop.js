@@ -1123,6 +1123,9 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   let sub = -1, rigAt = -1, mineOnly = false;   // mineOnly: hide parts not found
   const untried = row => (q => q && peek?.key !== q)(row?.dataset.complete ?? row?.dataset.spool);   // a complete bike or a recabling is tried on before Cross can buy it
   const choices = row => [...(row?.querySelectorAll('button:not([data-tune])') || [])];
+  // Left and right leave a tile with two buttons (a complete bike, a spool) for the next one: at once until it is tried on, then
+  // past its last button. Several stand side by side, so keeping them on the buttons shut the others out (Finn, 2026-12-22).
+  const passes = (row, many, dir) => row.classList.contains('tile') && (untried(row) || !many[sub + dir]);
   function showFocus(scroll) {
     const list = rows();
     focus = Math.max(0, Math.min(focus, list.length - 1));
@@ -1131,7 +1134,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (many.length < 2) sub = -1;
     else if (sub < 0 || sub >= many.length) sub = Math.max(0, many.findIndex(b => b.classList.contains('on')));
     el.parts.querySelectorAll('.sub').forEach(b => b.classList.remove('sub'));
-    if (sub >= 0) many[sub].classList.add('sub');
+    if (sub >= 0 && !untried(list[focus])) many[sub].classList.add('sub');
     if (scroll && list[focus]) {            // glide the list so the highlight sits in the middle
       const box = el.parts.getBoundingClientRect(), at = list[focus].getBoundingClientRect();
       el.parts.scrollTo({ top: el.parts.scrollTop + at.top - box.top - el.parts.clientHeight / 2 + at.height / 2, behavior: 'smooth' });
@@ -1241,7 +1244,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     el.bar.innerHTML = legend([
       !touch && cross && { k: k('✕'), what: cross, act: 'act', main: true, off: row?.classList.contains('locked') && !d.why && cross !== 'Try it on' },
       !touch && tune && { k: k('△'), what: tune.disabled ? 'Tune up: no kits' : 'Tune up', act: 'tune', main: true, off: tune.disabled },
-      !touch && (slider || many.length > 1) && { k: '← →', what: slider ? 'Adjust' : 'Choose', main: true },
+      !touch && (slider || many.length > 1 && !untried(row)) && { k: '← →', what: slider ? 'Adjust' : 'Choose', main: true },
       '|',
       !touch && { k: k('L1 R1'), what: 'Tabs', wide: true }, !touch && !el.subs.hidden && { k: k('L2 R2'), what: 'Headings', wide: true },
       pad && { k: 'R stick', what: 'Scroll and turn', wide: true },
@@ -1302,7 +1305,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     else if ((n.left || n.right) && slider) {
       slider.value = +slider.value + (n.right ? 1 : -1) * +slider.step;
       slider.dispatchEvent(new Event('input', { bubbles: true }));
-    } else if ((n.left || n.right) && many.length > 1) {   // move along the row's choices; Cross picks one
+    } else if ((n.left || n.right) && many.length > 1 && !passes(row, many, n.right ? 1 : -1)) {   // move along the row's choices; Cross picks one
       sub = Math.max(0, Math.min(many.length - 1, sub + (n.right ? 1 : -1)));
       showFocus(false);
     } else if (n.left || n.right) move(Math.max(0, Math.min(list.length - 1, inView(el.parts, list, focus) + (n.right ? 1 : -1))));   // along the grid
