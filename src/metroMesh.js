@@ -9,7 +9,7 @@ import * as THREE from '../vendor/three.module.js';
 import { METRO, ENTRANCE, HALL, SPEED, along, legs, open } from './metro.js';
 import { works } from './machines.js';
 import { bakeFlat } from './partMesh.js';
-import { buildPerson } from './itemMesh.js';
+import { person } from './peopleMesh.js';
 import * as world from './world.js';
 
 const C = new THREE.Color(), D = new THREE.Color();
@@ -128,7 +128,7 @@ function buildLine(l) {
       b.position.set(x, y, z); b.rotation.y = along(l, s).heading - Math.PI / 2; g.add(b);
     }
     for (let q = 0; q < 3; q++) {
-      const s = from + 7 + q * 9 + 3 * hash(q, l.i), man = buildPerson([[0x9a4436, 0x3f6f74, 0xc99a3a, 0x4b5a86, 0x6f7f4a][(q * 2 + l.i + (from ? 1 : 0)) % 5], 0x3a3f4a, [0xd9a37c, 0x8a5a3c, 0xf0c8a4][(q + l.i) % 3], 0x3a2a20, q % 2 ? 0x8c3b2e : 0x35543a]), [x, y, z] = at(l, s, 3.6 + 1.2 * hash(l.i, q + 4), 1);
+      const s = from + 7 + q * 9 + 3 * hash(q, l.i), man = person([[0x9a4436, 0x3f6f74, 0xc99a3a, 0x4b5a86, 0x6f7f4a][(q * 2 + l.i + (from ? 1 : 0)) % 5], 0x3a3f4a, [0xd9a37c, 0x8a5a3c, 0xf0c8a4][(q + l.i) % 3], 0x3a2a20, q % 2 ? 0x8c3b2e : 0x35543a]), [x, y, z] = at(l, s, 3.6 + 1.2 * hash(l.i, q + 4), 1);
       man.position.set(x, y, z); man.rotation.y = along(l, s).heading - Math.PI / 2 + 0.6 * (hash(q, 7) - 0.5); g.add(man);
     }
   }
@@ -176,7 +176,7 @@ function buildCar() {
   part(0.7, 0.3, 0.4, 0x3a3f42, -0.85, Y + 0.92, L / 2 - 0.3); part(0.08, 0.2, 0.08, 0xd9604c, -0.85, Y + 1.15, L / 2 - 0.35);     // the driver's desk: nobody at it
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.add(new THREE.Mesh(geo, lit));
-  for (const [shirt, x, z, turn] of [[[0xc99a3a, 0x3a3f4a, 0xd9a37c, 0x3a2a20, 0x35543a], -0.7, -2.7, 1.2], [[0x4b5a86, 0x5a4a3a, 0x8a5a3c, 0x1c1a18, 0x8c3b2e], 0.75, -5, -1]]) { const p = buildPerson(shirt); p.position.set(x, Y, z); p.rotation.y = turn; g.add(p); }
+  for (const [shirt, x, z, turn] of [[[0xc99a3a, 0x3a3f4a, 0xd9a37c, 0x3a2a20, 0x35543a], -0.7, -2.7, 1.2], [[0x4b5a86, 0x5a4a3a, 0x8a5a3c, 0x1c1a18, 0x8c3b2e], 0.75, -5, -1]]) { const p = person(shirt); p.position.set(x, Y, z); p.rotation.y = turn; g.add(p); }
   under(g);
   return g;
 }
