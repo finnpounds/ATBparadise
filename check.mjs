@@ -5550,7 +5550,7 @@ if (!process.env.MAP) {
 // somewhere clear, and what they ask can be done; and a spot left tidy pays. This moves people, so it is the last thing done here.
 if (MAP_ID === 'tutorial') {
   const R = await import('./src/repairs.js'), S = await import('./src/story.js'), E = await import('./src/economy.js'), { anglers } = await import('./src/fishing.js'), { PEOPLE } = await import('./src/people.js');
-  const { ROSTER } = await import('./src/riders.js'), C = R.CHAPTER, orders = C?.orders ?? [], here = PEOPLE.length;
+  const { ROSTER } = await import('./src/riders.js'), C = R.CHAPTER, orders = C?.orders.filter(o => !o.extra) ?? [], here = PEOPLE.length;
   const fresh = () => ({ learn: S.LESSONS.length, odo: 0, caps: 3, kits: 0, build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, { [STOCK[k]]: 1 }])), jobsDone: [], known: [0], found: [], summits: [], plates: [], book: [], best: {}, golds: [], garage: [], sold: {}, bought: [], tricks: 0 });
   expect(orders.length === 8 && !!R.PLACES, `the first chapter has ${orders.length} work orders`);
   for (const [why, old] of [['a story begun', { story: { id: 'cat' } }], ['a rail pass', { pass: true }], ['400 m ridden', { odo: 400 }]]) {
@@ -5590,16 +5590,37 @@ if (MAP_ID === 'tutorial') {
   for (const [, e] of ends) if (typeof e === 'object') expect(!given([...orders.map(o => o.id), 'badge'], e).length, `not handed over: ${given([...orders.map(o => o.id), 'badge'], e).join(', ')}`);
   expect(!stuck.length, `the first chapter: ${stuck[0]?.[1]} (taken ${stuck[0]?.[0].join(', ')})`);
 
-  expect(ends.every(([, e]) => typeof e === 'string' || R.orderBook(e).every(o => o.state === 'done' && (!o.count || o.count[0] === o.count[1]))), 'the order book does not add up');
+  expect(ends.every(([, e]) => typeof e === 'string' || R.orderBook(e).filter(o => orders.some(q => q.id === o.id)).every(o => o.state === 'done' && (!o.count || o.count[0] === o.count[1]))), 'the order book does not add up');
+  // The logbook's pages, found one at a time in the things mended; an order nobody lists (the drawbridge's, in its drawer) can be come across and done; Murph gets round to every theory; and
+  // there is always something new to say.
+  if (typeof ends[0][1] === 'object') {
+    const s = structuredClone(ends[0][1]), far = { x: 9999, z: 9999 }, tick = at => S.tick(s, at, { km: 0 }, {}, true, false), got = [];
+    expect(orders.every(o => R.orderBook(s).find(b => b.id === o.id).page === null), 'a page of the logbook is read before it is found');
+    for (const o of orders) { const w = o.leaf.where(), q = R.spotAt(s, w.x, w.z); expect(q?.find && R.act(s, q).some(e => e.kind === 'leaf' && e.text), `the page about ${o.name.toLowerCase()} can not be found`); }
+    expect(R.orderBook(s).every(o => o.page), 'a page found is not in the order book');
+    for (const f of C.finds) { const w = f.where(), q = R.spotAt(s, w.x, w.z); expect(q?.find?.id === f.id, `${f.label}: not to be got at`); if (q) R.act(s, q); }
+    const extra = C.orders.filter(o => o.extra);
+    for (const o of extra) {
+      s.lube = 1;
+      for (let n = 0; n < 6 && !s.work.done.includes(o.id); n++) { const to = o.where(s, R.partOf(s, o.id)), q = R.spotAt(s, to.x, to.z); if (q) R.act(s, q); }
+      expect(s.work.done.includes(o.id), `${o.name} can not be finished`);
+    }
+    for (let n = 0; n < 40; n++) { tick(far); if (R.murph(s)) got.push(R.murphSays(s)); }
+    expect(got.length === C.orders.length && new Set(got).size === got.length, `Murph tells ${got.length} theories of ${C.orders.length}`);
+    s.settings = { daynight: true }; s.clock = 9; s.day = { k: 1 };
+    for (const who of Object.keys(C.lines)) { const said = Array.from({ length: 12 }, () => R.chat(s, who)); expect(said.every((l, i) => l && l !== said[i - 1]), `${who} repeats a line, or runs out`); }
+    console.log(`First Day: ${orders.length} pages found, ${got.length} theories of Murph's heard, ${C.finds.length} other finds, ${extra.length} orders nobody lists.`);
+  }
   const s = ends[0][1], away = { x: 9999, z: 9999 }, tick = at => S.tick(s, at, { km: 0 }, {}, true, false), asked = [];
   if (typeof s === 'object') {
+    for (const o of C.orders) if (o.extra) { s.work.drawer = true; s.work.done.push(o.id); s.work.at[o.id] = [0, 0]; }
     s.odo += 400; tick(away); tick(away); s.odo += 400; tick(away);
     const messy = R.rubbish(s), caps = s.caps;
     for (const m of C.moves) {
       const p = PEOPLE.find(q => q.id === m.who) ?? anglers().find(a => a.name === m.who), ok = p?.moved && !blocked(p.x, p.z) && !['water', 'ice'].includes(surfaceAt(p.x, p.z));
       expect(ok, `${m.who} has nowhere to go once ${m.order} is mended`);
       const id = ok && R.wants(s, p);
-      if (!id) { expect(!ok, `${m.who} has nothing to ask`); continue; }
+      if (!id) { expect(!ok || !m.ask, `${m.who} has nothing to ask`); continue; }
       S.ask(s, id, true, false);
       for (let n = 0; n < 5 && !s.side.done.includes(id); n++) {
         const q = S.sideQuests(s).find(k => k.id === `side:${id}`), spot = q?.at && R.spotAt(s, q.at.x, q.at.z);
@@ -5825,7 +5846,7 @@ if (MAP_ID === 'fourwinds') {
 // a wall and sees what it looks at, people walk on dry land, and none goes on too long. Every work order but the lift's plays one when it is done.
 if (world.REPAIRS || ['wheelhouse', 'fourwinds'].includes(MAP_ID)) {
   const first = !!world.REPAIRS, { SCENES, playable, clear, LANDING } = await import('./src/scenes.js'), { FIRST_DAY } = await import('./src/firstday.js'), long = [];
-  if (first) for (const o of FIRST_DAY.orders) expect(SCENES[o.id], `"${o.name}" has no cutscene`);
+  if (first) for (const o of FIRST_DAY.orders.filter(o => !o.extra)) expect(SCENES[o.id], `"${o.name}" has no cutscene`);
   for (const [id, scene] of Object.entries(SCENES).filter(([id]) => playable(id))) {
     let wet = 0, you = null;
     const land = (x, z) => { if (surfaceAt(x, z) === 'water' && !world.CROSSINGS.some(c => Math.hypot(c.x - x, c.z - z) < 40)) wet++; }, nothing = () => {};

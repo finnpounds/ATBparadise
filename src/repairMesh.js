@@ -283,7 +283,7 @@ export function createRepairMesh({ scene, state, litterMesh }) {
     if (handset) { handset.visible = ok('phone'); wire.visible = !handset.visible; }
     if (signal) { const c = ok('signal') || p('signal').green ? 0x39e07a : 0xff3322; eye.material.color.setHex(c); shine.material.color.setHex(c); }
     sync(kept, leavings(state).filter(q => q.leaves), q => q.id, leaving);
-    sync(lost, props(state), q => q.prop, q => { const g = group(PROPS[q.prop]); g.position.set(q.x, top(q.x, q.z), q.z); return g; });
+    sync(lost, props(state), q => q.id, q => { const g = group(PROPS[q.prop]); g.position.set(q.x, top(q.x, q.z), q.z); return g; });
     sync(bits, rubbish(state), q => q.id, litterMesh);
     const m = murph(state);
     him.visible = !!m;
@@ -294,7 +294,7 @@ export function createRepairMesh({ scene, state, litterMesh }) {
     show,
     // dark: 0 by day to 1 at night; walker: you on foot, or null.
     frame(t, dark, walker) {
-      const key = on(state) ? JSON.stringify([state.work.done, state.work.part, state.work.murph, state.work.came, state.work.left, state.work.tidy, state.side?.done]) : '-';
+      const key = on(state) ? JSON.stringify([state.work.done, state.work.part, state.work.murph, state.work.came, state.work.left, state.work.tidy, state.work.pages, state.work.drawer, state.side?.done]) : '-';
       const over = show.door != null || show.signal != null;
       if (key !== was || over || shown) { was = key; dress(); shown = over; }
       if (show.door != null) { shed?.(true, show.door); if (wall) { wall.visible = true; stamps[0].visible = (show.tick ?? 1) > 0.5; } }

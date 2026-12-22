@@ -131,6 +131,8 @@ export function hello(shop, state) {
     if (mech && ['chain', 'cassette', 'brakes'].some(slot => c(slot) < 0.5)) return 'When was this last looked at? Leave it with me for a full service.';
   }
   if (clipless(p.pedals) && !state.closet?.some(id => CLOTHES.some(q => q.id === id && q.slot === 'cleats')) && clipIns(shop, state).shoes.length) return 'Clip-in pedals, and those shoes? I\'ve a pair with cleats on.';
+  const c1 = state.work?.counter;                 // the story's people say their own (repairs.js chat), picked as you walk up
+  if (c1?.shop === shop && c1.text) return c1.text;
   const worn = (shop + restock(state)) % 2 === 0 && remarkOn(state, restock(state));   // every other restock, what you have on
   if (worn) return worn;
   const own = PRIDE[MAP_ID], lines = !own ? HELLO[kindAt(shop)] : /Screw/.test(WORKSHOPS[shop].name) ? own.hardware : [...own.counter, ...HELLO[kindAt(shop)]];
