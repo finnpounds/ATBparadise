@@ -2882,7 +2882,7 @@ function storyFrame(dt, at) {
 // What the story and its work orders say has happened, shown.
 function storyEvents(list) {
   for (const e of list) {
-    if (e.kind === 'came') { const k = PEOPLE.findIndex(p => p.id === e.who), n = ANGLERS.findIndex(a => a.name === e.who); if (folks[k]) buildFolk(k); if (anglerMesh[n]) { scene.remove(anglerMesh[n]); buildAngler(n); } markCame(state, e.line); }
+    if (e.kind === 'came') { const k = PEOPLE.findIndex(p => p.id === e.who), n = ANGLERS.findIndex(a => a.name === e.who); if (folks[k]) buildFolk(k); if (anglerMesh[n]) { scene.remove(anglerMesh[n]); buildAngler(n); } if (e.line) markCame(state, e.line); }
     else if (e.kind === 'left') continue;
     else if (e.kind === 'say') (e.now ? answer : speak)(e.who || e.chapter || 'Story', e.chapter && e.who ? `${e.chapter}: ${e.goal}` : e.goal, e.who && !/^[“]/.test(e.text) ? `“${e.text}”` : e.text, 11);
     else if (e.kind === 'page') markMended(state, e.order), speak(`Page ${e.n} of the logbook`, e.text, `Working again: ${e.on}`, 10, null, true);
@@ -2897,6 +2897,7 @@ function storyEvents(list) {
     else if (e.kind === 'lamp') { sound.pickup(); toast('The lamp comes on.', 2.5); }
     else if (e.kind === 'clunk') sound.axe();
     else if (e.kind === 'ring') sound.bell(1500);
+    else if (e.kind === 'board') toast(`New on the board: ${e.names.join(', ')}.`, 5);
     else if (e.kind === 'train') ghostTrain.call(1);
     else { toast(`${e.kind === 'challenge' ? 'Challenge' : e.kind === 'side' ? 'Side quest done' : 'Done'}: ${e.goal}${e.pay ? ` +${e.pay} caps` : ''}`); if (e.pay) sound.coin(); }
   }
@@ -2907,7 +2908,7 @@ function storyEvents(list) {
 function trainDue(dt) {
   if (coach) coach.visible = repairs.fixed(state, 'signal') && !ghostTrain.on();      // no train comes in while the signal is red
   if (!repairs.on(state) || state.work.train) return;
-  if (!ghostTrain.due() && state.settings.daynight && repairs.fixed(state, 'lamps') && state.clock > 15 && daylight().elev < 0.12) ghostTrain.call(1);
+  if (!ghostTrain.due() && world.REPAIRS && state.settings.daynight && repairs.fixed(state, 'lamps') && state.clock > 15 && daylight().elev < 0.12) ghostTrain.call(1);
   const calm = activities.standing() ? activities.onFoot() : !activities.busy() && bike.grounded && Math.hypot(bike.vx, bike.vz) < 3;
   if (ghostTrain.waiting(dt, calm && !sprint && !crash && !liftRide.on() && !trains.on() && !flying.on() && !boating.on() && !photo.busy() && !speaking && !lines.length)) { state.work.train = true; save(); sound.bell(620); }
 }
@@ -2921,7 +2922,8 @@ function ghostFrame(dt, pad, now) {
     firstFrame = true;
     document.body.classList.remove('watching');
     activities.hush();
-    speak('Hal', 'About that train', '“That\u2019s the 4:10. It\u2019s not ours.”', 7);
+    const q = repairs.CHAPTER.train ?? { who: 'Hal', goal: 'About that train', text: '“That\u2019s the 4:10. It\u2019s not ours.”' };
+    speak(q.who, q.goal, q.text, 7);
   }
   updateTiles(camera.position.x, camera.position.z);
   skyNow(dt, 0);
@@ -3099,7 +3101,7 @@ function motelCard(m) {
 }
 // A stop by the trail (fills.js): something to eat or drink, help yourself, or a repair stand.
 const PUBLIC = world.REPAIRS?.stand && { ...world.REPAIRS.stand, n: 'The public repair stand', fix: 1 };   // mended, the story's stand is a stop like any other
-const stopHere = (x = bike.x, z = bike.z) => { const s = stopAt(x, z) ?? (PUBLIC && repairs.fixed(state, 'stand') && Math.hypot(PUBLIC.x - x, PUBLIC.z - z) < 4 ? PUBLIC : null); return s && stopOffer(state, s) ? s : null; };
+const stopHere = (x = bike.x, z = bike.z) => { const s = stopAt(x, z) ?? (PUBLIC && repairs.fixed(state, 'stand') && Math.hypot(PUBLIC.x - x, PUBLIC.z - z) < 4 ? PUBLIC : null) ?? repairs.stopNear(state, x, z); return s && stopOffer(state, s) ? s : null; };
 function useStopHere(s) {
   const said = useStop(state, s);
   if (!said) return;

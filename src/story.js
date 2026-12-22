@@ -232,7 +232,8 @@ const ISLAND_SIDE = !isle ? [] : [
 ].filter(Boolean);
 export const SIDE = ISLAND_SIDE;
 // In a game on the first chapter (firstday.js) the work orders are the story, and what the older one led you through comes as side quests.
-const ORDER_SIDE = [...Object.entries(FIRST_DAY.sides).map(([id, after]) => ({ ...ISLAND_STORY.find(q => q.id === id), after })).filter(q => q.id), ...ISLAND_SIDE, ...repairs.ASKS.map(q => q.count ? { ...q, count: act('sprint') } : q)];
+const ASKED = repairs.ASKS.map(q => q.count ? { ...q, count: act(q.count === true ? 'sprint' : q.count) } : q);
+const ORDER_SIDE = MAP_ID !== FIRST_DAY.map ? ASKED : [...Object.entries(FIRST_DAY.sides).map(([id, after]) => ({ ...ISLAND_STORY.find(q => q.id === id), after })).filter(q => q.id), ...ISLAND_SIDE, ...ASKED];
 const sides = s => repairs.on(s) ? ORDER_SIDE : SIDE;
 export const STORY = MAP_ID === 'tutorial' ? ISLAND_STORY : VISIT_STORY ?? TOWN_STORY;
 const ISLAND_LAST = { who: 'Hal', say: `Press Enter at the station for the train to ${home}. Come back and see us some time: anything you've not done here is on the map's Missions tab.` };
@@ -289,7 +290,7 @@ export const learning = s => !lessonsDone(s);
 export function skipLessons(s) { s.learn = LESSONS.length; }
 
 const whoOf = q => typeof q.who === 'function' ? q.who() : q.who;
-const sayOf = (q, pad, touch) => typeof q.say === 'function' ? q.say(pad, touch) : q.say;
+const sayOf = (q, pad, touch, s) => typeof q.say === 'function' ? q.say(pad, touch, s) : q.say;
 // The save's place in the story. A step is kept by its id too (st.id), so a story that gains steps keeps a save on the one it
 // was on; a save from before that is placed by the island's first list.
 function story(s) {
@@ -403,7 +404,7 @@ function sideTick(s, st, spoke, pad, touch) {
 export function ask(s, id, pad, touch) {
   const q = ORDER_SIDE.find(k => k.id === id), sd = s.side ??= { on: {}, done: [] };
   sd.on[id] = tally(s);
-  return [{ kind: 'say', who: whoOf(q), text: sayOf(q, pad, touch), goal: q.goal, chapter: 'Side quest', now: true }];
+  return [{ kind: 'say', who: whoOf(q), text: sayOf(q, pad, touch, s), goal: q.goal, chapter: 'Side quest', now: true }];
 }
 // The side quests open now, for the map's Missions tab.
 export function sideQuests(s) {
