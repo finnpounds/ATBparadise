@@ -105,6 +105,7 @@ import { createFlying, heliMesh } from './flying.js';
 import { createSwimHoles } from './swimMesh.js';
 import { thermalSun } from './flight.js';
 import { drawLift, createLiftRide, LIFT_SPEED } from './lifts.js';
+import { fitLifts } from './liftlines.js';
 import { layRail, RAIL } from './railway.js';
 import { golfKeep, paintKeep, bigKeep } from './golfkeep.js';
 import { layField, layBig, FIELDS, PAINT, toWorld } from './paintball.js';
@@ -138,6 +139,7 @@ layField(paintKeep(HERDS));   // and the paintball field, at its stored spot, cl
 const LAIRS = layLegends(world, biomeAt, [...golfKeep(), ...HERDS.map(h => [h.x, h.z, 40]), ...(PAINT ? [[PAINT.x, PAINT.z, 40]] : [])]);   // and where the island's legendary animals live, on ground nothing else has (legends.js)
 layFills();              // what fills Four Winds' empty stretches: humps, skinnies, two sprints, sights and stops (fills.js)
 layBig(bigKeep(HERDS, LAIRS));   // last, the two bigger paintball courses, clear of every bit of it (paintball.js)
+fitLifts();              // and on the finished ground, each lift's towers are fitted to it so no cable, chair or hung bike goes through a hill (liftlines.js)
 
 await stage(0.72, 'Building the town');
 
@@ -1940,16 +1942,11 @@ function moveLift(l, now) {
     c.rotation.set(0.02 * Math.sin(now / 900), l.heading + (u < 0.5 ? 0 : Math.PI), 0.03 * Math.sin(now / 800));
   });
 }
-// The lift whose bottom (or mid station) you are standing at, if any.
-// Where a lift can be got on: a chair's load line at the bottom or a mid station, a ferry's dock. [lift, which one] or null.
+// Where a lift can be got on: a load line at either end, one each way at a mid station, a ferry's dock (it is a lift each way of its own).
 const boardsOf = l => l.boat ? [{ x: l.from[0], z: l.from[1] }] : l.boards;
-function liftNear(x, z) {
-  for (let i = 0; i < lifts.length; i++) { const j = boardsOf(lifts[i]).findIndex(q => Math.hypot(q.x - x, q.z - z) < 7); if (j >= 0) return [i, j]; }
-  return null;
-}
-// The lift whose bottom (or mid station) you are stopped at, if any.
-const liftHere = () => Math.hypot(bike.vx, bike.vz) < 3 ? (liftNear(bike.x, bike.z)?.[0] ?? -1) : -1;
-function rideLift(i, j = liftNear(bike.x, bike.z)?.[1] ?? 0) {
+// Every ride from where you are standing: [{ l (the lift), i, j (its board), way }], the way up first at a mid station.
+const liftsNear = (x, z) => lifts.flatMap((l, i) => boardsOf(l).map((q, j) => ({ l, i, j, d: Math.hypot(q.x - x, q.z - z), way: l.boat ? `to ${l.dest}` : q.up ? `up to ${l.top || 'the top'}` : 'down to the bottom' }))).filter(o => o.d < 7);
+function rideLift(i, j) {
   const l = lifts[i];
   if (!l.boat) { activities.cancelRun(); return liftRide.start(l, j); }   // ridden up, sped up, in a frame of its own (liftFrame)
   const x = l.to[0] + Math.sin(l.heading) * 6, z = l.to[1] + Math.cos(l.heading) * 6;
@@ -2980,8 +2977,10 @@ function placeOnFoot(x, z) {
   if (kitty) return put(kitty.c.name, state.treats > 0 ? 'gives a treat (up on your shoulders)' : 'says hello', () => toast(animals.toBasket(kitty), 3));
   const job = trailJob(x, z, true);
   if (job) return put(JOBS[job.kind].verb[0].toUpperCase() + JOBS[job.kind].verb.slice(1), 'gets to work', () => workHere(job));
-  const near = liftNear(x, z);
-  if (near) { const [li] = near, l = lifts[li]; return carried(`The ${l.name}`, l.boat ? `takes it to ${l.dest}, bike and all` : `rides it up${l.top ? ` to ${l.top}` : ''}, bike and all`, () => rideLift(li)); }
+  const lines = liftsNear(x, z), [line] = lines;
+  if (lines.length > 1) return put(`The ${line.l.name}`, `rides it ${lines.every(o => o.i === line.i) ? 'up or down' : 'or another lift'}, bike and all`, () => activities.menu(`The ${line.l.name}`,
+    lines.map(o => ({ label: `${o.l.name}, ${o.way}`, note: 'Bike and all', go() { if (activities.bring()) rideLift(o.i, o.j); } }))));
+  if (line) return carried(`The ${line.l.name}`, `${line.l.boat ? 'takes' : 'rides'} it ${line.way}, bike and all`, () => rideLift(line.i, line.j));
   if (STATION && Math.hypot(STATION.x - x, STATION.z - z) < BOARD) return carried(STATION.name, 'takes a train or ferry', trainCard);
   const halt = LOOP.findIndex(h => Math.hypot(h.x - x, h.z - z) < 6);
   if (halt >= 0) return carried(`${LOOP[halt].name} halt`, 'takes the Loop Line', () => loopCard(halt));
@@ -3886,7 +3885,7 @@ function mapMarks(full) {
   for (const r of riders.riders) if (r.broken || r.at ? Math.hypot(r.x - H.x, r.z - H.z) < 300 : !full && Math.hypot(r.x - H.x, r.z - H.z) < 120)
     marks.push({ x: r.at ? r.at.walk[0] : r.x, z: r.at ? r.at.walk[1] : r.z, color: r.broken ? '#f97316' : r.at ? '#a3e635' : '#bae6fd', kind: 'riders',
       label: full && (r.broken ? `${r.name}: broken down` : `${r.name}: ${VENUES[r.at.venue]?.name ?? 'hanging out'}`) });
-  for (const l of world.LIFTS) for (const p of [l.from, l.mid]) if (p && (full || Math.hypot(p[0] - H.x, p[1] - H.z) < 200)) marks.push({ x: p[0], z: p[1], color: '#1f3b5a', icon: LIFT_ICON[world.liftKind(l)], kind: 'places', label: full && `${l.name}${p === l.mid ? ', mid station' : ''}: up to ${l.top || 'the top'}` });
+  for (const l of world.LIFTS) for (const p of [l.from, l.mid, l.to]) if (p && (full || Math.hypot(p[0] - H.x, p[1] - H.z) < 200)) marks.push({ x: p[0], z: p[1], color: '#1f3b5a', icon: LIFT_ICON[world.liftKind(l)], kind: 'places', label: full && (p === l.to ? `${l.name}, top station: down to the bottom` : `${l.name}${p === l.mid ? `, mid station: up to ${l.top || 'the top'} or down` : `: up to ${l.top || 'the top'}`}`) });
   if (STATION) marks.push({ x: STATION.x, z: STATION.z, color: '#1f3b5a', icon: '🚂', kind: 'places', label: full && `${STATION.name}: trains and ferries to the other islands${LOOP.length ? ', and the Loop Line' : ''}` });
   for (const l of flying.launches()) if (full || Math.hypot(l.x - H.x, l.z - H.z) < 250) marks.push({ x: l.x, z: l.z, color: '#f08a24', icon: '🪂', kind: 'places', label: full && `${l.name}: a hang glider to fly down` });
   if (flying.parked()) marks.push({ x: flying.parked().x, z: flying.parked().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && 'The helicopter, parked where you set it down' });
@@ -4452,7 +4451,7 @@ function offersHere() {
     { label: 'Work on your bikes', note: `The garage (${state.garage?.length ?? 0} kept), the workbench and the parts bin (${binned(state).length} in it)`, go: () => openParts('garage') },
     { label: 'Sit on the couch', note: 'By the fire drum, with the whole bag: a beer and a smoke, rolling one, the stove, coffee from the kitchen; let the evening go; sleep in your own bed', go: activities.home },
   ]), { card: true });
-  const bothy = v < 1.5 && bothyAt(bike.x, bike.z), inn = motelHere(), canoe = canoeHere(), lift = liftHere(), air = out && flying.here(), far = farHere();
+  const bothy = v < 1.5 && bothyAt(bike.x, bike.z), inn = motelHere(), canoe = canoeHere(), air = out && flying.here(), far = farHere();
   if (bothy) add(bothy.n, () => activities.menu(bothy.n, [
     { label: 'Stay the night', note: `${bothy.say} A fire by the door; inside, a full night's sleep whatever the weather, no kit needed`, go: () => activities.bothy(bothy) },
   ]), { card: true });
@@ -4460,7 +4459,7 @@ function offersHere() {
   if (stop) add(stopOffer(state, stop), () => useStopHere(stop), { note: stop.n, direct: true });
   if (inn) add(`${inn.name}: a room or a shower`, () => motelCard(inn), { card: true });
   if (canoe) add(`take a canoe out on ${canoe.name}`, () => boating.takeCanoe(canoe), { note: 'The bike goes across the thwarts' });
-  if (lift >= 0) { const l = lifts[lift]; add(l.boat ? `take the ${l.name} to ${l.dest}` : `ride the ${l.name} up${l.top ? ` to ${l.top}` : ''}`, () => rideLift(lift), { direct: true }); }
+  if (v < 3) for (const { l, i, j, way } of liftsNear(bike.x, bike.z)) add(`${l.boat ? 'take' : 'ride'} the ${l.name} ${way}`, () => rideLift(i, j), { direct: true, where: `The ${l.name}` });
   if (air) add(air.label, air.go, { card: /helicopter up$/.test(air.label) });
   if (out && atStation()) add('take a train or ferry', trainCard, { card: true });
   else if (out && haltHere() >= 0) add(departures(MAP_ID, LOOP[haltHere()].name).length ? 'take a train or ferry' : 'take the train', () => loopCard(haltHere()), { card: true });
