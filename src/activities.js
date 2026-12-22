@@ -18,7 +18,7 @@ import { release, launch, step, sightIn, holdover, passBy, basket, BASKET, shape
 import { COFFEE_LASTS, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, SIPS, DRAGS, open as openSupply, sip as takeSip, drag as takeDrag, burn, shake, drink, smokeKind, restock } from './economy.js';
 import { profile, mate, level, levelName, LEVELS, FRIEND, GOOD, BEST, bond, stock as carrying, word as said, bare, keen, yours, offer as offerTo, ask as askFor, trades, trade as doTrade, having, handRound, talk, MATCH_SHOTS, hitChance } from './sesh.js';
 import { roomOf } from './unlimited.js';
-import { glide, legend } from './pad.js';
+import { caps, glide, legend } from './pad.js';
 import * as KD from './kendama.js';
 import { PARTS } from './catalogue.js';
 import { createFishing } from './angling.js';
@@ -4738,6 +4738,7 @@ export function createActivities({ dares, riderLook, scene, camera, bike, state,
   // A tile can be tapped or clicked: once picks it (its note shows), again uses it. A drag still scrolls a full bag.
   let bagTap = null, bagPress = null, bagDo = null;   // bagDo: a button of the legend's, clicked or tapped: 'use', 'carry' or 'close'
   bagBar.addEventListener('click', e => { if (mode?.bag) bagDo = e.target.closest?.('[data-do]')?.dataset.do ?? null; });
+  bagEl.addEventListener('click', e => { if (mode?.bag) bagDo = e.target.closest?.('[data-do]')?.dataset.do ?? bagDo; });
   bagEl.addEventListener('pointerdown', e => { const tile = e.target.closest?.('[data-i]'); bagPress = tile ? { id: e.pointerId, x: e.clientX, y: e.clientY, i: +tile.dataset.i } : null; });
   bagEl.addEventListener('pointerup', e => { if (bagPress && e.pointerId === bagPress.id && Math.hypot(e.clientX - bagPress.x, e.clientY - bagPress.y) < 10 && mode?.bag) bagTap = bagPress.i; bagPress = null; });
   // The camera from the bag: first person from where you stand (the walker hidden), and back on foot where you finish.
@@ -4799,15 +4800,14 @@ export function createActivities({ dares, riderLook, scene, camera, bike, state,
     ].filter(Boolean);
     return out;
   }
-  function bagItems() {
+  // The bag's four pages (Finn, 2026-12-22: "scrolling through all of them is a little redundant"), L1 R1 or Q E between them. It
+  // opens on the one it was left on, but on Camp at night and while you sit, where what you want then is.
+  const BAG = ['Gear', 'Food and smokes', 'Discs and shooting', 'Camp'];
+  let bagPage = 0;
+  function bagPages() {
     const far = id => state.fieldBest?.[id], best = state.kendamaBest;
     const night = state.settings.daynight && sleepy(state.clock, true, state.year) && !mode.seat?.couch;
-    return [
-      ...(night ? nightTiles() : []),
-      ...seatTiles(),
-      hasKit(state) && SHELTERS[camp(state).shelter]?.hang && { icon: '🪢', name: mode.hang ? 'Stop hanging the hammock' : 'Hang the hammock', note: packed(state, carry()) || (mode.hang ? 'Put the straps away' : `Walk up to a tree and press ${'✕ or Space'} to tie the first strap, then to a second tree ${HANG[0]} to ${HANG[1]} m from it`),
-        go: !packed(state, carry()) && (() => { if (mode.hang) { mode.hang = null; firstStrap.visible = false; } else mode.hang = { a: null }; }) },
-      ...(night || mode.seat?.couch ? [] : nightTiles()),
+    return [[
       !mode.seat && { icon: '🪂', name: 'Paraglider', note: 'Face down a slope or jump off something tall and use it (R2, F or a click): it pops up and goes. Riding, the action button in the air opens it too',
         hand: () => { gear.hand = 'para'; }, on: gear.hand === 'para', go: () => { gear.hand = 'para'; mode.bag = false; bagShow(false); openPara(); } },
       phone && { icon: '📱', name: 'Phone', note: state.load?.length ? `Call a bike messenger to take your ${state.load.length} found part${state.load.length > 1 ? 's' : ''} home` : 'Call a bike messenger, or find the nearest mailbox', go: () => { mode.wait = 0.3; phone(); } },
@@ -4815,25 +4815,37 @@ export function createActivities({ dares, riderLook, scene, camera, bike, state,
       takeCamera && { icon: '🔭', name: 'Binoculars', hand: () => { gear.hand = 'glass'; }, on: gear.hand === 'glass', note: `Birding with the ${glassOf(state).name}: hold a bird in the middle to name it · ${listCount(state)}/${BIRD_IDS.length} on your life list`, go: () => cameraOut({ glass: true }) },
       photoMode && { icon: '🎞️', name: 'Photo mode', note: 'The world stops: fly the camera round, film looks, and the last 30 s of riding to replay', go: () => { mode.wait = 0.3; photoMode(); } },
       (() => { const f = fishing.offer(me.position.x, me.position.z); return f && { icon: '🎣', name: 'Fishing', note: `${f.where}: ${f.note}`, go: () => startFishing(f.spot) }; })(),
+      { icon: '🪀', name: 'Kendama', hand: () => { gear.hand = 'kendama'; }, on: gear.hand === 'kendama', note: `${kendamaDone(state).length}/${TRICKS.length} learned${best?.mosh ? ` · moshikame ${best.mosh}` : ''}`, go: () => { const at = place(); startKendama({ x: at.x, z: at.z, facing: at.yaw }); } },
+    ], [
       !mode.seat && { icon: '☕', name: 'Coffee', note: !state.stove ? 'No stove: the workshops sell them' : state.beans > 0 ? `${state.beans} pot${state.beans > 1 ? 's' : ''} of beans` : 'Out of beans', go: state.stove && state.beans > 0 && startBrew },
       ...kindTiles(),
+    ], [
       hasTeleport() && gear.discs.length && { icon: '🌀', name: 'Teleport disc', note: `Throw your ${disc().name} and you are where it stops. ${onPad ? 'R1' : fingers() ? 'Can' : 'X'} switches it on and off with a disc in hand. A normal throw first is a scout: teleport then goes down the same line`,
         hand: () => { gear.hand = 'disc'; gear.warp = true; }, on: gear.hand === 'disc' && warpOn(), go: () => warpSwitch(true) },
       ...gear.discs.map(id => ({ icon: '🥏', name: DISCS[id].name, note: `${DISCS[id].kind}${far(id) ? ` · longest ${far(id)} m` : ''}`, hand: () => { gear.hand = 'disc'; gear.disc = id; }, on: gear.hand === 'disc' && gear.disc === id, go: () => { gear.disc = id; startField(); } })),
       ...owned().map(id => ({ icon: slingIcon(SLINGS[id]), name: SLINGS[id].name, note: state.empties ? `set up your ${state.empties} empt${state.empties > 1 ? 'ies' : 'y'}` : 'set up some cans', hand: () => { gear.hand = 'sling'; gear.sling = id; }, on: gear.hand === 'sling' && slingId() === id, go: () => { gear.sling = id; startCans(); } })),
       ...longGuns(state, RIFLES).map(id => { const pick = () => { gear.hand = 'rifle'; locker(state).rifle = id; }; return { icon: '🎯', name: RIFLES[id].name, note: 'Steel plates out in front of you, near and far, and any cans you put down', hand: pick, on: gear.hand === 'rifle' && myRifle() === RIFLES[id], go: () => { pick(); takeAim('steel'); } }; }),
       ...longGuns(state, SHOTGUNS).map(id => { const pick = () => { gear.hand = 'shotgun'; locker(state).shotgun = id; }; return { icon: '🟠', name: SHOTGUNS[id].name, note: `Clays off a little trap${gunClub.best().run ? ` · best run ${gunClub.best().run}` : ''}`, hand: pick, on: gear.hand === 'shotgun' && myShotgun() === SHOTGUNS[id], go: () => { pick(); takeAim('clays'); } }; }),
-      { icon: '🪀', name: 'Kendama', hand: () => { gear.hand = 'kendama'; }, on: gear.hand === 'kendama', note: `${kendamaDone(state).length}/${TRICKS.length} learned${best?.mosh ? ` · moshikame ${best.mosh}` : ''}`, go: () => { const at = place(); startKendama({ x: at.x, z: at.z, facing: at.yaw }); } },
       { icon: '🥫', name: 'Empties', note: state.empties ? `${state.empties} · set up as targets when you shoot` : 'None yet: drink a beer, or pick up cans', go: null, have: state.empties > 0 },
-    ].filter(Boolean);
+    ], [
+      ...(night ? nightTiles() : []),
+      ...seatTiles(),
+      hasKit(state) && SHELTERS[camp(state).shelter]?.hang && { icon: '🪢', name: mode.hang ? 'Stop hanging the hammock' : 'Hang the hammock', note: packed(state, carry()) || (mode.hang ? 'Put the straps away' : `Walk up to a tree and press ${'✕ or Space'} to tie the first strap, then to a second tree ${HANG[0]} to ${HANG[1]} m from it`),
+        go: !packed(state, carry()) && (() => { if (mode.hang) { mode.hang = null; firstStrap.visible = false; } else mode.hang = { a: null }; }) },
+      ...(night || mode.seat?.couch ? [] : nightTiles()),
+    ]].map(page => page.filter(Boolean));
   }
+  function turnBag(to) { bagPage = (to + BAG.length) % BAG.length; mode.sel = 0; mode.shown = null; }
   function openBag() {
-    mode.bag = true; mode.items = bagItems(); mode.wait = 0.2;
-    mode.sel = Math.min(mode.sel, mode.items.length - 1);
+    mode.bag = true; mode.pages = bagPages(); mode.wait = 0.2; mode.wasTurn = 0;
+    if (mode.seat || (state.settings.daynight && sleepy(state.clock, true, state.year))) turnBag(3); else turnBag(bagPage);
     bagShow(true);
   }
   function bagFrame(dt, aim, bagKey) {
-    const items = mode.items, n = items.length, COLS = 4;
+    const turn = Math.sign(aim.tilt || 0);               // L1 or Q is +1
+    if (bagDo?.startsWith('page')) { turnBag(+bagDo.slice(4)); bagDo = null; } else if (turn && turn !== mode.wasTurn) turnBag(bagPage - turn);
+    mode.wasTurn = turn;
+    const items = mode.pages[bagPage], n = items.length, COLS = 4;
     const x = Math.abs(aim.x) > 0.5 ? Math.sign(aim.x) : 0, y = Math.abs(aim.y) > 0.5 ? Math.sign(aim.y) : 0;   // up is +1
     if (x && x !== mode.wasX) mode.sel = (mode.sel + x + n) % n;
     if (y && y !== mode.wasY) { const to = mode.sel - y * COLS; if (to >= 0 && to < n) mode.sel = to; else if (y < 0) mode.sel = n - 1; }
@@ -4845,10 +4857,10 @@ export function createActivities({ dares, riderLook, scene, camera, bike, state,
     if (tap != null && tap < n) mode.sel = tap;
     const tapping = fingers() && !aim.pad;
     const it = items[mode.sel], k = (pad, key) => tapping ? '' : aim.pad ? pad : key;
-    const html = `<h2>The bag</h2><div class="grid">` + items.map((o, i) => `<div data-i="${i}" ${i === mode.sel ? 'data-sel ' : ''}class="${o.go || o.have ? '' : 'none'} ${o.on ? 'on' : ''}"><i>${o.icon}</i>${o.name}</div>`).join('')
+    const html = `<nav>${caps(k('L1', 'Q'))}${BAG.map((b, i) => `<button data-do="page${i}" class="${i === bagPage ? 'on' : ''}">${b}</button>`).join('')}${caps(k('R1', 'E'))}</nav><div class="grid">` + items.map((o, i) => `<div data-i="${i}" ${i === mode.sel ? 'data-sel ' : ''}class="${o.go || o.have ? '' : 'none'} ${o.on ? 'on' : ''}"><i>${o.icon}</i>${o.name}</div>`).join('')
       + `</div><div class="about"><b>${it.name}</b><small>${it.note}</small></div>`;
     const bar = legend([it.go && { k: k('✕', 'Space'), what: 'Use it', act: 'use', main: true }, it.hand && { k: k('△', 'F'), what: it.on ? 'Put it away' : 'Carry it', act: 'carry', main: true },
-      !tapping && { k: k('D-pad', 'Arrows'), what: 'Move' }, aim.pad && { k: 'R stick', what: 'Scroll' }, { k: k('◯', 'Esc'), what: 'Close', act: 'close', go: true }]);
+      !tapping && { k: k('L1 R1', 'Q E'), what: 'Pages' }, !tapping && { k: k('D-pad', 'Arrows'), what: 'Move' }, aim.pad && { k: 'R stick', what: 'Scroll' }, { k: k('◯', 'Esc'), what: 'Close', act: 'close', go: true }]);
     if (bar !== mode.bagBar) bagBar.innerHTML = mode.bagBar = bar;
     if (html !== mode.bagHtml) bagEl.innerHTML = mode.bagHtml = html;   // written only when it changes
     if (mode.shown !== mode.sel) { mode.shown = mode.sel; bagEl.querySelector('[data-sel]')?.scrollIntoView({ block: 'nearest' }); }   // a full bag scrolls:
@@ -4857,7 +4869,7 @@ export function createActivities({ dares, riderLook, scene, camera, bike, state,
     if (((aim.b && !wasB) || said === 'carry') && it.hand) {             // carry it, or put it away
       if (it.on) delete gear.hand; else it.hand();
       toast(gear.hand ? `${handName()} in hand. ${aim.pad ? 'R2' : 'F or a click'} uses it.` : 'Put away.', 2.5);
-      mode.items = bagItems(); save();
+      mode.pages = bagPages(); save();
     } else if (bagKey && !wasBag) { mode.bag = false; bagShow(false); }
     else if (((aim.a && !wasA) || again) && it.go) { mode.bag = false; bagShow(false); it.hand?.(); it.go(); }
     wasA = aim.a; wasB = aim.b; wasBag = bagKey;

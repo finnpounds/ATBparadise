@@ -58,7 +58,7 @@ async function saves(now) {
   let at = now - 1;
   for (;;) {
     const n = 1 + await choose('Saves', 'Each has its own bikes, parts, caps and progress on every island.', [
-      ...SLOTS.map(n => has(n) ? [nameOf(n), about(n)] : [`Save ${n}: empty`, 'Start a new game on Starling Island']),
+      ...SLOTS.map(n => has(n) ? [nameOf(n), about(n)] : [`Save ${n}: empty`, `Start a new game on ${MAPS.tutorial.name}`]),
       ['Back']], '', { start: at, back: SLOTS.length });
     if (n > SLOTS.length) return null;
     at = n - 1;
