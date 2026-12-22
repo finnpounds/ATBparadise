@@ -1,7 +1,7 @@
 // How the things a story chapter mends look (rules in repairs.js, places world.REPAIRS): the shed's door, the public repair stand, the
 // path lamps, the trail signs, the footbridge's planks, the phone box and the station signal, each broken and mended; Murph on his
 // recumbent; one glove; who and what turns up once a thing is mended; and the 4:10. Only what is there is drawn: with no REPAIRS on the map, nothing. Looks only,
-// but for the phone box, the lamps and the signal, which are solid.
+// but for the phone box, the lamps, the signal and the pump room, which are solid.
 import * as THREE from 'three';
 import * as world from './world.js';
 import { bakeFlat } from './partMesh.js';
@@ -10,6 +10,7 @@ import { person, live } from './peopleMesh.js';
 import { STATION } from './venues.js';
 import { CHAPTER, fixed, on, orderBook, partOf, murph, leavings, rubbish, props, smalls } from './repairs.js';
 import { westBench, DEPOT } from './firstday.js';
+import { TRAIN } from './scenes.js';
 
 const flat = (color, more) => new THREE.MeshLambertMaterial({ color, flatShading: true, ...more });
 const box = (g, w, h, d, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), flat(color)); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = true; g.add(m); return m; };
@@ -128,7 +129,8 @@ function recumbent() {
 
 export function createRepairMesh({ scene, state, litterMesh }) {
   const R = world.REPAIRS ?? {};
-  if (!CHAPTER) return { frame() {} };
+  const show = { door: null, tick: null, lamps: null, signal: null, lift: null };      // what a cutscene has them do meanwhile (scenes.js); null: as they are
+  if (!CHAPTER) return { frame() {}, show };
   const all = [], lamps = [], signs = [], planks = [];
   const put = (q, g, y = top(q.x, q.z)) => { g.position.set(q.x, y, q.z); g.rotation.y = q.yaw ?? 0; scene.add(g); all.push(g); return g; };
   const two = (q, shut, open) => { const a = put(q, shut), b = put(q, open); return ok => { a.visible = !ok; b.visible = ok; }; };
@@ -136,7 +138,11 @@ export function createRepairMesh({ scene, state, litterMesh }) {
   // The shed's door: shut under two boards, or open against the wall. `yaw` is the way out of it.
   const door = (g, x, z, ry) => { const d = new THREE.Group(); for (let i = 0; i < 5; i++) box(d, 0.2, 2.05, 0.05, i % 2 ? 0x3f7358 : 0x376650, -0.4 + i * 0.205, 1.06, 0); for (const y of [0.4, 1.7]) box(d, 1.02, 0.12, 0.03, 0x2b503f, 0, y, 0.04); box(d, 0.05, 0.12, 0.08, 0xc9a24a, 0.4, 1.05, 0.05); d.position.set(x, 0, z); d.rotation.y = ry; g.add(d); };
   const frame = g => { for (const s of [-1, 1]) box(g, 0.12, 2.25, 0.14, CREAM, s * 0.6, 1.12, 0); box(g, 1.32, 0.14, 0.14, CREAM, 0, 2.2, 0); };
-  const shed = R.shed && two(R.shed, group(frame, g => { door(g, 0, 0.05, 0); box(g, 1.5, 0.16, 0.03, WOOD, 0, 1.35, 0.13, 0, 0, 0.16); box(g, 1.5, 0.16, 0.03, WOOD, 0, 0.7, 0.13, 0, 0, -0.12); }), group(frame, g => { box(g, 1.05, 2.1, 0.04, 0x241d17, 0, 1.06, 0); door(g, -1.05, 0.12, 0.12); }));
+  const hole = R.shed && put(R.shed, group(frame, g => { box(g, 1.05, 2.1, 0.04, 0x241d17, 0, 1.06, 0); }));
+  const boards = R.shed && put(R.shed, group(g => { box(g, 1.5, 0.16, 0.03, WOOD, 0, 1.35, 0.13, 0, 0, 0.16); box(g, 1.5, 0.16, 0.03, WOOD, 0, 0.7, 0.13, 0, 0, -0.12); }));
+  const leaf = R.shed && group(g => door(g, 0.51, 0, 0));      // hung on its left edge: shut, or right back against the wall
+  if (leaf) { leaf.position.set(-0.51, 0, 0.05); hole.add(leaf); }
+  const shed = R.shed && ((ok, k = +ok) => { boards.visible = !ok; leaf.rotation.y = -(Math.PI - 0.1) * k; leaf.position.z = 0.05 + 0.05 * k; });
   if (R.shed) { const w = words(DEPOT.shed, 1.7, 0.26); w.position.set(R.shed.x + Math.sin(R.shed.yaw) * 0.09, world.height(R.shed.x, R.shed.z) + 2.48, R.shed.z + Math.cos(R.shed.yaw) * 0.09); w.rotation.y = R.shed.yaw; scene.add(w); }
 
   // The order wall: a board beside the door with a card an order, each stamped green once it is done.
@@ -185,6 +191,32 @@ export function createRepairMesh({ scene, state, litterMesh }) {
   const signal = R.signal && put(R.signal, group(g => { rod(g, 0.07, 3.6, CREAM, 0, 1.8, 0); rod(g, 0.09, 0.5, IRON, 0, 0.25, 0); box(g, 0.34, 0.7, 0.16, IRON, 0, 3.35, 0.08); box(g, 0.42, 0.05, 0.24, IRON, 0, 3.74, 0.12); for (const s of [-1, 1]) rod(g, 0.012, 2.7, IRON, s * 0.13, 1.55, -0.16, 0, 0, 5); for (let i = 0; i < 8; i++) box(g, 0.26, 0.015, 0.015, IRON, 0, 0.4 + i * 0.33, -0.16); }));
   const eye = signal && new THREE.Mesh(new THREE.CircleGeometry(0.11, 18), new THREE.MeshBasicMaterial({ color: 0xff3322 })), shine = signal && glow(0xff3322, 1.1);
   if (signal) { eye.position.set(0, 3.4, 0.175); shine.position.set(0, 3.4, 0.24); signal.add(eye, shine); world.addSolid(R.signal.x, R.signal.z, 1, 0, 0.1, 0.1); }
+
+  // The pump room (`room` of a chapter): a stone front let into a bank with turf over it, a small door, a pipe out of the wall and
+  // off underground, and steam from the vent, since the kettle in there is always on.
+  const room = CHAPTER.room?.(), steam = [];
+  if (room) {
+    const g = put(room, group(g => {
+      const turf = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10, Math.PI, Math.PI), flat(0x6f8a4a)); turf.scale.set(2.15, 2.65, 2.9); turf.position.set(0, -0.15, -0.1); turf.castShadow = true; g.add(turf);
+      const cut = new THREE.Mesh(new THREE.CircleGeometry(1, 20), flat(0x5f7a40)); cut.scale.set(2.15, 2.65, 1); cut.position.set(0, -0.15, -0.1); g.add(cut);   // the turf's edge, behind the stones
+      const STONE = [0x9b968a, 0x8b867b, 0xa9a497, 0x7f7a70];
+      for (let r = 0; r < 9; r++) {   // courses of stone, shorter to the top, open where the door is
+        const y = -1.3 + r * 0.42, half = r < 5 ? 1.75 : 1.75 - (r - 4) * 0.27, n = 6;
+        for (let i = 0; i < n; i++) { const w = 2 * half / n, x = -half + w * (i + 0.5) + (r % 2 ? 0.07 : -0.07); if (y < -0.2 || y > 1.85 || Math.abs(x) > 0.62) box(g, w - 0.03, 0.4, 0.42 + (i * 5 + r * 3) % 4 * 0.03, STONE[(i * 7 + r * 5) % 4], x, y, 0); }
+      }
+      box(g, 1.5, 0.22, 0.52, 0xb5b0a3, 0, 1.84, 0.02); box(g, 1.5, 0.5, 1.3, 0xa9a497, 0, -0.21, 0.75);   // lintel and step
+      for (const s of [-1, 1]) box(g, 0.2, 1.75, 0.34, 0x8b867b, s * 0.53, 0.88, 0);
+      for (let i = 0; i < 4; i++) box(g, 0.215, 1.68, 0.05, i % 2 ? 0x3f7358 : 0x376650, -0.325 + i * 0.217, 0.88, 0.05);
+      for (const y of [0.4, 1.4]) box(g, 0.84, 0.09, 0.03, IRON, 0, y, 0.09);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.012, 6, 14), flat(0xb98a2e)); ring.position.set(0, 1.12, 0.1); g.add(ring);
+      rod(g, 0.09, 0.7, 0x8d4a32, 1.1, 0.62, 0.45, Math.PI / 2, 0, 10); rod(g, 0.09, 1.5, 0x8d4a32, 1.1, -0.1, 0.8, 0, 0, 10); rod(g, 0.12, 0.08, IRON, 1.1, 0.3, 0.8, 0, 0, 10);
+      const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.018, 6, 16), flat(0xb8442f)); wheel.position.set(1.1, 0.9, 0.5); wheel.rotation.x = Math.PI / 2; g.add(wheel); rod(g, 0.014, 0.25, IRON, 1.1, 0.78, 0.5); box(g, 0.27, 0.02, 0.02, 0xb8442f, 1.1, 0.9, 0.5);
+      rod(g, 0.075, 1.4, IRON, -1.05, 2.35, -0.9, 0, 0, 10); rod(g, 0.13, 0.07, IRON, -1.05, 3.08, -0.9, 0, 0, 10);   // the vent
+    }), room.y);
+    const w = words(room.sign, 0.95, 0.15, '#f0e6cc', '#2f5d46'); w.position.set(0, 1.84, 0.29); g.add(w);
+    for (let i = 0; i < 4; i++) { const p = glow(0xffffff, 0.4); p.material.blending = THREE.NormalBlending; g.add(p); steam.push(p); }
+    world.addSolid(room.x - Math.sin(room.yaw) * 1.1, room.z - Math.cos(room.yaw) * 1.1, Math.cos(room.yaw), Math.sin(room.yaw), 1.9, 1.3);
+  }
 
   for (const q of smalls()) if (q.prop) {
     const g = put({ ...q.at, yaw: q.at.yaw + (q.prop === 'board' ? Math.PI : 0) }, group(SMALLS[q.prop]));
@@ -257,19 +289,25 @@ export function createRepairMesh({ scene, state, litterMesh }) {
     him.visible = !!m;
     if (m) { him.position.set(m.at[0], world.height(m.at[0], m.at[1]), m.at[1]); him.rotation.y = m.at[2]; }
   }
+  let shown = false;
   return {
+    show,
     // dark: 0 by day to 1 at night; walker: you on foot, or null.
     frame(t, dark, walker) {
       const key = on(state) ? JSON.stringify([state.work.done, state.work.part, state.work.murph, state.work.came, state.work.left, state.work.tidy, state.side?.done]) : '-';
-      if (key !== was) { was = key; dress(); }
+      const over = show.door != null || show.signal != null;
+      if (key !== was || over || shown) { was = key; dress(); shown = over; }
+      if (show.door != null) { shed?.(true, show.door); if (wall) { wall.visible = true; stamps[0].visible = (show.tick ?? 1) > 0.5; } }
+      if (show.signal != null && signal) for (const m of [eye, shine]) m.material.color.setHex(show.signal ? 0x39e07a : 0xff3322);
       tell();
       const had = on(state) ? partOf(state, 'lamps').had ?? [] : [], all = fixed(state, 'lamps');
       lamps.forEach(({ bulb, h, pool }, i) => {
-        const lit = all || had.includes(i), k = lit ? dark : 0;
+        const lit = show.lamps != null ? i < show.lamps : all || had.includes(i), k = lit ? dark : 0;
         bulb.material.color.setHex(lit ? 0xffe0a0 : 0x4a4d4a);
         h.visible = lit; h.material.opacity = 0.18 + 0.7 * k;
         pool.visible = k > 0.03; pool.material.opacity = 0.42 * k;
       });
+      steam.forEach((p, i) => { const k = (t * 0.22 + i / 4) % 1; p.position.set(-1.05 + Math.sin(t * 0.7 + i * 2) * 0.1 * k + k * 0.25, 3.15 + k * 1.5, -0.9); p.scale.setScalar(0.3 + k * 0.8); p.material.opacity = 0.5 * Math.min(1, k * 5) * (1 - k) * (1 - 0.6 * dark); });
       if (shine) shine.material.opacity = 0.45 + 0.5 * dark;
       planks.forEach((g, i) => { if (g.visible) { g.position.y = g.userData.y + Math.sin(t * 1.1 + i * 2) * 0.025; g.rotation.z = Math.sin(t * 0.8 + i) * 0.03; } });
       const carry = on(state) && !fixed(state, 'bridge') && partOf(state, 'bridge').carry != null && walker;
@@ -280,15 +318,11 @@ export function createRepairMesh({ scene, state, litterMesh }) {
 }
 
 // The 4:10: an old dark train with one lamp in its last window, that comes out of nothing past the end of the platform, doesn't stop,
-// and is gone by the other end. Runs for LONG seconds with the camera on the platform; any press ends it.
-const LONG = 11, CARS = 3, CAR = 11.5, V = 13.5;
-// Once you have gone to meet it (theclock.js), it stops: slowing over SLOW seconds to stand with its last car at the platform, its doors open for STAND, and off.
-const REST = (CARS - 1) * CAR - 7, SLOW = 5, STAND = 7, IN = 1 + (REST + 46 - V * SLOW / 2) / V;
-const stopping = t => { const u = t - IN, a = Math.min(SLOW, Math.max(0, u)), off = Math.max(0, u - SLOW - STAND); return -46 + (Math.min(t, IN) - 1) * V + V * (a - a * a / (2 * SLOW)) + 1.3 * off * off; };
-const ajar = t => { const u = t - IN - SLOW, k = Math.max(0, Math.min(1, (u - 0.8) / 1.2, (STAND - 0.4 - u) / 1.2)); return k * k * (3 - 2 * k); };
-export function createGhostTrain({ scene, camera }) {
-  const stops = !!CHAPTER?.train?.stops, long = stops ? IN + SLOW + STAND + 4 : LONG;
-  let t = -1, train = null, wait = 0;
+// and is gone by the other end. scenes.js has the camera on the platform and says how it goes (TRAIN); on The Big Ring, once you have gone
+// to meet it (theclock.js), it stops, and its last car's doors open.
+const { CARS, CAR, lead: leadAt, doors, stops } = TRAIN;
+export function createGhostTrain({ scene }) {
+  let train = null, wait = 0;
   const f = STATION?.facing ?? 0, fx = Math.sin(f), fz = Math.cos(f), rx = fz, rz = -fx;
   const spot = (a, b) => [STATION.x + rx * a + fx * b, STATION.z + rz * a + fz * b];
   function build() {
@@ -312,27 +346,21 @@ export function createGhostTrain({ scene, camera }) {
     return cars;
   }
   return {
-    on: () => t >= 0,
     due: () => wait > 0,
     // In `s` seconds, when nothing else is going on.
-    call(s = 0) { if (STATION && t < 0) wait = Math.max(0.01, s); },
-    waiting(dt, free) { if (wait > 0 && free && (wait -= dt) <= 0) { wait = 0; t = 0; train ??= build(); return true; } return false; },
-    frame(dt, skip) {
-      t += dt;
-      const lead = stops ? stopping(t) : -46 + (t - 1) * V, open = stops ? ajar(t) : 0, still = stops && t > IN + SLOW && t < IN + SLOW + STAND;
-      train.forEach(({ g, mats, leaves }, i) => {
+    call(s = 0) { if (STATION) wait = Math.max(0.01, s); },
+    waiting(dt, free) { if (wait > 0 && free && (wait -= dt) <= 0) { wait = 0; return true; } return false; },
+    // t seconds into going by; null: gone.
+    frame(t) {
+      if (t == null) { for (const { g } of train ?? []) g.visible = false; return; }
+      const lead = leadAt(t), open = doors(t), still = stops && Math.abs(leadAt(t + 0.05) - lead) < 0.002;
+      (train ??= build()).forEach(({ g, mats, leaves }, i) => {
         const a = lead - i * CAR, [x, z] = spot(a, 6.4), k = Math.max(0, Math.min(1, (34 - Math.abs(a)) / 16));
         g.visible = k > 0.01;
         g.position.set(x, world.height(...spot(Math.max(-14, Math.min(14, a)), 6.4)) + 0.1 + (still ? 0 : Math.sin(t * 9 + i) * 0.012), z);
         for (const o of leaves) o.position.x = 2.52 + o.userData.s * (0.38 + 0.7 * open);
         for (const m of mats) m.opacity = k * 0.92;
       });
-      // From the near end of the platform, turning slowly to follow it out.
-      const [cx, cz] = spot(-9.2, 1.2), [lx, lz] = spot(stops ? -2 : -6 + Math.min(16, t * 1.6), 9), y = world.height(cx, cz);
-      camera.position.set(cx, y + 2.15, cz);
-      camera.lookAt(lx, y + 1.9, lz);
-      if (t > long || (skip && t > 0.6)) { t = -1; for (const { g } of train) g.visible = false; return true; }
-      return false;
     },
   };
 }

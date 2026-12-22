@@ -82,7 +82,7 @@ export function person(who, { extra = null, rest = null } = {}) {
   const at = { [HIPS]: V(0, HIP * k, 0), [CHEST]: V(0, HIP * k, 0), [HEAD]: V(0, NECK * k, 0) };
   const under = (mesh, bone, m = mesh.matrixWorld) => take(mesh, bone, new THREE.Matrix4().makeTranslation(-at[bone].x, -at[bone].y, -at[bone].z).multiply(m));
   r.body.traverse(o => {
-    if (!o.isMesh) return;
+    if (!o.isMesh || o.userData.decal) return;                 // the words on a shirt need their own picture: left off here
     let head = false;
     for (let q = o; q && q !== r.body; q = q.parent) if (r.hide.includes(q)) head = true;
     under(o, head ? HEAD : o.material === botM || o.material === botTrim ? HIPS : CHEST);
@@ -360,16 +360,16 @@ export function smokeAt(me) {
 }
 
 // The shopkeeper: a beard, a beanie, an apron, and a tyre over the left shoulder, the arm through it. About 1.75 m tall.
-export function keeper(apron = 0x3f6b4f) {
+export function keeper(apron = 0x3f6b4f, tyre = true) {
   const lam = c => new THREE.MeshLambertMaterial({ color: c });
   const me = person({ kit: { head: 'beanie', top: 'flannel-red', bottoms: 'jeans-rolled', socks: 'darn-tough', shoes: 'work-boots' }, look: { skin: 3, hair: 'short', hairColor: 'brown', beard: 'full', height: 178 } }, { rest: 1, extra(add) {
     const put = (geo, c, bone, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, lam(c)); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); add(m, bone); };
     put(new THREE.BoxGeometry(0.22, 0.3, 0.02), apron, CHEST, 0, 1.2, 0.128);                          // the bib, and the skirt from the hips
     put(new THREE.BoxGeometry(0.31, 0.42, 0.02), apron, HIPS, 0, 0.86, 0.137);
     for (const s of [-1, 1]) put(new THREE.BoxGeometry(0.02, 0.2, 0.012), apron, CHEST, s * 0.085, 1.42, 0.115, -0.5);
-    put(new THREE.TorusGeometry(0.31, 0.036, 8, 26), 0x26262a, CHEST, 0.29, 1.14, 0.03, 0, Math.PI / 2, 0.12);   // the tyre and its tan walls
-    put(new THREE.TorusGeometry(0.288, 0.024, 6, 26), 0xc9a26b, CHEST, 0.29, 1.14, 0.03, 0, Math.PI / 2, 0.12);
+    if (tyre) put(new THREE.TorusGeometry(0.31, 0.036, 8, 26), 0x26262a, CHEST, 0.29, 1.14, 0.03, 0, Math.PI / 2, 0.12);   // the tyre and its tan walls
+    if (tyre) put(new THREE.TorusGeometry(0.288, 0.024, 6, 26), 0xc9a26b, CHEST, 0.29, 1.14, 0.03, 0, Math.PI / 2, 0.12);
   } });
-  me.userData.arms = [null, [0.27, 1.06, 0.3]];
+  if (tyre) me.userData.arms = [null, [0.27, 1.06, 0.3]];
   return me;
 }

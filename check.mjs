@@ -203,8 +203,8 @@ expect(STASHES.length >= 60 * SNUG, `only ${STASHES.length} stashes could be pla
     expect(plain(surfaceAt(d.x, d.z)) && !blocked(d.x, d.z), `drop spot at ${d.x.toFixed(0)}, ${d.z.toFixed(0)} is not on open ground`);
     expect(toTrail(d.x, d.z) < 20 && STASHES.every(s => Math.hypot(s.x - d.x, s.z - d.z) >= 20), `drop spot at ${d.x.toFixed(0)}, ${d.z.toFixed(0)} is far from a trail or on a stash`);
   }
-  const seen = new Map(), spots = new Set(), tiers = {};
-  let moves = 0, last = D.live(0).map(d => d.key).join();
+  const seen = new Map(), spots = new Set(), tiers = {}, { CLOTH } = await import('./src/apparel.js');
+  let clothes = 0, moves = 0, last = D.live(0).map(d => d.key).join();
   for (let odo = 0; odo <= 60000; odo += 50) {
     const now = D.live(odo);
     expect(now.length === D.DROPS, `${now.length} drops lying out at ${odo} m`);
@@ -213,7 +213,8 @@ expect(STASHES.length >= 60 * SNUG, `only ${STASHES.length} stashes could be pla
       const prev = D.drop(d.k, d.g - 1);
       expect(!prev || prev.x !== d.x || prev.z !== d.z, `drop ${d.key} lies where it lay before`);
       if (d.slot) expect(ALL[d.slot]?.some(p => p.id === d.id) && d.condition > 0 && d.condition <= 1, `drop ${d.key} holds an unknown part: ${d.slot} ${d.id}`);
-      if (!seen.has(d.key)) { seen.set(d.key, d.slot ? `${d.slot}:${d.id.replace(/-[a-z]+$/, '')}` : d.kits ? 'kits' : d.supply); tiers[rarity(d)] = (tiers[rarity(d)] ?? 0) + 1; }
+      if (d.cloth) { clothes++; const c = CLOTH[d.cloth]; expect(c && !c.bling && !c.stock && (!c.isle || c.isle === MAP_ID), `drop ${d.key} holds ${d.cloth}, which should not lie about here`); }
+      if (!seen.has(d.key)) { seen.set(d.key, d.slot ? `${d.slot}:${d.id.replace(/-[a-z]+$/, '')}` : d.cloth ? `cloth:${d.cloth}` : d.kits ? 'kits' : d.supply); tiers[rarity(d)] = (tiers[rarity(d)] ?? 0) + 1; }
       spots.add(`${d.x},${d.z}`);
     }
     const keys = now.map(d => d.key).join();
@@ -222,6 +223,7 @@ expect(STASHES.length >= 60 * SNUG, `only ${STASHES.length} stashes could be pla
   const held = [...seen.values()], twice = held.length - new Set(held).size;
   console.log(`Fresh drops: ${DROP_SPOTS.length} spots (${['in the woods', 'by the trail', 'by the water'].map(k => `${DROP_SPOTS.filter(d => d.spot === k).length} ${k}`).join(', ')}); over 60 km, ${seen.size} drops at ${spots.size} spots, moving ${moves} times (${Object.entries(tiers).map(([t, n]) => `${n} ${t}`).join(', ')}), ${twice} of them something that dropped before`);
   expect(moves >= 60000 / (D.EVERY / D.DROPS) - 2 && spots.size >= DROP_SPOTS.length * 0.6 && twice > 0 && tiers.rare > 0 && tiers.kit > 0, 'the drops do not rotate round the map, or never repeat a part');
+  expect(clothes > 0, 'no clothes among the drops in 60 km');
   const one = D.live(10000)[0], after = D.live(10000, [one.key]);
   expect(after.length === D.DROPS - 1 && !after.some(d => d.key === one.key) && D.prune(10000 + D.EVERY, [one.key]).length === 0, 'a taken drop comes back, or its key is never let go');
 }
@@ -2717,11 +2719,35 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   let racksOk = true;
   for (let r = 0; r < 8; r++) {
     const st = { odo: r * 4000 + 1, bought: [], closet: [...Object.values(A.START)] }, c = rack(coop, st), n = rack(shopNo, st);
-    racksOk &&= c.length === 4 && c.every(o => !(A.CLOTH[o.id].year >= 2000) && !st.closet.includes(o.id)) && n.length === 5 && n[0].id === 'skoll' && n.every(o => A.CLOTH[o.id].price >= 6 && o.price > A.CLOTH[o.id].price);
+    // This island's own: its tee at the bike shop, the rest at the co-op, always, until owned; no other island's anywhere.
+    const own = A.CLOTHES.filter(q => q.isle === MAP_ID), tee = own.filter(q => q.id === `isle-${MAP_ID}`), loose = l => l.map(o => A.CLOTH[o.id]).filter(q => !q.isle && !q.stock);
+    racksOk &&= own.length > 1 && tee.length === 1 && loose(c).length === 8 && loose(c).every(q => !(q.year >= 2000)) && [...c, ...n].every(o => !st.closet.includes(o.id) && (!A.CLOTH[o.id].isle || A.CLOTH[o.id].isle === MAP_ID))
+      && own.every(q => (q === tee[0] ? n : c).some(o => o.id === q.id)) && loose(n).length === 8 && n.some(o => o.id === 'skoll') && loose(n).every(q => q.price >= 6) && n.every(o => o.price > A.CLOTH[o.id].price);
+    racksOk &&= !rack(shopNo, { ...st, closet: [...st.closet, tee[0].id] }).some(o => o.id === tee[0].id);
     racksOk &&= !rack(shopNo, { ...st, closet: [...st.closet, 'skoll'] }).some(o => o.id === 'skoll');   // the Sköll jacket hangs there until you own it
     racksOk &&= rack(1, st).length === 0 || WORKSHOPS[1].kind != null;
   }
   expect(racksOk, 'a clothes rack stocks the wrong things, or a shed sells clothes');
+  // The dresser (Finn, 2026-12-22): outfits kept by name and worn again, a layer over the top on you, round your waist or on the bike,
+  // clothes found riding home with the parts, and people saying something about what you have on.
+  {
+    const P = await import('./src/packing.js'), me = { kit: { ...A.START }, closet: [...new Set(Object.values(A.START))], load: [], owned: {}, build: { ...Object.values(PRESETS)[0] } };
+    const first = A.saveOutfit(me), hoodie = A.CLOTHES.find(q => q.slot === 'over');
+    me.closet.push(hoodie.id);
+    P.carryHome(me, 'cloth', hoodie.id);
+    expect(P.loadWords(me) === 'a piece of clothing' && P.things(me).some(t => t.kind === 'cloth'), `a hoodie found does not ride home: ${P.loadWords(me)}`);
+    me.kit = { ...me.kit, over: hoodie.id, layer: 'bike' };
+    P.settle(me);
+    expect(!me.load.length, 'a hoodie you have put on is still being carried home');
+    const second = A.saveOutfit(me);
+    expect(me.outfits.length === 2 && first.name !== second.name && !A.sameOutfit(first.kit, second.kit), `two outfits are kept as one, or under one name: ${first.name}, ${second.name}`);
+    A.wearOutfit(me, first);
+    expect(A.sameOutfit(me.kit, first.kit) && A.kitOf(me).over === 'none', 'an outfit put on is not the one kept');
+    for (let k = 0; k < 40; k++) { A.surprise(me, Math.random); expect(Object.entries(A.kitOf(me)).every(([s, id]) => s === 'layer' || id === 'none' || (A.CLOTH[id]?.slot === s && me.closet.includes(id))), 'Surprise me puts on something you do not own, or in the wrong place'); }
+    const says = CLOTH => { const kit = { ...A.START, top: CLOTH, over: 'none' }; return A.remarkOn({ kit, closet: [CLOTH] }, 0); };
+    expect(OPEN.every(id => A.CLOTH[`isle-${id}`] && says(`isle-${id}`)) , 'an island has no shirt of its own, or nobody says anything about it');
+    expect(/Shorts/.test(A.remarkOn({ kit: { ...A.START, bottoms: A.CLOTHES.find(q => q.slot === 'bottoms' && q.len < 0.6).id } }, 0, true) ?? ''), 'nobody respects shorts in the snow');
+  }
   const st = { dirt: 0 };
   A.soil(st, 1000, 'mud', 0, false);
   const muddy = st.dirt;
@@ -5087,9 +5113,19 @@ if (MAP_ID !== 'tutorial') {
   if (D_.STORY_DRAWS.length) {
     D_.ask(() => false); step();
     const mine = all.filter(D => D.id), cut = mine.filter(D => D.br.cut);
-    expect(mine.every(D => D.stuck === D.story) && cut.length < mine.length && mine.every(D => tw.jobHere({ tools: {} }, ...on(D, D.gates[0] - 2))?.kind !== 'draw'), `the story's bridges: ${mine.map(D => `${D.name} ${D.stuck}`)}`);
+    expect(mine.every(D => D.stuck === D.story) && cut.length <= 1 && mine.every(D => tw.jobHere({ tools: {} }, ...on(D, D.gates[0] - 2))?.kind !== 'draw'), `the story's bridges: ${mine.map(D => `${D.name} ${D.stuck}`)}`);
     for (const D of cut) expect(ride(D, 1, 9, 25).u < D.u0, `${D.name}, stuck open, let a bike by`);
-    D_.ask(null); step(); for (let t = 0; t < 20; t += 1 / 20) step({ hush: true });
+    // One stuck part way up keeps its boat in as well, and lets it through once it is mended, before it comes down.
+    const part = cut.find(D => D.up < 1), side = part && Math.sign(part.fleet[0].s), out = [];
+    for (let t = 0; t < 200; t += 1 / 20) step();
+    if (part) {
+      expect(part.rise === part.up && Math.sign(part.fleet[0].s) === side && !part.fleet[0].v, `${part.name}, stuck part way, let its boat by`);
+      const [x, z] = part.crank ? [part.crank.x, part.crank.z] : on(part, 0);
+      expect(uOf(part, { x, z }) < part.gates[0] && surfaceAt(x, z) !== 'water' && !blocked(x, z), `${part.name}: no standing at its crank`);
+      if (part.dry) expect(surfaceAt(part.dry[0], part.dry[1]) !== 'water' && !blocked(part.dry[0], part.dry[1]), `${part.name}: its skipper has nowhere dry to stand`);
+    }
+    D_.ask(null); for (let t = 0; t < (part ? 90 : 20); t += 1 / 20) for (const e of step({ hush: true })) if (e.D === part) out.push(e.kind);
+    if (part) expect(Math.sign(part.fleet[0].s) !== side && out.at(-1) === 'shut', `${part.name}, mended, didn't let its boat through and come down: ${out}`);
     expect(mine.every(D => !D.stuck && !D.br.cut && !D.br.hole), `the story's bridges didn't come right: ${mine.map(D => `${D.name} ${D.stuck} ${D.phase}`)}`);
     for (const D of mine) { const r = ride(D, 1); expect(r.u >= D.br.len - 1.1, `${D.name}, mended: got ${r.u.toFixed(0)} m along`); }
   }
@@ -5686,6 +5722,39 @@ if (MAP_ID === 'fourwinds') {
     console.log(`The Clock: ${orders.length} work orders played through in ${runs.length} orders, ${all.map(e => e.caps)} caps; star to star ${all.map(e => e.km.toFixed(1))} km in a straight line; ${asked.join(', ')} moved and what they ask can be done; ${messy.length} bits of rubbish in ${tidied} spots; they keep ${kept} places between them by the hour and weather; ${C.small.length} small things to do.`);
   }
   reset();
+}
+
+// The story's cutscenes (Finn, 2026-12-22: "make little cutscenes for it"): each played with nothing drawn. The camera is never in the ground or
+// a wall and sees what it looks at, people walk on dry land, and none goes on too long. Every work order but the lift's plays one when it is done.
+if (world.REPAIRS || ['wheelhouse', 'fourwinds'].includes(MAP_ID)) {
+  const first = !!world.REPAIRS, { SCENES, playable, clear, LANDING } = await import('./src/scenes.js'), { FIRST_DAY } = await import('./src/firstday.js'), long = [];
+  if (first) for (const o of FIRST_DAY.orders) expect(SCENES[o.id], `"${o.name}" has no cutscene`);
+  for (const [id, scene] of Object.entries(SCENES).filter(([id]) => playable(id))) {
+    let wet = 0, you = null;
+    const land = (x, z) => { if (surfaceAt(x, z) === 'water' && !world.CROSSINGS.some(c => Math.hypot(c.x - x, c.z - z) < 40)) wet++; }, nothing = () => {};
+    const someone = () => ({ along(path, d) { const [x, z] = path.at(d); land(x, z); }, stand: (x, z) => land(x, z), hide: nothing, act: nothing });
+    const thing = () => ({ at: nothing, rock: nothing, ramp: nothing, pull: nothing, lift: nothing, sweep: nothing, walk: nothing });
+    const def = scene({ show: {}, done: 1, here: world.SPAWN, place: nothing, sound: nothing, you: q => { you = q; }, train: nothing, ghost: nothing, person: someone, prop: thing }), sum = def?.shots.reduce((a, q) => a + q.s, 0);
+    expect(def, `the cutscene "${id}" can not be set`);
+    if (!def) continue;
+    long.push(`${id} ${sum.toFixed(0)}`);
+    expect(sum >= 5 && sum <= (id === 'train' ? 20 : 17.5), `the cutscene "${id}" is ${sum} s`);
+    def.shots.forEach((q, n) => {
+      q.start?.();
+      for (let t = 0; t <= q.s; t += 0.1) {
+        q.frame?.(t, 0.1);
+        const k = t / q.s, e = k * k * (3 - 2 * k), mix = (a, b = a) => a.map((v, i) => v + (b[i] - v) * e), at = mix(q.from, q.to), look = mix(q.look, q.lookTo), up = at[1] - height(at[0], at[2]);
+        expect([...at, ...look].every(Number.isFinite), `"${id}" shot ${n + 1} looks nowhere`);
+        expect(up > 0.4 && (up > 6 || !blocked(at[0], at[2])), `"${id}" shot ${n + 1}: the camera is in ${up > 0.4 ? blocked(at[0], at[2]) : 'the ground'} at ${at.map(v => v.toFixed(1))}`);
+        if (Math.hypot(at[0] - look[0], at[2] - look[2]) < 18) expect(clear(at, look, q.near), `"${id}" shot ${n + 1}: something is in the way at ${t.toFixed(1)} s`);
+      }
+    });
+    expect(!wet, `"${id}" has someone walk on water`);
+    if (id === 'arrive') expect(Math.hypot(you.x - world.SPAWN.x, you.z - world.SPAWN.z) < 0.5, 'you do not roll up to where the game begins');
+  }
+  if (first) for (let d = 0; d <= LANDING.ferry.len; d++) { const [x, z] = LANDING.ferry.at(d); expect(surfaceAt(x, z) === 'water', `the ferry is aground at ${x.toFixed(0)}, ${z.toFixed(0)}`); }
+  if (first) for (let d = 0; d <= LANDING.ashore.len; d += 0.5) { const [x, z] = LANDING.ashore.at(d); expect(!blocked(x, z), `${blocked(x, z)} in the way off the ferry at ${x.toFixed(0)}, ${z.toFixed(0)}`); }
+  console.log(`Cutscenes: ${long.join(' s, ')} s`);
 }
 
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);

@@ -8,7 +8,7 @@
 // called on the phone (3 caps): one rides out over the paths from 300 m or so, takes the lot and rides off with it. Either way
 // they are in My parts the whole time, as before; only the weight goes.
 import { POST, MAILBOXES, height } from './world.js';
-import { dropOff } from './packing.js';
+import { dropOff, loadWords } from './packing.js';
 import { inbound } from './riders.js';
 
 export const PRICE = { post: 0, box: 1, messenger: 3 };
@@ -29,13 +29,12 @@ export function nearestMail(x, z) {
   const all = [...(POST ? [{ kind: 'post', name: POST.name, x: POST.x, z: POST.z }] : []), ...MAILBOXES.map(m => ({ kind: 'box', name: 'Mailbox', x: m.x, z: m.z }))];
   return all.sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0] ?? null;
 }
-const parts = n => `${n} found part${n === 1 ? '' : 's'}`;
 // What sending the load home costs and would send, as words for a card: { ok, note }.
 export function offer(state, how) {
   const n = state.load?.length ?? 0, price = PRICE[how];
-  if (!n) return { ok: false, note: 'Nothing to send: parts you find by the trails ride along until you leave them somewhere' };
+  if (!n) return { ok: false, note: 'Nothing to send: parts and clothes you find by the trails ride along until you leave them somewhere' };
   if (state.caps < price) return { ok: false, note: `${price} caps: you have ${state.caps}` };
-  return { ok: true, note: `${parts(n)} go home to your parts${price ? ` · ${price} cap${price > 1 ? 's' : ''}` : ' · free'}` };
+  return { ok: true, note: `${loadWords(state)[0].toUpperCase() + loadWords(state).slice(1)} to go home${price ? ` · ${price} cap${price > 1 ? 's' : ''}` : ' · free'}` };
 }
 // Post the load home: how many went, or 0.
 export function post(state, how) {

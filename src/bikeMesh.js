@@ -1232,6 +1232,11 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
     if (typeOf('toptube')) tankBag(part('stembag', bike), its('toptube'), mat, { a: onTop(0.95), b: onTop(0.62), r: 0.0145 * k });
   }
 
+  // The layer packed on the bike (apparel.js LAYER; Finn, 2026-12-22: "maybe you can have like a jacket on your bike or something, or like a
+  // hoodie"): folded on the front rack or in the basket, else on the rear rack (packLoad), else rolled up and strapped to the bars.
+  const layer = who?.kit?.layer === 'bike' && CLOTH[who.kit.over] ? { slot: 'cloth', id: who.kit.over, at: decks.cargo ? 'cargo' : decks.rack ? 'rack' : 'bars' } : null;
+  if (layer?.at === 'bars') rolledUp(steer, CLOTH[layer.id], clamp.clone().add(v(0, -0.05, typeOf('barroll') ? 0.21 : 0.1)));
+
   // Rider (riderMesh.js): torso, head and hat move as one when standing; arms and legs are re-aimed every frame.
   let limbs = null, body = null, dyed = [];
   const u = {};
@@ -1260,7 +1265,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
   const tails = new Set();
   let headBeam = null; const headLenses = [];
   bike.traverse(o => { if (o.userData.beam) beam = o; if (o.userData.lens) lenses.push(o); if (o.userData.headBeam) headBeam = o; if (o.userData.headLens) headLenses.push(o); if (o.material?.userData?.tailLens) tails.add(o.material); });
-  bike.userData = { L, k: rk, slots, housed, decks, kick, kickMount: ks?.mount, beam, lenses, headBeam, headLenses, tails: [...tails], rearWheel, frontWheel, steer, steerF, rod, crank, pedals, limbs, body, dyed, hide: u.hide, torso: u.torso, eye: u.eye, mouth: u.mouth, perch: u.perch, stemCan, spinF: 0, spinR: 0, stand: 0, level: 0 };
+  bike.userData = { L, k: rk, slots, housed, decks, layer, kick, kickMount: ks?.mount, beam, lenses, headBeam, headLenses, tails: [...tails], rearWheel, frontWheel, steer, steerF, rod, crank, pedals, limbs, body, dyed, hide: u.hide, torso: u.torso, eye: u.eye, mouth: u.mouth, perch: u.perch, stemCan, spinF: 0, spinR: 0, stand: 0, level: 0 };
   // A part under 6 cm across is about a texel of the sun's shadow map (4.4 cm): its shadow can't be seen, so it isn't drawn
   // into the map. About a fifth of a bike's shadow draw calls.
   bike.updateMatrixWorld(true);
@@ -1269,6 +1274,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
     if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
     if (o.geometry.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() < 0.03) o.castShadow = false;
   });
+  if (layer) packLoad(bike, []);
   return bike;
 }
 
@@ -1312,11 +1318,30 @@ export function turnBars(u, a) {
 const PART_DRAWN = ['cranks', 'pedals', 'cassette', 'rearMech', 'frontMech', 'chain', 'shifters', 'levers', 'brakes', 'saddle', 'stem', 'hubs', 'light', 'kickstand', 'grips'];
 const loadMats = {};
 const lmat = c => loadMats[c] ??= new THREE.MeshLambertMaterial({ color: c });
+// Clothes off the rider: folded, a sleeve hanging loose; or rolled and strapped, the ends of the sleeves hanging.
+function folded(item) {
+  const g = new THREE.Group(), m = clothMaterial(item), t = clothMaterial(item, true), box = (w, h, l, mat, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), mat); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; };
+  const big = item.slot === 'over' || item.slot === 'top' || item.slot === 'bottoms' ? 1 : 0.6;
+  box(0.24 * big, 0.034, 0.19 * big, m, 0, 0.018, 0); box(0.225 * big, 0.03, 0.17 * big, m, 0.004, 0.05, -0.004); box(0.1 * big, 0.014, 0.05, t, 0, 0.07, 0.05 * big);
+  if (big === 1 && item.slot !== 'bottoms') box(0.05, 0.016, 0.21, m, 0.05, 0.072, 0.02).rotation.y = 0.5;
+  return g;
+}
+function rolledUp(to, item, at) {
+  const m = clothMaterial(item), t = clothMaterial(item, true), puff = item.kind === 'puffer' || item.kind === 'pile' || item.kind === 'robe' ? 0.066 : 0.053;
+  const add = (geo, mat, x, y, z, turn = 0) => { const o = new THREE.Mesh(geo, mat); o.position.set(at.x + x, at.y + y, at.z + z); o.rotation.z = turn; o.castShadow = true; to.add(o); return o; };
+  add(new THREE.CapsuleGeometry(puff, 0.25, 4, 12), m, 0, 0, 0, Math.PI / 2);
+  for (const s of [-1, 1]) {
+    add(new THREE.TorusGeometry(puff * 1.04, 0.006, 5, 14), lmat(0x1d1d1f), s * 0.085, 0, 0).rotation.y = Math.PI / 2;
+    add(new THREE.CylinderGeometry(0.026, 0.021, 0.13, 8), m, s * 0.135, -puff - 0.035, 0.012, s * 0.12);
+    add(new THREE.CylinderGeometry(0.023, 0.023, 0.02, 8), t, s * 0.143, -puff - 0.103, 0.012, s * 0.12);
+  }
+}
 function thingMesh(t) {
   const g = new THREE.Group(), add = (geo, c, at = [0, 0, 0], turn = [0, 0, 0]) => { const m = new THREE.Mesh(geo, lmat(c)); m.position.set(...at); m.rotation.set(...turn); m.castShadow = true; g.add(m); return m; };
   let h = 0.06, flat = false;
   const part = t.part && PARTS[t.part.slot]?.find(q => q.id === t.part.id);
-  if (t.kind === 'part' && t.part.slot === 'frame') {          // a bare frame and fork, lying flat, strapped down
+  if (t.kind === 'cloth' && CLOTH[t.part.id]) { g.add(folded(CLOTH[t.part.id])); h = 0.08; }   // something to wear, folded
+  else if (t.kind === 'part' && t.part.slot === 'frame') {          // a bare frame and fork, lying flat, strapped down
     const c = part?.color ?? 0x3f4f2c, k = 0.62;
     const bar = (a, b, r) => { const A = v(...a), B = v(...b), d = B.clone().sub(A); const m = add(new THREE.CylinderGeometry(r, r, d.length(), 6), c); m.position.copy(A).lerp(B, 0.5); m.quaternion.setFromUnitVectors(v(0, 1, 0), d.normalize()); };
     bar([0, 0, -0.05], [0.12, 0, -0.3], 0.014); bar([0.12, 0, -0.3], [0.12, 0, 0.3], 0.013); bar([0, 0, -0.05], [0.06, 0, 0.32], 0.016); bar([0.06, 0, 0.32], [0.14, 0, 0.32], 0.018);
@@ -1367,6 +1392,7 @@ export function packLoad(bike, list) {
   const u = bike.userData;
   for (const o of u.load ?? []) { o.parent?.remove(o); o.traverse(q => q.geometry?.dispose()); }
   u.load = [];
+  if (u.layer && u.layer.at !== 'bars') list = [{ kind: 'cloth', at: u.layer.at, part: u.layer }, ...(list ?? [])];   // your hoodie, under whatever else is on there
   if (!list?.length) return;
   for (const [at, deck] of Object.entries(u.decks ?? {})) {
     const on = list.filter(t => t.at === at);
@@ -1377,6 +1403,12 @@ export function packLoad(bike, list) {
     u.load.push(pile);
     // Four spots across the deck; each thing goes on the lowest, flat things (frames, wheels) across the middle, over everything.
     const spots = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => ({ x: x * deck.w / 4, z: z * deck.l / 4, y: 0 }));
+    if (u.layer?.at === at) {                                    // your layer lies across the bottom, as big as there is room for
+      const t = thingMesh(on.shift());
+      t.g.scale.setScalar(Math.min(1.1, deck.w / 0.27, deck.l / 0.22));
+      pile.add(t.g);
+      for (const s of spots) s.y = t.h;
+    }
     const things = on.map(thingMesh).sort((a, b) => a.flat - b.flat);
     for (const t of things) {
       if (t.flat) { const y = Math.max(...spots.map(s => s.y), deck.walls * 0.6); t.g.position.set(0, y, 0); spots.forEach(s => { s.y = y + t.h; }); }

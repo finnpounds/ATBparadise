@@ -253,8 +253,8 @@ export function groupsets(shop, state) {
 }
 
 // Clothes (apparel.js): a thrift rack at the co-op, used and cheap (pieces from before 2000, or undated), and a rack
-// of new things at the bike shop (the dearer pieces: helmets, gloves, clipless shoes, technical tops). Four of
-// what you don't own, new each restock. [{ key, id, price }]
+// of new things at the bike shop (the dearer pieces: helmets, gloves, clipless shoes, technical tops). Eight of
+// what you don't own, new each restock. What only this island has hangs there too until you own it: its tee at the bike shop, the rest at the co-op. [{ key, id, price }]
 export const RACKS = {
   coop: { fits: c => !(c.year >= 2000), price: c => Math.max(1, Math.round(c.price * 0.6)), blurb: 'Thrift rack' },
   shop: { fits: c => c.price >= 6, price: c => Math.round(c.price * 1.3), blurb: 'Clothes' },
@@ -262,10 +262,10 @@ export const RACKS = {
 export function rack(shop, state) {
   const R = RACKS[WORKSHOPS[shop].kind];
   if (!R) return [];
-  const roll = dice(shop * 389 + restock(state) * 3253 + 11), out = [], stock = CLOTHES.filter(c => !c.bling && !c.tackle && !c.stock && c.slot !== 'cleats' && R.fits(c));   // clip-in shoes: shopkeep.js
-  for (const c of CLOTHES) if (c.stock === WORKSHOPS[shop].kind && !state.closet?.includes(c.id)) out.push({ key: `${restock(state)}-${shop}-cloth-${c.id}`, id: c.id, price: R.price(c) });   // always in, besides the four
-  const full = out.length + 4;
-  for (let tries = 0; out.length < full && tries < 60; tries++) {
+  const roll = dice(shop * 389 + restock(state) * 3253 + 11), out = [], stock = CLOTHES.filter(c => !c.bling && !c.tackle && !c.stock && !c.isle && c.slot !== 'cleats' && R.fits(c));   // clip-in shoes: shopkeep.js
+  for (const c of CLOTHES) if ((c.stock === WORKSHOPS[shop].kind || (c.isle === MAP_ID && (c.id.startsWith('isle-') ? 'shop' : 'coop') === WORKSHOPS[shop].kind)) && !state.closet?.includes(c.id)) out.push({ key: `${restock(state)}-${shop}-cloth-${c.id}`, id: c.id, price: R.price(c) });   // always in, besides the eight
+  const full = out.length + 8;
+  for (let tries = 0; out.length < full && tries < 160; tries++) {
     const c = from(stock, roll), key = `${restock(state)}-${shop}-cloth-${c.id}`;
     if (state.closet?.includes(c.id) || state.bought.includes(key) || out.some(o => o.key === key)) continue;
     out.push({ key, id: c.id, price: R.price(c) });

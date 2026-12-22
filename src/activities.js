@@ -39,7 +39,8 @@ import { createSmoke } from './smoke.js';
 import { createWalker, stepWalker, gait, behind, drift as lookDrift } from './footwork.js';
 import { footFirst } from './views.js';
 import { hasTeleport, landAt, onLine, FLIES } from './teleport.js';
-import { riderScale } from './apparel.js';
+import { riderScale, remarkOn } from './apparel.js';
+import { loadWords } from './packing.js';
 import { LURES, freshFishing, pieceAt, tempOf } from './fishing.js';
 import { CAMPSITES, SHELTERS, CHAIRS, SIT_GROUND, RAIN_CHANCE, RESTED_POWER, SITE_PAY, FIRST_NIGHT_PAY, camp, hasKit, packed, campable, firewood, siteAt, tentSpot, sleepy, nightLength, sleep as sleepNight, sleepHome, sleepRoom, HANG, hangable, STARS, shelterOf, WOOD_MAX, FIRE_WOOD, BURN, GATHER, fellStrokes, fellWood, fellable, fireable } from './camp.js';
 import { windAt, exposure } from './wind.js';
@@ -873,7 +874,7 @@ export function createActivities({ renderer, talked = () => {}, sat = () => {}, 
   const PERKS = { Met: "They'll share what they carry when asked.", Friend: 'They hand things round unasked now, and may turn up at your fire.',
     'Good friend': "They'll bring you something now and then.", 'Best mates': '' };
   function chatFor(r) {
-    return talk(state, r, r.i, { night: nightNow() > 0.6, rain: state.weather.raining, fire: !!round.at?.fire });
+    return talk(state, r, r.i, { night: nightNow() > 0.6, rain: state.weather.raining, fire: !!round.at?.fire, wear: remarkOn(state, Math.random() * 9, (bike.snow || 0) > 0.3) });
   }
   function meet(r) { mate(state, r.id).met++; levelUp(r, bond(state, r.id, 1)); }
   // A level gone up: said, and at best mates one of the seven hands over something of their own (once).
@@ -4642,7 +4643,7 @@ export function createActivities({ renderer, talked = () => {}, sat = () => {}, 
     return [[
       !mode.seat && { icon: '🪂', name: 'Paraglider', note: 'Face down a slope or jump off something tall and use it (R2, F or a click): it pops up and goes. Riding, the action button in the air opens it too',
         hand: () => { gear.hand = 'para'; }, on: gear.hand === 'para', go: () => { gear.hand = 'para'; mode.bag = false; bagShow(false); openPara(); } },
-      phone && { icon: '📱', name: 'Phone', note: state.load?.length ? `Call a bike messenger to take your ${state.load.length} found part${state.load.length > 1 ? 's' : ''} home` : 'Call a bike messenger, or find the nearest mailbox', go: () => { mode.wait = 0.3; phone(); } },
+      phone && { icon: '📱', name: 'Phone', note: state.load?.length ? `Call a bike messenger to take ${loadWords(state)} home` : 'Call a bike messenger, or find the nearest mailbox', go: () => { mode.wait = 0.3; phone(); } },
       takeCamera && { icon: '📷', name: 'Camera', note: 'Through the viewfinder from where you stand: the animals, the bike, the view', hand: () => { gear.hand = 'camera'; }, on: gear.hand === 'camera', go: () => cameraOut() },
       takeCamera && { icon: '🔭', name: 'Binoculars', hand: () => { gear.hand = 'glass'; }, on: gear.hand === 'glass', note: `Birding with the ${glassOf(state).name}: hold a bird in the middle to name it · ${listCount(state)}/${BIRD_IDS.length} on your life list`, go: () => cameraOut({ glass: true }) },
       photoMode && { icon: '🎞️', name: 'Photo mode', note: 'The world stops: fly the camera round, film looks, and the last 30 s of riding to replay', go: () => { mode.wait = 0.3; photoMode(); } },

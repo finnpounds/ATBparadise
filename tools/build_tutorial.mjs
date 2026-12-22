@@ -452,6 +452,13 @@ const FOOTBRIDGE = (() => {
   while (lakeD(...p(u1 - 5)) > 1.04) u1 -= 0.5;
   return { name: 'The Footbridge', style: 'bow', a: p(u0).map(r1), b: p(u1).map(r1), w: 2.6, to: [a.map(r1), b.map(r1)], at: p, from: u0, to1: u1 };
 })();
+// The drawbridge over the harbour's mouth, from the end of the quay round to the station: new ground for nobody, laid by world.js once everything is
+// placed. A story has it stuck half up (drawbridges.js; the order is firstday.js's): crank is where you stand to turn it, dry where its skipper waits.
+const DRAWBRIDGE = (() => {
+  const a = [-99, 286], b = [-189, 286], at = 40, span = 13, station = named('Harbour Street').line.reduce((m, q) => Math.hypot(q[0] + 258, q[1] - 225) < Math.hypot(m[0] + 258, m[1] - 225) ? q : m);
+  return { bridge: 'Harbour Drawbridge', kind: 'dutch', span, at, a, b, w: 3.4, k: 'gravel', half: 1.6, to: [[-93, 276, 5], [...station.map(r1), 26]], id: 'bascule', story: 'open', up: 0.5, boat: 'ketch', crew: 'the Half Tide',
+    crank: { x: r1(a[0] - (at - span / 2 - 5.1)), z: r1(a[1] - 1), yaw: +Math.PI.toFixed(3) }, dry: [-98.5, 277, -1.571] };
+})();
 // Each: where it stands, which way it faces (0 is +z), and `at`, a dry spot to stand and work on it. No drawing here (repairMesh.js).
 const REPAIRS = (() => {
   const beside = (n, x, z, off) => {                     // off metres outside the tread of the trail called n, on the side nearer (x, z), facing the trail
@@ -493,7 +500,7 @@ const places = {
     bunting: [[-153.5, 147, -139.5, 155], [-153.5, 155, -139.5, 147], [-153.5, 168, -139.5, 177], [-153.5, 177, -139.5, 168]],
   },
   lamps: [[-260.4, 219.2, -260.4, 232.6]],                 // either side of the way in to the station (townMesh.js)
-  bridges: BRIDGES, crossings: [(({ name, style, a, b, w, to }) => ({ name, style, a, b, w, to }))(FOOTBRIDGE)], repairs: REPAIRS,
+  bridges: BRIDGES, drawbridges: [DRAWBRIDGE], crossings: [(({ name, style, a, b, w, to }) => ({ name, style, a, b, w, to }))(FOOTBRIDGE)], repairs: REPAIRS,
   lifts: [{ name: 'Lookout Chair', from: mid('lift'), to: [214, -58], top: 'Lookout Hut' }],
   sprints: [['Signpost Trail', 7], ['The Long Way Home', 7], ['Easy Does It', 8], ['Lookout Road', 5], ['Ledge Line', 8]],
   hides: [[-180, 122, 'behind the co-op'], [-234, 204, 'behind the harbour master'], ...REPAIRS.signs.map(s => [r1(s.x + (s.x - s.at[0]) * 2), r1(s.z + (s.z - s.at[1]) * 2), 'by the signpost'])],
