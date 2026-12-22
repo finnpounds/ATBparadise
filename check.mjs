@@ -1764,6 +1764,27 @@ if (!process.env.MAP) {
   console.log(`  ${K.CALLS.length} tricks called out, ${K.LINES.length} named lines and a 1-2-3, ${K.GOALS.length} goals; not done as written: ${cant.join('; ') || 'none'}; goals nothing pays: ${unpaid.join(', ') || 'none'}; a stall landed 23 degrees off falls in ${fell.toFixed(1)} s, or is saved with the stick; one near straight sits`);
   expect(!cant.length && !unpaid.length, 'kendama: a trick called out, or a named line, cannot be done the way it says, or a goal never pays');
   expect(fell > 0.5 && fell < 6 && saved >= 59 && sat >= 59 && leant >= 19, 'kendama: a stall does not sit by itself, cannot be saved, or never falls');
+  // Filming kendama (filming.js): a rider gets every trick they go for, after a miss or two; the four cameras focus, slowly or not at all;
+  // and a clip plays back what happened, for as long as it took, however slow the frames were.
+  const V = await import('./src/filming.js');
+  const got = new Set(); let tries = 0, bails = 0, stuck = 0;
+  for (let seed = 1; seed <= 60; seed++) {
+    const P = V.createPlayer({ seed, skill: (seed % 10) / 9 });
+    let since = 0;
+    for (let i = 0; i < 60 * 90; i++) for (const e of (since++, P.step(1 / 60))) if (e.type === 'try') tries++; else if (e.type === 'bail') bails++; else if (e.type === 'landed') { got.add(e.name); stuck = Math.max(stuck, since / 60); since = 0; }
+  }
+  const never = V.TRIES.filter(t => !got.has(t[0])).map(t => t[0]);
+  const pull = Object.entries(V.VIDEO).map(([id, C]) => { const F = { at: 8 }, L = C.lenses.reduce((a, b) => b.mm.at(-1) > a.mm.at(-1) ? b : a); let t = 0, sharp = 0; for (; t < 6; t += 1 / 60) { V.autofocus(F, C, 1.5, 1 / 60); if (V.smear(C, L, L.mm.at(-1), F.at, 1.5) > 0.004) sharp = t; } return [id, sharp]; });
+  const clips = [120, 60, 24, 9].map(fps => {
+    const c = V.createClip({}), at = t => ({ x: t, y: Math.sin(t), z: 0 }), turn = t => ({ x: 0, y: Math.sin(t / 2), z: 0, w: Math.cos(t / 2) });
+    for (let i = 0; i <= fps * 5; i++) { const t = i / fps; if (i === fps * 2) V.mark(c, { s: 'clack' }); V.shoot(c, 1 / fps, { ken: { p: at(t), q: turn(t) }, tama: { p: at(t), q: turn(t) }, fist: at(t), tie: at(t), cam: { p: at(t), q: turn(t) }, more: [40, 2, 2, 10] }); }
+    const a = V.clipAt(c, 2.51), b = V.clipAt(c, 1.51);
+    return { fps, long: V.lengthOf(c), sped: a[0] - b[0], turned: 2 * Math.acos(Math.min(1, a[4] * b[4] + a[6] * b[6])), marked: c.marks[0].t };
+  });
+  console.log(`  filming: ${got.size} of ${V.TRIES.length} tricks landed by riders in ${tries} goes (${bails} missed), ${stuck.toFixed(0)} s at most between two; in focus from 8 m to 1.5 m after ${pull.map(([id, t]) => `${id} ${t > 5.9 ? 'by hand' : `${t.toFixed(1)} s`}`).join(', ')}; 5 s filmed at 120 to 9 frames a second is ${clips.map(c => c.long.toFixed(2)).join(', ')} s`);
+  expect(!never.length && bails > tries * 0.3 && bails < tries * 0.75 && stuck < 60, `filming: riders never land ${never}, or miss too much or too little`);
+  expect(pull.every(([id, t]) => V.VIDEO[id].af == null ? t > 5.9 : t > 0.05 && t < 3), 'filming: a camera does not come into focus, or does so by itself when it has to be done by hand');
+  expect(clips.every(c => Math.abs(c.long - 5) < 0.15 && Math.abs(c.sped - 1) < 0.05 && Math.abs(c.turned - 1) < 0.05 && Math.abs(c.marked - 2) < 0.15), 'filming: a clip does not play back what was filmed, at the speed it happened');
 }
 
 // Handling: steering is leaning, one grip budget for braking and turning, pumping, landings, frames.
