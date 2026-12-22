@@ -54,7 +54,7 @@ export const fixed = (s, id) => !on(s) || s.work.done.includes(id) || !ORDERS.so
 export const liftStopped = (s, l) => { const id = l.name === CHAPTER?.lift ? 'lift' : CHAPTER?.lifts?.[l.name]; return !!id && !fixed(s, id) && !(id === 'lift' ? partOf(s, id).step === 3 : partOf(s, id).runs?.includes(l.name)); };
 // And a railway line (railway.js), until its order sets it off; and a lift that goes, but can't be got on or off half way.
 const waits = (s, id, name) => !!id && !fixed(s, id) && !partOf(s, id).runs?.includes(name);
-export const lineStopped = (s, l) => waits(s, CHAPTER?.lines?.[l.name], l.name);
+export const lineStopped = (s, l) => waits(s, CHAPTER?.rails?.[l.name], l.name);
 export const middleShut = (s, l) => waits(s, CHAPTER?.middle?.[l.name], l.name);
 // The same for a machine of Wrenchberg's (machines.js asks): a lift by its line, anything else by the order it belongs to.
 export const machineWorks = (s, id) => { const l = Object.keys(CHAPTER?.lifts ?? {}).find(n => n.toLowerCase().replace(/ /g, '-') === id); return l ? !liftStopped(s, { name: l }) : fixed(s, CHAPTER?.machines?.[id]) || !!partOf(s, CHAPTER.machines[id]).runs?.includes(id); };
@@ -199,10 +199,12 @@ function about(s, at, ev) {
 }
 // What someone has to say for themselves (smalltalk.js), or null. often: they have other business to talk about as well.
 export function chat(s, name, often = false) {
-  const L = on(s) && CHAPTER.lines?.[name];
+  let L = on(s) && CHAPTER.lines?.[name];
   if (!L) return null;
+  const p = PEOPLE.find(q => q.name === name && q.role === 'visitor'), own = typeof p?.line === 'function' ? p.line(s) : p?.line;   // someone the chapter brought has a line of their own as well
+  if (own) L = { ...L, subject: [own, ...(L.subject ?? [])] };
   const has = id => s.work.done.includes(id) ? 'done' : ORDERS.some(o => o.id === id) ? 'open' : null, h = s.settings?.daynight === false ? 12.5 : sunHour(s.clock ?? 12.5, s.year);
-  return pick(s, name, L, has, { h, wet: !!s.weather?.raining, day: s.day?.k ?? 0 }, { often, met: !MOVES.some(m => s.work.came?.[m.order] && (folk(m)?.name ?? m.who) === name) });
+  return pick(s, name, L, has, { h, wet: !!s.weather?.raining, day: s.day?.k ?? 0 }, { often, met: !MOVES.some(m => s.work.came?.[m.order] && (called(folk(m)) ?? m.who) === name) });
 }
 
 // Murph, who has a theory: by the last thing mended, till heard. Where: clear, level, dry ground 8 to 14 m off it.
