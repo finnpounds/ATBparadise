@@ -14,7 +14,7 @@ export const CLIMATES = {
   // Starling Island, the one a new rider starts on (Finn, 2026-12-22: "it should always just pretty much be nice there. Like the
   // winter should be really short or not exist"): a long summer, a golden autumn, and buds again by January. No snow, no ice; rain is
   // rare (showers) and over soon (brief: no steady rain).
-  tutorial: { name: 'a kind corner of the coast', lat: 42.4, aurora: null, bloom: -0.6, brief: true, life: t => t > 9.5 ? 1.3 : Math.max(1.3, t), turning: 'The trees on Starling Island are going gold.',
+  tutorial: { name: 'a kind corner of the coast', lat: 42.4, aurora: null, bloom: -0.6, brief: true, life: t => t > 9.5 ? 1.3 : Math.max(1.3, t), turning: 'The trees round Little Ringham are going gold.',
     odds: { clear: 0.38, fair: 0.48, high: 0.1, grey: 0.03, fog: 0.01 },
     water: [11, 14, 18, 22, 24, 24, 21, 17, 13, 11, 10, 10],
     keys: [
