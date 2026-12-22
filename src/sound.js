@@ -733,10 +733,11 @@ export function createSound() {
       else this.deadClick();
     },
     // A tyre going over a rock or root (physics.js's rockHit, about 0.05 to 0.3): a rubbery thunk, a rattle if it's sharp.
-    rock(k = 0.1) {
+    // `give` is the tyre's (tune.js): fat and soft, it lands lower and duller with less of a rattle.
+    rock(k = 0.1, give = 0.33) {
       if (!ctx || !has('knock')) return;
-      play(pick('knock'), ctx.currentTime, { rate: rnd(0.95, 1.2), vol: Math.min(0.3, 0.05 + 0.8 * k), wet: 0.06 });
-      if (k > 0.15) slap(ctx.currentTime + 0.01, Math.min(1, k * 2));
+      play(pick('knock'), ctx.currentTime, { rate: rnd(0.95, 1.2) * (1.12 - 0.36 * give), vol: Math.min(0.3, 0.05 + 0.8 * k), wet: 0.06 });
+      if (k > 0.15) slap(ctx.currentTime + 0.01, Math.min(1, k * 2) * (1.2 - 0.7 * give));
     },
     pickup() { [660, 880, 1320].forEach((freq, i) => blip({ type: 'sine', at: i * 0.09, freq, len: 0.22, vol: 0.2, wet: 0.2 })); },
     tuneUp() {      // a ratchet, then a clean ping

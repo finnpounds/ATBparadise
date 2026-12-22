@@ -3,6 +3,7 @@ import * as world from './world.js';
 import { rockShape, reflections, plainer, coarseIndex, MIRROR } from './looks.js';
 import { foundAt, papers } from './provenance.js';
 import { createBike, stepBike, RESERVE, cruisePedal } from './physics.js';
+import { stepTyres } from './tyrespring.js';
 import { buildBike, poseBike, disposeBike, buildRagdoll, poseRagdoll, packLoad, fuse } from './bikeMesh.js';
 import { lamp, still, bakeFlat } from './partMesh.js';
 import { packed, weight, laden, carryHome, dropOff, settle } from './packing.js';
@@ -4664,6 +4665,7 @@ renderer.setAnimationLoop(now => {
   bike.lungs = 1 - (state.lungs || 0);                // cigarettes take some of the sprint reserve
   if (fixingNow) for (const k in input) input[k] = 0;
   stepBike(bike, input, dt, world);
+  stepTyres(bike, dt, world);                         // the bike as drawn, bouncing on its tyres (tyrespring.js)
   // A skinny ridden from one end to the other without coming off pays like a trick.
   {
     const on = bike.grounded && world.SKINNIES.length ? world.onSkinny(bike.x, bike.z) : null;
@@ -4696,9 +4698,10 @@ renderer.setAnimationLoop(now => {
   }
   if (speedBefore - Math.hypot(bike.vx, bike.vz) > 2.5 && !bike.impact) { sound.bonk(); rumble(pad?.pad, 0.8, 0.4, 140); }   // rode into something
   if (bike.rockHit) {                                 // a rock or root under the wheels: a knock through the bars
-    camKick = Math.max(camKick, bike.rockHit * 0.35);
-    sound.rock(bike.rockHit);
-    rumble(pad?.pad, Math.min(1, bike.rockHit * 3), Math.min(1, bike.rockHit * 5), 70);
+    const give = bike.tune.give;                      // a fat soft tyre takes the edge off: a dull thump, not a crack
+    camKick = Math.max(camKick, bike.rockHit * (0.3 - 0.18 * give));
+    sound.rock(bike.rockHit, give);
+    rumble(pad?.pad, Math.min(1, bike.rockHit * 3), Math.min(1, bike.rockHit * (5 - 3.5 * give)), 70 + 60 * give);
     bike.rockHit = 0;
   }
   if (bike.pedalStrike > 0.38) { sound.pedalStrike(); rumble(pad?.pad, 0.5, 0.3, 80); }   // a pedal clipped the ground in a corner
@@ -4711,6 +4714,7 @@ renderer.setAnimationLoop(now => {
   bike.bagCan = activities.openDrink();                 // a beer or coffee open rides in a stem bag between sips (bikeMesh.js)
   poseBike(bikeMesh, bike, turning, dt);
   photo.record(now / 1000, bike, turning);              // the last half minute, for the replay
+  bike.bob = bike.nod = 0;                              // drawn: anything else that draws the bike (parked, on a lift, in a boat) has it standing still
   updateTiles(bike.x, bike.z);
 
   // Riding wears the parts; the bike's numbers are refreshed every few seconds to match, and the
@@ -4738,8 +4742,8 @@ renderer.setAnimationLoop(now => {
   if (bike.grounded && !wasGrounded && airTime > 0.15) {   // a real landing, not a wheel skipping over a lump
     const hard = Math.min(1, bike.impact / 7);
     sound.land(hard);
-    rumble(pad?.pad, hard, hard * 0.6, 120);
-    camKick = hard * 0.22;
+    rumble(pad?.pad, hard, hard * (0.7 - 0.4 * bike.tune.give), 120 + 60 * bike.tune.give);
+    camKick = hard * (0.22 - 0.08 * bike.tune.give);
     if (bike.rimStrike) { sound.rimStrike(); toast('Rim strike! Too soft for that landing.'); }   // the tyre bottomed out
     const before = state.true ?? 1;              // a hard landing (or a rim strike) can knock the wheels out of true
     if (knock(state, bike.impact + (bike.rimStrike ? 2 : 0), bike.tune.wheel) && before >= 0.85 && state.true < 0.85) {
@@ -4881,7 +4885,7 @@ renderer.setAnimationLoop(now => {
   const [pull, still] = FOLLOW[state.settings.follow] ?? FOLLOW.soft, rate = pull * (still + (1 - still) * Math.min(1, going / 8));
   camYaw = firstFrame ? bike.heading : camYaw + turn * (1 - Math.exp(-rate * dt));
   const down = Math.max(0, -bike.pitch), back = 5.6 + going * 0.03, cx = Math.sin(camYaw), cz = Math.cos(camYaw);
-  const fp = firstPerson();
+  const fp = firstPerson(), ground = bike.y - (bike.perch || 0);   // the camera keeps level over rocks and logs, so the bike is seen to bounce
   setHead(!fp);
   if (fp) {
     // First person (a setting): from the rider's eyes, which ride on the body as it moves on the bike. The
@@ -4894,7 +4898,7 @@ renderer.setAnimationLoop(now => {
     camera.lookAt(camera.position.x + cx * d, camera.position.y + Math.sin(pitch), camera.position.z + cz * d);
     camera.rotateZ(-bike.lean * 0.35 * Math.min(1, going / 4));
   } else {
-    camGoal.set(bike.x - cx * back, bike.y + 2.8 + down * 5 - camTilt * 2, bike.z - cz * back);
+    camGoal.set(bike.x - cx * back, ground + 2.8 + down * 5 - camTilt * 2, bike.z - cz * back);
     camera.position.lerp(camGoal, firstFrame ? 1 : 1 - Math.exp(-5 * dt));
     camera.position.y = Math.max(camera.position.y, world.height(camera.position.x, camera.position.z) + 1);
   }
@@ -4924,7 +4928,7 @@ renderer.setAnimationLoop(now => {
   camKick *= Math.exp(-9 * dt);
   // The right stick back drops the camera and tips the gaze up into the sky, to about 27 degrees (it used to stay level, so the
   // moon, 24 degrees up, sat at the view's top edge behind roofs and clouds; Finn, 2026-12-20).
-  if (!fp) camera.lookAt(bike.x + cx * (2 + down * 6), bike.y + 1.1 - down * 2.5 + Math.max(0, camTilt) * 4, bike.z + cz * (2 + down * 6));
+  if (!fp) camera.lookAt(bike.x + cx * (2 + down * 6), ground + 1.1 - down * 2.5 + Math.max(0, camTilt) * 4, bike.z + cz * (2 + down * 6));
   if (bike.skid) skidMark(bike.x - fx * 0.46, bike.z - fz * 0.46); else markFrom = null;
   firstFrame = false;
 

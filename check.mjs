@@ -1706,7 +1706,33 @@ console.log('\nHandling:');
       for (let t = 0; t < 60; t += DT) stepBike(b, { pedal: cruisePedal(b, DT), brake: 0, steer: 0 }, DT, w); return [kmh(b), b.reserve]; };
     const [[cr0, crLegs], [cr10]] = [cruiseAt(0), cruiseAt(0.1)];
     console.log(`  easy pedalling holds ${cr0.toFixed(1)} km/h on flat dirt, ${cr10.toFixed(1)} up 10%, the legs at ${crLegs.toFixed(0)} of 100`);
-    expect(cr0 > 33 && cr0 < 39 && cr10 > 14 && cr10 < 18 && crLegs > 99, 'easy pedalling should hold a quick pace on the flat, ease off up a climb, and never spend the reserve');
+    expect(cr0 > 33 && cr0 < 40 && cr10 > 17 && cr10 < 22 && crLegs > 99, 'easy pedalling should hold a quick pace on the flat, ease off up a climb, and never spend the reserve');
+    // The heavier the going the harder the legs dig (heavyLegs), and the automatic picks a gear up a wall and stays in it. The bigger and
+    // softer the tyre, the less a rock costs, and the more the bike bounces (tyrespring.js), and it always settles.
+    {
+      const { stepTyres } = await import('./src/tyrespring.js'), { ROLLABLE, CLIMBABLE } = world, { tuneFor } = await import('./src/tune.js'), { STOCK, WIDE, PRESETS } = await import('./src/catalogue.js');
+      const wall = slopeW(-0.25), w1 = createBike(0, 0, 0, wall); run(w1, { pedal: 1, brake: 0, steer: 0 }, 30, wall);
+      const was = w1.shifts; run(w1, { pedal: 1, brake: 0, steer: 0 }, 30, wall);
+      const LOG = { ...flat('dirt'), ROLLABLE, CLIMBABLE, rockUnder: (x, z) => { const d = Math.abs(z - 6); return d < 0.3 ? [0.34, 0.34 * (1 - (d / 0.3) ** 2)] : [0, 0]; } };
+      const ROCK = { ...flat('dirt'), ROLLABLE, CLIMBABLE, rockUnder: (x, z) => { const d = Math.abs(z - 6); return d < 0.5 ? [0.18, 0.216 * (1 - (d / 0.5) ** 2)] : [0, 0]; } };
+      const over = (build, w) => {                     // [speed lost, highest rebound past it, seconds to settle]
+        const b = createBike(0, 0, 0, w, tuneFor(build)); b.vz = 5.5;
+        let up = 0, calm = 0, sane = true, past = 0;
+        for (let t = 0; t < 5; t += DT) {
+          stepBike(b, { pedal: 0, brake: 0, steer: 0 }, DT, w); stepTyres(b, DT, w);
+          sane &&= Number.isFinite(b.bob + b.nod + b.perch) && Math.abs(b.bob) < 0.46 && Math.abs(b.nod) < 0.51;
+          if (b.z > 7.2 && b.grounded) { past ||= t; up = Math.max(up, b.bob); if (Math.abs(b.bob) > 0.015) calm = t - past; }
+        }
+        return [5.5 - b.vz, up, calm, sane];
+      };
+      const fat = WIDE['Ice Cream Truck'] ?? Object.values(WIDE).at(-1), thin = PRESETS['My Crust Romanceür'];
+      const [nl, sl, fl] = [thin, STOCK, fat].map(x => over(x, LOG)), [nr, sr, fr] = [thin, STOCK, fat].map(x => over(x, ROCK));
+      const still = createBike(0, 0, 0, LOG); for (let t = 0; t < 2; t += DT) { stepBike(still, { pedal: 0, brake: 0, steer: 0 }, DT, LOG); stepTyres(still, DT, LOG); }
+      console.log(`  tyres (narrow, stock, fat): over an 18 cm rock at 20 km/h lose ${[nr, sr, fr].map(v => (v[0] * 3.6).toFixed(1)).join(', ')} km/h; past a log they bounce ${[nl, sl, fl].map(v => (v[1] * 100).toFixed(1)).join(', ')} cm and settle in ${[nl, sl, fl].map(v => v[2].toFixed(1)).join(', ')} s; up 25% for a minute, ${w1.shifts - was} shifts in the second half`);
+      expect([nl, sl, fl, nr, sr, fr].every(v => v[3] && v[2] < 1.8) && Math.abs(still.bob) < 0.002 && Math.abs(still.nod) < 0.002, 'the bike should bounce on its tyres and settle, and stand still at a stop');
+      expect(fr[0] < nr[0] * 0.8 && fl[1] > nl[1], 'a fat tyre should lose less over a rock than a narrow one, and bounce more');
+      expect(w1.shifts - was < 4, 'the automatic should settle on a gear up a steep climb');
+    }
     const [c10short] = ride(0.1, 1, 15), [c10, left] = ride(0.1, 1, 150), [c5] = ride(0.05, 1, 90), [d10] = ride(-0.1, 0, 60), [flatTop] = ride(0, 1, 90);
     console.log(`  on dirt: flat out ${flatTop.toFixed(0)} km/h; up 5% ${c5.toFixed(0)}, up 10% ${c10short.toFixed(0)} for the first 15 s then ${c10.toFixed(0)} (reserve ${left.toFixed(0)} J/kg left); coasting down 10% ${d10.toFixed(0)}`);
     expect(c10 > 12 && c10 < 25 && d10 > c10 * 2 && c10stand > c10 + 3 && c10short > c10 && flatTop > 30 && flatTop < 40, 'climbs should be slower than flats and descents, with a short-effort surge');
