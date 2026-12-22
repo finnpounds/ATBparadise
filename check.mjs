@@ -2722,7 +2722,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
 // never the wrong kind, in several colours; clip-in pedals and shoes are at every shop but the framebuilder's, not on the shelves
 // or the clothes racks too; a service puts right what it says; every shop has something to say.
 {
-  const K = await import('./src/shopkeep.js'), E = await import('./src/economy.js'), A = await import('./src/apparel.js'), { why, STOCK } = await import('./src/catalogue.js');
+  const K = await import('./src/shopkeep.js'), E = await import('./src/economy.js'), A = await import('./src/apparel.js'), { why, STOCK, PRESETS } = await import('./src/catalogue.js');
   const save = (more = {}, c = 0.4) => { const build = normalise({ ...STOCK, ...more }), owned = Object.fromEntries(Object.keys(SLOTS).map(s => [s, { [build[s]]: c }]));
     owned.shiftHousing = owned.brakeHousing = { ...owned.brakeHousing, ...owned.shiftHousing };
     return { build, owned, free: false, odo: 0, lubed: 0, true: 0.7, caps: 100, bought: [], closet: [] }; };
@@ -2730,6 +2730,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   WORKSHOPS.forEach((w, i) => {
     for (let r = 0; r < 12; r++) {
       const st = { ...save(), odo: r * E.RESTOCK + 1 }, list = K.spools(i, st), c = K.clipIns(i, st);
+      if (list.some(o => !o.ids.brakeHousing || !o.ids.shiftHousing)) wrong.push(`${w.name} sells half a set of housing`);
       if (list.length < 4 || !list[0].again || new Set(list.map(o => o.key)).size !== list.length) few.push(w.name);
       for (const o of list) {
         for (const [slot, id] of Object.entries(o.ids)) { colours.add(id); const q = PARTS[slot].find(x => x.id === id), no = !q ? 'no such part' : slot === 'shiftHousing' && q.kind === 'brake' ? 'brake housing on the gears' : why(slot, q, st.build); if (no) wrong.push(`${w.name} ${id}: ${no}`); }
@@ -2746,6 +2747,16 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const same = save(); K.recable(same, K.spools(0, same)[0], (slot, id) => id in same.owned[slot]);
   const renewed = K.cabled(resolve(same.build)).every(slot => same.owned[slot][same.build[slot]] === 1) && same.build.brakeHousing === old && !K.spools(0, same).some(q => q.again);
   const hydro = PARTS.brakes.find(q => q.hydraulic), only = K.cabled({ brakes: hydro, shifters: { id: 'x' } }).join(), none = K.cabled({ brakes: { id: 'none' }, shifters: { id: 'none' } }).length;
+  // Housing is sold in full sets, brake and shift (Finn, 2026-12-22): hydraulic brakes, no gears or neither, you still get both halves.
+  const kinds = new Set(), halves = Object.values(PRESETS).map(preset => {
+    const s = save(preset), on = K.cabled(resolve(s.build)), q = K.spools(0, s).find(x => /jagwire/.test(x.ids.brakeHousing) && !x.again), before = { ...s.build };
+    if (on.length > 1 || kinds.has(on.join())) return true;
+    kinds.add(on.join());
+    K.recable(s, q, (slot, id) => id in s.owned[slot]);
+    return ['brakeHousing', 'shiftHousing'].every(slot => s.owned.brakeHousing[q.ids[slot]] === 1 && s.build[slot] === (on.includes(slot) ? q.ids[slot] : before[slot]));
+  });
+  const lone = PARTS.brakeHousing.filter(q => !(s => s && (s.brake === q.id || s.shift === q.id))(K.housingSet(q.id))).map(q => q.id);
+  expect(kinds.size > 1 && halves.every(Boolean) && !lone.length, `housing is not sold in full sets: ${[...kinds].join('; ')} ${halves.join()} ${lone.slice(0, 5).join()}`);
   const sv = save(), job = K.service(0, sv); K.serviced(sv, job);
   const well = sv.true === 1 && sv.lubed > 0 && job.parts.every(slot => sv.owned[slot][sv.build[slot]] === 1) && sv.owned.brakeHousing[old] === 0.4 && K.service(0, sv) === null;
   console.log(`Shop counters: ${colours.size} kinds and colours of housing over 12 restocks at ${WORKSHOPS.length} shops; a recabling is ${K.spools(0, save())[0].price} caps at the co-op, a full service of a worn-out bike ${job.price}.`);

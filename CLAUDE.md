@@ -725,7 +725,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   the shops as like I don't know, actual shops"; `src/shopkeep.js`). Housing takes no tune-up kit: worn, it is replaced. Every shop's Cables and housing
   has its own rolls, new colours a restock (co-op plain Shimano, hardware-store ends and three Jagwire colours; bike shop six Jagwire and six of the
   dear ones; framebuilder SimWorks, braided, Nokon; sheds three), each a matched brake and shift pair tried on by picking it: Recable fits it while you
-  wait, Take home is the housing alone. The first is the same again when yours is worn. Housing is off the shelves and out of the free bins.
+  wait, Buy set is the housing alone. Always the full set at one price, whatever the bike runs (Finn, 2026-12-22: "housing should be sold in full sets of brake
+  and shift"): the half it has no use for goes in your spares, housing found by the trail brings its other half (`housingSet`), and brake and shift can still be two colours. The first is the same again when yours is worn. Housing is off the shelves and out of the free bins.
   Clip-in pedals and shoes have a heading of their own at every shop but the framebuilder's, never on the shelves or clothes racks as well; a new clip-in pedal has to match
   `clipless` in apparel.js. The rest was Claude's pick: the shopkeeper opens the Shop tab with what they notice about your bike; Service comes
   next (repairs, truing, wash; a full service at the co-op and bike shop: drivetrain and brakes as new, wheels trued, chain lubed);
