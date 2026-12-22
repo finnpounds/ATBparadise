@@ -53,7 +53,7 @@ const ORDERS = !R ? [] : [
     done: (s, p) => p.up && (s.free || Object.keys(p.was).some(k => typeof s.build[k] === 'string' && s.build[k] !== p.was[k] && s.build[k] !== 'none')),
     page: `Stand came loose. Eight bolts, found seven. It holds on seven. Most things do.`,
     theory: `Seven bolts. Did you count? Where's the EIGHTH? That's how it starts. One bolt. Then a lamp. Then a whole person.` },
-  { id: 'lamps', name: 'The path lamps', pay: 4, on: 'The lamps, and day and night',
+  { id: 'lamps', name: 'The path lamps', pay: 4, count: p => [(p.had ?? []).length, R.lamps.length], on: 'The lamps, and day and night',
     say: (pad, touch) => `The path lamps are out. Bulbs are fine, wiring's fine. It's the sensors: they come on for a bike light, and nobody's been past with one. Get yourself one: two on my Shop tab, bars or head, and ${B(pad, touch, 'Cross', 'tap', 'click')} it on the Cockpit tab to put it on. Then ride past them. Slowly, if you can.`,
     goal: (s, p) => lit(s) ? `Ride past the path lamps with your light on (${(p.had ?? []).length}/${R.lamps.length})` : `Buy a light at ${coop.name} and fit it`,
     where: (s, p, from) => lit(s) ? next(R.lamps, p.had, from) ?? at(R.lamps[0]) : keeper(coop), spots: () => [],
@@ -65,7 +65,7 @@ const ORDERS = !R ? [] : [
     done: (s, p) => (p.had ?? []).length >= R.lamps.length,
     page: `Lamps wouldn't start for a ladder. Rode past with my light on and they came up one after another, like geese. Did it again to check. Did it again.`,
     theory: `You see how they all face the path? They're not lamps. They're COUNTING. She knew exactly who came home at night, every one of us. Every night! Who does that?` },
-  { id: 'signs', name: 'The trail signs', pay: 4, on: 'Trail names, and a map with less fog on it',
+  { id: 'signs', name: 'The trail signs', pay: 4, count: p => [(p.had ?? []).length, R.signs.length], on: 'Trail names, and a map with less fog on it',
     say: `Three signs are down, and nobody's been sure where they are since. They'll be lying about where they stood. Stand them up. While you're out there, look about: old riders hid parts all over this island and forgot where.`,
     goal: (s, p) => `Stand up the fallen trail signs (${(p.had ?? []).length}/${R.signs.length})`, where: (s, p, from) => next(R.signs, p.had, from) ?? at(R.signs[0]),
     spots: (s, p) => left(R.signs, p.had).map(q => ({ id: `sign${q.i}`, i: q.i, ...at(q), label: `stand up the ${q.name} sign`, job: J(5, 'Standing it up'), stand: stand(q), do(s, p, ev) {
@@ -75,7 +75,7 @@ const ORDERS = !R ? [] : [
     done: (s, p) => (p.had ?? []).length >= R.signs.length,
     page: `Signs down after the wind. Put them back. Got lost on purpose on the way home.`,
     theory: `The wind. THE WIND blew them down. All three? She turned them. I saw her turn one, once, to point the long way round. Now who gains from people going the long way round?` },
-  { id: 'bridge', name: 'The footbridge', pay: 5, on: 'The short cut over the water',
+  { id: 'bridge', name: 'The footbridge', pay: 5, count: p => [p.laid ?? 0, R.planks.length], on: 'The short cut over the water',
     say: `The footbridge has gone swimming. The planks are still about, in the shallows. You'll want to get off the bike, they're longer than they look. One at a time. It's warm in.`,
     goal: (s, p) => p.carry != null ? 'Carry the plank to the footbridge' : (p.got ?? []).length ? `Fetch the planks (${(p.laid ?? 0)}/${R.planks.length} laid)` : 'Fetch the planks out of the shallows',
     where: (s, p, from) => p.carry != null ? lip(from) : next(R.planks, p.got, from ?? lip()) ?? lip(from),
@@ -182,10 +182,10 @@ const MOVES = !R ? [] : [
     ask: { id: 'call', goal: 'Bring Pete’s parcel from the post office', pay: 4,
       say: `First thing I did when it rang again was ring somebody. My sister. We talked about nothing for an hour, it was marvellous. She's sent a parcel. It's at the post office, if you're going by. If you're not going by, it'll wait. It isn't alive. I did ask.`,
       steps: [{ where: () => ({ x: world.POST?.x ?? coop.x, z: world.POST?.z ?? coop.z }), r: 9, label: 'collect Pete’s parcel' }, back('pete', 'give Pete the parcel', `Marshmallows. Four kilos of marshmallows. Sit down, sit down. This is going to take all of us.`)] } },
-  STATION && { order: 'signal', who: 'nell', new: { name: 'Nell', look: [0x3a6ea5, 0x4a4038, 0xc98d62, 0x2a1a12, 0xe9d8a6], line: 'First off the first train. I thought there would be more of a queue.' }, spot: () => beside(STATION.x, STATION.z, 4, 16), line: 'Nell came in on the first train.', leaves: 'bags',
-    ask: { id: 'luggage', goal: 'Find Nell’s suitcase', pay: 4,
+  STATION && { order: 'signal', who: 'odile', new: { name: 'Odile', look: [0x3a6ea5, 0x4a4038, 0xc98d62, 0x2a1a12, 0xe9d8a6], line: 'First off the first train. I thought there would be more of a queue.' }, spot: () => beside(STATION.x, STATION.z, 4, 16), line: 'Odile came in on the first train.', leaves: 'bags',
+    ask: { id: 'luggage', goal: 'Find Odile’s suitcase', pay: 4,
       say: `Is this Starling? Good. I got on the wrong train and I'm so pleased. My suitcase got off before me, by the harbour somewhere. It's green. It knows where it's going better than I do.`,
-      steps: [{ where: () => { const s = world.SIGHTS?.find(q => q.k === 'anchor') ?? coop; const q = beside(s.x, s.z, 2.5, 12); return q ? { x: q[0], z: q[1] } : { x: s.x, z: s.z }; }, label: 'pick up the green suitcase', prop: 'case' }, back('nell', 'give Nell the suitcase', `There you are. No, it's empty. I like to have the room. You never know what you'll want to bring back.`)] } },
+      steps: [{ where: () => { const s = world.SIGHTS?.find(q => q.k === 'anchor') ?? coop; const q = beside(s.x, s.z, 2.5, 12); return q ? { x: q[0], z: q[1] } : { x: s.x, z: s.z }; }, label: 'pick up the green suitcase', prop: 'case' }, back('odile', 'give Odile the suitcase', `There you are. No, it's empty. I like to have the room. You never know what you'll want to bring back.`)] } },
 ].filter(Boolean);
 
 export const FIRST_DAY = {

@@ -54,8 +54,13 @@ export function missions(s) {
   if (!on(s)) return [];
   return open(s).slice(1).map(o => { const p = partOf(s, o.id); return { id: `work:${o.id}`, group: 'Work orders', title: o.goal(s, p), note: `${o.name} · any order you like`, at: o.where(s, p) }; });
 }
-// The order book, for the shed's wall and the Book tab: [{ n, name, done, on, page }].
-export const orderBook = s => !on(s) ? [] : ORDERS.map((o, i) => ({ n: i + 1, id: o.id, name: o.name, done: s.work.done.includes(o.id), on: o.on, page: o.page }));
+// The order book, for the shed's wall, the Book tab and any other screen: one entry an order. state is 'shut' (waits for the others), 'open'
+// or 'done'; count [done, of] where it comes in parts; at where it is now; opened who it let move: { who, order, came: [x, z, yaw] | null, ask, asked: null | 'on' | 'done' }.
+export const orderBook = s => !on(s) ? [] : ORDERS.map((o, i) => {
+  const done = s.work.done.includes(o.id), p = s.work.part[o.id] ?? {}, m = MOVES.find(q => q.order === o.id);
+  return { n: i + 1, id: o.id, name: o.name, who: o.who ?? CHAPTER.who, done, state: done ? 'done' : isOpen(s, o.id) ? 'open' : 'shut', count: o.count?.(p) ?? null, at: o.where(s, p), on: o.on, page: o.page,
+    opened: m ? { who: folk(m)?.name ?? m.new?.name ?? m.who, order: o.id, came: s.work.came?.[o.id] ?? null, ask: m.ask?.id ?? null, asked: s.side?.done?.includes(m.ask?.id) ? 'done' : s.side?.on?.[m.ask?.id] ? 'on' : null } : null };
+});
 
 function finish(s, o, ev) {
   s.work.done.push(o.id);

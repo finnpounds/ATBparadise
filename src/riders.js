@@ -45,8 +45,8 @@ const CROWD_CHAT = [
 ];
 const LIKES = [{ dirt: 3, rock: 2, gravel: 1, road: 0.5 }, { gravel: 3, road: 2, dirt: 1, rock: 0.3 }, { dirt: 2, gravel: 2, road: 1, rock: 1 }, { road: 2, gravel: 3, dirt: 1, rock: 0.2 }];
 const DOES = [['coffee'], ['disc'], ['golf', 'coffee'], ['range'], ['kendama', 'coffee'], ['disc', 'golf']];
-CROWD.forEach((name, i) => ROSTER.push({
-  id: name.toLowerCase(), name, rig: CROWD_RIGS[i % CROWD_RIGS.length], skill: 0.3 + ((i * 37) % 50) / 100, does: DOES[i % DOES.length],
+CROWD.forEach((name, i) => ROSTER.push({      // Wren is the last Chief's name now (firstday.js); the rider keeps the id, which saves hold
+  id: name.toLowerCase(), name: name === 'Wren' ? 'Wyn' : name, rig: CROWD_RIGS[i % CROWD_RIGS.length], skill: 0.3 + ((i * 37) % 50) / 100, does: DOES[i % DOES.length],
   pace: 4.8 + ((i * 53) % 26) / 10, likes: LIKES[i % LIKES.length], says: CROWD_SAYS[i % 3], chat: CROWD_CHAT[(i + 1) % 3],
   has: [[], ['beer'], ['smoke'], ['beer', 'smoke']][i % 4], crowd: true,
 }));
