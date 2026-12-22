@@ -3,7 +3,7 @@
 // computer or phone. No drawing here; the settings screen has the buttons (Map and save).
 //
 // What is kept, and nothing else: one row per player in AltBike's own Supabase project (altbike, kept apart from the
-// friends relay's; table altbike_saves, tools/cloud_saves.sql), holding what Export save writes to a file. Google checks the
+// friends relay's; table altbike_saves, tools/cloud_saves.sql), holding all three saves as Export save writes them (saves.js exportAll). Google checks the
 // password, so none is kept here or there. Row level security lets a signed-in player read and write only their
 // own row; Delete my account (altbike_delete_me) removes the sign-in and the save with it. Only the real save
 // syncs: a test tab (anything after a ? in the address) never touches the cloud.
@@ -19,15 +19,15 @@
 // The start screen (Finn, 2026-12-21: "one save for everyone just with their Gmail account"): until a browser has signed in
 // or picked Play as guest, the game opens on a card with both (welcome()). Start a new game (settings, and that card's
 // choices) downloads this browser's progress as a file first, then clears it (newGame()).
-import { exportSaves, readSaveFile, importSaves, riderKey, keyFor } from './saves.js';
-import { MAPS, SAVE_TAG } from './maps.js';
+import { exportSaves, exportAll, readAll, importAll, played, clearSave, riderKey } from './saves.js';
+import { SAVE_TAG, TEST, SLOTS, slotTag, mapKey } from './maps.js';
 
 const API = 'https://icmfbewyruajaujpacqy.supabase.co';
 const KEY = 'sb_publishable_G89TWblrVccmwrJebTU0Qg_4DF_I54P';   // public by design: the rules on the table keep each save to its owner
 const STORE = 'altbike.cloud', BACKUP = 'altbike.cloud.backup', VERIFIER = 'altbike.cloud.verifier', GUEST = 'altbike.cloud.guest';
 export const PRIVACY = './privacy.html';
 // Cloud saves only for the real save.
-export const usable = () => SAVE_TAG === '';
+export const usable = () => !TEST;
 
 let session = null;   // { access, refresh, expires (ms), email, synced (the cloud row's updated_at last matched), sent (what was last sent) }
 let last = '';        // the last problem, in words, for the settings screen
@@ -78,9 +78,11 @@ let clash = null, onClash = null;
 // First it asks the account when it was last saved: if that isn't the save this browser last saw, another device has
 // played since, and nothing is sent (overwrite: send all the same, once the player has said so).
 export async function push(force = false, keepalive = false, overwrite = false) {
-  if (!session || !usable()) return false;
+  if (!usable()) return false;
+  read();   // another tab, playing another of the saves, may have saved since
+  if (!session) return false;
   if (clash && !overwrite) return false;
-  const save = exportSaves(localStorage, '');
+  const save = exportAll(localStorage);
   const { exported, ...same } = save;
   const sig = JSON.stringify(same);
   if (!force && sig === session.sent) return false;
@@ -105,27 +107,27 @@ export async function push(force = false, keepalive = false, overwrite = false) 
 // The player's id, from the access token.
 const me = () => JSON.parse(atob(session.access.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub;
 
-// Whether this browser holds progress: a rider with only its settings (left by a new game) is none.
-const hasLocal = (suffix = '') => {
-  let r = null;
-  try { r = JSON.parse(localStorage.getItem(riderKey(suffix)) || 'null'); } catch { /* damaged: count it as progress */ r = { bad: 1 }; }
-  return (!!r && Object.keys(r).some(k => k !== 'settings')) || Object.keys(MAPS).some(id => localStorage.getItem(keyFor(id, suffix)));
-};
+// Whether this browser holds progress, in any of the saves.
+export const hasLocal = () => SLOTS.some(n => played(localStorage, slotTag(n)));
 
-// Puts the cloud's save in this browser, keeping what was here as a backup, and this browser's own settings
+// Puts the account's saves in this browser, keeping what was here as a backup, and this browser's own settings
 // (view distance, sharpness and the rest suit a device, not a player).
 function land(row) {
-  const got = readSaveFile(JSON.stringify(row.save));
-  try { if (hasLocal()) localStorage.setItem(BACKUP, JSON.stringify(exportSaves(localStorage, ''))); } catch { /* too big to keep twice: the cloud copy wins all the same */ }
-  const mine = JSON.parse(localStorage.getItem(riderKey('')) || 'null');
-  if (got.rider && mine?.settings) got.rider = { ...got.rider, settings: mine.settings };
-  importSaves(localStorage, got, '');
-  const { exported, ...same } = exportSaves(localStorage, '');
+  const got = readAll(row.save);
+  localStorage.removeItem(BACKUP);
+  try {
+    // A backup too big to leave the game room to save in (a browser gives a page about 5 MB) is not kept.
+    const here = hasLocal() ? JSON.stringify(exportAll(localStorage)) : '';
+    if (here && here.length + JSON.stringify(row.save).length < 3.5e6) localStorage.setItem(BACKUP, here);
+  } catch { /* no room to keep it twice: the cloud copy wins all the same */ }
+  importAll(localStorage, got);
+  const { exported, ...same } = exportAll(localStorage);
   session.synced = row.updated_at;
   session.sent = JSON.stringify(same);
   session.at = Date.now();
   keep();
 }
+const wordsOf = save => { try { return readAll(save).summary.join('\n') || 'a new game'; } catch { return 'a save'; } };
 
 // Called by cloudboot.js before the game loads: finishes a sign-in, then brings down a newer save.
 export async function boot() {
@@ -159,15 +161,14 @@ export async function boot() {
   }
   if (first) {
     if (!hasLocal()) return land(row);
-    let words;
-    try { words = readSaveFile(JSON.stringify(row.save)).summary.join('\n'); } catch { words = 'a save'; }
+    const words = wordsOf(row.save);
     const pick = await choose('Your Google account already has a save', words, [
       ['Play my account\'s save', 'This browser\'s progress is kept here as a backup.'],
       ['Keep this browser\'s progress', 'It replaces the save on your account.'],
       ['Start a new game', 'Both saves are downloaded to you as files first; the new game replaces the one on your account.']]);
     if (pick === 0) land(row);
     else if (pick === 1) await up();
-    else { downloadRow(row); newGame(); }
+    else { downloadRow(row); newGame(); session.synced = row.updated_at; keep(); }   // seen, and to be replaced: not another device's
     return;
   }
   if (row.updated_at !== session.synced) land(row);   // another device saved since this one last did: newest wins
@@ -184,8 +185,7 @@ export function start(save, freeze) {
     try {
       const row = await pull();
       if (!row) { clash = null; return; }
-      let words;
-      try { words = readSaveFile(JSON.stringify(row.save)).summary.join('\n'); } catch { words = 'a save'; }
+      const words = wordsOf(row.save);
       const pick = await choose('You\'ve played on another device since', `Your account now has:\n${words}\n\nThis browser has:\n${summaryHere()}`, [
         ['Load that save', 'Picks up where the other device left off. This browser\'s progress is kept here as a backup.'],
         ['Keep playing this one', 'This browser\'s progress replaces the save on your account.']]);
@@ -225,9 +225,7 @@ export async function deleteAccount() {
 }
 
 // What this browser holds, in words.
-function summaryHere() {
-  try { return readSaveFile(JSON.stringify(exportSaves(localStorage, SAVE_TAG))).summary.join('\n'); } catch { return 'a save'; }
-}
+const summaryHere = () => wordsOf(exportAll(localStorage));
 
 // Downloads this browser's progress as a save file (the same file Export save writes).
 export function download(suffix = SAVE_TAG) {
@@ -251,24 +249,26 @@ function downloadRow(row) {
 // account a few seconds after it starts, replacing the save there. The caller reloads the page (or, at boot, the game
 // simply reads the cleared save).
 export function newGame(suffix = SAVE_TAG) {
-  if (hasLocal(suffix)) download(suffix);
-  const mine = JSON.parse(localStorage.getItem(riderKey(suffix)) || 'null');
-  for (const id in MAPS) localStorage.removeItem(keyFor(id, suffix));
-  localStorage.removeItem(riderKey(suffix));
-  if (mine?.settings) localStorage.setItem(riderKey(suffix), JSON.stringify({ settings: mine.settings }));
-  if (!suffix) { localStorage.setItem('altbike.map', 'tutorial'); sessionStorage.removeItem('altbike.back'); sessionStorage.removeItem('altbike.train'); }
-  if (session && !suffix) { session.fresh = true; keep(); }
+  if (played(localStorage, suffix)) download(suffix);
+  const mine = JSON.parse(localStorage.getItem(riderKey(suffix)) || localStorage.getItem(riderKey(SAVE_TAG)) || 'null');
+  clearSave(localStorage, suffix);
+  if (mine?.settings) localStorage.setItem(riderKey(suffix), JSON.stringify({ settings: mine.settings, ...(mine.saveName && suffix === SAVE_TAG ? { saveName: mine.saveName } : {}) }));
+  if (TEST) return;
+  localStorage.setItem(mapKey(suffix), 'tutorial'); sessionStorage.removeItem('altbike.back'); sessionStorage.removeItem('altbike.train');
+  if (session) { session.fresh = true; keep(); }
 }
 
-// A card over the loading screen with a few choices ([label, note]); resolves to the one picked. Mouse, touch, keys
-// (arrows, Enter) or a controller (d-pad, Cross).
-export function choose(title, text, options, foot = '') {
+// A card over the loading screen with a few choices ([label, note, off]: off is shown but can't be picked); resolves to the one
+// picked. Mouse, touch, keys (arrows, Enter) or a controller (d-pad, Cross). start: the one lit first; back: the one Esc or
+// Circle picks; head: a picture over the title, on a plain ground.
+export function choose(title, text, options, foot = '', { start = 0, back = -1, head = '' } = {}) {
   return new Promise(done => {
     const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
     const card = document.createElement('div');
     card.id = 'choose';
+    if (head) card.className = 'main';
     card.innerHTML = `<style>
-      #choose { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(40, 26, 14, .35); font-family: inherit; }
+      #choose { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(40, 26, 14, .35); font-family: 'Avenir Next', 'Helvetica Neue', Arial, sans-serif; }
       #choose .card { width: min(440px, 90vw); max-height: 90vh; overflow: auto; background: #f6ead2; color: #3a2a1c; border-radius: 16px; padding: 22px 22px 16px;
         box-shadow: 0 12px 30px rgba(60, 35, 15, .35); }
       #choose h2 { margin: 0 0 8px; font-size: 19px; }
@@ -279,31 +279,37 @@ export function choose(title, text, options, foot = '') {
       #choose button:focus, #choose button:hover { outline: none; border-color: #b5541c; background: #fff1dc; }
       #choose .foot { font-size: 12px; color: #7a5a3a; margin: 4px 0 0; }
       #choose .foot a { color: #9a4a1a; }
-    </style><div class="card"><h2>${esc(title)}</h2>${text ? `<p>${esc(text)}</p>` : ''}${options.map(([l, n], i) =>
-      `<button data-i="${i}">${esc(l)}${n ? `<small>${esc(n)}</small>` : ''}</button>`).join('')}${foot ? `<p class="foot">${foot}</p>` : ''}</div>`;
+      #choose button:disabled { opacity: .55; cursor: default; background: none; border-style: dashed; border-color: #c9a46a; }
+      #choose.main { background: #f3dfb8; }
+      #choose.main svg { display: block; width: min(230px, 40vh); height: auto; margin: 0 auto 10px; }
+      @media (max-height: 480px) { #choose.main .card { display: grid; grid-template-columns: auto 1fr; column-gap: 20px; align-items: center; width: min(720px, 94vw); padding: 14px 18px; } #choose.main svg { margin: 0; } #choose button { padding: 8px 12px; margin-bottom: 8px; } }
+    </style><div class="card">${head}<div>${title ? `<h2>${esc(title)}</h2>` : ''}${text ? `<p>${esc(text)}</p>` : ''}${options.map(([l, n, off], i) =>
+      `<button data-i="${i}"${off ? ' disabled' : ''}>${esc(l)}${n ? `<small>${esc(n)}</small>` : ''}</button>`).join('')}${foot ? `<p class="foot">${foot}</p>` : ''}</div></div>`;
     document.body.append(card);
     const buttons = [...card.querySelectorAll('button')];
     let at = 0, held = {}, live = true;
-    const focus = i => { at = (i + buttons.length) % buttons.length; buttons[at].focus(); };
+    const focus = (i, step = 1) => { at = (i + buttons.length) % buttons.length; if (buttons[at].disabled) focus(at + step, step); else buttons[at].focus(); };
     const pick = i => { if (!live) return; live = false; card.remove(); removeEventListener('keydown', key, true); done(i); };
     buttons.forEach((b, i) => b.addEventListener('click', () => pick(i)));
     const key = e => {
       if (e.key === 'ArrowDown' || e.key === 's') { focus(at + 1); e.preventDefault(); }
-      else if (e.key === 'ArrowUp' || e.key === 'w') { focus(at - 1); e.preventDefault(); }
+      else if (e.key === 'ArrowUp' || e.key === 'w') { focus(at - 1, -1); e.preventDefault(); }
       else if (e.key === 'Enter' || e.key === ' ') { pick(at); e.preventDefault(); }
+      else if (e.key === 'Escape' && back >= 0) { pick(back); e.preventDefault(); }
       e.stopPropagation();
     };
     addEventListener('keydown', key, true);
-    focus(0);
+    focus(start);
     // A controller: d-pad or stick up and down, Cross picks.
     const poll = () => {
       if (!live) return;
       for (const p of navigator.getGamepads?.() ?? []) {
         if (!p) continue;
-        const now = { down: p.buttons[13]?.pressed || p.axes[1] > 0.6, up: p.buttons[12]?.pressed || p.axes[1] < -0.6, go: p.buttons[0]?.pressed };
+        const now = { down: p.buttons[13]?.pressed || p.axes[1] > 0.6, up: p.buttons[12]?.pressed || p.axes[1] < -0.6, go: p.buttons[0]?.pressed, back: p.buttons[1]?.pressed };
         if (now.down && !held.down) focus(at + 1);
-        if (now.up && !held.up) focus(at - 1);
+        if (now.up && !held.up) focus(at - 1, -1);
         if (now.go && !held.go && held.seen) { pick(at); return; }
+        if (now.back && !held.back && held.seen && back >= 0) { pick(back); return; }
         held = { ...now, seen: true };
         break;
       }
