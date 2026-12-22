@@ -125,6 +125,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/locals.js` | Locals and the passport, no rendering: where each local, board and hidden thing goes (worked out on first asking, on the finished ground, no dice), what a lead's `at` names (`place`), talking, leads done (`tick`), the stamps (`state.passport`). |
 | `src/localMesh.js` | How the locals' things look: twelve hidden curios and the board a collection hangs on, with the real parts. |
 | `src/footwork.js` | Moving on foot: the walk, jog, run and jump (`stepWalker`, on `world.standOn` and `world.walkBlocked`), how legs and arms go at each speed (`gait`), where the camera behind you fits (`behind`). No rendering; activities.js draws it, check.mjs walks it on every map. |
+| `src/teleport.js` | The teleport disc with no drawing: whether you have it (`hasTeleport`, always for now), where there is room to stand by where a disc stopped (`landAt`), whether you are still on the scout's line (`onLine`). activities.js runs it. |
 | `src/views.js` | Which view you see from, on the bike (`rideFirst`) and off it (`footFirst`): two settings. |
 | `src/people.js` | People by the trails, placed beside sprint gates: buyers who want a kind of bike from the build book, Mo the racer, Pete and his lost saddlebag. No rendering. |
 | `src/garage.js` | Your garage: whole bikes kept with their parts, swapped out, sold to the people who want them, and the photo wall. No rendering. |
@@ -902,6 +903,14 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   SPDs ... SPD, like shoes and stuff"): 14 pedals, all `late` (three bear traps, five platforms, six to clip into) and six pairs of clipless shoes. Bear traps are rows in `TRAP`, platforms you can see
   through rows in `THIN` (partMesh.js). A clip pedal has `clip: true`, which `clipless()` reads; new clothes are `late` too, so neither the woods nor the other riders' outfits pick them. All SPD
   bindings and all clipless shoes were redrawn (`cycling` in riderMesh.js; `close`, `lace` and `sole` on a shoe). Which sizes and years are guesses: the PEDALS note in catalogue.js's header.
+- Cargo bikes and mini velos (Finn, 2026-12-22: "add mini velos and cargo bikes. I'd like some omniums, some playable omniums in the game"): four frames, all `late`:
+  Omnium Cargo V3 and Mini-Max V3, Stridsland Boom Boat, Velo Orange Neutrino; geometry and wheelbases from the makers. Two things are new to a frame. `wheel: '20'` (ISO 406; tyres and rims with a
+  `'20'` fit), and `bed` with `wheelF: '20'`: a load bed ahead of the bars over a little front wheel. `layout()` then gives `Rf`, `rimF` and `cargo` (the front head tube and the bed); on any other bike `Rf`
+  is `R` and `cargo` null, so code about the front wheel must use `Rf`. Rims and tyres on an Omnium must come in both sizes. In bikeMesh.js the fork is a group of its own (`steerF`), turned with the bars
+  by `turnBars` and joined by a rod; anything on the fork goes in `fg` with `relF`. The bed takes the front rack's place (`cargo`): room 10 and 7 (a basket is 3 or 4), what is
+  carried is strapped on it, weight there slows the steering four tenths as much as on the bars, and a cat rides on it. The bikes weigh their real 9 to 10 kg of frame, the front is hard to lift
+  (`lift` 0.6), and 20" wheels meet a rock steeper and turn quicker; gears are worked out for the wheel (`T.radius`). In completes.js; the bike shop always has the Omnium Cargo until you own one (`always`).
+  Two rigs, and a few of the crowd ride them. Guesses: tyre widths on 20" rims, trail's floor of 60 mm on the Omniums, loads. Not felt by Finn.
 - Tyre clearance (Finn, 2026-12-20: a fat tyre drawn through an Appaloosa's fork crown and down tube, "make some rules that make it
   so that this will always work on all bikes"): the fork is as long as the frame's numbers make it, so `room(frame, wheel)` in geometry.js
   is the widest tyre a frame takes: 6 mm under the crown's underside (`CROWN`, 37 mm down the steering axis from the head tube, which
@@ -1193,6 +1202,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - The story islands filled (Finn, 2026-12-21, on the map check: "go ahead with all of it"), one at a time, as Four Winds was: `ISLAND_FILLS`, laid last with no dice, nothing placed moved.
   Share of named trail in empty stretches of 200 m or more, before and after: Redwood Coast 32% to 7% (Bluff Road's longest was 1960 m; 355 m is now the longest anywhere): 28 sights, 9 runs of
   rollers and a table, a skinny, a sprint (Bluff Road, 330 m), five stops (huckleberry pie, smoked salmon, a popsicle, two repair stands). Quiet on purpose there: the top of Lookout Fire Road, Sea Lion Rocks.
+  Covered Bridge Country, which had no landmarks at all, 19% to 2% (longest 935 m to 265 m): 32 sights (the village green's soldier, bandstand and cannon, the Moonlight Drive-In, Harold the Moose...), five runs of
+  rollers, a sprint (South Road, 300 m), four stops (cider doughnuts, maple candy, two repair stands). Quiet on purpose: the Corners Loop, the Bald Hill Descent.
+  Strade Bianche 26% to 6% (640 m to 325 m): 31 sights (sector stones, the Three Escapees, two giant fiaschi...), no humps (they are white roads), a sprint (La Piana, 320 m), four stops (schiacciata, espresso, two
+  repair stands). Quiet: the end of Pieve a Salti, the middle of Lucignano d'Asso. Highland Isle 14% to 4% (700 m to 275 m): 18 sights (passing places, a nessie, whisky casks, a caber...), one run of rollers, a sprint
+  (Coast Road, 300 m), three stops (shortbread, two repair stands). Quiet: Tarsuinn Shore, the Heather Loop.
   To do another: wishes, `fillspots.mjs`, its lists into islandfills.js, then fillmoved.mjs and quiet.mjs. Seen headless; not felt by Finn.
 - View distance (Finn, 2026-12-17): Near / Normal / Far on the settings screen (`VIEWS` in main.js: 0.75, 1.4, 2 times the
   first view of fog 90-280 m, camera 320 m). Ground tiles within 200 m of the bike have 1 m cells, farther ones 4 m cells with a
@@ -2010,7 +2024,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   their `shy` distance (closer on foot, a whirr of wings, `sound.flush`) in bounding arcs; gulls and ravens wheel overhead (three at most).
   Each kind sings its own song from oscillators in sound.js (`SONGS`: fee-bee, peter-peter, the robin's carol, cheer cheer, jay!, po-ta-to-chip,
   the song sparrow's notes and trill, conk-la-ree, the wood thrush's flute with its second voice, drumming, the junco's trill, the dove's coo,
-  who-cooks-for-you), panned and dulled with distance; out of sight the woods' far songs are the kinds about here (`env.birds`). Birding:
+  who-cooks-for-you; the owls take turns, one hoot every 40 to 90 s however many are about, `HOOTS`: Finn, 2026-12-22, "a little too frequent"), panned and dulled with distance; out of sight the woods' far songs are the kinds about here (`env.birds`). Birding:
   binoculars (`BINOCULARS` in gear.js; everyone has the Tasco 7x35, three better pairs sold where cameras are) from the bag on foot, a camera
   mode with two round fields (`glassFrame` in photo.js): hold a bird in the middle (`hold` seconds) and it is named with its field marks; a bird
   in a camera photo counts too; heard within 30 m while stopped or on foot counts by ear (1 cap); seen pays 2-4 caps; the whole list 15. Book
@@ -2386,6 +2400,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   fingers (`using`), and its entries can be clicked or tapped. Write its buttons with PlayStation names. Keys work the whole screen (`key` in workshop.js, sent from main.js):
   arrows or W A S D, Enter, Q E tabs, Z C headings, T, L, P, O, U, Esc. Resting on a part shows what it would do to the numbers, in green and red (`preview`). Cross
   tries a complete bike on before it can buy one. Tiles, headings and rows keep their old class names (`li.tile`, `li.head`, `item()`). Seen headless with a fake pad, keys, mouse and touch; not felt by Finn.
+- Teleport disc (Finn, 2026-12-22: "works like the ender pearl ... in explore mode you should just always have one in your bag"; "throw a normal disk first ... and then commit to the same line
+  with the teleport disk"; "have a button to switch on teleport mode for disks for traversal"; `src/teleport.js`). It is a mode of the discs you have, not another disc: on foot with one in hand, R1, X or
+  Can switches it (`gear.warp`; a can is put down with anything else in hand), and the bag has a tile. Off, a throw is the scout and its line is kept (`scout` in activities.js, scatter and wind too). On, thrown from within 2.5 m
+  of there and looking the same way, one press sends it down that very line; from anywhere else you aim and draw as usual. The camera goes along behind the disc and you are walking where it stops, or the nearest clear
+  spot (`landAt`); in deep water you swim, and may throw again from there. Off the map, or past the leash of "Walk back to it", the disc comes back and you stay. The bike is called as ever (◯, B). A disc thrown on foot flies up to
+  40 s (`FLIES`), so one off a summit gets down. No caps, and no longest-throw record. In story mode it is to be found or bought: `hasTeleport` is the place for that. check.mjs throws it on every map. Seen headless with keys and a fake pad; not felt by Finn.
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
   report numbers, and say what you could not feel or hear.
 

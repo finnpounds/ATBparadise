@@ -260,7 +260,8 @@ export function stepBike(b, input, dt, world) {
   // Gears. A change takes shiftTime, during which the legs soft-pedal. Shifting by hand turns the
   // automatic off; the automatic works the back first and only reaches for the front derailleur at
   // either end of the cogs, the way a rider does.
-  const R = T.rings, C = T.cogs, change = (front, by) => {
+  // On a small back wheel (T.radius) every gear is that much easier: its rings count for less.
+  const R = T.radius ? T.rings.map(r => r * T.radius / WHEEL) : T.rings, C = T.cogs, change = (front, by) => {
     const was = front ? b.ring : b.cog, now = Math.max(0, Math.min((front ? R : C).length - 1, was + by));
     if (now === was) return;
     if (front) b.ring = now; else b.cog = now;
@@ -765,14 +766,14 @@ export function stepBike(b, input, dt, world) {
   // up on the edge, and the pedals grind it over at a walk.
   // A tyre that gives (T.give: wide and soft) wraps over the edge of a rock instead of being stopped by it: it keeps more of the speed,
   // rolls up taller ones at a walk, and bounces up a taller face.
-  const ROLL_MAX = world.ROLLABLE ?? 0.28, give = T.give ?? 0, knock = 0.6 * (1 - 0.65 * give);
+  const ROLL_MAX = world.ROLLABLE ?? 0.28, give = T.give ?? 0, knock = 0.6 * (1 - 0.65 * give), wheel = T.radius ?? WHEEL, wheelF = T.radiusF ?? WHEEL;
   if (world.rockUnder && !walking) {
     const [faceH, faceLift] = world.rockUnder(b.x, b.z), v0 = Math.hypot(b.vx, b.vz);
     const clear = b.y - world.height(b.x, b.z);       // a hop coming down onto it: the wheels meet its top and roll on over, not a dead stop in the air
     if (faceLift > 0 && faceH > ROLL_MAX && !b.climb && (b.grounded || clear > 0.08)) {
       const up = b.wheelie > 0.12 || b.hopping || !b.grounded || clear > faceH * 0.6, bounce = faceH <= 0.36 + 0.06 * give && v0 > 3 - give;
       if (up || bounce) {
-        const k = 1 - Math.min(0.5, knock * (faceH / WHEEL) ** 2 * (up ? 0.3 : 0.85));
+        const k = 1 - Math.min(0.5, knock * (faceH / wheelF) ** 2 * (up ? 0.3 : 0.85));
         b.vx *= k; b.vz *= k;
         b.climb = faceH; b.rearDue = T.wheelbase / Math.max(v0 * k, 0.6);
         b.rockHit = faceH * (up ? 0.4 : 1); b.pitch += faceH * (up ? 0.5 : 1.5);
@@ -781,7 +782,7 @@ export function stepBike(b, input, dt, world) {
     if (b.rearDue > 0 && (b.rearDue -= dt) <= 0) {
       const light = b.pump > 0 || b.hopping || !b.grounded, v1 = Math.hypot(b.vx, b.vz);
       if (!light && b.climb > 0.35 && v1 < 2.5) { b.vx *= 0.15; b.vz *= 0.15; b.stuffed = 0.6; }
-      else { const k = 1 - Math.min(0.5, knock * (b.climb / WHEEL) ** 2 * (light ? 0.3 : 0.85)); b.vx *= k; b.vz *= k; }
+      else { const k = 1 - Math.min(0.5, knock * (b.climb / wheel) ** 2 * (light ? 0.3 : 0.85)); b.vx *= k; b.vz *= k; }
       b.rockHit = b.climb * (light ? 0.4 : 1);
       b.pitch -= b.climb * 0.8;                        // the back kicks up in its turn
     }
@@ -811,7 +812,7 @@ export function stepBike(b, input, dt, world) {
   if ((lift > 0 || passed) && !b.onRock && b.grounded && !walking && rockH <= ROLL_MAX) {
     const v0 = Math.hypot(b.vx, b.vz), light = b.pump > 0 || b.wheelie > 0.05 || b.hopping;
     if (rockH > 0.17 + 0.08 * give && !light && v0 < 2.5 - give) { b.vx *= 0.1; b.vz *= 0.1; b.stuffed = 0.6; }
-    else { const k = 1 - Math.min(0.5, knock * (rockH / WHEEL) ** 2 * (light ? 0.3 : b.stand ? 0.6 : 0.85)); b.vx *= k; b.vz *= k; }   // a root costs little, a rock half a wheel high a lot
+    else { const k = 1 - Math.min(0.5, knock * (rockH / wheelF) ** 2 * (light ? 0.3 : b.stand ? 0.6 : 0.85)); b.vx *= k; b.vz *= k; }   // a root costs little, a rock half a wheel high a lot
     b.rockHit = rockH * (light ? 0.4 : 1);              // for the camera and rumble
     b.stored = Math.max(b.stored, Math.min(1, rockH / 0.2));
     b.pitch += rockH * 1.5;                            // the front kicks up as it meets it
