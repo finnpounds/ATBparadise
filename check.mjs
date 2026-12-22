@@ -14,6 +14,7 @@ const DT = 1 / 60;
 // Benched trails (Finn, 2026-12-20: "if a trail (like a fire road) is along a semi steep hill, level it somewhat so it's not at a
 // crazy slant"): how far the tread tips across, on the land as it was and once world.benchTrails() has cut every trail into its
 // hillside. Everything below is checked on the benched land, as the game is played.
+const OLD = [];                                          // each path as its map drew it: { pts, half }
 const benching = (() => {
   const slant = () => {
     const by = {};
@@ -25,13 +26,13 @@ const benching = (() => {
     }
     return by;
   };
-  const line = () => {                                   // the ground every 2 m or so along every trail's own line
+  const line = () => {                                   // the ground every 2 m or so along every trail's own line, but in the bends opened out, which are cut and filled to an even climb
     const hs = [];
-    for (const p of PATHS) for (let i = 0; i < p.pts.length - 2; i += 2) for (let k = 0, m = Math.ceil(Math.hypot(p.pts[i + 2] - p.pts[i], p.pts[i + 3] - p.pts[i + 1]) / 2); k < m; k++) hs.push(height(p.pts[i] + (p.pts[i + 2] - p.pts[i]) * k / m, p.pts[i + 1] + (p.pts[i + 3] - p.pts[i + 1]) * k / m));
+    for (const p of PATHS) for (let i = 0; i < p.pts.length - 2; i += 2) for (let k = 0, m = Math.ceil(Math.hypot(p.pts[i + 2] - p.pts[i], p.pts[i + 3] - p.pts[i + 1]) / 2); k < m && !p.eased?.[i / 2] && !p.eased?.[i / 2 + 1]; k++) hs.push(height(p.pts[i] + (p.pts[i + 2] - p.pts[i]) * k / m, p.pts[i + 1] + (p.pts[i + 3] - p.pts[i + 1]) * k / m));
     return hs;
   };
   world.layLateTrails();    // trails routed after the map was made (the way down from the Kasumi Chair), before the benching so they get it too
-  const OLD = PATHS.map(p => ({ pts: p.pts, half: p.half }));
+  for (const p of PATHS) OLD.push({ pts: p.pts, half: p.half });
   world.openTrails(trailKeep(), trailStill());   // every tread wider, the sharp corners opened out
   const before = slant(), was = line();
   world.benchTrails(rangeGround());   // as main.js: the ranges' lines of fire keep their ground
@@ -56,6 +57,36 @@ for (const [h, v] of [[0.05, 30], [0.13, 30], [0.13, 45], [0.22, 45]]) {
   let up = 0;
   run(b, { pedal: 0, brake: 0, steer: 0 }, 2, w, () => { up = Math.max(up, b.y - w.height(b.x, b.z)); });
   expect(up < 0.3, `a ${h * 100} cm edge at ${v} km/h throws the bike ${up.toFixed(2)} m up`);
+}
+
+// Opened trails (Finn, 2026-12-22: "all sort of narrow and the corners are like a little too sharp ... kind of like lumpy"): every dirt and
+// gravel tread is wider than its map drew it, no path has more points or fewer, no point went farther than 8 m, no bend got tighter,
+// and the ground runs smooth through the bends.
+{
+  const { radii } = await import('./src/trailshape.js'), sharp = { was: 0, now: 0 };
+  let wider = 0, narrow = 0, far = 0, tighter = 0, lump = [], n = 0;
+  OLD.forEach((o, k) => {
+    const p = PATHS[k], a = radii(o.pts), b = radii(p.pts);
+    expect(p.pts.length === o.pts.length, `${p.name || 'a path'} has lost or gained points where it was opened`);
+    if (p.wide) for (const w of p.wide) w < o.half - 0.01 ? narrow++ : w > o.half + 0.2 ? wider++ : 0;
+    for (let i = 1; i < b.length - 1; i++) {
+      far = Math.max(far, Math.hypot(p.pts[2 * i] - o.pts[2 * i], p.pts[2 * i + 1] - o.pts[2 * i + 1]));
+      if (p.surface === 'rock' || p.grade) continue;
+      if (a[i] < 4) sharp.was++;
+      if (b[i] < 4) sharp.now++;
+      if (b[i] < 2 && b[i] < a[i] * 0.7) tighter++;
+      if (b[i] > 14 || i < 2 || i > b.length - 3) continue;            // a lump: how far the ground stands off the line between the points before and after (a berm's own bank left out: the bike park check looks at those)
+      const [y0, y, y1] = [-1, 0, 1].map(d => height(p.pts[2 * i + 2 * d], p.pts[2 * i + 1 + 2 * d]) - world.bermLift(p.pts[2 * i + 2 * d], p.pts[2 * i + 1 + 2 * d]));
+      if (surfaceAt(p.pts[2 * i], p.pts[2 * i + 1]) !== 'water' && !world.JUMPS.some(j => Math.hypot(j[0] - p.pts[2 * i], j[1] - p.pts[2 * i + 1]) < 12)) { lump.push(Math.abs(y - (y0 + y1) / 2)); n++; }
+    }
+  });
+  lump.sort((a, b) => a - b);
+  console.log(`Opened trails: points turning tighter than 4 m ${sharp.was} before, ${sharp.now} now; moved ${far.toFixed(1)} m at most; lumps through bends ${(lump[n >> 1] * 100 || 0).toFixed(1)} cm typical, ${(lump[Math.floor(n * 0.95)] * 100 || 0).toFixed(0)} cm at worst of 95%`);
+  expect(wider > 0 && !narrow, `${narrow} points of trail are narrower than the map drew them, ${wider} wider`);
+  expect(far <= 8.01, `a trail moved ${far.toFixed(1)} m where its corner was opened`);
+  expect(sharp.now <= sharp.was * 0.75 || sharp.was < 20, `${sharp.now} points still turn tighter than 4 m, of ${sharp.was}`);
+  expect(tighter <= 2, `${tighter} points turn tighter than they did`);
+  expect(!n || lump[Math.floor(n * 0.95)] < 0.25, 'the ground is lumpy through the bends');
 }
 
 console.log('Flat ground, one surface at a time:');

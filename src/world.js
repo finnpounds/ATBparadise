@@ -625,7 +625,7 @@ export function benchTrails(keep = []) {
     // ones"): its lumps are planed off, and where it was opened out (openTrails) the turn is cut and filled to an even climb, as a switchback's platform is.
     if (p.surface !== 'rock') {
       const R = radii(pts), bend = Uint8Array.from(R, (_, i) => { for (let k = Math.max(0, i - 2); k <= Math.min(n - 1, i + 2); k++) if (R[k] < BEND) return 1; return 0; });
-      let flat = graded(y, gaps, i => on[i] >= 1 && bend[i], 0.5, 12);
+      let flat = graded(y, gaps, i => on[i] >= 1 && bend[i], 0.35, 12);
       if (p.eased) flat = graded(flat, gaps, i => on[i] >= 1 && p.eased[Math.round(from[i])], EVEN, 40);
       for (let i = 0; i < n; i++) { bank[i] = Math.min(7, bank[i] + 1.5 * Math.abs(flat[i] - y[i])); y[i] = flat[i]; }
     }
@@ -3302,7 +3302,7 @@ export function openTrails(keep = [], still = []) {
   // What holds the line, [x, z, metres].
   const at = (list, r) => list.map(o => [o.x ?? o[0], o.z ?? o[1], typeof r === 'function' ? r(o) : r]);
   const calm = [...still, ...(FLOW_SPOTS[MAP_ID] ?? []).map(f => [f[0], f[1], 62])];
-  const holds = [...keep, ...calm, ...at(CAPS, 1), ...at(STASHES, 3), ...at(PLATES, 3), ...at(LITTER, 1), ...at(DROP_SPOTS, 2), ...at(WEEDS, 3), ...at(MAILBOXES, 4), ...at(SIGHTS, 5), ...at(SUMMITS, 5),
+  const holds = [...keep, ...calm, ...at(CAPS, 1), ...at(STASHES, 4), ...at(PLATES, 3), ...at(LITTER, 1), ...at(DROP_SPOTS, 4), ...at(WEEDS, 3), ...at(MAILBOXES, 4), ...at(SIGHTS, 5), ...at(SUMMITS, 5),
     ...at(LOOP, 12), ...at(GLIDERS, 12), ...at([HELIPAD, RULER, STORE, POST, BAR].filter(Boolean), 14), ...at(WORKSHOPS, 10), ...at(BUILDINGS, b => Math.hypot(b.w, b.d) / 2 + 3), ...at(CANOES, 6),
     ...at(DEADFALL, 9), ...at(MUD_HOLES, m => m.r + 1.5), ...at(DIGS, 17), ...at([...BERM_SPOTS, ...ROLL_SPOTS], 17), ...at(JUMPS, j => j[3] / 2 + 4), ...at(ROLLERS, 5),
     ...SKINNIES.flatMap(s => [[...s.a, 6], [(s.a[0] + s.b[0]) / 2, (s.a[1] + s.b[1]) / 2, 6], [...s.b, 6]]), ...LIFTS.flatMap(l => [l.from, l.to, l.mid].filter(Boolean).map(q => [...q, 24])),
@@ -3320,6 +3320,13 @@ export function openTrails(keep = [], still = []) {
       best = Math.min(best, Math.hypot(q.pts[2 * j] - x, q.pts[2 * j + 1] - z) - full(q) - full(p));
     }
     return best;
+  };
+  // How far (hx, hz) is from the line either side of point i, not only from the point: corners can be far apart.
+  const offLine = (P, i, hx, hz) => {
+    const x = P[2 * i], z = P[2 * i + 1];
+    let d = Math.hypot(hx - x, hz - z);
+    for (const j of [i - 1, i + 1]) if (j >= 0 && 2 * j < P.length) { const dx = P[2 * j] - x, dz = P[2 * j + 1] - z, t = Math.max(0, Math.min(1, ((hx - x) * dx + (hz - z) * dz) / (dx * dx + dz * dz || 1))); d = Math.min(d, Math.hypot(x + dx * t - hx, z + dz * t - hz)); }
+    return d;
   };
   index();
   const moved = new Map(), was = new Map(), land = (x, z) => ground(x, z) + lumps(x, z), limits = new Map();
@@ -3340,7 +3347,7 @@ export function openTrails(keep = [], still = []) {
     const x = p.pts[2 * i], z = p.pts[2 * i + 1];
     if (i === 0 || i === p.pts.length / 2 - 1 || !inside(x, z)) return 0;
     let room = other(p, i, 8) < 0.4 ? 0 : Math.min(SHIFT, runs.get(p)[i] / 2, (runs.get(p).at(-1) - runs.get(p)[i]) / 2);   // where treads meet they stay met
-    for (const [hx, hz, r] of held.get(sq(x, z)) || NONE) room = Math.min(room, Math.hypot(hx - x, hz - z) - r);
+    for (const [hx, hz, r] of held.get(sq(x, z)) || NONE) room = Math.min(room, offLine(p.pts, i, hx, hz) - r);
     return Math.max(0, room);
   }));
   for (const [p, room] of limits) {
@@ -3379,15 +3386,16 @@ export function openTrails(keep = [], still = []) {
     }
     p.pts = pts;
   }
+  const finds = [...STASHES, ...DROP_SPOTS];
   for (const p of pads) {
-    const pts = p.pts.slice();
-    for (let i = 0; i < pts.length; i += 2) { const by = shiftAt(pts[i], pts[i + 1]); if (by) { pts[i] = Math.round((pts[i] + by[0]) * 100) / 100; pts[i + 1] = Math.round((pts[i + 1] + by[1]) * 100) / 100; } }
+    const pts = p.pts.slice(), on = (x, z) => finds.some(o => Math.hypot(o.x - x, o.z - z) < full(p) + 1);
+    for (let i = 0; i < pts.length; i += 2) { const by = shiftAt(pts[i], pts[i + 1]); if (by && !on(pts[i] + by[0], pts[i + 1] + by[1])) { pts[i] = Math.round((pts[i] + by[0]) * 100) / 100; pts[i + 1] = Math.round((pts[i + 1] + by[1]) * 100) / 100; } }
     if (pts.some((v, i) => v !== p.pts[i])) { padWas.set(p, p.pts); p.pts = pts; }
   }
   for (const [p, old] of padWas) was.set(p, old);
-  // The widths: more round a bend, eased in along the trail, never into the next tread, a race plate's tree or round the end of a fallen trunk.
+  // The widths: more round a bend, eased in along the trail, never into the next tread, a stash or drop, a race plate's tree or round the end of a fallen trunk.
   index();
-  const tight = [...at(PLATES, 0.8), ...at(DEADFALL, 9), ...calm], thin = new Map();
+  const tight = [...at([...PLATES, ...STASHES, ...DROP_SPOTS], 0.8), ...at(DEADFALL, 9), ...calm], thin = new Map();
   for (const h of tight) put(thin, h[0], h[1], h[2] + 5, h);
   for (const p of PATHS) {
     const k = kind(p), n = p.pts.length / 2, half = p.half;
@@ -3399,7 +3407,10 @@ export function openTrails(keep = [], still = []) {
       let w = half + WIDER[k] + more[i];
       const x = p.pts[2 * i], z = p.pts[2 * i + 1], gap = other(p, i, 12) + 2 * full(p);
       if (gap < 2 * w) w = Math.min(w, Math.max(full(p), gap / 2));
-      for (const [hx, hz, r] of thin.get(sq(x, z)) || NONE) { const d = Math.hypot(hx - x, hz - z); w = r > 5 ? (d < r ? half : w) : Math.min(w, d - r); }
+      for (const [hx, hz, r] of thin.get(sq(x, z)) || NONE) {
+        const d = offLine(p.pts, i, hx, hz);
+        w = r > 5 ? (d < r ? half : w) : Math.min(w, d - r);
+      }
       return Math.max(half, w);
     });
     p.oldHalf = half;
@@ -3409,6 +3420,7 @@ export function openTrails(keep = [], still = []) {
   const left = new Uint8Array(grid.length), swept = [], strip = (P, half, each) => { for (let i = 0; i < P.length - 2; i += 2) { const dx = P[i + 2] - P[i], dz = P[i + 3] - P[i + 1], m = Math.ceil(Math.hypot(dx, dz)) || 1; for (let s = 0; s <= m; s++) each(P[i] + dx * s / m, P[i + 1] + dz * s / m, half(i / 2 + s / m), i); } };
   const cells = (x, z, r, each) => { for (let cz = z - r; cz <= z + r; cz += 0.5) for (let cx = x - r; cx <= x + r; cx += 0.5) if ((cx - x) ** 2 + (cz - z) ** 2 <= r * r && inside(cx, cz)) each(cell(cx, cz), Math.hypot(cx - x, cz - z)); };
   const muddy = new Set(MUD_HOLES.flatMap(m => m.cells.map(([c]) => c)));
+  for (const o of finds) cells(o.x, o.z, 0.8, c => { if (!grid[c]) muddy.add(c); });   // nor does the grass a stash or a drop lies on turn to tread
   for (const [p, old] of was) strip(old, () => p.oldHalf ?? p.half, (x, z, r, i) => {
     if (old[i] === p.pts[i] && old[i + 1] === p.pts[i + 1] && old[i + 2] === p.pts[i + 2] && old[i + 3] === p.pts[i + 3]) return;
     cells(x, z, r + CLEAR[p.surface], (c, d) => { if (grid[c] >= WATER0 || muddy.has(c)) return; if (!left[c]) swept.push(c); left[c] |= d <= r + 0.5 ? 3 : 1; });   // 3: it was tread, not only cleared beside it
@@ -3444,9 +3456,9 @@ export function openTrails(keep = [], still = []) {
   for (const p of PATHS) indexPath(p);
   // What stands on the new tread goes: trees and boulders at its edge, and on a stretch that moved the rocks, logs and roots too.
   const treads = new Map(), T = 8, hit = [0, 0, 0];
-  for (const p of PATHS) if (p.wide) for (let i = 0; i < p.pts.length - 2; i += 2) {
+  for (const p of PATHS) if (p.wide || was.has(p)) for (let i = 0; i < p.pts.length - 2; i += 2) {
     const old = was.get(p), off = old ? Math.max(Math.hypot(old[i] - p.pts[i], old[i + 1] - p.pts[i + 1]), Math.hypot(old[i + 2] - p.pts[i + 2], old[i + 3] - p.pts[i + 3])) > 0.5 : false;
-    const s = [p.pts[i], p.pts[i + 1], p.pts[i + 2], p.pts[i + 3], p.wide[i / 2], p.wide[i / 2 + 1], off, p.oldHalf], r = 5;
+    const s = [p.pts[i], p.pts[i + 1], p.pts[i + 2], p.pts[i + 3], wideAt(p, i / 2), wideAt(p, i / 2 + 1), off, p.oldHalf ?? p.half], r = 5;
     for (let a = Math.floor((Math.min(s[0], s[2]) - r) / T); a <= Math.floor((Math.max(s[0], s[2]) + r) / T); a++) for (let b = Math.floor((Math.min(s[1], s[3]) - r) / T); b <= Math.floor((Math.max(s[1], s[3]) + r) / T); b++) { const k = a * 8192 + b; treads.has(k) ? treads.get(k).push(s) : treads.set(k, [s]); }
   }
   const from = (x, z) => {                              // [metres past the nearest tread's edge, whether it moved there, metres past the edge it had]
@@ -3460,7 +3472,7 @@ export function openTrails(keep = [], still = []) {
   const sweep = (list, inTheWay) => { const gone = []; let k = 0; for (const o of list) if (inTheWay(o)) gone.push(o); else list[k++] = o; list.length = k; return gone; };
   dropTrees((x, z) => from(x, z)[0] < 1 && !PLATES.some(t => Math.abs(t.x - x) < 1.5 && Math.abs(t.z - z) < 1.5));
   sweep(BUSHES, o => from(o[0], o[1])[0] < 0.6);
-  sweep(PLANTS, o => from(o[0], o[1])[0] < 0.2);
+  sweep(PLANTS, o => from(o[0], o[1])[0] < 0.6 || ['road', 'gravel', 'dirt'].includes(surfaceAt(o[0], o[1])));
   const rocksGone = sweep(ROCKS, o => { const [gap, off, had] = from(o[0], o[1]); return gap < o[2] && (off || had > 0.1); });
   const logsGone = sweep(LOGS, o => { const [gap, off] = from(o[0], o[1]); return off && gap < o[3] / 2; }), rootsGone = sweep(ROOTS, o => { const [gap, off] = from((o[0] + o[2]) / 2, (o[1] + o[3]) / 2); return off && gap < 0.5; });
   const rockAt = new Set(rocksGone.map(o => `${o[0]},${o[1]}`)), mid = (x, z) => `${x.toFixed(2)},${z.toFixed(2)}`, ridges = new Set([...logsGone.map(o => mid(o[0], o[1])), ...rootsGone.map(o => mid((o[0] + o[2]) / 2, (o[1] + o[3]) / 2))]);

@@ -32,6 +32,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/world.js` | The land as data and maths: surfaces, height, trees, rocks, logs, buildings, workshops, stashes, caps, sprints, summits. No rendering. |
 | `tools/bikepark.mjs` | The made-up maps' bike park features: berms, park jumps, wide hairpins. |
 | `tools/squeeze.mjs` | Draws a made-up map's 2 km plan in to a smaller square: a smooth, one-way map from the plan to the ground (`at`) and back (`plan`), by a few knots on each axis. Paradise Valley and Ridge and Gap use it. |
+| `src/trailshape.js`, `src/trailkeep.js`, `src/trailstill.js` | Opening the trails (`openTrails` in world.js): how a line's sharp bends are eased onto wider arcs and its ground graded; what holds a line where it is (`trailKeep`); where neither line nor width changes (`trailStill`). No rendering. |
 | `tools/bermride.mjs`, `tools/slam.mjs` | Rides every berm and a sample of plain corners on a map with the stick slammed over, as a player does, and says how many are got round (`MAP=fourwinds node tools/bermride.mjs`, about a minute; name an older physics file in `src/` to compare). check.mjs uses slam.mjs too. |
 | `tools/flowspots.mjs` | Searches Four Winds for flow zone spots (`layFlow({ search: true })`, about 30 s) and prints the `FLOW_SPOTS` line for world.js. |
 | `tools/latetrail.mjs` | Routes a late trail down from a lift's top (`MAP=fourwinds node tools/latetrail.mjs "Kasumi Chair" 0.16`, about 40 s) and prints its points for `LATE_TRAILS` in world.js. |
@@ -1058,6 +1059,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   more at one point is a kink and still loses about a third. So a berm's points must move with its trail. Everywhere: the stick held over for 0.1 to 0.3 s is a commitment (`b.commit`), and the bars carry more of the
   turn, it is asked for half as hard again and loose ground holds 40% more: 90 degrees at 29 km/h on dirt in 1.4 s (1.9), 6.8 m of road (9.2). The bike tips no faster (`LEAN`, `ROLL` as they were), so a
   tap or a stick thrown side to side is as calm as before. Not felt by Finn.
+- Wider trails, rounder corners (Finn, 2026-12-22: the trails are "all sort of narrow and the corners are like a little too sharp"; "kind of like lumpy ... goes for most corners in the game. at least
+  switchback ones"): `world.openTrails(trailKeep(), trailStill())`, on every map, between `layLateTrails` and `benchTrails` in main.js, check.mjs and the tools. Singletrack is 3 m wide (it was 2), gravel 0.6 m
+  and bike park lines 0.7 m wider, with more round a bend. Bends tighter than `TURN` (dirt 6.5 m, gravel 8, park lines and roads 9) are eased out, at most 8 m from where they ran: switchbacks stay
+  switchbacks. On Four Winds the tightest point of a dirt bend went from about 2.1 m to 5. The ground through every bend under 16 m is planed along the line. Nothing there is to find moved: a line gives way to it (`holds`), so a corner by a
+  station, a sprint's gate, a bridge, water, a steep bank or another trail may still be tight. A path keeps its number of points (`p.eased` says which moved, `p.wide` the half width at each: ask
+  `world.halfAt(p, i)`, not `p.half`). Anything new laid on or by a trail before this must be in `holds` or go along with the line (`shifted`). Not felt by Finn.
 - Flow zones by the lifts (Finn, 2026-12-20: "little fun lappable jib sections ... flowy, chill ... some berms, some little jumps and
   rollers, things that are predictable, nothing too spammy ... a nice kind of variety"): six on Four Winds' north side (`FLOW`, `layFlow`
   at the end of world.js; other maps have none). Each is a groomed dirt loop of about 190 m by a lift (Westgrat, Nordspitz, Sakura, Coast,

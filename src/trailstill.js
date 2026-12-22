@@ -1,6 +1,6 @@
-// The ground where a trail stays just as it is, width and all (openTrails in world.js), and (world.STILL) no herd grazes: what is laid later at a spot stored for it (the small mini golf courses,
-// the clubs, the paintball fields) measures its gap to the treads
-// and would go looking for another place. [x, z, metres]. No rendering.
+// The ground where a trail stays just as it is, width and all (openTrails in world.js), and (world.STILL) no herd grazes: what is laid
+// later at a spot stored for it (the small mini golf courses, the clubs, the paintball fields) measures its gap to the treads and would
+// go looking for another place. [x, z, metres]. No rendering.
 import { GOLF_COURSES } from './golfcourses.js';
 import { SPOTS as CLUBS } from './clubs.js';
 import { SPOTS as PAINT, BIG_SPOTS } from './paintball.js';
