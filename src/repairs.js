@@ -316,6 +316,11 @@ export function smallAt(s, x, z) {
   const k = s.day?.k ?? 0;
   return smalls().find(q => Math.hypot(q.at.x - x, q.at.z - z) < (q.r ?? 2) && (!q.ok || q.ok(s, id => fixed(s, id))) && !(q.daily && s.small?.[q.id]?.[1] === k)) ?? null;
 }
+// One that comes before everything else on offer there: you are right up to it, or it is only there once a day (then what it hides is back).
+export function smallFirst(s, x, z) {
+  const q = smallAt(s, x, z);
+  return q && (q.daily || Math.hypot(q.at.x - x, q.at.z - z) < 1) ? q : null;
+}
 export function doSmall(s, q) {
   const n = (s.small ??= {})[q.id]?.[0] ?? 0;
   s.small[q.id] = [n + 1, s.day?.k ?? 0];
