@@ -892,6 +892,14 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   SPDs ... SPD, like shoes and stuff"): 14 pedals, all `late` (three bear traps, five platforms, six to clip into) and six pairs of clipless shoes. Bear traps are rows in `TRAP`, platforms you can see
   through rows in `THIN` (partMesh.js). A clip pedal has `clip: true`, which `clipless()` reads; new clothes are `late` too, so neither the woods nor the other riders' outfits pick them. All SPD
   bindings and all clipless shoes were redrawn (`cycling` in riderMesh.js; `close`, `lace` and `sole` on a shoe). Which sizes and years are guesses: the PEDALS note in catalogue.js's header.
+- Cargo bikes and mini velos (Finn, 2026-12-22: "add mini velos and cargo bikes. I'd like some omniums, some playable omniums in the game"): four frames, all `late`:
+  Omnium Cargo V3 and Mini-Max V3, Stridsland Boom Boat, Velo Orange Neutrino; geometry and wheelbases from the makers. Two things are new to a frame. `wheel: '20'` (ISO 406; tyres and rims with a
+  `'20'` fit), and `bed` with `wheelF: '20'`: a load bed ahead of the bars over a little front wheel. `layout()` then gives `Rf`, `rimF` and `cargo` (the front head tube and the bed); on any other bike `Rf`
+  is `R` and `cargo` null, so code about the front wheel must use `Rf`. Rims and tyres on an Omnium must come in both sizes. In bikeMesh.js the fork is a group of its own (`steerF`), turned with the bars
+  by `turnBars` and joined by a rod; anything on the fork goes in `fg` with `relF`. The bed takes the front rack's place (`cargo`): room 10 and 7 (a basket is 3 or 4), what is
+  carried is strapped on it, weight there slows the steering four tenths as much as on the bars, and a cat rides on it. The bikes weigh their real 9 to 10 kg of frame, the front is hard to lift
+  (`lift` 0.6), and 20" wheels meet a rock steeper and turn quicker; gears are worked out for the wheel (`T.radius`). In completes.js; the bike shop always has the Omnium Cargo until you own one (`always`).
+  Two rigs, and a few of the crowd ride them. Guesses: tyre widths on 20" rims, trail's floor of 60 mm on the Omniums, loads. Not felt by Finn.
 - Tyre clearance (Finn, 2026-12-20: a fat tyre drawn through an Appaloosa's fork crown and down tube, "make some rules that make it
   so that this will always work on all bikes"): the fork is as long as the frame's numbers make it, so `room(frame, wheel)` in geometry.js
   is the widest tyre a frame takes: 6 mm under the crown's underside (`CROWN`, 37 mm down the steering axis from the head tube, which

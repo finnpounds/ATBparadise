@@ -2,7 +2,7 @@
 // so both the 3D model and the ride numbers use the same bike.
 // Bike axes: +z forward, +y up, -x is the rider's right (the drive side). Points are [x, y, z] in metres.
 
-const RIM = { '26': 0.2795, '650b': 0.292, '700c': 0.311 };   // rim radius for each wheel size
+const RIM = { '20': 0.203, '26': 0.2795, '650b': 0.292, '700c': 0.311 };   // rim radius for each wheel size
 export const TOP_STACK = 0.014;   // a threadless headset's top cup and cover, above the head tube
 export const SPACERS_AT = 20;     // mm of spacers under a threadless stem at stem height 0
 const rad = d => d * Math.PI / 180;
@@ -65,6 +65,11 @@ export const lowestPost = frame => Math.ceil((frame.seatTube + POST_SHOWS - SADD
 // to SLOT to give it room, as a real one would. room() is the widest tyre, in mm, that this frame takes; catalogue.why()
 // (a frame's own `slot` where it has one) locks anything wider, and check.mjs checks every frame against every tyre it allows.
 export const CROWN = 0.037, TYRE_GAP = 0.006, REAR_GAP = 0.003, SLOT = 0.02;
+// A cargo bike with its load bed over a small front wheel (`bed` on the frame: an Omnium) has two head tubes: the rider's, and
+// a short one over the fork out in front, `front` ahead of the bottom bracket to the axle, joined by a rod. There the fork's own
+// length (`fork`, axle to crown) sets the room; the crown underside is CROWN_LOW below its race. wheelF is a front wheel of another size.
+const CROWN_LOW = 0.022, RACE = 0.015, FORK_HEAD = 0.055;   // RACE: the lower cup, between the crown and its head tube; FORK_HEAD: that tube's length
+export const frontWheelOf = f => f.wheelF ?? f.wheel;
 // How far the front axle is from the crown and the down tube, and the back axle from the seat tube (as drawn, at the
 // chainstay's length), less the tubes' radii: metres the wheel has, rim and tyre together.
 function clearances(f) {
@@ -79,14 +84,14 @@ function clearances(f) {
     return Math.hypot(a[0] + d[0] * t - p[0], a[1] + d[1] * t - p[1]);
   };
   return {
-    front: Math.min(Math.hypot(crown[0] - front[0], crown[1] - front[1]), seg(at(headBot, down, -0.02), bb, front) - 0.018 * k) - TYRE_GAP,
+    front: f.bed ? Math.hypot(Math.sqrt(f.bed.fork ** 2 - f.rake ** 2) - CROWN_LOW, f.rake) - TYRE_GAP : Math.min(Math.hypot(crown[0] - front[0], crown[1] - front[1]), seg(at(headBot, down, -0.02), bb, front) - 0.018 * k) - TYRE_GAP,
     rear: seg(bb, at(bb, [Math.sin(sa), -Math.cos(sa)], f.seatTube), rear) - 0.016 * k - REAR_GAP,
     slot: f.dropout && f.dropout !== 'vertical' ? (f.slot ?? SLOT) * Math.sin(sa) : 0,   // sliding back by SLOT moves the axle this much farther from the seat tube
   };
 }
 export function room(f, wheel = f.wheel) {
   const c = clearances(f);
-  return Math.floor((Math.min(c.front, c.rear + c.slot) - RIM[wheel]) * 1000 + 1e-6);
+  return Math.floor(Math.min(c.front - RIM[f.wheelF ?? wheel], c.rear + c.slot - RIM[wheel]) * 1000 + 1e-6);
 }
 // How far back in its slots the axle sits so that a tyre of outer radius R clears the seat tube (0 in vertical dropouts).
 const slid = (f, R) => { const c = clearances(f); return c.slot ? Math.min(f.slot ?? SLOT, Math.max(0, R - c.rear) / Math.sin(rad(f.seatAngle))) : 0; };
@@ -130,16 +135,25 @@ export function stayOut(line, d) {
 // parts is what catalogue.resolve() returns. k is the rider's size (apparel.js riderScale: 1 for 178 cm): a taller rider's
 // back and arms are longer, so the rider sits more upright to reach the same grips. The ride numbers use k = 1.
 export function layout({ frame: f, tyres, bars, stem, fit = { post: 0, stem: 0, bars: 0 } }, k = 1) {
-  const rim = RIM[f.wheel], R = rim + tyres.width / 1000;
-  const bb = [0, R - f.bbDrop, -0.03];
+  const rim = RIM[f.wheel], R = rim + tyres.width / 1000, rimF = RIM[frontWheelOf(f)], Rf = f.wheelF ? rimF + (tyres.front?.width ?? tyres.width) / 1000 : R;
+  // The bike's middle is midway between its wheels, near enough: a cargo bike's rider sits well back from it.
+  const bb = [0, R - f.bbDrop, f.bed ? -0.03 - (f.bed.front - 0.6) / 2 : -0.03];
   const rear = [0, R, bb[2] - Math.sqrt(f.chainstay ** 2 - f.bbDrop ** 2) - slid(f, R)];   // horizontal dropouts: slid back for a big tyre
   const seatDir = [0, Math.sin(rad(f.seatAngle)), -Math.cos(rad(f.seatAngle))];  // up the seat tube
   const headTop = [0, bb[1] + f.stack, bb[2] + f.reach];
   const steerer = [0, -Math.sin(rad(f.headAngle)), Math.cos(rad(f.headAngle))];  // down the head tube
   const headBot = add(headTop, mul(steerer, f.headTube));
   // The front axle sits at wheel height, the fork's rake (offset) ahead of the steering axis.
-  const ha = rad(f.headAngle), down = (headBot[1] + f.rake * Math.cos(ha) - R) / Math.sin(ha);
-  const front = [0, R, headBot[2] + down * Math.cos(ha) + f.rake * Math.sin(ha)];
+  const ha = rad(f.headAngle), down = (headBot[1] + f.rake * Math.cos(ha) - Rf) / Math.sin(ha);
+  const front = [0, Rf, f.bed ? bb[2] + f.bed.front : headBot[2] + down * Math.cos(ha) + f.rake * Math.sin(ha)];
+  // A cargo bike's fork: from the axle back by the rake and up the steering axis to the crown, its head tube above, and the
+  // vertical line it turns about.
+  let cargo = null;
+  if (f.bed) {
+    const race = add(add(front, [0, -f.rake * Math.cos(ha), -f.rake * Math.sin(ha)]), mul(steerer, -Math.sqrt(f.bed.fork ** 2 - f.rake ** 2)));
+    const bot = add(race, mul(steerer, -RACE)), top = add(bot, mul(steerer, -FORK_HEAD));
+    cargo = { bot, top, pivotZ: (bot[2] + top[2]) / 2, bed: { ...f.bed, y: bb[1] + f.bed.up, from: bb[2] + f.bed.from } };
+  }
   const cluster = add(bb, mul(seatDir, f.seatTube));                // top tube meets seat tube (seat tube length, centre to centre)
   const saddle = add(bb, mul(seatDir, SADDLE + Math.max(fit.post, lowestPost(f)) / 1000));   // saddle height suits the rider's legs; the seatpost setting moves it from there
   // The stem: spacers (or how far a quill is pulled up) raise it up the steerer; tall quills stand
@@ -168,7 +182,7 @@ export function layout({ frame: f, tyres, bars, stem, fit = { post: 0, stem: 0, 
   // How far the arms are from reaching (+, stretched) or bent short of it (-), in metres, at the best lean.
   const stretch = gap(lean);
 
-  return { R, rim, bb, rear, front, seatDir, steerer, headTop, headBot, cluster, saddle, stemTop, clamp, bar, stemLength: reachOut * 1000,
+  return { R, rim, Rf, rimF, cargo, bb, rear, front, seatDir, steerer, headTop, headBot, cluster, saddle, stemTop, clamp, bar, stemLength: reachOut * 1000,
     hip, hand, lean, stretch, shoulder: shoulderAt(lean), pivotZ: (headTop[2] + headBot[2]) / 2,
     spacers: spaced ? SPACERS_AT + (fit.stem || 0) : 0 };
 }

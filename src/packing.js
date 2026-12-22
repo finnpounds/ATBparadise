@@ -31,7 +31,9 @@ export const sizeOf = slot => SIZE[slot] ?? [0.5, 0.4];
 
 // The racks and bags on a build (p from resolve()), by place: { slot, part, room, open }.
 export function bagsOn(p) {
-  return BAGS.filter(s => p[s] && p[s].id !== 'none' && placeOf(p[s]) === s).map(s => ({ slot: s, part: p[s], room: p[s].carry, open: OPEN.includes(p[s].type) }));
+  const bags = BAGS.filter(s => p[s] && p[s].id !== 'none' && placeOf(p[s]) === s).map(s => ({ slot: s, part: p[s], room: p[s].carry, open: OPEN.includes(p[s].type) }));
+  const { bed, brand } = p.frame;               // a cargo bike's load bed is part of the frame, in the front rack's place
+  return bed ? [{ slot: 'cargo', part: { id: 'bed', brand, name: 'load bed', type: 'bed', carry: bed.carry }, room: bed.carry, open: true }, ...bags] : bags;
 }
 // Room for parcels and the camp kit: every bag's, or a pocket's worth with none.
 export const room = (state, p) => unlimited(state) ? Infinity : bagRoom(p);
@@ -136,7 +138,8 @@ export const placeName = at => NAMES[at] ?? at;
 export function weight(state, p) {
   if (unlimited(state) || state.free) return { kg: 0, front: 0, back: 0 };
   const list = packed(state, p), sum = f => list.filter(f).reduce((n, t) => n + t.kg, 0);
-  return { kg: sum(() => true), front: sum(t => t.at === 'cargo' || t.at === 'stembag'), back: sum(t => t.at === 'back') };
+  return { kg: sum(() => true), front: sum(t => t.at === 'cargo') * (p.frame.bed ? 0.4 : 1) + sum(t => t.at === 'stembag'),   // a load bed is fixed to the frame, low, and doesn't turn with the bars
+    back: sum(t => t.at === 'back') };
 }
 // The ride with it all on: heavier to get going and up hills, and slower to steer with weight on the front.
 export const felt = kg => 8 * (1 - Math.exp(-Math.max(0, kg) / 16));

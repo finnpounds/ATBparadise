@@ -68,7 +68,7 @@ const MARKS = ['the original decals', 'a sticker from a long-gone bike shop on t
 const HURT = ['a ding in the top tube', 'surface rust in the bottom bracket shell', 'a scuffed and scratched down tube', 'a seized seatpost freed with heat'];
 
 const pick = (r, list) => list[Math.floor(r() * list.length)];   // undefined from an empty list
-const kindOf = f => ['700c', '650b'].includes(f.wheel) ? 'road' : 'mtb';
+const kindOf = f => ['700c', '650b', '20'].includes(f.wheel) ? 'road' : 'mtb';
 const money = n => '$' + n.toLocaleString('en-US');
 
 // The papers for a frame: { serial, owners: how many had it before you, lines: [the history, oldest first],
