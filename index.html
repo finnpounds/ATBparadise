@@ -78,7 +78,22 @@
   body.in-game #dare { top: 74px; }   /* under the game's own line */
   body.touching #dare { top: 146px; }   /* under the buttons, the prompt and the objective */
   body.in-workshop #dare, body.hanging-out #dare, body:has(#bigmap:not([hidden])) #dare { display: none; }
-  body.watching :is(#goal, #found, #toast, #dare, #trailsign, #minimap) { visibility: hidden; }   /* the 4:10 goes by (main.js ghostFrame) */
+  body.watching :is(#goal, #found, #toast, #dare, #trailsign, #minimap, #touch, #info, #prompt, .foot-ui) { visibility: hidden; }   /* a cutscene (cutscene.js) */
+  #scene { position: fixed; inset: 0; z-index: 45; pointer-events: none; color: #fff; font: 600 15px/1.35 "Avenir Next", "Helvetica Neue", Arial, sans-serif; overflow: hidden; }
+  #scene[hidden] { display: none; }
+  #scene i { position: absolute; left: 0; right: 0; height: 9vh; background: #000; transition: transform .5s ease; }
+  #scene .up { top: 0; transform: translateY(-100%); } #scene .low { bottom: 0; transform: translateY(100%); }
+  #scene.on i { transform: none; }
+  #scene .dark { position: absolute; inset: 0; background: #000; opacity: 0; }
+  #scene .title { position: absolute; left: 7vw; bottom: 17vh; opacity: 0; transition: opacity .9s ease; text-shadow: 0 2px 14px rgba(0, 0, 0, .55); }
+  #scene .title b { display: block; font-size: clamp(34px, 6vw, 72px); line-height: 1.05; letter-spacing: -.01em; }
+  #scene .title span { display: block; margin-top: 8px; font-size: clamp(15px, 2vw, 22px); }
+  #scene .say { position: absolute; left: 0; right: 0; bottom: 11vh; text-align: center; opacity: 0; transition: opacity .4s ease; text-shadow: 0 1px 8px rgba(0, 0, 0, .8); }
+  #scene .say small { display: block; font-size: 13px; opacity: .85; margin-bottom: 2px; }
+  #scene .say span { font-size: clamp(16px, 2.2vw, 24px); }
+  #scene .show { opacity: 1; }
+  #scene .skip { position: absolute; right: 22px; bottom: 3.2vh; font-size: 13px; opacity: .65; }
+  #scene:not(.on) .skip { display: none; }
   body.in-game #goal { display: none; }   /* a game's own line is there */
   body.in-game #trailsign, body.touching #trailsign { bottom: auto; top: 168px; }
   #found, #prompt { position: fixed; left: 50%; transform: translateX(-50%); border-radius: 12px; background: rgba(30, 30, 32, .9); color: #fff;
@@ -651,6 +666,7 @@ window.loading = (() => {
 <div id="trailsign"></div>
 <div id="dare"></div>
 <div id="found"></div>
+<div id="scene" hidden><i class="up"></i><i class="low"></i><div class="title"></div><div class="say"></div><div class="skip">Any button to skip</div><div class="dark"></div></div>
 <div id="prompt"></div>
 <div id="credit" class="hud">© OpenStreetMap contributors · USGS</div>
 <div id="workshop" hidden></div>

@@ -95,7 +95,8 @@ function recumbent() {
 
 export function createRepairMesh({ scene, state, litterMesh }) {
   const R = world.REPAIRS;
-  if (!R) return { frame() {} };
+  const show = { door: null, tick: null, lamps: null, signal: null, lift: null };      // what a cutscene has them do meanwhile (scenes.js); null: as they are
+  if (!R) return { frame() {}, show };
   const all = [], lamps = [], signs = [], planks = [];
   const put = (q, g, y = top(q.x, q.z)) => { g.position.set(q.x, y, q.z); g.rotation.y = q.yaw ?? 0; scene.add(g); all.push(g); return g; };
   const two = (q, shut, open) => { const a = put(q, shut), b = put(q, open); return ok => { a.visible = !ok; b.visible = ok; }; };
@@ -103,7 +104,11 @@ export function createRepairMesh({ scene, state, litterMesh }) {
   // The shed's door: shut under two boards, or open against the wall. `yaw` is the way out of it.
   const door = (g, x, z, ry) => { const d = new THREE.Group(); for (let i = 0; i < 5; i++) box(d, 0.2, 2.05, 0.05, i % 2 ? 0x3f7358 : 0x376650, -0.4 + i * 0.205, 1.06, 0); for (const y of [0.4, 1.7]) box(d, 1.02, 0.12, 0.03, 0x2b503f, 0, y, 0.04); box(d, 0.05, 0.12, 0.08, 0xc9a24a, 0.4, 1.05, 0.05); d.position.set(x, 0, z); d.rotation.y = ry; g.add(d); };
   const frame = g => { for (const s of [-1, 1]) box(g, 0.12, 2.25, 0.14, CREAM, s * 0.6, 1.12, 0); box(g, 1.32, 0.14, 0.14, CREAM, 0, 2.2, 0); };
-  const shed = R.shed && two(R.shed, group(frame, g => { door(g, 0, 0.05, 0); box(g, 1.5, 0.16, 0.03, WOOD, 0, 1.35, 0.13, 0, 0, 0.16); box(g, 1.5, 0.16, 0.03, WOOD, 0, 0.7, 0.13, 0, 0, -0.12); }), group(frame, g => { box(g, 1.05, 2.1, 0.04, 0x241d17, 0, 1.06, 0); door(g, -1.05, 0.12, 0.12); }));
+  const hole = R.shed && put(R.shed, group(frame, g => { box(g, 1.05, 2.1, 0.04, 0x241d17, 0, 1.06, 0); }));
+  const boards = R.shed && put(R.shed, group(g => { box(g, 1.5, 0.16, 0.03, WOOD, 0, 1.35, 0.13, 0, 0, 0.16); box(g, 1.5, 0.16, 0.03, WOOD, 0, 0.7, 0.13, 0, 0, -0.12); }));
+  const leaf = R.shed && group(g => door(g, 0.51, 0, 0));      // hung on its left edge: shut, or right back against the wall
+  if (leaf) { leaf.position.set(-0.51, 0, 0.05); hole.add(leaf); }
+  const shed = R.shed && ((ok, k = +ok) => { boards.visible = !ok; leaf.rotation.y = -(Math.PI - 0.1) * k; leaf.position.z = 0.05 + 0.05 * k; });
   if (R.shed) { const w = words(DEPOT.shed, 1.7, 0.26); w.position.set(R.shed.x + Math.sin(R.shed.yaw) * 0.09, world.height(R.shed.x, R.shed.z) + 2.48, R.shed.z + Math.cos(R.shed.yaw) * 0.09); w.rotation.y = R.shed.yaw; scene.add(w); }
 
   // The order wall: a board beside the door with a card an order, each stamped green once it is done.
@@ -205,14 +210,19 @@ export function createRepairMesh({ scene, state, litterMesh }) {
     him.visible = !!m;
     if (m) { him.position.set(m.at[0], world.height(m.at[0], m.at[1]), m.at[1]); him.rotation.y = m.at[2]; }
   }
+  let shown = false;
   return {
+    show,
     // dark: 0 by day to 1 at night; walker: you on foot, or null.
     frame(t, dark, walker) {
       const key = on(state) ? JSON.stringify([state.work.done, state.work.part, state.work.murph, state.work.came, state.work.left, state.work.tidy, state.side?.done]) : '-';
-      if (key !== was) { was = key; dress(); }
+      const over = show.door != null || show.signal != null;
+      if (key !== was || over || shown) { was = key; dress(); shown = over; }
+      if (show.door != null) { shed?.(true, show.door); if (wall) { wall.visible = true; stamps[0].visible = (show.tick ?? 1) > 0.5; } }
+      if (show.signal != null && signal) for (const m of [eye, shine]) m.material.color.setHex(show.signal ? 0x39e07a : 0xff3322);
       const had = on(state) ? partOf(state, 'lamps').had ?? [] : [], all = fixed(state, 'lamps');
       lamps.forEach(({ bulb, h, pool }, i) => {
-        const lit = all || had.includes(i), k = lit ? dark : 0;
+        const lit = show.lamps != null ? i < show.lamps : all || had.includes(i), k = lit ? dark : 0;
         bulb.material.color.setHex(lit ? 0xffe0a0 : 0x4a4d4a);
         h.visible = lit; h.material.opacity = 0.18 + 0.7 * k;
         pool.visible = k > 0.03; pool.material.opacity = 0.42 * k;
@@ -227,10 +237,10 @@ export function createRepairMesh({ scene, state, litterMesh }) {
 }
 
 // The 4:10: an old dark train with one lamp in its last window, that comes out of nothing past the end of the platform, doesn't stop,
-// and is gone by the other end. Runs for LONG seconds with the camera on the platform; any press ends it.
-const LONG = 11, CARS = 3, CAR = 11.5;
-export function createGhostTrain({ scene, camera }) {
-  let t = -1, train = null, wait = 0;
+// and is gone by the other end. scenes.js has the camera on the platform and Hal sweeping it.
+const CARS = 3, CAR = 11.5;
+export function createGhostTrain({ scene }) {
+  let train = null, wait = 0;
   const f = STATION?.facing ?? 0, fx = Math.sin(f), fz = Math.cos(f), rx = fz, rz = -fx;
   const spot = (a, b) => [STATION.x + rx * a + fx * b, STATION.z + rz * a + fz * b];
   function build() {
@@ -249,26 +259,20 @@ export function createGhostTrain({ scene, camera }) {
     return cars;
   }
   return {
-    on: () => t >= 0,
     due: () => wait > 0,
     // In `s` seconds, when nothing else is going on.
-    call(s = 0) { if (STATION && t < 0) wait = Math.max(0.01, s); },
-    waiting(dt, free) { if (wait > 0 && free && (wait -= dt) <= 0) { wait = 0; t = 0; train ??= build(); return true; } return false; },
-    frame(dt, skip) {
-      t += dt;
+    call(s = 0) { if (STATION) wait = Math.max(0.01, s); },
+    waiting(dt, free) { if (wait > 0 && free && (wait -= dt) <= 0) { wait = 0; return true; } return false; },
+    // t seconds into going by; null: gone.
+    frame(t) {
+      if (t == null) { for (const { g } of train ?? []) g.visible = false; return; }
       const lead = -46 + (t - 1) * 13.5;
-      train.forEach(({ g, mats }, i) => {
+      (train ??= build()).forEach(({ g, mats }, i) => {
         const a = lead - i * CAR, [x, z] = spot(a, 6.4), k = Math.max(0, Math.min(1, (34 - Math.abs(a)) / 16));
         g.visible = k > 0.01;
         g.position.set(x, world.height(...spot(Math.max(-14, Math.min(14, a)), 6.4)) + 0.1 + Math.sin(t * 9 + i) * 0.012, z);
         for (const m of mats) m.opacity = k * 0.92;
       });
-      // From the near end of the platform, turning slowly to follow it out.
-      const [cx, cz] = spot(-9.2, 1.2), [lx, lz] = spot(-6 + Math.min(16, t * 1.6), 9), y = world.height(cx, cz);
-      camera.position.set(cx, y + 2.15, cz);
-      camera.lookAt(lx, y + 1.9, lz);
-      if (t > LONG || (skip && t > 0.6)) { t = -1; for (const { g } of train) g.visible = false; return true; }
-      return false;
     },
   };
 }
