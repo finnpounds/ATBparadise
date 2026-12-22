@@ -17,7 +17,7 @@ export const riderKey = suffix => 'altbike.rider' + suffix;
 // or it stays behind on the map where it was written.
 export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'settings', 'clock', 'year', 'odo', 'lube', 'lubed', 'boost', 'stove', 'gear',
   'beans', 'beers', 'smokes', 'treats', 'empties', 'buzz', 'steady', 'lungs', 'book', 'journal', 'got', 'records', 'tricks', 'garage', 'off', 'bin', 'dupes', 'papers', 'wall', 'weather',
-  'learn', 'learnBase', 'learnSaid', 'kendama', 'kendamaDone', 'kendamaTut', 'kendamaFP', 'kendamaBest', 'golfGuide', 'tools',
+  'learn', 'learnBase', 'learnSaid', 'kendama', 'kendamaDone', 'kendamaTut', 'kendamaFP', 'kendamaBest', 'tools',
   'wheelsets', 'toolkit', 'trouble', 'troubleAt', 'groupRides', 'groupIn', 'groupN', 'tubeless', 'helped', 'fixed', 'camp', 'rested', 'wood',   // camp: the overnighters' kit and nights (campsite keys carry their map)
   'guide', 'photoLook', 'photos', 'fishing', 'boats', 'birds',   // photo.js: the field guide, the film look last used, pictures taken; fishing; boats (boats.js: the Oru, metres paddled and sailed); the birds' life list (birds.js)
   'kit', 'closet', 'look', 'dirt',   // the rider's clothes and looks (apparel.js)
@@ -65,7 +65,7 @@ export function mergeRiders(saves, here) {
   const rider = {
     build: most.build, true: most.true, owned, odo,
     kits: sum('kits'), caps: sum('caps'), lube: sum('lube'), beans: sum('beans'), beers: sum('beers'), empties: sum('empties'), smokes: sum('smokes'), tricks: sum('tricks'),
-    stove: list.some(([, s]) => s.stove), free: now.free, settings: now.settings, clock: now.clock, weather: now.weather, golfGuide: now.golfGuide,
+    stove: list.some(([, s]) => s.stove), free: now.free, settings: now.settings, clock: now.clock, weather: now.weather,
     lubed: most.lubed, boost: most.boost, buzz: most.buzz, steady: most.steady, lungs: most.lungs,
     book: union('book'), garage: list.flatMap(([, s]) => s.garage ?? []), records,
     papers: Object.assign({}, ...list.map(([, s]) => s.papers ?? {})), wall: list.flatMap(([, s]) => s.wall ?? []),
