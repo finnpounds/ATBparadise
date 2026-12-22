@@ -5483,6 +5483,24 @@ if (!process.env.MAP) {
   console.log(`Meeting people: a rider rides up ${(seen.roll * dt).toFixed(1)} s, off the bike in ${(seen.off * dt).toFixed(1)} s, back on in ${(seen.mount * dt).toFixed(1)} s; never moves more than ${(step * 100).toFixed(0)} cm or turns over ${turn.toFixed(1)} rad/s in a frame; ${bones / 16} bones`);
   expect(gone && seen.roll && seen.off && seen.mount && step < 0.12 && turn < 4.4, 'riders should ride up, step off, walk over and get back on without a jump');
   expect(bones > 0 && !bad, 'the figures people are drawn as should pose with real numbers');
+  // Every kind of drink, smoke, vape, snack and coffee (handheld.js): up to the lips, never jumping, and over the wire to a friend (net.js).
+  const { kindAt } = await import('./src/snacks.js'), N = await import('./src/net.js'), v = me.position.clone(), prev = v.clone(), at = v.clone();
+  let far1 = [0, ''], jump = [0, ''], n = 1, lost = [];
+  for (let q; (q = kindAt(n)); n++) {
+    const has = N.unpack(JSON.parse(JSON.stringify(N.pack({ x: 0, y: 0, z: 0 }, null, { ...q, lift: 0.4, left: 0.6 })))).has;
+    if (has?.what !== q.what || has.id !== q.id || Math.abs(has.lift - 0.4) > 0.04 || Math.abs(has.left - 0.6) > 0.04) lost.push(q.id);
+    const { held } = me.userData; let near = Infinity;
+    for (let k = 0; k < 240; k++) {
+      P.live(me, dt, { x: sx, y: 0, z: sz, face: 0, look: null, sesh: { hold: q.what, id: q.id, left: 0.6 }, lift: Math.min(1, Math.max(0, k < 180 ? (k - 90) / 30 : (240 - k) / 30)) });
+      held.tip(v);
+      if (k > 60 && v.distanceTo(prev) > jump[0]) jump = [v.distanceTo(prev), q.id];
+      prev.copy(v);
+      if (k > 120 && k < 180) near = Math.min(near, at.setFromMatrixPosition(held.mesh.matrix).distanceTo(me.userData.life.mouthAt));
+    }
+    if (!(near < far1[0])) far1 = [near, q.id];
+  }
+  console.log(`In the hand: ${n - 1} kinds of drink, smoke and snack, all up to the lips (the farthest held ${(far1[0] * 100).toFixed(0)} cm off, ${far1[1]}), never moving more than ${(jump[0] * 100).toFixed(1)} cm a frame (${jump[1]})`);
+  expect(n > 30 && n < 128 && !lost.length && far1[0] < 0.25 && jump[0] < 0.08, `every drink, smoke and snack should come up to the lips without a jump and read back for a friend: ${lost}`);
 }
 
 // Cargo bikes and mini velos (Finn, 2026-12-22: "some playable omniums in the game"): an Omnium's bed is a place to pack things, and takes a

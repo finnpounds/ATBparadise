@@ -8,7 +8,7 @@ import { GLIDER, HELI, createGlide, stepGlide, createThermals, createHeli, stepH
 import { windAt } from './wind.js';
 import { CULL } from './farland.js';
 import { bakeFlat } from './partMesh.js';
-import { handItems, burnDown, smokeLook, wear } from './riderMesh.js';
+import { makeSipArm } from './handheld.js';
 
 const mats = {};
 const mat = (c, two = false) => mats[c + (two ? 'd' : '')] ??= new THREE.MeshLambertMaterial({ color: c, side: two ? THREE.DoubleSide : THREE.FrontSide });
@@ -43,7 +43,7 @@ function pilotMesh([shirt, legs, skin, hair, cap]) {
   box(g, 0.02, 0.75, 0.02, 0x111111, [0, -0.36, -0.05]);             // the hang strap
   // That arm, shoulder to the hand on the base bar, for a sip or a drag (holdUp in createFlying).
   const half = new THREE.Vector3(0, 0, 0.3).applyEuler(arm.rotation);
-  g.userData = { arm, shoulder: arm.position.clone().sub(half), rest: arm.position.clone().add(half), mouth: new THREE.Vector3(0, -0.8, 0.78) };
+  g.userData = { arm, shoulder: arm.position.clone().sub(half), rest: arm.position.clone().add(half), mouth: new THREE.Vector3(0, -0.765, 0.795), sip: makeSipArm(g, { s: 1, sleeve: shirt, skin }) };
   return g;
 }
 
@@ -112,29 +112,15 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
   // A smoke, a beer, a coffee or a snack in the air (Finn, 2026-12-20: "You should be able to smoke and drink on the hang
   // gliders"; activities.js rideSmoke keeps the count and the smoke, main.js passes what it says as input.hand): one hand off
   // the base bar and up to the mouth for each one. A lit cigarette stays between two fingers on the bar between drags.
-  const inHand = handItems(), Z = new THREE.Vector3(0, 0, 1), V = new THREE.Vector3();
   let smokeAt = null;
-  function holdUp(h, vel) {
-    const P = pilot.userData, { cig, held } = inHand, lift = h?.lift ?? 0;
-    const to = P.rest.clone().lerp(P.mouth, lift);
-    V.copy(to).sub(P.shoulder);
-    P.arm.position.copy(P.shoulder).addScaledVector(V, 0.5);
-    P.arm.quaternion.setFromUnitVectors(Z, V.clone().normalize());
-    P.arm.scale.z = V.length() / 0.6;
-    cig.visible = held.visible = false; smokeAt = null;
-    if (!h) return;
-    if (cig.parent !== pilot) pilot.add(cig, held);
-    if (h.what === 'smoke') {
-      cig.visible = true; cig.position.copy(to); cig.rotation.set(0.6 * (1 - lift) - 0.3, 0, 0);
-      if (h.kind) smokeLook(cig, h.kind);
-      burnDown(cig, h.left);
-      pilot.updateMatrixWorld(true);
-      smokeAt = { tip: cig.localToWorld(new THREE.Vector3(0, 0, cig.userData.ember.position.z)), mouth: pilot.localToWorld(P.mouth.clone()), vel, dir: [Math.sin(f.heading), Math.cos(f.heading)] };
-    } else {
-      held.visible = true; wear(held, h);
-      held.position.copy(to);
-      held.rotation.set(h.what === 'can' ? -1.6 * lift : -0.3 - 0.8 * lift, 0, 0);
-    }
+  function holdUp(h, vel, dt) {
+    const P = pilot.userData;
+    P.sip.step(h, dt, { shoulder: P.shoulder, rest: P.rest, pocket: P.shoulder.clone().add(new THREE.Vector3(-0.12, -0.02, -0.05)), mouth: P.mouth, lift: h?.lift ?? 0, away: [0.3, 0.5, 1] });
+    P.arm.visible = !P.sip.up;
+    smokeAt = null;
+    if (h?.what !== 'smoke' || !(P.sip.held.k > 0.9)) return;
+    pilot.updateMatrixWorld(true);
+    smokeAt = { tip: pilot.localToWorld(P.sip.held.tip()), mouth: pilot.localToWorld(P.mouth.clone()), vel, dir: [Math.sin(f.heading), Math.cos(f.heading)] };
   }
   const cue = document.createElement('div');
   cue.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);color:#fff;font:600 14px system-ui;text-shadow:0 1px 3px #000;text-align:center;display:none;pointer-events:none;white-space:pre-line;z-index:5';
@@ -248,7 +234,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     heapsNow();
     // The vario: a beep that quickens and rises the faster you climb, as a real one does.
     if (f.vy > 0.25 && (beep -= dt) <= 0) { sound.vario?.(f.vy); beep = Math.max(0.12, 0.5 - 0.09 * f.vy); }
-    holdUp(input.hand, [Math.sin(f.heading) * f.v, Math.cos(f.heading) * f.v]);
+    holdUp(input.hand, [Math.sin(f.heading) * f.v, Math.cos(f.heading) * f.v], dt);
     // The camera: behind and a little above, swung by the right stick.
     swing += ((input.lookX || 0) * 2.6 - swing) * Math.min(1, dt * 6);
     tilt += ((input.lookY || 0) - tilt) * Math.min(1, dt * 6);

@@ -5,12 +5,12 @@ import { bake, bakeFlat } from './partMesh.js';
 import * as world from './world.js';
 import { FIELDS, recKey, TEAMS, HIT_CAPS, OUT_FOR, groundOf, toWorld, createMatch, paintGun, finish, skillFor, POWER } from './paintball.js';
 import { RIFLES, SHOTGUNS, longGuns } from './gear.js';
-import { handItems, wear, smokeLook, burnDown } from './riderMesh.js';
+import { makeSipArm, propMesh, dressProp } from './handheld.js';
 
 const SPLATS = 220, BALLS = 70, FOV = 70, css = c => `#${c.toString(16).padStart(6, '0')}`, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const WORDS = { beer: ['🍺', 'a beer', 'V'], smoke: ['🚬', 'a cigarette', 'N'], spliff: ['🌿', 'a spliff', 'N'] };
 
-export function createPaintGame({ scene, camera, state, toast, sound, panel, slingsOwned, mouse, did, touching, standAt, side, bag, over, near: nearPlane }) {
+export function createPaintGame({ scene, camera, state, toast, sound, panel, slingsOwned, mouse, did, touching, standAt, side, smoke: puffs, bag, over, near: nearPlane }) {
   if (!FIELDS.length) return { start() {}, stop() {}, frame() {}, at: () => null, field: () => null, fields: [], marks: () => [], spots: () => [], help: () => '', quit: () => true, on: () => false };
   const lam = color => new THREE.MeshLambertMaterial({ color, flatShading: true }), grounds = new Map();
   let splatN = 0, F = FIELDS[0], floor = null;                     // the field being played, and its ground
@@ -188,7 +188,7 @@ export function createPaintGame({ scene, camera, state, toast, sound, panel, sli
     const limb = (len, r, c, foot) => { const l = new THREE.Group(); stick(l, V(0, 0, 0), V(0, -len, 0), r, c); round(l, r * 1.05, c, 0, 0, 0); if (foot) box(l, 0.1, 0.08, 0.26, 0x2b2b2e, 0, -len - 0.01, 0.05); bake(l, true); return l; };
     const leg = [-1, 1].map(() => { const t = limb(THIGH, 0.078, legs), s = limb(SHIN, 0.062, legs, true); s.position.y = -THIGH; t.add(s); g.add(t); return { t, s }; });
     const mark = new THREE.Mesh(blob, new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide })); mark.visible = false; mark.scale.setScalar(0.17); mark.position.set(0, 0.28, 0.19); chest.add(mark);
-    const can = handItems(); can.held.visible = can.cig.visible = false; g.add(can.held, can.cig);
+    const can = propMesh(); can.visible = false; g.add(can);
     g.add(chest, arms); g.traverse(m => { if (m.isMesh) m.castShadow = true; });
     field.add(g);
     return { g, chest, arms, leg, mark, can, stride: 0, hand: 0 };
@@ -209,15 +209,19 @@ export function createPaintGame({ scene, camera, state, toast, sound, panel, sli
     b.arms.rotation.x = -p.pitch * (1 - b.hand) - 1.9 * b.hand + (p.reload > 0 ? 0.45 : 0) + (speed > 3.4 && !out ? 0.18 : 0) + (p.sip > 0 ? 0.7 : 0);   // hit: the gun goes up over the head
     // A rider's own can or smoke, up at the mask while they duck.
     const it = p.sip > 0 && !p.you ? b.sipKind : null;
-    b.can.held.visible = it === 'beer'; b.can.cig.visible = it === 'smoke';
-    if (it) (it === 'beer' ? b.can.held : b.can.cig).position.set(0.05, hip + 0.7 - 0.03 * D, 0.24 + 0.1 * D);
+    b.can.visible = !!it;
+    if (!it) return;
+    dressProp(b.can, it === 'beer' ? 'beer' : 'smoke', it === 'beer' ? 'gansett' : it === 'spliff' ? 'spliff' : 'marlboro', 0.7);
+    b.can.position.set(0.02, hip + (it === 'beer' ? 0.6 : 0.65) - 0.03 * D, 0.2 + 0.12 * D); b.can.rotation.x = it === 'beer' ? -1.35 : 0;
+    if (it !== 'beer') { const at = V(0, hip + 0.65, 0.3).applyAxisAngle(up, p.yaw).add(b.g.position); puffs.follow(b, { tip: at, mouth: at, dir: V(Math.sin(p.yaw), 0.1, Math.cos(p.yaw)), lift: p.sip > 0.3 ? 1 : 0 }, dt); }
   }
   let bots = [];
   const clearBots = () => { for (const b of bots) { b.g.traverse(m => { if (m.geometry !== blob) m.geometry?.dispose(); [].concat(m.material ?? []).forEach(q => q.dispose()); }); b.g.removeFromParent(); } bots = []; };
 
   // ---- In your hands ----
-  const view = new THREE.Group(), gunG = new THREE.Group(), sideHand = new THREE.Group(), mine = handItems(); view.visible = false; view.scale.setScalar(0.5); scene.add(view); view.add(gunG, sideHand);   // drawn half size, half as far: never through a wall
-  round(sideHand, 0.045, 0x23262a, 0, -0.01, 0.03); stick(sideHand, V(0, -0.02, 0.05), V(-0.12, -0.3, 0.25), 0.04, 0x3c4246); sideHand.add(mine.held, mine.cig);
+  const view = new THREE.Group(), gunG = new THREE.Group(), sideHand = new THREE.Group(); view.visible = false; view.scale.setScalar(0.5); scene.add(view); view.add(gunG, sideHand);   // drawn half size, half as far: never through a wall
+  sideHand.rotation.y = Math.PI;   // ahead is +z in it, as for anyone's hands (handheld.js)
+  const mine = makeSipArm(sideHand, { s: 1, sleeve: 0x3c4246, skin: 0x23262a });
   function take(g, color) {
     gunG.traverse(m => { m.geometry?.dispose(); [].concat(m.material ?? []).forEach(q => q.dispose()); }); gunG.clear();
     const q = new THREE.Group(); gunShape(q, g.look, color); q.rotation.y = Math.PI; gunG.add(q);   // the camera looks along -z
@@ -310,7 +314,7 @@ export function createPaintGame({ scene, camera, state, toast, sound, panel, sli
     else if (e.k === 'land' && e.p === me) { G.dip = Math.min(0.16, e.v * 0.03); sound.footstep('dirt', true); }
     else if (e.k === 'count') { say(`${e.n}`, '#fff', 0.9); sound.tick(); }
     else if (e.k === 'go') { say('Go!', '#ffd21f', 0.9); sound.go(); }
-    else if (e.k === 'sip') { bots[e.p.i - 1].sipKind = e.kind; if (e.kind === 'smoke') G.blow = { p: e.p, t: 0 }; }
+    else if (e.k === 'sip') { bots[e.p.i - 1].sipKind = e.kind; }
     else if (e.k === 'grab' && e.p === me) grabbed(e.kind);
   }
   function grabbed(kind) {
@@ -393,15 +397,10 @@ export function createPaintGame({ scene, camera, state, toast, sound, panel, sli
     gunG.position.set(0.17 + Math.sin(step) * 0.012 * bob, -0.2 - Math.abs(Math.cos(step)) * 0.012 * bob - A * 0.13, -0.56 + G.kick * 0.05 + me.draw * 0.06);
     gunG.rotation.set(G.kick * 0.07 - A * 0.5, 0.05 + A * 0.55, me.draw * (g.look === 'bow' ? 0.25 : 0.1));
     // The other hand: what you are drinking or smoking, up to your mouth for each sip.
-    const what = hand.what; sideHand.visible = !!what;
-    if (what) {
-      const smoke = what === 'smoke', u = hand.lift;
-      mine.held.visible = !smoke; mine.cig.visible = smoke;
-      if (smoke) { smokeLook(mine.cig, hand.smoke); burnDown(mine.cig, state.cig || 0); mine.cig.position.set(0.02, 0.045, 0.01); mine.cig.rotation.set(0.2, Math.PI - 0.5 * (1 - u), 0); mine.cig.scale.setScalar(1.35); }
-      else { wear(mine.held, hand.look); mine.held.position.set(0.02, 0.05, 0.01); mine.held.rotation.set(1.25 * u, 0, 0); }
-      sideHand.position.set(-0.24 + 0.22 * u, -0.25 + (smoke ? 0.14 : 0.09) * u - 0.25 * (me.reload > 0 ? 1 : 0), -0.5 + (smoke ? 0.16 : 0.08) * u);
-      G.tip = mine.cig.localToWorld(V(0, 0, 0.08));
-    }
+    mine.step(hand.held, dt, { shoulder: V(0.2, -0.36, 0.02), rest: V(0.25, -0.25 - 0.25 * (me.reload > 0 ? 1 : 0), 0.46), pocket: V(0.3, -0.55, 0.3), mouth: V(0, -0.1, 0.26), lift: hand.lift, eyes: true });
+    if (!mine.up) mine.held.mesh.visible = false;          // your hand is back on the gun, out of sight, and the smoke with it
+    sideHand.updateMatrixWorld(true);
+    G.tip = mine.up && mine.held.smoking && mine.held.k > 0.9 ? sideHand.localToWorld(mine.held.tip()) : null;
     bots.forEach((b, i) => pose(b, M.players[i + 1], dt, G.t));
     // Paint in the air: a streak the way it goes.
     let n = 0;
@@ -440,8 +439,8 @@ export function createPaintGame({ scene, camera, state, toast, sound, panel, sli
     put(fxEl, parts.join('   '));
     drawMask(dt);
   }
-  // Where the smoke comes from (activities.js's puffs): your cigarette's end and your mouth.
-  const smoke = () => { if (!G || !G.tip) return null; const f = V(0, 0, -1).applyQuaternion(camera.quaternion), m = camera.position.clone().addScaledVector(f, 0.25); m.y -= 0.1; return { tip: G.tip, mouth: m, dir: [f.x, f.z], big: bag.weed() ? 1.5 : 1 }; };
+  // Where the smoke comes from (activities.js): your cigarette's end and your mouth.
+  const smoke = () => { if (!G) return null; const f = V(0, 0, -1).applyQuaternion(camera.quaternion), m = camera.position.clone().addScaledVector(f, 0.25); m.y -= 0.1; return { tip: G.tip, mouth: m, dir: [f.x, f.z], big: bag.weed() ? 1.5 : 1 }; };
   const best = F => Math.max(0, ...['ffa', 'team'].map(m => rec()[recKey(m, F.c)]?.best ?? 0)), sign = F => F.sign ?? F;
   return {
     start, stop, frame, took, smoke, on: () => !!G,

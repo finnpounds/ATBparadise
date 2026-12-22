@@ -322,3 +322,8 @@ export function wearOffMore(state, dt) {
   state.high = Math.max(0, (state.high || 0) - dt);
   state.fed = Math.max(0, (state.fed || 0) - dt);
 }
+
+// Every kind there is as a small number (1 up; 0 is nothing), for a friend's page (net.js).
+const KINDS = [['beer', BEERS], ['smoke', SMOKES], ['snack', SNACKS], ['coffee', COFFEES]].flatMap(([what, list]) => Object.keys(list).map(id => ({ what, id })));
+export const kindNumber = (what, id) => KINDS.findIndex(q => q.what === (what === 'joint' ? 'smoke' : what) && q.id === id) + 1;
+export const kindAt = n => KINDS[n - 1] ?? null;

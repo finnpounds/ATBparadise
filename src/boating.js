@@ -9,7 +9,8 @@ import { BOATS, ORU, stepBoat, sailing, windSide, launches, fleet, landing, putI
 import { pieceAt, bankNear, WATER } from './fishing.js';
 import { windAt } from './wind.js';
 import { CLOTH } from './apparel.js';
-import { hat, handItems, burnDown, smokeLook, wear } from './riderMesh.js';
+import { hat } from './riderMesh.js';
+import { makeSipArm } from './handheld.js';
 
 const mats = {};
 const mat = (c, two = false) => mats[c + (two ? 'd' : '')] ??= new THREE.MeshLambertMaterial({ color: c, side: two ? THREE.DoubleSide : THREE.FrontSide });
@@ -153,33 +154,23 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
   function dress() {
     if (paddler) paddler.removeFromParent();
     paddler = person(look(), 1, CLOTH[state.kit?.head] ?? null);
-    paddler.add(inHand.cig, inHand.held);
+    sipArm = makeSipArm(paddler, { s: -1, k: paddler.userData.k, sleeve: look()[0], skin: look()[2] });
   }
   // A smoke, a beer, a coffee or a snack afloat (Finn, 2026-12-20: "smoke and drink ... in the boats"; activities.js rideSmoke keeps
   // the count and the smoke, main.js passes what it says as input.hand): in the left hand, which leaves the paddle or the sheet
   // and comes up to the mouth for each one. A lit cigarette stays in that hand between drags.
-  const inHand = handItems();
-  let hand = null, smokeAt = null;
-  function holdUp(u) {
-    const { cig, held } = inHand, k = u.k, lift = hand?.lift ?? 0;
-    cig.visible = held.visible = false;
-    if (!hand) { smokeAt = null; return; }
-    const mouth = Q.set(0.02 * k, 0.6 * k, 0.11 * k), rest = u.arms[1].userData.hand ?? mouth;
-    const to = rest.clone().lerp(mouth, lift);
-    if (lift > 0) reach(u.arms[1], u.shoulder[1], to);
-    if (hand.what === 'smoke') {
-      cig.visible = true; cig.position.copy(to); cig.rotation.set(-0.3 * (1 - lift), 0.4 * (1 - lift), 0, 'YXZ');
-      if (hand.kind) smokeLook(cig, hand.kind);
-      burnDown(cig, hand.left);
-      paddler.updateMatrixWorld(true);
-      smokeAt = { tip: cig.localToWorld(new THREE.Vector3(0, 0, cig.userData.ember.position.z)), mouth: paddler.localToWorld(mouth.clone()), vel: [Math.sin((b.sail ?? b).heading) * (b.sail ?? b).u, Math.cos((b.sail ?? b).heading) * (b.sail ?? b).u], dir: [Math.sin((b.sail ?? b).heading), Math.cos((b.sail ?? b).heading)] };
-    } else {
-      held.visible = lift > 0.02;                    // put down in the boat between sips
-      wear(held, hand);
-      held.position.copy(to).add(Q.set(0, hand.what === 'can' ? -0.05 * lift : 0, 0));
-      held.rotation.set(hand.what === 'can' ? -1.3 * lift : -0.3 - 0.8 * lift, 0, 0);
-      smokeAt = null;
-    }
+  let hand = null, smokeAt = null, sipArm = null;
+  const from = new THREE.Vector3(), mouthAt = new THREE.Vector3(), floor = new THREE.Vector3();
+  function holdUp(u, dt) {
+    const k = u.k, arm = u.arms[1], own = arm.userData.hand;
+    smokeAt = null;
+    if (!own) return;
+    sipArm.step(hand, dt, { shoulder: from.set(...u.shoulder[1]), rest: own, pocket: floor.set(-0.3 * k, 0.02, 0.12 * k), mouth: mouthAt.set(0, 0.615 * k, 0.11 * k), lift: hand?.lift ?? 0 });
+    arm.visible = !sipArm.up;
+    if (hand?.what !== 'smoke' || !(sipArm.held.k > 0.9)) return;
+    paddler.updateMatrixWorld(true);
+    const h = (b.sail ?? b).heading, v = (b.sail ?? b).u;
+    smokeAt = { tip: paddler.localToWorld(sipArm.held.tip()), mouth: paddler.localToWorld(mouthAt.clone().add(floor.set(0, 0, 0.04))), vel: [Math.sin(h) * v, Math.cos(h) * v], dir: [Math.sin(h), Math.cos(h)] };
   }
   // The bike laid in the boat: where its middle is in its own frame, worked out once a bike (its mesh) is built.
   function fitBike() {
@@ -329,7 +320,7 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
     }
     hand = input.hand ?? null;
     draw(dt, now, wind);
-    holdUp(paddler.userData);
+    holdUp(paddler.userData, dt);
     camFrame(dt, input);
     // What the action button would do here: a few times a second.
     if ((shoreAt -= dt) <= 0) {
