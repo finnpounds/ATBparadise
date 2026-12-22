@@ -206,6 +206,7 @@ export function live(me, dt, want) {
   if (S.gest && (S.gest.t += dt) > S.gest.lasts) S.gest = null;
   me.position.set(S.x, S.y, S.z); me.rotation.set(0, S.yaw, 0);
   solve(me, dt, want);
+  shot(me, want.aim);
 }
 
 // ---- Posing: every bone's matrix, in the figure's own space (+z ahead, +x the left) ----
@@ -231,7 +232,7 @@ function solve(me, dt, want) {
   const beat = want.beat ?? 0, pb = Math.PI * beat, way = want.dance ?? 0;
   // Hips: over the leg that bears the weight, bobbing with the stride, down to squat, going with the music.
   const w = S.weight * still, laugh = g === 'laugh' ? on : 0, breath = Math.sin(t * 1.55), shuffle = S.turning * (1 - go) * (1 - D);
-  const hy0 = HIP * k + 0.024 * still - 0.012 * Math.abs(w) - G.bob * go * Math.abs(Math.sin(S.step)) - 0.02 * go - D * (0.03 + 0.06 * Math.abs(Math.sin(pb))) - 0.44 * k * sq - (o < 1 ? 0.02 : 0);
+  const hy0 = HIP * k + 0.03 * still - 0.012 * Math.abs(w) - G.bob * go * Math.abs(Math.sin(S.step)) - 0.02 * go - D * (0.03 + 0.06 * Math.abs(Math.sin(pb))) - 0.44 * k * sq - (o < 1 ? 0.02 : 0);
   const hX = 0.035 * w * k + D * 0.045 * Math.sin(pb), hipYaw = D * 0.22 * Math.sin(pb / 2) + 0.05 * w, hipRoll = 0.055 * w - D * 0.06 * Math.sin(pb);
   set(HIPS, hX, hy0, -0.12 * sq * k, 0.1 * sq, hipYaw + 0.5 * G.twist * Math.sin(S.step) * go, hipRoll);
   // Chest: on the hips, level again over them; breathing, leaning into a walk, turned a little to what they look at.
@@ -251,7 +252,7 @@ function solve(me, dt, want) {
     // ---- The leg: a stride, a step on the spot turning, the free leg eased out, a squat, a step to the music, a leg over the bike.
     const p = S.step + (i ? Math.PI : 0), up = Math.max(0, Math.cos(p + (G.lift - 0.08) * 3.2)), sn = Math.sin(p), free = Math.max(0, -s * w);
     a1.set(s * 0.09 * k, 0, 0).applyMatrix4(mats[HIPS]);
-    a2.set(s * (0.105 - 0.03 * go + 0.035 * free + 0.05 * sq) * k, 0.07 + G.lift * up * go + 0.05 * shuffle * Math.max(0, sn), G.reach * k * sn * go + 0.07 * free * k + sq * (i ? 0.2 : -0.14) * k + 0.01 * still * s);
+    a2.set(s * (0.105 - 0.03 * go + 0.035 * free + 0.05 * sq) * k, 0.07 + G.lift * up * go + 0.05 * shuffle * Math.max(0, sn), G.reach * k * sn * go + (0.07 * free - 0.055 * still) * k + sq * (i ? 0.2 : -0.14) * k + 0.01 * still * s);
     let toe = ((sn < 0 ? 0.9 * G.lift / 0.34 * up - 0.35 * sn : -0.3 * sn) * go), out = s * (0.12 + 0.18 * free) * still;
     if (sq > 0.01 && !i) { a2.y += 0.05 * sq; toe += 0.7 * sq; }                                     // the back foot up on its toes
     if (D > 0.01) { const l = Math.max(0, Math.sin(pb + (i ? Math.PI : 0))); a2.x += D * s * 0.05; a2.y += D * 0.06 * l; a2.z += D * 0.05 * l; toe += 0.35 * l * D; }
@@ -266,7 +267,7 @@ function solve(me, dt, want) {
     // ---- The arm: where the hand would go (T), eased there from wherever it is, then the elbow.
     a1.set(s * 0.19 * k, (SHOULDER - HIP) * k, 0).applyMatrix4(mats[CHEST]);
     let rate = 8, curl = 0.45, flat = 0, ex = s * 0.6, ey = -0.5, ez = -0.7;
-    const busy = !i && hold, rest = S.rest, mine = (want.hands ?? me.userData.arms)?.[i];
+    const busy = !i && hold, rest = S.rest, mine = (want.hands ?? (want.aim != null ? aimed(want.aim) : me.userData.arms))?.[i];
     if (mine) { T.set(...mine).multiplyScalar(k); curl = 0.95; flat = 0.6; }                             // held somewhere of their own (a rod, a tyre)
     else if (busy) { T.set(-0.21 * k, 0.12 * k, 0.25 * k).applyMatrix4(mats[CHEST]).lerp(a2.copy(lips).add(hold === 'smoke' || hold === 'joint' ? a4.set(-0.015, -0.03, 0.075) : a4.set(-0.03, -0.075, 0.085)), lift); rate = 14; curl = 0.9; flat = 0.5; ey -= lift; }
     else if (rest === 1 && !(S.go > 0.3)) { T.set(s * 0.17 * k, 0.05 * k, 0.05 * k).applyMatrix4(mats[HIPS]); ex = s; ey = -0.1; ez = -0.5; curl = 0.5; }          // hands on hips
@@ -319,6 +320,28 @@ function solve(me, dt, want) {
   const out = me.skeleton.boneMatrices;
   for (let i = 0; i < BONES; i++) mats[i].toArray(out, i * 16);
   me.skeleton.boneTexture.needsUpdate = true;
+}
+
+// Shooting a slingshot (a can match, activities.js): the fork held out at eye height in the left hand, the pouch drawn back to the cheek in
+// the right, draw 0 to 1. One slingshot does for everyone: there is one match at a time.
+const aimed = draw => [[-0.02 - 0.07 * draw, 1.5, 0.5 - 0.36 * draw], [0.03, 1.5, 0.6]];
+let fork = null;
+function shot(me, draw) {
+  if (draw == null) { if (fork?.parent === me) me.remove(fork); return; }
+  if (!fork) {
+    const wood = new THREE.MeshLambertMaterial({ color: 0x8a5a33 }), stick = (h, x, y, tip) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.011, h, 6), wood); m.position.set(x, y, 0); m.rotation.z = tip; fork.add(m); };
+    fork = new THREE.Group();
+    stick(0.13, 0, 0, 0); stick(0.1, 0.03, 0.105, -0.6); stick(0.1, -0.03, 0.105, 0.6);
+    fork.band = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)), new THREE.LineBasicMaterial({ color: 0xc9a36a }));
+    fork.band.frustumCulled = false;
+    fork.add(fork.band);
+  }
+  if (fork.parent !== me) me.add(fork);
+  const [r, l] = me.userData.life.hands, p = fork.band.geometry.attributes.position;
+  fork.position.set(l.x, l.y + 0.03, l.z + 0.05);
+  p.setXYZ(0, 0.058, 0.145, 0); p.setXYZ(2, -0.058, 0.145, 0);
+  if (draw > 0.02) p.setXYZ(1, r.x - l.x, r.y - l.y, r.z - l.z); else p.setXYZ(1, 0, 0.1, -0.05);     // let go: the band hangs
+  p.needsUpdate = true;
 }
 
 // ---- What is in the right hand (sesh.js: { hold, id, left }), dressed as the kind it is, and tipped to the lips ----

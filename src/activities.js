@@ -951,7 +951,7 @@ export function createActivities({ talked = () => {}, dares, riderLook, scene, c
   const GIVE = 0.42;
   function handOver(r, giving, { mine, theirs = r.sesh } = {}) {
     const now = performance.now(), at = r.at?.walk;
-    if (mode?.kind !== 'foot' || !at || Math.hypot(at[0] - me.position.x, at[1] - me.position.z) > 5) { r.gest = giving ? 'take' : 'nod'; return; }
+    if (!afoot || !at || Math.hypot(at[0] - me.position.x, at[1] - me.position.z) > 5) { r.gest = giving ? 'take' : 'nod'; return; }
     reach = { r, t: now, mine, left: mine === 'smoke' && meDo.left === 'smoke' };
     r.show = { sesh: theirs, until: now + GIVE * 1000 };
     r.gest = giving ? 'take' : 'give';
@@ -5382,6 +5382,11 @@ export function createActivities({ talked = () => {}, dares, riderLook, scene, c
       return { hold, id: hold === 'joint' ? 'joint' : P[hold] ?? (hold === 'beer' ? HOUSE_BEER : HOUSE_SMOKE), left: 1 };
     },
     // Whether you and r have to do with each other just now, so they turn to you (at a fire the rest go on looking at it).
+    // Their go in a can match: the can they are on, and how far drawn (peopleMesh.js draws them shooting). null when they aren't.
+    shooting(r) {
+      const th = mode?.theirs, c = th?.left > 0 && versus?.r === r ? cans.find(c => !c.userData.down) ?? cans[0] : null;
+      return c && { at: [c.position.x, c.position.y, c.position.z], draw: Math.min(1, Math.max(0, 1.05 - th.t)) };
+    },
     eyeing: r => !!round.at && (versus?.r === r || round.o?.r === r || (mode?.kind === 'foot' && round.look === r)),
     // A fire of your own burning (yours, the camp's, the drum in your yard): [x, y, z, how high], for hubMesh.js to light.
     fireAt: () => fireG.visible && fireBurn > 0 ? [fireG.position.x, fireG.position.y + 0.7, fireG.position.z, fireBurn] : null,
