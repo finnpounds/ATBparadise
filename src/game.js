@@ -8,6 +8,7 @@ import { loadSaves, writeSaves } from './saves.js';
 import { kitOf } from './apparel.js';
 import { note } from './provenance.js';
 import { loadFrames } from './framebuild.js';
+import { loadBars } from './ownbars.js';
 import { gain } from './spares.js';
 
 // Adding anything after a ? in the address (say ?test) gives a separate save, so testing never
@@ -118,6 +119,7 @@ state.gear = { ...freshGear(), ...state.gear };
 // turned on once; turned off again on the settings screen, it stays off.
 export const dayTurnedOn = !state.settings.dayAsked && !state.settings.daynight;
 if (!state.settings.dayAsked) { state.settings.daynight = true; state.settings.dayAsked = true; }
+loadBars(state);
 loadFrames(state);   // frames built for you at a framebuilder join the catalogue before the build is checked
 // Once a save file has been loaded in (settings), the game in memory must not write over it before
 // the page reloads.

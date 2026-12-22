@@ -66,6 +66,7 @@ import { createDog, DOG } from './dog.js';
 import { createTrailFx } from './trailfx.js';
 import { layCrossings } from './crossings.js';
 import * as repairs from './repairs.js';
+import { dress, dressDrop, story as inStory, tierOf, TIERS } from './loot.js';
 import { BRIDGE, FIRST_DAY } from './firstday.js';
 import { createRepairMesh, createGhostTrain } from './repairMesh.js';
 import { createCutscene } from './cutscene.js';
@@ -165,6 +166,7 @@ layFills();              // what fills Four Winds' empty stretches: humps, skinn
 layBig(bigKeep(HERDS, LAIRS));   // last, the two bigger paintball courses, clear of every bit of it (paintball.js)
 { const n = TEST && +new URLSearchParams(location.search).get('chapter'); if (n >= 2) { state.chapter ??= n; state.learn = 99; state.pass = true; } }   // ?test&map=wheelhouse&chapter=2: straight to the second chapter; ?test&map=fourwinds&chapter=3 to the third
 repairs.begin(state);    // a brand new game on Starling Island is on the story's first chapter, its things broken (repairs.js)
+dress(state);            // and what lies in its stashes is what a story has by now (loot.js)
 layCrossings(repairs.fixed(state, 'bridge') ? null : BRIDGE);          // then the bridges over the gaps, whole and broken: a rope bridge, a log, a trestle (crossings.js)
 layDraws();              // and the bridges that raise and lower are put to work: their boats, their barriers, a bench each side (drawbridges.js)
 fitLifts();              // and on the finished ground, each lift's towers are fitted to it so no cable, chair or hung bike goes through a hill (liftlines.js)
@@ -1417,7 +1419,7 @@ function showDrops() {
   if (sig === dropSig) return dropsNow;
   dropSig = sig;
   state.drops = drops.prune(state.odo, state.drops ?? []);
-  dropsNow = drops.live(state.odo, state.drops);
+  dropsNow = drops.live(state.odo, state.drops).map(d => dressDrop(state, d));
   for (const [key, meshes] of dropShown) if (!dropsNow.some(d => d.key === key)) { scene.remove(...meshes); dropShown.delete(key); }
   for (const d of dropsNow) if (!dropShown.has(d.key)) {
     const item = d.cloth ? buildItem('cloth', CLOTH[d.cloth]) : d.supply ? buildItem('supply', { kind: d.supply }) : buildItem(d.kits ? 'kit' : d.slot, d.kits ? {} : PARTS[d.slot].find(q => q.id === d.id));
@@ -4461,7 +4463,7 @@ function handOver(s, more = '') {
       const spare = had === undefined ? 0 : tradeIn(s.slot, Math.min(had, c));   // two of one part: the worse one is kept with the duplicates at home (spares.js), worth its trade-in at any workshop
       const twice = had === undefined ? '' : (c > had ? ` · better than yours (${Math.round(had * 100)}%), which` : ' · you have a better one, so this') + ` goes home with your duplicates: any workshop gives ${spare} cap${spare > 1 ? 's' : ''} for it`;
       found((tier === 'legendary' ? 'Grail! ' : tier === 'iced' ? 'Iced out! ' : '') + title(PARTS[s.slot].find(q => q.id === s.id)),
-        `${SLOTS[s.slot] ?? 'Whole groupset'} · ${c > 0.85 ? 'clean' : c > 0.5 ? 'worn' : 'rough'}, ${Math.round(c * 100)}%${twice}${paid}`
+        `${inStory(state) && SLOTS[s.slot] ? `${TIERS[tierOf(s.slot, s.id, c)]} · ` : ''}${SLOTS[s.slot] ?? 'Whole groupset'} · ${c > 0.85 ? 'clean' : c > 0.5 ? 'worn' : 'rough'}, ${Math.round(c * 100)}%${twice}${paid}`
         + (s.slot === 'frame' ? ` · ${papers(PARTS.frame.find(q => q.id === s.id), state.papers[s.id], tier === 'legendary', c).short}; its papers are on the Book tab` : '') + ' · press I to fit it');
     }
     sound.pickup();

@@ -1310,6 +1310,13 @@ export function addFrames(list = []) {
     if (at >= 0) PARTS.frame[at] = made; else PARTS.frame.push(made);
   }
 }
+// The same for bars you bent yourself (ownbars.js, state.myBars).
+export function addBars(list = []) {
+  for (const b of list) {
+    const at = PARTS.bars.findIndex(q => q.id === b.id), made = { ...b, custom: true };
+    if (at >= 0) PARTS.bars[at] = made; else PARTS.bars.push(made);
+  }
+}
 // Bar clamp diameters other than 25.4 mm: road drops at 26.0, modern oversize bars at 31.8, from the makers' and shops' pages
 // (2026-12-22). The Sunrise keeps the id it had when it was called a Truck Stop, which is really a drop bar.
 const BAR_CLAMP = { 'nitto-noodle': 26, 'crust-rons-ortho': 26, 'crust-towel-rack': 26, 'salsa-cowchipper': 31.8, 'salsa-woodchipper': 31.8,

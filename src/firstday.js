@@ -6,6 +6,7 @@
 import * as world from './world.js';
 import { MAPS } from './maps.js';
 import { PARTS, title } from './catalogue.js';
+import { prize } from './loot.js';
 import { STATION, CATS, CAFE, KENDAMA } from './venues.js';
 import { gain, lose } from './spares.js';
 import { person } from './people.js';
@@ -274,6 +275,7 @@ export const FIRST_DAY = {
         give(s, 'light', WHITE);
         if ((s.build.light ?? 'none') === 'none') s.build.light = WHITE;
         ev.push({ kind: 'refit' }, { kind: 'find', name: 'Your Authority badge, and a light', note: `The badge is your rail pass: every train, every ferry. The light is a ${title(PARTS.light.find(q => q.id === WHITE))}, already on the bars.` });
+        prize(s, 'badge', ev);     // and an old derailleur of Hal's
       } },
     ...(STATION ? [{ id: 'station', who: 'Hal', goal: `Ride to ${STATION.name}`, where: () => STATION, near: () => STATION, reach: 6,
       say: `That's the first day done. There's an island over the water that's all bicycles, with a good deal more wrong with it. Ask for Wrenchberg. The train goes when you do. Or have a swim first. She always did.` }] : [])],
