@@ -6,6 +6,7 @@ import { partModel } from './itemMesh.js';
 import { bakeFlat, still } from './partMesh.js';
 import { PARTS } from './catalogue.js';
 import { barShape } from './geometry.js';
+import { rounded } from './bikeMesh.js';
 
 const flat = color => new THREE.MeshLambertMaterial({ color, flatShading: true });
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl = (a, b, h, n = 10) => new THREE.CylinderGeometry(a, b, h, n), ball = (r, n = 10) => new THREE.SphereGeometry(r, n, Math.ceil(n * 0.7)), cone = (r, h, n = 10) => new THREE.ConeGeometry(r, h, n);
@@ -121,10 +122,10 @@ export function curioMesh(kind) {
 // collection's name along the top. Small parts are shown up to three times life size, so a bell reads from the trail.
 // A handlebar as it is, its real bends and loops (partModel's is a stand-in the size of a stump).
 function barMesh(part) {
-  const g = new THREE.Group(), { line, extra = [] } = barShape(part), metal = flat(part.color ?? 0xc3c7cc), V = s => p => new THREE.Vector3(s * p[0], p[1], p[2]);
+  const g = new THREE.Group(), { line, cut = 0.035, extra = [] } = barShape(part), metal = flat(part.color ?? 0xc3c7cc), V = s => p => new THREE.Vector3(s * p[0], p[1], p[2]);
   metal.flatShading = false;
   for (const s of [-1, 1]) for (const l of [line, ...extra])
-    g.add(new THREE.Mesh(new THREE.TubeGeometry(l === line ? l.slice(1).reduce((c, p, i) => (c.add(new THREE.LineCurve3(V(s)(l[i]), V(s)(p))), c), new THREE.CurvePath()) : new THREE.CatmullRomCurve3(l.map(V(s))), 40, 0.012, 6), metal));
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(l === line ? rounded(l.map(V(s)), cut) : new THREE.CatmullRomCurve3(l.map(V(s))), 40, 0.012, 6), metal));
   return g;
 }
 const W = 2.3, H = 1.35, FOOT = 0.75;
