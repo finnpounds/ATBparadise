@@ -89,6 +89,42 @@ export function room(f, wheel = f.wheel) {
 // How far back in its slots the axle sits so that a tyre of outer radius R clears the seat tube (0 in vertical dropouts).
 const slid = (f, R) => { const c = clearances(f); return c.slot ? Math.min(f.slot ?? SLOT, Math.max(0, R - c.rear) / Math.sin(rad(f.seatAngle))) : 0; };
 
+// How a frame and fork are spread sideways for their tyres (Finn, 2026-12-21, of the Ice Cream Truck: "pretty significant tire
+// overlap ... make the geometry on that kind of stuff make more sense"). All half widths, in metres, for the widest tyre the frame
+// takes (a frame doesn't change with the tyre in it). Dropouts stand half the axle spacing out (`rear` in catalogue.js); the
+// Pugsley's 135 mm rear end is offset to the drive side in life, drawn here as wide as that side. The drivetrain moves out by
+// `wide`, what the spacing adds to a 135 mm one; fork blades stand 55 mm out and farther for fatter tyres.
+const LUG = 0.004, AIR = 0.003;         // what a tyre's side knobs stand out of its casing, and the air left beside them
+export const STAY_R = { chain: 0.0085, seat: 0.0068 }, BLADE_R = 0.0135;   // tube radii beside the tyre (the stays' times the frame's fat)
+export function spread(f) {
+  const tyre = Math.min(room(f), f.fatTyres ? 130 : f.plus ? 96 : 70) / 2000, wide = Math.max(0, (f.rear - 135) / 2000, f.fatTyres ? 0.0225 : 0);
+  return { tyre, wide, drop: Math.min(f.rear, 135) / 2000 + wide, shell: 0.034 + Math.min(wide, 0.016), blade: Math.max(0.055, tyre + LUG + AIR + BLADE_R) };
+}
+// A stay's bend, seen from above: it runs from the dropout to its other end (`end` out from the middle, `len` metres on) as a string
+// would if pulled tight round the outside of the widest tyre. Returns [how far from the axle, how far out] points; which: 'chain' or 'seat'.
+export function stayLine(f, which, len, end) {
+  const { tyre, drop } = spread(f), r = tyre + LUG + AIR + STAY_R[which] * (f.fat ?? 1), at = RIM[f.wheel] + tyre, pts = [[0, drop]];
+  for (let i = 0; i <= 24; i++) { const a = Math.PI * (1 - i / 24), d = at + Math.cos(a) * r; if (d > 0 && d < len) pts.push([d, Math.sin(a) * r]); }
+  pts.push([len, end]);
+  const out = [];                      // the outer side of the points' convex hull
+  for (const p of pts) {
+    while (out.length > 1) {
+      const [a, b] = out.slice(-2);
+      if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) < 0) break;
+      out.pop();
+    }
+    out.push(p);
+  }
+  return out;
+}
+// How far out a stay's line is, `d` metres from the axle.
+export function stayOut(line, d) {
+  let i = 1;
+  while (i < line.length - 1 && line[i][0] < d) i++;
+  const [a, b] = [line[i - 1], line[i]];
+  return a[1] + (b[1] - a[1]) * Math.max(0, Math.min(1, (d - a[0]) / (b[0] - a[0])));
+}
+
 // parts is what catalogue.resolve() returns. k is the rider's size (apparel.js riderScale: 1 for 178 cm): a taller rider's
 // back and arms are longer, so the rider sits more upright to reach the same grips. The ride numbers use k = 1.
 export function layout({ frame: f, tyres, bars, stem, fit = { post: 0, stem: 0, bars: 0 } }, k = 1) {
