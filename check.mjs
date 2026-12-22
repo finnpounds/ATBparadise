@@ -4480,7 +4480,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const big = leap(true), small = leap(false), w = go(F.createWalker(), { m: 1, run: true }, 1, level), z0 = w.z; go(w, {}, 1, level);
   expect(big[0] > 0.9 && big[0] < 1.15 && big[1] < 0.8 && small[0] < big[0] * 0.6, `on foot: a jump of ${big[0].toFixed(2)} m, tapped ${small[0].toFixed(2)}`);
   expect(w.speed < 0.01 && w.z - z0 < 1, `on foot: ${(w.z - z0).toFixed(2)} m to stop from a run`);
-  // Along the trails, a corner at a time: never stuck but at a tree down (jumped), never under the ground.
+  // Along the trails, a corner at a time: never stuck for long (a tree down is jumped, a bridge's corner stepped round), never under the ground.
   let walked = 0, under = 0, near = 0, inside = 0; const stuck = [];
   for (const p of PATHS.filter(p => p.name).filter((_, i, a) => i % Math.max(1, Math.floor(a.length / 24)) === 0)) {
     const at = i => [p.pts[2 * i], p.pts[2 * i + 1]], n = p.pts.length / 2, [x, z] = at(0), me = F.createWalker(x, height(x, z), z);
@@ -4489,10 +4489,11 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
       const [tx, tz] = at(i), dx = tx - me.x, dz = tz - me.z, d = Math.hypot(dx, dz) || 1;
       if (d < 1.5) { i++; best = Infinity; still = 0; continue; }
       if (d < best - 0.01) { best = d; still = 0; } else still++;
-      F.stepWalker(me, { dx: dx / d, dz: dz / d, m: 1, run: true, jump: still % 40 === 20, hold: true }, DT, land);
+      const a = Math.atan2(dx, dz) + (still > 60 ? (still < 130 ? 1 : still < 200 ? 0 : still < 340 ? -1 : 0) : 0);   // square to a wall: a step to one side, as anyone would, then the other
+      F.stepWalker(me, { dx: Math.sin(a), dz: Math.cos(a), m: 1, run: true, jump: still % 40 === 20, hold: true }, DT, land);
       walked += me.speed * DT;
       if (me.y < height(me.x, me.z) - 0.05) under++;
-      if (still > 240) { stuck.push(`${p.name} ${me.x.toFixed(0)}, ${me.z.toFixed(0)}`); i++; best = Infinity; still = 0; const [nx, nz] = at(Math.min(n - 1, i - 1)); Object.assign(me, F.createWalker(nx, height(nx, nz), nz)); }
+      if (still > 400) { stuck.push(`${p.name} ${me.x.toFixed(0)}, ${me.z.toFixed(0)}`); i++; best = Infinity; still = 0; const [nx, nz] = at(Math.min(n - 1, i - 1)); Object.assign(me, F.createWalker(nx, height(nx, nz), nz)); }
       if (left % 30 === 0) {                              // the camera behind, looking along the trail
         const free = (x, y, z) => y > height(x, z) + 0.3 && !blocked(x, z, Infinity, undefined, 0.25), c = F.behind({ x: me.x, y: me.y + 1.5, z: me.z }, Math.atan2(dx, dz), -0.16, 3.5, free);
         near++; if (c.far > 0.6 && !free(c.x, c.y, c.z)) inside++;

@@ -1038,7 +1038,11 @@ export function walkBlocked(x, z, y, body = BODY) {
       if (d < r && d > 0 && (!best || r - d > best[2])) best = [dx / d, dz / d, r - d];
     }
   }
-  const wall = blocked(x, z, Infinity, y, body);      // buildings, stations, bridge walls and the side of a skinny
+  let wall = blocked(x, z, Infinity, y, body);        // buildings, stations, bridge walls and the side of a skinny
+  if (wall && BRIDGES.length) {                       // a footbridge's rail is waist high: jumped over, from its deck or the bank at its end
+    const on = onBridge(x, z, 0.2 + body);
+    if (on?.bridge.style === 'foot' && y > on.y + 0.5) wall = null;
+  }
   return wall && (!best || wall[2] > best[2]) ? wall : best;
 }
 // The top of whatever is underfoot at (x, z) that feet at height y can stand on (no more than `reach` over them): the ground or a

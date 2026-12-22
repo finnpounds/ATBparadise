@@ -119,6 +119,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/localbook.js` | The locals as words, no imports: `LOCALS` (56 areas on twelve islands, each with a person, three leads and maybe a collection), `BACKROOMS` (19 kinds of back room), the passport's ink colours. Its header says how a lead is written. |
 | `src/locals.js` | Locals and the passport, no rendering: where each local, board and hidden thing goes (worked out on first asking, on the finished ground, no dice), what a lead's `at` names (`place`), talking, leads done (`tick`), the stamps (`state.passport`). |
 | `src/localMesh.js` | How the locals' things look: twelve hidden curios and the board a collection hangs on, with the real parts. |
+| `src/footwork.js` | Moving on foot: the walk, jog, run and jump (`stepWalker`, on `world.standOn` and `world.walkBlocked`), how legs and arms go at each speed (`gait`), where the camera behind you fits (`behind`). No rendering; activities.js draws it, check.mjs walks it on every map. |
+| `src/views.js` | Which view you see from, on the bike (`rideFirst`) and off it (`footFirst`): two settings. |
 | `src/people.js` | People by the trails, placed beside sprint gates: buyers who want a kind of bike from the build book, Mo the racer, Pete and his lost saddlebag. No rendering. |
 | `src/garage.js` | Your garage: whole bikes kept with their parts, swapped out, sold to the people who want them, and the photo wall. No rendering. |
 | `src/stand.js` | Building a bike piece by piece in the stand at home: which places are empty (`state.off`), what goes on now and why not, fitting, taking off, leaving a half-built bike. No rendering; workshop.js shows it. |
@@ -288,7 +290,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   once), the camera free round the train; drawn on the minimap in dark red, tunnels dashed. A halt with a line has no railcar or ground rails.
   Other maps have no Loop Line and so no railway. Seen headless; not ridden by Finn. Not built: the outer ring, a train map, stops between.
   Tours (`src/tours.js`, `state.tours`, the map's save): four, one to each country, three steps each, one step open at a time in the Missions
-  tab's Round the map group; coming within a step's reach on the bike pays 2 caps, the last 6, all four 15 more. On the bike only, not on foot.
+  tab's Round the map group; coming within a step's reach on the bike pays 2 caps, the last 6, all four 15 more. On the bike or on foot.
 - The archipelago (Finn, 2026-12-21: Four Winds "should ultimately just like be an island", the other maps islands round it, "the train
   is good ... public transport", a starting island where a rail pass is earned; plan in the project's scope doc). `src/isles.js`: each map
   is an island (`ISLES`), reached by ferry or by train over a causeway (`crossingBy`: train only when both ends have a line). The
@@ -953,7 +955,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   good ... Change dab to foot down"). Triangle is the off-the-bike button: going (over 2.5 m/s) it is a foot down at once; stopped or slow a
   tap (under 0.25 s) is the action button (`doAction`, but never giving up a race, which stays on the d-pad) and held it walks the bike.
   D-pad left/right still do the action. Create tapped opens the parts and held 0.4 s the map on every pad (only Chrome reports the
-  touchpad, which opens the map too). L3 is the sip or drag everywhere; on foot L1 starts a run. Two settings: Easy
+  touchpad, which opens the map too). L3 is the sip or drag everywhere; on foot L1 starts a run (until you stop). Two settings: Easy
   pedalling (on unless turned off, since Finn's "Add the XX tap for just forward ride", 2026-12-20; `settings.easyPedal`: Cross tapped twice keeps the pedals turning until a brake is touched at all, or a walk; Finn, 2026-12-20: "it only gets disrupted if you like tap the brakes at all"; since 2026-12-21 also "pressing X again cancels it": a third press pedals while held, then lets go of the lock; and since 2026-12-21 it holds a pace, not full power (`cruisePedal` in physics.js; Finn: "Make the flat pace like nice and high ... faster than the group for sure ... like 25 miles an hour"): 40 km/h asked for on the flat, never more than the all-day legs (`POWER`, never the reserve), so the stock bike holds 38.6 on the road and 35.6 on dirt, 24 up 5% and 16 up 10% (`1 - 6 x grade`), rolling free downhill; the stick or Cross still push harder) and, off by default, Swap
   brake levers (`settings.swapBrakes`: front on R2). All in `readPad` in main.js. The words on screen say "foot down", not "dab".
 - One button, several things (Finn, 2026-12-21: the evening ride's zone "is too large ... I can't select going to the shops"; by a canoe or
@@ -1194,16 +1196,13 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   "shouldered walking the bike... put the bike down somewhere"), the action button (or H) puts you on your feet
   (`mode.kind === 'foot'`, `afoot`). The bike is leaned on the nearest trunk within 2.6 m (moved alongside it, `lean` ±0.27 towards
   it), else stood on its kickstand (`b.onStand`; a single leg leans it 0.12 left, a double stands it upright), else laid down drive
-  side up (`lean` -1.45); `parkPose` in main.js puts it back as it was when you get on. Walk 1.7 m/s (slower uphill, half in water)
-  relative to the camera, which J L or the right stick turn (I K or the stick up and down look up and down); L3 clicked runs
-  (2.2x, until you stop; Shift held on keys), so on foot R3 takes the sip or drag; trunks, rocks and buildings are in the way, anything under 0.5 m is not;
-  150 m from the bike at most; L2 or B held half a second brings the bike to where you stand and puts you on it (Finn, 2026-12-20: "a button to teleport your bike to you", `bikeHere`). You walk back to get on (Finn, 2026-12-19): Cross, Space, Circle or Esc within 2.2 m of the bike; away from it,
+  side up (`lean` -1.45); `parkPose` in main.js puts it back as it was when you get on. How you move and which button does what:
+  see On foot like an adventure game, below. With "Walk back to it" picked, 150 m from the bike at most; else L2 or B held half a second brings the bike to where you stand and puts you on it (Finn, 2026-12-20: "a button to teleport your bike to you", `bikeHere`). You walk back to get on (Finn, 2026-12-19): △, E, Circle or Esc within 2.2 m of the bike; away from it,
   Esc or Options opens the settings, whose "Stuck? Back to a path" button reads "Back to the bike" on foot (`backToBike`) and puts you on it. The bag (Square,
   Tab, I or R) is a grid of tiles, four across: coffee, beer, cigarettes, each disc, each slingshot or gun, the kendama, empties;
   greyed with what it takes when you have none. Whatever is picked starts where you stand (`place()`) and ends back on foot.
   A disc, slingshot or gun, or the kendama can be carried (Finn, 2026-12-19: "equip it as your thing that you use when you're off the
-  bike"): △ or F on its tile (`gear.hand`, and `gear.disc`/`gear.sling`); using a tile carries it too. ✕ or Space away from the bike,
-  or △/F anywhere, uses what is in hand. A beer or a cigarette from the bag is opened and carried as you walk (no break screen): V or N
+  bike"): △ or F on its tile (`gear.hand`, and `gear.disc`/`gear.sling`); using a tile carries it too. R2, a click or F uses what is in hand. A beer or a cigarette from the bag is opened and carried as you walk (no break screen): V or N
   (L3 on a controller) takes a sip or a drag, the can drawn in hand ('foot' is one of `SIDE_GAMES`); Make camp is a tile too when the kit is packed.
   Kickstands are a slot (`kickstand`, Cargo tab: Greenfield, Pletscher Comp and Multi, Ursus Jumbo), three lost in the woods per map
   (appended stashes, own dice), sold where cargo parts are.
@@ -1443,7 +1442,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   tumble (ragdoll.js) until still (at most 4.5 s; Space or Circle gets up after 1 s), then the bike stands where it fell, stopped.
   physics.js only reports the hit; with the setting off the ride is exactly as before (check.mjs numbers unchanged).
 - First person (Finn, 2026-12-19: "an option ... for first person mode on the bike ... and when you're doing the activities ... I like the
-  third person as well"): a settings checkbox, off by default (`state.settings.firstPerson`). On the bike it is a helmet camera (Finn, 2026-12-19: "a little
+  third person as well"): two settings since 2026-12-21, View on the bike and View off the bike
+  (`settings.viewRide`, `viewFoot`; src/views.js), both third person by default; the old single box (`firstPerson`) counts for both until one is picked. On the bike it is a helmet camera (Finn, 2026-12-19: "a little
   farther back ... see the handlebars and ... your knees just a little tiny bit, like a first-person cycling video on YouTube"):
   `userData.eye` in bikeMesh.js sits 35 cm over and 34 cm behind the head, riding on the body (standing and soaking bumps move it), looking
   the chase camera's way 29° down (`FP` in main.js, `window.fp`), tipped with the slope and rolled with a third of the lean, 90° tall. Head
@@ -1661,11 +1661,25 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   and go on after two minutes if you ride past. Back at the co-op it pays 4 caps (10 the first time, `state.groupRides`). Leave them 500 m
   for a minute and they ride on without you. On the Missions tab while it's on.
 - On foot, better (Finn, 2026-12-20: "walk around like a third-person game ... hit a button to shoot ... just put cans down"): the
-  camera rides over the right shoulder; a click locks the mouse to look round (Esc lets it go), J L I K or the right stick too; ✕/Space
-  hops when there's nothing to do (by the bike it gets on, at a rider, the shed or the store it does that; at the store's door the store
-  comes first and Esc/◯ gets on). Whatever is in hand is used with R2, a click or △/F, without a card: a disc throws from where you stand
+  camera rides over the right shoulder; a click locks the mouse to look round (Esc lets it go), J L I K or the right stick too.
+  (Its buttons and camera were done again on 2026-12-21, next entry.) Whatever is in hand is used with R2, a click or F, without a card: a disc throws from where you stand
   (power held, the real wind), a slingshot or BB gun comes up to aim while you can still walk (left stick), and back down after. R1 or X
   puts one of your empties (or a can from the store) down where you stand, or picks it up; they stay put till you ride off.
+- On foot like an adventure game (Finn, 2026-12-21: "the transition from on and off the bike to be like incredibly smooth and intuitive ... just like
+  really good intuitive third person adventure games ... Ratchet and Clank or Sly Cooper ... theoretically you could just like walk around the whole
+  game with no bike"; "make all of that also translate equally well to playing in first person, including ... what the arms do ... arms and the
+  fingers"). Wherever another entry says ✕/Space does something on foot, it is △ or E (Enter too) since this.
+  Buttons: △/E does what is in front of you (the chip says it), ✕/Space only ever jumps, R2/click/F uses what is in hand, L1 (until you stop) or Shift held runs, d-pad or the
+  wheel picks what is in hand, □/Tab the bag, R1/X a can, R3/C sits, ◯/B the bike (gets on, or calls it). Create, the touchpad and Options are as on the
+  bike, and the maps follow you, not the bike. A slingshot or gun raised: R2 or F fires, ✕ still jumps. On touch there is an Act button and Hop.
+  Moving (footwork.js): the stick strolls (1.7 m/s) up to a jog (4.2), L1 runs (6.4), with a little weight; a jump is 0.96 m held, less tapped, goes up to
+  0.12 s after an edge or 0.14 s before landing. Rocks, logs and deadfall are stood on; a step of 0.45 m is walked up. `world.walkBlocked` is your own
+  body (0.28 m), not the bike's. The camera follows from behind and swings gently round as you go, comes in at trunks, walls and banks, and is never in them.
+  Off and on: stopped, one △; rolling, △ twice (or H) steps off at speed, the bike rolling on and lying down by itself and you running it out. Getting
+  on is a short hop up (`mountUp`, `mode.mount`). The view glides between the two with no cut, and your bike's meshes are kept, not rebuilt, so there is no hitch.
+  First person: arms swing with the stride, rise in a jump, and hold what is in hand with fingers round it (`makeHand`, `setHand` in riderMesh.js).
+  Tours' steps now count on foot. check.mjs runs trails, charges trunks and walls, and tries the camera on every map. Seen headless with keys, a fake pad and
+  touch; not felt by Finn: speeds, jump, how hard the camera follows. A walking lesson on Starling Island waits until Finn says this feels right.
 - Places on foot (Finn, 2026-12-20: "you gotta be able to interact with shops etc from on foot"): walked up to a shopkeeper, someone by
   the trail, a broken-down rider, the bar's door, a lift's bottom or mid station, the station, a Loop Line halt, a glider launch, the
   helipad or a canoe, ✕/Space does what Enter does there on the bike, ahead of getting on a bike leant close by (`placeOnFoot` in main.js,
@@ -1787,7 +1801,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   logically would get off your bike and be able to do something"; "teleport your bike back to you, like Skate 3 style ... turn on and off
   in settings"; "anytime it's the night ... the tent ... make a fire ... an axe ... firewood ... cook some fish"). On foot a hotbar sits
   at the bottom (`hotEl` in activities.js: hands free, each disc, slingshot or gun, the kendama, the axe, camera, binoculars, rod; d-pad
-  left/right or the mouse wheel moves it, a click or tap picks), a chip under the middle says what ✕ and R2 do here, and first person has
+  left/right or the mouse wheel moves it, a click or tap picks), a chip under the middle says what △ and R2 do here, and first person has
   a dot in the middle. The bike comes to you (`settings.bikeCall`, Riding heading, "Bike comes to you"): Skate style (the default: Circle,
   or B tapped, anywhere on foot, no distance limit), Held (L2 or B held, as before) or Walk back to it (150 m leash, no call). The axe
   (Gränsfors Bruk Small Forest Axe, a trail tool, 10 caps) is carried from the hotbar: R2 or a click by a wild tree (`fellable` in camp.js:
