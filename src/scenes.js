@@ -247,9 +247,8 @@ export const SCENES = {
 
   // What was in the drawer all along.
   drawer(S) {
-    const q = S.place('drawer') ?? (R.shed && { x: by(R.shed, 0, 1.5)[0], z: by(R.shed, 0, 1.5)[2], yaw: R.shed.yaw });
-    if (!q) return null;
-    const desk = S.prop('drawer', FIRST_DAY.drawer?.words ?? ['Bascule, harbour.', 'Crank.', 'Oil?']);
+    const [bx, bz] = world.GARAGE.shed.bench, [fx, fz] = world.GARAGE.face, q = { x: bx + fx * 0.25, z: bz + fz * 0.25, yaw: Math.atan2(fx, fz) };      // the front edge of your workbench
+    const desk = S.prop('drawer', ['Bascule, harbour.', 'Crank.', 'Oil?']);
     desk.at(q.x, ground(q.x, q.z), q.z, q.yaw);
     return { shots: [
       { s: 3.6, from: by(q, 0.35, 1.25, 1.35), to: by(q, 0.15, 0.95, 1.45), look: by(q, 0, 0.1, 0.78), fov: 44, start: () => S.sound('tock'), frame: t => desk.pull(t < 0.7 ? 0.12 * smooth(t / 0.3) : 0.12 + 0.88 * smooth((t - 1) / 1.3)) },
