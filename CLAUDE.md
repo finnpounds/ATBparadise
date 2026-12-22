@@ -1513,11 +1513,21 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   original holes on felt lanes with timber rails, side by side on a plot near town on every map (`MINIGOLF` in venues.js), par 24.
   From Tiki Golf (Finn's rebuild of a GameCube minigame, `Code Projects/Games/TikiGolf`) only the mechanics and ball numbers were
   taken: constant rolling drag, 5/7 of the slope's pull, 0.9 kept off a rail, bumpers kicking 1.25x, a cup that catches a slow ball and
-  lips out a fast one, the swing meter (✕ starts it running up and down, ✕ again hits, 1.3 s empty to full, a notch at the last power),
+  lips out a fast one, the swing meter,
   water a stroke, picked up at par + 3. None of its ripped art, sound, names or holes: they are another company's and must not go in
-  this public repo. Stick aims (further is faster), L1 or Q fine, d-pad 1° steps, ◯/Esc cancels the shot while the meter runs (no stroke, a tag over the bar says so; Finn asked 2026-12-18), and otherwise gives up the round on a second press, △/2 looks over the hole,
-  □/R the shot guide (the first two bounces at the meter's power). The camera pans round the ball (Finn, 2026-12-18): right stick
-  (R1 held: zoom), J L I K and U O, or a mouse drag and the wheel; R3 or C puts it back behind; it is kept until the next hole. A hole in one pays 3 caps, under par 1; bests are in `state.golf[course id]` (the Fells' start from the older `state.golfHoles`, `golfBest`).
+  this public repo. A hole in one pays 3 caps, under par 1; bests are in `state.golf[course id]` (the Fells' start from the older
+  `state.golfHoles`, `golfBest`).
+  Played as the original is (Finn, 2026-12-22: "exactly the controls and functionality of the actual Madagascar Tiki Mini Golf game ...
+  even L2 to center yourself to the line of the camera ... but then still zoomed out to show the character"; "having it show the line is
+  probably not ideal", so the shot guide is gone): the stick, A D or the d-pad (1° steps; L1 or Q fine) turn a green arrow at the ball while
+  the view stays put; the right stick, J L I K or a drag move the view (R1 with the stick, U O or the wheel zoom); L2, R3 or C swings it in
+  behind the arrow, as it does by itself at each new lie. ✕ starts the swing, a meter on the left that fills and falls (1.55 s each way)
+  with its number under it and a notch at the last power; ✕ again hits; ◯/Esc puts the club down (no stroke), and otherwise gives up the
+  round on a second press. △/2 previews the hole. The prompts along the bottom say only what works now (`golfHelp`). A putt strays a little:
+  2% in strength, and in line by up to 0.75° over half power, 1.5° over three quarters, 3° over nine tenths (`STRAY`; the original strays too,
+  but these amounts are a guess). Right on the stick turns the aim right (it went left until then).
+  A ball rests wherever the felt's drag beats the slope's pull (Finn, 2026-12-22: "froze near the hole on hoodoo putt"; it used to lock the
+  next shot for up to 30 s). Not felt by Finn.
   A course for every place (Finn, 2026-12-21: "some variety of courses from place to place ... holes that are a little bigger or
   something. Cool little features, this and that"): the nine holes above stay on the Fells; every other map has its own course on the
   same plot near town (`GOLF_COURSES`, 6 to 9 holes, felt and rails in its own colours, lava for water on Volcano Isle), and Four Winds
