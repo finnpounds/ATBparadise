@@ -69,7 +69,7 @@ export const SPOTS = {
     { name: 'Ponte dei Lecci', style: 'log', a: [-418.2, 52.2], b: [-429.5, 63.5], to: [[-405.7, 38.3, 1.5], [-454, 48.5, 1.5]], broken: true },
   ],
   fattire: [
-    { name: 'Lagoon Rope Bridge', style: 'rope', a: [-122.1, 233.0], b: [-83.4, 243.4], to: [[-126.1, 232.5, 12], [-82.7, 244.4, 8]] },
+    { name: 'Barchan Cable Bridge', style: 'cable', a: [-636.9, -206.5], b: [-596.3, -195.7], to: [[-640.1, -207.4, 1.5], [-594.3, -196.6, 1]] },
     { name: 'North Dune Trestle', style: 'trestle', a: [27.2, -692.8], b: [56.8, -663.2], to: [[37.8, -703.8, 1.5], [35.9, -650.1, 8]], broken: true },
   ],
 };
