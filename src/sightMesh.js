@@ -674,7 +674,7 @@ export function buildSights(SIGHTS, ground) {
     const build = (...parts) => { const g = new THREE.BufferGeometry(); ['position', 'normal', 'color'].forEach((n, i) => g.setAttribute(n, new THREE.Float32BufferAttribute(parts[i], 3))); return new THREE.Mesh(g, material); };
     const mesh = build(...(still ?? [pos, nor, col]));
     mesh.position.set(s.x, y0, s.z); mesh.rotation.y = s.a; mesh.scale.setScalar(big); mesh.castShadow = true; mesh.userData.far = FAR.has(s.k);
-    if (still) { const sails = mesh.userData.sails = build(pos, nor, col); sails.position.set(...hub); sails.castShadow = true; sails.userData.far = mesh.userData.far; mesh.add(sails); }
+    if (still) { mesh.userData.sight = s; const sails = mesh.userData.sails = build(pos, nor, col); sails.position.set(...hub); sails.castShadow = true; sails.userData.far = mesh.userData.far; mesh.add(sails); }
     return mesh;
   });
 }

@@ -8,7 +8,7 @@ import { layClubs } from '../src/clubs.js';
 import { findHerds, herdsKeepOff } from '../src/herds.js';
 import { biomeAt } from '../src/biomes.js';
 export async function layLand(camps) {
-  world.clearLiftLines(); world.layLateTrails(); world.benchTrails(venues.rangeGround());
+  world.clearLiftLines(); world.layLateTrails(); world.openTrails((await import('../src/trailkeep.js')).trailKeep(), (await import('../src/trailstill.js')).trailStill()); world.benchTrails(venues.rangeGround());
   world.layLifts(camps.map(c => [c.x, c.z, 9]));
   await world.layFlow(); world.layFootbridges();
   world.levelStands([...venues.COURSES.flatMap(c => c.holes.flatMap(h => [[...h.tee, 2.2], [...h.basket, 1.6]])), ...world.SIGHTS.filter(s => !s.on && !s.afloat).map(s => [s.x, s.z, 2])]);

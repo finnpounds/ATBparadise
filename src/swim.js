@@ -5,6 +5,7 @@
 // bays. They are looked for in the finished world with no dice, after everything else, so nothing placed moved; what a tree or
 // a building stands on is never picked.
 import * as world from './world.js';
+import { MAP_ID } from './maps.js';
 import { BODIES } from './fishing.js';
 import { launches } from './boats.js';
 import { COURSES, RANGE, WILD_RANGES, KENDAMA, TABLES } from './venues.js';
@@ -19,6 +20,9 @@ export const HOLE_PAY = 2, ALL_PAY = 10;      // caps: the first swing at each h
 
 const wet = (x, z) => { const s = world.surfaceAt(x, z); return s === 'water' || s === 'ice'; };
 let made = null;
+// Where a map's holes have always been, when the search alone would now pick others as good: opening the trails (world.openTrails)
+// changed the banks a little, and on Fells Island many spots tie.
+const KEPT = { fellsisland: [[110.31, 76.27], [228.16, -187.97], [202.44, 404.19]] };
 // The holes: { name, body, wy (the water), x, z (where you stand), y (the plank stand's top), ground, yaw (out over the water), trunk: [x, z], anchor: [x, y, z],
 // L (the rope), th0 (how far back it is drawn, rad) }.
 export function holes() {
@@ -29,7 +33,7 @@ export function holes() {
     ...COURSES.flatMap(c => c.holes.flatMap(h => [h.tee, h.basket])), ...[RANGE, ...WILD_RANGES].filter(Boolean).map(r => r.mat), ...(world.SIGHTS ?? []).map(s => [s.x, s.z]),
     ...world.STASHES.map(s => [s.x, s.z]), ...(world.BRIDGES ?? []).flatMap(b => [b.a, b.b]), ...(world.FERRIES ?? []).flatMap(f => [f.from, f.to]), ...(world.FAR ?? []).map(f => [f.x, f.z])];
   const kinds = { quarry: 1.5, pond: 1.2, lake: 1.2, river: 1 };
-  const spots = [];
+  const spots = [], kept = KEPT[MAP_ID] ?? [];
   for (const easy of [false, true]) if (!spots.length) for (const body of BODIES) {   // where no bank is quite right (Strade Bianche), a higher or a farther one will do
     if (!kinds[body.kind] || body.area < 1200 || world.WATERS[body.pieces[0].i].tidal) continue;   // not where the tide goes out from under you
     const step = Math.max(6, Math.sqrt(body.area) / 12);
@@ -41,8 +45,9 @@ export function holes() {
         for (carry += len; carry >= step; carry -= step) {
           const k = Math.min(1, Math.max(0, 1 - (carry - step) / len)), mx = p[i] + ex * k, mz = p[i + 1] + ez * k;
           for (const s of [1, -1]) {
-            const h = tryHole(mx, mz, s * -ez / len, s * ex / len, piece.y, busy, near, easy);
-            if (h) spots.push({ ...h, body, wy: piece.y, score: kinds[body.kind] * h.score });
+            const args = [mx, mz, s * -ez / len, s * ex / len, piece.y, busy, near], old = kept.length && tryHole(...args, true), was = old && near(kept, old.x, old.z, 0.5);
+            const h = was ? old : tryHole(...args, easy);
+            if (h) spots.push({ ...h, body, wy: piece.y, score: kinds[body.kind] * h.score + (was ? 1 : 0) });
           }
         }
       }
@@ -77,13 +82,13 @@ function tryHole(mx, mz, dx, dz, wy, busy, near, easy) {
   if (wet(x, z) || world.blocked(x, z) || y - wy < 0.15 || y - wy > (easy ? 3.6 : 2.4)) return null;
   const surface = world.surfaceAt(x, z);
   if (surface === 'road' || surface === 'gravel') return null;
-  const [d, p] = world.nearestPath(x, z), gap = d - p.half;
+  const [d, p] = world.nearestPath(x, z), gap = d - (p.laid ?? p.half);   // (from its edge before it was opened out, so the holes stay put)
   if (gap < 4.5 || gap > (easy ? 120 : 60)) return null;
   // The tree stands a little back and to one side, on dry ground no path runs over, with nothing else there.
   let trunk = null;
   for (const s of [1.7, -1.7]) {
     const t = side(-2.2, s), h = world.height(...t);
-    if (!trunk && !wet(...t) && !world.blocked(...t) && Math.abs(h - y) < (easy ? 1.6 : 0.9)) { const [td, tp] = world.nearestPath(...t); if (td - tp.half > 3) trunk = t; }
+    if (!trunk && !wet(...t) && !world.blocked(...t) && Math.abs(h - y) < (easy ? 1.6 : 0.9)) { const [td, tp] = world.nearestPath(...t); if (td - (tp.laid ?? tp.half) > 3) trunk = t; }
   }
   if (!trunk) return null;
   for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (Math.abs(world.height(x + ox * 1.2, z + oz * 1.2) - y) > (easy ? 2 : 1.4)) return null;
