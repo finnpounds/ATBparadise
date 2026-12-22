@@ -28,6 +28,10 @@ export const BEERS = {
   prosecco:  { name: 'La Marca Prosecco', short: 'La Marca', abv: 11, bottle: 'sparkling', glass: 0x5b7f3a, band: 0x8fd3e8, foil: 0x8fd3e8, sips: 12, pack: 1, price: 9, fizz: true },
   whiteclaw: { name: 'White Claw Black Cherry', short: 'White Claw', abv: 5.0, body: 0xf4f4f5, band: 0x7f1d3a, price: 8 },
   twisted:   { name: 'Twisted Tea Original', short: 'Twisted Tea', abv: 5.0, body: 0x1e3a8a, band: 0xd97706, price: 8 },
+  // Brewed in Wrenchberg and sold only over the counter there (mainstreet.js).
+  dropbar:   { name: 'Drop Bar House Lager', short: 'House Lager', abv: 4.8, body: 0x2f5d62, band: 0xf3ead6, price: 5, brewed: true, say: 'the one everybody has' },
+  downtube:  { name: 'Down Tube Stout', short: 'Down Tube', abv: 6.4, body: 0x2b1d16, band: 0xc99a3a, price: 7, brewed: true, say: 'dark, and better than lunch' },
+  tailwind:  { name: 'Tailwind Pale Ale', short: 'Tailwind', abv: 5.4, body: 0xe0a13a, band: 0x35543a, price: 6, brewed: true, say: 'gone before you know it' },
   downeast:  { name: 'Downeast Original Blend cider', short: 'Downeast', abv: 5.1, body: 0xf5ecd7, band: 0x1f2937, price: 9 },
 };
 // A sparkling wine: the whole bottle in sips; anything else six sips a can (SIPS in economy.js).
@@ -88,6 +92,14 @@ export const SNACKS = {
   salmon:   { name: 'Smoked salmon strip', bites: 4, legs: 0.4, fed: 480, color: 0xe07a4a, wrap: 0xa9824f, shape: 'bar', price: 0, wild: true },
   maple:    { name: 'Maple sugar candy', bites: 3, legs: 0.5, fed: 240, color: 0xc98a3c, wrap: 0xf1eee6, shape: 'bar', price: 0, wild: true },
   focaccia: { name: 'Schiacciata with ham', bites: 6, legs: 0.5, fed: 540, color: 0xd9a860, wrap: 0xf1eee6, shape: 'slice', price: 0, wild: true },
+  // From Wrenchberg's bakery, tea room and noodle counter (mainstreet.js).
+  croissant: { name: 'Croissant', bites: 3, legs: 0.3, fed: 240, color: 0xd09a4e, wrap: 0xf1eee6, shape: 'round', price: 2, wild: true },
+  baguette: { name: 'Half a baguette with butter', bites: 6, legs: 0.45, fed: 480, color: 0xd9a860, wrap: 0xf1eee6, shape: 'bar', price: 3, wild: true },
+  scone:    { name: 'Scone and jam', bites: 3, legs: 0.3, fed: 260, color: 0xe0b878, wrap: 0xb3312f, shape: 'round', price: 2, wild: true },
+  shoyu:    { name: 'Shoyu ramen to go', bites: 7, legs: 0.6, fed: 720, color: 0xc98a3c, wrap: 0xb3261e, shape: 'pot', price: 5, wild: true },
+  udon:     { name: 'Curry udon to go', bites: 7, legs: 0.6, fed: 720, color: 0xc9862a, wrap: 0x2f4a78, shape: 'pot', price: 5, wild: true },
+  dandan:   { name: 'Dan dan noodles to go', bites: 6, legs: 0.55, fed: 660, color: 0xb5452a, wrap: 0x26221f, shape: 'pot', price: 5, wild: true },
+  gyoza:    { name: 'Six gyoza', bites: 6, legs: 0.35, fed: 360, color: 0xe6cf9c, wrap: 0xf1eee6, shape: 'round', price: 3, wild: true },
   shortbread: { name: 'Shortbread', bites: 3, legs: 0.35, fed: 300, color: 0xd9c08a, wrap: 0x2f4a78, shape: 'bar', price: 0, wild: true },
   // Camp food (Finn, 2026-12-20: "Put the camp stove out, cook food, make coffee"): kept apart in `pantry.meal`, cooked on the
   // stove sat down (cook), then eaten from the pot in bites like a snack: a meal's worth of legs and fed.
@@ -110,6 +122,11 @@ export const COFFEES = {
   coldbrew: { name: 'Cold brew', sips: 5, kick: 1.2, cup: 'can', color: 0x1e3a5f, band: 0xd4a373, price: 4 },
   stove:    { name: 'Stove coffee', sips: 6, kick: 1.25, cup: 'mug', color: 0xe8e2d4, band: 0x3b2414, price: 0, brewed: true },   // a pot of beans, brewed sat down
   hotcan:   { name: 'Hot coffee in a can', sips: 5, kick: 1.1, cup: 'can', color: 0x4a2a18, band: 0xe9d8a6, price: 0, wild: true },   // from the vending machine on Momiji Lane (fills.js)
+  // Tea, from the Tandem Tea Room in Wrenchberg.
+  assam:    { name: 'Assam with milk', sips: 6, kick: 0.9, cup: 'mug', color: 0xf1eee6, band: 0xa8643a, price: 2, wild: true, say: 'Six sips · strong enough to stand a spoke in' },
+  sencha:   { name: 'Sencha', sips: 6, kick: 0.7, cup: 'mug', color: 0xdfe6d2, band: 0x6f8f4a, price: 2, wild: true, say: 'Six sips · quiet' },
+  chai:     { name: 'Masala chai', sips: 5, kick: 1, cup: 'mug', color: 0xe8d3b0, band: 0x8a4a1c, price: 3, wild: true, say: 'Five sips · ginger, cardamom, a kick' },
+  mint:     { name: 'Fresh mint tea', sips: 6, kick: 0.5, cup: 'mug', color: 0xe9f0e2, band: 0x3f7f4a, price: 2, wild: true, say: 'Six sips · a whole garden in a glass' },
   espresso: { name: 'Espresso at the roadside bar', sips: 2, kick: 1.2, cup: 'mug', color: 0xf1eee6, band: 0x7a2f2a, price: 0, wild: true },
 };
 export const BREW_TIME = 15;                              // seconds a pot of coffee takes on the stove, sat down
@@ -152,7 +169,7 @@ export const TREATS = { name: 'Temptations cat treats', n: 10, price: 3 };
 
 // The corner store's counter, in order: { key, name, note, price, give(state) }.
 export const STORE = [
-  ...Object.entries(BEERS).filter(([, b]) => !b.fizz).map(([id, b]) => ({ key: `beer.${id}`, group: 'Beer', name: `${b.name}, a six-pack of ${b.bottle ? 'bottles' : 'cans'}`, note: `${b.abv}% · ${b.abv >= 7 ? 'a strong one: more buzz a can' : 'tricks pay double while buzzed'}`, price: b.price, give: s => addBeer(s, id, 6) })),
+  ...Object.entries(BEERS).filter(([, b]) => !b.fizz && !b.brewed).map(([id, b]) => ({ key: `beer.${id}`, group: 'Beer', name: `${b.name}, a six-pack of ${b.bottle ? 'bottles' : 'cans'}`, note: `${b.abv}% · ${b.abv >= 7 ? 'a strong one: more buzz a can' : 'tricks pay double while buzzed'}`, price: b.price, give: s => addBeer(s, id, 6) })),
   ...Object.entries(BEERS).filter(([, b]) => b.fizz).map(([id, b]) => ({ key: `beer.${id}`, group: 'Bubbly', name: `${b.name}, a bottle`, note: `${b.abv}% · ${b.sips} sips, popped, not cracked · a bottle's buzz is two or three cans`, price: b.price, give: s => addBeer(s, id, 1) })),
   ...Object.entries(SMOKES).filter(([, k]) => !k.rolled && !k.pipe && !k.vape).map(([id, k]) => ({ key: `smoke.${id}`, group: 'Cigarettes', name: `${k.name}, a pack of ${PACK}`, note: `${k.steady > 1 ? 'steadies more, burns slow' : k.steady < 1 ? 'lighter: steadies less, costs the legs less' : 'a steadier aim; costs a little sprint'}`, price: k.price, give: s => addSmoke(s, id, PACK) })),
   ...Object.entries(SMOKES).filter(([, k]) => k.vape).map(([id, k]) => ({ key: `smoke.${id}`, group: 'Vapes', name: `${k.name}, ${k.unit ?? 'a disposable'}`, note: `${k.pack} sessions of ${k.drags} hits · steadies the aim a little, costs the legs less than a cigarette, a big ${k.flavour} cloud`, price: k.price, give: s => addSmoke(s, id, k.pack) })),
