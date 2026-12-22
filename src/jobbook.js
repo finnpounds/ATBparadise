@@ -84,7 +84,7 @@ function word(ctx, text, x, y, px, w, color = INK) {                        // a
 // follow(job), map(job) shows it on the full map, here() where you are { x, z, heading }.
 export function createJobBook({ jobs, done, orders = () => [], followed, follow, map, here }) {
   document.head.appendChild(document.createElement('style')).textContent = `
-    #jobs { --orange: #e8742c; --gold: #ffd23a; --dim: #b3b6ae; --line: rgba(255, 255, 255, .12); --well: rgba(255, 255, 255, .07); --top: 50px; --foot: 54px; --list: 400px;
+    #jobs { --line: rgba(255, 255, 255, .12); --well: rgba(255, 255, 255, .07); --top: 50px; --foot: 54px; --list: 400px;
       position: fixed; inset: 0; z-index: 6; background: rgba(19, 22, 21, .93); color: #f3efe4; font: 14px/1.4 "Avenir Next", "Helvetica Neue", Arial, sans-serif; }
     #jobs[hidden] { display: none; }
     #jobs .tabs { position: absolute; inset: 0 0 auto 0; height: var(--top); box-sizing: border-box; padding: 0 16px; display: flex; align-items: center; justify-content: center; gap: 6px; background: rgba(12, 14, 13, .95); border-bottom: 1px solid var(--line); }

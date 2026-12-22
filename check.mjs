@@ -5142,6 +5142,23 @@ if (!process.env.MAP) {
   delete globalThis.document;
 }
 
+// The mission book (Finn, 2026-12-22: "a better mission UI"): every group a mission can be in has a tab of its own choosing, every challenge says
+// how it is done, and what is finished reads back off a save, a new one and one with everything done.
+{
+  const J = await import('./src/jobs.js'), S = await import('./src/story.js'), { readFileSync } = await import('fs'), tabs = J.TABS.flatMap(t => t[2]);
+  const groups = ['main', 'meetups', 'story', 'legends'].flatMap(f => [...readFileSync(new URL(`./src/${f}.js`, import.meta.url), 'utf8').matchAll(/group: ['"]([^'"]+)['"]/g)].map(m => m[1]));
+  for (const g of groups) expect(tabs.includes(g), `the mission book has no tab for "${g}"`);
+  const fresh = { golds: [], summits: [], found: [], plates: [], jobsDone: [], book: [], garage: [], records: {}, areas: {}, story: { step: 0 } };
+  for (const c of S.CHALLENGES) {
+    const e = J.entry({ id: `challenge:${c.id}`, group: 'Challenges', title: c.name, note: `${c.pay} caps`, at: null }, { state: fresh });
+    expect(e.tab === 'challenges' && e.say, `the challenge "${c.name}" doesn't say how it is done`);
+  }
+  const all = J.finished({ ...fresh, story: { step: S.STORY.length }, challenges: S.CHALLENGES.map(c => c.id), side: { done: S.SIDE.map(q => q.id) } });
+  expect(!J.finished(fresh).length && all.filter(m => m.group === 'Challenges').length === S.CHALLENGES.length && all.filter(m => m.group === 'Story').flatMap(m => m.steps).length === S.STORY.length,
+    'the mission book\'s Done tab does not match the save');
+  console.log(`Mission book: ${new Set(groups).size} groups under ${J.TABS.length} tabs, ${all.length} lines on the Done tab with everything done`);
+}
+
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map there is to ride: Four Winds here, then each other in a fresh process.
 let failed = fail.length > 0;

@@ -13,6 +13,7 @@
 <meta name="theme-color" content="#0e0f10">
 <link rel="apple-touch-icon" href="src/icons/altbike-180.png">
 <style>
+  :root { --orange: #e8742c; --gold: #ffd23a; --dim: #b3b6ae; --cream: #f3efe4; }   /* gold: where you are; orange: the way out */
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0e0f10; touch-action: manipulation; }   /* dark round the notch; no double-tap zoom */
   body { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }   /* a held button is not a text selection */
   input, textarea { -webkit-user-select: text; user-select: text; }
@@ -98,34 +99,44 @@
   #bigmap { position: fixed; inset: 0; background: rgba(20, 24, 22, .82); display: flex; flex-direction: column; align-items: center; justify-content: center; box-sizing: border-box; padding-bottom: 54px;
     gap: 8px; color: #fff; font: 600 15px/1.3 "Avenir Next", "Helvetica Neue", Arial, sans-serif; z-index: 4; }
   #bigmap[hidden] { display: none; }
-  #settings { position: fixed; inset: 0; background: rgba(20, 24, 22, .82); display: flex; align-items: center; justify-content: center; z-index: 6;
-    font: 15px/1.4 "Avenir Next", "Helvetica Neue", Arial, sans-serif; color: #1d1d1f; }
+  #settings { position: fixed; inset: 0; background: rgba(12, 15, 14, .62); display: flex; align-items: center; justify-content: center; z-index: 6;
+    font: 15px/1.4 "Avenir Next", "Helvetica Neue", Arial, sans-serif; color: var(--cream); }
   #settings[hidden] { display: none; }
-  #settings > div { background: #fafaf7; border-radius: 14px; padding: 22px 26px; max-width: 760px; max-height: 90vh; overflow: auto; }
+  #settings > div { background: rgba(17, 20, 19, .94); border-radius: 10px; box-shadow: 0 12px 50px rgba(0, 0, 0, .5); padding: 22px 26px; max-width: 760px; max-height: 90vh; overflow: auto; }
   #settings h2 { margin: 0 0 6px; font: 800 26px/1 "Avenir Next Condensed", "Arial Narrow", sans-serif; letter-spacing: .04em; text-transform: uppercase; }
-  #settings .pad { margin: 0 0 12px; color: #444; }
-  #settings h3 { margin: 18px 0 4px; padding-top: 10px; border-top: 1px solid #ddd; font: 800 15px/1 "Avenir Next Condensed", "Arial Narrow", sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #8a4a12; }
+  #settings .pad { margin: 0 0 12px; color: var(--dim); }
+  #settings h3 { margin: 18px 0 4px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, .13); font: 800 15px/1 "Avenir Next Condensed", "Arial Narrow", sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
   #settings label, #settings button { display: block; width: fit-content; margin: 6px 0; padding: 5px 9px; border-radius: 8px; border: 2px solid transparent; font: inherit; }
-  #settings button { background: #2b2b2e; color: #fff; cursor: pointer; }
-  #settings .focus { border-color: #e8742c; }
+  #settings button { background: rgba(255, 255, 255, .09); color: inherit; cursor: pointer; }
+  #settings button:hover { background: rgba(255, 255, 255, .17); }
+  #settings input { accent-color: var(--gold); }
+  #settings select { font: inherit; color: inherit; background: #262b29; border: 1px solid rgba(255, 255, 255, .22); border-radius: 6px; padding: 2px 6px; }
+  #settings .focus { border-color: var(--gold); background: rgba(255, 210, 58, .14); }
   #settings > div[hidden], #settings button[hidden] { display: none; }
-  #settings .paused { width: 320px; text-align: center; }
-  #settings .paused .now { margin: 4px 0 14px; color: #5b4300; font-weight: 600; }
-  #settings .paused .menu button { width: 100%; margin: 7px 0; padding: 9px; font-weight: 600; font-size: 16px; }
+  /* Paused: a list down the left with the ride still in view beside it. */
+  #settings:has(.paused:not([hidden])) { justify-content: flex-start; background: linear-gradient(90deg, rgba(8, 10, 9, .8), rgba(8, 10, 9, .15) 75%); }
+  #settings .paused { width: 340px; height: 100%; max-height: none; box-sizing: border-box; border-radius: 0; background: none; box-shadow: none; padding: 5vh 20px 20px 40px; }
+  #settings .paused h2 { font-size: 38px; }
+  #settings .paused .now { margin: 6px 0 16px; color: var(--gold); font-weight: 600; }
+  #settings .paused .menu button { width: 100%; box-sizing: border-box; margin: 1px 0; padding: 7px 12px; text-align: left; background: none; border-radius: 6px;
+    font: 700 19px/1.2 "Avenir Next Condensed", "Arial Narrow", sans-serif; letter-spacing: .04em; }
+  #settings .paused .menu button:hover, #settings .paused .menu .focus { background: rgba(255, 210, 58, .16); }
   #settings .paused .tally { margin-top: 12px; }
-  #settings .passport { width: min(560px, 90vw); text-align: center; background: #f4ecd8 repeating-linear-gradient(45deg, transparent 0 9px, rgba(138, 74, 18, .045) 9px 10px); }
+  #settings .passport { width: min(560px, 90vw); text-align: center; color: #1d1d1f; background: #f4ecd8 repeating-linear-gradient(45deg, transparent 0 9px, rgba(138, 74, 18, .045) 9px 10px); }
   #settings .passport .turn { display: flex; align-items: center; justify-content: space-between; }
+  #settings .passport button { background: #2b2b2e; color: #fff; }
+  #settings .passport .focus { border-color: var(--orange); }
   #settings .passport .turn button { font-size: 26px; line-height: 1; padding: 4px 16px 8px; }
   #settings .passport .stamps { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 10px; margin: 10px 0; }
   #settings .passport svg { width: 31%; min-width: 120px; font-family: "Avenir Next Condensed", "Arial Narrow", sans-serif; }
   #settings .passport svg.got { opacity: .86; mix-blend-mode: multiply; }
   #settings .passport > button { margin: 12px auto 0; }
-  #settings .paused .fulltip { color: #8a4a12; }
+  #settings .paused .fulltip { color: var(--gold); }
   /* A phone on its side: the pause card's buttons in two columns, so the whole card fits without scrolling. */
   @media (max-height: 480px) and (orientation: landscape) {
     #settings > div { padding: 12px 18px; max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); }
-    #settings .paused { width: min(520px, 86vw); }
-    #settings .paused h2 { font-size: 20px; }
+    #settings .paused { width: min(500px, 86vw); padding: 14px 18px; }
+    #settings .paused h2 { font-size: 24px; }
     #settings .paused .now { margin: 2px 0 8px; font-size: 13px; }
     #settings .passport { width: min(700px, 92vw); }
     #settings .passport svg { width: 18%; min-width: 0; }
@@ -133,54 +144,55 @@
     #settings .passport small { margin-top: 4px; }
     #settings .passport > button { margin-top: 6px; }
     #settings .paused .menu { display: grid; grid-template-rows: repeat(6, auto); grid-auto-flow: column; grid-auto-columns: 1fr; column-gap: 10px; }
-    #settings .paused .menu button { margin: 3px 0; padding: 6px; font-size: 14px; }
+    #settings .paused .menu button { margin: 1px 0; padding: 6px 10px; font-size: 17px; }
     #settings .paused .tally { margin-top: 6px; }
   }
   #settings .cols { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 12px; }
   #settings table { border-collapse: collapse; font-size: 13px; }
   #settings caption { text-align: left; font-weight: 700; padding-bottom: 4px; }
   #settings th { text-align: left; padding: 2px 12px 2px 0; white-space: nowrap; }
-  #settings small { display: block; margin-top: 10px; color: #666; }
+  #settings small { display: block; margin-top: 10px; color: var(--dim); }
+  #settings .passport small { color: #666; }
   #bigmap canvas { border: 3px solid rgba(255, 255, 255, .9); border-radius: 8px; cursor: crosshair; }
   #bigmap p { margin: 0; min-height: 1.3em; max-width: calc(100vw - 32px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
   @media (max-height: 480px) { #bigmap { padding-bottom: 38px; gap: 4px; } #bigmap p { font-size: 12px; } }
   #bigmap .row { display: flex; gap: 14px; align-items: flex-start; }
-  #bigmap .side { width: 256px; background: rgba(250, 250, 247, .96); color: #1d1d1f; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+  #bigmap .side { width: 256px; background: rgba(17, 20, 19, .94); color: var(--cream); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
   #bigmap .side[hidden] { display: none; }
-  #bigmap .side nav { display: flex; border-bottom: 1px solid rgba(0,0,0,.1); }
+  #bigmap .side nav { display: flex; border-bottom: 1px solid rgba(255, 255, 255, .13); }
   #bigmap .side nav button { flex: 1; border: 0; background: none; padding: 10px 6px 8px; cursor: pointer; color: #888;
     font: 800 15px/1 "Avenir Next Condensed", "Arial Narrow", sans-serif; letter-spacing: .06em; text-transform: uppercase; border-bottom: 3px solid transparent; }
-  #bigmap .side nav button.on { color: #1d1d1f; border-bottom-color: #e8742c; }
+  #bigmap .side nav button.on { color: #fff; border-bottom-color: var(--gold); }
   #bigmap .key, #bigmap .quests { list-style: none; margin: 0; padding: 8px; font: 600 13px/1.2 "Avenir Next", "Helvetica Neue", Arial, sans-serif; overflow: auto; flex: 1; min-height: 0; overscroll-behavior: contain; }
-  #bigmap .quests li.sel { outline: 2px solid #e8742c; outline-offset: -2px; }
+  #bigmap .quests li.sel { outline: 2px solid var(--gold); outline-offset: -2px; }
   #bigmap .key[hidden], #bigmap .quests[hidden] { display: none; }
   #bigmap .quests li[data-quest] { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 6px 8px; border-radius: 7px; cursor: pointer; border-left: 3px solid transparent; }
-  #bigmap .quests li[data-quest]:hover { background: rgba(0, 0, 0, .07); }
-  #bigmap .quests li.on { background: rgba(250, 204, 21, .28); border-left-color: #eab308; }
+  #bigmap .quests li[data-quest]:hover { background: rgba(255, 255, 255, .08); }
+  #bigmap .quests li.on { background: rgba(255, 210, 58, .16); border-left-color: var(--gold); }
   #bigmap .quests li.nowhere { cursor: default; }
-  #bigmap .quests span { grid-column: 1; font-weight: 400; font-size: 12px; color: #555; }
-  #bigmap .quests em { grid-column: 2; grid-row: 1; font-style: normal; font-weight: 500; color: #777; white-space: nowrap; }
+  #bigmap .quests span { grid-column: 1; font-weight: 400; font-size: 12px; color: var(--dim); }
+  #bigmap .quests em { grid-column: 2; grid-row: 1; font-style: normal; font-weight: 500; color: var(--dim); white-space: nowrap; }
   #bigmap .quests .glyph { font-style: normal; margin-right: 5px; color: #9ca3af; -webkit-text-stroke: .5px #333; }
   #bigmap .quests .glyph.story { color: #facc15; }
   #bigmap .quests .glyph.now { color: #facc15; font-size: 15px; }
-  #bigmap .quests li.group { padding: 10px 8px 4px; font: 800 12px/1 "Avenir Next Condensed", "Arial Narrow", sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #8a6d1d; }
-  #bigmap .quests li.note { font-weight: 400; font-size: 11px; color: #666; padding: 10px 8px 4px; }
+  #bigmap .quests li.group { padding: 10px 8px 4px; font: 800 12px/1 "Avenir Next Condensed", "Arial Narrow", sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--gold); }
+  #bigmap .quests li.note { font-weight: 400; font-size: 11px; color: var(--dim); padding: 10px 8px 4px; }
   #bigmap .key li { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 7px; cursor: pointer; user-select: none; }
-  #bigmap .key li:hover { background: rgba(0, 0, 0, .07); }
-  #bigmap .key li.sel { outline: 2px solid #e8742c; outline-offset: -2px; }
+  #bigmap .key li:hover { background: rgba(255, 255, 255, .08); }
+  #bigmap .key li.sel { outline: 2px solid var(--gold); outline-offset: -2px; }
   #bigmap .key li.off { opacity: .38; text-decoration: line-through; }
   #bigmap .key li.fixed { cursor: default; }
-  #bigmap .key li.note { font-weight: 400; font-size: 11px; color: #666; cursor: default; padding-top: 8px; }
+  #bigmap .key li.note { font-weight: 400; font-size: 11px; color: var(--dim); cursor: default; padding-top: 8px; }
   #bigmap .key li.head:hover, #bigmap .key li.note:hover, #bigmap .key li.fixed:hover { background: none; }
   #bigmap .key i { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.25);
     display: grid; place-items: center; font: 11px/1 system-ui, "Apple Color Emoji", sans-serif; font-style: normal; background: #fff; }
-  #bigmap .key b { margin-left: auto; font-weight: 500; color: #777; }
+  #bigmap .key b { margin-left: auto; font-weight: 500; color: var(--dim); }
   #minimap { position: fixed; right: 16px; bottom: 16px; width: 170px; height: 170px; border-radius: 50%;
     border: 3px solid rgba(255, 255, 255, .9); box-shadow: 0 2px 10px rgba(0, 0, 0, .35); }
   .in-workshop .hud, .in-workshop #minimap { display: none; }
 
   /* Workshop: the 3D bike shows through; only the panels take clicks. */
-  #settings .wearfaq { max-width: 640px; font-size: 13px; color: #333; }
+  #settings .wearfaq { max-width: 640px; font-size: 13px; color: var(--dim); }
   #settings .wearfaq[hidden] { display: none; }
   #settings .wearfaq dt { font-weight: 700; margin-top: 6px; }
   #settings .wearfaq dd { margin: 0 0 0 12px; }
@@ -188,7 +200,7 @@
      for buttons and controls ... at the bottom"): the game's own dark panels and gold, the tabs across the top, the list down the
      left, the ride numbers on the right, and the legend along the foot of the screen. */
   #workshop { position: fixed; inset: 0; font: 14px/1.35 "Avenir Next", "Helvetica Neue", Arial, sans-serif; color: #f3efe4;
-    --orange: #e8742c; --gold: #ffd23a; --dim: #b3b6ae; --line: rgba(255, 255, 255, .12); --glass: rgba(19, 22, 21, .9); --well: rgba(255, 255, 255, .07);
+    --line: rgba(255, 255, 255, .12); --glass: rgba(19, 22, 21, .9); --well: rgba(255, 255, 255, .07);
     --panel: 412px; --side: 0px; --top: 50px; --foot: 54px; cursor: grab; touch-action: none; }
   #workshop[hidden] { display: none; }
   #workshop > * { cursor: auto; }
