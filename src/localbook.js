@@ -538,11 +538,55 @@ export const LOCALS = {
       ],
       bye: `And you made it back! Half of them don't, they live there now. The Keys, stamped, and it'll run a bit when it gets wet.` },
   ],
+
+  wheelhouse: [
+    { id: 'town', name: 'The Town', who: 'Wilhelmina', at: 'sight:The Wheel Fountain',
+      hi: `You hear that? Every wheel in this town hums the same note, and this morning it's a little flat. I've listened to it for sixty years. Go and look at three things for me, would you?`,
+      leads: [
+        L('Drink a coffee', `First, coffee. Nobody ever heard anything properly before a coffee.`, `Coffee. The cup hums, very slightly, on its saucer.`, 'store', { act: 'coffee' }),
+        L('See the River Mill', `Better? Now the River Mill, up by the water. Forty turns to a loaf of bread. Count them, if you like.`, `The River Mill. You lose count at thirty, and there's a smell of toast.`, 'sight:The River Mill'),
+        L('Ride out to the Island Mill', `Toast! Then it's not the mill. Go out over the Long Bridge to the one on the island. That's the one the gondola sings to.`, `The Island Mill. A cabin goes over, and for a moment they're in tune.`, 'sight:The Island Mill'),
+      ],
+      bye: `So it was only the wind having a lie-in. I feel much better. The Town: there's your stamp, still warm.` },
+    { id: 'highmeadow', name: 'The High Meadow', who: 'Barnaby', at: 'shop:High Meadow Hut',
+      hi: `Mind the kettle, it's the only thing up here that works first time. You want to see the good bits? I've got three, and none of them are uphill for long.`,
+      show: { title: `Barnaby's loud hubs`, slot: 'hubs', ids: ['chris-king-classic', 'hope-pro-4', 'white-industries-mi5'] },
+      leads: [
+        L('See the High Meadow Mill', `Start with the mill, down the meadow. On a still night it pumps the lake back uphill. I've no explanation. The lake's never complained.`, `The High Meadow Mill. The puddle at the bottom is running the wrong way.`, 'sight:The High Meadow Mill'),
+        L('Sit at the Falls Table', `See? Now the table by the falls. Bring a sandwich. If the fish jump for it, that's yours, that's the rule.`, `The Falls Table. Something jumps. You eat faster.`, 'sight:Falls Table'),
+        L('Get in the Tarn Tub', `Fair's fair. Last one's the Tarn Tub. It's hot, it's always been hot, and there isn't a pipe.`, `The Tarn Tub. You look for the pipe. There isn't a pipe.`, 'sight:The Tarn Tub'),
+      ],
+      bye: `No pipe! I've had plumbers up here in tears. The High Meadow, stamped. It's a bit damp.` },
+    { id: 'summit', name: 'The Summit', who: 'Philippa', at: 'shop:Junction Hut',
+      hi: `Everything north goes through this junction: three lifts, four trails and me. Which way? All of them. In this order.`,
+      leads: [
+        L('Reach the Summit Lookout', `Up first. You can take the chair, and I'd think less of anybody who didn't. Climb the lookout and find your own front door.`, `The Summit Lookout. There's your door. You left the light on.`, 'sight:Summit Lookout'),
+        L('Go under the Warm Arch', `Now the warm side. The sun gets stuck there. There's an arch that's still hot at midnight, and the lizards keep it to themselves.`, `The Warm Arch. A lizard looks at its watch.`, 'sight:Warm Arch'),
+        L('Find the Slab Kiosk and see its back room', `Then down the slabs, off the trail, there's a kiosk that isn't on the map. Say Philippa sent you. Tyres the colour of toffee.`, `The Slab Kiosk. The shutter goes up by itself. Toffee, floor to ceiling.`, 'shop:Slab Kiosk', { back: 'tan' }),
+      ],
+      bye: `Up, over, down and back for tea. That's the whole hill. The Summit, stamped, and the chair's waiting.` },
+    { id: 'lanterns', name: 'The Lantern Hills', who: 'Ottoline', at: 'shop:Lantern Hut',
+      hi: `Oh good, you brought a bicycle. The lamps in these woods light themselves for bicycles. For walkers they pretend to be asleep.`,
+      leads: [
+        L('Find the First Lantern', `Begin at the First Lantern. Be polite. It was here before the hill.`, `The First Lantern. It brightens a little. You say good evening, to be safe.`, 'sight:First Lantern'),
+        L('Find the gnome near the Maple Gate', `Very good. Now somebody small has been moving them about at night. Look off the trail by the Maple Gate, and don't startle him.`, `One gnome, one tiny ladder, one box of matches. He'd like you to say nothing.`, 'sight:Maple Gate', { hide: 'gnome' }),
+        L('Sit on the Moss Bench', `Then I heard nothing. Off you go to the Moss Bench and sit until the woods forget about you. It takes about a minute.`, `The Moss Bench. After a minute, a deer. After two, the lanterns start talking again.`, 'sight:Moss Bench'),
+      ],
+      bye: `What did they say? No, don't tell me. The Lantern Hills. The stamp glows a bit, that's normal.` },
+    { id: 'light', name: 'The Far Light', who: 'Cosmo', at: 'shop:Lighthouse Shack',
+      hi: `You can see Four Winds from here on a clear day. On a very clear day it can see you. Stay for a bit. I've got old frames, and a view, and a job for you.`,
+      leads: [
+        L('Stand under the Far Light', `Go and stand under her. She turns once every eleven seconds and once a year she winks. I've missed it nine times.`, `The Far Light. Nine, ten, eleven. Did it?`, 'sight:The Far Light'),
+        L('Find the television in the woods past the Farm Scarecrow', `It did! It must have. Now, the farm, right across the island. Their scarecrow has been getting ideas. They say it's got a television, in the trees.`, `A television in a tree. It's showing the cycling. The scarecrow is leaning.`, 'sight:Farm Scarecrow', { hide: 'tv' }),
+        L('Find the Strand Anchor', `Who's winning? Never mind. Last one, down on the Strand there's an anchor, and nobody has found the ship. She may still be sailing round, looking for it.`, `The Strand Anchor. Far out, something toots.`, 'sight:Strand Anchor'),
+      ],
+      bye: `She'll come back for it. They do. The Far Light: hold it up, there. Wait for it. Eleven. Stamped.` },
+  ],
 };
 // The passport: the page for the starting island has one stamp, given with the rail pass.
 export const START_ISLE = 'tutorial';
 // The ink each page is stamped in.
 export const INK = { fourwinds: '#2f5d8a', fells: '#3f6b3a', paradise: '#b4541c', ridgegap: '#7a3b2e', bridges: '#a32626', tutorial: '#1f8a70', driftless: '#8a6a12',
-  fellsisland: '#2d6a6a', highland: '#6b3f8a', redwood: '#8a3a22', volcano: '#c2321a', strade: '#5b6b1f', fattire: '#1f7fa3' };
+  fellsisland: '#2d6a6a', highland: '#6b3f8a', redwood: '#8a3a22', volcano: '#c2321a', strade: '#5b6b1f', fattire: '#1f7fa3', wheelhouse: '#3f7d78' };
 // The parts a specialist has, of all the parts there are: [slot, part].
 export const inBack = (id, PARTS) => { const B = BACKROOMS[id]; return B.slots.flatMap(slot => PARTS[slot].filter(p => p.id !== 'none' && !p.bling && !p.custom && (B.colours || !p.base) && B.fits(p, slot)).map(p => [slot, p])); };

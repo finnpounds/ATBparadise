@@ -45,6 +45,7 @@ const PARS = {
   volcano: [2, 4, 2, 3, 2, 3, 3, 2],
   strade: [2, 2, 2, 3, 5, 2, 3, 2],
   fattire: [2, 3, 2, 5, 3, 3, 3, 2],
+  wheelhouse: [3, 3, 4, 3, 3, 3],
   alm: [2, 3, 2, 3, 3],
   hoodoo: [2, 2, 2, 3, 2],
   momiji: [2, 4, 3, 3, 4],
@@ -223,6 +224,14 @@ export const GOLF_COURSES = {
   ] },
 
   // ---- Four Winds, one more in each country. ----
+  wheelhouse: { name: 'The Little Works', blurb: 'The island in miniature, and all of it runs', look: { ...GREEN, felt: 0x4d9a5a, rail: 0x3f7d78, deck: 0x9c4a34, flag: 0xf2b134 }, holes: [
+    { name: 'The Mill', outline: rect(-1, 0, 1, 9), tee: [0, 0.7], cup: [0.2, 8], walls: gate(-1, 1, 4.6, 0, 0.3), mills: [{ u: 0, v: 4.6, gap: 0.3, w: 1, look: 'windmill' }], way: [[0, 0.7], [0, 4.7], [0.2, 8]], blurb: 'Between the sails' },
+    { name: 'Corkscrew', lane: { pts: snake(3, 1.5, 10.4, 1.25), w: 0.55 }, climb: [[2.5, 0.7], [9, 0.45], [12.5, 0.45], [20, 0.2], [24, 0.2], [29, 0]], tee: [0, 0.7], cup: [3, 10.2], blurb: 'All downhill, and a bend before you want one' },
+    { name: 'The Lake Gondola', outline: rect(-1.2, 0, 1.2, 10), tee: [0, 0.7], cup: [-0.3, 9], water: [{ u0: -1.2, v0: 3.8, u1: 1.2, v1: 6.4 }], pipes: [{ u: 0.3, v: 3.4, r: 0.18, out: [0.3, 6.9], yaw: -0.3, speed: 1.6, time: 4, lift: 0.8, look: 'cabin' }], way: [[0, 0.7], [0.3, 3.4], [-0.3, 9]], blurb: 'Roll it aboard. Mind the gap' },
+    { name: 'Rollers', outline: rect(-0.65, 0, 0.65, 10.5), tee: [0, 0.7], cup: [0, 9.6], rollers: [{ v0: 2.2, wl: 1.5, n: 4, amp: 0.07 }], blurb: 'Pump it, in putter terms' },
+    { name: 'Tarn Falls', lane: { pts: [[0, 0], [0, 11.2]], w: 0.85 }, climb: [[4.6, 0.9], [4.8, 0]], tee: [0, 0.7], cup: [0, 9.8], kicks: [{ u0: -0.85, u1: 0.85, v: 4.55, h: 0.05, len: 0.5 }], water: [{ u0: -0.85, v0: 4.8, u1: 0.85, v1: 5.6 }], blurb: 'Over the falls and clear of the pool' },
+    { name: 'The Lighthouse', lane: { pts: [[-2.1, 0], [-2.1, 4], ...spiral(0, 7.3, 2.1, 0.85, 1.5)], w: 0.4 }, climb: [[4, 0], [18, 0.65]], tee: [-2.1, 0.7], cup: [0.85, 7.6], gates: [{ u: 0, v: 7.3, gap: 0.3, look: 'lamp' }], blurb: 'Last stop. Wind up to the lamp' },
+  ] },
   alm: { map: 'fourwinds', name: 'Alm Minigolf', at: [-42, -1036, 1.5708], near: [[-90, -900], [200, -980]], blurb: 'Five holes of mountain', look: { ...GREEN, felt: 0x5fa84d, rail: 0xc98b4b, deck: 0x6a4526, flag: 0xd62828 }, holes: [
     { name: 'Alpine Road', lane: { pts: snake(3, 1.5, 10.6, 1.25), w: 0.55 }, climb: [[2.5, 0], [9, 0.35], [12.5, 0.35], [20, 0.7], [24, 0.7], [29, 0.95]], tee: [0, 0.7], cup: [3, 10.4], pipes: [{ u: 0.3, v: 3, r: 0.12, out: [3, 6.4], yaw: 0, speed: 2.2, time: 5, lift: 0.4, look: 'chair' }], blurb: 'Hairpins up, or sneak onto the chairlift' },
     { name: 'Cowbells', outline: rect(-1.2, 0, 1.2, 9), tee: [0, 0.7], cup: [0.2, 8], movers: [{ u: 0, v: 3.3, du: 0.8, r: 0.22, T: 6, look: 'cow' }, { u: 0, v: 5.7, du: 0.8, r: 0.22, T: 7.5, phase: 2, look: 'cow' }], hills: [{ u: 0, v: 4.5, r: 0.9, h: 0.1 }], blurb: 'You hear them before you hit them' },
