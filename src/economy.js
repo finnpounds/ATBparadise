@@ -207,14 +207,14 @@ export function shelf(shop, state) {
   if (FLOOR[W.kind]) {
     // A house bike's frame must take some rim and tyre this shop stocks (a track frame clears 33 mm, and the shop may have no tyre that slim).
     const wheels = ['rims', 'tyres'].map(slot => stock(shop, slot).filter(p => !(p.id in state.owned[slot])));
-    const rolls = (f, build) => { const b = { ...build, frame: f.id };
-      return wheels[0].some(r => !why('rims', r, b) && wheels[1].some(t => !why('tyres', t, { ...b, rims: r.id }))); };
+    const shod = (r, b) => wheels[1].some(t => !why('tyres', t, { ...b, rims: r.id }));   // and its rim some tyre here
+    const rolls = (f, build) => { const b = { ...build, frame: f.id }; return wheels[0].some(r => !why('rims', r, b) && shod(r, b)); };
     const groups = PARTS.drivetrain.filter(g => K.fits(g)), houses = [0, 1].map(() => ({ build: { ...STOCK }, group: groups.length ? from(groups, roll).parts : {} }));
     for (const [slot, n] of FLOOR[W.kind]) {
       const pool = stock(shop, slot).filter(p => !(p.id in state.owned[slot]));
       for (let i = 0, tries = 0; i < n && tries < 30 && pool.length; tries++) {
         const house = houses[i];   // the first two of a slot go on the two house bikes: the groupset's part if it goes on, else any that does
-        const fit = house && pool.filter(p => !why(slot, p, house.build) && !(slot === 'frame' && (p.fatTyres && !WIDE_SHOPS || !rolls(p, house.build))));
+        const fit = house && pool.filter(p => !why(slot, p, house.build) && !(slot === 'frame' && (p.fatTyres && !WIDE_SHOPS || !rolls(p, house.build))) && !(slot === 'rims' && !shod(p, house.build)));
         const part = fit?.length ? fit.find(p => p.id === house.group[slot]) ?? from(fit, roll) : from(pool, roll);
         if (!offer(slot, part, K.condition(roll))) continue;
         if (house) house.build[slot] = part.id;
