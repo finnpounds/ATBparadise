@@ -75,7 +75,8 @@ import { buildMachine } from './crewMesh.js';
 import { createPhoto, album } from './photo.js';
 import { bikeName, missing } from './garage.js';
 import { bikes as bikesFor } from './completes.js';
-import { heal, hidden, say as placeName } from './stand.js';
+import { heal, hidden, say as placeName, waiting } from './stand.js';
+import { runFor, plan } from './partsrun.js';
 import { on as breakdownsOn, rideOn, landed, troubled, tubeless, fixes, fix, troubleName, TROUBLE, helps, help, NEEDS, kitOf } from './breakdowns.js';
 import { createRiders, VENUES, groupRoute, ROSTER } from './riders.js';
 import { fromHash, decode, nameOf } from './share.js';
@@ -2047,6 +2048,12 @@ function missions(now = performance.now()) {
     out.push({ id: `tip:${t.i}`, group: 'Tips', title: t.title ?? `${t.who}'s stash`, note: `${t.who} told you of it: look about where the ? is`, at: { x: st.x, z: st.z } });
   }
   for (const r of riders.riders) if (r.broken) out.push({ id: `rider:${r.name}`, group: 'Errands', title: `Help ${r.name}`, note: 'Broken down by the trail', at: { x: r.x, z: r.z } });
+  const run = runFor(state);                // a bike half built in the stand: the shop with the most of what it needs, then home to finish it
+  if (run) {
+    const get = plan(state, run.at).filter(q => q.offer), n = i => get.filter(q => q.shop === i).length, i = get.map(q => q.shop).sort((a, b) => n(b) - n(a))[0], w = world.WORKSHOPS[i], home = world.GARAGE;
+    out.push(w ? { id: 'partsrun', group: 'Errands', title: `Get parts for the ${run.bike.name}`, note: `${get.length} to get · ${w.name} has ${n(i)}`, at: { x: w.x, z: w.z } }
+      : { id: 'partsrun', group: 'Errands', title: `Finish the ${run.bike.name}`, note: 'Half built in the stand at your garage, and you have the parts', at: { x: home.x, z: home.z } });
+  }
   const mo = PEOPLE.find(p => p.role === 'racer');
   if (mo && !state.golds.includes(mo.segment)) {
     const s = world.SEGMENTS.find(q => q.name === mo.segment);
@@ -4046,7 +4053,7 @@ function pausedStill() {
 }
 // Your parts and the bike build open anywhere. At a workshop you can also buy tune-up kits.
 // The bike left half built last, for the card at your shed: [[bike, its place in the garage]], or none.
-const unfinished = () => (state.free ? [] : (state.garage ?? []).map((b, i) => [b, i]).filter(([b]) => !whole(b)).slice(-1));
+const unfinished = () => (b => b ? [[b, state.garage.indexOf(b)]] : [])(waiting(state));
 function openParts(tab, atHome) {
   if (workshop.isOpen()) return workshop.close();
   const me = activities.standing(), at = me ? nearWorkshop(me.x, me.z) : nearWorkshop();   // on foot, the workshop you walked up to
