@@ -3076,15 +3076,19 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   };
   const [good, gap] = between({ surface: 'dirt', pedal: 0.6, chatter: 1 }, 4000), [rough] = between({ surface: 'gravel', pedal: 0.6, chatter: 6 }, 4000);
   const [worn] = between({ surface: 'dirt', pedal: 1, stand: 1, chain: 0.3 }, 1000);
-  const strikes = (st, n) => { let flats = 0; for (let i = 0; i < n; i++) { st.troubleAt = -1e9; st.trouble = null; if (B.landed(st, { impact: 5, rimStrike: true }, rand)) flats++; } return flats / n; };
-  const tubed = strikes(rider(), 400), tl = rider(); B.setTubeless(tl, 'ready');
-  const burps = strikes(tl, 400), gh = rider(); B.setTubeless(gh, 'split');
-  const ghBurps = strikes(gh, 400);
+  const strikes = (st, n, over = 2) => { let flats = 0; for (let i = 0; i < n; i++) { st.troubleAt = -1e9; st.trouble = null; if (B.landed(st, { impact: 6.4 + over, rimStrike: true, rimHit: 6.4 }, rand)?.kind === 'flat') flats++; } return flats / n; };
+  const tubed = strikes(rider(), 8000), light = strikes(rider(), 2000, 1), tl = rider(); B.setTubeless(tl, 'ready');
+  const burps = strikes(tl, 8000), gh = rider(); B.setTubeless(gh, 'split');
+  const ghBurps = strikes(gh, 8000);
+  // The metres to the next breakdown count from the fix: a flat ridden on for 20 km doesn't use them up.
+  const late = rider({ trouble: { kind: 'flat', where: 'rear' }, toolkit: { roll: true, tubes: 1 }, odo: 40000, troubleAt: 20000 });
+  B.fix(late, 'tube');
+  const rested = !late.trouble && late.troubleAt === 40000;
   const sealedSt = rider(); B.setTubeless(sealedSt, 'ready');
   let sealed = 0, flatted = 0;
   for (let i = 0; i < 4000 && sealed + flatted < 200; i++) { sealedSt.troubleAt = -1e9; sealedSt.trouble = null; sealedSt.tubeless.sealant = B.SEALANT_LASTS; const r = B.rideOn(sealedSt, 1000, { surface: 'gravel' }, rand); if (r?.sealed) sealed++; else if (r?.kind === 'flat') flatted++; }
-  console.log(`\nBreakdowns: one every ${good.toFixed(0)} km on a cared-for bike on dirt (never two within ${(gap / 1000).toFixed(1)} km), ${rough.toFixed(0)} km on rough gravel, ${worn.toFixed(1)} km stamping on a 30% chain; a rim strike flats a tube ${Math.round(tubed * 100)}% of the time, burps tubeless ${Math.round(burps * 100)}% (split tube ${Math.round(ghBurps * 100)}%); sealant seals ${Math.round(sealed / Math.max(1, sealed + flatted) * 100)}% of punctures`);
-  expect(good > 35 && good < 140 && gap >= B.GAP && worn < 15 && tubed > 0.15 && tubed < 0.35 && burps < 0.12 && ghBurps > burps && sealed > flatted * 3, 'breakdowns are too common, too rare or ignore their rules');
+  console.log(`\nBreakdowns: one every ${good.toFixed(0)} km on a cared-for bike on dirt (never two within ${(gap / 1000).toFixed(1)} km), ${rough.toFixed(0)} km on rough gravel, ${worn.toFixed(1)} km stamping on a 30% chain; a rim strike flats a tube ${(tubed * 100).toFixed(1)}% of the time when it is well past the tyre's limit (${(light * 100).toFixed(1)}% when it isn't), burps tubeless ${(burps * 100).toFixed(1)}% (split tube ${(ghBurps * 100).toFixed(1)}%); sealant seals ${Math.round(sealed / Math.max(1, sealed + flatted) * 100)}% of punctures`);
+  expect(good > 100 && good < 350 && gap >= B.GAP && rested && worn < 15 && tubed > 0.02 && tubed < 0.06 && !light && burps < 0.02 && ghBurps > burps && sealed > flatted * 3, 'breakdowns are too common, too rare or ignore their rules');
   const fresh = rider({ odo: 2000, troubleAt: 0 }), off = rider({ settings: { breakdowns: false } }), free = rider({ free: true });
   let none = 0;
   for (const st of [fresh, off, free]) for (let i = 0; i < 200; i++) if (B.rideOn(st, 1000, { surface: 'gravel', chain: 0.1, pedal: 1, stand: 1, chatter: 9, tyres: 0.1 }, rand) || B.landed(st, { impact: 9, rimStrike: true }, rand)) none++;

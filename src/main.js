@@ -4811,7 +4811,7 @@ renderer.setAnimationLoop(now => {
       toast('That landing bent a wheel: it rubs the brakes now. Any workshop can true it.');
       bike.tune = tuneNow();
     }
-    if (landed(state, { impact: bike.impact, rimStrike: bike.rimStrike, strength: bike.tune.wheel })) broke();
+    if (landed(state, { impact: bike.impact, rimStrike: bike.rimStrike, rimHit: bike.tune.rimHit, strength: bike.tune.wheel })) broke();
     if (airTime >= 0.9) trick(1, `Big air, ${airTime.toFixed(1)} s!`);
     record(state, 'air', airTime);
   }
