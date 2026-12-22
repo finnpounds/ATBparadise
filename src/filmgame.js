@@ -143,10 +143,10 @@ const LENS = {
 const CSS = `
 #film { position: fixed; inset: 0; margin: auto; z-index: 4; pointer-events: none; display: none; color: #fff; font: 600 15px ui-monospace, Menlo, Consolas, monospace; text-shadow: 0 1px 2px #000; container-type: size; }
 #film > * { position: absolute; white-space: nowrap; }
-#film .tl { left: 4%; top: 5%; } #film .tr { right: 4%; top: 5%; text-align: right; opacity: .85; }
-#film .rec { color: #ff4a3a; } #film .bl { left: 4%; bottom: 13%; } #film .date { right: 5%; bottom: 13%; font-size: 5cqh; letter-spacing: .04em; color: #ffd9a0; }
-#film .say { left: 0; right: 0; bottom: 21%; text-align: center; font: 600 19px system-ui, sans-serif; white-space: normal; padding: 0 12%; }
-#film .ring { left: 50%; bottom: 13%; width: 40%; margin-left: -20%; height: 20px; }
+#film .tl { left: 4%; top: 5%; } #film .tr { right: 4%; top: 11%; text-align: right; opacity: .85; }
+#film .rec { color: #ff4a3a; } #film .bl { left: 4%; bottom: 5%; } #film .date { right: 5%; bottom: 5%; font-size: 5cqh; letter-spacing: .04em; color: #ffd9a0; }
+#film .say { left: 0; right: 0; bottom: 28%; text-align: center; font: 600 19px system-ui, sans-serif; white-space: normal; padding: 0 12%; }
+#film .ring { left: 50%; bottom: 5%; width: 40%; margin-left: -20%; height: 20px; }
 #film .ring i { position: absolute; left: 0; right: 0; top: 12px; height: 2px; background: rgba(255,255,255,.55); }
 #film .ring b { position: absolute; top: 5px; width: 3px; height: 15px; margin-left: -1px; background: #fff; box-shadow: 0 0 3px #000; }
 #film .ring u { position: absolute; top: 9px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: #facc15; }
@@ -574,6 +574,7 @@ export function createFilmGame({ scene, camera, renderer, sound, talked, toast, 
     // The world is drawn into it exactly as onto the screen, tone mapping and all, by the same compiled shaders: three does that for a
     // headset's target. Any other target would have every material in sight compiled again as you raise the camera.
     T.isXRRenderTarget = true; T.texture.colorSpace = THREE.SRGBColorSpace; T.texture.generateMipmaps = false;
+    T.texture.internalFormat = 'RGBA8';                                         // its samples are kept as RGBA8, and the two have to match to be put together; the lens reads the screen's own colours
   }
   function render() {
     const N = nowIn();
