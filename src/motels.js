@@ -118,7 +118,7 @@ export function layMotels(herds = []) {
     const S = SHAPE[kind], { side, mid } = plot(S, x, z, face), [wall, tiles] = (PAINT[MAP_ID] ?? PLAIN)[kind === 'inn' ? 0 : 1];
     const box = { x, z, w: face[0] ? S.d : S.w, d: face[0] ? S.w : S.d, h: S.h, color: wall, tiles, roof: kind === 'inn' ? 'gable' : 'low' };
     const at = (u, v) => [x + side[0] * u + face[0] * (S.d / 2 + v), z + side[1] * u + face[1] * (S.d / 2 + v)];
-    world.putUp(box, [...mid, reach(S) + 1], (px, pz) => { const dx = px - x, dz = pz - z, u = dx * side[0] + dz * side[1], v = dx * face[0] + dz * face[1]; return Math.abs(u) < S.w / 2 + 1 && v > -S.d / 2 - 1 && v < S.d / 2 + S.lot + 0.5; });
+    world.putUp(box, [...mid, reach(S) + 1], (px, pz) => { const dx = px - x, dz = pz - z, u = dx * side[0] + dz * side[1], v = dx * face[0] + dz * face[1]; return Math.abs(u) < S.w / 2 + 1 && v > -S.d / 2 - 1 && v < S.d / 2 + S.lot + 1.2; });   // (a trunk just past the lot would stand in it)
     const office = kind === 'inn' ? 0 : -S.w / 2 + 1.6, door = at(office, 0), stand = at(office, 1.6);
     MOTELS.push({ name, kind, price: ROOM_PRICE[kind], x: stand[0], z: stand[1], door, office, face, side, w: S.w, d: S.d, h: S.h, lot: S.lot, at, bed: at(-3, S.lot - 1), box });
   };
