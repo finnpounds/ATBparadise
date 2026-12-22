@@ -509,6 +509,35 @@ export function bermLift(x, z) {
   }
   return top;
 }
+// The berm at a spot, for the bike to be carried round it (physics.js): { b, s: how far along its line, run: its length, d: how far toward its
+// outside, a: which way the line runs there }, or null. From 3 m inside the line to the back of the bank's top.
+export function bermLine(x, z) {
+  let found = null;
+  const near = bermTiles.get(Math.floor(x / BERM_TILE) * 8192 + Math.floor(z / BERM_TILE));
+  for (let n = 0, later = BERMS.length - BERMS_LAID, all = (near ? near.length : 0) + later; n < all; n++) {
+    const b = n < later ? BERMS[BERMS_LAID + n] : near[n - later];
+    if (x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) continue;
+    let run = 0, best = null;
+    for (let i = 0; i < b.p.length - 2; i += 2) {
+      const ax = b.p[i], az = b.p[i + 1], dx = b.p[i + 2] - ax, dz = b.p[i + 3] - az, L = Math.hypot(dx, dz) || 1;
+      const along = ((x - ax) * dx + (z - az) * dz) / (L * L), t = Math.max(0, Math.min(1, along)), dist = Math.hypot(x - ax - dx * t, z - az - dz * t);
+      // (past either end is off the berm, not beside it)
+      if (!(i === 0 && along < 0) && !(i === b.p.length - 4 && along > 1) && (!best || dist < best.dist)) best = { b, dist, s: run + t * L, d: ((x - ax) * -dz + (z - az) * dx) / L * b.side, a: Math.atan2(dx, dz) };
+      run += L;
+    }
+    if (best && best.dist < 3 && best.d < 2.6 && (!found || best.dist < found.dist)) { found = best; found.run = run; }
+  }
+  return found;
+}
+// A place on a berm's line, s metres along it and `out` metres toward its outside (straight on past its ends).
+export function bermPoint(b, s, out) {
+  let run = 0;
+  for (let i = 0; i < b.p.length - 2; i += 2) {
+    const dx = b.p[i + 2] - b.p[i], dz = b.p[i + 3] - b.p[i + 1], L = Math.hypot(dx, dz) || 1;
+    if (s <= run + L || i === b.p.length - 4) { const t = (s - run) / L; return [b.p[i] + dx * t - dz / L * out * b.side, b.p[i + 1] + dz * t + dx / L * out * b.side]; }
+    run += L;
+  }
+}
 // Where a bike park trail comes out over a road or a gravel road, its berm used to stand right across it: up to 1.9 m of bank in
 // a metre of road (Finn, 2026-12-22: "sharp bumps that would cause you to fly up in the air"). A berm now stops short of the
 // tread: none within half a metre of its edge, all of it 2 m farther out. One on the road's own bend stays

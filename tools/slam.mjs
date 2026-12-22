@@ -1,0 +1,74 @@
+// The riding for bermride.mjs and check.mjs: a player's corner, stick slammed over near the start of the bend.
+const DT = 1 / 60, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+const near = (pts, x, z, from = 0, to = pts.length - 1) => {   // nearest place on a line: how far along, how far off (positive to the right), which way it runs
+  let best = { d: Infinity };
+  for (let i = from; i < Math.min(to, pts.length - 1); i++) {
+    const [ax, az] = pts[i], dx = pts[i + 1][0] - ax, dz = pts[i + 1][1] - az, L = Math.hypot(dx, dz) || 1;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (L * L))), d = Math.hypot(x - ax - dx * t, z - az - dz * t);
+    if (d < best.d) best = { d, i, t, off: ((x - ax) * -dz + (z - az) * dx) / L, a: Math.atan2(dx, dz) };
+  }
+  return best;
+};
+const even = (flat, step = 1) => {                       // a line's points every metre
+  const out = [];
+  for (let i = 0; i < flat.length - 2; i += 2) { const L = Math.hypot(flat[i + 2] - flat[i], flat[i + 3] - flat[i + 1]), n = Math.max(1, Math.round(L / step)); for (let k = 0; k < n; k++) out.push([flat[i] + (flat[i + 2] - flat[i]) * k / n, flat[i + 1] + (flat[i + 3] - flat[i + 1]) * k / n]); }
+  return out;
+};
+// One bend: line (points a metre apart), the bend from index a to e, sg +1 left. `late` metres after its start the stick goes over.
+function bend(world, P, line, a, e, v, late, skid) {
+  const from = Math.max(0, a - 12), h0 = Math.atan2(line[from + 2][0] - line[from][0], line[from + 2][1] - line[from][1]);
+  const outA = (() => { let s = 0; for (let i = a; i < e; i++) s += wrap(Math.atan2(line[i + 1][0] - line[i][0], line[i + 1][1] - line[i][1]) - Math.atan2(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1])); return s; })();
+  const sg = Math.sign(outA), b = P.createBike(...line[from], h0, world);
+  b.vx = Math.sin(h0) * v; b.vz = Math.cos(h0) * v;
+  let on = false, done = false, wide = 0, inside = 0, air = 0, airOn = 0, hit = 0, k = from, t = 0;
+  for (; t < 20; t += DT) {
+    const q = near(line, b.x, b.z, Math.max(0, k - 4), k + 14); k = Math.max(k, q.i);
+    if (q.i >= Math.min(line.length - 3, e + 6)) break;
+    if (!on && q.i >= a + late) on = true;
+    const ahead = line[Math.min(line.length - 1, q.i + Math.max(3, Math.round(v * 0.55)))];
+    const err = wrap(Math.atan2(ahead[0] - b.x, ahead[1] - b.z) - b.heading), exit = Math.atan2(line[Math.min(line.length - 1, e + 2)][0] - b.x, line[Math.min(line.length - 1, e + 2)][1] - b.z);
+    if (on && !done && (wrap(exit - b.heading) * sg < 0.12 && q.i > a + (e - a) * 0.4)) done = true;
+    const steer = on && !done ? -sg : Math.max(-1, Math.min(1, -err * 2.5));
+    P.stepBike(b, { pedal: Math.hypot(b.vx, b.vz) < v * 0.8 && !(skid && on && !done) ? 1 : 0, brake: 0, steer, rear: skid && on && !done && q.i < a + (e - a) * 0.5 ? 1 : 0 }, DT, world);
+    if (Math.abs(b.y - world.height(b.x, b.z)) > 0.3) { air += DT; if (on && !done) airOn += DT; }
+    const off = near(line, b.x, b.z, Math.max(0, k - 6), k + 14);
+    wide = Math.max(wide, off.off * sg); inside = Math.max(inside, -off.off * sg); hit = Math.max(hit, b.hit || 0);
+    if (b.looped || off.d > 6) break;
+  }
+  const out = Math.hypot(b.vx, b.vz);
+  return { ok: !b.looped && wide < 3 && inside < 3 && hit < 2 && k >= Math.min(line.length - 3, e + 6) - 1, wide, inside, air, airOn, out: out / v, crash: !!b.looped, hit, t };
+}
+export function slamBerms(world, P, v, skid = 0, some = 1) {
+  const all = [];
+  world.BERMS.forEach((B, n) => {
+    if (n % some) return;
+    const c = [B.p[0], B.p[1]], m = B.p.length / 2, mid = [B.p[2 * (m >> 1)], B.p[2 * (m >> 1) + 1]];
+    for (const p of world.PATHS) {
+      if (!p.name) continue;
+      const pts = even(p.pts), s = near(pts, ...c), f = near(pts, ...mid), l = near(pts, B.p[2 * m - 2], B.p[2 * m - 1]);
+      if (s.d > 0.8 || f.d > 0.8 || l.d > 0.8 || s.i < 3 || !(s.i < f.i && f.i < l.i) || l.i > pts.length - 6) continue;
+      let kink = 0;
+      for (let i = 2; i < B.p.length - 2; i += 2) kink = Math.max(kink, Math.abs(wrap(Math.atan2(B.p[i + 2] - B.p[i], B.p[i + 3] - B.p[i + 1]) - Math.atan2(B.p[i] - B.p[i - 2], B.p[i + 1] - B.p[i - 1]))));
+      for (const late of [2, 4, 6]) all.push({ ...bend(world, P, pts, s.i, l.i, v, late, skid), n, name: p.name, late, kink });
+      break;
+    }
+  });
+  return all;
+}
+// Plain corners: bends of 50 degrees or more within 14 m on named dirt trails with no berm.
+export function slamCorners(world, P, v, some = 7) {
+  const all = []; let c = 0;
+  for (const p of world.PATHS) {
+    if (!p.name || p.surface !== 'dirt') continue;
+    const pts = even(p.pts), dir = i => Math.atan2(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+    for (let i = 14; i < pts.length - 26; i++) {
+      const turn = wrap(dir(i + 14) - dir(i));
+      if (Math.abs(turn) < 0.87 || Math.abs(wrap(dir(i) - dir(i - 8))) > 0.25) continue;
+      if (c++ % some === 0 && !world.bermLift(...pts[i + 7]) && world.surfaceAt(...pts[i + 7]) === 'dirt') all.push({ ...bend(world, P, pts, i, i + 14, v, 2, 0), name: p.name, n: i, late: 2 });
+      i += 20;
+    }
+  }
+  return all;
+}
+const pct = (a, f) => Math.round(100 * a.filter(f).length / a.length) + '%', med = a => a.sort((x, y) => x - y)[a.length >> 1];
+export const say = a => `${a.length} rides, ${pct(a, r => r.ok)} round clean; too wide ${pct(a, r => r.wide >= 3)}, cut in ${pct(a, r => r.inside >= 3)}, crash ${pct(a, r => r.crash)}, tree ${pct(a, r => r.hit >= 2)}, air in the bend ${pct(a, r => r.airOn > 0.15)}; wide ${med(a.map(r => r.wide)).toFixed(1)} m, inside ${med(a.map(r => r.inside)).toFixed(1)} m, keeps ${Math.round(100 * med(a.map(r => r.out)))}% speed`;
