@@ -57,7 +57,7 @@ export function layMotels(herds = []) {
   if (laid) return MOTELS;
   laid = true;
   const { HALF, PATHS, BUILDINGS, TREES, height, surfaceAt, blocked } = world, town = BUILDINGS.slice(0, 4);
-  const cx = town.reduce((s, b) => s + b.x, 0) / town.length, cz = town.reduce((s, b) => s + b.z, 0) / town.length;
+  const [cx, cz] = world.INN_NEAR ?? [town.reduce((s, b) => s + b.x, 0) / town.length, town.reduce((s, b) => s + b.z, 0) / town.length];
   // Every path's legs by 32 m square (each leg in every square within 8 m of it), for how far a point is from the nearest edge.
   const legs = new Map(), key = (i, j) => i * 8192 + j;
   for (const p of PATHS) for (let k = 0; k < p.pts.length - 2; k += 2) {
@@ -86,6 +86,8 @@ export function layMotels(herds = []) {
   for (const l of world.liftsWere()) { line(l.from, l.to, 8); add([l.from, l.to, l.mid], 25); }   // (and the trees by a late lift's line stand in node only: well clear, a motel is in the same place in both)
   for (const l of RAIL.lines) line([l.pts[0].x, l.pts[0].z], [l.pts.at(-1).x, l.pts.at(-1).z], 6);
   for (const f of world.FLOW) add([f], 45);
+  for (const [x0, z0, x1, z1] of world.PLAZAS) for (let x = x0; x <= x1; x += 6) line([x, z0], [x, z1], 4);          // a town's square
+  if (world.REPAIRS) add(Object.values(world.REPAIRS).flat(), 8);
   for (const c of venues.COURSES) for (const h of c.holes) line(h.tee, h.basket, 8);
   for (const r of [venues.RANGE, ...venues.WILD_RANGES]) if (r) { for (const c of r.cans) line(r.mat, [c[0], c[2]], 6); if (r.turn) line(r.mat, r.turn, 6); }
   add([venues.KENDAMA, venues.STATION], 25); add(venues.TABLES, 8); add(venues.LOST, 2); add(venues.CATS, 3); add(venues.DEER, 15);
@@ -132,7 +134,7 @@ export function layMotels(herds = []) {
   const [first, ...rest] = NAMES[MAP_ID] ?? ['The Town Inn', 'Wayside Motel', 'Roadside Rest'];
   // The town's inn: the nearest spot to the middle of town that fits, its lot with a path within 6 m of it: on ground that falls
   // little across it if there is some close in, then on steeper (cut level), then farther out.
-  search: for (const [r0, r1, most] of [[24, 160, 1.4], [24, 160, 2.8], [160, 420, 1.4], [160, 420, 2.8]]) for (let r = r0; r < r1; r += 4) for (let a = 0, n = Math.max(24, Math.round(r / 3)); a < n; a++) {
+  search: for (const [r0, r1, most] of [[world.INN_NEAR ? 0 : 24, 160, 1.4], [24, 160, 2.8], [160, 420, 1.4], [160, 420, 2.8]]) for (let r = r0; r < r1; r += 4) for (let a = 0, n = Math.max(24, Math.round(r / 3)); a < n; a++) {
     const x = Math.round(cx + r * Math.sin(a / n * 6.2832)), z = Math.round(cz + r * Math.cos(a / n * 6.2832));
     for (const face of FACES) {
       const S = SHAPE.inn, front = edge(x + face[0] * (S.d / 2 + S.lot), z + face[1] * (S.d / 2 + S.lot));
