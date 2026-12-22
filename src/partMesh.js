@@ -135,12 +135,29 @@ const discX = (g, m, r, t, x = 0, y = 0, z = 0, seg = 14) => put(g, new THREE.Cy
 // A ring around the x axis.
 const hoopX = (g, m, R, r, at = [0, 0, 0], seg = 16) => put(g, new THREE.TorusGeometry(R, r, 5, seg), m, at, [0, Math.PI / 2, 0]);
 
+// A closed outline (Vector2s) with every corner rounded off, r metres back along each side (less on a short side).
+function softened(pts, r, n = 3) {
+  const out = [];
+  pts.forEach((p, i) => {
+    const a = pts.at(i - 1), b = pts[(i + 1) % pts.length], A = p.clone().lerp(a, Math.min(0.48, r / p.distanceTo(a))), B = p.clone().lerp(b, Math.min(0.48, r / p.distanceTo(b)));
+    for (let k = 0; k <= n; k++) { const t = k / n; out.push(A.clone().lerp(p, t).lerp(p.clone().lerp(B, t), t)); }
+  });
+  return out;
+}
+// The same for a plate drawn as [z, y] pairs.
+const soft = (pts, r, n) => softened(pts.map(p => new THREE.Vector2(...p)), r, n).map(p => [p.x, p.y]);
+
 // A toothed ring with its axis along x, centred on x = 0: chainrings, cogs, jockey wheels.
 // windows cuts round holes in a wide web, like the lightening holes in a big cog.
-export function gearGeometry(teeth, inner, thick, windows = 0) {
+// ring: a chainring, seen close up: a rounder hole, and pointed teeth with the rollers' round seats between them.
+export function gearGeometry(teeth, inner, thick, windows = 0, ring = false) {
   const pitch = teeth * TOOTH, h = 0.0042, step = Math.PI * 2 / teeth, s = new THREE.Shape();
   for (let i = 0; i < teeth; i++) {
     const a = i * step, p = (r, t) => [Math.cos(a + t * step) * r, Math.sin(a + t * step) * r];
+    if (ring) {
+      for (const [up, t] of [[-0.75, 0], [-0.62, 0.17], [0.25, 0.32], [0.95, 0.44], [0.95, 0.56], [0.25, 0.68], [-0.62, 0.83]]) (i || t ? s.lineTo : s.moveTo).apply(s, p(pitch + h * up, t));
+      continue;
+    }
     if (i === 0) s.moveTo(...p(pitch - h * 0.6, 0)); else s.lineTo(...p(pitch - h * 0.6, 0));
     s.lineTo(...p(pitch + h * 0.5, 0.3));
     s.lineTo(...p(pitch + h * 0.5, 0.55));
@@ -148,7 +165,8 @@ export function gearGeometry(teeth, inner, thick, windows = 0) {
   }
   s.closePath();
   const hole = new THREE.Path();
-  hole.absarc(0, 0, inner, 0, Math.PI * 2, true);
+  if (ring) hole.setFromPoints(Array.from({ length: 40 }, (_, k) => new THREE.Vector2(Math.cos(k / 40 * Math.PI * 2) * inner, -Math.sin(k / 40 * Math.PI * 2) * inner)));
+  else hole.absarc(0, 0, inner, 0, Math.PI * 2, true);
   s.holes.push(hole);
   const web = pitch - h - inner;
   // Drillium: rows of holes right round the web, each row's holes between the last one's, bigger further out.
@@ -157,6 +175,14 @@ export function gearGeometry(teeth, inner, thick, windows = 0) {
     for (let k = 0; k < rows; k++) for (let i = 0; i < n; i++) {
       const R = from + room * (k + 0.5) / rows, a = (i + (k % 2) / 2) / n * Math.PI * 2, w = new THREE.Path();
       w.absarc(Math.cos(a) * R, Math.sin(a) * R, Math.min(room / rows * 0.36, R * Math.PI / n * 0.62), 0, Math.PI * 2, true);
+      s.holes.push(w);
+    }
+  } else if (windows === 'arms') {            // a direct-mount ring: five short arms between big openings
+    const r0 = inner + 0.007, r1 = pitch - h - 0.0085;
+    if (r1 - r0 > 0.006) for (let i = 0; i < 5; i++) {
+      const a = i / 5 * Math.PI * 2 + 0.3, side = (r, q) => { const d = Math.PI / 5 - 0.0065 / r; return new THREE.Vector2(Math.cos(a + d * q) * r, Math.sin(a + d * q) * r); };
+      const w = new THREE.Path();
+      w.setFromPoints(softened([side(r0, -1), side(r0, 0), side(r0, 1), side(r1, 1), side(r1, 0.5), side(r1, 0), side(r1, -0.5), side(r1, -1)], 0.004).reverse());
       s.holes.push(w);
     }
   } else if (windows && web > 0.022) for (let i = 0; i < windows; i++) {
@@ -370,9 +396,19 @@ function cagePlate(a, b, ra, rb, pinch = 0.2, wave = 0) {
 
 // ---- drivetrain ----
 
+// Moves everything on a baked part more than 2 cm from the middle `by` metres farther out, stretching what spans it (a spindle):
+// a crankset for a wide frame.
+function apart(g, by) {
+  if (by) g.traverse(o => {
+    const p = o.geometry?.attributes.position;
+    if (p) for (let i = 0; i < p.count; i++) { const x = p.getX(i); if (Math.abs(x) > 0.02) p.setX(i, x + Math.sign(x) * by); }
+  });
+  return g;
+}
+
 // Chainrings, spider and both arms. Origin on the axle. The right arm points down (-y) at x = -armX.
 // bolts and caps are the build's chainring bolts and crank caps (Hardware tab), when it has them.
-export function crankset(part, M, { crank = 0.17, armX = 0.072, bolts = null, caps = null } = {}) {
+export function crankset(part, M, { crank = 0.17, armX = 0.072, wide = 0, bolts = null, caps = null } = {}) {
   const g = new THREE.Group(), alloy = M(part.color ?? SILVER), bolt = M(STEEL), st = look(part);
   // direct: the ring fits straight onto the arm, no spider (Hollowtech-style, White Industries, Middleburn X-type);
   // ext: the spindle is fixed to the right arm, in bearings outside the shell. 'cnc' arms are machined from bar stock
@@ -402,13 +438,13 @@ export function crankset(part, M, { crank = 0.17, armX = 0.072, bolts = null, ca
   };
   rings.forEach((teeth, i) => {
     const granny = low && i === n - 1, pitch = teeth * TOOTH;
-    const hole = direct ? 0.024 : Math.max((granny ? inner : outer) - 0.007, pitch - (granny ? 0.016 : 0.022));
+    const hole = direct ? 0.024 : Math.max((granny ? inner : outer) - 0.007, pitch - (i === 0 ? 0.022 : 0.015));
     // The big ring is alloy with a bright machined chamfer round its inside edge; the steel middle and small
     // rings are a darker grey, so the three read apart.
     const steelRing = part.color === 0x26262a ? 0x3a3a3e : n > 1 ? 0x666a71 : STEEL;
     // Swapped rings (the rings slot) are all in their own colour; a machined direct-mount ring has windows cut in its web.
     const ringM = part.ringColor != null ? M(part.ringColor) : i === 0 && n > 1 ? alloy : M(steelRing);
-    put(g, gearGeometry(teeth, hole, 0.0028, (part.ringColor != null ? part.ringDrilled : part.drilled) ? 'drilled' : direct && cnc ? 5 : part.ringColor != null && n === 1 ? 4 : 0), ringM, [ringX(i), 0, 0]);
+    put(g, gearGeometry(teeth, hole, 0.0028, (part.ringColor != null ? part.ringDrilled : part.drilled) ? 'drilled' : direct ? 'arms' : part.ringColor != null && n === 1 ? 4 : 0, true), ringM, [ringX(i), 0, 0]);
     if (i === 0 && part.guard) {               // a guard ring outside the big ring, to keep trousers off the teeth
       const ga = new THREE.RingGeometry(pitch - 0.012, pitch + 0.008, 56, 1);
       put(g, ga, alloy, [ringX(0) - 0.0045, 0, 0], [0, Math.PI / 2, 0]);
@@ -419,7 +455,13 @@ export function crankset(part, M, { crank = 0.17, armX = 0.072, bolts = null, ca
     // tabs from the bolt circle out to each ring
     for (let k = 0; k < arms; k++) {
       const a = (k / arms) * Math.PI * 2 + 0.3, r0 = granny ? inner : outer;
-      if (hole > r0) bar(g, M(STEEL), 0.012, 0.0028, v(ringX(i), Math.cos(a) * (r0 - 0.003), Math.sin(a) * (r0 - 0.003)), v(ringX(i), Math.cos(a) * (hole + 0.003), Math.sin(a) * (hole + 0.003)));
+      // in the ring's own metal: round the bolt, flaring out to meet the ring
+      if (!direct && hole > r0 - 0.004) {
+        const c = Math.cos(a), s = Math.sin(a), P = (r, q) => [s * r + c * q, c * r - s * q], tab = [];
+        for (let j = 0; j <= 6; j++) { const t = Math.PI * j / 6; tab.push(P(r0 - Math.sin(t) * 0.0068, Math.cos(t) * 0.0068)); }
+        tab.push(P((r0 + hole) / 2, -0.0072), P(hole + 0.0012, -0.0125), P(hole + 0.003, 0), P(hole + 0.0012, 0.0125), P((r0 + hole) / 2, 0.0072));
+        plateYZ(g, ringM, tab, ringX(i), 0.0026);
+      }
     }
     // Shift pins and ramps on the inside of a Hyperglide-era big ring, to lift the chain up.
     if (i === 0 && n > 1 && (part.year ?? 2000) >= 1990) for (let k = 0; k < 5; k++) {
@@ -443,7 +485,7 @@ export function crankset(part, M, { crank = 0.17, armX = 0.072, bolts = null, ca
       sp.closePath();
       const spx = n > 1 ? (ringX(0) + ringX(1)) / 2 : ringX(0) + 0.0035;     // between the big ring and the next, where it shows
       plateYZ(g, alloy, sp.getPoints(1).map(p => [p.x, p.y]), spx, 0.0042);
-      discX(g, alloy, 0.024, 0.012, sx - 0.006, 0, 0, 18);                 // the boss where spider meets arm
+      discX(g, alloy, 0.024, 0.012, sx - 0.006, 0, 0, 28);                 // the boss where spider meets arm
     }
     for (let k = 0; k < arms; k++) {          // the chainring bolts at the spider's tips
     const a = (k / arms) * Math.PI * 2 + 0.3, c = Math.cos(a), s = Math.sin(a);
@@ -473,20 +515,20 @@ export function crankset(part, M, { crank = 0.17, armX = 0.072, bolts = null, ca
     discX(g, alloy, 0.013, 0.016, s * armX, s * crank, 0, 10);
     cap(s, armX + 0.0095, 'hex');
   } else {
-    const wide = { xtr: [0.019, 0.011, 0.012], hollow4: [0.02, 0.012, 0.015], hollow: [0.022, 0.013, 0.017], cnc: [0.0165, 0.0102, 0.0125] }[st.arm] ?? (modern ? [0.019, 0.012, 0.013] : [0.018, 0.0095, 0.013]);
+    const wide = { xtr: [0.019, 0.011, 0.012], hollow4: [0.02, 0.012, 0.015], hollow: [0.022, 0.013, 0.017], cnc: [0.0165, 0.0102, 0.0125] }[st.arm] ?? (modern ? [0.019, 0.0125, 0.013] : [0.0175, 0.0118, 0.013]);
     const [w0, w1, depth] = wide, arm = new THREE.Shape();
     arm.moveTo(-w0, 0);
     arm.absarc(0, 0, w0, Math.PI, Math.PI * 2, false);
-    if (st.arm === 'xtr') arm.quadraticCurveTo(w0 * 0.85, crank * 0.45, w1, crank); else arm.lineTo(w1, crank);
+    if (st.arm === 'xtr') arm.quadraticCurveTo(w0 * 0.85, crank * 0.45, w1, crank); else arm.bezierCurveTo(w0 * 0.8, crank * 0.22, w1 * 0.72, crank * 0.72, w1, crank);     // waisted, then swelling round the pedal's eye
     arm.absarc(0, crank, w1, 0, Math.PI, false);
-    if (st.arm === 'xtr') arm.quadraticCurveTo(-w0 * 0.85, crank * 0.45, -w0, 0); else arm.lineTo(-w0, 0);
+    if (st.arm === 'xtr') arm.quadraticCurveTo(-w0 * 0.85, crank * 0.45, -w0, 0); else arm.bezierCurveTo(-w1 * 0.72, crank * 0.72, -w0 * 0.8, crank * 0.22, -w0, 0);
     if (part.drilled) for (let k = 0; k < 8; k++) {      // drillium: a row of holes down the arm, smaller toward the pedal
       const t = 0.19 + k * 0.085, h = new THREE.Path();
       h.absarc(0, crank * t, 0.002 + (w0 + (w1 - w0) * t) * 0.42, 0, Math.PI * 2, true);
       arm.holes.push(h);
     }
     for (const s of [-1, 1]) {
-      const geo = new THREE.ExtrudeGeometry(arm, { depth, bevelEnabled: true, bevelThickness: cnc ? 0.0035 : 0.002, bevelSize: cnc ? 0.003 : 0.002, bevelSegments: cnc ? 3 : 1, curveSegments: cnc ? 10 : 6 });
+      const geo = new THREE.ExtrudeGeometry(arm, { depth, bevelEnabled: true, bevelThickness: cnc ? 0.0035 : 0.002, bevelSize: cnc ? 0.003 : 0.002, bevelSegments: cnc ? 3 : 2, curveSegments: 10 });
       geo.translate(0, 0, -depth / 2);
       geo.rotateY(Math.PI / 2);
       if (s < 0) geo.rotateX(Math.PI);
@@ -521,7 +563,7 @@ export function crankset(part, M, { crank = 0.17, armX = 0.072, bolts = null, ca
     discX(g, dark, 0.0205, 0.011, s * 0.0405, 0, 0, 16);
     for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; box(g, dark, [0.009, 0.003, 0.003], [s * 0.0405, Math.cos(a) * 0.0215, Math.sin(a) * 0.0215], [a, 0, 0]); }
   }
-  return bake(g);
+  return apart(bake(g), wide);
 }
 
 // One pedal: its body centred on the origin, the spindle along x. s is the side (-1 right, +1 left);
@@ -809,21 +851,24 @@ export function frontMech(part, M, { clamp = v(0.06, 0.02, -0.03), seatDir = v(0
   cage.rotation.x = tilt;
   g.add(cage);
   const Rr = 0.012 / Math.max(0.05, Math.sin(tilt)) + 0.003, arc = z => Math.sqrt(Math.max(0, Rr * Rr - z * z)) - Rr;
-  const crescent = (z0, z1, h0, h1, nose) => {      // bottom edge on the ring's curve, a rounded nose in front
-    const pts = [];
-    for (let i = 0; i <= 8; i++) { const z = z0 + (z1 - z0) * i / 8; pts.push([z, arc(z) - 0.011]); }
-    pts.push([z1 + nose, arc(z1) - 0.002]);
-    for (let i = 8; i >= 0; i--) { const z = z0 + (z1 - z0) * i / 8, h = h0 + (h1 - h0) * Math.sin(Math.PI * i / 8 * 0.5 + 0.0); pts.push([z, arc(z) - 0.011 + h]); }
-    return pts;
+  // A cage plate: its bottom edge on the ring's curve, low at the tail, rising to full height over the front, corners rounded.
+  const crescent = (z0, z1, h0, h1) => {
+    const pts = [], n = 12, z = i => z0 + (z1 - z0) * i / n, base = z => arc(z) - 0.011;
+    for (let i = 0; i <= n; i++) pts.push([z(i), base(z(i))]);
+    for (let i = n; i >= 0; i--) { const t = i / n, e = t * t * (3 - 2 * t); pts.push([z(i) - 0.006 * (t > 0.8 ? (t - 0.8) / 0.2 : 0), base(z(i)) + h0 + (h1 - h0) * Math.min(1, e * 1.25) - 0.004 * Math.max(0, t - 0.75) * 4]); }
+    return soft(pts, 0.0035, 2);
   };
   // The cage is polished steel on the old ones (photos of the M735 and its kin), one colour on the black modern ones.
   const black = part.color === 0x26262a || part.color === BLACK, shine = black ? c : M(0xd9dce1);
   const four = part.drilled ? [[-0.022, 0.0032], [-0.008, 0.004], [0.007, 0.0047], [0.022, 0.0052]].map(([z, r]) => [z, arc(z) - 0.011 + 0.005 + 0.011 * Math.sin(Math.PI * (z + 0.05) / 0.164), r, r, 0]) : [];   // drilled: four holes
-  plateYZ(cage, shine, crescent(-0.05, 0.032, 0.01, 0.032, 0.008), -0.008, 0.0022, four);   // outer plate: tall in front, a long tail behind
-  plateYZ(cage, black ? c : steel, crescent(-0.03, 0.028, 0.012, 0.024, 0.004), 0.0095, 0.0018);
-  if (!part.drilled) plateYZ(cage, black ? c : steel, [[-0.03, arc(-0.03) + 0.006], [0.02, arc(0.02) + 0.008], [0.02, arc(0.02) + 0.011], [-0.03, arc(-0.03) + 0.009]], -0.0102, 0.0012);   // the pressed rib along the outer plate
-  for (const z of [-0.034, 0.024]) box(cage, c, [0.019, 0.004, 0.007], [0.0005, arc(z) + (z < 0 ? 0.004 : 0.012), z]);   // bridges
-  discX(cage, steel, 0.0025, 0.022, 0.0005, arc(-0.034) + 0.004, -0.034, 6);
+  plateYZ(cage, shine, crescent(-0.052, 0.036, 0.0085, 0.027), -0.008, 0.0018, four);   // outer plate: tall in front, a long tail behind
+  plateYZ(cage, black ? c : steel, crescent(-0.034, 0.032, 0.01, 0.024), 0.0095, 0.0018);
+  if (!part.drilled) {     // following the plate's curve
+    const at = (y, zs) => zs.map(z => [z, arc(z) + y + (z + 0.03) * 0.06]), zs = [-0.03, -0.0175, -0.005, 0.0075, 0.02];
+    plateYZ(cage, black ? c : steel, soft([...at(-0.0005, zs), ...at(0.0018, zs.reverse())], 0.001, 1), -0.0093, 0.001);
+  }   // the pressed rib along the outer plate
+  for (const z of [-0.034, 0.024]) box(cage, c, [0.0165, 0.004, 0.007], [0.0005, arc(z) + (z < 0 ? -0.006 : 0.005), z]);   // bridges
+  discX(cage, steel, 0.0025, 0.022, 0.0005, arc(-0.034) - 0.006, -0.034, 6);
   // The band clamp: a flat strap round the seat tube, with its two ears and bolt behind.
   const up = seatDir.clone().normalize();
   const band = put(g, new THREE.CylinderGeometry(seatR + 0.0025, seatR + 0.0025, 0.013, 18, 1, true), c, [clamp.x, clamp.y, clamp.z]);
@@ -833,10 +878,10 @@ export function frontMech(part, M, { clamp = v(0.06, 0.02, -0.03), seatDir = v(0
   discX(g, steel, 0.003, 0.016, ears.x, ears.y, ears.z - 0.001, 6);
   const reach = clamp.clone().add(v(-seatR - 0.004, 0, 0));
   for (const z of [-0.012, 0.012]) rod(g, c, 0.0042, v(-0.002, 0.014, z), reach.clone().add(v(0, -0.004, z * 0.5)), 6);   // the swing links
-  box(g, c, [0.014, 0.022, 0.024], [reach.x + 0.004, reach.y - 0.004, reach.z]);        // the body
+  plateYZ(g, c, soft([[-0.012, -0.015], [0.012, -0.013], [0.012, 0.004], [0.006, 0.009], [-0.012, 0.009]], 0.005).map(([z, y]) => [reach.z + z, reach.y + y]), reach.x + 0.004, 0.014);        // the body
   // The outer link (photos of the M730 and M735): a broad plate over the cage, leaning back, with the
   // model's label set into it, and the cable anchor at its upper back corner.
-  const link = [[-0.014, 0.012], [0.013, 0.011], [0.016, 0.014], [0.012, 0.03], [-0.012, 0.034], [-0.016, 0.031]];
+  const link = soft([[-0.015, 0.011], [0.015, 0.01], [0.012, 0.031], [-0.014, 0.036]], 0.006);
   plateYZ(g, st.label ? c : plate, link, -0.0115, 0.0045);
   if (st.label) plateYZ(g, plate, link.map(([z, y]) => [z * 0.78, 0.0225 + (y - 0.0225) * 0.6]), -0.0142, 0.001);
   for (const [z, y] of [[-0.011, 0.015], [0.01, 0.014], [0.008, 0.029], [-0.009, 0.032]]) discX(g, steel, 0.0022, 0.0016, -0.0145, y, z, 8);   // pivot pins
@@ -861,6 +906,33 @@ export function chainRun(g, m, a, b) {
   links(g, m, Array.from({ length: n + 1 }, (_, i) => a.clone().addScaledVector(d, i / n)));
 }
 const PITCH = 0.0127;
+// One link plate, pin to pin along y: two round ends and a waist between them. up: half its height; flat: 1 mm or so thick.
+const LINK = {};
+const linkPlate = up => LINK[up] ??= (() => {
+  const pts = [], n = 3;
+  for (const e of [1, -1]) {
+    for (let i = 0; i <= n; i++) { const a = (-0.62 + 1.24 * i / n) * Math.PI; pts.push(new THREE.Vector2(Math.sin(a) * up * e, e * (PITCH / 2 + Math.cos(a) * up))); }
+    pts.push(new THREE.Vector2(-e * -0.68 * up, 0));
+  }
+  const geo = new THREE.ExtrudeGeometry(new THREE.Shape(pts), { depth: 0.001, bevelEnabled: false });
+  geo.translate(0, 0, -0.0005);
+  return geo.rotateY(Math.PI / 2);
+})();
+// The chain as it is close up, for the bike you ride: waisted plates, the outer pair lapped over the inner, a pin's head at each end.
+function fineLinks(g, m, pins) {
+  const inner = dimmed(m), X = v(1, 0, 0), M4 = new THREE.Matrix4();
+  for (let i = 0; i + 1 < pins.length; i++) {
+    const p = pins[i], q = pins[i + 1], outer = i % 2 === 0, y = q.clone().sub(p).normalize(), x = X.clone().addScaledVector(y, -y.x).normalize();
+    M4.makeBasis(x, y, x.clone().cross(y));
+    for (const e of [-1, 1]) {
+      const o = put(g, linkPlate(outer ? 0.0043 : 0.0041).clone(), outer ? m : inner);
+      o.position.copy(p).add(q).multiplyScalar(0.5).addScaledVector(x, e * (outer ? 0.0038 : 0.0027));
+      o.quaternion.setFromRotationMatrix(M4);
+      if (outer && e < 0) for (const k of [p, q]) discX(g, inner, 0.0018, 0.0008, k.x + e * 0.0046, k.y, k.z, 6);   // on the side you see
+    }
+    discX(g, m, 0.0038, 0.0044, p.x, p.y, p.z, 6);     // the roller
+  }
+}
 function links(g, m, pins) {
   const inner = dimmed(m), side = v(1, 0, 0);
   for (let i = 0; i + 1 < pins.length; i++) {
@@ -875,7 +947,7 @@ function links(g, m, pins) {
 // turn is +1 for a wheel the chain goes round with the wheel's middle on its left as it travels (seen from the drive side with
 // the front to the right, the ring and cog, a derailleur's lower jockey), -1 for the other way (the upper jockey, a
 // tensioner pushing up). Straight runs are the common tangents; pins are laid every 12.7 mm all round, rollers in the teeth.
-export function chainLoop(g, m, wheels) {
+export function chainLoop(g, m, wheels, fine = false) {
   const n = wheels.length, P = (x, y, z) => v(x, y, z), lefty = d => [-d[1], d[0]];   // (z, y) plane: d rotated a quarter turn
   const legs = wheels.map((A, i) => {
     const B = wheels[(i + 1) % n], D = [B.at.z - A.at.z, B.at.y - A.at.y], len = Math.hypot(...D), r1 = A.turn * A.r, r2 = B.turn * B.r;
@@ -904,7 +976,7 @@ export function chainLoop(g, m, wheels) {
   }
   if (pins.length % 2) pins.pop();               // an even number of links, outer and inner in turn
   pins.push(pins[0]);
-  links(g, m, pins);
+  (fine ? fineLinks : links)(g, m, pins);
 }
 
 // ---- cockpit ----
@@ -1350,7 +1422,7 @@ export function seatpostHead(M, dir = UP, tilt = 0) {
   return bake(root);
 }
 
-export function hub(part, M, { rear = false, flangeX = 0.026, holes = part.holes?.[part.holes.length - 1] ?? 28 } = {}) {
+export function hub(part, M, { rear = false, flangeX = 0.026, half = null, rotorX = ROTOR_X, holes = part.holes?.[part.holes.length - 1] ?? 28 } = {}) {
   const g = new THREE.Group(), c = M(part.color ?? SILVER), steel = M(STEEL), fr = FLANGE[pid(part)] ?? 0.027;
   const king = pid(part) === 'chris-king-classic';
   rod(g, c, king ? 0.013 : 0.016, v(-flangeX, 0, 0), v(0, 0, 0), 10, king ? 0.019 : 0.016);
@@ -1362,8 +1434,14 @@ export function hub(part, M, { rear = false, flangeX = 0.026, holes = part.holes
       discX(g, M(0x3a3a3e), 0.0016, 0.0045, x, Math.cos(a) * fr * 0.8, Math.sin(a) * fr * 0.8, 4);
     }
   }
-  discX(g, steel, 0.007, 0.02, flangeX + 0.017, 0, 0, 8);                  // locknut and axle end, left
-  discX(g, steel, 0.007, 0.012, -flangeX - 0.012, 0, 0, 8);
+  if (half) {                                    // on a bike: the axle runs out to the dropouts, a locknut and cone inside each
+    discX(g, steel, 0.0055, half * 2, 0, 0, 0, 10);
+    for (const s of [-1, 1]) if (s > 0 || !rear) { discX(g, steel, 0.0085, 0.005, s * (half - 0.0055), 0, 0, 6); rod(g, c, 0.0125, v(s * flangeX, 0, 0), v(s * Math.min(half - 0.008, flangeX + 0.014), 0, 0), 12, 0.0095); }
+    if (rear) discX(g, steel, 0.0085, 0.004, -half + 0.005, 0, 0, 6);
+  } else {
+    discX(g, steel, 0.007, 0.02, flangeX + 0.017, 0, 0, 8);                // locknut and axle end, left
+    discX(g, steel, 0.007, 0.012, -flangeX - 0.012, 0, 0, 8);
+  }
   if (rear) {                                    // freehub body (the cassette sits on it), splined, with a seal at its foot
     const fh = M(0x3a3a3e);
     discX(g, fh, 0.0165, 0.036, -flangeX - 0.018, 0, 0, 12);
@@ -1371,10 +1449,12 @@ export function hub(part, M, { rear = false, flangeX = 0.026, holes = part.holes
     discX(g, M(RUBBER), 0.0185, 0.003, -flangeX - 0.0015, 0, 0, 14);
   }
   if (part.disc === '6-bolt') {                 // the rotor mount: a six-lobed boss on the left
-    discX(g, c, 0.017, 0.005, ROTOR_X - 0.003, 0, 0, 12);
-    for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; discX(g, c, 0.006, 0.005, ROTOR_X - 0.003, Math.cos(a) * 0.022, Math.sin(a) * 0.022, 8); }
-  } else if (part.disc === 'centerlock') discX(g, M(0x3a3a3e), 0.0175, 0.009, ROTOR_X - 0.004, 0, 0, 20);   // splined centre lock
-  // quick release: a cam lever on the left, a nut on the right
+    discX(g, c, 0.017, 0.005, rotorX - 0.003, 0, 0, 12);
+    for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; discX(g, c, 0.006, 0.005, rotorX - 0.003, Math.cos(a) * 0.022, Math.sin(a) * 0.022, 8); }
+  } else if (part.disc === 'centerlock') discX(g, M(0x3a3a3e), 0.0175, 0.009, rotorX - 0.004, 0, 0, 20);   // splined centre lock
+  if (part.disc && rotorX > flangeX + 0.01) rod(g, c, 0.0155, v(flangeX, 0, 0), v(rotorX - 0.004, 0, 0), 12);   // the shell out to the rotor
+  if (half) return bake(g);
+  // quick release: a cam lever on the left, a nut on the right (on a bike the skewer is its own slot)
   const qx = flangeX + 0.03;
   discX(g, steel, 0.009, 0.008, qx, 0, 0, 10);
   bar(g, steel, 0.012, 0.005, v(qx + 0.003, 0, 0), v(qx + 0.008, 0.012, -0.06), v(1, 0, 0));
@@ -1550,27 +1630,29 @@ export function discCaliper(part, M, { R = 0.08, dir = v(0, 0.5, -0.87), cap = n
 // knob 1 is a full knobby, 0 a slick: big square blocks, then small close knobs, then a file tread
 // with a centre ridge; slicks get only a faint centre line.
 export function tread(tyre, R, w, m) {
-  const k = tyre.knob ?? 0, o = new THREE.Object3D(), rows = [];
+  const k = tyre.knob ?? 0, o = new THREE.Object3D(), rows = [], fat = w > 0.07;
   let geo, N;
+  // Each row: how far round the casing from the middle of the tread (radians), how far round the wheel it is staggered. Every
+  // knob stands square on the casing, so the shoulder ones lean out over the wall and none floats beside a fat tyre.
   if (k >= 0.85) {
     // A full knobby (the Smoke and its kin, from photos): many small tall knobs, a staggered pair down the middle,
-    // a row either side between, and shoulder knobs leaning out over the tan wall.
-    geo = new THREE.BoxGeometry(w * 0.15, 0.008, 0.0095); N = 76;
-    rows.push([-0.13, 0, R + 0.001], [0.13, 0.5, R + 0.001], [-0.36, 0.25, R - w * 0.06], [0.36, 0.75, R - w * 0.06],
-      [-0.58, 0, R - w * 0.2], [0.58, 0.5, R - w * 0.2]);
+    // a row either side between, and shoulder knobs leaning out over the tan wall. Fat tyres have another row to fill.
+    geo = new THREE.BoxGeometry(w * (fat ? 0.11 : 0.15), 0.008, fat ? 0.013 : 0.0095); N = 76;
+    for (const [x, off] of fat ? [[0.17, 0], [0.5, 0.5], [0.82, 0], [1.13, 0.5]] : [[0.26, 0], [0.74, 0.25], [1.12, 0]]) rows.push([-x, off], [x, off + 0.5]);
   } else if (k >= 0.45) {
     geo = new THREE.BoxGeometry(w * 0.2, 0.007, 0.012); N = 64;
-    rows.push([-0.18, 0, R - 0.002], [0.18, 0.5, R - 0.002], [-0.5, 0.5, R - w * 0.12], [0.5, 0, R - w * 0.12]);
+    rows.push([-0.36, 0], [0.36, 0.5], [-0.98, 0.5], [0.98, 0]);
+    if (fat) rows.push([-0.67, 0.25], [0.67, 0.75]);
   } else if (k >= 0.2) {
     geo = new THREE.BoxGeometry(w * 0.14, 0.005, 0.01); N = 56;
-    rows.push([-0.5, 0, R - w * 0.15], [0.5, 0.5, R - w * 0.15]);
+    rows.push([-0.9, 0], [0.9, 0.5]);
   } else return null;
-  const mesh = new THREE.InstancedMesh(geo, m, N * rows.length);
+  const mesh = new THREE.InstancedMesh(geo, m, N * rows.length), c = w / 2, tall = geo.parameters.height;
   let i = 0;
-  for (const [x, off, r] of rows) for (let j = 0; j < N; j++) {
-    const a = (j + off) / N * Math.PI * 2;
-    o.position.set(x * w, Math.cos(a) * r, Math.sin(a) * r);
-    o.rotation.set(a, 0, x ? -Math.sign(x) * 0.35 : 0);
+  for (const [x, off] of rows) for (let j = 0; j < N; j++) {
+    const a = (j + off) / N * Math.PI * 2, d = c + 0.003 - tall / 2, r = R - c + Math.cos(x) * d;   // standing 3 mm out of the casing
+    o.position.set(Math.sin(x) * d, Math.cos(a) * r, Math.sin(a) * r);
+    o.rotation.set(a, 0, -x);
     o.updateMatrix();
     mesh.setMatrixAt(i++, o.matrix);
   }
@@ -1618,13 +1700,13 @@ export function tyreLabels(part, R, w) {
     const mat = new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
     for (const sd of [-1, 1]) {
       const pos = [], uv = [], idx = [], N = 24;
-      for (let i = 0; i <= N; i++) for (let j = 0; j <= 1; j++) {
+      for (let i = 0; i <= N; i++) for (let j = 0; j <= 4; j++) {     // four steps up the wall, to lie on its curve
         // read left to right from side sd: going round the wheel one way on one side and the other way on the other
-        const u = i / N, a = at + (u - 0.5) * span * -sd, r = j ? r1 : r0, d = r - c0;
-        const xx = sd * (sx * Math.sqrt(Math.max(0, w * w - d * d)) + 0.0012);
-        pos.push(xx, Math.cos(a) * r, Math.sin(a) * r); uv.push(u, j);
+        const u = i / N, a = at + (u - 0.5) * span * -sd, r = r0 + (r1 - r0) * j / 4, d = r - c0;
+        const xx = sd * (sx * Math.sqrt(Math.max(0, w * w - d * d)) + 0.0008);
+        pos.push(xx, Math.cos(a) * r, Math.sin(a) * r); uv.push(u, j / 4);
       }
-      for (let i = 0; i < N; i++) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
+      for (let i = 0; i < N; i++) for (let j = 0; j < 4; j++) { const k = i * 5 + j; idx.push(k, k + 5, k + 1, k + 1, k + 5, k + 6); }
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       geo.setIndex(idx); geo.computeVertexNormals();

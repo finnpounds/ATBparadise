@@ -558,7 +558,7 @@ for (const frame of PARTS.frame) expect(options('tyres', normalise({ frame: fram
 { // Tyre clearance (Finn, 2026-12-20: a fat tyre drawn through an Appaloosa's fork crown and down tube): every tyre a frame
   // allows, on every rim width, clears the crown's underside and the down tube by 6 mm and the seat tube by 3, measured on the
   // drawn layout; every frame takes some tyre in its own size; and so do the framebuilder's frames in every size and head angle.
-  const { CROWN, room } = await import('./src/geometry.js'), FB = await import('./src/framebuild.js');
+  const { CROWN, room, spread, stayLine, stayOut, STAY_R, BLADE_R } = await import('./src/geometry.js'), FB = await import('./src/framebuild.js');
   const P = p => [p[1], p[2]], off = (a, b, p) => {
     const d = [b[0] - a[0], b[1] - a[1]], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / (d[0] ** 2 + d[1] ** 2)));
     return Math.hypot(a[0] + d[0] * t - p[0], a[1] + d[1] * t - p[1]);
@@ -569,11 +569,24 @@ for (const frame of PARTS.frame) expect(options('tyres', normalise({ frame: fram
     return { crown: Math.hypot(crown[0] - L.front[1], crown[1] - L.front[2]) - L.R, down: off(dtTop, P(L.bb), P(L.front)) - 0.018 * k - L.R,
       seat: off(P(L.bb), P(L.cluster), P(L.rear)) - 0.016 * k - L.R };
   };
+  // Sideways: the air between the tyre (its casing and 2 mm of knob) and the stays, as bikeMesh.js bends them, the fork's blades and the chain.
+  const beside = (frame, width) => {
+    const L = layout({ frame, tyres: { width }, bars: PARTS.bars[0], stem: null }), k = frame.fat ?? 1, s = spread(frame), w = width / 2000, c = L.R - w;
+    const top = frame.triple ? L.cluster.map((x, i) => x + (L.headTop[i] - x) * 0.17) : L.cluster, far = (a, b) => Math.hypot(a[1] - b[1], a[2] - b[2]);
+    let air = s.blade - BLADE_R - w - 0.002;
+    for (const [which, to, end] of [['chain', L.bb, s.shell - 0.014], ['seat', top, 0.02]]) {
+      const len = far(to, L.rear), line = stayLine(frame, which, len, end);
+      for (let d = 0; d <= Math.min(len, L.R + 0.02); d += 0.004) air = Math.min(air, Math.hypot(d - c, stayOut(line, d)) - w - 0.002 - STAY_R[which] * k);
+    }
+    // the chain runs from a ring no farther in than 45 mm to a cog no farther in than its place on the hub: 1x on plus and fat frames
+    if (frame.fatTyres || frame.plus) air = Math.min(air, s.wide + 0.045 - 0.004 - (L.R - Math.abs(L.bb[2] - L.rear[2]) + 0.06 > 0 ? Math.sqrt(Math.max(0, w * w - (Math.hypot(L.bb[1] - L.rear[1], L.bb[2] - L.rear[2]) - 0.075 - c) ** 2)) : 0));
+    return air;
+  };
   const frames = [...PARTS.frame.filter(f => !f.custom)];
   for (const kind in FB.KINDS) for (const size in FB.SIZES) for (const head of ['slack', 'mid', 'steep'])
     frames.push({ ...FB.makeFrame({ ...FB.DRAFT, kind, size, head }), id: `fb-${kind}-${size}-${head}`, dropout: 'vertical' });
   const inners = [...new Set(PARTS.rims.map(r => r.inner))], catalogued = new Set(PARTS.frame);
-  let tried = 0, worst = Infinity;
+  let tried = 0, worst = Infinity, tight = Infinity;
   for (const frame of frames) {
     const wheels = frame.wheel === '26' && !frame.fatTyres ? ['26', '650b'] : [frame.wheel];
     for (const wheel of wheels) {
@@ -585,18 +598,20 @@ for (const frame of PARTS.frame) expect(options('tyres', normalise({ frame: fram
         const r = PARTS.rims.find(x => x.inner === inner && x.sizes.includes(wheel));
         if (!r) continue;
         const b = { ...build, rims: r.id }, width = t.fit[wheel][1] + 0.4 * (inner - 19);
-        // why() finds a frame by id, so the framebuilder's drawings (not in the catalogue) go by room() and the fat tyre rule
-        if (catalogued.has(frame) ? why('tyres', t, b) || why('rims', r, b) : width > room(frame, wheel) || t.fit[wheel][1] > 65) continue;
+        // why() finds a frame by id, so the framebuilder's drawings (not in the catalogue) go by room() and the fat tyre and rim rules
+        if (catalogued.has(frame) ? why('tyres', t, b) || why('rims', r, b) : width > room(frame, wheel) || t.fit[wheel][1] > 65 || r.fat) continue;
         const g = gaps({ ...frame, wheel }, width);
         expect(g.crown >= 0.0059 && g.down >= 0.0059 && g.seat >= 0.0029,
           `${title(frame)} with the ${title(t)} (${width.toFixed(1)} mm on a ${inner} mm rim) clips: crown ${(g.crown * 1000).toFixed(1)}, down tube ${(g.down * 1000).toFixed(1)}, seat tube ${(g.seat * 1000).toFixed(1)} mm`);
-        worst = Math.min(worst, g.crown, g.down, g.seat);
+        const air = beside({ ...frame, wheel }, width);
+        expect(air >= 0, `${title(frame)} with the ${title(t)} (${width.toFixed(1)} mm) rubs a stay, a fork blade or the chain by ${(-air * 1000).toFixed(1)} mm`);
+        worst = Math.min(worst, g.crown, g.down, g.seat); tight = Math.min(tight, air);
         ok.push(t.id); tried++;
       }
       if (wheel === frame.wheel) expect(ok.length > 0, `no tyre clears ${title(frame)}`);
     }
   }
-  console.log(`Tyre clearance: ${tried} frame, tyre and rim width pairs allowed, all clear (closest ${(worst * 1000).toFixed(1)} mm)`);
+  console.log(`Tyre clearance: ${tried} frame, tyre and rim width pairs allowed, all clear (closest ${(worst * 1000).toFixed(1)} mm, beside the stays and blades ${(tight * 1000).toFixed(1)} mm past the knobs)`);
 }
 // Colourways: each is its part with only the id, colour (a tyre's tread and wall) and finish changed, rides the same, and is drawn by the same
 // builder; stashes and shelves hold a part's colours no more often than a part in one colour.

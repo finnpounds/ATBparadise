@@ -820,6 +820,14 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   until near the dropouts, bent tubes rounded (`rounded`), leather saddles lofted from the hide's outline, racks of bent rod, the seat binder in a steel frame's
   paint. Bars (`barShape`) are three straight runs and two bends, reaching a little ahead of the clamp, then a long straight tail; the hands did not move, so the
   ride numbers didn't. They are as fat as the stem's clamp in the middle and taper to 22.2 mm. Finn wants accurate parts, not reflections (a sky reflection on the paint was tried and taken out). The Klunker Bar is 45 degrees, 76 mm (its shops say so).
+- Parts up to xbikebuild and backsweep, and stays that clear the tyre (Finn, 2026-12-22: "that's the standard that I want this to be roughly up to. It could be a bit
+  simpler, but those do a good job of capturing the true spirit of the parts"; and the Ice Cream Truck's stays went through its tyre). Looks only but for five bars.
+  `spread(frame)` (geometry.js) is how far apart things sit round the widest tyre a frame takes: dropouts at the frame's real axle spacing, fork blades, bottom bracket shell, and
+  `wide`, how much farther out than on a 135 mm bike the cranks, rings, chain line, cassette, pedals and feet go. `stayLine` runs each stay as a taut string round that tyre, and
+  bikeMesh.js bends the tube along it: anything hung on a stay asks `onCS(side, t)` or `onSS(side, t)` (0 the dropout, 1 the other end). check.mjs (`beside`) checks stays, blades and
+  chain against every tyre and rim each frame allows. The chain on the bike you ride is drawn link by link (`fineLinks`, about 7,000 more triangles); every `lite` bike keeps
+  the plain bars. Chainrings have pointed teeth, tabs out to the bolts and, direct-mount ones, five openings; arms are waisted; front derailleur cages follow the ring; the
+  sidewall lettering lies on the casing. Bars set right from backsweep's numbers: Albatross, Ron's Ortho, Losco, Persuader, Loop H-Bar (they move the hands a little).
 - Tyre clearance (Finn, 2026-12-20: a fat tyre drawn through an Appaloosa's fork crown and down tube, "make some rules that make it
   so that this will always work on all bikes"): the fork is as long as the frame's numbers make it, so `room(frame, wheel)` in geometry.js
   is the widest tyre a frame takes: 6 mm under the crown's underside (`CROWN`, 37 mm down the steering axis from the head tube, which
