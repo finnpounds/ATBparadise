@@ -2,6 +2,7 @@
 import * as world from './src/world.js';
 import { createBike, stepBike, NEUTRAL, cruisePedal } from './src/physics.js';
 import { MAPS, OPEN, MAP_ID } from './src/maps.js';
+import { slamBerms } from './tools/slam.mjs';
 import * as U from './src/unlimited.js';
 import { freshWind, stepWind, windAt, exposure, fromWord } from './src/wind.js';
 import { stepWeather, forecast } from './src/weather.js';
@@ -460,6 +461,25 @@ if (world.LIFTS.length) {
   banks.sort((a, b) => a - b);
   console.log(`${BERMS.length} berms, ${BERMS.map(b => b.h).sort()[0]}-${BERMS.map(b => b.h).sort().pop()} m high, banked ${Math.round(Math.atan(banks[0]) * 57.3)}-${Math.round(Math.atan(banks[banks.length - 1]) * 57.3)} degrees where the bike rides; ${tighter} let a bike at 8 m/s turn 30% harder than flat dirt`);
   expect(banks[Math.floor(banks.length / 10)] > 0.25 && tighter >= BERMS.length * 0.8, 'berms are not banked, or do not hold the bike in the turn');
+}
+// Cornering (Finn, 2026-12-22: "slam sideways on the stick and almost always kind of get around it"). Berms ridden as a player does,
+// the stick thrown right over 2, 4 or 6 m after the berm starts and held until the bike points out of it, coasting and with the back wheel
+// locked (tools/slam.mjs): nearly all are got round on the trail. On the flat, a held stick turns the bike round soon; one thrown side to side stays calm.
+{
+  const P = { createBike, stepBike }, curves = r => r.kink < 0.8;   // (a berm on a line that turns 46 degrees or more at one point is not counted)
+  for (const [v, skid, need] of [[7, 0, 0.75], [10, 0, 0.75], [8, 1, 0.65]]) {
+    const all = slamBerms(world, P, v, skid, 2).filter(curves), ok = all.filter(r => r.ok).length;
+    if (all.length < 12) continue;
+    console.log(`Berms with the stick slammed over at ${Math.round(v * 3.6)} km/h${skid ? ', skidding' : ''}: ${ok} of ${all.length} got round`);
+    expect(ok >= all.length * need, `only ${ok} of ${all.length} berms can be got round with the stick slammed over at ${v} m/s${skid ? ', skidding' : ''}`);
+  }
+  const w = flat('dirt'), b = createBike(0, 0, 0, w), c = createBike(0, 0, 0, w);
+  b.vz = 8; c.vz = 7;
+  let t90 = 0, rock = 0;
+  run(b, { pedal: 0, brake: 0, steer: 1 }, 3, w, t => { if (!t90 && b.vz <= 0) t90 = t; });
+  for (let t = 0; t < 3; t += DT) { stepBike(c, { pedal: 0, brake: 0, steer: Math.floor(t / 0.15) % 2 ? -1 : 1 }, DT, w); if (t > 1) rock = Math.max(rock, Math.abs(c.lean) * 57.3); }
+  console.log(`A held stick at 29 km/h on dirt turns the bike 90 degrees in ${t90.toFixed(2)} s; thrown side to side every 0.15 s it rocks ${rock.toFixed(0)} degrees`);
+  expect(t90 > 1 && t90 < 1.6 && rock < 10, 'a held stick does not turn the bike in time, or a flicked one is twitchy');
 }
 // Skinnies (Finn, 2026-12-19: "in the forest, add a few little like skinny sections"): on every map, in the trees by
 // woodland trails. A bike rolled straight on from 6 m back at about 11 km/h rides up the ramp, along the whole deck and off the far
