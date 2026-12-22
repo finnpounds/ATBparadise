@@ -2626,7 +2626,7 @@ function smallLife(dt, now) {
   pondlife.frame(dt, { t: year.life, h, dark: 1 - day, rain: shower, frozen: lookHere.frozen });
   shopDog.frame(dt, now);
 }
-const trailFx = createTrailFx({ scene, world, bike, season: () => lookHere, cherries: world.TREES.filter(isCherry) });
+const trailFx = createTrailFx({ scene, world, bike, season: () => lookHere, cherries: world.TREES.filter(isCherry), water: skyThings.puddle });
 
 // Other riders on the trails (riders.js), drawn within 200 m: riding, a whole bike with its rider in their colours; broken
 // down, the bike laid on its side by the trail and the rider standing over it.
