@@ -3057,7 +3057,7 @@ function storyEvents(list) {
     if (e.kind === 'came') { const k = PEOPLE.findIndex(p => p.id === e.who), n = ANGLERS.findIndex(a => a.name === e.who); if (folks[k]) buildFolk(k); if (anglerMesh[n]) { scene.remove(anglerMesh[n]); buildAngler(n); } if (e.line) markCame(state, e.line); }
     else if (e.kind === 'left') continue;
     else if (e.kind === 'say' && /^First ride/.test(e.chapter)) lesson(e);
-    else if (e.kind === 'say' && e.who && !e.now && e.chapter && e.chapter !== 'Side quest') nextStep(e);
+    else if (e.kind === 'say' && !e.now && e.chapter && e.chapter !== 'Side quest' && (e.who || onStep(e.goal))) nextStep(e);
     else if (e.kind === 'say') (e.now ? answer : speak)(e.who || e.chapter || 'Story', e.chapter && e.who ? `${e.chapter}: ${e.goal}` : e.goal, e.who && !/^[“]/.test(e.text) ? `“${e.text}”` : e.text, 11);
     else if (e.kind === 'page') markMended(state, e.order), speak(`Page ${e.n} of the logbook`, e.text, `Working again: ${e.on}`, 10, null, true);
     else if (e.kind === 'find') found(e.name, e.note);
@@ -4055,9 +4055,12 @@ function lesson(e) {
 // The story's next step: what was waiting to be said about an earlier one goes, since that one is done.
 function nextStep(e) {
   for (let i = lines.length - 1; i >= 0; i--) if (lines[i][6]) lines.splice(i, 1);
-  lines.push([e.who, `${e.chapter}: ${e.goal}`, /^[“]/.test(e.text) ? e.text : `“${e.text}”`, 11, null, false, true]);
+  lines.push([e.who || e.chapter, e.who ? `${e.chapter}: ${e.goal}` : e.goal, !e.who || /^[“]/.test(e.text) ? e.text : `“${e.text}”`, 11, null, false, onStep(e.goal) ? e.goal : true]);
   if (!speaking) nextLine();
 }
+// Whether the story is still on this goal, whatever its count has got to.
+const plainGoal = g => g?.replace(/ \(.*\)$/, '');
+const onStep = goal => plainGoal(storyNow(state, here())?.goal) === plainGoal(goal);
 // Someone you have just asked: their answer comes at once, and the card it cut short comes back after it.
 function answer(who, heading, text, seconds, at, paper) {
   if (saying && speaking && saying[0] !== who) lines.unshift(saying);
@@ -4072,6 +4075,7 @@ function walkedOff(x, z) {
   if (speaking && gone(saying)) { clearTimeout(speaking); nextLine(); }
 }
 function nextLine() {
+  while (typeof lines[0]?.[6] === 'string' && !onStep(lines[0][6])) lines.shift();   // a step's card cut short, and the step done since
   const line = saying = lines.shift();
   speaking = 0;
   if (!line) return foundEl.classList.remove('show');
