@@ -3355,22 +3355,29 @@ export function openTrails(keep = [], still = []) {
   }
   for (const p of PATHS) if (p.wide) p.half += WIDER[kind(p)];
   // The ground where the old line ran goes back to what lay round it; then every tread is painted again, wider kinds over narrower ones.
-  const left = new Map(), strip = (P, half, each) => { for (let i = 0; i < P.length - 2; i += 2) { const dx = P[i + 2] - P[i], dz = P[i + 3] - P[i + 1], m = Math.ceil(Math.hypot(dx, dz)) || 1; for (let s = 0; s <= m; s++) each(P[i] + dx * s / m, P[i + 1] + dz * s / m, half(i / 2 + s / m), i); } };
+  const left = new Uint8Array(grid.length), swept = [], strip = (P, half, each) => { for (let i = 0; i < P.length - 2; i += 2) { const dx = P[i + 2] - P[i], dz = P[i + 3] - P[i + 1], m = Math.ceil(Math.hypot(dx, dz)) || 1; for (let s = 0; s <= m; s++) each(P[i] + dx * s / m, P[i + 1] + dz * s / m, half(i / 2 + s / m), i); } };
   const cells = (x, z, r, each) => { for (let cz = z - r; cz <= z + r; cz += 0.5) for (let cx = x - r; cx <= x + r; cx += 0.5) if ((cx - x) ** 2 + (cz - z) ** 2 <= r * r && inside(cx, cz)) each(cell(cx, cz), Math.hypot(cx - x, cz - z)); };
   const muddy = new Set(MUD_HOLES.flatMap(m => m.cells.map(([c]) => c)));
   for (const [p, old] of was) strip(old, () => p.oldHalf ?? p.half, (x, z, r, i) => {
     if (old[i] === p.pts[i] && old[i + 1] === p.pts[i + 1] && old[i + 2] === p.pts[i + 2] && old[i + 3] === p.pts[i + 3]) return;
-    cells(x, z, r + CLEAR[p.surface], (c, d) => { if (grid[c] < WATER0 && !muddy.has(c)) left.set(c, left.get(c) || d <= r + 0.5); });   // true: it was tread, not only cleared beside it
+    cells(x, z, r + CLEAR[p.surface], (c, d) => { if (grid[c] >= WATER0 || muddy.has(c)) return; if (!left[c]) swept.push(c); left[c] |= d <= r + 0.5 ? 3 : 1; });   // 3: it was tread, not only cleared beside it
   });
   const lay = new Map();
-  for (const o of MAP.open) { const as = { parking: 'road', slickrock: 'rock', marsh: 'mud', beach: 'gravel', sand: 'sand' }[o.t]; if (as) fill(o.p, c => { if (left.has(c)) lay.set(c, NAMES.indexOf(as)); }); }
-  for (const [c, tread] of left) { if (tread) grid[c] = lay.get(c) ?? 0; if (keepClear[c] === 1) keepClear[c] = 0; }
+  for (const o of MAP.open) { const as = { parking: 'road', slickrock: 'rock', marsh: 'mud', beach: 'gravel', sand: 'sand' }[o.t]; if (as) fill(o.p, c => { if (left[c]) lay.set(c, NAMES.indexOf(as)); }); }
+  for (const c of swept) { if (left[c] === 3) grid[c] = lay.get(c) ?? 0; if (keepClear[c] === 1) keepClear[c] = 0; }
   BUILDINGS.forEach(b => stamp(keepClear, b.x, b.z, Math.hypot(b.w, b.d) / 2 + 3, 1, true));
   for (const late of [false, true]) for (const surface of ['rock', 'dirt', 'gravel', 'road']) for (const p of PATHS) if (p.surface === surface && !p.late === !late) {
     const value = NAMES.indexOf(surface);
     strip(p.pts, i => wideAt(p, i), (x, z, r) => {
-      cells(x, z, r, c => { if (grid[c] < WATER0 && !muddy.has(c) && !(late && grid[c]) && !(surface === 'dirt' && grid[c] === SAND)) grid[c] = value; });
-      stamp(keepClear, x, z, r + CLEAR[surface], 1, true);
+      const R = r + CLEAR[surface], r2 = r * r, R2 = R * R;           // one walk over the half-metre squares for both (110 km of trail: it is most of a second)
+      for (let j = Math.max(0, Math.floor((z + HALF - R) * 2)), j1 = Math.min(N - 1, Math.floor((z + HALF + R) * 2)); j <= j1; j++) for (let i = Math.max(0, Math.floor((x + HALF - R) * 2)), i1 = Math.min(N - 1, Math.floor((x + HALF + R) * 2)); i <= i1; i++) {
+        const dx = (i + 0.5) / 2 - HALF - x, dz = (j + 0.5) / 2 - HALF - z, d2 = dx * dx + dz * dz, c = j * N + i;
+        if (d2 > R2) continue;
+        if (!keepClear[c]) keepClear[c] = 1;
+        if (d2 > r2) continue;
+        const g = grid[c];
+        if (g !== value && g < WATER0 && !(late && g) && !(surface === 'dirt' && g === SAND) && !muddy.has(c)) grid[c] = value;
+      }
     });
   }
   puddleBuckets.clear();

@@ -2,7 +2,7 @@
 // maps' routers leave kinks: half the sharp bends on Four Winds' dirt turned on a radius of about 2 m. Each path keeps its points, as many and in the
 // same order (riders.js and the sprints know them by number); the ones round a bend are eased apart until it turns on `radius` metres,
 // so a corner is cut a little on the inside and a hairpin swells out at its end. No rendering, no dice; world.js's openTrails uses it.
-const SPREAD = 300;                                    // passes over the points round a bend, at most
+const SPREAD = 220;                                    // passes over the points round a bend, at most
 
 // pts: [x, z, x, z, ...]. limits: how far each point may move, m (0: it stays). Returns the points moved, and which bends they are in as
 // [first, last] point numbers (`runs`). Given what it returned before (`last`) it only works the bends again that hold a point `redo` marks.
