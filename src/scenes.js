@@ -344,10 +344,10 @@ const WRENCHBERG = {
     const [dx, dz] = q.door, [sx, sz] = q.stand, yaw = Math.atan2(sx - dx, sz - dz), s = Math.sin(yaw), c = Math.cos(yaw), top = [dx, ground(sx, sz) + 1.6, dz], from = seat(top, 8.5, 1.6, yaw + 0.35, 3);
     const all = ['odile', 'oona', 'fitz', 'ambrose'].map((id, i) => { const side = [0.4, -0.5, 0.2, -0.3][i], far = [-1.8, 2.2, 0.4, -3.4][i]; return { p: S.person(...looks(id)), way: way([[dx, dz], [sx + c * side, sz - s * side], [sx + s * (3.4 + i % 2 * 1.4) + c * far, sz + c * (3.4 + i % 2 * 1.4) - s * far]]) }; });
     const come = t => all.forEach(({ p, way }, i) => { const d = (t - 0.7 - i * 1.15) * 1.35; if (d < 0) p.hide(); else p.along(way, d, { x: from[0] + s * 40, z: from[2] + c * 40 }); });
-    const wide = seat(top, 19, 6.5, yaw - 0.5, 5);
+    const wide = seat(top, 11, 1.3, yaw - 0.5, 5);      // under the crowns: these stations are in the woods
     return { shots: [
       { s: 5.6, from, look: top, near: 3, fov: 46, say: ['Odile', '“Right to the end, and then you get out.”'], start: () => S.sound('bell', 1250), frame: come },
-      { s: 4, from: wide, to: [wide[0] + s * 3, wide[1] + 2.5, wide[2] + c * 3], look: top, near: 5, fov: 50, say: ['', `Four lines. Everybody on ${MAPS.wheelhouse.name} is from the middle now.`], frame: t => come(5.6 + t) },
+      { s: 4, from: wide, to: [wide[0] + s, wide[1] + 0.3, wide[2] + c], look: top, near: 5, fov: 50, say: ['', `Four lines. Everybody on ${MAPS.wheelhouse.name} is from the middle now.`], frame: t => come(5.6 + t) },
     ] };
   },
 

@@ -102,6 +102,11 @@ function tell(D) {
   D.br.ringing = D.phase === 'bell' || D.phase === 'gates' ? D.gates : null;
 }
 
+// Where you work on one: by the post at either end, facing it (`stand`, close inside the rail), and the place on the deck beside it to ride to.
+export const posts = D => D.gates.map((u, i) => {
+  const h = D.br.heading, s = Math.sin(h), c = Math.cos(h), v = u + (i ? 1.6 : -1.6), at = k => [D.br.a[0] - c * k + s * v, D.br.a[1] + s * k + c * v], [x, z] = at(D.br.w / 2 - 1.3);
+  return { x, z, stand: [...at(D.br.w / 2 - 0.55), h - Math.PI / 2] };
+});
 // For a story: its bridges on this map, with where a rider stands to work each one (a barrier; `at` the first end's, `ends` both). And what it says of
 // them: mended(id) gives false for one still stuck, anything else and it works. Asked every frame, so one mended is seen to move there and then.
 export const STORY_DRAWS = DRAWS.filter(D => D.id).map(D => { const ends = [along(D, D.gates[0] - 1.5), along(D, D.gates[1] + 1.5)]; return { id: D.id, name: D.name, kind: D.kind, stuck: D.story, at: ends[0], ends }; });

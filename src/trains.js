@@ -101,9 +101,11 @@ function houseBoxes(out, l, end, side) {
 // Hollis Central: a high concourse over the town's station where the lines meet, on columns, under one roof.
 function hubBoxes() {
   const hb = RAIL.hub, out = [], g = world.height(hb.x, hb.z);
-  out.push([16, 1.1, 16, DECK, hb.x, hb.y - 0.75, hb.z]);
+  // The street's own track runs under it (main.js, 6.4 m in front of the station): the two columns on that side stand beyond it, and the deck reaches out to them.
+  const ox = Math.round(Math.sin(hb.facing)) * 2.3, oz = Math.round(Math.cos(hb.facing)) * 2.3;
+  out.push([16 + Math.abs(ox), 1.1, 16 + Math.abs(oz), DECK, hb.x + ox / 2, hb.y - 0.75, hb.z + oz / 2]);
   out.push([15, 0.7, 15, PLAT, hb.x, hb.y - 0.1, hb.z]);
-  for (const [dx, dz] of [[-7, -7], [7, -7], [-7, 7], [7, 7]]) { const tall = hb.y - 1.3 - (world.height(hb.x + dx, hb.z + dz) - 1); out.push([1.3, tall, 1.3, STONE, hb.x + dx, hb.y - 1.3 - tall / 2, hb.z + dz]); }
+  for (const [x, z] of [[-7, -7], [7, -7], [-7, 7], [7, 7]]) { const past = x * ox + z * oz > 0 ? 1 : 0, dx = x + ox * past, dz = z + oz * past, tall = hb.y - 1.3 - (world.height(hb.x + dx, hb.z + dz) - 1); out.push([1.3, tall, 1.3, STONE, hb.x + dx, hb.y - 1.3 - tall / 2, hb.z + dz]); }
   for (const [dx, dz] of [[-7, -7], [7, -7], [-7, 7], [7, 7]]) out.push([0.3, 3.6, 0.3, 0x5f646b, hb.x + dx, hb.y + 2, hb.z + dz]);
   out.push([15, 0.3, 15, 0x7a1f1a, hb.x, hb.y + 3.9, hb.z]);                     // a flat roof with a lantern on it
   out.push([5, 1.2, 5, 0xf1e7cf, hb.x, hb.y + 4.6, hb.z]);

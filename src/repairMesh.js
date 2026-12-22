@@ -8,7 +8,7 @@ import { bakeFlat } from './partMesh.js';
 import { buildStand } from './itemMesh.js';
 import { person, live } from './peopleMesh.js';
 import { STATION } from './venues.js';
-import { CHAPTER, fixed, on, orderBook, partOf, murph, leavings, rubbish, props, smalls } from './repairs.js';
+import { CHAPTER, fixed, on, orderBook, partOf, murph, leavings, rubbish, props, smalls, kits } from './repairs.js';
 import { westBench, DEPOT } from './firstday.js';
 import { TRAIN } from './scenes.js';
 import { createLongway } from './longwayMesh.js';
@@ -53,6 +53,42 @@ const foldingChair = color => group(g => {
   for (const s of [-1, 1]) { rod(g, 0.013, 0.62, 0xb9bec4, s * 0.24, 0.24, 0, 0.75); rod(g, 0.013, 0.62, 0xb9bec4, s * 0.24, 0.24, 0, -0.75); rod(g, 0.013, 0.5, 0xb9bec4, s * 0.24, 0.66, -0.25, -0.22); }
   box(g, 0.48, 0.025, 0.42, color, 0, 0.44, 0, -0.06); box(g, 0.48, 0.34, 0.02, color, 0, 0.74, -0.27, -0.22);
 });
+// What is opened up in front of you at a repair (workorder.js `kit`), and shut again: +z is toward you.
+const tooth = (g, r, color, x, y, z, n = 10) => { rod(g, r, 0.09, color, x, y, z, Math.PI / 2, 0, 16); rod(g, r * 0.3, 0.14, IRON, x, y, z, Math.PI / 2, 0, 8); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; box(g, r * 0.26, r * 0.26, 0.09, color, x + Math.cos(a) * r, y + Math.sin(a) * r, z, 0, 0, a); } };
+const toolbox = (g, x, z, ry) => { box(g, 0.44, 0.17, 0.2, 0xb8392e, x, 0.085, z, 0, ry); rod(g, 0.012, 0.3, 0xb9bec4, x, 0.25, z, Math.PI / 2, ry + Math.PI / 2); };
+const housing = (g, open) => {       // a machine's case, its lid off and the gears showing
+  for (const x of [-0.38, 0.38]) box(g, 0.12, 0.12, 0.5, IRON, x, 0.06, 0);
+  box(g, 0.98, 0.86, 0.36, GREEN, 0, 0.55, -0.04); box(g, 1.04, 0.06, 0.46, IRON, 0, 1.0, -0.02);
+  const lid = (x, y, z, rx, rz) => box(g, 0.8, 0.66, 0.03, 0x3d7559, x, y, z, rx, 0, rz);
+  if (!open) { lid(0, 0.55, 0.16, 0, 0); for (const x of [-0.34, 0.34]) for (const y of [0.28, 0.82]) rod(g, 0.022, 0.03, 0xb9bec4, x, y, 0.18, Math.PI / 2, 0, 6); box(g, 0.3, 0.1, 0.01, CREAM, 0, 0.66, 0.18); return; }
+  box(g, 0.8, 0.66, 0.01, 0x15191b, 0, 0.55, 0.145);
+  tooth(g, 0.21, 0xc9a24a, -0.14, 0.56, 0.2); tooth(g, 0.12, 0x9aa0a6, 0.22, 0.46, 0.2, 7);
+  lid(-0.74, 0.33, 0.02, -0.22, 0); toolbox(g, 0.78, 0.1, 0.5);
+};
+const KITS = {
+  case: housing,
+  cradle: (g, open) => {             // where the Mesa Chair's counterweight hangs
+    for (const x of [-0.5, 0.5]) { box(g, 0.11, 1.9, 0.11, IRON, x, 0.95, -0.1); box(g, 0.11, 0.08, 0.7, IRON, x, 0.04, -0.1); }
+    box(g, 1.2, 0.12, 0.16, IRON, 0, 1.9, -0.1); rod(g, 0.16, 0.07, 0xc9a24a, 0, 1.72, -0.1, Math.PI / 2, 0, 14); rod(g, 0.015, 0.75, 0xb9bec4, 0.15, 1.36, -0.1);
+    box(g, 0.62, 0.5, 0.34, 0x5b6066, open ? 0 : 0.15, open ? 0.25 : 0.76, -0.1, 0, open ? 0.2 : 0);
+    if (open) toolbox(g, 0.82, 0.15, 0.4);
+  },
+  board: (g, open) => {              // a panel of the departures board, down where it can be got at
+    for (const x of [-0.62, 0.62]) { box(g, 0.08, 1.6, 0.08, IRON, x, 0.8, -0.08); box(g, 0.08, 0.06, 0.56, IRON, x, 0.03, -0.08); }
+    box(g, 1.4, 0.92, 0.12, 0x15191b, 0, 1.14, -0.06);
+    for (let r = 0; r < 4; r++) for (let i = 0; i < 9; i++) if (!open || (r * 9 + i) % 4) box(g, 0.115, 0.16, 0.02, r % 2 ? 0x2b3136 : 0x343b41, -0.54 + i * 0.135, 1.44 - r * 0.2, 0.01), i % 5 !== 3 && box(g, 0.05, 0.08, 0.01, 0xf2d27a, -0.54 + i * 0.135, 1.44 - r * 0.2, 0.025);
+    if (open) toolbox(g, 0.92, 0.12, 0.4);
+  },
+  pump: g => {
+    box(g, 0.8, 0.12, 0.6, 0xa7a39a, 0, 0.06, 0); rod(g, 0.13, 0.95, 0x2f6f73, 0, 0.58, 0, 0, 0, 12); rod(g, 0.17, 0.08, IRON, 0, 1.08, 0, 0, 0, 12);
+    rod(g, 0.05, 0.34, 0x2f6f73, 0, 0.82, 0.22, Math.PI / 2 + 0.25); rod(g, 0.02, 0.3, 0xb9bec4, 0, 1.24, 0); box(g, 0.72, 0.05, 0.05, IRON, -0.24, 1.36, 0, 0, 0, 0.3); box(g, 0.05, 0.4, 0.05, IRON, 0.1, 1.28, 0);
+    rod(g, 0.16, 0.24, 0x8a9096, 0, 0.24, 0.42, 0, 0, 12);
+  },
+  lamps: (g, open) => {              // a crate of tunnel lamps; mended, it is only the crate
+    box(g, 0.9, 0.05, 0.5, WOOD, 0, 0.05, 0); for (const z of [-0.24, 0.24]) for (const y of [0.16, 0.34]) box(g, 0.9, 0.13, 0.03, WOOD, 0, y, z); for (const x of [-0.44, 0.44]) for (const y of [0.16, 0.34]) box(g, 0.03, 0.13, 0.5, WOOD, x, y, 0);
+    if (open) for (const x of [-0.28, 0, 0.28]) { rod(g, 0.09, 0.06, IRON, x, 0.38, 0); rod(g, 0.07, 0.18, 0xffdf8a, x, 0.5, 0); rod(g, 0.09, 0.05, IRON, x, 0.61, 0); }
+  },
+};
 // What people leave about once a repair has let them get somewhere (repairs.js leavings; right and ahead of where they stand).
 const paper = (g, x, y, z, ry = 0) => box(g, 0.13, 0.004, 0.19, 0xf6f1e2, x, y, z, 0, ry);
 const LEAVES = {
@@ -239,6 +275,10 @@ export function createRepairMesh({ scene, state, litterMesh }) {
       scene.add(g); dials.push({ hour, minute });
     }
   }
+  if (tower && CHAPTER.door) {   // the way in at its foot: up the stairs to the works
+    const [x, z, a] = CHAPTER.door().stand, g = group(k => { box(k, 1.5, 2.5, 0.12, 0x8c8e89, 0, 1.25, 0); box(k, 1.15, 2.2, 0.06, GREEN, 0, 1.1, 0.06); for (const s of [-1, 1]) for (const y of [0.6, 1.55]) box(k, 0.42, 0.72, 0.03, 0x3d7559, s * 0.27, y, 0.1); rod(k, 0.035, 0.06, 0xc9a24a, 0.46, 1.08, 0.12, Math.PI / 2); box(k, 1.7, 0.12, 0.4, 0x8c8e89, 0, 0.06, 0.2); });
+    g.position.set(x + Math.sin(a) * 0.8, world.height(x, z), z + Math.cos(a) * 0.8); g.rotation.y = a + Math.PI; scene.add(g);
+  }
   const FOUR_TEN = 250, WRONG = [m => m + 4, m => m + 195 + 25 * Math.sin(m / 40), m => m * 0.94, m => FOUR_TEN - m];   // four minutes fast; odd; slow; backwards
   const tell = () => dials.forEach((d, i) => {
     const m = (state.clock ?? 12.5) * 60, right = fixed(state, CHAPTER.clock), wrong = fixed(state, CHAPTER.faces[i]) ? WRONG[i](m) : FOUR_TEN, c = show.clock;
@@ -260,7 +300,7 @@ export function createRepairMesh({ scene, state, litterMesh }) {
     g.position.set(x, world.height(x, z) + 0.92, z); g.rotation.set(1.42, bench.a, 0, 'YXZ'); scene.add(g);
   }
   // What people brought with them, the things they lost, and rubbish.
-  const kept = new Map(), bits = new Map(), lost = new Map();
+  const kept = new Map(), bits = new Map(), lost = new Map(), opened = new Map();
   const sync = (map, list, key, make) => {
     const want = new Set(list.map(key));
     for (const [k, g] of map) if (!want.has(k)) { scene.remove(g); map.delete(k); }
@@ -289,6 +329,7 @@ export function createRepairMesh({ scene, state, litterMesh }) {
     if (signal) { const c = ok('signal') || p('signal').green ? 0x39e07a : 0xff3322; eye.material.color.setHex(c); shine.material.color.setHex(c); }
     sync(kept, leavings(state).filter(q => q.leaves), q => q.id, leaving);
     sync(lost, props(state), q => q.id, q => { const g = group(PROPS[q.prop]); g.position.set(q.x, top(q.x, q.z), q.z); return g; });
+    sync(opened, kits(state), q => `${q.id}${q.open}`, q => { const g = group(k => KITS[q.kind](k, q.open)); g.position.set(q.x, world.height(q.x, q.z), q.z); g.rotation.y = q.a; return g; });
     sync(bits, rubbish(state), q => q.id, litterMesh);
     const m = murph(state);
     him.visible = !!m;
@@ -335,7 +376,7 @@ export function createGhostTrain({ scene }) {
     const cars = [];
     for (let i = 0; i < CARS; i++) {
       const g = new THREE.Group(), mats = [], mat = (color, basic) => { const m = basic ? new THREE.MeshBasicMaterial({ color, transparent: true }) : new THREE.MeshLambertMaterial({ color, transparent: true, flatShading: true }); mats.push(m); return m; };
-      const dark = mat(0x3b4650), roof = mat(0x20262c), pane = mat(0x9fb4bd, true), warm = mat(0xffc873, true), iron = mat(0x15181b);
+      const dark = mat(0x3b4650), roof = mat(0x20262c), pane = mat(0x26323b, true), warm = mat(0xffc873, true), iron = mat(0x15181b);
       const b = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); g.add(o); };
       b(CAR - 0.6, 2.3, 2.6, dark, 0, 2.05, 0); b(CAR - 0.4, 0.22, 2.8, roof, 0, 3.3, 0); b(CAR - 1.6, 0.25, 1.9, roof, 0, 3.5, 0); b(CAR - 1, 0.3, 2.2, iron, 0, 0.75, 0);
       for (const x of [-3.6, 3.6]) b(2.2, 0.6, 1.9, iron, x, 0.45, 0);
@@ -365,7 +406,7 @@ export function createGhostTrain({ scene }) {
         g.visible = k > 0.01;
         g.position.set(x, world.height(...spot(Math.max(-14, Math.min(14, a)), 6.4)) + 0.1 + (still ? 0 : Math.sin(t * 9 + i) * 0.012), z);
         for (const o of leaves) o.position.x = 2.52 + o.userData.s * (0.38 + 0.7 * open);
-        for (const m of mats) m.opacity = k * 0.92;
+        for (const m of mats) m.opacity = k;
       });
     },
   };

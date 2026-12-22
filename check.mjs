@@ -5663,6 +5663,7 @@ function theirWords(R, s, S) {
 async function theirHours(R, s, away) {
   const { locals } = await import('./src/locals.js'), { PEOPLE } = await import('./src/people.js'), { anglers } = await import('./src/fishing.js');
   const seen = new Set(), heard = new Set(), C = R.CHAPTER, pairs = (C.pairs ?? []).filter(q => q.now !== false);      // now: false waits on Murph instead of the hour
+  for (const m of C.moves) for (const [kind] of m.litter ?? []) expect(world.LITTER_KINDS[kind], `${m.who}'s litter has no name: ${kind}`);
   for (const [who, [id, open, done]] of Object.entries(C.hints ?? {})) expect(C.moves.some(m => m.who === who && m.order !== id) && C.orders.some(o => o.id === id) && open && done, `${who}'s word about ${id} is about nothing, or their own`);
   s.settings = { daynight: true }; s.year ??= 3;
   for (const wet of [false, true]) for (const hour of [2, 7, 12, 18.5, 21]) {

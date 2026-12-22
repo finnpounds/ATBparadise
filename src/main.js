@@ -11,7 +11,7 @@ import { buildHarbour } from './harbourMesh.js';
 import { packed, weight, laden, carryHome, dropOff, loadWords, settle } from './packing.js';
 import { mailAt, nearestMail, offer as mailOffer, post as mailPost, call as callMessenger, MESSENGER, PRICE as MAIL_PRICE } from './mail.js';
 import { tint } from './riderMesh.js';
-import { soil, CLOTH, KIT, someone, SKIN, HAIR_COLOR, riderScale, polarOf, remarkOn } from './apparel.js';
+import { soil, CLOTH, clothName, KIT, someone, SKIN, HAIR_COLOR, riderScale, polarOf, remarkOn } from './apparel.js';
 // A rider's clothes and looks as the colours the simpler figures are drawn in (paintball, boats, gliders).
 const personLook = ({ kit, look }) => [CLOTH[kit.top]?.pattern ? 0x777777 : CLOTH[kit.top]?.color ?? 0xd9603b, CLOTH[kit.bottoms]?.color ?? 0x2d3a4f,
   SKIN[look.skin], HAIR_COLOR[look.hairColor], kit.head !== 'none' ? CLOTH[kit.head]?.color ?? null : null];
@@ -1121,7 +1121,7 @@ function buildShed() {
   for (const [x, z] of [[-0.23, -0.2], [0.23, -0.2], [-0.23, 0.2], [0.23, 0.2]]) box(0.03, 0.36, 0.03, 0x8a8f98, x, 0.18, z, chair);
   box(0.46, 0.2, 0.13, 0x26262b, 0.15, 1.03, -0.12, bench); for (const x of [0.02, 0.28]) cyl(0.07, 0.02, 0x9ca3af, x, 1.03, -0.05, bench).rotation.x = Math.PI / 2;
   box(0.3, 0.02, 0.02, 0x9ca3af, 0.15, 1.16, -0.12, bench);
-  for (const a of [-1.15, 1.15]) { const pot = place(S.at(a, 0.3), out); cyl(0.17, 0.3, 0xa8553a, 0, 0.15, 0, pot, 10); for (const [x, y, z, r] of [[0, 0.5, 0, 0.2], [0.1, 0.68, 0.04, 0.14], [-0.08, 0.74, -0.05, 0.12]]) box(r * 1.6, r * 1.6, r * 1.6, 0x4f8a3c, x, y, z, pot).rotation.set(0.5, 0.6, 0.2); }
+  for (const [a, z] of [[-1.15, 0.3], [1.3, 0.6]]) { const pot = place(S.at(a, z), out); cyl(0.17, 0.3, 0xa8553a, 0, 0.15, 0, pot, 10); for (const [x, y, z, r] of [[0, 0.5, 0, 0.2], [0.1, 0.68, 0.04, 0.14], [-0.08, 0.74, -0.05, 0.12]]) box(r * 1.6, r * 1.6, r * 1.6, 0x4f8a3c, x, y, z, pot).rotation.set(0.5, 0.6, 0.2); }
   const board = place(S.at(-1.2, 0.05), out, 1.55);
   for (const [r, c, z] of [[0.24, 0x26262b, 0], [0.19, 0xe8e2d0, 0.006], [0.12, 0xd23b2a, 0.012], [0.04, 0x2e8b57, 0.018]]) cyl(r, 0.03, c, 0, 0, z, board, 16).rotation.x = Math.PI / 2;
   const pole = place(S.at(-2.7, 5), out); box(0.07, 2.7, 0.07, 0x6b4f33, 0, 1.35, 0, pole);
@@ -2265,9 +2265,9 @@ function missions(now = performance.now()) {
   }
   const pete = PEOPLE.find(p => p.role === 'lost');
   if (pete && BAG && state.pete !== 'returned')
-    out.push(state.pete === 'carried' ? { id: 'pete', group: 'Errands', title: 'Take the saddlebag back to Pete', note: `By the start of the ${pete.segment} · ${BAG_PAY} caps`, at: { x: pete.x, z: pete.z } }
+    out.push(state.pete === 'carried' ? { id: 'pete', group: 'Errands', title: 'Take the saddlebag back to Pete', note: `By the start of the ${pete.segment.replace(/^The /, '')} · ${BAG_PAY} caps`, at: { x: pete.x, z: pete.z } }
       : state.peteAsked ? { id: 'pete', group: 'Errands', title: "Find Pete's saddlebag", note: `Beside the ${pete.segment}, past its start · ${BAG_PAY} caps`, at: { x: BAG.x, z: BAG.z } }
-      : { id: 'pete', group: 'Errands', title: 'Pete looks lost', note: `By the start of the ${pete.segment}: go and talk to him`, at: { x: pete.x, z: pete.z } });
+      : { id: 'pete', group: 'Errands', title: 'Pete looks lost', note: `By the start of the ${pete.segment.replace(/^The /, '')}: go and talk to him`, at: { x: pete.x, z: pete.z } });
   if (gang && !gang.dud) out.push({ id: 'group', group: 'Errands', title: gang.riding ? `Ride the ${gang.ride.name} with ${gang.names}` : nextRide(state), note: gang.riding ? 'Stay with the group' : 'Ride to the co-op and press Enter', at: gang.riding ? { x: gang.members[0].x, z: gang.members[0].z } : { x: gang.start[0], z: gang.start[1] } });
   for (const t of state.tips ?? []) if (!state.found.includes(t.i)) {
     const st = world.STASHES[t.i];
@@ -3926,7 +3926,7 @@ function skidMark(x, z) {
 // names the buttons its way on screen).
 const padWas = [], padRepeat = {};
 let viewSince = 0, viewDone = false, padUndo = false;   // padUndo: the touchpad or Create held, pressed in the parts screen
-let triWas = false, triAt = 0, triSlow = false, crossAt = 0, crossWas = false, cruise = false;   // the Triangle tap, and easy pedalling
+let triWas = false, triAt = 0, triSlow = false, crossAt = 0, crossWas = false, crossKept = false, cruise = false;   // the Triangle tap, and easy pedalling
 let legDownAt = 0, legUpWas = false, legHop = false;   // legs on the right stick: when it was last down, and a hop flicked from there
 let hopKept = 0, slideBuzz = 0, frontEdge = 0, edgeBuzz = 0;                          // a hop asked for just before landing; the slide rumble's clock
 // A controller that drops out (Finn, 2026-12-21: on an iPad over USB-C the DualSense "seems to be disconnecting ... and
@@ -4067,6 +4067,7 @@ function readPad() {
     else crossAt = t;
   }
   crossWas = cross;
+  if (!cross || activities.busy()) crossKept = cross;       // still held from a job's last stroke or a card: not the pedals till it is let go
   if (cruise && (state.settings.easyPedal === false || front > 0.04 || rear > 0.04 || walk || busy || settings.isOpen())) cruise = false;
   // Legs on the right stick (a setting, off by default): while the bike is rolling or in the air, the stick down is the legs
   // pushed (Square held), let up is the legs sucked up (Square let go), and flicked from down to up within 0.22 s it is a hop
@@ -4081,7 +4082,7 @@ function readPad() {
     if (!upNow) legHop = false;
     legUpWas = upNow;
   } else { legUpWas = legHop = false; legDownAt = 0; }
-  return { cruise, pedal: Math.max(B(0), Math.min(1, (-ay - 0.15) / 0.8)), back: Math.max(0, (ay - 0.4) / 0.6), front, rear, steer: curve(ax), lean: curve(ay), hop: circle || legPress ? 1 : 0, hopHeld: B(1) > 0.5 || legHop ? 1 : 0,
+  return { cruise, pedal: Math.max(crossKept ? 0 : B(0), Math.min(1, (-ay - 0.15) / 0.8)), back: Math.max(0, (ay - 0.4) / 0.6), front, rear, steer: curve(ax), lean: curve(ay), hop: circle || legPress ? 1 : 0, hopHeld: B(1) > 0.5 || legHop ? 1 : 0,
     stand: B(2) > 0.5 || legStand ? 1 : 0, walk, shift: r1 - l1, shiftFront: up - down, nav,
     move: [curve(ax) + B(15) - B(14), curve(ay) + B(13) - B(12)],   // the map cursor: left stick or d-pad
     lookX: curve(pad.axes[2] || 0), lookY: legs ? 0 : curve(pad.axes[3] || 0), drag, l3Held: B(10) > 0.5, pad };
@@ -4178,8 +4179,17 @@ function walkedOff(x, z) {
   for (let i = lines.length; i--;) if (gone(lines[i])) lines.splice(i, 1);
   if (speaking && gone(saying)) { clearTimeout(speaking); nextLine(); }
 }
+// While you work on something the card is put away (it would lie over the job), and goes on after.
+let working = false;
+function atWork(on) {
+  if (on === working) return;
+  if (on && speaking && saying) lines.unshift(saying);
+  clearTimeout(speaking);
+  working = on;
+  nextLine();
+}
 function nextLine() {
-  if (sceneHolds()) { speaking = 0; saying = null; return foundEl.classList.remove('show'); }     // after the cutscene
+  if (working || sceneHolds()) { speaking = 0; saying = null; return foundEl.classList.remove('show'); }     // after the cutscene
   while (typeof lines[0]?.[6] === 'string' && !onStep(lines[0][6])) lines.shift();   // a step's card cut short, and the step done since
   const line = saying = lines.shift();
   speaking = 0;
@@ -4192,7 +4202,7 @@ function nextLine() {
   foundEl.innerHTML = '<small></small><b></b><span></span>';
   foundEl.querySelector('small').textContent = who;
   foundEl.querySelector('b').textContent = heading;
-  foundEl.querySelector('span').textContent = text;
+  foundEl.querySelector('span').textContent = text?.replace?.(/\bpress I\b/, padSeen ? 'tap Create' : touch.active ? 'tap Parts' : 'press I') ?? text;   // the parts screen's button, for whatever is in your hands
   foundEl.classList.add('show');
   speaking = setTimeout(nextLine, seconds * 1000);
 }
@@ -4440,7 +4450,7 @@ function handOver(s, more = '') {
     if (s.cloth) {                        // clothes: into the closet, or caps if you have them already
       const c = CLOTH[s.cloth], had = state.closet.includes(c.id);
       if (had) state.caps += 2; else { state.closet.push(c.id); carryHome(state, 'cloth', c.id); }
-      found(`${tier === 'iced' ? 'Iced out! ' : ''}${c.brand === 'Thrifted' ? '' : c.brand + ' '}${c.name}`, `${KIT[c.slot]}${had ? ' · you have these, so 2 caps' : ' · wear it now on the Rider tab (press I), or it goes home to your dresser with the parts'}${paid}`);
+      found(`${tier === 'iced' ? 'Iced out! ' : ''}${clothName(c)}`, `${KIT[c.slot]}${had ? ' · you have these, so 2 caps' : ' · wear it now on the Rider tab (press I), or it goes home to your dresser with the parts'}${paid}`);
     }
     else if (s.kits) { state.kits += s.kits; found('Tune-up kits', `${s.kits > 1 ? `${s.kits} of them, each makes` : 'One, makes'} one part as new${more}`); }
     else if (s.supply) {                  // tubeless sealant, valves or a spare tube someone dropped: into the tool roll
@@ -4529,7 +4539,7 @@ function travelSpots() {
   const spots = state.known.map(i => world.WORKSHOPS[i]).map(w => ({ x: w.door[0] + w.face[0] * 6, z: w.door[1] + w.face[1] * 6, heading: Math.atan2(-w.face[0], -w.face[1]), name: w.name }));   // in the yard, facing the door
   for (const s of world.SEGMENTS) {             // a little way before the start gate, facing down the trail
     const heading = Math.atan2(s.pts[2] - s.pts[0], s.pts[3] - s.pts[1]);
-    spots.push({ x: s.pts[0] - Math.sin(heading) * 8, z: s.pts[1] - Math.cos(heading) * 8, heading, name: `the start of the ${s.name}`, mark: [s.pts[0], s.pts[1]] });
+    spots.push({ x: s.pts[0] - Math.sin(heading) * 8, z: s.pts[1] - Math.cos(heading) * 8, heading, name: `the start of the ${s.name.replace(/^The /, '')}`, mark: [s.pts[0], s.pts[1]] });
   }
   for (const i of state.summits) spots.push({ x: world.SUMMITS[i].x + 3, z: world.SUMMITS[i].z, heading: 0, name: `the ${world.SUMMITS[i].asl} m summit` });
   if (STATION) spots.push({ x: STATION.arrive[0], z: STATION.arrive[1], heading: STATION.arrive[2], name: STATION.name, mark: [STATION.x, STATION.z] });
@@ -5167,6 +5177,7 @@ renderer.setAnimationLoop(now => {
   flying.world(dt, now);
   activities.paraTick(dt);
   repairMesh.frame(now / 1000, 1 - daylight().day, activities.walker());
+  atWork(activities.game() === 'work');
   trainDue(dt);
   cutscene.tick(dt, sceneFree());
   if (cutscene.on()) return sceneFrame(dt, now);

@@ -30,7 +30,9 @@ function board(text, colour, w, h) {
   g.fillStyle = '#fbf3df'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `600 ${Math.round(c.height * 0.56)}px Georgia, serif`;
   g.fillText(text, 256, c.height / 2 + 2, 480);
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
-  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide }));
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map })), back = new THREE.Mesh(face.geometry, face.material);
+  back.rotation.y = Math.PI; face.add(back);                           // reads the right way round from behind too
+  return face;
 }
 
 // ---- Below ground: flat-coloured four-cornered faces into one mesh.
