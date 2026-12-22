@@ -1458,6 +1458,13 @@ console.log('\nRiding moves on flat pavement:');
   // Gear: each better disc flies farther than the last at full power on flat ground, and each better
   // slingshot drops less over the 18 m to the cans. Two lost discs lie on clear ground by the course.
   const { DISCS, SLINGS } = await import('./src/gear.js'), { LOST } = await import('./src/venues.js');
+  {                                              // every disc and everything to shoot with is in one group of the inventory, and one only
+    const G = await import('./src/gear.js'), arms = Object.keys({ ...SLINGS, ...G.RIFLES, ...G.SHOTGUNS });
+    const lost = [...Object.keys(DISCS).filter(id => G.DISC_GROUPS.filter(([, has]) => has(id)).length !== 1), ...arms.filter(id => G.ARM_GROUPS.filter(([, has]) => has(id)).length !== 1)];
+    const say = (groups, ids) => G.grouped(groups, ids).map(([n, l]) => `${l.length} ${n.toLowerCase()}`).join(', ');
+    console.log(`Inventory groups: ${say(G.DISC_GROUPS, Object.keys(DISCS))}; ${say(G.ARM_GROUPS, arms)}.`);
+    expect(!lost.length, `every disc and gun is in one inventory group (not: ${lost.join(', ')})`);
+  }
   const flat = { height: () => 0, blocked: () => false, surfaceAt: () => 'grass', HALF: 1e4 };
   // The discs found in the woods are sideways steps (a stable putter, an overstable mid, a glidy fairway), not
   // rungs on the ladder, so only the ladder must fly farther each time; slingshots are all one ladder.
@@ -3921,7 +3928,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     expect(lg.gz > 9, `the glider should touch down still going about 40 km/h (${Math.round(lg.gz * 3.6)})`);
     // The helicopter flown by hand (Finn, 2026-12-21): climbs off the pad, flies forward fast, turns the way it is steered,
     // hovers when let go, and comes down onto its skids and stops.
-    const { createHeli, stepHeli, HELI } = await import('./src/flight.js');
+    const { createHeli, stepHeli, flyHome, HELI } = await import('./src/flight.js');
     const hy = world.height(P.x, P.z), hc = createHeli(P.x, P.z, hy, 0), fly = (s, input) => { for (let i = 0; i < s * 60; i++) stepHeli(hc, 1 / 60, input, world.height, HALF); };
     fly(0.5, { pitch: 1 });
     expect(hc.onGround && Math.hypot(hc.x - P.x, hc.z - P.z) < 0.1, 'the helicopter should stay put on the pad until it climbs');
@@ -3937,6 +3944,32 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     for (let i = 0; i < 120 * 60 && !hc.onGround; i++) stepHeli(hc, 1 / 60, { up: -1 }, world.height, HALF);
     fly(2, {});
     expect(hc.onGround && Math.abs(hc.v) < 0.5, 'the helicopter should come down onto its skids and stop');
+    // Sent home by itself from all over the island (the tops, the far trails), it gets to its pad and never flies through a hill on the way.
+    const spot = { x: P.x - 8 * Math.sin(P.face), z: P.z - 8 * Math.cos(P.face), y: hy, heading: 1 }, from = [...world.SUMMITS, ...world.PATHS.filter(p => p.name).map(p => ({ x: p.pts[0], z: p.pts[1] }))];
+    let slowest = 0;
+    for (const q of from) {
+      const h = createHeli(q.x, q.z, world.height(q.x, q.z), 2);
+      let t = 0, home = false, scraped = false;
+      while (!home && t < 240) { home = flyHome(h, 1 / 30, spot, world.height, HALF); t += 1 / 30; if (h.v > 15 && h.y < world.height(h.x, h.z) + 5) scraped = true; }
+      slowest = Math.max(slowest, t);
+      expect(home && !scraped, `the helicopter sent home from ${Math.round(q.x)}, ${Math.round(q.z)} ${home ? 'flew into the ground on the way' : 'never got there'}`);
+    }
+    console.log(`  sent home by itself from ${from.length} places, ${Math.round(slowest)} s at most`);
+    // In a story game it is grounded until enough of the island has been seen, then mended once (helifix.js); in Explore, and where it has
+    // already been flown, it is as it always was. Riding the named trails has to be plenty to get there.
+    const HF = await import('./src/helifix.js'), { createFog } = await import('./src/fog.js'), told = more => ({ chapter: 2, work: { on: true, done: [] }, ...more });
+    expect(!HF.grounded({}) && !HF.grounded({ chapter: 1 }) && !HF.grounded(told({ free: true })) && !HF.grounded(told({ glides: { heli: 1 } })) && HF.grounded(told({ glides: { n: 3 } })), 'the helicopter should be grounded in a story game that has not flown it, and nowhere else');
+    const hs = told(), chart = createFog(world, hs);
+    chart.reveal(world.SPAWN.x, world.SPAWN.z, 260);
+    const start = chart.share();
+    expect(HF.grounded(hs) && !HF.ready(hs, start) && HF.percent(start) < HF.needed, `the helicopter should not be ready to mend as you set out (${HF.percent(start)}% seen)`);
+    for (const p of world.PATHS) if (p.name) for (let i = 0; i < p.pts.length; i += 2) chart.reveal(p.pts[i], p.pts[i + 1]);
+    const ridden = chart.share(), [sx, sz] = HF.standBy({ x: P.x - 8 * Math.sin(P.face), z: P.z - 8 * Math.cos(P.face), heading: P.face + Math.PI + 0.5 });
+    expect(HF.ready(hs, ridden) && ridden > 1.5 * HF.NEED && Math.abs(createFog(world, hs).share() - ridden) < 1e-9, `the named trails show ${HF.percent(ridden)}% of the island, and the helicopter needs ${HF.needed}%`);
+    expect(!world.blocked(sx, sz) && world.surfaceAt(sx, sz) !== 'water', 'no room to stand and mend the helicopter');
+    HF.fix(hs);
+    expect(!HF.grounded(hs), 'mended, the helicopter should fly');
+    console.log(`  in a story game: ${HF.percent(start)}% of the island seen at the start, ${HF.needed}% to mend it, ${HF.percent(ridden)}% along the named trails`);
     console.log(`  helicopter: ${Math.round(up8)} m up in 8 s, ${Math.round(fast * 3.6)} km/h flat out, down again in ${Math.round(hc.t)} s all told`);
   }
   if (world.TOURS.length) {
@@ -5318,6 +5351,23 @@ if (world.LIFTS.length) {
     console.log(`Main Street: ${doors.length} counters, ${wares} things on them in three visits.`);
     console.log(`Metro: ${METRO.lines.map(l => `${l.name} ${l.len.toFixed(0)} m`).join(', ')}; ${METRO.lines[3].pts.filter(p => p.kind === 'open').length * 4} m in the open. ${M.MACHINES.length} machines to mend, ${M.MACHINES.reduce((n, m) => n + Object.keys(m.spots).length, 0)} places to work at.`);
   }
+}
+
+// Nothing grows through what is built (clearance.js; Finn, 2026-12-22: "some trees are growing through buildings and stations"): once it has been
+// over the map no tree's trunk or crown reaches into a building, station, viaduct, bridge, sight or gate, but one a race plate is nailed to;
+// nothing else is gone or moved, and only a handful of trees are.
+{
+  const { built, clearThings, grownIn, treeIn } = await import('./src/clearance.js'), { locals } = await import('./src/locals.js');
+  const all = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.ROCKS, world.LOGS, world.BUILDINGS, locals().map(a => [a.x, a.z])]);
+  const plated = () => world.PLATES.filter(p => world.TREES.some(t => Math.hypot(t[0] - p.x, t[1] - p.z) < 1.5)).length;
+  const had = all(), n = world.TREES.length, nailed = plated(), t0 = performance.now(), gone = clearThings(), ms = performance.now() - t0, left = grownIn();
+  expect(all() === had && plated() === nailed, 'clearing the trees off what is built took or moved something else');
+  expect(!left.length, `${left.length} trees grow through something: ${left.slice(0, 5).map(([t, b]) => `a ${b.k} at ${t[0].toFixed(0)}, ${t[1].toFixed(0)}`).join('; ')}`);
+  expect(n - world.TREES.length < Math.max(40, n * 0.006), `${n - world.TREES.length} of ${n} trees taken off what is built`);
+  // The rule itself: a big broadleaf 3 m from a wall reaches over it (trees are narrower in some country), one 9 m off does not, and a house in the way of nothing but its trunk is hit too.
+  const flat = { k: 'wall', x: 0, z: 0, s: 0, c: 1, hw: 2, hd: 2, y0: height(5, 0) - 1, y1: height(5, 0) + 14 };
+  expect(treeIn([5, 0, 2, 1], [flat]) && !treeIn([11, 0, 2, 1], [flat]) && treeIn([2.2, 0, 1, 1], [{ ...flat, y1: height(2.2, 0) + 2 }]) && !treeIn([4, 0, 1, 1], [{ ...flat, y1: height(4, 0) + 2 }]), 'a crown is not measured right');
+  console.log(`\nNothing grows through what is built: ${built().length} boxes, ${n - world.TREES.length} of ${n} trees out (${Object.entries(gone.felled).map(([k, c]) => `${k} ${c}`).join(', ')}), ${gone.bushes} bushes and ${gone.plants} plants, in ${ms.toFixed(0)} ms.`);
 }
 
 // On foot (footwork.js): the walk, the jog, the run and the jump on the flat, then real walking on this map: along its trails, up

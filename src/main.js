@@ -128,6 +128,7 @@ import { layMetro, METRO, stationAt, legs as metroLegs } from './metro.js';
 import { createMetro } from './metroMesh.js';
 import { layMachines, liftWorks, ask as askMachines } from './machines.js';
 import { layMainStreet } from './mainstreet.js';
+import { clearThings } from './clearance.js';
 import { createMachineMesh } from './machineMesh.js';
 import { layRail, RAIL, HOUSE } from './railway.js';
 import { golfKeep, paintKeep, bigKeep } from './golfkeep.js';
@@ -141,6 +142,7 @@ import { lineClear, GOOD_FILL } from './lens.js';
 import { layFills, stopAt, stopOffer, useStop, treat } from './fills.js';
 import { createTrains } from './trains.js';
 import { createFog } from './fog.js';
+import { PAY as HELI_PAY } from './helifix.js';
 import { HUBS, WOODS, PARTY, partyOn, beat, createHangouts, beside } from './hangouts.js';
 import { createHubLooks } from './hubMesh.js';
 import { book as questBook, onNow, ready, start as startQuest, end as endQuest, KINDS as QUEST_KINDS, barkeep, someoneFor, rumour, wantedPart, partName, spare as questSpare,
@@ -176,6 +178,7 @@ world.sprintsOffLifts();  // and a sprint that started in a lift's station start
 layMetro();              // Wrenchberg's underground: its stations' ways down, and its lines (metro.js)
 layMachines();           // and what can be stopped and mended there, with the places to work at (machines.js)
 layMainStreet();         // the counters along its streets (mainstreet.js)
+clearThings();           // and last of all, whatever tree, bush or fern grows through any of it comes out (clearance.js)
 
 await stage(0.72, 'Building the town');
 
@@ -2305,6 +2308,9 @@ function missions(now = performance.now()) {
   if (outing) out.push({ id: 'outing', group: 'Errands', title: `Meet ${outing.names} at ${OUTING_GAMES[outing.venue]}`, note: `Ride over and press ${padSeen ? 'Triangle' : 'Enter'} by them to play`, at: outing.at });
   for (const o of tours.open(state, world.TOURS))
     out.push({ id: `tour:${o.tour.id}`, group: 'Round the map', title: o.step.go, note: `${o.tour.name} · ${o.n} of ${o.of} · ${o.tour.from} sent you`, at: { x: o.step.x, z: o.step.z } });
+  const chopper = flying.toFix();           // the helicopter, once you have looked it over or it can be mended
+  if (chopper) out.push({ id: 'helicopter', group: 'Round the map', title: chopper.ready ? 'Fix the helicopter' : "Fill in the helicopter's chart", note: chopper.ready ? `At the ${flying.pad().name} · ${HELI_PAY} caps, and it's yours to fly` : `Get about: ${chopper.got}% of the island seen, and it takes ${chopper.need}% to fly by`,
+    count: chopper.ready ? null : [chopper.got, chopper.need, '%'], at: chopper.ready ? { x: flying.pad().x, z: flying.pad().z } : null });
   const near = dares.nearest(here().x, here().z), kept = dares.list.find(d => [state.tracked, state.waypoint?.for].includes(`dare:${d.id}`));   // one you're after stays, however far off you ride
   if (kept && dares.open(kept) && !near.includes(kept)) near.push(kept);
   for (const d of near) out.push({ id: `dare:${d.id}`, group: 'Dares near you', title: d.title, note: asks(d), at: { x: d.x, z: d.z } });
@@ -2545,6 +2551,15 @@ const workshop = createWorkshop(renderer, {
     missionsAt = -1;
     setWaypoint({ x: to.x, z: to.z });
   },
+  // A sip, a drag or a bite while you build, on the buttons it has everywhere (benchhand.js draws it).
+  hand: {
+    frame(dt, pad, at) {
+      const press = tap.drag || pad?.drag || null;
+      tap.drag = 0;
+      return activities.benchHand(dt, press, at, held('KeyN', 'KeyV', 'KeyY') || !!pad?.l3Held);
+    },
+    press() { tap.drag = 'hand'; }, word: () => activities.handWord(), look: () => personLook(state), done: () => activities.benchDone(),
+  },
   meetups: { race: () => meetups.startRace(), board: () => meetups.board() },
   // An alleycat, started from the co-op's Shop tab: the clock starts now.
   onAlleycat(race) {
@@ -2581,6 +2596,7 @@ const boating = createBoating({ scene, camera, bike, state, sound, toast: (...a)
 window.boating = boating;
 // Hang gliders on the tops and the helicopter in town (flying.js, flight.js); in the air, a frame of its own.
 const flying = createFlying({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02),
+  seen: () => fog.share(), tell: (head, text) => answer('', head, text, 9), mend: (job, done) => activities.toWork(job, { finished: () => { done(); earn(HELI_PAY, 'The helicopter flies again.'); } }),   // broken in a story game (helifix.js)
   look: () => personLook(state), save: () => save(), menu: (...a) => activities.menu(...a), putBike: (...a) => putBike(...a), landed: () => { firstFrame = true; dares.touched(bike.x, bike.z); },
   sun: () => thermalSun(state.settings.daynight ? sunHour(state.clock, state.year) : 12.5, state.weather.raining ? 'rain' : state.weather.sky) });
 window.flying = flying;
@@ -2766,7 +2782,8 @@ function drawRiders(dt) {
     if (r.sesh) { r.sesh.clock = now / 1000; r.sesh.lift = sip(r.sesh, dt); if (r.sesh.left <= 0) r.sesh = null; }
     const far = Math.hypot(r.x - you.x, r.z - you.z), down = r.broken ? 'down' : r.at && !r.at.roll ? 'at' : '';
     // At a hub and over 40 m off: the two simple meshes, and the whole bike and body let go.
-    const hubFar = r.at?.hub && !r.at.roll && (Math.hypot(r.at.walk[0] - you.x, r.at.walk[1] - you.z) > (riderMeshes[i] ? 45 : 40) || (built && !riderMeshes[i])) && far < 260;
+    // (A plain true or false: three draws a thing whose `visible` is undefined, and theirs stayed at the hub when they rode off.)
+    const hubFar = !!r.at?.hub && !r.at.roll && (Math.hypot(r.at.walk[0] - you.x, r.at.walk[1] - you.z) > (riderMeshes[i] ? 45 : 40) || (built && !riderMeshes[i])) && far < 260;
     if (hubSimples[i]) hubSimples[i].ride.visible = hubSimples[i].me.visible = hubFar;
     if (hubFar) {
       const h = hubSimples[i] ?? (hubSimples[i] = simpleHub(i, r));
@@ -3451,9 +3468,10 @@ function placeOnFoot(x, z) {
   if (far >= 0) return carried(FAR[far].name, FAR[far].kind === 'dock' ? `takes the ${farBoat(FAR[far])} off the island` : 'takes the helicopter off the island', () => farCard(far));
   const pad = flying.pad(), launch = flying.launches().find(l => Math.hypot(l.x - x, l.z - z) < 6);
   if (launch) return carried(`The ${launch.name} launch`, 'flies the hang glider', () => flying.here()?.go());
+  if (pad && Math.hypot(pad.x - x, pad.z - z) < 6 && flying.grounded()) return put(pad.name, flying.padSay(), flying.lookOver);
   if (pad && Math.hypot(pad.x - x, pad.z - z) < 6) return carried(pad.name, 'takes the helicopter up', () => flying.here()?.go());
   const parked = flying.parked();
-  if (parked && Math.hypot(parked.x - x, parked.z - z) < 8) return carried('The helicopter', 'flies it', () => flying.here()?.go());
+  if (parked && Math.hypot(parked.x - x, parked.z - z) < 8) return put('The helicopter', 'flies it, or sends it home', () => flying.parkedCard(() => activities.bring()));
   const bothy = bothyAt(x, z);
   if (bothy) return put(bothy.n, 'stays the night', () => activities.bothy(bothy));
   const inn = motelAt(x, z, 3);
@@ -4059,7 +4077,7 @@ function readPad() {
   const r3 = hit(11);
   if (r3 && !busy) bike.auto = true;
   if (r3 && bigmap.isOpen()) { bigmap.close(); jobs.open(); return null; }   // from the map to the mission book
-  const l3 = hit(10), drag = l3 && !busy && !settings.isOpen() ? 'hand' : 0;   // L3, riding: whatever is in hand (a drag, a sip, a bite), as in the games
+  const l3 = hit(10), drag = l3 && !bigmap.isOpen() && !settings.isOpen() ? 'hand' : 0;   // L3, riding: whatever is in hand (a drag, a sip, a bite), as in the games
   const sx = pad.axes[0] || 0, sy = pad.axes[1] || 0;
   const up = hit(12), down = hit(13), left = hit(14), right = hit(15), l1 = hit(4), r1 = hit(5), circle = hit(1);
   const nav = { up: repeat('up', B(12) > 0.5 || sy < -0.6), down: repeat('down', B(13) > 0.5 || sy > 0.6),
@@ -4441,7 +4459,8 @@ function mapMarks(full) {
   for (const s of METRO.stations) if (full || Math.hypot(s.x - H.x, s.z - H.z) < 200) marks.push({ x: s.x, z: s.z, color: '#25406b', icon: '🚇', kind: 'places', label: full && `${s.name}: the metro${metro.isOpen(s.id) ? '' : ', closed for repairs'}` });
   for (const l of flying.launches()) if (full || Math.hypot(l.x - H.x, l.z - H.z) < 250) marks.push({ x: l.x, z: l.z, color: '#f08a24', icon: '🪂', kind: 'places', label: full && `${l.name}: a hang glider to fly down` });
   if (flying.parked()) marks.push({ x: flying.parked().x, z: flying.parked().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && 'The helicopter, parked where you set it down' });
-  if (flying.pad() && (full || Math.hypot(flying.pad().x - H.x, flying.pad().z - H.z) < 250)) marks.push({ x: flying.pad().x, z: flying.pad().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && `${flying.pad().name}: the helicopter up to any glider launch` });
+  if (flying.homing()) marks.push({ x: flying.homing().x, z: flying.homing().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && 'The helicopter, flying itself home' });
+  if (flying.pad() && (full || Math.hypot(flying.pad().x - H.x, flying.pad().z - H.z) < 250)) marks.push({ x: flying.pad().x, z: flying.pad().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && `${flying.pad().name}: ${flying.grounded() ? `the helicopter, grounded: ${flying.padSay()}` : 'the helicopter up to any glider launch'}` });
   for (const h of FAR) if (full || Math.hypot(h.x - H.x, h.z - H.z) < 200) marks.push({ x: h.x, z: h.z, color: '#1f3b5a', icon: h.kind === 'dock' ? '⛴' : '🚁', kind: 'places', label: full && `${h.name}: the far station, ${h.kind === 'dock' ? `the ${farBoat(h)}` : 'a helicopter'} to ${departures(MAP_ID, h.name).map(d => MAPS[d.id].name).join(' and ')}` });
   for (const h of LOOP) if (full || Math.hypot(h.x - H.x, h.z - H.z) < 200) marks.push({ x: h.x, z: h.z, color: '#7a1f1a', icon: '🚃', kind: 'places', label: full && `${h.name}: the Loop Line round the map${departures(MAP_ID, h.name).length ? `, and the far station to ${departures(MAP_ID, h.name).map(d => MAPS[d.id].name).join(' and ')}` : ''}` });
   for (const a of ANGLERS) if (full || Math.hypot(a.x - H.x, a.z - H.z) < 150)
@@ -4695,7 +4714,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyG') bike.auto = true;
   // Riding, from the left hand (activities.js rideSmoke): N a drag on a cigarette, V a sip of beer, Y a bite of a snack, T a sip of coffee.
   const HAND_KEYS = { KeyN: 'smoke', KeyV: 'beer', KeyY: 'snack', KeyT: 'coffee' };
-  if (HAND_KEYS[e.code] && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) tap.drag = HAND_KEYS[e.code];
+  if (HAND_KEYS[e.code] && !e.repeat && !bigmap.isOpen() && !settings.isOpen()) tap.drag = HAND_KEYS[e.code];
   if (e.code === 'KeyR' && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) unstick();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
@@ -5106,7 +5125,7 @@ function offersHere() {
   if (stop) add(stopOffer(state, stop), () => useStopHere(stop), { note: stop.n, direct: true });
   if (inn) add(`${inn.name}: a room or a shower`, () => motelCard(inn), { card: true });
   if (canoe) add(`take a canoe out on ${canoe.name}`, () => boating.takeCanoe(canoe), { note: 'The bike goes across the thwarts' });
-  if (air) add(air.label, air.go, { card: /helicopter up$/.test(air.label) });
+  if (air) add(air.label, air.go, { card: air.card || /helicopter up$/.test(air.label) });
   if (out && v < 3 && metroHere()) add('take the metro', () => metroCard(metroHere()), { card: true });
   if (out && atStation()) add('take a train or ferry', trainCard, { card: true });
   else if (out && haltHere() >= 0) add(departures(MAP_ID, LOOP[haltHere()].name).length ? 'take a train or ferry' : 'take the train', () => loopCard(haltHere()), { card: true });
@@ -5271,7 +5290,7 @@ renderer.setAnimationLoop(now => {
     if (activities.onFoot() || nearYou) campVisit(dt);
     activities.frame(dt, { x: (held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft')) || aim.x, y: (held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown')) || aim.y, held: held('Space') || aim.held,
       jump: held('Space') || !!aim.jump, act: held('Enter', 'NumpadEnter', 'KeyE') || !!aim.act, use: held('KeyF'),
-      a: held('Space', 'Digit1', 'Enter', 'NumpadEnter') || !!aim.a, bag: held('Tab', 'KeyI'), run: held('ShiftLeft', 'ShiftRight'), b: held('Digit2', 'KeyF') || !!aim.b, tilt: (held('KeyQ') - held('KeyE')) || aim.tilt || 0, style: held('KeyR', 'Digit3') || !!aim.style, rx: aim.rx || 0, ry: aim.ry || 0, r2: !!aim.r2, dpx: aim.dpx || 0, side: aim.dpx || held('KeyX') - held('KeyZ'), dpy: aim.dpy || 0, sy: aim.sy || 0, r3: held('KeyC') || !!aim.r3, sipBeer: held('KeyV'), sipSmoke: held('KeyN'), eat: held('KeyY'), sipCoffee: held('KeyT'), l3: !!aim.l3, l2: !!aim.l2, bike: held('KeyB'), r1: !!aim.r1, put: held('KeyX'),
+      a: held('Space', 'Digit1', 'Enter', 'NumpadEnter') || !!aim.a, bag: held('Tab', 'KeyI'), run: held('ShiftLeft', 'ShiftRight'), b: held('Digit2', 'KeyF') || !!aim.b, tilt: (held('KeyQ') - held('KeyE')) || aim.tilt || 0, style: held('KeyR', 'Digit3') || !!aim.style, rx: aim.rx || 0, ry: aim.ry || 0, r2: !!aim.r2, dpx: aim.dpx || 0, side: aim.dpx || held('KeyX') - held('KeyZ'), dpy: aim.dpy || 0, sy: aim.sy || 0, r3: held('KeyC') || !!aim.r3, leaf: (held('KeyC') - held('KeyZ')) || (aim.r2 ? 1 : 0) - (aim.l2 ? 1 : 0), sipBeer: held('KeyV'), sipSmoke: held('KeyN'), eat: held('KeyY'), sipCoffee: held('KeyT'), l3: !!aim.l3, l2: !!aim.l2, bike: held('KeyB'), r1: !!aim.r1, put: held('KeyX'),
       cam: [held('KeyL') - held('KeyJ'), held('KeyI') - held('KeyK'), held('KeyO') - held('KeyU')], pad: !!pad });
     tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
     promptEl.classList.remove('show');

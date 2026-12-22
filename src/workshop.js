@@ -27,6 +27,7 @@ import { story, can as tooled, dealer, lean, tierOf, TIERS, TIER_COLOUR } from '
 import * as OB from './ownbars.js';
 import { buildBike, disposeBike, poseBike } from './bikeMesh.js';
 import { KIT, CLOTH, CLOTHES, clothName, inKit, NONE, SKIN, HAIR, HAIR_COLOR, BEARD, HEIGHT, hasCloth, wearing, clipless, postFor, riderScale, WASH_PRICE, LAYER, sameOutfit, outfitName, saveOutfit, wearOutfit, surprise } from './apparel.js';
+import { createBenchHand } from './benchhand.js';
 import { picture, want, drawSome, photoOf, useRenderer } from './thumbs.js';
 import { clothMaterial } from './riderMesh.js';
 import { linkFor, cardFor } from './share.js';
@@ -41,7 +42,7 @@ import { fromWord } from './wind.js';
 import { DARES, PAY, SIDE_PAY } from './dares.js';
 import { WORKSHOPS, STASHES, PLATES, PLATE_SET, GRAILS, LITTER, LITTER_EVERY, LITTER_SET, rarity, RARITY, SIGHTS, LIFTS, GLIDERS } from './world.js';
 import { summary as daySummary, trophies, trophyList, DAILY, STEPS as DAY_STEPS, ACTS, CLIFFORD } from './awards.js';
-import { DISCS, SLINGS, RIFLES, SHOTGUNS, locker, inUse, rifleNote, shotgunNote, sellsGear, slingIcon, slingNote } from './gear.js';
+import { DISCS, SLINGS, RIFLES, SHOTGUNS, locker, inUse, rifleNote, shotgunNote, sellsGear, slingIcon, slingNote, DISC_GROUPS, ARM_GROUPS, grouped, bySpeed } from './gear.js';
 import { DROPS, EVERY } from './drops.js';
 import { RODS, LURES, FISH, sellsTackle, freshFishing, sayLen, fits as rodTakes } from './fishing.js';
 import { ORU, hasOru } from './boats.js';
@@ -79,7 +80,7 @@ const ease = x => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2
 // onJob(job) is called when a delivery is taken, so the game can point the way.
 // meetups: { race(), board() }: an alleycat against other riders, and what's on at the weekend (meetups.js).
 // onAlleycat(race) is called when an alleycat is started from the co-op's Shop tab.
-export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = () => {}, changed, sound, onJob, onAlleycat, meetups = null, friends = null }) {
+export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = () => {}, changed, sound, onJob, onAlleycat, meetups = null, friends = null, hand = null }) {   // hand: a sip or a drag while you build (main.js): { frame(dt, pad, at), press(), word(), look(), done() }
   useRenderer(renderer);   // the tiles' pictures are drawn by the game's renderer (thumbs.js)
   // Undo (Finn, 2026-12-20: "an option to like undo ... undo step"): each change to the bike, the garage, the wheel rack
   // or the parts bin keeps how things were just before, while the parts screen is open. Undo puts the bike, the garage,
@@ -776,6 +777,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       // A plain list (Finn, 2026-12-21: "just go for like list format ... keep some emojis, keep some stats for the disks"): each thing a
       // row, what it holds indented under it, the one in hand ticked.
       const row = (attrs, e, name, note, on) => `<li ${attrs} class="${on ? 'on' : ''}" style="padding-left:28px"><b>${e} ${esc(name)}${on ? ' ✓' : ''}</b><small>${esc(note)}</small></li>`;
+      const group = (name, ids) => `<li class="none group">${name} · ${ids.length}</li>`;      // discs and things to shoot with, by kind (gear.js)
       const cap = s => s[0].toUpperCase() + s.slice(1);
       const cam = camerasOf(state), glass = glassesOf(state);
       const camNow = cam.includes(g.cam) ? g.cam : cam.at(-1), glassNow = glass.includes(g.bino) ? g.bino : glass.at(-1);
@@ -785,10 +787,10 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         if (t.key === 'rod') return fs.rods.filter(id => RODS[id]).map(id => row(`data-carry="rod|${id}"`, '🎣', RODS[id].name, `${RODS[id].kind === 'spin' ? 'Spinning' : RODS[id].kind === 'fly' ? 'Fly rod' : 'Tenkara'}, ${RODS[id].line} lb line`, id === fs.rod)).join('')
           + Object.entries(fs.lures ?? {}).filter(([id, n]) => n > 0 && LURES[id]).map(([id, n]) => row(`data-carry="lure|${id}"`, LURES[id].bait ? '🪱' : LURES[id].on === 'spin' ? '🪝' : '🪰', `${LURES[id].name} ×${n}`,
             rodTakes(fs.rod, id) ? 'Fits the rod in hand' : `For a ${LURES[id].on === 'spin' ? 'spinning' : 'fly'} rod`, id === fs.lure)).join('');
-        if (t.key === 'discs') return (g.discs ?? []).filter(id => DISCS[id]).map(id => row(`data-carry="disc|${id}"`, '🥏', DISCS[id].name, `${cap(DISCS[id].kind)} · flight ${DISCS[id].flight}`, id === g.disc)).join('');
-        if (t.key === 'slings' && (g.slings ?? []).length > 1) return (g.slings ?? []).filter(id => SLINGS[id]).map(id => row(`data-carry="sling|${id}"`, slingIcon(SLINGS[id]), SLINGS[id].name, slingNote(SLINGS[id]), id === slingNow)).join('');
-        if (t.key === 'longguns' && L.rifles.length + L.shotguns.length > 1) return L.rifles.map(id => row(`data-carry="rifle|${id}"`, '🎯', RIFLES[id].name, rifleNote(RIFLES[id]), id === inUse(L.rifles, L.rifle))).join('')
-          + L.shotguns.map(id => row(`data-carry="shotgun|${id}"`, '🟠', SHOTGUNS[id].name, shotgunNote(SHOTGUNS[id]), id === inUse(L.shotguns, L.shotgun))).join('');
+        if (t.key === 'discs') return grouped(DISC_GROUPS, (g.discs ?? []).filter(id => DISCS[id]).sort(bySpeed)).map(([name, ids]) => group(name, ids) + ids.map(id => row(`data-carry="disc|${id}"`, '🥏', DISCS[id].name, `${cap(DISCS[id].kind)} · flight ${DISCS[id].flight}`, id === g.disc)).join('')).join('');
+        if (t.key === 'slings' && (g.slings ?? []).length > 1) return grouped(ARM_GROUPS, (g.slings ?? []).filter(id => SLINGS[id])).map(([name, ids]) => group(name, ids) + ids.map(id => row(`data-carry="sling|${id}"`, slingIcon(SLINGS[id]), SLINGS[id].name, slingNote(SLINGS[id]), id === slingNow)).join('')).join('');
+        if (t.key === 'longguns' && L.rifles.length + L.shotguns.length > 1) return (L.rifles.length ? group('Rifles', L.rifles) : '') + L.rifles.map(id => row(`data-carry="rifle|${id}"`, '🎯', RIFLES[id].name, rifleNote(RIFLES[id]), id === inUse(L.rifles, L.rifle))).join('')
+          + (L.shotguns.length ? group('Shotguns', L.shotguns) : '') + L.shotguns.map(id => row(`data-carry="shotgun|${id}"`, '🟠', SHOTGUNS[id].name, shotgunNote(SHOTGUNS[id]), id === inUse(L.shotguns, L.shotgun))).join('');
         if (t.key === 'camera' && cam.length > 1) return cam.map(id => row(`data-carry="cam|${id}"`, '📷', CAMERAS[id].name, cap(CAMERAS[id].kind), id === camNow)).join('');
         if (t.key === 'video' && videosOf(state).length > 1) return videosOf(state).map(id => row(`data-carry="vid|${id}"`, '📹', VIDEO[id].name, cap(VIDEO[id].kind), id === videoOf(state))).join('');
         if (t.key === 'glass' && glass.length > 1) return glass.map(id => row(`data-carry="glass|${id}"`, '🔭', BINOCULARS[id].name, cap(BINOCULARS[id].kind), id === glassNow)).join('');
@@ -1538,13 +1540,16 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   // the buttons do to the row under the highlight, then what they always do, in the same places on every tab. Each can be clicked
   // or tapped as well. Written for a controller, the keys or a finger, whichever is in use.
   const KEY = { '✕': 'Enter', '△': 'T', '□': 'P', '◯': 'Esc', 'L1 R1': 'Q E', 'L2 R2': 'Z C', L3: 'O', R3: 'L', Touchpad: 'U' };
+  let handWas = null;
   function showBar(row = rows()[focus], many = choices(row)) {
     const pad = by === 'pad', touch = by === 'touch', k = q => touch ? '' : pad ? q : KEY[q] ?? q;
+    handWas = hand?.word();
+    const sip = hand?.word() && { k: pad ? 'L3' : touch ? '' : 'V N', what: pad || touch ? hand.word() : 'Sip, drag', act: 'sip' };
     if (play) return void (el.bar.innerHTML = legend(['|', { k: k('◯'), what: 'Stop', act: 'stop' }]));
     if (look) {
       const how = pad ? [['R stick', 'Look round'], ['L stick', 'Move'], ['L2 R2', 'Zoom'], ['L1 R1', 'Next part']]
         : touch ? [['Drag', 'Look round'], ['Pinch', 'Zoom'], ['Tap', 'Go to a part'], ['Two-fingers', 'Move']] : [['Drag', 'Look round'], ['Wheel', 'Zoom'], ['Click', 'Go to a part'], ['Right-drag', 'Move'], ['Q E', 'Next part']];
-      return void (el.bar.innerHTML = legend([...how.map(([q, what]) => ({ k: q, what })), '|', { k: k('△'), what: 'Next rig', act: 'rig' }, { k: k('□'), what: 'Play build', act: 'play' }, { k: k(pad ? 'R3' : '◯'), what: 'Back to the list', act: 'look', go: true }]));
+      return void (el.bar.innerHTML = legend([...how.map(([q, what]) => ({ k: q, what })), '|', sip, { k: k('△'), what: 'Next rig', act: 'rig' }, { k: k('□'), what: 'Play build', act: 'play' }, { k: k(pad ? 'R3' : '◯'), what: 'Back to the list', act: 'look', go: true }]));
     }
     const d = row?.dataset ?? {}, slider = row?.querySelector('input[type=range]'), tune = row?.querySelector('[data-tune]');
     const button = row?.querySelector('button:not([data-tune])');
@@ -1566,7 +1571,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       '|',
       !touch && { k: k('L1 R1'), what: 'Tabs', wide: true }, !touch && !el.subs.hidden && { k: k('L2 R2'), what: slot === 'shop' ? 'Aisles' : slot !== 'bike' ? 'Headings' : place ? 'Next part' : 'Part of the bike', wide: true },
       pad && { k: 'R stick', what: 'Scroll and turn', wide: true },
-      { k: k('L3'), what: 'Owned only', act: 'mine', lit: place === 'frame' && slot === 'bike' ? state.settings.hideFrames !== false : mineOnly }, { k: k('R3'), what: 'Look closer', act: 'look', lit: !!peek }, { k: k('□'), what: 'Play build', act: 'play' },
+      sip,
+      !pad && { k: k('L3'), what: 'Owned only', act: 'mine', lit: place === 'frame' && slot === 'bike' ? state.settings.hideFrames !== false : mineOnly }, { k: k('R3'), what: 'Look closer', act: 'look', lit: !!peek }, { k: k('□'), what: 'Play build', act: 'play' },
       { k: k('Touchpad'), what: 'Undo', act: 'undo', off: !undos.length }, !touch && place && slot === 'bike' ? { k: k('◯'), what: 'Back', act: 'up', go: true } : { k: k('◯'), what: standing() ? S.came(state) ? 'Pause, ride yours' : 'Leave it' : running() ? 'Ride on' : peek ? 'Ride yours' : 'Ride it', act: 'ride', go: true },
     ]);
   }
@@ -1583,7 +1589,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   function steer(pad, dt) {
     if (!by) using(pad ? 'pad' : document.body.classList.contains('touching') ? 'touch' : 'keys');
     if (!pad) { if (by === 'pad') using('keys'); return; }
-    const n = pad.nav;
+    const n = { ...pad.nav, l3: false };  // L3 is the sip or drag, as everywhere (main.js); Owned only is a row in the list
     if (Object.values(n).some(Boolean) || Math.abs(pad.lookX) + Math.abs(pad.lookY) > 0.3) using('pad');
     if (play) { if (n.cross || n.circle) stopPlay(); return; }
     if (look) return steerLook(pad, n, dt);
@@ -2327,6 +2333,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       return;
     }
     if (t.dataset.do === 'play') startPlay();
+    if (t.dataset.do === 'sip') return hand.press();
     if (t.dataset.do === 'look') return setLook(!look);
     if (t.dataset.do === 'undo') return undo();
     if (t.dataset.slot) return visit(t.dataset.slot);
@@ -2446,12 +2453,15 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (!play) zoomBy(Math.exp(Math.max(-120, Math.min(120, e.deltaY * (e.deltaMode ? 30 : 1))) * (e.ctrlKey ? 0.01 : 0.0018)), e.clientX, e.clientY);   // ctrlKey: a trackpad's pinch
   }, { passive: false });
 
+  const benchHand = hand && createBenchHand(renderer);
+  let beside = 0;                                  // how much of the right the numbers take
   const api = {
     isOpen: () => open,
     carryOn(i) { turnTo('Half built, waiting for you'); ui.querySelector(`[data-garage="stand|${i}"]`)?.click(); },   // at home: a half-built bike, back into the stand
     open(name, atWorkshop, tab, inGarage = false, still = null) {  // atWorkshop: the workshop's number in world.WORKSHOPS, or -1 on the trail; tab: the tab to start on; inGarage: at your garage; still: a canvas of where you paused, for the backdrop
       mineOnly = el.mine.checked = state.settings.ownedOnly !== false;   // the settings' "Hide parts not found yet", which the Owned only box and L3 also set
       where = name;
+      benchHand?.clear();
       undos.length = 0;   // undo covers this visit to the parts screen
       booth = -1;   // a new visit: a new paint job is paid for again
       shop = atWorkshop;
@@ -2489,6 +2499,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       if (open && !leaveStand()) return;     // only on a whole bike
       open = false;
       ui.hidden = true;
+      hand?.done();
       document.body.classList.remove('in-workshop');
     },
     back() { look && !play ? setLook(false) : up() || api.close(); },   // Esc and Options: from looking closer to the list, from a place to its board, else out
@@ -2548,6 +2559,15 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       if (home) camera.position.set(Math.max(-5.3, Math.min(5.3, camera.position.x)), Math.min(3.1, camera.position.y), Math.max(-5.3, Math.min(5.3, camera.position.z)));
       camera.lookAt(at);
       renderer.render(scene, camera);
+      if (!benchHand) return;
+      const has = hand.frame(dt, pad, benchHand.at);
+      if (has) {                                     // clear of the numbers where they stand at the right, and the meter in the corner by the list
+        const left = el.stats.getBoundingClientRect().left;
+        beside = left > now.panel + (w - now.panel) / 2 ? w - left : 0;
+        document.body.style.setProperty('--bikeside', `${Math.round((panel && aside.getBoundingClientRect().right) + 18)}px`);
+      }
+      benchHand.frame(dt, has, hand.look(), beside);
+      if (by && hand.word() !== handWas) showBar();
     },
   };
   return api;
