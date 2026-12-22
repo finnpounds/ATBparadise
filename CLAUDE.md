@@ -67,6 +67,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/gear.js` | Discs and slingshots for the games off the bike: real names, flight numbers for show, and the multipliers the throw maths uses. How each is got (lost in the rough, a prize, sold at every other workshop). |
 | `src/clubs.js`, `src/clubgames.js` | The disc shop and the shooting club on every map but the tutorial. clubs.js, no rendering: where they go (`layClubs`, called last of all; stored spots in `SPOTS`, searched for again if one no longer fits), the rounds, the scoring, the clays and the shot after them. clubgames.js draws the shops, ranges and skeet field and runs the long range, archery, pop-ups and skeet; activities.js has their cards and counters. |
 | `tools/clubspots.mjs` | Searches a map for its clubs (`MAP=highland node tools/clubspots.mjs`) and prints the `SPOTS` line for clubs.js. |
+| `src/paintball.js`, `src/paintgame.js` | Paintball. paintball.js, no rendering: the course and its stored spot on each map (`layField`, last of all), every weapon as it shoots paint (`paintGun`), the CPU riders, a match (`createMatch`, stepped by `frame(dt, you)`), what a beer, a smoke or a spliff does in one. paintgame.js draws it and runs it in first person; activities.js has its card and the controls. |
+| `tools/paintspots.mjs` | Searches a map for its paintball field (`MAP=highland node tools/paintspots.mjs`) and prints the `SPOTS` line for paintball.js. |
 | `src/fishing.js`, `src/angling.js` | Fishing. fishing.js, no rendering: rods, lures and flies, 14 New England fish (where each lives, what it bites, when), the water as fishing sees it (each body's kind, a stream's current, `bankNear`), the take and the fight, the catch log, each map's lunker. angling.js draws it in first person and runs it; activities.js starts it from the hop-off card. check.mjs fishes every map. |
 | `src/boats.js`, `src/boating.js` | Boats. boats.js, no rendering: the canoe, the Oru and the daysailer, a boat's step on the water (paddled, a stream's current, the wind's drift, sailed on a polar), canoe launches and the sailboats' rounds (searched for on every map, no dice), landing and putting in. boating.js draws and runs it: main.js's `boatFrame` while afloat. |
 | `src/kendama.js` | Kendama rules with no drawing, after Trick Space's model: states, moves between them (Trick Space ids), named lines, the toss, the wrist's poses, kenflips and the catch, goals. activities.js draws it; check.mjs plays it. |
@@ -130,6 +132,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/biomes.js` | Looks only: a made-up map's `biomes` (patches of country, each an ellipse with a soft, wobbling rim and maybe a height band) and which one a place or a tree belongs to. main.js draws trees and ground by them. |
 | `src/falls.js`, `src/waterMesh.js` | Waterfalls: falls.js finds them (no rendering, no dice); waterMesh.js draws them, their foam, and the shallows and surf along the shores. Looks and sound only. |
 | `src/meadow.js` | Looks only: the meadow grass round the camera. |
+| `src/trees.js` | Looks only: the fuller trees near the camera (spruce, lumpy crowns, birch, redwood). |
 | `src/viewpoints.js` | Viewpoints: each top's best way to look (`seen`, `bestSeat`), the trees in the way thinned and a bench facing it. Opened last of all (main.js, check.mjs), no dice. No rendering; activities.js draws the benches and sits you on them. |
 | `src/farland.js` | Far views: the whole map as one coarse mesh past the near tiles, the open sea and the other islands on the horizon, and the rule that keeps everything else culled where it always was (`CULL`). Looks only. |
 | `src/sky.js` | The sky dome (deep blue overhead, the fog's colour at the horizon, the sun's glow), the sun and moon you can see, the stars, cumulus heaps with flat bellies and their own shading, high cirrus; all ride with the camera, scaled with the view distance. It also patches three's fog and light chunks for every fogged material: drifting cloud shadows and haze lit by the sun (`LIGHT`). Looks only; main.js's `skyNow()` drives it. |
@@ -1052,6 +1055,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Meadow grass (same ask, idea 7; `src/meadow.js`): open grass within 42 m of the camera stands up in thick patches with short turf between, tufts of three wide blades in
   the ground's own colour with some straw at the tips, swaying with the gusts. Squares of 12 m are made one a frame (2 to 5 ms each); blades sink into the ground as they get far, so none pop. It keeps
   off trails, buildings, games and everything there is to find (`golfKeep`), and goes under the snow. 63,000 triangles at most; 0.2 to 0.8 ms a frame on the M3 at 2048 x 1536. No dice, nothing placed moves.
+  Better trees (same ask, idea 4; `src/trees.js`): within `NEAR` 75 m a pine is five or six tiers of ragged boughs, a broadleaf crown several lumps with its limbs going up into it,
+  some broadleaves are white birches (`formOf`: by biome or map; aspens on Paradise Valley), and conifers in redwood, fog forest and Sugi biomes have tall red trunks. Farther off main.js's plain cone or ball
+  is drawn, and all shadows come from those. sky.js (`WL_LOD`) hides the one where the other is drawn, and a full tree's points slide onto the plain shape over its last third, so none pops. Only the trees in
+  view are gathered (0.1 to 0.6 ms, every 10 m or a turn; now and then 10). Plain trunks lost their unseen end caps, which pays for it: slightly fewer triangles a frame than before, 0.1 to 0.9 ms more on the M3 at 2048 x 1536 in thick woods.
 - View distance (Finn, 2026-12-17): Near / Normal / Far on the settings screen (`VIEWS` in main.js: 0.75, 1.4, 2 times the
   first view of fog 90-280 m, camera 320 m). Ground tiles within 200 m of the bike have 1 m cells, farther ones 4 m cells with a
   6 m skirt so seams show ground, not sky. Normal draws about as many triangles as the old 1x view did.
@@ -1349,6 +1356,19 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   caps, a new best 3, every plate rung 8 a club, 90 at archery 6, a straight 12 or 25 at skeet 8 or 20. Bests: `state.club` (rider save).
   `trigger()` in gear.js is what a pull does by type, shared with the slingshot range. Bullet speeds and drags are from general knowledge.
   Not felt or heard by Finn: aim speed, sway, the skeet lead, prices, the shots' sounds.
+- Paintball (Finn, 2026-12-21: "you can use all the various weapons you get in the game, but they just all switch to, paint"; "I don't think
+  that the CPUs have to be like that sophisticated, just enough to be fun"). Step one of three: one course, free-for-all (first to 12, 4 minutes)
+  and team deathmatch (three on three, first to 20, 5 minutes) against five riders; not built: capture the flag, domination, more courses, friends,
+  bikes on the course. A 26 x 40 m field on every map but Starling Island (🎨 on the maps), the same course each time: a bus in the middle, bales,
+  crates, barrels and plywood, the same from both ends. `layField(paintKeep(herds))` runs after `openViews` in main.js and check.mjs, at a
+  stored spot, no dice: nothing placed moved (hashed on the eleven there were; only plants and a few trees and rocks inside it went). After any map rebuild
+  run `tools/paintspots.mjs`. One hit and you're out for 2.2 s. The rental marker (Tippmann 98) is always there; every slingshot, BB gun, bow, rifle and
+  shotgun you own can be used (balloons, single balls, paint-tipped arrows, a cloud of paint). Run, sprint (five seconds of legs), hop, duck, slide. The riders
+  run a loop: pick cover, run there, duck, look out and shoot; five styles; they get sharper as you win (`skillFor`). Beer, cigarettes and
+  spliffs lie about the course, and yours come along: picked up they only go in the bag; drunk or smoked (V, N, L3, no shooting meanwhile) a beer makes you
+  faster with a looser aim, a cigarette steadies you and shortens the sprint, a spliff only pays a cap a hit, `HIT_CAPS` 10 a match (the
+  limit is Claude's, not Finn's). Records in `state.club.paint` (rider save). check.mjs plays matches on every map. Seen headless with keys, a fake pad and
+  touch; not felt by Finn: aim speed, how hard the riders are, match length, the power-ups' size, the sounds.
 - Disc golf (Finn, 2026-12-17: "Hone in the disc golf game. Take inspiration from Disc Golf Valley"; genre mechanics only, our own
   look). throws.js flies a disc on speed / glide / turn / fade with a bank angle (hyzer positive; turn rolls it anhyzer while fast,
   fade rolls it hyzer as it slows or comes down; airspeed, so wind changes both) and a skid on landing. Drag slows a disc by a
@@ -1711,7 +1731,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   T sips (on a pad, L3 or R3 takes one of what's in hand). A sip, drag or bite pressed mid-take is kept for after.
 - Bubbly and vapes (Finn, 2026-12-21: "add new beverages, like champagne etc ... and vapes lol, like a geek bar and a crave and stuff").
   More `BEERS` in snacks.js: three sparkling wines (Veuve Clicquot, André, La Marca; `fizz`, a whole bottle, `sips` 12, `pack` 1, sold
-  one at a time under Bubbly at the corner store; popped, `sound.pop`; drawn as a bigger dark green bottle with foil, `bottleGlass`) and
+  one at a time under Bubbly at the corner store; popped, `sound.cork`; drawn as a bigger dark green bottle with foil, `bottleGlass`) and
   White Claw, Twisted Tea and Downeast cider in six-packs. A bottle's buzz is about two and a half cans'. Vapes are `SMOKES` kinds with
   `vape: true` (Geek Bar Pulse, Elf Bar BC5000, Krave, JUUL; a disposable is `pack` sessions of `drags` hits, `burn` 0 so it never burns
   away held, steadies a little less than a cigarette and costs the legs about two fifths as much); never split for a spliff. In the
