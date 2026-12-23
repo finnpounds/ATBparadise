@@ -2498,6 +2498,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Then the wind in it (Finn, a little later: "still too much like wind kind of noise"): it was the tyres, 25 dB over any wind. A field recording has a steady rush under its pebbles, and that is what wind is. `still` in tools/make_rolls.py takes it out,
   so the three files are now the ground's own ticks and knocks with near silence between: the rush is 8 to 10 dB down, the peaks as they were, dirt and gravel about -44 dBFS. Brightness no longer wanders with `patch`. Wind is nothing at all on a still day and a third of what it was in a
   headwind; leaves and pines are under half. Don't let a steady band of noise back in under the riding. Not heard by ear.
+  Then much quieter (Finn, the same night, with the volume at its lowest: "too loud with those rolling and stuff. It's mostly just the dirt sounds"): all that comes off the ground (tyres, crunches, skids, feet) is `GROUND` (0.45) of what it was, and the
+  volume setting is squared (`loudness` in sound.js), so the usual 0.6 is 4 dB quieter for everything and the low end is really low; a slider set before keeps its place under the usual (`volSquared` in game.js). Steady dirt and gravel are about -55 dBFS, peaks -37. The character is as Finn liked it. Not heard by ear.
 - Tricks from the riding controls (Finn, 2026-12-20: "an extension of the controls that already exist that could control little jibs and
   tricks ... a bunny hop and leaning forward and stalling on something and then popping backwards and riding backwards and doing 180s and
   360s ... a really natural extension of the controls right now"). The design (no new buttons: the stick is the rider's weight at the pop

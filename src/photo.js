@@ -400,7 +400,7 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
       const ctx = shutterCtx, n = Math.floor(ctx.sampleRate * 0.12), buf = ctx.createBuffer(1, n, ctx.sampleRate), x = buf.getChannelData(0);
       for (let i = 0; i < n; i++) { const t = i / ctx.sampleRate; x[i] = (Math.random() * 2 - 1) * (Math.exp(-t * 300) + (t > 0.07 ? Math.exp(-(t - 0.07) * 260) * 0.7 : 0)); }
       const src = ctx.createBufferSource(), g = ctx.createGain();
-      g.gain.value = 0.25 * (state.settings.volume ?? 1);
+      g.gain.value = 0.25 * (state.settings.volume ?? 1) ** 2;
       src.buffer = buf; src.connect(g).connect(ctx.destination); src.start();
     } catch { /* no sound */ }
   }

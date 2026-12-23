@@ -373,7 +373,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
       else if ((n.left || n.right) && name === 'clock') set('clock', (state.clock ?? 9) + (n.right ? 0.5 : -0.5));
       else if ((n.left || n.right) && (SLIDERS.test(name))) set(name, Math.round(Math.max(Number(row.min), Math.min(Number(row.max), Number(row.value) + (n.right ? 1 : -1) * Number(row.step))) * 100) / 100);
       else if (n.cross && name && name !== 'volume' && name !== 'clock' && name !== 'dayMinutes' && name !== 'monthDays' && !SLIDERS.test(name)) set(name, !row.checked);
-      if ((n.left || n.right) && name === 'volume') set('volume', Math.max(0, Math.min(1, state.settings.volume + (n.right ? 0.1 : -0.1))));
+      if ((n.left || n.right) && name === 'volume') set('volume', Math.max(0, Math.min(1, state.settings.volume + (n.right ? 0.05 : -0.05))));
   }
   // Saves as a file. The file picker may not open from a controller press (browsers want a click or
   // a key for that), so the note says to use the mouse if nothing happens.
