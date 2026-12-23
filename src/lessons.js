@@ -35,7 +35,7 @@ export const LESSONS = [
   { id: 'school-air', name: 'Tyre pressure', note: 'Free, and you feel it most', goal: 'Change your tyre pressure and ride on it', pay: 3,
     begin: s => ({ psi: fitOf(s.build).psi, from: s.odo ?? 0 }),
     done(s, base) { if (Math.abs(fitOf(s.build).psi - base.psi) < AIR) base.from = s.odo ?? 0; return (s.odo ?? 0) - base.from > 60; },
-    say: (pad, touch) => `Start with air. It costs nothing and you’ll feel it more than any part I sell. Open ${B(pad, touch, 'Parts (Create)', 'Parts', 'the parts (I)')}: Bike, Frames, Fit to you, Tyre pressure. Three clicks softer for the dirt, or three firmer for the road. Then ride up the street on it.`,
+    say: (pad, touch) => `Start with air. It costs nothing and you’ll feel it more than any part I sell. Open ${B(pad, touch, 'Parts (Create)', 'Parts', 'the parts (I)')}: Bike, Bike fit, Tyre pressure. Three clicks softer for the dirt, or three firmer for the road. Then ride up the street on it.`,
     learn: 'Soft tyres wrap round stones, so they grip and stop shaking you. Too soft and the rim hits the rock. Firm ones roll quicker on pavement and skip about on dirt. A fat tyre wants less air than a thin one. Nobody agrees on the number, so let some out and see.' },
   { id: 'school-oil', name: 'Oil a chain', note: 'Two minutes, and everything lasts longer', goal: 'Oil your chain', pay: 3,
     begin(s) { s.lubed = 0; s.lube = (s.lube ?? 0) + 1; },
