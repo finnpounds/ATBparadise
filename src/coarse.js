@@ -20,9 +20,12 @@ let detail = DETAIL.full;
 export const bikeDetail = id => { detail = DETAIL[id] ?? DETAIL.full; count(); };
 
 // A crowd: more than CROWD of other people's bikes in the picture at once (Finn, 2026-12-23: "the bike to lower quality should only happen when
-// over a certain number of bikes are in frame"). Then what is too small to make out from where you are (lightenOne's `near`) isn't drawn. It
-// is over once there are two fewer than that, and has been for a second and a half, so a bike riding in and out of view changes nothing.
+// over a certain number of bikes are in frame"). Then theirs, never yours, are drawn by CROWDED below, and what is too small to make out from
+// where you are (lightenOne's `near`) isn't drawn. Up to that many are as the setting says. In The Big Ring's town on Finn's M3 (2048 x 1536) six is
+// about where a frame still fits in a sixtieth of a second. It is over once there are two fewer than that, and has been for a second and a half, so a bike riding in and out of view changes nothing.
 export const CROWD = { over: 6, now: false };
+const CROWDED = { shade: 0.04, steps: [[3, 0.008], [8, 0.011], [16, 0.024]] };
+const crowded = () => CROWD.now && detail.shade < CROWDED.shade ? CROWDED : detail;   // never finer than the setting asks for
 let few = 0;
 const inView = new Set();
 function count() {
@@ -186,7 +189,8 @@ export function lightenOne(g, me, runs, near) {
   // The shadow. While its list is still being made, the corners of whatever throws one are drawn as they are: they come first.
   const shade = { cell: 0, job: [], index: null };
   me.onBeforeShadow = (renderer, o, camera, shadowCamera, now) => {
-    if (shade.cell !== detail.shade) { shade.cell = detail.shade; shade.job = []; shade.making = true; }
+    const cell = crowded().shade;
+    if (shade.cell !== cell) { shade.cell = cell; shade.job = []; shade.making = true; }
     if (shade.making && gather(shade.job, cast, shade.cell, false)) { shade.index = new THREE.BufferAttribute(joined(shade.job, cast, 1), 1); shade.making = false; shade.job = []; }
     if (now === geo) { if (shade.index) geo.index = shade.index; else geo.setDrawRange(0, casting); }
   };
@@ -199,7 +203,8 @@ export function lightenOne(g, me, runs, near) {
   eye.update = camera => {
     const d = ball.copy(me.boundingSphere).applyMatrix4(me.matrixWorld).distanceToPoint(from.setFromMatrixPosition(camera.matrixWorld)) / (camera.projectionMatrix.elements[5] / 1.73);
     near(CROWD.now ? d : 0);
-    if (steps !== detail.steps) { steps = detail.steps; step = -1; }
+    const now = crowded().steps;
+    if (steps !== now) { steps = now; step = -1; }
     while (step + 1 < steps.length && d > steps[step + 1][0] + Math.min(1, steps[step + 1][0] * 0.04)) step++;
     while (step >= 0 && d < steps[step][0]) step--;
     if (step < 0) { me.geometry = geo; return; }
