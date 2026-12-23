@@ -292,14 +292,14 @@ export const cookTime = what => what === 'coffee' ? BREW_TIME : SNACKS[what]?.co
 const splittable = state => kinds(state, 'smoke').find(([id]) => !SMOKES[id]?.rolled && !SMOKES[id]?.pipe && !SMOKES[id]?.vape)?.[0] ?? null;
 export const spliffTobacco = state => pantry(state).tobacco > 0 ? 'pouch' : splittable(state);
 export function canRoll(state, what) {
-  const p = pantry(state);
+  const p = pantry(state), short = g => (p.weed || 0) >= g - 1e-9 ? null : p.weed > 0 ? `Only ${grams(p.weed)} left: it takes ${g} g` : 'No weed: it grows wild here and there, and the hidden workshops sell it';
   if (what === 'spliff') return !(p.papers > 0) ? 'No papers: the corner store sells them'
-    : !((p.weed || 0) >= SPLIFF_G - 1e-9) ? 'No weed: it grows wild here and there, and the hidden workshops sell it'
+    : short(SPLIFF_G) ? short(SPLIFF_G)
     : !spliffTobacco(state) ? 'No tobacco: a pouch, or a pack of cigarettes to split one open' : null;
-  if (what === 'bowl') return !p.pipe ? 'No pipe: the corner store sells glass ones' : !((p.weed || 0) >= BOWL_G - 1e-9) ? 'No weed: it grows wild here and there, and the hidden workshops sell it' : null;
+  if (what === 'bowl') return !p.pipe ? 'No pipe: the corner store sells glass ones' : short(BOWL_G);
   if (!(p.papers > 0)) return 'No papers: the corner store sells them';
   if (what === 'rollie') return !(p.tobacco > 0) ? 'No tobacco: a pouch at the corner store' : null;
-  return !((p.weed || 0) >= JOINT_G - 1e-9) ? 'No weed: it grows wild here and there, and the hidden workshops sell it' : null;
+  return short(JOINT_G);
 }
 export const rollTime = (state, what) => (what === 'joint' || what === 'spliff') && !pantry(state).grinder ? ROLL_TIME_HAND : what === 'bowl' ? 2 : ROLL_TIME;
 export function roll(state, what) {
@@ -319,7 +319,7 @@ export function roll(state, what) {
   addSmoke(state, what, 1);
   return true;
 }
-export const grams = g => `${(Math.round(g * 10) / 10).toString()} g`;
+export const grams = g => `${Math.round(g * 100) / 100} g`;
 
 // Seconds of riding go by: high and fed wear off (economy.js wearOff does the beer and cigarettes).
 export function wearOffMore(state, dt) {
