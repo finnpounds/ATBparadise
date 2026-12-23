@@ -794,7 +794,7 @@ export const PARTS = {
     { id: 'suntour-power-ratchet', brand: 'SunTour', name: 'Power Ratchet thumb shifters', year: 1983, type: 'thumb', speeds: 0, front: 3, friction: true, ratchet: true, bar: 'flat', shift: 0.7, color: 0xc4c8cf },
     { id: 'sram-esp-9-shifters', brand: 'SRAM', name: 'ESP 9.0 Grip Shift', year: 1997, type: 'grip', speeds: 8, front: 3, pull: 'sram', bar: 'flat', shift: 0.82, color: 0x26262a },
     { id: 'microshift-advent-x-shifter', brand: 'microSHIFT', name: 'Advent X trigger', year: 2020, type: 'trigger', speeds: 10, front: 0, pull: 'advent', bar: 'flat', shift: 0.9, color: 0x26262a },
-    { id: 'shimano-cues-u6000-shifter', brand: 'Shimano', name: 'CUES U6000 trigger', year: 2023, type: 'trigger', speeds: 11, front: 0, pull: 'cues', bar: 'flat', shift: 0.93, color: 0x26262a },
+    { id: 'shimano-cues-u6000-shifter', brand: 'Shimano', name: 'CUES U6000 trigger', year: 2023, type: 'trigger', speeds: 11, front: 2, pull: 'cues', bar: 'flat', shift: 0.93, color: 0x26262a },
     { id: 'shimano-deore-m6100-shifter', brand: 'Shimano', name: 'Deore M6100 trigger', year: 2020, type: 'trigger', speeds: 12, front: 0, pull: 'shimano12', bar: 'flat', shift: 0.94, color: 0x26262a },
     { id: 'rivendell-silver2-thumb', brand: 'Rivendell', name: 'Silver2 thumb shifters', type: 'thumb', speeds: 0, front: 3, friction: true, ratchet: true, bar: 'flat', shift: 0.85, color: 0xd8dbe0 },
     { id: 'rivendell-silver2-barend', brand: 'Rivendell', name: 'Silver2 bar-end shifters', type: 'barend', speeds: 0, front: 3, friction: true, ratchet: true, bar: 'any', shift: 0.85, color: 0xd8dbe0 },

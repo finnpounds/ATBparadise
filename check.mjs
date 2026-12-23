@@ -817,6 +817,9 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   const vLong = ride('V-brakes with long-pull levers', { brakes: 'shimano-xtr-m950-v', levers: 'shimano-xtr-m950-levers' });
   expect(base.gears === 21 && ninespeed.shift > thumbs.shift && thumbs.shift > base.shift && silver.shift > base.shift && sram.shift > base.shift, 'mismatched shifters do not shift worse');
   expect(noFront.gears === 7 && noRear.gears === 3 && ss.shift > base.shift && shortRd.gears === 18, 'missing or mismatched drivetrain parts do not lose gears');
+  const cues = ride('CUES on a double', { hubs: 'shimano-fh-m950', cranks: 'shimano-deore-m6000-2x-cranks', frontMech: 'shimano-deore-m6025-fd', rearMech: 'shimano-cues-u6000-rd',
+    cassette: 'shimano-cues-lg400-11-50', chain: 'shimano-linkglide-chain', shifters: 'shimano-cues-u6000-shifter' });
+  expect(cues.gears === 22, 'CUES shifters do not shift a double in front (Finn, 2026-12-23)');
   expect(vShort.stop > vLong.stop + 1, 'V-brakes on short-pull levers should stop worse');
   expect(why('cassette', PARTS.cassette.find(c => c.id === 'shimano-deore-m6100-10-51'), STOCK) && why('levers', PARTS.levers.find(l => l.id === 'tektro-rl340'), STOCK)
     && why('tyres', PARTS.tyres.find(t => t.id === 'rene-herse-barlow-pass'), STOCK), 'parts that cannot go on are not locked');
@@ -3016,8 +3019,15 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     for (const i of town) for (const o of R.staples(i)) { const p = PARTS[o.slot].find(q => q.id === o.id); if (!p || !(o.price > 0) || !(WORKSHOPS[i].kind === 'shop' ? p.year == null || p.year >= 1999 : E.KINDS.coop.fits(p))) wrong.push(`${WORKSHOPS[i].kind} can't have ${o.slot} ${o.id}`); }
     const caps = []; let ordered = 0, frames = 0;
     for (const f of PARTS.frame.filter(q => !q.base && !q.custom && !q.bling && q.id !== STOCK.frame)) {
-      const s = { free: false, off: [], build: normalise(STOCK), garage: [], bought: [], odo: 0, caps: 999, ...(['tutorial', 'wheelhouse'].includes(MAP_ID) && { chapter: 2 }), owned: Object.fromEntries(Object.keys(SLOTS).map(q => [q, { [STOCK[q]]: 1 }])) };   // on the story's two islands, in a story game (loot.js)
+      const s = { free: false, off: [], build: normalise(STOCK), garage: [], bought: [], bin: {}, dupes: [], odo: 0, caps: 999, ...(['tutorial', 'wheelhouse'].includes(MAP_ID) && { chapter: 2 }), owned: Object.fromEntries(Object.keys(SLOTS).map(q => [q, { [STOCK[q]]: 1 }])) };   // on the story's two islands, in a story game (loot.js)
       s.owned.shiftHousing = s.owned.brakeHousing = { ...s.owned.brakeHousing, ...s.owned.shiftHousing };
+      // What the frame needs, asked before it is in the stand (frameNeeds): the same places and parts as the stand then asks for, the bike left alone, and what it says of sizes true of them.
+      const before = JSON.stringify(s), needs = R.frameNeeds(s, f.id), of = slot => needs.find(q => q.slot === slot), got = slot => PARTS[slot].find(p => p.id === (of(slot).have ?? of(slot).on?.id ?? of(slot).offer?.id));
+      const most = +of('tyres').takes.match(/up to (\d+) mm/)?.[1], tyre = got('tyres')?.fit, inch = got('headset')?.size === 1 ? '1"' : '1⅛"';
+      if (JSON.stringify(s) !== before) wrong.push(`${f.id}: asking what it needs changed the bike`);
+      if (needs.some(q => !q.have && !q.on && !q.offer)) wrong.push(`${f.id}: nothing found for the ${needs.find(q => !q.have && !q.on && !q.offer).slot}`);
+      else if (!(Object.entries(tyre).filter(([w]) => of('tyres').takes.includes(w === '26' || w === '20' ? `${w}"` : w)).some(([, [, w]]) => w <= most)) || of('headset').takes !== `${inch} ${got('headset').cups}`
+        || Math.abs(got('hubs').width - +of('hubs').takes.match(/^(\d+) mm/)[1]) > 5 || (of('brakes').takes === 'Disc brakes') !== (f.mounts === 'disc')) wrong.push(`${f.id}: what it needs is said wrong`);
       s.owned.frame[f.id] = 1; frames++;
       const no = S.startBare(s, f.id) || S.leave(s).no, run = R.runFor(s);
       if (no || run?.bike.build.frame !== f.id) { wrong.push(`${f.id}: does not wait in the stand ${no}`); continue; }
