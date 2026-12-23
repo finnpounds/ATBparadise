@@ -4,6 +4,7 @@
 // out on the trail. Nothing here draws: main.js draws them and story.js gives them their parts in the story.
 import { SEGMENTS, WORKSHOPS, blocked, surfaceAt, height } from './world.js';
 import { BOOK } from './buildbook.js';
+import { quest } from './pay.js';
 
 // looks: shirt, trousers, skin, hair, hat (or null). want: a build book entry's id. pay is on top of the bike's worth.
 const ROSTER = [
@@ -65,8 +66,8 @@ export const BAG = (() => {
   }
   return { x: p[k], z: p[k + 1], pts: p.slice(0, k + 2) };
 })();
-export const BAG_PAY = 8;
+export const BAG_PAY = quest(8);
 
 // What a buyer pays for a bike: seven tenths of its parts' new worth (garage.js worth; trade-in gives four tenths a part)
 // and a bit for the building.
-export const offer = (p, worth) => Math.round(worth * 0.7) + p.pay;
+export const offer = (p, worth) => Math.round(worth * 0.7) + quest(p.pay);

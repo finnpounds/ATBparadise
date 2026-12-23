@@ -8,6 +8,7 @@ import { CLOTHES, clipless } from './apparel.js';
 import { MAP_ID } from './maps.js';
 import { LOCALS, inBack } from './localbook.js';
 import { cut, cutBoxes, dealer, lean } from './loot.js';
+import { quest } from './pay.js';
 
 export const RESTOCK = 4000;        // metres ridden between restocks of every shelf, bin and notice board
 export const KIT_PRICE = 8, LUBE_PRICE = 4;   // caps
@@ -361,7 +362,7 @@ export function jobs(shop, state) {
     const size = 1 + Math.floor(roll() * 3), key = `${restock(state)}-${shop}-${n}`;
     const metres = Math.hypot(WORKSHOPS[to].x - WORKSHOPS[shop].x, WORKSHOPS[to].z - WORKSHOPS[shop].z);
     if (state.jobsDone.includes(key) || state.parcels.some(p => p.key === key)) continue;
-    out.push({ key, from: shop, to, size, metres, pay: Math.round((5 + metres / 90) * (0.7 + 0.3 * size)) });
+    out.push({ key, from: shop, to, size, metres, pay: quest((5 + metres / 90) * (0.7 + 0.3 * size)) });
   }
   return out;
 }

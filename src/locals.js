@@ -25,12 +25,13 @@ import { MOTELS } from './motels.js';
 import { clubGround } from './clubs.js';
 import { ACT, ACTS, doneOn } from './awards.js';
 import { LOCALS, START_ISLE } from './localbook.js';
+import { quest } from './pay.js';
 
 export const TALK = 4.5;             // metres from a local at which the action button talks to them
 export const MEET = 130;             // metres at which you are told there is someone to meet
 export const FOUND = 4, WARM = 22;   // metres at which a hidden thing is found, and at which you are told you're close
 export const HINT = 34;              // metres the star for a hidden thing stands from it
-export const LEAD_PAY = 2, STAMP_PAY = 10, LOCAL_ACTS = 8, LOCAL_PAY = 15, PAGE_PAY = 25, BOOK_PAY = 250;
+export const LEAD_PAY = quest(2), STAMP_PAY = quest(10), LOCAL_ACTS = 8, LOCAL_PAY = quest(15), PAGE_PAY = quest(25), BOOK_PAY = quest(250);
 
 const { WORKSHOPS, SIGHTS, SUMMITS, PATHS, BUILDINGS, HALF, height, blocked, surfaceAt, nearestPath } = world;
 const V = p => ({ x: p[0], z: p[1] });

@@ -1,6 +1,6 @@
 // Ride-feel and map numbers from the physics and world alone. Run: node check.mjs
 import * as world from './src/world.js';
-import { createBike, stepBike, NEUTRAL, cruisePedal } from './src/physics.js';
+import { createBike, stepBike, NEUTRAL, cruisePedal, WHIP_AIR } from './src/physics.js';
 import { MAPS, OPEN, MAP_ID } from './src/maps.js';
 import { slamBerms, lightBerms, skidBerms } from './tools/slam.mjs';
 import * as U from './src/unlimited.js';
@@ -2379,22 +2379,24 @@ console.log('\nHandling:');
   expect(clean === 'tabletop' && sideways, 'tabletops should land straight or wash out');
   // Whip: off the same ledge, steer in the air to kick the bike sideways. Let go in time and it lines up for a
   // clean landing (a trick); hold it to the ground and it drifts out of the landing, scrubbing straight.
-  const whip = hold => {
-    const w = { ...flat('dirt'), height: (x, z) => z < 0 ? 1.5 : -(z) * 0.35 };
-    const b = createBike(0, -4, 0, w); b.vz = 8; let trick = '', most = 0, landed = -1, straight = -1, t = 0, flew = false;
+  const whip = (hold, ledge = 1.5) => {
+    const w = { ...flat('dirt'), height: (x, z) => z < 0 ? ledge : -(z) * 0.35 };
+    const b = createBike(0, -4, 0, w); b.vz = 8; let trick = '', most = 0, landed = -1, straight = -1, t = 0, flew = false, up = 0;
     for (; t < 2.5; t += DT) {
       const air = !b.grounded && t > 0.3, lateAir = air && b.y - w.height(b.x, b.z) < 1.1;
       stepBike(b, { pedal: 0, brake: 0, steer: air && (hold || !lateAir) ? hold || 1 : 0 }, DT, w);
       trick ||= b.trick; most = Math.max(most, Math.abs(b.drift));
-      flew ||= !b.grounded;
+      flew ||= !b.grounded; if (landed < 0 && !b.grounded) up += DT;
       if (flew && b.grounded && landed < 0) landed = t;
       if (landed >= 0 && straight < 0 && !b.landDrift) straight = t - landed;
     }
-    return { trick, most, crashed: b.looped > 0, straight, kmh: kmh(b) };
+    return { trick, most, up, crashed: b.looped > 0, straight, kmh: kmh(b) };
   };
   const cleanWhip = whip(0), heldWhip = whip(0.75), fullWhip = whip(1.2);
-  console.log(`  whip off a 1.5 m ledge: kicked out ${(cleanWhip.most * 57.3).toFixed(0)}°, let go in time it lands as a ${cleanWhip.trick || 'nothing'}; held to the ground at ${(heldWhip.most * 57.3).toFixed(0)}° it drifts out straight in ${heldWhip.straight.toFixed(2)} s (${heldWhip.crashed ? 'crashed' : 'rides away'} at ${heldWhip.kmh.toFixed(0)} km/h, clean ${cleanWhip.kmh.toFixed(0)}); held further it ${fullWhip.crashed ? 'goes down' : 'lands'}`);
-  expect(cleanWhip.trick === 'whip' && !cleanWhip.crashed && !heldWhip.crashed && heldWhip.straight > 0.2 && heldWhip.straight < 1 && heldWhip.kmh < cleanWhip.kmh && fullWhip.crashed, 'a whip should line up when let go, drift out of a crossed-up landing, and crash when landed too far across');
+  console.log(`  whip off a 1.5 m ledge: kicked out ${(cleanWhip.most * 57.3).toFixed(0)}°, let go in time it lands ${cleanWhip.crashed ? 'in a crash' : 'clean'}; held to the ground at ${(heldWhip.most * 57.3).toFixed(0)}° it drifts out straight in ${heldWhip.straight.toFixed(2)} s (${heldWhip.crashed ? 'crashed' : 'rides away'} at ${heldWhip.kmh.toFixed(0)} km/h, clean ${cleanWhip.kmh.toFixed(0)}); held further it ${fullWhip.crashed ? 'goes down' : 'lands'}`);
+  console.log(`  whips by air: ${[0.5, 1.5, 3].map(h => { const w = whip(0, h); return `${w.up.toFixed(2)} s ${w.trick || 'nothing'}`; }).join(', ')} (paid from ${WHIP_AIR} s)`);
+  expect([0.5, 1.5, 3].every(h => { const w = whip(0, h); return (w.trick === 'whip') === (w.up >= WHIP_AIR); }) && whip(0, 0.5).trick !== 'whip', 'a whip should count only with enough air');
+  expect(whip(0, 3).trick === 'whip' && !cleanWhip.crashed && !heldWhip.crashed && heldWhip.straight > 0.2 && heldWhip.straight < 1 && heldWhip.kmh < cleanWhip.kmh && fullWhip.crashed, 'a whip should line up when let go, drift out of a crossed-up landing, and crash when landed too far across');
   // Skid on a descent: the hips go out quickly once the back locks.
   { const w = slopeW(0.15), b = createBike(0, 0, 0, w); b.vz = 35 / 3.6; b.pitch = Math.atan(-0.15); let t = 0;
     while (Math.abs(b.drift) < 0.8 * 0.42 && t < 2) { stepBike(b, { pedal: 0, brake: 0, steer: 1, rear: 0.7 }, DT, w); t += DT; }
@@ -3123,7 +3125,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     }
     const old = { odo: 5000 }, skipped = !S.learning(old);
     console.log(`First ride: ${done.length} lessons (${done.join(', ')}), then the story's first step: ${S.current(fresh)?.id}; a rider with 5 km ridden skips them: ${skipped ? 'yes' : 'no'}`);
-    expect(done.length === S.LESSONS.length && S.current(fresh)?.id === S.STORY[0].id && skipped && fresh.caps === 3, 'the first-ride lessons can not be played through');
+    expect(done.length === S.LESSONS.length && S.current(fresh)?.id === S.STORY[0].id && skipped && fresh.caps === S.LESSONS.reduce((n, l) => n + (l.pay ?? 0), 0), 'the first-ride lessons can not be played through');
   }
 
   // The story, played through by making each step's goal come true; every challenge's test runs.

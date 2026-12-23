@@ -12,6 +12,7 @@ import { tradeIn } from './economy.js';
 import { cut } from './loot.js';
 import { routeBetween, raceSpeed, ROSTER } from './riders.js';
 import { SNACKS, addBeer, addTo } from './snacks.js';
+import { quest } from './pay.js';
 
 export const BARKEEP = { 'The Sheepfold Tap': 'Sal', 'The Lucky Spoke': 'Dottie', 'The Gap Tavern': 'Hal', 'The Kingpost': 'Mags', 'The Four Winds Tap': 'Lefty', 'The Uff Da Tap': 'Arlene', 'The Last Depot': 'Bea', 'The Puddingstone': 'Ruthie', 'The Stag': 'Fiona', 'The Sawdust Tap': 'Merle', 'Enoteca del Corso': 'Marisa', 'The Slipped Chain': 'Mabel' };
 export const barkeep = () => BAR ? BARKEEP[BAR.name] ?? 'the bartender' : 'the bartender';
@@ -19,12 +20,12 @@ export const barkeep = () => BAR ? BARKEEP[BAR.name] ?? 'the bartender' : 'the b
 export const KINDS = {
   rumour:  { name: 'A rumour', again: 1500 },
   part:    { name: 'Find me a part', again: 2000 },
-  party:   { name: 'Party run', pay: 5, again: 6000 },
+  party:   { name: 'Party run', pay: quest(5), again: 6000 },
   lend:    { name: 'Lend a bike', again: 1500 },
-  bonk:    { name: 'Bonk rescue', pay: 5, again: 0 },
+  bonk:    { name: 'Bonk rescue', pay: quest(5), again: 0 },
   photo:   { name: 'Photo request', again: 2000 },
-  sunset:  { name: 'Sunset ride', pay: 5, again: 3000 },
-  lost:    { name: 'Lost and found', pay: 5, again: 2000 },
+  sunset:  { name: 'Sunset ride', pay: quest(5), again: 3000 },
+  lost:    { name: 'Lost and found', pay: quest(5), again: 2000 },
   climb:   { name: "Kai's hill climb", again: 800 },
 };
 export const book = state => {
@@ -76,17 +77,17 @@ export function wantedPart(state, seed) {
   const [slot, id] = from[Math.floor(hash(seed) * from.length)];
   return { slot, id, pay: partPay(slot) };
 }
-export const partPay = slot => 3 + 2 * tradeIn(slot, 1);
+export const partPay = slot => quest(3 + 2 * tradeIn(slot, 1));
 export const partName = (slot, id) => title(PARTS[slot].find(p => p.id === id));
 
 // ---- Photo requests: a picture with one of these in it, big enough (lens.js MIN_FILL). A cat counts any cat; deer any deer.
 export const PHOTO = {
-  deer: { name: 'a deer', is: s => ['buck', 'doe', 'fawn'].includes(s.kind), pay: 5 },
-  goose: { name: 'a goose', is: s => s.kind === 'goose', pay: 4 },
-  rabbit: { name: 'a rabbit', is: s => s.kind === 'rabbit', pay: 4 },
-  squirrel: { name: 'a squirrel', is: s => s.kind === 'squirrel', pay: 5 },
-  cat: { name: 'a cat', is: s => s.kind === 'cat', pay: 3 },
-  kai: { name: 'Kai out riding', is: s => s.kind === 'person' && s.name === 'Kai', pay: 4 },
+  deer: { name: 'a deer', is: s => ['buck', 'doe', 'fawn'].includes(s.kind), pay: quest(5) },
+  goose: { name: 'a goose', is: s => s.kind === 'goose', pay: quest(4) },
+  rabbit: { name: 'a rabbit', is: s => s.kind === 'rabbit', pay: quest(4) },
+  squirrel: { name: 'a squirrel', is: s => s.kind === 'squirrel', pay: quest(5) },
+  cat: { name: 'a cat', is: s => s.kind === 'cat', pay: quest(3) },
+  kai: { name: 'Kai out riding', is: s => s.kind === 'person' && s.name === 'Kai', pay: quest(4) },
 };
 export const photoWant = seed => Object.keys(PHOTO)[Math.floor(hash(seed + 3) * Object.keys(PHOTO).length)];
 export const photoMatches = (want, seen, fill = 0.06) => seen.some(s => (s.fill ?? 1) >= fill && PHOTO[want].is(s));
@@ -136,7 +137,7 @@ export function bonkTop(x, z, seed) {
   const ok = TOPS.filter(t => near(t, x, z) > 350 && near(t, x, z) < 1600);
   return ok.length ? ok[Math.floor(hash(seed) * ok.length)] : TOPS.filter(t => near(t, x, z) > 350).sort((a, b) => near(a, x, z) - near(b, x, z))[0] ?? null;
 }
-export const BONK_PAY = 5;
+export const BONK_PAY = quest(5);
 
 // Sunset ride: the highest top you can get to from the bar before 18:00, given `metres` you might ride by then.
 export function sunsetTop(metres) {
@@ -186,7 +187,7 @@ export function kaiTime(c, wkg) {
   }
   return t;
 }
-export const CLIMB_PAY = [8, 3];           // a win: the first time, after
+export const CLIMB_PAY = [quest(8), quest(3)];           // a win: the first time, after
 
 // ---- Lend a bike: a kept bike goes off with a regular for LEND_KM of your riding, and comes back a little worn, with a gift.
 export const LEND_KM = 4000;
@@ -200,7 +201,7 @@ const GIFTS = [
   s => { addBeer(s, 'pbr', 6); return 'a six-pack of Pabst'; },
   s => { addTo(s, 'snack', 'whoopie', 2); return 'two whoopie pies'; },
   s => { s.beans = (s.beans || 0) + 3; return 'a bag of good coffee beans'; },
-  s => { s.caps += 6; return '6 caps'; },
+  s => { s.caps += quest(6); return `${quest(6)} caps`; },
   s => { s.treats = (s.treats || 0) + 10; return 'a bag of cat treats'; },
 ];
 export function lentBack(state) {

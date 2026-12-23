@@ -1,6 +1,7 @@
 // Group rides (Finn, 2026-12-19, from the list of next adds: "Riders who invite you on a Sunday loop at a set time, with a
 // coffee or beer stop"). The rules, no drawing: when a ride gathers at the co-op, and what it pays. riders.js finds the route
 // (groupRoute) and rides it (startGroup); main.js gathers the group, starts it on Enter, and runs the stop.
+import { quest } from './pay.js';
 export const RIDES = [
   { id: 'coffee', name: 'Sunday coffee loop', hour: 9, len: 900, stop: 'coffee', says: "Coffee at the halfway, my treat. Nobody gets dropped." },
   { id: 'beer', name: 'Evening beer ride', hour: 17.5, len: 1100, stop: 'beer', says: 'Easy pace, cold ones at the far end. We wait at the top of every climb.' },
@@ -9,7 +10,7 @@ export const RIDERS = 4;            // how many ride with you
 export const EVERY = 12 * 60;       // with day and night off: a ride gathers every 12 minutes of play
 export const OPEN = 150;            // and waits 2½ minutes for you
 export const EARLY = 1, LATE = 1;   // with day and night on: game hours before and after the hour that the group stands at the co-op
-export const PAY = 4, FIRST = 6;    // caps for riding a loop to the end, and more the first time
+export const PAY = quest(4), FIRST = quest(6);    // caps for riding a loop to the end, and more the first time
 
 const hours = h => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round(h % 1 * 60)).padStart(2, '0')}`;
 
