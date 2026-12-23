@@ -3879,7 +3879,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     for (const h of world.LOOP) {
       expect(world.surfaceAt(h.x, h.z) !== 'water' && !world.blocked(h.x, h.z), `${h.name} is in the water or in a tree`);
       const [d, p] = world.nearestPath(h.x, h.z);
-      expect(d - p.half > 2 && d - p.half < 15, `${h.name} should be beside a path, not on it`);
+      expect(d - p.half > 2 && d - p.half < (h.shelter ? 25 : 15), `${h.name} should be beside a path, not on it`);
       expect(world.LOOP.every(o => o === h || Math.hypot(o.x - h.x, o.z - h.z) > 300), `${h.name} is too near another halt`);
     }
   }
@@ -4418,6 +4418,15 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const treadNear = list => { const hs = []; for (const p of PATHS) for (let i = 0; i < p.pts.length - 2; i += 2) { const ax = p.pts[i], az = p.pts[i + 1], bx = p.pts[i + 2], bz = p.pts[i + 3], l = Math.hypot(bx - ax, bz - az) || 1; if (!list.some(([x, z]) => Math.abs(x - ax) < 16 && Math.abs(z - az) < 16)) continue; const h = world.halfAt(p, i); for (let u = 0; u < l; u += 0.5) for (const o of [-h - 0.5, -h, 0, h, h + 0.5]) hs.push(world.height(ax + (bx - ax) * u / l - (bz - az) / l * o, az + (bz - az) * u / l + (bx - ax) / l * o)); } return hs; };
   const things = [...V.COURSES.flatMap(c => c.holes.flatMap(h => [h.tee, h.basket])), ...world.SIGHTS.filter(s => !s.on && !s.afloat).map(s => [s.x, s.z])], treadWas = treadNear(things);
   const stands = world.levelStands([...V.COURSES.flatMap(c => c.holes.flatMap(h => [[...h.tee, 2.2], [...h.basket, 1.6]])), ...world.SIGHTS.filter(s => !s.on && !s.afloat).map(s => [s.x, s.z, 2])]);
+  // A yard with no station house (Hoodoo Halt, `shelter`): level and clear to the edge of the square, and the gravel leads out to a trail, easy all the way.
+  for (const h of world.LOOP) if (h.shelter) {
+    const y = [], out = h.square.slice(1);
+    for (let a = 0; a < 6.28; a += 0.4) for (const r of [1.5, 3.5]) { const x = h.x + Math.sin(a) * r, z = h.z + Math.cos(a) * r; y.push(height(x, z)); expect(!blocked(x, z) && surfaceAt(x, z) === 'gravel', `${h.name}: its yard is blocked, or not gravel`); }
+    expect(Math.max(...y) - Math.min(...y) < 0.35, `${h.name}: its yard is not level`);
+    for (let i = 1; i < out.length; i++) { const [[ax, az], [x, z]] = [out[i - 1], out[i]]; expect(!blocked(x, z) && Math.abs(height(x, z) - height(ax, az)) / Math.hypot(x - ax, z - az) < 0.12, `${h.name}: the way out of its yard is blocked or steep`); }
+    expect(PATHS.some(p => world.nearestPath(out.at(-1)[0], out.at(-1)[1], q => q === p)[0] < p.half + out.at(-1)[2] + 3.5), `${h.name}: its yard joins no trail`);
+    expect(world.nearestPath(...h.signs.at)[0] - world.nearestPath(...h.signs.at)[1].half > 1, `${h.name}: its signpost stands on a path`);
+  }
   const tilt = (x, z, r) => { const hs = [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r], [r * 0.7, r * 0.7], [-r * 0.7, -r * 0.7]].map(([a, b]) => world.height(x + a, z + b)); return Math.max(...hs) - Math.min(...hs); };
   const lone = s => !s[4] && !stands.some(o => o !== s && Math.hypot(o[0] - s[0], o[1] - s[1]) < o[2] + s[2] + 7);
   for (const s of stands) if (lone(s)) expect(tilt(s[0], s[1], s[2] * 0.95) < 0.05, `the stand at ${Math.round(s[0])}, ${Math.round(s[1])} is not level`);
@@ -5087,7 +5096,7 @@ function paintField(B, F, ROSTER) {
         continue;
       }
       tilt = Math.max(tilt, lean);
-      expect(world.surfaceAt(s.x, s.z) !== 'water' && !world.blocked(s.x, s.z) && d - p.half > 1.2 && d < 25 && lean < 0.3, `${s.n} is in the way, wet or on a slope (${lean.toFixed(2)})`);
+      expect(world.surfaceAt(s.x, s.z) !== 'water' && !world.blocked(s.x, s.z) && d - p.half > 1.2 && (d < 25 || world.LOOP.some(h => h.shelter && Math.hypot(h.x - s.x, h.z - s.z) < 40)) && lean < 0.3, `${s.n} is in the way, wet or on a slope (${lean.toFixed(2)})`);
     }
     const { PAINT } = await import('./src/paintball.js'), field = (x, z) => PAINT && Math.hypot(x - PAINT.x, z - PAINT.z) < Math.hypot(PAINT.c.hx, PAINT.c.hz) + 5;
     expect(![...mine.sights.map(s => [s.x, s.z]), ...mine.jumps, ...mine.skinnies.map(s => s.a), ...mine.berms.map(b => b.slice(2))].some(([x, z]) => field(x, z)), 'something that fills a stretch is on the paintball field');

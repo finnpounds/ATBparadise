@@ -124,6 +124,7 @@ export const COFFEES = {
   colombe:  { name: 'La Colombe draft latte', sips: 5, kick: 0.9, cup: 'can', color: 0x2b2b2b, band: 0xe9e4d6, price: 4 },
   coldbrew: { name: 'Cold brew', sips: 5, kick: 1.2, cup: 'can', color: 0x1e3a5f, band: 0xd4a373, price: 4 },
   stove:    { name: 'Stove coffee', sips: 6, kick: 1.25, cup: 'mug', color: 0xe8e2d4, band: 0x3b2414, price: 0, brewed: true },   // a pot of beans, brewed sat down
+  creamsoda: { name: 'Cold cream soda', sips: 5, kick: 0.6, cup: 'can', color: 0xe9d8a6, band: 0xc8553d, price: 0, wild: true },   // from the ice box at Hoodoo Halt (fills.js)
   hotcan:   { name: 'Hot coffee in a can', sips: 5, kick: 1.1, cup: 'can', color: 0x4a2a18, band: 0xe9d8a6, price: 0, wild: true },   // from the vending machine on Momiji Lane (fills.js)
   // Tea, from the Tandem Tea Room in Wrenchberg.
   assam:    { name: 'Assam with milk', sips: 6, kick: 0.9, cup: 'mug', color: 0xf1eee6, band: 0xa8643a, price: 2, wild: true, say: 'Six sips · strong enough to stand a spoke in' },
