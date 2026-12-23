@@ -121,7 +121,7 @@ export function keen(P, t) {
   if (t.what === 'snack') return t.id === P.snack ? 2 : 1;
   if (t.what === 'weed') return P.weed ? 2 : 0;
   const K = SMOKES[t.id];
-  if (K?.weed) return P.weed ? (t.id === 'joint' || t.id === 'spliff' && P.smoke ? 2 : 1) : 0;
+  if (K?.weed) return P.weed ? ((K.base ?? t.id) === 'joint' || (K.base ?? t.id) === 'spliff' && P.smoke ? 2 : 1) : 0;
   return !P.smoke ? 0 : t.id === P.smoke ? 2 : 1;
 }
 

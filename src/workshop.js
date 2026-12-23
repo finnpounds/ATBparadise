@@ -4,7 +4,7 @@
 // a notice board of delivery jobs, and trade-in.
 import { MAP_ID, MAPS, OPEN } from './maps.js';
 import { caps, glide, inView, legend } from './pad.js';
-import { EIGHTH, STRAINS, pantry, grams, addWeed, TREATS, BEERS, SMOKES, SNACKS, COFFEES, kinds, meals, strainOf } from './snacks.js';
+import { EIGHTH, STRAINS, pantry, grams, addWeed, TREATS, BEERS, SMOKES, SNACKS, COFFEES, kinds, meals, strainOf, PAPERS, papersOf } from './snacks.js';
 import { ROSTER } from './riders.js';
 import { profile, mate, level, LEVELS } from './sesh.js';
 import * as THREE from 'three';
@@ -826,7 +826,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
           : none('No racks or bags on this bike: everything rides on you. Bike › Racks and bags puts bags on.'));
     };
     // Everything to drink, smoke or eat, a row a kind. Its button has it in your own hand here (benchhand.js), a sip or a drag at a
-    // time as everywhere; what is cooked or rolled says where that is done.
+    // time as everywhere; what is cooked says where that is done.
     const larder = () => {
       const K = pantry(state), LIST = [['beer', '🍺', BEERS, 'Drink', 'can'], ['smoke', '🚬', SMOKES, 'Smoke', 'cig'], ['snack', '🍫', SNACKS, 'Eat', 'bite'], ['coffee', '🥤', COFFEES, 'Drink', 'cup']];
       const rows = LIST.flatMap(([what, e, all, verb, left]) => {
@@ -836,8 +836,11 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
           return item(`data-have="${what}|${id}"`, verb, true, `${k.vape ? '💨' : k.weed ? '🌿' : e} ${esc(k.short ?? k.name ?? id)}${n ? ` ×${n}` : ''}`, `${id === open ? `Open now, ${Math.round(state[left] * 100)}% left · ` : ''}${k.weed ? 'Gets you high: tricks pay more, snacks count double' : what === 'beer' ? `${k.abv}% · tricks pay double while buzzed, the aim wobbles` : what === 'smoke' ? 'A steadier aim, a little less sprint' : what === 'snack' ? `${k.bites} bites · sprint legs back` : `${k.sips} sips · more power for a few minutes`}`); });
       });
       const cooked = meals(state).map(([id, n]) => item('', '', true, `${id === 'fish' ? '🐟' : '🍜'} ${esc(SNACKS[id].name)}${n > 1 ? ` ×${n}` : ''}`, 'Cooked off the bike: your bag, Food and smokes'));
-      const weed = K.weed > 0 ? [item('', '', true, `🌿 ${grams(K.weed)} of ${esc(strainOf(state).name)}`, `Rolled or packed off the bike: your bag, Food and smokes · ${K.papers || 0} papers${K.pipe ? ', a pipe' : ''}`)] : [];
-      return head('Food and smokes') + ([...rows, ...cooked, ...weed].join('') || none('Nothing: the corner store has all of it.'));
+      // The weed and the rolling things: Roll goes to the card of what can be made, off the bike (activities.openRoll).
+      const kit = [K.weed > 0 && [`🌿 ${grams(K.weed)} of ${esc(strainOf(state).name)}`, 'Roll a joint or a spliff, or pack a bowl'], K.tobacco > 0 && ['👝 Drum tobacco', `Enough to roll about ${K.tobacco} more`],
+        ...Object.keys(PAPERS).map(z => papersOf(state, z) > 0 && [`🧻 ${PAPERS[z].name} papers ×${papersOf(state, z)}`, `${PAPERS[z].mm} mm long`]), K.tips > 0 && [`🧷 Filter tips ×${K.tips}`, 'One goes in each thing you roll'],
+        K.grinder && ['⚙️ Grinder', 'Joints and spliffs roll in about half the time'], K.pipe && ['🫧 Glass pipe', 'Packs a bowl']].filter(Boolean).map(([name, note]) => item('data-roll="1"', 'Roll', true, name, `${note} · off the bike`));
+      return head('Food and smokes') + ([...rows, ...cooked, ...kit].join('') || none('Nothing: the corner store has all of it.'));
     };
     const bag = () => head(`Bags ${used}/${carry === Infinity ? '∞' : carry} · ${state.kits} kits · ${state.lube} lube${summary(state, p) ? ' · ' + summary(state, p) : ''}`)
       + none(toolNote())
@@ -2077,6 +2080,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       if (!hand.take(what, id)) say('One is open already', 'Finish that first, and this one is next');
       return;
     }
+    if (e.target.closest('[data-roll]')) { api.close(); if (!open) hand.roll(); return; }
     const use = e.target.closest('[data-carry]');
     if (use) {
       const [what, id] = use.dataset.carry.split('|'), g = state.gear, fs = state.fishing ??= freshFishing();

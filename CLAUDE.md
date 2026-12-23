@@ -2183,7 +2183,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   better animation"; `rollPose` in activities.js): grinding or picking the bud apart, a cigarette split open for a spliff, a paper out and
   creased, filled a pinch at a time, a tip in, rolled between the thumbs, licked, the end twisted; a bowl is ground, packed and pressed down.
   The paper and the rest are drawn half again as big as life (the fists hid them), the camera comes in close, the panel names the step.
-  The weed's tile in the bag opens a card with the three ways to have it (Finn, 2026-12-23, of White Nightmare: it "doesn't give me options to actually like do the things with it"; `weedCard`); one that can't be done says why. No tile
+  Rolling is among the smokes (Finn, 2026-12-23, of White Nightmare: it "doesn't give me options to actually like do the things with it"; then "in smokes, the options for roll a spliff and all that should be there if you have the right items"): the bag's Food and
+  smokes page has groups (Drinks, Food, Smokes), and Smokes lists what can be rolled, then the weed, tobacco, papers, tips, grinder and pipe; picking any of those opens `rollCard`, every way there is, one that can't be done saying why. The Carried tab's rows for them have a Roll
+  button to the same card (`openRoll`), off the bike if you were on it. Papers come in three sizes (`PAPERS`: single wide, 1¼, king size slim; `paperCard` asks which): a spliff of 9, 13 or 18 drags, a joint of 10, 14 or 20, out of that much more weed and tobacco, drawn longer (`long`). Each is a kind of its own in
+  `SMOKES` with a `base`; `pantry.papers` is still the single wides. No tile
   in the bag is silent: a new one with no `go` says its `note` when picked. Camp food and kept fish are on Food and smokes too (picked standing, you sit down to cook), and the Carried tab has a Food and smokes heading, a row a kind, had in your
   own hand there (`larder` in workshop.js, `want` in activities.js); its old Drink and Smoke rows swallowed one whole. Seen headless with a fake pad, keys and mouse; not felt by Finn.
   Strains (Finn, 2026-12-20: "Gotta be some just outrageous weed strain names"; his thirteen, from Silver Headband Kush to Khalifa Kush, and
