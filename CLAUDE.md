@@ -184,6 +184,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/biomes.js` | Looks only: a made-up map's `biomes` (patches of country, each an ellipse with a soft, wobbling rim and maybe a height band) and which one a place or a tree belongs to. main.js draws trees and ground by them. |
 | `src/falls.js`, `src/waterMesh.js` | Waterfalls: falls.js finds them (no rendering, no dice); waterMesh.js draws them, their foam, and the shallows and surf along the shores. Looks and sound only. |
 | `src/meadow.js` | Looks only: the meadow grass round the camera. |
+| `src/gather.js` | Looks only: which trees and bushes are drawn. main.js's trees are written down in a mesh a 250 m square and kind, and never drawn; the ones in view, and those that can cast a shadow in the picture, are copied into one mesh a shape (`createGather`). |
 | `src/trees.js` | Looks only: the fuller trees near the camera (spruce, lumpy crowns, birch, redwood). |
 | `src/fills.js` | What fills Four Winds' empty stretches (`FILLS`: humps, a table, berms, skinnies, two sprints, sights), laid last of all (`layFills`, main.js and check.mjs), and the stops: sights that give a snack or coffee once a restock, or mend the bike. No rendering. |
 | `tools/quiet.mjs` | Counts a map's quiet stretches: 200 m or more of named trail with nothing to see, do or ride (`MAP=fourwinds node tools/quiet.mjs`, about 30 s). |
@@ -1902,6 +1903,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   about 67 (onemesh.js), at all times, and looks the same (a few dots in 630,000 differ). Prints on cloth, lettering, tyre knobs and see-through things are still pieces of their own. With more than six of other people's in the picture (`CROWD` in coarse.js; a shop's yard counts as one) theirs also get coarser past 3 m and lose lettering and
   knobs too small to see; it ends at four, held a second and a half, so nothing flickers. Yours is never touched. On Finn's M3 at 2048 x 1536 in The Big Ring's town, drawing alone, ms a frame, before and after: 6 bikes 15.3, 14.2; 10, 18.4, 14.2; 20, 26.1, 16.6; none 9.9. Six and the distances are Claude's picks; not felt by Finn.
   What is left of a bike's cost is mostly its triangles. A new bike anyone else rides or parks wants the `true`; one whose parts are to be swapped or recoloured after it is built does not.
+- Only the trees in view (Finn, 2026-12-23: "keep going", on frame rate; gather.js). Each 250 m square of trees was drawn whole, and again for the shadows, if any of it was in view. The trees on show are now gathered every 10 m or so and the same pictures come out. Lift chairs, caps, logs and the
+  slickrock's dashes, which were drawn wherever you were, are left out when out of view. Anything that changes a tree in `sets` must say so (`trees.changed(set)`), and a light that casts shadows of trees goes in the list given to `createGather`. TIMES
 - The big garage (Finn, 2026-12-20: "pick out a frame, put the frame in the stand ... fully build the bike at your stand ... unlimited
   inventory for the workshop garage ... selling duplicates at the stores ... all the frames you have not found yet are hidden"; "leave many
   [bikes], and they should all be like nicely sort of there, displayed ... default take your lights off"; "make the home shop like way
