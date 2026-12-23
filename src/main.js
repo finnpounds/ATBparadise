@@ -31,6 +31,7 @@ import { curioMesh, boardMesh } from './localMesh.js';
 import { createMeetups } from './meetups.js';
 import { week } from './weekend.js';
 import { rideFirst, footFirst } from './views.js';
+import { strengthOf } from './strength.js';
 import { tick as storyTick, current as storyNow, learning, skipLessons, record, alleycatFrame, ALLEYCAT_PAY, CHECK, CHALLENGES, sideQuests, ask as askSide } from './story.js';
 import { worth, sell as sellBike, hang, binned, whole, framePile } from './garage.js';
 import { tuneFor } from './tune.js';
@@ -5425,6 +5426,7 @@ renderer.setAnimationLoop(now => {
   shelter += (shelterGoal - shelter) * Math.min(1, dt * 1.5);
   bike.wind = windAt(state.wind, bike.x, bike.z, shelter);
   bike.lungs = 1 - (state.lungs || 0);                // cigarettes take some of the sprint reserve
+  bike.strength = strengthOf(state.settings);         // the Rider strength settings: your own legs, nobody else's
   if (fixingNow) for (const k in input) input[k] = 0;
   const [fromX, fromZ] = [bike.x, bike.z];
   stepBike(bike, input, dt, world);

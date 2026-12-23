@@ -1920,6 +1920,40 @@ console.log('\nHandling:');
     const [[cr0, crLegs], [cr10]] = [cruiseAt(0), cruiseAt(0.1)];
     console.log(`  easy pedalling holds ${cr0.toFixed(1)} km/h on flat dirt, ${cr10.toFixed(1)} up 10%, the legs at ${crLegs.toFixed(0)} of 100`);
     expect(cr0 > 33 && cr0 < 40 && cr10 > 17 && cr10 < 22 && crLegs > 99, 'easy pedalling should hold a quick pace on the flat, ease off up a climb, and never spend the reserve');
+    // The Rider strength settings (strength.js): with nothing set, or everything at 100%, the ride is the very same; each dial moves what
+    // it names and leaves the rest; easy pedalling goes along with them; and a rider with all of it, or none, still rides, hops and lands.
+    {
+      const { DIALS, LEAST, strengthOf, measure } = await import('./src/strength.js'), { AS_IT_CAME } = await import('./src/physics.js');
+      const { tuneFor } = await import('./src/tune.js'), { STOCK } = await import('./src/catalogue.js'), T = tuneFor(STOCK);
+      const own = k => strengthOf({ strength: k }), base = measure(AS_IT_CAME, T), near = (a, b) => Math.abs(a - b) < 0.03 * Math.abs(b);
+      expect(strengthOf({}) === AS_IT_CAME && DIALS.every(([id]) => AS_IT_CAME[id] === 1) && Object.keys(AS_IT_CAME).length === DIALS.length, 'every strength dial should start at what the rider came with');
+      expect(JSON.stringify(measure(own({ power: 1 }), T)) === JSON.stringify(base), 'dials at 100% should ride exactly as with none set');
+      expect(Object.values(own({ power: 99, hop: -3, climb: 'x', sprint: NaN })).every(Number.isFinite) && own({ power: 99 }).power === 2 && own({ hop: -3 }).hop === LEAST && own({ climb: 'x' }).climb === 1, 'a strength out of range should be brought back into it');
+      const up = Object.fromEntries(DIALS.map(([id, , most]) => [id, measure(own({ [id]: most }), T)])), down = Object.fromEntries(DIALS.map(([id]) => [id, measure(own({ [id]: LEAST }), T)]));
+      expect(up.power.flat > base.flat * 1.2 && down.power.flat < base.flat * 0.85, 'power should change the pace on the flat');
+      expect(up.climb.hill > base.hill * 1.1 && down.climb.hill < base.hill && near(up.climb.flat, base.flat), 'climbing should change a hill and not the flat');
+      expect(down.torque.hill < base.hill * 0.8 && near(up.torque.flat, base.flat), 'half the torque should tell on a hill');
+      expect(up.sprint.top > base.top * 1.1 && near(up.sprint.flat, base.flat), 'sprint should change the sprint and hardly the cruise');
+      expect((up.stamina.lasts ?? 999) > base.lasts * 2 && down.stamina.lasts < base.lasts * 0.7 && near(up.stamina.flat, base.flat), 'stamina should be how long the legs last');
+      expect(up.recover.back < base.back * 0.4 && down.recover.back > base.back * 1.8, 'recovery should be how fast the legs come back');
+      expect(Math.abs(up.hop.high / base.high - 2) < 0.1 && Math.abs(down.hop.high / base.high - 0.5) < 0.05, 'hop height should be a height');
+      // Pumped through rollers, each push timed into the dip.
+      const rolls = { ...flat('dirt'), height: (x, z) => z < 0 ? 0 : 0.2 * Math.cos(z / 6 * 2 * Math.PI) - 0.2 };
+      const pumped = k => { const b = createBike(0, 0, 0, rolls); b.strength = k; b.vz = 6; for (let t = 0; t < 8; t += DT) stepBike(b, { pedal: 0, brake: 0, steer: 0, stand: (((b.z % 6) + 6) % 6) > 2 && (((b.z % 6) + 6) % 6) < 5 }, DT, rolls); return b.z; };
+      const [pLess, pSame, pMore] = [own({ pump: LEAST }), AS_IT_CAME, own({ pump: 2 })].map(pumped);
+      expect(pMore > pSame * 1.02 && pLess < pSame * 0.98, 'pumping should be worth more with a stronger push');
+      const easy = k => [0, 0.1].map(grade => { const w = slopeW(-grade), b = createBike(0, 0, 0, w); b.strength = k; for (let t = 0; t < 60; t += DT) stepBike(b, { pedal: cruisePedal(b, DT), brake: 0, steer: 0 }, DT, w); return [kmh(b), b.reserve]; });
+      const [e0, e10] = easy(AS_IT_CAME), [p0, p10] = easy(own({ power: 1.5 })), [, k10] = easy(own({ climb: 3 }));
+      expect(p0[0] > e0[0] * 1.08 && p10[0] > e10[0] * 1.15 && k10[0] > e10[0] * 1.08 && Math.min(p0[1], p10[1], k10[1]) > 99, 'easy pedalling should go along with the legs you set, and still never spend the reserve');
+      const all = Object.fromEntries(DIALS.map(([id, , most]) => [id, most])), none = Object.fromEntries(DIALS.map(([id]) => [id, LEAST]));
+      const landed = k => { const w = flat('dirt'), b = createBike(0, 0, 0, w); b.strength = k; b.vz = 6; let hit = 0; for (let t = 0; t < 4; t += DT) { stepBike(b, { pedal: 1, brake: 0, steer: 0, hop: t === 0, hopHeld: true }, DT, w); hit = Math.max(hit, b.impact); } return [hit, b.crash, b.y]; };
+      const [strongLand, stockLand] = [landed(all), landed(AS_IT_CAME)];
+      const steep = own(all), wallW = slopeW(-0.25), sb = createBike(0, 0, 0, wallW); sb.strength = steep; run(sb, { pedal: 1, brake: 0, steer: 0 }, 30, wallW); const shiftsWere = sb.shifts; run(sb, { pedal: 1, brake: 0, steer: 0 }, 30, wallW);
+      const weak = measure(own(none), T);
+      console.log(`  rider strength, as it came, everything up, everything down: flat ${[base, measure(own(all), T), weak].map(m => (m.flat * 3.6).toFixed(0)).join(', ')} km/h, up 10% ${[base, measure(own(all), T), weak].map(m => (m.hill * 3.6).toFixed(0)).join(', ')}; the legs burn after ${base.lasts.toFixed(0)} s of sprint, back in ${base.back.toFixed(0)}`);
+      console.log(`    easy pedalling ${e0[0].toFixed(1)}, ${e10[0].toFixed(1)} up 10%; with half as much power again ${p0[0].toFixed(1)}, ${p10[0].toFixed(1)}; with all the climbing ${k10[0].toFixed(1)}; a hop twice as high lands at ${strongLand[0].toFixed(1)} m/s (${stockLand[0].toFixed(1)} as it came); pumped 8 s: ${[pLess, pSame, pMore].map(v => v.toFixed(0)).join(', ')} m`);
+      expect(strongLand[0] < 4.5 && !strongLand[1] && Math.abs(strongLand[2]) < 0.05 && weak.flat > 4 && weak.hill > 1.5 && sb.vz > 2 && sb.shifts - shiftsWere < 4, 'the strongest and the weakest rider should still ride, land a hop and hold a gear');
+    }
     // The heavier the going the harder the legs dig (heavyLegs), and the automatic picks a gear up a wall and stays in it. The bigger and
     // softer the tyre, the less a rock costs, and the more the bike bounces (tyrespring.js), and it always settles.
     {
@@ -3022,8 +3056,15 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     for (const i of town) for (const o of R.staples(i)) { const p = PARTS[o.slot].find(q => q.id === o.id); if (!p || !(o.price > 0) || !(WORKSHOPS[i].kind === 'shop' ? p.year == null || p.year >= 1999 : E.KINDS.coop.fits(p))) wrong.push(`${WORKSHOPS[i].kind} can't have ${o.slot} ${o.id}`); }
     const caps = []; let ordered = 0, frames = 0;
     for (const f of PARTS.frame.filter(q => !q.base && !q.custom && !q.bling && q.id !== STOCK.frame)) {
-      const s = { free: false, off: [], build: normalise(STOCK), garage: [], bought: [], odo: 0, caps: 999, ...(['tutorial', 'wheelhouse'].includes(MAP_ID) && { chapter: 2 }), owned: Object.fromEntries(Object.keys(SLOTS).map(q => [q, { [STOCK[q]]: 1 }])) };   // on the story's two islands, in a story game (loot.js)
+      const s = { free: false, off: [], build: normalise(STOCK), garage: [], bought: [], bin: {}, dupes: [], odo: 0, caps: 999, ...(['tutorial', 'wheelhouse'].includes(MAP_ID) && { chapter: 2 }), owned: Object.fromEntries(Object.keys(SLOTS).map(q => [q, { [STOCK[q]]: 1 }])) };   // on the story's two islands, in a story game (loot.js)
       s.owned.shiftHousing = s.owned.brakeHousing = { ...s.owned.brakeHousing, ...s.owned.shiftHousing };
+      // What the frame needs, asked before it is in the stand (frameNeeds): the same places and parts as the stand then asks for, the bike left alone, and what it says of sizes true of them.
+      const before = JSON.stringify(s), needs = R.frameNeeds(s, f.id), of = slot => needs.find(q => q.slot === slot), got = slot => PARTS[slot].find(p => p.id === (of(slot).have ?? of(slot).on?.id ?? of(slot).offer?.id));
+      const most = +of('tyres').takes.match(/up to (\d+) mm/)?.[1], tyre = got('tyres')?.fit, inch = got('headset')?.size === 1 ? '1"' : '1⅛"';
+      if (JSON.stringify(s) !== before) wrong.push(`${f.id}: asking what it needs changed the bike`);
+      if (needs.some(q => !q.have && !q.on && !q.offer)) wrong.push(`${f.id}: nothing found for the ${needs.find(q => !q.have && !q.on && !q.offer).slot}`);
+      else if (!(Object.entries(tyre).filter(([w]) => of('tyres').takes.includes(w === '26' || w === '20' ? `${w}"` : w)).some(([, [, w]]) => w <= most)) || of('headset').takes !== `${inch} ${got('headset').cups}`
+        || Math.abs(got('hubs').width - +of('hubs').takes.match(/^(\d+) mm/)[1]) > 5 || (of('brakes').takes === 'Disc brakes') !== (f.mounts === 'disc')) wrong.push(`${f.id}: what it needs is said wrong`);
       s.owned.frame[f.id] = 1; frames++;
       const no = S.startBare(s, f.id) || S.leave(s).no, run = R.runFor(s);
       if (no || run?.bike.build.frame !== f.id) { wrong.push(`${f.id}: does not wait in the stand ${no}`); continue; }
