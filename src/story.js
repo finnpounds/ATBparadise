@@ -25,6 +25,7 @@ import * as repairs from './repairs.js';
 import { FIRST_DAY } from './firstday.js';
 import { prize } from './loot.js';
 import * as US from './units.js';
+import { LESSONS as BENCH, ALL_PAY, ALL_KITS, ALL_SAID } from './lessons.js';
 
 const SHOP = WORKSHOPS.findIndex(w => w.kind === 'shop');
 const coop = WORKSHOPS[0], shop = WORKSHOPS[SHOP], mo = person('mo');
@@ -201,6 +202,8 @@ const ISLAND_SIDE = !isle ? [] : [
   shop && { id: 'modern', who: 'Dana', after: 'back1', goal: 'Fit a part made in 2005 or later', where: dana, pay: 4,
     done: s => s.free || Object.values(resolve(s.build)).some(p => p?.year >= 2005 && p.id !== 'none'),
     say: `Hi! Dana, ${shop.name}, two doors along from Hal. His shelf is older than both of us. Put one part on that bike made this century: mine's the shelf with new stuff. I won't tell him.` },
+  shop && { id: 'school', who: 'Dana', after: 'back1', goal: `Ask at Dana's bench how bikes work, if you like`, where: dana, pay: 2, done: s => !!s.side?.bench,
+    say: `There's a bench at the side of my shop, and I'll show anybody anything on it. Tyres, brakes, why your gears won't click. Or buy a whole one off the floor and never think about it. It rides exactly the same.` },
   TABLES[0] && { id: 'dominoes', who: TABLES[0].rival, after: 'coffee', goal: `Play ${TABLES[0].rival} at dominoes`, where: () => TABLES[0], count: act('dominoes'), pay: 3,
     say: (pad, touch) => `New face! I'm ${TABLES[0].rival}, I'm outside the café most days with a box of bones. Sit down for a game: ${B(pad, touch, 'Triangle', 'Act', 'Enter')} by the table. Seven each, match the ends, first out wins.` },
   MINIGOLF && shop && { id: 'minigolf', who: 'Dana', after: 'cat', goal: 'Sink a hole of mini golf', where: () => MINIGOLF, count: act('minigolf'), pay: 2,
@@ -238,7 +241,10 @@ export const SIDE = ISLAND_SIDE;
 // In a game on the first chapter (firstday.js) the work orders are the story, and what the older one led you through comes as side quests.
 const ASKED = repairs.ASKS.map(q => q.count ? { ...q, count: act(q.count === true ? 'sprint' : q.count) } : q);
 const ORDER_SIDE = MAP_ID !== FIRST_DAY.map ? ASKED : [...Object.entries(FIRST_DAY.sides).map(([id, after]) => ({ ...ISLAND_STORY.find(q => q.id === id), after })).filter(q => q.id), ...ISLAND_SIDE, ...ASKED];
-const sides = s => repairs.on(s) ? ORDER_SIDE : SIDE;
+// What is learnt at Dana's bench (lessons.js) counts as side quests: a job there is open once you pick it, never by itself.
+const TAUGHT = !isle || !shop ? [] : BENCH.map(l => ({ ...l, who: 'Dana', goal: l.goal ?? l.name, where: () => l.home ? { x: GARAGE.x, z: GARAGE.z } : null }));
+export const SIDES = [...SIDE, ...TAUGHT];
+const sides = s => [...(repairs.on(s) ? ORDER_SIDE : SIDE), ...TAUGHT];
 export const STORY = MAP_ID === 'tutorial' ? ISLAND_STORY : VISIT_STORY ?? TOWN_STORY;
 const ISLAND_LAST = { who: 'Hal', say: `Press Enter at the station for the train to ${home}. Come back and see us some time: anything you've not done here is on the map's Missions tab.` };
 const VISIT_LAST = { who: '', say: `Every corner of ${here}, seen and stamped. Do eight different things here for the island's own stamp and the page is full. The next island is a ticket away at the station.` };
@@ -343,6 +349,7 @@ export function tick(s, at, ride, ev = {}, pad = false, touch = false) {
       s.learnBase = { odo: s.odo ?? 0 };
       for (const k in ev) ev[k] = 0;        // the next lesson counts from here
     }
+    if (sides(s).length) sidesDone(s, out);   // what you asked for at Dana's bench doesn't wait
     return out;                             // the story waits until they're done (challenges too: nothing to pay yet)
   }
   const orders = repairs.on(s), st = orders ? null : story(s);
@@ -380,11 +387,10 @@ export function tick(s, at, ride, ev = {}, pad = false, touch = false) {
 const SIDE_GAP = 40, ORDER_GAP = 110;   // slower on the work orders, which are the reason you are here
 let sideWait = 8;
 const passed = (s, st, id) => repairs.on(s) ? repairs.passed(s, id) : (s.side?.done ?? []).includes(id) || (STORY.findIndex(q => q.id === id) >= 0 && STORY.findIndex(q => q.id === id) < st.step);
-function sideTick(s, st, spoke, pad, touch) {
-  const list = sides(s);
-  if (!list.length) return [];
-  const out = [], sd = s.side ??= { on: {}, done: [] };
-  for (const q of list) {
+// The open ones that are done by now: paid, and what they come to said.
+function sidesDone(s, out) {
+  const sd = s.side ??= { on: {}, done: [] };
+  for (const q of sides(s)) {
     const base = sd.on[q.id];
     if (!base || sd.done.includes(q.id)) continue;
     fill(s, base);
@@ -395,9 +401,16 @@ function sideTick(s, st, spoke, pad, touch) {
     s.caps += q.pay ?? 0;
     out.push({ kind: 'side', goal: q.goal, pay: q.pay ?? 0 });
     if (repairs.on(s)) prize(s, q.id, out);
+    if (q.learn) taught(s, q, out);
   }
+}
+function sideTick(s, st, spoke, pad, touch) {
+  const list = sides(s), out = [];
+  if (!list.length) return out;
+  sidesDone(s, out);
+  const sd = s.side;
   if (--sideWait > 0 || spoke) return out;
-  const next = list.find(q => !sd.on[q.id] && !sd.done.includes(q.id) && passed(s, st, q.after));
+  const next = list.find(q => !sd.on[q.id] && !sd.done.includes(q.id) && q.after && passed(s, st, q.after));
   if (next) {
     sideWait = st ? SIDE_GAP : ORDER_GAP;
     sd.on[next.id] = tally(s);
@@ -410,6 +423,40 @@ export function ask(s, id, pad, touch) {
   const q = ORDER_SIDE.find(k => k.id === id), sd = s.side ??= { on: {}, done: [] };
   sd.on[id] = tally(s);
   return [{ kind: 'say', who: whoOf(q), text: sayOf(q, pad, touch, s), goal: q.goal, chapter: 'Side quest', now: true }];
+}
+// ---- Dana's bench ----
+// What it comes to, in Dana's words, once a lesson is done; and something for doing the lot.
+function taught(s, q, out) {
+  if (!q.q) out.push({ kind: 'say', who: q.who, text: q.learn, goal: q.name, chapter: 'Dana’s bench', now: true });   // a question says it on its own card
+  if (!TAUGHT.every(l => s.side.done.includes(l.id))) return;
+  s.caps += ALL_PAY;
+  s.kits += ALL_KITS;
+  out.push({ kind: 'side', goal: 'Everything on Dana’s bench', pay: ALL_PAY }, { kind: 'say', who: q.who, text: ALL_SAID, goal: 'That’s the lot', chapter: 'Dana’s bench' });
+}
+export const hasBench = TAUGHT.length > 0;
+// The bench as it is now: [{ ...lesson, state: 'done' | 'on' | '', no }], no being why a job can't be started yet.
+export function bench(s) {
+  const sd = s.side ??= { on: {}, done: [] };
+  sd.bench = 1;
+  return TAUGHT.map(l => ({ ...l, state: sd.done.includes(l.id) ? 'done' : sd.on[l.id] ? 'on' : '', no: l.can?.(s, !repairs.on(s) || repairs.fixed(s, 'shed')) || '' }));
+}
+// A job picked there: opened, or told again if it is open already.
+export function startJob(s, id, pad, touch) {
+  const q = TAUGHT.find(l => l.id === id), sd = s.side;
+  if (!sd.on[id]) { const from = q.begin(s); sd.on[id] = { ...tally(s), ...from }; }
+  return [{ kind: 'say', who: q.who, text: sayOf(q, pad, touch), goal: q.goal, chapter: 'Dana’s bench', now: true }];
+}
+// The world, and so tick(), waits while the parts screen is open: this looks on, so what is taken off and put back there is seen.
+export function watchBench(s) { for (const q of TAUGHT) if (s.side?.on[q.id]) q.done(s, s.side.on[q.id]); }
+// A question got right: done, and paid the first time.
+export function answered(s, id) {
+  const q = TAUGHT.find(l => l.id === id), sd = s.side, out = [];
+  if (sd.done.includes(id)) return out;
+  sd.done.push(id);
+  s.caps += q.pay;
+  out.push({ kind: 'side', goal: q.name, pay: q.pay });
+  taught(s, q, out);
+  return out;
 }
 // The side quests open now, for the map's Missions tab.
 export function sideQuests(s) {

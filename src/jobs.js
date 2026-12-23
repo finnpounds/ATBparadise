@@ -3,7 +3,7 @@
 // is, what it pays, and what came before it. And everything already done, read back off the save: nothing new is kept. No rendering,
 // jobbook.js draws it. An order from the story's repairs (repairs.js `orderBook`) is handed in as `orders`.
 import * as world from './world.js';
-import { STORY, SIDE, CHALLENGES, learning } from './story.js';
+import { STORY, SIDES, CHALLENGES, learning } from './story.js';
 import { locals, met, stamped, leadOf, progress, LEAD_PAY, STAMP_PAY } from './locals.js';
 import { DARES, PAY as DARE_PAY } from './dares.js';
 import { MAP_ID } from './maps.js';
@@ -53,7 +53,7 @@ export function entry(m, { state: s, ride = {}, pad = false, touch = false, orde
       Object.assign(out, { who: call(q.who, s) || '', say: call(q.say, pad, touch), pay: q.pay, along: `Step ${k + 1} of ${STORY.length}` });
     }
   } else if (m.id.startsWith('side:')) {
-    const q = SIDE.find(p => p.id === id);
+    const q = SIDES.find(p => p.id === id);
     if (q) Object.assign(out, { who: call(q.who, s), say: call(q.say, pad, touch), pay: q.pay });
   } else if (m.id.startsWith('work:')) {
     const o = orders.find(p => p.id === id);
@@ -126,7 +126,7 @@ export function finished(s, orders = []) {
       if (i === upto - 1 && !over && !call(STORY[upto]?.chapter, s)) out.splice(out.indexOf(chapter), 1);   // the one you are in the middle of is on the Story tab
     });
   }
-  for (const id of s.side?.done ?? []) { const q = SIDE.find(p => p.id === id); if (q) add('Side quests', `side:${id}`, call(q.goal, s), `For ${call(q.who, s)}`); }
+  for (const id of s.side?.done ?? []) { const q = SIDES.find(p => p.id === id); if (q) add('Side quests', `side:${id}`, call(q.goal, s), `For ${call(q.who, s)}`); if (q?.learn) Object.assign(out.at(-1), { who: q.who, say: q.learn }); }
   for (const a of locals()) if (stamped(s, a)) { add('Locals', `local:${a.id}`, a.name, `${a.who} stamped your passport`); out.at(-1).steps = a.leads.map(l => [l.go, 'done']); }
   for (const t of world.TOURS ?? []) if ((s.tours?.[t.id] ?? 0) >= t.steps.length) { add('Round the map', `tour:${t.id}`, t.name, `${t.from} sent you`); out.at(-1).steps = t.steps.map(q => [q.go, 'done']); }
   for (const c of CHALLENGES) if (s.challenges?.includes(c.id)) add('Challenges', `challenge:${c.id}`, c.name);
