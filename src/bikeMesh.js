@@ -788,6 +788,11 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
     const fo = {}, ro = {};                 // where the housing ends, on a caliper that says so
     fit('brakes', fg, discCaliper(brakes, mat, { R, dir: fd, cap: capColour, out: fo, below: true }), relF(front).add(v(rotorF, 0, 0)));
     fit('brakes', bike, discCaliper(brakes, mat, { R, dir: rd, cap: capColour, out: ro, below: true }), rear.clone().add(v(rotorR, 0, 0)));
+    if (!brakes.hydraulic) for (const e of [-0.018, 0.018]) {       // the mount that holds it: two arms off the back of the leg
+      const at = relF(front).add(v(rotorF + 0.0085, 0, 0)).addScaledVector(fd, R - 0.006).addScaledVector(turn(fd, Math.PI / 2), e);
+      const foot = Array.from({ length: 41 }, (_, i) => blade.getPoint(1 - i / 100)).reduce((q, p) => p.distanceTo(at) < q.distanceTo(at) ? p : q);
+      tube(fork, forkPaint, 0.0046, foot, at, 10);
+    }
     hoseF = { at: fo.stop.add(relF(front)).add(v(rotorF, 0, 0)), into: fo.into };      // down the back of the fork leg, straight down into the caliper
     // The rear hose or cable comes along the chain stay and up into the caliper from in front.
     hoseR = { at: ro.stop.add(rear).add(v(rotorR, 0, 0)), into: ro.into };
