@@ -75,6 +75,24 @@ export function lightBerms(world, P, v, stick) {
     return { kink, over, air };
   });
 }
+// Every berm come into at three places across it, with a hop and then nothing on the stick: how many times in a second the bars swing back the other
+// way (by 1.5 degrees or more, wheels on the ground), at worst.
+export function calmBerms(world, P, v) {
+  return world.BERMS.filter(B => B.p.length >= 10).flatMap(B => [-1, 0.5, 2].map(out => {
+    const p = B.p, pts = even(p), a = Math.atan2(p[2] - p[0], p[3] - p[1]), turns = [];
+    const b = P.createBike(p[0] - Math.cos(a) * out * B.side, p[1] + Math.sin(a) * out * B.side, a, world);
+    b.vx = Math.sin(a) * v; b.vz = Math.cos(a) * v;
+    let way = 0, far = 0;
+    for (let t = 0; t < 4; t += DT) {
+      if (near(pts, b.x, b.z).d > 8 || Math.hypot(b.vx, b.vz) < 3) break;
+      P.stepBike(b, { pedal: 0.6, brake: 0, steer: 0, hop: Math.abs(t - 0.3) < DT / 2 }, DT, world);
+      if (!b.grounded) { way = 0; far = b.steer; continue; }
+      if ((b.steer - far) * (way || 1) > 0 && way) far = b.steer;
+      else if (Math.abs(b.steer - far) > 0.026) { if (way) turns.push(t); way = Math.sign(b.steer - far); far = b.steer; }
+    }
+    return Math.max(0, ...turns.map(u => turns.filter(w => w >= u && w < u + 1).length));
+  }));
+}
 // A little skid in a berm: the back wheel locked for half a second in the turn, then let go. How far it kicks out (degrees), how long it takes to come
 // back in line, and the speed left 1.6 s in as a share of the same ride without the skid.
 export function skidBerms(world, P, v, hold = 0.5) {

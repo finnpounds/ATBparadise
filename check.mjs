@@ -2,7 +2,7 @@
 import * as world from './src/world.js';
 import { createBike, stepBike, NEUTRAL, cruisePedal, WHIP_AIR } from './src/physics.js';
 import { MAPS, OPEN, MAP_ID } from './src/maps.js';
-import { slamBerms, lightBerms, skidBerms } from './tools/slam.mjs';
+import { slamBerms, lightBerms, calmBerms, skidBerms } from './tools/slam.mjs';
 import * as U from './src/unlimited.js';
 import { freshWind, stepWind, windAt, exposure, fromWord } from './src/wind.js';
 import { stepWeather, forecast } from './src/weather.js';
@@ -508,6 +508,12 @@ if (world.LIFTS.length) {
     if (all.length < 12) continue;
     console.log(`Berms at 36 km/h with ${stick ? 'a light touch on' : 'nothing on'} the stick: ${thrown} of ${all.length} throw the bike off the top`);
     expect(thrown <= all.length * 0.15, `${thrown} of ${all.length} berms throw a bike off their top at 36 km/h, stick ${stick}`);
+  }
+  // A hop onto a berm and nothing on the stick: the hold neither lets go and grabs again nor flickers (Finn, 2026-12-23: "you just like waddle side to side ... very quickly").
+  {
+    const all = calmBerms(world, P, 6), twitchy = all.filter(k => k >= 5).length;
+    if (all.length) console.log(`Hopped onto a berm with nothing on the stick: ${twitchy} of ${all.length} rides twitch the bars five times or more in a second`);
+    expect(twitchy <= Math.max(1, all.length * 0.05), `${twitchy} of ${all.length} rides hopped onto a berm twitch from side to side`);
   }
   // A little skid kicked out in a berm (Finn, the same day: "kick out a little skid ... and then proceed with the speed").
   {
