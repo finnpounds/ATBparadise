@@ -1515,6 +1515,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   with the reason (tyre wheel size, cassette vs hub fitting, levers and shifters vs flat or drop bars);
   a part that goes on but doesn't suit the rest is allowed, and `gearing()` says what it costs (lost gears,
   slower or jumpy shifts, weak brakes). Friction shifters work with anything.
+- Front and rear shifters, down tube shifters, and what really works together (Finn, 2026-12-23: "there should be a front shifter and a rear shifter for the ones that go on the handlebars"; "do your 11 speed in the back and your 2x or 3x in the
+  front"; "3x1 or a 2x1 if you're really into that"; "There should also be down tube shifters"; "another pass on drivetrain compatibility"). Where older entries differ, this wins. `shifters` is the rear one, `frontShifter` the front; each front one is half of a real pair (`pair`, `frontOf(id)`,
+  id + `-front`), made from the pairs, so a new pair of shifters needs only its own row. normalise() gives a build that names only the rear one its partner; found or won shifters bring both, shops sell each alone, old saves were given theirs (game.js). A state for a test starts from `normalise(STOCK)`, not `STOCK`.
+  Rear: number of clicks against cogs, and cable pull against derailleur (`pull`: Dyna-Sys 10 and mountain 11 are their own; 7 and 8 speed nearly mix), cog spacing (CUES is its own). Front: rings, and road against mountain derailleurs, only where the shifter clicks. More than one ring over one cog needs a derailleur or the Paul Melvin
+  for the slack. Track frames have no `hanger`. Road 11-speed cassettes need the longer `hg11` body. Down tube shifters (four pairs, `type: 'downtube'`) go on slim steel tubes only (`slimTube`), with any bars, and their gear cables run bare along the down tube whatever the frame's own routing.
+  Why something won't go on is `why()`, what it costs once on is `gearing().notes`. Sources and guesses: SHIFTING in catalogue.js's header. The game still has no bottom bracket. Seen headless; not felt by Finn.
 - Disc brakes, doubles and hardware (Finn, 2026-12-17: "Add disc brakes ... a 2x situation ... extractor caps and chainring
   bolts"). Brakes of `type: 'disc'` need frame `mounts` of 'disc' or 'both' (rim brakes need 'rim' or 'both'), a hub with a
   `disc` mount and a rotor (the Rotors slot, on the Brakes tab; Center Lock rotors only on Center Lock hubs). Hydraulic brakes

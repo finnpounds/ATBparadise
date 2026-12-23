@@ -19,7 +19,7 @@ import { startCrash, stepCrash, joint, bikeFrame, getUp, CRASH } from './ragdoll
 import { createMinimap, LIFT_COLOR } from './minimap.js';
 import { createBigMap } from './bigmap.js';
 import { createSettings } from './settings.js';
-import { PARTS, SLOTS, PRESETS, WIDE, title } from './catalogue.js';
+import { PARTS, SLOTS, PRESETS, WIDE, title, frontOf } from './catalogue.js';
 import { buildItem, buildStand, CLAMP } from './itemMesh.js';
 import { profile, having, sip, level, bond, mate, handRound, ask as askFor, word, FRIEND, levelName } from './sesh.js';
 import { person, keeper as buildKeeper, live, act, letGo as putAway, doing, smokeAt } from './peopleMesh.js';
@@ -2649,6 +2649,7 @@ const workshop = createWorkshop(renderer, {
 function award(p, where) {
   take(p.slot, p.id, p.condition, true, `won it: ${where.toLowerCase()}`);
   carryHome(state, p.slot, p.id);
+  withSet(p.slot, p.id, p.condition, `won it: ${where.toLowerCase()}`);
   found(title(PARTS[p.slot].find(q => q.id === p.id)), `${SLOTS[p.slot]} · ${where} · ${Math.round(p.condition * 100)}% · press I to fit it`);
   sound.pickup();
   save();
@@ -4613,14 +4614,19 @@ function mapMarks(full) {
   return marks;
 }
 
-// Housing comes in full sets, found as well as bought (shopkeep.js): the other half comes to you too. Returns what it is, or ''.
+// Housing comes in full sets, found as well as bought (shopkeep.js), and found shifters are a pair, front and rear: the other half comes to you too.
+// Returns what it is, or ''.
 function withSet(slot, id, c, how) {
-  const set = /Housing$/.test(slot) && housingSet(id), other = set && (set.brake === id ? set.shift : set.brake);
-  if (!other || other === id) return '';
-  const s = other === set.shift ? 'shiftHousing' : 'brakeHousing', had = state.owned[s][other];
-  take(s, other, c, true, how);
-  if (had === undefined || c > had) carryHome(state, s, other);
-  return title(PARTS[s].find(q => q.id === other));
+  if (slot === 'shifters') return otherHalf('frontShifter', frontOf(id), c, how);
+  const set = /Housing$/.test(slot) && housingSet(id), half = set && (set.brake === id ? set.shift : set.brake);
+  return !half || half === id ? '' : otherHalf(half === set.shift ? 'shiftHousing' : 'brakeHousing', half, c, how);
+}
+function otherHalf(s, id, c, how) {
+  if (id === 'none') return '';
+  const had = state.owned[s][id];
+  take(s, id, c, true, how);
+  if (had === undefined || c > had) carryHome(state, s, id);
+  return title(PARTS[s].find(q => q.id === id));
 }
 
 // What a stash or a drop holds goes to you, with its card. A part you have already: you keep the better copy and the
@@ -4668,7 +4674,7 @@ function handOver(s, more = '') {
       const spare = had === undefined ? 0 : tradeIn(s.slot, Math.min(had, c));   // two of one part: the worse one is kept with the duplicates at home (spares.js), worth its trade-in at any workshop
       const twice = had === undefined ? '' : (c > had ? ` · better than yours (${Math.round(had * 100)}%), which` : ' · you have a better one, so this') + ` goes home with your duplicates: any workshop gives ${spare} cap${spare > 1 ? 's' : ''} for it`;
       found((tier === 'legendary' ? 'Grail! ' : tier === 'iced' ? 'Iced out! ' : '') + title(PARTS[s.slot].find(q => q.id === s.id)),
-        `${inStory(state) && SLOTS[s.slot] ? `${TIERS[tierOf(s.slot, s.id, c)]} · ` : ''}${SLOTS[s.slot] ?? 'Whole groupset'} · ${c > 0.85 ? 'clean' : c > 0.5 ? 'worn' : 'rough'}, ${Math.round(c * 100)}%${both ? ` · the full set, with the ${both}` : ''}${twice}${paid}`
+        `${inStory(state) && SLOTS[s.slot] ? `${TIERS[tierOf(s.slot, s.id, c)]} · ` : ''}${SLOTS[s.slot] ?? 'Whole groupset'} · ${c > 0.85 ? 'clean' : c > 0.5 ? 'worn' : 'rough'}, ${Math.round(c * 100)}%${both ? ` · ${s.slot === 'shifters' ? 'the pair' : 'the full set'}, with the ${both}` : ''}${twice}${paid}`
         + (s.slot === 'frame' ? ` · ${papers(PARTS.frame.find(q => q.id === s.id), state.papers[s.id], tier === 'legendary', c).short}; its papers are on the Book tab` : '') + ' · press I to fit it');
     }
     sound.pickup();

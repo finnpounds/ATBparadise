@@ -33,15 +33,15 @@ const block = (g, w, h, d, color, at, turn) => add(g, new THREE.BoxGeometry(w, h
 // levers, shifters) side by side. Used at stashes and in the parts gallery (parts.html).
 export const partModel = (slot, part, close = false) => fine(close, () => modelOf(slot, part));     // close: seen close up (a tile, the gallery)
 function modelOf(slot, part) {
-  const g = new THREE.Group(), pair = (make, gap) => [-1, 1].forEach(s => { const o = make(s); o.position.x += s * gap; g.add(o); });
+  const g = new THREE.Group(), pair = (make, gap, sides = [-1, 1]) => sides.forEach(s => { const o = make(s); o.position.x += s * gap; g.add(o); });
   const stub = (s, len = 0.1) => { const o = new THREE.Group(); tube(o, v(-0.02, 0, 0), v(len, 0, 0), 0.011, SILVER); return o; };
-  const onBar = (make, gap) => pair(s => {
+  const onBar = (make, gap, sides) => pair(s => {
     const o = new THREE.Group(), p = make();
     if (part.type === 'barend') p.position.x = 0.1;     // at the bar's end
     o.add(stub(s));
     o.add(p);
     return orient(o, v(s, 0, 0));
-  }, gap);
+  }, gap, sides);
   if (slot === 'cranks') g.add(crankset(part, mat));
   else if (slot === 'pedals') pair(s => pedal(part, mat, s), 0.07);
   else if (slot === 'cassette') g.add(cassette(part, mat));
@@ -50,7 +50,11 @@ function modelOf(slot, part) {
   else if (slot === 'chain') {          // a loop of chain
     const c = mat(part.color ?? 0x8d9096), p = [v(0, 0.05, -0.12), v(0, 0.05, 0.12), v(0, -0.05, 0.12), v(0, -0.05, -0.12)];
     p.forEach((a, i) => chainRun(g, c, a, p[(i + 1) % 4]));
-  } else if (slot === 'shifters') onBar(() => shifter(part, mat), 0.03);
+  } else if ((slot === 'shifters' || slot === 'frontShifter') && part.type === 'downtube') {   // on a stub of down tube
+    const s = slot === 'shifters' ? 1 : -1, m = shifter(part, mat);
+    tube(g, v(0, -0.05, 0), v(0, 0.07, 0), 0.0155, 0x3d5a73);
+    m.scale.x = s; m.position.x = s * 0.0165; g.add(m);
+  } else if (slot === 'shifters' || slot === 'frontShifter') onBar(() => shifter(part, mat), 0.03, slot === 'shifters' ? [1] : [-1]);
   else if (slot === 'levers') {
     if (part.type === 'road') pair(() => roadLever(part, mat), 0.05);
     else onBar(() => lever(part, mat), 0.03);
@@ -373,7 +377,7 @@ const MAKE = {
     if (c.bling) glitter(g, 2500);
   },
   // Parts drawn by partMesh.js, laid down on the stump.
-  ...Object.fromEntries(['stem', 'adapter', 'spokes', 'brakeHousing', 'shiftHousing', 'hubs', 'grips', 'cranks', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'levers', 'brakes', 'saddle', 'pedals', 'light', 'headlamp', 'kickstand', 'rings', 'collar', 'skewers', 'bell', 'tail', 'ferrules', 'nipples']
+  ...Object.fromEntries(['stem', 'adapter', 'spokes', 'brakeHousing', 'shiftHousing', 'hubs', 'grips', 'cranks', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'frontShifter', 'levers', 'brakes', 'saddle', 'pedals', 'light', 'headlamp', 'kickstand', 'rings', 'collar', 'skewers', 'bell', 'tail', 'ferrules', 'nipples']
     .map(slot => [slot, (g, part) => onStump(g, t => lay(t, partModel(slot, part), LIE[slot]))])),
 };
 
