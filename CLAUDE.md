@@ -207,6 +207,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/units.js` | Every distance, speed, height, weight and temperature as it is shown: `far` (feet, then miles), `feet`, `yd`, `miles`, `mph`, `climb`, `pounds`, `ounces`, `degF`, `tall`, `said` for somebody speaking. No rendering. |
 | `src/screen.js` | Full screen on its side: the pause menu's Full screen button and a phone's first touch (where the browser can), whether the page already fills the screen (home-screen app), and the iPhone note. `src/manifest.webmanifest` and `src/icons/` make AltBike a home-screen app. No rendering. |
 | `src/pad.js` | Which controller is in use: an Xbox pad (named by its id) gets its own button names in every hint (Ⓐ Ⓑ Ⓧ Ⓨ, LB RB LT RT, LS RS, View, Menu), rewritten as text lands on the page; place and part names are left alone. PlayStation pads (DualSense, DualShock 4) keep the written names. |
+| `src/pay.js` | What the quests pay: `QUEST` (5), the one number everything the mission book lists is multiplied by, and `quest(caps)`, `paid(list)`. |
 | `src/jobs.js`, `src/jobbook.js` | The mission book. jobs.js, no rendering: its tabs (`TABS`, by mission group), what a mission's page says (`entry`) and what is done, read off the save (`finished`). jobbook.js draws it: the list, the page, the pencil map, and the order book of the story's repairs. |
 | `src/minimap.js`, `src/bigmap.js`, `src/sound.js`, `src/game.js`, `src/settings.js` | Minimap; full map with waypoints and fast travel; sound; saved progress; settings screen. |
 | `src/soundkit.js` | Sounds made from scratch as plain numbers (no Web Audio, so node renders them too): crunch banks per surface (many tiny impacts ringing at a stone's pitch), skids (stick-slip), brake pads on a rim or rotor, the chain's rollers on the teeth, landings, rim and pedal strikes, rock knocks, hop pops. sound.js makes them a few a frame after start(). `node tools/soundkit_check.mjs dir` writes each to a WAV. |
@@ -1007,7 +1008,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Hunqapillar 26. Also want the Rivendell platypus too"). Three new `late` frames; shapes by eye from makers' and shops' photos, numbers and guesses over them in catalogue.js. The Beachcomber is black with its yellow
   straight fork, full housing and steel dropouts. Rivendell put the Hunqapillar's second tube only on the 58 and 62 (700c): the 26" 51 has it here because Finn asked. New in FRAMELOOK, all looks: `twin` (a second top tube, kept clear of by housing and
   frame bags), `level` (a `step` whose tube runs straight, its low stays starting afresh), `crown` (a flat crown on a welded frame), `ends` (dropouts' colour), `nameAt`, `bosses.seat`, scheme `crackle` (one mesh). Bottle bosses on every
-  bike's down tube now stand on top of it; they stuck out of its side.
+  bike's down tube now stand on top of it; they stuck out of its side. The Feral is the large since later that day (Finn: "The top tube is a lot flatter, and the triangle is pretty big"): the medium's top tube slopes twice as much.
 - A big jump in part detail (Finn, 2026-12-22: "good high detail for the parts ... would like a big jump in that"). Looks only. partMesh.js has a switch, `fine(on, draw)` (`FINE`): on for the bike you
   ride, the parts screen, its tile pictures and parts.html, off for every `lite` bike and for parts lying at stashes. Fine, round things are rounder with their edges broken (`turned`, `barrel`; `put`
   does it to any plain cylinder over 3.5 mm), boxes are chamfered (`boxGeo`), and `loft` sweeps a rounded section through stations (levers, pads, stems). Extrusions get creased smooth normals
@@ -2858,6 +2859,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Hop height, Pumping. At 100% the riding is bit for bit what it was. They live in `state.settings.strength`, and main.js puts them on your bike alone (`b.strength` in physics.js, `AS_IT_CAME` on every other), so sprint pars, dares, other riders, Kai and the parts screen's
   numbers keep the standard rider. Easy pedalling asks for a pace to match the legs. The line over the sliders is measured on the bike you are on. A hop made higher is landed softer to match, or each would knock the wheels out of true. More Torque only tells in too hard a gear. A new number for the legs in physics.js should
   go through `b.strength` if a dial names it. Which dials, and how far they go, are Claude's picks. Not felt by Finn.
+- Quests pay five times as much (Finn, 2026-12-23: "make the quests give you way more caps"; `src/pay.js`): everything the mission book lists, so the story and its repairs, side quests, parcels, favours, trail work, dares, locals and the passport, tours, helping riders,
+  the weekend, group rides, challenges, the first lessons and Dana's bench. Older entries here give what those paid before: times five. Any new one goes through `quest()` where its number is made, so what is shown is what is paid. Tricks, sprints, minigames, birds, photos, finds, litter,
+  awards and legends pay as they did, and shop prices did not move. Five is Claude's pick; not felt by Finn.
+- Whips need air (Finn, same day: "turn off a cap for whips unless they're over a certain airtime"): a whip counts as a trick, with its cap, only after `WHIP_AIR` (1 s, physics.js) off the ground; a held hop on the flat is about 0.75. Shorter ones still kick out and land the same, with no card
+  and no place in a line. The second is Claude's pick.
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
   report numbers, and say what you could not feel or hear.
 

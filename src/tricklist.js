@@ -12,7 +12,7 @@ export const TRICKS = [
   ['skid', 'Skid', 'Rear brake locked for 30 ft', 'Skid'],
   ['track', 'Track stand', 'Stopped, hold stand and balance with the stick for 5 s', 'Track stand'],
   ['air', 'Big air', '0.9 s off the ground', 'Big air'],
-  ['whip', 'Whip', 'Steer in the air, let it come back before landing', 'Whip'],
+  ['whip', 'Whip', 'Off a jump with a second or more of air, steer, and let it come back before landing', 'Whip'],
   ['table', 'Tabletop', 'Hold stand in the air and steer', 'Tabletop'],
   ['footoff', 'Foot off', 'Triangle in the air, foot back on before landing', 'Foot off'],
   ['nosepivot', 'Nose-pivot', 'Front brake alone, steer while the back wheel is up', 'Nose-pivot'],

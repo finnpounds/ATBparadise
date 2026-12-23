@@ -36,6 +36,7 @@ const spun = (v, ratio) => { const c = v / (ratio * SPIN); return c <= 1 ? 1 : M
 const skidBite = (b, lean, drift, vf, hard) => ((b.stand ? 0.32 : 0.5) + 0.16 * Math.max(0, Math.min(1, lean || 0)) * (b.stand ? 0.5 : 1)
   + (hard ? 0 : 0.25 * Math.abs(Math.sin(drift || 0)) + 0.4 * Math.max(0, 1 - Math.abs(vf) / 4)));
 const HOP = 3.7;        // m/s upward from a bunny hop
+export const WHIP_AIR = 1;   // seconds in the air before a whip counts as a trick (Finn, 2026-12-23): a held hop on the flat is about 0.75, so it takes a jump
 const SPIN_RATE = 4.6;   // rad/s the bike turns in the air with the hop held and the stick hard over: a held hop's 0.75 s is a 180 and a bit
 // Flips (Finn, 2026-12-22: "an option to do flips? like when you hold circle you can also go back and forward"): in the air with the hop
 // held, the stick right back turns a backflip and right forward a front flip. Never by accident: both have to be held for FLIP_ASK, and
@@ -132,7 +133,7 @@ export function createBike(x, z, heading, world, tune = NEUTRAL) {
     airTip: 0, airArmed: false, noseRun: 0, swung: 0,   // weight thrown back (+) or forward (-) in the air (rad of tip); the stick has been off forward since take-off; metres rolled on the front wheel; how far the bike has pivoted on its back wheel
     nose: 0, noseRate: 0, pivoted: 0,   // a stoppie: how far the back wheel is up (rad), and how far the bike has pivoted on its front wheel
     table: 0, tableMost: 0,
-    whipMost: 0, landDrift: 0,
+    whipMost: 0, aloft: 0, landDrift: 0,
     carry: false,       // walking with the bike up on the shoulder
     puddles: 0,         // how full the puddles are, 0 dry to 1 brimming; the game sets it (weather.js)
     puddleIce: false,   // the puddles are frozen (set by the game in deep winter)
@@ -822,6 +823,7 @@ export function stepBike(b, input, dt, world) {
     const goal = input.stand && !b.flipDir ? input.steer * 1.2 : 0;
     b.table += (goal - b.table) * Math.min(1, dt * (goal ? 6 : 12));
     b.tableMost = Math.max(b.tableMost, Math.abs(b.table));
+    b.aloft += dt;
     // A whip: steering in the air kicks the bike sideways across the way it is flying (up to about 50
     // degrees), and letting go brings it back in line for the landing. Where it goes doesn't change.
     // A spin: with the hop still held and the stick hard over, the bike keeps turning instead (a 180 in a held hop, a 360
@@ -963,14 +965,14 @@ export function stepBike(b, input, dt, world) {
     else {
       if (Math.abs(crossed) > 0.12) b.landDrift = 0.9;
       if (b.spun > 5.2 && Math.abs(crossed) < 0.5) b.trick = '360!';
-      else if (b.whipMost > 0.6 && !b.trick) b.trick = 'whip';
+      else if (b.whipMost > 0.6 && b.aloft >= WHIP_AIR && !b.trick) b.trick = 'whip';
     }
     // A flip: all the way round, or near enough, is landed on the wheels; short of that it isn't.
     if (Math.abs(b.flipOver) > Math.PI) { b.flipOver -= Math.sign(b.flipOver) * TURN; if (Math.abs(b.flipOver) < FLIP_NEAR) b.flipped++; }
     if (Math.abs(b.flipOver) >= FLIP_NEAR && !b.looped) { b.looped = 1.5; b.crash = Math.abs(b.flipOver) > 2 ? 'landed upside down!' : 'not quite round!'; b.vx *= 0.4; b.vz *= 0.4; }
     else if (b.flipped && !b.looped) b.trick = b.flipLast > 0 ? b.flipped > 1 ? 'Double backflip!' : 'Backflip!' : b.flipped > 1 ? 'Double front flip!' : 'Front flip!';
     b.flipDir = b.overRate = b.flipAsk = b.flipped = 0;
-    b.table = 0; b.tableMost = 0; b.whipMost = 0; b.spun = 0;
+    b.table = 0; b.tableMost = 0; b.whipMost = 0; b.spun = 0; b.aloft = 0;
     // Landed on a log or a rock (a wheel, or the bike's middle) with both brakes on: a stall. Which wheel is on it names it;
     // with the weight thrown the other way the far wheel hangs in the air (a nose pick, a back wheel stall).
     if (!b.looped && !b.fakie && world.rockUnder && vh < 7 && Math.max(input.front || 0, input.brake || 0) > 0.5 && Math.max(input.rear || 0, input.brake || 0) > 0.5) {
