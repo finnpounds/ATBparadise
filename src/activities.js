@@ -3226,7 +3226,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
     const tap = (key, now) => { const was = mode[key]; mode[key] = now; return now && !was; };
     const pressA = tap('wasA', aim.held), pressB = tap('wasB', aim.b);
     if (pressB && !mode.meter) mode.over = !mode.over;
-    const sounds = { rail: () => sound.rail(Math.hypot(ball.vu, ball.vv) / 2), crank: () => sound.clank(), tyre: () => sound.boing(), lip: () => sound.tock(), pipe: () => sound.whoosh(), out: () => sound.whoosh(),
+    const sounds = { rail: () => sound.rail(Math.hypot(ball.vu, ball.vv) / 2), crank: () => sound.clank(), tyre: () => sound.boing(), pipe: () => sound.whoosh(), out: () => sound.whoosh(),
       post: () => sound.tock(), mover: () => sound.tock(), mill: () => sound.tock(), lift: () => sound.clank(), kick: () => sound.whoosh(), land: () => sound.tock(), loop: () => sound.whoosh(), short: () => sound.tock(), water: () => sound.splash(), cup: () => sound.cup() };
     if (mode.wait > 0) {
       bar.style.display = 'none';

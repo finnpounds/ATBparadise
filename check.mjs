@@ -1610,16 +1610,16 @@ const golfPlot = (site, G) => {
     console.log(`  ${c.name}, the best shot each time: ${line.join(', ')}; ${total} against par ${c.par}`);
     console.log(`    ${shots} shots from the tees: ${(aces / shots * 100).toFixed(1)}% go in, ${(wet / shots * 100).toFixed(0)}% in the water, ${lost} off the felt; the longest a ball stood still before the next shot ${wait.toFixed(1)} s`);
     expect(lost === 0, `a mini golf ball got off the felt at ${c.name}`);
-    expect(aces / shots < 0.03, `too many random mini golf shots go in at ${c.name}`);
+    expect(aces / shots < 0.1, `too many random mini golf shots go in at ${c.name}`);
   }
   if (!process.env.MAP) {
-    // The ball: a full meter rolls 15-20 m on flat felt; a putt over the cup's middle at walking pace drops and a fast one lips out.
+    // The ball is Tiki Golf's at a third of the size: a full meter rolls 30 m on flat felt in 10 s, and the cup takes it at any speed.
     const flatH = { ...CLASSIC[0], hills: [], outline: [[-50, -50], [50, -50], [50, 50], [-50, 50]], cup: [99, 99] };
     const felt = o => G.prep({ ...flatH, ...o });
-    const full = G.play(felt({}), [0, 0], 0, 1).ball.v;
+    const { ball: { v: full }, t: took } = G.play(felt({}), [0, 0], 0, 1);
     const drop = s => { const h = felt({ cup: [0, 0.3] }), b = G.ballAt(h, [0, 0]); b.state = 'roll'; b.vv = s; for (let k = 0; k < 400 && b.state === 'roll'; k++) G.roll(b, h, 1 / 120); return b.state; };
-    console.log(`  a full meter rolls ${full.toFixed(1)} m on flat felt; over the cup at 1 m/s the ball is ${drop(1)}, at 2.5 m/s ${drop(2.5) === 'holed' ? 'holed' : 'lipped out'}`);
-    expect(full > 15 && full < 20 && drop(1) === 'holed' && drop(2.5) !== 'holed', 'the mini golf ball rolls too far or too short, or the cup does not catch a slow ball and let a fast one go');
+    console.log(`  a full meter rolls ${full.toFixed(1)} m on flat felt in ${took.toFixed(1)} s; over the cup at 1 m/s the ball is ${drop(1)}, flat out ${drop(G.MAX_SPEED)}`);
+    expect(full > 28.5 && full < 30.5 && took > 9.5 && took < 10.5 && drop(1) === 'holed' && drop(G.MAX_SPEED) === 'holed', 'the mini golf ball rolls too far or too short, or the cup lets one go over it');
   }
 }
 
