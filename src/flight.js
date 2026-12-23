@@ -1,15 +1,23 @@
 // Hang gliding with no drawing (Finn, 2026-12-20: "a hang glider kind of option would be really, really cool"): the glider
 // as a point with an airspeed, a bank and a sink rate off a polar, ridge lift where the wind blows up a slope, and the
 // landing. flying.js draws and runs it; check.mjs flies every launch.
-//   Stick forward is faster and steeper, back is slower and floatier; left and right bank it, and the bank turns it.
-export const GLIDER = { slow: 8, trim: 11, fast: 19, sink: 0.95, best: 9.5, k: 0.03, bank: 0.75, clear: 0.9 };
+//   Stick forward dives, back pulls up and is slower and floatier; left and right bank it, and the bank turns it.
+// Diving and swooping (Finn, 2026-12-23: "You should be able to dive and swoop back up in the flying modes"): speed and height are one
+// store of energy. The glider goes along a path (`path`, radians, up positive), gathers speed going down it, and pays for every
+// metre climbed in speed; the air's drag takes a share all the while, so a swoop never quite gets back to where the dive began.
+// The stick asks for a speed: half forward `fast`, right forward a dive, up to `dive` m/s and `steep` radians down; let go and the speed
+// to spare carries it up by itself; right back pulls up harder (`zoom` radians at most). `pull` is the g's it can bend its path with.
+export const GLIDER = { slow: 8, trim: 11, fast: 19, sink: 0.95, best: 9.5, k: 0.03, bank: 0.75, clear: 0.9, dive: 34, steep: 0.85, zoom: 0.95, pull: 3 };
 // Sink through the air at an airspeed, wings level, m/s: least near 9.5 m/s, 1.0 at trim (about 11 to 1), 3.7 flat out (5 to 1).
-export const sinkAt = (v, G = GLIDER) => G.sink + G.k * (v - G.best) ** 2;
+// Past `fast` the drag hardly grows until near `dive`, kinder than real air, so that a dive is worth something at the bottom.
+export const sinkAt = (v, G = GLIDER) => v <= G.fast ? G.sink + G.k * (v - G.best) ** 2 : v * (sinkAt(G.fast, G) / G.fast + 0.4 * ((v - G.fast) / (G.dive - G.fast)) ** 4);
+// The speed you roll or run on at after touching down: the glider's over the ground, along its nose, less what a hard arrival knocks off.
+export const rollOn = g => Math.max(0, (g.gx ?? 0) * Math.sin(g.heading) + (g.gz ?? 0) * Math.cos(g.heading) - 1.5 * Math.max(0, -g.vy - 3));
 // The paraglider you carry on foot (Finn, 2026-12-21: "jump off something and paraglide ... it could just like pop up and then
 // just catch and go"): slower and floatier than the hang glider, 37 km/h hands off at about 9 to 1, 50 with the speed bar
 // (2.3 m/s down), 23 on the brakes. `roll` is how quickly it leans, `flare` the m/s of sink the brakes take off low over the ground.
 // Numbers are an ordinary beginner's wing's, from general knowledge.
-export const PARA = { slow: 6.5, trim: 10.2, fast: 14, sink: 1.05, best: 9, k: 0.05, bank: 0.68, clear: 0, roll: 3, flare: 0.85 };
+export const PARA = { slow: 6.5, trim: 10.2, fast: 14, sink: 1.05, best: 9, k: 0.05, bank: 0.68, clear: 0, roll: 3, flare: 0.85, dive: 24, steep: 0.75, zoom: 0.8, pull: 2.6 };
 // How fast the air is going up at a place: the wind's push up (or down) the slope under it, fading out by 90 m over the
 // ground. A hill facing a 5 m/s wind at 20% gives 1 m/s: enough to hold a slow glider up along it.
 export function ridgeLift(wind, x, z, y, height) {
@@ -25,10 +33,19 @@ export const createGlide = (x, z, y, heading, wing = GLIDER) => ({ x, z, y, head
 export function stepGlide(g, dt, input, wind, height, half = Infinity, air = null) {
   if (g.landed) return g;
   const G = g.wing ?? GLIDER, p = Math.max(-1, Math.min(1, input.pitch || 0)), r = Math.max(-1, Math.min(1, input.roll || 0));
-  const want = p >= 0 ? G.trim + (G.fast - G.trim) * p : G.trim + (G.trim - G.slow) * p;
-  g.v += (want - g.v) * Math.min(1, dt * 1.2);
   g.bank += (r * G.bank - g.bank) * Math.min(1, dt * (G.roll ?? 2.5));
-  g.heading -= 9.81 * Math.tan(g.bank) / g.v * dt;
+  // The slope it glides down holding this speed (a sine). In a real dive or a swoop, well off level and going well, most of that drag is let off.
+  const c01 = x => Math.max(0, Math.min(1, x)), swooping = c01((Math.abs(g.path ?? 0) - 0.25) / 0.3) * c01((g.v - G.trim) / (G.fast - G.trim));
+  const drag = sinkAt(g.v, G) / Math.cos(g.bank) ** 1.5 / g.v * (1 - 0.75 * swooping);
+  if (g.path === undefined) { g.path = -Math.asin(Math.min(0.9, drag)); g.air = g.vy - g.v * Math.sin(g.path); }   // the kick it set off with dies away in `air`
+  // The speed asked for, and the path that brings it there: down to gain it, up to spend it.
+  const want = p < 0 ? G.trim + (G.trim - G.slow) * p : p < 0.5 ? G.trim + (G.fast - G.trim) * p * 2 : G.fast + (G.dive - G.fast) * (p * 2 - 1);
+  const aim = Math.asin(Math.max(-0.95, Math.min(0.95, -drag - (0.4 - 0.35 * Math.min(0, p)) * (want - g.v) / 9.81)));
+  const was = g.path, most = G.pull * 9.81 / g.v * dt;
+  g.path += Math.max(-most * 0.7, Math.min(most, (Math.max(-G.steep, Math.min(G.zoom, aim)) - g.path) * Math.min(1, dt * 3)));
+  g.v = Math.max(G.slow * 0.8, g.v - 9.81 * (Math.sin(g.path) + drag) * dt);
+  // The harder it pulls up the harder a bank turns it: a banked swoop carves round.
+  g.heading -= (9.81 * Math.tan(g.bank) / g.v + Math.max(0, g.path - was) / dt * Math.sin(g.bank)) * dt;
   const edge = Math.max(Math.abs(g.x), Math.abs(g.z)) - (half - 60);
   if (edge > 0) {                                       // out by the edge of the map: eased round toward the middle
     const home = Math.atan2(-g.x, -g.z), off = Math.atan2(Math.sin(home - g.heading), Math.cos(home - g.heading));
@@ -38,8 +55,9 @@ export function stepGlide(g, dt, input, wind, height, half = Infinity, air = nul
   const flare = G.flare && p < 0 && g.y - height(g.x, g.z) < 3.5 ? -p * G.flare : 0;   // speed traded for a soft touch
   const lift = ridge + warm + flare;
   g.lift = ridge; g.warm = warm;
-  g.vy += (lift - sinkAt(g.v, G) / Math.cos(g.bank) ** 1.5 - g.vy) * Math.min(1, dt * 2);
-  const vx = Math.sin(g.heading) * g.v + wind[0], vz = Math.cos(g.heading) * g.v + wind[1];
+  g.air += (lift - g.air) * Math.min(1, dt * 2);
+  g.vy = g.v * Math.sin(g.path) + g.air;
+  const along = g.v * Math.cos(g.path), vx = Math.sin(g.heading) * along + wind[0], vz = Math.cos(g.heading) * along + wind[1];
   g.x = Math.max(-half + 5, Math.min(half - 5, g.x + vx * dt)); g.z = Math.max(-half + 5, Math.min(half - 5, g.z + vz * dt));
   g.y += g.vy * dt;
   g.t += dt; g.dist += Math.hypot(vx, vz) * dt; g.ground = Math.hypot(vx, vz); g.gx = vx; g.gz = vz;
@@ -53,10 +71,12 @@ export function stepGlide(g, dt, input, wind, height, half = Infinity, air = nul
 // ways and how long it stays up, s, tried for no more than FLIES + 2 s. FLIES or more is worth opening it for: a slope falling
 // away ahead, an edge, or a gentler slope with the wind in your face (it covers less ground a second, and the hill lifts it).
 export const FLIES = 5;
+// The speed it opens at: yours, or, slower than that, what the wing takes up as it surges forward and catches.
+export const opens = v => Math.max(PARA.best, Math.min(PARA.dive, v));
 export function tryPara(x, z, y, heading, wind, height, { up = 0, v = PARA.trim, half = Infinity } = {}) {
   let best = { heading, t: 0 };
   for (const off of [0, 0.25, -0.25, 0.5, -0.5]) {
-    const g = Object.assign(createGlide(x, z, y, heading + off, PARA), { v, vy: up });
+    const g = Object.assign(createGlide(x, z, y, heading + off, PARA), { v: opens(v), vy: up });
     while (!g.landed && g.t < FLIES + 2) stepGlide(g, 0.2, {}, wind, height, half);
     if (g.t > best.t + 0.5) best = { heading: heading + off, t: g.t };
     if (best.t >= FLIES + 1.5) break;
@@ -72,14 +92,23 @@ export const paraKick = (wind, heading) => 2.4 + 0.45 * Math.max(0, Math.min(6, 
 // it goes up or down; let go of everything and it slows to a hover where it is. It noses down and banks as it goes (`pitch`,
 // `bank`, for looks). It sits on its skids on the ground and slides to a stop there; it never crashes. `ceiling` is how high
 // over the ground it will go. Trees are flown through, as the glider's are.
-export const HELI = { fast: 45, back: 8, accel: 0.7, turn: 1.1, climb: 7, sink: 6, ceiling: 400 };
+// It dives and swoops too (Finn, 2026-12-23), only when asked with both: coming down with the stick forward it noses over and gathers speed
+// past `fast`, up to `dive`; climbing with the stick back at speed, that speed is spent on height. Either control alone is as it was.
+export const HELI = { fast: 45, back: 8, accel: 0.7, turn: 1.1, climb: 7, sink: 6, ceiling: 400, dive: 62, plunge: 24, swoop: 0.8 };
 export const createHeli = (x, z, y, heading) => ({ x, z, y, heading, v: 0, vy: 0, yawRate: 0, pitch: 0, bank: 0, onGround: true, t: 0, dist: 0, top: y });
-// input: { pitch: -1 back to 1 forward, roll: -1 to 1 (right positive), up: -1 down to 1 up }.
+// input: { pitch: -1 back to 1 forward, roll: -1 to 1 (right positive), up: -1 down to 1 up, calm: no diving (flyHome) }.
 export function stepHeli(h, dt, input, height, half = Infinity) {
   const H = HELI, c = v => Math.max(-1, Math.min(1, v || 0)), p = c(input.pitch), r = c(input.roll), up = c(input.up);
   const parked = h.onGround && up <= 0;                 // sat on its skids: it turns on the spot but goes nowhere
-  const want = parked ? 0 : p >= 0 ? H.fast * p : H.back * p;
-  h.v += (want - h.v) * Math.min(1, dt * (parked ? 3 : H.accel));
+  const agl = h.y - height(h.x, h.z);
+  // How much of a dive it is in (it rounds out by itself near the ground), and of a swoop: none until it is going well.
+  const plunge = parked || input.calm ? 0 : Math.max(0, p) * Math.max(0, -up) * Math.max(0, Math.min(1, h.v / 25)) * Math.max(0, Math.min(1, (agl - 12) / 50));
+  const swoop = parked || input.calm ? 0 : Math.max(0, -p) * Math.max(0, up) * Math.max(0, Math.min(1, (h.v - 8) / 14));
+  if (swoop > 0) h.v -= 9.81 * 1.25 * Math.sin(H.swoop) * swoop * dt;     // a quarter more than the height costs, to the air
+  else {
+    const want = parked ? 0 : p >= 0 ? (H.fast + (H.dive - H.fast) * plunge) * p : H.back * p;
+    h.v += (want - h.v) * Math.min(1, dt * (parked ? 3 : H.accel));
+  }
   h.yawRate += (r * H.turn * (parked ? 0.5 : 1) - h.yawRate) * Math.min(1, dt * 3);
   h.heading -= h.yawRate * dt;
   const edge = Math.max(Math.abs(h.x), Math.abs(h.z)) - (half - 60);
@@ -87,14 +116,14 @@ export function stepHeli(h, dt, input, height, half = Infinity) {
     const home = Math.atan2(-h.x, -h.z), off = Math.atan2(Math.sin(home - h.heading), Math.cos(home - h.heading));
     h.heading += Math.sign(off) * Math.min(Math.abs(off), dt * Math.min(1.5, edge / 30));
   }
-  h.vy += ((up > 0 ? H.climb * up : H.sink * up) - h.vy) * Math.min(1, dt * 2);
-  const vx = Math.sin(h.heading) * h.v, vz = Math.cos(h.heading) * h.v;
+  h.vy += ((up > 0 ? H.climb * up : H.sink * up) * (1 - swoop) - (H.plunge - H.sink) * plunge + h.v * Math.sin(H.swoop) * swoop - h.vy) * Math.min(1, dt * 2);
+  const along = h.v * (1 - (1 - Math.cos(H.swoop)) * swoop), vx = Math.sin(h.heading) * along, vz = Math.cos(h.heading) * along;
   h.x = Math.max(-half + 5, Math.min(half - 5, h.x + vx * dt)); h.z = Math.max(-half + 5, Math.min(half - 5, h.z + vz * dt));
   const floor = height(h.x, h.z);
   h.y = Math.min(h.y + h.vy * dt, floor + H.ceiling);
   if (h.y <= floor) { h.y = floor; h.vy = Math.max(0, h.vy); h.onGround = true; }
   else if (h.y > floor + 0.05) h.onGround = false;
-  h.pitch += (-0.22 * h.v / H.fast - h.pitch) * Math.min(1, dt * 2);
+  h.pitch += (-0.22 * Math.min(1, h.v / H.fast) - 0.4 * plunge + 0.75 * swoop - h.pitch) * Math.min(1, dt * 2);
   h.bank += (h.onGround ? 0 : Math.max(-0.4, Math.min(0.4, h.yawRate * h.v * 0.012)) - h.bank) * Math.min(1, dt * 3);
   h.t += dt; h.dist += Math.abs(h.v) * dt; h.top = Math.max(h.top, h.y);
   return h;
@@ -115,7 +144,7 @@ export function flyHome(h, dt, pad, height, half = Infinity) {
   let top = Math.max(height(h.x, h.z), pad.y);
   for (let s = 20; s <= Math.min(d, 260); s += 20) top = Math.max(top, height(h.x + dx / d * s, h.z + dz / d * s));
   const off = turn(Math.atan2(dx, dz) - h.heading), low = top + 35 - h.y;   // low: how far under a safe height it is
-  stepHeli(h, dt, { roll: -off * 1.5, up: low / 8, pitch: low > 20 || Math.abs(off) > 0.5 ? 0 : d / 130 }, height, half);
+  stepHeli(h, dt, { roll: -off * 1.5, calm: true, up: low / 8, pitch: low > 20 || Math.abs(off) > 0.5 ? 0 : d / 130 }, height, half);
   return false;
 }
 
