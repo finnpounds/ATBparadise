@@ -31,7 +31,7 @@ const ROLL = {
   ice: ['road', 0.8, 1300, 0.2],
 };
 // Which crunch bank plays on each surface, and how many crunches a metre (each one holds several tiny impacts).
-const CRUNCHES = { gravel: 0.8, dirt: 0.35, rock: 0.3, grass: 0.15, mud: 0.4, ice: 0.2 };
+const CRUNCHES = { gravel: 0.5, dirt: 0.22, rock: 0.2, grass: 0.1, mud: 0.3, ice: 0.15 };
 // Grains laid over the tyre bed, by surface: [grains per metre ridden, lowest and highest pitch in Hz,
 // grain length in s, loudness]. Gravel crunches, dirt pops the odd twig, slickrock grits.
 const GRIT = {
@@ -419,9 +419,9 @@ export function createSound() {
       const comp = ctx.createDynamicsCompressor();          // glue: lifts nothing, catches the peaks
       comp.threshold.value = -16; comp.knee.value = 8; comp.ratio.value = 3.5; comp.attack.value = 0.004; comp.release.value = 0.2;
       const lowCut = ctx.createBiquadFilter(); lowCut.type = 'highpass'; lowCut.frequency.value = 35;
-      world = ctx.createGain(); world.gain.value = 0.42; // the birds and the woods. The compressor adds its own make-up gain; this takes it back off
-      out = ctx.createGain(); out.gain.value = 0.4;      // the bike and you: quieter, and with the edge off, to sit under music
-      const mellow = ctx.createBiquadFilter(); mellow.type = 'highshelf'; mellow.frequency.value = 2200; mellow.gain.value = -7;
+      world = ctx.createGain(); world.gain.value = 0.36; // the birds and the woods. The compressor adds its own make-up gain; this takes it back off
+      out = ctx.createGain(); out.gain.value = 0.32;     // the bike and you: quieter, and with the edge off, to sit under music
+      const mellow = ctx.createBiquadFilter(); mellow.type = 'highshelf'; mellow.frequency.value = 2000; mellow.gain.value = -9;
       probe = ctx.createAnalyser();
       out.connect(mellow).connect(lowCut); world.connect(lowCut);
       lowCut.connect(comp).connect(master).connect(probe).connect(ctx.destination);
