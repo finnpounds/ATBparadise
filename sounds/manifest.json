@@ -13,10 +13,5 @@
   "shift_13",
   "shift_14",
   "shift_15"
- ],
- "roll": [
-  "roll_trail_1",
-  "roll_trail_2",
-  "roll_coast"
  ]
 }

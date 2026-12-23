@@ -16,7 +16,7 @@ import { soil, CLOTH, clothName, KIT, someone, SKIN, HAIR_COLOR, riderScale, pol
 const personLook = ({ kit, look }) => [CLOTH[kit.top]?.pattern ? 0x777777 : CLOTH[kit.top]?.color ?? 0xd9603b, CLOTH[kit.bottoms]?.color ?? 0x2d3a4f,
   SKIN[look.skin], HAIR_COLOR[look.hairColor], kit.head !== 'none' ? CLOTH[kit.head]?.color ?? null : null];
 import { startCrash, stepCrash, joint, bikeFrame, getUp, CRASH } from './ragdoll.js';
-import { createMinimap } from './minimap.js';
+import { createMinimap, LIFT_COLOR } from './minimap.js';
 import { createBigMap } from './bigmap.js';
 import { createSettings } from './settings.js';
 import { PARTS, SLOTS, PRESETS, WIDE, title } from './catalogue.js';
@@ -128,6 +128,7 @@ import { layMetro, METRO, stationAt, legs as metroLegs } from './metro.js';
 import { createMetro } from './metroMesh.js';
 import { layMachines, liftWorks, ask as askMachines } from './machines.js';
 import { layMainStreet } from './mainstreet.js';
+import { clearThings } from './clearance.js';
 import { createMachineMesh } from './machineMesh.js';
 import { layRail, RAIL, HOUSE } from './railway.js';
 import { golfKeep, paintKeep, bigKeep } from './golfkeep.js';
@@ -167,7 +168,7 @@ layField(paintKeep(HERDS));   // and the paintball field, at its stored spot, cl
 const LAIRS = layLegends(world, biomeAt, [...golfKeep(), ...HERDS.map(h => [h.x, h.z, 40]), ...(PAINT ? [[PAINT.x, PAINT.z, 40]] : [])]);   // and where the island's legendary animals live, on ground nothing else has (legends.js)
 layFills();              // what fills Four Winds' empty stretches: humps, skinnies, two sprints, sights and stops (fills.js)
 layBig(bigKeep(HERDS, LAIRS));   // last, the two bigger paintball courses, clear of every bit of it (paintball.js)
-{ const n = TEST && +new URLSearchParams(location.search).get('chapter'); if (n >= 2) { state.chapter ??= n; state.learn = 99; state.pass = true; } }   // ?test&map=wheelhouse&chapter=2: straight to the second chapter; ?test&map=fourwinds&chapter=3 to the third
+{ const n = TEST && +new URLSearchParams(location.search).get('chapter'); if (n >= 2) { if (n === 3 && !state.chapter) sessionStorage.setItem('altbike.train', ticket('wheelhouse', MAP_ID)); state.chapter ??= n; state.learn = 99; state.pass = true; } }   // ?test&map=wheelhouse&chapter=2: straight to the second chapter; ?test&map=fourwinds&chapter=3 to the third
 repairs.begin(state);    // a brand new game on Starling Island is on the story's first chapter, its things broken (repairs.js)
 dress(state);            // and what lies in its stashes is what a story has by now (loot.js)
 layCrossings(repairs.fixed(state, 'bridge') ? null : BRIDGE);          // then the bridges over the gaps, whole and broken: a rope bridge, a log, a trestle (crossings.js)
@@ -177,6 +178,7 @@ world.sprintsOffLifts();  // and a sprint that started in a lift's station start
 layMetro();              // Wrenchberg's underground: its stations' ways down, and its lines (metro.js)
 layMachines();           // and what can be stopped and mended there, with the places to work at (machines.js)
 layMainStreet();         // the counters along its streets (mainstreet.js)
+clearThings();           // and last of all, whatever tree, bush or fern grows through any of it comes out (clearance.js)
 
 await stage(0.72, 'Building the town');
 
@@ -240,6 +242,13 @@ const SEA = (() => {
   const from = low[low.length >> 2], top = Math.max(...world.SUMMITS.map(s => world.height(s.x, s.z)));
   return { from, rise: Math.max(20, top - from) };
 })();
+// Fair weather for ten minutes at least, and with the hours going by, late morning unless it is broad daylight already: for a view that is worth it.
+function clearDay() {
+  const W = state.weather, sun = sunHour(state.clock, state.year);
+  Object.assign(W, { raining: false, kind: null, sky: 'fair', see: Math.max(W.see ?? 0.5, 0.7), next: Math.max(W.raining ? 0 : W.next ?? 0, 600) });
+  if (state.settings.daynight && (sun < 10.5 || sun > 15.5)) state.clock = 10.75;
+  skyFresh = true;
+}
 window.weatherSky = k => { if (SKIES[k]) { state.weather.sky = k; skyFresh = true; } return state.weather.sky; };   // for testing
 let shower = 0;     // how much of the rain is showing, 0 to 1, eased in and out
 sun.castShadow = true;
@@ -263,7 +272,7 @@ const SKY_NIGHT = new THREE.Color(0x0a1124), SKY_DUSK = new THREE.Color(0xe0956a
 const HEMI_DAY = new THREE.Color(0xd3e1ff), HEMI_NIGHT = new THREE.Color(0x7d8fc4), GROUND_DAY = new THREE.Color(0x7d7a62), GROUND_NIGHT = new THREE.Color(0x1d2530);
 const SUN_DAY = new THREE.Color(0xffedc8), SUN_LOW = new THREE.Color(0xffb070), MOON = new THREE.Color(0x9fb4ff);
 const FLASH = new THREE.Color(0xd8d4ff), NOON = new THREE.Vector3(50, 80, 30), MOON_AT = new THREE.Vector3(-60, 45, -80), sunLight = new THREE.Color();
-let movingWater = null, meadow = null, nearTrees = null;   // made below: the first with the water, the grass with the ground, the last with the trees
+let movingWater = null, mirrors = null, meadow = null, nearTrees = null;   // made below: the first with the water, the grass with the ground, the last with the trees
 const skyThings = createSky(scene, { thunder: (delay, near) => sound.thunder(delay, near) }), sunDir = new THREE.Vector3(), moonDir = MOON_AT.clone().normalize();
 // The bike's light: a spot from the lamp's lens (bikeMesh's userData.beam), aimed to meet the ground about
 // a dozen metres ahead (further from a headlamp, which sits higher). Its strength grows with the lamp's
@@ -777,7 +786,7 @@ function retile(x, z, r) {
   }
   movingWater = createMovingWater(scene);
   movingWater.freeze();
-  reflections(renderer, scene, camera, waterSheets, mat, () => state.settings.reflections !== false, () => farLand, [hemi, sun, headlamp, wornLamp]);   // ponds mirror their shores (looks.js)
+  mirrors = reflections(renderer, scene, camera, waterSheets, mat, () => state.settings.reflections !== false, () => farLand, [hemi, sun, headlamp, wornLamp]);   // ponds mirror their shores (looks.js)
   for (const light of [hemi, sun, headlamp, wornLamp]) light.layers.enable(MIRROR);   // three lights only what a camera's layers see
 }
 
@@ -2549,6 +2558,15 @@ const workshop = createWorkshop(renderer, {
     missionsAt = -1;
     setWaypoint({ x: to.x, z: to.z });
   },
+  // A sip, a drag or a bite while you build, on the buttons it has everywhere (benchhand.js draws it).
+  hand: {
+    frame(dt, pad, at) {
+      const press = tap.drag || pad?.drag || null;
+      tap.drag = 0;
+      return activities.benchHand(dt, press, at, held('KeyN', 'KeyV', 'KeyY') || !!pad?.l3Held);
+    },
+    press() { tap.drag = 'hand'; }, word: () => activities.handWord(), look: () => personLook(state), done: () => activities.benchDone(),
+  },
   meetups: { race: () => meetups.startRace(), board: () => meetups.board() },
   // An alleycat, started from the co-op's Shop tab: the clock starts now.
   onAlleycat(race) {
@@ -2638,7 +2656,9 @@ function smallLife(dt, now) {
   pondlife.frame(dt, { t: year.life, h, dark: 1 - day, rain: shower, frozen: lookHere.frozen });
   shopDog.frame(dt, now);
 }
-const trailFx = createTrailFx({ scene, world, bike, season: () => lookHere, cherries: world.TREES.filter(isCherry) });
+const trailFx = createTrailFx({ scene, world, bike, season: () => lookHere, cherries: world.TREES.filter(isCherry), water: skyThings.puddle });
+mirrors.puddles({ material: skyThings.puddle, uniforms: skyThings.puddle.uniforms, list: world.PUDDLES.map(p => ({ ...p, y: world.height(p.x, p.z) + 0.02 })), bodies: () => [bikeMesh],
+  on: () => bike.puddles > 0.02 && !bike.puddleIce && state.settings.reflections !== false });   // the nearest puddle mirrors what stands round it
 
 // Other riders on the trails (riders.js), drawn within 200 m: riding, a whole bike with its rider in their colours; broken
 // down, the bike laid on its side by the trail and the rider standing over it.
@@ -4066,7 +4086,7 @@ function readPad() {
   const r3 = hit(11);
   if (r3 && !busy) bike.auto = true;
   if (r3 && bigmap.isOpen()) { bigmap.close(); jobs.open(); return null; }   // from the map to the mission book
-  const l3 = hit(10), drag = l3 && !busy && !settings.isOpen() ? 'hand' : 0;   // L3, riding: whatever is in hand (a drag, a sip, a bite), as in the games
+  const l3 = hit(10), drag = l3 && !bigmap.isOpen() && !settings.isOpen() ? 'hand' : 0;   // L3, riding: whatever is in hand (a drag, a sip, a bite), as in the games
   const sx = pad.axes[0] || 0, sy = pad.axes[1] || 0;
   const up = hit(12), down = hit(13), left = hit(14), right = hit(15), l1 = hit(4), r1 = hit(5), circle = hit(1);
   const nav = { up: repeat('up', B(12) > 0.5 || sy < -0.6), down: repeat('down', B(13) > 0.5 || sy > 0.6),
@@ -4442,7 +4462,8 @@ function mapMarks(full) {
   for (const r of riders.riders) if (r.broken || r.at ? Math.hypot(r.x - H.x, r.z - H.z) < 300 : !full && Math.hypot(r.x - H.x, r.z - H.z) < 120)
     marks.push({ x: r.at ? r.at.walk[0] : r.x, z: r.at ? r.at.walk[1] : r.z, color: r.broken ? '#f97316' : r.at ? '#a3e635' : '#bae6fd', kind: 'riders',
       label: full && (r.broken ? `${r.name}: broken down` : `${r.name}: ${VENUES[r.at.venue]?.name ?? 'hanging out'}`) });
-  for (const l of world.LIFTS) for (const p of [l.from, l.mid, l.to]) if (p && (full || Math.hypot(p[0] - H.x, p[1] - H.z) < 200)) marks.push({ x: p[0], z: p[1], color: '#1f3b5a', icon: LIFT_ICON[world.liftKind(l)], kind: 'places', label: full && (p === l.to ? `${l.name}, top station: down to ${l.mid ? 'the middle station or ' : ''}the bottom` : `${l.name}${p === l.mid ? `, middle station: up to ${l.top || 'the top'} or down` : `: up to ${l.top || 'the top'}${l.mid ? ' or the middle station' : ''}`}`) });
+  // Lifts: the full map has the icon and the name at the bottom station and a dot at the others; their lines are drawn by drawLifts (minimap.js).
+  for (const l of world.LIFTS) for (const p of [l.from, l.mid, l.to]) if (p && (full || Math.hypot(p[0] - H.x, p[1] - H.z) < 200)) marks.push({ x: p[0], z: p[1], color: LIFT_COLOR, icon: full && p !== l.from ? undefined : LIFT_ICON[world.liftKind(l)], kind: 'lifts', tag: p === l.from ? l.name : '', label: full && (p === l.to ? `${l.name}, top station: down to ${l.mid ? 'the middle station or ' : ''}the bottom` : `${l.name}${p === l.mid ? `, middle station: up to ${l.top || 'the top'} or down` : `: up to ${l.top || 'the top'}${l.mid ? ' or the middle station' : ''}`}`) });
   if (STATION) marks.push({ x: STATION.x, z: STATION.z, color: '#1f3b5a', icon: '🚂', kind: 'places', label: full && `${STATION.name}: trains and ferries to the other islands${LOOP.length ? ', and the Loop Line' : ''}` });
   for (const s of METRO.stations) if (full || Math.hypot(s.x - H.x, s.z - H.z) < 200) marks.push({ x: s.x, z: s.z, color: '#25406b', icon: '🚇', kind: 'places', label: full && `${s.name}: the metro${metro.isOpen(s.id) ? '' : ', closed for repairs'}` });
   for (const l of flying.launches()) if (full || Math.hypot(l.x - H.x, l.z - H.z) < 250) marks.push({ x: l.x, z: l.z, color: '#f08a24', icon: '🪂', kind: 'places', label: full && `${l.name}: a hang glider to fly down` });
@@ -4702,7 +4723,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyG') bike.auto = true;
   // Riding, from the left hand (activities.js rideSmoke): N a drag on a cigarette, V a sip of beer, Y a bite of a snack, T a sip of coffee.
   const HAND_KEYS = { KeyN: 'smoke', KeyV: 'beer', KeyY: 'snack', KeyT: 'coffee' };
-  if (HAND_KEYS[e.code] && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) tap.drag = HAND_KEYS[e.code];
+  if (HAND_KEYS[e.code] && !e.repeat && !bigmap.isOpen() && !settings.isOpen()) tap.drag = HAND_KEYS[e.code];
   if (e.code === 'KeyR' && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) unstick();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
@@ -5169,9 +5190,12 @@ function offerWords() {
   const t = readTicket(sessionStorage.getItem('altbike.train'));
   sessionStorage.removeItem('altbike.train');
   const offBy = by => ({ heli: 'Set down by the helicopter', steamer: 'Off the sternwheeler', harbour: 'Off the harbour ferry', trawler: 'Off the fishing boat', launch: 'Off the island launch', tunnel: 'Off the mountain railway', ferry: 'Off the ferry' })[by] ?? 'Off the train';
+  const high = t && repairs.arrival(state, t.from);   // a chapter's own way in
+  if (high) Object.assign(t, { port: high.port, by: 'tunnel' });
   const halt = t?.port ? LOOP.find(h => h.name === t.port) ?? FAR.find(h => h.name === t.port) : null, came = t && (MAPS[t.from]?.name ?? 'the other island');
   if (halt) {
-    putBike(halt.x, halt.z, halt.face + Math.PI / 2);   // along the platform, so the camera isn't in the railcar behind
+    if (high) { putBike(high.x, high.z, high.heading); clearDay(); }   // facing the view, on a day you can see it
+    else putBike(halt.x, halt.z, halt.face + Math.PI / 2);   // along the platform, so the camera isn't in the railcar behind
     setTimeout(() => toast(`${offBy(t.by)} from ${came} at ${halt.name}, with the bike and everything you carry.`, 6), 300);
   } else if (t && STATION) {
     putBike(...STATION.arrive);

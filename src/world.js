@@ -3441,7 +3441,7 @@ const YARDS = {
     halt: 'Alm Halt', x: 51.2, z: -911.6, face: 2.07, end: [52.5, -901.5], deck: 264.75,
     square: [[50.5, -908.5, 4.5], [50.5, -913.5, 4.5], [46.5, -911.5, 4.5], [53, -910, 3]],
     // The signpost where the ways part: what each arm says, and the spot its way sets off toward.
-    signs: { at: [47.6, -917.4], arms: [['Nordspitz Chair', 52, -930], ['Hut Road · west', 36, -908], ['Gondola · bike trails', 45.3, -900], ['Alm Launch', 64, -899]] },
+    signs: { at: [47.6, -917.4], arms: [['Hollis Square · down', 45.4, -904], ['Nordspitz Chair', 52, -930], ['Hut Road · west', 36, -908], ['Gondola · bike trails', 45.3, -900], ['Alm Launch', 64, -899]] },
     ways: [{ name: 'Stationsweg', surface: 'gravel', half: 1.5, flat: 6, from: 264.7, to: 257.5, pts: [42, -916, 44.6, -910.5, 45.4, -904, 45, -897.5, 43, -891.5, 38.5, -887, 33, -884.4, 28.5, -882, 26, -879, 27.3, -876.4] }],
   }],
 };

@@ -20,7 +20,9 @@ export const ISLES = {
   redwood: { by: 'ferry', at: 'the west, past Fog Ridge', port: 'Fog Cove Landing', via: 'trawler' },
   volcano: { by: 'ferry', at: 'the far east', port: 'Pine Beach Pier', via: 'launch' },
   strade: { by: 'train', at: 'the south-west', over: 'the causeway', port: 'Hoodoo Halt' },   // shares Hoodoo Halt's causeway train with Starling
-  wheelhouse: { by: 'train', at: 'the south-east, just past ' + MAPS.tutorial.name, over: 'the causeway', port: 'Hoodoo Halt' },   // between Starling and Four Winds, on Starling's line
+  // Between Starling and Four Winds, but its train comes in the back way, through the Nordkette: the story gets off at the top of the hill, with
+  // the whole of Four Winds below and the way down to town in front (Finn, 2026-12-22: "start in a place with a bigger hill, and you ride down it and see everything").
+  wheelhouse: { by: 'train', at: 'the south-east, just past ' + MAPS.tutorial.name, over: 'the long trestle', port: 'Alm Halt', via: 'tunnel' },
   fattire: { by: 'ferry', at: 'the south-east', port: 'Pine Beach Pier', via: 'launch' },   // shares Pine Beach's launch with Volcano Isle
 };
 const isle = id => ISLES[id] ?? { by: 'ferry', at: 'the sea' };
@@ -70,7 +72,7 @@ export function departures(here, port = null, back = null) {
     return ISLES[id].port === port;
   }).map(id => {
     const i = isle(id), m = MAPS[id], h = isle(here);
-    const home = id === 'fourwinds' && h.port && (back?.isle === here ? back.port === h.port : true);
+    const home = id === 'fourwinds' && h.port && (back = landing(here, back), !back || back.port === h.port);
     const via = (here === 'fourwinds' && port && i.via) || (home && h.via), by = via || crossingBy(here, id);
     const from = here === 'fourwinds' && i.port && !port ? `, also ${i.via === 'heli' ? `by helicopter from the ${i.port}` : i.via === 'steamer' ? `by sternwheeler from the ${i.port} on Mango Cay` : i.via === 'harbour' ? `by the harbour ferry from ${i.port} on Driftwood Cay` : i.via === 'trawler' ? `by fishing boat from ${i.port} on the Headlands shore` : i.via === 'launch' ? `by the island launch from ${i.port} on Shiosai Bay` : `from the far station at ${i.port.replace(' Halt', '')}`}` : '';
     return {
@@ -81,6 +83,10 @@ export function departures(here, port = null, back = null) {
   });
 }
 
+// The note of where a trip off Four Winds began, if it still holds: for this island, and from the town's station or from the far station its line
+// goes from now (a note kept from before a line was moved would set you down at the old one).
+const landing = (from, back) => back?.isle === from && (!back.port || back.port === ISLES[from]?.port) ? { port: back.port ?? null } : null;
+
 // What a page load after a crossing says to the next one (sessionStorage 'altbike.train'): where from, how, and the port to
 // come in at. Old saves wrote just the map id.
 // back: where on Four Winds this trip off it began ({ isle, port }, sessionStorage 'altbike.back'), so coming back lands you there.
@@ -88,7 +94,8 @@ export function ticket(from, to, port = null, back = null) {
   let by = crossingBy(from, to), at = null;
   if (from === 'fourwinds' && port && ISLES[to]?.port === port) by = ISLES[to].via ?? by;
   if (to === 'fourwinds') {
-    at = back && back.isle === from ? back.port ?? null : ISLES[from]?.port ?? null;
+    back = landing(from, back);
+    at = back ? back.port : ISLES[from]?.port ?? null;
     if (at && at === ISLES[from]?.port) by = ISLES[from].via ?? by;
   }
   return JSON.stringify({ from, to, name: MAPS[to]?.name, by, port: at });

@@ -27,6 +27,7 @@ import { story, can as tooled, dealer, lean, tierOf, TIERS, TIER_COLOUR } from '
 import * as OB from './ownbars.js';
 import { buildBike, disposeBike, poseBike } from './bikeMesh.js';
 import { KIT, CLOTH, CLOTHES, clothName, inKit, NONE, SKIN, HAIR, HAIR_COLOR, BEARD, HEIGHT, hasCloth, wearing, clipless, postFor, riderScale, WASH_PRICE, LAYER, sameOutfit, outfitName, saveOutfit, wearOutfit, surprise } from './apparel.js';
+import { createBenchHand } from './benchhand.js';
 import { picture, want, drawSome, photoOf, useRenderer } from './thumbs.js';
 import { clothMaterial } from './riderMesh.js';
 import { linkFor, cardFor } from './share.js';
@@ -79,7 +80,7 @@ const ease = x => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2
 // onJob(job) is called when a delivery is taken, so the game can point the way.
 // meetups: { race(), board() }: an alleycat against other riders, and what's on at the weekend (meetups.js).
 // onAlleycat(race) is called when an alleycat is started from the co-op's Shop tab.
-export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = () => {}, changed, sound, onJob, onAlleycat, meetups = null, friends = null }) {
+export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = () => {}, changed, sound, onJob, onAlleycat, meetups = null, friends = null, hand = null }) {   // hand: a sip or a drag while you build (main.js): { frame(dt, pad, at), press(), word(), look(), done() }
   useRenderer(renderer);   // the tiles' pictures are drawn by the game's renderer (thumbs.js)
   // Undo (Finn, 2026-12-20: "an option to like undo ... undo step"): each change to the bike, the garage, the wheel rack
   // or the parts bin keeps how things were just before, while the parts screen is open. Undo puts the bike, the garage,
@@ -1539,13 +1540,16 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   // the buttons do to the row under the highlight, then what they always do, in the same places on every tab. Each can be clicked
   // or tapped as well. Written for a controller, the keys or a finger, whichever is in use.
   const KEY = { '✕': 'Enter', '△': 'T', '□': 'P', '◯': 'Esc', 'L1 R1': 'Q E', 'L2 R2': 'Z C', L3: 'O', R3: 'L', Touchpad: 'U' };
+  let handWas = null;
   function showBar(row = rows()[focus], many = choices(row)) {
     const pad = by === 'pad', touch = by === 'touch', k = q => touch ? '' : pad ? q : KEY[q] ?? q;
+    handWas = hand?.word();
+    const sip = hand?.word() && { k: pad ? 'L3' : touch ? '' : 'V N', what: pad || touch ? hand.word() : 'Sip, drag', act: 'sip' };
     if (play) return void (el.bar.innerHTML = legend(['|', { k: k('◯'), what: 'Stop', act: 'stop' }]));
     if (look) {
       const how = pad ? [['R stick', 'Look round'], ['L stick', 'Move'], ['L2 R2', 'Zoom'], ['L1 R1', 'Next part']]
         : touch ? [['Drag', 'Look round'], ['Pinch', 'Zoom'], ['Tap', 'Go to a part'], ['Two-fingers', 'Move']] : [['Drag', 'Look round'], ['Wheel', 'Zoom'], ['Click', 'Go to a part'], ['Right-drag', 'Move'], ['Q E', 'Next part']];
-      return void (el.bar.innerHTML = legend([...how.map(([q, what]) => ({ k: q, what })), '|', { k: k('△'), what: 'Next rig', act: 'rig' }, { k: k('□'), what: 'Play build', act: 'play' }, { k: k(pad ? 'R3' : '◯'), what: 'Back to the list', act: 'look', go: true }]));
+      return void (el.bar.innerHTML = legend([...how.map(([q, what]) => ({ k: q, what })), '|', sip, { k: k('△'), what: 'Next rig', act: 'rig' }, { k: k('□'), what: 'Play build', act: 'play' }, { k: k(pad ? 'R3' : '◯'), what: 'Back to the list', act: 'look', go: true }]));
     }
     const d = row?.dataset ?? {}, slider = row?.querySelector('input[type=range]'), tune = row?.querySelector('[data-tune]');
     const button = row?.querySelector('button:not([data-tune])');
@@ -1567,7 +1571,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       '|',
       !touch && { k: k('L1 R1'), what: 'Tabs', wide: true }, !touch && !el.subs.hidden && { k: k('L2 R2'), what: slot === 'shop' ? 'Aisles' : slot !== 'bike' ? 'Headings' : place ? 'Next part' : 'Part of the bike', wide: true },
       pad && { k: 'R stick', what: 'Scroll and turn', wide: true },
-      { k: k('L3'), what: 'Owned only', act: 'mine', lit: place === 'frame' && slot === 'bike' ? state.settings.hideFrames !== false : mineOnly }, { k: k('R3'), what: 'Look closer', act: 'look', lit: !!peek }, { k: k('□'), what: 'Play build', act: 'play' },
+      sip,
+      !pad && { k: k('L3'), what: 'Owned only', act: 'mine', lit: place === 'frame' && slot === 'bike' ? state.settings.hideFrames !== false : mineOnly }, { k: k('R3'), what: 'Look closer', act: 'look', lit: !!peek }, { k: k('□'), what: 'Play build', act: 'play' },
       { k: k('Touchpad'), what: 'Undo', act: 'undo', off: !undos.length }, !touch && place && slot === 'bike' ? { k: k('◯'), what: 'Back', act: 'up', go: true } : { k: k('◯'), what: standing() ? S.came(state) ? 'Pause, ride yours' : 'Leave it' : running() ? 'Ride on' : peek ? 'Ride yours' : 'Ride it', act: 'ride', go: true },
     ]);
   }
@@ -1584,7 +1589,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   function steer(pad, dt) {
     if (!by) using(pad ? 'pad' : document.body.classList.contains('touching') ? 'touch' : 'keys');
     if (!pad) { if (by === 'pad') using('keys'); return; }
-    const n = pad.nav;
+    const n = { ...pad.nav, l3: false };  // L3 is the sip or drag, as everywhere (main.js); Owned only is a row in the list
     if (Object.values(n).some(Boolean) || Math.abs(pad.lookX) + Math.abs(pad.lookY) > 0.3) using('pad');
     if (play) { if (n.cross || n.circle) stopPlay(); return; }
     if (look) return steerLook(pad, n, dt);
@@ -2328,6 +2333,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       return;
     }
     if (t.dataset.do === 'play') startPlay();
+    if (t.dataset.do === 'sip') return hand.press();
     if (t.dataset.do === 'look') return setLook(!look);
     if (t.dataset.do === 'undo') return undo();
     if (t.dataset.slot) return visit(t.dataset.slot);
@@ -2447,12 +2453,15 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (!play) zoomBy(Math.exp(Math.max(-120, Math.min(120, e.deltaY * (e.deltaMode ? 30 : 1))) * (e.ctrlKey ? 0.01 : 0.0018)), e.clientX, e.clientY);   // ctrlKey: a trackpad's pinch
   }, { passive: false });
 
+  const benchHand = hand && createBenchHand(renderer);
+  let beside = 0;                                  // how much of the right the numbers take
   const api = {
     isOpen: () => open,
     carryOn(i) { turnTo('Half built, waiting for you'); ui.querySelector(`[data-garage="stand|${i}"]`)?.click(); },   // at home: a half-built bike, back into the stand
     open(name, atWorkshop, tab, inGarage = false, still = null) {  // atWorkshop: the workshop's number in world.WORKSHOPS, or -1 on the trail; tab: the tab to start on; inGarage: at your garage; still: a canvas of where you paused, for the backdrop
       mineOnly = el.mine.checked = state.settings.ownedOnly !== false;   // the settings' "Hide parts not found yet", which the Owned only box and L3 also set
       where = name;
+      benchHand?.clear();
       undos.length = 0;   // undo covers this visit to the parts screen
       booth = -1;   // a new visit: a new paint job is paid for again
       shop = atWorkshop;
@@ -2490,6 +2499,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       if (open && !leaveStand()) return;     // only on a whole bike
       open = false;
       ui.hidden = true;
+      hand?.done();
       document.body.classList.remove('in-workshop');
     },
     back() { look && !play ? setLook(false) : up() || api.close(); },   // Esc and Options: from looking closer to the list, from a place to its board, else out
@@ -2549,6 +2559,15 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       if (home) camera.position.set(Math.max(-5.3, Math.min(5.3, camera.position.x)), Math.min(3.1, camera.position.y), Math.max(-5.3, Math.min(5.3, camera.position.z)));
       camera.lookAt(at);
       renderer.render(scene, camera);
+      if (!benchHand) return;
+      const has = hand.frame(dt, pad, benchHand.at);
+      if (has) {                                     // clear of the numbers where they stand at the right, and the meter in the corner by the list
+        const left = el.stats.getBoundingClientRect().left;
+        beside = left > now.panel + (w - now.panel) / 2 ? w - left : 0;
+        document.body.style.setProperty('--bikeside', `${Math.round((panel && aside.getBoundingClientRect().right) + 18)}px`);
+      }
+      benchHand.frame(dt, has, hand.look(), beside);
+      if (by && hand.word() !== handWas) showBar();
     },
   };
   return api;
