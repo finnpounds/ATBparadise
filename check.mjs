@@ -3173,6 +3173,13 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     const slots = [...Object.keys(SLOTS).filter(q => q !== 'paint'), 'drivetrain'], walked = R.AISLES.flatMap(([, , q]) => q);
     for (const q of slots) { if (!R.PLAIN[q]) wrong.push(`no plain words for ${q}`); if (walked.filter(o => o === q).length !== (/Housing$/.test(q) ? 0 : 1)) wrong.push(`${q} is not in one aisle`); }
     for (const i of town) for (const o of R.staples(i)) { const p = PARTS[o.slot].find(q => q.id === o.id); if (!p || !(o.price > 0) || !(WORKSHOPS[i].kind === 'shop' ? p.year == null || p.year >= 1999 : E.KINDS.coop.fits(p))) wrong.push(`${WORKSHOPS[i].kind} can't have ${o.slot} ${o.id}`); }
+    // The two racks sold in a front and a rear version: each goes on at its own end only, both at once, and the bike shop always has all four (in a story game, once its turn comes).
+    for (const id of ['tumbleweed-t-rack', 'omm-elkhorn']) {
+      const [front, rear] = [id, `${id}-rear`].map(q => PARTS.cargo.find(p => p.id === q)), both = normalise({ ...STOCK, cargo: id, rack: `${id}-rear` });
+      if (why('cargo', front, STOCK) || why('rack', rear, STOCK) || !why('rack', front, STOCK) || !why('cargo', rear, STOCK) || both.cargo !== id || both.rack !== rear.id) wrong.push(`${id} and its rear rack don't go on together`);
+      const sold = s => R.staples(town[1], s).filter(o => o.id.startsWith(id)).map(o => o.slot).sort().join();
+      if (sold() !== 'cargo,rack' || sold({}) !== 'cargo,rack') wrong.push(`the bike shop's ${id} racks: ${sold()}`);
+    }
     const caps = []; let ordered = 0, frames = 0;
     for (const f of PARTS.frame.filter(q => !q.base && !q.custom && !q.bling && q.id !== STOCK.frame)) {
       const s = { free: false, off: [], build: normalise(STOCK), garage: [], bought: [], bin: {}, dupes: [], odo: 0, caps: 999, ...(['tutorial', 'wheelhouse'].includes(MAP_ID) && { chapter: 2 }), owned: Object.fromEntries(Object.keys(SLOTS).map(q => [q, { [STOCKED[q]]: 1 }])) };   // on the story's two islands, in a story game (loot.js)

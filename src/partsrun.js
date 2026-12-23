@@ -3,7 +3,7 @@
 // really quick and come back"). What the town's two shops always have, what the bike left half built in your stand still needs and
 // where to get it, which parts go on it, and what each part of a bike does in plain words ("it should be accessible for someone
 // just wanting to kind of play the game"). No rendering, no dice; workshop.js shows it, check.mjs checks it.
-import { PARTS, WIDE_PART, PLUS_MOST, BODY, resolve, gearing, wheelOf, mountsOf, mostOn650, slimTube } from './catalogue.js';
+import { PARTS, BAGS, WIDE_PART, PLUS_MOST, BODY, resolve, gearing, wheelOf, mountsOf, mostOn650, slimTube } from './catalogue.js';
 import { room } from './geometry.js';
 import { WORKSHOPS } from './world.js';
 import { clipless } from './apparel.js';
@@ -11,6 +11,7 @@ import { charge, deptOf, NEW_FROM, WIDE_SHOPS } from './economy.js';
 import { SHARED, onBike, pile } from './garage.js';
 import { toFit, bare, bench, goesOn, clashes, put, source, complete, waiting, builds, asideOf, asideFor, WITHOUT } from './stand.js';
 import { gain, dupes } from './spares.js';
+import { cut } from './loot.js';
 
 // ---- Plain words ----
 export const PLAIN = {
@@ -81,16 +82,19 @@ const STAPLES = {
     cassette: ['shimano-hg50-10-11-36', 'shimano-megarange-7', 'single-cog-18', 'dicta-freewheel-16', 'surly-track-cog-17'], chain: ['kmc-x10', 'kmc-x9', 'kmc-x11', 'kmc-z1'],
     frontMech: ['shimano-deore-m6025-fd'], rearMech: ['shimano-deore-m6000-rd', 'shimano-xt-m772-rd', 'surly-singleator'], shifters: ['shimano-deore-m6000-shifters', 'rivendell-silver2-thumb', 'rivendell-silver2-barend'],
     frontShifter: ['rivendell-silver2-thumb-front', 'rivendell-silver2-barend-front', 'shimano-deore-m6000-shifters-front'], saddle: ['brooks-c17', 'brooks-b17'],
+    cargo: ['tumbleweed-t-rack', 'omm-elkhorn'], rack: ['tumbleweed-t-rack-rear', 'omm-elkhorn-rear'],
   },
 };
 const partOf = (slot, id) => PARTS[slot].find(p => p.id === id), here = (slot, id) => !WIDE_SHOPS || !WIDE_PART[slot] || WIDE_PART[slot](partOf(slot, id));
 const offer = (shop, slot, id) => { const c = WORKSHOPS[shop].kind === 'coop' ? 0.75 : 1; return { key: `always-${shop}-${slot}-${id}`, always: true, slot, id, condition: c, price: charge(shop, slot, c), dept: deptOf(slot) }; };
 const TOWN = ['coop', 'shop'].map(kind => WORKSHOPS.findIndex(w => w.kind === kind)).filter(i => i >= 0);
 const common = TOWN.map(() => null);
-export function staples(shop) {
+// Nobody needs a rack to finish a bike, so in a story game (state given) those wait their turn like the rest of the shelves (loot.js).
+export function staples(shop, state) {
   const k = TOWN.indexOf(shop);
   if (k < 0) return [];
-  return common[k] ??= Object.entries(STAPLES[WORKSHOPS[shop].kind]).flatMap(([slot, ids]) => ids.filter(id => here(slot, id)).map(id => offer(shop, slot, id)));
+  common[k] ??= Object.entries(STAPLES[WORKSHOPS[shop].kind]).flatMap(([slot, ids]) => ids.filter(id => here(slot, id)).map(id => offer(shop, slot, id)));
+  return state ? common[k].filter(o => !BAGS.includes(o.slot) || cut(state, shop, o.slot, [partOf(o.slot, o.id)]).length) : common[k];
 }
 
 // ---- The bike in your stand ----
