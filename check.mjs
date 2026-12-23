@@ -5621,7 +5621,7 @@ if (!process.env.MAP) {
     }
   };
   const tube = new Line3(), near = new Vector3();
-  let runs = 0, tight = [Infinity], deep = [0], low = [Infinity], lows = 0;
+  let runs = 0, tight = [Infinity], deep = [0], low = [Infinity], lows = 0, forks = 0, away = [0];
   for (const [name, build] of rigs) {
     const bike = buildBike(build, { rider: false, lite: true }), { housed, L } = bike.userData;
     crankCheck(name, build, bike);
@@ -5631,6 +5631,17 @@ if (!process.env.MAP) {
       for (const { r, pts } of housed.low) for (const p of pts) {
         const air = Math.hypot(Math.hypot(p.y - L.rear[1], p.z - L.rear[2]) - L.rim - tyre, p.x) - tyre - 0.002 - r;
         if (air < low[0]) low = [air, name];
+      }
+    }
+    // A front disc's line goes down the fork leg (Finn, 2026-12-22): never in the leg, and beside it from under the crown to where it leaves for the caliper.
+    if (housed.fork) {
+      const { r, pts, leg } = housed.fork, gap = p => Math.min(...leg.map(s => { tube.set(s.a, s.b).closestPointToPoint(p, true, near); return near.distanceTo(p) - s.r - r; }));
+      const foot = leg.at(-1).b, long = leg[0].a.distanceTo(foot); forks++;
+      for (let i = 1; i < pts.length - 1; i++) {
+        const a = pts[i].clone().sub(pts[i - 1]), b = pts[i + 1].clone().sub(pts[i]), bend = a.dot(b) < 0 ? 0 : pts[i - 1].distanceTo(pts[i + 1]) / 2 / Math.max(1e-6, Math.sin(a.angleTo(b))), up = pts[i].distanceTo(foot), d = gap(pts[i]);
+        if (bend < tight[0]) tight = [bend, `${name}, front disc`];
+        if (-d > deep[0]) deep = [-d, `${name}, front disc`];
+        if (up < long - 0.08 && up > long * 0.55 && d > away[0]) away = [d, name];
       }
     }
     for (const { of, r, pts } of housed.runs) {
@@ -5656,8 +5667,9 @@ if (!process.env.MAP) {
   for (const f of bends) PARTS.frame.splice(PARTS.frame.findIndex(q => q.id === f.id), 1);
   expect(lows > 1 && low[0] > 0.002, `a step-through's low stays: ${lows} tried, ${(low[0] * 1000).toFixed(1)} mm off the widest tyre: ${low[1]}`);
   expect(tight[0] > 0.018, `housing bent to ${(tight[0] * 1000).toFixed(0)} mm: ${tight[1]}`);
+  expect(forks > 30 && away[0] < 0.006, `a front disc's housing ${(away[0] * 1000).toFixed(1)} mm off the fork leg: ${away[1]} (${forks} tried)`);
   expect(deep[0] < 0.002, `housing ${(deep[0] * 1000).toFixed(1)} mm into a tube: ${deep[1]}`);
-  console.log(`Cable housing: ${runs} runs on ${rigs.length} bikes, the tightest bend ${(tight[0] * 1000).toFixed(0)} mm (${tight[1]}), at most ${(deep[0] * 1000).toFixed(1)} mm into a tube`);
+  console.log(`Cable housing: ${runs} runs on ${rigs.length} bikes, the tightest bend ${(tight[0] * 1000).toFixed(0)} mm (${tight[1]}), at most ${(deep[0] * 1000).toFixed(1)} mm into a tube; ${forks} front disc lines down the fork leg, at most ${(away[0] * 1000).toFixed(1)} mm off it`);
 }
 
 // People you meet (Finn, 2026-12-22: "solid animations"): a rider's last metres to a hangout, off the bike, back on and away, with no
