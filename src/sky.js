@@ -30,6 +30,8 @@ export const LIGHT = {
   wlSeaCol: { value: new THREE.Color(1, 1, 1) },
   wlBow: { value: new THREE.Vector4(0, -1, 0, 0) },   // a rainbow: the point opposite the sun, and how strong
   wlFire: { value: [0, 1, 2].map(() => new THREE.Vector4()) },   // up to three fires: where, and how bright (0: none, and none after it)
+  wlShady: { value: 1 },                             // how dark the ground under trees is: less by night and under a grey sky, or the woods go black
+  wlDusk: { value: 0 },                              // how much of a sunrise's or sunset's colours are in the sky (wlHaze)
   wlMirror: { value: 0 },                             // while a pond's reflection is drawn (looks.js) with no far land in it, how far it reaches; else 0
 };
 // Firelight (Finn, 2026-12-21: "make the fire ... like a light source of its own in a nice way. You can see firelight through the
@@ -41,7 +43,20 @@ export function setFires(list) { LIGHT.wlFire.value.forEach((v, i) => { const f 
 // The rainbow is a ring of light round the point opposite the sun: the primary bow 40.4-42.6° from it, violet inside and red
 // outside, the sky inside it a little brighter, and a fainter secondary bow at 50.4-53.6° with its colours the other way
 // round. It is in the sky, in the haze over far land and mirrored in the ponds.
-const HAZE = `vec3 wlHaze( vec3 d ) { float s = max( dot( d, wlSun ), 0.0 ); return wlGlow * ( 0.55 * pow( s, 12.0 ) + 0.3 * pow( s, 3.0 ) ); }
+// At a low sun the horizon is gold on the sun's side and, opposite it, pink over the blue of the earth's own shadow (Finn,
+// 2026-12-22, picking golden hour, the night sky, shade under far trees and snow on the branches: "1-4 sound great").
+const HAZE = `uniform float wlDusk;
+vec3 wlHaze( vec3 d ) {
+	float s = max( dot( d, wlSun ), 0.0 );
+	vec3 c = wlGlow * ( 0.55 * pow( s, 12.0 ) + 0.3 * pow( s, 3.0 ) );
+	if ( wlDusk > 0.0 ) {
+		float a = dot( d.xz, wlSun.xz ) * inversesqrt( dot( d.xz, d.xz ) * dot( wlSun.xz, wlSun.xz ) + 1e-5 ), y = max( d.y, 0.0 );
+		float away = smoothstep( 0.35, -0.8, a ), near = smoothstep( -0.2, 1.0, a );
+		c += wlDusk * ( near * vec3( 0.62, 0.24, 0.02 ) * exp( - y * 6.0 )
+			+ away * ( vec3( 0.34, 0.10, 0.16 ) * exp( - pow( ( y - 0.17 ) / 0.1, 2.0 ) ) - vec3( 0.10, 0.10, 0.0 ) * exp( - y * 14.0 ) ) );
+	}
+	return c;
+}
 vec3 wlHue( float x ) { return clamp( abs( fract( 0.75 * ( 1.0 - x ) + vec3( 0.0, 2.0 / 3.0, 1.0 / 3.0 ) ) * 6.0 - 3.0 ) - 1.0, 0.0, 1.0 ) * sin( 3.14159 * x ); }
 vec3 wlRainbow( vec3 d ) {
 	if ( wlBow.w <= 0.0 ) return vec3( 0.0 );
@@ -56,7 +71,7 @@ vec3 wlRainbow( vec3 d ) {
     if (!C[name].includes(from)) throw new Error(`sky.js: three's ${name} chunk has changed`);
     C[name] = C[name].replace(from, to);
   };
-  C.fog_pars_vertex += '\n#ifdef USE_FOG\n\tvarying vec3 vWorldLight;\n\tuniform vec4 wlFar;\n\tuniform vec4 wlWind;\n\t#if defined( WL_SWAY ) && ! defined( WL_TREE )\n\t\tattribute float swayUp;\n\t#endif\n\t#ifdef WL_NEAR\n\t\tattribute vec3 plain;\n\t#endif\n#endif';
+  C.fog_pars_vertex += '\n#ifdef USE_FOG\n\tvarying vec3 vWorldLight;\n\tuniform vec4 wlFar;\n\tuniform vec4 wlWind;\n\t#if defined( WL_SWAY ) && ! defined( WL_TREE )\n\t\tattribute float swayUp;\n\t#endif\n\t#ifdef WL_NEAR\n\t\tattribute vec3 plain;\n\t#endif\n\t#if defined( WL_TREE ) && defined( LEAFY )\n\t\tvarying vec2 wlSnowy;\n\t#endif\n#endif';
   // A flat face seen exactly edge-on has no slope to work its normal out from: it came out as no number at all, a white streak where water mirrored it.
   swap('normal_fragment_begin', 'vec3 normal = normalize( cross( fdx, fdy ) );', 'vec3 normal = cross( fdx, fdy );\n\tnormal = dot( normal, normal ) > 0.0 ? normalize( normal ) : vec3( 0.0, 0.0, 1.0 );');
   // Leaves in the wind (materials with the WL_SWAY define): a crown or a plant leans downwind and rocks, more the higher up it is,
@@ -96,11 +111,24 @@ vec3 wlRainbow( vec3 d ) {
 				#endif
 			#endif
 			mvPosition.xyz = mix( mvPosition.xyz, instanceMatrix[ 3 ].xyz, wlGone );
+			#if defined( LEAFY ) && defined( USE_INSTANCING_COLOR )
+				#ifdef WL_NEAR
+					vColor.rgb *= mix( 1.0, mix( 0.42, 1.18, smoothstep( 3.0, 9.4, plain.y ) ), wlPlain );
+					wlSnowy.y = wlPlain;
+				#elif defined( WL_LOD )
+					vColor.rgb *= mix( 0.42, 1.18, smoothstep( 3.0, 9.4, position.y ) );   // a plain far crown is dark underneath, as the full ones near by are
+					wlSnowy.y = 1.0;
+				#endif
+			#endif
 		#endif
 	}
 #endif
 mvPosition = modelViewMatrix * mvPosition;`);
   // Where the point is in the world: the camera's place plus the view-space offset turned back into the world.
+  // The ground's fourth colour channel is how open it is to the sky: the shade under trees (main.js `openness`), at any distance.
+  C.color_fragment += '\n#ifdef WL_GROUND\n\tdiffuseColor.rgb *= 1.0 - wlShady * ( 1.0 - vColor.a );\n#endif';
+  // A crown's own red carries how much snow is on that tree, in steps of 2 (main.js `dress`), since it differs over a map.
+  C.color_vertex += '\n#if defined( WL_TREE ) && defined( LEAFY ) && defined( USE_FOG ) && defined( USE_INSTANCING_COLOR )\n\tfloat wlSteps = floor( instanceColor.r * 0.5 );\n\tvColor.r *= ( instanceColor.r - 2.0 * wlSteps ) / max( instanceColor.r, 1e-4 );\n\twlSnowy = vec2( 0.125 * wlSteps, 0.0 );\n#endif';
   C.fog_vertex += '\n#ifdef USE_FOG\n\tvWorldLight = cameraPosition + transpose( mat3( viewMatrix ) ) * mvPosition.xyz;\n#endif';
   C.fog_pars_fragment += `
 #ifdef USE_FOG
@@ -111,6 +139,10 @@ mvPosition = modelViewMatrix * mvPosition;`);
 	uniform vec4 wlBow;
 	uniform vec4 wlFire[ 3 ];
 	uniform float wlMirror;
+	uniform float wlShady;
+	#if defined( WL_TREE ) && defined( LEAFY )
+		varying vec2 wlSnowy;
+	#endif
 	uniform vec4 wlFar;
 	uniform vec4 wlSea;
 	uniform vec3 wlSeaCol;
@@ -143,7 +175,7 @@ mvPosition = modelViewMatrix * mvPosition;`);
 	}
 #endif`;
   swap('lights_fragment_begin', 'getDirectionalLightInfo( directionalLight, directLight );',
-    'getDirectionalLightInfo( directionalLight, directLight );\n\t\t#ifdef USE_FOG\n\t\tdirectLight.color *= wlShade();\n\t\t#endif\n\t\t#ifdef LEAFY\n\t\tvec3 wlLit = directLight.color;\n\t\t#endif');
+    'getDirectionalLightInfo( directionalLight, directLight );\n\t\t#ifdef USE_FOG\n\t\tdirectLight.color *= wlShade();\n\t\t#ifdef WL_GROUND\n\t\tdirectLight.color *= 1.0 - ( 1.0 - vColor.a ) * smoothstep( 30.0, 46.0, distance( vWorldLight.xz, cameraPosition.xz ) );\n\t\t#endif\n\t\t#endif\n\t\t#ifdef LEAFY\n\t\tvec3 wlLit = directLight.color;\n\t\t#endif');
   // Leaves let the light through: a crown between you and the sun glows yellow-green at its edges and on its
   // shaded side, as backlit leaves do. Only for materials with the LEAFY define (tree crowns, bushes: leafMaterial).
   // Half of it gets through another tree's shadow, since a crown's own far side is always in its own shadow.
@@ -160,6 +192,14 @@ mvPosition = modelViewMatrix * mvPosition;`);
 	#pragma unroll_loop_end
 #endif
 #if ( NUM_RECT_AREA_LIGHTS`);
+  // Snow lies on the tops of the boughs and the tree stays dark underneath. A plain far cone has only steep sides (wlSnowy.y), so it lies on those.
+  C.normal_fragment_maps += `
+#if defined( LEAFY ) && defined( USE_FOG ) && defined( WL_TREE )
+	if ( wlSnowy.x > 0.0 ) {
+		float wlUpN = dot( normal, mat3( viewMatrix ) * vec3( 0.0, 1.0, 0.0 ) ) + 0.1 * wlSnowy.y;
+		diffuseColor.rgb = mix( diffuseColor.rgb * mix( vec3( 1.0 ), vec3( 0.42, 0.5, 0.52 ), wlSnowy.x ), vec3( 0.86, 0.91, 1.0 ), wlSnowy.x * smoothstep( 0.12, 0.42, wlUpN ) );
+	}
+#endif`;
   C.lights_fragment_begin += `
 #ifdef USE_FOG
 	for ( int i = 0; i < 3; i ++ ) {
@@ -208,13 +248,15 @@ export function createSky(scene, { thunder = () => {} } = {}) {
   // The dome: deep blue overhead, paling to the horizon (the fog's colour, so far land melts into it), with the
   // sun's glow round it and along the horizon under it (the same glow the haze has).
   const domeU = { zenith: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, wlSun: LIGHT.wlSun, wlGlow: LIGHT.wlGlow, wlBow: LIGHT.wlBow,
-    aurora: { value: 0 }, halo: { value: 0 } };
+    aurora: { value: 0 }, halo: { value: 0 }, milky: { value: 0 } };
   const dome = new THREE.Mesh(new THREE.SphereGeometry(BASE * 0.98, 32, 16), new THREE.ShaderMaterial({
     uniforms: domeU, side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: 'varying vec3 vDir;\nvoid main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }',
     fragmentShader: `uniform vec3 zenith, horizon, wlSun, wlGlow;
 uniform vec4 wlBow;
-uniform float aurora, halo;
+uniform float aurora, halo, milky;
+float mh( vec3 p ) { p = fract( p * 0.3183 + vec3( 0.1, 0.17, 0.13 ) ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
+float mn( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( mix( mh( i ), mh( i + vec3( 1, 0, 0 ) ), f.x ), mix( mh( i + vec3( 0, 1, 0 ) ), mh( i + vec3( 1, 1, 0 ) ), f.x ), f.y ), mix( mix( mh( i + vec3( 0, 0, 1 ) ), mh( i + vec3( 1, 0, 1 ) ), f.x ), mix( mh( i + vec3( 0, 1, 1 ) ), mh( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }
 varying vec3 vDir;
 ${HAZE}
 void main() {
@@ -223,6 +265,13 @@ void main() {
 	vec3 c = mix( horizon, zenith, pow( smoothstep( 0.0, 0.8, h ), 0.55 ) );
 	c += wlHaze( d ) * ( 1.0 - 0.6 * smoothstep( 0.0, 0.5, h ) ) + wlGlow * 0.25 * pow( s, 40.0 ) + wlRainbow( d );
 	c += vec3( 0.02, 0.12, 0.06 ) * aurora * exp( - max( h, 0.0 ) * 5.0 ) * pow( max( - d.z, 0.0 ), 2.0 );   // the aurora's glow low in the north
+	if ( milky > 0.0 ) {                                           // the Milky Way, with its dark lane, and a last blue along the horizon
+		float b = dot( d, normalize( vec3( 0.75, 0.35, 0.56 ) ) );
+		float n = 0.6 * mn( d * 5.0 ) + 0.3 * mn( d * 12.0 ) + 0.15 * mn( d * 27.0 );
+		float band = exp( - b * b * 22.0 ), lane = smoothstep( 0.1, 0.0, abs( b + 0.05 * ( n - 0.5 ) ) ) * smoothstep( 0.4, 0.75, n );
+		c += milky * smoothstep( 0.02, 0.3, h ) * ( band * ( 0.25 + 1.1 * n * n ) * ( 1.0 - 0.75 * lane ) * vec3( 0.085, 0.09, 0.14 ) + vec3( 0.035, 0.018, 0.02 ) * exp( - b * b * 90.0 ) * n );
+		c += milky * vec3( 0.012, 0.022, 0.05 ) * exp( - max( h, 0.0 ) * 3.5 );
+	}
 	if ( halo > 0.0 ) {                                            // the 22° halo of high ice cloud, a little red on its inside
 		float a = degrees( acos( clamp( dot( d, wlSun ), -1.0, 1.0 ) ) );
 		c += halo * ( vec3( 0.09, 0.085, 0.08 ) * exp( - pow( ( a - 22.6 ) / 1.1, 2.0 ) ) + vec3( 0.04, 0.01, 0.0 ) * exp( - pow( ( a - 21.8 ) / 0.5, 2.0 ) ) );
@@ -235,15 +284,38 @@ void main() {
   dome.renderOrder = 10;   // drawn after the land and the heaps, behind them, so only the sky's own pixels are shaded
   group.add(dome);
 
-  // Stars: points on the upper half of a ball, shown after dusk.
-  const p = new Float32Array(900 * 3);
-  for (let i = 0; i < 900; i++) {
-    const a = Math.random() * Math.PI * 2, up = 0.08 + Math.random() * 0.92, r = Math.sqrt(1 - up * up);
-    p.set([Math.cos(a) * r * 300, up * 300, Math.sin(a) * r * 300], i * 3);
+  // Stars: 1700 points on the upper half of a ball, shown after dusk: most of them faint, a few bright, some warm and some blue,
+  // the last 700 thick along the Milky Way (whose pole is the dome shader's). The bright ones twinkle.
+  const STARS = 1700, places = new Float32Array(STARS * 3), kinds = new Float32Array(STARS * 4), pole = new THREE.Vector3(0.75, 0.35, 0.56).normalize(), q = new THREE.Vector3();
+  for (let i = 0; i < STARS; i++) {
+    const band = i >= 1000;
+    do { q.randomDirection(); q.y = Math.abs(q.y); } while (q.y < 0.05 || band && Math.abs(q.dot(pole)) > 0.2 * Math.random() ** 0.5);
+    q.multiplyScalar(300).toArray(places, i * 3);
+    const bright = band ? 0.12 + 0.25 * Math.random() : 0.2 + 0.8 * Math.random() ** 5, hue = Math.random();
+    kinds.set([...(hue < 0.15 ? [1, 0.78, 0.6] : hue < 0.5 ? [0.78, 0.86, 1] : [1, 0.98, 1]), bright], i * 4);
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(p, 3));
-  const stars = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false }));
+  const sown = new THREE.BufferGeometry();
+  sown.setAttribute('position', new THREE.BufferAttribute(places, 3));
+  sown.setAttribute('kind', new THREE.BufferAttribute(kinds, 4));
+  const starU = { amount: { value: 0 }, time: { value: 0 }, px: { value: 1 } };   // px: the screen's pixels to one of ours
+  const stars = new THREE.Points(sown, new THREE.ShaderMaterial({
+    uniforms: starU, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute vec4 kind;
+uniform float amount, time, px;
+varying vec3 vStar;
+void main() {
+	float twinkle = 1.0 + 0.35 * kind.a * sin( time * ( 2.0 + 5.0 * fract( position.x * 0.37 ) ) + position.z );
+	vStar = kind.rgb * min( 1.0, 0.25 + 1.1 * kind.a ) * twinkle * amount * smoothstep( 0.03, 0.2, position.y / 300.0 );
+	gl_PointSize = px * ( 1.2 + 2.6 * kind.a );
+	gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+}`,
+    fragmentShader: `varying vec3 vStar;
+void main() {
+	gl_FragColor = vec4( vStar * ( 1.0 - smoothstep( 0.3, 1.0, 2.0 * length( gl_PointCoord - 0.5 ) ) ), 1.0 );
+	#include <colorspace_fragment>
+}`,
+  }));
+  stars.onBeforeRender = r => { starU.px.value = r.getPixelRatio(); };
   stars.frustumCulled = false;
   stars.renderOrder = -4;
   group.add(stars);
@@ -723,13 +795,17 @@ void main() {
       domeU.halo.value = Math.min(1, Math.max(0, high - 1) / 0.6) * day * clear * (1 - fog);
       LIGHT.wlSun.value.copy(sunDir);
       LIGHT.wlGlow.value.copy(GLOW_DAY).multiplyScalar(day).lerp(GLOW_DUSK, Math.min(1, dusk * 1.2)).multiplyScalar(clear * Math.min(1, Math.max(0, sunDir.y + 0.25) / 0.25));
+      LIGHT.wlShady.value = 0.6 * (0.2 + 0.8 * day) * (1 - 0.4 * Math.max(cover, shower));
+      LIGHT.wlDusk.value = Math.min(1, dusk * 1.15) * clear * (1 - fog) * (1 - cover);
       // Cloud shadows: none at night or under the rain's grey (the sun is already gone)
       const aloft = 1 + 1.5 * wind;                      // the shadows run downwind, faster than the breeze at the ground
       LIGHT.wlCloud.value.x -= blowing[0] * aloft * dt; LIGHT.wlCloud.value.y -= blowing[1] * aloft * dt;
       LIGHT.wlCloud.value.z = 0.53;                 // about 30% of the land in shade
       LIGHT.wlCloud.value.w = 0.6 * day * day * clear * (1 - cover) * (1 - fog);   // no patches under a full deck or in fog
-      stars.visible = night > 0.05;
-      stars.material.opacity = night * Math.max(0, 1 - 1.6 * shower) * (1 - 0.8 * fog);   // gone behind a storm's cloud
+      const dark = night * Math.max(0, 1 - 1.6 * shower) * (1 - 0.8 * fog) * (1 - cover);
+      domeU.milky.value = dark * dark;
+      stars.visible = dark > 0.05;                   // gone behind a storm's cloud, a grey deck or fog
+      starU.amount.value = dark; starU.time.value = time % 1000;
       // The sun sinks below the horizon (the land in front hides it) and fades behind rain.
       sun.visible = sunDir.y > -0.12;
       sun.position.copy(sunDir).multiplyScalar(R);

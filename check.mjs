@@ -707,7 +707,7 @@ for (const frame of PARTS.frame) expect(options('tyres', normalise({ frame: fram
   for (const f of drawn) PARTS.frame.splice(PARTS.frame.findIndex(q => q.id === f.id), 1);
   // Makers' figures (TAKES in catalogue.js): the frames sold for 2.8s take the Ranger 2.8 on a 25 mm rim, the others don't, and nothing goes past a figure.
   const ranger = (id, wheel) => !why('tyres', PARTS.tyres.find(t => t.id === 'wtb-ranger-28'), { ...STOCK, frame: id, rims: 'velocity-cliffhanger', ...(wheel ? { wheel } : {}) });
-  for (const id of ['crust-noreaster', 'crust-evasion', 'crust-scapegoat', 'crust-wombat', 'stridsland-beachcomber', 'stridsland-barge']) expect(ranger(id), `the ${id} does not take a Ranger 2.8`);
+  for (const id of ['crust-noreaster', 'crust-evasion', 'crust-scapegoat', 'crust-wombat', 'crust-feral', 'stridsland-beachcomber', 'stridsland-barge']) expect(ranger(id), `the ${id} does not take a Ranger 2.8`);
   expect(ranger('crust-evasion', '650b') && !ranger('stridsland-beachcomber', '650b'), 'the Evasion takes 27.5 x 2.8, the Beachcomber only 27.5 x 2.6');
   for (const id of ['crust-romanceur', 'crust-bombora', 'crust-lightning-bolt', 'crust-malocchio', 'crust-dreamer']) expect(!ranger(id), `the ${id} takes a Ranger 2.8, which its maker does not allow`);
   console.log(`Tyre clearance: ${tried} frame, tyre and rim width pairs allowed, all clear (closest ${(worst * 1000).toFixed(1)} mm, beside the stays and blades ${(tight * 1000).toFixed(1)} mm past the knobs)`);
