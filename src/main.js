@@ -45,8 +45,9 @@ import { wear, knock, wearOff, trickPay, COFFEE_LASTS, tradeIn } from './economy
 import * as drops from './drops.js';
 import { FED_POWER, SMOKES } from './snacks.js';
 import { MAP_ID, MAPS, SAVE_TAG, TEST, CAME_FROM, mapKey, chooseMap } from './maps.js';
+import { keyFor } from './saves.js';
 import { STATION, TRACK, PLATFORM, BOARD } from './venues.js';
-import { departures, ticket, readTicket, grantPass, mayLeave, clockOn, PASS_NEEDED } from './isles.js';
+import { departures, ticket, readTicket, grantPass, mayLeave, clockOn, PASS_NEEDED, isOpen, openIsles, shutLines, openedWords } from './isles.js';
 import * as venues from './venues.js';
 import { createActivities } from './activities.js';
 import { RESTED_POWER, CAMPSITES } from './camp.js';
@@ -1761,8 +1762,15 @@ const atStation = () => STATION && Math.hypot(STATION.x - bike.x, STATION.z - bi
 // The start card for the train: one line to each other map. Everything you carry comes along; this map keeps what you
 // found here (main.js reads the arrival back in on the next page load).
 function trainCard() {
-  activities.menu(`${STATION.name}: trains and ferries`, [...loopStops(-1), ...crossings(null)]);
+  activities.menu(`${STATION.name}: trains and ferries`, [...loopStops(-1), ...crossings(null)].sort((a, b) => a.label.startsWith('🔒') - b.label.startsWith('🔒')));   // what goes nowhere yet comes last
 }
+// In a story game the islands open as it goes (isles.js OPENS); a shut one's line says what it waits for.
+const isleOpen = id => isOpen(state, id, inStory(state), MAP_ID === 'fourwinds' ? state.work?.done : []);
+// For the map: a far station with nowhere open yet, what its shut islands wait for, and a halt whose line stands still.
+const shutAt = port => departures(MAP_ID, port).map(d => d.id).filter(id => !isleOpen(id));
+const farShut = port => shutAt(port).length === departures(MAP_ID, port).length;
+const waitsFor = port => shutLines(state, shutAt(port)).map(q => `. ${q.label}: ${q.note.charAt(0).toLowerCase()}${q.note.slice(1)}`).join('');
+const haltStill = h => { const l = RAIL.lines.find(q => q.halt === h.name); return l && repairs.lineStopped(state, l) ? l : null; };
 // The lines off this island (isles.js): every other island from the station, or from a far station on Four Winds the ones
 // whose line comes in there. Everything you carry comes along; this island keeps what you found here (main.js reads the
 // ticket back in on the next page load, and index.html draws the crossing while the next island is made).
@@ -1771,7 +1779,7 @@ function readBack() { try { return JSON.parse(sessionStorage.getItem('altbike.ba
 function crossings(port) {
   if (!mayLeave(state, MAP_ID)) return [{ label: 'Rail pass needed', note: 'Finish the first rides and the jobs here to earn a pass off the island', go() {} }];
   const back = readBack();
-  const next = repairs.headedFor(state), lines = departures(MAP_ID, port, back);
+  const next = repairs.headedFor(state), all = departures(MAP_ID, port, back), lines = all.filter(d => isleOpen(d.id)), shut = shutLines(state, all.filter(d => !isleOpen(d.id)).map(d => d.id));
   return [...lines.filter(d => next.includes(d.id)), ...lines.filter(d => !next.includes(d.id))].map(d => ({   // where the next work orders are comes first
     label: d.label, note: next.includes(d.id) ? `Your next work orders are there. ${d.note}` : d.note,
     go() {
@@ -1781,7 +1789,7 @@ function crossings(port) {
       document.body.insertAdjacentHTML('beforeend', `<div style="position:fixed;inset:0;background:#f6e7c4;color:#7a5a3a;display:flex;align-items:center;justify-content:center;font:600 15px 'Avenir Next','Helvetica Neue',Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;z-index:99">${d.by === 'heli' ? 'Lifting off' : d.by === 'ferry' ? 'Casting off' : 'All aboard'} for ${MAPS[d.id].name}…</div>`);
       setTimeout(() => chooseMap(d.id), 400);
     },
-  }));
+  })).concat(shut.map(q => ({ ...q, go() {} })));
 }
 // ---- The Loop Line (world.LOOP): a railcar that goes round the edge of the map, calling at a halt in each country and at the
 // town's station. A halt is a short platform with a sign and a cream and red railcar waiting on a length of track, set back
@@ -1921,8 +1929,8 @@ function loopStops(from) {
   };
   // A line a work order has standing still takes nobody (repairs.js): from its own halt, nowhere; from another, not there.
   const line = i => RAIL.lines.find(l => l.i === i), still = i => !!line(i) && repairs.lineStopped(state, line(i));
-  if (from >= 0 && still(from)) return [{ label: `The ${line(from).name}`, note: 'Not running. It would like to be', go() {} }];
-  const out = LOOP.map((h, i) => i !== from && (still(i) ? { label: `The Loop Line to ${h.name}`, note: `The ${line(i).name} isn't running just now`, go() {} } : {
+  if (from >= 0 && still(from)) return [{ label: `The ${line(from).name}`, note: 'Not running. It would like to be. Mend it and it goes to town again', go() {} }];
+  const out = LOOP.map((h, i) => i !== from && (still(i) ? { label: `🔒 The Loop Line to ${h.name}`, note: `The ${line(i).name} isn't running. Mend it and it goes there again`, go() {} } : {
     label: `The Loop Line to ${h.name}`, note: `Out in ${h.area}, with the bike in the luggage end${RAIL.lines.length ? `, by ${from >= 0 ? 'Hollis Central and ' : ''}the ${RAIL.lines.find(l => l.i === i)?.name ?? 'railway'}` : ''}`,
     go: go(i, h.x, h.z, h.face + Math.PI / 2, `Off the train at ${h.name}, in ${h.area}.`),
   })).filter(Boolean);
@@ -3188,6 +3196,8 @@ function storyFrame(dt, at) {
       sound.coin(); missionsAt = -1; save();
     }
     storyEvents(storyTick(state, at, ride, learnEv, padSeen, touch.active));
+    const isles = openIsles(state, MAP_ID, inStory(state), MAP_ID === 'fourwinds' ? state.work?.done : []);
+    if (isles.length) { const w = openedWords(isles, MAP_ID); speak('New on the departures board', w.head, w.text, 8); save(); }
   }
 }
 // What the story and its work orders say has happened, shown.
@@ -4514,8 +4524,8 @@ function mapMarks(full) {
   if (flying.parked()) marks.push({ x: flying.parked().x, z: flying.parked().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && 'The helicopter, parked where you set it down' });
   if (flying.homing()) marks.push({ x: flying.homing().x, z: flying.homing().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && 'The helicopter, flying itself home' });
   if (flying.pad() && (full || Math.hypot(flying.pad().x - H.x, flying.pad().z - H.z) < 250)) marks.push({ x: flying.pad().x, z: flying.pad().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && `${flying.pad().name}: ${flying.grounded() ? `the helicopter, grounded: ${flying.padSay()}` : 'the helicopter up to any glider launch'}` });
-  for (const h of FAR) if (full || Math.hypot(h.x - H.x, h.z - H.z) < 200) marks.push({ x: h.x, z: h.z, color: '#1f3b5a', icon: h.kind === 'dock' ? '⛴' : '🚁', kind: 'places', label: full && `${h.name}: the far station, ${h.kind === 'dock' ? `the ${farBoat(h)}` : 'a helicopter'} to ${departures(MAP_ID, h.name).map(d => MAPS[d.id].name).join(' and ')}` });
-  for (const h of LOOP) if (full || Math.hypot(h.x - H.x, h.z - H.z) < 200) marks.push({ x: h.x, z: h.z, color: '#7a1f1a', icon: '🚃', kind: 'places', label: full && `${h.name}: the Loop Line round the map${departures(MAP_ID, h.name).length ? `, and the far station to ${departures(MAP_ID, h.name).map(d => MAPS[d.id].name).join(' and ')}` : ''}` });
+  for (const h of FAR) if (full || Math.hypot(h.x - H.x, h.z - H.z) < 200) marks.push({ x: h.x, z: h.z, color: '#1f3b5a', icon: farShut(h.name) ? '🔒' : h.kind === 'dock' ? '⛴' : '🚁', kind: 'places', label: full && `${h.name}: the far station, ${h.kind === 'dock' ? `the ${farBoat(h)}` : 'a helicopter'} to ${departures(MAP_ID, h.name).map(d => MAPS[d.id].name).join(' and ')}${waitsFor(h.name)}` });
+  for (const h of LOOP) if (full || Math.hypot(h.x - H.x, h.z - H.z) < 200) marks.push({ x: h.x, z: h.z, color: '#7a1f1a', icon: haltStill(h) ? '🔒' : '🚃', kind: 'places', label: full && `${h.name}: the Loop Line round the map${haltStill(h) ? `, opens when the ${haltStill(h).name} is mended` : ''}${departures(MAP_ID, h.name).length ? `, and the far station to ${departures(MAP_ID, h.name).map(d => MAPS[d.id].name).join(' and ')}${waitsFor(h.name)}` : ''}` });
   for (const a of ANGLERS) if (full || Math.hypot(a.x - H.x, a.z - H.z) < 150)
     marks.push({ x: a.x, z: a.z, color: '#f9fafb', kind: 'people', icon: repairs.wants(state, a) ? '💬' : '🎣', label: full && `${a.name}, fishing ${a.body.name}: ask what's biting` });
   // Hangouts: the bar always; the fires in the woods once you've been near (the fog), each saying who's there now.
@@ -4655,7 +4665,8 @@ function openParts(tab, atHome) {
   workshop.open(at >= 0 ? world.WORKSHOPS[at].name : home ? world.GARAGE.name : 'Trailside', at, tab, home, home ? null : pausedStill());
 }
 
-// Fast travel: every marker on the full map is somewhere you can jump to.
+// Fast travel: every marker on the full map is somewhere you can jump to; in a story game, once you have been by it (the fog has cleared).
+const canJump = s => !inStory(state) || fog.seen(...(s.mark ?? [s.x, s.z]));
 function travelSpots() {
   const spots = state.known.map(i => world.WORKSHOPS[i]).map(w => ({ x: w.door[0] + w.face[0] * 6, z: w.door[1] + w.face[1] * 6, heading: Math.atan2(-w.face[0], -w.face[1]), name: w.name }));   // in the yard, facing the door
   for (const s of world.SEGMENTS) {             // a little way before the start gate, facing down the trail
@@ -4673,15 +4684,15 @@ function mapTarget(p) {
   const near = (q, r) => Math.hypot(p.x - q.x, p.z - q.z) < r;
   if (state.waypoint && near(state.waypoint, 30)) return { clear: true };
   const spot = travelSpots().find(s => near(s.mark ? { x: s.mark[0], z: s.mark[1] } : s, 35));
-  if (spot) return { spot };
+  if (spot && canJump(spot)) return { spot };
   const far = m => Math.hypot(p.x - m.at.x, p.z - m.at.z), mission = !alleycat && missions().filter(m => m.at && far(m) < 30).sort((a, b) => far(a) - far(b))[0];
-  return mission ? { mission } : { set: true };
+  return mission ? { mission } : { set: true, shut: spot };
 }
 function mapClick(p) {
-  const { spot, clear, mission } = mapTarget(p);
+  const { spot, clear, mission, shut } = mapTarget(p);
   if (clear) return setWaypoint(null);
   if (mission) { state.tracked = null; return pickMission(mission); }
-  if (!spot) return setWaypoint(p);
+  if (!spot) { setWaypoint(p); if (shut) toast(`Waypoint set at ${shut.name}. Get there once and you can jump back to it from the map.`, 5); return; }
   const foot = activities.backToBike();               // walking about: the bike comes too, and you are stood by it there
   putBike(spot.x, spot.z, spot.heading);
   if (foot) activities.hopOff(true);
@@ -5246,6 +5257,10 @@ function offerWords() {
     setTimeout(() => toast(`${offBy(t.by)} from ${came} at ${STATION.name}, with the bike and everything you carry.`, 6), 300);
   }
   grantPass(state, MAP_ID);
+  if (!state.isles) {                                 // a save from before the islands opened one by one keeps everywhere it has been, and all it has mended its way to
+    const saved = id => localStorage.getItem(keyFor(id, SAVE_TAG));
+    openIsles(state, MAP_ID, inStory(state), JSON.parse(saved('fourwinds') || '{}').work?.done, Object.keys(MAPS).filter(saved));
+  }
   // This save was last on a map that has been retired: said once, and Four Winds is where it is from now on.
   if (CAME_FROM) {
     localStorage.setItem(mapKey(SAVE_TAG), MAP_ID);
@@ -5308,7 +5323,7 @@ renderer.setAnimationLoop(now => {
       if (pad.nav.circle) bigmap.close();
       if (!bigmap.isOpen()) return;
       const t = mapTarget(mapCursor);
-      mapCursor.label = t.spot ? `Travel to ${t.spot.name}` : t.clear ? 'Clear the waypoint' : t.mission ? `Waypoint: ${t.mission.title}` : 'Set a waypoint';
+      mapCursor.label = t.spot ? `Travel to ${t.spot.name}` : t.clear ? 'Clear the waypoint' : t.mission ? `Waypoint: ${t.mission.title}` : t.shut ? "Set a waypoint. Go there once and you can jump back" : 'Set a waypoint';
     }
     const done = Object.keys(state.best).length;
     return bigmap.draw(here(), mapMarks(true), state.waypoint, `Stashes ${state.found.length}/${world.STASHES.length} · Summits ${state.summits.length}/${world.SUMMITS.length} · Plates ${state.plates.length}/${world.PLATES.length} · Sprints ${done}/${world.SEGMENTS.length} (${state.golds.length} gold) · Caps ${state.caps}`, pad && mapCursor);
