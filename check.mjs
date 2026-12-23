@@ -4299,7 +4299,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     const makeSide = { tricks: () => bump('tricks', 5), modern: () => { const l = PARTS.light.find(q => q.year >= 2005); sv.build.light = l.id; sv.owned.light[l.id] = 1; }, dominoes: () => bump('dominoes'),
       minigolf: () => bump('minigolf'), discgolf: () => bump('discgolf'), range: () => bump('shooting'), biathlon: () => bump('biathlon'), pump: () => bump('sprint:Pump track lap'),
       plate: () => sv.plates.push(0), kendama: () => bump('kendama'), canoe: () => bump('boat', 200), litter: () => sv.litter.push(1, 2, 3, 4, 5), birds: () => bump('birds'),
-      photo: () => bump('photo'), fish: () => bump('fishing'), trail: () => bump('trailwork'), camp: () => bump('camp') };
+      photo: () => bump('photo'), fish: () => bump('fishing'), trail: () => bump('trailwork'), camp: () => bump('camp'), school: () => S2.bench(sv) };
     const sideSaid = [], sideDone = [];
     for (let k = 0; k < 4000 && sideDone.length < S2.SIDE.length; k++) {
       for (const e of S2.tick(sv, { x: 0, z: 0 }, { km: 0, climb: 0 })) { if (e.kind === 'say' && e.chapter === 'Side quest') sideSaid.push(e.goal); if (e.kind === 'side') sideDone.push(e.goal); }
@@ -4307,6 +4307,30 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     }
     console.log(`Starting island side quests: ${S2.SIDE.length} (${S2.SIDE.map(q => q.id).join(', ')}), ${sideSaid.length} said, ${sideDone.length} done, paying ${sv.caps} caps`);
     expect(S2.SIDE.length >= 12 && sideSaid.length === S2.SIDE.length && sideDone.length === S2.SIDE.length && S2.SIDE.every(q => makeSide[q.id]), 'the starting island side quests can not all be done');
+    // Dana's bench (lessons.js): each question has one right answer by the game's own rules and a reason for each wrong one; each job is
+    // done by doing it, in the older story and on the work orders; none opens by itself.
+    const L = await import('./src/lessons.js'), D = await import('./src/stand.js'), Bk = await import('./src/breakdowns.js');
+    for (const l of L.LESSONS.filter(q => q.q)) { const a = L.answers(l); expect(a.length === 3 && a.filter(q => q.right).length === 1 && a.every(q => q.right || q.no.length > 5), `Dana's bench: ${l.id}: ${a.map(q => `${q.label}: ${q.no || 'goes on'}`).join('; ')}`); }
+    for (const orders of [false, true, 'new']) {   // new: the first ride's lessons still going
+      const Rp = await import('./src/repairs.js'), s = { ...structuredClone(sv), side: undefined, caps: 0, kits: 0, odo: 5000, settings: {}, toolkit: undefined, lubed: 500, build: normalise(STOCK), bin: {}, ...(orders ? { story: undefined, work: { on: true, met: true, done: ['shed'], part: {}, said: null, end: 0 } } : {}), ...(orders === 'new' ? { learn: 0 } : {}) };
+      const go = () => S2.tick(s, { x: 0, z: 0 }, { km: 0, climb: 0 }), said = [], isDone = id => s.side.done.includes(id);
+      if (orders) expect(Rp.on(s), 'Dana\'s bench was not tried on the work orders');
+      const doIt = { 'school-air': () => { s.build.fit = { ...s.build.fit, psi: -4 }; go(); expect(!isDone('school-air'), 'air learnt without riding on it'); s.odo += 100; }, 'school-oil': () => { s.lube--; s.lubed = 6000; },
+        'school-flat': () => { expect(s.trouble?.kind === 'flat', 'no flat to fix'); Bk.fix(s, 'tube'); },
+        'school-apart': () => { for (const q of ['pedals', 'saddle', 'grips']) { D.unfit(s, q); S2.watchBench(s); } expect(D.offOf(s).length >= 3 && !isDone('school-apart'), 'taken apart is not put together'); for (const q of ['pedals', 'saddle', 'grips']) D.fit(s, q, STOCK[q]); } };
+      for (let k = 0; k < 600; k++) go();
+      expect(!Object.keys(s.side.on).some(id => /^school-/.test(id)), 'a lesson opened by itself');
+      for (const l of S2.bench(s)) {
+        expect(!l.no && l.learn && l.name && !/undefined/.test(JSON.stringify(l)), `Dana's bench: ${l.id} can't be started: ${l.no}`);
+        if (l.q) { said.push(...S2.answered(s, l.id)); expect(!S2.answered(s, l.id).length, 'paid twice'); }
+        else { S2.startJob(s, l.id, true, false); go(); expect(!isDone(l.id) && S2.sideQuests(s).some(m => m.id === `side:${l.id}`), `${l.id} is done before it is begun, or no mission`); doIt[l.id](); said.push(...go()); }
+        expect(isDone(l.id), `Dana's bench: ${l.id} can't be done`);
+      }
+      expect(said.filter(e => /That’s the lot/.test(e.goal)).length === 1, 'nothing said for learning it all');
+      const shut = S2.bench({ ...s, side: undefined, free: true });
+      expect(shut.filter(l => l.no).length === 2, 'what can not be learnt in free build');
+    }
+    console.log(`Dana's bench: ${L.LESSONS.length} lessons (${L.LESSONS.map(l => l.id.slice(7)).join(', ')}), all done both ways`);
     // Fishing left the story for a side quest (2026-12-21). A save on one of its two steps goes on to the parcel, which can still be
     // done; one past them, or at the end, keeps its step and is not asked to fish again; one before them still gets the side quest.
     const older = (id, step) => { const s = { ...structuredClone(sv), jobsDone: ['old'], side: undefined, story: { step, id, base: {}, said: step } }, said = S2.tick(s, { x: 0, z: 0 }, { km: 0, climb: 0 }); return { s, said, at: S2.current(s)?.id ?? null, skip: !!s.side?.done.includes('fish') }; };
@@ -5748,7 +5772,7 @@ if (!process.env.MAP) {
     const e = J.entry({ id: `challenge:${c.id}`, group: 'Challenges', title: c.name, note: `${c.pay} caps`, at: null }, { state: fresh });
     expect(e.tab === 'challenges' && e.say, `the challenge "${c.name}" doesn't say how it is done`);
   }
-  const all = J.finished({ ...fresh, story: { step: S.STORY.length }, challenges: S.CHALLENGES.map(c => c.id), side: { done: S.SIDE.map(q => q.id) } });
+  const all = J.finished({ ...fresh, story: { step: S.STORY.length }, challenges: S.CHALLENGES.map(c => c.id), side: { done: S.SIDES.map(q => q.id) } });
   expect(!J.finished(fresh).length && all.filter(m => m.group === 'Challenges').length === S.CHALLENGES.length && all.filter(m => m.group === 'Story').flatMap(m => m.steps).length === S.STORY.length,
     'the mission book\'s Done tab does not match the save');
   // The waypoint after a mission: on to the nearest other, a repair to another repair, and one put down by hand left alone.
