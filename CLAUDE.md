@@ -2890,6 +2890,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   awards and legends pay as they did, and shop prices did not move. Five is Claude's pick; not felt by Finn.
 - Whips need air (Finn, same day: "turn off a cap for whips unless they're over a certain airtime"): a whip counts as a trick, with its cap, only after `WHIP_AIR` (1 s, physics.js) off the ground; a held hop on the flat is about 0.75. Shorter ones still kick out and land the same, with no card
   and no place in a line. The second is Claude's pick.
+- Checking out other people's bikes (Finn, 2026-12-23: "should totally be an option to check out other peoples builds too"; `checkOut` in workshop.js and main.js): anyone's bike on the parts screen at full detail, every part listed by area, its numbers against yours (both as if new), Look
+  closer and Play build. Only to look at: nothing in there changes them, your bike or the save (`guest`; anything new on the parts screen that changes a build must do nothing while it is set). From the card of whoever you are talking to, playing or helping, and the bike show's; from the action button by a bike standing about
+  (a rider's, a person's by the trail, a shop yard's two, a friend's on your ride); on foot when you are nearer it than anyone to talk to. `bikeBy` in main.js is every such bike: a new one that stands about goes there. Looking only, with no taking parts or copying the build, is Claude's reading. Seen headless with keys, a fake pad and touch; not felt by Finn.
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
   report numbers, and say what you could not feel or hear.
 

@@ -434,6 +434,10 @@
   #workshop dl .words { display: block; padding: 3px 0; }
   #workshop dl .words dt { font-size: 11px; } #workshop dl .words dd { font-weight: 600; white-space: normal; line-height: 1.25; }
 
+  /* Somebody else's bike: a name where the tabs are, and nothing that changes a build. */
+  #workshop.guest .purse, #workshop.guest .opts, #workshop.guest .rigs, #workshop.guest .tabs > span { display: none; }
+  #workshop nav > b { align-self: center; font: 700 16px/1 "Avenir Next Condensed", "Arial Narrow", sans-serif; letter-spacing: .04em; text-transform: uppercase; color: var(--gold); }
+
   /* Looking closer: only the bike, and the legend saying how to look round it. */
   #workshop.look aside, #workshop.look dl, #workshop.look .tabs, #workshop.look header { display: none; }
   #workshop.look .chip, #workshop.playing header, #workshop.playing .chip { left: 0; right: 0; }
