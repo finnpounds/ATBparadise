@@ -2141,7 +2141,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   More `BEERS` in snacks.js: three sparkling wines (Veuve Clicquot, André, La Marca; `fizz`, a whole bottle, `sips` 12, `pack` 1, sold
   one at a time under Bubbly at the corner store; popped, `sound.cork`; drawn as a bigger dark green bottle with foil, `bottleGlass`) and
   White Claw, Twisted Tea and Downeast cider in six-packs. A bottle's buzz is about two and a half cans'. Vapes are `SMOKES` kinds with
-  `vape: true` (Geek Bar Pulse, Elf Bar BC5000, Krave, JUUL; a disposable is `pack` sessions of `drags` hits, `burn` 0 so it never burns
+  `vape: true` (Geek Bar Pulse, Elf Bar BC5000, a mango Crave, the Crave Max in Clear 3% (Finn, 2026-12-22: "the crave is good. add the Clear 3%"; its size is real, its white a guess), JUUL; a disposable is `pack` sessions of `drags` hits, `burn` 0 so it never burns
   away held, steadies a little less than a cigarette and costs the legs about two fifths as much); never split for a spliff. In the
   hand they are a box or a stick (handheld.js), with no
   lit end: no wisp, a bigger cloud breathed out. Seshing: anyone who drinks takes bubbly as their favourite, you can pass the bottle
