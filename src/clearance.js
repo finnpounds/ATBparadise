@@ -47,7 +47,7 @@ const PLAIN = [2.4, 3.4], SIGHT = {
   broch: [6.8, 9.4], stones: [6.9, 4.2], bigcow: [3.4, 4.8], effigy: [10, 1.5], drivein: [3.9, 5.8], derrick: [4.6, 7.4], bandstand: [2.9, 4.7], soldier: [1.4, 4.2], koi: [1.6, 7.2],
   racers: [2.6, 2.1], bales: [3.2, 2.9], boules: [3, 1.7], windpump: [2.4, 8.9], mill: [3.6, 15.5], balloon: [6, 40], bigwheel: [5, 10.8], dome: [3.8, 6.7], sungate: [4.3, 6.2],
   hoodoo: [3.4, 7], seastack: [11, 37], stumphouse: [3.7, 5.7], treehouse: [2.6, 6.2], donkey: [2.3, 4.5], axe: [1.4, 4.3], wagon: [3.4, 2.2], nessie: [3.4, 3.3], caber: [3.4, 3.5],
-  tramshed: [3.3, 3.8], liftchairs: [3.1, 2.7], whalebone: [2.9, 4.3],
+  tramshed: [3.3, 3.8], watertower: [2.6, 12.2], handcar: [1.5, 1.9], liftchairs: [3.1, 2.7], whalebone: [2.9, 4.3],
 };
 
 // Everything built, as boxes: { k: what it is, x, z, s, c (sine and cosine of the way it faces), hw across, hd along, y0, y1 }.
@@ -89,7 +89,7 @@ export function built() {
 
   // Getting about: the stations, the railway, the far stations and ferries, the lifts, the metro, the bridges.
   if (STATION) { const { x, z, facing: a } = STATION; if (STATION.depot) by('station', x, z, a, -4, 0.8, 1.6, 0.5, 1.5); else { const west = world.REPAIRS ? 44 : TRACK / 2 + 0.6; by('station', x, z, a, (TRACK / 2 + 0.6 - west) / 2, 6.4, (TRACK / 2 + 0.6 + west) / 2, 1.6, 3.8); by('station', x, z, a, 0, 2.7, 10, 1.9, 3.2); } }
-  for (const h of world.LOOP) if (!h.end) by('halt', h.x, h.z, h.face, 0, -4, RAIL.lines.some(l => l.halt === h.name) ? 4.6 : 7, RAIL.lines.some(l => l.halt === h.name) ? 2.6 : 3.1, 3.3);
+  for (const h of world.LOOP) if (h.shelter) stand('halt', ...h.shelter, 4.4, 2, 3.6); else if (!h.end) by('halt', h.x, h.z, h.face, 0, -4, RAIL.lines.some(l => l.halt === h.name) ? 4.6 : 7, RAIL.lines.some(l => l.halt === h.name) ? 2.6 : 3.1, 3.3);
   for (const l of RAIL.lines) for (let i = 0; i < l.pts.length; i++) {
     const p = l.pts[i], left = (l.pts.length - 1 - i) * 4;
     if (p.kind !== 'tun') add('railway', p.x, p.z, l.heading, left < 36 ? 4.6 : 2.3, 2.1, p.y - 1.3, p.y + 4.6);

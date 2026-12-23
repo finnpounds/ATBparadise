@@ -215,6 +215,10 @@ export const FILLS = {
       { k: "spyglass", n: "The Lizard Glass", x: -264.5, z: 728.7, a: 2.2, r: 10, say: "A brass telescope looking over the slabs. Somebody has worn the brass bright pointing it at something large and pink." },
       { k: "fixit", n: "The Pit Lane", x: 347.4, z: 904.4, a: -1.38, r: 10, hold: 1.5, fix: 1, say: "A stand, a pump and a tyre lever on a cable, at the mouth of the pipe. Convenient, and a little pointed." },
       { k: "bench", n: "Ledge Seats", x: -454.6, z: 1238.3, a: 1.2, r: 10, say: "A plank on two rocks at the lip of everything. Unreserved." },
+      // Hoodoo Halt's yard (Finn, 2026-12-22: "it's so empty"), world.js YARDS: a drink, a tank to ring from the yard, a race to start on.
+      { k: "stand", n: "The Thirst Depot", x: 425.6, z: 1356.4, a: 1.95, r: 7, c: 3, gives: "creamsoda", say: "An ice box with a solar panel for a hat. The sign says ONE EACH, and under it: IF YOU ARE STILL THIRSTY YOU ARE SOMEBODY ELSE." },
+      { k: "watertower", n: "The Hoodoo Tank", x: 408, z: 1371, a: 2.2, r: 15, hold: 2.8, say: "It filled the engines, until the engines stopped being thirsty. Somebody has painted a target on it, and somebody has been hitting it." },
+      { k: "handcar", n: "The Express", x: 442.6, z: 1360.6, a: 0.75, r: 8, hold: 2, say: "A pump trolley on nineteen feet of track. It has never been late." },
       { k: "boules", n: "The Alley Court", x: 63.4, z: 1338.5, a: 2.86, r: 10, say: "Boules on red gravel, a chalk score on the rock behind. It is 11 to 12 and has been since spring." },
     ],
   },
