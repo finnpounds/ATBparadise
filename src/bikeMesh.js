@@ -589,6 +589,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
     return { at: line[0].clone(), dir: line[1].clone().sub(line[0]).normalize() };
   };
   const barMetal = bars.color != null && !iced ? mat(bars.color) : metal;      // carbon, bamboo, black
+  const shifts = s => s < 0 || (sh.front && parts.frontMech.id !== 'none');   // the left one is for the front: a 1x has none
   const leverAt = {}, shifterAt = {};       // where each cable leaves the bars, by side, for the cables below
   const leverTurn = (parts.fit.lever ?? 0) * Math.PI / 180;   // the fit's lever angle: positive tips the blades down
   for (const s of [-1, 1]) {
@@ -625,13 +626,13 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
         lv.quaternion.multiply(turned);
         leverAt[s] = at.at.clone().add(v(-s * 0.01, 0.012, 0.02).applyQuaternion(round));   // the cable leaves the turned barrel adjuster
       }
-      if (sh.id !== 'none' && sh.type !== 'barend') {
+      if (sh.id !== 'none' && sh.type !== 'barend' && shifts(s)) {
         const at = back(line, g0, twist ? 0.055 : 0.045);
         fit('shifters', steer, orient(shifter(sh, mat), dir, s < 0), at.at);
         shifterAt[s] = at.at.clone().add(v(-s * 0.012, 0.005, 0.015));
       }
     }
-    if (sh.type === 'barend') {     // a lever plugged into the end of the bar
+    if (sh.type === 'barend' && shifts(s)) {     // a lever plugged into the end of the bar
       const d = end.clone().sub(line[line.length - 2]);
       fit('shifters', steer, orient(shifter(sh, mat), d, s < 0), end);
       shifterAt[s] = end.clone();
