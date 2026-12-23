@@ -582,7 +582,8 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
     fit('stem', steer, stemMesh(parts.stem, mat, { top: stemTop, clamp, axis, head: rel(headTop), headset: true, adapter }));
     if (adapter) fit('adapter', steer, quillAdapter(parts.adapter, mat, { top: stemTop.clone().addScaledVector(axis, -0.02), axis, head: rel(headTop) }));   // under the stem's clamp
   }
-  const wrap = mat(parts.grips.color), drop = bars.type === 'drop', sh = parts.shifters;
+  const wrap = mat(parts.grips.color), drop = bars.type === 'drop';
+  const shiftSlot = s => s < 0 ? 'shifters' : 'frontShifter', shiftOf = s => parts[shiftSlot(s)];   // the right one works the back, the left one the front
   // Walk back along the bar from point i by d metres: where that is and which way the bar runs there.
   const back = (line, i, d) => {
     for (let j = i; j > 0; j--) {
@@ -593,8 +594,8 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
     return { at: line[0].clone(), dir: line[1].clone().sub(line[0]).normalize() };
   };
   const barMetal = bars.color != null && !iced ? mat(bars.color) : metal;      // carbon, bamboo, black
-  const shifts = s => s < 0 || (sh.front && parts.frontMech.id !== 'none');   // the left one is for the front: a 1x has none
-  const leverAt = {}, shifterAt = {};       // where each cable leaves the bars, by side, for the cables below
+  const leverAt = {}, shifterAt = {};       // (down tube shifters: with the gear cables)
+  // where each cable leaves the bars, by side, for the cables below
   const leverTurn = (parts.fit.lever ?? 0) * Math.PI / 180;   // the fit's lever angle: positive tips the blades down
   for (const s of [-1, 1]) {
     const line = L.bar.line.map(p => clamp.clone().add(v(s * p[0], p[1], p[2])));
@@ -621,7 +622,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
     } else {
       const a = line[g0], dir = end.clone().sub(a);
       fit('grips', steer, orient(grip(parts.grips, mat, dir.length()), dir, s < 0), a);
-      const twist = sh.type === 'grip';
+      const sh = shiftOf(s), twist = sh.type === 'grip';
       if (parts.levers.id !== 'none') {             // the lever clamps inboard of the grip (and of a twist shifter)
         const at = back(line, g0, twist ? 0.068 : 0.012);
         const lv = fit('levers', steer, orient(lever(parts.levers, mat), dir, s < 0), at.at);   // lined up with the grip, even on a bend
@@ -630,15 +631,15 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
         lv.quaternion.multiply(turned);
         leverAt[s] = at.at.clone().add(v(-s * 0.01, 0.012, 0.02).applyQuaternion(round));   // the cable leaves the turned barrel adjuster
       }
-      if (sh.id !== 'none' && sh.type !== 'barend' && shifts(s)) {
+      if (sh.id !== 'none' && sh.type !== 'barend' && sh.type !== 'downtube') {
         const at = back(line, g0, twist ? 0.055 : 0.045);
-        fit('shifters', steer, orient(shifter(sh, mat), dir, s < 0), at.at);
+        fit(shiftSlot(s), steer, orient(shifter(sh, mat), dir, s < 0), at.at);
         shifterAt[s] = at.at.clone().add(v(-s * 0.012, 0.005, 0.015));
       }
     }
-    if (sh.type === 'barend' && shifts(s)) {     // a lever plugged into the end of the bar
+    if (shiftOf(s).type === 'barend') {     // a lever plugged into the end of the bar
       const d = end.clone().sub(line[line.length - 2]);
-      fit('shifters', steer, orient(shifter(sh, mat), d, s < 0), end);
+      fit(shiftSlot(s), steer, orient(shifter(shiftOf(s), mat), d, s < 0), end);
       shifterAt[s] = end.clone();
     }
   }
@@ -1066,17 +1067,28 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
     }
 
     // Gear cables.
-    const rd = sh.id !== 'none' && parts.rearMech.id !== 'none' && parts.rearMech.kind !== 'tensioner' && shifterAt[-1];
-    const fd = sh.id !== 'none' && sh.front && parts.frontMech.id !== 'none' && shifterAt[1] && fdAnchor;
+    // A down tube shifter stands on its side of the tube, its lever pointing up along it when the cable is slack; the bare wire
+    // starts there, and goes the old way to the bottom bracket whatever stops the frame has for the rest.
+    const onFrame = s => shiftOf(s).type === 'downtube', LEVER = 0.76;
+    for (const s of [-1, 1]) if (onFrame(s)) {
+      const up = dtWay(LEVER), at = onDT(LEVER).add(v(s * (dtR - 0.001), 0, 0)), m = shifter(shiftOf(s), mat);
+      m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(v(s, 0, 0), up, v(s, 0, 0).cross(up)));
+      m.rotateX(s * -0.3);
+      fit(shiftSlot(s), bike, m, at);
+      shifterAt[s] = at.clone().add(v(s * 0.007, 0, 0)).addScaledVector(up, -0.008);
+    }
+    const rd = shiftOf(-1).id !== 'none' && parts.rearMech.id !== 'none' && parts.rearMech.kind !== 'tensioner' && shifterAt[-1];
+    const fd = shiftOf(1).id !== 'none' && parts.frontMech.id !== 'none' && shifterAt[1] && fdAnchor;
+    const rdBars = rd && !onFrame(-1), fdBars = fd && !onFrame(1), down = !full && f.routing === 'down';
     const rdBarrel = rdOut.barrel, rdInto = rdOut.into?.clone().negate();    // the mouth of the derailleur's barrel adjuster, behind its body, and the way the wire goes in (forward)
     const stBack = perp(seatDir, v(0, 0, -1)), stR = 0.016 * k;
     const gs = part('shiftHousing', steer), gb = part('shiftHousing', bike);
     if (full) {
-      if (rd) {                         // under the down tube, round the bottom bracket, under the drive-side chain stay
+      if (rdBars) {                         // under the down tube, round the bottom bracket, under the drive-side chain stay
         const pts = fullRun(gs, 'shiftHousing', shifterAt[-1], -0.008, -1);
         housing(gb, 'shiftHousing', [...pts, ...loop(pts.at(-1), csDir, rdBarrel, rdInto).slice(1)], [false, true]);
       }
-      if (fd) {                         // under the down tube, then up the back of the seat tube to a bottom-pull derailleur
+      if (fdBars) {                         // under the down tube, then up the back of the seat tube to a bottom-pull derailleur
         const pts = fullRun(gs, 'shiftHousing', shifterAt[1], 0, null);
         const up = along(bb, cluster, 0.12).addScaledVector(stBack, 0.016 * k + 0.0045);
         sleeve(fr2, up, seatDir, stBack);
@@ -1084,12 +1096,12 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
         bare(gb, up, fdAnchor);
         fdTail();
       }
-    } else if (f.routing !== 'down') {
+    } else if (!down) {
       const inside = f.routing === 'internal';
       // Drive-side seat stay: a stop near the top and another above the dropout.
       const ssDown = flat(rear.clone().sub(stayTop));
       const ssOut = perp(ssDown, v(-1, 0.6, 0)), byStay = t => onSS(-1, t).addScaledVector(ssOut, 0.007 * k + 0.004);
-      if (rd) {
+      if (rdBars) {
         const tt = ttLine(-0.011, { inside });
         loopIn(gs, 'shiftHousing', shifterAt[-1], rel(tt.seat), ttDir.clone(), 0.12);
         if (tt.wire) bare(gb, tt.from, tt.to);
@@ -1103,7 +1115,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
         bare(gb, a.exit, b.exit);
         housing(gb, 'shiftHousing', loop(b.seat, ssDown, rdBarrel, rdInto));
       }
-      if (fd) {
+      if (fdBars) {
         // Top pull: the top tube, then round the drive side of the seat tube to a stop on its back, and bare down to the clamp.
         const tt = ttLine(0, { inside });
         loopIn(gs, 'shiftHousing', shifterAt[1], rel(tt.seat), ttDir.clone(), 0.1);
@@ -1115,7 +1127,8 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
         bare(gb, st.exit, fdAnchor);
         fdTail();
       }
-    } else {
+    }
+    if (down || (rd && !rdBars) || (fd && !fdBars)) {
       // Down tube: a stop each side near the head tube, bare wire along its underside to a guide under the
       // bottom bracket; the rear wire then runs along the top of the drive-side chain stay to a stop, the
       // front one up the back of the seat tube to a bottom-pull derailleur.
@@ -1124,10 +1137,11 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
       tube(fr2, dark, 0.004, v(-0.016, guideY, bb.z - 0.012), v(0.016, guideY, bb.z - 0.012), 6);
       tube(fr2, dark, 0.004, v(-0.016, guideY, bb.z + 0.012), v(0.016, guideY, bb.z + 0.012), 6);
       const toBB = s => {
+        const own = onFrame(s) && shifterAt[s];
         const way = dtCurve ? dtWay(0.86).negate() : dtDir, off = dtCurve ? perp(way, v(0, -1, 0)) : dtDown;
         const at = (dtCurve ? onDT(0.86) : along(headBot, bb, 0.14)).addScaledVector(off, dtR * 0.6).add(v(s * (dtR * 0.8 + 0.004), 0, 0));
-        const st = stopOn(fr2, at, way.clone().negate(), v(s, 0, 0));
-        loopIn(gs, 'shiftHousing', shifterAt[s], rel(st.seat), way.clone().negate(), 0.1);
+        const st = own ? { exit: own } : stopOn(fr2, at, way.clone().negate(), v(s, 0, 0));
+        if (!own) loopIn(gs, 'shiftHousing', shifterAt[s], rel(st.seat), way.clone().negate(), 0.1);
         const under = (dtCurve ? onDT(0.15) : along(headBot, bb, 0.85)).addScaledVector(dtCurve ? perp(dtWay(0.15), v(0, -1, 0)) : dtDown, dtR + 0.003).add(v(s * 0.006, 0, 0));
         // Under an arched tube the wire is held up along it by guides.
         const held = dtCurve ? [0.7, 0.55, 0.4, 0.27].map(t => { const w = dtWay(t), o = perp(w, v(0, -1, 0)), q = onDT(t).addScaledVector(o, dtR + 0.003).add(v(s * 0.006, 0, 0)); guideOn(fr2, q, w, o); return q; }) : [];
@@ -1136,7 +1150,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
         bare(gb, under, g.clone().add(v(0, 0, 0.012)));
         return g;
       };
-      if (rd) {
+      if (rd && (down || !rdBars)) {
         // Under the drive-side chain stay where the rings are, then to a stop on its outer underside short of the dropout.
         const g = toBB(-1), csOut = perp(csDir, v(-1, -0.7, 0)), csIn = perp(csDir, v(-0.2, -1, 0)), byCS = (t, way) => onCS(-1, 1 - t).addScaledVector(way, 0.009 * k + 0.004);
         const past = g.clone().add(v(-0.006, 0, -0.012)), gd = byCS(0.3, csIn), st = stopOn(fr2, byCS(1 - 0.105 / csLen, csOut), csDir.clone().negate(), csOut.clone());
@@ -1145,7 +1159,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
         bare(gb, past, gd); bare(gb, gd, st.exit);
         housing(gb, 'shiftHousing', loop(st.seat, csDir, rdBarrel, rdInto));
       }
-      if (fd) {
+      if (fd && (down || !fdBars)) {
         const g = toBB(1);
         const up = bb.clone().addScaledVector(stBack, 0.016 * k + 0.004).add(v(-0.004, -0.01, 0));
         bare(gb, g.clone().add(v(0, 0, 0.012)), g.clone().add(v(-0.004, 0, -0.012)));
@@ -1374,7 +1388,7 @@ export function turnBars(u, a) {
 // What rides on the bike (packing.js packed(): [{ kind, at, part, size }]): stacked on the open front rack or basket and the rear
 // rack, and in a backpack on the rider for whatever the bags don't hold (a frame strapped across it). Built again whenever what is
 // carried changes; the old pile is thrown away. Looks only.
-const PART_DRAWN = ['cranks', 'pedals', 'cassette', 'rearMech', 'frontMech', 'chain', 'shifters', 'levers', 'brakes', 'saddle', 'stem', 'hubs', 'light', 'kickstand', 'grips'];
+const PART_DRAWN = ['cranks', 'pedals', 'cassette', 'rearMech', 'frontMech', 'chain', 'shifters', 'frontShifter', 'levers', 'brakes', 'saddle', 'stem', 'hubs', 'light', 'kickstand', 'grips'];
 const loadMats = {};
 const lmat = c => loadMats[c] ??= new THREE.MeshLambertMaterial({ color: c });
 // Clothes off the rider: folded, a sleeve hanging loose; or rolled and strapped, the ends of the sleeves hanging.
