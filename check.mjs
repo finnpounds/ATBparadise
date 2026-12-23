@@ -4253,6 +4253,19 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   for (const d of out) { const t = I.readTicket(I.ticket(MAP_ID, d.id)); expect(t.from === MAP_ID && t.to === d.id && t.by === d.by && t.name === MAPS[d.id].name, `ticket to ${d.id}`); }
   if (MAP_ID === 'fourwinds') for (const id in I.ISLES) if (I.ISLES[id].port) expect([...world.LOOP, ...world.FAR].some(h => h.name === I.ISLES[id].port) && I.departures(MAP_ID, I.ISLES[id].port).some(d => d.id === id), `no far station at ${I.ISLES[id].port} for ${id}`);
   expect(I.readTicket('paradise').from === 'paradise', 'an old ticket');
+  // The islands open with the story (OPENS): never the way back, never the island the story is on, and nothing shut outside it.
+  const { CHAPTERS } = await import('./src/repairs.js'), clockOrders = CHAPTERS.find(c => c.map === 'fourwinds').orders.map(o => o.id), open = (s, done) => OPEN.filter(id => I.isOpen(s, id, true, done));
+  expect(OPEN.every(id => I.OPENS[id] && (!I.OPENS[id].order || clockOrders.includes(I.OPENS[id].order))), 'an island nothing opens');
+  expect(OPEN.every(id => I.isOpen({}, id, false)), 'an island shut outside the story');
+  for (const c of CHAPTERS) expect(I.isOpen({ chapter: c.n }, c.map, true), `${c.map} is shut in its own chapter`);
+  expect(open({}).join() === 'tutorial' && open({ chapter: 2 }).length === 2 && open({ chapter: 3 }).length === 3 && open({ chapter: 4 }).length === 7 && open({ chapter: 4 }, clockOrders).length === OPEN.length, 'how many islands are open by chapter');
+  const s = { chapter: 2 };   // a save from before, that has been to Four Winds early and to Paradise Valley
+  expect(I.openIsles(s, 'wheelhouse', true, [], ['tutorial', 'fourwinds', 'paradise', 'fells']).length === 0 && I.isOpen(s, 'fourwinds', true) && I.isOpen(s, 'paradise', true) && !I.isOpen(s, 'highland', true), 'a place a save has been to is shut');
+  s.chapter = 3; I.openIsles(s, 'fourwinds', true, []);
+  expect(I.openIsles(s, 'fourwinds', true, ['tunnel']).join() === 'volcano,fattire' && I.openIsles(s, 'fourwinds', true, ['tunnel']).length === 0 && I.isOpen(s, 'volcano', true), 'the Shiosai Line opens its islands once, and for good');
+  s.chapter = 4;
+  expect(I.openIsles(s, 'fourwinds', true, ['tunnel']).length === 4 && OPEN.filter(id => !I.isOpen(s, id, true)).join() === 'ridgegap,driftless,fellsisland', 'chapter four opens its four');
+  for (const n of [1, 2, 3, 4]) { const lines = I.shutLines({ chapter: n }, OPEN.filter(id => !I.isOpen({ chapter: n }, id, true))); expect(lines.length && lines.every(q => q.label && q.note && !/undefined/.test(q.label + q.note)), `what is shut in chapter ${n}`); }
   // One way out per side (Finn, 2026-12-21): the way home lands you where you left Four Winds from, the far station by default.
   const home = (from, back) => I.readTicket(I.ticket(from, 'fourwinds', null, back));
   expect(home('highland').port === 'Murmelsee Helipad' && home('highland').by === 'heli' && home('strade').port === 'Hoodoo Halt' && home('strade', { isle: 'strade', port: null }).port === null

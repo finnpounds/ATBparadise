@@ -60,6 +60,53 @@ export const clockOn = (s, here, c) => PASS_NEEDED.has(here) && !s.pass && !s.fr
   && s.clock <= MORNING && c > MORNING ? MORNING : c % 24;
 export const mayLeave = (s, here) => !PASS_NEEDED.has(here) || !!s.pass;
 
+// The islands open as the story is played (Finn, 2026-12-22: "trains and locations should unlock as you play the story"). Story games
+// only: everywhere else every island is open. chapter: the story's chapter an island opens with. order: the repair on Four Winds that
+// opens it, for an island with no chapter of its own: the one that gets its boat or train going. when: what it waits for, in words.
+// An island once open, or once been to, stays open (state.isles, the rider's save), so the way back is never shut.
+const CLOCK = `Opens when the town clock on ${MAPS.fourwinds.name} is going again`;
+export const OPENS = {
+  tutorial: { chapter: 1 },
+  wheelhouse: { chapter: 2, when: `Opens when the work on ${MAPS.tutorial.name} is done` },
+  fourwinds: { chapter: 3, when: `Opens when the work on ${MAPS.wheelhouse.name} is done` },
+  ridgegap: { chapter: 3, order: 'rack', when: `Opens when the Nordkette Rack Railway runs again on ${MAPS.fourwinds.name}` },
+  volcano: { chapter: 3, order: 'tunnel', when: `Opens when the Shiosai Line runs again on ${MAPS.fourwinds.name}` },
+  fattire: { chapter: 3, order: 'tunnel', when: `Opens when the Shiosai Line runs again on ${MAPS.fourwinds.name}` },
+  paradise: { chapter: 3, order: 'light', when: `Opens when the Headlands Rack Railway runs again on ${MAPS.fourwinds.name}` },
+  driftless: { chapter: 3, order: 'bay', when: `Opens when the Headlands Bridge lifts for boats again on ${MAPS.fourwinds.name}` },
+  fellsisland: { chapter: 3, order: 'ferry', when: `Opens when the Driftwood Ferry runs again on ${MAPS.fourwinds.name}` },
+  highland: { chapter: 4, when: CLOCK }, bridges: { chapter: 4, when: CLOCK }, strade: { chapter: 4, when: CLOCK }, redwood: { chapter: 4, when: CLOCK },
+};
+const chapterOf = s => Math.max(1, s.chapter || 1);
+// story: is this a story game (loot.js story). done: the repairs done on Four Winds.
+export const isOpen = (s, id, story, done = []) => !story || !!s.isles?.includes(id) || (OPENS[id].order ? done.includes(OPENS[id].order) : chapterOf(s) >= OPENS[id].chapter);
+// Writes down the islands open by now, and says which have only just opened. been: the islands this save has been to, for a save from before this.
+export function openIsles(s, here, story, done = [], been = []) {
+  const first = !s.isles;
+  s.isles ??= been.filter(id => id in OPENS);
+  if (!s.isles.includes(here)) s.isles.push(here);
+  const now = story ? Object.keys(OPENS).filter(id => !s.isles.includes(id) && isOpen(s, id, story, done)) : [];
+  s.isles.push(...now);
+  return first ? [] : now;
+}
+export const list = names => names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+// The shut ones among these, as lines for a card: { label, note }, one for all that wait on the same thing, and those
+// further on in the story than the next chapter in one line of their own.
+export function shutLines(s, ids) {
+  const by = new Map();
+  for (const id of ids) {
+    const o = OPENS[id], when = o.chapter > chapterOf(s) + (o.order ? 0 : 1) ? 'Later in the story' : o.when;
+    by.set(when, [...by.get(when) ?? [], MAPS[id].name]);
+  }
+  return [...by].map(([when, names]) => ({ label: `🔒 ${when === 'Later in the story' && names.length > 1 ? `${names.length} more islands` : list(names)}`, note: when }));
+}
+// What is said when islands open: where the line goes from.
+export function openedWords(ids, here) {
+  const ports = [...new Set(ids.map(id => ISLES[id].port))];
+  return { head: `${list(ids.map(id => MAPS[id].name))} ${ids.length > 1 ? 'are' : 'is'} open`,
+    text: here === 'fourwinds' && ids.length < 3 ? `${ids.length > 1 ? 'Boats and trains go' : (d => d.charAt(0).toUpperCase() + d.slice(1))(`${VIA[ISLES[ids[0]].via] ?? `the ${ISLES[ids[0]].by}`} goes`)} from ${list(ports)}, and from the station in town.` : 'You can get there from the station.' };
+}
+
 // The lines on a departure card at a place: the station (port null) or, on Four Winds, a harbour halt by its name.
 // Each is { id, by, label, note }.
 // back: as for ticket, so the line home says how it goes.
