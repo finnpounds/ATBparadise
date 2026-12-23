@@ -31,6 +31,13 @@ const FRONT = {
   'tumbleweed-t-rack': { rungs: [0.25, 0.5, 0.75], slats: 0, legs: 'Y' },
   'omm-elkhorn': { rungs: [0.12, 0.5, 0.88], slats: 1, flat: true, legs: 'Y' },
 };
+// One flat leg from the dropout, forking a hand under the deck; bottle bosses on its outside. top: over it on the deck; arms: each fork's last two points.
+function yLeg(g, m, steel, s, foot, top, arms) {
+  const y = Math.min(0.09, (top.y - foot.y) * 0.3), neck = mix(top, foot, y / (top.y - foot.y)).setX(foot.x);
+  loft(g, m, [[foot, 0.014, 0.007], [mix(foot, neck, 0.06), 0.011, 0.008], [neck, 0.013, 0.009]], v(0, 0, 1), 3.4, 12);
+  for (const [near, end] of arms) bent(g, m, 0.0045, [neck.clone().add(v(0, -0.015, 0)), mix(neck, near, 0.55), end], 0.03);
+  for (const t of [0.35, 0.5, 0.65]) { const b = mix(foot, neck, t); rod(g, steel, 0.0035, b.clone().add(v(s * 0.003, 0, 0)), b.clone().add(v(s * 0.0065, 0, 0)), 6); }
+}
 // c: the deck's middle; crown: the fork crown's bolt; blade(s, t): a point down the fork blade, 0 the crown, 1 the dropout.
 export function frontRack(g, part, M, { c, crown, blade }) {
   const k = FRONT[part.base ?? part.id] ?? { rungs: [0.33, 0.66], slats: 1, legs: 'end' }, m = M(part.color ?? k.color ?? SILVER), steel = M(SILVER);
@@ -49,11 +56,8 @@ export function frontRack(g, part, M, { c, crown, blade }) {
   rod(g, steel, 0.0048, crown.clone().add(v(0, -0.004, 0.013)), crown.clone().add(v(0, -0.004, 0.022)), 6);
   for (const s of [-1, 1]) {
     const mid = k.legs === 'mid', foot = blade(s, mid ? 0.48 : 0.985).add(v(s * (mid ? 0.017 : 0.014), 0, 0)), x = s * (w / 2 - (mid ? 0 : R));
-    if (k.legs === 'Y') {             // one flat leg from the dropout, forking a hand under the deck; bottle bosses on its outside
-      const top = at(Math.sign(s) * Math.max(w / 2, 0.05), 0), y = Math.min(0.09, (top.y - foot.y) * 0.3), neck = mix(top, foot, y / (top.y - foot.y)).setX(foot.x);
-      loft(g, m, [[foot, 0.014, 0.007], [mix(foot, neck, 0.06), 0.011, 0.008], [neck, 0.013, 0.009]], v(0, 0, 1), 3.4, 12);
-      for (const e of [-1, 1]) bent(g, m, 0.0045, [neck.clone().add(v(0, -0.015, 0)), mix(neck, at(x, e * l * 0.3), 0.55), at(x, e * l * 0.33)], 0.03);
-      for (const t of [0.35, 0.5, 0.65]) { const b = mix(foot, neck, t); rod(g, steel, 0.0035, b.clone().add(v(s * 0.003, 0, 0)), b.clone().add(v(s * 0.0065, 0, 0)), 6); }
+    if (k.legs === 'Y') {
+      yLeg(g, m, steel, s, foot, at(s * Math.max(w / 2, 0.05), 0), [-1, 1].map(e => [at(x, e * l * 0.3), at(x, e * l * 0.33)]));
     } else if (k.legs === 'twin') {
       for (const z of [-0.18, 0.3]) bent(g, m, 0.0042, [at(x, z * l), at(x, z * l, -0.012), foot.clone().add(v(0, 0.02, z * 0.02)), foot], 0.02);
     } else {                          // a round strut, held to the deck by an eyebolt
@@ -94,19 +98,21 @@ export function basket(g, part, M, { c, blade, bar }) {
 
 // ---- rear racks ----
 // legs: where each side's legs meet the deck, -1 the back to 1 the front; lip: the deck's front bent up; loop: a rail for the panniers, hung under
-// the deck and bent down at the back; plate: a solid deck; r: tube; reflector on the back.
+// the deck and bent down at the back; plate: a solid deck; r: tube; reflector on the back; y: one forked leg a side, as on the same rack's front; flat: flat rungs.
 const REAR = {
   'tubus-cargo': { legs: [-0.35, 0.55], lip: 0.03, loop: 0.055, spine: true, r: 0.005 },
   'tubus-logo-backroller': { legs: [-0.35, 0.45], lip: 0.02, loop: 0.085, spine: true, r: 0.005, color: BLACK },
   'jandd-expedition': { legs: [-0.62, 0, 0.62], loop: 0, rungs: [-0.7, -0.35, 0, 0.35, 0.7], r: 0.0042, brace: 0.45 },
   'blackburn-mountain': { legs: [-0.5, 0.05, 0.4], lip: 0.028, plate: true, r: 0.0042, reflector: true },
+  'tumbleweed-t-rack-rear': { legs: [], y: true, rungs: [-0.5, 0, 0.5], r: 0.0045 },
+  'omm-elkhorn-rear': { legs: [], y: true, flat: true, rungs: [-0.76, 0, 0.76], spine: true, r: 0.0045 },
 };
 // c: the deck's middle; w, l its size; foot: the eyelet on one side (x turned for the other); stay: where its front arms bolt on, likewise. lit: a light is there, not a reflector.
 export function rearRack(g, part, M, { c, w, l, foot, stay, lit = false }) {
   const k = REAR[part.base ?? part.id] ?? REAR['tubus-cargo'], m = M(k.color ?? (part.type === 'panniers' ? BLACK : part.color) ?? BLACK), r = k.r, steel = M(SILVER);
   const at = (x, z, y = 0) => c.clone().add(v(x * w / 2, y, z * l / 2)), side = (p, s) => p.clone().setX(Math.abs(p.x) * s), lip = k.lip ?? 0;
   bent(g, m, r, lip ? [at(-1, -1), at(1, -1), at(1, 0.8), at(0.9, 1, lip), at(-0.9, 1, lip), at(-1, 0.8)] : [at(-1, -1), at(1, -1), at(1, 1), at(-1, 1)], 0.035, true, 10);
-  for (const z of k.rungs ?? (k.plate ? [-0.8, 0.7] : [-0.5, 0.05, 0.6])) rod(g, m, r * 0.85, at(-1, z), at(1, z), 8);
+  for (const z of k.rungs ?? (k.plate ? [-0.8, 0.7] : [-0.5, 0.05, 0.6])) k.flat ? box(g, m, [w, 0.004, 0.02], at(0, z).toArray()) : rod(g, m, r * 0.85, at(-1, z), at(1, z), 8);
   if (k.spine) rod(g, m, r * 0.85, at(0, -0.99), at(0, 0.6), 8);
   if (k.plate) {                      // the MTN's moulded deck, ribbed along its length and turned up at the front
     loft(g, m, [[at(0, -0.96, 0.001), w * 0.6, 0.004], [at(0, 0.72, 0.001), w * 0.6, 0.004], [at(0, 0.97, lip - 0.002), w * 0.55, 0.004]], v(1, 0, 0), 9, 12);
@@ -116,6 +122,7 @@ export function rearRack(g, part, M, { c, w, l, foot, stay, lit = false }) {
   for (const s of [-1, 1]) {
     const f = side(foot, s), n = k.legs.length;
     k.legs.forEach((z, i) => bent(g, m, r * 0.95, [at(s, z), at(s, z, -0.014), f.clone().add(v(0, 0.035, (i - (n - 1) / 2) * 0.011)), f.clone().add(v(0, 0.004, (i - (n - 1) / 2) * 0.006))], 0.03, false, 6));
+    if (k.y) yLeg(g, m, steel, s, f, at(s, 0).setX(s * Math.max(w / 2, 0.05)), [-1, 1].map(e => [at(s, e * 0.6), at(s, e * 0.66)]));
     if (k.loop) {                     // the lower rail: down off the back of the deck, forward under it, up into the front leg
       const d = k.loop, x = s * (1 + 0.012 / w), low = z => { const p = at(x, z, -d); return p; };
       bent(g, m, r * 0.85, [at(s, -0.86), low(-1.02), mix(low(-0.8), f, 0.12), mix(low(-0.35), f, 0.12), mix(at(s, k.legs[0]), f, 0.42)], 0.03, false, 7);

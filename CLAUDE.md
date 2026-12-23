@@ -1055,6 +1055,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   round it in turns), coloured by `TRIM`. A new rack or bag needs a row, or it gets the plain one. `lamp`'s `style` is now each light's own shape (halogen, pair, hid, block, drum, can, dynamo; band, stick, spot worn), and
   `tailLight`'s egg, block, strap, bar, bullet. A rear light goes on the back of a seat bag when there is one, and a `mount: 'rack'` one on the rear rack. The lens stays a mesh of its own (`userData.lens`,
   `tailLens`): main.js lights it. Parts for the four newer bag places had a red toolbox for a tile; they have their picture now. A bike with a basket, panniers, a frame bag and two lights: 175,000 triangles to 196,000, a `lite` one 89,000 to 96,000.
+- Racks for both ends (Finn, 2026-12-23: the Old Man Mountain and Tumbleweed racks "should just have front and rear equivalents in the store"): the T-Rack and the Elkhorn are each a front and a rear part (`-rear`, both `late`), drawn alike (`yLeg` in cargoMesh.js). Each is really one rack sold for either end.
+  The bike shop always has all four; in a story game each waits for its tier (`staples(shop, state)`). A rack or bag for sale is shown and bought in its own place (`inPlace` in workshop.js): rear racks used to be listed with the front ones as not fitting. Prices and room are Claude's.
 - Pedals and SPD shoes (Finn, 2026-12-22: "add a few more pedals. I like the bear trap pedals a lot ... chill mountain bike platform pedals, low profile ... clip pedals like
   SPDs ... SPD, like shoes and stuff"): 14 pedals, all `late` (three bear traps, five platforms, six to clip into) and six pairs of clipless shoes. Bear traps are rows in `TRAP`, platforms you can see
   through rows in `THIN` (partMesh.js). A clip pedal has `clip: true`, which `clipless()` reads; new clothes are `late` too, so neither the woods nor the other riders' outfits pick them. All SPD
@@ -1452,6 +1454,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   colour, `finish`, `base`), identical but for `color`, so saves, rules and wear need nothing new; partMesh.js keys its look tables by
   `base`. Stashes, shelves and free bins pick a part by its first colour, then a colour (`colourway`). The parts screen shows one
   tile a part (the colour fitted or owned) and a Colour row of the fitted part's colours over the slot, greyed where not found.
+  Red treads (Finn, 2026-12-23: "and the red tread?"): Ultradynamico makes red only as the Mars in 26 and 27.5 x 2.2 and the Cava in 26 x 2.1, and green with a black middle (`stripe`) only as the Cava 700 x 33, so those are three `late` tyres of their own
+  with those colours; a colour can't have its own sizes. The Rosé and Brut come in grey only.
   More colours (Finn, 2026-12-20: "more colors of parts, like blue chainring bolts ... Greens and golds and oranges"): a COLOURWAYS
   entry's third field lists colours added later; they are `late`, and the stashes' pickers call `colourway(..., old = true)`, which
   skips them, so every stash holds what it held (check.mjs checks). Shops, free bins and drops offer them all. 584 colour variants
@@ -1959,6 +1963,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   With none free, Bare is off and says why; Carry on always works, and builds from before got stands free (`countStands`). A part is on one bike only. In a place, "On your other bikes" lists what would go on and whose it is; an empty place offers "Take the X off the Y". Take
   apart puts a build's parts in My parts and frees its stand. Shops, `plan` and the Errands missions go build by build (`runFor`; Shopping for picks one, or the bike you ride, which has a page of its own there: what is on it, how worn, what is sold here for each place), and what you grab is set aside for that build (`state.aside`): the other builds' lists don't
   count on it and Sell all leaves it, but you can still fit it anywhere. The stand rule, price and setting aside are Claude's. Seen headless; not felt by Finn.
+- The garage as a grid (Finn, 2026-12-23, of the Garage tab: "I don't like this interface. make them scrollable in the standard 3x grid with sub-options for each to do the various things"). Where older entries describe rows and buttons on the Garage tab, this wins. Your builds, Your garage (the bike you are on first),
+  Frame pile and Test loop are plain tiles, three across, with no buttons on them; picking one opens a page of its own (`openPage` in workshop.js: `{ bike }`, `{ frame }`, `{ loop }`): the bike itself on screen with its numbers against yours, then what can be done (Ride it, Carry on, Into the stand, Test loop, Take apart), then its parts.
+  Circle, Esc or ‹ Back is back to the same tile. A new thing to do with a kept bike goes on `bikePage`. A kept bike's tile picture leaves out what is not on it. Seen headless; not felt by Finn.
 - Home shed (Finn, 2026-12-19: "a little home shed where you can dump parts ... a place you can chill"): the garage's front wall has a
   yard (`GARAGE.shed` in world.js, drawn by `buildShed` in main.js): workbench and pegboard, milk crates holding the parts bin, a repair
   stand with the bike stored last, a couch, cooler, fire drum and string lights that glow from dusk. Enter there opens a card: work on
@@ -2911,6 +2918,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - Any fire cooks (Finn, 2026-12-23: "You should be able to cook fish at the other fires too, just like the ones in the woods. that other people hang out at"): a kept fish goes on a stick over any fire that is going within 10 ft, with no stove: your own, one riders are gathered at
   (campsites, the bar's yard and its parties, the fires in the woods), and the drum at home from the couch. A hangout's fire is going while anyone is there (`burning`, `fireBy` in hangouts.js, which hubMesh.js draws by too); `anyFire` in activities.js is the one question to ask. One put on goes on cooking if they leave. Putting wood on and putting out are still your own
   fire's only, and Make camp's evening screen still has no cooking. Seen headless; not felt by Finn.
+- Work orders on the maps (Finn, 2026-12-23: "work orders should have a special icon for them in the map"): a clipboard on both maps, in the Missions list and in the key as a kind of its own that can be hidden (`shape: 'order'`, `drawOrder` in minimap.js), not the other missions' diamond.
+  The one you are on is a clipboard with the gold star on its paper, and pulses and points from the minimap's rim as the star does. A mission is a work order if it has `repair`. On the minimap the others show within 140 m, as diamonds do. Seen headless.
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
   report numbers, and say what you could not feel or hear.
 

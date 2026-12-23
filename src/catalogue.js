@@ -381,6 +381,11 @@ export const PARTS = {
     // Small wheels (header, SMALL WHEELS).
     { id: 'schwalbe-big-ben-plus', late: true, brand: 'Schwalbe', name: 'Big Ben Plus', knob: 0.1, wall: 'black', fit: { '20': ['20 × 2.15', 55], '26': ['26 × 2.15', 55], '650b': ['27.5 × 2.15', 55], '700c': ['28 × 2.15', 55] } },
     { id: 'vee-crown-gem', late: true, brand: 'Vee Tire Co.', name: 'Crown Gem', tubeless: true, knob: 0.6, wall: 'black', fit: { '20': ['20 × 2.8', 71] } },
+    // Ultradynamico's sizes that come in other colours (their own pages, 2026-12-23): red tread is made in these Mars and Cava sizes and
+    // no other tyre of theirs, green with a black middle only in the 33. 56 mm for a 2.2 and 53 for a 2.1 are guesses from the inches.
+    { id: 'ultradynamico-mars-22', late: true, brand: 'Ultradynamico', name: 'Mars 2.2', tubeless: true, knob: 0.95, wall: 'tan', fit: { '26': ['26 × 2.2', 56], '650b': ['27.5 × 2.2', 56] } },
+    { id: 'ultradynamico-cava-21', late: true, brand: 'Ultradynamico', name: 'Cava 2.1', tubeless: true, knob: 0.35, wall: 'tan', fit: { '26': ['26 × 2.1', 53] } },
+    { id: 'ultradynamico-cava-33', late: true, brand: 'Ultradynamico', name: 'Cava 33', tubeless: true, knob: 0.35, wall: 'tan', fit: { '700c': ['700 × 33', 33] } },
     // From The Radavist's pages (header, RADAVIST).
     { id: 'teravail-ehline', late: true, brand: 'Teravail', name: 'Ehline', tubeless: true, knob: 0.5, wall: 'black', fit: { '700c': ['29 × 2.5', 64], '650b': ['27.5 × 2.5', 64] } },
     { id: 'rene-herse-fleecer-ridge', late: true, brand: 'Rene Herse', name: 'Fleecer Ridge', tubeless: true, knob: 0.9, wall: 'tan', fit: { '700c': ['29 × 2.2', 55] } },
@@ -978,11 +983,15 @@ export const PARTS = {
     { id: 'sackville-saddlesack', brand: 'Rivendell', name: 'Sackville SaddleSack', type: 'saddlebag', carry: 3, year: 2015, color: 0x8a7a52 },
     { id: 'tubus-logo-backroller', brand: 'Tubus and Ortlieb', name: 'Logo rack with Back-Roller panniers', type: 'panniers', carry: 8, year: 2005, color: 0xd9a21b },
     // From The Radavist's pages (header, RADAVIST).
-    { id: 'tumbleweed-t-rack', late: true, brand: 'Tumbleweed', name: 'T-Rack', type: 'porteur', carry: 3, deck: [120, 300], color: 0x1e1e21 },
+    { id: 'tumbleweed-t-rack', late: true, brand: 'Tumbleweed', name: 'T-Rack, front', type: 'porteur', carry: 3, deck: [120, 300], color: 0x1e1e21 },
     { id: 'simworks-obento', late: true, brand: 'SimWorks', name: 'Obento Rack', type: 'porteur', carry: 2, deck: [210, 210], color: 0xc9cdd3 },
-    { id: 'omm-elkhorn', late: true, brand: 'Old Man Mountain', name: 'Elkhorn front rack', type: 'porteur', carry: 2, deck: [100, 266], color: 0x3a3c40 },
+    { id: 'omm-elkhorn', late: true, brand: 'Old Man Mountain', name: 'Elkhorn rack, front', type: 'porteur', carry: 2, deck: [100, 266], color: 0x3a3c40 },
     { id: 'nitto-campee-32f', late: true, brand: 'Nitto', name: 'Campee 32F front rack', type: 'porteur', carry: 1, deck: [110, 195], color: 0xc9cdd3 },
     { id: 'swift-zeitgeist', late: true, brand: 'Swift Industries', name: 'Zeitgeist saddlebag', type: 'saddlebag', carry: 3, color: 0xa88a5e },
+    // The same two racks for the back (Finn, 2026-12-23: "They should just have front and rear equivalents in the store"). Each maker sells one
+    // rack that bolts on at either end; here it is two parts, so one bike can have both. Decks: bikepacking.com and salsacycles.com.
+    { id: 'tumbleweed-t-rack-rear', late: true, brand: 'Tumbleweed', name: 'T-Rack, rear', type: 'rear', carry: 3, deck: [120, 300], color: 0x1e1e21 },
+    { id: 'omm-elkhorn-rear', late: true, brand: 'Old Man Mountain', name: 'Elkhorn rack, rear', type: 'rear', carry: 2, deck: [100, 266], color: 0x3a3c40 },
   ],
 
   // Lights, for riding after dark (the day and night setting). lumens is roughly what the maker claims (the old
@@ -1433,9 +1442,12 @@ const NISSEN = { 'Clear Black': 0x2b2c30, Clear: 0xc9ccc9, 'Clear Olive': 0x6b6b
   'Electric Blue': 0x2f6fe0, 'Blue Steel': 0x5f7c99, Salmon: 0xec8a78, 'Smoke Brown': 0x5a4c42 };
 // Tyres change their tread and wall colours, not `color`. Ultradynamico sells each tread in four casings: Race (grey
 // tread, tan walls), Rozzo (the same look, tougher: grey), Robusto (black) and JFF (black, or amber walls), as listed
-// at bike-components and Blue Lug. Vittoria's gravel and trail tyres come in anthracite (a dark grey wall), black and
+// at bike-components and Blue Lug. The Race also comes with a red tread, or green with a black middle (`stripe`), in a few sizes
+// that are tyres of their own above; hues by eye from the maker's photos. Vittoria's gravel and trail tyres come in anthracite (a dark grey wall), black and
 // tan-wall (Performance Bike's listings); the Barzo is listed in anthracite and black.
 const UD = { 'JFF Amber': { wall: 'tan' }, 'JFF Black': { wall: 'black' }, Race: { wall: 'tan', tread: 0x8a8d90 }, Rozzo: { wall: 'grey', tread: 0x8a8d90 }, Robusto: { wall: 'black' } };
+const UD_RED = { 'Race Red': { wall: 'tan', tread: 0x963a38 }, Race: UD.Race };
+const UD_GREEN = { 'Race Green': { wall: 'tan', tread: 0x35756b, stripe: 0x1c1c1e }, 'Race Green, black wall': { wall: 'black', tread: 0x35756b, stripe: 0x1c1c1e }, Race: { ...UD.Race, stripe: null } };
 const VITTORIA = { Anthracite: { wall: 'grey' }, Black: { wall: 'black' }, Tan: { wall: 'tan' } };
 const pick = (pal, ...names) => Object.fromEntries(names.map(n => [n, pal[n]]));
 // Paul's two-tone small parts, as on paulcomp.com (2026-12-20): a body colour and a lever colour.
@@ -1488,6 +1500,7 @@ const COLOURWAYS = {
   'white-industries-mi5': ['Polished Silver', WI, WI_MORE], 'white-industries-xmr': ['Polished Silver', WI, WI_MORE],
   'phil-wood-track': ['Silver', PHIL, { Gold: 0xcaa349, Orange: 0xee7a26 }],
   'ultradynamico-rose': ['JFF Amber', UD], 'ultradynamico-mars': ['JFF Amber', UD], 'ultradynamico-cava': ['JFF Amber', UD], 'ultradynamico-brut': ['JFF Amber', UD],
+  'ultradynamico-mars-22': ['Race Red', UD_RED], 'ultradynamico-cava-21': ['Race Red', UD_RED], 'ultradynamico-cava-33': ['Race Green', UD_GREEN],
   'vittoria-terreno-dry': ['Anthracite', VITTORIA], 'vittoria-terreno-mix': ['Anthracite', VITTORIA], 'vittoria-terreno-wet': ['Anthracite', VITTORIA],
   'vittoria-mezcal': ['Anthracite', VITTORIA], 'vittoria-barzo': ['Anthracite', pick(VITTORIA, 'Anthracite', 'Black')],
   'brooks-b17': ['Honey', BROOKS], 'brooks-swift': ['Honey', pick(BROOKS, 'Honey', 'Brown', 'Racing Green')],
@@ -1541,7 +1554,7 @@ const COLOURWAYS = {
   'crank-brothers-eggbeater': ['Silver', pick(ANO, 'Silver', 'Black')],
   'sram-maven': ['Silver', { Silver: 0xb9bdc4, 'Red Splash': 0xc0282e }], 'sram-maven-levers': ['Silver', { Silver: 0xb9bdc4, 'Red Splash': 0xc0282e }],
   'teravail-ehline': ['Black', { Black: { wall: 'black' }, Tan: { wall: 'tan' } }],
-  'tumbleweed-t-rack': ['Black', pick(ANO, 'Black', 'Silver')], 'simworks-obento': ['Silver', pick(ANO, 'Silver', 'Black')],
+  'tumbleweed-t-rack': ['Black', pick(ANO, 'Black', 'Silver')], 'tumbleweed-t-rack-rear': ['Black', pick(ANO, 'Black', 'Silver')], 'simworks-obento': ['Silver', pick(ANO, 'Silver', 'Black')],
   'sinewave-beacon-2': ['Black', pick(ANO, 'Black', 'Silver', 'Gold', 'Purple', 'Blue', 'Red')],
 };
 {

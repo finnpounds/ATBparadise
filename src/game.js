@@ -167,7 +167,7 @@ export function take(slot, id, condition, remember = true, how) {
   }
   for (const slot in SLOTS) state.owned[slot] ??= {};
   // Parts whose id changed when a spec was corrected (2026-12-17: 105 R7000 is made up to 11-32, not 11-34;
-  // 2026-12-19: the grey-tread Ultradynamicos are the Race casing, and no red-tread Mars was found, so it is one too).
+  // 2026-12-19: the grey-tread Ultradynamicos are the Race casing, and the old red Mars was in sizes it is not made in, so it is one too).
   for (const [slot, from, to] of [['cassette', 'shimano-105-r7000-11-34', 'shimano-105-r7000-11-32'], ['tyres', 'ultradynamico-rose-grey', 'ultradynamico-rose-race'],
     ['tyres', 'ultradynamico-mars-red', 'ultradynamico-mars-race']]) {
     if (from in state.owned[slot]) { state.owned[slot][to] = state.owned[slot][from]; delete state.owned[slot][from]; }

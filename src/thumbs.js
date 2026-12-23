@@ -11,12 +11,13 @@ import { buildBike, disposeBike, poseBike } from './bikeMesh.js';
 
 const SIZE = 160;
 const VIEW = { frame: [-1.9, 0.25, 0.35], bars: [-0.35, 0.9, 1.6], kit: [-0.35, 1.6, 0.75] };   // clothes from above, as they lie   // frames nearly side on, bars from in front and above
-const FAR = { frame: 0.95, bars: 0.95, kit: 1.05 };   // how far back, by the part's size: long thin parts need more room
+const FAR = { frame: 0.95, bars: 0.95, kit: 1.05, cargo: 0.85, rack: 0.85 };   // how far back, by the part's size: long thin parts need more room
 const done = new Map();      // 'slot|id' -> image URL (a short blob: URL, so lists of them stay small)
 let wanted = [], ready = [], gl = null, own = false, scene, camera;
 // Draw with this renderer (the game's) instead of a context of the pictures' own.
 export function useRenderer(r) { gl = r; }
 const worn = new Map();    // the same keys -> who is riding, where somebody is
+const empty = new Map();   // the same keys -> the places with nothing on them, on a bike not finished
 const whole = new Map();   // 'wall|photo id' -> the build in that photo on the garage wall: drawn whole, side on
 
 function setup() {
@@ -53,6 +54,7 @@ function draw(key) {
   if (!scene) setup();
   // A frame is drawn as the bike draws it, side on, with everything bolted to it hidden.
   const frame = slot === 'frame' || !!photo, who = worn.get(key), model = photo ? buildBike(photo, { rider: !!who, who, lite: !!who }) : frame ? bare(id) : slot === 'kit' ? buildItem('cloth', part) : partModel(slot, part, true), obj = frame || model.children.length ? model : buildItem(slot, part);
+  for (const s of empty.get(key) ?? []) for (const g of model.userData.slots[s] ?? []) g.visible = false;
   if (who) for (let i = 0; i < 3; i++) poseBike(model, { x: 0, y: 0, z: 0, heading: 0, pitch: 0, lean: 0, wheelie: 0, nose: 0, stand: 0, vx: 0, vz: 0, steer: 0, crank: 0, grounded: true, table: 0, drift: 0 }, false, 1);   // sat on it, hands on the bars
   const box = new THREE.Box3();         // round what is shown only (a frame's hidden parts don't count)
   obj.updateMatrixWorld(true);
@@ -100,7 +102,8 @@ function bare(id) {
 
 // A photo on the garage wall is drawn as its whole bike: say which build goes with the key before asking for it.
 // With `who` ({ kit, look }) it is somebody on it, for an outfit in the dresser (workshop.js).
-export const photoOf = (key, build, who) => { whole.set(key, build); if (who) worn.set(key, who); };
+// `off` (a set of slots) is what an unfinished bike hasn't got yet.
+export const photoOf = (key, build, who, off) => { whole.set(key, build); if (who) worn.set(key, who); if (off) empty.set(key, off); };
 // The picture for 'slot|id', if it has been drawn.
 export const picture = key => done.get(key);
 // Ask for pictures, in order, in place of any asked for before and not drawn yet.
