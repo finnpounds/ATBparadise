@@ -4254,8 +4254,9 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   if (MAP_ID === 'fourwinds') for (const id in I.ISLES) if (I.ISLES[id].port) expect([...world.LOOP, ...world.FAR].some(h => h.name === I.ISLES[id].port) && I.departures(MAP_ID, I.ISLES[id].port).some(d => d.id === id), `no far station at ${I.ISLES[id].port} for ${id}`);
   expect(I.readTicket('paradise').from === 'paradise', 'an old ticket');
   // The islands open with the story (OPENS): never the way back, never the island the story is on, and nothing shut outside it.
-  const { CHAPTERS } = await import('./src/repairs.js'), clockOrders = CHAPTERS.find(c => c.map === 'fourwinds').orders.map(o => o.id), open = (s, done) => OPEN.filter(id => I.isOpen(s, id, true, done));
-  expect(OPEN.every(id => I.OPENS[id] && (!I.OPENS[id].order || clockOrders.includes(I.OPENS[id].order))), 'an island nothing opens');
+  const { CHAPTERS } = await import('./src/repairs.js'), clockOrders = Object.values(I.OPENS).flatMap(o => o.order ?? []), open = (s, done) => OPEN.filter(id => I.isOpen(s, id, true, done));
+  expect(OPEN.every(id => I.OPENS[id]), 'an island nothing opens');
+  if (MAP_ID === 'fourwinds') for (const id of clockOrders) expect(CHAPTERS.find(c => c.map === MAP_ID).orders.some(o => o.id === id), `an island waits on ${id}, which is no repair`);   // a chapter's orders are only there on its own map
   expect(OPEN.every(id => I.isOpen({}, id, false)), 'an island shut outside the story');
   for (const c of CHAPTERS) expect(I.isOpen({ chapter: c.n }, c.map, true), `${c.map} is shut in its own chapter`);
   expect(open({}).join() === 'tutorial' && open({ chapter: 2 }).length === 2 && open({ chapter: 3 }).length === 3 && open({ chapter: 4 }).length === 7 && open({ chapter: 4 }, clockOrders).length === OPEN.length, 'how many islands are open by chapter');
