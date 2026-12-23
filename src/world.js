@@ -8,6 +8,7 @@ import { FAR_PADS } from './isles.js';
 import { PARTS, STOCK, colourway, baseOf } from './catalogue.js';
 import { createBike, stepBike } from './physics.js';
 import { stage } from './loading.js';
+import { KINDS, BUILT, floorsAt, stopAt, solidAt } from './towers.js';
 import { ease as easeLine, radii, crossing, graded } from './trailshape.js';
 await stage(0.02, 'Fetching the map');
 const { default: MAP } = await import(MAPS[MAP_ID].file);
@@ -1305,7 +1306,10 @@ export function walkBlocked(x, z, y, body = BODY) {
     const on = onBridge(x, z, 0.2 + body);
     if (on && (on.bridge.style === 'foot' || on.bridge.high) && y > on.y + 0.5) wall = null;
   }
-  return wall && (!best || wall[2] > best[2]) ? wall : best;
+  if (wall && (!best || wall[2] > best[2])) best = wall;
+  const t = towerAt(x, z), rail = t && inTower(t, x, z, (u, v) => stopAt(t.T, u, v, y - height(t.x, t.z), body));
+  if (rail && (!best || rail[2] > best[2])) best = [rail[0] * t.c + rail[1] * t.s, rail[1] * t.c - rail[0] * t.s, rail[2]];
+  return best;
 }
 // The top of whatever is underfoot at (x, z) that feet at height y can stand on (no more than `reach` over them): the ground or a
 // deck, a rock or a log (round on top), a tree down, a skinny's boards.
@@ -1329,8 +1333,35 @@ export function standOn(x, z, y, reach = STEP_UP) {
   }
   const deck = SKINNIES.length ? onSkinny(x, z, 0.1) : null;
   if (deck && deck.y > top && deck.y <= y + reach) top = deck.y;
+  return Math.max(top, towerFloor(x, z, y, reach) ?? top);
+}
+
+// ---- Lookout towers (towers.js), climbed on foot: known only to standOn and walkBlocked above, so nothing was laid out round them and
+// the bike rides past as it did. layTowers() (main.js, check.mjs) puts them on the finished land, no dice: each one's stairs start at the
+// side where the ground is nearest the first step. ----
+export const TOWERS = [];
+export function layTowers() {
+  if (!TOWERS.length) TOWERS.push(...[...SIGHTS.filter(s => KINDS[s.k]), ...(BUILT[MAP_ID] || [])].map(s => {
+    const T = KINDS[s.k], y = height(s.x, s.z), turned = (a, [u, v]) => [s.x + u * Math.cos(a) + v * Math.sin(a), s.z + v * Math.cos(a) - u * Math.sin(a)];
+    const bad = a => Math.max(...[T.start, T.foot].map(p => { const [x, z] = turned(a, p), d = height(x, z) - y; return (d < 0 ? -3 * d : d) + (blocked(x, z, Infinity) ? 5 : 0); }));
+    let a = s.a || 0, least = Infinity;
+    for (let k = 0; k < T.turns; k++) { const b = (s.a || 0) + k * 2 * Math.PI / T.turns, w = bad(b); if (w < least - 0.02) { least = w; a = b; } }
+    const at = (u, v) => turned(a, [u, v]);
+    return { k: s.k, n: s.n, x: s.x, z: s.z, a, s: Math.sin(a), c: Math.cos(a), T, at, foot: at(...T.foot), start: at(...T.start), sight: s };
+  }));
+  return TOWERS;
+}
+export function towerAt(x, z) { for (const t of TOWERS) if (Math.abs(x - t.x) < 6 && Math.abs(z - t.z) < 6) return t; return null; }
+const inTower = (t, x, z, f) => { const dx = x - t.x, dz = z - t.z; return f(dx * t.c - dz * t.s, dx * t.s + dz * t.c); };
+// The highest of a tower's floors that feet at y can stand on, or null: none, or no tower.
+export function towerFloor(x, z, y, reach = STEP_UP) {
+  const t = towerAt(x, z);
+  if (!t) return null;
+  const y0 = height(t.x, t.z); let top = null;
+  inTower(t, x, z, (u, v) => floorsAt(t.T, u, v, h => { if (y0 + h <= y + reach && (top === null || y0 + h > top)) top = y0 + h; }));
   return top;
 }
+export const inTowerSolid = (x, y, z) => { const t = towerAt(x, z); return !!t && inTower(t, x, z, (u, v) => solidAt(t.T, u, y - height(t.x, t.z), v)); };
 
 // ---- Stashes: parts hidden in the woods, a little way off a trail. condition runs 0 to 1. ----
 // ['kit', n] is a stash of n tune-up kits rather than a part.

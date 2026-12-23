@@ -101,6 +101,7 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
   }
   // What a footstep on foot lands on: boards on a covered bridge or a skinny, snow, leaves under the trees, else the ground.
   const underfoot = (x, z) => {
+    if (upAt !== null && world.towerFloor(x, z, upAt) !== null) return world.towerAt(x, z).k === 'stonetower' ? 'rock' : 'wood';
     for (const B of world.BRIDGES || []) {
       const ux = (B.b[0] - B.a[0]) / B.len, uz = (B.b[1] - B.a[1]) / B.len, u = (x - B.a[0]) * ux + (z - B.a[1]) * uz;
       if (u > 0 && u < B.len && Math.abs((x - B.a[0]) * uz - (z - B.a[1]) * ux) < B.w / 2) return 'wood';
@@ -115,7 +116,8 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
   const flat = color => new THREE.MeshLambertMaterial({ color, flatShading: true });
   let props = null;   // while set, put() gathers props that never move here, to be baked into one mesh (partMesh.js bakeFlat)
   const put = (geo, color, x, y, z, parent = props ?? scene) => { const m = new THREE.Mesh(geo, flat(color)); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
-  const ground = (x, z) => world.height(x, z);
+  let upAt = null;                                   // how high your feet are up a lookout tower (footFrame), so whatever you do up there is done up there
+  const ground = (x, z) => (upAt === null ? null : world.towerFloor(x, z, upAt)) ?? world.height(x, z);
 
   // ---- The disc golf courses: a concrete tee pad and a numbered post at each tee, a basket at each hole. ----
   props = new THREE.Group();
@@ -3639,7 +3641,7 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
   // (state.sights, this map's save, by name). A cap each, 15 more for the last.
   const SIGHTS = world.SIGHTS, SIGHT_SET = 15;
   const MILLS = [];
-  for (const m of buildSights([...SIGHTS, ...VIEWS, ...DRAWS.flatMap(D => D.benches)], ground)) {
+  for (const m of buildSights([...SIGHTS, ...VIEWS, ...DRAWS.flatMap(D => D.benches), ...world.TOWERS.filter(t => t.k === 'walltower').map(t => t.sight)], ground, world.TOWERS)) {
     scene.add(m);
     if (m.userData.sails) MILLS.push({ sight: m.userData.sight, sails: m.userData.sails, x: m.position.x, z: m.position.z, open: Math.max(1, exposure(world, m.position.x, m.position.z)), rate: 0 });
   }
@@ -3753,9 +3755,10 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
     if (!mode && afoot) toFoot(me.position.x, me.position.z, me.rotation.y);   // picked from a card opened on foot: standing again first, or getting on wouldn't take
     const p = me.position, yaw = me.rotation.y, v = Math.min(5, walker.speed);
     // Where you stand, or a step to one side when a trunk is too close for the bars.
+    const tower = world.towerAt(p.x, p.z), foot = tower && p.y > world.height(p.x, p.z) + 0.5 && tower.foot;   // up a lookout tower: at the bottom of its stairs
     let at = null;
     for (const [r, a] of [[0, 0], ...[0.7, 1.3].flatMap(r => [0, 1, -1, 2, -2, 3, -3, 4].map(k => [r, yaw + k * Math.PI / 4]))]) {
-      const x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r;
+      const x = (foot ? foot[0] : p.x) + Math.sin(a) * r, z = (foot ? foot[1] : p.z) + Math.cos(a) * r;
       if (!world.bikeBlocked(x, z, 0, world.height(x, z)) && world.surfaceAt(x, z) !== 'water') { at = [x, z]; break; }
     }
     if (!at) { toast('No room for the bike here: step out into the open.', 3); return false; }
@@ -4152,7 +4155,7 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
   // Behind you (footwork.js, behind): close, a little to the right, looking exactly where you look, its height easing over rocks and
   // steps, and pulled in by walls and banks (quickly) and let out again (slowly). In first person, from your eyes.
   const camAt = { x: 0, y: 0, z: 0, far: 3.6, idle: 0 };
-  const camFree = (x, y, z) => y > world.height(x, z) + 0.3 && !world.blocked(x, z, Infinity, undefined, 0.25);
+  const camFree = (x, y, z) => y > world.height(x, z) + 0.3 && !world.blocked(x, z, Infinity, undefined, 0.25) && !world.inTowerSolid(x, y, z);
   function shoulderView(dt) {
     const p = me.position, c = footCam, fx = Math.sin(c), fz = Math.cos(c);
     if (fp()) {
@@ -4213,7 +4216,9 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
     footUI(true, aim);
     hotFrame(aim);
     if (aim.pad && aim.dpx && aim.x === aim.dpx) aim = { ...aim, x: 0 };   // the d-pad picks from the hotbar; the stick walks
-    const p = me.position, near = toBike() < 2.2;
+    const p = me.position, floor = world.towerFloor(p.x, p.z, p.y);
+    upAt = floor !== null && floor > world.height(p.x, p.z) + 0.3 ? p.y : null;
+    const high = p.y > world.height(p.x, p.z) + 2.2 && !!world.towerAt(p.x, p.z), near = !high && toBike() < 2.2;   // up a tower, what is on the ground below is out of reach
     rollBike(dt);
     if (mode.mount) { mountFrame(dt); return; }
     lookAbout(aim, dt, true);
@@ -4241,7 +4246,7 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
     shoulderView(dt);
     // Another rider here (main.js's nearby): ✕ calls them over to hang out where you stand; they chat while you're near.
     // A shop, a lift, the station and the like (main.js's placeOnFoot, `place`) come before the bike leant by them.
-    const free = !versus || versus.hub;            // with someone at a hangout, everything else there is still open to you
+    const free = !high && (!versus || versus.hub); // with someone at a hangout, everything else there is still open to you
     // Right up to a small thing (the telescope, a depot's crate, Dot's crossword), it comes before the shop, the game or the person by it.
     const small = smallFirst(state, p.x, p.z), ven = free && !small && venueAt(p), spot = free && (ven ? { ...ven, place: true } : atStore(p.x, p.z, 3.2) && !small ? null : nearby?.(p.x, p.z)), pal = spot && (spot.place || !near) ? spot : null;
     // Your shed yard, walked into (2026-12-19): up to the workbench, the stand or the crates, △ works on your bikes; up to the
