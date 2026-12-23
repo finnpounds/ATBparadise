@@ -16,7 +16,22 @@ const DETAIL = {
 const BARE = 0.024;  // by cells this size the tyres' knobs (2 to 9,000 triangles a bike) aren't drawn either
 const SMALL = 200;   // meshes under SMALL triangles aren't worth it
 let detail = DETAIL.full;
-export const bikeDetail = id => { detail = DETAIL[id] ?? DETAIL.full; };   // every bike there is follows, a few milliseconds a frame
+// Called once a frame. Every bike there is follows, a few milliseconds a frame.
+export const bikeDetail = id => { detail = DETAIL[id] ?? DETAIL.full; count(); };
+
+// A crowd: more than CROWD of other people's bikes in the picture at once (Finn, 2026-12-23: "the bike to lower quality should only happen when
+// over a certain number of bikes are in frame"). Then what is too small to make out from where you are (lightenOne's `near`) isn't drawn. It
+// is over once there are two fewer than that, and has been for a second and a half, so a bike riding in and out of view changes nothing.
+export const CROWD = { over: 6, now: false };
+let few = 0;
+const inView = new Set();
+function count() {
+  const t = performance.now(), n = inView.size;
+  inView.clear();
+  if (n > CROWD.over) { CROWD.now = true; few = 0; }
+  else if (n > CROWD.over - 2) few = 0;
+  else if (CROWD.now) { few ||= t; if (t - few > 1500) CROWD.now = false; }
+}
 
 // The coarser list for a mesh with no index (what bake() makes): corner numbers, three a triangle. Null if it would save little.
 // `pairs`: for each, the corner whose shading it keeps and then the corner it moves to.
@@ -141,4 +156,59 @@ export function lighten(g) {
   rest = performance.now() + 400;
   g.add(eye); g.children.unshift(g.children.pop());
   return g;
+}
+
+// The same for a bike that is all one mesh (onemesh.js): `runs` are the pieces it was made from ({ start, count, cast }, corners), each gathered
+// by itself, a few a frame, and the whole drawn coarser once they are all done. near(d): called with how far off it is
+// in a crowd, and 0 out of one, for what else goes by that.
+export function lightenOne(g, me, runs, near) {
+  const geo = me.geometry, A = geo.attributes, P = A.position.array, shapes = new Map(), cast = runs.filter(r => r.cast), casting = cast.reduce((n, r) => n + r.count, 0);
+  // Each run's own list of corners at that size, made as there is time for it; true once they are all there.
+  const gather = (job, list, cell, pairs) => {
+    while (job.length < list.length && room()) { const r = list[job.length]; job.push(r.count < SMALL * 3 ? null : make(() => coarser(P.subarray(r.start * 3, (r.start + r.count) * 3), cell, pairs))); }
+    return job.length === list.length;
+  };
+  const joined = (job, list, step) => {   // step 2: pairs, whose own corner stands for both where a run is as it was
+    const out = new Uint32Array(list.reduce((n, r, i) => n + (job[i]?.length ?? r.count * step), 0));
+    let k = 0;
+    list.forEach((r, i) => { if (job[i]) for (const c of job[i]) out[k++] = r.start + c; else for (let c = 0; c < r.count; c++) for (let j = 0; j < step; j++) out[k++] = r.start + c; });
+    return out;
+  };
+  const far = (job, list) => {
+    const pairs = joined(job, list, 2), n = pairs.length / 2, out = new THREE.BufferGeometry();
+    for (const [name, a] of Object.entries(A)) {
+      const size = a.itemSize, from = a.array, to = new from.constructor(n * size), off = name === 'position' ? 1 : 0;
+      for (let i = 0; i < n; i++) for (let j = 0, c = pairs[i * 2 + off] * size; j < size; j++) to[i * size + j] = from[c + j];
+      out.setAttribute(name, new THREE.BufferAttribute(to, size));
+    }
+    return out;
+  };
+  // The shadow. While its list is still being made, the corners of whatever throws one are drawn as they are: they come first.
+  const shade = { cell: 0, job: [], index: null };
+  me.onBeforeShadow = (renderer, o, camera, shadowCamera, now) => {
+    if (shade.cell !== detail.shade) { shade.cell = detail.shade; shade.job = []; shade.making = true; }
+    if (shade.making && gather(shade.job, cast, shade.cell, false)) { shade.index = new THREE.BufferAttribute(joined(shade.job, cast, 1), 1); shade.making = false; shade.job = []; }
+    if (now === geo) { if (shade.index) geo.index = shade.index; else geo.setDrawRange(0, casting); }
+  };
+  me.onAfterShadow = (renderer, o, camera, shadowCamera, now) => { if (now === geo) { geo.index = null; geo.setDrawRange(0, Infinity); } };
+  me.onBeforeRender = () => { inView.add(me); };
+  onDispose(geo, () => { geo.index = shade.index; for (const q of shapes.values()) q.geo?.dispose(); });
+  const eye = new THREE.Object3D(), ball = new THREE.Sphere(), from = new THREE.Vector3();
+  let steps = null, step = -1;
+  eye.isLOD = eye.autoUpdate = true;
+  eye.update = camera => {
+    const d = ball.copy(me.boundingSphere).applyMatrix4(me.matrixWorld).distanceToPoint(from.setFromMatrixPosition(camera.matrixWorld)) / (camera.projectionMatrix.elements[5] / 1.73);
+    near(CROWD.now ? d : 0);
+    if (steps !== detail.steps) { steps = detail.steps; step = -1; }
+    while (step + 1 < steps.length && d > steps[step + 1][0] + Math.min(1, steps[step + 1][0] * 0.04)) step++;
+    while (step >= 0 && d < steps[step][0]) step--;
+    if (step < 0) { me.geometry = geo; return; }
+    const cell = steps[step][1];
+    let q = shapes.get(cell);
+    if (!q) shapes.set(cell, q = { job: [], geo: null });
+    if (!q.geo && gather(q.job, runs, cell, true)) { q.geo = far(q.job, runs); q.job = null; }
+    if (q.geo) me.geometry = q.geo;
+  };
+  rest = performance.now() + 400;
+  g.add(eye); g.children.unshift(g.children.pop());
 }
