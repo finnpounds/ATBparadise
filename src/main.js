@@ -1797,6 +1797,7 @@ for (const h of LOOP) {
     g.add(m);
   };
   if (h.end) { stationYard(h); continue; }
+  if (h.shelter) { shadeYard(h); stationYard(h); continue; }
   const y = Math.max(...[[-4, 2], [4, 2], [-4, 6.5], [4, 6.5]].map(q => world.height(...at(...q))));
   part(9, 0.6, 2.4, 0x8d8577, 0, 2.6, -0.1, y);                                  // the platform and its yellow edge
   part(9, 0.03, 0.2, 0xe8c547, 0, 3.65, 0.21, y);
@@ -1829,6 +1830,44 @@ for (const h of LOOP) {
     scene.add(board);
   }
 }
+// A yard with no station house (Hoodoo Halt): a shade roof with benches and luggage under it, bike stands, a microphone, tubs of cactus round
+// the edge and flags strung from the roof to two poles. One mesh; the middle is clear to ride.
+function shadeYard(h) {
+  const g = new THREE.Group(), [cx, cz, a] = h.shelter, s = Math.sin(a), c = Math.cos(a), y = world.height(cx, cz), lam = {};
+  // u to the right of the way the roof faces, v out in front of it, up from the yard.
+  const add = (w, ht, d, color, u, v, up, rx = 0, rz = 0, turn = 0) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, ht, d), lam[color] ??= new THREE.MeshLambertMaterial({ color }));
+    m.position.set(cx + c * u + s * v, y + up, cz - s * u + c * v);
+    m.rotation.set(rx, a + turn, rz, 'YXZ');
+    g.add(m);
+  };
+  const WOOD = 0x7a5638, RED = 0xa8322a, CREAM = 0xf1e7cf, IRON = 0x4b4f54;
+  add(8.6, 0.14, 3.6, 0x9a7650, 0, 0, 0.03);                                     // the boards underfoot
+  for (const u of [-3.9, 0, 3.9]) for (const v of [-1.4, 1.5]) add(0.16, v > 0 ? 3.0 : 2.6, 0.16, WOOD, u, v, v > 0 ? 1.5 : 1.3);
+  for (let i = 0; i < 12; i++) add(0.76, 0.07, 4.2, i % 2 ? RED : CREAM, -4.18 + i * 0.76, 0, 2.84 + (i % 2) * 0.02, -0.13);   // the roof, in stripes
+  for (let i = 0; i < 6; i++) add(8, 0.36, 0.07, i % 2 ? 0x8a6242 : WOOD, 0, -1.35, 0.3 + i * 0.38);   // the back wall
+  add(1.5, 0.95, 0.05, 0x2b3a34, -2.4, -1.29, 1.55); add(1.62, 1.07, 0.03, CREAM, -2.4, -1.31, 1.55);   // the timetable: a blackboard, one line on it
+  add(0.7, 0.05, 0.02, CREAM, -2.5, -1.25, 1.7);
+  add(0.5, 0.5, 0.05, CREAM, 0.4, -1.29, 1.7); add(0.03, 0.2, 0.03, IRON, 0.4, -1.25, 1.78); add(0.14, 0.03, 0.03, IRON, 0.46, -1.25, 1.7);   // the clock
+  for (const u of [-2.6, 1.2]) { add(2.1, 0.08, 0.5, CREAM, u, -0.85, 0.5); add(2.1, 0.4, 0.07, CREAM, u, -1.12, 0.85, -0.15); for (const o of [-0.85, 0.85]) add(0.1, 0.5, 0.45, IRON, u + o, -0.87, 0.25); }
+  add(0.9, 0.5, 0.5, 0x6b3f2a, 3.1, -0.8, 0.35, 0, 0, 0.2); add(0.7, 0.4, 0.45, 0x3f6f7a, 3.1, -0.8, 0.8, 0, 0, -0.15); add(0.4, 0.55, 0.3, 0xd9a03a, 3.75, -0.5, 0.38, 0, 0, 0.5);   // luggage nobody came back for
+  add(0.07, 1.3, 0.07, IRON, 4.9, 1.7, 0.65); add(0.4, 0.06, 0.4, IRON, 4.9, 1.7, 0.03); add(0.14, 0.2, 0.14, 0x1d2422, 4.9, 1.7, 1.38, 0.4);   // the microphone
+  for (let i = 0; i < 4; i++) for (const [w, ht, o, up] of [[0.05, 0.85, -0.35, 0.42], [0.05, 0.85, 0.35, 0.42], [0.75, 0.05, 0, 0.85]]) add(w, ht, 0.05, 0x2f7a8c, -8.4, 5.6 + i * 0.75 , up, 0, 0, Math.PI / 2), g.children.at(-1).position.add(new THREE.Vector3(s * o, 0, c * o));   // bike stands
+  for (const [u, v, tall] of [[-5.6, 0.6, 1.1], [5.9, 0.2, 1.5], [-7.4, 2.4, 0.8], [7.6, 3, 1.0], [8.3, 11.6, 1.3]]) {   // half barrels of cactus
+    add(0.8, 0.55, 0.8, WOOD, u, v, 0.27); add(0.86, 0.07, 0.86, IRON, u, v, 0.4); add(0.3, tall, 0.3, 0x5f8a4e, u, v, 0.5 + tall / 2, 0, 0, 0.6);
+    add(0.55, 0.16, 0.16, 0x5f8a4e, u + 0.2, v, 0.6 + tall * 0.45); add(0.16, 0.4, 0.16, 0x5f8a4e, u + 0.45, v, 0.8 + tall * 0.45); add(0.14, 0.1, 0.14, 0xe05a8a, u, v, 0.54 + tall);
+  }
+  const FLAG = [0xd7263d, 0xf2c531, 0x2f7a8c, 0xf1e7cf];
+  for (const u of [-4.2, 4.2]) {                                                 // the flags, out to a pole each side
+    const to = [Math.sign(u) * 8.8, 8];
+    add(0.12, 4, 0.12, WOOD, ...to, 1.9);
+    for (let i = 1; i < 12; i++) { const t = i / 12; add(0.3, 0.32, 0.02, FLAG[i % 4], u + (to[0] - u) * t, 1.9 + (to[1] - 1.9) * t, 2.95 + 0.85 * t - Math.sin(t * Math.PI) * 0.55, 0, 0, Math.sign(u) * -0.92); }
+  }
+  g.updateMatrixWorld(true);
+  const all = bakeFlat(g);
+  all.castShadow = true;
+  scene.add(all);
+}
 // A halt with a yard (world.js YARDS): its name over the station house's doors (trains.js draws the house), and a post of yellow
 // walkers' signs, each arm pointing down the way it names.
 function stationYard(h) {
@@ -1845,8 +1884,13 @@ function stationYard(h) {
   q.fillStyle = '#7a1f1a'; q.fillRect(0, 0, 512, 128); q.fillStyle = '#f4f1e6';
   q.font = 'bold 62px sans-serif'; q.fillText(h.name, 256, 48);
   q.font = '28px sans-serif'; q.fillText(departures(MAP_ID, h.name).length ? 'Loop Line · Far station' : 'The Loop Line', 256, 102);
-  const out = HOUSE.out + 2.62;                                                  // hung from the eave, clear of the roof
-  face(3, 0.75, h.end[0] + l.ux * out, h.deck + 2.84, h.end[1] + l.uz * out, l.heading, 0, 128);
+  if (h.end) {
+    const out = HOUSE.out + 2.62;                                                // hung from the eave, clear of the roof
+    face(3, 0.75, h.end[0] + l.ux * out, h.deck + 2.84, h.end[1] + l.uz * out, l.heading, 0, 128);
+  } else {
+    const [x, z, a] = h.shelter;                                                 // along the front of the shade roof
+    face(3.4, 0.85, x + Math.sin(a) * 2.24, world.height(x, z) + 2.98, z + Math.cos(a) * 2.24, a, 0, 128);
+  }
   const [px, pz] = h.signs.at, py = world.height(px, pz);
   arms.forEach(([text, x, z], i) => {
     const to = Math.atan2(x - px, z - pz), y = py + 2.75 - i * 0.36;
