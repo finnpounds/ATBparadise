@@ -4257,6 +4257,8 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const home = (from, back) => I.readTicket(I.ticket(from, 'fourwinds', null, back));
   expect(home('highland').port === 'Murmelsee Helipad' && home('highland').by === 'heli' && home('strade').port === 'Hoodoo Halt' && home('strade', { isle: 'strade', port: null }).port === null
     && home('strade', { isle: 'strade', port: null }).by === 'train' && home('ridgegap').by === 'tunnel' && home('paradise', { isle: 'strade', port: null }).port === 'Driftwood Halt', 'the way home');
+  // Wrenchberg's line comes in high up now: a note from when it went from Hoodoo Halt no longer holds.
+  for (const back of [null, { isle: 'wheelhouse', port: 'Hoodoo Halt' }, { isle: 'wheelhouse', port: 'Alm Halt' }]) expect(home('wheelhouse', back).port === 'Alm Halt' && home('wheelhouse', back).by === 'tunnel', 'the train from Wrenchberg does not come in at Alm Halt');
   if (MAP_ID === 'fourwinds') for (const h of world.FAR) expect(world.surfaceAt(h.x, h.z) !== 'water' && !world.blocked(h.x, h.z), `${h.name} is in the way of something`);
   if (MAP_ID === 'fourwinds') for (const h of world.FAR.filter(q => q.kind === 'dock')) expect(Array.from({ length: 32 }, (_, k) => k * Math.PI / 16).some(t => world.surfaceAt(h.x + Math.sin(t) * 40, h.z + Math.cos(t) * 40) === 'water'), `${h.name} has no water within 40 m for its landing stage`);
   expect(I.grantPass({ odo: 0 }, MAP_ID) === !I.PASS_NEEDED.has(MAP_ID) && I.grantPass({ odo: 400 }, 'tutorial') && !I.grantPass({ odo: 0 }, 'tutorial')
@@ -5353,6 +5355,23 @@ if (world.LIFTS.length) {
   }
 }
 
+// Nothing grows through what is built (clearance.js; Finn, 2026-12-22: "some trees are growing through buildings and stations"): once it has been
+// over the map no tree's trunk or crown reaches into a building, station, viaduct, bridge, sight or gate, but one a race plate is nailed to;
+// nothing else is gone or moved, and only a handful of trees are.
+{
+  const { built, clearThings, grownIn, treeIn } = await import('./src/clearance.js'), { locals } = await import('./src/locals.js');
+  const all = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.ROCKS, world.LOGS, world.BUILDINGS, locals().map(a => [a.x, a.z])]);
+  const plated = () => world.PLATES.filter(p => world.TREES.some(t => Math.hypot(t[0] - p.x, t[1] - p.z) < 1.5)).length;
+  const had = all(), n = world.TREES.length, nailed = plated(), t0 = performance.now(), gone = clearThings(), ms = performance.now() - t0, left = grownIn();
+  expect(all() === had && plated() === nailed, 'clearing the trees off what is built took or moved something else');
+  expect(!left.length, `${left.length} trees grow through something: ${left.slice(0, 5).map(([t, b]) => `a ${b.k} at ${t[0].toFixed(0)}, ${t[1].toFixed(0)}`).join('; ')}`);
+  expect(n - world.TREES.length < Math.max(40, n * 0.006), `${n - world.TREES.length} of ${n} trees taken off what is built`);
+  // The rule itself: a big broadleaf 3 m from a wall reaches over it (trees are narrower in some country), one 9 m off does not, and a house in the way of nothing but its trunk is hit too.
+  const flat = { k: 'wall', x: 0, z: 0, s: 0, c: 1, hw: 2, hd: 2, y0: height(5, 0) - 1, y1: height(5, 0) + 14 };
+  expect(treeIn([5, 0, 2, 1], [flat]) && !treeIn([11, 0, 2, 1], [flat]) && treeIn([2.2, 0, 1, 1], [{ ...flat, y1: height(2.2, 0) + 2 }]) && !treeIn([4, 0, 1, 1], [{ ...flat, y1: height(4, 0) + 2 }]), 'a crown is not measured right');
+  console.log(`\nNothing grows through what is built: ${built().length} boxes, ${n - world.TREES.length} of ${n} trees out (${Object.entries(gone.felled).map(([k, c]) => `${k} ${c}`).join(', ')}), ${gone.bushes} bushes and ${gone.plants} plants, in ${ms.toFixed(0)} ms.`);
+}
+
 // On foot (footwork.js): the walk, the jog, the run and the jump on the flat, then real walking on this map: along its trails, up
 // onto its rocks and logs, straight at trunks and walls, and the camera behind you kept out of the ground and out of buildings.
 {
@@ -6163,7 +6182,8 @@ if (world.REPAIRS || ['wheelhouse', 'fourwinds'].includes(MAP_ID)) {
     });
     for (const k in show) delete show[k];
     expect(!wet, `"${id}" has someone walk on water`);
-    if (id === 'arrive') expect(Math.hypot(you.x - world.SPAWN.x, you.z - world.SPAWN.z) < 0.5, 'you do not roll up to where the game begins');
+    const start = first ? world.SPAWN : (await import('./src/repairs.js')).CHAPTER?.arrive;
+    if (id === 'arrive') expect(Math.hypot(you.x - start.x, you.z - start.z) < 0.5, 'you do not roll up to where the game begins');
   }
   if (first) for (let d = 0; d <= LANDING.ferry.len; d++) { const [x, z] = LANDING.ferry.at(d); expect(surfaceAt(x, z) === 'water', `the ferry is aground at ${x.toFixed(0)}, ${z.toFixed(0)}`); }
   if (first) for (let d = 0; d <= LANDING.ashore.len; d += 0.5) { const [x, z] = LANDING.ashore.at(d); expect(!blocked(x, z), `${blocked(x, z)} in the way off the ferry at ${x.toFixed(0)}, ${z.toFixed(0)}`); }

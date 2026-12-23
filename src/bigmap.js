@@ -8,14 +8,14 @@
 // small dot until you zoom in enough to part them; names show once zoomed in (most important first, none overlapping), and
 // whatever is under the pointer or cursor always gets a card with its whole name.
 import * as world from './world.js';
-import { drawShape, SHAPES } from './minimap.js';
+import { drawLifts, drawShape, LIFT_COLOR, SHAPES } from './minimap.js';
 import { careWord } from './plows.js';
 import { legend } from './pad.js';
 import * as US from './units.js';
 
 // The kinds of mark, most important first (drawn on top, named first). Goals (the waypoint, the story, races) can't be hidden.
 export const KINDS = [
-  ['goal', 'Goals', '#facc15', null, 'star'], ['missions', 'Other missions', '#e5e7eb', null, 'diamond'], ['places', 'Home, lifts, boats and the train', '#84cc16'], ['shop', 'Workshops', '#e8742c'], ['games', 'Games', '#16a34a', '🥏'],
+  ['goal', 'Goals', '#facc15', null, 'star'], ['missions', 'Other missions', '#e5e7eb', null, 'diamond'], ['lifts', 'Lifts', LIFT_COLOR, '🚡'], ['places', 'Home, boats and the train', '#84cc16'], ['shop', 'Workshops', '#e8742c'], ['games', 'Games', '#16a34a', '🥏'],
   ['woods', 'Woods challenges', '#b45309', '🎯'], ['camp', 'Campsites', '#a16207', '⛺'], ['hangouts', 'Hangouts', '#7c2d12', '🔥'], ['sprint', 'Sprints', '#3b82f6'], ['people', 'People', '#f9fafb'],
   ['dares', 'Dares', '#c026d3', '🚩'], ['friends', 'Friends', '#22d3ee'], ['riders', 'Riders', '#a3e635'], ['stash', 'Stash tips', '#e6b422', null, 'tip'], ['summit', 'Summits', '#6b7280'], ['work', 'Trail work', '#ea580c', '⛏'],
   ['geese', 'Geese', '#a8a29e'],
@@ -169,7 +169,7 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
       ctx.font = font;
       // The key: each kind there is, its count, and whether it is shown. Rewritten only when something in it changes.
       const off = hidden(), count = {};
-      for (const m of marks) count[m.kind ?? 'goal'] = (count[m.kind ?? 'goal'] ?? 0) + 1;
+      for (const m of marks) if (m.tag !== '') count[m.kind ?? 'goal'] = (count[m.kind ?? 'goal'] ?? 0) + 1;
       const keyNow = KINDS.filter(([kd]) => count[kd]).map(([kd]) => `${kd}${count[kd]}${off.has(kd)}`).join() + innerWidth + ksel;
       sideEl.hidden = !beside;
       sideEl.style.maxHeight = `${css + 6}px`;
@@ -189,6 +189,7 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
         keyEl.innerHTML = KINDS.filter(([kd]) => count[kd]).map(([kd, name, color, icon, shape]) =>
           `<li data-kind="${kd}" class="${off.has(kd) ? 'off' : ''}${kd === 'goal' ? ' fixed' : ''}${kd === ksel ? ' sel' : ''}"><i style="${shape ? `background:none;box-shadow:none;border:0;color:${shape === 'tip' ? '#1d1d1f' : color};-webkit-text-stroke:.6px #333;font-size:15px` : icon ? `border-color:${color}` : `background:${color}`}">${shape ? SHAPES[shape] : icon ?? ''}</i>${name}<b>${count[kd]}</b></li>`).join('');
       }
+      if (!off.has('lifts')) drawLifts(ctx, dot * 0.34, (x, z) => [(x - left) * k, (z - top) * k]);   // over the fog, under every mark
       // Most important first: each mark is drawn whole unless it would sit on one already placed, when it is a small dot
       // under them until a closer zoom parts them. Then names, again most important first, none on top of another.
       const shown = marks.filter(m => !off.has(m.kind) || m.kind === 'goal' || !m.kind)
@@ -235,15 +236,18 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
       const boxes = [], fs = Math.round(px / 62);
       for (const q of placed) {
         const m = q.m;
-        if (!m.label || (view.zoom < 2.5 && q.rank > RANK.shop) || q.x < 0 || q.y < 0 || q.x > px || q.y > px) continue;
-        const w = ctx.measureText(m.label).width, bx = q.x + q.r + dot * 0.5, by = q.y - fs * 0.6, b = [bx, by, bx + w, by + fs * 1.2];
-        if (bx + w > px || boxes.some(o => o[0] < b[2] && b[0] < o[2] && o[1] < b[3] && b[1] < o[3])
-          || placed.some(o => o !== q && o.x + o.r > b[0] && o.x - o.r < b[2] && o.y + o.r > b[1] && o.y - o.r < b[3])) continue;
-        boxes.push(b);
+        const name = m.tag ?? m.label;                 // a mark with a longer label may have a short name of its own ('': none, and it isn't counted in the key)
+        if (!name || (view.zoom < 2.5 && q.rank > RANK.shop) || q.x < 0 || q.y < 0 || q.x > px || q.y > px) continue;
+        const w = ctx.measureText(name).width, by = q.y - fs * 0.6, right = q.x + q.r + dot * 0.5;
+        const bx = (m.tag ? [right, q.x - q.r - dot * 0.5 - w] : [right]).find(x => x >= 0 && x + w <= px   // a lift's may go on its left instead
+          && !boxes.some(o => o[0] < x + w && x < o[2] && o[1] < by + fs * 1.2 && by < o[3])
+          && !placed.some(o => o !== q && o.x + o.r > x && o.x - o.r < x + w && o.y + o.r > by && o.y - o.r < by + fs * 1.2));
+        if (bx === undefined) continue;
+        boxes.push([bx, by, bx + w, by + fs * 1.2]);
         ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = dot / 1.6;
-        ctx.strokeText(m.label, bx, q.y + fs * 0.35);
+        ctx.strokeText(name, bx, q.y + fs * 0.35);
         ctx.fillStyle = '#1d1d1f';
-        ctx.fillText(m.label, bx, q.y + fs * 0.35);
+        ctx.fillText(name, bx, q.y + fs * 0.35);
       }
       ctx.lineWidth = dot / 4;
       if (pick?.q.m.label) {                  // the card for what is pointed at: a ring round it and its whole name

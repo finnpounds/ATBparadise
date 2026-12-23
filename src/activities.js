@@ -944,7 +944,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
     if (going(what)) { if (!quiet) toast(`${r.name} finishes it off for you.`, 3); return; }
     state.now[what] = p.id;
     if (beer) state.can = Math.max(0, left); else state.cig = Math.max(0, left);
-    if ((beer ? state.can : state.cig) > 0.02) { inHand(what); if (!quiet) toast(`${r.name} passes it back. “${(beer ? ['Oh, fancy.', 'Bubbles! Cheers to that.', 'Best day ever, honestly.'] : SMOKES[p.id]?.vape ? ['Ooh, that flavour.', 'Big cloud. Nice.', 'Sweet. Thanks.'] : ['Good stuff.', 'Oh, that is nice.', 'Whew. Thanks.'])[Math.floor(Math.random() * 3)]}”`, 4); }
+    if ((beer ? state.can : state.cig) > 0.02) { inHand(what); if (!quiet) toast(`${r.name} passes it back. “${(beer ? ['Oh, fancy.', 'Bubbles! Cheers to that.', 'Best day ever, honestly.'] : SMOKES[p.id]?.vape ? [SMOKES[p.id].flavour === 'unflavoured' ? 'Smooth. No flavour at all.' : 'Ooh, that flavour.', 'Big cloud. Nice.', 'Sweet. Thanks.'] : ['Good stuff.', 'Oh, that is nice.', 'Whew. Thanks.'])[Math.floor(Math.random() * 3)]}”`, 4); }
     else if (!quiet) { if (beer) state.empties = (state.empties || 0) + 1; toast(`${r.name} ${beer ? 'killed the bottle' : SMOKES[p.id]?.vape ? 'hit it till it was done' : 'cashed it'}. “Oops. My bad.”`, 4); }
   }
   // Something handed round to you (sesh.js handRound), taken with ✕.
@@ -2148,7 +2148,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
         : K.vape ? `<div style="width:96px;height:16px;margin:0 auto 6px;display:flex;align-items:center">
           <div style="width:12px;height:10px;background:${hex(K.filter)};border-radius:3px 0 0 3px"></div>
           <div style="width:84px;height:16px;background:${hex(K.paper)};border-radius:4px;display:flex;align-items:center;padding:0 4px;box-sizing:border-box">
-            <div style="width:${(100 * now).toFixed(0)}%;height:5px;background:#e0f2fe;border-radius:2px;box-shadow:0 0 4px #7dd3fc"></div></div></div>${K.one[0].toUpperCase() + K.one.slice(1)}<br>${pct ? `about ${hits} hit${hits > 1 ? 's' : ''} this session` : 'session done'}`
+            <div style="width:${(100 * now).toFixed(0)}%;height:5px;background:${K.shape === 'slab' ? '#0ea5e9' : '#e0f2fe'};border-radius:2px;box-shadow:0 0 4px #7dd3fc"></div></div></div>${K.one[0].toUpperCase() + K.one.slice(1)}<br>${pct ? `about ${hits} hit${hits > 1 ? 's' : ''} this session` : 'session done'}`
         : `<div style="width:120px;height:12px;margin:0 auto 6px;display:flex;align-items:center">
           <div style="width:22px;height:10px;background:${hex(K.filter)};border-radius:2px 0 0 2px"></div>
           <div style="width:${(98 * now).toFixed(1)}px;height:10px;background:${hex(K.paper)}"></div>
