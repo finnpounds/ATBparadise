@@ -142,6 +142,8 @@ export function createSettings({ bike, sound, actions, triggers }) {
       <small>On a clear day the whole island shows past the haze, with the sea and the other islands beyond it. Rain, fog and deep night still close in.</small></label>
     <label>Sharpness <select data-opt="sharp">${Object.entries(SHARPS).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
       <small>On a sharp screen (a Retina Mac, a phone) the game draws four dots for each one of a plain screen. Balanced draws about half of them and Fast a quarter: softer edges, a much easier frame. On a plain screen all three look the same.</small></label>
+    <label>Bike detail <select data-opt="bikeDetail">${Object.entries(SHARPS).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
+      <small>How finely bikes are drawn, yours and everybody's, and nothing else. Balanced draws your bike with about half the triangles and Fast with about a quarter: up close, rims, cables and spokes get a little rough. The parts screen always draws a bike in full.</small></label>
     <label><input type="checkbox" data-opt="reflections"> Pond reflections
       <small>Ponds mirror the trees on their shores. It draws the land a second time while a pond is near and in view: turn it off if the frame rate dips there.</small></label>
     <label><input type="checkbox" data-opt="discLine"> Disc golf flight line
@@ -259,6 +261,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
     el.querySelector('.saysample').style.setProperty('--say', ss);
     opt('view').value = state.settings.view ?? 'normal';
     opt('sharp').value = state.settings.sharp ?? 'full';
+    opt('bikeDetail').value = state.settings.bikeDetail ?? 'full';
     opt('follow').value = state.settings.follow ?? 'soft';
     opt('bikeCall').value = state.settings.bikeCall ?? 'skate';
     opt('goalLine').value = state.settings.goalLine ?? 'on';
@@ -302,7 +305,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
   el.addEventListener('input', e => {
     const name = e.target.dataset.opt;
     if (name === 'map') { save(); chooseMap(e.target.value); }
-    else if (name === 'view' || name === 'sharp' || name === 'viewRide' || name === 'viewFoot' || name === 'follow' || name === 'bikeCall' || name === 'goalLine' || name === 'seasons' || name === 'month') set(name, e.target.value);
+    else if (name === 'view' || name === 'sharp' || name === 'bikeDetail' || name === 'viewRide' || name === 'viewFoot' || name === 'follow' || name === 'bikeCall' || name === 'goalLine' || name === 'seasons' || name === 'month') set(name, e.target.value);
     else if (name) set(name, name === 'volume' || name === 'clock' || name === 'dayMinutes' || name === 'monthDays' || SLIDERS.test(name) ? Number(e.target.value) : e.target.checked);
   });
 
@@ -356,9 +359,9 @@ export function createSettings({ bike, sound, actions, triggers }) {
         set('view', ids[Math.max(0, Math.min(ids.length - 1, n.left ? at - 1 : n.cross && at === ids.length - 1 ? 0 : at + 1))]);
       }
       else if ((n.cross || n.left || n.right) && (name === 'viewRide' || name === 'viewFoot')) set(name, row.value === 'first' ? 'third' : 'first');
-      else if ((n.cross || n.left || n.right) && name === 'sharp') {
-        const ids = Object.keys(SHARPS), at = ids.indexOf(state.settings.sharp ?? 'full');
-        set('sharp', ids[Math.max(0, Math.min(ids.length - 1, n.left ? at - 1 : n.cross && at === ids.length - 1 ? 0 : at + 1))]);
+      else if ((n.cross || n.left || n.right) && (name === 'sharp' || name === 'bikeDetail')) {
+        const ids = Object.keys(SHARPS), at = ids.indexOf(state.settings[name] ?? 'full');
+        set(name, ids[Math.max(0, Math.min(ids.length - 1, n.left ? at - 1 : n.cross && at === ids.length - 1 ? 0 : at + 1))]);
       }
       else if ((n.cross || n.left || n.right) && name === 'follow') {
         const ids = Object.keys(FOLLOWS), at = ids.indexOf(state.settings.follow ?? 'soft');

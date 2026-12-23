@@ -1,17 +1,26 @@
 // Bikes drawn lighter where nobody can see the difference. A bike is 60,000 to 170,000 triangles, most of them a few
 // millimetres across, and each one is drawn again into the sun's shadow map, whose dots are 4.4 cm. So each of a bike's
-// meshes gets a coarser list of triangles: corners are gathered by cells and whatever shrinks to nothing goes. The shadow
-// map draws by 2 cm cells (`SHADE`); a bike `FAR` or more from the camera is drawn by 1.2 cm cells (`SPECK`), under a dot
-// of a big screen there, each corner keeping its own colour and shading. Up close you see the mesh as it was built.
-// Long thin things (spokes, cables) would vanish that way, so where nothing else is left along one, its own triangles stay.
-// Made as they are first wanted, a mesh or two a frame. Looks only.
+// meshes gets coarser lists of triangles: corners are gathered by cells and whatever shrinks to nothing goes. The shadow map
+// draws by cells of `shade`, and a bike far enough from the camera by bigger and bigger ones (`steps`), each corner keeping its
+// own colour and shading. How big and from how far is the Bike detail setting; at Full it only starts where a cell is under a
+// dot of a big screen. Long thin things (spokes, cables) would vanish that way, so where nothing else is left along one, its
+// own triangles stay. Made as they are first wanted, a mesh or two a frame. Looks only.
 import * as THREE from 'three';
 
-const SHADE = 0.02, SPECK = 0.012, FAR = 30, SMALL = 200;   // m; meshes under SMALL triangles aren't worth it
+// The Bike detail setting (settings.js): for each, the shadow's cells, and how far off a bike is drawn by which cells, all in m.
+const DETAIL = {
+  full: { shade: 0.02, steps: [[30, 0.012]] },
+  balanced: { shade: 0.03, steps: [[2.5, 0.005], [10, 0.012], [25, 0.024]] },
+  fast: { shade: 0.04, steps: [[0, 0.008], [4, 0.011], [12, 0.024]] },
+};
+const BARE = 0.024;  // by cells this size the tyres' knobs (2 to 9,000 triangles a bike) aren't drawn either
+const SMALL = 200;   // meshes under SMALL triangles aren't worth it
+let detail = DETAIL.full;
+export const bikeDetail = id => { detail = DETAIL[id] ?? DETAIL.full; };   // every bike there is follows, a few milliseconds a frame
 
 // The coarser list for a mesh with no index (what bake() makes): corner numbers, three a triangle. Null if it would save little.
 // `pairs`: for each, the corner whose shading it keeps and then the corner it moves to.
-export function coarser(pos, cell = SHADE, pairs = false) {
+export function coarser(pos, cell, pairs = false) {
   const n = pos.length / 3, lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
   for (let i = 0; i < pos.length; i++) { const a = i % 3, v = pos[i]; if (v < lo[a]) lo[a] = v; if (v > hi[a]) hi[a] = v; }
   const w = Math.floor((hi[0] - lo[0]) / cell) + 1, h = Math.floor((hi[1] - lo[1]) / cell) + 1;
@@ -30,14 +39,23 @@ export function coarser(pos, cell = SHADE, pairs = false) {
     const d = (pos[i * 3] - sum[c * 4] / k) ** 2 + (pos[i * 3 + 1] - sum[c * 4 + 1] / k) ** 2 + (pos[i * 3 + 2] - sum[c * 4 + 2] / k) ** 2;
     if (d < best[c]) { best[c] = d; corner[c] = i; }
   }
-  const out = [], seen = new Set(), sides = new Set(), side = (a, b) => a < b ? a * count + b : b * count + a;
+  // How far out a triangle was, along the way it faces now: of two skins that end up the same (a tan sidewall over the rubber), the outer one shows.
+  const out = [], seen = new Map(), at = (i, k) => pos[i * 3 + k], height = (i, a, b, c) => {
+    const ux = at(b, 0) - at(a, 0), uy = at(b, 1) - at(a, 1), uz = at(b, 2) - at(a, 2), vx = at(c, 0) - at(a, 0), vy = at(c, 1) - at(a, 1), vz = at(c, 2) - at(a, 2);
+    return (uy * vz - uz * vy) * (at(i, 0) + at(i + 1, 0) + at(i + 2, 0)) + (uz * vx - ux * vz) * (at(i, 1) + at(i + 1, 1) + at(i + 2, 1)) + (ux * vy - uy * vx) * (at(i, 2) + at(i + 1, 2) + at(i + 2, 2));
+  };
+  const sides = new Set(), side = (a, b) => a < b ? a * count + b : b * count + a;
   for (let i = 0; i < n; i += 3) {
     let a = of[i], b = of[i + 1], c = of[i + 2], first = 0;
     if (a === b || b === c || a === c) continue;
     if (b < a && b < c) { [a, b, c] = [b, c, a]; first = 1; } else if (c < a && c < b) { [a, b, c] = [c, a, b]; first = 2; }   // the same triangle twice is drawn once
     const key = (a * count + b) * count + c;
-    if (seen.has(key)) continue;
-    seen.add(key); sides.add(side(a, b)); sides.add(side(b, c)); sides.add(side(a, c));
+    const was = seen.get(key);
+    if (was !== undefined) {
+      if (pairs && height(i, corner[a], corner[b], corner[c]) > height(out[was] - out[was] % 3, corner[a], corner[b], corner[c])) for (let k = 0; k < 3; k++) out[was + k * 2] = i + (first + k) % 3;
+      continue;
+    }
+    seen.set(key, out.length); sides.add(side(a, b)); sides.add(side(b, c)); sides.add(side(a, c));
     if (pairs) out.push(i + first, corner[a], i + (first + 1) % 3, corner[b], i + (first + 2) % 3, corner[c]);
     else out.push(corner[a], corner[b], corner[c]);
   }
@@ -54,9 +72,9 @@ const room = () => { const t = performance.now(); if (t < rest) return false; if
 const make = f => { const t = performance.now(), made = f(); spent += performance.now() - t; return made; };
 const onDispose = (geo, first) => { const was = geo.dispose; geo.dispose = () => { first(); was.call(geo); }; };
 
-// The mesh by `SPECK` cells, as a shape of its own: corners moved to their cell's, colour and shading as they were.
-function farShape(geo) {
-  const P = geo.attributes.position.array, list = coarser(P, SPECK, true);
+// The mesh by cells that size, as a shape of its own: corners moved to their cell's, colour and shading as they were.
+function farShape(geo, cell) {
+  const P = geo.attributes.position.array, list = coarser(P, cell, true);
   if (!list) return null;
   const g = new THREE.BufferGeometry(), n = list.length / 2;
   for (const [name, a] of Object.entries(geo.attributes)) {
@@ -69,41 +87,56 @@ function farShape(geo) {
 
 function shadeBefore(renderer, o, camera, shadowCamera, geo) {
   const u = geo.userData;
-  if (u.shade === undefined && room()) {
-    const list = make(() => coarser(geo.attributes.position.array, SHADE));
+  if (u.shadeCell !== detail.shade && room()) {
+    const list = make(() => coarser(geo.attributes.position.array, detail.shade));
+    if (u.shadeCell === undefined) onDispose(geo, () => { geo.index = u.shade; });   // three only frees a list the shape is holding
     u.shade = list && new THREE.BufferAttribute(new Uint32Array(list), 1);
-    if (list) onDispose(geo, () => { geo.index = u.shade; });   // three only frees a list the shape is holding
+    u.shadeCell = detail.shade;
   }
   if (u.shade) geo.index = u.shade;
 }
 function shadeAfter(renderer, o, camera, shadowCamera, geo) { geo.index = null; }
 
+// One of a mesh's shapes, thrown away when any of them is.
+const bin = (q, geo) => { const was = geo.dispose; q.all.push(() => was.call(geo)); geo.dispose = () => { for (const f of q.all) f(); }; };
+
 // Everything under g (a bike that has been fused or stilled, bikeMesh.js and partMesh.js) drawn that way from now on.
 export function lighten(g) {
-  const near = [];
+  const near = [], treads = [];
   g.traverse(o => {
+    if (o.isInstancedMesh) treads.push({ o, count: o.count });
     const geo = o.isMesh && o.geometry;
     if (!geo?.attributes.position || geo.index || geo.attributes.position.count < SMALL * 3) return;   // no position: a stem bag's can, before there is one (propMesh, handheld.js)
     if (o.castShadow) { o.onBeforeShadow = shadeBefore; o.onAfterShadow = shadeAfter; }
-    if (Object.values(geo.attributes).every(a => a.itemSize === 3)) near.push({ o, geo, far: undefined, away: false });
+    if (Object.values(geo.attributes).every(a => a.itemSize === 3)) near.push({ o, geo, made: new Map(), step: -1, steps: null });
   });
   // three asks anything marked isLOD how far off it is before it looks at what comes after it, so this goes first under g.
   const eye = new THREE.Object3D(), ball = new THREE.Sphere(), from = new THREE.Vector3();
   eye.isLOD = eye.autoUpdate = true;
   eye.update = camera => {
     from.setFromMatrixPosition(camera.matrixWorld);
+    let bare = false;
     const zoom = camera.projectionMatrix.elements[5] / 1.73;   // 1 in the ordinary view; zoomed in, a thing counts as that much nearer
     for (const q of near) {
       if (!q.geo.boundingSphere) q.geo.computeBoundingSphere();
       const d = ball.copy(q.geo.boundingSphere).applyMatrix4(q.o.matrixWorld).distanceToPoint(from) / zoom;   // from where the mesh itself is: a yard's group stands at the middle of the map
-      if (d > FAR + 1) q.away = true; else if (d < FAR) q.away = false;
-      if (q.away && q.far === undefined && room()) {
-        const far = q.far = make(() => farShape(q.geo));
-        if (far) { const both = [q.geo.dispose, far.dispose]; q.geo.dispose = far.dispose = () => { both[0].call(q.geo); both[1].call(far); }; }   // thrown away together
+      if (q.steps !== detail.steps) { q.steps = detail.steps; q.step = -1; }
+      while (q.step + 1 < q.steps.length && d > q.steps[q.step + 1][0] + Math.min(1, q.steps[q.step + 1][0] * 0.04)) q.step++;   // a little farther out than back, so a bike on the line doesn't flicker
+      while (q.step >= 0 && d < q.steps[q.step][0]) q.step--;
+      const cell = q.step < 0 ? 0 : q.steps[q.step][1];
+      if (cell && !q.made.has(cell) && room()) {
+        const far = make(() => farShape(q.geo, cell));
+        q.made.set(cell, far);
+        if (far) {   // thrown away together
+          if (!q.all) { q.all = []; bin(q, q.geo); }
+          bin(q, far);
+        }
       }
-      const want = q.away && q.far || q.geo;
-      if (q.o.geometry !== want) q.o.geometry = want;
+      if (cell >= BARE) bare = true;
+      const want = cell ? q.made.get(cell) ?? (q.made.has(cell) ? q.geo : null) : q.geo;   // null: still to be made, so it stays as it is
+      if (want && q.o.geometry !== want) q.o.geometry = want;
     }
+    for (const t of treads) t.o.count = bare ? 0 : t.count;
   };
   rest = performance.now() + 400;
   g.add(eye); g.children.unshift(g.children.pop());
