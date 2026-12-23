@@ -552,9 +552,10 @@ export function createSound() {
       }
       wasWading = wading;
       if (wading && speed > 0.5) {
+        const plough = skidOn && speed > 1.5 ? 2 : 1;    // a locked wheel ploughs the water up: more of it, longer and lower
         if (splashNext < now) splashNext = now;
-        for (; splashNext < ahead; splashNext += rnd(0.04, 0.12) / Math.min(1.5, 0.3 + speed / 5)) {
-          grain(splashNext, 500, 3000, rnd(0.04, 0.12), 0.035 * Math.min(1, speed / 5), { q: 0.8, wet: 0.15 });
+        for (; splashNext < ahead; splashNext += rnd(0.04, 0.12) / Math.min(1.5, 0.3 + speed / 5) / plough) {
+          grain(splashNext, 500 - 150 * (plough - 1), 3000, rnd(0.04, 0.12) * plough, 0.035 * plough * Math.min(1, speed / 5), { q: 0.8, wet: 0.15 });
           if (Math.random() < 0.25) blip({ at: splashNext - now, type: 'sine', freq: rnd(350, 700), to: rnd(900, 1600), len: 0.03, vol: 0.02, wet: 0.2 });
         }
       } else splashNext = 0;
