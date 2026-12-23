@@ -381,6 +381,11 @@ export const PARTS = {
     // Small wheels (header, SMALL WHEELS).
     { id: 'schwalbe-big-ben-plus', late: true, brand: 'Schwalbe', name: 'Big Ben Plus', knob: 0.1, wall: 'black', fit: { '20': ['20 × 2.15', 55], '26': ['26 × 2.15', 55], '650b': ['27.5 × 2.15', 55], '700c': ['28 × 2.15', 55] } },
     { id: 'vee-crown-gem', late: true, brand: 'Vee Tire Co.', name: 'Crown Gem', tubeless: true, knob: 0.6, wall: 'black', fit: { '20': ['20 × 2.8', 71] } },
+    // Ultradynamico's sizes that come in other colours (their own pages, 2026-12-23): red tread is made in these Mars and Cava sizes and
+    // no other tyre of theirs, green with a black middle only in the 33. 56 mm for a 2.2 and 53 for a 2.1 are guesses from the inches.
+    { id: 'ultradynamico-mars-22', late: true, brand: 'Ultradynamico', name: 'Mars 2.2', tubeless: true, knob: 0.95, wall: 'tan', fit: { '26': ['26 × 2.2', 56], '650b': ['27.5 × 2.2', 56] } },
+    { id: 'ultradynamico-cava-21', late: true, brand: 'Ultradynamico', name: 'Cava 2.1', tubeless: true, knob: 0.35, wall: 'tan', fit: { '26': ['26 × 2.1', 53] } },
+    { id: 'ultradynamico-cava-33', late: true, brand: 'Ultradynamico', name: 'Cava 33', tubeless: true, knob: 0.35, wall: 'tan', fit: { '700c': ['700 × 33', 33] } },
     // From The Radavist's pages (header, RADAVIST).
     { id: 'teravail-ehline', late: true, brand: 'Teravail', name: 'Ehline', tubeless: true, knob: 0.5, wall: 'black', fit: { '700c': ['29 × 2.5', 64], '650b': ['27.5 × 2.5', 64] } },
     { id: 'rene-herse-fleecer-ridge', late: true, brand: 'Rene Herse', name: 'Fleecer Ridge', tubeless: true, knob: 0.9, wall: 'tan', fit: { '700c': ['29 × 2.2', 55] } },
@@ -1437,9 +1442,12 @@ const NISSEN = { 'Clear Black': 0x2b2c30, Clear: 0xc9ccc9, 'Clear Olive': 0x6b6b
   'Electric Blue': 0x2f6fe0, 'Blue Steel': 0x5f7c99, Salmon: 0xec8a78, 'Smoke Brown': 0x5a4c42 };
 // Tyres change their tread and wall colours, not `color`. Ultradynamico sells each tread in four casings: Race (grey
 // tread, tan walls), Rozzo (the same look, tougher: grey), Robusto (black) and JFF (black, or amber walls), as listed
-// at bike-components and Blue Lug. Vittoria's gravel and trail tyres come in anthracite (a dark grey wall), black and
+// at bike-components and Blue Lug. The Race also comes with a red tread, or green with a black middle (`stripe`), in a few sizes
+// that are tyres of their own above; hues by eye from the maker's photos. Vittoria's gravel and trail tyres come in anthracite (a dark grey wall), black and
 // tan-wall (Performance Bike's listings); the Barzo is listed in anthracite and black.
 const UD = { 'JFF Amber': { wall: 'tan' }, 'JFF Black': { wall: 'black' }, Race: { wall: 'tan', tread: 0x8a8d90 }, Rozzo: { wall: 'grey', tread: 0x8a8d90 }, Robusto: { wall: 'black' } };
+const UD_RED = { 'Race Red': { wall: 'tan', tread: 0x963a38 }, Race: UD.Race };
+const UD_GREEN = { 'Race Green': { wall: 'tan', tread: 0x35756b, stripe: 0x1c1c1e }, 'Race Green, black wall': { wall: 'black', tread: 0x35756b, stripe: 0x1c1c1e }, Race: { ...UD.Race, stripe: null } };
 const VITTORIA = { Anthracite: { wall: 'grey' }, Black: { wall: 'black' }, Tan: { wall: 'tan' } };
 const pick = (pal, ...names) => Object.fromEntries(names.map(n => [n, pal[n]]));
 // Paul's two-tone small parts, as on paulcomp.com (2026-12-20): a body colour and a lever colour.
@@ -1492,6 +1500,7 @@ const COLOURWAYS = {
   'white-industries-mi5': ['Polished Silver', WI, WI_MORE], 'white-industries-xmr': ['Polished Silver', WI, WI_MORE],
   'phil-wood-track': ['Silver', PHIL, { Gold: 0xcaa349, Orange: 0xee7a26 }],
   'ultradynamico-rose': ['JFF Amber', UD], 'ultradynamico-mars': ['JFF Amber', UD], 'ultradynamico-cava': ['JFF Amber', UD], 'ultradynamico-brut': ['JFF Amber', UD],
+  'ultradynamico-mars-22': ['Race Red', UD_RED], 'ultradynamico-cava-21': ['Race Red', UD_RED], 'ultradynamico-cava-33': ['Race Green', UD_GREEN],
   'vittoria-terreno-dry': ['Anthracite', VITTORIA], 'vittoria-terreno-mix': ['Anthracite', VITTORIA], 'vittoria-terreno-wet': ['Anthracite', VITTORIA],
   'vittoria-mezcal': ['Anthracite', VITTORIA], 'vittoria-barzo': ['Anthracite', pick(VITTORIA, 'Anthracite', 'Black')],
   'brooks-b17': ['Honey', BROOKS], 'brooks-swift': ['Honey', pick(BROOKS, 'Honey', 'Brown', 'Racing Green')],
