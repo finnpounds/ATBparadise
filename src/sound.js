@@ -41,6 +41,10 @@ const GRIT = {
 // How much the ground shakes the bike, by surface: drives the chain slapping the chainstay and the
 // bike rattling. 90s bikes have no clutch derailleur, so the chain bounces freely.
 const ROUGH = { road: 0.05, rock: 0.5, gravel: 0.8, dirt: 0.55, grass: 0.35, mud: 0.25, water: 0.2, sand: 0.2, wetsand: 0.15 };
+// All that comes off the ground (tyres, their crunches, skids, feet) against the rest of the bike (Finn, 2026-12-22: "mostly just the dirt sounds ... much quieter").
+const GROUND = 0.45;
+// What the volume setting comes to: squared, as ears hear it, so the low end of the slider is really quiet.
+export const loudness = v => v * v;
 const rnd = (lo, hi) => lo + Math.random() * (hi - lo);
 const clamp01 = x => Math.max(0, Math.min(1, x));
 
@@ -160,7 +164,7 @@ export function createSound() {
   // A crunch from a surface's bank, if it is made yet.
   function crunchAt(t, kind, vol, wet = 0.05) {
     if (!has('crunch_' + kind)) return false;
-    play(pick('crunch_' + kind), t, { rate: rnd(0.7, 1), vol: vol * 0.9, pan: rnd(-0.25, 0.25), wet, filter: ['lowpass', 2600] });
+    play(pick('crunch_' + kind), t, { rate: rnd(0.7, 1), vol: vol * 0.9 * GROUND, pan: rnd(-0.25, 0.25), wet, filter: ['lowpass', 2600] });
     return true;
   }
   // A foot or a tyre coming down on loose ground: n of its cracks at once, thinning out. False if there are none for that ground.
@@ -415,7 +419,7 @@ export function createSound() {
       if (ctx) return;
       if (navigator.audioSession) navigator.audioSession.type = 'ambient';   // an iPhone or iPad: play along with your music, never stop it
       ctx = new AudioContext();
-      master = ctx.createGain(); master.gain.value = volume;
+      master = ctx.createGain(); master.gain.value = loudness(volume);
       const comp = ctx.createDynamicsCompressor();          // glue: lifts nothing, catches the peaks
       comp.threshold.value = -16; comp.knee.value = 8; comp.ratio.value = 3.5; comp.attack.value = 0.004; comp.release.value = 0.2;
       const lowCut = ctx.createBiquadFilter(); lowCut.type = 'highpass'; lowCut.frequency.value = 35;
@@ -481,12 +485,12 @@ export function createSound() {
       const ahead = now + 0.08;                // grains and clicks are scheduled this far ahead on the audio clock
       if (hullBed) hullBed.gain.gain.setTargetAtTime(0, now, 0.3);    // ashore: no water along a hull
       tyre.filter.frequency.setTargetAtTime(pitch, now, 0.1);
-      tyre.gain.gain.setTargetAtTime(roller.takes[take] ? 0 : loud * moving, now, 0.05);
+      tyre.gain.gain.setTargetAtTime(roller.takes[take] ? 0 : loud * moving * GROUND, now, 0.05);
       // The tyres: a dull murmur at a walk, opening up and quickening with speed. They bite harder, louder and brighter, leaning
       // into a corner, sliding, braking and pressed into a dip, and go light over a crest.
       const press = Math.max(0.3, Math.min(1.7, b.load ?? 1)), quick = Math.min(1, speed / 10), skidOn = b.skid && b.grounded;
       const bite = clamp01(0.5 * Math.min(1, Math.abs(b.lean || 0) / 0.6) + Math.min(1, Math.abs(b.slide || 0) * 2) + 0.4 * Math.max(input.brake || 0, input.front || 0, input.rear || 0)) * Math.min(1, speed / 4);
-      const rollVol = b.grounded && speed > 0.2 ? vol * (1 - Math.exp(-speed / 4.5)) * (0.65 + 0.35 * press) * (1 + 0.35 * bite) : 0, rough = ROUGH[b.surface] ?? 0.4;
+      const rollVol = b.grounded && speed > 0.2 ? vol * GROUND * (1 - Math.exp(-speed / 4.5)) * (0.65 + 0.35 * press) * (1 + 0.35 * bite) : 0, rough = ROUGH[b.surface] ?? 0.4;
       // No trail is the same for long: every few metres it is a little looser or smoother than the last (patch, -1 to 1). Loudness only: a rush that
       // brightens and dulls is what wind does.
       if (rolled > patchAt) { patchTo = rnd(-1, 1); patchAt = rolled + rnd(1.5, 7); }
@@ -495,7 +499,7 @@ export function createSound() {
       roller.roll([
         [b.surface, take, rate * (0.8 + 0.35 * quick), bright * (0.4 + 0.45 * quick + 0.15 * bite) , rollVol * (1 + 0.3 * rough * patch)],
         // A locked tyre ploughing loose ground throws up a spray of it.
-        ['skid', b.surface === 'gravel' ? 'gravel' : 'dirt', 1, 2600, loose ? 1.1 * Math.min(1, 0.3 + speed / 7) : 0],
+        ['skid', b.surface === 'gravel' ? 'gravel' : 'dirt', 1, 2600, loose ? 1.1 * GROUND * Math.min(1, 0.3 + speed / 7) : 0],
       ]);
 
       // Wind: none at all on a still day, however fast you go (Finn, 2026-12-22: "still too much like wind kind of noise"). When it
@@ -512,7 +516,7 @@ export function createSound() {
       // Skids: the locked tyre's stick-slip, ploughing loose ground or scrubbing hard ground. It gets rougher and
       // louder with speed. Until soundkit's loops are made the old band of noise stands in.
       const hardSkid = b.surface === 'road' || b.surface === 'rock' || b.surface === 'ice';
-      const skidVol = skidOn ? Math.min(1, 0.35 + speed / 7) : 0;
+      const skidVol = skidOn ? GROUND * Math.min(1, 0.35 + speed / 7) : 0;
       if (skidLoose && skidHard) {
         skidLoose.gain.gain.setTargetAtTime(!hardSkid ? 0.09 * skidVol : 0, now, 0.03);
         skidHard.gain.gain.setTargetAtTime(hardSkid ? (b.surface === 'ice' ? 0.05 : 0.17) * skidVol : 0, now, 0.03);
@@ -520,7 +524,7 @@ export function createSound() {
         skidHard.filter.frequency.setTargetAtTime(b.surface === 'rock' ? 6000 : 9000, now, 0.1);
         skid.gain.gain.setTargetAtTime(0, now, 0.03);
       } else {
-        skid.gain.gain.setTargetAtTime(skidOn ? 0.18 : 0, now, 0.03);
+        skid.gain.gain.setTargetAtTime(skidOn ? 0.18 * GROUND : 0, now, 0.03);
         skid.filter.frequency.setTargetAtTime(b.surface === 'road' ? 1700 : 900, now, 0.05);
       }
 
@@ -533,7 +537,7 @@ export function createSound() {
         if (gritNext < now) gritNext = now + rnd(0, 0.02);
         for (; gritNext < ahead; gritNext += rnd(0.3, 1.7) / per) {
           const v = gv * rnd(0.3, 1) * Math.min(1, 0.4 + speed / 8) * (b.skid ? 1.4 : 1);
-          if (!kitted || !crunchAt(gritNext, b.surface, v * 0.85)) grain(gritNext, lo, hi, len * rnd(0.6, 1.4), v);
+          if (!kitted || !crunchAt(gritNext, b.surface, v * 0.85)) grain(gritNext, lo, hi, len * rnd(0.6, 1.4), v * GROUND);
         }
       } else gritNext = 0;
       // Snow lying on the trail (winter, seasons.js) packs under the tyres with a squeaky crunch.
@@ -567,7 +571,7 @@ export function createSound() {
       drift = Math.max(-1, Math.min(1, drift + rnd(-1, 1) * dt * 6));
       hum.frequency.setTargetAtTime(Math.max(20, speed / 0.022 * (1 + drift * 0.015)), now, 0.08);
       humTone.frequency.setTargetAtTime(500 + speed * 70, now, 0.2);
-      humGain.gain.setTargetAtTime(hardGround && b.grounded ? tread.knob * tread.knob * 0.012 * Math.min(1, speed / 6) : 0, now, 0.1);
+      humGain.gain.setTargetAtTime(hardGround && b.grounded ? tread.knob * tread.knob * 0.012 * GROUND * Math.min(1, speed / 6) : 0, now, 0.1);
 
       // Bumps: the chain slaps the chainstay and loose bits rattle. More when coasting, when the chain
       // hangs slack; more on rough ground and at speed; always on a sharp jolt.
@@ -699,7 +703,7 @@ export function createSound() {
     // What is around the bike, refreshed every half second by the game: open, 0 to 1, meadow rather than woods; lubed, whether
     // the chain is; birds, the kinds singing about here.
     setEnv(e) { Object.assign(env, e); },
-    setVolume(v) { volume = v; if (master) master.gain.value = v; },
+    setVolume(v) { volume = v; if (master) master.gain.value = loudness(v); },
     // A shift asked for while coasting: the lever moves and nothing happens.
     deadClick() { blip({ noise: true, freq: 3200, len: 0.015, vol: 0.08 }); },
     // A bird you can see sings (songbirds.js): its kind (birds.js), which side (-1 left, 1 right), how far (m).
