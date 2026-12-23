@@ -4,12 +4,13 @@
 //
 // A building's `front` is { sign?, awning? (a colour), house? (a door and windows, no shop window), clock? (faces up its walls) }.
 // In a bigger town (towns.js, cityMesh.js) it may also be a `kind` of its own (hall, church, tower, cinema, kiosk, flats), or a `brick` block of
-// shops: `trim`, `blade` (a board hung out over the pavement, in `color`) and `top` (what is on its flat roof).
+// shops, or one of the country towns' own looks (chalet, machiya, adobe, shingle, cay: countryMesh.js): `trim`, `blade` (a board hung out over the pavement, in `color`) and `top` (what is on its flat roof).
 // `places.lamps` is a list of [x, z, x2, z2]: two lamps facing each other over a road, with bulbs hung between them.
 import * as THREE from 'three';
 import { bakeFlat } from './partMesh.js';
 import { works } from './machines.js';
 import { KINDS, brick, onRoof, rows } from './cityMesh.js';
+import { COUNTRY } from './countryMesh.js';
 
 const OWN = { 'Drop Bar Brewing': 'brewery', 'Wrenchberg Ironworks': 'ironworks', 'High Gear Farm': 'weed-farm' };
 const FRAME = 0xf0ebdf, CREAM = 0xf3ead6, WOOD = 0x6b4a32, IRON = 0x2e3a3a, GLASS = 0x5f7f90, FLOWERS = [0xd9604c, 0xe8b64a, 0xf2efe6, 0xb36aa8];
@@ -25,14 +26,14 @@ export function buildTown({ BUILDINGS, STORE, POST, LAMPS, height, facing }) {
     return m;
   };
   // The walls that aren't the front: a window or two a floor, but none where the house next door is hard up against it.
-  const sides = (b, y, face, floors) => {
+  const sides = (b, y, face, floors, trim = FRAME) => {
     for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       if (nx === face[0] && nz === face[1]) continue;
       const half = (nx ? b.w : b.d) / 2, len = nx ? b.d : b.w, ox = b.x + nx * (half + 1.6), oz = b.z + nz * (half + 1.6);
       if (BUILDINGS.some(q => q !== b && Math.abs(q.x - ox) < q.w / 2 && Math.abs(q.z - oz) < q.d / 2)) continue;
       for (const up of floors) for (const u of len > 6 ? [-len * 0.26, len * 0.26] : [0]) {
         const side = (to, v, w, h, color) => box(to, nx ? 0.1 : w, h, nx ? w : 0.1, color, b.x + (nx ? nx * (half + v) : u), y + up, b.z + (nz ? nz * (half + v) : u));
-        side(things, 0.02, 1.14, 1.34, FRAME); side(lit, 0.05, 0.9, 1.1, GLASS); side(things, 0.08, 0.07, 1.1, FRAME);
+        side(things, 0.02, 1.14, 1.34, trim); side(lit, 0.05, 0.9, 1.1, GLASS); side(things, 0.08, 0.07, 1.1, trim);
       }
     }
   };
@@ -58,7 +59,10 @@ export function buildTown({ BUILDINGS, STORE, POST, LAMPS, height, facing }) {
       const m = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape([[-w / 2, 0], [w / 2, 0], [0, h]].map(q => new THREE.Vector2(...q))), { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2), flat(color)), [x, z] = where(u, v);
       m.position.set(x, y + up, z); m.rotation.y = alongX ? 0 : Math.PI / 2; things.add(m);
     };
-    const ctx = { b, f, n, y, W, alongX, at, pane, door, sign, tri, box, things, lit };
+    const tilt = (m, a) => { m.rotation[alongX ? 'x' : 'z'] = (alongX ? 1 : -1) * s * a; return m; };       // falling away from the wall
+    const ctx = { b, f, n, y, W, alongX, at, pane, door, sign, tri, tilt, box, things, lit };
+    const country = COUNTRY[f.kind];
+    if (country) { country.draw(ctx); box(things, b.w + 0.14, 1.7, b.d + 0.14, country.foot, b.x, y - 0.75, b.z); sides(b, y, alongX ? [0, s] : [s, 0], country.floors(b), country.trim); return; }
     if (f.top) onRoof(b, y, f.top, box, things);
     if (f.kind) {
       KINDS[f.kind](ctx);
@@ -77,8 +81,7 @@ export function buildTown({ BUILDINGS, STORE, POST, LAMPS, height, facing }) {
       door(0, [0x2f5d62, 0x8c3b2e, 0x35543a, 0x3a4668][n % 4]);
       for (const u of [-1, 1]) { pane(u * (w / 2 + 0.95), 1.55, w, 1.7); at(things, u * (w / 2 + 0.95), 0.04, 0.34, w + 0.24, 0.66, 0.12, WOOD); }
       if (f.awning != null) for (let k = 0, m = 10; k < m; k++) {        // stripes, falling away from the wall
-        const a = at(things, -W / 2 + 0.7 + (W - 1.4) * (k + 0.5) / m, 0.8, 2.72, (W - 1.4) / m, 0.07, 1.7, k % 2 ? CREAM : f.awning);
-        a.rotation[alongX ? 'x' : 'z'] = (alongX ? 1 : -1) * s * 0.3;
+        tilt(at(things, -W / 2 + 0.7 + (W - 1.4) * (k + 0.5) / m, 0.8, 2.72, (W - 1.4) / m, 0.07, 1.7, k % 2 ? CREAM : f.awning), 0.3);
       }
       if (f.sign) { at(things, 0, 0.05, 3.5, W - 1.2, 0.78, 0.14, f.brick && f.color ? f.color : IRON); sign(f.sign, 0, 0.14, 3.5, W - 1.4, 0.62, f.brick && f.color ? { bg: f.color } : {}); }
     }
@@ -103,20 +106,22 @@ export function buildTown({ BUILDINGS, STORE, POST, LAMPS, height, facing }) {
     }
   });
   lit = town;
-  for (const [x1, z1, x2, z2] of LAMPS) {
-    const y1 = height(x1, z1), y2 = height(x2, z2), TALL = 4.6;
-    for (const [x, z, y] of [[x1, z1, y1], [x2, z2, y2]]) {
+  for (const [x1, z1, x2, z2, paper] of LAMPS) {
+    const y1 = height(x1, z1), y2 = height(x2, z2), TALL = paper ? 3.9 : 4.6;
+    if (paper) for (const [x, z, y] of [[x1, z1, y1], [x2, z2, y2]]) { box(things, 0.16, TALL + 0.3, 0.16, WOOD, x, y + TALL / 2, z); box(things, 0.5, 0.3, 0.5, 0x8d8a80, x, y + 0.1, z); }
+    else for (const [x, z, y] of [[x1, z1, y1], [x2, z2, y2]]) {
       box(things, 0.34, 0.5, 0.34, IRON, x, y + 0.2, z);
       box(things, 0.12, TALL, 0.12, IRON, x, y + TALL / 2, z);
       box(things, 0.5, 0.1, 0.5, IRON, x, y + TALL - 0.42, z);
       box(lit, 0.34, 0.42, 0.34, 0xf6e3b4, x, y + TALL - 0.16, z);
       box(things, 0.52, 0.12, 0.52, IRON, x, y + TALL + 0.1, z);
     }
-    const len = Math.hypot(x2 - x1, z2 - z1), N = Math.max(4, Math.round(len / 0.9)), pt = t => new THREE.Vector3(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t + TALL + 0.1 - 3.2 * t * (1 - t), z1 + (z2 - z1) * t);
+    const len = Math.hypot(x2 - x1, z2 - z1), N = Math.max(4, Math.round(len / (paper ? 1.5 : 0.9))), pt = t => new THREE.Vector3(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t + TALL + 0.1 - (paper ? 2 : 3.2) * t * (1 - t), z1 + (z2 - z1) * t);
     for (let k = 0; k < N; k++) {
       const a = pt(k / N), b = pt((k + 1) / N), wire = box(things, 0.025, 0.025, a.distanceTo(b), IRON, ...a.clone().lerp(b, 0.5).toArray());
       wire.lookAt(b);
-      if (k) box(lit, 0.13, 0.17, 0.13, 0xffe2a0, a.x, a.y - 0.1, a.z);
+      if (k && paper) { box(lit, 0.34, 0.42, 0.34, k % 2 ? 0xd2402e : 0xf4e6c4, a.x, a.y - 0.3, a.z); for (const e of [-0.24, 0.24]) box(things, 0.22, 0.06, 0.22, IRON, a.x, a.y - 0.3 + e, a.z); }
+      else if (k) box(lit, 0.13, 0.17, 0.13, 0xffe2a0, a.x, a.y - 0.1, a.z);
     }
   }
   bakeFlat(things); bakeFlat(town); for (const [, g] of own) bakeFlat(g);

@@ -5555,7 +5555,7 @@ if (world.LIFTS.length) {
 
 // A town's small shops (mainstreet.js): a door to stand at for each, and something with a name and a price on every shelf, bought out and stocked again.
 async function counters() {
-  const S = await import('./src/mainstreet.js'), doors = S.layMainStreet(), shops = { wheelhouse: S.SHOPS, fourwinds: S.HOLLIS }[MAP_ID], shopper = { owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, {}])), bought: [], odo: 5000, caps: 9999, gear: { discs: [] }, found: [], revealed: [], parcels: [], look: { hair: 'short', beard: 'none', hairColor: 'brown' }, closet: [], kit: {}, build: STOCK, true: 0.8, settings: {} };
+  const S = await import('./src/mainstreet.js'), doors = S.layMainStreet(), shops = { wheelhouse: S.SHOPS, fourwinds: S.BIG_RING }[MAP_ID], shopper = { owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, {}])), bought: [], odo: 5000, caps: 9999, gear: { discs: [] }, found: [], revealed: [], parcels: [], look: { hair: 'short', beard: 'none', hairColor: 'brown' }, closet: [], kit: {}, build: STOCK, true: 0.8, settings: {} };
   let wares = 0;
   expect(doors.length === Object.keys(shops).length, `${doors.length} doors for ${Object.keys(shops).length} shops`);
   for (const d of doors) {
@@ -5570,9 +5570,10 @@ async function counters() {
 }
 
 // Hollis filled in (towns.js; Finn, 2026-12-23: "downtown Hollis ... needs to be brought up to the standard of Wrenchburg"): laid late, it moves
-// nothing, blocks no road and nobody's place to stand, and its streets are ridden from end to end.
+// nothing, blocks no road and nobody's place to stand, and its streets are ridden from end to end. The island's seven smaller towns the same.
 if (MAP_ID === 'fourwinds') {
-  const { layTowns, STREET } = await import('./src/towns.js'), { locals } = await import('./src/locals.js');
+  const COUNTRIES = { chalet: 1, machiya: 1, adobe: 1, shingle: 1, cay: 1 };        // these are drawn on a foot that goes down to the ground
+  const { layTowns, STREET, TOWNS } = await import('./src/towns.js'), { locals } = await import('./src/locals.js');
   const held = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.TREES.length, world.ROCKS, world.WORKSHOPS, world.DROP_SPOTS, world.LITTER, world.WEEDS, locals().map(a => [a.x, a.z])]);
   const was = held(), n = world.BUILDINGS.length;
   layTowns();
@@ -5584,18 +5585,21 @@ if (MAP_ID === 'fourwinds') {
     for (const [k, list] of Object.entries({ stash: world.STASHES, cap: world.CAPS, plate: world.PLATES, sight: world.SIGHTS, litter: world.LITTER, drop: world.DROP_SPOTS, workshop: world.WORKSHOPS, local: locals() }))
       for (const o of list) { const [x, z] = Array.isArray(o) ? o : [o.x, o.z]; expect(!near(b, x, z, 0.8), `a ${k} at ${x}, ${z} is inside the new building at ${b.x}, ${b.z}`); }
     const hs = [-1, 1].flatMap(i => [-1, 1].map(j => height(b.x + i * b.w / 2, b.z + j * b.d / 2)));
-    expect(Math.max(...hs) - Math.min(...hs) < 0.4, `the new building at ${b.x}, ${b.z} stands on a slope`);
+    expect(Math.max(...hs) - Math.min(...hs) < (b.front.kind in COUNTRIES ? 0.7 : 0.4), `the new building at ${b.x}, ${b.z} stands on a slope`);
   }
-  for (const [x0, z0, x1, z1] of [[-106, 0, 106, 0], [-104, -6.4, 104, -6.4], [-104, 6.6, -15, 6.6], [6, 6.6, 104, 6.6], [0, -66, 0, 46]]) {      // the roads, and a line along each sidewalk with room to swing round a tree
+  for (const [x0, z0, x1, z1] of [[-106, 0, 106, 0], [-104, -6.4, 104, -6.4], [-104, 6.6, -15, 6.6], [6, 6.6, 104, 6.6], [0, -66, 0, 46],
+    [-437, -796.6, -382, -801.6], [56.4, -930, 56.4, -919], [879, 81.4, 891, 81.4], [1286, 250, 1306, 250], [122.8, 840, 122.8, 867], [-952, 250.6, -941, 250.6], [-972.6, 233, -970.4, 253], [-1361, -341, -1361, -328]]) {      // the roads, and a line along each sidewalk with room to swing round a tree
     const L = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / L, uz = (z1 - z0) / L; let stuck = null;
     for (let t = 0; t < L; t += 0.5) if (![0, -1, 1, -2, 2].some(o => { const x = x0 + ux * t - uz * o, z = z0 + uz * t + ux * o; return !world.blocked(x, z, 0.5, height(x, z)); })) stuck ??= t;
-    expect(stuck === null, `Hollis: no way along the street from ${x0}, ${z0} at ${stuck} m`);
+    expect(stuck === null, `Towns: no way along the street from ${x0}, ${z0} at ${stuck} m`);
   }
   const seats = STREET.benches.filter(([x, z, a]) => world.walkBlocked(x + Math.sin(a) * 0.8, z + Math.cos(a) * 0.8, height(x, z)));
   expect(!seats.length, `town benches with no room in front: ${seats}`);
   const { S, doors, wares } = await counters();
   for (const b of infill) if (b.front.sign) expect(doors.some(d => d.b === b), `${b.front.sign} has a sign and no counter`);
-  console.log(`Hollis: ${infill.length} buildings put up in the gaps, ${doors.length} counters with ${wares} things on them in three visits, ${STREET.benches.length} benches.`);
+  for (const d of doors) expect(!world.walkBlocked(d.x, d.z, height(d.x, d.z)), `nobody can stand at the door of ${d.b.front.sign}`);
+  for (const t of TOWNS) for (const b of t.buildings) if (b.front?.kind in COUNTRIES) for (const q of world.BUILDINGS) if (q !== b) expect(Math.abs(q.x - b.x) > (q.w + b.w) / 2 || Math.abs(q.z - b.z) > (q.d + b.d) / 2, `${t.name}: two buildings in one place at ${b.x}, ${b.z}`);
+  console.log(`Towns: ${TOWNS.map(t => `${t.name} ${t.buildings.filter(b => b.front?.sign).length}`).join(', ')} shops; ${infill.length} buildings put up in the gaps, ${doors.length} counters with ${wares} things on them in three visits, ${STREET.benches.length} benches.`);
 }
 
 // Nothing grows through what is built (clearance.js; Finn, 2026-12-22: "some trees are growing through buildings and stations"): once it has been
