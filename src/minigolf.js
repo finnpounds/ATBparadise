@@ -4,7 +4,9 @@
 //
 // The ball is Tiki Golf's (Finn's rebuild, its physics.js, measured frame by frame), at a third of the size: its ball is
 // 9.1 cm, this one 3, and every speed, drag and pull is scaled by the same third (TIKI), so a shot here takes as long
-// and looks the same as that one does there. It loses a constant amount of speed a second right down to a stop, feels
+// and looks the same as that one does there. Two numbers are not its: a full shot leaves 1.2 times as fast and the felt
+// drags 1.8 times as hard (Finn, 2026-12-23, having played it: "harder shot and slower greens"), so the ball sets off
+// quicker and stops sooner. It loses a constant amount of speed a second right down to a stop, feels
 // 0.76 of the slope's pull, keeps 0.9 of its speed off a rail and all of it along the rail, bounces up at 0.45 of what
 // it lands with, and a bumper kicks it out at 1.25 times the speed it came in with, never less than a set kick. Its cup
 // is wide and takes a ball at any speed. The swing is a power meter that runs up and down.
@@ -15,11 +17,11 @@
 export const BALL_R = 0.03;        // a bit bigger than a real ball (21 mm) so it can be seen from behind
 const TIKI = BALL_R / 9.13;        // metres here to one of its units
 export const CUP_R = 30 * TIKI;    // the cup, 10 cm: wide for the ball, as its is, since the ball runs far past a miss
-export const MAX_SPEED = 1800 * TIKI;   // 5.9 m/s at a full meter: about 30 m of roll on flat felt, in 10 s
+export const MAX_SPEED = 1.2 * 1800 * TIKI; // 7.1 m/s at a full meter: about 24 m of roll on flat felt, in 6.7 s
 export const METER_SWEEP = 1.55;   // s from empty to full, as the original's
 const GRAV = 2400 * TIKI;          // 7.9 m/s², what a ball in the air falls with
 const G = 0.76 * GRAV;             // the slope's pull on a rolling one
-const ROLL = 180 * TIKI, SAND = 1000 * TIKI; // 0.59 and 3.3 m/s² lost on felt (and in the air), and in a sand trap
+const AIR = 180 * TIKI, ROLL = 1.8 * AIR, SAND = 1000 * TIKI; // 0.59, 1.06 and 3.3 m/s² lost in the air, on felt and in a sand trap
 const RAIL = 0.9, RAIL_T = 0.035;  // speed kept off a rail; half a rail's thickness
 const KICK = 1.25, KICK_MIN = 800 * TIKI; // a tyre bumper: 1.25 times the speed in, at least this (2.6 m/s)
 const LAND = 0.45, LAND_MIN = 90 * TIKI;  // bounce kept off the felt; landing softer than this (0.3 m/s) it stays down
@@ -227,7 +229,7 @@ export function roll(ball, h, dt, t = 0) {
   const k = dt / n;
   for (let i = 0; i < n && (ball.state === 'roll' || ball.state === 'air'); i++) {
     const now = t + k * (i + 1), air = ball.state === 'air', low = !air || ball.up < LOW, pu = ball.u, pv = ball.v, ground = air || h.kicks ? heightAt(h, pu, pv) : 0;
-    let pull = 0, drag = ROLL, belt = null;
+    let pull = 0, drag = air ? AIR : ROLL, belt = null;
     if (!air) {
       const [gu, gv] = slope(h, ball.u, ball.v);
       pull = G * Math.hypot(gu, gv);

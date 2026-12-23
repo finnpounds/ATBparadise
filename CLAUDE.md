@@ -1798,6 +1798,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   pull is its own number times one scale, our ball over its ball (`TIKI` in minigolf.js, about a third), so a shot takes as long as it does there. Before and after: a full hit 4.6 to 5.9 m/s, 17 to 30 m of flat roll, 7.4 to 10 s;
   slopes pull 7.0 to 6.0; a tyre kicks at least 1.3, now 2.6; a landing bounces 0.35, now 0.45; it slows in the air as on the felt; the cup is 10 cm in radius (6) and takes it at any speed (it lipped out over 1.55 m/s). Tune one by changing Tiki's number, not
   ours. Pars were set again with golfpar.mjs. Water behind a kicker starts at its lip: a ball could stop on the strip between and never get off it. Not felt by Finn.
+  Harder shot, slower greens (Finn, the same night, with the above live: "I think the solution is harder shot and slower greens"): where the entry above differs, this wins. Two numbers are no longer Tiki's: a full hit is 1.2 of its speed (7.1 m/s, 16 mph) and the felt drags 1.8 times as
+  hard (1.06 m/s²; in the air as before), so flat out it rolls 24 m in 6.7 s where it rolled 30 in 10. Slopes, tyres, bounce and cup are as they were; a ball now rests on slopes up to about 18%. Pars set again, all holes finishable by golfpar.mjs. Not felt by Finn.
   A course for every place (Finn, 2026-12-21: "some variety of courses from place to place ... holes that are a little bigger or
   something. Cool little features, this and that"): the nine holes above stay on the Fells; every other map has its own course on the
   same plot near town (`GOLF_COURSES`, 6 to 9 holes, felt and rails in its own colours, lava for water on Volcano Isle), and Four Winds
