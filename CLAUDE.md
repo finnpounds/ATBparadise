@@ -984,6 +984,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   `rivendell-atlantis-650b`, a new `late` frame (53 cm, numbers from Rivendell's own November 2026 chart, looks from its photos). The older 26" one keeps its id, `rivendell-atlantis`,
   so saves and stashes hold. Both wear `ATLANTIS` (partMesh.js): the classic greenish blue, cream head tube and seat-tube `band`, `windows` (cream triangles in the head lugs, a cream crown
   top, three dots a side) and the name in outlined serif letters (`serif`, the outline's colour). Every lugged frame's lugs now run out into points (`joint`).
+- Beachcomber redrawn, Feral, Hunqapillar, Platypus (Finn, 2026-12-23: "Make the Stridzlin Beachcomber frame like a little better and more accurate to real life ... add the crust feral. The double top tube
+  Hunqapillar 26. Also want the Rivendell platypus too"). Three new `late` frames; shapes by eye from makers' and shops' photos, numbers and guesses over them in catalogue.js. The Beachcomber is black with its yellow
+  straight fork, full housing and steel dropouts. Rivendell put the Hunqapillar's second tube only on the 58 and 62 (700c): the 26" 51 has it here because Finn asked. New in FRAMELOOK, all looks: `twin` (a second top tube, kept clear of by housing and
+  frame bags), `level` (a `step` whose tube runs straight, its low stays starting afresh), `crown` (a flat crown on a welded frame), `ends` (dropouts' colour), `nameAt`, `bosses.seat`, scheme `crackle` (one mesh). Bottle bosses on every
+  bike's down tube now stand on top of it; they stuck out of its side.
 - A big jump in part detail (Finn, 2026-12-22: "good high detail for the parts ... would like a big jump in that"). Looks only. partMesh.js has a switch, `fine(on, draw)` (`FINE`): on for the bike you
   ride, the parts screen, its tile pictures and parts.html, off for every `lite` bike and for parts lying at stashes. Fine, round things are rounder with their edges broken (`turned`, `barrel`; `put`
   does it to any plain cylinder over 3.5 mm), boxes are chamfered (`boxGeo`), and `loft` sweeps a rounded section through stations (levers, pads, stems). Extrusions get creased smooth normals
