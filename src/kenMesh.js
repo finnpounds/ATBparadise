@@ -44,12 +44,11 @@ export function kenModel(colour) {
   return { g, ken, tama, string, rope: newRope() };
 }
 
-export const kenPose = () => ({ sink: 0, lift: 0, rope: false, q: null, hx: 0, hz: 0, dy: 0, holdY: 0, handOff: new THREE.Vector3(), swapT: 0, lastTama: null, lastKenHold: null, lastH: null, tamaY: null, face: -Math.PI / 2, rock: 0, kx: 0, kz: 0 });
+export const kenPose = () => ({ sink: 0, lift: 0, rope: false, q: null, hx: 0, hz: 0, dy: 0, holdY: 0, handOff: new THREE.Vector3(), swapT: 0, lastTama: null, lastKenHold: null, lastH: null, tamaY: null, face: 0, rock: 0, kx: 0, kz: 0 });
 
 export function kenEvent(e, k, S) {
   if (e.type === 'land') S.sink = 1;
   else if (e.type === 'pop') { S.lift = 1; S.dy = S.tamaY != null ? S.tamaY - k.y : 0; }
-  else if (e.type === 'juggle') { S.lift = 1; S.dy = 0; }
   else if (e.type === 'swap') {
     // The hand goes to the part it catches: it starts where that part was and eases back in front of you.
     S.lift = 1; S.swapT = 0.18; S.dy = 0; S.hx = S.hz = 0;
@@ -93,7 +92,7 @@ export function poseKen(k, S, at, f, dt, { hand = HAND, x = 0 } = {}) {
       basisQ(KD.POSES[k.prev], kq); basisQ(KD.POSES[k.pose], kq2);
       kq.slerp(kq2, ease(k.poseT));
     }
-    if (k.flip > 0 || k.flipT > 0) kq.premultiply(kq2.setFromAxisAngle(R, 2 * Math.PI * k.flipT));
+    if (k.flip > 0) kq.premultiply(kq2.setFromAxisAngle(R, -2 * Math.PI * k.dir * k.flip));    // regular, the spike comes over toward you; inward, away
     if (st.balance && !flying) kq.premultiply(kq2.setFromAxisAngle(F, k.lean));   // a bird or a handlestall, rocking
     if (!S.q) S.q = kq.clone();
     S.q.slerp(kq, 1 - Math.exp(-(S.swapT > 0 ? 18 : 30) * dt));
@@ -122,7 +121,7 @@ export function poseKen(k, S, at, f, dt, { hand = HAND, x = 0 } = {}) {
     tama.q.setFromAxisAngle(F, Math.PI);
     // The ken from the inside out: rolled about its own length (a barrel roll, or a tre flip's half of one), tipped over
     // end to end about R, turned flat about U (which way it faces, and a tre flip's shove-it), and leaning on a stall.
-    const on = KD.KEN_SPOTS[KD.STATES[flying ? k.dest : k.state].spot], whole = 2 * Math.PI * (flying ? k.spun : 0);
+    const on = KD.KEN_SPOTS[KD.STATES[flying ? k.dest : k.state].spot], whole = 2 * Math.PI * (flying ? k.dir * k.spun : 0);
     const face = on?.face ?? KD.KEN_SPOTS.lighthouse.face;
     S.face += Math.atan2(Math.sin(face - S.face), Math.cos(face - S.face)) * Math.min(1, 14 * dt);
     const hang = !flying && !on;
