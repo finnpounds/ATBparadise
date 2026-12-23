@@ -6428,6 +6428,29 @@ if (MAP_ID === 'fourwinds') {
   expect(!at.length, `said in metric (use units.js): ${at.join(' | ')}`);
 }
 
+// What people say, as subtitles (subtitles.js): speech told from the rest, nothing lost where it is cut, no piece too long to read at a glance.
+if (MAP_ID === 'fourwinds') {
+  const { parts, heard, pieces, readFor } = await import('./src/subtitles.js'), bad = [], same = (what, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) bad.push(`${what}: ${JSON.stringify(a)}`); };
+  same('one speech', parts('Hal', '“Morning.”'), { say: [['Hal', 'Morning.']], rest: '' });
+  same('speech and a note', parts('Kai', '“Coffee?” Pull up by them.'), { say: [['Kai', 'Coffee?']], rest: 'Pull up by them.' });
+  same('two people', parts('', 'Priya: “In.” Resi: “Out.”', true), { say: [['Priya', 'In.'], ['Resi', 'Out.']], rest: '' });
+  same('nobody', parts('You found', 'Brakes · 80%'), { say: [], rest: 'Brakes · 80%' });
+  same('a toast', heard('Dez holds out a beer: “Cold.” · △ takes it', ['Dez']), { who: 'Dez', words: 'Cold.', rest: 'Dez holds out a beer · △ takes it' });
+  same('a toast in passing', heard('Swapped. Dez: “Pleasure.”', ['Dez']), { who: 'Dez', words: 'Pleasure.', rest: 'Swapped.' });
+  same('no one speaking', heard('Options, then “Back to a path”', ['Dez']), null);
+  const { LOCALS } = await import('./src/localbook.js'), words = [];
+  const dig = o => { if (typeof o === 'string') words.push(o); else if (o && typeof o === 'object') Object.values(o).forEach(dig); };
+  dig(LOCALS);
+  let longest = 0;
+  for (const w of words.filter(q => q.trim())) {
+    const cut = pieces(w);
+    longest = Math.max(longest, ...cut.map(c => c.length));
+    if (cut.join(' ').replace(/\s+/g, ' ') !== w.trim().replace(/\s+/g, ' ')) bad.push(`words lost: ${w.slice(0, 50)}`);
+  }
+  if (longest > 135 || readFor('x'.repeat(longest)) > 8) bad.push(`a piece of ${longest} letters`);
+  if (bad.length) fail.push(`subtitles: ${bad.slice(0, 4).join('; ')}`);
+  console.log(`Subtitles: ${words.length} lines of the locals cut to pieces of at most ${longest} letters`);
+}
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map there is to ride: Four Winds here, then each other in a fresh process.
 let failed = fail.length > 0;

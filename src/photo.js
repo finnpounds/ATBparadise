@@ -58,7 +58,7 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
   css.textContent = `
     #photoBar[hidden], #photoTitle[hidden], #photoVignette[hidden], #photoFrame[hidden], #photoSeen[hidden], #photoGlass[hidden], #album[hidden] { display: none !important; }
     #photoGlass { position: fixed; inset: 0; pointer-events: none; }
-    body.photo .hud:not(#credit), body.photo #minimap, body.photo #power, body.photo #legs, body.photo #shift, body.photo #prompt, body.photo #found { visibility: hidden !important; }
+    body.photo .hud:not(#credit), body.photo #minimap, body.photo #power, body.photo #legs, body.photo #shift, body.photo #prompt, body.photo #found, body.photo #subtitle { visibility: hidden !important; }
     #photoBar { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 8px 14px; border-radius: 10px; background: rgba(20,20,22,.72);
       color: #fff; font: 600 13px system-ui, sans-serif; text-align: center; max-width: 92vw; pointer-events: none; line-height: 1.5; }
     #photoBar b { color: #facc15; }

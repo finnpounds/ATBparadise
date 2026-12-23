@@ -72,7 +72,7 @@ export function kendamaDone(state) {
 }
 // Each dominoes table has its regular (TABLES in venues.js): Dot at the café.
 
-export function createActivities({ renderer, talked = () => {}, chat = () => null, sat = () => {}, dares, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, chart, take, openShed = () => {}, phone, mail, boatOffer, fell = () => false, water = null, drawBike = () => {}, sky }) {
+export function createActivities({ renderer, talked = () => {}, speech, chat = () => null, sat = () => {}, dares, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, chart, take, openShed = () => {}, phone, mail, boatOffer, fell = () => false, water = null, drawBike = () => {}, sky }) {
   // What can be in the hand (snacks.js): a beer, a smoke (a cigarette, a rollie, a joint or a bowl), a snack, a coffee to go.
   // Each has what is left of the open one (0 to 1) in its own place on the save.
   const HANDS = ['beer', 'smoke', 'snack', 'coffee'];
@@ -985,7 +985,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
   const nextLine = v => { if (!v.chat.length) v.chat = chatFor(v.r); return v.chat.shift(); };
   function seshCard(v) {
     const r = v.r, P = prof(r), rs = RS(), s = carrying(state, r, rs, r.i), l = level(state, r.id), opts = [];
-    if (!v.say) { v.say = nextLine(v); talked(r.name, `“${v.say}”`); }
+    if (!v.say) { v.say = nextLine(v); speech.say(r.name, v.say); }   // along the bottom, by the card (main.js)
     meetNow(r);
     v.next = v.t + 14;
     const done = () => { v.lastDo = v.t; }, again = () => seshCard(v), sub = (title, list) => openMenu(title, list, { back: `Back to ${r.name}`, up: again, talk: r });
@@ -1028,7 +1028,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
     if (mine.length) opts.push({ label: 'Offer them something', note: `You have ${list(yours(state).map(said))}`, go: () => sub(`Offer ${r.name}…`, mine) });
     if (theirs.length) opts.push({ label: 'Ask what they have', note: list(theirs.map(o => o.label.toLowerCase()), 4), go: () => sub(`Ask ${r.name} for…`, theirs) });
     opts.unshift(talking);
-    openMenu(`${r.name} <span style="opacity:.6;font-size:14px">${levelName(state, r.id)}</span><div style="font:500 17px system-ui;margin-top:6px;color:#fde68a">“${v.say}”</div>`, opts, { back: 'Just hang out', talk: r });
+    openMenu(`${r.name} <span style="opacity:.6;font-size:14px">${levelName(state, r.id)}</span>`, opts, { back: 'Just hang out', talk: r });
   }
   const STRAINS_NAME = (P, r) => said({ what: 'weed', id: P.strain ?? (r.i % 34), n: 1 }).replace(/^1 g of /, '');
   // A can shooting match (Finn: "compete at can shooting"): cans set up where you stand, MATCH_SHOTS each, they shoot first (sesh.js
@@ -4279,14 +4279,17 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
     const act = aim.act && !wasAct;
     const sitPress = aim.r3 && !mode.wasR3;
     mode.wasR3 = aim.r3;
+    let nothing = true;                            // that ✕ would do here
     {                                              // the chip under the middle of the view: what ✕ does here, and what the hand does
-      const aSay = offered ? `Take it · ${offered.o.label}` : chat && !(tree && tree !== hang?.a) ? `Talk to ${chat.name}` : tree && tree !== hang?.a ? 'Tie a strap round this tree' : upTo ? 'Sit down and look' : pal?.place ? bid(pal.say) : store ? `Go into ${SHOP.name}` : post ? 'Mail your finds home'
+      let aSay = offered ? `Take it · ${offered.o.label}` : chat && !(tree && tree !== hang?.a) ? `Talk to ${chat.name}` : tree && tree !== hang?.a ? 'Tie a strap round this tree' : upTo ? 'Sit down and look' : pal?.place ? bid(pal.say) : store ? `Go into ${SHOP.name}` : post ? 'Mail your finds home'
         : rope ? 'Take the rope' : near ? 'Get on the bike' : pal ? `Hang out with ${pal.name}` : shed === 'work' ? 'Work on your bikes' : shed === 'couch' ? 'Sit by the fire' : tub ? 'Get in for a soak' : seatBy ? 'Sit down and look' : '';
       const reach = gear.hand === 'axe' ? treeInReach(p.x, p.z, 1.6) : null;
       const useSay = gear.hand === 'para' ? paraglide.say(paraFrom()).words : gear.hand === 'axe' ? (reach ? (fellable(reach) ? 'Fell this tree' : '') : '') : gear.hand === 'disc' ? (!warpOn() ? `Throw the ${disc().name}` : scouted() ? `Teleport down that line, ${US.feet(scouted().far)}` : 'Throw it and go there') : gear.hand === 'sling' ? `Raise the ${sling().name}` : gear.hand === 'rifle' && myRifle() ? `Shoot steel with the ${myRifle().name}` : gear.hand === 'shotgun' && myShotgun() ? `Shoot clays with the ${myShotgun().name}` : gear.hand === 'kendama' ? 'Play kendama'
         : gear.hand === 'camera' ? 'Take a picture' : gear.hand === 'glass' ? 'Look through the binoculars' : gear.hand === 'rod' ? (fishing.offer(p.x, p.z) ? 'Cast from here' : '') : '';
       const k = s => `<b style="color:#facc15">${s}</b>`;
       const swap = gear.hand === 'disc' && hasTeleport() ? `${k(CAN)} Teleport ${warpOn() ? 'off' : 'on'}` : '';
+      nothing = !aSay;
+      if (!offered && speech.more(nothing)) aSay = '';              // the button goes on with what is being said: its name is there
       chip([aSay && `${k(X)} ${aSay}`, useSay && `${k(USE)} ${useSay}`, swap, byFire(2.5) && `${k(aim.pad ? 'R3' : 'C')} Sit by the fire`].filter(Boolean).join(' &nbsp;·&nbsp; '), fp());
     }
     const discs = gear.hand === 'disc' && hasTeleport(), swap = putDown && discs;   // R1 or X is the disc's switch while one is in hand,
@@ -4295,6 +4298,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
     if (swap) { /* that was the press */ }
     else if (inWater && !(use && discs && warpOn()) && !(act && pal?.wet) && (act || sitPress || use || putDown || (bagKey && !wasBag))) toast('Swim ashore first.', 1.5);   // both hands are swimming
     else if (sitPress) bench ? sitOnBench(bench) : sitHere();
+    else if (act && !offered && speech.more(nothing)) speech.next();
     else if (act) {
       if (versus?.hub && !offered && !chat && (pal || store || post || rope || shed || tub || seatBy)) dropHang();   // on to something else here
       if (offered) { if (offered.v) offered.v.pending = null; else round.o = null; takeRound(offered.r, offered.o, offered.v); }
@@ -4566,6 +4570,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
     mode.wasR3 = aim.r3;
     if ((mode.wait -= dt) > 0) { wasA = aim.a; wasB = aim.b; wasAct = aim.act; wasBag = bagKey; return; }
     if (act && offered) { if (offered.v) offered.v.pending = null; else round.o = null; takeRound(offered.r, offered.o, offered.v); }
+    else if (act && speech.more(!mateBy)) speech.next();
     else if (act && mateBy) talkWith(mateBy.r);
     else if (up) { if (s.cook) toast('Something is on the stove: it is done in a moment.', 2); else { standUp(); toast('Up again.', 1.5); } }
     else if (bagKey && !wasBag) openBag();
@@ -4998,7 +5003,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
   }
   function filmMe(r) { startKendama(film.roll(r, camFor(r)), r); }
   function filmCard(r, clip, played = false) {
-    const say = (text, bad) => { r.gest = bad ? 'laugh' : 'nod'; talked(r.name, `“${text}”`); return `<div style="font-size:15px;opacity:.9;margin-top:4px">${r.name}: “${text}”</div>`; };
+    const say = (text, bad) => { r.gest = bad ? 'laugh' : 'nod'; talked(r.name, `“${text}”`); return `<div style="font-size:19px;margin-top:4px">${r.name}: “${text}”</div>`; };
     let line = '';
     if (clip && played) {
       const m = mate(state, r.id);
@@ -5439,6 +5444,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
       if (fg && mode?.friends) return mode.kind === 'disc' ? { x: me.position.x, z: me.position.z, yaw: me.rotation.y } : fg.spot;
       return this.standing();
     },
+    talkingTo: () => mode?.kind === 'menu' && !!mode.who,   // the card you talk to somebody with is up
     walker: () => (afoot && me.visible ? me : null),   // you on foot, for the headlamp (main.js)
     asleep: () => !!mode?.sleep,                    // the night running by (sleepView moves the clock itself)
     // Where the worn headlamp shines from off the bike (main.js): you, drawn (on foot, or seen from behind in a game), with the
