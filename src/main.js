@@ -78,7 +78,7 @@ import { BOOK } from './buildbook.js';
 import { DISCS, SLINGS, freshGear, slingNote } from './gear.js';
 import { RODS, LURES, freshFishing, anglers, advice, pieceAt } from './fishing.js';
 import { resolve } from './catalogue.js';
-import { createSky, LIGHT } from './sky.js';
+import { TRY, createSky, LIGHT } from './sky.js';
 import { createFarLand, bigWater, FAR as HORIZON, CULL } from './farland.js';
 import { seasonAt, dateName, news, HOLD, dayMinutes, monthMinutes } from './seasons.js';
 import { hoursIn, minutesTo, turnYear, monthSays } from './clock.js';
@@ -328,6 +328,7 @@ let partyNow = false;                  // a party at the bar (hubFrame)
 const atParty = () => partyNow && Math.hypot(world.BAR.yard[0] - bike.x, world.BAR.yard[1] - bike.z) < 200;
 let townLights = null;                 // a town's windows and street lamps (townMesh.js), set where the buildings are drawn
 let harbour = null;                    // and its harbour (harbourMesh.js)
+const GOLD = new THREE.Color(0xffb058), EMBER = new THREE.Color(0xff8848), VIOLET = new THREE.Color(0x8f8ce0), MAUVE = new THREE.Color(0x7a5a6e), W_wet = () => Math.max(state.weather.wet || 0, 0);
 function skyNow(dt, going) {
   awardsNow(dt);
   if (dt) smokeNow(dt);
@@ -405,6 +406,16 @@ function skyNow(dt, going) {
     sun.color.copy(MOON);
     sun.intensity = 0.3 * night * (1 - 0.6 * shower) * (1 - 0.7 * cover);
   }
+  if (TRY.gold && dusk > 0) {
+    // Low sun: gold on what faces it, and the shade filled from a violet sky.
+    const low = smooth(0.42, 0.12, elev) * (day > 0.3 ? 1 : 0) * (1 - cover) * (1 - fogAmt), dim = dusk * (1 - 0.6 * cover);
+    sun.color.lerp(GOLD, 0.75 * low * smooth(0.0, 0.25, elev + 0.1)).lerp(EMBER, 0.6 * smooth(0.12, -0.05, elev) * low);
+    sun.intensity = Math.max(sun.intensity, 3.1 * low * smooth(-0.12, 0.08, elev) * (1 - shower));
+    hemi.color.lerp(VIOLET, 0.75 * dim); hemi.groundColor.lerp(MAUVE, 0.6 * dim);
+    hemi.intensity *= 1 - 0.22 * low;
+  }
+  if (TRY.night) { sun.intensity *= 1 + 1.3 * smooth(0.3, 0.1, day); hemi.intensity *= 1 + 0.6 * smooth(0.3, 0.1, day); }
+  TRY.wetness = W_wet(); TRY.snowness = Math.min(1, look.at(bike.x, bike.z).snow * 1.2);
   sun.target.position.set(bike.x, bike.y, bike.z);
   // The sea of cloud's colour: white in the sun, pink and gold low, deep blue by the moon, and the fog's own once you are down in it.
   // (The fog's colours reach the shader as the screen shows them, so this one is turned the same way.)
@@ -552,7 +563,19 @@ const box = (w, h, d, color, x, y, z) => {
 // edge, so where a coarse tile meets a fine one there is ground, not sky, in the crack.
 applyTrailWork(state);   // the save's trail work into the world (trailwork.js), before any ground is drawn
 const TILE = 100, FINE = 200, tiles = new Map();
-const groundMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+const groundMat = Object.assign(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), { defines: { WL_GROUND: '' } });
+let crownsBy = null;                   // trees by 8 m square, for the shade they lay on the ground
+function openness(x, z) {
+  if (!crownsBy) { crownsBy = new Map(); for (const t of world.TREES) { const k = Math.floor(t[0] / 8) * 8192 + Math.floor(t[1] / 8); if (!crownsBy.has(k)) crownsBy.set(k, []); crownsBy.get(k).push(t); } }
+  let open = 1; const i0 = Math.floor(x / 8), j0 = Math.floor(z / 8);
+  for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) for (const t of crownsBy.get(i * 8192 + j) ?? []) {
+    const r = (t[3] === 1 ? 3.6 : 2.6) * t[2], u = Math.hypot(t[0] - x, t[1] - z) / r;
+    if (u < 1) open *= 1 - 0.85 * (1 - u * u);
+  }
+  return open;
+}
+const broad = (x, z) => { const i = Math.floor(x), j = Math.floor(z), f = x - i, g = z - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (speckle(i, j) * (1 - u) + speckle(i + 1, j) * u) * (1 - v) + (speckle(i, j + 1) * (1 - u) + speckle(i + 1, j + 1) * u) * v; };
+window.retileAll = () => retile(0, 0, 1e5);
 const palette = Object.fromEntries(Object.entries(world.SURFACES).map(([name, s]) => [name, new THREE.Color(s.color)]));
 const speckle = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return s - Math.floor(s); };
 // Cherry trees: a map's planted ones (a fifth field), and one broadleaf in twenty anywhere (wild cherry). Looks only.
@@ -629,7 +652,7 @@ function* tileSteps(tx, tz, cell) {
   const skirt = cell > 1 ? cell : 0, n = TILE / cell + (skirt ? 2 : 0), size = TILE + 2 * skirt;
   const geo = new THREE.PlaneGeometry(size, size, n, n).rotateX(-Math.PI / 2).translate(tx + TILE / 2, 0, tz + TILE / 2);
   geo.deleteAttribute('uv');
-  const pos = geo.attributes.position, colors = new Float32Array(pos.count * 3), d = cell / 4;
+  const pos = geo.attributes.position, colors = new Float32Array(pos.count * 4), d = cell / 4;
   for (let i = 0; i < pos.count; i++) {
     if (i % (n + 1) === 0) yield;
     let x = pos.getX(i), z = pos.getZ(i);
@@ -675,7 +698,12 @@ function* tileSteps(tx, tz, cell) {
       if (cut) pos.setY(i, pos.getY(i) + 0.16 * cut);   // the snow the groomer has thrown to the side, looks only
       if (t > -0.2 && t < 1) sum.lerp(TRODDEN, 0.7 * Math.min(1, (1 - t) / 0.7) * (1 - 0.8 * cut));
     }
-    sum.multiplyScalar(0.85 + 0.3 * speckle(x, z)).toArray(colors, i * 3);
+    if (TRY.patch && drift < 0.3 && world.surfaceAt(x, z) === 'grass') {
+      const a = broad(x / 34, z / 34) - 0.5, b = broad(x / 11 + 40, z / 11) - 0.5;
+      sum.offsetHSL(-0.075 * a - 0.02 * b, 0.16 * b, 0).multiplyScalar(1 + 0.42 * a + 0.26 * b);
+    }
+    sum.multiplyScalar(0.85 + 0.3 * speckle(x, z)).toArray(colors, i * 4);
+    colors[i * 4 + 3] = openness(x, z);
   }
   // Where the ground is steep, bare rock shows through: the Fells is all ledges. (Not on a bike park's berms: they are dirt.)
   const row = n + 1;
@@ -683,9 +711,9 @@ function* tileSteps(tx, tz, cell) {
   for (let i = 0; i < pos.count - row - 1; i++) {
     const steep = Math.max(Math.abs(pos.getY(i + 1) - pos.getY(i)), Math.abs(pos.getY(i + row) - pos.getY(i))) / cell;
     const own = HOME?.ledge, bare = own ? own.from + (own.to - own.from) * speckle(pos.getX(i) * 0.13, pos.getZ(i) * 0.13) : 0.42;
-    if (steep > bare && i % row < n && !(world.BERMS.length && world.bermLift(pos.getX(i), pos.getZ(i)) > 0.05)) sum.fromArray(colors, i * 3).lerp(own ? bioGround.setHex(own.hex) : LEDGE, Math.min(1, (steep - bare) * 6)).toArray(colors, i * 3);
+    if (steep > bare && i % row < n && !(world.BERMS.length && world.bermLift(pos.getX(i), pos.getZ(i)) > 0.05)) sum.fromArray(colors, i * 4).lerp(own ? bioGround.setHex(own.hex) : LEDGE, Math.min(1, (steep - bare) * 6)).toArray(colors, i * 4);
   }
-  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 4));
   if (cell === 1) plainer(geo, coarseIndex(n));   // for a pond's reflection
   const tile = new THREE.Mesh(geo, groundMat);
   tile.receiveShadow = true;

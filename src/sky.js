@@ -30,8 +30,12 @@ export const LIGHT = {
   wlSeaCol: { value: new THREE.Color(1, 1, 1) },
   wlBow: { value: new THREE.Vector4(0, -1, 0, 0) },   // a rainbow: the point opposite the sun, and how strong
   wlFire: { value: [0, 1, 2].map(() => new THREE.Vector4()) },   // up to three fires: where, and how bright (0: none, and none after it)
+  wlTry: { value: new THREE.Vector4(0, 0, 0, 0) },   // x shade under trees, y wet ground, z snow, w crowns
+  wlDusk: { value: new THREE.Vector3(0, 0, 0) },
   wlMirror: { value: 0 },                             // while a pond's reflection is drawn (looks.js) with no far land in it, how far it reaches; else 0
 };
+export const TRY = window.TRY = { gold: 0, shade: 0, wet: 0, night: 0, snow: 0, patch: 0 };
+{ const q = new URLSearchParams(location.search).get('try'); if (q) for (const k of q === 'all' ? Object.keys(TRY) : q.split(',')) TRY[k] = 1; }
 // Firelight (Finn, 2026-12-21: "make the fire ... like a light source of its own in a nice way. You can see firelight through the
 // trees"): lit in the shader patch below, not by three's lights, so a fire coming into reach never recompiles a material, and with none
 // about it costs one test. No shadows: the trunks go dark on their far side, which is most of the look. list: [x, y, z, power],
@@ -41,7 +45,18 @@ export function setFires(list) { LIGHT.wlFire.value.forEach((v, i) => { const f 
 // The rainbow is a ring of light round the point opposite the sun: the primary bow 40.4-42.6° from it, violet inside and red
 // outside, the sky inside it a little brighter, and a fainter secondary bow at 50.4-53.6° with its colours the other way
 // round. It is in the sky, in the haze over far land and mirrored in the ponds.
-const HAZE = `vec3 wlHaze( vec3 d ) { float s = max( dot( d, wlSun ), 0.0 ); return wlGlow * ( 0.55 * pow( s, 12.0 ) + 0.3 * pow( s, 3.0 ) ); }
+const HAZE = `uniform vec3 wlDusk;
+vec3 wlHaze( vec3 d ) {
+	float s = max( dot( d, wlSun ), 0.0 );
+	vec3 c = wlGlow * ( 0.55 * pow( s, 12.0 ) + 0.3 * pow( s, 3.0 ) );
+	if ( wlDusk.x > 0.0 ) {
+		float a = dot( d.xz, wlSun.xz ) * inversesqrt( dot( d.xz, d.xz ) * dot( wlSun.xz, wlSun.xz ) + 1e-5 ), y = max( d.y, 0.0 );
+		float away = smoothstep( 0.35, -0.8, a ), near = smoothstep( -0.2, 1.0, a );
+		c += wlDusk.x * ( near * vec3( 0.62, 0.24, 0.02 ) * exp( - y * 6.0 )
+			+ away * ( vec3( 0.34, 0.10, 0.16 ) * exp( - pow( ( y - 0.17 ) / 0.1, 2.0 ) ) - vec3( 0.10, 0.10, 0.0 ) * exp( - y * 14.0 ) ) );
+	}
+	return c;
+}
 vec3 wlHue( float x ) { return clamp( abs( fract( 0.75 * ( 1.0 - x ) + vec3( 0.0, 2.0 / 3.0, 1.0 / 3.0 ) ) * 6.0 - 3.0 ) - 1.0, 0.0, 1.0 ) * sin( 3.14159 * x ); }
 vec3 wlRainbow( vec3 d ) {
 	if ( wlBow.w <= 0.0 ) return vec3( 0.0 );
@@ -56,7 +71,7 @@ vec3 wlRainbow( vec3 d ) {
     if (!C[name].includes(from)) throw new Error(`sky.js: three's ${name} chunk has changed`);
     C[name] = C[name].replace(from, to);
   };
-  C.fog_pars_vertex += '\n#ifdef USE_FOG\n\tvarying vec3 vWorldLight;\n\tuniform vec4 wlFar;\n\tuniform vec4 wlWind;\n\t#if defined( WL_SWAY ) && ! defined( WL_TREE )\n\t\tattribute float swayUp;\n\t#endif\n\t#ifdef WL_NEAR\n\t\tattribute vec3 plain;\n\t#endif\n#endif';
+  C.fog_pars_vertex += '\n#ifdef USE_FOG\n\tvarying vec3 vWorldLight;\n\tuniform vec4 wlFar;\n\tuniform vec4 wlWind;\n\tuniform vec4 wlTry;\n\t#if defined( WL_SWAY ) && ! defined( WL_TREE )\n\t\tattribute float swayUp;\n\t#endif\n\t#ifdef WL_NEAR\n\t\tattribute vec3 plain;\n\t#endif\n#endif';
   // A flat face seen exactly edge-on has no slope to work its normal out from: it came out as no number at all, a white streak where water mirrored it.
   swap('normal_fragment_begin', 'vec3 normal = normalize( cross( fdx, fdy ) );', 'vec3 normal = cross( fdx, fdy );\n\tnormal = dot( normal, normal ) > 0.0 ? normalize( normal ) : vec3( 0.0, 0.0, 1.0 );');
   // Leaves in the wind (materials with the WL_SWAY define): a crown or a plant leans downwind and rocks, more the higher up it is,
@@ -96,11 +111,32 @@ vec3 wlRainbow( vec3 d ) {
 				#endif
 			#endif
 			mvPosition.xyz = mix( mvPosition.xyz, instanceMatrix[ 3 ].xyz, wlGone );
+			#if defined( LEAFY ) && defined( USE_INSTANCING_COLOR )
+				#ifdef WL_NEAR
+					float wlK = wlPlain, wlH = plain.y;
+				#elif defined( WL_LOD )
+					float wlK = 1.0, wlH = position.y;
+				#else
+					float wlK = 0.0, wlH = 0.0;
+				#endif
+				vColor.rgb *= mix( 1.0, mix( 0.42, 1.18, smoothstep( 3.0, 9.4, wlH ) ), wlK * wlTry.w );
+			#endif
 		#endif
 	}
 #endif
 mvPosition = modelViewMatrix * mvPosition;`);
   // Where the point is in the world: the camera's place plus the view-space offset turned back into the world.
+  C.color_fragment += `
+#ifdef WL_GROUND
+	diffuseColor.rgb *= 1.0 - 0.6 * wlTry.x * ( 1.0 - vColor.a );
+	float wlWetK = 0.0;
+	if ( wlTry.y > 0.0 ) {
+		vec3 wlC = diffuseColor.rgb;
+		float wlHi = max( wlC.r, max( wlC.g, wlC.b ) ), wlLo = min( wlC.r, min( wlC.g, wlC.b ) );
+		wlWetK = wlTry.y * ( 1.0 - 0.8 * smoothstep( 0.55, 0.9, ( wlHi - wlLo ) / max( wlHi, 0.001 ) ) );
+		diffuseColor.rgb = pow( wlC, vec3( 1.0 + 0.22 * wlWetK ) ) * ( 1.0 - 0.3 * wlTry.y );
+	}
+#endif`;
   C.fog_vertex += '\n#ifdef USE_FOG\n\tvWorldLight = cameraPosition + transpose( mat3( viewMatrix ) ) * mvPosition.xyz;\n#endif';
   C.fog_pars_fragment += `
 #ifdef USE_FOG
@@ -111,6 +147,7 @@ mvPosition = modelViewMatrix * mvPosition;`);
 	uniform vec4 wlBow;
 	uniform vec4 wlFire[ 3 ];
 	uniform float wlMirror;
+	uniform vec4 wlTry;
 	uniform vec4 wlFar;
 	uniform vec4 wlSea;
 	uniform vec3 wlSeaCol;
@@ -143,7 +180,7 @@ mvPosition = modelViewMatrix * mvPosition;`);
 	}
 #endif`;
   swap('lights_fragment_begin', 'getDirectionalLightInfo( directionalLight, directLight );',
-    'getDirectionalLightInfo( directionalLight, directLight );\n\t\t#ifdef USE_FOG\n\t\tdirectLight.color *= wlShade();\n\t\t#endif\n\t\t#ifdef LEAFY\n\t\tvec3 wlLit = directLight.color;\n\t\t#endif');
+    'getDirectionalLightInfo( directionalLight, directLight );\n\t\t#ifdef USE_FOG\n\t\tdirectLight.color *= wlShade();\n\t\t#ifdef WL_GROUND\n\t\tdirectLight.color *= 1.0 - wlTry.x * ( 1.0 - vColor.a ) * smoothstep( 30.0, 46.0, distance( vWorldLight.xz, cameraPosition.xz ) );\n\t\t#endif\n\t\t#endif\n\t\t#ifdef LEAFY\n\t\tvec3 wlLit = directLight.color;\n\t\t#endif');
   // Leaves let the light through: a crown between you and the sun glows yellow-green at its edges and on its
   // shaded side, as backlit leaves do. Only for materials with the LEAFY define (tree crowns, bushes: leafMaterial).
   // Half of it gets through another tree's shadow, since a crown's own far side is always in its own shadow.
@@ -160,6 +197,13 @@ mvPosition = modelViewMatrix * mvPosition;`);
 	#pragma unroll_loop_end
 #endif
 #if ( NUM_RECT_AREA_LIGHTS`);
+  C.normal_fragment_maps += `
+#if defined( LEAFY ) && defined( USE_FOG ) && defined( WL_TREE )
+	if ( wlTry.z > 0.0 ) {
+		float wlUpN = dot( normal, mat3( viewMatrix ) * vec3( 0.0, 1.0, 0.0 ) );
+		diffuseColor.rgb = mix( diffuseColor.rgb * vec3( 0.42, 0.5, 0.52 ), vec3( 0.86, 0.91, 1.0 ), wlTry.z * smoothstep( 0.12, 0.42, wlUpN ) );
+	}
+#endif`;
   C.lights_fragment_begin += `
 #ifdef USE_FOG
 	for ( int i = 0; i < 3; i ++ ) {
@@ -180,6 +224,25 @@ mvPosition = modelViewMatrix * mvPosition;`);
   // In a pond's reflection with the far land closed in, the near land fades out before its reach ends, and carries how much of
   // it there is (its colour already times that), so it blends into the water's own sky.
   C.fog_fragment += '\n#ifdef USE_FOG\n\tif ( wlMirror > 0.0 ) gl_FragColor *= 1.0 - smoothstep( 0.75, 0.97, vFogDepth / wlMirror );\n#endif';
+  C.fog_fragment = C.fog_fragment.replace('wlD /= wlR;', `wlD /= wlR;
+	#ifdef WL_GROUND
+	if ( wlTry.y > 0.0 || wlTry.z > 0.0 ) {
+		vec3 wlN = normalize( cross( dFdx( vWorldLight ), dFdy( vWorldLight ) ) );
+		if ( wlTry.y > 0.0 ) {
+			float wlP = smoothstep( 0.35, 0.75, 0.6 * wlNoise( vWorldLight.xz * 0.45 ) + 0.4 * wlNoise( vWorldLight.xz * 1.9 ) );
+			vec3 wlR2 = reflect( wlD, normalize( mix( vec3( 0.0, 1.0, 0.0 ), wlN, 0.35 ) ) );
+			float wlF = pow( 1.0 - max( dot( - wlD, wlN ), 0.0 ), 3.0 );
+			gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor + wlHaze( wlR2 ), wlWetK * wlF * ( 0.25 + 0.55 * wlP ) );
+		}
+		if ( wlTry.z > 0.0 && wlR < 26.0 ) {
+			vec2 wlG = floor( vWorldLight.xz * 9.0 ), wlJ = vec2( fract( sin( dot( wlG, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ), fract( sin( dot( wlG, vec2( 269.5, 183.3 ) ) ) * 43758.5453 ) );
+			float wlQ = fract( sin( dot( wlG, vec2( 419.2, 371.9 ) ) ) * 43758.5453 ), wlT = fract( wlQ * 57.0 + dot( cameraPosition, vec3( 0.31, 0.2, 0.27 ) ) );
+			float wlWhite = smoothstep( 0.3, 0.45, min( diffuseColor.r, diffuseColor.b ) );
+			vec2 wlO = fract( vWorldLight.xz * 9.0 ) - 0.15 - 0.7 * wlJ;
+			gl_FragColor.rgb += wlTry.z * wlWhite * step( 0.7, wlQ ) * smoothstep( 0.55, 1.0, wlT ) * smoothstep( 0.11, 0.03, length( wlO ) ) * ( 1.0 - wlR / 26.0 ) * vec3( 0.9, 0.95, 1.0 );
+		}
+	}
+	#endif`);
   // Every material gets the same uniforms (shared objects, so setting LIGHT sets them all).
   THREE.Material.prototype.onBeforeCompile = function (shader) { Object.assign(shader.uniforms, LIGHT); };
 }
@@ -208,13 +271,15 @@ export function createSky(scene, { thunder = () => {} } = {}) {
   // The dome: deep blue overhead, paling to the horizon (the fog's colour, so far land melts into it), with the
   // sun's glow round it and along the horizon under it (the same glow the haze has).
   const domeU = { zenith: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, wlSun: LIGHT.wlSun, wlGlow: LIGHT.wlGlow, wlBow: LIGHT.wlBow,
-    aurora: { value: 0 }, halo: { value: 0 } };
+    aurora: { value: 0 }, halo: { value: 0 }, milky: { value: 0 } };
   const dome = new THREE.Mesh(new THREE.SphereGeometry(BASE * 0.98, 32, 16), new THREE.ShaderMaterial({
     uniforms: domeU, side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: 'varying vec3 vDir;\nvoid main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }',
     fragmentShader: `uniform vec3 zenith, horizon, wlSun, wlGlow;
 uniform vec4 wlBow;
-uniform float aurora, halo;
+uniform float aurora, halo, milky;
+float mh( vec3 p ) { p = fract( p * 0.3183 + vec3( 0.1, 0.17, 0.13 ) ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
+float mn( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( mix( mh( i ), mh( i + vec3( 1, 0, 0 ) ), f.x ), mix( mh( i + vec3( 0, 1, 0 ) ), mh( i + vec3( 1, 1, 0 ) ), f.x ), f.y ), mix( mix( mh( i + vec3( 0, 0, 1 ) ), mh( i + vec3( 1, 0, 1 ) ), f.x ), mix( mh( i + vec3( 0, 1, 1 ) ), mh( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }
 varying vec3 vDir;
 ${HAZE}
 void main() {
@@ -223,6 +288,13 @@ void main() {
 	vec3 c = mix( horizon, zenith, pow( smoothstep( 0.0, 0.8, h ), 0.55 ) );
 	c += wlHaze( d ) * ( 1.0 - 0.6 * smoothstep( 0.0, 0.5, h ) ) + wlGlow * 0.25 * pow( s, 40.0 ) + wlRainbow( d );
 	c += vec3( 0.02, 0.12, 0.06 ) * aurora * exp( - max( h, 0.0 ) * 5.0 ) * pow( max( - d.z, 0.0 ), 2.0 );   // the aurora's glow low in the north
+	if ( milky > 0.0 ) {
+		float b = dot( d, normalize( vec3( 0.75, 0.35, 0.56 ) ) );
+		float n = 0.6 * mn( d * 5.0 ) + 0.3 * mn( d * 12.0 ) + 0.15 * mn( d * 27.0 );
+		float band = exp( - b * b * 22.0 ), lane = smoothstep( 0.1, 0.0, abs( b + 0.05 * ( n - 0.5 ) ) ) * smoothstep( 0.4, 0.75, n );
+		c += milky * smoothstep( 0.02, 0.3, h ) * ( band * ( 0.25 + 1.1 * n * n ) * ( 1.0 - 0.75 * lane ) * vec3( 0.085, 0.09, 0.14 ) + vec3( 0.035, 0.018, 0.02 ) * exp( - b * b * 90.0 ) * n );
+		c += milky * vec3( 0.012, 0.022, 0.05 ) * exp( - max( h, 0.0 ) * 3.5 );
+	}
 	if ( halo > 0.0 ) {                                            // the 22° halo of high ice cloud, a little red on its inside
 		float a = degrees( acos( clamp( dot( d, wlSun ), -1.0, 1.0 ) ) );
 		c += halo * ( vec3( 0.09, 0.085, 0.08 ) * exp( - pow( ( a - 22.6 ) / 1.1, 2.0 ) ) + vec3( 0.04, 0.01, 0.0 ) * exp( - pow( ( a - 21.8 ) / 0.5, 2.0 ) ) );
@@ -244,6 +316,20 @@ void main() {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(p, 3));
   const stars = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false }));
+  {   // stars of all sizes and a few colours, thicker along the Milky Way, twinkling
+    const n = 1700, P = new Float32Array(n * 3), K = new Float32Array(n * 4), pole = new THREE.Vector3(0.75, 0.35, 0.56).normalize(), q = new THREE.Vector3();
+    for (let i = 0; i < n; i++) {
+      do { q.randomDirection(); q.y = Math.abs(q.y); } while (q.y < 0.05 || i > 1000 && Math.abs(q.dot(pole)) > 0.2 * Math.random() ** 0.5);
+      q.multiplyScalar(300).toArray(P, i * 3);
+      const mag = i > 1000 ? 0.12 + 0.25 * Math.random() : 0.2 + 0.8 * Math.random() ** 5, hue = Math.random();
+      K.set([hue < 0.15 ? 1 : hue < 0.5 ? 0.78 : 1, hue < 0.15 ? 0.78 : hue < 0.5 ? 0.86 : 0.98, hue < 0.15 ? 0.6 : 1, mag], i * 4);
+    }
+    const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(P, 3)); G.setAttribute('kind', new THREE.BufferAttribute(K, 4));
+    var fine = new THREE.Points(G, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, uniforms: { amt: { value: 0 }, t: { value: 0 }, px: { value: 1 } },
+      vertexShader: 'attribute vec4 kind; uniform float t, px, amt; varying vec3 c; void main() { float w = kind.a; float tw = 1.0 + 0.35 * w * sin( t * ( 2.0 + 5.0 * fract( position.x * 0.37 ) ) + position.z ); c = kind.rgb * min( 1.0, 0.25 + 1.1 * w ) * tw * amt * smoothstep( 0.03, 0.2, position.y / 300.0 ); gl_PointSize = px * ( 1.2 + 2.6 * w ); gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }',
+      fragmentShader: 'varying vec3 c; void main() { float r = length( gl_PointCoord - 0.5 ) * 2.0; gl_FragColor = vec4( c * ( 1.0 - smoothstep( 0.3, 1.0, r ) ), 1.0 );\n#include <colorspace_fragment>\n }' }));
+    fine.frustumCulled = false; fine.renderOrder = -4; group.add(fine);
+  }
   stars.frustumCulled = false;
   stars.renderOrder = -4;
   group.add(stars);
@@ -716,12 +802,16 @@ void main() {
       domeU.halo.value = Math.min(1, Math.max(0, high - 1) / 0.6) * day * clear * (1 - fog);
       LIGHT.wlSun.value.copy(sunDir);
       LIGHT.wlGlow.value.copy(GLOW_DAY).multiplyScalar(day).lerp(GLOW_DUSK, Math.min(1, dusk * 1.2)).multiplyScalar(clear * Math.min(1, Math.max(0, sunDir.y + 0.25) / 0.25));
+      LIGHT.wlTry.value.set(TRY.shade, TRY.wet * TRY.wetness || 0, TRY.snow * TRY.snowness || 0, TRY.shade);
+      LIGHT.wlDusk.value.x = TRY.gold * Math.min(1, dusk * 1.15) * clear * (1 - fog) * (1 - cover);
       // Cloud shadows: none at night or under the rain's grey (the sun is already gone)
       const aloft = 1 + 1.5 * wind;                      // the shadows run downwind, faster than the breeze at the ground
       LIGHT.wlCloud.value.x -= blowing[0] * aloft * dt; LIGHT.wlCloud.value.y -= blowing[1] * aloft * dt;
       LIGHT.wlCloud.value.z = 0.53;                 // about 30% of the land in shade
       LIGHT.wlCloud.value.w = 0.6 * day * day * clear * (1 - cover) * (1 - fog);   // no patches under a full deck or in fog
-      stars.visible = night > 0.05;
+      const dark = night * Math.max(0, 1 - 1.6 * shower) * (1 - 0.8 * fog) * (1 - cover);
+      domeU.milky.value = TRY.night * dark * dark; fine.visible = TRY.night > 0 && dark > 0.05; fine.material.uniforms.amt.value = dark; fine.material.uniforms.t.value = time % 1000;
+      stars.visible = night > 0.05 && !TRY.night;
       stars.material.opacity = night * Math.max(0, 1 - 1.6 * shower) * (1 - 0.8 * fog);   // gone behind a storm's cloud
       // The sun sinks below the horizon (the land in front hides it) and fades behind rain.
       sun.visible = sunDir.y > -0.12;
