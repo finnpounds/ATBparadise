@@ -5009,6 +5009,7 @@ addEventListener('keydown', e => {
   const screen = workshop.isOpen() || bigmap.isOpen() || settings.isOpen();
   if (e.code === 'KeyO' && !e.repeat && !workshop.isOpen() && !settings.isOpen() && (!activities.busy() || activities.onFoot())) { bigmap.close(); return jobs.open(); }   // the mission book, from the bike, on foot or the map
   if (activities.onFoot() && !screen && e.code === 'KeyM' && !e.repeat) return bigmap.open(here());   // walking about, the map opens as it does riding
+  if (activities.onFoot() && !screen && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) activities.hotKey(e.code);   // 1 to 9 pick what is in hand
   if (activities.busy() && !screen && e.code !== 'Escape') return;   // off the bike, the keys only aim and throw
   if (workshop.isOpen() && ((e.code === 'KeyZ' && (e.ctrlKey || e.metaKey)) || (e.code === 'KeyU' && !e.repeat))) { e.preventDefault(); return workshop.undo(); }   // undo in the parts screen
   if (workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen() && workshop.key(e)) { e.preventDefault(); return; }   // the highlight, the tabs and the rest of its legend
@@ -5627,9 +5628,10 @@ renderer.setAnimationLoop(now => {
     if (activities.onFoot()) footWorld(dt, now);   // walking about, the world goes on round you
     else { animals.ride(); if (nearYou) stepRiders(dt); }   // the riders round you go on: a can match, a friend at your fire
     if (activities.onFoot() || nearYou) campVisit(dt);
+    const num = c => activities.hotUp() ? 0 : held(c);   // 1, 2 and 3 answer cards and games, but walking about they pick from the hotbar (3 opened the bag)
     activities.frame(dt, { x: (held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft')) || aim.x, y: (held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown')) || aim.y, held: held('Space') || aim.held,
       jump: held('Space') || !!aim.jump, act: held('Enter', 'NumpadEnter', 'KeyE') || !!aim.act, use: held('KeyF'),
-      a: held('Space', 'Digit1', 'Enter', 'NumpadEnter') || !!aim.a, bag: held('Tab', 'KeyI'), run: held('ShiftLeft', 'ShiftRight'), b: held('Digit2', 'KeyF') || !!aim.b, tilt: (held('KeyQ') - held('KeyE')) || aim.tilt || 0, style: held('KeyR', 'Digit3') || !!aim.style, rx: aim.rx || 0, ry: aim.ry || 0, r2: !!aim.r2, dpx: aim.dpx || 0, side: aim.dpx || held('KeyX') - held('KeyZ'), dpy: aim.dpy || 0, sy: aim.sy || 0, r3: held('KeyC') || !!aim.r3, leaf: (held('KeyC') - held('KeyZ')) || (aim.r2 ? 1 : 0) - (aim.l2 ? 1 : 0), sipBeer: held('KeyV'), sipSmoke: held('KeyN'), eat: held('KeyY'), sipCoffee: held('KeyT'), l3: !!aim.l3, l2: !!aim.l2, bike: held('KeyB'), r1: !!aim.r1, inward: held('KeyQ') || !!aim.l1, stall: held('KeyE') || !!aim.r1, put: held('KeyX'),
+      a: held('Space', 'Enter', 'NumpadEnter') || num('Digit1') || !!aim.a, bag: held('Tab', 'KeyI'), run: held('ShiftLeft', 'ShiftRight'), b: held('KeyF') || num('Digit2') || !!aim.b, tilt: (held('KeyQ') - held('KeyE')) || aim.tilt || 0, style: held('KeyR') || num('Digit3') || !!aim.style, rx: aim.rx || 0, ry: aim.ry || 0, r2: !!aim.r2, dpx: aim.dpx || 0, side: aim.dpx || held('KeyX') - held('KeyZ'), dpy: aim.dpy || 0, sy: aim.sy || 0, r3: held('KeyC') || !!aim.r3, leaf: (held('KeyC') - held('KeyZ')) || (aim.r2 ? 1 : 0) - (aim.l2 ? 1 : 0), sipBeer: held('KeyV'), sipSmoke: held('KeyN'), eat: held('KeyY'), sipCoffee: held('KeyT'), l3: !!aim.l3, l2: !!aim.l2, bike: held('KeyB'), r1: !!aim.r1, inward: held('KeyQ') || !!aim.l1, stall: held('KeyE') || !!aim.r1, put: held('KeyX'),
       cam: [held('KeyL') - held('KeyJ'), held('KeyI') - held('KeyK'), held('KeyO') - held('KeyU')], pad: !!pad });
     tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
     promptEl.classList.remove('show');

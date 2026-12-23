@@ -747,7 +747,7 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
       '✕ tosses · the stick tips the ken · △ swaps hands in the air (held: more turns, again: juggle), else changes grip, held puts it down · □ flips · R1 stalls · L1 held: inward · ◯ puts it away',
       'Toss tosses · the stick tips the ken · Grip swaps hands in the air (held: more turns, again: juggle), else changes grip, held puts it down · Kenflip flips · Stall stalls · Inward held: inward · Menu puts it away'],
     brew: ['Esc packs up the stove', '◯ packs up the stove'],
-    foot: ['W A S D move, Shift runs · Space jumps · E does what is here · F or a click uses what is in hand, the wheel changes it · Tab the bag · C sits · B the bike',
+    foot: ['W A S D move, Shift runs · Space jumps · E does what is here · F or a click uses what is in hand, 1 to 9 change it · Tab the bag · C sits · B the bike',
       'Left stick moves, L1 runs · ✕ jumps · △ does what is here · R2 uses what is in hand, d-pad ◀ ▶ changes it · □ the bag · R3 sits · ◯ the bike',
       'Stick moves, Run runs · drag the view to look round · Hop jumps · Act does what is here · Use uses what is in hand · Bag the bag'],
     camp: ['Space or 1 sleeps till morning · hold 2 lets the evening go by · 3 a beer by the fire, or coffee · A D look round · Esc packs up camp',
@@ -3834,7 +3834,7 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
 
   // ---- On foot, as a first-person game would have it (Finn, 2026-12-21: "for first person, it's kind of like Minecraft ... do like
   // another full comb over the first person interface"): a row of what you can hold along the bottom (the hotbar: d-pad left and
-  // right, the mouse wheel, or a tap picks; R2, F or a click uses it), a dot in the middle of the view in first person, and under
+  // right, the mouse wheel, its number on the keys, or a tap picks; R2, F or a click uses it), a dot in the middle of the view in first person, and under
   // it what ✕ and the use button would do here, so the thing in front of you says what it is. ----
   const hotEl = document.createElement('div'), chipEl = document.createElement('div'), dotEl = document.createElement('div');
   Object.assign(hotEl.style, { position: 'fixed', left: '50%', bottom: '18px', transform: 'translateX(-50%)', display: 'none', gap: '4px', padding: '4px',
@@ -3867,6 +3867,15 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
     sound.click?.();
     save();
   }
+  // The number keys pick from it (Finn, 2026-12-23: "have off-bike hotbar mapped to 1-9 on the number keys or something like that for
+  // no controller users"): 1 to 9, then 0 and - for the last two when you own everything. Sent by main.js, only with no screen open.
+  const HOT_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-'];
+  const hotUp = () => mode?.kind === 'foot' && !(mode.bag || mode.seat || mode.para || mode.swing || mode.mount);   // walking about: the numbers are the hotbar's
+  function hotKey(code) {
+    if (!hotUp()) return;
+    const h = hotbar()[HOT_KEYS.indexOf(code === 'Minus' ? '-' : code.replace(/^(Digit|Numpad)(?=\d$)/, ''))];
+    if (h) hotPick(h.id);
+  }
   function hotFrame(aim) {
     const list = hotbar(), at = Math.max(0, list.findIndex(h => h.id === (gear.hand ?? '')));
     const step = (aim.pad && aim.dpx && aim.dpx !== mode.wasDpx ? aim.dpx : 0) + hotWheel;
@@ -3874,9 +3883,10 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
     if (step) hotPick(list[(at + Math.sign(step) + list.length) % list.length].id);
     if (hotTap != null) { hotPick(hotTap); hotTap = null; }
     const now = list.findIndex(h => h.id === (gear.hand ?? ''));
-    const html = list.map((h, i) => `<div data-h="${h.id}" style="width:46px;height:46px;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;`
+    const html = list.map((h, i) => `<div data-h="${h.id}" style="position:relative;width:46px;height:46px;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;`
       + `background:${i === now ? '#4a3f12' : '#2b2b30'};border:2px solid ${i === now ? '#facc15' : '#45454c'}"><div style="font-size:22px;line-height:1">${h.icon}</div>`
-      + `<div style="font-size:9px;opacity:.85;margin-top:2px">${i < 9 ? '' : ''}${h.short ?? h.name.split(' ')[0].slice(0, 7)}</div></div>`).join('')
+      + `<div style="font-size:9px;opacity:.85;margin-top:2px">${h.short ?? h.name.split(' ')[0].slice(0, 7)}</div>`
+      + `${aim.pad || !HOT_KEYS[i] ? '' : `<div style="position:absolute;left:4px;top:2px;font-size:10px;line-height:1;color:${i === now ? '#facc15' : '#b8b8c0'}">${HOT_KEYS[i]}</div>`}</div>`).join('')
       + (now >= 0 ? `<div style="align-self:center;padding:0 8px;max-width:160px;font-size:12px;opacity:.9">${list[now].name}</div>` : '');
     if (html !== hotHtml) { hotEl.innerHTML = hotHtml = html; }
   }
@@ -4353,7 +4363,7 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
       else if (upTo) sitOnBench(bench);
       else if (pal?.place) pal.go(p.x, p.z, me.rotation.y); else if (store) openStore(); else if (post) mail.open(post); else if (rope) takeRope(rope); else if (near) mountUp(); else if (pal) pal.go(p.x, p.z, me.rotation.y); else if (shed === 'work') openShed(); else if (shed === 'couch') sitOnCouch(); else if (tub) soak(tub); else if (seatBy) sitOnBench(seatBy);
     }
-    else if (use) { if (!useHand()) toast(`Nothing in hand. ${aim.pad ? 'D-pad ◀ ▶' : fingers() ? 'The bag' : 'The mouse wheel'} picks something to carry.`, 4); }
+    else if (use) { if (!useHand()) toast(`Nothing in hand. ${aim.pad ? 'D-pad ◀ ▶' : fingers() ? 'The bag' : 'A number key or the mouse wheel'} picks something to carry.`, 4); }
     else if (putDown) putCan();
     else if (bagKey && !wasBag) openBag();
     wasA = aim.a; wasB = aim.b; wasAct = aim.act; wasBag = bagKey;
@@ -5745,6 +5755,7 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
     },
     cancelRun() { run = null; },
     poking: () => ({ me, meDo, dressed, mode, startBreak, ownFire, lightFire, gatherWood, chopTree, startCamp, sitHere, startCook, hotbar, bikeHere, openBag }),     // for poking at from the browser console
+    hotKey, hotUp,
     // Smoking while riding (main.js, every riding frame): press is N or L3. The first lights one (the rest of the
     // last one if there is any), each press takes a drag: the left hand comes off the bar to the mouth and back (bikeMesh,
     // from what this returns: { lift, left } or null). It burns down as you ride; the meter shows what is left. at is
