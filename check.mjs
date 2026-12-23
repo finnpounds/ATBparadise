@@ -401,10 +401,10 @@ expect(CAPS.length > 200 * SNUG && SEGMENTS.length >= 6 && SUMMITS.length >= 4 *
   for (let x = -HALF + 50; x < HALF - 50 && !start; x += 5) for (let z = -HALF + 50; z < HALF - 50; z += 5) {
     if (surfaceAt(x, z) === 'water' && surfaceAt(x + 15, z) !== 'water' && !blocked(x + 15, z)) { start = [x, z]; break; }
   }
-  const b = createBike(start[0], start[1], Math.PI / 2, world);
-  let highest = 0;
-  run(b, { pedal: 1, brake: 0, steer: 0 }, 6, world, () => { highest = Math.max(highest, b.y - height(b.x, b.z)); });
-  console.log(`Riding out of the water up the bank: the bike gets at most ${highest.toFixed(2)} m off the ground`);
+  const b = createBike(start[0], start[1], Math.PI / 2, world), level = b.y;
+  let highest = 0;                                                       // over the ground, or over the water where the shore dips below it (a dip is ridden down into, not a launch)
+  run(b, { pedal: 1, brake: 0, steer: 0 }, 6, world, () => { highest = Math.max(highest, b.y - Math.max(level, height(b.x, b.z))); });
+  console.log(`Riding out of the water up the bank: the bike gets at most ${highest.toFixed(2)} m up off it`);
   expect(highest < 6 && w0, 'riding out of the water launches the bike');   // a steep bank is a fair ramp; the old bug was 150 m
 }
 // Bridges, causeways and boardwalks: a named path over water stays above it.
@@ -1972,24 +1972,35 @@ console.log('\nHandling:');
       for (let t = 0; t < 60; t += DT) stepBike(b, { pedal: cruisePedal(b, DT), brake: 0, steer: 0 }, DT, w); return [kmh(b), b.reserve]; };
     const [[cr0, crLegs], [cr10]] = [cruiseAt(0), cruiseAt(0.1)];
     console.log(`  easy pedalling holds ${cr0.toFixed(1)} km/h on flat dirt, ${cr10.toFixed(1)} up 10%, the legs at ${crLegs.toFixed(0)} of 100`);
-    expect(cr0 > 33 && cr0 < 40 && cr10 > 17 && cr10 < 22 && crLegs > 99, 'easy pedalling should hold a quick pace on the flat, ease off up a climb, and never spend the reserve');
+    expect(cr0 > 38 && cr0 < 43 && cr10 > 23 && cr10 < 28 && crLegs > 99, 'easy pedalling should hold a quick pace on the flat, ease off up a climb, and never spend the reserve');
     // The Rider strength settings (strength.js): with nothing set, or everything at 100%, the ride is the very same; each dial moves what
     // it names and leaves the rest; easy pedalling goes along with them; and a rider with all of it, or none, still rides, hops and lands.
     {
       const { DIALS, LEAST, strengthOf, measure } = await import('./src/strength.js'), { AS_IT_CAME } = await import('./src/physics.js');
       const { tuneFor } = await import('./src/tune.js'), { STOCK } = await import('./src/catalogue.js'), T = tuneFor(STOCK);
+      // The standard rider is Finn's own numbers since 2026-12-23. His save, with those dials set, rides exactly as before with none set; a dial set
+      // to something else keeps its legs; one never touched is the standard rider; and it is done once.
+      {
+        const { settleLegs, LEGS } = await import('./src/saves.js'), settled = (strength, legs) => { const s = { strength, legs }; settleLegs(s); return s; };
+        const finn = { power: 1.3, climb: 1.2, torque: 1.4, sprint: 1.3, stamina: 0.8, recover: 1.6, hop: 0.9, pump: 1 };
+        const his = settled({ ...finn }), some = settled({ power: 2, hop: 0.5, sprint: 1 }), again = { ...some, strength: { ...some.strength } }; settleLegs(again);
+        expect(!his.strength && his.legs === LEGS && strengthOf(his) === AS_IT_CAME && JSON.stringify(finn) === JSON.stringify(AS_IT_CAME), "Finn's own save should ride exactly as it did");
+        expect(Math.abs(strengthOf(some).power - 2) < 1e-9 && Math.abs(strengthOf(some).hop - 0.5) < 1e-9 && strengthOf(some).sprint === AS_IT_CAME.sprint && strengthOf(some).climb === AS_IT_CAME.climb, 'a dial set before the standard rider changed should keep the legs it gave');
+        expect(JSON.stringify(again) === JSON.stringify(some) && settled({ power: 1.3 }, LEGS).strength.power === 1.3 && !settled(undefined).strength, 'old dials should be turned once only');
+        for (const [id, , most] of DIALS) for (const v of [0.5, 0.7, 1.5, id === 'climb' || id === 'stamina' || id === 'recover' ? 3 : 2]) expect(Math.abs(strengthOf(settled({ [id]: v }))[id] - v) < 1e-9, `the ${id} dial at ${v} should still be in reach`);
+      }
       const own = k => strengthOf({ strength: k }), base = measure(AS_IT_CAME, T), near = (a, b) => Math.abs(a - b) < 0.03 * Math.abs(b);
-      expect(strengthOf({}) === AS_IT_CAME && DIALS.every(([id]) => AS_IT_CAME[id] === 1) && Object.keys(AS_IT_CAME).length === DIALS.length, 'every strength dial should start at what the rider came with');
+      expect(strengthOf({}) === AS_IT_CAME && DIALS.every(([id]) => AS_IT_CAME[id] > 0 && own({ [id]: 1 })[id] === AS_IT_CAME[id]) && Object.keys(AS_IT_CAME).length === DIALS.length, 'every strength dial should start at what the rider came with');
       expect(JSON.stringify(measure(own({ power: 1 }), T)) === JSON.stringify(base), 'dials at 100% should ride exactly as with none set');
-      expect(Object.values(own({ power: 99, hop: -3, climb: 'x', sprint: NaN })).every(Number.isFinite) && own({ power: 99 }).power === 2 && own({ hop: -3 }).hop === LEAST && own({ climb: 'x' }).climb === 1, 'a strength out of range should be brought back into it');
+      expect(Object.values(own({ power: 99, hop: -3, climb: 'x', sprint: NaN })).every(Number.isFinite) && own({ power: 99 }).power === 2 * AS_IT_CAME.power && own({ hop: -3 }).hop === LEAST * AS_IT_CAME.hop && own({ climb: 'x' }).climb === AS_IT_CAME.climb, 'a strength out of range should be brought back into it');
       const up = Object.fromEntries(DIALS.map(([id, , most]) => [id, measure(own({ [id]: most }), T)])), down = Object.fromEntries(DIALS.map(([id]) => [id, measure(own({ [id]: LEAST }), T)]));
       expect(up.power.flat > base.flat * 1.2 && down.power.flat < base.flat * 0.85, 'power should change the pace on the flat');
       expect(up.climb.hill > base.hill * 1.1 && down.climb.hill < base.hill && near(up.climb.flat, base.flat), 'climbing should change a hill and not the flat');
       expect(down.torque.hill < base.hill * 0.8 && near(up.torque.flat, base.flat), 'half the torque should tell on a hill');
-      expect(up.sprint.top > base.top * 1.1 && near(up.sprint.flat, base.flat), 'sprint should change the sprint and hardly the cruise');
+      expect(up.sprint.top > base.top * 1.1 && up.sprint.flat < base.flat * 1.05, 'sprint should change the sprint and hardly the cruise');
       expect((up.stamina.lasts ?? 999) > base.lasts * 2 && down.stamina.lasts < base.lasts * 0.7 && near(up.stamina.flat, base.flat), 'stamina should be how long the legs last');
       expect(up.recover.back < base.back * 0.4 && down.recover.back > base.back * 1.8, 'recovery should be how fast the legs come back');
-      expect(Math.abs(up.hop.high / base.high - 2) < 0.1 && Math.abs(down.hop.high / base.high - 0.5) < 0.05, 'hop height should be a height');
+      expect(Math.abs(up.hop.high / base.high - 2.3) < 0.12 && Math.abs(down.hop.high / base.high - LEAST) < 0.05, 'hop height should be a height');
       // Pumped through rollers, each push timed into the dip.
       const rolls = { ...flat('dirt'), height: (x, z) => z < 0 ? 0 : 0.2 * Math.cos(z / 6 * 2 * Math.PI) - 0.2 };
       const pumped = k => { const b = createBike(0, 0, 0, rolls); b.strength = k; b.vz = 6; for (let t = 0; t < 8; t += DT) stepBike(b, { pedal: 0, brake: 0, steer: 0, stand: (((b.z % 6) + 6) % 6) > 2 && (((b.z % 6) + 6) % 6) < 5 }, DT, rolls); return b.z; };
@@ -2036,7 +2047,7 @@ console.log('\nHandling:');
     }
     const [c10short] = ride(0.1, 1, 15), [c10, left] = ride(0.1, 1, 150), [c5] = ride(0.05, 1, 90), [d10] = ride(-0.1, 0, 60), [flatTop] = ride(0, 1, 90);
     console.log(`  on dirt: flat out ${flatTop.toFixed(0)} km/h; up 5% ${c5.toFixed(0)}, up 10% ${c10short.toFixed(0)} for the first 15 s then ${c10.toFixed(0)} (reserve ${left.toFixed(0)} J/kg left); coasting down 10% ${d10.toFixed(0)}`);
-    expect(c10 > 12 && c10 < 25 && d10 > c10 * 2 && c10stand > c10 + 3 && c10short > c10 && flatTop > 30 && flatTop < 40, 'climbs should be slower than flats and descents, with a short-effort surge');
+    expect(c10 > 20 && c10 < 30 && d10 > c10 * 1.7 && c10stand > c10 + 3 && c10short > c10 && flatTop > 38 && flatTop < 46, 'climbs should be slower than flats and descents, with a short-effort surge');
     const pars = SEGMENTS.map(s => s.length / s.par * 3.6);
     console.log(`  sprint pars from the physics: ${Math.min(...pars).toFixed(0)} to ${Math.max(...pars).toFixed(0)} km/h on average`);
     expect(pars.every(v => v > 10 && v < 50), 'a sprint par is out of reach or far too easy');
@@ -2474,7 +2485,7 @@ console.log('\nHandling:');
     const [stockSnow] = ride(STOCK, 'dirt', 0.6), [fatSnow] = ride(fatRig, 'dirt', 0.6), [stockDry] = ride(STOCK, 'dirt', 0), [fatDry] = ride(fatRig, 'dirt', 0);
     const [, iceStop] = ride(STOCK, 'ice', 0), [, studIce] = ride(studRig, 'ice', 0), [, glaze] = ride(STOCK, 'road', 1), [, studGlaze] = ride(studRig, 'road', 1);
     console.log(`  snow on a dirt trail (0.6 deep): stock bike ${stockSnow.toFixed(1)} km/h flat out, Pugsley on Nates ${fatSnow.toFixed(1)} (dry: ${stockDry.toFixed(1)} and ${fatDry.toFixed(1)}); stop on a frozen pond: ${iceStop.toFixed(1)} m, on studs ${studIce.toFixed(1)} m; on snowy pavement ${glaze.toFixed(1)} m, on studs ${studGlaze.toFixed(1)} m`);
-    expect(fatSnow > stockSnow * 1.25 && fatDry < stockDry && stockSnow < stockDry * 0.75, 'snow should slow a narrow tyre and a fat one float, and a fat one should be slower on dry dirt');
+    expect(fatSnow > stockSnow * 1.2 && fatDry < stockDry && stockSnow < stockDry * 0.8, 'snow should slow a narrow tyre and a fat one float, and a fat one should be slower on dry dirt');
     expect(studIce < iceStop / 2.5 && studGlaze < glaze * 0.75, 'studded tyres should stop far shorter on ice and packed snow');
     const { seasonAt, HOLD } = await import('./src/seasons.js');
     const L = Object.fromEntries(Object.entries(HOLD).filter(([, t]) => t != null).map(([k, t]) => [k, seasonAt(t)]));
@@ -5174,7 +5185,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     sands[name] = [top('sand'), top('wetsand'), top('grass', 0.9)];
   }
   console.log(`\nPlus and fat, flat out in km/h on loose sand, tide flats, deep snow: ${Object.entries(sands).map(([n, v]) => `${n} ${v.map(x => x.toFixed(0)).join(', ')}`).join(' | ')}`);
-  for (const n in WIDE) expect(sands[n][0] > sands.stock[0] + 4 && sands[n][2] > sands.stock[2] + 3, `the ${n} floats no better than the stock bike on sand or snow`);
+  for (const n in WIDE) expect(sands[n][0] > sands.stock[0] + 3 && sands[n][2] > sands.stock[2] + 3, `the ${n} floats no better than the stock bike on sand or snow`);
   const fresh = r => ({ odo: r * 4000 + 1, bought: [], owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, {}])) });
   const wides = new Set(C.COMPLETES.filter(c => c.wide).map(c => c.id)), forSale = Array.from({ length: 12 }, (_, r) => WORKSHOPS.flatMap((w, i) => C.bikes(i, fresh(r))));
   if (MAP_ID !== 'fattire') expect(!world.TIDE && !world.CANOES.length && forSale.every(l => l.every(o => !wides.has(o.id))) && world.capAt(0, 0) === 0, 'an older map has a tide, an ice cap or the island\'s wide bikes for sale');

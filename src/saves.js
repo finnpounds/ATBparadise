@@ -214,3 +214,16 @@ export function importAll(storage, { whole, rigs, slots }) {
     importSaves(storage, one.rider && mine?.settings ? { ...one, rider: { ...one.rider, settings: mine.settings } } : one, tag);
   }
 }
+
+// The Rider strength dials (strength.js). A save from before 2026-12-23 has its dials as shares of the rider before. What was set keeps the legs it had, as a share of the
+// standard rider now; what was left alone, or put back to 100%, is the standard rider. Once a save (`legs` says which rider it goes by). The
+// numbers are written out here because they are that one change's: the standard rider may change again.
+const FIRST = { power: 1.3, climb: 1.2, torque: 1.4, sprint: 1.3, stamina: 0.8, recover: 1.6, hop: 0.9, pump: 1 };
+export const LEGS = 2;
+export function settleLegs(settings) {
+  if (settings.legs >= LEGS) return;
+  settings.legs = LEGS;
+  const was = settings.strength, now = {};
+  for (const id of Object.keys(FIRST)) if (Number.isFinite(was?.[id]) && was[id] !== 1 && was[id] !== FIRST[id]) now[id] = was[id] / FIRST[id];
+  if (Object.keys(now).length) settings.strength = now; else delete settings.strength;
+}

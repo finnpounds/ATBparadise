@@ -1,28 +1,31 @@
 // How strong the rider is (Finn, 2026-12-23: "Add things in settings to tune various aspects of rider strength"): the dials on the
 // settings screen, what they come to, and what they do to the bike you are on, measured. Each is a share of the rider as he came, so
-// with every one at 100% the riding is exactly what it was. physics.js reads them off the bike (b.strength), and main.js sets them
+// with every one at 100% he is the standard rider (AS_IT_CAME in physics.js, the one place that is set). physics.js reads them off the bike (b.strength), and main.js sets them
 // on your bike alone: sprint pars, dares, other riders and the parts screen's numbers keep the standard rider. No rendering.
 import { createBike, stepBike, AS_IT_CAME, RESERVE } from './physics.js';
 import { SURFACES } from './world.js';
 
-// [id, name, most, what it does]. All go from half of what it was up to `most`.
-export const LEAST = 0.5, STEP = 0.1;
+// [id, name, most, what it does]. All go from LEAST up to `most`: at least as far either way as before the standard rider changed (settleLegs in saves.js).
+export const LEAST = 0.3, STEP = 0.1;
 export const DIALS = [
   ['power', 'Power', 2, 'What the legs give all day: the pace on the flat, and most of a climb.'],
   ['climb', 'Climbing', 3, 'How much harder the legs dig in when a hill, sand, snow or mud pushes back.'],
   ['torque', 'Torque', 2, 'The shove on the pedals when the gear is too hard: getting going without shifting down, or grinding up a wall. In the right gear you hardly need more of it.'],
   ['sprint', 'Sprint', 2.5, 'The extra on top for a short effort, most of all standing up.'],
-  ['stamina', 'Stamina', 3, 'How long a hard effort lasts before the legs burn: the bar over your speed empties slower.'],
+  ['stamina', 'Stamina', 4, 'How long a hard effort lasts before the legs burn: the bar over your speed empties slower.'],
   ['recover', 'Recovery', 3, 'How fast the legs come back once you ease off.'],
-  ['hop', 'Hop height', 2, 'How high a full hop goes. The legs soak up the landing of a bigger one.'],
+  ['hop', 'Hop height', 2.3, 'How high a full hop goes. The legs soak up the landing of a bigger one.'],
   ['pump', 'Pumping', 2, 'The speed a push into a dip gives.'],
 ];
 
 export function strengthOf(settings) {
   const own = settings?.strength;
   if (!own) return AS_IT_CAME;
-  return Object.fromEntries(DIALS.map(([id, , most]) => [id, Number.isFinite(own[id]) ? Math.max(LEAST, Math.min(most, own[id])) : 1]));
+  return Object.fromEntries(DIALS.map(([id, , most]) => [id, AS_IT_CAME[id] * dial(own[id], most)]));
 }
+const dial = (v, most) => Number.isFinite(v) ? Math.max(LEAST, Math.min(most, v)) : 1;
+// How far each dial is turned, for the settings screen: 1 as it came.
+export const dialsOf = settings => Object.fromEntries(DIALS.map(([id, , most]) => [id, dial(settings?.strength?.[id], most)]));
 
 const BURNING = RESERVE / 4;   // where the legs bar turns red (main.js)
 // What a rider this strong does on this bike, on endless dirt: speeds in m/s, the hop in metres, times in seconds.
