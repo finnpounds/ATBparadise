@@ -978,11 +978,15 @@ export const PARTS = {
     { id: 'sackville-saddlesack', brand: 'Rivendell', name: 'Sackville SaddleSack', type: 'saddlebag', carry: 3, year: 2015, color: 0x8a7a52 },
     { id: 'tubus-logo-backroller', brand: 'Tubus and Ortlieb', name: 'Logo rack with Back-Roller panniers', type: 'panniers', carry: 8, year: 2005, color: 0xd9a21b },
     // From The Radavist's pages (header, RADAVIST).
-    { id: 'tumbleweed-t-rack', late: true, brand: 'Tumbleweed', name: 'T-Rack', type: 'porteur', carry: 3, deck: [120, 300], color: 0x1e1e21 },
+    { id: 'tumbleweed-t-rack', late: true, brand: 'Tumbleweed', name: 'T-Rack, front', type: 'porteur', carry: 3, deck: [120, 300], color: 0x1e1e21 },
     { id: 'simworks-obento', late: true, brand: 'SimWorks', name: 'Obento Rack', type: 'porteur', carry: 2, deck: [210, 210], color: 0xc9cdd3 },
-    { id: 'omm-elkhorn', late: true, brand: 'Old Man Mountain', name: 'Elkhorn front rack', type: 'porteur', carry: 2, deck: [100, 266], color: 0x3a3c40 },
+    { id: 'omm-elkhorn', late: true, brand: 'Old Man Mountain', name: 'Elkhorn rack, front', type: 'porteur', carry: 2, deck: [100, 266], color: 0x3a3c40 },
     { id: 'nitto-campee-32f', late: true, brand: 'Nitto', name: 'Campee 32F front rack', type: 'porteur', carry: 1, deck: [110, 195], color: 0xc9cdd3 },
     { id: 'swift-zeitgeist', late: true, brand: 'Swift Industries', name: 'Zeitgeist saddlebag', type: 'saddlebag', carry: 3, color: 0xa88a5e },
+    // The same two racks for the back (Finn, 2026-12-23: "They should just have front and rear equivalents in the store"). Each maker sells one
+    // rack that bolts on at either end; here it is two parts, so one bike can have both. Decks: bikepacking.com and salsacycles.com.
+    { id: 'tumbleweed-t-rack-rear', late: true, brand: 'Tumbleweed', name: 'T-Rack, rear', type: 'rear', carry: 3, deck: [120, 300], color: 0x1e1e21 },
+    { id: 'omm-elkhorn-rear', late: true, brand: 'Old Man Mountain', name: 'Elkhorn rack, rear', type: 'rear', carry: 2, deck: [100, 266], color: 0x3a3c40 },
   ],
 
   // Lights, for riding after dark (the day and night setting). lumens is roughly what the maker claims (the old
@@ -1541,7 +1545,7 @@ const COLOURWAYS = {
   'crank-brothers-eggbeater': ['Silver', pick(ANO, 'Silver', 'Black')],
   'sram-maven': ['Silver', { Silver: 0xb9bdc4, 'Red Splash': 0xc0282e }], 'sram-maven-levers': ['Silver', { Silver: 0xb9bdc4, 'Red Splash': 0xc0282e }],
   'teravail-ehline': ['Black', { Black: { wall: 'black' }, Tan: { wall: 'tan' } }],
-  'tumbleweed-t-rack': ['Black', pick(ANO, 'Black', 'Silver')], 'simworks-obento': ['Silver', pick(ANO, 'Silver', 'Black')],
+  'tumbleweed-t-rack': ['Black', pick(ANO, 'Black', 'Silver')], 'tumbleweed-t-rack-rear': ['Black', pick(ANO, 'Black', 'Silver')], 'simworks-obento': ['Silver', pick(ANO, 'Silver', 'Black')],
   'sinewave-beacon-2': ['Black', pick(ANO, 'Black', 'Silver', 'Gold', 'Purple', 'Blue', 'Red')],
 };
 {
