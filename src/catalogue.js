@@ -283,11 +283,12 @@ export const PARTS = {
     { ...mtb, id: 'stridsland-boom-boat', late: true, brand: 'Stridsland', name: 'Boom Boat', year: 2024, size: 'L', color: 0xe8622a, wheel: '20', mounts: 'disc', fat: 1.1, plus: true, rear: 148, stack: 0.5916, reach: 0.4244, seatTube: 0.378, seatAngle: 74, headAngle: 72, headTube: 0.325, chainstay: 0.39, bbDrop: -0.035, rake: 0.03 },
     { ...mtb, id: 'velo-orange-neutrino', late: true, brand: 'Velo Orange', name: 'Neutrino', year: 2021, size: 'ML', color: 0xa9c79a, wheel: '20', mounts: 'disc', fat: 1, dropout: 'horizontal', stack: 0.507, reach: 0.425, seatTube: 0.405, seatAngle: 73, headAngle: 71, headTube: 0.24, chainstay: 0.38, bbDrop: -0.03, rake: 0.025 },
     // Finn, 2026-12-23: "add the crust feral. The double top tube Hunqapillar 26. Also want the Rivendell platypus". Seat tubes are the makers'
-    // figure less 15 mm, as above. The Feral: Crust's page for the frame (26 x 2.8, rim brakes) and Bike Insights' medium, in its black
-    // with a silver crackle. The Hunqapillar: Rivendell's own sheet of its sizes, the 51, which is a 26" one. Rivendell put the second
+    // figure less 15 mm, as above. The Feral: Crust's page for the frame (26 x 2.8, rim brakes) and Bike Insights' large, in its black
+    // with a silver crackle (Finn, the same day: "the top tube is a lot flatter, and the triangle is pretty big": the large's top tube
+    // slopes 4.5 degrees, the medium's 8.5). The Hunqapillar: Rivendell's own sheet of its sizes, the 51, which is a 26" one. Rivendell put the second
     // tube only on the 58 and 62 (700c); the 51 has one here because Finn wants it. The Platypus: the 55 on Rivendell's chart
     // (November 2026) and its photos of a 2026 one; its rake isn't listed, so the Gus's is taken. Head tubes let the widest tyre in: room().
-    { ...mtb, id: 'crust-feral', late: true, brand: 'Crust', name: 'Feral', year: 2026, size: 'M', color: 0x202124, stack: 0.539, reach: 0.406, seatTube: 0.465, seatAngle: 72, headAngle: 69, headTube: 0.135, chainstay: 0.425, bbDrop: 0.052, rake: 0.053 },
+    { ...mtb, id: 'crust-feral', late: true, brand: 'Crust', name: 'Feral', year: 2026, size: 'L', color: 0x202124, stack: 0.55, reach: 0.423, seatTube: 0.515, seatAngle: 72, headAngle: 69, headTube: 0.147, chainstay: 0.425, bbDrop: 0.052, rake: 0.053 },
     { ...mtb, id: 'rivendell-hunqapillar', late: true, brand: 'Rivendell', name: 'Hunqapillar (double top tube)', year: 2017, size: '51 cm', color: 0x6f7376, stack: 0.565, reach: 0.385, seatTube: 0.495, seatAngle: 71.5, headAngle: 71, headTube: 0.168, chainstay: 0.46, bbDrop: 0.055, rake: 0.048 },
     { ...mtb, id: 'rivendell-platypus', late: true, brand: 'Rivendell', name: 'Platypus', year: 2026, size: '55 cm', color: 0x6374b4, wheel: '700c', stack: 0.603, reach: 0.415, seatTube: 0.535, seatAngle: 72, headAngle: 69.5, headTube: 0.176, chainstay: 0.53, bbDrop: 0.08, rake: 0.063 },
   ],
