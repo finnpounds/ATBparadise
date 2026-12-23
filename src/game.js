@@ -4,7 +4,7 @@ import { freshGear } from './gear.js';
 import { freshFishing } from './fishing.js';
 import { STOCK, SLOTS, PARTS, BAGS, normalise, unpack, frontOf } from './catalogue.js';
 import { MAP_ID, SAVE_TAG } from './maps.js';
-import { loadSaves, writeSaves } from './saves.js';
+import { loadSaves, writeSaves, settleLegs, LEGS } from './saves.js';
 import { kitOf } from './apparel.js';
 import { note } from './provenance.js';
 import { loadFrames } from './framebuild.js';
@@ -38,7 +38,7 @@ const fresh = () => ({
   litter: [],      // litter picked up off the trails, by index (world.LITTER)
   empties: 0,      // empty beer cans in the bag: from beers drunk and cans picked up; set up as targets off the bike
   waypoint: null,  // { x, z } set on the full map
-  settings: { rumble: true, volume: 0.6, volSquared: true, view: 'normal', ragdoll: false, daynight: true, dayAsked: true, discLine: false, seasons: 'turn' },   // seasons: 'turn' or a season to hold at (seasons.js HOLD); view: near, normal or far (main.js VIEWS); ragdoll: crashes throw the rider off; daynight: the day and night cycle (dayAsked: on by default since 2026-12-21, below); discLine: disc golf's far view with the flight line, instead of the close view with a target
+  settings: { rumble: true, volume: 0.6, volSquared: true, legs: LEGS, view: 'normal', ragdoll: false, daynight: true, dayAsked: true, discLine: false, seasons: 'turn' },   // seasons: 'turn' or a season to hold at (seasons.js HOLD); view: near, normal or far (main.js VIEWS); ragdoll: crashes throw the rider off; daynight: the day and night cycle (dayAsked: on by default since 2026-12-21, below); discLine: disc golf's far view with the flight line, instead of the close view with a target
   clock: 7,        // the time of day, in hours, when day and night is on (main.js); a new game starts a little after sunrise
   year: 7.5,       // the time of year, in months from 1 March (seasons.js); a new save starts in mid-October
   odo: 0,          // metres ridden; shops restock as it grows
@@ -122,6 +122,7 @@ state.gear = { ...freshGear(), ...state.gear };
 export const dayTurnedOn = !state.settings.dayAsked && !state.settings.daynight;
 // The volume is squared now (sound.js loudness): a slider set before that stays as far under the usual as it was.
 if (!state.settings.volSquared) { state.settings.volume = Math.round(Math.sqrt(0.6 * (state.settings.volume ?? 0.6)) * 100) / 100; state.settings.volSquared = true; }
+settleLegs(state.settings);   // the standard rider changed: dials set before it are turned to the same legs
 if (!state.settings.dayAsked) { state.settings.daynight = true; state.settings.dayAsked = true; }
 loadBars(state);
 loadFrames(state);   // frames built for you at a framebuilder join the catalogue before the build is checked

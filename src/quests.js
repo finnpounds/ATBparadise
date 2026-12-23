@@ -152,7 +152,7 @@ export const RUNS = { ice: { name: 'ice and a six-pack', from: () => STORE, wher
 
 // ---- Kai's hill climb: from the foot of the biggest climb on the way from the bar to a summit, to the top, against Kai, who
 // rides it flat out (riders.js race) on KAI_WKG, a little more each time you beat him. Worked out the first time it's asked.
-export const KAI_WKG = [8.6, 9.2, 9.8, 10.4];   // the game's rider holds about 22 km/h up 10% seated (check.mjs); Kai first about 20, then quicker
+export const KAI_WKG = [8.6, 9.2, 9.8, 10.4];   // over 600 m of 10% the game's rider makes about 30 km/h seated; Kai first about 34, then quicker
 export const kaiWkg = state => KAI_WKG[Math.min(KAI_WKG.length - 1, book(state).done.climbWon || 0)];
 let climbs = null;
 export function climb() {
