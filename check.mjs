@@ -4257,6 +4257,8 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const home = (from, back) => I.readTicket(I.ticket(from, 'fourwinds', null, back));
   expect(home('highland').port === 'Murmelsee Helipad' && home('highland').by === 'heli' && home('strade').port === 'Hoodoo Halt' && home('strade', { isle: 'strade', port: null }).port === null
     && home('strade', { isle: 'strade', port: null }).by === 'train' && home('ridgegap').by === 'tunnel' && home('paradise', { isle: 'strade', port: null }).port === 'Driftwood Halt', 'the way home');
+  // Wrenchberg's line comes in high up now: a note from when it went from Hoodoo Halt no longer holds.
+  for (const back of [null, { isle: 'wheelhouse', port: 'Hoodoo Halt' }, { isle: 'wheelhouse', port: 'Alm Halt' }]) expect(home('wheelhouse', back).port === 'Alm Halt' && home('wheelhouse', back).by === 'tunnel', 'the train from Wrenchberg does not come in at Alm Halt');
   if (MAP_ID === 'fourwinds') for (const h of world.FAR) expect(world.surfaceAt(h.x, h.z) !== 'water' && !world.blocked(h.x, h.z), `${h.name} is in the way of something`);
   if (MAP_ID === 'fourwinds') for (const h of world.FAR.filter(q => q.kind === 'dock')) expect(Array.from({ length: 32 }, (_, k) => k * Math.PI / 16).some(t => world.surfaceAt(h.x + Math.sin(t) * 40, h.z + Math.cos(t) * 40) === 'water'), `${h.name} has no water within 40 m for its landing stage`);
   expect(I.grantPass({ odo: 0 }, MAP_ID) === !I.PASS_NEEDED.has(MAP_ID) && I.grantPass({ odo: 400 }, 'tutorial') && !I.grantPass({ odo: 0 }, 'tutorial')
@@ -6180,7 +6182,8 @@ if (world.REPAIRS || ['wheelhouse', 'fourwinds'].includes(MAP_ID)) {
     });
     for (const k in show) delete show[k];
     expect(!wet, `"${id}" has someone walk on water`);
-    if (id === 'arrive') expect(Math.hypot(you.x - world.SPAWN.x, you.z - world.SPAWN.z) < 0.5, 'you do not roll up to where the game begins');
+    const start = first ? world.SPAWN : (await import('./src/repairs.js')).CHAPTER?.arrive;
+    if (id === 'arrive') expect(Math.hypot(you.x - start.x, you.z - start.z) < 0.5, 'you do not roll up to where the game begins');
   }
   if (first) for (let d = 0; d <= LANDING.ferry.len; d++) { const [x, z] = LANDING.ferry.at(d); expect(surfaceAt(x, z) === 'water', `the ferry is aground at ${x.toFixed(0)}, ${z.toFixed(0)}`); }
   if (first) for (let d = 0; d <= LANDING.ashore.len; d += 0.5) { const [x, z] = LANDING.ashore.at(d); expect(!blocked(x, z), `${blocked(x, z)} in the way off the ferry at ${x.toFixed(0)}, ${z.toFixed(0)}`); }
