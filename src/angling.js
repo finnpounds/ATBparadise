@@ -409,7 +409,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
     if ((meal.fish || 0) >= CREEL) { toast(`The bag holds ${CREEL} fish already: cook one over a fire first.`, 3); return false; }
     meal.fish = (meal.fish || 0) + 1;
     sound.pickup?.();
-    toast(`Kept: ${F.FISH[m.fish.id].name.toLowerCase()}, ${F.sayLen(m.fish.inches)}. ${meal.fish} in the bag for the fire (sit by a fire of your own, or at camp).`, 4);
+    toast(`Kept: ${F.FISH[m.fish.id].name.toLowerCase()}, ${F.sayLen(m.fish.inches)}. ${meal.fish} in the bag: sit by any fire that's going to cook ${meal.fish > 1 ? 'them' : 'it'}.`, 4);
     save();
     return true;
   }
