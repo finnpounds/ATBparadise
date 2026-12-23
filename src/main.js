@@ -92,7 +92,7 @@ import { buildMachine } from './crewMesh.js';
 import { createPhoto, album } from './photo.js';
 import { bikeName, missing } from './garage.js';
 import { bikes as bikesFor } from './completes.js';
-import { heal, hidden, say as placeName, waiting } from './stand.js';
+import { heal, hidden, say as placeName, builds, countStands } from './stand.js';
 import { runFor, plan } from './partsrun.js';
 import { housingSet } from './shopkeep.js';
 import { on as breakdownsOn, rideOn, landed, troubled, tubeless, fixes, fix, troubleName, TROUBLE, helps, help, NEEDS, kitOf } from './breakdowns.js';
@@ -2393,11 +2393,11 @@ function missions(now = performance.now()) {
     out.push({ id: `tip:${t.i}`, group: 'Tips', title: t.title ?? `${t.who}'s stash`, note: `${t.who} told you of it: look about where the ? is`, at: { x: st.x, z: st.z } });
   }
   for (const r of riders.riders) if (r.broken) out.push({ id: `rider:${r.name}`, group: 'Errands', title: `Help ${r.name}`, note: 'Broken down by the trail', at: { x: r.x, z: r.z } });
-  const run = runFor(state);                // a bike half built in the stand: the shop with the most of what it needs, then home to finish it
-  if (run) {
+  for (const [k, b] of builds(state).filter((b, k) => !k || b.stand).entries()) {   // each bike on a stand at home: the shop with the most of what it needs, then home to finish it
+    const run = runFor(state, b), id = k ? `partsrun:${b.build.frame}` : 'partsrun';
     const get = plan(state, run.at).filter(q => q.offer), n = i => get.filter(q => q.shop === i).length, i = get.map(q => q.shop).sort((a, b) => n(b) - n(a))[0], w = world.WORKSHOPS[i], home = world.GARAGE;
-    out.push(w ? { id: 'partsrun', group: 'Errands', title: `Get parts for the ${run.bike.name}`, note: `${get.length} to get · ${w.name} has ${n(i)}`, at: { x: w.x, z: w.z } }
-      : { id: 'partsrun', group: 'Errands', title: `Finish the ${run.bike.name}`, note: 'Half built in the stand at your garage, and you have the parts', at: { x: home.x, z: home.z } });
+    out.push(w ? { id, group: 'Errands', title: `Get parts for the ${run.bike.name}`, note: `${get.length} to get · ${w.name} has ${n(i)}`, at: { x: w.x, z: w.z } }
+      : { id, group: 'Errands', title: `Finish the ${run.bike.name}`, note: 'Half built on its stand at your garage, and you have the parts', at: { x: home.x, z: home.z } });
   }
   const mo = PEOPLE.find(p => p.role === 'racer');
   if (mo && !state.golds.includes(mo.segment)) {
@@ -2507,7 +2507,7 @@ function stackLoad(force) {
 world.WORKSHOPS.forEach((w, i) => { if (!w.hidden && !state.known.includes(i)) state.known.push(i); });   // shops that are on the map from the start
 const bike = createBike(world.SPAWN.x, world.SPAWN.z, world.SPAWN.heading, world, tuneNow());
 const who = () => ({ kit: state.kit, look: state.look });   // the rider's clothes and looks (apparel.js)
-heal(state);   // a save left with a bike in bits in the stand (stand.js): out on a whole one
+countStands(state); heal(state);   // a save left with a bike in bits in the stand (stand.js): out on a whole one
 let bikeMesh = fuse(buildBike(state.build, { who: who() })), bikeKey = JSON.stringify([state.build, who()]);   // bikeKey: the build and clothes it was drawn from
 scene.add(bikeMesh);
 updateTiles(bike.x, bike.z);
@@ -4839,8 +4839,8 @@ function pausedStill() {
   return from;
 }
 // Your parts and the bike build open anywhere. At a workshop you can also buy tune-up kits.
-// The bike left half built last, for the card at your shed: [[bike, its place in the garage]], or none.
-const unfinished = () => (b => b ? [[b, state.garage.indexOf(b)]] : [])(waiting(state));
+// Your builds, the last one worked on first, for the card at your shed: [[bike, its place in the garage]].
+const unfinished = () => builds(state).map(b => [b, state.garage.indexOf(b)]);
 function openParts(tab, atHome) {
   if (workshop.isOpen()) return workshop.close();
   const me = activities.standing(), at = me ? nearWorkshop(me.x, me.z) : nearWorkshop();   // on foot, the workshop you walked up to
