@@ -2130,7 +2130,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   game with no bike"; "make all of that also translate equally well to playing in first person, including ... what the arms do ... arms and the
   fingers"). Wherever another entry says ✕/Space does something on foot, it is △ or E (Enter too) since this.
   Buttons: △/E does what is in front of you (the chip says it), ✕/Space only ever jumps, R2/click/F uses what is in hand, L1 (until you stop) or Shift held runs, d-pad or the
-  wheel picks what is in hand, □/Tab the bag, R1/X a can, R3/C sits (sat down: first person and back), ◯/B the bike (gets on, or calls it). Create, the touchpad and Options are as on the
+  wheel picks what is in hand (or its number on the keys, 1 to 9, 0 and -, shown on the hotbar while no controller is connected: `hotKey`; Finn, 2026-12-23), □/Tab the bag, R1/X a can, R3/C sits (sat down: first person and back), ◯/B the bike (gets on, or calls it). Create, the touchpad and Options are as on the
   bike, and the maps follow you, not the bike. A slingshot or gun raised: R2 or F fires, ✕ still jumps. On touch there is an Act button and Hop.
   Moving (footwork.js): the stick strolls (1.7 m/s) up to a jog (4.2), L1 runs (6.4), with a little weight; a jump is 0.96 m held, less tapped, goes up to
   0.12 s after an edge or 0.14 s before landing. Rocks, logs and deadfall are stood on; a step of 0.45 m is walked up. `world.walkBlocked` is your own
