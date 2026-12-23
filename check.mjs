@@ -817,6 +817,9 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   const vLong = ride('V-brakes with long-pull levers', { brakes: 'shimano-xtr-m950-v', levers: 'shimano-xtr-m950-levers' });
   expect(base.gears === 21 && ninespeed.shift > thumbs.shift && thumbs.shift > base.shift && silver.shift > base.shift && sram.shift > base.shift, 'mismatched shifters do not shift worse');
   expect(noFront.gears === 7 && noRear.gears === 3 && ss.shift > base.shift && shortRd.gears === 18, 'missing or mismatched drivetrain parts do not lose gears');
+  const cues = ride('CUES on a double', { hubs: 'shimano-fh-m950', cranks: 'shimano-deore-m6000-2x-cranks', frontMech: 'shimano-deore-m6025-fd', rearMech: 'shimano-cues-u6000-rd',
+    cassette: 'shimano-cues-lg400-11-50', chain: 'shimano-linkglide-chain', shifters: 'shimano-cues-u6000-shifter' });
+  expect(cues.gears === 22, 'CUES shifters do not shift a double in front (Finn, 2026-12-23)');
   expect(vShort.stop > vLong.stop + 1, 'V-brakes on short-pull levers should stop worse');
   expect(why('cassette', PARTS.cassette.find(c => c.id === 'shimano-deore-m6100-10-51'), STOCK) && why('levers', PARTS.levers.find(l => l.id === 'tektro-rl340'), STOCK)
     && why('tyres', PARTS.tyres.find(t => t.id === 'rene-herse-barlow-pass'), STOCK), 'parts that cannot go on are not locked');
