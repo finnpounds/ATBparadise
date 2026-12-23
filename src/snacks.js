@@ -112,6 +112,23 @@ export const SNACKS = {
   blackberry: { name: 'Blackberry sorbet', bites: 5, legs: 0.35, fed: 240, color: 0x6a2f5a, wrap: 0xf1eee6, shape: 'pot', price: 2, wild: true },
   whitepie: { name: 'Slice of white pie, garlic', bites: 5, legs: 0.45, fed: 540, color: 0xf0e2bb, wrap: 0xf1eee6, shape: 'slice', price: 3, wild: true },
   shortbread: { name: 'Shortbread', bites: 3, legs: 0.35, fed: 300, color: 0xd9c08a, wrap: 0x2f4a78, shape: 'bar', price: 0, wild: true },
+  // Over the counters of The Big Ring's smaller towns (mainstreet.js, COUNTRY).
+  schmarrn: { name: 'Kaiserschmarrn with plum sauce', bites: 7, legs: 0.6, fed: 720, color: 0xe3b45c, wrap: 0x3a3f44, shape: 'pot', price: 5, wild: true },
+  knodel:   { name: 'Dumpling soup', bites: 6, legs: 0.5, fed: 660, color: 0xd9b678, wrap: 0xf1eee6, shape: 'pot', price: 4, wild: true },
+  strudel:  { name: 'Apple strudel, warm', bites: 5, legs: 0.45, fed: 480, color: 0xd6a253, wrap: 0xf1eee6, shape: 'slice', price: 3, wild: true },
+  dango:    { name: 'Three dango on a stick', bites: 3, legs: 0.3, fed: 300, color: 0xe7a9b8, wrap: 0x7fae55, shape: 'bar', price: 2, wild: true },
+  taiyaki:  { name: 'Taiyaki, red bean', bites: 4, legs: 0.35, fed: 420, color: 0xc98f45, wrap: 0xf1eee6, shape: 'round', price: 3, wild: true },
+  onigiri:  { name: 'Salmon onigiri', bites: 4, legs: 0.4, fed: 480, color: 0xf4f1e8, wrap: 0x23322a, shape: 'slice', price: 2, wild: true },
+  squid:    { name: 'Grilled squid on a stick', bites: 4, legs: 0.4, fed: 420, color: 0xb5653f, wrap: 0xc9a77a, shape: 'bar', price: 3, wild: true },
+  kakigori: { name: 'Shaved ice, melon', bites: 6, legs: 0.35, fed: 150, color: 0x9fd98a, wrap: 0xf1eee6, shape: 'pot', price: 2, wild: true },
+  kakiberry: { name: 'Shaved ice, strawberry and milk', bites: 6, legs: 0.35, fed: 180, color: 0xf0a3b0, wrap: 0xf1eee6, shape: 'pot', price: 3, wild: true },
+  tacos:    { name: 'Two tacos al pastor', bites: 5, legs: 0.5, fed: 540, color: 0xd9853b, wrap: 0xe9d8a6, shape: 'slice', price: 4, wild: true },
+  burrito:  { name: 'Green chile burrito', bites: 8, legs: 0.6, fed: 840, color: 0xe6d3a3, wrap: 0xc9cdd2, shape: 'bar', price: 5, wild: true },
+  chowder:  { name: 'Clam chowder', bites: 6, legs: 0.5, fed: 660, color: 0xf0e6cc, wrap: 0xf1eee6, shape: 'pot', price: 4, wild: true },
+  lobster:  { name: 'Lobster roll', bites: 6, legs: 0.55, fed: 600, color: 0xe06a4a, wrap: 0xe3b86a, shape: 'bar', price: 7, wild: true },
+  taffy:    { name: 'Salt water taffy', bites: 3, legs: 0.3, fed: 180, color: 0xf2b6c6, wrap: 0xf1eee6, shape: 'bag', price: 1, wild: true },
+  mango:    { name: 'Mango on a stick, chili and lime', bites: 4, legs: 0.4, fed: 240, color: 0xf2a93b, wrap: 0xd9b678, shape: 'bar', price: 2, wild: true },
+  fishtaco: { name: 'Fish taco', bites: 4, legs: 0.45, fed: 480, color: 0xe6c07a, wrap: 0xe9d8a6, shape: 'slice', price: 3, wild: true },
   // Camp food (Finn, 2026-12-20: "Put the camp stove out, cook food, make coffee"): kept apart in `pantry.meal`, cooked on the
   // stove sat down (cook), then eaten from the pot in bites like a snack: a meal's worth of legs and fed.
   ramen:    { name: 'Top Ramen', bites: 6, legs: 0.5, fed: 600, color: 0xe9c46a, wrap: 0x9aa0a6, shape: 'pot', price: 1, meal: true, cook: 8 },
@@ -144,6 +161,11 @@ export const COFFEES = {
   doppio:   { name: 'Double espresso', sips: 2, kick: 1.3, cup: 'mug', color: 0xf1eee6, band: 0x3a241c, price: 2, wild: true, say: 'Two sips · gone before the change' },
   tonic:    { name: 'Espresso tonic', sips: 5, kick: 1.2, cup: 'iced', color: 0xc98a4a, band: 0xf1eee6, price: 4, wild: true, say: 'Five sips · do not stir it' },
   lime:     { name: 'Lime rickey', sips: 5, kick: 0.6, cup: 'iced', color: 0xcfe6a0, band: 0xd7263d, price: 2, wild: true, say: 'Five sips · a small lift, a lot of lime' },
+  choc:     { name: 'Hot chocolate, with cream', sips: 6, kick: 0.6, cup: 'mug', color: 0xf1eee6, band: 0x5a3020, price: 3, wild: true, say: 'Six sips · you will wear some of it' },
+  hojicha:  { name: 'Roasted hojicha', sips: 6, kick: 0.7, cup: 'mug', color: 0xc9a77a, band: 0x7a4a2a, price: 2, wild: true, say: 'Six sips · smells like the hillside in October' },
+  milk:     { name: 'Cold milk in a glass bottle', sips: 4, kick: 0.5, cup: 'can', color: 0xf7f4ea, band: 0x2f7fb8, price: 1, wild: true, say: 'Four sips · one hand on your hip, as is the custom' },
+  horchata: { name: 'Horchata', sips: 6, kick: 0.6, cup: 'iced', color: 0xefe3cb, band: 0xb5653f, price: 2, wild: true, say: 'Six sips · rice, cinnamon, shade' },
+  coconut:  { name: 'Coconut water', sips: 5, kick: 0.6, cup: 'iced', color: 0xf4f1e6, band: 0x6b4a32, price: 2, wild: true, say: 'Five sips · opened while you watch' },
   espresso: { name: 'Espresso at the roadside bar', sips: 2, kick: 1.2, cup: 'mug', color: 0xf1eee6, band: 0x7a2f2a, price: 0, wild: true },
 };
 export const BREW_TIME = 15;                              // seconds a pot of coffee takes on the stove, sat down
