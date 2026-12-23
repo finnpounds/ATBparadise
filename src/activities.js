@@ -3729,7 +3729,7 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
         if (o.key) state.bought.push(o.key);
         if (o.part) take(...o.part, 1, true, `bought it at ${d.sign}`); else o.give(state);
         if (o.chart) chart?.();
-        sound.pickup?.(); toast(o.part ? `Bought: ${o.name}. In My parts.` : o.note === 'Hop up, two minutes' ? 'Very nice.' : `Bought: ${o.name}.`, 2); save();
+        sound.pickup?.(); toast(o.part ? `Bought: ${o.name}. In My parts.` : o.done ? o.done : o.note === 'Hop up, two minutes' ? 'Very nice.' : `Bought: ${o.name}.`, 2); save();
       }
       openStreetShop(d, i);
     } })), { sel: Math.max(0, Math.min(sel, items.length - 1)), back: afoot ? 'Back outside' : 'Back on the bike' });

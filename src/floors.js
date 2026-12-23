@@ -26,6 +26,7 @@ const FRONTS = {
   flats: (W, n) => { const pw = W * 0.5, u = (n % 2 ? 1 : -1) * (W / 2 - pw / 2 - 0.1); return [[u, 1, pw, 2, 0.44], [u, 2.35, 1.5, 0.6, 0.18]]; },
   hall: () => [[0, 2.3, 14.6, 3.4, 0.2], [0, 1.95, 14.1, 3.3, 0.38], [0, 1.6, 13.6, 3.2, 0.56]],
   church: () => [[0, 0.8, 3.4, 1.6, 0.24]],
+  shingle: () => [[0, 0.55, 2.2, 1.1, 0.2]],               // countryMesh.js: a stone step (a machiya's plinth is narrower than you are: nobody can stand on it)
 };
 // Landmarks with a floor (sightMesh.js, islandSights.js); a round one gives its radius for its size across.
 const SIGHTS = {
@@ -35,7 +36,7 @@ const SIGHTS = {
   kegs: [[0, -0.2, 4.2, 2, 0.325]],
 };
 
-const STONE = new Set(['station', 'halt', 'helipad', 'motel', 'tee', 'flats', 'hall', 'church', 'tramshed', 'boules']);   // the ones a foot doesn't sound like boards on
+const STONE = new Set(['station', 'halt', 'helipad', 'motel', 'tee', 'flats', 'hall', 'church', 'shingle', 'tramshed', 'boules']);   // the ones a foot doesn't sound like boards on
 
 export function layFloors() {
   if (world.FLOORS.length) return world.FLOORS;

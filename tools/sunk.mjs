@@ -48,7 +48,7 @@ for (const map of process.argv.slice(2)) {
           if (area < 0.9 || n.y / area < 0.9995 || area / long < 0.85) continue;
           const x = (A.x + B.x + C.x) / 3, z = (A.z + B.z + C.z) / 3;
           w.feetAt(A.y);                                       // stood on it: a bridge high overhead isn't there
-          const up = A.y - w.height(x, z);
+          const up = (A.y + B.y + C.y) / 3 - w.height(x, z);
           if (up < 0.08 || up > 1.1) continue;
           const c = g.attributes.color ? color.fromBufferAttribute(g.attributes.color, id(t)) : o.material.color, near = places.reduce((a, b) => Math.hypot(a.x - x, a.z - z) < Math.hypot(b.x - x, b.z - z) ? a : b);
           const key = `#${c?.getHexString?.()} ${(area / long).toFixed(1)} x ${long.toFixed(1)} m, by ${near.name}`;

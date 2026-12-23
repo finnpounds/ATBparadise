@@ -43,6 +43,13 @@ export function lightsOff(state, kept, next) {
   }
   return out;
 }
+// The bike being ridden, or in the stand, as a kept one. With places still empty it is a build going on a stand of its own
+// (stand.js): the last one worked on has the highest number.
+export function putAway(state, name) {
+  const going = !!state.off?.length, bike = { name: name || bikeName(state.build), build: state.build, parts: strip(state, state.build) };
+  if (going) bike.stand = 1 + Math.max(0, ...(state.garage ?? []).map(b => +(b.stand ?? 0)));
+  return bike;
+}
 function putBack(state, bike) {
   for (const [s, id, c] of bike.parts) gain(state, s, id, c);
 }
@@ -76,7 +83,7 @@ export function store(state, name) {
   state.garage ??= [];
   const next = spareBike(state);
   if (next.lacking) return `Your spare parts don't make a whole bike: no spare ${next.lacking.map(s => SLOTS[s].toLowerCase()).join(', ')}.`;
-  const kept = { name: name || bikeName(state.build), build: state.build, parts: strip(state, state.build) };
+  const kept = putAway(state, name);
   state.garage.push(kept);
   state.off = [];
   state.build = lightsOff(state, kept, next.build);
@@ -91,7 +98,7 @@ export function swap(state, i) {
   const out = state.garage[i], gaps = missing(out);
   const plan = gaps.length && fillGaps(state, out);
   if (plan?.lacking) return `The ${out.name} is missing its ${plan.lacking.map(s => SLOTS[s].toLowerCase()).join(', ')}, and you have no spare that goes on.`;
-  const kept = state.garage[i] = { name: bikeName(state.build), build: state.build, parts: strip(state, state.build) };
+  const kept = state.garage[i] = putAway(state);
   state.off = [];
   putBack(state, out);
   if (plan) for (const s of gaps) {               // a gap made up with a part off the bike going in: that one has the gap now
@@ -128,6 +135,7 @@ export function putOn(state, i, s, id) {
   bike.parts.push([s, id, state.owned[s][id]]);
   bike.build = { ...bike.build, [s]: id };
   lose(state, s, id);
+  if (whole(bike)) delete bike.stand;
   return true;
 }
 // The stored bike with its gaps made up from spares (not the bike being ridden, which goes into the garage in its place):
@@ -296,7 +304,7 @@ export function buildPlan(state, frame) {
 export function buildUp(state, frame) {
   const plan = buildPlan(state, frame);
   if (plan.no) return plan.no;
-  const old = state.build, kept = { name: bikeName(old), build: old, parts: strip(state, old) };
+  const kept = putAway(state);
   for (const s of plan.borrowed) {                 // off the kept bike, onto the new one: the kept bike has a gap there
     const k = kept.parts.findIndex(([t, id]) => pile(t) === pile(s) && id === plan.build[s]);
     if (k >= 0) { const [t, id, c] = kept.parts.splice(k, 1)[0]; gain(state, t, id, c); }

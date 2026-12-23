@@ -92,7 +92,7 @@ import { buildMachine } from './crewMesh.js';
 import { createPhoto, album } from './photo.js';
 import { bikeName, missing } from './garage.js';
 import { bikes as bikesFor } from './completes.js';
-import { heal, hidden, say as placeName, waiting } from './stand.js';
+import { heal, hidden, say as placeName, builds, countStands } from './stand.js';
 import { runFor, plan } from './partsrun.js';
 import { housingSet } from './shopkeep.js';
 import { on as breakdownsOn, rideOn, landed, troubled, tubeless, fixes, fix, troubleName, TROUBLE, helps, help, NEEDS, kitOf } from './breakdowns.js';
@@ -133,7 +133,7 @@ import { layMetro, METRO, stationAt, legs as metroLegs } from './metro.js';
 import { createMetro } from './metroMesh.js';
 import { layMachines, liftWorks, ask as askMachines } from './machines.js';
 import { layMainStreet } from './mainstreet.js';
-import { layTowns, STREET } from './towns.js';
+import { layTowns, STREET, TOWNS } from './towns.js';
 import { buildStreet } from './cityMesh.js';
 import { clearThings } from './clearance.js';
 import { layFloors, ferryDock, farDock } from './floors.js';
@@ -338,8 +338,8 @@ function tideNow(dt) {
 let nightNow = 0;                      // how dark it is, 0 to 1, for the metro's lamps
 let partyNow = false;                  // a party at the bar (hubFrame)
 const atParty = () => partyNow && Math.hypot(world.BAR.yard[0] - bike.x, world.BAR.yard[1] - bike.z) < 200;
-let townLights = null;                 // a town's windows and street lamps (townMesh.js), set where the buildings are drawn
-let harbour = null;                    // and its harbour (harbourMesh.js)
+let townLights = [];                 // a town's windows and street lamps (townMesh.js), set where the buildings are drawn
+let harbour = [];                    // and its harbour (harbourMesh.js)
 const GOLD = new THREE.Color(0xffb058), EMBER = new THREE.Color(0xff8848), VIOLET = new THREE.Color(0x9f9ce4), MAUVE = new THREE.Color(0x86706e);   // low sun, and the shade under it (skyNow)
 function skyNow(dt, going) {
   awardsNow(dt);
@@ -500,9 +500,9 @@ function skyNow(dt, going) {
     wornLamp.target.position.copy(lampPos).addScaledVector(lookDir, 10);
   }
   for (const o of bikeMesh.userData.headLenses ?? []) o.material.color.setHex(wornOn ? worn.tint : 0xdfe3e8);
-  townLights?.light(night, state.clock);
+  for (const t of townLights) t.light(night, state.clock);
   nightNow = night;
-  harbour?.frame(performance.now() / 1000);
+  for (const h of harbour) h.frame(performance.now() / 1000);
   // The rear light glows after dark (and a flashing one flashes: twice a second, mostly on).
   for (const m of bikeMesh.userData.tails ?? []) m.emissiveIntensity = night > 0.3 ? (m.userData.tailLens.blink && (performance.now() % 500) > 330 ? 0.15 : 2.2) * Math.min(1, (night - 0.3) / 0.2) : 0;
   if (night > 0.6 && !darkSaid && state.settings.daynight) {
@@ -1044,7 +1044,7 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
       roof = box(b.w - 0.3, 0.12, b.d - 0.3, b.tiles ?? 0x5b5a56, b.x, y + b.h + 0.06, b.z);
       for (const e of [-1, 1]) {
         walls.add(box(b.w, 0.7, 0.24, b.color, b.x, y + b.h + 0.35, b.z + e * (b.d / 2 - 0.12)), box(0.24, 0.7, b.d - 0.48, b.color, b.x + e * (b.w / 2 - 0.12), y + b.h + 0.35, b.z));
-        walls.add(box(b.w + 0.12, 0.1, 0.36, 0xc2bba9, b.x, y + b.h + 0.75, b.z + e * (b.d / 2 - 0.12)), box(0.36, 0.1, b.d - 0.6, 0xc2bba9, b.x + e * (b.w / 2 - 0.12), y + b.h + 0.75, b.z));
+        walls.add(box(b.w + 0.12, 0.1, 0.36, b.trim ?? 0xc2bba9, b.x, y + b.h + 0.75, b.z + e * (b.d / 2 - 0.12)), box(0.36, 0.1, b.d - 0.6, b.trim ?? 0xc2bba9, b.x + e * (b.w / 2 - 0.12), y + b.h + 0.75, b.z));
       }
     } else {
       const rh = b.roof === 'low' ? 1.3 : b.h * 0.5;          // 'low': a tower's shallow pyramid, not a spire
@@ -1078,20 +1078,13 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
   scene.add(bakeFlat(walls), bakeFlat(tops));
   walls.children.forEach(m => { m.receiveShadow = true; });
   for (const g of [walls, tops]) g.traverse(o => o.layers.enable(MIRROR));   // in a pond's reflection (looks.js)
-  if (world.BUILDINGS.some(b => b.front)) {        // a town with shop fronts and lamps (townMesh.js)
-    townLights = buildTown({ ...world, height: bareAt, ...(STREET.lamps.length && { LAMPS: STREET.lamps }) });
-    townLights.mesh.traverse(o => o.layers.enable(MIRROR));
-    scene.add(townLights.mesh);
-  }
-  if (STREET.paved.length) {                       // a bigger town's sidewalks, kerbs and square (towns.js, cityMesh.js)
-    const street = buildStreet({ STREET, height: bareAt });
-    street.traverse(o => o.layers.enable(MIRROR));
-    scene.add(street);
-  }
-  if (world.QUAYS.length || STREET.paved.length) { // a harbour with a quay, and what stands about a square (harbourMesh.js)
-    harbour = buildHarbour(STREET.paved.length ? { ...world, HARBOUR: STREET } : world);
-    harbour.mesh.traverse(o => o.layers.enable(MIRROR));
-    scene.add(harbour.mesh);
+  // A town at a time, so that one out of sight costs nothing: most maps have just the one, the whole of the map; The Big Ring has eight (towns.js).
+  const mirrored = m => { m.traverse(o => o.layers.enable(MIRROR)); scene.add(m); };
+  for (const t of TOWNS.length ? TOWNS : [null]) {
+    const here = t ? { ...world, BUILDINGS: t.buildings, LAMPS: t.street.lamps, HARBOUR: t.street, ...(t !== TOWNS[0] && { STORE: null, POST: null }) } : world;
+    if (here.BUILDINGS.some(b => b.front)) { const town = buildTown({ ...here, height: bareAt }); townLights.push(town); mirrored(town.mesh); }
+    if (t) { const street = buildStreet({ STREET: t.street, height: bareAt }); townLights.push(street); mirrored(street.mesh); }
+    if (t || world.QUAYS.length) { const h = buildHarbour(here); harbour.push(h); mirrored(h.mesh); }     // a harbour with a quay, and what stands about a square (harbourMesh.js)
   }
 }
 
@@ -2401,11 +2394,11 @@ function missions(now = performance.now()) {
     out.push({ id: `tip:${t.i}`, group: 'Tips', title: t.title ?? `${t.who}'s stash`, note: `${t.who} told you of it: look about where the ? is`, at: { x: st.x, z: st.z } });
   }
   for (const r of riders.riders) if (r.broken) out.push({ id: `rider:${r.name}`, group: 'Errands', title: `Help ${r.name}`, note: 'Broken down by the trail', at: { x: r.x, z: r.z } });
-  const run = runFor(state);                // a bike half built in the stand: the shop with the most of what it needs, then home to finish it
-  if (run) {
+  for (const [k, b] of builds(state).filter((b, k) => !k || b.stand).entries()) {   // each bike on a stand at home: the shop with the most of what it needs, then home to finish it
+    const run = runFor(state, b), id = k ? `partsrun:${b.build.frame}` : 'partsrun';
     const get = plan(state, run.at).filter(q => q.offer), n = i => get.filter(q => q.shop === i).length, i = get.map(q => q.shop).sort((a, b) => n(b) - n(a))[0], w = world.WORKSHOPS[i], home = world.GARAGE;
-    out.push(w ? { id: 'partsrun', group: 'Errands', title: `Get parts for the ${run.bike.name}`, note: `${get.length} to get · ${w.name} has ${n(i)}`, at: { x: w.x, z: w.z } }
-      : { id: 'partsrun', group: 'Errands', title: `Finish the ${run.bike.name}`, note: 'Half built in the stand at your garage, and you have the parts', at: { x: home.x, z: home.z } });
+    out.push(w ? { id, group: 'Errands', title: `Get parts for the ${run.bike.name}`, note: `${get.length} to get · ${w.name} has ${n(i)}`, at: { x: w.x, z: w.z } }
+      : { id, group: 'Errands', title: `Finish the ${run.bike.name}`, note: 'Half built on its stand at your garage, and you have the parts', at: { x: home.x, z: home.z } });
   }
   const mo = PEOPLE.find(p => p.role === 'racer');
   if (mo && !state.golds.includes(mo.segment)) {
@@ -2515,7 +2508,7 @@ function stackLoad(force) {
 world.WORKSHOPS.forEach((w, i) => { if (!w.hidden && !state.known.includes(i)) state.known.push(i); });   // shops that are on the map from the start
 const bike = createBike(world.SPAWN.x, world.SPAWN.z, world.SPAWN.heading, world, tuneNow());
 const who = () => ({ kit: state.kit, look: state.look });   // the rider's clothes and looks (apparel.js)
-heal(state);   // a save left with a bike in bits in the stand (stand.js): out on a whole one
+countStands(state); heal(state);   // a save left with a bike in bits in the stand (stand.js): out on a whole one
 let bikeMesh = fuse(buildBike(state.build, { who: who() })), bikeKey = JSON.stringify([state.build, who()]);   // bikeKey: the build and clothes it was drawn from
 scene.add(bikeMesh);
 updateTiles(bike.x, bike.z);
@@ -4847,8 +4840,8 @@ function pausedStill() {
   return from;
 }
 // Your parts and the bike build open anywhere. At a workshop you can also buy tune-up kits.
-// The bike left half built last, for the card at your shed: [[bike, its place in the garage]], or none.
-const unfinished = () => (b => b ? [[b, state.garage.indexOf(b)]] : [])(waiting(state));
+// Your builds, the last one worked on first, for the card at your shed: [[bike, its place in the garage]].
+const unfinished = () => builds(state).map(b => [b, state.garage.indexOf(b)]);
 function openParts(tab, atHome) {
   if (workshop.isOpen()) return workshop.close();
   const me = activities.standing(), at = me ? nearWorkshop(me.x, me.z) : nearWorkshop();   // on foot, the workshop you walked up to

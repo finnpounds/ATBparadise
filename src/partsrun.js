@@ -9,7 +9,7 @@ import { WORKSHOPS } from './world.js';
 import { clipless } from './apparel.js';
 import { charge, deptOf, NEW_FROM, WIDE_SHOPS } from './economy.js';
 import { SHARED, onBike, pile } from './garage.js';
-import { toFit, bare, bench, goesOn, clashes, put, source, complete, waiting, WITHOUT } from './stand.js';
+import { toFit, bare, bench, goesOn, clashes, put, source, complete, waiting, builds, asideOf, asideFor, WITHOUT } from './stand.js';
 import { gain, dupes } from './spares.js';
 
 // ---- Plain words ----
@@ -94,14 +94,15 @@ export function staples(shop) {
 }
 
 // ---- The bike in your stand ----
-// Whether you have a copy of a part to spare: in My parts and not on the bike you ride (or a second copy at home), or in the bin.
-const spare = (state, s, id) => { const from = source(state, s, id)?.from; return from === 'bin' || (from === 'mine' && (!onBike(state).some(([t, u]) => pile(t) === pile(s) && u === id) || dupes(state).some(([t, u]) => t === pile(s) && u === id))); };
-// { bike, at } or null. at is the bike with the parts you have bought for it counted as on (bike.got), so the next one you pick goes with those.
-export function runFor(state) {
-  const bike = waiting(state);
+// Whether you have a copy of a part to spare for the bike on this frame: in My parts and not on the bike you ride (or a second copy at
+// home), or in the bin, and not set aside for another build.
+const spare = (state, s, id, frame) => { const from = source(state, s, id)?.from; return !asideFor(state, s, id, frame) && (from === 'bin' || (from === 'mine' && (!onBike(state).some(([t, u]) => pile(t) === pile(s) && u === id) || dupes(state).some(([t, u]) => t === pile(s) && u === id)))); };
+// { bike, at } for one of your builds, or null. at is the bike with the parts set aside for it counted as on, so the next one you pick goes with those.
+export function runFor(state, bike = waiting(state)) {
   if (!bike) return null;
+  const frame = bike.build.frame;
   let at = bench(bike);
-  for (const s of bike.got ?? []) if (at.off.includes(s) && spare(state, s, bike.build[s])) at = put(at, s, bike.build[s]) ?? at;
+  for (const [, s, id] of asideOf(state, frame)) if (at.off.includes(s) && spare(state, s, id, frame)) at = put(at, s, id) ?? at;
   return { bike, at };
 }
 // Whether a part for sale goes on it: '' or why not. A boxed groupset goes on if its parts do.
@@ -124,16 +125,16 @@ const notes = at => {
 // Everything still to fit, in order, and where each comes from: [{ slot, have: id }] for a spare of yours, or [{ slot, offer, shop }] for one to buy, at
 // the shop you are in where it has one that is as good. Each goes with the ones before it, so bought together they all go on. A place
 // no common item suits (a fat bike's wheels, say) is met by the bike shop, which has the plainest part that does go on got in (here for you).
-let planned = { of: '', list: [] };
+const planned = new Map();   // the last few answers: one for each build you have going, and each shop
 export function plan(state, at, shop = -1) {
-  const of = JSON.stringify([at.build, at.off, shop, state.owned, state.build, state.dupes ?? 0, state.bin ?? 0, (state.garage ?? []).map(b => [b.parts.length, b.rode])]);
-  if (planned.of === of) return planned.list;
+  const of = JSON.stringify([at.build, at.off, shop, state.owned, state.build, state.dupes ?? 0, state.bin ?? 0, state.aside ?? 0, (state.garage ?? []).map(b => [b.build.frame, b.parts.length, b.rode])]);
+  if (planned.has(of)) return planned.get(of);
   const list = [], done = new Set();
   const town = [...TOWN].sort((a, b) => (b === shop) - (a === shop));
   for (let s; (s = toFit(at).find(q => !done.has(q)));) {
     done.add(s);
     const fits = id => goesOn(at, s, id), best = (all, id) => all.map(o => ({ o, at: put(at, s, id(o)) })).filter(q => q.at).map((q, i) => ({ ...q, n: GEARS.includes(s) ? notes(q.at) : 0, i })).sort((x, y) => x.n - y.n || x.i - y.i)[0];
-    const mine = PARTS[s].filter(p => p.id !== 'none' && spare(state, s, p.id)).sort((x, y) => (y.id === at.build[s]) - (x.id === at.build[s]) || (state.owned[s][y.id] ?? 0) - (state.owned[s][x.id] ?? 0));
+    const mine = PARTS[s].filter(p => p.id !== 'none' && spare(state, s, p.id, at.build.frame)).sort((x, y) => (y.id === at.build[s]) - (x.id === at.build[s]) || (state.owned[s][y.id] ?? 0) - (state.owned[s][x.id] ?? 0));
     const have = best(mine, p => p.id);
     if (have) { list.push({ slot: s, have: have.o.id }); at = have.at; continue; }
     let buy = best(town.flatMap(i => staples(i).filter(o => o.slot === s).map(o => ({ ...o, shop: i }))), o => o.id);
@@ -149,27 +150,28 @@ export function plan(state, at, shop = -1) {
     list.push({ slot: s, offer: buy.o, shop: buy.o.shop });
     at = buy.at;
   }
-  planned = { of, list };
+  if (planned.size > 30) planned.clear();
+  planned.set(of, list);
   return list;
 }
-// What the bike shop has got in for the bike in your stand, besides what it always has.
-export const gotIn = (state, shop) => { const run = shop === TOWN.at(-1) && runFor(state); return run ? plan(state, run.at, shop).filter(q => q.offer?.gotIn).map(q => q.offer) : []; };
+// What the bike shop has got in for your builds, besides what it always has.
+export const gotIn = (state, shop) => shop !== TOWN.at(-1) ? [] : builds(state).flatMap(b => plan(state, runFor(state, b).at, shop)).filter(q => q.offer?.gotIn).map(q => q.offer).filter((o, i, all) => all.findIndex(q => q.key === o.key) === i);
 
-// Bought for the bike in your stand: it is yours, and the bike counts on it from now on. The small hardware it goes on with (crank
+// Bought for one of your builds: it is yours, and the bike counts on it from now on. The small hardware it goes on with (crank
 // caps, say) comes with it where you have none.
-export function buyFor(state, slot, id) {
-  const run = runFor(state);
+export function buyFor(state, slot, id, bike = waiting(state)) {
+  const run = runFor(state, bike);
   if (!run || slot === 'frame') return false;
   let at = run.at;
-  const parts = slot === 'drivetrain' ? Object.entries(partOf('drivetrain', id).parts).filter(([, q]) => q !== 'none') : [[slot, id]], got = new Set(run.bike.got ?? []);
-  const wanted = parts.filter(([s]) => at.off.includes(s) || got.has(s));
-  for (const [s, q] of wanted) { const next = put(at, s, q); if (!next) return false; at = next; got.add(s); }
+  const parts = slot === 'drivetrain' ? Object.entries(partOf('drivetrain', id).parts).filter(([, q]) => q !== 'none') : [[slot, id]], frame = run.bike.build.frame, got = asideOf(state, frame).map(([, s]) => s);
+  const wanted = parts.filter(([s]) => at.off.includes(s) || got.includes(s));
+  for (const [s, q] of wanted) { const next = put(at, s, q); if (!next) return false; at = next; }
   if (!wanted.length) return false;
   const loose = new Set([...at.off, ...SHARED.filter(s => s !== 'headlamp')]), mine = (s, q) => !SHARED.includes(s) || q === 'none' || q in state.owned[s];
   const next = complete(at.build, loose, mine) ?? at.build;
   for (const s of SHARED) if (next[s] !== 'none' && !(next[s] in state.owned[s])) gain(state, s, next[s], 1);
   run.bike.build = next;
-  run.bike.got = [...got];
+  state.aside = [...(state.aside ?? []).filter(([f, s]) => f !== frame || !wanted.some(([t]) => t === s)), ...wanted.map(([s, q]) => [frame, s, q])];
   return true;
 }
 
@@ -203,7 +205,7 @@ export function frameNeeds(state, frame) {
     if (s === 'cassette' && !at.off.includes('hubs')) out.takes = `For a ${[partOf('hubs', at.build.hubs).body].flat().map(b => BODY[b] ?? b).join(' or ')} hub`;
     if (!q.have) {
       for (const [bike, parts] of on) { const p = parts.find(([t, id]) => t === s && id !== 'none' && goesOn(at, s, id)); if (p) { out.on = { id: p[1], bike }; break; } }
-      const mine = PARTS[s].filter(p => p.id !== 'none' && spare(state, s, p.id));
+      const mine = PARTS[s].filter(p => p.id !== 'none' && spare(state, s, p.id, frame));
       if (!out.on && mine.length) out.no = clashes(at, s, mine[0].id);
     }
     at = put(at, s, q.have ?? out.on?.id ?? q.offer?.id) ?? at;
