@@ -743,9 +743,9 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
     disc: ['A D aim · W S aim up, down · Z X step left, right · Q E release angle · R backhand or forehand · 2 changes disc · Esc back on the bike',
       'Left stick aims, up and down · d-pad ◀ ▶ steps left, right · L1 R1 release angle · □ backhand or forehand · △ changes disc · ◯ back on the bike',
       'Stick aims, and up and down · drag down on the view to pull back, sideways to curve, let go to throw (or hold Throw) · Step ◀ ▶ moves you over · Tilt sets the release angle · Fore / back swaps hands · Disc changes disc · Menu back on the bike'],
-    kendama: ['Space tosses (again while the ken flips: a juggle) · A D W S tip the ken · R flips (again: two, three) · F changes grip or swaps hands, held puts it down · Esc puts it away',
-      '✕ tosses (again while the ken flips: a juggle) · the stick tips the ken · □ flips (again: two, three) · △ changes grip or swaps hands, held puts it down · ◯ puts it away',
-      'Toss tosses (again while the ken flips: a juggle) · the stick tips the ken · Kenflip flips (again: two, three) · Grip changes grip or swaps hands, held puts it down · Menu puts it away'],
+    kendama: ['Space tosses · A D W S tip the ken · F swaps hands in the air (held: more turns, again: juggle), else changes grip, held puts it down · R flips · E stalls · Q held: inward · Esc puts it away',
+      '✕ tosses · the stick tips the ken · △ swaps hands in the air (held: more turns, again: juggle), else changes grip, held puts it down · □ flips · R1 stalls · L1 held: inward · ◯ puts it away',
+      'Toss tosses · the stick tips the ken · Grip swaps hands in the air (held: more turns, again: juggle), else changes grip, held puts it down · Kenflip flips · Stall stalls · Inward held: inward · Menu puts it away'],
     brew: ['Esc packs up the stove', '◯ packs up the stove'],
     foot: ['W A S D move, Shift runs · Space jumps · E does what is here · F or a click uses what is in hand, the wheel changes it · Tab the bag · C sits · B the bike',
       'Left stick moves, L1 runs · ✕ jumps · △ does what is here · R2 uses what is in hand, d-pad ◀ ▶ changes it · □ the bag · R3 sits · ◯ the bike',
@@ -2969,7 +2969,7 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
     kd.visible = true;
     cue.style.display = 'block';
     camera.fov = 55; camera.updateProjectionMatrix();
-    if ((state.kendamaFP ?? 0) >= 3) toast('Kendama: toss it up, and tip the stick to bring a cup up before it lands. Square or R kenflips; toss again while it turns to juggle. Triangle or F changes grip, or swaps hands in the air.', 6);
+    if ((state.kendamaFP ?? 0) >= 3) toast('Kendama: toss it up, and tip the stick to bring a cup up before it lands. Square or R kenflips. Triangle or F in the air swaps hands, and again is a juggle. R1 or E is the stall for where you are.', 6);
   }
   const kSay = (what, long = 1.6) => { mode.said = what; mode.saidT = long; };
   function goal(id, name) {
@@ -2989,15 +2989,15 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
     // A catch holds everything still for a moment (the input is still read, so a press is not lost).
     const stepDt = mode.pause > 0 ? 0 : dt;
     mode.pause -= dt;
-    const events = mode.friends ? friendDama(dt, stepDt, aim) : k.step(stepDt, { x: aim.x, y: aim.y, toss: !!aim.held, flip: !!aim.style, alt: !!aim.b });
+    const events = mode.friends ? friendDama(dt, stepDt, aim) : k.step(stepDt, { x: aim.x, y: aim.y, toss: !!aim.held, flip: !!aim.style, alt: !!aim.b, inward: !!aim.inward, stall: !!aim.stall });
     for (const e of events) {
       kenEvent(e, k, mode);
       if (e.type === 'land') {
         const spot = KD.STATES[k.state].spot ?? KD.STATES[k.state].pose;
-        if (spot === 'spike' || spot === 'airplane') sound.tock(); else sound.clack({ big: 0.85, small: 1.25, base: 1, lighthouse: 0.9, lunar: 1.1, inward: 1.1, stilt: 1.2, bird: 1.2, lbird: 1.3, handle: 1.05 }[spot] ?? 1);
+        if (spot === 'spike' || spot === 'airplane') sound.tock(); else sound.clack({ big: 0.85, small: 1.25, base: 1, lighthouse: 0.9, lunar: 1.1, inward: 1.1, stilt: 1.2, instilt: 1.2, bird: 1.2, lbird: 1.3, handle: 1.05 }[spot] ?? 1);
         mode.pause = 0.06; puff = true;
         if (e.called) { pop(`${e.name}! Called it, +${e.pts}`, 1.4, '#4ade80'); sound.go(); }
-        else if (e.flips || e.juggles || e.swap || /flip|turn|whirlwind|jumping|barrel|shove|valley/i.test(e.name)) pop(e.name + '!', 1.2, '#facc15');
+        else if (e.flips || e.juggles || e.swap || e.taps || /flip|turn|whirlwind|jumping|barrel|shove|valley/i.test(e.name)) pop(e.name + '!', 1.2, '#facc15');
         else if (k.line.length > 1) pop(`${e.name} ×${k.line.length}`, 0.9);
         if (k.line.length > 1 && !mode.watch) state.kendamaFP = (state.kendamaFP ?? 0) + 1;
         kSay(e.name);
@@ -3005,10 +3005,12 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
         if (!mode.watch) did('kendama');                             // awards.js
         for (const g of e.goals ?? []) goal(g, KD.GOALS.find(x => x[0] === g)?.[1] ?? g);
         if (e.kinds >= 5) goal('free5', 'Five different moves in one line');
-      } else if (e.type === 'juggle') { sound.clack(1.4); kSay(e.n > 1 ? `Juggle ×${e.n}` : 'Juggle', 0.8); }
+      } else if (e.type === 'tap') { sound.clack(1.4); kSay(['', 'Tap', 'Double tap', 'Triple tap'][e.n], 0.8); }
+      else if (e.type === 'turn') kSay(['', '', 'Double', 'Triple'][e.n], 0.8);
       else if (e.type === 'swap') {
         sound.tock();
-        kSay(e.to === 'tama' ? (e.atRest ? 'Toss' : 'Swap') : (e.atRest ? 'Trade' : 'Swap'), 0.8);
+        const juggles = e.n >> 1, what = e.n % 2 ? (!e.atRest || juggles ? 'swap' : e.to === 'tama' ? 'toss' : 'trade') : juggles > 1 ? `juggle ×${juggles}` : 'juggle';
+        kSay(e.inward ? `Inward ${what}` : what[0].toUpperCase() + what.slice(1), 0.8);
       }
       else if (e.type === 'miss') { sound.bonk(); kSay(`Missed: ${e.why}`, 1.6); mode.shake = 0.25; }
       else if (e.type === 'line') { sound.go(); kSay(`${e.name}!`, 2.2); pop(`${e.name}!`, 1.8, '#facc15'); goal(e.id, e.name); }
@@ -3091,16 +3093,17 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
     mode.saidT -= dt;
     const done = kendamaDone(state), next = KD.GOALS.find(g => !done.includes(g[0]));
     const lineNames = k.names;
-    const gripKey = stick('△', 'F'), flipKey = aim.pad ? '□' : tch ? 'Kenflip' : 'R';
+    const gripKey = stick('△', 'F'), flipKey = aim.pad ? '□' : tch ? 'Kenflip' : 'R', stallKey = aim.pad ? 'R1' : tch ? 'Stall' : 'E', inKey = aim.pad ? 'L1' : tch ? 'Inward' : 'Q';
+    const stallOf = s => { const to = KD.STALLED[s] ?? KD.UNSTALLED[s]; return to ? ` · ${stallKey} ${(KD.STATES[to] ?? KD.POSES[to]).name.toLowerCase()}` : ''; };   // where the stall button goes from here
     const ways = [['planed', '▲', 'W', 'airplane'], ['lunar_st', '◀', 'A', 'lunar'], ['inward_st', '▼', 'S', 'inward lunar'], ['stilt_st', '▶', 'D', 'stilt']].filter(w => w[0] !== k.state).map(w => `${stick(w[1], w[2])} ${w[3]}`).join(' · ');
-    const map = st.spot ? `${btn} ${k.state === 'planed' ? 'lighthouse' : 'in'}, or ${ways}\n${flipKey} flips it (again: double, triple) · ${stick('◀', 'A')} barrel · ${stick('▶', 'D')} tre flip · tap ${gripKey} trades`
-      : st.grip === 'tama' ? `centred lighthouse · ${ways} · ${flipKey} adds a turn · ${gripKey} next grip`
+    const map = st.spot ? `${btn} ${k.state === 'planed' ? 'lighthouse' : 'in'}, or ${ways}\n${flipKey} flips it (again: double, triple) · ${stick('◀', 'A')} barrel · ${stick('▶', 'D')} tre flip${stallOf(k.state)} · tap ${gripKey} trades`
+      : st.grip === 'tama' ? `centred lighthouse · ${ways} · ${flipKey} adds a turn${stallOf('lh_st')} · ${gripKey} next grip`
       : st.grip === 'sara' ? `centred base cup · ${stick('▲', 'W')} big cup · ${stick('▼', 'S')} small cup${k.state === 'sara_grip' ? ` · ${gripKey} next grip` : ` · tap ${gripKey} swaps, hold puts it down`}`
-      : `${stick('◀', 'A')} small cup · ${stick('▲', 'W')} base cup · ${stick('▼', 'S')} spike · centred big cup · ${stick('▶', 'D')} bird (slant it: little bird, handlestall)${k.state === 'ken_grip' ? ` · ${gripKey} next grip` : ` · tap ${gripKey} swaps, hold puts it down`}`;
+      : `${stick('◀', 'A')} small cup · ${stick('▲', 'W')} base cup · ${stick('▼', 'S')} spike · centred big cup${stallOf(st.pose ?? 'big')}${k.state === 'ken_grip' ? ` · ${gripKey} next grip` : ` · tap ${gripKey} swaps, hold puts it down`}`;
     const doing = st.balance && k.phase === 'rest' && Math.abs(k.lean) > 0.3 ? `Tipping: ${stick('stick', 'A D')} toward the way it leans`
-      : flying ? `${tamaHeld ? KD.STATES[k.dest].name : KD.POSES[k.pose].name}${k.flip > 0 ? ` · flipping (${btn} juggles)` : ''} · ${gripKey} swaps hands…` : `${st.name} · ${map}`;
+      : flying ? `${tamaHeld ? KD.STATES[k.dest].name : KD.POSES[k.pose].name}${k.flip > 0 && !k.hands.length ? ' · flipping' : ''} · ${gripKey} ${k.hands.length % 2 ? 'juggles' : 'swaps hands'}${tamaHeld ? ` · ${btn} taps` : ''}…` : `${st.name} · ${map}`;
     // The trick called out to try, with how it's done in the buttons in use.
-    const how = h => h.replace(/\{(\w+)\}/g, (_, w) => ({ toss: btn, flip: flipKey, grip: gripKey, L: stick('◀', 'A'), R: stick('▶', 'D'), F: stick('▲', 'W'), B: stick('▼', 'S') })[w] ?? w);
+    const how = h => h.replace(/\{(\w+)\}/g, (_, w) => ({ toss: btn, flip: flipKey, grip: gripKey, stall: stallKey, in: inKey, L: stick('◀', 'A'), R: stick('▶', 'D'), F: stick('▲', 'W'), B: stick('▼', 'S') })[w] ?? w);
     panel.textContent = [mode.saidT > 0 ? mode.said : doing,
       k.call ? `Try: ${k.call.name} (${how(k.call.how)}) +3` : '',
       lineNames.length ? `Line: ${lineNames.slice(-4).join(' › ')}${lineNames.length > 4 ? ` (${lineNames.length})` : ''}${k.mosh > 1 ? ` · moshikame ${k.mosh}` : ''}${k.score ? ` · ${k.score} pts (hold ${gripKey}: bank them)` : ''}` : `Best line ${best.line} · best score ${best.score ?? 0} · best moshikame ${best.mosh}`,
@@ -5396,14 +5399,14 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
       while (q.length && fg.play >= q[0][0] / 1e4) {
         const [ms, on, x, y] = q.shift();
         fg.play -= ms / 1e4;
-        ev.push(...k.step(on & 8 ? 0 : ms / 1e4, { x: x / 20, y: y / 20, toss: !!(on & 1), flip: !!(on & 2), alt: !!(on & 4) }));
+        ev.push(...k.step(on & 8 ? 0 : ms / 1e4, { x: x / 20, y: y / 20, toss: !!(on & 1), flip: !!(on & 2), alt: !!(on & 4), inward: !!(on & 16), stall: !!(on & 32) }));
       }
       return ev;
     }
     if (fg.sent === S.seq) return k.step(fg.dropped ? stepDt : 0, { x: 0, y: 0, toss: false, flip: false, alt: false });   // done: only a drop finishes falling
-    const ms = Math.max(1, Math.round(dt * 1e4)), x = Math.round(aim.x * 20), y = Math.round(aim.y * 20), on = !!aim.held | !!aim.style << 1 | !!aim.b << 2 | (stepDt === 0) << 3;
+    const ms = Math.max(1, Math.round(dt * 1e4)), x = Math.round(aim.x * 20), y = Math.round(aim.y * 20), on = !!aim.held | !!aim.style << 1 | !!aim.b << 2 | (stepDt === 0) << 3 | !!aim.inward << 4 | !!aim.stall << 5;
     fg.out.push([ms, on, x, y]);
-    ev.push(...k.step(on & 8 ? 0 : ms / 1e4, { x: x / 20, y: y / 20, toss: !!(on & 1), flip: !!(on & 2), alt: !!(on & 4) }));
+    ev.push(...k.step(on & 8 ? 0 : ms / 1e4, { x: x / 20, y: y / 20, toss: !!(on & 1), flip: !!(on & 2), alt: !!(on & 4), inward: !!(on & 16), stall: !!(on & 32) }));
     if ((fg.outT += dt) >= DAMA_BATCH) flushDama();
     const say = judgeLine(S, k.names, ev);
     if (say.busy) club.send({ a: 'busy', id: S.id, seq: S.seq });

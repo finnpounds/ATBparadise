@@ -261,11 +261,11 @@ export function createFilmGame({ scene, camera, renderer, sound, talked, toast, 
   const eyeAt = camera.position;
   const vol = p => Math.max(0, Math.min(1, 1.3 / Math.max(1, p.distanceTo(eyeAt)) - 0.1));
   function hear(m, v = 1) { if (v > 0.03) m.s === 'tock' ? sound.tock(v) : m.s === 'clack' && sound.clack(m.pitch, v); }
-  const PITCH = { big: 0.85, small: 1.25, base: 1, lighthouse: 0.9, lunar: 1.1, inward: 1.1, stilt: 1.2, bird: 1.2, lbird: 1.3, handle: 1.05 };
+  const PITCH = { big: 0.85, small: 1.25, base: 1, lighthouse: 0.9, lunar: 1.1, inward: 1.1, stilt: 1.2, instilt: 1.2, bird: 1.2, lbird: 1.3, handle: 1.05 };
   // A rules event as it sounds: { s, pitch } or null.
   function noise(e, k) {
     if (e.type === 'land') { const s = KD.STATES[k.state].spot ?? KD.STATES[k.state].pose; return s === 'spike' || s === 'airplane' ? { s: 'tock' } : { s: 'clack', pitch: PITCH[s] ?? 1 }; }
-    return e.type === 'juggle' ? { s: 'clack', pitch: 1.4 } : e.type === 'swap' ? { s: 'tock' } : e.type === 'miss' ? { s: 'clack', pitch: 0.6 } : null;
+    return e.type === 'tap' ? { s: 'clack', pitch: 1.4 } : e.type === 'swap' ? { s: 'tock' } : e.type === 'miss' ? { s: 'clack', pitch: 0.6 } : null;
   }
 
   // The player's go on by a frame, and what they and whoever films make of it.
