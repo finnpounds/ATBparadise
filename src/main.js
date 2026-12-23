@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import * as world from './world.js';
+import { bikeDetail } from './coarse.js';
 import { rockShape, reflections, plainer, coarseIndex, MIRROR } from './looks.js';
 import { foundAt, papers } from './provenance.js';
 import { createBike, stepBike, RESERVE, cruisePedal } from './physics.js';
@@ -5475,6 +5476,7 @@ let drawn = 0;   // frames drawn: the loading screen goes once the second is on 
 renderer.setAnimationLoop(now => {
   world.feetAt(activities.walker()?.position.y ?? bike.y);   // up on a bridge over a gap, or down in the gully under it
   sharpen();
+  bikeDetail(state.settings.bikeDetail);
   if (drawn < 3 && ++drawn === 3) loaded();
   const dt = Math.max(0.001, Math.min((now - last) / 1000, 0.05));   // never zero or negative: the first frame's clock can read earlier than the page's start, and the physics divides by dt
   last = now;
