@@ -8,14 +8,14 @@
 // small dot until you zoom in enough to part them; names show once zoomed in (most important first, none overlapping), and
 // whatever is under the pointer or cursor always gets a card with its whole name.
 import * as world from './world.js';
-import { drawLifts, drawShape, LIFT_COLOR, SHAPES } from './minimap.js';
+import { drawLifts, drawShape, LIFT_COLOR, shapePicture, SHAPES } from './minimap.js';
 import { careWord } from './plows.js';
 import { legend } from './pad.js';
 import * as US from './units.js';
 
 // The kinds of mark, most important first (drawn on top, named first). Goals (the waypoint, the story, races) can't be hidden.
 export const KINDS = [
-  ['goal', 'Goals', '#facc15', null, 'star'], ['missions', 'Other missions', '#e5e7eb', null, 'diamond'], ['lifts', 'Lifts', LIFT_COLOR, '🚡'], ['places', 'Home, boats and the train', '#84cc16'], ['shop', 'Workshops', '#e8742c'], ['games', 'Games', '#16a34a', '🥏'],
+  ['goal', 'Goals', '#facc15', null, 'star'], ['orders', 'Work orders', '#7c3f16', null, 'order'], ['missions', 'Other missions', '#e5e7eb', null, 'diamond'], ['lifts', 'Lifts', LIFT_COLOR, '🚡'], ['places', 'Home, boats and the train', '#84cc16'], ['shop', 'Workshops', '#e8742c'], ['games', 'Games', '#16a34a', '🥏'],
   ['woods', 'Woods challenges', '#b45309', '🎯'], ['camp', 'Campsites', '#a16207', '⛺'], ['hangouts', 'Hangouts', '#7c2d12', '🔥'], ['sprint', 'Sprints', '#3b82f6'], ['people', 'People', '#f9fafb'],
   ['dares', 'Dares', '#c026d3', '🚩'], ['friends', 'Friends', '#22d3ee'], ['riders', 'Riders', '#a3e635'], ['stash', 'Stash tips', '#e6b422', null, 'tip'], ['summit', 'Summits', '#6b7280'], ['work', 'Trail work', '#ea580c', '⛏'],
   ['geese', 'Geese', '#a8a29e'],
@@ -181,19 +181,19 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
         questsWere = questsNow;
         let group = '';
         questEl.innerHTML = list.map(m => (m.group !== group ? `<li class="group">${(group = m.group)}</li>` : '')
-          + `<li data-quest="${m.id}" class="${m.id === on ? 'on' : ''}${m.at ? '' : ' nowhere'}${list.indexOf(m) === sel ? ' sel' : ''}"><b>${m.at ? (m.id === on || (!on && m.id === 'story') ? '<i class="glyph now">★</i>' : `<i class="glyph${m.id === 'story' ? ' story' : ''}">◆</i>`) : ''}${m.title}</b><span>${m.note}</span>${m.at ? `<em>${sayFar(far(m))}</em>` : ''}</li>`).join('')
+          + `<li data-quest="${m.id}" class="${m.id === on ? 'on' : ''}${m.at ? '' : ' nowhere'}${list.indexOf(m) === sel ? ' sel' : ''}"><b>${m.at ? (m.repair ? `<img class="glyph" src="${shapePicture({ shape: 'order', now: m.id === on || (!on && m.id === 'story') })}" alt="">` : m.id === on || (!on && m.id === 'story') ? '<i class="glyph now">★</i>' : `<i class="glyph${m.id === 'story' ? ' story' : ''}">◆</i>`) : ''}${m.title}</b><span>${m.note}</span>${m.at ? `<em>${sayFar(far(m))}</em>` : ''}</li>`).join('')
           + `<li class="note">${list.length ? 'The one you track is your waypoint, and the goal line follows it.' : 'Nothing to do for anyone right now.'}</li>`;
       }
       if (keyNow !== keyWas) {
         keyWas = keyNow;
         keyEl.innerHTML = KINDS.filter(([kd]) => count[kd]).map(([kd, name, color, icon, shape]) =>
-          `<li data-kind="${kd}" class="${off.has(kd) ? 'off' : ''}${kd === 'goal' ? ' fixed' : ''}${kd === ksel ? ' sel' : ''}"><i style="${shape ? `background:none;box-shadow:none;border:0;color:${shape === 'tip' ? '#1d1d1f' : color};-webkit-text-stroke:.6px #333;font-size:15px` : icon ? `border-color:${color}` : `background:${color}`}">${shape ? SHAPES[shape] : icon ?? ''}</i>${name}<b>${count[kd]}</b></li>`).join('');
+          `<li data-kind="${kd}" class="${off.has(kd) ? 'off' : ''}${kd === 'goal' ? ' fixed' : ''}${kd === ksel ? ' sel' : ''}"><i style="${shape === 'order' ? `background:url(${shapePicture({ shape })}) center / 20px no-repeat;box-shadow:none;border:0` : shape ? `background:none;box-shadow:none;border:0;color:${shape === 'tip' ? '#1d1d1f' : color};-webkit-text-stroke:.6px #333;font-size:15px` : icon ? `border-color:${color}` : `background:${color}`}">${shape ? SHAPES[shape] ?? '' : icon ?? ''}</i>${name}<b>${count[kd]}</b></li>`).join('');
       }
       if (!off.has('lifts')) drawLifts(ctx, dot * 0.34, (x, z) => [(x - left) * k, (z - top) * k]);   // over the fog, under every mark
       // Most important first: each mark is drawn whole unless it would sit on one already placed, when it is a small dot
       // under them until a closer zoom parts them. Then names, again most important first, none on top of another.
       const shown = marks.filter(m => !off.has(m.kind) || m.kind === 'goal' || !m.kind)
-        .map(m => ({ m, x: (m.x - left) * k, y: (m.z - top) * k, r: m.icon ? dot * 1.9 : m.shape === 'star' ? dot * 2 : m.shape ? dot * 1.5 : dot, rank: RANK[m.kind ?? 'goal'] ?? 99 }))
+        .map(m => ({ m, x: (m.x - left) * k, y: (m.z - top) * k, r: m.icon ? dot * 1.9 : m.shape === 'star' ? dot * 2 : m.shape === 'order' ? dot * (m.now ? 2.3 : 1.9) : m.shape ? dot * 1.5 : dot, rank: RANK[m.kind ?? 'goal'] ?? 99 }))
         .filter(q => q.x > -40 && q.y > -40 && q.x < px + 40 && q.y < px + 40)
         .sort((a, b) => a.rank - b.rank);
       const placed = [];

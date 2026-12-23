@@ -3773,6 +3773,7 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
     startHammock(h.a, t);
   }
   // The bike brought to where you stand, facing the way you face, and you on it: unless you stand in the water or in a trunk.
+  const callBike = () => { if (bikeHere()) (state.knows ??= {}).call = 1; };   // asked for with its own button: learnt (moves.js)
   function bikeHere() {
     if (!mode && afoot) toFoot(me.position.x, me.position.z, me.rotation.y);   // picked from a card opened on foot: standing again first, or getting on wouldn't take
     const p = me.position, yaw = me.rotation.y, v = Math.min(5, walker.speed);
@@ -4294,7 +4295,7 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
     // keep riding from here"): L2 or B held half a second, from more than a few metres away.
     const callKey = aim.l2 || aim.bike;
     mode.callT = callKey && !near && callMode() !== 'walk' ? (mode.callT || 0) + dt : 0;
-    if (mode.callT > 0.5 || (aim.bike && !mode.wasCall && !near && callMode() === 'skate')) { mode.callT = 0; mode.wasCall = true; bikeHere(); return; }   // B tapped on keys, Skate 3 style
+    if (mode.callT > 0.5 || (aim.bike && !mode.wasCall && !near && callMode() === 'skate')) { mode.callT = 0; mode.wasCall = true; callBike(); return; }   // B tapped on keys, Skate 3 style
     mode.wasCall = !!aim.bike;
     hotEl.style.opacity = hangout && !gear.hand ? 0.45 : 1;
     // Along the top only what the chip can't say: tying the hammock up, who is at a hangout, the end of the bike's leash.
@@ -5594,7 +5595,7 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
       if (mode.kind === 'foot') {                // by the bike: on it. Away from it, Skate 3 style, it comes to you (a setting)
         if (mode.mount) return true;
         if (toBike() < 2.2) { mountUp(); return true; }
-        if (callMode() === 'skate' && call) return bikeHere(), true;   // ◯ on a controller (Esc stays the settings; B tapped does it on keys)
+        if (callMode() === 'skate' && call) return callBike(), true;   // ◯ on a controller (Esc stays the settings; B tapped does it on keys)
         toast(`Walk back to the bike to get on: it's ${US.far(toBike())} off.${callMode() === 'hold' ? ` Or hold L2 or B to bring it here.` : ''} Or Settings › Back to the bike.`, 3);
         return false;
       }

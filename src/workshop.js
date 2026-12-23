@@ -92,11 +92,11 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   let lastStep = { what: '', at: 0 };
   const partsNow = () => {                     // every part you have, wherever it is: slot|id -> condition
     const out = new Map(), add = (s, id, c) => out.set(`${s}|${id}`, c);
-    for (const s in state.owned) for (const id in state.owned[s]) add(s, id, state.owned[s][id]);
+    for (const s in state.owned) for (const id in state.owned[s]) { add(s, id, state.owned[s][id]); out.set(`yours|${s}|${id}`, 1); }   // a second one bought counts, with the first on a kept bike
     for (const b of state.garage ?? []) for (const [s, id, c] of b.parts) add(s, id, c);
     for (const w of state.wheelsets ?? []) for (const [s, id, c] of w.parts) add(s, id, c);
     for (const s in state.bin ?? {}) for (const id in state.bin[s]) add(s, id, state.bin[s][id]);
-    out.set('duplicates|' + (state.dupes ?? []).length, 1);   // a duplicate sold or found is a part gone or come
+    out.set('duplicates|' + (state.dupes ?? []).map(([s, id]) => `${s}|${id}`).sort(), 1);   // a duplicate sold or found is a part gone or come
     return out;
   };
   const sameParts = (a, b) => a.size === b.size && [...a.keys()].every(k => b.has(k));
@@ -110,20 +110,21 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     undoButton();
   }
   const undoButton = () => { const b = el.bar.querySelector('[data-do="undo"]'); b?.classList.toggle('off', !undos.length); };
-  const step = (what, fn) => { remember(what); const r = fn(); if (r === false || (typeof r === 'string' && r)) { undos.pop(); undoButton(); } return r; };
+  const step = (what, fn) => { remember(what); const r = fn(); if (r === false || (typeof r === 'string' && r)) { undos.pop(); undoButton(); } else if (undos.length) undos.at(-1).after = partsNow(); return r; };
   const setBuild = next => { if (!same(next, getBuild())) remember('build'); putBuild(next); };
   function undo() {
     if (guest) return;
     const step = undos.pop();
     if (!step) return say('Undo', 'Nothing to undo');
     const now = partsNow();
-    if (!sameParts(step.parts, now)) { undos.length = 0; return say('Undo', 'Not past buying, selling or finding a part'); }
+    const left = step.after ?? step.parts;     // the parts as that change left them: it may itself have made a duplicate, or used one up
+    if (!sameParts(left, now)) { undos.length = 0; return say('Undo', 'Not past buying, selling or finding a part'); }
     for (const k of MOVED) { if (step[k] === null) delete state[k]; else state[k] = step[k]; }
     for (const s in step.owned) {             // the same object for both housings (game.js): fill it, don't replace it
       for (const id in state.owned[s]) delete state.owned[s][id];
       Object.assign(state.owned[s], step.owned[s]);
     }
-    const wear = (s, id) => now.get(`${s}|${id}`);   // each part keeps the wear it has now
+    const wear = (s, id) => { const k = `${s}|${id}`; return now.get(k) === left.get(k) ? undefined : now.get(k); };   // a part worn or mended since keeps the wear it has now
     for (const s in state.owned) for (const id in state.owned[s]) state.owned[s][id] = wear(s, id) ?? state.owned[s][id];
     for (const b of [...(state.garage ?? []), ...(state.wheelsets ?? [])]) for (const q of b.parts) q[2] = wear(q[0], q[1]) ?? q[2];
     for (const s in state.bin ?? {}) for (const id in state.bin[s]) state.bin[s][id] = wear(s, id) ?? state.bin[s][id];
@@ -375,8 +376,12 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   let open = false, where = '', shop = -1, garage = false, slot = 'bike', bike = null, fly = null, play = null, focus = 0;
 
   // A part's picture on its tile: drawn once by thumbs.js, filled in when ready (see wantPictures).
-  const pic = (of, id) => { if (of === 'snap') return `<img alt="" src="${(state.wall ?? []).find(w => w.id === id)?.thumb ?? ''}" style="object-fit:cover">`;   // a picture from the camera (photo.js)
-    const key = `${of}|${id}`, src = picture(key); return `<img data-thumb="${key}" alt=""${src ? ` src="${src}"` : ''}>`; };
+  // on: the frame it is on (as resolve() gives it), for a rim: its card then says that wheel's size, not every size it is made in.
+  const pic = (of, id, on) => { if (of === 'snap') return `<img alt="" src="${(state.wall ?? []).find(w => w.id === id)?.thumb ?? ''}" style="object-fit:cover">`;   // a picture from the camera (photo.js)
+    const key = `${of}|${id}`, src = picture(key), img = `<img data-thumb="${key}" alt=""${src ? ` src="${src}"` : ''}>`;
+    return of === 'rims' && partAt(of, id) ? `<span class="rim">${img}${sizeMarks(partAt(of, id), on)}</span>` : img; };
+  // A rim's wheel sizes, small in the corners of its picture (Finn, 2026-12-23: "show their diameter, like 26, 650B, whatever").
+  const sizeMarks = (rim, on) => `<span class="sizes">${['20', '26', '650b', '700c'].filter(w => on ? w === on.wheel || w === on.wheelF : rim.sizes.includes(w)).map(w => `<em>${w.toUpperCase()}</em>`).join('')}</span>`;
   // A frame's papers (provenance.js): its serial, the people who had it before you, and what the years left on it.
   const paperOf = id => { const f = PARTS.frame.find(q => q.id === id), rec = state.papers?.[id];
     return f && rec && papers(f, rec, GRAILS.includes(id), state.free ? 1 : state.owned.frame[id] ?? 1); };
@@ -732,7 +737,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       const part = partAt(of, build[of]);
       if (!part || part.id === 'none') return '';
       const notes = [placeLabel(of), detail(of, part, build), of !== 'paint' && !state.free && owns(of, part.id) && 'you have one'];
-      return `<li class="tile" data-theirs="${of}">${of === 'paint' ? `<i style="background:#${(part.color ?? p.frame.color).toString(16).padStart(6, '0')}"></i>` : pic(of, part.id)}<b>${title(part)}</b><small>${notes.filter(Boolean).join(' · ')}</small></li>`;
+      return `<li class="tile" data-theirs="${of}">${of === 'paint' ? `<i style="background:#${(part.color ?? p.frame.color).toString(16).padStart(6, '0')}"></i>` : pic(of, part.id, p.frame)}<b>${title(part)}</b><small>${notes.filter(Boolean).join(' · ')}</small></li>`;
     };
     showName();
     el.where.textContent = 'Every part on it';
@@ -801,8 +806,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     const carry = roomOf(state, bagRoom(p)), used = state.parcels.reduce((n, q) => n + q.size, 0) + kitRoom(state), pct = c => `${Math.round(c * 100)}% condition`;
     const partOf = (of, id) => PARTS[of].find(q => q.id === id);
     // A row at the counter; one with a part (of, id) is a tile with its picture.
-    const item = (attrs, button, can, name, note, of, id, cond) =>
-      `<li ${attrs} class="${of ? 'tile' : ''} ${can ? '' : 'locked'}">${of ? pic(of, id) : ''}${badge(cond)}${button ? `<button ${/ · \d+$/.test(button) ? 'class="price" ' : ''}${can ? '' : 'disabled'}>${button}</button>` : ''}<b>${name}</b><small>${note}</small></li>`;
+    const item = (attrs, button, can, name, note, of, id, cond, on) =>
+      `<li ${attrs} class="${of ? 'tile' : ''} ${can ? '' : 'locked'}">${of ? pic(of, id, on) : ''}${badge(cond)}${button ? `<button ${/ · \d+$/.test(button) ? 'class="price" ' : ''}${can ? '' : 'disabled'}>${button}</button>` : ''}<b>${name}</b><small>${note}</small></li>`;
     const head = text => `<li class="head">${text}</li>`, none = text => `<li class="none"><small>${text}</small></li>`;
     // Parts that go on but don't work well together, shown on the tabs they concern.
     const warnings = () => gear.notes.length && !standing() ? head('Fits, but') + gear.notes.map(none).join('') : '';
@@ -1041,7 +1046,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         const b = getBuild(), on = AISLES.flatMap(([id, , slots]) => slots.filter(of => of !== 'frame' && b[of] && b[of] !== 'none').map(of => [id, of])), cond = of => state.free ? 1 : state.owned[of][b[of]] ?? 1, worn = on.filter(([, of]) => cond(of) < 0.7);
         return forWhich() + head(`The ${esc(bikeName(b))}, the one you ride`) + none(`${worn.length ? `Worn under 70%: ${worn.map(([, of]) => SLOTS[of].toLowerCase()).join(', ')}.` : 'Nothing on it is worn under 70%.'} What you buy goes in your spares; Change fits it.`)
           + on.map(([id, of]) => { const n = stock.filter(o => o.slot === of && o.id !== b[of] && !why(of, partOf(of, o.id), b)).length;
-            return `<li class="lace fitted">${pic(of, b[of])}<b>${title(partOf(of, b[of]))}<small>${placeLabel(of)} · ${pct(cond(of))}</small></b>${n ? `<button data-aisle="${id}" data-shelf="${of}">${n} here go${n === 1 ? 'es' : ''} on</button>` : ''}<button data-place="${of}">Change</button></li>`; }).join('');
+            return `<li class="lace fitted">${pic(of, b[of], p.frame)}<b>${title(partOf(of, b[of]))}<small>${placeLabel(of)} · ${pct(cond(of))}</small></b>${n ? `<button data-aisle="${id}" data-shelf="${of}">${n} here go${n === 1 ? 'es' : ''} on</button>` : ''}<button data-place="${of}">Change</button></li>`; }).join('');
       };
       const forWhich = () => {
         if (!waits) return '';
@@ -1253,7 +1258,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       const part = partOf(of, build[of]), off = away.has(of), on = !off && part && part.id !== 'none', c = state.free || of === 'paint' ? 1 : state.owned[of][build[of]] ?? 1;
       const others = new Set(partsFor(of).filter(q => q.id !== 'none' && q.id !== build[of] && reach(of, q.id)).filter(q => !standOf(of, q).stop).map(q => q.base ?? q.id));
       if (part) others.delete(part.base ?? part.id);
-      return `<li class="tile place ${on ? '' : 'empty'}" data-place="${of}">${of === 'paint' ? `<i style="background:#${(part.color ?? p.frame.color).toString(16).padStart(6, '0')}"></i>` : pic(of, on ? part.id : 'none')}
+      return `<li class="tile place ${on ? '' : 'empty'}" data-place="${of}">${of === 'paint' ? `<i style="background:#${(part.color ?? p.frame.color).toString(16).padStart(6, '0')}"></i>` : pic(of, on ? part.id : 'none', p.frame)}
         ${on && of !== 'paint' && !state.free ? badge(c) : ''}${others.size ? `<em class="more">+${others.size}</em>` : ''}
         <b>${placeLabel(of)}</b><small>${on ? title(part) : off ? 'Still to fit' : 'Nothing on'}${others.size ? ` · ${others.size} more ${state.free ? '' : 'of yours '}go${others.size > 1 ? '' : 'es'} on` : ''}</small></li>`;
     };
@@ -1289,7 +1294,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       });
       return (gaps.length ? head(`Empty places · ${missing(b).length}`) + gaps.join('') : '') + head(`On it · ${b.parts.length} part${b.parts.length === 1 ? '' : 's'}`)
         + held.map(([of, id, c]) => item(`data-gtake="${i}|${of}"`, of === 'frame' ? '' : 'Take off', !state.free, title(partOf(of, id)),
-          `${SLOTS[of]} · ${pct(c)}${of === 'frame' ? ' · the frame is the bike' : ' · into your spares'}`, of, id, c)).join('');
+          `${SLOTS[of]} · ${pct(c)}${of === 'frame' ? ' · the frame is the bike' : ' · into your spares'}`, of, id, c, resolve(b.build).frame)).join('');
     };
     // Duplicates (spares.js): second copies of parts, kept at home. Any workshop buys them, one by one or the lot.
     const dupeRows = selling => {
@@ -1311,7 +1316,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     // need, like what standards the bike requires"): what is missing first, each place with the size or kind the frame takes (partsrun.js).
     const needRows = id => {
       const f = partOf('frame', id), all = frameNeeds(state, id), lacks = all.filter(q => !q.have && !q.on), must = lacks.filter(q => !q.spare), have = all.filter(q => q.have);
-      const line = (q, part, words) => `<li class="lace fitted">${part ? pic(q.slot, part) : ''}<b>${placeLabel(q.slot)}${q.takes ? ` · <span class="takes">${q.takes}</span>` : ''}<small>${words}</small></b></li>`;
+      const line = (q, part, words) => `<li class="lace fitted">${part ? pic(q.slot, part, f) : ''}<b>${placeLabel(q.slot)}${q.takes ? ` · <span class="takes">${q.takes}</span>` : ''}<small>${words}</small></b></li>`;
       const shopOf = q => WORKSHOPS[q.shop].name, buys = q => (q.no ? `Yours won't go on: ${q.no}. ` : '')
         + (!q.offer ? 'No shop in town has one: look in the woods and at the other shops' : `${title(partOf(q.slot, q.offer.id))} fits, ${q.offer.price} caps: ${q.offer.gotIn ? `${shopOf(q)} gets one in once this frame is in your stand` : shopOf(q)}`);
       const group = (name, some, row) => some.length ? head(`${name} · ${some.length}`) + some.map(row).join('') : '';
@@ -1435,7 +1440,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       const fittedRow = of => {
         const id = build[of], c = state.owned[of][id] ?? 1;
         if (!home || state.free || of === 'frame' || !REAL.includes(of)) return placeTile(of);
-        return `<li class="lace fitted">${pic(of, id)}<b>${title(partOf(of, id))}<small>${placeLabel(of)} · ${pct(c)}</small></b><button data-place="${of}">Change</button>${c < 1 && tunable(of) ? `<button data-tune="${id}" data-in="${of}" ${state.kits ? '' : 'disabled'}>Tune up</button>` : ''}<button data-off="${of}">Take off</button><button data-off="${of}|bin">To the bin</button></li>`;
+        return `<li class="lace fitted">${pic(of, id, p.frame)}<b>${title(partOf(of, id))}<small>${placeLabel(of)} · ${pct(c)}</small></b><button data-place="${of}">Change</button>${c < 1 && tunable(of) ? `<button data-tune="${id}" data-in="${of}" ${state.kits ? '' : 'disabled'}>Tune up</button>` : ''}<button data-off="${of}">Take off</button><button data-off="${of}|bin">To the bin</button></li>`;
       };
       return (left.length ? head(`In the stand · ${left.length} to fit`) + none(`Fit them in any order that works. ${S.came(state) ? `Stop whenever you like: it waits here as it is, and you ride out on your ${esc(S.came(state).name)}.` : 'You can only ride it once it is whole.'}`)
         + left.map(gap).join('') + `<li class="lace" data-do="fitall"><b>Fit the rest for me</b><small>From your spares and the parts bin</small><button data-do="fitall">Fit the rest</button></li>` : '')
