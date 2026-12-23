@@ -1497,6 +1497,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   a hand from the axle). Rear brake housing passes the left of the seat tube and turns down behind it once; a top-pull front derailleur's stop is on the back of the seat
   tube; a rear disc's line goes down the down tube and along the left chain stay, up into the caliper from in front (`below` in `discCaliper`, which says where its line goes in). `lay()`
   also keeps housing out of the tubes. check.mjs builds 119 bikes and fails on a bend under 18 mm or a run through a tube (`userData.housed`).
+  A front disc's line (Finn, 2026-12-22: "front cable housing should go down the fork for the disk brakes") comes down beside the head tube, onto the rotor-side leg under the crown and round to its back, held by guides, and into the caliper
+  from above (`downFork`). A cable disc's caliper sits farther round behind the leg than a hydraulic one, or its barrel would be inside it. check.mjs measures each (`housed.fork`).
   Every housing end has a ferrule; stops and guides are brazed on in frame paint; front cantis end at a headset hanger, rear
   ones at a hanger on the seat-stay bridge. Rear brakes stand square to the seat stays, front ones upright.
 - The drivetrain is six slots (crankset, front and rear derailleur, cassette, chain, shifters) and brakes
