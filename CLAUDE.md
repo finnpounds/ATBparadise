@@ -204,9 +204,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/pad.js` | Which controller is in use: an Xbox pad (named by its id) gets its own button names in every hint (Ⓐ Ⓑ Ⓧ Ⓨ, LB RB LT RT, LS RS, View, Menu), rewritten as text lands on the page; place and part names are left alone. PlayStation pads (DualSense, DualShock 4) keep the written names. |
 | `src/jobs.js`, `src/jobbook.js` | The mission book. jobs.js, no rendering: its tabs (`TABS`, by mission group), what a mission's page says (`entry`) and what is done, read off the save (`finished`). jobbook.js draws it: the list, the page, the pencil map, and the order book of the story's repairs. |
 | `src/minimap.js`, `src/bigmap.js`, `src/sound.js`, `src/game.js`, `src/settings.js` | Minimap; full map with waypoints and fast travel; sound; saved progress; settings screen. |
-| `src/soundkit.js` | Sounds made from scratch as plain numbers (no Web Audio, so node renders them too): crunch banks per surface (many tiny impacts ringing at a stone's pitch), pavement and slickrock roll loops, skids (stick-slip), brake pads on a rim or rotor, the chain's rollers on the teeth, landings, rim and pedal strikes, rock knocks, hop pops. sound.js makes them a few a frame after start(). `node tools/soundkit_check.mjs dir` writes each to a WAV. |
+| `src/soundkit.js` | Sounds made from scratch as plain numbers (no Web Audio, so node renders them too): crunch banks per surface (many tiny impacts ringing at a stone's pitch), skids (stick-slip), brake pads on a rim or rotor, the chain's rollers on the teeth, landings, rim and pedal strikes, rock knocks, hop pops. sound.js makes them a few a frame after start(). `node tools/soundkit_check.mjs dir` writes each to a WAV. |
+| `src/tyres.js` | Tyres rolling, from field recordings (`sounds/roll_*.mp3`) played in random overlapping pieces, never looped; and the real cracks cut out of them (`pops`). sound.js's `ROLL` says which recording, speed, brightness and loudness each surface gets. |
+| `tools/make_rolls.py` | Makes those three files from the downloads (`python3 tools/make_rolls.py FOLDER`). |
 | `tools/soundride.mjs` | Renders a scripted ride of about 3.5 minutes (`tools/soundride.js`: dirt, gravel, skids, road, brakes, rocks, landings, puddle, snow, each songbird, paddling, then twelve places to stand and listen) through sound.js offline in headless Chromium to a WAV, and prints each section's loudness, the audio nodes made a second and update()'s time. Use it before and after any change to the sound. |
-| `sounds/` | Samples cut from Finn's ride footage by `tools/cut_sounds.py`. `sounds/index.html` plays them. |
+| `sounds/` | Tyre recordings from the web, all CC0 (`SOURCES.md`: whose, where, licence; add a line for any new one), and clicks cut from Finn's ride footage by `tools/cut_sounds.py`. `sounds/index.html` plays them. |
 | `tools/` | `build_map.py` (map data; `--height-only` keeps the trails), `build_paradise.mjs`, `build_ridgegap.mjs` and `build_bridges.mjs` (the made-up maps; the later ones copy the first's noise, shapes and path router), `cut_sounds.py`. |
 | `old/` | The first, invented map. Not used. |
 
@@ -1727,6 +1729,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   bike's 0.55 m either side, so it hit trees it had cleared. Stones and BBs still are, since the shooting stands were placed with that. Seen headless; not felt by Finn.
   `basket()` catches, spits out (fast and off-centre), lets through (very fast), and knocks back off band, cage or pole. A scorecard
   shows after each hole and at the end; `state.discHoles` keeps each hole's best.
+  It goes however the game is left (`hideCard`, from `getOn` and `getOff`); a round's last card stays seven seconds. Left in the pause after the last hole, disc or mini golf, the round counts (Finn, 2026-12-22: scores "don't vanish after you finish").
 - Mini golf (Finn, 2026-12-18: "take a look at the tiki minigolf folder on my computer and build mini golf into the game"): nine
   original holes on felt lanes with timber rails, side by side on a plot near town on every map (`MINIGOLF` in venues.js), par 24.
   From Tiki Golf (Finn's rebuild of a GameCube minigame, `Code Projects/Games/TikiGolf`) only the mechanics and ball numbers were
@@ -2452,6 +2455,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   the tyres pop as the bike leaves the ground, and wind buffets past about 25 km/h. Levels matched to the old mix by `tools/soundride.mjs`
   (pavement went from -43 to -37 dBFS, the rest within 2 dB); it makes fewer audio nodes than before (filters 11.5 a second to 2), and
   update() costs about 0.03 ms a frame more. Not heard by ear: Finn judges it.
+- Tyres that don't loop (Finn, 2026-12-22: "The loop of the audio is kind of like jarring ... actually riding on dirt should sound satisfying and realistic"). Where older entries differ, this wins. Dirt was one 3 s clip of
+  ride footage over and over, with nothing above 4.5 kHz. Now three real recordings of a mountain bike (dirt, gravel, road; 73 s, 860 KB, no more than the old three) are played by `src/tyres.js` in pieces of 1 to 2 s picked at
+  random, melting into each other, one string for the front tyre and a quieter one for the back; two as loud blurred into a hiss. Every surface uses one of the three (`ROLL`), so the made-up pavement and slickrock loops
+  are gone. A walk is a dull murmur with cracks in it, speed opens it up; it bites leaning, braking, sliding and in a dip, goes light over a crest, and every few metres is a little looser or smoother (`patch`). The 24 sharpest real
+  cracks of dirt and of gravel took the place of soundkit's crunches, and go under feet, landings and skids. Loudness is within about 2 dB of before. Closest repeat in 19 s of steady dirt: 0.78 alike before (1 is the same), 0.05 now.
+  The audio nodes went from 59 to 69 a second. Not heard by ear: Finn judges it.
 - Tricks from the riding controls (Finn, 2026-12-20: "an extension of the controls that already exist that could control little jibs and
   tricks ... a bunny hop and leaning forward and stalling on something and then popping backwards and riding backwards and doing 180s and
   360s ... a really natural extension of the controls right now"). The design (no new buttons: the stick is the rider's weight at the pop

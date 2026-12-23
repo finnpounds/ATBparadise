@@ -4939,6 +4939,23 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(names.length > 40 && !twice.length, `sound.js: ${names.length} sounds found, named twice: ${twice.join(', ')}`);
 }
 
+// Tyres (tyres.js): a minute of pieces out of a 27 s recording, none starting within a second of one just played, all inside it; and the cracks
+// cut out of a hiss with six in it are those six.
+{
+  const { pickStart, pops } = await import('./src/tyres.js'), recent = [];
+  let near = Infinity, last = 0;
+  for (let i = 0; i < 110; i++) {
+    const at = pickStart(27.6, 2.2, recent);
+    near = Math.min(near, ...recent.map(r => Math.abs(r - at))); last = Math.max(last, at + 2.2);
+    recent.push(at); if (recent.length > 8) recent.shift();
+  }
+  expect(near > 0.5 && last <= 27.6, `the tyres play a stretch again too soon (${near.toFixed(2)} s from one just played), or run off the end (${last.toFixed(1)} s)`);
+  const sr = 8000, x = Float32Array.from({ length: sr * 4 }, () => 0.05 * (Math.random() - 0.5)), at = [0.5, 1.1, 1.7, 2.3, 2.9, 3.5];
+  for (const t of at) for (let k = 0; k < 40; k++) x[t * sr + k] += Math.exp(-k / 10) * (k % 2 ? -0.8 : 0.8);
+  const got = pops(x, sr, 6);
+  expect(got.length === 6 && got.every(y => Math.abs(Math.max(...y.map(Math.abs)) - 1) < 1e-5 && y.findIndex(v => Math.abs(v) > 0.5) < sr * 0.02), 'the cracks cut out of a recording do not start with the crack');
+}
+
 let paintHerds, paintLairs;
 // Paintball (paintball.js), laid after everything else as the game does: at its stored spot, dry and fairly level, off the paths, its
 // sign walked up to; every cover solid, every corner of the field reached; matches the riders play out end in good time with nobody
