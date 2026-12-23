@@ -1449,6 +1449,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   colour, `finish`, `base`), identical but for `color`, so saves, rules and wear need nothing new; partMesh.js keys its look tables by
   `base`. Stashes, shelves and free bins pick a part by its first colour, then a colour (`colourway`). The parts screen shows one
   tile a part (the colour fitted or owned) and a Colour row of the fitted part's colours over the slot, greyed where not found.
+  Red treads (Finn, 2026-12-23: "and the red tread?"): Ultradynamico makes red only as the Mars in 26 and 27.5 x 2.2 and the Cava in 26 x 2.1, and green with a black middle (`stripe`) only as the Cava 700 x 33, so those are three `late` tyres of their own
+  with those colours; a colour can't have its own sizes. The Rosé and Brut come in grey only.
   More colours (Finn, 2026-12-20: "more colors of parts, like blue chainring bolts ... Greens and golds and oranges"): a COLOURWAYS
   entry's third field lists colours added later; they are `late`, and the stashes' pickers call `colourway(..., old = true)`, which
   skips them, so every stash holds what it held (check.mjs checks). Shops, free bins and drops offer them all. 584 colour variants

@@ -2179,7 +2179,9 @@ export function tyre(part, M, { R = 0.335, w = (Object.values(part.fit ?? {})[0]
   const g = new THREE.Group(), rubber = M(part.tread ?? RUBBER);
   const ring = (major, color, sx = 1) => { const m = put(g, new THREE.TorusGeometry(major, w, 14, 72), M(color), [0, 0, 0], [0, Math.PI / 2, 0]); m.scale.z = sx; return m; };
   ring(R - w, part.tread ?? RUBBER);
-  if (WALLS[part.wall]) ring(R - w - 0.007, WALLS[part.wall], 1.07);
+  const wall = wallOf(part);
+  if (wall != null) ring(R - w - 0.007, wall, 1.07);
+  if (part.stripe != null) put(g, new THREE.LatheGeometry(stripeLine(R - w, w), 72), M(part.stripe), [0, 0, 0], [0, 0, Math.PI / 2]);
   const knobs = tread(part, R, w * 2, rubber);
   if (knobs) g.add(knobs);
   for (const m of tyreLabels(part, R, w)) g.add(m);
@@ -2192,6 +2194,10 @@ export function tyre(part, M, { R = 0.335, w = (Object.values(part.fit ?? {})[0]
 const LABELS = new Map();
 // Coloured sidewalls: tan (gumwall) and grey (Vittoria's anthracite). Black walls are the tread's rubber.
 export const WALLS = { tan: 0xb98a55, grey: 0x5c5f63 };
+// The colour of a tyre's walls where they are not its tread's rubber: a black wall under a coloured tread is drawn too.
+export const wallOf = tyre => WALLS[tyre.wall] ?? (tyre.tread != null ? RUBBER : null);
+// A tread's middle in another colour (`stripe`): a band just over the casing (radius w round a circle of radius c), as a lathe's points.
+export const stripeLine = (c, w) => Array.from({ length: 9 }, (_, i) => { const a = (i / 4 - 1) * 0.6, r = w + 0.0006; return new THREE.Vector2(c + Math.cos(a) * r, Math.sin(a) * r); });
 // Words as a texture, kept for the next time: plain slanted capitals, never a maker's logo.
 function wordsTexture(text, ink) {
   const key = text + ink;

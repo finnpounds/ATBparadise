@@ -8,7 +8,7 @@ import { dressRider, bone, bone2, joint as bend, clothMaterial } from './riderMe
 import { makeSide, layHand, propMesh, dressProp } from './handheld.js';
 import { iceMaterial, goldMaterial, glitter } from './bling.js';
 import { riderScale, wearing, CLOTH, SKIN, HAIR_COLOR, START, START_LOOK } from './apparel.js';
-import { crankset, pedal, cassette, rearMech, frontMech, chainRun, chainLoop, cogX, lever, roadLever, shifter, grip, brakeSet, PAD_UP, CANTI_WIDE, saddle as saddleMesh, seatpostHead, hub as hubMesh, stem as stemMesh, quillAdapter, headset as headsetMesh, tread, orient, bake, TOOTH, tyreLabels, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo, seatCollar, skewer, bell as bellMesh, tailLight, wireTail, housingMat, housingTube, fine, isFine, creased, rounded } from './partMesh.js';
+import { wallOf, stripeLine, crankset, pedal, cassette, rearMech, frontMech, chainRun, chainLoop, cogX, lever, roadLever, shifter, grip, brakeSet, PAD_UP, CANTI_WIDE, saddle as saddleMesh, seatpostHead, hub as hubMesh, stem as stemMesh, quillAdapter, headset as headsetMesh, tread, orient, bake, TOOTH, tyreLabels, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo, seatCollar, skewer, bell as bellMesh, tailLight, wireTail, housingMat, housingTube, fine, isFine, creased, rounded } from './partMesh.js';
 import { frontRack, basket, rearRack, pannier, seatPack, barRoll, frameBag, saddleBag, wedge, stemBag, tankBag } from './cargoMesh.js';
 import { oneMesh } from './onemesh.js';
 import { lighten } from './coarse.js';
@@ -19,7 +19,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 const V = p => new THREE.Vector3(p[0], p[1], p[2]);
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
 const CRANK = 0.17, PEDAL_X = 0.12, THIGH = 0.44, SHIN = 0.47;
-const SILVER = 0xc4c8cf, BLACK = 0x1c1c1e, TAN = 0xb98a55, WALL = { tan: TAN, grey: 0x5c5f63 };   // grey: Vittoria's anthracite
+const SILVER = 0xc4c8cf, BLACK = 0x1c1c1e;
 
 // Stretch a unit cylinder so it runs from a to b.
 function setTube(mesh, a, b) {
@@ -576,7 +576,9 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
     };
     const rubber = tyres.tread ?? BLACK;   // coloured tread compounds (grey, red) on some tyres
     casing(outer - w, w, w, rubber);
-    if (WALL[tyres.wall]) casing(outer - w - 0.007, w * 1.07, w, WALL[tyres.wall]);   // a little wider, so it shows on the sidewalls
+    const wall = wallOf(tyres);
+    if (wall != null) casing(outer - w - 0.007, w * 1.07, w, wall);   // a little wider, so it shows on the sidewalls
+    if (tyres.stripe != null) shape(g, lathe(stripeLine(outer - w, w).map(p => [-p.y, p.x]), lite ? 36 : 56), mat(tyres.stripe), v(0, 0, 0));
     for (const m of tyreLabels(tyres, outer, w)) g.add(m);
     const knobs = tread(tyres, outer, w * 2, mat(rubber));
     if (knobs) g.add(knobs);
