@@ -35,6 +35,7 @@ const SHAPE = {
   rolled: { grip: 'pinch' },
   pipe:   { grip: 'pinch' },
   box:    { grip: 'wrap', r: 0.01, top: 0.052, lip: 0, up: 0.022, lead: 0.06, tip: [1.15, 1.15], pov: [1.0, 1.0] },
+  slab:   { grip: 'wrap', r: 0.01, top: 0.069, lip: 0, up: 0.026, lead: 0.06, tip: [1.15, 1.15], pov: [1.0, 1.0] },
   stick:  { grip: 'wrap', r: 0.007, top: 0.06, lip: 0, up: 0.026, lead: 0.06, tip: [1.15, 1.15], pov: [1.0, 1.0] },
 };
 const SMOKING = { cig: 1, rolled: 1, pipe: 1 };
@@ -107,6 +108,7 @@ const MAKE = {
   rolled: ({ filter, paper, weed }, left) => { const L = 0.008 + 0.068 * left, r1 = weed ? 0.0062 : 0.0046, R = 0.0034 + (r1 - 0.0034) * left; return [[along(cyl(0.0036, 0.0034, 0.016, 8)), filter, 0, 0, 0.008], [along(cyl(R, 0.0036, L, 8)), paper, 0, 0, 0.016 + L / 2], [along(cyl(R * 0.75, R * 0.97, 0.006, 8)), 0x7f7f7d, 0, 0, 0.0185 + L]]; },
   pipe: () => [[along(cyl(0.0105, 0.0068, 0.075, 10)), 0x2aa198, 0, 0, 0.0375], [new THREE.SphereGeometry(0.0165, 12, 9), 0x2aa198, 0, 0.001, 0.08], [along(new THREE.TorusGeometry(0.0125, 0.0035, 6, 14)), 0x1f7f8c, 0, 0.0145, 0.08], [new THREE.SphereGeometry(0.0055, 7, 5), 0xf2c14e, 0.0085, 0.001, 0.045], [new THREE.SphereGeometry(0.0045, 7, 5), 0xd9466f, -0.0085, 0.002, 0.03], [cyl(0.0105, 0.0105, 0.002, 10), 0x39421d, 0, 0.0152, 0.08]],
   box: ({ paper, filter }) => [[box(0.026, 0.072, 0.0135), paper, 0, -0.004], [box(0.0265, 0.016, 0.014), shade(paper, 0.6), 0, -0.032], [box(0.017, 0.03, 0.0142), 0x0f1420, 0, 0.0], [box(0.014, 0.008, 0.01), filter, 0, 0.035], [box(0.011, 0.011, 0.007), filter, 0, 0.0445]],
+  slab: ({ paper, filter }) => [[box(0.027, 0.1, 0.013), paper, 0, -0.002], [box(0.0274, 0.003, 0.0134), shade(paper, 0.7), 0, 0.044], [box(0.022, 0.006, 0.011), filter, 0, 0.051], [box(0.016, 0.015, 0.0075), filter, 0, 0.0615]],
   stick: ({ paper, filter }) => [[box(0.0125, 0.082, 0.0085), paper, 0, -0.01], [box(0.0105, 0.021, 0.0072), filter, 0, 0.0405], [cyl(0.0026, 0.0026, 0.001, 8).rotateX(Math.PI / 2), 0xe8eef5, 0, -0.004, 0.0044]],
 };
 // How finely each is worn down as it goes: sips, drags and bites all look different, and each look is made once.
@@ -213,7 +215,7 @@ export function makeHeld(parent) {
       mesh.visible = k > 0.02;
       const glow = smooth((lift - 0.9) * 10), vape = !!cur.K.vape;
       ember.visible = !drink && cur.lit !== false || (vape && glow > 0.1);
-      if (vape) { ember.geometry = COAL; ember.scale.set(0.35, 0.4, 0.35); ember.position.set(0, cur.shape === 'box' ? 0.006 : -0.024, cur.shape === 'box' ? 0.0075 : 0.0045); ember.rotation.x = Math.PI / 2; ember.material.color.set(0x7dd3fc); }
+      if (vape) { ember.geometry = COAL; ember.scale.set(0.35, 0.4, 0.35); ember.position.set(0, cur.shape === 'box' ? 0.006 : cur.shape === 'slab' ? -0.042 : -0.024, cur.shape === 'box' ? 0.0075 : cur.shape === 'slab' ? 0.007 : 0.0045); ember.rotation.x = Math.PI / 2; ember.material.color.set(0x7dd3fc); }
       else if (ember.visible) {
         const pipe = cur.shape === 'pipe';
         ember.geometry = pipe ? COAL : EMBER; ember.rotation.x = 0;

@@ -55,10 +55,12 @@ export const SMOKES = {
   // Vapes (Finn, 2026-12-21: "and vapes lol, like a geek bar and a crave and stuff"): disposables, so nothing is lit and nothing
   // burns away held (burn 0); one in the bag is a session of `drags` hits, and a disposable bought is `pack` sessions. Nicotine
   // steadies a little less than a cigarette and costs the legs less; a big sweet cloud and no wisp off the end. shape: 'box' (a
-  // Geek Bar or Elf Bar's flat body) or 'stick' (a Krave or a JUUL); paper is the body's colour, filter the mouthpiece's.
+  // Geek Bar or Elf Bar's flat body) 'stick' (the mango Crave or a JUUL) or 'slab' (a Crave Max, 121 x 27 x 13 mm); paper is the body's colour, filter the mouthpiece's.
   geekbar:   { name: 'Geek Bar Pulse, Blue Razz Ice', one: 'the Geek Bar', drags: 12, steady: 0.7, lungs: 0.4, burn: 0, vape: true, shape: 'box', paper: 0x2563eb, filter: 0x111827, pack: 10, price: 8, flavour: 'blue razz' },
   elfbar:    { name: 'Elf Bar BC5000, Watermelon Ice', one: 'the Elf Bar', drags: 12, steady: 0.7, lungs: 0.4, burn: 0, vape: true, shape: 'box', paper: 0xec4899, filter: 0xf5f5f5, pack: 10, price: 7, flavour: 'watermelon' },
-  krave:     { name: 'Krave disposable, Mango', one: 'the Krave', drags: 10, steady: 0.7, lungs: 0.4, burn: 0, vape: true, shape: 'stick', paper: 0xf59e0b, filter: 0x1f2937, pack: 6, price: 4, flavour: 'mango' },
+  krave:     { name: 'Crave disposable, Mango', one: 'the Crave', drags: 10, steady: 0.7, lungs: 0.4, burn: 0, vape: true, shape: 'stick', paper: 0xf59e0b, filter: 0x1f2937, pack: 6, price: 4, flavour: 'mango' },
+  // Finn, 2026-12-22: "the crave is good. add the Clear 3%". Size from a review's table; its white is a guess (no photo could be opened).
+  craveclear: { name: 'Crave Max, Clear 3%', one: 'the Crave Clear', drags: 10, steady: 0.6, lungs: 0.3, burn: 0, vape: true, shape: 'slab', paper: 0xf1f5f9, filter: 0xcbd5e1, pack: 6, price: 4, flavour: 'unflavoured' },
   juul:      { name: 'JUUL, Mint pods', one: 'the JUUL', drags: 12, steady: 0.8, lungs: 0.5, burn: 0, vape: true, shape: 'stick', paper: 0x3f3f46, filter: 0x111111, pack: 8, price: 7, flavour: 'mint', unit: 'the pen and a pack of pods' },
 };
 export const HOUSE_SMOKE = 'marlboro';

@@ -77,6 +77,9 @@ const heardOf = (s, o) => !o.extra || !!o.ready?.(s) || s.work.done.includes(o.i
 const rest = s => ORDERS.filter(o => !o.last && !o.extra && !s.work.done.includes(o.id));
 const open = s => s.work.met ? ORDERS.filter(o => !s.work.done.includes(o.id) && heardOf(s, o) && (o.needs ? o.needs.every(id => s.work.done.includes(id)) : o.last && o.from === undefined ? !rest(s).length : s.work.done.length >= (o.from ?? 0))) : [];
 const main = s => open(s).filter(o => !o.extra);
+// The one on the objective line: the next in the list, but for a chapter that says which comes `first` (one near its board). Only what is
+// suggested: any can be done in any order.
+const lead = s => { const m = main(s), said = s.work.said, f = CHAPTER.first; return f && (!said || said === 'meet' || said === f) && m.find(o => o.id === f) || m[0]; };
 export const isOpen = (s, id) => on(s) && open(s).some(o => o.id === id);
 
 // The last order done and its words not all said: they come first, before anything still on the board (a later chapter's last order can be
@@ -86,7 +89,7 @@ const closing = s => ORDERS.some(o => o.last && s.work.done.includes(o.id)) && s
 function step(s, at) {
   const w = s.work, C = CHAPTER;
   if (!w.met) return { ...C.meet, key: 'meet' };
-  const o = !closing(s) && main(s)[0];
+  const o = !closing(s) && lead(s);
   if (o) { const p = partOf(s, o.id); return { key: o.id, who: o.who ?? C.who, chapter: `Work order: ${o.name}`, goal: o.goal(s, p, at), say: o.say, where: () => o.where(s, p, at) }; }
   const e = C.after[w.end];
   return e ? { ...e, key: e.id } : null;
@@ -98,7 +101,7 @@ export function current(s, at) {
 // The orders still open besides the one on the objective line, for the map's Missions tab.
 export function missions(s) {
   if (!on(s)) return [];
-  return open(s).filter(o => o !== (!closing(s) && main(s)[0])).map(o => { const p = partOf(s, o.id); return { id: `work:${o.id}`, group: 'Work orders', title: o.goal(s, p), note: `${o.name} · any order you like`, at: o.where(s, p) }; });
+  return open(s).filter(o => o !== (!closing(s) && lead(s))).map(o => { const p = partOf(s, o.id); return { id: `work:${o.id}`, group: 'Work orders', title: o.goal(s, p), note: `${o.name} · any order you like`, at: o.where(s, p) }; });
 }
 // The order book, for the shed's wall, the Book tab and any other screen: one entry an order. state is 'shut' (waits for the others), 'open'
 // or 'done'; count [done, of] where it comes in parts; at where it is now; opened who it let move: { who, order, came: [x, z, yaw] | null, ask, asked: null | 'on' | 'done' }.
@@ -141,7 +144,7 @@ export function tick(s, at, pad, touch) {
   } else check(s, ev, at);
   // An order you have come to by yourself, not by way of the objective line, is told as you get there (but where the board is: there you'd be told all of them).
   const board = CHAPTER.meet.where();
-  if (w.met && CHAPTER.n && Math.hypot(board.x - at.x, board.z - at.z) > 40) for (const o of open(s).slice(1)) {
+  if (w.met && CHAPTER.n && Math.hypot(board.x - at.x, board.z - at.z) > 40) for (const o of open(s).filter(q => q !== lead(s))) {
     const p = partOf(s, o.id), to = !p.told && o.where(s, p, at);
     if (to && Math.hypot(to.x - at.x, to.z - at.z) < 25) { p.told = true; ev.push({ kind: 'say', who: o.who ?? CHAPTER.who, chapter: o.name, goal: o.goal(s, p, at), text: typeof o.say === 'function' ? o.say(pad, touch, s) : o.say }); break; }
   }
@@ -165,11 +168,19 @@ export function tick(s, at, pad, touch) {
   }
   return ev;
 }
+// A chapter with a place of its own to come in at (`arrive`: { from, port, x, z, heading }): what it is, the first time you cross from
+// the island before it with the board not yet found, wherever you left from and even if you had been before it had one. The letter is said (again), after the scene.
+export function arrival(s, from) {
+  const a = CHAPTER?.arrive;
+  if (!on(s) || a?.from !== from || s.work.met || s.work.arrived) return null;
+  s.work.arrived = true; s.work.letter = false;
+  return a;
+}
 // The letter you arrive with: said once, before the first ride's lessons.
 export function letter(s) {
   if (!on(s) || s.work.letter) return [];
   s.work.letter = true;
-  return [{ kind: 'scene', id: 'arrive' }, { kind: 'say', ...CHAPTER.letter }];
+  return [...(CHAPTER.arrive && !s.work.arrived ? [] : [{ kind: 'scene', id: 'arrive' }]), { kind: 'say', ...CHAPTER.letter }];
 }
 
 // What there is to do where you stand: the nearest open spot in reach (`more`: so many metres past it), or null.
