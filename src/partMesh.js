@@ -551,6 +551,8 @@ export function crankset(part, M, { crank = 0.17, armX = ARM_X, wide = 0, bolts 
   // ext: the spindle is fixed to the right arm, in bearings outside the shell. 'cnc' arms are machined from bar stock
   // (White Industries, Middleburn, Hope): slim, softly rounded, a groove down the face.
   const direct = !!part.direct || st.arm === 'hollow', ext = part.spindle === 'external' || st.arm === 'hollow', cnc = st.arm === 'cnc';
+  // White Industries bolt both arms onto the spindle, an extractor cap over each bolt (whiteind.com); so does any crank given extractor caps.
+  const wi = pid(part).startsWith('white-industries-'), bolted = wi || caps?.style === 'extractor';
   const rings = [...(part.rings ?? [40])].sort((a, b) => b - a), n = rings.length, arms = part.arms ?? 5;
   const ringX = i => -RING_X - (n - 1 - i) * RING_STEP;
   const modern = arms === 4 && (part.year ?? 0) >= 2010 || part.color === 0x26262a;
@@ -680,17 +682,22 @@ export function crankset(part, M, { crank = 0.17, armX = ARM_X, wide = 0, bolts 
         face.rotateY(s * Math.PI / 2); if (s < 0) face.rotateX(Math.PI);   // facing outwards on both sides
         put(g, face, M(part.color === 0x26262a ? 0x45474d : broad ? 0xe4e7ec : 0xdadde2), [s * (armX + depth / 2 + 0.0021), 0, 0]);
       }
-      if (ext) {                                 // two-piece crank: a preload cap and two pinch bolts on the left; the right arm's spindle is flush
+      const face = armX + depth / 2 + (cnc ? 0.0035 : 0.002);      // the arm's outer face, bevel and all: what is on it has to stand proud of this
+      if (ext && bolted) {                       // an extractor cap on both arms: a threaded ring, two holes for the pin spanner, the arm bolt's hex in the middle
+        discX(g, dark, 0.0136, 0.0012, s * face, 0, 0, 20);
+        discX(g, capM, 0.0124, 0.003, s * face, 0, 0, 20);
+        discX(g, dark, 0.0056, 0.0012, s * (face + 0.0013), 0, 0, 6);
+        for (const k of [-1, 1]) discX(g, dark, 0.0013, 0.0012, s * (face + 0.0013), k * 0.0089, 0, 6);
+      } else if (ext) {                          // two-piece crank: a preload cap on the left; the right arm's spindle is flush
         if (s > 0) {
           discX(g, caps?.color != null ? capM : dark, cnc ? 0.0125 : 0.0105, 0.003, armX + depth / 2 + 0.003, 0, 0, cnc ? 16 : 12);
-          if (caps?.style === 'extractor') discX(g, dark, 0.0045, 0.0012, armX + depth / 2 + 0.0048, 0, 0, 6);   // the self-extractor's hex
           for (const k of [-1, 1]) discX(g, dark, 0.0018, 0.001, armX + depth / 2 + 0.0047, k * 0.004, 0, 5);
-          for (const y of [0.026, 0.036]) {
-            rod(g, hardware, 0.0022, v(armX, y, -w0 - 0.003), v(armX, y, w0 + 0.003), 6);
-            discX(g, hardware, 0.0032, 0.004, armX, y, w0 + 0.004, 6).rotation.set(Math.PI / 2, 0, 0);
-          }
-        } else discX(g, M(STEEL), 0.011, 0.002, -(armX + depth / 2 + 0.002), 0, 0, 12);
-      } else cap(s, armX + depth / 2 + 0.0028, st.arm === 'xtr' || st.arm === 'hollow4' ? 'hex' : 'pins');
+        } else discX(g, M(STEEL), 0.011, 0.002, -face, 0, 0, 12);
+      } else cap(s, face + 0.0008, st.arm === 'xtr' || st.arm === 'hollow4' ? 'hex' : 'pins');
+      if (ext && !wi && s > 0) for (const y of [0.026, 0.036]) {     // the left arm's pinch bolts
+        rod(g, hardware, 0.0022, v(armX, y, -w0 - 0.003), v(armX, y, w0 + 0.003), 6);
+        discX(g, hardware, 0.0032, 0.004, armX, y, w0 + 0.004, 6).rotation.set(Math.PI / 2, 0, 0);
+      }
       discX(g, M(STEEL), w1 * 0.55, 0.002, s * (armX + depth / 2 + 0.002), s * crank, 0, 8);   // pedal thread insert
     }
   }
@@ -2231,6 +2238,19 @@ export function headset(part, M, { top, bottom, up, r = 0.021, threaded = true, 
   return bake(g);
 }
 
+// ---- quill adapter ----
+// For a threadless stem on a threaded steerer: a quill down into it, a shoulder the stem sits on, and above that a stub as fat as a
+// threadless steerer, which the stem clamps round. top: the shoulder's middle, axis up the steerer, head: where the quill goes
+// in out of sight. h: how much stub stands above the shoulder. whole: lying about by itself, with its wedge showing.
+export function quillAdapter(part, M, { top = v(0, 0, 0), axis = UP, head = v(0, -0.12, 0), h = 0.041, whole = false } = {}) {
+  const g = new THREE.Group(), c = M(part.color), q = part.quill === 1 ? 0.0111 : 0.0127, r = part.top * 0.0127, foot = -top.distanceTo(head);
+  const along = prof => turned(g, c, prof, [top.x, top.y, top.z], 20).quaternion.setFromUnitVectors(v(1, 0, 0), axis), at = d => top.clone().addScaledVector(axis, d);
+  along([[foot, whole ? 0 : q - 0.0004], [foot, q], [-0.014, q], [-0.0045, r + 0.0012], [-0.0005, r + 0.0012], [0, r + 0.0004], [0.0004, r], [h - 0.001, r], [h, r - 0.001], [h, 0]]);
+  rod(g, M(BLACK), 0.0062, at(h - 0.0005), at(h + 0.0005), 12); rod(g, M(STEEL), 0.0036, at(h - 0.0005), at(h + 0.0009), 6);   // the expander bolt
+  if (whole) { const w = rod(g, M(STEEL), q, at(foot - 0.026), at(foot - 0.002), 16); w.position.x += 0.0025; }                // the wedge, a little to one side as it grips
+  return g;
+}
+
 // ---- stem ----
 // A stem from `top` (where it meets the steerer, the axis running up the steerer along `axis`) out to
 // the bar clamp at `clamp`. A quill dives down into the steerer to the headset at `head` and has a
@@ -2244,7 +2264,8 @@ const STEM = {
   'nitto-dirt-drop': { make: 'forged' }, 'velo-orange-quill-31': { make: 'tube' }, 'syncros-cattle-prod': { bolts: 2 }, 'answer-atac': { hanger: true },
   'salsa-moto': { cap: 0xd4a73a }, 'ritchey-4-axis': { window: true }, 'salsa-guide': { window: true },
 };
-export function stem(part, M, { top = v(0, 0, 0), clamp = v(0, 0.02, 0.1), axis = UP, head = v(0, -0.06, 0), headset = false } = {}) {
+// adapter: a threadless stem on a quill adapter, which is drawn by itself.
+export function stem(part, M, { top = v(0, 0, 0), clamp = v(0, 0.02, 0.1), axis = UP, head = v(0, -0.06, 0), headset = false, adapter = false } = {}) {
   const g = new THREE.Group(), c = M(part.color ?? SILVER), steel = M(STEEL), dark = M(BLACK);
   const barR = part.clamp / 2000 + 0.004;
   const out = clamp.clone().sub(top).normalize();
@@ -2299,7 +2320,7 @@ export function stem(part, M, { top = v(0, 0, 0), clamp = v(0, 0.02, 0.1), axis 
     }
   } else {
     const h = 0.04, big = part.clamp > 30;
-    rod(g, steel, 0.0145, head, top.clone().addScaledVector(axis, h / 2 + 0.006), 12);              // the steerer, up through the stem
+    if (!adapter) rod(g, steel, 0.0145, head, top.clone().addScaledVector(axis, h / 2 + 0.006), 12);              // the steerer, up through the stem
     if (!headset) for (let k = 0; k < 2; k++) rod(g, dark, 0.017, head.clone().lerp(top, 0.3 + k * 0.3), head.clone().lerp(top, 0.3 + k * 0.3).addScaledVector(axis, 0.008), 12);   // spacers (the bike draws its own)
     rod(g, c, 0.019, top.clone().addScaledVector(axis, -h / 2), top.clone().addScaledVector(axis, h / 2), 14);   // the clamp round the steerer
     rod(g, dark, 0.016, top.clone().addScaledVector(axis, h / 2), top.clone().addScaledVector(axis, h / 2 + 0.006), 12);   // top cap

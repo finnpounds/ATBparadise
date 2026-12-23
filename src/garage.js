@@ -9,7 +9,7 @@ export const ROOM = Infinity;        // bikes the garage holds, besides the one 
 // The slots a bike takes parts from. Paint is not a part; cable housing (a coil, cut to length), chainring bolts and crank
 // caps are small hardware you have plenty of once you have any, so they are shared by every bike and never stored; so are
 // seatpost clamps, skewers, ferrules and spoke nipples (2026-12-20).
-export const SHARED = ['brakeHousing', 'shiftHousing', 'ringBolts', 'crankCaps', 'collar', 'skewers', 'ferrules', 'nipples', 'headlamp'];
+export const SHARED = ['brakeHousing', 'shiftHousing', 'ringBolts', 'crankCaps', 'collar', 'skewers', 'ferrules', 'nipples', 'headlamp', 'adapter'];
 // A duplicate of a part at home (spares.js) is a spare too: it takes your copy's place the moment that goes onto a kept bike.
 const dupe = (state, s, id) => (state.dupes ?? []).some(([t, u]) => t === (TWIN[s] ?? s) && u === id);
 export const REAL = Object.keys(SLOTS).filter(s => s !== 'paint' && !SHARED.includes(s));
@@ -47,6 +47,13 @@ function putBack(state, bike) {
   for (const [s, id, c] of bike.parts) gain(state, s, id, c);
 }
 
+// A build with a threadless stem and no quill adapter of yours to put it on: a quill stem instead, if you have a spare one that goes on.
+function heldUp(build, spare) {
+  if (spare('adapter', build.adapter)) return build;
+  const quill = PARTS.stem.find(p => p.kind === 'quill' && spare('stem', p.id) && !why('stem', p, build));
+  return quill ? normalise({ ...build, stem: quill.id }, spare) : build;
+}
+
 // The bike your spare parts would make, with this one in the garage: the best-kept spare in each slot (or nothing,
 // where nothing is a choice), put together as the rules allow. { build } or { lacking: [slots with no spare that fits] }.
 export function spareBike(state) {
@@ -58,7 +65,7 @@ export function spareBike(state) {
     pick[s] = ids[0] ?? (PARTS[s].some(p => p.id === 'none') ? 'none' : null);
   }
   for (const s of SHARED) pick[s] = state.build[s];
-  const build = normalise({ ...pick, paint: state.build.paint, fit: state.build.fit, lacing: state.build.lacing, cold: state.build.cold, mods: state.build.mods }, spare);   // frame work stays with its frame
+  const build = heldUp(normalise({ ...pick, paint: state.build.paint, fit: state.build.fit, lacing: state.build.lacing, cold: state.build.cold, mods: state.build.mods }, spare), spare);   // frame work stays with its frame
   const lacking = Object.keys(SLOTS).filter(s => s !== 'paint' && !spare(s, build[s]));
   return lacking.length ? { lacking } : { build };
 }
@@ -272,7 +279,7 @@ export function buildPlan(state, frame) {
   }
   for (const s of SHARED) pick[s] = old[s];
   const seed = { ...pick, paint: STOCK.paint, cold: old.cold, mods: old.mods };
-  let build = normalise(seed, spare);
+  let build = heldUp(normalise(seed, spare), spare);
   const short = Object.keys(SLOTS).filter(s => s !== 'paint' && !spare(s, build[s]));
   if (short.length) {                              // finish it with parts off the bike being kept
     const either = (s, id) => spare(s, id) || (id in state.owned[s] && s !== 'frame');

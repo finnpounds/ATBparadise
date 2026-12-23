@@ -8,7 +8,7 @@ import { dressRider, bone, bone2, joint as bend, clothMaterial } from './riderMe
 import { makeSide, layHand, propMesh, dressProp } from './handheld.js';
 import { iceMaterial, goldMaterial, glitter } from './bling.js';
 import { riderScale, wearing, CLOTH, SKIN, HAIR_COLOR, START, START_LOOK } from './apparel.js';
-import { crankset, pedal, cassette, rearMech, frontMech, chainRun, chainLoop, cogX, lever, roadLever, shifter, grip, brakeSet, PAD_UP, CANTI_WIDE, saddle as saddleMesh, seatpostHead, hub as hubMesh, stem as stemMesh, headset as headsetMesh, tread, orient, bake, TOOTH, tyreLabels, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo, seatCollar, skewer, bell as bellMesh, tailLight, wireTail, housingMat, housingTube, fine, isFine, creased, rounded } from './partMesh.js';
+import { crankset, pedal, cassette, rearMech, frontMech, chainRun, chainLoop, cogX, lever, roadLever, shifter, grip, brakeSet, PAD_UP, CANTI_WIDE, saddle as saddleMesh, seatpostHead, hub as hubMesh, stem as stemMesh, quillAdapter, headset as headsetMesh, tread, orient, bake, TOOTH, tyreLabels, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo, seatCollar, skewer, bell as bellMesh, tailLight, wireTail, housingMat, housingTube, fine, isFine, creased, rounded } from './partMesh.js';
 import { frontRack, basket, rearRack, pannier, seatPack, barRoll, frameBag, saddleBag, wedge, stemBag, tankBag } from './cargoMesh.js';
 import { lighten } from './coarse.js';
 import { FLIP_MIDDLE } from './physics.js';
@@ -577,7 +577,11 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
     tube(cockpit, metal, 0.012, rel(headTop), stemTop);
     ball(cockpit, metal, 0.015, stemTop);
     for (const s of [-1, 1]) tube(cockpit, metal, 0.009, stemTop, clamp.clone().add(v(s * 0.07, 0, 0)));
-  } else fit('stem', steer, stemMesh(parts.stem, mat, { top: stemTop, clamp, axis: steerer.clone().negate(), head: rel(headTop), headset: true }));
+  } else {
+    const axis = steerer.clone().negate(), adapter = parts.adapter.id !== 'none';
+    fit('stem', steer, stemMesh(parts.stem, mat, { top: stemTop, clamp, axis, head: rel(headTop), headset: true, adapter }));
+    if (adapter) fit('adapter', steer, quillAdapter(parts.adapter, mat, { top: stemTop.clone().addScaledVector(axis, -0.02), axis, head: rel(headTop) }));   // under the stem's clamp
+  }
   const wrap = mat(parts.grips.color), drop = bars.type === 'drop', sh = parts.shifters;
   // Walk back along the bar from point i by d metres: where that is and which way the bar runs there.
   const back = (line, i, d) => {
@@ -777,17 +781,23 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
   // and never into the tyre, whose top is L.R from the axle where the posts are rb.
   const tipY = CANTI_WIDE(brakes) ? 0.05 : 0.082, straddle = y => Math.max(tipY + 0.01, L.R - rb + 0.013, y + (parts.fit.straddle ?? 0) / 1000);
   const yokeF = v(0, straddle(CANTI_WIDE(brakes) ? 0.075 : 0.095), 0.025), yokeR = straddle(CANTI_WIDE(brakes) ? 0.11 : 0.12);
-  let frontCaliper, hoseR;
+  let hoseF, hoseR;
   const capColour = parts.ferrules?.end ?? 0x9a9da3;   // the end caps on the wires' tails
   if (disc) {                       // calipers behind the fork leg and between the stays, astride the rotors
     const R = (disc.size ?? 160) / 2000, turn = (d, a) => v(0, d.y * Math.cos(a) + d.z * Math.sin(a), -d.y * Math.sin(a) + d.z * Math.cos(a));
     const leg = relF(crown).sub(relF(front)).setX(0).normalize(), stay = (look.bow ? ssAt(0.2) : stayTop.clone()).sub(rear).setX(0).normalize();
     const cs = bb.clone().sub(rear).setX(0).normalize();
-    const fd = turn(leg, 0.55), rd = look.caliper === 'chainstay' ? turn(cs, 0.66) : turn(stay, -0.34);   // flat mounts on the chain stay
+    const fd = turn(leg, brakes.hydraulic ? 0.55 : 0.95), rd = look.caliper === 'chainstay' ? turn(cs, 0.66) : turn(stay, -0.34);   // flat mounts on the chain stay
+    // A cable disc sits farther round behind the leg: its cable goes in at a barrel in front of it, which would be inside the leg otherwise.
     const fo = {}, ro = {};                 // where the housing ends, on a caliper that says so
-    fit('brakes', fg, discCaliper(brakes, mat, { R, dir: fd, cap: capColour, out: fo }), relF(front).add(v(rotorF, 0, 0)));
+    fit('brakes', fg, discCaliper(brakes, mat, { R, dir: fd, cap: capColour, out: fo, below: true }), relF(front).add(v(rotorF, 0, 0)));
     fit('brakes', bike, discCaliper(brakes, mat, { R, dir: rd, cap: capColour, out: ro, below: true }), rear.clone().add(v(rotorR, 0, 0)));
-    frontCaliper = fo.stop ? fo.stop.add(relF(front)).add(v(rotorF, 0, 0)) : relF(front).add(v(rotorF + 0.006, 0, 0)).addScaledVector(fd, R + 0.014);
+    if (!brakes.hydraulic) for (const e of [-0.018, 0.018]) {       // the mount that holds it: two arms off the back of the leg
+      const at = relF(front).add(v(rotorF + 0.0085, 0, 0)).addScaledVector(fd, R - 0.006).addScaledVector(turn(fd, Math.PI / 2), e);
+      const foot = Array.from({ length: 41 }, (_, i) => blade.getPoint(1 - i / 100)).reduce((q, p) => p.distanceTo(at) < q.distanceTo(at) ? p : q);
+      tube(fork, forkPaint, 0.0046, foot, at, 10);
+    }
+    hoseF = { at: fo.stop.add(relF(front)).add(v(rotorF, 0, 0)), into: fo.into };      // down the back of the fork leg, straight down into the caliper
     // The rear hose or cable comes along the chain stay and up into the caliper from in front.
     hoseR = { at: ro.stop.add(rear).add(v(rotorR, 0, 0)), into: ro.into };
   } else if (brakes.id !== 'none') {
@@ -806,7 +816,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
   // bracket on older bikes and today's tourers, inside the top tube on a Klein. Cantilevers stop the
   // front housing at a hanger under the headset locknut and the rear at a hanger on the seat-stay
   // bridge, with bare wire down to the straddle yoke; V-brakes take the housing into the noodle. A rear
-  // disc's line stays in its housing all the way, under the down tube and the left chain stay.
+  // disc's line stays in its housing all the way, under the down tube and the left chain stay, a front one's down the fork leg.
   // As a mechanic cuts it, each length on the frame leaves its stop straight, turns once in one wide bend and goes
   // straight into the next (flow); the last one, to the rear derailleur, loops out behind the dropout and
   // comes forward into the barrel. check.mjs measures the bends and looks for housing inside a tube.
@@ -900,7 +910,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
       const d = from.distanceTo(to), out = v(-Math.sign(from.x) * 0.28, -0.3, 1).normalize();
       return new THREE.CubicBezierCurve3(from, from.clone().addScaledVector(out, d * 0.5 * slack), to.clone().addScaledVector(inDir.clone().normalize(), -d * 0.4 * slack), to).getPoints(12);
     };
-    const DOWN = v(0, -1, 0);
+    const DOWN = v(0, -1, 0), onMid = p => p.clone().setX(0);
     const flat = d => d.clone().normalize();
     const perp = (d, want) => want.clone().addScaledVector(d, -want.dot(d)).normalize();   // want, square to d
     const fr2 = part('frame', bike);
@@ -957,6 +967,17 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
     if (leverAt[1] && leverAt[-1] && brakes.id !== 'none') {
       const bf = part('brakeHousing', steer), bf2 = cargo ? part('brakeHousing', fg) : null, br = part('brakeHousing', bike), hw = part('brakes', steer), hwr = part('brakes', bike);
       // Front.
+      // A disc's line comes down onto the outside of the rotor-side fork leg under the crown, round to its back, held there in two
+      // guides, and off it where the leg starts its bend, straight down into the caliper (Finn, 2026-12-22: "front cable housing should go down the fork").
+      const downFork = () => {
+        const top = onMid(blade.getPoint(0)).distanceTo(axleF) - 0.075, low = Math.min(top - 0.04, onMid(hoseF.at).distanceTo(axleF) + 0.1);
+        const turn = u => 0.2 + 1.45 * ease(u, 0, 0.8), leg = u => bladeAt(top + (low - top) * u);
+        const off = u => perp(blade.getTangent(leg(u)).normalize(), v(0, 0, -1)).multiplyScalar(Math.sin(turn(u))).add(v(Math.cos(turn(u)), 0, 0));
+        const on = u => blade.getPoint(leg(u)).addScaledVector(off(u), 0.0135 + 0.0042), way = u => blade.getTangent(leg(u)).normalize();
+        for (const u of top - low > 0.09 ? [0.4, 0.95] : [0.9]) sleeve(fork, on(u), way(u), off(u));
+        const pts = [...Array(11)].map((_, i) => on(i / 10));
+        return { d: way(0), pts: [...pts, ...flow([pts.at(-1), way(1)], [hoseF.at, hoseF.into]).slice(1)] };
+      };
       // A load bed fills the space ahead of the head tube, so on a cargo bike both lines come down beside the head tube, then
       // turn along the frame: the front one forward down the spar and across to the fork, the back one back down the down tube.
       const beside = (s, t) => along(headTop, headBot, t).setX(s * (0.021 * k + 0.007)), hang = (s, lever) => housing(bf, 'brakeHousing', drape(lever, rel(beside(s, 0.34)), steerer, 0.8), [true, false]);
@@ -965,13 +986,14 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
         hang(1, leverAt[1]);
         housing(br, 'brakeHousing', [...flow([beside(1, 0.34), steerer], [beside(1, 0.6), steerer], [lane(0.3), sd], [lane(0.78), sd])], [false, false]);
         for (const t of [0.4, 0.74]) sleeve(fr2, lane(t), sd, v(1, 0, 0));
-        housing(bf2, 'brakeHousing', flow([relF(lane(0.78)), sd], [frontCaliper, v(0, -1, -0.25).normalize()]), [false, true]);
-      } else if (disc && full) {
-        // Down in front of the head tube, then held in guides down the back of the rotor-side blade to the caliper.
-        const b = blades[1], back = t => perp(b.getTangentAt(t), v(0, 0, -1)), on = t => b.getPointAt(t).addScaledVector(back(t), 0.0115 + 0.004);
-        for (const t of [0.4, 0.68]) sleeve(fork, on(t), b.getTangentAt(t), back(t));
-        housing(bf, 'brakeHousing', [...drape(leverAt[1], on(0.05), on(0.2).sub(on(0.05))).slice(0, -1), on(0.05), on(0.2), on(0.55), on(0.84), frontCaliper.clone().add(v(0, 0.035, -0.012)), frontCaliper]);
-      } else if (disc) housing(bf, 'brakeHousing', drape(leverAt[1], frontCaliper, v(0, -1, -0.25)));   // a disc's line runs all the way to the caliper
+        const leg = downFork();
+        housing(bf2, 'brakeHousing', [...flow([relF(lane(0.78)), sd], [leg.pts[0], leg.d]), ...leg.pts.slice(1)], [false, true]);
+        runs.at(-1).fork = true;
+      } else if (disc) {
+        const leg = downFork();
+        housing(bf, 'brakeHousing', [...drape(leverAt[1], leg.pts[0], leg.d), ...leg.pts.slice(1)]);
+        runs.at(-1).fork = true;
+      }
       else if (vb) housing(bf, 'brakeHousing', drape(leverAt[1], noodle(frontBrake, qf), uF.clone().negate()));
       else {
         // The headset hanger: a plate under the top nut reaching forward, housing in its top, wire out below.
@@ -1150,12 +1172,14 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
     for (const s of [-1, 1]) { wall(0.0085 * k, ...upTo(10).map(t => onSS(s, t))); wall(0.0095 * k, ...upTo(10).map(t => onCS(s, t))); }
     for (const c of lowStays) wall(0.0075 * k, ...upTo(10).map(t => c.getPointAt(t)));
     const line = new THREE.Line3(), on = v(0, 0, 0);
+    const legs = [];                 // the rotor-side fork leg, as short straight pieces too, for a front disc's line
+    for (let i = 0, a = blade.getPoint(0); i < 24; i++) { const b = blade.getPoint((i + 1) / 24), t = i / 24; legs.push({ a, b, r: t < 0.45 ? 0.0135 : 0.0135 - 0.0055 * (t - 0.45) / 0.55 }); a = b; }
     const clear = run => {
       const ends = [run.pts[0], run.pts.at(-1)];
       for (let i = 2; i < run.pts.length - 2; i++) {
         const p = run.pts[i];
         if (ends.some(e => e.distanceTo(p) < 0.012)) continue;            // by its stop, which sits on the tube
-        for (const { a, b, r } of solid) {
+        for (const { a, b, r } of run.fork ? legs : solid) {
           line.set(a, b).closestPointToPoint(p, true, on);
           const d = on.distanceTo(p), gap = r + run.r + 0.0006;
           if (d < gap && d > 1e-5) p.addScaledVector(on.sub(p).negate().divideScalar(d), gap - d);
@@ -1188,7 +1212,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
         }
         for (const run of runs) {
           const p = run.pts, n = p.length - 2;
-          if (run.g.parent !== bike) { for (let i = 2; i < n; i++) p[i].lerp(p[i - 1].clone().add(p[i + 1]).multiplyScalar(0.5), 0.3); continue; }
+          if (run.g.parent !== bike && !run.fork) { for (let i = 2; i < n; i++) p[i].lerp(p[i - 1].clone().add(p[i + 1]).multiplyScalar(0.5), 0.3); continue; }
           // On the frame, as springy housing does: it evens its bend out along its length and keeps the way it leaves its stops.
           for (let e = 0; e < 4; e++) for (let i = 2; i < n; i++)
             p[i].addScaledVector(tmp.copy(p[i - 1]).add(p[i + 1]).multiplyScalar(4).sub(p[i - 2]).sub(p[i + 2]).addScaledVector(p[i], -6), 1 / 8);
@@ -1198,7 +1222,8 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
     };
     lay();
     runs.forEach(drawRun);
-    housed = { runs: runs.filter(run => run.g.parent === bike).map(({ of, r, pts }) => ({ of, r, pts })), solid, low: lowStays.map(c => ({ r: 0.0075 * k, pts: c.getPoints(60) })) };
+    housed = { runs: runs.filter(run => run.g.parent === bike).map(({ of, r, pts }) => ({ of, r, pts })), solid, low: lowStays.map(c => ({ r: 0.0075 * k, pts: c.getPoints(60) })),
+      fork: runs.filter(run => run.fork).map(({ r, pts }) => ({ r, pts, leg: legs }))[0] };
   }
 
   // Racks and bags (catalogue.js BAGS): one in each place on the bike, front, back, under the saddle, in the frame, by the stem.

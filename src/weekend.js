@@ -149,7 +149,7 @@ export function hue(c) {
   const h = hi === r ? ((g - b) / (hi - lo) + 6) % 6 : hi === g ? (b - r) / (hi - lo) + 2 : (r - g) / (hi - lo) + 4;
   return ['red', 'orange', 'gold', 'green', 'green', 'green', 'blue', 'blue', 'blue', 'purple', 'purple', 'red'][Math.floor(h * 2) % 12];
 }
-const SMALL = ['hubs', 'headset', 'ringBolts', 'crankCaps', 'brakes', 'levers', 'brakeHousing', 'shiftHousing', 'collar', 'skewers', 'ferrules', 'nipples', 'grips', 'pedals', 'saddle', 'rings', 'bell', 'stem'];
+const SMALL = ['hubs', 'headset', 'adapter', 'ringBolts', 'crankCaps', 'brakes', 'levers', 'brakeHousing', 'shiftHousing', 'collar', 'skewers', 'ferrules', 'nipples', 'grips', 'pedals', 'saddle', 'rings', 'bell', 'stem'];
 const bits = p => { const by = {}; for (const s of SMALL) { const h = hue(p[s]?.color); if (h) by[h] = (by[h] ?? 0) + 1; } return Math.max(0, ...Object.values(by)); };
 const LEATHER = ['Brooks', 'Selle Anatomica', 'Gilles Berthoud'];
 export const THEMES = [

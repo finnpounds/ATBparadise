@@ -3,12 +3,13 @@
 // really quick and come back"). What the town's two shops always have, what the bike left half built in your stand still needs and
 // where to get it, which parts go on it, and what each part of a bike does in plain words ("it should be accessible for someone
 // just wanting to kind of play the game"). No rendering, no dice; workshop.js shows it, check.mjs checks it.
-import { PARTS, WIDE_PART, resolve, gearing } from './catalogue.js';
+import { PARTS, WIDE_PART, PLUS_MOST, BODY, resolve, gearing, wheelOf, mountsOf, mostOn650 } from './catalogue.js';
+import { room } from './geometry.js';
 import { WORKSHOPS } from './world.js';
 import { clipless } from './apparel.js';
 import { charge, deptOf, NEW_FROM, WIDE_SHOPS } from './economy.js';
 import { SHARED, onBike, pile } from './garage.js';
-import { toFit, bench, goesOn, clashes, put, source, complete, waiting, WITHOUT } from './stand.js';
+import { toFit, bare, bench, goesOn, clashes, put, source, complete, waiting, WITHOUT } from './stand.js';
 import { gain, dupes } from './spares.js';
 
 // ---- Plain words ----
@@ -16,6 +17,7 @@ export const PLAIN = {
   frame: 'The bike itself. Every other part bolts onto it, so it decides which ones fit.',
   headset: 'The bearings the fork and handlebar turn on. It has to match the frame.',
   stem: 'Holds the handlebar to the frame. Longer stretches you out, shorter sits you up and steers quicker.',
+  adapter: 'Lets a threadless stem go on an old frame made for quill stems. No other bike needs one.',
   bars: 'What you hold and steer with. Swept back is upright and easy; drops are low and fast.',
   grips: 'What your hands are on. Any grips go on any bike.',
   bell: 'So people know you are there. Goes on anything.',
@@ -49,11 +51,11 @@ export const PLAIN = {
 export const AISLES = [
   ['frame', 'Frames', ['frame']], ['wheels', 'Wheels and tyres', ['tyres', 'rims', 'hubs', 'spokes', 'nipples', 'skewers']],
   ['gears', 'Gears and chain', ['drivetrain', 'cranks', 'rings', 'cassette', 'chain', 'rearMech', 'frontMech', 'shifters', 'ringBolts', 'crankCaps']],
-  ['brakes', 'Brakes', ['brakes', 'levers', 'rotors', 'ferrules']], ['bars', 'Bars and stems', ['bars', 'stem', 'headset', 'grips', 'bell']],
+  ['brakes', 'Brakes', ['brakes', 'levers', 'rotors', 'ferrules']], ['bars', 'Bars and stems', ['bars', 'stem', 'adapter', 'headset', 'grips', 'bell']],
   ['seat', 'Saddles and pedals', ['saddle', 'pedals', 'collar']], ['lights', 'Lights', ['light', 'headlamp', 'tail']],
   ['bags', 'Racks and bags', ['cargo', 'rack', 'seatbag', 'framebag', 'stembag', 'kickstand']],
 ];
-export const SHELF = { frame: 'Frames', bars: 'Handlebars', stem: 'Stems', headset: 'Headsets', cranks: 'Cranks', cassette: 'Back gears', chain: 'Chains', frontMech: 'Front derailleurs', rearMech: 'Rear derailleurs', saddle: 'Saddles',
+export const SHELF = { frame: 'Frames', bars: 'Handlebars', stem: 'Stems', adapter: 'Stem adapters', headset: 'Headsets', cranks: 'Cranks', cassette: 'Back gears', chain: 'Chains', frontMech: 'Front derailleurs', rearMech: 'Rear derailleurs', saddle: 'Saddles',
   light: 'Bike lights', headlamp: 'Headlamps', tail: 'Rear lights', bell: 'Bells', drivetrain: 'Whole groupsets', cargo: 'Front racks and bags', rack: 'Rear racks', kickstand: 'Kickstands', collar: 'Seatpost clamps' };
 
 // ---- Common items ----
@@ -61,7 +63,7 @@ export const SHELF = { frame: 'Frames', bars: 'Handlebars', stem: 'Stems', heads
 // of every part for nearly any bike. They never sell out, and you can buy one you have already.
 const STAPLES = {
   coop: {
-    headset: ['tange-passage', 'tange-levin', 'dia-compe-aheadset-1'], stem: ['kalloy-quill', 'kalloy-quill-1'], bars: ['answer-hyperlite'], grips: ['grab-on-foam'],
+    headset: ['tange-passage', 'tange-levin', 'dia-compe-aheadset-1'], stem: ['kalloy-quill', 'kalloy-quill-1'], adapter: ['origin8-adapter-118', 'origin8-adapter-1'], bars: ['answer-hyperlite'], grips: ['grab-on-foam'],
     brakes: ['dia-compe-986', 'shimano-deore-lx-m570-v'], levers: ['dia-compe-ss5', 'shimano-lx-m570-levers'],
     hubs: ['shimano-fh-m550', 'shimano-deore-freewheel-hub'], spokes: ['plain-14g'], rims: ['mavic-m231', 'sun-rhyno-lite'], tyres: ['panaracer-smoke', 'specialized-ground-control'],
     cranks: ['shimano-stx-rc-cranks'], pedals: ['suntour-xc-ii'], cassette: ['shimano-hg-7-11-28', 'shimano-hg-8-11-30', 'suntour-7-freewheel-13-28'], chain: ['shimano-hg-chain'],
@@ -69,6 +71,7 @@ const STAPLES = {
   },
   shop: {
     headset: ['cane-creek-40', 'velo-orange-grand-cru-threaded'], stem: ['velo-orange-threadless', 'salsa-guide', 'velo-orange-threadless-26', 'velo-orange-quill-31', 'nitto-dirt-drop', 'nitto-technomic', 'nitto-technomic-26', 'velo-orange-threadless-1'],
+    adapter: ['velo-orange-stem-adapter', 'profile-design-adapter', 'origin8-adapter-1'],
     bars: ['velo-orange-tourist', 'surly-truck-stop', 'nitto-noodle', 'salsa-cowchipper'], grips: ['oury-black', 'newbaums-yellow'],
     brakes: ['tektro-oryx', 'tektro-926al', 'avid-bb7-mtb', 'avid-bb7-road', 'shimano-mt200'], levers: ['dia-compe-ss7', 'avid-speed-dial-7', 'tektro-rl340', 'tektro-rl520', 'shimano-mt200-levers'],
     rotors: ['shimano-sm-rt56-160', 'shimano-sm-rt64-160'], hubs: ['shimano-fh-m770', 'shimano-fh-m525', 'formula-flip-flop', 'shimano-xt-m8010-boost'], spokes: ['dt-swiss-champion'],
@@ -166,4 +169,41 @@ export function buyFor(state, slot, id) {
   run.bike.build = next;
   run.bike.got = [...got];
   return true;
+}
+
+// ---- What a frame needs ----
+// (Finn, 2026-12-22: "You should be able to click into frames that you don't have the necessary components for and see which ones you
+// need, like what standards the bike requires that you don't have.") Any frame, yours or not. The sizes and kinds a frame settles, by
+// place, in the sizes parts are sold in; the rules themselves are why() in catalogue.js. A place that isn't here takes any part.
+export function standards({ build }) {
+  const f = partOf('frame', build.frame), wheel = wheelOf(f, build), name = w => w === '26' || w === '20' ? `${w}"` : w, mounts = mountsOf(f, build), rear = +build.cold?.[f.id] || f.rear;
+  const steerer = f.steerer === 1 ? '1"' : '1⅛"', wheels = f.wheelF ? `${name(wheel)} behind and ${name(f.wheelF)} in front` : name(wheel);
+  const most = Math.floor(Math.min(room(f, wheel), f.takes?.[wheel] ?? Infinity, f.fatTyres ? Infinity : f.plus ? PLUS_MOST : 65));
+  return {
+    headset: `${steerer} ${f.threaded ? 'threaded' : 'threadless'}`,
+    stem: f.threaded ? `${steerer} quill, or a threadless one on an adapter` : `${steerer} threadless`,
+    brakes: { rim: 'Rim brakes', disc: 'Disc brakes', both: 'Rim or disc brakes' }[mounts],
+    ...(mounts !== 'rim' && { rotors: 'With disc brakes only' }),
+    hubs: `${rear} mm rear${f.metal === 'steel' ? ', or within 5 mm of it: steel gives a little' : `, no other: ${f.metal} can't be bent to fit`}${mounts === 'disc' ? '. With a rotor mount' : ''}`,
+    rims: `${wheels}${mounts === 'rim' ? ', with a braking surface' : ''}`,
+    tyres: `${wheels}, up to ${most} mm wide${f.wheel === '26' && wheel === '26' && !f.fatTyres ? `. Or 650b wheels, up to ${mostOn650(f)} mm` : ''}`,
+    ...(f.dropout === 'vertical' && { rearMech: 'A derailleur, or a tensioner for one gear' }),
+  };
+}
+// Every place on it: [{ slot, takes, have: id }] for a spare of yours that goes on, { on: { id, bike } } for one on a bike of yours, else what
+// is missing: { offer, shop } if a shop in town has one, { no } why none of your spares will do. spare: whether it can be left off.
+export function frameNeeds(state, frame) {
+  let at = bare(state, frame);
+  const takes = standards(at), on = [['the bike you ride', onBike(state)], ...(state.garage ?? []).map(b => [`the ${b.name}`, b.parts])];
+  return plan(state, at).map(q => {
+    const s = q.slot, out = { ...q, takes: takes[s] ?? '', spare: WITHOUT.includes(s) };
+    if (s === 'cassette' && !at.off.includes('hubs')) out.takes = `For a ${[partOf('hubs', at.build.hubs).body].flat().map(b => BODY[b] ?? b).join(' or ')} hub`;
+    if (!q.have) {
+      for (const [bike, parts] of on) { const p = parts.find(([t, id]) => t === s && id !== 'none' && goesOn(at, s, id)); if (p) { out.on = { id: p[1], bike }; break; } }
+      const mine = PARTS[s].filter(p => p.id !== 'none' && spare(state, s, p.id));
+      if (!out.on && mine.length) out.no = clashes(at, s, mine[0].id);
+    }
+    at = put(at, s, q.have ?? out.on?.id ?? q.offer?.id) ?? at;
+    return out;
+  });
 }

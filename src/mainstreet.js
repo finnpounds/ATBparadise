@@ -54,7 +54,7 @@ const looks = (state, key, list, word) => list.filter(([id]) => state.look[key] 
 export const SHOPS = {
   'Loose Screw Depot': { say: 'Tools, and every small bolt there is', stock: s => [
     ...Object.entries(TOOLS).filter(([id]) => !s.tools?.[id]).map(([id, t]) => ({ name: t.name, note: t.note, price: t.price, give: q => { (q.tools ??= {})[id] = true; } })),
-    ...parts('Loose Screw Depot', s, ['ringBolts', 'skewers', 'collar', 'ferrules', 'crankCaps'], 8)] },
+    ...parts('Loose Screw Depot', s, ['ringBolts', 'skewers', 'collar', 'ferrules', 'crankCaps', 'adapter'], 8)] },
   'Tire Depot': { say: 'Tyres to the ceiling, and a truing stand', stock: s => [
     ...((s.true ?? 1) < 0.995 ? [{ name: 'True my wheels', note: `They are ${Math.round(s.true * 100)}% true`, price: TRUE_PRICE, give: q => { q.true = 1; } }] : []),
     ...parts('Tire Depot', s, ['tyres'], 9), ...parts('Tire Depot', s, ['rims', 'spokes', 'nipples'], 5)] },

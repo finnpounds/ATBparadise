@@ -16,7 +16,7 @@ export const LUBE_LASTS = 6000;     // metres one application of chain lube last
 // What a part costs new, in caps, by slot.
 const BASE = { frame: 40, hubs: 20, cranks: 14, bars: 15, tyres: 15, rims: 12, brakes: 12, rearMech: 12, saddle: 12, cargo: 12, shifters: 10,
   cassette: 9, frontMech: 7, levers: 7, pedals: 8, stem: 9, spokes: 6, chain: 4, grips: 5, brakeHousing: 3, shiftHousing: 3,
-  rotors: 6, headset: 8, ringBolts: 2, crankCaps: 2, light: 10, kickstand: 5,
+  rotors: 6, headset: 8, ringBolts: 2, crankCaps: 2, adapter: 3, light: 10, kickstand: 5,
   rings: 5, tail: 4, bell: 3, collar: 3, skewers: 4, ferrules: 2, nipples: 3, headlamp: 10 };
 export const COFFEE_PRICE = 3, MAP_PRICE = 10, PAINT_PRICE = 6, DECAL_PRICE = 2;   // a paint job is paid once a visit to a workshop; decals alone cost less
 export const STOVE_PRICE = 18, BEANS_PRICE = 5, BEANS_POTS = 3;   // a camp stove, once; a bag of beans makes three pots
@@ -139,7 +139,7 @@ export const DEPTS = [
   ['Wheels and tyres', ['tyres', 'rims', 'hubs', 'spokes', 'nipples', 'skewers']],
   ['Drivetrain', ['cranks', 'rings', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'ringBolts', 'crankCaps']],
   ['Brakes', ['brakes', 'levers', 'rotors', 'ferrules']],
-  ['Cockpit', ['bars', 'stem', 'headset', 'grips', 'bell', 'tail']],
+  ['Cockpit', ['bars', 'stem', 'adapter', 'headset', 'grips', 'bell', 'tail']],
   ['Saddles and pedals', ['saddle', 'collar', 'pedals']],
   ['Bags and racks', ['cargo', 'kickstand']],
 ];
@@ -168,7 +168,7 @@ export const BENTS = {
   modern: { fits: p => p.year >= NEW_FROM, condition: roll => 0.8 + roll() * 0.2, mark: 1.25, blurb: 'newer parts, barely ridden' },
   mixed: { fits: () => true, condition: roll => 0.55 + roll() * 0.45, mark: 1, blurb: 'a bit of everything' },
 };
-const MINOR = ['ringBolts', 'crankCaps', 'ferrules', 'nipples', 'skewers', 'collar', 'bell', 'tail', 'light', 'headlamp'];   // small hardware, stocked less
+const MINOR = ['ringBolts', 'crankCaps', 'adapter', 'ferrules', 'nipples', 'skewers', 'collar', 'bell', 'tail', 'light', 'headlamp'];   // small hardware, stocked less
 const kindOf = shop => KINDS[WORKSHOPS[shop].kind];
 // The slots a workshop has something for, and the parts it can stock in one.
 // A part in several colours is stocked as one part, in a colour picked when it goes on the shelf (colourway).

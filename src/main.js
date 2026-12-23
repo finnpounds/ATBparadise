@@ -31,7 +31,10 @@ import { curioMesh, boardMesh } from './localMesh.js';
 import { createMeetups } from './meetups.js';
 import { week } from './weekend.js';
 import { rideFirst, footFirst } from './views.js';
-import { tick as storyTick, current as storyNow, learning, skipLessons, record, alleycatFrame, ALLEYCAT_PAY, CHECK, CHALLENGES, sideQuests, ask as askSide } from './story.js';
+import { tick as storyTick, current as storyNow, learning, skipLessons, record, alleycatFrame, ALLEYCAT_PAY, CHECK, CHALLENGES, sideQuests, ask as askSide, hasBench, bench, startJob, watchBench, answered } from './story.js';
+import { answers } from './lessons.js';
+import { picture, want as wantPictures, drawSome } from './thumbs.js';
+import { strengthOf } from './strength.js';
 import { worth, sell as sellBike, hang, binned, whole, framePile } from './garage.js';
 import { tuneFor } from './tune.js';
 import { createWorkshop } from './workshop.js';
@@ -143,7 +146,7 @@ import { lineClear, GOOD_FILL } from './lens.js';
 import { layFills, stopAt, stopOffer, useStop, treat } from './fills.js';
 import { createTrains } from './trains.js';
 import { createFog } from './fog.js';
-import { PAY as HELI_PAY } from './helifix.js';
+import { PAY as HELI_PAY, settle as settleHeli } from './helifix.js';
 import { HUBS, WOODS, PARTY, partyOn, beat, createHangouts, beside } from './hangouts.js';
 import { createHubLooks } from './hubMesh.js';
 import { book as questBook, onNow, ready, start as startQuest, end as endQuest, KINDS as QUEST_KINDS, barkeep, someoneFor, rumour, wantedPart, partName, spare as questSpare,
@@ -2503,6 +2506,7 @@ updateTiles(bike.x, bike.z);
 // The full map's fog of war (fog.js). A save from before it starts with what it has plainly been near: the town, the workshops on
 // the map, the stashes found and the summits reached.
 const fog = createFog(world, state);
+settleHeli(state);
 if (!state.seen) {
   fog.reveal(world.SPAWN.x, world.SPAWN.z, 260);
   for (const i of state.known) fog.reveal(world.WORKSHOPS[i].x, world.WORKSHOPS[i].z);
@@ -2647,7 +2651,7 @@ const workshop = createWorkshop(renderer, {
       tap.drag = 0;
       return activities.benchHand(dt, press, at, held('KeyN', 'KeyV', 'KeyY') || !!pad?.l3Held);
     },
-    press() { tap.drag = 'hand'; }, word: () => activities.handWord(), look: () => personLook(state), done: () => activities.benchDone(),
+    press() { tap.drag = 'hand'; }, take(what, id) { const ok = activities.want(what, id); tap.drag = what; return ok; }, word: () => activities.handWord(), look: () => personLook(state), done: () => activities.benchDone(),
   },
   meetups: { race: () => meetups.startRace(), board: () => meetups.board() },
   // An alleycat, started from the co-op's Shop tab: the clock starts now.
@@ -3530,6 +3534,8 @@ function placeOnFoot(x, z) {
   const G = world.GARAGE;
   if (toHang(state).length && [G.door, G.shed.bench, G.shed.couch].some(([gx, gz]) => Math.hypot(gx - x, gz - z) < 2.6)) return put('Home', `hangs ${legendNames()}`, hangUp);
   const w = talkTo(x, z);
+  if (benchAt(w)) return put(world.WORKSHOPS[w].name, 'talks to Dana', () => activities.menu(world.WORKSHOPS[w].name, [
+    { label: state.trouble ? `Get the ${troubleName(state.trouble)} sorted` : 'The shop', note: 'Parts, whole bikes and everything else', go: () => openParts('shop') }, { ...BENCH_ROW, go: danasBench }]));
   if (w >= 0) return put(world.WORKSHOPS[w].name, state.trouble ? `gets the ${troubleName(state.trouble)} sorted` : 'talks to the shopkeeper', () => openParts('shop'));
   const folk = nearFolk(x, z);
   if (folk) return put(folk.name, `talks to ${folk.name}`, () => talk(folk));
@@ -3702,6 +3708,39 @@ function questMissions() {
   }
   if (state.lent) out.push({ id: 'quest:lend', group: 'Favours', title: `${state.lent.who} has your ${state.lent.bike.name}`, note: `Back after another ${US.miles(Math.max(160, state.lent.back - (state.odo ?? 0)))} miles of riding`, at: null });
   return out;
+}
+// Dana's bench at the starting island's bike shop (lessons.js): how bikes work, for anyone who asks.
+const BENCH_ROW = { label: 'Dana’s bench: how bikes work', note: 'Only if you’re curious' };
+const benchAt = w => hasBench && world.WORKSHOPS[w]?.kind === 'shop';
+function danasBench() {
+  const list = bench(state), left = list.filter(l => l.state !== 'done').length;
+  activities.menu(`Dana’s bench<div style="font-size:15px;opacity:.8;margin-top:4px">${left === list.length ? '“Pick anything. You can’t get it wrong for long.”' : left ? `${list.length - left} of ${list.length} learnt` : '“That’s all of it. Ask again whenever you like.”'}</div>`,
+    list.map(l => ({ label: `${l.state === 'done' ? '✓ ' : ''}${l.name}`, note: l.state === 'on' ? 'You’re on it' : l.state !== 'done' && l.no || l.note, go() {
+      if (l.q) askBench(l);
+      else if (l.state === 'done') benchSays(l.name, l.learn);
+      else if (l.no) benchSays(l.name, `${l.no}.`);
+      else storyEvents(startJob(state, l.id, padSeen, touch.active));
+    } })), { back: 'That’s enough for now' });
+}
+const benchCard = (head, text) => `${head}<div style="font:500 16px/1.45 system-ui;margin-top:8px;max-width:520px">${text}</div>`;
+const benchSays = (head, text) => activities.menu(benchCard(head, text), [{ label: 'Something else', go: danasBench }], { back: 'Thanks, Dana' });
+// A question, asked again with the reason after a wrong answer.
+function askBench(l, no = '') {
+  const list = answers(l);
+  if (l.slot) wantPictures(list.map(a => `${a.slot}|${a.id}`));
+  activities.menu(benchCard(l.q, no && `<span style="color:#fdba74">${no}</span>`), list.map(a => ({
+    label: `${a.slot ? `<img data-bench="${a.slot}|${a.id}" alt="" style="width:64px;height:64px;border-radius:8px;vertical-align:middle;margin-right:10px;background:#e4e5e0">` : ''}${a.label}`, go() {
+      if (!a.right) return askBench(l, `Not that one. ${a.label}: ${a.no.replace(/^./, c => c.toLowerCase())}.`);
+      storyEvents(answered(state, l.id));
+      benchSays(`That’s the one: ${a.label}`, l.learn);
+    } })), { back: 'Back to the bench', up: danasBench });
+}
+// The parts' pictures on that card, drawn a few a frame just before the frame that covers them.
+function benchPictures() {
+  const imgs = document.querySelectorAll('img[data-bench]:not([src])');
+  if (!imgs.length) return;
+  drawSome();
+  for (const img of imgs) { const src = picture(img.dataset.bench); if (src) img.src = src; }
 }
 const spareOf = q => q.kind === 'part' && questSpare(state, q.slot, q.id);
 // The bar's card: things to hand in first, then what's going, then the crowd in the yard.
@@ -5191,6 +5230,7 @@ function offersHere() {
   if (sprint && order) return { list: all, ask: false };   // a sprint set off on the way to it (the lift's top to Lookout Hut) doesn't hide it
   if (slow && out && murphHere(bike.x, bike.z)) add('hear what Murph has to say', hearMurph);
   if (talkTo() >= 0) add(state.trouble ? `get the ${troubleName(state.trouble)} sorted` : 'talk to the shopkeeper', () => openParts('shop'), { note: world.WORKSHOPS[talkTo()].name, direct: true });
+  if (benchAt(talkTo())) add(BENCH_ROW.label, danasBench, { note: BENCH_ROW.note, card: true });
   if (alleycat) add('give up the alleycat', () => { toast('Alleycat: given up.'); alleycat = null; });
   if (meetups.racing()) add('give up the alleycat', () => meetups.giveUp());
   const folk = nearFolk(), down = riders.near(bike.x, bike.z, TALK + 1), pal = out && riders.playing(bike.x, bike.z, 6), by = callable(), qh = questHere(), crew = crewHere();
@@ -5322,7 +5362,7 @@ renderer.setAnimationLoop(now => {
   if (settings.isOpen()) return settings.frame(pad, dt);
   if (jobs.isOpen()) return jobs.frame(pad?.book ?? null, dt);
   if (dayPage.isOpen()) return dayPage.frame(pad?.page ?? null);   // the world waits while you read
-  if (workshop.isOpen()) return workshop.frame(dt, pad);   // the world waits while you build
+  if (workshop.isOpen()) { watchBench(state); return workshop.frame(dt, pad); }   // the world waits while you build
   if (activities.busy() && screenWas && !bigmap.isOpen()) { screenWas = false; activities.hush(); }   // the button that closed a screen is not a press on foot
   if (!bigmap.isOpen()) mapCursor = null;
   else {                                              // ...and while you read the map
@@ -5403,6 +5443,7 @@ renderer.setAnimationLoop(now => {
     trailFx.frame(dt, camera.position);                // leaves go on falling round you in every game off the bike
     skyNow(dt, 0);
     seasonNow(dt);
+    if (activities.game() === 'menu') benchPictures();
     if (!activities.film.render()) renderer.render(scene, camera);
     return;
   }
@@ -5455,6 +5496,7 @@ renderer.setAnimationLoop(now => {
   shelter += (shelterGoal - shelter) * Math.min(1, dt * 1.5);
   bike.wind = windAt(state.wind, bike.x, bike.z, shelter);
   bike.lungs = 1 - (state.lungs || 0);                // cigarettes take some of the sprint reserve
+  bike.strength = strengthOf(state.settings);         // the Rider strength settings: your own legs, nobody else's
   if (fixingNow) for (const k in input) input[k] = 0;
   const [fromX, fromZ] = [bike.x, bike.z];
   stepBike(bike, input, dt, world);
