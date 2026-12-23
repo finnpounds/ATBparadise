@@ -62,6 +62,11 @@ export const SMOKES = {
   // Finn, 2026-12-22: "the crave is good. add the Clear 3%". Size from a review's table; its white is a guess (no photo could be opened).
   craveclear: { name: 'Crave Max, Clear 3%', one: 'the Crave Clear', drags: 10, steady: 0.6, lungs: 0.3, burn: 0, vape: true, shape: 'slab', paper: 0xf1f5f9, filter: 0xcbd5e1, pack: 6, price: 4, flavour: 'unflavoured' },
   juul:      { name: 'JUUL, Mint pods', one: 'the JUUL', drags: 12, steady: 0.8, lungs: 0.5, burn: 0, vape: true, shape: 'stick', paper: 0x3f3f46, filter: 0x111111, pack: 8, price: 7, flavour: 'mint', unit: 'the pen and a pack of pods' },
+  // Rolled in the longer papers (PAPERS below; Finn, 2026-12-23: "Add different sizes of papers for the spliffs"). size: which paper.
+  spliffmid: { name: '1¼ spliffs', one: 'a 1¼ spliff', base: 'spliff', size: 'mid', drags: 13, steady: 1, lungs: 1, high: 0.7, burn: 0.85, filter: 0xe8e0c8, paper: 0xf3ecd8, rolled: true, weed: true, long: 1.11 },
+  spliffking:{ name: 'King size spliffs', one: 'a king size spliff', base: 'spliff', size: 'king', drags: 18, steady: 1.4, lungs: 1.4, high: 1, burn: 0.6, filter: 0xe8e0c8, paper: 0xdcc9a0, rolled: true, weed: true, long: 1.55 },
+  jointmid:  { name: '1¼ joints', one: 'a 1¼ joint', base: 'joint', size: 'mid', drags: 14, steady: 0.4, lungs: 0.55, high: 1.4, burn: 0.85, filter: 0xe8e0c8, paper: 0xf3ecd8, rolled: true, weed: true, long: 1.11 },
+  jointking: { name: 'King size joints', one: 'a king size joint', base: 'joint', size: 'king', drags: 20, steady: 0.6, lungs: 0.8, high: 2, burn: 0.6, filter: 0xe8e0c8, paper: 0xdcc9a0, rolled: true, weed: true, long: 1.55 },
 };
 export const HOUSE_SMOKE = 'marlboro';
 export const PACK = 10;                                   // cigarettes in a pack
@@ -148,7 +153,7 @@ export const COFFEES = {
 };
 export const BREW_TIME = 15;                              // seconds a pot of coffee takes on the stove, sat down
 
-// Weed and the rolling kit, in `state.pantry`: weed in grams; papers, tips (filter tips) and tobacco (pouches, each good
+// Weed and the rolling kit, in `state.pantry`: weed in grams; papers (a count for each size, PAPERS), tips (filter tips) and tobacco (pouches, each good
 // for TOBACCO_ROLLS) are counts; a grinder and a pipe are had or not.
 // Strains (Finn, 2026-12-20: "Gotta be some just outrageous weed strain names in the game", and his first thirteen). The weed in
 // the bag is one pile (`pantry.weed`, grams) of the strain got last (`pantry.strain`); `kick` scales how high a drag gets you.
@@ -175,6 +180,13 @@ export function addWeed(state, g, k) {
 }
 export const SPLIFF_G = 0.25;                            // a spliff is half weed, half tobacco (Finn, 2026-12-20)
 export const JOINT_G = 0.5, BOWL_G = 0.25, TOBACCO_ROLLS = 20;
+// Papers by size (real ones: 70, 78 and 108 mm long): where they are counted in the pantry, how much goes in against a single
+// wide, and the rolls of tobacco a spliff takes. `papers` was the only kind before there were sizes.
+export const PAPERS = {
+  single: { name: 'Single wide', mm: 70, at: 'papers', k: 1, tobacco: 1, leaves: 32, price: 2, box: 'Zig-Zag papers, single wide' },
+  mid:    { name: '1¼', mm: 78, at: 'papersMid', k: 1.4, tobacco: 1, leaves: 32, price: 3, box: 'Zig-Zag papers, 1¼' },
+  king:   { name: 'King size slim', mm: 108, at: 'papersKing', k: 2, tobacco: 2, leaves: 32, price: 4, box: 'RAW papers, king size slim' },
+};
 export const HIGH_LASTS = 420, HIGH_MOST = 900;          // seconds of riding a whole joint's worth keeps you high, at most
 export const GROW_G = 3.5;                               // what a plant growing wild gives, once each restock
 export const EIGHTH = { g: 3.5, price: 14 };             // sold at the hidden workshops
@@ -191,7 +203,8 @@ export const STORE = [
   ...Object.entries(SMOKES).filter(([, k]) => !k.rolled && !k.pipe && !k.vape).map(([id, k]) => ({ key: `smoke.${id}`, group: 'Cigarettes', name: `${k.name}, a pack of ${PACK}`, note: `${k.steady > 1 ? 'steadies more, burns slow' : k.steady < 1 ? 'lighter: steadies less, costs the legs less' : 'a steadier aim; costs a little sprint'}`, price: k.price, give: s => addSmoke(s, id, PACK) })),
   ...Object.entries(SMOKES).filter(([, k]) => k.vape).map(([id, k]) => ({ key: `smoke.${id}`, group: 'Vapes', name: `${k.name}, ${k.unit ?? 'a disposable'}`, note: `${k.pack} sessions of ${k.drags} hits · steadies the aim a little, costs the legs less than a cigarette, a big ${k.flavour} cloud`, price: k.price, give: s => addSmoke(s, id, k.pack) })),
   { key: 'tobacco', group: 'Roll your own', name: 'Pouch of Drum rolling tobacco', note: `About ${TOBACCO_ROLLS} cigarettes, rolled in the bag with papers`, price: 6, give: s => { s.pantry.tobacco = (s.pantry.tobacco || 0) + TOBACCO_ROLLS; } },
-  { key: 'papers', group: 'Roll your own', name: 'Zig-Zag papers, a booklet', note: '32 leaves', price: 2, give: s => { s.pantry.papers = (s.pantry.papers || 0) + 32; } },
+  ...Object.entries(PAPERS).map(([size, k]) => ({ key: size === 'single' ? 'papers' : `papers.${size}`, group: 'Roll your own', name: `${k.box}, a booklet`,
+    note: `${k.leaves} leaves, ${k.mm} mm long · a spliff of ${SMOKES[rolledAs('spliff', size)].drags} drags or a joint of ${SMOKES[rolledAs('joint', size)].drags}`, price: k.price, give: s => { s.pantry[k.at] = (s.pantry[k.at] || 0) + k.leaves; } })),
   { key: 'tips', group: 'Roll your own', name: 'RAW filter tips', note: '50 tips: a rollie or a joint with a tip smokes cooler', price: 2, give: s => { s.pantry.tips = (s.pantry.tips || 0) + 50; } },
   { key: 'grinder', group: 'Roll your own', name: 'Four-piece grinder', note: 'Rolls a joint in half the time', price: 10, once: s => s.pantry?.grinder, give: s => { s.pantry.grinder = true; } },
   { key: 'pipe', group: 'Roll your own', name: 'Glass spoon pipe', note: `Packs a bowl from ${BOWL_G} g`, price: 12, once: s => s.pantry?.pipe, give: s => { s.pantry.pipe = true; } },
@@ -302,34 +315,35 @@ export const cookTime = what => what === 'coffee' ? BREW_TIME : SNACKS[what]?.co
 // weed in the pipe, a spliff from weed and tobacco in a paper (the tobacco from the pouch, or a cigarette of yours split
 // open). Returns what is missing, in words, or null when it can be done.
 // A cigarette that can be split for its tobacco: a bought one (not rolled), the house kind first.
-const splittable = state => kinds(state, 'smoke').find(([id]) => !SMOKES[id]?.rolled && !SMOKES[id]?.pipe && !SMOKES[id]?.vape)?.[0] ?? null;
-export const spliffTobacco = state => pantry(state).tobacco > 0 ? 'pouch' : splittable(state);
-export function canRoll(state, what) {
-  const p = pantry(state), short = g => (p.weed || 0) >= g - 1e-9 ? null : p.weed > 0 ? `Only ${grams(p.weed)} left: it takes ${g} g` : 'No weed: it grows wild here and there, and the hidden workshops sell it';
-  if (what === 'spliff') return !(p.papers > 0) ? 'No papers: the corner store sells them'
-    : short(SPLIFF_G) ? short(SPLIFF_G)
-    : !spliffTobacco(state) ? 'No tobacco: a pouch, or a pack of cigarettes to split one open' : null;
-  if (what === 'bowl') return !p.pipe ? 'No pipe: the corner store sells glass ones' : short(BOWL_G);
-  if (!(p.papers > 0)) return 'No papers: the corner store sells them';
+const splittable = (state, n) => kinds(state, 'smoke').find(([id, have]) => have >= n && !SMOKES[id]?.rolled && !SMOKES[id]?.pipe && !SMOKES[id]?.vape)?.[0] ?? null;
+export const spliffTobacco = (state, n = 1) => pantry(state).tobacco >= n ? 'pouch' : splittable(state, n);
+// What one takes in a paper of that size: grams of weed, and rolls of tobacco (or cigarettes split open).
+export const weedFor = (what, size) => what === 'bowl' ? BOWL_G : what === 'rollie' ? 0 : Math.round((what === 'spliff' ? SPLIFF_G : JOINT_G) * PAPERS[size].k * 100) / 100;
+export const papersOf = (state, size) => pantry(state)[PAPERS[size].at] || 0;
+const smallest = state => Object.keys(PAPERS).find(z => papersOf(state, z) > 0);
+// Which kind of smoke (SMOKES) it comes out as. A cigarette is the same in any paper.
+export function rolledAs(what, size = 'single') { return Object.keys(SMOKES).find(id => SMOKES[id].base === what && SMOKES[id].size === size) ?? what; }   // hoisted: STORE asks as the file loads
+// size: which paper; left out, the smallest you have.
+export function canRoll(state, what, size = smallest(state)) {
+  const p = pantry(state);
+  if (what === 'bowl' && !p.pipe) return 'No pipe: the corner store sells glass ones';
+  if (what !== 'bowl' && !(size && papersOf(state, size) > 0)) return size && smallest(state) ? `None of these: the corner store sells them, ${PAPERS[size].price} caps a booklet` : 'No papers: the corner store sells them';
   if (what === 'rollie') return !(p.tobacco > 0) ? 'No tobacco: a pouch at the corner store' : null;
-  return short(JOINT_G);
+  const g = weedFor(what, size), n = PAPERS[size]?.tobacco;
+  if (!((p.weed || 0) >= g - 1e-9)) return p.weed > 0 ? `Only ${grams(p.weed)} left: it takes ${g} g` : 'No weed: it grows wild here and there, and the hidden workshops sell it';
+  return what === 'spliff' && !spliffTobacco(state, n) ? `${n > 1 ? 'Not enough tobacco' : 'No tobacco'}: a pouch, or ${n > 1 ? `${n} cigarettes` : 'a pack of cigarettes to split one open'}` : null;
 }
 export const rollTime = (state, what) => (what === 'joint' || what === 'spliff') && !pantry(state).grinder ? ROLL_TIME_HAND : what === 'bowl' ? 2 : ROLL_TIME;
-export function roll(state, what) {
-  if (canRoll(state, what)) return false;
+export function roll(state, what, size = smallest(state)) {
+  if (canRoll(state, what, size)) return false;
   const p = pantry(state);
-  if (what === 'bowl') p.weed = Math.max(0, p.weed - BOWL_G);
-  else if (what === 'spliff') {
-    const t = spliffTobacco(state);
-    if (t === 'pouch') p.tobacco--; else takeOne(state, 'smoke', t);
-    p.papers--; p.weed = Math.max(0, p.weed - SPLIFF_G);
-    if (p.tips > 0) p.tips--;
-  } else {
-    p.papers--;
-    if (what === 'rollie') p.tobacco--; else p.weed = Math.max(0, p.weed - JOINT_G);
-    if (p.tips > 0) p.tips--;
+  if (what === 'spliff') {
+    const n = PAPERS[size].tobacco, t = spliffTobacco(state, n);
+    if (t === 'pouch') p.tobacco -= n; else for (let i = 0; i < n; i++) takeOne(state, 'smoke', t);
   }
-  addSmoke(state, what, 1);
+  if (what === 'rollie') p.tobacco--; else p.weed = Math.max(0, p.weed - weedFor(what, size));
+  if (what !== 'bowl') { p[PAPERS[size].at]--; if (p.tips > 0) p.tips--; }
+  addSmoke(state, rolledAs(what, size), 1);
   return true;
 }
 export const grams = g => `${Math.round(g * 100) / 100} g`;

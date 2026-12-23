@@ -2100,6 +2100,16 @@ console.log('\nHandling:');
     // Too little left says how little, not that there is none (the bag's weed card, 2026-12-23), and what is there can be rolled.
     const dregs = { pantry: { papers: 1, weed: 0.25, pipe: true } }, tooLittle = SN.canRoll(dregs, 'joint');
     expect(/0\.25 g left/.test(tooLittle) && !SN.canRoll(dregs, 'bowl') && /No weed/.test(SN.canRoll({ pantry: { papers: 1, pipe: true } }, 'joint')), `a joint from 0.25 g should say what is left: "${tooLittle}"`);
+    // Papers by size (Finn, 2026-12-23: "Add different sizes of papers for the spliffs"): a longer one takes more, lasts longer and does more.
+    const sized = Object.keys(SN.PAPERS).map(z => {
+      const st = { smokes: 2, pantry: { weed: 2, grinder: true } }; SN.STORE.find(o => o.key === (z === 'single' ? 'papers' : `papers.${z}`)).give(st);
+      const had = SN.papersOf(st, z), other = Object.keys(SN.PAPERS).find(y => y !== z), refused = SN.canRoll(st, 'spliff', other), ok = SN.roll(st, 'spliff', z), id = SN.rolledAs('spliff', z);
+      const left = st.smokes - 1, used = 2 - SN.pantry(st).weed; st.now.want = { smoke: id }; E.open(st, 'smoke'); let n = 1; while (E.drag(st)) n++;
+      return { z, ok: ok && !!refused && SN.papersOf(st, z) === had - 1 && Math.abs(used - SN.weedFor('spliff', z)) < 1e-9 && left === 2 - SN.PAPERS[z].tobacco && SN.SMOKES[SN.rolledAs('joint', z)].weed, used, n: SN.SMOKES[id].drags, high: st.high };
+    });
+    const oneCig = SN.canRoll({ smokes: 1, pantry: { papersKing: 1, weed: 1 } }, 'spliff', 'king');
+    console.log(`  spliffs by paper: ${sized.map(o => `${SN.PAPERS[o.z].name} ${o.used.toFixed(2)} g, ${o.n} drags, ${(o.high / 60).toFixed(1)} min high`).join('; ')}`);
+    expect(sized.length === 3 && sized.every((o, i) => o.ok && (!i || o.n > sized[i - 1].n && o.high > sized[i - 1].high)) && oneCig, 'each size of paper should roll a bigger spliff out of more');
     // Strains (Finn's names and more): the weed in the bag is the strain got last, and its kick scales how high a joint gets you.
     const highOn = name => { const st = { pantry: { papers: 1 } }; SN.addWeed(st, 1, SN.STRAINS.findIndex(t => t.name === name)); SN.roll(st, 'joint'); st.now.want = { smoke: 'joint' }; E.open(st, 'smoke'); while (E.drag(st)); return [st.high, SN.pantry(st).strain]; };
     const [mids] = highOn('Mids'), [lock, lockName] = highOn('Couch Lock 3000'), [grandpa] = highOn("Grandpa's Foot");

@@ -105,7 +105,7 @@ const MAKE = {
   pot: ({ color, wrap }, left) => [[turned([[0.0001, -0.036], [0.05, -0.036], [0.054, -0.03], [0.055, 0.036], [0.0565, 0.037], [0.053, 0.037], [0.051, -0.03]], 18), wrap ?? 0x9aa0a6], [cyl(0.0515, 0.05, 0.002, 16), color, 0, -0.026 + 0.05 * left], [box(0.0075, 0.1, 0.003).rotateZ(-0.35), 0xf97316, 0.03, 0.05, 0.016], [box(0.022, 0.026, 0.004), 0xf97316, 0.01, Math.max(-0.004, 0.05 * left - 0.02), 0.016]],
   // The paper is as long as what is left; ash on the end.
   cig: ({ filter, paper }, left) => { const L = 0.008 + 0.054 * left; return [[along(cyl(0.0042, 0.0042, 0.024, 9)), filter, 0, 0, 0.012], [along(cyl(0.00435, 0.00435, 0.0014, 9)), shade(filter, 0.7), 0, 0, 0.0235], [along(cyl(0.0041, 0.0041, L, 9)), paper, 0, 0, 0.024 + L / 2], [along(cyl(0.0034, 0.0039, 0.006, 8)), 0x8f9094, 0, 0, 0.0275 + L]]; },
-  rolled: ({ filter, paper, weed }, left) => { const L = 0.008 + 0.068 * left, r1 = weed ? 0.0062 : 0.0046, R = 0.0034 + (r1 - 0.0034) * left; return [[along(cyl(0.0036, 0.0034, 0.016, 8)), filter, 0, 0, 0.008], [along(cyl(R, 0.0036, L, 8)), paper, 0, 0, 0.016 + L / 2], [along(cyl(R * 0.75, R * 0.97, 0.006, 8)), 0x7f7f7d, 0, 0, 0.0185 + L]]; },
+  rolled: ({ filter, paper, weed, long = 1 }, left) => { const L = 0.008 + 0.068 * long * left, r1 = weed ? 0.0062 : 0.0046, R = 0.0034 + (r1 - 0.0034) * left; return [[along(cyl(0.0036, 0.0034, 0.016, 8)), filter, 0, 0, 0.008], [along(cyl(R, 0.0036, L, 8)), paper, 0, 0, 0.016 + L / 2], [along(cyl(R * 0.75, R * 0.97, 0.006, 8)), 0x7f7f7d, 0, 0, 0.0185 + L]]; },
   pipe: () => [[along(cyl(0.0105, 0.0068, 0.075, 10)), 0x2aa198, 0, 0, 0.0375], [new THREE.SphereGeometry(0.0165, 12, 9), 0x2aa198, 0, 0.001, 0.08], [along(new THREE.TorusGeometry(0.0125, 0.0035, 6, 14)), 0x1f7f8c, 0, 0.0145, 0.08], [new THREE.SphereGeometry(0.0055, 7, 5), 0xf2c14e, 0.0085, 0.001, 0.045], [new THREE.SphereGeometry(0.0045, 7, 5), 0xd9466f, -0.0085, 0.002, 0.03], [cyl(0.0105, 0.0105, 0.002, 10), 0x39421d, 0, 0.0152, 0.08]],
   box: ({ paper, filter }) => [[box(0.026, 0.072, 0.0135), paper, 0, -0.004], [box(0.0265, 0.016, 0.014), shade(paper, 0.6), 0, -0.032], [box(0.017, 0.03, 0.0142), 0x0f1420, 0, 0.0], [box(0.014, 0.008, 0.01), filter, 0, 0.035], [box(0.011, 0.011, 0.007), filter, 0, 0.0445]],
   slab: ({ paper, filter }) => [[box(0.027, 0.1, 0.013), paper, 0, -0.002], [box(0.0274, 0.003, 0.0134), shade(paper, 0.7), 0, 0.044], [box(0.022, 0.006, 0.011), filter, 0, 0.051], [box(0.016, 0.015, 0.0075), filter, 0, 0.0615]],
@@ -121,7 +121,7 @@ function look(shape, K, id, left) {
   return g;
 }
 // Where a smoke burns, along it from the lips, by what is left of it.
-const lit = (shape, left) => { const s = STEPS[shape] ? Math.ceil(clamp(left) * STEPS[shape] - 1e-6) / STEPS[shape] : 1; return shape === 'cig' ? 0.029 + 0.054 * s : shape === 'rolled' ? 0.02 + 0.068 * s + 0.004 : 0.08; };
+const lit = (shape, left, long = 1) => { const s = STEPS[shape] ? Math.ceil(clamp(left) * STEPS[shape] - 1e-6) / STEPS[shape] : 1; return shape === 'cig' ? 0.029 + 0.054 * s : shape === 'rolled' ? 0.02 + 0.068 * long * s + 0.004 : 0.08; };
 // The thing alone, for a drink set down in a stem bag: swap(mesh, what, id, left) dresses it.
 export function propMesh() { const m = new THREE.Mesh(new THREE.BufferGeometry(), PAINT); m.castShadow = true; return m; }
 export function dressProp(m, what, id, left = 1) { const { K, shape } = kindOf(what, id); m.geometry = look(shape, K, id, left); return m; }
@@ -219,7 +219,7 @@ export function makeHeld(parent) {
       else if (ember.visible) {
         const pipe = cur.shape === 'pipe';
         ember.geometry = pipe ? COAL : EMBER; ember.rotation.x = 0;
-        ember.position.set(0, pipe ? 0.0155 : 0, lit(cur.shape, left) - (pipe ? 0 : 0.001)); ember.scale.setScalar((cur.K.weed && !pipe ? 1.25 : 1) * (1 + 0.18 * glow));
+        ember.position.set(0, pipe ? 0.0155 : 0, lit(cur.shape, left, cur.K.long) - (pipe ? 0 : 0.001)); ember.scale.setScalar((cur.K.weed && !pipe ? 1.25 : 1) * (1 + 0.18 * glow));
         ember.material.color.copy(DULL).lerp(HOT, glow * (0.85 + 0.15 * Math.sin(sip * 23)) + 0.12);
       }
       return out;
@@ -227,7 +227,7 @@ export function makeHeld(parent) {
     // Whether it is alight yet (a smoke just out of the pack is not).
     set lit(v) { if (cur) cur.lit = v; },
     // The lit end, in the holder's own space.
-    tip(v = V(0, 0, 0)) { return v.set(0, cur.shape === 'pipe' ? 0.02 : 0, SMOKING[cur.shape] ? lit(cur.shape, cur.left ?? 1) + 0.004 : 0).applyMatrix4(mesh.matrix); },
+    tip(v = V(0, 0, 0)) { return v.set(0, cur.shape === 'pipe' ? 0.02 : 0, SMOKING[cur.shape] ? lit(cur.shape, cur.left ?? 1, cur.K.long) + 0.004 : 0).applyMatrix4(mesh.matrix); },
     // The top of a drink, for the hand that opens it.
     top(v = V(0, 0, 0)) { return v.set(0, SHAPE[cur.shape].top ?? 0, 0).applyMatrix4(mesh.matrix); },
   };

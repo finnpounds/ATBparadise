@@ -80,7 +80,7 @@ export const SHOPS = {
     ...looks(s, 'hair', Object.entries(HAIR), ''), ...looks(s, 'beard', Object.entries(BEARD), ''), ...looks(s, 'hairColor', Object.keys(HAIR_COLOR).map(k => [k, k]), 'Hair dyed ')] },
   'Fern & Fender': { say: 'Racks, baskets, bags, and one large fern', stock: s => [...parts('Fern & Fender', s, ['cargo'], 7), ...parts('Fern & Fender', s, ['kickstand'], 2)] },
   'Bell Depot': { say: 'Go on, ring them all. Everybody does', stock: s => parts('Bell Depot', s, ['bell'], 8) },
-  'Quill Stem Paper Co.': { say: 'Paper on the left, stems on the right', stock: s => [...['papers', 'tips'].map(off), ...parts('Quill Stem Paper Co.', s, ['stem'], 6, p => p.kind === 'quill'), ...parts('Quill Stem Paper Co.', s, ['headset'], 2)] },
+  'Quill Stem Paper Co.': { say: 'Paper on the left, stems on the right', stock: s => [...['papers', 'papers.mid', 'papers.king', 'tips'].map(off), ...parts('Quill Stem Paper Co.', s, ['stem'], 6, p => p.kind === 'quill'), ...parts('Quill Stem Paper Co.', s, ['headset'], 2)] },
   'Second Wind Outfitters': { say: 'Clothes that have been somewhere', stock: s => cloth(s, 'Second Wind Outfitters', 8, () => true) },
   'Dynamo Electric': { say: 'Every lamp in the window is on', stock: s => [...parts('Dynamo Electric', s, ['light', 'headlamp', 'tail'], 9)] },
   'The Lantern Works': { say: 'All you need for a night out, and a chair to have it in', stock: s => {
@@ -95,7 +95,7 @@ export const SHOPS = {
   'High Gear Farm': { machine: 'weed-farm', say: 'Four rows, named and labelled', stock: s => [0, 1, 2, 3].map(k => {
     const at = (restock(s) * 4 + k * 9) % STRAINS.length, t = STRAINS[at];
     return { name: `An eighth of ${t.name}`, note: `${EIGHTH.g} g · ${t.kick >= 1.4 ? 'strong: sit down first' : t.kick < 0.9 ? 'mild' : 'a good middle'}`, price: EIGHTH.price - 2, give: q => { pantry(q); addWeed(q, EIGHTH.g, at); } };
-  }).concat(['papers', 'tips', 'grinder'].map(off).filter(o => !o.once?.(s))) },
+  }).concat(['papers', 'papers.mid', 'papers.king', 'tips', 'grinder'].map(off).filter(o => !o.once?.(s))) },
 };
 // Hollis's, on The Big Ring (towns.js). Between them they have what Wrenchberg's don't.
 export const HOLLIS = {
@@ -110,7 +110,7 @@ export const HOLLIS = {
       ...(hid.length ? [{ name: 'Stash map', note: 'Marks five hidden parts near here', price: MAP_PRICE, give: q => { q.revealed.push(...hid.sort((a, b) => far(a) - far(b)).slice(0, 5)); } }] : []),
       ...(good.length ? [{ name: 'A survey map with a pencil cross', note: 'Somebody marked one good thing on it, and not the nearest', price: 6, give: q => { q.revealed.push(good.sort((a, b) => far(a) - far(b))[Math.floor(good.length / 3)]); } }] : [])];
   } },
-  'Hollis News': { say: 'Every paper, and coffee as black as the ink', stock: s => [cup('dunkin'), eat('donut'), eat('clif'), ...['papers', 'tips'].map(off)] },
+  'Hollis News': { say: 'Every paper, and coffee as black as the ink', stock: s => [cup('dunkin'), eat('donut'), eat('clif'), ...['papers', 'papers.mid', 'papers.king', 'tips'].map(off)] },
   'The Jockey Wheel': { say: 'Derailleurs in glass cases, like watches', stock: s => parts('The Jockey Wheel', s, ['rearMech', 'frontMech'], 9) },
   'Granny Gear': { say: 'Low gears, high standards', stock: s => [...parts('Granny Gear', s, ['cranks', 'cassette'], 8), ...parts('Granny Gear', s, ['rings', 'chain'], 4)] },
   'Flat & Clipped': { say: 'One wall flat, one wall clipped, no fighting', stock: s => parts('Flat & Clipped', s, ['pedals'], 9) },
