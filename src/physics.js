@@ -2,7 +2,8 @@
 // No rendering here. `world` needs height(x, z), surfaceAt(x, z), blocked(x, z), SURFACES and HALF.
 
 const G = 9.8;
-const POWER = 6.2;      // rider power per kg (W/kg, so m²/s³): a strong rider. Sets top speed and how fast hills go by. It was 6.6 (Finn, 2026-12-20:
+export const POWER = 6.2;   // rider power per kg, before the standard rider's share of it (AS_IT_CAME, below)
+                        // (W/kg, so m²/s³): a strong rider. Sets top speed and how fast hills go by. It was 6.6 (Finn, 2026-12-20:
                         // "a little bit stronger"), then 4.9 (2026-12-21: "a touch overpowered ... on flats" on a group ride), then this (same night:
                         // "25 miles an hour" on the flat, "up to 30 if you like really sprint", trails "18 to 22"): 40 km/h seated on the road, 37 on
                         // dirt, a standing sprint to 46 (where the stock bike's top gear spins out). The seated surge digs in on climbs (CLIMB_DIG).
@@ -45,6 +46,9 @@ const SPIN_RATE = 4.6;   // rad/s the bike turns in the air with the hop held an
 // and it turns slower, perhaps too slow.
 const FLIP_RATE = 7, FLIP_OPEN = 4;   // rad/s tucked, and opened up
 const FLIP_ASK = 0.1, FLIP_NEAR = 0.6;   // s held before it goes; rad from level that still lands on the wheels
+// Forward is also how the stick pedals, so a stick that has been forward for a while is somebody pedalling off a jump, not asking for a
+// front flip. One pushed forward this short a time before the wheels leave (s) is asking.
+const FRESH = 0.5;
 const TURN = 2 * Math.PI;
 export const FLIP_MIDDLE = 0.85;   // m above the tyres: what a flip turns about, the middle of the bike and rider together (for drawing)
 // Will the bike, flying as it is, still be clear of the ground for this many seconds?
@@ -95,10 +99,15 @@ const CHATTER = 0.012;  // how much speed a seated rider on a rigid bike loses t
 // a higher index is a harder gear on both. shiftTime is how long a rear shift interrupts the drive
 // (a front shift takes longer); eff is how much of the rider's effort a worn drivetrain passes on;
 // aero scales air drag; brake is m/s². snapped (a broken chain, breakdowns.js) drives nothing.
-// The rider's own strength, each a share of what it is above (strength.js: the Rider strength settings). The game sets b.strength on the
-// bike you ride and on no other, so pars, dares, the parts' numbers and other riders all keep the rider as he came.
-export const AS_IT_CAME = { power: 1, climb: 1, torque: 1, sprint: 1, stamina: 1, recover: 1, hop: 1, pump: 1 };
-export const G_PUSH = { G, PUSH };
+// The standard rider, the one place his strength is set: each a share of the numbers above. These are what Finn settled on with the
+// Rider strength settings ("this is feeling much better", 2026-12-23) and then made everybody's. Every bike has him (createBike), so pars, dares,
+// the parts' numbers and races follow. The settings' 100% is this rider: strength.js multiplies it, and the game sets b.strength on the bike
+// you ride and on no other.
+export const AS_IT_CAME = { power: 1.3, climb: 1.2, torque: 1.4, sprint: 1.3, stamina: 0.8, recover: 1.6, hop: 0.9, pump: 1 };
+// The rider the maps were laid out with. world.js tries a fallen tree or a flagged jump by riding at it as it loads, so it must go on
+// using this one, or things on the maps would move when the standard rider changes.
+export const LAID_WITH = { power: 1, climb: 1, torque: 1, sprint: 1, stamina: 1, recover: 1, hop: 1, pump: 1 };
+export const G_PUSH = { G, PUSH: PUSH * AS_IT_CAME.torque };
 export { RESERVE };
 export const NEUTRAL = { rollHard: 1, rollLoose: 1, gripHard: 1, gripLoose: 1, rings: [38],
   cogs: [47.5, 36.63, 28.25, 21.79, 16.81, 12.96, 10], shiftTime: 0, eff: 1, aero: 1, brake: 7,
@@ -133,7 +142,7 @@ export function createBike(x, z, heading, world, tune = NEUTRAL) {
     fakie: false, flip: 0, fakieRun: 0, spun: 0,   // rolling backwards (heading is then the way it rolls, and the bike is drawn turned by flip); metres ridden so; how far it has spun this jump (rad)
     flipOver: 0, overRate: 0, flipDir: 0, flipLast: 0, flipAsk: 0, flipped: 0,   // a flip: how far over the bike has turned (rad, + a backflip) and how fast; which way, 1 back, -1 front, 0 none; seconds it has been asked for; whole ones this jump
     footOff: 0, footOut: false,   // a foot off the pedal in the air: for how long, and whether it is out now
-    airTip: 0, airArmed: false, noseRun: 0, swung: 0,   // weight thrown back (+) or forward (-) in the air (rad of tip); the stick has been off forward since take-off; metres rolled on the front wheel; how far the bike has pivoted on its back wheel
+    airTip: 0, airArmed: false, fwdFor: 0, fwdFresh: true, noseRun: 0, swung: 0,   // weight thrown back (+) or forward (-) in the air (rad of tip); the stick has been off forward since take-off; how long it has been held forward (s), and whether that was only just before take-off (FRESH); metres rolled on the front wheel; how far the bike has pivoted on its back wheel
     nose: 0, noseRate: 0, pivoted: 0,   // a stoppie: how far the back wheel is up (rad), and how far the bike has pivoted on its front wheel
     table: 0, tableMost: 0,
     whipMost: 0, aloft: 0, landDrift: 0,
@@ -169,7 +178,7 @@ export function createBike(x, z, heading, world, tune = NEUTRAL) {
 // go on the way up cuts the hop short), and shift / shiftFront (-1 or +1 on that frame) for the
 // rear and front derailleurs.
 // Easy pedalling's pace (Finn, 2026-12-21: "Make the flat pace like nice and high ... faster than the group for sure ... like
-// 25 miles an hour"; it used to be full power). The legs hold 42 km/h on the flat, or as near as all-day legs (POWER, never the
+// 25 miles an hour"; it used to be full power). The pace is set for a rider with every share at 1 (AS_IT_CAME), and goes up with the legs: 42 km/h on the flat, or as near as all-day legs (never the
 // reserve) get on loose ground,
 // ease off up hills (1 - 5 x grade, to 0.35 of it, or what all-day legs manage if that is less) and let the bike roll downhill. How hard they push is kept on the bike (`b.cruise`, a proportional-integral hold,
 // so it settles without hunting).
@@ -221,6 +230,8 @@ export function stepBike(b, input, dt, world) {
       input = { ...input, pedal: 0, lean: 0, wheelie: 0, steer: b.grounded ? st * 0.7 : st, front: Math.min(input.front || 0, 0.55), brake: Math.min(input.brake || 0, 0.55) };
     }
   } else if (b.flip) b.flip -= Math.sign(b.flip) * Math.min(Math.abs(b.flip), 9 * dt);   // swinging round out of it
+  b.fwdFor = (input.lean ?? 0) < -0.3 || input.over ? b.fwdFor + dt : 0;
+  if (b.grounded) b.fwdFresh = b.fwdFor < FRESH;
   if (b.grounded && b.flipOver) b.flipOver = Math.abs(b.flipOver) < 0.01 ? 0 : b.flipOver * Math.exp(-9 * dt);   // what was left of a flip at the landing, settling
   let fx = Math.sin(b.heading), fz = Math.cos(b.heading);
   let vf = b.vx * fx + b.vz * fz;                      // speed along the bike
@@ -813,7 +824,7 @@ export function stepBike(b, input, dt, world) {
     b.footOut = !!input.walk && !b.looped;
     if (b.footOut) b.footOff = (b.footOff || 0) + dt;
     // A flip (see FLIP_RATE): the hop held with the stick right back or forward, given the air for it.
-    const tuck = !input.hopHeld || input.stand || b.fakie || b.looped || Math.abs(input.steer || 0) > 0.8 ? 0 : weight > 0.7 ? 1 : b.airArmed && (weight < -0.7 || input.over) ? -1 : 0;
+    const tuck = !input.hopHeld || input.stand || b.fakie || b.looped || Math.abs(input.steer || 0) > 0.8 ? 0 : weight > 0.7 ? 1 : (b.airArmed || b.fwdFresh) && (weight < -0.7 || input.over) ? -1 : 0;
     b.flipAsk = tuck ? b.flipAsk + dt : 0;
     if (!b.flipDir && b.flipAsk > FLIP_ASK && airFor(b, (TURN - FLIP_NEAR) / FLIP_RATE + 0.2, world)) { b.flipDir = b.flipLast = tuck; b.overRate = 0; }
     if (b.flipDir) {
@@ -887,8 +898,9 @@ export function stepBike(b, input, dt, world) {
   if (world.rockUnder && !walking) {
     const [faceH, faceLift] = world.rockUnder(b.x, b.z), v0 = Math.hypot(b.vx, b.vz);
     const clear = b.y - world.height(b.x, b.z);       // a hop coming down onto it: the wheels meet its top and roll on over, not a dead stop in the air
-    if (faceLift > 0 && faceH > ROLL_MAX && !b.climb && (b.grounded || clear > 0.08)) {
-      const up = b.wheelie > 0.12 || b.hopping || !b.grounded || clear > faceH * 0.6, bounce = faceH <= 0.36 + 0.06 * give && v0 > 3 - give;
+    const flying = !b.grounded && clear > 0.08;        // skimming a few cm up off a root counts as on the ground: it met the face as a dead stop
+    if (faceLift > 0 && faceH > ROLL_MAX && !b.climb) {
+      const up = b.wheelie > 0.12 || b.hopping || flying || clear > faceH * 0.6, bounce = faceH <= 0.36 + 0.06 * give && v0 > 3 - give;
       if (up || bounce) {
         const k = 1 - Math.min(0.5, knock * (faceH / wheelF) ** 2 * (up ? 0.3 : 0.85));
         b.vx *= k; b.vz *= k;

@@ -111,6 +111,7 @@ import { mark as markPage, rode, photographed, gathered, mended as markMended, c
 import { createDayPage } from './daypage.js';
 import { createJobBook } from './jobbook.js';
 import { entry as jobEntry, finished, carryOn } from './jobs.js';
+import { GROUP as MOVES_GROUP, moves, toLearn, moveOf, known, jumpFor } from './moves.js';
 import { createTrailWorkMesh } from './trailworkMesh.js';
 import { plantsFor } from './plants.js';
 import { flowersFor } from './flowers.js';
@@ -178,7 +179,7 @@ layField(paintKeep(HERDS));   // and the paintball field, at its stored spot, cl
 const LAIRS = layLegends(world, biomeAt, [...golfKeep(), ...HERDS.map(h => [h.x, h.z, 40]), ...(PAINT ? [[PAINT.x, PAINT.z, 40]] : [])]);   // and where the island's legendary animals live, on ground nothing else has (legends.js)
 layFills();              // what fills Four Winds' empty stretches: humps, skinnies, two sprints, sights and stops (fills.js)
 layBig(bigKeep(HERDS, LAIRS));   // last, the two bigger paintball courses, clear of every bit of it (paintball.js)
-{ const n = TEST && +new URLSearchParams(location.search).get('chapter'); if (n >= 2) { if (n === 3 && !state.chapter) sessionStorage.setItem('altbike.train', ticket('wheelhouse', MAP_ID)); state.chapter ??= n; state.learn = 99; state.pass = true; } }   // ?test&map=wheelhouse&chapter=2: straight to the second chapter; ?test&map=fourwinds&chapter=3 to the third
+{ const n = TEST && +new URLSearchParams(location.search).get('chapter'); if (n >= 2) { if (n === 3 && !state.chapter) sessionStorage.setItem('altbike.train', ticket('wheelhouse', MAP_ID)); state.chapter ??= n; skipLessons(state); state.pass = true; } }   // ?test&map=wheelhouse&chapter=2: straight to the second chapter; ?test&map=fourwinds&chapter=3 to the third
 repairs.begin(state);    // a brand new game on Starling Island is on the story's first chapter, its things broken (repairs.js)
 dress(state);            // and what lies in its stashes is what a story has by now (loot.js)
 layCrossings(repairs.fixed(state, 'bridge') ? null : BRIDGE);          // then the bridges over the gaps, whole and broken: a rope bridge, a log, a trestle (crossings.js)
@@ -809,8 +810,6 @@ function retile(x, z, r) {
   const wide = (cx, cz, w, d, m) => [cx, cz, Math.hypot(w, d) / 2 + m], keep = golfKeep().map(([x, z, r]) => [x, z, r === 16 ? 8 : r]);
   for (const b of world.BUILDINGS) keep.push(wide(b.x, b.z, b.w, b.d, 2.5));
   keep.push([world.GARAGE.x, world.GARAGE.z, 14], [world.RULER.x, world.RULER.z, 2]);
-  const golf = venues.MINIGOLF;
-  if (golf) golf.holes.forEach((h, i) => { for (let v = 0; v <= golf.length; v += 2) keep.push([...golf.toWorld(i, 0, v), 5]); });
   for (const F of FIELDS) for (let u = -F.c.hx; u <= F.c.hx; u += 6) for (let v = -F.c.hz; v <= F.c.hz; v += 5) keep.push([...toWorld(F, u, v), 5]);   // the paintball fields are mown
   meadow = createMeadow(scene, { keep, gap: (x, z) => Math.min(roadGap(x, z), trailGap(x, z)), tint: landTint });
 }
@@ -2442,6 +2441,11 @@ function missions(now = performance.now()) {
     out.push({ id: `buyer:${p.id}`, group: 'People who want a bike', title: `${p.name} wants ${aKind(p)}`, note: fit ? `Your ${fit.name} would do: ride it over` : `${p.kind.blurb} Build one and keep it in your garage`, at: { x: p.x, z: p.z }, later: !fit });
   }
   for (const c of CHALLENGES) if (!state.challenges?.includes(c.id)) out.push({ id: `challenge:${c.id}`, group: 'Challenges', title: c.name, note: `Anywhere · ${c.pay} caps`, at: null });
+  // The moves to learn (moves.js). Only the one you picked has a place, so its jump is on the map and nobody else's waypoint goes there.
+  for (const m of moves(state, padSeen, touch.active)) {
+    const id = `move:${m.id}`, on = state.tracked === id;    // one just done stays till moveOn() has gone on from it
+    if (on || !known(state, m)) out.push({ id, group: MOVES_GROUP, title: m.name, note: m.jump ? 'Any big tabletop: follow it and the star goes to one' : 'Anywhere', at: on && m.jump ? jumpFor(world.JUMPS, here().x, here().z) : null, later: true });
+  }
   // The waypoint goes with its mission, and on to the next when that is done (jobs.js).
   const go = carryOn(state.waypoint, state.tracked, out, missionsWere, here()), w = state.waypoint;
   state.tracked = go.tracked;
@@ -2469,6 +2473,12 @@ function followed() {
   const n = nextLocal(state, at.x, at.z);                        // the story is told: on to the next stamp
   return n && { goal: n.goal, progress: '', target: { x: n.x, z: n.z } };
 }
+// Off the bike with it still rolling: one of the moves to learn, known once done.
+function stepOff() {
+  const rolling = !activities.busy() && Math.hypot(bike.vx, bike.vz) > 2, off = activities.hopOff();
+  if (off && rolling) (state.knows ??= {}).stepoff = 1;
+  return off;
+}
 function pickMission(m) {
   state.tracked = state.tracked === m.id ? null : m.id;     // picked again, it is let go
   if (state.tracked && m.at) setWaypoint({ x: m.at.x, z: m.at.z });
@@ -2476,6 +2486,17 @@ function pickMission(m) {
   else if (!state.tracked && m.at && state.waypoint && Math.hypot(state.waypoint.x - m.at.x, state.waypoint.z - m.at.z) < 1) setWaypoint(null);
   missionsAt = -1;
   save();
+  const move = state.tracked && moveOf(state.tracked);
+  if (move) lesson({ chapter: 'How to', goal: move.name, text: move.say(padSeen, touch.active, state) });
+}
+// The move you were learning is done: on to the next one still to learn.
+function moveOn() {
+  const m = moveOf(state.tracked);
+  if (!m || !known(state, m)) return;
+  const left = toLearn(state, padSeen, touch.active), all = moves(state, padSeen, touch.active), next = left.find(q => all.indexOf(q) > all.indexOf(m)) ?? left[0];
+  state.tracked = null;
+  if (next) pickMission({ id: `move:${next.id}`, at: null });
+  else { missionsAt = -1; save(); lesson({ chapter: 'How to', goal: 'That is every one of them', text: 'The whole trick list, with the harder ones, is in the Book tab on the parts screen.' }); }
 }
 function placeStoryPin(now) {
   const H = here(), g = !alleycat && followed()?.target, y = g && world.height(g.x, g.z);
@@ -2578,9 +2599,9 @@ const settings = createSettings({ bike, sound, triggers, actions: {
   map: () => bigmap.open(here()), parts: () => openParts(), unstick, free: on => workshop.setFree(on),
   onFoot: () => activities.onFoot(), bike: () => activities.backToBike(), friends: () => party.open(), phone: () => phone(), daybook: () => dayPage.open(),
   mainMenu: () => { party.leave(); save(); toMenu(); },
-  missions: () => jobs.open(),
+  missions: () => jobs.open(), tricks: () => jobs.open(MOVES_GROUP), toLearn: () => toLearn(state, padSeen, touch.active).length,
   objective: () => { const g = !alleycat && followed(); return g ? `★ ${g.goal}${g.progress ?? ''}${g.target ? ` · ${US.far(Math.hypot(g.target.x - here().x, g.target.z - here().z))} ${compass(g.target.x - here().x, g.target.z - here().z)}` : ''}` : alleycat ? 'Racing the alleycat' : 'Ride wherever you like.'; },
-  learning: () => learning(state), skip: () => { skipLessons(state); save(); toast('Lessons skipped. The story starts at the co-op.'); },
+  learning: () => learning(state), skip: () => { skipLessons(state); save(); toast('Lessons skipped. The story starts at the co-op. Learn tricks, on the pause menu, has the rest whenever you like.', 6); },
   tally: () => `${state.caps} caps · ${(t => `${t.got}/${t.of} passport stamps`)(passportTotal(state))} · ${state.found.length}/${world.STASHES.length} stashes · ${US.miles(state.odo ?? 0)} miles ridden`
     + (d => ` · Today ${d.n}/${d.all}${d.next ? ` (${d.next.name} at ${d.nextNeed})` : ' 💎'}${d.clifford === 'gone' ? '' : ' · Matt Clifford on'}`)(daySummary(state, awardCan())) } });
 window.sound = sound;
@@ -3274,6 +3295,7 @@ function storyFrame(dt, at) {
   if ((sinceStory += dt) > 0.3) {
     sinceStory = 0;
     if (at === bike && bike.grounded) record(state, 'speed', Math.hypot(bike.vx, bike.vz) * 3.6);
+    moveOn();
     for (const e of tours.reach(state, world.TOURS, at.x, at.z)) {
       speak(e.tour.name, e.step.go, `${e.step.say} +${e.pay} caps${e.all ? ': every corner of the map ridden' : e.last ? `. ${e.tour.from} will want to hear about it` : ''}`);
       sound.coin(); missionsAt = -1; save();
@@ -4274,7 +4296,7 @@ function readPad() {
   // A tap never gives up a race: that stays on the d-pad. In a lift's station it is the lift, a sprint running or not.
   const tri = B(3) > 0.5, triNow = performance.now();
   // Twice within 0.35 s while rolling (up to a jog's pace and a bit): off the bike and running, the first tap's foot already down.
-  if (tri && !triWas && triNow - triAt < 350 && !triSlow && !busy && !settings.isOpen() && !sprint && !alleycat && !meetups.racing() && !dares.run() && !activities.racing() && activities.hopOff()) { triWas = tri; triAt = 0; return null; }
+  if (tri && !triWas && triNow - triAt < 350 && !triSlow && !busy && !settings.isOpen() && !sprint && !alleycat && !meetups.racing() && !dares.run() && !activities.racing() && stepOff()) { triWas = tri; triAt = 0; return null; }
   if (tri && !triWas) { triAt = triNow; triSlow = !busy && !settings.isOpen() && !bike.walking && Math.hypot(bike.vx, bike.vz) < 2.5; }
   if (!tri && triWas && triSlow && triNow - triAt <= 250 && !busy && !settings.isOpen() && (!sprint || overSprint()) && !alleycat && !meetups.racing() && !dares.run() && !activities.racing()) doAction();
   const walk = tri && (!triSlow || triNow - triAt > 250) ? 1 : 0;
@@ -4403,9 +4425,9 @@ function say(line) {
 }
 // A lesson of the first ride: what an earlier one still had to say goes, so a quick rider reads the one they are on.
 function lesson(e) {
-  const old = l => /^First ride/.test(l?.who ?? '');
+  const old = l => /^(First ride|How to)/.test(l?.who ?? '');
   for (let i = lines.length - 1; i >= 0; i--) if (old(lines[i])) lines.splice(i, 1);
-  lines.push(lineOf(e.chapter, e.goal, e.text, 11));
+  lines[e.chapter === 'How to' ? 'unshift' : 'push'](lineOf(e.chapter, e.goal, e.text, 11));   // one you asked for is next
   if (old(saying)) hideCard();
   if (old(speech?.line)) hush();
   nextLine();
@@ -4780,10 +4802,12 @@ function mapMarks(full) {
   for (const p of PEOPLE) if (full || Math.hypot(p.x - H.x, p.z - H.z) < 150)
     marks.push({ x: p.x, z: p.z, color: '#f9fafb', kind: 'people', icon: repairs.wants(state, p) ? '💬' : undefined, label: full && (p.kind ? `${p.name}${state.sold?.[p.id] ? '' : ` wants ${aKind(p)}`}` : p.name) });
   // Missions with a place: the one you're on is a gold star (on the minimap it points the way from the rim, and it pulses);
-  // the others are diamonds, gold for the story and silver for the rest, on the minimap only once within 140 m.
+  // the others are diamonds, gold for the story and silver for the rest, on the minimap only once within 140 m. A work order (it has
+  // `repair`) is a clipboard instead, with the star on it while it is the one you're on.
   for (const m of missions()) if (m.at && !alleycat && !(star && m.at.x === star.x && m.at.z === star.z))
-    marks.push({ x: m.at.x, z: m.at.z, color: m.id === 'story' ? '#facc15' : '#e5e7eb', shape: 'diamond', kind: 'missions', near: 140, label: full && `${m.id === 'story' ? 'Story' : m.group}: ${m.title}` });
-  if (star) marks.push({ x: star.x, z: star.z, color: '#facc15', shape: 'star', pulse: true, guide: true, kind: 'goal', label: full && `${aim.race ? 'Racing' : state.tracked ? 'Tracking' : 'Story'}: ${aim.goal}${aim.progress ?? ''}` });
+    marks.push({ x: m.at.x, z: m.at.z, color: m.id === 'story' ? '#facc15' : '#e5e7eb', shape: m.repair ? 'order' : 'diamond', kind: m.repair ? 'orders' : 'missions', near: 140, label: full && `${m.repair ? 'Work order' : m.id === 'story' ? 'Story' : m.group}: ${m.title}` });
+  const starred = star && !aim.race && missions().find(m => m.id === (state.tracked || 'story'))?.repair;
+  if (star) marks.push({ x: star.x, z: star.z, color: '#facc15', shape: starred ? 'order' : 'star', now: true, pulse: true, guide: true, kind: 'goal', label: full && `${starred ? 'Work order' : aim.race ? 'Racing' : state.tracked ? 'Tracking' : 'Story'}: ${aim.goal}${aim.progress ?? ''}` });
   if (alleycat) {
     const left = alleycat.stops.filter(i => !alleycat.got.includes(i));
     for (const i of left.length ? left : [0]) marks.push({ x: world.WORKSHOPS[i].x, z: world.WORKSHOPS[i].z, color: '#ef4444', guide: true, kind: 'goal', label: full && `Alleycat: ${world.WORKSHOPS[i].name}` });
@@ -4988,7 +5012,7 @@ addEventListener('keydown', e => {
   if (activities.busy() && !screen && e.code !== 'Escape') return;   // off the bike, the keys only aim and throw
   if (workshop.isOpen() && ((e.code === 'KeyZ' && (e.ctrlKey || e.metaKey)) || (e.code === 'KeyU' && !e.repeat))) { e.preventDefault(); return workshop.undo(); }   // undo in the parts screen
   if (workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen() && workshop.key(e)) { e.preventDefault(); return; }   // the highlight, the tabs and the rest of its legend
-  if (e.code === 'KeyH' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen() && !crash) activities.hopOff();
+  if (e.code === 'KeyH' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen() && !crash) stepOff();
   if (e.code === 'KeyT' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) {   // T rings the bell
     const b = PARTS.bell.find(p => p.id === state.build.bell);
     if (b && b.id !== 'none') sound.bell(b.pitch); else toast('No bell on this bike: Parts › Cockpit › Bell.', 3);
@@ -5142,7 +5166,7 @@ let mapCursor = null, stuckFor = 0, missionStick = 0;   // missionStick: the rig
 let pedalledUp = false;   // the front-wheel-up run so far was pedalled (a wheelie), not a manual
 let sprint = null;   // the sprint being ridden: { s: the segment, t: seconds so far, k: how far along its points }
 const gateWas = { x: 0, z: 0 };   // where the bike was last frame: a sprint starts as it crosses the start line
-const learnEv = { stood: 0, pumps: 0, hops: 0, stops: 0, off: 0, on: 0 }, learnWas = {};   // the first ride's lessons (story.js)
+const learnEv = { stood: 0, kept: 0, pumps: 0, hops: 0, stops: 0, off: 0, on: 0 }, learnWas = {};   // the first ride's lessons (story.js)
 let alleycat = null; // the alleycat being ridden: { stops, got, t, par } (story.js)
 let sinceStory = 1;     // told at once on the first frame: a new game opens on its cutscene
 
@@ -5821,6 +5845,8 @@ renderer.setAnimationLoop(now => {
   {
     const v = Math.hypot(bike.vx, bike.vz);
     if (bike.stand && !bike.walking && v > 2) learnEv.stood += dt;
+    if (pad?.cruise && v > 2) { learnEv.kept += dt; learnWas.kept = (learnWas.kept || 0) + dt; } else learnWas.kept = 0;
+    if (learnWas.kept > 3) (state.knows ??= {}).keep = 1;      // easy pedalling, known (moves.js)
     if (input.stand && !learnWas.stand && !bike.walking && v > 2) learnEv.pumps++;
     if (bike.hopped && !learnWas.hop) learnEv.hops++;
     if (v > 4.4) learnWas.fast = true; else if (v < 0.3 && learnWas.fast) { learnWas.fast = false; learnEv.stops++; }

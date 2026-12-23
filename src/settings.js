@@ -13,7 +13,7 @@ import { MONTHS, DAY_MINUTES, MONTH_DAYS, dayMinutes, monthDays, monthDaysName }
 import { pages as passport, total as stampTotal, actsHere, LOCAL_ACTS } from './locals.js';
 import { INK, START_ISLE } from './localbook.js';
 import { rideFirst, footFirst } from './views.js';
-import { DIALS, LEAST, STEP, strengthOf, measure } from './strength.js';
+import { DIALS, LEAST, STEP, strengthOf, dialsOf, measure } from './strength.js';
 import * as US from './units.js';
 import { canFull, isFull, iPhone, fullscreen } from './screen.js';
 
@@ -82,7 +82,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
   el.innerHTML = `<div class="paused">
     <h2>Paused</h2>
     <p class="now"></p>
-    <div class="menu"><button data-do="close">Resume</button><button data-do="missions">Missions</button><button data-do="map">Map</button><button data-do="parts">Parts</button><button data-do="passport">Passport</button><button data-do="daybook">Day book</button>
+    <div class="menu"><button data-do="close">Resume</button><button data-do="missions">Missions</button><button data-do="map">Map</button><button data-do="parts">Parts</button><button data-do="passport">Passport</button><button data-do="tricks">Learn tricks</button><button data-do="daybook">Day book</button>
       <button data-do="phone">Phone</button><button data-do="friends">Ride with friends</button><button data-do="settings">Settings and controls</button><button data-do="fullscreen">Full screen</button><button data-do="unstick">Stuck? Back to a path</button><button data-do="mainMenu">Main menu</button><button data-do="skip">Skip the first-ride lessons</button></div>
     <small class="fulltip" hidden></small>
     <small class="tally"></small>
@@ -209,6 +209,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
     if (v === 'passport') { leaf = Math.max(0, passport(state).findIndex(p => p.map === MAP_ID)); drawPage(); }
     const skip = pauseEl.querySelector('[data-do="skip"]');
     skip.hidden = !actions.learning?.();
+    pauseEl.querySelector('[data-do="tricks"]').hidden = !actions.toLearn?.();
     pauseEl.querySelector('[data-do="fullscreen"]').hidden = isFull() || !canFull() && !iPhone();   // nothing to offer a page already filling the screen
     pauseEl.querySelector('.fulltip').hidden = true;
     all.pause = [...pauseEl.querySelectorAll('button')].filter(b => !b.hidden);
@@ -249,7 +250,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
     opt('stickDead').value = sd; opt('stickCurve').value = sc;
     el.querySelector('.deadNow').textContent = `${Math.round(sd * 100)}%${sd === 0.12 ? ' (as it came)' : ''}`;
     el.querySelector('.curveNow').textContent = `${sc <= 1 ? 'linear' : sc < 1.5 ? 'a little gentle' : sc < 1.9 ? 'gentle' : 'very gentle'}${sc === 1.6 ? ' (as it came)' : ''}`;
-    const legs = strengthOf(state.settings);
+    const legs = dialsOf(state.settings);
     for (const [id] of DIALS) { opt(`strength-${id}`).value = legs[id]; el.querySelector(`.now-${id}`).textContent = `${Math.round(legs[id] * 100)}%${legs[id] === 1 ? ' (as it came)' : ''}`; }
     const cs = state.settings.cardSize ?? 1;
     opt('cardSize').value = cs;

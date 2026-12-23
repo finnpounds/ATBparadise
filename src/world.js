@@ -6,7 +6,7 @@ import { CLOTHES, START as START_KIT } from './apparel.js';
 import { MAPS, MAP_ID } from './maps.js';
 import { FAR_PADS } from './isles.js';
 import { PARTS, STOCK, colourway, baseOf } from './catalogue.js';
-import { createBike, stepBike } from './physics.js';
+import { createBike, stepBike, LAID_WITH } from './physics.js';
 import { stage } from './loading.js';
 import { KINDS, BUILT, floorsAt, stopAt, solidAt } from './towers.js';
 import { ease as easeLine, radii, crossing, graded } from './trailshape.js';
@@ -1982,6 +1982,7 @@ function along(p, i, dist) {
 function rideAt(x, z, heading, back, speed, upTo = speed) {
   const fx = Math.sin(heading), fz = Math.cos(heading), world = { SURFACES, HALF, height, surfaceAt, blocked, bikeBlocked, rockUnder };
   const b = createBike(x - fx * back, z - fz * back, heading, world);
+  b.strength = LAID_WITH;                    // never the rider as he is now: what this says decides where things go
   b.vx = fx * speed; b.vz = fz * speed;
   let air = 0, longest = 0;
   for (let t = 0; t < 4; t += 1 / 60) {

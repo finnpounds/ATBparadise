@@ -109,7 +109,7 @@ export function createMinimap() {
         ctx.save();
         ctx.translate(dx, dz);
         ctx.rotate(Math.PI - bike.heading);
-        drawShape(ctx, m, m.shape === 'star' ? 15 : 11, m.pulse ? t : 0);
+        drawShape(ctx, m, m.shape === 'star' ? 15 : m.shape === 'order' ? (m.now ? 17 : 14) : 11, m.pulse ? t : 0);
         ctx.restore();
         continue;
       }
@@ -192,6 +192,8 @@ export const LIFT_COLOR = '#1f3b5a';
 // doing now (the story's step, or the mission you track), a diamond another mission (gold for the story, silver for the
 // rest), and a ? a stash someone told you of or a bought map showed. Drawn about (0, 0) at radius r; pulse (a time in ms)
 // rings it, to catch the eye. Shared by the minimap and the full map.
+// A work order of the story's is a clipboard (Finn, 2026-12-23: "work orders should have a special icon for them in the map"); the one you
+// are on has the gold star on its paper (m.now) and pulses as the star does.
 export const SHAPES = { star: '★', diamond: '◆', tip: '?' };
 export function drawShape(ctx, m, r, pulse = 0) {
   if (pulse) {
@@ -199,6 +201,7 @@ export function drawShape(ctx, m, r, pulse = 0) {
     ctx.beginPath(); ctx.arc(0, 0, r * (1 + 1.2 * k), 0, 6.283);
     ctx.strokeStyle = m.color; ctx.globalAlpha = 0.9 * (1 - k); ctx.lineWidth = r * 0.22; ctx.stroke(); ctx.globalAlpha = 1;
   }
+  if (m.shape === 'order') return drawOrder(ctx, r, m.now);
   ctx.beginPath();
   if (m.shape === 'star') for (let i = 0; i < 10; i++) {
     const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? r * 0.45 : r;
@@ -216,4 +219,23 @@ export function drawShape(ctx, m, r, pulse = 0) {
     ctx.fillText('?', 0, r * 0.06);
     ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
   }
+}
+// The clipboard, r from its middle to its top: a brown board, its paper with three lines written on it (or the star), a steel clip.
+function drawOrder(ctx, r, now) {
+  const box = (x, y, w, h, q, fill) => { ctx.beginPath(); ctx.roundRect(x * r, y * r, w * r, h * r, q * r); ctx.fillStyle = fill; ctx.fill(); };
+  box(-0.86, -0.98, 1.72, 2.02, 0.26, '#fff');
+  box(-0.76, -0.88, 1.52, 1.82, 0.18, '#7c3f16');
+  box(-0.58, -0.62, 1.16, 1.4, 0.05, '#fdf6e3');
+  if (now) { ctx.save(); ctx.translate(0, r * 0.12); drawShape(ctx, { shape: 'star', color: '#facc15' }, r * 0.72); ctx.restore(); }
+  else for (const [y, w] of [[-0.28, 0.84], [0.06, 0.84], [0.4, 0.5]]) box(-0.42, y, w, 0.16, 0.04, '#4b5563');
+  box(-0.36, -1.08, 0.72, 0.4, 0.12, '#374151');
+}
+// The same as a picture, for a line of the full map's lists.
+const pictures = {};
+export function shapePicture(m) {
+  return pictures[`${m.shape}${!!m.now}`] ??= (() => {
+    const c = document.createElement('canvas'), g = c.getContext('2d');
+    c.width = c.height = 72; g.translate(36, 37); drawShape(g, m, 32);
+    return c.toDataURL();
+  })();
 }
