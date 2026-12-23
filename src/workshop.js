@@ -297,15 +297,16 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   // intuitivity of navigating"). The Bike tab is an area of the bike, then a place on it, then what you have for that place: each area
   // (the strip; AREAS) is a board with a tile a place, showing what is on, and a place (open) lists its parts alone. AREAS go as the
   // shop's aisles do. The long tabs in PAGED show one heading at a time, by the same strip.
-  const EXTRA = { frame: ['paint', 'fit'], gears: ['shiftHousing'], brakes: ['brakeHousing'] };
-  const AREAS = [['now', 'This bike', []], ...AISLES.map(([id, name, of]) => [id, name, [...of.filter(q => q !== 'drivetrain'), ...(EXTRA[id] ?? [])]]), ['rigs', 'Saved builds', []]];
+  const EXTRA = { frame: ['paint'], gears: ['shiftHousing'], brakes: ['brakeHousing'] };
+  const AREAS = [['now', 'This bike', []], ['fit', 'Bike fit', []], ...AISLES.map(([id, name, of]) => [id, name, [...of.filter(q => q !== 'drivetrain'), ...(EXTRA[id] ?? [])]]), ['rigs', 'Saved builds', []]];
+  // Bike fit is next to This bike and not under Frames (Finn, 2026-12-23: "bike fit should be easier to find in the menu").
   const PAGED = ['garage', 'kit', 'book'];
   let area = 'now', place = '', back = null;   // place: the one opened, or '' on the area's board; back: { area, focus } to go back to from it
   let binning = '';                       // the area whose spares are open to bin, at home
   let leaves = [];                        // a paged tab's headings
   const pages = {};                       // the heading each paged tab is on
   const placesIn = id => AREAS.find(([q]) => q === id)[2], areaOf = of => AREAS.find(([, , all]) => all.includes(of))?.[0];
-  const placeLabel = of => of === 'fit' ? 'Fit to you' : of === 'bars' ? 'Handlebar' : SLOTS[of];
+  const placeLabel = of => of === 'bars' ? 'Handlebar' : SLOTS[of];
   const spot = () => [slot, slot === 'bike' ? `${area}/${place}` : pages[slot]].join('|');
   // To a tab, or on the Bike tab to an area's board or a place.
   function visit(tab, to = 'now', of = '', at = 0) {
@@ -1040,7 +1041,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         + item('data-bend="try"', 'Try them', !standing(), 'Put them on the bike', 'See them on screen with the ride numbers before you bend anything')
         + item('data-bend="make"', `Bend · ${OB.BAR_PRICE}`, state.caps >= OB.BAR_PRICE, `Bend them: ${b.width} mm wide, ${b.rise} up, ${b.sweep}° back`, state.caps >= OB.BAR_PRICE ? 'They go in your spares, for a stem with a 25.4 mm clamp.' : `You have ${state.caps} caps.`);
     };
-    // Fit: three sliders that set the bike up for the rider. They move the bike as they are dragged (see the input listener).
+    // Bike fit: sliders that set the bike up for the rider. They move the bike as they are dragged (see the input listener).
     // The seatpost goes down only as far as this frame lets it: a tall frame stops it sooner.
     const low = k => k === 'post' ? Math.max(FIT.post[0], lowestPost(p.frame)) : FIT[k][0], at = k => Math.max(low(k), fitOf(build)[k]);
     const fitRows = () => head('Set the bike up') + FITS.filter(([k]) => k !== 'straddle' || p.brakes?.type === 'canti').map(([k, label, unit, step]) =>
@@ -1099,7 +1100,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       + choose('skin', SKIN.map((col, i) => [i, `Skin tone ${i + 1}`]), i => SKIN[i])
       + choose('hair', Object.entries(HAIR)) + choose('hairColor', Object.entries(HAIR_COLOR).map(([k]) => [k, k]), k => HAIR_COLOR[k]) + choose('beard', Object.entries(BEARD))
       + `<li class="none"><b>Height <i>${US.tall(look.height)}</i></b><input type="range" data-height min="${HEIGHT[0]}" max="${HEIGHT[1]}" step="1" value="${look.height}"></li>`
-      + none('Height changes how the rider sits on this bike: Fit to you, under Bike › Frames, says whether the frame fits you. Everything on this tab is looks only.')
+      + none('Height changes how the rider sits on this bike: Bike › Bike fit says whether the frame fits you. Everything on this tab is looks only.')
       + dirty
       + (clipless(p.pedals) ? none(kit.cleats === 'none' ? 'Clipless pedals on the bike and no clipless shoes: you are riding them in your flat shoes.' : `Clipless pedals on the bike, so you're in the ${CLOTH[kit.cleats].name}.`) : '')
       + Object.entries(KIT).map(([of, label]) => head(label) + (of === 'over' ? layerRow() : '') + (of in NONE ? clothRow(of, null) : '')
@@ -1158,7 +1159,6 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     };
     // A place on the bike as a tile: what is on it, and how many more of yours would go on. A press opens it.
     const placeTile = of => {
-      if (of === 'fit') return `<li class="tile" data-place="fit">${pic('whole', wholePic(build))}<b>Fit to you</b><small>Seatpost, bars, saddle tilt, tyre pressure</small></li>`;
       const part = partOf(of, build[of]), off = away.has(of), on = !off && part && part.id !== 'none', c = state.free || of === 'paint' ? 1 : state.owned[of][build[of]] ?? 1;
       const others = new Set(partsFor(of).filter(q => q.id !== 'none' && q.id !== build[of] && reach(of, q.id)).filter(q => !standOf(of, q).stop).map(q => q.base ?? q.id));
       if (part) others.delete(part.base ?? part.id);
@@ -1319,6 +1319,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       };
       return (left.length ? head(`In the stand · ${left.length} to fit`) + none(`Fit them in any order that works. ${S.came(state) ? `Stop whenever you like: it waits here as it is, and you ride out on your ${esc(S.came(state).name)}.` : 'You can only ride it once it is whole.'}`)
         + left.map(gap).join('') + `<li class="lace" data-do="fitall"><b>Fit the rest for me</b><small>From your spares and the parts bin</small><button data-do="fitall">Fit the rest</button></li>` : '')
+        + '<li class="lace" data-do="fit"><b>Bike fit</b><small>Saddle height and tilt, bars, brake levers, tyre pressure</small><button data-do="fit">Set it up</button></li>'
         + warnings() + recent()
         + head(`${left.length ? 'On it so far' : 'Everything on it'} · the ${esc(bikeName(build))}`)
         + none(`${on.length} parts on it · ${state.free ? 'free build: all as new' : worn.length ? `worn under 70%: ${worn.map(of => `${SLOTS[of].toLowerCase()} ${Math.round(state.owned[of][build[of]] * 100)}%`).join(', ')}` : 'nothing worn under 70%'}`
@@ -1348,8 +1349,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     };
     // The Bike tab: This bike, an area's board with what is set there besides parts, or one place.
     const board = () => placesIn(area).map(placeTile).join('') + (area === 'wheels' ? laceRows() + wheelsetRows() : area === 'gears' ? warnings() : area === 'bags' ? packRows() : '');
-    const bikeTab = () => area === 'now' ? bikeRows() : area === 'rigs' ? rigRows() : !place ? board()
-      : head(placeLabel(place)) + (place === 'fit' ? fitRows() : (PLAIN[place] ? none(PLAIN[place]) : '') + (place === 'paint' ? coatRows() : '') + slotRows(place));
+    const bikeTab = () => area === 'now' ? bikeRows() : area === 'fit' ? fitRows() : area === 'rigs' ? rigRows() : !place ? board()
+      : head(placeLabel(place)) + (PLAIN[place] ? none(PLAIN[place]) : '') + (place === 'paint' ? coatRows() : '') + slotRows(place);
     el.parts.innerHTML = slot === 'kit' ? kitRows() : slot === 'carried' ? carriedRows() + bag() : slot === 'shop' ? shopList() : slot === 'garage' ? garageList() : slot === 'book' ? bookRows(p) : bikeTab();
     if (PAGED.includes(slot)) leaf();
     drawnAt = spot();
@@ -1386,9 +1387,11 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   const picked = key => !peek?.rest && peek?.key === key;
   const untried = row => (q => q && !picked(q))(row?.dataset.complete ?? row?.dataset.spool);   // a complete bike or a recabling is picked before Cross can buy it
   const choices = row => [...(row?.querySelectorAll('button:not([data-tune])') || [])];
-  // Left and right leave a tile with two buttons (a complete bike, a spool) for the next one: at once until it is picked, then
-  // past its last button. Several stand side by side, so keeping them on the buttons shut the others out (Finn, 2026-12-22).
-  const passes = (row, many, dir) => row.classList.contains('tile') && (untried(row) || !many[sub + dir]);
+  // Buttons one under the other (a complete bike's, a spool's, a bare frame's) are chosen between with up and down, going on to the
+  // next row past the last one; ones side by side with left and right (Finn, 2026-12-22). Asked of the page, since a narrow list
+  // can stack a row's too. Left and right leave a stacked row at once: such tiles stand side by side.
+  const stacked = many => many.length > 1 && many.every((b, i) => !i || b.getBoundingClientRect().top >= many[i - 1].getBoundingClientRect().bottom - 2);
+  const along = (row, many, dir) => many.length > 1 && !untried(row) && !!many[sub + dir];
   function showFocus(scroll) {
     const list = rows();
     focus = Math.max(0, Math.min(focus, list.length - 1));
@@ -1567,7 +1570,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     el.bar.innerHTML = legend([
       !touch && cross && { k: k('✕'), what: cross, act: 'act', main: true, off: row?.classList.contains('locked') && !d.why && cross !== 'Pick it' },
       !touch && tune && { k: k('△'), what: tune.disabled ? 'Tune up: no kits' : 'Tune up', act: 'tune', main: true, off: tune.disabled },
-      !touch && (slider || many.length > 1 && !untried(row)) && { k: '← →', what: slider ? 'Adjust' : 'Choose', main: true },
+      !touch && (slider || many.length > 1 && !untried(row)) && { k: !slider && stacked(many) ? '↑ ↓' : '← →', what: slider ? 'Adjust' : 'Choose', main: true },
       '|',
       !touch && { k: k('L1 R1'), what: 'Tabs', wide: true }, !touch && !el.subs.hidden && { k: k('L2 R2'), what: slot === 'shop' ? 'Aisles' : slot !== 'bike' ? 'Headings' : place ? 'Next part' : 'Part of the bike', wide: true },
       pad && { k: 'R stick', what: 'Scroll and turn', wide: true },
@@ -1619,14 +1622,17 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     const list = rows(), row = list[focus], slider = row?.querySelector('input[type=range]');
     const many = choices(row);
     const move = to => { focus = to; sub = -1; rested = true; if (peek?.key !== 'draft' && !peek?.rest) unpeek(); showFocus(true); };   // a preview stays up until the next one is ready
-    if (n.up || n.down) move(gridStep(list, inView(el.parts, list, focus), n.down ? 1 : -1));   // from what shows, if the list was scrolled off the highlight
+    const choose = dir => { sub += dir; showFocus(false); }, pile = stacked(many), dir = n.down || n.right ? 1 : -1;
+    if (n.up || n.down) {
+      const at = inView(el.parts, list, focus);   // from what shows, if the list was scrolled off the highlight
+      if (at === focus && pile && along(row, many, dir)) choose(dir); else move(gridStep(list, at, dir));
+    }
     if (n.l1 || n.r1) nextTab(n.r1 ? 1 : -1);
     else if ((n.left || n.right) && slider) {
       slider.value = +slider.value + (n.right ? 1 : -1) * +slider.step;
       slider.dispatchEvent(new Event('input', { bubbles: true }));
-    } else if ((n.left || n.right) && many.length > 1 && !passes(row, many, n.right ? 1 : -1)) {   // move along the row's choices; Cross picks one
-      sub = Math.max(0, Math.min(many.length - 1, sub + (n.right ? 1 : -1)));
-      showFocus(false);
+    } else if ((n.left || n.right) && !pile && many.length > 1 && !row.classList.contains('tile')) {   // move along the row's choices; Cross picks one
+      if (along(row, many, dir)) choose(dir);
     } else if (n.left || n.right) move(Math.max(0, Math.min(list.length - 1, inView(el.parts, list, focus) + (n.right ? 1 : -1))));   // along the grid
     if (n.cross && row && !slider) (many.length > 1 && sub >= 0 && !untried(row) ? many[sub] : row).click();
     // L2 and R2 jump between a tab's subcategories (or change tab where it has none).
@@ -2186,7 +2192,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       return;
     }
     const sp = e.target.closest('[data-spacer]');
-    if (sp) {                            // a spacer colour (Fit tab): looks only, so free anywhere
+    if (sp) {                            // a spacer colour (Bike fit): looks only, so free anywhere
       setBuild({ ...getBuild(), fit: { ...fitOf(getBuild()), spacer: +sp.dataset.spacer } });
       rebuild();
       refresh();
@@ -2336,6 +2342,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (t.dataset.do === 'sip') return hand.press();
     if (t.dataset.do === 'look') return setLook(!look);
     if (t.dataset.do === 'undo') return undo();
+    if (t.dataset.do === 'fit') return visit('bike', 'fit');
     if (t.dataset.slot) return visit(t.dataset.slot);
     if (t.dataset.part && of === 'paint' && !state.free && getBuild().paint !== t.dataset.part) {   // the paint booth
       if (!payBooth(PAINT_PRICE)) return;
