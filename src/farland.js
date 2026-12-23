@@ -175,7 +175,7 @@ export function createFarLand(scene, { sets, landTint, water, ice }) {
       if (inn[v] && steep > 0.5 && steep < 1.6) c.lerp(ROCK, Math.min(0.8, (steep - 0.5) * 3));
       if (wood && tree) {
         const [set, k] = tree;
-        t.fromArray(set.crowns.instanceColor.array, k * 3);
+        t.fromArray(set.crowns.instanceColor.array, k * 3); t.r %= 2;   // the rest of its red is its snow (main.js `dress`)
         if (set.kind === 'leafy' && !set.bios[k]?.evergreen) t.lerp(TWIGS, 1 - look.at(x, z).leaves);
         c.lerp(t, 0.88 * wood);
       }

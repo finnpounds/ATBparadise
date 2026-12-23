@@ -217,7 +217,7 @@ export const PARTS = {
     { ...mtb, id: 'crust-dreamer', brand: 'Crust', name: 'Dreamer', year: 2021, size: 'M', color: 0xd4a5c0, wheel: '650b', mounts: 'disc', stack: 0.572, reach: 0.378, seatTube: 0.505, seatAngle: 73, headAngle: 71.5, headTube: 0.136, chainstay: 0.43, bbDrop: 0.068, rake: 0.047 },
     { ...mtb, id: 'crust-malocchio', brand: 'Crust', name: 'Malocchio', year: 2022, size: '55 cm', color: 0x2b2b2e, wheel: '700c', stack: 0.553, reach: 0.376, seatTube: 0.55, seatAngle: 73, headAngle: 72.5, headTube: 0.119, chainstay: 0.43, bbDrop: 0.08, rake: 0.052 },
     { ...mtb, id: 'crumbworks-chunk', brand: 'Crumbworks', name: 'Chunk', year: 2024, size: 'M', color: 0x8c867b, wheel: '650b', mounts: 'disc', fat: 1.1, stack: 0.617, reach: 0.399, seatTube: 0.485, seatAngle: 71, headAngle: 69, headTube: 0.2, chainstay: 0.47, bbDrop: 0.05, rake: 0.05 },
-    { ...mtb, id: 'stridsland-beachcomber', brand: 'Stridsland', name: 'Beachcomber', year: 2026, size: 'M (54)', color: 0xb04a2a, mounts: 'disc', fat: 1.1, stack: 0.555, reach: 0.425, seatTube: 0.49, seatAngle: 74, headAngle: 70, headTube: 0.16, chainstay: 0.415, bbDrop: 0.035, rake: 0.043 },
+    { ...mtb, id: 'stridsland-beachcomber', brand: 'Stridsland', name: 'Beachcomber', year: 2026, size: 'M (54)', color: 0x1b1b1e, forkColor: 0xf2ae1c, routing: 'full', mounts: 'disc', fat: 1.1, stack: 0.555, reach: 0.425, seatTube: 0.49, seatAngle: 74, headAngle: 70, headTube: 0.16, chainstay: 0.415, bbDrop: 0.035, rake: 0.043 },
     { ...mtb, id: 'all-city-space-horse', brand: 'All-City', name: 'Space Horse', year: 2022, size: '55 cm', color: 0x2f6f6f, wheel: '700c', mounts: 'disc', stack: 0.589, reach: 0.38, seatTube: 0.525, seatAngle: 73, headAngle: 72, headTube: 0.15, chainstay: 0.44, bbDrop: 0.075, rake: 0.047 },
     { ...mtb, id: 'all-city-gorilla-monsoon', brand: 'All-City', name: 'Gorilla Monsoon', year: 2024, size: '55 cm', color: 0x4a6b3a, wheel: '650b', mounts: 'disc', stack: 0.598, reach: 0.382, seatTube: 0.525, seatAngle: 73, headAngle: 71.5, headTube: 0.175, chainstay: 0.43, bbDrop: 0.0625, rake: 0.047 },
     { ...mtb, id: 'all-city-log-lady', brand: 'All-City', name: 'Log Lady', year: 2017, size: 'M', color: 0x6f3f2f, wheel: '650b', mounts: 'disc', fat: 1.1, stack: 0.571, reach: 0.42, seatTube: 0.43, seatAngle: 72.5, headAngle: 70.5, headTube: 0.1, chainstay: 0.415, bbDrop: 0.04, rake: 0.042 },
@@ -282,6 +282,14 @@ export const PARTS = {
       bed: { front: 0.9402, fork: 0.2985, w: 0.5, l: 0.7, from: 0.378, up: 0.322, carry: 7 } },
     { ...mtb, id: 'stridsland-boom-boat', late: true, brand: 'Stridsland', name: 'Boom Boat', year: 2024, size: 'L', color: 0xe8622a, wheel: '20', mounts: 'disc', fat: 1.1, plus: true, rear: 148, stack: 0.5916, reach: 0.4244, seatTube: 0.378, seatAngle: 74, headAngle: 72, headTube: 0.325, chainstay: 0.39, bbDrop: -0.035, rake: 0.03 },
     { ...mtb, id: 'velo-orange-neutrino', late: true, brand: 'Velo Orange', name: 'Neutrino', year: 2021, size: 'ML', color: 0xa9c79a, wheel: '20', mounts: 'disc', fat: 1, dropout: 'horizontal', stack: 0.507, reach: 0.425, seatTube: 0.405, seatAngle: 73, headAngle: 71, headTube: 0.24, chainstay: 0.38, bbDrop: -0.03, rake: 0.025 },
+    // Finn, 2026-12-23: "add the crust feral. The double top tube Hunqapillar 26. Also want the Rivendell platypus". Seat tubes are the makers'
+    // figure less 15 mm, as above. The Feral: Crust's page for the frame (26 x 2.8, rim brakes) and Bike Insights' medium, in its black
+    // with a silver crackle. The Hunqapillar: Rivendell's own sheet of its sizes, the 51, which is a 26" one. Rivendell put the second
+    // tube only on the 58 and 62 (700c); the 51 has one here because Finn wants it. The Platypus: the 55 on Rivendell's chart
+    // (November 2026) and its photos of a 2026 one; its rake isn't listed, so the Gus's is taken. Head tubes let the widest tyre in: room().
+    { ...mtb, id: 'crust-feral', late: true, brand: 'Crust', name: 'Feral', year: 2026, size: 'M', color: 0x202124, stack: 0.539, reach: 0.406, seatTube: 0.465, seatAngle: 72, headAngle: 69, headTube: 0.135, chainstay: 0.425, bbDrop: 0.052, rake: 0.053 },
+    { ...mtb, id: 'rivendell-hunqapillar', late: true, brand: 'Rivendell', name: 'Hunqapillar (double top tube)', year: 2017, size: '51 cm', color: 0x6f7376, stack: 0.565, reach: 0.385, seatTube: 0.495, seatAngle: 71.5, headAngle: 71, headTube: 0.168, chainstay: 0.46, bbDrop: 0.055, rake: 0.048 },
+    { ...mtb, id: 'rivendell-platypus', late: true, brand: 'Rivendell', name: 'Platypus', year: 2026, size: '55 cm', color: 0x6374b4, wheel: '700c', stack: 0.603, reach: 0.415, seatTube: 0.535, seatAngle: 72, headAngle: 69.5, headTube: 0.176, chainstay: 0.53, bbDrop: 0.08, rake: 0.063 },
   ],
 
   // fit: for each wheel size the tyre comes in, [size printed on the sidewall, width in mm].
@@ -1306,7 +1314,8 @@ const NOT_STEEL = { 'cannondale-m800-92': 'aluminium', 'cannondale-beast-of-the-
 // keep threaded steerers for quill stems, and Bridgestone kept 1" threaded ones.
 const STEERER = { 'rivendell-clem-smith-jr': [1.125, true], 'rivendell-atlantis': [1.125, true], 'rivendell-sam-hillborne': [1, true], 'bridgestone-xo1-92': [1, true],
   'bridgestone-mb0-91': [1, true], 'bridgestone-mb2-91': [1, true], 'rivendell-appaloosa': [1.125, true], 'surly-long-haul-trucker': [1.125, false],
-  'rivendell-gus-boots-willsen': [1.125, false], 'rivendell-wolbis-slugstone': [1, true], 'rivendell-atlantis-650b': [1, true] };
+  'rivendell-gus-boots-willsen': [1.125, false], 'rivendell-wolbis-slugstone': [1, true], 'rivendell-atlantis-650b': [1, true],
+  'rivendell-hunqapillar': [1.125, true], 'rivendell-platypus': [1.125, true] };
 // routing: where the gear cables run (looks only). 'top': late-80s and 90s mountain bikes ran all three
 // cables along the top of the top tube, with a top-pull front derailleur and the rear cable down the
 // drive-side seat stay. 'down': earlier mountain bikes and today's tourers and monstercross frames run
@@ -1729,9 +1738,11 @@ const PLUS = ['surly-krampus', 'surly-bridge-club', 'crust-scapegoat', 'rivendel
 // (Beachcomber: 26 x 2.8 or 27.5 x 2.6) and the 27.5 x 2.8 the Barge is specified with on Bike Insights. The Wombat is built round 2.6s;
 // Crust says a 2.8 goes in but is tight. The Malocchio's 42 is its fork's: Crust says 35 behind, and the game fits both wheels alike.
 // The Scapegoat takes 27.5 x 3.8, more than its geometry here clears, so it stays a plain plus frame. No figure found for the Dreamer.
+// The Feral's 26 x 2.8 is from Crust's page, the Hunqapillar's 2.4 and the Platypus's 50 from Rivendell's charts.
 const TAKES = { 'crust-evasion': { '26': 76, '650b': 71 }, 'crust-noreaster': { '650b': 71 }, 'crust-wombat': { '650b': 71 }, 'crust-bombora': { '650b': 60 },
   'crust-romanceur': { '650b': 57 }, 'crust-lightning-bolt': { '650b': 48 }, 'crust-malocchio': { '700c': 42 },
-  'stridsland-beachcomber': { '26': 71, '650b': 66 }, 'stridsland-barge': { '650b': 71 } };
+  'stridsland-beachcomber': { '26': 71, '650b': 66 }, 'stridsland-barge': { '650b': 71 },
+  'crust-feral': { '26': 71 }, 'rivendell-hunqapillar': { '26': 61 }, 'rivendell-platypus': { '700c': 50 } };
 PARTS.frame.forEach(f => {
   if (TAKES[f.id]) f.takes = TAKES[f.id];
   if (PLUS.includes(f.id) || f.takes?.[f.wheel] > 65) f.plus = true;
