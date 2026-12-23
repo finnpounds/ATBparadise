@@ -133,6 +133,14 @@ for (const o of MAP.open) {
 
 // A town's paved squares (open ground of type 'plaza', each an upright box x0, z0, x1, z1): ridden like road, drawn as pale stone (main.js).
 export const PLAZAS = MAP.open.filter(o => o.t === 'plaza').map(o => { const x = o.p.filter((_, i) => !(i % 2)), z = o.p.filter((_, i) => i % 2); return [Math.min(...x), Math.min(...z), Math.max(...x), Math.max(...z)]; });
+// More of them laid late (towns.js): grass inside becomes paving, and anything else there stays as it is.
+const LATE_PAVING = [];
+export const wasGrass = (x, z) => LATE_PAVING.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1);      // for whatever was put on the grass there before
+export function pave(x0, z0, x1, z1) {
+  LATE_PAVING.push([x0, z0, x1, z1]);
+  fill([x0, z0, x1, z0, x1, z1, x0, z1], c => { if (!grid[c]) grid[c] = NAMES.indexOf('road'); });
+  PLAZAS.push([x0, z0, x1, z1]);
+}
 export const pavedAt = (x, z) => PLAZAS.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1);
 
 // Nothing grows on a glacier (MAP.cap).
@@ -1196,6 +1204,13 @@ function deadfallHit(x, z, up, body = BIKE) {
     }
   }
   return null;
+}
+// The side of a building its front, porch or door is on: [does it run along x, +1 or -1 the way it looks]. Toward the nearest path, but for
+// one that says which way (`face`, [x, z]).
+export function facing(b) {
+  if (b.face) return [b.face[1] !== 0, b.face[1] || b.face[0]];
+  const [, p, i] = nearestPath(b.x, b.z), dx = p.pts[i] - b.x, dz = p.pts[i + 1] - b.z, alongX = Math.abs(dz) / b.d > Math.abs(dx) / b.w;
+  return [alongX, Math.sign(alongX ? dz : dx) || 1];
 }
 // The buildings by 32 m square, each list in the order they were built (so the first one hit is the same one as
 // looking through them all), made again whenever one is added. Buildings never move once built.

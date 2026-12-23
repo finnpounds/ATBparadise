@@ -67,11 +67,11 @@ export function built() {
     const y = height(b.x, b.z), top = y + b.h, w = b.w / 2, d = b.d / 2;
     if (b.round) { const r = b.w / 2 * 0.95; add('building', b.x, b.z, 0, r, r, y - 1, top + (b.round === 'silo' ? r * 0.7 : b.h * 0.4)); add('building', b.x, b.z, 0, r / 2, r / 2, top, y + (b.round === 'silo' ? b.h + r : b.h * 1.8 + 1.4)); continue; }
     add('building', b.x, b.z, 0, w, d, y - 1, top);
-    const gable = b.roof === 'gable', rise = gable ? b.h * 0.55 : b.roof === 'low' ? 1.3 : b.h * 0.5, long = b.w >= b.d;  // the roof, in four slabs that narrow
+    const gable = b.roof === 'gable', rise = gable ? b.h * 0.55 : b.roof === 'low' ? 1.3 : b.roof === 'flat' ? 0.8 : b.h * 0.5, long = b.w >= b.d;  // the roof, in four slabs that narrow
     for (let i = 0; i < 4; i++) { const f = 1 - i / 4; add('building', b.x, b.z, 0, (gable && long ? 1 : f) * (w + 0.6), (gable && !long ? 1 : f) * (d + 0.6), top - 0.1 + rise * i / 4, top + rise * (i + 1) / 4); }
     if (b.porch || b.front) {                                                // its porch, or its awning and sign, on the side toward the path
-      const [, p, i] = world.nearestPath(b.x, b.z), dx = p.pts[i] - b.x, dz = p.pts[i + 1] - b.z, wide = Math.abs(dz) / b.d <= Math.abs(dx) / b.w, sx = Math.sign(dx) || 1, sz = Math.sign(dz) || 1;
-      if (wide) add('building', b.x + sx * (w + 1.3), b.z, 0, 1.4, d - 0.4, y - 1, y + 3); else add('building', b.x, b.z + sz * (d + 1.3), 0, w - 0.4, 1.4, y - 1, y + 3);
+      const [alongX, s] = world.facing(b);
+      if (!alongX) add('building', b.x + s * (w + 1.3), b.z, 0, 1.4, d - 0.4, y - 1, y + 3); else add('building', b.x, b.z + s * (d + 1.3), 0, w - 0.4, 1.4, y - 1, y + 3);
     }
   }
   for (const w of world.WORKSHOPS) {

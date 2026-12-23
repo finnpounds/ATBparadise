@@ -50,6 +50,7 @@ import { buildSights } from './sightMesh.js';
 import { millWorks } from './machines.js';
 import { doorAt, isOpen } from './mainstreet.js';
 import { VIEWS } from './viewpoints.js';
+import { STREET } from './towns.js';
 import { DRAWS } from './drawbridges.js';
 import { BEERS, SMOKES, SNACKS, COFFEES, HOUSE_BEER, HOUSE_SMOKE, sipsOf, lightWord, STORE as COUNTER, AISLES, JOINT_G, BOWL_G, SPLIFF_G, GROW_G, pantry, addBeer, addSmoke, kinds, count, openSnack, bite as takeBite, openCoffee, sipCoffee, meals, canCook, cook, cookTime, canRoll, spliffTobacco, addWeed, strainOf, roll as rollUp, rollTime, grams } from './snacks.js';
 import { did } from './awards.js';
@@ -4396,7 +4397,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
   }
   // Benches: the ones at the summits' viewpoints (viewpoints.js) and any that is a sight. On foot, △ or E sits down on it, looking
   // where it looks.
-  const BENCH_Y = 0.56, BENCH_OUT = 0.13, BENCHES = [...VIEWS, ...DRAWS.flatMap(D => D.benches), ...(world.SIGHTS || []).filter(s => s.k === 'bench' || s.k === 'liftchairs')];
+  const BENCH_Y = 0.56, BENCH_OUT = 0.13, BENCHES = [...VIEWS, ...DRAWS.flatMap(D => D.benches), ...STREET.benches.map(([x, z, a]) => ({ x, z, a, n: 'the street' })), ...(world.SIGHTS || []).filter(s => s.k === 'bench' || s.k === 'liftchairs')];
   const benchBy = (x, z) => BENCHES.find(s => Math.hypot(s.x - x, s.z - z) < 2) || null;
   function sitOnBench(b) {
     if (mode?.kind !== 'foot' || mode.seat) return;

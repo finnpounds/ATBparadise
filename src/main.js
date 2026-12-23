@@ -132,6 +132,8 @@ import { layMetro, METRO, stationAt, legs as metroLegs } from './metro.js';
 import { createMetro } from './metroMesh.js';
 import { layMachines, liftWorks, ask as askMachines } from './machines.js';
 import { layMainStreet } from './mainstreet.js';
+import { layTowns, STREET } from './towns.js';
+import { buildStreet } from './cityMesh.js';
 import { clearThings } from './clearance.js';
 import { createMachineMesh } from './machineMesh.js';
 import { layRail, RAIL, HOUSE } from './railway.js';
@@ -181,6 +183,7 @@ fitLifts();              // and on the finished ground, each lift's towers are f
 world.sprintsOffLifts();  // and a sprint that started in a lift's station starts just down its trail instead
 layMetro();              // Wrenchberg's underground: its stations' ways down, and its lines (metro.js)
 layMachines();           // and what can be stopped and mended there, with the places to work at (machines.js)
+layTowns({ clock: !repairs.on(state) });   // The Big Ring's towns filled in: brick blocks, sidewalks, a square (towns.js)
 layMainStreet();         // the counters along its streets (mainstreet.js)
 clearThings();           // and last of all, whatever tree, bush or fern grows through any of it comes out (clearance.js)
 
@@ -1031,6 +1034,12 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
       if (b.w > b.d) geo.rotateY(Math.PI / 2);
       roof = new THREE.Mesh(geo, flat(b.tiles ?? 0x5a4a40));   // tiles: a roof colour of its own (Strade Bianche's terracotta)
       roof.position.set(b.x, y + b.h, b.z);
+    } else if (b.roof === 'flat') {   // a town block's (cityMesh.js): tar and gravel, with the walls up past it to a coping
+      roof = box(b.w - 0.3, 0.12, b.d - 0.3, b.tiles ?? 0x5b5a56, b.x, y + b.h + 0.06, b.z);
+      for (const e of [-1, 1]) {
+        walls.add(box(b.w, 0.7, 0.24, b.color, b.x, y + b.h + 0.35, b.z + e * (b.d / 2 - 0.12)), box(0.24, 0.7, b.d - 0.48, b.color, b.x + e * (b.w / 2 - 0.12), y + b.h + 0.35, b.z));
+        walls.add(box(b.w + 0.12, 0.1, 0.36, 0xc2bba9, b.x, y + b.h + 0.75, b.z + e * (b.d / 2 - 0.12)), box(0.36, 0.1, b.d - 0.6, 0xc2bba9, b.x + e * (b.w / 2 - 0.12), y + b.h + 0.75, b.z));
+      }
     } else {
       const rh = b.roof === 'low' ? 1.3 : b.h * 0.5;          // 'low': a tower's shallow pyramid, not a spire
       roof = new THREE.Mesh(roofShape, flat(b.tiles ?? 0x6e4a3a));
@@ -1041,8 +1050,7 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
     // A porch (a building's `porch`; Finn, 2026-12-20: "the downtown will be cooler with ... the porches"): on the side toward
     // the nearest path, a deck with a step, posts, a lean-to roof and a bench by the wall. Looks only; baked with the walls.
     if (b.porch) {
-      const [, p, i] = world.nearestPath(b.x, b.z), dx = p.pts[i] - b.x, dz = p.pts[i + 1] - b.z;
-      const alongX = Math.abs(dz) / b.d > Math.abs(dx) / b.w, s = Math.sign(alongX ? dz : dx) || 1;     // the porch runs along x (on a z side) or along z
+      const [alongX, s] = world.facing(b);                                                              // the porch runs along x (on a z side) or along z
       const len = (alongX ? b.w : b.d) - 1.2, D = 2.2, out = (alongX ? b.d : b.w) / 2, wood = 0x8b6d47, white = 0xe9e4d8;
       const at = (u, v, up, w, h, d, color, to = walls) => {                                            // u along the wall, v out from it
         const m = box(alongX ? w : d, h, alongX ? d : w, color, b.x + (alongX ? u : s * (out + v)), y + up, b.z + (alongX ? s * (out + v) : u));
@@ -1065,12 +1073,17 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
   walls.children.forEach(m => { m.receiveShadow = true; });
   for (const g of [walls, tops]) g.traverse(o => o.layers.enable(MIRROR));   // in a pond's reflection (looks.js)
   if (world.BUILDINGS.some(b => b.front)) {        // a town with shop fronts and lamps (townMesh.js)
-    townLights = buildTown(world);
+    townLights = buildTown(STREET.lamps.length ? { ...world, LAMPS: STREET.lamps } : world);
     townLights.mesh.traverse(o => o.layers.enable(MIRROR));
     scene.add(townLights.mesh);
   }
-  if (world.QUAYS.length) {                        // a harbour with a quay (harbourMesh.js)
-    harbour = buildHarbour(world);
+  if (STREET.paved.length) {                       // a bigger town's sidewalks, kerbs and square (towns.js, cityMesh.js)
+    const street = buildStreet({ STREET, height: world.height });
+    street.traverse(o => o.layers.enable(MIRROR));
+    scene.add(street);
+  }
+  if (world.QUAYS.length || STREET.paved.length) { // a harbour with a quay, and what stands about a square (harbourMesh.js)
+    harbour = buildHarbour(STREET.paved.length ? { ...world, HARBOUR: STREET } : world);
     harbour.mesh.traverse(o => o.layers.enable(MIRROR));
     scene.add(harbour.mesh);
   }
