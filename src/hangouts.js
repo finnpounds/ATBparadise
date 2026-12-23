@@ -231,5 +231,9 @@ export function createHangouts(riders, rand = Math.random) {
   }
   // A rider has ridden up to hub `id` (riders.js arrive): into a stand, if there's room, or back to riding.
   riders.onHub((r, id) => { const h = hub(id); return !!h && seat(r, h); });
-  return { step, members, fill, near: (x, z, d = 10) => HUBS.filter(h => Math.hypot(h.x - x, h.z - z) < d && members(h).length).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0] };
+  // Whether hub h's fire is going: while anyone is there, and the bar yard's all through a party. fireBy: one going within r of
+  // (x, z), to sit at and cook over (activities.js): its [x, z], or null.
+  const burning = (h, party) => members(h).length > 0 || (party && h.kind === 'party');
+  const fireBy = (x, z, r, party) => HUBS.find(h => h.fire && Math.hypot(h.fire[0] - x, h.fire[1] - z) < r && burning(h, party))?.fire ?? null;
+  return { step, members, burning, fireBy, fill, near: (x, z, d = 10) => HUBS.filter(h => Math.hypot(h.x - x, h.z - z) < d && members(h).length).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0] };
 }
