@@ -53,7 +53,7 @@ import { doorAt, isOpen } from './mainstreet.js';
 import { VIEWS } from './viewpoints.js';
 import { STREET } from './towns.js';
 import { DRAWS } from './drawbridges.js';
-import { BEERS, SMOKES, SNACKS, COFFEES, HOUSE_BEER, HOUSE_SMOKE, sipsOf, lightWord, STORE as COUNTER, AISLES, JOINT_G, BOWL_G, SPLIFF_G, GROW_G, pantry, addBeer, addSmoke, kinds, count, openSnack, bite as takeBite, openCoffee, sipCoffee, meals, canCook, cook, cookTime, canRoll, spliffTobacco, addWeed, strainOf, roll as rollUp, rollTime, grams } from './snacks.js';
+import { BEERS, SMOKES, SNACKS, COFFEES, HOUSE_BEER, HOUSE_SMOKE, sipsOf, lightWord, STORE as COUNTER, AISLES, BOWL_G, PAPERS, papersOf, weedFor, rolledAs, GROW_G, pantry, addBeer, addSmoke, kinds, count, openSnack, bite as takeBite, openCoffee, sipCoffee, meals, canCook, cook, cookTime, canRoll, spliffTobacco, addWeed, strainOf, roll as rollUp, rollTime, grams } from './snacks.js';
 import { did } from './awards.js';
 import * as US from './units.js';
 import { fixed, smallFirst } from './repairs.js';
@@ -370,11 +370,12 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
   const heldR = makeHeld(me), heldL = makeHeld(me), lighter = makeLighter(me), smoke = createSmoke(scene);
   // Rolling one (rollFrame; Finn, 2026-12-20: "rolling a spliff has to be a better animation"): a paper folded along its
   // middle, what goes in it in crumbs, the tip, the grinder, a cigarette split open, the rolled one and the pipe for a bowl,
-  // all in front of the chest between the hands, posed by rollPose. Sizes are real: a paper 7 cm long.
+  // all in front of the chest between the hands, posed by rollPose. Sizes are real: a paper 7 cm long, stretched for the longer ones (rollLong).
   const rollG = new THREE.Group(); rollG.visible = false; me.add(rollG);
   // Drawn half as big again as life, as the hands are: at real size the fists hid the paper.
   const ROLL_SIZE = 1.5; rollG.scale.setScalar(ROLL_SIZE);
-  const tilt = (x, y, z) => new THREE.Vector3(x, y, z).multiplyScalar(ROLL_SIZE).applyEuler(rollG.rotation);   // an offset in the tipped-up frame of the things
+  let rollLong = 1;                                // how much longer than a 7 cm paper the one being rolled is
+  const tilt = (x, y, z) => new THREE.Vector3(x * rollLong, y, z).multiplyScalar(ROLL_SIZE).applyEuler(rollG.rotation);   // an offset in the tipped-up frame of the things
   const paperM = new THREE.MeshLambertMaterial({ color: 0xf3efe4, side: THREE.DoubleSide });
   const halves = [1, -1].map(s => {
     const h = new THREE.Group(), m = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.0006, 0.019), paperM);
@@ -402,11 +403,11 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
   // The steps of each, in shares of the time it takes (snacks.js rollTime), and what the panel says for each.
   const ROLL_SAY = { grind: 'Grinding it up', pick: 'Picking the bud apart', split: 'Splitting a cigarette open', paper: 'A paper out', fill: 'Filling the paper', tip: 'The tip in',
     roll: 'Rolling it up', lick: 'Licking the edge', twist: 'Twisting the end', pack: 'Packing the bowl', tamp: 'Pressing it down' };
-  function rollSteps(what) {
+  function rollSteps(what, size) {
     const p = pantry(state), weed = what !== 'rollie', steps = [];
     if (what === 'bowl') return [['grind', p.grinder ? 0.3 : 0], ['pick', p.grinder ? 0 : 0.3], ['pack', 0.45], ['tamp', 0.25]].filter(([, w]) => w);
     if (weed) steps.push(p.grinder ? ['grind', 0.18] : ['pick', 0.3]);
-    if (what === 'spliff' && spliffTobacco(state) !== 'pouch') steps.push(['split', 0.12]);
+    if (what === 'spliff' && spliffTobacco(state, PAPERS[size]?.tobacco) !== 'pouch') steps.push(['split', 0.12]);
     steps.push(['paper', 0.08], ['fill', 0.22]);
     if (p.tips > 0) steps.push(['tip', 0.08]);
     steps.push(['roll', 0.24], ['lick', 0.1], ['twist', 0.08]);
@@ -422,6 +423,8 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
   // Pose the things and say where the hands go (in `me`'s frame), from o.roll = { what, steps, k, t }.
   function rollPose(o, k, on, mouth) {
     const r = o.roll, [step, f] = rollStep(r.steps, r.k), t = r.t, what = r.what;
+    rollLong = step === 'grind' || step === 'pick' || step === 'split' ? 1 : r.long ?? 1;
+    rollG.scale.x = ROLL_SIZE * rollLong;
     const C = on(0, 1.2 * k, 0.32 * k), ease = x => x * x * (3 - 2 * x);
     for (const m of rollG.children) m.visible = false;
     rollG.visible = true;
@@ -3234,7 +3237,7 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
     const tap = (key, now) => { const was = mode[key]; mode[key] = now; return now && !was; };
     const pressA = tap('wasA', aim.held), pressB = tap('wasB', aim.b);
     if (pressB && !mode.meter) mode.over = !mode.over;
-    const sounds = { rail: () => sound.rail(Math.hypot(ball.vu, ball.vv) / 2), crank: () => sound.clank(), tyre: () => sound.boing(), lip: () => sound.tock(), pipe: () => sound.whoosh(), out: () => sound.whoosh(),
+    const sounds = { rail: () => sound.rail(Math.hypot(ball.vu, ball.vv) / 2), crank: () => sound.clank(), tyre: () => sound.boing(), pipe: () => sound.whoosh(), out: () => sound.whoosh(),
       post: () => sound.tock(), mover: () => sound.tock(), mill: () => sound.tock(), lift: () => sound.clank(), kick: () => sound.whoosh(), land: () => sound.tock(), loop: () => sound.whoosh(), short: () => sound.tock(), water: () => sound.splash(), cup: () => sound.cup() };
     if (mode.wait > 0) {
       bar.style.display = 'none';
@@ -3597,7 +3600,7 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
       const t = addWeed(state, GROW_G, i * 7 + now * 3);   // each plant a strain of its own, a new one each restock
       weedMesh[i].visible = false;
       sound.pickup?.();
-      toast(`A weed plant growing wild: picked ${grams(GROW_G)} of ${t.name}. ${pantry(state).papers > 0 || pantry(state).pipe ? 'Roll it or pack a bowl from the bag.' : 'Papers or a pipe at the corner store.'}`, 5);
+      toast(`A weed plant growing wild: picked ${grams(GROW_G)} of ${t.name}. ${Object.keys(PAPERS).some(z => papersOf(state, z) > 0) || pantry(state).pipe ? 'Roll it or pack a bowl from the bag.' : 'Papers or a pipe at the corner store.'}`, 5);
       save();
     });
   }
@@ -4592,11 +4595,11 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
 
   // Rolling one (from the bag): a cigarette from tobacco and a paper, a joint from weed (ground, or picked apart by hand), or
   // a bowl packed in the pipe. The hands work at it for a few seconds; then it goes in the bag, and you are on foot again.
-  function startRoll(what) {
-    const why = canRoll(state, what);
+  function startRoll(what, size) {
+    const why = canRoll(state, what, size);
     if (why) { toast(why + '.', 3); return; }
     const at = me.position.clone(), yaw = me.rotation.y, seat = mode?.seat ?? null;
-    getOff('roll', { t: 0, what, T: rollTime(state, what), seat });
+    getOff('roll', { t: 0, what, size, T: rollTime(state, what), seat });
     stand(at.x, at.z, yaw);
     if (seat) { meDo.sit = true; meDo.seatY = seat.couch ? COUCH_Y : seat.tub ? TUB_Y : seat.bench ? BENCH_Y : seat.chair ? CHAIRS[seat.chair].seat : SIT_GROUND; if (seat.chair) chairG.visible = true; if (seat.couch) fireG.visible = true; }   // rolled sat where you are
     bar.style.display = 'block'; fill.style.width = '0%';
@@ -4605,8 +4608,8 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
     mode.t += dt;
     const k = Math.min(1, mode.t / mode.T), p = me.position, yaw = me.rotation.y, e = eye();
     meDo.what = null;
-    mode.steps ??= rollSteps(mode.what);
-    meDo.roll = { what: mode.what, steps: mode.steps, k, t: mode.t, tip: mode.tip ??= pantry(state).tips > 0 };
+    mode.steps ??= rollSteps(mode.what, mode.size);
+    meDo.roll = { what: mode.what, long: SMOKES[rolledAs(mode.what, mode.size)].long ?? 1, steps: mode.steps, k, t: mode.t, tip: mode.tip ??= pantry(state).tips > 0 };
     fill.style.width = `${k * 100}%`;
     const name = { rollie: 'Rolling a cigarette', joint: 'Rolling a joint', spliff: 'Rolling a spliff', bowl: 'Packing a bowl' }[mode.what];
     panel.textContent = `${name}: ${ROLL_SAY[rollStep(mode.steps, k)[0]].toLowerCase()}…`;
@@ -4615,8 +4618,8 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
     if (fp()) follow(e.x, e.y, e.z, hands, dt, true);
     else follow(p.x + Math.sin(yaw + 0.4) * 1.05, p.y + 1.5 * kk, p.z + Math.cos(yaw + 0.4) * 1.05, hands, dt);   // in front, a little to the side, looking down at the hands
     if (k >= 1) {
-      const what = mode.what;
-      rollUp(state, what);
+      const made = mode.what, what = rolledAs(made, mode.size);
+      rollUp(state, made, mode.size);
       meDo.roll = null;
       (state.now.want ??= {}).smoke = what;              // the one just rolled is the one lit next
       if (state.cig > 0 && state.now.smoke !== what) { state.cig = 0; toast('Put out the other one.', 2); }
@@ -4624,7 +4627,7 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
       getOn();
       if (seat) resit(seat);
       holding = upNext = 'smoke';
-      toast(`${{ rollie: 'Rolled a cigarette', joint: 'Rolled a joint', spliff: 'Rolled a spliff', bowl: 'Packed a bowl' }[what]}${what === 'rollie' ? '' : ` of ${strainOf(state).name}`}. ${aim0()} lights it.`, 4);
+      toast(`${made === 'bowl' ? 'Packed a bowl' : made === 'rollie' ? 'Rolled a cigarette' : `Rolled ${SMOKES[what].one}`}${made === 'rollie' ? '' : ` of ${strainOf(state).name}`}. ${aim0()} lights it.`, 4);
       save();
     }
   }
@@ -4656,6 +4659,7 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
   // A tile for each kind of beer, smoke, snack and coffee in the bag (snacks.js), the open one first. Picking one opens it and
   // carries it (V, N, Y or T, or L3, takes a sip, a drag or a bite); a lit smoke of another kind is put out for it.
   const ICON = { beer: '🍺', smoke: '🚬', snack: '🍫', coffee: '🥤' }, KINDS = { beer: BEERS, smoke: SMOKES, snack: SNACKS, coffee: COFFEES };
+  const SUB = { beer: 'Drinks', coffee: 'Drinks', snack: 'Food', smoke: 'Smokes' };   // the page's groups
   function kindTiles() {
     const out = [];
     for (const what of HANDS) {
@@ -4664,7 +4668,7 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
       for (const [id, n] of list) {
         const K = KINDS[what][id] ?? {}, isOpen = id === open, nm = K.short ?? K.name ?? id;
         const icon = what === 'beer' && K.fizz ? '🍾' : what === 'beer' && K.bottle ? '🍺' : what === 'smoke' && K.vape ? '💨' : what === 'smoke' && K.pipe ? '🫧' : what === 'smoke' && K.weed ? '🌿' : what === 'snack' && K.shape === 'banana' ? '🍌' : what === 'snack' && K.shape === 'ring' ? '🍩' : what === 'snack' && K.shape === 'slice' ? '🍕' : what === 'coffee' && K.cup === 'can' ? '🥫' : ICON[what];
-        out.push({ icon, name: `${nm}${n ? ` ×${n}` : ''}`, note: `${isOpen ? 'Open now · ' : ''}${K.name ?? nm}${what === 'beer' ? ` · ${K.abv}%` : ''}${K.weed ? ' · gets you high: tricks pay more, snacks count double' : ''}${K.vape ? ` · ${K.drags} hits a session` : ''}${K.fizz ? ` · ${K.sips} sips a bottle` : ''}`,
+        out.push({ sub: SUB[what], icon, name: `${nm}${n ? ` ×${n}` : ''}`, note: `${isOpen ? 'Open now · ' : ''}${K.name ?? nm}${what === 'beer' ? ` · ${K.abv}%` : ''}${K.weed ? ' · gets you high: tricks pay more, snacks count double' : ''}${K.vape ? ` · ${K.drags} hits a session` : ''}${K.fizz ? ` · ${K.sips} sips a bottle` : ''}`,
           go: () => {
             (state.now.want ??= {})[what] = id;
             if (going(what) && !isOpen) {
@@ -4675,26 +4679,52 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
           } });
       }
     }
-    if (!out.length) out.push({ icon: '🍺', name: 'Beer', note: 'None: six-packs at the co-op, the sheds or the corner store', go: null });
-    const p = pantry(state);
-    if (p.weed > 0) out.push({ icon: '🌿', name: `${grams(p.weed)} of ${strainOf(state).name}`, note: `${strainOf(state).kick >= 1.4 ? 'Heavy stuff. ' : strainOf(state).kick < 0.7 ? 'Not much to it. ' : ''}Roll a joint or a spliff, or pack a bowl`, weed: true, go: weedCard });
-    if (p.tobacco > 0 || p.papers > 0) out.push({ icon: '📜', name: 'Roll a cigarette', note: canRoll(state, 'rollie') ?? `${p.tobacco} rolls of tobacco · ${p.papers} papers${p.tips ? ` · ${p.tips} tips` : ''}`, go: !canRoll(state, 'rollie') && (() => startRoll('rollie')) });
-    if (p.pipe && !(p.weed > 0)) out.push({ icon: '🫧', name: 'Glass pipe', note: canRoll(state, 'bowl'), go: null });
-    return out;
+    if (!out.length) out.push({ sub: 'Drinks', icon: '🍺', name: 'Beer', note: 'None: six-packs at the co-op, the sheds or the corner store', go: null });
+    return [...out, ...rollTiles().map(o => ({ ...o, sub: 'Smokes' }))];
   }
-  // The weed picked in the bag (Finn, 2026-12-23: "it doesn't give me options to actually like do the things with it"): what can be
-  // done with it, each saying what it takes or what is missing. A card drops the seat you had, so it is put back first.
-  function weedCard() {
-    const p = pantry(state), seat = mode?.seat ?? null, by = p.grinder ? 'ground first' : 'picked apart by hand';
-    const back = () => { if (!mode) toFoot(me.position.x, me.position.z, me.rotation.y); if (seat && !mode.seat) resit(seat); };
-    const ways = [
-      ['joint', 'Roll a joint', `${JOINT_G} g and a paper, ${by} · ${p.papers} paper${p.papers === 1 ? '' : 's'} left`],
-      ['spliff', 'Roll a spliff', `${SPLIFF_G} g, with ${spliffTobacco(state) === 'pouch' ? 'tobacco from the pouch' : 'a cigarette split open'} · high and steady both, half as much`],
-      ['bowl', 'Pack a bowl', `${BOWL_G} g in the glass pipe: three hits`],
-    ];
-    openMenu(`${grams(p.weed)} of ${strainOf(state).name}`, ways.map(([what, label, note]) => ({ label, note: canRoll(state, what) ?? note,
-      go: () => { back(); const why = canRoll(state, what); if (why) { toast(`${why}.`, 3.5); weedCard(); } else startRoll(what); } })),
-    { back: 'Back to the bag', up: () => { back(); openBag(1); mode.sel = Math.max(0, mode.pages[1].findIndex(o => o.weed)); } });
+  // Rolling, among the smokes (Finn, 2026-12-23: "in smokes, the options for roll a spliff and all that should be there if you have the
+  // right items ... the pouch of tobacco and the filters and the grinder"): what can be made, then what there is to make it from.
+  const ROLLS = [['joint', '🌿', 'Roll a joint'], ['spliff', '🌿', 'Roll a spliff'], ['bowl', '🫧', 'Pack a bowl'], ['rollie', '📜', 'Roll a cigarette']];
+  const rollSays = what => canRoll(state, what) ?? ({
+    joint: `Just weed, ${pantry(state).grinder ? 'ground first' : 'picked apart by hand'} · pick the papers next`,
+    spliff: `Weed and tobacco, ${spliffTobacco(state) === 'pouch' ? 'from your pouch' : 'a cigarette split open'} · high and steady both · pick the papers next`,
+    bowl: `${BOWL_G} g in the glass pipe: three hits`,
+    rollie: `Tobacco from your pouch and a paper${pantry(state).tips > 0 ? ', with a tip' : ''}` })[what];
+  const doRoll = (what, up) => what === 'joint' || what === 'spliff' ? paperCard(what, up) : startRoll(what);
+  function rollTiles() {
+    const p = pantry(state), sizes = Object.keys(PAPERS).filter(z => papersOf(state, z) > 0), t = strainOf(state);
+    if (!(p.weed > 0 || p.tobacco > 0 || sizes.length || p.tips > 0 || p.grinder || p.pipe)) return [{ icon: '📜', name: 'Roll your own', note: 'Nothing to roll with yet: papers, tobacco, tips and a grinder are at the corner store', go: null }];
+    return [
+      ...ROLLS.filter(([what]) => what !== 'bowl' || p.pipe).map(([what, icon, name]) => ({ icon, name, note: rollSays(what), go: !canRoll(state, what) && (() => doRoll(what, () => toBag(name))) })),
+      p.weed > 0 && { icon: '🌿', name: `${grams(p.weed)} of ${t.name}`, note: `${t.kick >= 1.4 ? 'Heavy stuff. ' : t.kick < 0.7 ? 'Not much to it. ' : ''}Roll it or pack a bowl` },
+      p.tobacco > 0 && { icon: '👝', name: 'Drum tobacco', note: `Enough to roll about ${p.tobacco} more: cigarettes, or half of a spliff` },
+      ...sizes.map(z => ({ icon: '🧻', name: `${PAPERS[z].name} papers ×${papersOf(state, z)}`, note: `${PAPERS[z].box}: ${PAPERS[z].mm} mm long` })),
+      p.tips > 0 && { icon: '🧷', name: `Filter tips ×${p.tips}`, note: 'One goes in each thing you roll' },
+      p.grinder && { icon: '⚙️', name: 'Grinder', note: 'Joints and spliffs roll in about half the time' },
+      p.pipe && { icon: '🫧', name: 'Glass pipe', note: `Packs a bowl from ${BOWL_G} g` },
+    ].filter(Boolean).map(o => 'go' in o ? o : { ...o, go: () => rollCard(o.name) });
+  }
+  // Back to the bag's smokes, on the tile called name. A card drops the seat you had, so `seated` puts it back first.
+  function toBag(name) {
+    openBag(1); bagSub[1] = 'Smokes';
+    mode.sel = Math.max(0, mode.pages[1].filter(o => o.sub === 'Smokes').findIndex(o => o.name === name));
+  }
+  const seated = seat => { if (!mode) toFoot(me.position.x, me.position.z, me.rotation.y); if (seat && !mode.seat) resit(seat); };
+  // The weed or any of the rolling things picked: all that can be made, each saying what it takes or what is missing (Finn,
+  // 2026-12-23: "it doesn't give me options to actually like do the things with it").
+  function rollCard(from) {
+    const p = pantry(state), seat = mode?.seat ?? null;
+    openMenu(p.weed > 0 ? `${grams(p.weed)} of ${strainOf(state).name}` : 'Roll your own', ROLLS.map(([what, , label]) => ({ label, note: rollSays(what),
+      go: () => { seated(seat); const why = canRoll(state, what); if (why) { toast(`${why}.`, 3.5); rollCard(from); } else doRoll(what, () => { seated(seat); rollCard(from); }); } })),
+    { back: 'Back to the bag', up: () => { seated(seat); toBag(from); } });
+  }
+  // Which papers: a longer one takes more and lasts longer (snacks.js PAPERS). All three are there, so you see what the store has.
+  function paperCard(what, up) {
+    const seat = mode?.seat ?? null;
+    openMenu(`Roll a ${what}: which papers?`, Object.entries(PAPERS).map(([z, P]) => ({ label: `${P.name} · ${P.mm} mm`,
+      note: canRoll(state, what, z) ?? `${weedFor(what, z)} g${what === 'spliff' ? ` and ${P.tobacco > 1 ? 'twice the' : 'a roll of'} tobacco` : ''}, ${SMOKES[rolledAs(what, z)].drags} drags · ${papersOf(state, z)} left`,
+      go: () => { seated(seat); const why = canRoll(state, what, z); if (why) { toast(`${why}.`, 3.5); paperCard(what, up); } else startRoll(what, z); } })),
+    { back: 'Back', up: () => { seated(seat); up(); } });
   }
   // Night out (Finn, 2026-12-21: "anytime it's the night, you should be able to go into your inventory and access something like
   // the tent to be able to sleep"): make camp where you stand with the tent, tarp or bivy; with none (or no room for it), sleep under
@@ -4740,9 +4770,9 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
       (() => { const f = fishing.offer(me.position.x, me.position.z); return f && { icon: '🎣', name: 'Fishing', note: `${f.where}: ${f.note}`, go: () => startFishing(f.spot) }; })(),
       { icon: '🪀', name: 'Kendama', hand: () => { gear.hand = 'kendama'; }, on: gear.hand === 'kendama', note: `${kendamaDone(state).length}/${TRICKS.length} learned${best?.mosh ? ` · moshikame ${best.mosh}` : ''}`, go: () => { const at = place(); startKendama({ x: at.x, z: at.z, facing: at.yaw }); } },
     ], [
-      mode.seat && state.stove ? brewTile() : { icon: '☕', name: 'Coffee', note: !state.stove ? 'No stove: the workshops sell them' : state.beans > 0 ? `${state.beans} pot${state.beans > 1 ? 's' : ''} of beans` : 'Out of beans', go: state.stove && state.beans > 0 && startBrew },
+      mode.seat && state.stove ? { ...brewTile(), sub: 'Drinks' } : { sub: 'Drinks', icon: '☕', name: 'Coffee', note: !state.stove ? 'No stove: the workshops sell them' : state.beans > 0 ? `${state.beans} pot${state.beans > 1 ? 's' : ''} of beans` : 'Out of beans', go: state.stove && state.beans > 0 && startBrew },
       ...kindTiles(),
-      ...mealTiles(),
+      ...mealTiles().map(o => ({ ...o, sub: 'Food' })),
     ], [
       ...grouped(DISC_GROUPS, [...gear.discs].sort(bySpeed)).flatMap(([sub, ids]) => ids.map(id => ({ sub, icon: '🥏', name: DISCS[id].name, note: `${DISCS[id].kind}${far(id) ? ` · longest ${US.feet(far(id))}` : ''}`, hand: () => { gear.hand = 'disc'; gear.disc = id; }, on: gear.hand === 'disc' && gear.disc === id, go: () => { gear.disc = id; startField(); } }))),
       hasTeleport() && gear.discs.length && { icon: '🌀', name: 'Teleport disc', note: `Throw your ${disc().name} and you are where it stops. ${onPad ? 'R1' : fingers() ? 'Can' : 'X'} switches it on and off with a disc in hand. A normal throw first is a scout: teleport then goes down the same line`,
@@ -5689,6 +5719,11 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
     // from what this returns: { lift, left } or null). It burns down as you ride; the meter shows what is left. at is
     // where bikeMesh last put the lit end and the mouth, in the world.
     nextHand,
+    // Rolling asked for on the parts screen (its Carried page), which has just closed: off the bike, and the card of what can be made.
+    openRoll() {
+      if (!(mode?.kind === 'foot' || !mode && (afoot || hopOff(true)))) { toast('Stop somewhere first, then roll one.', 3); return; }
+      mode.bag = false; bagShow(false); rollCard();
+    },
     // A kind picked on the parts screen (its Carried page): the one opened next. A different smoke is put out for it; false while a
     // different drink or snack is still open, which has to be finished first.
     want(what, id) {

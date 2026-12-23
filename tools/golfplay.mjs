@@ -32,7 +32,7 @@ export function togo(h) {
 const worth = (r, left, here) => r.ball.state === 'holed' ? 0 : r.ball.state === 'water' ? 2 + here : 1 + left([r.ball.u, r.ball.v]) / 8;
 const RAD = Math.PI / 180;
 // The best of about n shots from a lie: every few degrees and powers, then closer round the best few.
-export function bestShot(h, lie, t, left, { da = 6, dp = 0.06, sure = 0, rnd } = {}) {
+export function bestShot(h, lie, t, left, { da = 6, dp = 0.045, sure = 0, rnd } = {}) {
   const here = 1 + left(lie) / 8, all = [];                // (with no `sure`, the first shot found that goes in will do: none is better)
   const take = (yaw, p) => { const r = G.play(h, lie, yaw, p, t), e = { yaw, p, r, s: worth(r, left, here) }; all.push(e); return e; };
   for (let a = 0; a < 360; a += da) for (let p = 0.08; p <= 1.001; p += dp) { const e = take(a * RAD, p); if (!sure && !e.s) return e; }
@@ -66,7 +66,7 @@ export function shaky(h, rounds, left = togo(h)) {
     let lie = h.tee, n = 0, t = k * 1.7;
     while (n < 10) {
       n++;
-      const e = bestShot(h, lie, t, left, { da: 9, dp: 0.09, sure: 3, rnd }), r = G.play(h, lie, e.yaw + rnd() * 2 * RAD, Math.min(1, e.p * (1 + rnd() * 0.06)), t);
+      const e = bestShot(h, lie, t, left, { da: 9, dp: 0.07, sure: 3, rnd }), r = G.play(h, lie, e.yaw + rnd() * 2 * RAD, Math.min(1, e.p * (1 + rnd() * 0.06)), t);
       if (r.ball.state === 'holed') break;
       if (r.ball.state === 'water') n++; else lie = [r.ball.u, r.ball.v];
       t = r.t + 2;
