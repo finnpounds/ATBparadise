@@ -2712,7 +2712,7 @@ const activities = createActivities({ renderer, talked, speech: { more: free => 
 window.activities = activities;   // the same
 // Boats (boating.js, boats.js): the canoes by the water, the Oru carried on the bike, the sailboats; afloat, a frame of its own.
 const boating = createBoating({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02),
-  look: () => personLook(state), firstPerson: () => footFirst(state.settings), save: () => save(), landed: () => { firstFrame = true; } });
+  look: () => personLook(state), firstPerson: () => footFirst(state.settings), save: () => save(), landed: () => { firstFrame = true; cruise = false; } });   // ashore, the pedals don't go on by themselves
 window.boating = boating;
 // Hang gliders on the tops and the helicopter in town (flying.js, flight.js); in the air, a frame of its own.
 const flying = createFlying({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02),
@@ -4305,6 +4305,8 @@ function readPad() {
   crossWas = cross;
   if (!cross || activities.busy()) crossKept = cross;       // still held from a job's last stroke or a card: not the pedals till it is let go
   if (cruise && (bike.fakie || state.settings.easyPedal === false || front > 0.04 || rear > 0.04 || walk || busy || settings.isOpen())) cruise = false;
+  // Afloat it keeps the Oru paddling, flat out (Finn, 2026-12-23), until the stick is pulled back too; in no other boat.
+  if (cruise && boating.on() && (boating.kind() !== 'oru' || boating.sailing() || ay > 0.4)) cruise = false;
   // Legs on the right stick (a setting, off by default): while the bike is rolling or in the air, the stick down is the legs
   // pushed (Square held), let up is the legs sucked up (Square let go), and flicked from down to up within 0.22 s it is a hop
   // (Circle pressed, and held for as long as the stick stays up). Left and right still swing the camera; its tilt waits
@@ -5328,7 +5330,7 @@ function boatFrame(dt, pad, now) {
   hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
   promptEl.classList.remove('show');
   boating.show();
-  const fwd = Math.max(held('KeyW', 'ArrowUp'), pad?.pedal || 0, touch.pedal() || 0) - Math.max(held('KeyS', 'ArrowDown'), pad?.back || 0);
+  const fwd = Math.max(held('KeyW', 'ArrowUp'), pad?.pedal || 0, pad?.cruise ? 1 : 0, touch.pedal() || 0) - Math.max(held('KeyS', 'ArrowDown'), pad?.back || 0);
   const steer = keySteer(held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft'), dt) || touch.steer() || pad?.steer || 0;
   const f = !!(held('ShiftLeft', 'ShiftRight') || (pad?.stand || 0) > 0.5), fish = f && !boatFish;
   boatFish = f;
@@ -5336,7 +5338,7 @@ function boatFrame(dt, pad, now) {
   const hand = activities.rideSmoke(dt, tap.drag || pad?.drag || null, boating.smokeAt(), held('KeyN', 'KeyV', 'KeyY', 'KeyT') || !!pad?.l3Held);   // a drag, a sip or a bite afloat
   tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
   weatherNow(dt);
-  if (boating.frame(dt, { fwd, steer, fish, lookX: pad?.lookX || 0, lookY: pad?.lookY || 0, pad: !!pad, hand }, now) === 'fish') {
+  if (boating.frame(dt, { fwd, steer, fish, lookX: pad?.lookX || 0, lookY: pad?.lookY || 0, pad: !!pad, hand, keeps: !!pad?.cruise, easy: state.settings.easyPedal !== false }, now) === 'fish') {
     const spot = boating.fishSpot();
     if (!state.fishing?.rods?.length) toast('No rod: the tackle shops sell them.', 3);
     else if (spot?.body) { boating.hide(); activities.fishFrom(spot); }

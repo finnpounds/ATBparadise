@@ -12,7 +12,7 @@ import { BODIES, WATER, pieceAt } from './fishing.js';
 // len: hull length (m); seat: the paddler's seat over the water; drift: how much of the wind the hull takes.
 export const BOATS = {
   canoe: { name: 'canoe', top: 1.75, push: 0.8, turn: 0.75, len: 4.9, beam: 0.9, seat: 0.12, drift: 0.03 },
-  oru: { name: 'Oru Inlet', top: 1.95, push: 1.0, turn: 1.05, len: 2.95, beam: 0.74, seat: 0.05, drift: 0.025 },
+  oru: { name: 'Oru Inlet', top: 2.4, push: 1.2, turn: 1.05, len: 2.95, beam: 0.74, seat: 0.05, drift: 0.025 },
   sail: { name: 'daysailer', top: 4.5, push: 0, turn: 0.55, len: 4.6, beam: 1.6, seat: 0.3, drift: 0 },
 };
 // The Oru Inlet: 20 lb, 9 ft 8 in, folds into a box about 42 × 13 × 23 in (Oru's own numbers). Carried on the bike.

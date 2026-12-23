@@ -1658,7 +1658,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   running). Canoes lie upside down on the bank at launches (`launches()`: the bigger lakes, ponds and quarries, and both ends of each river,
   where a trail comes nearest; not on water 120 m or more over the map's lowest, which is for the Oru; up to eight a map), free: Enter there
   puts one in, the bike laid across the thwarts, you at the stern. Paddle with W S or the stick (✕ full), turn with A D or the stick
-  (a sweep turns it on the spot): 1.75 m/s flat out (the Oru 1.95), a stream's current carries you (fishing's flow x `CURRENT` 1.6), the wind
+  (a sweep turns it on the spot): 1.75 m/s flat out (the Oru 2.4), a stream's current carries you (fishing's flow x `CURRENT` 1.6), the wind
   drifts you a little, the bank stops you. Stream pieces don't quite meet at bends and roads cross them, so `afloat` is the land's water, a
   metre either side of it, the water's outline, or a ring where two pieces of a stream come within 6 m (`JOINS`); check.mjs paddles a canoe
   down each river from its upper put-in to its lower. The Oru Inlet (`ORU`, 45 caps, sold with the tackle; `state.boats.oru`, rider save) rides
@@ -1680,6 +1680,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   unseen lid (`keepDry` in boating.js) that only sets the depth, drawn just before the water; a new boat's hull needs one too.
   The flow fix that came with it: a stream piece at the same level as its nearest neighbour took its current's direction from it and ran
   uphill (the top piece of Covered Bridge's Wild Branch); now the nearest piece at another level decides.
+- The Oru, quicker and hands off (Finn, 2026-12-23: "double tap on the kayak to continue pedaling. Kayak speed should be a little faster. I'm talking about the Oru"): flat out 5.0 mph where it was 4.1. Cross twice keeps it paddling flat out, on the bike's own easy pedalling (`cruise` in `readPad`, the same setting);
+  Cross again, a brake, the stick back, fishing or landing stops it. The canoes are as they were. Not felt by Finn.
 - Dominoes (Finn, 2026-12-17: "you play dominoes, like based on the domino simulator that I made"): a table outside the café
   (the town's second building, on every map), against Dot, a café regular. Rules and bot are Finn's BoneSim
   (github.com/finnpounds/BoneSim): double-six, 7 each, highest double leads, draw until you can play, first out or whoever
