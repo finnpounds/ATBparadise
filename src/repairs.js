@@ -33,6 +33,7 @@ import { anglers } from './fishing.js';
 import { sunHour } from './climate.js';
 import { pick } from './smalltalk.js';
 import { prize } from './loot.js';
+import { quest } from './pay.js';
 
 export const PLACES = world.REPAIRS ?? null;
 export const CHAPTERS = [FIRST_DAY, THE_TECH, THE_CLOCK, LOCH_RING, OLD_CHAINSTAY, MONTE_CASSETTA, TALLSTEM];
@@ -115,9 +116,10 @@ export const orderBook = s => !on(s) ? [] : ORDERS.filter(o => heardOf(s, o)).ma
 function finish(s, o, ev) {
   const had = new Set(open(s).map(q => q.id));
   s.work.done.push(o.id);
-  s.caps += o.pay ?? 0;
+  const pay = quest(o.pay ?? 0);
+  s.caps += pay;
   if (o.scene !== false) ev.push({ kind: 'scene', id: o.id });      // its cutscene, if it has one (scenes.js): what is said comes after it
-  ev.push({ kind: 'done', goal: `${o.name}`, pay: o.pay ?? 0 }, { kind: 'page', n: (CHAPTER.pages ?? 0) + s.work.done.length, id: o.id, order: o.name, on: o.on, book: o.book, text: o.leaf ? null : o.page });
+  ev.push({ kind: 'done', goal: `${o.name}`, pay }, { kind: 'page', n: (CHAPTER.pages ?? 0) + s.work.done.length, id: o.id, order: o.name, on: o.on, book: o.book, text: o.leaf ? null : o.page });
   (s.work.at ??= {})[o.id] = [s.odo ?? 0, s.day?.k ?? 0];
   o.then?.(s, ev);
   prize(s, o.id, ev);
@@ -137,8 +139,9 @@ export function tick(s, at, pad, touch) {
     const k = CHAPTER.meet.where();
     if (Math.hypot(k.x - at.x, k.z - at.z) < 4.5) {
       w.met = true;
-      s.caps += CHAPTER.meet.pay;
-      ev.push({ kind: 'done', goal: CHAPTER.meet.goal, pay: CHAPTER.meet.pay });
+      const pay = quest(CHAPTER.meet.pay);
+      s.caps += pay;
+      ev.push({ kind: 'done', goal: CHAPTER.meet.goal, pay });
       CHAPTER.meet.then?.(s, ev);
     }
   } else check(s, ev, at);
@@ -152,8 +155,9 @@ export function tick(s, at, pad, touch) {
   about(s, at, ev);
   const e = w.met && (closing(s) || !main(s).length) && CHAPTER.after[w.end];
   if (e && w.said === e.id && e.near && Math.hypot(e.near().x - at.x, e.near().z - at.z) < (e.reach ?? 4.5)) {
-    s.caps += e.pay ?? 0;
-    ev.push({ kind: 'done', goal: e.goal, pay: e.pay ?? 0 });
+    const pay = quest(e.pay ?? 0);
+    s.caps += pay;
+    ev.push({ kind: 'done', goal: e.goal, pay });
     e.then?.(s, ev);
     w.end++;
   }

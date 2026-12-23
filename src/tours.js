@@ -2,7 +2,8 @@
 // `world.TOURS`, each a short string of places somebody in town sends you to, one step open at a time. Reaching a step's
 // place pays a few caps, the last one more, and every tour ridden pays a bonus. `state.tours` (the map's save) holds how
 // many steps of each are done. No rendering; main.js lists the open steps as missions and calls `reach` as the bike moves.
-export const STEP_PAY = 2, LAST_PAY = 6, ALL_PAY = 15;
+import { quest } from './pay.js';
+export const STEP_PAY = quest(2), LAST_PAY = quest(6), ALL_PAY = quest(15);
 
 // The open step of every tour not finished: [{ tour, step, n, of }].
 export function open(state, tours) {
