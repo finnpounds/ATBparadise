@@ -4325,7 +4325,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     for (let a = 0; a < 6.28; a += 0.4) for (const r of [1.5, 3.5]) { const x = h.x + Math.sin(a) * r, z = h.z + Math.cos(a) * r; y.push(height(x, z)); expect(!blocked(x, z) && surfaceAt(x, z) === 'gravel', `${h.name}: its yard is blocked, or not gravel`); }
     expect(Math.max(...y) - Math.min(...y) < 0.35, `${h.name}: its yard is not level`);
     for (let i = 1; i < out.length; i++) { const [[ax, az], [x, z]] = [out[i - 1], out[i]]; expect(!blocked(x, z) && Math.abs(height(x, z) - height(ax, az)) / Math.hypot(x - ax, z - az) < 0.12, `${h.name}: the way out of its yard is blocked or steep`); }
-    expect(PATHS.some(p => world.nearestPath(...out.at(-1), q => q === p)[0] < p.half + out.at(-1)[2] + 3.5), `${h.name}: its yard joins no trail`);
+    expect(PATHS.some(p => world.nearestPath(out.at(-1)[0], out.at(-1)[1], q => q === p)[0] < p.half + out.at(-1)[2] + 3.5), `${h.name}: its yard joins no trail`);
     expect(world.nearestPath(...h.signs.at)[0] - world.nearestPath(...h.signs.at)[1].half > 1, `${h.name}: its signpost stands on a path`);
   }
   for (const p of [...world.LATE, ...world.YARD_WAYS]) {
