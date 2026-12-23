@@ -2642,6 +2642,7 @@ let ridden = true, spareMesh = null;   // whether the mesh shown has its rider; 
 function makeSpare() { spareMesh = { key: meshKey(), mesh: fuse(buildBike(state.build, { rider: !ridden, who: who() })) }; }
 function dropSpare() { if (spareMesh) disposeBike(spareMesh.mesh); spareMesh = null; }
 function setRider(on) {
+  endCrash();                                         // the rider thrown off is hidden on this mesh: never put it away like that
   const key = meshKey();
   if (on !== ridden) {
     if (spareMesh?.key !== key) { dropSpare(); makeSpare(); }
@@ -5098,7 +5099,7 @@ function hearWorld(dt) {
 }
 
 const camGoal = new THREE.Vector3();
-let crash = null, crashThud = 0, ragdoll = null;   // a crash under way (ragdoll.js), when to thud again, and the thrown rider's mesh
+let crash = null, crashThud = 0, ragdoll = null, upAt = -Infinity;   // a crash under way (ragdoll.js), when to thud again, the thrown rider's mesh, and when you last got up
 
 // The rider on the bike shows, or not (thrown off in a crash).
 function riderShows(on) {
@@ -5116,13 +5117,14 @@ function endCrash(getBack) {
     Object.assign(bike, { x, z, y: world.height(x, z), vx: 0, vz: 0, vy: 0, heading: g.heading, lean: 0, steer: 0, flipOver: 0, flipDir: 0, flipped: 0, wheelie: 0, wheelieRate: 0,
       nose: 0, noseRate: 0, looped: 0, table: 0, tableMost: 0, slide: 0, drift: 0, pump: 0, grounded: true, walking: false, skid: false, hopping: false });
     poseBike(bikeMesh, bike, false, 0.02);
+    upAt = performance.now();
   }
   crash = null;
   if (ragdoll) ragdoll.visible = false;
   riderShows(true);
 }
 // A frame of a crash: the rider and the bike tumble and slide to a stop, the camera watches, and then
-// the rider gets up (or sooner, with hop, once a second has passed).
+// the rider gets up (or sooner, with hop or the action button, once a second has passed).
 function crashFrame(dt, pad) {
   sound.quiet();
   const done = stepCrash(crash, dt, world);
@@ -5150,7 +5152,7 @@ function crashFrame(dt, pad) {
   const up = done || (crash.t > 1 && (tap.hop || pad?.hop));
   tap.hop = tap.shift = tap.shiftFront = 0;
   hud.textContent = `0 mph · ${crash.kind === 'hit' ? 'crashed!' : crash.kind === 'landing' ? 'cased it!' : crash.kind}`;
-  promptEl.textContent = crash.t > 1 ? `${pad ? 'Circle' : 'Space'}: get up` : '';
+  promptEl.textContent = crash.t > 1 ? `${pad ? 'Circle' : 'Space or Enter'}: get up` : '';
   promptEl.classList.toggle('show', crash.t > 1);
   if (up) endCrash(true);
   trailFx.frame(dt, { x: px, z: pz });
@@ -5388,6 +5390,8 @@ const crewHere = () => !sprint && Math.hypot(bike.vx, bike.vz) < 1.5 && meetups.
 // Whether the button goes on with what is being said, on the bike. Stopped with nothing here it still hops off.
 const sayOn = list => !sprint && !alleycat && !meetups.racing() && moreSaid(!list.length && Math.hypot(bike.vx, bike.vz) > 1.5);
 function doAction() {
+  if (crash) { tap.hop = 1; return; }                 // thrown off: it gets you up, as hop does, and nothing else
+  if (performance.now() - upAt < 600) { upAt = performance.now(); return; }   // still being tapped from getting up: you stay on the bike
   if (flying.on()) return flying.action();           // in the helicopter: out, if it is set down (under a glider, nothing)
   if (liftRide.on()) return;                          // on a lift there is nothing to press
   if (boating.on()) return boating.action();          // afloat: land, climb aboard a sailboat, or back into your boat
