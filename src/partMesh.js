@@ -1435,11 +1435,22 @@ export function roadLever(part, M) {
 }
 
 // Shifters, in the bar frame. Thumb shifters sit on top of the bar; Rapidfire pods and triggers
-// hang under it; a Grip Shift is a twist collar; a bar-end shifter plugs into the bar's open end.
+// hang under it; a Grip Shift is a twist collar; a bar-end shifter plugs into the bar's open end. A down tube shifter is in a frame of
+// its own: x out from the tube's side, y along the tube, the way the lever points.
 export function shifter(part, M) {
   const g = new THREE.Group(), c = M(part.color ?? BLACK), steel = M(STEEL), dark = M(BLACK), st = look(part);
   const type = part.type ?? 'thumb';
-  if (type === 'barend') {
+  if (type === 'downtube') {
+    const cap = M(SILVER);
+    if (part.band) put(g, new THREE.TorusGeometry(0.0165, 0.0018, 5, 16), steel, [-0.016, 0, 0], [Math.PI / 2, 0, 0]);   // clamped round the tube
+    discX(g, steel, 0.0085, 0.006, 0.001, 0, 0, 14);                      // the boss, or the clamp's
+    turned(g, c, [[0.004, 0], [0.004, 0.0125], [0.0052, 0.0135], [0.0095, 0.0135], [0.0108, 0.012], [0.0108, 0]], [0, 0, 0], 18);   // the lever's drum, the wire round it
+    const pts = [v(0.0085, 0.009, 0), v(0.0105, 0.026, 0), v(0.0145, 0.044, 0), v(0.0165, 0.058, 0)];
+    for (let i = 0; i < 3; i++) bar(g, c, 0.0105 - i * 0.0008, 0.0042, pts[i], pts[i + 1], v(0, 0, 1));
+    ball(g, c, 0.0062, [0.0165, 0.059, 0], 10).scale.set(0.55, 1.1, 1);
+    discX(g, cap, 0.0088, 0.0035, 0.0122, 0, 0, 14);                      // the friction screw's cap, and the wire loop you turn it by
+    put(g, new THREE.TorusGeometry(0.0058, 0.0009, 5, 14, Math.PI), steel, [0.014, 0, 0], [0, Math.PI / 2, 0]);
+  } else if (type === 'barend') {
     discX(g, steel, 0.012, 0.014, 0.007, 0, 0, 10);
     bar(g, c, 0.01, 0.005, v(0.014, 0, 0), v(0.02, -0.055, -0.006), v(0, 0, 1));
     ball(g, c, 0.007, [0.02, -0.055, -0.006]);

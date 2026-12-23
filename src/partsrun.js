@@ -3,7 +3,7 @@
 // really quick and come back"). What the town's two shops always have, what the bike left half built in your stand still needs and
 // where to get it, which parts go on it, and what each part of a bike does in plain words ("it should be accessible for someone
 // just wanting to kind of play the game"). No rendering, no dice; workshop.js shows it, check.mjs checks it.
-import { PARTS, WIDE_PART, PLUS_MOST, BODY, resolve, gearing, wheelOf, mountsOf, mostOn650 } from './catalogue.js';
+import { PARTS, WIDE_PART, PLUS_MOST, BODY, resolve, gearing, wheelOf, mountsOf, mostOn650, slimTube } from './catalogue.js';
 import { room } from './geometry.js';
 import { WORKSHOPS } from './world.js';
 import { clipless } from './apparel.js';
@@ -37,7 +37,8 @@ export const PLAIN = {
   chain: 'Joins the cranks to the back wheel. It should have the same number of speeds as the back gears.',
   frontMech: 'Moves the chain between the front gears. With one front gear you need none.',
   rearMech: 'Moves the chain between the back gears. With one back gear you need none.',
-  shifters: 'What you click to change gear. The same number of speeds as the back gears works best.',
+  shifters: 'The right-hand shifter: it works the back gears. If it clicks, it should have as many speeds as you have cogs.',
+  frontShifter: 'The left-hand shifter: it works the front derailleur. One chainring in front? You don\'t need one.',
   ringBolts: 'The bolts that hold the front gears on. Only for looks.', crankCaps: 'The covers in the middle of the cranks. Only for looks.',
   brakeHousing: 'The outer sleeves the brake cables run in. Worn ones drag.', shiftHousing: 'The outer sleeves the gear cables run in. Worn ones shift slowly.', ferrules: 'The end caps on the cables. Only for looks.',
   saddle: 'What you sit on. Any saddle goes on any bike.', collar: 'The clamp that holds the seatpost. Only for looks.',
@@ -50,12 +51,12 @@ export const PLAIN = {
 // The part of the shop each slot is sold in, and what its shelf is called there.
 export const AISLES = [
   ['frame', 'Frames', ['frame']], ['wheels', 'Wheels and tyres', ['tyres', 'rims', 'hubs', 'spokes', 'nipples', 'skewers']],
-  ['gears', 'Gears and chain', ['drivetrain', 'cranks', 'rings', 'cassette', 'chain', 'rearMech', 'frontMech', 'shifters', 'ringBolts', 'crankCaps']],
+  ['gears', 'Gears and chain', ['drivetrain', 'cranks', 'rings', 'cassette', 'chain', 'rearMech', 'frontMech', 'shifters', 'frontShifter', 'ringBolts', 'crankCaps']],
   ['brakes', 'Brakes', ['brakes', 'levers', 'rotors', 'ferrules']], ['bars', 'Bars and stems', ['bars', 'stem', 'adapter', 'headset', 'grips', 'bell']],
   ['seat', 'Saddles and pedals', ['saddle', 'pedals', 'collar']], ['lights', 'Lights', ['light', 'headlamp', 'tail']],
   ['bags', 'Racks and bags', ['cargo', 'rack', 'seatbag', 'framebag', 'stembag', 'kickstand']],
 ];
-export const SHELF = { frame: 'Frames', bars: 'Handlebars', stem: 'Stems', adapter: 'Stem adapters', headset: 'Headsets', cranks: 'Cranks', cassette: 'Back gears', chain: 'Chains', frontMech: 'Front derailleurs', rearMech: 'Rear derailleurs', saddle: 'Saddles',
+export const SHELF = { frame: 'Frames', bars: 'Handlebars', stem: 'Stems', adapter: 'Stem adapters', headset: 'Headsets', cranks: 'Cranks', cassette: 'Back gears', chain: 'Chains', frontMech: 'Front derailleurs', rearMech: 'Rear derailleurs', shifters: 'Rear shifters', frontShifter: 'Front shifters', saddle: 'Saddles',
   light: 'Bike lights', headlamp: 'Headlamps', tail: 'Rear lights', bell: 'Bells', drivetrain: 'Whole groupsets', cargo: 'Front racks and bags', rack: 'Rear racks', kickstand: 'Kickstands', collar: 'Seatpost clamps' };
 
 // ---- Common items ----
@@ -67,7 +68,7 @@ const STAPLES = {
     brakes: ['dia-compe-986', 'shimano-deore-lx-m570-v'], levers: ['dia-compe-ss5', 'shimano-lx-m570-levers'],
     hubs: ['shimano-fh-m550', 'shimano-deore-freewheel-hub'], spokes: ['plain-14g'], rims: ['mavic-m231', 'sun-rhyno-lite'], tyres: ['panaracer-smoke', 'specialized-ground-control'],
     cranks: ['shimano-stx-rc-cranks'], pedals: ['suntour-xc-ii'], cassette: ['shimano-hg-7-11-28', 'shimano-hg-8-11-30', 'suntour-7-freewheel-13-28'], chain: ['shimano-hg-chain'],
-    frontMech: ['shimano-stx-rc-fd'], rearMech: ['shimano-stx-rc-rd'], shifters: ['shimano-stx-rc-shifters', 'shimano-xt-m739-shifters'], saddle: ['wtb-sst'],
+    frontMech: ['shimano-stx-rc-fd'], rearMech: ['shimano-stx-rc-rd'], shifters: ['shimano-stx-rc-shifters', 'shimano-xt-m739-shifters'], frontShifter: ['shimano-stx-rc-shifters-front'], saddle: ['wtb-sst'],
   },
   shop: {
     headset: ['cane-creek-40', 'velo-orange-grand-cru-threaded'], stem: ['velo-orange-threadless', 'salsa-guide', 'velo-orange-threadless-26', 'velo-orange-quill-31', 'nitto-dirt-drop', 'nitto-technomic', 'nitto-technomic-26', 'velo-orange-threadless-1'],
@@ -78,7 +79,8 @@ const STAPLES = {
     rims: ['sun-cr18', 'velocity-cliffhanger', 'velocity-dyad', 'stans-arch-mk4'], tyres: ['panaracer-pasela', 'panaracer-gravelking-sk', 'schwalbe-big-apple', 'maxxis-ardent', 'wtb-ranger-plus'],
     cranks: ['single-ring-36', 'sugino-xd2', 'shimano-deore-m6000-2x-cranks'], pedals: ['mks-sylvan-touring', 'mks-lambda'],
     cassette: ['shimano-hg50-10-11-36', 'shimano-megarange-7', 'single-cog-18', 'dicta-freewheel-16', 'surly-track-cog-17'], chain: ['kmc-x10', 'kmc-x9', 'kmc-x11', 'kmc-z1'],
-    frontMech: ['shimano-deore-m6025-fd'], rearMech: ['shimano-deore-m6000-rd', 'shimano-xt-m772-rd', 'surly-singleator'], shifters: ['shimano-deore-m6000-shifters', 'rivendell-silver2-thumb', 'rivendell-silver2-barend'], saddle: ['brooks-c17', 'brooks-b17'],
+    frontMech: ['shimano-deore-m6025-fd'], rearMech: ['shimano-deore-m6000-rd', 'shimano-xt-m772-rd', 'surly-singleator'], shifters: ['shimano-deore-m6000-shifters', 'rivendell-silver2-thumb', 'rivendell-silver2-barend'],
+    frontShifter: ['rivendell-silver2-thumb-front', 'rivendell-silver2-barend-front', 'shimano-deore-m6000-shifters-front'], saddle: ['brooks-c17', 'brooks-b17'],
   },
 };
 const partOf = (slot, id) => PARTS[slot].find(p => p.id === id), here = (slot, id) => !WIDE_SHOPS || !WIDE_PART[slot] || WIDE_PART[slot](partOf(slot, id));
@@ -114,7 +116,7 @@ export const boxed = (at, id) => Object.entries(partOf('drivetrain', id).parts).
 
 // What the gears have to say against it: the fewer the better. Gear parts not on yet are left out of it, and one lonely cog is for a bike that can take nothing else.
 const GEARS = ['stem', 'cranks', 'cassette', 'chain', 'levers', ...WITHOUT];
-const MISSING = { frontMech: /^No front (derailleur|shifter)/, shifters: /^No (front )?shifter/, rearMech: /^No rear|^Vertical/, chain: /chain is too wide/ };
+const MISSING = { frontMech: /^No front derailleur/, frontShifter: /^No front shifter/, shifters: /^No rear shifter/, rearMech: /^No rear derailleur|^Vertical/, chain: /chain is too wide/ };
 const notes = at => {
   const p = resolve({ ...at.build, ...Object.fromEntries(WITHOUT.filter(s => at.off.includes(s)).map(s => [s, 'none'])) }); const said = gearing(p).notes.filter(n => !at.off.some(s => MISSING[s]?.test(n)));
   return said.length + said.filter(n => /between cogs/.test(n)).length + (p.cassette.cogs.length > 1 ? 0 : 5);
@@ -188,6 +190,7 @@ export function standards({ build }) {
     rims: `${wheels}${mounts === 'rim' ? ', with a braking surface' : ''}`,
     tyres: `${wheels}, up to ${most} mm wide${f.wheel === '26' && wheel === '26' && !f.fatTyres ? `. Or 650b wheels, up to ${mostOn650(f)} mm` : ''}`,
     ...(f.dropout === 'vertical' && { rearMech: 'A derailleur, or a tensioner for one gear' }),
+    ...(slimTube(f) && { shifters: 'On the bars, or on the down tube' }),
   };
 }
 // Every place on it: [{ slot, takes, have: id }] for a spare of yours that goes on, { on: { id, bike } } for one on a bike of yours, else what
