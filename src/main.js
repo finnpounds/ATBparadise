@@ -144,7 +144,7 @@ import { lineClear, GOOD_FILL } from './lens.js';
 import { layFills, stopAt, stopOffer, useStop, treat } from './fills.js';
 import { createTrains } from './trains.js';
 import { createFog } from './fog.js';
-import { PAY as HELI_PAY } from './helifix.js';
+import { PAY as HELI_PAY, settle as settleHeli } from './helifix.js';
 import { HUBS, WOODS, PARTY, partyOn, beat, createHangouts, beside } from './hangouts.js';
 import { createHubLooks } from './hubMesh.js';
 import { book as questBook, onNow, ready, start as startQuest, end as endQuest, KINDS as QUEST_KINDS, barkeep, someoneFor, rumour, wantedPart, partName, spare as questSpare,
@@ -2474,6 +2474,7 @@ updateTiles(bike.x, bike.z);
 // The full map's fog of war (fog.js). A save from before it starts with what it has plainly been near: the town, the workshops on
 // the map, the stashes found and the summits reached.
 const fog = createFog(world, state);
+settleHeli(state);
 if (!state.seen) {
   fog.reveal(world.SPAWN.x, world.SPAWN.z, 260);
   for (const i of state.known) fog.reveal(world.WORKSHOPS[i].x, world.WORKSHOPS[i].z);
