@@ -119,7 +119,7 @@ export const HOLLIS = {
   'Round & True': { say: 'Hubs you can hear from the street', stock: s => [...parts('Round & True', s, ['hubs'], 7), ...parts('Round & True', s, ['rims'], 3)] },
   'Bottom Bracket Pizza': { say: 'By the slice. The pie on the wall is from 1994', stock: () => [...['slice', 'roni', 'whitepie'].map(id => eat(id)), cup('lime')] },
   'The Stopping Place': { say: 'Levers, pads and discs. Take your time, it is all about that', stock: s => parts('The Stopping Place', s, ['brakes', 'levers', 'rotors'], 10) },
-  'Thumbshifter & Sons': { say: 'Click one. Go on', stock: s => parts('Thumbshifter & Sons', s, ['shifters'], 9) },
+  'Thumbshifter & Sons': { say: 'Click one. Go on', stock: s => parts('Thumbshifter & Sons', s, ['shifters', 'frontShifter'], 10) },
   'The Repack': { say: 'Doors open, lights down, popcorn first', stock: () => [eat('popcorn'), cup('lime'), cup('creamsoda')].map(o => ({ ...o, price: o.price || 2 })) },
 };
 const TOWN = { wheelhouse: SHOPS, fourwinds: HOLLIS }[MAP_ID] ?? null;     // this island's

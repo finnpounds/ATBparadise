@@ -74,7 +74,7 @@ export function clear(x, z, r0 = 0, r1 = 14, ok = () => true) {
   const dry = (u, v) => !world.blocked(u, v) && !['water', 'ice'].includes(world.surfaceAt(u, v));
   for (const grass of [true, false]) for (let r = r0; r <= r1; r += 0.5) for (let k = 0; k < 24; k++) {
     const a = k * 2.4, u = x + Math.sin(a) * r, v = z + Math.cos(a) * r, y = world.height(u, v);
-    if (grass && world.surfaceAt(u, v) !== 'grass') continue;
+    if (grass && world.surfaceAt(u, v) !== 'grass' && !world.wasGrass(u, v)) continue;
     if ([[0, 0], [1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]].every(([i, j]) => dry(u + i, v + j) && Math.abs(world.height(u + i, v + j) - y) < 0.45) && ok(u, v)) return { x: u, z: v, stand: [u, v, Math.atan2(x - u, z - v)] };
   }
   return null;

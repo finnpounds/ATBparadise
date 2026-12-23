@@ -134,7 +134,10 @@ for (const o of MAP.open) {
 // A town's paved squares (open ground of type 'plaza', each an upright box x0, z0, x1, z1): ridden like road, drawn as pale stone (main.js).
 export const PLAZAS = MAP.open.filter(o => o.t === 'plaza').map(o => { const x = o.p.filter((_, i) => !(i % 2)), z = o.p.filter((_, i) => i % 2); return [Math.min(...x), Math.min(...z), Math.max(...x), Math.max(...z)]; });
 // More of them laid late (towns.js): grass inside becomes paving, and anything else there stays as it is.
+const LATE_PAVING = [];
+export const wasGrass = (x, z) => LATE_PAVING.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1);      // for whatever was put on the grass there before
 export function pave(x0, z0, x1, z1) {
+  LATE_PAVING.push([x0, z0, x1, z1]);
   fill([x0, z0, x1, z0, x1, z1, x0, z1], c => { if (!grid[c]) grid[c] = NAMES.indexOf('road'); });
   PLAZAS.push([x0, z0, x1, z1]);
 }
