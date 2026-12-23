@@ -192,7 +192,7 @@ export const iced = i => frozen === true || frozen !== false && frozen[i];   // 
 // Bridges over the gaps (layCrossings, at the end) leave the gully under them as it was, so what is at (x, z) depends on how high you are. While you
 // are being moved, main.js and activities.js say how high your wheels or feet are (`feetAt`): well below such a deck it isn't there, and on it the
 // ground is its boards. With nothing said the deck is there, and surfaceAt gives the ground beneath.
-let feet = null;
+let feet = null, FLOOR_AT = null;   // FLOOR_AT: the floors by square (setFloors)
 const BELOW = 2.2;
 export const feetAt = y => { const was = feet; feet = y; return was; };
 export const waterAt = (x, z) => { const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 ? g - WATER0 : -1; };   // which of WATERS lies here, or -1
@@ -200,7 +200,7 @@ export const waterAt = (x, z) => { const g = inside(x, z) ? grid[cell(x, z)] : 0
 let gaps = [];
 export const setGaps = list => { gaps = list; };
 const gapAt = (x, z) => gaps.find(br => { const s = Math.sin(br.heading), c = Math.cos(br.heading), dx = x - br.a[0], dz = z - br.a[1], u = dx * s + dz * c; return u > br.hole[0] && u < br.hole[1] && Math.abs(dx * c - dz * s) < br.w / 2 + 1; });
-export const surfaceAt = (x, z) => { const up = gaps.length ? gapAt(x, z) : null; if (up) return iced(up.water) ? 'ice' : 'water'; if (feet !== null && CROSSINGS.length && onBridge(x, z)?.bridge.high) return 'dirt'; const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 ? (iced(g - WATER0) ? 'ice' : ebb && bare(WATERS[g - WATER0], x, z) ? 'wetsand' : 'water') : NAMES[g]; };
+export const surfaceAt = (x, z) => { const up = gaps.length ? gapAt(x, z) : null; if (up) return iced(up.water) ? 'ice' : 'water'; if (feet !== null && CROSSINGS.length && onBridge(x, z)?.bridge.high) return 'dirt'; const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 ? (FLOOR_AT && onFloor(x, z) ? 'dirt' : iced(g - WATER0) ? 'ice' : ebb && bare(WATERS[g - WATER0], x, z) ? 'wetsand' : 'water') : NAMES[g]; };
 // The tide (Finn, 2026-12-21: "maybe even the tide that goes up and down"), on a map with one (MAP.tide, how many metres it falls).
 // The world is laid out at high water; only the game, at run time, lets it out: setTide(drop) lowers the tidal waters' own level, so
 // boats, fishing and the drawn sheet follow, and what lies higher than the water is wet sand to ride on. bedAt is the sea floor.
@@ -841,12 +841,58 @@ function wayGround(x, z, h) {
   }
   return h;
 }
+// ---- Floors (floors.js): what is built over the ground to stand on, a porch, a platform, a dock, a lift's deck. Each { k, x, z, s and c (the sine and
+// cosine of the way it faces), hw across, hd along, y its top, fall (metres it drops a metre along), r (a round one) }. None until layFloors() (main.js,
+// check.mjs), once everything is placed, so nothing was laid out round them. From then on `height` is the boards there and eases up onto
+// them over RIM metres where they are no higher than a step (KERB); a higher one's side stops you (`blocked`). Well under one, it isn't there (`feetAt`).
+// height(x, z, false) is still the ground: what draws a floor stands it on that. ----
+export const FLOORS = [];
+const RIM = 0.45, KERB = 0.5, FLOOR_TILE = 16;
+const floorKey = (x, z) => (Math.floor(x / FLOOR_TILE) + 2048) * 4096 + Math.floor(z / FLOOR_TILE) + 2048;
+export function setFloors(list) {
+  FLOORS.push(...list); FLOOR_AT = new Map();
+  for (const f of FLOORS) {
+    const w = (f.r ?? Math.abs(f.c) * f.hw + Math.abs(f.s) * f.hd) + RIM, d = (f.r ?? Math.abs(f.s) * f.hw + Math.abs(f.c) * f.hd) + RIM;
+    for (let i = Math.floor((f.x - w) / FLOOR_TILE); i <= Math.floor((f.x + w) / FLOOR_TILE); i++) for (let j = Math.floor((f.z - d) / FLOOR_TILE); j <= Math.floor((f.z + d) / FLOOR_TILE); j++) {
+      const k = (i + 2048) * 4096 + j + 2048;
+      FLOOR_AT.has(k) ? FLOOR_AT.get(k).push(f) : FLOOR_AT.set(k, [f]);
+    }
+  }
+  return FLOORS;
+}
+// How far (x, z) is outside floor f, 0 on it; and its top there, or at its edge nearest there.
+function offFloor(f, x, z) {
+  const dx = x - f.x, dz = z - f.z;
+  if (f.r) return Math.max(0, Math.hypot(dx, dz) - f.r);
+  return Math.hypot(Math.max(0, Math.abs(dx * f.c - dz * f.s) - f.hw), Math.max(0, Math.abs(dx * f.s + dz * f.c) - f.hd));
+}
+const floorTop = (f, x, z) => f.fall ? f.y - f.fall * Math.max(-f.hd, Math.min(f.hd, (x - f.x) * f.s + (z - f.z) * f.c)) : f.y;
+const beneath = top => feet !== null && feet < top - BELOW;
+function floorOver(list, x, z, ground) {
+  let y = ground;
+  for (const f of list) {
+    const out = offFloor(f, x, z);
+    if (out >= RIM) continue;
+    const top = floorTop(f, x, z), rise = top - ground;
+    if (rise <= 0 || beneath(top) || out && rise > KERB) continue;
+    y = Math.max(y, ground + rise * (1 - out / RIM));
+  }
+  return y;
+}
+// The floor at (x, z), or null.
+export function onFloor(x, z, margin = 0) {
+  for (const f of FLOOR_AT?.get(floorKey(x, z)) ?? NONE) if (offFloor(f, x, z) <= margin && !beneath(floorTop(f, x, z))) return f;
+  return null;
+}
+// Boards, or a lift station's floor: nothing grows there (meadow.js, flowers.js, plants.js).
+export const underFloor = (x, z) => onDeck(x, z) || !!onFloor(x, z, 0.1);
 // deck: false gives the ground under a covered bridge or a skinny rather than its deck (the terrain is drawn that way).
 // berms: false gives it without them, null without them or the jumps (what a berm is graded on).
 export function height(x, z, deck = true, berms = true) {
   if (deck && BRIDGES.length) { const b = onBridge(x, z); if (b) return b.y; }
   if (!deck && FOOTBRIDGES.length) { const b = onBridge(x, z, 0.5); if (b && b.bridge.wet && b.u >= b.bridge.wet[0] && b.u <= b.bridge.wet[1]) return b.bridge.bed; }   // the stream bed under a footbridge
   if (deck && SKINNIES.length) { const s = onSkinny(x, z); if (s) return s.y; }
+  if (deck && FLOOR_AT) { const list = FLOOR_AT.get(floorKey(x, z)); if (list) return floorOver(list, x, z, height(x, z, false, berms)); }
   const g = inside(x, z) ? grid[cell(x, z)] : 0;
   if (g >= WATER0) {
     const w = WATERS[g - WATER0];
@@ -1269,6 +1315,15 @@ export function blocked(x, z, up = 0, y, body = BIKE) {
       const sx = Math.sin(on.skinny.heading), cz = Math.cos(on.skinny.heading), side = Math.sign(on.v) || 1;
       return [cz * side, -sx * side, on.skinny.w / 2 + 0.15 - Math.abs(on.v) + 0.01];
     }
+  }
+  // The side of a floor higher than a step, to anyone down beside it: out the nearest way.
+  if (y !== undefined && FLOOR_AT) for (const f of FLOOR_AT.get(floorKey(x, z)) ?? NONE) {
+    const top = floorTop(f, x, z), high = top - y;
+    if (high <= KERB || high > BELOW || offFloor(f, x, z) >= 0.15) continue;
+    const dx = x - f.x, dz = z - f.z;
+    if (f.r) { const d = Math.hypot(dx, dz) || 1; return [dx / d, dz / d, f.r + 0.16 - d]; }
+    const u = dx * f.c - dz * f.s, v = dx * f.s + dz * f.c, pu = f.hw + 0.16 - Math.abs(u), pv = f.hd + 0.16 - Math.abs(v), su = Math.sign(u) || 1, sv = Math.sign(v) || 1;
+    return pu < pv ? [f.c * su, -f.s * su, pu] : [f.s * sv, f.c * sv, pv];
   }
   // A moving bridge's barriers, while they are down (drawbridges.js): nobody is between them, so you go back out at the nearer one.
   for (const br of BRIDGES) if (br.shut && !(y < br.ya - 1.5) && Math.abs(x - br.a[0]) < br.len && Math.abs(z - br.a[1]) < br.len) {

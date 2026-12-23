@@ -103,6 +103,8 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
   // What a footstep on foot lands on: boards on a covered bridge or a skinny, snow, leaves under the trees, else the ground.
   const underfoot = (x, z) => {
     if (upAt !== null && world.towerFloor(x, z, upAt) !== null) return world.towerAt(x, z).k === 'stonetower' ? 'rock' : 'wood';
+    const floor = world.onFloor(x, z);
+    if (floor) return floor.stone ? 'road' : 'wood';
     for (const B of world.BRIDGES || []) {
       const ux = (B.b[0] - B.a[0]) / B.len, uz = (B.b[1] - B.a[1]) / B.len, u = (x - B.a[0]) * ux + (z - B.a[1]) * uz;
       if (u > 0 && u < B.len && Math.abs((x - B.a[0]) * uz - (z - B.a[1]) * ux) < B.w / 2) return 'wood';
@@ -120,11 +122,13 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
   let upAt = null;                                   // how high your feet are up a lookout tower (footFrame), so whatever you do up there is done up there
   const ground = (x, z) => (upAt === null ? null : world.towerFloor(x, z, upAt)) ?? world.height(x, z);
 
+  const under = (x, z) => world.height(x, z, false);      // the ground under a floor (floors.js), which is what one is drawn from
+
   // ---- The disc golf courses: a concrete tee pad and a numbered post at each tee, a basket at each hole. ----
   props = new THREE.Group();
   for (const course of COURSES) course.holes.forEach((h, i) => {
     const [tx, tz] = h.tee, [bx, bz] = h.basket, toward = Math.atan2(bx - tx, bz - tz);
-    put(new THREE.BoxGeometry(1.3, 0.1, 2.6), 0xb9b4a8, tx, ground(tx, tz) + 0.03, tz).rotation.y = toward;
+    put(new THREE.BoxGeometry(1.3, 0.1, 2.6), 0xb9b4a8, tx, under(tx, tz) + 0.03, tz).rotation.y = toward;
     const sign = put(new THREE.BoxGeometry(0.5, 0.35, 0.05), 0x2e7d4f, tx + Math.cos(toward) * 1.3, ground(tx, tz) + 1.1, tz - Math.sin(toward) * 1.3);
     sign.rotation.y = toward;
     put(new THREE.BoxGeometry(0.06, 1, 0.06), 0x6b4f33, sign.position.x, ground(tx, tz) + 0.5, sign.position.z);
@@ -143,7 +147,7 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
   // stands in the woods (WILD_RANGES) have a mat and their own targets the same way. r.meshes: the targets. ----
   function buildTargets(r, into = scene) {
     const { mat, facing } = r, fx = Math.sin(facing), fz = Math.cos(facing), cans = [];
-    if (!r.free) put(new THREE.BoxGeometry(1.6, 0.05, 2.2), r.wild ? 0x5b4a32 : 0x3f7a4a, mat[0], ground(...mat) + 0.03, mat[1], into).rotation.y = facing;
+    if (!r.free) put(new THREE.BoxGeometry(1.6, 0.05, 2.2), r.wild ? 0x5b4a32 : 0x3f7a4a, mat[0], under(...mat) + 0.03, mat[1], into).rotation.y = facing;
     // Each target on its own post, with its distance on a board at the foot: tin cans, a paint tin, steel plates.
     r.cans.forEach(([x, cy, z], i) => {
       const y = ground(x, z), top = r.post[i], kind = r.kind[i];
@@ -3645,7 +3649,7 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
   // (state.sights, this map's save, by name). A cap each, 15 more for the last.
   const SIGHTS = world.SIGHTS, SIGHT_SET = 15;
   const MILLS = [];
-  for (const m of buildSights([...SIGHTS, ...VIEWS, ...DRAWS.flatMap(D => D.benches), ...world.TOWERS.filter(t => t.k === 'walltower').map(t => t.sight)], ground, world.TOWERS)) {
+  for (const m of buildSights([...SIGHTS, ...VIEWS, ...DRAWS.flatMap(D => D.benches), ...world.TOWERS.filter(t => t.k === 'walltower').map(t => t.sight)], under, world.TOWERS)) {
     scene.add(m);
     if (m.userData.sails) MILLS.push({ sight: m.userData.sight, sails: m.userData.sails, x: m.position.x, z: m.position.z, open: Math.max(1, exposure(world, m.position.x, m.position.z)), rate: 0 });
   }

@@ -137,6 +137,7 @@ import { layMainStreet } from './mainstreet.js';
 import { layTowns, STREET, TOWNS } from './towns.js';
 import { buildStreet } from './cityMesh.js';
 import { clearThings } from './clearance.js';
+import { layFloors, ferryDock, farDock } from './floors.js';
 import { createMachineMesh } from './machineMesh.js';
 import { layRail, RAIL, HOUSE } from './railway.js';
 import { golfKeep, paintKeep, bigKeep } from './golfkeep.js';
@@ -188,7 +189,10 @@ layMachines();           // and what can be stopped and mended there, with the p
 layTowns({ clock: !repairs.on(state) });   // The Big Ring's towns filled in: brick blocks, sidewalks, a square (towns.js)
 layMainStreet();         // the counters along its streets (mainstreet.js)
 world.layTowers();       // the lookout towers' stairs, for feet (towers.js)
-clearThings();           // and last of all, whatever tree, bush or fern grows through any of it comes out (clearance.js)
+clearThings();           // then whatever tree, bush or fern grows through any of it comes out (clearance.js)
+layFloors();             // and now that nothing more is to be placed, what is built over the ground is there to stand on (floors.js)
+
+const bareAt = (x, z) => world.height(x, z, false);   // the ground under any floor: what a platform, a porch or a dock is drawn from
 
 await stage(0.72, 'Building the town');
 
@@ -1079,8 +1083,8 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
   const mirrored = m => { m.traverse(o => o.layers.enable(MIRROR)); scene.add(m); };
   for (const t of TOWNS.length ? TOWNS : [null]) {
     const here = t ? { ...world, BUILDINGS: t.buildings, LAMPS: t.street.lamps, HARBOUR: t.street, ...(t !== TOWNS[0] && { STORE: null, POST: null }) } : world;
-    if (here.BUILDINGS.some(b => b.front)) { const town = buildTown(here); townLights.push(town); mirrored(town.mesh); }
-    if (t) { const street = buildStreet({ STREET: t.street, height: world.height }); townLights.push(street); mirrored(street.mesh); }
+    if (here.BUILDINGS.some(b => b.front)) { const town = buildTown({ ...here, height: bareAt }); townLights.push(town); mirrored(town.mesh); }
+    if (t) { const street = buildStreet({ STREET: t.street, height: bareAt }); townLights.push(street); mirrored(street.mesh); }
     if (t || world.QUAYS.length) { const h = buildHarbour(here); harbour.push(h); mirrored(h.mesh); }     // a harbour with a quay, and what stands about a square (harbourMesh.js)
   }
 }
@@ -1584,9 +1588,12 @@ function ferryOf(l) {
   const chairs = [];
   if (!l.twin) {
     for (const [ex, ez, s] of [[ax, az, 1], [bx, bz, -1]]) {                    // a plank dock on posts, out over the water
-      const top = Math.max(y + 0.9, world.height(ex, ez) + 0.15), mx = ex + ux * s * 8, mz = ez + uz * s * 8;
-      box(2.6, 0.18, 16, 0x8a6a45, mx, top, mz).rotation.y = heading;
-      for (const d of [5, 10, 15.5]) for (const side of [-1, 1]) box(0.18, top - y + 1.2, 0.18, 0x5a4a40, ex + ux * s * d + uz * side * 1.2, (top + y - 1.2) / 2, ez + uz * s * d - ux * side * 1.2);
+      const { y: top, parts } = s > 0 ? ferryDock(ax, az, bx, bz) : ferryDock(bx, bz, ax, az), from = parts[0][0];
+      for (const [v0, v1, y0, y1] of parts) {                                    // the first one a gangway, where the land lies lower
+        const m = box(2.6, 0.18, Math.hypot(v1 - v0, y1 - y0), 0x8a6a45, ex + ux * s * (v0 + v1) / 2, (y0 + y1) / 2, ez + uz * s * (v0 + v1) / 2);
+        m.rotation.set(-Math.atan2(y1 - y0, v1 - v0), s > 0 ? heading : heading + Math.PI, 0, 'YXZ');
+      }
+      for (const d of parts.length > 1 ? [from + 7, 15.5] : [Math.max(5, from + 0.5), 10, 15.5]) for (const side of [-1, 1]) box(0.18, top - y + 1.2, 0.18, 0x5a4a40, ex + ux * s * d + uz * side * 1.2, (top + y - 1.2) / 2, ez + uz * s * d - ux * side * 1.2);
     }
     const boat = new THREE.Group();
     const hull = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.1, 8), flat(0xf2efe6)); hull.position.y = 0.3; hull.castShadow = true; boat.add(hull);
@@ -1751,7 +1758,7 @@ if (STATION) {
   const { x: sx, z: sz, facing: f } = STATION, fx = Math.sin(f), fz = Math.cos(f), rx = fz, rz = -fx;
   const at = (a, b) => [sx + rx * a + fx * b, sz + rz * a + fz * b];
   const part = (w, h, d, color, a, b, up, ground, into = built) => { // a box in the station's frame, up metres over the ground at (a, b)
-    const [x, z] = at(a, b), m = box(w, h, d, color, x, (ground ?? world.height(x, z)) + up, z);
+    const [x, z] = at(a, b), m = box(w, h, d, color, x, (ground ?? bareAt(x, z)) + up, z);
     m.rotation.y = f;
     into.add(m);
     return m;
@@ -1759,12 +1766,12 @@ if (STATION) {
   const built = new THREE.Group();                                 // every box of it, made one mesh once they are all in
   if (!STATION.depot) {
     for (let a = -PLATFORM / 2 + 1; a < PLATFORM / 2; a += 2) {     // the platform, in 2 m lengths that follow the ground
-      const [x, z] = at(a, 2.75), y = Math.max(...[[a - 1, 1], [a + 1, 1], [a - 1, 4.5], [a + 1, 4.5]].map(p => world.height(...at(...p))));
+      const [x, z] = at(a, 2.75), y = Math.max(...[[a - 1, 1], [a + 1, 1], [a - 1, 4.5], [a + 1, 4.5]].map(p => bareAt(...at(...p))));
       part(2.02, 0.4, 3.5, 0x8d8577, a, 2.75, 0.05, y);
       part(2.02, 0.03, 0.25, 0xe8c547, a, 4.3, 0.26, y);
     }
-    const roofY = world.height(...at(4, 2.7)) + 2.8;               // the shelter: four posts, a roof, a bench under it
-    for (const [a, b] of [[1.5, 1.5], [6.5, 1.5], [1.5, 3.9], [6.5, 3.9]]) { const h = roofY - world.height(...at(a, b)); part(0.15, h, 0.15, 0x5a4a40, a, b, h / 2); }
+    const roofY = bareAt(...at(4, 2.7)) + 2.8;               // the shelter: four posts, a roof, a bench under it
+    for (const [a, b] of [[1.5, 1.5], [6.5, 1.5], [1.5, 3.9], [6.5, 3.9]]) { const h = roofY - bareAt(...at(a, b)); part(0.15, h, 0.15, 0x5a4a40, a, b, h / 2); }
     part(6, 0.15, 3.2, 0x7a3b2c, 4, 2.7, 0.05, roofY);
     part(3, 0.1, 0.5, 0x8b5a2b, 4, 3.6, 0.75, roofY - 2.8);
     // The track: sleepers, two rails, a red buffer stop at each end, and a green coach on it.
@@ -1772,7 +1779,7 @@ if (STATION) {
     for (let a = west; a <= TRACK / 2; a += 0.75) part(0.22, 0.12, 2.5, 0x5b4636, a, 6.4, 0.02);
     for (let a = west + 2; a < TRACK / 2; a += 4) for (const s of [-0.72, 0.72]) part(4.02, 0.12, 0.08, 0x7c7f84, a, 6.4 + s, 0.14);
     for (const a of [-TRACK / 2 - 0.4, TRACK / 2 + 0.4]) if (a > west) part(0.4, 0.9, 2.2, 0xb83a2e, a, 6.4, 0.45);
-    const cy = world.height(...at(-4, 6.4));
+    const cy = bareAt(...at(-4, 6.4));
     coach = new THREE.Group();
     part(13, 2.5, 2.8, 0x2f5d3a, -4, 6.4, 2.1, cy, coach);          // the coach
     part(13.2, 0.25, 3, 0x4b4f54, -4, 6.4, 3.45, cy, coach);
@@ -1786,7 +1793,7 @@ if (STATION) {
   const g = c.getContext('2d');
   g.fillStyle = '#1f3b5a'; g.fillRect(0, 0, 512, 96);
   g.fillStyle = '#f4f1e6'; g.font = 'bold 44px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(STATION.name, 256, 50);
-  const [bx, bz] = at(-PLATFORM / 2 + 2.5, 0.4), by = world.height(bx, bz);
+  const [bx, bz] = at(-PLATFORM / 2 + 2.5, 0.4), by = bareAt(bx, bz);
   for (const a of [-PLATFORM / 2 + 0.7, -PLATFORM / 2 + 4.3]) part(0.12, 2.6, 0.12, 0x3a3a3a, a, 0.4, 1.3, by);
   const face = new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(c) });
   for (const turn of [0, Math.PI]) {                               // one face toward the track, one toward the way in
@@ -1842,13 +1849,13 @@ for (const h of LOOP) {
   const at = (a, b) => [h.x + rx * a - fx * b, h.z + rz * a - fz * b];           // a along the platform, b back from the path
   const lam = {}, part = (w, ht, d, color, a, b, up, ground) => {
     const [x, z] = at(a, b), m = new THREE.Mesh(new THREE.BoxGeometry(w, ht, d), lam[color] ??= new THREE.MeshLambertMaterial({ color }));
-    m.position.set(x, (ground ?? world.height(x, z)) + up, z);
+    m.position.set(x, (ground ?? bareAt(x, z)) + up, z);
     m.rotation.y = h.face;
     g.add(m);
   };
   if (h.end) { stationYard(h); continue; }
   if (h.shelter) { shadeYard(h); stationYard(h); continue; }
-  const y = Math.max(...[[-4, 2], [4, 2], [-4, 6.5], [4, 6.5]].map(q => world.height(...at(...q))));
+  const y = Math.max(...[[-4, 2], [4, 2], [-4, 6.5], [4, 6.5]].map(q => bareAt(...at(...q))));
   part(9, 0.6, 2.4, 0x8d8577, 0, 2.6, -0.1, y);                                  // the platform and its yellow edge
   part(9, 0.03, 0.2, 0xe8c547, 0, 3.65, 0.21, y);
   if (!RAIL.lines.some(l => l.halt === h.name)) {                              // a railcar waiting on its track, where no railway runs over the halt (trains.js)
@@ -1883,7 +1890,7 @@ for (const h of LOOP) {
 // A yard with no station house (Hoodoo Halt): a shade roof with benches and luggage under it, bike stands, a microphone, tubs of cactus round
 // the edge and flags strung from the roof to two poles. One mesh; the middle is clear to ride.
 function shadeYard(h) {
-  const g = new THREE.Group(), [cx, cz, a] = h.shelter, s = Math.sin(a), c = Math.cos(a), y = world.height(cx, cz), lam = {};
+  const g = new THREE.Group(), [cx, cz, a] = h.shelter, s = Math.sin(a), c = Math.cos(a), y = bareAt(cx, cz), lam = {};
   // u to the right of the way the roof faces, v out in front of it, up from the yard.
   const add = (w, ht, d, color, u, v, up, rx = 0, rz = 0, turn = 0) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, ht, d), lam[color] ??= new THREE.MeshLambertMaterial({ color }));
@@ -1939,9 +1946,9 @@ function stationYard(h) {
     face(3, 0.75, h.end[0] + l.ux * out, h.deck + 2.84, h.end[1] + l.uz * out, l.heading, 0, 128);
   } else {
     const [x, z, a] = h.shelter;                                                 // along the front of the shade roof
-    face(3.4, 0.85, x + Math.sin(a) * 2.24, world.height(x, z) + 2.98, z + Math.cos(a) * 2.24, a, 0, 128);
+    face(3.4, 0.85, x + Math.sin(a) * 2.24, bareAt(x, z) + 2.98, z + Math.cos(a) * 2.24, a, 0, 128);
   }
-  const [px, pz] = h.signs.at, py = world.height(px, pz);
+  const [px, pz] = h.signs.at, py = bareAt(px, pz);
   arms.forEach(([text, x, z], i) => {
     const to = Math.atan2(x - px, z - pz), y = py + 2.75 - i * 0.36;
     for (const back of [0, 1]) {                                                 // each side reads the right way round, its point toward the place
@@ -1993,13 +2000,13 @@ const farBoat = h => ({ ferry: 'harbour ferry', trawler: 'fishing boat', launch:
 for (const h of FAR) {
   const g = new THREE.Group(), back = h.face + Math.PI;
   const at = (a, b) => [h.x + Math.sin(back) * b + Math.cos(back) * a, h.z + Math.cos(back) * b - Math.sin(back) * a];
-  const y = Math.max(...[[0, 8], [5, 8], [-5, 8], [0, 13], [0, 3]].map(q => world.height(...at(...q))));
+  const y = Math.max(...[[0, 8], [5, 8], [-5, 8], [0, 13], [0, 3]].map(q => bareAt(...at(...q))));
   const lam = {}, part = (w, ht, d, color, a, b, up) => {
     const [x, z] = at(a, b), m = new THREE.Mesh(new THREE.BoxGeometry(w, ht, d), lam[color] ??= new THREE.MeshLambertMaterial({ color }));
     m.position.set(x, y + up, z); m.rotation.y = back; g.add(m);
   };
   const posts = () => { for (const a of [-2.2]) { part(0.1, 2.4, 0.1, 0x3a3a3a, a, 1.2, 1.2); part(0.1, 2.4, 0.1, 0x3a3a3a, a + 1.4, 1.2, 1.2); } };
-  if (h.kind === 'dock') { dock(h, world.height(h.x, h.z)); posts(); scene.add(bakeFlat(g)); } else {
+  if (h.kind === 'dock') { dock(h); posts(); scene.add(bakeFlat(g)); } else {
     part(11, 0.5, 11, 0x6d7278, 0, 8, -0.2);                                        // the pad, its H and a ring of lights
     for (const a of [-1.1, 1.1]) part(0.4, 0.04, 3, 0xf2efe6, a, 8, 0.07);
     part(2.2, 0.04, 0.4, 0xf2efe6, 0, 8, 0.07);
@@ -2033,29 +2040,23 @@ for (const h of FAR) {
 // boat moored along its end: a white sternwheeler (two decks, a pilot house, twin stacks, a red paddle wheel) or, with
 // `boat: 'ferry'`, a harbour commuter ferry, or with `boat: 'trawler'` (Fog Cove Landing, the Redwood Coast's) a crab boat, or with `boat: 'launch'` (Pine Beach Pier,
 // Volcano Isle's) an open island launch under a striped awning. Looks only, like the helipad; Enter by the booth is its card.
-function dock(h, y) {
-  let dir = 0, run = Infinity;
-  for (let a = 0; a < 32; a++) {
-    const t = a * Math.PI / 16;
-    let d = 0;
-    while (d < 60 && world.surfaceAt(h.x + Math.sin(t) * d, h.z + Math.cos(t) * d) !== 'water') d += 1;
-    if (d < run) { run = d; dir = t; }
-  }
-  const g2 = new THREE.Group(), lam = {}, sx = Math.sin(dir), sz = Math.cos(dir);
+function dock(h) {
+  const { dir, end, y: yd, parts } = farDock(h), g2 = new THREE.Group(), lam = {}, sx = Math.sin(dir), sz = Math.cos(dir);
   const put = (w, ht, d, color, a, b, up, turn = 0) => {     // a across the stage, b out along it, from the booth
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, ht, d), lam[color] ??= new THREE.MeshLambertMaterial({ color }));
     m.position.set(h.x + sx * b + sz * a, up, h.z + sz * b - sx * a); m.rotation.y = dir + turn; g2.add(m);
   };
-  const yd = y + 0.15, end = run + 12;
   put(2.2, 2.4, 1.6, 0x7a4b2a, -2.4, 0, yd + 1.2); put(2.6, 0.2, 2, 0x3b2a1e, -2.4, 0, yd + 2.5);   // the booth
-  put(3.2, 0.18, end - 6, 0x9c7a52, 0, 6 + (end - 6) / 2, yd);                                       // the stage
+  const plank = (w, thick, color, a, up) => { for (const [v0, v1, y0, y1] of parts) { put(w, thick, Math.hypot(v1 - v0, y1 - y0), color, a, (v0 + v1) / 2, (y0 + y1) / 2 + up); g2.children.at(-1).rotation.set(-Math.atan2(y1 - y0, v1 - v0), dir, 0, 'YXZ'); } };
+  const boards = v => { const [v0, v1, y0, y1] = parts.find(p => v <= p[1]) ?? [0, 1, yd, yd]; return y0 + (y1 - y0) * (v - v0) / (v1 - v0); };   // their height, v out
+  plank(3.2, 0.18, 0x9c7a52, 0, 0);                                                                   // the stage, up its gangway if it has one
   put(10, 0.18, 5, 0x9c7a52, 0, end + 2.5, yd);                                                       // its head
-  for (let b = 6; b <= end + 4; b += 3.5) for (const a of b > end ? [-4.8, -1.6, 1.6, 4.8] : [-1.5, 1.5]) {
-    const [px, pz] = [h.x + sx * b + sz * a, h.z + sz * b - sx * a], foot = Math.min(world.height(px, pz), yd) - 2;
-    put(0.3, yd - foot, 0.3, 0x5a4330, a, b, (yd + foot) / 2);
-    put(0.1, 1, 0.1, 0x5a4330, a, b, yd + 0.5);                                                       // rail posts
+  for (let b = parts[0][0] + 0.1; b <= end + 4; b += 3.5) for (const a of b > end ? [-4.8, -1.6, 1.6, 4.8] : [-1.5, 1.5]) {
+    const [px, pz] = [h.x + sx * b + sz * a, h.z + sz * b - sx * a], up = boards(b), foot = Math.min(bareAt(px, pz), up) - 2;
+    put(0.3, up - foot, 0.3, 0x5a4330, a, b, (up + foot) / 2);
+    put(0.1, 1, 0.1, 0x5a4330, a, b, up + 0.5);                                                       // rail posts
   }
-  for (const a of [-1.55, 1.55]) put(0.08, 0.08, end - 6, 0xe8e2d4, a, 6 + (end - 6) / 2, yd + 1);
+  for (const a of [-1.55, 1.55]) plank(0.08, 0.08, 0xe8e2d4, a, 1);
   // The boat, moored along the head's far side, bow to the right.
   const wy = world.height(h.x + sx * (end + 9), h.z + sz * (end + 9)), boat = (w, ht, d, color, a, b, up) => put(w, ht, d, color, a, end + 9 + b, wy + up, Math.PI / 2);
   if (h.boat === 'ferry') {
@@ -2761,8 +2762,8 @@ mirrors.puddles({ material: skyThings.puddle, uniforms: skyThings.puddle.uniform
 const riders = createRiders();
 const riderMeshes = riders.riders.map(() => null);
 // Hangouts (hangouts.js): the crowd go hub to hub, the bar's yard, fires, campsites and porches; some nights a party at the bar.
-const hangouts = createHangouts(riders), hubLooks = createHubLooks({ scene, world, HUBS, WOODS, ground: (x, z) => world.height(x, z) });
-const motelLooks = createMotelLooks({ scene, MOTELS, ground: (x, z) => world.height(x, z) });
+const hangouts = createHangouts(riders), hubLooks = createHubLooks({ scene, world, HUBS, WOODS, ground: bareAt });
+const motelLooks = createMotelLooks({ scene, MOTELS, ground: bareAt });
 let hourWas = null;
 function hubFrame(dt, now) {
   if (rideWith && (activities.onFoot() || !activities.busy())) { const w = rideWith; rideWith = null; rideOut(w); }
