@@ -489,7 +489,7 @@ export function stepBike(b, input, dt, world) {
       railYaw = -2 * v * Math.sin(clamp(Math.atan2(Math.sin(off), Math.cos(off)), -1.5, 1.5)) / Math.hypot(px - b.x, pz - b.z);
       railing = Math.max(grab, clamp((Math.abs(st0) - 0.15) / 0.6, 0, 1)) * clamp(left / 2, 0, 1);
       b.railSide = inward;
-      pressed = Math.max(up, clamp((Math.abs(st0) - 0.15) / 0.6, 0, 1)) > 0.3;   // (up the bank, or asked for; only kept hold of, a jump past the berm's end still throws it)
+      pressed = left > 6 || Math.max(up, clamp((Math.abs(st0) - 0.15) / 0.6, 0, 1)) > 0.3;   // (only kept hold of, it is let go of over the berm's last few metres, so a jump built there still throws it)
       held = (b.railHeld || up > 0.1) && left > 1.5 && on.d > -0.5 && Math.abs(facing) > 0.35;   // (not once it is off the bank or no longer going along it)
     }
   }
