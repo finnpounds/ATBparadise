@@ -4,7 +4,7 @@
 // and the map follow it). Frame rate: a ramp is one baked mesh and a wing, shown within 500 m; the flight is one group.
 import * as THREE from '../vendor/three.module.js';
 import * as world from './world.js';
-import { GLIDER, HELI, createGlide, stepGlide, createThermals, createHeli, stepHeli, flyHome } from './flight.js';
+import { GLIDER, HELI, rollOn, createGlide, stepGlide, createThermals, createHeli, stepHeli, flyHome } from './flight.js';
 import { windAt } from './wind.js';
 import { CULL } from './farland.js';
 import { bakeFlat } from './partMesh.js';
@@ -115,7 +115,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
   }
 
   // ---- In the air ----
-  let f = null, wing = null, pilot = null, camYaw = 0, swing = 0, tilt = 0, vario = 0, beep = 0;
+  let f = null, wing = null, pilot = null, camYaw = 0, swing = 0, tilt = 0, tip = 0, vario = 0, beep = 0;
   // A smoke, a beer, a coffee or a snack in the air (Finn, 2026-12-20: "You should be able to smoke and drink on the hang
   // gliders"; activities.js rideSmoke keeps the count and the smoke, main.js passes what it says as input.hand): one hand off
   // the base bar and up to the mouth for each one. A lit cigarette stays between two fingers on the bar between drags.
@@ -193,7 +193,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     for (const z of [-0.15, -0.95]) box(wing, 0.05, 0.24, 0.07, 0x1a1a1a, [0, -0.95, z]);   // two straps round the harness and the top tube
     thermals.start(f.x, f.z, l.out, sun(), f.y);
     beep = 0;
-    camYaw = f.heading; swing = tilt = 0;
+    camYaw = f.heading; swing = tilt = tip = 0;
     cue.style.display = 'block';
     toast(`Clipped in at the ${l.name}, the bike slung under the keel, and ran off the ramp.`, 5);
   }
@@ -210,7 +210,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     // Touched down on land, you are on the bike at once, rolling on at the glider's ground speed along its nose (Finn,
     // 2026-12-21: "if you come like coasting into a trail, like you should be able to just continue on the bike with speed").
     // Not into a trunk or a wall: there the bike is stood clear of it, stopped.
-    const roll = !wet && !world.blocked(g.x, g.z) ? Math.max(0, (g.gx ?? 0) * Math.sin(g.heading) + (g.gz ?? 0) * Math.cos(g.heading)) : 0;
+    const roll = !wet && !world.blocked(g.x, g.z) ? rollOn(g) : 0;
     putBike(r ? r.x : g.x, r ? r.z : g.z, r ? r.heading ?? g.heading : g.heading);
     if (roll > 0) Object.assign(bike, { vx: Math.sin(g.heading) * roll, vz: Math.cos(g.heading) * roll });
     const first = L.n === (L.para ?? 0), best = far > L.far;
@@ -225,8 +225,8 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     const wind = state.wind ? windAt(state.wind, f.x, f.z, 1) : [0, 0], warm = sun();
     thermals.step(Math.min(dt, 0.05), wind, f.x, f.z, warm);
     stepGlide(f, Math.min(dt, 0.05), input, wind, world.height, world.HALF, thermals.lift);
-    // The wing: banked, nose down with speed; the bike strapped level under the harness, moving with it.
-    const nose = -0.08 - 0.022 * (f.v - GLIDER.trim) + Math.atan2(f.vy, f.v) * 0.5;
+    // The wing: banked, its nose along the way it flies; the bike strapped level under the harness, moving with it.
+    const nose = -0.04 - 0.008 * (f.v - GLIDER.trim) + f.path * 0.9;
     wing.position.set(f.x, f.y + 1.2, f.z);
     // A bank to the right (f.bank > 0) dips the right wing, which is the wing's -x: a positive roll about its nose. It used to
     // be drawn the other way, leaning out of every turn (Finn, 2026-12-21). The pilot swings their weight to the low side.
@@ -248,11 +248,13 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     let turn = f.heading - swing - camYaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn));
     camYaw += turn * (1 - Math.exp(-2.2 * dt));
     const cx = Math.sin(camYaw), cz = Math.cos(camYaw), gx = f.x - cx * 10, gz = f.z - cz * 10;
-    camera.position.lerp(Q.set(gx, Math.max(f.y + 3.4 - tilt * 3, world.height(gx, gz) + 1.2), gz), 1 - Math.exp(-5 * dt));
-    camera.lookAt(f.x + cx * 6, f.y - 0.4, f.z + cz * 6);
+    // It tips over with a dive and up with a swoop, a little behind the wing, and keeps up with it at speed.
+    tip += ((Math.abs(f.path) > 0.2 ? f.path - Math.sign(f.path) * 0.2 : 0) - tip) * (1 - Math.exp(-3 * dt));
+    camera.position.lerp(Q.set(gx, Math.max(f.y + 3.4 - tilt * 3 - tip * 8, world.height(gx, gz) + 1.2), gz), 1 - Math.exp(-(5 + 0.35 * Math.max(0, f.v - GLIDER.fast)) * dt));
+    camera.lookAt(f.x + cx * 6, f.y - 0.4 + tip * 5, f.z + cz * 6);
     vario += (f.vy - vario) * Math.min(1, dt * 3);
     const agl = Math.max(0, f.y - GLIDER.clear - world.height(f.x, f.z)), W = Math.hypot(wind[0], wind[1]);
-    cue.textContent = `Hang glider · ${US.mph(f.v)} mph · ${US.feet(agl)} up · ${vario >= 0.05 ? 'climbing' : 'sinking'} ${US.climb(vario)}${f.warm > 0.3 ? ' · in a thermal: circle tight' : f.warm < -0.2 ? ' · sinking air' : ''}${f.lift > 0.3 ? ' · ridge lift' : ''} · wind ${US.mph(W)} mph\n${input.pad ? 'Left stick: lean to turn, forward faster, back slower' : 'A D turn · W faster · S slower'} · ☁ a thermal: circle under its cloud\n${input.pad ? 'L3' : 'N V T Y'}: a drag, a drink, a bite`;
+    cue.textContent = `Hang glider · ${US.mph(f.v)} mph · ${US.feet(agl)} up · ${f.path < -0.35 ? 'diving' : f.path > 0.2 ? 'swooping up' : vario >= 0.05 ? 'climbing' : 'sinking'} ${US.climb(vario)}${f.warm > 0.3 ? ' · in a thermal: circle tight' : f.warm < -0.2 ? ' · sinking air' : ''}${f.lift > 0.3 ? ' · ridge lift' : ''} · wind ${US.mph(W)} mph\n${input.pad ? 'Left stick: turn, forward to dive, back to swoop up or slow down' : 'A D turn · W dive · S swoop up or slow down'} · ☁ a thermal: circle under its cloud\n${input.pad ? 'L3' : 'N V T Y'}: a drag, a drink, a bite`;
     if (f.landed) finish();
   }
   // What is here to do: a launch or the helipad within reach of the stopped bike.
@@ -316,7 +318,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     setRider(false);
     const b = bikeBox();
     heliSeat.makeTranslation(-1.45 - (b.min.x + b.max.x) / 2, 0.36 - b.min.y, 0.3 - (b.min.z + b.max.z) / 2);
-    camYaw = hf.heading; swing = tilt = 0;
+    camYaw = hf.heading; swing = tilt = tip = 0;
     cue.style.display = 'block';
     toast('In the pilot\'s seat, the bike on the carrier. Climb to lift off.', 5);
   }
@@ -343,11 +345,12 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     let turn = hf.heading - swing - camYaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn));
     camYaw += turn * (1 - Math.exp(-2.5 * dt));
     const back = 13 + hf.v * 0.12, cx = Math.sin(camYaw), cz = Math.cos(camYaw), gx = hf.x - cx * back, gz = hf.z - cz * back;
-    camera.position.lerp(Q.set(gx, Math.max(hf.y + 4.5 - tilt * 4, world.height(gx, gz) + 1.5), gz), 1 - Math.exp(-5 * dt));
-    camera.lookAt(hf.x + cx * 8, hf.y + 1.2, hf.z + cz * 8);
+    tip += ((hf.pitch < -0.24 ? hf.pitch + 0.24 : Math.max(0, hf.pitch)) - tip) * (1 - Math.exp(-3 * dt));
+    camera.position.lerp(Q.set(gx, Math.max(hf.y + 4.5 - tilt * 4 - tip * 9, world.height(gx, gz) + 1.5), gz), 1 - Math.exp(-5 * dt));
+    camera.lookAt(hf.x + cx * 8, hf.y + 1.2 + tip * 7, hf.z + cz * 8);
     const agl = Math.max(0, hf.y - world.height(hf.x, hf.z)), wet = world.surfaceAt(hf.x, hf.z) === 'water';
     const out = hf.onGround && Math.abs(hf.v) < 1.5 ? (wet ? 'On the water: find dry ground to get out' : `${input.pad ? 'Triangle or d-pad' : 'Enter'}: get out with the bike`) : '';
-    cue.textContent = `Helicopter · ${US.mph(Math.abs(hf.v))} mph · ${hf.onGround ? 'on the ground' : `${US.feet(agl)} up`}${hf.vy > 0.3 ? ' · climbing' : hf.vy < -0.3 ? ' · coming down' : ''}${out ? ' · ' + out : ''}\n${input.pad ? 'Left stick: forward, back, turn · R2 climb · L2 down' : 'W S forward and back · A D turn · Space climb · Shift down'} · let go to hover`;
+    cue.textContent = `Helicopter · ${US.mph(Math.abs(hf.v))} mph · ${hf.onGround ? 'on the ground' : `${US.feet(agl)} up`}${hf.vy > HELI.climb + 1 ? ' · swooping up' : hf.vy > 0.3 ? ' · climbing' : hf.vy < -HELI.sink - 1 ? ' · diving' : hf.vy < -0.3 ? ' · coming down' : ''}${out ? ' · ' + out : ''}\n${input.pad ? 'Left stick: forward, back, turn · R2 climb · L2 down' : 'W S forward and back · A D turn · Space climb · Shift down'} · ${input.pad ? 'L2 and forward: dive · R2 and back: swoop up' : 'Shift + W dive · Space + S swoop up'} · let go to hover`;
   }
   // The action button in the helicopter: out with the bike, if it is sat on dry land and stopped.
   function heliOut() {
