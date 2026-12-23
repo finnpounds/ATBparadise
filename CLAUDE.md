@@ -996,7 +996,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Hunqapillar 26. Also want the Rivendell platypus too"). Three new `late` frames; shapes by eye from makers' and shops' photos, numbers and guesses over them in catalogue.js. The Beachcomber is black with its yellow
   straight fork, full housing and steel dropouts. Rivendell put the Hunqapillar's second tube only on the 58 and 62 (700c): the 26" 51 has it here because Finn asked. New in FRAMELOOK, all looks: `twin` (a second top tube, kept clear of by housing and
   frame bags), `level` (a `step` whose tube runs straight, its low stays starting afresh), `crown` (a flat crown on a welded frame), `ends` (dropouts' colour), `nameAt`, `bosses.seat`, scheme `crackle` (one mesh). Bottle bosses on every
-  bike's down tube now stand on top of it; they stuck out of its side.
+  bike's down tube now stand on top of it; they stuck out of its side. The Feral is the large since later that day (Finn: "The top tube is a lot flatter, and the triangle is pretty big"): the medium's top tube slopes twice as much.
 - A big jump in part detail (Finn, 2026-12-22: "good high detail for the parts ... would like a big jump in that"). Looks only. partMesh.js has a switch, `fine(on, draw)` (`FINE`): on for the bike you
   ride, the parts screen, its tile pictures and parts.html, off for every `lite` bike and for parts lying at stashes. Fine, round things are rounder with their edges broken (`turned`, `barrel`; `put`
   does it to any plain cylinder over 3.5 mm), boxes are chamfered (`boxGeo`), and `loft` sweeps a rounded section through stations (levers, pads, stems). Extrusions get creased smooth normals
