@@ -77,7 +77,7 @@ export const DARES = {
     ['The Undecided Rock', 'S', 'Rock to saucer', 'dash', { to: 'The Weather Balloon', par: 80 }, 'It never took off.'],
     ["Coyote's Window", 'S', 'Late for the film', 'dash', { to: 'The Red Rock Drive-In', par: 60 }, 'They were still on the trailers.'],
     ['The Hoodoo Tank', 'S', 'Ring the tank', 'hit', { at: [0, 8.85, 2.1], r: 1.4, from: 60 * FT }, 'You could hear how full it is. It is not very full.'],
-    ['The Express', 'S', 'The Express, calling at Gerald', 'dash', { to: 'The Late Gerald', par: 40 }, 'Arrived. Mind the ribs.'],
+    ['The Express', 'S', 'The Express, calling at Gerald', 'dash', { to: 'The Late Gerald', par: 45 }, 'Arrived. Mind the ribs.'],
     ['The Late Gerald', 'S', "Gerald's last run", 'dash', { to: 'The Bowling Pins', par: 27 }, 'Quicker than Gerald.'],
     // North: the Nordkette.
     ['Der Grosse Stuhl', 'N', 'No time to sit', 'pace', { kmh: 22 * MPH }, 'Nobody has sat still that fast.'],
