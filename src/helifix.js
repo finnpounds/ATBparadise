@@ -15,6 +15,15 @@ export const grounded = s => !!HELIPAD && story(s) && !s.glides?.fixed && !s.gli
 export const ready = (s, share) => grounded(s) && share >= NEED;
 export const fix = s => { (s.glides ??= { n: 0, far: 0, long: 0, spot: 0 }).fixed = 1; };
 
+// Called as the map loads, before anything of it is seen. An island you had been to before there was any fixing to do keeps its helicopter
+// flying: the save can't say you had never used it, since being set down at a launch was not kept (Finn, 2026-12-23: "I'm back on
+// wrenchberg and I can't use the heli anymore"). `rule`: this has been settled here.
+export function settle(s) {
+  if (!HELIPAD || s.glides?.rule) return;
+  if (s.seen) fix(s);
+  (s.glides ??= { n: 0, far: 0, long: 0, spot: 0 }).rule = 1;
+}
+
 // Whole percent, never saying it is enough a moment before it is.
 export const percent = share => Math.floor(share * 100 + 1e-9);
 export const needed = Math.ceil(NEED * 100 - 1e-9);

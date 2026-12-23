@@ -1920,6 +1920,40 @@ console.log('\nHandling:');
     const [[cr0, crLegs], [cr10]] = [cruiseAt(0), cruiseAt(0.1)];
     console.log(`  easy pedalling holds ${cr0.toFixed(1)} km/h on flat dirt, ${cr10.toFixed(1)} up 10%, the legs at ${crLegs.toFixed(0)} of 100`);
     expect(cr0 > 33 && cr0 < 40 && cr10 > 17 && cr10 < 22 && crLegs > 99, 'easy pedalling should hold a quick pace on the flat, ease off up a climb, and never spend the reserve');
+    // The Rider strength settings (strength.js): with nothing set, or everything at 100%, the ride is the very same; each dial moves what
+    // it names and leaves the rest; easy pedalling goes along with them; and a rider with all of it, or none, still rides, hops and lands.
+    {
+      const { DIALS, LEAST, strengthOf, measure } = await import('./src/strength.js'), { AS_IT_CAME } = await import('./src/physics.js');
+      const { tuneFor } = await import('./src/tune.js'), { STOCK } = await import('./src/catalogue.js'), T = tuneFor(STOCK);
+      const own = k => strengthOf({ strength: k }), base = measure(AS_IT_CAME, T), near = (a, b) => Math.abs(a - b) < 0.03 * Math.abs(b);
+      expect(strengthOf({}) === AS_IT_CAME && DIALS.every(([id]) => AS_IT_CAME[id] === 1) && Object.keys(AS_IT_CAME).length === DIALS.length, 'every strength dial should start at what the rider came with');
+      expect(JSON.stringify(measure(own({ power: 1 }), T)) === JSON.stringify(base), 'dials at 100% should ride exactly as with none set');
+      expect(Object.values(own({ power: 99, hop: -3, climb: 'x', sprint: NaN })).every(Number.isFinite) && own({ power: 99 }).power === 2 && own({ hop: -3 }).hop === LEAST && own({ climb: 'x' }).climb === 1, 'a strength out of range should be brought back into it');
+      const up = Object.fromEntries(DIALS.map(([id, , most]) => [id, measure(own({ [id]: most }), T)])), down = Object.fromEntries(DIALS.map(([id]) => [id, measure(own({ [id]: LEAST }), T)]));
+      expect(up.power.flat > base.flat * 1.2 && down.power.flat < base.flat * 0.85, 'power should change the pace on the flat');
+      expect(up.climb.hill > base.hill * 1.1 && down.climb.hill < base.hill && near(up.climb.flat, base.flat), 'climbing should change a hill and not the flat');
+      expect(down.torque.hill < base.hill * 0.8 && near(up.torque.flat, base.flat), 'half the torque should tell on a hill');
+      expect(up.sprint.top > base.top * 1.1 && near(up.sprint.flat, base.flat), 'sprint should change the sprint and hardly the cruise');
+      expect((up.stamina.lasts ?? 999) > base.lasts * 2 && down.stamina.lasts < base.lasts * 0.7 && near(up.stamina.flat, base.flat), 'stamina should be how long the legs last');
+      expect(up.recover.back < base.back * 0.4 && down.recover.back > base.back * 1.8, 'recovery should be how fast the legs come back');
+      expect(Math.abs(up.hop.high / base.high - 2) < 0.1 && Math.abs(down.hop.high / base.high - 0.5) < 0.05, 'hop height should be a height');
+      // Pumped through rollers, each push timed into the dip.
+      const rolls = { ...flat('dirt'), height: (x, z) => z < 0 ? 0 : 0.2 * Math.cos(z / 6 * 2 * Math.PI) - 0.2 };
+      const pumped = k => { const b = createBike(0, 0, 0, rolls); b.strength = k; b.vz = 6; for (let t = 0; t < 8; t += DT) stepBike(b, { pedal: 0, brake: 0, steer: 0, stand: (((b.z % 6) + 6) % 6) > 2 && (((b.z % 6) + 6) % 6) < 5 }, DT, rolls); return b.z; };
+      const [pLess, pSame, pMore] = [own({ pump: LEAST }), AS_IT_CAME, own({ pump: 2 })].map(pumped);
+      expect(pMore > pSame * 1.02 && pLess < pSame * 0.98, 'pumping should be worth more with a stronger push');
+      const easy = k => [0, 0.1].map(grade => { const w = slopeW(-grade), b = createBike(0, 0, 0, w); b.strength = k; for (let t = 0; t < 60; t += DT) stepBike(b, { pedal: cruisePedal(b, DT), brake: 0, steer: 0 }, DT, w); return [kmh(b), b.reserve]; });
+      const [e0, e10] = easy(AS_IT_CAME), [p0, p10] = easy(own({ power: 1.5 })), [, k10] = easy(own({ climb: 3 }));
+      expect(p0[0] > e0[0] * 1.08 && p10[0] > e10[0] * 1.15 && k10[0] > e10[0] * 1.08 && Math.min(p0[1], p10[1], k10[1]) > 99, 'easy pedalling should go along with the legs you set, and still never spend the reserve');
+      const all = Object.fromEntries(DIALS.map(([id, , most]) => [id, most])), none = Object.fromEntries(DIALS.map(([id]) => [id, LEAST]));
+      const landed = k => { const w = flat('dirt'), b = createBike(0, 0, 0, w); b.strength = k; b.vz = 6; let hit = 0; for (let t = 0; t < 4; t += DT) { stepBike(b, { pedal: 1, brake: 0, steer: 0, hop: t === 0, hopHeld: true }, DT, w); hit = Math.max(hit, b.impact); } return [hit, b.crash, b.y]; };
+      const [strongLand, stockLand] = [landed(all), landed(AS_IT_CAME)];
+      const steep = own(all), wallW = slopeW(-0.25), sb = createBike(0, 0, 0, wallW); sb.strength = steep; run(sb, { pedal: 1, brake: 0, steer: 0 }, 30, wallW); const shiftsWere = sb.shifts; run(sb, { pedal: 1, brake: 0, steer: 0 }, 30, wallW);
+      const weak = measure(own(none), T);
+      console.log(`  rider strength, as it came, everything up, everything down: flat ${[base, measure(own(all), T), weak].map(m => (m.flat * 3.6).toFixed(0)).join(', ')} km/h, up 10% ${[base, measure(own(all), T), weak].map(m => (m.hill * 3.6).toFixed(0)).join(', ')}; the legs burn after ${base.lasts.toFixed(0)} s of sprint, back in ${base.back.toFixed(0)}`);
+      console.log(`    easy pedalling ${e0[0].toFixed(1)}, ${e10[0].toFixed(1)} up 10%; with half as much power again ${p0[0].toFixed(1)}, ${p10[0].toFixed(1)}; with all the climbing ${k10[0].toFixed(1)}; a hop twice as high lands at ${strongLand[0].toFixed(1)} m/s (${stockLand[0].toFixed(1)} as it came); pumped 8 s: ${[pLess, pSame, pMore].map(v => v.toFixed(0)).join(', ')} m`);
+      expect(strongLand[0] < 4.5 && !strongLand[1] && Math.abs(strongLand[2]) < 0.05 && weak.flat > 4 && weak.hill > 1.5 && sb.vz > 2 && sb.shifts - shiftsWere < 4, 'the strongest and the weakest rider should still ride, land a hop and hold a gear');
+    }
     // The heavier the going the harder the legs dig (heavyLegs), and the automatic picks a gear up a wall and stays in it. The bigger and
     // softer the tyre, the less a rock costs, and the more the bike bounces (tyrespring.js), and it always settles.
     {
@@ -2020,6 +2054,9 @@ console.log('\nHandling:');
     console.log(`  a spliff: tobacco from ${split === 'pouch' ? 'the pouch' : `a ${split} split open`} (${afterSmokes - 1} cigarette left besides it), ${(sp2.high / 60).toFixed(1)} min high, ${(sp2.steady / 60).toFixed(1)} min steady; with no tobacco: "${noTob}"`);
     expect(rolledSp && split === SN.HOUSE_SMOKE && afterSmokes === 2 && sp2.smokes === 1 && SN.pantry(sp2).tips === 0 && Math.abs(SN.pantry(sp2).weed - 0.35) < 1e-9
       && sp2.high > 0 && sp2.high < rl.high && sp2.steady > rl.steady && noTob, 'a spliff should take weed, a paper and tobacco (or a cigarette), and do half of each');
+    // Too little left says how little, not that there is none (the bag's weed card, 2026-12-23), and what is there can be rolled.
+    const dregs = { pantry: { papers: 1, weed: 0.25, pipe: true } }, tooLittle = SN.canRoll(dregs, 'joint');
+    expect(/0\.25 g left/.test(tooLittle) && !SN.canRoll(dregs, 'bowl') && /No weed/.test(SN.canRoll({ pantry: { papers: 1, pipe: true } }, 'joint')), `a joint from 0.25 g should say what is left: "${tooLittle}"`);
     // Strains (Finn's names and more): the weed in the bag is the strain got last, and its kick scales how high a joint gets you.
     const highOn = name => { const st = { pantry: { papers: 1 } }; SN.addWeed(st, 1, SN.STRAINS.findIndex(t => t.name === name)); SN.roll(st, 'joint'); st.now.want = { smoke: 'joint' }; E.open(st, 'smoke'); while (E.drag(st)); return [st.high, SN.pantry(st).strain]; };
     const [mids] = highOn('Mids'), [lock, lockName] = highOn('Couch Lock 3000'), [grandpa] = highOn("Grandpa's Foot");
@@ -3977,6 +4014,10 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     const ridden = chart.share(), [sx, sz] = HF.standBy({ x: P.x - 8 * Math.sin(P.face), z: P.z - 8 * Math.cos(P.face), heading: P.face + Math.PI + 0.5 });
     expect(HF.ready(hs, ridden) && ridden > 1.5 * HF.NEED && Math.abs(createFog(world, hs).share() - ridden) < 1e-9, `the named trails show ${HF.percent(ridden)}% of the island, and the helicopter needs ${HF.needed}%`);
     expect(!world.blocked(sx, sz) && world.surfaceAt(sx, sz) !== 'water', 'no room to stand and mend the helicopter');
+    // An island been to before the rule keeps it; a new arrival doesn't, however often the page is loaded after.
+    const been = told({ seen: 'ff' }), fresh = told();
+    HF.settle(been); HF.settle(fresh); fresh.seen = 'ff'; HF.settle(fresh);
+    expect(!HF.grounded(been) && HF.grounded(fresh), 'an island been to before the helicopter needed fixing should keep it flying, and a new one should not');
     HF.fix(hs);
     expect(!HF.grounded(hs), 'mended, the helicopter should fly');
     console.log(`  in a story game: ${HF.percent(start)}% of the island seen at the start, ${HF.needed}% to mend it, ${HF.percent(ridden)}% along the named trails`);
@@ -5655,7 +5696,7 @@ if (!process.env.MAP) {
     }
   };
   const tube = new Line3(), near = new Vector3();
-  let runs = 0, tight = [Infinity], deep = [0], low = [Infinity], lows = 0;
+  let runs = 0, tight = [Infinity], deep = [0], low = [Infinity], lows = 0, forks = 0, away = [0];
   for (const [name, build] of rigs) {
     const bike = buildBike(build, { rider: false, lite: true }), { housed, L } = bike.userData;
     crankCheck(name, build, bike);
@@ -5665,6 +5706,17 @@ if (!process.env.MAP) {
       for (const { r, pts } of housed.low) for (const p of pts) {
         const air = Math.hypot(Math.hypot(p.y - L.rear[1], p.z - L.rear[2]) - L.rim - tyre, p.x) - tyre - 0.002 - r;
         if (air < low[0]) low = [air, name];
+      }
+    }
+    // A front disc's line goes down the fork leg (Finn, 2026-12-22): never in the leg, and beside it from under the crown to where it leaves for the caliper.
+    if (housed.fork) {
+      const { r, pts, leg } = housed.fork, gap = p => Math.min(...leg.map(s => { tube.set(s.a, s.b).closestPointToPoint(p, true, near); return near.distanceTo(p) - s.r - r; }));
+      const foot = leg.at(-1).b, long = leg[0].a.distanceTo(foot); forks++;
+      for (let i = 1; i < pts.length - 1; i++) {
+        const a = pts[i].clone().sub(pts[i - 1]), b = pts[i + 1].clone().sub(pts[i]), bend = a.dot(b) < 0 ? 0 : pts[i - 1].distanceTo(pts[i + 1]) / 2 / Math.max(1e-6, Math.sin(a.angleTo(b))), up = pts[i].distanceTo(foot), d = gap(pts[i]);
+        if (bend < tight[0]) tight = [bend, `${name}, front disc`];
+        if (-d > deep[0]) deep = [-d, `${name}, front disc`];
+        if (up < long - 0.08 && up > long * 0.55 && d > away[0]) away = [d, name];
       }
     }
     for (const { of, r, pts } of housed.runs) {
@@ -5690,8 +5742,9 @@ if (!process.env.MAP) {
   for (const f of bends) PARTS.frame.splice(PARTS.frame.findIndex(q => q.id === f.id), 1);
   expect(lows > 1 && low[0] > 0.002, `a step-through's low stays: ${lows} tried, ${(low[0] * 1000).toFixed(1)} mm off the widest tyre: ${low[1]}`);
   expect(tight[0] > 0.018, `housing bent to ${(tight[0] * 1000).toFixed(0)} mm: ${tight[1]}`);
+  expect(forks > 30 && away[0] < 0.006, `a front disc's housing ${(away[0] * 1000).toFixed(1)} mm off the fork leg: ${away[1]} (${forks} tried)`);
   expect(deep[0] < 0.002, `housing ${(deep[0] * 1000).toFixed(1)} mm into a tube: ${deep[1]}`);
-  console.log(`Cable housing: ${runs} runs on ${rigs.length} bikes, the tightest bend ${(tight[0] * 1000).toFixed(0)} mm (${tight[1]}), at most ${(deep[0] * 1000).toFixed(1)} mm into a tube`);
+  console.log(`Cable housing: ${runs} runs on ${rigs.length} bikes, the tightest bend ${(tight[0] * 1000).toFixed(0)} mm (${tight[1]}), at most ${(deep[0] * 1000).toFixed(1)} mm into a tube; ${forks} front disc lines down the fork leg, at most ${(away[0] * 1000).toFixed(1)} mm off it`);
 }
 
 // People you meet (Finn, 2026-12-22: "solid animations"): a rider's last metres to a hangout, off the bike, back on and away, with no

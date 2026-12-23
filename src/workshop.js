@@ -4,7 +4,7 @@
 // a notice board of delivery jobs, and trade-in.
 import { MAP_ID, MAPS, OPEN } from './maps.js';
 import { caps, glide, inView, legend } from './pad.js';
-import { EIGHTH, STRAINS, pantry, grams, addWeed, TREATS, BEERS, SMOKES, SNACKS } from './snacks.js';
+import { EIGHTH, STRAINS, pantry, grams, addWeed, TREATS, BEERS, SMOKES, SNACKS, COFFEES, kinds, meals, strainOf } from './snacks.js';
 import { ROSTER } from './riders.js';
 import { profile, mate, level, LEVELS } from './sesh.js';
 import * as THREE from 'three';
@@ -59,7 +59,7 @@ import { legendRoom } from './legendMesh.js';
 import { COURSES as PAINT_COURSES, recKey } from './paintball.js';
 import { SHELTERS, BAG, CHAIRS, CAMPSITES, camp, kitSize, kitRoom } from './camp.js';
 import { WIDE_SHOPS, shelf, backRoom, backOf, groupsets, dealt, rack, RACKS, lightRack, brakeRack, KINDS, BENTS, bentOf, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, DECAL_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, BRAZE_PRICE, POSTS_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS,
-  BEER_PRICE, BEERS_IN, SMOKES_PRICE, SMOKES_IN, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, drink, smoke } from './economy.js';
+  BEER_PRICE, BEERS_IN, SMOKES_PRICE, SMOKES_IN, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER } from './economy.js';
 import { tunable, spools, recable, clipIns, service, serviced, fridge, hello } from './shopkeep.js';
 import { ROLL_PRICE, TUBE_PRICE, PATCH_PRICE, PATCHES_IN, LINK_PRICE, LINKS_IN, SPOKE_PRICE, SPOKES_IN, PLUG_PRICE, PLUGS_IN, TUBELESS_PRICE, SPLIT_PRICE, SEALANT_PRICE, VALVES_PRICE, TOPUP_PRICE, SEALANT_LASTS,
   TROUBLE, troubleName, shopFix, mended, kitOf, tubeless, tubelessKind, setupMissing, setUp, topUp, sellsValves } from './breakdowns.js';
@@ -825,6 +825,20 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         + (bags.length ? none(bags.map(b => `${title(b.part)} ${fill(b.slot)}/${b.room}`).join(' · ')) + (theirs.map(thing).join('') || none('Nothing in the bags.'))
           : none('No racks or bags on this bike: everything rides on you. Bike › Racks and bags puts bags on.'));
     };
+    // Everything to drink, smoke or eat, a row a kind. Its button has it in your own hand here (benchhand.js), a sip or a drag at a
+    // time as everywhere; what is cooked or rolled says where that is done.
+    const larder = () => {
+      const K = pantry(state), LIST = [['beer', '🍺', BEERS, 'Drink', 'can'], ['smoke', '🚬', SMOKES, 'Smoke', 'cig'], ['snack', '🍫', SNACKS, 'Eat', 'bite'], ['coffee', '🥤', COFFEES, 'Drink', 'cup']];
+      const rows = LIST.flatMap(([what, e, all, verb, left]) => {
+        const list = kinds(state, what), open = state[left] > 0 ? state.now?.[what] : null;
+        if (open && !list.some(([id]) => id === open)) list.unshift([open, 0]);
+        return list.map(([id, n]) => { const k = all[id] ?? {};
+          return item(`data-have="${what}|${id}"`, verb, true, `${k.vape ? '💨' : k.weed ? '🌿' : e} ${esc(k.short ?? k.name ?? id)}${n ? ` ×${n}` : ''}`, `${id === open ? `Open now, ${Math.round(state[left] * 100)}% left · ` : ''}${k.weed ? 'Gets you high: tricks pay more, snacks count double' : what === 'beer' ? `${k.abv}% · tricks pay double while buzzed, the aim wobbles` : what === 'smoke' ? 'A steadier aim, a little less sprint' : what === 'snack' ? `${k.bites} bites · sprint legs back` : `${k.sips} sips · more power for a few minutes`}`); });
+      });
+      const cooked = meals(state).map(([id, n]) => item('', '', true, `${id === 'fish' ? '🐟' : '🍜'} ${esc(SNACKS[id].name)}${n > 1 ? ` ×${n}` : ''}`, 'Cooked off the bike: your bag, Food and smokes'));
+      const weed = K.weed > 0 ? [item('', '', true, `🌿 ${grams(K.weed)} of ${esc(strainOf(state).name)}`, `Rolled or packed off the bike: your bag, Food and smokes · ${K.papers || 0} papers${K.pipe ? ', a pipe' : ''}`)] : [];
+      return head('Food and smokes') + ([...rows, ...cooked, ...weed].join('') || none('Nothing: the corner store has all of it.'));
+    };
     const bag = () => head(`Bags ${used}/${carry === Infinity ? '∞' : carry} · ${state.kits} kits · ${state.lube} lube${summary(state, p) ? ' · ' + summary(state, p) : ''}`)
       + none(toolNote())
       + (state.trouble ? none(`⚠ ${troubleName(state.trouble)[0].toUpperCase() + troubleName(state.trouble).slice(1)}: stop by the trail and press Enter (Triangle) to fix it, or a workshop sorts it.`) : '')
@@ -833,8 +847,6 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         ? item('data-supply="topup"', 'Use', kitOf(state).roll, 'Top up the sealant', kitOf(state).roll ? `A bottle from the bag: good for ${US.miles(SEALANT_LASTS, 0)} miles again · ${kitOf(state).sealant} carried` : 'You need a tool roll (the pump and a valve core tool)') : '')
       + (state.lubed > 0 ? none(`Chain lubed for another ${US.miles(state.lubed)} miles.`)
         : state.lube ? item('data-supply="uselube"', 'Use', true, 'Lube the chain', `Slows chain wear for ${US.miles(LUBE_LASTS)} miles`) : '')
-      + (state.beers > 0 ? item('data-supply="drink"', 'Drink', true, `Beer · ${state.beers} left`, state.buzz > 0 ? `Buzzed for ${Math.ceil(state.buzz / 60)} more min: tricks pay double. Another adds ${BUZZ_LASTS / 60}` : `Tricks pay double for ${BUZZ_LASTS / 60} minutes of riding; the aim wobbles more`) : '')
-      + (state.smokes > 0 ? item('data-supply="smoke"', 'Smoke', true, `Cigarettes · ${state.smokes} left`, `A steadier aim for ${STEADY_LASTS / 60} minutes; ${Math.round(LUNGS_PER * 100)}% less sprint in the legs${state.lungs > 0 ? ` (${Math.round(state.lungs * 100)}% gone now)` : ''}`) : '')
       + (kitSize(state) ? item('', '', true, `Camp kit: ${[SHELTERS[camp(state).shelter]?.name, camp(state).bag && BAG.name.toLowerCase()].filter(Boolean).join(', ')}`,
         camp(state).left ? 'Left at a workshop to make room. Any workshop hands it back.' : `Takes ${kitSize(state)} of the bags' room${SHELTERS[camp(state).shelter] && camp(state).bag ? ' · stop off the trail and press Enter to make camp' : ''}`) : '')
       + state.parcels.map(q => item('', '', true, `Parcel for ${state.known.includes(q.to) ? WORKSHOPS[q.to].name : 'a shed you have not found yet'}`, `size ${q.size} · pays ${q.pay} caps on delivery`)).join('');
@@ -1377,7 +1389,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     const board = () => placesIn(area).map(placeTile).join('') + (area === 'wheels' ? laceRows() + wheelsetRows() : area === 'gears' ? warnings() : area === 'bags' ? packRows() : '');
     const bikeTab = () => area === 'now' ? bikeRows() : area === 'fit' ? fitRows() : area === 'rigs' ? rigRows() : !place ? board()
       : head(placeLabel(place)) + (PLAIN[place] ? none(PLAIN[place]) : '') + (place === 'paint' ? coatRows() : '') + slotRows(place);
-    el.parts.innerHTML = needing ? needRows(needing.frame) : slot === 'kit' ? kitRows() : slot === 'carried' ? carriedRows() + bag() : slot === 'shop' ? shopList() : slot === 'garage' ? garageList() : slot === 'book' ? bookRows(p) : bikeTab();
+    el.parts.innerHTML = needing ? needRows(needing.frame) : slot === 'kit' ? kitRows() : slot === 'carried' ? carriedRows() + larder() + bag() : slot === 'shop' ? shopList() : slot === 'garage' ? garageList() : slot === 'book' ? bookRows(p) : bikeTab();
     if (!needing && PAGED.includes(slot)) leaf();
     drawnAt = spot();
     showStats(build);
@@ -1612,6 +1624,9 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       { k: k('Touchpad'), what: 'Undo', act: 'undo', off: !undos.length }, !touch && (needing || place && slot === 'bike') ? { k: k('◯'), what: 'Back', act: 'up', go: true } : { k: k('◯'), what: standing() ? S.came(state) ? 'Pause, ride yours' : 'Leave it' : running() ? 'Ride on' : peek ? 'Ride yours' : 'Ride it', act: 'ride', go: true },
     ]);
   }
+  // How much there is to drink, smoke and eat, to the quarter: the Carried page is written again when it changes.
+  const larderSays = () => ['beer', 'smoke', 'snack', 'coffee'].map(w => kinds(state, w).join()).join('|') + [state.can, state.cig, state.bite, state.cup].map(x => Math.ceil((x || 0) * 4));
+  let larderWas = '';
   // The tabs, in order, for L1 and R1.
   function nextTab(step) {
     const tabs = [...el.slots.querySelectorAll('[data-slot]')].map(b => b.dataset.slot);
@@ -2048,6 +2063,12 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       save(); changed?.(); refresh();
       return say(t.name, onYou(to) ? `On you now: ${placeName(to) === 'pockets' ? 'in your pockets' : 'in the backpack'}` : `On the bike now, in the ${placeName(to)}: ${title(p[to])}`);
     }
+    const having = e.target.closest('[data-have]');
+    if (having) {
+      const [what, id] = having.dataset.have.split('|');
+      if (!hand.take(what, id)) say('One is open already', 'Finish that first, and this one is next');
+      return;
+    }
     const use = e.target.closest('[data-carry]');
     if (use) {
       const [what, id] = use.dataset.carry.split('|'), g = state.gear, fs = state.fishing ??= freshFishing();
@@ -2191,8 +2212,6 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       if (d.supply === 'cigs') { state.caps -= SMOKES_PRICE; state.smokes = (state.smokes || 0) + SMOKES_IN; }
       if (d.supply === 'treats') { state.caps -= TREATS.price; state.treats = (state.treats || 0) + TREATS.n; }
       if (d.supply === 'weed') { state.caps -= EIGHTH.price; addWeed(state, EIGHTH.g, shop * 5 + restock(state) * 2 + 13); }   // the strain this shed has this restock
-      if (d.supply === 'drink') drink(state);
-      if (d.supply === 'smoke') smoke(state);
       if (d.supply === 'map') {             // the five nearest stashes not yet found or shown
         state.caps -= MAP_PRICE;
         const W = WORKSHOPS[shop], far = i => Math.hypot(STASHES[i].x - W.x, STASHES[i].z - W.z);
@@ -2612,6 +2631,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         document.body.style.setProperty('--bikeside', `${Math.round((panel && aside.getBoundingClientRect().right) + 18)}px`);
       }
       benchHand.frame(dt, has, hand.look(), beside);
+      if (slot === 'carried' && larderWas !== (larderWas = larderSays())) refresh();
       if (by && hand.word() !== handWas) showBar();
     },
   };

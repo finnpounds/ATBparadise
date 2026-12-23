@@ -34,6 +34,7 @@ import { rideFirst, footFirst } from './views.js';
 import { tick as storyTick, current as storyNow, learning, skipLessons, record, alleycatFrame, ALLEYCAT_PAY, CHECK, CHALLENGES, sideQuests, ask as askSide, hasBench, bench, startJob, watchBench, answered } from './story.js';
 import { answers } from './lessons.js';
 import { picture, want as wantPictures, drawSome } from './thumbs.js';
+import { strengthOf } from './strength.js';
 import { worth, sell as sellBike, hang, binned, whole, framePile } from './garage.js';
 import { tuneFor } from './tune.js';
 import { createWorkshop } from './workshop.js';
@@ -145,7 +146,7 @@ import { lineClear, GOOD_FILL } from './lens.js';
 import { layFills, stopAt, stopOffer, useStop, treat } from './fills.js';
 import { createTrains } from './trains.js';
 import { createFog } from './fog.js';
-import { PAY as HELI_PAY } from './helifix.js';
+import { PAY as HELI_PAY, settle as settleHeli } from './helifix.js';
 import { HUBS, WOODS, PARTY, partyOn, beat, createHangouts, beside } from './hangouts.js';
 import { createHubLooks } from './hubMesh.js';
 import { book as questBook, onNow, ready, start as startQuest, end as endQuest, KINDS as QUEST_KINDS, barkeep, someoneFor, rumour, wantedPart, partName, spare as questSpare,
@@ -2475,6 +2476,7 @@ updateTiles(bike.x, bike.z);
 // The full map's fog of war (fog.js). A save from before it starts with what it has plainly been near: the town, the workshops on
 // the map, the stashes found and the summits reached.
 const fog = createFog(world, state);
+settleHeli(state);
 if (!state.seen) {
   fog.reveal(world.SPAWN.x, world.SPAWN.z, 260);
   for (const i of state.known) fog.reveal(world.WORKSHOPS[i].x, world.WORKSHOPS[i].z);
@@ -2619,7 +2621,7 @@ const workshop = createWorkshop(renderer, {
       tap.drag = 0;
       return activities.benchHand(dt, press, at, held('KeyN', 'KeyV', 'KeyY') || !!pad?.l3Held);
     },
-    press() { tap.drag = 'hand'; }, word: () => activities.handWord(), look: () => personLook(state), done: () => activities.benchDone(),
+    press() { tap.drag = 'hand'; }, take(what, id) { const ok = activities.want(what, id); tap.drag = what; return ok; }, word: () => activities.handWord(), look: () => personLook(state), done: () => activities.benchDone(),
   },
   meetups: { race: () => meetups.startRace(), board: () => meetups.board() },
   // An alleycat, started from the co-op's Shop tab: the clock starts now.
@@ -5464,6 +5466,7 @@ renderer.setAnimationLoop(now => {
   shelter += (shelterGoal - shelter) * Math.min(1, dt * 1.5);
   bike.wind = windAt(state.wind, bike.x, bike.z, shelter);
   bike.lungs = 1 - (state.lungs || 0);                // cigarettes take some of the sprint reserve
+  bike.strength = strengthOf(state.settings);         // the Rider strength settings: your own legs, nobody else's
   if (fixingNow) for (const k in input) input[k] = 0;
   const [fromX, fromZ] = [bike.x, bike.z];
   stepBike(bike, input, dt, world);
