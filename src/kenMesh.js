@@ -44,7 +44,7 @@ export function kenModel(colour) {
   return { g, ken, tama, string, rope: newRope() };
 }
 
-export const kenPose = () => ({ sink: 0, lift: 0, rope: false, q: null, hx: 0, hz: 0, dy: 0, holdY: 0, handOff: new THREE.Vector3(), swapT: 0, lastTama: null, lastKenHold: null, lastH: null, tamaY: null, face: -Math.PI / 2, rock: 0, kx: 0, kz: 0 });
+export const kenPose = () => ({ sink: 0, lift: 0, rope: false, q: null, hx: 0, hz: 0, dy: 0, holdY: 0, handOff: new THREE.Vector3(), swapT: 0, lastTama: null, lastKenHold: null, lastH: null, tamaY: null, face: 0, rock: 0, kx: 0, kz: 0 });
 
 export function kenEvent(e, k, S) {
   if (e.type === 'land') S.sink = 1;

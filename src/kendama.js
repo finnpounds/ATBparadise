@@ -101,11 +101,11 @@ for (const p of Object.values(POSES)) {
 }
 // In tama grip the ken flies over the held tama. For each thing it can land on: hole, the turns it is tipped over by (0 spike
 // up, a half spike down; a lunar's spike points down at an angle), tol how far off it may come in, face which way round it is
-// (radians about U: 0 has the lunar's spike toward you), local where the tama is against the ken, in the ken's own frame, and
+// (radians about U: 0 has the lunar's spike toward you, and the cups fore and aft: a lighthouse's big cup faces you), local where the tama is against the ken, in the ken's own frame, and
 // at, how far above the tama the ken's middle comes to rest.
 export const KEN_SPOTS = {
-  lighthouse: { hole: 0, tol: 0.13, face: -Math.PI / 2, local: [0, -0.124, 0] },
-  airplane:   { hole: 0.5, tol: 0.16, face: -Math.PI / 2, local: [0, 0.15, 0] },
+  lighthouse: { hole: 0, tol: 0.13, face: 0, local: [0, -0.124, 0] },
+  airplane:   { hole: 0.5, tol: 0.16, face: 0, local: [0, 0.15, 0] },
   lunar:      { hole: 0.31, tol: 0.15, face: 0, local: [-0.078, TIE, 0] },
   inward:     { hole: 0.31, tol: 0.15, face: Math.PI, local: [-0.078, TIE, 0] },
   stilt:      { hole: 0.47, tol: 0.15, face: Math.PI, local: [-0.038, 0.103, 0] },

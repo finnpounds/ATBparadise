@@ -5379,7 +5379,7 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
     kdm = window.kendama = KD.createKendama({ rand: seeded(S.seed) });
     fg.q = fg.streams[S.seq] ?? []; fg.streams = Object.fromEntries(Object.entries(fg.streams).filter(([q]) => q > S.seq));
     Object.assign(fg, { out: [], outT: 0, play: -DAMA_DELAY });
-    Object.assign(mode, { watch: !mine, facing: at.yaw, said: '', saidT: 0, pause: 0, popT: 0, pop: '', rope: false, q: null, hx: 0, hz: 0, dy: 0, swapT: 0, lastTama: null, lastKenHold: null, lastH: null, face: -Math.PI / 2, rock: 0, kx: 0, kz: 0 });
+    Object.assign(mode, { watch: !mine, facing: at.yaw, said: '', saidT: 0, pause: 0, popT: 0, pop: '', rope: false, q: null, hx: 0, hz: 0, dy: 0, swapT: 0, lastTama: null, lastKenHold: null, lastH: null, face: 0, rock: 0, kx: 0, kz: 0 });
     mode.handOff.set(0, 0, 0);
     me.position.set(at.x, ground(at.x, at.z), at.z);
     snap = true;
