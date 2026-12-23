@@ -1,4 +1,4 @@
-// The shops along Wrenchberg's streets that are not workshops: what each sells over its counter (Finn, 2026-12-22: "an absolute bike
+// The shops along Wrenchberg's streets, and Hollis's on The Big Ring, that are not workshops: what each sells over its counter (Finn, 2026-12-22: "an absolute bike
 // utopia. Like a little downtown city"). Each sells one kind of thing, a whole aisle of it. No rendering: townMesh.js paints the
 // names, activities.js opens the counters.
 //
@@ -97,11 +97,36 @@ export const SHOPS = {
     return { name: `An eighth of ${t.name}`, note: `${EIGHTH.g} g · ${t.kick >= 1.4 ? 'strong: sit down first' : t.kick < 0.9 ? 'mild' : 'a good middle'}`, price: EIGHTH.price - 2, give: q => { pantry(q); addWeed(q, EIGHTH.g, at); } };
   }).concat(['papers', 'tips', 'grinder'].map(off).filter(o => !o.once?.(s))) },
 };
+// Hollis's, on The Big Ring (towns.js). Between them they have what Wrenchberg's don't.
+export const HOLLIS = {
+  'The Garment Rack': { say: 'Two floors, one mirror, no hurry', stock: s => cloth(s, 'The Garment Rack', 9, () => true) },
+  'Bar Tape Records': { say: 'Side A is grips. Side B is also grips', stock: s => parts('Bar Tape Records', s, ['grips'], 9) },
+  'The Other Big Ring': { say: 'Boiled, then baked. The hole is free', stock: () => [...['everything', 'sesame', 'lox'].map(id => eat(id)), cup('coldbrew')] },
+  'Burnt Caramel': { say: 'It is meant to taste like that', stock: () => ['caramel', 'grapenut', 'blackberry'].map(id => eat(id)) },
+  'Big Ring Books': { say: 'New in front, used upstairs, maps in the drawer', stock: s => {
+    const D = DOORS.find(d => d.sign === 'Big Ring Books'), far = i => Math.hypot(world.STASHES[i].x - D.x, world.STASHES[i].z - D.z);
+    const hid = world.STASHES.map((t, i) => i).filter(i => !world.STASHES[i].bling && !s.found.includes(i) && !s.revealed.includes(i)), good = hid.filter(i => world.rarity(world.STASHES[i]) === 'rare');
+    return [
+      ...(hid.length ? [{ name: 'Stash map', note: 'Marks five hidden parts near here', price: MAP_PRICE, give: q => { q.revealed.push(...hid.sort((a, b) => far(a) - far(b)).slice(0, 5)); } }] : []),
+      ...(good.length ? [{ name: 'A survey map with a pencil cross', note: 'Somebody marked one good thing on it, and not the nearest', price: 6, give: q => { q.revealed.push(good.sort((a, b) => far(a) - far(b))[Math.floor(good.length / 3)]); } }] : [])];
+  } },
+  'Hollis News': { say: 'Every paper, and coffee as black as the ink', stock: s => [cup('dunkin'), eat('donut'), eat('clif'), ...['papers', 'tips'].map(off)] },
+  'The Jockey Wheel': { say: 'Derailleurs in glass cases, like watches', stock: s => parts('The Jockey Wheel', s, ['rearMech', 'frontMech'], 9) },
+  'Granny Gear': { say: 'Low gears, high standards', stock: s => [...parts('Granny Gear', s, ['cranks', 'cassette'], 8), ...parts('Granny Gear', s, ['rings', 'chain'], 4)] },
+  'Flat & Clipped': { say: 'One wall flat, one wall clipped, no fighting', stock: s => parts('Flat & Clipped', s, ['pedals'], 9) },
+  'Cable Pull': { say: 'Standing room, which is the point', stock: () => [...['doppio', 'cortado', 'tonic'].map(cup), eat('croissant')] },
+  'Hoods & Drops': { say: 'Hold one. Hold another. Take all day', stock: s => parts('Hoods & Drops', s, ['bars'], 9) },
+  'Round & True': { say: 'Hubs you can hear from the street', stock: s => [...parts('Round & True', s, ['hubs'], 7), ...parts('Round & True', s, ['rims'], 3)] },
+  'Bottom Bracket Pizza': { say: 'By the slice. The pie on the wall is from 1994', stock: () => [...['slice', 'roni', 'whitepie'].map(id => eat(id)), cup('lime')] },
+  'The Stopping Place': { say: 'Levers, pads and discs. Take your time, it is all about that', stock: s => parts('The Stopping Place', s, ['brakes', 'levers', 'rotors'], 10) },
+  'Thumbshifter & Sons': { say: 'Click one. Go on', stock: s => parts('Thumbshifter & Sons', s, ['shifters'], 9) },
+  'The Repack': { say: 'Doors open, lights down, popcorn first', stock: () => [eat('popcorn'), cup('lime'), cup('creamsoda')].map(o => ({ ...o, price: o.price || 2 })) },
+};
+const TOWN = { wheelhouse: SHOPS, fourwinds: HOLLIS }[MAP_ID] ?? null;     // this island's
 export const DOORS = [];       // { sign, x, z (where you stand), b (the building), shop }
 export function layMainStreet() {
   DOORS.length = 0;
-  if (MAP_ID !== 'wheelhouse') return DOORS;
-  for (const b of world.BUILDINGS) if (SHOPS[b.front?.sign]) { const [x, z] = front(b, 1.2); DOORS.push({ sign: b.front.sign, x, z, b, shop: SHOPS[b.front.sign] }); }
+  for (const b of TOWN ? world.BUILDINGS : []) if (TOWN[b.front?.sign]) { const [x, z] = front(b, 1.2); DOORS.push({ sign: b.front.sign, x, z, b, shop: TOWN[b.front.sign] }); }
   return DOORS;
 }
 export const doorAt = (x, z, r = 3) => DOORS.find(d => Math.hypot(d.x - x, d.z - z) < r) ?? null;
