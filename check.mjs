@@ -3977,6 +3977,10 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     const ridden = chart.share(), [sx, sz] = HF.standBy({ x: P.x - 8 * Math.sin(P.face), z: P.z - 8 * Math.cos(P.face), heading: P.face + Math.PI + 0.5 });
     expect(HF.ready(hs, ridden) && ridden > 1.5 * HF.NEED && Math.abs(createFog(world, hs).share() - ridden) < 1e-9, `the named trails show ${HF.percent(ridden)}% of the island, and the helicopter needs ${HF.needed}%`);
     expect(!world.blocked(sx, sz) && world.surfaceAt(sx, sz) !== 'water', 'no room to stand and mend the helicopter');
+    // An island been to before the rule keeps it; a new arrival doesn't, however often the page is loaded after.
+    const been = told({ seen: 'ff' }), fresh = told();
+    HF.settle(been); HF.settle(fresh); fresh.seen = 'ff'; HF.settle(fresh);
+    expect(!HF.grounded(been) && HF.grounded(fresh), 'an island been to before the helicopter needed fixing should keep it flying, and a new one should not');
     HF.fix(hs);
     expect(!HF.grounded(hs), 'mended, the helicopter should fly');
     console.log(`  in a story game: ${HF.percent(start)}% of the island seen at the start, ${HF.needed}% to mend it, ${HF.percent(ridden)}% along the named trails`);
