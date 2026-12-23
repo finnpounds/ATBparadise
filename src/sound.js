@@ -23,14 +23,15 @@ import { TAKES, createRoller, pops } from './tyres.js';
 // Made-up tyre noise by surface, for when there are no recordings: [pitch of the rumble in Hz, loudness].
 const TYRE = { road: [1400, 0.05], gravel: [750, 0.17], dirt: [450, 0.1], grass: [300, 0.07], mud: [220, 0.1], water: [600, 0.15], rock: [1100, 0.08], sand: [350, 0.09], wetsand: [420, 0.07] };
 // Which recording (tyres.js TAKES) rolls on each surface: [recording, speed it is played at, brightness in Hz, loudness].
+// Low and warm on purpose: a hum to have under your own music (Finn, 2026-12-22: "not grating at all"). Brighter is hiss.
 const ROLL = {
-  dirt: ['dirt', 1, 9500, 1.35], gravel: ['gravel', 1, 15000, 1.5], road: ['road', 1, 7000, 0.5], rock: ['road', 1.2, 10000, 0.62],
-  grass: ['dirt', 0.8, 2400, 1.2], mud: ['dirt', 0.6, 1100, 1.7], water: ['gravel', 0.6, 900, 1.7],
-  sand: ['gravel', 0.72, 2600, 1.15], wetsand: ['dirt', 0.9, 2600, 0.8],   // a soft hiss, quieter where it is wet and firm
-  ice: ['road', 0.8, 2500, 0.2],
+  dirt: ['dirt', 0.88, 3000, 1.1], gravel: ['gravel', 0.82, 3200, 1.05], road: ['road', 0.9, 2600, 0.5], rock: ['road', 1, 3000, 0.55],
+  grass: ['dirt', 0.7, 1300, 1.05], mud: ['dirt', 0.6, 700, 1.2], water: ['gravel', 0.6, 700, 1.2],
+  sand: ['gravel', 0.65, 1500, 0.9], wetsand: ['dirt', 0.8, 1000, 0.7],   // softer where it is wet and firm
+  ice: ['road', 0.8, 1300, 0.2],
 };
 // Which crunch bank plays on each surface, and how many crunches a metre (each one holds several tiny impacts).
-const CRUNCHES = { gravel: 2.2, dirt: 1.2, rock: 1, grass: 0.4, mud: 1, ice: 0.3 };
+const CRUNCHES = { gravel: 0.8, dirt: 0.35, rock: 0.3, grass: 0.15, mud: 0.4, ice: 0.2 };
 // Grains laid over the tyre bed, by surface: [grains per metre ridden, lowest and highest pitch in Hz,
 // grain length in s, loudness]. Gravel crunches, dirt pops the odd twig, slickrock grits.
 const GRIT = {
@@ -49,10 +50,10 @@ const AMB_VOL = { leaves: 0.11, pines: 0.085, lap: 0.18, brook: 0.085, surf: 0.1
 const NEAR_KIT = { frog_green: (sr, i) => ['frogCall', 'green', sr, 1600 + i], frog_bull: (sr, i) => ['frogCall', 'bull', sr, 1610 + i], plip: (sr, i) => ['splash', sr, 1620 + i, 0.05], splashBig: (sr, i) => ['splash', sr, 1630 + i, 1] };   // soundkit's maker, and what it is given
 
 export function createSound() {
-  let ctx, out, master, probe, verb, hiss, tyre, wind, skid, scrub, squeal, squealGain, buzz, buzzTone, buzzGain;
+  let ctx, out, world, master, probe, verb, hiss, tyre, wind, skid, scrub, squeal, squealGain, buzz, buzzTone, buzzGain;
   let hum, humTone, humGain, whir, whirGain, lastShift = -1, drift = 0, gust = 0, rolled = 0;
   let fwNext = 0, gritNext = 0, snowNext = 0, slapNext = 0, slapCool = 0, splashNext = 0, stepNext = 0, birdNext = 0, ambNext = 0, lastVy = 0, lastCrank = 0, coastFor = 0, squeakAt = 0;
-  let wasWading = false, lastSurface = '', patch = 0, patchTo = 0, patchAt = 0, hubPitch = 0, env = { open: 0, lubed: true };
+  let wasWading = false, lastSurface = '', patch = 0, patchTo = 0, patchAt = 0, whip = 0, whipAt = 0, hubPitch = 0, env = { open: 0, lubed: true };
   const amb = {};                     // the ambient loops made so far (ambience.js decides, ambient() below plays): { gain, pans, srcs } by name, or 'coming'
   const shifts = [];                  // decoded shift recordings
   const bank = {};                    // rendered one-shot variants by kind
@@ -159,7 +160,7 @@ export function createSound() {
   // A crunch from a surface's bank, if it is made yet.
   function crunchAt(t, kind, vol, wet = 0.05) {
     if (!has('crunch_' + kind)) return false;
-    play(pick('crunch_' + kind), t, { rate: rnd(0.85, 1.18), vol, pan: rnd(-0.25, 0.25), wet });
+    play(pick('crunch_' + kind), t, { rate: rnd(0.7, 1), vol: vol * 0.9, pan: rnd(-0.25, 0.25), wet, filter: ['lowpass', 2600] });
     return true;
   }
   // A foot or a tyre coming down on loose ground: n of its cracks at once, thinning out. False if there are none for that ground.
@@ -211,7 +212,7 @@ export function createSound() {
   function around(kind, x) {
     const sr = kit.AMBIENT[kind][1], buffer = ctx.createBuffer(1, x.length, sr), gain = ctx.createGain();
     buffer.getChannelData(0).set(x);
-    gain.gain.value = 0; gain.connect(out);
+    gain.gain.value = 0; gain.connect(world);
     const pans = [-0.65, 0.65].map(v => { const p = ctx.createStereoPanner(); p.pan.value = v; p.connect(gain); return p; });
     const l = { gain, pans, srcs: null, idle: ctx.currentTime, start() {
       const at = Math.random() * buffer.duration;
@@ -309,7 +310,7 @@ export function createSound() {
     const g = ctx.createGain(), f = ctx.createBiquadFilter(), p = ctx.createStereoPanner(), s = ctx.createGain();
     g.gain.value = vol; f.type = 'lowpass'; f.frequency.value = Math.max(2500, 16000 * 25 / (dist + 25)); p.pan.value = pan;
     s.gain.value = Math.min(0.9, 0.25 + dist / 80);   // farther birds are more of the woods' echo
-    g.connect(f).connect(p).connect(out); p.connect(s).connect(verb);
+    g.connect(f).connect(p).connect(world); p.connect(s).connect(verb);
     return g;
   }
   function note(dest, at, pts, { type = 'sine', vib, am, v = 1, attack = 0.012 } = {}) {
@@ -412,14 +413,18 @@ export function createSound() {
   return {
     start() {
       if (ctx) return;
+      if (navigator.audioSession) navigator.audioSession.type = 'ambient';   // an iPhone or iPad: play along with your music, never stop it
       ctx = new AudioContext();
       master = ctx.createGain(); master.gain.value = volume;
       const comp = ctx.createDynamicsCompressor();          // glue: lifts nothing, catches the peaks
       comp.threshold.value = -16; comp.knee.value = 8; comp.ratio.value = 3.5; comp.attack.value = 0.004; comp.release.value = 0.2;
       const lowCut = ctx.createBiquadFilter(); lowCut.type = 'highpass'; lowCut.frequency.value = 35;
-      out = ctx.createGain(); out.gain.value = 0.55;     // the compressor adds its own make-up gain; this takes it back off
+      world = ctx.createGain(); world.gain.value = 0.42; // the birds and the woods. The compressor adds its own make-up gain; this takes it back off
+      out = ctx.createGain(); out.gain.value = 0.4;      // the bike and you: quieter, and with the edge off, to sit under music
+      const mellow = ctx.createBiquadFilter(); mellow.type = 'highshelf'; mellow.frequency.value = 2200; mellow.gain.value = -7;
       probe = ctx.createAnalyser();
-      out.connect(lowCut).connect(comp).connect(master).connect(probe).connect(ctx.destination);
+      out.connect(mellow).connect(lowCut); world.connect(lowCut);
+      lowCut.connect(comp).connect(master).connect(probe).connect(ctx.destination);
       verb = ctx.createConvolver(); verb.buffer = impulse(1.1);
       const verbOut = ctx.createGain(); verbOut.gain.value = 0.5; verb.connect(verbOut).connect(lowCut);
       hiss = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
@@ -489,17 +494,19 @@ export function createSound() {
       roller.roll([
         [b.surface, take, rate * (0.8 + 0.35 * quick), bright * (0.4 + 0.45 * quick + 0.15 * bite) * (1 + 0.35 * rough * patch), rollVol * (1 + 0.5 * rough * patch)],
         // A locked tyre ploughing loose ground throws up a spray of it.
-        ['skid', b.surface === 'gravel' ? 'gravel' : 'dirt', 1.25, 12000, loose ? 1.2 * Math.min(1, 0.3 + speed / 7) : 0],
+        ['skid', b.surface === 'gravel' ? 'gravel' : 'dirt', 1, 2600, loose ? 1.1 * Math.min(1, 0.3 + speed / 7) : 0],
       ]);
 
-      // Wind: grows with the square of the speed through the air (riding into the wind is loud, with it quiet;
-      // stopped on a blowy top it still roars a little) and opens up brighter, with slow gusts so it breathes.
-      const air = Math.hypot(b.vx - (b.wind?.[0] || 0), b.vz - (b.wind?.[1] || 0));
+      // Wind: hardly there on a still day, however fast you go. When it blows, or you ride into it, it whips past the ears: swells
+      // a fraction of a second long, never two alike, each opening up brighter as it comes. With it behind you it goes quiet.
+      const air = Math.hypot(b.vx - (b.wind?.[0] || 0), b.vz - (b.wind?.[1] || 0)), blowing = Math.hypot(b.wind?.[0] || 0, b.wind?.[1] || 0);
+      const whips = clamp01((Math.max(air - speed, 0.4 * Math.min(blowing, air)) - 1) / 5);
       gust = Math.max(-1, Math.min(1, gust + rnd(-1, 1) * dt * 1.5 - gust * dt * 0.3));
-      wind.gain.gain.setTargetAtTime(Math.min(0.08, air * air / 2600) * (1 + 0.3 * gust), now, 0.2);
-      wind.filter.frequency.setTargetAtTime(350 + air * 45 + gust * 80, now, 0.3);
+      if (now > whipAt) { whip = Math.random() ** 1.6; whipAt = now + rnd(0.12, 0.55); }
+      wind.gain.gain.setTargetAtTime(Math.min(0.03, air * air / 6000) * (1 + 0.3 * gust) + whips * (0.02 + 0.13 * whip), now, 0.09);
+      wind.filter.frequency.setTargetAtTime(300 + air * 25 + gust * 60 + whips * 650 * whip, now, 0.09);
       // Buffeting: past about 25 km/h through the air the ears catch it, a lumpy low rumble.
-      buffet.gain.gain.setTargetAtTime(Math.min(0.12, Math.max(0, air - 6) ** 2 / 900) * (0.6 + 0.4 * Math.abs(gust)) * (0.7 + 0.3 * Math.random()), now, 0.08);
+      buffet.gain.gain.setTargetAtTime(Math.min(0.1, Math.max(0, air - 6) ** 2 / 1400) * (0.6 + 0.4 * Math.abs(gust)) * (0.7 + 0.3 * Math.random()), now, 0.08);
 
       // Skids: the locked tyre's stick-slip, ploughing loose ground or scrubbing hard ground. It gets rougher and
       // louder with speed. Until soundkit's loops are made the old band of noise stands in.
@@ -521,11 +528,11 @@ export function createSound() {
       const grit = GRIT[b.surface];
       if (grit && b.grounded && speed > 0.6) {
         const [perM, lo, hi, len, gv] = grit, kitted = has('crunch_' + b.surface);
-        const per = (kitted ? CRUNCHES[b.surface] : perM) * speed * (b.skid ? 4 : 1);
+        const per = (kitted ? CRUNCHES[b.surface] : perM) * speed * (b.skid ? 2.5 : 1);
         if (gritNext < now) gritNext = now + rnd(0, 0.02);
         for (; gritNext < ahead; gritNext += rnd(0.3, 1.7) / per) {
           const v = gv * rnd(0.3, 1) * Math.min(1, 0.4 + speed / 8) * (b.skid ? 1.4 : 1);
-          if (!kitted || !crunchAt(gritNext, b.surface, v * 1.3)) grain(gritNext, lo, hi, len * rnd(0.6, 1.4), v);
+          if (!kitted || !crunchAt(gritNext, b.surface, v * 0.85)) grain(gritNext, lo, hi, len * rnd(0.6, 1.4), v);
         }
       } else gritNext = 0;
       // Snow lying on the trail (winter, seasons.js) packs under the tyres with a squeaky crunch.
