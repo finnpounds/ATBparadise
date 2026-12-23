@@ -20,7 +20,8 @@ const partOf = o => PARTS[o.slot].find(p => p.id === o.id);
 const cap = s => s[0].toUpperCase() + s.slice(1);
 
 // d: { scene, state, bike, riders, hangouts, activities, sound, toast, speak, earn, found, take, carryHome, save, track(mission id or null),
-//   learning() (the first-ride lessons are on), park(x, z, heading), hangWith(rider), busy() (a sprint or a race is on) }
+//   learning() (the first-ride lessons are on), park(x, z, heading), hangWith(rider),
+//   theirBike(rider) (the row that shows you their bike), busy() (a sprint or a race is on) }
 export function createMeetups(d) {
   const { state, bike, riders, hangouts, activities } = d, looks = createWeekendLooks({ scene: d.scene, world });
   const you = () => activities.standing() ?? bike;
@@ -134,6 +135,8 @@ export function createMeetups(d) {
     } });
     else opts.push({ label: `Your bike came ${nth(done.place)}, with ${done.total} points`, note: 'One entry a show. There is another next weekend, with a new theme.', go() {} });
     for (const r of field) { const p = resolve(PRESETS[r.rig]), f = th.fit(p); opts.push({ label: `${r.name}'s ${title(p.frame)}`, note: `${f > 0.75 ? 'Right on the theme' : f > 0.4 ? 'Halfway to the theme' : 'Just here for the day out'} · ${title(p.tyres)} · ${title(p.bars)}`, go: () => d.hangWith(r) }); }
+    // The entries up close, parts and all.
+    if (field.length) opts.push({ label: 'Look the bikes over', note: 'Every part on each of them', go: () => activities.menu('The bikes at the show', field.map(r => ({ ...d.theirBike(r), label: `${r.name}'s ${title(resolve(PRESETS[r.rig]).frame)}` })), { back: 'Done' }) });
     activities.menu(`Bike show: ${th.name.toLowerCase()}`, opts, { back: 'Done' });
   }
 

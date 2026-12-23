@@ -859,6 +859,7 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
   // get back on, and they ride on.
   let nearby = null;                 // main.js: (x, z) => { name, go(x, z, yaw) } for a rider you could hang out with here
   let crowd = null;                  // main.js: (x, z) => { name, folk } at a hangout here, the riders within a few metres, or null
+  let askBike = () => null;          // main.js: r => the row that shows you their bike
   let askRides = () => [];           // main.js: r => the rides they're up for: their favourite trail (meetups.js), a game with them
   let hangEnds = () => null;         // main.js: r => what to do when you've hung out with them (hangDone)
   // A hangout you're standing at: where, when someone next holds something out (t) or says something (chat), what's held out (o).
@@ -1029,6 +1030,7 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
       theirs.push({ label: `Swap your ${bare(d.give)} for their ${bare(d.get)}`, note: 'A fair trade, they reckon', go: () => { done(); handOver(r, true); levelUp(r, doTrade(state, r, d, r.i)); toast(`Swapped. ${r.name}: “Pleasure doing business.”`, 3); if (d.give.what === 'beer') r.sesh = { hold: 'beer', id: d.give.id, left: 1 }; } });
     const rides = askRides(r), list = (a, n = 3) => a.slice(0, n).join(', ') + (a.length > n ? ' and more' : '');
     if (rides.length) opts.push({ label: 'Go for a ride', note: rides.map(o => o.short ?? o.label).join(', '), go: () => sub(`Where to with ${r.name}?`, rides) });
+    opts.push(askBike(r));
     opts.push({ label: 'Shoot cans', note: `${MATCH_SHOTS} shots each, ${r.name} first, most cans down wins · your ${sling().name}`, go: () => { done(); canMatch(v); } });
     opts.push({ label: 'Film some kendama', note: `You film ${r.name}, or they film you, and watch it back`, go: () => { done(); filmCard(r, null); } });
     if (mine.length) opts.push({ label: 'Offer them something', note: `You have ${list(yours(state).map(said))}`, go: () => sub(`Offer ${r.name}…`, mine) });
@@ -5502,7 +5504,7 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
     home: sitOnCouch,              // the couch in your shed yard (main.js's home card)
     bothy: b => { if (mode?.kind === 'foot') standUp(); else if (mode) getOn(); startBothy(b); },   // a night at a bothy (main.js)
     room: m => { if (mode?.kind === 'foot') standUp(); else if (mode) getOn(); startRoom(m); },   // a night in a room at a motel (main.js)
-    hangOnFoot, setNearby: f => { nearby = f; }, setCrowd: f => { crowd = f; }, setRides: f => { askRides = f; }, setHang: f => { hangEnds = f; },
+    hangOnFoot, setNearby: f => { nearby = f; }, setCrowd: f => { crowd = f; }, setRides: f => { askRides = f; }, setBike: f => { askBike = f; }, setHang: f => { hangEnds = f; },
     hanging: () => (mode?.kind === 'foot' && (!!mode.hangout || !!mode.seat)) || !!mode?.who || mode?.kind === 'break' || mode?.kind === 'brew',
     film, filming: () => mode?.kind === 'film' || !!mode?.filmed,   // with a rider, one of you behind the camera
     talkWith,                      // the card for talking to a rider stood by you, off the bike first if on it

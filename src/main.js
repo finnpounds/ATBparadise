@@ -1105,7 +1105,7 @@ function* buildYard(i) {
   const keeper = put(buildKeeper(APRONS[i % APRONS.length]), w.keeper, Math.atan2(w.face[0], w.face[1]));
   scene.add(g);
   const [x, z] = w.keeper;
-  return { keeper, who: { me: keeper, name: w.name, x, z, facing: keeper.rotation.y } };
+  return { keeper, bikes: [[sale[0] ?? RIGS[i % RIGS.length], w.stand, 'in the stand'], [sale[1] ?? RIGS[(i + 3) % RIGS.length], w.parked, 'by the wall']], who: { me: keeper, name: w.name, x, z, facing: keeper.rotation.y } };
 }
 // Your shed yard, along the garage's front wall (world.GARAGE.shed): a workbench with a vise and a pegboard, milk crates
 // holding what is in the parts bin, a repair stand with the bike you stored last, a couch, a cooler and a fire drum, and
@@ -1229,7 +1229,7 @@ function updateShed() {
 const talkTo = (x = bike.x, z = bike.z) => world.WORKSHOPS.findIndex(w => Math.hypot(w.keeper[0] - x, w.keeper[1] - z) < 4.5);
 // People by the trails (people.js), each beside a parked bike, built as the rider nears, as the yards are. Someone you
 // sold a bike to stands by that bike from then on.
-const folks = [];
+const folks = [], bikeOf = k => state.sold?.[PEOPLE[k].id]?.build ?? RIGS[(k + 2) % RIGS.length];   // what each of them rides
 function buildFolk(k) {
   const p = PEOPLE[k], g = new THREE.Group();
   if (folks[k]) { scene.remove(folks[k].g); folks[k].g.traverse(o => o.geometry?.dispose()); }
@@ -1237,7 +1237,7 @@ function buildFolk(k) {
   g.add(me);
   scene.add(g);
   if (!p.bikeAt) return folks[k] = { g, who };            // came by train
-  const parked = buildBike(state.sold?.[p.id]?.build ?? RIGS[(k + 2) % RIGS.length], { rider: false, lite: true });
+  const parked = buildBike(bikeOf(k), { rider: false, lite: true });
   parked.position.set(p.bikeAt[0], world.height(...p.bikeAt), p.bikeAt[1]);
   parked.rotation.order = 'YXZ';
   parked.rotation.set(0, p.along, -0.12);         // on its kickstand
@@ -2972,7 +2972,7 @@ let gang = null;
 // What the riders do together: the weekend's crew dig, bike show and swap meet, the alleycat against them, a local's favourite trail (meetups.js).
 let trackedWas = null;
 const meetups = createMeetups({ scene, state, bike, riders, hangouts, activities, sound, take, carryHome, save, found: (...a) => found(...a),
-  toast: (...a) => toast(...a), speak: (...a) => speak(...a), mission: (...a) => mission(...a), earn: (...a) => earn(...a), hangWith: r => hangHere(r), learning: () => learning(state),
+  toast: (...a) => toast(...a), speak: (...a) => speak(...a), mission: (...a) => mission(...a), earn: (...a) => earn(...a), hangWith: r => hangHere(r), theirBike: r => theirBike(r), learning: () => learning(state),
   busy: () => !!(sprint || alleycat || activities.racing()),
   park(x, z, heading) { park(x, z); bike.heading = heading; },
   track(id) {                                   // tracked while it's on; what you were following before comes back after
@@ -3069,7 +3069,7 @@ function joinRider(r) {
     speak(r.name, 'Coffee outside', `“${CHAT[Math.floor(Math.random() * CHAT.length)]}”`, 7);
     sound.pickup();
     save();
-  } }]);
+  } }, theirBike(r)]);
   const verb = PLAY[kind][0].toUpperCase() + PLAY[kind].slice(1);
   activities.menu(`${r.name} is at ${VENUES[kind].name}`, [{ label: `${verb} ${r.name}`,
     note: `They're ${r.skill > 0.7 ? 'good' : r.skill > 0.5 ? 'decent' : 'just here for fun'} · beat them for ${3 + Math.round(3 * r.skill)} caps`, go() {
@@ -3079,7 +3079,7 @@ function joinRider(r) {
         speak(r.name, { won: `You beat ${r.name}`, lost: `${r.name} won`, tie: 'A tie', left: 'Another time' }[result], `“${SAYS[result]}”`, 6);
         save();
       }, r.at.spot);
-    } }]);
+    } }, theirBike(r)]);
 }
 // A rider going by while you're stopped: call them over to hang out (activities.hangOnFoot). They pull over and stand facing
 // where you'll stand off the bike. The first time with each of them on a map, they tell you of a stash near by (a waypoint).
@@ -3146,6 +3146,27 @@ function rideOut({ g, who }) {
   speak(who[0].name, `Off to ${OUTING_GAMES[g]}`, `“${g === 'disc' ? 'Bring your putter.' : g === 'golf' ? 'Loser buys the beers.' : g === 'kendama' ? "I've been working on my lighthouse." : 'Bet I knock more cans down than you.'} See you there.”`, 7);
 }
 activities.setRides(rideOptions);
+// Other people's bikes (Finn, 2026-12-23: "should totally be an option to check out other peoples builds too"): any of them on the parts
+// screen, its parts listed, to look at only (workshop.js checkOut). From whoever's card you are on, or by the bike where it stands.
+const checkOut = (build, whose) => workshop.checkOut(build, whose, pausedStill());
+const theirBike = r => ({ label: 'Check out their bike', note: `Their ${bikeName(PRESETS[r.rig])}, and every part on it`, go: () => checkOut(PRESETS[r.rig], `${r.name}'s bike`) });
+activities.setBike(theirBike);
+// The nearest bike standing within `near` metres that isn't yours: { build, whose, x, z, d }.
+function bikeBy(x, z, near) {
+  let best = null;
+  const see = (build, whose, bx, bz) => { const d = Math.hypot(bx - x, bz - z); if (build && d < (best?.d ?? near)) best = { build, whose, x: bx, z: bz, d }; };
+  for (const r of riders.riders) if (r.broken) see(PRESETS[r.rig], `${r.name}'s bike`, r.x, r.z); else if (r.at && !r.at.leaving) see(PRESETS[r.rig], `${r.name}'s bike`, ...r.at.bike);
+  PEOPLE.forEach((p, k) => { if (p.bikeAt && folks[k]) see(bikeOf(k), `${p.name}'s bike`, ...p.bikeAt); });
+  yards.forEach((y, i) => y?.bikes?.forEach(([build, at, where]) => see(build, `The bike ${where} at ${world.WORKSHOPS[i].name}`, ...at)));
+  for (const r of party.riders.values()) if (r.shown) see(r.build, `${r.who.name || 'Rider'}'s bike`, r.shown.x, r.shown.z);
+  return best;
+}
+const lookAt = b => `check out ${b.whose.replace(/^The /, 'the ').replace(/ at .*/, '')}`;
+// On foot you have to be right by it, nearer than you are to your own bike or to anyone there to talk to; someone broken down wants help first.
+function bikeAtHand(x, z) {
+  const b = !riders.near(x, z, TALK + 1) && bikeBy(x, z, 1.5);
+  return b && ![bike, nearFolk(x, z), yards[talkTo(x, z)]?.who].some(o => o && Math.hypot(o.x - x, o.z - z) < b.d) && b;
+}
 activities.setHang(r => { hungAt.set(r.id, performance.now()); return result => hangDone(r, result); });
 activities.setCrowd((x, z) => {                // on foot by a hangout with people at it: those within a few metres, to talk to and be handed things by
   const h = hangouts.near(x, z, 12), folk = h ? hangouts.members(h).filter(r => !r.at.leaving && Math.hypot(r.at.walk[0] - x, r.at.walk[1] - z) < 7) : [];
@@ -3543,6 +3564,8 @@ function placeOnFoot(x, z) {
   const tiny = q => put('', q.label, () => smallThing(q)), close = repairs.smallFirst(state, x, z);
   if (close) return tiny(close);
   if (murphHere(x, z)) return put('Murph', 'hears a theory', hearMurph);
+  const theirs = bikeAtHand(x, z);
+  if (theirs) return put(theirs.whose, 'checks it out', () => checkOut(theirs.build, theirs.whose));
   const G = world.GARAGE;
   if (toHang(state).length && [G.door, G.shed.bench, G.shed.couch].some(([gx, gz]) => Math.hypot(gx - x, gz - z) < 2.6)) return put('Home', `hangs ${legendNames()}`, hangUp);
   const w = talkTo(x, z);
@@ -3983,7 +4006,7 @@ function helpMenu(r) {
     speak(r.name, `Helped ${r.name}: +${pay} caps`, `“${thanks}”`, 8);
     sound.coin();
     save();
-  } })));
+  } })).concat(theirBike(r)));
 }
 let shelterAt = [Infinity, 0], shelterGoal = 1, shelter = 1;   // how much of the open-ground wind reaches the bike (wind.js exposure)
 // The weather and the wind go on whether you ride or not (on foot too, Finn 2026-12-20: the rain froze in mid-air while walking).
@@ -5403,6 +5426,8 @@ function offersHere() {
   all.push(...activities.offers().filter(o => o.card || !(lines.length || wade || learning(state))));   // nor in the first lessons
   const big = all.length;
   if (by) add(`hang out with ${by.name}`, () => hangOut(by), { small: true });
+  const theirs = v < 1 && bikeBy(bike.x, bike.z, 3);
+  if (theirs) add(lookAt(theirs), () => checkOut(theirs.build, theirs.whose), { small: true });
   const kitty = animals.catHere(), aboard = v < 1 && animals.inBasket();
   if (v < 1 && pondlife.turtleHere()) add('carry the box turtle over the trail', () => pondlife.carry(), { small: true });
   if (kitty) add(state.treats > 0 ? `give ${kitty.c.name} a treat (${animals.where() === 'basket' ? 'into the basket' : 'up on your shoulders'})` : `${kitty.c.name} wants a treat`, () => toast(animals.toBasket(kitty), 3), { small: true });
