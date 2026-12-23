@@ -78,7 +78,7 @@ import { BOOK } from './buildbook.js';
 import { DISCS, SLINGS, freshGear, slingNote } from './gear.js';
 import { RODS, LURES, freshFishing, anglers, advice, pieceAt } from './fishing.js';
 import { resolve } from './catalogue.js';
-import { TRY, createSky, LIGHT } from './sky.js';
+import { createSky, LIGHT } from './sky.js';
 import { createFarLand, bigWater, FAR as HORIZON, CULL } from './farland.js';
 import { seasonAt, dateName, news, HOLD, dayMinutes, monthMinutes } from './seasons.js';
 import { hoursIn, minutesTo, turnYear, monthSays } from './clock.js';
@@ -328,7 +328,7 @@ let partyNow = false;                  // a party at the bar (hubFrame)
 const atParty = () => partyNow && Math.hypot(world.BAR.yard[0] - bike.x, world.BAR.yard[1] - bike.z) < 200;
 let townLights = null;                 // a town's windows and street lamps (townMesh.js), set where the buildings are drawn
 let harbour = null;                    // and its harbour (harbourMesh.js)
-const GOLD = new THREE.Color(0xffb058), EMBER = new THREE.Color(0xff8848), VIOLET = new THREE.Color(0x8f8ce0), MAUVE = new THREE.Color(0x7a5a6e), W_wet = () => Math.max(state.weather.wet || 0, 0);
+const GOLD = new THREE.Color(0xffb058), EMBER = new THREE.Color(0xff8848), VIOLET = new THREE.Color(0x9f9ce4), MAUVE = new THREE.Color(0x86706e);   // low sun, and the shade under it (skyNow)
 function skyNow(dt, going) {
   awardsNow(dt);
   if (dt) smokeNow(dt);
@@ -406,16 +406,16 @@ function skyNow(dt, going) {
     sun.color.copy(MOON);
     sun.intensity = 0.3 * night * (1 - 0.6 * shower) * (1 - 0.7 * cover);
   }
-  if (TRY.gold && dusk > 0) {
-    // Low sun: gold on what faces it, and the shade filled from a violet sky.
-    const low = smooth(0.42, 0.12, elev) * (day > 0.3 ? 1 : 0) * (1 - cover) * (1 - fogAmt), dim = dusk * (1 - 0.6 * cover);
-    sun.color.lerp(GOLD, 0.75 * low * smooth(0.0, 0.25, elev + 0.1)).lerp(EMBER, 0.6 * smooth(0.12, -0.05, elev) * low);
+  if (dusk > 0) {
+    // Golden hour: gold on what faces a low sun, ember as it goes down, and the shade filled from a violet sky.
+    const low = smooth(0.42, 0.12, elev) * smooth(0.3, 0.45, day) * (1 - cover) * (1 - fogAmt), dim = dusk * (1 - 0.6 * cover);
+    sun.color.lerp(GOLD, 0.75 * low * smooth(-0.1, 0.15, elev)).lerp(EMBER, 0.6 * smooth(0.12, -0.05, elev) * low);
     sun.intensity = Math.max(sun.intensity, 3.1 * low * smooth(-0.12, 0.08, elev) * (1 - shower));
     hemi.color.lerp(VIOLET, 0.75 * dim); hemi.groundColor.lerp(MAUVE, 0.6 * dim);
-    hemi.intensity *= 1 - 0.22 * low;
+    hemi.intensity *= 1 + 0.4 * dim - 0.2 * low;
   }
-  if (TRY.night) { sun.intensity *= 1 + 1.3 * smooth(0.3, 0.1, day); hemi.intensity *= 1 + 0.6 * smooth(0.3, 0.1, day); }
-  TRY.wetness = W_wet(); TRY.snowness = Math.min(1, look.at(bike.x, bike.z).snow * 1.2);
+  const moonlit = smooth(0.3, 0.1, day);             // nights a little brighter, so the land shows under the stars
+  sun.intensity *= 1 + 1.3 * moonlit; hemi.intensity *= 1 + 0.6 * moonlit;
   sun.target.position.set(bike.x, bike.y, bike.z);
   // The sea of cloud's colour: white in the sun, pink and gold low, deep blue by the moon, and the fog's own once you are down in it.
   // (The fog's colours reach the shader as the screen shows them, so this one is turned the same way.)
@@ -564,18 +564,23 @@ const box = (w, h, d, color, x, y, z) => {
 applyTrailWork(state);   // the save's trail work into the world (trailwork.js), before any ground is drawn
 const TILE = 100, FINE = 200, tiles = new Map();
 const groundMat = Object.assign(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), { defines: { WL_GROUND: '' } });
-let crownsBy = null;                   // trees by 8 m square, for the shade they lay on the ground
-function openness(x, z) {
-  if (!crownsBy) { crownsBy = new Map(); for (const t of world.TREES) { const k = Math.floor(t[0] / 8) * 8192 + Math.floor(t[1] / 8); if (!crownsBy.has(k)) crownsBy.set(k, []); crownsBy.get(k).push(t); } }
-  let open = 1; const i0 = Math.floor(x / 8), j0 = Math.floor(z / 8);
-  for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) for (const t of crownsBy.get(i * 8192 + j) ?? []) {
-    const r = (t[3] === 1 ? 3.6 : 2.6) * t[2], u = Math.hypot(t[0] - x, t[1] - z) / r;
-    if (u < 1) open *= 1 - 0.85 * (1 - u * u);
+// How open a spot is to the sky, 0 to 1, from the crowns over it. The sun's shadows only reach a little way round you; this goes in the
+// ground's colours (their fourth channel, sky.js WL_GROUND), so woods are shady at any distance and it costs nothing a frame.
+const CROWN = [2.6, 3.6, 2.6, 0, 1.3];   // how far out a tree's shade goes, by its kind, a tree of size 1
+let crownsBy = null;                     // the trees by 8 m square
+function openness(x, z, leaves) {
+  const key = (i, j) => i * 8192 + j, i0 = Math.floor(x / 8), j0 = Math.floor(z / 8);
+  if (!crownsBy) {
+    crownsBy = new Map();
+    for (const t of world.TREES) { const k = key(Math.floor(t[0] / 8), Math.floor(t[1] / 8)); if (crownsBy.has(k)) crownsBy.get(k).push(t); else crownsBy.set(k, [t]); }
+  }
+  let open = 1;
+  for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) for (const t of crownsBy.get(key(i, j)) ?? []) {
+    const u = ((t[0] - x) ** 2 + (t[1] - z) ** 2) / (CROWN[t[3]] * t[2]) ** 2;
+    if (u < 1) open *= 1 - 0.85 * (1 - u) * (t[3] === 1 ? 0.3 + 0.7 * leaves : 1);   // bare branches shade little
   }
   return open;
 }
-const broad = (x, z) => { const i = Math.floor(x), j = Math.floor(z), f = x - i, g = z - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (speckle(i, j) * (1 - u) + speckle(i + 1, j) * u) * (1 - v) + (speckle(i, j + 1) * (1 - u) + speckle(i + 1, j + 1) * u) * v; };
-window.retileAll = () => retile(0, 0, 1e5);
 const palette = Object.fromEntries(Object.entries(world.SURFACES).map(([name, s]) => [name, new THREE.Color(s.color)]));
 const speckle = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return s - Math.floor(s); };
 // Cherry trees: a map's planted ones (a fifth field), and one broadleaf in twenty anywhere (wild cherry). Looks only.
@@ -698,12 +703,8 @@ function* tileSteps(tx, tz, cell) {
       if (cut) pos.setY(i, pos.getY(i) + 0.16 * cut);   // the snow the groomer has thrown to the side, looks only
       if (t > -0.2 && t < 1) sum.lerp(TRODDEN, 0.7 * Math.min(1, (1 - t) / 0.7) * (1 - 0.8 * cut));
     }
-    if (TRY.patch && drift < 0.3 && world.surfaceAt(x, z) === 'grass') {
-      const a = broad(x / 34, z / 34) - 0.5, b = broad(x / 11 + 40, z / 11) - 0.5;
-      sum.offsetHSL(-0.075 * a - 0.02 * b, 0.16 * b, 0).multiplyScalar(1 + 0.42 * a + 0.26 * b);
-    }
     sum.multiplyScalar(0.85 + 0.3 * speckle(x, z)).toArray(colors, i * 4);
-    colors[i * 4 + 3] = openness(x, z);
+    colors[i * 4 + 3] = openness(x, z, L.leaves);
   }
   // Where the ground is steep, bare rock shows through: the Fells is all ledges. (Not on a bike park's berms: they are dirt.)
   const row = n + 1;
@@ -942,6 +943,7 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
         if (kind !== 'leafy') crowns.setMatrixAt(i, base[i]);
         // No two trees quite the same green: a little warmer or cooler, lighter or darker (Finn, 2026-12-21: more natural beauty).
         tint.offsetHSL(0.03 * (speckle(x * 2.3, z) - 0.5), 0.1 * (speckle(z * 1.9, x) - 0.5), 0).multiplyScalar(0.84 + 0.36 * speckle(x, z * 3.1));
+        tint.r = Math.min(tint.r, 1.99) + 2 * Math.round(8 * Math.min(1, 1.2 * L.snow));   // and the snow on this one, for its shader (sky.js wlSnowy)
         crowns.setColorAt(i, tint);
       });
       crowns.instanceMatrix.needsUpdate = true;

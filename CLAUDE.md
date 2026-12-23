@@ -2782,6 +2782,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   `say` (awards.js). Spoken lines too. check.mjs reads every file in `src/` for metric words.
 - Lifts on the map (Finn, 2026-12-22: "Put chairlifts on the map"): only their stations were marked, as loose icons among the boats and mailboxes. `drawLifts` (minimap.js) draws every lift's line on both maps as a ski map does, dark with a white edge and short bars across,
   over the fog, found or not. The full map has the icon and name at the bottom station and a dot at the middle and top; Lifts is a kind of its own in the key, which hides the lines too. A mark's `tag` is a short name drawn in place of its `label` (the card still says the label).
+- Golden hour, night sky, shade in the woods, snow on the boughs (Finn, 2026-12-22, for "more beautiful at the lowest cost", keeping the low-poly look: "1-4 sound great for the beautification"). Looks only, nothing placed moved, no more
+  triangles. A low sun is gold, its shade violet, with pink over blue on the horizon opposite (`wlHaze` in sky.js, `skyNow`); clear nights have a Milky Way and 1,700 stars of all sizes that twinkle, and are a little brighter. The ground's fourth colour
+  channel is how open it is to the sky (`openness` in main.js), so woods are shady past where shadows are drawn; less so at night (`wlShady`). Snow lies on top of each tree's boughs, as much as falls where it stands: it rides in the
+  crown's own red in steps of 2 (`dress`), so anything else that reads a crown's `instanceColor` must take `r % 2`. Offered and not picked: a wet sheen on the ground, patchy meadows. Sparkle on snow looked like dots.
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
   report numbers, and say what you could not feel or hear.
 
