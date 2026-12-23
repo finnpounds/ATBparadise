@@ -1101,6 +1101,10 @@ export const PARTS = {
   // quill -17 and threadless 6 (Velo Orange), Paul Boxcar 0 (Paul), Cattle Prod 0 (a listing; it came in more), Moto 0 (a
   // listing). T-Bone by eye from photos. Kalloy, A.T.A.C., Force and Hammerhead 0 are guesses: most were sold in more
   // than one angle. Which stems came in which sizes is from memory.
+  // angles: what a threadless stem came in, degrees up from square; rise is the one it is drawn in until another is picked on
+  // the bike (fit.angle), and any of them goes on upside down too (fit.flip). Velo Orange 6 and 17, Thomson 0 and 10 (none
+  // for the 50 mm one), Paul 0 and 15, Ritchey 6, 17 and 30, Salsa Guide 6 (0 is its Trail version) from the makers' and
+  // shops' pages; the Hammerhead's, and the 1" Velo Orange's being the same as its bigger ones, are guesses.
   // Rotors, front and rear the same. size in mm; mount: how it fixes to the hub ('6-bolt' or Shimano's
   // 'centerlock' splines). A 6-bolt rotor goes on a Center Lock hub with an adapter; not the other way round.
   // style is how it looks. A bigger rotor gives the caliper more leverage. From memory.
@@ -1178,16 +1182,28 @@ export const PARTS = {
     { id: 'nitto-technomic-26', brand: 'Nitto', name: 'Technomic, 26.0 road', kind: 'quill', steerer: 1, clamp: 26, length: 90, rise: -17, tall: 70, color: 0xd8dbe0 },
     { id: 'nitto-dirt-drop', brand: 'Nitto', name: 'Dirt Drop', kind: 'quill', steerer: 1.125, clamp: 26, length: 100, rise: 35, color: 0xd8dbe0 },
     { id: 'velo-orange-quill-31', brand: 'Velo Orange', name: 'Grand Cru quill, 1⅛"', kind: 'quill', steerer: 1.125, clamp: 25.4, length: 100, rise: -17, tall: 30, color: 0xd8dbe0 },
-    { id: 'syncros-hammerhead', brand: 'Syncros', name: 'Hammerhead', year: 1997, kind: 'threadless', steerer: 1.125, clamp: 25.4, length: 120, rise: 0, color: 0x9a9da3 },
-    { id: 'velo-orange-threadless', brand: 'Velo Orange', name: 'Grand Cru threadless, 25.4', kind: 'threadless', steerer: 1.125, clamp: 25.4, length: 90, rise: 6, color: 0xd8dbe0 },
-    { id: 'thomson-elite-x4', brand: 'Thomson', name: 'Elite X4', year: 2006, kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 90, rise: 0, color: 0xb9bdc4 },
-    { id: 'thomson-elite-x4-short', brand: 'Thomson', name: 'Elite X4, 50 mm', year: 2006, kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 50, rise: 0, color: 0x26262a },
-    { id: 'paul-boxcar', brand: 'Paul Component', name: 'Boxcar', year: 2015, kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 70, rise: 0, color: 0xd8dbe0 },
-    { id: 'ritchey-4-axis', brand: 'Ritchey', name: '4-Axis', kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 80, rise: 6, color: 0x1c1c1e },
-    { id: 'salsa-guide', brand: 'Salsa', name: 'Guide', kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 60, rise: 0, color: 0x1c1c1e },
-    { id: 'velo-orange-threadless-1', brand: 'Velo Orange', name: 'threadless, 1"', kind: 'threadless', steerer: 1, clamp: 25.4, length: 90, rise: 6, color: 0xd8dbe0 },
-    { id: 'velo-orange-threadless-26', late: true, brand: 'Velo Orange', name: 'threadless, 26.0', kind: 'threadless', steerer: 1.125, clamp: 26, length: 90, rise: 6, color: 0xd8dbe0 },
+    { id: 'syncros-hammerhead', brand: 'Syncros', name: 'Hammerhead', year: 1997, kind: 'threadless', steerer: 1.125, clamp: 25.4, length: 120, rise: 0, angles: [0, 15, 25], color: 0x9a9da3 },
+    { id: 'velo-orange-threadless', brand: 'Velo Orange', name: 'Grand Cru threadless, 25.4', kind: 'threadless', steerer: 1.125, clamp: 25.4, length: 90, rise: 6, angles: [6, 17], color: 0xd8dbe0 },
+    { id: 'thomson-elite-x4', brand: 'Thomson', name: 'Elite X4', year: 2006, kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 90, rise: 0, angles: [0, 10], color: 0xb9bdc4 },
+    { id: 'thomson-elite-x4-short', brand: 'Thomson', name: 'Elite X4, 50 mm', year: 2006, kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 50, rise: 0, angles: [0], color: 0x26262a },
+    { id: 'paul-boxcar', brand: 'Paul Component', name: 'Boxcar', year: 2015, kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 70, rise: 0, angles: [0, 15], color: 0xd8dbe0 },
+    { id: 'ritchey-4-axis', brand: 'Ritchey', name: '4-Axis', kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 80, rise: 6, angles: [6, 17, 30], color: 0x1c1c1e },
+    { id: 'salsa-guide', brand: 'Salsa', name: 'Guide', kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 60, rise: 0, angles: [0, 6], color: 0x1c1c1e },
+    { id: 'velo-orange-threadless-1', brand: 'Velo Orange', name: 'threadless, 1"', kind: 'threadless', steerer: 1, clamp: 25.4, length: 90, rise: 6, angles: [6, 17], color: 0xd8dbe0 },
+    { id: 'velo-orange-threadless-26', late: true, brand: 'Velo Orange', name: 'threadless, 26.0', kind: 'threadless', steerer: 1.125, clamp: 26, length: 90, rise: 6, angles: [6, 17], color: 0xd8dbe0 },
     { id: 'cinelli-1a-drilled', late: true, drilled: true, brand: 'Cinelli', name: '1A quill, drilled out', year: 1975, kind: 'quill', steerer: 1, clamp: 26, length: 100, rise: -17, saves: 30, color: 0xd8dbe0 },
+  ],
+
+  // Quill adapters: a quill that goes down into a threaded steerer (quill: the steerer's size, inches) with a top the size of a
+  // threadless steerer (top) for a threadless stem to clamp round. Needed there and nowhere else. Sizes from Velo Orange,
+  // Rivendell (Nitto's) and Modern Bike's listings.
+  adapter: [
+    { id: 'none', brand: '', name: 'No adapter', color: 0x555555 },
+    { id: 'velo-orange-stem-adapter', late: true, brand: 'Velo Orange', name: 'Threadless Stem Adaptor', quill: 1, top: 1.125, color: 0xd8dbe0 },
+    { id: 'nitto-mtc-adapter', late: true, brand: 'Nitto', name: 'MTC quill adapter', quill: 1, top: 1.125, color: 0xd0d3d8 },
+    { id: 'origin8-adapter-1', late: true, brand: 'Origin8', name: 'Threadless Quill Adapter, 1"', quill: 1, top: 1, color: 0xb9bdc4 },
+    { id: 'origin8-adapter-118', late: true, brand: 'Origin8', name: 'Threadless Quill Adapter, 1⅛"', quill: 1.125, top: 1.125, color: 0x1c1c1e },
+    { id: 'profile-design-adapter', late: true, brand: 'Profile Design', name: 'Conversion Stem Adapter', quill: 1.125, top: 1.125, color: 0xc4c8cf },
   ],
 
   // Cable housing (with its inner cables), shared by two slots: brake housing and shift housing.
@@ -1523,12 +1539,12 @@ export const SLOTS = { frame: 'Frame', tyres: 'Tyres', rims: 'Rims', spokes: 'Sp
   cranks: 'Crankset', frontMech: 'Front derailleur', rearMech: 'Rear derailleur', cassette: 'Cassette', chain: 'Chain', shifters: 'Shifters', shiftHousing: 'Shift housing', stem: 'Stem', headset: 'Headset',
   ringBolts: 'Chainring bolts', crankCaps: 'Crank caps', brakes: 'Brakes', rotors: 'Rotors', levers: 'Brake levers', brakeHousing: 'Brake housing', saddle: 'Saddle', pedals: 'Pedals', cargo: 'Front rack or bag', rack: 'Rear rack', seatbag: 'Under the saddle',
   framebag: 'Frame bag', stembag: 'Stem or top tube bag', kickstand: 'Kickstand', light: 'Light', paint: 'Paint',
-  rings: 'Chainrings', tail: 'Rear light', bell: 'Bell', collar: 'Seatpost clamp', skewers: 'Skewers', ferrules: 'Ferrules and cable ends', nipples: 'Spoke nipples', headlamp: 'Headlamp (worn)' };
+  rings: 'Chainrings', tail: 'Rear light', bell: 'Bell', collar: 'Seatpost clamp', skewers: 'Skewers', ferrules: 'Ferrules and cable ends', nipples: 'Spoke nipples', headlamp: 'Headlamp (worn)', adapter: 'Stem adapter' };
 
 // The workshop's tabs. Most hold one slot; Wheels, Drivetrain and Brakes hold several.
 export const TABS = { frame: 'Frame', tyres: 'Wheels', bars: 'Cockpit', grips: 'Grips', drivetrain: 'Drivetrain',
   brakes: 'Brakes', saddle: 'Saddle', pedals: 'Pedals', cargo: 'Cargo', paint: 'Paint' };
-export const GROUPS = { bars: ['bars', 'stem', 'headset', 'light', 'headlamp', 'tail', 'bell'], tyres: ['tyres', 'rims', 'spokes', 'nipples', 'hubs', 'skewers'],
+export const GROUPS = { bars: ['bars', 'stem', 'adapter', 'headset', 'light', 'headlamp', 'tail', 'bell'], tyres: ['tyres', 'rims', 'spokes', 'nipples', 'hubs', 'skewers'],
   saddle: ['saddle', 'collar'], drivetrain: ['cranks', 'rings', 'ringBolts', 'crankCaps', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'shiftHousing'],
   brakes: ['brakes', 'rotors', 'levers', 'brakeHousing', 'ferrules'], cargo: ['cargo', 'rack', 'seatbag', 'framebag', 'stembag', 'kickstand'] };
 // The parts a wheel is built from. They are changed only by a wheel builder, at a workshop.
@@ -1552,7 +1568,7 @@ export const STOCK = { frame: 'gt-karakoram-92', tyres: 'panaracer-smoke', bars:
   grips: 'oury-black', pedals: 'suntour-xc-ii', hubs: 'shimano-fh-m550', rims: 'araya-rm-20', spokes: 'plain-14g',
   brakeHousing: 'shimano-brake-housing', shiftHousing: 'shimano-sis-sp', stem: 'kalloy-quill', rotors: 'none', headset: 'tange-passage',
   ringBolts: 'steel-ring-bolts', crankCaps: 'shimano-dust-caps', light: 'none', kickstand: 'none', rack: 'none', seatbag: 'none', framebag: 'none', stembag: 'none',
-  rings: 'none', tail: 'none', bell: 'none', collar: 'frame-binder', skewers: 'shimano-xt-skewers', ferrules: 'steel-ferrules', nipples: 'nickel-brass-nipples', headlamp: 'none' };
+  rings: 'none', tail: 'none', bell: 'none', collar: 'frame-binder', skewers: 'shimano-xt-skewers', ferrules: 'steel-ferrules', nipples: 'nickel-brass-nipples', headlamp: 'none', adapter: 'none' };
 
 // Wide bikes (Finn, 2026-12-21, Fat Tire Island: "all the shops pretty much sell like super plus size tire builds ... not all fat
 // bikes, but like stuff up to like, 2.8, 3"): whole bikes the island's shops sell (completes.js) and its riders ride. The first
@@ -1619,7 +1635,10 @@ export const PRESETS = {
 // bars rolled in the stem (degrees, positive tips them up and back), the saddle tilted in the post's
 // clamp (degrees, positive is nose up), and the brake levers turned round the bar (degrees from as
 // built, positive tips them down). Tilt and levers are looks only. Limits are [low, high].
-export const FIT = { post: [-80, 200], stem: [-20, 60], bars: [-30, 30], tilt: [-15, 15], lever: [-20, 50], psi: [-10, 10], spacer: [0, 9], slack: [-5, 5], straddle: [-20, 40] };
+export const FIT = { post: [-80, 200], stem: [-20, 60], bars: [-30, 30], tilt: [-15, 15], lever: [-20, 50], psi: [-10, 10], spacer: [0, 9], slack: [-5, 5], straddle: [-20, 40], angle: [0, 40], flip: [0, 1] };
+// A threadless stem's angle (fit.angle, degrees: one of its angles, or 0 for the one it came in) and whether it is on upside down
+// (fit.flip, 1), pointing down as far as it pointed up. Both move the grips.
+export const riseOf = (stem, fit) => stem.kind !== 'threadless' ? stem.rise : (stem.angles?.includes(fit?.angle) ? fit.angle : stem.rise) * (fit?.flip ? -1 : 1) || 0;
 // Cable slack (fit.slack): how long the housing is cut, from -5 (short, pulled close) to +5 (long, swinging loops); looks only.
 // Straddle height (fit.straddle, mm): where a cantilever's straddle yoke sits, up or down from as built; never below the arms' tips. Looks only.
 // Headset spacers' colours (fit.spacer is a place in this list): plain black and silver alloy, the headset's own colour, and
@@ -1721,6 +1740,8 @@ const roomy = (frame, wheel, inner) => {
 };
 // Whether a hub is as wide as the frame's dropouts, or near enough for a steel one.
 const spaced = (frame, rear, hub) => hub.width === rear || (frame.metal === 'steel' && Math.abs(hub.width - rear) <= 5);
+// Whether a stem goes on by way of a quill adapter: a threadless one on a threaded steerer (a Bullmoose bar is its own stem).
+const adapting = (frame, stem, bars) => frame.threaded && stem.kind === 'threadless' && bars.type !== 'bullmoose';
 export function why(slot, part, build) {
   const on = s => find(s, build[s]) ?? find(s, STOCK[s]), frame = on('frame'), disc = on('brakes').type === 'disc', inch = x => x === 1 ? '1"' : '1⅛"';
   if (slot === 'brakes') {                    // the frame's mounts; hydraulic levers come only for flat bars here
@@ -1788,6 +1809,12 @@ export function why(slot, part, build) {
     if (bar.type !== 'bullmoose' && part.clamp < bar.clamp) return `${part.clamp} mm clamp: the bar is ${bar.clamp} mm`;
     return null;
   }
+  if (slot === 'adapter') {                   // a threadless stem on a threaded steerer needs one; nothing else has a use for it
+    if (!adapting(frame, on('stem'), on('bars'))) return part.id === 'none' ? null : 'only for a threadless stem on a threaded steerer';
+    if (part.id === 'none') return 'the threadless stem needs one on this threaded steerer';
+    if (part.quill !== frame.steerer) return `for a ${inch(part.quill)} steerer: this one is ${inch(frame.steerer)}`;
+    return part.top > on('stem').steerer ? `its top is ${inch(part.top)}: too big for a ${inch(on('stem').steerer)} stem` : null;
+  }
   // A fixed cog turns the cranks backwards whenever the wheel goes back, and would fold a derailleur or tensioner into the spokes.
   if (slot === 'cassette') return !part.fits.some(b => on('hubs').body.includes(b)) ? `needs a ${part.fits.map(b => BODY[b]).join(' or ')} hub`
     : part.kind === 'fixed' && on('rearMech').id !== 'none' ? `fixed cog: back-pedalling would tear the ${on('rearMech').kind === 'tensioner' ? 'tensioner' : 'rear derailleur'} off (take it off first)` : null;
@@ -1816,7 +1843,7 @@ export function why(slot, part, build) {
 // the hub on the rim and frame, tyres on the frame and rim, the cassette on the hub, levers and
 // shifters on the bars, and brake housing that is safe on brakes. Brakes come first (on the frame's
 // mounts), since rims, hubs, rotors and levers hang on them; the headset on the steerer; crank caps on the crank.
-const DEPENDS = ['brakes', 'rims', 'hubs', 'tyres', 'rotors', 'cassette', 'stem', 'headset', 'levers', 'shifters', 'brakeHousing', 'crankCaps', 'rings'];
+const DEPENDS = ['brakes', 'rims', 'hubs', 'tyres', 'rotors', 'cassette', 'stem', 'adapter', 'headset', 'levers', 'shifters', 'brakeHousing', 'crankCaps', 'rings'];
 
 // The parts that can go in a slot on this build.
 export const options = (slot, build) => PARTS[slot].filter(p => !why(slot, p, build));
@@ -1877,6 +1904,7 @@ export function resolve(build) {
     const [sizeF, w] = p.tyres.fit[p.frame.wheelF];
     p.tyres.front = { size: sizeF, width: Math.round((w + width - nominal) * 10) / 10 };
   }
+  p.stem = { ...p.stem, rise: riseOf(p.stem, b.fit) };
   p.holes = holesOf(p.rims, p.hubs);
   // Swapped chainrings take the place of the crankset's own (drawn in their own colour).
   if (p.rings.id !== 'none') p.cranks = { ...p.cranks, rings: p.rings.teeth, ringColor: p.rings.color, ringDrilled: !!p.rings.drilled, nw: p.rings.nw, guard: false, swapped: true };
@@ -1957,11 +1985,11 @@ export function gearing(p) {
     shift *= 1 - 0.3 * sh_h.drag;
     if (sh_h.kind === 'brake' && sh.speeds) { shift *= 0.75; notes.push('Coiled brake housing on the gears: it shortens on bends, so index shifts land vaguely'); }
   }
-  const { frame, hubs, stem, bars } = p;      // the cockpit: adapters and shims that make a stem fit
+  const { frame, hubs, stem, bars, adapter } = p;      // the cockpit: adapters and shims that make a stem fit
   if (bars.type === 'bullmoose') notes.push('A Bullmoose bar is its own quill stem: the stem stays in the box');
   else {
     if (stem.kind === 'threadless' && frame.threaded) notes.push('A threadless stem on a threaded steerer: it sits on a quill adapter, a little higher');
-    if (stem.kind === 'threadless' && stem.steerer > frame.steerer) notes.push('A 1⅛" stem on a 1" steerer: it clamps on with a shim');
+    if (stem.kind === 'threadless' && stem.steerer > (adapter.top ?? frame.steerer)) notes.push('A 1⅛" stem on a 1" steerer: it clamps on with a shim');
     if (stem.clamp > bars.clamp) notes.push(`A ${bars.clamp} mm bar in a ${stem.clamp} mm stem: it clamps with a shim`);
   }
   // a hub a little wider or narrower than the frame
@@ -2012,7 +2040,8 @@ export function detail(slot, p, build) {
     levers: () => [p.year, p.type === 'road' ? 'road' : 'flat bar', p.hose ? `${p.brand} hydraulic` : `${p.pull} pull`],
     saddle: () => [p.year],
     grips: () => [],
-    stem: () => [p.year, p.kind, `${p.steerer === 1 ? '1"' : '1⅛"'} steerer`, `${p.clamp} mm bar`, `${p.length} mm`, `${p.rise > 0 ? '+' : ''}${p.rise}°`],
+    stem: () => [p.year, p.kind, `${p.steerer === 1 ? '1"' : '1⅛"'} steerer`, `${p.clamp} mm bar`, `${p.length} mm`, p.angles ? `${p.angles.map(a => a ? `±${a}°` : '0°').join(' or ')}` : `${p.rise > 0 ? '+' : ''}${p.rise}°`],
+    adapter: () => p.id === 'none' ? [] : [`for a ${p.quill === 1 ? '1"' : '1⅛"'} threaded steerer`, `takes ${p.top === 1 ? 'any' : 'a 1⅛"'} threadless stem`],
     hubs: () => [p.year, p.eccentric ? 'eccentric' : null, p.body.includes('fixed') ? 'fixed or free' : null, p.disc ? `${p.disc === 'centerlock' ? 'Center Lock' : '6-bolt'} disc` : null, p.points ? `${p.points} clicks a turn` : p.body.includes('freewheel') && !p.body.some(b => b !== 'freewheel' && b !== 'fixed') ? null : 'silent', p.body.map(b => BODY[b]).join(' or '), `${p.holes.join('/')} holes`, `${p.width} mm`],
     rims: () => [p.year, p.sizes.map(wheelName).join('/'), `${p.holes.join('/')} holes`, `${p.inner} mm inside`, US.ounces(p.weight)],
     spokes: () => [p.gauge[0] === p.gauge[1] ? `plain ${p.gauge[0]} mm` : `butted ${p.gauge.join('/')} mm`],

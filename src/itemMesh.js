@@ -6,7 +6,7 @@ import { hat, glasses, shoe, clothMaterial, grill, wordsMaterial } from './rider
 import { iceMaterial, goldMaterial, glitter } from './bling.js';
 import { BAGS } from './catalogue.js';
 import { cargoAlone } from './cargoMesh.js';
-import { fine, crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle, hub, rotor, stem as stemModel, orient, lamp, bottleDynamo, tyre, gearGeometry, TOOTH, seatCollar, skewer, bell, tailLight, housingMat, housingTube, cableEnd } from './partMesh.js';
+import { fine, crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle, hub, rotor, stem as stemModel, quillAdapter, orient, lamp, bottleDynamo, tyre, gearGeometry, TOOTH, seatCollar, skewer, bell, tailLight, housingMat, housingTube, cableEnd } from './partMesh.js';
 
 const SILVER = 0xc3c7cc, RUBBER = 0x26262a, TAN = 0xc9a36b, WALL = { tan: TAN, grey: 0x63666a };
 const mats = {};
@@ -103,6 +103,7 @@ function modelOf(slot, part) {
     g.add(stemModel(part, mat, { top: v(0, 0, 0), clamp, axis, head: axis.clone().multiplyScalar(-0.07) }));
     tube(g, clamp.clone().add(v(-0.07, 0, 0)), clamp.clone().add(v(0.07, 0, 0)), part.clamp / 2000, SILVER);
   }
+  else if (slot === 'adapter' && part.id !== 'none') g.add(quillAdapter(part, mat, { whole: true }));
   else if (slot === 'rims') {           // a bare hoop, valve hole at the top
     const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.011, 8, 56), mat(part.color ?? SILVER));
     hoop.rotation.y = Math.PI / 2;
@@ -153,7 +154,7 @@ function modelOf(slot, part) {
 }
 // How each part lies on the stump: [x, y, z] turns.
 const LIE = { cranks: [0, 0, Math.PI / 2], cassette: [0, 0, Math.PI / 2], rearMech: [0, 0, Math.PI / 2], frontMech: [0, 0, Math.PI / 2],
-  brakes: [-Math.PI / 2, 0, 0], chain: [0, 0, Math.PI / 2], hubs: [0, 0.6, 0], rings: [0, 0, Math.PI / 2] };
+  brakes: [-Math.PI / 2, 0, 0], adapter: [0, 0, Math.PI / 2], chain: [0, 0, Math.PI / 2], hubs: [0, 0.6, 0], rings: [0, 0, Math.PI / 2] };
 // Turn obj, then set it down centred on t's origin with its lowest point at y = 0.
 function lay(t, obj, turn = [0, 0, 0]) {
   const o = new THREE.Group();
@@ -372,7 +373,7 @@ const MAKE = {
     if (c.bling) glitter(g, 2500);
   },
   // Parts drawn by partMesh.js, laid down on the stump.
-  ...Object.fromEntries(['stem', 'spokes', 'brakeHousing', 'shiftHousing', 'hubs', 'grips', 'cranks', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'levers', 'brakes', 'saddle', 'pedals', 'light', 'headlamp', 'kickstand', 'rings', 'collar', 'skewers', 'bell', 'tail', 'ferrules', 'nipples']
+  ...Object.fromEntries(['stem', 'adapter', 'spokes', 'brakeHousing', 'shiftHousing', 'hubs', 'grips', 'cranks', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'levers', 'brakes', 'saddle', 'pedals', 'light', 'headlamp', 'kickstand', 'rings', 'collar', 'skewers', 'bell', 'tail', 'ferrules', 'nipples']
     .map(slot => [slot, (g, part) => onStump(g, t => lay(t, partModel(slot, part), LIE[slot]))])),
 };
 

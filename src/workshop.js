@@ -70,7 +70,7 @@ const RIGS_KEY = 'altbike.rigs';
 // Which way each slot's part flies, in metres from where it belongs.
 // The order here is the order parts arrive in when a build is played back.
 const FLY = { frame: [0, 1.8, 0], tyres: [-1.3, 0.5, 0], rims: [-1.4, 0.3, 0], spokes: [-1.3, 0.15, 0], hubs: [-1.2, 0, 0], cassette: [-1.3, 0, -0.2], cranks: [-1.1, 0.2, 0], chain: [-1, -0.3, 0],
-  frontMech: [-0.9, 0.5, 0], rearMech: [-1.2, -0.2, -0.3], bars: [0, 0.9, 0.4], stem: [0, 1.1, 0.5], grips: [0, 0.6, 0.7], levers: [0, 0.8, 0.6], shifters: [0, 1, 0.5],
+  frontMech: [-0.9, 0.5, 0], rearMech: [-1.2, -0.2, -0.3], bars: [0, 0.9, 0.4], stem: [0, 1.1, 0.5], adapter: [0, 1.15, 0.4], grips: [0, 0.6, 0.7], levers: [0, 0.8, 0.6], shifters: [0, 1, 0.5],
   saddle: [0, 0.9, -0.3], brakes: [0, 0.8, 0], brakeHousing: [0, 1.1, 0.2], shiftHousing: [-0.6, 1, 0], pedals: [-1, 0.3, 0.5], cargo: [0, 0.5, 1], rack: [0, 0.6, -1], seatbag: [0, 0.8, -0.8], framebag: [0.8, 0.4, 0], stembag: [0, 0.9, 0.6],
   rotors: [0, 0.6, -0.4], headset: [0, 1.2, 0.3], ringBolts: [-1.1, 0.4, 0.2], crankCaps: [-1.2, 0.1, 0.3], light: [0, 1, 0.8] };
 const ease = x => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
@@ -1045,7 +1045,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     const low = k => k === 'post' ? Math.max(FIT.post[0], lowestPost(p.frame)) : FIT[k][0], at = k => Math.max(low(k), fitOf(build)[k]);
     const fitRows = () => head('Set the bike up') + FITS.filter(([k]) => k !== 'straddle' || p.brakes?.type === 'canti').map(([k, label, unit, step]) =>
       `<li class="none"><b>${k === 'stem' && spaced(p) ? 'Headset spacers (10 mm)' : label} <i>${fitText(at(k), unit, build, k)}</i></b><input type="range" data-fit="${k}" min="${low(k)}" max="${FIT[k][1]}" step="${step}" value="${at(k)}"></li>`).join('')
-      + spacerRow()
+      + stemRows() + spacerRow()
       + none('Seatpost and stem move from the standard position. The seatpost goes down until it meets the frame. The bars roll in the stem clamp: up and back, or down and forward. The saddle tilts in the post\'s clamp, and the brake levers turn round the bar, up or down.')
       + none('Tyre pressure: firm is quick on pavement; soft grips, rolls better over roots and rocks and shakes you less, but a hard landing can bottom the rim out.')
       + head('For your height') + fitsYou();
@@ -1055,6 +1055,14 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       const on = fitOf(build).spacer, hx = c => '#' + (c ?? p.headset?.color ?? 0xc4c8cf).toString(16).padStart(6, '0');
       return `<li class="lace look" data-spacer="${(on + 1) % SPACER_COLOURS.length}"><b>Spacer colour</b> `
         + SPACER_COLOURS.map(([name, c], i) => `<button data-spacer="${i}" title="${name}" class="swatch${i === on ? ' on' : ''}" style="background:${hx(c)}"></button>`).join('') + '</li>';
+    };
+    // A threadless stem's angle, of those it came in, and which way up it is (none for a quill, or a bar that is its own stem).
+    const stemRows = () => {
+      if (p.stem?.kind !== 'threadless' || p.bars.type === 'bullmoose') return '';
+      const { flip } = fitOf(build), all = PARTS.stem.find(q => q.id === p.stem.id).angles, at = Math.abs(p.stem.rise), i = all.indexOf(at);
+      const row = (k, label, on, list) => `<li class="lace look" data-${k}="${list[(on + 1) % list.length][0]}"><b>${label}</b> ${list.map(([v, name], j) => `<button data-${k}="${v}" class="${j === on ? 'on' : ''}">${name}</button>`).join('')}</li>`;
+      return (all.length > 1 ? row('angle', 'Stem angle', i, all.map(a => [a, `${a}°`])) : '')
+        + (all.some(a => a) ? row('flip', at ? 'Which way up' : 'Which way up (a 0° stem is the same both ways)', flip, [[0, 'Rises'], [1, 'Flipped: drops']]) : '');
     };
     // How this frame fits a rider of your height (set on the Rider tab): the seatpost your legs want, and how far you lean
     // to reach the bars. Taller riders want more post and sit more upright on the same bike.
@@ -1349,7 +1357,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     // The Bike tab: This bike, an area's board with what is set there besides parts, or one place.
     const board = () => placesIn(area).map(placeTile).join('') + (area === 'wheels' ? laceRows() + wheelsetRows() : area === 'gears' ? warnings() : area === 'bags' ? packRows() : '');
     const bikeTab = () => area === 'now' ? bikeRows() : area === 'rigs' ? rigRows() : !place ? board()
-      : head(placeLabel(place)) + (place === 'fit' ? fitRows() : (PLAIN[place] ? none(PLAIN[place]) : '') + (place === 'paint' ? coatRows() : '') + slotRows(place));
+      : head(placeLabel(place)) + (place === 'fit' ? fitRows() : (PLAIN[place] ? none(PLAIN[place]) : '') + (place === 'paint' ? coatRows() : place === 'stem' ? stemRows() : '') + slotRows(place));
     el.parts.innerHTML = slot === 'kit' ? kitRows() : slot === 'carried' ? carriedRows() + bag() : slot === 'shop' ? shopList() : slot === 'garage' ? garageList() : slot === 'book' ? bookRows(p) : bikeTab();
     if (PAGED.includes(slot)) leaf();
     drawnAt = spot();
@@ -1708,7 +1716,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   // It is named, and on the Bike tab its place opens.
   const named = of => { const p = resolve(shown())[of]; if (p && SLOTS[of]) say(placeLabel(of), title(p)); if (slot === 'bike' && place !== of && areaOf(of)) openPlace(of); };
   // The places L1 and R1 step through, front to back: each part drawn, front and back ones apart, as { of, box }.
-  const STOPS = ['bars', 'levers', 'shifters', 'stem', 'headset', 'stembag', 'light', 'cargo', 'brakes', 'rotors', 'hubs', 'tyres', 'framebag', 'cranks', 'pedals', 'frontMech', 'rearMech', 'cassette', 'kickstand', 'saddle', 'collar', 'seatbag', 'rack', 'tail'];
+  const STOPS = ['bars', 'levers', 'shifters', 'stem', 'adapter', 'headset', 'stembag', 'light', 'cargo', 'brakes', 'rotors', 'hubs', 'tyres', 'framebag', 'cranks', 'pedals', 'frontMech', 'rearMech', 'cassette', 'kickstand', 'saddle', 'collar', 'seatbag', 'rack', 'tail'];
   function stops() {
     const ends = [[], []];
     for (const of of STOPS) {
@@ -2184,6 +2192,15 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       changed();
       refresh();
       return;
+    }
+    const st = e.target.closest('[data-angle], [data-flip]');
+    if (st) {
+      const { angle, flip } = st.dataset, now = fitOf(getBuild());
+      setBuild({ ...getBuild(), fit: { ...now, ...(angle ? { angle: +angle } : { flip: +flip }) } });
+      rebuild();
+      refresh();
+      changed();
+      return say('Stem', angle ? `${angle}°` : +flip ? 'Flipped: it drops now, and the bars with it.' : 'The right way up.');
     }
     const sp = e.target.closest('[data-spacer]');
     if (sp) {                            // a spacer colour (Fit tab): looks only, so free anywhere
