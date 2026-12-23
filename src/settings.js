@@ -36,7 +36,7 @@ const SHARPS = { full: 'Full', balanced: 'Balanced', fast: 'Fast' };
 const CALLS = { skate: 'Skate style (Circle anywhere)', hold: 'Held (L2 or B)', walk: 'Walk back to it' };   // activities.js callMode
 const FOLLOWS = { loose: 'Loose', soft: 'Soft', firm: 'Firm' };   // how hard the chase camera swings back behind the bike (main.js FOLLOW)
 const SEASONS = { turn: 'The year turns as you ride', spring: 'Always spring (mud season)', summer: 'Always summer', autumn: 'Always autumn', winter: 'Always winter (snow and ice)' };
-const SLIDERS = /^(stickDead|stickCurve|cardSize|strength-\w+)$/;   // the plain sliders: left and right move them a step
+const SLIDERS = /^(stickDead|stickCurve|cardSize|saySize|strength-\w+)$/;   // the plain sliders: left and right move them a step
 const table = (title, rows) => `<table><caption>${title}</caption>${rows.map(([k, what]) => `<tr><th>${k}</th><td>${what}</td></tr>`).join('')}</table>`;
 
 // bike is the physics bike (for its automatic gears); sound has setVolume(); actions has map(), parts(), free(on)
@@ -124,8 +124,11 @@ export function createSettings({ bike, sound, actions, triggers }) {
     <h3>View and sound</h3>
     <label>Objective line <select data-opt="goalLine"><option value="on">Always there</option><option value="fade">Fades while you ride</option><option value="off">Off</option></select></label>
     <label>Card size <input type="range" min="0.6" max="1.6" step="0.1" data-opt="cardSize"> <b class="cardNow"></b>
-      <small>The cards at the top of the screen: what you found, and what people say to you.</small>
+      <small>The cards at the top of the screen: what you found, a mission added.</small>
       <div class="findcard"><i>You found</i><b>Paul Klamper</b><span>Brakes · in the woods · 80% · press I to fit it</span></div></label>
+    <label>Subtitle size <input type="range" min="0.7" max="1.6" step="0.1" data-opt="saySize"> <b class="sayNow"></b>
+      <small>What people say, along the bottom of the screen.</small>
+      <div class="saysample">Nice bike. Is that the original paint?</div></label>
     <label>View on the bike <select data-opt="viewRide">${Object.entries(EYES).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
       <small>Third person rides behind you. First person is a helmet camera: the bars, your hands and the trail.</small></label>
     <label>View off the bike <select data-opt="viewFoot">${Object.entries(EYES).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
@@ -249,6 +252,10 @@ export function createSettings({ bike, sound, actions, triggers }) {
     opt('cardSize').value = cs;
     el.querySelector('.cardNow').textContent = `${Math.round(cs * 100)}%`;
     el.querySelector('.findcard').style.zoom = cs;
+    const ss = state.settings.saySize ?? 1;
+    opt('saySize').value = ss;
+    el.querySelector('.sayNow').textContent = `${Math.round(ss * 100)}%`;
+    el.querySelector('.saysample').style.setProperty('--say', ss);
     opt('view').value = state.settings.view ?? 'normal';
     opt('sharp').value = state.settings.sharp ?? 'full';
     opt('follow').value = state.settings.follow ?? 'soft';
@@ -373,7 +380,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
       else if ((n.left || n.right) && name === 'clock') set('clock', (state.clock ?? 9) + (n.right ? 0.5 : -0.5));
       else if ((n.left || n.right) && (SLIDERS.test(name))) set(name, Math.round(Math.max(Number(row.min), Math.min(Number(row.max), Number(row.value) + (n.right ? 1 : -1) * Number(row.step))) * 100) / 100);
       else if (n.cross && name && name !== 'volume' && name !== 'clock' && name !== 'dayMinutes' && name !== 'monthDays' && !SLIDERS.test(name)) set(name, !row.checked);
-      if ((n.left || n.right) && name === 'volume') set('volume', Math.max(0, Math.min(1, state.settings.volume + (n.right ? 0.1 : -0.1))));
+      if ((n.left || n.right) && name === 'volume') set('volume', Math.max(0, Math.min(1, state.settings.volume + (n.right ? 0.05 : -0.05))));
   }
   // Saves as a file. The file picker may not open from a controller press (browsers want a click or
   // a key for that), so the note says to use the mouse if nothing happens.
