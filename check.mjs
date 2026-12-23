@@ -4254,9 +4254,9 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(day >= 4, 'hardly anyone goes to the hangouts');
   expect(!P || party.length >= 10, 'the party never fills');
   // Their fires cook a fish as your own does (Finn, 2026-12-23): any that is going, from where you stand in with them, and none that is out.
-  const none = H.createHangouts({ riders: [] });
+  const nobody = { riders: [], onHub() {} }, none = H.createHangouts(nobody);
   for (const h of H.HUBS.filter(h => h.fire)) {
-    const here = H.createHangouts({ riders: [{ at: { hub: h.id } }] }), [x, z] = H.beside(h, h.stands, [h.x + 6, h.z]) ?? h.fire;
+    const here = H.createHangouts({ ...nobody, riders: [{ at: { hub: h.id } }] }), [x, z] = H.beside(h, h.stands, [h.x + 6, h.z]) ?? h.fire;
     expect((h.kind === 'party' ? none.fireBy(...h.fire, 3.2, true) : here.fireBy(x, z, 3.2, false)) && !none.fireBy(x, z, 3.2, false), `the fire at ${h.name} can't be cooked at with people round it, or can with nobody there`);
   }
 }
