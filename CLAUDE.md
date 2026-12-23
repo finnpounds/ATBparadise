@@ -1775,8 +1775,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - Mini golf (Finn, 2026-12-18: "take a look at the tiki minigolf folder on my computer and build mini golf into the game"): nine
   original holes on felt lanes with timber rails, side by side on a plot near town on every map (`MINIGOLF` in venues.js), par 24.
   From Tiki Golf (Finn's rebuild of a GameCube minigame, `Code Projects/Games/TikiGolf`) only the mechanics and ball numbers were
-  taken: constant rolling drag, 5/7 of the slope's pull, 0.9 kept off a rail, bumpers kicking 1.25x, a cup that catches a slow ball and
-  lips out a fast one, the swing meter,
+  taken: constant rolling drag, 0.76 of the slope's pull, 0.9 kept off a rail, bumpers kicking 1.25x, a wide cup that takes any ball, the swing meter,
   water a stroke, picked up at par + 3. None of its ripped art, sound, names or holes: they are another company's and must not go in
   this public repo. A hole in one pays 3 caps, under par 1; bests are in `state.golf[course id]` (the Fells' start from the older
   `state.golfHoles`, `golfBest`).
@@ -1791,6 +1790,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   but these amounts are a guess). Right on the stick turns the aim right (it went left until then).
   A ball rests wherever the felt's drag beats the slope's pull (Finn, 2026-12-22: "froze near the hole on hoodoo putt"; it used to lock the
   next shot for up to 30 s). Not felt by Finn.
+  The ball is Tiki Golf's now (Finn, 2026-12-23: "try to match the ball physics in mini golf more to like Tiki mini golf. Right now the greens feel a little bit slow"): every speed, drag and
+  pull is its own number times one scale, our ball over its ball (`TIKI` in minigolf.js, about a third), so a shot takes as long as it does there. Before and after: a full hit 4.6 to 5.9 m/s, 17 to 30 m of flat roll, 7.4 to 10 s;
+  slopes pull 7.0 to 6.0; a tyre kicks at least 1.3, now 2.6; a landing bounces 0.35, now 0.45; it slows in the air as on the felt; the cup is 10 cm in radius (6) and takes it at any speed (it lipped out over 1.55 m/s). Tune one by changing Tiki's number, not
+  ours. Pars were set again with golfpar.mjs. Water behind a kicker starts at its lip: a ball could stop on the strip between and never get off it. Not felt by Finn.
   A course for every place (Finn, 2026-12-21: "some variety of courses from place to place ... holes that are a little bigger or
   something. Cool little features, this and that"): the nine holes above stay on the Fells; every other map has its own course on the
   same plot near town (`GOLF_COURSES`, 6 to 9 holes, felt and rails in its own colours, lava for water on Volcano Isle), and Four Winds
@@ -2187,7 +2190,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   better animation"; `rollPose` in activities.js): grinding or picking the bud apart, a cigarette split open for a spliff, a paper out and
   creased, filled a pinch at a time, a tip in, rolled between the thumbs, licked, the end twisted; a bowl is ground, packed and pressed down.
   The paper and the rest are drawn half again as big as life (the fists hid them), the camera comes in close, the panel names the step.
-  The weed's tile in the bag opens a card with the three ways to have it (Finn, 2026-12-23, of White Nightmare: it "doesn't give me options to actually like do the things with it"; `weedCard`); one that can't be done says why. No tile
+  Rolling is among the smokes (Finn, 2026-12-23, of White Nightmare: it "doesn't give me options to actually like do the things with it"; then "in smokes, the options for roll a spliff and all that should be there if you have the right items"): the bag's Food and
+  smokes page has groups (Drinks, Food, Smokes), and Smokes lists what can be rolled, then the weed, tobacco, papers, tips, grinder and pipe; picking any of those opens `rollCard`, every way there is, one that can't be done saying why. The Carried tab's rows for them have a Roll
+  button to the same card (`openRoll`), off the bike if you were on it. Papers come in three sizes (`PAPERS`: single wide, 1¼, king size slim; `paperCard` asks which): a spliff of 9, 13 or 18 drags, a joint of 10, 14 or 20, out of that much more weed and tobacco, drawn longer (`long`). Each is a kind of its own in
+  `SMOKES` with a `base`; `pantry.papers` is still the single wides. No tile
   in the bag is silent: a new one with no `go` says its `note` when picked. Camp food and kept fish are on Food and smokes too (picked standing, you sit down to cook), and the Carried tab has a Food and smokes heading, a row a kind, had in your
   own hand there (`larder` in workshop.js, `want` in activities.js); its old Drink and Smoke rows swallowed one whole. Seen headless with a fake pad, keys and mouse; not felt by Finn.
   Strains (Finn, 2026-12-20: "Gotta be some just outrageous weed strain names"; his thirteen, from Silver Headband Kush to Khalifa Kush, and

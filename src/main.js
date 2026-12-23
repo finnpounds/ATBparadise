@@ -2659,7 +2659,7 @@ const workshop = createWorkshop(renderer, {
       tap.drag = 0;
       return activities.benchHand(dt, press, at, held('KeyN', 'KeyV', 'KeyY') || !!pad?.l3Held);
     },
-    press() { tap.drag = 'hand'; }, take(what, id) { const ok = activities.want(what, id); tap.drag = what; return ok; }, word: () => activities.handWord(), look: () => personLook(state), done: () => activities.benchDone(),
+    press() { tap.drag = 'hand'; }, take(what, id) { const ok = activities.want(what, id); tap.drag = what; return ok; }, roll: () => activities.openRoll(), word: () => activities.handWord(), look: () => personLook(state), done: () => activities.benchDone(),
   },
   meetups: { race: () => meetups.startRace(), board: () => meetups.board() },
   // An alleycat, started from the co-op's Shop tab: the clock starts now.
