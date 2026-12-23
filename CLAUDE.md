@@ -1858,6 +1858,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   trunk, rock or wall at over 5 m/s square to it (about 18 km/h head-on; `b.hit` from physics.js), lands at over 9 m/s into the ground,
   or crashes in any way physics.js already names (over the bars, looped out, washed out, landed sideways) above 2.5 m/s. Rider and bike
   tumble (ragdoll.js) until still (at most 4.5 s; Space or Circle gets up after 1 s), then the bike stands where it fell, stopped.
+  The action button (Enter) gets up as Space does, and is let be while still being tapped (Finn, 2026-12-23: "you turn invisible": it hopped off mid-crash); `setRider` ends a crash first, so the bike is never put away with its rider hidden.
   physics.js only reports the hit; with the setting off the ride is exactly as before (check.mjs numbers unchanged).
 - First person (Finn, 2026-12-19: "an option ... for first person mode on the bike ... and when you're doing the activities ... I like the
   third person as well"): two settings since 2026-12-21, View on the bike and View off the bike
