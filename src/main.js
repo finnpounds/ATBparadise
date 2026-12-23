@@ -45,8 +45,9 @@ import { wear, knock, wearOff, trickPay, COFFEE_LASTS, tradeIn } from './economy
 import * as drops from './drops.js';
 import { FED_POWER, SMOKES } from './snacks.js';
 import { MAP_ID, MAPS, SAVE_TAG, TEST, CAME_FROM, mapKey, chooseMap } from './maps.js';
+import { keyFor } from './saves.js';
 import { STATION, TRACK, PLATFORM, BOARD } from './venues.js';
-import { departures, ticket, readTicket, grantPass, mayLeave, clockOn, PASS_NEEDED } from './isles.js';
+import { departures, ticket, readTicket, grantPass, mayLeave, clockOn, PASS_NEEDED, isOpen, openIsles, shutLines, openedWords } from './isles.js';
 import * as venues from './venues.js';
 import { createActivities } from './activities.js';
 import { RESTED_POWER, CAMPSITES } from './camp.js';
@@ -1761,8 +1762,15 @@ const atStation = () => STATION && Math.hypot(STATION.x - bike.x, STATION.z - bi
 // The start card for the train: one line to each other map. Everything you carry comes along; this map keeps what you
 // found here (main.js reads the arrival back in on the next page load).
 function trainCard() {
-  activities.menu(`${STATION.name}: trains and ferries`, [...loopStops(-1), ...crossings(null)]);
+  activities.menu(`${STATION.name}: trains and ferries`, [...loopStops(-1), ...crossings(null)].sort((a, b) => a.label.startsWith('🔒') - b.label.startsWith('🔒')));   // what goes nowhere yet comes last
 }
+// In a story game the islands open as it goes (isles.js OPENS); a shut one's line says what it waits for.
+const isleOpen = id => isOpen(state, id, inStory(state), MAP_ID === 'fourwinds' ? state.work?.done : []);
+// For the map: a far station with nowhere open yet, what its shut islands wait for, and a halt whose line stands still.
+const shutAt = port => departures(MAP_ID, port).map(d => d.id).filter(id => !isleOpen(id));
+const farShut = port => shutAt(port).length === departures(MAP_ID, port).length;
+const waitsFor = port => shutLines(state, shutAt(port)).map(q => `. ${q.label}: ${q.note.charAt(0).toLowerCase()}${q.note.slice(1)}`).join('');
+const haltStill = h => { const l = RAIL.lines.find(q => q.halt === h.name); return l && repairs.lineStopped(state, l) ? l : null; };
 // The lines off this island (isles.js): every other island from the station, or from a far station on Four Winds the ones
 // whose line comes in there. Everything you carry comes along; this island keeps what you found here (main.js reads the
 // ticket back in on the next page load, and index.html draws the crossing while the next island is made).
@@ -1771,7 +1779,7 @@ function readBack() { try { return JSON.parse(sessionStorage.getItem('altbike.ba
 function crossings(port) {
   if (!mayLeave(state, MAP_ID)) return [{ label: 'Rail pass needed', note: 'Finish the first rides and the jobs here to earn a pass off the island', go() {} }];
   const back = readBack();
-  const next = repairs.headedFor(state), lines = departures(MAP_ID, port, back);
+  const next = repairs.headedFor(state), all = departures(MAP_ID, port, back), lines = all.filter(d => isleOpen(d.id)), shut = shutLines(state, all.filter(d => !isleOpen(d.id)).map(d => d.id));
   return [...lines.filter(d => next.includes(d.id)), ...lines.filter(d => !next.includes(d.id))].map(d => ({   // where the next work orders are comes first
     label: d.label, note: next.includes(d.id) ? `Your next work orders are there. ${d.note}` : d.note,
     go() {
@@ -1781,7 +1789,7 @@ function crossings(port) {
       document.body.insertAdjacentHTML('beforeend', `<div style="position:fixed;inset:0;background:#f6e7c4;color:#7a5a3a;display:flex;align-items:center;justify-content:center;font:600 15px 'Avenir Next','Helvetica Neue',Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;z-index:99">${d.by === 'heli' ? 'Lifting off' : d.by === 'ferry' ? 'Casting off' : 'All aboard'} for ${MAPS[d.id].name}…</div>`);
       setTimeout(() => chooseMap(d.id), 400);
     },
-  }));
+  })).concat(shut.map(q => ({ ...q, go() {} })));
 }
 // ---- The Loop Line (world.LOOP): a railcar that goes round the edge of the map, calling at a halt in each country and at the
 // town's station. A halt is a short platform with a sign and a cream and red railcar waiting on a length of track, set back
@@ -1797,6 +1805,7 @@ for (const h of LOOP) {
     g.add(m);
   };
   if (h.end) { stationYard(h); continue; }
+  if (h.shelter) { shadeYard(h); stationYard(h); continue; }
   const y = Math.max(...[[-4, 2], [4, 2], [-4, 6.5], [4, 6.5]].map(q => world.height(...at(...q))));
   part(9, 0.6, 2.4, 0x8d8577, 0, 2.6, -0.1, y);                                  // the platform and its yellow edge
   part(9, 0.03, 0.2, 0xe8c547, 0, 3.65, 0.21, y);
@@ -1829,6 +1838,44 @@ for (const h of LOOP) {
     scene.add(board);
   }
 }
+// A yard with no station house (Hoodoo Halt): a shade roof with benches and luggage under it, bike stands, a microphone, tubs of cactus round
+// the edge and flags strung from the roof to two poles. One mesh; the middle is clear to ride.
+function shadeYard(h) {
+  const g = new THREE.Group(), [cx, cz, a] = h.shelter, s = Math.sin(a), c = Math.cos(a), y = world.height(cx, cz), lam = {};
+  // u to the right of the way the roof faces, v out in front of it, up from the yard.
+  const add = (w, ht, d, color, u, v, up, rx = 0, rz = 0, turn = 0) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, ht, d), lam[color] ??= new THREE.MeshLambertMaterial({ color }));
+    m.position.set(cx + c * u + s * v, y + up, cz - s * u + c * v);
+    m.rotation.set(rx, a + turn, rz, 'YXZ');
+    g.add(m);
+  };
+  const WOOD = 0x7a5638, RED = 0xa8322a, CREAM = 0xf1e7cf, IRON = 0x4b4f54;
+  add(8.6, 0.14, 3.6, 0x9a7650, 0, 0, 0.03);                                     // the boards underfoot
+  for (const u of [-3.9, 0, 3.9]) for (const v of [-1.4, 1.5]) add(0.16, v > 0 ? 3.0 : 2.6, 0.16, WOOD, u, v, v > 0 ? 1.5 : 1.3);
+  for (let i = 0; i < 12; i++) add(0.76, 0.07, 4.2, i % 2 ? RED : CREAM, -4.18 + i * 0.76, 0, 2.84 + (i % 2) * 0.02, -0.13);   // the roof, in stripes
+  for (let i = 0; i < 6; i++) add(8, 0.36, 0.07, i % 2 ? 0x8a6242 : WOOD, 0, -1.35, 0.3 + i * 0.38);   // the back wall
+  add(1.5, 0.95, 0.05, 0x2b3a34, -2.4, -1.29, 1.55); add(1.62, 1.07, 0.03, CREAM, -2.4, -1.31, 1.55);   // the timetable: a blackboard, one line on it
+  add(0.7, 0.05, 0.02, CREAM, -2.5, -1.25, 1.7);
+  add(0.5, 0.5, 0.05, CREAM, 0.4, -1.29, 1.7); add(0.03, 0.2, 0.03, IRON, 0.4, -1.25, 1.78); add(0.14, 0.03, 0.03, IRON, 0.46, -1.25, 1.7);   // the clock
+  for (const u of [-2.6, 1.2]) { add(2.1, 0.08, 0.5, CREAM, u, -0.85, 0.5); add(2.1, 0.4, 0.07, CREAM, u, -1.12, 0.85, -0.15); for (const o of [-0.85, 0.85]) add(0.1, 0.5, 0.45, IRON, u + o, -0.87, 0.25); }
+  add(0.9, 0.5, 0.5, 0x6b3f2a, 3.1, -0.8, 0.35, 0, 0, 0.2); add(0.7, 0.4, 0.45, 0x3f6f7a, 3.1, -0.8, 0.8, 0, 0, -0.15); add(0.4, 0.55, 0.3, 0xd9a03a, 3.75, -0.5, 0.38, 0, 0, 0.5);   // luggage nobody came back for
+  add(0.07, 1.3, 0.07, IRON, 4.9, 1.7, 0.65); add(0.4, 0.06, 0.4, IRON, 4.9, 1.7, 0.03); add(0.14, 0.2, 0.14, 0x1d2422, 4.9, 1.7, 1.38, 0.4);   // the microphone
+  for (let i = 0; i < 4; i++) for (const [w, ht, o, up] of [[0.05, 0.85, -0.35, 0.42], [0.05, 0.85, 0.35, 0.42], [0.75, 0.05, 0, 0.85]]) add(w, ht, 0.05, 0x2f7a8c, -8.4, 5.6 + i * 0.75 , up, 0, 0, Math.PI / 2), g.children.at(-1).position.add(new THREE.Vector3(s * o, 0, c * o));   // bike stands
+  for (const [u, v, tall] of [[-5.6, 0.6, 1.1], [5.9, 0.2, 1.5], [-7.4, 2.4, 0.8], [7.6, 3, 1.0], [8.3, 11.6, 1.3]]) {   // half barrels of cactus
+    add(0.8, 0.55, 0.8, WOOD, u, v, 0.27); add(0.86, 0.07, 0.86, IRON, u, v, 0.4); add(0.3, tall, 0.3, 0x5f8a4e, u, v, 0.5 + tall / 2, 0, 0, 0.6);
+    add(0.55, 0.16, 0.16, 0x5f8a4e, u + 0.2, v, 0.6 + tall * 0.45); add(0.16, 0.4, 0.16, 0x5f8a4e, u + 0.45, v, 0.8 + tall * 0.45); add(0.14, 0.1, 0.14, 0xe05a8a, u, v, 0.54 + tall);
+  }
+  const FLAG = [0xd7263d, 0xf2c531, 0x2f7a8c, 0xf1e7cf];
+  for (const u of [-4.2, 4.2]) {                                                 // the flags, out to a pole each side
+    const to = [Math.sign(u) * 8.8, 8];
+    add(0.12, 4, 0.12, WOOD, ...to, 1.9);
+    for (let i = 1; i < 12; i++) { const t = i / 12; add(0.3, 0.32, 0.02, FLAG[i % 4], u + (to[0] - u) * t, 1.9 + (to[1] - 1.9) * t, 2.95 + 0.85 * t - Math.sin(t * Math.PI) * 0.55, 0, 0, Math.sign(u) * -0.92); }
+  }
+  g.updateMatrixWorld(true);
+  const all = bakeFlat(g);
+  all.castShadow = true;
+  scene.add(all);
+}
 // A halt with a yard (world.js YARDS): its name over the station house's doors (trains.js draws the house), and a post of yellow
 // walkers' signs, each arm pointing down the way it names.
 function stationYard(h) {
@@ -1845,8 +1892,13 @@ function stationYard(h) {
   q.fillStyle = '#7a1f1a'; q.fillRect(0, 0, 512, 128); q.fillStyle = '#f4f1e6';
   q.font = 'bold 62px sans-serif'; q.fillText(h.name, 256, 48);
   q.font = '28px sans-serif'; q.fillText(departures(MAP_ID, h.name).length ? 'Loop Line · Far station' : 'The Loop Line', 256, 102);
-  const out = HOUSE.out + 2.62;                                                  // hung from the eave, clear of the roof
-  face(3, 0.75, h.end[0] + l.ux * out, h.deck + 2.84, h.end[1] + l.uz * out, l.heading, 0, 128);
+  if (h.end) {
+    const out = HOUSE.out + 2.62;                                                // hung from the eave, clear of the roof
+    face(3, 0.75, h.end[0] + l.ux * out, h.deck + 2.84, h.end[1] + l.uz * out, l.heading, 0, 128);
+  } else {
+    const [x, z, a] = h.shelter;                                                 // along the front of the shade roof
+    face(3.4, 0.85, x + Math.sin(a) * 2.24, world.height(x, z) + 2.98, z + Math.cos(a) * 2.24, a, 0, 128);
+  }
   const [px, pz] = h.signs.at, py = world.height(px, pz);
   arms.forEach(([text, x, z], i) => {
     const to = Math.atan2(x - px, z - pz), y = py + 2.75 - i * 0.36;
@@ -1877,8 +1929,8 @@ function loopStops(from) {
   };
   // A line a work order has standing still takes nobody (repairs.js): from its own halt, nowhere; from another, not there.
   const line = i => RAIL.lines.find(l => l.i === i), still = i => !!line(i) && repairs.lineStopped(state, line(i));
-  if (from >= 0 && still(from)) return [{ label: `The ${line(from).name}`, note: 'Not running. It would like to be', go() {} }];
-  const out = LOOP.map((h, i) => i !== from && (still(i) ? { label: `The Loop Line to ${h.name}`, note: `The ${line(i).name} isn't running just now`, go() {} } : {
+  if (from >= 0 && still(from)) return [{ label: `The ${line(from).name}`, note: 'Not running. It would like to be. Mend it and it goes to town again', go() {} }];
+  const out = LOOP.map((h, i) => i !== from && (still(i) ? { label: `🔒 The Loop Line to ${h.name}`, note: `The ${line(i).name} isn't running. Mend it and it goes there again`, go() {} } : {
     label: `The Loop Line to ${h.name}`, note: `Out in ${h.area}, with the bike in the luggage end${RAIL.lines.length ? `, by ${from >= 0 ? 'Hollis Central and ' : ''}the ${RAIL.lines.find(l => l.i === i)?.name ?? 'railway'}` : ''}`,
     go: go(i, h.x, h.z, h.face + Math.PI / 2, `Off the train at ${h.name}, in ${h.area}.`),
   })).filter(Boolean);
@@ -3144,6 +3196,8 @@ function storyFrame(dt, at) {
       sound.coin(); missionsAt = -1; save();
     }
     storyEvents(storyTick(state, at, ride, learnEv, padSeen, touch.active));
+    const isles = openIsles(state, MAP_ID, inStory(state), MAP_ID === 'fourwinds' ? state.work?.done : []);
+    if (isles.length) { const w = openedWords(isles, MAP_ID); speak('New on the departures board', w.head, w.text, 8); save(); }
   }
 }
 // What the story and its work orders say has happened, shown.
@@ -4470,8 +4524,8 @@ function mapMarks(full) {
   if (flying.parked()) marks.push({ x: flying.parked().x, z: flying.parked().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && 'The helicopter, parked where you set it down' });
   if (flying.homing()) marks.push({ x: flying.homing().x, z: flying.homing().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && 'The helicopter, flying itself home' });
   if (flying.pad() && (full || Math.hypot(flying.pad().x - H.x, flying.pad().z - H.z) < 250)) marks.push({ x: flying.pad().x, z: flying.pad().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && `${flying.pad().name}: ${flying.grounded() ? `the helicopter, grounded: ${flying.padSay()}` : 'the helicopter up to any glider launch'}` });
-  for (const h of FAR) if (full || Math.hypot(h.x - H.x, h.z - H.z) < 200) marks.push({ x: h.x, z: h.z, color: '#1f3b5a', icon: h.kind === 'dock' ? '⛴' : '🚁', kind: 'places', label: full && `${h.name}: the far station, ${h.kind === 'dock' ? `the ${farBoat(h)}` : 'a helicopter'} to ${departures(MAP_ID, h.name).map(d => MAPS[d.id].name).join(' and ')}` });
-  for (const h of LOOP) if (full || Math.hypot(h.x - H.x, h.z - H.z) < 200) marks.push({ x: h.x, z: h.z, color: '#7a1f1a', icon: '🚃', kind: 'places', label: full && `${h.name}: the Loop Line round the map${departures(MAP_ID, h.name).length ? `, and the far station to ${departures(MAP_ID, h.name).map(d => MAPS[d.id].name).join(' and ')}` : ''}` });
+  for (const h of FAR) if (full || Math.hypot(h.x - H.x, h.z - H.z) < 200) marks.push({ x: h.x, z: h.z, color: '#1f3b5a', icon: farShut(h.name) ? '🔒' : h.kind === 'dock' ? '⛴' : '🚁', kind: 'places', label: full && `${h.name}: the far station, ${h.kind === 'dock' ? `the ${farBoat(h)}` : 'a helicopter'} to ${departures(MAP_ID, h.name).map(d => MAPS[d.id].name).join(' and ')}${waitsFor(h.name)}` });
+  for (const h of LOOP) if (full || Math.hypot(h.x - H.x, h.z - H.z) < 200) marks.push({ x: h.x, z: h.z, color: '#7a1f1a', icon: haltStill(h) ? '🔒' : '🚃', kind: 'places', label: full && `${h.name}: the Loop Line round the map${haltStill(h) ? `, opens when the ${haltStill(h).name} is mended` : ''}${departures(MAP_ID, h.name).length ? `, and the far station to ${departures(MAP_ID, h.name).map(d => MAPS[d.id].name).join(' and ')}${waitsFor(h.name)}` : ''}` });
   for (const a of ANGLERS) if (full || Math.hypot(a.x - H.x, a.z - H.z) < 150)
     marks.push({ x: a.x, z: a.z, color: '#f9fafb', kind: 'people', icon: repairs.wants(state, a) ? '💬' : '🎣', label: full && `${a.name}, fishing ${a.body.name}: ask what's biting` });
   // Hangouts: the bar always; the fires in the woods once you've been near (the fog), each saying who's there now.
@@ -4611,7 +4665,8 @@ function openParts(tab, atHome) {
   workshop.open(at >= 0 ? world.WORKSHOPS[at].name : home ? world.GARAGE.name : 'Trailside', at, tab, home, home ? null : pausedStill());
 }
 
-// Fast travel: every marker on the full map is somewhere you can jump to.
+// Fast travel: every marker on the full map is somewhere you can jump to; in a story game, once you have been by it (the fog has cleared).
+const canJump = s => !inStory(state) || fog.seen(...(s.mark ?? [s.x, s.z]));
 function travelSpots() {
   const spots = state.known.map(i => world.WORKSHOPS[i]).map(w => ({ x: w.door[0] + w.face[0] * 6, z: w.door[1] + w.face[1] * 6, heading: Math.atan2(-w.face[0], -w.face[1]), name: w.name }));   // in the yard, facing the door
   for (const s of world.SEGMENTS) {             // a little way before the start gate, facing down the trail
@@ -4629,15 +4684,15 @@ function mapTarget(p) {
   const near = (q, r) => Math.hypot(p.x - q.x, p.z - q.z) < r;
   if (state.waypoint && near(state.waypoint, 30)) return { clear: true };
   const spot = travelSpots().find(s => near(s.mark ? { x: s.mark[0], z: s.mark[1] } : s, 35));
-  if (spot) return { spot };
+  if (spot && canJump(spot)) return { spot };
   const far = m => Math.hypot(p.x - m.at.x, p.z - m.at.z), mission = !alleycat && missions().filter(m => m.at && far(m) < 30).sort((a, b) => far(a) - far(b))[0];
-  return mission ? { mission } : { set: true };
+  return mission ? { mission } : { set: true, shut: spot };
 }
 function mapClick(p) {
-  const { spot, clear, mission } = mapTarget(p);
+  const { spot, clear, mission, shut } = mapTarget(p);
   if (clear) return setWaypoint(null);
   if (mission) { state.tracked = null; return pickMission(mission); }
-  if (!spot) return setWaypoint(p);
+  if (!spot) { setWaypoint(p); if (shut) toast(`Waypoint set at ${shut.name}. Get there once and you can jump back to it from the map.`, 5); return; }
   const foot = activities.backToBike();               // walking about: the bike comes too, and you are stood by it there
   putBike(spot.x, spot.z, spot.heading);
   if (foot) activities.hopOff(true);
@@ -5202,6 +5257,10 @@ function offerWords() {
     setTimeout(() => toast(`${offBy(t.by)} from ${came} at ${STATION.name}, with the bike and everything you carry.`, 6), 300);
   }
   grantPass(state, MAP_ID);
+  if (!state.isles) {                                 // a save from before the islands opened one by one keeps everywhere it has been, and all it has mended its way to
+    const saved = id => localStorage.getItem(keyFor(id, SAVE_TAG));
+    openIsles(state, MAP_ID, inStory(state), JSON.parse(saved('fourwinds') || '{}').work?.done, Object.keys(MAPS).filter(saved));
+  }
   // This save was last on a map that has been retired: said once, and Four Winds is where it is from now on.
   if (CAME_FROM) {
     localStorage.setItem(mapKey(SAVE_TAG), MAP_ID);
@@ -5264,7 +5323,7 @@ renderer.setAnimationLoop(now => {
       if (pad.nav.circle) bigmap.close();
       if (!bigmap.isOpen()) return;
       const t = mapTarget(mapCursor);
-      mapCursor.label = t.spot ? `Travel to ${t.spot.name}` : t.clear ? 'Clear the waypoint' : t.mission ? `Waypoint: ${t.mission.title}` : 'Set a waypoint';
+      mapCursor.label = t.spot ? `Travel to ${t.spot.name}` : t.clear ? 'Clear the waypoint' : t.mission ? `Waypoint: ${t.mission.title}` : t.shut ? "Set a waypoint. Go there once and you can jump back" : 'Set a waypoint';
     }
     const done = Object.keys(state.best).length;
     return bigmap.draw(here(), mapMarks(true), state.waypoint, `Stashes ${state.found.length}/${world.STASHES.length} · Summits ${state.summits.length}/${world.SUMMITS.length} · Plates ${state.plates.length}/${world.PLATES.length} · Sprints ${done}/${world.SEGMENTS.length} (${state.golds.length} gold) · Caps ${state.caps}`, pad && mapCursor);

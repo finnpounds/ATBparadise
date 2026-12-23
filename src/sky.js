@@ -596,7 +596,8 @@ void main() {
   // moon's glint), broken up by the crowns overhead in the woods (`wood`), with the ground showing through, dark and wet, where you
   // look down into it. Rain puts rings on it. `rim` is 0 in the middle, 1 at the edge; they shrink to their middles as they dry.
   const puddleU = { ...waterU, fill: { value: 0 }, rain: { value: 0 }, time: { value: 0 }, heapCol: cloudU.top, heapAmt: { value: 0 },
-    deckPale: deckU.pale, deckDark: deckU.dark, deckAmt: { value: 0 }, leafCol: { value: new THREE.Color() }, crowns: { value: 1 } };
+    deckPale: deckU.pale, deckDark: deckU.dark, deckAmt: { value: 0 }, leafCol: { value: new THREE.Color() }, crowns: { value: 1 },
+    wakes: { value: Array.from({ length: 10 }, () => new THREE.Vector4(0, 0, 1, 0)) } };   // the tyres' rings (trailfx.js): x, z, age 0 to 1, strength
   const puddle = new THREE.ShaderMaterial({
     uniforms: puddleU, fog: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true,
     polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
@@ -617,6 +618,7 @@ void main() {
 uniform vec3 zenith, horizon, glintDir, glintCol, heapCol, deckPale, deckDark, leafCol;
 uniform float ripple, fill, rain, time, heapAmt, deckAmt, crowns;
 uniform vec2 drift;
+uniform vec4 wakes[ 10 ];
 varying float vRim, vWood;
 varying vec3 vW;
 #ifdef REFLECT
@@ -644,6 +646,11 @@ void main() {
 	float h = wlNoise( q );
 	vec2 slope = vec2( wlNoise( q + vec2( 0.3, 0.0 ) ) - h, wlNoise( q + vec2( 0.0, 0.3 ) ) - h ) * 0.12 * ripple;
 	if ( rain > 0.01 && far < 40.0 ) slope += ( rings( vW.xz * 2.2, time * 1.4 ) + rings( vW.xz * 3.6 + 11.3, time * 1.7 ) ) * 0.3 * ( 1.0 - far / 40.0 );
+	if ( far < 40.0 ) for ( int i = 0; i < 10; i ++ ) if ( wakes[ i ].z < 1.0 ) {
+		vec2 d = vW.xz - wakes[ i ].xy;
+		float o = length( d ), off = ( o - wakes[ i ].z * 1.5 ) * 5.0;
+		slope += d / ( o + 0.001 ) * sin( off * 3.5 ) * exp( - off * off ) * wakes[ i ].w * 0.22 * ( 1.0 - wakes[ i ].z );
+	}
 	vec3 n = normalize( vec3( - slope.x, 1.0, - slope.y ) ), r = reflect( v, n );
 	r.y = abs( r.y );
 	vec3 sky = mix( horizon, zenith, pow( smoothstep( 0.0, 0.8, r.y ), 0.55 ) ) + wlHaze( r ) + wlRainbow( r );

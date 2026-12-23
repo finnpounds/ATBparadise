@@ -164,6 +164,26 @@ export const LINES = {
     likes: [['Resi', 'Resi put a blanket on me and said, “That’s not a present.” I’ve had awards that were less.'], ['Isla', 'Isla asked for my autograph, and then lent me the pen. I’ve still got the pen.']],
     bike: [[null, 'Nice! Is that new? I’d sign it for you.']],
   },
+  Cleo: {
+    first: 'Welcome to Hoodoo Halt. Mind the gap. It’s about a mile, and there’s a town at the other end of it. I’m Cleo.',
+    hours: {
+      morning: ['Good morning, passengers. That’s you. You’re passengers.'],
+      afternoon: ['It’s too hot to announce. I just hold it up and let people guess.'],
+      evening: ['Last call. I don’t say for what. It gets them moving.'] },
+    rain: 'Due to weather, there is weather.',
+    hint: ['trestle', 'There’s a bit missing out of the trestle, just the size of a train. So no trains. It’s a shame, because I’ve got the voice.', 'They mended the trestle. I heard it before I saw it. I’d forgotten which way to face.'],
+    before: { clock: 'The timetable says 4:10. It’s only got the one line on it. It’s a good line.' },
+    after: [
+      ['pump', 'There’s ice from the oasis now, in the depot. Well. Cold water. You’ve to be quick with it.'],
+      ['mesa', 'You can hear the mesa chair from here if you hold the microphone up. I put it on for people.'],
+      ['clock', 'I’ve a second line for the timetable. I’m not rushing it. I’ve got the chalk.']],
+    subject: [
+      'Three bags came in on the last train and nobody with them. I take them out for some air on Sundays.',
+      'People throw things at the tank. I don’t mind. It’s the only thing round here that answers.',
+      'The Express is on time. It’s not going anywhere, and it’s on time.'],
+    likes: [['Theo', 'Theo’s lot do the announcements when I have my lunch. We’ve had a dragon on platform one twice.'], ['Basil', 'Basil asked me to do the voice for the coming attractions. I said, “Soon.” Best thing I’ve ever done.']],
+    bike: [[['bell'], 'Do that again. Into this. ... Oh, that’s lovely. That’s the new chime.'], [null, 'The bicycle now arriving has had something done to it. Suits it.']],
+  },
   Basil: {
     first: 'Sit, sit. Not there, that’s taken. It’s always taken. There. I’m Basil.',
     hours: {

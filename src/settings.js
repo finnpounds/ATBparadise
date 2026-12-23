@@ -7,6 +7,8 @@ import * as cloud from './cloud.js';
 import { MAPS, OPEN, MAP_ID, chooseMap, SAVE_TAG } from './maps.js';
 import { setUnlimited } from './unlimited.js';
 import { sunTimes, hhmm } from './climate.js';
+import { isOpen } from './isles.js';
+import { story } from './loot.js';
 import { MONTHS, DAY_MINUTES, MONTH_DAYS, dayMinutes, monthDays, monthDaysName } from './seasons.js';
 import { pages as passport, total as stampTotal, actsHere, LOCAL_ACTS } from './locals.js';
 import { INK, START_ISLE } from './localbook.js';
@@ -69,6 +71,7 @@ function stampSVG({ id, name, who, at }, i, page) {
     + `<text x="70" y="${at ? 88 : 86}" font-size="${at ? 8.5 : 10}">${esc(when)}</text></g></svg>`;
 }
 
+const mayGo = id => id === MAP_ID || isOpen(state, id, story(state));   // in a story game, only the islands open by now
 export function createSettings({ bike, sound, actions, triggers }) {
   const el = document.getElementById('settings');
   // Two cards: the pause menu (Esc or Options: resume, the map, missions, parts, settings, out of trouble) and the settings.
@@ -218,6 +221,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
     opt('ragdoll').checked = !!state.settings.ragdoll;
     opt('breakdowns').checked = state.settings.breakdowns !== false;
     opt('free').checked = !!state.free;
+    for (const o of opt('map').options) { o.disabled = !mayGo(o.value); o.textContent = `${MAPS[o.value].name}${o.disabled ? ' 🔒 opens as you play the story' : ''}`; }
     opt('ownedOnly').checked = state.settings.ownedOnly !== false;
     opt('hideFrames').checked = state.settings.hideFrames !== false;
     opt('unlimited').checked = !!state.settings.unlimited;
@@ -316,7 +320,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
       }
       if (n.circle) { if (view === 'full') return act('pause'); return api.close(); }   // from the settings, back to the pause menu
       if (n.cross && row.dataset.do) return act(row.dataset.do);
-      if (n.cross && name === 'map') { save(); chooseMap(OPEN[(OPEN.indexOf(MAP_ID) + 1) % OPEN.length]); }
+      if (n.cross && name === 'map') { save(); const open = OPEN.filter(mayGo); chooseMap(open[(open.indexOf(MAP_ID) + 1) % open.length]); }
       else if ((n.cross || n.left || n.right) && name === 'view') {   // Cross or right steps on, left steps back
         const ids = Object.keys(VIEWS), at = ids.indexOf(state.settings.view ?? 'normal');
         set('view', ids[Math.max(0, Math.min(ids.length - 1, n.left ? at - 1 : n.cross && at === ids.length - 1 ? 0 : at + 1))]);

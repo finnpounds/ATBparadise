@@ -204,12 +204,16 @@ const ORDERS = !HERE ? [] : [
 // ---- Who moves ----
 const LOOK = {
   gordie: [0xe8762c, 0xf0ead8, 0xe8b890, 0xc9a14a, 0x2f7a4a], noriko: [0x5b7a94, 0x2c3034, 0xf0c8a0, 0x9c9c98, 0xf0e6cc], hana: [0xc8553d, 0x2c3034, 0xf0c8a0, 0x1c1410, 0xf2efe6],
-  basil: [0x4a3a5a, 0x33363c, 0xe0ac80, 0x5a4632, 0x8c3b2e], isla: [0x3f8f8a, 0x4a4a42, 0xe8b890, 0x8c3b2e, 0xf2c531], noor: [0x24405a, 0xc9b48a, 0xb07850, 0x1c1410, 0xf0e6cc],
+  basil: [0x4a3a5a, 0x33363c, 0xe0ac80, 0x5a4632, 0x8c3b2e], cleo: [0x2c3f6a, 0x2c3034, 0x9a6a48, 0x1c1410, 0xd9a03a], isla: [0x3f8f8a, 0x4a4a42, 0xe8b890, 0x8c3b2e, 0xf2c531], noor: [0x24405a, 0xc9b48a, 0xb07850, 0x1c1410, 0xf0e6cc],
 };
 const asked = (s, id) => !!s.side?.done?.includes(id);
 const CAST = !HERE ? [] : [
   { id: 'gordie', name: 'Gordie', look: LOOK.gordie, home: s => (asked(s, 'champ') ? near('gordietee', () => ({ x: 240, z: -320 }), 3, 22) : sight('Heustadl', 3, 14))(), line: s => asked(s, 'champ') ? 'I’ll give you a game. I’ll go easy. I can’t, actually. I don’t know how.' : 'Morning. Is it morning? I won. I want that noted. I don’t know where this is, but I won.', about: `You came from ${FIRST}? I might have played there. I might have won there. You’re great. You’re all great.` },
   { id: 'basil', name: 'Basil', look: LOOK.basil, home: near('basil', () => sight('Red Rock Drive-In', 3, 24)(), 3, 18), line: s => asked(s, 'stunt') ? 'You’re in it for a second and a half. People have started waving back.' : 'It’s starting soon. It’s always starting soon. That’s my favourite part.', about: 'Do I ever watch anything else? I watch the people watching it. That’s a different film every night.' },
+  // Hoodoo Halt's announcer (Finn, 2026-12-22: "when you get off the train in hoodoo, it's so empty"): the first face there, and she points you to town.
+  { id: 'cleo', name: 'Cleo', look: LOOK.cleo, home: near('cleo', () => ({ x: 431, z: 1355.5 }), 0, 8), line: s => !s.work?.met ? 'You’ll want town. North, and mostly down. Professor Lim’s by the man on the high wheel, with a list. Have a cold drink first. One each.'
+    : has(s, 'clock') ? 'The train now arriving is on time. I’ve waited years to say that. I had to sit down.' : has(s, 'trestle') ? 'The train now arriving... is arriving! Did you hear that? I got to do the whole sentence.' : 'The next train is. That’s as far as it goes. I’ve got the rest ready.',
+    about: 'I do the announcements. There’s not been much to announce, so I do the lizards. “The lizard now on platform one.” There’s only platform one.' },
   { id: 'noor', name: 'Noor', look: LOOK.noor, home: near('noor', () => barriers()[0], 5, 26), line: s => has(s, 'bay') ? 'I’ve been through it four times now. I didn’t need to go anywhere. I just hoot.' : 'I’m not cross with it. You can’t be cross with a bridge. It’s only holding on.' },
 ];
 const NEW = (id, name, line) => ({ name, look: LOOK[id], line });

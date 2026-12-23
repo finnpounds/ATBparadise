@@ -9,7 +9,7 @@ const RED = 0xc8372d, INK = 0x26221f, STONE = 0x8d8d86, MOSS = 0x6f7f5c, SAND = 
   WHITE = 0xf1eee6, BRONZE = 0x5c7a66, GRANITE = 0x9a958c, COPPER = 0x4f8f7a, WATER = 0x5aa6c8, GLASS = 0xffe9a0, RUST = 0x2b2b2e;
 
 // Big enough to spot from a hilltop and ride to: drawn as far as the land is (farland.js), not only near by.
-const FAR = new Set(['mill', 'balloon', 'bigwheel', 'dome', 'sungate', 'lighthouse', 'windpump', 'firetower', 'stonetower', 'skijump', 'wreck', 'seastack', 'broch', 'balanced', 'dino', 'saucer', 'redscreen']);
+const FAR = new Set(['mill', 'balloon', 'bigwheel', 'dome', 'sungate', 'lighthouse', 'windpump', 'firetower', 'stonetower', 'skijump', 'wreck', 'seastack', 'broch', 'balanced', 'dino', 'saucer', 'redscreen', 'watertower']);
 
 export function buildSights(SIGHTS, ground) {
   const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
@@ -245,6 +245,26 @@ export function buildSights(SIGHTS, ground) {
         for (let k = 0; k < 12; k++) add(box(0.22, 1.0, 0.02), 0xb9bcc0, Math.sin(k * 0.5236) * 0.75, h + 0.2 + Math.cos(k * 0.5236) * 0.75, 0.35, [0, 0.35, -k * 0.5236]);
         add(box(0.05, 0.05, 1.5), RUST, 0, h + 0.2, -0.5); add(box(0.03, 0.6, 0.8), 0xb9bcc0, 0, h + 0.2, -1.45);
         add(cyl(1.3, 1.3, 0.7, 14), 0x9aa0a6, 2.4, 0.35 + drop(2.4, 0), 0);
+      },
+      watertower() {                                               // a railway tank on four legs, striped, with a target painted on it and a spout
+        for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const g = drop(sx * 2, sz * 2); add(cyl(0.13, 0.17, 7.3 - g, 6), WOOD, sx * 1.75, (7 + g) / 2, sz * 1.75, [-sz * 0.05, 0, sx * 0.05]); }
+        for (const y of [2.3, 4.7]) for (const k of [-1, 1]) { add(box(3.7, 0.14, 0.12), WOOD, 0, y, k * 1.78); add(box(0.12, 0.14, 3.7), WOOD, k * 1.78, y, 0); add(box(4.2, 0.09, 0.08), OLD, 0, y + 1.15, k * 1.8, [0, 0, k * 0.52]); }
+        add(box(4.6, 0.2, 4.6), OLD, 0, 7.05, 0);
+        for (let i = 0; i < 4; i++) add(cyl(2.15, 2.15, 0.85, 16), i % 2 ? WHITE : 0x3f8f8a, 0, 7.58 + i * 0.85, 0);
+        add(cyl(0.05, 2.45, 1.3, 16), 0xa8322a, 0, 11.2, 0); add(new THREE.SphereGeometry(0.16, 6, 5), BRONZE, 0, 11.95, 0);
+        for (const [r, color, o] of [[1.15, RED, 0], [0.78, WHITE, 0.03], [0.4, RED, 0.06]]) add(cyl(r, r, 0.12, 18), color, 0, 8.85, 2.13 + o, [Math.PI / 2, 0, 0]);
+        add(cyl(0.12, 0.12, 2.6, 7), RUST, 1.5, 6.3, 2.5, [0.75, 0, 0]);
+        for (let i = 0; i < 15; i++) add(box(0.5, 0.05, 0.05), RUST, -2.0, 0.4 + i * 0.46, 0, [0, Math.PI / 2, 0]);
+        for (const z of [-0.25, 0.25]) add(box(0.05, 7, 0.05), RUST, -2.0, 3.5, z);
+      },
+      handcar() {                                                  // a pump trolley on a few yards of track that go nowhere
+        for (let i = 0; i < 9; i++) add(box(1.9, 0.12, 0.22), OLD, 0, 0.04, -2.6 + i * 0.65);
+        for (const x of [-0.62, 0.62]) add(box(0.07, 0.12, 5.7), RUST, x, 0.16, 0);
+        for (const x of [-0.62, 0.62]) for (const z of [-0.7, 0.7]) add(cyl(0.26, 0.26, 0.09, 12), INK, x, 0.47, z, [0, 0, Math.PI / 2]);
+        add(box(1.5, 0.12, 2.3), RED, 0, 0.76, 0);
+        for (const x of [-0.16, 0.16]) add(box(0.08, 0.85, 0.12), WOOD, x, 1.2, 0);
+        add(box(0.1, 0.09, 2.3), WOOD, 0, 1.6, 0, [0.22, 0, 0]);
+        for (const k of [-1, 1]) add(cyl(0.035, 0.035, 1.1, 6), WHITE, 0, 1.6 - k * 0.25, k * 1.12, [0, 0, Math.PI / 2]);
       },
       hayhut() {                                                   // a log hay hut on stone feet under a shingle roof
         for (const [x, z] of [[-1.3, -1.1], [1.3, -1.1], [-1.3, 1.1], [1.3, 1.1]]) add(lump(0.35), STONE, x, drop(x, z) + 0.12, z);

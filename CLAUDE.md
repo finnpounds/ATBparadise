@@ -369,8 +369,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   a gravel square, a signpost (`signs`) and new paths out of it (`ways`, each cut to its own even grade: `wayGround`, last in `height()`). `layYards()` runs inside
   `layLateTrails`, so nothing placed moves. Alm Halt was on a slope under the gondola's cable by Alm Road's hairpins; it is now on the meadow over the
   gondola's top station: a timber station house at the end of the viaduct (trains.js `houseBoxes`), a square on the Nordspitz Spur, and the Stationsweg (49 m, 7 m
-  down, 19% at most) to the gondola, Hut Road and the bike park trails. You get off facing the signpost. The other three halts have none: Shiosai is level, Hoodoo and
-  Driftwood stand on ground that falls about 2 m across, with nothing crowding them. Not felt by Finn.
+  down, 19% at most) to the gondola, Hut Road and the bike park trails. You get off facing the signpost. Shiosai (level) and Driftwood (falls about 2 m across) have none;
+  Hoodoo's is below. Not felt by Finn.
+- Hoodoo Halt's yard (Finn, 2026-12-22: "when you get off the train in hoodoo, it's so empty"): the halt stood on bare rock among the viaduct's piers; it is now a level gravel yard 17 m on (`YARDS`, with `track`, where the
+  line still ends, so the railway did not move; `level`, a round stand; `bare`, gravel over rock; `shelter`, a shade roof instead of a station house, drawn by `shadeYard` in main.js). A signpost, bike stands, flags, cactus tubs. To do there: a cold
+  cream soda (the Thirst Depot, a stop), the Hoodoo Tank to ring from 60 ft and a race to the Late Gerald (dares; new sight kinds `watertower` and `handcar`). In chapter three Cleo, who does the announcements, is there from the first day and points you
+  to Professor Lim in town. Nothing placed moved. What is there and all the words are Claude's. Seen headless; not felt by Finn.
 - The archipelago (Finn, 2026-12-21: Four Winds "should ultimately just like be an island", the other maps islands round it, "the train
   is good ... public transport", a starting island where a rail pass is earned; plan in the project's scope doc). `src/isles.js`: each map
   is an island (`ISLES`), reached by ferry or by train over a causeway (`crossingBy`: train only when both ends have a line). The
@@ -951,7 +955,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   291 on the Fells, 77-142 on the others. `W.puddles` fills with the rain (a passing shower to about a quarter, a full shower to the
   brim) and takes 15 minutes to dry. physics.js (`b.puddles`, `world.puddleAt`) adds drag `pud x (0.3 + 0.04 v²)` and takes up to a
   quarter of the grip: a full 4 m puddle costs about 3 km/h from 25. trailfx.js drapes each over the ground and throws water off both
-  wheels; they mirror the sky (Finn, 2026-12-22: "water reflections in the puddles"; `puddle` in sky.js, one mesh and one material): its colours,
+  wheels (`throwWater`: a small splash rolling through, a big sheet of it off a skidding back wheel; Finn, 2026-12-22: "the little basic splash and skid splash"), and the tyres leave rings that ripple the reflection (`wakes` in sky.js); they mirror the sky (Finn, 2026-12-22: "water reflections in the puddles"; `puddle` in sky.js, one mesh and one material): its colours,
   clouds, the sun's and moon's glint, tree crowns overhead where trees stand round, rings in the rain, the wet ground showing where you look down into them; the nearest within 16 m also mirrors the trees, banks and you (looks.js `nearestPool`, under the Pond reflections setting, 0.8 to 1 ms a frame on the M3 while one shows); sound.js splashes as in shallow water. Wet costs grip
   on loose ground (knobby tyres keep more) and adds drag. `?rain` starts one. Paradise Valley's pump track is a timed lap (a segment with `lap: true`).
 - Frame sizes (Finn, 2026-12-18: "make them all large or medium"): every frame is its maker's medium or large; the catalogue header says
@@ -1362,9 +1366,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   repair stands). Quiet: the end of Pieve a Salti, the middle of Lucignano d'Asso. Highland Isle 14% to 4% (700 m to 275 m): 18 sights (passing places, a nessie, whisky casks, a caber...), one run of rollers, a sprint
   (Coast Road, 300 m), three stops (shortbread, two repair stands). Quiet: Tarsuinn Shore, the Heather Loop.
   To do another: wishes, `fillspots.mjs`, its lists into islandfills.js, then fillmoved.mjs and quiet.mjs. Seen headless; not felt by Finn.
-- Dares (Finn, 2026-12-22: "instead of things to look at I want things to do. it's getting close in four winds"): 77 of Four Winds' landmarks ask for something, with what the game already
+- Dares (Finn, 2026-12-22: "instead of things to look at I want things to do. it's getting close in four winds"): 79 of Four Winds' landmarks ask for something, with what the game already
   had; no new sights, nothing placed moved (hooks only). Pass it at a speed (17, about 84% of flat out on the stock bike), jump so far near it (11), a trick or a line there (15), ring or hit it with a disc,
-  slingshot, BB gun or bow (9), a disc through it (3) or stopped by it (2), fly down to it (2), a coffee, photo, fish, kendama catch or bird there (5), and 13 races on to another landmark, any line (the action button starts one, and gives it up;
+  slingshot, BB gun or bow (10), a disc through it (3) or stopped by it (2), fly down to it (2), a coffee, photo, fish, kendama catch or bird there (5), and 14 races on to another landmark, any line (the action button starts one, and gives it up;
   six of them join up in the west). Always on and no menu: near one, a purple sign under the objective line says what it wants and how close you came. 3 caps each once, 15 more for a side (north, east, south,
   west). The nearest five are missions; found landmarks carry a 🚩 on the full map; Book tab. `state.dares` (the map's save) by the landmark's name. A done target still rings when hit; a race can be ridden again for a best.
   A new dare is a line in `DARES`; `at` is in the sight's own metres as sightMesh.js draws it. A renamed sight needs its dare renamed. check.mjs fails if one can't be done. Seen headless (riding past, a race, a slingshot, a disc thrown); not felt by Finn: speeds, distances, race times.
@@ -2461,6 +2465,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   are gone. A walk is a dull murmur with cracks in it, speed opens it up; it bites leaning, braking, sliding and in a dip, goes light over a crest, and every few metres is a little looser or smoother (`patch`). The 24 sharpest real
   cracks of dirt and of gravel took the place of soundkit's crunches, and go under feet, landings and skids. Loudness is within about 2 dB of before. Closest repeat in 19 s of steady dirt: 0.78 alike before (1 is the same), 0.05 now.
   The audio nodes went from 59 to 69 a second. Not heard by ear: Finn judges it.
+- Riding sounds to have under your own music (Finn, 2026-12-22, of the tyres above: "a little too hissy, a little too crunchy, and a little too loud. Make it more like a nice background sound"; real tyres on "a nice, hard, smooth gravel road" are
+  "just like delightful music"; wind "a very, very slight noise" that you hear "whipping when the wind is high or you're going into the wind"). Where older entries differ, this wins. Riding is 6 to 9 dB quieter and its peaks 12 dB lower: about -38 dBFS on dirt and gravel, peaks -22. The recordings play lower and
+  darker (`ROLL`), their cracks are held down (`SOFT` in tyres.js), about a third as many loose cracks lie over them (`CRUNCHES`), and all the bike's sounds go through one shelf that takes the edge off (`mellow`). Birds and the woods go round it (`world`), a little quieter too.
+  Wind is next to nothing on a still day at any speed (-60); into 16 mph it comes in swells of a fraction of a second (-49 to -36, `whips`), and with it behind you it goes. On an iPhone or iPad the game asks to play along with other audio (`audioSession`; not tried on one). Not heard by ear: Finn judges it.
 - Tricks from the riding controls (Finn, 2026-12-20: "an extension of the controls that already exist that could control little jibs and
   tricks ... a bunny hop and leaning forward and stalling on something and then popping backwards and riding backwards and doing 180s and
   360s ... a really natural extension of the controls right now"). The design (no new buttons: the stick is the rider's weight at the pop
@@ -2755,6 +2763,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   round. Odile, Arlo, Rosa and Priya move. Then the horn is sounded, there is a pencil mark in it signed W, a train where there is no line answers, and a postcard. Places the drawing shares with the words (`TREE`) are imported, since `near` keeps the first answer for a key.
   An island done is in `state.late` (rider save), and `headedFor` (repairs.js) is a list: every island of this chapter not yet done. The chapter number stays 4 after the last one: where Wren is, and the ending, are Finn's to decide and nothing leads there yet.
   The next islands' order and side quest ids must differ from these (`PRIZES[4]` is one table). A sight of kind `stones` with `less` leaves that stone out, for longwayMesh.js to draw. check.mjs plays an island's orders in twelve orders. Words, pay and scope are Claude's. Played headless; not felt by Finn.
+- Trains and islands open with the story (Finn, 2026-12-22: "trains and locations should unlock as you play the story"; `OPENS` in isles.js). Story games only; Explore and free build have it all open. An island with a chapter opens with
+  that chapter; the others with the Big Ring repair that gets their boat or train going (Clearanceville the rack railway, Paradise Valley the Headlands line, Braze Peak and Pinch Flats the Shiosai Line, Spindle Creek the Headlands Bridge, Fells Island the ferry). Once open, or once been to, it
+  stays open (`state.isles`, rider save; a save from before is given everywhere it has been), so the way back is never shut. Shut ones are 🔒 lines on the station's card and the map that say what they wait for, a card says when one opens, and the Map setting greys them out. The full map jumps only to marks
+  the fog has cleared from; any other sets a waypoint. A friend's ride still takes you anywhere. A new island needs a line in `OPENS`. Which repair opens which island is Claude's pick; not felt by Finn.
 - Filming kendama (Finn, 2026-12-22: "maybe have npc's filming eachother playing kendama, and filming is a small chill minigame with video camera options. consider cameras and lenses and focus and stuff"). At a fire one rider plays and another films, close by where you can see it;
   they swap after two lands and sometimes ask you to take the camera. Talk to anyone and Film some kendama: you film them (they go for a trick, miss a few, land it), or they film you while you play, and you watch it back together. No score: they say how it looked (`verdict`). The first clip with each rider pays
   2 caps and a little friendship. Four cameras: a Sony Hi8 to start with (the date burnt in, slow autofocus that hunts), then a Canon 514XL (Super 8, 18 frames a second, focus by hand), a VX1000 with a Century fisheye and a GH5 with three lenses, sold where the other cameras are (`state.gear.vids`, `vid`); a rider lends you theirs.

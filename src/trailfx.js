@@ -1,11 +1,11 @@
 // Trail effects, looks only: tyre tracks in loose ground, one line for each wheel (the back runs inside the
 // front's line through a turn), dirt and gravel kicked up behind a skid (or a slide, a drift out of a whip,
 // a spinning back wheel), and leaves drifting down under the trees, lying on the trail and blown up
-// again by a bike going through them. How many leaves, and what colour, goes by the time of year (season(),
+// again by a bike going through them; and the water a bike throws out of a puddle, more of it skidding. How many leaves, and what colour, goes by the time of year (season(),
 // seasons.js): October's storm of gold and rust, a few green ones in summer, petals in May, none on snow.
 import * as THREE from 'three';
 
-const SPRAY = 360, LEAVES = 260;
+const SPRAY = 360, LEAVES = 260, DROPS = 700;
 const SHADES = [0xc8642a, 0xd9a03a, 0x9c3b22, 0xb5892f, 0x8a6a2a, 0x7d8a34, 0xe0b04a];
 const GREEN = [0x5a8a3a, 0x4f7d35, 0x6f8f3a, 0x8a7a3a], PETALS = [0xf2eeee, 0xf6e4ea, 0xece6e4], PINK = [0xf7c6d6, 0xf4b3c8, 0xfadde6, 0xf2eeee], BROWN = [0x7a5a36, 0x8a6a40, 0x6a4a2c, 0x9c7a4a];
 
@@ -25,7 +25,7 @@ export function createTrailFx({ scene, world, bike, season = () => ({ fall: 1, t
   const leafMesh = mesh(new THREE.PlaneGeometry(0.16, 0.11), LEAVES, new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }));
   const bits = [...Array(SPRAY)].map(() => ({ life: 0 }));
   const leaves = [...Array(LEAVES)].map(() => ({ state: 0 }));   // 0 unused, 1 falling (or blown up), 2 lying
-  let splashOwed = 0, nextBit = 0, owed = 0, woods = 0, sinceWoods = 1, fallOwed = 0, petalOwed = 0, near = [];
+  let splashOwed = 0, wasIn = 0, sinceWake = 0, nextWake = 0, nextBit = 0, owed = 0, woods = 0, sinceWoods = 1, fallOwed = 0, petalOwed = 0, near = [];
 
   // Tyre tracks: thin dark strips pressed into dirt, gravel, grass and mud, the oldest reused.
   const TRACKS = 3000, trackAt = new Float32Array(TRACKS * 18), trackGeo = new THREE.BufferGeometry();
@@ -56,6 +56,26 @@ export function createTrailFx({ scene, world, bike, season = () => ({ fall: 1, t
     Object.assign(b, { x, y, z, vx, vy, vz, life: 1.1 + Math.random() * 0.8, size, spin: Math.random() * 6 });
     sprayMesh.setColorAt(nextBit, col.set(color).offsetHSL(0, 0, (Math.random() - 0.5) * 0.16));
     sprayMesh.instanceColor.needsUpdate = true;
+  };
+  // Water: drops drawn out along the way they fly, in the sky's own light, gone where they come down (now and then with a ring
+  // on the puddle). Only the ones in the air are drawn.
+  const dropMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.85, depthWrite: false });
+  const dropMesh = mesh(new THREE.OctahedronGeometry(1, 0), DROPS, dropMat), drops = [], up = new THREE.Vector3(0, 1, 0), way = new THREE.Vector3();
+  const fling = (x, y, z, vx, vy, vz, size) => { if (drops.length < DROPS) drops.push({ x, y, z, vx, vy, vz, size, floor: y - 0.05, mud: Math.random() < 0.12 }); };
+  const wakes = water?.uniforms.wakes.value;       // rings on the puddles: where, how old in seconds (1 is gone), how strong
+  const wake = (x, z, hard) => { if (wakes) wakes[nextWake++ % wakes.length].set(x, z, 0, hard); };
+  // n drops off the wheel at k along the bike (0.53 the front). A rolling tyre parts the water low to both sides. Dragged, it
+  // ploughs it up ahead of itself in a sheet, higher and wider the farther round the bike is kicked.
+  const throwWater = (n, k, speed, dragged) => {
+    const fx = Math.sin(bike.heading), fz = Math.cos(bike.heading), wx = bike.x + fx * k, wz = bike.z + fz * k, y = world.height(wx, wz) + 0.05;
+    const ux = bike.vx / speed, uz = bike.vz / speed, across = dragged ? Math.min(1, Math.abs(bike.drift || 0) * 1.6) : 0, go = Math.min(1, speed / 8);
+    for (let i = 0; i < n; i++) {
+      const s = (Math.random() < 0.5 ? 1 : -1) * (0.35 + Math.random()) * go, a = Math.random();
+      const out = dragged ? s * (1.7 + 0.8 * across) : s * 1.9, on = dragged ? speed * (0.45 + 0.55 * a) : speed * (0.15 + 0.3 * a);
+      const along = (Math.random() - 0.5) * (0.2 + 0.5 * across);          // off the whole length of tyre that is in the water
+      fling(wx + fx * along - uz * s * 0.06, y, wz + fz * along + ux * s * 0.06, ux * on - uz * out, 0.7 + go * (dragged ? 1.4 + 3.4 * Math.random() : 0.8 + 2.8 * Math.random() ** 1.5),
+        uz * on + ux * out, (dragged ? 0.017 : 0.014) + 0.026 * Math.random() ** 3);
+    }
   };
   const place = (l, x, z, pink = false) => {       // a leaf (or a petal) somewhere, its colour and how it tumbles
     Object.assign(l, { x, z, rx: Math.random() * 6, ry: Math.random() * 6, rz: Math.random() * 6, phase: Math.random() * 6, age: 0, sway: 0.5 + Math.random() });
@@ -108,28 +128,39 @@ export function createTrailFx({ scene, world, bike, season = () => ({ fall: 1, t
       water.uniforms.crowns.value = 0.35 + 0.65 * (season().leaves ?? 1);   // evergreens and bare branches in winter
       puddles.visible = fill > 0.02;
     }
-    // Riding through a puddle throws water up off both wheels and out to both sides, more the faster and deeper.
-    if (riding && (bike.inPuddle || 0) > 0.05 && speed > 1.2) {
-      splashOwed += dt * Math.min(220, speed * speed * 7 * bike.inPuddle);
-      for (; splashOwed >= 1; splashOwed--) {
-        const k = Math.random() < 0.5 ? 0.53 : -0.53, wx = bike.x + fx * k, wz = bike.z + fz * k, out = (Math.random() < 0.5 ? 1 : -1) * (0.6 + Math.random() * 1.4) * Math.min(1, speed / 6);
-        kick(wx, wz, world.height(wx, wz) + 0.05, bike.vx * 0.3 - fz * out, bike.vz * 0.3 + fx * out, Math.random() < 0.88 ? 0xe4f0f4 : 0x9c8c70,
-          0.5 + Math.random() * 0.6, 1.2 + Math.random() * Math.min(3.5, speed * 0.5));
+    // Riding through a puddle throws water up off both wheels and out to both sides, more the faster and deeper, with a
+    // splash as each goes in or a jump lands in it. A back wheel sliding through one throws far more (throwWater).
+    const wetIn = riding ? bike.inPuddle || 0 : 0, dragging = riding && bike.grounded && speed > 1.5 && (bike.skid || bike.landDrift > 0 || bike.slide > 0.05);
+    if (wetIn > 0.05 && speed > 1.2) {
+      const deep = 0.3 + 0.7 * wetIn;
+      if (wasIn <= 0.05) for (const k of [0.53, -0.53]) throwWater(Math.min(70, speed * 11 * deep), k, speed, false);
+      splashOwed += dt * deep * (dragging ? Math.min(1100, 170 * speed) : Math.min(480, speed * speed * 15));
+      const n = Math.floor(splashOwed);
+      splashOwed -= n;
+      const front = dragging ? Math.round(n * 0.2) : Math.round(n / 2);
+      throwWater(front, 0.53, speed, false);
+      throwWater(n - front, -0.53, speed, dragging);
+      if ((sinceWake += dt * speed) > 0.45) {
+        sinceWake = 0;
+        const k = nextWake % 2 || dragging ? -0.53 : 0.53;
+        wake(bike.x + fx * k, bike.z + fz * k, Math.min(1, 0.3 + speed / 9) * (dragging ? 1.4 : 1));
       }
-    }
+    } else splashOwed = 0;
+    wasIn = wetIn;
+    if (wakes) for (const w of wakes) if (w.z < 1) w.z = Math.min(1, w.z + dt * 0.9);
     const soft = ['dirt', 'gravel', 'grass', 'mud', 'sand', 'wetsand'].includes(bike.surface), half = (bike.tune?.wheelbase || 1.07) / 2;
     if (riding && bike.grounded && soft && speed > 0.5 && !bike.walking) {
       if (bike.wheelie > 0.1) wheels[0] = null; else press(0, bike.x + fx * half, bike.z + fz * half);   // front up in a wheelie: no line from it
       if (bike.nose > 0.1) wheels[1] = null; else press(1, bike.x - fx * half, bike.z - fz * half);     // back up on a stoppie
     } else wheels[0] = wheels[1] = null;
     // Spray: a locked or sliding back wheel, or one spinning on loose ground, throws the ground up behind
-    // it, more the faster it is going. Pavement gives a little grey grit, water a splash.
+    // it, more the faster it is going. Pavement gives a little grey grit, water a splash; in a puddle it is mostly water (above).
     const sliding = riding && bike.grounded && speed > 1.5 && (bike.skid || bike.landDrift > 0 || bike.slide > 0.05 || bike.dab);
     if (sliding) {
       const surf = bike.surface, color = surf === 'water' || surf === 'ice' || ((bike.snow > 0.3 || bike.snow > 0.05 && bike.kept === 'trail') && surf !== 'road') ? 0xdfeef0 : surf === 'road' ? 0x6a6a6e : world.SURFACES[surf]?.color ?? 0x8a6a4a;
       // Kicked out on a berm it digs into the bank: far more dirt, thrown up and out over the top, most of it as the back steps out.
       const bank = bike.bankKick && bike.skid && surf !== 'road' ? Math.max(0.3, 1 - (bike.skidFor || 0) / 0.6) : 0;
-      owed += dt * (Math.min(90, speed * (surf === 'road' ? 2 : 9)) + 330 * bank);
+      owed += dt * (Math.min(90, speed * (surf === 'road' ? 2 : 9)) + 330 * bank) * (wetIn > 0.05 ? 0.3 : 1);
       const rx = bike.x - fx * 0.5, rz = bike.z - fz * 0.5, side = Math.sign(bike.drift || bike.steer || 1);
       for (; owed >= 1; owed--) {
         const out = (Math.random() - 0.2) * side * (1.6 + 3 * bank), back = 0.25 + Math.random() * 0.4;
@@ -151,6 +182,22 @@ export function createTrailFx({ scene, world, bike, season = () => ({ fall: 1, t
       if (b.life <= 0) sprayMesh.setMatrixAt(i, m4.makeScale(0, 0, 0));
     });
     sprayMesh.instanceMatrix.needsUpdate = true;
+    let live = 0;
+    for (const d of drops) {
+      d.vy -= 9.8 * dt; d.vx *= 1 - 1.2 * dt; d.vz *= 1 - 1.2 * dt;
+      d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt;
+      if (d.y < d.floor) { if (Math.random() < 0.03 && world.puddleAt(d.x, d.z) > 0) wake(d.x, d.z, 0.35); continue; }
+      const fast = Math.hypot(d.vx, d.vy, d.vz);
+      dropMesh.setMatrixAt(live, m4.compose(p.set(d.x, d.y, d.z), q.setFromUnitVectors(up, way.set(d.vx, d.vy, d.vz).divideScalar(fast || 1)), sc.set(d.size, d.size * (1.2 + 0.45 * fast), d.size)));
+      dropMesh.setColorAt(live, d.mud ? col.setRGB(0.55, 0.43, 0.3) : col.setRGB(1, 1, 1));
+      drops[live++] = d;
+    }
+    drops.length = dropMesh.count = live;
+    dropMesh.visible = live > 0;
+    if (live) {
+      dropMat.color.copy(water.uniforms.horizon.value).multiplyScalar(1.45);
+      dropMesh.instanceMatrix.needsUpdate = dropMesh.instanceColor.needsUpdate = true;
+    }
 
     // Leaves: only under the trees. A few drift down near the bike all the time; some already lie on the
     // ground ahead, so the trail is scattered with them; a bike going through blows them up.
