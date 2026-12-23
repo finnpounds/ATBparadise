@@ -588,7 +588,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   (they sat in the cushion), and sits down and gets up over about half a second (`liftSeat` in activities.js, `meDo.sitK` in `poseMe`). 🪂 and 🚁 on the maps. No sound of its own, no first-person view, not felt by Finn yet.
 - Fixing the helicopter (Finn, 2026-12-22: "I love using the helicopter, but you should have to fix it or explore some percentage of the island before being able to fix it and use it"; `src/helifix.js`): story games only, Explore is as it was.
   On the four islands with a helipad it stands grounded, cowl off, till a third of the island's land has cleared on the full map (`fog.share()`; a fifth on The Big Ring, four times the size), then it is mended there (no tool to buy, 6 caps) and flies for good
-  (`state.glides.fixed`), up to stopped lifts too, which Finn likes. The prompt at the pad and the mission book say how far along you are; a card says once when it can be mended. An island where you have already flown it keeps it flying. No repair needs it. The shares are Claude's; not felt by Finn.
+  (`state.glides.fixed`), up to stopped lifts too, which Finn likes. The prompt at the pad and the mission book say how far along you are; a card says once when it can be mended. An island you had been to before the rule came in keeps it flying (`settle`: rides up to a launch were never kept in the save, so it can't be told who had used it; Finn, 2026-12-23, back on Wrenchberg: "I can't use the heli anymore"). No repair needs it. The shares are Claude's; not felt by Finn.
   Sending it home (Finn, the same day: "if you want to leave the helicopter behind, there should be an option where it flies back to the helipad"): the card by a parked helicopter, on the bike or on foot, in story games and Explore, has Fly it
   and Send it back; the pad's own card can call it in. `flyHome` in flight.js flies it over whatever lies between and down onto its pad (`homing` in flying.js), on the maps as it goes. Left alone, it still goes back once you are 700 m off.
 - The paraglider (Finn, 2026-12-21: "jump off something and paraglide, or like set up the paraglider ... maybe it has something to do with wind ... it could just like
@@ -982,6 +982,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   pedals, chain and front derailleur as much farther out as that frame and those rings still need (0 to about 18 mm, most 5 to 8). A lone ring in a material of its own used to stay behind when a crankset
   was moved out for a wide frame (`apart` in partMesh.js). The rear derailleur's cable runs under the stay and a rear disc's hose over it where the cranks go round. check.mjs turns every crankset, with every
   set of rings that fits it, on every frame. Anything new on a chain stay within 185 mm of the bottom bracket must go on top or underneath, not outside.
+- Extractor caps on both arms (Finn, 2026-12-22: "some extractor caps are not showing with White Industries cranks"). Looks only. An external-bearing crank had a cap on the left arm only. White Industries' cranks now have one on
+  each arm, with two pin holes round the bolt's hex and no pinch bolts (whiteind.com), and so does any such crank wearing extractor caps; a preload cap stays on the left. Anything set on an arm goes off `face` in `crankset`, which counts the bevel. check.mjs tries every cap on every crank.
 - The Crumbworks Chunk's swoop (Finn, 2026-12-22, with two photos of real ones: "swoop on the tubes"). Looks only. Its top tube was bowed up; it sags: steep off the head tube, nearly level by the seat tube, and on past it in the
   same line as two thin stays down into the seat stays. A frame with `step` in FRAMELOOK is drawn so, the framebuilder's Step-through too; check.mjs keeps those stays off the widest tyre the frame takes. `slim` thins a frame's
   drawn tubes, `wordsAt` and `ink` place and colour its name (CHUNK, small, gold), and a fillet frame with a `sweptFork` has its blades' tops capped off beside a plain crown. By eye and measured off photos.
@@ -1502,6 +1504,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   a hand from the axle). Rear brake housing passes the left of the seat tube and turns down behind it once; a top-pull front derailleur's stop is on the back of the seat
   tube; a rear disc's line goes down the down tube and along the left chain stay, up into the caliper from in front (`below` in `discCaliper`, which says where its line goes in). `lay()`
   also keeps housing out of the tubes. check.mjs builds 119 bikes and fails on a bend under 18 mm or a run through a tube (`userData.housed`).
+  A front disc's line (Finn, 2026-12-22: "front cable housing should go down the fork for the disk brakes") comes down beside the head tube, onto the rotor-side leg under the crown and round to its back, held by guides, and into the caliper
+  from above (`downFork`). A cable disc's caliper sits farther round behind the leg than a hydraulic one, or its barrel would be inside it. check.mjs measures each (`housed.fork`).
   Every housing end has a ferrule; stops and guides are brazed on in frame paint; front cantis end at a headset hanger, rear
   ones at a hanger on the seat-stay bridge. Rear brakes stand square to the seat stays, front ones upright.
 - The drivetrain is six slots (crankset, front and rear derailleur, cassette, chain, shifters) and brakes
@@ -2150,6 +2154,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   better animation"; `rollPose` in activities.js): grinding or picking the bud apart, a cigarette split open for a spliff, a paper out and
   creased, filled a pinch at a time, a tip in, rolled between the thumbs, licked, the end twisted; a bowl is ground, packed and pressed down.
   The paper and the rest are drawn half again as big as life (the fists hid them), the camera comes in close, the panel names the step.
+  The weed's tile in the bag opens a card with the three ways to have it (Finn, 2026-12-23, of White Nightmare: it "doesn't give me options to actually like do the things with it"; `weedCard`); one that can't be done says why. No tile
+  in the bag is silent: a new one with no `go` says its `note` when picked. Camp food and kept fish are on Food and smokes too (picked standing, you sit down to cook), and the Carried tab has a Food and smokes heading, a row a kind, had in your
+  own hand there (`larder` in workshop.js, `want` in activities.js); its old Drink and Smoke rows swallowed one whole. Seen headless with a fake pad, keys and mouse; not felt by Finn.
   Strains (Finn, 2026-12-20: "Gotta be some just outrageous weed strain names"; his thirteen, from Silver Headband Kush to Khalifa Kush, and
   twenty-one more in the same spirit, `STRAINS` in snacks.js): the bag's weed is the strain got last (`pantry.strain`); each wild plant and each
   hidden shed has a strain of its own a restock, and `kick` scales how high a drag gets you (Mids 0.5, Couch Lock 3000 1.8). A joint gets you high

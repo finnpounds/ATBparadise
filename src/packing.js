@@ -51,7 +51,7 @@ export function things(state) {
   const k = kitOf(state);
   if (k.roll || k.tubes) add({ key: 'tools', name: k.roll ? 'Tool roll' : 'Spare tubes', kind: 'roll', size: 0.25, kg: (k.roll ? 0.8 : 0) + 0.1 * Math.min(k.tubes, 6) });
   if (state.beers > 0) add({ key: 'beer', name: `Beer, ${n(state.beers)} can${state.beers === 1 ? '' : 's'}`, kind: 'beer', size: state.beers > 6 && !free ? 1 : 0.5, kg: 0.37 * n(state.beers) });
-  if (state.smokes > 0) add({ key: 'smokes', name: 'Cigarettes', kind: 'small', size: 0.1, kg: 0.02 });
+  if (state.smokes > 0) add({ key: 'smokes', name: 'Smokes', kind: 'small', size: 0.1, kg: 0.02 });
   if (state.beans > 0 || state.stove) add({ key: 'coffee', name: state.stove ? 'Coffee and the stove' : 'Coffee beans', kind: 'small', size: state.stove ? 0.5 : 0.25, kg: state.stove ? 0.6 : 0.25 });
   if (state.lube > 0 || state.kits > 0) add({ key: 'lube', name: 'Lube and tune-up kits', kind: 'small', size: 0.25, kg: 0.15 + 0.1 * Math.min(n(state.kits), 6) });
   const c = camp(state);
