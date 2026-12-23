@@ -187,16 +187,20 @@ export function lightenOne(g, me, runs, near) {
     return out;
   };
   // The shadow. While its list is still being made, the corners of whatever throws one are drawn as they are: they come first.
-  const shade = { cell: 0, job: [], index: null };
+  // Kept by size, so a crowd coming and going makes each once.
+  const shades = new Map();
+  let shade = null;
   me.onBeforeShadow = (renderer, o, camera, shadowCamera, now) => {
     const cell = crowded().shade;
-    if (shade.cell !== cell) { shade.cell = cell; shade.job = []; shade.making = true; }
-    if (shade.making && gather(shade.job, cast, shade.cell, false)) { shade.index = new THREE.BufferAttribute(joined(shade.job, cast, 1), 1); shade.making = false; shade.job = []; }
-    if (now === geo) { if (shade.index) geo.index = shade.index; else geo.setDrawRange(0, casting); }
+    let q = shades.get(cell);
+    if (!q) shades.set(cell, q = { job: [], index: null });
+    if (!q.index && gather(q.job, cast, cell, false)) { q.index = new THREE.BufferAttribute(joined(q.job, cast, 1), 1); q.job = null; }
+    if (q.index) shade = q.index;
+    if (now === geo) { if (shade) geo.index = shade; else geo.setDrawRange(0, casting); }
   };
   me.onAfterShadow = (renderer, o, camera, shadowCamera, now) => { if (now === geo) { geo.index = null; geo.setDrawRange(0, Infinity); } };
   me.onBeforeRender = () => { inView.add(me); };
-  onDispose(geo, () => { geo.index = shade.index; for (const q of shapes.values()) q.geo?.dispose(); });
+  onDispose(geo, () => { geo.index = shade; for (const q of shapes.values()) q.geo?.dispose(); });
   const eye = new THREE.Object3D(), ball = new THREE.Sphere(), from = new THREE.Vector3();
   let steps = null, step = -1;
   eye.isLOD = eye.autoUpdate = true;
