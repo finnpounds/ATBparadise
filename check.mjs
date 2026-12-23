@@ -5450,6 +5450,7 @@ if (world.LIFTS.length) {
   const { built, clearThings, grownIn, treeIn } = await import('./src/clearance.js'), { locals } = await import('./src/locals.js');
   const all = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.ROCKS, world.LOGS, world.BUILDINGS, locals().map(a => [a.x, a.z])]);
   const plated = () => world.PLATES.filter(p => world.TREES.some(t => Math.hypot(t[0] - p.x, t[1] - p.z) < 1.5)).length;
+  world.layTowers();
   const had = all(), n = world.TREES.length, nailed = plated(), t0 = performance.now(), gone = clearThings(), ms = performance.now() - t0, left = grownIn();
   expect(all() === had && plated() === nailed, 'clearing the trees off what is built took or moved something else');
   expect(!left.length, `${left.length} trees grow through something: ${left.slice(0, 5).map(([t, b]) => `a ${b.k} at ${t[0].toFixed(0)}, ${t[1].toFixed(0)}`).join('; ')}`);
@@ -5501,6 +5502,39 @@ if (world.LIFTS.length) {
   for (const r of stones) if (world.standOn(r[0], r[1], height(r[0], r[1]) + 1) > height(r[0], r[1]) + 0.2) up++;
   expect(!through, `on foot: ran into ${through} trunks or walls`); expect(!stones.length || up > stones.length * 0.9, `on foot: only ${up} of ${stones.length} rocks can be stood on`);
   console.log(`On foot: ${speeds.map(v => v.toFixed(1)).join(', ')} m/s jogging, running, strolling; a jump of ${big[0].toFixed(2)} m held (${big[1].toFixed(2)} s), ${small[0].toFixed(2)} tapped; ${(walked / 1000).toFixed(1)} km of trail run without a snag; ${up} of ${stones.length} rocks to stand on`);
+}
+
+// The lookout towers (towers.js; Finn, 2026-12-23: "get off your bike and walk up the lookout tower"): each one is walked up from the grass to
+// the top and down again, jogging and running; the rails hold whoever walks at them, a jump goes over; the camera finds room behind you.
+if (world.TOWERS.length) {
+  const F = await import('./src/footwork.js'), land = { stand: world.standOn, blocked: world.walkBlocked }, said = [];
+  for (const t of world.TOWERS) {
+    const T = t.T, polar = (r, a) => [r * Math.sin(a), r * Math.cos(a)], way = [T.start];
+    if (T.shape === 'round') { const r = (T.r + T.w) / 2, end = (T.wound + T.end) / 2; for (let a = 0.2; a < T.wound; a += 0.2) way.push(polar(r, a)); way.push(polar(r, end), polar(T.r - 0.8, end)); }
+    else { let q = [(T.i + T.w) / 2, (T.i + T.w) / 2]; for (let k = 0; k < T.n; k++) way.push(q = [q[1], -q[0]]); way.push([q[1], -q[0]]); }
+    const base = height(t.x, t.z), [fx, fz] = t.foot, free = (x, y, z) => y > height(x, z) + 0.3 && !blocked(x, z, Infinity, undefined, 0.25) && !world.inTowerSolid(x, y, z);
+    let tight = 0, looks = 0, took = 0, mid = null;
+    const go = (me, list, run) => {
+      for (const q of list) { if (list[(list.length >> 1) + 1] === q) mid ??= { x: me.x, y: me.y, z: me.z }; const [x, z] = t.at(...q); let left = 480, d; while ((d = Math.hypot(x - me.x, z - me.z)) > 0.25) { if (!left--) return false; F.stepWalker(me, { dx: (x - me.x) / d, dz: (z - me.z) / d, m: 1, run }, DT, land); took += DT;
+        if (left % 20 === 0) { looks++; const c = F.behind({ x: me.x, y: me.y + 1.5, z: me.z }, Math.atan2(x - me.x, z - me.z), -0.16, 3.5, free); if (c.far > 0.6 && !free(c.x, c.y, c.z)) tight++; } } }
+      return true;
+    };
+    for (const run of [false, true]) {
+      const me = F.createWalker(fx, height(fx, fz), fz); took = 0;
+      const up = go(me, way, run), top = me.y - base; if (!run) said.push(`${t.n} ${top.toFixed(1)} m up in ${took.toFixed(0)} s`);
+      expect(up && Math.abs(top - T.top) < 0.05, `${t.n}: ${run ? 'running' : 'jogging'} up its stairs came to ${top.toFixed(2)} m, not ${T.top}`);
+      expect(go(me, [...way].reverse().concat([T.foot]), run) && Math.abs(me.y - height(me.x, me.z)) < 0.05, `${t.n}: no way back down it ${run ? 'running' : 'jogging'}`);
+    }
+    let fell = 0, over = 0;
+    const deck = t.at(...way.at(-1));
+    for (const p of [{ x: deck[0], y: base + T.top, z: deck[1] }, mid]) for (let k = 0; k < 24; k++) for (const jump of [false, true]) {
+      const me = F.createWalker(p.x, p.y, p.z), a = k / 24 * 2 * Math.PI;
+      for (let s = 0; s < 2; s += DT) F.stepWalker(me, { dx: Math.sin(a), dz: Math.cos(a), m: 1, run: true, jump: jump && Math.round(s * 60) % 30 === 10, hold: true }, DT, land);
+      if (world.towerFloor(me.x, me.z, me.y, 0.6) === null && Math.hypot(me.x - t.x, me.z - t.z) > (T.i ?? T.r)) jump ? over++ : fell++;
+    }
+    expect(!fell, `${t.n}: ran through its rails ${fell} times`); expect(over > 0, `${t.n}: its rails can't be jumped`); expect(!tight, `${t.n}: the camera inside it ${tight} times of ${looks}`);
+  }
+  console.log(`Lookout towers climbed on foot and back down: ${said.join(', ')}.`);
 }
 
 // The teleport disc (teleport.js): thrown on foot from along this map's trails in every direction, wherever it stops there is somewhere

@@ -180,6 +180,7 @@ world.sprintsOffLifts();  // and a sprint that started in a lift's station start
 layMetro();              // Wrenchberg's underground: its stations' ways down, and its lines (metro.js)
 layMachines();           // and what can be stopped and mended there, with the places to work at (machines.js)
 layMainStreet();         // the counters along its streets (mainstreet.js)
+world.layTowers();       // the lookout towers' stairs, for feet (towers.js)
 clearThings();           // and last of all, whatever tree, bush or fern grows through any of it comes out (clearance.js)
 
 await stage(0.72, 'Building the town');

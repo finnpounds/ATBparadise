@@ -43,7 +43,7 @@ function reachIn(P, y0, y1) {
 // smaller than PLAIN. A tunnel lies in its hill and the drive-through tree is a tree: null.
 const PLAIN = [2.4, 3.4], SIGHT = {
   tunnel: null, drivethru: null, bench: [1, 1], signpost: [0.6, 2.6], trailpost: [0.4, 1.4], cairn: [1, 1.6], cross: [0.9, 3.8], stall: [1.7, 2.8], tub: [2.3, 0.9],
-  chapel: [4.6, 7], tomb: [4.8, 2.9], statue: [1.3, 3.8], stonetower: [2.7, 10.4], lighthouse: [2.7, 13.9], beachbar: [3.3, 3.7], wreck: [5.6, 3.4], firetower: [2.9, 16.4], gatehouse: [3.2, 5.6],
+  chapel: [4.6, 7], tomb: [4.8, 2.9], statue: [1.3, 3.8], stonetower: [3.9, 10.9], lighthouse: [2.7, 13.9], beachbar: [3.3, 3.7], wreck: [5.6, 3.4], firetower: [2.9, 16.4], gatehouse: [3.2, 5.6],
   broch: [6.8, 9.4], stones: [6.9, 4.2], bigcow: [3.4, 4.8], effigy: [10, 1.5], drivein: [3.9, 5.8], derrick: [4.6, 7.4], bandstand: [2.9, 4.7], soldier: [1.4, 4.2], koi: [1.6, 7.2],
   racers: [2.6, 2.1], bales: [3.2, 2.9], boules: [3, 1.7], windpump: [2.4, 8.9], mill: [3.6, 15.5], balloon: [6, 40], bigwheel: [5, 10.8], dome: [3.8, 6.7], sungate: [4.3, 6.2],
   hoodoo: [3.4, 7], seastack: [11, 37], stumphouse: [3.7, 5.7], treehouse: [2.6, 6.2], donkey: [2.3, 4.5], axe: [1.4, 4.3], wagon: [3.4, 2.2], nessie: [3.4, 3.3], caber: [3.4, 3.5],
@@ -139,6 +139,7 @@ export function built() {
     const q = s.k in SIGHT ? SIGHT[s.k] : PLAIN;
     if (q) { const r = Math.min(q[0], s.on ? (s.w ?? 4) / 2 + 1.5 : 99) * size; stand('sight', s.x, s.z, s.a, r * 0.9, r * 0.9, q[1] * size); }
   }
+  for (const t of world.TOWERS) if (t.k === 'walltower') stand('tower', t.x, t.z, t.a, t.T.w + 0.1, t.T.w + 0.1, t.T.top + 2);
   for (const s of world.SEGMENTS) { const p = s.pts, n = p.length; for (const i of [0, n - 4]) stand('gate', p[i], p[i + 1], Math.atan2(p[i + 2] - p[i], p[i + 3] - p[i + 1]), 2.5, 0.3, 4.9); }
   for (const s of world.SUMMITS) stand('summit', s.x, s.z, 0, 0.6, 0.6, 1.7);
   for (const l of world.GLIDERS) { by('glider', l.x, l.z, l.out, 0, 4.5, 1.8, 3.2, 1.6); by('glider', l.x, l.z, l.out, 2.6, -0.8, 5.2, 1.8, 3.2); by('glider', l.x, l.z, l.out, -2.6, 0.5, 0.3, 0.8, 4.2); }
