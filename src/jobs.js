@@ -5,6 +5,7 @@
 import * as world from './world.js';
 import { STORY, SIDES, CHALLENGES, learning } from './story.js';
 import { locals, met, stamped, leadOf, progress, LEAD_PAY, STAMP_PAY } from './locals.js';
+import { GROUP as MOVES_GROUP, MOVES, known, moveOf } from './moves.js';
 import { DARES, PAY as DARE_PAY } from './dares.js';
 import { MAP_ID } from './maps.js';
 import { STEP_PAY, LAST_PAY } from './tours.js';
@@ -15,7 +16,7 @@ export const TABS = [
   ['story', 'Story', ['Racing now', 'Story', 'Work orders', 'Side quests']],
   ['people', 'People', ['Errands', 'Favours', 'The weekend', 'Locals', 'People who want a bike']],
   ['places', 'Places', ['Deliveries', 'Tips', 'Round the map', 'Dares near you', 'Legends']],
-  ['challenges', 'Challenges', ['Challenges']],
+  ['challenges', 'Challenges', ['Challenges', MOVES_GROUP]],
   ['done', 'Done', []],
 ];
 export const tabOf = group => (TABS.find(t => t[2].includes(group)) ?? TABS[1])[0];
@@ -78,6 +79,7 @@ export function entry(m, { state: s, ride = {}, pad = false, touch = false, orde
     const near = m.note.match(/ Look near (.+)\.$/);
     if (near) Object.assign(out, { title: `A rumour from ${near[1]}`, say: m.note.replace(near[0], ''), note: 'Go and look' });
   }
+  else if (m.id.startsWith('move:')) out.say = moveOf(m.id).say(pad, touch, s);
   else if (m.id.startsWith('challenge:')) {
     const c = CHALLENGES.find(p => p.id === id), h = HOW[id]?.(s, { manual: 0, wheelie: 0, skid: 0, air: 0, speed: 0, ...s.records }, { km: 0, climb: 0, ...ride });
     Object.assign(out, { pay: c?.pay, say: TELL[id] ?? '', count: h && [round(Math.min(h[0], h[1])), h[1], h[2]], note: ['km', 'climb'].includes(id) ? 'In one ride, anywhere' : HOW[id] ? 'Anywhere, any time' : m.note.replace(/ · .*/, '') });
@@ -130,6 +132,7 @@ export function finished(s, orders = []) {
   for (const a of locals()) if (stamped(s, a)) { add('Locals', `local:${a.id}`, a.name, `${a.who} stamped your passport`); out.at(-1).steps = a.leads.map(l => [l.go, 'done']); }
   for (const t of world.TOURS ?? []) if ((s.tours?.[t.id] ?? 0) >= t.steps.length) { add('Round the map', `tour:${t.id}`, t.name, `${t.from} sent you`); out.at(-1).steps = t.steps.map(q => [q.go, 'done']); }
   for (const c of CHALLENGES) if (s.challenges?.includes(c.id)) add('Challenges', `challenge:${c.id}`, c.name);
+  for (const v of MOVES) if (known(s, v)) add(MOVES_GROUP, `move:${v.id}`, v.name);
   for (const d of DARES[MAP_ID] ?? []) if (s.dares?.[d[0]]) add('Dares', `dare:${d[0]}`, d[2], `At ${d[0].replace(/^The /, 'the ')}`);
   return out;
 }
