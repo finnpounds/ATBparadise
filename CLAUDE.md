@@ -1920,10 +1920,15 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   off too, into My parts. Parts in My parts, in the bin and on kept bikes are all in reach at home. Small hardware (housing, ring bolts, caps, clamp, skewers,
   nipples, ferrules) comes and goes with its part. Any whole bike can be taken apart the same way at home. Only a whole bike is ridden: leaving
   with one unfinished keeps it in the garage (the yard draws it as far as it has got) and puts you on the bike
-  you came on (Finn, 2026-12-22: "put a few parts on it and pause and still ride your same normal bike out of there"). So that bike (`rode`) keeps its parts: they are
-  not in reach for the build unless you take them off it yourself under Parts, and then leaving puts them back, or a spare. Go back to the build from Carry on, first on
+  you came on (Finn, 2026-12-22: "put a few parts on it and pause and still ride your same normal bike out of there"). Its parts are in reach
+  like any other bike's (they were not until Several builds, below), last in line, and leaving puts back what you took, or a spare. Go back to the build from Carry on, first on
   the shed's card and on the Garage tab. A page loaded mid-build does the same (`heal`). Fit the
   rest for me fills what is left. Undo steps through all of it. Rigs, Play build, sharing and wheelset keeping wait until it is whole.
+- Several builds at once (Finn, 2026-12-23: "you should totally be able to have several builds going at once"; "make it easy to grab parts off other bikes and things if you're working at your shop ... multiple stands or something. Or like you can
+  buy them"). Where older entries say the one bike in your stand, this wins. Each half-built bike holds a repair stand (`stand` on it, the rode bike has none): one to start, more 15 caps each at the co-op and the bike shop (Supplies; `state.stands`, rider save).
+  With none free, Bare is off and says why; Carry on always works, and builds from before got stands free (`countStands`). A part is on one bike only. In a place, "On your other bikes" lists what would go on and whose it is; an empty place offers "Take the X off the Y". Take
+  apart puts a build's parts in My parts and frees its stand. Shops, `plan` and the Errands missions go build by build (`runFor`; Shopping for picks one), and what you grab is set aside for that build (`state.aside`): the other builds' lists don't
+  count on it and Sell all leaves it, but you can still fit it anywhere. The stand rule, price and setting aside are Claude's. Seen headless; not felt by Finn.
 - Home shed (Finn, 2026-12-19: "a little home shed where you can dump parts ... a place you can chill"): the garage's front wall has a
   yard (`GARAGE.shed` in world.js, drawn by `buildShed` in main.js): workbench and pegboard, milk crates holding the parts bin, a repair
   stand with the bike stored last, a couch, cooler, fire drum and string lights that glow from dusk. Enter there opens a card: work on

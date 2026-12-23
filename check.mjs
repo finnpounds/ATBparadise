@@ -3072,9 +3072,6 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
       let halved = false;
       if (no || G.onBike(s).filter(([q]) => S.ORDER.includes(q)).length) wrong.push(`${name}: not bare ${no}`);
       while (S.toFit(s).length) {
-        // The rig's parts that the bike you came on has too: it keeps them until you take them off it yourself.
-        const kept = s.garage.findIndex(b => b.rode), hers = S.toFit(s).filter(q => kept >= 0 && rig[q] !== 'none' && !S.source(s, q, rig[q]));
-        for (const q of hers) { if (!S.onCame(s, q, rig[q])) wrong.push(`${name}: no ${q} anywhere`); G.takeOff(s, kept, s.garage[kept].parts.find(([t, id]) => G.pile(t) === G.pile(q) && id === rig[q])[0]); }
         const q = S.toFit(s).find(q => !S.stops(s, q, rig[q])), on = G.onBike(s);
         const bad = q ? S.fit(s, q, rig[q]) : `nothing goes on of ${S.toFit(s)}`;
         if (bad || on.some(([o, id]) => s.build[o] !== id)) { wrong.push(`${name}: ${q} ${bad}`); break; }
@@ -3096,6 +3093,64 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     const healed = !s.off.length && G.onBike(s).every(([q, id]) => id in s.owned[q]);
     console.log(`Piece by piece: ${built} rigs built from the bare frame, ${halves} of them left half built and gone back to (${lent} after taking parts off the bike you came on): ${wrong.length ? wrong.join('; ') : 'yes'}. Stem off takes ${gone.join(', ')} with it; grips first: "${early}"; not ridden like that: "${stuck}"`);
     expect(!wrong.length && built > 5 && halves === built && lent && early && gone.includes('bars') && gone.includes('grips') && stuck && fetched && rest && frameStays && healed && count(s) === n0, `building piece by piece is wrong ${[fetched, rest, frameStays, healed]}`);
+  }
+
+  // Several builds at once (2026-12-23): one on each repair stand, more stands bought; each shopped for by itself, no spare
+  // counted on by two of them; parts come straight off any other bike at home, the one you came on last; a build taken apart
+  // gives everything back; and a save from before there were stands keeps every build it had, with a stand for each.
+  {
+    const S = await import('./src/stand.js'), R = await import('./src/partsrun.js'), { gain } = await import('./src/spares.js'), wrong = [];
+    const [A, B, C] = PARTS.frame.filter(f => !f.base && !f.custom && !f.bling && f.id !== STOCK.frame && f.wheel === PARTS.frame.find(q => q.id === STOCK.frame).wheel && !f.mounts?.includes?.('disc')).map(f => f.id);
+    const mine = () => { const s = { free: false, off: [], build: normalise(STOCK), garage: [], bin: {}, dupes: [], bought: [], odo: 0, caps: 99, owned: Object.fromEntries(Object.keys(SLOTS).map(q => [q, { [STOCKED[q]]: 1 }])) };
+      s.owned.shiftHousing = s.owned.brakeHousing = { ...s.owned.brakeHousing, ...s.owned.shiftHousing }; for (const f of [A, B, C]) s.owned.frame[f] = 1; return s; };
+    const count = s => { const n = [], add = (q, id) => n.push(`${G.pile(q)}|${id}`);
+      for (const q in s.owned) if (!G.SHARED.includes(q) && q !== 'paint' && G.pile(q) === q) for (const id in s.owned[q]) if (id !== 'none') add(q, id);
+      for (const b of s.garage) for (const [q, id] of b.parts) add(q, id);
+      for (const q in s.bin) for (const id in s.bin[q]) add(q, id);
+      for (const [q, id] of s.dupes) add(q, id);
+      return n.sort().join(); };
+    const test = (ok, what) => ok || wrong.push(what), frames = s => S.builds(s).map(b => b.build.frame).join();
+    const s = mine(), n0 = count(s);
+    test(!S.startBare(s, A) && S.leave(s).ok && S.startBare(s, B) && !s.off.length, 'a second frame went up on one stand');
+    s.stands = S.stands(s) + 1;
+    test(!S.startBare(s, B) && S.leave(s).ok && frames(s) === `${B},${A}` && s.build.frame === STOCK.frame, 'two stands, not two builds');
+    test(S.startBare(s, C) && !S.toStand(s, s.garage.findIndex(b => b.build.frame === A)) && s.build.frame === A && S.leave(s).ok && frames(s) === `${A},${B}` && count(s) === n0, 'going back to one of them');
+    // The same common saddle bought once, for the one, is not there for the other.
+    const at = f => S.builds(s).find(b => b.build.frame === f), offer = R.plan(s, R.runFor(s, at(B)).at).find(q => q.slot === 'saddle').offer;
+    gain(s, 'saddle', offer.id, 1);
+    test(R.buyFor(s, 'saddle', offer.id, at(B)) && !R.runFor(s, at(B)).at.off.includes('saddle') && R.runFor(s, at(A)).at.off.includes('saddle') && !R.plan(s, R.runFor(s, at(A)).at).find(q => q.slot === 'saddle').have && S.asideFor(s, 'saddle', offer.id, A) && !S.asideFor(s, 'saddle', offer.id, B), 'one saddle counted on twice');
+    gain(s, 'saddle', offer.id, 1);
+    test(!S.asideFor(s, 'saddle', offer.id, A) && S.toSell(s).length === 1, 'a second saddle is not free');
+    // Off the bike you came on, onto the one in the stand; then off that build onto the other; the ride whole again on leaving.
+    s.owned.saddle[PARTS.saddle.find(p => p.id !== 'none' && !(p.id in s.owned.saddle)).id] = 1;
+    const n1 = count(s);
+    S.toStand(s, s.garage.indexOf(at(A)));
+    const from = S.source(s, 'headset', STOCK.headset);
+    test(from?.from === 'bike' && s.garage[from.i].rode && !S.fit(s, 'headset', STOCK.headset) && !G.whole(S.came(s)), 'no part off the bike you came on');
+    const left = S.leave(s);
+    test(left.ok && s.build.frame === STOCK.frame && G.whole({ build: s.build, parts: G.onBike(s) }) && left.back.includes('headset') && count(s) === n1, 'the bike you came on did not get its part back');
+    const spare = PARTS.headset.find(p => p.id !== STOCK.headset && p.id !== 'none' && !p.base && S.goesOn(S.bench(at(A)), 'headset', p.id) && S.goesOn(S.bench(at(B)), 'headset', p.id));
+    if (spare) {
+      s.owned.headset[spare.id] = 1;
+      S.toStand(s, s.garage.indexOf(at(A))); S.fit(s, 'headset', spare.id); S.leave(s); S.toStand(s, s.garage.indexOf(at(B)));
+      const n2 = count(s), q = S.source(s, 'headset', spare.id);
+      test(q?.from === 'bike' && s.garage[q.i].build.frame === A && !S.fit(s, 'headset', spare.id) && S.isOn(s, 'headset', spare.id) && count(s) === n2, 'no part off another build');
+      S.leave(s);
+    } else wrong.push('no headset for both frames');
+    const n3 = count(s), i = s.garage.indexOf(at(B));
+    test(S.apart(s, i) && frames(s) === A && G.framePile(s).includes(B) && count(s) === n3 && !s.aside.some(([f]) => f === B) && !S.noStand(s), 'a build taken apart');
+    // An old save: three half built, no stands counted, the parts bought for one noted on it.
+    const old = mine(); old.stands = 3;
+    for (const f of [A, B, C]) if (S.startBare(old, f) || !S.leave(old).ok) wrong.push('three builds');
+    delete old.stands; for (const b of old.garage) { b.stand = true; b.got = ['saddle']; }
+    old.garage[0].build.saddle = offer.id; old.owned.saddle[offer.id] = 1;
+    const n4 = count(old);
+    S.countStands(old); S.heal(old);
+    test(S.stands(old) === 3 && S.builds(old).length === 3 && S.noStand(old) && count(old) === n4 && !R.runFor(old, S.builds(old).find(b => b.build.frame === old.garage[0].build.frame)).at.off.includes('saddle'), 'an old save with three builds');
+    const fresh = mine(); S.countStands(fresh);
+    test(S.stands(fresh) === 1 && !S.noStand(fresh), 'a new save has one stand');
+    console.log(`Several builds: ${wrong.length ? wrong.join('; ') : 'yes'}: two on two stands, none on a third; a spare is set aside for one of them; parts come off the bike you came on and off another build; an old save keeps its three.`);
+    expect(!wrong.length, `several builds at once are wrong: ${wrong.join('; ')}`);
   }
 
   // Parts runs (partsrun.js): the town's common items are real, suit their shop (the bike shop's are parts still made, a few from before 2005); every slot has an aisle and its plain
