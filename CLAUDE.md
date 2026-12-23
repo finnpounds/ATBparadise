@@ -1613,7 +1613,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   drifts you a little, the bank stops you. Stream pieces don't quite meet at bends and roads cross them, so `afloat` is the land's water, a
   metre either side of it, the water's outline, or a ring where two pieces of a stream come within 6 m (`JOINS`); check.mjs paddles a canoe
   down each river from its upper put-in to its lower. The Oru Inlet (`ORU`, 45 caps, sold with the tackle; `state.boats.oru`, rider save) rides
-  on the bike as a folded box (9.1 kg, packing.js kind `oru`) and launches from the hop-off card wherever fishing's `bankNear` finds water
+  on the bike as a folded box (9.1 kg, packing.js kind `oru`; drawn at 0.7 of its real size: Finn, 2026-12-22, "should be a little smaller") and launches from the hop-off card wherever fishing's `bankNear` finds water
   (alpine lakes too), the bike lashed on its bow. Sailboats (`fleet()`: a daysailer on each lake of 2.5 ha or more, two on a big bay, four a
   map at most) sail rounds of marks on open water, heeling and easing their booms by the real wind; paddle alongside one and Enter climbs
   aboard: your boat is towed behind, you take the tiller and sail it on `sailing()` (nothing within 40 degrees of the wind, fastest on a beam
