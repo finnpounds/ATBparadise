@@ -1725,6 +1725,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   bike's 0.55 m either side, so it hit trees it had cleared. Stones and BBs still are, since the shooting stands were placed with that. Seen headless; not felt by Finn.
   `basket()` catches, spits out (fast and off-centre), lets through (very fast), and knocks back off band, cage or pole. A scorecard
   shows after each hole and at the end; `state.discHoles` keeps each hole's best.
+  It goes however the game is left (`hideCard`, from `getOn` and `getOff`); a round's last card stays seven seconds. Left in the pause after the last hole, disc or mini golf, the round counts (Finn, 2026-12-22: scores "don't vanish after you finish").
 - Mini golf (Finn, 2026-12-18: "take a look at the tiki minigolf folder on my computer and build mini golf into the game"): nine
   original holes on felt lanes with timber rails, side by side on a plot near town on every map (`MINIGOLF` in venues.js), par 24.
   From Tiki Golf (Finn's rebuild of a GameCube minigame, `Code Projects/Games/TikiGolf`) only the mechanics and ball numbers were
