@@ -10,6 +10,7 @@ import { iceMaterial, goldMaterial, glitter } from './bling.js';
 import { riderScale, wearing, CLOTH, SKIN, HAIR_COLOR, START, START_LOOK } from './apparel.js';
 import { crankset, pedal, cassette, rearMech, frontMech, chainRun, chainLoop, cogX, lever, roadLever, shifter, grip, brakeSet, PAD_UP, CANTI_WIDE, saddle as saddleMesh, seatpostHead, hub as hubMesh, stem as stemMesh, quillAdapter, headset as headsetMesh, tread, orient, bake, TOOTH, tyreLabels, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo, seatCollar, skewer, bell as bellMesh, tailLight, wireTail, housingMat, housingTube, fine, isFine, creased, rounded } from './partMesh.js';
 import { frontRack, basket, rearRack, pannier, seatPack, barRoll, frameBag, saddleBag, wedge, stemBag, tankBag } from './cargoMesh.js';
+import { oneMesh } from './onemesh.js';
 import { lighten } from './coarse.js';
 import { FLIP_MIDDLE } from './physics.js';
 export { rounded };
@@ -1391,7 +1392,8 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
 // go from about 180 draw calls to about 70, and as many fewer again into the shadow map. What poseBike and the rest move
 // or show and hide is whatever userData can reach, so those stay their own; userData.slots is no use after this.
 // Call it on a bike just built, before it is posed.
-export function fuse(bike) {
+// one: another rider's bike, all of it as nearly one mesh (onemesh.js).
+export function fuse(bike, one = false) {
   const movers = new Set(), seen = new Set();
   const mark = v => {
     if (!v || typeof v !== 'object' || seen.has(v)) return;
@@ -1407,7 +1409,7 @@ export function fuse(bike) {
   bake(bike, true);
   for (const o of movers) if (!o.isMesh && o.children.length) { o.userData.keep = false; bake(o, true); o.userData.keep = true; }
   for (const [o, keep] of was) o.userData.keep = keep;
-  return lighten(bike);
+  return one && oneMesh(bike, movers) || lighten(bike);
 }
 
 // The bars turned by `a`: about straight up, which is near enough on most bikes. A cargo bike's tall head tube would show it, so its bars

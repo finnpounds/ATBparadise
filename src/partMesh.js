@@ -22,6 +22,7 @@
 // red pulleys; Cook Bros. round tubular arms on a separate star spider.
 import * as THREE from 'three';
 import { lighten } from './coarse.js';
+import { oneMesh } from './onemesh.js';
 import { TOP_STACK, TOOTH, RING_X, RING_STEP, ARM_X } from './geometry.js';
 
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -380,11 +381,13 @@ export function bake(g, blend = false) {
 
 // A thing that will never move again (a bike in a workshop's stand, a kept bike at home): every mesh that shares a
 // material becomes one, moving parts and all, and no matrix is worked out again. Fewer objects for three to walk each frame.
-export function still(g) {
+// one: a bike, or a few, as nearly one mesh whatever they are made of (onemesh.js).
+export function still(g, one = false) {
   g.traverse(o => { if (o.userData.keep) o.userData.keep = false; });
   bake(g, true);
+  one &&= oneMesh(g, new Set());
   g.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = false; });
-  return lighten(g);
+  return one || lighten(g);
 }
 
 // Loose flat-coloured props that never move (posts, signs, pads): all of them under g become one mesh with vertex colours,

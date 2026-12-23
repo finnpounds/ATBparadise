@@ -251,7 +251,7 @@ function nonni({ scene, state }) {
       m.x = q.x; m.z = q.z; m.y = y;
       m.pitch += (Math.atan2(world.height(q.x + fx * 0.6, q.z + fz * 0.6) - world.height(q.x - fx * 0.6, q.z - fz * 0.6), 1.2) - m.pitch) * Math.min(1, started ? dt * 8 : 1);
       const d = Math.hypot(m.x - eye.x, m.z - eye.z);
-      if (!m.near && d < 55 && !built) { built = true; m.near = fuse(buildBike(PRESETS[RIGS[m.place % 3]], { rider: true, who: dress(m), lite: true })); scene.add(m.near); }
+      if (!m.near && d < 55 && !built) { built = true; m.near = fuse(buildBike(PRESETS[RIGS[m.place % 3]], { rider: true, who: dress(m), lite: true }), true); scene.add(m.near); }
       else if (m.near && d > 75) { scene.remove(m.near); m.near.traverse(o => o.geometry?.dispose()); m.near = null; }
       m.far.visible = !m.near && d < 240;
       if (m.far.visible) { m.far.position.set(m.x, y, m.z); m.far.rotation.set(-m.pitch, m.heading, 0); }

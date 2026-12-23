@@ -1106,7 +1106,7 @@ function* buildYard(i) {
   parked.rotation.order = 'YXZ';
   parked.rotation.z = -0.2;                             // leaning on the wall
   yield;
-  still(g);                                             // none of that moves again: one mesh a material (partMesh.js)
+  still(g, true);                                       // none of that moves again: one mesh a material (partMesh.js)
   const keeper = put(buildKeeper(APRONS[i % APRONS.length]), w.keeper, Math.atan2(w.face[0], w.face[1]));
   scene.add(g);
   const [x, z] = w.keeper;
@@ -1159,7 +1159,7 @@ function buildShed() {
   const stand = place(S.stand, along), bikes = (state.garage ?? []).slice(-SHOWN).reverse(), kept = bikes[0];
   stand.add(buildStand());
   // Each bike is tens of milliseconds to make, so they are wheeled out one a frame after the yard is up (updateShed), newest first.
-  const todo = [], wheelOut = (q, parent, set) => todo.push(() => { const b = buildBike(q.build, { rider: false, lite: true }); for (const s of hidden(missing(q))) for (const p of b.userData.slots[s] ?? []) p.removeFromParent(); still(b); set(b); b.updateMatrix(); if (!parent.parent) g.add(parent); parent.add(b); });   // (a spot left empty by the baking was taken out of the yard)
+  const todo = [], wheelOut = (q, parent, set) => todo.push(() => { const b = buildBike(q.build, { rider: false, lite: true }); for (const s of hidden(missing(q))) for (const p of b.userData.slots[s] ?? []) p.removeFromParent(); still(b, true); set(b); b.updateMatrix(); if (!parent.parent) g.add(parent); parent.add(b); });   // (a spot left empty by the baking was taken out of the yard)
   if (kept) wheelOut(kept, stand, b => { b.position.y = CLAMP.y; });
   bikes.slice(1).forEach((q, k) => {
     const spot = place(S.park(k), out);
@@ -1246,7 +1246,7 @@ function buildFolk(k) {
   parked.position.set(p.bikeAt[0], world.height(...p.bikeAt), p.bikeAt[1]);
   parked.rotation.order = 'YXZ';
   parked.rotation.set(0, p.along, -0.12);         // on its kickstand
-  still(parked);                                  // it stands there for good: a few meshes, not a hundred
+  still(parked, true);                                  // it stands there for good: a few meshes, not a hundred
   g.add(parked);
   return folks[k] = { g, who };
 }
@@ -2199,7 +2199,7 @@ function messengerFrame(dt) {
     messenger = null; return;
   }
   if (!courier) {
-    const ride = fuse(buildBike(PRESETS[MESSENGER.rig], { who: someone(7), lite: true })), g = new THREE.Group();
+    const ride = fuse(buildBike(PRESETS[MESSENGER.rig], { who: someone(7), lite: true }), true), g = new THREE.Group();
     packLoad(ride, [{ key: 'satchel', kind: 'parcel', at: 'back', size: 1, kg: 1 }]);
     g.add(ride); scene.add(g);
     courier = { g, ride, pose: { wheelie: 0, nose: 0, stand: 0, grounded: true, walking: false, skid: false, backing: false, drift: 0, table: 0 } };
@@ -2915,7 +2915,7 @@ function drawRiders(dt) {
     if (!d) {
       if (built) return;
       built = true;
-      const g = new THREE.Group(), ride = (down ? still : fuse)(buildBike(PRESETS[r.rig], { rider: !down, who: someone(i + 1), lite: true }));   // dressed from the same racks as you (apparel.js); left standing, nothing on it moves
+      const g = new THREE.Group(), ride = (down ? still : fuse)(buildBike(PRESETS[r.rig], { rider: !down, who: someone(i + 1), lite: true }), true);   // dressed from the same racks as you (apparel.js); left standing, nothing on it moves
       ride.matrixAutoUpdate = true;
       g.add(ride);
       let me = null;
