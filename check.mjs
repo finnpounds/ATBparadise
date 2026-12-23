@@ -5606,6 +5606,48 @@ if (MAP_ID === 'fourwinds') {
   console.log(`\nNothing grows through what is built: ${built().length} boxes, ${n - world.TREES.length} of ${n} trees out (${Object.entries(gone.felled).map(([k, c]) => `${k} ${c}`).join(', ')}), ${gone.bushes} bushes and ${gone.plants} plants, in ${ms.toFixed(0)} ms.`);
 }
 
+// What is built over the ground to stand on (floors.js): the top of its boards is the ground there, for a bike, for feet and for who stands about, on
+// every porch, platform, dock, pad and deck; you get up onto it, off it and under it without a jolt; and no trail is in its way.
+{
+  const F = await import('./src/floors.js'), { stepWalker, createWalker } = await import('./src/footwork.js'), { PEOPLE } = await import('./src/people.js'), { STATION } = await import('./src/venues.js');
+  const all = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.ROCKS, world.LOGS, world.BUILDINGS, world.TREES.length, PATHS.map(p => p.pts)]), had = all(), t0 = performance.now();
+  const floors = F.layFloors(), ms = performance.now() - t0, at = f => `${f.k} at ${f.x.toFixed(0)}, ${f.z.toFixed(0)}`, count = k => floors.filter(f => f.k === k).length, bad = { off: [], ride: [], foot: [], trail: [] };
+  expect(all() === had && F.layFloors() === floors, 'laying the floors moved something');
+  expect(count('porch') === 2 * world.BUILDINGS.filter(b => b.porch).length && count('ramp') === world.GLIDERS.length && count('helipad') === (world.HELIPAD ? 1 : 0) + world.FAR.filter(h => h.kind !== 'dock').length
+    && count('lift') === world.LIFTS.filter(l => world.liftKind(l) !== 'cable').reduce((n, l) => n + (l.stops?.length ?? 0), 0) && (!STATION || STATION.depot || count('station') > 4), 'a porch, ramp, pad, lift station or platform has no floor');
+  const top = f => Math.max(...floors.filter(g => Math.hypot(...[g.x - f.x, g.z - f.z]) < 14 && world.onFloor(f.x, f.z) && inFloor(g, f.x, f.z)).map(g => g.y)), tried = {};
+  for (const f of floors) {
+    const y = height(f.x, f.z), ground = height(f.x, f.z, false);
+    if (!world.onDeck(f.x, f.z) && y > Math.max(ground, top(f)) + 0.12 || y < f.y - 0.02 && !world.BRIDGES.some(b => Math.hypot(b.a[0] - f.x, b.a[1] - f.z) < b.len)) bad.off.push(`${at(f)} ${(y - f.y).toFixed(2)}`);
+    if (y - ground > 3) { const was = world.feetAt(ground); if (height(f.x, f.z) > ground + 0.05) bad.off.push(`${at(f)}: lifted from under it`); world.feetAt(was); }
+    if ((tried[f.k] = (tried[f.k] ?? 0) + 1) > 8) continue;
+    // Ridden at from both ends and both sides, at a walk and at 25 km/h: on top of it, or stopped by its side, never in it or thrown off it.
+    for (const side of [0, 1, 2, 3]) for (const v of [3, 7]) {
+      const a = Math.atan2(f.s, f.c) + side * Math.PI / 2, far = (f.r ?? (side % 2 ? f.hw : f.hd)) + 3, x = f.x - Math.sin(a) * far, z = f.z - Math.cos(a) * far;
+      if (blocked(x, z, 0, height(x, z)) || surfaceAt(x, z) === 'water') continue;
+      const b = createBike(x, z, a, world); b.vx = Math.sin(a) * v; b.vz = Math.cos(a) * v;
+      let up = 0, sunk = 0;
+      for (let t = 0; t < 2 * far / v; t += DT) { stepBike(b, { ...NEUTRAL }, DT, world); const g = height(b.x, b.z); if (world.onFloor(b.x, b.z)) { up = Math.max(up, b.y - g); sunk = Math.max(sunk, g - b.y); } }
+      if (up > 0.35 || sunk > 0.05 || b.crashed) bad.ride.push(`${at(f)} at ${v} m/s: ${up.toFixed(2)} up, ${sunk.toFixed(2)} down`);
+    }
+    // And walked up onto, from whichever side lets you.
+    let best = Infinity;
+    for (let i = 0; i < 8 && best > 0.03; i++) {
+      const a = i * Math.PI / 4, far = Math.max(f.r ?? 0, f.r ? 0 : Math.hypot(f.hw, f.hd)) + 1.5, me = createWalker(f.x - Math.sin(a) * far, height(f.x - Math.sin(a) * far, f.z - Math.cos(a) * far), f.z - Math.cos(a) * far);
+      for (let t = 0; t < far / 2 && Math.hypot(me.x - f.x, me.z - f.z) > 0.3; t += DT) stepWalker(me, { dx: Math.sin(a), dz: Math.cos(a), m: 1, run: false, jump: false }, DT, { stand: world.standOn, blocked: world.walkBlocked });
+      if (Math.hypot(me.x - f.x, me.z - f.z) < 0.4) best = Math.min(best, Math.abs(me.y - height(me.x, me.z)) + (world.onFloor(me.x, me.z) ? 0 : 1));
+    }
+    if (best > 0.03 && best < Infinity) bad.foot.push(`${at(f)} ${best.toFixed(2)}`);
+  }
+  // The middle of every trail is left as it was, but for a launch or a pad that lies across it.
+  for (const p of PATHS) for (let i = 0; i < p.pts.length; i += 2) { const [x, z] = [p.pts[i], p.pts[i + 1]], f = world.onFloor(x, z, 0.4), up = f && height(x, z) - height(x, z, false); if (up > 0.2 && f.k !== 'ramp') bad.trail.push(`${at(f)} ${up.toFixed(2)} over ${p.name}`); }
+  for (const p of PEOPLE) if (Math.abs(p.y - height(p.x, p.z)) > 0.01) bad.off.push(p.name);
+  expect(!bad.off.length, `not stood on top of: ${bad.off.slice(0, 6).join('; ')}`); expect(!bad.ride.length, `ridden badly over: ${bad.ride.slice(0, 6).join('; ')}`);
+  expect(!bad.foot.length, `walked into, not onto: ${bad.foot.slice(0, 6).join('; ')}`); expect(!bad.trail.length, `in a trail's way: ${bad.trail.slice(0, 6).join('; ')}`);
+  console.log(`\nFloors to stand on: ${Object.keys(tried).map(k => `${count(k)} ${k}`).join(', ')}, laid in ${ms.toFixed(0)} ms.`);
+}
+function inFloor(g, x, z) { const dx = x - g.x, dz = z - g.z; return g.r ? Math.hypot(dx, dz) <= g.r : Math.abs(dx * g.c - dz * g.s) <= g.hw && Math.abs(dx * g.s + dz * g.c) <= g.hd; }
+
 // On foot (footwork.js): the walk, the jog, the run and the jump on the flat, then real walking on this map: along its trails, up
 // onto its rocks and logs, straight at trunks and walls, and the camera behind you kept out of the ground and out of buildings.
 {

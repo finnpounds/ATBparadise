@@ -3,6 +3,7 @@
 // it instead of riding while you are in the air, and gives it the bike, so the bike is where you are (the ground, the sky
 // and the map follow it). Frame rate: a ramp is one baked mesh and a wing, shown within 500 m; the flight is one group.
 import * as THREE from '../vendor/three.module.js';
+import { heliPad } from './floors.js';
 import * as world from './world.js';
 import { GLIDER, HELI, rollOn, createGlide, stepGlide, createThermals, createHeli, stepHeli, flyHome } from './flight.js';
 import { windAt } from './wind.js';
@@ -70,16 +71,16 @@ export function heliMesh() {
 
 export function createFlying({ scene, camera, bike, state, sound, toast, setRider, bikeMesh, poseBike, look, save, menu, putBike, sun = () => 1, landed = () => {}, seen = () => 1, tell = () => {}, mend = () => {} }) {
   const LAUNCHES = world.GLIDERS.map((l, i) => ({ ...l, i }));
-  const PAD = world.HELIPAD;
+  const PAD = world.HELIPAD, under = (x, z) => world.height(x, z, false);   // the ground the ramps and the pad are built on (floors.js)
   // ---- The launches: a plank ramp tipped down the hill, a windsock, and a glider standing on its base bar. ----
   const sites = LAUNCHES.map(l => {
-    const g = new THREE.Group(), y = world.height(l.x, l.z);
-    const s = Math.sin(l.out), c = Math.cos(l.out), y1 = world.height(l.x + s * 6, l.z + c * 6);
+    const g = new THREE.Group(), y = under(l.x, l.z);
+    const s = Math.sin(l.out), c = Math.cos(l.out), y1 = under(l.x + s * 6, l.z + c * 6);
     const tilt = Math.atan2(y - y1 + 0.3, 6);
     const ramp = new THREE.Group(); ramp.position.set(0, 0.35, 2); ramp.rotation.x = tilt; g.add(ramp);
     for (let k = 0; k < 8; k++) box(ramp, 3, 0.06, 0.72, k % 2 ? 0x9a7a52 : 0x8b6d47, [0, 0, 0.4 + k * 0.75]);
     for (const sx of [-1.4, 1.4]) box(ramp, 0.12, 0.12, 6.1, 0x5a4a40, [sx, -0.08, 3.05]);
-    for (const [sx, sz] of [[-1.4, 7], [1.4, 7]]) { const h = Math.max(0.3, y + 0.35 - Math.sin(tilt) * 5 - world.height(l.x + s * sz + c * sx, l.z + c * sz - s * sx)); box(g, 0.14, h + 0.4, 0.14, 0x5a4a40, [sx, 0.35 - Math.sin(tilt) * 5 - h / 2 - 0.2, sz]); }
+    for (const [sx, sz] of [[-1.4, 7], [1.4, 7]]) { const h = Math.max(0.3, y + 0.35 - Math.sin(tilt) * 5 - under(l.x + s * sz + c * sx, l.z + c * sz - s * sx)); box(g, 0.14, h + 0.4, 0.14, 0x5a4a40, [sx, 0.35 - Math.sin(tilt) * 5 - h / 2 - 0.2, sz]); }
     box(g, 0.08, 4, 0.08, 0xdddddd, [-2.6, 2, 0]);                    // the windsock's pole
     box(g, 0.3, 0.3, 1.1, 0xf08a24, [-2.6, 3.8, 0.55]);
     g.position.set(l.x, y, l.z); g.rotation.y = l.out;
@@ -92,10 +93,9 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
   // ---- The helipad: a grey pad with a white H, and a helicopter whose rotor idles round. ----
   let heli = null, rotor = null, tailRotor = null, padBody = null, padSpot = null, broke = null;
   if (PAD) {
-    const g = new THREE.Group(), y = Math.max(...[[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]].map(([a, b]) => world.height(PAD.x + a, PAD.z + b)));
-    const back = PAD.face + Math.PI;                                   // the pad lies behind where you stand, away from the path
+    const g = new THREE.Group(), { back, y: top } = heliPad(), y = top - 0.05, down = y - under(PAD.x, PAD.z);   // the pad lies behind where you stand, away from the path (floors.js)
     const padG = new THREE.Group(); padG.position.set(0, 0, 8); g.add(padG);
-    const disc = new THREE.Mesh(new THREE.CylinderGeometry(6, 6.3, 0.5, 20), mat(0x6d7278)); disc.position.y = -0.2; disc.receiveShadow = true; padG.add(disc);
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(6, 6.3, 1.6, 20), mat(0x6d7278)); disc.position.y = -0.75; disc.receiveShadow = true; padG.add(disc);
     for (const sx of [-1.1, 1.1]) box(padG, 0.4, 0.02, 3, 0xf2efe6, [sx, 0.06, 0]);
     box(padG, 2.2, 0.02, 0.4, 0xf2efe6, [0, 0.06, 0]);
     const hm = heliMesh(), body = hm.body; rotor = hm.rotor; tailRotor = hm.tail; padBody = body;
@@ -105,8 +105,8 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     box(broke, 0.9, 0.35, 0.8, 0x8a9096, [0, 2.32, 0.3]); box(broke, 0.3, 0.5, 0.3, 0xb8862f, [0.45, 2.3, -0.3]);
     for (const s of [-1, 1]) box(broke, 1.1, 0.06, 0.9, 0xd7263d, [s * 2.3, 0.12, -1.3], [0, 0.5 * s, 0.12]);
     for (const s of [-1, 1]) box(broke, 0.03, 0.42, 0.26, 0xffc24a, [s * 0.87, 1.5, 0.9]);
-    box(g, 0.1, 2.4, 0.1, 0x3a3a3a, [-2.2, 1.2, 1.2]);                // a sign post by where you stand
-    box(g, 1.6, 0.5, 0.06, 0x1f3b5a, [-2.2, 2.2, 1.2]);
+    box(g, 0.1, 2.4, 0.1, 0x3a3a3a, [-2.2, 1.2 - down, 1.2]);                // a sign post by where you stand
+    box(g, 1.6, 0.5, 0.06, 0x1f3b5a, [-2.2, 2.2 - down, 1.2]);
     g.position.set(PAD.x, y, PAD.z); g.rotation.y = back;
     scene.add(g); heli = g;
     g.updateMatrixWorld(true);
