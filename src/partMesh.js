@@ -2238,6 +2238,19 @@ export function headset(part, M, { top, bottom, up, r = 0.021, threaded = true, 
   return bake(g);
 }
 
+// ---- quill adapter ----
+// For a threadless stem on a threaded steerer: a quill down into it, a shoulder the stem sits on, and above that a stub as fat as a
+// threadless steerer, which the stem clamps round. top: the shoulder's middle, axis up the steerer, head: where the quill goes
+// in out of sight. h: how much stub stands above the shoulder. whole: lying about by itself, with its wedge showing.
+export function quillAdapter(part, M, { top = v(0, 0, 0), axis = UP, head = v(0, -0.12, 0), h = 0.041, whole = false } = {}) {
+  const g = new THREE.Group(), c = M(part.color), q = part.quill === 1 ? 0.0111 : 0.0127, r = part.top * 0.0127, foot = -top.distanceTo(head);
+  const along = prof => turned(g, c, prof, [top.x, top.y, top.z], 20).quaternion.setFromUnitVectors(v(1, 0, 0), axis), at = d => top.clone().addScaledVector(axis, d);
+  along([[foot, whole ? 0 : q - 0.0004], [foot, q], [-0.014, q], [-0.0045, r + 0.0012], [-0.0005, r + 0.0012], [0, r + 0.0004], [0.0004, r], [h - 0.001, r], [h, r - 0.001], [h, 0]]);
+  rod(g, M(BLACK), 0.0062, at(h - 0.0005), at(h + 0.0005), 12); rod(g, M(STEEL), 0.0036, at(h - 0.0005), at(h + 0.0009), 6);   // the expander bolt
+  if (whole) { const w = rod(g, M(STEEL), q, at(foot - 0.026), at(foot - 0.002), 16); w.position.x += 0.0025; }                // the wedge, a little to one side as it grips
+  return g;
+}
+
 // ---- stem ----
 // A stem from `top` (where it meets the steerer, the axis running up the steerer along `axis`) out to
 // the bar clamp at `clamp`. A quill dives down into the steerer to the headset at `head` and has a
@@ -2251,7 +2264,8 @@ const STEM = {
   'nitto-dirt-drop': { make: 'forged' }, 'velo-orange-quill-31': { make: 'tube' }, 'syncros-cattle-prod': { bolts: 2 }, 'answer-atac': { hanger: true },
   'salsa-moto': { cap: 0xd4a73a }, 'ritchey-4-axis': { window: true }, 'salsa-guide': { window: true },
 };
-export function stem(part, M, { top = v(0, 0, 0), clamp = v(0, 0.02, 0.1), axis = UP, head = v(0, -0.06, 0), headset = false } = {}) {
+// adapter: a threadless stem on a quill adapter, which is drawn by itself.
+export function stem(part, M, { top = v(0, 0, 0), clamp = v(0, 0.02, 0.1), axis = UP, head = v(0, -0.06, 0), headset = false, adapter = false } = {}) {
   const g = new THREE.Group(), c = M(part.color ?? SILVER), steel = M(STEEL), dark = M(BLACK);
   const barR = part.clamp / 2000 + 0.004;
   const out = clamp.clone().sub(top).normalize();
@@ -2306,7 +2320,7 @@ export function stem(part, M, { top = v(0, 0, 0), clamp = v(0, 0.02, 0.1), axis 
     }
   } else {
     const h = 0.04, big = part.clamp > 30;
-    rod(g, steel, 0.0145, head, top.clone().addScaledVector(axis, h / 2 + 0.006), 12);              // the steerer, up through the stem
+    if (!adapter) rod(g, steel, 0.0145, head, top.clone().addScaledVector(axis, h / 2 + 0.006), 12);              // the steerer, up through the stem
     if (!headset) for (let k = 0; k < 2; k++) rod(g, dark, 0.017, head.clone().lerp(top, 0.3 + k * 0.3), head.clone().lerp(top, 0.3 + k * 0.3).addScaledVector(axis, 0.008), 12);   // spacers (the bike draws its own)
     rod(g, c, 0.019, top.clone().addScaledVector(axis, -h / 2), top.clone().addScaledVector(axis, h / 2), 14);   // the clamp round the steerer
     rod(g, dark, 0.016, top.clone().addScaledVector(axis, h / 2), top.clone().addScaledVector(axis, h / 2 + 0.006), 12);   // top cap

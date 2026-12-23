@@ -8,7 +8,7 @@ import { dressRider, bone, bone2, joint as bend, clothMaterial } from './riderMe
 import { makeSide, layHand, propMesh, dressProp } from './handheld.js';
 import { iceMaterial, goldMaterial, glitter } from './bling.js';
 import { riderScale, wearing, CLOTH, SKIN, HAIR_COLOR, START, START_LOOK } from './apparel.js';
-import { crankset, pedal, cassette, rearMech, frontMech, chainRun, chainLoop, cogX, lever, roadLever, shifter, grip, brakeSet, PAD_UP, CANTI_WIDE, saddle as saddleMesh, seatpostHead, hub as hubMesh, stem as stemMesh, headset as headsetMesh, tread, orient, bake, TOOTH, tyreLabels, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo, seatCollar, skewer, bell as bellMesh, tailLight, wireTail, housingMat, housingTube, fine, isFine, creased, rounded } from './partMesh.js';
+import { crankset, pedal, cassette, rearMech, frontMech, chainRun, chainLoop, cogX, lever, roadLever, shifter, grip, brakeSet, PAD_UP, CANTI_WIDE, saddle as saddleMesh, seatpostHead, hub as hubMesh, stem as stemMesh, quillAdapter, headset as headsetMesh, tread, orient, bake, TOOTH, tyreLabels, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo, seatCollar, skewer, bell as bellMesh, tailLight, wireTail, housingMat, housingTube, fine, isFine, creased, rounded } from './partMesh.js';
 import { frontRack, basket, rearRack, pannier, seatPack, barRoll, frameBag, saddleBag, wedge, stemBag, tankBag } from './cargoMesh.js';
 import { lighten } from './coarse.js';
 import { FLIP_MIDDLE } from './physics.js';
@@ -577,7 +577,11 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
     tube(cockpit, metal, 0.012, rel(headTop), stemTop);
     ball(cockpit, metal, 0.015, stemTop);
     for (const s of [-1, 1]) tube(cockpit, metal, 0.009, stemTop, clamp.clone().add(v(s * 0.07, 0, 0)));
-  } else fit('stem', steer, stemMesh(parts.stem, mat, { top: stemTop, clamp, axis: steerer.clone().negate(), head: rel(headTop), headset: true }));
+  } else {
+    const axis = steerer.clone().negate(), adapter = parts.adapter.id !== 'none';
+    fit('stem', steer, stemMesh(parts.stem, mat, { top: stemTop, clamp, axis, head: rel(headTop), headset: true, adapter }));
+    if (adapter) fit('adapter', steer, quillAdapter(parts.adapter, mat, { top: stemTop.clone().addScaledVector(axis, -0.02), axis, head: rel(headTop) }));   // under the stem's clamp
+  }
   const wrap = mat(parts.grips.color), drop = bars.type === 'drop', sh = parts.shifters;
   // Walk back along the bar from point i by d metres: where that is and which way the bar runs there.
   const back = (line, i, d) => {

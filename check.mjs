@@ -921,6 +921,28 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   const [s, l] = [short, long].map(b => ({ quick: tuneFor(b).quick, lean: layout(resolve(b)).lean, hand: layout(resolve(b)).hand[2] }));
   console.log(`  50 mm stem vs 90 mm on a Karate Monkey: steering ${s.quick.toFixed(2)} vs ${l.quick.toFixed(2)}, grips ${((l.hand - s.hand) * 1000).toFixed(0)} mm further back, back ${s.lean}° vs ${l.lean}° from upright`);
   expect(s.quick > l.quick && s.hand < l.hand - 0.03, 'stem length does not change the reach and steering');
+  // A threadless stem's angles, and flipped or not (2026-12-22): each moves the grips; a quill has neither.
+  for (const p of PARTS.stem) expect(p.kind === 'quill' ? !p.angles : p.angles?.includes(p.rise) && (p.rise === 0 || !p.angles.includes(0)), `${title(p)}: its angles are wrong`);
+  const vo = { ...STOCK, frame: 'surly-karate-monkey', stem: 'velo-orange-threadless', bars: STOCK.bars }, up = (b, fit) => layout(resolve({ ...b, fit })).hand[1] * 1000;
+  const h = [up(vo, { angle: 17 }), up(vo, {}), up(vo, { flip: 1 }), up(vo, { angle: 17, flip: 1 })];
+  console.log(`  the Velo Orange threadless on a Karate Monkey, grips against its 6°: 17° ${(h[0] - h[1]).toFixed(0)} mm, 6° flipped ${(h[2] - h[1]).toFixed(0)}, 17° flipped ${(h[3] - h[1]).toFixed(0)}`);
+  expect(h[0] > h[1] + 10 && h[1] > h[2] + 10 && h[2] > h[3] + 10, 'a stem\'s angle or flipping it does not move the grips');
+  expect(up(STOCK, { angle: 17, flip: 1 }) === up(STOCK, {}), 'a quill stem was flipped');
+  expect(up(vo, { angle: 25 }) === h[1], 'a stem took an angle it was not made in');
+  // The quill adapter: needed for a threadless stem on a threaded steerer, of the steerer's size, and nowhere else. You have to have one.
+  const { needs, normalise } = await import('./src/catalogue.js'), S = await import('./src/stand.js'), R = await import('./src/partsrun.js');
+  const x4 = normalise({ ...STOCK, stem: 'thomson-elite-x4' }), ad = id => part('adapter', id);
+  for (const frame of PARTS.frame) for (const stem of PARTS.stem) { const b = normalise({ ...STOCK, frame: frame.id, stem: stem.id }), on = frame.threaded && part('stem', b.stem).kind === 'threadless'; expect((b.adapter !== 'none') === on && !why('adapter', ad(b.adapter), b), `${title(frame)} with the ${title(stem)}: wrong adapter`); }
+  for (const [id, b] of [['none', x4], ['velo-orange-stem-adapter', x4], ['origin8-adapter-118', STOCK], ['origin8-adapter-118', vo]]) expect(why('adapter', ad(id), b), `not locked: the ${id} adapter on a ${b.frame}`);
+  expect(needs(STOCK, 'stem', 'thomson-elite-x4', (s, id) => s !== 'adapter' || id === 'none').join() === 'adapter' && !needs(STOCK, 'stem', 'thomson-elite-x4', () => true).length, 'a threadless stem should want an adapter you have');
+  const old = { ...STOCK, frame: PARTS.frame.find(f => f.threaded && f.steerer === 1).id, stem: 'velo-orange-threadless' }, shims = a => gearing(resolve({ ...old, adapter: a })).notes.filter(n => /on a 1" steerer/.test(n)).length;
+  expect(shims('origin8-adapter-1') === 1 && shims('velo-orange-stem-adapter') === 0, 'a 1⅛" stem wants a shim on a 1" adapter only');
+  for (const kind of ['coop', 'shop']) { const sold = R.staples(WORKSHOPS.findIndex(w => w.kind === kind)).filter(o => o.slot === 'adapter').map(o => ad(o.id)); expect([1, 1.125].every(q => sold.some(p => p.quill === q)), `the ${kind} has no adapter for every steerer`); }
+  const owned = Object.fromEntries(Object.keys(SLOTS).map(q => [q, { [STOCK[q]]: 1 }])); owned.stem['thomson-elite-x4'] = 1;
+  const state = { build: normalise(STOCK), owned, off: ['stem'], garage: [], bin: {} };
+  expect(/adapter/.test(S.fit(state, 'stem', 'thomson-elite-x4')), 'in the stand a threadless stem went on with no adapter');
+  owned.adapter['profile-design-adapter'] = 1;
+  expect(S.fit(state, 'stem', 'thomson-elite-x4') === '' && state.build.adapter === 'profile-design-adapter', 'in the stand the adapter you have was not used');
 }
 { // Riding with friends (net.js): a rider's state goes over the wire and back within a centimetre; room codes read back
   // from a link; things dropped go to the first to ask for them and nobody else.
@@ -1120,7 +1142,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
 // Fit: the seatpost, stem spacers and bar roll move the saddle and the grips, and stay inside their limits.
 {
   const { layout } = await import('./src/geometry.js');
-  const { resolve, normalise, fitOf, FIT } = await import('./src/catalogue.js');
+  const { resolve, normalise, fitOf, FIT, SPACER_COLOURS } = await import('./src/catalogue.js');
   const at = fit => layout(resolve({ ...STOCK, fit })), base = at({}), up = at({ post: 40, stem: 60, bars: 30 }), wild = fitOf({ fit: { post: 999, stem: -999, bars: 'x' } });
   console.log(`\nFit: seatpost +40 mm lifts the saddle ${((up.saddle[1] - base.saddle[1]) * 1000).toFixed(0)} mm; stem +60 mm and bars rolled 30 degrees lift the grips ${((up.hand[1] - base.hand[1]) * 1000).toFixed(0)} mm and bring them back ${((base.hand[2] - up.hand[2]) * 1000).toFixed(0)} mm; rider's back ${base.lean} to ${up.lean} degrees.`);
   expect(up.saddle[1] > base.saddle[1] + 0.03 && up.hand[1] > base.hand[1] + 0.04 && wild.post === FIT.post[1] && wild.stem === FIT.stem[0] && wild.bars === 0, 'fit settings do not move the bike, or are not limited');
@@ -1130,9 +1152,10 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
     const { PRESETS } = await import('./src/catalogue.js'), { SPACERS_AT } = await import('./src/geometry.js');
     const rip = b => layout(resolve({ ...PRESETS['Modern 1×12 ripper'], ...b })), lo = rip({ fit: { stem: FIT.stem[0] } }), mid = rip({}), hi = rip({ fit: { stem: FIT.stem[1] } });
     console.log(`  headset spacers on a threadless stem: ${lo.spacers} to ${hi.spacers} mm (${mid.spacers} as set up); a quill stem: ${base.spacers}`);
+    expect(SPACER_COLOURS.length === FIT.spacer[1] + 1, 'a spacer colour cannot be picked, or there is one too few');
     expect(lo.spacers === 0 && mid.spacers === SPACERS_AT && hi.spacers === SPACERS_AT + FIT.stem[1] && base.spacers === 0 && hi.hand[1] > lo.hand[1] + 0.05, 'headset spacers do not follow the stem height');
   }
-  expect(JSON.stringify(normalise({ ...STOCK, fit: { post: 20 } }).fit) === JSON.stringify({ post: 20, stem: 0, bars: 0, tilt: 0, lever: 0, psi: 0, spacer: 0, slack: 0, straddle: 0 }), 'a build should keep its fit');
+  expect(JSON.stringify(normalise({ ...STOCK, fit: { post: 20 } }).fit) === JSON.stringify({ post: 20, stem: 0, bars: 0, tilt: 0, lever: 0, psi: 0, spacer: 0, slack: 0, straddle: 0, angle: 0, flip: 0 }), 'a build should keep its fit');
   // The seatpost goes up to +200 mm, and down only until it meets the frame: on every frame, the
   // lowest it goes leaves the saddle clear of the seat collar.
   const { lowestPost } = await import('./src/geometry.js');

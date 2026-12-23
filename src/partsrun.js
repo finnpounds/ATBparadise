@@ -17,6 +17,7 @@ export const PLAIN = {
   frame: 'The bike itself. Every other part bolts onto it, so it decides which ones fit.',
   headset: 'The bearings the fork and handlebar turn on. It has to match the frame.',
   stem: 'Holds the handlebar to the frame. Longer stretches you out, shorter sits you up and steers quicker.',
+  adapter: 'Lets a threadless stem go on an old frame made for quill stems. No other bike needs one.',
   bars: 'What you hold and steer with. Swept back is upright and easy; drops are low and fast.',
   grips: 'What your hands are on. Any grips go on any bike.',
   bell: 'So people know you are there. Goes on anything.',
@@ -50,11 +51,11 @@ export const PLAIN = {
 export const AISLES = [
   ['frame', 'Frames', ['frame']], ['wheels', 'Wheels and tyres', ['tyres', 'rims', 'hubs', 'spokes', 'nipples', 'skewers']],
   ['gears', 'Gears and chain', ['drivetrain', 'cranks', 'rings', 'cassette', 'chain', 'rearMech', 'frontMech', 'shifters', 'ringBolts', 'crankCaps']],
-  ['brakes', 'Brakes', ['brakes', 'levers', 'rotors', 'ferrules']], ['bars', 'Bars and stems', ['bars', 'stem', 'headset', 'grips', 'bell']],
+  ['brakes', 'Brakes', ['brakes', 'levers', 'rotors', 'ferrules']], ['bars', 'Bars and stems', ['bars', 'stem', 'adapter', 'headset', 'grips', 'bell']],
   ['seat', 'Saddles and pedals', ['saddle', 'pedals', 'collar']], ['lights', 'Lights', ['light', 'headlamp', 'tail']],
   ['bags', 'Racks and bags', ['cargo', 'rack', 'seatbag', 'framebag', 'stembag', 'kickstand']],
 ];
-export const SHELF = { frame: 'Frames', bars: 'Handlebars', stem: 'Stems', headset: 'Headsets', cranks: 'Cranks', cassette: 'Back gears', chain: 'Chains', frontMech: 'Front derailleurs', rearMech: 'Rear derailleurs', saddle: 'Saddles',
+export const SHELF = { frame: 'Frames', bars: 'Handlebars', stem: 'Stems', adapter: 'Stem adapters', headset: 'Headsets', cranks: 'Cranks', cassette: 'Back gears', chain: 'Chains', frontMech: 'Front derailleurs', rearMech: 'Rear derailleurs', saddle: 'Saddles',
   light: 'Bike lights', headlamp: 'Headlamps', tail: 'Rear lights', bell: 'Bells', drivetrain: 'Whole groupsets', cargo: 'Front racks and bags', rack: 'Rear racks', kickstand: 'Kickstands', collar: 'Seatpost clamps' };
 
 // ---- Common items ----
@@ -62,7 +63,7 @@ export const SHELF = { frame: 'Frames', bars: 'Handlebars', stem: 'Stems', heads
 // of every part for nearly any bike. They never sell out, and you can buy one you have already.
 const STAPLES = {
   coop: {
-    headset: ['tange-passage', 'tange-levin', 'dia-compe-aheadset-1'], stem: ['kalloy-quill', 'kalloy-quill-1'], bars: ['answer-hyperlite'], grips: ['grab-on-foam'],
+    headset: ['tange-passage', 'tange-levin', 'dia-compe-aheadset-1'], stem: ['kalloy-quill', 'kalloy-quill-1'], adapter: ['origin8-adapter-118', 'origin8-adapter-1'], bars: ['answer-hyperlite'], grips: ['grab-on-foam'],
     brakes: ['dia-compe-986', 'shimano-deore-lx-m570-v'], levers: ['dia-compe-ss5', 'shimano-lx-m570-levers'],
     hubs: ['shimano-fh-m550', 'shimano-deore-freewheel-hub'], spokes: ['plain-14g'], rims: ['mavic-m231', 'sun-rhyno-lite'], tyres: ['panaracer-smoke', 'specialized-ground-control'],
     cranks: ['shimano-stx-rc-cranks'], pedals: ['suntour-xc-ii'], cassette: ['shimano-hg-7-11-28', 'shimano-hg-8-11-30', 'suntour-7-freewheel-13-28'], chain: ['shimano-hg-chain'],
@@ -70,6 +71,7 @@ const STAPLES = {
   },
   shop: {
     headset: ['cane-creek-40', 'velo-orange-grand-cru-threaded'], stem: ['velo-orange-threadless', 'salsa-guide', 'velo-orange-threadless-26', 'velo-orange-quill-31', 'nitto-dirt-drop', 'nitto-technomic', 'nitto-technomic-26', 'velo-orange-threadless-1'],
+    adapter: ['velo-orange-stem-adapter', 'profile-design-adapter', 'origin8-adapter-1'],
     bars: ['velo-orange-tourist', 'surly-truck-stop', 'nitto-noodle', 'salsa-cowchipper'], grips: ['oury-black', 'newbaums-yellow'],
     brakes: ['tektro-oryx', 'tektro-926al', 'avid-bb7-mtb', 'avid-bb7-road', 'shimano-mt200'], levers: ['dia-compe-ss7', 'avid-speed-dial-7', 'tektro-rl340', 'tektro-rl520', 'shimano-mt200-levers'],
     rotors: ['shimano-sm-rt56-160', 'shimano-sm-rt64-160'], hubs: ['shimano-fh-m770', 'shimano-fh-m525', 'formula-flip-flop', 'shimano-xt-m8010-boost'], spokes: ['dt-swiss-champion'],
