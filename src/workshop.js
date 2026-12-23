@@ -1386,9 +1386,11 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   const picked = key => !peek?.rest && peek?.key === key;
   const untried = row => (q => q && !picked(q))(row?.dataset.complete ?? row?.dataset.spool);   // a complete bike or a recabling is picked before Cross can buy it
   const choices = row => [...(row?.querySelectorAll('button:not([data-tune])') || [])];
-  // Left and right leave a tile with two buttons (a complete bike, a spool) for the next one: at once until it is picked, then
-  // past its last button. Several stand side by side, so keeping them on the buttons shut the others out (Finn, 2026-12-22).
-  const passes = (row, many, dir) => row.classList.contains('tile') && (untried(row) || !many[sub + dir]);
+  // Buttons one under the other (a complete bike's, a spool's, a bare frame's) are chosen between with up and down, going on to the
+  // next row past the last one; ones side by side with left and right (Finn, 2026-12-22). Asked of the page, since a narrow list
+  // can stack a row's too. Left and right leave a stacked row at once: such tiles stand side by side.
+  const stacked = many => many.length > 1 && many.every((b, i) => !i || b.getBoundingClientRect().top >= many[i - 1].getBoundingClientRect().bottom - 2);
+  const along = (row, many, dir) => many.length > 1 && !untried(row) && !!many[sub + dir];
   function showFocus(scroll) {
     const list = rows();
     focus = Math.max(0, Math.min(focus, list.length - 1));
@@ -1567,7 +1569,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     el.bar.innerHTML = legend([
       !touch && cross && { k: k('✕'), what: cross, act: 'act', main: true, off: row?.classList.contains('locked') && !d.why && cross !== 'Pick it' },
       !touch && tune && { k: k('△'), what: tune.disabled ? 'Tune up: no kits' : 'Tune up', act: 'tune', main: true, off: tune.disabled },
-      !touch && (slider || many.length > 1 && !untried(row)) && { k: '← →', what: slider ? 'Adjust' : 'Choose', main: true },
+      !touch && (slider || many.length > 1 && !untried(row)) && { k: !slider && stacked(many) ? '↑ ↓' : '← →', what: slider ? 'Adjust' : 'Choose', main: true },
       '|',
       !touch && { k: k('L1 R1'), what: 'Tabs', wide: true }, !touch && !el.subs.hidden && { k: k('L2 R2'), what: slot === 'shop' ? 'Aisles' : slot !== 'bike' ? 'Headings' : place ? 'Next part' : 'Part of the bike', wide: true },
       pad && { k: 'R stick', what: 'Scroll and turn', wide: true },
@@ -1619,14 +1621,17 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     const list = rows(), row = list[focus], slider = row?.querySelector('input[type=range]');
     const many = choices(row);
     const move = to => { focus = to; sub = -1; rested = true; if (peek?.key !== 'draft' && !peek?.rest) unpeek(); showFocus(true); };   // a preview stays up until the next one is ready
-    if (n.up || n.down) move(gridStep(list, inView(el.parts, list, focus), n.down ? 1 : -1));   // from what shows, if the list was scrolled off the highlight
+    const choose = dir => { sub += dir; showFocus(false); }, pile = stacked(many), dir = n.down || n.right ? 1 : -1;
+    if (n.up || n.down) {
+      const at = inView(el.parts, list, focus);   // from what shows, if the list was scrolled off the highlight
+      if (at === focus && pile && along(row, many, dir)) choose(dir); else move(gridStep(list, at, dir));
+    }
     if (n.l1 || n.r1) nextTab(n.r1 ? 1 : -1);
     else if ((n.left || n.right) && slider) {
       slider.value = +slider.value + (n.right ? 1 : -1) * +slider.step;
       slider.dispatchEvent(new Event('input', { bubbles: true }));
-    } else if ((n.left || n.right) && many.length > 1 && !passes(row, many, n.right ? 1 : -1)) {   // move along the row's choices; Cross picks one
-      sub = Math.max(0, Math.min(many.length - 1, sub + (n.right ? 1 : -1)));
-      showFocus(false);
+    } else if ((n.left || n.right) && !pile && many.length > 1 && !row.classList.contains('tile')) {   // move along the row's choices; Cross picks one
+      if (along(row, many, dir)) choose(dir);
     } else if (n.left || n.right) move(Math.max(0, Math.min(list.length - 1, inView(el.parts, list, focus) + (n.right ? 1 : -1))));   // along the grid
     if (n.cross && row && !slider) (many.length > 1 && sub >= 0 && !untried(row) ? many[sub] : row).click();
     // L2 and R2 jump between a tab's subcategories (or change tab where it has none).
