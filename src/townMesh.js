@@ -3,16 +3,19 @@
 // Looks only: the walls themselves are main.js's, and nothing here is solid.
 //
 // A building's `front` is { sign?, awning? (a colour), house? (a door and windows, no shop window), clock? (faces up its walls) }.
+// In a bigger town (towns.js, cityMesh.js) it may also be a `kind` of its own (hall, church, tower, cinema, kiosk, flats), or a `brick` block of
+// shops: `trim`, `blade` (a board hung out over the pavement, in `color`) and `top` (what is on its flat roof).
 // `places.lamps` is a list of [x, z, x2, z2]: two lamps facing each other over a road, with bulbs hung between them.
 import * as THREE from 'three';
 import { bakeFlat } from './partMesh.js';
 import { works } from './machines.js';
+import { KINDS, brick, onRoof, rows } from './cityMesh.js';
 
 const OWN = { 'Drop Bar Brewing': 'brewery', 'Wrenchberg Ironworks': 'ironworks', 'High Gear Farm': 'weed-farm' };
 const FRAME = 0xf0ebdf, CREAM = 0xf3ead6, WOOD = 0x6b4a32, IRON = 0x2e3a3a, GLASS = 0x5f7f90, FLOWERS = [0xd9604c, 0xe8b64a, 0xf2efe6, 0xb36aa8];
 const flat = color => new THREE.MeshLambertMaterial({ color, flatShading: true });
 
-export function buildTown({ BUILDINGS, STORE, POST, LAMPS, height, nearestPath }) {
+export function buildTown({ BUILDINGS, STORE, POST, LAMPS, height, facing }) {
   const things = new THREE.Group(), town = new THREE.Group(), out = new THREE.Group(), signs = [], own = [], hands = [];   // own: the lit windows of what can be stopped (machines.js), dark while it is
   let lit = town;
   const box = (to, w, h, d, color, x, y, z) => {
@@ -40,8 +43,7 @@ export function buildTown({ BUILDINGS, STORE, POST, LAMPS, height, nearestPath }
     lit = town;
     if (id) { lit = new THREE.Group(); own.push([id, lit]); }
     // The front is the side toward the nearest path, as a porch's is (main.js). u runs along it, v out from the wall.
-    const f = b.front, y = height(b.x, b.z), [, p, i] = nearestPath(b.x, b.z), dx = p.pts[i] - b.x, dz = p.pts[i + 1] - b.z;
-    const alongX = Math.abs(dz) / b.d > Math.abs(dx) / b.w, s = Math.sign(alongX ? dz : dx) || 1, W = alongX ? b.w : b.d, deep = (alongX ? b.d : b.w) / 2;
+    const f = b.front, y = height(b.x, b.z), [alongX, s] = facing(b), W = alongX ? b.w : b.d, deep = (alongX ? b.d : b.w) / 2;
     const where = (u, v) => [b.x + (alongX ? u : s * (deep + v)), b.z + (alongX ? s * (deep + v) : u)];
     const at = (to, u, v, up, w, h, d, color) => { const [x, z] = where(u, v); return box(to, alongX ? w : d, h, alongX ? d : w, color, x, y + up, z); };
     const pane = (u, up, w, h) => {
@@ -50,8 +52,23 @@ export function buildTown({ BUILDINGS, STORE, POST, LAMPS, height, nearestPath }
       at(things, u, 0.08, up, 0.07, h, 0.1, FRAME);
     };
     const door = (u, color) => { at(things, u, 0.03, 1.12, 1.24, 2.24, 0.12, FRAME); at(things, u, 0.07, 1.06, 1, 2.1, 0.12, color); at(lit, u, 0.1, 1.55, 0.6, 0.8, 0.1, GLASS); };
+    // A name painted on a board: `side` for one hung out from the wall, read from up or down the street.
+    const sign = (text, u, v, up, w, h, o = {}) => signs.push({ text, w, h, at: where(u, v), y: y + up, bg: o.bg, fg: o.fg, turn: o.side ? (alongX ? o.side * Math.PI / 2 : o.side > 0 ? 0 : Math.PI) : alongX ? (s > 0 ? 0 : Math.PI) : s * Math.PI / 2 });
+    const tri = (u, v, up, w, h, d, color) => {                                             // a pediment
+      const m = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape([[-w / 2, 0], [w / 2, 0], [0, h]].map(q => new THREE.Vector2(...q))), { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2), flat(color)), [x, z] = where(u, v);
+      m.position.set(x, y + up, z); m.rotation.y = alongX ? 0 : Math.PI / 2; things.add(m);
+    };
+    const ctx = { b, f, n, y, W, alongX, at, pane, door, sign, tri, box, things, lit };
+    if (f.top) onRoof(b, y, f.top, box, things);
+    if (f.kind) {
+      KINDS[f.kind](ctx);
+      if (f.kind === 'flats') sides(b, y, alongX ? [0, s] : [s, 0], [1.7, 4.75, 7.8]);
+      if (f.kind === 'hall') sides(b, y, alongX ? [0, s] : [s, 0], [2.6, 6.4]);
+      if (!f.clock) return;
+    }
     const upper = b.h > 5.2;
-    if (f.house) {
+    if (f.kind) ;
+    else if (f.house) {
       door(0, [0x3f6f74, 0x9a4436, 0x3d5a3c, 0xc99a3a][n % 4]);
       for (const u of [-W * 0.3, W * 0.3]) { pane(u, 1.6, 1.3, 1.3); at(things, u, 0.22, 0.82, 1.6, 0.24, 0.32, WOOD); at(things, u, 0.22, 1, 1.5, 0.18, 0.28, FLOWERS[(n + (u > 0)) % 4]); }
     } else {
@@ -63,10 +80,11 @@ export function buildTown({ BUILDINGS, STORE, POST, LAMPS, height, nearestPath }
         const a = at(things, -W / 2 + 0.7 + (W - 1.4) * (k + 0.5) / m, 0.8, 2.72, (W - 1.4) / m, 0.07, 1.7, k % 2 ? CREAM : f.awning);
         a.rotation[alongX ? 'x' : 'z'] = (alongX ? 1 : -1) * s * 0.3;
       }
-      if (f.sign) { at(things, 0, 0.05, 3.5, W - 1.2, 0.78, 0.14, IRON); signs.push({ text: f.sign, w: W - 1.4, at: where(0, 0.14), y: y + 3.5, turn: alongX ? (s > 0 ? 0 : Math.PI) : s * Math.PI / 2 }); }
+      if (f.sign) { at(things, 0, 0.05, 3.5, W - 1.2, 0.78, 0.14, f.brick && f.color ? f.color : IRON); sign(f.sign, 0, 0.14, 3.5, W - 1.4, 0.62, f.brick && f.color ? { bg: f.color } : {}); }
     }
+    if (f.brick) { brick(ctx); sides(b, y, alongX ? [0, s] : [s, 0], [1.7, ...rows(b)]); return; }
     if (f.house && b.porch && !upper) for (const u of [-W * 0.22, W * 0.22]) pane(u, b.h - 0.68, 0.9, 0.62);     // small ones up under the eaves, over the porch roof
-    if (upper) for (const u of [-W * 0.3, 0, W * 0.3]) {
+    if (upper && !f.kind) for (const u of [-W * 0.3, 0, W * 0.3]) {
       const up = b.h - 1.1;
       if (up - 0.7 < 4) { if (f.house) pane(u, up, 1, 1.1); continue; }
       pane(u, up, 1, 1.2);
@@ -111,11 +129,15 @@ export function buildTown({ BUILDINGS, STORE, POST, LAMPS, height, nearestPath }
     g.fillStyle = '#f6e7c2'; g.textAlign = 'center'; g.textBaseline = 'middle';
     signs.forEach((q, k) => {
       const cx = (k % 2) * 512, cy = (k >> 1) * ROW;
+      if (q.bg != null) { g.fillStyle = `#${q.bg.toString(16).padStart(6, '0')}`; g.fillRect(cx, cy, 512, ROW); }
+      g.fillStyle = q.fg ?? '#f6e7c2';
       g.font = '600 42px Georgia, serif';
-      g.fillText(q.text, cx + 256, cy + ROW / 2 + 2, 490);
-      const co = Math.cos(q.turn), si = Math.sin(q.turn), w = Math.min(q.w, 8 * 0.62) / 2, h = 0.31;
+      // Drawn at the shape of the board it goes on, squeezed or stretched into its strip of the sheet.
+      const tall = q.h ?? 0.62, wide = q.h && q.bg != null ? q.w : Math.min(q.w, 8 * tall), sq = 8 * tall / wide;
+      g.save(); g.translate(cx + 256, cy + ROW / 2 + 2); g.scale(sq, 1); g.fillText(q.text, 0, 0, 490 / sq); g.restore();
+      const co = Math.cos(q.turn), si = Math.sin(q.turn), w = wide / 2, h = tall / 2;
       const P = (u, v) => [q.at[0] + co * u, q.y + v, q.at[1] - si * u], [a, b, d, e] = [P(-w, -h), P(w, -h), P(w, h), P(-w, h)];
-      const u0 = cx / 1024, u1 = (cx + 512) / 1024, v0 = 1 - (cy + ROW) / c.height, v1 = 1 - cy / c.height;
+      const u0 = (cx + 2) / 1024, u1 = (cx + 510) / 1024, v0 = 1 - (cy + ROW - 2) / c.height, v1 = 1 - (cy + 2) / c.height;   // a little in, or the next one's colour shows along the edge
       pos.push(...a, ...b, ...d, ...a, ...d, ...e);
       uv.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1);
     });

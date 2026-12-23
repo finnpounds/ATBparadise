@@ -209,7 +209,7 @@ export function createMeetups(d) {
     riders.startGroup({ pts: t.pts, stop: t.stop, length: t.away + t.length }, [r], 6);
     r.sesh = null;
     d.track('follow');
-    after(0.5, () => d.speak(r.name, t.name, `“You want to see ${t.name}? Best thing on this map. Stay on my wheel, it's ${US.said(t.away)} to the top.”`, 7));
+    after(0.5, () => d.mission(r.name, t.name, `“You want to see ${t.name}? Best thing on this map. Stay on my wheel, it's ${US.said(t.away)} to the top.”`));
   }
   function followStep(dt) {
     const g = riders.group(), r = follow.r, far = Math.hypot(r.x - bike.x, r.z - bike.z);

@@ -119,7 +119,7 @@ export function createJobBook({ jobs, done, orders = () => [], followed, follow,
     #jobs .page ol .now { font-weight: 650; } #jobs .page ol .now::before { content: '★'; color: var(--gold); }
     #jobs .page ol .later { color: rgba(243, 239, 228, .45); }
     #jobs .legend { position: absolute; }
-    body:has(#jobs:not([hidden])) :is(#touch, #goal, #prompt, #found, #dare, #trailsign, #toast, .hud, #legs, #power, #minimap) { visibility: hidden; }
+    body:has(#jobs:not([hidden])) :is(#touch, #goal, #prompt, #found, #subtitle, #dare, #trailsign, #toast, .hud, #legs, #power, #minimap) { visibility: hidden; }
     @media (max-width: 1000px) { #jobs { --list: 42vw; } #jobs .page { padding: 16px 18px 24px; } #jobs .page h2 { font-size: 23px; } }
     @media (max-width: 640px) { #jobs .tabs { justify-content: flex-start; overflow-x: auto; padding: 0 6px; gap: 0; } #jobs .tabs .cap { display: none; } #jobs .tabs button { padding: 0 9px; font-size: 14px; }
       #jobs .list { width: 100%; bottom: 56%; border: 0; border-bottom: 1px solid var(--line); } #jobs .page { left: 0; top: 44%; } }

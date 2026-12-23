@@ -28,6 +28,7 @@ const PAD = [['Cross', 'Pedal, full power (or push the left stick forward: furth
   ['L1 R1 · D-pad ↑ ↓', 'Rear gears · front gears'], ['R3', 'Automatic gears'], ['L3', 'Riding: a drag, a sip or a bite of what is open, or light one (the left hand comes up off the bar). With two open, clicked twice it switches between them and takes nothing (D-pad ↑ ↓ too, in the air and afloat)'], ['Create · Options', 'Create tapped: parts; held: the map (the touchpad opens the map too, in Chrome) · Options: pause and settings (it also closes them)'],
   ['In the parts', 'D-pad or left stick to move round the grid (left and right also go along a row of choices, like lacing), L1 R1 to change tab, L2 R2 to go along the strip under the tabs (part of the bike, then part to part), Cross to open or pick (in the shop: once to try on, again to buy), Triangle to tune up, Square to play the build, R3 to look closer (the right stick goes round the bike, the left moves across, R2 L2 zoom, L1 R1 go from part to part, Triangle puts on the next rig, R3 or Circle goes back), L3 a sip, a drag or a bite as you work (V, N and Y on the keys), right stick left/right to turn the bike and up/down to scroll fast, Circle to go back, then to ride it. Free build is on this screen'],
   ['On foot', 'Triangle hops off (tapped when stopped, tapped twice rolling), then does whatever is in front of you · left stick walks, L1 runs, right stick looks round · Cross jumps, held jumps higher · R2 uses what is in hand, d-pad left and right pick it (the paraglider opens facing down a slope or off a jump; in the air Triangle lands on foot, Circle on the bike) · Square opens the bag · R1 puts a can down · R3 sits (sat down, R3 is first person and back, Cross gets up) · L3 a sip or a drag, d-pad up and down pick which of the open ones · Circle gets on the bike, or brings it to you (Skate style, a setting) · Create, the touchpad and Options as on the bike'], ['Off the bike', 'Left stick or d-pad aim, up and down · hold Cross to throw · Circle or Options ends the game'], ['Slingshot', 'Hold Cross or R2, or pull the right stick down, to draw'],
+  ['Flying', 'Left stick turns, forward dives, back swoops up or slows down · the helicopter: R2 climbs, L2 comes down, L2 with the stick forward dives, R2 with it back swoops up'],
   ['Disc golf', 'Right stick: pull down for power, tip to curve, flick back to throw · D-pad ◀ ▶ steps left, right · L1 R1 release angle · Square backhand or forehand · Triangle changes disc'],
   ['On the map', 'Left stick or d-pad moves the cursor, L1 R1 jump between places, Cross travels or sets a waypoint, Circle closes']];
 const VIEWS = { near: 'Near', normal: 'Normal', far: 'Far' };
@@ -36,7 +37,7 @@ const SHARPS = { full: 'Full', balanced: 'Balanced', fast: 'Fast' };
 const CALLS = { skate: 'Skate style (Circle anywhere)', hold: 'Held (L2 or B)', walk: 'Walk back to it' };   // activities.js callMode
 const FOLLOWS = { loose: 'Loose', soft: 'Soft', firm: 'Firm' };   // how hard the chase camera swings back behind the bike (main.js FOLLOW)
 const SEASONS = { turn: 'The year turns as you ride', spring: 'Always spring (mud season)', summer: 'Always summer', autumn: 'Always autumn', winter: 'Always winter (snow and ice)' };
-const SLIDERS = /^(stickDead|stickCurve|cardSize|strength-\w+)$/;   // the plain sliders: left and right move them a step
+const SLIDERS = /^(stickDead|stickCurve|cardSize|saySize|strength-\w+)$/;   // the plain sliders: left and right move them a step
 const table = (title, rows) => `<table><caption>${title}</caption>${rows.map(([k, what]) => `<tr><th>${k}</th><td>${what}</td></tr>`).join('')}</table>`;
 
 // bike is the physics bike (for its automatic gears); sound has setVolume(); actions has map(), parts(), free(on)
@@ -124,8 +125,11 @@ export function createSettings({ bike, sound, actions, triggers }) {
     <h3>View and sound</h3>
     <label>Objective line <select data-opt="goalLine"><option value="on">Always there</option><option value="fade">Fades while you ride</option><option value="off">Off</option></select></label>
     <label>Card size <input type="range" min="0.6" max="1.6" step="0.1" data-opt="cardSize"> <b class="cardNow"></b>
-      <small>The cards at the top of the screen: what you found, and what people say to you.</small>
+      <small>The cards at the top of the screen: what you found, a mission added.</small>
       <div class="findcard"><i>You found</i><b>Paul Klamper</b><span>Brakes · in the woods · 80% · press I to fit it</span></div></label>
+    <label>Subtitle size <input type="range" min="0.7" max="1.6" step="0.1" data-opt="saySize"> <b class="sayNow"></b>
+      <small>What people say, along the bottom of the screen.</small>
+      <div class="saysample">Nice bike. Is that the original paint?</div></label>
     <label>View on the bike <select data-opt="viewRide">${Object.entries(EYES).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
       <small>Third person rides behind you. First person is a helmet camera: the bars, your hands and the trail.</small></label>
     <label>View off the bike <select data-opt="viewFoot">${Object.entries(EYES).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
@@ -249,6 +253,10 @@ export function createSettings({ bike, sound, actions, triggers }) {
     opt('cardSize').value = cs;
     el.querySelector('.cardNow').textContent = `${Math.round(cs * 100)}%`;
     el.querySelector('.findcard').style.zoom = cs;
+    const ss = state.settings.saySize ?? 1;
+    opt('saySize').value = ss;
+    el.querySelector('.sayNow').textContent = `${Math.round(ss * 100)}%`;
+    el.querySelector('.saysample').style.setProperty('--say', ss);
     opt('view').value = state.settings.view ?? 'normal';
     opt('sharp').value = state.settings.sharp ?? 'full';
     opt('follow').value = state.settings.follow ?? 'soft';
@@ -373,7 +381,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
       else if ((n.left || n.right) && name === 'clock') set('clock', (state.clock ?? 9) + (n.right ? 0.5 : -0.5));
       else if ((n.left || n.right) && (SLIDERS.test(name))) set(name, Math.round(Math.max(Number(row.min), Math.min(Number(row.max), Number(row.value) + (n.right ? 1 : -1) * Number(row.step))) * 100) / 100);
       else if (n.cross && name && name !== 'volume' && name !== 'clock' && name !== 'dayMinutes' && name !== 'monthDays' && !SLIDERS.test(name)) set(name, !row.checked);
-      if ((n.left || n.right) && name === 'volume') set('volume', Math.max(0, Math.min(1, state.settings.volume + (n.right ? 0.1 : -0.1))));
+      if ((n.left || n.right) && name === 'volume') set('volume', Math.max(0, Math.min(1, state.settings.volume + (n.right ? 0.05 : -0.05))));
   }
   // Saves as a file. The file picker may not open from a controller press (browsers want a click or
   // a key for that), so the note says to use the mouse if nothing happens.

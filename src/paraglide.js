@@ -5,12 +5,13 @@
 // where it would only put you straight back down. Frame rate: the wing is one mesh and one set of lines, drawn only while it is up.
 import * as THREE from '../vendor/three.module.js';
 import * as world from './world.js';
-import { PARA, FLIES, createGlide, stepGlide, tryPara, paraKick } from './flight.js';
+import { PARA, FLIES, sinkAt, opens, createGlide, stepGlide, tryPara, paraKick } from './flight.js';
 import { windAt, fromWord } from './wind.js';
 import * as US from './units.js';
 
 const RISE = 0.65, CATCH = 0.4;                    // s for the wing to come up off the ground, and to open in the air
 const SHOULDER = 1.42, LINES = 6.1;                // m: where the lines meet over the feet, and up from there to the wing
+const LEVEL = sinkAt(PARA.trim, PARA) / PARA.trim;  // the path down it glides hands off, where the wing sits square overhead
 const ARC = 4.6, WIDE = 1, CHORD = 2.3;            // the canopy's arch: its radius, half its angle, and how deep it is in the middle
 
 // The canopy: an arched, tapering aerofoil in cells of colour, nose along +z, hung LINES over the origin (the shoulders).
@@ -63,7 +64,7 @@ export function createParaglide({ scene, state, sound, sky }) {
   }
   // How it would fly from here. from: { x, y, z, heading, air (off the ground already), v, vy }. Returns { ok, heading, wind }.
   function look({ x, y, z, heading, air, v = 0, vy = 0 }) {
-    const wind = windHere(x, z), kick = air ? { up: vy, v: Math.max(PARA.slow, v) } : { up: paraKick(wind, heading) };
+    const wind = windHere(x, z), kick = air ? { up: vy, v } : { up: paraKick(wind, heading) };
     const r = tryPara(x, z, y, heading, wind, world.height, { ...kick, half: world.HALF });
     return { ok: r.t >= FLIES, heading: r.heading, wind };
   }
@@ -88,10 +89,10 @@ export function createParaglide({ scene, state, sound, sky }) {
       return s;
     },
     // Off the ground at (x, y, z): vy and v its speed up and along, or left out the kick of the wing catching.
-    lift(s, x, y, z, vy, v = 7) {
+    lift(s, x, y, z, vy, v = PARA.trim) {
       const g = s.g = createGlide(x, z, y, s.heading, PARA);
-      // Speed to spare (off a jump on the bike) is turned into height as it opens.
-      Object.assign(g, { v: Math.max(PARA.slow, Math.min(PARA.fast, v)), vy: vy == null ? paraKick(windHere(x, z), s.heading) : Math.max(-6, vy) + Math.max(0, Math.min(6, v - PARA.trim)) * 0.5 });
+      // Speed to spare (off a jump on the bike) carries it up as it opens.
+      Object.assign(g, { v: opens(v), vy: vy == null ? paraKick(windHere(x, z), s.heading) : Math.max(-6, vy) });
       s.phase = 'fly';
       sky().start(x, z, s.heading, y);
     },
@@ -110,9 +111,9 @@ export function createParaglide({ scene, state, sound, sky }) {
       stepGlide(g, dt, input, wind, world.height, world.HALF, sky().lift);
       s.vario += (g.vy - s.vario) * Math.min(1, dt * 3);
       if (g.vy > 0.25 && g.t > 2 && (s.beep -= dt) <= 0) { sound.vario?.(g.vy); s.beep = Math.max(0.12, 0.5 - 0.09 * g.vy); }   // as the hang glider's
-      hang(s, g.x, g.y, g.z, g.heading, g.bank, 0.03 * (g.v - PARA.trim), 0.85 + 0.15 * s.open - 0.5 * (1 - s.open));
+      hang(s, g.x, g.y, g.z, g.heading, g.bank, -0.6 * (g.path + LEVEL), 0.85 + 0.15 * s.open - 0.5 * (1 - s.open));
       s.agl = Math.max(0, g.y - world.height(g.x, g.z));
-      s.words = `${US.mph(g.ground)} mph · ${US.feet(s.agl)} up · ${s.vario >= 0.05 ? '▲' : '▼'} ${US.climb(s.vario)}${g.warm > 0.3 ? ' · in a thermal: circle tight' : g.lift > 0.3 ? ' · ridge lift' : g.lift + g.warm < -0.3 ? ' · sinking air' : ''} · ${windWords(wind)}`;
+      s.words = `${US.mph(g.ground)} mph · ${US.feet(s.agl)} up · ${g.path < -0.3 ? 'diving ' : g.path > 0.2 ? 'swooping up ' : ''}${s.vario >= 0.05 ? '▲' : '▼'} ${US.climb(s.vario)}${g.warm > 0.3 ? ' · in a thermal: circle tight' : g.lift > 0.3 ? ' · ridge lift' : g.lift + g.warm < -0.3 ? ' · sinking air' : ''} · ${windWords(wind)}`;
       return g;
     },
     // Down, or put away: the wing folds and drops ahead of where you landed (tick; behind, the camera would come in through it), or is gone at once.

@@ -12,11 +12,11 @@ const STONE = 0xa9a596, CAP = 0xcfcaba, IRON = 0x2e3a3a, WOOD = 0x8b6d47, DARK =
 const FLAGS = [0xe63946, 0xf2c531, 0x2f7fb8, 0xf2efe6, 0x3aa35a], FLOWERS = [0xd9604c, 0xe8b64a, 0xb36aa8, 0xf2efe6];
 const flat = color => new THREE.MeshLambertMaterial({ color, flatShading: true });
 
-export function buildHarbour({ QUAYS, HARBOUR, WATERS, BUILDINGS, PLAZAS, height, nearestPath }) {
+export function buildHarbour({ QUAYS, HARBOUR, WATERS, BUILDINGS, PLAZAS, height, nearestPath, facing }) {
   const out = new THREE.Group(), still = new THREE.Group(), boats = [];
   const add = (to, geo, color, x, y, z, yaw = 0) => { const m = new THREE.Mesh(geo, flat(color)); m.position.set(x, y, z); m.rotation.y = yaw; to.add(m); return m; };
   const box = (to, w, h, d, color, x, y, z, yaw) => add(to, new THREE.BoxGeometry(w, h, d), color, x, y, z, yaw);
-  const sea = WATERS.at(-1).y;
+  const sea = WATERS.at(-1)?.y ?? 0;
   // The quay: a wall down into the water in 6 m lengths, paler and darker by turns, a kerb along its top, then a rail on posts and a bollard between.
   QUAYS.forEach(([x0, z0, x1, z1], q) => {
     const L = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / L, uz = (z1 - z0) / L, yaw = Math.atan2(ux, uz), n = Math.round(L / 6);
@@ -105,7 +105,7 @@ export function buildHarbour({ QUAYS, HARBOUR, WATERS, BUILDINGS, PLAZAS, height
     add(still, new THREE.CylinderGeometry(0.52, 0.52, 0.3, 16).rotateZ(Math.PI / 2), 0x2f5d3a, x, y + 3.6, z); add(still, new THREE.CylinderGeometry(0.44, 0.44, 0.34, 16).rotateZ(Math.PI / 2), 0xf7efd8, x, y + 3.6, z);
     for (const s of [-1, 1]) for (const [len, lean] of [[0.24, 1.05], [0.34, -1.05]]) box(still, 0.03, len, 0.045, IRON, x + s * 0.18, y + 3.6 + Math.cos(lean) * len / 2, z - s * Math.sin(lean) * len / 2).rotation.x = -s * lean;
   }
-  gardens(BUILDINGS, PLAZAS, height, nearestPath, box, add, still);
+  gardens(BUILDINGS, PLAZAS, height, nearestPath, facing, box, add, still);
   bakeFlat(still);
   still.children.forEach(m => { m.castShadow = m.receiveShadow = true; });
   out.add(still);
@@ -115,14 +115,14 @@ export function buildHarbour({ QUAYS, HARBOUR, WATERS, BUILDINGS, PLAZAS, height
 
 // The homes and shops as lived in: flagstones from each door to the way past it, flower beds under the windows, a picket fence, and beside a house, where
 // there is room, washing on a line, a vegetable patch or a woodpile. Low things only: a bike rides over them.
-function gardens(BUILDINGS, PLAZAS, height, nearestPath, box, add, to) {
+function gardens(BUILDINGS, PLAZAS, height, nearestPath, facing, box, add, to) {
   const paved = (x, z) => PLAZAS.some(([x0, z0, x1, z1]) => x > x0 - 0.5 && x < x1 + 0.5 && z > z0 - 0.5 && z < z1 + 0.5);
   const WASH = [0xf2efe6, 0x2f7fb8, 0xd9604c, 0xe8b64a, 0x7a9a7e, 0xf2efe6], LEAF = 0x4f7a3c;
   let nth = 0;
   BUILDINGS.forEach((b, n) => {
     if (!b.front) return;
     // u along the front, v out from it, as townMesh.js has them.
-    const [, p, i] = nearestPath(b.x, b.z), dx = p.pts[i] - b.x, dz = p.pts[i + 1] - b.z, alongX = Math.abs(dz) / b.d > Math.abs(dx) / b.w, s = Math.sign(alongX ? dz : dx) || 1;
+    const [alongX, s] = facing(b);
     const W = alongX ? b.w : b.d, deep = (alongX ? b.d : b.w) / 2, where = (u, v) => [b.x + (alongX ? u : s * (deep + v)), b.z + (alongX ? s * (deep + v) : u)];
     const put = (u, v, up, w, h, d, color, turn = 0) => { const [x, z] = where(u, v); return box(to, w, h, d, color, x, height(x, z) + up, z, (alongX ? 0 : Math.PI / 2) + turn); };
     const ball = (u, v, up, r, color) => { const [x, z] = where(u, v); return add(to, new THREE.IcosahedronGeometry(r, 0), color, x, height(x, z) + up, z); };
