@@ -369,8 +369,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   a gravel square, a signpost (`signs`) and new paths out of it (`ways`, each cut to its own even grade: `wayGround`, last in `height()`). `layYards()` runs inside
   `layLateTrails`, so nothing placed moves. Alm Halt was on a slope under the gondola's cable by Alm Road's hairpins; it is now on the meadow over the
   gondola's top station: a timber station house at the end of the viaduct (trains.js `houseBoxes`), a square on the Nordspitz Spur, and the Stationsweg (49 m, 7 m
-  down, 19% at most) to the gondola, Hut Road and the bike park trails. You get off facing the signpost. The other three halts have none: Shiosai is level, Hoodoo and
-  Driftwood stand on ground that falls about 2 m across, with nothing crowding them. Not felt by Finn.
+  down, 19% at most) to the gondola, Hut Road and the bike park trails. You get off facing the signpost. Shiosai (level) and Driftwood (falls about 2 m across) have none;
+  Hoodoo's is below. Not felt by Finn.
+- Hoodoo Halt's yard (Finn, 2026-12-22: "when you get off the train in hoodoo, it's so empty"): the halt stood on bare rock among the viaduct's piers; it is now a level gravel yard 17 m on (`YARDS`, with `track`, where the
+  line still ends, so the railway did not move; `level`, a round stand; `bare`, gravel over rock; `shelter`, a shade roof instead of a station house, drawn by `shadeYard` in main.js). A signpost, bike stands, flags, cactus tubs. To do there: a cold
+  cream soda (the Thirst Depot, a stop), the Hoodoo Tank to ring from 60 ft and a race to the Late Gerald (dares; new sight kinds `watertower` and `handcar`). In chapter three Cleo, who does the announcements, is there from the first day and points you
+  to Professor Lim in town. Nothing placed moved. What is there and all the words are Claude's. Seen headless; not felt by Finn.
 - The archipelago (Finn, 2026-12-21: Four Winds "should ultimately just like be an island", the other maps islands round it, "the train
   is good ... public transport", a starting island where a rail pass is earned; plan in the project's scope doc). `src/isles.js`: each map
   is an island (`ISLES`), reached by ferry or by train over a causeway (`crossingBy`: train only when both ends have a line). The
@@ -1358,9 +1362,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   repair stands). Quiet: the end of Pieve a Salti, the middle of Lucignano d'Asso. Highland Isle 14% to 4% (700 m to 275 m): 18 sights (passing places, a nessie, whisky casks, a caber...), one run of rollers, a sprint
   (Coast Road, 300 m), three stops (shortbread, two repair stands). Quiet: Tarsuinn Shore, the Heather Loop.
   To do another: wishes, `fillspots.mjs`, its lists into islandfills.js, then fillmoved.mjs and quiet.mjs. Seen headless; not felt by Finn.
-- Dares (Finn, 2026-12-22: "instead of things to look at I want things to do. it's getting close in four winds"): 77 of Four Winds' landmarks ask for something, with what the game already
+- Dares (Finn, 2026-12-22: "instead of things to look at I want things to do. it's getting close in four winds"): 79 of Four Winds' landmarks ask for something, with what the game already
   had; no new sights, nothing placed moved (hooks only). Pass it at a speed (17, about 84% of flat out on the stock bike), jump so far near it (11), a trick or a line there (15), ring or hit it with a disc,
-  slingshot, BB gun or bow (9), a disc through it (3) or stopped by it (2), fly down to it (2), a coffee, photo, fish, kendama catch or bird there (5), and 13 races on to another landmark, any line (the action button starts one, and gives it up;
+  slingshot, BB gun or bow (10), a disc through it (3) or stopped by it (2), fly down to it (2), a coffee, photo, fish, kendama catch or bird there (5), and 14 races on to another landmark, any line (the action button starts one, and gives it up;
   six of them join up in the west). Always on and no menu: near one, a purple sign under the objective line says what it wants and how close you came. 3 caps each once, 15 more for a side (north, east, south,
   west). The nearest five are missions; found landmarks carry a 🚩 on the full map; Book tab. `state.dares` (the map's save) by the landmark's name. A done target still rings when hit; a race can be ridden again for a best.
   A new dare is a line in `DARES`; `at` is in the sight's own metres as sightMesh.js draws it. A renamed sight needs its dare renamed. check.mjs fails if one can't be done. Seen headless (riding past, a race, a slingshot, a disc thrown); not felt by Finn: speeds, distances, race times.
@@ -2457,6 +2461,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   are gone. A walk is a dull murmur with cracks in it, speed opens it up; it bites leaning, braking, sliding and in a dip, goes light over a crest, and every few metres is a little looser or smoother (`patch`). The 24 sharpest real
   cracks of dirt and of gravel took the place of soundkit's crunches, and go under feet, landings and skids. Loudness is within about 2 dB of before. Closest repeat in 19 s of steady dirt: 0.78 alike before (1 is the same), 0.05 now.
   The audio nodes went from 59 to 69 a second. Not heard by ear: Finn judges it.
+- Riding sounds to have under your own music (Finn, 2026-12-22, of the tyres above: "a little too hissy, a little too crunchy, and a little too loud. Make it more like a nice background sound"; real tyres on "a nice, hard, smooth gravel road" are
+  "just like delightful music"; wind "a very, very slight noise" that you hear "whipping when the wind is high or you're going into the wind"). Where older entries differ, this wins. Riding is 6 to 9 dB quieter and its peaks 12 dB lower: about -38 dBFS on dirt and gravel, peaks -22. The recordings play lower and
+  darker (`ROLL`), their cracks are held down (`SOFT` in tyres.js), about a third as many loose cracks lie over them (`CRUNCHES`), and all the bike's sounds go through one shelf that takes the edge off (`mellow`). Birds and the woods go round it (`world`), a little quieter too.
+  Wind is next to nothing on a still day at any speed (-60); into 16 mph it comes in swells of a fraction of a second (-49 to -36, `whips`), and with it behind you it goes. On an iPhone or iPad the game asks to play along with other audio (`audioSession`; not tried on one). Not heard by ear: Finn judges it.
 - Tricks from the riding controls (Finn, 2026-12-20: "an extension of the controls that already exist that could control little jibs and
   tricks ... a bunny hop and leaning forward and stalling on something and then popping backwards and riding backwards and doing 180s and
   360s ... a really natural extension of the controls right now"). The design (no new buttons: the stick is the rider's weight at the pop

@@ -3435,7 +3435,7 @@ const LATE_TRAILS = {
 // paths that make sense when you get to the train station"). A halt the search left on a slope is given a better place by hand: the
 // halt moves to { x, z, face } on a level square of gravel (`square`: a run of [x, z, metres]), its railway ends at `end` with the
 // deck at the square's own level (railway.js, trains.js draw the station house at the buffers), and `ways` are new paths out of it,
-// each cut to an even grade of its own (level for `flat` metres at `from`, then down to `to`), whatever the ground about it does. Laid with the late trails, so nothing placed moves.
+// each cut to an even grade of its own; `level`: a round stand under the square, where no way levels it; `bare`: the gravel is laid over bare rock (level for `flat` metres at `from`, then down to `to`), whatever the ground about it does. Laid with the late trails, so nothing placed moves.
 const YARDS = {
   fourwinds: [{
     halt: 'Alm Halt', x: 51.2, z: -911.6, face: 2.07, end: [52.5, -901.5], deck: 264.75,
@@ -3443,6 +3443,14 @@ const YARDS = {
     // The signpost where the ways part: what each arm says, and the spot its way sets off toward.
     signs: { at: [47.6, -917.4], arms: [['Hollis Square · down', 45.4, -904], ['Nordspitz Chair', 52, -930], ['Hut Road · west', 36, -908], ['Gondola · bike trails', 45.3, -900], ['Alm Launch', 64, -899]] },
     ways: [{ name: 'Stationsweg', surface: 'gravel', half: 1.5, flat: 6, from: 264.7, to: 257.5, pts: [42, -916, 44.6, -910.5, 45.4, -904, 45, -897.5, 43, -891.5, 38.5, -887, 33, -884.4, 28.5, -882, 26, -879, 27.3, -876.4] }],
+  }, {
+    // Hoodoo Halt (Finn, 2026-12-22: "when you get off the train in hoodoo, it's so empty"): out from between the viaduct's piers, on a level
+    // yard beside them. The track still ends where it did (`track`), so nothing of the railway moved; no station house, but a shade roof
+    // (`shelter`: its middle and the way it faces). Its apron runs down to Hoodoo Alley.
+    halt: 'Hoodoo Halt', x: 438, z: 1352, face: Math.PI, track: [440, 1335], level: [433, 1353, 9.5], shelter: [433.5, 1360, Math.PI],
+    square: [[433, 1353, 9], [440.5, 1344.5, 3], [443.5, 1339, 2.6], [446, 1333.5, 2.6]], bare: true,
+    signs: { at: [434, 1343.2], arms: [['Hollis Square · north', 302, 965], ['The Committee', 814.9, 941.6], ['The Late Gerald', 236.8, 1288.1], ['The drive-in', -50.1, 1194]] },
+    ways: [],
   }],
 };
 // Heights along a way: level, then down, eased in and out over 6 m.
@@ -3457,7 +3465,9 @@ function layYards() {
   for (const y of YARDS[MAP_ID] || []) {
     const h = LOOP.find(o => o.name === y.halt);
     if (!h) continue;
-    Object.assign(h, { x: y.x, z: y.z, face: y.face, end: y.end, deck: y.deck, signs: y.signs });
+    Object.assign(h, { x: y.x, z: y.z, face: y.face, end: y.end, deck: y.deck, signs: y.signs, track: y.track, shelter: y.shelter, square: y.square });
+    if (y.level) { const [x, z, r] = y.level; STANDS.push([x, z, r, height(x, z)]); }   // levelStands takes it up with the rest
+    if (y.shelter) { const [x, z, a] = y.shelter, s = Math.sin(a), c = Math.cos(a); addSolid(x - s * 1.3, z - c * 1.3, s, c, 4, 0.15); }   // its back wall
     for (const t of y.ways) {
       const pts = curve(t.pts), p = { name: t.name, surface: t.surface, half: t.half, pts, late: true, grade: wayGrade(pts, t) };
       let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
@@ -3468,7 +3478,7 @@ function layYards() {
       }
       PATHS.push(p); BOXES.set(p, [x0, z0, x1, z1]); indexPath(p); YARD_WAYS.push(p);
     }
-    for (const [x, z, r] of y.square) { stamp(grid, x, z, r, gravel, true); lines.push([x, z, x + 0.1, z, r + 1]); }
+    for (const [x, z, r] of y.square) { stamp(grid, x, z, r, gravel, !y.bare); lines.push([x, z, x + 0.1, z, r + 1]); }
   }
   clearLines(lines);
 }

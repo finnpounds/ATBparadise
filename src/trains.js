@@ -70,7 +70,8 @@ function lineBoxes(l) {
   const [tx, tz] = side(end.x, end.z, 5.6), tg = world.height(tx, tz), tall = end.y + 3.6 - tg;
   out.push([2.8, tall, 2.8, 0xc9c0ae, tx, tg + tall / 2, tz, h]);                // the lift tower
   out.push([3.2, 0.3, 3.2, ROOF, tx, tg + tall + 0.15, tz, h]);
-  out.push([1.2, 2.2, 0.1, 0x2a3440, tx - ux * 1.42, tg + 1.1, tz - uz * 1.42, h]);   // its door at the ground, facing the hub
+  const door = world.LOOP.find(o => o.name === l.halt)?.track ? -1.42 : 1.42;     // facing the hub, or a yard out past the end
+  out.push([1.2, 2.2, 0.1, 0x2a3440, tx - ux * door, tg + 1.1, tz - uz * door, h]);   // its door at the ground
   return out;
 }
 
