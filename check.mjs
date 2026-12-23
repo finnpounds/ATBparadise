@@ -4936,6 +4936,23 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   }
 }
 
+// Nothing grows on any mini golf course: no meadow grass (meadow.js), flowers, ferns or bushes on a deck or round its edge.
+{
+  const { GOLF_SITES } = await import('./src/venues.js'), { createMeadow } = await import('./src/meadow.js'), { flowersAt } = await import('./src/flowers.js');
+  for (const s of GOLF_SITES) {
+    const sin = Math.sin(s.yaw), cos = Math.cos(s.yaw), L = s.length, W = s.width, mx = s.x + sin * L / 2, mz = s.z + cos * L / 2, meshes = [];
+    const on = (x, z, m) => { const a = (x - s.x) * cos - (z - s.z) * sin, b = (x - s.x) * sin + (z - s.z) * cos; return Math.abs(a) < W / 2 + m && b > -m && b < L + m; };
+    const meadow = createMeadow({ add: m => meshes.push(m), remove() {} }, { keep: [], gap: () => 9, tint: (x, z, y, c) => c.set(0x88aa55) });
+    for (let i = 0; i < 90; i++) meadow.frame({ x: mx, y: world.height(mx, mz) + 2, z: mz }, { snow: 0 }, 'check');
+    let blades = 0, bad = 0;
+    for (const m of meshes) { const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { blades++; if (on(p.getX(i), p.getZ(i), 1)) bad++; } }
+    const flowers = [2.5, 4.5].flatMap(t => flowersAt(mx - 32, mz - 32, 64, t)).filter(f => on(f[0], f[1], 1)).length;
+    const low = [...world.PLANTS, ...world.BUSHES].filter(p => on(p[0], p[1], 0.5)).length;
+    expect(!bad && !flowers && !low, `${s.course.name}: ${bad} corners of meadow grass, ${flowers} flowers, ${low} ferns or bushes on the course`);
+    console.log(`Mini golf: nothing grows on ${s.course.name} (${blades / 9 | 0} tufts of grass round it)`);
+  }
+}
+
 // Horses and cows (herds.js) and wildflowers (flowers.js): looks only, found last from the finished world with no dice of its own.
 // Every animal stands on open dry grass off the paths and clear of buildings; a made-up map has herds, Four Winds both kinds
 // in at least three of its quarters, the Fells none. Flowers grow only on grass, never in winter, and Four Winds' countries each
