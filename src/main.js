@@ -4804,10 +4804,12 @@ function mapMarks(full) {
   for (const p of PEOPLE) if (full || Math.hypot(p.x - H.x, p.z - H.z) < 150)
     marks.push({ x: p.x, z: p.z, color: '#f9fafb', kind: 'people', icon: repairs.wants(state, p) ? '💬' : undefined, label: full && (p.kind ? `${p.name}${state.sold?.[p.id] ? '' : ` wants ${aKind(p)}`}` : p.name) });
   // Missions with a place: the one you're on is a gold star (on the minimap it points the way from the rim, and it pulses);
-  // the others are diamonds, gold for the story and silver for the rest, on the minimap only once within 140 m.
+  // the others are diamonds, gold for the story and silver for the rest, on the minimap only once within 140 m. A work order (it has
+  // `repair`) is a clipboard instead, with the star on it while it is the one you're on.
   for (const m of missions()) if (m.at && !alleycat && !(star && m.at.x === star.x && m.at.z === star.z))
-    marks.push({ x: m.at.x, z: m.at.z, color: m.id === 'story' ? '#facc15' : '#e5e7eb', shape: 'diamond', kind: 'missions', near: 140, label: full && `${m.id === 'story' ? 'Story' : m.group}: ${m.title}` });
-  if (star) marks.push({ x: star.x, z: star.z, color: '#facc15', shape: 'star', pulse: true, guide: true, kind: 'goal', label: full && `${aim.race ? 'Racing' : state.tracked ? 'Tracking' : 'Story'}: ${aim.goal}${aim.progress ?? ''}` });
+    marks.push({ x: m.at.x, z: m.at.z, color: m.id === 'story' ? '#facc15' : '#e5e7eb', shape: m.repair ? 'order' : 'diamond', kind: m.repair ? 'orders' : 'missions', near: 140, label: full && `${m.repair ? 'Work order' : m.id === 'story' ? 'Story' : m.group}: ${m.title}` });
+  const starred = star && !aim.race && missions().find(m => m.id === (state.tracked || 'story'))?.repair;
+  if (star) marks.push({ x: star.x, z: star.z, color: '#facc15', shape: starred ? 'order' : 'star', now: true, pulse: true, guide: true, kind: 'goal', label: full && `${starred ? 'Work order' : aim.race ? 'Racing' : state.tracked ? 'Tracking' : 'Story'}: ${aim.goal}${aim.progress ?? ''}` });
   if (alleycat) {
     const left = alleycat.stops.filter(i => !alleycat.got.includes(i));
     for (const i of left.length ? left : [0]) marks.push({ x: world.WORKSHOPS[i].x, z: world.WORKSHOPS[i].z, color: '#ef4444', guide: true, kind: 'goal', label: full && `Alleycat: ${world.WORKSHOPS[i].name}` });

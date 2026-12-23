@@ -102,7 +102,7 @@ export function current(s, at) {
 // The orders still open besides the one on the objective line, for the map's Missions tab.
 export function missions(s) {
   if (!on(s)) return [];
-  return open(s).filter(o => o !== (!closing(s) && lead(s))).map(o => { const p = partOf(s, o.id); return { id: `work:${o.id}`, group: 'Work orders', title: o.goal(s, p), note: `${o.name} · any order you like`, at: o.where(s, p) }; });
+  return open(s).filter(o => o !== (!closing(s) && lead(s))).map(o => { const p = partOf(s, o.id); return { id: `work:${o.id}`, repair: o.id, group: 'Work orders', title: o.goal(s, p), note: `${o.name} · any order you like`, at: o.where(s, p) }; });
 }
 // The order book, for the shed's wall, the Book tab and any other screen: one entry an order. state is 'shut' (waits for the others), 'open'
 // or 'done'; count [done, of] where it comes in parts; at where it is now; opened who it let move: { who, order, came: [x, z, yaw] | null, ask, asked: null | 'on' | 'done' }.

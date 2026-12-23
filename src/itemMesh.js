@@ -202,7 +202,7 @@ const MAKE = {
   tyres(g, part) {
     const w = new THREE.Group();
     ring(w, 0.305, 0.036, part.tread ?? RUBBER);
-    if (WALL[part.wall]) ring(w, 0.282, 0.02, WALL[part.wall]);
+    if (WALL[part.wall] ?? part.tread) ring(w, 0.282, 0.02, WALL[part.wall] ?? RUBBER);
     ring(w, 0.265, 0.012, SILVER);
     add(w, new THREE.CylinderGeometry(0.025, 0.025, 0.1, 8), SILVER, [0, 0, 0], [Math.PI / 2, 0, 0]);
     for (let i = 0; i < 8; i++) tube(w, v(0, 0, 0), v(0.265 * Math.cos(i * 0.785), 0.265 * Math.sin(i * 0.785), 0), 0.003, SILVER);
