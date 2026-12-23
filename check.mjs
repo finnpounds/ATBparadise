@@ -1613,13 +1613,13 @@ const golfPlot = (site, G) => {
     expect(aces / shots < 0.1, `too many random mini golf shots go in at ${c.name}`);
   }
   if (!process.env.MAP) {
-    // The ball is Tiki Golf's at a third of the size: a full meter rolls 30 m on flat felt in 10 s, and the cup takes it at any speed.
+    // A full meter leaves hard and the felt slows it (Finn, 2026-12-23: "harder shot and slower greens"): 24 m on flat felt in 6.7 s; the cup takes it at any speed.
     const flatH = { ...CLASSIC[0], hills: [], outline: [[-50, -50], [50, -50], [50, 50], [-50, 50]], cup: [99, 99] };
     const felt = o => G.prep({ ...flatH, ...o });
     const { ball: { v: full }, t: took } = G.play(felt({}), [0, 0], 0, 1);
     const drop = s => { const h = felt({ cup: [0, 0.3] }), b = G.ballAt(h, [0, 0]); b.state = 'roll'; b.vv = s; for (let k = 0; k < 400 && b.state === 'roll'; k++) G.roll(b, h, 1 / 120); return b.state; };
     console.log(`  a full meter rolls ${full.toFixed(1)} m on flat felt in ${took.toFixed(1)} s; over the cup at 1 m/s the ball is ${drop(1)}, flat out ${drop(G.MAX_SPEED)}`);
-    expect(full > 28.5 && full < 30.5 && took > 9.5 && took < 10.5 && drop(1) === 'holed' && drop(G.MAX_SPEED) === 'holed', 'the mini golf ball rolls too far or too short, or the cup lets one go over it');
+    expect(full > 23 && full < 25 && took > 6.2 && took < 7.2 && drop(1) === 'holed' && drop(G.MAX_SPEED) === 'holed', 'the mini golf ball rolls too far or too short, or the cup lets one go over it');
   }
 }
 
