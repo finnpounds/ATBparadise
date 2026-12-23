@@ -8,7 +8,7 @@
 import * as world from './world.js';
 import { MAP_ID } from './maps.js';
 import { front, works } from './machines.js';
-import { PARTS, SLOTS, colourway, title, resolve, bagRoom } from './catalogue.js';
+import { PARTS, SLOTS, colourway, title, resolve, bagRoom, placeOf } from './catalogue.js';
 import { price, dice, restock, TRUE_PRICE, MAP_PRICE, BEANS_PRICE, BEANS_POTS, BEERS_IN } from './economy.js';
 import { TOOLS } from './trailwork.js';
 import { BEERS, SNACKS, COFFEES, STORE, STRAINS, EIGHTH, addBeer, addTo, addWeed, pantry } from './snacks.js';
@@ -18,6 +18,7 @@ import { SHELTERS, BAG, CHAIRS, camp, kitSize } from './camp.js';
 import { roomOf } from './unlimited.js';
 import { kitOf, ROLL_PRICE, TUBE_PRICE, PATCH_PRICE, PATCHES_IN, LINK_PRICE, LINKS_IN, SPOKE_PRICE, SPOKES_IN, PLUG_PRICE, PLUGS_IN, SEALANT_PRICE, VALVES_PRICE } from './breakdowns.js';
 import { CLOTHES, KIT, HAIR, HAIR_COLOR, BEARD } from './apparel.js';
+import { LURES, RODS, freshFishing } from './fishing.js';
 
 const CUT = 2;                                             // caps: a haircut, a shave or a colour
 const seed = name => [...name].reduce((n, c) => Math.imul(n, 31) + c.charCodeAt(0) | 0, 7);
@@ -31,7 +32,7 @@ function parts(sign, state, slots, n, fits = () => true) {
     const id = colourway(slot, pool[Math.floor(pick * pool.length)].id, tint), key = `${restock(state)}-${sign}-${slot}-${id}`;
     if (id in (state.owned[slot] ?? {}) || state.bought.includes(key) || out.some(o => o.key === key)) continue;
     const p = PARTS[slot].find(q => q.id === id);
-    out.push({ part: [slot, id], key, name: title(p), note: `${SLOTS[slot]}${p.year ? ` · ${p.year}` : ''} · new`, price: price(slot, 1) });
+    out.push({ part: [slot, id], key, name: title(p), note: `${SLOTS[placeOf(p) ?? slot]}${p.year ? ` · ${p.year}` : ''} · new`, price: price(slot, 1) });
   }
   return out;
 }
@@ -80,7 +81,7 @@ export const SHOPS = {
     ...looks(s, 'hair', Object.entries(HAIR), ''), ...looks(s, 'beard', Object.entries(BEARD), ''), ...looks(s, 'hairColor', Object.keys(HAIR_COLOR).map(k => [k, k]), 'Hair dyed ')] },
   'Fern & Fender': { say: 'Racks, baskets, bags, and one large fern', stock: s => [...parts('Fern & Fender', s, ['cargo'], 7), ...parts('Fern & Fender', s, ['kickstand'], 2)] },
   'Bell Depot': { say: 'Go on, ring them all. Everybody does', stock: s => parts('Bell Depot', s, ['bell'], 8) },
-  'Quill Stem Paper Co.': { say: 'Paper on the left, stems on the right', stock: s => [...['papers', 'tips'].map(off), ...parts('Quill Stem Paper Co.', s, ['stem'], 6, p => p.kind === 'quill'), ...parts('Quill Stem Paper Co.', s, ['headset'], 2)] },
+  'Quill Stem Paper Co.': { say: 'Paper on the left, stems on the right', stock: s => [...['papers', 'papers.mid', 'papers.king', 'tips'].map(off), ...parts('Quill Stem Paper Co.', s, ['stem'], 6, p => p.kind === 'quill'), ...parts('Quill Stem Paper Co.', s, ['headset'], 2)] },
   'Second Wind Outfitters': { say: 'Clothes that have been somewhere', stock: s => cloth(s, 'Second Wind Outfitters', 8, () => true) },
   'Dynamo Electric': { say: 'Every lamp in the window is on', stock: s => [...parts('Dynamo Electric', s, ['light', 'headlamp', 'tail'], 9)] },
   'The Lantern Works': { say: 'All you need for a night out, and a chair to have it in', stock: s => {
@@ -95,7 +96,7 @@ export const SHOPS = {
   'High Gear Farm': { machine: 'weed-farm', say: 'Four rows, named and labelled', stock: s => [0, 1, 2, 3].map(k => {
     const at = (restock(s) * 4 + k * 9) % STRAINS.length, t = STRAINS[at];
     return { name: `An eighth of ${t.name}`, note: `${EIGHTH.g} g · ${t.kick >= 1.4 ? 'strong: sit down first' : t.kick < 0.9 ? 'mild' : 'a good middle'}`, price: EIGHTH.price - 2, give: q => { pantry(q); addWeed(q, EIGHTH.g, at); } };
-  }).concat(['papers', 'tips', 'grinder'].map(off).filter(o => !o.once?.(s))) },
+  }).concat(['papers', 'papers.mid', 'papers.king', 'tips', 'grinder'].map(off).filter(o => !o.once?.(s))) },
 };
 // Hollis's, on The Big Ring (towns.js). Between them they have what Wrenchberg's don't.
 export const HOLLIS = {
@@ -110,7 +111,7 @@ export const HOLLIS = {
       ...(hid.length ? [{ name: 'Stash map', note: 'Marks five hidden parts near here', price: MAP_PRICE, give: q => { q.revealed.push(...hid.sort((a, b) => far(a) - far(b)).slice(0, 5)); } }] : []),
       ...(good.length ? [{ name: 'A survey map with a pencil cross', note: 'Somebody marked one good thing on it, and not the nearest', price: 6, give: q => { q.revealed.push(good.sort((a, b) => far(a) - far(b))[Math.floor(good.length / 3)]); } }] : [])];
   } },
-  'Hollis News': { say: 'Every paper, and coffee as black as the ink', stock: s => [cup('dunkin'), eat('donut'), eat('clif'), ...['papers', 'tips'].map(off)] },
+  'Hollis News': { say: 'Every paper, and coffee as black as the ink', stock: s => [cup('dunkin'), eat('donut'), eat('clif'), ...['papers', 'papers.mid', 'papers.king', 'tips'].map(off)] },
   'The Jockey Wheel': { say: 'Derailleurs in glass cases, like watches', stock: s => parts('The Jockey Wheel', s, ['rearMech', 'frontMech'], 9) },
   'Granny Gear': { say: 'Low gears, high standards', stock: s => [...parts('Granny Gear', s, ['cranks', 'cassette'], 8), ...parts('Granny Gear', s, ['rings', 'chain'], 4)] },
   'Flat & Clipped': { say: 'One wall flat, one wall clipped, no fighting', stock: s => parts('Flat & Clipped', s, ['pedals'], 9) },
@@ -122,7 +123,46 @@ export const HOLLIS = {
   'Thumbshifter & Sons': { say: 'Click one. Go on', stock: s => parts('Thumbshifter & Sons', s, ['shifters', 'frontShifter'], 10) },
   'The Repack': { say: 'Doors open, lights down, popcorn first', stock: () => [eat('popcorn'), cup('lime'), cup('creamsoda')].map(o => ({ ...o, price: o.price || 2 })) },
 };
-const TOWN = { wheelhouse: SHOPS, fourwinds: HOLLIS }[MAP_ID] ?? null;     // this island's
+// Fishing tackle: lures you may have as many of as you like, and rods you have not got.
+const lures = (state, sign, n, fits) => {
+  const all = Object.entries(LURES).filter(([id, l]) => l.price && fits(id, l)), from = Math.floor(dice(seed(sign) + restock(state) * 3253)() * all.length);
+  return all.slice(from).concat(all.slice(0, from)).slice(0, n).map(([id, l]) => ({ name: `${l.name}${l.pack > 1 ? ` ×${l.pack}` : ''}`, note: l.note, price: l.price, give: s => { const f = s.fishing ??= freshFishing(); f.lures[id] = (f.lures[id] ?? 0) + l.pack; } }));
+};
+const rods = state => Object.entries(RODS).filter(([id, r]) => r.price && !state.fishing?.rods.includes(id)).map(([id, r]) => ({ name: r.name, note: r.note, price: r.price, give: s => { (s.fishing ??= freshFishing()).rods.push(id); } }));
+const inPlace = (p, slot) => placeOf(p) === slot;         // racks and bags share one list: only the ones that go in that place
+const makers = names => p => names.includes(p.brand);
+
+// The Big Ring's smaller towns (towns.js), two to five counters each, and no two on the island the same kind of thing.
+export const COUNTRY = {
+  // Obergrat and the Alm
+  'Gasthof Obergrat': { say: 'Boots off, bikes against the woodpile', stock: () => [...['schmarrn', 'knodel'].map(id => eat(id)), cup('choc')] },
+  'Studs & Spikes': { say: 'It is always winter somewhere on this mountain', stock: s => parts('Studs & Spikes', s, ['tyres'], 8, p => p.winter || p.studs || p.fat || /snow|ice|stud/i.test(p.name)) },
+  'The Wax Room': { say: 'Chains, hung up like sausages', stock: s => [...parts('The Wax Room', s, ['chain'], 6), kit(s, `Quick links, ${LINKS_IN}`, 'A snapped chain joined', LINK_PRICE, 'links', LINKS_IN)] },
+  'The Alm Hut': { say: 'The strudel is why the train comes up here', stock: () => [eat('strudel'), eat('cheese', '5 bites · from the cows outside'), cup('choc')].map(o => ({ ...o, price: o.price || 2 })) },
+  'Snow Blind': { say: 'For the glare, and for looking like you mean it', stock: s => cloth(s, 'Snow Blind', 7, c => c.slot === 'eyes') },
+  // Momiji and Shiosai
+  'Momiji Tea House': { say: 'Sit anywhere. The maple is the good seat', stock: () => [...['sencha', 'hojicha'].map(cup), ...['dango', 'taiyaki'].map(id => eat(id))] },
+  'Kasumi Sento': { say: 'Hot water since before the railway', stock: s => [
+    { name: 'A bath and a towel', note: s.dirt > 0.05 ? 'You and your kit come out clean' : 'You are clean already. It is still a good bath', price: 1, done: 'Clean, pink and in no hurry.', give: q => { q.dirt = 0; } }, cup('milk')] },
+  'Keirin Corner': { say: 'One gear. It is the right one', stock: s => [...parts('Keirin Corner', s, ['cassette'], 4, p => p.kind === 'fixed'), ...parts('Keirin Corner', s, ['hubs'], 4, p => p.body?.includes('fixed'))] },
+  'Showa Cycle Parts': { say: 'Boxes nobody has opened since 1987', stock: s => parts('Showa Cycle Parts', s, ['cranks', 'stem', 'pedals', 'bars', 'brakes', 'rearMech', 'shifters', 'hubs'], 10, makers(['SunTour', 'Nitto', 'MKS', 'Sugino', 'Dia-Compe'])) },
+  'Furoshiki Bags': { say: 'Anything can be carried if it is folded right', stock: s => parts('Furoshiki Bags', s, ['seatbag', 'framebag', 'stembag'], 9, inPlace) },
+  'Shiosai Shokudo': { say: 'Whatever the boat brought, over rice', stock: () => ['squid', 'onigiri', 'udon'].map(id => eat(id)) },
+  'Tide & Tackle': { say: 'What the fish here are eating this week', stock: s => lures(s, 'Tide & Tackle', 7, (id, l) => l.on === 'spin') },
+  'Shaved Ice Shiosai': { say: 'Open all year. Nobody asks why', stock: () => ['kakigori', 'kakiberry'].map(id => eat(id)) },
+  // Redrock
+  'Redrock Cantina': { say: 'The green one is hotter than the red one', stock: () => [...['tacos', 'burrito'].map(id => eat(id)), cup('horchata')] },
+  'The Wide Brim': { say: 'Shade you can take with you', stock: s => cloth(s, 'The Wide Brim', 8, c => c.slot === 'head') },
+  'Loaded': { say: 'Bring it all. There is nothing out there', stock: s => parts('Loaded', s, ['rack', 'cargo'], 9, inPlace) },
+  // Driftwood and Mango Cay
+  'The Chowder House': { say: 'One pot, one spoon standing up in it', stock: () => ['chowder', 'lobster', 'taffy'].map(id => eat(id)) },
+  'Driftwood Tackle': { say: 'Rods in the rafters, flies in the drawers', stock: s => [...rods(s), ...lures(s, 'Driftwood Tackle', 5, (id, l) => l.on !== 'spin')] },
+  'Rust Never Sleeps': { say: 'Salt air: it is why there is a shop', stock: s => [...parts('Rust Never Sleeps', s, ['ferrules', 'skewers', 'collar', 'headset', 'ringBolts'], 10)] },
+  'Mango Stand': { say: 'They fall off the tree. We just help', stock: () => [...['mango', 'fishtaco'].map(id => eat(id)), cup('coconut')] },
+  'The Dry Towel': { say: 'Shorts. It is a shorts kind of island', stock: s => cloth(s, 'The Dry Towel', 7, c => c.slot === 'bottoms') },
+};
+export const BIG_RING = { ...HOLLIS, ...COUNTRY };
+const TOWN = { wheelhouse: SHOPS, fourwinds: BIG_RING }[MAP_ID] ?? null;     // this island's
 export const DOORS = [];       // { sign, x, z (where you stand), b (the building), shop }
 export function layMainStreet() {
   DOORS.length = 0;

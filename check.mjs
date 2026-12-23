@@ -1610,16 +1610,16 @@ const golfPlot = (site, G) => {
     console.log(`  ${c.name}, the best shot each time: ${line.join(', ')}; ${total} against par ${c.par}`);
     console.log(`    ${shots} shots from the tees: ${(aces / shots * 100).toFixed(1)}% go in, ${(wet / shots * 100).toFixed(0)}% in the water, ${lost} off the felt; the longest a ball stood still before the next shot ${wait.toFixed(1)} s`);
     expect(lost === 0, `a mini golf ball got off the felt at ${c.name}`);
-    expect(aces / shots < 0.03, `too many random mini golf shots go in at ${c.name}`);
+    expect(aces / shots < 0.1, `too many random mini golf shots go in at ${c.name}`);
   }
   if (!process.env.MAP) {
-    // The ball: a full meter rolls 15-20 m on flat felt; a putt over the cup's middle at walking pace drops and a fast one lips out.
+    // The ball is Tiki Golf's at a third of the size: a full meter rolls 30 m on flat felt in 10 s, and the cup takes it at any speed.
     const flatH = { ...CLASSIC[0], hills: [], outline: [[-50, -50], [50, -50], [50, 50], [-50, 50]], cup: [99, 99] };
     const felt = o => G.prep({ ...flatH, ...o });
-    const full = G.play(felt({}), [0, 0], 0, 1).ball.v;
+    const { ball: { v: full }, t: took } = G.play(felt({}), [0, 0], 0, 1);
     const drop = s => { const h = felt({ cup: [0, 0.3] }), b = G.ballAt(h, [0, 0]); b.state = 'roll'; b.vv = s; for (let k = 0; k < 400 && b.state === 'roll'; k++) G.roll(b, h, 1 / 120); return b.state; };
-    console.log(`  a full meter rolls ${full.toFixed(1)} m on flat felt; over the cup at 1 m/s the ball is ${drop(1)}, at 2.5 m/s ${drop(2.5) === 'holed' ? 'holed' : 'lipped out'}`);
-    expect(full > 15 && full < 20 && drop(1) === 'holed' && drop(2.5) !== 'holed', 'the mini golf ball rolls too far or too short, or the cup does not catch a slow ball and let a fast one go');
+    console.log(`  a full meter rolls ${full.toFixed(1)} m on flat felt in ${took.toFixed(1)} s; over the cup at 1 m/s the ball is ${drop(1)}, flat out ${drop(G.MAX_SPEED)}`);
+    expect(full > 28.5 && full < 30.5 && took > 9.5 && took < 10.5 && drop(1) === 'holed' && drop(G.MAX_SPEED) === 'holed', 'the mini golf ball rolls too far or too short, or the cup lets one go over it');
   }
 }
 
@@ -2100,6 +2100,16 @@ console.log('\nHandling:');
     // Too little left says how little, not that there is none (the bag's weed card, 2026-12-23), and what is there can be rolled.
     const dregs = { pantry: { papers: 1, weed: 0.25, pipe: true } }, tooLittle = SN.canRoll(dregs, 'joint');
     expect(/0\.25 g left/.test(tooLittle) && !SN.canRoll(dregs, 'bowl') && /No weed/.test(SN.canRoll({ pantry: { papers: 1, pipe: true } }, 'joint')), `a joint from 0.25 g should say what is left: "${tooLittle}"`);
+    // Papers by size (Finn, 2026-12-23: "Add different sizes of papers for the spliffs"): a longer one takes more, lasts longer and does more.
+    const sized = Object.keys(SN.PAPERS).map(z => {
+      const st = { smokes: 2, pantry: { weed: 2, grinder: true } }; SN.STORE.find(o => o.key === (z === 'single' ? 'papers' : `papers.${z}`)).give(st);
+      const had = SN.papersOf(st, z), other = Object.keys(SN.PAPERS).find(y => y !== z), refused = SN.canRoll(st, 'spliff', other), ok = SN.roll(st, 'spliff', z), id = SN.rolledAs('spliff', z);
+      const left = st.smokes - 1, used = 2 - SN.pantry(st).weed; st.now.want = { smoke: id }; E.open(st, 'smoke'); let n = 1; while (E.drag(st)) n++;
+      return { z, ok: ok && !!refused && SN.papersOf(st, z) === had - 1 && Math.abs(used - SN.weedFor('spliff', z)) < 1e-9 && left === 2 - SN.PAPERS[z].tobacco && SN.SMOKES[SN.rolledAs('joint', z)].weed, used, n: SN.SMOKES[id].drags, high: st.high };
+    });
+    const oneCig = SN.canRoll({ smokes: 1, pantry: { papersKing: 1, weed: 1 } }, 'spliff', 'king');
+    console.log(`  spliffs by paper: ${sized.map(o => `${SN.PAPERS[o.z].name} ${o.used.toFixed(2)} g, ${o.n} drags, ${(o.high / 60).toFixed(1)} min high`).join('; ')}`);
+    expect(sized.length === 3 && sized.every((o, i) => o.ok && (!i || o.n > sized[i - 1].n && o.high > sized[i - 1].high)) && oneCig, 'each size of paper should roll a bigger spliff out of more');
     // Strains (Finn's names and more): the weed in the bag is the strain got last, and its kick scales how high a joint gets you.
     const highOn = name => { const st = { pantry: { papers: 1 } }; SN.addWeed(st, 1, SN.STRAINS.findIndex(t => t.name === name)); SN.roll(st, 'joint'); st.now.want = { smoke: 'joint' }; E.open(st, 'smoke'); while (E.drag(st)); return [st.high, SN.pantry(st).strain]; };
     const [mids] = highOn('Mids'), [lock, lockName] = highOn('Couch Lock 3000'), [grandpa] = highOn("Grandpa's Foot");
@@ -3074,9 +3084,6 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
       let halved = false;
       if (no || G.onBike(s).filter(([q]) => S.ORDER.includes(q)).length) wrong.push(`${name}: not bare ${no}`);
       while (S.toFit(s).length) {
-        // The rig's parts that the bike you came on has too: it keeps them until you take them off it yourself.
-        const kept = s.garage.findIndex(b => b.rode), hers = S.toFit(s).filter(q => kept >= 0 && rig[q] !== 'none' && !S.source(s, q, rig[q]));
-        for (const q of hers) { if (!S.onCame(s, q, rig[q])) wrong.push(`${name}: no ${q} anywhere`); G.takeOff(s, kept, s.garage[kept].parts.find(([t, id]) => G.pile(t) === G.pile(q) && id === rig[q])[0]); }
         const q = S.toFit(s).find(q => !S.stops(s, q, rig[q])), on = G.onBike(s);
         const bad = q ? S.fit(s, q, rig[q]) : `nothing goes on of ${S.toFit(s)}`;
         if (bad || on.some(([o, id]) => s.build[o] !== id)) { wrong.push(`${name}: ${q} ${bad}`); break; }
@@ -3098,6 +3105,64 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     const healed = !s.off.length && G.onBike(s).every(([q, id]) => id in s.owned[q]);
     console.log(`Piece by piece: ${built} rigs built from the bare frame, ${halves} of them left half built and gone back to (${lent} after taking parts off the bike you came on): ${wrong.length ? wrong.join('; ') : 'yes'}. Stem off takes ${gone.join(', ')} with it; grips first: "${early}"; not ridden like that: "${stuck}"`);
     expect(!wrong.length && built > 5 && halves === built && lent && early && gone.includes('bars') && gone.includes('grips') && stuck && fetched && rest && frameStays && healed && count(s) === n0, `building piece by piece is wrong ${[fetched, rest, frameStays, healed]}`);
+  }
+
+  // Several builds at once (2026-12-23): one on each repair stand, more stands bought; each shopped for by itself, no spare
+  // counted on by two of them; parts come straight off any other bike at home, the one you came on last; a build taken apart
+  // gives everything back; and a save from before there were stands keeps every build it had, with a stand for each.
+  {
+    const S = await import('./src/stand.js'), R = await import('./src/partsrun.js'), { gain } = await import('./src/spares.js'), wrong = [];
+    const [A, B, C] = PARTS.frame.filter(f => !f.base && !f.custom && !f.bling && f.id !== STOCK.frame && f.wheel === PARTS.frame.find(q => q.id === STOCK.frame).wheel && !f.mounts?.includes?.('disc')).map(f => f.id);
+    const mine = () => { const s = { free: false, off: [], build: normalise(STOCK), garage: [], bin: {}, dupes: [], bought: [], odo: 0, caps: 99, owned: Object.fromEntries(Object.keys(SLOTS).map(q => [q, { [STOCKED[q]]: 1 }])) };
+      s.owned.shiftHousing = s.owned.brakeHousing = { ...s.owned.brakeHousing, ...s.owned.shiftHousing }; for (const f of [A, B, C]) s.owned.frame[f] = 1; return s; };
+    const count = s => { const n = [], add = (q, id) => n.push(`${G.pile(q)}|${id}`);
+      for (const q in s.owned) if (!G.SHARED.includes(q) && q !== 'paint' && G.pile(q) === q) for (const id in s.owned[q]) if (id !== 'none') add(q, id);
+      for (const b of s.garage) for (const [q, id] of b.parts) add(q, id);
+      for (const q in s.bin) for (const id in s.bin[q]) add(q, id);
+      for (const [q, id] of s.dupes) add(q, id);
+      return n.sort().join(); };
+    const test = (ok, what) => ok || wrong.push(what), frames = s => S.builds(s).map(b => b.build.frame).join();
+    const s = mine(), n0 = count(s);
+    test(!S.startBare(s, A) && S.leave(s).ok && S.startBare(s, B) && !s.off.length, 'a second frame went up on one stand');
+    s.stands = S.stands(s) + 1;
+    test(!S.startBare(s, B) && S.leave(s).ok && frames(s) === `${B},${A}` && s.build.frame === STOCK.frame, 'two stands, not two builds');
+    test(S.startBare(s, C) && !S.toStand(s, s.garage.findIndex(b => b.build.frame === A)) && s.build.frame === A && S.leave(s).ok && frames(s) === `${A},${B}` && count(s) === n0, 'going back to one of them');
+    // The same common saddle bought once, for the one, is not there for the other.
+    const at = f => S.builds(s).find(b => b.build.frame === f), offer = R.plan(s, R.runFor(s, at(B)).at).find(q => q.slot === 'saddle').offer;
+    gain(s, 'saddle', offer.id, 1);
+    test(R.buyFor(s, 'saddle', offer.id, at(B)) && !R.runFor(s, at(B)).at.off.includes('saddle') && R.runFor(s, at(A)).at.off.includes('saddle') && !R.plan(s, R.runFor(s, at(A)).at).find(q => q.slot === 'saddle').have && S.asideFor(s, 'saddle', offer.id, A) && !S.asideFor(s, 'saddle', offer.id, B), 'one saddle counted on twice');
+    gain(s, 'saddle', offer.id, 1);
+    test(!S.asideFor(s, 'saddle', offer.id, A) && S.toSell(s).length === 1, 'a second saddle is not free');
+    // Off the bike you came on, onto the one in the stand; then off that build onto the other; the ride whole again on leaving.
+    s.owned.saddle[PARTS.saddle.find(p => p.id !== 'none' && !(p.id in s.owned.saddle)).id] = 1;
+    const n1 = count(s);
+    S.toStand(s, s.garage.indexOf(at(A)));
+    const from = S.source(s, 'headset', STOCK.headset);
+    test(from?.from === 'bike' && s.garage[from.i].rode && !S.fit(s, 'headset', STOCK.headset) && !G.whole(S.came(s)), 'no part off the bike you came on');
+    const left = S.leave(s);
+    test(left.ok && s.build.frame === STOCK.frame && G.whole({ build: s.build, parts: G.onBike(s) }) && left.back.includes('headset') && count(s) === n1, 'the bike you came on did not get its part back');
+    const spare = PARTS.headset.find(p => p.id !== STOCK.headset && p.id !== 'none' && !p.base && S.goesOn(S.bench(at(A)), 'headset', p.id) && S.goesOn(S.bench(at(B)), 'headset', p.id));
+    if (spare) {
+      s.owned.headset[spare.id] = 1;
+      S.toStand(s, s.garage.indexOf(at(A))); S.fit(s, 'headset', spare.id); S.leave(s); S.toStand(s, s.garage.indexOf(at(B)));
+      const n2 = count(s), q = S.source(s, 'headset', spare.id);
+      test(q?.from === 'bike' && s.garage[q.i].build.frame === A && !S.fit(s, 'headset', spare.id) && S.isOn(s, 'headset', spare.id) && count(s) === n2, 'no part off another build');
+      S.leave(s);
+    } else wrong.push('no headset for both frames');
+    const n3 = count(s), i = s.garage.indexOf(at(B));
+    test(S.apart(s, i) && frames(s) === A && G.framePile(s).includes(B) && count(s) === n3 && !s.aside.some(([f]) => f === B) && !S.noStand(s), 'a build taken apart');
+    // An old save: three half built, no stands counted, the parts bought for one noted on it.
+    const old = mine(); old.stands = 3;
+    for (const f of [A, B, C]) if (S.startBare(old, f) || !S.leave(old).ok) wrong.push('three builds');
+    delete old.stands; for (const b of old.garage) { b.stand = true; b.got = ['saddle']; }
+    old.garage[0].build.saddle = offer.id; old.owned.saddle[offer.id] = 1;
+    const n4 = count(old);
+    S.countStands(old); S.heal(old);
+    test(S.stands(old) === 3 && S.builds(old).length === 3 && S.noStand(old) && count(old) === n4 && !R.runFor(old, S.builds(old).find(b => b.build.frame === old.garage[0].build.frame)).at.off.includes('saddle'), 'an old save with three builds');
+    const fresh = mine(); S.countStands(fresh);
+    test(S.stands(fresh) === 1 && !S.noStand(fresh), 'a new save has one stand');
+    console.log(`Several builds: ${wrong.length ? wrong.join('; ') : 'yes'}: two on two stands, none on a third; a spare is set aside for one of them; parts come off the bike you came on and off another build; an old save keeps its three.`);
+    expect(!wrong.length, `several builds at once are wrong: ${wrong.join('; ')}`);
   }
 
   // Parts runs (partsrun.js): the town's common items are real, suit their shop (the bike shop's are parts still made, a few from before 2005); every slot has an aisle and its plain
@@ -5545,7 +5610,7 @@ if (world.LIFTS.length) {
 
 // A town's small shops (mainstreet.js): a door to stand at for each, and something with a name and a price on every shelf, bought out and stocked again.
 async function counters() {
-  const S = await import('./src/mainstreet.js'), doors = S.layMainStreet(), shops = { wheelhouse: S.SHOPS, fourwinds: S.HOLLIS }[MAP_ID], shopper = { owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, {}])), bought: [], odo: 5000, caps: 9999, gear: { discs: [] }, found: [], revealed: [], parcels: [], look: { hair: 'short', beard: 'none', hairColor: 'brown' }, closet: [], kit: {}, build: STOCK, true: 0.8, settings: {} };
+  const S = await import('./src/mainstreet.js'), doors = S.layMainStreet(), shops = { wheelhouse: S.SHOPS, fourwinds: S.BIG_RING }[MAP_ID], shopper = { owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, {}])), bought: [], odo: 5000, caps: 9999, gear: { discs: [] }, found: [], revealed: [], parcels: [], look: { hair: 'short', beard: 'none', hairColor: 'brown' }, closet: [], kit: {}, build: STOCK, true: 0.8, settings: {} };
   let wares = 0;
   expect(doors.length === Object.keys(shops).length, `${doors.length} doors for ${Object.keys(shops).length} shops`);
   for (const d of doors) {
@@ -5560,9 +5625,10 @@ async function counters() {
 }
 
 // Hollis filled in (towns.js; Finn, 2026-12-23: "downtown Hollis ... needs to be brought up to the standard of Wrenchburg"): laid late, it moves
-// nothing, blocks no road and nobody's place to stand, and its streets are ridden from end to end.
+// nothing, blocks no road and nobody's place to stand, and its streets are ridden from end to end. The island's seven smaller towns the same.
 if (MAP_ID === 'fourwinds') {
-  const { layTowns, STREET } = await import('./src/towns.js'), { locals } = await import('./src/locals.js');
+  const COUNTRIES = { chalet: 1, machiya: 1, adobe: 1, shingle: 1, cay: 1 };        // these are drawn on a foot that goes down to the ground
+  const { layTowns, STREET, TOWNS } = await import('./src/towns.js'), { locals } = await import('./src/locals.js');
   const held = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.TREES.length, world.ROCKS, world.WORKSHOPS, world.DROP_SPOTS, world.LITTER, world.WEEDS, locals().map(a => [a.x, a.z])]);
   const was = held(), n = world.BUILDINGS.length;
   layTowns();
@@ -5574,18 +5640,21 @@ if (MAP_ID === 'fourwinds') {
     for (const [k, list] of Object.entries({ stash: world.STASHES, cap: world.CAPS, plate: world.PLATES, sight: world.SIGHTS, litter: world.LITTER, drop: world.DROP_SPOTS, workshop: world.WORKSHOPS, local: locals() }))
       for (const o of list) { const [x, z] = Array.isArray(o) ? o : [o.x, o.z]; expect(!near(b, x, z, 0.8), `a ${k} at ${x}, ${z} is inside the new building at ${b.x}, ${b.z}`); }
     const hs = [-1, 1].flatMap(i => [-1, 1].map(j => height(b.x + i * b.w / 2, b.z + j * b.d / 2)));
-    expect(Math.max(...hs) - Math.min(...hs) < 0.4, `the new building at ${b.x}, ${b.z} stands on a slope`);
+    expect(Math.max(...hs) - Math.min(...hs) < (b.front.kind in COUNTRIES ? 0.7 : 0.4), `the new building at ${b.x}, ${b.z} stands on a slope`);
   }
-  for (const [x0, z0, x1, z1] of [[-106, 0, 106, 0], [-104, -6.4, 104, -6.4], [-104, 6.6, -15, 6.6], [6, 6.6, 104, 6.6], [0, -66, 0, 46]]) {      // the roads, and a line along each sidewalk with room to swing round a tree
+  for (const [x0, z0, x1, z1] of [[-106, 0, 106, 0], [-104, -6.4, 104, -6.4], [-104, 6.6, -15, 6.6], [6, 6.6, 104, 6.6], [0, -66, 0, 46],
+    [-437, -796.6, -382, -801.6], [56.4, -930, 56.4, -919], [879, 81.4, 891, 81.4], [1286, 250, 1306, 250], [122.8, 840, 122.8, 867], [-952, 250.6, -941, 250.6], [-972.6, 233, -970.4, 253], [-1361, -341, -1361, -328]]) {      // the roads, and a line along each sidewalk with room to swing round a tree
     const L = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / L, uz = (z1 - z0) / L; let stuck = null;
     for (let t = 0; t < L; t += 0.5) if (![0, -1, 1, -2, 2].some(o => { const x = x0 + ux * t - uz * o, z = z0 + uz * t + ux * o; return !world.blocked(x, z, 0.5, height(x, z)); })) stuck ??= t;
-    expect(stuck === null, `Hollis: no way along the street from ${x0}, ${z0} at ${stuck} m`);
+    expect(stuck === null, `Towns: no way along the street from ${x0}, ${z0} at ${stuck} m`);
   }
   const seats = STREET.benches.filter(([x, z, a]) => world.walkBlocked(x + Math.sin(a) * 0.8, z + Math.cos(a) * 0.8, height(x, z)));
   expect(!seats.length, `town benches with no room in front: ${seats}`);
   const { S, doors, wares } = await counters();
   for (const b of infill) if (b.front.sign) expect(doors.some(d => d.b === b), `${b.front.sign} has a sign and no counter`);
-  console.log(`Hollis: ${infill.length} buildings put up in the gaps, ${doors.length} counters with ${wares} things on them in three visits, ${STREET.benches.length} benches.`);
+  for (const d of doors) expect(!world.walkBlocked(d.x, d.z, height(d.x, d.z)), `nobody can stand at the door of ${d.b.front.sign}`);
+  for (const t of TOWNS) for (const b of t.buildings) if (b.front?.kind in COUNTRIES) for (const q of world.BUILDINGS) if (q !== b) expect(Math.abs(q.x - b.x) > (q.w + b.w) / 2 || Math.abs(q.z - b.z) > (q.d + b.d) / 2, `${t.name}: two buildings in one place at ${b.x}, ${b.z}`);
+  console.log(`Towns: ${TOWNS.map(t => `${t.name} ${t.buildings.filter(b => b.front?.sign).length}`).join(', ')} shops; ${infill.length} buildings put up in the gaps, ${doors.length} counters with ${wares} things on them in three visits, ${STREET.benches.length} benches.`);
 }
 
 // Nothing grows through what is built (clearance.js; Finn, 2026-12-22: "some trees are growing through buildings and stations"): once it has been

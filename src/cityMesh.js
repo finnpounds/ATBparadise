@@ -4,6 +4,7 @@
 // standard of Wrenchburg"). Looks only. towns.js says where all of it is; townMesh.js calls KINDS and `brick` for a building's front.
 import * as THREE from 'three';
 import { bakeFlat } from './partMesh.js';
+import { buildProps } from './countryMesh.js';
 
 const STONE = 0xd9d2c0, FRAME = 0xf0ebdf, IRON = 0x2e3a3a, WOOD = 0x6b4a32, GLASS = 0x5f7f90, WHITE = 0xf2efe6;
 const flat = color => new THREE.MeshLambertMaterial({ color, flatShading: true });
@@ -117,13 +118,13 @@ export const KINDS = {
   },
 };
 
-// The street: PAVED is [x0, z0, x1, z1, 'brick' | 'sett'], KERBS lines along x or z, CROSSINGS [x, z, along x?], LINES a road's middle, PITS
-// round the street trees, and one-offs: a fountain, a column of posters.
+// The street: PAVED is [x0, z0, x1, z1, 'brick' | 'sett' | 'slab' | 'boards'], KERBS lines along x or z, CROSSINGS [x, z, along x?], LINES a road's middle, PITS
+// round the street trees, PROPS (countryMesh.js), and one-offs: a fountain, a column of posters.
 export function buildStreet({ STREET, height }) {
-  const out = new THREE.Group(), still = new THREE.Group();
+  const out = new THREE.Group(), still = new THREE.Group(), lit = new THREE.Group();
   const box = (w, h, d, color, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), flat(color)); m.position.set(x, y, z); still.add(m); return m; };
   const round = (r0, r1, h, n, color, x, y, z) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, n), flat(color)); m.position.set(x, y, z); still.add(m); return m; };
-  // Two pavings, each one mesh on the ground with its own small picture laid over and over.
+  // The pavings, each one mesh on the ground with its own small picture laid over and over.
   const LOOK = {
     brick: { size: 1.6, draw(g, S) {                                       // a herringbone would swim at a distance: courses, every other one half a brick on
       g.fillStyle = '#7d5a4c'; g.fillRect(0, 0, S, S);
@@ -135,11 +136,21 @@ export function buildStreet({ STREET, height }) {
       const w = S / 12; let r = 3;
       for (let j = 0; j < 12; j++) for (let i = 0; i < 12; i++) { r = r * 1103515245 + 12345 & 0x7fffffff; const k = (r >> 8) % 100 / 100; g.fillStyle = `rgb(${172 + 36 * k | 0},${166 + 34 * k | 0},${148 + 32 * k | 0})`; g.fillRect(i * w + 1.5, j * w + 1.5, w - 3, w - 3); }
     } },
+    slab: { size: 3.6, draw(g, S) {                                        // big sandstone flags with red dust in the cracks
+      g.fillStyle = '#a9714c'; g.fillRect(0, 0, S, S);
+      const w = S / 3; let r = 11;
+      for (let j = 0; j < 3; j++) for (let i = -1; i < 3; i++) { r = r * 1103515245 + 12345 & 0x7fffffff; const k = (r >> 8) % 100 / 100, x = (i + j / 3) * w; g.fillStyle = `rgb(${206 + 24 * k | 0},${160 + 26 * k | 0},${118 + 26 * k | 0})`; for (const a of i === -1 ? [x, x + S] : [x]) g.fillRect(a + 3, j * w + 3, w - 6, w - 6); }
+    } },
+    boards: { size: 3, draw(g, S) {                                        // a boardwalk gone silver
+      g.fillStyle = '#5f594e'; g.fillRect(0, 0, S, S);
+      const w = S / 12; let r = 5;
+      for (let j = 0; j < 12; j++) { r = r * 1103515245 + 12345 & 0x7fffffff; const k = (r >> 8) % 100 / 100; g.fillStyle = `rgb(${158 + 34 * k | 0},${148 + 32 * k | 0},${128 + 30 * k | 0})`; g.fillRect(0, j * w + 1.5, S, w - 3); g.fillStyle = '#6e675b'; g.fillRect((r >> 4) % S, j * w + 1, 3, w - 2); }
+    } },
   };
   for (const [kind, L] of Object.entries(LOOK)) {
     const pos = [], uv = [];
     for (const [x0, z0, x1, z1, k = 'brick'] of STREET.paved) if (k === kind) {
-      const nx = Math.ceil((x1 - x0) / 4), nz = Math.ceil((z1 - z0) / 4), P = (i, j) => { const x = x0 + (x1 - x0) * i / nx, z = z0 + (z1 - z0) * j / nz; return [x, height(x, z) + 0.035, z]; };
+      const nx = Math.ceil((x1 - x0) / 2), nz = Math.ceil((z1 - z0) / 2), P = (i, j) => { const x = x0 + (x1 - x0) * i / nx, z = z0 + (z1 - z0) * j / nz; return [x, height(x, z) + 0.035, z]; };
       for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) for (const [a, b] of [[0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0]]) { const p = P(i + a, j + b); pos.push(...p); uv.push(p[0] / L.size, p[2] / L.size); }
     }
     if (!pos.length) continue;
@@ -167,8 +178,11 @@ export function buildStreet({ STREET, height }) {
     round(0.62, 0.7, 0.3, 12, IRON, x, y + 0.15, z); round(0.55, 0.55, 2.3, 12, 0x6a7a6a, x, y + 1.4, z); round(0.78, 0.78, 0.14, 12, IRON, x, y + 2.6, z); round(0.05, 0.7, 0.6, 12, IRON, x, y + 2.95, z);
     for (let k = 0; k < 14; k++) { const a = k * 2.4, m = box(0.5, 0.62, 0.05, [0xf2efe6, 0xe8b64a, 0xd9604c, 0x7fb4c6, 0xdfe6d2][k % 5], x + Math.sin(a) * 0.56, y + 0.75 + (k % 3) * 0.66, z + Math.cos(a) * 0.56); m.rotation.y = a; }
   }
-  bakeFlat(still);
+  buildProps(STREET.props, height, still, lit);
+  bakeFlat(still); bakeFlat(lit);
   still.children.forEach(m => { m.castShadow = m.receiveShadow = true; });
-  out.add(still);
-  return out;
+  out.add(still, lit);
+  const glow = lit.children[0]?.material;
+  glow?.emissive.set(0xffb55a);
+  return { mesh: out, light(night) { if (glow) glow.emissiveIntensity = Math.min(1, Math.max(0, (night - 0.25) / 0.35)) * 0.85; } };
 }
