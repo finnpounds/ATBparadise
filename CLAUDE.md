@@ -1017,6 +1017,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   straight fork, full housing and steel dropouts. Rivendell put the Hunqapillar's second tube only on the 58 and 62 (700c): the 26" 51 has it here because Finn asked. New in FRAMELOOK, all looks: `twin` (a second top tube, kept clear of by housing and
   frame bags), `level` (a `step` whose tube runs straight, its low stays starting afresh), `crown` (a flat crown on a welded frame), `ends` (dropouts' colour), `nameAt`, `bosses.seat`, scheme `crackle` (one mesh). Bottle bosses on every
   bike's down tube now stand on top of it; they stuck out of its side. The Feral is the large since later that day (Finn: "The top tube is a lot flatter, and the triangle is pretty big"): the medium's top tube slopes twice as much.
+- Frame geometry audit (Finn, 2026-12-23: "I feel like the crust evasion has a flatter top tube. I just want to start like a full bike geometry audit"): every real frame's top tube was held against its published chart, where one was found (about 25 frames have none). Top tubes were all drawn meeting the head tube 2 cm
+  from its top, where many real ones meet it 3 to 5 cm down, so they were too steep: 38 frames redrawn. `drop` and `above` on a frame (catalogue.js; its header has the sources, what is worked back and what has no chart) say where the top tube meets the head tube and how far the seat tube runs on.
+  The Evasion is now the L (5 degrees, it was the M drawn at 10.5). Few numbers that ride changed: the Evasion's, MB-1's, MB-2's, MB-3's and M800's. No part that fitted a frame stopped fitting. For a new frame, set `drop` so the drawn slope is the chart's. Not seen by Finn.
 - A big jump in part detail (Finn, 2026-12-22: "good high detail for the parts ... would like a big jump in that"). Looks only. partMesh.js has a switch, `fine(on, draw)` (`FINE`): on for the bike you
   ride, the parts screen, its tile pictures and parts.html, off for every `lite` bike and for parts lying at stashes. Fine, round things are rounder with their edges broken (`turned`, `barrel`; `put`
   does it to any plain cylinder over 3.5 mm), boxes are chamfered (`boxGeo`), and `loft` sweeps a rounded section through stations (levers, pads, stems). Extrusions get creased smooth normals
@@ -1657,7 +1660,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   running). Canoes lie upside down on the bank at launches (`launches()`: the bigger lakes, ponds and quarries, and both ends of each river,
   where a trail comes nearest; not on water 120 m or more over the map's lowest, which is for the Oru; up to eight a map), free: Enter there
   puts one in, the bike laid across the thwarts, you at the stern. Paddle with W S or the stick (✕ full), turn with A D or the stick
-  (a sweep turns it on the spot): 1.75 m/s flat out (the Oru 1.95), a stream's current carries you (fishing's flow x `CURRENT` 1.6), the wind
+  (a sweep turns it on the spot): 1.75 m/s flat out (the Oru 2.4), a stream's current carries you (fishing's flow x `CURRENT` 1.6), the wind
   drifts you a little, the bank stops you. Stream pieces don't quite meet at bends and roads cross them, so `afloat` is the land's water, a
   metre either side of it, the water's outline, or a ring where two pieces of a stream come within 6 m (`JOINS`); check.mjs paddles a canoe
   down each river from its upper put-in to its lower. The Oru Inlet (`ORU`, 45 caps, sold with the tackle; `state.boats.oru`, rider save) rides
@@ -1679,6 +1682,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   unseen lid (`keepDry` in boating.js) that only sets the depth, drawn just before the water; a new boat's hull needs one too.
   The flow fix that came with it: a stream piece at the same level as its nearest neighbour took its current's direction from it and ran
   uphill (the top piece of Covered Bridge's Wild Branch); now the nearest piece at another level decides.
+- The Oru, quicker and hands off (Finn, 2026-12-23: "double tap on the kayak to continue pedaling. Kayak speed should be a little faster. I'm talking about the Oru"): flat out 5.1 mph where it was 4.1. Cross twice keeps it paddling flat out, on the bike's own easy pedalling (`cruise` in `readPad`, the same setting);
+  Cross again, a brake, the stick back, fishing or landing stops it. The canoes are as they were. Not felt by Finn.
 - Dominoes (Finn, 2026-12-17: "you play dominoes, like based on the domino simulator that I made"): a table outside the café
   (the town's second building, on every map), against Dot, a café regular. Rules and bot are Finn's BoneSim
   (github.com/finnpounds/BoneSim): double-six, 7 each, highest double leads, draw until you can play, first out or whoever
@@ -1954,7 +1959,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - Several builds at once (Finn, 2026-12-23: "you should totally be able to have several builds going at once"; "make it easy to grab parts off other bikes and things if you're working at your shop ... multiple stands or something. Or like you can
   buy them"). Where older entries say the one bike in your stand, this wins. Each half-built bike holds a repair stand (`stand` on it, the rode bike has none): one to start, more 15 caps each at the co-op and the bike shop (Supplies; `state.stands`, rider save).
   With none free, Bare is off and says why; Carry on always works, and builds from before got stands free (`countStands`). A part is on one bike only. In a place, "On your other bikes" lists what would go on and whose it is; an empty place offers "Take the X off the Y". Take
-  apart puts a build's parts in My parts and frees its stand. Shops, `plan` and the Errands missions go build by build (`runFor`; Shopping for picks one), and what you grab is set aside for that build (`state.aside`): the other builds' lists don't
+  apart puts a build's parts in My parts and frees its stand. Shops, `plan` and the Errands missions go build by build (`runFor`; Shopping for picks one, or the bike you ride, which has a page of its own there: what is on it, how worn, what is sold here for each place), and what you grab is set aside for that build (`state.aside`): the other builds' lists don't
   count on it and Sell all leaves it, but you can still fit it anywhere. The stand rule, price and setting aside are Claude's. Seen headless; not felt by Finn.
 - Home shed (Finn, 2026-12-19: "a little home shed where you can dump parts ... a place you can chill"): the garage's front wall has a
   yard (`GARAGE.shed` in world.js, drawn by `buildShed` in main.js): workbench and pegboard, milk crates holding the parts bin, a repair
@@ -2900,6 +2905,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - Checking out other people's bikes (Finn, 2026-12-23: "should totally be an option to check out other peoples builds too"; `checkOut` in workshop.js and main.js): anyone's bike on the parts screen at full detail, every part listed by area, its numbers against yours (both as if new), Look
   closer and Play build. Only to look at: nothing in there changes them, your bike or the save (`guest`; anything new on the parts screen that changes a build must do nothing while it is set). From the card of whoever you are talking to, playing or helping, and the bike show's; from the action button by a bike standing about
   (a rider's, a person's by the trail, a shop yard's two, a friend's on your ride); on foot when you are nearer it than anyone to talk to. `bikeBy` in main.js is every such bike: a new one that stands about goes there. Looking only, with no taking parts or copying the build, is Claude's reading. Seen headless with keys, a fake pad and touch; not felt by Finn.
+- Any fire cooks (Finn, 2026-12-23: "You should be able to cook fish at the other fires too, just like the ones in the woods. that other people hang out at"): a kept fish goes on a stick over any fire that is going within 10 ft, with no stove: your own, one riders are gathered at
+  (campsites, the bar's yard and its parties, the fires in the woods), and the drum at home from the couch. A hangout's fire is going while anyone is there (`burning`, `fireBy` in hangouts.js, which hubMesh.js draws by too); `anyFire` in activities.js is the one question to ask. One put on goes on cooking if they leave. Putting wood on and putting out are still your own
+  fire's only, and Make camp's evening screen still has no cooking. Seen headless; not felt by Finn.
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
   report numbers, and say what you could not feel or hear.
 

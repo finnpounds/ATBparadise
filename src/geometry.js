@@ -53,8 +53,9 @@ export function barShape(b) {
 
 // The saddle sits this far up the seat tube from the bottom bracket with the seatpost at 0. A seatpost
 // can only go down until its clamp meets the frame's seat collar: on a tall frame that is soon.
-const SADDLE = 0.68, POST_SHOWS = 0.115;   // collar, clamp and a little post between the seat tube's top and the saddle
-export const lowestPost = frame => Math.ceil((frame.seatTube + POST_SHOWS - SADDLE) * 200) * 5;   // mm, in 5 mm steps
+const SADDLE = 0.68, POST_SHOWS = 0.085;   // clamp and a little post between the seat tube's top and the saddle
+export const ABOVE = 0.03;                // how far the seat tube runs on above the top tube's middle, unless the frame has its own `above`
+export const lowestPost = frame => Math.ceil((frame.seatTube + (frame.above ?? ABOVE) + POST_SHOWS - SADDLE) * 200) * 5;   // mm, in 5 mm steps
 
 // Tyre clearance (Finn, 2026-12-20: a fat tyre drawn through the fork crown and down tube; "make some rules that make it
 // so that this will always work on all bikes"). The fork is as long as the frame's numbers make it: the front axle sits at

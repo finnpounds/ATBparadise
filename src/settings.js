@@ -98,7 +98,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
     <h3>Riding</h3>
     <label><input type="checkbox" data-opt="auto"> Automatic gears</label>
     <label><input type="checkbox" data-opt="easyPedal"> Easy pedalling (Cross twice)
-      <small>On the controller, tap Cross twice and the pedals keep turning, so there is nothing to hold down. Only touching a brake (or walking) stops them.</small></label>
+      <small>On the controller, tap Cross twice and the pedals keep turning, so there is nothing to hold down. Cross again, a brake or walking stops them. In the Oru it keeps you paddling the same way.</small></label>
     <label><input type="checkbox" data-opt="ragdoll"> Ragdoll crashes
       <small>Hit a tree, a rock or a wall hard, go over the bars or wash out, and the rider is thrown off and tumbles. Space or Circle gets up.</small></label>
     <label><input type="checkbox" data-opt="breakdowns"> Breakdowns

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { resolve, LACING, BAGS, placeOf, PARTS, COAT, SPACER_COLOURS } from './catalogue.js';
 import { partModel } from './itemMesh.js';
-import { layout, TOP_STACK, CROWN, REAR_GAP, STAY_R, spread, stayLine, stayOut, stayHalf, stayEnd, crankOut, taut, RING_X, RING_STEP, ARM_X } from './geometry.js';
+import { layout, TOP_STACK, CROWN, REAR_GAP, STAY_R, spread, stayLine, stayOut, stayHalf, stayEnd, crankOut, taut, RING_X, RING_STEP, ARM_X, ABOVE } from './geometry.js';
 import { dressRider, bone, bone2, joint as bend, clothMaterial } from './riderMesh.js';
 import { makeSide, layHand, propMesh, dressProp } from './handheld.js';
 import { iceMaterial, goldMaterial, glitter } from './bling.js';
@@ -183,7 +183,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
   const fr = part('frame', bike), look = frameLook(f), k = f.fat * (look.slim ?? 1), factory = parts.paint.color == null;
   const stayTop = f.triple ? along(cluster, headTop, 0.17) : cluster;
   const STAY_X = f.triple ? 0.024 : 0.02;   // where the seat stays meet the seat tube (or the top tube), each side of the middle   // GT's triple triangle: stays run on to the top tube
-  const seatTop = cluster.clone().addScaledVector(seatDir, 0.03);
+  const seatTop = cluster.clone().addScaledVector(seatDir, f.above ?? ABOVE);
   // The stays, each side's line from the dropout (0) to the bottom bracket or the seat tube (1), bent out round the tyre (stayLine in geometry.js).
   const CS_X = stayEnd(f), csLen = bb.distanceTo(rear), ssLen = stayTop.distanceTo(rear);
   const csLine = stayLine(f, 'chain', csLen, CS_X), ssLine = stayLine(f, 'seat', ssLen, STAY_X);
@@ -211,7 +211,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
       tube(fr, coat(p.clone().lerp(q, 0.5), where), r + (rb - r) * i / n, p, q, 12, r + (rb - r) * (i + 1) / n);
     }
   };
-  const ttEnd = headTop.clone().addScaledVector(steerer, look.drop ?? 0.02), dtEnd = headBot.clone().addScaledVector(steerer, -0.02);
+  const ttEnd = headTop.clone().addScaledVector(steerer, look.drop ?? f.drop ?? 0.02), dtEnd = headBot.clone().addScaledVector(steerer, -0.02);
   // The down tube, straight or arched up and back (look.arc: how far, m), so it only ever moves away from the front tyre: a point on it, from the bottom bracket (0) to the head tube (1).
   const dtCurve = look.arc && new THREE.QuadraticBezierCurve3(bb, along(bb, dtEnd, 0.5).add(v(0, dtEnd.z - bb.z, bb.y - dtEnd.y).normalize().multiplyScalar(look.arc * 2)), dtEnd);
   const onDT = t => dtCurve ? dtCurve.getPointAt(Math.max(0, Math.min(1, t))) : along(bb, dtEnd, t), dtWay = t => dtCurve ? dtCurve.getTangentAt(t) : dtEnd.clone().sub(bb).normalize();
