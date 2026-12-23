@@ -551,6 +551,8 @@ export function crankset(part, M, { crank = 0.17, armX = ARM_X, wide = 0, bolts 
   // ext: the spindle is fixed to the right arm, in bearings outside the shell. 'cnc' arms are machined from bar stock
   // (White Industries, Middleburn, Hope): slim, softly rounded, a groove down the face.
   const direct = !!part.direct || st.arm === 'hollow', ext = part.spindle === 'external' || st.arm === 'hollow', cnc = st.arm === 'cnc';
+  // White Industries bolt both arms onto the spindle, an extractor cap over each bolt (whiteind.com); so does any crank given extractor caps.
+  const wi = pid(part).startsWith('white-industries-'), bolted = wi || caps?.style === 'extractor';
   const rings = [...(part.rings ?? [40])].sort((a, b) => b - a), n = rings.length, arms = part.arms ?? 5;
   const ringX = i => -RING_X - (n - 1 - i) * RING_STEP;
   const modern = arms === 4 && (part.year ?? 0) >= 2010 || part.color === 0x26262a;
@@ -680,17 +682,22 @@ export function crankset(part, M, { crank = 0.17, armX = ARM_X, wide = 0, bolts 
         face.rotateY(s * Math.PI / 2); if (s < 0) face.rotateX(Math.PI);   // facing outwards on both sides
         put(g, face, M(part.color === 0x26262a ? 0x45474d : broad ? 0xe4e7ec : 0xdadde2), [s * (armX + depth / 2 + 0.0021), 0, 0]);
       }
-      if (ext) {                                 // two-piece crank: a preload cap and two pinch bolts on the left; the right arm's spindle is flush
+      const face = armX + depth / 2 + (cnc ? 0.0035 : 0.002);      // the arm's outer face, bevel and all: what is on it has to stand proud of this
+      if (ext && bolted) {                       // an extractor cap on both arms: a threaded ring, two holes for the pin spanner, the arm bolt's hex in the middle
+        discX(g, dark, 0.0136, 0.0012, s * face, 0, 0, 20);
+        discX(g, capM, 0.0124, 0.003, s * face, 0, 0, 20);
+        discX(g, dark, 0.0056, 0.0012, s * (face + 0.0013), 0, 0, 6);
+        for (const k of [-1, 1]) discX(g, dark, 0.0013, 0.0012, s * (face + 0.0013), k * 0.0089, 0, 6);
+      } else if (ext) {                          // two-piece crank: a preload cap on the left; the right arm's spindle is flush
         if (s > 0) {
           discX(g, caps?.color != null ? capM : dark, cnc ? 0.0125 : 0.0105, 0.003, armX + depth / 2 + 0.003, 0, 0, cnc ? 16 : 12);
-          if (caps?.style === 'extractor') discX(g, dark, 0.0045, 0.0012, armX + depth / 2 + 0.0048, 0, 0, 6);   // the self-extractor's hex
           for (const k of [-1, 1]) discX(g, dark, 0.0018, 0.001, armX + depth / 2 + 0.0047, k * 0.004, 0, 5);
-          for (const y of [0.026, 0.036]) {
-            rod(g, hardware, 0.0022, v(armX, y, -w0 - 0.003), v(armX, y, w0 + 0.003), 6);
-            discX(g, hardware, 0.0032, 0.004, armX, y, w0 + 0.004, 6).rotation.set(Math.PI / 2, 0, 0);
-          }
-        } else discX(g, M(STEEL), 0.011, 0.002, -(armX + depth / 2 + 0.002), 0, 0, 12);
-      } else cap(s, armX + depth / 2 + 0.0028, st.arm === 'xtr' || st.arm === 'hollow4' ? 'hex' : 'pins');
+        } else discX(g, M(STEEL), 0.011, 0.002, -face, 0, 0, 12);
+      } else cap(s, face + 0.0008, st.arm === 'xtr' || st.arm === 'hollow4' ? 'hex' : 'pins');
+      if (ext && !wi && s > 0) for (const y of [0.026, 0.036]) {     // the left arm's pinch bolts
+        rod(g, hardware, 0.0022, v(armX, y, -w0 - 0.003), v(armX, y, w0 + 0.003), 6);
+        discX(g, hardware, 0.0032, 0.004, armX, y, w0 + 0.004, 6).rotation.set(Math.PI / 2, 0, 0);
+      }
       discX(g, M(STEEL), w1 * 0.55, 0.002, s * (armX + depth / 2 + 0.002), s * crank, 0, 8);   // pedal thread insert
     }
   }
