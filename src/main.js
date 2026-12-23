@@ -186,6 +186,7 @@ layMetro();              // Wrenchberg's underground: its stations' ways down, a
 layMachines();           // and what can be stopped and mended there, with the places to work at (machines.js)
 layTowns({ clock: !repairs.on(state) });   // The Big Ring's towns filled in: brick blocks, sidewalks, a square (towns.js)
 layMainStreet();         // the counters along its streets (mainstreet.js)
+world.layTowers();       // the lookout towers' stairs, for feet (towers.js)
 clearThings();           // and last of all, whatever tree, bush or fern grows through any of it comes out (clearance.js)
 
 await stage(0.72, 'Building the town');
