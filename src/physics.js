@@ -2,7 +2,8 @@
 // No rendering here. `world` needs height(x, z), surfaceAt(x, z), blocked(x, z), SURFACES and HALF.
 
 const G = 9.8;
-const POWER = 6.2;      // rider power per kg (W/kg, so m²/s³): a strong rider. Sets top speed and how fast hills go by. It was 6.6 (Finn, 2026-12-20:
+export const POWER = 6.2;   // rider power per kg, before the standard rider's share of it (AS_IT_CAME, below)
+                        // (W/kg, so m²/s³): a strong rider. Sets top speed and how fast hills go by. It was 6.6 (Finn, 2026-12-20:
                         // "a little bit stronger"), then 4.9 (2026-12-21: "a touch overpowered ... on flats" on a group ride), then this (same night:
                         // "25 miles an hour" on the flat, "up to 30 if you like really sprint", trails "18 to 22"): 40 km/h seated on the road, 37 on
                         // dirt, a standing sprint to 46 (where the stock bike's top gear spins out). The seated surge digs in on climbs (CLIMB_DIG).
@@ -93,10 +94,15 @@ const CHATTER = 0.012;  // how much speed a seated rider on a rigid bike loses t
 // a higher index is a harder gear on both. shiftTime is how long a rear shift interrupts the drive
 // (a front shift takes longer); eff is how much of the rider's effort a worn drivetrain passes on;
 // aero scales air drag; brake is m/s². snapped (a broken chain, breakdowns.js) drives nothing.
-// The rider's own strength, each a share of what it is above (strength.js: the Rider strength settings). The game sets b.strength on the
-// bike you ride and on no other, so pars, dares, the parts' numbers and other riders all keep the rider as he came.
-export const AS_IT_CAME = { power: 1, climb: 1, torque: 1, sprint: 1, stamina: 1, recover: 1, hop: 1, pump: 1 };
-export const G_PUSH = { G, PUSH };
+// The standard rider, the one place his strength is set: each a share of the numbers above. These are what Finn settled on with the
+// Rider strength settings ("this is feeling much better", 2026-12-23) and then made everybody's. Every bike has him (createBike), so pars, dares,
+// the parts' numbers and races follow. The settings' 100% is this rider: strength.js multiplies it, and the game sets b.strength on the bike
+// you ride and on no other.
+export const AS_IT_CAME = { power: 1.3, climb: 1.2, torque: 1.4, sprint: 1.3, stamina: 0.8, recover: 1.6, hop: 0.9, pump: 1 };
+// The rider the maps were laid out with. world.js tries a fallen tree or a flagged jump by riding at it as it loads, so it must go on
+// using this one, or things on the maps would move when the standard rider changes.
+export const LAID_WITH = { power: 1, climb: 1, torque: 1, sprint: 1, stamina: 1, recover: 1, hop: 1, pump: 1 };
+export const G_PUSH = { G, PUSH: PUSH * AS_IT_CAME.torque };
 export { RESERVE };
 export const NEUTRAL = { rollHard: 1, rollLoose: 1, gripHard: 1, gripLoose: 1, rings: [38],
   cogs: [47.5, 36.63, 28.25, 21.79, 16.81, 12.96, 10], shiftTime: 0, eff: 1, aero: 1, brake: 7,
@@ -166,7 +172,7 @@ export function createBike(x, z, heading, world, tune = NEUTRAL) {
 // go on the way up cuts the hop short), and shift / shiftFront (-1 or +1 on that frame) for the
 // rear and front derailleurs.
 // Easy pedalling's pace (Finn, 2026-12-21: "Make the flat pace like nice and high ... faster than the group for sure ... like
-// 25 miles an hour"; it used to be full power). The legs hold 42 km/h on the flat, or as near as all-day legs (POWER, never the
+// 25 miles an hour"; it used to be full power). The pace is set for a rider with every share at 1 (AS_IT_CAME), and goes up with the legs: 42 km/h on the flat, or as near as all-day legs (never the
 // reserve) get on loose ground,
 // ease off up hills (1 - 5 x grade, to 0.35 of it, or what all-day legs manage if that is less) and let the bike roll downhill. How hard they push is kept on the bike (`b.cruise`, a proportional-integral hold,
 // so it settles without hunting).
