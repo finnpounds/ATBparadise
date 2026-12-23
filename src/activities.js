@@ -14,7 +14,7 @@ import { BALL_R, METER_SWEEP, heightAt, baseAt, inside, ballAt, ballY, moving, l
 import { createGolfLooks } from './golfMesh.js';
 import { DISCS, SLINGS, LOST_DISCS, PRIZE_SLING, RIFLES, SHOTGUNS, freshGear, glassOf, isGun, isArrow, reloads, slingIcon, slingNote, rifleNote, shotgunNote, locker, longGuns, inUse, trigger, drift, shotSound, DISC_GROUPS, ARM_GROUPS, grouped, bySpeed } from './gear.js';
 import { listCount, IDS as BIRD_IDS } from './birds.js';
-import { release, launch, step, sightIn, holdover, passBy, basket, BASKET, shapeOf } from './throws.js';
+import { release, launch, step, TICK, sightIn, holdover, passBy, basket, BASKET, shapeOf } from './throws.js';
 import { COFFEE_LASTS, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, SIPS, DRAGS, open as openSupply, sip as takeSip, drag as takeDrag, burn, shake, drink, smokeKind, restock } from './economy.js';
 import { profile, mate, level, levelName, LEVELS, FRIEND, GOOD, BEST, bond, stock as carrying, word as said, bare, keen, yours, offer as offerTo, ask as askFor, trades, trade as doTrade, having, handRound, talk, MATCH_SHOTS, hitChance } from './sesh.js';
 import { roomOf } from './unlimited.js';
@@ -1305,12 +1305,17 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
     beam.visible = circle.visible = false;
     if (!quick) toast(`${disc().name} in hand${mode.warp ? ', set to teleport: you go where it stops' : ''}. Pull back to throw: right stick down or drag the mouse down, tip it to curve, flick it back.`, 5);
   }
+  // How far a disc went on after it first touched down, once that is worth saying.
+  function ranOn(d) {
+    const on = d.landed ? Math.hypot(d.x - d.landed[0], d.z - d.landed[1]) : 0;
+    return on < 3 ? '' : `, ${d.rolled ? 'rolled' : 'ran'} on ${US.feet(on)}`;
+  }
   function fieldLanded(d, far) {
     mode.wait = 1.8;
     if (d.done === 'water') { sound.splash(); mode.said = `${US.feet(far)}, into the water (you fish it out)`; return; }
     if (d.done === 'gone') { mode.said = 'Off the map (another one from the bag)'; return; }
     const id = gear.disc, best = (state.fieldBest ??= {})[id] ?? 0, m = Math.round(far);
-    mode.said = `${US.feet(m)}${d.done === 'tree' ? ', off a tree' : ''}${d.landed ? `, skidded ${US.feet(Math.hypot(d.x - d.landed[0], d.z - d.landed[1]))}` : ''} · ${mode.release}`;
+    mode.said = `${US.feet(m)}${d.done === 'tree' ? ', off a tree' : ''}${ranOn(d)} · ${mode.release}`;
     if (m > best) { state.fieldBest[id] = m; if (best) toast(`${US.feet(m)}: your longest with the ${disc().name}.`, 3); }
   }
 
@@ -1467,12 +1472,12 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
     const go = (power, pts) => {
       const d = launch('disc', rx, p.y + up, rz, mode.yaw, mode.pitch, power * scale, disc(), o);
       let at = -Infinity;
-      for (let k = 0; !step(d, 1 / 120, world) && k < 1500; k++) {
+      for (let k = 0; !step(d, 1 / 120, world) && !d.landed && k < 1500; k++) {
         if (pts && k % 6 === 0) pts.push([d.x, d.y, d.z]);
         if (pts && !hit && Math.hypot(d.x - rx, d.z - rz) <= short) { near.push([d.x, d.y, d.z]); if (d.hitTree) hit = [d.x, d.y, d.z]; }
-        if (at === -Infinity && !d.slide && Math.hypot(d.x - p.x, d.z - p.z) >= left) { at = d.y; if (pts) passes = [d.x, d.y, d.z]; else break; }
+        if (at === -Infinity && Math.hypot(d.x - p.x, d.z - p.z) >= left) { at = d.y; if (pts) passes = [d.x, d.y, d.z]; else break; }
       }
-      if (pts) { pts.push([d.x, d.y, d.z]); landed = d.done === 'ground' || d.done === 'tree' ? (d.landed ?? [d.x, d.z]) : null; }
+      if (pts) { pts.push([d.x, d.y, d.z]); landed = d.landed ?? null; }
       return at;                                    // its height as it passes the basket's distance
     };
     let need = mode.need;
@@ -1489,11 +1494,22 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
     return { pts, need, near, hit, lands: landed && Math.hypot(landed[0] - p.x, landed[1] - p.z), at: landed, passes };
   }
   function drawDisc(d, dt) {                        // the disc in the air, and the line it leaves
-    discMesh.position.set(d.x, d.y + 0.02, d.z);
-    discMesh.rotation.set(0, Math.atan2(d.vx, d.vz), d.slide ? 0 : -d.bank * d.hand, 'YXZ');
+    const t = d.done ? 0 : d.owed, yaw = d.vx || d.vz ? Math.atan2(d.vx, d.vz) : discMesh.rotation.y, up = Math.min(1, (d.edge || 0) / 0.3);   // up: rolling on its edge
+    const s = Math.sin(yaw), c = Math.cos(yaw), tilt = (x, z) => d.slide ? Math.atan(ground(d.x + x * 0.2, d.z + z * 0.2) - ground(d.x - x * 0.2, d.z - z * 0.2)) * 1.2 : 0;   // down, it lies along the ground
+    discMesh.position.set(d.x + d.vx * t, d.y + d.vy * t + 0.02 + 0.1 * up, d.z + d.vz * t);
+    discMesh.rotation.set(-tilt(s, c), yaw, d.slide ? tilt(c, -s) * (1 - up) + (d.side ?? 0) * 1.35 * up : -d.bank * d.hand, 'YXZ');
     discMesh.userData.spin.rotation.y -= d.hand * Math.min(40, 3 + Math.hypot(d.vx, d.vz) * 1.6) * dt;   // clockwise from above on a backhand; slower as it slows
     const n = trail.userData.n, pos = trail.geometry.attributes.position;
     if (!d.slide && n < pos.count) { pos.setXYZ(n, d.x, d.y, d.z); pos.needsUpdate = true; trail.geometry.setDrawRange(0, n + 1); trail.userData.n = n + 1; }
+  }
+  // A frame of a disc's flight, bounces and all, in steps of TICK; each(was) after every step, until it says true.
+  function flyOn(d, dt, each) {
+    for (d.owed = (d.owed ?? 0) + dt; d.owed >= TICK && !d.done; d.owed -= TICK) {
+      const was = [d.x, d.y, d.z], hits = d.hits;
+      step(d, TICK, world);
+      if (d.hits !== hits && d.thump > 1) { const on = world.surfaceAt(d.x, d.z); sound.skip(Math.min(1, d.thump / 7), on === 'rock' || on === 'road'); }
+      if (each(was)) { d.owed = 0; return; }
+    }
   }
   function discFrame(dt, aim) {
     const h = mode.field ? null : HOLES[mode.hole], by = h ? ground(...h.basket) : 0;   // in the field there is no basket
@@ -1521,24 +1537,24 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
       }
     } else if (mode.disc) {
       const d = mode.disc;
-      for (let k = 0; k < 4 && !d.done; k++) {
-        const was = [d.x, d.y, d.z];
-        step(d, dt / 4, world);
+      let inside = false;
+      flyOn(d, dt, was => {
         const at = mode.friends ? null : dares.flew(d, was, [d.x, d.y, d.z], mode.from, true);   // a dare's bell, screen or ring (dares.js)
-        if (at) { sound.clank(); if (at.kind === 'hit') Object.assign(d, { hitTree: true, slide: false, vx: d.vx * -0.15, vy: Math.min(0, d.vy), vz: d.vz * -0.15 }); }
+        if (at) { sound.clank(); if (at.kind === 'hit') Object.assign(d, { hitTree: true, slide: false, edge: 0, vx: d.vx * -0.15, vy: Math.min(0, d.vy), vz: d.vz * -0.15 }); }
         const hit = !h || d.done || d.slide ? null : basket(d, was, h.basket[0], by, h.basket[1]);
-        if (hit === 'chains') {
-          mode.disc = null;
-          discMesh.position.set(h.basket[0] + (d.x - h.basket[0]) * 0.5, by + BASKET.tray + 0.05, h.basket[1] + (d.z - h.basket[1]) * 0.5);
-          discMesh.rotation.set(0, 0, 0);
-          const far = Math.hypot(h.basket[0] - mode.from[0], h.basket[1] - mode.from[1]);
-          return holed(0, far > PUTT ? `Chains from ${US.feet(far)}!` : far > 8 ? 'Chains!' : '');
-        }
+        if (hit === 'chains') return inside = true;
         if (hit) {
           sound.clank();
           if (hit === 'spit' || hit === 'through') sound.chains();
           toast({ spit: 'Spit out of the chains!', through: 'Straight through the chains!', band: 'Off the top band.', cage: 'Off the cage.', pole: 'Off the pole.' }[hit], 2);
         }
+      });
+      if (inside) {
+        mode.disc = null;
+        discMesh.position.set(h.basket[0] + (d.x - h.basket[0]) * 0.5, by + BASKET.tray + 0.05, h.basket[1] + (d.z - h.basket[1]) * 0.5);
+        discMesh.rotation.set(0, 0, 0);
+        const far = Math.hypot(h.basket[0] - mode.from[0], h.basket[1] - mode.from[1]);
+        return holed(0, far > PUTT ? `Chains from ${US.feet(far)}!` : far > 8 ? 'Chains!' : '');
       }
       drawDisc(d, dt);
       if (d.done) {
@@ -1554,7 +1570,7 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
           toast(d.done === 'water' ? 'In the water: one throw penalty. Throw again from where you were.' : 'Out of bounds: one throw penalty.');
         } else {
           mode.lie = [d.x, d.z];
-          mode.said = `${US.feet(far)}${d.landed ? `, skidded ${US.feet(Math.hypot(d.x - d.landed[0], d.z - d.landed[1]))}` : ''} · ${mode.release}`;
+          mode.said = `${US.feet(far)}${ranOn(d)} · ${mode.release}`;
           if (Math.hypot(d.x - h.basket[0], d.z - h.basket[1]) < TAP_IN) return holed(1, 'tap');
         }
         mode.wait = 1.3;
@@ -5345,13 +5361,11 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
     discBar(false); path.visible = false;
     if (mode.disc) {                               // theirs, thrown again here
       const d = mode.disc;
-      for (let k = 0; k < 4 && !d.done && mode.disc; k++) {
-        const was = [d.x, d.y, d.z];
-        step(d, dt / 4, world);
+      flyOn(d, dt, was => {
         const hit = d.done || d.slide ? null : basket(d, was, h.basket[0], by, h.basket[1]);
-        if (hit === 'chains') { sound.chains(); d.x = h.basket[0]; d.z = h.basket[1]; d.y = by + BASKET.tray + 0.05; mode.disc = null; mode.wait = 2; }
-        else if (hit) sound.clank();
-      }
+        if (hit === 'chains') { sound.chains(); d.x = h.basket[0]; d.z = h.basket[1]; d.y = by + BASKET.tray + 0.05; mode.disc = null; mode.wait = 2; return true; }
+        if (hit) sound.clank();
+      });
       drawDisc(d, dt);
       if (d.done) { if (d.done === 'water') sound.splash(); mode.disc = null; mode.wait = 1.6; }
     } else if ((mode.wait -= dt) <= 0) {

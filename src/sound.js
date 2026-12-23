@@ -835,6 +835,7 @@ export function createSound() {
     stone() { blip({ type: 'triangle', freq: rnd(700, 900), to: 500, len: 0.06, vol: 0.16 }); blip({ type: 'sine', at: 0.02, freq: 160, to: 90, len: 0.1, vol: 0.2 }); },   // a flat stone set down on another
     warp() { [392, 587, 880, 1175].forEach((f, k) => blip({ type: 'sine', at: k * 0.035, freq: f, to: f * 1.5, len: 0.28, vol: 0.09, wet: 0.35 })); blip({ noise: true, freq: 1800, len: 0.3, vol: 0.05 }); },   // the teleport disc: you are there
     whoosh() { blip({ noise: true, freq: 700, len: 0.25, vol: 0.12 }); },
+    skip(hard = 1, stony = false) { blip({ type: 'sine', freq: stony ? 330 : 190, to: stony ? 170 : 90, len: 0.06, vol: 0.2 * hard }); blip({ noise: true, freq: stony ? 1900 : 800, len: 0.05, vol: 0.1 * hard }); },   // a disc bouncing on the ground (hard: 0 to 1), or on rock or tarmac
     chains() { for (let i = 0; i < 9; i++) blip({ at: i * 0.03 + Math.random() * 0.02, freq: rnd(2600, 4200), to: 1800, len: 0.09, vol: 0.06 }); },
     gong(at = 0) { blip({ type: 'sine', at, freq: rnd(560, 620), to: 520, len: 0.7, vol: 0.2 }); blip({ type: 'triangle', at, freq: rnd(1500, 1700), to: 1400, len: 0.3, vol: 0.07 }); },   // a stone ringing a steel plate
     clank() { blip({ type: 'triangle', freq: rnd(1100, 1400), to: 700, len: 0.18, vol: 0.2 }); blip({ noise: true, freq: 2500, len: 0.04, vol: 0.12 }); },
