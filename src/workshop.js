@@ -2082,7 +2082,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (keep && !keep.classList.contains('locked')) {
       const [what, i] = keep.dataset.garage.split('|'), before = bikeName(getBuild()), other = state.garage?.[+i]?.name;
       const no = what === 'build' || what === 'bare' ? step(`Put the ${title(PARTS.frame.find(q => q.id === i))} in the stand`, () => what === 'bare' ? S.startBare(state, i) : buildUp(state, i))
-        : what === 'apart' ? step(`Took the ${state.garage[+i].name} apart`, () => S.apart(state, +i))
+        : what === 'apart' ? step(`Took the ${state.garage[+i].name} apart`, () => S.apart(state, +i) ? '' : 'It is not here any more')
         : what === 'stand' ? step(`Put the ${state.garage[+i].name} in the stand`, () => S.toStand(state, +i))
         : what === 'store' ? step(`Left the ${before} in the garage`, () => store(state)) : step(`Rode out the ${state.garage[+i].name}`, () => swap(state, +i));
       if (no) return say('Garage', no);
