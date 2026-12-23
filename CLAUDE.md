@@ -2914,6 +2914,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - Any fire cooks (Finn, 2026-12-23: "You should be able to cook fish at the other fires too, just like the ones in the woods. that other people hang out at"): a kept fish goes on a stick over any fire that is going within 10 ft, with no stove: your own, one riders are gathered at
   (campsites, the bar's yard and its parties, the fires in the woods), and the drum at home from the couch. A hangout's fire is going while anyone is there (`burning`, `fireBy` in hangouts.js, which hubMesh.js draws by too); `anyFire` in activities.js is the one question to ask. One put on goes on cooking if they leave. Putting wood on and putting out are still your own
   fire's only, and Make camp's evening screen still has no cooking. Seen headless; not felt by Finn.
+- Work orders on the maps (Finn, 2026-12-23: "work orders should have a special icon for them in the map"): a clipboard on both maps, in the Missions list and in the key as a kind of its own that can be hidden (`shape: 'order'`, `drawOrder` in minimap.js), not the other missions' diamond.
+  The one you are on is a clipboard with the gold star on its paper, and pulses and points from the minimap's rim as the star does. A mission is a work order if it has `repair`. On the minimap the others show within 140 m, as diamonds do. Seen headless.
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
   report numbers, and say what you could not feel or hear.
 
