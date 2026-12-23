@@ -95,8 +95,9 @@ export const COMPLETES = [
 
 const partOf = (s, id) => PARTS[s].find(p => p.id === id);
 // The whole build, on the stock bike's odds and ends. drivetrain names a groupset, as in a rig; parts named beside it win.
+// The front shifter is the rear one's other half unless one is named (normalise).
 // cold: the rear spacing the shop has set the frame to.
-const buildOf = ({ parts: { drivetrain, ...rest }, cold }) => normalise({ ...STOCK, ...unpack(drivetrain), ...rest, ...(cold ? { cold: { [rest.frame]: cold } } : {}) });
+const buildOf = ({ parts: { drivetrain, ...rest }, cold }) => normalise({ ...STOCK, ...unpack(drivetrain), frontShifter: undefined, ...rest, ...(cold ? { cold: { [rest.frame]: cold } } : {}) });
 const BUILDS = new Map(COMPLETES.map(c => [c.id, buildOf(c)]));
 export const buildFor = id => BUILDS.get(id);
 // The shop's new bikes may also have the three parts here that the catalogue dates before 2005 and that are still made.

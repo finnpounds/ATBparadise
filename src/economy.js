@@ -15,7 +15,7 @@ export const KIT_PRICE = 8, LUBE_PRICE = 4;   // caps
 export const LUBE_LASTS = 6000;     // metres one application of chain lube lasts
 
 // What a part costs new, in caps, by slot.
-const BASE = { frame: 40, hubs: 20, cranks: 14, bars: 15, tyres: 15, rims: 12, brakes: 12, rearMech: 12, saddle: 12, cargo: 12, shifters: 10,
+const BASE = { frame: 40, hubs: 20, cranks: 14, bars: 15, tyres: 15, rims: 12, brakes: 12, rearMech: 12, saddle: 12, cargo: 12, shifters: 6, frontShifter: 4,
   cassette: 9, frontMech: 7, levers: 7, pedals: 8, stem: 9, spokes: 6, chain: 4, grips: 5, brakeHousing: 3, shiftHousing: 3,
   rotors: 6, headset: 8, ringBolts: 2, crankCaps: 2, adapter: 3, light: 10, kickstand: 5,
   rings: 5, tail: 4, bell: 3, collar: 3, skewers: 4, ferrules: 2, nipples: 3, headlamp: 10 };
@@ -138,7 +138,7 @@ export const KINDS = {
 export const DEPTS = [
   ['Frames', ['frame']],
   ['Wheels and tyres', ['tyres', 'rims', 'hubs', 'spokes', 'nipples', 'skewers']],
-  ['Drivetrain', ['cranks', 'rings', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'ringBolts', 'crankCaps']],
+  ['Drivetrain', ['cranks', 'rings', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'frontShifter', 'ringBolts', 'crankCaps']],
   ['Brakes', ['brakes', 'levers', 'rotors', 'ferrules']],
   ['Cockpit', ['bars', 'stem', 'adapter', 'headset', 'grips', 'bell', 'tail']],
   ['Saddles and pedals', ['saddle', 'collar', 'pedals']],
@@ -153,10 +153,10 @@ const deptRank = slot => { const d = DEPTS.findIndex(([, slots]) => slots.includ
 export const FLOOR = {
   shop: [['frame', 3], ['bars', 3], ['brakes', 2], ['levers', 2], ['rims', 2], ['hubs', 2], ['tyres', 4], ['rotors', 1], ['spokes', 1],
     ['skewers', 1], ['cassette', 2], ['rearMech', 2], ['frontMech', 1], ['cranks', 2], ['rings', 1], ['crankCaps', 1], ['chain', 2],
-    ['shifters', 2], ['ferrules', 1], ['stem', 2], ['headset', 2], ['grips', 3], ['bell', 1],
+    ['shifters', 2], ['frontShifter', 2], ['ferrules', 1], ['stem', 2], ['headset', 2], ['grips', 3], ['bell', 1],
     ['tail', 1], ['saddle', 3], ['collar', 1], ['pedals', 3], ['cargo', 2], ['kickstand', 1]],
   coop: [['frame', 2], ['bars', 2], ['brakes', 2], ['levers', 1], ['rims', 2], ['hubs', 2], ['tyres', 3], ...(WIDE_SHOPS ? [['rotors', 1]] : []), ['spokes', 1], ['cassette', 1],
-    ['rearMech', 2], ['frontMech', 1], ['cranks', 2], ['chain', 1], ['shifters', 2], ['stem', 2], ['headset', 1],
+    ['rearMech', 2], ['frontMech', 1], ['cranks', 2], ['chain', 1], ['shifters', 2], ['frontShifter', 2], ['stem', 2], ['headset', 1],
     ['grips', 2], ['saddle', 3], ['pedals', 2], ['cargo', 2], ['kickstand', 1]],
 };
 // The sheds in the woods each have a bent (Finn, 2026-12-20: "more fleshed out inventory" at the other shops): what most of

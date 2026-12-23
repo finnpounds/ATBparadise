@@ -19,7 +19,7 @@ import { startCrash, stepCrash, joint, bikeFrame, getUp, CRASH } from './ragdoll
 import { createMinimap, LIFT_COLOR } from './minimap.js';
 import { createBigMap } from './bigmap.js';
 import { createSettings } from './settings.js';
-import { PARTS, SLOTS, PRESETS, WIDE, title } from './catalogue.js';
+import { PARTS, SLOTS, PRESETS, WIDE, title, frontOf } from './catalogue.js';
 import { buildItem, buildStand, CLAMP } from './itemMesh.js';
 import { profile, having, sip, level, bond, mate, handRound, ask as askFor, word, FRIEND, levelName } from './sesh.js';
 import { person, keeper as buildKeeper, live, act, letGo as putAway, doing, smokeAt } from './peopleMesh.js';
@@ -331,6 +331,7 @@ let partyNow = false;                  // a party at the bar (hubFrame)
 const atParty = () => partyNow && Math.hypot(world.BAR.yard[0] - bike.x, world.BAR.yard[1] - bike.z) < 200;
 let townLights = null;                 // a town's windows and street lamps (townMesh.js), set where the buildings are drawn
 let harbour = null;                    // and its harbour (harbourMesh.js)
+const GOLD = new THREE.Color(0xffb058), EMBER = new THREE.Color(0xff8848), VIOLET = new THREE.Color(0x9f9ce4), MAUVE = new THREE.Color(0x86706e);   // low sun, and the shade under it (skyNow)
 function skyNow(dt, going) {
   awardsNow(dt);
   if (dt) smokeNow(dt);
@@ -408,6 +409,16 @@ function skyNow(dt, going) {
     sun.color.copy(MOON);
     sun.intensity = 0.3 * night * (1 - 0.6 * shower) * (1 - 0.7 * cover);
   }
+  if (dusk > 0) {
+    // Golden hour: gold on what faces a low sun, ember as it goes down, and the shade filled from a violet sky.
+    const low = smooth(0.42, 0.12, elev) * smooth(0.3, 0.45, day) * (1 - cover) * (1 - fogAmt), dim = dusk * (1 - 0.6 * cover);
+    sun.color.lerp(GOLD, 0.75 * low * smooth(-0.1, 0.15, elev)).lerp(EMBER, 0.6 * smooth(0.12, -0.05, elev) * low);
+    sun.intensity = Math.max(sun.intensity, 3.1 * low * smooth(-0.12, 0.08, elev) * (1 - shower));
+    hemi.color.lerp(VIOLET, 0.75 * dim); hemi.groundColor.lerp(MAUVE, 0.6 * dim);
+    hemi.intensity *= 1 + 0.4 * dim - 0.2 * low;
+  }
+  const moonlit = smooth(0.3, 0.1, day);             // nights a little brighter, so the land shows under the stars
+  sun.intensity *= 1 + 1.3 * moonlit; hemi.intensity *= 1 + 0.6 * moonlit;
   sun.target.position.set(bike.x, bike.y, bike.z);
   // The sea of cloud's colour: white in the sun, pink and gold low, deep blue by the moon, and the fog's own once you are down in it.
   // (The fog's colours reach the shader as the screen shows them, so this one is turned the same way.)
@@ -555,7 +566,24 @@ const box = (w, h, d, color, x, y, z) => {
 // edge, so where a coarse tile meets a fine one there is ground, not sky, in the crack.
 applyTrailWork(state);   // the save's trail work into the world (trailwork.js), before any ground is drawn
 const TILE = 100, FINE = 200, tiles = new Map();
-const groundMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+const groundMat = Object.assign(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), { defines: { WL_GROUND: '' } });
+// How open a spot is to the sky, 0 to 1, from the crowns over it. The sun's shadows only reach a little way round you; this goes in the
+// ground's colours (their fourth channel, sky.js WL_GROUND), so woods are shady at any distance and it costs nothing a frame.
+const CROWN = [2.6, 3.6, 2.6, 0, 1.3];   // how far out a tree's shade goes, by its kind, a tree of size 1
+let crownsBy = null;                     // the trees by 8 m square
+function openness(x, z, leaves) {
+  const key = (i, j) => i * 8192 + j, i0 = Math.floor(x / 8), j0 = Math.floor(z / 8);
+  if (!crownsBy) {
+    crownsBy = new Map();
+    for (const t of world.TREES) { const k = key(Math.floor(t[0] / 8), Math.floor(t[1] / 8)); if (crownsBy.has(k)) crownsBy.get(k).push(t); else crownsBy.set(k, [t]); }
+  }
+  let open = 1;
+  for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) for (const t of crownsBy.get(key(i, j)) ?? []) {
+    const u = ((t[0] - x) ** 2 + (t[1] - z) ** 2) / (CROWN[t[3]] * t[2]) ** 2;
+    if (u < 1) open *= 1 - 0.85 * (1 - u) * (t[3] === 1 ? 0.3 + 0.7 * leaves : 1);   // bare branches shade little
+  }
+  return open;
+}
 const palette = Object.fromEntries(Object.entries(world.SURFACES).map(([name, s]) => [name, new THREE.Color(s.color)]));
 const speckle = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return s - Math.floor(s); };
 // Cherry trees: a map's planted ones (a fifth field), and one broadleaf in twenty anywhere (wild cherry). Looks only.
@@ -632,7 +660,7 @@ function* tileSteps(tx, tz, cell) {
   const skirt = cell > 1 ? cell : 0, n = TILE / cell + (skirt ? 2 : 0), size = TILE + 2 * skirt;
   const geo = new THREE.PlaneGeometry(size, size, n, n).rotateX(-Math.PI / 2).translate(tx + TILE / 2, 0, tz + TILE / 2);
   geo.deleteAttribute('uv');
-  const pos = geo.attributes.position, colors = new Float32Array(pos.count * 3), d = cell / 4;
+  const pos = geo.attributes.position, colors = new Float32Array(pos.count * 4), d = cell / 4;
   for (let i = 0; i < pos.count; i++) {
     if (i % (n + 1) === 0) yield;
     let x = pos.getX(i), z = pos.getZ(i);
@@ -678,7 +706,8 @@ function* tileSteps(tx, tz, cell) {
       if (cut) pos.setY(i, pos.getY(i) + 0.16 * cut);   // the snow the groomer has thrown to the side, looks only
       if (t > -0.2 && t < 1) sum.lerp(TRODDEN, 0.7 * Math.min(1, (1 - t) / 0.7) * (1 - 0.8 * cut));
     }
-    sum.multiplyScalar(0.85 + 0.3 * speckle(x, z)).toArray(colors, i * 3);
+    sum.multiplyScalar(0.85 + 0.3 * speckle(x, z)).toArray(colors, i * 4);
+    colors[i * 4 + 3] = openness(x, z, L.leaves);
   }
   // Where the ground is steep, bare rock shows through: the Fells is all ledges. (Not on a bike park's berms: they are dirt.)
   const row = n + 1;
@@ -686,9 +715,9 @@ function* tileSteps(tx, tz, cell) {
   for (let i = 0; i < pos.count - row - 1; i++) {
     const steep = Math.max(Math.abs(pos.getY(i + 1) - pos.getY(i)), Math.abs(pos.getY(i + row) - pos.getY(i))) / cell;
     const own = HOME?.ledge, bare = own ? own.from + (own.to - own.from) * speckle(pos.getX(i) * 0.13, pos.getZ(i) * 0.13) : 0.42;
-    if (steep > bare && i % row < n && !(world.BERMS.length && world.bermLift(pos.getX(i), pos.getZ(i)) > 0.05)) sum.fromArray(colors, i * 3).lerp(own ? bioGround.setHex(own.hex) : LEDGE, Math.min(1, (steep - bare) * 6)).toArray(colors, i * 3);
+    if (steep > bare && i % row < n && !(world.BERMS.length && world.bermLift(pos.getX(i), pos.getZ(i)) > 0.05)) sum.fromArray(colors, i * 4).lerp(own ? bioGround.setHex(own.hex) : LEDGE, Math.min(1, (steep - bare) * 6)).toArray(colors, i * 4);
   }
-  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 4));
   if (cell === 1) plainer(geo, coarseIndex(n));   // for a pond's reflection
   const tile = new THREE.Mesh(geo, groundMat);
   tile.receiveShadow = true;
@@ -917,6 +946,7 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
         if (kind !== 'leafy') crowns.setMatrixAt(i, base[i]);
         // No two trees quite the same green: a little warmer or cooler, lighter or darker (Finn, 2026-12-21: more natural beauty).
         tint.offsetHSL(0.03 * (speckle(x * 2.3, z) - 0.5), 0.1 * (speckle(z * 1.9, x) - 0.5), 0).multiplyScalar(0.84 + 0.36 * speckle(x, z * 3.1));
+        tint.r = Math.min(tint.r, 1.99) + 2 * Math.round(8 * Math.min(1, 1.2 * L.snow));   // and the snow on this one, for its shader (sky.js wlSnowy)
         crowns.setColorAt(i, tint);
       });
       crowns.instanceMatrix.needsUpdate = true;
@@ -2636,6 +2666,7 @@ const workshop = createWorkshop(renderer, {
 function award(p, where) {
   take(p.slot, p.id, p.condition, true, `won it: ${where.toLowerCase()}`);
   carryHome(state, p.slot, p.id);
+  withSet(p.slot, p.id, p.condition, `won it: ${where.toLowerCase()}`);
   found(title(PARTS[p.slot].find(q => q.id === p.id)), `${SLOTS[p.slot]} · ${where} · ${Math.round(p.condition * 100)}% · press I to fit it`);
   sound.pickup();
   save();
@@ -4600,14 +4631,19 @@ function mapMarks(full) {
   return marks;
 }
 
-// Housing comes in full sets, found as well as bought (shopkeep.js): the other half comes to you too. Returns what it is, or ''.
+// Housing comes in full sets, found as well as bought (shopkeep.js), and found shifters are a pair, front and rear: the other half comes to you too.
+// Returns what it is, or ''.
 function withSet(slot, id, c, how) {
-  const set = /Housing$/.test(slot) && housingSet(id), other = set && (set.brake === id ? set.shift : set.brake);
-  if (!other || other === id) return '';
-  const s = other === set.shift ? 'shiftHousing' : 'brakeHousing', had = state.owned[s][other];
-  take(s, other, c, true, how);
-  if (had === undefined || c > had) carryHome(state, s, other);
-  return title(PARTS[s].find(q => q.id === other));
+  if (slot === 'shifters') return otherHalf('frontShifter', frontOf(id), c, how);
+  const set = /Housing$/.test(slot) && housingSet(id), half = set && (set.brake === id ? set.shift : set.brake);
+  return !half || half === id ? '' : otherHalf(half === set.shift ? 'shiftHousing' : 'brakeHousing', half, c, how);
+}
+function otherHalf(s, id, c, how) {
+  if (id === 'none') return '';
+  const had = state.owned[s][id];
+  take(s, id, c, true, how);
+  if (had === undefined || c > had) carryHome(state, s, id);
+  return title(PARTS[s].find(q => q.id === id));
 }
 
 // What a stash or a drop holds goes to you, with its card. A part you have already: you keep the better copy and the
@@ -4655,7 +4691,7 @@ function handOver(s, more = '') {
       const spare = had === undefined ? 0 : tradeIn(s.slot, Math.min(had, c));   // two of one part: the worse one is kept with the duplicates at home (spares.js), worth its trade-in at any workshop
       const twice = had === undefined ? '' : (c > had ? ` · better than yours (${Math.round(had * 100)}%), which` : ' · you have a better one, so this') + ` goes home with your duplicates: any workshop gives ${spare} cap${spare > 1 ? 's' : ''} for it`;
       found((tier === 'legendary' ? 'Grail! ' : tier === 'iced' ? 'Iced out! ' : '') + title(PARTS[s.slot].find(q => q.id === s.id)),
-        `${inStory(state) && SLOTS[s.slot] ? `${TIERS[tierOf(s.slot, s.id, c)]} · ` : ''}${SLOTS[s.slot] ?? 'Whole groupset'} · ${c > 0.85 ? 'clean' : c > 0.5 ? 'worn' : 'rough'}, ${Math.round(c * 100)}%${both ? ` · the full set, with the ${both}` : ''}${twice}${paid}`
+        `${inStory(state) && SLOTS[s.slot] ? `${TIERS[tierOf(s.slot, s.id, c)]} · ` : ''}${SLOTS[s.slot] ?? 'Whole groupset'} · ${c > 0.85 ? 'clean' : c > 0.5 ? 'worn' : 'rough'}, ${Math.round(c * 100)}%${both ? ` · ${s.slot === 'shifters' ? 'the pair' : 'the full set'}, with the ${both}` : ''}${twice}${paid}`
         + (s.slot === 'frame' ? ` · ${papers(PARTS.frame.find(q => q.id === s.id), state.papers[s.id], tier === 'legendary', c).short}; its papers are on the Book tab` : '') + ' · press I to fit it');
     }
     sound.pickup();

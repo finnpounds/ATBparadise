@@ -2,7 +2,7 @@
 // tune-up kits, caps, and what has been found. Kept in the browser between visits.
 import { freshGear } from './gear.js';
 import { freshFishing } from './fishing.js';
-import { STOCK, SLOTS, PARTS, BAGS, normalise, unpack } from './catalogue.js';
+import { STOCK, SLOTS, PARTS, BAGS, normalise, unpack, frontOf } from './catalogue.js';
 import { MAP_ID, SAVE_TAG } from './maps.js';
 import { loadSaves, writeSaves } from './saves.js';
 import { kitOf } from './apparel.js';
@@ -11,16 +11,18 @@ import { loadFrames } from './framebuild.js';
 import { loadBars } from './ownbars.js';
 import { gain } from './spares.js';
 
+const START = normalise(STOCK);   // the stock bike, with its front shifter named
+
 // Adding anything after a ? in the address (say ?test) gives a separate save, so testing never
 // touches the real one (maps.js SAVE_TAG). The save is in two parts (saves.js): the rider's (the bike,
 // parts, garage, caps and the rest you carry), one for every map, and each map's own (stashes and
 // workshops are counted per map; the Fells keeps the original key).
 const fresh = () => ({
-  build: normalise(STOCK),
+  build: { ...START },
   // owned[slot][part id] = condition, 0 to 1. Your old Karakoram has seen some winters: the
   // chain, cogs, rear derailleur and brakes want a tune-up.
   owned: Object.fromEntries(Object.keys(SLOTS).map(slot =>
-    [slot, { [STOCK[slot]]: { chain: 0.55, cassette: 0.6, rearMech: 0.6, brakes: 0.5, shiftHousing: 0.7 }[slot] ?? 1 }])),
+    [slot, { [START[slot]]: { chain: 0.55, cassette: 0.6, rearMech: 0.6, brakes: 0.5, shiftHousing: 0.7 }[slot] ?? 1 }])),
   true: 1,         // how true the wheels are, 0 to 1: landings knock them out, a workshop trues them
   kits: 1,         // tune-up kits; one makes one part as new
   found: [],       // stashes already emptied, by index
@@ -146,6 +148,20 @@ export function take(slot, id, condition, remember = true, how) {
 // doesn't know gets its stock part, and if the old build can't go together under the new rules, the
 // part it is missing is given (worn), so nobody loses their bike.
 {
+  // Shifters came as a pair until 2026-12-23: with each rear one you have comes the front one that was its other half.
+  if (!state.owned.frontShifter && state.owned.shifters) {
+    const halves = o => Object.fromEntries(Object.entries(o).filter(([id]) => frontOf(id) !== 'none').map(([id, c]) => [frontOf(id), c])), more = [];
+    state.owned.frontShifter = halves(state.owned.shifters);
+    if (state.bin?.shifters) state.bin.frontShifter = halves(state.bin.shifters);
+    for (const [s, id, c] of state.dupes ?? []) if (s === 'shifters') more.push([frontOf(id), c]);
+    for (const b of [...(state.garage ?? []), state.lent?.bike].filter(Boolean)) {
+      const front = frontOf(b.build.shifters), pair = b.parts.find(([s]) => s === 'shifters');
+      b.build.frontShifter = b.build.frontMech === 'none' ? 'none' : front;
+      if (pair && front !== 'none') b.build.frontShifter === front ? b.parts.push(['frontShifter', front, pair[2]]) : more.push([front, pair[2]]);
+    }
+    for (const [id, c] of more) if (id !== 'none') gain(state, 'frontShifter', id, c);
+    if (state.off?.includes('shifters')) state.off.push('frontShifter');
+  }
   for (const slot in SLOTS) state.owned[slot] ??= {};
   // Parts whose id changed when a spec was corrected (2026-12-17: 105 R7000 is made up to 11-32, not 11-34;
   // 2026-12-19: the grey-tread Ultradynamicos are the Race casing, and no red-tread Mars was found, so it is one too).
@@ -165,7 +181,7 @@ export function take(slot, id, condition, remember = true, how) {
   delete state.owned.drivetrain;
   for (const id in groups ?? {}) take('drivetrain', id, groups[id], false);
   // (Left mid-build at home, state.off: the empty places are main.js's to sort out with stand.js heal(), not filled here.)
-  for (const slot in SLOTS) if (!state.off?.length && !Object.keys(state.owned[slot]).length) state.owned[slot][STOCK[slot]] = 1;
+  for (const slot in SLOTS) if (!state.off?.length && !Object.keys(state.owned[slot]).length) state.owned[slot][START[slot]] = 1;
   // Cable housing is one pile for both cable slots: a length found or bought can go on the brakes or
   // the gears. The two slots share one object (saved twice, joined again here).
   state.owned.brakeHousing = { ...state.owned.shiftHousing, ...state.owned.brakeHousing };
@@ -198,7 +214,7 @@ export const conditions = () => ({ ...Object.fromEntries(Object.keys(SLOTS).map(
 
 // Leaving free build: any fitted part that isn't owned goes back to one that is.
 export function keepToOwned() {
-  for (const slot in SLOTS) if (!owns(slot, state.build[slot])) state.build[slot] = BAGS.includes(slot) ? 'none' : Object.keys(state.owned[slot])[0];
+  for (const slot in SLOTS) if (!owns(slot, state.build[slot])) state.build[slot] = BAGS.includes(slot) ? 'none' : Object.keys(state.owned[slot])[0] ?? 'none';
   state.build = normalise(state.build, owns);
   for (const slot in SLOTS) if (!owns(slot, state.build[slot])) state.owned[slot][state.build[slot]] = 0.5;   // nothing owned fits: the bike keeps what it needs
 }

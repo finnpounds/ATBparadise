@@ -68,7 +68,7 @@ export function ahead(state) {
 // ---- The swap meet: SELLERS riders with a blanket each and a few parts on it. Part for part, no caps. A part is worth what the
 // shops' books say for its kind and shape, more for a grail or an odd colour; a seller gives half as much again for what they're after.
 export const SELLERS = 6, FAIR = 0.8, WANT = 1.5;
-const GOODS = ['tyres', 'bars', 'cranks', 'saddle', 'hubs', 'rearMech', 'pedals', 'rims', 'stem', 'brakes', 'grips', 'shifters', 'cassette', 'levers', 'headset', 'light', 'frontMech', 'bell', 'rings'];
+const GOODS = ['tyres', 'bars', 'cranks', 'saddle', 'hubs', 'rearMech', 'pedals', 'rims', 'stem', 'brakes', 'grips', 'shifters', 'cassette', 'levers', 'headset', 'light', 'frontMech', 'bell', 'rings', 'frontShifter'];
 const sellable = q => q.id !== 'none' && !q.base && !q.bling && !q.custom;
 const POOL = Object.fromEntries(GOODS.map(s => [s, PARTS[s].filter(sellable)]));
 const part = (slot, id) => PARTS[slot].find(p => p.id === id);
@@ -76,7 +76,7 @@ export const worth = (slot, id, c) => {
   const p = part(slot, id);
   return price(slot, c) * (world.GRAILS.includes(id) ? 2 : p?.base ? 1.25 : 1);
 };
-const WANTS = [['saddle', 'grips'], ['cranks', 'rings'], ['tyres', 'rims'], ['hubs', 'spokes'], ['brakes', 'levers'], ['bars', 'stem'], ['rearMech', 'cassette'], ['pedals', 'cranks'], ['shifters', 'frontMech'], ['light', 'tyres']];
+const WANTS = [['saddle', 'grips'], ['cranks', 'rings'], ['tyres', 'rims'], ['hubs', 'spokes'], ['brakes', 'levers'], ['bars', 'stem'], ['rearMech', 'cassette'], ['pedals', 'cranks'], ['shifters', 'frontShifter'], ['light', 'tyres']];
 export const wants = (n, i) => WANTS[(n * 3 + i) % WANTS.length];   // the kinds rider i is after at meet n
 // What rider i brings to meet n on this map: four parts, the first seller's the one to see (a frame, one meet in four a grail).
 // Parts you don't have come up first, so there is something to swap for.
@@ -180,7 +180,7 @@ const TASTES = [
   { like: 'fat tyres', ok: p => (p.tyres.width ?? 0) >= 50, yes: 'Look at those tyres.', no: 'Fatter tyres, please.' },
   { like: 'a bit of colour', ok: p => bits(p) >= 2 || hue(p.frame.color), yes: "That colour's lovely.", no: "Could do with some colour." },
   { like: 'an old frame', ok: p => (p.frame.year ?? 2020) < 1998, yes: 'They knew how to build them back then.', no: 'Bit new for my taste.' },
-  { like: 'friction or thumb shifters', ok: p => ['thumb', 'friction', 'barend'].includes(p.shifters.type) || p.shifters.id === 'none', yes: 'Simple shifting. Yes.', no: 'Too many clicks in that shifter.' },
+  { like: 'friction or thumb shifters', ok: p => ['thumb', 'friction', 'barend', 'downtube'].includes(p.shifters.type) || p.shifters.id === 'none', yes: 'Simple shifting. Yes.', no: 'Too many clicks in that shifter.' },
 ];
 export const taste = i => TASTES[i % TASTES.length];
 // One judge's mark for a build: to the half point. care: 0 to 1, how well kept. The bike you were given doesn't win by being given.

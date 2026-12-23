@@ -1435,11 +1435,22 @@ export function roadLever(part, M) {
 }
 
 // Shifters, in the bar frame. Thumb shifters sit on top of the bar; Rapidfire pods and triggers
-// hang under it; a Grip Shift is a twist collar; a bar-end shifter plugs into the bar's open end.
+// hang under it; a Grip Shift is a twist collar; a bar-end shifter plugs into the bar's open end. A down tube shifter is in a frame of
+// its own: x out from the tube's side, y along the tube, the way the lever points.
 export function shifter(part, M) {
   const g = new THREE.Group(), c = M(part.color ?? BLACK), steel = M(STEEL), dark = M(BLACK), st = look(part);
   const type = part.type ?? 'thumb';
-  if (type === 'barend') {
+  if (type === 'downtube') {
+    const cap = M(SILVER);
+    if (part.band) put(g, new THREE.TorusGeometry(0.0165, 0.0018, 5, 16), steel, [-0.016, 0, 0], [Math.PI / 2, 0, 0]);   // clamped round the tube
+    discX(g, steel, 0.0085, 0.006, 0.001, 0, 0, 14);                      // the boss, or the clamp's
+    turned(g, c, [[0.004, 0], [0.004, 0.0125], [0.0052, 0.0135], [0.0095, 0.0135], [0.0108, 0.012], [0.0108, 0]], [0, 0, 0], 18);   // the lever's drum, the wire round it
+    const pts = [v(0.0085, 0.009, 0), v(0.0105, 0.026, 0), v(0.0145, 0.044, 0), v(0.0165, 0.058, 0)];
+    for (let i = 0; i < 3; i++) bar(g, c, 0.0105 - i * 0.0008, 0.0042, pts[i], pts[i + 1], v(0, 0, 1));
+    ball(g, c, 0.0062, [0.0165, 0.059, 0], 10).scale.set(0.55, 1.1, 1);
+    discX(g, cap, 0.0088, 0.0035, 0.0122, 0, 0, 14);                      // the friction screw's cap, and the wire loop you turn it by
+    put(g, new THREE.TorusGeometry(0.0058, 0.0009, 5, 14, Math.PI), steel, [0.014, 0, 0], [0, Math.PI / 2, 0]);
+  } else if (type === 'barend') {
     discX(g, steel, 0.012, 0.014, 0.007, 0, 0, 10);
     bar(g, c, 0.01, 0.005, v(0.014, 0, 0), v(0.02, -0.055, -0.006), v(0, 0, 1));
     ball(g, c, 0.007, [0.02, -0.055, -0.006]);
@@ -1857,7 +1868,8 @@ export function hub(part, M, { rear = false, flangeX = 0.026, half = null, rotor
 // pointed tips round each joint; Bridgestone, Rivendell, Miyata and other Japanese lugged frames, and Trek's
 // bonded aluminium 8000 with bare alloy lugs), 'fillet' (smooth brass fillets: Ritchey, Breezer), 'smooth'
 // (welds sanded smooth: Klein), else 'tig' (a weld bead round each joint). scheme: 'fade' (into second, by
-// height), 'panels' (head tube and a seat-tube band in second: Rivendell's cream), 'splatter' (flecks of second).
+// height), 'panels' (head tube and a seat-tube band in second: Rivendell's cream), 'splatter' (flecks of second), 'crackle' (fine jagged
+// cracks of second all over).
 // dropout: 'forged' (vertical, with a hanger; most frames before 2000) or 'plate' (flat plates, later frames).
 // Joins and schemes for the 1980s-90s frames are from photos looked at on 2026-12-17 (Bridgestone MB-1/MB-3/MB-4
 // lugs and white head-tube panels) and from memory; treat them as looks, not history.
@@ -1892,6 +1904,18 @@ const FRAMELOOK = {
   'omnium-cargo': { drop: 0.09 }, 'omnium-mini-max': { drop: 0.09 },   // drop: how far down its tall head tube the top tube meets it (m)
   'crumbworks-chunk': { joins: 'fillet', edge: 0xc9a24a, step: 0.6, lowStays: 0.33, slim: 0.88, words: ['CHUNK'], wordsAt: 0.77, ink: 0xd9ab3e, arch: true, sweptFork: true, badge: 0xc9a24a,
     caliper: 'chainstay', bosses: { down: 2, top: 1, fork: 3 } },
+  // The Stridsland Beachcomber, from C&L Cycle's photos of a black one with its yellow fork: straight blades set forward at the crown, bare steel dropouts,
+  // the top tube joining well below the top of the head tube, STRIDSLAND low on the down tube and no other name, and bosses nearly everywhere.
+  'stridsland-beachcomber': { straightFork: true, drop: 0.036, ends: 0xb9bcc0, words: ['STRIDSLAND'], wordsAt: 0.3, ink: 0xf2ae1c, bosses: { down: 2, seat: 1, fork: 3 } },
+  // The Crust Feral, from Crust's photos: black under a fine silver crackle, a nearly level top tube, an arched bridge over the rear tyre, a flat crown (crown: true, on a
+  // welded frame) with blades that sweep forward in one long curve, and its name on the top tube by the seat tube.
+  'crust-feral': { crown: true, sweptFork: true, arch: true, scheme: 'crackle', second: 0xb4b8bd, ink: 0xe2e4e6, nameAt: 0.24 },
+  // The Rivendell Hunqapillar, from Rivendell's photos of the bigger sizes: lugs, a grey frame with a dark red head tube and band, cream letters, and the
+  // second tube: from just over the down tube's lug, sloping back to the seat tube (twin: how far down the head tube it starts, how far up the seat tube it ends).
+  'rivendell-hunqapillar': { joins: 'lugs', scheme: 'panels', second: 0x93301f, band: [0.6, 0.82], words: ['HUNQAPILLAR'], ink: 0xeee4c8, wordsAt: 0.6, twin: [0.66, 0.47] },
+  // The Rivendell Platypus, from Rivendell's photos of a 2026 one: lugs, a cream head tube, a top tube that runs straight down to the middle of the seat tube (level: and
+  // on from there, nearly level, as two thin stays to low on the seat stays, with a small bridge between them), its name in outlined serif letters.
+  'rivendell-platypus': { joins: 'lugs', scheme: 'panels', second: 0xeee4c8, band: null, windows: true, step: 0.49, level: true, lowStays: 0.18, words: ['PLATYPUS'], wordsAt: 0.58, ink: 0xeee4c8, serif: 0x2c3560 },
 };
 export function frameLook(f) {
   const own = { ...FRAMELOOK[f.id], ...f.look };   // a frame built at the framebuilder carries its own look
