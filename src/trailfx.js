@@ -10,7 +10,8 @@ const SHADES = [0xc8642a, 0xd9a03a, 0x9c3b22, 0xb5892f, 0x8a6a2a, 0x7d8a34, 0xe0
 const GREEN = [0x5a8a3a, 0x4f7d35, 0x6f8f3a, 0x8a7a3a], PETALS = [0xf2eeee, 0xf6e4ea, 0xece6e4], PINK = [0xf7c6d6, 0xf4b3c8, 0xfadde6, 0xf2eeee], BROWN = [0x7a5a36, 0x8a6a40, 0x6a4a2c, 0x9c7a4a];
 
 // cherries: [x, z] of the cherry trees, whose petals fall round them in blossom time wherever they stand.
-export function createTrailFx({ scene, world, bike, season = () => ({ fall: 1, turn: 1, leaves: 1, fresh: 0, snow: 0 }), cherries = [] }) {
+// water: what a puddle is drawn with (sky.js `puddle`), mirroring the sky.
+export function createTrailFx({ scene, world, bike, season = () => ({ fall: 1, turn: 1, leaves: 1, fresh: 0, snow: 0 }), cherries = [], water }) {
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color();
   const mesh = (geo, n, mat) => {
     const m = new THREE.InstancedMesh(geo, mat, n);
@@ -66,15 +67,15 @@ export function createTrailFx({ scene, world, bike, season = () => ({ fall: 1, t
   const free = () => leaves.find(l => l.state === 0);
 
   // Puddles (world.PUDDLES): each an ellipse of water draped over the ground just above it, all in one mesh,
-  // shown as they fill (bike.puddles, from the weather) and gone once dry. Glossy, so they catch the sky.
-  let puddleMat = null;
+  // shown as they fill (bike.puddles, from the weather) and gone once dry. Water mirrors the sky; frozen they are pale, milky ice.
+  let puddles = null, ice = null;
   if (world.PUDDLES?.length) {
-    const pos = [], idx = [], N = 14;
+    const pos = [], rim = [], wood = [], idx = [], N = 14;
     for (const pd of world.PUDDLES) {
-      const s = Math.sin(pd.heading), c = Math.cos(pd.heading), base = pos.length / 3;
-      const at = (u, v) => { const x = pd.x + s * u + c * v, z = pd.z + c * u - s * v; pos.push(x, world.height(x, z) + 0.02, z); };
-      at(0, 0);
-      for (const k of [0.55, 1]) for (let i = 0; i < N; i++) { const t = i / N * Math.PI * 2; at(Math.cos(t) * pd.a * k, Math.sin(t) * pd.b * k); }
+      const s = Math.sin(pd.heading), c = Math.cos(pd.heading), base = pos.length / 3, under = [0, 1, 2, 3, 4, 5].filter(k => world.woodsAt(pd.x + 6 * Math.sin(k * 1.047), pd.z + 6 * Math.cos(k * 1.047))).length / 6;   // how much of the way round trees stand over it
+      const at = (u, v, k) => { const x = pd.x + s * u + c * v, z = pd.z + c * u - s * v; pos.push(x, world.height(x, z) + 0.02, z); rim.push(k); wood.push(under); };
+      at(0, 0, 0);
+      for (const k of [0.55, 1]) for (let i = 0; i < N; i++) { const t = i / N * Math.PI * 2; at(Math.cos(t) * pd.a * k, Math.sin(t) * pd.b * k, k); }
       for (let i = 0; i < N; i++) {
         const j = (i + 1) % N, i1 = base + 1 + i, j1 = base + 1 + j, i2 = i1 + N, j2 = j1 + N;
         idx.push(base, j1, i1, i1, j1, j2, i1, j2, i2);
@@ -82,15 +83,16 @@ export function createTrailFx({ scene, world, bike, season = () => ({ fall: 1, t
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('rim', new THREE.Float32BufferAttribute(rim, 1));
+    geo.setAttribute('wood', new THREE.Float32BufferAttribute(wood, 1));
     geo.setIndex(idx);
     geo.computeVertexNormals();
-    puddleMat = new THREE.MeshPhongMaterial({ color: 0x5d7884, specular: 0xd8e8f0, shininess: 110, transparent: true, opacity: 0, depthWrite: false,
+    ice = new THREE.MeshPhongMaterial({ color: 0xc4d6df, specular: 0xd8e8f0, shininess: 160, transparent: true, opacity: 0, depthWrite: false,
       side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
-    const puddleMesh = new THREE.Mesh(geo, puddleMat);
-    puddleMesh.receiveShadow = true;
-    puddleMesh.visible = false;
-    scene.add(puddleMesh);
-    puddleMat.userData.mesh = puddleMesh;
+    puddles = new THREE.Mesh(geo, water);
+    puddles.receiveShadow = true;
+    puddles.visible = false;
+    scene.add(puddles);
   }
 
   // at: off the bike (a game, on foot, a lift, a flight, a boat, photo mode) the place to keep the leaves falling round,
@@ -98,11 +100,13 @@ export function createTrailFx({ scene, world, bike, season = () => ({ fall: 1, t
   function frame(dt, at = null) {
     const riding = !at, speed = riding ? Math.hypot(bike.vx, bike.vz) : 0, fx = riding ? Math.sin(bike.heading) : 0, fz = riding ? Math.cos(bike.heading) : 0;
     const cx = riding ? bike.x : at.x, cz = riding ? bike.z : at.z;
-    if (puddleMat) {
-      const fill = bike.puddles || 0, ice = !!bike.puddleIce;   // frozen over: pale, milky ice
-      if (puddleMat.userData.ice !== ice) { puddleMat.userData.ice = ice; puddleMat.color.setHex(ice ? 0xc4d6df : 0x5d7884); puddleMat.shininess = ice ? 160 : 110; }
-      puddleMat.opacity = Math.min(ice ? 0.9 : 0.85, fill * 1.6);
-      puddleMat.userData.mesh.visible = fill > 0.02;
+    if (puddles) {
+      const fill = bike.puddles || 0;
+      puddles.material = bike.puddleIce ? ice : water;
+      ice.opacity = Math.min(0.9, fill * 1.6);
+      water.uniforms.fill.value = fill;
+      water.uniforms.crowns.value = 0.35 + 0.65 * (season().leaves ?? 1);   // evergreens and bare branches in winter
+      puddles.visible = fill > 0.02;
     }
     // Riding through a puddle throws water up off both wheels and out to both sides, more the faster and deeper.
     if (riding && (bike.inPuddle || 0) > 0.05 && speed > 1.2) {
