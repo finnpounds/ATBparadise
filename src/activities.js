@@ -26,6 +26,7 @@ import { kenParts, kenPose, kenEvent, poseKen, hangString, stringMesh, newRope }
 import { PARTS } from './catalogue.js';
 import { createFishing } from './angling.js';
 import { createParaglide } from './paraglide.js';
+import { rollOn } from './flight.js';
 import { CLUB, LONG_SHOTS, ENDS, POP_TIME } from './clubs.js';
 import { createClubGames, buildBow, buildArrow, aimArrow } from './clubgames.js';
 import { createPaintGame } from './paintgame.js';
@@ -4087,7 +4088,7 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
       me.visible = !s.bike;
       paraView(s, dt);
       const feet = touchy ? 'On foot' : aim.pad ? '△' : 'E', ride = touchy ? 'On bike' : aim.pad ? '◯' : 'B', told = (state.glides?.para ?? 0) < 4;
-      const words = `${s.words}\nLanding ${s.bike ? `on the bike · ${feet}: on foot` : `on your feet · ${ride}: on the bike`}${told ? `\n${touchy ? 'Stick' : aim.pad ? 'Left stick' : 'A D'} turns · ${touchy || aim.pad ? 'forward' : 'W'} faster · ${touchy || aim.pad ? 'back' : 'S'} brakes, for a soft landing · circle under a ☁ to climb` : ''}`;
+      const words = `${s.words}\nLanding ${s.bike ? `on the bike · ${feet}: on foot` : `on your feet · ${ride}: on the bike`}${told ? `\n${touchy ? 'Stick' : aim.pad ? 'Left stick' : 'A D'} turns · ${touchy || aim.pad ? 'forward' : 'W'} dives · ${touchy || aim.pad ? 'back' : 'S'} swoops up, or brakes for a soft landing · circle under a ☁ to climb` : ''}`;
       if (panel.textContent !== words) panel.textContent = words;
       Object.assign(panel.style, { display: 'block', ...(touchy ? {} : LOW) });   // along the bottom, clear of the wing
       if (g.landed) paraDown(s);
@@ -4097,7 +4098,9 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
   }
   // Behind and a little over you, the wing in the top of the view; in first person, from your eyes (on the bike, always from behind).
   function paraView(s, dt) {
-    const p = me.position, g = footPitch, fx = Math.sin(footCam), fz = Math.cos(footCam);
+    // The view tips over with a dive and up with a swoop, a little behind the wing.
+    s.tip = (s.tip ?? 0) + ((Math.abs(s.g.path) > 0.2 ? s.g.path - Math.sign(s.g.path) * 0.2 : 0) - (s.tip ?? 0)) * (1 - Math.exp(-3 * dt));
+    const p = me.position, g = footPitch + s.tip * 0.8, fx = Math.sin(footCam), fz = Math.cos(footCam);
     if (fp() && !s.bike) {
       const e = eye();
       follow(e.x, e.y, e.z, new THREE.Vector3(e.x + fx * 6, e.y + 6 * Math.tan(g - 0.2 + headTilt()), e.z + fz * 6), dt, true);
@@ -4120,7 +4123,7 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
     const L = state.glides ??= { n: 0, far: 0, long: 0, spot: 0 }, first = !L.para, best = far > (L.paraFar ?? 0);
     const wet = world.surfaceAt(g.x, g.z) === 'water';
     L.n++; L.para = (L.para ?? 0) + 1; L.paraFar = Math.max(L.paraFar ?? 0, far); L.long = Math.max(L.long, secs);
-    const roll = Math.max(0, g.gx * Math.sin(g.heading) + g.gz * Math.cos(g.heading)), on = s.bike;
+    const roll = rollOn(g), on = s.bike;
     paraOff(false);
     dares.touched(g.x, g.z);
     if (on) {

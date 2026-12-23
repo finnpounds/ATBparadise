@@ -26,6 +26,7 @@ import { FIRST_DAY } from './firstday.js';
 import { prize } from './loot.js';
 import * as US from './units.js';
 import { LESSONS as BENCH, ALL_PAY, ALL_KITS, ALL_SAID } from './lessons.js';
+import { quest, paid } from './pay.js';
 
 const SHOP = WORKSHOPS.findIndex(w => w.kind === 'shop');
 const coop = WORKSHOPS[0], shop = WORKSHOPS[SHOP], mo = person('mo');
@@ -237,22 +238,22 @@ const ISLAND_SIDE = !isle ? [] : [
   camp0() && { id: 'camp', who: 'Hal', after: 'hang', goal: 'Make camp for the night', where: () => { const c = camp0(); return { x: c.x, z: c.z }; }, count: act('camp'), pay: 4,
     say: (pad, touch) => `Ever slept out? I sell a tarp or a tent and a sleeping bag. Pack them, ride out to a camp with a fire ring and, stopped on the grass, ${B(pad, touch, 'Triangle', 'Act', 'Enter')}: Make camp. Sit by the fire, sleep till morning, ride out rested.` },
 ].filter(Boolean);
-export const SIDE = ISLAND_SIDE;
+export const SIDE = paid(ISLAND_SIDE);
 // In a game on the first chapter (firstday.js) the work orders are the story, and what the older one led you through comes as side quests.
 const ASKED = repairs.ASKS.map(q => q.count ? { ...q, count: act(q.count === true ? 'sprint' : q.count) } : q);
-const ORDER_SIDE = MAP_ID !== FIRST_DAY.map ? ASKED : [...Object.entries(FIRST_DAY.sides).map(([id, after]) => ({ ...ISLAND_STORY.find(q => q.id === id), after })).filter(q => q.id), ...ISLAND_SIDE, ...ASKED];
+const ORDER_SIDE = paid(MAP_ID !== FIRST_DAY.map ? ASKED : [...Object.entries(FIRST_DAY.sides).map(([id, after]) => ({ ...ISLAND_STORY.find(q => q.id === id), after })).filter(q => q.id), ...ISLAND_SIDE, ...ASKED]);
 // What is learnt at Dana's bench (lessons.js) counts as side quests: a job there is open once you pick it, never by itself.
-const TAUGHT = !isle || !shop ? [] : BENCH.map(l => ({ ...l, who: 'Dana', goal: l.goal ?? l.name, where: () => l.home ? { x: GARAGE.x, z: GARAGE.z } : null }));
+const TAUGHT = !isle || !shop ? [] : paid(BENCH).map(l => ({ ...l, who: 'Dana', goal: l.goal ?? l.name, where: () => l.home ? { x: GARAGE.x, z: GARAGE.z } : null }));
 export const SIDES = [...SIDE, ...TAUGHT];
 const sides = s => [...(repairs.on(s) ? ORDER_SIDE : SIDE), ...TAUGHT];
-export const STORY = MAP_ID === 'tutorial' ? ISLAND_STORY : VISIT_STORY ?? TOWN_STORY;
+export const STORY = paid(MAP_ID === 'tutorial' ? ISLAND_STORY : VISIT_STORY ?? TOWN_STORY);
 const ISLAND_LAST = { who: 'Hal', say: `Press Enter at the station for the train to ${home}. Come back and see us some time: anything you've not done here is on the map's Missions tab.` };
 const VISIT_LAST = { who: '', say: `Every corner of ${here}, seen and stamped. Do eight different things here for the island's own stamp and the page is full. The next island is a ticket away at the station.` };
 export const LAST = MAP_ID === 'tutorial' ? ISLAND_LAST : VISIT_STORY ? VISIT_LAST : { who: 'Hal', say: `That's the town won over. Three tune-up kits for you, on the house. There's always another alleycat, people out there still want bikes, and that passport has a page for every island: the station's down the street.` };
 
 // Challenges: one-off goals with a cap prize, on the Book tab. rec is state.records (the longest manual and so on),
 // ride is this ride's journal entry.
-export const CHALLENGES = [
+export const CHALLENGES = paid([
   { id: 'manual', name: 'Manual 100 ft', pay: 5, test: (s, r) => r.manual >= 100 / US.FT },
   { id: 'wheelie', name: 'Wheelie 300 ft', pay: 5, test: (s, r) => r.wheelie >= 300 / US.FT },
   { id: 'skid', name: 'Skid 100 ft', pay: 3, test: (s, r) => r.skid >= 100 / US.FT },
@@ -273,14 +274,14 @@ export const CHALLENGES = [
   // Iced out: the four bling pieces (world.ICED), from any maps. Owned in the rider's save, so it counts across maps.
   { id: 'iced', name: 'Iced out: the bust-down bike, the grill, the Rolex and the diamond socks', pay: 20,
     test: s => 'iced-out-bust-down' in (s.owned?.frame ?? {}) && ['grill', 'rolex', 'diamond-socks'].every(id => s.closet?.includes(id)) },
-];
+]);
 
 // The first ride (Finn, 2026-12-20, from the next batch: "a first-ride tutorial"): six short lessons before the story starts,
 // each a goal on the objective line, taught as you ride. They run once per rider (state.learn, in the rider's save): a rider
 // with more than 300 m on the odometer when this came in skips them, and the pause menu can skip them too.
 // ev is what main.js has seen since the lesson began: { stood (s), pumps, hops, stops, off, on }. say(pad) picks the buttons.
 // say(pad, touch): the words for a controller, for the on-screen buttons of a phone (touch.js), or for the keys.
-export const LESSONS = [
+export const LESSONS = paid([
   { id: 'ride', goal: 'Ride 300 ft down the street', test: (s, ev, base) => (s.odo ?? 0) - base.odo >= 300 / US.FT,
     say: (pad, touch) => (touch ? 'Push the stick at the bottom left up to pedal, and to the side to steer.'
       : pad ? 'Cross (or the left stick pushed forward) pedals, the left stick steers.' : 'W pedals, A and D steer.') + ' The bike leans into a turn the way a real one does: ease it over.' },
@@ -294,7 +295,7 @@ export const LESSONS = [
     say: (pad, touch) => `${touch ? 'Front and Rear are the brake levers: the higher your finger on one, the harder it pulls' : pad ? 'L2 is the front brake, R2 the rear' : 'S pulls both brakes; C is the front alone, X the rear'}. Pull the rear hard and it locks into a skid. Stopped, a foot goes down.` },
   { id: 'off', goal: 'Hop off the bike, then get back on', test: (s, ev) => ev.off && ev.on, pay: 3,
     say: (pad, touch) => `Stopped, ${touch ? 'Act' : pad ? 'a tap of Triangle' : 'Enter'} gets you off to walk about: your bag, the camera, a beer, a game. The same button does whatever is in front of you on foot, and ${touch ? 'Hop' : pad ? 'Cross' : 'Space'} jumps. Walk back to the bike and ${touch ? 'Act' : pad ? 'Triangle or Circle' : 'E or Enter'} gets you on.` },
-];
+]);
 const lessonsDone = s => (s.learn ??= (s.odo ?? 0) > 300 || (s.story?.step ?? 0) > 0 ? LESSONS.length : 0) >= LESSONS.length;
 export const learning = s => !lessonsDone(s);
 export function skipLessons(s) { s.learn = LESSONS.length; }
@@ -429,9 +430,9 @@ export function ask(s, id, pad, touch) {
 function taught(s, q, out) {
   if (!q.q) out.push({ kind: 'say', who: q.who, text: q.learn, goal: q.name, chapter: 'Dana’s bench', now: true });   // a question says it on its own card
   if (!TAUGHT.every(l => s.side.done.includes(l.id))) return;
-  s.caps += ALL_PAY;
+  s.caps += quest(ALL_PAY);
   s.kits += ALL_KITS;
-  out.push({ kind: 'side', goal: 'Everything on Dana’s bench', pay: ALL_PAY }, { kind: 'say', who: q.who, text: ALL_SAID, goal: 'That’s the lot', chapter: 'Dana’s bench' });
+  out.push({ kind: 'side', goal: 'Everything on Dana’s bench', pay: quest(ALL_PAY) }, { kind: 'say', who: q.who, text: ALL_SAID, goal: 'That’s the lot', chapter: 'Dana’s bench' });
 }
 export const hasBench = TAUGHT.length > 0;
 // The bench as it is now: [{ ...lesson, state: 'done' | 'on' | '', no }], no being why a job can't be started yet.
@@ -511,4 +512,4 @@ export function alleycatFrame(s, race, at, dt) {
   rec.spare = Math.max(rec.spare, race.par - race.t);
   return 'won';
 }
-export const ALLEYCAT_PAY = (s, first) => first ? 15 : 6;
+export const ALLEYCAT_PAY = (s, first) => quest(first ? 15 : 6);

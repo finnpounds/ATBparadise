@@ -6,8 +6,9 @@
 import { ACT } from './awards.js';
 import { which, lineNow } from './tricklist.js';
 import * as US from './units.js';
+import { quest } from './pay.js';
 
-export const PAY = 3, SIDE_PAY = 15;            // caps for one; and for every one on a side of the map
+export const PAY = quest(3), SIDE_PAY = quest(15);            // caps for one; and for every one on a side of the map
 
 // A dare: [the landmark, side, title, kind, { what it asks }, words when done]. The kinds:
 //   pace { kmh }          past it (within PACE_R) at this speed or more, wheels on the ground

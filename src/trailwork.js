@@ -4,6 +4,7 @@
 // world.js (DEADFALL, MUD, DIGS); this file is the rules. No rendering; activities.js does the work, main.js draws it.
 import * as world from './world.js';
 import { DRAWS, freeDraw } from './drawbridges.js';
+import { quest } from './pay.js';
 
 // The tools, sold with the supplies at every workshop. One of each does for good.
 export const TOOLS = {
@@ -16,17 +17,17 @@ export const TOOLS = {
 };
 // Each kind of job: the tool it takes, how many strokes, what it pays, and the words for it.
 export const JOBS = {
-  deadfall: { tool: 'saw', strokes: 16, pay: 3, verb: 'saw out the deadfall', doing: 'Sawing', done: 'Deadfall cleared', icon: '🪵' },
-  mud: { tool: 'mcleod', strokes: 22, pay: 2, verb: 'armour the mud hole', doing: 'Laying stone', done: 'Mud hole armoured', icon: '🪨' },
-  dig: { tool: 'mcleod', strokes: 36, pay: 5, verb: 'dig a jump', doing: 'Digging', done: 'Jump dug', icon: '⛏️' },
+  deadfall: { tool: 'saw', strokes: 16, pay: quest(3), verb: 'saw out the deadfall', doing: 'Sawing', done: 'Deadfall cleared', icon: '🪵' },
+  mud: { tool: 'mcleod', strokes: 22, pay: quest(2), verb: 'armour the mud hole', doing: 'Laying stone', done: 'Mud hole armoured', icon: '🪨' },
+  dig: { tool: 'mcleod', strokes: 36, pay: quest(5), verb: 'dig a jump', doing: 'Digging', done: 'Jump dug', icon: '⛏️' },
   // More digging (Finn, 2026-12-20: "Digging missions ... adding berms and logs and cool features on trails"): a banked turn
   // on a flagged bend, and three rollers to pump on a flagged straight.
-  berm: { tool: 'mcleod', strokes: 30, pay: 5, verb: 'build a berm', doing: 'Shaping the berm', done: 'Berm built', icon: '⛏️' },
-  rollers: { tool: 'mcleod', strokes: 26, pay: 4, verb: 'dig three rollers', doing: 'Digging', done: 'Rollers dug', icon: '⛏️' },
+  berm: { tool: 'mcleod', strokes: 30, pay: quest(5), verb: 'build a berm', doing: 'Shaping the berm', done: 'Berm built', icon: '⛏️' },
+  rollers: { tool: 'mcleod', strokes: 26, pay: quest(4), verb: 'dig three rollers', doing: 'Digging', done: 'Rollers dug', icon: '⛏️' },
   // A bridge over a gap with half its planks gone (Finn, 2026-12-22: "in the fix-it spirit of things, you should be able to repair bridges").
-  bridge: { tool: 'hammer', strokes: 28, pay: 6, verb: 'mend the bridge', doing: 'Nailing planks', done: 'Bridge mended', icon: '🔨' },
+  bridge: { tool: 'hammer', strokes: 28, pay: quest(6), verb: 'mend the bridge', doing: 'Nailing planks', done: 'Bridge mended', icon: '🔨' },
   // A drawbridge that has stuck, up or down (drawbridges.js; Finn, 2026-12-22: "bridges that raise and lower").
-  draw: { tool: 'wrench', strokes: 24, pay: 8, verb: 'free the drawbridge', doing: 'Freeing the gears', done: 'Drawbridge working', icon: '🔧' },
+  draw: { tool: 'wrench', strokes: 24, pay: quest(8), verb: 'free the drawbridge', doing: 'Freeing the gears', done: 'Drawbridge working', icon: '🔧' },
 };
 const LIST = { deadfall: world.DEADFALL, mud: world.MUD, dig: world.DIGS, berm: world.BERM_SPOTS, rollers: world.ROLL_SPOTS, bridge: world.CROSSINGS, draw: DRAWS };
 const KEY = { deadfall: 'cleared', mud: 'armoured', dig: 'dug', berm: 'bermed', rollers: 'rolled', bridge: 'bridged', draw: 'drawn' };

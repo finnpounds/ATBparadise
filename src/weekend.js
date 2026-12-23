@@ -13,6 +13,7 @@ import { HUBS, WOODS } from './hangouts.js';
 import { JOBS, isDone } from './trailwork.js';
 import { MAPS, MAP_ID } from './maps.js';
 import * as US from './units.js';
+import { quest } from './pay.js';
 
 const MAP_NO = Object.keys(MAPS).indexOf(MAP_ID);
 function dice(seed) {
@@ -198,11 +199,11 @@ export function results(state, n, judges, field, you = true) {
   if (you) out.push({ you: true, ...row(resolve(state.build), care(state)) });
   return out.sort((a, b) => b.total - a.total || (b.you ? 1 : 0) - (a.you ? 1 : 0));
 }
-export const SHOW_PAY = [12, 6, 3, 1];             // first, second, third, and a cap for turning up
+export const SHOW_PAY = [12, 6, 3, 1].map(quest);             // first, second, third, and something for turning up
 
 // ---- The crew dig: some of the riders at a job nobody has done yet, not far from town. With them it takes half the strokes and
 // needs no tool of your own. Null once a map has nothing left to dig.
-export const CREW = 4, DIG_PAY = 3;
+export const CREW = 4, DIG_PAY = quest(3);
 const SPOTS = [['dig', world.DIGS], ['berm', world.BERM_SPOTS], ['rollers', world.ROLL_SPOTS], ['mud', world.MUD]];
 export function digSpot(state, n) {
   const town = world.BAR ?? world.SPAWN, out = [];
@@ -225,7 +226,7 @@ export function crewStands([x, z], clear = 2.4) {
 // ---- The alleycat against riders: three checkpoints within about 700 m of the co-op (sheds, summits, the games, fires in the woods),
 // picked so the paths go fairly straight between them (the riders keep to the paths; you needn't) and the round is about 2.4 km, and
 // FIELD riders after them, the quick ones the best way round and the others a worse one. Beaten by being back at the co-op first.
-export const FIELD = 5, FIELD_PAY = [12, 6, 3];
+export const FIELD = 5, FIELD_PAY = [12, 6, 3].map(quest);
 export const legs = (n, won = 0) => 3.6 + 3.6 * n + 0.25 * Math.min(6, won);   // watts a kilo for a skill of n; they try harder each time you win
 const long = pts => { let d = 0; for (let k = 1; k < pts.length; k++) d += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]); return d; };
 // How long a way takes at `wkg`, as riders.js rides it.
@@ -304,4 +305,4 @@ export function favourite(r, x, z) {
   }
   return null;
 }
-export const TRAIL_PAY = 3;
+export const TRAIL_PAY = quest(3);

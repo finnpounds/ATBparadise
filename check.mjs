@@ -1,6 +1,6 @@
 // Ride-feel and map numbers from the physics and world alone. Run: node check.mjs
 import * as world from './src/world.js';
-import { createBike, stepBike, NEUTRAL, cruisePedal } from './src/physics.js';
+import { createBike, stepBike, NEUTRAL, cruisePedal, WHIP_AIR } from './src/physics.js';
 import { MAPS, OPEN, MAP_ID } from './src/maps.js';
 import { slamBerms, lightBerms, skidBerms } from './tools/slam.mjs';
 import * as U from './src/unlimited.js';
@@ -2399,22 +2399,24 @@ console.log('\nHandling:');
   expect(clean === 'tabletop' && sideways, 'tabletops should land straight or wash out');
   // Whip: off the same ledge, steer in the air to kick the bike sideways. Let go in time and it lines up for a
   // clean landing (a trick); hold it to the ground and it drifts out of the landing, scrubbing straight.
-  const whip = hold => {
-    const w = { ...flat('dirt'), height: (x, z) => z < 0 ? 1.5 : -(z) * 0.35 };
-    const b = createBike(0, -4, 0, w); b.vz = 8; let trick = '', most = 0, landed = -1, straight = -1, t = 0, flew = false;
+  const whip = (hold, ledge = 1.5) => {
+    const w = { ...flat('dirt'), height: (x, z) => z < 0 ? ledge : -(z) * 0.35 };
+    const b = createBike(0, -4, 0, w); b.vz = 8; let trick = '', most = 0, landed = -1, straight = -1, t = 0, flew = false, up = 0;
     for (; t < 2.5; t += DT) {
       const air = !b.grounded && t > 0.3, lateAir = air && b.y - w.height(b.x, b.z) < 1.1;
       stepBike(b, { pedal: 0, brake: 0, steer: air && (hold || !lateAir) ? hold || 1 : 0 }, DT, w);
       trick ||= b.trick; most = Math.max(most, Math.abs(b.drift));
-      flew ||= !b.grounded;
+      flew ||= !b.grounded; if (landed < 0 && !b.grounded) up += DT;
       if (flew && b.grounded && landed < 0) landed = t;
       if (landed >= 0 && straight < 0 && !b.landDrift) straight = t - landed;
     }
-    return { trick, most, crashed: b.looped > 0, straight, kmh: kmh(b) };
+    return { trick, most, up, crashed: b.looped > 0, straight, kmh: kmh(b) };
   };
   const cleanWhip = whip(0), heldWhip = whip(0.75), fullWhip = whip(1.2);
-  console.log(`  whip off a 1.5 m ledge: kicked out ${(cleanWhip.most * 57.3).toFixed(0)}°, let go in time it lands as a ${cleanWhip.trick || 'nothing'}; held to the ground at ${(heldWhip.most * 57.3).toFixed(0)}° it drifts out straight in ${heldWhip.straight.toFixed(2)} s (${heldWhip.crashed ? 'crashed' : 'rides away'} at ${heldWhip.kmh.toFixed(0)} km/h, clean ${cleanWhip.kmh.toFixed(0)}); held further it ${fullWhip.crashed ? 'goes down' : 'lands'}`);
-  expect(cleanWhip.trick === 'whip' && !cleanWhip.crashed && !heldWhip.crashed && heldWhip.straight > 0.2 && heldWhip.straight < 1 && heldWhip.kmh < cleanWhip.kmh && fullWhip.crashed, 'a whip should line up when let go, drift out of a crossed-up landing, and crash when landed too far across');
+  console.log(`  whip off a 1.5 m ledge: kicked out ${(cleanWhip.most * 57.3).toFixed(0)}°, let go in time it lands ${cleanWhip.crashed ? 'in a crash' : 'clean'}; held to the ground at ${(heldWhip.most * 57.3).toFixed(0)}° it drifts out straight in ${heldWhip.straight.toFixed(2)} s (${heldWhip.crashed ? 'crashed' : 'rides away'} at ${heldWhip.kmh.toFixed(0)} km/h, clean ${cleanWhip.kmh.toFixed(0)}); held further it ${fullWhip.crashed ? 'goes down' : 'lands'}`);
+  console.log(`  whips by air: ${[0.5, 1.5, 3].map(h => { const w = whip(0, h); return `${w.up.toFixed(2)} s ${w.trick || 'nothing'}`; }).join(', ')} (paid from ${WHIP_AIR} s)`);
+  expect([0.5, 1.5, 3].every(h => { const w = whip(0, h); return (w.trick === 'whip') === (w.up >= WHIP_AIR); }) && whip(0, 0.5).trick !== 'whip', 'a whip should count only with enough air');
+  expect(whip(0, 3).trick === 'whip' && !cleanWhip.crashed && !heldWhip.crashed && heldWhip.straight > 0.2 && heldWhip.straight < 1 && heldWhip.kmh < cleanWhip.kmh && fullWhip.crashed, 'a whip should line up when let go, drift out of a crossed-up landing, and crash when landed too far across');
   // Skid on a descent: the hips go out quickly once the back locks.
   { const w = slopeW(0.15), b = createBike(0, 0, 0, w); b.vz = 35 / 3.6; b.pitch = Math.atan(-0.15); let t = 0;
     while (Math.abs(b.drift) < 0.8 * 0.42 && t < 2) { stepBike(b, { pedal: 0, brake: 0, steer: 1, rear: 0.7 }, DT, w); t += DT; }
@@ -3152,7 +3154,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     }
     const old = { odo: 5000 }, skipped = !S.learning(old);
     console.log(`First ride: ${done.length} lessons (${done.join(', ')}), then the story's first step: ${S.current(fresh)?.id}; a rider with 5 km ridden skips them: ${skipped ? 'yes' : 'no'}`);
-    expect(done.length === S.LESSONS.length && S.current(fresh)?.id === S.STORY[0].id && skipped && fresh.caps === 3, 'the first-ride lessons can not be played through');
+    expect(done.length === S.LESSONS.length && S.current(fresh)?.id === S.STORY[0].id && skipped && fresh.caps === S.LESSONS.reduce((n, l) => n + (l.pay ?? 0), 0), 'the first-ride lessons can not be played through');
   }
 
   // The story, played through by making each step's goal come true; every challenge's test runs.
@@ -4109,6 +4111,36 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(tryPara(0, 0, 12, 0, [0, 0], (x, z) => z < 1 ? 12 : 0, { up: -2, v: 5 }).t >= FLIES && tryPara(0, 0, 1.2, 0, [0, 0], () => 0, { up: 0, v: 5 }).t < FLIES, 'off a 12 m edge it should open, off a hop on the flat not');
   expect(turn.bank > 0.4 && turn.heading < -0.4 && turn.x < 0, 'the paraglider with the stick right should turn right');
   expect(-soft.vy < 0.75 && -soft.vy < -free.vy - 0.3, 'the brakes should soften the landing');
+  // Diving and swooping (Finn, 2026-12-23: "You should be able to dive and swoop back up"): a dive gathers real speed, pulling up gives most
+  // of the height back but never all of it, letting go swoops some of the way by itself, and no way of diving and swooping over and over
+  // sinks slower than the wing at its floatiest. A dive into the ground costs the speed you roll on with.
+  const { GLIDER, rollOn, createHeli, stepHeli, HELI } = await import('./src/flight.js');
+  for (const [name, W, part] of [['hang glider', GLIDER, 0.55], ['paraglider', PARA, 0.4]]) {
+    const swoop = back => { const g = createGlide(0, 0, 500, 0, W); let fast = 0, low = 500, high = 0; for (let i = 0; i < 60 * 12; i++) { stepGlide(g, 1 / 60, { pitch: i < 240 ? 1 : back }, [0, 0], () => 0); fast = Math.max(fast, g.v); if (i < 420 && g.y < low) { low = g.y; high = 0; } high = Math.max(high, g.y); } return { fast, down: 500 - low, up: high - low }; };
+    const pull = swoop(-1), free = swoop(0), after = f => { const g = createGlide(0, 0, 900, 0, W); for (let i = 0; i < 60 * 96; i++) stepGlide(g, 1 / 60, { pitch: f(i / 60) }, [0, 0], () => 0); return g.y; };
+    console.log(`Dive and swoop, ${name}: four seconds down ${Math.round(pull.down)} m to ${Math.round(pull.fast * 3.6)} km/h, back up ${Math.round(pull.up)} m pulling, ${Math.round(free.up)} m let go`);
+    expect(pull.fast > W.fast * 1.4 && pull.up > part * pull.down && pull.up < 0.9 * pull.down && free.up > 1 && free.up < pull.up, `the ${name} should dive fast and swoop most of the way back, never all of it`);
+    const best = 900 - 96 * W.sink * 0.97;
+    for (const T of [1, 2, 3, 4, 6, 9, 14]) for (const k of [0.3, 0.5, 0.7]) expect(after(t => t % T < T * k ? 1 : -1) < best, `the ${name} gains by pumping dives (${T} s)`);
+    const hit = createGlide(0, 0, 60, 0, W), soft = createGlide(0, 0, 5, 0, W);
+    while (!hit.landed) stepGlide(hit, 1 / 60, { pitch: 1 }, [0, 0], () => 0);
+    while (!soft.landed) stepGlide(soft, 1 / 60, {}, [0, 0], () => 0);
+    expect(rollOn(hit) < 0.6 * hit.v && rollOn(soft) > 0.9 * soft.v, `the ${name}: a dive into the ground should cost speed (${rollOn(hit).toFixed(1)} of ${hit.v.toFixed(1)} m/s), a landing not`);
+  }
+  {
+    const h = createHeli(0, 0, 300, 0), go = (s, input) => { for (let i = 0; i < s * 60; i++) stepHeli(h, 1 / 60, input, () => 0); };
+    h.onGround = false; h.v = HELI.fast;
+    go(5, { pitch: 1, up: -1 });
+    const v = h.v, y = h.y; let top = 0;
+    for (let i = 0; i < 360; i++) { stepHeli(h, 1 / 60, { pitch: -1, up: 1 }, () => 0); top = Math.max(top, h.y); }
+    console.log(`  the helicopter: five seconds down ${Math.round(300 - y)} m to ${Math.round(v * 3.6)} km/h, then up ${Math.round(top - y)} m in six`);
+    expect(v > HELI.fast * 1.15 && 300 - y > 70 && top - y > 70, 'the helicopter should dive and swoop back up');
+    go(20, {});
+    expect(Math.abs(h.v) < 1 && Math.abs(h.vy) < 0.1, 'after a swoop, let go, the helicopter should hover');
+    const low = createHeli(0, 0, 200, 0); low.onGround = false; low.v = HELI.fast;
+    while (!low.onGround) stepHeli(low, 1 / 60, { pitch: 1, up: -1 }, () => 0);
+    expect(low.t > 9 && low.t < 40, 'a helicopter held in a dive should round out and settle');
+  }
   let flew = 0, longest = 0;
   for (const s of world.SUMMITS) {
     let best = { t: 0 }, wind;

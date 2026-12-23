@@ -11,6 +11,7 @@
 // it is used up on: tubes, patches, quick links and spare spokes, sold at every workshop. Without the right things you
 // can ride it gently, walk it, or get to a workshop, which sorts it for a couple of caps.
 import { PARTS } from './catalogue.js';
+import { quest } from './pay.js';
 
 export const ROLL_PRICE = 14, TUBE_PRICE = 3, PATCH_PRICE = 3, PATCHES_IN = 6, LINK_PRICE = 2, LINKS_IN = 2, SPOKE_PRICE = 2, SPOKES_IN = 3;
 export const GAP = 8000;        // metres between one breakdown being fixed and the next, at least
@@ -250,7 +251,7 @@ export function helps(state, need, wheel) {
   if (need === 'loose' && roll) out.push({ id: 'tool', label: 'Lend them your multitool', note: 'Two minutes and they are off' });
   return out;
 }
-export const HELP_PAY = 4;
+export const HELP_PAY = quest(4);
 // Help them: what it uses up, and what they give back: caps, and now and then a beer or a part from their bag.
 export function help(state, h, rand = Math.random) {
   const k = kitOf(state);
@@ -259,7 +260,7 @@ export function help(state, h, rand = Math.random) {
   if (h.id === 'link') k.links--;
   if (h.id === 'part') { delete state.owned[h.slot][h.part]; if (h.slot === 'brakeHousing') delete state.owned.shiftHousing[h.part]; }
   state.helped = (state.helped || 0) + 1;
-  const pay = HELP_PAY + (h.id === 'part' ? 4 : 0);
+  const pay = HELP_PAY + (h.id === 'part' ? quest(4) : 0);
   state.caps += pay;
   const r = rand(), extra = r < 0.3 ? 'beer' : r < 0.55 ? 'part' : null;
   if (extra === 'beer') state.beers = (state.beers || 0) + 1;
