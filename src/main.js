@@ -2801,7 +2801,7 @@ function hubFrame(dt, now) {
 // The fires and their light, the party's bulbs and beams: in every mode, so a fire goes on burning while you talk or play by it.
 function firesNow() {
   const t = performance.now() / 1000;
-  hubLooks.frame(t, { dark: 1 - daylight().day, on: partyNow, beat: beat(t), from: camera.position, own: activities.fireAt(), lit: id => hangouts.members(HUBS.find(o => o.id === id)).length > 0 });
+  hubLooks.frame(t, { dark: 1 - daylight().day, on: partyNow, beat: beat(t), from: camera.position, own: activities.fireAt(), lit: id => hangouts.burning(HUBS.find(o => o.id === id), partyNow) });
 }
 // Far off (past about 70 m) a rider riding is one simple mesh in one draw call: two wheels, a frame in its colour, legs,
 // a body in their top's colour and a head, so 28 riders can be out at once. Close up they become a whole bike and rider.
@@ -3190,6 +3190,7 @@ activities.setCrowd((x, z) => {                // on foot by a hangout with peop
   const h = hangouts.near(x, z, 12), folk = h ? hangouts.members(h).filter(r => !r.at.leaving && Math.hypot(r.at.walk[0] - x, r.at.walk[1] - z) < 7) : [];
   return folk.length ? { name: h.name, fire: !!h.fire, folk } : null;
 });
+activities.setFires((x, z, r) => hangouts.fireBy(x, z, r, partyNow));   // the fires others are round, to sit and cook at
 // Friends at your fire (sesh.js; Finn, 2026-12-21: "fires and camping and stuff when you encounter someone"): camped out, now and then
 // a rider you're friends with turns up, leans the bike and stands by the fire with theirs, talks, hands you something, and heads off
 // at bedtime or after a few minutes.
