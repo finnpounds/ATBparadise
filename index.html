@@ -60,6 +60,26 @@
     background: rgba(30, 30, 32, .88); color: #fff; font: 600 15px/1.35 "Avenir Next", "Helvetica Neue", Arial, sans-serif; text-align: center;
     opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 5; }
   #toast.show { opacity: 1; }
+  /* What people say, as subtitles (Finn, 2026-12-23; main.js `sayPiece`). --say: Settings › Subtitle size. --low: the top of whatever else
+     is down there (the prompt, the hotbar), which the words stay over. */
+  #subtitle { position: fixed; left: 230px; right: 230px; bottom: max(44px, var(--low, 0px) + 12px); text-align: center; pointer-events: none; z-index: 5;
+    opacity: 0; transition: opacity .3s, bottom .3s; color: #fff; font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif; }
+  #subtitle.show { opacity: 1; }
+  #subtitle div { display: inline-block; box-sizing: border-box; max-width: min(860px, 100%); padding: 8px 20px 10px; border-radius: 12px; background: rgba(16, 17, 19, .62); animation: said .28s ease-out; }
+  @keyframes said { from { opacity: 0; transform: translateY(5px); } }
+  #subtitle small { display: block; font-size: calc(clamp(14px, 1.4vw, 17px) * var(--say, 1)); font-weight: 700; color: #ffd23a; margin-bottom: 1px; }
+  #subtitle small:empty { display: none; }
+  #subtitle p, .saysample { margin: 0; font: 600 calc(clamp(20px, 2.1vw, 28px) * var(--say, 1))/1.28 "Avenir Next", "Helvetica Neue", Arial, sans-serif; text-wrap: balance; text-shadow: 0 1px 4px rgba(0, 0, 0, .7); }
+  #subtitle.more::after { content: attr(data-key) " next"; display: block; margin-top: 4px; font-size: 13px; font-weight: 600; opacity: .85; text-shadow: 0 1px 4px rgba(0, 0, 0, .9); }
+  .saysample { margin-top: 8px; }
+  body.talk-card #subtitle { left: calc(min(400px, 42vw) + 36px); right: 200px; }   /* beside the card you talk to them with */
+  body:has(#subtitle.show) #trailsign { bottom: auto; top: max(62px, var(--cards, 0px) + 8px); }
+  body.touching #subtitle { left: 186px; right: 276px; bottom: max(16px, var(--low, 0px) + 10px); }
+  @media (max-width: 760px) { #subtitle { left: 14px; right: 14px; } body.touching #subtitle { left: 14px; right: 14px; bottom: 240px; } }
+  @media (max-height: 480px) { #subtitle { left: 190px; right: 190px; bottom: max(14px, var(--low, 0px) + 6px); } #subtitle p { font-size: calc(18px * var(--say, 1)); } #subtitle small { font-size: calc(13px * var(--say, 1)); } #subtitle div { padding: 5px 14px 6px; } }
+  body.touching:has(#subtitle.show) :is(#hud, #info, #legs, #power, #shift) { opacity: 0; }   /* on a phone the words are where the speed is */
+  @media (max-height: 480px) { body:has(#subtitle.show) :is(#hud, #info, #legs, #power, #shift) { opacity: 0; } }
+  body.in-workshop #subtitle, body:has(:is(#bigmap, #settings):not([hidden])) #subtitle, body.watching #subtitle { visibility: hidden; }
   @media (min-height: 481px) { body.in-workshop #toast { top: 150px; bottom: auto; } }   /* under the bike's name, not on it */
   @media (max-height: 480px) { body:has(#bigmap:not([hidden])) #toast { top: 6px; bottom: auto; padding: 5px 12px; font-size: 13px; } }   /* not over the map's middle */
   /* The trail sign: the name and grade of the trail you have just rolled onto, for a few seconds, low in the middle. */
@@ -93,8 +113,8 @@
   #scene .title b { display: block; font-size: clamp(34px, 6vw, 72px); line-height: 1.05; letter-spacing: -.01em; }
   #scene .title span { display: block; margin-top: 8px; font-size: clamp(15px, 2vw, 22px); }
   #scene .say { position: absolute; left: 0; right: 0; bottom: 11vh; text-align: center; opacity: 0; transition: opacity .4s ease; text-shadow: 0 1px 8px rgba(0, 0, 0, .8); }
-  #scene .say small { display: block; font-size: 13px; opacity: .85; margin-bottom: 2px; }
-  #scene .say span { font-size: clamp(16px, 2.2vw, 24px); }
+  #scene .say small { display: block; font-size: clamp(14px, 1.4vw, 17px); font-weight: 700; color: #ffd23a; margin-bottom: 2px; }
+  #scene .say span { font-size: clamp(20px, 2.1vw, 28px); }
   #scene .show { opacity: 1; }
   #scene .skip { position: absolute; right: 22px; bottom: 3.2vh; font-size: 13px; opacity: .65; }
   #scene:not(.on) .skip { display: none; }
@@ -682,6 +702,7 @@ window.loading = (() => {
 <div id="trailsign"></div>
 <div id="dare"></div>
 <div id="found"></div>
+<div id="subtitle"></div>
 <div id="scene" hidden><i class="up"></i><i class="low"></i><div class="title"></div><div class="say"></div><div class="skip">Any button to skip</div><div class="dark"></div></div>
 <div id="prompt"></div>
 <div id="credit" class="hud">© OpenStreetMap contributors · USGS</div>

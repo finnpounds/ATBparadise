@@ -50,6 +50,7 @@ import { buildSights } from './sightMesh.js';
 import { millWorks } from './machines.js';
 import { doorAt, isOpen } from './mainstreet.js';
 import { VIEWS } from './viewpoints.js';
+import { STREET } from './towns.js';
 import { DRAWS } from './drawbridges.js';
 import { BEERS, SMOKES, SNACKS, COFFEES, HOUSE_BEER, HOUSE_SMOKE, sipsOf, lightWord, STORE as COUNTER, AISLES, JOINT_G, BOWL_G, SPLIFF_G, GROW_G, pantry, addBeer, addSmoke, kinds, count, openSnack, bite as takeBite, openCoffee, sipCoffee, meals, canCook, cook, cookTime, canRoll, spliffTobacco, addWeed, strainOf, roll as rollUp, rollTime, grams } from './snacks.js';
 import { did } from './awards.js';
@@ -71,7 +72,7 @@ export function kendamaDone(state) {
 }
 // Each dominoes table has its regular (TABLES in venues.js): Dot at the café.
 
-export function createActivities({ renderer, talked = () => {}, chat = () => null, sat = () => {}, dares, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, chart, take, openShed = () => {}, phone, mail, boatOffer, fell = () => false, water = null, drawBike = () => {}, sky }) {
+export function createActivities({ renderer, talked = () => {}, speech, chat = () => null, sat = () => {}, dares, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, chart, take, openShed = () => {}, phone, mail, boatOffer, fell = () => false, water = null, drawBike = () => {}, sky }) {
   // What can be in the hand (snacks.js): a beer, a smoke (a cigarette, a rollie, a joint or a bowl), a snack, a coffee to go.
   // Each has what is left of the open one (0 to 1) in its own place on the save.
   const HANDS = ['beer', 'smoke', 'snack', 'coffee'];
@@ -100,6 +101,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
   }
   // What a footstep on foot lands on: boards on a covered bridge or a skinny, snow, leaves under the trees, else the ground.
   const underfoot = (x, z) => {
+    if (upAt !== null && world.towerFloor(x, z, upAt) !== null) return world.towerAt(x, z).k === 'stonetower' ? 'rock' : 'wood';
     for (const B of world.BRIDGES || []) {
       const ux = (B.b[0] - B.a[0]) / B.len, uz = (B.b[1] - B.a[1]) / B.len, u = (x - B.a[0]) * ux + (z - B.a[1]) * uz;
       if (u > 0 && u < B.len && Math.abs((x - B.a[0]) * uz - (z - B.a[1]) * ux) < B.w / 2) return 'wood';
@@ -114,7 +116,8 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
   const flat = color => new THREE.MeshLambertMaterial({ color, flatShading: true });
   let props = null;   // while set, put() gathers props that never move here, to be baked into one mesh (partMesh.js bakeFlat)
   const put = (geo, color, x, y, z, parent = props ?? scene) => { const m = new THREE.Mesh(geo, flat(color)); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
-  const ground = (x, z) => world.height(x, z);
+  let upAt = null;                                   // how high your feet are up a lookout tower (footFrame), so whatever you do up there is done up there
+  const ground = (x, z) => (upAt === null ? null : world.towerFloor(x, z, upAt)) ?? world.height(x, z);
 
   // ---- The disc golf courses: a concrete tee pad and a numbered post at each tee, a basket at each hole. ----
   props = new THREE.Group();
@@ -984,7 +987,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
   const nextLine = v => { if (!v.chat.length) v.chat = chatFor(v.r); return v.chat.shift(); };
   function seshCard(v) {
     const r = v.r, P = prof(r), rs = RS(), s = carrying(state, r, rs, r.i), l = level(state, r.id), opts = [];
-    if (!v.say) { v.say = nextLine(v); talked(r.name, `“${v.say}”`); }
+    if (!v.say) { v.say = nextLine(v); speech.say(r.name, v.say); }   // along the bottom, by the card (main.js)
     meetNow(r);
     v.next = v.t + 14;
     const done = () => { v.lastDo = v.t; }, again = () => seshCard(v), sub = (title, list) => openMenu(title, list, { back: `Back to ${r.name}`, up: again, talk: r });
@@ -1027,7 +1030,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
     if (mine.length) opts.push({ label: 'Offer them something', note: `You have ${list(yours(state).map(said))}`, go: () => sub(`Offer ${r.name}…`, mine) });
     if (theirs.length) opts.push({ label: 'Ask what they have', note: list(theirs.map(o => o.label.toLowerCase()), 4), go: () => sub(`Ask ${r.name} for…`, theirs) });
     opts.unshift(talking);
-    openMenu(`${r.name} <span style="opacity:.6;font-size:14px">${levelName(state, r.id)}</span><div style="font:500 17px system-ui;margin-top:6px;color:#fde68a">“${v.say}”</div>`, opts, { back: 'Just hang out', talk: r });
+    openMenu(`${r.name} <span style="opacity:.6;font-size:14px">${levelName(state, r.id)}</span>`, opts, { back: 'Just hang out', talk: r });
   }
   const STRAINS_NAME = (P, r) => said({ what: 'weed', id: P.strain ?? (r.i % 34), n: 1 }).replace(/^1 g of /, '');
   // A can shooting match (Finn: "compete at can shooting"): cans set up where you stand, MATCH_SHOTS each, they shoot first (sesh.js
@@ -3638,7 +3641,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
   // (state.sights, this map's save, by name). A cap each, 15 more for the last.
   const SIGHTS = world.SIGHTS, SIGHT_SET = 15;
   const MILLS = [];
-  for (const m of buildSights([...SIGHTS, ...VIEWS, ...DRAWS.flatMap(D => D.benches)], ground)) {
+  for (const m of buildSights([...SIGHTS, ...VIEWS, ...DRAWS.flatMap(D => D.benches), ...world.TOWERS.filter(t => t.k === 'walltower').map(t => t.sight)], ground, world.TOWERS)) {
     scene.add(m);
     if (m.userData.sails) MILLS.push({ sight: m.userData.sight, sails: m.userData.sails, x: m.position.x, z: m.position.z, open: Math.max(1, exposure(world, m.position.x, m.position.z)), rate: 0 });
   }
@@ -3752,9 +3755,10 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
     if (!mode && afoot) toFoot(me.position.x, me.position.z, me.rotation.y);   // picked from a card opened on foot: standing again first, or getting on wouldn't take
     const p = me.position, yaw = me.rotation.y, v = Math.min(5, walker.speed);
     // Where you stand, or a step to one side when a trunk is too close for the bars.
+    const tower = world.towerAt(p.x, p.z), foot = tower && p.y > world.height(p.x, p.z) + 0.5 && tower.foot;   // up a lookout tower: at the bottom of its stairs
     let at = null;
     for (const [r, a] of [[0, 0], ...[0.7, 1.3].flatMap(r => [0, 1, -1, 2, -2, 3, -3, 4].map(k => [r, yaw + k * Math.PI / 4]))]) {
-      const x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r;
+      const x = (foot ? foot[0] : p.x) + Math.sin(a) * r, z = (foot ? foot[1] : p.z) + Math.cos(a) * r;
       if (!world.bikeBlocked(x, z, 0, world.height(x, z)) && world.surfaceAt(x, z) !== 'water') { at = [x, z]; break; }
     }
     if (!at) { toast('No room for the bike here: step out into the open.', 3); return false; }
@@ -4151,7 +4155,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
   // Behind you (footwork.js, behind): close, a little to the right, looking exactly where you look, its height easing over rocks and
   // steps, and pulled in by walls and banks (quickly) and let out again (slowly). In first person, from your eyes.
   const camAt = { x: 0, y: 0, z: 0, far: 3.6, idle: 0 };
-  const camFree = (x, y, z) => y > world.height(x, z) + 0.3 && !world.blocked(x, z, Infinity, undefined, 0.25);
+  const camFree = (x, y, z) => y > world.height(x, z) + 0.3 && !world.blocked(x, z, Infinity, undefined, 0.25) && !world.inTowerSolid(x, y, z);
   function shoulderView(dt) {
     const p = me.position, c = footCam, fx = Math.sin(c), fz = Math.cos(c);
     if (fp()) {
@@ -4212,7 +4216,9 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
     footUI(true, aim);
     hotFrame(aim);
     if (aim.pad && aim.dpx && aim.x === aim.dpx) aim = { ...aim, x: 0 };   // the d-pad picks from the hotbar; the stick walks
-    const p = me.position, near = toBike() < 2.2;
+    const p = me.position, floor = world.towerFloor(p.x, p.z, p.y);
+    upAt = floor !== null && floor > world.height(p.x, p.z) + 0.3 ? p.y : null;
+    const high = p.y > world.height(p.x, p.z) + 2.2 && !!world.towerAt(p.x, p.z), near = !high && toBike() < 2.2;   // up a tower, what is on the ground below is out of reach
     rollBike(dt);
     if (mode.mount) { mountFrame(dt); return; }
     lookAbout(aim, dt, true);
@@ -4240,7 +4246,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
     shoulderView(dt);
     // Another rider here (main.js's nearby): ✕ calls them over to hang out where you stand; they chat while you're near.
     // A shop, a lift, the station and the like (main.js's placeOnFoot, `place`) come before the bike leant by them.
-    const free = !versus || versus.hub;            // with someone at a hangout, everything else there is still open to you
+    const free = !high && (!versus || versus.hub); // with someone at a hangout, everything else there is still open to you
     // Right up to a small thing (the telescope, a depot's crate, Dot's crossword), it comes before the shop, the game or the person by it.
     const small = smallFirst(state, p.x, p.z), ven = free && !small && venueAt(p), spot = free && (ven ? { ...ven, place: true } : atStore(p.x, p.z, 3.2) && !small ? null : nearby?.(p.x, p.z)), pal = spot && (spot.place || !near) ? spot : null;
     // Your shed yard, walked into (2026-12-19): up to the workbench, the stand or the crates, △ works on your bikes; up to the
@@ -4278,14 +4284,17 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
     const act = aim.act && !wasAct;
     const sitPress = aim.r3 && !mode.wasR3;
     mode.wasR3 = aim.r3;
+    let nothing = true;                            // that ✕ would do here
     {                                              // the chip under the middle of the view: what ✕ does here, and what the hand does
-      const aSay = offered ? `Take it · ${offered.o.label}` : chat && !(tree && tree !== hang?.a) ? `Talk to ${chat.name}` : tree && tree !== hang?.a ? 'Tie a strap round this tree' : upTo ? 'Sit down and look' : pal?.place ? bid(pal.say) : store ? `Go into ${SHOP.name}` : post ? 'Mail your finds home'
+      let aSay = offered ? `Take it · ${offered.o.label}` : chat && !(tree && tree !== hang?.a) ? `Talk to ${chat.name}` : tree && tree !== hang?.a ? 'Tie a strap round this tree' : upTo ? 'Sit down and look' : pal?.place ? bid(pal.say) : store ? `Go into ${SHOP.name}` : post ? 'Mail your finds home'
         : rope ? 'Take the rope' : near ? 'Get on the bike' : pal ? `Hang out with ${pal.name}` : shed === 'work' ? 'Work on your bikes' : shed === 'couch' ? 'Sit by the fire' : tub ? 'Get in for a soak' : seatBy ? 'Sit down and look' : '';
       const reach = gear.hand === 'axe' ? treeInReach(p.x, p.z, 1.6) : null;
       const useSay = gear.hand === 'para' ? paraglide.say(paraFrom()).words : gear.hand === 'axe' ? (reach ? (fellable(reach) ? 'Fell this tree' : '') : '') : gear.hand === 'disc' ? (!warpOn() ? `Throw the ${disc().name}` : scouted() ? `Teleport down that line, ${US.feet(scouted().far)}` : 'Throw it and go there') : gear.hand === 'sling' ? `Raise the ${sling().name}` : gear.hand === 'rifle' && myRifle() ? `Shoot steel with the ${myRifle().name}` : gear.hand === 'shotgun' && myShotgun() ? `Shoot clays with the ${myShotgun().name}` : gear.hand === 'kendama' ? 'Play kendama'
         : gear.hand === 'camera' ? 'Take a picture' : gear.hand === 'glass' ? 'Look through the binoculars' : gear.hand === 'rod' ? (fishing.offer(p.x, p.z) ? 'Cast from here' : '') : '';
       const k = s => `<b style="color:#facc15">${s}</b>`;
       const swap = gear.hand === 'disc' && hasTeleport() ? `${k(CAN)} Teleport ${warpOn() ? 'off' : 'on'}` : '';
+      nothing = !aSay;
+      if (!offered && speech.more(nothing)) aSay = '';              // the button goes on with what is being said: its name is there
       chip([aSay && `${k(X)} ${aSay}`, useSay && `${k(USE)} ${useSay}`, swap, byFire(2.5) && `${k(aim.pad ? 'R3' : 'C')} Sit by the fire`].filter(Boolean).join(' &nbsp;·&nbsp; '), fp());
     }
     const discs = gear.hand === 'disc' && hasTeleport(), swap = putDown && discs;   // R1 or X is the disc's switch while one is in hand,
@@ -4294,6 +4303,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
     if (swap) { /* that was the press */ }
     else if (inWater && !(use && discs && warpOn()) && !(act && pal?.wet) && (act || sitPress || use || putDown || (bagKey && !wasBag))) toast('Swim ashore first.', 1.5);   // both hands are swimming
     else if (sitPress) bench ? sitOnBench(bench) : sitHere();
+    else if (act && !offered && speech.more(nothing)) speech.next();
     else if (act) {
       if (versus?.hub && !offered && !chat && (pal || store || post || rope || shed || tub || seatBy)) dropHang();   // on to something else here
       if (offered) { if (offered.v) offered.v.pending = null; else round.o = null; takeRound(offered.r, offered.o, offered.v); }
@@ -4396,7 +4406,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
   }
   // Benches: the ones at the summits' viewpoints (viewpoints.js) and any that is a sight. On foot, △ or E sits down on it, looking
   // where it looks.
-  const BENCH_Y = 0.56, BENCH_OUT = 0.13, BENCHES = [...VIEWS, ...DRAWS.flatMap(D => D.benches), ...(world.SIGHTS || []).filter(s => s.k === 'bench' || s.k === 'liftchairs')];
+  const BENCH_Y = 0.56, BENCH_OUT = 0.13, BENCHES = [...VIEWS, ...DRAWS.flatMap(D => D.benches), ...STREET.benches.map(([x, z, a]) => ({ x, z, a, n: 'the street' })), ...(world.SIGHTS || []).filter(s => s.k === 'bench' || s.k === 'liftchairs')];
   const benchBy = (x, z) => BENCHES.find(s => Math.hypot(s.x - x, s.z - z) < 2) || null;
   function sitOnBench(b) {
     if (mode?.kind !== 'foot' || mode.seat) return;
@@ -4565,6 +4575,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
     mode.wasR3 = aim.r3;
     if ((mode.wait -= dt) > 0) { wasA = aim.a; wasB = aim.b; wasAct = aim.act; wasBag = bagKey; return; }
     if (act && offered) { if (offered.v) offered.v.pending = null; else round.o = null; takeRound(offered.r, offered.o, offered.v); }
+    else if (act && speech.more(!mateBy)) speech.next();
     else if (act && mateBy) talkWith(mateBy.r);
     else if (up) { if (s.cook) toast('Something is on the stove: it is done in a moment.', 2); else { standUp(); toast('Up again.', 1.5); } }
     else if (bagKey && !wasBag) openBag();
@@ -4997,7 +5008,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
   }
   function filmMe(r) { startKendama(film.roll(r, camFor(r)), r); }
   function filmCard(r, clip, played = false) {
-    const say = (text, bad) => { r.gest = bad ? 'laugh' : 'nod'; talked(r.name, `“${text}”`); return `<div style="font-size:15px;opacity:.9;margin-top:4px">${r.name}: “${text}”</div>`; };
+    const say = (text, bad) => { r.gest = bad ? 'laugh' : 'nod'; talked(r.name, `“${text}”`); return `<div style="font-size:19px;margin-top:4px">${r.name}: “${text}”</div>`; };
     let line = '';
     if (clip && played) {
       const m = mate(state, r.id);
@@ -5438,6 +5449,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
       if (fg && mode?.friends) return mode.kind === 'disc' ? { x: me.position.x, z: me.position.z, yaw: me.rotation.y } : fg.spot;
       return this.standing();
     },
+    talkingTo: () => mode?.kind === 'menu' && !!mode.who,   // the card you talk to somebody with is up
     walker: () => (afoot && me.visible ? me : null),   // you on foot, for the headlamp (main.js)
     asleep: () => !!mode?.sleep,                    // the night running by (sleepView moves the clock itself)
     // Where the worn headlamp shines from off the bike (main.js): you, drawn (on foot, or seen from behind in a game), with the

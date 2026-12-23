@@ -96,6 +96,7 @@ import { heal, hidden, say as placeName, waiting } from './stand.js';
 import { runFor, plan } from './partsrun.js';
 import { housingSet } from './shopkeep.js';
 import { on as breakdownsOn, rideOn, landed, troubled, tubeless, fixes, fix, troubleName, TROUBLE, helps, help, NEEDS, kitOf } from './breakdowns.js';
+import { parts, heard as wordsIn, pieces, readFor } from './subtitles.js';
 import { createRiders, replan, VENUES, groupRoute, ROSTER } from './riders.js';
 import { fromHash, decode, nameOf } from './share.js';
 import { createTouch } from './touch.js';
@@ -132,6 +133,8 @@ import { layMetro, METRO, stationAt, legs as metroLegs } from './metro.js';
 import { createMetro } from './metroMesh.js';
 import { layMachines, liftWorks, ask as askMachines } from './machines.js';
 import { layMainStreet } from './mainstreet.js';
+import { layTowns, STREET } from './towns.js';
+import { buildStreet } from './cityMesh.js';
 import { clearThings } from './clearance.js';
 import { createMachineMesh } from './machineMesh.js';
 import { layRail, RAIL, HOUSE } from './railway.js';
@@ -181,7 +184,9 @@ fitLifts();              // and on the finished ground, each lift's towers are f
 world.sprintsOffLifts();  // and a sprint that started in a lift's station starts just down its trail instead
 layMetro();              // Wrenchberg's underground: its stations' ways down, and its lines (metro.js)
 layMachines();           // and what can be stopped and mended there, with the places to work at (machines.js)
+layTowns({ clock: !repairs.on(state) });   // The Big Ring's towns filled in: brick blocks, sidewalks, a square (towns.js)
 layMainStreet();         // the counters along its streets (mainstreet.js)
+world.layTowers();       // the lookout towers' stairs, for feet (towers.js)
 clearThings();           // and last of all, whatever tree, bush or fern grows through any of it comes out (clearance.js)
 
 await stage(0.72, 'Building the town');
@@ -1031,6 +1036,12 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
       if (b.w > b.d) geo.rotateY(Math.PI / 2);
       roof = new THREE.Mesh(geo, flat(b.tiles ?? 0x5a4a40));   // tiles: a roof colour of its own (Strade Bianche's terracotta)
       roof.position.set(b.x, y + b.h, b.z);
+    } else if (b.roof === 'flat') {   // a town block's (cityMesh.js): tar and gravel, with the walls up past it to a coping
+      roof = box(b.w - 0.3, 0.12, b.d - 0.3, b.tiles ?? 0x5b5a56, b.x, y + b.h + 0.06, b.z);
+      for (const e of [-1, 1]) {
+        walls.add(box(b.w, 0.7, 0.24, b.color, b.x, y + b.h + 0.35, b.z + e * (b.d / 2 - 0.12)), box(0.24, 0.7, b.d - 0.48, b.color, b.x + e * (b.w / 2 - 0.12), y + b.h + 0.35, b.z));
+        walls.add(box(b.w + 0.12, 0.1, 0.36, 0xc2bba9, b.x, y + b.h + 0.75, b.z + e * (b.d / 2 - 0.12)), box(0.36, 0.1, b.d - 0.6, 0xc2bba9, b.x + e * (b.w / 2 - 0.12), y + b.h + 0.75, b.z));
+      }
     } else {
       const rh = b.roof === 'low' ? 1.3 : b.h * 0.5;          // 'low': a tower's shallow pyramid, not a spire
       roof = new THREE.Mesh(roofShape, flat(b.tiles ?? 0x6e4a3a));
@@ -1041,8 +1052,7 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
     // A porch (a building's `porch`; Finn, 2026-12-20: "the downtown will be cooler with ... the porches"): on the side toward
     // the nearest path, a deck with a step, posts, a lean-to roof and a bench by the wall. Looks only; baked with the walls.
     if (b.porch) {
-      const [, p, i] = world.nearestPath(b.x, b.z), dx = p.pts[i] - b.x, dz = p.pts[i + 1] - b.z;
-      const alongX = Math.abs(dz) / b.d > Math.abs(dx) / b.w, s = Math.sign(alongX ? dz : dx) || 1;     // the porch runs along x (on a z side) or along z
+      const [alongX, s] = world.facing(b);                                                              // the porch runs along x (on a z side) or along z
       const len = (alongX ? b.w : b.d) - 1.2, D = 2.2, out = (alongX ? b.d : b.w) / 2, wood = 0x8b6d47, white = 0xe9e4d8;
       const at = (u, v, up, w, h, d, color, to = walls) => {                                            // u along the wall, v out from it
         const m = box(alongX ? w : d, h, alongX ? d : w, color, b.x + (alongX ? u : s * (out + v)), y + up, b.z + (alongX ? s * (out + v) : u));
@@ -1065,12 +1075,17 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
   walls.children.forEach(m => { m.receiveShadow = true; });
   for (const g of [walls, tops]) g.traverse(o => o.layers.enable(MIRROR));   // in a pond's reflection (looks.js)
   if (world.BUILDINGS.some(b => b.front)) {        // a town with shop fronts and lamps (townMesh.js)
-    townLights = buildTown(world);
+    townLights = buildTown(STREET.lamps.length ? { ...world, LAMPS: STREET.lamps } : world);
     townLights.mesh.traverse(o => o.layers.enable(MIRROR));
     scene.add(townLights.mesh);
   }
-  if (world.QUAYS.length) {                        // a harbour with a quay (harbourMesh.js)
-    harbour = buildHarbour(world);
+  if (STREET.paved.length) {                       // a bigger town's sidewalks, kerbs and square (towns.js, cityMesh.js)
+    const street = buildStreet({ STREET, height: world.height });
+    street.traverse(o => o.layers.enable(MIRROR));
+    scene.add(street);
+  }
+  if (world.QUAYS.length || STREET.paved.length) { // a harbour with a quay, and what stands about a square (harbourMesh.js)
+    harbour = buildHarbour(STREET.paved.length ? { ...world, HARBOUR: STREET } : world);
     harbour.mesh.traverse(o => o.layers.enable(MIRROR));
     scene.add(harbour.mesh);
   }
@@ -1392,7 +1407,7 @@ function smallThing(q) {
   const [head, text] = repairs.doSmall(state, q);
   if (q.ring) sound.bell(q.ring);
   if (q.sound) sound[q.sound]?.();
-  answer('', head, text, 7, { x: q.at.x, z: q.at.z });
+  answer('', head, text, 7, { x: q.at.x, z: q.at.z }, false, { spoken: true });   // read as speech is: big, along the bottom
   save();
 }
 const murphHere = (x, z) => { const m = repairs.murph(state); return m && Math.hypot(m.at[0] - x, m.at[1] - z) < 4 ? m : null; };
@@ -2681,7 +2696,7 @@ function parkPose(p) {
 }
 const swimHoles = createSwimHoles({ scene });   // the rope swings by the water, and the splashes (swimMesh.js)
 window.swimHoles = swimHoles;   // for poking at from the browser console
-const activities = createActivities({ renderer, talked, chat: name => repairs.chat(state, name), sat: (x, z) => storyEvents(repairs.sat(state, x, z)), dares: { flew: (...a) => dares.flew(...a), rest: (...a) => dares.rest(...a), touched: (...a) => dares.touched(...a), at: id => { const d = dares.list.find(q => q.id === id); return d && dares.open(d) && asks(d); },
+const activities = createActivities({ renderer, talked, speech: { more: free => moreSaid(free), next: () => nextSaid(), say: (...a) => talkCard(...a) }, chat: name => repairs.chat(state, name), sat: (x, z) => storyEvents(repairs.sat(state, x, z)), dares: { flew: (...a) => dares.flew(...a), rest: (...a) => dares.rest(...a), touched: (...a) => dares.touched(...a), at: id => { const d = dares.list.find(q => q.id === id); return d && dares.open(d) && asks(d); },
     target: (x, z) => dares.list.some(d => d.kind === 'hit' && Math.hypot(d.x - x, d.z - z) < 90) }, riderLook: r => personLook(someone(ROSTER.indexOf(r) + 1)), scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, drawBike: dt => poseBike(bikeMesh, bike, false, dt), award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), take, chart: () => fog.reveal(0, 0, world.HALF * 1.5), openShed: () => openParts('garage', true), phone: () => phone(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z), fell: (t, away, done) => fellTreeMesh(t, away, done), water: swimHoles, sky: () => flying.sky });
 window.activities = activities;   // the same
 // Boats (boating.js, boats.js): the canoes by the water, the Oru carried on the bike, the sailboats; afloat, a frame of its own.
@@ -2964,7 +2979,7 @@ let gang = null;
 // What the riders do together: the weekend's crew dig, bike show and swap meet, the alleycat against them, a local's favourite trail (meetups.js).
 let trackedWas = null;
 const meetups = createMeetups({ scene, state, bike, riders, hangouts, activities, sound, take, carryHome, save, found: (...a) => found(...a),
-  toast: (...a) => toast(...a), speak: (...a) => speak(...a), earn: (...a) => earn(...a), hangWith: r => hangHere(r), learning: () => learning(state),
+  toast: (...a) => toast(...a), speak: (...a) => speak(...a), mission: (...a) => mission(...a), earn: (...a) => earn(...a), hangWith: r => hangHere(r), learning: () => learning(state),
   busy: () => !!(sprint || alleycat || activities.racing()),
   park(x, z, heading) { park(x, z); bike.heading = heading; },
   track(id) {                                   // tracked while it's on; what you were following before comes back after
@@ -3243,7 +3258,10 @@ function storyEvents(list) {
     else if (e.kind === 'left') continue;
     else if (e.kind === 'say' && /^First ride/.test(e.chapter)) lesson(e);
     else if (e.kind === 'say' && !e.now && e.chapter && e.chapter !== 'Side quest' && (e.who || onStep(e.goal))) nextStep(e);
-    else if (e.kind === 'say') (e.now ? answer : speak)(e.who || e.chapter || 'Story', e.chapter && e.who ? `${e.chapter}: ${e.goal}` : e.goal, e.who && !/^[“]/.test(e.text) ? `“${e.text}”` : e.text, 11);
+    else if (e.kind === 'say') {
+      const who = e.who || e.chapter || (/^[^“]{1,30}: “/.test(e.text) ? '' : 'Story'), more = { mission: !!e.chapter && !/^(The end|Dana’s bench|Sunday|B flat)$/.test(e.chapter), chapter: e.chapter, spoken: !!e.who };   // two people overheard (repairs.js) have no card
+      if (e.now) answer(who, who ? e.goal : '', e.text, 11, null, false, more); else mission(who, e.goal, e.text, more);
+    }
     else if (e.kind === 'page') {
       if (e.book) markCame(state, e.book); else markMended(state, e.order);
       if (e.text) speak(`Page ${e.n} of the logbook`, e.text, `Working again: ${e.on}`, 10, null, true); else speak(e.order, 'Working again', e.on, 7);
@@ -3275,7 +3293,7 @@ function trainDue(dt) {
   if (!repairs.on(state) || state.work.train) return;
   if (!ghostTrain.due() && world.REPAIRS && state.settings.daynight && repairs.fixed(state, 'lamps') && state.clock > 15 && daylight().elev < 0.12) ghostTrain.call(1);
   if (!ghostTrain.due() && repairs.CHAPTER.train?.due?.(state)) ghostTrain.call(1);
-  if (!ghostTrain.waiting(dt, sceneFree() && !cutscene.due() && !speaking && !lines.length && (activities.standing() || Math.hypot(bike.vx, bike.vz) < 3))) return;
+  if (!ghostTrain.waiting(dt, sceneFree() && !cutscene.due() && !speaking && !speech && !lines.length && (activities.standing() || Math.hypot(bike.vx, bike.vz) < 3))) return;
   state.work.train = true; save();
   const q = repairs.CHAPTER.train ?? { who: 'Hal', goal: 'About that train', text: '“That\u2019s the 4:10. It\u2019s not ours.”' };
   const says = () => { sceneOver(); speak(q.who, q.goal, q.text, 7); };
@@ -3286,7 +3304,7 @@ function trainDue(dt) {
 const sceneFree = () => (activities.standing() ? activities.onFoot() : !activities.busy() && bike.grounded) && !sprint && !crash && !liftRide.on() && !trains.on() && !metro.on() && !flying.on() && !boating.on() && !photo.busy();
 const sceneHolds = () => cutscene.on() || cutscene.due(), toldAfter = [];
 const afterScene = f => { if (sceneHolds()) toldAfter.push(f); else f(); };
-function sceneOver() { for (const f of toldAfter.splice(0)) f(); if (!speaking) nextLine(); }
+function sceneOver() { for (const f of toldAfter.splice(0)) f(); nextLine(); }
 let sceneRode = false, sceneHid = [], swallow = null;
 const cutscene = createCutscene({ scene, camera, from: {
   sound, show: repairMesh.show, keeper: () => buildKeeper(APRONS[0], false), here: () => here(), done: () => state.work?.done.length ?? 1,
@@ -3309,7 +3327,7 @@ const cutscene = createCutscene({ scene, camera, from: {
     document.body.classList.toggle('watching', on);
     promptEl.classList.remove('show');
     tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
-    if (on) { if (speaking && saying) { clearTimeout(speaking); lines.unshift(saying); } nextLine(); return; }
+    if (on) { putBack(); return; }
     firstFrame = true;
     if (activities.standing()) activities.hush();
     const v = Math.hypot(bike.vx, bike.vz);              // you come out of it rolling, not flat out at a tree you had forgotten
@@ -3715,7 +3733,7 @@ const BENCH_ROW = { label: 'Dana’s bench: how bikes work', note: 'Only if you�
 const benchAt = w => hasBench && world.WORKSHOPS[w]?.kind === 'shop';
 function danasBench() {
   const list = bench(state), left = list.filter(l => l.state !== 'done').length;
-  activities.menu(`Dana’s bench<div style="font-size:15px;opacity:.8;margin-top:4px">${left === list.length ? '“Pick anything. You can’t get it wrong for long.”' : left ? `${list.length - left} of ${list.length} learnt` : '“That’s all of it. Ask again whenever you like.”'}</div>`,
+  activities.menu(`Dana’s bench<div style="font-size:19px;opacity:.8;margin-top:4px">${left === list.length ? '“Pick anything. You can’t get it wrong for long.”' : left ? `${list.length - left} of ${list.length} learnt` : '“That’s all of it. Ask again whenever you like.”'}</div>`,
     list.map(l => ({ label: `${l.state === 'done' ? '✓ ' : ''}${l.name}`, note: l.state === 'on' ? 'You’re on it' : l.state !== 'done' && l.no || l.note, go() {
       if (l.q) askBench(l);
       else if (l.state === 'done') benchSays(l.name, l.learn);
@@ -3723,7 +3741,7 @@ function danasBench() {
       else storyEvents(startJob(state, l.id, padSeen, touch.active));
     } })), { back: 'That’s enough for now' });
 }
-const benchCard = (head, text) => `${head}<div style="font:500 16px/1.45 system-ui;margin-top:8px;max-width:520px">${text}</div>`;
+const benchCard = (head, text) => `${head}<div style="font:500 19px/1.45 system-ui;margin-top:8px;max-width:520px">${text}</div>`;
 const benchSays = (head, text) => activities.menu(benchCard(head, text), [{ label: 'Something else', go: danasBench }], { back: 'Thanks, Dana' });
 // A question, asked again with the reason after a wrong answer.
 function askBench(l, no = '') {
@@ -3766,7 +3784,7 @@ function barMenu() {
       (state.tips ??= []).push({ i, who: keep, title: `${keep}'s rumour` });
       endQuest(state, { kind: 'rumour' });
       state.tracked = null; pickMission({ id: `tip:${i}`, at: { x: s.x, z: s.z } });
-      speak(keep, 'A rumour', `“${r === 'legendary' ? "Fella in here last week swore there's a real grail frame stashed out there. Swore it." : r === 'rare' ? 'Heard somebody left something good out that way. Proper bits, not junk.' : 'There was talk of a stash out that way.'} About ${US.said(d)} ${compass(s.x - bike.x, s.z - bike.z)}. You didn't hear it from me.”`, 10);
+      mission(keep, 'A rumour', `“${r === 'legendary' ? "Fella in here last week swore there's a real grail frame stashed out there. Swore it." : r === 'rare' ? 'Heard somebody left something good out that way. Proper bits, not junk.' : 'There was talk of a stash out that way.'} About ${US.said(d)} ${compass(s.x - bike.x, s.z - bike.z)}. You didn't hear it from me.”`);
       save();
     } });
   }
@@ -3774,7 +3792,7 @@ function barMenu() {
     const seed = Math.floor((state.odo ?? 0) / 1000), w = wantedPart(state, seed), who = someoneFor(state, 1), name = partName(w.slot, w.id);
     opts.push({ label: `${who} needs ${name}`, note: `${SLOTS[w.slot]} · ${w.pay} caps, more than any shop gives${questSpare(state, w.slot, w.id) ? ' · you have a spare one' : ''}`, go() {
       startQuest(state, { kind: 'part', who, slot: w.slot, id: w.id, name, pay: w.pay });
-      speak(who, 'Find me a part', `“Mine went. Bring me ${name} and leave it with ${keep}. I'll make it worth your while.”`, 8);
+      mission(who, 'Find me a part', `“Mine went. Bring me ${name} and leave it with ${keep}. I'll make it worth your while.”`);
       save();
     } });
   }
@@ -3782,7 +3800,7 @@ function barMenu() {
     const seed = Math.floor((state.odo ?? 0) / 1000), want = photoWant(seed), who = someoneFor(state, 2);
     opts.push({ label: `${who} wants a photo of ${PHOTO[want].name}`, note: `Take it with the camera on foot · ${PHOTO[want].pay} caps`, go() {
       startQuest(state, { kind: 'photo', who, want });
-      speak(who, 'A photo request', `“I'm making a little zine about round here. Get me a good picture of ${PHOTO[want].name}? Fill the frame.”`, 8);
+      mission(who, 'A photo request', `“I'm making a little zine about round here. Get me a good picture of ${PHOTO[want].name}? Fill the frame.”`);
       save();
     } });
   }
@@ -3804,7 +3822,7 @@ function barMenu() {
       if (who.length) opts.push({ label: `Sunset ride with ${sayNames(who.map(r => r.name))}`, note: `Up on the top, ${US.feet(top.asl)}, before the sun's down at ${hhmm(sunTimes(state.year).set)} · ${Math.round(minutes)} minutes`, go() {
         const q = startQuest(state, { kind: 'sunset', names: sayNames(who.map(r => r.name)), riders: who.map(r => r.id), x: top.x, z: top.z, asl: top.asl, placed: false });
         questTrack(q, { x: top.x, z: top.z });
-        speak(who[0].name, 'Sunset ride', '“We\'re heading up to watch the sun go down. Meet you on the top?”', 7);
+        mission(who[0].name, 'Sunset ride', '“We\'re heading up to watch the sun go down. Meet you on the top?”');
         save();
       } });
     }
@@ -3814,7 +3832,7 @@ function barMenu() {
     if (RUNS[run].from()) opts.push({ label: run === 'ice' ? 'Party run: ice and a six-pack' : "Party run: the DJ's speaker", note: `From ${RUNS[run].where()}, back here before 21:00 · ${QUEST_KINDS.party.pay} caps`, go() {
       const q = startQuest(state, { kind: 'party', run, got: false });
       questTrack(q, { x: RUNS[run].from().x, z: RUNS[run].from().z });
-      speak(keep, 'Party tonight', run === 'ice' ? '“We\'re out of ice and I can\'t leave the bar. Corner store, on the tab. Grab a six-pack too?”' : `“The DJ's speaker came in the post. Run over to ${RUNS[run].where()} and fetch it?”`, 8);
+      mission(keep, 'Party tonight', run === 'ice' ? '“We\'re out of ice and I can\'t leave the bar. Corner store, on the tab. Grab a six-pack too?”' : `“The DJ's speaker came in the post. Run over to ${RUNS[run].where()} and fetch it?”`);
       save();
     } });
   }
@@ -3824,7 +3842,7 @@ function barMenu() {
       riders.race(kai, c.pts, kaiWkg(state));
       const q = startQuest(state, { kind: 'climb', pts: c.pts, top: c.top, gain: c.gain, len: c.len, going: false, until: (state.odo ?? 0) + 6000 });
       questTrack(q, { x: c.pts[0][0], z: c.pts[0][1] });
-      speak('Kai', 'Hill climb', `“You and me, up to the top. I'll see you at the bottom. Don't keep me waiting.”`, 7);
+      mission('Kai', 'Hill climb', `“You and me, up to the top. I'll see you at the bottom. Don't keep me waiting.”`);
       save();
     } });
   }
@@ -4316,86 +4334,191 @@ function objectiveLine(g, far) {
     goalArrow.style.transform = `rotate(${(-turn - Math.PI / 2).toFixed(3)}rad)`;   // ➤ points right; turned to point up when ahead
   }
 }
-// A find shows at once; a line being spoken (below) is put back to be said again after it.
+// A find shows at once; the card it covers comes back after it. What somebody is saying, along the bottom, goes on under it.
 function found(name, note) {
   if (speaking && saying) lines.unshift(saying);
-  lines.unshift([FOUND, name, note, 6]);
-  clearTimeout(speaking);
+  lines.unshift({ who: FOUND, heading: name, text: note, seconds: 6, say: [] });
+  hideCard();
   nextLine();
 }
-// Someone talking (the story, the people by the trails): who, a heading, and what they say, on the found card.
-// Lines wait their turn, so one doesn't hide another.
-const lines = [], FOUND = 'You found';
-let speaking = 0, saying = null;
-// at, for someone standing by the trail: the line goes once you ride away from them. The same line twice is said once.
-// paper: a page of the logbook, on paper.
-function speak(who, heading, text, seconds = 11, at = null, paper = false) {
-  if ([saying, ...lines].some(l => l && l[0] === who && l[1] === heading)) return;
-  lines.push([who, heading, text, seconds, at, paper]);
-  if (!speaking) nextLine();
+// Cards and speech (Finn, 2026-12-23: dialogue "kind of like subtitles on the bottom of the screen", and "mission added, something like
+// that ... at the top"). A line is { who, heading, text } on the small card at the top and/or `say`, what somebody says, in big words
+// along the bottom (subtitles.js). Lines wait their turn, cards behind cards and speech behind speech.
+//   seconds: the most its card stays.   at: somebody standing by the trail; the line goes once you ride away from them.
+//   paper: a page of the logbook, on paper.   spoken: all of the text is theirs, quoted or not.   turn: you asked, so the action button goes on.
+//   step: the story's goal it is about, gone once that is done.   n: how far the speech has got.   carded: its card has been up.
+const lines = [], FOUND = 'You found', MISSION = 'Mission added';
+let speaking = 0, saying = null, speech = null;       // the card up (its timer, its line), and the speech on: { line, until, asked }
+function lineOf(who, heading, text, seconds, more = {}) {
+  const { say, rest } = more.paper ? { say: [], rest: text } : parts(who || heading, text, more.spoken);
+  return { who, heading, text: rest, seconds, n: 0, ...more, say: say.flatMap(([name, words]) => pieces(words).map(p => [name, p])) };
+}
+// Somebody's own name, or what is already over their words, needs no card too.
+const hasCard = l => !l.carded && (!l.say.length || !!l.text || !!l.mission || !!(l.who && l.heading && l.heading !== l.who));
+// The same line twice is said once.
+function speak(who, heading, text, seconds = 11, at = null, paper = false) { say(lineOf(who, heading, text, seconds, { at, paper })); }
+// Somebody asks something of you: their words along the bottom, and the job on a card at the top.
+function mission(who, heading, text, more = {}) { say(lineOf(who, heading, text, 7, { mission: true, spoken: true, ...more })); }
+function say(line) {
+  if ([saying, speech?.line, ...lines].some(l => l && l.who === line.who && l.heading === line.heading)) return;
+  lines.push(line);
+  nextLine();
 }
 // A lesson of the first ride: what an earlier one still had to say goes, so a quick rider reads the one they are on.
 function lesson(e) {
-  const old = l => /^First ride/.test(l?.[0] ?? '');
+  const old = l => /^First ride/.test(l?.who ?? '');
   for (let i = lines.length - 1; i >= 0; i--) if (old(lines[i])) lines.splice(i, 1);
-  lines.push([e.chapter, e.goal, e.text, 11]);
-  if (!speaking || old(saying)) { clearTimeout(speaking); nextLine(); }
+  lines.push(lineOf(e.chapter, e.goal, e.text, 11));
+  if (old(saying)) hideCard();
+  if (old(speech?.line)) hush();
+  nextLine();
 }
-// The story's next step: what was waiting to be said about an earlier one goes, since that one is done.
+// The story's next step: what was being said, or waiting to be, about an earlier one goes, since that one is done.
 function nextStep(e) {
-  for (let i = lines.length - 1; i >= 0; i--) if (lines[i][6]) lines.splice(i, 1);
-  lines.push([e.who || e.chapter, e.who ? `${e.chapter}: ${e.goal}` : e.goal, !e.who || /^[“]/.test(e.text) ? e.text : `“${e.text}”`, 11, null, false, onStep(e.goal) ? e.goal : true]);
-  if (!speaking) nextLine();
+  for (let i = lines.length - 1; i >= 0; i--) if (lines[i].step) lines.splice(i, 1);
+  if (typeof speech?.line.step === 'string' && !onStep(speech.line.step)) hush();
+  lines.push(lineOf(e.who, e.goal, e.text, 11, { mission: true, spoken: !!e.who, chapter: e.chapter, step: onStep(e.goal) ? e.goal : true }));
+  nextLine();
 }
 // Whether the story is still on this goal, whatever its count has got to.
 const plainGoal = g => g?.replace(/ \(.*\)$/, '');
 const onStep = goal => plainGoal(storyNow(state, here())?.goal) === plainGoal(goal);
-// Someone you have just asked: their answer comes at once, and the card it cut short comes back after it.
-function answer(who, heading, text, seconds, at, paper) {
-  if (saying && speaking && saying[0] !== who) lines.unshift(saying);
-  lines.unshift([who, heading, text, seconds, at, paper]);
-  clearTimeout(speaking);
+// Someone you have just asked: their answer comes at once, and what it cut short goes on after it.
+function answer(who, heading, text, seconds, at, paper, more = {}) {
+  const you = activities.walker()?.position ?? bike, line = lineOf(who, heading, text, seconds, { at, paper, turn: { x: you.x, z: you.z }, ...more }), back = [];
+  if (hasCard(line) && speaking && saying) { if (saying.who !== who) back.push(saying); hideCard(); }
+  if (line.say.length && speech) { if (speech.line.who !== who && !speech.line.passing && !back.includes(speech.line)) back.push(speech.line); hush(); }
+  lines.unshift(line, ...back);
   nextLine();
 }
-// Lines from someone you have ridden away from are dropped, and the card moves on.
+// Lines from someone you have ridden away from are dropped.
 function walkedOff(x, z) {
-  const gone = l => l?.[4] && Math.hypot(l[4].x - x, l[4].z - z) > 15;
+  const gone = l => l?.at && Math.hypot(l.at.x - x, l.at.z - z) > 15;
   for (let i = lines.length; i--;) if (gone(lines[i])) lines.splice(i, 1);
-  if (speaking && gone(saying)) { clearTimeout(speaking); nextLine(); }
+  if (speaking && gone(saying)) hideCard();
+  if (gone(speech?.line)) hush();
+  nextLine();
 }
-// While you work on something the card is put away (it would lie over the job), and goes on after.
+// While you work on something, or a cutscene is on, all of it is put away, and goes on after from where it was.
 let working = false;
+function putBack() {
+  const back = [...new Set([speaking ? saying : null, speech?.line])].filter(l => l && !l.passing);
+  if (speaking && saying) saying.carded = false;
+  lines.unshift(...back.filter(l => !lines.includes(l)));
+  hideCard(); hush();
+}
 function atWork(on) {
   if (on === working) return;
-  if (on && speaking && saying) lines.unshift(saying);
-  clearTimeout(speaking);
+  if (on) putBack();
   working = on;
   nextLine();
 }
 // How long a card stays (Finn, 2026-12-22: "stay on the screen too long"): as long as it takes to read, 3 to 8 seconds and never more
-// than was asked for; what someone you are with is telling you, or a page, up to 10. The mission book (O) has a mission's words after.
+// than was asked for; a page up to 10. The mission book (O) has a mission's words after.
 const readTime = (asked, words, slow) => Math.min(asked, slow ? 10 : 8, Math.max(3, 1.5 + words.length / 22));
+function hideCard() {
+  clearTimeout(speaking);
+  speaking = 0; saying = null;
+  foundEl.classList.remove('show');
+  document.body.style.setProperty('--cards', '0px');
+}
 function nextLine() {
-  const away = () => { foundEl.classList.remove('show'); document.body.style.setProperty('--cards', '0px'); };
-  if (working || sceneHolds()) { speaking = 0; saying = null; return away(); }     // after the cutscene
-  while (typeof lines[0]?.[6] === 'string' && !onStep(lines[0][6])) lines.shift();   // a step's card cut short, and the step done since
-  const line = saying = lines.shift();
-  speaking = 0;
-  if (!line) return away();
-  const [who, heading, text, seconds, at, paper] = line;
-  foundEl.classList.toggle('paper', !!paper);
+  if (working || sceneHolds()) return;                 // after the cutscene
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    if (typeof l.step === 'string' && !onStep(l.step)) { lines.splice(i--, 1); continue; }   // cut short, and the step done since
+    if ((hasCard(l) && speaking) || (l.say.length > l.n && speech)) continue;    // its place is taken: the next one of the other kind may go
+    lines.splice(i--, 1);
+    if (hasCard(l)) showCard(l);
+    if (l.say.length > l.n) { speech = { line: l }; sayPiece(); }
+  }
+}
+function showCard(l) {
+  const small = l.mission ? `${MISSION}${l.chapter && l.chapter !== 'Side quest' ? ` · ${l.chapter}` : l.chapter ? ' · Side quest' : ''}` : l.who;
+  saying = l; l.carded = true;
+  foundEl.classList.toggle('paper', !!l.paper);
   foundEl.style.setProperty('--card', state.settings.cardSize ?? 1);
-  talked(who, text);
   foundEl.innerHTML = '<small></small><b></b><span></span>';
-  foundEl.querySelector('small').textContent = who;
-  foundEl.querySelector('b').textContent = heading;
-  foundEl.querySelector('span').textContent = text?.replace?.(/\bpress I\b/, padSeen ? 'tap Create' : touch.active ? 'tap Parts' : 'press I') ?? text;   // the parts screen's button, for whatever is in your hands
+  foundEl.querySelector('small').textContent = small;
+  foundEl.querySelector('b').textContent = l.heading;
+  foundEl.querySelector('span').textContent = l.text?.replace?.(/\bpress I\b/, padSeen ? 'tap Create' : touch.active ? 'tap Parts' : 'press I') ?? l.text;   // the parts screen's button, for whatever is in your hands
   foundEl.classList.add('show');
   document.body.style.setProperty('--cards', `${Math.round(foundEl.getBoundingClientRect().bottom)}px`);   // what else is up there goes under it (index.html)
-  speaking = setTimeout(nextLine, readTime(seconds, `${heading}${text ?? ''}`, at || paper) * 1000);
+  speaking = setTimeout(() => { hideCard(); nextLine(); }, readTime(l.seconds, `${l.heading}${l.text ?? ''}`, l.paper) * 1000);
 }
+// ---- What is being said, along the bottom ----
+const subEl = document.getElementById('subtitle');
+function sayPiece() {
+  const { line } = speech, [name, words] = line.say[line.n];
+  speech.until = performance.now() + readFor(words) * 1000;
+  talked(name, `“${words}”`);
+  subEl.innerHTML = '<div><small></small><p></p></div>';   // made afresh, so each piece comes up softly (index.html)
+  subEl.querySelector('small').textContent = name;
+  subEl.querySelector('p').textContent = words;
+  subEl.style.setProperty('--say', state.settings.saySize ?? 1);
+  fitSay();
+  subEl.classList.add('show');
+}
+// The backing as wide as the words, not as the most they could be; again when the room for them changes (a card up beside them, a phone turned).
+let sayRoom = 0;
+function fitSay() {
+  const box = subEl.firstChild, run = document.createRange();
+  box.style.width = '';
+  sayRoom = subEl.clientWidth;
+  run.selectNodeContents(subEl.querySelector('p'));
+  box.style.width = `${Math.ceil(Math.max(120, ...[...run.getClientRects()].map(r => r.width))) + 44}px`;
+}
+function hush() { speech = null; subEl.classList.remove('show', 'more'); }
+function nextSaid() {
+  if (!speech) return;
+  if (++speech.line.n < speech.line.say.length) return sayPiece();
+  hush();
+  nextLine();
+}
+// Whether the action button goes on to the next piece: there is one, and you are still by the one you asked, or there is nothing else
+// for the button to do. The last piece never takes a press, so nothing you do next has to wait for it.
+function moreSaid(free) {
+  const you = activities.walker()?.position ?? bike, by = q => q && Math.hypot(q.x - you.x, q.z - you.z) < 8;
+  const on = !!speech && speech.line.n < speech.line.say.length - 1 && !!(free || speech.line.at || by(speech.line.turn));
+  if (on) speech.asked = performance.now();
+  return on;
+}
+// Once a frame: the next piece when this one has been up long enough (never while a screen hides it), the button's name while it goes on,
+// and the words kept over whatever else is down there: the prompt, the hotbar, a game's own line.
+let subLook = 0;
+const covered = () => workshop.isOpen() || bigmap.isOpen() || settings.isOpen() || jobs.isOpen() || dayPage.isOpen() || photo.busy();
+function subtitleFrame(now) {
+  if (!speech) return;
+  if (covered()) { speech.until = now + readFor(speech.line.say[speech.line.n][1]) * 1000; return; }
+  if (now > speech.until && !(speech.line.held && speech.line.n === speech.line.say.length - 1 && activities.talkingTo())) { nextSaid(); if (!speech) return; }
+  const more = now - (speech.asked ?? -1e9) < 250;
+  if (more !== subEl.classList.contains('more')) {
+    subEl.classList.toggle('more', more);
+    if (more) subEl.dataset.key = padSeen ? '△' : touch.active ? 'Act' : activities.onFoot() ? 'E' : 'Enter';
+  }
+  if (now < subLook) return;
+  subLook = now + 150;
+  if (subEl.clientWidth !== sayRoom) fitSay();
+  let top = innerHeight;
+  for (const el of [promptEl, document.getElementById('sipmeter'), ...document.querySelectorAll('.foot-ui')]) {
+    if (!el) continue;                                 // the prompt's place is kept even while it is out, so the words don't hop up and down
+    const r = el.getBoundingClientRect();
+    if (r.height && r.top > innerHeight * 0.6 && r.left < innerWidth * 0.68 && r.right > innerWidth * 0.32) top = Math.min(top, r.top);
+  }
+  subEl.style.setProperty('--low', `${Math.round(innerHeight - top)}px`);
+}
+// What someone says on the card you talk to them with (activities.js): beside it, and there until the card goes.
+function talkCard(name, words) { hush(); speech = { line: lineOf(name, '', words, 9, { passing: true, spoken: true, held: true }) }; sayPiece(); }
+// Somebody's words in a toast ("Dez: “Nice bike.”") are speech too: along the bottom at once if nobody is speaking or only another such
+// was, else let go, since it was only in passing. What is left of it (who hands you what, the button) stays a toast.
+const NAMES = ROSTER.map(r => r.name).sort((a, b) => b.length - a.length);
 function toast(text, seconds = 4) {
-  if (text?.includes?.('“')) talked(/^([^:“]{1,24}): “/.exec(text)?.[1], text);
+  const h = workshop.isOpen() ? null : wordsIn(text, NAMES);
+  if (h) {
+    if (!speech || speech.line.passing) { hush(); speech = { line: lineOf(h.who, '', h.words, seconds, { passing: true, spoken: true }) }; sayPiece(); }
+    if (!h.rest) return;
+    text = h.rest;
+  } else if (text?.includes?.('“')) talked(/^([^:“]{1,24}): “/.exec(text)?.[1], text);
   toastEl.textContent = text;
   toastEl.classList.add('show');
   toastUntil = performance.now() + seconds * 1000;
@@ -4525,7 +4648,7 @@ function localsNow(dt) {
     else if (e.kind === 'local') stampCard(e);
     else {
       speak(a.name, `Done: ${e.lead.go}`, `${e.lead.ok} +${e.pay} caps`, 8);
-      if (e.next) speak(a.who, e.next.go, `“${e.next.say}”`, 10);
+      if (e.next) mission(a.who, e.next.go, e.next.say);
       else speak(a.who, `Back to ${a.who}`, `That's all three. ${a.who} has your ${a.name} stamp.`, 7);
       sound.coin();
       const w = want(state, a);
@@ -4995,7 +5118,7 @@ function errand() {
 
 // Talking to someone by the trail: what they want, and a sale if a bike in your garage is what they want.
 function talk(p) {
-  const say = (heading, text) => speak(p.name, heading, text, 11, p);   // what they say goes when you ride off
+  const say = (heading, text, more) => answer(p.name, heading, text, 11, p, false, { spoken: true, ...more });   // what they say goes when you ride off
   const asks = repairs.wants(state, p);
   if (asks) {
     storyEvents(askSide(state, asks, padSeen, touch.active));
@@ -5011,7 +5134,7 @@ function talk(p) {
   if (p.role === 'visitor') return say(p.name, typeof p.line === 'function' ? p.line(state) : p.line);
   if (p.role === 'local') {
     const a = p.area, r = talkLocal(state, a);
-    answer(p.name, r.goal || a.name, `“${r.text}”`, 11, p);
+    answer(p.name, r.goal || a.name, `“${r.text}”`, 11, p, false, { mission: !!r.first });
     if (r.stamp) stampCard(r);
     else if (want(state, a) && state.tracked !== `local:${a.id}`) { missionsAt = -1; const m = missions().find(q => q.id === `local:${a.id}`); if (m) pickMission(m); }   // on the star, as a stash tip is
     missionsAt = -1;
@@ -5021,18 +5144,18 @@ function talk(p) {
   if (p.role === 'angler' && ask && p.moved.order !== 'bridge') return say(p.name, `“${ask.steps.at(-1).say}”`);   // Dee up the hill, no water to talk about
   if (p.role === 'angler') {          // a tip for this water, now: the best the first time, the next best after
     const n = (state.anglerTips ??= {})[p.name] = (state.anglerTips[p.name] ?? -1) + 1;
-    return say(n ? 'Another thing' : p.line, advice(p.body, { hour: state.settings?.daynight ? sunHour(state.clock, state.year) : 12.5, rain: state.weather?.raining ? 1 : 0, ice: world.isFrozen?.() && world.surfaceAt(p.x + Math.sin(p.facing) * 3, p.z + Math.cos(p.facing) * 3) === 'ice', n, polar: polarOf(state), month: state.year }));
+    return say(p.name, (n ? 'Another thing. ' : `${p.line} `) + advice(p.body, { hour: state.settings?.daynight ? sunHour(state.clock, state.year) : 12.5, rain: state.weather?.raining ? 1 : 0, ice: world.isFrozen?.() && world.surfaceAt(p.x + Math.sin(p.facing) * 3, p.z + Math.cos(p.facing) * 3) === 'ice', n, polar: polarOf(state), month: state.year }));
   }
   if (p.role === 'lost') {
     if (state.pete === 'carried') {
       state.pete = 'returned';
       earn(BAG_PAY, `Gave Pete back the saddlebag.`);
-      return say('You found it!', 'My keys, my wallet, my good tyre levers. Here, have this for your trouble.');
+      return say(p.name, 'You found it! My keys, my wallet, my good tyre levers. Here, have this for your trouble.');
     }
-    if (state.pete === 'returned') return say('Thanks again', 'Never riding with a rubber-band saddlebag again.');
+    if (state.pete === 'returned') return say(p.name, 'Thanks again. Never riding with a rubber-band saddlebag again.');
     state.peteAsked = true;
     setWaypoint({ x: BAG.x, z: BAG.z, for: 'pete' });
-    return say('Find my saddlebag?', `${p.line} It'll be beside the trail somewhere past here. I've marked about where on your map.`);
+    return say('Find my saddlebag?', `${p.line} It'll be beside the trail somewhere past here. I've marked about where on your map.`, { mission: true });
   }
   if (p.role === 'racer') {
     const s = world.SEGMENTS.find(q => q.name === p.segment), best = state.best[s.name];
@@ -5201,6 +5324,8 @@ function boatFrame(dt, pad, now) {
 // The action button (Enter, or d-pad left/right): talk to the shopkeeper, ride the chairlift up,
 // give up the race being ridden, or open the start card for the minigame here.
 const crewHere = () => !sprint && Math.hypot(bike.vx, bike.vz) < 1.5 && meetups.here(bike.x, bike.z);   // the dig crew, with their beers out
+// Whether the button goes on with what is being said, on the bike. Stopped with nothing here it still hops off.
+const sayOn = list => !sprint && !alleycat && !meetups.racing() && moreSaid(!list.length && Math.hypot(bike.vx, bike.vz) > 1.5);
 function doAction() {
   if (flying.on()) return flying.action();           // in the helicopter: out, if it is set down (under a glider, nothing)
   if (liftRide.on()) return;                          // on a lift there is nothing to press
@@ -5208,6 +5333,7 @@ function doAction() {
   if (!bike.grounded && !sprint && !alleycat && !meetups.racing() && !activities.busy() && activities.paraRiding()) return;   // off a jump with air under it: the paraglider
   if (activities.busy()) return;                      // a card is up, or you're off the bike: Enter is the pick there
   const { list, ask } = offersHere();
+  if (sayOn(list)) return nextSaid();   // somebody has more to say
   if (ask) return activities.menu(list.find(o => o.where)?.where ?? 'Right here', activities.withHop(list.map(o => ({ label: o.row || o.label[0].toUpperCase() + o.label.slice(1), note: o.note, go: o.go }))));
   if (!list.length) { activities.hopOff(); return; }
   list[0].go();
@@ -5417,11 +5543,13 @@ renderer.setAnimationLoop(now => {
   trainDue(dt);
   cutscene.tick(dt, sceneFree());
   if (cutscene.on()) return sceneFrame(dt, now);
+  subtitleFrame(performance.now());
   if (crash) return crashFrame(dt, pad);
   const offBike = activities.busy();                  // off the bike the riding keys and numbers are not wanted
   if (offBike) { boating.hide(); flying.hide(); }
   touch.layout(offBike ? activities.game() : trains.on() || metro.on() ? 'rail' : null);   // the on-screen grid becomes that game's own buttons
   document.body.classList.toggle('hanging-out', activities.hanging());   // by a fire with people the objective can wait
+  document.body.classList.toggle('talk-card', offBike && activities.talkingTo());   // what they say goes beside the card
   document.body.classList.toggle('on-foot', offBike && activities.onFoot());
   document.body.classList.toggle('in-game', offBike && !activities.onFoot());   // touch.js: on a phone a game's own lines want the objective line's room
   hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = offBike ? 'hidden' : '';
@@ -5673,7 +5801,7 @@ renderer.setAnimationLoop(now => {
   const stuck = stuckFor > 3, offer = offerWords();
   promptEl.textContent = offer ? `${pad ? ((sprint && !overSprint()) || alleycat || meetups.racing() || dares.run() || activities.racing() ? 'D-pad ◀ ▶' : 'Triangle') : touch.active ? 'Act' : 'Enter'}: ${offer}`
     : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : touch.active ? 'Unstick, along the top, goes back to the nearest path' : 'Press R to go back to the nearest path'}` : '';
-  promptEl.classList.toggle('show', !!offer || stuck);
+  promptEl.classList.toggle('show', (!!offer && !(speech && sayOn(offersHere().list))) || stuck);   // the button goes on with what is being said: its name is there
   moveChairs(now);
 
 

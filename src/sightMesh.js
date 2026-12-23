@@ -1,17 +1,19 @@
 // Sights (world.SIGHTS; a made-up map's places.sights): landmarks to come across, each drawn as one mesh of flat-shaded
 // boxes, cylinders and lumps with its colours in the vertices, so a sight is one draw call and every sight shares one
-// material. Looks only: nothing here is solid. `ground(x, z)` is the land's height; a sight sits on the ground at its
-// middle, and a gate's posts each stand on the ground where they are.
+// material. Looks only: nothing here is solid to a bike. `ground(x, z)` is the land's height; a sight sits on the ground at its
+// middle, and a gate's posts each stand on the ground where they are. A lookout tower is climbed on foot: its stairs, rails and top
+// are drawn from the same floors and rails you walk on (towers.js; `towers` is world.TOWERS).
 import * as THREE from 'three';
 import { islandKinds } from './islandSights.js';
+import { RAIL_TALL } from './towers.js';
 
 const RED = 0xc8372d, INK = 0x26221f, STONE = 0x8d8d86, MOSS = 0x6f7f5c, SAND = 0xc46a3c, SAND2 = 0xa9532e, WOOD = 0x6b4a2f, OLD = 0x4a3b2c,
   WHITE = 0xf1eee6, BRONZE = 0x5c7a66, GRANITE = 0x9a958c, COPPER = 0x4f8f7a, WATER = 0x5aa6c8, GLASS = 0xffe9a0, RUST = 0x2b2b2e;
 
 // Big enough to spot from a hilltop and ride to: drawn as far as the land is (farland.js), not only near by.
-const FAR = new Set(['mill', 'balloon', 'bigwheel', 'dome', 'sungate', 'lighthouse', 'windpump', 'firetower', 'stonetower', 'skijump', 'wreck', 'seastack', 'broch', 'balanced', 'dino', 'saucer', 'redscreen', 'watertower']);
+const FAR = new Set(['mill', 'balloon', 'bigwheel', 'dome', 'sungate', 'lighthouse', 'windpump', 'firetower', 'stonetower', 'walltower', 'skijump', 'wreck', 'seastack', 'broch', 'balanced', 'dino', 'saucer', 'redscreen', 'watertower']);
 
-export function buildSights(SIGHTS, ground) {
+export function buildSights(SIGHTS, ground, towers = []) {
   const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   return SIGHTS.map(s => {
     let pos = [], nor = [], col = [], still = null, hub = null; const y0 = ground(s.x, s.z), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color();
@@ -43,6 +45,28 @@ export function buildSights(SIGHTS, ground) {
       add(box(w + 0.7, 0.16, 0.14), RED, ...at(0, top - 0.75, 0), [0, turn, 0]);
       add(box(w + 1.3, 0.2, 0.26), RED, ...at(0, top, 0), [0, turn, 0]);
       add(box(w + 1.6, 0.1, 0.36), INK, ...at(0, top + 0.15, 0), [0, turn, 0]);
+    };
+    // A tower's stairs: a tread every 20 cm or so on stringers, posts and two bars wherever there is a rail. `P` puts a piece down in the
+    // tower's own frame (which way round it stands was settled on the ground), turned `t` more and tipped by `tip`.
+    const tower = towers.find(t => t.sight === s), T = tower?.T, turn = tower ? tower.a - s.a : 0;
+    const P = (geo, color, x, y, z, t = 0, tip = 0) => add(geo, color, x * Math.cos(turn) + z * Math.sin(turn), y, z * Math.cos(turn) - x * Math.sin(turn), [tip, turn + t, 0, 'YXZ']);
+    const under = (x, z) => drop(x * Math.cos(turn) + z * Math.sin(turn), z * Math.cos(turn) - x * Math.sin(turn));   // the ground there
+    const bar = ([ax, az, ay], [bx, bz, by], up, thick, color) => { const run = Math.hypot(bx - ax, bz - az); P(box(thick, thick, Math.hypot(run, by - ay) + thick), color, (ax + bx) / 2, (ay + by) / 2 + up, (az + bz) / 2, Math.atan2(bx - ax, bz - az), -Math.atan2(by - ay, run)); };
+    const rail = (a, b, color) => {
+      const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.3)), at = t => [0, 1, 2].map(i => a[i] + (b[i] - a[i]) * t);
+      for (let i = 0; i <= n; i++) { const [x, z, y] = at(i / n); P(box(0.05, RAIL_TALL, 0.05), color, x, y + RAIL_TALL / 2, z); }
+      bar(a, b, RAIL_TALL, 0.06, color);
+      bar(a, b, RAIL_TALL * 0.52, 0.035, color);
+    };
+    const flights = (steel, wood) => {
+      for (const f of T.floors) {
+        const [x, z] = [(f.x0 + f.x1) / 2, (f.z0 + f.z1) / 2], t = f.k * Math.PI / 2, wide = f.x1 - f.x0, run = f.z1 - f.z0, spin = (px, pz) => [px * Math.cos(t) + pz * Math.sin(t), pz * Math.cos(t) - px * Math.sin(t)];
+        if (f.y0 === f.y1) { const [px, pz] = spin(x, z); P(box(wide, 0.1, run), wood, px, f.y0 - 0.05, pz, t); continue; }
+        const n = Math.round((f.y1 - f.y0) / 0.21);
+        for (let i = 0; i < n; i++) { const [px, pz] = spin(x, f.z1 - run * (i + 0.5) / n); P(box(wide - 0.06, 0.05, run / n + 0.05), wood, px, f.y0 + (f.y1 - f.y0) * (i + 0.5) / n, pz, t); }
+        for (const e of [f.x0 + 0.03, f.x1 - 0.03]) { const a = spin(e, f.z1), b = spin(e, f.z0); bar([...a, f.y0], [...b, f.y1], -0.12, 0.09, steel); }
+      }
+      for (const r of T.rails) if (!r.unseen) rail(r.a, r.b, steel);
     };
     const kinds = {
       torii() {
@@ -160,32 +184,54 @@ export function buildSights(SIGHTS, ground) {
         if (s.n.includes('Kehre')) add(box(0.5, 0.5, 0.05), 0x2f5fa8, 0, 1.55, 0.07);   // the hairpin's number plate
       },
       // Fells Island (2026-12-21): a steel fire tower, a round stone tower, a dam's gatehouse and the Fells' numbered trail posts.
-      firetower() {                                                // four splayed legs braced in five flights, a cab on top
-        const top = 13.5, cab = 2.6, STEEL = 0x8a9096;
+      firetower() {                                                // four steel legs, the stairs going up round the inside of them, and at the top a railed deck under a red roof
+        const STEEL = 0x8a9096, top = T.top, w = T.w, BOARD = 0x7a5538;
+        const leg = y => w + 0.1 + 0.32 * (1 - y / top);           // how far out the legs are at y: a little splayed
         for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-          const g = drop(sx * 2.4, sz * 2.4), len = top - g + 0.2;
-          add(box(0.16, len, 0.16), STEEL, sx * 1.85, g + len / 2, sz * 1.85, [-sz * 0.05, 0, sx * 0.05]);
+          const g = under(sx * leg(0), sz * leg(0)) - 0.2, at = y => [sx * leg(y), sz * leg(y), y];
+          bar(at(g), at(top), 0, 0.15, STEEL);
+          P(box(0.5, 0.3, 0.5), GRANITE, sx * leg(g), g + 0.2, sz * leg(g));
+          P(box(0.12, T.roof, 0.12), BOARD, sx * (w - 0.06), top + T.roof / 2, sz * (w - 0.06));
         }
-        for (let f = 1; f <= 5; f++) {                             // each flight's ring of girts and a cross brace on two faces
-          const y = f * top / 5.4, w = 4.6 - y * 0.06;
-          for (const [rx, rz, ry] of [[0, -w / 2, 0], [0, w / 2, 0], [-w / 2, 0, 1.571], [w / 2, 0, 1.571]]) add(box(w, 0.08, 0.08), STEEL, rx, y, rz, [0, ry, 0]);
-          add(box(w * 1.25, 0.06, 0.06), STEEL, 0, y - top / 10.8, -w / 2, [0, 0, f % 2 ? 0.6 : -0.6]);
-          add(box(w * 1.25, 0.06, 0.06), STEEL, -w / 2, y - top / 10.8, 0, [f % 2 ? 0.6 : -0.6, 1.571, 0]);
-          add(box(1.1, 0.06, 0.5), WOOD, 0.2, y - 0.9, 0.2, [0, 0, f % 2 ? 0.5 : -0.5]);   // the stair flight
+        const ring = top / 6;
+        for (let f = 1; f <= 6; f++) for (let k = 0; k < 4; k++) {   // each storey's girts, and a cross brace on two faces
+          const y = f * ring - 0.12, q = leg(y), c = Math.cos(k * Math.PI / 2), n = Math.sin(k * Math.PI / 2), at = (x, z, h) => [x * c + z * n, z * c - x * n, h];
+          bar(at(q, q, y), at(q, -q, y), 0, 0.08, STEEL);
+          if (f > 1 || k > 1) { const p = leg(y - ring); bar(at(p, p, y - ring), at(q, -q, y), 0, 0.045, STEEL); bar(at(p, -p, y - ring), at(q, q, y), 0, 0.045, STEEL); }   // open where you walk in
         }
-        add(box(cab + 0.3, 0.14, cab + 0.3), WOOD, 0, top, 0);
-        add(box(cab, 0.9, cab), 0x6f4a2f, 0, top + 0.5, 0);
-        for (const [rx, rz, ry] of [[0, -cab / 2, 0], [0, cab / 2, 0], [-cab / 2, 0, 1.571], [cab / 2, 0, 1.571]]) add(box(cab - 0.3, 0.9, 0.05), GLASS, rx * 1.01, top + 1.4, rz * 1.01, [0, ry, 0]);
-        for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) add(box(0.1, 1.0, 0.1), 0x6f4a2f, sx * cab / 2, top + 1.4, sz * cab / 2);
-        add(cyl(0.02, cab * 0.85, 1.0, 4), RED, 0, top + 2.4, 0, [0, 0.785, 0]);
+        flights(STEEL, WOOD);
+        P(cyl(0.05, 0.07, 0.95, 6), STEEL, 0, top + 0.47, 0); P(cyl(0.3, 0.3, 0.05, 14), 0xc9a43a, 0, top + 0.97, 0); P(box(0.5, 0.07, 0.03), INK, 0, top + 1.03, 0, 0.6);   // the fire finder: a brass plate and its sight
+        P(box(2 * w + 0.5, 0.12, 2 * w + 0.5), BOARD, 0, top + T.roof + 0.02, 0);
+        P(cyl(0.02, (w + 0.4) * 1.414, 1.25, 4), RED, 0, top + T.roof + 0.7, 0, 0.7854);
       },
-      stonetower() {                                               // a round fieldstone tower with a parapet
-        const g = Math.min(drop(-2, 0), drop(2, 0), drop(0, -2), drop(0, 2));
-        add(cyl(2.3, 2.6, 9.5 - g, 12), GRANITE, 0, g + (9.5 - g) / 2, 0);
-        for (let i = 0; i < 40; i++) { const a = dice() * 6.283, y = g + 0.6 + dice() * 8.4; add(lump(0.32), dice() > 0.5 ? STONE : 0x7f7a70, Math.cos(a) * 2.35, y, Math.sin(a) * 2.35); }
-        add(cyl(2.7, 2.7, 0.35, 12), STONE, 0, 9.6, 0);
-        for (let i = 0; i < 12; i++) if (i % 2) add(box(0.7, 0.7, 0.5), GRANITE, Math.cos(i * 0.5236) * 2.5, 10.1, Math.sin(i * 0.5236) * 2.5, [0, -i * 0.5236, 0]);
-        add(box(0.9, 1.9, 0.3), INK, 0, g + 0.95, 2.42); add(box(0.4, 0.7, 0.2), INK, 0, 5.5, 2.35, [0, 0, 0]); add(box(0.4, 0.7, 0.2), INK, 1.7, 7.6, 1.65, [0, 0.8, 0]);
+      stonetower() {                                               // a round fieldstone tower, stone steps winding up the outside of it to a parapet
+        const g = Math.min(...[0, 1, 2, 3, 4, 5, 6, 7].map(i => under(2.4 * Math.cos(i * 0.785), 2.4 * Math.sin(i * 0.785)))) - 0.2, top = T.top, IRON = 0x3a3d40;
+        P(cyl(T.r, T.r, top - 0.3 - g, 18), GRANITE, 0, g + (top - 0.3 - g) / 2, 0);
+        const door = (T.end + Math.PI * 2) / 2;
+        const wound = (a, y) => a < T.end + 0.1 ? y > a / T.wound * top - 0.5 && y < a / T.wound * top + 2.1 : Math.abs(a - door) < 0.35 && y < 2.6;   // no stone sticks out where you walk, or over the door
+        for (let i = 0; i < 70; i++) { const a = dice() * 6.283, y = g + 0.6 + dice() * (top - g - 1.4), c = dice() > 0.5 ? STONE : 0x7f7a70; if (!wound(a, y)) P(lump(0.34), c, Math.sin(a) * (T.r - 0.12), y, Math.cos(a) * (T.r - 0.12), a); }
+        P(cyl(T.r + 0.1, T.r + 0.1, 0.3, 18), STONE, 0, top - 0.15, 0);
+        const n = Math.round(top / 0.2), wide = T.w - T.r + 0.1, at = (r, a) => [r * Math.sin(a), r * Math.cos(a)];
+        for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * T.wound, y = (i + 0.5) / n * top, [x, z] = at(T.r + wide / 2 - 0.1, a); P(box(T.w * T.wound / n + 0.06, 0.26, wide), i % 3 ? STONE : 0x9d978d, x, y - 0.13 + 0.02, z, a); }
+        for (const t of [0.25, 0.75]) { const a = T.wound + t * (T.end - T.wound), [x, z] = at(T.r + wide / 2 - 0.1, a); P(box(T.w * (T.end - T.wound) / 2 + 0.05, 0.26, wide), STONE, x, top - 0.13, z, a); }
+        const edge = Array.from({ length: 13 }, (_, i) => { const a = i / 12 * T.wound; return [...at(T.w - 0.04, a), i / 12 * top]; });
+        edge.push([...at(T.w - 0.04, T.end), top]);
+        for (let i = 1; i < edge.length; i++) rail(edge[i - 1], edge[i], IRON);
+        rail([...at(T.r, T.end), top], [...at(T.w - 0.04, T.end), top], IRON);
+        const span = Math.PI * 2 - T.end + T.wound, m = 22;        // the parapet, notched, open where the steps come in
+        for (let i = 0; i < m; i++) { const a = T.end + (i + 0.5) / m * span, tall = i % 2 ? 0.62 : 1.02, [x, z] = at(T.wall - 0.08, a); P(box(T.wall * span / m + 0.05, tall, 0.3), i % 2 ? STONE : GRANITE, x, top + tall / 2, z, a); }
+        const [dx, dz] = at(T.r - 0.08, door); P(box(0.9, 1.9, 0.3), INK, dx, under(dx, dz) + 0.95, dz, door);
+        for (const [a, y] of [[door, 5.4], [2.2, 7.2], [3.6, 2.6]]) { const [x, z] = at(T.r - 0.02, a); P(box(0.4, 0.7, 0.14), INK, x, y, z, a); }
+      },
+      walltower() {                                                // stairs and a gallery on brackets round a tower that is a building (main.js draws its walls and roof)
+        const STEEL = 0x54595e;
+        flights(STEEL, WOOD);
+        for (let k = 0; k < 4; k++) {
+          const t = k * Math.PI / 2, spin = (x, z, y) => [x * Math.cos(t) + z * Math.sin(t), z * Math.cos(t) - x * Math.sin(t), y];
+          for (let n = k || 4; n <= T.n; n += 4) bar(spin(T.i - 0.1, T.i - 0.1, n * T.rise - 1.3), spin(T.w - 0.1, T.w - 0.1, n * T.rise - 0.1), 0, 0.1, STEEL);   // a strut under each landing
+          for (const z of [-0.9, 0.9]) bar(spin(T.i - 0.1, z, T.top - 1.2), spin(T.w - 0.1, z, T.top - 0.1), 0, 0.08, STEEL);
+          P(box(0.06, 0.9, 1.5), GLASS, ...(([x, z]) => [x, T.top + 1.75, z])(spin(T.i, 0)), t);   // the watch room's windows
+        }
       },
       gatehouse() {                                                // granite blocks, a hipped copper roof gone green
         const g = Math.min(drop(-2.4, -2), drop(2.4, -2), drop(-2.4, 2), drop(2.4, 2));

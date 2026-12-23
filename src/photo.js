@@ -58,7 +58,7 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
   css.textContent = `
     #photoBar[hidden], #photoTitle[hidden], #photoVignette[hidden], #photoFrame[hidden], #photoSeen[hidden], #photoGlass[hidden], #album[hidden] { display: none !important; }
     #photoGlass { position: fixed; inset: 0; pointer-events: none; }
-    body.photo .hud:not(#credit), body.photo #minimap, body.photo #power, body.photo #legs, body.photo #shift, body.photo #prompt, body.photo #found { visibility: hidden !important; }
+    body.photo .hud:not(#credit), body.photo #minimap, body.photo #power, body.photo #legs, body.photo #shift, body.photo #prompt, body.photo #found, body.photo #subtitle { visibility: hidden !important; }
     #photoBar { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 8px 14px; border-radius: 10px; background: rgba(20,20,22,.72);
       color: #fff; font: 600 13px system-ui, sans-serif; text-align: center; max-width: 92vw; pointer-events: none; line-height: 1.5; }
     #photoBar b { color: #facc15; }
@@ -400,7 +400,7 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
       const ctx = shutterCtx, n = Math.floor(ctx.sampleRate * 0.12), buf = ctx.createBuffer(1, n, ctx.sampleRate), x = buf.getChannelData(0);
       for (let i = 0; i < n; i++) { const t = i / ctx.sampleRate; x[i] = (Math.random() * 2 - 1) * (Math.exp(-t * 300) + (t > 0.07 ? Math.exp(-(t - 0.07) * 260) * 0.7 : 0)); }
       const src = ctx.createBufferSource(), g = ctx.createGain();
-      g.gain.value = 0.25 * (state.settings.volume ?? 1);
+      g.gain.value = 0.25 * (state.settings.volume ?? 1) ** 2;
       src.buffer = buf; src.connect(g).connect(ctx.destination); src.start();
     } catch { /* no sound */ }
   }

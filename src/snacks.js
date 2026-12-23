@@ -103,6 +103,14 @@ export const SNACKS = {
   udon:     { name: 'Curry udon to go', bites: 7, legs: 0.6, fed: 720, color: 0xc9862a, wrap: 0x2f4a78, shape: 'pot', price: 5, wild: true },
   dandan:   { name: 'Dan dan noodles to go', bites: 6, legs: 0.55, fed: 660, color: 0xb5452a, wrap: 0x26221f, shape: 'pot', price: 5, wild: true },
   gyoza:    { name: 'Six gyoza', bites: 6, legs: 0.35, fed: 360, color: 0xe6cf9c, wrap: 0xf1eee6, shape: 'round', price: 3, wild: true },
+  // Hollis: the bagel shop's, the ice cream shop's and the pizza counter's (mainstreet.js).
+  everything: { name: 'Everything bagel, toasted', bites: 4, legs: 0.35, fed: 420, color: 0xc9944e, wrap: 0xf1eee6, shape: 'ring', price: 2, wild: true },
+  sesame:   { name: 'Sesame bagel with scallion', bites: 5, legs: 0.42, fed: 480, color: 0xd9ac62, wrap: 0xf1eee6, shape: 'ring', price: 3, wild: true },
+  lox:      { name: 'Bagel and lox, the works', bites: 6, legs: 0.55, fed: 660, color: 0xe58a5e, wrap: 0xf1eee6, shape: 'ring', price: 5, wild: true },
+  caramel:  { name: 'Burnt caramel, two scoops', bites: 6, legs: 0.4, fed: 360, color: 0xb5712f, wrap: 0xf1eee6, shape: 'pot', price: 3, wild: true },
+  grapenut: { name: 'Grape-Nut ice cream', bites: 6, legs: 0.42, fed: 420, color: 0xe6d3a8, wrap: 0x7a4a2a, shape: 'pot', price: 3, wild: true },
+  blackberry: { name: 'Blackberry sorbet', bites: 5, legs: 0.35, fed: 240, color: 0x6a2f5a, wrap: 0xf1eee6, shape: 'pot', price: 2, wild: true },
+  whitepie: { name: 'Slice of white pie, garlic', bites: 5, legs: 0.45, fed: 540, color: 0xf0e2bb, wrap: 0xf1eee6, shape: 'slice', price: 3, wild: true },
   shortbread: { name: 'Shortbread', bites: 3, legs: 0.35, fed: 300, color: 0xd9c08a, wrap: 0x2f4a78, shape: 'bar', price: 0, wild: true },
   // Camp food (Finn, 2026-12-20: "Put the camp stove out, cook food, make coffee"): kept apart in `pantry.meal`, cooked on the
   // stove sat down (cook), then eaten from the pot in bites like a snack: a meal's worth of legs and fed.
@@ -131,6 +139,11 @@ export const COFFEES = {
   sencha:   { name: 'Sencha', sips: 6, kick: 0.7, cup: 'mug', color: 0xdfe6d2, band: 0x6f8f4a, price: 2, wild: true, say: 'Six sips · quiet' },
   chai:     { name: 'Masala chai', sips: 5, kick: 1, cup: 'mug', color: 0xe8d3b0, band: 0x8a4a1c, price: 3, wild: true, say: 'Five sips · ginger, cardamom, a kick' },
   mint:     { name: 'Fresh mint tea', sips: 6, kick: 0.5, cup: 'mug', color: 0xe9f0e2, band: 0x3f7f4a, price: 2, wild: true, say: 'Six sips · a whole garden in a glass' },
+  // Hollis: the espresso bar, and the picture house's fountain.
+  cortado:  { name: 'Cortado', sips: 3, kick: 1.1, cup: 'mug', color: 0xe8d9c0, band: 0x3a241c, price: 3, wild: true, say: 'Three sips · small, serious' },
+  doppio:   { name: 'Double espresso', sips: 2, kick: 1.3, cup: 'mug', color: 0xf1eee6, band: 0x3a241c, price: 2, wild: true, say: 'Two sips · gone before the change' },
+  tonic:    { name: 'Espresso tonic', sips: 5, kick: 1.2, cup: 'iced', color: 0xc98a4a, band: 0xf1eee6, price: 4, wild: true, say: 'Five sips · do not stir it' },
+  lime:     { name: 'Lime rickey', sips: 5, kick: 0.6, cup: 'iced', color: 0xcfe6a0, band: 0xd7263d, price: 2, wild: true, say: 'Five sips · a small lift, a lot of lime' },
   espresso: { name: 'Espresso at the roadside bar', sips: 2, kick: 1.2, cup: 'mug', color: 0xf1eee6, band: 0x7a2f2a, price: 0, wild: true },
 };
 export const BREW_TIME = 15;                              // seconds a pot of coffee takes on the stove, sat down

@@ -5504,24 +5504,58 @@ if (world.LIFTS.length) {
     expect(!M.liftWorks(lift) && M.liftWorks(world.LIFTS[1]) && !M.millWorks(mill) && !open('central', M.works), 'a stopped machine runs');
     M.ask(null);
     expect(M.liftWorks(lift) && M.millWorks(mill) && open('central', M.works), 'a mended machine stands still');
-    // Main Street's counters: a door to stand at for each, and something with a name and a price on every shelf, bought out and stocked again.
-    const S = await import('./src/mainstreet.js'), doors = S.layMainStreet(), shopper = { owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, {}])), bought: [], odo: 5000, caps: 9999, gear: { discs: [] }, found: [], revealed: [], parcels: [], look: { hair: 'short', beard: 'none', hairColor: 'brown' }, closet: [], kit: {}, build: STOCK, true: 0.8, settings: {} };
-    let wares = 0;
-    expect(doors.length === Object.keys(S.SHOPS).length, `${doors.length} doors for ${Object.keys(S.SHOPS).length} shops`);
-    for (const d of doors) {
-      expect(!world.walkBlocked(d.x, d.z, height(d.x, d.z)) && surfaceAt(d.x, d.z) !== 'water' && S.doorAt(d.x, d.z) === d, `${d.sign}: no way to its door`);
-      for (let round = 0; round < 3; round++) for (const o of d.shop.stock(shopper)) {
-        wares++;
-        expect(o.price > 0 && o.name && !/undefined|NaN/.test(o.name + o.note), `${d.sign} sells ${o.name} for ${o.price}: ${o.note}`);
-        if (o.part) { expect(PARTS[o.part[0]]?.some(q => q.id === o.part[1]), `${d.sign}: no such part as ${o.part}`); shopper.bought.push(o.key); } else o.give(shopper);
-      }
-    }
+    const { S, doors, wares } = await counters();
     M.ask(id => id !== 'brewery');
     expect(doors.filter(d => !S.isOpen(d)).map(d => d.sign).join() === 'Drop Bar Brewing', 'the wrong doors are shut when the brewery stops');
     M.ask(null);
     console.log(`Main Street: ${doors.length} counters, ${wares} things on them in three visits.`);
     console.log(`Metro: ${METRO.lines.map(l => `${l.name} ${l.len.toFixed(0)} m`).join(', ')}; ${METRO.lines[3].pts.filter(p => p.kind === 'open').length * 4} m in the open. ${M.MACHINES.length} machines to mend, ${M.MACHINES.reduce((n, m) => n + Object.keys(m.spots).length, 0)} places to work at.`);
   }
+}
+
+// A town's small shops (mainstreet.js): a door to stand at for each, and something with a name and a price on every shelf, bought out and stocked again.
+async function counters() {
+  const S = await import('./src/mainstreet.js'), doors = S.layMainStreet(), shops = { wheelhouse: S.SHOPS, fourwinds: S.HOLLIS }[MAP_ID], shopper = { owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, {}])), bought: [], odo: 5000, caps: 9999, gear: { discs: [] }, found: [], revealed: [], parcels: [], look: { hair: 'short', beard: 'none', hairColor: 'brown' }, closet: [], kit: {}, build: STOCK, true: 0.8, settings: {} };
+  let wares = 0;
+  expect(doors.length === Object.keys(shops).length, `${doors.length} doors for ${Object.keys(shops).length} shops`);
+  for (const d of doors) {
+    expect(!world.walkBlocked(d.x, d.z, height(d.x, d.z)) && surfaceAt(d.x, d.z) !== 'water' && S.doorAt(d.x, d.z) === d, `${d.sign}: no way to its door`);
+    for (let round = 0; round < 3; round++) for (const o of d.shop.stock(shopper)) {
+      wares++;
+      expect(o.price > 0 && o.name && !/undefined|NaN/.test(o.name + o.note), `${d.sign} sells ${o.name} for ${o.price}: ${o.note}`);
+      if (o.part) { expect(PARTS[o.part[0]]?.some(q => q.id === o.part[1]), `${d.sign}: no such part as ${o.part}`); shopper.bought.push(o.key); } else o.give(shopper);
+    }
+  }
+  return { S, doors, wares };
+}
+
+// Hollis filled in (towns.js; Finn, 2026-12-23: "downtown Hollis ... needs to be brought up to the standard of Wrenchburg"): laid late, it moves
+// nothing, blocks no road and nobody's place to stand, and its streets are ridden from end to end.
+if (MAP_ID === 'fourwinds') {
+  const { layTowns, STREET } = await import('./src/towns.js'), { locals } = await import('./src/locals.js');
+  const held = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.TREES.length, world.ROCKS, world.WORKSHOPS, world.DROP_SPOTS, world.LITTER, world.WEEDS, locals().map(a => [a.x, a.z])]);
+  const was = held(), n = world.BUILDINGS.length;
+  layTowns();
+  const infill = world.BUILDINGS.slice(n), first = world.BUILDINGS.slice(0, n);
+  expect(held() === was, "filling the towns in moved something");
+  const near = (b, x, z, by) => Math.abs(x - b.x) < b.w / 2 + by && Math.abs(z - b.z) < b.d / 2 + by;
+  for (const b of infill) {
+    expect(!first.some(q => Math.abs(q.x - b.x) < (q.w + b.w) / 2 && Math.abs(q.z - b.z) < (q.d + b.d) / 2), `a new building at ${b.x}, ${b.z} stands in an old one`);
+    for (const [k, list] of Object.entries({ stash: world.STASHES, cap: world.CAPS, plate: world.PLATES, sight: world.SIGHTS, litter: world.LITTER, drop: world.DROP_SPOTS, workshop: world.WORKSHOPS, local: locals() }))
+      for (const o of list) { const [x, z] = Array.isArray(o) ? o : [o.x, o.z]; expect(!near(b, x, z, 0.8), `a ${k} at ${x}, ${z} is inside the new building at ${b.x}, ${b.z}`); }
+    const hs = [-1, 1].flatMap(i => [-1, 1].map(j => height(b.x + i * b.w / 2, b.z + j * b.d / 2)));
+    expect(Math.max(...hs) - Math.min(...hs) < 0.4, `the new building at ${b.x}, ${b.z} stands on a slope`);
+  }
+  for (const [x0, z0, x1, z1] of [[-106, 0, 106, 0], [-104, -6.4, 104, -6.4], [-104, 6.6, -15, 6.6], [6, 6.6, 104, 6.6], [0, -66, 0, 46]]) {      // the roads, and a line along each sidewalk with room to swing round a tree
+    const L = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / L, uz = (z1 - z0) / L; let stuck = null;
+    for (let t = 0; t < L; t += 0.5) if (![0, -1, 1, -2, 2].some(o => { const x = x0 + ux * t - uz * o, z = z0 + uz * t + ux * o; return !world.blocked(x, z, 0.5, height(x, z)); })) stuck ??= t;
+    expect(stuck === null, `Hollis: no way along the street from ${x0}, ${z0} at ${stuck} m`);
+  }
+  const seats = STREET.benches.filter(([x, z, a]) => world.walkBlocked(x + Math.sin(a) * 0.8, z + Math.cos(a) * 0.8, height(x, z)));
+  expect(!seats.length, `town benches with no room in front: ${seats}`);
+  const { S, doors, wares } = await counters();
+  for (const b of infill) if (b.front.sign) expect(doors.some(d => d.b === b), `${b.front.sign} has a sign and no counter`);
+  console.log(`Hollis: ${infill.length} buildings put up in the gaps, ${doors.length} counters with ${wares} things on them in three visits, ${STREET.benches.length} benches.`);
 }
 
 // Nothing grows through what is built (clearance.js; Finn, 2026-12-22: "some trees are growing through buildings and stations"): once it has been
@@ -5531,6 +5565,7 @@ if (world.LIFTS.length) {
   const { built, clearThings, grownIn, treeIn } = await import('./src/clearance.js'), { locals } = await import('./src/locals.js');
   const all = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.ROCKS, world.LOGS, world.BUILDINGS, locals().map(a => [a.x, a.z])]);
   const plated = () => world.PLATES.filter(p => world.TREES.some(t => Math.hypot(t[0] - p.x, t[1] - p.z) < 1.5)).length;
+  world.layTowers();
   const had = all(), n = world.TREES.length, nailed = plated(), t0 = performance.now(), gone = clearThings(), ms = performance.now() - t0, left = grownIn();
   expect(all() === had && plated() === nailed, 'clearing the trees off what is built took or moved something else');
   expect(!left.length, `${left.length} trees grow through something: ${left.slice(0, 5).map(([t, b]) => `a ${b.k} at ${t[0].toFixed(0)}, ${t[1].toFixed(0)}`).join('; ')}`);
@@ -5582,6 +5617,39 @@ if (world.LIFTS.length) {
   for (const r of stones) if (world.standOn(r[0], r[1], height(r[0], r[1]) + 1) > height(r[0], r[1]) + 0.2) up++;
   expect(!through, `on foot: ran into ${through} trunks or walls`); expect(!stones.length || up > stones.length * 0.9, `on foot: only ${up} of ${stones.length} rocks can be stood on`);
   console.log(`On foot: ${speeds.map(v => v.toFixed(1)).join(', ')} m/s jogging, running, strolling; a jump of ${big[0].toFixed(2)} m held (${big[1].toFixed(2)} s), ${small[0].toFixed(2)} tapped; ${(walked / 1000).toFixed(1)} km of trail run without a snag; ${up} of ${stones.length} rocks to stand on`);
+}
+
+// The lookout towers (towers.js; Finn, 2026-12-23: "get off your bike and walk up the lookout tower"): each one is walked up from the grass to
+// the top and down again, jogging and running; the rails hold whoever walks at them, a jump goes over; the camera finds room behind you.
+if (world.TOWERS.length) {
+  const F = await import('./src/footwork.js'), land = { stand: world.standOn, blocked: world.walkBlocked }, said = [];
+  for (const t of world.TOWERS) {
+    const T = t.T, polar = (r, a) => [r * Math.sin(a), r * Math.cos(a)], way = [T.start];
+    if (T.shape === 'round') { const r = (T.r + T.w) / 2, end = (T.wound + T.end) / 2; for (let a = 0.2; a < T.wound; a += 0.2) way.push(polar(r, a)); way.push(polar(r, end), polar(T.r - 0.8, end)); }
+    else { let q = [(T.i + T.w) / 2, (T.i + T.w) / 2]; for (let k = 0; k < T.n; k++) way.push(q = [q[1], -q[0]]); way.push([q[1], -q[0]]); }
+    const base = height(t.x, t.z), [fx, fz] = t.foot, free = (x, y, z) => y > height(x, z) + 0.3 && !blocked(x, z, Infinity, undefined, 0.25) && !world.inTowerSolid(x, y, z);
+    let tight = 0, looks = 0, took = 0, mid = null;
+    const go = (me, list, run) => {
+      for (const q of list) { if (list[(list.length >> 1) + 1] === q) mid ??= { x: me.x, y: me.y, z: me.z }; const [x, z] = t.at(...q); let left = 480, d; while ((d = Math.hypot(x - me.x, z - me.z)) > 0.25) { if (!left--) return false; F.stepWalker(me, { dx: (x - me.x) / d, dz: (z - me.z) / d, m: 1, run }, DT, land); took += DT;
+        if (left % 20 === 0) { looks++; const c = F.behind({ x: me.x, y: me.y + 1.5, z: me.z }, Math.atan2(x - me.x, z - me.z), -0.16, 3.5, free); if (c.far > 0.6 && !free(c.x, c.y, c.z)) tight++; } } }
+      return true;
+    };
+    for (const run of [false, true]) {
+      const me = F.createWalker(fx, height(fx, fz), fz); took = 0;
+      const up = go(me, way, run), top = me.y - base; if (!run) said.push(`${t.n} ${top.toFixed(1)} m up in ${took.toFixed(0)} s`);
+      expect(up && Math.abs(top - T.top) < 0.05, `${t.n}: ${run ? 'running' : 'jogging'} up its stairs came to ${top.toFixed(2)} m, not ${T.top}`);
+      expect(go(me, [...way].reverse().concat([T.foot]), run) && Math.abs(me.y - height(me.x, me.z)) < 0.05, `${t.n}: no way back down it ${run ? 'running' : 'jogging'}`);
+    }
+    let fell = 0, over = 0;
+    const deck = t.at(...way.at(-1));
+    for (const p of [{ x: deck[0], y: base + T.top, z: deck[1] }, mid]) for (let k = 0; k < 24; k++) for (const jump of [false, true]) {
+      const me = F.createWalker(p.x, p.y, p.z), a = k / 24 * 2 * Math.PI;
+      for (let s = 0; s < 2; s += DT) F.stepWalker(me, { dx: Math.sin(a), dz: Math.cos(a), m: 1, run: true, jump: jump && Math.round(s * 60) % 30 === 10, hold: true }, DT, land);
+      if (world.towerFloor(me.x, me.z, me.y, 0.6) === null && Math.hypot(me.x - t.x, me.z - t.z) > (T.i ?? T.r)) jump ? over++ : fell++;
+    }
+    expect(!fell, `${t.n}: ran through its rails ${fell} times`); expect(over > 0, `${t.n}: its rails can't be jumped`); expect(!tight, `${t.n}: the camera inside it ${tight} times of ${looks}`);
+  }
+  console.log(`Lookout towers climbed on foot and back down: ${said.join(', ')}.`);
 }
 
 // The teleport disc (teleport.js): thrown on foot from along this map's trails in every direction, wherever it stops there is somewhere
@@ -6396,6 +6464,29 @@ if (MAP_ID === 'fourwinds') {
   expect(!at.length, `said in metric (use units.js): ${at.join(' | ')}`);
 }
 
+// What people say, as subtitles (subtitles.js): speech told from the rest, nothing lost where it is cut, no piece too long to read at a glance.
+if (MAP_ID === 'fourwinds') {
+  const { parts, heard, pieces, readFor } = await import('./src/subtitles.js'), bad = [], same = (what, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) bad.push(`${what}: ${JSON.stringify(a)}`); };
+  same('one speech', parts('Hal', '“Morning.”'), { say: [['Hal', 'Morning.']], rest: '' });
+  same('speech and a note', parts('Kai', '“Coffee?” Pull up by them.'), { say: [['Kai', 'Coffee?']], rest: 'Pull up by them.' });
+  same('two people', parts('', 'Priya: “In.” Resi: “Out.”', true), { say: [['Priya', 'In.'], ['Resi', 'Out.']], rest: '' });
+  same('nobody', parts('You found', 'Brakes · 80%'), { say: [], rest: 'Brakes · 80%' });
+  same('a toast', heard('Dez holds out a beer: “Cold.” · △ takes it', ['Dez']), { who: 'Dez', words: 'Cold.', rest: 'Dez holds out a beer · △ takes it' });
+  same('a toast in passing', heard('Swapped. Dez: “Pleasure.”', ['Dez']), { who: 'Dez', words: 'Pleasure.', rest: 'Swapped.' });
+  same('no one speaking', heard('Options, then “Back to a path”', ['Dez']), null);
+  const { LOCALS } = await import('./src/localbook.js'), words = [];
+  const dig = o => { if (typeof o === 'string') words.push(o); else if (o && typeof o === 'object') Object.values(o).forEach(dig); };
+  dig(LOCALS);
+  let longest = 0;
+  for (const w of words.filter(q => q.trim())) {
+    const cut = pieces(w);
+    longest = Math.max(longest, ...cut.map(c => c.length));
+    if (cut.join(' ').replace(/\s+/g, ' ') !== w.trim().replace(/\s+/g, ' ')) bad.push(`words lost: ${w.slice(0, 50)}`);
+  }
+  if (longest > 135 || readFor('x'.repeat(longest)) > 8) bad.push(`a piece of ${longest} letters`);
+  if (bad.length) fail.push(`subtitles: ${bad.slice(0, 4).join('; ')}`);
+  console.log(`Subtitles: ${words.length} lines of the locals cut to pieces of at most ${longest} letters`);
+}
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map there is to ride: Four Winds here, then each other in a fresh process.
 let failed = fail.length > 0;
