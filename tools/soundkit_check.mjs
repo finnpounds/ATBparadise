@@ -16,7 +16,7 @@ const string = (make, count, gap) => { const parts = Array.from({ length: count 
 const t0 = performance.now();
 for (const kind of Object.keys(K.CRUNCH)) wav(`crunch_${kind}`, string(i => K.crunch(kind, SR, 100 + i), 12, 0.09));
 const t1 = performance.now();
-const loops = { road: K.rollLoop('road', SR), rock: K.rollLoop('rock', SR), skid_loose: K.skidLoop('loose', SR), skid_hard: K.skidLoop('hard', SR),
+const loops = { skid_loose: K.skidLoop('loose', SR), skid_hard: K.skidLoop('hard', SR),
   pad_rim: K.padLoop('rim', SR), pad_disc: K.padLoop('disc', SR), chain: K.chainLoop(SR) };
 const t2 = performance.now();
 for (const [k, x] of Object.entries(loops)) { const twice = new Float32Array(x.length * 2); twice.set(x); twice.set(x, x.length); wav(`loop_${k}`, twice); }
