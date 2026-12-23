@@ -5620,6 +5620,20 @@ if (!process.env.MAP) {
       }
     }
   };
+  // Crank caps (Finn, 2026-12-22: "some extractor caps are not showing with White Industries cranks"): every cap that goes on a crank stands
+  // proud of the arm it is in, on both arms; a preload cap is on the left one only, but on White Industries' both are bolted.
+  let capped = 0;
+  for (const c of PARTS.cranks) for (const cap of PARTS.crankCaps) {
+    if (c.base && c.base !== c.id || cap.base && cap.base !== cap.id || cap.spindle !== c.spindle) continue;
+    const CAP = new MeshBasicMaterial(), ARM = new MeshBasicMaterial(), out = new Map([[CAP, [0, 0]], [ARM, [0, 0]]]);
+    crankset({ ...c, color: -2 }, k => k === -1 ? CAP : k === -2 ? ARM : bare, { caps: { ...cap, color: -1 } }).traverse(o => {
+      if (o.isMesh && out.has(o.material)) each(o, (...t) => { for (const q of t) if (Math.hypot(q.y, q.z) < 0.024) { const far = out.get(o.material), s = q.x < 0 ? 0 : 1; far[s] = Math.max(far[s], Math.abs(q.x)); } });
+    });
+    capped++;
+    for (const s of c.spindle === 'external' && cap.style !== 'extractor' && c.brand !== 'White Industries' ? [1] : [0, 1])
+      expect(out.get(CAP)[s] > out.get(ARM)[s] + 0.0005, `${title(cap)} can't be seen on the ${s ? 'left' : 'right'} arm of the ${title(c)}`);
+  }
+  console.log(`Crank caps: ${capped} pairs of crank and cap, each cap out where it shows.`);
   const tube = new Line3(), near = new Vector3();
   let runs = 0, tight = [Infinity], deep = [0], low = [Infinity], lows = 0;
   for (const [name, build] of rigs) {
