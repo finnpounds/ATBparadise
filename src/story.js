@@ -277,14 +277,17 @@ export const CHALLENGES = paid([
 ]);
 
 // The first ride (Finn, 2026-12-20, from the next batch: "a first-ride tutorial"): six short lessons before the story starts,
-// each a goal on the objective line, taught as you ride. They run once per rider (state.learn, in the rider's save): a rider
+// each a goal on the objective line, taught as you ride. They run once per rider (state.learnOn, the one you are on by its id, '' when
+// done, in the rider's save; saves from before 2026-12-23 have state.learn, a count along LESSONS_WERE): a rider
 // with more than 300 m on the odometer when this came in skips them, and the pause menu can skip them too.
-// ev is what main.js has seen since the lesson began: { stood (s), pumps, hops, stops, off, on }. say(pad) picks the buttons.
+// ev is what main.js has seen since the lesson began: { stood (s), kept (s), pumps, hops, stops, off, on }. pad: only with a controller. say(pad) picks the buttons.
 // say(pad, touch): the words for a controller, for the on-screen buttons of a phone (touch.js), or for the keys.
 export const LESSONS = paid([
   { id: 'ride', goal: 'Ride 300 ft down the street', test: (s, ev, base) => (s.odo ?? 0) - base.odo >= 300 / US.FT,
     say: (pad, touch) => (touch ? 'Push the stick at the bottom left up to pedal, and to the side to steer.'
       : pad ? 'Cross (or the left stick pushed forward) pedals, the left stick steers.' : 'W pedals, A and D steer.') + ' The bike leans into a turn the way a real one does: ease it over.' },
+  { id: 'keep', pad: true, goal: 'Tap Cross twice and let go: keep rolling for 4 seconds', test: (s, ev) => ev.kept >= 4,
+    say: () => 'Two quick taps of Cross and the pedals keep turning by themselves, so there is nothing to hold down. Cross once more stops them, and so does touching a brake.' },
   { id: 'stand', goal: 'Ride standing up for 4 seconds', test: (s, ev) => ev.stood >= 4,
     say: (pad, touch) => `Hold ${touch ? 'Pump' : pad ? 'Square' : 'Shift'} to stand on the pedals. Standing is the sprint: more power, but the legs bar over your speed empties fast. Sitting down saves them.` },
   { id: 'pump', goal: 'Pump three times', test: (s, ev) => ev.pumps >= 3,
@@ -296,9 +299,21 @@ export const LESSONS = paid([
   { id: 'off', goal: 'Hop off the bike, then get back on', test: (s, ev) => ev.off && ev.on, pay: 3,
     say: (pad, touch) => `Stopped, ${touch ? 'Act' : pad ? 'a tap of Triangle' : 'Enter'} gets you off to walk about: your bag, the camera, a beer, a game. The same button does whatever is in front of you on foot, and ${touch ? 'Hop' : pad ? 'Cross' : 'Space'} jumps. Walk back to the bike and ${touch ? 'Act' : pad ? 'Triangle or Circle' : 'E or Enter'} gets you on.` },
 ]);
-const lessonsDone = s => (s.learn ??= (s.odo ?? 0) > 300 || (s.story?.step ?? 0) > 0 ? LESSONS.length : 0) >= LESSONS.length;
+const LESSONS_WERE = ['ride', 'stand', 'pump', 'hop', 'stop', 'off'];
+let onPad = false;                          // a controller is in use, as tick() was last told
+const lessonsFor = s => LESSONS.filter(l => !l.pad || l.id === s.learnOn || onPad && s.settings?.easyPedal !== false);
+function lessonsDone(s) {
+  s.learnOn ??= (s.learn ?? ((s.odo ?? 0) > 300 || (s.story?.step ?? 0) > 0 ? 99 : 0)) >= LESSONS_WERE.length ? '' : LESSONS_WERE[s.learn ?? 0];
+  return !s.learnOn;
+}
 export const learning = s => !lessonsDone(s);
-export function skipLessons(s) { s.learn = LESSONS.length; }
+export function skipLessons(s) { s.learnOn = ''; s.learn = 99; }   // the count too, for a page of the game from before
+// On to the lesson after this one, over any that is not for what you are holding.
+function nextLesson(s) {
+  const k = LESSONS.findIndex(l => l.id === s.learnOn), l = LESSONS.slice(k + 1).find(q => lessonsFor(s).includes(q));
+  if (l) s.learnOn = l.id; else skipLessons(s);
+}
+const lessonAt = s => { const list = lessonsFor(s); return `${list.findIndex(l => l.id === s.learnOn) + 1}/${list.length}`; };
 
 const whoOf = q => typeof q.who === 'function' ? q.who() : q.who;
 const sayOf = (q, pad, touch, s) => typeof q.say === 'function' ? q.say(pad, touch, s) : q.say;
@@ -326,7 +341,7 @@ function story(s) {
 
 // One step of the story, with its goal as words and its progress. null once the story is over.
 export function current(s, at) {
-  if (!lessonsDone(s)) { const l = LESSONS[s.learn]; return { ...l, who: '', chapter: 'First ride', n: -1, progress: ` (${s.learn + 1}/${LESSONS.length})`, target: null }; }
+  if (!lessonsDone(s)) { const l = LESSONS.find(q => q.id === s.learnOn); return { ...l, who: '', chapter: 'First ride', n: -1, progress: ` (${lessonAt(s)})`, target: null }; }
   if (repairs.on(s)) return repairs.current(s, at);
   const st = story(s);
   const step = STORY[st.step];
@@ -341,12 +356,16 @@ export function current(s, at) {
 export function tick(s, at, ride, ev = {}, pad = false, touch = false) {
   const out = repairs.letter(s);
   if (!lessonsDone(s)) {                    // the first ride's lessons, before the story begins
-    const l = LESSONS[s.learn], base = s.learnBase ??= { odo: s.odo ?? 0 };
-    if (s.learnSaid !== s.learn) { s.learnSaid = s.learn; out.push({ kind: 'say', who: '', chapter: `First ride ${s.learn + 1}/${LESSONS.length}`, text: l.say(pad, touch), goal: l.goal }); }
+    onPad = pad && !touch;
+    const l = LESSONS.find(q => q.id === s.learnOn), base = s.learnBase ??= { odo: s.odo ?? 0 };
+    base.gone = onPad ? 0 : (base.gone ?? 0) + 1;                                              // the controller put down for a few seconds, not one frame
+    if (l.pad && (base.gone > 10 || s.settings?.easyPedal === false)) { nextLesson(s); return out; }
+    if (s.learnSaid !== l.id) { s.learnSaid = l.id; out.push({ kind: 'say', who: '', chapter: `First ride ${lessonAt(s)}`, text: l.say(pad, touch), goal: l.goal }); }
     if (l.test(s, ev, base)) {
       s.caps += l.pay ?? 0;
       out.push({ kind: 'done', goal: l.goal, pay: l.pay ?? 0 });
-      s.learn++;
+      nextLesson(s);
+      if (lessonsDone(s)) out.push({ kind: 'say', who: '', chapter: 'First ride done', goal: 'That is all you need', text: 'Wheelies, spins and flips are under Learn tricks on the pause menu, whenever you feel like it.' });
       s.learnBase = { odo: s.odo ?? 0 };
       for (const k in ev) ev[k] = 0;        // the next lesson counts from here
     }

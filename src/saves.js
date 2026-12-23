@@ -18,7 +18,7 @@ export const riderKey = suffix => 'altbike.rider' + suffix;
 // or it stays behind on the map where it was written.
 export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'settings', 'clock', 'year', 'yearTo', 'odo', 'lube', 'lubed', 'boost', 'stove', 'gear',
   'beans', 'beers', 'smokes', 'treats', 'empties', 'buzz', 'steady', 'lungs', 'book', 'journal', 'got', 'records', 'tricks', 'garage', 'off', 'stands', 'aside', 'bin', 'dupes', 'papers', 'wall', 'weather',
-  'learn', 'learnBase', 'learnSaid', 'kendama', 'kendamaDone', 'kendamaTut', 'kendamaFP', 'kendamaBest', 'tools',
+  'learn', 'learnOn', 'learnBase', 'learnSaid', 'knows', 'kendama', 'kendamaDone', 'kendamaTut', 'kendamaFP', 'kendamaBest', 'tools',
   'wheelsets', 'toolkit', 'trouble', 'troubleAt', 'groupRides', 'groupIn', 'groupN', 'tubeless', 'helped', 'fixed', 'camp', 'rested', 'wood',   // camp: the overnighters' kit and nights (campsite keys carry their map)
   'guide', 'photoLook', 'photos', 'fishing', 'boats', 'birds',   // photo.js: the field guide, the film look last used, pictures taken; fishing; boats (boats.js: the Oru, metres paddled and sailed); the birds' life list (birds.js)
   'kit', 'closet', 'look', 'dirt', 'outfits',   // the rider's clothes and looks, and the outfits kept in the dresser (apparel.js)

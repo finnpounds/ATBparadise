@@ -26,7 +26,7 @@ export const TRICKS = [
   ['360', '360', 'A held hop with the stick over, off something with 1.4 s of air', '360'],
   ['540', '540', 'One and a half turns, landed backwards', '540'],
   ['backflip', 'Backflip', 'Hold hop with the stick right back, off something with a good second of air', 'Backflip'],
-  ['frontflip', 'Front flip', 'Hold hop with the stick right forward, off something with a good second of air', 'Front flip'],
+  ['frontflip', 'Front flip', 'Hold hop and push the stick right forward as you take off, off something with a good second of air', 'Front flip'],
   ['doubleback', 'Double backflip', 'Keep holding it, off something huge', 'Double backflip'],
   ['doublefront', 'Double front flip', 'Keep holding it, off something huge', 'Double front flip'],
   ['stall', 'Stall', 'Hop onto a log or rock and land with both brakes held', 'Stall'],

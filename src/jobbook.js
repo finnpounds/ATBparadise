@@ -263,14 +263,15 @@ export function createJobBook({ jobs, done, orders = () => [], followed, follow,
   }
   const api = {
     isOpen: () => !el.hidden,
-    // Opens on what is followed, or on the story.
-    open() {
+    // Opens on what is followed, or on the story; or on the first of a group.
+    open(group) {
       const on = followed();
       el.hidden = false; tab = 'story'; at = {};
       read();
-      const m = all.find(q => q.id === on);
-      if (m) { tab = m.tab; read(); at[tab] = rows.findIndex(q => q.id === on); }
+      const m = group ? all.find(q => q.group === group && !q.done && q.id === on) ?? all.find(q => q.group === group && !q.done) : all.find(q => q.id === on);
+      if (m) { tab = m.tab; read(); at[tab] = rows.indexOf(m) >= 0 ? rows.indexOf(m) : rows.findIndex(q => q.id === m.id); }
       show();
+      if (group && m) listEl.querySelector('.sel')?.scrollIntoView({ block: 'center' });      // with the rest of its group under it
     },
     close() { if (!el.hidden) { el.hidden = true; clearTimeout(drawing); closed = performance.now(); } },
     justClosed: () => performance.now() - closed < 700,   // so a key still held from closing it does nothing in the game

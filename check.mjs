@@ -2252,14 +2252,18 @@ console.log('\nHandling:');
     expect(held >= 11.9 && fellAt > 1 && fellAt < 11 && !handsOff.b.stall && handsOff.b.foot && dropTrick === 'Fakie drop!' && drop.b.fakie && Math.hypot(drop.b.vx, drop.b.vz) > 1.5, 'a stall should balance with the stick, tip over left alone, and pop off backwards into fakie');
     // Flips (2026-12-22): the hop held with the stick right back or forward, off something with the air for it. An ordinary hop, a
     // tapped one, a stick already forward from pedalling, and a spin never go over; let go early it comes level, half way round it is a crash.
-    const flip = (vy, input, { hop = 1, arm = 1 } = {}) => { const w = flat('dirt'), b = createBike(0, 0, 0, w); b.vz = 8; let trick = '', most = 0, crash = '', air = 0;
-      stepBike(b, { pedal: 0, brake: 0, steer: 0, hop: 1, hopHeld: 1 }, DT, w); if (vy) b.vy = vy;
-      for (let t = 0; t < 4 && !(air && b.grounded); t += DT) { const on = air > 0.05 * arm;   // arm: the stick is centred for a moment after take-off
-        stepBike(b, { pedal: 0, brake: 0, steer: 0, hopHeld: hop, ...(on || !arm ? typeof input === 'function' ? input(air) : input : {}) }, DT, w);
+    const flip = (vy, input, { hop = 1, pushed = null } = {}) => { const w = flat('dirt'), b = createBike(0, 0, 0, w), stick = pushed === null ? {} : input; let trick = '', most = 0, crash = '', air = 0;
+      for (let t = 0; t < pushed; t += DT) stepBike(b, { pedal: 0, brake: 0, steer: 0, ...input }, DT, w);   // pushed: s the stick has been held so on the ground before the hop
+      b.vz = 8;
+      stepBike(b, { pedal: 0, brake: 0, steer: 0, ...stick, hop: 1, hopHeld: 1 }, DT, w); if (vy) b.vy = vy;
+      for (let t = 0; t < 4 && !(air && b.grounded); t += DT) { const on = air > 0.05 || pushed !== null;   // else the stick is centred for a moment after take-off
+        stepBike(b, { pedal: 0, brake: 0, steer: 0, hopHeld: hop, ...(on ? typeof input === 'function' ? input(air) : input : {}) }, DT, w);
         if (!b.grounded) air += DT; most = Math.max(most, Math.abs(b.flipOver)); if (b.trick) { trick = b.trick; b.trick = ''; } if (b.crash) crash ||= b.crash; }
       return { trick, crash: b.looped ? crash : '', most, air, face: b.flipOver, b }; };
     const back = flip(6.3, { lean: 1 }), front = flip(6.3, { lean: -1 }), keys = flip(6.3, { over: true }), two = flip(10.5, { lean: 1 }), twoF = flip(10.5, { lean: -1 });
-    const never = [flip(0, { lean: 1 }), flip(0, { lean: -1 }), flip(0, { over: true }), flip(6.3, { lean: 1 }, { hop: 0 }), flip(6.3, { lean: -1 }, { arm: 0 }), flip(6.3, { lean: 0.6 }), flip(6.3, { steer: 1, lean: 1 }), flip(6.3, a => ({ lean: a > 0.6 ? 1 : 0 }))];
+    const never = [flip(0, { lean: 1 }), flip(0, { lean: -1 }), flip(0, { over: true }), flip(6.3, { lean: 1 }, { hop: 0 }), flip(6.3, { lean: -1 }, { pushed: 1 }), flip(6.3, { over: true }, { pushed: 1 }), flip(6.3, { lean: 0.6 }), flip(6.3, { steer: 1, lean: 1 }), flip(6.3, a => ({ lean: a > 0.6 ? 1 : 0 }))];
+    const lip = [0, 0.2, 0.4].flatMap(s => [flip(6.3, { lean: -1 }, { pushed: s }), flip(6.3, { over: true }, { pushed: s })]);   // pushed at the lip, or just before it (Finn, 2026-12-23: "front flips don't seem to work")
+    expect(lip.every(f => f.trick === 'Front flip!' && !f.crash), 'the stick pushed forward at the lip, or just before it, should front flip');
     const early = flip(6.3, a => ({ lean: a < 0.28 ? 1 : 0 })), half = flip(6.3, a => ({ lean: a < 0.6 ? 1 : 0 }));
     console.log(`  flips: ${back.air.toFixed(2)} s of air, hop held: stick back ${back.trick || back.crash}, forward ${front.trick || front.crash}, W ${keys.trick || keys.crash}; ${two.air.toFixed(1)} s: ${two.trick || two.crash}, ${twoF.trick || twoF.crash}; let go early it turned ${(early.most * 57.3).toFixed(0)}° and came down ${early.crash || 'level'}, half way round ${half.crash || half.trick || 'level'}; hops, taps, spins and a stick still forward from pedalling turn it at most ${(Math.max(...never.map(n => n.most)) * 57.3).toFixed(0)}°`);
     expect(back.trick === 'Backflip!' && front.trick === 'Front flip!' && keys.trick === 'Front flip!' && two.trick === 'Double backflip!' && twoF.trick === 'Double front flip!' && ![back, front, keys, two, twoF].some(f => f.crash), 'a held hop with the stick back or forward and the air for it should flip, land and pay');
@@ -3228,16 +3232,50 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   // The first ride's lessons (story.js LESSONS): a new rider gets them before the story, each passed by what main.js watches
   // for; a rider with miles on the clock skips them.
   {
-    const fresh = { odo: 0, caps: 0, jobsDone: [], known: [0], found: [], summits: [], plates: [], book: [], best: {}, golds: [], sold: {} }, ev = { stood: 0, pumps: 0, hops: 0, stops: 0, off: 0, on: 0 }, done = [];
-    const make = { ride: () => { fresh.odo += 110; }, stand: () => { ev.stood = 5; }, pump: () => { ev.pumps = 3; }, hop: () => { ev.hops = 2; }, stop: () => { ev.stops = 1; }, off: () => { ev.off = ev.on = 1; } };
-    for (let guard = 0; guard < 20 && S.learning(fresh); guard++) {
-      S.tick(fresh, { x: 0, z: 0 }, {}, ev, false).forEach(e => e.kind === 'done' && done.push(e.goal));
-      const g = S.current(fresh);
-      if (g?.chapter === 'First ride') make[g.id]();
-    }
+    const blank = more => ({ odo: 0, caps: 0, jobsDone: [], known: [0], found: [], summits: [], plates: [], book: [], best: {}, golds: [], sold: {}, ...more });
+    const play = (fresh, pad) => {                         // the goals done in order, on a controller or the keys
+      const ev = { stood: 0, kept: 0, pumps: 0, hops: 0, stops: 0, off: 0, on: 0 }, done = [];
+      const make = { ride: () => { fresh.odo += 110; }, keep: () => { ev.kept = 5; }, stand: () => { ev.stood = 5; }, pump: () => { ev.pumps = 3; }, hop: () => { ev.hops = 2; }, stop: () => { ev.stops = 1; }, off: () => { ev.off = ev.on = 1; } };
+      for (let guard = 0; guard < 20 && S.learning(fresh); guard++) {
+        S.tick(fresh, { x: 0, z: 0 }, {}, ev, pad).forEach(e => e.kind === 'done' && done.push(e.goal));
+        const g = S.current(fresh);
+        if (g?.chapter === 'First ride') { expect(g.progress === ` (${done.length + 1}/${pad ? 7 : 6})` || fresh.from, `the lessons count wrong: ${g.id}${g.progress}`); make[g.id](); }
+      }
+      return done;
+    };
+    const fresh = blank(), done = play(fresh, true), keys = blank(), onKeys = play(keys, false), noEasy = play(blank({ settings: { easyPedal: false } , from: 1 }), true);
     const old = { odo: 5000 }, skipped = !S.learning(old);
-    console.log(`First ride: ${done.length} lessons (${done.join(', ')}), then the story's first step: ${S.current(fresh)?.id}; a rider with 5 km ridden skips them: ${skipped ? 'yes' : 'no'}`);
-    expect(done.length === S.LESSONS.length && S.current(fresh)?.id === S.STORY[0].id && skipped && fresh.caps === S.LESSONS.reduce((n, l) => n + (l.pay ?? 0), 0), 'the first-ride lessons can not be played through');
+    console.log(`First ride: ${done.length} lessons (${done.join(', ')}), then the story's first step: ${S.current(fresh)?.id}; ${onKeys.length} on the keys; a rider with 5 km ridden skips them: ${skipped ? 'yes' : 'no'}`);
+    expect(done.length === S.LESSONS.length && onKeys.length === 6 && noEasy.length === 6 && ![...onKeys, ...noEasy].some(g => /Cross/.test(g)) && S.current(fresh)?.id === S.STORY[0].id && skipped && fresh.caps === S.LESSONS.reduce((n, l) => n + (l.pay ?? 0), 0), 'the first-ride lessons can not be played through');
+    // Saves from before the double tap was taught: done stays done, and half way through goes on from the same lesson.
+    expect(!S.learning({ learn: 6, odo: 50 }) && !S.learning({ learn: 99 }) && S.current(blank({ learn: 3 }))?.id === 'hop' && S.current(blank({ learn: 5 }))?.id === 'off', 'an old save loses its place in the lessons');
+    const put = blank({ learnOn: 'keep' }); for (let i = 0; i < 15; i++) S.tick(put, { x: 0, z: 0 }, {}, {}, i < 2);
+    expect(put.learnOn === 'stand', 'with the controller put down, its lesson should give way to the next');
+
+    // The moves to learn (moves.js): each has words for a controller, a screen and the keys, is a trick there is, and goes once done.
+    const M = await import('./src/moves.js'), { TRICKS: LIST } = await import('./src/tricklist.js'), learnt = { settings: {} };
+    for (const m of M.MOVES) {
+      for (const [pad, touch] of [[true, false], [false, true], [false, false]]) { if (m.when && !m.when(pad, touch, learnt)) continue; const t = m.say(pad, touch, learnt); expect(t.length > 40 && !/undefined|null/.test(t) && (pad || !/Cross|Circle|Triangle/.test(t)), `how to: ${m.id}: ${t}`); }
+      expect((m.tricks ?? []).every(t => LIST.some(q => q[0] === t)), `${m.id} is not on the trick list`);
+    }
+    const count = M.toLearn(learnt, true, false).length;
+    learnt.trickList = { doubleback: 1, wheelie: 2 }; learnt.knows = { keep: 1 };
+    const later = M.toLearn(learnt, true, false).map(m => m.id);
+    expect(count === M.MOVES.length && later.length === count - 3 && !['backflip', 'wheelie', 'keep'].some(id => later.includes(id)) && !M.toLearn({}, false, false).some(m => m.id === 'keep'), 'the moves to learn do not follow what has been done');
+    // The jumps its star can pick: there is one on every island, and a flip goes round off nearly all of them at 16 to 18 mph.
+    const { createBike, stepBike } = await import('./src/physics.js'), STEP = 1 / 60, spots = M.tables(world.JUMPS);
+    const tried = [...spots].sort((a, b) => a[0] - b[0]).filter((_, i, l) => i % Math.ceil(l.length / 8) === 0), land = lean => tried.filter(([x, z, a, len]) => {
+      const fx = Math.sin(a), fz = Math.cos(a), b = createBike(x - fx * (len / 2 + 10), z - fz * (len / 2 + 10), a, world); b.vx = fx * 7.6; b.vz = fz * 7.6;
+      let up = -1;
+      for (let t = 0; t < 5; t += STEP) {
+        const s = (b.x - x) * fx + (b.z - z) * fz, go = up < 0 && s >= -0.21 * len; if (go) up = 0;
+        stepBike(b, { pedal: Math.hypot(b.vx, b.vz) < 7.6 ? 1 : 0, brake: 0, steer: 0, hop: go ? 1 : 0, hopHeld: up >= 0 ? 1 : 0, lean: up >= 0 ? lean : 0 }, STEP, world);
+        if (up >= 0) up += STEP; if (/flip/.test(b.trick || '')) return !b.looped; if (up > 0.3 && b.grounded) return false; b.trick = '';
+      }
+      return false;
+    }).length, b1 = land(1), f1 = land(-1);
+    console.log(`Moves to learn: ${count} with a controller; ${spots.length} tabletops for the star, ${tried.length} tried at 17 mph: ${b1} backflips, ${f1} front flips`);
+    expect(spots.length > 0 && Math.min(b1, f1) >= tried.length * 0.7, 'the tabletops the star picks should flip a bike');
   }
 
   // The story, played through by making each step's goal come true; every challenge's test runs.
@@ -4944,6 +4982,23 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     expect(clear && lift < 1.5, `the mini golf course ${s.course.name} is not on clear, level ground`);
     expect(s.x === s.course.at[0] && s.z === s.course.at[1], `${s.course.name} no longer fits its stored plot: run tools/golfspots.mjs`);
     console.log(`Mini golf: ${s.course.name}, ${Math.round(d)} m from ${path.name || 'a path'}, decks up to ${lift.toFixed(2)} m above the ground`);
+  }
+}
+
+// Nothing grows on any mini golf course: no meadow grass (meadow.js), flowers, ferns or bushes on a deck or round its edge.
+{
+  const { GOLF_SITES } = await import('./src/venues.js'), { createMeadow } = await import('./src/meadow.js'), { flowersAt } = await import('./src/flowers.js');
+  for (const s of GOLF_SITES) {
+    const sin = Math.sin(s.yaw), cos = Math.cos(s.yaw), L = s.length, W = s.width, mx = s.x + sin * L / 2, mz = s.z + cos * L / 2, meshes = [];
+    const on = (x, z, m) => { const a = (x - s.x) * cos - (z - s.z) * sin, b = (x - s.x) * sin + (z - s.z) * cos; return Math.abs(a) < W / 2 + m && b > -m && b < L + m; };
+    const meadow = createMeadow({ add: m => meshes.push(m), remove() {} }, { keep: [], gap: () => 9, tint: (x, z, y, c) => c.set(0x88aa55) });
+    for (let i = 0; i < 90; i++) meadow.frame({ x: mx, y: world.height(mx, mz) + 2, z: mz }, { snow: 0 }, 'check');
+    let blades = 0, bad = 0;
+    for (const m of meshes) { const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { blades++; if (on(p.getX(i), p.getZ(i), 1)) bad++; } }
+    const flowers = [2.5, 4.5].flatMap(t => flowersAt(mx - 32, mz - 32, 64, t)).filter(f => on(f[0], f[1], 1)).length;
+    const low = [...world.PLANTS, ...world.BUSHES].filter(p => on(p[0], p[1], 0.5)).length;
+    expect(!bad && !flowers && !low, `${s.course.name}: ${bad} corners of meadow grass, ${flowers} flowers, ${low} ferns or bushes on the course`);
+    console.log(`Mini golf: nothing grows on ${s.course.name} (${blades / 9 | 0} tufts of grass round it)`);
   }
 }
 

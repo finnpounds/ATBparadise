@@ -46,6 +46,9 @@ const SPIN_RATE = 4.6;   // rad/s the bike turns in the air with the hop held an
 // and it turns slower, perhaps too slow.
 const FLIP_RATE = 7, FLIP_OPEN = 4;   // rad/s tucked, and opened up
 const FLIP_ASK = 0.1, FLIP_NEAR = 0.6;   // s held before it goes; rad from level that still lands on the wheels
+// Forward is also how the stick pedals, so a stick that has been forward for a while is somebody pedalling off a jump, not asking for a
+// front flip. One pushed forward this short a time before the wheels leave (s) is asking.
+const FRESH = 0.5;
 const TURN = 2 * Math.PI;
 export const FLIP_MIDDLE = 0.85;   // m above the tyres: what a flip turns about, the middle of the bike and rider together (for drawing)
 // Will the bike, flying as it is, still be clear of the ground for this many seconds?
@@ -136,7 +139,7 @@ export function createBike(x, z, heading, world, tune = NEUTRAL) {
     fakie: false, flip: 0, fakieRun: 0, spun: 0,   // rolling backwards (heading is then the way it rolls, and the bike is drawn turned by flip); metres ridden so; how far it has spun this jump (rad)
     flipOver: 0, overRate: 0, flipDir: 0, flipLast: 0, flipAsk: 0, flipped: 0,   // a flip: how far over the bike has turned (rad, + a backflip) and how fast; which way, 1 back, -1 front, 0 none; seconds it has been asked for; whole ones this jump
     footOff: 0, footOut: false,   // a foot off the pedal in the air: for how long, and whether it is out now
-    airTip: 0, airArmed: false, noseRun: 0, swung: 0,   // weight thrown back (+) or forward (-) in the air (rad of tip); the stick has been off forward since take-off; metres rolled on the front wheel; how far the bike has pivoted on its back wheel
+    airTip: 0, airArmed: false, fwdFor: 0, fwdFresh: true, noseRun: 0, swung: 0,   // weight thrown back (+) or forward (-) in the air (rad of tip); the stick has been off forward since take-off; how long it has been held forward (s), and whether that was only just before take-off (FRESH); metres rolled on the front wheel; how far the bike has pivoted on its back wheel
     nose: 0, noseRate: 0, pivoted: 0,   // a stoppie: how far the back wheel is up (rad), and how far the bike has pivoted on its front wheel
     table: 0, tableMost: 0,
     whipMost: 0, aloft: 0, landDrift: 0,
@@ -224,6 +227,8 @@ export function stepBike(b, input, dt, world) {
       input = { ...input, pedal: 0, lean: 0, wheelie: 0, steer: b.grounded ? st * 0.7 : st, front: Math.min(input.front || 0, 0.55), brake: Math.min(input.brake || 0, 0.55) };
     }
   } else if (b.flip) b.flip -= Math.sign(b.flip) * Math.min(Math.abs(b.flip), 9 * dt);   // swinging round out of it
+  b.fwdFor = (input.lean ?? 0) < -0.3 || input.over ? b.fwdFor + dt : 0;
+  if (b.grounded) b.fwdFresh = b.fwdFor < FRESH;
   if (b.grounded && b.flipOver) b.flipOver = Math.abs(b.flipOver) < 0.01 ? 0 : b.flipOver * Math.exp(-9 * dt);   // what was left of a flip at the landing, settling
   let fx = Math.sin(b.heading), fz = Math.cos(b.heading);
   let vf = b.vx * fx + b.vz * fz;                      // speed along the bike
@@ -805,7 +810,7 @@ export function stepBike(b, input, dt, world) {
     b.footOut = !!input.walk && !b.looped;
     if (b.footOut) b.footOff = (b.footOff || 0) + dt;
     // A flip (see FLIP_RATE): the hop held with the stick right back or forward, given the air for it.
-    const tuck = !input.hopHeld || input.stand || b.fakie || b.looped || Math.abs(input.steer || 0) > 0.8 ? 0 : weight > 0.7 ? 1 : b.airArmed && (weight < -0.7 || input.over) ? -1 : 0;
+    const tuck = !input.hopHeld || input.stand || b.fakie || b.looped || Math.abs(input.steer || 0) > 0.8 ? 0 : weight > 0.7 ? 1 : (b.airArmed || b.fwdFresh) && (weight < -0.7 || input.over) ? -1 : 0;
     b.flipAsk = tuck ? b.flipAsk + dt : 0;
     if (!b.flipDir && b.flipAsk > FLIP_ASK && airFor(b, (TURN - FLIP_NEAR) / FLIP_RATE + 0.2, world)) { b.flipDir = b.flipLast = tuck; b.overRate = 0; }
     if (b.flipDir) {
