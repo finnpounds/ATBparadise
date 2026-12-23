@@ -8,7 +8,7 @@
 // and whatever they get in for the bike in your stand (partsrun.js), are never cut, so any bike you have started can be finished.
 //
 // PRIZES is what a repair or a side quest gives besides its caps, by its id in the chapter's file. No rendering.
-import { PARTS, title } from './catalogue.js';
+import { PARTS, title, frontOf } from './catalogue.js';
 import { STASHES, WORKSHOPS, GRAILS } from './world.js';
 import { MAP_ID } from './maps.js';
 import { gain } from './spares.js';
@@ -149,6 +149,7 @@ export function prize(s, id, ev) {
   const [slot, part, c] = PRIZES[CHAPTER_OF[MAP_ID]]?.[id] ?? [];
   if (slot) {
     gain(s, slot, part, c);
+    if (slot === 'shifters') gain(s, 'frontShifter', frontOf(part), c);   // they come as a pair
     ev.push({ kind: 'find', name: title(PARTS[slot].find(p => p.id === part)), note: `${TIERS[tierOf(slot, part, c)]} · ${Math.round(c * 100)}% · for the trouble you went to` });
   }
   const tool = TOOL[CHAPTER_OF[MAP_ID]]?.[id];

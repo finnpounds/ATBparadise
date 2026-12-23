@@ -41,6 +41,6 @@ export const BOOK = [
     test: p => p.cassette.kind === 'fixed',
     example: { frame: 'surly-steamroller', hubs: 'formula-flip-flop', ...unpack('track-fixed') } },
   { id: 'singlespeed', name: 'Single speed', blurb: 'One ring, one cog that freewheels, and nothing to shift.',
-    test: p => p.cranks.rings.length === 1 && p.cassette.cogs.length === 1 && p.cassette.kind !== 'fixed' && p.shifters.id === 'none' && p.frontMech.id === 'none' && (p.rearMech.id === 'none' || p.rearMech.kind === 'tensioner'),
+    test: p => p.cranks.rings.length === 1 && p.cassette.cogs.length === 1 && p.cassette.kind !== 'fixed' && p.shifters.id === 'none' && p.frontShifter.id === 'none' && p.frontMech.id === 'none' && (p.rearMech.id === 'none' || p.rearMech.kind === 'tensioner'),
     example: unpack('single-speed') },
 ];

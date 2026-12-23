@@ -149,7 +149,7 @@ export function boardMesh({ title, slot, ids }) {
   parts.forEach((p, i) => {
     const [x, y] = at(i), px = (x + W / 2) * K, py = (FOOT + H - y + rh * 0.44) * K;
     t.fillStyle = '#f3efe2'; t.fillRect(px - cw * K * 0.46, py - 0.055 * K, cw * K * 0.92, 0.072 * K);
-    t.fillStyle = '#26221f'; t.font = `600 ${0.044 * K}px sans-serif`; t.fillText(`${p.brand} ${p.name}`.replace(/ (cantilever|crankset|thumb shifters)$/, ''), px, py - 0.004 * K, cw * K * 0.88);
+    t.fillStyle = '#26221f'; t.font = `600 ${0.044 * K}px sans-serif`; t.fillText(`${p.brand} ${p.name}`.replace(/ (cantilever|crankset|thumb shifter, rear)$/, ''), px, py - 0.004 * K, cw * K * 0.88);
   });
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
   const face = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshLambertMaterial({ map }));

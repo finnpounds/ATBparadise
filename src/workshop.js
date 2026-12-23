@@ -70,7 +70,7 @@ const RIGS_KEY = 'altbike.rigs';
 // Which way each slot's part flies, in metres from where it belongs.
 // The order here is the order parts arrive in when a build is played back.
 const FLY = { frame: [0, 1.8, 0], tyres: [-1.3, 0.5, 0], rims: [-1.4, 0.3, 0], spokes: [-1.3, 0.15, 0], hubs: [-1.2, 0, 0], cassette: [-1.3, 0, -0.2], cranks: [-1.1, 0.2, 0], chain: [-1, -0.3, 0],
-  frontMech: [-0.9, 0.5, 0], rearMech: [-1.2, -0.2, -0.3], bars: [0, 0.9, 0.4], stem: [0, 1.1, 0.5], adapter: [0, 1.15, 0.4], grips: [0, 0.6, 0.7], levers: [0, 0.8, 0.6], shifters: [0, 1, 0.5],
+  frontMech: [-0.9, 0.5, 0], rearMech: [-1.2, -0.2, -0.3], bars: [0, 0.9, 0.4], stem: [0, 1.1, 0.5], adapter: [0, 1.15, 0.4], grips: [0, 0.6, 0.7], levers: [0, 0.8, 0.6], shifters: [0, 1, 0.5], frontShifter: [0.3, 1, 0.5],
   saddle: [0, 0.9, -0.3], brakes: [0, 0.8, 0], brakeHousing: [0, 1.1, 0.2], shiftHousing: [-0.6, 1, 0], pedals: [-1, 0.3, 0.5], cargo: [0, 0.5, 1], rack: [0, 0.6, -1], seatbag: [0, 0.8, -0.8], framebag: [0.8, 0.4, 0], stembag: [0, 0.9, 0.6],
   rotors: [0, 0.6, -0.4], headset: [0, 1.2, 0.3], ringBolts: [-1.1, 0.4, 0.2], crankCaps: [-1.2, 0.1, 0.3], light: [0, 1, 0.8] };
 const ease = x => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
@@ -1770,7 +1770,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   // It is named, and on the Bike tab its place opens.
   const named = of => { const p = resolve(shown())[of]; if (p && SLOTS[of]) say(placeLabel(of), title(p)); if (slot === 'bike' && place !== of && areaOf(of)) openPlace(of); };
   // The places L1 and R1 step through, front to back: each part drawn, front and back ones apart, as { of, box }.
-  const STOPS = ['bars', 'levers', 'shifters', 'stem', 'adapter', 'headset', 'stembag', 'light', 'cargo', 'brakes', 'rotors', 'hubs', 'tyres', 'framebag', 'cranks', 'pedals', 'frontMech', 'rearMech', 'cassette', 'kickstand', 'saddle', 'collar', 'seatbag', 'rack', 'tail'];
+  const STOPS = ['bars', 'levers', 'shifters', 'frontShifter', 'stem', 'adapter', 'headset', 'stembag', 'light', 'cargo', 'brakes', 'rotors', 'hubs', 'tyres', 'framebag', 'cranks', 'pedals', 'frontMech', 'rearMech', 'cassette', 'kickstand', 'saddle', 'collar', 'seatbag', 'rack', 'tail'];
   function stops() {
     const ends = [[], []];
     for (const of of STOPS) {
@@ -1823,7 +1823,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     const s = rideStats(build, conditions()), f = feelOf(p, tuneFor(build));
     const line = (slot, label = SLOTS[slot]) => p[slot] && p[slot].id !== 'none' ? `${label}: ${title(p[slot])}` : null;
     const blob = await cardFor({ name, by: `${p.frame.size} ${p.frame.metal ?? 'steel'} frame · ${p.tyres.size ?? ''}`, picture: picture(key),
-      lines: [line('frame'), line('tyres'), line('cranks', 'Cranks'), line('rearMech', 'Rear mech'), line('shifters'), line('brakes'), line('bars'), line('stem'), line('saddle'), line('pedals'), line('cargo')].filter(Boolean),
+      lines: [line('frame'), line('tyres'), line('cranks', 'Cranks'), line('rearMech', 'Rear mech'), line('shifters'), line('frontShifter'), line('brakes'), line('bars'), line('stem'), line('saddle'), line('pedals'), line('cargo')].filter(Boolean),
       stats: [['Dirt', `${US.kmhToMph(s.dirt)} mph`], ['Climb', `${s.climb.toFixed(0)}%`], ['Grip', `${s.grip.toFixed(2)} g`], ['Comfort', `${s.comfort}/10`], ['Frame', f.frame.split(',')[0]], ['At speed', f.speed]] });
     if (!blob) return;
     const a = document.createElement('a');

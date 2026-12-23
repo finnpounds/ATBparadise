@@ -57,7 +57,7 @@ const SPOOLS = {
   hidden: roll => [['jagwire', 2], ...some(['simworks', 'braided', 'nokon'], 1, roll).map(l => [l, 2])],
 };
 // Which housing a bike runs: none for hydraulic brakes or no brakes, none for no shifters.
-export const cabled = p => [p.brakes.id !== 'none' && !p.brakes.hydraulic && 'brakeHousing', p.shifters.id !== 'none' && 'shiftHousing'].filter(Boolean);
+export const cabled = p => [p.brakes.id !== 'none' && !p.brakes.hydraulic && 'brakeHousing', (p.shifters.id !== 'none' || p.frontShifter.id !== 'none') && 'shiftHousing'].filter(Boolean);
 // The spools behind a shop's counter for this bike: [{ key, name, build, ids, on, price (fitted), loose (to take home) }]. ids is the
 // whole set, on the slots of it this bike runs (none for a bike with no cables). First, what is on the bike now, new, once it has worn.
 export function spools(shop, state) {
