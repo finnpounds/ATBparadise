@@ -469,7 +469,7 @@ export function stepBike(b, input, dt, world) {
   if (!hard) bermGrip *= 1 + DIG_GRIP * commit;
   // Carried round a berm: which one, which way it is being ridden, and the turn that follows its line from here (railYaw).
   const travel = v > 1 ? Math.atan2(b.vx, b.vz) : b.heading;
-  let railYaw = 0, railing = 0, held = false;
+  let railYaw = 0, railing = 0, held = false, pressed = false;
   // Up toward the top of the bank it holds on whatever the stick asks, short of steering out over it: that is what stops a
   // bike that came in light on the stick going off the top (Finn, 2026-12-22: "it somehow didn't grab enough and launched me over the edge").
   const on = world.bermLine && b.grounded && !walking && !b.fakie && v > 1.5 ? world.bermLine(b.x, b.z, b.railOn) : null;   // (the one that has hold already, where two are close)
@@ -489,6 +489,7 @@ export function stepBike(b, input, dt, world) {
       railYaw = -2 * v * Math.sin(clamp(Math.atan2(Math.sin(off), Math.cos(off)), -1.5, 1.5)) / Math.hypot(px - b.x, pz - b.z);
       railing = Math.max(grab, clamp((Math.abs(st0) - 0.15) / 0.6, 0, 1)) * clamp(left / 2, 0, 1);
       b.railSide = inward;
+      pressed = Math.max(up, clamp((Math.abs(st0) - 0.15) / 0.6, 0, 1)) > 0.3;   // (up the bank, or asked for; only kept hold of, a jump past the berm's end still throws it)
       held = (b.railHeld || up > 0.1) && left > 1.5 && on.d > -0.5 && Math.abs(facing) > 0.35;   // (not once it is off the bank or no longer going along it)
     }
   }
@@ -942,7 +943,7 @@ export function stepBike(b, input, dt, world) {
   // Tyres and legs keep the wheels down over a small crease: a rolling bike still counts as on the
   // ground until it has floated HUG clear of it. A real crest carries it past that and it flies.
   // Carried round a berm the tyres stay on it: its bank and its ends don't throw the bike (a hop still leaves it).
-  if (b.rail > 0.3 && !wasAir && !b.hopping && !hop && b.y - ground < 0.6) b.y = Math.min(b.y, ground);
+  if (b.rail > 0.3 && pressed && !wasAir && !b.hopping && !hop && b.y - ground < 0.6) b.y = Math.min(b.y, ground);
   const contact = b.y <= ground;
   b.grounded = contact || (!wasAir && !b.hopping && b.y - ground < HUG + b.liftWas);   // off the back of a rock or root the wheel follows it down rather than flying
   b.impact = 0;
