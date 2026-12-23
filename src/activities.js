@@ -51,7 +51,7 @@ import { millWorks } from './machines.js';
 import { doorAt, isOpen } from './mainstreet.js';
 import { VIEWS } from './viewpoints.js';
 import { DRAWS } from './drawbridges.js';
-import { BEERS, SMOKES, SNACKS, COFFEES, HOUSE_BEER, HOUSE_SMOKE, sipsOf, lightWord, STORE as COUNTER, AISLES, JOINT_G, BOWL_G, GROW_G, pantry, addBeer, addSmoke, kinds, count, openSnack, bite as takeBite, openCoffee, sipCoffee, meals, canCook, cook, cookTime, canRoll, spliffTobacco, addWeed, strainOf, roll as rollUp, rollTime, grams } from './snacks.js';
+import { BEERS, SMOKES, SNACKS, COFFEES, HOUSE_BEER, HOUSE_SMOKE, sipsOf, lightWord, STORE as COUNTER, AISLES, JOINT_G, BOWL_G, SPLIFF_G, GROW_G, pantry, addBeer, addSmoke, kinds, count, openSnack, bite as takeBite, openCoffee, sipCoffee, meals, canCook, cook, cookTime, canRoll, spliffTobacco, addWeed, strainOf, roll as rollUp, rollTime, grams } from './snacks.js';
 import { did } from './awards.js';
 import * as US from './units.js';
 import { fixed, smallFirst } from './repairs.js';
@@ -4458,11 +4458,26 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
     sound.stove?.();
     toast(what === 'coffee' ? 'A pot of coffee on the stove.' : `${SNACKS[what].name} on the stove.`, 2.5);
   }
+  // A pot of coffee, and each camp food or kept fish in the bag, on the Food and smokes page and among the sitting tiles. Picked
+  // standing, you sit down to cook it.
+  const onStove = () => mode.seat?.cook ? 'Something is on the stove' : '';
+  function brewTile() {
+    const why = onStove() || canCook(state, 'coffee');
+    return { icon: '☕', name: 'Brew coffee', note: why || `A pot of beans into the mug · ${state.beans} pot${state.beans > 1 ? 's' : ''} of beans left`, go: !why && (() => startCook('coffee')) };
+  }
+  function mealTiles() {
+    const sit = mode.seat ? '' : 'Sits you down: ';
+    return meals(state).map(([id, n]) => {
+      const K = SNACKS[id], fire = K.fire && byFire(), why = onStove() || (K.fire && !fire && !state.stove ? 'It takes a fire of your own, or a camp stove' : canCook(state, id, { fire }));
+      return { icon: id === 'fish' ? '🐟' : '🍜', name: `Cook ${id === 'fish' ? 'a fish' : K.name.replace(/, a can$/, '')}${n > 1 ? ` ×${n}` : ''}`,
+        note: why || `${sit}${K.cook} s ${fire ? 'on a stick over the fire' : 'on the stove'}, then ${K.bites} bites`, go: !why && (() => { if (!mode.seat) sitHere(); if (mode.seat) startCook(id); }) };
+    });
+  }
   // The sitting menu's tiles, first in the bag: get up, the stove, coffee, each camp food in the bag. Standing, a tile to sit.
   function seatTiles() {
     const ch = CHAIRS[camp(state).chair];
     if (!mode?.seat) return [{ icon: '🪑', name: 'Sit down', note: ch ? `In your ${ch.name}, right here (C or R3 any time)` : 'On the ground, right here (C or R3 any time). Packable chairs: the workshops with camping gear', go: sitHere }];
-    const s = mode.seat, food = meals(state), cooking = s.cook ? 'Something is on the stove' : '';
+    const s = mode.seat, food = meals(state), cooking = onStove();
     const couch = s.couch ? [
       { icon: '🛏️', name: 'Sleep in your own bed', note: sleepy(state.clock, state.settings.daynight, state.year) ? 'A full night, then up at sunrise, rested' : `Too early at ${hhmm(state.clock)}: bed is from ${hhmm(nightHours(state.year).bed)} (hold △ or 2 to let the evening go by)`,
         go: sleepy(state.clock, state.settings.daynight, state.year) && (() => { standUp(); startHome(); goToSleep(); }) },
@@ -4475,10 +4490,8 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
       !state.stove ? { icon: '♨️', name: 'Camp stove', note: 'None: the corner store and the workshops with coffee sell one', go: null }
         : s.stove ? { icon: '🔥', name: 'Put the stove away', note: cooking || 'Packed back in the bag', go: !s.cook && (() => { stove.visible = false; s.stove = false; }) }
         : { icon: '🔥', name: 'Set out the stove', note: 'The stove and the pot, on the ground beside you', go: () => { stoveOut(); sound.stove?.(); } },
-      state.stove && { icon: '☕', name: 'Brew coffee', note: cooking || canCook(state, 'coffee') || `A pot of beans into the mug · ${state.beans} pot${state.beans > 1 ? 's' : ''} of beans left`, go: !cooking && !canCook(state, 'coffee') && (() => startCook('coffee')) },
-      ...food.map(([id, n]) => { const fire = SNACKS[id].fire && byFire(), why = cooking || canCook(state, id, { fire }) || (SNACKS[id].fire && !fire && !state.stove ? 'Sit by a fire of your own to cook it' : '');
-        return id === 'fish' ? { icon: '🐟', name: `Cook a fish${n > 1 ? ` ×${n}` : ''}`, note: why || `${SNACKS.fish.cook} s ${fire ? 'on a stick over the fire' : 'in the stove\'s pan'}, then ${SNACKS.fish.bites} bites`, go: !why && (() => startCook(id)) }
-          : { icon: '🍜', name: `Cook ${SNACKS[id].name.replace(/, a can$/, '')}${n > 1 ? ` ×${n}` : ''}`, note: why || `${SNACKS[id].cook} s on the stove, then ${SNACKS[id].bites} bites from the pot`, go: !why && (() => startCook(id)) }; }),
+      state.stove && brewTile(),
+      ...mealTiles(),
       state.stove && !food.some(([id]) => id !== 'fish') && { icon: '🍜', name: 'Camp food', note: 'None in the bag: ramen, oatmeal, chili and mac and cheese at the corner store', go: null },
       ...(s.couch ? [] : [!ownFire && { icon: '🔥', name: 'Make a fire', note: (state.wood || 0) >= FIRE_WOOD ? `${FIRE_WOOD} armfuls of your ${state.wood}` : `It takes ${FIRE_WOOD} armfuls of wood: you have ${state.wood || 0}`, go: (state.wood || 0) >= FIRE_WOOD && lightFire },
         ownFire && byFire(6) && { icon: '🪵', name: 'Put wood on the fire', note: state.wood > 0 ? `${Math.round(ownFire.left / 60)} min of fire left · ${woodSay()}` : 'No wood in the bag', go: state.wood > 0 && stokeFire }]),
@@ -4643,7 +4656,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
             (state.now.want ??= {})[what] = id;
             if (going(what) && !isOpen) {
               if (what === 'smoke') { state.cig = 0; toast(SMOKES[state.now.smoke]?.vape ? 'Put the other one away.' : 'Put the other one out.', 2); }
-              else { toast(`Finish the open one first (${(KINDS[what][state.now[what]] ?? {}).name ?? 'it'}).`, 3); startBreak(what); return; }
+              else { inHand(what); toast(`Your ${(KINDS[what][state.now[what]] ?? {}).name ?? 'other one'} is still open: finish it (${HAND_KEY[what]} or L3) and this one is next.`, 4); return; }
             }
             startBreak(what);
           } });
@@ -4651,12 +4664,24 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
     }
     if (!out.length) out.push({ icon: '🍺', name: 'Beer', note: 'None: six-packs at the co-op, the sheds or the corner store', go: null });
     const p = pantry(state);
-    if (p.weed > 0) out.push({ icon: '🌿', name: `${grams(p.weed)} of ${strainOf(state).name}`, note: `${strainOf(state).kick >= 1.4 ? 'Heavy stuff. ' : strainOf(state).kick < 0.7 ? 'Not much to it. ' : ''}Roll a joint (${JOINT_G} g and a paper), a spliff (half that, with tobacco) or pack a bowl (${BOWL_G} g, a pipe)`, go: null, have: true });
+    if (p.weed > 0) out.push({ icon: '🌿', name: `${grams(p.weed)} of ${strainOf(state).name}`, note: `${strainOf(state).kick >= 1.4 ? 'Heavy stuff. ' : strainOf(state).kick < 0.7 ? 'Not much to it. ' : ''}Roll a joint or a spliff, or pack a bowl`, weed: true, go: weedCard });
     if (p.tobacco > 0 || p.papers > 0) out.push({ icon: '📜', name: 'Roll a cigarette', note: canRoll(state, 'rollie') ?? `${p.tobacco} rolls of tobacco · ${p.papers} papers${p.tips ? ` · ${p.tips} tips` : ''}`, go: !canRoll(state, 'rollie') && (() => startRoll('rollie')) });
-    if (p.weed > 0 && (p.papers > 0)) out.push({ icon: '🌀', name: 'Roll a joint', note: canRoll(state, 'joint') ?? `${p.grinder ? 'Ground first' : 'Picked apart by hand (a grinder is quicker)'} · ${p.papers} papers`, go: !canRoll(state, 'joint') && (() => startRoll('joint')) });
-    if (p.weed > 0 && p.papers > 0) out.push({ icon: '🍂', name: 'Roll a spliff', note: canRoll(state, 'spliff') ?? `Weed and ${spliffTobacco(state) === 'pouch' ? 'tobacco from the pouch' : 'a cigarette split open'}${p.tips ? ', with a tip' : ''} · ${p.grinder ? 'ground first' : 'picked apart by hand'} · high and steady both, half as much`, go: !canRoll(state, 'spliff') && (() => startRoll('spliff')) });
-    if (p.pipe) out.push({ icon: '🫧', name: 'Pack a bowl', note: canRoll(state, 'bowl') ?? `${BOWL_G} g in the glass pipe: three hits`, go: !canRoll(state, 'bowl') && (() => startRoll('bowl')) });
+    if (p.pipe && !(p.weed > 0)) out.push({ icon: '🫧', name: 'Glass pipe', note: canRoll(state, 'bowl'), go: null });
     return out;
+  }
+  // The weed picked in the bag (Finn, 2026-12-23: "it doesn't give me options to actually like do the things with it"): what can be
+  // done with it, each saying what it takes or what is missing. A card drops the seat you had, so it is put back first.
+  function weedCard() {
+    const p = pantry(state), seat = mode?.seat ?? null, by = p.grinder ? 'ground first' : 'picked apart by hand';
+    const back = () => { if (!mode) toFoot(me.position.x, me.position.z, me.rotation.y); if (seat && !mode.seat) resit(seat); };
+    const ways = [
+      ['joint', 'Roll a joint', `${JOINT_G} g and a paper, ${by} · ${p.papers} paper${p.papers === 1 ? '' : 's'} left`],
+      ['spliff', 'Roll a spliff', `${SPLIFF_G} g, with ${spliffTobacco(state) === 'pouch' ? 'tobacco from the pouch' : 'a cigarette split open'} · high and steady both, half as much`],
+      ['bowl', 'Pack a bowl', `${BOWL_G} g in the glass pipe: three hits`],
+    ];
+    openMenu(`${grams(p.weed)} of ${strainOf(state).name}`, ways.map(([what, label, note]) => ({ label, note: canRoll(state, what) ?? note,
+      go: () => { back(); const why = canRoll(state, what); if (why) { toast(`${why}.`, 3.5); weedCard(); } else startRoll(what); } })),
+    { back: 'Back to the bag', up: () => { back(); openBag(1); mode.sel = Math.max(0, mode.pages[1].findIndex(o => o.weed)); } });
   }
   // Night out (Finn, 2026-12-21: "anytime it's the night, you should be able to go into your inventory and access something like
   // the tent to be able to sleep"): make camp where you stand with the tent, tarp or bivy; with none (or no room for it), sleep under
@@ -4702,8 +4727,9 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
       (() => { const f = fishing.offer(me.position.x, me.position.z); return f && { icon: '🎣', name: 'Fishing', note: `${f.where}: ${f.note}`, go: () => startFishing(f.spot) }; })(),
       { icon: '🪀', name: 'Kendama', hand: () => { gear.hand = 'kendama'; }, on: gear.hand === 'kendama', note: `${kendamaDone(state).length}/${TRICKS.length} learned${best?.mosh ? ` · moshikame ${best.mosh}` : ''}`, go: () => { const at = place(); startKendama({ x: at.x, z: at.z, facing: at.yaw }); } },
     ], [
-      !mode.seat && { icon: '☕', name: 'Coffee', note: !state.stove ? 'No stove: the workshops sell them' : state.beans > 0 ? `${state.beans} pot${state.beans > 1 ? 's' : ''} of beans` : 'Out of beans', go: state.stove && state.beans > 0 && startBrew },
+      mode.seat && state.stove ? brewTile() : { icon: '☕', name: 'Coffee', note: !state.stove ? 'No stove: the workshops sell them' : state.beans > 0 ? `${state.beans} pot${state.beans > 1 ? 's' : ''} of beans` : 'Out of beans', go: state.stove && state.beans > 0 && startBrew },
       ...kindTiles(),
+      ...mealTiles(),
     ], [
       ...grouped(DISC_GROUPS, [...gear.discs].sort(bySpeed)).flatMap(([sub, ids]) => ids.map(id => ({ sub, icon: '🥏', name: DISCS[id].name, note: `${DISCS[id].kind}${far(id) ? ` · longest ${US.feet(far(id))}` : ''}`, hand: () => { gear.hand = 'disc'; gear.disc = id; }, on: gear.hand === 'disc' && gear.disc === id, go: () => { gear.disc = id; startField(); } }))),
       hasTeleport() && gear.discs.length && { icon: '🌀', name: 'Teleport disc', note: `Throw your ${disc().name} and you are where it stops. ${onPad ? 'R1' : fingers() ? 'Can' : 'X'} switches it on and off with a disc in hand. A normal throw first is a scout: teleport then goes down the same line`,
@@ -4712,7 +4738,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
       ...grouped(ARM_GROUPS, owned()).flatMap(([sub, ids]) => ids.map(id => ({ sub, icon: slingIcon(SLINGS[id]), name: SLINGS[id].name, note: state.empties ? `set up your ${state.empties} empt${state.empties > 1 ? 'ies' : 'y'}` : 'set up some cans', hand: () => { gear.hand = 'sling'; gear.sling = id; }, on: gear.hand === 'sling' && slingId() === id, go: () => { gear.sling = id; startCans(); } }))),
       ...longGuns(state, RIFLES).map(id => { const pick = () => { gear.hand = 'rifle'; locker(state).rifle = id; }; return { sub: 'Rifles', icon: '🎯', name: RIFLES[id].name, note: 'Steel plates out in front of you, near and far, and any cans you put down', hand: pick, on: gear.hand === 'rifle' && myRifle() === RIFLES[id], go: () => { pick(); takeAim('steel'); } }; }),
       ...longGuns(state, SHOTGUNS).map(id => { const pick = () => { gear.hand = 'shotgun'; locker(state).shotgun = id; }; return { sub: 'Shotguns', icon: '🟠', name: SHOTGUNS[id].name, note: `Clays off a little trap${gunClub.best().run ? ` · best run ${gunClub.best().run}` : ''}`, hand: pick, on: gear.hand === 'shotgun' && myShotgun() === SHOTGUNS[id], go: () => { pick(); takeAim('clays'); } }; }),
-      { icon: '🥫', name: 'Empties', note: state.empties ? `${state.empties} · set up as targets when you shoot` : 'None yet: drink a beer, or pick up cans', go: null, have: state.empties > 0 },
+      { icon: '🥫', name: 'Empties', note: state.empties ? `${state.empties} · set up as targets to shoot at` : 'None yet: drink a beer, or pick up cans', go: state.empties > 0 && startCans },
     ], [
       ...(night ? nightTiles() : []),
       ...seatTiles(),
@@ -4722,10 +4748,10 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
     ]].map(page => page.filter(Boolean));
   }
   function turnBag(to) { bagPage = (to + BAG.length) % BAG.length; mode.sel = 0; mode.shown = null; }
-  function openBag() {
+  function openBag(page = null) {
     mode.bag = true; mode.pages = bagPages(); mode.wait = 0.2; mode.wasTurn = 0; mode.wasLeaf = null;
     mode.pages.forEach((page, i) => { const held = page.find(o => o.on && o.sub); if (held) bagSub[i] = held.sub; });   // on the group of what is in hand
-    if (mode.seat || (state.settings.daynight && sleepy(state.clock, true, state.year))) turnBag(CAMP_PAGE); else turnBag(bagPage);
+    turnBag(page ?? (mode.seat || (state.settings.daynight && sleepy(state.clock, true, state.year)) ? CAMP_PAGE : bagPage));
     bagShow(true);
   }
   function bagFrame(dt, aim, bagKey) {
@@ -4751,7 +4777,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
     const html = `<nav>${caps(k('L1', 'Q'))}${BAG.map((b, i) => `<button data-do="page${i}" class="${i === bagPage ? 'on' : ''}">${b}</button>`).join('')}${caps(k('R1', 'E'))}</nav>`
       + (subs.length > 1 ? `<nav class="subs">${caps(k('L2', 'Z'))}${subs.map((b, i) => `<button data-do="sub${i}" class="${b === sub ? 'on' : ''}">${b}</button>`).join('')}${caps(k('R2', 'C'))}</nav>` : '') + '<div class="grid">' + items.map((o, i) => `<div data-i="${i}" ${i === mode.sel ? 'data-sel ' : ''}class="${o.go || o.have ? '' : 'none'} ${o.on ? 'on' : ''}"><i>${o.icon}</i>${o.name}</div>`).join('')
       + `</div><div class="about"><b>${it.name}</b><small>${it.note}</small></div>`;
-    const bar = legend([it.go && { k: k('✕', 'Space'), what: 'Use it', act: 'use', main: true }, it.hand && { k: k('△', 'F'), what: it.on ? 'Put it away' : 'Carry it', act: 'carry', main: true },
+    const bar = legend([(it.go || !it.hand) && { k: k('✕', 'Space'), what: 'Use it', act: 'use', main: true, off: !it.go }, it.hand && { k: k('△', 'F'), what: it.on ? 'Put it away' : 'Carry it', act: 'carry', main: true },
       !tapping && { k: k('L1 R1', 'Q E'), what: 'Pages' }, !tapping && subs.length > 1 && { k: k('L2 R2', 'Z C'), what: 'Groups' }, !tapping && { k: k('D-pad', 'Arrows'), what: 'Move' }, aim.pad && { k: 'R stick', what: 'Scroll' }, { k: k('◯', 'Esc'), what: 'Close', act: 'close', go: true }]);
     if (bar !== mode.bagBar) bagBar.innerHTML = mode.bagBar = bar;
     if (html !== mode.bagHtml) bagEl.innerHTML = mode.bagHtml = html;   // written only when it changes
@@ -4764,6 +4790,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
       mode.pages = bagPages(); save();
     } else if (bagKey && !wasBag) { mode.bag = false; bagShow(false); }
     else if (((aim.a && !wasA) || again) && it.go) { mode.bag = false; bagShow(false); it.hand?.(); it.go(); }
+    else if ((aim.a && !wasA) || again) toast(it.note, 3);              // it can't be used now: say why
     wasA = aim.a; wasB = aim.b; wasBag = bagKey;
   }
 
@@ -5648,6 +5675,16 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
     // from what this returns: { lift, left } or null). It burns down as you ride; the meter shows what is left. at is
     // where bikeMesh last put the lit end and the mouth, in the world.
     nextHand,
+    // A kind picked on the parts screen (its Carried page): the one opened next. A different smoke is put out for it; false while a
+    // different drink or snack is still open, which has to be finished first.
+    want(what, id) {
+      (state.now.want ??= {})[what] = id;
+      if (what === 'beer' && going('coffee')) return false;            // the hand goes on with the coffee
+      if (!going(what) || state.now[what] === id) return true;
+      if (what !== 'smoke') return false;
+      state.cig = 0; ride.lit = false;
+      return true;
+    },
     rideSmoke(dt, press, at, hold) {
       // Riding (2026-12-20, Finn: "anywhere where you should be able to smoke a cig, you could also like have a snack ... or
       // drink a beer"): V a sip of beer, Y a bite, T a sip of coffee, all in the left hand off the bar. press is which, or

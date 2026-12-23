@@ -14,14 +14,16 @@ const partOf = (s, id) => PARTS[s].find(p => p.id === id);
 export const say = s => s === 'bars' ? 'bars' : SLOTS[s].toLowerCase();   // the bars' slot is called Cockpit on its tab
 // The places on a bike in the order they are usually filled, and what each part hangs on: that has to be on first, and
 // when it comes off they come off with it.
-export const ORDER = ['headset', 'stem', 'bars', 'grips', 'brakes', 'levers', 'hubs', 'spokes', 'rims', 'tyres', 'rotors', 'cranks', 'pedals', 'cassette', 'chain', 'frontMech', 'rearMech', 'shifters', 'saddle'];
-const HANGS = { stem: ['headset'], bars: ['stem'], grips: ['bars'], levers: ['bars'], shifters: ['bars'], bell: ['bars'], spokes: ['hubs'], rims: ['spokes'], tyres: ['rims'], rotors: ['hubs'], cassette: ['hubs'],
+export const ORDER = ['headset', 'stem', 'bars', 'grips', 'brakes', 'levers', 'hubs', 'spokes', 'rims', 'tyres', 'rotors', 'cranks', 'pedals', 'cassette', 'chain', 'frontMech', 'rearMech', 'shifters', 'frontShifter', 'saddle'];
+const HANGS = { stem: ['headset'], bars: ['stem'], grips: ['bars'], levers: ['bars'], shifters: ['bars'], frontShifter: ['bars'], bell: ['bars'], spokes: ['hubs'], rims: ['spokes'], tyres: ['rims'], rotors: ['hubs'], cassette: ['hubs'],
   pedals: ['cranks'], rings: ['cranks'], chain: ['cranks', 'cassette'] };
+// Down tube shifters are on the frame, not the bars.
+const hangsOn = (s, id) => (s === 'shifters' || s === 'frontShifter') && PARTS[s].find(p => p.id === id)?.type === 'downtube' ? [] : HANGS[s] ?? [];
 // Places you may leave empty for good, but are asked about: a single speed has no derailleurs or shifters.
-export const WITHOUT = ['frontMech', 'rearMech', 'shifters'];
+export const WITHOUT = ['frontMech', 'rearMech', 'shifters', 'frontShifter'];
 const OPTIONAL = REAL.filter(s => s !== 'frame' && !ORDER.includes(s));   // bags, lights, bell, kickstand, other chainrings
 // Small hardware comes with the part it holds, and is drawn only with it.
-const HARDWARE = { brakeHousing: ['brakes', 'levers'], shiftHousing: ['shifters', 'frontMech', 'rearMech'], ringBolts: ['cranks'], crankCaps: ['cranks'], collar: ['saddle'], skewers: ['hubs'], nipples: ['spokes'] };
+const HARDWARE = { brakeHousing: ['brakes', 'levers'], shiftHousing: ['shifters', 'frontShifter', 'frontMech', 'rearMech'], ringBolts: ['cranks'], crankCaps: ['cranks'], collar: ['saddle'], skewers: ['hubs'], nipples: ['spokes'], adapter: ['stem'] };
 export function hidden(off) {
   const out = new Set(off);
   for (const s in HARDWARE) if (HARDWARE[s].some(h => out.has(h))) out.add(s);
@@ -36,16 +38,16 @@ export const isOn = (state, s, id) => state.build[s] === id && !offOf(state).inc
 
 // ---- Which stand-ins go with the parts that are on ----
 // What catalogue.js's why() reads of each part, so that parts alike to the rules are tried once.
-const KEYS = { bars: p => [p.type === 'drop', p.type === 'bullmoose', p.clamp], brakes: p => [p.id === 'none', p.type, p.hydraulic, p.hose], rims: p => [p.sizes, p.holes, !!p.fat, p.inner, p.track],
-  hubs: p => [p.holes, p.disc, p.width, p.body], cassette: p => [p.fits, p.kind], rearMech: p => [p.id === 'none'], cranks: p => [p.bcd, p.arms, p.inner, p.direct, p.spindle] };
+const KEYS = { stem: p => [p.kind, p.steerer, p.clamp], bars: p => [p.type === 'drop', p.type === 'bullmoose', p.clamp], brakes: p => [p.id === 'none', p.type, p.hydraulic, p.hose], rims: p => [p.sizes, p.holes, !!p.fat, p.inner, p.track],
+  hubs: p => [p.holes, p.disc, p.width, p.body, p.eccentric], cassette: p => [p.fits, p.kind, p.cogs.length > 1], rearMech: p => [p.id === 'none'], cranks: p => [p.bcd, p.arms, p.inner, p.direct, p.spindle] };
 const keyed = new Map(), keyOf = (s, p) => { if (!keyed.has(p)) keyed.set(p, JSON.stringify(KEYS[s](p))); return keyed.get(p); };
 // Three groups that have nothing to do with each other. In each, a slot comes after the ones why() reads for it.
-const GROUPS = [['cranks', 'crankCaps', 'rings'], ['headset'], ['bars', 'stem', 'shifters', 'brakes', 'levers', 'brakeHousing', 'rims', 'tyres', 'hubs', 'rotors', 'rearMech', 'cassette']];
+const GROUPS = [['cranks', 'crankCaps', 'rings'], ['headset'], ['bars', 'stem', 'adapter', 'shifters', 'frontShifter', 'brakes', 'levers', 'brakeHousing', 'rims', 'tyres', 'hubs', 'rotors', 'rearMech', 'cassette']];
 // The build with its loose slots filled by parts that go with the rest, the rest untouched, or null if there are none.
 // allowed(slot, id): only these; first(slot, id): try higher ones sooner.
 export function complete(build, loose, allowed = () => true, first = () => 0) {
   const b = { ...build };
-  const fine = s => s === 'rearMech' || (s === 'brakes' && b.brakes === 'none') ? true   // both depend on the cassette, which comes later
+  const fine = s => s === 'rearMech' ? b.rearMech === 'none' || partOf('frame', b.frame).hanger !== false : s === 'brakes' && b.brakes === 'none' ? true   // both depend on the cassette, which comes later
     : !why(s, partOf(s, b[s]), b) && (s !== 'cassette' || !why('brakes', partOf('brakes', b.brakes), b));
   const tries = s => {
     const seen = new Set(), rank = p => (p.id === build[s] ? 1e6 : p.id === 'none' ? -1e6 : first(s, p.id));
@@ -84,7 +86,7 @@ export function stops(state, s, id) {
 }
 function stopped(state, s, id) {
   const off = offOf(state), part = partOf(s, id);
-  const on = id === 'none' ? null : (HANGS[s] ?? []).find(h => off.includes(h));
+  const on = id === 'none' ? null : hangsOn(s, id).find(h => off.includes(h));
   if (on) return `goes on the ${say(on)}: fit ${/s$/.test(on) && on !== 'chain' ? 'those' : 'that'} first`;
   return complete({ ...state.build, [s]: id }, new Set([...looseOf(state)].filter(q => q !== s))) ? '' : clash(state, s, part);
 }
@@ -156,9 +158,10 @@ function settle(state, next, off) {
   }
   const drop = s => { if (set.delete(s)) next[s] = 'none'; };
   const cog = !set.has('cassette') && partOf('cassette', next.cassette).cogs.length === 1, ring = !set.has('cranks') && partOf('cranks', next.cranks).rings.length === 1;
-  if (cog) drop('rearMech');
+  if (cog && (ring || partOf('cassette', next.cassette).kind === 'fixed') || partOf('frame', next.frame).hanger === false) drop('rearMech');   // one cog behind two rings still wants a tensioner
   if (ring) drop('frontMech');
-  if (cog && (ring || next.frontMech === 'none')) drop('shifters');
+  if (cog) drop('shifters');
+  if (ring || (next.frontMech === 'none' && !set.has('frontMech'))) drop('frontShifter');
   state.build = next;
   state.off = [...set];
 }
@@ -170,7 +173,7 @@ export function fit(state, s, id) {
   if (!source(state, s, id)) return onCame(state, s, id) ? 'that one is on the bike you came on' : 'not found yet';
   const has = (q, u) => u === 'none' || u in state.owned[q];
   const loose = new Set([...looseOf(state)].filter(q => q !== s)), next = complete({ ...state.build, [s]: id }, loose, (q, u) => !SHARED.includes(q) || has(q, u));
-  if (!next) return `needs ${s === 'cranks' ? 'crank caps' : 'small hardware'} you haven't found`;
+  if (!next) return `needs ${s === 'cranks' ? 'crank caps' : s === 'stem' ? 'a stem adapter' : 'small hardware'} you haven't found`;
   fetch(state, s, id);
   settle(state, next, offOf(state).filter(q => q !== s));
   return '';
@@ -180,7 +183,7 @@ export function fit(state, s, id) {
 export function unfit(state, s) {
   if (s === 'frame' || !REAL.includes(s) || state.build[s] === 'none' || offOf(state).includes(s)) return [];
   const out = [s], next = { ...state.build }, off = new Set(offOf(state));
-  for (const q of out) for (const t in HANGS) if (HANGS[t].includes(q) && !out.includes(t) && next[t] !== 'none' && !off.has(t)) out.push(t);
+  for (const q of out) for (const t in HANGS) if (hangsOn(t, next[t]).includes(q) && !out.includes(t) && next[t] !== 'none' && !off.has(t)) out.push(t);
   for (const q of out) OPTIONAL.includes(q) ? next[q] = 'none' : off.add(q);
   settle(state, next, off);
   return out;
@@ -249,7 +252,7 @@ function tidy(state) {
 // A frame with nothing on it, as the stand would have it: { build, off }.
 export function bare(state, frame) {
   const old = state.build, hardware = Object.fromEntries(SHARED.map(s => [s, old[s]]));
-  return { off: [...ORDER], build: complete({ ...normalise({ ...STOCK, cold: old.cold, mods: old.mods }), ...hardware, frame }, new Set([...ORDER, 'brakeHousing', 'crankCaps'])) };
+  return { off: [...ORDER], build: complete({ ...normalise({ ...STOCK, cold: old.cold, mods: old.mods }), ...hardware, frame }, new Set([...ORDER, 'brakeHousing', 'crankCaps', 'adapter'])) };
 }
 // A frame off the pile, bare, into the stand; the bike there goes into the garage as it is. '' or why not.
 export function startBare(state, frame) {
@@ -270,7 +273,7 @@ export function toStand(state, i) {
   for (const [s, id, c] of bike.parts) gain(state, s, id, c);
   state.build = at.build;
   state.off = at.off;
-  for (const s in HANGS) if (HANGS[s].some(h => gaps.includes(h))) unfit(state, s);   // a stem taken off it since: its bars come off too
+  for (const s in HANGS) if (hangsOn(s, state.build[s]).some(h => gaps.includes(h))) unfit(state, s);   // a stem taken off it since: its bars come off too
   tidy(state);
   return '';
 }

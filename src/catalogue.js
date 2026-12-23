@@ -88,6 +88,15 @@
 // Cycles, eBay); later Huret Jubilees had drilled cages (Classic Rendezvous); Campagnolo's four-hole front cage came in 1978
 // and the Super Record levers about 1974 (Bike Forums); Dia-Compe sells the Gran Compe 202 drilled (Velo Orange). Everything
 // called "drilled out" is a real part somebody took a drill press to. Grams saved, hole counts and the other years are guesses.
+//
+// SHIFTING (2026-12-23). A bike has a rear shifter (`shifters`) and a front one (`frontShifter`), each half a real pair (`pair`), so any two go together. Cable pulled a click and cog spacing are from the
+// Wikibooks table "Gear-changing Dimensions": 7 and 8 speed are about a quarter of a millimetre a click apart, so they nearly mix; Dyna-Sys 10, mountain 11 and CUES (Linkglide, about 4.15 mm between cogs) mix
+// with nothing else. Freehub bodies: Shimano's compatibility chart C-731 (a road 11-speed cassette needs the longer body, but the HG800 11-34 goes on the older one); a 7-speed cassette goes on an 8 to 10-speed
+// body with a spacer (sheldonbrown.com). Road and mountain front derailleurs pull differently, which matters only to a front shifter that clicks (sheldonbrown.com/front-derailers.html). The CUES U6000
+// left shifter has two clicks (bike.shimano.com); the Paul Melvin takes up 20 teeth, so two or three rings (paulcomp.com); the Surly Singleator takes one ring and one cog (surlybikes.com).
+// DOWN TUBE: Shimano SL-R400 (8-speed), Dura-Ace SL-7700 (9), Dia-Compe ENE (a friction ratchet) and SunRace R80 (8, on a band), from shops' pages (sjscycles.co.uk, condorcycles.com). A clamp for them fits a 28.6
+// or 31.8 mm tube, so they go on slim steel ones only. All four rear levers but the ENE click; every left one is friction.
+// Guesses: the years of the SL-R400 and SL-7700, the cogs inside the 105 11-30, the FH-CX75 hub's width (135 mm) and its drillings past 28.
 
 // RADAVIST (Finn, 2026-12-22: "adding more parts to the game ... the radivist.com would be a nice spot to look"): parts named on
 // theradavist.com's pages. Only the names came from there; the numbers are from the makers' and shops' pages, read that day: Sunliner and
@@ -208,7 +217,7 @@ export const PARTS = {
     { ...mtb, id: 'crust-dreamer', brand: 'Crust', name: 'Dreamer', year: 2021, size: 'M', color: 0xd4a5c0, wheel: '650b', mounts: 'disc', stack: 0.572, reach: 0.378, seatTube: 0.505, seatAngle: 73, headAngle: 71.5, headTube: 0.136, chainstay: 0.43, bbDrop: 0.068, rake: 0.047 },
     { ...mtb, id: 'crust-malocchio', brand: 'Crust', name: 'Malocchio', year: 2022, size: '55 cm', color: 0x2b2b2e, wheel: '700c', stack: 0.553, reach: 0.376, seatTube: 0.55, seatAngle: 73, headAngle: 72.5, headTube: 0.119, chainstay: 0.43, bbDrop: 0.08, rake: 0.052 },
     { ...mtb, id: 'crumbworks-chunk', brand: 'Crumbworks', name: 'Chunk', year: 2024, size: 'M', color: 0x8c867b, wheel: '650b', mounts: 'disc', fat: 1.1, stack: 0.617, reach: 0.399, seatTube: 0.485, seatAngle: 71, headAngle: 69, headTube: 0.2, chainstay: 0.47, bbDrop: 0.05, rake: 0.05 },
-    { ...mtb, id: 'stridsland-beachcomber', brand: 'Stridsland', name: 'Beachcomber', year: 2026, size: 'M (54)', color: 0xb04a2a, mounts: 'disc', fat: 1.1, stack: 0.555, reach: 0.425, seatTube: 0.49, seatAngle: 74, headAngle: 70, headTube: 0.16, chainstay: 0.415, bbDrop: 0.035, rake: 0.043 },
+    { ...mtb, id: 'stridsland-beachcomber', brand: 'Stridsland', name: 'Beachcomber', year: 2026, size: 'M (54)', color: 0x1b1b1e, forkColor: 0xf2ae1c, routing: 'full', mounts: 'disc', fat: 1.1, stack: 0.555, reach: 0.425, seatTube: 0.49, seatAngle: 74, headAngle: 70, headTube: 0.16, chainstay: 0.415, bbDrop: 0.035, rake: 0.043 },
     { ...mtb, id: 'all-city-space-horse', brand: 'All-City', name: 'Space Horse', year: 2022, size: '55 cm', color: 0x2f6f6f, wheel: '700c', mounts: 'disc', stack: 0.589, reach: 0.38, seatTube: 0.525, seatAngle: 73, headAngle: 72, headTube: 0.15, chainstay: 0.44, bbDrop: 0.075, rake: 0.047 },
     { ...mtb, id: 'all-city-gorilla-monsoon', brand: 'All-City', name: 'Gorilla Monsoon', year: 2024, size: '55 cm', color: 0x4a6b3a, wheel: '650b', mounts: 'disc', stack: 0.598, reach: 0.382, seatTube: 0.525, seatAngle: 73, headAngle: 71.5, headTube: 0.175, chainstay: 0.43, bbDrop: 0.0625, rake: 0.047 },
     { ...mtb, id: 'all-city-log-lady', brand: 'All-City', name: 'Log Lady', year: 2017, size: 'M', color: 0x6f3f2f, wheel: '650b', mounts: 'disc', fat: 1.1, stack: 0.571, reach: 0.42, seatTube: 0.43, seatAngle: 72.5, headAngle: 70.5, headTube: 0.1, chainstay: 0.415, bbDrop: 0.04, rake: 0.042 },
@@ -230,9 +239,9 @@ export const PARTS = {
     // Fixed-gear and single-speed frames (2026-12-19), from Bike Insights: the Steamroller (2017, 56 cm), the 1x1
     // (2017, Medium) and the steel Pista (2010, 57 cm), medium or large like every frame. The Pista's head tube and fork rake aren't on the site: the head
     // tube is set so its stack fits, the rake is a typical track fork's. Seat tubes are the site's figure less 15 mm.
-    { ...mtb, id: 'surly-steamroller', brand: 'Surly', name: 'Steamroller', year: 2017, size: '56 cm', color: 0x6f2a2a, wheel: '700c', stack: 0.559, reach: 0.402, seatTube: 0.545, seatAngle: 73.5, headAngle: 73.5, headTube: 0.136, chainstay: 0.398, bbDrop: 0.07, rake: 0.038 },
+    { ...mtb, id: 'surly-steamroller', brand: 'Surly', name: 'Steamroller', year: 2017, size: '56 cm', color: 0x6f2a2a, wheel: '700c', hanger: false, stack: 0.559, reach: 0.402, seatTube: 0.545, seatAngle: 73.5, headAngle: 73.5, headTube: 0.136, chainstay: 0.398, bbDrop: 0.07, rake: 0.038 },
     { ...mtb, id: 'surly-1x1', brand: 'Surly', name: '1x1', year: 2017, size: 'M (18")', color: 0xd8c43a, stack: 0.57, reach: 0.421, seatTube: 0.443, seatAngle: 73, headAngle: 71, headTube: 0.11, chainstay: 0.419, bbDrop: 0.04, rake: 0.04 },
-    { ...mtb, id: 'bianchi-pista-10', brand: 'Bianchi', name: 'Pista', year: 2010, size: '57 cm', color: 0x7fd1c4, wheel: '700c', stack: 0.552, reach: 0.417, seatTube: 0.555, seatAngle: 75.5, headAngle: 74.5, headTube: 0.145, chainstay: 0.383, bbDrop: 0.058, rake: 0.035 },
+    { ...mtb, id: 'bianchi-pista-10', brand: 'Bianchi', name: 'Pista', year: 2010, size: '57 cm', color: 0x7fd1c4, wheel: '700c', hanger: false, stack: 0.552, reach: 0.417, seatTube: 0.555, seatAngle: 75.5, headAngle: 74.5, headTube: 0.145, chainstay: 0.383, bbDrop: 0.058, rake: 0.035 },
     // Winter (seasons.js, 2026-12-19): a fat bike, for snow. Disc only, its tyres need its own rims.
     { ...mtb, id: 'surly-pugsley', winter: true, brand: 'Surly', name: 'Pugsley', year: 2016, size: '18" (M)', color: 0x4f6a7a, mounts: 'disc', fat: 1.3, fatTyres: true, stack: 0.577, reach: 0.407, seatTube: 0.457, seatAngle: 72, headAngle: 70.5, headTube: 0.112, chainstay: 0.448, bbDrop: 0.055, rake: 0.043 },
     // Iced out (Finn, 2026-12-19: "the bike is just straight diamonds and gold, ice bust down. I'm trying to see that shit
@@ -273,6 +282,14 @@ export const PARTS = {
       bed: { front: 0.9402, fork: 0.2985, w: 0.5, l: 0.7, from: 0.378, up: 0.322, carry: 7 } },
     { ...mtb, id: 'stridsland-boom-boat', late: true, brand: 'Stridsland', name: 'Boom Boat', year: 2024, size: 'L', color: 0xe8622a, wheel: '20', mounts: 'disc', fat: 1.1, plus: true, rear: 148, stack: 0.5916, reach: 0.4244, seatTube: 0.378, seatAngle: 74, headAngle: 72, headTube: 0.325, chainstay: 0.39, bbDrop: -0.035, rake: 0.03 },
     { ...mtb, id: 'velo-orange-neutrino', late: true, brand: 'Velo Orange', name: 'Neutrino', year: 2021, size: 'ML', color: 0xa9c79a, wheel: '20', mounts: 'disc', fat: 1, dropout: 'horizontal', stack: 0.507, reach: 0.425, seatTube: 0.405, seatAngle: 73, headAngle: 71, headTube: 0.24, chainstay: 0.38, bbDrop: -0.03, rake: 0.025 },
+    // Finn, 2026-12-23: "add the crust feral. The double top tube Hunqapillar 26. Also want the Rivendell platypus". Seat tubes are the makers'
+    // figure less 15 mm, as above. The Feral: Crust's page for the frame (26 x 2.8, rim brakes) and Bike Insights' medium, in its black
+    // with a silver crackle. The Hunqapillar: Rivendell's own sheet of its sizes, the 51, which is a 26" one. Rivendell put the second
+    // tube only on the 58 and 62 (700c); the 51 has one here because Finn wants it. The Platypus: the 55 on Rivendell's chart
+    // (November 2026) and its photos of a 2026 one; its rake isn't listed, so the Gus's is taken. Head tubes let the widest tyre in: room().
+    { ...mtb, id: 'crust-feral', late: true, brand: 'Crust', name: 'Feral', year: 2026, size: 'M', color: 0x202124, stack: 0.539, reach: 0.406, seatTube: 0.465, seatAngle: 72, headAngle: 69, headTube: 0.135, chainstay: 0.425, bbDrop: 0.052, rake: 0.053 },
+    { ...mtb, id: 'rivendell-hunqapillar', late: true, brand: 'Rivendell', name: 'Hunqapillar (double top tube)', year: 2017, size: '51 cm', color: 0x6f7376, stack: 0.565, reach: 0.385, seatTube: 0.495, seatAngle: 71.5, headAngle: 71, headTube: 0.168, chainstay: 0.46, bbDrop: 0.055, rake: 0.048 },
+    { ...mtb, id: 'rivendell-platypus', late: true, brand: 'Rivendell', name: 'Platypus', year: 2026, size: '55 cm', color: 0x6374b4, wheel: '700c', stack: 0.603, reach: 0.415, seatTube: 0.535, seatAngle: 72, headAngle: 69.5, headTube: 0.176, chainstay: 0.53, bbDrop: 0.08, rake: 0.063 },
   ],
 
   // fit: for each wheel size the tyre comes in, [size printed on the sidewall, width in mm].
@@ -407,6 +424,7 @@ export const PARTS = {
     // From The Radavist's pages (header, RADAVIST).
     { id: 'phil-wood-touring-135', late: true, brand: 'Phil Wood', name: 'rear touring hub', points: 40, pitch: 3900, loud: 1, color: 0xd8dbe0, body: ['hg'], holes: [36], width: 135 },
     { id: 'phil-wood-disc-135', late: true, brand: 'Phil Wood', name: 'Pro ISO disc hub', points: 40, pitch: 3900, loud: 1, color: 0xd8dbe0, body: ['hg'], holes: [28, 32], width: 135, disc: '6-bolt' },
+    { id: 'shimano-fh-cx75', late: true, brand: 'Shimano', name: 'FH-CX75 11-speed road disc', year: 2013, points: 18, pitch: 3500, loud: 0.6, color: 0x26262a, body: ['hg11', 'hg'], holes: [28, 32], width: 135, disc: 'centerlock' },
     { id: 'ringle-super-bubba-boost', late: true, brand: 'Ringlé', name: 'Super Bubba Boost', year: 2020, points: 90, pitch: 5200, loud: 1.1, color: 0x1e1e21, body: ['hg'], holes: [28, 32], width: 148, disc: '6-bolt' },
   ],
 
@@ -571,9 +589,9 @@ export const PARTS = {
     { id: 'shimano-xt-m737-cranks', brand: 'Shimano', name: 'Deore XT M737 crankset', year: 1994, rings: [42, 32, 22], arms: 5, color: 0xaeb2b8 },
     { id: 'shimano-xt-m739-cranks', brand: 'Shimano', name: 'Deore XT M739 crankset', year: 1996, rings: [42, 32, 22], arms: 5, color: 0xaeb2b8 },
     { id: 'shimano-xtr-m900-cranks', brand: 'Shimano', name: 'XTR M900 crankset', year: 1991, rings: [46, 36, 26], arms: 5, color: 0x8b8f97 },
-    { id: 'shimano-xtr-m950-cranks', brand: 'Shimano', name: 'XTR M950 crankset', year: 1996, rings: [46, 34, 24], arms: 4, color: 0x9a9ea6 },
-    { id: 'shimano-xtr-m952-cranks', brand: 'Shimano', name: 'XTR M952 crankset', year: 1999, rings: [44, 32, 22], arms: 4, color: 0x9a9ea6 },
-    { id: 'shimano-xt-m750-cranks', brand: 'Shimano', name: 'Deore XT M750 crankset', year: 1999, rings: [44, 32, 22], arms: 4, color: 0xaeb2b8 },
+    { id: 'shimano-xtr-m950-cranks', brand: 'Shimano', name: 'XTR M950 crankset', year: 1996, splined: 'Octalink', rings: [46, 34, 24], arms: 4, color: 0x9a9ea6 },
+    { id: 'shimano-xtr-m952-cranks', brand: 'Shimano', name: 'XTR M952 crankset', year: 1999, splined: 'Octalink', rings: [44, 32, 22], arms: 4, color: 0x9a9ea6 },
+    { id: 'shimano-xt-m750-cranks', brand: 'Shimano', name: 'Deore XT M750 crankset', year: 1999, splined: 'Octalink', rings: [44, 32, 22], arms: 4, color: 0xaeb2b8 },
     { id: 'shimano-stx-rc-cranks', brand: 'Shimano', name: 'STX-RC crankset', year: 1995, rings: [42, 32, 22], arms: 5, color: 0x8b8f97 },
     { id: 'suntour-xc-pro-cranks', brand: 'SunTour', name: 'XC Pro MicroDrive crankset', year: 1992, rings: [42, 32, 20], arms: 5, color: 0x77797f },
     { id: 'suntour-xc-comp-cranks', brand: 'SunTour', name: 'XC Comp crankset', year: 1990, rings: [46, 36, 24], arms: 5, color: 0xb9bdc4 },
@@ -669,9 +687,9 @@ export const PARTS = {
     { id: 'suntour-xc-comp-fd', brand: 'SunTour', name: 'XC Comp front derailleur', year: 1990, top: [44, 48], capacity: 22, color: 0xb9bdc4 },
     { id: 'shimano-deore-m6025-fd', brand: 'Shimano', name: 'Deore M6025 double front derailleur', year: 2015, top: [34, 38], capacity: 10, color: 0x26262a },
     { id: 'shimano-xt-m8025-fd', brand: 'Shimano', name: 'Deore XT M8025 double front derailleur', year: 2015, top: [34, 38], capacity: 10, color: 0x55585e },
-    { id: 'shimano-grx-rx810-fd', brand: 'Shimano', name: 'GRX RX810 front derailleur', year: 2019, top: [46, 50], capacity: 17, color: 0x26262a },
-    { id: 'shimano-105-r7000-fd', brand: 'Shimano', name: '105 R7000 front derailleur', year: 2018, top: [46, 53], capacity: 16, color: 0x26262a },
-    { id: 'campagnolo-record-4-hole-fd', late: true, drilled: true, brand: 'Campagnolo', name: 'Record front derailleur, four-hole cage', year: 1978, top: [50, 54], capacity: 14, saves: 6, color: 0xd8dbe0 },
+    { id: 'shimano-grx-rx810-fd', road: true, brand: 'Shimano', name: 'GRX RX810 front derailleur', year: 2019, top: [46, 50], capacity: 17, color: 0x26262a },
+    { id: 'shimano-105-r7000-fd', road: true, brand: 'Shimano', name: '105 R7000 front derailleur', year: 2018, top: [46, 53], capacity: 16, color: 0x26262a },
+    { id: 'campagnolo-record-4-hole-fd', road: true, late: true, drilled: true, brand: 'Campagnolo', name: 'Record front derailleur, four-hole cage', year: 1978, top: [50, 54], capacity: 14, saves: 6, color: 0xd8dbe0 },
   ],
 
   // pull: which shifters index it (they must share a pull). maxCog: the biggest cog it reaches
@@ -698,14 +716,15 @@ export const PARTS = {
     { id: 'shimano-cues-u6000-rd', brand: 'Shimano', name: 'CUES U6000 rear derailleur', year: 2023, pull: 'cues', maxCog: 50, capacity: 39, cage: 'long', shift: 0.93, color: 0x26262a },
     { id: 'shimano-deore-m6100-rd', brand: 'Shimano', name: 'Deore M6100 rear derailleur', year: 2020, pull: 'shimano12', maxCog: 51, capacity: 41, cage: 'shadow', shift: 0.94, color: 0x26262a },
     { id: 'shimano-deore-m6000-rd', brand: 'Shimano', name: 'Deore M6000 Shadow Plus rear derailleur', year: 2015, pull: 'dynasys', maxCog: 42, capacity: 41, cage: 'shadow', shift: 0.9, color: 0x26262a },
-    { id: 'shimano-xt-m8000-rd', brand: 'Shimano', name: 'Deore XT M8000 Shadow Plus rear derailleur', year: 2015, pull: 'dynasys', maxCog: 42, capacity: 47, cage: 'shadow', shift: 0.95, color: 0x55585e },
+    { id: 'shimano-xt-m8000-rd', brand: 'Shimano', name: 'Deore XT M8000 Shadow Plus rear derailleur', year: 2015, pull: 'dynasys11', maxCog: 42, capacity: 47, cage: 'shadow', shift: 0.95, color: 0x55585e },
     { id: 'shimano-grx-rx810-rd', brand: 'Shimano', name: 'GRX RX810 rear derailleur', year: 2019, pull: 'road11', maxCog: 34, capacity: 40, cage: 'shadow', shift: 0.93, color: 0x26262a },
     { id: 'huret-jubilee-drilled-rd', late: true, drilled: true, brand: 'Huret', name: 'Jubilee rear derailleur, drilled cage', year: 1976, pull: 'friction', maxCog: 28, capacity: 28, cage: 'short', shift: 0.55, saves: 60, color: 0xd8dbe0 },
     { id: 'campagnolo-super-record-drilled-rd', late: true, drilled: true, brand: 'Campagnolo', name: 'Super Record rear derailleur, drilled out', year: 1978, pull: 'friction', maxCog: 26, capacity: 28, cage: 'short', shift: 0.6, saves: 20, color: 0xc9cdd3 },
     // Chain tensioners (kind 'tensioner', from memory): one sprung pulley on the derailleur hanger, to take up a single
-    // speed's slack in vertical dropouts. They don't shift.
+    // speed's slack in vertical dropouts. They don't shift. A two-pulley one takes up the slack of more than one ring in
+    // front as well (`capacity`: 20 teeth for the Melvin, paulcomp.com; Surly says the Singleator is for one ring only).
     { id: 'surly-singleator', brand: 'Surly', name: 'Singleator chain tensioner', year: 1999, kind: 'tensioner', shift: 1, color: 0x26262a },
-    { id: 'paul-melvin', brand: 'Paul Component Engineering', name: 'Melvin chain tensioner', kind: 'tensioner', shift: 1, color: 0xc4c8cf },
+    { id: 'paul-melvin', brand: 'Paul Component Engineering', name: 'Melvin chain tensioner', kind: 'tensioner', capacity: 20, shift: 1, color: 0xc4c8cf },
     // From The Radavist's pages (header, RADAVIST).
     { id: 'madrone-jab-rd', late: true, brand: 'Madrone', name: 'Jab rear derailleur', year: 2025, pull: 'shimano12', maxCog: 52, capacity: 42, cage: 'shadow', shift: 0.93, color: 0x8a8d93 },
     { id: 'paul-powerglide-rd', late: true, brand: 'Paul Component', name: 'Powerglide rear derailleur', year: 1995, pull: 'shimano', maxCog: 30, capacity: 38, cage: 'long', shift: 0.8, color: 0xc0282e },
@@ -713,7 +732,8 @@ export const PARTS = {
     { id: 'suntour-v-gt-rd', late: true, brand: 'SunTour', name: 'V-GT rear derailleur', year: 1974, pull: 'friction', maxCog: 34, capacity: 36, cage: 'long', shift: 0.64, color: 0xc4c8cf },
   ],
 
-  // cogs: every cog's tooth count, smallest first. fits: the hub fittings it goes on (see BODY).
+  // cogs: every cog's tooth count, smallest first. fits: the hub fittings it goes on (see BODY). spacing: 'linkglide' for
+  // CUES cogs, which stand farther apart than other 11-speed ones.
   cassette: [
     { id: 'shimano-uniglide-6-13-30', brand: 'Shimano', name: 'Uniglide 6-speed 13–30', year: 1986, kind: 'cassette', cogs: [13, 15, 18, 21, 26, 30], fits: ['uniglide'], color: 0xc9cdd3 },
     { id: 'shimano-hg-7-12-28', brand: 'Shimano', name: 'HG 7-speed 12–28', year: 1990, kind: 'cassette', cogs: [12, 13, 15, 17, 20, 24, 28], fits: ['hg7', 'hg'], color: 0xb9bdc4 },
@@ -728,12 +748,13 @@ export const PARTS = {
     { id: 'suntour-7-freewheel-13-28', brand: 'SunTour', name: '7-speed freewheel 13–28', year: 1990, kind: 'freewheel', cogs: [13, 14, 16, 18, 21, 24, 28], fits: ['freewheel'], color: 0xb9bdc4 },
     { id: 'shimano-megarange-7', brand: 'Shimano', name: 'MegaRange 7-speed freewheel 14–34', kind: 'freewheel', cogs: [14, 16, 18, 20, 22, 24, 34], fits: ['freewheel'], color: 0x8b8f97 },
     { id: 'microshift-advent-x-11-48', brand: 'microSHIFT', name: 'Advent X 10-speed 11–48', year: 2020, kind: 'cassette', cogs: [11, 13, 15, 18, 21, 24, 28, 34, 40, 48], fits: ['hg'], color: 0x26262a },
-    { id: 'shimano-cues-lg400-11-50', brand: 'Shimano', name: 'CUES LG400 11-speed 11–50', year: 2023, kind: 'cassette', cogs: [11, 13, 15, 17, 20, 23, 26, 30, 36, 43, 50], fits: ['hg'], color: 0x55585e },
+    { id: 'shimano-cues-lg400-11-50', brand: 'Shimano', name: 'CUES LG400 11-speed 11–50', year: 2023, kind: 'cassette', cogs: [11, 13, 15, 17, 20, 23, 26, 30, 36, 43, 50], spacing: 'linkglide', fits: ['hg'], color: 0x55585e },
     { id: 'shimano-deore-m6100-10-51', brand: 'Shimano', name: 'Deore M6100 12-speed 10–51', year: 2020, kind: 'cassette', cogs: [10, 12, 14, 16, 18, 21, 24, 28, 33, 39, 45, 51], fits: ['microspline'], color: 0x55585e },
     { id: 'single-cog-18', brand: '', name: 'Single cog, 18', kind: 'cog', cogs: [18], fits: ['uniglide', 'hg7', 'hg'], color: 0xc9cdd3 },
     { id: 'shimano-hg50-10-11-36', brand: 'Shimano', name: 'HG50 10-speed 11–36', year: 2013, kind: 'cassette', cogs: [11, 13, 15, 17, 19, 21, 24, 28, 32, 36], fits: ['hg'], color: 0xaeb2b8 },
     { id: 'shimano-xt-m8000-11-40', brand: 'Shimano', name: 'Deore XT M8000 11-speed 11–40', year: 2015, kind: 'cassette', cogs: [11, 13, 15, 17, 19, 21, 24, 27, 31, 35, 40], fits: ['hg'], color: 0x8b8f97 },
-    { id: 'shimano-105-r7000-11-32', brand: 'Shimano', name: '105 R7000 11-speed 11–32', year: 2018, kind: 'cassette', cogs: [11, 12, 13, 14, 16, 18, 20, 22, 25, 28, 32], fits: ['hg'], color: 0x8b8f97 },
+    // Its id is from when it was a 105 11-32, which goes only on an 11-speed road hub; this one is made for any Hyperglide hub.
+    { id: 'shimano-105-r7000-11-32', brand: 'Shimano', name: 'Ultegra HG800 11-speed 11–34', year: 2017, kind: 'cassette', cogs: [11, 13, 15, 17, 19, 21, 23, 25, 27, 30, 34], fits: ['hg11', 'hg'], color: 0x8b8f97 },
     // Single cogs for a track hub (from memory). 'fixed': screwed straight on with a lockring, so the cranks turn whenever
     // the wheel does. A single-speed freewheel screws onto the same thread and clicks like a hub (points, pitch, loud).
     { id: 'surly-track-cog-17', brand: 'Surly', name: 'track cog, 17', kind: 'fixed', cogs: [17], fits: ['fixed'], color: 0xc9cdd3 },
@@ -745,6 +766,7 @@ export const PARTS = {
     { id: 'acs-crossfire-18', brand: 'ACS', name: 'Crossfire freewheel, 18', kind: 'freewheel', cogs: [18], fits: ['freewheel'], points: 24, pitch: 3900, loud: 1, color: 0x26262a },
     // From The Radavist's pages (header, RADAVIST).
     { id: 'garbaruk-12-10-50', late: true, brand: 'Garbaruk', name: '12-speed cassette 10–50', kind: 'cassette', cogs: [10, 12, 14, 16, 18, 21, 24, 28, 32, 36, 42, 50], fits: ['microspline'], color: 0x1e1e21 },
+    { id: 'shimano-105-r7000-11-30', late: true, brand: 'Shimano', name: '105 R7000 11-speed 11–30', year: 2018, kind: 'cassette', cogs: [11, 12, 13, 14, 15, 17, 19, 21, 24, 27, 30], fits: ['hg11'], color: 0x8b8f97 },
   ],
 
   // speeds: the most cogs the chain is narrow enough for (8 covers 5- to 8-speed; 1 is a wide
@@ -767,9 +789,10 @@ export const PARTS = {
 
   // speeds: rear clicks (0 for friction only); front: front positions; pull must match the rear
   // derailleur's; friction: can shift without clicks, so it works with anything (more slowly).
-  // bar: 'flat' clamps to flat and swept bars, 'drop' to drop bars, 'any' plugs into a bar end.
+  // bar: 'flat' clamps to flat and swept bars, 'drop' to drop bars, 'any' plugs into a bar end or sits on the down tube.
+  // Written down in pairs, as they are sold; each is two parts on the bike, a rear one here and a front one in frontShifter (below).
   shifters: [
-    { id: 'none', brand: '', name: 'No shifters', speeds: 0, front: 0, shift: 1, bar: 'any' },
+    { id: 'none', brand: '', name: 'No rear shifter', speeds: 0, front: 0, shift: 1, bar: 'any' },
     { id: 'shimano-xt-m730-shifters', brand: 'Shimano', name: 'Deore XT M730 thumb shifters', year: 1986, type: 'thumb', speeds: 6, front: 3, pull: 'shimano', friction: true, bar: 'flat', shift: 0.62, color: 0xc9cdd3 },
     { id: 'shimano-lx-m550-shifters', brand: 'Shimano', name: 'Deore LX M550 thumb shifters', year: 1990, type: 'thumb', speeds: 7, front: 3, pull: 'shimano', friction: true, bar: 'flat', shift: 0.72, color: 0xb9bdc4 },
     { id: 'shimano-dx-m650-shifters', brand: 'Shimano', name: 'Deore DX M650 thumb shifters', year: 1990, type: 'thumb', speeds: 7, front: 3, pull: 'shimano', friction: true, bar: 'flat', shift: 0.76, color: 0xc9cdd3 },
@@ -792,8 +815,13 @@ export const PARTS = {
     { id: 'rivendell-silver2-barend', brand: 'Rivendell', name: 'Silver2 bar-end shifters', type: 'barend', speeds: 0, front: 3, friction: true, ratchet: true, bar: 'any', shift: 0.85, color: 0xd8dbe0 },
     { id: 'shimano-dura-ace-bs77', brand: 'Shimano', name: 'Dura-Ace SL-BS77 bar-end shifters', year: 2004, type: 'barend', speeds: 9, front: 3, pull: 'shimano', friction: true, bar: 'any', shift: 0.9, color: 0xc4c8cf },
     { id: 'shimano-deore-m6000-shifters', brand: 'Shimano', name: 'Deore M6000 Rapidfire Plus', year: 2015, type: 'trigger', speeds: 10, front: 3, pull: 'dynasys', bar: 'flat', shift: 0.9, color: 0x26262a },
-    { id: 'shimano-xt-m8000-shifters', brand: 'Shimano', name: 'Deore XT M8000 Rapidfire Plus', year: 2015, type: 'trigger', speeds: 11, front: 2, pull: 'dynasys', bar: 'flat', shift: 0.95, color: 0x55585e },
+    { id: 'shimano-xt-m8000-shifters', brand: 'Shimano', name: 'Deore XT M8000 Rapidfire Plus', year: 2015, type: 'trigger', speeds: 11, front: 2, pull: 'dynasys11', bar: 'flat', shift: 0.95, color: 0x55585e },
     { id: 'microshift-bs-r11-barend', brand: 'microSHIFT', name: 'BS-R11 bar-end shifters', year: 2016, type: 'barend', speeds: 11, front: 3, pull: 'road11', friction: true, bar: 'any', shift: 0.88, color: 0x26262a },
+    // Down tube shifters (Finn, 2026-12-23): a lever each side of the down tube, the front one always friction (header, DOWN TUBE).
+    { id: 'shimano-sl-r400-downtube', late: true, brand: 'Shimano', name: 'SL-R400 down tube shifters', year: 1999, type: 'downtube', speeds: 8, front: 3, pull: 'shimano', bar: 'any', shift: 0.8, color: 0x8b8f97 },
+    { id: 'shimano-dura-ace-7700-downtube', late: true, brand: 'Shimano', name: 'Dura-Ace SL-7700 down tube shifters', year: 1997, type: 'downtube', speeds: 9, front: 3, pull: 'shimano', friction: true, bar: 'any', shift: 0.92, color: 0xc4c8cf },
+    { id: 'dia-compe-ene-downtube', late: true, brand: 'Dia-Compe', name: 'ENE down tube shifters', type: 'downtube', speeds: 0, front: 3, friction: true, ratchet: true, bar: 'any', shift: 0.85, color: 0xd8dbe0 },
+    { id: 'sunrace-r80-downtube', late: true, brand: 'SunRace', name: 'R80 down tube shifters', type: 'downtube', band: true, speeds: 8, front: 3, pull: 'shimano', bar: 'any', shift: 0.68, color: 0xb9bdc4 },
   ],
 
   // power is the hardest the brakes can slow the bike, in m/s². Cantilevers and mini V-brakes want
@@ -1101,6 +1129,10 @@ export const PARTS = {
   // quill -17 and threadless 6 (Velo Orange), Paul Boxcar 0 (Paul), Cattle Prod 0 (a listing; it came in more), Moto 0 (a
   // listing). T-Bone by eye from photos. Kalloy, A.T.A.C., Force and Hammerhead 0 are guesses: most were sold in more
   // than one angle. Which stems came in which sizes is from memory.
+  // angles: what a threadless stem came in, degrees up from square; rise is the one it is drawn in until another is picked on
+  // the bike (fit.angle), and any of them goes on upside down too (fit.flip). Velo Orange 6 and 17, Thomson 0 and 10 (none
+  // for the 50 mm one), Paul 0 and 15, Ritchey 6, 17 and 30, Salsa Guide 6 (0 is its Trail version) from the makers' and
+  // shops' pages; the Hammerhead's, and the 1" Velo Orange's being the same as its bigger ones, are guesses.
   // Rotors, front and rear the same. size in mm; mount: how it fixes to the hub ('6-bolt' or Shimano's
   // 'centerlock' splines). A 6-bolt rotor goes on a Center Lock hub with an adapter; not the other way round.
   // style is how it looks. A bigger rotor gives the caliper more leverage. From memory.
@@ -1178,16 +1210,28 @@ export const PARTS = {
     { id: 'nitto-technomic-26', brand: 'Nitto', name: 'Technomic, 26.0 road', kind: 'quill', steerer: 1, clamp: 26, length: 90, rise: -17, tall: 70, color: 0xd8dbe0 },
     { id: 'nitto-dirt-drop', brand: 'Nitto', name: 'Dirt Drop', kind: 'quill', steerer: 1.125, clamp: 26, length: 100, rise: 35, color: 0xd8dbe0 },
     { id: 'velo-orange-quill-31', brand: 'Velo Orange', name: 'Grand Cru quill, 1⅛"', kind: 'quill', steerer: 1.125, clamp: 25.4, length: 100, rise: -17, tall: 30, color: 0xd8dbe0 },
-    { id: 'syncros-hammerhead', brand: 'Syncros', name: 'Hammerhead', year: 1997, kind: 'threadless', steerer: 1.125, clamp: 25.4, length: 120, rise: 0, color: 0x9a9da3 },
-    { id: 'velo-orange-threadless', brand: 'Velo Orange', name: 'Grand Cru threadless, 25.4', kind: 'threadless', steerer: 1.125, clamp: 25.4, length: 90, rise: 6, color: 0xd8dbe0 },
-    { id: 'thomson-elite-x4', brand: 'Thomson', name: 'Elite X4', year: 2006, kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 90, rise: 0, color: 0xb9bdc4 },
-    { id: 'thomson-elite-x4-short', brand: 'Thomson', name: 'Elite X4, 50 mm', year: 2006, kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 50, rise: 0, color: 0x26262a },
-    { id: 'paul-boxcar', brand: 'Paul Component', name: 'Boxcar', year: 2015, kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 70, rise: 0, color: 0xd8dbe0 },
-    { id: 'ritchey-4-axis', brand: 'Ritchey', name: '4-Axis', kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 80, rise: 6, color: 0x1c1c1e },
-    { id: 'salsa-guide', brand: 'Salsa', name: 'Guide', kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 60, rise: 0, color: 0x1c1c1e },
-    { id: 'velo-orange-threadless-1', brand: 'Velo Orange', name: 'threadless, 1"', kind: 'threadless', steerer: 1, clamp: 25.4, length: 90, rise: 6, color: 0xd8dbe0 },
-    { id: 'velo-orange-threadless-26', late: true, brand: 'Velo Orange', name: 'threadless, 26.0', kind: 'threadless', steerer: 1.125, clamp: 26, length: 90, rise: 6, color: 0xd8dbe0 },
+    { id: 'syncros-hammerhead', brand: 'Syncros', name: 'Hammerhead', year: 1997, kind: 'threadless', steerer: 1.125, clamp: 25.4, length: 120, rise: 0, angles: [0, 15, 25], color: 0x9a9da3 },
+    { id: 'velo-orange-threadless', brand: 'Velo Orange', name: 'Grand Cru threadless, 25.4', kind: 'threadless', steerer: 1.125, clamp: 25.4, length: 90, rise: 6, angles: [6, 17], color: 0xd8dbe0 },
+    { id: 'thomson-elite-x4', brand: 'Thomson', name: 'Elite X4', year: 2006, kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 90, rise: 0, angles: [0, 10], color: 0xb9bdc4 },
+    { id: 'thomson-elite-x4-short', brand: 'Thomson', name: 'Elite X4, 50 mm', year: 2006, kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 50, rise: 0, angles: [0], color: 0x26262a },
+    { id: 'paul-boxcar', brand: 'Paul Component', name: 'Boxcar', year: 2015, kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 70, rise: 0, angles: [0, 15], color: 0xd8dbe0 },
+    { id: 'ritchey-4-axis', brand: 'Ritchey', name: '4-Axis', kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 80, rise: 6, angles: [6, 17, 30], color: 0x1c1c1e },
+    { id: 'salsa-guide', brand: 'Salsa', name: 'Guide', kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 60, rise: 0, angles: [0, 6], color: 0x1c1c1e },
+    { id: 'velo-orange-threadless-1', brand: 'Velo Orange', name: 'threadless, 1"', kind: 'threadless', steerer: 1, clamp: 25.4, length: 90, rise: 6, angles: [6, 17], color: 0xd8dbe0 },
+    { id: 'velo-orange-threadless-26', late: true, brand: 'Velo Orange', name: 'threadless, 26.0', kind: 'threadless', steerer: 1.125, clamp: 26, length: 90, rise: 6, angles: [6, 17], color: 0xd8dbe0 },
     { id: 'cinelli-1a-drilled', late: true, drilled: true, brand: 'Cinelli', name: '1A quill, drilled out', year: 1975, kind: 'quill', steerer: 1, clamp: 26, length: 100, rise: -17, saves: 30, color: 0xd8dbe0 },
+  ],
+
+  // Quill adapters: a quill that goes down into a threaded steerer (quill: the steerer's size, inches) with a top the size of a
+  // threadless steerer (top) for a threadless stem to clamp round. Needed there and nowhere else. Sizes from Velo Orange,
+  // Rivendell (Nitto's) and Modern Bike's listings.
+  adapter: [
+    { id: 'none', brand: '', name: 'No adapter', color: 0x555555 },
+    { id: 'velo-orange-stem-adapter', late: true, brand: 'Velo Orange', name: 'Threadless Stem Adaptor', quill: 1, top: 1.125, color: 0xd8dbe0 },
+    { id: 'nitto-mtc-adapter', late: true, brand: 'Nitto', name: 'MTC quill adapter', quill: 1, top: 1.125, color: 0xd0d3d8 },
+    { id: 'origin8-adapter-1', late: true, brand: 'Origin8', name: 'Threadless Quill Adapter, 1"', quill: 1, top: 1, color: 0xb9bdc4 },
+    { id: 'origin8-adapter-118', late: true, brand: 'Origin8', name: 'Threadless Quill Adapter, 1⅛"', quill: 1.125, top: 1.125, color: 0x1c1c1e },
+    { id: 'profile-design-adapter', late: true, brand: 'Profile Design', name: 'Conversion Stem Adapter', quill: 1.125, top: 1.125, color: 0xc4c8cf },
   ],
 
   // Cable housing (with its inner cables), shared by two slots: brake housing and shift housing.
@@ -1270,7 +1314,8 @@ const NOT_STEEL = { 'cannondale-m800-92': 'aluminium', 'cannondale-beast-of-the-
 // keep threaded steerers for quill stems, and Bridgestone kept 1" threaded ones.
 const STEERER = { 'rivendell-clem-smith-jr': [1.125, true], 'rivendell-atlantis': [1.125, true], 'rivendell-sam-hillborne': [1, true], 'bridgestone-xo1-92': [1, true],
   'bridgestone-mb0-91': [1, true], 'bridgestone-mb2-91': [1, true], 'rivendell-appaloosa': [1.125, true], 'surly-long-haul-trucker': [1.125, false],
-  'rivendell-gus-boots-willsen': [1.125, false], 'rivendell-wolbis-slugstone': [1, true], 'rivendell-atlantis-650b': [1, true] };
+  'rivendell-gus-boots-willsen': [1.125, false], 'rivendell-wolbis-slugstone': [1, true], 'rivendell-atlantis-650b': [1, true],
+  'rivendell-hunqapillar': [1.125, true], 'rivendell-platypus': [1.125, true] };
 // routing: where the gear cables run (looks only). 'top': late-80s and 90s mountain bikes ran all three
 // cables along the top of the top tube, with a top-pull front derailleur and the rear cable down the
 // drive-side seat stay. 'down': earlier mountain bikes and today's tourers and monstercross frames run
@@ -1512,6 +1557,19 @@ const COLOURWAYS = {
     PARTS[slot] = out;
   }
 }
+// Shifters come in pairs and are two parts (Finn, 2026-12-23: "there should be a front shifter and a rear shifter"): the rear one
+// keeps the pair's id, the front one is `<id>-front`. index: it clicks between rings (the rest are friction in front). All
+// late, so nothing found in the woods moved.
+const ONE = name => name.replace(/ shifters$/, ' shifter');
+PARTS.frontShifter = [{ id: 'none', brand: '', name: 'No front shifter', front: 0, shift: 1, bar: 'any' },
+  ...PARTS.shifters.filter(p => p.front).map(({ speeds, pull, friction, ...p }) => ({ ...p, id: `${p.id}-front`, name: `${ONE(p.name)}, front`, pair: p.id, index: ['rapidfire', 'trigger'].includes(p.type), late: true }))];
+for (const p of PARTS.shifters) if (p.front) p.name = `${ONE(p.name)}, rear`;
+// The front half of a pair of shifters ('none' where there isn't one), and the one a build that names none has: its rear
+// shifter's other half, where there is a front derailleur for it. Rigs, old saves and links from before the split read so.
+export const frontOf = id => PARTS.frontShifter.find(p => p.pair === id)?.id ?? 'none';
+const frontHalf = (rear, mech) => mech === 'none' ? 'none' : frontOf(rear);
+for (const { parts } of PARTS.drivetrain) parts.frontShifter = frontHalf(parts.shifters, parts.frontMech);
+
 // A part's colours, the first first ([part] for a part in one colour). colourway(slot, id, k) is the k-th colour of a
 // part, counting round; stashes and shelves use it.
 export const coloursOf = (slot, part) => part.finish ? PARTS[slot].filter(q => (q.base ?? q.id) === (part.base ?? part.id)) : [part];
@@ -1520,39 +1578,40 @@ export const baseOf = (slot, id) => PARTS[slot]?.find(q => q.id === id)?.base ??
 export const colourway = (slot, id, k, old = false) => { const all = coloursOf(slot, PARTS[slot].find(q => q.id === id)).filter(q => !old || !q.late || q.id === id); return all[Math.abs(Math.floor(k)) % all.length].id; };
 
 export const SLOTS = { frame: 'Frame', tyres: 'Tyres', rims: 'Rims', spokes: 'Spokes', hubs: 'Hubs', bars: 'Cockpit', grips: 'Grips',
-  cranks: 'Crankset', frontMech: 'Front derailleur', rearMech: 'Rear derailleur', cassette: 'Cassette', chain: 'Chain', shifters: 'Shifters', shiftHousing: 'Shift housing', stem: 'Stem', headset: 'Headset',
+  cranks: 'Crankset', frontMech: 'Front derailleur', rearMech: 'Rear derailleur', cassette: 'Cassette', chain: 'Chain', shifters: 'Rear shifter', frontShifter: 'Front shifter', shiftHousing: 'Shift housing', stem: 'Stem', headset: 'Headset',
   ringBolts: 'Chainring bolts', crankCaps: 'Crank caps', brakes: 'Brakes', rotors: 'Rotors', levers: 'Brake levers', brakeHousing: 'Brake housing', saddle: 'Saddle', pedals: 'Pedals', cargo: 'Front rack or bag', rack: 'Rear rack', seatbag: 'Under the saddle',
   framebag: 'Frame bag', stembag: 'Stem or top tube bag', kickstand: 'Kickstand', light: 'Light', paint: 'Paint',
-  rings: 'Chainrings', tail: 'Rear light', bell: 'Bell', collar: 'Seatpost clamp', skewers: 'Skewers', ferrules: 'Ferrules and cable ends', nipples: 'Spoke nipples', headlamp: 'Headlamp (worn)' };
+  rings: 'Chainrings', tail: 'Rear light', bell: 'Bell', collar: 'Seatpost clamp', skewers: 'Skewers', ferrules: 'Ferrules and cable ends', nipples: 'Spoke nipples', headlamp: 'Headlamp (worn)', adapter: 'Stem adapter' };
 
 // The workshop's tabs. Most hold one slot; Wheels, Drivetrain and Brakes hold several.
 export const TABS = { frame: 'Frame', tyres: 'Wheels', bars: 'Cockpit', grips: 'Grips', drivetrain: 'Drivetrain',
   brakes: 'Brakes', saddle: 'Saddle', pedals: 'Pedals', cargo: 'Cargo', paint: 'Paint' };
-export const GROUPS = { bars: ['bars', 'stem', 'headset', 'light', 'headlamp', 'tail', 'bell'], tyres: ['tyres', 'rims', 'spokes', 'nipples', 'hubs', 'skewers'],
-  saddle: ['saddle', 'collar'], drivetrain: ['cranks', 'rings', 'ringBolts', 'crankCaps', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'shiftHousing'],
+export const GROUPS = { bars: ['bars', 'stem', 'adapter', 'headset', 'light', 'headlamp', 'tail', 'bell'], tyres: ['tyres', 'rims', 'spokes', 'nipples', 'hubs', 'skewers'],
+  saddle: ['saddle', 'collar'], drivetrain: ['cranks', 'rings', 'ringBolts', 'crankCaps', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'frontShifter', 'shiftHousing'],
   brakes: ['brakes', 'rotors', 'levers', 'brakeHousing', 'ferrules'], cargo: ['cargo', 'rack', 'seatbag', 'framebag', 'stembag', 'kickstand'] };
 // The parts a wheel is built from. They are changed only by a wheel builder, at a workshop.
 export const WHEEL = ['rims', 'spokes', 'nipples', 'hubs'];
 export const slotsIn = tab => GROUPS[tab] ?? [tab];
 
 // How a cassette fits a hub. A hub lists the fittings it takes; a cassette lists the ones it goes on.
-export const BODY = { uniglide: 'Uniglide', hg7: '7-speed Hyperglide', hg: 'Hyperglide', microspline: 'Micro Spline',
+export const BODY = { uniglide: 'Uniglide', hg7: '7-speed Hyperglide', hg: 'Hyperglide', hg11: '11-speed road Hyperglide', microspline: 'Micro Spline',
   microdrive: 'SunTour MicroDrive', freewheel: 'threaded freewheel', fixed: 'track (fixed-cog)' };
 // How much cable a shifter pulls per click. A shifter only indexes a rear derailleur with the same pull.
 export const PULL = { shimano: 'Shimano', suntour: 'SunTour', sram: 'SRAM 1:1', advent: 'Advent X', cues: 'CUES', shimano12: 'Shimano 12-speed',
-  dynasys: 'Shimano 10/11-speed mountain', road11: 'Shimano 11-speed road', friction: 'friction-era' };
+  dynasys: 'Shimano 10-speed mountain', dynasys11: 'Shimano 11-speed mountain', road11: 'Shimano 11-speed road', friction: 'friction-era' };
 
 const find = (slot, id) => PARTS[slot].find(p => p.id === id);
 // The parts in a groupset, by slot ({} for anything else).
 export const unpack = id => find('drivetrain', id)?.parts ?? {};
 
 // A build is one part id per slot. A build may name a groupset as `drivetrain` instead of its six parts.
-export const STOCK = { frame: 'gt-karakoram-92', tyres: 'panaracer-smoke', bars: 'answer-hyperlite', ...unpack('shimano-deore-lx-m550'),
+// It names no front shifter: normalise() gives it the other half of its rear one.
+export const STOCK = { frame: 'gt-karakoram-92', tyres: 'panaracer-smoke', bars: 'answer-hyperlite', ...(({ frontShifter, ...group }) => group)(unpack('shimano-deore-lx-m550')),
   brakes: 'shimano-xt-m732-canti', levers: 'shimano-xt-m732-levers', saddle: 'selle-italia-flite', cargo: 'none', paint: 'factory',
   grips: 'oury-black', pedals: 'suntour-xc-ii', hubs: 'shimano-fh-m550', rims: 'araya-rm-20', spokes: 'plain-14g',
   brakeHousing: 'shimano-brake-housing', shiftHousing: 'shimano-sis-sp', stem: 'kalloy-quill', rotors: 'none', headset: 'tange-passage',
   ringBolts: 'steel-ring-bolts', crankCaps: 'shimano-dust-caps', light: 'none', kickstand: 'none', rack: 'none', seatbag: 'none', framebag: 'none', stembag: 'none',
-  rings: 'none', tail: 'none', bell: 'none', collar: 'frame-binder', skewers: 'shimano-xt-skewers', ferrules: 'steel-ferrules', nipples: 'nickel-brass-nipples', headlamp: 'none' };
+  rings: 'none', tail: 'none', bell: 'none', collar: 'frame-binder', skewers: 'shimano-xt-skewers', ferrules: 'steel-ferrules', nipples: 'nickel-brass-nipples', headlamp: 'none', adapter: 'none' };
 
 // Wide bikes (Finn, 2026-12-21, Fat Tire Island: "all the shops pretty much sell like super plus size tire builds ... not all fat
 // bikes, but like stuff up to like, 2.8, 3"): whole bikes the island's shops sell (completes.js) and its riders ride. The first
@@ -1619,14 +1678,17 @@ export const PRESETS = {
 // bars rolled in the stem (degrees, positive tips them up and back), the saddle tilted in the post's
 // clamp (degrees, positive is nose up), and the brake levers turned round the bar (degrees from as
 // built, positive tips them down). Tilt and levers are looks only. Limits are [low, high].
-export const FIT = { post: [-80, 200], stem: [-20, 60], bars: [-30, 30], tilt: [-15, 15], lever: [-20, 50], psi: [-10, 10], spacer: [0, 9], slack: [-5, 5], straddle: [-20, 40] };
+export const FIT = { post: [-80, 200], stem: [-20, 60], bars: [-30, 30], tilt: [-15, 15], lever: [-20, 50], psi: [-10, 10], spacer: [0, 11], slack: [-5, 5], straddle: [-20, 40], angle: [0, 40], flip: [0, 1] };
+// A threadless stem's angle (fit.angle, degrees: one of its angles, or 0 for the one it came in) and whether it is on upside down
+// (fit.flip, 1), pointing down as far as it pointed up. Both move the grips.
+export const riseOf = (stem, fit) => stem.kind !== 'threadless' ? stem.rise : (stem.angles?.includes(fit?.angle) ? fit.angle : stem.rise) * (fit?.flip ? -1 : 1) || 0;
 // Cable slack (fit.slack): how long the housing is cut, from -5 (short, pulled close) to +5 (long, swinging loops); looks only.
 // Straddle height (fit.straddle, mm): where a cantilever's straddle yoke sits, up or down from as built; never below the arms' tips. Looks only.
 // Headset spacers' colours (fit.spacer is a place in this list): plain black and silver alloy, the headset's own colour, and
 // anodised ones as sold in packs. Looks only.
 // On a threadless stem the stem height is the spacer stack (geometry.js SPACERS_AT: 20 mm at 0).
 export const SPACER_COLOURS = [['Black', 0x1c1c1e], ['Silver', 0xc4c8cf], ['As the headset', null], ['Red', 0xb3262b], ['Blue', 0x2456a8],
-  ['Purple', 0x6b3fa0], ['Gold', 0xc9a227], ['Green', 0x3f8a46], ['Pewter', 0x8a8d8f], ['Turquoise', 0x2a9d9a]];
+  ['Purple', 0x6b3fa0], ['Gold', 0xc9a227], ['Green', 0x3f8a46], ['Pewter', 0x8a8d8f], ['Turquoise', 0x2a9d9a], ['Orange', 0xee7a26], ['Burnt orange', 0xc0561e]];   // saves keep the number: add at the end, and FIT.spacer goes up with it
 // Tyre pressure: the fit's psi setting runs from -10 (soft) to +10 (firm) around a middle pressure that
 // suits the tyre's width, roughly what tyre makers suggest for a 75 kg rider: 2.1" MTB about 35 psi,
 // 38 mm gravel about 60, 28 mm road about 75. Each step is 3.5% of it.
@@ -1676,9 +1738,11 @@ const PLUS = ['surly-krampus', 'surly-bridge-club', 'crust-scapegoat', 'rivendel
 // (Beachcomber: 26 x 2.8 or 27.5 x 2.6) and the 27.5 x 2.8 the Barge is specified with on Bike Insights. The Wombat is built round 2.6s;
 // Crust says a 2.8 goes in but is tight. The Malocchio's 42 is its fork's: Crust says 35 behind, and the game fits both wheels alike.
 // The Scapegoat takes 27.5 x 3.8, more than its geometry here clears, so it stays a plain plus frame. No figure found for the Dreamer.
+// The Feral's 26 x 2.8 is from Crust's page, the Hunqapillar's 2.4 and the Platypus's 50 from Rivendell's charts.
 const TAKES = { 'crust-evasion': { '26': 76, '650b': 71 }, 'crust-noreaster': { '650b': 71 }, 'crust-wombat': { '650b': 71 }, 'crust-bombora': { '650b': 60 },
   'crust-romanceur': { '650b': 57 }, 'crust-lightning-bolt': { '650b': 48 }, 'crust-malocchio': { '700c': 42 },
-  'stridsland-beachcomber': { '26': 71, '650b': 66 }, 'stridsland-barge': { '650b': 71 } };
+  'stridsland-beachcomber': { '26': 71, '650b': 66 }, 'stridsland-barge': { '650b': 71 },
+  'crust-feral': { '26': 71 }, 'rivendell-hunqapillar': { '26': 61 }, 'rivendell-platypus': { '700c': 50 } };
 PARTS.frame.forEach(f => {
   if (TAKES[f.id]) f.takes = TAKES[f.id];
   if (PLUS.includes(f.id) || f.takes?.[f.wheel] > 65) f.plus = true;
@@ -1721,6 +1785,8 @@ const roomy = (frame, wheel, inner) => {
 };
 // Whether a hub is as wide as the frame's dropouts, or near enough for a steel one.
 const spaced = (frame, rear, hub) => hub.width === rear || (frame.metal === 'steel' && Math.abs(hub.width - rear) <= 5);
+// Whether a stem goes on by way of a quill adapter: a threadless one on a threaded steerer (a Bullmoose bar is its own stem).
+const adapting = (frame, stem, bars) => frame.threaded && stem.kind === 'threadless' && bars.type !== 'bullmoose';
 export function why(slot, part, build) {
   const on = s => find(s, build[s]) ?? find(s, STOCK[s]), frame = on('frame'), disc = on('brakes').type === 'disc', inch = x => x === 1 ? '1"' : '1⅛"';
   if (slot === 'brakes') {                    // the frame's mounts; hydraulic levers come only for flat bars here
@@ -1788,10 +1854,18 @@ export function why(slot, part, build) {
     if (bar.type !== 'bullmoose' && part.clamp < bar.clamp) return `${part.clamp} mm clamp: the bar is ${bar.clamp} mm`;
     return null;
   }
+  if (slot === 'adapter') {                   // a threadless stem on a threaded steerer needs one; nothing else has a use for it
+    if (!adapting(frame, on('stem'), on('bars'))) return part.id === 'none' ? null : 'only for a threadless stem on a threaded steerer';
+    if (part.id === 'none') return 'the threadless stem needs one on this threaded steerer';
+    if (part.quill !== frame.steerer) return `for a ${inch(part.quill)} steerer: this one is ${inch(frame.steerer)}`;
+    return part.top > on('stem').steerer ? `its top is ${inch(part.top)}: too big for a ${inch(on('stem').steerer)} stem` : null;
+  }
   // A fixed cog turns the cranks backwards whenever the wheel goes back, and would fold a derailleur or tensioner into the spokes.
-  if (slot === 'cassette') return !part.fits.some(b => on('hubs').body.includes(b)) ? `needs a ${part.fits.map(b => BODY[b]).join(' or ')} hub`
+  if (slot === 'cassette') return !part.fits.some(b => on('hubs').body.includes(b)) ? `needs ${/^11/.test(BODY[part.fits[0]]) ? 'an' : 'a'} ${part.fits.map(b => BODY[b]).join(' or ')} hub: yours is ${on('hubs').body.map(b => BODY[b]).join(' or ')}`
+    : part.kind === 'freewheel' && part.cogs.length > 1 && (on('hubs').eccentric || on('hubs').body.includes('fixed')) ? `${part.cogs.length} cogs: the ${on('hubs').brand} hub has room for one`
     : part.kind === 'fixed' && on('rearMech').id !== 'none' ? `fixed cog: back-pedalling would tear the ${on('rearMech').kind === 'tensioner' ? 'tensioner' : 'rear derailleur'} off (take it off first)` : null;
-  if (slot === 'rearMech') return part.id !== 'none' && on('cassette').kind === 'fixed' ? `the fixed cog would tear it off: back-pedalling winds the chain back through it` : null;
+  if (slot === 'rearMech') return part.id === 'none' ? null : frame.hanger === false ? `the ${frame.name} has no derailleur hanger to bolt it to: track frames run one cog`
+    : on('cassette').kind === 'fixed' ? `the fixed cog would tear it off: back-pedalling winds the chain back through it` : null;
   if (slot === 'levers') {
     const brakes = on('brakes');
     if ((part.id === 'none') !== (brakes.id === 'none')) return part.id === 'none' ? 'the brakes need levers' : 'no brakes to pull';
@@ -1802,7 +1876,8 @@ export function why(slot, part, build) {
     if (!brakes.hydraulic && part.hose) return 'hydraulic levers: the brakes are cable-pulled';
     return null;
   }
-  if (slot === 'shifters') return part.bar === 'any' || part.bar === barKind(on('bars')) ? null : 'needs flat or swept bars, or bar-end shifters';
+  if ((slot === 'shifters' || slot === 'frontShifter') && part.type === 'downtube' && !slimTube(frame)) return `down tube shifters: their bosses or clamp want a slim steel tube, and the ${frame.name}'s is ${frame.metal === 'steel' ? 'too fat' : frame.metal}`;
+  if (slot === 'shifters' || slot === 'frontShifter') return part.bar === 'any' || part.bar === barKind(on('bars')) ? null : 'needs flat or swept bars (on drop bars, use bar-end or down tube shifters)';
   if (BAGS.includes(slot) && part.id !== 'none') {
     const at = placeOf(part), set = on('seatbag').type === 'bikepacking' ? on('seatbag') : null;
     if (at !== slot) return `goes ${{ cargo: 'on the front', rack: 'on the back', seatbag: 'under the saddle', framebag: 'in the frame', stembag: 'by the stem' }[at]}`;
@@ -1811,12 +1886,14 @@ export function why(slot, part, build) {
   }
   return null;
 }
+// Down tube shifters go on a slim steel tube (a clamp is made for 28.6 or 31.8 mm), not a fat one or a load bike's.
+export const slimTube = frame => frame.metal === 'steel' && frame.fat <= 1.1 && !frame.bed;
 // The slots whose part hangs on another's, in the order a build is put right (the stem on the frame's
 // steerer and the bar's clamp, too): the rim on the frame,
 // the hub on the rim and frame, tyres on the frame and rim, the cassette on the hub, levers and
 // shifters on the bars, and brake housing that is safe on brakes. Brakes come first (on the frame's
 // mounts), since rims, hubs, rotors and levers hang on them; the headset on the steerer; crank caps on the crank.
-const DEPENDS = ['brakes', 'rims', 'hubs', 'tyres', 'rotors', 'cassette', 'stem', 'headset', 'levers', 'shifters', 'brakeHousing', 'crankCaps', 'rings'];
+const DEPENDS = ['brakes', 'rims', 'hubs', 'tyres', 'rotors', 'cassette', 'stem', 'adapter', 'headset', 'levers', 'shifters', 'frontShifter', 'brakeHousing', 'crankCaps', 'rings'];
 
 // The parts that can go in a slot on this build.
 export const options = (slot, build) => PARTS[slot].filter(p => !why(slot, p, build));
@@ -1832,12 +1909,14 @@ export function normalise(build, has = () => true) {
   for (const slot in SLOTS) {
     const id = build?.[slot] ?? group[slot];
     out[slot] = find(slot, id) ? id : STOCK[slot];
+    if (slot === 'frontShifter') out[slot] = find(slot, build?.[slot]) ? build[slot] : frontHalf(out.shifters, out.frontMech);
   }
   if (build?.light && build.light !== 'none' && (build.headlamp ?? 'none') === 'none' && find('headlamp', build.light)) out.headlamp = build.light;   // headlamps were lights before 2026-12-20
   for (const slot of BAGS) {                   // a rack or bag named in the wrong place (an old save's rear rack as its cargo) moves to its own
     const at = placeOf(find(slot, out[slot]));
     if (out[slot] !== 'none' && at !== slot) { if (at && (slot === 'cargo' || out[at] === 'none')) out[at] = out[slot]; out[slot] = 'none'; }
   }
+  if (find('frame', out.frame).hanger === false) out.rearMech = 'none';   // nothing to bolt one to
   if (find('frame', out.frame).bed) out.cargo = 'none';   // a load bed takes the front rack's place
   if (find('seatbag', out.seatbag).type === 'bikepacking') {   // a whole bikepacking set brings its own frame bag and bar roll
     if (out.framebag !== 'none') out.framebag = 'none';
@@ -1850,6 +1929,7 @@ export function normalise(build, has = () => true) {
       const hub = find('hubs', out.hubs);
       real = [...real.filter(p => holesOf(p, hub)), ...real.filter(p => !holesOf(p, hub))];
     }
+    if (slot === 'frontShifter') real.sort((a, b) => (b.pair === out.shifters) - (a.pair === out.shifters));   // the rear one's other half
     const ok = options(slot, out);
     out[slot] = (real.find(p => has(slot, p.id)) ?? real[0] ?? ok[0]).id;
   }
@@ -1877,6 +1957,7 @@ export function resolve(build) {
     const [sizeF, w] = p.tyres.fit[p.frame.wheelF];
     p.tyres.front = { size: sizeF, width: Math.round((w + width - nominal) * 10) / 10 };
   }
+  p.stem = { ...p.stem, rise: riseOf(p.stem, b.fit) };
   p.holes = holesOf(p.rims, p.hubs);
   // Swapped chainrings take the place of the crankset's own (drawn in their own colour).
   if (p.rings.id !== 'none') p.cranks = { ...p.cranks, rings: p.rings.teeth, ringColor: p.rings.color, ringDrilled: !!p.rings.drilled, nw: p.rings.nw, guard: false, swapped: true };
@@ -1888,34 +1969,48 @@ export function resolve(build) {
 // What the parts add up to: the chainrings (smallest first) and cogs (largest first) the rider can
 // actually use, how crisply it shifts (0 to 1), how much of the brakes' power gets through (0 to 1),
 // and a note for everything that fits but works badly. p is what resolve() returns.
+const an = words => `${/^(8|11|[aeiou]|SR)/i.test(words) ? 'an' : 'a'} ${words}`, An = words => an(words).replace(/^a/, 'A');
 export function gearing(p) {
-  const { cranks, frontMech: fd, rearMech: rd, cassette: cs, chain, shifters: sh, levers, brakes } = p, notes = [];
+  const { cranks, frontMech: fd, rearMech: rd, cassette: cs, chain, shifters: sh, frontShifter: fs, levers, brakes } = p, notes = [];
   let rings = [...cranks.rings].sort((a, b) => a - b), cogs = [...cs.cogs].sort((a, b) => b - a);
-  let shift = rd.id === 'none' ? sh.shift : (rd.shift + sh.shift) / 2;
-  const n = cs.cogs.length, middle = list => list[Math.floor(list.length / 2)];
+  const n = cs.cogs.length, middle = list => list[Math.floor(list.length / 2)], tensioner = rd.kind === 'tensioner';
+  let shift = n === 1 && rings.length > 1 ? fs.shift : rd.id === 'none' ? sh.shift : (rd.shift + sh.shift) / 2;   // one cog: only the front shifts
 
   if (rings.length > 1) {                     // the front
-    if (fd.id === 'none' || !sh.front) {
+    // Rings of different sizes need something to take up the chain between them: a derailleur, or a tensioner made for it.
+    const stays = fd.id === 'none' ? 'No front derailleur' : !fs.front ? 'No front shifter' : rd.id === 'none' ? 'No rear derailleur or tensioner to take up the chain'
+      : tensioner && !rd.capacity ? `The ${rd.brand} ${rd.name} is for one ring (the Paul Melvin takes up to 20 teeth between rings)` : null;
+    if (stays) {
       rings = [middle(rings)];
-      notes.push(`${fd.id === 'none' ? 'No front derailleur' : 'No front shifter'}: the chain stays on the ${rings[0]} ring`);
+      notes.push(`${stays}: the chain stays on the ${rings[0]} ring`);
     } else {
       const top = rings[rings.length - 1], lost = [];
       if (top < fd.top[0] || top > fd.top[1]) {
         shift *= 0.9;
         notes.push(`The front derailleur is shaped for ${fd.top[0]}–${fd.top[1]} big rings, not ${top}: front shifts are rough`);
       }
-      while (rings.length > 1 && (rings[rings.length - 1] - rings[0] > fd.capacity || rings.length > sh.front)) lost.push(rings.shift());
-      if (lost.length) notes.push(`The ${lost.join(' and ')} ring${lost.length > 1 ? 's are' : ' is'} out of the front derailleur's reach`);
+      if (fs.index && fd.road) {
+        shift *= 0.85;
+        notes.push('A clicking mountain front shifter pulls the wrong amount of cable for a road front derailleur: the chain rubs (a friction one, a thumb, bar-end or down tube shifter, works)');
+      }
+      while (rings.length > 1 && (rings[rings.length - 1] - rings[0] > fd.capacity || rings.length > fs.front)) lost.push(rings.shift());
+      if (lost.length) notes.push(rings.length === fs.front && cranks.rings.length > fs.front ? `The front shifter has ${fs.front} positions: the ${lost.join(' and ')} ring goes unused` : `The ${lost.join(' and ')} ring${lost.length > 1 ? 's are' : ' is'} out of the front derailleur's reach`);
+      if (tensioner && rings[rings.length - 1] - rings[0] > rd.capacity) {
+        const out = rings.filter(r => rings[rings.length - 1] - r > rd.capacity);
+        rings = rings.filter(r => !out.includes(r));
+        notes.push(`The tensioner takes up ${rd.capacity} teeth between rings: the ${out.join(' and ')} ring goes unused`);
+      }
+      if (chain.speeds === 1 && rings.length > 1) { shift *= 0.6; notes.push('A single-speed chain is wide and stiff: it is slow to climb from ring to ring (a 5–8-speed chain shifts better)'); }
     }
   } else if (fd.id !== 'none') notes.push('The front derailleur has nothing to do on a single ring');
+  else if (fs.id !== 'none') notes.push('The front shifter has nothing to do on a single ring');
 
   // How the shifter sounds (sound.js): its mechanism, or a friction lever's when it is run in friction mode.
-  let lever = { rapidfire: 'trigger', trigger: 'trigger', thumb: 'thumb', grip: 'grip', barend: 'barend' }[sh.type] ?? null;
-  const tensioner = rd.kind === 'tensioner';
+  let lever = { rapidfire: 'trigger', trigger: 'trigger', thumb: 'thumb', grip: 'grip', barend: 'barend', downtube: 'barend' }[n === 1 && sh.id === 'none' && rings.length > 1 ? fs.type : sh.type] ?? null;
   if (n > 1) {                                // the back
     if (rd.id === 'none' || tensioner || (!sh.speeds && !sh.friction)) {
       cogs = [middle(cogs)];
-      notes.push(rd.id === 'none' ? `No rear derailleur: one cog only, the ${cogs[0]}` : tensioner ? `A chain tensioner doesn't shift: one cog only, the ${cogs[0]}` : `No shifters: stuck on the ${cogs[0]} cog`);
+      notes.push(rd.id === 'none' ? `No rear derailleur: one cog only, the ${cogs[0]}` : tensioner ? `A chain tensioner doesn't shift: one cog only, the ${cogs[0]}` : `No rear shifter: stuck on the ${cogs[0]} cog`);
     } else {
       const far = cogs.filter(c => c > rd.maxCog + 2);
       if (far.length) {
@@ -1927,13 +2022,18 @@ export function gearing(p) {
         lever = sh.ratchet ? 'ratchet' : 'friction';
         shift *= 0.8;
         notes.push('Friction shifting: works with anything, but you find each gear by feel');
-      } else if (sh.pull !== rd.pull || sh.speeds !== n) {
-        const what = sh.pull !== rd.pull ? `${PULL[sh.pull]} shifters don't index a ${PULL[rd.pull]} derailleur` : `${sh.speeds}-speed shifters on ${n}-speed cogs`;
+      } else if (sh.pull !== rd.pull || sh.speeds !== n || (sh.pull === 'cues') !== (cs.spacing === 'linkglide')) {
+        const what = sh.pull !== rd.pull ? `${An(PULL[sh.pull])} shifter pulls the wrong amount of cable for ${an(PULL[rd.pull])} derailleur`
+          : sh.speeds !== n ? `${An(`${sh.speeds}-speed`)} shifter on ${n} cogs` : cs.spacing ? 'CUES cogs stand farther apart than this shifter clicks' : 'A CUES shifter clicks for CUES cogs, which stand farther apart than these';
         if (sh.friction) { shift *= 0.8; lever = sh.ratchet ? 'ratchet' : 'friction'; notes.push(`${what}: shifting in friction mode`); }
-        else {
+        else if (sh.pull === rd.pull && sh.pull === 'shimano' && sh.speeds + n === 15) {   // 7 and 8: about a quarter of a millimetre out a click
+          shift *= 0.7;
+          if (sh.speeds < cogs.length) cogs = cogs.slice(0, sh.speeds);
+          notes.push(`${what}: 7- and 8-speed clicks are nearly the same, so it works, but it drifts off toward the ends`);
+        } else {
           shift *= 0.45;
           if (sh.speeds < cogs.length) cogs = cogs.slice(0, sh.speeds);
-          notes.push(`${what}: shifts land between cogs`);
+          notes.push(`${what}: it clicks between cogs (match the ${sh.pull !== rd.pull ? 'make and generation' : sh.speeds !== n ? 'number of speeds' : 'cassette'}, or shift by friction)`);
         }
       }
     }
@@ -1946,22 +2046,22 @@ export function gearing(p) {
   if (tensioner && p.frame.dropout !== 'vertical') notes.push(`The ${p.frame.name}'s ${p.frame.dropout} dropouts tension the chain: the tensioner isn't needed`);
   const fixed = cs.kind === 'fixed';
   if (fixed) notes.push('Fixed gear: no coasting. The cranks turn whenever the wheel does; back-pedal to slow, lock it up to skid');
-  if (fixed && sh.id !== 'none') notes.push('Shifters with nothing to shift: a fixed gear has one cog');
+  if (n === 1 && sh.id !== 'none') notes.push('The rear shifter has nothing to shift: there is one cog');
 
   const width = s => s <= 8 ? 8 : s;          // 5- to 8-speed chains are all one width
   if (chain.speeds === 1 && n > 1) { shift *= 0.4; notes.push('A single-speed chain is too wide for these cogs: it rubs and skips'); }
   else if (chain.speeds > 1 && width(chain.speeds) < width(n)) { shift *= 0.7; notes.push(`A ${chain.speeds === 8 ? '5–8' : chain.speeds}-speed chain is too wide for ${n}-speed cogs: it rubs`); }
 
   const sh_h = p.shiftHousing, br_h = p.brakeHousing;
-  if (sh.id !== 'none') {                     // the shift cable: sticky cable is slow cable
+  if (sh.id !== 'none' || fs.id !== 'none') { // the shift cable: sticky cable is slow cable
     shift *= 1 - 0.3 * sh_h.drag;
     if (sh_h.kind === 'brake' && sh.speeds) { shift *= 0.75; notes.push('Coiled brake housing on the gears: it shortens on bends, so index shifts land vaguely'); }
   }
-  const { frame, hubs, stem, bars } = p;      // the cockpit: adapters and shims that make a stem fit
+  const { frame, hubs, stem, bars, adapter } = p;      // the cockpit: adapters and shims that make a stem fit
   if (bars.type === 'bullmoose') notes.push('A Bullmoose bar is its own quill stem: the stem stays in the box');
   else {
     if (stem.kind === 'threadless' && frame.threaded) notes.push('A threadless stem on a threaded steerer: it sits on a quill adapter, a little higher');
-    if (stem.kind === 'threadless' && stem.steerer > frame.steerer) notes.push('A 1⅛" stem on a 1" steerer: it clamps on with a shim');
+    if (stem.kind === 'threadless' && stem.steerer > (adapter.top ?? frame.steerer)) notes.push('A 1⅛" stem on a 1" steerer: it clamps on with a shim');
     if (stem.clamp > bars.clamp) notes.push(`A ${bars.clamp} mm bar in a ${stem.clamp} mm stem: it clamps with a shim`);
   }
   // a hub a little wider or narrower than the frame
@@ -1987,6 +2087,7 @@ export function gearing(p) {
 
 export const title = p => `${p.brand} ${p.name}${p.finish ? `, ${p.finish}` : ''}`.trim();
 
+const WHERE = { barend: 'bar-end', downtube: 'down tube' };
 // One line of detail for the parts list.
 export function detail(slot, p, build) {
   const frame = find('frame', build.frame) ?? find('frame', STOCK.frame);
@@ -1997,12 +2098,13 @@ export function detail(slot, p, build) {
     tyres: () => [p.fit[wheelOf(frame, build)]?.[0] ?? (p.fit['26'] ?? Object.values(p.fit).at(-1))[0], frame.wheelF && p.fit[frame.wheelF] ? `${p.fit[frame.wheelF][0]} front` : null, p.studs ? 'studded' : null, `${p.wall} wall`],
     bars: () => (p.type === 'drop' ? [`${p.width} mm drop bar`, p.flare ? `${p.flare}° flare` : null]
       : [`${p.width} mm`, `${p.rise} mm rise`, `${p.sweep}° sweep`]).concat(`${p.clamp} mm clamp`),
-    cranks: () => [p.year, p.rings.join('/'), p.spindle === 'external' ? 'external bearings' : 'square taper'],
-    frontMech: () => [p.year, `for ${p.top[0]}–${p.top[1]} big rings`],
-    rearMech: () => p.kind === 'tensioner' ? [p.year, 'single speed only'] : [p.year, `up to ${p.maxCog} teeth`, PULL[p.pull]],
+    cranks: () => [p.year, p.rings.join('/'), p.spindle === 'external' ? 'external bearings' : p.splined ? `${p.splined} splined spindle` : 'square taper'],
+    frontMech: () => [p.year, p.road ? 'road' : null, `for ${p.top[0]}–${p.top[1]} big rings`],
+    rearMech: () => p.kind === 'tensioner' ? [p.year, p.capacity ? `one cog, and rings up to ${p.capacity} teeth apart` : 'one cog, one ring'] : [p.year, `up to ${p.maxCog} teeth`, PULL[p.pull]],
     cassette: () => p.cogs.length === 1 ? [p.year, p.kind === 'fixed' ? 'fixed' : p.kind === 'freewheel' ? 'freewheel' : 'single cog', `${p.cogs[0]} teeth`, `${p.fits.map(b => BODY[b]).join(' or ')} hub`] : [p.year, `${p.cogs.length}-speed`, `${p.cogs[0]}–${p.cogs[p.cogs.length - 1]}`, `${p.fits.map(b => BODY[b]).join(' or ')} hub`],
     chain: () => [p.year, p.speeds === 1 ? 'single speed' : p.speeds === 8 ? '5–8-speed' : `${p.speeds}-speed`],
-    shifters: () => [p.year, p.speeds ? `${p.speeds}-speed ${PULL[p.pull]}` : 'friction', p.speeds && p.friction ? 'friction mode' : null, p.type === 'barend' ? 'bar-end' : p.type],
+    shifters: () => [p.year, p.speeds ? `${p.speeds}-speed ${PULL[p.pull]}` : 'friction', p.speeds && p.friction ? 'friction mode' : null, WHERE[p.type] ?? p.type],
+    frontShifter: () => [p.year, p.index ? `clicks between ${p.front} rings` : 'friction, for 2 or 3 rings', WHERE[p.type] ?? p.type],
     brakes: () => [p.year, { v: 'V-brake', 'mini-v': 'mini V-brake', canti: 'cantilever', disc: p.hydraulic ? 'hydraulic disc' : 'cable disc' }[p.type],
       p.type === 'disc' && !p.hydraulic ? `${p.pull} pull` : null],
     rotors: () => [p.year, `${p.size} mm`, p.mount === 'centerlock' ? 'Center Lock' : '6-bolt'],
@@ -2012,7 +2114,8 @@ export function detail(slot, p, build) {
     levers: () => [p.year, p.type === 'road' ? 'road' : 'flat bar', p.hose ? `${p.brand} hydraulic` : `${p.pull} pull`],
     saddle: () => [p.year],
     grips: () => [],
-    stem: () => [p.year, p.kind, `${p.steerer === 1 ? '1"' : '1⅛"'} steerer`, `${p.clamp} mm bar`, `${p.length} mm`, `${p.rise > 0 ? '+' : ''}${p.rise}°`],
+    stem: () => [p.year, p.kind, `${p.steerer === 1 ? '1"' : '1⅛"'} steerer`, `${p.clamp} mm bar`, `${p.length} mm`, p.angles ? `${p.angles.map(a => a ? `±${a}°` : '0°').join(' or ')}` : `${p.rise > 0 ? '+' : ''}${p.rise}°`],
+    adapter: () => p.id === 'none' ? [] : [`for a ${p.quill === 1 ? '1"' : '1⅛"'} threaded steerer`, `takes ${p.top === 1 ? 'any' : 'a 1⅛"'} threadless stem`],
     hubs: () => [p.year, p.eccentric ? 'eccentric' : null, p.body.includes('fixed') ? 'fixed or free' : null, p.disc ? `${p.disc === 'centerlock' ? 'Center Lock' : '6-bolt'} disc` : null, p.points ? `${p.points} clicks a turn` : p.body.includes('freewheel') && !p.body.some(b => b !== 'freewheel' && b !== 'fixed') ? null : 'silent', p.body.map(b => BODY[b]).join(' or '), `${p.holes.join('/')} holes`, `${p.width} mm`],
     rims: () => [p.year, p.sizes.map(wheelName).join('/'), `${p.holes.join('/')} holes`, `${p.inner} mm inside`, US.ounces(p.weight)],
     spokes: () => [p.gauge[0] === p.gauge[1] ? `plain ${p.gauge[0]} mm` : `butted ${p.gauge.join('/')} mm`],

@@ -551,6 +551,8 @@ export function crankset(part, M, { crank = 0.17, armX = ARM_X, wide = 0, bolts 
   // ext: the spindle is fixed to the right arm, in bearings outside the shell. 'cnc' arms are machined from bar stock
   // (White Industries, Middleburn, Hope): slim, softly rounded, a groove down the face.
   const direct = !!part.direct || st.arm === 'hollow', ext = part.spindle === 'external' || st.arm === 'hollow', cnc = st.arm === 'cnc';
+  // White Industries bolt both arms onto the spindle, an extractor cap over each bolt (whiteind.com); so does any crank given extractor caps.
+  const wi = pid(part).startsWith('white-industries-'), bolted = wi || caps?.style === 'extractor';
   const rings = [...(part.rings ?? [40])].sort((a, b) => b - a), n = rings.length, arms = part.arms ?? 5;
   const ringX = i => -RING_X - (n - 1 - i) * RING_STEP;
   const modern = arms === 4 && (part.year ?? 0) >= 2010 || part.color === 0x26262a;
@@ -680,17 +682,22 @@ export function crankset(part, M, { crank = 0.17, armX = ARM_X, wide = 0, bolts 
         face.rotateY(s * Math.PI / 2); if (s < 0) face.rotateX(Math.PI);   // facing outwards on both sides
         put(g, face, M(part.color === 0x26262a ? 0x45474d : broad ? 0xe4e7ec : 0xdadde2), [s * (armX + depth / 2 + 0.0021), 0, 0]);
       }
-      if (ext) {                                 // two-piece crank: a preload cap and two pinch bolts on the left; the right arm's spindle is flush
+      const face = armX + depth / 2 + (cnc ? 0.0035 : 0.002);      // the arm's outer face, bevel and all: what is on it has to stand proud of this
+      if (ext && bolted) {                       // an extractor cap on both arms: a threaded ring, two holes for the pin spanner, the arm bolt's hex in the middle
+        discX(g, dark, 0.0136, 0.0012, s * face, 0, 0, 20);
+        discX(g, capM, 0.0124, 0.003, s * face, 0, 0, 20);
+        discX(g, dark, 0.0056, 0.0012, s * (face + 0.0013), 0, 0, 6);
+        for (const k of [-1, 1]) discX(g, dark, 0.0013, 0.0012, s * (face + 0.0013), k * 0.0089, 0, 6);
+      } else if (ext) {                          // two-piece crank: a preload cap on the left; the right arm's spindle is flush
         if (s > 0) {
           discX(g, caps?.color != null ? capM : dark, cnc ? 0.0125 : 0.0105, 0.003, armX + depth / 2 + 0.003, 0, 0, cnc ? 16 : 12);
-          if (caps?.style === 'extractor') discX(g, dark, 0.0045, 0.0012, armX + depth / 2 + 0.0048, 0, 0, 6);   // the self-extractor's hex
           for (const k of [-1, 1]) discX(g, dark, 0.0018, 0.001, armX + depth / 2 + 0.0047, k * 0.004, 0, 5);
-          for (const y of [0.026, 0.036]) {
-            rod(g, hardware, 0.0022, v(armX, y, -w0 - 0.003), v(armX, y, w0 + 0.003), 6);
-            discX(g, hardware, 0.0032, 0.004, armX, y, w0 + 0.004, 6).rotation.set(Math.PI / 2, 0, 0);
-          }
-        } else discX(g, M(STEEL), 0.011, 0.002, -(armX + depth / 2 + 0.002), 0, 0, 12);
-      } else cap(s, armX + depth / 2 + 0.0028, st.arm === 'xtr' || st.arm === 'hollow4' ? 'hex' : 'pins');
+        } else discX(g, M(STEEL), 0.011, 0.002, -face, 0, 0, 12);
+      } else cap(s, face + 0.0008, st.arm === 'xtr' || st.arm === 'hollow4' ? 'hex' : 'pins');
+      if (ext && !wi && s > 0) for (const y of [0.026, 0.036]) {     // the left arm's pinch bolts
+        rod(g, hardware, 0.0022, v(armX, y, -w0 - 0.003), v(armX, y, w0 + 0.003), 6);
+        discX(g, hardware, 0.0032, 0.004, armX, y, w0 + 0.004, 6).rotation.set(Math.PI / 2, 0, 0);
+      }
       discX(g, M(STEEL), w1 * 0.55, 0.002, s * (armX + depth / 2 + 0.002), s * crank, 0, 8);   // pedal thread insert
     }
   }
@@ -1428,11 +1435,22 @@ export function roadLever(part, M) {
 }
 
 // Shifters, in the bar frame. Thumb shifters sit on top of the bar; Rapidfire pods and triggers
-// hang under it; a Grip Shift is a twist collar; a bar-end shifter plugs into the bar's open end.
+// hang under it; a Grip Shift is a twist collar; a bar-end shifter plugs into the bar's open end. A down tube shifter is in a frame of
+// its own: x out from the tube's side, y along the tube, the way the lever points.
 export function shifter(part, M) {
   const g = new THREE.Group(), c = M(part.color ?? BLACK), steel = M(STEEL), dark = M(BLACK), st = look(part);
   const type = part.type ?? 'thumb';
-  if (type === 'barend') {
+  if (type === 'downtube') {
+    const cap = M(SILVER);
+    if (part.band) put(g, new THREE.TorusGeometry(0.0165, 0.0018, 5, 16), steel, [-0.016, 0, 0], [Math.PI / 2, 0, 0]);   // clamped round the tube
+    discX(g, steel, 0.0085, 0.006, 0.001, 0, 0, 14);                      // the boss, or the clamp's
+    turned(g, c, [[0.004, 0], [0.004, 0.0125], [0.0052, 0.0135], [0.0095, 0.0135], [0.0108, 0.012], [0.0108, 0]], [0, 0, 0], 18);   // the lever's drum, the wire round it
+    const pts = [v(0.0085, 0.009, 0), v(0.0105, 0.026, 0), v(0.0145, 0.044, 0), v(0.0165, 0.058, 0)];
+    for (let i = 0; i < 3; i++) bar(g, c, 0.0105 - i * 0.0008, 0.0042, pts[i], pts[i + 1], v(0, 0, 1));
+    ball(g, c, 0.0062, [0.0165, 0.059, 0], 10).scale.set(0.55, 1.1, 1);
+    discX(g, cap, 0.0088, 0.0035, 0.0122, 0, 0, 14);                      // the friction screw's cap, and the wire loop you turn it by
+    put(g, new THREE.TorusGeometry(0.0058, 0.0009, 5, 14, Math.PI), steel, [0.014, 0, 0], [0, Math.PI / 2, 0]);
+  } else if (type === 'barend') {
     discX(g, steel, 0.012, 0.014, 0.007, 0, 0, 10);
     bar(g, c, 0.01, 0.005, v(0.014, 0, 0), v(0.02, -0.055, -0.006), v(0, 0, 1));
     ball(g, c, 0.007, [0.02, -0.055, -0.006]);
@@ -1850,7 +1868,8 @@ export function hub(part, M, { rear = false, flangeX = 0.026, half = null, rotor
 // pointed tips round each joint; Bridgestone, Rivendell, Miyata and other Japanese lugged frames, and Trek's
 // bonded aluminium 8000 with bare alloy lugs), 'fillet' (smooth brass fillets: Ritchey, Breezer), 'smooth'
 // (welds sanded smooth: Klein), else 'tig' (a weld bead round each joint). scheme: 'fade' (into second, by
-// height), 'panels' (head tube and a seat-tube band in second: Rivendell's cream), 'splatter' (flecks of second).
+// height), 'panels' (head tube and a seat-tube band in second: Rivendell's cream), 'splatter' (flecks of second), 'crackle' (fine jagged
+// cracks of second all over).
 // dropout: 'forged' (vertical, with a hanger; most frames before 2000) or 'plate' (flat plates, later frames).
 // Joins and schemes for the 1980s-90s frames are from photos looked at on 2026-12-17 (Bridgestone MB-1/MB-3/MB-4
 // lugs and white head-tube panels) and from memory; treat them as looks, not history.
@@ -1885,6 +1904,18 @@ const FRAMELOOK = {
   'omnium-cargo': { drop: 0.09 }, 'omnium-mini-max': { drop: 0.09 },   // drop: how far down its tall head tube the top tube meets it (m)
   'crumbworks-chunk': { joins: 'fillet', edge: 0xc9a24a, step: 0.6, lowStays: 0.33, slim: 0.88, words: ['CHUNK'], wordsAt: 0.77, ink: 0xd9ab3e, arch: true, sweptFork: true, badge: 0xc9a24a,
     caliper: 'chainstay', bosses: { down: 2, top: 1, fork: 3 } },
+  // The Stridsland Beachcomber, from C&L Cycle's photos of a black one with its yellow fork: straight blades set forward at the crown, bare steel dropouts,
+  // the top tube joining well below the top of the head tube, STRIDSLAND low on the down tube and no other name, and bosses nearly everywhere.
+  'stridsland-beachcomber': { straightFork: true, drop: 0.036, ends: 0xb9bcc0, words: ['STRIDSLAND'], wordsAt: 0.3, ink: 0xf2ae1c, bosses: { down: 2, seat: 1, fork: 3 } },
+  // The Crust Feral, from Crust's photos: black under a fine silver crackle, a nearly level top tube, an arched bridge over the rear tyre, a flat crown (crown: true, on a
+  // welded frame) with blades that sweep forward in one long curve, and its name on the top tube by the seat tube.
+  'crust-feral': { crown: true, sweptFork: true, arch: true, scheme: 'crackle', second: 0xb4b8bd, ink: 0xe2e4e6, nameAt: 0.24 },
+  // The Rivendell Hunqapillar, from Rivendell's photos of the bigger sizes: lugs, a grey frame with a dark red head tube and band, cream letters, and the
+  // second tube: from just over the down tube's lug, sloping back to the seat tube (twin: how far down the head tube it starts, how far up the seat tube it ends).
+  'rivendell-hunqapillar': { joins: 'lugs', scheme: 'panels', second: 0x93301f, band: [0.6, 0.82], words: ['HUNQAPILLAR'], ink: 0xeee4c8, wordsAt: 0.6, twin: [0.66, 0.47] },
+  // The Rivendell Platypus, from Rivendell's photos of a 2026 one: lugs, a cream head tube, a top tube that runs straight down to the middle of the seat tube (level: and
+  // on from there, nearly level, as two thin stays to low on the seat stays, with a small bridge between them), its name in outlined serif letters.
+  'rivendell-platypus': { joins: 'lugs', scheme: 'panels', second: 0xeee4c8, band: null, windows: true, step: 0.49, level: true, lowStays: 0.18, words: ['PLATYPUS'], wordsAt: 0.58, ink: 0xeee4c8, serif: 0x2c3560 },
 };
 export function frameLook(f) {
   const own = { ...FRAMELOOK[f.id], ...f.look };   // a frame built at the framebuilder carries its own look
@@ -2231,6 +2262,19 @@ export function headset(part, M, { top, bottom, up, r = 0.021, threaded = true, 
   return bake(g);
 }
 
+// ---- quill adapter ----
+// For a threadless stem on a threaded steerer: a quill down into it, a shoulder the stem sits on, and above that a stub as fat as a
+// threadless steerer, which the stem clamps round. top: the shoulder's middle, axis up the steerer, head: where the quill goes
+// in out of sight. h: how much stub stands above the shoulder. whole: lying about by itself, with its wedge showing.
+export function quillAdapter(part, M, { top = v(0, 0, 0), axis = UP, head = v(0, -0.12, 0), h = 0.041, whole = false } = {}) {
+  const g = new THREE.Group(), c = M(part.color), q = part.quill === 1 ? 0.0111 : 0.0127, r = part.top * 0.0127, foot = -top.distanceTo(head);
+  const along = prof => turned(g, c, prof, [top.x, top.y, top.z], 20).quaternion.setFromUnitVectors(v(1, 0, 0), axis), at = d => top.clone().addScaledVector(axis, d);
+  along([[foot, whole ? 0 : q - 0.0004], [foot, q], [-0.014, q], [-0.0045, r + 0.0012], [-0.0005, r + 0.0012], [0, r + 0.0004], [0.0004, r], [h - 0.001, r], [h, r - 0.001], [h, 0]]);
+  rod(g, M(BLACK), 0.0062, at(h - 0.0005), at(h + 0.0005), 12); rod(g, M(STEEL), 0.0036, at(h - 0.0005), at(h + 0.0009), 6);   // the expander bolt
+  if (whole) { const w = rod(g, M(STEEL), q, at(foot - 0.026), at(foot - 0.002), 16); w.position.x += 0.0025; }                // the wedge, a little to one side as it grips
+  return g;
+}
+
 // ---- stem ----
 // A stem from `top` (where it meets the steerer, the axis running up the steerer along `axis`) out to
 // the bar clamp at `clamp`. A quill dives down into the steerer to the headset at `head` and has a
@@ -2244,7 +2288,8 @@ const STEM = {
   'nitto-dirt-drop': { make: 'forged' }, 'velo-orange-quill-31': { make: 'tube' }, 'syncros-cattle-prod': { bolts: 2 }, 'answer-atac': { hanger: true },
   'salsa-moto': { cap: 0xd4a73a }, 'ritchey-4-axis': { window: true }, 'salsa-guide': { window: true },
 };
-export function stem(part, M, { top = v(0, 0, 0), clamp = v(0, 0.02, 0.1), axis = UP, head = v(0, -0.06, 0), headset = false } = {}) {
+// adapter: a threadless stem on a quill adapter, which is drawn by itself.
+export function stem(part, M, { top = v(0, 0, 0), clamp = v(0, 0.02, 0.1), axis = UP, head = v(0, -0.06, 0), headset = false, adapter = false } = {}) {
   const g = new THREE.Group(), c = M(part.color ?? SILVER), steel = M(STEEL), dark = M(BLACK);
   const barR = part.clamp / 2000 + 0.004;
   const out = clamp.clone().sub(top).normalize();
@@ -2299,7 +2344,7 @@ export function stem(part, M, { top = v(0, 0, 0), clamp = v(0, 0.02, 0.1), axis 
     }
   } else {
     const h = 0.04, big = part.clamp > 30;
-    rod(g, steel, 0.0145, head, top.clone().addScaledVector(axis, h / 2 + 0.006), 12);              // the steerer, up through the stem
+    if (!adapter) rod(g, steel, 0.0145, head, top.clone().addScaledVector(axis, h / 2 + 0.006), 12);              // the steerer, up through the stem
     if (!headset) for (let k = 0; k < 2; k++) rod(g, dark, 0.017, head.clone().lerp(top, 0.3 + k * 0.3), head.clone().lerp(top, 0.3 + k * 0.3).addScaledVector(axis, 0.008), 12);   // spacers (the bike draws its own)
     rod(g, c, 0.019, top.clone().addScaledVector(axis, -h / 2), top.clone().addScaledVector(axis, h / 2), 14);   // the clamp round the steerer
     rod(g, dark, 0.016, top.clone().addScaledVector(axis, h / 2), top.clone().addScaledVector(axis, h / 2 + 0.006), 12);   // top cap
