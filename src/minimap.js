@@ -90,6 +90,7 @@ export function createMinimap() {
     ctx.rotate(bike.heading - Math.PI);              // heading pi is north, which is already up
     ctx.scale(px / (2 * RANGE), px / (2 * RANGE));
     ctx.drawImage(map, -bike.x - world.HALF, -bike.z - world.HALF);
+    drawLifts(ctx, 2.6, (x, z) => [x - bike.x, z - bike.z]);
     for (const r of routes) {                        // a glowing line: a wide soft stroke under a bright one
       ctx.beginPath();
       for (let i = 0; i < r.pts.length; i += 2) ctx[i ? 'lineTo' : 'moveTo'](r.pts[i] - bike.x, r.pts[i + 1] - bike.z);
@@ -167,6 +168,24 @@ export function createMinimap() {
   };
   return { map, draw, paint, bridges: () => paint(...as) };   // bridges: one has been mended
 }
+
+// Each lift's line, as a ski map has it (Finn, 2026-12-22: "Put chairlifts on the map"; only its stations were marked): dark on a
+// white edge, station to station, with a short bar across it for each few chairs. Shared by both maps: w is how wide in the canvas's
+// units, at(x, z) where a place on the world is on it.
+export function drawLifts(ctx, w, at) {
+  ctx.save();
+  ctx.lineCap = 'round';
+  for (const l of world.LIFTS) {
+    const a = at(...l.from), b = at(...l.to), dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1, n = Math.max(2, Math.round(len / (w * 7)));
+    ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b);
+    const ux = dx / len * w * 1.9, uy = dy / len * w * 1.9;
+    for (let i = 1; i < n; i++) { const x = a[0] + dx * i / n, y = a[1] + dy * i / n; ctx.moveTo(x - uy, y + ux); ctx.lineTo(x + uy, y - ux); }
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = w * 2.4; ctx.stroke();
+    ctx.strokeStyle = LIFT_COLOR; ctx.lineWidth = w; ctx.stroke();
+  }
+  ctx.restore();
+}
+export const LIFT_COLOR = '#1f3b5a';
 
 // The shapes that say what a mark is for (Finn, 2026-12-20: "a little star on the map or a special symbol for your story
 // objective, different symbols for the secondary objectives. Like make it not cluttered"): a gold star is what you are

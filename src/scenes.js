@@ -378,6 +378,16 @@ const faced = (i, text) => S => {
   ] };
 };
 const BIG_RING = {
+  // Off the mountain railway, at the top of everything.
+  arrive(S) {
+    if (!TOWER || !CHAPTER.arrive) return null;
+    const { x, z, heading } = CHAPTER.arrive, y = ground(x, z), sit = (foot = 1) => S.you({ x, y, z, heading, pedal: false, v: 0, foot }), town = [TOWER.x, ground(TOWER.x, TOWER.z), TOWER.z];
+    return { black: true, shots: [
+      { s: 5.6, from: [x + 1, y + 2.4, z - 7], to: [x - 6, y + 17, z + 6], look: [x + 1, y + 2, z + 14], lookTo: town, near: 9, fov: 58, title: MAPS[MAP_ID].name, sub: 'Chapter three: The Clock', start: () => S.sound('bell', 620), frame: () => sit() },
+      { s: 4.4, from: dial(0, 30, 13, 9), to: dial(0, 17, 7, 4), look: dial(0, 0, 0, -3), lookTo: dial(0, 0), near: 6, fov: 46, say: ['', 'Down in the town it is ten past four. It was ten past four when you set off.'], start: () => S.sound('tock'), frame: () => sit() },
+      { s: 3.8, from: [x - 2.4, y + 2.2, z - 6.5], to: [x, y + 2.2, z - 4.6], look: [x, y + 1.2, z + 12], near: 13, fov: 60, frame: () => sit() },
+    ] };
+  },
   rack: faced(0, 'North is going again. It is four minutes fast, and very pleased with itself.'),
   rope: faced(1, 'East is going again. It has some ideas about what time it is.'),
   mesa: faced(2, 'South is going again. It’ll get there.'),

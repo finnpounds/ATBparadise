@@ -706,6 +706,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
   // The HUD for off the bike: what is going on, a power bar and, for the slingshot, a crosshair.
   // A meter for what is left: a can that empties from the top, or a cigarette that burns down from its tip.
   const meter = document.createElement('div');
+  meter.id = 'sipmeter';
   Object.assign(meter.style, { position: 'fixed', right: '28px', bottom: '230px', display: 'none', font: '600 13px system-ui, sans-serif', color: '#fff',
     textAlign: 'center', textShadow: '0 1px 3px rgba(0,0,0,.6)', zIndex: 30, pointerEvents: 'none' });
   document.body.append(meter);
@@ -943,7 +944,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
     if (going(what)) { if (!quiet) toast(`${r.name} finishes it off for you.`, 3); return; }
     state.now[what] = p.id;
     if (beer) state.can = Math.max(0, left); else state.cig = Math.max(0, left);
-    if ((beer ? state.can : state.cig) > 0.02) { inHand(what); if (!quiet) toast(`${r.name} passes it back. “${(beer ? ['Oh, fancy.', 'Bubbles! Cheers to that.', 'Best day ever, honestly.'] : SMOKES[p.id]?.vape ? ['Ooh, that flavour.', 'Big cloud. Nice.', 'Sweet. Thanks.'] : ['Good stuff.', 'Oh, that is nice.', 'Whew. Thanks.'])[Math.floor(Math.random() * 3)]}”`, 4); }
+    if ((beer ? state.can : state.cig) > 0.02) { inHand(what); if (!quiet) toast(`${r.name} passes it back. “${(beer ? ['Oh, fancy.', 'Bubbles! Cheers to that.', 'Best day ever, honestly.'] : SMOKES[p.id]?.vape ? [SMOKES[p.id].flavour === 'unflavoured' ? 'Smooth. No flavour at all.' : 'Ooh, that flavour.', 'Big cloud. Nice.', 'Sweet. Thanks.'] : ['Good stuff.', 'Oh, that is nice.', 'Whew. Thanks.'])[Math.floor(Math.random() * 3)]}”`, 4); }
     else if (!quiet) { if (beer) state.empties = (state.empties || 0) + 1; toast(`${r.name} ${beer ? 'killed the bottle' : SMOKES[p.id]?.vape ? 'hit it till it was done' : 'cashed it'}. “Oops. My bad.”`, 4); }
   }
   // Something handed round to you (sesh.js handRound), taken with ✕.
@@ -2147,7 +2148,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
         : K.vape ? `<div style="width:96px;height:16px;margin:0 auto 6px;display:flex;align-items:center">
           <div style="width:12px;height:10px;background:${hex(K.filter)};border-radius:3px 0 0 3px"></div>
           <div style="width:84px;height:16px;background:${hex(K.paper)};border-radius:4px;display:flex;align-items:center;padding:0 4px;box-sizing:border-box">
-            <div style="width:${(100 * now).toFixed(0)}%;height:5px;background:#e0f2fe;border-radius:2px;box-shadow:0 0 4px #7dd3fc"></div></div></div>${K.one[0].toUpperCase() + K.one.slice(1)}<br>${pct ? `about ${hits} hit${hits > 1 ? 's' : ''} this session` : 'session done'}`
+            <div style="width:${(100 * now).toFixed(0)}%;height:5px;background:${K.shape === 'slab' ? '#0ea5e9' : '#e0f2fe'};border-radius:2px;box-shadow:0 0 4px #7dd3fc"></div></div></div>${K.one[0].toUpperCase() + K.one.slice(1)}<br>${pct ? `about ${hits} hit${hits > 1 ? 's' : ''} this session` : 'session done'}`
         : `<div style="width:120px;height:12px;margin:0 auto 6px;display:flex;align-items:center">
           <div style="width:22px;height:10px;background:${hex(K.filter)};border-radius:2px 0 0 2px"></div>
           <div style="width:${(98 * now).toFixed(1)}px;height:10px;background:${hex(K.paper)}"></div>
@@ -2185,6 +2186,8 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
   // rings first. From your own mouth, or on the bike, under a glider or in a boat from wherever that has it (ride.at).
   function breatheOut(took) {
     const K = smokeKind(state), riding = !mode && lifted.t == null, still = !riding && !(meDo.moving > 0.1) && !fp();
+    const at = ride.bench;
+    if (at) return void at.smoke.breathe(b => { b.at.copy(at.mouth); b.dir.set(at.dir[0], 0.25, at.dir[1]); }, { big: Math.min(0.7, 0.3 + 0.1 * took), wait: 0.35 });   // building: its own air (benchhand.js)
     smoke.breathe(b => {
       if (riding) { if (mode || !ride.at?.mouth) return false; b.at.copy(ride.at.mouth); b.dir.set(ride.at.dir?.[0] ?? Math.sin(bike.heading), -0.1, ride.at.dir?.[1] ?? Math.cos(bike.heading)); return true; }
       if (mode?.kind === 'paint') { const at = paint.smoke(); if (!at) return false; b.at.copy(at.mouth); camera.getWorldDirection(b.dir); return true; }
@@ -2194,7 +2197,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
     }, { big: (K.weed ? 1.5 : K.vape ? 1.8 : 1) * Math.min(2.2, 0.8 + 0.25 * took), wait: 0.35, rings: still && took >= 2.5 });
   }
   // The thread of smoke off a lit end at `tip` (the world), but for a vape.
-  const wispAt = (who, tip, dt) => { if (tip && !smokeKind(state).vape) smoke.wisp(who, tip, dt); };
+  const wispAt = (who, tip, dt) => { if (tip && !smokeKind(state).vape) (ride.bench?.smoke ?? smoke).wisp(who, tip, dt); };
   let sipping = null, holding = 'beer', active = 'beer', upNext = null, was = { l3: true };
   // On foot a smoke can go in the left hand while the right holds a beer, a coffee or a bite (Finn, 2026-12-20: "start the cig
   // and then have the cig and have the beer, have them both at the same time"): `second` is what the left hand holds.
@@ -2205,7 +2208,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
     if (what === 'smoke' && holding !== 'smoke' && going(holding)) second = 'smoke';
     else { second = what !== 'smoke' && going('smoke') && (holding === 'smoke' || second === 'smoke') ? 'smoke' : null; holding = what; }
   }
-  const ride = { lit: false, t: -1, at: null, what: 'smoke', click: 0, up: 0 };   // something in hand riding (rideHand)
+  const ride = { bench: null, lit: false, t: -1, at: null, what: 'smoke', click: 0, up: 0 };   // something in hand riding (rideHand)
   // Riding, L3 clicked twice switches between what is open (Finn, 2026-12-21: "switching consumables while riding ... the double click on
   // L3"). So with two open a click waits to see if it is the first of two before it takes anything: HELD ms if kept down, TWICE if let go.
   const HELD = 260, TWICE = 400;
@@ -5672,6 +5675,23 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
       if (ride.lit) wispAt(ride, at?.tip, dt);
       return { lift, ...openAs(state, other ? ride.what : 'smoke') };
     },
+    // The same while you build (the parts screen, wherever it is open; benchhand.js draws the hand and gives at: { tip, mouth, dir, smoke }).
+    // What was going on foot goes on here, and the other way round (benchDone). T is the tune-up there, so V is a coffee too.
+    benchHand(dt, press, at, hold) {
+      if (!ride.bench) { opening = null; if (mode?.kind === 'foot') ride.lit = going('smoke') && (holding === 'smoke' || second === 'smoke'); }
+      ride.bench = at;
+      if (press === 'beer' && !going('beer') && (going('coffee') || !have('beer') && have('coffee'))) press = 'coffee';
+      return this.rideSmoke(dt, press, at, hold);
+    },
+    benchDone() {
+      if (!ride.bench) return;
+      ride.bench = ride.at = null; ride.click = 0;
+      if (!mode) return;                           // on the bike the same hand goes on
+      ride.t = -1; ride.take = null; ride.up = 0; ride.lit = ride.shown = false;
+      meter.style.display = 'none';
+    },
+    // What L3 would do now, for a legend: 'Sip', 'Drag' or 'Bite', or null with nothing to have.
+    handWord: () => ({ beer: 'Sip', coffee: 'Sip', smoke: 'Drag', snack: 'Bite' })[handNow()] ?? null,
     // The beer or coffee open now ({ what, id, left }, handheld.js), or null: riding, it sits in a stem bag between sips (bikeMesh.js,
     // from main.js's bike.bagCan).
     openDrink() {
