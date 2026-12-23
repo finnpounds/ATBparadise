@@ -4109,6 +4109,36 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(tryPara(0, 0, 12, 0, [0, 0], (x, z) => z < 1 ? 12 : 0, { up: -2, v: 5 }).t >= FLIES && tryPara(0, 0, 1.2, 0, [0, 0], () => 0, { up: 0, v: 5 }).t < FLIES, 'off a 12 m edge it should open, off a hop on the flat not');
   expect(turn.bank > 0.4 && turn.heading < -0.4 && turn.x < 0, 'the paraglider with the stick right should turn right');
   expect(-soft.vy < 0.75 && -soft.vy < -free.vy - 0.3, 'the brakes should soften the landing');
+  // Diving and swooping (Finn, 2026-12-23: "You should be able to dive and swoop back up"): a dive gathers real speed, pulling up gives most
+  // of the height back but never all of it, letting go swoops some of the way by itself, and no way of diving and swooping over and over
+  // sinks slower than the wing at its floatiest. A dive into the ground costs the speed you roll on with.
+  const { GLIDER, rollOn, createHeli, stepHeli, HELI } = await import('./src/flight.js');
+  for (const [name, W, part] of [['hang glider', GLIDER, 0.55], ['paraglider', PARA, 0.4]]) {
+    const swoop = back => { const g = createGlide(0, 0, 500, 0, W); let fast = 0, low = 500, high = 0; for (let i = 0; i < 60 * 12; i++) { stepGlide(g, 1 / 60, { pitch: i < 240 ? 1 : back }, [0, 0], () => 0); fast = Math.max(fast, g.v); if (i < 420 && g.y < low) { low = g.y; high = 0; } high = Math.max(high, g.y); } return { fast, down: 500 - low, up: high - low }; };
+    const pull = swoop(-1), free = swoop(0), after = f => { const g = createGlide(0, 0, 900, 0, W); for (let i = 0; i < 60 * 96; i++) stepGlide(g, 1 / 60, { pitch: f(i / 60) }, [0, 0], () => 0); return g.y; };
+    console.log(`Dive and swoop, ${name}: four seconds down ${Math.round(pull.down)} m to ${Math.round(pull.fast * 3.6)} km/h, back up ${Math.round(pull.up)} m pulling, ${Math.round(free.up)} m let go`);
+    expect(pull.fast > W.fast * 1.4 && pull.up > part * pull.down && pull.up < 0.9 * pull.down && free.up > 1 && free.up < pull.up, `the ${name} should dive fast and swoop most of the way back, never all of it`);
+    const best = 900 - 96 * W.sink * 0.97;
+    for (const T of [1, 2, 3, 4, 6, 9, 14]) for (const k of [0.3, 0.5, 0.7]) expect(after(t => t % T < T * k ? 1 : -1) < best, `the ${name} gains by pumping dives (${T} s)`);
+    const hit = createGlide(0, 0, 60, 0, W), soft = createGlide(0, 0, 5, 0, W);
+    while (!hit.landed) stepGlide(hit, 1 / 60, { pitch: 1 }, [0, 0], () => 0);
+    while (!soft.landed) stepGlide(soft, 1 / 60, {}, [0, 0], () => 0);
+    expect(rollOn(hit) < 0.6 * hit.v && rollOn(soft) > 0.9 * soft.v, `the ${name}: a dive into the ground should cost speed (${rollOn(hit).toFixed(1)} of ${hit.v.toFixed(1)} m/s), a landing not`);
+  }
+  {
+    const h = createHeli(0, 0, 300, 0), go = (s, input) => { for (let i = 0; i < s * 60; i++) stepHeli(h, 1 / 60, input, () => 0); };
+    h.onGround = false; h.v = HELI.fast;
+    go(5, { pitch: 1, up: -1 });
+    const v = h.v, y = h.y; let top = 0;
+    for (let i = 0; i < 360; i++) { stepHeli(h, 1 / 60, { pitch: -1, up: 1 }, () => 0); top = Math.max(top, h.y); }
+    console.log(`  the helicopter: five seconds down ${Math.round(300 - y)} m to ${Math.round(v * 3.6)} km/h, then up ${Math.round(top - y)} m in six`);
+    expect(v > HELI.fast * 1.15 && 300 - y > 70 && top - y > 70, 'the helicopter should dive and swoop back up');
+    go(20, {});
+    expect(Math.abs(h.v) < 1 && Math.abs(h.vy) < 0.1, 'after a swoop, let go, the helicopter should hover');
+    const low = createHeli(0, 0, 200, 0); low.onGround = false; low.v = HELI.fast;
+    while (!low.onGround) stepHeli(low, 1 / 60, { pitch: 1, up: -1 }, () => 0);
+    expect(low.t > 9 && low.t < 40, 'a helicopter held in a dive should round out and settle');
+  }
   let flew = 0, longest = 0;
   for (const s of world.SUMMITS) {
     let best = { t: 0 }, wind;
