@@ -92,11 +92,11 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   let lastStep = { what: '', at: 0 };
   const partsNow = () => {                     // every part you have, wherever it is: slot|id -> condition
     const out = new Map(), add = (s, id, c) => out.set(`${s}|${id}`, c);
-    for (const s in state.owned) for (const id in state.owned[s]) add(s, id, state.owned[s][id]);
+    for (const s in state.owned) for (const id in state.owned[s]) { add(s, id, state.owned[s][id]); out.set(`yours|${s}|${id}`, 1); }   // a second one bought counts, with the first on a kept bike
     for (const b of state.garage ?? []) for (const [s, id, c] of b.parts) add(s, id, c);
     for (const w of state.wheelsets ?? []) for (const [s, id, c] of w.parts) add(s, id, c);
     for (const s in state.bin ?? {}) for (const id in state.bin[s]) add(s, id, state.bin[s][id]);
-    out.set('duplicates|' + (state.dupes ?? []).length, 1);   // a duplicate sold or found is a part gone or come
+    out.set('duplicates|' + (state.dupes ?? []).map(([s, id]) => `${s}|${id}`).sort(), 1);   // a duplicate sold or found is a part gone or come
     return out;
   };
   const sameParts = (a, b) => a.size === b.size && [...a.keys()].every(k => b.has(k));
@@ -110,20 +110,21 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     undoButton();
   }
   const undoButton = () => { const b = el.bar.querySelector('[data-do="undo"]'); b?.classList.toggle('off', !undos.length); };
-  const step = (what, fn) => { remember(what); const r = fn(); if (r === false || (typeof r === 'string' && r)) { undos.pop(); undoButton(); } return r; };
+  const step = (what, fn) => { remember(what); const r = fn(); if (r === false || (typeof r === 'string' && r)) { undos.pop(); undoButton(); } else if (undos.length) undos.at(-1).after = partsNow(); return r; };
   const setBuild = next => { if (!same(next, getBuild())) remember('build'); putBuild(next); };
   function undo() {
     if (guest) return;
     const step = undos.pop();
     if (!step) return say('Undo', 'Nothing to undo');
     const now = partsNow();
-    if (!sameParts(step.parts, now)) { undos.length = 0; return say('Undo', 'Not past buying, selling or finding a part'); }
+    const left = step.after ?? step.parts;     // the parts as that change left them: it may itself have made a duplicate, or used one up
+    if (!sameParts(left, now)) { undos.length = 0; return say('Undo', 'Not past buying, selling or finding a part'); }
     for (const k of MOVED) { if (step[k] === null) delete state[k]; else state[k] = step[k]; }
     for (const s in step.owned) {             // the same object for both housings (game.js): fill it, don't replace it
       for (const id in state.owned[s]) delete state.owned[s][id];
       Object.assign(state.owned[s], step.owned[s]);
     }
-    const wear = (s, id) => now.get(`${s}|${id}`);   // each part keeps the wear it has now
+    const wear = (s, id) => { const k = `${s}|${id}`; return now.get(k) === left.get(k) ? undefined : now.get(k); };   // a part worn or mended since keeps the wear it has now
     for (const s in state.owned) for (const id in state.owned[s]) state.owned[s][id] = wear(s, id) ?? state.owned[s][id];
     for (const b of [...(state.garage ?? []), ...(state.wheelsets ?? [])]) for (const q of b.parts) q[2] = wear(q[0], q[1]) ?? q[2];
     for (const s in state.bin ?? {}) for (const id in state.bin[s]) state.bin[s][id] = wear(s, id) ?? state.bin[s][id];
