@@ -1357,7 +1357,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     // The Bike tab: This bike, an area's board with what is set there besides parts, or one place.
     const board = () => placesIn(area).map(placeTile).join('') + (area === 'wheels' ? laceRows() + wheelsetRows() : area === 'gears' ? warnings() : area === 'bags' ? packRows() : '');
     const bikeTab = () => area === 'now' ? bikeRows() : area === 'rigs' ? rigRows() : !place ? board()
-      : head(placeLabel(place)) + (place === 'fit' ? fitRows() : (PLAIN[place] ? none(PLAIN[place]) : '') + (place === 'paint' ? coatRows() : place === 'stem' ? stemRows() : '') + slotRows(place));
+      : head(placeLabel(place)) + (place === 'fit' ? fitRows() : (PLAIN[place] ? none(PLAIN[place]) : '') + (place === 'paint' ? coatRows() : place === 'stem' ? stemRows() + spacerRow() : '') + slotRows(place));
     el.parts.innerHTML = slot === 'kit' ? kitRows() : slot === 'carried' ? carriedRows() + bag() : slot === 'shop' ? shopList() : slot === 'garage' ? garageList() : slot === 'book' ? bookRows(p) : bikeTab();
     if (PAGED.includes(slot)) leaf();
     drawnAt = spot();

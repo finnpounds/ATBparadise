@@ -1635,7 +1635,7 @@ export const PRESETS = {
 // bars rolled in the stem (degrees, positive tips them up and back), the saddle tilted in the post's
 // clamp (degrees, positive is nose up), and the brake levers turned round the bar (degrees from as
 // built, positive tips them down). Tilt and levers are looks only. Limits are [low, high].
-export const FIT = { post: [-80, 200], stem: [-20, 60], bars: [-30, 30], tilt: [-15, 15], lever: [-20, 50], psi: [-10, 10], spacer: [0, 9], slack: [-5, 5], straddle: [-20, 40], angle: [0, 40], flip: [0, 1] };
+export const FIT = { post: [-80, 200], stem: [-20, 60], bars: [-30, 30], tilt: [-15, 15], lever: [-20, 50], psi: [-10, 10], spacer: [0, 11], slack: [-5, 5], straddle: [-20, 40], angle: [0, 40], flip: [0, 1] };
 // A threadless stem's angle (fit.angle, degrees: one of its angles, or 0 for the one it came in) and whether it is on upside down
 // (fit.flip, 1), pointing down as far as it pointed up. Both move the grips.
 export const riseOf = (stem, fit) => stem.kind !== 'threadless' ? stem.rise : (stem.angles?.includes(fit?.angle) ? fit.angle : stem.rise) * (fit?.flip ? -1 : 1) || 0;
@@ -1645,7 +1645,7 @@ export const riseOf = (stem, fit) => stem.kind !== 'threadless' ? stem.rise : (s
 // anodised ones as sold in packs. Looks only.
 // On a threadless stem the stem height is the spacer stack (geometry.js SPACERS_AT: 20 mm at 0).
 export const SPACER_COLOURS = [['Black', 0x1c1c1e], ['Silver', 0xc4c8cf], ['As the headset', null], ['Red', 0xb3262b], ['Blue', 0x2456a8],
-  ['Purple', 0x6b3fa0], ['Gold', 0xc9a227], ['Green', 0x3f8a46], ['Pewter', 0x8a8d8f], ['Turquoise', 0x2a9d9a]];
+  ['Purple', 0x6b3fa0], ['Gold', 0xc9a227], ['Green', 0x3f8a46], ['Pewter', 0x8a8d8f], ['Turquoise', 0x2a9d9a], ['Orange', 0xee7a26], ['Burnt orange', 0xc0561e]];   // saves keep the number: add at the end, and FIT.spacer goes up with it
 // Tyre pressure: the fit's psi setting runs from -10 (soft) to +10 (firm) around a middle pressure that
 // suits the tyre's width, roughly what tyre makers suggest for a 75 kg rider: 2.1" MTB about 35 psi,
 // 38 mm gravel about 60, 28 mm road about 75. Each step is 3.5% of it.
