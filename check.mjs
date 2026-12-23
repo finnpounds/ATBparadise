@@ -2,7 +2,7 @@
 import * as world from './src/world.js';
 import { createBike, stepBike, NEUTRAL, cruisePedal, WHIP_AIR } from './src/physics.js';
 import { MAPS, OPEN, MAP_ID } from './src/maps.js';
-import { slamBerms, lightBerms, skidBerms } from './tools/slam.mjs';
+import { slamBerms, lightBerms, calmBerms, skidBerms } from './tools/slam.mjs';
 import * as U from './src/unlimited.js';
 import { freshWind, stepWind, windAt, exposure, fromWord } from './src/wind.js';
 import { stepWeather, forecast } from './src/weather.js';
@@ -508,6 +508,12 @@ if (world.LIFTS.length) {
     if (all.length < 12) continue;
     console.log(`Berms at 36 km/h with ${stick ? 'a light touch on' : 'nothing on'} the stick: ${thrown} of ${all.length} throw the bike off the top`);
     expect(thrown <= all.length * 0.15, `${thrown} of ${all.length} berms throw a bike off their top at 36 km/h, stick ${stick}`);
+  }
+  // A hop onto a berm and nothing on the stick: the hold neither lets go and grabs again nor flickers (Finn, 2026-12-23: "you just like waddle side to side ... very quickly").
+  {
+    const all = calmBerms(world, P, 6), twitchy = all.filter(k => k >= 5).length;
+    if (all.length) console.log(`Hopped onto a berm with nothing on the stick: ${twitchy} of ${all.length} rides twitch the bars five times or more in a second`);
+    expect(twitchy <= Math.max(1, all.length * 0.05), `${twitchy} of ${all.length} rides hopped onto a berm twitch from side to side`);
   }
   // A little skid kicked out in a berm (Finn, the same day: "kick out a little skid ... and then proceed with the speed").
   {
@@ -1026,10 +1032,10 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   expect(keeps && round && passed && twice && outs >= 1 && k.last().winners.join() === 'c', 'kendama with friends: letters, the set going round, the second try or the winner are wrong');
 
   // Watched from another device: the player's frames, rounded and sent, with the same seed, land the same moves.
-  const play = (kd, f) => kd.step(f[0] / 1e4, { x: f[2] / 20, y: f[3] / 20, toss: !!(f[1] & 1), flip: !!(f[1] & 2), alt: !!(f[1] & 4) });
+  const play = (kd, f) => kd.step(f[0] / 1e4, { x: f[2] / 20, y: f[3] / 20, toss: !!(f[1] & 1), flip: !!(f[1] & 2), alt: !!(f[1] & 4), inward: !!(f[1] & 16), stall: !!(f[1] & 32) });
   const mine = KD.createKendama({ rand: F.seeded(77) }), theirs = KD.createKendama({ rand: F.seeded(77) }), dice = F.seeded(5), frames = [], a = [], b = [];
   for (let i = 0, x = 0, y = 0, on = 0; i < 24000; i++) {
-    if (i % 9 === 0) { on = (dice() < 0.3 ? 1 : 0) | (dice() < 0.06 ? 2 : 0) | (dice() < 0.05 ? 4 : 0); }
+    if (i % 9 === 0) { on = (dice() < 0.3 ? 1 : 0) | (dice() < 0.06 ? 2 : 0) | (dice() < 0.12 ? 4 : 0) | (dice() < 0.15 ? 16 : 0) | (dice() < 0.06 ? 32 : 0); }
     if (i % 25 === 0) { x = Math.round((dice() * 2 - 1) * 20); y = Math.round((dice() * 2 - 1) * 20); if (dice() < 0.4) x = y = 0; }
     const f = [Math.round(140 + dice() * 60), on, x, y]; frames.push(f); a.push(...play(mine, f));
   }
@@ -1746,7 +1752,7 @@ if (!process.env.MAP) {
   // Kenflip mashed in the air (Finn, 2026-12-20: "it can get stuck doing 10 flips like totally sideways"): three at most, and the ken is square after.
   wait(1); tick({ flip: true }); let mashMost = 0;
   for (let i = 0; i < 400 && k.phase === 'fly'; i++) { tick({ flip: i % 2 === 0 }); mashMost = Math.max(mashMost, k.flips + Math.ceil(k.flip - 1e-6)); }
-  const mashed = last(), squareAfter = k.flip === 0 && k.flipT === 0;
+  const mashed = last(), squareAfter = k.flip === 0;
   // Lunar: tama grip, stick to the left pulls the ken up onto its side; it sits by itself, then tossed in onto the spike.
   wait(1); hangIn('tama_grip');
   play('l'); wait(2);
@@ -1758,10 +1764,9 @@ if (!process.env.MAP) {
   // Sara grip: base cup centred, big cup with the stick forward.
   hangIn('sara_grip');
   const saraBase = play('n'), saraBig = play('fwd');
-  // A juggle: kenflip, then toss again while the ken turns; then swap to the tama in the air for a lighthouse, and trade back onto the spike.
+  // A juggle: tossed, the grip button and the grip button again (Finn, 2026-12-23: "juggle is kind of like triangle, triangle"); then swap to the tama in the air for a lighthouse, and trade back onto the spike.
   hangIn('ken_grip'); play('n');
-  tick({ flip: true }); let jug = false;
-  for (let i = 0; i < 400 && k.phase === 'fly'; i++) { const go = !jug && k.vy < 0 && k.timeLeft() > 0.2; jug ||= go; tick({ toss: go }); }
+  tick({ toss: true }); for (let j = 0; j < 2; j++) { for (let i = 0; i < 6; i++) tick({}); tick({ alt: true }); }
   for (let i = 0; i < 400 && k.phase === 'fly'; i++) tick({});
   const juggle = last();
   tick({ toss: true }); for (let i = 0; i < 6; i++) tick({}); tick({ alt: true }); tick({});
@@ -1809,20 +1814,31 @@ if (!process.env.MAP) {
   let g, seen;
   const st = i => { const ev = g.step(DT, { x: 0, y: 0, toss: false, flip: false, alt: false, ...i }); seen.push(...ev); return ev; };
   const rest = s => { for (let t = 0; t < s; t += DT) st({}); };
-  // act: 't' toss, 'f' 'ff' 'fff' kenflips, 'g' the grip button, 'tg' a toss and then the grip button, 'ft' a kenflip and then a toss (a juggle).
+  // act: 't' toss, 'f' 'ff' 'fff' kenflips, 'g' the grip button ('H' held a moment, 'K' kept held), 's' the stall button, 'I' inward held from there on:
+  // 'tg' is a toss and a swap, 'tgg' a juggle, 'ftt' a kenflip and two taps.
   const act = (what, way = 'n') => {
-    const [x, y] = GO[way], press = { t: { toss: true }, f: { flip: true }, g: { alt: true } };
-    st({ x, y, ...press[what[0]] }); st({ x, y });
-    for (const b of what.slice(1)) { for (let i = 0; i < (b === 'f' ? 2 : 7); i++) st({ x, y }); st({ x, y, ...press[b] }); st({ x, y }); }
+    const [x, y] = GO[way], press = { t: { toss: true }, f: { flip: true }, g: { alt: true }, H: { alt: true }, K: { alt: true }, s: { stall: true } }, long = { H: 0.24, K: 0.5 };
+    let inward = false, first = true;
+    for (const b of what) {
+      if (b === 'I') { inward = true; continue; }
+      if (!first) for (let i = 0; i < (b === 'f' ? 2 : 7); i++) st({ x, y, inward });
+      for (let t = 0; t < (long[b] ?? DT); t += DT) st({ x, y, inward, ...press[b] });
+      st({ x, y, inward }); first = false;
+    }
     for (let i = 0; i < 400 && g.phase === 'fly'; i++) st({ x, y });
     rest(0.8);
   };
-  const HOW = { 'Small cup': 't L', 'Base cup': 't F', Spike: 't B', Moshikame: 't n|t F', 'Kenflip big cup': 'f n', 'Kenflip spike': 'f B', 'Juggle big cup': 'ft n', 'Juggle spike': 'ft B',
-    'Earth turn': 't B|t B', Whirlwind: 't B|f B', 'Triple kenflip big cup': 'fff n', Bird: 't R', 'Bird, in': 't R|t B', 'Bird flip': 't R|t R', Handlestall: 't RF', 'Little bird': 't RB',
-    'Over the valley': 't R|t RB', 'Kenflip bird': 'f R', 'Toss lunar': 't n|g L', 'Swap stilt': 'tg R', 'Around Bird': 't n|t R|t L|t R|t F|t R', 'Around Lunar': 't n|g L|g L|g L|g F|g L',
+  const HOW = { 'Small cup': 't L', 'Base cup': 't F', Spike: 't B', Moshikame: 't n|t F', 'Kenflip big cup': 'f n', 'Kenflip spike': 'f B', 'Juggle big cup': 'tgg n', 'Juggle spike': 'tgg B',
+    'Juggle bird': 'tggs n', 'Double flip juggle spike': 'tHg B', 'Juggle swap lighthouse': 'tggg n', 'Double swap lighthouse': 'tH n', 'Triple swap lighthouse': 'tK n', 'Double swap airplane': 'tH F',
+    'Inward kenflip big cup': 'If n', 'Inward kenflip spike': 'If B', 'Inward whirlwind': 't B|If B', 'Inward swap lighthouse': 'tIg n', 'Inward swap lunar': 'tIg L', 'Inward juggle spike': 'tIgg B',
+    'Regular-inward juggle spike': 'tgIg B', 'Juggle sara base cup': 'tgg n', 'Inward stilt': 't B|s n', 'Single tap jumping stick': 't F|ft n', 'Double tap jumping stick': 't F|ftt n',
+    'Triple tap jumping stick': 't F|fttt n', 'Single tap lighthouse flip': 't n|ft n', 'Single tap lighthouse': 'tt n', 'Double swap spike': 'tH B', 'Inward swap spike': 'tIg B', 'Juggle lighthouse': 'tgg n',
+    'Juggle lunar': 'tgg L', 'Inward juggle airplane': 'tIgg F', 'Inward 1 turn lighthouse': 'If n', 'Lunar inward flip': 't L|If n', 'Lighthouse inward flip': 't n|If n',
+    'Earth turn': 't B|t B', Whirlwind: 't B|f B', 'Triple kenflip big cup': 'fff n', Bird: 's n', 'Bird, in': 't R|t B', 'Bird flip': 't R|t R', Handlestall: 't F|s n', Nightingale: 't L|s n',
+    'Over the valley': 't R|t RB', 'Kenflip bird': 'fs n', 'Toss lunar': 't n|g L', 'Swap stilt': 'tgs L', 'Around Bird': 't n|t R|t L|t R|t F|t R', 'Around Lunar': 't n|g L|g L|g L|g F|g L',
     'Swap lighthouse': 'tg n', 'Swap airplane': 'tg F', 'Toss lighthouse': 't n|g n', 'Sara base cup': 't n', 'Sara big cup': 't F', 'Sara small cup': 't B', 'Kenflip sara base cup': 'f n',
     Lighthouse: 't n', Airplane: 't F', Lunar: 't L', 'Fall in': 't n|t n', 'Lunar, in': 't L|t n', '1 turn lighthouse': 'f n', '1 turn airplane': 'f F', 'Lunar flip': 't L|f n', 'Lighthouse flip': 't n|f n',
-    'Inward lunar': 't B', 'Shove-it inward lunar': 't L|t B', Stilt: 't R', 'Stilt, in': 't R|t n', 'Lunar barrel': 't L|f L', 'Lunar tre flip': 't L|f R', 'Stilt barrel': 't R|f L', 'Double lunar flip': 't L|ff n',
+    'Inward lunar': 't B', 'Shove-it inward lunar': 't L|t B', Stilt: 't L|s n', 'Stilt, in': 't R|t n', 'Lunar barrel': 't L|f L', 'Lunar tre flip': 't L|f R', 'Stilt barrel': 't R|f L', 'Double lunar flip': 't L|ff n',
     'Triple lunar flip': 't L|fff n', '1-2-3 lunar flips': 't L|f n|ff n|fff n', 'Lunar flip, in': 't L|f F', 'Jumping stick': 't F|f n', 'Trade spike': 't n|g B', 'Swap spike': 'tg B' };
   const cant = [], paid = new Set();
   const run = (grip, how, r) => {
@@ -1839,7 +1855,7 @@ if (!process.env.MAP) {
     around_handlestall: ['ken', 't n|t RF|t L|t RF|t F|t RF'], around_lighthouse: ['ken', 't n|g n|g L|g n|g F|g n'], around_airplane: ['ken', 't n|g F|g L|g F|g F|g F'], around_inward: ['ken', 't n|g B|g L|g B|g F|g B'],
     around_stilt: ['ken', 't n|g R|g L|g R|g F|g R'], japan: ['ken', 't n|t L|t B'], world: ['ken', 't n|t L|t F|t B'] };
   for (const l of K.LINES) if (LINE[l.id] && !run(...LINE[l.id], rand).includes(l.name)) cant.push(`${l.name} (${seen.filter(e => e.name || e.why).map(e => e.name ?? e.why).join(' › ')})`);
-  run('ken', 'ff n|ft n|t RB', rand); run('tama', 't n|f L|f R', rand);
+  run('ken', 'ff n|tgg n|t RB', rand); run('tama', 't n|f L|f R', rand);
   const extra = ['mosh10', 'free5', 'juggle2'], unpaid = K.GOALS.map(x => x[0]).filter(x => !paid.has(x) && !extra.includes(x));
   // A stall landed crooked tips slowly: left alone it goes, a stick toward the lean saves it; one that sits stays put for a minute, the stick held over or not.
   const tipped = (lean, stick) => { g = K.createKendama({ rand }); seen = []; Object.assign(g, { state: 'lunar_st', phase: 'rest', lean, leanV: 0, pending: null }); let t = 0; for (; t < 60 && g.state === 'lunar_st'; t += DT) st({ x: stick ? Math.sign(g.lean) * (Math.abs(g.lean) > 0.1) : 0 }); return t; };

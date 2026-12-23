@@ -616,7 +616,7 @@ function bermShape(x, z, h, bank = false) {
 }
 // The berm at a spot, for the bike to be carried round it (physics.js): { b, s: how far along its line, run: its length, d: how far toward its
 // outside, a: which way the line runs there }, or null. From 3.6 m inside the line to the back of the bank's shoulder.
-export function bermLine(x, z) {
+export function bermLine(x, z, keep = null) {
   if (CROSSINGS.length && onBridge(x, z)?.bridge.high) return null;   // up on a bridge's deck, not on the berm beside its end
   let found = null;
   const near = bermTiles.get(Math.floor(x / BERM_TILE) * 8192 + Math.floor(z / BERM_TILE));
@@ -633,7 +633,7 @@ export function bermLine(x, z) {
       if (!(i === 0 && along < 0) && !(i === q.length - 4 && along > 1) && (!best || dist < best.dist)) best = { b, dist, s: run + t * L, d: ((x - ax) * -dz + (z - az) * dx) / L * b.side, a: Math.atan2(dx, dz) };
       run += L;
     }
-    if (best && best.dist < 3.6 && (!found || best.dist < found.dist)) { found = best; found.run = run; }
+    if (best && best.dist < 3.6 && (!found || b === keep || (found.b !== keep && best.dist < found.dist))) { found = best; found.run = run; }
   }
   return found;
 }
