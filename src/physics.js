@@ -879,8 +879,9 @@ export function stepBike(b, input, dt, world) {
   if (world.rockUnder && !walking) {
     const [faceH, faceLift] = world.rockUnder(b.x, b.z), v0 = Math.hypot(b.vx, b.vz);
     const clear = b.y - world.height(b.x, b.z);       // a hop coming down onto it: the wheels meet its top and roll on over, not a dead stop in the air
-    if (faceLift > 0 && faceH > ROLL_MAX && !b.climb && (b.grounded || clear > 0.08)) {
-      const up = b.wheelie > 0.12 || b.hopping || !b.grounded || clear > faceH * 0.6, bounce = faceH <= 0.36 + 0.06 * give && v0 > 3 - give;
+    const flying = !b.grounded && clear > 0.08;        // skimming a few cm up off a root counts as on the ground: it met the face as a dead stop
+    if (faceLift > 0 && faceH > ROLL_MAX && !b.climb) {
+      const up = b.wheelie > 0.12 || b.hopping || flying || clear > faceH * 0.6, bounce = faceH <= 0.36 + 0.06 * give && v0 > 3 - give;
       if (up || bounce) {
         const k = 1 - Math.min(0.5, knock * (faceH / wheelF) ** 2 * (up ? 0.3 : 0.85));
         b.vx *= k; b.vz *= k;

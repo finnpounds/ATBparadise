@@ -401,10 +401,10 @@ expect(CAPS.length > 200 * SNUG && SEGMENTS.length >= 6 && SUMMITS.length >= 4 *
   for (let x = -HALF + 50; x < HALF - 50 && !start; x += 5) for (let z = -HALF + 50; z < HALF - 50; z += 5) {
     if (surfaceAt(x, z) === 'water' && surfaceAt(x + 15, z) !== 'water' && !blocked(x + 15, z)) { start = [x, z]; break; }
   }
-  const b = createBike(start[0], start[1], Math.PI / 2, world);
-  let highest = 0;
-  run(b, { pedal: 1, brake: 0, steer: 0 }, 6, world, () => { highest = Math.max(highest, b.y - height(b.x, b.z)); });
-  console.log(`Riding out of the water up the bank: the bike gets at most ${highest.toFixed(2)} m off the ground`);
+  const b = createBike(start[0], start[1], Math.PI / 2, world), level = b.y;
+  let highest = 0;                                                       // over the ground, or over the water where the shore dips below it (a dip is ridden down into, not a launch)
+  run(b, { pedal: 1, brake: 0, steer: 0 }, 6, world, () => { highest = Math.max(highest, b.y - Math.max(level, height(b.x, b.z))); });
+  console.log(`Riding out of the water up the bank: the bike gets at most ${highest.toFixed(2)} m up off it`);
   expect(highest < 6 && w0, 'riding out of the water launches the bike');   // a steep bank is a fair ramp; the old bug was 150 m
 }
 // Bridges, causeways and boardwalks: a named path over water stays above it.
