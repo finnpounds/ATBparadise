@@ -544,7 +544,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   were in before): the list's length decides what lies in every map's stashes. Nothing on the other twelve maps moved (hashed). Seen headless; not felt by Finn: float on sand and snow, the tide's pace, prices.
 - Wrenchberg (Finn, 2026-12-22, of the drawn plan: "that looks phenomenal"; the brief: a medium island between Starling and Four Winds, "an absolute bike utopia. Like a little downtown
   city", hills north and south, "a bunch of fun flat stuff" through the middle, lakes, waterfalls, lifts that fork, no long climbs): map id `wheelhouse`, last in `MAPS`; the name is Finn's ("Call the medium map wrenchberg"); the id stays `wheelhouse` so saves keep working. The first map laid out
-  mechanics first: level squares (`SQ`) for every station, junction and town, then lifts, then trails held to a grade between them, then the ground fitted to all of it at once, so no station stands on a slope. By train from Hoodoo Halt.
+  mechanics first: level squares (`SQ`) for every station, junction and town, then lifts, then trails held to a grade between them, then the ground fitted to all of it at once, so no station stands on a slope. By train from Alm Halt.
   Town west, Big Lake with a little hill in it (four ways down) in the middle, the High Meadow east; each hill has a level junction half way up where lifts fork (three north, two south), eight lifts in all.
   `places.lowLifts` lets lifts be shorter than check.mjs otherwise asks. Two trails over a stream at one spot must share a bridge (`cross()`), and no building may stand within 40 m of a bridge (its level plot tips the deck's ends).
   Every shop on Main Street opens (mainstreet.js); the brewery and the farm are shut while their machine is stopped, and their windows dark. The town clock tells the day's time, ten past ten when stopped. The depots out on the island (keg, peach, canoe, chair, book, bench, Depot Depot) are fills (islandfills.js). The five windmills (Finn: "Windmills would be an amazing addition") turn with the wind at them, as Four Winds' Headlands Mill now
@@ -948,8 +948,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   sit in the low spots of dirt, gravel, mud and grass trails (lower than the trail 4 m either way, level across) and the odd flat rut:
   291 on the Fells, 77-142 on the others. `W.puddles` fills with the rain (a passing shower to about a quarter, a full shower to the
   brim) and takes 15 minutes to dry. physics.js (`b.puddles`, `world.puddleAt`) adds drag `pud x (0.3 + 0.04 v²)` and takes up to a
-  quarter of the grip: a full 4 m puddle costs about 3 km/h from 25. trailfx.js drapes each as a glossy ellipse and throws water off both
-  wheels; sound.js splashes as in shallow water. Wet costs grip
+  quarter of the grip: a full 4 m puddle costs about 3 km/h from 25. trailfx.js drapes each over the ground and throws water off both
+  wheels; they mirror the sky (Finn, 2026-12-22: "water reflections in the puddles"; `puddle` in sky.js, one mesh and one material): its colours,
+  clouds, the sun's and moon's glint, tree crowns overhead where trees stand round, rings in the rain, the wet ground showing where you look down into them; the nearest within 16 m also mirrors the trees, banks and you (looks.js `nearestPool`, under the Pond reflections setting, 0.8 to 1 ms a frame on the M3 while one shows); sound.js splashes as in shallow water. Wet costs grip
   on loose ground (knobby tyres keep more) and adds drag. `?rain` starts one. Paradise Valley's pump track is a timed lap (a segment with `lap: true`).
 - Frame sizes (Finn, 2026-12-18: "make them all large or medium"): every frame is its maker's medium or large; the catalogue header says
   where each upsized frame's numbers came from.
@@ -2145,7 +2146,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   More `BEERS` in snacks.js: three sparkling wines (Veuve Clicquot, André, La Marca; `fizz`, a whole bottle, `sips` 12, `pack` 1, sold
   one at a time under Bubbly at the corner store; popped, `sound.cork`; drawn as a bigger dark green bottle with foil, `bottleGlass`) and
   White Claw, Twisted Tea and Downeast cider in six-packs. A bottle's buzz is about two and a half cans'. Vapes are `SMOKES` kinds with
-  `vape: true` (Geek Bar Pulse, Elf Bar BC5000, Krave, JUUL; a disposable is `pack` sessions of `drags` hits, `burn` 0 so it never burns
+  `vape: true` (Geek Bar Pulse, Elf Bar BC5000, a mango Crave, the Crave Max in Clear 3% (Finn, 2026-12-22: "the crave is good. add the Clear 3%"; its size is real, its white a guess), JUUL; a disposable is `pack` sessions of `drags` hits, `burn` 0 so it never burns
   away held, steadies a little less than a cigarette and costs the legs about two fifths as much); never split for a spliff. In the
   hand they are a box or a stick (handheld.js), with no
   lit end: no wisp, a bigger cloud breathed out. Seshing: anyone who drinks takes bubbly as their favourite, you can pass the bottle
@@ -2720,6 +2721,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   A stopped lift or rail line is `CHAPTER.lifts` and `rails`, a shut middle station `middle` (`lineStopped`, `middleShut` in repairs.js; lifts.js, trains.js and the cards ask); all run outside the story. The Headlands Bridge is trailwork's
   own job and counts whichever way it was mended. Then the 4:10 comes in and, once, stops with its doors open (`CHAPTER.train.stops`). Fifteen people move, each with a side quest, something left behind and rubbish to tidy; Kai, Jules and Desmond
   go about by themselves, so they are only talked of. People at a shared place need a spot key of their own or they stand in each other. check.mjs plays it in fifteen orders. Seen headless; pace, pay and words not felt by Finn.
+- Where chapter three sets you down (Finn, 2026-12-22, off the train at Hoodoo: "it's so empty"; then "the missions should point you towards the town center likely. it would be cool to start in a place with a bigger hill, and you ride down
+  it and see everything"): Wrenchberg's train comes in at Alm Halt, 690 ft over the town, through the Nordkette (`ISLES.wheelhouse`), not at Hoodoo Halt. The first crossing from Wrenchberg with Professor Lim not yet met (`CHAPTER.arrive`, `arrival` in repairs.js) gets the
+  whole of it once, even in a save that had been to the island before and wherever it left from: facing downhill, late morning in fair weather (`clearDay` in main.js), a cutscene (`arrive` in scenes.js), the letter again. A save already on the island stays where it is. A note of an old way off
+  (`altbike.back`) that names a halt the line no longer goes from is let go of. `CHAPTER.first` is the order suggested first, in town here; any order still does. `?test&map=fourwinds&chapter=3` starts with it too. The way down is about 1.1 miles. Seen headless; not ridden by Finn.
 - The story looked at with the picture on (2026-12-22, all three islands, every repair before and after; headless pictures, not Finn's eyes). What came of it, and rules it leaves: while you work, the camera finds the side with
   room (`workView` in activities.js), the bike is stood aside, and the found card is put away till you're done (`atWork` in main.js). Repairs are drawn with their own things about them (`KITS` in repairMesh.js; a step's `kit`). A post on a drawbridge has a place you can ride to and a place to stand (`posts` in drawbridges.js).
   No mailbox stands on a lift's deck. The order map keeps names, people and marks off each other (`drawIsland` in jobbook.js). Hollis Central's two columns by the track stand clear of it (the 4:10 went through them), and the 4:10's windows are dark but one.

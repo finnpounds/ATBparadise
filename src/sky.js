@@ -592,8 +592,93 @@ void main() {
 }`,
   });
 
+  // Puddles (trailfx.js lays them): still little mirrors. Each shows the sky (its colours, heaps or a grey deck of cloud, the sun's or
+  // moon's glint), broken up by the crowns overhead in the woods (`wood`), with the ground showing through, dark and wet, where you
+  // look down into it. Rain puts rings on it. `rim` is 0 in the middle, 1 at the edge; they shrink to their middles as they dry.
+  const puddleU = { ...waterU, fill: { value: 0 }, rain: { value: 0 }, time: { value: 0 }, heapCol: cloudU.top, heapAmt: { value: 0 },
+    deckPale: deckU.pale, deckDark: deckU.dark, deckAmt: { value: 0 }, leafCol: { value: new THREE.Color() }, crowns: { value: 1 } };
+  const puddle = new THREE.ShaderMaterial({
+    uniforms: puddleU, fog: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true,
+    polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
+    vertexShader: `#include <common>
+#include <fog_pars_vertex>
+attribute float rim, wood;
+varying float vRim, vWood;
+varying vec3 vW;
+void main() {
+	vec4 w = modelMatrix * vec4( position, 1.0 );
+	vW = w.xyz; vRim = rim; vWood = wood;
+	vec4 mvPosition = viewMatrix * w;
+	gl_Position = projectionMatrix * mvPosition;
+	#include <fog_vertex>
+}`,
+    fragmentShader: `#include <common>
+#include <fog_pars_fragment>
+uniform vec3 zenith, horizon, glintDir, glintCol, heapCol, deckPale, deckDark, leafCol;
+uniform float ripple, fill, rain, time, heapAmt, deckAmt, crowns;
+uniform vec2 drift;
+varying float vRim, vWood;
+varying vec3 vW;
+#ifdef REFLECT
+uniform sampler2D reflTex;
+uniform mat4 reflMat;
+uniform float reflOn;
+uniform vec3 reflAt;
+#endif
+// One drop at a time in each square, its ring spreading and dying away: the slope of the water there.
+vec2 rings( vec2 p, float t ) {
+	vec2 cell = floor( p );
+	float own = wlHash( cell ), beat = t + own * 7.0, age = fract( beat ), turn = floor( beat );
+	if ( wlHash( cell + turn * 1.37 ) > rain ) return vec2( 0.0 );
+	vec2 d = fract( p ) - 0.3 - 0.4 * vec2( wlHash( cell + turn + 3.1 ), wlHash( cell + turn + 8.7 ) );
+	float r = length( d ), off = ( r - age * 0.3 ) * 16.0;
+	return d / ( r + 0.001 ) * sin( off * 2.5 ) * exp( - off * off ) * ( 1.0 - age );
+}
+void main() {
+	float far = length( vW - cameraPosition );
+	float ragged = vRim + 0.22 * wlNoise( vW.xz * 2.7 ) + 0.08 * wlNoise( vW.xz * 9.0 );
+	float wet = ( 1.0 - smoothstep( -0.1, 0.0, ragged - mix( 0.55, 1.08, fill ) ) ) * min( 1.0, fill * 5.0 ) * ( 1.0 - smoothstep( 150.0, 220.0, far ) );
+	if ( wet < 0.01 ) discard;
+	vec3 v = ( vW - cameraPosition ) / far;
+	vec2 q = vW.xz * 5.0 - drift * 1.5;
+	float h = wlNoise( q );
+	vec2 slope = vec2( wlNoise( q + vec2( 0.3, 0.0 ) ) - h, wlNoise( q + vec2( 0.0, 0.3 ) ) - h ) * 0.12 * ripple;
+	if ( rain > 0.01 && far < 40.0 ) slope += ( rings( vW.xz * 2.2, time * 1.4 ) + rings( vW.xz * 3.6 + 11.3, time * 1.7 ) ) * 0.3 * ( 1.0 - far / 40.0 );
+	vec3 n = normalize( vec3( - slope.x, 1.0, - slope.y ) ), r = reflect( v, n );
+	r.y = abs( r.y );
+	vec3 sky = mix( horizon, zenith, pow( smoothstep( 0.0, 0.8, r.y ), 0.55 ) ) + wlHaze( r ) + wlRainbow( r );
+	vec2 up = r.xz / ( r.y + 0.25 );
+	float lump = 0.65 * wlNoise( up * 2.2 + wlCloud.xy * 0.004 ) + 0.35 * wlNoise( up * 5.3 + wlCloud.xy * 0.009 + 4.1 );
+	sky = mix( sky, heapCol * 1.9, heapAmt * smoothstep( 0.5, 0.68, lump ) * smoothstep( 0.03, 0.25, r.y ) );
+	sky = mix( sky, mix( deckDark, deckPale, smoothstep( 0.25, 0.75, lump ) ), deckAmt );
+	float g = max( dot( r, glintDir ), 0.0 );
+	sky += glintCol * wlShade() * ( 6.0 * pow( g, 600.0 ) + 0.35 * pow( g, 60.0 ) );
+	vec3 open = sky;
+	// Crowns overhead, 6 m up: they slide over the water as you pass, low down more of them than straight up.
+	vec2 crown = vW.xz + up * 6.0;
+	float leaf = 0.6 * wlNoise( crown * 0.45 ) + 0.4 * wlNoise( crown * 1.7 );
+	sky = mix( sky, leafCol, vWood * crowns * smoothstep( 0.62, 0.42, leaf - 0.45 * ( 1.0 - r.y ) ) );
+	#ifdef REFLECT
+	if ( reflOn > 0.0 && distance( vW.xz, reflAt.xy ) < reflAt.z ) {   // the nearest one shows what really stands round it (looks.js)
+		vec3 rm = reflect( v, normalize( vec3( - slope.x * 0.3, 1.0, - slope.y * 0.3 ) ) );
+		vec4 rp = reflMat * vec4( vW + vec3( rm.x, max( rm.y, 0.0 ), rm.z ) * 10.0, 1.0 );
+		vec4 m = texture2D( reflTex, rp.xy / rp.w );
+		sky = mix( sky, open * ( 1.0 - m.a ) + m.rgb, reflOn );
+	}
+	#endif
+	float shine = clamp( 0.34 + 0.8 * pow( 1.0 - max( dot( - v, n ), 0.0 ), 4.0 ), 0.0, 1.0 );
+	gl_FragColor = vec4( sky, 1.0 );
+	#include <tonemapping_fragment>
+	#include <colorspace_fragment>
+	#include <fog_fragment>
+	float a = 1.0 - ( 1.0 - shine ) * 0.55;       // the ground under it keeps 55% of its light, less the more it mirrors
+	gl_FragColor = vec4( gl_FragColor.rgb * shine / a, a * wet );
+}`,
+  });
+
   const c = () => new THREE.Color();
   const ZENITH_DAY = new THREE.Color(0x4a88cc), ZENITH_NIGHT = new THREE.Color(0x02040b), ZENITH_DUSK = new THREE.Color(0x48508e), ZENITH_RAIN = new THREE.Color(0x6e787f);
+  const LEAF_SHADE = new THREE.Color(0x3a4a26);
   const GLOW_DAY = new THREE.Color(0.2, 0.17, 0.1), GLOW_DUSK = new THREE.Color(0.95, 0.4, 0.1);
   const BLUE_GREY = new THREE.Color(0x8e9cb0), WHITE = new THREE.Color(0xffffff), GREY = new THREE.Color(0xc4c7ca), PINK = new THREE.Color(0xffa07a);
   const sunCol = c();
@@ -603,7 +688,7 @@ void main() {
     // dusk 0 to 1 near sunrise and sunset; shower 0 to 1; horizon: the sky's colour at the horizon (the fog's);
     // light: the colour times the strength of the sun (or moon) lighting the land.
     // wind: m/s over open ground, blowing: [x, z] the way it blows (wind.js).
-    water,
+    water, puddle,
     // For testing from the console (window.sky): 'aurora' makes tonight a strong one, 'bow' a rainbow now, 'strike' a
     // bolt 900 m off, 'meteor' a shooting star now (on a clear night).
     wonder(kind) {
@@ -673,6 +758,11 @@ void main() {
       waterU.glintDir.value.copy(cloudU.sunDir.value);
       waterU.glintCol.value.copy(light).multiplyScalar(day > 0.3 ? 1 : 3).multiplyScalar((clear * 0.8 + 0.2) * (1 - 0.8 * cover));
       waterU.ripple.value = 0.25 + 0.12 * wind + 0.5 * shower;
+      puddleU.time.value = (puddleU.time.value + dt) % 600;
+      puddleU.rain.value = snowing ? 0 : shower;
+      puddleU.heapAmt.value = Math.min(1, heaps) * (1 - fog);
+      puddleU.deckAmt.value = deck.visible ? deckU.cover.value * deckU.thick.value : 0;
+      puddleU.leafCol.value.copy(LEAF_SHADE).multiplyScalar(0.03 + 0.97 * day * (1 - 0.4 * cover) * (1 - 0.4 * shower)).lerp(horizon, 0.12 + 0.7 * fog);
       // Ripples move downwind at 1 m/s (scaled per layer in the shader). Summed here, not flow x time in the shader:
       // that moved the whole pattern at time x the veer rate, so after an hour a turning wind sent it rushing.
       // Wrapped well inside float precision; the jump is far off any pond's scale and only every ~1.5 hours.

@@ -168,7 +168,7 @@ layField(paintKeep(HERDS));   // and the paintball field, at its stored spot, cl
 const LAIRS = layLegends(world, biomeAt, [...golfKeep(), ...HERDS.map(h => [h.x, h.z, 40]), ...(PAINT ? [[PAINT.x, PAINT.z, 40]] : [])]);   // and where the island's legendary animals live, on ground nothing else has (legends.js)
 layFills();              // what fills Four Winds' empty stretches: humps, skinnies, two sprints, sights and stops (fills.js)
 layBig(bigKeep(HERDS, LAIRS));   // last, the two bigger paintball courses, clear of every bit of it (paintball.js)
-{ const n = TEST && +new URLSearchParams(location.search).get('chapter'); if (n >= 2) { state.chapter ??= n; state.learn = 99; state.pass = true; } }   // ?test&map=wheelhouse&chapter=2: straight to the second chapter; ?test&map=fourwinds&chapter=3 to the third
+{ const n = TEST && +new URLSearchParams(location.search).get('chapter'); if (n >= 2) { if (n === 3 && !state.chapter) sessionStorage.setItem('altbike.train', ticket('wheelhouse', MAP_ID)); state.chapter ??= n; state.learn = 99; state.pass = true; } }   // ?test&map=wheelhouse&chapter=2: straight to the second chapter; ?test&map=fourwinds&chapter=3 to the third
 repairs.begin(state);    // a brand new game on Starling Island is on the story's first chapter, its things broken (repairs.js)
 dress(state);            // and what lies in its stashes is what a story has by now (loot.js)
 layCrossings(repairs.fixed(state, 'bridge') ? null : BRIDGE);          // then the bridges over the gaps, whole and broken: a rope bridge, a log, a trestle (crossings.js)
@@ -242,6 +242,13 @@ const SEA = (() => {
   const from = low[low.length >> 2], top = Math.max(...world.SUMMITS.map(s => world.height(s.x, s.z)));
   return { from, rise: Math.max(20, top - from) };
 })();
+// Fair weather for ten minutes at least, and with the hours going by, late morning unless it is broad daylight already: for a view that is worth it.
+function clearDay() {
+  const W = state.weather, sun = sunHour(state.clock, state.year);
+  Object.assign(W, { raining: false, kind: null, sky: 'fair', see: Math.max(W.see ?? 0.5, 0.7), next: Math.max(W.raining ? 0 : W.next ?? 0, 600) });
+  if (state.settings.daynight && (sun < 10.5 || sun > 15.5)) state.clock = 10.75;
+  skyFresh = true;
+}
 window.weatherSky = k => { if (SKIES[k]) { state.weather.sky = k; skyFresh = true; } return state.weather.sky; };   // for testing
 let shower = 0;     // how much of the rain is showing, 0 to 1, eased in and out
 sun.castShadow = true;
@@ -265,7 +272,7 @@ const SKY_NIGHT = new THREE.Color(0x0a1124), SKY_DUSK = new THREE.Color(0xe0956a
 const HEMI_DAY = new THREE.Color(0xd3e1ff), HEMI_NIGHT = new THREE.Color(0x7d8fc4), GROUND_DAY = new THREE.Color(0x7d7a62), GROUND_NIGHT = new THREE.Color(0x1d2530);
 const SUN_DAY = new THREE.Color(0xffedc8), SUN_LOW = new THREE.Color(0xffb070), MOON = new THREE.Color(0x9fb4ff);
 const FLASH = new THREE.Color(0xd8d4ff), NOON = new THREE.Vector3(50, 80, 30), MOON_AT = new THREE.Vector3(-60, 45, -80), sunLight = new THREE.Color();
-let movingWater = null, meadow = null, nearTrees = null;   // made below: the first with the water, the grass with the ground, the last with the trees
+let movingWater = null, mirrors = null, meadow = null, nearTrees = null;   // made below: the first with the water, the grass with the ground, the last with the trees
 const skyThings = createSky(scene, { thunder: (delay, near) => sound.thunder(delay, near) }), sunDir = new THREE.Vector3(), moonDir = MOON_AT.clone().normalize();
 // The bike's light: a spot from the lamp's lens (bikeMesh's userData.beam), aimed to meet the ground about
 // a dozen metres ahead (further from a headlamp, which sits higher). Its strength grows with the lamp's
@@ -779,7 +786,7 @@ function retile(x, z, r) {
   }
   movingWater = createMovingWater(scene);
   movingWater.freeze();
-  reflections(renderer, scene, camera, waterSheets, mat, () => state.settings.reflections !== false, () => farLand, [hemi, sun, headlamp, wornLamp]);   // ponds mirror their shores (looks.js)
+  mirrors = reflections(renderer, scene, camera, waterSheets, mat, () => state.settings.reflections !== false, () => farLand, [hemi, sun, headlamp, wornLamp]);   // ponds mirror their shores (looks.js)
   for (const light of [hemi, sun, headlamp, wornLamp]) light.layers.enable(MIRROR);   // three lights only what a camera's layers see
 }
 
@@ -2649,7 +2656,9 @@ function smallLife(dt, now) {
   pondlife.frame(dt, { t: year.life, h, dark: 1 - day, rain: shower, frozen: lookHere.frozen });
   shopDog.frame(dt, now);
 }
-const trailFx = createTrailFx({ scene, world, bike, season: () => lookHere, cherries: world.TREES.filter(isCherry) });
+const trailFx = createTrailFx({ scene, world, bike, season: () => lookHere, cherries: world.TREES.filter(isCherry), water: skyThings.puddle });
+mirrors.puddles({ material: skyThings.puddle, uniforms: skyThings.puddle.uniforms, list: world.PUDDLES.map(p => ({ ...p, y: world.height(p.x, p.z) + 0.02 })), bodies: () => [bikeMesh],
+  on: () => bike.puddles > 0.02 && !bike.puddleIce && state.settings.reflections !== false });   // the nearest puddle mirrors what stands round it
 
 // Other riders on the trails (riders.js), drawn within 200 m: riding, a whole bike with its rider in their colours; broken
 // down, the bike laid on its side by the trail and the rider standing over it.
@@ -5181,9 +5190,12 @@ function offerWords() {
   const t = readTicket(sessionStorage.getItem('altbike.train'));
   sessionStorage.removeItem('altbike.train');
   const offBy = by => ({ heli: 'Set down by the helicopter', steamer: 'Off the sternwheeler', harbour: 'Off the harbour ferry', trawler: 'Off the fishing boat', launch: 'Off the island launch', tunnel: 'Off the mountain railway', ferry: 'Off the ferry' })[by] ?? 'Off the train';
+  const high = t && repairs.arrival(state, t.from);   // a chapter's own way in
+  if (high) Object.assign(t, { port: high.port, by: 'tunnel' });
   const halt = t?.port ? LOOP.find(h => h.name === t.port) ?? FAR.find(h => h.name === t.port) : null, came = t && (MAPS[t.from]?.name ?? 'the other island');
   if (halt) {
-    putBike(halt.x, halt.z, halt.face + Math.PI / 2);   // along the platform, so the camera isn't in the railcar behind
+    if (high) { putBike(high.x, high.z, high.heading); clearDay(); }   // facing the view, on a day you can see it
+    else putBike(halt.x, halt.z, halt.face + Math.PI / 2);   // along the platform, so the camera isn't in the railcar behind
     setTimeout(() => toast(`${offBy(t.by)} from ${came} at ${halt.name}, with the bike and everything you carry.`, 6), 300);
   } else if (t && STATION) {
     putBike(...STATION.arrive);
