@@ -3,12 +3,13 @@
 // really quick and come back"). What the town's two shops always have, what the bike left half built in your stand still needs and
 // where to get it, which parts go on it, and what each part of a bike does in plain words ("it should be accessible for someone
 // just wanting to kind of play the game"). No rendering, no dice; workshop.js shows it, check.mjs checks it.
-import { PARTS, WIDE_PART, resolve, gearing } from './catalogue.js';
+import { PARTS, WIDE_PART, PLUS_MOST, BODY, resolve, gearing, wheelOf, mountsOf, mostOn650 } from './catalogue.js';
+import { room } from './geometry.js';
 import { WORKSHOPS } from './world.js';
 import { clipless } from './apparel.js';
 import { charge, deptOf, NEW_FROM, WIDE_SHOPS } from './economy.js';
 import { SHARED, onBike, pile } from './garage.js';
-import { toFit, bench, goesOn, clashes, put, source, complete, waiting, WITHOUT } from './stand.js';
+import { toFit, bare, bench, goesOn, clashes, put, source, complete, waiting, WITHOUT } from './stand.js';
 import { gain, dupes } from './spares.js';
 
 // ---- Plain words ----
@@ -168,4 +169,41 @@ export function buyFor(state, slot, id) {
   run.bike.build = next;
   run.bike.got = [...got];
   return true;
+}
+
+// ---- What a frame needs ----
+// (Finn, 2026-12-22: "You should be able to click into frames that you don't have the necessary components for and see which ones you
+// need, like what standards the bike requires that you don't have.") Any frame, yours or not. The sizes and kinds a frame settles, by
+// place, in the sizes parts are sold in; the rules themselves are why() in catalogue.js. A place that isn't here takes any part.
+export function standards({ build }) {
+  const f = partOf('frame', build.frame), wheel = wheelOf(f, build), name = w => w === '26' || w === '20' ? `${w}"` : w, mounts = mountsOf(f, build), rear = +build.cold?.[f.id] || f.rear;
+  const steerer = f.steerer === 1 ? '1"' : '1⅛"', wheels = f.wheelF ? `${name(wheel)} behind and ${name(f.wheelF)} in front` : name(wheel);
+  const most = Math.floor(Math.min(room(f, wheel), f.takes?.[wheel] ?? Infinity, f.fatTyres ? Infinity : f.plus ? PLUS_MOST : 65));
+  return {
+    headset: `${steerer} ${f.threaded ? 'threaded' : 'threadless'}`,
+    stem: f.threaded ? `${steerer} quill, or a threadless one on an adapter` : `${steerer} threadless`,
+    brakes: { rim: 'Rim brakes', disc: 'Disc brakes', both: 'Rim or disc brakes' }[mounts],
+    ...(mounts !== 'rim' && { rotors: 'With disc brakes only' }),
+    hubs: `${rear} mm rear${f.metal === 'steel' ? ', or within 5 mm of it: steel gives a little' : `, no other: ${f.metal} can't be bent to fit`}${mounts === 'disc' ? '. With a rotor mount' : ''}`,
+    rims: `${wheels}${mounts === 'rim' ? ', with a braking surface' : ''}`,
+    tyres: `${wheels}, up to ${most} mm wide${f.wheel === '26' && wheel === '26' && !f.fatTyres ? `. Or 650b wheels, up to ${mostOn650(f)} mm` : ''}`,
+    ...(f.dropout === 'vertical' && { rearMech: 'A derailleur, or a tensioner for one gear' }),
+  };
+}
+// Every place on it: [{ slot, takes, have: id }] for a spare of yours that goes on, { on: { id, bike } } for one on a bike of yours, else what
+// is missing: { offer, shop } if a shop in town has one, { no } why none of your spares will do. spare: whether it can be left off.
+export function frameNeeds(state, frame) {
+  let at = bare(state, frame);
+  const takes = standards(at), on = [['the bike you ride', onBike(state)], ...(state.garage ?? []).map(b => [`the ${b.name}`, b.parts])];
+  return plan(state, at).map(q => {
+    const s = q.slot, out = { ...q, takes: takes[s] ?? '', spare: WITHOUT.includes(s) };
+    if (s === 'cassette' && !at.off.includes('hubs')) out.takes = `For a ${[partOf('hubs', at.build.hubs).body].flat().map(b => BODY[b] ?? b).join(' or ')} hub`;
+    if (!q.have) {
+      for (const [bike, parts] of on) { const p = parts.find(([t, id]) => t === s && id !== 'none' && goesOn(at, s, id)); if (p) { out.on = { id: p[1], bike }; break; } }
+      const mine = PARTS[s].filter(p => p.id !== 'none' && spare(state, s, p.id));
+      if (!out.on && mine.length) out.no = clashes(at, s, mine[0].id);
+    }
+    at = put(at, s, q.have ?? out.on?.id ?? q.offer?.id) ?? at;
+    return out;
+  });
 }

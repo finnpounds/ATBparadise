@@ -593,6 +593,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
     return { at: line[0].clone(), dir: line[1].clone().sub(line[0]).normalize() };
   };
   const barMetal = bars.color != null && !iced ? mat(bars.color) : metal;      // carbon, bamboo, black
+  const shifts = s => s < 0 || (sh.front && parts.frontMech.id !== 'none');   // the left one is for the front: a 1x has none
   const leverAt = {}, shifterAt = {};       // where each cable leaves the bars, by side, for the cables below
   const leverTurn = (parts.fit.lever ?? 0) * Math.PI / 180;   // the fit's lever angle: positive tips the blades down
   for (const s of [-1, 1]) {
@@ -629,13 +630,13 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
         lv.quaternion.multiply(turned);
         leverAt[s] = at.at.clone().add(v(-s * 0.01, 0.012, 0.02).applyQuaternion(round));   // the cable leaves the turned barrel adjuster
       }
-      if (sh.id !== 'none' && sh.type !== 'barend') {
+      if (sh.id !== 'none' && sh.type !== 'barend' && shifts(s)) {
         const at = back(line, g0, twist ? 0.055 : 0.045);
         fit('shifters', steer, orient(shifter(sh, mat), dir, s < 0), at.at);
         shifterAt[s] = at.at.clone().add(v(-s * 0.012, 0.005, 0.015));
       }
     }
-    if (sh.type === 'barend') {     // a lever plugged into the end of the bar
+    if (sh.type === 'barend' && shifts(s)) {     // a lever plugged into the end of the bar
       const d = end.clone().sub(line[line.length - 2]);
       fit('shifters', steer, orient(shifter(sh, mat), d, s < 0), end);
       shifterAt[s] = end.clone();
@@ -1415,11 +1416,11 @@ function thingMesh(t) {
     add(new THREE.BoxGeometry(0.22 * k, 0.12 * k, 0.18 * k), 0xb8925e, [0, 0.06 * k, 0]);
     add(new THREE.BoxGeometry(0.225 * k, 0.122 * k, 0.012), 0xe8dcc4, [0, 0.06 * k, 0]);   // the string
     h = 0.12 * k;
-  } else if (t.kind === 'oru') {                               // the Oru folded: a white box with its handle and straps (42 x 13 x 23 in)
+  } else if (t.kind === 'oru') {                               // the Oru folded: a white box with its handle and straps, drawn at 0.7 of the real 42 x 13 x 23 in, which looked too big on a bike (Finn)
     add(new THREE.BoxGeometry(0.33, 0.58, 1.07), 0xeeeeea, [0, 0.29, 0]);
     add(new THREE.BoxGeometry(0.335, 0.05, 1.075), 0x3a3f44, [0, 0.4, 0]);
     add(new THREE.BoxGeometry(0.05, 0.04, 0.16), 0x1f2226, [0, 0.6, 0]);
-    h = 0.62;
+    g.scale.setScalar(0.7); h = 0.62 * 0.7;
   } else if (t.kind === 'rod') { add(new THREE.CylinderGeometry(0.022, 0.022, 0.6, 8), 0x4a4f2a, [0, 0.022, 0], [Math.PI / 2, 0, 0]); h = 0.045; }
   else if (t.kind === 'discs') { for (let i = 0; i < 3; i++) add(new THREE.CylinderGeometry(0.105, 0.105, 0.018, 14), [0xf2c12e, 0xe0482f, 0x3f8fd9][i], [0, 0.01 + i * 0.019, 0]); h = 0.06; }
   else { add(new THREE.BoxGeometry(0.1, 0.05, 0.08), 0x6a5a48, [0, 0.025, 0]); h = 0.05; }

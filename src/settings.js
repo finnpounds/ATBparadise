@@ -13,6 +13,8 @@ import { MONTHS, DAY_MINUTES, MONTH_DAYS, dayMinutes, monthDays, monthDaysName }
 import { pages as passport, total as stampTotal, actsHere, LOCAL_ACTS } from './locals.js';
 import { INK, START_ISLE } from './localbook.js';
 import { rideFirst, footFirst } from './views.js';
+import { DIALS, LEAST, STEP, strengthOf, measure } from './strength.js';
+import * as US from './units.js';
 import { canFull, isFull, iPhone, fullscreen } from './screen.js';
 
 const KEYS = [['W / ↑', 'Pedal'], ['S / ↓', 'Both brakes; held when stopped, back up'], ['C · X', 'Front brake · rear brake (held hard: skid)'], ['A D / ← →', 'Steer'], ['Enter', 'Talk to a shopkeeper; at a tee, the range or the kendama bench: a start card (Space or 1 · 2 · Esc); stopped anywhere else: hop off; in a race: give it up'], ['H', 'Hop off (rolling, too). On foot: W A S D move, Shift runs, Space jumps, the mouse or J L look round; E does whatever is in front of you; F or a click uses what is in hand, the wheel changes it; Tab or I the bag; C sits (sat down, C is first person and back, Space gets up); B the bike'],
@@ -34,6 +36,7 @@ const SHARPS = { full: 'Full', balanced: 'Balanced', fast: 'Fast' };
 const CALLS = { skate: 'Skate style (Circle anywhere)', hold: 'Held (L2 or B)', walk: 'Walk back to it' };   // activities.js callMode
 const FOLLOWS = { loose: 'Loose', soft: 'Soft', firm: 'Firm' };   // how hard the chase camera swings back behind the bike (main.js FOLLOW)
 const SEASONS = { turn: 'The year turns as you ride', spring: 'Always spring (mud season)', summer: 'Always summer', autumn: 'Always autumn', winter: 'Always winter (snow and ice)' };
+const SLIDERS = /^(stickDead|stickCurve|cardSize|strength-\w+)$/;   // the plain sliders: left and right move them a step
 const table = (title, rows) => `<table><caption>${title}</caption>${rows.map(([k, what]) => `<tr><th>${k}</th><td>${what}</td></tr>`).join('')}</table>`;
 
 // bike is the physics bike (for its automatic gears); sound has setVolume(); actions has map(), parts(), free(on)
@@ -101,6 +104,11 @@ export function createSettings({ bike, sound, actions, triggers }) {
       <small>Now and then a flat, a snapped chain or a loose stem out on the trail: rare, and mostly earned. Fix it with a tool roll, or get to a workshop.</small></label>
     <label>Bike comes to you <select data-opt="bikeCall">${Object.entries(CALLS).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
       <small>On foot, away from the bike. Skate style: Circle (or B on the keys) puts you on it right where you stand, and you can walk as far as you like. Held: L2 or B held half a second does it. Walk back: you go back to it, and it waits within 500 ft.</small></label>
+    <h3>Rider strength</h3>
+    <small class="legsNow"></small>
+    ${DIALS.map(([id, name, most, says]) => `<label>${name} <input type="range" min="${LEAST}" max="${most}" step="${STEP}" data-opt="strength-${id}"> <b class="now-${id}"></b><small>${says}</small></label>`).join('')}
+    <button data-do="legsReset">Back to how it came</button>
+    <small>Only your own legs change. Sprint pars, other riders and the parts screen's numbers stay with the standard rider, and your gears still say how fast you can spin.</small>
     <h3>Controller</h3>
     <label><input type="checkbox" data-opt="rumble"> Controller rumble</label>
     <label><input type="checkbox" data-opt="leverFeel"> Brake lever feel (DualSense)
@@ -171,7 +179,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
     <small class="cloudNote"></small>
     <h3>Controls</h3>
     <div class="cols">${table('Keyboard', KEYS)}${table('Controller (PlayStation or Xbox)', PAD)}</div>
-    <small>On the controller: D-pad up and down to move, L1 and R1 jump between the headings, Cross to choose, left and right for the stick sliders, volume, view distance, seasons, month, time of day, day length and month length, Circle or Options to close.</small>
+    <small>On the controller: D-pad up and down to move, L1 and R1 jump between the headings, Cross to choose, left and right for the rider strength and stick sliders, volume, view distance, seasons, month, time of day, day length and month length, Circle or Options to close.</small>
   </div>`;
   const status = el.querySelector('.pad'), pauseEl = el.querySelector('.paused'), fullEl = el.querySelector('.full'), passEl = el.querySelector('.passport');
   const all = { pause: [...pauseEl.querySelectorAll('button')], full: [...fullEl.querySelectorAll('[data-opt], button')], passport: [...passEl.querySelectorAll('button')] };
@@ -235,6 +243,8 @@ export function createSettings({ bike, sound, actions, triggers }) {
     opt('stickDead').value = sd; opt('stickCurve').value = sc;
     el.querySelector('.deadNow').textContent = `${Math.round(sd * 100)}%${sd === 0.12 ? ' (as it came)' : ''}`;
     el.querySelector('.curveNow').textContent = `${sc <= 1 ? 'linear' : sc < 1.5 ? 'a little gentle' : sc < 1.9 ? 'gentle' : 'very gentle'}${sc === 1.6 ? ' (as it came)' : ''}`;
+    const legs = strengthOf(state.settings);
+    for (const [id] of DIALS) { opt(`strength-${id}`).value = legs[id]; el.querySelector(`.now-${id}`).textContent = `${Math.round(legs[id] * 100)}%${legs[id] === 1 ? ' (as it came)' : ''}`; }
     const cs = state.settings.cardSize ?? 1;
     opt('cardSize').value = cs;
     el.querySelector('.cardNow').textContent = `${Math.round(cs * 100)}%`;
@@ -256,7 +266,18 @@ export function createSettings({ bike, sound, actions, triggers }) {
     el.querySelector('.clockNow').textContent = state.settings.daynight ? `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')} (on ${MAPS[MAP_ID].name} the sun is up ${hhmm(sunTimes(state.year).rise)} to ${hhmm(sunTimes(state.year).set)})` : 'off (always just after noon)';
     for (const r of [...all.pause, ...all.full, ...all.passport]) (r.closest('label') || r).classList.toggle('focus', r === rows[focus]);
   };
+  // What those legs do on the bike you are on, ridden for real (strength.js); a moment after the last change, so a drag stays smooth.
+  let legsWait = 0;
+  const legsShow = () => {
+    clearTimeout(legsWait);
+    legsWait = setTimeout(() => {
+      const m = measure(strengthOf(state.settings), bike.tune), secs = t => t === null ? 'a few minutes' : `${Math.round(t)} seconds`;
+      el.querySelector('.legsNow').textContent = `On the bike you're riding, on dirt: ${US.mph(m.flat)} mph flat out sitting down, ${US.mph(m.hill)} mph up a 10% hill, ${m.quick === null ? 'never quite 15 mph' : `15 mph in ${m.quick.toFixed(1)} seconds`}. `
+        + `A standing sprint gets to ${US.mph(m.top)} mph, and the legs burn after ${secs(m.lasts)}; from empty they are back after ${secs(m.back)} of coasting. A full hop is ${US.inches(m.high * 100)} inches high.`;
+    }, 150);
+  };
   const set = (name, value) => {
+    if (name.startsWith('strength-')) { state.settings.strength = { ...state.settings.strength, [name.slice(9)]: value }; save(); legsShow(); return show(); }
     if (name === 'free') return actions.free(value), show();
     if (name === 'leverFeel') { state.settings.leverFeel = value; save(); if (value) triggers?.start().then(ok => ok || triggers.ask()).then(show); else triggers?.off(); return show(); }
     if (name === 'auto') bike.auto = value;
@@ -274,7 +295,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
     const name = e.target.dataset.opt;
     if (name === 'map') { save(); chooseMap(e.target.value); }
     else if (name === 'view' || name === 'sharp' || name === 'viewRide' || name === 'viewFoot' || name === 'follow' || name === 'bikeCall' || name === 'goalLine' || name === 'seasons' || name === 'month') set(name, e.target.value);
-    else if (name) set(name, name === 'volume' || name === 'clock' || name === 'dayMinutes' || name === 'monthDays' || name === 'stickDead' || name === 'stickCurve' || name === 'cardSize' ? Number(e.target.value) : e.target.checked);
+    else if (name) set(name, name === 'volume' || name === 'clock' || name === 'dayMinutes' || name === 'monthDays' || SLIDERS.test(name) ? Number(e.target.value) : e.target.checked);
   });
 
   const api = {
@@ -285,6 +306,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
       const foot = actions.onFoot?.();          // on foot, the last button takes you back to the bike instead
       for (const b of unstickBtns) b.textContent = foot ? 'Back to the bike' : 'Stuck? Back to a path';
       showView(v);
+      if (v === 'full') legsShow();
       focus = foot ? rows.findIndex(r => r.dataset.do === 'unstick') : 0;
       show();
     },
@@ -349,8 +371,8 @@ export function createSettings({ bike, sound, actions, triggers }) {
       else if ((n.cross || n.left || n.right) && name === 'month') set('month', (Math.floor((((state.year ?? 7.5) % 12) + 12) % 12) + (n.left ? -1 : 1) + 12) % 12);
       else if ((n.left || n.right) && (name === 'dayMinutes' || name === 'monthDays')) set(name, Number(row.value) + (n.right ? 1 : -1));
       else if ((n.left || n.right) && name === 'clock') set('clock', (state.clock ?? 9) + (n.right ? 0.5 : -0.5));
-      else if ((n.left || n.right) && (name === 'stickDead' || name === 'stickCurve' || name === 'cardSize')) set(name, Math.round(Math.max(Number(row.min), Math.min(Number(row.max), Number(row.value) + (n.right ? 1 : -1) * Number(row.step))) * 100) / 100);
-      else if (n.cross && name && name !== 'volume' && name !== 'clock' && name !== 'dayMinutes' && name !== 'monthDays' && name !== 'stickDead' && name !== 'stickCurve' && name !== 'cardSize') set(name, !row.checked);
+      else if ((n.left || n.right) && (SLIDERS.test(name))) set(name, Math.round(Math.max(Number(row.min), Math.min(Number(row.max), Number(row.value) + (n.right ? 1 : -1) * Number(row.step))) * 100) / 100);
+      else if (n.cross && name && name !== 'volume' && name !== 'clock' && name !== 'dayMinutes' && name !== 'monthDays' && !SLIDERS.test(name)) set(name, !row.checked);
       if ((n.left || n.right) && name === 'volume') set('volume', Math.max(0, Math.min(1, state.settings.volume + (n.right ? 0.1 : -0.1))));
   }
   // Saves as a file. The file picker may not open from a controller press (browsers want a click or
@@ -423,7 +445,8 @@ export function createSettings({ bike, sound, actions, triggers }) {
     if (what === 'passport') { showView('passport'); focus = 1; return show(); }
     if (what === 'pageBack' || what === 'pageOn') { leaf += what === 'pageOn' ? 1 : -1; focus = what === 'pageOn' ? 1 : 0; drawPage(); return show(); }
     if (what === 'pause') { const from = view === 'full' ? 'settings' : 'passport'; showView('pause'); focus = Math.max(0, rows.findIndex(b => b.dataset.do === from)); return show(); }
-    if (what === 'settings') { showView('full'); focus = 0; return show(); }
+    if (what === 'settings') { showView('full'); focus = 0; legsShow(); return show(); }
+    if (what === 'legsReset') { delete state.settings.strength; save(); legsShow(); return show(); }
     if (what === 'wear') { const faq = el.querySelector('.wearfaq'); faq.hidden = !faq.hidden; if (!faq.hidden) faq.scrollIntoView({ block: 'nearest' }); return; }
     if (what === 'fullscreen') {
       const tip = el.querySelector('.fulltip');

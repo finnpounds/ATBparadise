@@ -246,15 +246,19 @@ function tidy(state) {
     return false;
   });
 }
+// A frame with nothing on it, as the stand would have it: { build, off }.
+export function bare(state, frame) {
+  const old = state.build, hardware = Object.fromEntries(SHARED.map(s => [s, old[s]]));
+  return { off: [...ORDER], build: complete({ ...normalise({ ...STOCK, cold: old.cold, mods: old.mods }), ...hardware, frame }, new Set([...ORDER, 'brakeHousing', 'crankCaps', 'adapter'])) };
+}
 // A frame off the pile, bare, into the stand; the bike there goes into the garage as it is. '' or why not.
 export function startBare(state, frame) {
   if (state.free) return 'Not in free build: every part is yours there, so there is nothing to keep apart.';
   if (!framePile(state).includes(frame)) return 'That frame is not in your pile.';
-  const old = state.build, hardware = Object.fromEntries(SHARED.map(s => [s, old[s]]));
+  const at = bare(state, frame);
   keep(state);
   if (!(frame in state.owned.frame)) fromBin(state, 'frame', frame);
-  state.off = [...ORDER];
-  state.build = complete({ ...normalise({ ...STOCK, cold: old.cold, mods: old.mods }), ...hardware, frame }, new Set([...ORDER, 'brakeHousing', 'crankCaps', 'adapter']));
+  Object.assign(state, at);
   tidy(state);
   return '';
 }
