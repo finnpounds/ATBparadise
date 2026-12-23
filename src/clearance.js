@@ -4,6 +4,7 @@
 // the size and height it is drawn, reaches into one comes out, and the bushes and plants poking through one with it. No dice, nothing is
 // placed or moved. A tree with a race plate nailed to it stays. No rendering.
 import * as world from './world.js';
+import { heliPad } from './floors.js';
 import { biomeOf, HOME } from './biomes.js';
 import { STATION, TRACK, COURSES, RANGE, WILD_RANGES, KENDAMA, GOLF_SITES } from './venues.js';
 import { CAMPSITES } from './camp.js';
@@ -143,7 +144,7 @@ export function built() {
   for (const s of world.SEGMENTS) { const p = s.pts, n = p.length; for (const i of [0, n - 4]) stand('gate', p[i], p[i + 1], Math.atan2(p[i + 2] - p[i], p[i + 3] - p[i + 1]), 2.5, 0.3, 4.9); }
   for (const s of world.SUMMITS) stand('summit', s.x, s.z, 0, 0.6, 0.6, 1.7);
   for (const l of world.GLIDERS) { by('glider', l.x, l.z, l.out, 0, 4.5, 1.8, 3.2, 1.6); by('glider', l.x, l.z, l.out, 2.6, -0.8, 5.2, 1.8, 3.2); by('glider', l.x, l.z, l.out, -2.6, 0.5, 0.3, 0.8, 4.2); }
-  if (world.HELIPAD) by('helipad', world.HELIPAD.x, world.HELIPAD.z, world.HELIPAD.face ?? 0, 0, -8, 5.7, 5.7, 3.4);
+  const pad = heliPad(); if (pad) by('helipad', pad.x, pad.z, 0, 0, 0, 5.7, 5.7, 3.4);
   for (const h of holes()) {
     const [tx, tz] = h.trunk, [ax, ay, az] = h.anchor, a = Math.atan2(ax - tx, az - tz), y = height(tx, tz);
     add('swing', (tx + ax) / 2, (tz + az) / 2, a, 0.9, Math.hypot(ax - tx, az - tz) / 2 + 0.9, y - 0.5, ay + 1.4);

@@ -12,7 +12,8 @@ import * as US from './units.js';
 const canvasTexture = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
 
 export function createClubGames({ scene, camera, state, save, earn, toast, sound, panel, bar, fill, windAt, steadiness, slingsOwned, slingId, sling, pickSling, mouse, did, end, bow, touching, standAt }) {
-  const ground = world.height, flat = color => new THREE.MeshLambertMaterial({ color, flatShading: true });
+  const ground = (x, z) => world.height(x, z, false),   // what the shops and mats are built on (floors.js)
+     flat = color => new THREE.MeshLambertMaterial({ color, flatShading: true });
   const props = new THREE.Group();
   const put = (geo, color, x, y, z, parent = props) => { const m = new THREE.Mesh(geo, flat(color)); m.position.set(x, y, z); parent.add(m); return m; };
   const box = (w, h, d, color, x, y, z, ry = 0, parent = props) => { const m = put(new THREE.BoxGeometry(w, h, d), color, x, y, z, parent); m.rotation.y = ry; return m; };
@@ -229,7 +230,7 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
   }
 
   // ---- Starting and ending a game ----
-  const face = (x, z, tx, ty, tz) => ({ yaw: Math.atan2(tx - x, tz - z), pitch: Math.atan2(ty - ground(x, z) - EYE, Math.hypot(tx - x, tz - z)) });
+  const face = (x, z, tx, ty, tz) => ({ yaw: Math.atan2(tx - x, tz - z), pitch: Math.atan2(ty - world.height(x, z) - EYE, Math.hypot(tx - x, tz - z)) });
   function start(kind, round = 12) {
     const R = kind === 'long' ? CLUB.long : kind === 'skeet' ? null : CLUB.near, pos = R ? R.mat : F.stations[ROUNDS[round][0][0] - 1];
     G = { kind, round, facing: (kind === 'long' ? CLUB.long : kind === 'skeet' ? F : CLUB.near).facing, pos: [...pos], yaw: 0, pitch: 0, shots: [], draw: 0, full: 0, armed: false, cocked: true, cockT: 0, t: Math.random() * 9, still: 0, was: true, wasB: true, wasZ: true, kick: 0, sayT: 0, score: 0, wait: 0, over: false, zoom: 0, holds: [], wind: windAt(...pos) };
@@ -382,7 +383,7 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
   }
   function look(yaw, pitch) {
     G.kick = Math.max(0, G.kick - G.kick * 0.12 - 0.0002);
-    const [x, z] = G.pos, y = ground(x, z) + EYE, p = pitch + G.kick, c = Math.cos(p);
+    const [x, z] = G.pos, y = world.height(x, z) + EYE, p = pitch + G.kick, c = Math.cos(p);
     camera.position.set(x, y, z); camera.lookAt(x + Math.sin(yaw) * c * 10, y + Math.sin(p) * 10, z + Math.cos(yaw) * c * 10);
     hands.position.copy(camera.position); hands.quaternion.copy(camera.quaternion);
     if (slide) slide.position.z = -0.68 + (G.gap > 0 ? Math.sin(Math.min(1, G.gap / G.gun.second) * Math.PI) * 0.13 : 0);
@@ -392,7 +393,7 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
     G.left--;
     if (g.type === 'rifle') { sound.rifle(g.kick ?? 1); G.cocked = false; G.cockT = g.bolt; G.kick = 0.0035 * (g.kick ?? 1); if (g.action === 'lever') sound.lever(); else if (g.action !== 'semi') sound.bolt(g.bolt * 0.35); }
     else { shotSound(g, sound); if (g.type !== 'sling' && g.type !== 'bow') { G.cocked = false; if (reloads(g)) G.cockT = g.cock; } }
-    const s = launch('stone', x, ground(x, z) + EYE, z, yaw + r * Math.cos(a), sightIn(pitch + r * Math.sin(a), g, g.zero ?? G.zero), power, g, { wind: G.wind });
+    const s = launch('stone', x, world.height(x, z) + EYE, z, yaw + r * Math.cos(a), sightIn(pitch + r * Math.sin(a), g, g.zero ?? G.zero), power, g, { wind: G.wind });
     G.shots.push(Object.assign(s, { drawn: power, near: null }));
   }
   // Shots in the air, stepped finely enough that a bullet can't jump a trunk or a plate.
