@@ -1531,7 +1531,7 @@ console.log('\nRiding moves on flat pavement:');
   // over more than still air; the overstable driver finishes left soft or hard, while the understable fairway
   // turns over when thrown hard and flies straight when soft. The basket catches a
   // slow putt in the middle and spits out a fast throw that clips the edge of the chains.
-  const ends = (g, o, power = 1) => { const p = launch('disc', 0, 1.25, 0, 0, 0.12, power, g, o); fly(p, flat); return p.x; };
+  const ends = (g, o, power = 1) => { const p = launch('disc', 0, 1.25, 0, 0, 0.12, power, g, o); fly(p, flat); return p.landed[0]; };   // where it comes down
   const [hy, fl, an] = [0.3, 0, -0.3].map(bank => ends(DISCS.destroyer, { bank }));
   const fh = ends(DISCS.destroyer, { bank: 0.3, hand: -1 });
   // Lining up round a tree (Finn, 2026-12-21): a backhand leaves the hand on your left and a forehand on your right (+x is left, facing
@@ -1558,13 +1558,25 @@ console.log('\nRiding moves on flat pavement:');
   // Each disc's flat full throw has the shape of its flight chart (2026-12-18, "refine disc golf more"): it slows
   // by about a third, so an understable fairway turns right and comes back (an S), a disc with no turn never goes
   // right, more fade hooks further left at the end (Zone past Aviar, Roc3 past Buzzz), and the Destroyer hooks hard.
-  const shape = g => { const p = launch('disc', 0, 1.25, 0, 0, 0.12, 1, g); let right = 0, v0 = Math.hypot(p.vx, p.vz), v1 = v0; fly(p, flat, q => { right = Math.min(right, q.x); if (!q.slide) v1 = Math.hypot(q.vx, q.vz); }); return { right: -right, end: p.x, slow: 1 - v1 / v0 }; };
+  const shape = g => { const p = launch('disc', 0, 1.25, 0, 0, 0.12, 1, g); let right = 0, v0 = Math.hypot(p.vx, p.vz), v1 = v0; fly(p, flat, q => { right = Math.min(right, q.x); if (!q.landed) v1 = Math.hypot(q.vx, q.vz); }); return { right: -right, end: p.landed[0], slow: 1 - v1 / v0 }; };
   const S = Object.fromEntries(Object.keys(DISCS).map(k => [k, shape(DISCS[k])]));
   console.log(`  flight shapes (flat, full power, backhand): ${Object.entries(S).map(([k, s]) => `${DISCS[k].name.split(' ').pop()} ${s.right >= 0.5 ? `${s.right.toFixed(0)} m right then ` : ''}ends ${Math.abs(s.end).toFixed(1)} m ${s.end >= 0 ? 'left' : 'right'}`).join(', ')}; slows by ${Math.round(Math.min(...Object.values(S).map(s => s.slow)) * 100)}-${Math.round(Math.max(...Object.values(S).map(s => s.slow)) * 100)}%`);
   expect(S.leopard.right > 4 && S.leopard.end > -S.leopard.right + 0.5, 'the Leopard does not turn and come back');
   expect(['aviar', 'zone', 'roc3', 'destroyer'].every(k => S[k].right < 0.5 && S[k].end > 1), 'a disc with no turn goes right, or does not finish left');
   expect(S.zone.end > S.aviar.end && S.roc3.end > S.buzzz.end && S.destroyer.end > 10, 'more fade does not hook further');
   expect(Object.values(S).every(s => s.slow > 0.2), 'a disc does not slow down enough to fade');
+  // On the ground (Finn, 2026-12-23: discs should bounce, "and sometimes like struggle to come to a stop on steep things. Not too crazy"): every
+  // disc bounces, runs on a little on level grass, farther on rock and farther still down a steep hill, and always comes to rest.
+  {
+    const downhill = (fall, surf) => ({ ...flat, height: (x, z) => -z * fall, surfaceAt: () => surf });
+    const lands = (w, power, bank = 0) => Object.values(DISCS).map(g => { const p = launch('disc', 0, 1.25, 0, 0, 0.12, power, g, { bank }); let down = 0; fly(p, w, q => { if (q.landed && !down) down = q.t; }, 1 / 240); return { on: Math.hypot(p.x - p.landed[0], p.z - p.landed[1]), rest: p.t - down, hits: p.hits, rolled: !!p.rolled, end: p.done }; });
+    const mean = l => l.reduce((a, r) => a + r.on, 0) / l.length, most = (l, k) => Math.max(...l.map(r => r[k]));
+    const level = lands(flat, 1), rock = lands(downhill(0, 'rock'), 1), hill = [0.4, 0.8].flatMap(f => [0.4, 1].flatMap(pw => [0, 0.5].flatMap(b => lands(downhill(f, 'grass'), pw, b)))), cliff = lands(downhill(1, 'rock'), 1);
+    console.log(`  on the ground: level grass runs on ${mean(level).toFixed(1)} m (${most(level, 'on').toFixed(0)} at most), rock ${mean(rock).toFixed(1)}, steep grass ${mean(hill).toFixed(1)} (${most(hill, 'on').toFixed(0)}), a rock face ${mean(cliff).toFixed(0)} (${most(cliff, 'on').toFixed(0)}); still within ${Math.max(...[level, rock, hill, cliff].map(l => most(l, 'rest'))).toFixed(1)} s; ${hill.filter(r => r.rolled).length} of ${hill.length} roll on steep grass`);
+    expect(level.every(r => r.hits > 1 && r.on > 1 && r.on < 10 && !r.rolled) && mean(rock) > mean(level) * 1.3 && rock.every(r => r.on < 20), 'a disc does not bounce on level ground, or runs on too far');
+    expect(mean(hill) > mean(level) * 1.5 && hill.some(r => r.rolled) && !hill.every(r => r.rolled) && most(hill, 'on') < 45 && most(cliff, 'on') < 90, 'a disc down a steep hill does not run on, or runs away');
+    expect([level, rock, hill, cliff].flat().every(r => r.end === 'ground' && r.rest < 9), 'a disc on the ground does not come to rest');
+  }
   const at = (vx, vz, x, z, y = 1.05) => ({ x, y, z, vx, vy: 0, vz, bank: 0 });
   const putt = at(0, 5, 0, 0), wide = at(0, 20, 0.25, 0), clip = at(0, 11, 0.22, 0);
   const caught = [basket(putt, [0, 1.05, -0.04], 0, 0, 0), basket(wide, [0.25, 1.05, -0.1], 0, 0, 0), basket(clip, [0.22, 1.05, -0.05], 0, 0, 0)];

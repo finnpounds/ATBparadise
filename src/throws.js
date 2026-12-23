@@ -57,11 +57,11 @@ export function release(x, z, yaw, hand, putt, world) {
   return at(k);
 }
 
-// One step. A stone just falls; a disc flies as above, and when it comes down shallow and quick it skids along
-// the ground (further on rock and paths than on grass) before it stops.
+// One step. A stone just falls; a disc flies as above and, once down, bounces, skids or rolls (`touch` and `along`, below) before it stops.
+export const TICK = 1 / 240;                                 // s: the game steps a disc by this whatever the frame rate, so it bounces the same way every time
 export function step(p, dt, world) {
   if (p.done) return p.done;
-  if (p.kind === 'disc' && p.slide) return skid(p, dt, world);
+  if (p.kind === 'disc' && p.slide) return along(p, dt, world);
   const v = Math.hypot(p.vx, p.vy, p.vz);
   if (p.kind === 'disc') {
     const [S, Gl, T, F] = flight(p.g), ax = p.vx - p.wind[0], az = p.vz - p.wind[1];
@@ -100,32 +100,87 @@ export function step(p, dt, world) {
     p.vz *= -0.15;
     p.vy = Math.min(p.vy, 0);
   }
-  if (Math.max(Math.abs(p.x), Math.abs(p.z)) > world.HALF - 2 || p.t > (p.last ?? 12)) return p.done = 'gone';
+  if (Math.max(Math.abs(p.x), Math.abs(p.z)) > world.HALF - 2 || !p.landed && p.t > (p.last ?? 12)) return p.done = 'gone';
   if (p.y <= ground) {
     p.y = ground;
-    const surf = world.surfaceAt(p.x, p.z), h = Math.hypot(p.vx, p.vz);
+    const surf = world.surfaceAt(p.x, p.z);
     if (surf === 'water') return p.done = 'water';
+    if (p.kind === 'disc') { touch(p, surf, world); return null; }
     if (p.hitTree) return p.done = 'tree';
-    // Shallow and quick: it skids on. Steep or slow: it stops where it lands.
-    if (p.kind === 'disc' && h > 3 && -p.vy < h * 0.6) { p.slide = true; p.vy = 0; p.vx *= 0.5; p.vz *= 0.5; p.landed = [p.x, p.z]; return null; }
     return p.done = 'ground';
   }
   return null;
 }
 
-// A disc skidding along the ground: friction by surface, stopped by a trunk, wet when it reaches water.
-const GRIP = { grass: 0.9, sparse: 0.8, marsh: 1.4, dirt: 0.6, gravel: 0.6, paved: 0.4, rock: 0.35, sand: 1.6, wetsand: 0.9 };
-function skid(p, dt, world) {
-  const surf = world.surfaceAt(p.x, p.z), h = Math.hypot(p.vx, p.vz) || 1e-6, slow = (GRIP[surf] ?? 0.8) * 1.4 * G * dt;
+// ---- A disc on the ground (Finn, 2026-12-23: "the disk should like bounce, and you know, sometimes like struggle to come to a stop on steep
+// things. Not too crazy though"). It bounces off the slope it lands on, lower each time, a tilted one skipping off towards its low side; once
+// a bounce is too small to see it skids. A slope takes away from what the ground's grip can do, so it runs on downhill and stops short
+// uphill. Landed well up on its edge on a slope falling away, or thrown right over, it stands up and rolls about one time in three, curving, for a second or two.
+// It always stops: the longer it has been down, the harder the ground holds it. No dice: the same throw ends in the same place, which
+// the teleport disc and friends' screens count on.
+//   [grip: friction, as a share of its weight; spring: how much of the speed into the ground comes back]
+const GROUND = {
+  grass: [0.62, 0.3], sparse: [0.58, 0.3], marsh: [1, 0.1], mud: [1, 0.08], dirt: [0.5, 0.36], gravel: [0.55, 0.3], road: [0.48, 0.42], rock: [0.48, 0.42],
+  sand: [1.1, 0.06], wetsand: [0.7, 0.2], ice: [0.2, 0.4],
+};
+const HOP = 0.7;                                             // m/s up: a bounce smaller than this is a skid
+const TIRED = 0.18, SPENT = 4;                               // grip gained per second down; and after this many seconds, ten times that
+const EDGE = { lean: 0.95, slope: 0.3, over: 1.2, luck: 0.3, speed: 5, life: 1.9, grip: 0.1 };   // rolls landed tipped this far (rad) off the ground's own slope if it falls away this steeply, or `over` anywhere; luck: the share of those that do
+// The slope of the ground at (x, z): how much it climbs a metre along x and along z, no steeper than a bank.
+function slopeAt(world, x, z) {
+  const e = 0.3, c = v => Math.max(-1.5, Math.min(1.5, v / (2 * e)));
+  return [c(world.height(x + e, z) - world.height(x - e, z)), c(world.height(x, z + e) - world.height(x, z - e))];
+}
+// A disc coming down onto the ground: sets it bouncing, skidding or rolling.
+function touch(p, surf, world) {
+  const [gx, gz] = slopeAt(world, p.x, p.z), n = Math.hypot(gx, 1, gz), h = Math.hypot(p.vx, p.vz) || 1e-6, [grip, spring] = GROUND[surf] ?? GROUND.grass;
+  p.landed ??= [p.x, p.z];
+  p.down ??= 0;
+  p.hits = (p.hits ?? 0) + 1;                                // for the sound of it: how many times it has touched, and how hard this time
+  const nx = -gx / n, ny = 1 / n, nz = -gz / n, into = Math.max(0, -(p.vx * nx + p.vy * ny + p.vz * nz));
+  p.thump = into;
+  const back = spring * (0.5 + Math.min(0.5, into / 12));    // a soft landing, a putt's, hardly bounces
+  // Which way its top faces, and how far over to one side it is from the ground's own slope there.
+  const s = Math.sin(p.bank) * p.hand, tx = p.vz / h * s, ty = Math.cos(p.bank), tz = -p.vx / h * s;
+  const lean = Math.abs(p.bank * p.hand + Math.atan((gx * p.vz - gz * p.vx) / h)), falls = -(gx * p.vx + gz * p.vz) / h;
+  // Along the ground, less what the ground grabs; and back up off it, a little towards the side it is tipped to.
+  let ax = p.vx + nx * into, ay = p.vy + ny * into, az = p.vz + nz * into;
+  const v = Math.hypot(ax, ay, az) || 1e-6, keep = Math.max(0, 1 - grip * (1 + back) * into / v) * (1 - 0.35 * Math.min(1, grip));
+  const up = into * back, kick = Math.min(0.35 * into, 2);
+  p.vx = ax * keep + nx * up + tx * kick; p.vz = az * keep + nz * up + tz * kick;
+  p.vy = ay * keep + ny * up;
+  const tuft = Math.abs(Math.sin(p.x * 12.9 + p.z * 78.2) * 437) % 1;   // what it happens to land on: the same spot, the same luck
+  if (!p.edge && !p.hitTree && h > EDGE.speed && tuft < EDGE.luck && (lean > EDGE.over || lean > EDGE.lean && falls > EDGE.slope)) { p.rolled = true; p.edge = EDGE.life; p.side = -Math.sign(s) || 1; }
+  p.bank *= 0.4;                                             // knocked flatter
+  if (p.edge || up < HOP || p.down > SPENT) { p.slide = true; p.vy = -(-gx * p.vx - gz * p.vz); }
+}
+// A step of a disc skidding, or rolling on its edge, along the ground. Where the ground drops away from under it, it flies again.
+function along(p, dt, world) {
+  const surf = world.surfaceAt(p.x, p.z), [gx, gz] = slopeAt(world, p.x, p.z), n2 = 1 + gx * gx + gz * gz, y = p.y;
   if (surf === 'water') return p.done = 'water';
-  if (h <= slow) { p.vx = p.vz = 0; return p.done = 'ground'; }
-  p.vx -= p.vx / h * slow;
-  p.vz -= p.vz / h * slow;
-  p.x += p.vx * dt;
-  p.z += p.vz * dt;
-  p.y = world.height(p.x, p.z);
-  p.t += dt;
-  if (world.blocked(p.x, p.z, 0, undefined, DISC_R)) { p.x -= p.vx * dt; p.z -= p.vz * dt; return p.done = 'ground'; }
+  p.down += dt; p.t += dt;
+  let h = Math.hypot(p.vx, p.vz) || 1e-6;
+  const grip = (GROUND[surf] ?? GROUND.grass)[0] * (1 + 0.6 * Math.min(1, h / 12)), tired = TIRED * p.down + 10 * TIRED * Math.max(0, p.down - SPENT);
+  if (p.edge) {                                              // up on its edge: hardly any drag, curving more as it slows and tips over
+    p.edge = Math.max(0, p.edge - dt * (h < 2.5 ? 4 : 1));
+    const a = p.side * dt * 5 * (1.2 - p.edge / EDGE.life) / Math.max(4, h), c = Math.cos(a), s = Math.sin(a);
+    [p.vx, p.vz] = [p.vx * c + p.vz * s, p.vz * c - p.vx * s];
+  }
+  p.vx -= G * gx / n2 * dt; p.vz -= G * gz / n2 * dt;        // downhill it goes
+  h = Math.hypot(p.vx, p.vz) || 1e-6;
+  const slow = ((p.edge ? EDGE.grip + 0.012 * h : grip + tired) * G / Math.sqrt(n2) + 0.02 * h * h) * dt;
+  if (h <= slow) { p.vx = p.vz = p.vy = 0; return p.done = p.hitTree ? 'tree' : 'ground'; }
+  p.vx -= p.vx / h * slow; p.vz -= p.vz / h * slow;
+  const x = p.x, z = p.z, floor = world.height(p.x += p.vx * dt, p.z += p.vz * dt);
+  // Against a trunk, a wall or a step up: knocked back a little, once; the next time it stays there.
+  if (floor - y > 0.3 || world.blocked(p.x, p.z, 0, undefined, DISC_R)) {
+    p.x = x; p.z = z; p.edge = 0;
+    if (p.knocked || h < 1.5) { p.vx = p.vz = p.vy = 0; return p.done = p.hitTree ? 'tree' : 'ground'; }
+    p.knocked = true; p.vx *= -0.2; p.vz *= -0.2; p.hits++; p.thump = h * 0.3;
+    return null;
+  }
+  p.vy = Math.max(p.vy - G * dt, (floor - y) / dt);          // held up by the ground, or falling faster than it does
+  if (y + p.vy * dt - floor > 0.04) { p.slide = false; p.edge = 0; p.y = y + p.vy * dt; } else p.y = floor;
   if (Math.max(Math.abs(p.x), Math.abs(p.z)) > world.HALF - 2) return p.done = 'gone';
   return null;
 }
@@ -136,7 +191,7 @@ const still = { height: () => 0, blocked: () => false, surfaceAt: () => 'grass',
 export function shapeOf(g) {
   const p = launch('disc', 0, 1.25, 0, 0, 0.12, 1, g);
   let right = 0;
-  while (!step(p, 1 / 60, still)) right = Math.min(right, p.x);
+  while (!step(p, 1 / 60, still) && !p.landed) right = Math.min(right, p.x);
   return { far: Math.hypot(p.x, p.z), right: -right, end: p.x };
 }
 
