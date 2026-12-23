@@ -1819,6 +1819,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   only ferns and bushes on a plot are taken out. After a Four Winds rebuild run golfspots.mjs again. The camera lifts over a raised lane
   between it and the ball. check.mjs plays the map's own courses. Bikes still ride through the decks. Not felt by Finn: how hard the
   holes are for a person is a guess from a shaky computer player.
+- Mini golf courses are mown (Finn, 2026-12-23: "Make sure the tall grass doesn't get drawn where the mini golf courses are"): `onGolf(x, z, m)` in venues.js says what is on any course. No meadow grass within 3 m of one, no wildflowers within 1.5. Anything else drawn growing should ask it. Nothing placed moved.
 - Bikepacking overnighters (Finn, 2026-12-19: "bike packing overnighters ... packing a tent and making fires at night"): a shelter
   (Big Agnes Copper Spur UL1 tent, 2 room; MLD Grace tarp or OR Helium bivy, 1) and a sleeping bag and pad (1) are sold under Camping at the
   co-op, the bike shop and the workshops with coffee (`state.camp`). The kit rides in the bags and takes their room like a parcel, or is left at

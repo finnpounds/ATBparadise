@@ -809,8 +809,6 @@ function retile(x, z, r) {
   const wide = (cx, cz, w, d, m) => [cx, cz, Math.hypot(w, d) / 2 + m], keep = golfKeep().map(([x, z, r]) => [x, z, r === 16 ? 8 : r]);
   for (const b of world.BUILDINGS) keep.push(wide(b.x, b.z, b.w, b.d, 2.5));
   keep.push([world.GARAGE.x, world.GARAGE.z, 14], [world.RULER.x, world.RULER.z, 2]);
-  const golf = venues.MINIGOLF;
-  if (golf) golf.holes.forEach((h, i) => { for (let v = 0; v <= golf.length; v += 2) keep.push([...golf.toWorld(i, 0, v), 5]); });
   for (const F of FIELDS) for (let u = -F.c.hx; u <= F.c.hx; u += 6) for (let v = -F.c.hz; v <= F.c.hz; v += 5) keep.push([...toWorld(F, u, v), 5]);   // the paintball fields are mown
   meadow = createMeadow(scene, { keep, gap: (x, z) => Math.min(roadGap(x, z), trailGap(x, z)), tint: landTint });
 }

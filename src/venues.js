@@ -567,6 +567,12 @@ function laySite(course, x, z, yaw, room = PLOT_W) {
 }
 export const GOLF_SITES = MINIGOLF ? [laySite(GOLF_COURSES[MAP_ID] ?? GOLF_COURSES.fells, MINIGOLF.x, MINIGOLF.z, MINIGOLF.yaw)] : [];
 
+// Whether (x, z) is on any mini golf course, or within m metres of its edge: nothing grows there (meadow.js, flowers.js).
+export const onGolf = (x, z, m = 0) => GOLF_SITES.some(g => {
+  const s = Math.sin(g.yaw), k = Math.cos(g.yaw), a = (x - g.x) * k - (z - g.z) * s, b = (x - g.x) * s + (z - g.z) * k;
+  return Math.abs(a) < g.width / 2 + m && b > -m && b < g.length + m;
+});
+
 // The countries' courses. Their spots (at: [x, z, yaw] in golfcourses.js) were searched for with `search` (tools/golfspots.mjs): the
 // nearest level ground to `near` that is clear all over, 6 to 30 m from a path, and well away from everything in `keep`
 // ([x, z, metres]). One whose ground is no longer clear after a rebuild of the map is looked for again.
