@@ -3018,6 +3018,13 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     for (const f of PARTS.frame.filter(q => !q.base && !q.custom && !q.bling && q.id !== STOCK.frame)) {
       const s = { free: false, off: [], build: normalise(STOCK), garage: [], bought: [], odo: 0, caps: 999, ...(['tutorial', 'wheelhouse'].includes(MAP_ID) && { chapter: 2 }), owned: Object.fromEntries(Object.keys(SLOTS).map(q => [q, { [STOCK[q]]: 1 }])) };   // on the story's two islands, in a story game (loot.js)
       s.owned.shiftHousing = s.owned.brakeHousing = { ...s.owned.brakeHousing, ...s.owned.shiftHousing };
+      // What the frame needs, asked before it is in the stand (frameNeeds): the same places and parts as the stand then asks for, the bike left alone, and what it says of sizes true of them.
+      const before = JSON.stringify(s), needs = R.frameNeeds(s, f.id), of = slot => needs.find(q => q.slot === slot), got = slot => PARTS[slot].find(p => p.id === (of(slot).have ?? of(slot).on?.id ?? of(slot).offer?.id));
+      const most = +of('tyres').takes.match(/up to (\d+) mm/)?.[1], tyre = got('tyres')?.fit, inch = got('headset')?.size === 1 ? '1"' : '1⅛"';
+      if (JSON.stringify(s) !== before) wrong.push(`${f.id}: asking what it needs changed the bike`);
+      if (needs.some(q => !q.have && !q.on && !q.offer)) wrong.push(`${f.id}: nothing found for the ${needs.find(q => !q.have && !q.on && !q.offer).slot}`);
+      else if (!(Object.entries(tyre).filter(([w]) => of('tyres').takes.includes(w === '26' || w === '20' ? `${w}"` : w)).some(([, [, w]]) => w <= most)) || of('headset').takes !== `${inch} ${got('headset').cups}`
+        || Math.abs(got('hubs').width - +of('hubs').takes.match(/^(\d+) mm/)[1]) > 5 || (of('brakes').takes === 'Disc brakes') !== (f.mounts === 'disc')) wrong.push(`${f.id}: what it needs is said wrong`);
       s.owned.frame[f.id] = 1; frames++;
       const no = S.startBare(s, f.id) || S.leave(s).no, run = R.runFor(s);
       if (no || run?.bike.build.frame !== f.id) { wrong.push(`${f.id}: does not wait in the stand ${no}`); continue; }
