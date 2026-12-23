@@ -83,6 +83,7 @@ import { DISCS, SLINGS, freshGear, slingNote } from './gear.js';
 import { RODS, LURES, freshFishing, anglers, advice, pieceAt } from './fishing.js';
 import { resolve } from './catalogue.js';
 import { createSky, LIGHT } from './sky.js';
+import { byCell, createGather } from './gather.js';
 import { createFarLand, bigWater, FAR as HORIZON, CULL } from './farland.js';
 import { seasonAt, dateName, news, HOLD, dayMinutes, monthMinutes } from './seasons.js';
 import { hoursIn, minutesTo, turnYear, monthSays } from './clock.js';
@@ -895,7 +896,7 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
   const sets = [], PLAIN = new THREE.Color(1, 1, 1);
   for (const block of blocks.values()) {
     for (const kind of ['pines', 'leafy', 'bushes', 'palms', 'cacti', 'cypress']) {
-      const list = block[kind], [trunkShape, crownShape] = shapes[kind];
+      const list = byCell(block[kind]), [trunkShape, crownShape] = shapes[kind];
       if (!list.length) continue;
       const wood = kind === 'pines' || kind === 'leafy';
       const trunks = trunkShape && new THREE.InstancedMesh(trunkShape, wood ? barkFar : bark, list.length), crowns = new THREE.InstancedMesh(crownShape, wood ? whiteFar : white, list.length);
@@ -911,21 +912,23 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
         trunks?.setMatrixAt(i, m.matrix);
         return m.matrix.clone();
       });
-      for (const mesh of [trunks, branches, crowns]) if (mesh) { mesh.castShadow = kind !== 'bushes'; if (kind !== 'bushes' && mesh !== branches) mesh.layers.enable(MIRROR); mesh.matrixAutoUpdate = false; scene.add(mesh); }   // trunks and crowns show in a pond (looks.js), and bare branches once the leaves are down (below)
       const forms = wood ? list.map((t, i) => formOf(kind, t, bios[i], MAP_ID)) : null;
       if (kind === 'leafy') forms.forEach((f, i) => trunks.setColorAt(i, f === 'birch' ? BIRCH_TRUNK : PLAIN));
-      sets.push({ kind, list, base, crowns, branches, bios, trunks, forms });
+      sets.push({ kind, list, base, crowns, branches, bios, trunks, forms, bareAt: [], leafAt: branches && [] });
     }
   }
+  let trees = null, least = 1;                           // what draws them: only those in view (gather.js); the leaves on the barest broadleaf there is
   const lift = new THREE.Matrix4(), shrink = new THREE.Matrix4(), drop = new THREE.Matrix4(), mat = new THREE.Matrix4();
   const clamp01 = v => Math.max(0, Math.min(1, v));
+  const mirrored = () => trees?.pools.leafybranches?.layers[least < 0.5 ? 'enable' : 'disable'](MIRROR);   // trunks and crowns show in a pond (looks.js), and bare branches once the leaves are down
   // Colours (and, for broadleaf trees, how much crown there is) for a time of year.
   const dress = function* (look) {
-    for (const { kind, list, base, crowns, branches, bios } of sets) {
-      let least = 1, bare = 0;                           // the leaves on the barest of them; how many show branches
+    least = 1;
+    for (const set of sets) {
+      const { kind, list, base, crowns, branches, bios, bareAt, leafAt } = set;
+      let bare = 0, leafy = 0;                           // how many show branches, and leaves
       list.forEach(([x, z], i) => {
         const L = look.at(x, z);
-        least = Math.min(least, L.leaves);
         const k = at(autumn, x, z), late = speckle(z * 0.7, x * 1.3), bio = bios[i];   // late: when this tree turns and drops, against the rest
         if (kind === 'pines') {
           const pal = bio?.needles ?? needles;
@@ -949,6 +952,7 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
           // Cherries flower before their leaves are full: a planted one pink, a wild one white (blossom time, seasons.js).
           if (isCherry(list[i])) tint.lerp(other.setHex(list[i][4] ? BLOSSOM[k % BLOSSOM.length] : 0xf3eef0), (L.bloom ?? 0) * 0.92);
           const r = isCherry(list[i]) && (L.bloom ?? 0) > 0.05 ? Math.max(0.75, leafed) : leafed < 0.05 ? 0 : 0.35 + 0.65 * leafed;   // the crown shrinks about its middle
+          bareAt[i] = bare; leafAt[i] = leafy; if (r) leafy++; least = Math.min(least, L.leaves);
           crowns.setMatrixAt(i, mat.copy(base[i]).multiply(lift.makeTranslation(0, 7.7, 0)).multiply(shrink.makeScale(r, r, r)).multiply(drop.makeTranslation(0, -7.7, 0)));
           branches.userData.slot[i] = L.leaves < 0.97 ? bare : -1;   // in full leaf the crown hides them, so they aren't drawn
           if (L.leaves < 0.97) branches.setMatrixAt(bare++, base[i]);
@@ -959,16 +963,17 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
         tint.r = Math.min(tint.r, 1.99) + 2 * Math.round(8 * Math.min(1, 1.2 * L.snow));   // and the snow on this one, for its shader (sky.js wlSnowy)
         crowns.setColorAt(i, tint);
       });
-      crowns.instanceMatrix.needsUpdate = true;
-      crowns.instanceColor.needsUpdate = true;
-      crowns.computeBoundingSphere();
-      if (branches) { branches.count = bare; branches.instanceMatrix.needsUpdate = true; branches.visible = bare > 0; branches.layers[least < 0.5 ? 'enable' : 'disable'](MIRROR); branches.computeBoundingSphere(); }
+      if (branches) { bareAt[list.length] = bare; leafAt[list.length] = leafy; }
+      trees?.changed(set);
       yield;
     }
+    mirrored();
   };
   for (const _ of dress(look));
+  trees = createGather(scene, sets, [sun, headlamp]);
+  mirrored();
   nearTrees = createNearTrees(scene, sets);
-  scene.onBeforeRender = (r, s, cam) => { if (cam === camera) nearTrees.frame(camera); };   // as it is drawn, wherever the camera has been put
+  scene.onBeforeRender = (r, s, cam) => { trees.frame(camera); if (cam === camera) nearTrees.frame(camera); };   // as it is drawn, wherever the camera has been put
   seasonals.push(function* (look) { yield* dress(look); nearTrees.refresh(); });
   farLand = createFarLand(scene, { sets, landTint, water: skyThings.water, ice: palette.ice.clone().lerp(SNOW, 0.12) });
   farLand.mesh.layers.enable(MIRROR);   // mountains in a lake (looks.js)
@@ -987,7 +992,8 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
     const crownLocal = baseInv.multiply(crownM), crownSize = new THREE.Vector3().setFromMatrixScale(crownLocal).x;   // a bare broadleaf's crown is scaled away
     set.base[i].decompose(ps, q, sc);
     set.base[i] = ZERO.clone();
-    for (const m of [set.trunks, set.branches, set.crowns]) { const k = m === set.branches ? m?.userData.slot[i] ?? -1 : i; if (!m || k < 0) continue; m.setMatrixAt(k, ZERO); m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere(); }
+    for (const m of [set.trunks, set.branches, set.crowns]) { const k = m === set.branches ? m?.userData.slot[i] ?? -1 : i; if (!m || k < 0) continue; m.setMatrixAt(k, ZERO); }
+    trees.changed(set);
     world.fellTree(t);
     nearTrees.refresh();
     const pivot = new THREE.Group(), tree = new THREE.Group();
@@ -1309,17 +1315,17 @@ const nearGarage = (r = 4.5, x = bike.x, z = bike.z) => Math.hypot(world.GARAGE.
 const bagMesh = BAG && !state.pete ? buildItem('kit') : null;
 if (bagMesh) { bagMesh.position.set(BAG.x, world.height(BAG.x, BAG.z), BAG.z); scene.add(bagMesh); }
 
+// Things sorted into 250 m squares, a mesh for each, so that squares out of view or past the haze are not drawn.
+const squares = (things, where) => {
+  const out = new Map();
+  for (const t of things) { const [x, z] = where(t), k = `${Math.floor(x / 250)},${Math.floor(z / 250)}`; out.has(k) ? out.get(k).push(t) : out.set(k, [t]); }
+  return [...out.values()];
+};
 // Rocks and fallen logs on the trails.
 {
   const m = new THREE.Object3D();
-  // Rocks and roots are a mesh for each 250 m square, as the trees are, so squares out of view or past the haze are not
-  // drawn. As one mesh for the whole map every rock was drawn every frame and again for the shadows: on Four Winds
+  // A mesh a square. As one mesh for the whole map every rock was drawn every frame and again for the shadows: on Four Winds
   // 9,000 rocks, 660,000 of a frame's 2.9 million triangles.
-  const squares = (things, where) => {
-    const out = new Map();
-    for (const t of things) { const [x, z] = where(t), k = `${Math.floor(x / 250)},${Math.floor(z / 250)}`; out.has(k) ? out.get(k).push(t) : out.set(k, [t]); }
-    return [...out.values()];
-  };
   const rockGeo = rockShape(), rockMat = flat(0x8b8d88), rocks = squares(world.ROCKS, r => r).map(list => {
     const mesh = new THREE.InstancedMesh(rockGeo, rockMat, list.length);
     list.forEach(([x, z, r, h], i) => {
@@ -1331,13 +1337,16 @@ if (bagMesh) { bagMesh.position.set(BAG.x, world.height(BAG.x, BAG.z), BAG.z); s
     });
     return mesh;
   });
-  const logs = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.19, 0.22, 1, 7).rotateX(Math.PI / 2), flat(0x5e452f), world.LOGS.length);
-  world.LOGS.forEach(([x, z, angle, len], i) => {
-    m.position.set(x, world.height(x, z) + 0.17, z);
-    m.rotation.set(0, angle, 0);
-    m.scale.set(1, 1, len);
-    m.updateMatrix();
-    logs.setMatrixAt(i, m.matrix);
+  const logGeo = new THREE.CylinderGeometry(0.19, 0.22, 1, 7).rotateX(Math.PI / 2), logMat = flat(0x5e452f), logs = squares(world.LOGS, l => l).map(list => {
+    const mesh = new THREE.InstancedMesh(logGeo, logMat, list.length);
+    list.forEach(([x, z, angle, len], i) => {
+      m.position.set(x, world.height(x, z) + 0.17, z);
+      m.rotation.set(0, angle, 0);
+      m.scale.set(1, 1, len);
+      m.updateMatrix();
+      mesh.setMatrixAt(i, m.matrix);
+    });
+    return mesh;
   });
   // Roots across the trail: each a tapered pair of sticks, high in the middle and dipping into the ground at the ends.
   const rootGeo = new THREE.CylinderGeometry(0.6, 1, 1, 5).rotateX(Math.PI / 2).translate(0, 0, 0.5), rootMat = flat(0x6b4a2e);
@@ -1356,7 +1365,7 @@ if (bagMesh) { bagMesh.position.set(BAG.x, world.height(BAG.x, BAG.z), BAG.z); s
     });
     return mesh;
   });
-  for (const mesh of [...rocks, logs, ...roots]) { mesh.castShadow = true; mesh.frustumCulled = mesh !== logs; mesh.matrixAutoUpdate = false; scene.add(mesh); }
+  for (const mesh of [...rocks, ...logs, ...roots]) { mesh.castShadow = true; mesh.matrixAutoUpdate = false; scene.add(mesh); }
   // A trail over bare slickrock wears no line into it, so it is marked with painted white dashes.
   const dashes = [];
   for (const p of world.PATHS) if (p.surface === 'rock') {
@@ -1367,16 +1376,18 @@ if (bagMesh) { bagMesh.position.set(BAG.x, world.height(BAG.x, BAG.z), BAG.z); s
       since = 6;
     }
   }
-  const paint = new THREE.InstancedMesh(new THREE.BoxGeometry(0.22, 0.05, 0.9), flat(0xf4f1e8), dashes.length);
-  dashes.forEach(([x, z, angle], i) => {
-    m.position.set(x, world.height(x, z) + 0.02, z);
-    m.rotation.set(0, angle, 0);
-    m.scale.set(1, 1, 1);
-    m.updateMatrix();
-    paint.setMatrixAt(i, m.matrix);
-  });
-  paint.frustumCulled = false;
-  scene.add(paint);
+  const dashGeo = new THREE.BoxGeometry(0.22, 0.05, 0.9), dashMat = flat(0xf4f1e8);
+  for (const list of squares(dashes, d => d)) {
+    const paint = new THREE.InstancedMesh(dashGeo, dashMat, list.length);
+    list.forEach(([x, z, angle], i) => {
+      m.position.set(x, world.height(x, z) + 0.02, z);
+      m.rotation.set(0, angle, 0);
+      m.scale.set(1, 1, 1);
+      m.updateMatrix();
+      paint.setMatrixAt(i, m.matrix);
+    });
+    scene.add(paint);
+  }
 }
 
 // Trail work: deadfall, mud holes and flagged jump spots (trailworkMesh.js).
@@ -1499,18 +1510,22 @@ function showDrops() {
 }
 
 // Bottle caps on the trails: one shape drawn once per cap, shrunk to nothing when collected.
-const capMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.24, 0.24, 0.06, 10).rotateX(Math.PI / 2), flat(0xf2c531), world.CAPS.length);
+const capAt = [];   // [mesh, place in it] a cap
 {
-  const m = new THREE.Object3D();
-  world.CAPS.forEach(([x, z], i) => {
-    m.position.set(x, world.height(x, z) + 0.7, z);
-    m.rotation.y = x;
-    m.scale.setScalar(state.capsGot.includes(i) ? 0 : 1);
-    m.updateMatrix();
-    capMesh.setMatrixAt(i, m.matrix);
-  });
-  capMesh.frustumCulled = false;
-  scene.add(capMesh);
+  const m = new THREE.Object3D(), geo = new THREE.CylinderGeometry(0.24, 0.24, 0.06, 10).rotateX(Math.PI / 2), gold = flat(0xf2c531);
+  for (const list of squares(world.CAPS.map(([x, z], i) => [x, z, i]), c => c)) {
+    const mesh = new THREE.InstancedMesh(geo, gold, list.length);
+    list.forEach(([x, z, i], k) => {
+      m.position.set(x, world.height(x, z) + 0.7, z);
+      m.rotation.y = x;
+      m.scale.setScalar(1);
+      m.updateMatrix();
+      mesh.setMatrixAt(k, m.matrix);
+      capAt[i] = [mesh, k];
+    });
+    mesh.computeBoundingSphere();      // round all of them, found or not
+    scene.add(mesh);
+  }
 }
 // Race plates: an old number plate nailed to a tree beside the trail, its number painted on.
 const plates = world.PLATES.map((p, i) => {
@@ -1546,7 +1561,8 @@ const litterMesh = l => {
   return g;
 };
 const litter = world.LITTER.map((l, i) => { const g = litterMesh(l); g.visible = !state.litter.includes(i); return g; });
-const hideCap = i => { capMesh.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0)); capMesh.instanceMatrix.needsUpdate = true; };
+const hideCap = i => { const [mesh, k] = capAt[i]; mesh.setMatrixAt(k, new THREE.Matrix4().makeScale(0, 0, 0)); mesh.instanceMatrix.needsUpdate = true; };
+state.capsGot.forEach(i => capAt[i] && hideCap(i));
 
 // Sprints: a green start gate and a red finish gate across the trail. They never move, so all of them are one mesh (bakeFlat).
 const gateBoxes = [];

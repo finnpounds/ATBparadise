@@ -107,7 +107,7 @@ export function drawLift(scene, l, flat) {
   // side, or a T-bar's bars wound up on their springs: one instanced mesh a lift.
   const rope = ropeOf(l), count = Math.floor(rope.total / GAP[kind]), gap = rope.total / count;   // evenly round it
   const hung = new THREE.InstancedMesh(boxes(SHAPES[kind]), mat, count);
-  hung.frustumCulled = false;                                                       // its box is the one chair's; the whole line is a few thousand triangles
+  hung.boundingSphere = new THREE.Sphere(new THREE.Vector3((ax + bx) / 2, (at(0, 0)[1] + at(1, 0)[1]) / 2, (az + bz) / 2), Math.hypot(bx - ax, bz - az, at(1, 0)[1] - at(0, 0)[1]) / 2 + 25);   // round the whole line, wherever the chairs are on it
   hung.castShadow = kind === 'gondola';
   scene.add(hung);
   return { ...l, kind, rope, chairs: [], hung, count, gap };
