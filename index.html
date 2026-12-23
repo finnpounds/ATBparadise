@@ -367,6 +367,12 @@
   /* How worn a part is, on its tile (Wear %): green from 70%, amber from 40%, red under. */
   #workshop li.tile em.wear { position: absolute; top: 9px; left: 9px; font: 700 11px/1 "Avenir Next", Arial, sans-serif; font-style: normal; color: #fff;
     padding: 3px 5px; border-radius: 4px; pointer-events: none; }
+  /* A rim's wheel sizes, in the corners at the foot of its picture, where the round of the rim leaves room. */
+  #workshop span.rim { display: block; position: relative; }
+  #workshop span.sizes { position: absolute; left: 4px; right: 4px; bottom: 6px; display: grid; grid-template-columns: auto auto; justify-content: space-between; gap: 3px; pointer-events: none; }
+  #workshop span.sizes em { float: none; margin: 0; justify-self: start; font: 800 11px/1 "Avenir Next", Arial, sans-serif; color: #fff; background: rgba(19, 22, 21, .82); padding: 3px 5px; border-radius: 4px; }
+  #workshop span.sizes em:nth-child(even) { justify-self: end; }
+  #workshop li.fitted span.sizes { left: 1px; bottom: 1px; justify-content: start; gap: 1px; } #workshop li.fitted span.sizes em { font-size: 9px; padding: 2px 3px; }
   /* A place on the bike: how many more of yours would go on, on the picture's corner; an empty one dashed. */
   #workshop li.tile em.more { position: absolute; top: 9px; right: 9px; font: 800 12px/1 "Avenir Next", Arial, sans-serif; color: #1b1d1c; background: var(--gold); padding: 4px 6px; border-radius: 999px; pointer-events: none; }
   #workshop li.tile.empty { border: 2px dashed rgba(255, 255, 255, .22); }
@@ -489,6 +495,7 @@
     #workshop li.tile:is([data-complete], [data-spool]) img { aspect-ratio: 2 / 1; }
     #workshop li.tile:is([data-complete], [data-spool]) button { font-size: 10px; padding: 2px; white-space: nowrap; }
     #workshop[data-tab=kit] dl { display: none; }   /* they lay over the rider's head */
+    #workshop span.sizes em { font-size: 9px; padding: 2px 4px; }
     #workshop li.tile b { font-size: 11px; }
     #workshop li.tile small { font-size: 10px; -webkit-line-clamp: 1; }
     #workshop .card { padding: 5px 9px; font-size: 11px; line-height: 1.25; max-height: 3.9em; overflow: hidden; }

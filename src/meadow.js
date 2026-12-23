@@ -3,8 +3,9 @@
 // rocking with the wind's gusts (WL_SWAY, sky.js). It is made in 12 m squares, one a frame, nearest first, and each blade sinks
 // into the ground over the last third of the way out, so none ever pops up. Where it grows is worked out from the place, with no
 // dice, and it keeps off the trails, whatever is built and whatever there is to find.
-import * as THREE from 'three';
+import * as THREE from '../vendor/three.module.js';
 import * as world from './world.js';
+import { onGolf } from './venues.js';
 
 const REACH = 42, SIDE = 12, TUFTS = 5.5, HIGH = 45;       // metres out; metres a square; tufts a square metre where thick; none drawn from this high up
 const STRAW = new THREE.Color(0xe0cd84);
@@ -47,7 +48,7 @@ export function createMeadow(scene, { keep, gap, tint }) {
     // The ground on the near tiles' own 1 m corners, so the blades stand on what is drawn.
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
       const x = sx + i, z = sz + j, k = j * N + i;
-      if (!world.openAt(x, z) || world.capAt(x, z) > 0.2 || world.surfaceAt(x, z) !== 'grass' || world.underFloor(x, z) || !clear(x, z)) continue;
+      if (!world.openAt(x, z) || world.capAt(x, z) > 0.2 || world.surfaceAt(x, z) !== 'grass' || world.underFloor(x, z) || onGolf(x, z, 3) || !clear(x, z)) continue;   // the mini golf courses are mown, 3 m round
       const g = gap(x, z), t = ramp((g - 0.5) / 2.2);
       if (t <= 0) continue;
       any = true; tall[k] = t; ys[k] = world.height(x, z, false);
