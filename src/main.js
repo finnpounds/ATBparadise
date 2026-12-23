@@ -2712,7 +2712,7 @@ const activities = createActivities({ renderer, talked, speech: { more: free => 
 window.activities = activities;   // the same
 // Boats (boating.js, boats.js): the canoes by the water, the Oru carried on the bike, the sailboats; afloat, a frame of its own.
 const boating = createBoating({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02),
-  look: () => personLook(state), firstPerson: () => footFirst(state.settings), save: () => save(), landed: () => { firstFrame = true; } });
+  look: () => personLook(state), firstPerson: () => footFirst(state.settings), save: () => save(), landed: () => { firstFrame = true; cruise = false; } });   // ashore, the pedals don't go on by themselves
 window.boating = boating;
 // Hang gliders on the tops and the helicopter in town (flying.js, flight.js); in the air, a frame of its own.
 const flying = createFlying({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02),
@@ -2801,7 +2801,7 @@ function hubFrame(dt, now) {
 // The fires and their light, the party's bulbs and beams: in every mode, so a fire goes on burning while you talk or play by it.
 function firesNow() {
   const t = performance.now() / 1000;
-  hubLooks.frame(t, { dark: 1 - daylight().day, on: partyNow, beat: beat(t), from: camera.position, own: activities.fireAt(), lit: id => hangouts.members(HUBS.find(o => o.id === id)).length > 0 });
+  hubLooks.frame(t, { dark: 1 - daylight().day, on: partyNow, beat: beat(t), from: camera.position, own: activities.fireAt(), lit: id => hangouts.burning(HUBS.find(o => o.id === id), partyNow) });
 }
 // Far off (past about 70 m) a rider riding is one simple mesh in one draw call: two wheels, a frame in its colour, legs,
 // a body in their top's colour and a head, so 28 riders can be out at once. Close up they become a whole bike and rider.
@@ -3190,6 +3190,7 @@ activities.setCrowd((x, z) => {                // on foot by a hangout with peop
   const h = hangouts.near(x, z, 12), folk = h ? hangouts.members(h).filter(r => !r.at.leaving && Math.hypot(r.at.walk[0] - x, r.at.walk[1] - z) < 7) : [];
   return folk.length ? { name: h.name, fire: !!h.fire, folk } : null;
 });
+activities.setFires((x, z, r) => hangouts.fireBy(x, z, r, partyNow));   // the fires others are round, to sit and cook at
 // Friends at your fire (sesh.js; Finn, 2026-12-21: "fires and camping and stuff when you encounter someone"): camped out, now and then
 // a rider you're friends with turns up, leans the bike and stands by the fire with theirs, talks, hands you something, and heads off
 // at bedtime or after a few minutes.
@@ -4304,6 +4305,8 @@ function readPad() {
   crossWas = cross;
   if (!cross || activities.busy()) crossKept = cross;       // still held from a job's last stroke or a card: not the pedals till it is let go
   if (cruise && (bike.fakie || state.settings.easyPedal === false || front > 0.04 || rear > 0.04 || walk || busy || settings.isOpen())) cruise = false;
+  // Afloat it keeps the Oru paddling, flat out (Finn, 2026-12-23), until the stick is pulled back too; in no other boat.
+  if (cruise && boating.on() && (boating.kind() !== 'oru' || boating.sailing() || ay > 0.4)) cruise = false;
   // Legs on the right stick (a setting, off by default): while the bike is rolling or in the air, the stick down is the legs
   // pushed (Square held), let up is the legs sucked up (Square let go), and flicked from down to up within 0.22 s it is a hop
   // (Circle pressed, and held for as long as the stick stays up). Left and right still swing the camera; its tilt waits
@@ -5327,7 +5330,7 @@ function boatFrame(dt, pad, now) {
   hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
   promptEl.classList.remove('show');
   boating.show();
-  const fwd = Math.max(held('KeyW', 'ArrowUp'), pad?.pedal || 0, touch.pedal() || 0) - Math.max(held('KeyS', 'ArrowDown'), pad?.back || 0);
+  const fwd = Math.max(held('KeyW', 'ArrowUp'), pad?.pedal || 0, pad?.cruise ? 1 : 0, touch.pedal() || 0) - Math.max(held('KeyS', 'ArrowDown'), pad?.back || 0);
   const steer = keySteer(held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft'), dt) || touch.steer() || pad?.steer || 0;
   const f = !!(held('ShiftLeft', 'ShiftRight') || (pad?.stand || 0) > 0.5), fish = f && !boatFish;
   boatFish = f;
@@ -5335,7 +5338,7 @@ function boatFrame(dt, pad, now) {
   const hand = activities.rideSmoke(dt, tap.drag || pad?.drag || null, boating.smokeAt(), held('KeyN', 'KeyV', 'KeyY', 'KeyT') || !!pad?.l3Held);   // a drag, a sip or a bite afloat
   tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
   weatherNow(dt);
-  if (boating.frame(dt, { fwd, steer, fish, lookX: pad?.lookX || 0, lookY: pad?.lookY || 0, pad: !!pad, hand }, now) === 'fish') {
+  if (boating.frame(dt, { fwd, steer, fish, lookX: pad?.lookX || 0, lookY: pad?.lookY || 0, pad: !!pad, hand, keeps: !!pad?.cruise, easy: state.settings.easyPedal !== false }, now) === 'fish') {
     const spot = boating.fishSpot();
     if (!state.fishing?.rods?.length) toast('No rod: the tackle shops sell them.', 3);
     else if (spot?.body) { boating.hide(); activities.fishFrom(spot); }

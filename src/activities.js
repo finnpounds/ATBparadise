@@ -2878,6 +2878,15 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
   // you walk 60 m off, or get back on the bike (put out, as you should). ----
   let ownFire = null;                             // { x, z, left (seconds of fire), t }
   const byFire = (r = 3.2) => ownFire && Math.hypot(ownFire.x - me.position.x, ownFire.z - me.position.z) < r;
+  // Any fire going within r of you, to sit at and cook a fish over: { x, z, up } (up: how high it burns off the ground) or null. Your
+  // own, one that riders are gathered round (main.js, by hangouts.js fireBy), or the drum at home while you are on the couch.
+  let otherFire = () => null;
+  const anyFire = (r = 3.2) => {
+    if (byFire(r)) return { x: ownFire.x, z: ownFire.z, up: 0 };
+    if (mode?.seat?.couch) { const [x, z] = world.GARAGE.shed.drum; return { x, z, up: 0.8 }; }
+    const f = otherFire(me.position.x, me.position.z, r);
+    return f && { x: f[0], z: f[1], up: 0 };
+  };
   const woodSay = () => `${state.wood || 0} armful${state.wood === 1 ? '' : 's'} of wood`;
   function lightFire() {
     const p = me.position, y = me.rotation.y, x = p.x + Math.sin(y) * 1.5, z = p.z + Math.cos(y) * 1.5, why = fireable(x, z);
@@ -4307,7 +4316,7 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
       const swap = gear.hand === 'disc' && hasTeleport() ? `${k(CAN)} Teleport ${warpOn() ? 'off' : 'on'}` : '';
       nothing = !aSay;
       if (!offered && speech.more(nothing)) aSay = '';              // the button goes on with what is being said: its name is there
-      chip([aSay && `${k(X)} ${aSay}`, useSay && `${k(USE)} ${useSay}`, swap, byFire(2.5) && `${k(aim.pad ? 'R3' : 'C')} Sit by the fire`].filter(Boolean).join(' &nbsp;·&nbsp; '), fp());
+      chip([aSay && `${k(X)} ${aSay}`, useSay && `${k(USE)} ${useSay}`, swap, anyFire(2.5) && `${k(aim.pad ? 'R3' : 'C')} Sit by the fire`].filter(Boolean).join(' &nbsp;·&nbsp; '), fp());
     }
     const discs = gear.hand === 'disc' && hasTeleport(), swap = putDown && discs;   // R1 or X is the disc's switch while one is in hand,
     if (swap) warpSwitch();                          // at once, even in the moment after a throw
@@ -4368,7 +4377,8 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
     const p = me.position;
     if (world.surfaceAt(p.x, p.z) === 'water') { toast('Not in the water.', 2); return; }
     const id = CHAIRS[camp(state).chair] ? camp(state).chair : null;
-    if (byFire(4)) me.rotation.y = footCam = Math.atan2(ownFire.x - p.x, ownFire.z - p.z);   // by your fire: sat facing it
+    const by = anyFire(4);
+    if (by) me.rotation.y = footCam = Math.atan2(by.x - p.x, by.z - p.z);   // by a fire: sat facing it
     mode.seat = { chair: id, stove: false, cook: null, t: 0 };
     p.y = ground(p.x, p.z);
     if (id) {
@@ -4377,7 +4387,7 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
     }
     meDo.sit = true; meDo.seatY = id ? CHAIRS[id].seat : SIT_GROUND; meDo.moving = 0;
     mode.wait = 0.2;
-    toast(`${id ? `Sat down in your ${CHAIRS[id].name}` : 'Sat down on the ground'}. Take it easy: the bag has the stove, coffee and food${id ? '' : ' (a packable chair: the workshops that sell camping gear)'}.`, 4);
+    toast(`${id ? `Sat down in your ${CHAIRS[id].name}` : 'Sat down on the ground'}. ${by && pantry(state).meal.fish ? `The fire's right there for your fish: it's in the bag, with` : 'Take it easy: the bag has'} the stove, coffee and food${id ? '' : ' (a packable chair: the workshops that sell camping gear)'}.`, 4);
   }
   // The couch in your shed yard (Finn, 2026-12-20: "you should be able to like do everything from the couch, like probably like roll
   // spliffs and have beers and all that"): sitting on foot, as anywhere (seatFrame), so the whole bag works from it: a beer and a
@@ -4437,6 +4447,7 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
     meDo.sit = true; meDo.seatY = seat.couch ? COUCH_Y : seat.tub ? TUB_Y : seat.bench ? BENCH_Y : seat.chair ? CHAIRS[seat.chair].seat : SIT_GROUND; meDo.moving = 0;
     if (seat.chair) { if (chairOf !== seat.chair) buildChair(seat.chair); chairG.position.copy(me.position); chairG.rotation.y = me.rotation.y; chairG.visible = true; }
     if (seat.stove) stove.visible = true;
+    if (seat.cook?.fire) spit.visible = true;
     if (seat.couch) {
       const [fx, fz] = world.GARAGE.shed.drum;
       fireG.position.set(fx, ground(fx, fz) + 0.8, fz);    // burning in the top of the drum
@@ -4450,7 +4461,7 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
     mode.seat = null; snap = true;                 // the view comes back round behind you
     me.visible = true;
     meDo.sit = false; meDo.seatY = null;
-    chairG.visible = stove.visible = false;
+    chairG.visible = stove.visible = spit.visible = false;
     mode.wait = 0.2;
   }
   // The stove goes down in front of you and a little to the right.
@@ -4461,11 +4472,11 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
     mode.seat.stove = true;
   }
   function startCook(what) {
-    const fire = SNACKS[what]?.fire && byFire(), why = canCook(state, what, { fire });
+    const fire = SNACKS[what]?.fire && anyFire(), why = canCook(state, what, { fire });
     if (why) { toast(why + '.', 3); return; }
     if (mode.seat.cook) { toast('Something is on the stove already.', 2); return; }
     if (fire) {                                    // a fish on a green stick over the flames
-      mode.seat.cook = { what, t: 0, T: cookTime(what), fire: true };
+      mode.seat.cook = { what, t: 0, T: cookTime(what), fire };
       spit.visible = true;
       toast('The fish on a stick over the fire.', 2.5);
       return;
@@ -4485,7 +4496,7 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
   function mealTiles() {
     const sit = mode.seat ? '' : 'Sits you down: ';
     return meals(state).map(([id, n]) => {
-      const K = SNACKS[id], fire = K.fire && byFire(), why = onStove() || (K.fire && !fire && !state.stove ? 'It takes a fire of your own, or a camp stove' : canCook(state, id, { fire }));
+      const K = SNACKS[id], fire = K.fire && anyFire(), why = onStove() || (K.fire && !fire && !state.stove ? 'It takes a fire that is going, yours or anyone\'s, or a camp stove' : canCook(state, id, { fire }));
       return { icon: id === 'fish' ? '🐟' : '🍜', name: `Cook ${id === 'fish' ? 'a fish' : K.name.replace(/, a can$/, '')}${n > 1 ? ` ×${n}` : ''}`,
         note: why || `${sit}${K.cook} s ${fire ? 'on a stick over the fire' : 'on the stove'}, then ${K.bites} bites`, go: !why && (() => { if (!mode.seat) sitHere(); if (mode.seat) startCook(id); }) };
     });
@@ -4561,9 +4572,9 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
       m.material.opacity = s.cook ? Math.min(1, s.cook.t / 2) * 0.5 * (1 - u) : 0;
       m.scale.setScalar(1 + u * 2);
     });
-    if (s.cook?.fire && ownFire) {                 // the stick held out over the fire, the fish browning
-      const fx = ownFire.x, fz = ownFire.z, u = s.cook.t / s.cook.T;
-      spit.position.set(fx + (p.x - fx) * 0.35, ground(fx, fz) + 0.55, fz + (p.z - fz) * 0.35);
+    if (s.cook?.fire) {                 // the stick held out over the fire, the fish browning
+      const { x: fx, z: fz, up } = s.cook.fire, u = s.cook.t / s.cook.T;
+      spit.position.set(fx + (p.x - fx) * 0.35, ground(fx, fz) + up + 0.55, fz + (p.z - fz) * 0.35);
       spit.rotation.y = Math.atan2(fx - p.x, fz - p.z);
       spitFish.material.color.setHex(u < 0.5 ? 0xb8c4cc : u < 0.9 ? 0xc79a5a : 0x8a5a2b);
     }
@@ -5508,7 +5519,7 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
     home: sitOnCouch,              // the couch in your shed yard (main.js's home card)
     bothy: b => { if (mode?.kind === 'foot') standUp(); else if (mode) getOn(); startBothy(b); },   // a night at a bothy (main.js)
     room: m => { if (mode?.kind === 'foot') standUp(); else if (mode) getOn(); startRoom(m); },   // a night in a room at a motel (main.js)
-    hangOnFoot, setNearby: f => { nearby = f; }, setCrowd: f => { crowd = f; }, setRides: f => { askRides = f; }, setBike: f => { askBike = f; }, setHang: f => { hangEnds = f; },
+    hangOnFoot, setNearby: f => { nearby = f; }, setCrowd: f => { crowd = f; }, setFires: f => { otherFire = f; }, setRides: f => { askRides = f; }, setBike: f => { askBike = f; }, setHang: f => { hangEnds = f; },
     hanging: () => (mode?.kind === 'foot' && (!!mode.hangout || !!mode.seat)) || !!mode?.who || mode?.kind === 'break' || mode?.kind === 'brew',
     film, filming: () => mode?.kind === 'film' || !!mode?.filmed,   // with a rider, one of you behind the camera
     talkWith,                      // the card for talking to a rider stood by you, off the bike first if on it

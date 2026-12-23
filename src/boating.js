@@ -337,7 +337,7 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
     const pad = input.pad, act = pad ? '△' : 'Enter', sip = `\n${pad ? 'L3' : 'N V T Y'}: a drag, a drink, a bite`;
     cue.textContent = b.sail
       ? `The ${b.sail.S.name}: ${b.sail.point}${b.sail.point === 'in irons' ? ' (head to wind: steer off it)' : ''} · ${pace} · wind ${US.mph(W)} mph\n${pad ? 'Left stick' : 'A D'} steers · ${act}: back into your ${BOATS[b.kind].name}${sip}`
-      : `${BOATS[b.kind].name}${b.piece?.body?.name ? ` on ${b.piece.body.name}` : ''} · ${pace}${flow ? ' · with the current' : ''}\n${pad ? 'Stick or ✕ paddles' : 'W S paddle, A D turn'} · ${pad ? '□' : 'Shift'}: fish from the boat${near ? ` · ${act}: climb aboard the ${near.S.name}` : shore ? ` · ${act}: land here` : ' · paddle to a bank to land'}${sip}`;
+      : `${BOATS[b.kind].name}${b.piece?.body?.name ? ` on ${b.piece.body.name}` : ''} · ${pace}${flow ? ' · with the current' : ''}\n${pad ? input.keeps ? 'Paddling on: ✕ stops' : `Stick or ✕ paddles${b.kind === 'oru' && input.easy ? ', ✕ twice keeps going' : ''}` : 'W S paddle, A D turn'} · ${pad ? '□' : 'Shift'}: fish from the boat${near ? ` · ${act}: climb aboard the ${near.S.name}` : shore ? ` · ${act}: land here` : ' · paddle to a bank to land'}${sip}`;
     return null;
   }
   // Paddler, paddle, boats and the bike.

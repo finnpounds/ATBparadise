@@ -140,7 +140,7 @@ export const SNACKS = {
   oats:     { name: 'Quaker instant oatmeal', bites: 5, legs: 0.45, fed: 540, color: 0xcaa472, wrap: 0x9aa0a6, shape: 'pot', price: 1, meal: true, cook: 6 },
   mac:      { name: "Annie's mac and cheese", bites: 7, legs: 0.5, fed: 660, color: 0xf2a541, wrap: 0x9aa0a6, shape: 'pot', price: 2, meal: true, cook: 12 },
   chili:    { name: 'Hormel chili, a can', bites: 7, legs: 0.55, fed: 720, color: 0x7a2e1a, wrap: 0x9aa0a6, shape: 'pot', price: 3, meal: true, cook: 8 },
-  // A fish you kept (angling.js: △ on a landed fish), cooked on a stick over a fire of your own (fire: true) or in the stove's pot.
+  // A fish you kept (angling.js: △ on a landed fish), cooked on a stick over any fire that is going (fire: true) or in the stove's pot.
   // Not sold anywhere (wild).
   fish:     { name: 'A fish you caught', bites: 6, legs: 0.55, fed: 720, color: 0xd9a066, wrap: 0x9aa0a6, shape: 'pot', meal: true, wild: true, fire: true, cook: 12 },
 };
