@@ -50,7 +50,7 @@ export function posts(D) {
     for (let k = 0; k < 3; k++) {
       yield* wait(() => n('discgolf') > from + k); const h = HOLES[(k + 1) % HOLES.length], q = D.me(), x = h.tee[0] + 4.5, z = h.tee[1] + 4;
       if (Math.hypot(F.want.x - x, F.want.z - z) > 1) S.par((function* () { yield* S.wait(1.5); yield* F.walk(x, z, 2.1); F.want.face = Math.atan2(h.basket[0] - x, h.basket[1] - z); })());
-      if (k < 2) D.goal('Three holes with Murph', h.tee && { x: h.tee[0], z: h.tee[1] }, ` ${k + 1} of 3`); S.par(D.talk(F, says[k]));
+      if (k < 2) D.goal('Three holes with Murph', h.tee && { x: h.tee[0], z: h.tee[1] }, `· ${k + 1} of 3`); S.par(D.talk(F, says[k]));
     }
     off(); home(() => F.want, end);
   }
@@ -70,15 +70,15 @@ export function posts(D) {
     const dry = (x, z) => D.world.surfaceAt(x, z) !== 'water' && !D.world.blocked(x, z, 0.4), at = [[1.1, 18], [1.1, 14], [0.6, 15], [1.6, 15], [1.1, 11], [0.3, 12], [2, 12], [0, 14], [2.6, 13]].map(([a, d]) => ({ x: LIGHT.x + Math.sin(a) * d, z: LIGHT.z + Math.cos(a) * d })).find(q => dry(q.x, q.z)) ?? { x: LIGHT.x + 9, z: LIGHT.z + 6 }, F = D.folk(MADE.ida, at.x, at.z, 1.1, { rest: 1 }); town?.open?.(1); D.goal('The lighthouse', at);
     const look = D.V(0, 0, 0), to = D.V(0, 0, 0), sun = () => { const s = D.scene.children.find(o => o.isDirectionalLight); return to.copy(s.position).sub(s.target.position).normalize(); }, toward = (x, y, z) => to.set(x, y, z).sub(D.camera.position).normalize();
     const want = [['the light', () => look.dot(toward(LIGHT.x, height(LIGHT.x, LIGHT.z) + 10, LIGHT.z)) > 0.9, 'That’s the one for the front.'], ['the sun', () => { const s = sun(), d = Math.hypot(s.x, s.z) * Math.hypot(look.x, look.z) || 1; return (s.x * look.x + s.z * look.z) / d > 0.9; }, 'It’s never held still for me.'], ['Ida', () => { const d = toward(F.want.x, F.want.y + 1.2, F.want.z); return look.dot(d) > 0.93; }, 'Oh. Well. Somebody ought to be in it.']];
-    const left = () => want.filter(w => !w.got), words = () => `For Ida’s book: ${left().map(w => w[0]).join(', ')}`;
+    const left = () => want.filter(w => !w.got), words = () => `Ida’s book: ${left().map(w => w[0]).join(', ')}`;
     const off = talks(F, () => !near(at, 60) ? ['It’ll wait.'] : left().length ? [`I still need ${left()[0][0] === 'Ida' ? 'one with somebody in it' : left()[0][0]}.`] : ['Look at it go.'], 'talk to Ida');
     yield* wait(() => near(at, 16)); yield* D.talk(F, ['I’m making a book of what there is.', 'It’s been like this for hours. I think it’s waiting for you.', 'Use mine.']); off();
-    D.goal(words(), at, ' 0 of 3'); let taken = state.photos ?? 0;
+    D.goal(words(), at, '· 0 of 3'); let taken = state.photos ?? 0;
     const lend = D.offer(() => F.want, 'use Ida’s camera', () => D.host.activities.takePicture(), 4.5);
     while (left().length) {
       yield; if ((state.photos ?? 0) <= taken) continue; taken = state.photos; D.camera.getWorldDirection(look);
       const hit = left().find(w => w[1]()); if (hit) { hit.got = true; S.say(hit[2]); } else S.say('That’s a good one. It isn’t in the book yet.');
-      D.goal(words(), at, ` ${3 - left().length} of 3`);
+      D.goal(words(), at, `· ${3 - left().length} of 3`);
     }
     lend(); D.goal(null); yield* S.wait(2.2); F.see([LIGHT.x - 80, 10, LIGHT.z]); yield* S.line('It can go now.', 1.8);
     D.rush({ hour: 18.5, hours: 0.17, on: () => going }); let going = 1; S.par((function* () { yield* S.wait(13); going = 0; })());
@@ -94,7 +94,7 @@ export function posts(D) {
     let off = talks(F, [['Everybody else has gone in.', 'I noticed I didn’t know where I go.']], 'talk to Murph'), pitched = 0;
     const put = D.offer(p, 'pitch the tent', () => { D.host.activities.pitch(); }, 6);
     yield* wait(() => near(p, 14) || n('camp') > from); if (n('camp') === from) { yield* D.talk(F, ['I’ve found a flat bit.', 'It’s very good. It’s flat all over.']); D.goal('Pitch the tent', p); }
-    yield* wait(() => n('camp') > from); put(); off(); D.goal(null); F.want.rest = 0; yield* S.wait(5); yield* D.talk(F, ['How many are there?']); F.see([F.want.x + s * 60, F.want.y + 90, F.want.z + k * 60]); yield* S.wait(4); yield* S.line('I got to four hundred and lost my place.', 2.8);
+    yield* wait(() => n('camp') > from); put(); off(); D.goal(null); Object.assign(F.want, { rest: 0, x: p.x + k * 1.9, z: p.z - s * 1.9, face: (p.facing ?? 0) - Math.PI / 2, sit: 1, seat: 0.36, feet: [0.05, 0.5] }); F.want.y = height(F.want.x, F.want.z); yield* S.wait(5); yield* D.talk(F, ['How many are there?']); F.see([F.want.x + s * 60, F.want.y + 90, F.want.z + k * 60]); yield* S.wait(4); yield* S.line('I got to four hundred and lost my place.', 2.8);
     home(() => F.want, end, 'Stay till morning. Home, whenever you like');
   }
 
