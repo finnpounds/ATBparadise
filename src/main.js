@@ -2791,7 +2791,7 @@ const legends = createLegends({ scene, world, bike, places: LAIRS, light: () => 
 window.legends = legends;
 // Songbirds round the eye (birds.js, songbirds.js): they sing, flush from the bike, and go on the life list seen or heard.
 const songbirds = createSongbirds({ scene, world, state, sound, camera, bike, earn: (...a) => earn(...a), mapId: MAP_ID,
-  still: () => !learning(state) && !cutscene.on() && (!!activities.walker() || photo.busy() || Math.hypot(bike.vx, bike.vz) < 0.8) });   // no bird names over the first lessons or a cutscene
+  still: () => !SECOND && !learning(state) && !cutscene.on() && (!!activities.walker() || photo.busy() || Math.hypot(bike.vx, bike.vz) < 0.8) });   // no bird names over the first lessons or a cutscene
 const birdFrame = (dt, walker) => songbirds.frame(dt, { dark: 1 - daylight().day, walker });
 // The basket's seat on the bike as drawn now (for a cat to ride in), or null with no basket.
 let seatOf = null, seatObj = null;
@@ -4677,7 +4677,7 @@ function daresNow(dt) {
   dareEl.classList.toggle('late', !!s.late);
 }
 function awardsNow(dt) {
-  if (!awardsReady) return;
+  if (!awardsReady || SECOND) return;   // the story keeps its own days: no dares, locals, trophies or day sheet in it
   daresNow(dt);
   localsNow(dt);
   legendsNow(dt);
