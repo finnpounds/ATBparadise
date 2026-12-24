@@ -147,15 +147,15 @@ export function steps(D) {
     lamp.back(); S.wide(true); S.look(at(1.5, 1.0, 2.6), at(0.1, 0.62, 0), 34); S.par(S.fade(0, 1.2)); S.par(S.shot([at(1.5, 1.0, 2.6), at(0.1, 0.62, 0), 34], [at(1.2, 0.95, 2.35), at(0.1, 0.62, 0), 32], 9));
     yield* S.wait(1.8); yield* move(mouth, 0.7); yield* S.wait(0.5);
     // One pocket, then the other. Then the first one again.
-    inHand = false; const put = S.add(smoke.clone()); put.position.copy(F.g.localToWorld(V(0, 0.75, 0.13))); put.rotation.set(0.15, p.face - 0.45, 0, 'YXZ'); put.visible = true;
+    inHand = false; const put = S.add(smoke.clone()); put.position.copy(F.g.localToWorld(V(0.02, 0.765, 0.125))); put.rotation.set(0.15, p.face - 0.45, 0, 'YXZ'); put.visible = true;
     for (const [x, y, z] of [[0.2, 0.08, 0.04], [-0.08, 0.42, 0.18], [0.2, 0.08, 0.04]]) { yield* move([x, y, z], 0.45); sound.tone({ type: 'sine', freq: 140, to: 90, len: 0.08, vol: 0.02, noise: 0.8 }); yield* S.wait(0.35); }
     F.see(at(0.3, 0.0, 0.5)); yield* S.wait(1); note('lighter', 'gone'); yield* S.fade(1, 0.5);
     // The matches from the kitchen.
-    F.see(w); const m = solid([[B(0.003, 0.003, 0.05), 0xe0c890, 0, 0, 0.025]]), flame = new THREE.Mesh(new THREE.ConeGeometry(0.009, 0.04, 8), new THREE.MeshBasicMaterial({ color: 0xffc050 })); S.add(m); S.add(flame); flame.visible = false; put.visible = true; let burn = 0;
+    F.see(w); const m = solid([[B(0.003, 0.003, 0.05), 0xe0c890, 0, 0, 0.025]]), flame = new THREE.Mesh(new THREE.ConeGeometry(0.011, 0.05, 10), new THREE.MeshBasicMaterial({ color: 0xffc050 })); S.add(m); S.add(flame); flame.visible = false; put.visible = true; let burn = 0;
     S.par((function* () { for (let t = 0; ;) { t += yield; F.hand(1, a); m.position.copy(a).add(V(s1 * 0.04, 0.04, c1 * 0.04)); m.rotation.set(-0.6, p.face + 2.6, 0, 'YXZ'); flame.position.copy(m.position).add(V(-s1 * 0.03, 0.05, -c1 * 0.03)); flame.scale.setScalar(burn * (0.9 + 0.15 * Math.sin(t * 23))); if (burn) { glow.position.copy(flame.position).add(V(s1 * 0.12, 0.05, c1 * 0.12)); glow.intensity = 0.7 + burn * (0.5 + 0.1 * Math.sin(t * 19)); } else if (!lamp.away) lamp.back(); } })());
     F.want.hands = [[-0.16, 0.36, 0.33], [0.06, 0.5, 0.33]]; yield* S.wait(0.3); const c = [at(0.5, 0.86, 1.25), at(0, 0.74, 0.05), 32]; S.par(S.shot(c, [at(0.38, 0.85, 1.15), at(0, 0.74, 0.05), 32], 6)); yield* S.fade(0, 0.5);
     yield* S.wait(0.5); sound.tone({ type: 'sine', freq: 900, to: 2600, len: 0.3, vol: 0.02, noise: 1 }); flame.visible = true; for (let t = 0; t < 0.25;) { t += yield; burn = Math.min(1, t * 4); }
-    yield* move([0.09, 0.69, 0.31], 0.7); yield* S.wait(0.6); lit = 1; put.children[0] && put.traverse(o => { if (o.material?.color && o.geometry.type === 'SphereGeometry') o.material = tip.material; }); yield* S.wait(0.3);
+    yield* move([0.02, 0.69, 0.32], 0.7); yield* S.wait(0.6); lit = 1; put.children[0] && put.traverse(o => { if (o.material?.color && o.geometry.type === 'SphereGeometry') o.material = tip.material; }); yield* S.wait(0.3);
     burn = 0; flame.visible = m.visible = false; yield* move(mouth, 0.4); put.visible = false; inHand = true; yield* move([0.17, 0.32, 0.36], 0.8); breathe(9); yield* S.wait(0.8);
     // Somebody comes in at the gate he has fixed.
     yield* S.fade(1, 0.4); const G = P.gate, gy = height(G.x, G.z), g = gate(), pal = D.folk({ ...TOWN.friend, kit: { ...TOWN.friend.kit, head: 'none', bottoms: 'jeans-rolled', shoes: 'boots' } }, G.x + 0.1, G.z - 4.2, 0); g.root.position.set(G.x, gy - 0.02, G.z); S.add(g.root);
