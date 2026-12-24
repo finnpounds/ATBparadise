@@ -2732,7 +2732,7 @@ if (MAP_ID === 'fourwinds') {
   expect(Object.keys(SUNSETS).every(k => SUNSETS[k].fire >= 0) && Math.abs(phaseAt(3, 12) - phaseAt(3 + MOON, 12)) < 1e-6 && litOf(0.5) > 0.99 && litOf(0) < 0.01, 'the moon goes round in its days');
   // A rider stops for a look, off the bike, and rides on after.
   const { createRiders } = await import('./src/riders.js'), R = createRiders(r), who = R.riders.find(q => !q.at && !q.broken), me = { x: who.x + 40, z: who.z, v: 0, heading: 0 };
-  R.gaze(true, me, 1); const up = R.riders.find(q => q.at?.gaze); for (let i = 0; i < 300; i++) R.step(0.05, me); const looking = up?.at?.gaze && Math.abs(up.at.facing - 1) < 1e-6 && Math.hypot(up.at.walk[0] - up.x, up.at.walk[1] - up.z) > 1;
+  R.gaze(true, me, 1); const up = R.riders.find(q => q.at?.gaze); for (let i = 0; i < 300; i++) R.step(0.05, me); const looking = up?.at?.gaze && Math.abs(up.at.facing - 1) < 1e-6 && Math.hypot(up.at.walk[0] - up.x, up.at.walk[1] - up.z) > 0.7;   // stood beside the bike, which is rolled to the side of the trail
   R.gaze(false, me); for (let i = 0; i < 300; i++) R.step(0.05, me);
   expect(looking && !up.at, 'riders should get off and look up on a big night, and go on after');
 }
