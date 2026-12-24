@@ -5747,6 +5747,9 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
   return {
     busy: () => !!mode,
     fishFrom: spot => startFishing(spot),   // from a boat (boating.js)
+    // What a scene of the story Second Best Day Ever hands you (second/ch6posts.js): the camera, held up on foot, and the tent, pitched where you are.
+    takePicture() { if (!mode) this.hopOff(); if (mode?.kind === 'foot') cameraOut(); },
+    pitch: () => startCamp(),
     // Off the bike on foot (H, or the action button stopped with nothing else here).
     onFoot: () => mode?.kind === 'foot' && !mode.bag,
     camYaw: () => footCam,                         // the way the view looks on foot, for the maps and the camera on the bike

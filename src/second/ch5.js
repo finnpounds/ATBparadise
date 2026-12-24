@@ -169,6 +169,7 @@ export function steps(D) {
   function* yours() {
     D.sky('fair'); D.sky(); D.host.month(JULY); POSTS.forEach((_, i) => outposts(1, i)); S.dark = 1; const T = P.top; D.place(T.x + 3.4, T.z - 1.6, 0.3); lampsOut();
     yield* D.free(function* () {
+      D.state.clock = 7.6; clock(null);                                           // the day goes by itself now
       D.goal('Go anywhere. Home, whenever you like', P.gate);
       yield* D.taken(P.gate, 'put the controller down', 5);
     }, { hour: 7.6, month: JULY, daynight: true });
@@ -194,7 +195,7 @@ export function steps(D) {
       yield* s.shot([[-0.93, 1.2, -0.98], [-0.93, 0.88, -1.6], 44], [[-0.9, 1.26, -0.86], [-0.9, 1.52, -2], 46], 1.5); yield* s.wait(1.9); yield* s.line('What time is it.', 1.9); yield* s.wait(0.5);
       meow(H.sound, 0.05); eyes = 0; yield* s.shot([[-0.9, 1.26, -0.86], [-0.9, 1.52, -2], 46], [[-0.35, 1.22, -0.35], [0.5, 0.12, -1.1], 40], 1.1); yield* s.wait(1.7); yield* s.line('Dinner.', 1.5); yield* s.wait(0.5); meow(H.sound, 0.045, 1.08); yield* s.wait(1.1);
       yield* s.fade(1, 1.1);
-    }, { night: true, windows: 0xe8b060 });
+    }, { night: true, windows: 0xe8b060, friend: { note: 'you need\nto eat\nsomething', shoes: 'both', lamp: true } });
   }
 
   return [['sunset', sunset], ['ask', ask], ['lift', lift], ['top', top], ['look', look], ['yours', yours], ['dinner', dinner]].map(([id, run]) => ({ id, run }));
