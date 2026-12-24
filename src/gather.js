@@ -12,10 +12,14 @@
 // goes by the same trees.
 import * as THREE from 'three';
 import * as world from './world.js';
-import { CULL } from './farland.js';
+import { CULL, LOW } from './farland.js';
 import { MIRROR } from './looks.js';
 
 const CELL = 20, SLACK = 10, TURN = 0.3, WIDER = 1.12;   // CELL: farland.js's squares, so that its woods keep their colours; WIDER: the mirror's view over the camera's
+// Past PLAIN metres a tree is drawn by a shape with a third of the triangles (`far`, made in main.js): most of what the view
+// holds is out there, and it pays for seeing farther (2026-12-24). Those are gathered by themselves, only every FAR_SLACK metres, as
+// there are so many of them; which trees they are goes by where that was last done (`split`), so none is drawn twice or not at all.
+const PLAIN = 230, FAR_SLACK = 40, FAR_TURN = 0.5;
 const cellOf = v => Math.round((v + world.HALF) / CELL);
 
 // A square's things in the order gathering wants them.
@@ -23,22 +27,26 @@ export const byCell = list => list.map(t => [cellOf(t[0]) * 4096 + cellOf(t[1]),
 
 // sets: { kind, list, base, trunks, branches, crowns, bareAt, leafAt }: the last two are how many of the trees before each one have
 // branches showing, and leaves (main.js `dress`). lights: whichever cast shadows.
-export function createGather(scene, sets, lights) {
+// far: { kind: { trunks, branches, crowns } }, the shapes past PLAIN; a kind without goes on in its own.
+export function createGather(scene, sets, lights, far = {}) {
   const pools = {}, cells = [];
+  const pool = (kind, part, shape, material, casts) => {
+    const m = new THREE.InstancedMesh(shape, material, 0);
+    m.castShadow = casts;
+    if (kind !== 'bushes' && part !== 'branches') m.layers.enable(MIRROR);
+    m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Infinity);
+    m.userData.shade = m.userData.all = 0; m.userData.kind = kind; m.userData.part = part;
+    m.onBeforeShadow = () => { m.count = m.userData.shade; };
+    m.onAfterShadow = () => { m.count = m.userData.all; };
+    scene.add(m);
+    return m;
+  };
   for (const set of sets) {
     for (const part of ['trunks', 'branches', 'crowns']) {
       const from = set[part], key = set.kind + part;
       if (!from) continue;
-      if (!pools[key]) {
-        const m = pools[key] = new THREE.InstancedMesh(from.geometry, from.material, 0);
-        m.castShadow = set.kind !== 'bushes';
-        if (m.castShadow && part !== 'branches') m.layers.enable(MIRROR);
-        m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Infinity);
-        m.userData.shade = m.userData.all = 0;
-        m.onBeforeShadow = () => { m.count = m.userData.shade; };
-        m.onAfterShadow = () => { m.count = m.userData.all; };
-        scene.add(m);
-      }
+      if (!pools[key]) pools[key] = pool(set.kind, part, from.geometry, from.material, set.kind !== 'bushes');
+      if (far[set.kind]?.[part]) pools['far' + key] ??= pool(set.kind, part, far[set.kind][part], from.material, false);
     }
     for (let s = 0, e; s < set.list.length; s = e) {
       const i = cellOf(set.list[s][0]), j = cellOf(set.list[s][1]);
@@ -54,6 +62,7 @@ export function createGather(scene, sets, lights) {
 
   const v = new THREE.Vector3(), eye = new THREE.Vector3(), M = new THREE.Matrix4(), frustum = new THREE.Frustum();
   let stale = true, yaw0 = 0, wide0 = 0, reach0 = 0, corners0 = [], drawn = new Set();
+  const out = { stale: true, yaw: 0, wide: 0, reach: 0, drawn: new Set() }, split = new THREE.Vector3(Infinity, 0, 0);   // the same for the far ones
   // How far round the view goes, either side of straight ahead: Infinity when it takes in straight up or down.
   const facing = camera => {
     camera.getWorldDirection(v);
@@ -77,19 +86,35 @@ export function createGather(scene, sets, lights) {
   });
   const near = (a, b) => { for (let k = 0; k < a.length; k += 3) if (Math.hypot(a[k] - b[k], a[k + 1] - b[k + 1], a[k + 2] - b[k + 2]) > SLACK) return false; return true; };
 
+  const isFar = c => !!far[c.set.kind] && Math.hypot(c.x - split.x, c.z - split.z) > PLAIN;
+  // Whether a square is within R of the eye and no more than `wide` round from straight ahead.
+  const inView = (c, R, yaw, wide, slack) => {
+    const dx = c.x - eye.x, dz = c.z - eye.z, d = Math.hypot(dx, dz), r = c.flat + slack;
+    if (d - r > R) return false;
+    if (d > r && wide !== Infinity) { const a = Math.atan2(dx, dz) - yaw; if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) > wide + Math.asin(r / d)) return false; }
+    return true;
+  };
   const at = new THREE.Vector3(Infinity, 0, 0);
   return {
     pools,
-    changed(set) { if (!set || drawn.has(set)) stale = true; },   // this set's trees, or any of them
+    changed(set) { if (!set || drawn.has(set)) stale = true; if (!set || out.drawn.has(set)) out.stale = true; },   // this set's trees, or any of them
     // As a picture is about to be drawn, wherever the camera has been put by then.
     frame(camera) {
       eye.setFromMatrixPosition(camera.matrixWorld);
       const [yaw, wide] = facing(camera), lit = shadowed(), turned = Math.abs(Math.atan2(Math.sin(yaw - yaw0), Math.cos(yaw - yaw0)));
+      const turnedOut = Math.abs(Math.atan2(Math.sin(yaw - out.yaw), Math.cos(yaw - out.yaw)));
+      if (out.stale || !(Math.hypot(eye.x - split.x, eye.z - split.z) < FAR_SLACK) || (out.wide !== Infinity && turnedOut + wide > out.wide) || CULL.reach > out.reach || CULL.reach < out.reach - 150) {
+        out.stale = false; stale = true; split.copy(eye); out.yaw = yaw; out.wide = wide + FAR_TURN; out.reach = CULL.reach + 60;
+        if (out.wide > Math.PI) out.wide = Infinity;
+        const some = cells.filter(c => isFar(c) && inView(c, (c.set.kind === 'bushes' ? Math.min(LOW, out.reach) : out.reach) + FAR_SLACK, yaw, out.wide, FAR_SLACK));
+        out.drawn = new Set(some.map(c => c.set));
+        for (const key in pools) if (key.startsWith('far')) fill(pools[key], [], some);
+      }
       if (!stale && Math.hypot(eye.x - at.x, eye.z - at.z) < SLACK && (wide0 === Infinity || turned + wide <= wide0) && CULL.reach <= reach0 && CULL.reach > reach0 - 60
         && lit.length === corners0.length && lit.every((l, i) => near(l.at, corners0[i]))) return;
       stale = false; at.copy(eye); yaw0 = yaw; wide0 = wide + TURN; reach0 = CULL.reach + 15; corners0 = lit.map(l => l.at);
       if (wide0 > Math.PI) wide0 = Infinity;
-      const R = reach0 + SLACK, shade = new Uint8Array(cells.length);
+      const shade = new Uint8Array(cells.length);
       for (const { cam } of lit) {
         frustum.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
         cells.forEach((c, i) => {
@@ -100,25 +125,22 @@ export function createGather(scene, sets, lights) {
       }
       const first = [], rest = [];
       cells.forEach((c, i) => {
-        if (shade[i]) { first.push(c); return; }
-        const dx = c.x - eye.x, dz = c.z - eye.z, d = Math.hypot(dx, dz), r = c.flat + SLACK;
-        if (d - r > reach0) return;
-        if (d > r && wide0 !== Infinity) { const a = Math.atan2(dx, dz) - yaw; if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) > wide0 + Math.asin(r / d)) return; }
-        rest.push(c);
+        if (isFar(c)) return;
+        if (shade[i]) first.push(c); else if (inView(c, reach0, yaw, wide0, SLACK)) rest.push(c);
       });
       drawn = new Set([...first, ...rest].map(c => c.set));
-      for (const key in pools) fill(pools[key], key, first, rest);
+      for (const key in pools) if (!key.startsWith('far')) fill(pools[key], first, rest);
     },
   };
 
   // Copies the runs of one shape into its mesh.
-  function fill(m, key, first, rest) {
+  function fill(m, first, rest) {
+    const { kind, part } = m.userData;
     const runs = [];
     let n = 0, shade = 0;
     const take = c => {
       const { set } = c;
-      if (!key.startsWith(set.kind)) return;
-      const part = key.slice(set.kind.length);
+      if (set.kind !== kind) return;
       let { s, e } = c;
       if (part === 'branches') { s = set.bareAt[s]; e = set.bareAt[e]; }
       if (e === s || (part === 'crowns' && set.leafAt && set.leafAt[e] === set.leafAt[s])) return;   // nothing left on any of them

@@ -102,6 +102,8 @@ export function halos(list) {                                  // [{ x, y, z, r,
   return m;
 }
 
+export { moving };           // cozyMesh.js makes its places with the same
+
 // ---- Lantern Wood ----
 // Made by hand by people who had never made one, out of what there was: paper, tins, jars. Five kinds, each hung by its middle from y 0.
 const FLAME = { amber: [1, 0.44, 0.08], red: [1, 0.2, 0.05], gold: [1, 0.62, 0.24], green: [0.56, 0.76, 0.2] };

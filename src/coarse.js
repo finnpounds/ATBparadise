@@ -9,7 +9,7 @@ import * as THREE from 'three';
 
 // The Bike detail setting (settings.js): for each, the shadow's cells, and how far off a bike is drawn by which cells, all in m.
 const DETAIL = {
-  full: { shade: 0.02, steps: [[30, 0.012]] },
+  full: { shade: 0.02, steps: [[9, 0.004], [16, 0.007], [30, 0.012], [60, 0.024]] },   // each under seven tenths of a dot on a screen 1536 dots high
   balanced: { shade: 0.03, steps: [[2.5, 0.005], [10, 0.012], [25, 0.024]] },
   fast: { shade: 0.04, steps: [[0, 0.008], [4, 0.011], [12, 0.024]] },
 };

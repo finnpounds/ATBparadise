@@ -211,6 +211,7 @@ export function talk(state, r, i = 0, now = {}) {
   if (l >= FRIEND) out.push(...(P.friend ?? []), 'Good to see you again. Pull in close.');
   out.sort(() => Math.random() - 0.5);
   if (now.wear) out.unshift(now.wear);                     // what you turned up in (apparel.js remarkOn)
+  if (now.sky) out.unshift(now.sky);                       // last night's (skytalk.js)
   if (!mate(state, r.id).met) out.unshift(`I'm ${r.name}. ${P.from}, originally. Mostly into ${P.into}.`);
   return out;
 }

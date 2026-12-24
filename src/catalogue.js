@@ -1034,7 +1034,7 @@ export const PARTS = {
     { id: 'soubitez-tail', brand: 'Soubitez', name: 'tail lamp', year: 1980, mount: 'stay', blink: false, style: 'bullet', color: 0xc4c8cf },
   ],
 
-  // Bells (Finn, 2026-12-20: "Perhaps a bell, that would be charming"): on the bar beside the stem. B rings it. pitch: Hz.
+  // Bells (Finn, 2026-12-20: "Perhaps a bell, that would be charming"): on the bar beside the stem. T rings it, or R3. pitch: Hz.
   bell: [
     { id: 'none', brand: '', name: 'No bell' },
     { id: 'crane-suzu-riten', brand: 'Crane', name: 'Suzu Riten brass bell', year: 2010, style: 'dome', pitch: 2400, color: 0xc9a24a },
@@ -2150,7 +2150,7 @@ export function detail(slot, p, build) {
     kickstand: () => p.id === 'none' ? [] : [p.year, { rear: 'rear mount', center: 'centre mount', double: 'double leg: stands it upright' }[p.mount], US.ounces(p.weight)],
     rings: () => p.id === 'none' ? [] : [p.year, p.teeth.join('/'), p.bcd === 'vbc' ? 'White Industries VBC' : `${p.bcd}${p.inner && p.inner !== p.bcd ? `/${p.inner}` : ''} mm BCD`, `${p.arms ?? 5}-bolt`, p.nw ? 'narrow-wide' : null],
     tail: () => p.id === 'none' ? [] : [p.year, { post: 'on the seatpost', stay: 'on the seat stay', rack: 'on the rack (or the post)' }[p.mount], p.blink ? 'flashes' : 'steady'],
-    bell: () => p.id === 'none' ? [] : [p.year, 'B rings it'],
+    bell: () => p.id === 'none' ? [] : [p.year, 'T or R3 rings it'],
     collar: () => [p.year, { binder: 'binder bolt', bolt: 'bolted collar', qr: 'quick release' }[p.style]],
     skewers: () => [p.year, p.style === 'qr' ? 'quick release' : 'bolt-on'],
     ferrules: () => [p.year],

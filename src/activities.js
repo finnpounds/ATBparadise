@@ -17,6 +17,8 @@ import { listCount, IDS as BIRD_IDS } from './birds.js';
 import { release, launch, step, TICK, sightIn, holdover, passBy, basket, BASKET, shapeOf } from './throws.js';
 import { COFFEE_LASTS, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, SIPS, DRAGS, open as openSupply, sip as takeSip, drag as takeDrag, burn, shake, drink, smokeKind, restock } from './economy.js';
 import { profile, mate, level, levelName, LEVELS, FRIEND, GOOD, BEST, bond, stock as carrying, word as said, bare, keen, yours, offer as offerTo, ask as askFor, trades, trade as doTrade, having, handRound, talk, MATCH_SHOTS, hitChance } from './sesh.js';
+import { bringUp } from './skytalk.js';
+import { week } from './weekend.js';
 import { roomOf } from './unlimited.js';
 import { caps, glide, legend } from './pad.js';
 import * as KD from './kendama.js';
@@ -83,7 +85,7 @@ export function kendamaDone(state) {
 }
 // Each dominoes table has its regular (TABLES in venues.js): Dot at the café.
 
-export function createActivities({ forage = null, heliCalls = () => false, renderer, talked = () => {}, speech, chat = () => null, sat = () => {}, dares, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, chart, take, openShed = () => {}, phone, calls = () => [], mail, boatOffer, fell = () => false, water = null, drawBike = () => {}, sky }) {
+export function createActivities({ glowcap = null, forage = null, heliCalls = () => false, renderer, talked = () => {}, speech, chat = () => null, sat = () => {}, dares, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, chart, take, openShed = () => {}, phone, calls = () => [], mail, boatOffer, fell = () => false, water = null, drawBike = () => {}, sky }) {
   // What can be in the hand (snacks.js): a beer, a smoke (a cigarette, a rollie, a joint or a bowl), a snack, a coffee to go.
   // Each has what is left of the open one (0 to 1) in its own place on the save.
   const HANDS = ['beer', 'smoke', 'snack', 'coffee'];
@@ -157,13 +159,13 @@ export function createActivities({ forage = null, heliCalls = () => false, rende
   // ---- The biathlon range: a mat, five targets on posts, and a flag post round the trail. The shooting
   // stands in the woods (WILD_RANGES) have a mat and their own targets the same way. r.meshes: the targets. ----
   function buildTargets(r, into = scene) {
-    const { mat, facing } = r, fx = Math.sin(facing), fz = Math.cos(facing), cans = [];
-    if (!r.free) put(new THREE.BoxGeometry(1.6, 0.05, 2.2), r.wild ? 0x5b4a32 : 0x3f7a4a, mat[0], under(...mat) + 0.03, mat[1], into).rotation.y = facing;
+    const { mat, facing } = r, fx = Math.sin(facing), fz = Math.cos(facing), cans = [], fixed = into === scene ? new THREE.Group() : into;      // fixed: what stands in the woods for good, one mesh
+    if (!r.free) put(new THREE.BoxGeometry(1.6, 0.05, 2.2), r.wild ? 0x5b4a32 : 0x3f7a4a, mat[0], under(...mat) + 0.03, mat[1], fixed).rotation.y = facing;
     // Each target on its own post, with its distance on a board at the foot: tin cans, a paint tin, steel plates.
     r.cans.forEach(([x, cy, z], i) => {
       const y = ground(x, z), top = r.post[i], kind = r.kind[i];
-      put(new THREE.BoxGeometry(0.07, top - y, 0.07), 0x6b4f33, x, (y + top) / 2, z, into);
-      put(new THREE.BoxGeometry(0.22, 0.03, 0.22), 0x7a5a3a, x, top - 0.015, z, into);
+      put(new THREE.BoxGeometry(0.07, top - y, 0.07), 0x6b4f33, x, (y + top) / 2, z, fixed);
+      put(new THREE.BoxGeometry(0.22, 0.03, 0.22), 0x7a5a3a, x, top - 0.015, z, fixed);
       const m = kind === 'plate' ? put(new THREE.CylinderGeometry(0.15, 0.15, 0.02, 16), 0xf97316, x, cy, z, into)
         : kind === 'tin' ? put(new THREE.CylinderGeometry(0.08, 0.08, 0.11, 12), 0xc7ccd3, x, cy, z, into)
         : r.empties ? put(new THREE.CylinderGeometry(0.045, 0.045, 0.13, 10), 0xc8ccd2, x, cy, z, into)   // one of your empty beer cans
@@ -182,7 +184,8 @@ export function createActivities({ forage = null, heliCalls = () => false, rende
     });
     // An earth bank behind the farthest plate stops the stones (not behind cans just set up on stakes).
     const far = r.cans[r.cans.length - 1];
-    if (!r.free) put(new THREE.BoxGeometry(5, 2, 1.2), 0x6e5a3e, far[0] + fx * 3, ground(far[0], far[2]) + 0.7, far[2] + fz * 3, into).rotation.y = facing;
+    if (!r.free) put(new THREE.BoxGeometry(5, 2, 1.2), 0x6e5a3e, far[0] + fx * 3, ground(far[0], far[2]) + 0.7, far[2] + fz * 3, fixed).rotation.y = facing;
+    if (fixed !== into) scene.add(bakeFlat(fixed));
     r.meshes = cans;
   }
   for (const r of WILD_RANGES) buildTargets(r);
@@ -204,6 +207,7 @@ export function createActivities({ forage = null, heliCalls = () => false, rende
   TABLES.forEach((table, n) => {
     const { x, z, facing } = table, y = ground(x, z), [fwdX, fwdZ] = fwd(table);
     const coat = [0xa0522d, 0x2f5d8a, 0x3f6b4f, 0x7a4b8a, 0x8a6a2f][n % 5], hair = [0xb8b8b8, 0x6b4a2e, 0xd8d0c0, 0x2b2b2b, 0x9a6a3a][n % 5];
+    props = new THREE.Group();                    // table, chairs, tiles and the regular never move: one mesh a table (they were 37)
     put(new THREE.CylinderGeometry(0.45, 0.45, 0.04, 16), 0xf2efe6, x, y + 0.74, z);
     put(new THREE.CylinderGeometry(0.04, 0.05, 0.72, 6), 0x3b3b3b, x, y + 0.36, z);
     put(new THREE.CylinderGeometry(0.22, 0.24, 0.03, 10), 0x3b3b3b, x, y + 0.015, z);
@@ -227,9 +231,10 @@ export function createActivities({ forage = null, heliCalls = () => false, rende
     }
     dot.position.set(x + fwdX * 0.85, y, z + fwdZ * 0.85);
     dot.rotation.y = facing + Math.PI;
-    scene.add(dot);
+    props.add(dot);
     // A few tiles left face down on the table, and a short line of them.
     for (let k = 0; k < 6; k++) put(new THREE.BoxGeometry(0.05, 0.012, 0.1), 0xf4efe2, x - fwdX * 0.05 + fwdZ * (k - 2.5) * 0.06, y + 0.766, z - fwdZ * 0.05 - fwdX * (k - 2.5) * 0.06).rotation.y = facing;
+    scene.add(bakeFlat(props)); props = null;
   });
   // ---- Mini golf: this map's courses (golfMesh.js draws them), and the one being played or last walked up to. The map's own is
   // built now; Four Winds' others when they come into sight. ----
@@ -1036,7 +1041,7 @@ export function createActivities({ forage = null, heliCalls = () => false, rende
   const PERKS = { Met: "They'll share what they carry when asked.", Friend: 'They hand things round unasked now, and may turn up at your fire.',
     'Good friend': "They'll bring you something now and then.", 'Best mates': '' };
   function chatFor(r) {
-    return talk(state, r, r.i, { night: nightNow() > 0.6, rain: state.weather.raining, fire: !!round.at?.fire, wear: remarkOn(state, Math.random() * 9, (bike.snow || 0) > 0.3) });
+    return talk(state, r, r.i, { night: nightNow() > 0.6, rain: state.weather.raining, fire: !!round.at?.fire, wear: remarkOn(state, Math.random() * 9, (bike.snow || 0) > 0.3), sky: bringUp(state, week(state).n, r.id) });
   }
   function meet(r) { mate(state, r.id).met++; levelUp(r, bond(state, r.id, 1)); }
   // A level gone up: said, and at best mates one of the seven hands over something of their own (once).
@@ -2475,7 +2480,8 @@ export function createActivities({ forage = null, heliCalls = () => false, rende
     else if (what === 'snack') { const back = takeBite(state, n); bike.reserve = Math.min(100, (bike.reserve ?? 100) + back * 100); }
     else sipCoffee(state, COFFEE_LASTS, n);
     if (what === 'snack' && !going(what) && state.now?.snack === 'apple') cored?.();   // what is left of it (appletree.js)
-    if (!going(what)) toast(what === 'beer' ? `Empty.${state.beers ? ` ${state.beers} more in the bag.` : ''}` : what === 'smoke' ? `Done.${state.smokes ? ` ${state.smokes} more to smoke.` : ''}`
+    if (what === 'snack' && SNACKS[state.now.snack]?.trip) { if (!going(what)) toast('It tastes like rain. Nothing happens. You could play some kendama.', 5); }
+    else if (!going(what)) toast(what === 'beer' ? `Empty.${state.beers ? ` ${state.beers} more in the bag.` : ''}` : what === 'smoke' ? `Done.${state.smokes ? ` ${state.smokes} more to smoke.` : ''}`
       : what === 'snack' ? 'All gone.' : 'Empty cup.', 2);
   }
   // What L3 takes a sip, a drag or a bite of: what was just rolled or found, else of what is open the one last had or picked on
@@ -3316,6 +3322,7 @@ export function createActivities({ forage = null, heliCalls = () => false, rende
   }
   const pop = (text, long, color = '#fff') => { mode.pop = text; mode.popT = long; cue.style.color = color; cue.style.transform = 'translate(-50%, -50%) scale(1.25)'; };
   function kendamaFrame(dt, aim) {
+    if (!mode.friends && glowcap) dt *= glowcap.trip.pace(dt, kdm.phase !== 'rest');   // slow motion (glowcap.js); never in a game with friends, whose clocks have to agree
     if (mode.friends && friendNext(dt, !mode.watch || !fg.q.length)) return;
     const k = kdm, best = state.kendamaBest;
     let puff = false;
@@ -3327,7 +3334,7 @@ export function createActivities({ forage = null, heliCalls = () => false, rende
       kenEvent(e, k, mode);
       if (e.type === 'land') {
         const spot = KD.STATES[k.state].spot ?? KD.STATES[k.state].pose;
-        if (spot === 'spike' || spot === 'airplane') sound.tock(); else sound.clack({ big: 0.85, small: 1.25, base: 1, lighthouse: 0.9, lunar: 1.1, inward: 1.1, stilt: 1.2, instilt: 1.2, bird: 1.2, lbird: 1.3, handle: 1.05 }[spot] ?? 1);
+        if (spot === 'spike' || spot === 'airplane') sound.tock(); else sound.clack((glowcap && !mode.friends ? 0.45 + 0.55 * glowcap.trip.slow : 1) * ({ big: 0.85, small: 1.25, base: 1, lighthouse: 0.9, lunar: 1.1, inward: 1.1, stilt: 1.2, instilt: 1.2, bird: 1.2, lbird: 1.3, handle: 1.05 }[spot] ?? 1));   // lower, slowed down
         mode.pause = 0.06; puff = true;
         if (e.called) { pop(`${e.name}! Called it, +${e.pts}`, 1.4, '#4ade80'); sound.go(); }
         else if (e.flips || e.juggles || e.swap || e.taps || /flip|turn|whirlwind|jumping|barrel|shove|valley/i.test(e.name)) pop(e.name + '!', 1.2, '#facc15');
@@ -4017,8 +4024,8 @@ export function createActivities({ forage = null, heliCalls = () => false, rende
     if (q.go == null && !charging && (q.thru += dt / 0.25) > 1.6) { handsDown(); return false; }
     const { cam, dir, from } = sightLine(), k = from + 14;
     const line = power => {
-      const [rx, rz, up] = release(p.x, p.z, footCam, 1, false, world);
-      return { from: [p.x, p.z], at: [rx, p.y + up, rz], yaw: Math.atan2(cam[0] + dir[0] * k - rx, cam[2] + dir[2] * k - rz), pitch: loftAt(footPitch), power, bank: 0, hand: 1,
+      const [rx, rz, up] = release(p.x, p.z, footCam, 1, false, world), O = smoke.ringOn(cam, dir), to = O ?? [0, 1, 2].map(i => cam[i] + dir[i] * k);   // through a smoke ring, if that is what you look at: it hangs far nearer than k
+      return { from: [p.x, p.z], at: [rx, p.y + up, rz], yaw: Math.atan2(to[0] - rx, to[2] - rz), pitch: O ? Math.atan2(O[1] - p.y - up, Math.hypot(O[0] - rx, O[2] - rz)) : loftAt(footPitch), power, bank: 0, hand: 1,
         wind: state.wind ? windAt(state.wind, p.x, p.z, exposure(world, p.x, p.z)) : [0, 0] };
     };
     if (charging) {
@@ -4235,6 +4242,12 @@ export function createActivities({ forage = null, heliCalls = () => false, rende
       toast(`A weed plant growing wild: picked ${grams(GROW_G)} of ${t.name}. ${Object.keys(PAPERS).some(z => papersOf(state, z) > 0) || pantry(state).pipe ? 'Roll it or pack a bowl from the bag.' : 'Papers or a pipe at the corner store.'}`, 5);
       save();
     });
+  }
+
+  // The glowcaps (glowcap.js): one clump, picked the same way.
+  function nearCap(x, z, dt) {
+    const say = glowcap?.pick(x, z, dt);
+    if (say) { sound.pickup?.(); toast(say, 6); save(); }
   }
 
   // The mysterious ruler (world.RULER): a boxwood folding rule stood upright at the very middle of the map. It is the same ruler
@@ -4838,7 +4851,7 @@ export function createActivities({ forage = null, heliCalls = () => false, rende
   let wasBag = true, wasAct = true;
   // On foot the buttons are the bike's and an adventure game's (Finn, 2026-12-21): △ or E does what is here (as the action button
   // does riding), ✕ or Space always jumps, ◯ or B is the bike, R2 or a click uses what is in hand.
-  const bid = say => { const s = say.replace(/^([a-z]+)s\b/, (_, v) => v.endsWith('ie') ? v.slice(0, -2) + 'y' : v.endsWith('oe') ? v.slice(0, -1) : v); return s[0].toUpperCase() + s.slice(1); };   // 'plays disc golf' on the bike's prompt: 'Play disc golf' here
+  const bid = say => { const s = say.replace(/^([a-z]+)s\b/, (_, v) => v === 'ha' ? 'have' : v.endsWith('ie') ? v.slice(0, -2) + 'y' : v.endsWith('oe') ? v.slice(0, -1) : v); return s[0].toUpperCase() + s.slice(1); };   // 'plays disc golf' on the bike's prompt: 'Play disc golf' here
   const actKey = aim => aim.pad ? '△' : fingers() ? 'Act' : 'E';
   // Behind you (footwork.js, behind): close, a little to the right, looking exactly where you look, its height easing over rocks and
   // steps, and pulled in by walls and banks (quickly) and let out again (slowly). In first person, from your eyes.
@@ -4901,7 +4914,7 @@ export function createActivities({ forage = null, heliCalls = () => false, rende
     if (mode.para) { paraFrame(dt, aim); return; }
     if (mode.bag) { footUI(false); bagFrame(dt, aim, bagKey); return; }
     bagShow(false);
-    if (standPending) { standUp(); stand(...standPending.slice(0, 3)); footCam = standPending[3] ?? standPending[2]; snap = true; footPitch = 0; standPending = null; }
+    if (standPending) { standUp(); vault = null; stand(...standPending.slice(0, 3)); footCam = standPending[3] ?? standPending[2]; snap = true; footPitch = 0; standPending = null; }
     const { mateBy, offered, at: hangout } = seshTick(dt, aim);
     mode.hangout = !!hangout || versus?.kind === 'hang';
     if (mode.seat) { footUI(false); seatFrame(dt, aim, bagKey, mateBy, offered); return; }
@@ -4939,6 +4952,7 @@ export function createActivities({ forage = null, heliCalls = () => false, rende
     }
     tumble(dt, loose);
     nearWeed(p.x, p.z, dt);
+    nearCap(p.x, p.z, dt);
     nearRuler(p.x, p.z);
     nearSight(p.x, p.z);
     held.visible = false;                          // what is in hand is drawn in the hand (tools, poseMe)
@@ -5116,13 +5130,13 @@ export function createActivities({ forage = null, heliCalls = () => false, rende
   // Benches: the ones at the summits' viewpoints (viewpoints.js) and any that is a sight. On foot, △ or E sits down on it, looking
   // where it looks.
   const BENCH_Y = 0.56, BENCH_OUT = 0.13, BENCHES = [...VIEWS, ...DRAWS.flatMap(D => D.benches), ...STREET.benches.map(([x, z, a]) => ({ x, z, a, n: 'the street' })), ...(world.SIGHTS || []).filter(s => s.k === 'bench' || s.k === 'liftchairs')];
-  const benchBy = (x, z) => BENCHES.find(s => Math.hypot(s.x - x, s.z - z) < 2) || null;
+  const benchBy = (x, z) => BENCHES.find(s => Math.hypot(s.x - x, s.z - z) < 2) || window.ownTown?.seatBy(x, z) || null;     // (or a seat of our own buildings: ownBuildings.js, with its height)
   function sitOnBench(b) {
     if (mode?.kind !== 'foot' || mode.seat) return;
-    const x = b.x + Math.sin(b.a) * BENCH_OUT, z = b.z + Math.cos(b.a) * BENCH_OUT;   // forward of its middle, or your back goes through the back rest
+    const own = b.y != null, out = own ? 0 : BENCH_OUT, x = b.x + Math.sin(b.a) * out, z = b.z + Math.cos(b.a) * out;   // forward of its middle, or your back goes through the back rest
     fromHere();
     me.position.set(x, ground(b.x, b.z), z); me.rotation.y = footCam = b.a; footPitch = 0;
-    resit({ bench: b.n, chair: null, stove: false, cook: null, t: 0 });
+    resit({ bench: b.n, ...(own && { seatY: b.y + 0.1 - ground(b.x, b.z) }), chair: null, stove: false, cook: null, t: 0 });
     stopped(state, 'the bench with the view');
     sat(b.x, b.z);
     mode.wait = 0.2;
@@ -5151,7 +5165,7 @@ export function createActivities({ forage = null, heliCalls = () => false, rende
   function resit(seat) {
     if (mode?.kind !== 'foot') return;
     mode.seat = seat;
-    meDo.sit = true; meDo.seatY = seat.couch ? COUCH_Y : seat.tub ? TUB_Y : seat.bench ? BENCH_Y : seat.chair ? CHAIRS[seat.chair].seat : SIT_GROUND; meDo.moving = 0;
+    meDo.sit = true; meDo.seatY = seat.couch ? COUCH_Y : seat.tub ? TUB_Y : (seat.seatY ?? (seat.bench ? BENCH_Y : seat.chair ? CHAIRS[seat.chair].seat : SIT_GROUND)); meDo.moving = 0;
     if (seat.chair) { if (chairOf !== seat.chair) buildChair(seat.chair); chairG.position.copy(me.position); chairG.rotation.y = me.rotation.y; chairG.visible = true; }
     if (seat.stove) stove.visible = true;
     if (seat.cook?.fire) spit.visible = true;
@@ -5358,7 +5372,7 @@ export function createActivities({ forage = null, heliCalls = () => false, rende
     const at = me.position.clone(), yaw = me.rotation.y, seat = mode?.seat ?? null;
     getOff('roll', { t: 0, what, size, T: rollTime(state, what), seat });
     stand(at.x, at.z, yaw);
-    if (seat) { meDo.sit = true; meDo.seatY = seat.couch ? COUCH_Y : seat.tub ? TUB_Y : seat.bench ? BENCH_Y : seat.chair ? CHAIRS[seat.chair].seat : SIT_GROUND; if (seat.chair) chairG.visible = true; if (seat.couch) fireG.visible = true; }   // rolled sat where you are
+    if (seat) { meDo.sit = true; meDo.seatY = seat.couch ? COUCH_Y : seat.tub ? TUB_Y : (seat.seatY ?? (seat.bench ? BENCH_Y : seat.chair ? CHAIRS[seat.chair].seat : SIT_GROUND)); if (seat.chair) chairG.visible = true; if (seat.couch) fireG.visible = true; }   // rolled sat where you are
     bar.style.display = 'block'; fill.style.width = '0%';
   }
   function rollFrame(dt) {
@@ -6406,6 +6420,7 @@ export function createActivities({ forage = null, heliCalls = () => false, rende
       golfClock += dt;
       if (versus?.kind === 'hang' && versus.foot && !afoot) forfeit();   // back on the bike some other way: they ride on
       nearWeed(bike.x, bike.z, dt);
+      nearCap(bike.x, bike.z, dt);
       nearRuler(bike.x, bike.z);
       nearSight(bike.x, bike.z);
       golfLooks.frame(golfClock, dt, camera.position);
@@ -6504,6 +6519,7 @@ export function createActivities({ forage = null, heliCalls = () => false, rende
     // Your phone out (main.js phone): off the bike first, if you can be. to: a page of it. False when it can't come out here.
     cellOut(to) {
       if (!(mode?.kind === 'foot' || !mode && (afoot || hopOff(true)))) return false;
+      if (!mode) toFoot(me.position.x, me.position.z, me.rotation.y);   // picked from a card, on foot
       if (mode.para || mode.swing || mode.play || mode.mount) return false;
       mode.bag = false; bagShow(false); handsRest(); mouseHeld = mouseAim = false;
       cellUI.show(to);

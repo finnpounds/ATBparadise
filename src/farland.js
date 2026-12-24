@@ -14,18 +14,33 @@ import { MAP_ID } from './maps.js';
 import { LIGHT } from './sky.js';
 
 export const FAR = 8000;
-export const CULL = { far: 0, reach: 448 };   // far: the world camera's far end while far views are on, else 0
+// far: the world camera's far end while far views are on, else 0. eye: where that camera is. Something past 150 m that would be drawn
+// under about two and a half dots across (SPECK, its radius over how far off it is, at the ordinary zoom) is left out: with the
+// longer view (reach.js) there were hundreds of signposts and bottles nobody could see, each a draw call.
+export const CULL = { far: 0, reach: 448, eye: null };
+export const LOW = 450;   // m: bushes, rocks and roots (userData.low) aren't drawn past this
+const SPECK = 0.0012, ball = new THREE.Sphere();
 {
   const P = THREE.Frustum.prototype, set = P.setFromProjectionMatrix, hits = P.intersectsObject;
   P.setFromProjectionMatrix = function (...a) {
     set.apply(this, a);
     this.back = 0;
+    const e = a[0].elements;
+    this.speck = SPECK * 1.73 / Math.hypot(e[1], e[5], e[9]);   // zoomed in, less is too small to see
     // The world's camera is known by its depth (the two planes face each other, so their constants add up to it).
     if (CULL.far && Math.abs(this.planes[4].constant + this.planes[5].constant - CULL.far) < 1) this.planes[4].constant -= this.back = CULL.far - CULL.reach;
     return this;
   };
   P.intersectsObject = function (o) {
-    if (!this.back || !o.userData.far) return hits.call(this, o);
+    if (!this.back) return hits.call(this, o);
+    if (!o.userData.far) {
+      if (!hits.call(this, o)) return false;
+      const own = o.boundingSphere ?? o.geometry.boundingSphere, m = o.matrixWorld.elements;   // three has just made sure there is one
+      if (!CULL.eye || !own || Math.hypot(m[12] - CULL.eye.x, m[14] - CULL.eye.z) < 100 && own.center.lengthSq() < 2500) return true;
+      ball.copy(own).applyMatrix4(o.matrixWorld);
+      const d = ball.center.distanceTo(CULL.eye);
+      return d < 150 || ball.radius > d * this.speck && !(o.userData.low && d - ball.radius > LOW);
+    }
     this.planes[4].constant += this.back;
     const seen = hits.call(this, o);
     this.planes[4].constant -= this.back;
