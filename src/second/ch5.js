@@ -168,12 +168,13 @@ export function steps(D) {
 
   // ---- And then it's all his, for as long as he likes. ----
   function* yours() {
-    D.sky('fair'); D.sky(); D.host.month(JULY); POSTS.forEach((_, i) => outposts(1, i)); S.dark = 1; const T = P.top; D.place(T.x + 3.4, T.z - 1.6, 0.3); lampsOut();
+    D.sky('fair'); D.host.month(JULY); POSTS.forEach((_, i) => outposts(1, i)); S.dark = 1; const T = P.top; D.place(T.x + 3.4, T.z - 1.6, 0.3); lampsOut();
     yield* D.free(function* () {
-      D.state.clock = 7.6; clock(null);                                           // the day goes by itself now
+      D.state.clock = 9.4; clock(null);                                           // the day goes by itself now
+      S.par((function* () { yield* S.wait(150); D.sky(); })());                   // clear enough to see all of it, and then the sky does as it likes
       D.goal('Go anywhere. Home, whenever you like', P.gate);
       yield* D.taken(P.gate, 'put the controller down', 5);
-    }, { hour: 7.6, month: JULY, daynight: true });
+    }, { hour: 9.4, month: JULY, daynight: true });
   }
 
   // ---- It got late. ----

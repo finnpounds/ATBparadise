@@ -84,12 +84,12 @@ export function posts(D) {
     yield* S.wait(9); town?.light?.(null); home(() => F.want, end);
   }
 
-  // ---- The birches: a clear night, and somewhere to put the tent. Somebody with no house has come along. ----
+  // ---- Kite Hill, late: a clear night, and somewhere to put the tent. Somebody with no house has come along. ----
   function* tent(end) {
     const c = state.camp ??= { shelter: null, bag: false, left: false, nights: 0, sites: [], wild: 0 }; Object.assign(c, { shelter: 'tent', bag: true, left: false });
-    // The camp nearest the birches, with a ring to sit round and the sky over it.
-    const p = CAMPSITES.reduce((a, q) => !a || Math.hypot(q.x - P.tent.x, q.z - P.tent.z) < Math.hypot(a.x - P.tent.x, a.z - P.tent.z) ? q : a, null) ?? P.tent, s = Math.sin(p.facing ?? 0), k = Math.cos(p.facing ?? 0);
-    const from = n('camp'), F = D.folk(MADE.murph, p.x + k * 3.6 + s * 1.5, p.z - s * 3.6 + k * 1.5, (p.facing ?? 0) - 1.6, { rest: 3 }); D.goal('First Light', p);
+    // The highest camp there is, with a ring to sit round and all of the sky.
+    const up = q => height(q.x, q.z), p = CAMPSITES.reduce((a, q) => a && up(a) > up(q) ? a : q, null) ?? P.tent, s = Math.sin(p.facing ?? 0), k = Math.cos(p.facing ?? 0);
+    const from = n('camp'), F = D.folk(MADE.murph, p.x + k * 3.6 + s * 1.5, p.z - s * 3.6 + k * 1.5, (p.facing ?? 0) - 1.6, { rest: 3 }); D.goal('Kite Hill', p);
     let off = talks(F, [['Everybody else has gone in.', 'I noticed I didn’t know where I go.']], 'talk to Murph'), pitched = 0;
     const put = D.offer(p, 'pitch the tent', () => { D.host.activities.pitch(); }, 6);
     yield* wait(() => near(p, 14) || n('camp') > from); if (n('camp') === from) { yield* D.talk(F, ['I’ve found a flat bit.', 'It’s very good. It’s flat all over.']); D.goal('Pitch the tent', p); }
