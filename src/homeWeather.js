@@ -2,7 +2,7 @@
 // freezes, mornings above the clouds, the day it snows and the street belongs to the sleds. No rendering and no world: tools/homespoke_weather.mjs lays the
 // land by the same numbers, check.mjs runs them, and homeDays.js, homeTide.js, homeLake.js and homeSnow.js make them happen.
 //
-// The story may hold all of it still: hold(true) and nothing here starts by itself (nobody on the ice, no boat to take, no snow day), and the sea stands where the
+// The story may hold all of it still: hold(true) and nothing here starts by itself (nobody on the ice, no soup, no snow day; the rope boat still goes), and the sea stands where the
 // scene's hour has it. hold(false) gives it back. Never a word from anybody about why the weather does what it does.
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, ss = t => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); };
 let still = false;
