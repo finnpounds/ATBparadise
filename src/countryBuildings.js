@@ -15,20 +15,28 @@
 // (a power cut); 1, and the big light burns though the place is shut (the lighthouse, running by itself). The big light shows right across the island.
 // A shut outpost's windows stay dark whatever they are set to, and take what they were set to when it opens; of an open one the room behind the front is always lit.
 import * as THREE from 'three';
+import { hutRoom, hutFront, hutSpill, HUT_SEATS, HUT_FIRE, lightSpot, idaRoom, lightSpill, LIGHT_SEATS, shackPorch, shackSpill, SHACK_SEATS, SHACK_PORCH, SHACK_WALK } from './outpostNooks.js';
 
 // ---- Sizes, with no drawing in them. floors: { x, z, w, d, y }, a step of a stair is a floor of its own (none is over 0.25 m above the last).
 // solids: { x, z, w, d, h }, instead of the plain w by d. seats: { x, y, z, face }, y the top of the seat, face a heading (0 looks along +z).
 const step = (x, z, w, d, y) => ({ x, z, w, d, y });
 const row = (n, x0, x1, y, z, face = 0) => Array.from({ length: n }, (_, i) => ({ x: x0 + (x1 - x0) * (i + 0.5) / n, y, z, face }));
+// `low`: it is let down onto the land with what it stands by (Kit.drape).
+const named = (name, seats, open) => seats.map(s => ({ ...s, name, ...(open != null && { open }) }));
 export const SIZES = {
   tophut: {
     w: 14, d: 9, h: 7,
     floors: [step(0, 7.25, 14, 5.5, 0.55), step(0, 10.2, 5, 0.4, 0.37), step(0, 10.6, 5, 0.4, 0.19)],
-    seats: [...row(5, -6.5, -2.8, 1.0, 8.75), ...row(5, 2.8, 6.5, 1.0, 8.75), ...row(2, -5.4, -3.2, 1.0, 5.05), ...row(2, 3.2, 5.4, 1.0, 5.05)],   // the first ten watch the sun go down
+    seats: [...named('The deck at the top hut', [...row(5, -6.5, -2.8, 1.0, 8.75), ...row(5, 2.8, 6.5, 1.0, 8.75)]), ...named('The deck at the top hut', [...row(2, -5.4, -3.2, 1.0, 5.05), ...row(2, 3.2, 5.4, 1.0, 5.05)], 1), ...HUT_SEATS],   // the first ten watch the sun go down
+    fires: [{ x: HUT_FIRE[0], y: 0.07, z: HUT_FIRE[1], low: 1 }],
+    table: [-3.35, 3.35].flatMap(x => [-1.2, 0, 1.2].flatMap(u => [{ x: x + u, y: 1.03, z: 1.8, face: 0 }, { x: x + u, y: 1.03, z: 3.4, face: Math.PI }])),   // places at the long tables, for people to be sat at inside (nobody walks in)
   },
   lifthut: { w: 6, d: 5, h: 4, floors: [step(0, 3.2, 6, 1.4, 0.24)], seats: row(2, -2.7, -1.3, 0.69, 2.85) },
-  lighthouse: { w: 7, d: 7, h: 18, floors: [step(1.75, 3.85, 1.7, 0.7, 0.2)], solids: [{ x: -0.9, z: -0.9, w: 4.3, d: 4.3, h: 18 }, { x: 1.75, z: 1.3, w: 3.4, d: 4.4, h: 3.6 }], seats: [] },
-  sunshack: { w: 6, d: 5, h: 4, floors: [step(0, 3.75, 6.6, 2.5, 0.22)], seats: [0, 1, 2, 3].map(i => ({ x: -1.75 + i * 0.95, y: 0.94, z: 3.45, face: Math.PI })) },
+  lighthouse: { w: 7, d: 7, h: 18, floors: [step(1.75, 3.85, 1.7, 0.7, 0.2)], solids: [{ x: -0.9, z: -0.9, w: 4.3, d: 4.3, h: 18 }, { x: 1.75, z: 1.3, w: 3.4, d: 4.4, h: 3.6 }], seats: LIGHT_SEATS },
+  sunshack: {
+    w: 6, d: 5, h: 4, floors: [step(0, 3.75, 6.6, 2.5, 0.22), step(0, (SHACK_PORCH.z0 + SHACK_PORCH.z1) / 2, SHACK_PORCH.x * 2, SHACK_PORCH.z1 - SHACK_PORCH.z0, 0.22), step(SHACK_WALK.x, (SHACK_WALK.z0 + SHACK_WALK.z1) / 2, SHACK_WALK.w + 0.2, SHACK_WALK.z1 - SHACK_WALK.z0, 0.22)],
+    seats: [...named('The counter at the Sunrise Shack', [0, 1, 2, 3].map(i => ({ x: -1.75 + i * 0.95, y: 0.94, z: 3.45, face: Math.PI })), 1), ...SHACK_SEATS],
+  },
   boathouse: { w: 8, d: 10, h: 5, floors: [step(0, 8.5, 2.6, 7, 0.4), step(0, 4.7, 4.6, 0.7, 0.2)], solids: [{ x: 0, z: -0.15, w: 8, d: 9.7, h: 5 }, { x: 4.75, z: -0.6, w: 1.1, d: 5.4, h: 2 }], seats: [] },
   barn: { w: 12, d: 16, h: 9, floors: [], solids: [{ x: 0, z: 0, w: 12, d: 16, h: 9 }, { x: 8.3, z: -3.2, w: 3.9, d: 3.9, h: 11 }], seats: [] },
   farmhouse: { w: 10, d: 9, h: 8, floors: [step(0, 5.65, 10, 2.3, 0.5), step(0, 6.98, 2.4, 0.36, 0.33), step(0, 7.34, 2.4, 0.36, 0.16)], seats: [{ x: -3.4, y: 0.94, z: 5.5, face: 0.1 }, { x: -2.3, y: 0.94, z: 5.5, face: -0.1 }] },
@@ -86,7 +94,7 @@ class Kit {
   constructor(seed = 1) {
     this.pos = []; this.col = []; this.base = []; this.s0 = []; this.s1 = []; this.sc = []; this.dice = dice(seed);
     this.f = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, 0]];                                 // the frame pieces are put in: x, y, z ways and where
-    this.shine = 0; this.flat = false; this.groups = new Map(); this.windows = []; this.flags = []; this.smoke = []; this.dim = 1; this.looks = [];
+    this.shine = 0; this.flat = false; this.groups = new Map(); this.windows = []; this.flags = []; this.smoke = []; this.dim = 1; this.looks = []; this.drapes = [];
   }
   at(p) { const [x, y, z, o] = this.f; return [o[0] + x[0] * p[0] + y[0] * p[1] + z[0] * p[2], o[1] + x[1] * p[0] + y[1] * p[1] + z[1] * p[2], o[2] + x[2] * p[0] + y[2] * p[1] + z[2] * p[2]]; }
   way(p) { return sub(this.at(p), this.f[3]); }
@@ -96,6 +104,8 @@ class Kit {
     this.looks.push({ open, from: a, to: this.pos.length / 3, s0: b, s1: this.s0.length / 3 });
   }
   // Everything `draw` adds is moved to (x, y, z) and turned: yaw about up, then pitch, then roll.
+  // Things that stand on the land round a building, and not on its own floor: drawn as if it were level (y 0), and let down onto it when the building is placed.
+  drape(draw) { const d = { from: this.pos.length / 3, s0: this.s0.length / 3 }; draw(); d.to = this.pos.length / 3; d.s1 = this.s0.length / 3; this.drapes.push(d); }
   put(x, y, z, [pitch = 0, yaw = 0, roll = 0], draw) {
     const was = this.f, o = this.at([x, y, z]), cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), cr = Math.cos(roll), sr = Math.sin(roll);
     const turn = ([a, b, c]) => { let t = a * cr - b * sr; b = a * sr + b * cr; a = t; t = b * cp - c * sp; c = b * sp + c * cp; b = t; return this.way([a * cy + c * sy, b, c * cy - a * sy]); };
@@ -381,7 +391,7 @@ class Kit {
     // A place of two looks is still one mesh: what is only there open comes first, then what always is, then what is only there shut, and all that changes is
     // which stretch is drawn.
     const looks = this.looks, two = looks.length > 0, n = this.pos.length / 3, cuts = [0, n], snowCuts = [0, this.s0.length / 3];
-    let runs = (from, to) => [[from, to]];
+    let runs = (from, to) => [[from, to]], snowRuns = runs;
     if (two) {
       const sort = (count, a, b, arrays, cut) => {
         const kind = new Uint8Array(count).fill(1); for (const l of looks) kind.fill(l.open ? 0 : 2, l[a], l[b]);
@@ -389,8 +399,9 @@ class Kit {
         for (const k of arrays) { const was = this[k]; this[k] = new Array(was.length); order.forEach((from, i) => { for (let c = 0; c < 3; c++) this[k][i * 3 + c] = was[from * 3 + c]; }); }
         const at = new Uint32Array(count); order.forEach((from, i) => { at[from] = i; }); return at;
       };
-      const at = sort(n, 'from', 'to', ['pos', 'col', 'base'], cuts); sort(this.s0.length / 3, 's0', 's1', ['s0', 's1', 'sc'], snowCuts);
-      runs = (from, to) => { const out = []; for (let i = from; i < to; i++) { const j = at[i]; if (out.length && out.at(-1)[1] === j) out.at(-1)[1]++; else out.push([j, j + 1]); } return out; };
+      const at = sort(n, 'from', 'to', ['pos', 'col', 'base'], cuts), snowAt = sort(this.s0.length / 3, 's0', 's1', ['s0', 's1', 'sc'], snowCuts);
+      const through = at => (from, to) => { const out = []; for (let i = from; i < to; i++) { const j = at[i]; if (out.length && out.at(-1)[1] === j) out.at(-1)[1]++; else out.push([j, j + 1]); } return out; };
+      runs = through(at); snowRuns = through(snowAt);
       for (const [id, list] of this.groups) this.groups.set(id, list.flatMap(q => runs(...q)));
       this.flags = this.flags.flatMap(f => runs(f.from, f.to).map(([from, to]) => ({ ...f, from, to })));
     }
@@ -400,7 +411,7 @@ class Kit {
     const mesh = new THREE.Mesh(geo, material()); mesh.castShadow = mesh.receiveShadow = true; g.add(mesh); g.name = kind;
     const U = g.userData, { groups, flags } = this, touch = (at, from, to) => soil(at, from * 3, (to - from) * 3);
     const paint = (id, [r, q, b], k = 1) => { for (const [from, to] of groups.get(id) ?? []) { const A = glow.array; for (let i = from * 3; i < to * 3; i += 3) { A[i] = base[i] * r * k; A[i + 1] = base[i + 1] * q * k; A[i + 2] = base[i + 2] * b * k; } touch(glow, from, to); } };
-    U.floors = size.floors ?? []; U.solids = size.solids ?? []; U.seats = size.seats ?? []; U.smoke = this.smoke;
+    U.floors = size.floors ?? []; U.solids = size.solids ?? []; U.seats = size.seats ?? []; U.fires = size.fires ?? []; U.table = size.table; U.smoke = this.smoke;
     let night = 0, open = !two, power = null;
     const live = () => open && power !== 0;
     U.windows = this.windows.map(w => ({ ...w, mode: 'auto', set(mode) {
@@ -429,8 +440,18 @@ class Kit {
       U.light = (k = null) => { power = k; all(); tell(); };
       const was = U.night; U.night = k => { was(k); tell(); };
       U.also = f => { also.push(f); tell(); };
+      U.lit = () => live();
     }
     const still = Float32Array.from(this.pos);
+    // Called once it is placed. height(x, z): the bare land in the world.
+    if (this.drapes.length) U.drape = height => {
+      const seen = new Map(), v = new THREE.Vector3(), node = (i, j) => { const key = i * 4096 + j; if (!seen.has(key)) { v.set(i / 2, 0, j / 2); g.localToWorld(v); seen.set(key, height(v.x, v.z) - g.position.y); } return seen.get(key); };
+      const low = (x, z) => { const i = Math.floor(x * 2), j = Math.floor(z * 2), a = x * 2 - i, b = z * 2 - j; return (node(i, j) * (1 - a) + node(i + 1, j) * a) * (1 - b) + (node(i, j + 1) * (1 - a) + node(i + 1, j + 1) * a) * b; };
+      const down = (list, arrays) => { for (const [from, to] of list) for (let i = from * 3; i < to * 3; i += 3) { const y = low(arrays[0][i], arrays[0][i + 2]); for (const a of arrays) a[i + 1] += y; } };
+      for (const d of this.drapes) { down(runs(d.from, d.to), [pos.array, still]); down(snowRuns(d.s0, d.s1), [s0, s1]); }
+      const move = q => q.low ? { ...q, y: q.y + low(q.x, q.z) } : q; U.seats = U.seats.map(move); U.fires = U.fires.map(move);
+      pos.needsUpdate = true; geo.computeVertexNormals(); geo.computeBoundingSphere(); geo.computeBoundingBox();
+    };
     U.tick = t => {
       for (const f of flags) {
         for (let i = f.from; i < f.to; i++) { const x = still[i * 3] - f.o[0], y = still[i * 3 + 1] - f.o[1], z = still[i * 3 + 2] - f.o[2], s = (x * f.d[0] + y * f.d[1] + z * f.d[2]) / f.len, w = Math.sin(t * 5.2 - s * 5 + f.phase) * f.amp * s + Math.sin(t * 2.1 + f.phase) * f.amp * 0.6 * s; pos.array[i * 3] = still[i * 3] + f.side[0] * w; pos.array[i * 3 + 1] = still[i * 3 + 1] + f.side[1] * w; pos.array[i * 3 + 2] = still[i * 3 + 2] + f.side[2] * w; }
@@ -485,6 +506,19 @@ function smokes(g, { x, y, z }) {
   const m = new THREE.Mesh(geo, puffs); m.position.set(x, y, z); m.name = 'smoke'; m.userData.noMirror = true; m.onBeforeRender = () => { clock.value = performance.now() / 1000 % 4000; }; g.add(m);
   g.userData.also(({ open }) => { m.visible = open; });
 }
+// Small things, in a mesh of their own that is there only while the place is open and you are close by (ownBuildings.js says how near).
+function nook(g, kind, seed, draw, reach = 60) {
+  const k = new Kit(seed); let more = null; k.only(1, () => { more = draw(k); });
+  for (const id of k.groups.keys()) if (id !== 'lamps') k.window1(id, [0, 0, 0], 1, 1, 0);
+  const n = k.done(kind, {}, { keep: [...k.groups.keys()] }), U = n.userData; let open = false, close = true; n.children[0].castShadow = false;
+  U.open(1); g.add(n);
+  const show = () => { n.visible = open && close; };
+  g.userData.also(w => { open = w.open; U.light(w.live ? 1 : 0); U.night(w.night); show(); });
+  g.userData.near = far => { const was = close; close = far < reach; if (close !== was) show(); };
+  return { n, k, more };
+}
+// What falls out of its windows while it is lit.
+function spills(g, list) { g.userData.spill = list; list.stamp = 0; g.userData.also(w => { const on = w.live ? 1 : 0; if (list[0].on === on) return; for (const s of list) s.on = on; list.stamp++; }); }
 const colors = (o, d) => { const v = {}; for (const k of Object.keys(d)) v[k] = o?.[k] ?? d[k]; return v; };
 // Below the ground, for where it falls away.
 const foot = (k, w, d, color, x = 0, z = 0) => k.box(w, 1.6, d, color, x, -0.8, z, { no: 'tu' });
@@ -608,7 +642,13 @@ function tophut(o = {}) {
   k.only(0, () => { tarp(k, -4.3, F, 5.15, 2.6, 0.95, 0.8, 0x5b7f96); for (const [x, z, w] of [[4.6, 4.95, 2.6], [0.4, 4.8, 1.5], [-6.3, 7.6, 0.9], [5.9, 8.2, 1.1]]) for (let i = 0; i < 9; i++) k.put(x + (k.dice() - 0.5) * w, F + 0.02 + k.dice() * 0.04, z + (k.dice() - 0.5) * 0.7, [k.dice() * 0.5, k.dice() * 6, k.dice() * 0.5], () => { const q = k.tint([0xb06a2c, 0x8f5a2c, 0xc08a3a][i % 3], 0.1); k.tri([-0.09, 0, 0.05], [0.09, 0, 0.05], [0, 0, -0.1], q); }); });
   // The lamp out on the prow: the light you ride home to.
   const L = [0, 6.05, D + 2.35]; k.beam([0, P + 0.12, T - 0.3], [0, P + 0.12, L[2] + 0.12], 0.14, 0.16, c.trim); k.beam([0, 5.75, T + 0.05], [0, P + 0.05, L[2] - 0.1], 0.1, 0.1, c.trim, { no: 'fb' }); k.lamp(...L, 2.4); k.beam([L[0], L[1] + 0.4, L[2]], [L[0], P + 0.06, L[2]], 0.04, 0.04, IRON, { no: 'fb' });
-  const g = k.done('tophut', SIZES.tophut, { keep: ['room'] }); beacon(g, L, { size: 4.5 }); smokes(g, k.smoke[0]); return g;
+  hutFront(k);
+  const g = k.done('tophut', SIZES.tophut, { keep: ['room'] }); beacon(g, L, { size: 4.5 }); smokes(g, k.smoke[0]); spills(g, hutSpill());
+  // The dog breathes.
+  const room = nook(g, 'hutroom', 41, q => hutRoom(q, F)), pos = room.n.children[0].geometry.attributes.position, tick = g.userData.tick;
+  const [[d0, d1]] = room.k.runs(...room.more), was = pos.array.slice(d0 * 3, d1 * 3);
+  g.userData.tick = t => { tick(t); if (!room.n.visible) return; const b = 1 + 0.045 * Math.sin(t * 1.5) ** 3; for (let i = 0; i < was.length; i += 3) pos.array[d0 * 3 + i + 1] = F + (was[i + 1] - F) * b; soil(pos, d0 * 3, was.length); };
+  return g;
 }
 
 // Where whoever runs the lift sits: a painted plywood box with windows round three sides, a stool, a stove, a board of what is open.
@@ -661,7 +701,11 @@ function lighthouse(o = {}) {
   k.lump(0.2, c.roof, X, 17.3, Z); k.beam([X, 17.4, Z], [X, 18.05, Z], 0.04, 0.04, IRON);
   // The keeper's house.
   const x0 = 0.05, x1 = 3.45, z0 = -0.9, z1 = 3.5, E = 2.35, P = 3.45, mid = (x0 + x1) / 2; foot(k, 3.5, 4.5, 0x6f6c65, mid, 1.3);
-  k.wall([x0, z1], [x1, z1], 0, L => { k.face(L, 0, 0.3, 'stone', STONE); k.face(L, 0.3, [[0, E], [L / 2, P], [L, E]], 'clap', c.color, [[1.2, 0, 2.2, 2.2]]); k.door(L / 2, 0.2, 0.9, 1.98, 0xa8392c, { light: 'keeper', trim: c.trim }); k.only(0, () => { boarded(k, L / 2, 1.5, 0.9, 0.66, 3, 0.11, { brace: false }); notice(k, L / 2, 0.86, 0.1, 0.8, 0.44, 'NOBODY IN', 'THE LIGHT RUNS ITSELF', 0.04); }); k.window('loft', L / 2, 2.78, 0.42, 0.4, { rows: 1, trim: c.trim, wide: 0.08 }); k.lamp(0.62, 1.95, 0.2, 1.2); k.beam([0.62, 2.16, 0], [0.62, 2.16, 0.24], 0.03, 0.03, IRON); k.put(2.86, 1.15, 0.1, [], () => { for (let i = 0; i < 10; i++) { const p = j => [Math.cos(j * 0.6283) * 0.27, Math.sin(j * 0.6283) * 0.27, 0]; k.beam(p(i), p(i + 1), 0.1, 0.1, i % 5 < 1 ? 0xc23a30 : 0xf0ead8); } }); });
+  k.wall([x0, z1], [x1, z1], 0, L => { k.face(L, 0, 0.3, 'stone', STONE); k.face(L, 0.3, [[0, E], [L / 2, P], [L, E]], 'clap', c.color, [[1.2, 0, 2.2, 2.2]]); k.only(1, () => {                      // back against the wall, the light coming out
+      for (const e of [-1, 1]) k.box(0.13, 1.98, 0.15, c.trim, L / 2 + e * 0.515, 1.19, 0.03, { no: 'tu' }); k.box(1.24, 0.16, 0.18, c.trim, L / 2, 2.245, 0.04, { no: 'b', s: 0.06 }); k.box(1.1, 0.08, 0.3, STONE, L / 2, 0.22, 0.1, { no: 'bu' });
+      k.put(L / 2 + 0.47, 1.19, 0.08, [0, -0.35], () => { k.box(0.9, 1.94, 0.06, 0xa8392c, 0.45, 0, 0); for (const y of [-0.45, 0.42]) k.box(0.6, 0.62, 0.03, 0x8a2e23, 0.45, y, 0.03, { no: 'b' }); k.lump(0.05, BRASS, 0.8, -0.08, 0.07); });
+    });
+    k.only(0, () => { k.door(L / 2, 0.2, 0.9, 1.98, 0xa8392c, { light: 'keeper', trim: c.trim }); boarded(k, L / 2, 1.5, 0.9, 0.66, 3, 0.11, { brace: false }); notice(k, L / 2, 0.86, 0.1, 0.8, 0.44, 'NOBODY IN', 'THE LIGHT RUNS ITSELF', 0.04); }); k.window('loft', L / 2, 2.78, 0.42, 0.4, { rows: 1, trim: c.trim, wide: 0.08 }); k.lamp(0.62, 1.95, 0.2, 1.2); k.beam([0.62, 2.16, 0], [0.62, 2.16, 0.24], 0.03, 0.03, IRON); k.put(2.86, 1.15, 0.1, [], () => { for (let i = 0; i < 10; i++) { const p = j => [Math.cos(j * 0.6283) * 0.27, Math.sin(j * 0.6283) * 0.27, 0]; k.beam(p(i), p(i + 1), 0.1, 0.1, i % 5 < 1 ? 0xc23a30 : 0xf0ead8); } }); });
   k.wall([x1, z1], [x1, z0], 0, L => { k.face(L, 0, 0.3, 'stone', STONE); k.face(L, 0.3, E, 'clap', c.color, [[0.75, 0.95, 1.65, 1.95], [2.7, 0.95, 3.6, 1.95]]); for (const [id, u] of [['keeper', 1.2], ['kitchen', 3.15]]) {
       k.window(id, u, 1.45, 0.9, 1, { trim: c.trim, curtain: 0xe8dcc0 });
       k.only(1, () => { for (const e of [-1, 1]) { k.box(0.38, 1.1, 0.05, 0xa8392c, u + e * 0.76, 1.45, 0.055, { no: 'bu' }); for (const q of [0.26, -0.26]) k.box(0.27, 0.36, 0.03, 0x8a2e23, u + e * 0.76, 1.45 + q, 0.07, { no: 'blrtu' }); } k.box(1, 0.2, 0.24, PLANK, u, 0.78, 0.16, { no: 'b' }); for (let i = 0; i < 6; i++) k.lump(0.1, i % 3 ? [0, 0xe8b64a, 0xf0e6d8][i % 3] : 0xc83c3a, u + (i / 5 - 0.5) * 0.85, 0.93 + 0.04 * (i % 2), 0.17); });
@@ -681,6 +725,7 @@ function lighthouse(o = {}) {
   });
   // While there is nobody: her boat turned over by the wall, and grass grown up along the foot.
   k.only(0, () => { k.hull(4.12, 0.12, 1.2, 2.7, 1.05, 0.4, 0x8fa3a6, 0xb08b5e, { stern: true, over: true, r: [0, 0, Math.PI], bottom: 0x7b6a58 }); for (let i = 0; i < 26; i++) { const u = i / 25, x = u < 0.5 ? x0 + u * 2 * (x1 - x0) : x1 + 0.12, z = u < 0.5 ? z1 + 0.14 : z1 - (u - 0.5) * 2 * (z1 - z0); if (Math.abs(x - mid) < 0.85 && u < 0.5) continue; k.put(x, 0, z, [(k.dice() - 0.5) * 0.5, k.dice() * 6, 0], () => { const h = 0.3 + k.dice() * 0.35, q = k.tint([0xa89a5a, 0x7f8a4a, 0xb8a468][i % 3], 0.1); for (const a of [-0.07, 0.05]) k.both([a - 0.05, 0, 0], [a + 0.05, 0, 0], [a * 2.6 + 0.01, h, 0.03], [a * 2.6 - 0.01, h, 0.03], q); }); } });
+  lightSpot(k);
   const runs = [lens, lensEnd], g = k.done('lighthouse', SIZES.lighthouse, { keep: ['keeper'] }), U = g.userData;
   // The lens goes round, and a soft glow with it that grows as the lens looks your way. No shafts. It turns by itself while it is lit (tick, near by); beam(t) sets it to t seconds
   // and beam(null) puts it out.
@@ -695,6 +740,7 @@ function lighthouse(o = {}) {
   const tick = U.tick; U.tick = t => { tick(t); if (lit) U.beam(t); };
   U.also(w => { lit = w.lit; dusk = w.night; U.beam(lit ? performance.now() / 1000 : null); });
   beacon(g, [X, 15.25, Z], { size: 9, color: 0xffe2a8, day: 0.12, gain: (way, t) => 0.5 + 0.5 * Math.cos(way - t / TURN * 6.2832) ** 10 }); smokes(g, k.smoke[0]);
+  spills(g, lightSpill()); nook(g, 'idaroom', 43, q => idaRoom(q, x0, x1, z0, z1), 45);
   return g;
 }
 
@@ -729,7 +775,7 @@ function sunshack(o = {}) {
   k.window1('hatch', [-0.7, 1.76, D], 3.5, 1.08, 0);
   k.wall([W, D], [W, -D], 0, () => { k.face(5, 0, [[0, H], [5, B]], 'board', c.color, [[1.7, 1.2, 3.1, 2.1]], { dv: 0.3 }); k.window('right', 2.4, 1.65, 1.4, 0.9, { trim: c.trim, rows: 1 }); k.only(1, () => { k.box(1.5, 0.2, 0.24, PLANK, 2.4, 1.03, 0.16, { no: 'b' }); for (let i = 0; i < 7; i++) k.lump(0.1, i % 3 ? [0, 0xe0774c, 0xf0e6d8][i % 3] : 0x4f7a3c, 2.4 + (i / 6 - 0.5) * 1.4, 1.17 + 0.04 * (i % 2), 0.17 + 0.03 * (i % 2)); }); k.only(0, () => boarded(k, 2.4, 1.65, 1.4, 0.9, 3, 0.13)); });
   k.wall([-W, -D], [-W, D], 0, () => { k.face(5, 0, [[0, B], [5, H]], 'board', c.color, [], { dv: 0.3 }); k.only(1, () => { for (const [u, col, st, t] of [[1.3, 0xf0e2c0, 0xc23a30, 0.1], [2.1, 0xe8b64a, 0x2f7fb8, 0.03], [3, 0xf2efe6, 0x3aa39a, -0.07]]) k.put(u, 1.12, 0.3, [-0.12, 0, t], () => { const n = 7, p = i => { const s = i / n * 2 - 1; return [0.27 * Math.sqrt(Math.max(0, 1 - Math.abs(s) ** 2.4)), s * 1.1, 0.02 + 0.1 * s * s * (s > 0 ? 1 : 0)]; }; for (let i = 0; i < n; i++) { const [a, y0, z0] = p(i), [b, y1, z1] = p(i + 1); k.both([-a, y0, z0], [a, y0, z0], [b, y1, z1], [-b, y1, z1], col, 0xcfc6b0); k.quad([-0.035, y0, z0 + 0.012], [0.035, y0, z0 + 0.012], [0.035, y1, z1 + 0.012], [-0.035, y1, z1 + 0.012], st); } }); }); });
-  k.wall([W, -D], [-W, -D], 0, () => { k.face(6, 0, B, 'board', c.color, [], { dv: 0.3 }); k.tub(0.2, 0.2, 1.0, 9, 0xd9ddda, 1, 0.5, 0.35, { s: 0.1 }); k.tub(0.2, 0.2, 1.0, 9, 0xd9ddda, 1.5, 0.5, 0.35, { s: 0.1 }); k.box(1, 0.6, 0.6, PALE, 4.2, 0.3, 0.4, { s: 0.14 }); });
+  k.wall([W, -D], [-W, -D], 0, () => { k.face(6, 0, B, 'board', c.color, [], { dv: 0.3 }); }); for (const z of [-2.2, -1.72]) k.tub(0.2, 0.2, 1.0, 9, 0xd9ddda, 3.32, 0.5, z, { s: 0.1 });
   for (const x of [-W, W]) for (const [z, h] of [[D, H], [-D, B]]) k.box(0.15, h, 0.15, c.trim, x, h / 2, z, { no: 'tu' });
   k.slope([-3.5, H + 0.22, 3.1], [3.5, H + 0.22, 3.1], [3.5, B + 0.1, -2.9], [-3.5, B + 0.1, -2.9], { kind: 'tin', color: c.roof, rust: 0xa86a44, trim: c.trim, back: true, deep: 0.26, thick: 0.12 });
   // The fish, cut out of a plank, over its name.
@@ -755,7 +801,8 @@ function sunshack(o = {}) {
     tarp(k, 1.75, F, 3.0, 1.5, 0.75, 0.62, 0x5b7f96);                                      // the stools
     for (const [x, z, w, d] of [[-2.2, 2.75, 1.9, 0.7], [0.4, 2.7, 1.2, 0.45], [2.9, 4.6, 1.0, 0.6]]) { k.lump(0.5, 0xd9c79c, x, F - 0.02, z, [w, 0.34, d], 0.04); k.cap(w * 0.8, d * 0.8, x, F + 0.08, z, 0.12); }   // sand
   });
-  const g = k.done('sunshack', SIZES.sunshack, { keep: ['hatch'] }); beacon(g, S, { size: 4.5, color: 0xffa650 }); return g;
+  shackPorch(k);
+  const g = k.done('sunshack', SIZES.sunshack, { keep: ['hatch'] }); beacon(g, S, { size: 4.5, color: 0xffa650 }); spills(g, shackSpill()); return g;
 }
 
 function canoeRack(k, x, z, y0, yaw, list, wide = 0.9) {                                  // posts with arms, canoes upside down on them
