@@ -124,3 +124,20 @@ export function topFlags({ wide = 9, seed = 1 } = {}) {
   g.userData.step = dt => { t += dt; for (let i = 0; i < p.count; i++) { const k = i % 6, low = k === 2 || k === 4 || k === 5; p.setZ(i, low ? 0.16 * Math.sin(t * 5 + p.getX(i) * 2.1) + 0.12 : 0.03 * Math.sin(t * 2 + p.getX(i))); } p.needsUpdate = true; };
   return g;
 }
+
+// Heather on the downs, r across: low cushions run together, brown most of the year and purple from late July into September, with gray stones showing through.
+export function heather({ n = 120, r: wide = 11, seed = 1, ground = () => 0 } = {}) {
+  const r = dice(seed * 677 + 9), rnd = (a, b) => a + (b - a) * r(), g = new THREE.Group(), brown = [], sprig = [], dry = [], stone = [], white = [];
+  const blade = (l, w) => { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute([-w, 0, 0, w, 0, 0, 0, l, 0, w, 0, 0, -w, 0, 0, 0, l, 0], 3)); q.computeVertexNormals(); return q; };
+  const hubs = Array.from({ length: 5 }, () => [rnd(-0.55, 0.55) * wide, rnd(-0.4, 0.4) * wide]);
+  for (let i = 0; i < n; i++) {
+    const [hx, hz] = hubs[i % 5], a = r() * 6.283, d = r() * wide * 0.4, x = hx + Math.cos(a) * d, z = hz + Math.sin(a) * d * 0.75, y = ground(x, z), w = rnd(0.42, 0.95), h = rnd(0.34, 0.6), turn = r() * 3, c = i % 3;
+    if (i % 13 === 5) { stone.push([ball(r, w, h * 1.5, w * 0.8, 0.24), [0x8d8c86, 0x9b9a92][i % 2], x, y + 0.08, z, 0, turn, 0]); continue; }
+    brown.push([ball(r, w, h, w * rnd(0.75, 1), 0.16, 0), [0x5c5f36, 0x676a3c, 0x53592f][c], x, y + 0.03, z, 0, turn, 0]);
+    for (let k = 0; k < 20; k++) { const b = r() * 6.283, p = Math.sqrt(r()) * w * 0.46, at = [x + Math.cos(b) * p, y + h * 0.36 * (1 - (p / w) ** 2 * 2), z + Math.sin(b) * p, rnd(-0.35, 0.35), b, rnd(-0.35, 0.35)], l = rnd(0.12, 0.25); sprig.push([blade(l, 0.045), [0x9c7396, 0x8a6484, 0xb08ba6, 0x80607a][k % 4], ...at]); dry.push([blade(l, 0.045), [0x7d6a42, 0x8a7448][k % 2], ...at]); }
+    white.push([ball(r, w * 0.85, 0.1, w * 0.7, 0.1), WHITE, x, y + 0.05 + h * 0.46, z, 0, turn, 0]);
+  }
+  const f = made(sprig, false), b = made(dry, false), w = made(white, false); w.visible = false; g.add(made(brown, false), b, f, w, made(stone));
+  Object.assign(g.userData, { snow(k) { w.visible = k > 0.05; }, season({ t: m }) { f.visible = m >= 4.6 && m < 6.8; b.visible = !f.visible; } });
+  return g;
+}
