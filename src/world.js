@@ -2949,6 +2949,15 @@ function dropTrees(where) {
   return gone.size;
 }
 
+// Trees set once the world is made ([x, z, size, kind, name]), last in TREES, and as solid as any (swoops.js).
+export function plantTrees(list) {
+  for (const t of list) {
+    TREES.push(t);
+    const k = bucket(t[0], t[1]);
+    for (const map of [buckets, rideBuckets]) map.set(k, [...(map.get(k) ?? []), [t[0], t[1], treeRadius(t[2]), Infinity]]);
+  }
+}
+
 // ---- Lift stations on level ground, solid where they look solid (Finn, 2026-12-20: "they don't have collision boxes in a way that
 // makes intuitive sense to ride over, and they don't exist on flat ground for the dropoff always") ----
 // Called once everything on the map has been placed (main.js, after clearLiftLines; check.mjs before its lift checks), so nothing
