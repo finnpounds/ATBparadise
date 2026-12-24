@@ -65,7 +65,7 @@ function drawFall(l, t, near = 0) {
 
 // ---------------------------------------------------------------- at home, before
 async function before(how) {
-  const H = openHome({ season: 'winter', how }), { S, sound, input, R, top, TYPE } = H, F = kitchen(H);
+  const H = openHome({ season: 'winter', friend: { shoes: 'in' }, how }), { S, sound, input, R, top, TYPE } = H, F = kitchen(H);
   function* type() {
     const { l, beer } = H.deskThings(), arm = S.arm({ s: 1 }), cast = S.arm({ s: -1, cast: true }), lines = LINES.slice(0, 2), text = LINES[2]; let resting = true, busy = 0, screen = 'wait', falling = 0;
     beer.position.x = -1.36; beer.rotation.z = 1.5; beer.position.y = top + 0.034;           // the last one, on its side
@@ -466,7 +466,7 @@ async function inside(how) {
 
 // ---------------------------------------------------------------- at home, after
 async function after(how) {
-  const H = openHome({ season: 'winter', how }), { S, sound, top } = H, F = kitchen(H);
+  const H = openHome({ season: 'winter', friend: { shoes: 'out', lamp: 1, note: 'whose\nbike\nis that' }, how }), { S, sound, top } = H, F = kitchen(H);
   function* wall() {
     const { l, beer } = H.deskThings(), arm = S.arm({ s: 1 }), cast = S.arm({ s: -1, cast: true }), cat = theCat(); S.add(cat.root); cat.at(-0.4, top, -1.62, -2.4);
     if (shot) { l.screen.ctx.drawImage(shot, 0, 0); l.screen.texture.needsUpdate = true; } else l.screen.draw({ lines: LINES, square: 2 });

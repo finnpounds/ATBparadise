@@ -29,7 +29,7 @@ export function bikeOf(build, o = {}) {
 
 const HIS_DOOR = 0.62;   // the middle of his friend's door, in the wall behind the desk's chair
 // The set. winter: the ground white, the trees bare. night: the sky dark. windows: what the houses over the street show (0x7be08a: everybody's playing; null: dark).
-function build(scene, winter, night, windows) {
+function build(scene, winter, night, windows, clear) {
   const wall = winter ? 0xd9d3c6 : 0xe8dcc4, side = 0xb9c4bd, floor = 0x9c6b42, out = [], r = dice(11), G = new THREE.Group();
   scene.add(G);
   const w = (x0, x1, y0, y1, z0, z1, c = wall) => out.push([B(x1 - x0, y1 - y0, z1 - z0), c, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2]);
@@ -107,7 +107,7 @@ function build(scene, winter, night, windows) {
     at.forEach((_, i) => f.setColorAt(i, c.setHex(tones[i % 4]))); f.frustumCulled = false; G.add(f);
     fall = dt => at.forEach((p, i) => { p[1] -= dt * (0.55 + 0.02 * (i % 9)); p[3] += dt * 2; if (p[1] < -0.05) p[1] = 5; o.position.set(p[0] + 0.35 * Math.sin(p[3]), p[1], p[2] + 0.3 * Math.cos(p[3] * 0.8)); o.rotation.set(p[3], p[3] * 1.3, 0.5); o.scale.setScalar(1); o.updateMatrix(); f.setMatrixAt(i, o.matrix); f.instanceMatrix.needsUpdate = true; });
   } else {
-    const n = 1500, p = new Float32Array(n * 3), geo = new THREE.BufferGeometry(), c = document.createElement('canvas'); c.width = c.height = 32;
+    const n = clear ? 0 : 1500, p = new Float32Array(n * 3), geo = new THREE.BufferGeometry(), c = document.createElement('canvas'); c.width = c.height = 32;
     const x = c.getContext('2d'), gr = x.createRadialGradient(16, 16, 1, 16, 16, 15); gr.addColorStop(0, '#fff'); gr.addColorStop(0.5, '#fffc'); gr.addColorStop(1, '#fff0'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
     for (let i = 0; i < n; i++) { p[i * 3] = -7 + r() * 11; p[i * 3 + 1] = r() * 5; p[i * 3 + 2] = -2.35 - r() ** 1.5 * 12; }
     geo.setAttribute('position', new THREE.BufferAttribute(p, 3));
@@ -129,10 +129,10 @@ function build(scene, winter, night, windows) {
 // His room, ready to play a scene in. season 'fall', 'winter' or 'spring'; night; windows (over the street, at night: a color, or null for dark);
 // friend: the signs of who he lives with (Finn, 2026-12-24: "a guy that you live with who's your best friend"). shoes: 'in' his clogs by the front door, his boots out,
 //   'out' the other way about, 'both' he's home; door: 0 shut to 1 open; lamp: his light on, under the door; note: what he has left on the window's frame.
-// desk: the room as it is from chapter two on, the laptop out and the bike and kendama on the wall; cast: his right arm is in one.
+// clear: nothing coming down, in winter. desk: the room as it is from chapter two on, the laptop out and the bike and kendama on the wall; cast: his right arm is in one.
 // Gives H: S the stage, its scene, sound and input, the light, the room's things, and the pieces every scene at the desk is made of.
-export function openHome({ season = 'winter', night = false, windows = null, desk = true, cast: broken = true, friend = {}, how: { settings = {}, leave } }) {
-  const winter = season === 'winter', set = openSet({ settings, leave, fov: 50, exposure: winter ? 1.05 : 1.15 }), { S, scene, sound, input, ticks } = set, R = build(scene, winter, night, windows);
+export function openHome({ season = 'winter', clear = false, night = false, windows = null, desk = true, cast: broken = true, friend = {}, how: { settings = {}, leave } }) {
+  const winter = season === 'winter', set = openSet({ settings, leave, fov: 50, exposure: winter ? 1.05 : 1.15 }), { S, scene, sound, input, ticks } = set, R = build(scene, winter, night, windows, clear);
   const hemi = new THREE.HemisphereLight(night ? 0x5a6a90 : winter ? 0xc6d2ea : 0xfff8ee, night ? 0x4a4038 : winter ? 0x8a8078 : 0xc4b29c, night ? 0.7 : winter ? 1.5 : 2.3), sun = new THREE.DirectionalLight(night ? 0x8aa0d0 : winter ? 0xd5e2ff : 0xffe0b0, 3.4);
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = 0.012; sun.shadow.bias = -0.0004; scene.add(hemi, sun, sun.target);
   // The sun, from which way, on what, and how far round that its shadows reach.

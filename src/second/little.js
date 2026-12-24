@@ -166,5 +166,5 @@ export function catIn(L, world) {
   return C;
 }
 // Everything flat: a list as solid() takes, in colours no light touches. tint: one material for them all, so that a whole town can go to evening at once.
-export function flatly(list, mat = new THREE.MeshBasicMaterial({ vertexColors: true })) { const g = solid(list, false); g.traverse(o => { if (o.isMesh) o.material = mat; }); return g; }
+export function flatly(list, mat = new THREE.MeshBasicMaterial({ vertexColors: true })) { const g = solid(list, false); g.traverse(o => { if (!o.isMesh) return; const G = o.geometry; if (mat.vertexColors && !G.attributes.color) { const c = o.material.color, a = new Float32Array(G.attributes.position.count * 3); for (let i = 0; i < a.length; i += 3) c.toArray(a, i); G.setAttribute('color', new THREE.BufferAttribute(a, 3)); } o.material = mat; }); return g; }
 export { B };
