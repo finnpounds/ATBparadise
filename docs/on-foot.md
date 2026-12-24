@@ -11,7 +11,7 @@ Walking, first person, using places on foot, towers, teleport disc, and the firs
   (`mode.kind === 'foot'`, `afoot`). The bike is leaned on the nearest trunk within 2.6 m (moved alongside it, `lean` ±0.27 towards
   it), else stood on its kickstand (`b.onStand`; a single leg leans it 0.12 left, a double stands it upright), else laid down drive
   side up (`lean` -1.45); `parkPose` in main.js puts it back as it was when you get on. How you move and which button does what:
-  see On foot like an adventure game, below. With "Walk back to it" picked, 150 m from the bike at most; else L2 or B held half a second brings the bike to where you stand and puts you on it (Finn, 2026-12-20: "a button to teleport your bike to you", `bikeHere`). You walk back to get on (Finn, 2026-12-19): △, E, Circle or Esc within 2.2 m of the bike; away from it,
+  see On foot like an adventure game, below. With "Walk back to it" picked, 150 m from the bike at most; else B, or L2 with nothing in hand that aims (Quick hands on foot, below), held half a second brings the bike to where you stand and puts you on it (Finn, 2026-12-20: "a button to teleport your bike to you", `bikeHere`). You walk back to get on (Finn, 2026-12-19): △, E, Circle or Esc within 2.2 m of the bike; away from it,
   Esc or Options opens the settings, whose "Stuck? Back to a path" button reads "Back to the bike" on foot (`backToBike`) and puts you on it. The bag (Square,
   Tab, I or R) is a grid of tiles, four across: coffee, beer, cigarettes, each disc, each slingshot or gun, the kendama, empties;
   greyed with what it takes when you have none. Whatever is picked starts where you stand (`place()`) and ends back on foot.
@@ -76,7 +76,7 @@ Walking, first person, using places on foot, towers, teleport disc, and the firs
 - On foot, better (Finn, 2026-12-20: "walk around like a third-person game ... hit a button to shoot ... just put cans down"): the
   camera rides over the right shoulder; a click locks the mouse to look round (Esc lets it go), J L I K or the right stick too.
   (Its buttons and camera were done again on 2026-12-21, next entry.) Whatever is in hand is used with R2, a click or F, without a card: a disc throws from where you stand
-  (power held, the real wind), a slingshot or BB gun comes up to aim while you can still walk (left stick), and back down after. R1 or X
+  (power held, the real wind), and since 2026-12-24 without stopping (Quick hands on foot, below), as does a slingshot or BB gun. R1 tapped or X
   puts one of your empties (or a can from the store) down where you stand, or picks it up; they stay put till you ride off.
 - Your body on foot (Finn, 2026-12-24, for the story: "an upgrade in, like, you know, all the playability and the animations and doing things in the game"; `src/bodywork.js`). It floated off the bike bolt upright, stood frozen, sat and stood in one frame, and put a can down without moving. Now a leg swings over the back wheel,
   a foot goes down first and the bike is held till you are off it, then laid down clear of your feet; getting on is the same backwards, from either side, the bike stood up as you do. Standing you breathe, shift your weight and look where the view looks. Sitting and getting up take about 0.4 s, with a step to a bench. You bend down for cans, finds,
@@ -91,7 +91,7 @@ Walking, first person, using places on foot, towers, teleport disc, and the firs
   fingers"). Wherever another entry says ✕/Space does something on foot, it is △ or E (Enter too) since this.
   Buttons: △/E does what is in front of you (the chip says it), ✕/Space only ever jumps, R2/click/F uses what is in hand, L1 (until you stop) or Shift held runs, d-pad or the
   wheel picks what is in hand (or its number on the keys, 1 to 9, 0 and -, shown on the hotbar while no controller is connected: `hotKey`; Finn, 2026-12-23), □/Tab the bag, R1/X a can, R3/C sits (sat down: first person and back), ◯/B the bike (gets on, or calls it). Create, the touchpad and Options are as on the
-  bike, and the maps follow you, not the bike. A slingshot or gun raised: R2 or F fires, ✕ still jumps. On touch there is an Act button and Hop.
+  bike, and the maps follow you, not the bike. Shooting and throwing as you walk: Quick hands on foot, below. On touch there is an Act button and Hop.
   Moving (footwork.js): the stick strolls (1.7 m/s) up to a jog (4.2), L1 runs (6.4), with a little weight; a jump is 0.96 m held, less tapped, goes up to
   0.12 s after an edge or 0.14 s before landing. Rocks, logs and deadfall are stood on; a step of 0.45 m is walked up. `world.walkBlocked` is your own
   body (0.28 m), not the bike's. The camera follows from behind and swings gently round as you go, comes in at trunks, walls and banks, and is never in them.
@@ -126,7 +126,7 @@ Walking, first person, using places on foot, towers, teleport disc, and the firs
   at the bottom (`hotEl` in activities.js: hands free, each disc, slingshot or gun, the kendama, the axe, camera, binoculars, rod; d-pad
   left/right or the mouse wheel moves it, a click or tap picks), a chip under the middle says what △ and R2 do here, and first person has
   a dot in the middle. The bike comes to you (`settings.bikeCall`, Riding heading, "Bike comes to you"): Skate style (the default: Circle,
-  or B tapped, anywhere on foot, no distance limit), Held (L2 or B held, as before) or Walk back to it (150 m leash, no call). The axe
+  or B tapped, anywhere on foot, no distance limit), Held (B held, or L2 with nothing in hand that aims) or Walk back to it (150 m leash, no call). The axe
   (Gränsfors Bruk Small Forest Axe, a trail tool, 10 caps) is carried from the hotbar: R2 or a click by a wild tree (`fellable` in camp.js:
   pine or broadleaf, not planted, not in town) swings it (`fellStrokes`), the tree falls away from you and leaves `state.wood` armfuls
   (`fellWood`, at most `WOOD_MAX` 12, rider save). Felling is for this visit only: `world.fellTree` takes it out of the collision buckets and
@@ -138,8 +138,16 @@ Walking, first person, using places on foot, towers, teleport disc, and the firs
   back); sat by your fire or at camp, the fish tile roasts it on a stick (no stove needed, `canCook(..., { fire })`), six bites.
   Headless only; not felt by Finn: swing count, fire length, hotbar size, the call's whoosh.
 - Teleport disc (Finn, 2026-12-22: "works like the ender pearl ... in explore mode you should just always have one in your bag"; "throw a normal disk first ... and then commit to the same line
-  with the teleport disk"; "have a button to switch on teleport mode for disks for traversal"; `src/teleport.js`). It is a mode of the discs you have, not another disc: on foot with one in hand, R1, X or
+  with the teleport disk"; "have a button to switch on teleport mode for disks for traversal"; `src/teleport.js`). It is a mode of the discs you have, not another disc: on foot with one in hand, R1 (tapped), X or
   Can switches it (`gear.warp`; a can is put down with anything else in hand), and the bag has a tile. Off, a throw is the scout and its line is kept (`scout` in activities.js, scatter and wind too). On, thrown from within 2.5 m
   of there and looking the same way, one press sends it down that very line; from anywhere else you aim and draw as usual. The camera goes along behind the disc and you are walking where it stops, or the nearest clear
   spot (`landAt`); in deep water you swim, and may throw again from there. Off the map, or past the leash of "Walk back to it", the disc comes back and you stay. The bike is called as ever (◯, B). A disc thrown on foot flies up to
   40 s (`FLIES`), so one off a summit gets down. No caps, and no longest-throw record. In story mode it is to be found or bought: `hasTeleport` is the place for that. check.mjs throws it on every map. Seen headless with keys and a fake pad; not felt by Finn.
+- Quick hands on foot (Finn, 2026-12-24: "I also really like the first person shooter controls. It'd be cool to ... have something like that for just the third person or the first person off the map experience. Like if you're able to shoot
+  and throw and smoke and do all that stuff, like much easier"; `src/quickhands.js` has the sums and the wheel, `handsFirst`, `handsThen`, `discHand` and `discsFly` in activities.js run it). Paintball's controls everywhere on foot, the same in third and first person: what is in hand works while you walk, with no mode to go into or come out of.
+  R2, a click or F: a slingshot or bow draws held and shoots let go, a gun fires (a lever, pump or crossbow works itself), a disc charges and is thrown let go (0.3 of full power for a tap, all of it at 0.75 s, flat, backhand, up to four in the air), and a beer, smoke, snack or coffee picked in the hotbar is sipped, smoked or eaten for as
+  long as it is held. L2, the right mouse button or Q held: down the sights over the shoulder or from your eyes, at half pace; with a disc it is the old careful throw, till you let go. While aiming, △ takes the next one you own (on the keys, the number of what is already in hand). R1 held is a wheel of everything you carry, picked with the right stick.
+  What moved: L2 called the bike and now does only with nothing in hand that aims (◯ and B still do); R1's can or teleport switch goes as it is let go; the right mouse button aims instead of firing; Q no longer runs; ◯ no longer lowers a slingshot, since nothing is raised. Your own rifle and shotgun still have their own view (docs/shooting.md).
+  A shot goes where the crosshair is, whatever the view: the eye is turned onto what the camera sees (`crosshairOn`, `shotAt`), cans you put down and a dare's bell count from close by, and check.mjs shoots every one of them. A can can be knocked over with a disc too. With the flight line setting off, a charge shows only the dashes out of the hand, as in disc golf.
+  Must not break: a drag held keeps □ and L3 for the smoke tricks; a drink at the lips keeps the hands from shooting; things in the air go on through the bag and a seat (`discsFly` is stepped first in `footFrame`); the ranges, matches with riders and "set up cans" still use `shootFrame`. On a touch screen a disc still takes the whole view to throw.
+  Guesses: the charge time, how long it stays up (`HOT`), scatter from the hip, half pace, how much the stick slows by a can (0.55), the zoom. Played headless with a fake pad, keys and mouse, in both views; not felt by Finn.
