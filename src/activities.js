@@ -4858,7 +4858,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   let wasBag = true, wasAct = true;
   // On foot the buttons are the bike's and an adventure game's (Finn, 2026-12-21): △ or E does what is here (as the action button
   // does riding), ✕ or Space always jumps, ◯ or B is the bike, R2 or a click uses what is in hand.
-  const bid = say => { const s = say.replace(/^([a-z]+)s\b/, (_, v) => v.endsWith('ie') ? v.slice(0, -2) + 'y' : v.endsWith('oe') ? v.slice(0, -1) : v); return s[0].toUpperCase() + s.slice(1); };   // 'plays disc golf' on the bike's prompt: 'Play disc golf' here
+  const bid = say => { const s = say.replace(/^([a-z]+)s\b/, (_, v) => v === 'ha' ? 'have' : v.endsWith('ie') ? v.slice(0, -2) + 'y' : v.endsWith('oe') ? v.slice(0, -1) : v); return s[0].toUpperCase() + s.slice(1); };   // 'plays disc golf' on the bike's prompt: 'Play disc golf' here
   const actKey = aim => aim.pad ? '△' : fingers() ? 'Act' : 'E';
   // Behind you (footwork.js, behind): close, a little to the right, looking exactly where you look, its height easing over rocks and
   // steps, and pulled in by walls and banks (quickly) and let out again (slowly). In first person, from your eyes.
@@ -6527,6 +6527,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     // Your phone out (main.js phone): off the bike first, if you can be. to: a page of it. False when it can't come out here.
     cellOut(to) {
       if (!(mode?.kind === 'foot' || !mode && (afoot || hopOff(true)))) return false;
+      if (!mode) toFoot(me.position.x, me.position.z, me.rotation.y);   // picked from a card, on foot
       if (mode.para || mode.swing || mode.play || mode.mount) return false;
       mode.bag = false; bagShow(false); handsRest(); mouseHeld = mouseAim = false;
       cellUI.show(to);

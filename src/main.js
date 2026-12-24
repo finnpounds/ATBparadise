@@ -226,8 +226,8 @@ layMachines();           // and what can be stopped and mended there, with the p
 layTowns({ clock: !repairs.on(state) });   // The Big Ring's towns filled in: brick blocks, sidewalks, a square (towns.js)
 layMainStreet();         // the counters along its streets (mainstreet.js)
 world.layTowers();       // the lookout towers' stairs, for feet (towers.js)
-laySwoops();             // Redrock's long lines of banked bends, carved into the slickrock (swoops.js)
 layCozy();               // Homespoke's cozy places: the sauna and its dock, the balloon's field, the bar's steps (cozyPlots.js)
+laySwoops();             // Redrock's long lines of banked bends, carved into the slickrock (swoops.js)
 if (!SECOND) layTree();  // the skill tree in your yard, clear of all of it (treespot.js)
 let school = null, treeView = null;   // its lessons (school.js), and the tree close up (treeview.js)
 clearThings();           // then whatever tree, bush or fern grows through any of it comes out (clearance.js)
@@ -2357,7 +2357,7 @@ let messenger = null, courier = null;
 // Off the bike it comes out in your hand (cell.js); from the saddle it is a card, and Wheels and the parts shop get you off first.
 function phone() {
   if (Math.hypot(bike.vx, bike.vz) > 2 && !activities.standing()) { toast('Stop to use the phone.', 2.5); return; }
-  if (activities.standing() && activities.cellOut()) return;
+  if (activities.standing() && (activities.cellOut() || activities.onFoot())) return;   // with both hands on a kite or the swing's ropes it stays in the pocket
   const out = to => () => { if (!activities.cellOut(to)) toast('Stop somewhere you can get off first.', 3); };
   activities.menu(`📱 Phone · ${state.caps} caps`, [{ label: 'Watch Wheels', note: 'Silly little videos', go: out('wheels') }, { label: 'Order parts', note: 'Long Tail Parts, by post', go: out('shop') }, ...calls()]);
 }
