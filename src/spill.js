@@ -5,7 +5,7 @@
 //   { at: [x, z], w, d, turn, spread, y, color, gain, on, cols, rows }
 // at: the middle of its edge at the wall. w: how wide it is there; d: how far it reaches; turn: the heading it runs out on (0 is +z); spread: how
 // much wider its far end is (1.5). y: the boards it lies on, in the building's frame, or it lies on whatever is there to stand on.
-// color: hex. gain: how bright (1). on: 0 to 1, how lit it is just now. cols, rows: the panes of its window, whose bars throw a faint shadow.
+// color: hex, or linear [r, g, b] from 0 to 1, or null for dark. gain: how bright (1). on: 0 to 1, how lit it is just now. cols, rows: the panes of its window, whose bars throw a faint shadow.
 // { at, r } instead of w and d is a round pool, for a lamp or a lantern.
 // Change `on` or `color` whenever you like, then add one to the list's `stamp`: only then is that list sent to the card again.
 import * as THREE from 'three';
@@ -94,7 +94,7 @@ export function createSpill({ groups, top }) {
       for (const L of lists) {
         if (L.stamp === L.list.stamp) continue;
         L.stamp = L.list.stamp;
-        L.list.forEach((s, n) => { c.setHex(s.color ?? 0xffb45e).multiplyScalar((s.on ?? 0) * (s.gain ?? 1)); const [a, b] = L.from[n]; for (let i = a; i < b; i++) c.toArray(L.T.tone.array, i * 3); });
+        L.list.forEach((s, n) => { const { color = 0xffb45e } = s; (Array.isArray(color) ? c.setRGB(...color) : c.setHex(color ?? 0)).multiplyScalar((s.on ?? 0) * (s.gain ?? 1)); const [a, b] = L.from[n]; for (let i = a; i < b; i++) c.toArray(L.T.tone.array, i * 3); });
         L.T.tone.needsUpdate = true; L.T.dirty = true;
       }
       for (const T of tiles.values()) {
