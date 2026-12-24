@@ -76,7 +76,7 @@ export function createRailbiking({ scene, camera, world, bike, state, sound, toa
       if (!rail.on()) { rail.wait(p.x, p.z); rail.rock(dt); if (Math.hypot(look.group.position.x - camera.position.x, look.group.position.z - camera.position.z) < 160 || look.group.position.y === 0) show(dt); look.group.visible = Math.hypot(rail.pose().x - camera.position.x, rail.pose().z - camera.position.z) < 260; } else look.group.visible = true;
       if (echo.step(p.x, p.z, v, day, state.clock, dt)) answer(pitchOf() || CART_BELL, { at: 0, vol: 0.42, dull: 0.5 });
       track.frame(rail.pose(), camera.position, now);
-      const [qx, qz] = data.canyon[data.canyon.length >> 1]; quarry.group.visible = Math.hypot(qx - camera.position.x, qz - camera.position.z) < 420;
+      const [qx, qz] = data.canyon[data.canyon.length >> 1]; quarry.group.visible = Math.hypot(qx - camera.position.x, qz - camera.position.z) < 330;
       quarry.frame(dt);
     },
   };

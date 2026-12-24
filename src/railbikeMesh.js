@@ -11,7 +11,7 @@ const mix = (a, b, t) => a + (b - a) * t;
 const IRON = 0x3d3a3a, RUST = 0x8a4b2e, WORN = 0xb9aca0, BRASS = 0xc99b3c, GREEN = 0x4d6e58, CREAM = 0xe6dcc0, DARK = 0x5a4632;
 const PLANKS = [0x9a7a56, 0x8a6b4a, 0xa88a64, 0x92765a], TIES = [0x6b5744, 0x5e4c3c, 0x776350, 0x6a5c4c];
 export const WHEEL = 0.19, AXLES = [-0.82, 0.82];
-const SEE = [200, 460];                           // m from which a stretch of track is drawn: in the woods, and on the trestle, which stands over them
+const SEE = [200, 300];                           // m from which a stretch of track is drawn: in the woods, and on the trestle, which stands over them
 
 const lam = (color, more) => new THREE.MeshLambertMaterial({ color, flatShading: true, ...more });
 // A set of helpers that build into a group.
