@@ -6028,8 +6028,9 @@ async function drawn() {
   globalThis.document = { createElement: () => ({ width: 1, height: 1, getContext: () => pen }) };
 }
 // Your hands on what you aim (aimhands.js), here since it needs three: nothing jumps through the draw, the reload, the lever and the
-// pump, and what shows of each arm is no longer than an arm (a bow is held out on a straight one).
-{
+// pump, and what shows of each arm is no longer than an arm (a bow is held out on a straight one). Same on every map.
+if (!process.env.MAP) {
+  await drawn();
   const A = await import('./src/aimhands.js'), { SLINGS } = await import('./src/gear.js'), said = [], far = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
   const smooth = (name, at, T, most) => { let last = at(0), worst = 0; for (let t = 1 / 60; t <= T; t += 1 / 60) { const p = at(t); worst = Math.max(worst, far(p, last)); last = p; } if (!(worst < most)) said.push(`${name} jumps ${worst.toFixed(3)}`); };
   const kinds = [...new Set([...Object.values(SLINGS).map(g => g.type), 'revolver'])];
