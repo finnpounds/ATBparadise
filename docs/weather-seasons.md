@@ -1,0 +1,79 @@
+# Time, weather and seasons
+
+Day and night, rain and puddles, climates, months, snow, winter crews.
+
+- Day and night (Finn, 2026-12-18: "night mode also with flashlight on the bike. You can get different bike lights and stuff.
+  Make it like a toggle in settings that there's a day-night cycle"): a settings checkbox, off by default until 2026-12-21, on since (below); off, it is always just
+  after noon and the lighting is exactly as before. On, a day takes 30 minutes, and its hours are not all as long (see How time goes by) (`state.clock`, hours, runs only while riding or
+  playing); the sun rises in the east (+x), is south (+z) at noon, 54° up, and sets in the west; dusk turns the sky and clouds warm, night is
+  moonlight, stars and a moon low in the north-west. `skyNow()` in main.js; the sun disc, moon, stars and clouds (Finn, 2026-12-18: "the
+  moon and the sun in the sky and like pretty clouds") are drawn by `src/sky.js`, with the setting off too.
+  `?night` starts at 22:00 with it on. Lights are a slot (`light`, on the Cockpit tab; sold where cockpit parts are; five lost in
+  the woods per map, appended stashes with their own dice): bar, helmet or fork-crown dynamo mounts, lumens, beam width and tint.
+  The beam is one shadow-casting SpotLight on the lens (`userData.beam` from bikeMesh), switched on only after dark; strength grows
+  with lumens to the 0.45 power; a dynamo lights only while moving. `window.headlamp` for poking at it.
+  Every workshop has a rack of two lights a restock (`lightRack` in economy.js; Finn, 2026-12-19: "most shops should sell lights ...
+  certain shops should sell brighter lights"): the co-op up to 250 lumens, sheds 700, hidden sheds 1100, the bike shop anything (the
+  3000-lumen Lupine only there). Deep in the night (Finn, same day: "at the darkest of night, maybe make render distance a little
+  shorter, for the sake of the light") the fog comes in to 55% and the camera's far end to 60% at midnight (`deep` in `skyNow`).
+- Weather (`src/weather.js`, `state.weather`; Finn, 2026-12-19: "sometimes there's really short rain and sometimes it rains for a little
+  longer ... a little weather forecast ... at certain places on the map"): a spell of rain is a passing shower (30-90 s, 45%, lighter
+  rain drawn), a shower (2-4 min, 40%) or steady rain (6-12 min, 15%, wind up); dry spells 4-22 min (240 + 1080 x^1.3 s); rain about a
+  fifth of the time, as before. Three spells are planned ahead (`W.plan`), so every workshop's Shop tab opens with a forecast that is
+  right to the minute: the next half hour or so, and the wind (strength, from where, picking up or easing). Trails soak in 90 s and dry in 5 minutes.
+  Puddles (Finn, 2026-12-19: "puddles when it rains and like they slow you down and splash"): `world.PUDDLES` (appended last, own dice)
+  sit in the low spots of dirt, gravel, mud and grass trails (lower than the trail 4 m either way, level across) and the odd flat rut:
+  291 on the Fells, 77-142 on the others. `W.puddles` fills with the rain (a passing shower to about a quarter, a full shower to the
+  brim) and takes 15 minutes to dry. physics.js (`b.puddles`, `world.puddleAt`) adds drag `pud x (0.3 + 0.04 v²)` and takes up to a
+  quarter of the grip: a full 4 m puddle costs about 3 km/h from 25. trailfx.js drapes each over the ground and throws water off both
+  wheels (`throwWater`: a small splash rolling through, a big sheet of it off a skidding back wheel; Finn, 2026-12-22: "the little basic splash and skid splash"), and the tyres leave rings that ripple the reflection (`wakes` in sky.js); they mirror the sky (Finn, 2026-12-22: "water reflections in the puddles"; `puddle` in sky.js, one mesh and one material): its colours,
+  clouds, the sun's and moon's glint, tree crowns overhead where trees stand round, rings in the rain, the wet ground showing where you look down into them; the nearest within 16 m also mirrors the trees, banks and you (looks.js `nearestPool`, under the Pond reflections setting, 0.8 to 1 ms a frame on the M3 while one shows); sound.js splashes as in shallow water. Wet costs grip
+  on loose ground (knobby tyres keep more) and adds drag. `?rain` starts one. Paradise Valley's pump track is a timed lap (a segment with `lap: true`).
+- Climates (Finn, 2026-12-21: "different climates and day-night cycles ... different intensities of seasons"; `src/climate.js`): one calendar and one
+  clock for every island (rider save), read through the island's own climate, so a crossing in January goes from snow to summer. Driftless: more
+  snow for longer. Highland Isle: a dusting of snow, no ice, cool summers, the northern lights oftener. Starling Island: no winter, rain rare and short. Redwood Coast, Strade Bianche: no snow or ice, mild wet
+  winters. Volcano Isle: green all year, no northern lights. Every other map: New England's year as it was. `seasonAt(t, CLIMATE)`; `life` in it is the
+  month frogs, fireflies, birds and flowers go by. Pond temperatures (`water`) set how fish feed. Looks and riding only: nothing placed reads
+  the season on load. A new map with other weather wants an entry in `CLIMATES`. Not felt by Finn.
+  Day length (same ask): with day and night on, the sun goes where it would at the island's latitude (`lat`) that month, noon at 12:00, no summer
+  time. New England 15.1 h of day in June and 8.9 in December, Highland Isle 17.7 and 7.9 (its winter tilt is softened by `soft`; a real one is
+  about 6.5 h) with a low noon sun in winter, Volcano Isle 13.2 and 10.8 and the sun nearly overhead. Going by the sun now, not the clock: morning mist, thermals
+  and when fish feed (`sunHour`: sunrise is 6, sunset 18), bed time and waking (`nightHours`: an hour after sunset, 18:00 to 21:00; half an hour
+  after sunrise, 5:00 at the earliest), the sunset ride, where the view turns at dawn when you sleep. Still by the clock: the party, bar hours,
+  weekend meets, group rides, hatches. Settings shows the island's sunrise and sunset by the time slider. A new game starts at 7:00 (October's
+  sunrise is 6:38). With day and night off nothing changed.
+- Seasons (Finn, 2026-12-19: "Seasons are great"): the year turns while riding or playing, a month a day by default (it was one every 48 minutes; see How time goes by) (`state.year`,
+  `seasons.js`); the settings screen can hold it at one season instead (`state.settings.seasons`); its Month row jumps to any month and its Time of day slider sets `state.clock` (and turns day and night on); Day length (6-96 min, `settings.dayMinutes`, default 30) and Month length (a third of a day, a season a day, up to 30 days; `settings.monthDays`, default 1) set the speeds (`dayMinutes`, `monthDays` in seasons.js); `?season=winter` or `?month=10.5`
+  hold it for testing. A new save starts in mid-October, which looks exactly as the game always did. The land is redrawn a quarter
+  month at a time (`look` in main.js; ground tiles one a frame, nearest first; trees all at once): leaves pale green in May, green in
+  summer, turning from September, bare branches from November; leaf litter, grass and bushes follow; snow lies in January and February (a dusting in December) in
+  patches as it comes and goes, packed on trails, slush on roads. In January and February the ponds (and streams) freeze:
+  `world.setFrozen` makes their surface `ice` at the water's level, rideable, glass unless the tyres have `studs`. Snow (`b.snow` in
+  physics.js) drags narrow tyres and costs grip; a fat tyre floats (`snowFloat` from its width); packed snow glazes pavement and rock,
+  which studs bite into. Frozen, the trails' puddles are ice too (`b.puddleIce`: no drag or splash, slick unless studded), and snow doesn't fill them. The minimap and full map are repainted with the season (`minimap.paint`). Winter showers fall as snow and leave powder; April is mud season (a floor under `b.wet`); summer showers are
+  rarer. Winter parts (`winter: true`, kept out of the older stash pickers): five studded tyres, three fat tyres, two fat rims and the
+  Surly Pugsley (the only frame with `fatTyres`; tyres past 65 mm and fat rims need it), five hidden per map in appended stashes (seed 6600).
+- How time goes by (Finn, 2026-12-22: "maybe 30 or 28"; "a month per day could be cool"; "the shorter nights overall are nice"; seasons "shown well, but ... never get in the way";
+  `src/clock.js`). A day is 30 real minutes, whatever the month: about 19 of daylight, 6 with the sun low and 5 dark in spring and autumn on Four Winds (June 21, 6, 3; December
+  14, 8, 8). An hour is longest while the sun is low, half as long after dark, a sixth in the small hours; at the party the night slows down. It goes by the island's own sun, so the far
+  islands' days differ (a Hebridean June is 9 minutes of low sun); Starling, Wheelhouse and Four Winds share New England's, and there is one clock for all, so a crossing never changes the time.
+  Use `minutesTo` for how long till an hour, never a share of the day. One month a day: it turns between 2:00 and 4:00 (`state.yearTo` is where it is going), asleep or awake, so a day is one
+  month from morning to bed and nothing changes mid-ride; a line in the morning says what is new. A year is about six hours. Winter in New England is two days: deep snow and ice in January, bright and melting in February.
+  With day and night off the year goes by evenly. A pace or season picked in the settings before this is kept. Not felt by Finn.
+- Seasons by place inside a map (Finn, 2026-12-22: "there's more snow that sticks around longer in the north and, you know, doesn't stick around as long in the south"; and Wheelhouse Island
+  "a much slighter sense"; `src/zones.js`). Four Winds: snow lies 5.4 months on the Nordkette (November to April, its lakes frozen December to March, leaves turned in September), 2.1 in town
+  and east (New England's year, as it was), next to none in the Slickrock and on the Cays (green by April, leaves up into November). Wheelhouse: 3.2 months on the north hill, 2.1 in the middle, 1.8 on the south.
+  It is one smooth field, colder with height and to the north, that never changes, so riding across redraws nothing. On these two maps the sea no longer freezes. Every other map has one season all over.
+  In main.js `year` is the season where you are, `lookHere` what is drawn there, `look` the island's own; anything drawn at a place asks `look.at(x, z)`. Water: ask `world.iced(i)` for one of
+  `WATERS`, or `surfaceAt`; `isFrozen()` only says that some of it is (`setFrozen` takes a flag for each). A new zoned map is an entry in `ZONES`. Nothing placed moved. How far the ends go is Claude's pick; not felt by Finn, nor run on a real GPU.
+- Winter crews (Finn, 2026-12-21: "have like some trail crews or plows ... some roads that are salted ... easier to still get around.
+  You don't have to make a build with snow tires"; he likes the snow on the trails and wants the snow builds to matter): while snow lies, every
+  road is salted, every gravel road plowed and nearly every dirt and rock trail groomed; they keep `KEEP` (4, 8, 10%) of the season's snow.
+  It was only the longest half of the dirt, and more snow left, until later that day (Finn: "the snow kind of makes everything almost unrideably
+  slow. It would be nice if the trails were more cut out and regularly salted"). A tenth of a map's dirt at most (its shortest named trails of
+  300 m or more, `DEEP`) is left deep for the fat bikes, and snow anywhere drags a stock tyre about four tenths less than it did (`sink` in physics.js), a fat one more still. In
+  mid-January, flat out, stock bike: salted road 40 km/h (dry 40), plowed gravel 34 (35), groomed trail 36 (38), untouched trail 24 (it was 19; the Pugsley 31). Fresh
+  snow lies thinly on the kept ways (`FRESH`) and is gone a minute after it stops (untouched: 10). Now and then (oftener with fresh snow) a plow truck (Bev) or a
+  snowmobile with a drag (Lars) comes along the way you are on; behind it the fresh snow is off at once. It slows and pulls over for you; the
+  bike passes through it, and it has no sound. Drawn: near-bare roads with a low snowbank in place of the ditch, the ground showing
+  through on gravel and groomed trails, which are cut out between low banks (looks only). The trail sign, the full map's caption and the info line say plowed, groomed or not groomed. Nothing placed moved. Not felt by Finn.

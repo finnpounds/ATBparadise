@@ -1,0 +1,118 @@
+# Trails and what is built on the land
+
+Benching, width and corners, bike parks, pump tracks, flow zones, sprints, trail work, bridges, platforms, trees near buildings.
+
+- Porches, hens and pizza (Finn, 2026-12-20: "the downtown will be cooler with all the stuff going on, the porches ... maybe have some
+  chickens here and there ... there should probably be pizza"). A building can have `porch` (Four Winds' generator gives it to houses and
+  shops, not halls, towers or sheds: 35): main.js draws a deck with a step, posts, a lean-to roof and a bench on the side toward the
+  nearest path, baked into the walls and roofs (no more draw calls). Looks only: the bike passes through the posts. A building can have
+  `hens: n` (seven houses out of town on Four Winds, two on Mango Cay): `src/chickens.js` keeps that many birds by it (five breeds' colours, a
+  rooster in a flock of four or more), each one baked mesh, made when the bike first comes within 130 m: they peck, wander within 3 m of home,
+  run flapping from a bike inside 5 m and walk back. Looks only, no sound. Pizza is two snacks (`slice`, `roni` in snacks.js, shape `slice`),
+  sold at every corner store with the rest: 2 and 3 caps, four bites, the most filling snack short of camp food. No pizzeria building.
+- Benched trails (Finn, 2026-12-20: "the trails are not leveled at all. if a trail (like a fire road) is along a semi steep hill, level
+  it somewhat so it's not at a crazy slant. take inspiration from real life trail design"). On every map each path is cut into its
+  hillside as a real one is (cut and fill): the tread, out to `half` + 0.6 m, takes the height of the trail's own centre line, tipped
+  downhill by a fifth of the hill's slope and at most `OUTSLOPE` (road 2%, gravel 3%, dirt and rock 4.5%: a real tread's outslope); a
+  cut bank above and a fill slope below, 2 to 7 m wide by how steep the hill is, ease back into the land. A trail's profile along its
+  length is unchanged (its rollers, grade and pars), only the slant across goes. Treads that meet or run side by side share the ground
+  by nearness; not under water or on a bridge, fading in over 10 m. `benchTrails()` in world.js switches it on, and main.js and
+  check.mjs call it only once every module that places things as it loads (venues, hangouts, camp, people) has loaded, so nothing
+  placed moved on any map (hashed); a new module that places things on load must be imported before that call in check.mjs too.
+  `height()` adds `benchAt`: millimetres on a 1 m grid by 32 m square, made when a square is first asked for. Skinnies are stood on
+  the benched tread again. How far treads tip across, mean, before and after: Four Winds road 22% to 4%, gravel 25% to 6%, dirt 29%
+  to 5%; the Fells dirt 13% to 4%; Paradise dirt 15% to 3% (check.mjs prints and checks it). What is left is at hairpins and where
+  two trails overlap at different heights. On Four Winds the generator also stopped laying trail twice: a path routed place to place
+  used to come back up the way it went down to a place off to one side (2.7 km in all: Coastal Trail, Bald Knob Fire Road, a dozen
+  more); `unspur` leaves both copies out, or keeps one as a branch where it leads to a lift's station (three). That rebuild moved
+  Four Winds' stashes once more. Not done: the other made-up maps still have some doubled trail (Ridge and Gap about 800 m), and
+  about 3.5 km of Four Winds trail lies along another path. Not felt by Finn yet.
+  Merged with the lifts' stations (2026-12-21): the order in main.js and check.mjs is `clearLiftLines`, `benchTrails`, `layLifts`,
+  `layFlow`. A rebuild of Four Winds rerolls what is placed, which showed three things, now fixed for every map: a shooting stand
+  in the woods is tried with a real stone before it is placed (venues.js; a trunk beside the line passed `sight`); a station's
+  level pad eases away from campsites (`layLifts(keep)`, `PAD_KEEP`; Paradise's summit camp was tipped by one, unseen because
+  check.mjs loaded camp.js after the pads); and no campsite is picked within 18 m of a lift's end (camp.js). None of the three moved
+  anything on the other four maps. Late lifts' ends are fixed coordinates on paths, so after any Four Winds rebuild check them.
+- Road edges (Finn, 2026-12-20: "all of the roads are like right at the exact same height as the surrounding stuff ... a clear edge to it
+  could be kind of cool"): on every map, on near ground tiles (1 m cells), the grass within 0.3 to 1.7 m of a road or gravel road's edge is
+  drawn 20 cm lower and as dark cut earth, a shallow ditch either side (`roadGap`, `DITCH` in main.js's `tileSteps`). Looks only: the bike
+  rides `world.height`. It reads clearly across open grass and faintly on the woods' brown floor. Far tiles (4 m cells) have none.
+- Sprints are won at the gate (Finn, 2026-12-21: "you should be able to just ride straight up the mountain and like not do the
+  switchbacks and not have it take you out of the race ... the objective is get through the gate, not stay on the course"; it was
+  2026-12-20's "cushy tolerance for the corners" before): a sprint ends only at its red gate (within 9 m, once you have been 20 m from
+  it) or when given up; leaving the course never ends it. Your place on the course (the minimap's line) is the nearest point of what is
+  left of it within 45 m. A shortcut still sets a time and a best, but par's gold needs the course: a run that got along it more than an
+  eighth of its length (60 m at least) farther than you rode is "cutting the course" and gets no under par (straight lines beat most
+  pars: Westgratweg's 651 m are 98 m as the crow flies). A lap (the pump track) keeps the point-by-point rule and 45 m off for four
+  seconds still ends it. In main.js; pars are unchanged.
+- Bike parks (Finn, 2026-12-19: "like Whistler Mountain Bike Park with some big berms and jumps"): each made-up map's lift hill has
+  lift-served trails laid last in its generator with `park: 'jump'|'flow'|'berms'` (Paradise: Huckleberry, Roller Derby; Ridge and Gap:
+  Freight Train, plus berms on the Lift Line; Covered Bridge: Barn Burner, Covered Wagon). `tools/bikepark.mjs` swings hairpins out wide,
+  berms every turn (`MAP.berms`, `bermLift` in world.js; gentler since 2026-12-22, see Chill berms) and puts
+  tables, step-downs and rollers (`'wave'`) on the straights, from its own dice. physics.js lets a berm's bank add to grip,
+  (grip + bank) / (1 - grip x bank), coming in as the stick goes over; off berms nothing changes. The Fells has no park (real land, no lift).
+  Adding the trails reshuffled the made-up maps' stashes, caps and plates (the new paths change the tree loop's draws); the Fells' did not move.
+- Skinnies (Finn, 2026-12-19): up to 10 per map (7 on the Fells) on straight woodland singletrack, placed after and round the rocks, logs and roots, set to one side (`SKINNIES`, `onSkinny` in world.js, own dice):
+  'log' (0.4 m wide, low) or 'ladder' (0.5 m plank bridge on posts, up to about 0.9 m). Ramps at both ends; a bike below the deck is
+  pushed off its side (`blocked` takes the bike's y), so it can't be ridden onto from the side. A clean end-to-end run pays a cap.
+- Slickrock is its own surface (`rock`): fast and grippy, ridden like pavement by the tyres. Rock trails
+  are marked with white painted dashes, since they wear no line.
+- Wider trails, rounder corners (Finn, 2026-12-22: the trails are "all sort of narrow and the corners are like a little too sharp"; "kind of like lumpy ... goes for most corners in the game. at least
+  switchback ones"): `world.openTrails(trailKeep(), trailStill())`, on every map, between `layLateTrails` and `benchTrails` in main.js, check.mjs and the tools. Singletrack is 3 m wide (it was 2), gravel 0.6 m
+  and bike park lines 0.7 m wider, with more round a bend. Bends tighter than `TURN` (dirt 6.5 m, gravel 8, park lines and roads 9) are eased out, at most 8 m from where they ran: switchbacks stay
+  switchbacks. On Four Winds the tightest point of a dirt bend went from about 2.1 m to 5. The ground through every bend under 16 m is planed along the line. Nothing there is to find moved: a line gives way to it (`holds`), so a corner by a
+  station, a sprint's gate, a bridge, water, a steep bank or another trail may still be tight. A path keeps its number of points (`p.eased` says which moved, `p.wide` the half width at each: ask
+  `world.halfAt(p, i)`, not `p.half`). Anything new laid on or by a trail before this must be in `holds` or go along with the line (`shifted`). Not felt by Finn.
+- Flow zones by the lifts (Finn, 2026-12-20: "little fun lappable jib sections ... flowy, chill ... some berms, some little jumps and
+  rollers, things that are predictable, nothing too spammy ... a nice kind of variety"): six on Four Winds' north side (`FLOW`, `layFlow`
+  at the end of world.js; other maps have none). Each is a groomed dirt loop of about 190 m by a lift (Westgrat, Nordspitz, Sakura, Coast,
+  Kasumi, Hollis Flow): down a straight, an S of two banked turns, a second straight, a berm round the bottom, a straight back up with
+  low pump rollers on some, and a berm round the top; the two downhill straights carry a different pair from rollers, doubles, a 0.75 m
+  table and a 0.6 m step-down per zone. A short spur joins it to the nearest named trail; it is a timed lap ("X Flow lap", par 1.1x the
+  autopilot's). Under the chairs the land is 30-45%, so the loops sit on benches and hollows within 220 m of a lift line. Laid at load by
+  `world.layFlow()`, which main.js calls (and check.mjs) once every module has placed its things, so nothing placed moved: the ground is
+  graded by a raster per zone (`flowRaster`, read by `height()`: level across within 2.2 m, eased out by 5 m), berms go into BERMS'
+  tiles, trees, bushes, plants, rocks and roots on the line are taken out. Spots are stored (`FLOW_SPOTS`; a spot that no longer fits is
+  looked for again within 60 m), so it takes about 0.5 s; `node tools/flowspots.mjs` searches afresh. check.mjs rides each lap at 14 to
+  34 km/h on the physics (clean, within 2.5 m of the line, air off the features), and checks grades along (under 15%) and across. Not felt by Finn.
+- Pump tracks, berms and more digging (Finn, 2026-12-20: "a lot of the pump tracks are just like bumps ... Make like square for
+  standing up and sitting down, like work partially for pumping ... pop a wheelie through a few of the pumps and make sure there's like
+  berms ... Digging missions could be kind of cool too, like just like adding berms and logs and cool features on trails"). The stand
+  button is the legs both ways (physics.js): the press is the push (all of a dip's weight; over a crest it costs a third of what it
+  did), letting go is the legs sucked up (`b.suck`: over a crest it gains six tenths as much), standing held takes three tenths of
+  every dip and a manual seven tenths, and all three soak up chatter. Twelve pump-track rollers entered at 6 m/s: seated leaves 0.6 m/s,
+  standing held 4.5, pressed into each dip and let go over each crest 6.3 (and as much tapped late, or in no rhythm at all), a manual
+  held 6.2 with the front up all the way. Before, only a press inside about 80 ms kept the speed. The pump track's ring gets a 1.1 m berm
+  round each tight end (tighter than 22 m; a gap where a named path comes in), added at the very end of world.js, so nothing placed moved.
+  Trail work has two more jobs for the McLeod (`BERM_SPOTS`, `ROLL_SPOTS`, at the end of world.js, own dice; `state.trail.bermed`,
+  `rolled`): build a berm on a flagged bend (five a map, bends of 35 to 125 degrees with room outside; they may be on a sprint, whose par
+  is from the trail as it was; 30 strokes, 5 caps) and dig three rollers on a flagged straight (up to four a map, 4.5 m long, 0.45 m
+  high, 6.5 m apart, tried with the physics on load; 26 strokes, 4 caps). No log jobs yet: logs are built into the collision tables on load.
+- Trail work (Finn, 2026-12-19: "Trail work is phenomenal"): on every map, 8 trees down across trails (`DEADFALL`: a trunk 0.62 m high,
+  ridden into it stops you, walked or hopped it can be crossed, root plate and crown can't), every mud hole on a trail (`MUD`) and 5 straight
+  runs flagged for a jump (`DIGS`), placed last in world.js with their own dice, never on a sprint's timed stretch or a groomed path, each tried
+  with the physics on load (deadfall must stop a bike, a dug jump must give air). Stopped by one, Enter or d-pad left/right opens its card; the
+  work is a stroke per press of ✕/Space (held, one every 0.45 s): 16 to saw out deadfall (a Silky Pocketboy saw), 22 to armour a mud hole
+  with stone (a McLeod; the tread becomes `rock`), 36 to dig a 12 m, 1 m table (`digJump`, drawn by rebuilding the ground tiles). Tools are
+  supplies at every workshop, bought once (`state.tools`); jobs pay 3, 2 and 5 caps once and stay done (`state.trail`). Book tab counts them.
+- Bridges over the gaps, and repairing them (Finn, 2026-12-22, under a waterfall in a deep gully: "you should be able to repair bridges. And there should be little rope bridges and various
+  just cool types of bridges across any gap like this, where there's a trail that could cross it. Like a few of them"). 36 on the twelve maps, one to five each: 14 rope, 8 trestles, 6 logs, 4 hanging, 4 bowed.
+  Each has a short new trail from its ends to the trails near (cut to one even grade, `lip` ways in `wayGround`). Half are broken: boards across both ends, planks missing, 🔨 on the maps. Mending one is a trail
+  job (`bridge` in trailwork.js: 28 strokes with an Estwing hammer, 9 caps at any workshop, 6 caps pay, `state.trail.bridged`); it can be done from either end, and stays mended. Starling Island's one is whole.
+  `layCrossings()` runs after `layBig` and before `fitLifts` (main.js, check.mjs), no dice, so nothing placed moved; some trees and a few rocks and roots on the new lines went. The gully under a bridge is still
+  there to ride or walk: `world.feetAt(y)`, set each frame, says how high you are, and a deck more than 2.2 m over you isn't there. A bridge in `BRIDGES` with `high` is one of these; anything that asks
+  `height` with no `feetAt` set gets the deck, and `surfaceAt` the ground under it. A berm by a bridge's end doesn't take hold of a bike on the deck. Add new ones at the end of a map's list (saves count
+  them) and after any map rebuild see that check.mjs still rides them all. Other riders don't use them (their path graph is made before). Seen headless, one mended and ridden; not felt by Finn: the strokes, the pay, the sway.
+- No trees through buildings (Finn, 2026-12-22: "some trees are growing through buildings and stations and such"): everything kept clear of trunks by a few metres, but a big crown reaches 6 m out, and what is laid late (stations, viaducts, bridges,
+  sights, paintball) stood among trees already there. `clearThings()` (main.js after `layMainStreet`, check.mjs too) goes over the map last of all and takes out any tree whose trunk or crown, as drawn there, comes within 25 cm of something built: 134 of 103,000 on
+  Four Winds, 9 to 77 elsewhere. A tree with a race plate stays; nothing else moves. Anything new that is built needs its box in `built()`, and a sight bigger than 2.4 m out and 3.4 m up a row in `SIGHT`; check.mjs only knows what is there. Story-only builds (repairMesh.js, longwayMesh.js) aren't in it.
+- Standing on platforms, not in them (Finn, 2026-12-23: "For anything with like a platform that people or bikes stand on, like porches and train stations and stuff, they sit in the platform. So just make like that be fixed always"; `src/floors.js`). They were drawn only, and everyone stood on the ground
+  inside them. Now one list of floors is part of `world.height`, so wheels, feet, parked bikes, story people, other riders and animals all stand on top without knowing it. Anything new to stand on, over 3 cm up, needs a line in floors.js at the size it is drawn (a town front with steps: `FRONTS`; a landmark: `SIGHTS`), and what draws it
+  asks `height(x, z, false)`, the bare ground (`bareAt` in main.js), or it stands on top of itself. A side of half a metre or less is ridden and walked up, a higher one is solid. Floors come last of all, so nothing placed moved. Docks start clear of a trail that passes, with a gangway up; the helipad turns to level ground off the
+  paths. Where older entries say a porch or platform is looks only, this wins (posts still are). check.mjs rides and walks onto every kind on every map. Seen headless; not felt by Finn.
+- Bridges that raise and lower (Finn, 2026-12-22: "automatic bridges, like bridges that raise and lower. Should be part of the story somehow too"): five, four of them a moving span in a long bridge the map already had, so nothing placed
+  moved: Wheelhouse's Long Bridge (lift) and South Bridge (swing), Four Winds' Headlands Bridge (two tipping leaves), Fat Tire's Flotsam Bridge (Dutch). A tall boat comes down its lane every few minutes (sooner when you first come
+  near): bell and lamps, the barriers come down once nobody is between them (you, riders, friends, the messenger, winter crews), up, through, down; about 40 s. Never while you race, nor with the water frozen. It opens for a sailboat you sail, whose mast
+  no longer goes under a low deck (`lowDeck` in boats.js). Other riders wait at a barrier and plan round a bridge stuck open (`replan` in riders.js). The Headlands Bridge starts stuck down with two schooners waiting: job `draw` in trailwork.js,
+  24 strokes, 8 caps, a Bahco wrench (9 caps at any workshop). Wheelhouse's two have an `id` and work in Explore; a story holds them stuck with `ask(id => mended?)`: only a plain false does, and no two that cut a road. A map's own (`places.drawbridges`) can be a new bridge with its own ends and link trails, put up by `layCrossings`: Little Ringham's Harbour Drawbridge (white timber, 90 m, the harbour's mouth, from the quay round to the station). In First Day it is stuck half up (`up: 0.5`), nothing over it or through it, `id` `bascule`, with a wheel to crank (`crank`); in Explore it works.
+  `layDraws()` runs after `layCrossings`, no dice. While a span is up, `br.hole` and `br.shut` are what world.js goes by, and `setGaps` makes the gap water. With friends each screen runs its own. Seen headless; not felt or heard by Finn.
