@@ -10,7 +10,7 @@ const LINE = [[-28, -262, 56.2], [-6, -267, 56], [20, -268.5, 55.4], [44, -268, 
 // The quarry's middle, mouth to head, with half the floor's width: [x, z, half].
 const CUT = [[331, -314, 10], [338, -330, 8.5], [340, -346, 6.5], [339, -360, 6.5], [337, -376, 11], [337, -386, 12]];
 const FLOOR = 49.5, WALL = 8, RISE = 21;
-export const TRAIL = { n: 'Quarry Path', k: 'dirt', w: 1.3, g: 0.115, x: 1, v: ['Birch Way', [352, -206], [352, -232], [358, -258], [356, -284], [346, -304], [341.5, -322], [343, -338], [343.6, -350], [341.6, -362]] };
+export const TRAIL = { n: 'Quarry Path', k: 'dirt', w: 1.3, g: 0.115, x: 1, v: ['Birch Way', [352, -206], [382, -221], [408, -242], [402, -262], [380, -266], [356, -262], [338, -268], [334, -284], [343, -300], [345, -312], [343, -326], [343.2, -338], [343.6, -350], [341.6, -362]], yAt: ([, z]) => (z < -310 ? FLOOR : undefined) };
 export const KEEP = [[300, -330], [318, -345], [318, -372], [322, -396], [337, -402], [354, -396], [358, -372], [360, -345], [337, -350], [337, -372], [352, -318]];
 
 const through = (P, step) => {                             // a smooth line through its points
@@ -50,4 +50,6 @@ export function held(cell) {
   return [...out.values()];
 }
 export const quiet = () => track.filter((_, i) => i % 4 === 0).map(p => [+p[0].toFixed(1), +p[1].toFixed(1), 5]).concat(cut.filter((_, i) => i % 4 === 0).map(([x, z, h]) => [+x.toFixed(1), +z.toFixed(1), +(h + 6).toFixed(1)]));
-export const rail = () => ({ line: track.map(p => [+p[0].toFixed(2), +p[1].toFixed(2), +p[2].toFixed(2)]), canyon: cut.map(p => p.map(v => +v.toFixed(1))), floor: FLOOR });
+// `trestle` is how far along the line it leaves the ground and comes back to it, a few metres onto the held bed at each end.
+const span = (() => { let s = 0, a = 0, b = 0; track.forEach((p, i) => { if (i) s += Math.hypot(p[0] - track[i - 1][0], p[1] - track[i - 1][1]); if (p[0] > 151 && p[0] < 282) { a ||= s; b = s; } }); return [+a.toFixed(1), +b.toFixed(1)]; })();
+export const rail = lo => ({ trestle: span, line: track.map(p => [+p[0].toFixed(2), +p[1].toFixed(2), +(p[2] - lo).toFixed(2)]), canyon: cut.map(p => p.map(v => +v.toFixed(1))), floor: +(FLOOR - lo).toFixed(2) });   // lo: the lowest of the map, which it is all measured up from

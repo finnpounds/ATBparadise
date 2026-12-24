@@ -10,7 +10,7 @@ const hash = n => { const s = Math.sin(n * 127.1 + 31.7) * 43758.5453; return s 
 const mix = (a, b, t) => a + (b - a) * t;
 const IRON = 0x3d3a3a, RUST = 0x8a4b2e, WORN = 0xb9aca0, BRASS = 0xc99b3c, GREEN = 0x4d6e58, CREAM = 0xe6dcc0, DARK = 0x5a4632;
 const PLANKS = [0x9a7a56, 0x8a6b4a, 0xa88a64, 0x92765a], TIES = [0x6b5744, 0x5e4c3c, 0x776350, 0x6a5c4c];
-export const WHEEL = 0.25, AXLES = [-0.82, 0.82];
+export const WHEEL = 0.19, AXLES = [-0.82, 0.82];
 const SEE = 420;                                  // m from which the track is drawn at all
 
 const lam = (color, more) => new THREE.MeshLambertMaterial({ color, flatShading: true, ...more });
@@ -55,7 +55,7 @@ export function buildCart() {
   for (const s of [-1, 1]) {
     k.box(0.1, 0.13, 2.7, GREEN, s * 0.62, top - 0.105, 0);
     for (const z of AXLES) {
-      k.box(0.12, 0.15, 0.15, IRON, s * 0.62, WHEEL, z);
+      k.box(0.12, 0.16, 0.15, IRON, s * 0.62, WHEEL + 0.01, z);
       k.box(0.05, 0.018, 0.5, RUST, s * 0.62, top - 0.18, z); k.box(0.05, 0.016, 0.34, RUST, s * 0.62, top - 0.196, z);
     }
   }
@@ -76,7 +76,7 @@ export function buildCart() {
   k.beam(v3(0.15, top + 0.012, REAR - 0.09), v3(0.15, WHEEL + 0.075, AXLES[0]), 0.012, 0.012, IRON); k.beam(v3(0.15, top - 0.09, REAR - 0.09), v3(0.15, WHEEL - 0.075, AXLES[0]), 0.012, 0.012, IRON);
   k.cyl(0.075, 0.075, 0.012, 16, BRASS, 0.15, WHEEL, AXLES[0], 0, 0, Math.PI / 2);
   // A passenger's seat on the left, an old school bench cut short, a folded blanket on it; a crate with a jar of flowers on the right.
-  for (const z of [-0.8, -0.3]) { k.box(0.4, 0.3, 0.035, RUST, 0.58, top + 0.15, z); k.beam(v3(0.75, top, z), v3(0.79, top + 0.72, z), 0.03, 0.04, RUST); }
+  for (const z of [-0.8, -0.3]) { k.beam(v3(0.44, top, z), v3(0.42, top + 0.3, z), 0.03, 0.04, RUST); k.beam(v3(0.42, top + 0.285, z), v3(0.77, top + 0.285, z), 0.03, 0.04, RUST); k.beam(v3(0.75, top, z), v3(0.79, top + 0.72, z), 0.03, 0.04, RUST); }
   for (let i = 0; i < 4; i++) k.box(0.085, 0.022, 0.62, PLANKS[i % 4], 0.425 + i * 0.1, top + 0.31, -0.55);
   for (let i = 0; i < 3; i++) k.box(0.022, 0.085, 0.62, PLANKS[(i + 1) % 4], 0.755 + i * 0.012, top + 0.45 + i * 0.105, -0.55);
   k.box(0.34, 0.05, 0.24, 0xa5443a, 0.55, top + 0.347, -0.7); k.box(0.345, 0.012, 0.05, CREAM, 0.55, top + 0.35, -0.7); k.box(0.33, 0.035, 0.23, 0xb35245, 0.555, top + 0.388, -0.7);
@@ -126,8 +126,12 @@ export function buildCart() {
   const flag = new THREE.Mesh(cloth, lam(0xd9803a, { side: THREE.DoubleSide })); flag.position.set(0.778, top + 1.5, -1.315);
   const wheels = AXLES.map(z => { const w = wheelset(); w.position.set(0, WHEEL, z); g.add(w); return w; });
   const drums = [drum(false), drum(true)]; drums.forEach((d, i) => { d.position.set(0, top - 0.04, REAR + (i ? -0.09 : 0.09)); body.add(d); });
-  body.add(stand, chock, lever, glass, flag);
-  g.traverse(o => { if (o.isMesh) { o.castShadow = o !== glass; o.receiveShadow = true; } });
+  // Its light, painted: a soft halo and a warm patch on the boards. No real lamp.
+  const glow = (geo, x, y, z) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: soft(), color: 0xffb45a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); m.position.set(x, y, z); return m; };
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: soft(), color: 0xffb45a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); halo.position.copy(L); halo.scale.set(0.9, 0.9, 1);
+  const pool = glow(new THREE.PlaneGeometry(1.62, 2.6).rotateX(-Math.PI / 2), 0, top + 0.012, 0.1), U = pool.geometry.attributes.uv; for (let i = 0; i < 4; i++) U.setXY(i, U.getX(i) * 0.75 + 0.22, U.getY(i) * 0.62 + 0.38);
+  body.add(stand, chock, lever, glass, flag, halo, pool);
+  g.traverse(o => { if (o.isMesh) { o.castShadow = o !== glass && o !== pool; o.receiveShadow = true; } });
   let t = 0;
   return {
     group: g, body,
@@ -145,12 +149,19 @@ export function buildCart() {
       for (const d of drums) d.rotation.x = -cart.roll / 0.044;
       lever.rotation.x = 0.12 - 0.5 * cart.brake;
       glass.material.color.setHex(0xd8cba4).lerp(LIT, night);
+      halo.visible = pool.visible = night > 0.05; halo.material.opacity = 0.75 * night; pool.material.opacity = 0.5 * night;
       const go = Math.min(1, wind + cart.v / 7);
       for (let i = 0; i < P.count; i++) { const u = -P.getZ(i) / 0.42; P.setX(i, Math.sin(u * 5 - t * (4 + 7 * go)) * 0.05 * u * (0.5 + go)); }
       P.needsUpdate = true; flag.rotation.x = -(1 - go) * 0.9;                 // hanging when there is no air
     },
   };
 }
+let disc = null;
+const soft = () => {
+  if (disc) return disc;
+  const n = 64, d = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const r = Math.hypot(i % n - 31.5, (i / n | 0) - 31.5) / 32, k = Math.max(0, 1 - r) ** 2; d.set([255 * k, 255 * k, 255 * k, 255], i * 4); }
+  disc = new THREE.DataTexture(d, n, n); disc.magFilter = disc.minFilter = THREE.LinearFilter; disc.needsUpdate = true; return disc;
+};
 const LIT = new THREE.Color(0xffc46a);
 
 // ---- the track ----
@@ -298,22 +309,23 @@ function trestle(B, line, a, b, t0, t1, ground, world) {
 }
 
 // ---- the quarry ----
-const GRANITE = [0x9b9994, 0xa8a49c, 0x8e8d8a, 0xb0a79c, 0x969089];
+const GRANITE = [0x9b9994, 0xa8a49c, 0x8e8d8a, 0xb0a79c, 0x969089], STAIN = new THREE.Color(0x9a6a48);
 export function buildQuarry(canyon, floor, world) {
   const g = new THREE.Group(), B = boxes(), ground = (x, z) => world.height(x, z, false), n = canyon.length;
   // The faces: benches of squared stone stepping back up each side, as they were split off, from the floor to the rim behind.
   const S = [0]; for (let i = 1; i < n; i++) S.push(S[i - 1] + Math.hypot(canyon[i][0] - canyon[i - 1][0], canyon[i][1] - canyon[i - 1][1]));
-  const face = (x, z, ox, oz, id, wide) => {             // one column of it: x, z on the floor's edge, ox, oz the way out
+  const face = (x, z, ox, oz, id, wide, round = 0) => {  // one column of it: x, z on the floor's edge, ox, oz the way out; round: the radius it stands on, if it is part of the curved head
     const a = Math.atan2(ox, oz), rim = Math.max(ground(x + ox * 10, z + oz * 10), ground(x + ox * 14, z + oz * 14)); let y = floor - 0.6, back = 0.2 + 0.7 * hash(id);
     for (let k = 0; y < rim - 0.4 && k < 12; k++) {
-      const h = Math.min(rim - y + 0.5, 2.1 + 2.3 * hash(id + k * 3.3)), d = 5.5, w = wide * (1.12 + 0.12 * hash(id + k)), c = GRANITE[Math.floor(hash(id * 1.7 + k) * 5)];
+      const h = Math.min(rim - y + 0.5, 1.6 + 3.4 * hash(id + k * 3.3) ** 1.5), d = 5.5, w = wide * (1.12 + 0.25 * hash(id + k)) * (round ? (round + back + 1) / round : 1), c = C.set(GRANITE[Math.floor(hash(id * 1.7 + k) * 5)]).multiplyScalar(0.94 + 0.12 * hash(id + k * 1.3)).lerp(STAIN, 0.3 * Math.max(0, hash(id * 0.7 + k * 0.31) - 0.45)).getHex();
       B.box(w, h, d, c, x + ox * (back + d / 2), y + h / 2, z + oz * (back + d / 2), 0, a + 0.05 * (hash(id + k * 5) - 0.5));
       if (hash(id + k * 2.2) > 0.55) for (let j = 1; j < 6; j++) { const u = (j / 6 - 0.5) * w * 0.9; B.box(0.05, h * 0.72, 0.05, 0x6f6c69, x + ox * back + oz * u, y + h * 0.62, z + oz * back - ox * u, 0, a); }   // the halves of the holes it was split along
       if (hash(id + k * 4.1) > 0.45) B.box(w * 0.8, 0.12, 0.7, 0x5f7343, x + ox * (back + 0.5), y + h + 0.03, z + oz * (back + 0.5), 0, a);                                                                   // moss along a ledge
-      if (hash(id + k * 6.7) > 0.72) { const u = (hash(id + k) - 0.5) * w * 0.6; B.box(0.5, h * 0.96, 0.03, 0x86624c, x + ox * (back - 0.01) + oz * u, y + h / 2, z + oz * (back - 0.01) - ox * u, 0, a); }   // an iron stain
+if (hash(id + k * 6.7) > 0.6) { const u = (hash(id + k) - 0.5) * w * 0.7, l = h * (0.3 + 0.5 * hash(id + k * 9.1)); for (const [e, q] of [[0, 1], [0.17, 0.62], [-0.15, 0.45]]) B.box(0.16, l * q, 0.03, 0x8b867e, x + ox * (back - 0.012) + oz * (u + e), y + h - l * q / 2, z + oz * (back - 0.012) - ox * (u + e), 0, a); }   // where the wet runs down it
       y += h; back += 0.25 + 0.75 * hash(id + k * 7.9);
     }
   };
+  const C = new THREE.Color();
   let id = 1;
   const from = S[n - 1] * 0.2, wide = 4.6;
   for (let s = from; s < S[n - 1] - 1; s += wide) {
@@ -322,10 +334,15 @@ export function buildQuarry(canyon, floor, world) {
     for (const e of [-1, 1]) face(x + Math.cos(a) * e * half, z - Math.sin(a) * e * half, Math.cos(a) * e, -Math.sin(a) * e, id++, wide);
   }
   const [hx, hz, hr] = canyon[n - 1], a = Math.atan2(hx - canyon[n - 3][0], hz - canyon[n - 3][1]), N = Math.ceil(Math.PI * hr / wide);
-  for (let i = 0; i <= N; i++) { const t = a - Math.PI / 2 + Math.PI * i / N; face(hx + Math.sin(t) * hr, hz + Math.cos(t) * hr, Math.sin(t), Math.cos(t), id++, Math.PI * hr / N); }
+  for (let i = 0; i <= N; i++) { const t = a - Math.PI / 2 + Math.PI * i / N; face(hx + Math.sin(t) * (hr - 2.6), hz + Math.cos(t) * (hr - 2.6), Math.sin(t), Math.cos(t), id++, Math.PI * hr / N, hr - 2.6); }
   // Blocks left about the floor, cut and never sent.
   const at = (u, side, y = 0) => { const s = S[n - 1] * u; let i = 1; while (S[i] < s && i < n - 1) i++; const k = (s - S[i - 1]) / (S[i] - S[i - 1] || 1), p = canyon[i - 1], q = canyon[i], d = Math.atan2(q[0] - p[0], q[1] - p[1]), h = mix(p[2], q[2], k) * side; return v3(mix(p[0], q[0], k) + Math.cos(d) * h, floor + y, mix(p[1], q[1], k) - Math.sin(d) * h); };
-  for (const [u, side, w, h, d, r] of [[0.9, 0.62, 2.2, 1.2, 1.4, 0.3], [0.93, 0.5, 1.5, 0.9, 1.2, 1.1], [0.985, -0.35, 2.6, 1.4, 1.5, 0.7], [0.99, 0.2, 1.6, 1.1, 1.3, 0.2], [0.36, 0.8, 1.7, 1, 1.2, 0.5]]) { const p = at(u, side); B.box(w, h, d, GRANITE[Math.floor(hash(u * 50) * 5)], p.x, p.y + h / 2 - 0.08, p.z, 0.03, r, 0.04); }
+  for (const [u, side, w, h, d, r] of [[0.9, 0.62, 2.2, 1.2, 1.4, 0.3], [0.93, 0.5, 1.5, 0.9, 1.2, 1.1], [0.985, -0.35, 2.6, 1.4, 1.5, 0.7], [0.99, 0.2, 1.6, 1.1, 1.3, 0.2], [0.36, 0.8, 1.7, 1, 1.2, 0.5]]) { const p = at(u, side); B.box(w, h, d, GRANITE[Math.floor(hash(u * 50) * 5)], p.x, ground(p.x, p.z) + h / 2 - 0.12, p.z, 0.03, r, 0.04); }
+  // The floor is chips and spalls, more of them at the foot of the walls.
+  for (let i = 0; i < 260; i++) {
+    const u = 0.22 + 0.77 * hash(i + 300), side = (hash(i + 700) < 0.5 ? -1 : 1) * (0.25 + 0.75 * Math.sqrt(hash(i + 1100))), p = at(u, side), w = 0.12 + 0.55 * hash(i + 1500) ** 3; if (Math.abs(side) < 0.4 && w > 0.3) continue;
+    B.box(w, w * 0.55, w * 0.8, GRANITE[i % 5], p.x, ground(p.x, p.z) + w * 0.12, p.z, 0.3 * hash(i), 6.3 * hash(i + 2), 0.3 * hash(i + 4));
+  }
   // The derrick: a mast with its boom out over the rails, and the last block still hanging from it.
   const M = at(0.95, 0.45), H = 13, tip = at(0.86, -0.05, 9.4);
   B.beam(M.clone().setY(floor - 0.5), M.clone().setY(floor + H), 0.46, 0.46, 0x6b5440); B.beam(M.clone().setY(floor + 0.9), tip, 0.32, 0.32, 0x7a6148); B.beam(M.clone().setY(floor + H - 0.2), tip, 0.035, 0.035, IRON);

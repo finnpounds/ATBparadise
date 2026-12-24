@@ -149,10 +149,25 @@ export function createRail(data) {
 // floor stop you. main.js and check.mjs call it with the other late layers; on a map without one it does nothing.
 export function layRailbike(world) {
   const D = world.RAILBIKE; if (!D) return;
+  settle(D, (x, z) => world.height(x, z, false));
   const line = lineOf(D.line), [t0, t1] = D.trestle;
   world.clearTrees((x, z) => { const { d, s } = line.near(x, z); return d < (s > t0 - 4 && s < t1 + 4 ? 4.6 : 3.4) || D.canyon.some(([cx, cz, half]) => Math.hypot(x - cx, z - cz) < half + 7); });
   for (const s of [0.9, line.len - 0.9]) { const p = line.at(s); world.addSolid(p.x, p.z, Math.sin(p.a), Math.cos(p.a), 0.35, 0.95); }
   for (let s = t0 + 4.9; s < t1 - 1; s += 4.9) { const p = line.at(s); if (p.y - world.height(p.x, p.z, false) > 1.2 && p.y - world.height(p.x, p.z, false) < 2.6) world.addSolid(p.x, p.z, Math.sin(p.a), Math.cos(p.a), 0.3, 1.3); }
+}
+
+// The rails lie on the ground as the game has it, which is a little smoother than the map tool laid it (world.js SMOOTH): each point goes to the highest ground under its
+// ties, evened out along the line; across the trestle it runs from one bank to the other as drawn.
+function settle(D, height) {
+  const { S, at } = lineOf(D.line), [t0, t1] = D.trestle, P = D.line, up = i => S[i] > t0 && S[i] < t1;
+  let off = P.map((p, i) => { const { a } = at(S[i]); return up(i) ? 0 : Math.max(...[-0.9, 0, 0.9].map(u => height(p[0] + Math.cos(a) * u, p[1] - Math.sin(a) * u))) + 0.2 - p[2]; });
+  const a = P.findIndex((_, i) => up(i)), b = P.findLastIndex((_, i) => up(i));
+  if (a > 0) for (let i = a; i <= b; i++) off[i] = off[a - 1] + (off[b + 1] - off[a - 1]) * (S[i] - S[a - 1]) / (S[b + 1] - S[a - 1]);
+  for (let k = 0; k < 14; k++) off = off.map((v, i) => (off[Math.max(1, i) - 1] + 2 * v + off[Math.min(P.length - 2, i) + 1]) / 4);
+  let y = P.map((p, i) => p[2] + off[i]);
+  for (let k = 0; k < 24; k++) y = y.map((v, i) => (y[Math.max(1, i) - 1] + 2 * v + y[Math.min(P.length - 2, i) + 1]) / 4);
+  D.line = P.map((p, i) => [p[0], p[1], y[i]]);
+  D.floor = D.line.at(-1)[2] - 0.2;
 }
 
 // The echo. In the quarry a bell comes back twice, later and duller each time. And some evenings, when somebody has stopped in there and not yet rung, it comes back

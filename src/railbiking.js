@@ -22,7 +22,7 @@ export function createRailbiking({ scene, camera, world, bike, state, sound, toa
   const at = () => you()?.position ?? bike;
   const ring = () => { if (now - struck < 0.35) return; struck = now; const p = pitchOf() || CART_BELL; sound.bell(p); rang(p, bike.x, bike.z); };
   const strike = () => { if (now - struck < 0.6) return; struck = now; quarry.strike(); for (const [m, vol, len] of [[1, 0.12, 2.6], [2.41, 0.05, 1.5], [3.9, 0.025, 0.7]]) sound.tone({ type: 'sine', freq: QUARRY_BELL * m, to: QUARRY_BELL * m * 0.997, len, vol, wet: 0.4 }); rang(QUARRY_BELL, ...quarry.bellAt); };
-  const near = (x, z) => { const p = rail.pose(); return !cart.mode && Math.hypot(p.x - x, p.z - z) < 4.2; };
+  const near = (x, z) => { const p = rail.pose(); return !cart.mode && Math.hypot(p.x - x, p.z - z) < 5; };
   const byBell = (x, z) => Math.hypot(quarry.bellAt[0] - x, quarry.bellAt[1] - z) < 3.2;
 
   // What the cart says, quietly: the wheels over a joint, one axle and then the other; the ratchet; iron against the buffers.
