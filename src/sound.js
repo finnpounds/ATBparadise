@@ -311,7 +311,7 @@ export function createSound() {
   // ---- Birds: each kind's own song (birds.js), from oscillators: whistles, slurs, trills and buzzes, placed left or right ----
   // A song goes through one gain, a low-pass that dulls it with distance, and a panner; its notes are oscillators.
   // note(at, pts, opts): pts are [seconds from at, Hz] through the note; type, vibrato [Hz, share], am (a buzz or a trill, Hz), v.
-  let hushNow = 1;
+  let hushNow = 1, hushTo = 1;
   function voice(pan, dist, vol) {
     const g = ctx.createGain(), f = ctx.createBiquadFilter(), p = ctx.createStereoPanner(), s = ctx.createGain();
     g.gain.value = vol; f.type = 'lowpass'; f.frequency.value = Math.max(2500, 16000 * 25 / (dist + 25)); p.pan.value = pan;
@@ -421,7 +421,7 @@ export function createSound() {
       if (ctx) return;
       if (navigator.audioSession) navigator.audioSession.type = 'ambient';   // an iPhone or iPad: play along with your music, never stop it
       ctx = new AudioContext();
-      master = ctx.createGain(); master.gain.value = loudness(volume);
+      master = ctx.createGain(); master.gain.value = loudness(volume) * hushTo;
       const comp = ctx.createDynamicsCompressor();          // glue: lifts nothing, catches the peaks
       comp.threshold.value = -16; comp.knee.value = 8; comp.ratio.value = 3.5; comp.attack.value = 0.004; comp.release.value = 0.2;
       const lowCut = ctx.createBiquadFilter(); lowCut.type = 'highpass'; lowCut.frequency.value = 35;
@@ -677,7 +677,8 @@ export function createSound() {
     // What is around the bike, refreshed every half second by the game: open, 0 to 1, meadow rather than woods; lubed, whether
     // the chain is; birds, the kinds singing about here.
     setEnv(e) { Object.assign(env, e); },
-    setVolume(v) { volume = v; if (master) master.gain.value = loudness(v); },
+    setVolume(v) { volume = v; if (master) master.gain.value = loudness(v) * hushTo; },
+    hush(k) { hushTo = k * k; if (master) master.gain.value = loudness(volume) * hushTo; },   // 1 everything as it is, 0 nothing at all (fairyring.js)
     // A shift asked for while coasting: the lever moves and nothing happens.
     deadClick() { blip({ noise: true, freq: 3200, len: 0.015, vol: 0.08 }); },
     // A bird you can see sings (songbirds.js): its kind (birds.js), which side (-1 left, 1 right), how far (m).

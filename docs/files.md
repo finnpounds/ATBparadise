@@ -176,6 +176,9 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/forage.js` | Foraging's rules: what can be picked, where and when, the patches, the recipes and the field guide. No rendering. |
 | `src/foraging.js` | Foraging as you do it: patches drawn, a handful picked, plants named as you stand by them. |
 | `src/bogland.js`, `src/bogs.js` | Cranberry bogs: where they lie, and how they look through the year. |
+| `src/secrets.js`, `src/fairyring.js`, `src/appletree.js` | The fairy ring and the apple tree nobody planted: the rules in the first, with no drawing, and how each looks in its own. |
+| `src/stranger.js` | The mushroom stranger: where they stand and the one word they have for each thing you can pick. No rendering. |
+| `src/pressed.js` | The Book's pressed flowers: what is between the pages, and the flattened plants thumbs.js takes pictures of. |
 | `plants.html` | Every tree and plant in rows, to look at them. Not published. |
 | `src/biomes.js` | Looks only: a made-up map's `biomes` (patches of country, each an ellipse with a soft, wobbling rim and maybe a height band) and which one a place or a tree belongs to. main.js draws trees and ground by them. |
 | `src/falls.js`, `src/waterMesh.js` | Waterfalls: falls.js finds them (no rendering, no dice); waterMesh.js draws them, their foam, and the shallows and surf along the shores. Looks and sound only. |

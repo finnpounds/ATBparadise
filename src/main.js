@@ -148,6 +148,10 @@ import { layForage, EDIBLE, PATCHES } from './forage.js';
 import { layBogs } from './bogland.js';
 import { createBogs } from './bogs.js';
 import { createForaging, patchIcon } from './foraging.js';
+import { layRing, plant, grown } from './secrets.js';
+import { createFairyRing } from './fairyring.js';
+import { createAppleTree } from './appletree.js';
+import { stranger, shown } from './stranger.js';
 import { layFloors, ferryDock, farDock } from './floors.js';
 import { createMachineMesh } from './machineMesh.js';
 import { layRail, RAIL, HOUSE } from './railway.js';
@@ -205,6 +209,7 @@ clearThings();           // then whatever tree, bush or fern grows through any o
 layFloors();             // and now that nothing more is to be placed, what is built over the ground is there to stand on (floors.js)
 layBogs();               // the cranberry beds, on ground nothing else wanted (bogland.js)
 layForage();             // and what there is to pick by the trails, on ground that is still open (forage.js)
+layRing();               // the fairy ring's own ground (fairyring.js)
 
 const bareAt = (x, z) => world.height(x, z, false);   // the ground under any floor: what a platform, a porch or a dock is drawn from
 
@@ -2765,7 +2770,17 @@ const swimHoles = createSwimHoles({ scene });   // the rope swings by the water,
 window.swimHoles = swimHoles;   // for poking at from the browser console
 const forage = createForaging({ scene, state, look: () => look, map: MAP_ID, sound, toast: (...a) => toast(...a), save: () => save(), size: TILE, biomeAt });   // berries, mushrooms and the rest, and the field guide (foraging.js)
 window.forage = forage;
-const bogs = createBogs({ scene, look: () => look });
+const bogs = createBogs({ scene, look: () => look }), fairyRing = createFairyRing({ scene, sound, look: () => look });
+const appletree = window.appletree = createAppleTree({ scene, sound });   // the story's too: throwCore, on
+// The mushroom stranger (stranger.js): what they do with what you hold out.
+let strangerMesh = null;
+function offerStranger() {
+  const o = shown(state), me = strangerMesh;
+  if (!o) { toast('They look at your empty hands, and wait.', 3); return; }
+  act(me, 'nod');
+  speak('', '', `“${o.word}.”`, 3, stranger());
+  save();
+}
 const activities = createActivities({ forage, heliCalls: () => heliCallable(state), renderer, talked, speech: { more: free => moreSaid(free), next: () => nextSaid(), say: (...a) => talkCard(...a) }, chat: name => repairs.chat(state, name), sat: (x, z) => storyEvents(repairs.sat(state, x, z)), dares: { flew: (...a) => dares.flew(...a), rest: (...a) => dares.rest(...a), touched: (...a) => dares.touched(...a), at: id => { const d = dares.list.find(q => q.id === id); return d && dares.open(d) && asks(d); },
     target: (x, z) => dares.list.some(d => d.kind === 'hit' && Math.hypot(d.x - x, d.z - z) < 90) }, riderLook: r => personLook(someone(ROSTER.indexOf(r) + 1)), scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, drawBike: dt => poseBike(bikeMesh, bike, false, dt), award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), take, chart: () => fog.reveal(0, 0, world.HALF * 1.5), openShed: () => openParts('garage', true), phone: () => phone(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z), fell: (t, away, done) => fellTreeMesh(t, away, done), water: swimHoles, sky: () => flying.sky });
 window.activities = activities;   // the same
@@ -3289,6 +3304,12 @@ function campVisit(dt) {
   toast(`${r.name} rolls up to your fire. “Saw the smoke. Mind if I join?”${up ? ` You two: ${up.toLowerCase()}.` : ''}`, 6);
   save();
 }
+// An apple eaten down to its core goes into the grass (appletree.js). In the story the story throws its own.
+activities.setCored(() => {
+  if (second) return;
+  const w = activities.standing(), at = w ?? bike, y = world.height(at.x, at.z);
+  appletree.throwCore({ x: at.x, y: y + 1.45, z: at.z, heading: w ? w.yaw : bike.heading }, spot => { if (plant(state, spot)) save(); });
+});
 activities.setNearby((x, z) => {               // on foot: a rider going by within 6 m, to hang out with where you stand
   const at = placeOnFoot(x, z);
   if (at) return at;
@@ -3660,6 +3681,8 @@ function placeOnFoot(x, z) {
   if (w >= 0) return put(world.WORKSHOPS[w].name, state.trouble ? `gets the ${troubleName(state.trouble)} sorted` : 'talks to the shopkeeper', () => openParts('shop'));
   const folk = nearFolk(x, z);
   if (folk) return put(folk.name, `talks to ${folk.name}`, () => talk(folk));
+  const o = stranger();
+  if (o && Math.hypot(o.x - x, o.z - z) < 2.2) return put('Somebody', 'holds out what you picked', offerStranger);
   const down = riders.near(x, z, TALK + 1);
   if (down) return put(`${down.name}, broken down`, `helps ${down.name}`, () => helpMenu(down));
   const playing = riders.playing(x, z, 6);
@@ -4685,6 +4708,14 @@ function daresNow(dt) {
   const w = activities.standing(), game = activities.game(), carried = liftRide.on() || flying.on() || boating.on() || trains.on() || metro.on() || !!crash, riding = !w && !activities.busy() && !carried;
   dares.tick(dt, w ?? bike, riding ? bike : null);
   bogs.tick((w ?? bike).x, (w ?? bike).z, dt);
+  fairyRing.tick((w ?? bike).x, (w ?? bike).z, game === 'seat', dt);
+  appletree.tick(dt);
+  if (!second) appletree.on(grown(state));
+  {
+    const o = stranger(), far = o ? Math.hypot(o.x - (w ?? bike).x, o.z - (w ?? bike).z) : Infinity;
+    if (far < 120 && !strangerMesh) { strangerMesh = person(o.look); scene.add(strangerMesh); }
+    if (strangerMesh) { strangerMesh.visible = far < 150; standing(Object.assign(o, { me: strangerMesh }), (w ?? bike).x, (w ?? bike).z); }
+  }
   forage.tick((w ?? bike).x, (w ?? bike).z, dt, !!w && game === 'foot');
   // Riding, on foot, or with something in hand to throw or shoot; not in the middle of a game or up in the air.
   const s = !sprint && !carried && (riding || w && (!game || ['foot', 'disc', 'shoot'].includes(game))) ? dares.sign(w ?? bike, riding ? bike : null) : null;

@@ -253,7 +253,7 @@ setLarder({ takes, useUp, words: needWords });
 export const cookable = state => [...Object.entries(RECIPES), ...Object.entries(TEAS)].filter(([, r]) => takes(state, r.needs));
 
 // ---- The field guide ----
-// Whatever you stand still by on foot goes in it, and whatever you pick: state.flora = { [key]: [metres ridden, map] }. key: t.redoak, p.hayfern
+// Whatever you stand still by on foot goes in it, and whatever you pick: state.flora = { [key]: [metres ridden, map, month from March] }. key: t.redoak, p.hayfern
 // (a plant of LOW, or of WILD), f.violet (a wildflower of flowers.js).
 export const GUIDE_STEP = 25, GUIDE_PAY = 20;             // each so many kinds, so many caps
 export const GUIDE = [
@@ -270,10 +270,10 @@ export function entry(key) {
 }
 export const known = state => GUIDE_KEYS.filter(k => state.flora?.[k]).length;
 // Puts a kind in the guide: null if it was there, else { entry, pay, n }.
-export function learn(state, key, map) {
+export function learn(state, key, map, month) {
   const e = entry(key), book = state.flora ??= {};
   if (!e || book[key]) return null;
-  book[key] = [Math.round(state.odo ?? 0), map];
+  book[key] = [Math.round(state.odo ?? 0), map, ...(month === undefined ? [] : [Math.floor((month % 12 + 12) % 12)])];
   const n = known(state), pay = n % GUIDE_STEP === 0 ? GUIDE_PAY : 0;
   if (pay) state.caps = (state.caps || 0) + pay;
   return { entry: e, pay, n };

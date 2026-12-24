@@ -5893,7 +5893,7 @@ if (MAP_ID === 'fourwinds') {
   const all = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.ROCKS, world.LOGS, world.BUILDINGS, world.TREES.length, PATHS.map(p => p.pts)]), had = all(), t0 = performance.now();
   const floors = F.layFloors(), ms = performance.now() - t0, at = f => `${f.k} at ${f.x.toFixed(0)}, ${f.z.toFixed(0)}`, count = k => floors.filter(f => f.k === k).length, bad = { off: [], ride: [], foot: [], trail: [] };
   expect(all() === had && F.layFloors() === floors, 'laying the floors moved something');
-  (await import('./src/bogland.js')).layBogs(); (await import('./src/forage.js')).layForage();   // and what there is to pick, on what is left open (main.js does this last too)
+  (await import('./src/bogland.js')).layBogs(); (await import('./src/forage.js')).layForage(); (await import('./src/secrets.js')).layRing();   // and what there is to pick, on what is left open (main.js does this last too)
   expect(count('porch') === 2 * world.BUILDINGS.filter(b => b.porch).length && count('ramp') === world.GLIDERS.length && count('helipad') === (world.HELIPAD ? 1 : 0) + world.FAR.filter(h => h.kind !== 'dock').length
     && count('lift') === world.LIFTS.filter(l => world.liftKind(l) !== 'cable').reduce((n, l) => n + (l.stops?.length ?? 0), 0) && (!STATION || STATION.depot || count('station') > 4), 'a porch, ramp, pad, lift station or platform has no floor');
   const top = f => Math.max(...floors.filter(g => Math.hypot(...[g.x - f.x, g.z - f.z]) < 14 && world.onFloor(f.x, f.z) && inFloor(g, f.x, f.z)).map(g => g.y)), tried = {};
@@ -7011,6 +7011,32 @@ if (MAP_ID === 'fourwinds') {
   for (const q of F.PATCHES) n[q.id] = (n[q.id] ?? 0) + 1;
   console.log(`\nTo pick: ${F.PATCHES.length} patches of ${Object.keys(n).length} kinds; by month from March ${months.join(' ')}; ${world.PLANTS.length} low plants, ${world.BOGS.length} cranberry beds`);
 }
+// The quiet things (secrets.js, stranger.js): the fairy ring's ground is bare and its hush comes and goes; a core takes root on clear grass, once a map, and is a
+// tree after enough riding; the mushroom stranger stands clear by something to pick, has a word for every kind, and says one they have not said if you have one.
+{
+  const Q = await import('./src/secrets.js'), S = await import('./src/stranger.js'), F = await import('./src/forage.js');
+  if (Q.RING) {
+    const R = Q.RING, near = (x, z, r) => Math.hypot(x - R.x, z - R.z) < r;
+    expect(Q.toadstools(R).every(([x, z]) => surfaceAt(x, z) === 'grass' && !blocked(x, z)) && !TREES.some(t => near(t[0], t[1], R.r + 0.7)), 'the fairy ring has something in it');
+    let k = 1, n = 0; while (k > 0 && n < 9999) { k = Q.hushed(k, Q.within(R.x, R.z), DT); n++; }
+    let m = 0; while (k < 1 && m < 9999) { k = Q.hushed(k, Q.within(R.x + R.r, R.z), DT); m++; }
+    expect(n * DT > 2 && n * DT < 6 && m * DT < 2, `the ring takes ${(n * DT).toFixed(1)} s to go quiet and ${(m * DT).toFixed(1)} s to come back`);
+  }
+  let rooted = 0, tried = 0;
+  for (const p of PATHS) if (p.surface !== 'road' && tried < 60) { const i = 2 * Math.floor(p.pts.length / 4), at = Q.rootAt(p.pts[i] + 5, p.pts[i + 1] + 4); tried++; if (at) { rooted++; expect(surfaceAt(at.x, at.z) === 'grass' && !blocked(at.x, at.z), `an apple tree in the way at ${at.x}, ${at.z}`); } }
+  expect(rooted > tried * 0.5, `only ${rooted} of ${tried} cores thrown by a trail take root`);
+  const st = { odo: 500 }; Q.plant(st, { x: 1, z: 2, bare: true }); const none = !st.core; Q.plant(st, { x: 1, z: 2 }); const again = Q.plant(st, { x: 9, z: 9 }), young = Q.grown(st); st.odo += Q.GROWN;
+  expect(none && !again && !young && Q.grown(st)?.x === 1, 'the apple tree came up wrong');
+  const o = S.stranger();
+  expect(o && !blocked(o.x, o.z) && surfaceAt(o.x, o.z) === 'grass', 'no mushroom stranger, or stood in something');
+  const dumb = Object.keys(F.EDIBLE).filter(id => !F.EDIBLE[id].as && !/^\S+$/.test(S.WORD[id] ?? '')), bag = {}; F.have(bag, 'morel');
+  expect(!dumb.length, `the stranger has no one word for ${dumb}`);
+  expect(S.shown(bag) === null, 'the stranger named nothing at all');
+  for (const id of ['morel', 'ramps']) for (const q of F.PATCHES.filter(q => q.id === id).slice(0, 1)) F.pickFrom(bag, q, F.EDIBLE[id].when[0] + 0.1);
+  const said = [0, 1, 2].map(() => S.shown(bag)?.word), had = ['morel', 'ramps'].filter(id => F.have(bag, id)).length;
+  expect(new Set(said.filter(Boolean)).size === had, `the stranger said ${said} to ${had} kinds`);
+  console.log(`Quiet things: ${Q.RING ? 'a fairy ring, ' : ''}cores root ${rooted} of ${tried} times, the mushroom stranger at ${o?.x.toFixed()}, ${o?.z.toFixed()}`);
+}
 if (!process.env.MAP) {
   await drawn();
   const L = await import('./src/flora.js'), F = await import('./src/forage.js'), P = await import('./src/plants.js'), { FORMS, PARASOL } = await import('./src/treeshapes.js'), bad = [];
@@ -7018,6 +7044,8 @@ if (!process.env.MAP) {
   for (const [id, t] of Object.entries(L.TREES)) if (t.form && !FORMS[t.form]) bad.push(`${id} has no form ${t.form}`);
   // No form reaches outside what clearance.js keeps off the houses.
   for (const [f, R] of Object.entries(L.REACH)) for (const geo of [FORMS[f]()].flat().filter(g => g?.attributes)) { const q = geo.attributes.position; for (let i = 0; i < q.count; i++) { const y = q.getY(i), r = Math.hypot(q.getX(i), q.getZ(i)); if (y < 0) continue; let far = 0; for (let j = 1; j < R.length; j++) if (y >= R[j - 1][0] - 0.3 && y <= R[j][0] + 0.3) far = Math.max(far, R[j - 1][1], R[j][1]); if (r > far + 0.35) { bad.push(`${f} reaches ${r.toFixed(2)} at ${y.toFixed(1)}`); break; } } }
+  const { pressing } = await import('./src/pressed.js');
+  for (const key of [...Object.keys(F.EDIBLE).filter(id => !F.EDIBLE[id].as).map(id => [`p.${F.EDIBLE[id].plant}`, id]), ...Object.keys(L.FLOWERS).map(id => [`f.${id}`])]) if (!pressing({ key: key[0], id: key[1] })) bad.push(`${key[0]} pressed is an empty page`);
   expect(!bad.length, `plants as drawn: ${bad.slice(0, 8).join('; ')}`);
   console.log(`Plants as drawn: ${Object.keys(L.TREES).length} trees in ${Object.keys(FORMS).length} forms, ${Object.keys(L.LOW).length + Object.keys(F.WILD).length} low kinds`);
 }

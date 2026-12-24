@@ -990,6 +990,7 @@ export function createActivities({ forage = null, heliCalls = () => false, rende
   // On foot, walking up to a rider: no card. They stop where you stand, get theirs going (a beer, a smoke, a joint if you have one lit)
   // and chat; if they carry a smoke or a beer you're out of, they hand you one. ✕ by them opens the sesh card (seshCard). Walk off, or
   // get back on, and they ride on.
+  let cored = null;                  // main.js: an apple eaten down to the core
   let nearby = null;                 // main.js: (x, z) => { name, go(x, z, yaw) } for a rider you could hang out with here
   let crowd = null;                  // main.js: (x, z) => { name, folk } at a hangout here, the riders within a few metres, or null
   let askBike = () => null;          // main.js: r => the row that shows you their bike
@@ -2414,6 +2415,7 @@ export function createActivities({ forage = null, heliCalls = () => false, rende
     else if (what === 'smoke') takeDrag(state, n);
     else if (what === 'snack') { const back = takeBite(state, n); bike.reserve = Math.min(100, (bike.reserve ?? 100) + back * 100); }
     else sipCoffee(state, COFFEE_LASTS, n);
+    if (what === 'snack' && !going(what) && state.now?.snack === 'apple') cored?.();   // what is left of it (appletree.js)
     if (!going(what)) toast(what === 'beer' ? `Empty.${state.beers ? ` ${state.beers} more in the bag.` : ''}` : what === 'smoke' ? `Done.${state.smokes ? ` ${state.smokes} more to smoke.` : ''}`
       : what === 'snack' ? 'All gone.' : 'Empty cup.', 2);
   }
@@ -5856,7 +5858,7 @@ export function createActivities({ forage = null, heliCalls = () => false, rende
     home: sitOnCouch,              // the couch in your shed yard (main.js's home card)
     bothy: b => { if (mode?.kind === 'foot') standUp(); else if (mode) getOn(); startBothy(b); },   // a night at a bothy (main.js)
     room: m => { if (mode?.kind === 'foot') standUp(); else if (mode) getOn(); startRoom(m); },   // a night in a room at a motel (main.js)
-    hangOnFoot, setNearby: f => { nearby = f; }, setCrowd: f => { crowd = f; }, setFires: f => { otherFire = f; }, setRides: f => { askRides = f; }, setBike: f => { askBike = f; }, setHang: f => { hangEnds = f; },
+    hangOnFoot, setNearby: f => { nearby = f; }, setCored: f => { cored = f; }, setCrowd: f => { crowd = f; }, setFires: f => { otherFire = f; }, setRides: f => { askRides = f; }, setBike: f => { askBike = f; }, setHang: f => { hangEnds = f; },
     hanging: () => (mode?.kind === 'foot' && (!!mode.hangout || !!mode.seat)) || !!mode?.who || mode?.kind === 'break' || mode?.kind === 'brew',
     film, filming: () => mode?.kind === 'film' || !!mode?.filmed,   // with a rider, one of you behind the camera
     talkWith,                      // the card for talking to a rider stood by you, off the bike first if on it

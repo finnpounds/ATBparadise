@@ -62,7 +62,7 @@ export function createForaging({ scene, state, look, map, sound, toast, save, si
     if (got.full) { toast(`Your bag has all the ${words(o)} it can hold (${MOST} handfuls). Eat some, or cook something.`, 3.5); return got; }
     if (o.plant) { if (!SNIPPED[o.id]) strip(o.plant, !!WHOLE[o.id]); } else show(p);
     sound.forage?.(EDIBLE[o.id].tags[0]);
-    const new_ = learn(state, keyOf(p), map), E = EDIBLE[got.id];
+    const new_ = learn(state, keyOf(p), map, monthAt(o.x, o.z)), E = EDIBLE[got.id];
     if (got.first) toast(`${got.name}. ${plantFor(o.id).note} ${E.eat ? 'Eat them as they are, or cook with them.' : E.tags.some(t => t === 'tea' || t === 'hip' || t === 'ade') ? 'For a pot of tea: the bag, Food, sat by a stove.' : 'For the pot: the bag, Food, by a stove.'}${new_ ? plus(new_) : ''}`, 7);
     else toast(`${got.name} · ${got.have} in the bag${got.left && o.p ? ` · ${got.left} more here` : ''}${new_ ? plus(new_) : ''}`, 2);
     save();
@@ -94,7 +94,7 @@ export function createForaging({ scene, state, look, map, sound, toast, save, si
       if (!(Math.hypot(x - at.x, z - at.z) < (told ? 1.6 : 0.12))) { at.x = x; at.z = z; at.t = 0; told = false; return; }
       if (told || (at.t += dt) < STILL) return;
       told = true;
-      const key = unknown(x, z), n = key && learn(state, key, map);
+      const key = unknown(x, z), n = key && learn(state, key, map, monthAt(x, z));
       if (!n) return;
       sound.page?.();
       toast(`${n.entry.name}, ${n.entry.latin}.${n.entry.note ? ` ${n.entry.note}` : ''}${n.n === 1 ? ' It goes in your field guide (the Book): stand by something growing and you learn its name.' : plus(n)}`, 6);
