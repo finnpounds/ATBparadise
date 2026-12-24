@@ -5265,7 +5265,7 @@ function talk(p) {
 const canoeHere = () => Math.hypot(bike.vx, bike.vz) < 1.5 && !bike.walking ? boating.launchHere(bike.x, bike.z) : null;
 // Afloat (boating.js): the stick or W S paddles, A D or the stick turns, Shift or Square fishes from the boat; the world
 // goes on round you as when riding (the ground near the boat, the sky, the weather, the map).
-// In the air under a hang glider (flying.js): the stick or A D banks it, forward or W is faster, back or S slower. In the
+// In the air under a hang glider (flying.js): the stick or A D banks it, forward or W is faster, back or S slower, and Circle or Space folds it and opens it again. In the
 // helicopter the same stick and keys fly it, and R2 or Space climbs, L2 or Shift comes down.
 function flyFrame(dt, pad, now) {
   hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
@@ -5275,10 +5275,11 @@ function flyFrame(dt, pad, now) {
   const roll = keySteer(held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft'), dt) || touch.steer() || pad?.steer || 0;
   if (pad?.shiftFront) activities.nextHand(-pad.shiftFront);
   const hand = activities.rideSmoke(dt, tap.drag || pad?.drag || null, flying.smokeAt(), held('KeyN', 'KeyV', 'KeyY', 'KeyT') || !!pad?.l3Held);   // a drag, a sip or a bite in the air
+  const fold = !!(tap.hop || pad?.hop);                // the hang glider folded away in the air, and popped open again
   tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
   weatherNow(dt);
   const up = Math.max(held('Space'), pad?.rear || 0) - Math.max(held('ShiftLeft', 'ShiftRight'), pad?.front || 0);   // the helicopter's climb and descent
-  flying.frame(dt, { pitch, roll, up, lookX: pad?.lookX || 0, lookY: pad?.lookY || 0, pad: !!pad, hand }, now);
+  flying.frame(dt, { pitch, roll, up, fold, jolt: (...a) => rumble(pad?.pad, ...a), lookX: pad?.lookX || 0, lookY: pad?.lookY || 0, pad: !!pad, hand }, now);
   sound.quiet();
   updateTiles(bike.x, bike.z);
   fog.step(bike.x, bike.z);
@@ -5652,7 +5653,7 @@ renderer.setAnimationLoop(now => {
   if (crash) return crashFrame(dt, pad);
   const offBike = activities.busy();                  // off the bike the riding keys and numbers are not wanted
   if (offBike) { boating.hide(); flying.hide(); }
-  touch.layout(offBike ? activities.game() : trains.on() || metro.on() ? 'rail' : null);   // the on-screen grid becomes that game's own buttons
+  touch.layout(offBike ? activities.game() : trains.on() || metro.on() ? 'rail' : flying.gliding() ? 'glide' : null);   // the on-screen grid becomes that game's own buttons
   document.body.classList.toggle('hanging-out', activities.hanging());   // by a fire with people the objective can wait
   document.body.classList.toggle('talk-card', offBike && activities.talkingTo());   // what they say goes beside the card
   document.body.classList.toggle('on-foot', offBike && activities.onFoot());
