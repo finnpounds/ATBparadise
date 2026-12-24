@@ -16,7 +16,7 @@ export const STORY = [
   { id: 'january', name: 'Chapter 9: January', kind: 'world', soon: true, load: () => import('./ch9.js') },
   { id: 'cut', name: 'Chapter 10: The power cut', kind: 'world', soon: true, load: () => import('./ch10.js') },
   { id: 'nottoday', name: 'Chapter 11: Not today', kind: 'world', load: () => import('./ch11.js') },
-  { id: 'best', name: 'Chapter 12: Best day ever', kind: 'world', soon: true, load: () => import('./ch12.js') },
+  { id: 'best', name: 'Chapter 12: Best day ever', kind: 'world', load: () => import('./ch12.js') },
 ];
 // Whether part `now` comes after part `id`.
 export const past = (id, now) => STORY.findIndex(p => p.id === now) > STORY.findIndex(p => p.id === id);

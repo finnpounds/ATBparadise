@@ -63,6 +63,7 @@ export function createLastSky(scene, camera, { sun = [-1, 0, 0.2], crown = [0.12
   dome.frustumCulled = false; dome.renderOrder = -0.4; dome.layers.enable(MIRROR);   // in the lake too
   scene.add(dome);
   const lit = []; let heaps = null; scene.traverse(o => { if (o.isLight && !o.isPointLight) lit.push(o); if (o.material?.uniforms?.heaps) heaps = o; });
+  let fair = 1; if (heaps) heaps.onBeforeRender = () => { heaps.material.uniforms.heaps.value *= fair; };   // not an ordinary cloud in it: they shrink away one by one. Asked at the last moment, because sky.js sets how many there are every frame
   const FOG = new THREE.Color(0x6a4f86), HEMI = new THREE.Color(0xb9a4ff), KEY = new THREE.Color(0x9fe8d8), GROUND = new THREE.Color(0x5a4a78);
   return {
     dome, u,
@@ -70,12 +71,12 @@ export function createLastSky(scene, camera, { sun = [-1, 0, 0.2], crown = [0.12
     frame(dt, k, grow = 1) {
       u.t.value += dt; u.k.value = k; u.wide.value = grow; dome.visible = k > 0.002;
       dome.position.copy(camera.position); dome.scale.setScalar(far);
-      if (heaps) heaps.visible = k < 0.05;   // not an ordinary cloud in it
+      fair = 1 - Math.min(1, k * 2.5);
       if (!k) return;
       const beat = 0.9 + 0.1 * Math.sin(u.t.value * 0.35);
       if (scene.fog) scene.fog.color.lerp(FOG, 0.75 * k);
       for (const l of lit) if (l.isHemisphereLight) { l.color.lerp(HEMI, 0.8 * k); l.groundColor.lerp(GROUND, 0.7 * k); l.intensity += (2.1 * beat - l.intensity) * k * 0.8; } else if (l.isDirectionalLight) l.color.lerp(KEY, 0.6 * k);
     },
-    gone() { if (heaps) heaps.visible = true; dome.removeFromParent(); dome.geometry.dispose(); dome.material.dispose(); },
+    gone() { if (heaps) heaps.onBeforeRender = () => {}; dome.removeFromParent(); dome.geometry.dispose(); dome.material.dispose(); },
   };
 }

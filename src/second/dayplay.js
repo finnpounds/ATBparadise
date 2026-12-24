@@ -317,7 +317,7 @@ export function stops(D) {
       if (input.held && snap <= 0) draw = Math.min(1, draw + dt / 0.6);
       else if (draw > 0.25) {
         // It goes where the dot is. Near enough to a tin and it leans to it.
-        const from = E.p(0, -0.02, 0.5), aimAt = E.f.clone(); let best = 0.035; for (const c of tins) if (c.up) { c.g.getWorldPosition(wp).y += 0.1; const d = wp.clone().sub(E.at).normalize(), a = d.angleTo(E.f); if (a < best) { best = a; aimAt.copy(d); } }
+        const from = E.p(0, -0.02, 0.5), aimAt = E.f.clone(); let best = Math.min(0.16, 0.035 + 0.006 * Math.max(0, shots - 5)); for (const c of tins) if (c.up) { c.g.getWorldPosition(wp).y += 0.1; const d = wp.clone().sub(E.at).normalize(), a = d.angleTo(E.f); if (a < best) { best = a; aimAt.copy(d); } }
         const v = 14 + 14 * draw, to = E.at.clone().addScaledVector(aimAt, 5.4), d = to.sub(from), T = Math.hypot(d.x, d.z) / 28; d.y += 4.905 * T * T; shoot(from, d.normalize(), v); if (++shots === 2) S.hint(); draw = 0; snap = 0.28; input.rumble(0.1, 0.5, 60);
       } else draw = Math.max(0, draw - dt * 4);
       pose(dt); step(dt); palStep(dt);
@@ -412,11 +412,11 @@ export function stops(D) {
     let left1 = false; const words = () => S.hint(S.btn('go', bites < 8 ? 'Bite' : 'Get up, whenever')); words();
     S.par((function* () {
       yield* S.wait(7); pal.see([E.at.x, E.at.y, E.at.z]); pal.want.talk = true; yield* S.line('Good sandwich.', 1.6); pal.want.talk = false; yield* S.wait(0.6); yield* S.line('Yeah.', 1.2); pal.see(null);
-      yield* S.wait(9); D.cat.q.headDown = 0.8; yield* S.wait(2.4); D.cat.q.headDown = 0;
+      yield* S.until(() => bites >= 7, 9); D.cat.q.headDown = 0.8; yield* S.until(() => bites >= 8, 2.4); D.cat.q.headDown = 0;
       yield* S.until(() => bites >= 3, 30); clock(16.8); pal.want.squat = 0; yield* S.wait(1.1); pal.see([E.at.x, E.at.y, E.at.z]); pal.want.talk = true; yield* S.line('I’m heading home. It gets dark.', 2.2); pal.want.talk = false; yield* S.line('It does do that.', 1.7);
       pal.do('wave'); yield* S.wait(1.5); pal.see(null); const go = off(p, -4, 9), on = off(p, -22, 24); left1 = true; yield* pal.walk(go.x, go.z, 1.35); yield* pal.walk(on.x, on.z, 1.35); pal.g.visible = false;
     })());
-    for (;;) { yield* S.press(bites < 8 ? 'Bite' : 'Get up, whenever'); if (bites >= 8) { if (left1) break; left1 || (yield* S.wait(0.5)); continue; } yield* eat(); yield* S.wait(0.25); }
+    for (;;) { yield* S.press(bites < 8 ? 'Bite' : 'Get up, whenever'); if (bites >= 8) break; yield* eat(); yield* S.wait(0.25); if (bites >= 8) yield* S.until(() => left1, 40); }   // nobody gets up on a friend who is saying goodbye
     yield* S.fade(1, 1.2);
   }
 

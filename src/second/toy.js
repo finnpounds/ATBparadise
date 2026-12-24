@@ -23,7 +23,7 @@ const hill = (x, z) => TOP * clamp((FOOT - Math.hypot(x, z)) / (FOOT - FLAT), 0,
 const corner = [];
 for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) corner.push(hill(i * CELL - EDGE, j * CELL - EDGE));
 const at = (i, j) => corner[((i % N) + N) % N * (N + 1) + ((j % N) + N) % N];
-const RAMP = { x: 13, z: 74, w: 1.6, up: 3.4, down: 3.4, h: 0.75 };          // somebody has to have asked for a jump
+const RAMP = { x: 0, z: 61, w: 2.4, up: 4.4, down: 4.4, h: 1.75 };          // somebody has to have asked for a jump: right on the way, and air enough off it to get all the way round
 function ground(x, z) {
   const u = (x + EDGE) / CELL, v = (z + EDGE) / CELL, i = Math.floor(u), j = Math.floor(v), p = u - i, q = v - j, a = at(i, j), b = at(i + 1, j), c = at(i, j + 1), d = at(i + 1, j + 1);
   return p + q <= 1 ? a + (b - a) * p + (c - a) * q : d + (c - d) * (1 - p) + (b - d) * (1 - q);
@@ -214,13 +214,17 @@ export async function playToy({ settings = {}, from, each, leave }) {
       yield* S.press('Open it'); yield* move(0, 0.55); yield* S.wait(0.35);
       yield* move(1, 0.22); yield* move(0, 0.22); yield* move(1, 0.2); yield* move(0.1, 0.25);
       yield* S.wait(0.5);
-      yield* S.line('This is so bad.', 1.7); yield* S.wait(0.3); yield* S.line('I love it.', 1.6);
+      yield* S.line('Wow.', 1.3); yield* S.wait(0.4); yield* S.line('I thought AI was better than this.', 2.4);
       yield* S.fade(1, 0.35);
     } },
     { id: 'ride', *run() {
       Object.assign(got, { world: false, whirl: false, juggle: false });
-      b.x = 0; b.z = 90; b.y = height(0, 90); b.heading = Math.PI; b.vx = b.vz = 0; b.onStand = false; rider(true); camSet = false; hits.off = hits.on = 0; R.arrow.visible = true;
-      let rode = 0, idle = 0, seen = false, up = false, hint = '', playing = false;
+      b.x = 0; b.z = 90; b.y = height(0, 90); b.heading = Math.PI; b.vx = b.vz = b.lean = 0; b.onStand = false; rider(true); camSet = false; hits.off = hits.on = 0; R.arrow.visible = true;
+      let rode = 0, idle = 0, seen = false, up = false, hint = '', playing = false, tricks = 0;
+      // What turns it round (Finn, 2026-12-24: let down by the AI, then "honestly, it's pretty fun, though", "wait, this is chill", from a 180 or a backflip): the first trick that comes off, then the next.
+      const landed = () => { if (!b.trick) return; const what = b.trick; b.trick = null; if (b.looped) return; S.say(/!$/.test(what) ? what : what[0].toUpperCase() + what.slice(1) + '!', 1.1); sound.tone({ type: 'triangle', freq: 520, to: 1040, len: 0.18, vol: 0.05 }); if (++tricks === 1) S.par(chill('Honestly, it’s pretty fun, though.', 2.4)); else if (tricks === 2) S.par(chill('Wait. This is chill.', 2)); };
+      const chill = function* (words, secs) { yield* S.wait(1.25); yield* S.line(words, secs); };
+      const flipHint = () => input.using === 'touch' ? S.btn('hop', 'and steer, off the ramp') : b1(input.word('hop')) + 'and ' + b1(input.using === 'pad' ? 'Stick back' : 'Z') + 'held, off the ramp';
       const tell = s => { if (s !== hint) { hint = s; S.hint(s); } };
       set.buttons('ride'); S.later(() => { set.buttons(null); sound.quiet(); rider(true); b.onStand = false; back.style.display = 'none'; });
       rideFrame(0.016); chase(0.016);
@@ -228,17 +232,17 @@ export async function playToy({ settings = {}, from, each, leave }) {
       for (; ;) {
         const dt = yield;
         pads(); rideFrame(dt); chase(dt); catStep(dt, b.x, b.z);
-        const v = speed(), d = far(); rode += v * dt; idle = v < 0.6 ? idle + dt : 0;
+        landed(); const v = speed(), d = far(); rode += v * dt; idle = v < 0.6 ? idle + dt : 0;
         if (d < 13 && !seen) { seen = true; S.say('A cat.', 1.8); meow(sound, 0.05); }
         if (d < 10) up = true;
         R.arrow.visible = !up || d > 25;
         const u = input.using;
-        tell(up && d < 14 ? (v < 2.6 ? b1(u === 'touch' ? 'Walk' : input.word('alt')) + 'Hop off' : '') : rode < 14 || idle > 3 ? S.btn('pedal', 'Ride to the arrow') : playing && rode < 40 ? S.btn('hop', 'Hop') : '');
+        tell(up && d < 14 ? (v < 2.6 ? b1(u === 'touch' ? 'Walk' : input.word('alt')) + 'Hop off' : '') : rode < 14 || idle > 3 ? S.btn('pedal', 'Ride to the arrow') : !playing && !tricks && rode < 60 && b.z > RAMP.z - 3 ? flipHint() : playing && rode < 40 ? S.btn('hop', 'Hop') : '');
         if (hits.off && v < 2.6 && b.grounded) {
           hits.off = 0; hint = ''; S.hint(); playing = true;
           sound.quiet();
           const end = yield* kendama();
-          if (end) { S.stood = end; return; }
+          if (end) { if (!tricks) yield* S.line('Honestly, it’s pretty fun, though.', 2.4); S.stood = end; return; }
           set.buttons('ride'); list(); rode = 20;
         }
         hits.off = hits.on = 0;

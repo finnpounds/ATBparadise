@@ -194,7 +194,7 @@ export function openHome({ season = 'winter', clear = false, night = false, wind
     hung = kenModel(); hung.g.position.copy(hook); R.G.add(hung.g);
     hung.ken.position.set(0, -0.09, 0.02); hung.tama.position.set(0.035, -0.36, 0.02); hung.string.visible = false;
     const cord = solid([[C(0.0014, 0.0014, 1, 4), 0xeeeae0]]); hung.g.add(cord); cord.position.set(0.022, -0.2, 0.024); cord.scale.y = 0.27; cord.rotation.z = 0.08;
-    light([0.35, 0.6, -0.75], [0, 0.5, 0], 4.2, night ? 0.12 : spring ? 3 : 0.9);
+    light([0.35, 0.6, -0.75], [0, 0.5, 0], 4.2, night ? 0.12 : spring ? 1.1 : 0.9);
   }
   const deskThings = () => { const l = laptop(), cup = mug(0x9c4a3a), beer = can(0x2f6fa8); S.add(l.root).position.copy(LAP); S.add(cup).position.set(-0.42, top, -1.82); S.add(beer).position.set(-1.3, top, -1.5); return { l, cup, beer }; };
   // The cast, lying on the desk by the laptop.

@@ -267,15 +267,20 @@ export async function playWorld(host) {
   D.reach = function* (p, r = 8) { for (;;) { const q = D.me(); if (Math.hypot(q.x - p.x, q.z - p.z) < r) return; yield; } };
   // Somebody says their lines along the bottom, looking at you, and you can ride on meanwhile.
   D.talk = function* (F, lines) { F.see(V(D.me().x, D.me().y + 1.5, D.me().z)); for (const l of [lines].flat()) yield* S.line(l); F.see(null); };
-  D.free = function* (run, { hour, month, bike = null, daynight = false, glove = null, bench = past('nobody', load().part) } = {}) {
+  // The side things that live on the island by themselves, each built by somebody else and each there only if its switch is: all of them off while the story has the frames,
+  // and only what a free stretch asks for on in it: extras: { weather: true, movie: true, radio: true, rounds: true, cozy: ['sauna', ...] } (rounds: the cat's). 'all' is everything, for after the end.
+  const COZY = ['sauna', 'balloon', 'market', 'bar', 'phone', 'leaves'];
+  D.extras = (on = {}) => { const all = on === 'all'; window.homeWeather?.hold?.(!(all || on.weather)); window.movie?.on?.(all || !!on.movie); window.radio?.on?.(all || !!on.radio); window.rounds?.on?.(all || !!on.rounds); for (const k of COZY) window.cozy?.open?.(k, all || !!on.cozy?.includes(k)); };
+  D.free = function* (run, { hour, month, bike = null, daynight = false, glove = null, extras = {}, bench = past('nobody', load().part) } = {}) {
     if (hour !== undefined) clock(hour); if (month !== undefined) host.month(month);
     D.hush(); D.show('none'); D.cat.on = 'away'; D.buttons(null); S.hint(); S.top(); S.wide(false); near(false);
     const words = document.getElementById('touch'); words?.style.removeProperty('display');
     state.settings.daynight = daynight; free = S.quiet = true; document.body.classList.remove('second'); host.game(true, bike); input.done();
     if (glove !== false) D.glove(glove);
+    D.extras(extras);
     if (bench) S.par(sameBench(D));
     try { yield* S.fade(0, 0.8); yield* run(); yield* S.fade(1, 0.6); }
-    finally { free = S.quiet = false; goal = null; state.settings.daynight = false; document.body.classList.add('second'); host.game(false); D.dress(state.build); D.buttons(null); camSet = false; S.dark = 1; }
+    finally { free = S.quiet = false; goal = null; D.extras(); state.settings.daynight = false; document.body.classList.add('second'); host.game(false); D.dress(state.build); D.buttons(null); camSet = false; S.dark = 1; }
   };
   // The lost glove (glove.js), on a post a little way along from where he is, beside the nearest road; or at { x, z, face } if a scene says.
   D.glove = (at = null) => {
@@ -286,6 +291,7 @@ export async function playWorld(host) {
   S.anyway = () => { if (free) { free = S.quiet = false; goal = null; document.body.classList.add('second'); host.game(false); } };
 
   // ---- The parts, one after another ----
+  D.extras(); window.addEventListener('extras', () => { if (!free) D.extras(); });   // one that loads later says so (dispatchEvent(new Event('extras'))) and is told where it stands
   near(false);
   const wake = () => sound.start();
   for (const e of ['pointerdown', 'keydown', 'gamepadconnected']) addEventListener(e, wake);
