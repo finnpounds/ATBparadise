@@ -7,9 +7,9 @@
 // they are set, `hold(id, false)` gives them back. window.ownTown has it all, by the building's place in world.BUILDINGS, and by story name (`at`).
 import * as THREE from 'three';
 import * as world from './world.js';
-import { PLOTS, plotAt } from './homePlots.js';
+import { PLOTS, LAID, plotAt } from './homePlots.js';
 
-const FILES = ['./homeMesh.js', './townhouses.js', './publicMesh.js', './countryBuildings.js', './homeMill.js', './homeHarbour.js', './homeCorner.js', './homeLanding.js', './homeMeadows.js', './homeSwamp.js', './homeYards.js', './homeCountry.js'];
+const FILES = ['./homeMesh.js', './townhouses.js', './publicMesh.js', './countryBuildings.js', './homeMill.js', './homeHarbour.js', './homeCorner.js', './homeLanding.js', './homeMeadows.js', './homeSwamp.js', './homeYards.js', './homeCountry.js', './smallPlacesMesh.js'];
 const mods = await Promise.all(FILES.map(f => import(f).catch(e => (console.warn('own buildings:', f, e.message), {}))));
 const OWN = Object.assign({}, ...mods.map(m => m.OWN)), M = Object.assign({}, ...mods);
 export const has = kind => !!OWN[kind];
@@ -64,7 +64,7 @@ export function buildOwn({ mirror }) {
     const lined = !!(o.points || o.line), plot = PLOTS[k] && plotAt(world, k, x, z, yaw, o);
     if (plot) {                                          // homeCountry.js: made to the land it stands on. show() takes it away, boxes and all
       let g; try { g = M.COUNTRY[k](plot.made); } catch (e) { console.warn('own piece', k, e); continue; }
-      const wood = k === 'lanternWood', u = g.userData, show = u.show, S = plot.made.spots;
+      const wood = !!LAID[k], u = g.userData, show = u.show, S = plot.made.spots;
       place(g, wood ? 0 : x, wood ? 0 : bare(x, z), wood ? 0 : z, wood ? 0 : yaw);
       if (wood && S.length) { const a = all.at(-1), mid = i => (Math.min(...S.map(s => s[i])) + Math.max(...S.map(s => s[i]))) / 2; a.x = mid('x'); a.z = mid('z'); a.near = 60 + Math.max(...S.map(s => Math.hypot(s.x - a.x, s.z - a.z))); }
       u.show = yes => { show(yes); plot.stand(yes); }; if (o.hidden) u.show(false);

@@ -1013,6 +1013,9 @@ const PIECES = [
   ['swamp', -452, 212, 0, { pond: 'Firefly Swamp', seed: 8, r: 27, snags: 17, hummocks: 6, pads: 14, reeds: 90, lodge: true, boat: true }],
   ['swamp', -487, 250, 0, { pond: 'Sundew Bog', seed: 5, r: 26, snags: 6, hummocks: 16, pads: 6, reeds: 78, walk: [[-487, 250, 2.4, 21]] }],
   ['overlook', 64, -606, 0.4], ['trailSign', 96, 66.5, -2.4, { words: 'THE LAKE' }],
+  // small places with something to do at them (src/smallPlaces.js). Below the swing, 11 m out, stays open ground
+  ['bigSwing', 219, 591, 0.8, {}], ['kiteRack', -90, 578, 0.14, {}], ['bellFence', 0, 0, 0, { along: 'Golden Hour', from: 65, side: 1 }],
+  ['boatStep', 141.2, -428.5, 2.4, {}], ['musicMill', 177, -9, -2.3, {}],
 ];
 // ---------- planted trees: [x, z, size, 0 pine, 1 broadleaf] ----------
 const PLANTED = [];
