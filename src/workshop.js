@@ -35,10 +35,10 @@ import { rideStats, testLoop, LOOP, STOP_FROM, feelOf, tuneFor } from './tune.js
 import { lowestPost, layout, SPACERS_AT } from './geometry.js';
 import { state, save, owns, conditions, keepToOwned, take } from './game.js';
 import { TRICKS as RIDE_TRICKS, FIRST as TRICK_FIRST } from './tricklist.js';
+import { SMOKE_TRICKS } from './smoketricks.js';
 import { roomOf } from './unlimited.js';
 import { packed, bagsOn, nextPlace, packAt, placeName, summary, dropOff, loadWords, onYou, otherSide } from './packing.js';
-import { forecast } from './weather.js';
-import { fromWord } from './wind.js';
+import { outlook as forecast } from './outlook.js';
 import { DARES, PAY, SIDE_PAY } from './dares.js';
 import { WORKSHOPS, STASHES, PLATES, PLATE_SET, GRAILS, LITTER, LITTER_EVERY, LITTER_SET, rarity, RARITY, SIGHTS, LIFTS, GLIDERS } from './world.js';
 import { summary as daySummary, trophies, trophyList, DAILY, STEPS as DAY_STEPS, ACTS, CLIFFORD } from './awards.js';
@@ -683,6 +683,9 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       + head('Tricks')
       + li(`Trick list · ${RIDE_TRICKS.filter(t => state.trickList?.[t[0]]).length}/${RIDE_TRICKS.length}`, `Each one's first time pays ${TRICK_FIRST} caps more. Longest line (tricks strung together with no foot down): ${state.trickLine || 0}`, RIDE_TRICKS.every(t => state.trickList?.[t[0]]))
       + RIDE_TRICKS.map(t => li(t[1] + (state.trickList?.[t[0]] ? ` · ${state.trickList[t[0]]}` : ''), t[2], !!state.trickList?.[t[0]])).join('')
+      + head('Smoke tricks')
+      + SMOKE_TRICKS.map(t => { const n = state.smokeTricks?.done?.[t.id]; return li(t.name + (n ? ` · ${n}` : ''), `${t.note}. Hold a drag (L3 or N), tap □ or R to pick it, let go`, !!n); }).join('')
+      + li(`Discs thrown through a big O · ${state.smokeTricks?.through || 0}`, 'Blow one, then throw while it hangs there', !!state.smokeTricks?.through)
       + head('Off the bike')
       + COURSES.map((c, i) => { const best = i ? state.discCourses?.[c.name]?.discBest : state.discBest; return li(i ? `${c.name} disc golf` : 'Disc golf', best ? `Best full round: ${best} throws (par ${c.par})` : `No full round yet · ${c.holes.length} holes, par ${c.par}`, !!best); }).join('')
       + li('Biathlon', state.biathlonBest != null ? `Best: ${clock(state.biathlonBest)}` : 'Not ridden yet', state.biathlonBest != null)
@@ -972,7 +975,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
           + `${fit ? `<button data-recable="1" ${can ? '' : 'disabled'}>Recable · ${o.price}</button>` : ''}<button ${state.caps >= o.loose ? '' : 'disabled'}>Buy set · ${o.loose}</button></li>`; });
       const clipRows = clips.pedals.map(sell).concat(clips.shoes.map(o => item(`data-buycloth="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, clothName(CLOTH[o.id]), 'Shoes with cleats, worn on clip-in pedals', 'kit', o.id)));
       // Every workshop has the forecast pinned up: the next half hour or so of rain and the wind (weather.js).
-      const outlook = head(`Forecast at ${W.name}`) + none(forecast(state.weather, state.wind, fromWord).join('<br>'));
+      const outlook = head(`Forecast at ${W.name}`) + none(forecast(state, W).join('<br>'));
       const alley = () => head('Alleycat') + item('data-alleycat="go"', 'Start', true, `Alleycat · ${state.alleycat?.won ?? 0} won`,
           'Four workshops as checkpoints, any order, then back here inside the time. The checkpoints are new each time.' + (state.alleycat?.best ? ` Best ${Math.floor(state.alleycat.best / 60)}:${String(Math.round(state.alleycat.best % 60)).padStart(2, '0')}.` : ''))
           + item('data-alleycat="field"', 'Start', true, `Alleycat against other riders${state.alleycat?.raced ? ` · ${state.alleycat.first ?? 0} won of ${state.alleycat.raced}` : ''}`,
@@ -2143,7 +2146,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     const cl = e.target.closest('[data-cloth]');
     if (cl) {
       const id = cl.dataset.cloth, of = cl.dataset.in;
-      if (!hasCloth(state, id)) return say('Not found yet', of === 'cleats' ? 'Any workshop but the framebuilder has clip-in shoes' : CLOTH[id].isle && CLOTH[id].isle !== MAP_ID ? `Only on ${MAPS[CLOTH[id].isle].name}` : 'Look in the woods, the co-op\'s thrift rack or the bike shop');
+      if (!hasCloth(state, id)) return say('Not found yet', of === 'cleats' ? 'Any workshop but the framebuilder has clip-in shoes' : CLOTH[id].stock === 'maker' ? 'Matt makes these, at PDOX on College Avenue in Hollis' : CLOTH[id].isle && CLOTH[id].isle !== MAP_ID ? `Only on ${MAPS[CLOTH[id].isle].name}` : 'Look in the woods, the co-op\'s thrift rack or the bike shop');
       state.kit = { ...state.kit, [of]: id };
       return dressed(KIT[of], id === 'none' ? NONE[of] : CLOTH[id].name);
     }

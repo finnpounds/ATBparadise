@@ -42,7 +42,7 @@ function buildDeer(kind) {
 }
 
 // A cottontail rabbit.
-function buildRabbit() {
+export function buildRabbit() {
   const fur = 0x8f7a62, light = 0xd9cdb8;
   const a = skeleton({ hip: 0.1, len: 0.12, w: 0.04, legR: 0.015, leg: fur, frontHip: 0.08 });
   a.torso.add(blob(0.5, 0.15, 0.15, 0.27, fur, 0, 0.03, 0.04), blob(0.5, 0.11, 0.08, 0.16, light, 0, -0.02, 0.07));

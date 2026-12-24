@@ -10,6 +10,7 @@ import { lamp, still, bakeFlat } from './partMesh.js';
 import { buildTown } from './townMesh.js';
 import { buildHarbour } from './harbourMesh.js';
 import { packed, weight, laden, carryHome, dropOff, loadWords, settle } from './packing.js';
+import { tick as postIn } from './mailorder.js';
 import { mailAt, nearestMail, offer as mailOffer, post as mailPost, call as callMessenger, MESSENGER, PRICE as MAIL_PRICE } from './mail.js';
 import { tint } from './riderMesh.js';
 import { soil, CLOTH, clothName, KIT, someone, SKIN, HAIR_COLOR, riderScale, polarOf, remarkOn } from './apparel.js';
@@ -89,7 +90,7 @@ import { createFarLand, bigWater, FAR as HORIZON, CULL } from './farland.js';
 import { seasonAt, dateName, news, HOLD, dayMinutes, monthMinutes } from './seasons.js';
 import { hoursIn, minutesTo, turnYear, monthSays } from './clock.js';
 import { ZONE, seasonHere, seasonsAt, frozenNow, endsSay } from './zones.js';
-import { CLIMATE, auroraAt, sunAt, sunTimes, sunHour, lightAt as skyLight, hhmm } from './climate.js';
+import { CLIMATE, auroraAt, moonAt, sunAt, sunTimes, sunHour, lightAt as skyLight, hhmm } from './climate.js';
 import { keptAt, snowAt, stepFresh, createCrews, careWord, setLying, MACHINES, WORDS as CARE } from './plows.js';
 import { buildMachine } from './crewMesh.js';
 import { createPhoto, album } from './photo.js';
@@ -123,7 +124,10 @@ import { layMotels, motelAt, MOTELS, SHOWER_PRICE } from './motels.js';
 import { createMotelLooks } from './motelMesh.js';
 import { biomeAt, biomeOf, groundAt, HOME } from './biomes.js';
 import { freshWind, stepWind, windAt, exposure, fromWord, blowing } from './wind.js';
-import { stepWeather, rainHeavy, KINDS, SKIES } from './weather.js';
+import { stepWeather, rainHeavy, rainVeil, rainName, SKIES } from './weather.js';
+import { when as whenItIs } from './outlook.js';
+import { SUNSETS, sunsetFor, phaseAt, litOf, lowSun } from './evening.js';
+import * as bigSky from './bigsky.js';
 import { stage, loaded } from './loading.js';
 import { seen as padKindSeen, padKind } from './pad.js';
 import { createTriggers } from './triggers.js';
@@ -132,6 +136,7 @@ import { createFlying } from './flying.js';
 import { heliMesh } from './heliMesh.js';
 import { callable as heliCallable, flownElsewhere } from './helicall.js';
 import { createSwimHoles } from './swimMesh.js';
+import { SMALL } from './smallPlaces.js';
 import { thermalSun } from './flight.js';
 import { drawLift, createLiftRide, LIFT_SPEED } from './lifts.js';
 import { fitLifts } from './liftlines.js';
@@ -139,6 +144,8 @@ import { layMetro, METRO, stationAt, legs as metroLegs } from './metro.js';
 import { createMetro } from './metroMesh.js';
 import { layMachines, liftWorks, ask as askMachines } from './machines.js';
 import { layMainStreet } from './mainstreet.js';
+import { MATT, GOSSIP } from './bespoke.js';
+import { buildBench } from './bespokeMesh.js';
 import { layTowns, STREET, TOWNS } from './towns.js';
 import { buildStreet } from './cityMesh.js';
 import { layTree, TREE } from './treespot.js';
@@ -167,6 +174,7 @@ import { book as questBook, onNow, ready, start as startQuest, end as endQuest, 
   PHOTO, photoWant, photoMatches, LOST, lostSpot, bonkTop, BONK_PAY, sunsetTop, RUNS, climb as climbOf, kaiWkg, CLIMB_PAY, LEND_KM, lend, lentBack } from './quests.js';
 import { takeOne, pick as pickSnack, addBeer, HOUSE_BEER, SNACKS } from './snacks.js';
 import { lose as loseSpare } from './spares.js';
+import { layRailbike } from './railbike.js';
 import * as US from './units.js';
 world.clearLiftLines();   // every module has placed its things round the trees: now the late lifts' lines are cleared (world.js)
 world.layLateTrails();    // trails routed after the map was made (the way down from the Kasumi Chair), before the benching so they get it too
@@ -193,6 +201,7 @@ layCrossings(repairs.fixed(state, 'bridge') ? null : BRIDGE);          // then t
 layDraws();              // and the bridges that raise and lower are put to work: their boats, their barriers, a bench each side (drawbridges.js)
 fitLifts();              // and on the finished ground, each lift's towers are fitted to it so no cable, chair or hung bike goes through a hill (liftlines.js)
 world.sprintsOffLifts();  // and a sprint that started in a lift's station starts just down its trail instead
+layRailbike(world);      // the old quarry railway's way through the woods is cleared (railbike.js)
 layMetro();              // Wrenchberg's underground: its stations' ways down, and its lines (metro.js)
 layMachines();           // and what can be stopped and mended there, with the places to work at (machines.js)
 layTowns({ clock: !repairs.on(state) });   // The Big Ring's towns filled in: brick blocks, sidewalks, a square (towns.js)
@@ -253,8 +262,14 @@ const SKY_RAIN = new THREE.Color(0x8c979e), SKY_CLEAR = new THREE.Color(SKY);
 // The sky of each kind of weather (weather.js SKIES; 2026-12-20, Finn: "different cloud types and fog ... just better weather"):
 // [cover (a grey deck over everything), heaps (how many of the cumulus are up), high (cirrus; past 1 a veil and a halo), fog].
 // Fair is the sky as it always was. Each eases into the next over a minute or so, and clouds build as rain comes in.
-const SKY_LOOKS = { clear: [0, 0.18, 0.3, 0], fair: [0, 1, 1, 0], high: [0, 0.3, 1.6, 0], grey: [0.9, 0.45, 0, 0.18], fog: [0.1, 0.25, 0.6, 0], rain: [1, 0.55, 0, 0] };
-const OVERCAST = new THREE.Color(0xa7acb0), FOG_DAY = new THREE.Color(0xc6cbcf), SEA_DAY = new THREE.Color(0xe9eef4), SEA_NIGHT = new THREE.Color(0x18202e), skyLook = [0, 1, 1, 0, 0, 0.5], skyGoal = [0, 0, 0, 0, 0, 0.5];
+// Then, since 2026-12-24, broken cloud, mackerel sky (how much of each), and gloom: how dark a storm makes it.
+const SKY_LOOKS = { clear: [0, 0.18, 0.3, 0, 0, 0, 0], fair: [0, 1, 1, 0, 0, 0, 0], high: [0, 0.3, 1.6, 0, 0, 0, 0], grey: [0.9, 0.45, 0, 0.18, 0, 0, 0], fog: [0.1, 0.25, 0.6, 0, 0, 0, 0], rain: [1, 0.55, 0, 0, 0, 0, 0],
+  broken: [0, 0.75, 0.4, 0, 1, 0, 0], mackerel: [0, 0.12, 0.7, 0, 0, 1, 0], towers: [0, 1, 0.6, 0, 0.25, 0, 0],
+  drizzle: [1, 0, 0, 0.42, 0, 0, 0], sun: [0.05, 1, 0.4, 0, 0.35, 0, 0], thunder: [1, 0.9, 0, 0, 0, 0, 1], steady: [1, 0.35, 0, 0.12, 0, 0, 0.25] };
+// How long before a rain its sky begins to come over, in seconds: high cloud thickens slowly ahead of steady rain, a storm stands up on the horizon.
+const COMES = { passing: 90, shower: 150, steady: 330, drizzle: 210, sun: 40, thunder: 200 };
+const OVERCAST = new THREE.Color(0xa7acb0), FOG_DAY = new THREE.Color(0xc6cbcf), SEA_DAY = new THREE.Color(0xe9eef4), SEA_NIGHT = new THREE.Color(0x18202e), skyLook = [0, 1, 1, 0, 0, 0.5, 0, 0, 0], skyGoal = [0, 0, 0, 0, 0, 0.5, 0, 0, 0], evening = { ...SUNSETS.plain }, STORMY = new THREE.Color(0x5b6570), ROSY = new THREE.Color(0xffa6a0);
+let sunsetIs = null;                   // a sunset asked for by name (the second story, D.sunset), or null for the evening's own
 let skyFresh = true;
 // Fog lies in the valleys as a sea of cloud with a top (Finn, 2026-12-21: "having some fog sometimes ... maybe even be able to pop
 // above the clouds"): in a foggy spell, and on the mornings that have mist. Down in it the view closes in as fog always did; climb out
@@ -275,7 +290,7 @@ function clearDay() {
   skyFresh = true;
 }
 window.weatherSky = k => { if (SKIES[k]) { state.weather.sky = k; skyFresh = true; } return state.weather.sky; };   // for testing
-let shower = 0;     // how much of the rain is showing, 0 to 1, eased in and out
+let falling = 0, shower = 0;           // how hard the rain comes down, and how much of the sky it has taken, 0 to 1, eased in and out
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 220 });
@@ -293,7 +308,7 @@ const WEEK = /[?&](swap|show|dig)\b/.exec(location.search)?.[1];   // ?swap, ?sh
 if (/night/.test(location.search)) { state.settings.daynight = true; state.clock = 22; }
 if (/party/.test(location.search)) { state.settings.daynight = true; state.clock = 22; state.partyTonight = true; }   // a party at the bar tonight (hangouts.js)
 state.clock ??= 9;
-const SKY_NIGHT = new THREE.Color(0x0a1124), SKY_DUSK = new THREE.Color(0xe0956a), sky = new THREE.Color();
+const SKY_NIGHT = new THREE.Color(0x0a1124), SKY_DUSK = new THREE.Color(0xa07f98), sky = new THREE.Color();
 const HEMI_DAY = new THREE.Color(0xd3e1ff), HEMI_NIGHT = new THREE.Color(0x7d8fc4), GROUND_DAY = new THREE.Color(0x7d7a62), GROUND_NIGHT = new THREE.Color(0x1d2530);
 const SUN_DAY = new THREE.Color(0xffedc8), SUN_LOW = new THREE.Color(0xffb070), MOON = new THREE.Color(0x9fb4ff);
 const FLASH = new THREE.Color(0xd8d4ff), NOON = new THREE.Vector3(50, 80, 30), MOON_AT = new THREE.Vector3(-60, 45, -80), sunLight = new THREE.Color();
@@ -321,7 +336,8 @@ scene.add(wornLamp, wornLamp.target);
 window.wornLamp = wornLamp;
 const lookDir = new THREE.Vector3(), lampPos = new THREE.Vector3();
 window.sky = skyThings;   // sky.wonder('aurora' | 'bow' | 'strike' | 'meteor') from the console   // for poking at from the browser console
-let darkSaid = false;
+let darkSaid = false, stormFar = 0;
+const farStorm = [0, 1, 0], venusDir = new THREE.Vector3(0, -1, 0);
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // How light it is now, 0 (night) to 1 (day), and the sun's height (elev, about 0.94 of a radian to 1): the island's own sun for
 // the month (climate.js). With day and night off, always just after noon.
@@ -361,14 +377,21 @@ function skyNow(dt, going) {
   firesNow();
   if (state.settings.daynight && !activities.asleep()) {
     // A day of the settings' length, slow while the sun is low and quick in the small hours (clock.js); a party you're at goes on longer.
-    const c = state.clock + hoursIn(dt, state.clock, state.year, state.settings, { party: atParty() });
+    const c = state.clock + hoursIn(dt, state.clock, state.year, state.settings, { party: atParty(), grand: SECOND ? 0 : bigSky.amount(state, week(state).n) });
     state.clock = clockOn(state, MAP_ID, c);     // a new rider's first morning waits until they have a light (isles.js)
   }
   if (world.TIDE) tideNow(dt);
-  const { h, elev, day, dusk } = daylight(), night = 1 - day;
+  const { h, elev, day, dusk } = daylight(), night = 1 - day, sunUp = elev * 0.94 * 180 / Math.PI;
+  // The moon goes round in eight days, comes up and sets (evening.js, climate.js). In the second story, a cutscene or with day and night off it is where it always was, full.
+  const dayN = week(state).n, oldMoon = SECOND || sceneClock !== null || !state.settings.daynight, grand = oldMoon ? 0 : bigSky.amount(state, dayN), big = grand > 0 ? state.bigsky.kind : null;
+  const phase = oldMoon ? null : big && sunUp < 6 ? { winter: 0.4, autumn: 0.485, summer: 0.11, spring: 0.09 }[big] : phaseAt(dayN, h);
+  const pointTo = (v, q) => v.set(Math.cos(q.up) * q.east / Math.hypot(q.east, q.south), Math.sin(q.up), Math.cos(q.up) * q.south / Math.hypot(q.east, q.south));
+  if (oldMoon) moonDir.copy(MOON_AT).normalize(); else pointTo(moonDir, moonAt(h, state.year, phase));
+  const moonlight = oldMoon ? 1 : litOf(phase) * smooth(0.12, 0.35, moonDir.y);
   // The sky: blue by day, a warm glow at sunrise and sunset, deep blue-black at night; grey in the rain.
   // (This is the horizon's colour and the fog's; sky.js darkens the dome overhead and adds the sun's glow on top.)
   sky.copy(SKY_NIGHT).lerp(SKY_CLEAR, day).lerp(SKY_DUSK, dusk * 0.4);
+  sky.multiplyScalar(1 - 0.42 * dusk * smooth(4, -5, sunUp));     // the rest of the sky goes down as the west lights up
   scene.background.copy(sky).lerp(SKY_RAIN.clone().lerp(SKY_NIGHT, night * 0.9), shower * 0.8);
   scene.fog.color.copy(scene.background);
   // Deep in the night the dark closes in (Finn, 2026-12-19: "at the darkest of night, maybe make render distance a little
@@ -377,9 +400,18 @@ function skyNow(dt, going) {
   // The weather's sky, eased toward its goal; in the last two and a half minutes before rain the clouds build and the
   // grey comes over. With day and night on, mornings are misty, more so after rain.
   {
-    const W = state.weather, kind = W.raining ? 'rain' : SKIES[W.sky] ? W.sky : 'fair', pre = W.raining ? 0 : smooth(150, 20, W.next ?? 999);
-    skyGoal.splice(0, 4, ...SKY_LOOKS[kind]);
-    skyGoal[0] = Math.max(skyGoal[0], 0.85 * pre); skyGoal[1] = Math.max(skyGoal[1], 0.8 * pre); skyGoal[2] *= 1 - pre; skyGoal[3] *= 1 - pre;
+    const W = state.weather, kind = W.raining ? (SKY_LOOKS[W.kind] ? W.kind : 'rain') : SKIES[W.sky] ? W.sky : 'fair', comes = W.raining ? null : W.plan?.[0]?.kind ?? 'shower', pre = comes ? smooth(COMES[comes] ?? 150, 20, W.next ?? 999) : 0;
+    const L = SKY_LOOKS[kind], to = comes === 'sun' ? SKY_LOOKS.sun : null;
+    skyGoal.splice(0, 4, ...L); skyGoal.splice(6, 3, L[4], L[5], L[6]);
+    if (to) { for (const [i, j] of [[0, 0], [1, 1], [2, 2], [6, 4]]) skyGoal[i] += (to[j] - skyGoal[i]) * pre; }
+    else {
+      const late = comes === 'thunder' ? smooth(70, 15, W.next ?? 999) : pre;      // a storm stands on the horizon first, then it is over you all at once
+      skyGoal[0] = Math.max(skyGoal[0], (comes === 'passing' ? 0.6 : 0.85) * late); skyGoal[1] = Math.max(skyGoal[1], comes === 'steady' || comes === 'drizzle' ? 0 : 0.8 * pre); skyGoal[3] *= 1 - pre; skyGoal[7] *= 1 - pre; skyGoal[8] = Math.max(skyGoal[8], comes === 'thunder' ? late : 0);
+      skyGoal[2] = comes === 'steady' ? Math.max(skyGoal[2], 1.6 * smooth(0, 0.3, pre)) * (1 - smooth(0.6, 1, pre)) : skyGoal[2] * (1 - pre);   // ahead of steady rain, thin high cloud and a halo, then grey
+    }
+    // Tonight's sunset, or this morning's sunrise, from the sky there is (evening.js).
+    const E = SUNSETS[sunsetIs ?? (grand > 0 ? 'grand' : sunsetFor(dayN, W.raining ? 'rain' : kind, h < 12))] ?? SUNSETS.plain, ek = skyFresh ? 1 : Math.min(1, dt / 40);
+    for (const k of ['fire', 'hue', 'bank', 'slit']) evening[k] += (E[k] - evening[k]) * ek;
     // Mornings: a thin mist, thicker after rain, and about two in five a proper sea of cloud that burns off by ten.
     const n = Math.abs(Math.sin((state.week?.n ?? 0) * 12.99 + 4.1) * 43758.5) % 1, thick = n < 0.4;
     skyGoal[4] = kind === 'fog' ? 1 - pre : 0;
@@ -387,13 +419,19 @@ function skyNow(dt, going) {
     if (newHere) skyGoal[3] = skyGoal[4] = 0;
     else if (state.settings.daynight) skyGoal[4] = Math.max(skyGoal[4], smooth(4, 5.5, sunHour(h, state.year)) * (1 - smooth(thick ? 8.5 : 7.5, thick ? 10.5 : 9.5, sunHour(h, state.year))) * (thick ? 1 : 0.35 + 0.4 * Math.max(W.wet || 0, W.puddles || 0)));
     skyGoal[5] = W.see ?? 0.5;
-    for (let i = 0; i < 6; i++) skyLook[i] = skyFresh ? skyGoal[i] : skyLook[i] + (skyGoal[i] - skyLook[i]) * Math.min(1, dt / 45);
+    if (grand > 0) {                                 // a big night: a clear sky with streaks of high cloud for the colour
+      const goal = big === 'autumn' ? [0, 0, 0.8, 0, 0, 1, 0, 0.75, 0] : [0, 0, 1, 0, 0, 1, 0, 0, 0], k = smooth(0, 0.4, grand);
+      if (sunUp < -5) goal[7] *= smooth(-14, -6, sunUp);
+      for (let i = 0; i < 9; i++) skyGoal[i] += (goal[i] - skyGoal[i]) * k;
+    }
+    for (let i = 0; i < 9; i++) skyLook[i] = skyFresh ? skyGoal[i] : skyLook[i] + (skyGoal[i] - skyLook[i]) * Math.min(1, dt / 45);
     skyFresh = false;
   }
   // The sea of cloud: its top a third to a bit over half of the way up the island, lower as it thins. Under the top the fog closes in.
-  const seaAmt = skyLook[4] * (1 - shower), seaTop = SEA.from + SEA.rise * (0.18 + 0.27 * seaAmt), lump = Math.min(12, SEA.rise * 0.1);
-  const cover = skyLook[0], fogAmt = Math.max(skyLook[3], seaAmt * smooth(seaTop + 3, seaTop - 14, camera.position.y));
+  const seaAmt = skyLook[4] * (1 - shower), seaTop = skyThings.seaTop ?? SEA.from + SEA.rise * (0.18 + 0.27 * seaAmt), lump = Math.min(12, SEA.rise * 0.1);
+  const cover = skyLook[0], under = seaAmt * smooth(seaTop + 3, seaTop - 14, camera.position.y), fogAmt = Math.max(skyLook[3] * (W => W.raining && W.kind === 'drizzle' ? 1 : 1 - 0.5 * shower)(state.weather), under), gloom = skyLook[8];   // under: down in the sea of cloud
   scene.background.lerp(OVERCAST.clone().lerp(SKY_NIGHT, night * 0.9), cover * 0.85 * (1 - shower));
+  scene.background.lerp(STORMY.clone().lerp(SKY_NIGHT, night * 0.9), 0.62 * gloom);
   scene.background.lerp(FOG_DAY.clone().lerp(SKY_NIGHT, night * 0.85), 0.85 * fogAmt);
   scene.fog.color.copy(scene.background);
   // Fog closes the view right in (to about 100 m in thick fog, halfway in a morning mist, by the same ratio on every view
@@ -413,8 +451,8 @@ function skyNow(dt, going) {
   if (state.wind) LIGHT.wlWind.value.set(...blowing(state.wind), state.wind.speed, state.wind.t % 36000);
   farLand?.show(open);
   if (Math.abs(far - camera.far) > 0.01) { camera.far = far; camera.updateProjectionMatrix(); }
-  hemi.intensity = 2.1 * (0.06 + 0.94 * day) * (1 + 0.2 * skyLook[0]);   // a little blue: shade (and cloud shadow) is cool, sunlight warm Under a grey deck more of the light is from the sky.
-  hemi.color.copy(HEMI_NIGHT).lerp(HEMI_DAY, day);
+  hemi.intensity = 2.1 * (0.06 + 0.94 * day) * (1 + 0.2 * skyLook[0]) * (1 - 0.22 * gloom);   // a little blue: shade (and cloud shadow) is cool, sunlight warm Under a grey deck more of the light is from the sky.
+  hemi.color.copy(HEMI_NIGHT).lerp(HEMI_DAY, day).lerp(OVERCAST, 0.45 * under * day);   // down in the cloud, or under a deck, the light is grey and from everywhere
   hemi.groundColor.copy(GROUND_NIGHT).lerp(GROUND_DAY, day);
   // The sun rises toward the east (+x), is in the south (+z) at noon and sets toward the west, as high and as far round as
   // the island's latitude and the month have it (climate.js). With day and night off it stays where the light always came from. sunDir is where it really is, below the horizon at night;
@@ -426,11 +464,11 @@ function skyNow(dt, going) {
     const lift = daynight ? Math.max(0.12, elev) * 0.94 : up;
     sun.position.set(Math.cos(lift) * Math.cos(a), Math.sin(lift), Math.cos(lift) * Math.sin(a)).multiplyScalar(NOON.length()).add(bike);
     sun.color.copy(SUN_DAY).lerp(SUN_LOW, Math.min(1, dusk * 1.3));
-    sun.intensity = (2.4 - 1.2 * shower) * day * day * (1 - 0.75 * cover) * (1 - 0.4 * fogAmt);
+    sun.intensity = (2.4 - 1.2 * shower) * day * day * (1 - 0.75 * cover) * (1 - Math.max(0.4 * fogAmt, 0.8 * under)) * (1 - 0.15 * skyLook[7]);
   } else {
-    sun.position.set(bike.x + MOON_AT.x, bike.y + MOON_AT.y, bike.z + MOON_AT.z);
+    if (oldMoon || moonlight < 0.02) sun.position.copy(MOON_AT).add(bike); else sun.position.copy(moonDir).multiplyScalar(NOON.length()).add(bike);   // no moon: starlight, faint, from where it always came
     sun.color.copy(MOON);
-    sun.intensity = 0.3 * night * (1 - 0.6 * shower) * (1 - 0.7 * cover);
+    sun.intensity = 0.3 * night * (oldMoon ? 1 : 0.4 + 0.95 * moonlight) * (1 - 0.6 * shower) * (1 - 0.7 * cover) * (1 - 0.8 * under);
   }
   if (dusk > 0) {
     // Golden hour: gold on what faces a low sun, ember as it goes down, and the shade filled from a violet sky.
@@ -439,16 +477,26 @@ function skyNow(dt, going) {
     sun.intensity = Math.max(sun.intensity, 3.1 * low * smooth(-0.12, 0.08, elev) * (1 - shower));
     hemi.color.lerp(VIOLET, 0.75 * dim); hemi.groundColor.lerp(MAUVE, 0.6 * dim);
     hemi.intensity *= 1 + 0.4 * dim - 0.2 * low;
+    // When the clouds overhead are alight the land goes pink with them, for the few minutes it lasts.
+    const lit = evening.fire * Math.max(evening.slit * cover, (1 - cover) * Math.min(1, 0.6 * skyLook[6] + 0.9 * skyLook[7] + 0.5 * skyLook[2])) * smooth(3, -1, sunUp) * smooth(-8, -4, sunUp) * (1 - shower);
+    hemi.color.lerp(ROSY, 0.55 * lit); hemi.intensity *= 1 + 0.2 * lit;
   }
+  if (grand > 0) { const g = grand * smooth(1, -6, sunUp); hemi.color.lerp(big === 'winter' ? VIOLET : ROSY, 0.3 * g); hemi.intensity *= 1 + 0.45 * g; }
   const moonlit = smooth(0.3, 0.1, day);             // nights a little brighter, so the land shows under the stars
-  sun.intensity *= 1 + 1.3 * moonlit; hemi.intensity *= 1 + 0.6 * moonlit;
+  sun.intensity *= 1 + 1.3 * moonlit; hemi.intensity *= 1 + (oldMoon ? 0.6 : 0.8 - 0.1 * moonlight) * moonlit;
   sun.target.position.set(bike.x, bike.y, bike.z);
   // The sea of cloud's colour: white in the sun, pink and gold low, deep blue by the moon, and the fog's own once you are down in it.
   // (The fog's colours reach the shader as the screen shows them, so this one is turned the same way.)
   if (seaAmt > 0.01) {
-    const c = LIGHT.wlSeaCol.value.copy(SEA_DAY).lerp(SUN_LOW, dusk * 0.35).lerp(OVERCAST, cover * 0.5).lerp(SEA_NIGHT, night * 0.95).lerp(scene.fog.color, smooth(seaTop + 3, seaTop - 14, camera.position.y));
+    const c = LIGHT.wlSeaCol.value.copy(SEA_DAY).lerp(EMBER, dusk * 0.12).lerp(VIOLET, dusk * 0.4).lerp(OVERCAST, cover * 0.5).lerp(SEA_NIGHT, night * 0.95).lerp(scene.fog.color, smooth(seaTop + 3, seaTop - 14, camera.position.y));
     c.convertLinearToSRGB();
   }
+  // A thunderstorm on the horizon: upwind as it comes, downwind once it has gone over.
+  const blow = state.wind ? blowing(state.wind) : [1, 0], Y = state.weather, tall = smooth(0, 1, skyLook[1]);
+  const coming = Y.raining ? 0 : Math.max(Y.plan?.[0]?.kind === 'thunder' ? smooth(COMES.thunder, 60, Y.next ?? 999) : 0, Y.sky === 'towers' ? 0.45 * tall : 0), gone = !Y.raining && Y.after === 'thunder' ? smooth(0.05, 0.8, Y.wet || 0) : 0;
+  stormFar += (Math.max(coming, gone) * (1 - cover * 0.7) * (1 - fogAmt) - stormFar) * (skyFresh || dt === 0 ? 1 : Math.min(1, dt / 15));
+  if (stormFar > 0.004) { const k = gone > coming ? 1 : -1; farStorm[0] = blow[0] * k; farStorm[1] = blow[1] * k; } farStorm[2] = stormFar > 0.004 ? stormFar : 0;
+  if (!oldMoon) pointTo(venusDir, sunAt(h + (Math.floor(dayN / 5) % 2 ? 2.5 : -2.5), state.year));   // the evening star for five days, then the morning star
   // Wonders (Finn, 2026-12-20: "Aurora Borealis in the winter time, shooting stars in the sky in the summertime ... rainbows ...
   // lightning, all that thunder"): the northern lights from mid-November to February, shooting stars on every clear night (one a
   // minute or so in summer, five a minute round mid-August, the Perseids; one in five minutes otherwise), a rainbow as a shower
@@ -461,8 +509,9 @@ function skyNow(dt, going) {
     wind: state.wind?.speed, blowing: state.wind ? blowing(state.wind) : undefined,
     aurora: auroraAt(t),
     stars: 0.2 + 0.8 * smooth(2.8, 3.3, t) * (1 - smooth(5.8, 6.3, t)) + 4 * Math.exp(-(((t - 5.4) / 0.12) ** 2)),
-    storm: W.raining && !year.snowing ? shower * (W.kind === 'steady' ? 1 : W.kind === 'shower' && t > 2.5 && t < 6.5 ? 0.5 : 0) : 0,
-    snowing: year.snowing, cover, heaps: skyLook[1] * (1 - Math.min(1, fogAmt)), high: skyLook[2], fog: fogAmt });
+    storm: W.raining && !year.snowing ? shower * (W.kind === 'steady' ? 1 : W.kind === 'thunder' ? 2.2 : W.kind === 'shower' && t > 2.5 && t < 6.5 ? 0.5 : 0) : 0,
+    snowing: year.snowing, cover, heaps: skyLook[1] * (1 - Math.min(1, fogAmt)), high: skyLook[2], fog: fogAmt,
+    falling, broken: skyLook[6], cells: skyLook[7], evening, dayN, grand, kind: big, phase, venusDir: oldMoon ? null : venusDir, far: farStorm[2] ? farStorm : null });
   if (flash > 0.001) {
     scene.background.lerp(FLASH, Math.min(0.8, flash * 0.7));
     scene.fog.color.copy(scene.background);
@@ -1136,7 +1185,7 @@ function* buildYard(i) {
   const keeper = put(buildKeeper(APRONS[i % APRONS.length]), w.keeper, Math.atan2(w.face[0], w.face[1]));
   scene.add(g);
   const [x, z] = w.keeper;
-  return { keeper, bikes: [[sale[0] ?? RIGS[i % RIGS.length], w.stand, 'in the stand'], [sale[1] ?? RIGS[(i + 3) % RIGS.length], w.parked, 'by the wall']], who: { me: keeper, name: w.name, x, z, facing: keeper.rotation.y } };
+  return { keeper, bikes: [[sale[0] ?? RIGS[i % RIGS.length], w.stand, 'in the stand'], [sale[1] ?? RIGS[(i + 3) % RIGS.length], w.parked, 'by the wall']], who: { me: keeper, name: w.name, x, z, shop: true, facing: keeper.rotation.y } };
 }
 // Your shed yard, along the garage's front wall (world.GARAGE.shed): a workbench with a vise and a pegboard, milk crates
 // holding what is in the parts bin, a repair stand with the bike you stored last, a couch, a cooler and a fire drum, and
@@ -1298,7 +1347,9 @@ function standing(who, px, pz) {
   who.posed = true;
   const to = Math.atan2(px - who.x, pz - who.z);
   if (far < 13 && far > 2 && !who.still && now - (who.waved ?? -1e9) > 120e3) { who.waved = now; act(who.me, 'wave'); }
-  live(who.me, standDt, { x: who.x, y: who.y ??= world.height(who.x, who.z), z: who.z, face: far < (who.moved ? 5 : 9) && !who.still ? to : who.facing, look: far < 22 ? [px, eyeY(px, pz), pz] : null, talk: talks(who.name) });
+  const want = { x: who.x, y: who.y ??= world.height(who.x, who.z), z: who.z, face: far < (who.moved ? 5 : 9) && !who.still ? to : who.facing, look: far < 22 ? [px, eyeY(px, pz), pz] : null, talk: talks(who.name) };
+  activities.circle.stand(who, want, standDt);         // or come over to play kendama with you (circling.js)
+  live(who.me, standDt, want);
 }
 const eyeY = (x, z) => world.height(x, z) + 1.6;
 // Who is talking just now, by name: whoever the words on screen are from ("Kai: “...”", a card with a quote on it), for as long as they take to say.
@@ -1321,6 +1372,12 @@ function buildLocal(px, pz) {
     if (g) g.visible = far < reach + 40;
     return far;
   };
+  if (TOWNS.length) {                                     // Matt at his sewing table, outside his shop (bespoke.js)
+    const far = show('matt', MATT.x, MATT.z, 160, () => { const g = person(MATT.who); g.userData.who = { me: g, name: MATT.name, x: MATT.x, z: MATT.z, facing: MATT.facing }; return g; });
+    if (far < 160 && localMade.has('matt')) standing(localMade.get('matt').userData.who, px, pz);
+    const off = ([x, z]) => [MATT.x - x, MATT.z - z];      // the drawing looks down its own +z, turned about to face the street
+    show('matt:bench', MATT.x, MATT.z, 120, () => { const g = buildBench({ table: off(MATT.table), rail: off(MATT.rail) }); g.rotation.y = MATT.facing; return g; });
+  }
   for (const a of locals()) {
     const far = show(a.id, a.x, a.z, 160, () => { const g = person(a.look); g.userData.who = { me: g, name: a.who, x: a.x, z: a.z, facing: a.facing }; return g; });
     if (far < 160 && localMade.has(a.id)) standing(localMade.get(a.id).userData.who, px, pz);
@@ -2203,12 +2260,19 @@ function openPost(spot) {
 }
 // The phone: call a messenger out, or find the nearest place to post from.
 let messenger = null, courier = null;
+// Off the bike it comes out in your hand (cell.js); from the saddle it is a card, and Wheels and the parts shop get you off first.
 function phone() {
   if (Math.hypot(bike.vx, bike.vz) > 2 && !activities.standing()) { toast('Stop to use the phone.', 2.5); return; }
-  if (!repairs.fixed(state, 'phone')) { toast('No answer. The line goes through the phone box, and it has no handset.', 4); return; }
+  if (activities.standing() && activities.cellOut()) return;
+  const out = to => () => { if (!activities.cellOut(to)) toast('Stop somewhere you can get off first.', 3); };
+  activities.menu(`📱 Phone · ${state.caps} caps`, [{ label: 'Watch Wheels', note: 'Silly little videos', go: out('wheels') }, { label: 'Order parts', note: 'Long Tail Parts, by post', go: out('shop') }, ...calls()]);
+}
+// Who can be rung. dead: a row that only says why not.
+function calls() {
+  if (!repairs.fixed(state, 'phone')) return [{ label: 'No signal for calls', note: 'The line goes through the phone box, and it has no handset.', dead: true, go() { toast('No answer. The line goes through the phone box, and it has no handset.', 4); } }];
   const at = activities.standing() ?? bike, o = mailOffer(state, 'messenger'), near = nearestMail(at.x, at.z);
   const busy = messenger && messenger.phase !== 'gone';
-  activities.menu(`📱 Phone · ${state.caps} caps`, [
+  return [
     ...flying.phoneRows(at, () => activities.phoned()),
     { label: busy ? `${MESSENGER.name} is ${messenger.phase === 'coming' ? 'on the way' : 'here'}` : `Call a bike messenger (${MAIL_PRICE.messenger} caps)`,
       note: busy ? (messenger.phase === 'coming' ? `About ${messenger.eta()} s out. Wait where you called from.` : 'Ride or walk up to them.') : o.ok ? `${MESSENGER.name} from ${MESSENGER.outfit} rides out, takes your ${o.note.replace(/ ·.*/, '')}` : o.note,
@@ -2222,10 +2286,11 @@ function phone() {
       } },
     ...(near ? [{ label: `Nearest ${near.kind === 'post' ? 'post office' : 'mailbox'}: ${US.far(Math.hypot(near.x - at.x, near.z - at.z))} ${compass(near.x - at.x, near.z - at.z)}`,
       note: `Mark it as the waypoint · ${near.kind === 'post' ? 'free' : `${MAIL_PRICE.box} cap`} to mail finds home`, go() { setWaypoint({ x: near.x, z: near.z }); save(); toast('Waypoint set.', 2); } }] : []),
-  ]);
+  ];
 }
 // The messenger: rides in on a track bike with a bag on their back, waits, takes the load, rides off.
 function messengerFrame(dt) {
+  for (const p of postIn(state, dt)) { take(p.slot, p.id, p.condition, true, 'came in the post from Long Tail Parts'); sound.pickup?.(); toast(`Post: ${p.name} is on your shelf at home, from Long Tail Parts.`, 6); save(); }
   if (!messenger) return;
   const carrying = loadWords(state), me = activities.standing() ?? bike, ev = messenger.tick(dt, me);
   if (ev === 'here') speak(MESSENGER.name, MESSENGER.outfit, `“Here. Hand it over.” Come up to ${MESSENGER.name}.`, 5);
@@ -2500,6 +2565,7 @@ function followed() {
 }
 // Off the bike with it still rolling: one of the moves to learn, known once done.
 function stepOff() {
+  if (railbiking?.on()) { railbiking.choices().find(o => /off/.test(o.label))?.go(); return false; }
   const rolling = !activities.busy() && Math.hypot(bike.vx, bike.vz) > 2, off = activities.hopOff();
   if (off && rolling) (state.knows ??= {}).stepoff = 1;
   return off;
@@ -2809,12 +2875,16 @@ function parkPose(p) {
 const swimHoles = createSwimHoles({ scene });   // the rope swings by the water, and the splashes (swimMesh.js)
 window.swimHoles = swimHoles;   // for poking at from the browser console
 const activities = createActivities({ heliCalls: () => heliCallable(state), renderer, talked, speech: { more: free => moreSaid(free), next: () => nextSaid(), say: (...a) => talkCard(...a) }, chat: name => repairs.chat(state, name), sat: (x, z) => storyEvents(repairs.sat(state, x, z)), dares: { flew: (...a) => dares.flew(...a), rest: (...a) => dares.rest(...a), touched: (...a) => dares.touched(...a), at: id => { const d = dares.list.find(q => q.id === id); return d && dares.open(d) && asks(d); },
-    target: (x, z) => dares.list.some(d => d.kind === 'hit' && Math.hypot(d.x - x, d.z - z) < 90) }, riderLook: r => personLook(someone(ROSTER.indexOf(r) + 1)), scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, drawBike: dt => poseBike(bikeMesh, bike, false, dt), award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), take, chart: () => fog.reveal(0, 0, world.HALF * 1.5), openShed: () => openParts('garage', true), phone: () => phone(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z), fell: (t, away, done) => fellTreeMesh(t, away, done), water: swimHoles, sky: () => flying.sky });
+    marks: (x, z) => dares.list.filter(d => d.kind === 'hit' && Math.hypot(d.at[0] - x, d.at[2] - z) < 90).map(d => [...d.at, 0.6]) }, riderLook: r => personLook(someone(ROSTER.indexOf(r) + 1)), scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, drawBike: dt => poseBike(bikeMesh, bike, false, dt), award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), take, chart: () => fog.reveal(0, 0, world.HALF * 1.5), openShed: () => openParts('garage', true), phone: () => phone(), calls: () => calls(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z), fell: (t, away, done) => fellTreeMesh(t, away, done), water: swimHoles, sky: () => flying.sky });
 window.activities = activities;   // the same
+// The small places with something to do at them (smallPlay.js): only a map that has any loads it.
+const smallPlay = ourTown && world.PIECES.some(p => SMALL[p[0]]) ? (await import('./smallPlay.js')).createSmallPlay({ scene, state, sound, toast: (...a) => toast(...a), earn: (...a) => earn(...a), save: () => save(), pieces: ourTown.pieces }) : null;
+if (smallPlay) { activities.setSmall(smallPlay); window.smallPlay = smallPlay; }
 // Boats (boating.js, boats.js): the canoes by the water, the Oru carried on the bike, the sailboats; afloat, a frame of its own.
 const boating = createBoating({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02),
   look: () => personLook(state), firstPerson: () => footFirst(state.settings), save: () => save(), landed: () => { firstFrame = true; cruise = false; } });   // ashore, the pedals don't go on by themselves
 window.boating = boating;
+const railbiking = world.RAILBIKE ? (await import('./railbiking.js')).createRailbiking({ scene, camera, world, bike, state, sound, toast: (...a) => toast(...a), bikeMesh: () => bikeMesh, you: () => activities.walker() }) : null;   // the rail bike and the echo, on a map that has them
 // Hang gliders on the tops and the helicopter in town (flying.js, flight.js); in the air, a frame of its own.
 const flying = createFlying({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02),
   seen: () => fog.share(), tell: (head, text) => answer('', head, text, 9), mend: (job, done) => activities.toWork(job, { finished: () => { done(); earn(HELI_PAY, 'The helicopter flies again.'); } }),   // broken in a story game (helifix.js)
@@ -2869,7 +2939,7 @@ const shopDog = createDog({ scene, world, bike, state, sound, camera, earn: (...
 window.pondlife = pondlife; window.shopDog = shopDog;
 function smallLife(dt, now) {
   const { h, day } = daylight();
-  pondlife.frame(dt, { t: year.life, h, dark: 1 - day, rain: shower, frozen: lookHere.frozen });
+  pondlife.frame(dt, { t: year.life, h, dark: 1 - day, rain: falling, frozen: lookHere.frozen });
   shopDog.frame(dt, now);
 }
 const trailFx = createTrailFx({ scene, world, bike, season: () => lookHere, cherries: world.TREES.filter(isCherry), water: skyThings.puddle });
@@ -2977,12 +3047,18 @@ function hubPose(r, i, ride, me, now, face) {
   me.rotation.z = dancing ? 0.08 * Math.sin((now / 1000) * 116 / 60 * Math.PI + i * 2) : 0;
 }
 // Everyone's smoke (smoke.js): goes with the breeze where you are, as light as the sky and the sun make it.
-const smokeLight = new THREE.Color();
+const smokeLight = new THREE.Color(), smokeSun = { dir: new THREE.Vector3(), col: new THREE.Color(), map: null, mat: sun.shadow.matrix }, smokeLamp = { at: new THREE.Vector3(), dir: new THREE.Vector3(), col: new THREE.Color(), cos: 1 };
 let airAt = [Infinity, 0], air = 1;
 function smokeNow(dt) {
   smokeLight.copy(hemi.color).multiplyScalar(hemi.intensity * 0.26).add(tmpLight.copy(sun.color).multiplyScalar(sun.intensity * 0.12)).addScalar(0.035);
   smokeLight.lerp(tmpLight.setScalar((smokeLight.r + smokeLight.g + smokeLight.b) / 3), 0.6);   // mostly grey, a little of the sky
   if (metro.on()) smokeLight.setRGB(0.6, 0.57, 0.52);   // lit by the car's own lamps, and no wind in there
+  // What it catches: the sun or the moon (its shadow map says where), fires, and a headlamp, your own first.
+  const L = metro.on() ? null : wornLamp.visible ? wornLamp : headlamp.visible ? headlamp : null;
+  if (L) { L.getWorldPosition(smokeLamp.at); L.target.getWorldPosition(smokeLamp.dir).sub(smokeLamp.at).normalize(); smokeLamp.col.copy(L.color).multiplyScalar(0.035 * L.intensity); smokeLamp.cos = Math.cos(L.angle); }
+  smokeSun.map = metro.on() ? null : sun.shadow.map?.depthTexture ?? null;
+  smokeSun.dir.copy(sun.position).sub(sun.target.position).normalize(); smokeSun.col.copy(sun.color).multiplyScalar(sun.intensity);
+  activities.smoke.lit(smokeSun, LIGHT.wlFire.value, L && smokeLamp);
   activities.smoke.frame(dt, (x, z) => {
     if (metro.on()) return [0, 0];
     if (Math.hypot(x - airAt[0], z - airAt[1]) > 4) { airAt = [x, z]; air = exposure(world, x, z); }
@@ -2997,7 +3073,8 @@ function stepRiders(dt) {
 }
 function drawRiders(dt) {
   const now = performance.now(), you = activities.standing() ?? bike;
-  activities.film.world(dt, riders.riders, you, r => activities.talking(r) || !!activities.holding(r));   // two of them filming each other on the kendama
+  activities.circle.fresh(dt);
+  activities.film.world(dt, riders.riders, you, r => activities.talking(r) || !!activities.holding(r) || activities.circle.has(r));   // two of them filming each other on the kendama
   // Someone at a hangout saying something: the ones round them look at them, and some nod or laugh once it's said.
   const speaker = riders.riders.find(r => r.at?.hub && talks(r.name)) ?? null;
   let built = false;                                    // one whole bike and rider is made a frame (each is tens of ms): the rest keep their simple shape a frame longer
@@ -3060,14 +3137,14 @@ function drawRiders(dt) {
       const yours = !going && !a.dance && youFar < 6 && (a.hub ? activities.eyeing(r) || !!held : a.face == null);
       // What they watch: you when it's you they have to do with; whoever is talking; else, by turns, you if you're by them, and what is about.
       const s = speaker !== r && speaker?.at.hub === a.hub && a.hub ? speaker.at.walk : null, eyes = p => [p[0], world.height(...p) + 1.55, p[1]];
-      const look = yours || held || (youFar < 7 && !s && Math.sin(now / 2900 + i * 2.1) > 0.1) ? [you.x, eyeY(you.x, you.z), you.z] : s ? eyes(s) : null;
+      const look = a.gaze ? [x + Math.sin(a.face) * 40, 60 + world.height(x, z), z + Math.cos(a.face) * 40] : yours || held || (youFar < 7 && !s && Math.sin(now / 2900 + i * 2.1) > 0.1) ? [you.x, eyeY(you.x, you.z), you.z] : s ? eyes(s) : null;
       if (s) d.heard = now; else if (d.heard) { if (!r.gest && Math.random() < 0.55) r.gest = Math.random() < 0.6 ? 'nod' : 'laugh'; d.heard = 0; }
       if (r.gest) { act(d.me, r.gest, [you.x, 0, you.z]); r.gest = null; }
       if (held && doing(d.me) !== 'offer') act(d.me, 'offer', [you.x, 0, you.z]); else if (!held && doing(d.me) === 'offer') putAway(d.me);
       const showing = r.show && now < r.show.until ? r.show.sesh : held ?? r.sesh, lift = showing === r.sesh ? r.sesh?.lift ?? 0 : 0;
-      live(d.me, dt, activities.film.dress(r, { x, y: world.height(x, z), z, face: t < 1 ? a.heading : aim ? Math.atan2(aim.at[0] - x, aim.at[2] - z) : yours ? toYou : a.facing, look: aim ? aim.at : t < 1 || going ? null : look, sesh: aim ? null : showing, lift: doing(d.me) ? 0 : lift, aim: aim?.draw,
-        talk: talks(r.name), off: t < 1 ? { x: a.bike[0], z: a.bike[1], heading: a.heading, t } : null, beat: dancing ? now / 1000 * 116 / 60 : null, dance: i }, d.me));
-      if (showing && d.me.userData.held.k > 0.9 && youFar < 30 && (showing.hold === 'smoke' || showing.hold === 'joint') && !aim) { d.me.updateMatrixWorld(true); const K = SMOKES[showing.id]; activities.smoke.follow(r, { ...smokeAt(d.me), lift: doing(d.me) ? 0 : lift, big: showing.hold === 'joint' || K?.weed ? 1.4 : K?.vape ? 1.7 : 1 }, dt); }
+      live(d.me, dt, activities.circle.dress(r, activities.film.dress(r, { x, y: world.height(x, z), z, face: t < 1 ? a.heading : aim ? Math.atan2(aim.at[0] - x, aim.at[2] - z) : yours ? toYou : a.facing, look: aim ? aim.at : t < 1 || going ? null : look, sesh: aim ? null : showing, lift: doing(d.me) ? 0 : lift, aim: aim?.draw,
+        talk: talks(r.name), off: t < 1 ? { x: a.bike[0], z: a.bike[1], heading: a.heading, t } : null, beat: dancing ? now / 1000 * 116 / 60 : null, dance: i }, d.me), d.me));
+      if (showing && d.me.userData.held.k > 0.9 && youFar < 30 && (showing.hold === 'smoke' || showing.hold === 'joint') && !aim) { d.me.updateMatrixWorld(true); const K = SMOKES[showing.id]; activities.smoke.follow(r, { ...smokeAt(d.me), still: !going, lift: doing(d.me) ? 0 : lift, big: showing.hold === 'joint' || K?.weed ? 1.4 : K?.vape ? 1.7 : 1 }, dt); }
       return;
     }
     if (down) {                                         // laid down on its left side, the rider crouched at it, till you turn up: up and waving
@@ -3299,6 +3376,10 @@ activities.setCrowd((x, z) => {                // on foot by a hangout with peop
   const h = hangouts.near(x, z, 12), folk = h ? hangouts.members(h).filter(r => !r.at.leaving && Math.hypot(r.at.walk[0] - x, r.at.walk[1] - z) < 7) : [];
   return folk.length ? { name: h.name, fire: !!h.fire, folk } : null;
 });
+// The kendama circle (circling.js): who is about, and what there is to stand round and keep time to.
+activities.setCircle({ riders: riders.riders, hang: (r, spot) => { riders.hang(r, spot); hungAt.set(r.id, performance.now()); }, leave: r => riders.leave(r), busy: r => activities.talking(r) || !!gang?.riding && gang.members.includes(r),
+  fire: (x, z) => { const h = HUBS.filter(h => h.fire && Math.hypot(h.fire[0] - x, h.fire[1] - z) < 6).sort((a, b) => Math.hypot(a.fire[0] - x, a.fire[1] - z) - Math.hypot(b.fire[0] - x, b.fire[1] - z))[0]; return h ? { at: h.fire, logs: h.logs } : null; },
+  music: (x, z) => partyNow && Math.hypot(world.BAR.yard[0] - x, world.BAR.yard[1] - z) < 60 ? sound.partyBeat?.() ?? null : null });
 activities.setFires((x, z, r) => hangouts.fireBy(x, z, r, partyNow));   // the fires others are round, to sit and cook at
 // Friends at your fire (sesh.js; Finn, 2026-12-21: "fires and camping and stuff when you encounter someone"): camped out, now and then
 // a rider you're friends with turns up, leans the bike and stands by the fire with theirs, talks, hands you something, and heads off
@@ -3357,7 +3438,7 @@ function riderEvents(list) {
     if (meetups.event(e)) continue;
     if (e.kind.startsWith('group')) groupEvent(e);
     if (e.kind === 'say') e.r.waveAt = performance.now();
-    if (e.kind === 'say') toast(`${e.r.name}: “${(Math.random() < 0.3 && remarkOn(state, Math.random() * 9, look.snow > 0.3)) || e.text}”`, 3);   // now and then it's your clothes they notice
+    if (e.kind === 'say') toast(`${e.r.name}: “${(Math.random() < 0.3 && remarkOn(state, Math.random() * 9, look.snow > 0.3)) || (TOWNS.length && Math.random() < 0.08 && GOSSIP[Math.floor(Math.random() * GOSSIP.length)]) || e.text}”`, 3);   // now and then it's your clothes they notice
     if (e.kind === 'calls') speak(e.r.name, 'Broken down by the trail', `“${e.text}” Stop by them and press ${padSeen ? 'd-pad ◀ ▶' : 'Enter'}.`, 9);
     if (e.kind === 'gone') toast(`${e.r.name} got it going and rode off.`);
     questRiderEvent(e);
@@ -3537,7 +3618,7 @@ function footWorld(dt, now) {
   critters.frame(dt, now);
   chickens.frame(dt, now); livestock.frame(dt, now); legends.frame(dt, now, { x: w.x, z: w.z });
   birdFrame(dt, activities.walker());
-  animals.frame(dt, now);
+  animals.frame(dt, now); catRounds?.frame(dt);
   groupFrame(dt);
   meetups.frame(dt, now);
   hubFrame(dt, now);
@@ -3692,6 +3773,8 @@ function placeOnFoot(x, z) {
   if (pals) return put('Your friends', pals.label, pals.go);
   const told = second?.offered(x, z)[0];
   if (told) return put('', told.words, told.go);
+  const lent = townNights?.offered(x, z);              // the box of radios on the library steps
+  if (lent) return put('', lent.words, lent.go);
   const taught = school?.offer(x, z);
   if (taught && !taught.again) return put(taught.name, taught.say, taught.go);
   const order = orderHere(x, z, true);
@@ -3741,6 +3824,7 @@ function placeOnFoot(x, z) {
   if (pad && Math.hypot(pad.x - x, pad.z - z) < 6) return carried(pad.name, 'takes the helicopter up', () => flying.here()?.go());
   const parked = flying.parked();
   if (parked && Math.hypot(parked.x - x, parked.z - z) < 8) return put('The helicopter', 'flies it, or sends it away', () => flying.parkedCard(() => activities.bring()));
+  if (railbiking?.byBell(x, z)) return put('The quarry bell', 'rings it', railbiking.strike);
   const bothy = bothyAt(x, z);
   if (bothy) return put(bothy.n, 'stays the night', () => activities.bothy(bothy));
   const inn = motelAt(x, z, 3);
@@ -4147,12 +4231,13 @@ function helpMenu(r) {
 }
 let shelterAt = [Infinity, 0], shelterGoal = 1, shelter = 1;   // how much of the open-ground wind reaches the bike (wind.js exposure)
 // The weather and the wind go on whether you ride or not (on foot too, Finn 2026-12-20: the rain froze in mid-air while walking).
+let skyAsk = 0;
 function weatherNow(dt) {
   const W = state.weather, wetBefore = W.wet, puddlesBefore = W.puddles || 0;
   if (!W.raining && W.next !== undefined) W.next -= dt * (year.showers - 1);
-  const turned = stepWeather(W, dt, { start: firstFrame && /rain/.test(location.search) });
-  if (turned) toast(turned === 'start' ? (year.snowing ? 'Snow is coming in. Fresh powder is slow going until the plows and groomers are round: wide tyres float on it.' : `Rain is coming in: ${KINDS[W.kind].name}. The trails will get slick: knobby tyres help.`)
-    : (year.snowing ? 'The snow has stopped.' : 'The rain has stopped. The trails will dry out.') + ({ fog: ' Fog is settling in.', clear: ' The sky is clearing.', grey: ' It stays grey.' }[W.sky] ?? ''));
+  const turned = stepWeather(W, dt, { start: firstFrame && /rain/.test(location.search), when: whenItIs(state) });
+  if (turned) toast(turned === 'start' ? (year.snowing ? `Snow is coming in: ${rainName(W.kind, true)}. Fresh powder is slow going until the plows and groomers are round: wide tyres float on it.` : `Rain is coming in: ${rainName(W.kind)}. The trails will get slick: knobby tyres help.`)
+    : (year.snowing ? 'The snow has stopped.' : 'The rain has stopped. The trails will dry out.') + ({ fog: ' Fog is settling in.', clear: ' The sky is clearing.', grey: ' It stays grey.', broken: ' The sun is breaking through.', mackerel: ' A mackerel sky.' }[W.sky] ?? ''));
   const snowing = W.raining && year.snowing;
   if (snowing) W.wet = Math.max(0, wetBefore - dt / 300);   // snow doesn't soak the trails
   W.powder = Math.max(0, Math.min(1, (W.powder || 0) + dt * (snowing ? 1 / 120 : -1 / 600)));
@@ -4170,7 +4255,10 @@ function weatherNow(dt) {
   // Wind: one breeze over the map, gusting, sheltered in the woods and hollows, stronger on the tops.
   // How exposed the bike is changes only as it moves, so it is looked up every 2 m or so.
   state.wind ??= freshWind();
-  stepWind(state.wind, dt, W.raining && W.kind !== 'passing');
+  stepWind(state.wind, dt, W.raining && !['passing', 'sun', 'drizzle'].includes(W.kind));
+  if (!SECOND && state.settings.daynight && (skyAsk -= dt) <= 0) { skyAsk = 1; bigSky.decide(state, week(state).n, year.showers);   // is tonight a big one (bigsky.js)
+    const S = state.clock > 12 ? bigSky.amount(state, week(state).n) : 0, k = state.bigsky?.kind;      // and those out riding stop to look at it: at the moon, the comet, the south's Milky Way, or between the sunset and the northern lights
+    riders.gaze(S > 0.7 && !W.raining, bike, k === 'autumn' ? Math.atan2(moonDir.x, moonDir.z) : k === 'spring' ? Math.atan2(sunDir.x, sunDir.z) - 0.42 : k === 'summer' ? -0.35 : -2.3); }
 }
 // Rain and snow falling round the camera, eased in and out with the shower, and the rider's clothes wet by it.
 // The drops and flakes stay put in the world as the camera moves (they used to ride along with it, so riding through the
@@ -4178,10 +4266,11 @@ function weatherNow(dt) {
 // leans the way it moves past you: with the wind, and back toward you as you ride into it.
 const fallAt = new THREE.Vector3(), fallVel = new THREE.Vector3(), wrap = (v, half) => v - Math.floor((v + half) / (2 * half)) * 2 * half;
 function fallNow(dt) {
-  shower += (rainHeavy(state.weather) - shower) * Math.min(1, dt / 8);
-  tint(bikeMesh.userData.dyed ?? [], state.dirt || 0, year.snowing ? 0 : shower);   // mud and rain on the clothes
-  rain.visible = shower > 0.02 && !year.snowing;
-  snowfall.visible = shower > 0.02 && year.snowing;
+  falling += (rainHeavy(state.weather) - falling) * Math.min(1, dt / 8);
+  { const W = state.weather, v = W.raining ? Math.max(rainHeavy(W), W.kind === 'drizzle' ? 0.6 : 0) * rainVeil(W) : 0; shower += (v - shower) * Math.min(1, dt / 8); }
+  tint(bikeMesh.userData.dyed ?? [], state.dirt || 0, year.snowing ? 0 : falling);   // mud and rain on the clothes
+  rain.visible = falling > 0.02 && !year.snowing;
+  snowfall.visible = falling > 0.02 && year.snowing;
   const c = camera.position, jump = c.distanceTo(fallAt) > 30;   // a jump (fast travel, the train) starts the box afresh
   const dx = jump ? 0 : c.x - fallAt.x, dy = jump ? 0 : c.y - fallAt.y, dz = jump ? 0 : c.z - fallAt.z;
   fallAt.copy(c);
@@ -4195,9 +4284,10 @@ function fallNow(dt) {
       P[i + 2] = wrap(P[i + 2] + (Math.cos(snowSway[j] * 0.7) * 0.3 + 0.6 * wz) * dt - dz, 20);
       P[i + 1] = wrap(P[i + 1] - dt * 1.1 - dy - 10, 10) + 10;
     }
+    snowGeo.setDrawRange(0, Math.ceil(SNOW_N * Math.min(1, 0.15 + 0.9 * falling)));
     snowGeo.attributes.position.needsUpdate = true;
     snowfall.position.set(c.x, c.y - 8, c.z);
-    snowfall.material.opacity = 0.9 * shower;
+    snowfall.material.opacity = Math.min(1, 0.35 + 0.65 * falling);
   }
   if (rain.visible) {
     const P = rainGeo.attributes.position.array, fall = dt * 14;
@@ -4207,9 +4297,10 @@ function fallNow(dt) {
       P[i + 1] = wrap(P[i + 1] - fall - dy - 10, 10) + 10;
       P[i + 3] = P[i] + sx; P[i + 4] = P[i + 1] - 0.5; P[i + 5] = P[i + 2] + sz;
     }
+    rainGeo.setDrawRange(0, Math.ceil(RAIN_N * Math.min(1, 0.25 + 0.8 * falling)) * 2);   // a drizzle is fewer drops, a storm all of them
     rainGeo.attributes.position.needsUpdate = true;
     rain.position.set(c.x, c.y - 8, c.z);
-    rain.material.opacity = 0.55 * shower;
+    rain.material.opacity = 0.55 * falling;
   }
 }
 // Photo mode, the replay and the camera (photo.js). What a picture can be of: the animals, the people by the trails and the bike.
@@ -4217,6 +4308,7 @@ function photoSubjects() {
   const out = [], at = (o, up) => [o.position.x, o.position.y + up, o.position.z];
   for (const h of animals.herds) for (const d of h.deer) if (d.a.root.visible) out.push({ kind: d.kind, at: at(d.a.root, d.kind === 'fawn' ? 0.45 : 0.8), h: d.kind === 'fawn' ? 0.9 : d.kind === 'buck' ? 1.7 : 1.4 });
   for (const c of animals.cats) if (c.a.root.visible) out.push({ kind: 'cat', name: c.c.name, at: at(c.a.root, 0.15), h: 0.35 });
+  if (catRounds?.root.visible) out.push({ kind: 'cat', name: 'The cat', at: at(catRounds.root, 0.15), h: 0.35 });
   for (const r of animals.rabbits) if (r.on) out.push({ kind: 'rabbit', at: at(r.a.root, 0.12), h: 0.3 });
   for (const f of critters.flocks) for (const b of f.birds) out.push({ kind: 'goose', at: at(b.g, 0.4), h: 0.8 });
   if (critters.squirrel.visible) out.push({ kind: 'squirrel', at: at(critters.squirrel, 0.1), h: 0.22 });
@@ -4445,7 +4537,7 @@ function readPad() {
   return { cruise, pedal: Math.max(crossKept ? 0 : B(0), Math.min(1, (-ay - 0.15) / 0.8)), back: Math.max(0, (ay - 0.4) / 0.6), front, rear, steer: curve(ax), lean: curve(ay), hop: circle || legPress ? 1 : 0, hopHeld: B(1) > 0.5 || legHop ? 1 : 0,
     stand: B(2) > 0.5 || legStand ? 1 : 0, walk, shift: r1 - l1, shiftFront: up - down, nav,
     move: [curve(ax) + B(15) - B(14), curve(ay) + B(13) - B(12)],   // the map cursor: left stick or d-pad
-    lookX: curve(pad.axes[2] || 0), lookY: legs ? 0 : curve(pad.axes[3] || 0), drag, l3Held: B(10) > 0.5, pad };
+    lookX: curve(pad.axes[2] || 0), lookY: legs ? 0 : curve(pad.axes[3] || 0), drag, l3Held: B(10) > 0.5, squareHeld: B(2) > 0.5, pad };
 }
 // Rumble, kept gentle on the controller's link: one effect at a time and no closer than 0.12 s apart (the slide and the
 // trail's chatter used to ask up to 14 a second), a faint buzz dropped on Apple's browsers (each effect there starts
@@ -4638,7 +4730,7 @@ function nextSaid() {
 // for the button to do. The last piece never takes a press, so nothing you do next has to wait for it.
 function moreSaid(free) {
   const you = activities.walker()?.position ?? bike, by = q => q && Math.hypot(q.x - you.x, q.z - you.z) < 8;
-  const on = !!speech && speech.line.n < speech.line.say.length - 1 && !!(free || speech.line.at || by(speech.line.turn));
+  const on = !!speech && !speech.line.air && speech.line.n < speech.line.say.length - 1 && !!(free || speech.line.at || by(speech.line.turn));
   if (on) speech.asked = performance.now();
   return on;
 }
@@ -4670,7 +4762,7 @@ function subtitleFrame(now) {
 function talkCard(name, words) { hush(); speech = { line: lineOf(name, '', words, 9, { passing: true, spoken: true, held: true }) }; sayPiece(); }
 // Somebody's words in a toast ("Dez: “Nice bike.”") are speech too: along the bottom at once if nobody is speaking or only another such
 // was, else let go, since it was only in passing. What is left of it (who hands you what, the button) stays a toast.
-const NAMES = ROSTER.map(r => r.name).sort((a, b) => b.length - a.length);
+const NAMES = [...ROSTER.map(r => r.name), MATT.name].sort((a, b) => b.length - a.length);
 function toast(text, seconds = 4) {
   const h = workshop.isOpen() ? null : wordsIn(text, NAMES);
   if (h) {
@@ -5068,6 +5160,7 @@ function putBike(x0, z0, heading) {
   liftRide.abandon();
   trains.abandon();
   metro.abandon();
+  railbiking?.abandon();
   let x = x0, z = z0;
   for (let r = 0; world.blocked(x, z) && r < 12; r += 1.5) { x = x0 + r; z = z0 + r; }
   Object.assign(bike, { x, z, y: world.height(x, z), vx: 0, vz: 0, vy: 0, heading, steer: 0, wheelie: 0, wheelieRate: 0, grounded: true, walking: false });
@@ -5093,6 +5186,7 @@ const keySteer = (want, dt) => {
   keySteered += Math.max(-rate * dt, Math.min(rate * dt, want - keySteered));
   return keySteered;
 };
+let catRounds = null;    // the cat on its rounds (catwalk.js), on Homespoke
 let second = null;       // the story Second Best Day Ever, while it plays its day outside in this world (second/day.js)
 const NEAR0 = camera.near, FOV0 = camera.fov;
 const keys = {}, tap = { hop: 0, shift: 0, shiftFront: 0 };   // held keys, and presses waiting for the next frame
@@ -5120,6 +5214,7 @@ addEventListener('keydown', e => {
   if (activities.busy() && e.code === 'Tab') e.preventDefault();   // on foot, Tab opens the bag, not the next link
   const screen = workshop.isOpen() || bigmap.isOpen() || settings.isOpen();
   if (e.code === 'KeyO' && !e.repeat && !workshop.isOpen() && !settings.isOpen() && (!activities.busy() || activities.onFoot())) { bigmap.close(); return jobs.open(); }   // the mission book, from the bike, on foot or the map
+  if (activities.onFoot() && !screen && e.code === 'KeyG') { if (e.repeat) return; return activities.cell.up ? activities.cell.hide() : phone(); }   // on foot and sat down, your phone, out and away
   if (activities.onFoot() && !screen && e.code === 'KeyM' && !e.repeat) return bigmap.open(here());   // walking about, the map opens as it does riding
   if (activities.onFoot() && !screen && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) activities.hotKey(e.code);   // 1 to 9 pick what is in hand
   if (activities.busy() && !screen && e.code !== 'Escape') return;   // off the bike, the keys only aim and throw
@@ -5128,7 +5223,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyH' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen() && !crash) stepOff();
   if (e.code === 'KeyT' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) {   // T rings the bell
     const b = PARTS.bell.find(p => p.id === state.build.bell);
-    if (b && b.id !== 'none') sound.bell(b.pitch); else toast('No bell on this bike: Parts › Cockpit › Bell.', 3);
+    if (b && b.id !== 'none') { sound.bell(b.pitch); railbiking?.rang(b.pitch); } else if (railbiking?.on()) railbiking.ring(); else toast('No bell on this bike: Parts › Cockpit › Bell.', 3);
   }
   if ((e.code === 'KeyB' || e.code === 'KeyI') && !bigmap.isOpen() && !settings.isOpen()) openParts();
   if (e.code === 'Enter' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) doAction();
@@ -5151,7 +5246,7 @@ addEventListener('keydown', e => {
   // Riding, from the left hand (activities.js rideSmoke): N a drag on a cigarette, V a sip of beer, Y a bite of a snack, T a sip of coffee.
   const HAND_KEYS = { KeyN: 'smoke', KeyV: 'beer', KeyY: 'snack', KeyT: 'coffee' };
   if (HAND_KEYS[e.code] && !e.repeat && !bigmap.isOpen() && !settings.isOpen()) tap.drag = HAND_KEYS[e.code];
-  if (e.code === 'KeyR' && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) unstick();
+  if (e.code === 'KeyR' && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen() && !activities.dragging()) unstick();   // during a drag, R picks a smoke trick
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('pointerdown', () => sound.start());
@@ -5206,9 +5301,16 @@ function listen() {
 function hearWorld(dt) {
   if ((sinceEnv += dt) > 0.5) { sinceEnv = 0; listen(); sound.setEnv(surroundings()); }
   const { h, day } = daylight(), off = activities.busy() || crash;
-  sound.ambient(dt, { mix: mix({ ...heard, leaves: lookHere.leaves, rain: shower, snowing: year.snowing, frozen: lookHere.frozen, t: year.life, h, dark: 1 - day, speed: off ? 0 : Math.hypot(bike.vx, bike.vz) }),
+  sound.ambient(dt, { mix: mix({ ...heard, leaves: lookHere.leaves, rain: falling, snowing: year.snowing, frozen: lookHere.frozen, t: year.life, h, dark: 1 - day, speed: off ? 0 : Math.hypot(bike.vx, bike.vz) }),
     side: heard.side, rate: cricketRate(year.life), speed: off ? 0 : Math.hypot(bike.vx, bike.vz), paused: treeView?.isOpen() || settings.isOpen() || workshop.isOpen() || bigmap.isOpen() || dayPage.isOpen() || jobs.isOpen() || photo.busy() });
+  townNights?.frame(dt);
 }
+// The town's outdoor movie and its tiny radio (townNights.js), once the game is running, on a map with a town of its own.
+let townNights = null;
+if (ourTown?.of('library').length) setTimeout(() => import('./townNights.js').then(m => {
+  townNights = m.createNights({ scene, camera, world, town: ourTown, state, activities, album, map: MAP_ID, sound, bike, bikeMesh: () => bikeMesh, crashed: () => !!crash, daylight, busy: () => !!speech && !speech.line.air || sceneHolds(),
+    say: (who, words, secs) => { if (!speech || speech.line.air) { hush(); speech = { line: lineOf(who, '', words, secs, { passing: true, spoken: true, air: true }) }; sayPiece(); } } });
+}).catch(e => console.warn('town nights:', e)), 1500);
 
 const camGoal = new THREE.Vector3();
 let crash = null, crashThud = 0, ragdoll = null, upAt = -Infinity;   // a crash under way (ragdoll.js), when to thud again, the thrown rider's mesh, and when you last got up
@@ -5357,7 +5459,7 @@ function talk(p) {
 const canoeHere = () => Math.hypot(bike.vx, bike.vz) < 1.5 && !bike.walking ? boating.launchHere(bike.x, bike.z) : null;
 // Afloat (boating.js): the stick or W S paddles, A D or the stick turns, Shift or Square fishes from the boat; the world
 // goes on round you as when riding (the ground near the boat, the sky, the weather, the map).
-// In the air under a hang glider (flying.js): the stick or A D banks it, forward or W is faster, back or S slower. In the
+// In the air under a hang glider (flying.js): the stick or A D banks it, forward or W is faster, back or S slower, and Circle or Space folds it and opens it again. In the
 // helicopter the same stick and keys fly it, and R2 or Space climbs, L2 or Shift comes down.
 function flyFrame(dt, pad, now) {
   hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
@@ -5367,10 +5469,11 @@ function flyFrame(dt, pad, now) {
   const roll = keySteer(held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft'), dt) || touch.steer() || pad?.steer || 0;
   if (pad?.shiftFront) activities.nextHand(-pad.shiftFront);
   const hand = activities.rideSmoke(dt, tap.drag || pad?.drag || null, flying.smokeAt(), held('KeyN', 'KeyV', 'KeyY', 'KeyT') || !!pad?.l3Held);   // a drag, a sip or a bite in the air
+  const fold = !!(tap.hop || pad?.hop);                // the hang glider folded away in the air, and popped open again
   tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
   weatherNow(dt);
   const up = Math.max(held('Space'), pad?.rear || 0) - Math.max(held('ShiftLeft', 'ShiftRight'), pad?.front || 0);   // the helicopter's climb and descent
-  flying.frame(dt, { pitch, roll, up, lookX: pad?.lookX || 0, lookY: pad?.lookY || 0, pad: !!pad, hand }, now);
+  flying.frame(dt, { pitch, roll, up, fold, jolt: (...a) => rumble(pad?.pad, ...a), lookX: pad?.lookX || 0, lookY: pad?.lookY || 0, pad: !!pad, hand }, now);
   sound.quiet();
   updateTiles(bike.x, bike.z);
   fog.step(bike.x, bike.z);
@@ -5507,6 +5610,7 @@ function doAction() {
   if (performance.now() - upAt < 600) { upAt = performance.now(); return; }   // still being tapped from getting up: you stay on the bike
   if (flying.on()) return flying.action();           // in the helicopter: out, if it is set down (under a glider, nothing)
   if (liftRide.on()) return;                          // on a lift there is nothing to press
+  if (railbiking?.on()) { const c = railbiking.choices(); return c.length > 1 ? activities.menu('The rail cart', c.map(o => ({ label: o.label[0].toUpperCase() + o.label.slice(1), go: o.go }))) : c[0]?.go(); }
   if (boating.on()) return boating.action();          // afloat: land, climb aboard a sailboat, or back into your boat
   if (!bike.grounded && !sprint && !alleycat && !meetups.racing() && !activities.busy() && activities.paraRiding()) return;   // off a jump with air under it: the paraglider
   if (activities.busy()) return;                      // a card is up, or you're off the bike: Enter is the pick there
@@ -5584,6 +5688,7 @@ function offersHere() {
   if (racing) return first ?? { list: all.slice(0, 1), ask: false };
   const dash = v < 6 && dares.dashAt(bike.x, bike.z);
   if (dash) add(`race to ${dash.to.n.replace(/^The /, 'the ')}`, () => { dares.start(dash); sound.go(); toast(`${dash.title}: go! ${asks(dash)}.`, 4); }, { note: state.dares?.[dash.id] ? `${asks(dash)} · your best ${state.dares[dash.id]} s` : asks(dash), direct: true });
+  railbiking?.offers(add, slow);
   const job = trailJob();
   if (job) add(JOBS[job.kind].verb, () => workHere(job), { card: true });
   if (groupHere()) add(`join the ${gang.ride.name}`, groupMenu, { note: `With ${gang.names}`, card: true });
@@ -5606,6 +5711,7 @@ function offersHere() {
 }
 // The prompt's words for it: up to two things, and hopping off, which is always there once you've stopped.
 function offerWords() {
+  if (railbiking?.on()) return railbiking.choices().map(o => o.label).join(' · ');
   const { list, ask } = offersHere(), by = repairs.spotAt(state, bike.x, bike.z, 4), off = by?.foot ? `hop off to ${by.label}` : 'hop off';   // a plank in the shallows is got on foot
   if (!list.length) return activities.canHop().replace(/^hop off$/, off);
   const words = [...new Set(list.map(o => o.says || o.label))];   // a lift's stops are one thing here, picked on its card
@@ -5667,9 +5773,12 @@ if (SECOND) {
     me: () => activities.standing() ?? bike, month: m => { state.year = m; state.settings.seasons = 'still'; },
     // The game's own bike and finds, there or not. on: a build to be riding, or the one you have.
     game(on, build = null) { put(on); if (on) { camera.fov = FOV0; camera.updateProjectionMatrix(); if (build) state.build = build; bike.onStand = false; refit(); firstFrame = true; cruise = false; } else { if (activities.busy()) activities.bring(); bikeMesh.removeFromParent(); } },
-    clock: h => { sceneClock = h; skyFresh = true; }, fire: f => { secondFire = f; }, sun: f => { sunWrong = f; skyFresh = true; }, flakes: k => { snowFalls = k; }, freshSky: () => { skyFresh = true; }, near: close => { const n = close ? 0.03 : NEAR0; if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } },
+    clock: h => { sceneClock = h; skyFresh = true; }, fire: f => { secondFire = f; }, sun: f => { sunWrong = f; skyFresh = true; }, flakes: k => { snowFalls = k; }, sunset: k => { sunsetIs = k; }, freshSky: () => { skyFresh = true; }, near: close => { const n = close ? 0.03 : NEAR0; if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } },
     air: (dt, going) => { hearWorld(dt); fallNow(dt); trailFx.frame(dt, going ? undefined : camera.position); skyNow(dt, going); seasonNow(dt); } });
 }
+// The cat's rounds, on Homespoke (catwalk.js): the story says when it is out, and it is out by itself without one.
+if (MAP_ID === 'homespoke') catRounds = (await import('./catwalk.js')).createRounds({ scene, world, state, sound, save, earn: (...a) => earn(...a), me: () => flying.on() ? null : activities.standing() ?? bike,
+  hour: () => ({ h: state.clock, still: sceneClock !== null || !state.settings.daynight, month: state.year }), away: () => (window.day?.cat?.on ?? 'away') !== 'away' || !!flying.kitty?.aboard() });
 let drawn = 0;   // frames drawn: the loading screen goes once the second is on screen
 renderer.setAnimationLoop(now => {
   world.feetAt(activities.walker()?.position.y ?? bike.y);   // up on a bridge over a gap, or down in the gully under it
@@ -5734,9 +5843,11 @@ renderer.setAnimationLoop(now => {
   }
   if (photo.busy()) { sound.quiet(); tap.hop = tap.shift = tap.shiftFront = 0; return photo.frame(dt, pad?.raw ?? null, keys); }
   swimHoles.dress(look); swimHoles.frame(dt, camera.position, activities.rope());
+  smallPlay?.frame(dt, { at: here(), eye: camera.position, dark: nightNow, flying: activities.playing() === 'kite' });
   smallLife(dt, now);
   { const at = activities.walker()?.position ?? bike; gapBridges.frame(now / 1000, at.x, at.z, Math.hypot(...(bike.wind ?? [0, 0]))); }   // a rope bridge stirs
   drawbridgeFrame(dt, now);
+  railbiking?.world(dt, daylight().day);
   boating.world(dt, now);                             // the canoes on the banks and the sailboats going round
   flying.world(dt, now);
   activities.paraTick(dt);
@@ -5749,7 +5860,7 @@ renderer.setAnimationLoop(now => {
   if (crash) return crashFrame(dt, pad);
   const offBike = activities.busy();                  // off the bike the riding keys and numbers are not wanted
   if (offBike) { boating.hide(); flying.hide(); }
-  touch.layout(offBike ? activities.game() : trains.on() || metro.on() ? 'rail' : null);   // the on-screen grid becomes that game's own buttons
+  touch.layout(offBike ? activities.game() : trains.on() || metro.on() ? 'rail' : flying.gliding() ? 'glide' : null);   // the on-screen grid becomes that game's own buttons
   document.body.classList.toggle('hanging-out', activities.hanging());   // by a fire with people the objective can wait
   document.body.classList.toggle('talk-card', offBike && activities.talkingTo());   // what they say goes beside the card
   document.body.classList.toggle('on-foot', offBike && activities.onFoot());
@@ -5761,9 +5872,9 @@ renderer.setAnimationLoop(now => {
     bike.bagCan = null;                               // a drink open on foot is in the hand, not the stem bag
     if (activities.onFoot()) learnEv.off = 1;
     const aim = pad?.aim || { x: 0, y: 0, held: 0 };
-    const nearYou = activities.campFire() || activities.game() === 'shoot' || activities.game() === 'club' || activities.game() === 'menu' || activities.game() === 'break' || activities.filming();
+    const nearYou = activities.campFire() || activities.game() === 'shoot' || activities.game() === 'club' || activities.game() === 'menu' || activities.game() === 'break' || activities.game() === 'kendama' || activities.filming();
     if (activities.onFoot()) footWorld(dt, now);   // walking about, the world goes on round you
-    else { animals.ride(); if (nearYou) stepRiders(dt); }   // the riders round you go on: a can match, a friend at your fire
+    else { animals.ride(); if (activities.game() === 'kendama') { const w = activities.standing() ?? bike; hubFrame(dt, now); buildNear(w.x, w.z); } if (nearYou) stepRiders(dt); }   // the riders round you go on: a can match, a friend at your fire; and whoever comes over to play kendama
     if (activities.onFoot() || nearYou) campVisit(dt);
     school?.frame(dt);
     const num = c => activities.hotUp() ? 0 : held(c);   // 1, 2 and 3 answer cards and games, but walking about they pick from the hotbar (3 opened the bag)
@@ -5784,8 +5895,10 @@ renderer.setAnimationLoop(now => {
     moveChairs(now);                                  // lifts, trains and ferries go on too (they stood still until 2026-12-24)
     if (activities.game() === 'menu') benchPictures();
     if (!activities.film.render()) renderer.render(scene, school?.eye(camera) ?? camera);
+    activities.cell.draw();
     return;
   }
+  if (activities.trickKey(held('KeyR') || !!pad?.squareHeld) && pad) pad.stand = 0;   // pressed during a drag, □ picks a smoke trick (smoketricks.js) and does nothing else
   if (liftRide.on()) return liftFrame(dt, pad, now);
   if (trains.on()) return railFrame(dt, pad, now);
   if (metro.on()) return metroFrame(dt, pad, now);
@@ -5839,7 +5952,8 @@ renderer.setAnimationLoop(now => {
   if (fixingNow) for (const k in input) input[k] = 0;
   if (school?.holding() && !(input.pedal > 0)) input.front = input.rear = Math.max(input.front || 0, input.rear || 0, 0.7);   // stood listening, a hand on each lever: the hill doesn't take you off
   const [fromX, fromZ] = [bike.x, bike.z];
-  stepBike(bike, input, dt, world);
+  const railed = !!railbiking?.on();
+  if (railed) railbiking.ride(input, dt); else stepBike(bike, input, dt, world);
   // A covered bridge the story has not made its peace with hands you back out of the end you came in at (repairs.js sentBack).
   const handed = sprint || alleycat || activities.racing() || meetups.racing() ? null : repairs.sentBack(state, fromX, fromZ, bike);
   if (handed) {
@@ -5892,21 +6006,22 @@ renderer.setAnimationLoop(now => {
   // Smoking while riding (Finn, 2026-12-19): N or L3 lights one and takes a drag; it rides in the left hand on the
   // bar and burns down. activities.js keeps the count, the meter and the smoke; bikeMesh brings the hand up.
   // Held (N V Y T, or L3), the sip or drag goes on until let go.
-  bike.smoke = activities.rideSmoke(dt, !fixingNow && input.drag || null, bikeMesh.userData.smokeAt, held('KeyN', 'KeyV', 'KeyY', 'KeyT') || !!pad?.l3Held);
+  bike.smoke = activities.rideSmoke(dt, !fixingNow && input.drag || null, bikeMesh.userData.smokeAt && { ...bikeMesh.userData.smokeAt, vel: [bike.vx, bike.vy, bike.vz] }, held('KeyN', 'KeyV', 'KeyY', 'KeyT') || !!pad?.l3Held);
   bike.bagCan = activities.openDrink();                 // a beer or coffee open rides in a stem bag between sips (bikeMesh.js)
   poseBike(bikeMesh, bike, turning, dt);
+  if (railed) railbiking.posed();
   photo.record(now / 1000, bike, turning);              // the last half minute, for the replay
   bike.bob = bike.nod = 0;                              // drawn: anything else that draws the bike (parked, on a lift, in a boat) has it standing still
   updateTiles(bike.x, bike.z);
 
   // Riding wears the parts; the bike's numbers are refreshed every few seconds to match, and the
   // coffee runs down.
-  soil(state, Math.hypot(bike.vx, bike.vz) * dt, bike.surface, state.weather.wet, state.weather.raining);
+  if (!railed) soil(state, Math.hypot(bike.vx, bike.vz) * dt, bike.surface, state.weather.wet, state.weather.raining);
   const metres = Math.hypot(bike.vx, bike.vz) * dt;
   if (state.trouble && !breakdownsOn(state)) { state.trouble = null; bike.tune = tuneNow(); }   // turned off in settings, or free build: it's fixed
   wear(state, metres, { braking: Math.max(input.brake, input.front, input.rear), skidding: bike.skid, surface: bike.surface });
   // Now and then, something goes (breakdowns.js): rare, and mostly earned (perished tyres, a worn chain stood on).
-  const got = bike.grounded && rideOn(state, metres, { surface: bike.surface, pedal: input.pedal, stand: bike.stand, chatter: bike.chatter, ...(c => ({ tyres: c.tyres, chain: c.chain }))(conditions()) });
+  const got = bike.grounded && !railed && rideOn(state, metres, { surface: bike.surface, pedal: input.pedal, stand: bike.stand, chatter: bike.chatter, ...(c => ({ tyres: c.tyres, chain: c.chain }))(conditions()) });
   if (got?.sealed) toast(`Hiss... a thorn in the ${got.sealed} tyre. The sealant sprays and seals it: ride on.`, 5);
   else if (got) broke();
   const hadBoost = state.boost > 0, wasRested = state.rested > 0, wasFed = state.fed > 0;
@@ -5917,7 +6032,7 @@ renderer.setAnimationLoop(now => {
   if ((sinceSave += dt) > 10) { sinceSave = 0; save(); }
 
   // Sound: the beds follow the bike; shifts and landings are one-off noises.
-  sound.update(bike, input, bike.tune, dt);
+  sound.update(railed ? Object.create(bike, { grounded: { value: false } }) : bike, input, bike.tune, dt);   // on the cart the tyres are off the ground
   if (bike.shifts !== heardShifts) { heardShifts = bike.shifts; sound.shift(bike.shiftedFront, 1 - (bike.tune.shiftTime - 0.06) / 0.5, !bike.auto, bike.shiftedUp); }
   if (bike.missed !== heardMissed) { heardMissed = bike.missed; sound.deadClick(); }
   if (bike.shiftsDone !== heardLanded) { heardLanded = bike.shiftsDone; sound.shiftLand(bike.shiftedFront, bike.shiftedUp); }   // the chain lands when the cranks have brought it round
@@ -5943,7 +6058,7 @@ renderer.setAnimationLoop(now => {
   critters.frame(dt, now);
   chickens.frame(dt, now); livestock.frame(dt, now); legends.frame(dt, now);
   birdFrame(dt, activities.walker());
-  animals.frame(dt, now);
+  animals.frame(dt, now); catRounds?.frame(dt);
   const hole = activities.hole();                       // a rider playing along walks to the hole you're on
   for (const r of riders.riders) if (r.at?.joined) {
     if (!activities.rival()) riders.join(r, false);    // the game ended some other way: they head off
@@ -5968,6 +6083,7 @@ renderer.setAnimationLoop(now => {
     ride.y = bike.y;
     if (bike.grounded) ride.top = Math.max(ride.top, v * 3.6);
     if (v > 0.5) ride.mins += dt / 60;
+    bigSky.earn(state, dt, ride.climb - climbed);       // the big nights are earned (bigsky.js)
     rode(state, { m: v * dt, climb: ride.climb - climbed, kmh: bike.grounded ? v * 3.6 : 0, trail, rain: state.weather.raining });   // today's page
     if (trail && !ride.trails.includes(trail) && ride.trails.length < 30) ride.trails.push(trail);
   }
@@ -6007,7 +6123,7 @@ renderer.setAnimationLoop(now => {
   }
   // Stuck: in the water, or trying to go and going nowhere, for a few seconds. Say how to get out.
   const trying = input.pedal > 0.3 || input.walk || input.back > 0.3;
-  stuckFor = bike.surface === 'water' || (trying && Math.hypot(bike.vx, bike.vz) < 0.4) ? stuckFor + dt : 0;
+  stuckFor = bike.surface === 'water' || (trying && !railed && Math.hypot(bike.vx, bike.vz) < 0.4) ? stuckFor + dt : 0;
   const stuck = stuckFor > 3, offer = offerWords();
   promptEl.textContent = offer ? `${pad ? ((sprint && !overSprint()) || alleycat || meetups.racing() || dares.run() || activities.racing() ? 'D-pad ◀ ▶' : 'Triangle') : touch.active ? 'Act' : 'Enter'}: ${offer}`
     : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : touch.active ? 'Unstick, along the top, goes back to the nearest path' : 'Press R to go back to the nearest path'}` : '';
@@ -6189,7 +6305,7 @@ renderer.setAnimationLoop(now => {
   powerEl.classList.toggle('coast', !bike.pedalling);
   shiftEl.textContent = bike.walking || speed < 0.5 && !bike.pedalling ? '' : shiftUp ? '▲' : shiftDown ? '▼' : '';
   shiftEl.style.color = shiftUp ? '#38bdf8' : '#f59e0b';
-  hud.textContent = `${US.mph(speed)} mph · ${T.rings[bike.ring]}×${Math.round(T.cogs[bike.cog])}${bike.auto ? '' : ' manual'} · ${bike.surface}${year.snow > 0.3 && bike.kept ? `, ${CARE[bike.kept]}${bike.snow > 0.3 ? ', fresh snow' : ''}` : bike.snow > 0.3 && bike.surface !== 'ice' ? ', snow' : bike.wet > 0.5 ? ', wet' : bike.wet > 0.15 ? ', damp' : ''}${doing && ' · ' + doing}`;
+  hud.textContent = `${US.mph(speed)} mph · ${T.rings[bike.ring]}×${Math.round(T.cogs[bike.cog])}${bike.auto ? '' : ' manual'} · ${railed ? 'rails' : bike.surface}${year.snow > 0.3 && bike.kept ? `, ${CARE[bike.kept]}${bike.snow > 0.3 ? ', fresh snow' : ''}` : bike.snow > 0.3 && bike.surface !== 'ice' ? ', snow' : bike.wet > 0.5 ? ', wet' : bike.wet > 0.15 ? ', damp' : ''}${doing && ' · ' + doing}`;
   if ((slow += dt) > 0.5) { slow = 0; trail = world.trailAt(bike.x, bike.z); }      // looking up the trail name is slow, so not every frame
   trailSign(trail, dt, speed, !!sprint);
   goalFrame(now);

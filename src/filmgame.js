@@ -12,7 +12,7 @@
 // depth, and one more pass bends it (fisheye), blurs each dot by how far it is from what is in focus, and gives it the tape's or film's look.
 import * as THREE from 'three';
 import * as KD from './kendama.js';
-import { HAND, kenModel, kenPose, kenEvent, poseKen, hangString } from './kenMesh.js';
+import { HAND, kenModel, kenPose, kenEvent, poseKen, hangString, knock, fromFeet } from './kenMesh.js';
 import { VIDEO, viewOf, smear, ringOf, ringAt, NEAR, autofocus, hands, createPlayer, createClip, shoot, lengthOf, mark, clipAt, verdict, dice } from './filming.js';
 import { bakeFlat } from './partMesh.js';
 import * as world from './world.js';
@@ -261,13 +261,6 @@ export function createFilmGame({ scene, camera, renderer, sound, talked, toast, 
   const eyeAt = camera.position;
   const vol = p => Math.max(0, Math.min(1, 1.3 / Math.max(1, p.distanceTo(eyeAt)) - 0.1));
   function hear(m, v = 1) { if (v > 0.03) m.s === 'tock' ? sound.tock(v) : m.s === 'clack' && sound.clack(m.pitch, v); }
-  const PITCH = { big: 0.85, small: 1.25, base: 1, lighthouse: 0.9, lunar: 1.1, inward: 1.1, stilt: 1.2, instilt: 1.2, bird: 1.2, lbird: 1.3, handle: 1.05 };
-  // A rules event as it sounds: { s, pitch } or null.
-  function noise(e, k) {
-    if (e.type === 'land') { const s = KD.STATES[k.state].spot ?? KD.STATES[k.state].pose; return s === 'spike' || s === 'airplane' ? { s: 'tock' } : { s: 'clack', pitch: PITCH[s] ?? 1 }; }
-    return e.type === 'tap' ? { s: 'clack', pitch: 1.4 } : e.type === 'swap' ? { s: 'tock' } : e.type === 'miss' ? { s: 'clack', pitch: 0.6 } : null;
-  }
-
   // The player's go on by a frame, and what they and whoever films make of it.
   function play(a, dt) {
     if (a.wait > 0) { a.wait -= dt; return; }
@@ -275,7 +268,7 @@ export function createFilmGame({ scene, camera, renderer, sound, talked, toast, 
     a.P.ready = mine ? a.P.ready && F.go : !a.held;
     for (const e of a.P.step(dt)) {
       kenEvent(e, a.P.k, a.S);
-      const n = noise(e, a.P.k);
+      const n = knock(e, a.P.k);
       if (n) { hear(n, a.K ? vol(a.K.H) : 0); if (F?.act === a && F.rec) mark(F.clip, n); }
       if (e.type === 'try') say(p, e.n === 1 ? pick(SAYS.first).replace('{t}', e.name) : Math.random() < 0.6 ? pick(SAYS.again) : '', a);
       else if (e.type === 'bail') {
@@ -296,7 +289,6 @@ export function createFilmGame({ scene, camera, renderer, sound, talked, toast, 
   }
 
   // ---- Their bodies (main.js drawRiders, every frame they are drawn whole) ----
-  const local = (p, want, face, k) => { const x = p.x - want.x, z = p.z - want.z, c = Math.cos(face), s = Math.sin(face); return [(x * c - z * s) / k, (p.y - want.y) / k, (x * s + z * c) / k]; };
   function holdCam(id, want, face, k, at) {
     const H = HOLD[VIDEO[id].body], g = camMesh(id), c = Math.cos(face), s = Math.sin(face), [x, y, z] = H.at.map(v => v * k), low = H.squat * 0.25;
     g.position.set(want.x + x * c + z * s, want.y + y - low, want.z - x * s + z * c);
@@ -345,7 +337,7 @@ export function createFilmGame({ scene, camera, renderer, sound, talked, toast, 
       fist = a.K.fist;
       if (!a.held) { want.face = a.face; want.look = a.P.landed && rest && (a.filmer || on) && Math.sin(a.t * 1.3) > -0.3 ? (on ? on.toArray() : [a.filmer.at.walk[0], ground(...a.filmer.at.walk) + 1.5, a.filmer.at.walk[1]]) : a.K.tamaAt.toArray(); }
     }
-    want.hands = [local(fist, want, want.face, k), null];
+    want.hands = [fromFeet(fist, want, want.face, k), null];
     want.sesh = null; want.lift = 0;
     return want;
   }
@@ -515,7 +507,7 @@ export function createFilmGame({ scene, camera, renderer, sound, talked, toast, 
     op.position.copy(Y.eye); op.lookAt(Y.aim); op.rotateY(wy); op.rotateX(wp); op.rotateZ(wr);
     if (Y.C.af == null) Y.focus.at += (D - Y.focus.at) * Math.min(1, dt * 1.2); else autofocus(Y.focus, Y.C, D, dt);
     for (const e of events) {
-      const n = noise(e, k);
+      const n = knock(e, k);
       if (n) mark(Y.clip, n);
       if (e.type === 'line' || e.called) {
         Y.clip.trick = e.name; Y.best = lengthOf(Y.clip); Y.r.gest = 'cheer';
@@ -564,7 +556,7 @@ export function createFilmGame({ scene, camera, renderer, sound, talked, toast, 
     M.g.visible = true;
     M.ken.position.fromArray(a, 0); M.ken.quaternion.fromArray(a, 3); M.tama.position.fromArray(a, 7); M.tama.quaternion.fromArray(a, 10);
     hangString(M.string, M.rope, V(a[17], a[18], a[19]), M.tama.position, dt, Pl.act.S);
-    if (c.you) { const p = you.me.position; you.me.visible = true; you.pose.hands = [local(V(a[14], a[15], a[16]), p, c.face, 1), null]; }
+    if (c.you) { const p = you.me.position; you.me.visible = true; you.pose.hands = [fromFeet(V(a[14], a[15], a[16]), p, c.face, 1), null]; }
     overlay(dt);
   }
   function done() { const c = Pl.clip; stop(); ended(c, true); }
@@ -603,6 +595,7 @@ export function createFilmGame({ scene, camera, renderer, sound, talked, toast, 
   return {
     hearKen(e, k) { const n = noise(e, k); if (n) hear(n, 0.8); },   // somebody showing you a trick (school.js)
     world: world_, dress, tidy, begin, frame, stop, roll, rollYou, wrap, render, pair, play: play_, actOf,
+    release(r) { const a = actOf(r); if (a && a !== F?.act && a !== Pl?.act) endAct(a); },   // whatever they were at, put down (circling.js has them)
     on: () => !!(F || Pl), watching: () => !!Pl, rolling: () => !!Y, subject: () => F?.r ?? Y?.r ?? null,
     quit: () => { if (Pl) { done(); return; } if (F?.rec && lengthOf(F.clip) >= 1.5) { cut(); return; } stop(); ended(null, false); },
     help(pad) {
