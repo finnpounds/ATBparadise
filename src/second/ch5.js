@@ -95,17 +95,18 @@ export function steps(D) {
     L.open = false;
     // The fog goes: off the lake...
     yield* S.fade(1, 0.35); here(P.lake.x, P.lake.z + 60); L.far = 140; yield* S.wait(0.5); const lk = height(170, 330);
-    S.par((function* () { for (let q = 0; q < 6.5;) { q += yield; L.far = 140 * (900 / 140) ** ease(q / 6.5); } })());
+    let shot = 1; const clear = (n, from, secs, to) => S.par((function* () { for (let q = 0; q < secs;) { q += yield; if (shot !== n) return; L.far = from * (to / from) ** ease(q / secs); } })());   // stops at the cut: the next shot has its own fog
+    clear(1, 140, 6.5, 720);
     S.look([177, lk + 7, 330], [165, lk + 5, 180], 50); S.par(S.fade(0, 0.5));
     yield* S.shot([[177, lk + 7, 330], [165, lk + 5, 180], 50], [[177, lk + 9, 326], [165, lk + 8, 180], 50], 6);
     // ...then the Landing, up on its bench...
-    yield* S.fade(1, 0.35); here(-130, -40); L.far = 200; for (const F of all) { F.want.face = Math.PI; F.want.rest = undefined; F.see([-70, 150, -600]); }
+    yield* S.fade(1, 0.35); shot = 2; here(-130, -40); L.far = 380; for (const F of all) { F.want.face = Math.PI; F.want.rest = undefined; F.see([-70, 150, -600]); }
     late.forEach(F => { F.g.visible = true; F.want.x = F.to[0]; F.want.z = F.to[1]; F.want.face = Math.PI; F.see([-70, 150, -600]); }); yield* S.wait(0.5);
-    S.par((function* () { for (let q = 0; q < 6;) { q += yield; L.far = 200 * (900 / 200) ** ease(q / 6); } })());
+    clear(2, 380, 5, 760);   // not as far as the peaks: they are for the next shot
     S.look([-150, 60, -20], [-40, 140, -396], 17); S.par(S.fade(0, 0.5));                      // over the trees
     yield* S.shot([[-150, 60, -20], [-40, 140, -396], 17], [[-146, 62, -26], [-40, 134, -396], 14], 5.6);
     // ...and then what was behind it the whole time.
-    yield* S.fade(1, 0.35); S.look([Q.x + 1, g + 1.75, Q.z + 5], [Q.x + 16, g + 14, -100], 52); here(Q.x, Q.z); L.far = 620; yield* S.wait(0.3); S.par(S.fade(0, 0.6));
+    yield* S.fade(1, 0.35); shot = 3; S.look([Q.x + 1, g + 1.75, Q.z + 5], [Q.x + 16, g + 14, -100], 52); here(Q.x, Q.z); L.far = 620; yield* S.wait(0.3); S.par(S.fade(0, 0.6));
     S.par((function* () { yield* S.wait(1.2); for (let q = 0; q < 11;) { q += yield; L.far = 620 * (L.GONE / 620) ** ease(q / 11); } L.far = L.GONE; })());
     yield* S.shot([[Q.x + 1, g + 1.75, Q.z + 5], [Q.x + 16, g + 12, -100], 52], [[Q.x + 2, g + 2.1, Q.z + 9], [Q.x + 20, g + 24, -100], 50], 12.5);
     yield* S.wait(1.6); yield* S.line('Huh.', 1.4); yield* S.wait(2.2); yield* S.fade(1, 0.9); S.wide(false);
