@@ -16,6 +16,7 @@ import * as US from './units.js';
 import * as helifix from './helifix.js';
 import * as call from './helicall.js';
 import { heliMesh, heliPilot, createWash } from './heliMesh.js';
+import { createHeliCat } from './helicat.js';
 
 const mats = {};
 const mat = (c, two = false) => mats[c + (two ? 'd' : '')] ??= new THREE.MeshLambertMaterial({ color: c, side: two ? THREE.DoubleSide : THREE.FrontSide });
@@ -483,10 +484,12 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     const to = call.landing(at.x, at.z, people());
     if (!to) { toast('Nowhere near you to set down. Get to some open ground and call again.', 5); return false; }
     spot = to; ringing = at; sinceAim = 0;
+    const fresh = !homing && !parked;                                   // (from the pad or off the sea: only then may somebody be in it, helicat.js)
     if (homing) homing.exit = null;                                     // turned round on its way home
     else { homing = call.setOff(parked ?? padSpot, spot); if (homing.onGround) spin = parked ? spin : 0.1; else spin = 1; parked = null; }
     homing.to = 'you';
     if (!hm) { hm = heliMesh(); scene.add(hm.body); }
+    if (fresh) kitty.called(hm.body);
     if (hm.pilot) hm.pilot.visible = false;
     if (padBody) padBody.visible = false;
     toast(`The helicopter's on its way: about ${call.eta(homing, spot)} seconds. It'll set down ${US.feet(Math.hypot(spot.x - at.x, spot.z - at.z))} ${compass(spot.x - at.x, spot.z - at.z)} of you.`, 6);
@@ -506,7 +509,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
   // the right skid. Set down on dry land and stopped, the action button gets you out with the bike beside it; it stays
   // parked there (a 🚁 on the maps) to fly again, and is flown back to the pad once you are 700 m from it. ----
   let hf = null, hm = null, parked = null, homing = null, spin = 0, spinAng = 0;
-  const heliSeat = new THREE.Matrix4();
+  const heliSeat = new THREE.Matrix4(), kitty = createHeliCat({ sound });
   function heliStart() {
     const from = parked ?? padSpot;
     if (!from || homing) return;
@@ -576,6 +579,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
   function heliAway() {
     hf = null; parked = null; spin = 0; hm?.turn(0, 0); sound.rotor?.(0);
     if (hm) hm.body.visible = false;
+    kitty.gone();
     if (padBody) padBody.visible = true;
     cue.style.display = 'none';
     Object.assign(bike, { lean: 0, pitch: 0 });
@@ -585,6 +589,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
   function spun(dt, at) {
     spinAng += dt * (1 + 23 * spin * spin);
     hm.turn(spinAng, spin, performance.now() / 1000);
+    kitty.frame(dt, at, hf ? null : afoot() ?? bike);
     const d = Q.set(at.x, at.y + 2, at.z).distanceTo(camera.position), e = camera.matrixWorld.elements;
     sound.rotor?.(spin, d, ((at.x - camera.position.x) * e[0] + (at.z - camera.position.z) * e[2]) / Math.max(8, d));
     wash.step(dt, d < 260 ? at : null, spin, snow());
@@ -614,7 +619,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
       toast(`The helicopter's down, ${US.feet(d)} ${compass(parked.x - at.x, parked.z - at.z)} of you. Go up to it to fly out.`, 7);
       return;
     }
-    if (there) { homing = null; slow = 0; hm.body.visible = false; sound.rotor?.(0); if (padBody) padBody.visible = true; return; }
+    if (there) { homing = null; slow = 0; kitty.gone(); hm.body.visible = false; sound.rotor?.(0); if (padBody) padBody.visible = true; return; }
     if (homing.waits && !homing.said) { homing.said = 1; toast('Step back and give it some room to land.', 4); }
     hm.body.visible = Math.hypot(homing.x - camera.position.x, homing.z - camera.position.z) < 700;
     tilted(homing);
@@ -635,7 +640,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     if (homing) homeFrame(dt);
     if (parked && hm) {
       const d = Math.min(...people().map(p => Math.hypot(parked.x - p[0], parked.z - p[1])));   // from you, or from your bike
-      if (d > 700) { parked = null; hm.body.visible = false; sound.rotor?.(0); if (padBody) padBody.visible = true; return; }
+      if (d > 700) { parked = null; kitty.gone(); hm.body.visible = false; sound.rotor?.(0); if (padBody) padBody.visible = true; return; }
       hm.body.visible = d < 500;
       spin = Math.max(0.1, spin - dt / 8);
       tilted(parked); spun(dt, parked);
@@ -651,7 +656,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     grounded: () => helifix.grounded(state), padSay, lookOver,
     // What the maps and the mission book say of it while it is grounded: nothing until you have been to look, or it can be fixed.
     toFix: () => !helifix.grounded(state) ? null : helifix.ready(state, seen()) ? { ready: true } : log().looked ? { got: helifix.percent(seen()), need: helifix.needed } : null,
-    parked: () => parked, parkedCard, homing: () => homing, phoneRows, summon, sendHome, spot: () => spot,
+    parked: () => parked, parkedCard, homing: () => homing, kitty, phoneRows, summon, sendHome, spot: () => spot,
     // In the air, a cloud on the maps over each thermal that has grown.
     marks: () => thermals.list.filter(t => thermals.grown(t) > 0.3).map(t => ({ x: t.x, z: t.z, color: '#8fb8de', icon: '☁️', kind: 'places', label: 'a thermal: circle under the cloud' })),
     thermals: () => thermals.list,

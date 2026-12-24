@@ -7165,6 +7165,29 @@ if (!process.env.MAP) {
   expect(!bad.length, `the phone: ${[...new Set(bad)].slice(0, 8).join('; ')}`);
   console.log(`The phone: ${all.length} videos play through, ${sold} parts offered by post over 120 days, every order comes.`);
 }
+if (MAP_ID === 'homespoke') {   // the cat's rounds: every stop got to, by a way somebody can follow; a day led by the cat, and a day left alone (catround.js)
+  const C = await import('./src/catround.js'), { hoursIn } = await import('./src/clock.js'), W = await import('./src/world.js'), R = C.round(), bad = [...R.lost.map(id => `no way to ${id}`)], day = n => Math.round(n / 60);
+  if (new Set(C.STOPS.map(q => q.id)).size < C.STOPS.length) bad.push('two stops of one name');
+  for (const q of R.stops) if (Math.hypot(q.x - q.see[0], q.z - q.see[1]) > (q.id === 'home' ? 12 : (q.r ?? 2.5) + 0.8)) bad.push(`${q.id} is out of its sight`);
+  R.pts.forEach(p => { if (W.surfaceAt(p[0], p[1]) === 'water' || W.blocked(p[0], p[1], 0, undefined, 0)) bad.push(`something in its way at ${p[0].toFixed(0)}, ${p[1].toFixed(0)}`); });
+  for (let i = 1; i < R.stops.length; i++) if (!(R.stops[i].hour > R.stops[i - 1].hour)) bad.push(`${R.stops[i].id} is due before the stop ahead of it`);
+  // Somebody following at 6.5 m/s, who dawdles once; then nobody at all, watched from a long way off.
+  const led = C.createCat(), you = { x: 84, z: -37, v: 0 }, met = []; let h = 6.2, at = 0, T = 0, backs = 0, over = false;
+  for (; T < 3600 && !over; T += 0.05) {
+    h = (h + hoursIn(0.05, h, 4.5, {})) % 24;
+    const ev = C.step(led, R, 0.05, you, h); if (ev === 'there') met.push(R.stops[led.k].id); if (ev === 'back') backs++; over = ev === 'home';
+    const d = Math.hypot(led.x - you.x, led.z - you.z), v = T > 40 && T < 55 ? 0 : d > 5 ? 6.5 : 0, was = [you.x, you.z];
+    at = Math.min(led.s, at + v * 0.05); const p = C.along(R, at); you.x = p.x; you.z = p.z; you.v = Math.hypot(p.x - was[0], p.z - was[1]) / 0.05;
+  }
+  if (!over || !C.shown(led, R) || met.join() !== R.stops.slice(0, -1).map(q => q.id).join()) bad.push(`followed, it went to ${met.join(', ') || 'nothing'} and ${over ? 'home' : 'never home'}`);
+  if (!backs) bad.push('it never waited for somebody who stopped');
+  const alone = C.createCat(), far = { x: 5000, z: 0, v: 0 }, seen = new Set(); let late = 0;
+  C.goTo(alone, R, 0);
+  for (let k = 0.01; k < 24; k += 0.002) { C.step(alone, R, 0.25, far, k); if (alone.how === 'there') { const q = R.stops[alone.k]; if (!seen.has(q.id)) { seen.add(q.id); late = Math.max(late, Math.abs(k - q.hour)); } } }
+  if (seen.size < R.stops.length - 1 || alone.how !== 'home' || late > 1.2) bad.push(`left alone it got to ${seen.size} of ${R.stops.length - 1}, ${late.toFixed(1)} h off, and was ${alone.how} at midnight`);
+  if (bad.length) fail.push(`the cat's rounds: ${bad.slice(0, 5).join('; ')}`);
+  console.log(`The cat's rounds: ${R.stops.length - 1} stops in ${Math.round(R.long)} m; followed on a bike it is home in ${day(T)} minutes at ${Math.floor(h)}:00, waiting ${backs} time(s); left alone it is at every one within ${(late * 60).toFixed(0)} min of its hour`);
+}
 {   // Second Best Day Ever: every place its day asks for is on its island, on land, with nothing solid on it
   const { PLACES } = await import('./src/second/places.js'), W = await import('./src/world.js'), P = PLACES[MAP_ID], bad = [];
   if (P) {
