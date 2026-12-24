@@ -9,7 +9,8 @@ import { MADE, PLAYERS, TOWN, CITY } from './cast.js';
 import { note } from './save.js';
 import { kit, smooth, wrench, blanket, turnIt, torch } from './ch8kit.js';
 import { SITES, cabins } from './ch8sites.js';
-import { stop, cast as inPlaster } from './statues.js';
+import { stop, says, cast as inPlaster } from './statues.js';
+import { lostGlove } from './glove.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), lerp = (a, b, k) => a + (b - a) * k;
 const { murph, clerk, bev, pell, captain } = MADE, { kenlord9000: ken, hedge: hedgeP, wrongshoes, guest7, quiet_please: quiet, onTime_44: onTime } = PLAYERS;
@@ -62,7 +63,9 @@ export function steps(D) {
     K.month = 4.5; D.host.month(4.5); D.sun(K.up);
     let rate = 2.2, h = 11, m = 4.5, mr = 0; S.par((function* () { for (;;) { const dt = yield; h = (h + rate * dt) % 24; m = (m + mr * dt) % 12; K.hour = h; K.month = m; D.clock(h); if (mr) D.host.month(m); } })());
     const st = SITES.find(s => s.id === 'station'), p = st.at(P), cl = D.folk(clerk, o.station.x + 1.0, o.station.z - 2.2, Math.PI / 2, { rest: 3 }); cl.y = o.station.y; b.x = p.x; b.z = p.z;
-    S.par(S.shot(K.see(p, [8.5, 6.2, 2], [21, 0, 4.4], 62), K.see(p, [7, 7.4, 2.6], [21, 0, 6.6], 62), 6)); yield* S.fade(0, 0.8); yield* S.wait(0.8); cl.want.talk = 1; yield* S.line('Clerk: The tree now standing on platform one. Is a tree.'); cl.want.talk = 0; yield* S.wait(0.8); yield* S.fade(1, 0.4);
+    S.par(S.shot(K.see(p, [8.5, 6.2, 2], [21, 0, 4.4], 62), K.see(p, [7, 7.4, 2.6], [21, 0, 6.6], 62), 6)); const ws = D.folk(wrongshoes, o.station.x + 0.12, o.station.z + 4.6, Math.PI, { rest: 0 }); ws.y = o.station.y; ws.tag(wrongshoes.name); K.who.wrongshoes = ws; ws.want.hands = [[-0.05, 1.22, 0.3], null]; ws.see([o.station.x, o.station.y + 1, o.station.z - 1]);
+    S.par((function* () { yield* ws.walk(o.station.x + 0.12, o.station.z + 0.5, 1.25); sound.thunk(); for (let n = 0; n < 3; n++) { yield* ws.walk(o.station.x + 0.12, o.station.z + 0.72, 0.9); ws.want.face = Math.PI; yield* ws.walk(o.station.x + 0.12, o.station.z + 0.5, 1.1); sound.tone({ type: 'triangle', freq: 120, len: 0.09, vol: 0.05, noise: 0.6 }); if (n === 0) says(ws, 'sorry im on my phone'); } })());
+    yield* S.fade(0, 0.8); yield* S.wait(0.8); cl.want.talk = 1; yield* S.line('Clerk: The tree now standing on platform one. Is a tree.'); cl.want.talk = 0; yield* S.wait(1.5); yield* S.fade(1, 0.4);
     // The hill, and who goes into it.
     const hl = SITES.find(s => s.id === 'hill'), q = hl.at(P); b.x = q.x; b.z = q.z; D.host.near(false); h = 16; rate = 0.6; const line = hl.line(); if (line) cabins(D, line);
     S.par(S.shot(K.see(q, [2, 3, 3], [26, 0, 9], 54), K.see(q, [4, 1, 4], [26, 0, 10], 52), 5.4)); yield* S.fade(0, 0.4); yield* S.wait(4.6); yield* S.fade(1, 0.4);
@@ -145,17 +148,17 @@ export function steps(D) {
     const row = [[captain, -6.4], [onTime, -5.3], [pell, -4.25], [guest7, -3.2], [hedgeP, -2.15], [ken, -1.15], [D.HIS, 0], [wrongshoes, 1.75], [clerk, 2.85], [quiet, 3.95], [bev, 5.05]], F = row.map(([who, u]) => { const f = D.folk(who, X, at(u), face, { sit: 1, rest: 0 }); f.y = y; f.step(0.02); if (who.at) { f.tag(who.name); K.who[who.name] = f; f.label.position.y = 1.3; } f.want.hands = SIT[who.name] ?? null; return f; }), of = who => F[row.findIndex(r => r[0] === who)];
     const M = D.folk(murph, X - 0.75, at(6.6), face, { rest: 3 }); M.y = y; const sun = V(X + 300, y + 40, s.z - 60); [...F, M].forEach(f => f.see(sun)); stop(of(guest7));
     D.cat.on = 'held'; const cat = D.cat.root; cat.position.set(X - 0.2, y, at(0.95)); cat.rotation.y = face; cat.visible = true; D.cat.q.lie = 0; S.par((function* () { let t = 0; for (;;) { const dt = yield; t += dt; D.cat.step(dt, 0, t); } })());
-    let h = 4.2, rate = 0.0165; S.par((function* () { for (;;) { const dt = yield; h = Math.min(7, h + rate * dt); K.hour = h; D.clock(h); } })());
+    let h = 4.2, rate = 0.012; S.par((function* () { for (;;) { const dt = yield; h = Math.min(7, h + rate * dt); K.hour = h; D.clock(h); } })());
     const E = (dx, dy, u) => V(X + dx, y + dy, at(u)), off = (who, words) => (function* () { const f = of(who); if (words) yield* K.line(`${who.name}: ${words}`); yield* S.wait(0.5); stop(f); })();
     // From behind, all of them against it.
     S.wide(true); S.par(S.shot([E(-7, 1.9, 0.6), E(20, 3.4, -1), 48], [E(-9.5, 3.1, -0.4), E(20, 3.0, 0.5), 48], 18)); yield* S.fade(0, 2.2); yield* S.wait(4.5); sound.song('robin', 0.4, 26); yield* S.wait(2.6); of(pell).see(of(clerk).at().setY(y + 0.8)); yield* S.line("Pell: That's a different one."); of(pell).see(sun); yield* S.wait(1.6); yield* S.line('Clerk: The sun is on time.'); yield* S.wait(1);
     // Their faces, as it reaches them.
-    yield* S.fade(1, 0.35); rate = 0.03; h = Math.max(h, 4.62); S.par(S.shot([E(4.6, 0.9, 2.6), E(0, 0.55, 0.4), 46], [E(4.4, 0.8, -3.2), E(0, 0.55, -2.4), 46], 24)); yield* S.fade(0, 0.35); yield* S.wait(1.4);
+    yield* S.fade(1, 0.35); rate = 0.008; h = Math.max(h, 4.5); S.par(S.shot([E(4.6, 0.9, 2.6), E(0, 0.55, 0.4), 46], [E(4.4, 0.8, -3.2), E(0, 0.55, -2.4), 46], 24)); yield* S.fade(0, 0.35); yield* S.wait(1.4);
     M.see(of(clerk).at().setY(y + 0.8)); yield* S.line('Murph: What did you do yesterday?'); of(clerk).see(M.at().setY(y + 1.6)); yield* S.wait(1.5); yield* S.line('Clerk: There was a tree.'); yield* S.wait(0.4); M.do('nod'); [M, of(clerk)].forEach(f => f.see(sun)); yield* S.wait(1.5);
     // One by one they have to go to work. They stop where they are.
     yield* off(onTime, 'got to go to work'); sound.song('chickadee', -0.4, 22); yield* S.wait(1.7); yield* off(quiet, 'me too'); yield* S.wait(1.5); yield* off(hedgeP, 'same time tomorrow'); yield* S.wait(1.4); yield* K.line('kenlord9000: five more min'); stop(of(ken)); yield* S.wait(1); yield* K.line('wrongshoes: dont do anything good while im'); stop(of(wrongshoes)); yield* S.wait(2);
     // Murph goes along behind the row with an armful of blankets.
-    yield* S.fade(1, 0.35); const gone = [wrongshoes, ken, hedgeP, guest7, onTime], wool = [0x9c4a3a, 0x4d6f8f, 0xe3b23c, 0x3f6b5c, 0x7a3f5c, 0xb8553a], stack = S.add(solid(wool.slice(0, 5).map((c, i) => [B(0.4, 0.055, 0.28), c, 0, i * 0.06, 0]))); let have = 5; const mh = V(0, 0, 0);
+    rate = 0.005;     yield* S.fade(1, 0.35); const gone = [wrongshoes, ken, hedgeP, guest7, onTime], wool = [0x9c4a3a, 0x4d6f8f, 0xe3b23c, 0x3f6b5c, 0x7a3f5c, 0xb8553a], stack = S.add(solid(wool.slice(0, 5).map((c, i) => [B(0.4, 0.055, 0.28), c, 0, i * 0.06, 0]))); let have = 5; const mh = V(0, 0, 0);
     const lay = (f, i) => { const z = blanket(wool[i], i % 2 ? 0xe9dcc0 : 0x2f3b46), k = f.g.userData.life.k; z.position.set(f.want.x - 0.02, y + 0.585 * k, f.want.z); z.rotation.y = face; z.on(0); S.add(z); return z; };
     const q0 = lay(of(quiet), 5); q0.on(1); M.want.x = X - 0.62; M.want.z = at(3.4); M.see(null); M.tick = () => { if (!have) { stack.visible = false; return; } M.want.hands = [[-0.16, 1.02, 0.36], [0.16, 1.02, 0.36]]; M.hand(0, mh); const c = Math.sin(M.g.rotation.y), d = Math.cos(M.g.rotation.y); stack.position.set(M.want.x + c * 0.42, y + 1.0, M.want.z + d * 0.42); stack.rotation.y = M.g.rotation.y; stack.scale.y = have / 5; };
     let cam = 3.4; S.par((function* () { for (;;) { const dt = yield; cam += (Math.max(-5.2, -(M.want.z - s.z)) - cam) * Math.min(1, dt * 0.9); S.look(E(3.9, 1.15, cam - 0.7), E(-0.1, 0.72, cam - 0.2), 44); if (stop1) return; } })()); let stop1 = false; S.par(S.fade(0, 0.5));
@@ -164,28 +167,28 @@ export function steps(D) {
     }
     M.want.hands = null; M.tick = null; stack.visible = false; yield* S.wait(0.4); stop1 = true;
     // Over the trees, where it ought to be. The first one that has gone right.
-    yield* S.fade(1, 0.5); rate = 0.022; h = Math.max(h, 5.55); M.want.x = X - 1.2; M.want.z = at(-1.6); M.want.face = face; M.see(sun); S.par(S.shot([E(-4.6, 1.5, -1.6), E(20, 4.2, 5.2), 50], [E(-10.5, 3.3, -3.4), E(20, 5.4, 6.4), 50], 13)); yield* S.fade(0, 0.7); sound.song('robin', 0.3, 30); yield* S.wait(11);
+    yield* S.fade(1, 0.5); rate = 0.022; h = Math.max(h, 4.9); M.want.x = X - 0.9; M.want.z = at(6.3); M.want.face = face; M.see(sun); S.par(S.shot([E(-6, 1.7, -1.4), E(20, 4.2, 5.8), 54], [E(-16, 9.2, -3), E(20, 1.6, 7.5), 56], 14)); yield* S.fade(0, 0.7); sound.song('robin', 0.3, 30); yield* S.wait(13);
     // His own eyes. As long as he likes.
-    yield* S.fade(1, 0.5); S.wide(false); of(D.HIS).g.visible = false; rate = 0.012; h = Math.max(h, 5.8); M.want.x = X - 1.2; M.want.z = at(-1.6); M.want.face = face; M.see(sun);
+    yield* S.fade(1, 0.5); S.wide(false); of(D.HIS).g.visible = false; rate = 0.02; h = Math.max(h, 5.22); M.want.x = X - 1.2; M.want.z = at(-1.6); M.want.face = face; M.see(sun);
     const eye = D.eyes({ x: X - 0.02, z: s.z, face: face + 0.26, h: 0.86, pitch: 0.03, fov: 60, turn: [1.5, 0.5], speed: 0.8 }); eye.at.y = y + 0.86; const lap = K.keep('lap', () => { const g = new THREE.Group(); g.add(solid([[C(0.075, 0.09, 0.46, 10).rotateX(Math.PI / 2), 0x35557a, -0.11, 0.1, 0.26], [C(0.075, 0.09, 0.46, 10).rotateX(Math.PI / 2), 0x35557a, 0.11, 0.1, 0.26]])); return g; }); lap.visible = false; D.host.near(true);
     S.par((function* () { for (;;) { const dt = yield; eye.aim(dt, 0.8); eye.see(); } })()); yield* S.fade(0, 0.8); yield* S.wait(3.5); D.meow(0.03); yield* S.wait(1.5); yield* S.press('Go home'); yield* S.fade(1, 2.2); D.host.near(false); yield* S.wait(0.5);
   }
 
   // ---- The real gate, that same morning, with the trash. ----
   function* trash() {
-    S.dark = 1; D.sun(null); D.sky('clear', { wind: 0 }); D.host.month(10.5); D.clock(7.55); const a = P.gate, y = D.height(a.x, a.z), g = gateAt(true); b.x = a.x; b.z = a.z;
-    const HOME = { kit: { ...D.HIS.kit, over: 'windbreaker', head: 'beanie', bottoms: 'work-pants', shoes: 'boots' }, look: D.HIS.look }, him = D.folk(HOME, a.x + 0.05, a.z + 7.2, Math.PI, { rest: 0 }), bag = S.add(solid([[new THREE.IcosahedronGeometry(0.24, 2).scale(1, 1.12, 0.92), 0x23262b, 0, -0.3, 0], [new THREE.ConeGeometry(0.08, 0.16, 8), 0x2b2f35, 0, -0.03, 0], [C(0.035, 0.02, 0.05, 8), 0xd9b23c, 0, 0.0, 0]])), hp = V(0, 0, 0); let held = true;
+    S.dark = 1; D.sun(null); D.sky('clear', { wind: 0 }); D.host.month(10.3); D.clock(7.55); const a = P.gate, y = D.height(a.x, a.z), g = gateAt(true); b.x = a.x; b.z = a.z;
+    const HOME = { kit: { ...D.HIS.kit, over: 'windbreaker', head: 'none', bottoms: 'work-pants', shoes: 'boots' }, look: D.HIS.look }, him = D.folk(HOME, a.x + 0.05, a.z + 7.2, Math.PI, { rest: 0 }), bag = S.add(solid([[new THREE.IcosahedronGeometry(0.24, 2).scale(1, 1.12, 0.92), 0x23262b, 0, -0.3, 0], [new THREE.ConeGeometry(0.08, 0.16, 8), 0x2b2f35, 0, -0.03, 0], [C(0.035, 0.02, 0.05, 8), 0xd9b23c, 0, 0.0, 0]])), hp = V(0, 0, 0); let held = true;
     inPlaster(him);
     him.want.hands = [[-0.06, 1.12, 0.27], null]; him.tick = () => { him.hand(1, hp); if (held) bag.position.copy(hp); };
-    const bin = S.add(solid([[C(0.3, 0.25, 0.88, 14), 0x7d868e, 0, 0.44, 0], [C(0.315, 0.315, 0.04, 14), 0x6a727a, 0, 0.86, 0], [C(0.255, 0.255, 0.02, 14), 0x2b2f34, 0, 0.885, 0], ...[0.2, 0.4, 0.6].map(h => [C(0.268 + h * 0.05, 0.268 + h * 0.05, 0.02, 14), 0x6a727a, 0, h, 0])])); const bx = a.x + 1.5, bz = a.z - 1.1; bin.position.set(bx, D.height(bx, bz), bz);
+    const bin = S.add(solid([[C(0.3, 0.25, 0.88, 14), 0x7d868e, 0, 0.44, 0], [C(0.315, 0.315, 0.04, 14), 0x6a727a, 0, 0.86, 0], [C(0.255, 0.255, 0.02, 14), 0x2b2f34, 0, 0.885, 0], ...[0.2, 0.4, 0.6].map(h => [C(0.268 + h * 0.05, 0.268 + h * 0.05, 0.02, 14), 0x6a727a, 0, h, 0])])); const bx = a.x - 1.1, bz = a.z - 1.35, mitt = S.add(lostGlove()); mitt.position.set(a.x + 1.15, y + 1.16, a.z - 0.05); mitt.rotation.y = 2.5; bin.position.set(bx, D.height(bx, bz), bz);
     const cx = a.x - 0.62, cat = D.cat.root; D.cat.on = 'held'; cat.visible = true; cat.position.set(cx - 0.55, y + 1.14, a.z); cat.rotation.y = 0.5; S.par((function* () { let t = 0; for (;;) { const dt = yield; t += dt; D.cat.step(dt, 0, t); } })());
 
-    S.wide(true); S.par(S.shot([D.ground(a.x + 2.6, a.z - 5.4, 1.35), [a.x - 0.1, y + 1.1, a.z + 1], 44], [D.ground(a.x + 1.9, a.z - 4.6, 1.3), [a.x - 0.1, y + 1.05, a.z + 0.2], 42], 13)); S.par(S.fade(0, 1.6));
+    S.wide(true); S.par(S.shot([D.ground(a.x + 3.1, a.z + 3.6, 1.75), [a.x - 0.1, y + 0.9, a.z + 0.4], 50], [D.ground(a.x + 2.7, a.z + 3.1, 1.7), [a.x - 0.3, y + 0.85, a.z - 0.2], 47], 13)); S.par(S.fade(0, 1.6));
     yield* S.wait(0.8); yield* him.walk(a.x + 0.12, a.z + 0.85, 1.05);
     // The cat is looking at the hinge before he touches it.
     D.cat.q.headYaw = -0.9; him.want.hands = [[-0.06, 1.12, 0.27], [0.24, 1.0, 0.44]]; held = false; bag.position.set(him.want.x + 0.5, D.height(him.want.x + 0.5, him.want.z + 0.1) + 0.53, him.want.z + 0.1); yield* S.wait(0.7);
     yield* swing(g, 0, -1, 1.7, false); yield* S.wait(0.9); him.see([a.x + 0.6, y + 0.7, a.z]); yield* S.wait(1); yield* swing(g, -1, -0.12, 1.3, false); yield* S.wait(0.35); yield* swing(g, -0.12, -1, 1.4, false); yield* S.wait(1.2);
-    yield* S.line('Good gate.', 1.9); him.see(null); held = true; him.want.hands = [[-0.06, 1.12, 0.27], null]; yield* S.wait(0.4); yield* him.walk(a.x + 0.1, a.z - 0.9, 1.05); yield* him.walk(bx - 0.45, bz, 1); him.want.face = Math.PI / 2; yield* S.wait(0.25); him.want.hands = [[-0.06, 1.12, 0.27], [0.05, 1.42, 0.5]]; yield* S.wait(0.5); held = false; for (let v = 0; bag.position.y > bin.position.y + 0.95;) { const dt = yield; v += 9.8 * dt; bag.position.y -= v * dt; bag.position.x += (bx - bag.position.x) * dt * 8; bag.position.z += (bz - bag.position.z) * dt * 8; } sound.thunk(); him.want.hands = [[-0.06, 1.12, 0.27], null]; yield* S.wait(1.2); yield* S.fade(1, 1.2);
+    yield* S.line('Good gate.', 1.9); him.see(null); held = true; him.want.hands = [[-0.06, 1.12, 0.27], null]; yield* S.wait(0.4); yield* him.walk(a.x + 0.05, a.z - 0.8, 1.05); yield* him.walk(bx + 0.5, bz, 1); him.want.face = -Math.PI / 2; yield* S.wait(0.25); him.want.hands = [[-0.06, 1.12, 0.27], [0.05, 1.42, 0.5]]; yield* S.wait(0.5); held = false; for (let v = 0; bag.position.y > bin.position.y + 0.95;) { const dt = yield; v += 9.8 * dt; bag.position.y -= v * dt; bag.position.x += (bx - bag.position.x) * dt * 8; bag.position.z += (bz - bag.position.z) * dt * 8; } sound.thunk(); him.want.hands = [[-0.06, 1.12, 0.27], null]; yield* S.wait(1.2); yield* S.fade(1, 1.2);
   }
 
   // ---- The morning after, in the game. Little crews in hi-vis vests are all over town, fixing whatever was missed. ----
