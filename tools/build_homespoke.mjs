@@ -1176,17 +1176,19 @@ const places = {
 const N3 = 0xe0662a, MAPLE = [0xe0662a, 0xe8892c, 0xd0432e, 0xf0b040, 0xe8a030, 0xc93a2a, 0xb8b040], GOLD = [0xf0c040, 0xe8b030, 0xf4d060, 0xe0a030];
 const biomes = [
   { n: 'Maple woods', x: 0, z: 0, rx: 1300, rz: 1300, edge: 0.1, needles: [0x3a5f3c, 0x44683e], summer: [0x4f7f3a, 0x5d8f42, 0x6f9c4a], autumn: MAPLE, grass: 0x7c9a4c, floor: 0x8a5a34, bush: 0x7d6a3a },
-  { n: 'The Kettles', flora: 'sprucewoods', x: 0, z: -560, rx: 760, rz: 330, edge: 0.3, lo: 84, needles: [0x2c5244, 0x355e4a, 0x27493e], summer: [0x7d9a48, 0x88a552], autumn: [0xf0b432, 0x3a6a4a, 0xe8a024, 0x2f5a44, 0xf4c84a, 0x44724e], tall: 1.18, wide: 0.78, grass: 0x85984f, floor: 0x6a6040, bush: 0x8a6a3c },
-  { n: 'Hochalm tops', flora: 'high', x: 0, z: -640, rx: 700, rz: 260, edge: 0.3, lo: 146, needles: [0x3a5a48, 0x446450], autumn: [0xd89a34, 0xb8602e], tall: 0.5, wide: 1.1, grass: 0x8c9858, floor: 0x8f8560, bush: 0x7f7448 },
+  { n: 'The Kettles', flora: 'sierra', x: 0, z: -560, rx: 760, rz: 330, edge: 0.3, lo: 84, needles: [0x2c5244, 0x355e4a, 0x27493e], summer: [0x7d9a48, 0x88a552], autumn: [0xf0b432, 0x3a6a4a, 0xe8a024, 0x2f5a44, 0xf4c84a, 0x44724e], tall: 1.18, wide: 0.78, grass: 0x85984f, floor: 0x6a6040, bush: 0x8a6a3c },
+  { n: 'Hochalm tops', flora: 'treeline', x: 0, z: -640, rx: 700, rz: 260, edge: 0.3, lo: 146, needles: [0x3a5a48, 0x446450], autumn: [0xd89a34, 0xb8602e], tall: 0.5, wide: 1.1, grass: 0x8c9858, floor: 0x8f8560, bush: 0x7f7448 },
   { n: 'Big Trees Redwood', flora: 'redwoods', x: 552, z: -330, rx: 190, rz: 118, edge: 0.28, evergreen: true, needles: [0x2f5a3a, 0x38643f, 0x2a5236], summer: [0x3f6f42], tall: 1.75, wide: 1, floor: 0x6e4630, grass: 0x4f7a48, bush: 0x3f6a40 },
   { n: 'The Larches', x: 188, z: -446, rx: 104, rz: 66, edge: 0.3, larch: true, needles: [0x7f9a48, 0x8fa850], autumn: [0xf0b432, 0xe8a024, 0xf4c84a], tall: 1.05, wide: 0.78, grass: 0x8a9450, floor: 0x8a7a48, bush: 0x8a6a3c },
   { n: 'Birches', flora: 'birches', x: 352, z: -186, rx: 120, rz: 66, edge: 0.3, summer: [0x8fb858, 0xa4c464], autumn: GOLD, tall: 1.1, wide: 0.8, grass: 0x92a452, floor: 0xb08a3c, bush: 0xa08a40 },
-  { n: 'Lantern Wood', flora: 'japan', x: -612, z: -220, rx: 150, rz: 130, edge: 0.3, needles: [0x35583a], summer: [0x5f8f40, 0x6f9c48], autumn: [0xc8322a, 0xd9482f, 0xb52a30, 0xe06a34, 0xd89a32, 0xc8322a], floor: 0x8a4a32, grass: 0x6fa548, bush: 0x9a3a2e },
+  { n: 'Lantern Wood', flora: 'deepwood', x: -612, z: -220, rx: 150, rz: 130, edge: 0.3, needles: [0x35583a], summer: [0x5f8f40, 0x6f9c48], autumn: [0xc8322a, 0xd9482f, 0xb52a30, 0xe06a34, 0xd89a32, 0xc8322a], floor: 0x8a4a32, grass: 0x6fa548, bush: 0x9a3a2e },
   { n: 'Golden Field', flora: 'prairie', x: -585, z: 4, rx: 168, rz: 128, edge: 0.3, summer: [0x6f8f42], autumn: [0xe89a30, 0xd97a2c, 0xc85a2c], wide: 1.3, grass: 0xd8b256, floor: 0xb08a4a, bush: 0xa88a48 },
   { n: 'Golden Downs', x: 160, z: 606, rx: 480, rz: 150, edge: 0.3, gravel: 0xe6dfca, needles: [0x5f7a44], summer: [0x6f8f48], autumn: [0xd98a30, 0xc87030], tall: 0.75, wide: 1.25, grass: 0xb4ad5c, floor: 0xa88a4c, bush: 0x8f8a4a },
   { n: 'Orchards', x: -180, z: 350, rx: 200, rz: 250, edge: 0.18, gravel: 0xe6dfca, summer: [0x6f9c44, 0x7fa84c], autumn: [0xd9a23c, 0xc8602e, 0xb8b048], wide: 1.2, grass: 0x8fae50, floor: 0x9a7a44, bush: 0x8a8a44 },
   { n: 'The Slabs', flora: 'desert', x: 588, z: 408, rx: 170, rz: 150, edge: 0.3, needles: [0x5f7f58, 0x6a8a60], summer: [0x7f9058], autumn: [0xd0a048], evergreen: true, tall: 0.62, wide: 1.1, grass: 0xc0a468, floor: 0xb08a5c, bush: 0x8a8a5e, rock: 0xd9a878 },
   { n: 'Shore scrub', flora: 'barrens', x: -730, z: 60, rx: 150, rz: 420, edge: 0.3, needles: [0x44684a, 0x4f7250], summer: [0x6f8f58], tall: 0.7, wide: 1.2, grass: 0xb8ae66, floor: 0xa08a58, bush: 0x7a8a52 },
+  { n: 'West swamps', flora: 'swamp', x: -466, z: 184, rx: 62, rz: 58, edge: 0.3, needles: [0x5f7a4a, 0x6b8650], summer: [0x5f8a42, 0x6f984a], autumn: [0xc8402a, 0xd8602c, 0xe0a030, 0xb83a2a], grass: 0x74904a, floor: 0x5f4a34, bush: 0x6a7a40 },
+  { n: 'Sundew Bog', flora: 'bog', x: -487, z: 254, rx: 44, rz: 38, edge: 0.3, needles: [0x3f5c46, 0x4a684c], summer: [0x6f8f48], autumn: [0xc8402a, 0xe0a030], tall: 0.7, wide: 0.85, grass: 0x8a9450, floor: 0x6a4a38, bush: 0x8a4a3a },
 ];
 crags.lo = r2(lo);
 const out = {

@@ -22,7 +22,8 @@ gap bridges (crossings.js); a tee and a piece of clothing (apparel.js); lift pla
   - After any change of land, buildings or trees, place the ranges again: `tools/clubspots.mjs` and `tools/paintspots.mjs`.
   - **Swamps (2026-12-24).** Finn: "There should be some chill little like swamps and bogs and stuff as well... It could be cranberry bogs". Peeper Pond, Firefly Swamp and Sundew Bog in the west woods, with the trail Peepers across two of them on
     boardwalks (`DECKS` with `pond: true` in the tool: laid level by hand a yard over the water, the land not carved under them and the banks built up to their ends). Each is a `swamp` piece naming its pond; `walk` keeps the boardwalk clear. The brown film goes when the pond freezes, the
-    tamaracks turn gold in October, the heron goes south. `places.bogs` are four cranberry beds, [x, z, w, d, yaw], flat and mown; the plants are drawn elsewhere.
+    tamaracks turn gold in October, the heron goes south. `places.bogs` are four cranberry beds, flat and mown, drawn by bogs.js (green, wine-brown in October, flooded red from the middle of it).
+    What grows where is a biome's `flora` (flora.js): sierra on the Kettles, treeline above, deepwood in Lantern Wood, swamp and bog round the three ponds.
   - **Traces of other places (2026-12-24).** Finn: "I do like the inspiration from, like, Connecticut and Scotland and Strada Bianca". South Shore and Kite Hill Road are white gravel (`gravel` on the Orchards and Golden Downs biomes) through open fields
     with cypresses and a chapel; South Downs and Edge of Everything have heather, purple from late July to September, and a stone circle. Front yards are `yards` pieces, one for a stretch of street, from the houses in `BUILDINGS`.
   - Seen and ridden headless only: not felt by Finn, and frame times not measured on his Mac. The heaviest of eight ways round, midsummer, 2 pm: square 699 draw calls and 1.26 million triangles, his street 690 and 1.26,
