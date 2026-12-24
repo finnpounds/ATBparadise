@@ -130,6 +130,7 @@ import { layClubs } from './clubs.js';
 import { layMotels, motelAt, MOTELS, SHOWER_PRICE } from './motels.js';
 import { createMotelLooks } from './motelMesh.js';
 import { biomeAt, biomeOf, groundAt, strataAt, HOME } from './biomes.js';
+import { sandstone } from './slickrock.js';
 import { freshWind, stepWind, windAt, exposure, fromWord, blowing } from './wind.js';
 import { stepWeather, rainHeavy, rainVeil, rainName, SKIES } from './weather.js';
 import { when as whenItIs } from './outlook.js';
@@ -376,14 +377,16 @@ const timeOfDay = () => { const m = Math.floor(state.clock * 60) % 1440; return 
 // The tide (Fat Tire Island): two highs and two lows a day, low at 7:00 and 19:00, high at 1:00 and 13:00; with day and night off
 // it keeps the same pace by itself. Everything is laid out at high water, so what is found on first asking is asked for before
 // the first ebb.
-let tideHour = null, tideWas = 0;
+let tideHour = null, tideWas = 0, homeDays = null;      // homeDays: Homespoke's weather adventures (homeDays.js), once they are made
+const homeRules = MAP_ID === 'homespoke' ? await import('./homeWeather.js') : null;
 function tideNow(dt) {
   if (tideHour === null) { locals(); tideHour = state.clock; }
-  tideHour = state.settings.daynight ? state.clock : (tideHour + dt * 24 / (dayMinutes(state.settings) * 60)) % 24;
-  const drop = world.TIDE * 0.5 * (1 - Math.cos(2 * Math.PI * (tideHour - 1) / 12));
+  tideHour = homeDays && sceneClock !== null ? sceneClock : state.settings.daynight ? state.clock : (tideHour + dt * 24 / (dayMinutes(state.settings) * 60)) % 24;
+  const drop = homeRules ? homeRules.dropNow(tideHour) : world.TIDE * 0.5 * (1 - Math.cos(2 * Math.PI * (tideHour - 1) / 12));
   world.setTide(drop); farLand?.level(drop);
   world.WATERS.forEach((w, i) => { if (w.tidal && waterSheets[i]) waterSheets[i].position.y = w.y - 0.1; });
   movingWater?.ebb(drop);
+  if (homeRules) return;                             // Homespoke says it in its own words (homeTide.js)
   const k = drop / world.TIDE;                       // said once each way, and only while riding or walking about
   if (k > 0.7 && tideWas <= 0.7 && tideWas > 0) toast('The tide is out: the sandbars are up. Wet sand is firm and fast.', 5);
   if (k < 0.45 && tideWas >= 0.45) toast('The tide is coming in: the sandbars are going under. The bridges and the canoes stay.', 5);
@@ -595,6 +598,7 @@ function skyNow(dt, going) {
   nightNow = night;
   piles?.frame((x, z) => look.at(x, z).snow, camera.position);
   ourTown?.frame(night, sceneClock ?? state.clock, (x, z) => look.at(x, z).snow, camera.position, performance.now() / 1000, (x, z) => look.at(x, z), state.weather.wet || 0);
+  if (homeDays && dt) homeDays.frame(dt, { p: activities.standing() ?? bike, dark: night, snowed: look.at(-90, 0).snow, frozen: world.iced(0), free: !homeDays.on() && !activities.standing() && sceneFree() && !second?.holds, daynight: state.settings.daynight, raining: year.snowing ? 0 : shower });
   for (const h of harbour) h.frame(performance.now() / 1000);
   // The rear light glows after dark (and a flashing one flashes: twice a second, mostly on).
   for (const m of bikeMesh.userData.tails ?? []) m.emissiveIntensity = night > 0.3 ? (m.userData.tailLens.blink && (performance.now() % 500) > 330 ? 0.15 : 2.2) * Math.min(1, (night - 0.3) / 0.2) : 0;
@@ -765,6 +769,7 @@ function landTint(x, z, y, out) {
   } else {
     out.copy(palette[name]);
     if (bio && bio[name] != null) out.lerp(farTint.setHex(bio[name]), much);
+    if (bio?.slick && name === 'rock') sandstone(x, z, y, 9, out, much);
     if (name === 'rock' && bio?.strata) slickrock(bio, much, x, y, z, out);
   }
   const drift = Math.max(0, Math.min(1, Math.max(L.snow, world.capAt(x, z)) * 1.6 - 0.6 * speckle(x * 0.21, z * 0.19)));
@@ -808,6 +813,7 @@ function* tileSteps(tx, tz, cell) {
       if (drift > 0) { const [white, k] = (name === 'gravel' || name === 'dirt' || name === 'mud' || name === 'rock') && KEPT_ON[keptAt(x + ox, z + oz)] || SNOW_ON[name]; cellColor.lerp(white, drift * k); }
       sum.add(cellColor);
     }
+    if (bio?.slick && !drift && world.surfaceAt(x, z) === 'rock') { sum.multiplyScalar(0.25); sandstone(x, z, pos.getY(i) + (edge ? 6 : 0), trailGap(x, z), sum, much).multiplyScalar(4); }   // bare sandstone, in its beds (slickrock.js)
     // A road's edge (Finn, 2026-12-20: "all of the roads are like right at the exact same height as the surrounding stuff ... a
     // clear edge to it could be kind of cool"): on near tiles the grass within a metre and a half of a road or a gravel road's
     // edge is drawn as a shallow ditch of dark cut earth. Looks only: the bike rides world.height, 20 cm over the ditch's bottom.
@@ -834,7 +840,9 @@ function* tileSteps(tx, tz, cell) {
     const own = HOME?.ledge ?? world.LEDGE, bare = own ? own.from + (own.to - own.from) * speckle(pos.getX(i) * 0.13, pos.getZ(i) * 0.13) : 0.42;
     const striped = !own && steep > 0.34 && i % row < n && groundAt(pos.getX(i), pos.getZ(i), pos.getY(i))[0];
     if (striped && striped.strata) { sum.fromArray(colors, i * 4).lerp(strataTone(striped, pos.getX(i), pos.getY(i), pos.getZ(i), 3).multiplyScalar(0.9 + 0.2 * speckle(pos.getX(i), pos.getZ(i))), Math.min(1, (steep - 0.34) * 5)).toArray(colors, i * 4); continue; }
-    if (steep > bare && i % row < n && !(world.BERMS.length && world.bermLift(pos.getX(i), pos.getZ(i)) > 0.05)) sum.fromArray(colors, i * 4).lerp(own ? bioGround.setHex(own.hex) : LEDGE, Math.min(1, (steep - bare) * 6)).toArray(colors, i * 4);
+    if (steep <= bare || i % row >= n || (world.BERMS.length && world.bermLift(pos.getX(i), pos.getZ(i)) > 0.05)) continue;
+    const slick = groundAt(pos.getX(i), pos.getZ(i), pos.getY(i))[0]?.slick;   // (sandstone shows its beds on a cliff too)
+    sum.fromArray(colors, i * 4).lerp(slick ? bioGround.setHex(0x9c5f48) : own ? bioGround.setHex(own.hex) : LEDGE, Math.min(slick ? 0.45 : 1, (steep - bare) * 6)).toArray(colors, i * 4);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 4));
   if (cell === 1) plainer(geo, coarseIndex(n));   // for a pond's reflection
@@ -3012,6 +3020,12 @@ const boating = createBoating({ scene, camera, bike, state, sound, toast: (...a)
   look: () => personLook(state), firstPerson: () => footFirst(state.settings), save: () => save(), landed: () => { firstFrame = true; cruise = false; } });   // ashore, the pedals don't go on by themselves
 window.boating = boating;
 const railbiking = world.RAILBIKE ? (await import('./railbiking.js')).createRailbiking({ scene, camera, world, bike, state, sound, toast: (...a) => toast(...a), bikeMesh: () => bikeMesh, you: () => activities.walker() }) : null;   // the rail bike and the echo, on a map that has them
+// Homespoke's weather adventures (homeDays.js): the low tide road, the frozen lake, the snow day. A scene of theirs has a frame of its own (homeFrame).
+if (homeRules) {
+  homeDays = (await import('./homeDays.js')).createHomeDays({ scene, camera, bike, world, state, sound, who, setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02), toast: (...a) => toast(...a), speak: (...a) => speak(...a),
+    menu: (...a) => activities.menu(...a), hour: () => tideHour ?? state.clock, hourTo: h => { tideHour = h; if (state.settings.daynight) { state.clock = h; skyFresh = true; } }, ownTown: () => ourTown, water: () => skyThings.puddle, sky: skyThings, save: () => save(), ended: () => { firstFrame = true; cruise = false; } });
+  window.homeWeather = homeDays; window.dispatchEvent(new Event('extras'));      // the story holds them still, or lets them go (second/outdoors.js)
+}
 // Hang gliders on the tops and the helicopter in town (flying.js, flight.js); in the air, a frame of its own.
 const flying = createFlying({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02),
   seen: () => fog.share(), tell: (head, text) => answer('', head, text, 9), mend: (job, done) => activities.toWork(job, { finished: () => { done(); earn(HELI_PAY, 'The helicopter flies again.'); } }),   // broken in a story game (helifix.js)
@@ -3044,7 +3058,7 @@ window.trains = trains;
 // Riding with friends (party.js, net.js): up to four, from a link.
 const party = createParty({ scene, bike, state, world, take, save, toast: (...a) => toast(...a), found: (...a) => found(...a), menu: (...a) => activities.menu(...a), standing: () => activities.shownAt(), activities,
   // Free to be brought to a game together: riding or walking about, not on the way somewhere or in the middle of something.
-  free: () => activities.ready() && !activities.racing() && !sprint && !alleycat && !meetups.racing() && !crash && !photo.busy() && !liftRide.on() && !trains.on() && !metro.on() && !flying.on() && !boating.on() && !cozy?.on() });
+  free: () => activities.ready() && !activities.racing() && !sprint && !alleycat && !meetups.racing() && !crash && !photo.busy() && !liftRide.on() && !trains.on() && !metro.on() && !flying.on() && !boating.on() && !cozy?.on() && !homeDays?.on() });
 const ghost = createGhost(scene, world, state);
 const critters = createCritters({ scene, world, bike, state, earn: (...a) => earn(...a), sound });
 const chickens = createChickens({ scene, world, bike });   // hens by the houses that keep them (a building's `hens`)
@@ -3072,12 +3086,12 @@ const shopDog = createDog({ scene, world, bike, state, sound, camera, earn: (...
 window.pondlife = pondlife; window.shopDog = shopDog;
 function smallLife(dt, now) {
   const { h, day } = daylight();
-  pondlife.frame(dt, { t: year.life, h, dark: 1 - day, rain: falling, frozen: lookHere.frozen });
+  pondlife.frame(dt, { t: year.life, h, dark: 1 - day, rain: falling, frozen: lookHere.frozen, lamp: headlamp.visible || wornLamp.visible });
   shopDog.frame(dt, now);
 }
 const trailFx = createTrailFx({ scene, world, bike, season: () => lookHere, cherries: world.TREES.filter(isCherry), water: skyThings.puddle });
-mirrors.puddles({ material: skyThings.puddle, uniforms: skyThings.puddle.uniforms, list: world.PUDDLES.map(p => ({ ...p, y: world.height(p.x, p.z) + 0.02 })), bodies: () => [bikeMesh],
-  on: () => bike.puddles > 0.02 && !bike.puddleIce && state.settings.reflections !== false });   // the nearest puddle mirrors what stands round it
+mirrors.puddles({ material: skyThings.puddle, uniforms: skyThings.puddle.uniforms, list: [...world.PUDDLES.map(p => ({ ...p, y: world.height(p.x, p.z) + 0.02 })), ...(homeDays?.parts.pools.list ?? [])], bodies: () => [bikeMesh],
+  on: () => (bike.puddles > 0.02 || homeDays?.parts.pools.wet()) && !bike.puddleIce && state.settings.reflections !== false });   // the nearest puddle mirrors what stands round it
 
 // Other riders on the trails (riders.js), drawn within 200 m: riding, a whole bike with its rider in their colours; broken
 // down, the bike laid on its side by the trail and the rider standing over it.
@@ -3697,7 +3711,7 @@ function trainDue(dt) {
 }
 // Cutscenes (cutscene.js, scenes.js; Finn, 2026-12-22: "make little cutscenes for it"). While one is on or about to be, whatever anyone has to say
 // waits its turn. A good moment for one: riding or standing about, wheels on the ground, nothing else going on.
-const sceneFree = () => (activities.standing() ? activities.onFoot() : !activities.busy() && bike.grounded) && !sprint && !crash && !liftRide.on() && !trains.on() && !metro.on() && !flying.on() && !boating.on() && !cozy?.on() && !photo.busy();
+const sceneFree = () => (activities.standing() ? activities.onFoot() : !activities.busy() && bike.grounded) && !sprint && !crash && !liftRide.on() && !trains.on() && !metro.on() && !flying.on() && !boating.on() && !cozy?.on() && !homeDays?.on() && !photo.busy();
 const sceneHolds = () => cutscene.on() || cutscene.due(), toldAfter = [];
 const afterScene = f => { if (sceneHolds()) toldAfter.push(f); else f(); };
 function sceneOver() { for (const f of toldAfter.splice(0)) f(); nextLine(); }
@@ -4010,6 +4024,8 @@ function placeOnFoot(x, z) {
   const stop = stopHere(x, z);
   if (stop) return put(stop.n, stopOffer(state, stop), () => useStopHere(stop));
   const canoe = boating.launchHere(x, z);
+  let ours = null; homeDays?.offers(x, z, (label, go, more) => { ours ??= { label, go, more }; });      // Homespoke's boat, table, huts and sleds (homeDays.js)
+  if (ours) return carried(ours.more?.note ?? 'Here', `: ${ours.label}`, ours.go);
   if (canoe) return carried(`A canoe on ${canoe.name}`, 'takes it out', () => boating.takeCanoe(canoe));
   if (groupHere(x, z)) return put(gang.ride.name, `rides with ${gang.names}`, groupMenu);
   if (groupStopHere(x, z)) return put(`${gang.members[0].name} and the others`, `stops for ${gang.ride.stop === 'beer' ? 'a beer' : 'a coffee'}`, groupStop);
@@ -5013,7 +5029,7 @@ const dominoStreet = DOMINOES ? (await import('./dominoStreetMesh.js')).createDo
 if (dominoStreet) { window.dominoStreet = dominoStreet; dispatchEvent(new Event('extras')); const flew = dares.flew; dares.flew = (d, a, b, ...r) => { dominoStreet.flew(a, b); return flew(d, a, b, ...r); }; }
 window.dares = dares;
 function daresNow(dt) {
-  const w = activities.standing(), game = activities.game(), carried = cozy?.on() || liftRide.on() || flying.on() || boating.on() || trains.on() || metro.on() || !!crash, riding = !w && !activities.busy() && !carried;
+  const w = activities.standing(), game = activities.game(), carried = homeDays?.on() || cozy?.on() || liftRide.on() || flying.on() || boating.on() || trains.on() || metro.on() || !!crash, riding = !w && !activities.busy() && !carried;
   dares.tick(dt, w ?? bike, riding ? bike : null);
   bogs.tick((w ?? bike).x, (w ?? bike).z, dt);
   fairyRing.tick((w ?? bike).x, (w ?? bike).z, game === 'seat', dt);
@@ -5352,6 +5368,7 @@ function mapClick(p) {
 // Puts the bike down at (x, z), stopped, stepping clear of any tree.
 function putBike(x0, z0, heading) {
   endCrash();
+  homeDays?.abandon();
   if (boating.on()) boating.abandon();                // afloat and taken somewhere else: the boat is put away
   flying.abandon();
   liftRide.abandon();
@@ -5829,6 +5846,21 @@ function boatFrame(dt, pad, now) {
   renderer.render(scene, camera);
 }
 
+// One of Homespoke's scenes (homeStage.js): the boat on its rope, Ida's table, a fishing hut, a sled.
+function homeFrame(dt, pad, now) {
+  hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
+  promptEl.classList.remove('show');
+  const leave = !!tap.hop || !!pad?.hop, fwd = Math.max(held('KeyW', 'ArrowUp'), pad?.pedal || 0, pad?.hopHeld ? 1 : 0, touch.pedal() || 0), steer = keySteer(held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft'), dt) || touch.steer() || pad?.steer || 0;
+  tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
+  weatherNow(dt); sound.quiet();
+  homeDays.scene(dt, { fwd, steer, back: Math.max(held('KeyS', 'ArrowDown'), pad?.back || 0, pad?.front || 0, pad?.rear || 0), leave, lookX: pad?.lookX || 0, lookY: pad?.lookY || 0, pad: !!pad });
+  updateTiles(bike.x, bike.z);
+  goalFrame(now); minimap.draw(bike, mapMarks(false), []);
+  fallNow(dt); trailFx.frame(dt, camera.position); skyNow(dt, 0); seasonNow(dt); moveChairs(now); activities.golfTick(dt);
+  if ((sinceSave += dt) > 10) { sinceSave = 0; save(); }
+  renderer.render(scene, camera);
+}
+
 // The action button (Enter, or d-pad left/right): talk to the shopkeeper, ride the chairlift up,
 // give up the race being ridden, or open the start card for the minigame here.
 const crewHere = () => !sprint && Math.hypot(bike.vx, bike.vz) < 1.5 && meetups.here(bike.x, bike.z);   // the dig crew, with their beers out
@@ -5841,6 +5873,7 @@ function doAction() {
   if (cozy?.on()) return cozy.action();
   if (liftRide.on()) return;                          // on a lift there is nothing to press
   if (railbiking?.on()) { const c = railbiking.choices(); return c.length > 1 ? activities.menu('The rail cart', c.map(o => ({ label: o.label[0].toUpperCase() + o.label.slice(1), go: o.go }))) : c[0]?.go(); }
+  if (homeDays?.on()) return homeDays.press();        // in one of Homespoke's own scenes
   if (boating.on()) return boating.action();          // afloat: land, climb aboard a sailboat, or back into your boat
   if (!bike.grounded && !sprint && !alleycat && !meetups.racing() && !activities.busy() && activities.paraRiding()) return;   // off a jump with air under it: the paraglider
   if (activities.busy()) return;                      // a card is up, or you're off the bike: Enter is the pick there
@@ -5909,6 +5942,7 @@ function offersHere() {
   const stop = v < 1.5 && stopHere();
   if (stop) add(stopOffer(state, stop), () => useStopHere(stop), { note: stop.n, direct: true });
   if (inn) add(`${inn.name}: a room or a shower`, () => motelCard(inn), { card: true });
+  if (slow && out) homeDays?.offers(bike.x, bike.z, add);
   if (canoe) add(`take a canoe out on ${canoe.name}`, () => boating.takeCanoe(canoe), { note: 'The bike goes across the thwarts' });
   if (air) add(air.label, air.go, { card: air.card || /helicopter up$/.test(air.label) });
   if (out && v < 3 && metroHere()) add('take the metro', () => metroCard(metroHere()), { card: true });
@@ -6143,6 +6177,7 @@ renderer.setAnimationLoop(now => {
   if (trains.on()) return railFrame(dt, pad, now);
   if (metro.on()) return metroFrame(dt, pad, now);
   if (flying.on()) return flyFrame(dt, pad, now);
+  if (homeDays?.on()) return homeFrame(dt, pad, now);
   if (boating.on()) return boatFrame(dt, pad, now);
   const input = {
     pedal: held('KeyW', 'ArrowUp'),

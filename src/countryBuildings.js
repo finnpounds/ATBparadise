@@ -90,7 +90,7 @@ function soil(at, start, count) {
   if (at.updateRanges.length > 40) { let a = Infinity, b = 0; for (const q of at.updateRanges) { a = Math.min(a, q.start); b = Math.max(b, q.start + q.count); } at.clearUpdateRanges(); at.addUpdateRange(a, b - a); }
 }
 
-class Kit {
+export class Kit {
   constructor(seed = 1) {
     this.pos = []; this.col = []; this.base = []; this.s0 = []; this.s1 = []; this.sc = []; this.dice = dice(seed);
     this.f = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, 0]];                                 // the frame pieces are put in: x, y, z ways and where
@@ -497,7 +497,7 @@ function beacon(g, [x, y, z], { size = 5, color = 0xffd79a, day = 0, gain = null
 
 // Smoke from a chimney, while somebody is home: a few round puffs that swell, lean with the breeze and thin away. One mesh; the shader moves it.
 let puffs = null; const clock = { value: 0 };
-function smokes(g, { x, y, z }) {
+export function smokes(g, { x, y, z }) {
   if (!puffs) {
     puffs = new THREE.MeshLambertMaterial({ color: 0xe4e2dd, flatShading: true, transparent: true, opacity: 0.5, depthWrite: false });
     puffs.onBeforeCompile = s => {

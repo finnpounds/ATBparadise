@@ -244,7 +244,7 @@ export function stepBike(b, input, dt, world) {
   // A puddle under the bike (world.puddleAt, how full they are: b.puddles, set by the game): water to push
   // through, which drags more the faster the bike goes (the bow wave and the spray), and a slick bottom.
   // Frozen over (b.puddleIce, in deep winter) a puddle is a patch of ice instead: no drag, but glass unless the tyres are studded.
-  const pudAt = b.grounded && world.puddleAt && b.puddles ? world.puddleAt(b.x, b.z) * b.puddles : 0;
+  const pudAt = b.grounded && world.puddleAt ? Math.max(b.puddles ? world.puddleAt(b.x, b.z) * b.puddles : 0, world.poolAt?.(b.x, b.z) || 0) : 0;      // or a pool in the slickrock (world.POOLS)
   const pud = b.puddleIce ? 0 : pudAt, icy = b.puddleIce ? Math.min(1, pudAt * 3) : 0;
   b.inPuddle = pud;
   // Snow (seasons.js; the game sets b.snow, 0 bare to 1 deep): on soft ground it drags like sand unless the

@@ -5,6 +5,7 @@
 // placed or moved. A tree with a race plate nailed to it stays. No rendering.
 import * as world from './world.js';
 import { TREE, WIDE, TALL } from './treespot.js';
+import { MAP_ID } from './maps.js';
 import { heliPad } from './floors.js';
 import { biomeOf, HOME } from './biomes.js';
 import { formOf, REACH } from './flora.js';
@@ -22,6 +23,7 @@ import { METRO, ENTRANCE } from './metro.js';
 import { MACHINES } from './machines.js';
 import { COZY } from './cozyPlots.js';
 import { PLOTS, LAID } from './homePlots.js';
+import { runAt, RUN_LONG } from './homeWeather.js';
 import { PILES } from './swoops.js';
 
 const { height, surfaceAt } = world, GAP = 0.25;            // GAP: air left between a tree and a thing, m
@@ -177,6 +179,7 @@ export function built() {
   for (const m of world.MAILBOXES) stand('mailbox', m.x, m.z, m.yaw, 0.45, 0.45, 1.6);
   for (const s of world.STASHES) stand('stash', s.x, s.z, 0, 0.35, 0.35, 1.1);
   for (const a of locals()) stand('local', a.x, a.z, 0, 0.5, 0.5, 2);
+  if (MAP_ID === 'homespoke') for (let s = 6; s < RUN_LONG; s += 12) { const q = runAt(s); stand('sled run', q.x, q.z, q.face, 2.9, 6.5, 2.4); }        // the snow day's sledding (homeWeather.js)
   return out;
 }
 
