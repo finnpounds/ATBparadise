@@ -23,8 +23,8 @@ Hang glider, helicopter, paraglider.
   the stick forward or back asks for a speed along the nose (162 km/h flat out), left and right turn it, R2 or Space climbs and L2 or
   Shift comes down, let go and it hovers; it sits on its skids on the ground and never crashes; the bike rides on a carrier outboard of
   the right skid. Set down, stopped, on dry land, the action button gets you out with the bike beside it (2 caps the first time); it
-  stays parked there (🚁, `flying.parked()`, Enter by it flies again) until you are 700 m off, then it is back on the pad. No rotor
-  sound. The glider was drawn banked out of its turns (Finn, 2026-12-21): a right bank now dips the right wing (`rotation.z = bank`),
+  stays parked there (🚁, `flying.parked()`, Enter by it flies again) until you are 700 m off, then it is back on the pad. (It had no rotor
+  sound until 2026-12-24.) The glider was drawn banked out of its turns (Finn, 2026-12-21): a right bank now dips the right wing (`rotation.z = bank`),
   and touching down on land puts you on the bike at once at the glider's ground speed along its nose (`g.gx`, `g.gz`; about 40 km/h),
   set through the bike's state (`vx`, `vz`), not physics.js. On a chairlift the rider sits 7 cm higher and back against the rest
   (they sat in the cushion), and sits down and gets up over about half a second (`liftSeat` in activities.js, `meDo.sitK` in `poseMe`). 🪂 and 🚁 on the maps. No sound of its own, no first-person view, not felt by Finn yet.
@@ -41,6 +41,13 @@ Hang glider, helicopter, paraglider.
   run on in the air for a stride, trail, and swing back to lie flat, one hand and then the other going down to the bar. The wing is drawn from where the run left it and eased onto the flight over `CATCH`. In turns your weight goes to that side, in a dive you pull in, in a swoop you push out. Coming in you get
   upright, push the bar out and settle onto the saddle as the wheels touch; let go, the wing sails up over the camera and lies behind you till you have ridden off. The camera comes down to the chase camera's own place, so there is no cut. You wear your own kit and hold your own can. The wing at a launch is the one you take: gone
   while you fly, back once you are 1,600 ft off. check.mjs tries every launch with three heights of rider: feet stay put, nothing jumps. Draw calls and triangles are about as before (headless count). Not felt by Finn, nor timed on a real GPU.
+- Calling the helicopter (Finn, 2026-12-24: "Once you unlock the helicopter in any kind of mission, you should be able to call it on your cell phone and have it come to you, and you can come ride it. Like if you get somewhat stuck
+  in a part of the map you don't want to go to ... you could fly out, and then you could send it away"; `src/helicall.js` the rules, `src/heliMesh.js` the looks, `homing` in flying.js the running). Phone (bag on foot, pause menu riding), Call the helicopter: free.
+  In a story game it comes once one island's has been mended (`state.heliCall`, the rider's save), on every island, those with no pad too; an island whose own is still grounded keeps its rule until that one is mended. Explore: always, everywhere.
+  `landing` picks the spot, no dice: dry, 5.6 m clear of trunks and walls, near enough level, easy to walk to, 11 m or more off you; less fussy only if there is none. It comes from its pad or wherever it is parked; from over 850 m it starts already in the air that far out; with no pad it comes in off the
+  sea and leaves the same way (`edgeFrom`). It is with you in 20 to 55 s, and the time it says is that flight flown ahead (`eta`). Move on and it follows; stand on its spot and it waits 7 m up. Sent away by its own card or the phone; left, it goes once you and your bike are 700 m off.
+  You get your phone out, dial and put it to your ear on foot (`calling` in bodywork.js; the messenger's call too). Redrawn: a see-through bubble with you at the stick, blades that blur, dust or spray under it (`createWash`), a tilt to the lie of the ground, 7 draw calls where there were about 25.
+  It has a rotor sound now (`rotorLoop`, `sound.rotor`): a soft low beat, about -48 dBFS close by, no hiss. Trees are still flown through. The numbers are Claude's; seen headless, not felt or heard by Finn.
 - The paraglider (Finn, 2026-12-21: "jump off something and paraglide, or like set up the paraglider ... maybe it has something to do with wind ... it could just like
   pop up and then just catch and go ... buttons for like land on bike versus land on foot"). Everyone has one from the start, on every map: 🪂 on the hotbar and in the bag. R2, F or a
   click opens it: on the ground you run a few steps as the wing comes up, off an edge or a jump it catches at once. It is tried first by flying it (`tryPara`: five
