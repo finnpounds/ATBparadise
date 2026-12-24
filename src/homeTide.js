@@ -74,12 +74,13 @@ const TABLE_YAW = -0.75;      // its long side to the sunset, a bench either sid
 
 // The wet sand: a skin of water over the bar and the flats round it, in patches, with the puddles' own water on it (sky.js), so it holds the sky, the rock and the lanterns' line.
 function sheen(world, water) {
+  const low = (world.WATERS.find(w => w.tidal)?.high ?? 0) - world.TIDE;              // under this it is sea, not wet sand
   const pos = [], rim = [], wood = [], idx = [], M = 10; let seed = 5; const dice = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   W.LINE.forEach(([x, z, , half], i) => {
     const [ax, az] = W.LINE[Math.max(0, i - 1)], [bx, bz] = W.LINE[Math.min(W.LINE.length - 1, i + 1)], l = Math.hypot(bx - ax, bz - az) || 1, ux = (bz - az) / l, uz = -(bx - ax) / l, wide = half + 5;
     for (let j = 0; j <= M; j++) {
       const u = (j / M * 2 - 1) * wide, px = x + ux * u, pz = z + uz * u, edge = Math.max(0, Math.abs(j / M * 2 - 1) - 0.7) / 0.3;
-      pos.push(px, world.bedAt(px, pz) + 0.035, pz); rim.push((i < 2 || i > W.LINE.length - 3 ? 1.6 : 0) + edge * 1.2 + 0.52 + 0.62 * Math.sin(i * 0.55 + Math.sin(j * 1.1) * 1.4) * Math.cos(j * 0.9 + i * 0.13) + 0.25 * (dice() - 0.5)); wood.push(0);
+      pos.push(px, world.bedAt(px, pz) + 0.035, pz); rim.push(Math.max(0, Math.min(1, (low + 0.16 - world.bedAt(px, pz)) / 0.16)) * 1.6 + (i < 2 || i > W.LINE.length - 3 ? 1.6 : 0) + edge * 1.2 + 0.52 + 0.62 * Math.sin(i * 0.55 + Math.sin(j * 1.1) * 1.4) * Math.cos(j * 0.9 + i * 0.13) + 0.25 * (dice() - 0.5)); wood.push(0);
       if (i && j) { const a = i * (M + 1) + j; idx.push(a, a - 1, a - M - 2, a, a - M - 2, a - M - 1); }
     }
   });
