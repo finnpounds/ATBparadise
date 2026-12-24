@@ -212,3 +212,4 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/spares.js` | Duplicates: `gain` and `lose` a part, the pile at home, selling them. No rendering. |
 | `src/touch.js` | On-screen controls: the stick, brake strips and each game's own buttons, mostly sent as key presses. |
 | `tools/notes.mjs` | The notes themselves: checks that CLAUDE.md stays short and `docs/` is all listed, and finds every entry about a word or a file (`node tools/notes.mjs berm`). |
+| `src/publicMesh.js`, `src/townRooms.js` | Homespoke's library, pharmacy, station, town hall, shops and square, one mesh a building; and the rooms seen through their windows (library, pharmacy, station, bakery, bar). |

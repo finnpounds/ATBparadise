@@ -83,7 +83,7 @@ function house(kind, o = {}) {
   const chairIn = o.chair ?? (!last && r() < 0.4), over = pick(r, [1, 1, 2]);
   const W = (id, x, y, w, h, more = {}) => k.window(id, x, y, w, h, { trim, sash, over, curtain: r() < 0.72 ? cur : null, shade: r() < 0.25 ? 0.3 : 0, ...more });
   // A row of windows on a side or the back: [id, along, up, w, h], seen from outside.
-  const on = (side, half, list) => k.at(side === 'l' ? -half : side === 'r' ? half : 0, 0, side === 'k' ? -half : 0, side === 'l' ? -Math.PI / 2 : side === 'r' ? Math.PI / 2 : Math.PI, () => list.forEach(([id, x, y, w, h]) => W(id, x, y, w, h)));
+  const on = (side, half, list, more) => k.at(side === 'l' ? -half : side === 'r' ? half : 0, 0, side === 'k' ? -half : 0, side === 'l' ? -Math.PI / 2 : side === 'r' ? Math.PI / 2 : Math.PI, () => list.forEach(([id, x, y, w, h]) => W(id, x, y, w, h, more)));
   const box = !last && r() < 0.35 ? 0x6b4a32 : null, porchLamp = (x, y, z = 0) => { k.box(0.05, 0.05, 0.13, IRON, x, y + 0.18, z + 0.06); k.lamp(x, y, z + 0.16, { size: 0.11, tall: 0.17, reach: last ? 4.5 : 3.4, power: last ? 1.2 : 0.8 }); };
   const wreath = z => { if (!last && r() < 0.3) k.at(0, 0, z, 0, () => { k.ring(0.17, 0.075, 9, 0x4a6a3a, 0.06); k.box(0.12, 0.08, 0.04, 0xb3261e, 0, -0.17, 0.04); }); };
   let front, body, bedAt = [], hx;                    // where the front wall is, the half width of the body, and where flowers can go
@@ -138,7 +138,8 @@ function house(kind, o = {}) {
     for (const s of ['l', 'r']) on(s, body, [[s + '1', 1.6, 1.9, 1, 1.4], [s + '2', -1.8, 1.9, 1, 1.4], [s + '3', 1.6, 4.75, 0.95, 1.3], [s + '4', -1.8, 4.75, 0.95, 1.3]]); on('k', 4.3, [['b1', -2.3, 1.9, 1, 1.3], ['b2', 0.6, 1.9, 1, 1.3], ['b3', -2.3, 4.75, 0.95, 1.3], ['b4', 2.3, 4.75, 0.95, 1.3]]);
     k.chimney(2.3, -1.6, 0.6, 0.6, 6.5, 8.95, brickC);
   } else if (kind === 'duplex') {
-    front = 2.6; body = 6.2; const e = 5.25, two = r() < 0.5 ? PAINT[(seed * 5 + 9) % PAINT.length] : null, w2 = two ? two[0] : wall;      // some neighbours could not agree on a colour
+    // the biggest of them: wider boards, and plain windows round the back, keep it to what the others cost
+    front = 2.6; body = 6.2; base.step = 0.34;  const e = 5.25, two = r() < 0.5 ? PAINT[(seed * 5 + 9) % PAINT.length] : null, w2 = two ? two[0] : wall;      // some neighbours could not agree on a colour
     k.gable({ ...base, x0: -body, x1: 0, z0: -4.2, z1: front, e, r: 7.6, wall: tint(3.3), sides: 'fkl', rake: [0.24, 0], rakes: 'l', corners: true }); k.gable({ ...base, x0: 0, x1: body, z0: -4.2, z1: front, e, r: 7.6, wall: two ? w2 : tint(3.3), sides: 'fkr', rakes: 'r', rake: [0, 0.24] });
     k.box(0.16, e - 0.45, 0.1, trim, 0, (e + 0.45) / 2, front + 0.02, 'ud');
     for (const s of [-1, 1]) {
@@ -149,7 +150,7 @@ function house(kind, o = {}) {
         k.porch({ x0: -2.3, x1: 2.3, out: 1.7, y: 0.48, hi: 3.3, lo: 2.7, posts: [-2.18, -0.78, 0.78, 2.18], gap: [-0.78, 0.78], stepW: 1.4, trim, roof, fancy: r() < 0.6 }); porchLamp(s * -0.55, 2.05); if (r() < 0.6) k.at(s * 1.55, 0.48, 0.8, -s * 0.3, () => THINGS[pick(r, ['chair', 'pumpkins', 'gnome'])](k));
       });
     }
-    for (const s of ['l', 'r']) on(s, body, [[s + '1', 1.4, 1.75, 0.95, 1.3], [s + '2', -2, 1.75, 0.95, 1.3], [s + '3', 1.4, 4.35, 0.9, 1.2], [s + '4', -2, 4.35, 0.9, 1.2]]); on('k', 4.2, [-4.7, -1.8, 1.8, 4.7].flatMap((x, i) => [[`b${i}`, x, 1.75, 0.95, 1.2], [`c${i}`, x, 4.35, 0.9, 1.2]]));
+    for (const s of ['l', 'r']) on(s, body, [[s + '1', 1.4, 1.75, 0.95, 1.3], [s + '2', -2, 1.75, 0.95, 1.3], [s + '3', 1.4, 4.35, 0.9, 1.2], [s + '4', -2, 4.35, 0.9, 1.2]], { over: 1, head: false }); on('k', 4.2, [-4.7, -1.8, 1.8, 4.7].flatMap((x, i) => [[`b${i}`, x, 1.75, 0.95, 1.2], [`c${i}`, x, 4.35, 0.9, 1.2]]), { head: false, bars: false });
     for (const s of [-1, 1]) k.chimney(s * 0.42, -0.9, 0.55, 0.7, 6.9, 8.3, brickC);
   } else {                                             // the last one: white, plain, one lamp by the door and one window lit
     front = 2.7; body = 3.9; const e = 4.5;

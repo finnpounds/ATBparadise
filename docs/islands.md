@@ -187,3 +187,15 @@ gap bridges (crossings.js); a tee and a piece of clothing (apparel.js); lift pla
   front window; deep down only layer `BELOW` is drawn (about 45 draw calls), so no hillside shows through. A stopped machine (`machines.js`): chairs run down and hang still and can't be got on,
   sails stand, a station is shuttered and dark. Finn likes depots, a joke of his that is never explained: Loose Screw Depot is the hardware store. Not built: the story there.
   After a rebuild: clubspots, paintspots, golfpar, and read its leads in localbook.js. Nothing on the other maps moved (hashed). Seen headless; not ridden by Finn.
+
+**Homespoke: the rooms behind its windows (2026-12-24).** Finn: "full steam on making absolutely everything about the story". The library, the pharmacy, the station's hall, the bakery and the bar have real rooms in them
+  (`townRooms.js`), seen through the shop windows, the doors and, in the station, right through to the line. The Rialto is a cinema now, with a canopy; it, and the other shops, have a window display a metre deep, no room.
+  - A room is part of its building's own mesh, so no draw call: `K.room(id, lamps, fn)` in publicMesh.js. Its lamps are worked into it once, when it is built. The mesh is kept in three runs, rooms, building, flat glass: from within about 78 m you get
+    the first two, from farther the last two, and the shadow map only the building. The flat glass glows as bright as the room does on the whole, so the change does not show. Measured in eight directions from the square at dusk: the same draw calls
+    or up to four fewer, and about 1% fewer triangles than before.
+  - A room is lit as long as any window or door on it is, by the last one set, so a chapter that sets one window sets the room: `lit`, `dark`, `green`, `candle`, `screen` all work.
+  - What a shop is goes by its sign (`TRADES`): "Bread & Butter" is a bakery, "The Good Enough" a bar. `shop:` still wins. `HOURS`, handed on as `userData.shut` and `opens`, says when its lights go out: the bar at 2, the bakery up at 4, the pharmacy at 8.
+  - Nobody is drawn inside: they would stand frozen, and in chapter 4 nobody is home. What is lying about is somebody's, from who lives where in the story: the librarian's binoculars and her sheet of birds with one square empty, the
+    pharmacist's hedge clipped flat enough for a cup, one train on the board. All of it Claude's choice, and the film titles too; not seen by Finn yet.
+  - The town hall went from 7,399 triangles to 6,231 and the duplex from about 7,400 to 6,700, a good part of that its porches and what stands in its yard. `hubMesh.js` no longer hangs its plain sign, door and windows on a bar that is a building of its own.
+  - Must not break: goods keep `good = 1` and lamps `own` (0 the window's tint, 2 a colour of its own); `K.lamp` inside a room would glow with the room dark.
