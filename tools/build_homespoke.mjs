@@ -1135,7 +1135,7 @@ const places = {
   gliders: [{ name: 'Kite Hill Launch', x: STORY.launch.x, z: STORY.launch.z }, { name: 'West Top Launch', x: -396, z: -548 }],
   helipad: { name: 'Quiet Road Pad', x: STORY.helipad.x, z: STORY.helipad.z },
   canoes: [{ n: 'the boathouse', ...(([x, z]) => ({ x: r1(x), z: r1(z) }))(lk('The Long Look', -100, 3)) }],
-  courseNear: [-590, 20, 130], hushed: [[-591, -411, 40], [-60, 30, 300], [260, 60, 300], [600, -60, 200], [-62, 554, 60], [362, 168, 60]],
+  courseNear: [-590, 20, 130], hushed: [[-591, -411, 40], [170, 330, 100], [-470, 200, 110], [-170, 290, 70], [358, 269, 90], [-60, 30, 300], [260, 60, 300], [600, -60, 200], [-62, 554, 60], [362, 168, 60]],
   sprints: [['Fresh Bread', 26], ['Best Day', 26], ['Fernway', 24], ['Old Friend', 24], ['Kite Line', 24], ['Long Look Loop', 24], ['Golden Hour', 24], ['Lantern Wood', 22], ['Edge of Everything', 22], ['Early Bird', 24]],
   sights: SIGHTS, lamps: [], mown: [[-240, -30, 32], ...Array.from({ length: 13 }, (_, i) => [-100 + i * 19, r1(streetZ(-100 + i * 19)), 21]), [-150, 42, 74], [-222, 82, 16], [-84, 82, 18], [52, 103, 3.2], ...Array.from({ length: 11 }, (_, i) => [52 + i * 4, r1(103 + i * 0.4), 4.2]), ...Array.from({ length: 4 }, (_, i) => [r1(347 - 0.717 * i * 2.6), r1(160 + 0.697 * i * 2.6), 3.6]), [r1(CORNER.P[0] + CORNER.u[0] * 9 - CORNER.left[0] * 3), r1(CORNER.P[1] + CORNER.u[1] * 9 - CORNER.left[1] * 3), 8], ...BEND.solids.filter(q => q[2] === 0.6).map(q => [q[0], q[1], 1.9])],
   hides: [[-190, 95, 'behind the bike shop'], [-98, 41, 'behind the café']],
