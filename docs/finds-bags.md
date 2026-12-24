@@ -54,6 +54,7 @@ Stashes, drops, the ruler, racks and bags, what you carry, mail home, unlimited 
   (`inbound` in riders.js), stops beside where you called, takes the lot for 3 caps once you're within 7 m, and rides off. Leave the spot by
   200 m or keep them waiting two minutes and they go with no charge. The phone also points the way to the nearest box or the post office.
   The parts are in My parts the whole time; only the weight goes.
+  On foot the phone is now in your hand, with Calls as one of its pages (2026-12-24, "The phone: Wheels and parts by post" in on-foot.md).
 - Unlimited inventory (Finn, 2026-12-19: "an unlimited inventory toggle in settings because, I mean, it is the best day ever after all"):
   a settings checkbox, off by default (`state.settings.unlimited`, `src/unlimited.js`). On, the bags hold anything (parcels and camp kit;
   `roomOf`) and beers, smokes, coffee beans, tune-up kits, lube, the tool roll (and its tubes, patches, quick links, spokes, plugs) and

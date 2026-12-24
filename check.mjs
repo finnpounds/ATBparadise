@@ -7012,6 +7012,50 @@ if (MAP_ID === 'fourwinds') {
   if (bad.length) fail.push(`subtitles: ${bad.slice(0, 4).join('; ')}`);
   console.log(`Subtitles: ${words.length} lines of the locals cut to pieces of at most ${longest} letters`);
 }
+// The phone (wheels.js, wheelsMesh.js, mailorder.js): every video plays through twice with nothing going missing, its words fit in it, the feed shows
+// each once before any again; the shop sells nothing you own or that a story game holds back, and what is ordered is paid for and comes.
+if (!process.env.MAP) {
+  await drawn();
+  const W = await import('./src/wheels.js'), { SCENES, playReel } = await import('./src/wheelsMesh.js'), M = await import('./src/mailorder.js'), { someone } = await import('./src/apparel.js'), L = await import('./src/loot.js'), bad = [];
+  const state = { caps: 500, build: PRESETS['Basket bike'], owned: Object.fromEntries(Object.keys(PARTS).map(k => [k, {}])), settings: {}, odo: 0, year: 1 }, ctx = { who: () => someone(3), build: () => state.build, sfx() {} };
+  const ad = W.advert(M.listing(state)[0]), all = [...W.REELS, W.LOOKUP, ad];
+  for (const r of all) {
+    if (!(r.id in SCENES)) { bad.push(`${r.id} has no scene`); continue; }
+    if (!(r.song in W.SONGS) || !(r.T >= 8 && r.T <= 20) || !r.comments.length) bad.push(`${r.id}: song, length or comments`);
+    const words = r.id === 'rig' ? W.rigWords(state.build) : r.words;
+    if (words[0][0] !== 0 || words.some(([t], i) => t >= r.T - 0.8 || (i && t <= words[i - 1][0]))) bad.push(`${r.id}: words out of order or past the end`);
+    const p = playReel(r, ctx); p.on = true;
+    for (let t = 0; t < r.T * 2; t += 0.1) p.step(0.1);
+    p.scene.updateMatrixWorld(true);
+    p.scene.traverse(o => { if (!o.matrixWorld.elements.every(Number.isFinite)) bad.push(`${r.id}: something nowhere`); });
+    if (!p.camera.position.toArray().every(Number.isFinite)) bad.push(`${r.id}: the camera is nowhere`);
+    p.drop();
+  }
+  if (Object.keys(SCENES).length !== all.length || new Set(all.map(r => r.id)).size !== all.length) bad.push('a scene with no video, or two of one name');
+  for (let n = 0; n < 20; n++) {
+    const f = W.createFeed(state, { ad: () => M.listing(state)[0], dusk: () => n % 2 > 0 }), seen = [];
+    for (let i = 0; i < 90; i++) { const r = f.next(); if (r.tags.length) seen.push(r.id); if (i % 9 === 4) f.like(); }
+    for (let k = 0; k + W.REELS.length <= seen.length; k += W.REELS.length) if (new Set(seen.slice(k, k + W.REELS.length)).size !== W.REELS.length) bad.push('a video comes round again before the rest');
+    if (seen.some((id, i) => i && id === seen[i - 1])) bad.push('the same video twice running');
+  }
+  let sold = 0;
+  for (let day = 0; day < 120; day++) {
+    state.odo = day * 5000;
+    const list = M.listing(state);
+    if (list.length < 5 || JSON.stringify(list) !== JSON.stringify(M.listing(state))) bad.push('the shop is bare, or changes as you look');
+    for (const o of list) { sold++; const p = PARTS[o.slot].find(q => q.id === o.id); if (!p || p.bling || p.custom || o.id === 'none' || o.id in state.owned[o.slot] || !(o.price >= 3)) bad.push(`it sells ${o.slot} ${o.id} for ${o.price}`); }
+    const caps = state.caps = 500, o = list[day % list.length];
+    if (M.order(state, o) !== true || state.caps !== caps - o.price || M.listing(state).some(q => q.slot === o.slot && q.id === o.id)) bad.push('an order goes wrong');
+    let came = []; for (let t = 0; t <= M.POST_TIME + 1 && !came.length; t++) came = M.tick(state, 1);
+    if (came.length !== 1 || came[0].id !== o.id || state.mailorder.on.length) bad.push('a parcel never comes');
+    state.owned[o.slot][o.id] = o.condition;
+  }
+  state.caps = 1; if (M.order(state, { slot: 'bell', id: 'x', price: 9 }) === true) bad.push('it gives credit');
+  const story = { ...state, work: { on: true }, chapter: 1, owned: Object.fromEntries(Object.keys(PARTS).map(k => [k, {}])), mailorder: undefined };
+  for (let day = 0; day < 60; day++) { story.odo = day * 5000; for (const o of M.listing(story)) if (L.tierOf(o.slot, o.id) > L.cap(story)) bad.push(`in chapter one it sells ${o.slot} ${o.id}`); }
+  expect(!bad.length, `the phone: ${[...new Set(bad)].slice(0, 8).join('; ')}`);
+  console.log(`The phone: ${all.length} videos play through, ${sold} parts offered by post over 120 days, every order comes.`);
+}
 {   // Second Best Day Ever: every place its day asks for is on its island, on land, with nothing solid on it
   const { PLACES } = await import('./src/second/places.js'), W = await import('./src/world.js'), P = PLACES[MAP_ID], bad = [];
   if (P) {
