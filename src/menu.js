@@ -3,7 +3,7 @@
 // before any island is made (cloudboot.js), once a visit: a reload, a crossing, a friend's ride or a shared bike goes straight on.
 // Main menu on the pause menu comes back to it. A save is what saves.js keeps under one ending (maps.js slotTag); a pick that isn't
 // what this page loaded for starts the page again, which costs nothing yet. Test tabs have one save and no menu.
-import { MAPS, MAP_ID, TEST, SLOT, SLOTS, slotTag, mapOf, useSlot, playSecond, SECOND_ON } from './maps.js';
+import { MAPS, MAP_ID, TEST, SLOT, SLOTS, slotTag, mapOf, useSlot, SECOND, STORY_SLOT, SECOND_ON } from './maps.js';
 import { played, clearSave, riderKey, loadSaves, splitState } from './saves.js';
 import { choose, download, newGame } from './cloud.js';
 import * as US from './units.js';
@@ -19,6 +19,7 @@ function about(n) {
 
 // Back to the menu from the game, once it has saved.
 export function toMenu() {
+  if (SECOND) return void import('./second/save.js').then(m => m.leave());   // out of the story, or of a scene of it being watched again
   sessionStorage.removeItem(KEY);
   location.reload();
 }
@@ -41,6 +42,8 @@ export async function menu() {
 // The first card. Resolves to the save to play.
 async function front() {
   const head = document.querySelector('#loading svg.badge')?.outerHTML ?? '';
+  const watched = sessionStorage.getItem('altbike.watched');   // a scene picked here is over: its list again, where it was
+  if (watched) { sessionStorage.removeItem('altbike.watched'); await (await import('./second/pick.js')).pickScene('menu', watched); await stories(); }
   for (;;) {
     const now = has(SLOT) ? SLOT : SLOTS.find(has);
     if (!now) { newGame(slotTag(SLOT)); return SLOT; }   // every save deleted
@@ -55,16 +58,57 @@ async function front() {
   }
 }
 
-// The stories. Picking one starts the page again as that story (maps.js SECOND); Main menu, on its pause card, comes back here.
+// The stories. Picking one starts the page again as that story (maps.js SECOND); Main menu, on its pause card, comes back here. It has three
+// saves too (second/save.js): starting again, or going back to a chapter, takes an empty one if there is one, so where you were is kept.
 async function stories() {
-  const { reached, forget } = await import('./second/save.js'), at = reached();
-  const rows = [...(at ? [['Carry on', at]] : []), [at ? 'Start again' : 'Start'], ['Back']];
-  const pick = await choose('Second Best Day Ever', 'Twelve chapters, one winter. A controller is best.', rows, '', { back: rows.length - 1 });
-  if (pick < 0 || pick === rows.length - 1) return;
-  if (!at || pick === 1) forget();
-  playSecond(true);
-  location.reload();
-  await new Promise(() => {});
+  const S = await import('./second/save.js'), { chapters } = await import('./second/seen.js'), title = 'Second Best Day Ever';
+  const said = n => S.begun(n) ? S.reached(n) ?? (S.load(n).part === 'over' ? 'Finished' : 'Just begun') : 'Empty';
+  // Which save a new start goes in: an empty one, or the one you say. null for none.
+  const room = async what => {
+    if (S.empty()) return S.empty();
+    const pick = await choose(what, 'All three saves of the story are in use. Which one should it take the place of?', [...SLOTS.map(n => [S.nameOf(n), said(n)]), ['Back']], '', { back: SLOTS.length });
+    if (pick === SLOTS.length) return null;
+    return await choose(`Replace ${S.nameOf(pick + 1)}?`, `${said(pick + 1)}. Where it had got to is gone for good.`, [['Keep it'], ['Replace it']], '', { back: 0 }) === 1 ? pick + 1 : null;
+  };
+  const back = async n => {
+    const list = chapters(S.load(n)), pick = await choose('Go back to a chapter', 'From its start, with the bike, caps and parts you have now.', [...list.map(p => [p.name]), ['Back']], '', { back: list.length });
+    if (pick === list.length) return;
+    const where = await choose(list[pick].name, '', [['In a save of its own', `${S.nameOf(n)} stays where it is`], [`In ${S.nameOf(n)}`, 'It goes on from there, and loses its place'], ['Back']], '', { back: 2 });
+    const to = where === 0 ? await room(list[pick].name) : where === 1 ? n : null;
+    if (!to) return;
+    try { S.rewind(n, to, list[pick].id); } catch { await choose('No room for another save', 'This browser is out of room. Delete a save, or go back in the one you have.', [['Back']], '', { back: 0 }); return; }
+    await S.play(to);
+  };
+  let n = S.begun(STORY_SLOT) ? STORY_SLOT : SLOTS.find(S.begun);
+  if (!n) {                                                                  // nothing begun, though scenes seen in a save since started over may still be watched
+    const old = S.seen().length, k = await choose(title, 'Twelve chapters, one winter. A controller is best.', [['Start'], ...(old ? [['Watch a scene again']] : []), ['Back']], '', { back: old ? 2 : 1 });
+    if (k === 0) { S.restart(STORY_SLOT); await S.play(STORY_SLOT); }
+    if (k === 1 && old) await (await import('./second/pick.js')).pickScene('menu');
+    return;
+  }
+  for (;;) {
+    const rows = [['go', S.load(n).part === 'over' && !S.more(n) ? null : 'Carry on', SLOTS.filter(S.begun).length > 1 ? `${S.nameOf(n)}: ${said(n)}` : said(n)],
+      ['new', 'Start again', S.empty() ? 'In a save of its own: this one stays where it is' : 'In the place of one of your three saves'],
+      ['back', chapters(S.load(n)).length ? 'Go back to a chapter' : null, 'Any you have reached'],
+      ['watch', S.seen().length ? 'Watch a scene again' : null, 'Any you have seen. Nothing in it changes your story'],
+      ['saves', 'Saves', 'Play another, rename or delete'], ['out', 'Back']].filter(r => r[1]);
+    const pick = rows[await choose(title, '', rows.map(r => r.slice(1)), '', { back: rows.length - 1 })][0];
+    if (pick === 'out') return;
+    if (pick === 'go') await S.play(n);
+    if (pick === 'new') { const to = await room('Start again'); if (to) { S.restart(to); await S.play(to); } }
+    if (pick === 'back') await back(n);
+    if (pick === 'watch') await (await import('./second/pick.js')).pickScene('menu');
+    if (pick === 'saves') {
+      const at = await choose('Saves of the story', 'Each is a playing of it from the start.', [...SLOTS.map(k => [S.nameOf(k), said(k)]), ['Back']], '', { start: n - 1, back: SLOTS.length });
+      if (at === SLOTS.length) continue;
+      const k = at + 1;
+      if (!S.begun(k)) { if (await choose(S.nameOf(k), 'Empty', [['Start the story in it'], ['Back']], '', { back: 1 }) === 0) { S.restart(k); await S.play(k); } continue; }
+      const what = await choose(S.nameOf(k), said(k), [['Play'], ['Rename'], ['Delete', 'For good: the story\u2019s saves aren\u2019t in Export save'], ['Back']], '', { back: 3 });
+      if (what === 0) await S.play(k);
+      if (what === 1) { const name = prompt('Name this save', S.nameOf(k))?.trim().slice(0, 24); if (name) S.rename(k, name); }
+      if (what === 2 && await choose(`Delete ${S.nameOf(k)}?`, said(k), [['Keep it'], ['Delete it']], '', { back: 0 }) === 1) { S.remove(k); n = S.begun(n) ? n : SLOTS.find(S.begun); if (!n) return; }
+    }
+  }
 }
 
 // The three saves. Resolves to the one to play, or null for back.

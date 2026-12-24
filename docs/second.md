@@ -20,6 +20,8 @@ How the second story is put together, how to add a scene and how to look at it. 
 - `kind: 'world'`: the file gives `steps(D)`, a list of `{ id, *run() }`, and may give `start(D, step)`, a place `{ x, z, face }` to be set down at.
 - `kind: 'set'`: the file gives `play(how)`, a promise, on a canvas of its own (`openSet` in props.js; toy.js is one). Chapters 3 and 4 are these: the little world, grown.
 
+Put each step in `STEPS` in seen.js, with a name if it is a scene worth watching again, and each new `note()` in `WRITES` there: check.mjs fails otherwise. A scene watched again is over when the step after it is kept (saves-friends.md).
+
 A step is a generator: `const dt = yield` waits a frame. Each step sets its own scene (place, hour, who is there, black at the start and then `S.fade(0)`), because it can be begun at, and the one before can be skipped. A step that throws is logged and left.
 
 ## The stage, S

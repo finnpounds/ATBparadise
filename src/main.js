@@ -50,7 +50,10 @@ import { stockUp } from './unlimited.js';
 import { wear, knock, wearOff, trickPay, COFFEE_LASTS, tradeIn } from './economy.js';
 import * as drops from './drops.js';
 import { FED_POWER, SMOKES } from './snacks.js';
-import { MAP_ID, MAPS, OPEN, SAVE_TAG, TEST, CAME_FROM, mapKey, chooseMap, SECOND } from './maps.js';
+import { MAP_ID, MAPS, OPEN, SAVE_TAG, TEST, CAME_FROM, mapKey, chooseMap, SECOND, AGAIN } from './maps.js';
+import { choose } from './cloud.js';
+import { seen as storySeen } from './second/save.js';
+import { pickScene } from './second/pick.js';
 import { keyFor } from './saves.js';
 import { STATION, TRACK, PLATFORM, BOARD } from './venues.js';
 import { departures, ticket, readTicket, grantPass, mayLeave, clockOn, PASS_NEEDED, isOpen, openIsles, shutLines, openedWords } from './isles.js';
@@ -2865,6 +2868,7 @@ const settings = createSettings({ bike, sound, triggers, actions: {
   map: () => bigmap.open(here()), parts: () => openParts(), unstick, free: on => workshop.setFree(on),
   onFoot: () => activities.onFoot(), bike: () => activities.backToBike(), friends: () => party.open(), phone: () => phone(), daybook: () => dayPage.open(),
   mainMenu: () => { party.leave(); save(); toMenu(); },
+  scenes: { any: () => !AGAIN && (scenesHere().length > 0 || storySeen().length > 0), pick: watchAgain },
   missions: () => jobs.open(), tree: () => openTree(), hasTree: () => !!school, tricks: () => jobs.open(MOVES_GROUP), toLearn: () => toLearn(state, padSeen, touch.active).length,
   objective: () => { const g = !alleycat && followed(); return g ? `★ ${g.goal}${g.progress ?? ''}${g.target ? ` · ${US.far(Math.hypot(g.target.x - here().x, g.target.z - here().z))} ${compass(g.target.x - here().x, g.target.z - here().z)}` : ''}` : alleycat ? 'Racing the alleycat' : 'Ride wherever you like.'; },
   learning: () => learning(state), skip: () => { skipLessons(state); save(); toast('Lessons skipped. The story starts at the co-op. Learn tricks, on the pause menu, has the rest whenever you like.', 6); },
@@ -3747,6 +3751,26 @@ const cutscene = createCutscene({ scene, camera, from: {
 } });
 let sceneCrank = 0;
 window.cutscene = cutscene;
+// Watching one again, from the settings (Finn, 2026-12-24: "a cutscene replay feature in settings for ones you've seen"): this island's, once what they show is
+// done, and those of Second Best Day Ever (second/pick.js). Gives what plays the one picked, or nothing.
+function scenesHere() {
+  if (SECOND || !repairs.on(state)) return [];
+  const w = state.work;
+  return [['arrive', 'The way in', true], ...orders().filter(o => o.done).map(o => [o.id, o.name, true]), ['drawer', 'The drawer', w.drawer], ['train', 'The 4:10', w.train]].filter(q => q[2] && cutscene.has(q[0]));
+}
+async function watchAgain() {
+  const here = scenesHere(), to = SECOND ? 'story' : 'game';
+  for (;;) {
+    const which = !here.length ? 1 : !storySeen().length ? 0 : await choose('Watch a scene again', '', [[MAPS[MAP_ID].name, 'The cutscenes you have seen on this island'], ['Second Best Day Ever', 'Any scene you have seen of it'], ['Back']], '', { back: 2 });
+    if (which === 2) return null;
+    if (which === 1) await pickScene(to);
+    else {
+      const i = await choose(MAPS[MAP_ID].name, '', [...here.map(q => [q[1]]), ['Back']], '', { back: here.length });
+      if (here[i]) return () => { if (sceneFree()) cutscene.play(here[i][0], sceneOver, true); else toast('Finish what you are doing first, then watch it.', 4); };
+    }
+    if (!here.length || !storySeen().length) return null;
+  }
+}
 function sceneFrame(dt, now) {
   world.feetAt(null);                                  // a bridge is there to be stood on, whatever is under the bike
   hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
