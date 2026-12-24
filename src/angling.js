@@ -648,7 +648,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
     const toFish = m.phase === 'fight' && !m.ice ? Math.max(-0.6, Math.min(0.6, m.fishAng - (m.look - P.lean))) * Math.min(1, tension * 1.3) : 0;
     P.side += (toFish - P.side) * Math.min(1, dt * 6);
     // Tucked under the right arm while your hands are full of fish; down out of the way for the auger; up from below when it is another rod.
-    const full = m.phase === 'landed' ? m.t > 0.3 : !!loose && loose.t < loose.hold;
+    const full = m.phase === 'landed' ? landT(inBody(m.landFrom.clone())) > 0.3 : !!loose && loose.t < loose.hold;
     P.full = Math.max(0, Math.min(1, P.full + (full ? dt / 0.45 : -dt / 0.35)));
     P.aug = Math.max(0, Math.min(1, P.aug + (m.phase === 'drill' ? dt / 0.4 : -dt / 0.5)));
     P.fwd = Math.max(0, Math.min(1, P.fwd + (m.phase === 'drill' ? dt / 0.7 : -dt / 0.7)));
@@ -736,17 +736,20 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
     return [fx, fz];
   }
   const HOLD = new THREE.Quaternion(), UP = new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.3, 0.25, 0, 'YXZ'));
+  // The clock of that swing: 0.75 s from the water's edge, longer up onto a high bank, or it shoots up.
+  const landT = a => { const up = Math.max(0.75, Math.min(1.3, 0.2 * Math.hypot(a.x, a.y, a.z))); return m.t < up ? m.t * 0.75 / up : m.t - up + 0.75; };
   function holdFish(dt) {                            // up on the line, nose first, and laid across your two hands
     if (m.phase !== 'landed') return;
-    const g = fishShown, L = g.userData.long, k = smooth(m.t / 0.75), a = inBody(m.landFrom.clone()), fq = tq.copy(body.quaternion).invert().multiply(m.landQ).clone();
-    const quiet = m.t < 0.75 ? 0 : 1, kick = quiet * ((m.t - 0.75) % 2.9 < 0.45 ? Math.sin(((m.t - 0.75) % 2.9) / 0.45 * Math.PI) : 0) * Math.max(0.25, 1 - m.t * 0.08);
+    const a = inBody(m.landFrom.clone()), T = landT(a);
+    const g = fishShown, L = g.userData.long, k = smooth(T / 0.75), fq = tq.copy(body.quaternion).invert().multiply(m.landQ).clone();
+    const quiet = T < 0.75 ? 0 : 1, kick = quiet * ((T - 0.75) % 2.9 < 0.45 ? Math.sin(((T - 0.75) % 2.9) / 0.45 * Math.PI) : 0) * Math.max(0.25, 1 - T * 0.08);
     const x = 2 * k * (1 - k), i = (1 - k) ** 2, z = 0.4 + 0.42 * L;
-    g.position.set(a.x * i + 0.05 * x, a.y * i - 0.12 * x - (0.2 + 0.012 * Math.sin(m.t * 1.6) - 0.02 * kick) * k * k, a.z * i + 0.95 * x + z * k * k);
-    HOLD.setFromEuler(te.set(0.05 * Math.sin(m.t * 1.4), Math.PI / 2 + 0.16 * Math.sin(m.t * 0.8), 0.3 + 0.2 * kick * Math.sin(m.t * 31)));
-    fq.slerp(UP, smooth(m.t / 0.3)).slerp(HOLD, smooth((m.t - 0.28) / 0.47));
+    g.position.set(a.x * i + 0.05 * x, a.y * i - 0.12 * x - (0.2 + 0.012 * Math.sin(T * 1.6) - 0.02 * kick) * k * k, a.z * i + 0.95 * x + z * k * k);
+    HOLD.setFromEuler(te.set(0.05 * Math.sin(T * 1.4), Math.PI / 2 + 0.16 * Math.sin(T * 0.8), 0.3 + 0.2 * kick * Math.sin(T * 31)));
+    fq.slerp(UP, smooth(T / 0.3)).slerp(HOLD, smooth((T - 0.28) / 0.47));
     body.localToWorld(g.position); g.quaternion.copy(body.quaternion).multiply(fq); g.scale.setScalar(1);
-    wag(g, dt, m.t < 0.8 ? 0.16 : 0.012 + 0.13 * kick, m.t < 0.8 ? 26 : 8 + 22 * kick);
-    if (m.t < 1.4 && rnd() < dt * 40 * (1.4 - m.t)) { drops.material.size = 0.008; tmp.set(0, -L * 0.13, (rnd() - 0.6) * L * 0.7).applyQuaternion(g.quaternion).add(g.position); drip(tmp.x, tmp.y, tmp.z); }
+    wag(g, dt, T < 0.8 ? 0.16 : 0.012 + 0.13 * kick, T < 0.8 ? 26 : 8 + 22 * kick);
+    if (T < 1.4 && rnd() < dt * 40 * (1.4 - T)) { drops.material.size = 0.008; tmp.set(0, -L * 0.13, (rnd() - 0.6) * L * 0.7).applyQuaternion(g.quaternion).add(g.position); drip(tmp.x, tmp.y, tmp.z); }
   }
   // Out of your hands: down to the water ahead of you (or the hole, or the bag), in, and away with a flick of the tail.
   function letGo(kept) {

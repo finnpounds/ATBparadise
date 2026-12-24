@@ -6240,8 +6240,8 @@ if (!process.env.MAP) {
     const el = () => ({ style: {}, dataset: {}, append() {}, classList: { contains: () => false }, width: 1, height: 1, getContext: kept.document.createElement().getContext });
     globalThis.document = { createElement: el, body: el() };
     const { createFishing } = await import('./src/angling.js'), F = await import('./src/fishing.js'), { Scene, PerspectiveCamera } = await import('./vendor/three.module.js');
-    const spot = world.PATHS.flatMap(p => Array.from({ length: p.pts.length / 2 }, (_, i) => F.bankNear(p.pts[2 * i], p.pts[2 * i + 1], 14))).find(p => p && [6, 12, 18].every(d => surfaceAt(p.x + Math.sin(p.yaw) * d, p.z + Math.cos(p.yaw) * d) === 'water'));
-    expect(spot, 'fishing: no bank with room to cast from');
+    const spot = world.PATHS.flatMap(p => Array.from({ length: p.pts.length / 2 }, (_, i) => F.bankNear(p.pts[2 * i], p.pts[2 * i + 1], 14))).find(p => p && [-0.06, 0, 0.06].every(o => Array.from({ length: 15 }, (_, i) => 3 + i * 3).every(d => surfaceAt(p.x + Math.sin(p.yaw + o) * d, p.z + Math.cos(p.yaw + o) * d) === 'water')));
+    expect(spot, 'fishing: no bank with room for the longest cast');
     const said = [], heard = new Set();
     for (const id of spot ? Object.keys(F.RODS) : []) {
       const kind = F.RODS[id].kind, fly = kind !== 'spin', lure = fly ? 'adams' : 'mepps', camera = new PerspectiveCamera(60, 16 / 9, 0.1, 500);
