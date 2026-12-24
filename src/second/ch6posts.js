@@ -1,6 +1,7 @@
 // The outposts of Second Best Day Ever's chapter 6: what he wished for, learned where it lives, from whoever lives there, in the weather it wants. Each is the
 // whole game with the story watching: nothing counts against anybody, and he can put the controller down out there or at the gate, done or not. Beside
 // them, whenever the Captain isn't fishing: what the wind is doing up on Kite Hill, a small job of nobody's asking. What is out there that shouldn't be is thereIs.
+import { trophies } from '../awards.js';
 import { solid, C, B } from './props.js';
 import { MADE } from './cast.js';
 import { note, noted } from './save.js';
@@ -17,7 +18,7 @@ export function thereIs(D, what) {
 }
 
 export function posts(D) {
-  const { S, P, state, height, clock, sound } = D, n = id => state.trophies?.n?.[id] ?? 0, near = (p, r) => { const q = D.me(); return Math.hypot(q.x - p.x, q.z - p.z) < r; };
+  const { S, P, state, height, clock, sound } = D, n = id => trophies(state).n[id] ?? 0, near = (p, r) => { const q = D.me(); return Math.hypot(q.x - p.x, q.z - p.z) < r; };
 
   // Out at the gate, over there, and off. run is the outpost's own.
   function* out(run, { hour, month, sky, wind, daynight = false, busy = null }) {
