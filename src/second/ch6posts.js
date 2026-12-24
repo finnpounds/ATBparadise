@@ -60,8 +60,9 @@ export function posts(D) {
       if (Math.hypot(F.want.x - x, F.want.z - z) > 1) S.par((function* () { yield* S.wait(1.5); yield* F.walk(x, z, 2.1); F.want.face = Math.atan2(h.basket[0] - x, h.basket[1] - z); })());
       if (k < 2) D.goal('Three holes with Murph', h.tee && { x: h.tee[0], z: h.tee[1] }, ` · ${k + 1} of 3`); S.par(D.talk(F, says[k]));
     }
-    off(); home(() => F.want, end); if (noted('apple')) return;
-    yield* S.wait(6); yield* wait(() => near(F.want, 7)); yield* D.talk(F, ['This was on the ground.', 'It isn’t mine.']); D.host.activities.hand('apple'); note('apple', 'his');
+    off(); if (noted('apple')) return home(() => F.want, end);
+    D.goal('Home, whenever you like', P.gate);                                    // not from beside Murph until the apple is handed over: the same button would skip it
+    yield* S.wait(6); yield* wait(() => near(F.want, 7)); yield* D.talk(F, ['This was on the ground.', 'It isn’t mine.']); D.host.activities.hand('apple'); note('apple', 'his'); home(() => F.want, end);
   }
 
   // ---- The harbor wall: rain, the first there has been. The Captain has never been out in it. ----
