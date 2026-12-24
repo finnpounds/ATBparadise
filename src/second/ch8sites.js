@@ -30,26 +30,26 @@ const face = (x, z, tx, tz) => ({ x, z, face: Math.atan2(tx - x, tz - z) });
 
 export const SITES = [
   // ---- The sky has come loose. A bolt in the square; the wrench turns the day and the year. ----
-  { id: 'sky', need: true, goal: 'The sky has come loose. There is a bolt in the square', at: P => face(P.square.x + 6, P.square.z + 13, P.square.x + 6, P.square.z - 40),
+  { id: 'sky', need: true, goal: 'The sky has come loose. There is a bolt in the square', at: P => face(P.square.x + 6, P.square.z + 6, P.square.x + 6, P.square.z - 40),
     put(K, o) { return { set() {} }; },
     *mend(K) {
       const { D } = K, { S, sound } = D, p = this.at(D.P), h0 = K.hour, m0 = K.month, to = D.off(p, 1.6); to.y += 1;
-      const left = D.off(p, 4.6, 3.1), right = D.off(p, 5.2, -2.7), far = D.off(p, 6.6, 4.4);
+      const left = D.off(p, 4.6, 3.1), right = D.off(p, 5.2, -2.7), far = D.off(p, 6.6, 1.6);
       const A = K.round([[ken, left.x, left.z], [hedge, far.x, far.z], [murph, right.x, right.z]], to), up = D.off(p, 60); up.y += 40; A.forEach(F => F.see([up.x, up.y, up.z]));
       // From wherever it had got to, as many whole days and what is left of the year, to a clear night in July.
-      const months = ((4.5 - m0 + 12) % 12) + (((4.5 - m0 + 12) % 12) < 3.5 ? 12 : 0), hours = 24 * 7 + ((3.6 - h0 + 24) % 24), say = cues(S, [[0.08, 'kenlord9000: its thursday'], [0.24, 'hedge: its thursday again'], [0.42, 'Murph: That was my birthday.'], [0.66, 'hedge: go back a bit'], [0.86, 'kenlord9000: stop. there. no.']]);
+      const months = ((4.5 - m0 + 12) % 12) + (((4.5 - m0 + 12) % 12) < 3.5 ? 12 : 0), hours = 24 * 7 + ((2.4 - h0 + 24) % 24), say = cues(S, [[0.08, 'kenlord9000: its thursday'], [0.24, 'hedge: its thursday again'], [0.42, 'Murph: That was my birthday.'], [0.66, 'hedge: go back a bit'], [0.86, 'kenlord9000: stop. there. no.']]);
       S.dark = 1; let last = 0;
       D.sun(K.up); D.clock(h0); D.host.month(m0);
       const T = yield* turnIt(D, p, { strokes: 9, pitch: 0.13, fov: 68, words: 'Hold to turn it. All of it', look: [0.7, 0.4], pull: 0.95, back: 0.26, each(k, dt, pull) {
         K.hour = (h0 + hours * k) % 24; K.month = (m0 + months * k) % 12; K.wrong = 1 - smooth((k - 0.72) / 0.28); D.clock(K.hour); D.host.month(K.month); say(k);
         const wheel = Math.floor(k * 84); if (wheel !== last) { last = wheel; sound.tone({ type: 'triangle', freq: 330 + 260 * k + 30 * (wheel % 3), len: 0.09, vol: 0.03, wet: 0.3 }); }
       } });
-      K.mend('sky'); K.settled(3.6); K.hour = 3.6; K.month = 4.5;
+      K.mend('sky'); K.settled(2.4); K.hour = 2.4; K.month = 4.5;
       yield* S.wait(1.1); sound.song('owl', -0.4, 30);
       // It has stopped, and it's a summer night. They look at it for a while.
       T.stop(); A.forEach(F => F.see([up.x, up.y, up.z])); S.wide(true);
       const him = K.him(p.x, p.z, p.face); him.see([up.x, up.y, up.z]); T.bolt.root.visible = true; const w = S.add(wrench()); him.want.hands = [[-0.24, 0.82, 0.2], null]; him.tick = () => { him.hand(0, w.position); w.quaternion.setFromEuler(new THREE.Euler(0, him.want.face + 1.2, -1.2, 'YXZ')); };
-      yield* S.shot(K.see(p, [-5.5, 1.2, 1.5], [8, 0, 3.6], 56), K.see(p, [-6.5, 1.2, 2.1], [8, 0, 5.6], 56), 5.5);
+      yield* S.shot(K.see(p, [-3.6, -1.3, 1.35], [8, 0.6, 3.2], 58), K.see(p, [-4.6, -1.3, 1.7], [8, 0.6, 5], 58), 5.5);
       yield* S.line('hedge: it was kind of nice'); yield* S.line('Murph: You have to pick one.'); yield* S.wait(0.8);
       yield* S.fade(1, 0.7);
     } },

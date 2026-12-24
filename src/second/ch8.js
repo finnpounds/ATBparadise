@@ -88,14 +88,14 @@ export function steps(D) {
     yield* D.free(function* () {
       K.sky(); const o = {}, watch = []; gateAt();
       for (const s of SITES) { o[s.id] = s.put(K); if (s.watch) watch.push(s.watch(K, o[s.id])); if (s.line && s.id === 'bridge') s.line(K, o[s.id]); }
-      const last = SITES.find(s => s.id === K.done().at(-1)), q = last?.at(P, D), away = q ? D.off(q, -1.5) : null; if (q) D.place(away.x, away.z, q.face + Math.PI); else D.place(P.gate.x + 1.5, P.gate.z - 5, -Math.PI / 2); D.show('none');
+      const last = SITES.find(s => s.id === K.done().at(-1)), q = last?.at(P, D); if (q) D.place(q.x, q.z, q.face + Math.PI); else D.place(P.gate.x + 1.5, P.gate.z - 5, -Math.PI / 2); D.show('none');
       crewOf(); D.cat.on = 'away';
       for (const s of left()) { const at = s.at(P, D); D.offer(at, 'get the wrench out', () => { took ??= s.id; }, s.near ? 7 : 6); }
       let said = null, since = 0, idle = 0;
       while (!took) {
         const dt = yield; since += dt; idle += dt; const me = D.me(); for (const f of watch) f(dt);
         const by = s => { const q = s.at(P, D); return Math.hypot(q.x - me.x, q.z - me.z); }, next = need().sort((x, y) => by(x) - by(y))[0], n = need().length;
-        D.goal(next.goal, next.at(P, D), n > 1 ? `${n} things left` : 'the last big one');
+        D.goal(next.goal, next.at(P, D), n > 1 ? ` · ${n} left` : ' · the last one');
         // Riding into the hill is as good as asking.
         const hill = SITES.find(s => s.id === 'hill'); if (!K.is('hill')) { const q = hill.mid(); if (Math.hypot(q.x - me.x, q.z - me.z) < 20) took = 'hill'; }
         const near = left().find(s => by(s) < 48); if (near && said !== near.id && HINTS[near.id] && since > 7) { said = near.id; since = 0; const L = HINTS[near.id]; S.say(L[0]); if (L[1]) S.par((function* () { yield* S.wait(3.6); if (!took) S.say(L[1]); })()); }
@@ -174,7 +174,7 @@ export function steps(D) {
     him.want.hands = [[-0.06, 1.12, 0.27], null]; him.tick = () => { him.g.updateMatrixWorld(true); m4.fromArray(him.g.skeleton.boneMatrices, FORE); plaster.matrix.copy(him.g.matrixWorld).multiply(m4).multiply(new THREE.Matrix4().makeTranslation(0, 0.19, 0)); him.hand(1, hp); if (held) bag.position.copy(hp); };
     const bin = S.add(solid([[C(0.3, 0.25, 0.88, 14), 0x7d868e, 0, 0.44, 0], [C(0.315, 0.315, 0.04, 14), 0x6a727a, 0, 0.86, 0], [C(0.255, 0.255, 0.02, 14), 0x2b2f34, 0, 0.885, 0], ...[0.2, 0.4, 0.6].map(h => [C(0.268 + h * 0.05, 0.268 + h * 0.05, 0.02, 14), 0x6a727a, 0, h, 0])])); const bx = a.x + 1.5, bz = a.z - 1.1; bin.position.set(bx, D.height(bx, bz), bz);
     const cx = a.x - 0.62, cat = D.cat.root; D.cat.on = 'held'; cat.visible = true; cat.position.set(cx - 0.55, y + 1.14, a.z); cat.rotation.y = 0.5; S.par((function* () { let t = 0; for (;;) { const dt = yield; t += dt; D.cat.step(dt, 0, t); } })());
-    const 
+
     S.wide(true); S.par(S.shot([D.ground(a.x + 2.6, a.z - 5.4, 1.35), [a.x - 0.1, y + 1.1, a.z + 1], 44], [D.ground(a.x + 1.9, a.z - 4.6, 1.3), [a.x - 0.1, y + 1.05, a.z + 0.2], 42], 13)); S.par(S.fade(0, 1.6));
     yield* S.wait(0.8); yield* him.walk(a.x + 0.12, a.z + 0.85, 1.05);
     // The cat is looking at the hinge before he touches it.

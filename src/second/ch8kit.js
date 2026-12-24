@@ -23,7 +23,7 @@ export function boltPost(h = 1.34) {
 // The wrench: long, open at one end, a ring at the other. Lies along +x from the middle of the jaw.
 export function wrench(len = 0.44) {
   const s = 1.62, out = [[B(len - 0.1, 0.03 * s * 0.8, 0.015), STEEL, len / 2 + 0.03, 0, 0], [B(len - 0.16, 0.012, 0.019), 0x949ba4, len / 2 + 0.03, 0, 0], [new THREE.TorusGeometry(0.036, 0.016, 8, 16), STEEL, len + 0.02, 0, 0]];
-  const jaw = new THREE.Shape(); jaw.absarc(0, 0, 0.15, 0.52, Math.PI * 2 - 0.52, false); jaw.lineTo(0.082, -0.081); jaw.lineTo(-0.045, -0.081); jaw.lineTo(-0.093, 0); jaw.lineTo(-0.045, 0.081); jaw.lineTo(0.082, 0.081);
+  const jaw = new THREE.Shape(); jaw.absarc(0, 0, 0.128, 0.7, Math.PI * 2 - 0.7, false); jaw.lineTo(0.082, -0.081); jaw.lineTo(-0.045, -0.081); jaw.lineTo(-0.093, 0); jaw.lineTo(-0.045, 0.081); jaw.lineTo(0.082, 0.081);
   out.push([new THREE.ExtrudeGeometry(jaw, { depth: 0.024, bevelEnabled: false, curveSegments: 10 }).translate(0, 0, -0.012).rotateZ(Math.PI), STEEL]);
   return solid(out);
 }
@@ -72,7 +72,7 @@ export function hide(g) {
 
 // ---- The bolt turned: in his own eyes, the post in front of him and the thing it belongs to beyond it. Held down, he pulls; let go and
 // everything stops where it is. A stroke is a pull and the wrench clicked back. each(k, dt, pull) moves the world: k is how far through. ----
-export function* turnIt(D, p, { strokes = 5, each = () => {}, words = 'Hold to turn it', pitch = 0.02, fov = 62, post = null, look = [0.5, 0.3], pull = 0.72, back = 0.3, heavy = 1, done = true, upto = 1 } = {}) {
+export function* turnIt(D, p, { strokes = 5, each = () => {}, words = 'Hold to turn it', pitch = 0.02, fov = 62, post = null, look = [0.5, 0.3], pull = 0.75, back = 0.3, heavy = 1, done = true, upto = 1 } = {}) {
   const { S, sound, input, scene } = D, bolt = post ?? S.add2post(p), E = D.eyes({ x: p.x, z: p.z, face: p.face, pitch, fov, turn: look, speed: 0.7 }), w = S.add(wrench()), arm = S.add2arm(-1), other = S.add2arm(1), hold = V(0, 0, 0), dir = V(0, 0, 0), dz = V(0, 0, 0), M = new THREE.Matrix4();
   const HI = 0.78, LO = -0.62; let th = HI, turned = 0, k = 0, n = 0, phase = 'pull', click = 0, kick = 0, t = 0, was = 0, strain = 0, came = 0;
   bolt.root.updateMatrixWorld(true); const nut = bolt.nut.getWorldPosition(V(0, 0, 0));
@@ -112,7 +112,7 @@ export function* turnIt(D, p, { strokes = 5, each = () => {}, words = 'Hold to t
 // ---- The chapter's own state: what is mended (notes.ch8, so it outlives a step), the sky, and who is along. ----
 export function kit(D) {
   const { S } = D, once = {}, K = { D, once, hour: 13, month: 4.5 };
-  S.add2post ??= p => { const b = boltPost(); b.root.position.copy(D.off(p, 0.82)); b.root.rotation.y = p.face + Math.PI; S.add(b.root); return b; };
+  S.add2post ??= p => { const b = boltPost(); b.root.position.copy(D.off(p, 1.0)); b.root.rotation.y = p.face + Math.PI; S.add(b.root); return b; };
   S.add2arm ??= s => { const a = createArm(D.scene, { s, bare: true }); S.add(a.root); a.root.traverse(m => { m.frustumCulled = false; }); a.hide(); return a; };
   K.done = () => noted('ch8')?.done ?? [];
   K.is = id => K.done().includes(id);
@@ -128,11 +128,11 @@ export function kit(D) {
   K.up = (h, q) => { const t = (((h - 4.5) % 24 + 24) % 24) / 16, w = smooth(K.wrong), a = 1.25 * Math.sin(t * Math.PI * 2), day = t < 1, up = day ? 0.02 + 0.3 * Math.sin(Math.PI * t) : -0.34 * Math.sin(Math.PI * (t - 1) * 2), c = Math.cos(up); return { up: lerp(q.up, up, w), south: lerp(q.south, -Math.cos(a) * c, w), east: lerp(q.east, Math.sin(a) * c, w) }; };
   K.dark = () => { const h = K.hour; if (K.wrong < 0.5) return h < 4.9 || h > 20; const t = (((h - 4.5) % 24 + 24) % 24) / 16; return t > 0.97 || t < 0.03; };
   K.sky = ({ hours = 0.3, months = 0.09, on = () => 1 } = {}) => {
-    if (K.is('sky')) { K.wrong = 0; K.hour = 3.6; K.month = 4.5; D.sky('clear', { wind: 3 }); D.clock(K.hour); D.host.month(4.5); return null; }
+    if (K.is('sky')) { K.wrong = 0; K.hour = 2.4; K.month = 4.5; D.sky('clear', { wind: 3 }); D.clock(K.hour); D.host.month(4.5); return null; }
     K.wrong = 1; D.sky('fair', { wind: 7 }); D.sun(K.up); D.clock(K.hour); D.host.month(K.month);
     const T = D.rush({ hours, months, hour: K.hour, month: K.month, on }); S.par((function* () { for (;;) { yield; K.hour = T.hour; K.month = T.month; } })()); return T;
   };
-  K.settled = (hour = 3.6) => { K.wrong = 0; D.sun(null); D.sky('clear', { wind: 3 }); D.clock(hour); D.host.month(4.5); };
+  K.settled = (hour = 2.4) => { K.wrong = 0; D.sun(null); D.sky('clear', { wind: 3 }); D.clock(hour); D.host.month(4.5); };
 
   // Everybody stood round a thing, flashlights on it. at: [who, x, z]; to: a point (x, y, z) they light and look at. Gives the folk, by order.
   K.round = (list, to) => list.map(([who, x, z, more = {}], i) => {
@@ -148,7 +148,7 @@ export function kit(D) {
   // The ones who come along: on their bikes behind you, wherever you ride, in your own tracks. who: [person, bike, name].
   K.crew = list => {
     const me = D.me(), h0 = D.b.heading, pts = D.spread(Array.from({ length: 2 }, (_, i) => [me.x - Math.sin(h0) * (i ? 0 : 40), me.z - Math.cos(h0) * (i ? 0 : 40)]), 0.8);
-    const riders = list.map(([who, parts, tag], i) => { const c = D.cyclist(who, parts), gap = 5.5 + i * 3.4; c.line = pts; c.s = pts.length - 1 - gap / 0.8; c.gap = gap; c.bob = i; const l = glow(0.5, 0.9), p = S.add(pool(D, 1.7)); l.position.set(0, 1.02, 0.62); c.g.add(l); c.lamp = l; c.pool = p; if (tag) { const n = nameTag(tag); n.position.y = 2.1; c.g.add(n); } return c; });
+    const riders = list.map(([who, parts, tag], i) => { const c = D.cyclist(who, parts), gap = 5.5 + i * 3.4; c.line = pts; c.len = pts.length - 1; c.s = c.len - gap / 0.8; c.gap = gap; c.bob = i; const l = glow(0.5, 0.9), p = S.add(pool(D, 1.7)); l.position.set(0, 1.02, 0.62); c.g.add(l); c.lamp = l; c.pool = p; if (tag) { const n = nameTag(tag); n.position.y = 2.1; c.g.add(n); } return c; });
     S.par((function* () { for (;;) {
       const dt = yield, q = D.me(), last = pts.at(-1), d = Math.hypot(q.x - last[0], q.z - last[1]);
       if (d > 60) { pts.length = 0; pts.push(...D.spread([[q.x - Math.sin(D.b.heading) * 40, q.z - Math.cos(D.b.heading) * 40], [q.x, q.z]], 0.8)); for (const c of riders) c.s = pts.length - 1 - c.gap / 0.8; }
