@@ -14,6 +14,7 @@ import { fine } from '../partMesh.js';
 import { stepTyres } from '../tyrespring.js';
 import { person, live, act } from '../peopleMesh.js';
 import { MAP_ID } from '../maps.js';
+import * as US from '../units.js';
 import { PLACES } from './places.js';
 import { keep, load, finish } from './save.js';
 import { settingsOf, leave } from './boot.js';
@@ -34,7 +35,7 @@ export async function playWorld(host) {
   const { scene, camera, renderer, sound, touch, state, world, bike: b, clock, air, updateTiles, putBike, near } = host, { height } = world;
   const settings = settingsOf(), P = PLACES[MAP_ID], input = createInput({ settings, touch }), rand = Math.random;
   const S = createStage({ renderer, scene, camera, sound, input, onMenu: leave });
-  const wear = document.createElement('style'); wear.textContent = 'body.second #touch{z-index:62} body.second #touch .top button:not(:last-child){display:none} body.touching #second .count{bottom:auto;top:16vh} #second .way{display:inline-block;margin-right:.6em;font-size:2.2em;line-height:1;vertical-align:-.2em;font-weight:700}'; document.head.append(wear);
+  const wear = document.createElement('style'); wear.textContent = 'body.second #touch{z-index:62} body.second #touch .top button:not(:last-child){display:none} body.touching #second .count{bottom:auto;top:16vh} #second .go{display:inline-block;background:#14161acc;border-radius:99px;padding:.45em 1em;text-shadow:none} #second .go i{font-style:normal;color:#ffe27a;margin-left:.7em} #second .way{display:inline-block;margin-right:.6em;font-size:1.25em;line-height:1;vertical-align:-.18em}'; document.head.append(wear);
   Object.assign(state.settings, { daynight: false });
   Object.assign(state.weather, { raining: false, kind: null, sky: 'fair', see: 0.9, next: 99999, wet: 0 });
   const cam = V(0, 0, 0), aim = V(0, 0, 0);
@@ -113,28 +114,51 @@ export async function playWorld(host) {
   // Quiet hands and a still bike: what the sound hears when nobody rides.
   D.hush = () => sound.quiet();
 
-  // ---- The ride up to somewhere: the bike set down at the start of the way, one small thing about riding to try on it, an arrow if it
-  // is not getting any closer, and it rolls to a stop there by itself. Lost, or in the water, and it begins again. ----
-  const arrow = (x, z) => { const d = D.toward(b.x, b.z, x, z), f = Math.atan2(aim.x - cam.x, aim.z - cam.z); return `<span class="way" style="transform:rotate(${(-wrap(d - f) * 180 / Math.PI).toFixed(0)}deg)"><svg viewBox="0 0 24 24" width="1.7em" height="1.7em"><path d="M12 2 21 20 12 15 3 20Z" fill="#f7f1e3" stroke="#17181b" stroke-width="1.4" stroke-linejoin="round"/></svg></span>`; };
+  // ---- The ride up to somewhere: the bike set down at the start of the way, one small thing about riding to try on it, the way shown all along
+  // it (D.guide), and it rolls to a stop there by itself. Lost, or in the water, and it begins again. ----
+  const arrow = '<span class="way"><svg viewBox="0 0 24 24" width="1em" height="1em"><path d="M12 2 21 20 12 15 3 20Z" fill="#ffd84a"/></svg></span>';
+  // Where to go (Finn, 2026-12-24, of the first ride through town: "where to go is a little confusing"). At the top, as the game's own goal line has it:
+  // an arrow along the way, the place, and how far it is by the way. On the ground, arrows in yellow chalk: one every ten meters on a straight, every five round a bend
+  // and over an open square. They are one mesh, laid on the land. step(k): k is the next point of the way. off() takes it all away.
+  const CHALK = [[0, 1.15], [0.85, -0.15], [0.85, -0.85], [0, 0.45], [-0.85, -0.85], [-0.85, -0.15]], FACES = [0, 1, 3, 1, 2, 3, 0, 3, 5, 5, 3, 4];   // to its left, ahead (m); every face looks up
+  D.guide = (way, name) => {
+    const left = new Float32Array(way.length); for (let i = way.length - 2; i >= 0; i--) left[i] = left[i + 1] + Math.hypot(way[i + 1][0] - way[i][0], way[i + 1][1] - way[i][1]);
+    const at = i => way[clamp(i, 0, way.length - 1)], head = i => D.toward(...at(i - 1), ...at(i + 1)), v = [], n = [], idx = [];
+    for (let i = 5, last = -99; i < way.length - 3; i++) {
+      const bend = Math.abs(wrap(D.toward(...at(i), ...at(i + 5)) - D.toward(...at(i - 5), ...at(i)))) > 0.3;
+      if (left[Math.max(0, last)] - left[i] < (bend ? 5 : 10) && last >= 0) continue;
+      last = i; const f = head(i), sn = Math.sin(f), cs = Math.cos(f), o = v.length / 3;
+      for (const [l, a] of CHALK) { const x = way[i][0] + sn * a + cs * l, z = way[i][1] + cs * a - sn * l; v.push(x, height(x, z) + 0.05, z); n.push(0, 1, 0); }
+      idx.push(...FACES.map(q => q + o));
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(idx);
+    const chalk = S.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xffd84a, emissive: 0x7a6012, transparent: true, opacity: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })));
+    S.top(`<span class="go">${arrow}${name}<i></i></span>`); const go = S.el.top.querySelector('.go'), turn = go.querySelector('.way'), far = go.querySelector('i');
+    return {
+      step(k) {
+        const q = at(k + 2), to = US.far(left[k] + Math.hypot(way[k][0] - b.x, way[k][1] - b.z)), d = D.toward(b.x, b.z, q[0], q[1]), f = Math.atan2(aim.x - cam.x, aim.z - cam.z);
+        turn.style.transform = `rotate(${(-wrap(d - f) * 180 / Math.PI).toFixed(0)}deg)`; if (far.textContent !== to) far.textContent = to;
+      },
+      off() { S.top(); chalk.removeFromParent(); g.dispose(); chalk.material.dispose(); },
+    };
+  };
   D.rideTo = function* ({ way, lesson = null, within = 7, during = null, stop = true, name = '' }) {
     const [ex, ez] = way[way.length - 1], start = () => { const q = way[Math.min(3, way.length - 1)]; D.place(way[0][0], way[0][1], D.toward(way[0][0], way[0][1], q[0], q[1])); D.show('ride'); };
     D.way = way; start(); D.buttons('ride'); D.cat.on = 'basket';
-    let k = 0, best = Infinity, lost = 0, t = 0, taught = !lesson, show = 0;
+    let k = 0, t = 0, taught = !lesson; const guide = D.guide(way, name);
     for (;;) {
       const dt = yield; t += dt;
       const i = D.ride(dt); D.chase(dt);
       while (k < way.length - 1 && Math.hypot(way[k][0] - b.x, way[k][1] - b.z) < 11) k++;           // the next bit of the way
       let near1 = Infinity; for (let j = 0; j < way.length; j += 2) near1 = Math.min(near1, Math.hypot(way[j][0] - b.x, way[j][1] - b.z));
-      const d = Math.hypot(ex - b.x, ez - b.z), left = d + (way.length - 1 - k) * 0.6;
-      if (left < best - 0.5) { best = left; lost = 0; } else lost += dt;
-      show = t < 3.5 || lost > 4 ? 1 : 0;
-      S.top(show ? `${arrow(way[k][0], way[k][1])}${name}` : '');
+      const d = Math.hypot(ex - b.x, ez - b.z);
+      guide.step(k);
       if (!taught && t > (lesson.after ?? 1)) { S.hint(lesson.words()); if (lesson.done(i, dt, b)) { taught = true; S.hint(); } }
       during?.(dt, i, k);
-      if (world.surfaceAt(b.x, b.z) === 'water' || near1 > 60) { yield* S.cut(start); best = Infinity; lost = 0; k = 0; continue; }
+      if (world.surfaceAt(b.x, b.z) === 'water' || near1 > 60) { yield* S.cut(start); k = 0; continue; }
       if (d < within || k >= way.length - 1 && d < within * 1.6) break;
     }
-    S.hint(); S.top();
+    S.hint(); guide.off();
     if (stop) { for (let q = 0; q < 3.2 && Math.hypot(b.vx, b.vz) > 0.25;) { const dt = yield; q += dt; D.ride(dt, { still: true }); D.chase(dt); during?.(dt, null, k); } D.hush(); }
     D.buttons(null);
   };
@@ -182,7 +206,7 @@ export async function playWorld(host) {
     const u = g.userData, pose = { wheelie: 0, nose: 0, stand: 0, grounded: true, walking: false, skid: false, backing: false, drift: 0, table: 0, lean: 0, steer: 0, crank: 0, foot: 0, pitch: 0 };
     const C = { g, pose, x: 0, z: 0, heading: 0, v: 0, s: 0, line: null, len: 0, top: 3.6, loop: false, looking: null,
       go(pts, { v = 3.6, loop = false, at = 0 } = {}) { C.line = spread(pts, 0.8); C.len = C.line.length - 1; C.s = at; C.top = v; C.loop = loop; C.v = loop ? v : C.v; C.step(0.001); },
-      get stopped() { return !C.line || (!C.loop && C.s >= C.len - 0.05); },
+      get stopped() { return !C.line || (!C.loop && (C.len - C.s) * 0.8 < 0.1); },      // the same hand's breadth from the end at which step() stops him: any less and he never counts as there
       step(dt) {
         if (!C.line) return;
         const togo = C.loop ? 99 : (C.len - C.s) * 0.8, want = C.hold ? 0 : Math.min(C.top, Math.sqrt(2 * 1.1 * Math.max(0, togo)));

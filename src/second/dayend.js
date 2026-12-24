@@ -89,7 +89,7 @@ let q0 = 0, eyesOn = false; S.par((function* () { const a0 = V(him.x, him.y + 0.
     const li = line.reduce((a, q, i) => { const d = Math.hypot(q[0] - l.x, q[1] - l.z); return d < a[0] ? [d, i] : a; }, [Infinity, 0])[1], go = line.slice(0, li + 1), rest = line.slice(li);
     S.par((function* () { yield* S.fade(0, 2.4); })());
     let mewed = 0, whistle = 3;
-    yield* D.rideTo({ way: go, within: 8, during: dt => {
+    yield* D.rideTo({ way: go, name: 'Home', within: 8, during: dt => {
       if ((whistle -= dt) < 0) { whistle = 7 + Math.random() * 4; sound.song(Math.random() < 0.5 ? 'robin' : 'chickadee', Math.random() - 0.5, 12); }
       if (mewed < 2 && dist(l) < (mewed ? 16 : 34)) { mewed++; D.meow(); D.cat.q.headYaw = 0.9; } } });
     // It asks to be let out, and walks.

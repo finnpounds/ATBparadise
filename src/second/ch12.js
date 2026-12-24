@@ -98,7 +98,7 @@ export function steps(D) {
     const dist = F => Math.hypot(F.p.x - b.x, F.p.z - b.z), once = (F, r, f) => { if (!F.done && dist(F) < r) { F.done = true; S.par(f()); } }, laugh = F => { F.want.hands = null; F.do('laugh'); };
     // As far as the lake: the street, then the field, clear of its hedge and south of the farmhouse.
     const way = [...D.spread(P.street.route), ...D.spread([P.street.route.at(-1), [50, 92], [84, 96], [104, 101], [130, 100.5], [142, 107], [P.lake.x - 6, P.lake.z + 1]])]; let heard = 6;
-    S.par(S.fade(0, 1.6)); yield* D.rideTo({ way, within: 8, during: dt => {
+    S.par(S.fade(0, 1.6)); yield* D.rideTo({ way, name: 'The lake', within: 8, during: dt => {
       once(kid, 26, function* () { yield* S.wait(0.5); kid.want.hands = [null, [0.1, 1.06, 0.4]]; kid.do('wave'); });                                  // without looking up
       once(her, 30, function* () { her.see(her.look); yield* S.wait(0.5); laugh(her); laugh(man); yield* S.wait(1.6); her.do('nod'); });              // at the same moment, thirty yards apart
       once(man, 17, function* () { yield* S.wait(1.2); man.see([b.x, b.y + 1.5, b.z]); yield* S.wait(0.5); man.do('nod'); yield* S.wait(1.4); man.see(man.look); });
@@ -173,7 +173,7 @@ export function steps(D) {
     const p = P.corner, l = P.letout, line = D.wayTo({ ...p, from: P.morning }, P.morning), li = line.reduce((a, q, i) => { const d = Math.hypot(q[0] - l.x, q[1] - l.z); return d < a[0] ? [d, i] : a; }, [Infinity, 0])[1], go = line.slice(0, li + 1), rest = line.slice(li);
     clock(19.75); D.host.month(APRIL); D.sky('high', { wind: 0 }); over(() => 1); S.dark = 1; S.par(S.fade(0, 2.4));
     let mewed = 0; const dist = q => Math.hypot(q.x - b.x, q.z - b.z);
-    yield* D.rideTo({ way: go, within: 8, during: () => { if (mewed < 2 && dist(l) < (mewed ? 16 : 34)) { mewed++; D.meow(); D.cat.q.headYaw = 0.9; } } });
+    yield* D.rideTo({ way: go, name: 'The corner', within: 8, during: () => { if (mewed < 2 && dist(l) < (mewed ? 16 : 34)) { mewed++; D.meow(); D.cat.q.headYaw = 0.9; } } });
     // It asks to be let out, and walks, as it did.
     D.meow(0.06); const h = b.heading, s = Math.sin(h), c = Math.cos(h), side = ground(b.x + c * 1.15 + s * 0.9, b.z - s * 1.15 + c * 0.9), e = [b.x + c * 2.9 + s * 2.6, b.y + 1.15, b.z - s * 2.9 + c * 2.6]; yield* S.wait(0.3);
     S.par(S.shot([e, [b.x + s * 0.4, b.y + 1.0, b.z + c * 0.4], 48], [[e[0] + c * 0.4, e[1] - 0.25, e[2] - s * 0.4], [b.x + s * 0.7 + c * 0.5, b.y + 0.95, b.z + c * 0.7 - s * 0.5], 46], 4.6)); let free = false; S.par((function* () { while (!free) D.ride(yield, { still: true }); })());
