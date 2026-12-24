@@ -1225,11 +1225,12 @@ function buildShed() {
   // String lights: two sagging runs under the eaves, bulbs that glow after dark.
   const bulbs = new THREE.MeshBasicMaterial({ color: 0x55504a });   // no light of their own: a point light would cost every material in the scene
   const y0 = world.height(G.door[0], G.door[1]) + 2.6;
+  const string = new THREE.InstancedMesh(new THREE.SphereGeometry(0.045, 6, 4), bulbs, 21), put = new THREE.Matrix4();      // one draw call, not 21
   for (let k = 0; k <= 20; k++) {
     const u = k / 20, a = -4.6 + 9.2 * u, sag = 0.35 * Math.sin((u * 2 % 1) * Math.PI), [x, z] = S.at(a, 0.25);
-    const b = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 4), bulbs);
-    b.position.set(x, y0 - sag, z); g.add(b);
+    string.setMatrixAt(k, put.makeTranslation(x, y0 - sag, z));
   }
+  g.add(string);
   bakeFlat(g, o => o.userData.flat);   // the boxes and drums: one mesh (the bikes, frames, bulbs and embers stay as they are)
   g.traverse(o => { o.updateMatrix?.(); o.matrixAutoUpdate = false; });
   scene.add(g);
@@ -1239,6 +1240,7 @@ const SHOWN = 8;   // kept bikes drawn at home: one in the stand, seven in the r
 const shedKey = () => `${binned(state).length}|${state.garage?.length ?? 0}|${(state.garage ?? []).slice(-SHOWN).map(q => q.build.frame + (q.build.paint ?? '') + q.parts.length).join()}|${framePile(state).slice(-5).join()}`;
 function updateShed() {
   const H = here(), far = Math.hypot(world.GARAGE.x - H.x, world.GARAGE.z - H.z);
+  if (shed) shed.g.visible = far < 200;      // from the far side of town it is a few dots
   if (far > 200) return;
   if (shed && shed.key !== shedKey()) { scene.remove(shed.g); shed.g.traverse(o => { o.geometry?.dispose(); }); shed = null; }
   if (!shed && far < 160) shed = buildShed();
@@ -1775,6 +1777,7 @@ for (const br of world.BRIDGES) {
   const gable = new THREE.Shape([new THREE.Vector2(-W / 2 - 0.2, 0), new THREE.Vector2(W / 2 + 0.2, 0), new THREE.Vector2(0, peak)]);
   for (const z of [0, L - 0.15]) { const m = new THREE.Mesh(new THREE.ExtrudeGeometry(gable, { depth: 0.15, bevelEnabled: false }), flat(0x9b3b2c)); m.position.set(0, WALL, z); m.castShadow = true; g.add(m); br.roof.push(m); }
   for (const z of [0.9, L - 0.9]) part(W + 1.2, 4, 1.8, 0x8c8e89, 0, -2.3, z);
+  bakeFlat(g, o => !br.roof.includes(o));      // all but the roof one mesh: two of these seen from Homespoke's square were 44 draw calls
   g.position.set(br.a[0], br.ya, br.a[1]);
   g.rotation.set(-Math.asin((br.yb - br.ya) / L), br.heading, 0, 'YXZ');
   scene.add(g);

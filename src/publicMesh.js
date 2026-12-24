@@ -344,7 +344,7 @@ class Kit {
       mesh.onBeforeRender = (r, scene, camera) => { const near = at.setFromMatrixPosition(mesh.matrixWorld).distanceTo(eye.setFromMatrixPosition(camera.matrixWorld)) < 42 * camera.projectionMatrix.elements[5]; if (near) geo.setDrawRange(0, parts[ROOM] + parts[SOLID]); else geo.setDrawRange(parts[ROOM], parts[SOLID] + parts[FAR]); };
       mesh.onBeforeShadow = () => geo.setDrawRange(parts[ROOM], parts[SOLID]);
     }
-    const { w, g, s } = this, amount = { dark: 0 }, moving = new Set(), u = { lit: 0 }; let dark = 0;
+    const { w, g, s } = this, amount = { dark: 0 }, moving = new Set(), u = {}; let dark = 0;
     // A window glows in the colour it is set to, more toward the top; what is on show in it glows in its own colours.
     const light = (q, tint, k) => {
       for (let i = q.from; i < q.to; i++) for (let j = 0; j < 3; j++) shine.array[i * 3 + j] = k * w[i] * (g[i] ? base[i * 3 + j] * (0.35 + 1.5 * tint[j]) : tint[j]);
@@ -352,7 +352,7 @@ class Kit {
     };
     const evening = q => { const k = Math.min(1, Math.max(0, (dark - 0.25) / 0.35)); return q.shop ? Math.max(q.day, k) : q.when < 0.68 ? Math.max(q.day, Math.min(1, Math.max(0, k * 1.6 - q.when))) : q.day; };
     // What a window gives out, for the light it lays on the street (ownBuildings.js).
-    const says = (it, tint, k) => { it.tint = tint; it.on = k; u.lit++; };
+    const says = (it, tint, k) => { it.tint = tint; it.on = k; group.userData.told = (group.userData.told ?? 0) + 1; };
     // A room goes by the last of its windows to be lit, and so do its other windows; it is dark when all of them are.
     const settle = R => {
       R.due = false; moving.delete(R);

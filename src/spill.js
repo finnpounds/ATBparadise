@@ -38,7 +38,7 @@ const material = () => mat ??= new THREE.ShaderMaterial({
       if ( vKind.z > 0.5 ) { a = max( 0.0, 1.0 - dot( vAt, vAt ) ); a *= a; }
       else {
         float v = vAt.y, soft = 0.1 + 0.5 * v;
-        a = ( 1.0 - smoothstep( 1.0 - soft, 1.0, abs( vAt.x ) ) ) * smoothstep( 0.0, 0.03, v ) * pow( 1.0 - v, 1.35 );
+        a = ( 1.0 - smoothstep( 1.0 - soft, 1.0, abs( vAt.x ) ) ) * smoothstep( 0.0, 0.03, v ) * pow( 1.0 - v, 1.9 );      // (1.35 left an edge to be seen across a dark road)
         a *= bars( vAt.x * 0.5 + 0.5, vKind.x, 0.02 + 0.05 * v ) * bars( sqrt( v ), vKind.y, 0.02 + 0.05 * v );
       }
       a *= spillK * ( 1.0 - smoothstep( ${(FAR * 0.55).toFixed(1)}, ${FAR.toFixed(1)}, vFar ) );

@@ -38,7 +38,7 @@ function buildDeer(kind) {
   a.tail.add(box(0.1, 0.03, 0.2, coat, 0, 0.012, -0.1), box(0.13, 0.025, 0.22, 0xffffff, 0, -0.014, -0.1));
   a.scale = kind === 'fawn' ? 0.58 : kind === 'buck' ? 1.08 : 1;
   a.root.scale.setScalar(a.scale);
-  return finish(a);
+  return finish(a, true);
 }
 
 // A cottontail rabbit.
@@ -51,7 +51,7 @@ function buildRabbit() {
   a.tail.position.set(0, 0.03, -0.11);
   a.tail.add(blob(0.033, 1, 1, 1, 0xf7f4ee));
   a.scale = 1;
-  return finish(a);
+  return finish(a, true);
 }
 
 // ---- Behaviour ----

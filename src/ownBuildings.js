@@ -21,13 +21,22 @@ const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s
 const yawOf = ([fx, fz]) => Math.atan2(fx, fz);
 // The light a building's ground floor lays on the street (spill.js): a patch for every window and door, out past whatever porch it looks over. Its
 // colour and how bright it is are read off the window itself, so dusk, shutting time and whatever the story does to a window need nothing more.
+const AMBER = [1, 0.72, 0.42];      // laid over a blue evening the lamps' own colour came out white
 const spillOf = (g, floors = []) => {
   const list = (g.userData.windows ?? []).filter(w => w.y - w.h / 2 < 2.1 && w.y < 3.3 && w.w > 0.3).map(w => {
     const out = [Math.sin(w.face), Math.cos(w.face)], on = e => floors.some(f => f.y > 0.25 && f.y < 1.5 && !f.steps && Math.abs(w.x + out[0] * e - f.x) < f.w / 2 && Math.abs(w.z + out[1] * e - f.z) < f.d / 2); let past = 0;
     while (past < 4 && on(past + 0.3)) past += 0.2;
-    return { at: [w.x + out[0] * past, w.z + out[1] * past], w: w.w, d: Math.min(5, 1.6 + w.h * 1.4) - past * 0.4, turn: w.face, spread: 1.6, gain: (w.shop ? 1 : 0.7) * (past ? 0.6 : 1), get on() { return w.on ?? 0; }, get color() { return w.tint; } };
+    const far = w.shop ? Math.min(8.5, 2.4 + w.h * 2.4) : Math.min(5, 1.8 + w.h * 1.6);      // a shop's reaches the middle of the street
+    return { at: [w.x + out[0] * past, w.z + out[1] * past], w: w.w, d: far - past * 0.4, turn: w.face, spread: w.shop ? 1.9 : 1.7, gain: (w.shop ? 0.6 : 0.42) * (past ? 0.7 : 1), cols: w.w > 0.8 ? Math.max(2, Math.round(w.w / 0.75)) : 0, rows: 2,
+      get on() { return w.on ?? 0; }, get color() { return w.tint?.map((c, i) => c * AMBER[i]) ?? null; } };
   });
-  Object.defineProperty(list, 'stamp', { get: () => g.userData.lit ?? 0 });
+  Object.defineProperty(list, 'stamp', { get: () => g.userData.told ?? 0 });
+  return list;
+};
+// And the round pool under each lamp of a street.
+const poolsOf = g => {
+  const list = g.userData.lamps.map(l => ({ at: [l.at.x, l.at.z], r: 5, gain: 0.2, color: l.color.map((c, i) => c * AMBER[i]), get on() { return l.now ?? 0; } }));
+  Object.defineProperty(list, 'stamp', { get: () => g.userData.told ?? 0 });
   return list;
 };
 // Pieces, each made of what the map says about it: [x, y, z] points are in the world, and the group then stands at the world's middle.
@@ -79,6 +88,7 @@ export function buildOwn({ mirror }) {
     if (k === 'lakeDock') o.water = world.WATERS.reduce((m, w) => { const d = Math.abs(w.y - bare(x, z)); return d < m[0] ? [d, w.y] : m; }, [9, 0])[1] - bare(x, z);
     let g; try { g = PIECES[k]?.(o, wires, x, z); } catch (e) { console.warn('own piece', k, e); }
     if (!g) continue;
+    if (k === 'lampposts') g.userData.spill = poolsOf(g);
     place(g, lined ? 0 : x, lined ? 0 : bare(x, z), lined ? 0 : z, lined ? 0 : yaw);
     (pieces[k] ??= []).push(g);
     // Nobody misses a fence or a flower a long way off: past `far` meters of its edge a piece isn't drawn.

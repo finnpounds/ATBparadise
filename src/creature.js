@@ -73,7 +73,7 @@ export function buildCat(coatName) {
   a.tail.position.set(0, 0.05, -0.08);
   a.tail.add(stick(0.018, 0.026, 0.22, c.base, 0, 0, 0, -1.25), stick(0.014, 0.018, 0.13, c.patches ? c.patches[1] : c.stripe || c.base, 0, 0.07, -0.21, -0.35));
   a.scale = 1;
-  return finish(a);
+  return finish(a, true);
 }
 
 // A cat for a cutscene (cutscene.js), and how to pose it.
