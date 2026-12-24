@@ -6,12 +6,13 @@ import { fuse, poseBike } from '../bikeMesh.js';
 import { buildStand } from '../itemMesh.js';
 import { openHome, bikeOf, FLOOR, HIS_BIKE, HIS } from './home.js';
 import { ease } from './stage.js';
+import { TOWN } from './cast.js';
 import { B, C, solid, createArm, createDama, theCat, chickadee, coffeePot, mug, steam, meow, bloop, squeak } from './props.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), lerp = (a, b, k) => a + (b - a) * k;
 
 export async function playRoom(which, { settings = {}, from, each, leave }) {
-  const winter = which === 'desk', H = openHome({ season: winter ? 'winter' : 'fall', desk: winter, how: { settings, leave } });
+  const winter = which === 'desk', H = openHome({ season: winter ? 'winter' : 'fall', desk: winter, friend: winter ? { shoes: 'in', note: 'soup is\non the\nstove' } : { shoes: 'out' }, how: { settings, leave } });
   const { S, scene, sound, input, R, light, top, TYPE, hung, deskThings, castRest, typeLine, pickUp } = H;
   let t = 0; H.set.ticks.push(dt => { t += dt; });
   const say = (words, secs) => S.line(words, secs);
@@ -213,8 +214,15 @@ export async function playRoom(which, { settings = {}, from, each, leave }) {
     m.userData.hide?.forEach?.(o => { o.visible = false; });
     meow(sound, 0.06);
     const eye = [x + 0.35, 1.62, 0.85];
-    yield* S.shot([eye, [x - 2.5, 1.1, 2.6], 50], [eye, [4.35, 0.55, 0.45], 30], 1.3);
-    yield* S.wait(1); meow(sound, 0.05, 1.1); yield* S.wait(0.6);
+    // Up, by the look of him: his friend, who lives here too, with the first coffee.
+    const pal = S.folk({ ...TOWN.friend, kit: { ...TOWN.friend.kit, over: 'none', bottoms: 'baggies-navy' } }, 2.72, FLOOR, 0.8, 1.6, { rest: 0, hands: [null, [0.13, 1.18, 0.27]] }), cup = S.add(mug(0xe3b23c));
+    pal.see(eye); pal.tick = () => { pal.hand(1, cup.position); cup.position.y += 0.0; cup.rotation.y = pal.want.face; };
+    yield* S.shot([eye, [x - 2.5, 1.1, 2.6], 50], [eye, [3.6, 1.05, 0.62], 27], 1.5);
+    yield* S.wait(0.5); pal.want.talk = true; yield* S.line('Where are you going?', 1.5); pal.want.talk = false; yield* S.wait(0.25);
+    yield* S.line('Come up later. It’s a walk.', 1.9); yield* S.wait(0.3);
+    S.par((function* () { yield* S.wait(0.4); pal.do('nod'); })());
+    yield* S.shot([eye, [3.6, 1.05, 0.62], 27], [eye, [4.35, 0.55, 0.45], 24], 1.1);
+    meow(sound, 0.05, 1.1); yield* S.wait(0.6);
     yield* S.press('Pat the basket');
     sound.tock(); yield* S.wait(0.18); sound.tock();
     m.userData.hide?.forEach?.(o => { o.visible = true; });
