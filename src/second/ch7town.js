@@ -22,7 +22,7 @@ export function town(D, { A, G }) {
     const q = A.square, at = (a, l) => off(q, a, l); let hour = 18.1; S.dark = 1; clock(hour); D.host.month(JULY); D.sky('high', { wind: 3 }); D.place(at(-14, 9).x, at(-14, 9).z, q.face); D.show('none');
     const put1 = (who, a, l, turn, pose) => { const p = at(a, l); return statue(D, who, p.x, p.z, q.face + turn, { pose }); }, made = (who, a, l, turn = 0) => { const p = at(a, l); return D.folk(who, p.x, p.z, q.face + turn, { rest: 0 }); };
     const X = PLAYERS, quiet = put1(X.quiet_please, 1.2, -1.2, Math.PI, 'shrug'), hedge = put1(X.hedge, 3.5, 5.2, 2.6, 'sandwich'), time = put1(X.onTime_44, -2.6, 4.2, 3.6, 'watch'), ken = put1(X.kenlord9000, 6.5, -5.5, 1.9, 'stride');
-    put1(GUESTS[0], -4.5, -4.6, 2.2, 'wave'); put1(GUESTS[1], 7.5, 1.6, 3.4, 'stretch'); put1(GUESTS[2], 3.2, 9, 4.4, 'crouch');
+    put1(GUESTS[0], -7.4, 1.6, 2.2, 'wave'); put1(GUESTS[1], 7.5, 1.6, 3.4, 'stretch'); put1(GUESTS[2], 3.2, 9, 4.4, 'crouch');
     const me = statue(D, { ...mine(D), name: null }, at(-2.2, -4.4).x, at(-2.2, -4.4).z, q.face + 2.7, { pose: 'laugh', tag: null });
     // The meeting: a ring of them round somebody halfway through a shrug.
     const ring = [['clerk', 2.75, -0.7], ['pell', 1.5, 0.6], ['otto', 1.1, -2.95], ['dot', 2.6, -2.3]].map(([k, a, l]) => { const F = made(MADE[k], a, l); facing(F, quiet); return F; }), [clerk, pell, otto, dot] = ring;
@@ -60,23 +60,25 @@ export function town(D, { A, G }) {
       let n = 0; const say = () => G.main('Keep the rain off them', three.filter(t => !t.done).sort((a, b) => Math.hypot(a.p.x - D.me().x, a.p.z - D.me().z) - Math.hypot(b.p.x - D.me().x, b.p.z - D.me().z))[0]?.p, `${n} of 3`);
       for (const t of three) t.un = D.offer(t.p, t.words, () => { if (t.done) return; t.done = true; t.un(); n++; goal += 0.42; cloth(); const g = put(t.F, t.what, t.o); t.F.fresh = true; t.F.step(0.01); void g; if (n < 3) say(); }, 5);
       say(); let near = 0; while (n < 3) { near += yield; if (near > 2) { near = 0; say(); } }
-      G.main(null); yield* S.wait(3); D.sky('clear', { ease: true, wind: 2 }); goal = 19.75; yield* S.wait(5);
+      G.main(null); yield* S.wait(3); D.sky('clear', { ease: true, wind: 2 }); goal = 20.2; yield* S.wait(5);
       G.main('Somebody is in Lantern Wood', A.lanterns); yield* D.reach(A.lanterns, 15);
     }, { hour, month: JULY });
 
     // ---- Lantern Wood ----
-    const p = A.lanterns, L = (a, l) => off(p, a, l); clock(19.8); D.sky('clear', { wind: 1 }); const here = L(-3.2, 1.2); D.place(here.x, here.z, p.face); D.show('stand', { x: here.x, z: here.z, face: p.face });
+    const p = A.lanterns, L = (a, l) => off(p, a, l); hour = 99; clock(20.75); D.sky('clear', { wind: 1 }); const here = L(-3.2, 1.2); D.place(here.x, here.z, p.face); D.show('stand', { x: here.x, z: here.z, face: p.face });
     const row = [[1, 2.6], [3.4, -2.8], [6.4, 2.4], [9.8, -2.2], [13, 2.9], [16.5, -2.6], [20, 2.3], [24, -2.0]].map(([a, l], i) => { const o = L(a, l), post = S.add(crook()), t = lantern(); post.position.copy(ground(o.x, o.z, 0)); post.rotation.y = p.face + (l > 0 ? Math.PI : 0); t.root.position.set(0.34, 1.54, 0); post.add(t.root); t.lit(i === 1 ? 0 : 1); return { a, l, o, t, post }; }), last = row[1]; last.t.root.visible = false;
     const f = L(4.6, -0.6), lost = statue(D, GUESTS[1], f.x, f.z, p.face + 2.4, { pose: 'crouch' }); void lost;
-    const mu = L(2.55, -2.15), man = D.folk(MADE.murph, mu.x, mu.z, D.toward(mu.x, mu.z, last.o.x, last.o.z), { rest: 0 }), tin = lantern(), hang = new THREE.Group(); tin.root.position.y = -0.39; hang.add(tin.root); pin(man, BONE.handR, hang, [0, -0.03, 0]); tin.lit(1); man.want.hands = [[-0.1, 1.72, 0.45], [0.1, 1.7, 0.42]];
-    const warm = new THREE.PointLight(0xffb45e, 5, 11, 1.6); S.add(warm).position.copy(L(3.4, -1.6)).y += 1.7; const warm2 = new THREE.PointLight(0xffb45e, 7, 16, 1.6); S.add(warm2).position.copy(L(9, 1)).y += 1.9;
-    S.wide(true); S.par(S.fade(0, 1.2)); yield* S.shot([L(-6.2, 2.4).setY(ground(here.x, here.z, 2.1).y), L(5, -0.9).setY(ground(f.x, f.z, 1.1).y), 42], [L(-5.0, 2.0).setY(ground(here.x, here.z, 1.95).y), L(5, -0.9).setY(ground(f.x, f.z, 1.2).y), 42], 4.6);
+    const mu = L(2.55, -2.15), man = D.folk(MADE.murph, mu.x, mu.z, D.toward(mu.x, mu.z, last.o.x, last.o.z), { rest: 0 }), tin = lantern(), hang = new THREE.Group(), swing = new THREE.Group(); tin.root.position.y = -0.39; swing.add(tin.root); hang.add(swing); pin(man, BONE.handR, hang, [0, -0.03, 0]); tin.lit(1); man.want.hands = [[-0.04, 1.86, 0.5], [0.2, 1.2, 0.34]];
+    // A lantern hangs straight down, whatever the hand does.
+    const Q = new THREE.Quaternion(), up = new THREE.Euler(); beside(() => { hang.getWorldQuaternion(Q).invert(); swing.quaternion.copy(Q).multiply(new THREE.Quaternion().setFromEuler(up.set(0, man.want.face, 0))); });
+    const warm = new THREE.PointLight(0xffc888, 3.2, 12, 1.5); S.add(warm).position.copy(L(3.4, -1.6)).y += 1.7; const warm2 = new THREE.PointLight(0xffc888, 4.5, 18, 1.5); S.add(warm2).position.copy(L(9, 1)).y += 1.9;
+    S.wide(true); S.par(S.fade(0, 1.2)); yield* S.shot([L(-3.0, 3.0).setY(ground(here.x, here.z, 1.9).y), L(5, -0.9).setY(ground(f.x, f.z, 1.1).y), 48], [L(-2.0, 2.6).setY(ground(here.x, here.z, 1.8).y), L(5, -0.9).setY(ground(f.x, f.z, 1.2).y), 42], 4.6);
     // He hears you. He does what anybody would.
     man.see(V(here.x, here.y + 1.5, here.z)); yield* S.wait(0.5); stop(man); const mh = man.at(); S.look(L(0.4, 0.5).setY(mh.y + 1.7), mh.clone().setY(mh.y + 1.66), 38); yield* S.wait(3.4); wake(man); yield* S.wait(0.3); yield* S.line('I was passing.', 2); yield* S.wait(0.9); man.see(lost.at().setY(lost.want.y + 0.7)); yield* S.wait(1.5);
-    man.see(V(here.x, here.y + 1.5, here.z)); man.want.face = D.toward(mu.x, mu.z, here.x, here.z); man.want.hands = [[-0.08, 1.35, 0.62], null]; yield* S.press('Hang the last one'); man.want.hands = [[-0.1, 1.2, 0.3], null]; hang.visible = false; man.want.hands = null; last.t.root.visible = true; last.t.lit(1); sound.tone({ type: 'triangle', freq: 1240, len: 0.5, vol: 0.03 }); sound.tone({ type: 'triangle', freq: 820, at: 0.05, len: 0.3, vol: 0.02 });
+    man.see(V(here.x, here.y + 1.5, here.z)); man.want.face = D.toward(mu.x, mu.z, here.x, here.z); man.want.hands = [[-0.14, 1.32, 0.5], null]; yield* S.press('Hang the last one'); man.want.hands = [[-0.1, 1.2, 0.3], null]; hang.visible = false; man.want.hands = null; last.t.root.visible = true; last.t.lit(1); sound.tone({ type: 'triangle', freq: 1240, len: 0.5, vol: 0.03 }); sound.tone({ type: 'triangle', freq: 820, at: 0.05, len: 0.3, vol: 0.02 });
     let sw = 1; beside(dt => { sw *= Math.exp(-dt * 0.7); last.t.root.rotation.z = 0.28 * sw * Math.sin(S.time ? S.time * 5 : (last.k = (last.k ?? 0) + dt * 5)); });
     man.want.face = p.face; man.see(L(12, 0).setY(ground(f.x, f.z, 1.2).y)); yield* S.shot([L(1.0, 0.9).setY(mh.y + 1.6), last.o.clone().setY(last.o.y + 1.65), 40], [L(-3.8, 2.2).setY(mh.y + 1.9), L(7, 0).setY(mh.y + 1.2), 44], 4.6); yield* S.wait(0.4); yield* S.line('So they aren’t scared.', 2.4); yield* S.wait(1.8);
-    man.see(V(here.x, here.y + 1.5, here.z)); yield* S.line('Don’t tell them it was me.', 2.3); const end = S.par(S.shot([L(-3.8, 2.2).setY(mh.y + 1.9), L(7, 0).setY(mh.y + 1.2), 44], [L(-9, 3.4).setY(mh.y + 3.2), L(9, 0).setY(mh.y + 1.4), 46], 6)); yield* S.wait(1); yield* man.walk(L(9, 0.2).x, L(9, 0.2).z, 1.1); yield* S.join(end); yield* S.fade(1, 1.5); S.wide(false); note('lanterns', 'Murph hangs them'); D.sky();
+    man.see(V(here.x, here.y + 1.5, here.z)); yield* S.line('Don’t tell them it was me.', 2.3); const end = S.par(S.shot([L(-3.8, 2.2).setY(mh.y + 1.9), L(7, 0).setY(mh.y + 1.2), 44], [L(-3.0, 3.6).setY(mh.y + 2.3), L(9, 0).setY(mh.y + 1.1), 46], 6)); yield* S.wait(1); yield* man.walk(L(9, 0.2).x, L(9, 0.2).z, 1.1); yield* S.join(end); yield* S.fade(1, 1.5); S.wide(false); note('lanterns', 'Murph hangs them'); D.sky();
   }
   return [{ id: 'statues', run: statues }];
 }
