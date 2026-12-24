@@ -134,7 +134,7 @@ vec3 wlRainbow( vec3 d ) {
 				#ifdef WL_NEAR
 					vColor.rgb *= mix( 1.0, mix( 0.42, 1.18, smoothstep( 3.0, 9.4, plain.y ) ), wlPlain );
 					wlSnowy.y = wlPlain;
-				#elif defined( WL_LOD )
+				#elif defined( WL_LOD ) && ! defined( WL_LOW )
 					vColor.rgb *= mix( 0.42, 1.18, smoothstep( 3.0, 9.4, position.y ) );   // a plain far crown is dark underneath, as the full ones near by are
 					wlSnowy.y = 1.0;
 				#endif
