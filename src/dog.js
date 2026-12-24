@@ -2,7 +2,7 @@
 // door, gets up to say hello when you stop, and when you ride off it comes along for a while, nose to your back wheel down the
 // line you rode, then turns for home. It sits with you when you stop and follows you on foot. Looks and sound only: nothing is
 // blocked by it, and it can't be hurt or lost: out of sight and it is home again.
-import { blob, box, stick, skeleton, finish, pose } from './animals.js';
+import { blob, box, stick, skeleton, finish, pose } from './creature.js';
 import { MAP_ID } from './maps.js';
 import { restock } from './economy.js';
 import { pieceAt } from './fishing.js';

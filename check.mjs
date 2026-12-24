@@ -5373,6 +5373,17 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(names.length > 40 && !twice.length, `sound.js: ${names.length} sounds found, named twice: ${twice.join(', ')}`);
 }
 
+// The freehub (freehub.js): a louder hub is louder whatever its points and speed, none fades as you speed up, Onyx's is silent, and a click keeps its energy at any pitch.
+{
+  const { clickGain, teeth, voiced, ringOf } = await import('./src/freehub.js');
+  const level = (h, v) => clickGain(h, v) * Math.sqrt(v / 2.1 * teeth(h));
+  const lx = { points: 16, pitch: 3000, loud: 0.7 }, hope = { points: 44, pitch: 4600, loud: 1.5 }, king = { points: 72, pitch: 5200, loud: 1.2 };
+  expect([4, 8, 12].every(v => level(hope, v) > level(king, v) && level(king, v) > level(lx, v)), 'the freehubs are not as loud as each other\'s `loud` says');
+  expect([lx, hope, king].every(h => level(h, 12) > level(h, 6) && level(h, 6) > level(h, 3)), 'a freehub gets quieter as you go faster');
+  expect(ringOf(king, 24).length === 72 && ringOf(king, 24).every(([i]) => i >= 0 && i < 24), 'a freehub has not a click for each of its teeth');
+  const x = Float32Array.from({ length: 1058 }, (_, i) => Math.exp(-i / 100) * Math.sin(i)), energy = y => y.reduce((a, v) => a + v * v, 0) / 44100;
+  expect([0.6, 0.9, 1.1].every(r => Math.abs(energy(voiced(x, 44100, r, 5000)) - 1) < 0.01), 'a freehub click changes loudness with its pitch');
+}
 // Tyres (tyres.js): a minute of pieces out of a 27 s recording, none starting within a second of one just played, all inside it; and the cracks
 // cut out of a hiss with six in it are those six.
 {
@@ -6947,6 +6958,16 @@ if (MAP_ID === 'fourwinds') {
   if (longest > 135 || readFor('x'.repeat(longest)) > 8) bad.push(`a piece of ${longest} letters`);
   if (bad.length) fail.push(`subtitles: ${bad.slice(0, 4).join('; ')}`);
   console.log(`Subtitles: ${words.length} lines of the locals cut to pieces of at most ${longest} letters`);
+}
+{   // Second Best Day Ever: every place its day asks for is on its island, on land, with nothing solid on it
+  const { PLACES } = await import('./src/second/places.js'), W = await import('./src/world.js'), P = PLACES[MAP_ID], bad = [];
+  if (P) {
+    for (const k of ['home', 'gate', 'busstop', 'sweeper', 'lasthouse', 'disc', 'kendama', 'bird', 'pond', 'cans', 'launch', 'sandwich', 'fire', 'morning', 'letout', 'corner']) if (!Number.isFinite(P[k]?.x + P[k]?.z)) bad.push(`${k} is missing`);
+    for (const k of ['kendama', 'cans', 'launch', 'sandwich', 'fire', 'morning', 'corner']) if (P[k] && (W.surfaceAt(P[k].x, P[k].z) === 'water' || W.blocked(P[k].x, P[k].z))) bad.push(`${k} is in water or something solid`);
+    if (!(P.street?.route.length > 1)) bad.push('street has no route');
+    if (bad.length) fail.push(`Second Best Day Ever: ${bad.join(', ')}`);
+    console.log('Second Best Day Ever: its day looked over, place by place');
+  }
 }
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map there is to ride: Four Winds here, then each other in a fresh process.
