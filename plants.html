@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>AltBike plants</title>
+<style>body{margin:0;background:#cfd8c4;font:12px/1.2 "Avenir Next",Arial,sans-serif}canvas{display:block}#names span{position:absolute;text-align:center;transform:translateX(-50%);white-space:nowrap;color:#222}</style>
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script></head>
+<body><div id="names"></div><script type="module">
+// Every tree and plant in flora.js, drawn as the game draws it, for looking at while making them. Not published.
+// ?trees, or ?t=7.5 (the month) with ?from=0&n=48 (which of the low plants).
+import * as THREE from 'three';
+import { TREES, LOW } from './src/flora.js';
+import { FORMS } from './src/treeshapes.js';
+import { bakeNow, shapeOf } from './src/plants.js';
+import { seasonAt } from './src/seasons.js';
+const ask = new URLSearchParams(location.search), t = +(ask.get('t') ?? 4.5), W = 1500, H = 1000, now = { ...seasonAt(t), t }, season = { at: () => now };
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); document.body.append(renderer.domElement);
+renderer.setScissorTest(true); renderer.setClearColor(0xb9c9a4);
+const trees = ask.has('trees'), all = Object.keys(trees ? TREES : LOW).filter(k => !trees || TREES[k].form), from = +(ask.get('from') ?? 0), list = all.slice(from, from + +(ask.get('n') ?? 48)), cols = +(ask.get('cols') ?? 8), rows = Math.ceil(list.length / cols), w = W / cols, h = H / rows;
+let total = 0;
+list.forEach((id, i) => {
+  const s = new THREE.Scene(); s.add(new THREE.HemisphereLight(0xdfeaff, 0x6a6a48, 2)); const sun = new THREE.DirectionalLight(0xfff2dd, 2.4); sun.position.set(-2, 3, 2.4); s.add(sun);
+  let tall, wide, tris;
+  if (trees) {
+    const k = TREES[id], [a, b] = FORMS[k.form](), bark = k.bark === 'white' ? 0xe2ddd0 : k.bark ?? 0x5f4630;
+    const col = new THREE.Color((k.needles ?? k.summer)[0]); if (!k.ever && k.autumn) col.lerp(new THREE.Color(k.autumn[0]), now.turn); if (k.larch) col.lerp(new THREE.Color(0xe0b040), now.turn);
+    s.add(new THREE.Mesh(a, new THREE.MeshLambertMaterial({ color: bark, vertexColors: true, flatShading: true })));
+    if (k.needles || k.ever || now.leaves > 0.1) s.add(new THREE.Mesh(b, new THREE.MeshLambertMaterial({ color: col, vertexColors: true, flatShading: true })));
+    tall = 10; wide = 3; tris = (a.attributes.position.count + b.attributes.position.count) / 3;
+  } else {
+    const m = bakeNow([[0.37 + i, 0.61, 1, id, { y: 0 }]], season), sh = shapeOf(id); tall = Math.max(sh.tall, 0.3); wide = Math.max(sh.wide, 0.2);
+    if (m) { m.position.set(-0.37 - i, 0, -0.61); s.add(m); } tris = m ? m.geometry.attributes.position.count / 3 : 0;
+  }
+  total += tris;
+  const g = new THREE.Mesh(new THREE.CircleGeometry(wide * 1.5, 24).rotateX(-1.571), new THREE.MeshLambertMaterial({ color: 0x7f9a58 })); s.add(g);
+  const d = Math.max(tall * 1.15, wide * 2.2) / (2 * Math.tan(0.24)) * 1.1, cam = new THREE.PerspectiveCamera(27.5, w / h, 0.05, 400); cam.position.set(0, tall * 0.5 + d * 0.32, d * 0.95); cam.lookAt(0, tall * 0.46, 0);
+  const x = (i % cols) * w, y = Math.floor(i / cols) * h; renderer.setViewport(x, H - y - h, w, h); renderer.setScissor(x, H - y - h, w, h); renderer.render(s, cam);
+  names.insertAdjacentHTML('beforeend', `<span style="left:${x + w / 2}px;top:${y + h - 15}px">${id} ${tris} ${tall.toFixed(1)}m</span>`);
+});
+document.title = `done ${Math.round(total / list.length)} average`;
+</script></body></html>

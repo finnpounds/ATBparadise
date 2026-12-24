@@ -349,8 +349,14 @@ export function sipCoffee(state, lasts, n = 1) {
 // The camp stove, sat down: a meal from the bag cooked in the pot, or a pot of beans brewed into a mug (what: a brewer, BREWERS). Each is then had in
 // bites or sips like a snack or a coffee to go. '' if it can be done, or why not.
 export const meals = state => Object.entries(pantry(state).meal).filter(([, n]) => n > 0);
+// A recipe of foraged things (forage.js) has `needs`, looked up through `larder`, which forage.js gives.
+let larder = null;
+export const setLarder = l => { larder = l; };
 export function canCook(state, what, { fire = false } = {}) {
   if (!state.stove && !(fire && SNACKS[what]?.fire)) return 'No camp stove: the corner store and the workshops with coffee sell one';
+  const R = SNACKS[what]?.needs ?? COFFEES[what]?.needs;
+  if (R && COFFEES[what]) return state.cup > 0 ? `Finish the ${(COFFEES[state.now.coffee] ?? COFFEES.dunkin).name.toLowerCase()} first` : larder.takes(state, R) ? '' : `It takes ${larder.words(R)}`;
+  if (R && !(state.bite > 0)) return larder.takes(state, R) ? '' : `It takes ${larder.words(R)}`;
   if (BREWERS[what] && !hasBrewer(state, what)) return `No ${BREWERS[what].name === 'AeroPress' ? 'AeroPress' : 'V60'}: the corner store and the workshops with coffee sell one`;
   if (BREWERS[what]) return state.cup > 0 ? 'Finish the coffee you have first' : !(state.beans > 0) ? 'Out of coffee beans' : '';
   return state.bite > 0 ? `Finish the ${(SNACKS[state.now.snack] ?? SNACKS.clif).name} first` : !(pantry(state).meal[what] > 0) ? 'None of that in the bag' : '';
@@ -358,11 +364,13 @@ export function canCook(state, what, { fire = false } = {}) {
 export function cook(state, what, opts) {
   if (canCook(state, what, opts)) return false;
   pantry(state);                                          // a save that has had nothing yet has no `now`
-  if (BREWERS[what]) { state.beans--; state.now.coffee = BREWERS[what].makes; state.cup = 1; }
+  const R = SNACKS[what]?.needs ?? COFFEES[what]?.needs;
+  if (R) { larder.useUp(state, R); if (COFFEES[what]) { state.now.coffee = what; state.cup = 1; } else { state.now.snack = what; state.bite = 1; } }
+  else if (BREWERS[what]) { state.beans--; state.now.coffee = BREWERS[what].makes; state.cup = 1; }
   else { pantry(state).meal[what]--; state.now.snack = what; state.bite = 1; }
   return true;
 }
-export const cookTime = what => BREWERS[what]?.time ?? SNACKS[what]?.cook ?? 8;
+export const cookTime = what => BREWERS[what]?.time ?? SNACKS[what]?.cook ?? COFFEES[what]?.brew ?? 8;
 
 // Rolling: a cigarette from tobacco and a paper (a tip if there is one), a joint from weed and a paper, a bowl from
 // weed in the pipe, a spliff from weed and tobacco in a paper (the tobacco from the pouch, or a cigarette of yours split
