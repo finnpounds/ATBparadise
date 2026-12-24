@@ -19,6 +19,26 @@ const FOOT = new THREE.MeshLambertMaterial({ color: 0x8d8778 });
 const bare = (x, z) => world.height(x, z, false);
 const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const yawOf = ([fx, fz]) => Math.atan2(fx, fz);
+// The light a building's ground floor lays on the street (spill.js): a patch for every window and door, out past whatever porch it looks over. Its
+// colour and how bright it is are read off the window itself, so dusk, shutting time and whatever the story does to a window need nothing more.
+const AMBER = [1, 0.72, 0.42];      // laid over a blue evening the lamps' own colour came out white
+const spillOf = (g, floors = []) => {
+  const list = (g.userData.windows ?? []).filter(w => w.y - w.h / 2 < 2.1 && w.y < 3.3 && w.w > 0.3).map(w => {
+    const out = [Math.sin(w.face), Math.cos(w.face)], on = e => floors.some(f => f.y > 0.25 && f.y < 1.5 && !f.steps && Math.abs(w.x + out[0] * e - f.x) < f.w / 2 && Math.abs(w.z + out[1] * e - f.z) < f.d / 2); let past = 0;
+    while (past < 4 && on(past + 0.3)) past += 0.2;
+    const far = w.shop ? Math.min(8.5, 2.4 + w.h * 2.4) : Math.min(5, 1.8 + w.h * 1.6);      // a shop's reaches the middle of the street
+    return { at: [w.x + out[0] * past, w.z + out[1] * past], w: w.w, d: far - past * 0.4, turn: w.face, spread: w.shop ? 1.9 : 1.7, gain: (w.shop ? 0.6 : 0.42) * (past ? 0.7 : 1), cols: w.w > 0.8 ? Math.max(2, Math.round(w.w / 0.75)) : 0, rows: 2,
+      get on() { return w.on ?? 0; }, get color() { return w.tint?.map((c, i) => c * AMBER[i]) ?? null; } };
+  });
+  Object.defineProperty(list, 'stamp', { get: () => g.userData.told ?? 0 });
+  return list;
+};
+// And the round pool under each lamp of a street.
+const poolsOf = g => {
+  const list = g.userData.lamps.map(l => ({ at: [l.at.x, l.at.z], r: 5, gain: 0.2, color: l.color.map((c, i) => c * AMBER[i]), get on() { return l.now ?? 0; } }));
+  Object.defineProperty(list, 'stamp', { get: () => g.userData.told ?? 0 });
+  return list;
+};
 // Pieces, each made of what the map says about it: [x, y, z] points are in the world, and the group then stands at the world's middle.
 const on = (points, up = 0) => points.map(([x, z, ...r]) => [x, bare(x, z) + up, z, ...r]);
 const PIECES = {
@@ -41,16 +61,21 @@ export function buildOwn({ mirror }) {
     all.push({ g, x, z, at: { snow: -1, night: -1 } });
     return g;
   };
+  const feet = [];
   world.BUILDINGS.forEach((b, n) => {
     if (!b.own || !has(b.own)) return;
     let g; try { g = OWN[b.own].draw({ ...(b.tint !== undefined && { color: b.tint }), seed: b.seed ?? n * 7 + 3, sign: b.sign, ...b.with }); } catch (e) { console.warn('own building', b.own, e); return; }
     // Those drawn from the ground up stand on a low stone foot, for land that is not quite level.
-    if (new THREE.Box3().setFromObject(g).min.y > -0.1) { const foot = new THREE.Mesh(new THREE.BoxGeometry((OWN[b.own].w ?? b.w) - 0.3, 0.6, (OWN[b.own].d ?? b.d) - 0.3), FOOT); foot.position.y = -0.29; g.add(foot); }
+    if (new THREE.Box3().setFromObject(g).min.y > -0.1) feet.push([g, (OWN[b.own].w ?? b.w) - 0.3, (OWN[b.own].d ?? b.d) - 0.3]);
     place(g, b.x, bare(b.x, b.z), b.z, yawOf(b.face)); g.userData.drape?.(bare);
     if (g.userData.water !== undefined) { const sea = world.WATERS.find(w => w.n === 'the Sound' || w.name === 'the Sound')?.y ?? Math.min(...world.WATERS.map(w => w.y)); g.userData.water = sea - 0.1 - bare(b.x, b.z); g.userData.open?.(0); }
+    if (g.userData.windows?.length) g.userData.spill ??= spillOf(g, OWN[b.own].floors);
     const h = { n, b, g, kind: b.own, windows: g.userData.windows ?? [], held: false, key: '' };
     houses.set(n, h); byNumber[n] = h;
   });
+  // (all the feet in one draw)
+  const foot = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.6, 1), FOOT, feet.length), M4 = new THREE.Matrix4();
+  feet.forEach(([g, w, d], i) => { g.updateMatrixWorld(true); foot.setMatrixAt(i, M4.makeScale(w, 1, d).setPosition(0, -0.29, 0).premultiply(g.matrixWorld)); });
   // Where the wire comes in to each house on the street, for the poles.
   const v = new THREE.Vector3(), wires = [];
   for (const h of houses.values()) { const w = h.g.userData.wire ?? h.g.userData.spots?.wire; if (w) { v.set(w.x, w.y, w.z); h.g.localToWorld(v); wires.push([v.x, v.y, v.z]); h.wire = wires.length - 1; } }
@@ -67,6 +92,7 @@ export function buildOwn({ mirror }) {
     if (k === 'lakeDock') o.water = world.WATERS.reduce((m, w) => { const d = Math.abs(w.y - bare(x, z)); return d < m[0] ? [d, w.y] : m; }, [9, 0])[1] - bare(x, z);
     let g; try { g = PIECES[k]?.(o, wires, x, z); } catch (e) { console.warn('own piece', k, e); }
     if (!g) continue;
+    if (k === 'lampposts') g.userData.spill = poolsOf(g);
     place(g, lined ? 0 : x, lined ? 0 : bare(x, z), lined ? 0 : z, lined ? 0 : yaw);
     (pieces[k] ??= []).push(g);
     // Nobody misses a fence or a flower a long way off: past `far` meters of its edge a piece isn't drawn.
@@ -94,7 +120,7 @@ export function buildOwn({ mirror }) {
   };
   let was = 0, frames = 0;
   const api = {
-    groups: [...all.map(a => a.g), spill.group], houses, pieces, wires, seats, fires, spill,
+    groups: [...all.map(a => a.g), foot, spill.group], houses, pieces, wires, seats, fires, spill,
     of: kind => [...houses.values()].filter(h => h.kind === kind),
     // the house nearest a place, for a story that knows its spots by name
     at: (x, z, r = 14) => [...houses.values()].reduce((m, h) => { const d = Math.hypot(h.b.x - x, h.b.z - z); return d < m[0] ? [d, h] : m; }, [r, null])[1],

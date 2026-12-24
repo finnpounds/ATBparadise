@@ -52,6 +52,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     const disc = new THREE.Mesh(new THREE.CylinderGeometry(6, 6.3, 1.6, 20), mat(0x6d7278)); disc.position.y = -0.75; disc.receiveShadow = true; padG.add(disc);
     for (const sx of [-1.1, 1.1]) box(padG, 0.4, 0.02, 3, 0xf2efe6, [sx, 0.06, 0]);
     box(padG, 2.2, 0.02, 0.4, 0xf2efe6, [0, 0.06, 0]);
+    bakeFlat(padG);
     padHeli = heliMesh(); const body = padBody = padHeli.body;
     body.position.set(0, 0.05, 0); body.rotation.y = 0.5; padG.add(body);
     // Grounded (helifix.js): the engine's cowl off and lying by the skid, the works showing, a red tag on the door.

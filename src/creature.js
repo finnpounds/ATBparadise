@@ -73,7 +73,7 @@ export function buildCat(coatName) {
   a.tail.position.set(0, 0.05, -0.08);
   a.tail.add(stick(0.018, 0.026, 0.22, c.base, 0, 0, 0, -1.25), stick(0.014, 0.018, 0.13, c.patches ? c.patches[1] : c.stripe || c.base, 0, 0.07, -0.21, -0.35));
   a.scale = 1;
-  return finish(a);
+  return finish(a, true);
 }
 
 // A cat for a cutscene (cutscene.js), and how to pose it.
@@ -85,11 +85,38 @@ export function make(key, build) {
   if (!clones.has(key)) {
     const a = build();
     a.torso.name = 'torso'; a.head.name = 'head'; a.tail.name = 'tail'; a.legs.forEach((l, i) => { l.name = 'leg' + i; });
+    a.skin = skin([a.torso, a.head, a.tail, ...a.legs]);
     clones.set(key, a);
   }
   const t = clones.get(key), root = t.root.clone();
-  const get = n => root.getObjectByName(n);
-  return { ...t, root, torso: get('torso'), head: get('head'), tail: get('tail'), legs: [0, 1, 2, 3].map(i => get('leg' + i)) };
+  const get = n => root.getObjectByName(n), torso = get('torso'), head = get('head'), tail = get('tail'), legs = [0, 1, 2, 3].map(i => get('leg' + i));
+  const me = new THREE.SkinnedMesh(t.skin, hide), limbs = [torso, head, tail, ...legs];
+  me.bind(new THREE.Skeleton(limbs, limbs.map(() => new THREE.Matrix4())), new THREE.Matrix4());
+  me.boundingSphere = t.skin.boundingSphere; me.castShadow = true;
+  root.add(me);
+  return { ...t, root, torso, head, tail, legs };
+}
+// All of an animal in one draw (seven limbs were seven, and a dozen cats and deer about a town was most of a hundred): each corner says which
+// limb it hangs from, whose place the shader looks up. The limbs are still there to be posed, with nothing to draw.
+const hide = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+function skin(limbs) {
+  const pos = [], nor = [], col = [], of = [], weight = [], box = new THREE.Box3(), rel = new THREE.Matrix4(), v = new THREE.Vector3(), root = limbs[0].parent;
+  root.updateMatrixWorld(true);
+  limbs.forEach((limb, n) => {
+    for (const o of limb.children.filter(o => o.isMesh)) {
+      box.expandByObject(o); o.updateMatrix();
+      const G = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrix), c = o.material.color, C = o.material.vertexColors && G.attributes.color;
+      for (let i = 0; i < G.attributes.position.count; i++) {
+        pos.push(...v.fromBufferAttribute(G.attributes.position, i)); nor.push(...v.fromBufferAttribute(G.attributes.normal, i));
+        col.push(c.r * (C ? C.getX(i) : 1), c.g * (C ? C.getY(i) : 1), c.b * (C ? C.getZ(i) : 1)); of.push(n, 0, 0, 0); weight.push(1, 0, 0, 0);
+      }
+      o.removeFromParent();
+    }
+  });
+  const geo = new THREE.BufferGeometry(), f = (a, k) => new THREE.Float32BufferAttribute(a, k);
+  geo.setAttribute('position', f(pos, 3)).setAttribute('normal', f(nor, 3)).setAttribute('color', f(col, 3)).setAttribute('skinIndex', new THREE.Uint16BufferAttribute(of, 4)).setAttribute('skinWeight', f(weight, 4));
+  geo.boundingSphere = box.applyMatrix4(rel.copy(root.matrixWorld).invert()).getBoundingSphere(new THREE.Sphere()); geo.boundingSphere.radius *= 1.5;      // a leap, a stretched neck
+  return geo;
 }
 
 // Pose an animal. sit and lie run 0-1; swing is how far the legs reach (rad) at phase; bound moves the legs
