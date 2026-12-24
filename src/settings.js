@@ -4,7 +4,7 @@ import { state, save, freeze } from './game.js';
 import { glide, inView } from './pad.js';
 import { exportSaves, readSaveFile, importSaves } from './saves.js';
 import * as cloud from './cloud.js';
-import { MAPS, OPEN, MAP_ID, chooseMap, SAVE_TAG } from './maps.js';
+import { MAPS, OPEN, MAP_ID, chooseMap, SAVE_TAG, SECOND } from './maps.js';
 import { setUnlimited } from './unlimited.js';
 import { sunTimes, hhmm } from './climate.js';
 import { isOpen } from './isles.js';
@@ -188,6 +188,9 @@ export function createSettings({ bike, sound, actions, triggers }) {
     <input type="file" accept=".json,application/json" hidden>
     <div class="do"><button data-do="cloudIn">Sign in with Google</button><button data-do="cloudSync">Save to the cloud now</button><button data-do="cloudOut">Sign out</button><button data-do="cloudDelete">Delete my account</button></div>
     <small class="cloudNote"></small>
+    <h3>Story</h3>
+    <button data-do="scenes">Watch a scene again</button>
+    <small class="scenesNote"></small>
     <h3>Controls</h3>
     <div class="cols">${table('Keyboard', KEYS)}${table('Controller (PlayStation or Xbox)', PAD)}</div>
     <small>On the controller: D-pad up and down to move, L1 and R1 jump between the headings, Cross to choose, left and right for the rider strength and stick sliders, volume, view distance, seasons, month, time of day, day length and month length, Circle or Options to close.</small>
@@ -196,7 +199,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
   const all = { pause: [...pauseEl.querySelectorAll('button')], full: [...fullEl.querySelectorAll('[data-opt], button')], passport: [...passEl.querySelectorAll('button')] };
   const unstickBtns = el.querySelectorAll('[data-do="unstick"]');
   const opt = name => el.querySelector(`[data-opt=${name}]`);
-  let open = false, focus = 0, view = 'pause', rows = all.pause;
+  let open = false, focus = 0, view = 'pause', rows = all.pause, picking = false;   // picking: the list of scenes is over the settings, and has the buttons
   // The passport (Finn, 2026-12-21: "I do like the passport idea"): a page an island, a stamp for each of its locals and one for
   // the island itself (locals.js). A stamp not got yet is a dashed ring with who to see for it.
   let leaf = 0;
@@ -209,6 +212,10 @@ export function createSettings({ bike, sound, actions, triggers }) {
   };
   const showView = v => {
     cloudShow();
+    const old = actions.scenes.any();
+    el.querySelector('[data-do="scenes"]').hidden = !old;
+    el.querySelector('.scenesNote').textContent = old ? 'The cutscenes and story scenes you have seen. Nothing in one changes your story.' : 'Once you have seen a cutscene, or a scene of Second Best Day Ever, it can be watched again from here.';
+    el.querySelector('[data-do="newGame"]').hidden = SECOND;      // the story is started again from the main menu, under Stories
     all.full = [...fullEl.querySelectorAll('[data-opt], button')].filter(b => !b.hidden);
     view = v; rows = all[v]; pauseEl.hidden = v !== 'pause'; fullEl.hidden = v !== 'full'; passEl.hidden = v !== 'passport';
     if (v === 'passport') { leaf = Math.max(0, passport(state).findIndex(p => p.map === MAP_ID)); drawPage(); }
@@ -335,7 +342,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
     frame(pad, dt = 1 / 60) {
       status.textContent = pad ? `Controller connected: ${pad.pad.id.replace(/\s*\(.*\)/, '')}.`
         : 'No controller seen. Pair it in System Settings › Bluetooth (hold the PS button with Create on a DualSense or Share on a DualShock 4, or the pair button on top of an Xbox pad, until the light flashes), then press any button on it with this window in front.';
-      if (!pad) return;
+      if (!pad || picking) return;
       glide(el.querySelector(':scope > div:not([hidden])'), pad.lookY, dt);      // the right stick scrolls the card; the d-pad or left stick moves the highlight
       press(pad.nav);
     },
@@ -466,6 +473,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
       return void setTimeout(() => { location.href = location.pathname + location.search; }, 600);
     }
     if (what === 'import') return importFile();
+    if (what === 'scenes') { picking = true; save(); return void actions.scenes.pick().then(play => { picking = false; if (play) { api.close(); play(); } else show(); }); }   // play: what starts the one picked, if it is on this island
     if (what === 'passport') { showView('passport'); focus = 1; return show(); }
     if (what === 'pageBack' || what === 'pageOn') { leaf += what === 'pageOn' ? 1 : -1; focus = what === 'pageOn' ? 1 : 0; drawPage(); return show(); }
     if (what === 'pause') { const from = view === 'full' ? 'settings' : 'passport'; showView('pause'); focus = Math.max(0, rows.findIndex(b => b.dataset.do === from)); return show(); }
@@ -484,11 +492,11 @@ export function createSettings({ bike, sound, actions, triggers }) {
   el.querySelectorAll('[data-do]').forEach(b => b.addEventListener('click', () => act(b.dataset.do)));
   // The pause menu and the settings from the keyboard too: ↑ ↓ move, Enter picks, ← → change, PageUp and PageDown jump between headings, Esc goes back.
   addEventListener('keydown', e => {
-    if (open && view === 'passport' && ['ArrowLeft', 'ArrowRight', 'Enter', 'Escape', 'Backspace'].includes(e.code)) {
+    if (open && !picking && view === 'passport' && ['ArrowLeft', 'ArrowRight', 'Enter', 'Escape', 'Backspace'].includes(e.code)) {
       e.preventDefault(); e.stopImmediatePropagation();
       return void (e.repeat || act(e.code === 'ArrowLeft' ? 'pageBack' : e.code === 'ArrowRight' ? 'pageOn' : 'pause'));
     }
-    if (!open) return;
+    if (!open || picking) return;
     if (view === 'full' && e.target.matches?.('select, input[type=range]') && e.code.startsWith('Arrow')) return;   // clicked with the mouse: its own keys
     const n = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'cross', NumpadEnter: 'cross', PageUp: 'l1', PageDown: 'r1' }[e.code] ?? (view === 'full' && e.code === 'Escape' && 'circle');
     if (!n) return;

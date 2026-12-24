@@ -56,3 +56,13 @@ Cloud saves, the main menu and three saves, rides and games with friends.
   Two turns in a row run out of time and you're out of the game; leaving (Esc twice) or dropping off the ride lets the rest go on. A win pays
   3 caps and 1 for each player beaten. Your own goals, bests and today's sheet count on your own turns. Played headless through the real
   relay with two and three browsers; not felt by Finn, nor on real phones or a bad connection. Not built: mini golf, dominoes and fishing together.
+- Three saves of the story, and its scenes again (Finn, 2026-12-24: "also have the option for save editing on the story. I want to be able to restart it later to show my
+  parents. and maybe have a cutscene replay feature in settings for ones you've seen"). "Save editing" was read as looking after its saves, not as changing numbers in them.
+  **Saves** (`src/second/save.js`, the cards in menu.js `stories()`): main menu, Stories. Carry on, Start again, Go back to a chapter, Watch a scene again, Saves (play, rename, delete).
+  Save 1 has the keys the only one had (`altbike.second`, `altbike.rider~second` and the maps'), so a story begun before this goes on as it was; 2 and 3 end in `~2`, `~3`. Start again and going back take
+  an empty save and leave the one you are in alone; with all three in use it asks which to replace. Going back brings the bike, caps and bags along, and the notes as they were at that chapter (`notesAt`).
+  A save remembers the furthest it has been (`far`), so what was seen can be watched after starting again. The story's saves are not in Export save or the cloud, as before.
+  **Watching again**: 76 of the 104 steps, those with a name in `src/second/seen.js`. From Stories, from the story's pause card, and in Settings under Story (Explore too). It plays in a fourth save, `again`,
+  a copy thrown away when the scene ends, so nothing in it can reach the story (`AGAIN` in maps.js, `watch` and `goBack` in save.js); you come out where you picked it. They are the real steps: where the story has you ride or press, so does this.
+  Settings also lists the repair story's cutscenes on the island you are on, once each has been earned (`scenesHere` in main.js).
+  A new step or note() must go in seen.js: check.mjs says so. The names of the scenes, the words and which stretches are left out (riding about between them) are Claude's. Not played by Finn.
