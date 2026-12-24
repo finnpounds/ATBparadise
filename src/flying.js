@@ -431,7 +431,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     const l = LAUNCHES.find(l => Math.hypot(l.x - bike.x, l.z - bike.z) < 6);
     if (l) return { label: `fly the hang glider off the ${l.name}`, go: () => start(l) };
     if (parked && Math.hypot(parked.x - bike.x, parked.z - bike.z) < 8) return { label: 'the helicopter: fly it or send it away', go: () => parkedCard(), card: true };
-    if (atPad(bike.x, bike.z) && helifix.grounded(state)) return { label: padSay(), go: lookOver };
+    if (atPad(bike.x, bike.z) && helifix.grounded(state)) return helifix.buried() ? null : { label: padSay(), go: lookOver };
     if (atPad(bike.x, bike.z)) return { label: `${PAD.name}: take the helicopter up`, go: heliCard };
     return null;
   }
