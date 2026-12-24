@@ -10,7 +10,7 @@ import { basketMesh, discMesh } from './dayplay.js';
 import { put, stop } from './statues.js';
 import { createLastSky } from './lastsky.js';
 import { road } from './ch11.js';
-import { note } from './save.js';
+import { note, noted } from './save.js';
 
 const APRIL = 1.6, V = (x, y, z) => new THREE.Vector3(x, y, z), smooth = k => k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k);
 const AT = { street: 'gate', lake: 'lake', disc: 'disc', sky: 'fire', corner: 'morning', end: 'corner', open: 'gate' };
@@ -45,8 +45,10 @@ function bay({ trim = 0xf0eadc, wall = 0xcfc4ae } = {}) {
 }
 
 export function steps(D) {
+  // Where a core was thrown in the game, in July (chapter 6), there is a small apple tree in the real one (appletree.js). Nobody says so.
+  const apples = () => window.appletree?.on(noted('core') ?? null);
   const { S, P, lerp, clamp, wrap, height, off, ground, input, sound, scene, camera, clock, b, toward } = D;
-  const april = (hour, wind = 6) => { clock(hour); D.host.month(APRIL); D.sky('fair', { wind }); };
+  const april = (hour, wind = 6) => { apples(); clock(hour); D.host.month(APRIL); D.sky('fair', { wind }); };
   const buzz = (o = D) => { const { sound, input } = o; sound.tone({ type: 'square', freq: 92, len: 0.16, vol: 0.05 }); sound.tone({ type: 'square', freq: 92, at: 0.24, len: 0.16, vol: 0.05 }); input.rumble(0.15, 0.3, 160); };
   const armed = o => { const a = createArm(scene, o); a.root.traverse(q => { q.frustumCulled = false; }); return a; };
 
@@ -236,6 +238,6 @@ export function steps(D) {
   }
 
   // ---- After that it's yours, all of it. ----
-  function* open() { note('over', true); yield* D.free(function* () { for (;;) yield; }, { hour: 9.5, month: APRIL, daynight: true, extras: 'all' }); }
+  function* open() { note('over', true); apples(); yield* D.free(function* () { for (;;) yield; }, { hour: 9.5, month: APRIL, daynight: true, extras: 'all' }); }
   return [{ id: 'hand', run: hand }, { id: 'street', run: street }, { id: 'lake', run: lake }, { id: 'disc', run: disc }, { id: 'sky', run: sky }, { id: 'corner', run: corner }, { id: 'end', run: end }, { id: 'open', run: open }];
 }
