@@ -234,16 +234,19 @@ export async function playWorld(host) {
   };
 
   // ---- The weather, which is what the story is about (docs/second.md, "Seasons and weather"). ----
-  // sky(kind): 'clear', 'fair', 'high' (thin cloud), 'grey', 'fog', 'rain', 'shower', 'storm' or 'snow', whatever the month, until it is changed; sky() gives it back to the
+  // sky(kind): 'clear', 'fair', 'high' (thin cloud), 'grey', 'fog', 'broken' (sun and shade), 'mackerel', 'towers', 'rain', 'shower', 'storm', 'drizzle', 'sunshower', 'thunder' or 'snow', whatever the month, until it is changed; sky() gives it back to the
   // game. wind in mph (0: dead still), from a compass heading in radians as wind.js has it. ease: seconds to come over, in place of all at once.
   let skyIs = null;
   D.sky = (kind = null, { wind, from, ease = false } = {}) => {
-    const W = state.weather, wet = ['rain', 'shower', 'storm', 'snow'].includes(kind); skyIs = kind;
+    const W = state.weather, wet = ['rain', 'shower', 'storm', 'snow', 'drizzle', 'sunshower', 'thunder'].includes(kind); skyIs = kind;
     host.flakes(kind === 'snow' ? true : wet ? false : null);
-    Object.assign(W, { raining: wet, kind: wet ? { shower: 'passing', storm: 'steady', snow: 'shower' }[kind] ?? 'shower' : null, next: kind ? 1e9 : 600, plan: [] }, wet ? {} : { sky: kind ?? 'fair', see: 0.9 });
+    Object.assign(W, { raining: wet, kind: wet ? { shower: 'passing', storm: 'steady', snow: 'shower', drizzle: 'drizzle', sunshower: 'sun', thunder: 'thunder' }[kind] ?? 'shower' : null, next: kind ? 1e9 : 600, plan: [] }, wet ? {} : { sky: kind ?? 'fair', see: 0.9 });
     if (!ease) host.freshSky();
     if (wind !== undefined || from !== undefined) { const A = state.wind ??= freshWind(), v = (wind ?? A.speed * 2.237) / 2.237, gust = wet ? 1.5 : 0; A.goal = Math.max(-gust, v - gust); A.goalFrom = from ?? A.from; A.next = 1e9; if (!ease) { A.speed = v; A.from = A.goalFrom; } } else if (!kind && state.wind) state.wind.next = 0;
   };
+  // sunset(name): this one and no other, evening or morning, until it is changed: 'plain' (an average one), 'gold', 'ember' (red), 'rose' (pink), 'slit' (with sky 'grey': dark cloud
+  // and a clear strip under it that the sun drops into), 'storm'. sunset() lets the clouds decide again.
+  D.sunset = (name = null) => { host.sunset(name); host.freshSky(); };
   // rush: the hours, and the months, running. days: hours of the sun to a second; months: months to a second. on() is asked how fast, 0 to 1, every frame. Ends with stop().
   D.rush = ({ hours = 0, months = 0, hour = 12, month = null, on = () => 1 } = {}) => {
     const T = { hour, month, stop: null }; let going = true;
