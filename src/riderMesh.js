@@ -18,6 +18,13 @@ const blots = (g, n, seed, draw) => { let s = seed; const roll = () => (s = s * 
 const blob = (g, col, x, y, a, b, turn = 0) => { g.fillStyle = col; g.beginPath(); g.ellipse(x, y, a, b, turn, 0, 7); g.fill(); };
 // The later prints (Finn, 2026-12-22: "lots more clothes. Fun options").
 const MORE_PRINTS = {
+  // Matt's cloths (bespoke.js).
+  'mc-quilt'(g, fill) { const C = ['#b0603a', '#e6dcc4', '#5f7f9c', '#c9a24a', '#6f7a4a', '#8a3b3b', '#d8b8a0']; for (let i = 0; i < 16; i++) { const x = i % 4 * 16, y = (i >> 2) * 16; fill(C[(i * 3 + (i >> 2)) % 7], x, y, 16, 16); g.fillStyle = C[(i * 5 + 2) % 7]; g.beginPath(); g.moveTo(x, y + 16); g.lineTo(x + 16, y); g.lineTo(x + 16, y + 16); g.fill(); } },
+  'mc-ticking'(g, fill) { fill('#ece4d0', 0, 0, 64, 64); for (let x = 0; x < 64; x += 16) { fill('#2b3a55', x + 2, 0, 4, 64); fill('#2b3a55', x + 9, 0, 1, 64); fill('#2b3a55', x + 12, 0, 1, 64); } },
+  'mc-curtain'(g, fill) { fill('#5a4a2a', 0, 0, 64, 64); for (const [x, y, r] of [[16, 16, 12], [48, 46, 12], [48, 12, 7], [14, 50, 7]]) { for (let p = 0; p < 6; p++) blob(g, '#e0762a', x + r * 0.6 * Math.cos(p * 1.047), y + r * 0.6 * Math.sin(p * 1.047), r * 0.5, r * 0.34, p * 1.047); blob(g, '#f2d06a', x, y, r * 0.36, r * 0.36); } },
+  'mc-gingham'(g, fill) { fill('#f4f0e4', 0, 0, 64, 64); for (let o = 0; o < 64; o += 16) { fill('rgba(194,59,43,0.55)', o, 0, 8, 64); fill('rgba(194,59,43,0.55)', 0, o, 64, 8); } },
+  'mc-tent'(g, fill) { fill('#e0762a', 0, 0, 64, 64); fill('#c9b48a', 0, 40, 64, 24); for (let o = 0; o < 64; o += 8) { fill('rgba(40,25,10,0.22)', o, 0, 1, 64); fill('rgba(40,25,10,0.22)', 0, o, 64, 1); } fill('#2b2b2e', 0, 38, 64, 3); },
+  'mc-sail'(g, fill) { fill('#f0ede2', 0, 0, 64, 64); for (let y = 10; y < 64; y += 18) fill('#c9c4b4', 0, y, 64, 1); fill('#d9483b', 0, 28, 64, 6); fill('#24465e', 36, 8, 4, 16); fill('#24465e', 44, 8, 11, 4); fill('#24465e', 51, 8, 4, 16); },
   buffalo(g, fill) { fill('#a8262b', 0, 0, 64, 64); for (const o of [0, 32]) { fill('rgba(15,12,14,0.6)', o, 0, 16, 64); fill('rgba(15,12,14,0.6)', 0, o, 64, 16); } },
   tartan(g, fill) { fill('#1f3f34', 0, 0, 64, 64); for (const o of [0, 32]) { fill('rgba(20,30,70,0.7)', o, 0, 14, 64); fill('rgba(20,30,70,0.7)', 0, o, 64, 14); fill('rgba(200,50,50,0.8)', o + 21, 0, 3, 64); fill('rgba(200,50,50,0.8)', 0, o + 21, 64, 3); fill('rgba(240,220,120,0.6)', o + 28, 0, 1, 64); } },
   swish(g, fill) { fill('#1fa3a0', 0, 0, 64, 64); g.fillStyle = '#6b3fa0'; g.beginPath(); g.moveTo(0, 30); g.lineTo(16, 18); g.lineTo(32, 30); g.lineTo(48, 18); g.lineTo(64, 30); g.lineTo(64, 0); g.lineTo(0, 0); g.fill(); fill('#e83f8a', 0, 40, 64, 7); fill('#f2e04a', 0, 47, 64, 3); },
@@ -101,6 +108,36 @@ export function wordsMaterial(item) {
     g.fillStyle = '#' + trim.toString(16).padStart(6, '0'); g.textAlign = 'center'; g.textBaseline = 'middle';
     const one = 184 / Math.max(n, 2), long = says.map(w => { g.font = `900 ${one}px "Arial Black", Impact, sans-serif`; return g.measureText(w).width; });
     says.forEach((w, i) => { g.font = `900 ${one * Math.min(1, 246 / long[i])}px "Arial Black", Impact, sans-serif`; g.fillText(w, 128, 96 + (i - (n - 1) / 2) * one); });
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    return t;
+  }
+}
+
+// A drawn print (`art`) on a patch of the shirt's own colour, so that people standing about wear it too (peopleMesh.js leaves out patches you can see through).
+// 'lads': PDOX's three faces in caps, each with his own eyes; down a sleeve (sleeve = true) they are piled up, turned to read along the arm.
+export function artMaterial(item, sleeve = false) {
+  const m = new THREE.MeshLambertMaterial({ map: printed[item.id + sleeve] ??= draw() });
+  m.userData.clean = m.color.clone();
+  return m;
+  function draw() {
+    const c = document.createElement('canvas'), g = c.getContext('2d'), hex = n => '#' + n.toString(16).padStart(6, '0');
+    c.width = 256; c.height = 128;
+    g.fillStyle = hex(item.color); g.fillRect(0, 0, 256, 128);
+    g.strokeStyle = hex(item.trim); g.lineCap = g.lineJoin = 'round';
+    const line = (...p) => { g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.stroke(); };
+    const lad = (x, y, size, eyes) => {                  // a face 1 wide about (0, 0), y down
+      g.save(); g.translate(x, y); g.scale(size, size); g.lineWidth = sleeve ? 0.06 : 0.05;
+      g.beginPath(); g.moveTo(-0.42, 0); g.bezierCurveTo(-0.38, 0.62, 0.42, 0.62, 0.42, -0.08); g.stroke();                              // jaw
+      g.beginPath(); g.moveTo(-0.44, 0); g.bezierCurveTo(-0.62, -0.3, -0.3, -0.62, 0.02, -0.56); g.quadraticCurveTo(0.2, -0.53, 0.24, -0.4); g.stroke();   // the cap
+      g.beginPath(); g.moveTo(-0.44, 0); g.bezierCurveTo(-0.1, -0.36, 0.3, -0.5, 0.48, -0.42); g.bezierCurveTo(0.62, -0.32, 0.5, -0.12, 0.4, -0.12); g.bezierCurveTo(0.1, -0.2, -0.2, -0.12, -0.44, 0); g.stroke();   // its brim
+      g.beginPath(); g.arc(-0.25, -0.53, 0.08, 2.4, 6.6); g.stroke();                                                                      // and button
+      line(-0.42, 0.04, -0.58, 0.16, -0.44, 0.18, -0.42, 0.3, -0.33, 0.24); line(0.42, -0.06, 0.56, -0.08, 0.48, 0.06, 0.55, 0.16, 0.4, 0.16);   // hair out at the sides
+      line(0, 0.08, 0.1, 0.13, 0, 0.19); g.beginPath(); g.arc(0.02, 0.1, 0.27, 0.5, 2.5); g.stroke();                                    // nose, grin
+      for (const s of [-1, 1]) { const n = [2, 4, 3][eyes], ex = s * 0.21, ey = 0.02 - s * 0.03; for (let k = 0; k < n; k++) { const a = k * Math.PI / n + 0.3, l = 0.1; line(ex - Math.cos(a) * l, ey - Math.sin(a) * l, ex + Math.cos(a) * l, ey + Math.sin(a) * l); } }
+      g.restore();
+    };
+    if (sleeve) for (let k = 0; k < 10; k++) { g.save(); g.translate(k % 2 ? 160 : 96, 6 + k * 13); g.scale(2, 1); lad(0, 0, 25, k % 3); g.restore(); }   // twice as wide: the strip on the arm is long and narrow
+    else [[46, 70], [128, 60], [210, 70]].forEach(([x, y], k) => lad(x, y, 76, k));
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
     return t;
   }
@@ -425,7 +462,7 @@ function hair(g, style, mat, r, hatted) {
     const a = i * 2.4, up = 0.35 + 0.55 * ((i * 7) % 11) / 11;
     if (top || up < 0.6) ball(g, mat, r * 0.32, v(Math.cos(a) * r * Math.sqrt(1 - up * up), r * up, Math.sin(a) * r * Math.sqrt(1 - up * up) - r * 0.15));
   }
-  if (style === 'afro') ball(g, mat, r * 1.32, v(0, r * 0.3, -r * 0.15));
+  if (style === 'afro') ball(g, mat, r * 1.2, v(0, r * 0.42, -r * 0.45));   // off the face: the hairline is above the eyes
   if (style === 'mullet') ball(g, mat, r * 0.5, v(0, -r * 0.75, -r * 0.72), [1.3, 1.6, 0.6]);
   if (style === 'long') ball(g, mat, r * 0.6, v(0, -r * 0.95, -r * 0.7), [1.6, 2.1, 0.7]);
   if (style === 'ponytail') { ball(g, mat, r * 0.2, v(0, 0, -r * 1.05)); ball(g, mat, r * 0.18, v(0, -r * 0.45, -r * 1.12), [1, 2.4, 1]); }
@@ -482,6 +519,10 @@ export function dressRider(bike, L, who, pedal, k) {
     }
   };
   if (top.says && !coat) letter(top, R);
+  if (top.art && !coat) {                                // a drawn print, across the chest
+    const m = artMaterial(top), o = mesh(body, new THREE.CylinderGeometry(R * 1.015, R * 1.015, 0.105 * k, 12, 1, true, -0.85, 1.7), m, hip.clone().addScaledVector(spine, 0.35 * k));
+    dyed.push(m); o.quaternion.setFromUnitVectors(UP, spine); o.castShadow = false;
+  }
   if (top.kind === 'sweater') { collar(topTrim, 0.06); stick(body, topTrim, R * 1.05, hip.clone().addScaledVector(spine, 0.03 * k), hip.clone().addScaledVector(spine, 0.08 * k)); }
   if (top.patch) { box(body, topTrim, 0.06 * k, 0.03 * k, 0.012, front(0.37 * k, R)).position.x = 0.055 * k; }   // the name over the pocket
   if (top.kind === 'tuxedo') {
@@ -679,6 +720,11 @@ export function dressRider(bike, L, who, pedal, k) {
     const armPiece = (m, r, t0, t1) => { if (t0 < 0.5 && t1 > 0.5) { piece(L.arm, m, r, t0, 0.5); piece(L.arm, m, r, 0.5, t1); } else piece(L.arm, m, r, t0, t1); };
     const loft = top.kind === 'pile' ? 1.15 : 1;          // thick wool
     if (sleeve > 0) armPiece(topM, 0.046 * k * loft, coat && (coat.sleeve || coat.kind === 'cape') ? 0.03 : 0, sleeve);   // under a coat its end sits down inside, or it shows through the coat's
+    if (top.art && sleeve > 0.9 && !coat) {              // and down the outside of a long sleeve
+      const m = artMaterial(top, true), r = 0.0468 * k;
+      dyed.push(m);
+      for (const [a, z] of [[0.08, 0.48], [0.52, 0.86]]) { armPiece(m, r, a, z); L.arm.at(-1).geometry = new THREE.CylinderGeometry(r, r, 1, 6, 1, true, s * Math.PI / 2 - 0.9, 1.8); }
+    }
     if (top.kind === 'pile') {                           // the panel down the outside and back of the lower sleeve (half round), and a bound cuff
       const r = 0.0475 * k * loft;
       armPiece(topTrim, r, 0.54, 0.93);
@@ -686,7 +732,7 @@ export function dressRider(bike, L, who, pedal, k) {
       armPiece(topTrim, r, 0.93, sleeve);
     }
     if (sleeve > 0 && sleeve < 0.9 && top.kind === 'ringer') armPiece(topTrim, 0.048 * k, sleeve - 0.05, sleeve);
-    if (sleeve > 0.9 && top.trim && top.kind !== 'shell' && top.kind !== 'pile') armPiece(topTrim, 0.047 * k, sleeve - 0.04, sleeve);
+    if (sleeve > 0.9 && top.trim && !top.art && top.kind !== 'shell' && top.kind !== 'pile') armPiece(topTrim, 0.047 * k, sleeve - 0.04, sleeve);
     if (coat && (coat.sleeve || coat.kind === 'cape')) {  // the coat's sleeve, over all that
       const r = (coat.kind === 'cape' ? 0.066 : coat.kind === 'puffer' ? 0.064 : coat.kind === 'pile' || coat.kind === 'robe' || coat.kind === 'fleece' ? 0.057 : 0.053) * k, to = coat.kind === 'cape' ? 0.42 : coat.sleeve;
       armPiece(coat.kind === 'varsity' ? overT : overM, r, 0, to);
