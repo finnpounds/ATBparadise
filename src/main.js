@@ -48,7 +48,7 @@ import { stockUp } from './unlimited.js';
 import { wear, knock, wearOff, trickPay, COFFEE_LASTS, tradeIn } from './economy.js';
 import * as drops from './drops.js';
 import { FED_POWER, SMOKES } from './snacks.js';
-import { MAP_ID, MAPS, SAVE_TAG, TEST, CAME_FROM, mapKey, chooseMap } from './maps.js';
+import { MAP_ID, MAPS, SAVE_TAG, TEST, CAME_FROM, mapKey, chooseMap, SECOND } from './maps.js';
 import { keyFor } from './saves.js';
 import { STATION, TRACK, PLATFORM, BOARD } from './venues.js';
 import { departures, ticket, readTicket, grantPass, mayLeave, clockOn, PASS_NEEDED, isOpen, openIsles, shutLines, openedWords } from './isles.js';
@@ -2586,7 +2586,7 @@ const triggers = createTriggers();   // the DualSense's adaptive triggers as bra
 if (state.settings.leverFeel) triggers.start();
 window.triggers = triggers;
 addEventListener('pagehide', () => triggers.off());
-cloudStart(save, freeze);
+if (!SECOND) cloudStart(save, freeze);
 // The mission book (jobbook.js, jobs.js): every mission with a page of its own. `orders` is for the story's repairs.
 const orders = () => repairs.orderBook(state);
 const jobs = createJobBook({ jobs: () => missions().map(m => jobEntry(m, { state, ride, pad: padSeen, touch: document.body.classList.contains('touching'), orders: orders() })), done: () => finished(state, orders()), orders,
@@ -2821,9 +2821,10 @@ function hubFrame(dt, now) {
   sound.party?.(partyNow ? Math.max(0, 1 - d / 140) ** 1.6 : 0);
 }
 // The fires and their light, the party's bulbs and beams: in every mode, so a fire goes on burning while you talk or play by it.
+let secondFire = null;   // a fire the story Second Best Day Ever has lit (second/day.js): [x, y, z, how high it burns]
 function firesNow() {
   const t = performance.now() / 1000;
-  hubLooks.frame(t, { dark: 1 - daylight().day, on: partyNow, beat: beat(t), from: camera.position, own: activities.fireAt(), lit: id => hangouts.burning(HUBS.find(o => o.id === id), partyNow) });
+  hubLooks.frame(t, { dark: 1 - daylight().day, on: partyNow, beat: beat(t), from: camera.position, own: secondFire ?? activities.fireAt(), lit: id => hangouts.burning(HUBS.find(o => o.id === id), partyNow) });
 }
 // Far off (past about 70 m) a rider riding is one simple mesh in one draw call: two wheels, a frame in its colour, legs,
 // a body in their top's colour and a head, so 28 riders can be out at once. Close up they become a whole bike and rider.
@@ -4995,10 +4996,13 @@ const keySteer = (want, dt) => {
   keySteered += Math.max(-rate * dt, Math.min(rate * dt, want - keySteered));
   return keySteered;
 };
+let second = null;       // the story Second Best Day Ever, while it plays its day outside in this world (second/day.js)
+const NEAR0 = camera.near;
 const keys = {}, tap = { hop: 0, shift: 0, shiftFront: 0 };   // held keys, and presses waiting for the next frame
 const touch = createTouch();   // on-screen controls on a phone or tablet (touch.js): its buttons are sent as these keys
 addEventListener('keydown', e => {
   sound.start();
+  if (second) return;                                 // the story reads the keys itself
   if (e.target.matches?.('input, select')) return;    // typing a rig name is not riding
   if (dayPage.isOpen() && !settings.isOpen()) { if (!/^F\d+$/.test(e.code) && !e.metaKey && !e.ctrlKey) e.preventDefault(); return dayPage.key(e); }
   if (jobs.isOpen() && !settings.isOpen()) { if (!/^F\d+$/.test(e.code) && !e.metaKey && !e.ctrlKey) e.preventDefault(); return jobs.key(e); }
@@ -5542,6 +5546,14 @@ function offerWords() {
 }
 
 await stage(0.9, 'First light');
+// The story Second Best Day Ever plays its day outside in this world: it has every frame from here on (second/day.js).
+if (SECOND) {
+  for (const o of [...crates, ...hovers, ...plates, ...litter, beam, storyPin]) if (o?.isObject3D) o.visible = false; else for (const k of Object.values(o ?? {})) if (k?.isObject3D) k.visible = false;
+  bikeMesh.removeFromParent();
+  second = await (await import('./second/day.js')).playDay({ scene, camera, renderer, sound, touch, state, world, bike, putBike, updateTiles, trailFx,
+    clock: h => { sceneClock = h; skyFresh = true; }, fire: f => { secondFire = f; }, near: close => { const n = close ? 0.03 : NEAR0; if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } },
+    air: (dt, going) => { hearWorld(dt); fallNow(dt); trailFx.frame(dt, going ? undefined : camera.position); skyNow(dt, going); seasonNow(dt); } });
+}
 let drawn = 0;   // frames drawn: the loading screen goes once the second is on screen
 renderer.setAnimationLoop(now => {
   world.feetAt(activities.walker()?.position.y ?? bike.y);   // up on a bridge over a gap, or down in the gully under it
@@ -5550,6 +5562,7 @@ renderer.setAnimationLoop(now => {
   if (drawn < 3 && ++drawn === 3) loaded();
   const dt = Math.max(0.001, Math.min((now - last) / 1000, 0.05));   // never zero or negative: the first frame's clock can read earlier than the page's start, and the physics divides by dt
   last = now;
+  if (second) return second.frame(dt);
   if (now > toastUntil) toastEl.classList.remove('show');
   const pad = readPad();                              // read every frame, so its buttons work in the menus too
   if (triggers.connected()) {            // brake levers you can feel: only while riding a bike with brakes; a locked back wheel buzzes its lever

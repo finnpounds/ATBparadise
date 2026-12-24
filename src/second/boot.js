@@ -36,9 +36,9 @@ export async function boot() {
 // The world is fetched behind the story's own name.
 function outside(loading) {
   clearSave(localStorage, SAVE_TAG);           // the day begins the same every time, whatever the game kept of the last one
-  localStorage.removeItem(riderKey(SAVE_TAG));
+  localStorage.setItem(riderKey(SAVE_TAG), JSON.stringify({ settings: { ...settingsOf(), daynight: false } }));   // with the picture and controls set as they always are
   if (!loading) return;
-  loading.insertAdjacentHTML('afterbegin', '<h1 style="font-size:clamp(34px,8.5vh,92px);margin:0 0 4vh;color:#f7f1e3;text-align:center">Second Best Day Ever</h1>');
+  loading.insertAdjacentHTML('afterbegin', '<h1 style="font-size:clamp(34px,8.5vh,92px);margin:0 0 4vh;color:#3a2a1c;text-align:center">Second Best Day Ever</h1>');
   const badge = loading.querySelector('svg.badge');
   if (badge) badge.style.display = 'none';
 }
