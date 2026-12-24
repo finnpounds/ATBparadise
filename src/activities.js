@@ -4723,13 +4723,13 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
   // Benches: the ones at the summits' viewpoints (viewpoints.js) and any that is a sight. On foot, △ or E sits down on it, looking
   // where it looks.
   const BENCH_Y = 0.56, BENCH_OUT = 0.13, BENCHES = [...VIEWS, ...DRAWS.flatMap(D => D.benches), ...STREET.benches.map(([x, z, a]) => ({ x, z, a, n: 'the street' })), ...(world.SIGHTS || []).filter(s => s.k === 'bench' || s.k === 'liftchairs')];
-  const benchBy = (x, z) => BENCHES.find(s => Math.hypot(s.x - x, s.z - z) < 2) || null;
+  const benchBy = (x, z) => BENCHES.find(s => Math.hypot(s.x - x, s.z - z) < 2) || window.ownTown?.seatBy(x, z) || null;     // (or a seat of our own buildings: ownBuildings.js, with its height)
   function sitOnBench(b) {
     if (mode?.kind !== 'foot' || mode.seat) return;
-    const x = b.x + Math.sin(b.a) * BENCH_OUT, z = b.z + Math.cos(b.a) * BENCH_OUT;   // forward of its middle, or your back goes through the back rest
+    const own = b.y != null, out = own ? 0 : BENCH_OUT, x = b.x + Math.sin(b.a) * out, z = b.z + Math.cos(b.a) * out;   // forward of its middle, or your back goes through the back rest
     fromHere();
     me.position.set(x, ground(b.x, b.z), z); me.rotation.y = footCam = b.a; footPitch = 0;
-    resit({ bench: b.n, chair: null, stove: false, cook: null, t: 0 });
+    resit({ bench: b.n, ...(own && { seatY: b.y + 0.1 - ground(b.x, b.z) }), chair: null, stove: false, cook: null, t: 0 });
     stopped(state, 'the bench with the view');
     sat(b.x, b.z);
     mode.wait = 0.2;
@@ -4739,7 +4739,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
   function resit(seat) {
     if (mode?.kind !== 'foot') return;
     mode.seat = seat;
-    meDo.sit = true; meDo.seatY = seat.couch ? COUCH_Y : seat.tub ? TUB_Y : seat.bench ? BENCH_Y : seat.chair ? CHAIRS[seat.chair].seat : SIT_GROUND; meDo.moving = 0;
+    meDo.sit = true; meDo.seatY = seat.couch ? COUCH_Y : seat.tub ? TUB_Y : (seat.seatY ?? (seat.bench ? BENCH_Y : seat.chair ? CHAIRS[seat.chair].seat : SIT_GROUND)); meDo.moving = 0;
     if (seat.chair) { if (chairOf !== seat.chair) buildChair(seat.chair); chairG.position.copy(me.position); chairG.rotation.y = me.rotation.y; chairG.visible = true; }
     if (seat.stove) stove.visible = true;
     if (seat.cook?.fire) spit.visible = true;
@@ -4914,7 +4914,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     const at = me.position.clone(), yaw = me.rotation.y, seat = mode?.seat ?? null;
     getOff('roll', { t: 0, what, size, T: rollTime(state, what), seat });
     stand(at.x, at.z, yaw);
-    if (seat) { meDo.sit = true; meDo.seatY = seat.couch ? COUCH_Y : seat.tub ? TUB_Y : seat.bench ? BENCH_Y : seat.chair ? CHAIRS[seat.chair].seat : SIT_GROUND; if (seat.chair) chairG.visible = true; if (seat.couch) fireG.visible = true; }   // rolled sat where you are
+    if (seat) { meDo.sit = true; meDo.seatY = seat.couch ? COUCH_Y : seat.tub ? TUB_Y : (seat.seatY ?? (seat.bench ? BENCH_Y : seat.chair ? CHAIRS[seat.chair].seat : SIT_GROUND)); if (seat.chair) chairG.visible = true; if (seat.couch) fireG.visible = true; }   // rolled sat where you are
     bar.style.display = 'block'; fill.style.width = '0%';
   }
   function rollFrame(dt) {
