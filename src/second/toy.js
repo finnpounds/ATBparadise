@@ -283,3 +283,6 @@ export async function playToy({ settings = {}, from, each, leave }) {
   try { await set.run(steps.map(s => ({ id: s.id, run: () => s.run() })), from, each); }
   finally { removeEventListener('keydown', key); back.remove(); }
 }
+
+// The land, for chapter three (ch3.js), which goes on in it.
+export { EDGE, SKY, height, world, build, cat0 };

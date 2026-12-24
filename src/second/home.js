@@ -42,8 +42,9 @@ function build(scene, winter, night, windows) {
   w(2.37, 2.54, 2.05, 2.12, 0.05, 1.09, 0xf4eedf);
   // The roof, seen from the gate: a slope to the street over the porch.
   out.push([B(3.6, 0.09, 5.2), 0x5b5e63, 0.9, 3.33, 0, 0, 0, -0.42], [B(3.6, 0.09, 5.2), 0x5b5e63, -2.3, 3.33, 0, 0, 0, 0.42], [B(2.35, 0.07, 5.2), 0x5b5e63, 3.7, 2.38, 0, 0, 0, -0.12], [B(0.1, 0.16, 5.2), 0xf4eedf, 4.86, 2.2, 0]);
-  // The door, standing open into the room.
-  out.push([B(0.045, 2.02, 0.88), 0x3f6b5c, 1.965, 1.01, 1.1, 0, 1.44, 0], [new THREE.IcosahedronGeometry(0.028, 1), 0xc9a24a, 1.62, 1.0, 1.1]);
+  // The door, standing open into the room; in winter it is shut.
+  if (winter) out.push([B(0.045, 2.04, 0.9), 0x3f6b5c, 2.45, 1.02, 0.57], [B(0.05, 0.7, 0.62), 0x365d50, 2.45, 0.5, 0.57], [B(0.05, 0.62, 0.62), 0x365d50, 2.45, 1.5, 0.57], [new THREE.IcosahedronGeometry(0.028, 1), 0xc9a24a, 2.4, 1.0, 0.21]);
+  else out.push([B(0.045, 2.02, 0.88), 0x3f6b5c, 1.965, 1.01, 1.1, 0, 1.44, 0], [new THREE.IcosahedronGeometry(0.028, 1), 0xc9a24a, 1.62, 1.0, 1.1]);
   // The porch: boards, posts, a rail each side of the steps, two steps down to the path.
   for (let i = 0; i < 15; i++) out.push([B(0.142, 0.05, 4.4), new THREE.Color(0x8d8478).multiplyScalar(0.9 + 0.16 * r()).getHex(), 2.58 + i * 0.147, FLOOR - 0.025 - 0.0, 0]);
   w(2.5, 4.7, 0, FLOOR - 0.05, -2.2, 2.2, 0x6d655a);
