@@ -418,6 +418,7 @@ export function createSound() {
   }
 
   return {
+    desk: () => ctx && { ctx, out, world, verb, hiss },   // for what makes its own sounds in a file of its own (cozySound.js)
     start() {
       if (ctx) return;
       if (navigator.audioSession) navigator.audioSession.type = 'ambient';   // an iPhone or iPad: play along with your music, never stop it
@@ -810,6 +811,32 @@ export function createSound() {
       blip({ type: 'triangle', freq: freq * (box ? 6.3 : 5.4), len: 0.045, vol: vol * 0.25 });
     },
     creak(vol = 0.5) { [0, 0.09, 0.2].forEach((at, i) => blip({ type: 'sawtooth', at, freq: 210 - i * 28, to: 150 - i * 18, len: 0.1, vol: 0.022 * vol, wet: 0.2 })); },   // rope round a bough, a wooden gate
+    // Somebody else's bell (bells.js), out of sight: pan -1 to 1, dist in metres. The same two strokes, dulled by the way here and mostly echo.
+    farBell(pitch, pan, dist, soft = 1) {
+      if (!ctx) return;
+      const v = voice(pan, dist, 0.05 * soft * Math.min(1, 22 / (dist + 10)));
+      for (const at of [0.01, 0.23]) for (const [k, len, vol] of [[1, 1.3, 1], [2.76, 0.5, 0.3]]) {
+        const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + at;
+        o.frequency.value = pitch * k; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+        o.connect(g).connect(v); o.start(t); o.stop(t + len + 0.02);
+      }
+    },
+    // A big wooden domino going into the next (dominoStreet.js), h metres tall; and the town hall's bell it all ends at.
+    domino(pan, dist, h = 1) {
+      if (!ctx) return;
+      const v = voice(pan, dist, 0.16 * Math.min(1, 9 / (dist + 5))), t = ctx.currentTime + 0.005, f = rnd(480, 560) / h;
+      note(v, t, [[0, f], [0.05 * h, f * 0.8]], { type: 'triangle', v: 0.8, attack: 0.001 });
+      note(v, t, [[0, f * 2.7], [0.02, f * 2.5]], { v: 0.35, attack: 0.001 });
+    },
+    townBell(pan, dist) {
+      if (!ctx) return;
+      const v = voice(pan, dist, 0.2 * Math.min(1, 60 / (dist + 30))), t = ctx.currentTime + 0.01;
+      for (const [k, len, vol] of [[0.5, 5, 0.35], [1, 4, 0.8], [1.19, 2.6, 0.4], [1.5, 2, 0.25], [2, 1.8, 0.45], [2.74, 0.9, 0.2], [4.1, 0.4, 0.12]]) {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.frequency.value = 330 * k; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+        o.connect(g).connect(v); o.start(t); o.stop(t + len + 0.02);
+      }
+    },
     vario(climb) { const f = 620 + 170 * Math.min(4, climb); blip({ type: 'square', freq: f, to: f * 1.04, len: 0.07, vol: 0.045 }); },   // a flight vario's beep, higher the faster you climb
     aura() {   // a legend near (legends.js): a slow shimmer of high, bell-like notes, rising and hanging in the air
       [523, 784, 1047, 1319, 1568, 2093].forEach((f, k) => {

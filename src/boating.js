@@ -12,6 +12,7 @@ import { CLOTH } from './apparel.js';
 import { hat } from './riderMesh.js';
 import { makeSipArm } from './handheld.js';
 import * as US from './units.js';
+import { bakeFlat } from './partMesh.js';
 
 const mats = {};
 const mat = (c, two = false) => mats[c + (two ? 'd' : '')] ??= new THREE.MeshLambertMaterial({ color: c, side: two ? THREE.DoubleSide : THREE.FrontSide });
@@ -61,7 +62,7 @@ function canoeMesh(wet = false, color = 0x2f6b3a) {
   const hull = add(g, hullGeo(K.len, K.beam, 0.36, 0.2), color, [0, 0, 0], [0, 0, 0], true);
   if (wet) keepDry(g, hull);
   for (const [z, w, y] of [[-1.75, 0.62, 0.12], [1.85, 0.5, 0.12], [0.1, 0.84, 0.2], [-0.9, 0.8, 0.19], [1.0, 0.78, 0.19]]) add(g, new THREE.BoxGeometry(w, 0.03, z === -1.75 || z === 1.85 ? 0.26 : 0.06), 0x9a7a52, [0, y, z]);
-  return g;
+  return bakeFlat(g, o => o !== hull);
 }
 // The Oru Inlet: white folded panels, a grey deck fore and aft round the cockpit.
 function oruMesh() {
@@ -87,6 +88,7 @@ function sailMesh(S) {
   const jib = new THREE.Group(); jib.position.set(0, 0.45, 2.15); g.add(jib);
   add(jib, tri([0, 0, 0], [0, 4.6, -1.5], [0, 0.35, -1.55]), 0xf3ecd8, [0, 0, 0], [0, 0, 0], true).material = cloth();
   add(g, new THREE.BoxGeometry(0.04, 0.6, 0.35), 0x9a7a52, [0, -0.1, -K.len / 2 + 0.05]);                  // the rudder
+  bakeFlat(g, o => o.parent === g);
   const skipper = person(S.look ?? [0x2f5d8a, 0x3a3f46, 0xe0b090, 0x6b4a2a, 0xf2efe6], 0.85);
   skipper.position.set(0.35, 0.16, -1.35); g.add(skipper);
   g.userData = { boom, jib, skipper };

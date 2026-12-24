@@ -11,6 +11,8 @@
 // (state.cig), and of the snack being eaten (state.bite) and the coffee being drunk (state.cup), each 0 to 1 left.
 // Names are real, as text only.
 
+import { TRIP } from './glowcap.js';
+
 // Beer. abv scales the buzz a can gives (5% is the old can). A bottle is drawn as one; its empty sets up as a target too.
 export const BEERS = {
   gansett:   { name: 'Narragansett Lager', short: 'Gansett', abv: 5.0, body: 0xf1f1ee, band: 0xc62828, price: 7 },
@@ -135,6 +137,8 @@ export const SNACKS = {
   taffy:    { name: 'Salt water taffy', bites: 3, legs: 0.3, fed: 180, color: 0xf2b6c6, wrap: 0xf1eee6, shape: 'bag', price: 1, wild: true },
   mango:    { name: 'Mango on a stick, chili and lime', bites: 4, legs: 0.4, fed: 240, color: 0xf2a93b, wrap: 0xd9b678, shape: 'bar', price: 2, wild: true },
   fishtaco: { name: 'Fish taco', bites: 4, legs: 0.45, fed: 480, color: 0xe6c07a, wrap: 0xe9d8a6, shape: 'slice', price: 3, wild: true },
+  // Found in the woods and nowhere else (glowcap.js): it does something to the kendama, the sky and the trees (`trip`).
+  glowcap:  { name: 'Glowcap', bites: 3, legs: 0.06, fed: 60, color: 0x37c9bd, wrap: 0xe9efe2, shape: 'mushroom', price: 0, wild: true, trip: true },
   // Camp food (Finn, 2026-12-20: "Put the camp stove out, cook food, make coffee"): kept apart in `pantry.meal`, cooked on the
   // stove sat down (cook), then eaten from the pot in bites like a snack: a meal's worth of legs and fed.
   ramen:    { name: 'Top Ramen', bites: 6, legs: 0.5, fed: 600, color: 0xe9c46a, wrap: 0x9aa0a6, shape: 'pot', price: 1, meal: true, cook: 8 },
@@ -304,7 +308,7 @@ export const count = (state, what) => what === 'beer' ? state.beers || 0 : what 
 // The kind opened next: the one picked in the bag (state.now.want[what]) if there is one, else the first there is.
 export function pick(state, what) {
   const list = kinds(state, what), want = pantry(state) && state.now.want?.[what];
-  return (list.find(([id]) => id === want) ?? list[0])?.[0] ?? null;
+  return (list.find(([id]) => id === want) ?? list.find(([id]) => !SNACKS[id]?.trip) ?? list[0])?.[0] ?? null;   // a glowcap is not eaten by mistake for lunch
 }
 // Takes one of a kind out of the bag (the house kind just from the total).
 export function takeOne(state, what, id) {
@@ -327,6 +331,7 @@ export function bite(state, n = 1) {             // n: bites' worth (a bite held
   const K = SNACKS[state.now.snack] ?? SNACKS.clif, part = Math.min(state.bite, n / K.bites), x = state.high > 0 ? 2 : 1;
   state.bite = state.bite - part < 1e-6 ? 0 : state.bite - part;
   state.fed = Math.min(900, (state.fed || 0) + K.fed * part * x);
+  if (K.trip) state.trip = Math.min(TRIP.most, (state.trip || 0) + TRIP.lasts * part);
   return K.legs * part * x;                               // the share of the reserve it gives back
 }
 // Coffee to go.

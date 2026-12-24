@@ -344,17 +344,20 @@ class Kit {
       mesh.onBeforeRender = (r, scene, camera) => { const near = at.setFromMatrixPosition(mesh.matrixWorld).distanceTo(eye.setFromMatrixPosition(camera.matrixWorld)) < 42 * camera.projectionMatrix.elements[5]; if (near) geo.setDrawRange(0, parts[ROOM] + parts[SOLID]); else geo.setDrawRange(parts[ROOM], parts[SOLID] + parts[FAR]); };
       mesh.onBeforeShadow = () => geo.setDrawRange(parts[ROOM], parts[SOLID]);
     }
-    const { w, g, s } = this, amount = { dark: 0 }, moving = new Set(); let dark = 0;
+    const { w, g, s } = this, amount = { dark: 0 }, moving = new Set(), u = {}; let dark = 0;
     // A window glows in the colour it is set to, more toward the top; what is on show in it glows in its own colours.
     const light = (q, tint, k) => {
       for (let i = q.from; i < q.to; i++) for (let j = 0; j < 3; j++) shine.array[i * 3 + j] = k * w[i] * (g[i] ? base[i * 3 + j] * (0.35 + 1.5 * tint[j]) : tint[j]);
       shine.needsUpdate = true;
     };
     const evening = q => { const k = Math.min(1, Math.max(0, (dark - 0.25) / 0.35)); return q.shop ? Math.max(q.day, k) : q.when < 0.68 ? Math.max(q.day, Math.min(1, Math.max(0, k * 1.6 - q.when))) : q.day; };
+    // What a window gives out, for the light it lays on the street (ownBuildings.js).
+    const says = (it, tint, k) => { it.tint = tint; it.on = k; group.userData.told = (group.userData.told ?? 0) + 1; };
     // A room goes by the last of its windows to be lit, and so do its other windows; it is dark when all of them are.
     const settle = R => {
       R.due = false; moving.delete(R);
       const on = R.windows.filter(i => i.mode !== 'dark').sort((a, b) => a.turn - b.turn).at(-1), mode = on?.mode ?? 'dark', [tint, k] = mode === 'auto' ? [WARM, 0.85 * Math.max(...R.panes.map(evening))] : [MODES[mode] ?? WARM, mode === 'dark' ? 0 : 0.9];
+      for (const it of R.windows) says(it, tint, k);
       light(R, tint, k); const far = R.mean.map((m, j) => 1.3 * m * (0.35 + 1.5 * tint[j])); for (const q of R.panes) light(q, far, k);
       if (mode === 'candle' || mode === 'screen') { R.mode = mode; moving.add(R); }
     };
@@ -364,13 +367,13 @@ class Kit {
       if (R) { const it = { id: q.id, x: q.x, y: q.y, z: q.z, w: q.w, h: q.h, face: q.face, shop: q.shop, room: q.room, mode: 'auto', turn: 0, set(mode) { it.mode = mode; it.turn = ++turn; if (!R.due) { R.due = true; queueMicrotask(() => settle(R)); } } }; R.windows.push(it); return it; }   // once, however many are set at a time
       const it = { id: q.id, x: q.x, y: q.y, z: q.z, w: q.w, h: q.h, face: q.face, shop: q.shop, mode: 'auto', set(mode) {
         it.mode = mode; moving.delete(q);
-        if (mode === 'auto') light(q, WARM, 0.85 * evening(q)); else light(q, MODES[mode] ?? WARM, amount[mode] ?? 0.9);
+        const [tint, k] = mode === 'auto' ? [WARM, 0.85 * evening(q)] : [MODES[mode] ?? WARM, amount[mode] ?? 0.9]; light(q, tint, k); says(it, tint, k);
         if (mode === 'candle' || mode === 'screen') { q.mode = mode; moving.add(q); }
       } };
       if (q.day) light(q, WARM, 0.85 * q.day);
       return it;
     });
-    const u = { windows, glow: this.lamps.length,
+    Object.assign(u, { windows, glow: this.lamps.length,
       snow(k) {
         for (const i of snowy) for (let j = 0; j < 3; j++) { const b = base[i * 3 + j]; col.array[i * 3 + j] = b + (SNOW[j] - b) * Math.min(1, k * 1.3) * s[i]; }
         for (const i of rise) pos.array[i * 3 + 1] = y0[i] + (up[i] < 0 ? (k > 0.12 ? up[i] : 0) : k * up[i]);
@@ -381,10 +384,10 @@ class Kit {
         for (const q of lamps) if (!q.off) for (let i = q.from; i < q.to; i++) for (let j = 0; j < 3; j++) shine.array[i * 3 + j] = q.color[j] * Math.max(q.day, on);
         shine.needsUpdate = true;
         for (const R of Object.values(rooms)) if (R.windows.some(i => i.mode === 'auto')) settle(R);
-        windows.forEach((it, i) => { if (it.mode === 'auto' && !it.room) light(panes[i], WARM, 0.85 * evening(panes[i])); });
+        windows.forEach((it, i) => { if (it.mode === 'auto' && !it.room) { const k = 0.85 * evening(panes[i]); light(panes[i], WARM, k); says(it, WARM, k); } });
       },
       tick(t) { TIME.value = t % 1000; for (const q of moving) light(q, MODES[q.mode], q.mode === 'candle' ? 0.6 + 0.2 * Math.sin(t * 9 + q.when * 40) + 0.16 * Math.sin(t * 23.7 + q.when * 90) : 0.62 + 0.16 * Math.sin(Math.floor(t * 3 + q.when * 9) * 12.99) + 0.05 * Math.sin(t * 17)); },
-    };
+    });
     const { up, lamps, panes, hands } = this;
     if (hands.length) {
       const v = new THREE.Vector3();

@@ -35,7 +35,7 @@ export function rockShape() {
 // mirror saves on what ripples hide: near ground in 2 m squares instead of 1 m, tree trunks without their end caps (`plainer`).
 export const MIRROR = 3;
 const NEAR = 160, REACH = 220, WOODS = 340, SCALE = 1 / 3, MARGIN = 1.1, CLEAR = new THREE.Color(), POOL = 16, POOL_REACH = 80;
-export function reflections(renderer, scene, camera, sheets, waterMat, on, farLand, lights) {
+export function reflections(renderer, scene, camera, sheets, waterMat, on, farLand, lights, land, houses) {
   const gl = renderer.extensions, fine = gl.has('EXT_color_buffer_float') || gl.has('EXT_color_buffer_half_float');   // 8 bits band in the dark woods
   const size = new THREE.Vector2(), target = new THREE.WebGLRenderTarget(1, 1, { samples: 4, type: fine ? THREE.HalfFloatType : THREE.UnsignedByteType });
   const mirror = new THREE.PerspectiveCamera(), normal = new THREE.Vector3(0, 1, 0), plane = new THREE.Plane(), clip = new THREE.Vector4(), q = new THREE.Vector4();
@@ -55,6 +55,35 @@ export function reflections(renderer, scene, camera, sheets, waterMat, on, farLa
       d2 = Math.min(d2, (x - ax - dx * t) ** 2 + (z - az - dz * t) ** 2);
     }
     return inside ? 0 : Math.sqrt(d2);
+  };
+  // How much of a piece of water in the view is really to be seen, not behind land or houses: with next to none, no picture is made for it. (The sea is one sheet that runs on
+  // under an island, so in the middle of one it was always near and in view: all the land was drawn twice for water nobody could see.)
+  // Looked at again every HOP metres, from EYE above the camera, so that what it says holds till the next look. A house counts as the round post
+  // that fits in it. From FEW metres off, one glimpse of it between two houses is not worth drawing the land again for: it shows the sky alone.
+  const HOP = 6, EYE = 2, FEW = 60, drop = new THREE.Sphere(new THREE.Vector3(), 5);
+  const spots = w => {
+    if (w.spots) return w.spots;
+    const { min, max } = w.box, n = 14; w.spots = [];
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const x = min.x + (i + 0.5) / n * (max.x - min.x), z = min.z + (j + 0.5) / n * (max.z - min.z); if (gap(w, x, z) === 0 && land(x, z) < w.sh.position.y) w.spots.push([x, z]); }
+    return w.spots;
+  };
+  const look0 = (w, eye) => {
+    const y0 = w.sh.position.y, y = eye.y + EYE, shore = w.pts.filter(([a, b]) => Math.hypot(a - eye.x, b - eye.z) < 400), step = Math.max(1, Math.floor(shore.length / 60));
+    const posts = houses.filter(b => Math.hypot(b.x - eye.x, b.z - eye.z) < NEAR).map(b => [b.x - eye.x, b.z - eye.z, Math.min(b.w, b.d) * 0.45, land(b.x, b.z) + b.h * 0.6]);
+    const clear = ([a, b]) => {
+      const dx = a - eye.x, dz = b - eye.z, d = Math.hypot(dx, dz);
+      for (const [px, pz, r, top] of posts) { const s = (px * dx + pz * dz) / d; if (s > r && s < d - 3 && Math.abs(px * dz - pz * dx) / d < r && top > y + (y0 - y) * s / d) return false; }
+      for (let s = HOP; s < d - 5; s += 5) if (land(eye.x + dx * s / d, eye.z + dz * s / d) > y + (y0 - y) * s / d + 0.5) return false;
+      return true;
+    };
+    w.from = [eye.x, eye.y, eye.z];
+    w.seen = [...shore.filter((p, i) => i % step === 0), ...spots(w)].filter(clear);
+  };
+  const seen = (w, eye, d) => {
+    if (!w.from || Math.hypot(eye.x - w.from[0], eye.y - w.from[1], eye.z - w.from[2]) > HOP) look0(w, eye);
+    let n = d > FEW ? 3 : 1;
+    for (const [a, b] of w.seen) { drop.center.set(a, w.sh.position.y, b); if (frustum.intersectsSphere(drop) && --n <= 0) return true; }
+    return d < HOP * 2;                       // by the water's edge its own corners may all be out of the view
   };
   const U = Object.assign(waterMat.uniforms, { reflTex: { value: target.texture }, reflMat: { value: tm }, reflOn: { value: 0 } });
   waterMat.defines = { ...waterMat.defines, REFLECT: '' };
@@ -80,7 +109,7 @@ export function reflections(renderer, scene, camera, sheets, waterMat, on, farLa
       w.box.min.y = w.box.max.y = w.sh.position.y;
       if (!w.sh.visible || y <= w.sh.position.y + 0.05 || w.box.distanceToPoint(cam.position) > NEAR || !frustum.intersectsBox(w.box)) continue;
       const d = gap(w, x, z), score = w.size / (10 + d) * (w === last ? 1.4 : 1);
-      if (d >= NEAR) continue;
+      if (d >= NEAR || !seen(w, cam.position, d)) continue;
       near = Math.min(near, d);
       if (score > most) { most = score; best = w; }
     }
