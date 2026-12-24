@@ -30,16 +30,16 @@ export function steps(D) {
     // The bus, to the second.
     const big = makeBus({ to: '44  Harbor' }), stop = P.busstop, near2 = way.reduce((a, p, i) => { const d = Math.hypot(p[0] - stop.x, p[1] - stop.z); return d < a[0] ? [d, i] : a; }, [Infinity, 0])[1];
     S.add(big.root);
-    const lane = spread(P.street.route, 1).map((p, i, L) => { const a = L[Math.max(0, i - 2)], c = L[Math.min(L.length - 1, i + 2)], d = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1; return [p[0] - (c[1] - a[1]) / d * 1.75, p[1] + (c[0] - a[0]) / d * 1.75]; }), stopAt = lane.reduce((a, p, i) => { const d = Math.hypot(p[0] - stop.x, p[1] - stop.z); return d < a[0] ? [d, i] : a; }, [Infinity, 0])[1];
-    let bs = Math.min(8, stopAt), bv = 7, wait = 0, off = 0, door = 0;
+    const lane = spread(P.street.bus ?? P.street.route, 1).map((p, i, L) => { const a = L[Math.max(0, i - 2)], c = L[Math.min(L.length - 1, i + 2)], d = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1; return [p[0] - (c[1] - a[1]) / d * 1.75, p[1] + (c[0] - a[0]) / d * 1.75]; }), stopAt = lane.reduce((a, p, i) => { const d = Math.hypot(p[0] - stop.x, p[1] - stop.z); return d < a[0] ? [d, i] : a; }, [Infinity, 0])[1];
+    let bs = Math.min(24, stopAt), bv = 7, wait = 0, off = 0, door = 0;
     big.root.visible = false;
     const busAt = s => { const i = clamp(Math.floor(s), 0, lane.length - 2), k = s - i; return [lerp(lane[i][0], lane[i + 1][0], k), lerp(lane[i][1], lane[i + 1][1], k)]; };
     const busStep = dt => {
-      if ((off += dt) < 2.5) return;
+      if ((off += dt) < 0.1) return;
       big.root.visible = bs < lane.length - 3;
       if (!big.root.visible) return;
-      const here = bs < stopAt ? Math.sqrt(2 * 1.6 * Math.max(0, stopAt - bs)) : 9, mine = Math.hypot(b.x - busAt(bs + 8)[0], b.z - busAt(bs + 8)[1]) < 4.5 && bs + 4 < lane.length;       // never through him
-      if (bs >= stopAt - 0.25 && wait < 6.5) { wait += dt; bv = 0; door += ((wait > 0.8 && wait < 5.2 ? 1 : 0) - door) * Math.min(1, dt * 4); big.door(door); if (wait >= 0.8 && !big.hiss) { big.hiss = 1; sound.tone({ type: 'sine', freq: 200, len: 0.5, vol: 0.05, noise: 1 }); } }
+      const here = bs < stopAt ? Math.sqrt(2 * 1.6 * Math.max(0, stopAt - bs)) : 9, mine = bs + 4 < lane.length && [5, 8, 11, 14].some(q => { const [bx, bz] = busAt(bs + q); return Math.hypot(b.x - bx, b.z - bz) < 3.6; });       // never through him, nor through the camera behind him
+      if (bs >= stopAt - 0.25 && wait < 9) { wait += dt; bv = 0; door += ((wait > 0.8 && wait < 7.7 ? 1 : 0) - door) * Math.min(1, dt * 4); big.door(door); if (wait >= 0.8 && !big.hiss) { big.hiss = 1; sound.tone({ type: 'sine', freq: 200, len: 0.5, vol: 0.05, noise: 1 }); } }
       else { bv += clamp((mine ? 0 : Math.min(9, here)) - bv, -4 * dt, 1.3 * dt); big.door(0); }
       bs += bv * dt; big.roll(bv * dt);
       const f = busAt(bs + 3), r = busAt(Math.max(0, bs - 3)), yf = height(...f), yr = height(...r);
