@@ -87,9 +87,16 @@ Sky, clouds, far views, water, trees, plants, view distance, the headlamp.
   some broadleaves are white birches (`formOf`: by biome or map; aspens on Paradise Valley), and conifers in redwood, fog forest and Sugi biomes have tall red trunks. Farther off main.js's plain cone or ball
   is drawn, and all shadows come from those. sky.js (`WL_LOD`) hides the one where the other is drawn, and a full tree's points slide onto the plain shape over its last third, so none pops. Only the trees in
   view are gathered (0.1 to 0.6 ms, every 10 m or a turn; now and then 10). Plain trunks lost their unseen end caps, which pays for it: slightly fewer triangles a frame than before, 0.1 to 0.9 ms more on the M3 at 2048 x 1536 in thick woods.
-- View distance (Finn, 2026-12-17): Near / Normal / Far on the settings screen (`VIEWS` in main.js: 0.75, 1.4, 2 times the
-  first view of fog 90-280 m, camera 320 m). Ground tiles within 200 m of the bike have 1 m cells, farther ones 4 m cells with a
-  6 m skirt so seams show ground, not sky. Normal draws about as many triangles as the old 1x view did.
+- View distance (Finn, 2026-12-24: "increase the render distance by a bunch ... for people who have crazy PCs, add some options ... if there's above a certain
+  number of bikes in the area, don't do it ... increase render distance and make everything chill"; first asked for 2026-12-17). `src/reach.js`, rules only, checked in check.mjs:
+  Near, Normal, Far, Farther, Farthest draw trees, trails and buildings to 240, 704, 1,024, 1,536 and 2,400 m (Normal was 448, Far 640). Fog, rain and night still pull it in by the same shares.
+  It comes in to 448 m with a crowd of bikes in the picture (`CROWD`, coarse.js) and for 8 s after, and in steps when frames average over 21 ms, trying again after a minute, then two, and so on. It is never
+  past the ground that is made (`groundTo`): tiles are made 70 m ahead of the view, 3 ms a frame, with the far land showing till then, so from the helicopter nothing pops. High up the fine ground
+  under you is left out. Cells: 1 m within 200 m, 4 m to 700, 10 m past that.
+  What pays for it: past 230 m a tree is a shape of 8 to 13 triangles in place of 24 to 30 (gather.js `far`, main.js), gathered only every 40 m; bushes, rocks, logs and roots stop at 450 m (`userData.low`);
+  anything under about two and a half dots across is left out (`SPECK`, farland.js). Headless, triangles for trees are as before at Normal and draw calls up 0 to 20%; Farthest draws up to about twice the triangles.
+  In the air at 36 m/s script time was as before. Not measured on a real GPU; the distances and times are Claude's guesses, not felt by Finn.
+  The story asks for more with `D.host.see(k)`, the times in `VIEWS` (5 fills Homespoke's far hills), and `D.host.see(null)` lets go; in the console `seeing.wish(5)`.
   Sharpness (same screen; `settings.sharp`, `SHARP` and `sharpen()` in main.js): Full draws at the screen's own pixel ratio up to 2 (as always), Balanced at 1.5,
   Fast at 1: on a Retina screen or a phone that is about half or a quarter of the dots, the one setting that eases every part of the GPU's frame. Not measured on a real GPU.
 - Headlamp in the games, and a sky and weather pass (Finn, 2026-12-21: "The headlamp should be on your character when you're doing

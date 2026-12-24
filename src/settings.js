@@ -31,7 +31,7 @@ const PAD = [['Cross', 'Pedal, full power (or push the left stick forward: furth
   ['Flying', 'Left stick turns, forward dives, back swoops up or slows down · the helicopter: R2 climbs, L2 comes down, L2 with the stick forward dives, R2 with it back swoops up'],
   ['Disc golf', 'Right stick: pull down for power, tip to curve, flick back to throw · D-pad ◀ ▶ steps left, right · L1 R1 release angle · Square backhand or forehand · Triangle changes disc'],
   ['On the map', 'Left stick or d-pad moves the cursor, L1 R1 jump between places, Cross travels or sets a waypoint, Circle closes']];
-const VIEWS = { near: 'Near', normal: 'Normal', far: 'Far' };
+const VIEWS = { near: 'Near', normal: 'Normal', far: 'Far', farther: 'Farther', farthest: 'Farthest' };
 const EYES = { third: 'Third person', first: 'First person' };   // views.js
 const SHARPS = { full: 'Full', balanced: 'Balanced', fast: 'Fast' };
 const CALLS = { skate: 'Skate style (Circle anywhere)', hold: 'Held (L2 or B)', walk: 'Walk back to it' };   // activities.js callMode
@@ -137,7 +137,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
     <label>Camera follow <select data-opt="follow">${Object.entries(FOLLOWS).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
       <small>How hard the camera swings back behind you. Soft and Loose let it lag more when you ride slowly and tighten as you go faster; Firm is the old pull, the same at every speed.</small></label>
     <label>View distance <select data-opt="view">${Object.entries(VIEWS).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
-      <small>How far you can see before the haze. Far asks more of the computer.</small></label>
+      <small>How far off the trees, trails and buildings are drawn. Farther and Farthest are for strong computers. It eases in by itself in a crowd of bikes or when the frame rate drops, and back out after.</small></label>
     <label><input type="checkbox" data-opt="farViews"> Far views
       <small>On a clear day the whole island shows past the haze, with the sea and the other islands beyond it. Rain, fog and deep night still close in.</small></label>
     <label>Sharpness <select data-opt="sharp">${Object.entries(SHARPS).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
