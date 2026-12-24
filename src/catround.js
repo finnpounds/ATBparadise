@@ -25,6 +25,7 @@ export const STOPS = MAP_ID !== 'homespoke' ? [] : [
   { id: 'listeners', see: [574, -214], r: 3, note: 'The Listeners' },
   { id: 'fireplace', see: [671, 310], r: 2.2, does: 'nap', stay: 10, note: 'the fireplace with no cabin' },
   { id: 'keyhole', see: [636.8, 469.8], r: 4, look: [598, 562], stay: 9, note: 'the sea through the hole in the rock' },
+  { id: 'sauna', see: [170, 346], r: 3.6, does: 'nap', stay: 10, note: 'the warm back wall of the lake sauna' },
   { id: 'dock', see: [48.5, 141.6], r: 1.5, look: [120, 200], does: 'watch', stay: 11, hour: 13, note: 'fish, off the lake dock' },
   { id: 'hedge', see: [72, 97], r: 2.6, note: 'the cup on the hedge' },
   { id: 'hives', see: [-129, 278.3], r: 4.5, does: 'watch', note: 'The Hives, from a sensible way off' },
