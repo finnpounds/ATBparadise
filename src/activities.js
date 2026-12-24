@@ -21,6 +21,7 @@ import { roomOf } from './unlimited.js';
 import { caps, glide, legend } from './pad.js';
 import * as KD from './kendama.js';
 import { createFilmGame } from './filmgame.js';
+import { createCircling } from './circling.js';
 import { VIDEO, videosOf, videoOf, theirVideo } from './filming.js';
 import { kenParts, kenPose, kenEvent, poseKen, hangString, stringMesh, newRope } from './kenMesh.js';
 import { PARTS } from './catalogue.js';
@@ -1252,7 +1253,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     const seatWas = afoot && mode?.kind === 'menu' ? mode.seat : null;
     if (mode?.kind === 'shoot') endShooting();
     if (mode?.kind === 'film' || mode?.filmed) film.stop();
-    if (mode?.kind === 'kendama') { camera.fov = 58; camera.updateProjectionMatrix(); }
+    if (mode?.kind === 'kendama') { camera.fov = 58; camera.updateProjectionMatrix(); circleOver(jam.end()); }
     if (mode?.kind === 'fish') fishing.stop();
     if (mode?.kind === 'club') gunClub.stop();
     if (mode?.kind === 'paint') { paint.stop(); if (afoot) stand(...paintSpot()); }   // back by its sign
@@ -3225,6 +3226,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     kendamaDone(state);
     state.kendamaBest ??= { line: 0, mosh: 0 };
     kdm = window.kendama = KD.createKendama();   // window: for poking at from the browser console
+    round.o = null; if (versus?.kind === 'hang') versus.pending = null;   // whatever was being held out to you, they put away
     getOff('kendama', { ...kenPose(), said: '', saidT: 0, pause: 0, shake: 0, pop: '', popT: 0, camUp: 0, facing, filmed });
     stand(x, z, facing);
     me.visible = false;                            // first person: just your hand and forearm
@@ -3290,6 +3292,15 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
         : e.state === 'sara_grip' ? 'Sara grip: held by the sarado, spike down. Toss for the base cup, tip forward for the big cup, back for the small' : 'Ken grip', 3);
     }
 
+    // Whoever is about comes over and plays too, on your beat (circling.js): not while you are filmed, in a game with friends or against somebody's best.
+    let ringed = null;
+    if (!mode.friends && !mode.filmed && !mode.watch && versus?.kind !== 'kendama') {
+      ringed = jam.frame(dt, { at: me.position, facing: mode.facing, k, events, input: { x: aim.x, y: aim.y, toss: !!aim.held, flip: !!aim.style, alt: !!aim.b, inward: !!aim.inward, stall: !!aim.stall } });
+      if (ringed.pop) pop(ringed.pop, 1.6, '#facc15');
+      if (ringed.facing != null) { const by = Math.atan2(Math.sin(ringed.facing - mode.facing), Math.cos(ringed.facing - mode.facing)); mode.facing += by * Math.min(1, 1.4 * dt); }   // you turn to them, easily
+    }
+    mode.withYou = (mode.withYou ?? 0) + ((ringed?.facing != null ? 1 : 0) - (mode.withYou ?? 0)) * Math.min(1, 1.2 * dt);
+
     // Your hand in front of your chest, and what is in it and over it.
     const f = mode.facing;
     me.position.y = ground(me.position.x, me.position.z);
@@ -3330,7 +3341,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     // Your eyes, looking down at your hand, and up a little after what flies.
     const up = flying ? Math.max(0, (tamaHeld ? k.y : k.y + mode.dy) - 0.08) * 0.85 : 0;
     mode.camUp += (up - mode.camUp) * Math.min(1, 6 * dt);
-    const eye = hf(me.position, [0, 1.62, 0]), focus = hf(H0, [-0.04, 0.1 + mode.camUp, 0.05]);
+    const eye = hf(me.position, [0, 1.62, 0]), focus = hf(H0, [-0.04 - 0.05 * mode.withYou, 0.1 + mode.camUp + 0.09 * mode.withYou, 0.05]);   // in a circle, up a little to have them in view
     if (mode.shake > 0) { mode.shake -= dt; eye.addScaledVector(R, (Math.random() - 0.5) * 0.012).addScaledVector(U, (Math.random() - 0.5) * 0.012); }
     if (mode.watch) { const c = hf(me.position, [0.75, 1.62, 1.75]); follow(c.x, c.y, c.z, hf(H0, [0, 0.1 + mode.camUp, 0]), dt); }   // a friend's go, from beside them
     else follow(eye.x, eye.y, eye.z, focus, dt);
@@ -3370,6 +3381,10 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
       k.call ? `Try: ${k.call.name} (${how(k.call.how)}) +3` : '',
       lineNames.length ? `Line: ${lineNames.slice(-4).join(' › ')}${lineNames.length > 4 ? ` (${lineNames.length})` : ''}${k.mosh > 1 ? ` · moshikame ${k.mosh}` : ''}${k.score ? ` · ${k.score} pts (hold ${gripKey}: bank them)` : ''}` : `Best line ${best.line} · best score ${best.score ?? 0} · best moshikame ${best.mosh}`,
       next ? `Next to learn: ${next[1]} (${done.length}/${KD.GOALS.length})` : `All ${KD.GOALS.length} learned`].filter(Boolean).join('\n');
+    // In a circle, just the line and who is in it: the rest would stand in front of their faces.
+    const withMe = jam.names();
+    if (withMe.length) panel.textContent = [mode.saidT > 0 ? mode.said : doing,
+      `In the circle: ${withMe.join(', ').replace(/, ([^,]*)$/, ' and $1')}${jam.together() > 3 ? ` · together ×${jam.together()}` : ''}${k.score ? ` · ${k.score} pts` : ''}`].join('\n');
     if (mode.friends) panel.textContent = damaSays(mode.saidT > 0 ? mode.said : doing, gripKey);
   }
 
@@ -5351,6 +5366,16 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
   }
   let lent = null;                                 // { r, id }: a camera of theirs, while you're with them
   const camFor = r => lent?.r === r ? lent.id : videoOf(state);
+  // ---- The kendama circle (circle.js, circling.js): whoever is about joins you while you play. ----
+  let circleAbout = { riders: [], hang() {}, leave() {}, busy: () => true, fire: () => null, music: () => null };   // main.js: who is about, and what they are at
+  const jam = window.circle = createCircling({ scene, camera, sound, toast, talked, film, about: () => circleAbout });
+  function circleOver(was) {
+    if (!was?.played.length) return;
+    for (const { r, t } of was.played) if (r && t > 20) meetNow(r);              // a while playing together is time spent together
+    const best = state.kendamaBest, first = !best.circle;
+    if (was.top > (best.circle ?? 0)) best.circle = was.top;
+    if (first && was.top >= 2) earn(3, `Your first kendama circle: you and ${was.top} others.`);
+  }
   function filmThem(r) {
     getOff('film', { r });
     me.visible = false;
@@ -5818,6 +5843,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     room: m => { if (mode?.kind === 'foot') standUp(); else if (mode) getOn(); startRoom(m); },   // a night in a room at a motel (main.js)
     hangOnFoot, setNearby: f => { nearby = f; }, setCrowd: f => { crowd = f; }, setFires: f => { otherFire = f; }, setRides: f => { askRides = f; }, setBike: f => { askBike = f; }, setHang: f => { hangEnds = f; },
     hanging: () => (mode?.kind === 'foot' && (!!mode.hangout || !!mode.seat)) || !!mode?.who || mode?.kind === 'break' || mode?.kind === 'brew',
+    circle: jam, setCircle: o => { circleAbout = o; },
     film, filming: () => mode?.kind === 'film' || !!mode?.filmed,   // with a rider, one of you behind the camera
     talkWith,                      // the card for talking to a rider stood by you, off the bike first if on it
     endHang(r) { if (versus?.kind === 'hang' && versus.r === r) dropHang(); },   // they're off on a ride with you
