@@ -294,6 +294,7 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
     const side = bike.heading - Math.PI / 2, x = at?.x ?? bike.x + Math.sin(side) * 1.2 - Math.sin(bike.heading) * 1.5, z = at?.z ?? bike.z + Math.cos(side) * 1.2 - Math.cos(bike.heading) * 1.5;
     const c = camOf();
     backTo = back ?? null;
+    was.fill(true, 0, was.length = 16);      // whatever is still held down got the camera out: it counts again once let go
     mode = { kind: 'camera', glass, x, z, yaw: at?.yaw ?? bike.heading + 0.5, pitch: glass ? 0.12 : -0.12, mm: c.mm[0], laid: false, steps: 0, hold: 0, sway: 0 };
     toast(glass ? `The ${glassOf(state).name}: hold a bird in the middle to name it.` : `The ${c.name}: ${c.kind}. Frame a shot and take it.`, 4);
     enterCamera();

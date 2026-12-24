@@ -18,6 +18,8 @@ import { SHELTERS, BAG, CHAIRS, camp, kitSize } from './camp.js';
 import { roomOf } from './unlimited.js';
 import { kitOf, ROLL_PRICE, TUBE_PRICE, PATCH_PRICE, PATCHES_IN, LINK_PRICE, LINKS_IN, SPOKE_PRICE, SPOKES_IN, PLUG_PRICE, PLUGS_IN, SEALANT_PRICE, VALVES_PRICE } from './breakdowns.js';
 import { CLOTHES, KIT, HAIR, HAIR_COLOR, BEARD } from './apparel.js';
+import { MATT, counter, says } from './bespoke.js';
+import { miles } from './units.js';
 import { LURES, RODS, freshFishing } from './fishing.js';
 
 const CUT = 2;                                             // caps: a haircut, a shave or a colour
@@ -100,6 +102,9 @@ export const SHOPS = {
 };
 // Hollis's, on The Big Ring (towns.js). Between them they have what Wrenchberg's don't.
 export const HOLLIS = {
+  // Matt, over the road from the Rack (bespoke.js). who: he is there to talk to, and hello is what he opens with.
+  [MATT.brand]: { say: 'One machine, one man, no two the same', who: { name: MATT.name, at: { walk: [MATT.x, MATT.z] } }, hello: s => says(s, s.kit),
+    stock: s => counter(s, { turn: restock(s), roll: dice(seed('maker') + restock(s) * 3253), miles }) },
   'The Garment Rack': { say: 'Two floors, one mirror, no hurry', stock: s => cloth(s, 'The Garment Rack', 9, () => true) },
   'Bar Tape Records': { say: 'Side A is grips. Side B is also grips', stock: s => parts('Bar Tape Records', s, ['grips'], 9) },
   'The Other Big Ring': { say: 'Boiled, then baked. The hole is free', stock: () => [...['everything', 'sesame', 'lox'].map(id => eat(id)), cup('coldbrew')] },
