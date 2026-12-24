@@ -593,6 +593,7 @@ export function createFilmGame({ scene, camera, renderer, sound, talked, toast, 
   }
 
   return {
+    hearKen(e, k) { const n = knock(e, k); if (n) hear(n, 0.8); },   // somebody showing you a trick (school.js)
     world: world_, dress, tidy, begin, frame, stop, roll, rollYou, wrap, render, pair, play: play_, actOf,
     release(r) { const a = actOf(r); if (a && a !== F?.act && a !== Pl?.act) endAct(a); },   // whatever they were at, put down (circling.js has them)
     on: () => !!(F || Pl), watching: () => !!Pl, rolling: () => !!Y, subject: () => F?.r ?? Y?.r ?? null,

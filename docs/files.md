@@ -303,6 +303,12 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/filmnight.js`, `src/filmpaper.js`, `src/filmlot.js` | The outdoor movie: when there is one and what is in the film of your day (no drawing, so check.mjs can ask); how each scene is drawn in cut paper on a 2D canvas; the lot, sheet, projector and the people who bring chairs. |
 | `src/radio.js`, `src/radioset.js` | The tiny radio: its programme, what the host says about your day and when (no drawing, no sound); the sets about town, the one on your bars, the attic it comes from, and playing it. |
 | `src/radiomusic.js`, `src/radiowork.js`, `tools/radiosongs.mjs` | The radio's songs and the movie's piano, as notes, and the made-up instruments that play them; the worker that does it off the main thread; and writing them to WAV to be listened to. |
+| `src/skills.js` | The skill tree's rules: the eight branches and 64 skills with their words, what counts as doing one, lessons, apples. No rendering. |
+| `src/treespot.js` | Where the skill tree stands on each island, and where each thing on it is taught, with room to show it. No rendering. |
+| `src/schoolrides.js` | What a teacher does on the bike while you watch: a line out, the move, round and back (`wayBack`), drawn by hand on the real ground. No rendering. |
+| `src/skilltree.js` | The tree as drawn: trunk, wires, eight boughs, buds and apples, the season's leaves, what hangs on it. |
+| `src/treeview.js` | The tree close up, which is the menu: picking a skill, its card, eating an apple. |
+| `src/school.js` | The teachers: who stands where, what they say, the demonstration and its camera, handing over, evening visits, the party when the tree is full. |
 | `src/homeWeather.js`, `tools/homespoke_weather.mjs` | Homespoke's weather adventures, the rules alone (no drawing; check.mjs runs them): the tide's hours and the sandbar, the lighthouse's rock, the rope boat, huts, rink, thin ice, the snow day, the sled run and how a sled goes. The tool lays the rock and the sandbar in the land. |
 | `src/homeStage.js` | Small scenes with you off the bike, written as generators: cast, camera, fades, a lamp that lights people, the bike put back at the end. |
 | `src/homeDays.js`, `src/homeTide.js`, `src/homeLake.js`, `src/homeSnow.js` | The adventures as you see them, loaded on Homespoke only (`window.homeWeather`): the one that runs the others; the tide road, boat and Ida's table; the frozen lake; the snow day. |

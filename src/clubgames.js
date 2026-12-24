@@ -1,5 +1,6 @@
 // The shooting club's and the disc shop's places drawn (clubs.js says where), and the club's games: the long range, archery, pop-up targets
 // and skeet, in first person. activities.js starts and ends them, and hands in what it shares with the slingshot range.
+import { hit as skill } from './skills.js';
 import * as THREE from 'three';
 import { bakeFlat } from './partMesh.js';
 import * as world from './world.js';
@@ -442,7 +443,7 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
   // The long range: ten rounds, a plate worth its distance, half when hit again. The ring comes back at the speed of sound.
   function ring(o, s) {
     if (o.can) { G.seen.splice(G.seen.indexOf(o), 1); G.knock(o.can, s); did('shooting'); say(`The can at ${US.yd(o.dist)} yards!`, '#4ade80', 2); return; }
-    G.rung++;
+    G.rung++; skill('long');
     const again = G.hit[o.dist], pts = plateScore(o.dist, again);
     G.hit[o.dist] = (again ?? 0) + 1; G.score += pts; o.v = 2.2 * Math.min(1.5, Math.hypot(s.vx, s.vz) / 300) * (0.32 / o.r);
     sound.gong(o.dist / 343); did('shooting');
@@ -465,7 +466,7 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
   function stuck(o, s, off) {
     const ring10 = ringScore(off, o.r), pts = ring10 + (ring10 ? { 18: 0, 30: 2, 45: 4 }[o.dist] : 0);
     G.score += pts; sound.thunk();
-    if (ring10) did('shooting');
+    if (ring10) { did('shooting'); skill('bow'); }
     say(ring10 === 10 ? `Gold at ${US.yd(o.dist)} yards! +${pts}` : ring10 ? `${ring10} at ${US.yd(o.dist)} yards · +${pts}` : 'In the straw, off the face', ring10 >= 9 ? '#facc15' : ring10 ? '#4ade80' : '#fca5a5', 2.5);
   }
   function archeryWords(dt, live) {
@@ -530,7 +531,7 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
     }
     for (const [kind, s, c, off, along] of stepSkeet(G.clays, G.shots, G.gun, dt)) {
       if (kind === 'miss') { behind(s); continue; }
-      G.score++; did('shooting'); sound.clay(along / 343);
+      G.score++; did('shooting'); skill('skeet'); sound.clay(along / 343);
       burst(...clayAt(c), c.ux * CLAY.speed, 0, c.uz * CLAY.speed); say(off < 0.2 ? 'Smoked it!' : 'Dead!', '#4ade80', 1.2);
     }
     G.shots = G.shots.filter(s => !s.done);

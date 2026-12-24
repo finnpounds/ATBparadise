@@ -4,6 +4,7 @@
 // the size and height it is drawn, reaches into one comes out, and the bushes and plants poking through one with it. No dice, nothing is
 // placed or moved. A tree with a race plate nailed to it stays. No rendering.
 import * as world from './world.js';
+import { TREE, WIDE, TALL } from './treespot.js';
 import { MAP_ID } from './maps.js';
 import { heliPad } from './floors.js';
 import { biomeOf, HOME } from './biomes.js';
@@ -88,6 +89,7 @@ export function built() {
     for (const p of [w.keeper, w.stand, w.parked]) if (p) stand('shop', p[0], p[1], 0, 0.9, 0.9, 2);
   }
   if (world.GARAGE?.shed) for (const p of Object.values(world.GARAGE.shed)) if (Array.isArray(p)) stand('garage', p[0], p[1], 0, 1, 1, 2);
+  if (TREE) stand('skilltree', TREE.x, TREE.z, TREE.face, WIDE / 2 + 0.2, 0.5, TALL + 0.6);
   if (world.BAR) for (const p of world.BAR.poles) stand('bar', p[0], p[1], 0, 0.15, 0.15, 4);
   if (world.BAR) for (const p of world.BAR.tables) stand('bar', p[0], p[1], p[2], 1, 0.8, 1);
   for (const m of MOTELS) {

@@ -2,6 +2,7 @@
 // helipad in town with its helicopter, and the flight itself, with the bike slung under the keel. main.js runs a frame of
 // it instead of riding while you are in the air, and gives it the bike, so the bike is where you are (the ground, the sky
 // and the map follow it). Frame rate: a ramp is one baked mesh and a wing, shown within 500 m; the flight is one group.
+import { hit as skill } from './skills.js';
 import * as THREE from '../vendor/three.module.js';
 import { heliPad } from './floors.js';
 import * as world from './world.js';
@@ -306,7 +307,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     if (wet || fold.pack > 0) scrap(left);
     else dropped = { mesh: left, x: g.x, z: g.z, heading: g.heading, v: Math.hypot(g.gx ?? 0, g.gz ?? 0), t: 0, y0: left.position.y - world.height(g.x, g.z), nose: -left.rotation.x, bank: left.rotation.z };
     const first = L.n === (L.para ?? 0), best = far > L.far;
-    L.n++; L.far = Math.max(L.far, far); L.long = Math.max(L.long, secs);
+    L.n++; skill('glide'); L.far = Math.max(L.far, far); L.long = Math.max(L.long, secs);
     let pay = (first ? 3 : 0) + (spot ? 3 : 0);
     if (spot) L.spot++;
     if (pay) { state.caps += pay; sound.coin?.(); }
@@ -571,7 +572,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     const rx = -Math.cos(g.heading), rz = Math.sin(g.heading);
     putBike(g.x + rx * 3.2, g.z + rz * 3.2, g.heading);
     const far = Math.round(Math.hypot(g.x - g.from[0], g.z - g.from[1]));
-    const L = log(); L.heli = (L.heli ?? 0) + 1;
+    const L = log(); L.heli = (L.heli ?? 0) + 1; skill('heli');
     if (L.heli === 1) { state.caps += 2; sound.coin?.(); }
     toast(`Set down ${US.far(far)} from where you took off${L.heli === 1 ? ' · +2 caps for a first flight' : ''}. It's parked here to fly again, or to send home.`, 7);
     landed(); save();
