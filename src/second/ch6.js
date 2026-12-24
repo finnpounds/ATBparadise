@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { THINGS } from './ch6things.js';
 import { posts, thereIs } from './ch6posts.js';
-import { solid, C, B, theCat, meow, squeak } from './props.js';
+import { solid, C, B, theCat, meow, squeak, gate, fence } from './props.js';
 import { TOWN, MADE } from './cast.js';
 import { HIS } from './home.js';
 import { note, noted } from './save.js';
@@ -24,7 +24,6 @@ export function steps(D) {
     const picture = yield* D.picture([g.x - 4.6, y + 1.7, g.z - 6.4], [g.x + 0.6, y + 1.5, g.z + 4], 52);
     yield* D.home(function* (H) { pick = yield* choose(H, todo, nth, picture); }, { night: nth % 2 === 1, windows: 0xe8b060, friend: { note: nth > 2 ? 'i fixed\nthe gate' : null, shoes: ['out', 'both', 'in', 'both', 'out'][nth], lamp: nth === 1 } });
     if (!pick) return;
-    if (nth === 1) D.crossing = true;                                         // the cat has just gone by behind the screen
     yield* post[pick]();
     note(`did-${pick}`);
   }
@@ -58,8 +57,8 @@ export function steps(D) {
     // And then the line. The cat has something to look at, in the second one and in the wet one.
     s.dark = 1; o.removeFromParent(); o.line?.removeFromParent(); l.root.removeFromParent(); beer.removeFromParent(); s.clean(); s.add(cat.root); t = 0; seen = null; walk = 0;
     s.par((function* () { for (;;) { const dt = yield; t += dt; cat.step(dt, walk, t); } })());
-    if (id === 'lure') { cat.at(-0.53, H.top, -1.73, 0.5); cat.q.headYaw = 0; wet(H, cat); }
-    else if (nth === 1) { cat.at(-0.06, H.top, -1.62, -1.57); past(H, cat, w => { walk = w; }); }
+    if (id === 'lure') { cat.at(-0.47, H.top, -1.78, 0.5); cat.q.headYaw = 0; wet(H, cat); }
+    else if (nth && !noted('crossed')) { note('crossed'); D.crossing = true; cat.at(-0.06, H.top, -1.62, -1.57); past(H, cat, w => { walk = w; }); }
     else cat.at(0.45, 0, 0.62, -2.4);
     yield* H.prompt(q.line, { wait: id === 'lure' ? 7 : 3.2, screen: { picture } });
     return id;
@@ -131,33 +130,41 @@ export function steps(D) {
   function* smoke() {
     if (left().length > 2) return;
     D.host.month(JANUARY); D.sky('snow', { wind: 2 }); clock(18.4); S.dark = 1;
-    const p = STEP, floor = height(84, -23.3) + 0.5, F = D.folk({ kit: { ...HIS.kit, top: 'flannel-red', over: 'windbreaker', bottoms: 'jeans-rolled', shoes: 'boots', head: 'beanie' }, look: HIS.look, cast: true }, p.x, p.z + 0.1, p.face, { sit: 1, seat: 0.02, feet: [-0.42, 0.5] }); F.y = F.want.y = floor;
+    const p = STEP, floor = height(84, -23.3) + 0.5, F = D.folk({ kit: { ...HIS.kit, top: 'flannel-red', over: 'none', bottoms: 'jeans-rolled', shoes: 'boots', head: 'beanie' }, look: HIS.look, cast: true }, p.x, p.z + 0.1, p.face, { sit: 1, seat: 0.02, feet: [-0.42, 0.5] }); F.y = F.want.y = floor;
     D.catSit(p.x + 0.55, p.z - 0.15, p.face + 0.3); D.cat.root.position.y = floor;
     const smoke = solid([[C(0.0042, 0.0042, 0.07, 8).rotateX(Math.PI / 2), 0xf4efe2, 0, 0, 0.035]]), tip = new THREE.Mesh(new THREE.SphereGeometry(0.0055, 8, 6), new THREE.MeshBasicMaterial({ color: 0x3a2a22 })); tip.position.z = 0.072; smoke.add(tip); S.add(smoke);
-    const w = [...F.want.look ?? [p.x - 40, floor + 2, p.z - 20]], lap = [[-0.14, 0.3, 0.3], [0.2, 0.36, 0.34]], mouth = [-0.03, 1.02, 0.17]; F.want.hands = [lap[0], lap[1]]; F.see(w);
-    let lit = 0, inHand = true; const s1 = Math.sin(p.face), c1 = Math.cos(p.face), a = V(0, 0, 0);
+    const w = [p.x + Math.sin(p.face + 0.25) * 30, floor + 1.2, p.z + Math.cos(p.face + 0.25) * 30], lap = [[-0.14, 0.16, 0.34], [0.2, 0.2, 0.36]], mouth = [-0.04, 0.6, 0.2]; F.want.hands = [lap[0], lap[1]]; F.see(w);
+    const s1 = Math.sin(p.face), c1 = Math.cos(p.face), at = (x, y, z) => [p.x + x * c1 + z * s1, floor + y, p.z - x * s1 + z * c1];
+    // One light: the window's on him, then the match, then the street's.
+    const glow = S.add(new THREE.PointLight(0xffc48a, 3, 7, 1.4)), lamp = { away: false, back() { glow.position.set(...at(1.1, 1.5, 1.7)); glow.intensity = 3; glow.distance = 7; } };
+    let lit = 0, inHand = true; const a = V(0, 0, 0);
     const puffs = Array.from({ length: 16 }, () => { const o = S.add(new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), new THREE.MeshBasicMaterial({ color: 0xdfe6ee, transparent: true, opacity: 0, depthWrite: false }))); o.t = 9; return o; });
-    const breathe = n => { for (let i = 0; i < n; i++) { const o = puffs.find(q => q.t > 2.6); if (!o) return; o.t = -i * 0.07; o.from = F.g.localToWorld(V(0, 1.02 - 0.0, 0.2)); } };
+    const breathe = n => { for (let i = 0; i < n; i++) { const o = puffs.find(q => q.t > 2.6); if (!o) return; o.t = -i * 0.07; o.from = F.g.localToWorld(V(0, 0.68, 0.16)); } };
     S.par((function* () { for (;;) { const dt = yield; F.hand(0, a); smoke.visible = inHand; smoke.position.copy(a).add(V(s1 * 0.05, 0.035, c1 * 0.05)); smoke.rotation.y = p.face + 0.3; tip.material.color.setHex(lit ? 0xff7a2a : 0x3a2a22);
       for (const o of puffs) { o.t += dt; if (o.t < 0 || o.t > 2.6) { o.material.opacity = 0; continue; } const k = o.t / 2.6; o.position.set(o.from.x + s1 * (0.1 + 0.5 * k ** 0.6), o.from.y + 0.35 * k, o.from.z + c1 * (0.1 + 0.5 * k ** 0.6)); o.scale.setScalar(1 + 4 * k); o.material.opacity = 0.3 * (1 - k) * Math.min(1, o.t * 5); } } })());
-    const at = (x, y, z) => [p.x + x * c1 + z * s1, floor + y, p.z - x * s1 + z * c1], move = function* (to, secs) { const f = F.want.hands[0]; for (let t = 0; t < secs;) { t += yield; const k = ease(t / secs); F.want.hands = [f.map((q, i) => lerp(q, to[i], k)), F.want.hands[1]]; } };
-    S.wide(true); S.look(at(1.5, 1.0, 2.6), at(0.1, 0.62, 0), 34); S.par(S.fade(0, 1.2)); S.par(S.shot([at(1.5, 1.0, 2.6), at(0.1, 0.62, 0), 34], [at(1.2, 0.95, 2.35), at(0.1, 0.62, 0), 32], 9));
+    const move = function* (to, secs) { const f = F.want.hands[0]; for (let t = 0; t < secs;) { t += yield; const k = ease(t / secs); F.want.hands = [f.map((q, i) => lerp(q, to[i], k)), F.want.hands[1]]; } };
+    lamp.back(); S.wide(true); S.look(at(1.5, 1.0, 2.6), at(0.1, 0.62, 0), 34); S.par(S.fade(0, 1.2)); S.par(S.shot([at(1.5, 1.0, 2.6), at(0.1, 0.62, 0), 34], [at(1.2, 0.95, 2.35), at(0.1, 0.62, 0), 32], 9));
     yield* S.wait(1.8); yield* move(mouth, 0.7); yield* S.wait(0.5);
     // One pocket, then the other. Then the first one again.
-    inHand = false; const put = S.add(smoke.clone()); put.position.copy(F.g.localToWorld(V(0, 1.02, 0.12))); put.rotation.y = p.face; put.visible = true;
-    for (const [x, y, z] of [[-0.21, 0.3, 0.02], [0.12, 0.62, 0.14], [-0.21, 0.3, 0.02]]) { yield* move([x, y, z], 0.45); sound.tone({ type: 'sine', freq: 140, to: 90, len: 0.08, vol: 0.02, noise: 0.8 }); yield* S.wait(0.35); }
-    F.see(at(-0.21, 0.3, 0.1)); yield* S.wait(1); note('lighter', 'gone'); yield* S.fade(1, 0.5);
+    inHand = false; const put = S.add(smoke.clone()); put.position.copy(F.g.localToWorld(V(0, 0.68, 0.11))); put.rotation.y = p.face; put.visible = true;
+    for (const [x, y, z] of [[-0.2, 0.08, 0.04], [0.1, 0.36, 0.17], [-0.2, 0.08, 0.04]]) { yield* move([x, y, z], 0.45); sound.tone({ type: 'sine', freq: 140, to: 90, len: 0.08, vol: 0.02, noise: 0.8 }); yield* S.wait(0.35); }
+    F.see(at(-0.3, 0.0, 0.5)); yield* S.wait(1); note('lighter', 'gone'); yield* S.fade(1, 0.5);
     // The matches from the kitchen.
-    F.see(w); const m = solid([[B(0.003, 0.003, 0.05), 0xe0c890, 0, 0, 0.025]]), flame = new THREE.Mesh(new THREE.ConeGeometry(0.009, 0.04, 8), new THREE.MeshBasicMaterial({ color: 0xffc050 })), glow = new THREE.PointLight(0xffa040, 0, 2.6, 1.6); S.add(m); S.add(flame); S.add(glow); flame.visible = false; put.visible = true; let burn = 0;
-    S.par((function* () { for (let t = 0; ;) { t += yield; F.hand(0, a); m.position.copy(a).add(V(s1 * 0.04, 0.04, c1 * 0.04)); m.rotation.set(-0.6, p.face + 2.6, 0, 'YXZ'); flame.position.copy(m.position).add(V(-s1 * 0.03, 0.05, -c1 * 0.03)); flame.scale.setScalar(burn * (0.9 + 0.15 * Math.sin(t * 23))); glow.position.copy(flame.position).add(V(s1 * 0.1, 0.05, c1 * 0.1)); glow.intensity = burn * (0.8 + 0.12 * Math.sin(t * 19)); } })());
-    F.want.hands = [[-0.02, 0.62, 0.3], [0.16, 0.6, 0.3]]; yield* S.wait(0.3); const c = [at(0.55, 1.06, 1.25), at(0, 0.92, 0.05), 30]; S.par(S.shot(c, [at(0.42, 1.05, 1.15), at(0, 0.92, 0.05), 30], 6)); yield* S.fade(0, 0.5);
+    F.see(w); const m = solid([[B(0.003, 0.003, 0.05), 0xe0c890, 0, 0, 0.025]]), flame = new THREE.Mesh(new THREE.ConeGeometry(0.009, 0.04, 8), new THREE.MeshBasicMaterial({ color: 0xffc050 })); S.add(m); S.add(flame); flame.visible = false; put.visible = true; let burn = 0;
+    S.par((function* () { for (let t = 0; ;) { t += yield; F.hand(0, a); m.position.copy(a).add(V(s1 * 0.04, 0.04, c1 * 0.04)); m.rotation.set(-0.6, p.face + 2.6, 0, 'YXZ'); flame.position.copy(m.position).add(V(-s1 * 0.03, 0.05, -c1 * 0.03)); flame.scale.setScalar(burn * (0.9 + 0.15 * Math.sin(t * 23))); if (burn) { glow.position.copy(flame.position).add(V(s1 * 0.12, 0.05, c1 * 0.12)); glow.intensity = 0.7 + burn * (0.5 + 0.1 * Math.sin(t * 19)); } else if (!lamp.away) lamp.back(); } })());
+    F.want.hands = [[-0.05, 0.42, 0.33], [0.14, 0.38, 0.33]]; yield* S.wait(0.3); const c = [at(0.5, 0.86, 1.25), at(0, 0.64, 0.05), 30]; S.par(S.shot(c, [at(0.38, 0.85, 1.15), at(0, 0.64, 0.05), 30], 6)); yield* S.fade(0, 0.5);
     yield* S.wait(0.5); sound.tone({ type: 'sine', freq: 900, to: 2600, len: 0.3, vol: 0.02, noise: 1 }); flame.visible = true; for (let t = 0; t < 0.25;) { t += yield; burn = Math.min(1, t * 4); }
-    yield* move([mouth[0] - 0.02, 0.99, 0.27], 0.7); yield* S.wait(0.6); lit = 1; put.children[0] && put.traverse(o => { if (o.material?.color && o.geometry.type === 'SphereGeometry') o.material = tip.material; }); yield* S.wait(0.3);
-    burn = 0; flame.visible = m.visible = false; yield* move(mouth, 0.4); put.visible = false; inHand = true; yield* move([-0.17, 0.52, 0.34], 0.8); breathe(9); yield* S.wait(0.8);
+    yield* move([mouth[0] - 0.01, 0.58, 0.28], 0.7); yield* S.wait(0.6); lit = 1; put.children[0] && put.traverse(o => { if (o.material?.color && o.geometry.type === 'SphereGeometry') o.material = tip.material; }); yield* S.wait(0.3);
+    burn = 0; flame.visible = m.visible = false; yield* move(mouth, 0.4); put.visible = false; inHand = true; yield* move([-0.17, 0.3, 0.36], 0.8); breathe(9); yield* S.wait(0.8);
     // Somebody comes in at the gate he has fixed.
-    yield* S.fade(1, 0.4); const pal = D.folk({ ...TOWN.friend, kit: { ...TOWN.friend.kit, head: 'beanie', shoes: 'boots' } }, 84.4, -36.5, 0); S.look(at(-2.6, 1.7, -2.6).map((q, i) => i === 1 ? floor + 1.6 : q), at(0.3, 0.7, 2), 40);
-    S.look([87.5, floor + 1.5, -25.5], [84.2, floor + 0.7, -34], 34); S.par(S.shot([[87.5, floor + 1.5, -25.5], [84.2, floor + 0.7, -34], 34], [[87.3, floor + 1.45, -25.8], [84.2, floor + 0.7, -33.5], 34], 5)); S.par(S.fade(0, 0.4)); S.par(pal.walk(84.2, -26.5, 1.3)); yield* S.wait(1.5); squeak(sound, 1); yield* S.wait(0.9); squeak(sound, 0.6); D.cat.q.headYaw = 0.6; yield* S.wait(1.7);
-    yield* S.fade(1, 0.4); F.see(w); S.look(at(1.2, 0.95, 2.35), at(0.1, 0.62, 0), 32); yield* S.fade(0, 0.4); yield* move(mouth, 0.8); yield* S.wait(0.8); yield* move([-0.17, 0.52, 0.34], 0.8); breathe(9); yield* S.wait(1.6); meow(sound, 0.04); yield* S.wait(1.2); yield* S.fade(1, 1.2); S.wide(false);
+    yield* S.fade(1, 0.4); const G = P.gate, gy = height(G.x, G.z), g = gate(), pal = D.folk({ ...TOWN.friend, kit: { ...TOWN.friend.kit, head: 'beanie', shoes: 'boots' } }, G.x + 0.1, G.z - 4.2, 0); g.root.position.set(G.x, gy - 0.02, G.z); S.add(g.root);
+    for (const q of [-1, 1]) { const f = S.add(fence(3.4)); f.position.set(G.x + q * 2.45, gy - 0.02, G.z); }
+    lamp.away = true; glow.position.set(G.x + 1.6, gy + 2.6, G.z + 1.4); glow.intensity = 5; glow.distance = 9;
+    const far = [[G.x + 2.5, gy + 1.35, G.z + 4.4], [G.x, gy + 0.85, G.z], 40]; S.look(...far); S.par(S.shot(far, [[G.x + 2.3, gy + 1.35, G.z + 4.1], [G.x, gy + 0.85, G.z + 0.3], 40], 6)); S.par(S.fade(0, 0.4));
+    yield* pal.walk(G.x + 0.1, G.z - 0.75, 1.3); S.par((function* () { for (let t = 0; t < 1.1;) { t += yield; g.open(-ease(t / 1.1)); } })()); squeak(sound, 1); yield* S.wait(0.75); squeak(sound, 0.72); S.par(pal.walk(G.x - 0.1, G.z + 5.5, 1.3)); yield* S.wait(1.1);
+    // He stops, and looks at it.
+    S.par((function* () { for (let t = 0; t < 1.6;) { t += yield; g.open(-1 + ease(t / 1.6)); } })()); squeak(sound, 0.86, 0.02); yield* S.wait(1.9); lamp.away = false; lamp.back();
+    yield* S.fade(1, 0.4); F.see(w); S.look(at(1.2, 0.95, 2.35), at(0.1, 0.62, 0), 32); yield* S.fade(0, 0.4); meow(sound, 0.03); yield* move(mouth, 0.8); yield* S.wait(0.8); yield* move([-0.17, 0.3, 0.36], 0.8); breathe(9); yield* S.wait(1.6); meow(sound, 0.04); yield* S.wait(1.2); yield* S.fade(1, 1.2); S.wide(false);
   }
 
   // ---- The bench he mended. All five, and an evening. ----
