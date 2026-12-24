@@ -7257,6 +7257,25 @@ if (MAP_ID === 'fourwinds') {
   if (bad.length) fail.push(`subtitles: ${bad.slice(0, 4).join('; ')}`);
   console.log(`Subtitles: ${words.length} lines of the locals cut to pieces of at most ${longest} letters`);
 }
+if (!process.env.MAP) {   // How far you can see (reach.js): out when all is well, in for a crowd or slow frames, never past the ground that is made
+  const { createReach, VIEWS, BASE, UNIT } = await import('./src/reach.js'), bad = [];
+  const run = (r, s, ms, o = {}) => { let k; for (let t = 0; t < s; t += ms / 1000) { r.took(ms); k = r.frame(ms / 1000, { setting: 'farthest', crowd: false, ready: Infinity, ...o }); } return k; };
+  const r = createReach(VIEWS.normal), out = run(r, 60, 16.7);
+  if (out !== VIEWS.farthest) bad.push(`only out to ${out}`);
+  if (run(r, 12, 16.7, { crowd: true }) !== BASE) bad.push('a crowd does not bring it in');
+  if (run(r, 5, 16.7) !== BASE) bad.push('it goes straight out again after a crowd');
+  run(r, 60, 16.7);
+  if (run(r, 1, 16.7, { ready: 300 }) * UNIT > 300.001) bad.push('it shows ground that is not made');
+  if (run(r, 60, 30) !== BASE) bad.push('slow frames do not bring it in');
+  if (run(r, 20, 16.7) !== BASE) bad.push('it goes straight out again after slow frames');
+  if (!(run(r, 1800, 16.7) > 4)) bad.push('it never comes back after slow frames');
+  if (run(createReach(VIEWS.near), 60, 30, { setting: 'near', crowd: true }) !== VIEWS.near) bad.push('Near is not left alone');
+  const w = createReach(VIEWS.normal); w.wish(5);
+  if (run(w, 60, 16.7, { setting: 'normal' }) !== 5) bad.push("the story's wish is not kept"); w.wish(null);
+  if (run(w, 60, 16.7, { setting: 'normal' }) !== VIEWS.normal) bad.push("the story's wish is not let go");
+  if (bad.length) fail.push(`view distance: ${bad.join('; ')}`);
+  console.log('View distance: out, in for a crowd and for slow frames, and back');
+}
 // The phone (wheels.js, wheelsMesh.js, mailorder.js): every video plays through twice with nothing going missing, its words fit in it, the feed shows
 // each once before any again; the shop sells nothing you own or that a story game holds back, and what is ordered is paid for and comes.
 if (!process.env.MAP) {

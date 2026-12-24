@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import * as world from './world.js';
-import { bikeDetail } from './coarse.js';
+import { bikeDetail, CROWD } from './coarse.js';
+import { createReach, VIEWS, UNIT, BASE } from './reach.js';
 import { rockShape, reflections, plainer, coarseIndex, MIRROR } from './looks.js';
 import { foundAt, papers } from './provenance.js';
 import { createBike, stepBike, RESERVE, cruisePedal } from './physics.js';
@@ -244,15 +245,15 @@ const scene = new THREE.Scene();
 // when it is next shown, before that frame is drawn. Anything that reads a hidden thing's matrixWorld must update it itself.
 scene.updateMatrixWorld = function (force) { for (const c of this.children) if (c.visible) c.updateMatrixWorld(force); };
 scene.background = new THREE.Color(SKY);
-// How far you can see, from the settings screen: the fog, the far end of the camera and the ground
-// all scale with it. Normal sees 40% farther than the game first did; far ground is drawn coarse, so
-// it costs about what the old view did.
-const VIEWS = { near: 0.75, normal: 1.4, far: 2 };
+// How far you can see, from the settings screen and what the game can manage just now (reach.js): the fog, the far end of the
+// camera, the trees and the ground all scale with it.
 // How hard the chase camera swings back behind the bike (the Camera follow setting; Finn, 2026-12-20: "right now it's like a
 // little strong. Maybe it should modulate with how fast you're going"): a rate per second at speed, and how much of it is left
 // at a standstill (it grows to the whole rate by 8 m/s, about 29 km/h). Firm is the old pull, the same at every speed.
 const FOLLOW = { loose: [1.6, 0.35], soft: [2.4, 0.4], firm: [3.5, 1] };
-const view = () => VIEWS[state.settings.view] ?? VIEWS.normal;
+const seeing = window.seeing = createReach(VIEWS[state.settings.view] ?? VIEWS.normal);
+let groundTo = Infinity;               // how far off the nearest ground not made yet is (updateTiles)
+const view = () => seeing.at(groundTo);
 scene.fog = new THREE.Fog(SKY, 90 * view(), 280 * view());
 const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 320 * view());   // nothing past the fog gets drawn
 
@@ -388,6 +389,7 @@ let harbour = [];                    // and its harbour (harbourMesh.js)
 const GOLD = new THREE.Color(0xffb058), EMBER = new THREE.Color(0xff8848), VIOLET = new THREE.Color(0x9f9ce4), MAUVE = new THREE.Color(0x86706e);   // low sun, and the shade under it (skyNow)
 function skyNow(dt, going) {
   awardsNow(dt);
+  seeing.frame(dt, { setting: state.settings.view, crowd: CROWD.now, ready: groundTo });
   if (dt) smokeNow(dt);
   if (dt) glowcap.frame(dt);
   firesNow();
@@ -461,9 +463,9 @@ function skyNow(dt, going) {
   // off and the sky went flat (waking at sunrise, or fog lifting in a game, after the far end had come in).
   // Far views (farland.js): on a clear day the haze is only the blue of distance and the whole island shows past the near land. Fog,
   // rain and deep night close in as they always did; closed right in, the camera's far end is what it was.
-  const reach = 320 * view() * (1 - 0.4 * deep) * scene.fog.far / fogFar, open = state.settings.farViews === false ? 0 : (1 - smooth(0.02, 0.35, fogAmt)) * (1 - smooth(0, 0.7, shower)) * (1 - smooth(0.1, 0.9, deep));
+  const reach = UNIT * view() * (1 - 0.4 * deep) * scene.fog.far / fogFar, open = state.settings.farViews === false ? 0 : (1 - smooth(0.02, 0.35, fogAmt)) * (1 - smooth(0, 0.7, shower)) * (1 - smooth(0.1, 0.9, deep));
   const far = open > 0.02 ? HORIZON : reach;
-  CULL.far = open > 0.02 ? HORIZON : 0; CULL.reach = reach;
+  CULL.far = open > 0.02 ? HORIZON : 0; CULL.reach = reach; CULL.eye = camera.position;
   LIGHT.wlFar.value.set(open > 0.02 ? open : 0, 1 / ((1100 + 3400 * skyLook[5] ** 1.3) * (1 - 0.5 * cover)), reach, 0);   // some days hazy, some crisp to the horizon
   LIGHT.wlSea.value.set(seaTop, lump, seaAmt > 0.01 ? 0.035 * seaAmt : 0);
   if (state.wind) LIGHT.wlWind.value.set(...blowing(state.wind), state.wind.speed, state.wind.t % 36000);
@@ -832,53 +834,73 @@ function workOn(steps, ms) {
   return s.done ? s.value : null;
 }
 
-// Makes every missing tile within 150 m at once (the bike needs ground under it), plus one more
-// tile per call, nearest first: a distant one, or one swapped between fine and coarse as the bike
-// comes near or goes away (fine within 200 m of its middle; it stays fine out to 240 m, so a tile on
-// the line is not rebuilt back and forth). One swapped is made `TILE_MS` a frame, the old one showing until it is ready: a
-// fine tile at one go was the longest hitch there was while riding. Drops tiles well past the fog.
-const TILE_MS = 3;
-let making = null;                     // the tile being swapped: { key, cell, look, steps }
-function updateTiles(x, z) {
-  const reach = 330 * view(), todo = [];
-  const build = (key, tx, tz, cell, ms = Infinity) => {
-    if (making?.key !== key || making.cell !== cell || making.look !== lookKey) making = { key, cell, look: lookKey, steps: tileSteps(tx, tz, cell) };
-    const tile = workOn(making.steps, ms);
-    if (!tile) return;
-    making = null;
-    const old = tiles.get(key);
-    if (old) { scene.remove(old); old.geometry.dispose(); for (const c of old.children) c.geometry.dispose(); }
-    tiles.set(key, tile);
-  };
-  for (let tz = Math.floor((z - reach) / TILE) * TILE; tz <= z + reach; tz += TILE) {
-    for (let tx = Math.floor((x - reach) / TILE) * TILE; tx <= x + reach; tx += TILE) {
-      if (tx < -world.HALF || tx >= world.HALF || tz < -world.HALF || tz >= world.HALF) continue;
-      const key = `${tx},${tz}`, have = tiles.get(key)?.cell, far = Math.hypot(tx + TILE / 2 - x, tz + TILE / 2 - z);
-      if (far > reach + 150) continue;   // a corner past where tiles are dropped, below: it was made and dropped again every frame
-      const cell = far < FINE || (have === 1 && far < FINE + 40) ? 1 : 4;
-      for (const c of tiles.get(key)?.children || []) { c.visible = far < 175; thin(c, far); }   // the plants are small: past this the fog has them anyway
-      if (have !== cell || tiles.get(key).look !== lookKey) todo.push([far, key, tx, tz, cell, have]);   // or drawn for another time of year
-    }
-  }
-  todo.sort((a, b) => a[0] - b[0]);
-  todo.forEach(([far, key, tx, tz, cell, have], i) => { if ((far < 150 && cell === 1 && have !== 1) || i === 0 && !have) build(key, tx, tz, cell); });
-  const next = todo.find(t => t[1] === making?.key) ?? todo[0];   // the one begun is finished first
-  const old = next && tiles.get(next[1]);
-  if (old && (old.cell !== next[4] || old.look !== lookKey)) build(next[1], next[2], next[3], next[4], TILE_MS);
-
+// Makes every missing tile within 150 m at once (the bike needs ground under it) and works on one other for `TILE_MS` a frame,
+// the old one showing until it is ready: a fine tile at one go was the longest hitch there was while riding. Fine cells go out to
+// FINE, and FINE + 40 for a tile that has them already, so one on the line is not made back and forth; from the air that is
+// measured from the camera's height, so flying over a wood makes none of its ferns. Past MID the cells are coarser still.
+// Tiles are made AHEAD of where the view ends, and the view waits for them (`groundTo`, reach.js), the far land (farland.js)
+// showing till then: nothing is seen to appear. What to do is worked out again only after 4 m or a change.
+const TILE_MS = 3, MID = 700, AHEAD = 70;
+let making = null;                     // the tile being made: { key, cell, look, steps }
+let tileJobs = [], scanned = null;        // tiles to make, the most wanted first, and what that was worked out for
+function scanTiles(x, z, up, R) {
+  tileJobs = [];
+  let nearest = Infinity;
+  const out = UNIT * view() + 40;
   for (const [key, tile] of tiles) {
     const [tx, tz] = key.split(',').map(Number);
-    if (Math.hypot(tx + TILE / 2 - x, tz + TILE / 2 - z) > reach + 150) { scene.remove(tile); tile.geometry.dispose(); tile.children[0]?.geometry.dispose(); tiles.delete(key); }
+    if (offTile(tx, tz, x, z) > R + 100) { dropTile(tile); tiles.delete(key); }
   }
+  for (let tz = Math.max(-world.HALF, Math.floor((z - R) / TILE) * TILE); tz <= z + R && tz < world.HALF; tz += TILE) {
+    for (let tx = Math.max(-world.HALF, Math.floor((x - R) / TILE) * TILE); tx <= x + R && tx < world.HALF; tx += TILE) {
+      const off = offTile(tx, tz, x, z);
+      if (off > R) continue;
+      const key = `${tx},${tz}`, old = tiles.get(key), have = old?.cell, far = Math.hypot(tx + TILE / 2 - x, tz + TILE / 2 - z, up);
+      const cell = far < FINE || (have === 1 && far < FINE + 40) ? 1 : far < MID || (have === 4 && far < MID + 80) ? 4 : 10;
+      if (old) for (const c of old.children) { c.visible = far < 175; thin(c, far); }   // the plants are small: past this the fog has them anyway
+      if (!have) nearest = Math.min(nearest, off);
+      if (have !== cell || old.look !== lookKey) tileJobs.push({ key, tx, tz, cell, have, now: far < 150 && cell === 1 && have !== 1 || !have && off < 60, rank: have || off > out ? far : far - 1e5 });   // or drawn for another time of year
+    }
+  }
+  tileJobs.sort((a, b) => a.rank - b.rank);
+  groundTo = nearest;
+}
+const offTile = (tx, tz, x, z) => Math.hypot(Math.max(tx - x, 0, x - tx - TILE), Math.max(tz - z, 0, z - tz - TILE));
+function dropTile(tile) { scene.remove(tile); tile.geometry.dispose(); for (const c of tile.children) c.geometry.dispose(); }
+function updateTiles(x, z) {
+  const R = UNIT * seeing.most + AHEAD, by = Math.hypot(camera.position.x - x, camera.position.z - z), high = by < 40 ? camera.position.y - world.height(x, z) : 0, up = high > 25 ? high : 0;
+  const S = scanned;
+  if (!S || Math.hypot(x - S.x, z - S.z) > 4 || Math.abs(up - S.up) > 10 || S.R !== R || S.look !== lookKey) { scanTiles(x, z, up, R); scanned = { x, z, up, R, look: lookKey }; }
+  if (!tileJobs.length) return;
+  const build = (j, ms) => {
+    if (making?.key !== j.key || making.cell !== j.cell || making.look !== lookKey) making = { key: j.key, cell: j.cell, look: lookKey, steps: tileSteps(j.tx, j.tz, j.cell) };
+    const tile = workOn(making.steps, ms);
+    if (!tile) return false;
+    making = null;
+    const old = tiles.get(j.key);
+    if (old) dropTile(old);
+    tiles.set(j.key, tile);
+    return true;
+  };
+  let made = false;
+  for (const j of tileJobs) if (j.now) made = build(j, Infinity) || made;
+  // The one begun is finished first; then as many more as there is time for. A new place, with little round it yet, gets more.
+  const until = performance.now() + (groundTo < UNIT * BASE ? 3 : 1) * TILE_MS;
+  for (let rest = tileJobs.filter(j => !j.now), left; rest.length && (left = until - performance.now()) > 0;) {
+    const j = rest.find(j => j.key === making?.key) ?? rest[0];
+    if (!build(j, left)) break;
+    made = true; rest = rest.filter(o => o !== j);
+  }
+  if (made) scanned = null;
 }
 
 // Drops the tiles within r of (x, z), after the ground there has changed (trail work); updateTiles makes them again.
 function retile(x, z, r) {
-  making = null;
+  making = scanned = null;
   for (const [key, tile] of tiles) {
     const [tx, tz] = key.split(',').map(Number);
     if (x + r < tx || x - r > tx + TILE || z + r < tz || z - r > tz + TILE) continue;
-    scene.remove(tile); tile.geometry.dispose(); tiles.delete(key);
+    dropTile(tile); tiles.delete(key);
   }
   updateTiles(bike.x, bike.z);
 }
@@ -930,10 +952,12 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
   for (const t of world.TREES) blockOf(t[0], t[1])[t[3] === 4 ? 'cypress' : t[3] === 3 ? 'cacti' : t[3] === 2 ? 'palms' : KINDS_OF_TREE[treeOf(t)].form === 'joshua' ? 'joshuas' : t[3] ? 'leafy' : KINDS_OF_TREE[treeOf(t)].parasol ? 'parasols' : 'pines'].push(t);
   for (const b of world.BUSHES) blockOf(b[0], b[1]).bushes.push(b);
   // Bare branches: five limbs out and up from high on the trunk, and a short leader, all inside the crown.
-  const limbs = [];
+  const limbs = [], blades = [];   // blades: the same limbs as flat slivers, for trees far off
+  const blade = len => new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-0.09, 0, 0, 0.09, 0, 0, 0, len, 0, 0.09, 0, 0, -0.09, 0, 0, 0, len, 0], 3));
   for (let k = 0; k < 5; k++) {
     const a = k * 1.257 + 0.3, tilt = 0.75 + 0.12 * (k % 3), len = 2.1 + 0.25 * (k % 2), y0 = 4.6 + 0.35 * k;
     limbs.push(new THREE.CylinderGeometry(0.03, 0.07, len, 4, 1, true).translate(0, len / 2, 0).rotateZ(tilt).rotateY(a).translate(0, y0, 0).toNonIndexed());
+    blades.push(blade(len).rotateZ(tilt).rotateY(a).translate(0, y0, 0));
   }
   limbs.push(new THREE.CylinderGeometry(0.02, 0.06, 2.2, 4, 1, true).translate(0, 7.6, 0).toNonIndexed());
   const branchShape = new THREE.BufferGeometry();
@@ -1056,7 +1080,21 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
     mirrored();
   };
   for (const _ of dress(look));
-  trees = createGather(scene, sets, [sun, headlamp]);
+  // The shapes past 230 m (gather.js), where a tree is a few dots wide: 8 to 13 triangles in place of 24 to 30, and thin blades for limbs.
+  const farTrunk = (r, h) => new THREE.ConeGeometry(r, h, 3, 1, true).translate(0, h / 2, 0);
+  const farLimbs = new THREE.BufferGeometry();
+  farLimbs.setAttribute('position', new THREE.Float32BufferAttribute(blades.flatMap(g => [...g.attributes.position.array]), 3)); farLimbs.computeVertexNormals();
+  // A crown: four corners low down and four higher and narrower, turned an eighth, with a lid. No underside.
+  const lump = [], ring = (k, turn, w, y) => [w * Math.cos((k + turn) * Math.PI / 2), y, w * Math.sin((k + turn) * Math.PI / 2)];
+  for (let k = 0; k < 4; k++) lump.push(ring(k, 0, 1, -0.45), ring(k, 0.5, 0.72, 0.62), ring(k + 1, 0, 1, -0.45), ring(k, 0.5, 0.72, 0.62), ring(k + 1, 0.5, 0.72, 0.62), ring(k + 1, 0, 1, -0.45));
+  for (const [a, b] of [[1, 2], [2, 3]]) lump.push(ring(0, 0.5, 0.72, 0.62), ring(b, 0.5, 0.72, 0.62), ring(a, 0.5, 0.72, 0.62));
+  const farCrown = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(lump.flat(), 3)).scale(2.7, 2.3, 2.7).translate(0, 7.7, 0);
+  farCrown.computeVertexNormals();
+  trees = createGather(scene, sets, [sun, headlamp], {
+    bushes: { crowns: new THREE.ConeGeometry(0.62, 0.7, 4, 1, true).translate(0, 0.35, 0) },
+    pines: { trunks: farTrunk(0.32, 5), crowns: new THREE.ConeGeometry(1.55, 6.4, 5, 1, true).translate(0, 5.9, 0) },
+    leafy: { trunks: farTrunk(0.24, 9), branches: farLimbs, crowns: farCrown },
+  });
   mirrored();
   nearTrees = createNearTrees(scene, sets);
   scene.onBeforeRender = (r, s, cam) => { trees.frame(camera); if (cam === camera) nearTrees.frame(camera); };   // as it is drawn, wherever the camera has been put
@@ -1468,7 +1506,7 @@ const squares = (things, where) => {
     });
     return mesh;
   });
-  for (const mesh of [...rocks, ...logs, ...roots]) { mesh.castShadow = true; mesh.matrixAutoUpdate = false; scene.add(mesh); }
+  for (const mesh of [...rocks, ...logs, ...roots]) { mesh.userData.low = mesh.castShadow = true; mesh.matrixAutoUpdate = false; scene.add(mesh); }
   // A trail over bare slickrock wears no line into it, so it is marked with painted white dashes.
   const dashes = [];
   for (const p of world.PATHS) if (p.surface === 'rock') {
@@ -5859,7 +5897,7 @@ if (SECOND) {
     me: () => activities.standing() ?? bike, month: m => { state.year = m; state.settings.seasons = 'still'; },
     // The game's own bike and finds, there or not. on: a build to be riding, or the one you have.
     game(on, build = null) { put(on); if (on) { camera.fov = FOV0; camera.updateProjectionMatrix(); if (build) state.build = build; bike.onStand = false; refit(); firstFrame = true; cruise = false; } else { if (activities.busy()) activities.bring(); bikeMesh.removeFromParent(); } },
-    dark: () => 1 - daylight().day, lifts: () => moveChairs(performance.now()), clock: h => { sceneClock = h; skyFresh = true; }, fire: f => { secondFire = f; }, sun: f => { sunWrong = f; skyFresh = true; }, flakes: k => { snowFalls = k; }, sunset: k => { sunsetIs = k; }, freshSky: () => { skyFresh = true; }, near: close => { const n = close ? 0.03 : NEAR0; if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } },
+    dark: () => 1 - daylight().day, lifts: () => moveChairs(performance.now()), clock: h => { sceneClock = h; skyFresh = true; }, fire: f => { secondFire = f; }, sun: f => { sunWrong = f; skyFresh = true; }, flakes: k => { snowFalls = k; }, sunset: k => { sunsetIs = k; }, freshSky: () => { skyFresh = true; }, see: k => seeing.wish(k), near: close => { const n = close ? 0.03 : NEAR0; if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } },
     air: (dt, going) => { hearWorld(dt); fallNow(dt); trailFx.frame(dt, going ? undefined : camera.position); skyNow(dt, going); seasonNow(dt); } });
 }
 // The cat's rounds, on Homespoke (catwalk.js): the story says when it is out, and it is out by itself without one.
@@ -5872,6 +5910,7 @@ renderer.setAnimationLoop(now => {
   bikeDetail(state.settings.bikeDetail);
   if (drawn < 3 && ++drawn === 3) loaded();
   const dt = Math.max(0.001, Math.min((now - last) / 1000, 0.05));   // never zero or negative: the first frame's clock can read earlier than the page's start, and the physics divides by dt
+  seeing.took(now - last);
   last = now;
   if (second?.frame(dt)) { dominoStreet?.away(); return; }                      // the story's own frame; in the parts where the game is yours it only watches
   if (now > toastUntil) toastEl.classList.remove('show');

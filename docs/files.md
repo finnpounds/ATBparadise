@@ -218,6 +218,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/biomes.js` | Looks only: a made-up map's `biomes` (patches of country, each an ellipse with a soft, wobbling rim and maybe a height band) and which one a place or a tree belongs to. main.js draws trees and ground by them. |
 | `src/falls.js`, `src/waterMesh.js` | Waterfalls: falls.js finds them (no rendering, no dice); waterMesh.js draws them, their foam, and the shallows and surf along the shores. Looks and sound only. |
 | `src/meadow.js` | Looks only: the meadow grass round the camera. |
+| `src/reach.js` | How far you can see: the View distance setting (`VIEWS`), held in by a crowd of bikes, slow frames and ground not made yet. No rendering. |
 | `src/homeCountry.js` | Looks only: what people made out in the country on Homespoke: Lantern Wood's lanterns, Sundown Field's bench, the hot spring, garden plots, the pharmacist's hedge, stiles, gates. `COUNTRY[kind]({ ground })` makes one. |
 | `src/homePlots.js` | The same things as sizes and places, no rendering: what is solid, stood on and sat on, where lanterns hang along a trail, `plotAt` (one put down in the world, its boxes on or off), `onPlot` (no long grass there). |
 | `src/smallPlaces.js` | The rules of Homespoke's five small places to do something at, no rendering: the big swing, the kites, the bell fence and its tune, paper boats, the music mill's drums; how much room each takes (`SMALL`, taken up in homePlots.js). |
