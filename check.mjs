@@ -6561,6 +6561,24 @@ if (!process.env.MAP) {
     if (t > 30 && !a.leaving) R.leave(r, null);
   }
   for (const g of ['wave', 'nod', 'laugh', 'shrug', 'cheer', 'offer', 'give', 'take']) { P.act(me, g, [0, 0, 1]); for (let k = 0; k < 20; k++) P.live(me, dt, { x: sx, y: 0, z: sz, face: 0, look: [0, 1, 0], sesh: { hold: 'beer', id: 'house', left: 1 }, lift: k / 20 }); }
+  // Sitting (Finn, 2026-12-24: picnics): on the ground, an edge or a seat, the hips are as high as what they are on, and they get up again.
+  const hips = () => me.skeleton.boneMatrices[13], sat = [['cross', 0.12], ['out', 0.115], ['knees', 0.115], ['side', 0.12], ['edge', 0.105], [1, 0.55]].map(([sit, high]) => { for (let k = 0; k < 180; k++) P.live(me, dt, { x: sx, y: 0, z: sz, face: 0, look: null, sit }); return Math.abs(hips() - high); }), low = Math.max(...sat);
+  for (let k = 0; k < 180; k++) P.live(me, dt, { x: sx, y: 0, z: sz, face: 0, look: null });
+  expect(low < 0.03 && hips() > 0.8, `people should sit down on what they sit on and get up again: ${low.toFixed(3)} m out, ${hips().toFixed(2)} m standing`);
+  // Picnics (picnics.js): two riders are found a place on grass and sit; yours gets company, and everybody is up and away again when it is packed.
+  {
+    const { createPicnics, WORDS } = await import('./src/picnics.js'), RR = createRiders(rand), said = [];
+    const Q = createPicnics({ scene: { add() {} }, world, riders: RR, say: (r, line) => said.push(line), toast() {} }), far = world.PATHS.filter(p => p.surface !== 'road'), at = { x: 0, z: 0, look: 0 };
+    let tries = 0, own = null;
+    for (; tries < 60 && !Q.theirs(); tries++) { const p = far[Math.floor(rand() * far.length)]; at.x = p.pts[0]; at.z = p.pts[1]; Q.soon(); Q.step(dt, at, true); }
+    const T = Q.theirs(), seat = r => Math.hypot(r.at.walk[0] - r.at.stand[0], r.at.walk[1] - r.at.stand[1]), run = n => { for (let k = 0; k < n; k++) { RR.step(dt, { x: 1e5, z: 1e5, v: 0, heading: 0 }); Q.step(dt, at, true); } };
+    if (T) { at.x = T.P.x; at.z = T.P.z; run(600); }
+    const pair = T ? T.at.filter(r => r?.at?.picnic?.down && seat(r) < 0.05).length : 0, talked = said.length;
+    if (T) for (let k = 0; k < 400 && !own; k++) { const a = k * 2.4, x = T.P.x + Math.sin(a) * (6 + k * 0.4), z = T.P.z + Math.cos(a) * (6 + k * 0.4); if (!Q.layOut(x, z, 0)) own = Q.mine(); }
+    if (own) { at.x = own.P.x; at.z = own.P.z; Q.sitDown(Q.near(at.x, at.z)); run(3600); }
+    const guests = own ? own.at.filter(r => r?.at?.picnic?.down) : []; Q.getUp(); Q.pack(); run(900);
+    expect(T && pair === 2 && talked >= 1 && guests.length >= 1 && guests.every(r => !r.at) && WORDS.every(w => w.length > 1), `picnics: ${tries} tries for a place, ${pair} of 2 sat, ${talked} lines, ${guests.length} came to yours, ${guests.filter(r => r.at).length} never left`);
+  }
   let bones = 0, bad = 0;
   me.traverse(o => o.isSkinnedMesh && o.skeleton.boneMatrices.forEach(v => { bones++; if (!Number.isFinite(v)) bad++; }));
   console.log(`Meeting people: a rider rides up ${(seen.roll * dt).toFixed(1)} s, off the bike in ${(seen.off * dt).toFixed(1)} s, back on in ${(seen.mount * dt).toFixed(1)} s; never moves more than ${(step * 100).toFixed(0)} cm or turns over ${turn.toFixed(1)} rad/s in a frame; ${bones / 16} bones`);
@@ -7321,7 +7339,7 @@ console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n 
 let failed = fail.length > 0;
 if (!process.env.MAP) {
   const { spawnSync } = await import('child_process');
-  for (const id of Object.keys(MAPS).filter(id => !MAPS[id].retired)) if (id !== MAP_ID) {
+  if (!process.env.ALONE) for (const id of Object.keys(MAPS).filter(id => !MAPS[id].retired)) if (id !== MAP_ID) {   // ALONE: pages.yml has each map on a machine of its own
     console.log(`\n======== ${MAPS[id].name} (MAP=${id}) ========`);
     failed = spawnSync(process.execPath, [new URL(import.meta.url).pathname], { env: { ...process.env, MAP: id }, stdio: 'inherit' }).status !== 0 || failed;
   }

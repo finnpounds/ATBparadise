@@ -66,13 +66,13 @@ function scarf({ colors = [0x7a2f2a, 0xd9a441, 0x3f6b5c, 0xe9e2d2] } = {}) {
 }
 const cone = () => solid([[B(0.3, 0.022, 0.3), 0xf0601f, 0, 0, 0], [C(0.022, 0.115, 0.4, 16), 0xf0601f, 0, 0.21, 0], [C(0.0545, 0.083, 0.12, 16).scale(1.02, 1, 1.02), 0xf2f2ee, 0, 0.24, 0]]);
 // Snow lying on the head and the shoulders. grow(0 to 1).
-function snow() {
-  const root = new THREE.Group(), all = solid([[ball(0.1, 2).scale(1, 0.34, 1.05), 0xf6f9fd, 0, 0.775, 0], ...[-1, 1].map(s => [ball(0.065, 2).scale(1.15, 0.24, 0.9), 0xf6f9fd, s * 0.12, 0.592, 0])]);
+function snow({ head = true } = {}) {
+  const root = new THREE.Group(), all = solid([...head ? [[ball(0.1, 2).scale(1, 0.34, 1.05), 0xf6f9fd, 0, 0.775, 0]] : [], ...[-1, 1].map(s => [ball(0.065, 2).scale(1.15, 0.24, 0.9), 0xf6f9fd, s * 0.12, 0.592, 0])]);
   root.add(all); root.grow = k => { all.visible = k > 0.03; all.position.y = -0.03 * (1 - k); all.scale.set(0.75 + 0.25 * k, 1, 0.75 + 0.25 * k); }; root.grow(1);
   return root;
 }
 const half = () => { const s = sandwich(); s.root.updateMatrixWorld(); const h = s.halves[0]; h.removeFromParent(); h.position.set(0, 0, 0); h.rotation.set(0, 0, 0); const g = new THREE.Group(); g.add(h); return g; };
-const MADE = { coat: o => [BONE.chest, coat(o)], umbrella: o => [BONE.chest, umbrella(o)], scarf: o => [BONE.chest, scarf(o)], cone: () => [BONE.head, cone(), [0, 0.3, -0.015], [-0.08, 0.4, 0.09]], snow: () => [BONE.chest, snow()], sandwich: () => [BONE.handR, half(), [0, -0.03, 0.06], [0.2, 0.8, 1.5]] };
+const MADE = { coat: o => [BONE.chest, coat(o)], umbrella: o => [BONE.chest, umbrella(o)], scarf: o => [BONE.chest, scarf(o)], cone: () => [BONE.head, cone(), [0, 0.3, -0.015], [-0.08, 0.4, 0.09]], snow: o => [BONE.chest, snow(o)], sandwich: () => [BONE.handR, half(), [0, -0.03, 0.06], [0.2, 0.8, 1.5]] };
 export function put(F, what, o = {}) { const [bone, g, at, turn] = MADE[what](o); return pin(F, bone, g, at, turn); }
 
 // His right arm in plaster, from below the elbow over the whole hand, on a figure seen whole.
