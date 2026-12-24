@@ -993,6 +993,7 @@ const PLANTED = [];
   const walls = PIECES.flatMap(p => p[4]?.points ?? p[4]?.line ?? []), put = (x, z, s, k = 1, m = 2.6) => clear(x, z, m) && !walls.some(q => Math.hypot(q[0] - x, q[1] - z) < 2.4) && !PLANTED.some(t => Math.hypot(t[0] - x, t[1] - z) < 5) && PLANTED.push([r1(x), r1(z), r2(s), k]);
   for (let x = -96; x < 134; x += 21) { put(x + 8 + R() * 4, streetZ(x + 10) - 24 - R() * 6, 0.9 + R() * 0.5); if (x < 60) put(x + 8 + R() * 4, streetZ(x + 10) + 25 + R() * 6, 0.8 + R() * 0.5); }          // back yards
   for (const x of [-86, -31, 12, 40, 96, 126]) put(x + 3, streetZ(x) - 6.6, 0.75 + R() * 0.25, 1, 2.2);                                      // and a few on the street itself
+  for (let x = -98; x < 140; x += 13) for (const s of [-1, 1]) { const at = x + s * 3 + R() * 2; if (at < -54 || at > -38) put(at, streetZ(x) + s * (6.9 + R() * 0.8), 0.62 + R() * 0.26, 1, 2.2); }          // maples down both sides of Spoke Street
   for (let x = -260; x < 330; x += 19) if (!(x > -186 && x < -88)) put(x + R() * 6, at2(x, 'Lake Road') + (x > 40 && x < 330 ? -7.5 : 8.5), 0.9 + R() * 0.45);   // the road out along the lake
   for (let k = 0; k < 7; k++) put(-176 + k * 17, -9 - (k % 2) * 3, 0.85 + R() * 0.3);
   for (let i = 0; i < 9; i++) for (let j = 0; j < 7; j++) put(-212 + i * 11.5 + (j % 2) * 3, 216 + j * 11.5, 0.5 + R() * 0.12, 1, 2.4);        // the orchard, in rows
@@ -1131,7 +1132,7 @@ const places = {
   canoes: [{ n: 'the boathouse', ...(([x, z]) => ({ x: r1(x), z: r1(z) }))(lk('The Long Look', -100, 3)) }],
   courseNear: [-590, 20, 130], hushed: [[-591, -411, 40], [-60, 30, 300], [260, 60, 300], [600, -60, 200], [-62, 554, 60], [362, 168, 60]],
   sprints: [['Fresh Bread', 26], ['Best Day', 26], ['Fernway', 24], ['Old Friend', 24], ['Kite Line', 24], ['Long Look Loop', 24], ['Golden Hour', 24], ['Lantern Wood', 22], ['Edge of Everything', 22], ['Early Bird', 24]],
-  sights: SIGHTS, lamps: [], mown: [[-150, 42, 74], [-222, 82, 16], [-84, 82, 18], [52, 103, 3.2], ...Array.from({ length: 11 }, (_, i) => [52 + i * 4, r1(103 + i * 0.4), 4.2]), ...Array.from({ length: 4 }, (_, i) => [r1(347 - 0.717 * i * 2.6), r1(160 + 0.697 * i * 2.6), 3.6]), [r1(CORNER.P[0] + CORNER.u[0] * 9 - CORNER.left[0] * 3), r1(CORNER.P[1] + CORNER.u[1] * 9 - CORNER.left[1] * 3), 8], ...BEND.solids.filter(q => q[2] === 0.6).map(q => [q[0], q[1], 1.9])],
+  sights: SIGHTS, lamps: [], mown: [...Array.from({ length: 13 }, (_, i) => [-100 + i * 19, r1(streetZ(-100 + i * 19)), 21]), [-150, 42, 74], [-222, 82, 16], [-84, 82, 18], [52, 103, 3.2], ...Array.from({ length: 11 }, (_, i) => [52 + i * 4, r1(103 + i * 0.4), 4.2]), ...Array.from({ length: 4 }, (_, i) => [r1(347 - 0.717 * i * 2.6), r1(160 + 0.697 * i * 2.6), 3.6]), [r1(CORNER.P[0] + CORNER.u[0] * 9 - CORNER.left[0] * 3), r1(CORNER.P[1] + CORNER.u[1] * 9 - CORNER.left[1] * 3), 8], ...BEND.solids.filter(q => q[2] === 0.6).map(q => [q[0], q[1], 1.9])],
   hides: [[-190, 95, 'behind the bike shop'], [-98, 41, 'behind the café']],
 };
 const N3 = 0xe0662a, MAPLE = [0xe0662a, 0xe8892c, 0xd0432e, 0xf0b040, 0xe8a030, 0xc93a2a, 0xb8b040], GOLD = [0xf0c040, 0xe8b030, 0xf4d060, 0xe0a030];
