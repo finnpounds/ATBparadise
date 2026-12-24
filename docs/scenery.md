@@ -94,7 +94,7 @@ Sky, clouds, far views, water, trees, plants, view distance, the headlamp.
 - View distance (Finn, 2026-12-24: "increase the render distance by a bunch ... for people who have crazy PCs, add some options ... if there's above a certain
   number of bikes in the area, don't do it ... increase render distance and make everything chill"; first asked for 2026-12-17). `src/reach.js`, rules only, checked in check.mjs:
   Near, Normal, Far, Farther, Farthest draw trees, trails and buildings to 240, 704, 1,024, 1,536 and 2,400 m (Normal was 448, Far 640). Fog, rain and night still pull it in by the same shares.
-  It comes in to 448 m with a crowd of bikes in the picture (`CROWD`, coarse.js) and for 8 s after, and in steps when frames average over 21 ms, trying again after a minute, then two, and so on. It is never
+  It comes in to 448 m with a crowd of bikes in the picture (`CROWD`, coarse.js) and for 8 s after, and in steps when frames average over 19.2 ms (21 until later on 2026-12-24), trying again after a minute, then two, and so on. It is never
   past the ground that is made (`groundTo`): tiles are made 70 m ahead of the view, 3 ms a frame, with the far land showing till then, so from the helicopter nothing pops. High up the fine ground
   under you is left out. Cells: 1 m within 200 m, 4 m to 700, 10 m past that.
   What pays for it: past 230 m a tree is a shape of 8 to 13 triangles in place of 24 to 30 (gather.js `far`, main.js), gathered only every 40 m; bushes, rocks, logs and roots stop at 450 m (`userData.low`);

@@ -10,7 +10,8 @@
 // The first two never take it under BASE, what Normal was until 2026-12-24.
 export const UNIT = 320, BASE = 1.4;
 export const VIEWS = { near: 0.75, normal: 2.2, far: 3.2, farther: 4.8, farthest: 7.5 };
-const SLOW = 21, EASY = 18.5, HOLD = 8, OUT = 0.35, IN = 0.8;   // ms a frame, the same, s, and how fast it goes out and comes in, a second (guesses)
+const SLOW = 19.2, EASY = 17.4, HOLD = 8, OUT = 0.35, IN = 0.8;   // ms a frame, the same, s, and how fast it goes out and comes in, a second (guesses)
+// SLOW: on a screen of 60 pictures a second, one in twelve missed (time counts, so a missed one weighs double). It was 21, one in seven, until the first ride through town ran near the edge.
 
 export function createReach(first) {
   let passed = 0, k = first, ceiling = Infinity, ms = 16, slowFor = 0, again = 60, rest = 0, crowdFor = 0, wished = null, wants = first, warm = 0, tried = false;
@@ -26,7 +27,7 @@ export function createReach(first) {
     took(t) {
       if (passed) { passed--; return; }
       if (!(t > 0 && t < 250) || (warm += t / 1000) < 10) return;   // nor do the first ten seconds, while things are still being made
-      ms += (t - ms) * Math.min(1, t / 1000);
+      ms += (t - ms) * Math.min(1, t / 4000);   // over some four seconds
       slowFor = ms > SLOW ? slowFor + t / 1000 : 0;
       rest = ms < EASY ? rest + t / 1000 : 0;   // easy frames in a row, in s
       if (slowFor > 2 && Math.min(k, ceiling) > BASE) {
