@@ -6290,6 +6290,58 @@ if (!process.env.MAP) {
   const shop = WORKSHOPS.findIndex(W => W.kind === 'shop'), owned = Object.fromEntries(Object.keys(SLOTS).map(s => [s, {}]));
   for (let r = 0; r < 12; r++) expect(C.bikes(shop, { odo: r * 4000 + 1, bought: [], owned, build: STOCK, garage: [] }).some(b => b.id === 'omnium-cargo'), `no Omnium at the bike shop at restock ${r}`);
   console.log(`Cargo bikes and mini velos: ${speeds.map(([id, r, t]) => `${id} ${r.road.toFixed(0)} km/h road, ${r.dirt.toFixed(0)} dirt, quick ${t.quick.toFixed(2)}`).join('; ')} (stock ${stock.road.toFixed(0)}, ${stock.dirt.toFixed(0)}, ${tuneFor(STOCK).quick.toFixed(2)})`);
+
+  // Fishing, as it is drawn (2026-12-24, on Finn's "an upgrade in ... the animations and doing things in the game"): a whole
+  // outing with every rod, off the bank and cast, a take, a fight with a jump in it, the fish held up and let go. Nothing in it
+  // may jump from one frame to the next: not the hands, the rod's tip, nor the fish. The rules are fishing.js's own.
+  {
+    const kept = { document: globalThis.document, random: Math.random }; let s = 7; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const el = () => ({ style: {}, dataset: {}, append() {}, classList: { contains: () => false }, width: 1, height: 1, getContext: kept.document.createElement().getContext });
+    globalThis.document = { createElement: el, body: el() };
+    const { createFishing } = await import('./src/angling.js'), F = await import('./src/fishing.js'), { Scene, PerspectiveCamera } = await import('./vendor/three.module.js');
+    const spot = world.PATHS.flatMap(p => Array.from({ length: p.pts.length / 2 }, (_, i) => F.bankNear(p.pts[2 * i], p.pts[2 * i + 1], 14))).find(p => p && [-0.06, 0, 0.06].every(o => Array.from({ length: 15 }, (_, i) => 3 + i * 3).every(d => surfaceAt(p.x + Math.sin(p.yaw + o) * d, p.z + Math.cos(p.yaw + o) * d) === 'water')));
+    expect(spot, 'fishing: no bank with room for the longest cast');
+    const said = [], heard = new Set();
+    for (const id of spot ? Object.keys(F.RODS) : []) {
+      const kind = F.RODS[id].kind, fly = kind !== 'spin', lure = fly ? 'adams' : 'mepps', camera = new PerspectiveCamera(60, 16 / 9, 0.1, 500);
+      const sound = new Proxy({}, { get: (t, k) => () => { heard.add(k); } }), state = { fishing: { ...F.freshFishing(), rods: [id], rod: id, lures: { [lure]: 9 }, lure } };
+      const g = createFishing({ scene: new Scene(), camera, state, save() {}, earn() {}, toast() {}, sound, panel: el() });
+      const aim = { x: 0, y: 0, held: false, a: false, b: false, style: false, tilt: 0, pad: true }, at = {}, most = { hands: 0, tip: 0, fish: 0 }, where = {};
+      let went = '';
+      const see = (k, p, on = true) => {
+        if (!on) { at[k] = null; return; }
+        const v = p.clone(); if (at[k]) { const d = v.distanceTo(at[k]); const w = k.startsWith('hand') ? 'hands' : k; if (d > most[w]) { most[w] = d; where[w] = `${g.phase} at ${g.now.t.toFixed(2)} s`; } } at[k] = v;
+      };
+      const run = (secs, o = {}) => {
+        for (let i = 0, n = Math.round(secs * 60); i < n; i++) {
+          g.frame(1 / 60, Object.assign(aim, o)); if (!went.endsWith(g.phase)) went += ' ' + g.phase;
+          const w = g.shown; w.body.updateMatrixWorld(true); w.rod.root?.updateMatrixWorld?.(true);
+          const inBody = q => w.body.worldToLocal(q);
+          w.arms.wrists.forEach((f, k) => see('hand' + k, inBody(f.getWorldPosition(new Vector3()))));
+          see('tip', inBody(w.rod.end.getWorldPosition(new Vector3())));
+          see('fish', w.fish?.position ?? new Vector3(), !!w.fish?.visible);
+        }
+      };
+      g.start(spot); run(0.6);
+      run(fly ? 2.55 : 0.85, { held: true, a: true }); run(0.1, { held: false, a: false });
+      for (let i = 0; i < 300 && g.phase !== 'fish'; i++) run(1 / 60);
+      expect(g.phase === 'fish', `fishing with the ${id}: the cast came to '${g.phase}'`); if (g.phase !== 'fish') continue;
+      run(0.5); const m = g.now;
+      m.fish = { id: 'rainbow', inches: 14, lb: F.weightOf('rainbow', 14) }; m.take = F.take(lure, 'rainbow', Math.random); m.phase = 'take'; m.t = 0; m.nib = 0;
+      run(0.3); run(1 / 60, { style: true }); run(0.6, { style: false }); expect(g.phase === 'fight', `fishing with the ${id}: the hook set, but it is '${g.phase}'`); if (g.phase !== 'fight') continue;
+      m.jumpT = 0.8; run(0.9);
+      for (let i = 0; i < 3600 && g.phase === 'fight'; i++) { const f = m.fight; f.stamina = 0; f.run = 0; f.rest = 1; run(1 / 60, { held: true }); }
+      expect(g.phase === 'landed', `fishing with the ${id}: a tired fish came to '${g.phase}'`); if (g.phase !== 'landed') continue;
+      run(2, { held: false }); run(1 / 60, { a: true }); run(1.5, { a: false });
+      said.push(`${id} ${(most.hands * 100).toFixed(0)}/${(most.tip * 100).toFixed(0)}/${(most.fish * 100).toFixed(0)}`);
+      if (process.env.SHOW) console.log(id, most, where, went);
+      expect(most.hands < 0.12 && most.tip < 0.25 * g.shown.rod.len && most.fish < 0.35, `fishing with the ${id}: something jumps, ${JSON.stringify(most)} ${JSON.stringify(where)}`);
+      g.stop();
+    }
+    console.log(`Fishing, as drawn: the most the hands, the rod's tip and the fish move in a frame, cm: ${said.join(', ')}`);
+    for (const k of ['tackle', 'castLine', 'lureIn', 'fishOut', 'fishIn', 'reel']) expect(heard.has(k), `fishing: a whole outing never asks for ${k}`);
+    globalThis.document = kept.document; Math.random = kept.random;
+  }
   delete globalThis.document;
 }
 

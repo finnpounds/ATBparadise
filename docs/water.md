@@ -46,6 +46,10 @@ Fishing, canoes, the Oru, sailboats, rope swings, pond life, the shop dog, ambie
   up and down; `DRAGS` 50-90%, `state.fishing.drag`, 70% as before): light takes longer, tight turns a fish but a big one's head shakes
   can part the line. With a controller, the take, the runs, the head shakes, jumps and a parted line rumble. Your hands are drawn on
   the rod (the left one cranks as you reel) and under a fish held up, and a fish let go swims off. Not felt by Finn yet.
+- Fishing, how it looks and moves (Finn, 2026-12-24, for the story: "an upgrade in, like, you know, all the playability and the animations and doing things in the game"; `src/tackleMesh.js`, "How it all moves" in angling.js). Where older entries differ, this wins; the rules, bite times, buttons and pay are as they were.
+  You have two whole arms in your own sleeves. The rod loads behind you and the lure goes off its bending tip, the bobber goes under with a gulp, a trout rolls over a dry fly, the rod bends and pumps in the fight and the left hand turns that reel's own handle or holds the fly line, a hooked fish jumps clear of the rod to its left, and a landed one
+  swings up on the line into both hands, kicks now and then, and swims off when let go. On the ice a cranked auger drills the hole. Far fish are drawn up to 2.6 times life size (`farOff`), or nobody would see one jump at 60 ft. The cast, splashes, gulp, reel and drag are made in soundkit.js, quiet (`tackle()` has them made as the rod comes out).
+  check.mjs plays an outing with every rod and fails if a hand, the rod's tip or the fish jumps between frames. Nothing placed moved. Seen headless; not felt or heard by Finn, nor measured on a real GPU.
 - Boats (Finn, 2026-12-20: "hop in a canoe with your bike and maybe fish from the canoe or take it downstream ... Should be some boats
   sailing around. And you should be able to get in them. Maybe even like a folding kayak, like the Oru kayak ... find some high alpine lake
   and pop that thing in and boat around and like fly fish ... and then camp"): `src/boats.js` (rules) and `src/boating.js` (drawing,

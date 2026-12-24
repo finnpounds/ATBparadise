@@ -54,7 +54,8 @@ const clamp01 = x => Math.max(0, Math.min(1, x));
 // How loud each ambient loop is when it is all there (ambience.js's mix at 1). Set by tools/soundride.mjs so the world sits well
 // under the bike and none of it is ever the loudest thing: about -36 to -42 dBFS.
 const AMB_VOL = { leaves: 0.05, pines: 0.035, lap: 0.18, brook: 0.085, surf: 0.17, rain: 0.13, rainwater: 0.08, crickets: 0.04, katydids: 0.032, peepers: 0.042 };
-const NEAR_KIT = { frog_green: (sr, i) => ['frogCall', 'green', sr, 1600 + i], frog_bull: (sr, i) => ['frogCall', 'bull', sr, 1610 + i], plip: (sr, i) => ['splash', sr, 1620 + i, 0.05], splashBig: (sr, i) => ['splash', sr, 1630 + i, 1] };   // soundkit's maker, and what it is given
+const NEAR_KIT = { frog_green: (sr, i) => ['frogCall', 'green', sr, 1600 + i], frog_bull: (sr, i) => ['frogCall', 'bull', sr, 1610 + i], plip: (sr, i) => ['splash', sr, 1620 + i, 0.05], splashBig: (sr, i) => ['splash', sr, 1630 + i, 1],
+  swish: (sr, i) => ['rodSwish', sr, 1640 + i], gulp: (sr, i) => ['gulp', sr, 1650 + i], pawl: (sr, i) => ['reelPawl', sr, 1660 + i, true], crank: (sr, i) => ['reelPawl', sr, 1670 + i, false], fishy: (sr, i) => ['splash', sr, 1680 + i, 0.3] };   // soundkit's maker, and what it is given
 
 export function createSound() {
   let ctx, out, world, master, probe, verb, hiss, tyre, wind, skid, scrub, squeal, squealGain, buzz, buzzTone, buzzGain;
@@ -227,9 +228,10 @@ export function createSound() {
     return l;
   }
   // A one-shot from the bank out in the world: which side and how far (m), dulled and echoed with distance.
+  const makeNear = kind => { if (!ctx || bank[kind]) return; bank[kind] = []; const make = NEAR_KIT[kind]; for (let i = 0; i < 3; i++) offThread(make(ctx.sampleRate, i), x => bank[kind].push(toBuffer(x))); };
   function nearSound(kind, pan, dist, vol) {
     if (!ctx) return;
-    if (!has(kind)) { if (!bank[kind]) { bank[kind] = []; const make = NEAR_KIT[kind]; for (let i = 0; i < 3; i++) offThread(make(ctx.sampleRate, i), x => bank[kind].push(toBuffer(x))); } return; }   // made the first time it is wanted, a moment late
+    if (!has(kind)) return makeNear(kind);   // made the first time it is wanted, a moment late
     const v = vol * Math.min(1, 5 / (dist + 2)) * (0.4 + 0.6 * hushNow);
     if (v > 0.001) play(pick(kind), ctx.currentTime, { rate: rnd(0.93, 1.07), vol: v, pan, wet: Math.min(0.7, 0.15 + dist / 60), filter: ['lowpass', Math.max(900, 9000 * 15 / (dist + 15))] });
   }
@@ -884,10 +886,17 @@ export function createSound() {
       hullBed.src.playbackRate.setTargetAtTime(0.8 + 0.35 * k, hullAt, 0.3);
     },
     plop(big = 0.5) { blip({ type: 'sine', freq: rnd(500, 700) - big * 200, to: rnd(1100, 1500), len: 0.05 + big * 0.05, vol: 0.06 + big * 0.1, wet: 0.2 }); blip({ noise: true, freq: 900, len: 0.08 + big * 0.2, vol: 0.04 + big * 0.1 }); },
-    rise() { blip({ type: 'sine', freq: rnd(260, 340), to: rnd(700, 900), len: 0.07, vol: 0.12, wet: 0.25 }); blip({ noise: true, at: 0.02, freq: 1400, len: 0.12, vol: 0.05 }); },
     tick() { blip({ type: 'triangle', freq: 1800, to: 1200, len: 0.025, vol: 0.1 }); },
-    drag() { blip({ noise: true, freq: rnd(3800, 4600), len: 0.03, vol: 0.06 }); blip({ type: 'square', freq: rnd(2100, 2400), len: 0.015, vol: 0.025 }); },
-    reel() { blip({ type: 'triangle', freq: rnd(2600, 3000), len: 0.012, vol: 0.035 }); },
+    // Fishing (angling.js; soundkit.js makes them). tackle() has them made as the rod comes out, so the first cast is heard. Distances in metres.
+    tackle() { for (const k of ['swish', 'gulp', 'pawl', 'crank', 'fishy', 'plip']) makeNear(k); },
+    castLine(k = 1) { nearSound('swish', 0.15, 1, 0.07 * k); },
+    lureIn(size, dist) { if (size > 0.3) nearSound('fishy', 0, dist, 0.16 * size); else nearSound('plip', 0, dist, 0.09); },
+    fishRise(dist) { nearSound('gulp', 0, dist, 0.13); nearSound('plip', 0, dist, 0.11); },
+    gulp(dist) { nearSound('gulp', 0, dist, 0.15); },
+    fishOut(dist = 1) { nearSound('fishy', 0, dist, 0.1); },
+    fishIn(dist) { nearSound('fishy', 0, dist, 0.17); },
+    drag() { nearSound('pawl', 0.15, 1, 0.035); },
+    reel() { nearSound('crank', 0.1, 1, 0.022); },
     // On foot (2026-12-19 sound pass): a footstep by what is underfoot, louder running; the kickstand flicked down or up;
     // a can cracked open; a lighter struck. All made here, no recordings.
     footstep(kind = 'dirt', run = false) {
