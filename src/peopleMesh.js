@@ -95,6 +95,7 @@ export function person(who, { extra = null, rest = null } = {}) {
     for (const m of L.thigh) along(m, b + THIGH_B, THIGH * k, ...m.userData.t);
     for (const m of L.shin) along(m, b + SHIN_B, SHIN * k, ...m.userData.t);
     for (const m of L.arm) { const [a, z] = m.userData.t, up = z <= 0.5 + 1e-9; if (up) along(m, b + UPPER_B, UPPER * k, a * 2, z * 2); else along(m, b + FORE_B, FORE * k, a * 2 - 1, z * 2 - 1); }
+    if (w.cast && !i) for (const [r0, r1, bone, y, len] of [[0.05, 0.043, FORE_B, 0.17, 0.3], [0.041, 0.043, HAND_B, 0, 0.075]]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r1 * k, r0 * k, len * k, 12).translate(0, y * k, 0), new THREE.MeshLambertMaterial({ color: 0xf1eee6 })); take(m, b + bone, bone === HAND_B ? new THREE.Matrix4().makeRotationX(Math.PI / 2) : new THREE.Matrix4()); }   // who.cast: the right arm in plaster
     take(L.knee, b + SHIN_B, new THREE.Matrix4().makeScale(...L.knee.scale)); take(L.elbow, b + FORE_B, new THREE.Matrix4().makeScale(...L.elbow.scale));
     L.shoe.position.set(0, 0, 0); L.shoe.updateMatrixWorld(true);
     L.shoe.traverse(o => { if (o.isMesh) take(o, b + FOOT_B, o.matrixWorld.clone()); });
@@ -201,6 +202,7 @@ export function live(me, dt, want) {
   S.talk += ((want.talk ? 1 : 0) - S.talk) * ease(dt, 6);
   if (want.talk && (S.beatT -= dt) < 0) { S.beatT = 0.7 + Math.random() * 1.1; S.side = Math.random() < 0.3 ? 0 : Math.random() < 0.5 ? 1 : 2; }   // neither, the left, both
   S.squat += ((want.squat ?? 0) - S.squat) * ease(dt, 4);
+  S.sit = S.sit === undefined ? want.sit ?? 0 : S.sit + ((want.sit ?? 0) - S.sit) * ease(dt, 3.4);
   S.dance += ((want.beat != null ? 1 : 0) - S.dance) * ease(dt, 5);
   if (S.gest && (S.gest.t += dt) > S.gest.lasts) S.gest = null;
   me.position.set(S.x, S.y, S.z); me.rotation.set(0, S.yaw, 0);
@@ -225,17 +227,18 @@ function bend(a, b, l1, l2, tx, ty, tz) {
   return mid.copy(a).addScaledVector(dir, at).addScaledVector(a3.normalize(), out);
 }
 function solve(me, dt, want) {
-  const S = me.userData.life, rig = me.userData.held, k = S.k, t = S.t, G = gait(S.speed), go = S.go, D = S.dance, sq = S.squat, still = (1 - go) * (1 - D) * (1 - sq);
+  const S = me.userData.life, rig = me.userData.held, k = S.k, t = S.t, G = gait(S.speed), go = S.go, D = S.dance, sq = S.squat, sit = S.sit ?? 0, still = (1 - go) * (1 - D) * (1 - sq) * (1 - sit);
   const gest = S.gest, g = gest?.name, gt = gest ? gest.t : 0, on = gest ? smooth(clamp(Math.min(gt / 0.3, (gest.lasts - gt) / 0.35), 0, 1)) : 0;
   const o = want.off && want.off.t < 1 ? want.off.t : 1, hold = want.sesh?.hold ?? null, lift = want.lift ?? 0;
   const beat = want.beat ?? 0, pb = Math.PI * beat, way = want.dance ?? 0;
   // Hips: over the leg that bears the weight, bobbing with the stride, down to squat, going with the music.
   const w = S.weight * still, laugh = g === 'laugh' ? on : 0, breath = Math.sin(t * 1.55), shuffle = S.turning * (1 - go) * (1 - D);
-  const hy0 = HIP * k + 0.03 * still - 0.012 * Math.abs(w) - G.bob * go * Math.abs(Math.sin(S.step)) - 0.02 * go - D * (0.03 + 0.06 * Math.abs(Math.sin(pb))) - 0.44 * k * sq - (o < 1 ? 0.02 : 0);
+  // want.sit 1: sat on something want.seat high (0.45), the feet want.feet [down, ahead] from there ([0, 0.45]): lower for a wall's edge or the step below.
+  const hs = HIP * k + 0.03 * still - 0.012 * Math.abs(w) - G.bob * go * Math.abs(Math.sin(S.step)) - 0.02 * go - D * (0.03 + 0.06 * Math.abs(Math.sin(pb))) - 0.44 * k * sq - (o < 1 ? 0.02 : 0), hy0 = hs + ((want.seat ?? 0.45) + 0.1 * k - hs) * sit;
   const hX = 0.035 * w * k + D * 0.045 * Math.sin(pb), hipYaw = D * 0.22 * Math.sin(pb / 2) + 0.05 * w, hipRoll = 0.055 * w - D * 0.06 * Math.sin(pb);
   set(HIPS, hX, hy0, -0.12 * sq * k, 0.1 * sq, hipYaw + 0.5 * G.twist * Math.sin(S.step) * go, hipRoll);
   // Chest: on the hips, level again over them; breathing, leaning into a walk, turned a little to what they look at.
-  const lookY = S.lookYaw, lean = G.lean * go + 0.012 * breath - 0.02 * still + 0.42 * sq + D * 0.05 * Math.cos(pb * 2) - 0.1 * laugh + 0.05 * laugh * Math.sin(gt * 26) + (g === 'offer' || g === 'give' || g === 'take' ? 0.09 * on : 0) + 0.03 * S.talk * Math.sin(t * 2.3);
+  const lookY = S.lookYaw, lean = G.lean * go + 0.012 * breath - 0.02 * still + 0.42 * sq + 0.14 * sit + D * 0.05 * Math.cos(pb * 2) - 0.1 * laugh + 0.05 * laugh * Math.sin(gt * 26) + (g === 'offer' || g === 'give' || g === 'take' ? 0.09 * on : 0) + 0.03 * S.talk * Math.sin(t * 2.3);
   const chestYaw = 0.25 * lookY - G.twist * Math.sin(S.step) * go - hipYaw * 0.6 * D + 0.04 * S.talk * Math.sin(t * 1.7);
   set(CHEST, hX, hy0, -0.12 * sq * k, lean, chestYaw, -0.7 * hipRoll);
   // Head: the rest of the look, and what it says: a nod, a tilt.
@@ -253,13 +256,14 @@ function solve(me, dt, want) {
     a1.set(s * 0.09 * k, 0, 0).applyMatrix4(mats[HIPS]);
     a2.set(s * (0.105 - 0.03 * go + 0.035 * free + 0.05 * sq) * k, 0.07 + G.lift * up * go + 0.05 * shuffle * Math.max(0, sn), G.reach * k * sn * go + (0.07 * free - 0.055 * still) * k + sq * (i ? 0.2 : -0.14) * k + 0.01 * still * s);
     let toe = ((sn < 0 ? 0.9 * G.lift / 0.34 * up - 0.35 * sn : -0.3 * sn) * go), out = s * (0.12 + 0.18 * free) * still;
+    if (sit > 0) a2.lerp(T.set(s * (0.13 + 0.03 * Math.sin(S.seed + i)) * k, 0.07 + (want.feet?.[0] ?? 0), ((want.feet?.[1] ?? 0.45) + (i ? 0.05 : -0.04)) * k), sit);
     if (sq > 0.01 && !i) { a2.y += 0.05 * sq; toe += 0.7 * sq; }                                     // the back foot up on its toes
     if (D > 0.01) { const l = Math.max(0, Math.sin(pb + (i ? Math.PI : 0))); a2.x += D * s * 0.05; a2.y += D * 0.06 * l; a2.z += D * 0.05 * l; toe += 0.35 * l * D; }
     if (o < 1) {                                               // astride, then the right leg back and over
       const e = clamp(o / 0.75, 0, 1), arc = Math.sin(Math.PI * e);
       if (i) a2.x += 0.1 * (1 - e); else { a2.x += (-0.12 - 0.35 * arc) * (1 - e * 0.6); a2.y += 0.78 * arc * k; a2.z -= 0.5 * arc * k; toe += 0.9 * arc; }
     }
-    bend(a1, a2, THIGH * k, SHIN * k, s * (0.12 + 0.35 * sq + 0.1 * free), 0.05, 1);
+    bend(a1, a2, THIGH * k, SHIN * k, s * (0.12 + 0.35 * sq + 0.1 * free), 0.05 + 1.4 * sit, 1);
     segment(b + THIGH_B, a1, mid); segment(b + SHIN_B, mid, a2);
     set(b + FOOT_B, a2.x, a2.y - 0.05, a2.z + 0.04, toe, out, 0);
 
@@ -281,6 +285,7 @@ function solve(me, dt, want) {
     const talks = S.talk * (busy ? 0 : S.side === 2 || (S.side === 1) === !!i ? 1 : 0);
     if (talks > 0.05 && !mine) { T.lerp(a2.set(s * (0.2 + 0.05 * Math.sin(t * 3.1)) * k, (0.2 + 0.05 * Math.sin(t * 5.3 + i)) * k, (0.3 + 0.04 * Math.sin(t * 4.1)) * k).applyMatrix4(mats[CHEST]), talks); curl = 0.2; flat = 0.35; ez = -0.4; }
     if (sq > 0.05 && !mine) { T.lerp(a2.set(s * (0.13 + 0.03 * Math.sin(t * 2.7 + i * 2)) * k, (0.42 + 0.04 * Math.sin(t * 3.9 + i)) * k, (0.5 + 0.03 * Math.sin(t * 2.1)) * k), sq); curl = 0.6; }
+    if (sit > 0.05 && !mine && !busy) { T.lerp(a2.set(s * 0.13 * k, 0.11 * k, 0.3 * k).applyMatrix4(mats[HIPS]), sit); ex = s * 0.9; ey = -0.2; ez = -0.8; curl = 0.35; flat = 0.8; }                             // the hands on the knees
     if (D > 0.05) {
       const e = Math.sin(pb * (way % 3 === 0 ? 2 : 1) + (way % 3 === 1 && i ? Math.PI : 0)), high = way % 3 === 0 || (way % 3 === 2 && i);
       if (!busy) { T.lerp(high ? a2.set(s * 0.26 * k, (0.78 + 0.07 * e) * k, 0.16 * k).applyMatrix4(mats[CHEST]) : a2.set(s * (0.24 - 0.05 * e) * k, (0.24 + 0.09 * e) * k, (0.27 + 0.05 * e) * k).applyMatrix4(mats[CHEST]), D); rate = 18; curl = 0.8; }
