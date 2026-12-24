@@ -7,6 +7,7 @@ import { statue, wake, stop, put, pin, cast, says, hop, BONE } from './statues.j
 import { places, mine, goals, rider, trail, parked, rings, lantern, talk, snap, onScreen, smooth, JULY, JANUARY, EVENING } from './ch7kit.js';
 import { PLAYERS, MADE, PLAIN, CITY } from './cast.js';
 import { solid, B, C, gate as makeGate, controller, squeak, sandwich, createArm, createDama, chickadee, theCat } from './props.js';
+import { theirLight } from './theirlight.js';
 import { town } from './ch7town.js';
 import { days } from './ch7days.js';
 import { note } from './save.js';
@@ -167,17 +168,17 @@ export function steps(D) {
     S.dark = 1; yield* D.home(function* (H) {
       const Q = dim(H), { l } = H.deskThings(), plaster = Q.arm({ s: -1, cast: true }); l.screen.draw({ lines: [], square: 2 }); Q.par((function* () { for (;;) { yield; H.castRest(plaster); } })()); Q.dark = 1;
       const a = Q.par(Q.shot([[-0.86, 1.2, -0.95], [-0.62, 1.12, -1.9], 46], [[-0.12, 1.36, -1.22], [-0.05, 1.33, -1.98], 34], 3.4)); yield* Q.fade(0, 0.8); yield* Q.join(a); yield* Q.wait(1.1); yield* Q.line('It’s Thursday.', 1.7); yield* Q.wait(0.5); yield* Q.fade(1, 0.8);
-    }, { night: true, friend: { shoes: 'in', note: 'trash\nis\nthursday' } });
-    const H = P.home, g = P.gate, T = window.ownTown, out = g.face; S.dark = 1; clock(20.2); D.host.month(JANUARY); D.sky('snow', { wind: 1 }); D.place(g.x + 14, g.z - 7, 0); D.show('none');
-    const houses = T ? [...T.houses.values()].filter(h => Math.hypot(h.g.position.x - g.x, h.g.position.z - g.z) < 170 && h.windows?.length) : [], home = T?.at(H.x, H.z, 14);
-    for (const h of houses) { if (h === home) continue; T.hold(h.n ?? h, true); for (const w of h.windows) w.set('green'); } S.later(() => { for (const h of houses) if (h !== home) T.hold(h.n ?? h, false); });
+    }, { night: true, windows: 0xf0a050, friend: { shoes: 'in', note: 'trash\nis\nthursday' } });
+    const g = P.gate, out = g.face; S.dark = 1; clock(20.2); D.host.month(JANUARY); D.sky('snow', { wind: 1 }); D.place(g.x + 14, g.z - 7, 0); D.show('none');
+    // Everybody up and down the street is in there, and in there the sun is going down.
+    const theirs = theirLight(D, { hour: 18.2, hours: 0.034, month: JULY });
     const leaf = makeGate(); S.add(leaf.root).position.set(g.x, height(g.x, g.z), g.z); leaf.root.rotation.y = out;
     const him = D.folk({ kit: { ...D.HIS.kit, over: 'chore-coat', head: 'beanie', bottoms: 'jeans-rolled', shoes: 'boots', socks: 'crew-white' }, look: D.HIS.look }, off(g, -6).x, off(g, -6).z, out, { rest: 0 }); cast(him);
     const sack = pin(him, BONE.handL, solid([[new THREE.IcosahedronGeometry(0.2, 2).scale(1, 1.25, 0.9), 0x23252a, 0, -0.36, 0], [new THREE.IcosahedronGeometry(0.13, 1), 0x1c1e22, 0.1, -0.3, 0.07], [new THREE.IcosahedronGeometry(0.12, 1), 0x2a2d33, -0.09, -0.42, 0.06], [new THREE.ConeGeometry(0.075, 0.17, 7), 0x23252a, 0, -0.08, 0]])); him.want.hands = [null, [0.24, 0.86, 0.1]];
     const bin = solid([[C(0.27, 0.23, 0.72, 12), 0x5f6b66, 0, 0.36, 0], ...[0.18, 0.36, 0.54].map(y => [C(0.262 + y * 0.018, 0.262 + y * 0.014, 0.02, 12), 0x4e5955, 0, y, 0])]), lid = solid([[C(0.27, 0.29, 0.06, 12), 0x5f6b66, 0, 0, 0], [new THREE.TorusGeometry(0.05, 0.011, 5, 10, Math.PI), 0x3d4643, 0, 0.03, 0], [new THREE.IcosahedronGeometry(0.26, 2).scale(1, 0.24, 1), 0xf6f9fd, 0, 0.035, 0]]), bx = off(g, 2.2, -1.5); S.add(bin).position.copy(bx); S.add(lid).position.copy(bx).y += 0.75;
     // The gate, as it always has: wide, and back by itself, saying so.
     let k = 0, want = 0, sq = 0; beside(0, dt => { const was = k; k += clamp(want - k, -dt * 0.9, dt * 1.6); leaf.open(-k); if (Math.abs(k - was) > dt * 0.3 && (sq -= dt) < 0) { sq = 0.44; squeak(sound, (want > k ? 0.9 : 0.78) + 0.3 * k, 0.045); } });
-    const porch = new THREE.PointLight(0xffd2a0, 16, 17, 1.5), theirs = new THREE.PointLight(0x5cf59a, 18, 34, 1.3); S.add(porch).position.copy(off(g, -3.2, 1.2, 3.2)); S.add(theirs).position.copy(off(g, 15, 1, 2.6));   // his own porch, and what comes over the road from everybody else's
+    const porch = new THREE.PointLight(0xffd2a0, 16, 17, 1.5), over = new THREE.PointLight(0xffb050, 18, 34, 1.3); S.add(porch).position.copy(off(g, -3.2, 1.2, 3.2)); S.add(over).position.copy(off(g, 15, 1, 2.6)); theirs.lights.push(over);   // his own porch, and what comes over the road from everybody else's
     const e0 = off(g, 5.4, 3.4, 1.3), a0 = off(g, 0, -0.1, 0.95), e1 = off(g, 6.1, 3.0, 1.35), a1 = off(g, 1.1, -0.6, 0.95);
     S.wide(true); yield* S.until(() => false, 4); S.par(S.fade(0, 1.4)); S.par(S.shot([e0, a0, 38], [e1, a1, 38], 9));
     const go = function* (a, l, v = 1.15) { const q = off(g, a, l); yield* him.walk(q.x, q.z, v); };
@@ -187,10 +188,10 @@ export function steps(D) {
     him.want.hands = [[-0.28, 1.0, 0.36], [0.02, 1.25, 0.5]]; yield* S.wait(0.7); sack.off(); sound.tone({ type: 'triangle', freq: 110, len: 0.16, vol: 0.09, noise: 1 }); him.want.hands = [[-0.1, 0.98, 0.4], null]; for (let t = 0; t < 0.5;) { t += yield; const q = 1 - smooth(t / 0.5); lid.position.set(bx.x + 0.32 * q, bx.y + 0.75 + 0.35 * q, bx.z + 0.1 * q); lid.rotation.z = -0.7 * q; } sound.tone({ type: 'triangle', freq: 420, to: 360, len: 0.2, vol: 0.06 }); him.want.hands = null; yield* S.wait(0.6);
     // He looks up at it coming down. Behind him, all the way up the street and all the way back.
     him.want.face = out + 0.25; him.want.look = [him.want.x + Math.sin(out) * 3, him.want.y + 5.6, him.want.z + Math.cos(out) * 3]; him.want.rest = 3;
-    const u = him.at(), se = off(g, 0.3, 2.4, 1.35), hi = off(g, 9.6, -17, 7.4), sa = u.clone().setY(u.y + 1.45), ha = off(g, 9, 60, 0.5);
+    const u = him.at(), se = off(g, 0.3, 2.4, 1.35), hi = off(g, 6.6, -12, 4.3), sa = u.clone().setY(u.y + 1.45), ha = off(g, 9, 60, 0.5);
     S.look(se, sa, 40); yield* S.shot([se, sa, 40], [se.clone().lerp(sa, 0.12), sa, 38], 3.6); him.want.look = undefined;
     const rise = S.par(S.shot([off(g, 7.4, -6.5, 2.1), off(g, 5, 20, 1.5), 46], [hi, ha, 46], 9.5)); yield* S.wait(1.6);
-    S.par((function* () { yield* go(1.2, 0); want = 1; yield* go(-1.4, 0); want = 0; yield* go(-7, 0); })()); yield* S.join(rise); yield* S.wait(0.8); yield* S.fade(1, 1.6); S.wide(false); D.sky();
+    S.par((function* () { yield* go(1.2, 0); want = 1; yield* go(-1.4, 0); want = 0; yield* go(-7, 0); })()); theirs.hours = 0.125; yield* S.join(rise); theirs.hours = 0.01; yield* S.wait(1.6); theirs.sky = 'rain'; yield* S.wait(1.3); theirs.flash(); yield* S.wait(1.5); theirs.flash(); yield* S.wait(1.6); yield* S.fade(1, 1.6); S.wide(false); D.sky();
   }
 
   // ---- Showing off for nobody ----
