@@ -137,7 +137,8 @@ export function createStage({ renderer, scene, camera, sound, input, onMenu }) {
       if (!paused) {
         S.time += dt;
         if (saying && (sayT += dt) > saying) { el.say.style.opacity = 0; saying = 0; }
-        side = side.filter(r => { try { return !(r.done = r.gen.next(dt).done); } catch (e) { console.error(`${S.step}: ${e.stack}`); r.done = true; return false; } });
+        for (const r of [...side]) if (!r.done) try { r.done = r.gen.next(dt).done; } catch (e) { console.error(`${S.step}: ${e.stack}`); r.done = true; }
+        side = side.filter(r => !r.done);   // one of them may have started another meanwhile
         if (step?.next(dt).done) { step = null; after?.(); }
       }
       input.done();
