@@ -4,7 +4,7 @@
 // a notice board of delivery jobs, and trade-in.
 import { MAP_ID, MAPS, OPEN } from './maps.js';
 import { caps, glide, inView, legend } from './pad.js';
-import { EIGHTH, STRAINS, pantry, grams, addWeed, TREATS, BEERS, SMOKES, SNACKS, COFFEES, kinds, meals, strainOf, PAPERS, papersOf } from './snacks.js';
+import { EIGHTH, STRAINS, pantry, grams, addWeed, TREATS, BEERS, SMOKES, SNACKS, COFFEES, kinds, meals, strainOf, PAPERS, papersOf, BREWERS, brewerSays } from './snacks.js';
 import { ROSTER } from './riders.js';
 import { profile, mate, level, LEVELS } from './sesh.js';
 import * as THREE from 'three';
@@ -900,7 +900,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       const kit = [K.weed > 0 && [`🌿 ${grams(K.weed)} of ${esc(strainOf(state).name)}`, 'Roll a joint or a spliff, or pack a bowl'], K.tobacco > 0 && ['👝 Drum tobacco', `Enough to roll about ${K.tobacco} more`],
         ...Object.keys(PAPERS).map(z => papersOf(state, z) > 0 && [`🧻 ${PAPERS[z].name} papers ×${papersOf(state, z)}`, `${PAPERS[z].mm} mm long`]), K.tips > 0 && [`🧷 Filter tips ×${K.tips}`, 'One goes in each thing you roll'],
         K.grinder && ['⚙️ Grinder', 'Joints and spliffs roll in about half the time'], K.pipe && ['🫧 Glass pipe', 'Packs a bowl']].filter(Boolean).map(([name, note]) => item('data-roll="1"', 'Roll', true, name, `${note} · off the bike`));
-      return head('Food and smokes') + ([...rows, ...cooked, ...kit].join('') || none('Nothing: the corner store has all of it.'));
+      const brew = Object.entries(BREWERS).filter(([id, k]) => k.price && K[id]).map(([, k]) => item('', '', true, `${k.icon} ${k.name}`, 'Makes coffee off the bike, sat down with the stove: your bag, Food and smokes'));
+      return head('Food and smokes') + ([...rows, ...cooked, ...brew, ...kit].join('') || none('Nothing: the corner store has all of it.'));
     };
     const bag = () => head(`Bags ${used}/${carry === Infinity ? '∞' : carry} · ${state.kits} kits · ${state.lube} lube${summary(state, p) ? ' · ' + summary(state, p) : ''}`)
       + none(toolNote())
@@ -1008,8 +1009,9 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         + (W.kind === 'coop' || W.kind === 'shop' ? item('data-supply="stand"', `Buy · ${S.STAND_PRICE}`, state.caps >= S.STAND_PRICE, 'Repair stand', `For your garage: each holds one more bike you are building · you have ${S.stands(state)}, ${Math.min(S.standsUsed(state), S.stands(state))} in use`) : '')
         + item('data-supply="lube"', `Buy · ${LUBE_PRICE}`, state.caps >= LUBE_PRICE, 'Chain lube', `One use slows chain wear for ${US.miles(LUBE_LASTS)} miles`)
         + (W.coffee ? item('data-supply="coffee"', `Buy · ${COFFEE_PRICE}`, state.caps >= COFFEE_PRICE, 'Coffee', `12% more power for ${COFFEE_LASTS / 60} minutes`) : '')
-        + (W.coffee && !state.stove ? item('data-supply="stove"', `Buy · ${STOVE_PRICE}`, state.caps >= STOVE_PRICE, 'Camp stove and pot', 'For coffee outside: stop anywhere and press Enter. Twice as long at a summit or by the water') : '')
+        + (W.coffee && !state.stove ? item('data-supply="stove"', `Buy · ${STOVE_PRICE}`, state.caps >= STOVE_PRICE, 'Camp stove, pot and moka pot', 'For coffee outside: stop anywhere and press Enter. Twice as long at a summit or by the water') : '')
         + (W.coffee ? item('data-supply="beans"', `Buy · ${BEANS_PRICE}`, state.caps >= BEANS_PRICE, 'Bag of coffee beans', `${BEANS_POTS} pots${state.stove ? '' : ', for a camp stove'} · ${state.beans} in the bag`) : '')
+        + (W.coffee ? Object.entries(BREWERS).filter(([id, k]) => k.price && !pantry(state)[id]).map(([id, k]) => item(`data-supply="${id}"`, `Buy · ${k.price}`, state.caps >= k.price, k.buy, brewerSays(id))).join('') : '')
         + (W.coffee || W.kind ? head('Camping') + campShop() : '')
         + (!fridge(shop) ? '' : item('data-supply="beer"', `Buy · ${BEER_PRICE}`, state.caps >= BEER_PRICE, 'Six-pack of Narragansett', `Tricks pay double for ${BUZZ_LASTS / 60} minutes a can; the aim wobbles · ${state.beers} carried`)
         + item('data-supply="cigs"', `Buy · ${SMOKES_PRICE}`, state.caps >= SMOKES_PRICE, 'Pack of Marlboro Reds', `A steadier aim at the range, the tee and the mini golf for ${STEADY_LASTS / 60} minutes; each costs ${Math.round(LUNGS_PER * 100)}% of the sprint reserve · ${state.smokes} carried`))
@@ -2296,6 +2298,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       if (d.supply === 'lube') { state.caps -= LUBE_PRICE; state.lube++; }
       if (d.supply === 'coffee') { state.caps -= COFFEE_PRICE; state.boost = COFFEE_LASTS; }
       if (d.supply === 'stove') { state.caps -= STOVE_PRICE; state.stove = true; }
+      if (BREWERS[d.supply]?.price) { state.caps -= BREWERS[d.supply].price; pantry(state)[d.supply] = true; }
       if (d.supply === 'beans') { state.caps -= BEANS_PRICE; state.beans += BEANS_POTS; }
       if (d.camp) {                           // camping: a shelter or bag bought (left here if the bags are too small), or the kit left or packed
         const c = camp(state), carry = roomOf(state, bagRoom(resolve(getBuild()))), others = state.parcels.reduce((n, q) => n + q.size, 0);

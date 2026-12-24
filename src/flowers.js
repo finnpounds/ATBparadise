@@ -9,6 +9,7 @@
 import * as THREE from '../vendor/three.module.js';
 import * as world from './world.js';
 import { onGolf } from './venues.js';
+import { onPlot } from './homePlots.js';
 
 // A kind: [colour, shape, size m, height m, centre colour]. Shapes: 'dot' a small flat blossom, 'spike' an upright spire,
 // 'cup' a bigger open flower, 'sun' a sunflower on a tall stem.
@@ -67,7 +68,7 @@ export function flowersAt(tx, tz, size, t, biomeAt = () => [null, 0]) {
     const x = tx + hash(tx + i * 0.37, tz - i * 0.11) * size, z = tz + hash(tz + i * 0.23, tx + i * 0.53) * size, own = hash(x, z);
     if (own > much) continue;                                              // they come out a few at a time
     const drift = noise(x / 23 + 40, z / 23 - 17) * 0.7 + noise(x / 7 - 5, z / 7 + 31) * 0.3;
-    if (world.surfaceAt(x, z) !== 'grass' || world.underFloor(x, z) || onGolf(x, z, 1.5)) continue;
+    if (world.surfaceAt(x, z) !== 'grass' || world.underFloor(x, z) || onGolf(x, z, 1.5) || onPlot(x, z, 0.5)) continue;
     if (world.capAt(x, z) > 0.2) continue;                                 // nor on a glacier
     const woods = world.woodsAt(x, z);
     if (woods && (summer > 0.5 || own * 6 % 1 > 0.2)) continue;            // the woods' floor only in spring, and thinly
