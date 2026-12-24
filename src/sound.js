@@ -233,10 +233,11 @@ export function createSound() {
   }
 
   // A short burst that fades out: a tone sliding from freq to `to`, or noise above freq.
-  function blip({ at = 0, freq, to, type = 'square', len = 0.04, vol = 0.2, noise = false, wet = 0 }) {
+  function blip({ at = 0, freq, to, type = 'square', len = 0.04, vol = 0.2, noise = false, wet = 0, soft = 0 }) {   // soft: s it takes to come up, for what is far off
     if (!ctx) return;
     const t = ctx.currentTime + at, gain = ctx.createGain();
-    gain.gain.setValueAtTime(vol, t);
+    gain.gain.setValueAtTime(soft ? 0.0001 : vol, t);
+    if (soft) gain.gain.linearRampToValueAtTime(vol, t + soft);
     gain.gain.exponentialRampToValueAtTime(0.001, t + len);
     gain.connect(out);
     if (wet) { const s = ctx.createGain(); s.gain.value = wet; gain.connect(s).connect(verb); }
