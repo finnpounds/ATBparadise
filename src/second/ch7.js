@@ -213,11 +213,11 @@ export function steps(D) {
     const K = dama.K, m = dama.m, a = [m.ken, m.tama].map((o, i) => ({ o, p: o.position.clone(), v: V(0, i ? 1.6 : 0.5, 0).addScaledVector(E.f.clone().setY(0).normalize(), 0.7 + 0.3 * i), w: i ? 6 : -7 })); let q = 0, fell = false; const look = [S.camera.position.clone(), D.V(0, 0, 0).copy(a[0].p)]; const rope = dama.S;
     const tie = V(0, 0, 0); while (!fell) { const dt = yield; q += dt; for (const o of a) { o.v.y -= 9.81 * dt; o.p.addScaledVector(o.v, dt); o.o.position.copy(o.p); o.o.rotateX(o.w * dt); } const gap = a[1].p.clone().sub(a[0].p), L = gap.length(); if (L > 0.4) { gap.multiplyScalar((L - 0.4) / L / 2); a[0].p.add(gap); a[1].p.sub(gap); } if (m.string) m.string.visible = false; const e = Math.min(1, q * 2.4); arm.set(E.p(lerp(0.14, 0.2, e), lerp(-0.28, -0.24, e), 0.42), E.p(0.42, -0.55, 0.12), 0.05, 0.3); look[1].lerp(a[0].p, Math.min(1, dt * 9)); S.look(look[0], look[1], 60); fell = a[0].p.y < at.y + 0.05; }
     // The floor it lands on is not that one.
-    S.dark = 1; D.hush();
-    yield* D.home(function* (Hh) { yield* falls(Hh); }, { night: true });
+    const pic = yield* snap(D); S.dark = 1; D.hush();
+    yield* D.home(function* (Hh) { yield* falls(Hh, pic); }, { night: true });
   }
-  function* falls(H) {
-    const Q = dim(H), { l } = H.deskThings(), arm = Q.arm({ s: 1 }), plaster = Q.arm({ s: -1, cast: true }), cat = theCat(), ken = H.hung, hook = H.hook, K0 = ken.ken.position.clone(), M0 = ken.tama.position.clone(), KQ = ken.ken.quaternion.clone(); Q.add(cat.root); cat.at(0.62, 0.012, 0.62, -2.3); l.screen.draw({ lines: [], square: 2 }); arm.hide(); H.hemi.intensity = 2.6;
+  function* falls(H, pic) {
+    const Q = dim(H), { l } = H.deskThings(), arm = Q.arm({ s: 1 }), plaster = Q.arm({ s: -1, cast: true }), cat = theCat(), ken = H.hung, hook = H.hook, K0 = ken.ken.position.clone(), M0 = ken.tama.position.clone(), KQ = ken.ken.quaternion.clone(); Q.add(cat.root); cat.at(0.62, 0.012, 0.62, -2.3); arm.hide(); Q.dark = 1; yield* onScreen(l, pic); H.hemi.intensity = 2.6;
     Q.later(() => { ken.ken.position.copy(K0); ken.tama.position.copy(M0); ken.ken.quaternion.copy(KQ); });
     // On the boards, rolling, the string after it.
     const fl = 0.03 - hook.y, at = (g, x, y, z) => g.position.set(x - hook.x, y - hook.y, z - hook.z); let x = -0.25, v = 0.62, roll = 0, tx = 0.05, tv = 0.95, t = 0, hold = null; ken.g.children.forEach(o => { if (o !== ken.ken && o !== ken.tama) o.visible = false; });
@@ -226,7 +226,8 @@ export function steps(D) {
     Q.par((function* () { for (;;) move(yield); })()); move(0.001);
     H.sound.clack(1); H.sound.tone({ type: 'triangle', freq: 180, len: 0.09, vol: 0.1, noise: 1 }); cat.q.headYaw = 0.9; cat.q.headDown = 0.3;
     // From the desk, round to it.
-    const eye = V(-0.8, 1.14, -0.95); Q.dark = 0; Q.look(eye, [-0.93, 0.9, -1.8], 46); yield* Q.wait(0.55);
+    const eye = V(-0.8, 1.14, -0.95); Q.dark = 0; Q.look(eye, [-0.93, 0.9, -1.8], 46); yield* Q.wait(0.4);
+    Q.par((function* () { for (let q = 0; q < 1;) { q = Math.min(1, q + (yield) / 0.35); plaster.root.position.y = -0.7 * q * q; } plaster.hide(); })()); yield* Q.wait(0.15);   // it comes down off the desk as he turns
     yield* Q.shot([eye, [-0.93, 0.9, -1.8], 46], [[-0.75, 1.16, -0.85], [0.35, 0.05, -0.45], 46], 0.9); yield* Q.wait(2.1);
     yield* Q.shot([[-0.75, 1.16, -0.85], [0.35, 0.05, -0.45], 46], [[-0.75, 1.16, -0.85], [0.13, 1.42, -1.95], 46], 0.8); yield* Q.wait(1.5);
     cat.q.headYaw = 0; cat.q.headDown = 0; yield* Q.shot([[-0.75, 1.16, -0.85], [0.13, 1.42, -1.95], 46], [[-0.75, 1.16, -0.85], [0.62, 0.22, 0.6], 40], 0.8); yield* Q.wait(1.5);
