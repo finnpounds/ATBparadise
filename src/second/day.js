@@ -36,7 +36,7 @@ export function steps(D) {
     S.add(big.root);
     const lane = spread(P.street.bus ?? P.street.route, 1).map((p, i, L) => { const a = L[Math.max(0, i - 2)], c = L[Math.min(L.length - 1, i + 2)], d = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1; return [p[0] - (c[1] - a[1]) / d * 1.75, p[1] + (c[0] - a[0]) / d * 1.75]; }), stopAt = lane.reduce((a, p, i) => { const d = Math.hypot(p[0] - stop.x, p[1] - stop.z); return d < a[0] ? [d, i] : a; }, [Infinity, 0])[1];
     let bs = Math.min(24, stopAt), bv = 7, wait = 0, off = 0, door = 0;
-    big.root.visible = false;
+    big.root.visible = false; const near3 = V(0, 0, 0);
     const busAt = s => { const i = clamp(Math.floor(s), 0, lane.length - 2), k = s - i; return [lerp(lane[i][0], lane[i + 1][0], k), lerp(lane[i][1], lane[i + 1][1], k)]; };
     const busStep = dt => {
       if ((off += dt) < 0.1) return;
@@ -48,6 +48,7 @@ export function steps(D) {
       bs += bv * dt; big.roll(bv * dt);
       const f = busAt(bs + 3), r = busAt(Math.max(0, bs - 3)), yf = height(...f), yr = height(...r);
       big.root.position.set((f[0] + r[0]) / 2, (yf + yr) / 2, (f[1] + r[1]) / 2); big.root.rotation.set(-Math.atan2(yf - yr, 6), Math.atan2(f[0] - r[0], f[1] - r[1]), 0, 'YXZ');
+      { const q = big.root.worldToLocal(near3.copy(cam)); if (Math.abs(q.x) < 1.7 && Math.abs(q.z) < 7 && q.y < 3.6) big.root.visible = false; }   // never the inside of it: the camera, behind him, can end up in there
       const d = Math.hypot(b.x - big.root.position.x, b.z - big.root.position.z);
       if ((big.hum = (big.hum ?? 0) - dt) < 0 && d < 60) { big.hum = 0.16; sound.tone({ type: 'sawtooth', freq: 46 + bv * 4, len: 0.24, vol: 0.05 * (1 - d / 60) }); }
     };
@@ -55,13 +56,13 @@ export function steps(D) {
     const lessons = [
       { after: 0.6, words: () => S.btn('pedal', 'Pedal'), done: () => Math.hypot(b.vx, b.vz) > 2.5 },
       { after: 0, words: () => S.btn('stick', 'Steer'), done: (i, dt) => (steered += Math.abs(i?.steer ?? 0) * dt) > 0.6 },
-      { after: 0, words: () => S.btn('brakes', 'Front and back brake'), done: i => (i?.front ?? 0) + (i?.rear ?? 0) + (i?.brake ?? 0) > 0.3 || (braked += 1 / 60) > 7 },
+      { after: 0, words: () => S.btn('brakes', 'Front and back brake'), done: (i, dt) => (i?.front ?? 0) + (i?.rear ?? 0) + (i?.brake ?? 0) > 0.3 || (braked += dt) > 7 },
     ];
     let steered = 0, braked = 0, at = 0, since = 0, bell = 0;
     const words = { after: 0.6, words: () => lessons[at].words(), done: (i, dt) => { since += dt; if (since > 1.2 && lessons[at].done(i, dt)) { since = 0; if (++at >= lessons.length) return true; } return false; } };
     S.par((function* () { for (;;) { const dt = yield; busStep(dt); for (const c of people) { const d = Math.hypot(c.x - b.x, c.z - b.z), ahead = Math.sin(c.heading) * (b.x - c.x) + Math.cos(c.heading) * (b.z - c.z); c.hold = d < 3.2 && ahead > 0; if (d < 9 && !c.rung && bell <= 0) { c.rung = 1; bell = 3; sound.bell(2300 + 200 * people.indexOf(c)); } } bell -= dt; } })());
     S.dark = 1; S.par(S.fade(0, 1.4));
-    yield* D.rideTo({ way, lesson: words, within: 9, stop: false, during: () => {} });
+    yield* D.rideTo({ way, name: 'Through town, past the last house', lesson: words, within: 9, stop: false, during: () => {} });
     // Past the last house. The others have all turned round.
     const v = Math.hypot(b.vx, b.vz), h = Math.atan2(b.vx, b.vz), up = cam.clone();
     people[0].go([[people[0].x, people[0].z], [people[0].x, people[0].z]]);

@@ -54,7 +54,7 @@ export function stops(D) {
     const her = D.folk(TOWN.pharmacist, h.x + Math.sin(p.face) * 2.2, h.z + Math.cos(p.face) * 2.2, p.face + Math.PI, { squat: 1 }), way = D.wayTo(p, P.lasthouse, 90), d0 = discMesh(); S.add(d0);
     her.g.visible = false; d0.visible = false;
     S.par(S.fade(0, 0.8));
-    yield* D.rideTo({ way, lesson: { after: 1.5, words: () => `${S.btn('pedal', 'twice, quickly: he keeps pedaling')}`, done: (i, dt, q) => q.cruise !== undefined || (cruised += dt) > 8 } });
+    yield* D.rideTo({ way, name: 'Disc golf', lesson: { after: 1.5, words: () => `${S.btn('pedal', 'twice, quickly: he keeps pedaling')}`, done: (i, dt, q) => q.cruise !== undefined || (cruised += dt) > 8 } });
     let E, arm;
     yield* off1(p, () => { E = D.eyes({ ...p, pitch: 0.03, turn: [0.45, 0.25], speed: 0.8 }); arm = armed({ s: -1 }); });
     let k = 0, held = 0, thrown = false, sway = 0;
@@ -115,7 +115,7 @@ export function stops(D) {
     clock(10.4); S.dark = 1;
     const p = P.kendama, way = D.wayTo(p, P.disc, 100), kid = D.cyclist(TOWN.kid, CITY[0]);
     kid.g.visible = false; S.par(S.fade(0, 0.8));
-    yield* D.rideTo({ way, lesson: { after: 1.5, words: () => S.btn('stand', 'Hold in a dip, let go as it rises'), done: (i, dt) => (pumped += i.stand ? dt : 0.12 * dt) > 0.9 } });
+    yield* D.rideTo({ way, name: 'Kendama', lesson: { after: 1.5, words: () => S.btn('stand', 'Hold in a dip, let go as it rises'), done: (i, dt) => (pumped += i.stand ? dt : 0.12 * dt) > 0.9 } });
     let E = null, arm, dama, t = 0, lands = 0, tried = 0, arrived = false;
     const stand = ground(p.x, p.z), f = p.face;
     yield* off1(p, () => { arm = armed({ s: -1 }); dama = createDama(scene, { sound, arm }); S.later(() => dama.drop()); D.eyes(p); });
@@ -126,13 +126,16 @@ export function stops(D) {
       for (const e of ev) { if (e.type === 'land') { lands++; input.rumble(0.2, 0.6, 60); } if (e.type === 'miss') tried++; }
     };
     play(0.016); S.par(S.fade(0, 0.6));
-    const tell = () => S.hint(lands < 1 ? S.btn('go', 'Pull it up') : lands < 3 ? `${S.btn('back', 'spike')} ${S.btn('fwd', 'base cup')}` : '');
-    tell(); let said = lands, seen = 0;
+    const tell = () => S.hint(lands < 1 ? S.btn('go', 'Pull it up') : `${S.btn('back', 'spike')} ${S.btn('fwd', 'base cup')}`);
+    tell(); let said = lands, seen = 0, real = 0, was = performance.now();
+    // He watches nine seconds or so and goes at the next trick you land, or at twenty whatever you do. By the clock on the wall as well: on a slow machine
+    // the story's own seconds are long ones, and nobody should be stood here for minutes.
     for (;;) {
-      play(yield); if (Math.min(lands, 3) !== said) { said = Math.min(lands, 3); tell(); }
+      const now = lands; play(yield); const p1 = performance.now(), wall = Math.min(0.5, (p1 - was) / 1000); was = p1; real += wall;
+      if (Math.min(lands, 1) !== said) { said = Math.min(lands, 1); tell(); }
       if (!arrived && t > 7) { arrived = true; kid.g.visible = true; kid.go([[out.x, out.z], [mid.x, mid.z], [come.x, come.z]], { v: 3.4 }); sound.tone({ type: 'triangle', freq: 1300, len: 0.05, vol: 0.02 }); }
-      if (kid.stopped && arrived) { seen += yield* zero(); }
-      if (arrived && kid.stopped && (seen += 1 / 60) > 9 && lands >= 4 || t > 80) break;
+      if (arrived && kid.stopped) { seen += wall; if (seen > 9 && lands > now || seen > 20) break; }
+      if (real > 75) break;
     }
     // He says nothing. He goes, looking back, and wobbles.
     S.hint(); const turn = off(p, 7.5, -0.5);
@@ -141,7 +144,7 @@ export function stops(D) {
     S.par(S.fade(1, 0.8)); for (let q = 0; q < 0.85;) { const dt = yield; q += dt; play(dt); }
     D.buttons(null);
   }
-  let pumped = 0; const zero = function* () { return 0; };
+  let pumped = 0;
 
   // ---- A bird, and a photo of it. ----
   function* bird() {
@@ -165,7 +168,7 @@ export function stops(D) {
       dee.pose({ t: bt, flap: hop ? 1 : 0, turn: 0.8 * Math.sin(Math.floor(bt * 1.4) * 2.3), tail: 0.2 * Math.max(0, Math.sin(bt * 5)), hop: 0 }); } })());
     let E = { yaw: face };
     S.par(S.fade(0, 0.8));
-    yield* D.rideTo({ way, lesson: { after: 1.2, words: () => S.btn('hop', 'Hop'), done: (i, dt, q) => !q.grounded && (hopped += dt) > 0.12 || (hopT += dt) > 9 } });
+    yield* D.rideTo({ way, name: 'The big tree', lesson: { after: 1.2, words: () => S.btn('hop', 'Hop'), done: (i, dt, q) => !q.grounded && (hopped += dt) > 0.12 || (hopT += dt) > 9 } });
     yield* off1({ ...me, bike: [-0.5, 3] }, () => { E = D.eyes({ ...me, pitch: 0.12, turn: [0.8, 0.45], speed: 1.1 }); });
     // The camera at his eye: a frame, a mark in the middle that closes when there's a bird in it.
     const box = document.createElement('div'); box.innerHTML = '<style>#second .finder{position:absolute;inset:7vh 12vw 12vh;border:2px solid #f7f1e3aa;border-radius:6px;box-shadow:0 0 0 100vmax #000b}#second .finder u{position:absolute;left:50%;top:50%;width:9vh;height:9vh;margin:-4.5vh;border:2px solid #f7f1e3;border-radius:50%;opacity:.55;transition:transform .2s,opacity .2s}#second .finder.on u{transform:scale(.72);opacity:1}#second .print{position:absolute;left:50%;top:44%;width:min(62vw,96vh);transform:translate(-50%,-50%) rotate(-2.2deg) scale(var(--k,1));padding:1.4vh 1.4vh 6vh;background:#f4efe2;box-shadow:0 1vh 5vh #000a;transition:transform .35s ease-out}#second .print img{display:block;width:100%}#second .flash{position:absolute;inset:0;background:#fff;opacity:0}</style><div class="finder"><u></u></div><div class="flash"></div>';
@@ -209,7 +212,7 @@ export function stops(D) {
     clock(12.3); S.dark = 1;
     const p = P.pond, bank = bankNear(p.x, p.z) ?? { x: p.x, z: p.z, yaw: p.face }, me = { x: bank.x, z: bank.z, face: bank.yaw }, level = bank.body?.y ?? height(me.x, me.z) - 0.4, way = D.wayTo(p, P.bird, 110), r = dice(21);
     S.par(S.fade(0, 0.8));
-    yield* D.rideTo({ way, lesson: { after: 1.2, words: () => `${S.btn('fwd', 'Lean in to go faster downhill')}`, done: (i, dt) => (leant += i.lean > 0.2 || i.pedal ? dt : dt * 0.3) > 3 } });
+    yield* D.rideTo({ way, name: 'The pond', lesson: { after: 1.2, words: () => `${S.btn('fwd', 'Lean in to go faster downhill')}`, done: (i, dt) => (leant += i.lean > 0.2 || i.pedal ? dt : dt * 0.3) > 3 } });
     let E, arm, left; const rod = rodMesh('zebco33'), lure = lureMesh('worm'), wire = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(24 * 3), 3)), new THREE.LineBasicMaterial({ color: 0xf2f2ea, transparent: true, opacity: 0.7 }));
     wire.frustumCulled = false;
     yield* off1({ ...me, bike: [-3.4, 2.4] }, () => { E = D.eyes({ ...me, pitch: -0.12, turn: [0.6, 0.3], speed: 0.8 }); arm = armed({ s: -1 }); left = armed({ s: 1 }); S.add(rod.root); S.add(wire); if (lure.isObject3D) S.add(lure); });
@@ -275,7 +278,7 @@ export function stops(D) {
     const his = off(p, 0.35, 1.25), pal = D.folk(TOWN.friend, his.x, his.z, p.face + 1.2, { rest: 3 });
     pal.tick = () => { if (!pal.shooting) pal.see([b.x, b.y + 1.5, b.z]); };
     S.par(S.fade(0, 0.8));
-    yield* D.rideTo({ way, within: 8, during: dt => { if (!pal.waved && Math.hypot(b.x - his.x, b.z - his.z) < 40) { pal.waved = 1; pal.do('wave'); } } });
+    yield* D.rideTo({ way, name: 'Cans on a log', within: 8, during: dt => { if (!pal.waved && Math.hypot(b.x - his.x, b.z - his.z) < 40) { pal.waved = 1; pal.do('wave'); } } });
     let E, arm, left; const sl = slingshot(), theirs = slingshot();
     yield* off1({ ...p, bike: [-2.4, -2.2] }, () => {});
     // The shoes first.
@@ -335,7 +338,7 @@ export function stops(D) {
     const s = Math.sin(p.face), c = Math.cos(p.face), by = off(p, -3.5, 2.6), pal = D.folk(TOWN.friend, by.x, by.z, p.face + 2, { rest: 1 });
     const rest = off(p, 0); wing.position.copy(rest).y += 1.35; wing.rotation.set(0.14, p.face, 0, 'YXZ');
     pal.tick = () => { if (!pal.run) pal.see([b.x, b.y + 1.5, b.z]); };
-    S.par(S.fade(0, 0.8)); yield* D.rideTo({ way, within: 8 });
+    S.par(S.fade(0, 0.8)); yield* D.rideTo({ way, name: 'The glider', within: 8 });
     yield* S.fade(1, 0.45); D.hush(); D.show('none');
     const me = D.folk(HIS, rest.x, rest.z, p.face), pilot = createPilot(HIS), still = new THREE.Matrix4(), body = { roll: 0, pitch: 0, up: 0 }; pilot.group.visible = false; wing.add(pilot.group); S.later(() => pilot.dispose());
     let x = rest.x, z = rest.z, v = 0, t = 0; const cam = V(0, 0, 0), aim = V(0, 0, 0); let set = false;

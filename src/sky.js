@@ -501,16 +501,23 @@ void main() {
     sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color() }, top: { value: new THREE.Color() },
     belly: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, albedo: { value: 1 }, low: { value: 0 }, set: LIGHT.wlSet,   // low: the sun is low, and lights them as wlSet says
   };
-  const clouds = new THREE.Mesh(cloudGeo, new THREE.ShaderMaterial({
-    uniforms: cloudU, fog: false,
-    vertexShader: `attribute vec4 grow;
+  // Drawn twice, first of all that is solid. With the camera's far end at 8 km (farland.js) and its near one at 10 cm, depth out where the
+  // heaps are goes in steps of some 15 to 50 m, so lumps grown into each other tore and flickered along their seams at every turn of the
+  // head. So: once in colour, with the whole of the depth range to themselves; that is wiped; and once in depth alone, for the sun and moon to go behind.
+  const heapShape = own => `attribute vec4 grow;
 uniform float heaps;
 varying vec3 vW;
 void main() {
 	float k = clamp( ( heaps - grow.w ) * 5.0, 0.0, 1.0 );
+	k *= step( 0.15, k );                                        // one only just begun is a speck: not yet
 	vec4 w = modelMatrix * vec4( grow.xyz + ( position - grow.xyz ) * k, 1.0 );
 	vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;
-}`,
+	${own ? `float s = length( modelMatrix[ 0 ].xyz ), n = 20.0 * s, f = 400.0 * s;   // nearest and farthest a heap can be, in depth
+	gl_Position.z = ( ( f + n ) * gl_Position.w - 2.0 * f * n ) / ( f - n );` : ''}
+}`;
+  const clouds = new THREE.Mesh(cloudGeo, new THREE.ShaderMaterial({
+    uniforms: cloudU, fog: false,
+    vertexShader: heapShape(true),
     fragmentShader: `uniform vec3 sunDir, sunCol, top, belly, horizon;
 uniform float albedo, low;
 uniform vec4 set;
@@ -536,7 +543,12 @@ void main() {
   }));
   clouds.frustumCulled = false;
   clouds.renderOrder = -1;
+  clouds.onAfterRender = renderer => renderer.clearDepth();
   drift.add(clouds);
+  const cloudDepth = new THREE.Mesh(cloudGeo, new THREE.ShaderMaterial({ uniforms: cloudU, fog: false, colorWrite: false, vertexShader: heapShape(false), fragmentShader: 'void main() { gl_FragColor = vec4( 0.0 ); }' }));
+  cloudDepth.frustumCulled = false;
+  cloudDepth.renderOrder = -0.9;
+  clouds.add(cloudDepth);                          // comes and goes with them
 
   // Cirrus: thin streaks of ice high over the heaps, flat sheets seen from below. By day they are faint white;
   // they catch the colour of a low sun first and keep it after the heaps below have gone grey.
