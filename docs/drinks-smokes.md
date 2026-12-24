@@ -85,7 +85,7 @@ Kinds, effects, rolling, sitting down with one, and how they are held and drawn.
   the ground; either stick looks round; Space or ✕ gets up, and C or R3 (View on touch) is first person and back while you sit
   (`mode.seat.first`; it starts as View off the bike says). Third person stands 5.5 m back (`SEAT_BACK`; the couch 4.2), nearer where something is in the way (Finn, 2026-12-22: benches
   "more zoomed out from third person, and then have the option to pop into first person"). You sit 13 cm forward on a bench (`BENCH_OUT`), clear of its back rest. The bag is the sitting menu: set out the stove, brew a pot of beans into a mug
-  (`COFFEES.stove`, `BREW_TIME`) or cook camp food (`MEALS` in snacks.js, `pantry.meal`: Top Ramen, oatmeal, Annie's, Hormel chili; the corner
+  (`COFFEES.stove`; since 2026-12-24 `BREWERS`, see Coffee setups below) or cook camp food (`MEALS` in snacks.js, `pantry.meal`: Top Ramen, oatmeal, Annie's, Hormel chili; the corner
   store sells them and a stove), eaten from the pot in bites (`cook`, `canCook`). On foot a smoke goes in the left hand while the right holds a
   beer, coffee or a bite (`second`, `inHand` in activities.js; `meDo.left`, `liftL` in poseMe), each lifted on its own key.
 - Drink and smoke anywhere (Finn, 2026-12-20: "do everything from the couch, like probably like roll spliffs and have beers"; "smoke and
@@ -101,3 +101,9 @@ Kinds, effects, rolling, sitting down with one, and how they are held and drawn.
   or bottle tips right up into the view, the cigarette's lit end tips up into the bottom of it, an iced coffee's straw comes up; while it is
   close the camera's near end comes in to 2.5 cm (`nearFor`). Smoke rises off the lit end and each drag is breathed out in a stream that
   drifts downwind (`smokeFrom`, `windAt`); a joint's is bigger.
+- Coffee setups (Finn, 2026-12-24: "put an AeroPress in the game in addition to that mocha pot that you have now. And, like, maybe a pour over, just like other coffee setups. That could be kind of fun"; `BREWERS` in snacks.js, `src/brewing.js`). Three ways to make a pot of beans into a mug, sat
+  down with the camp stove. The moka pot comes with the stove (it was a plain pot; now it is drawn as one, and the plain pot is for food): 15 s by itself, six sips. The AeroPress (12 caps): 14 s, four strong sips. The pour over, a Hario V60 (10 caps): 26 s, eight sips, the longest lift.
+  Both are bought once (`pantry.aeropress`, `pantry.pourover`) at the corner store's Coffee aisle or a workshop with coffee, and each has a tile in the bag's Camp and Food and smokes pages; picked standing, you sit down first. Your hands do the work: the kettle off the stove, the water in, a stir and
+  the plunger pressed down, or a bloom and slow circles; the panel names the step. What was in hand is put by while they are at it (`handBrew` in activities.js, `meDo.brew` in poseMe). In third person the camera comes round in front, the stick still looks about; in first person you look down at it, and up
+  again after. The steps are the makers' and the AeroPress's size is from aeropress.com; the V60's size, all the times (theirs are a minute and three), sips, kicks and prices are guesses. The quick pot standing up (`startBrew`), a night's morning coffee and the kitchen's are as they were.
+  A new brewer goes last in `COFFEES` (`kindNumber`), in `BREWERS`, and in brewing.js. Nothing placed moved. Seen headless on a chair, the ground and the home couch, third and first person; the pouring and the hiss not heard, nothing felt by Finn.
