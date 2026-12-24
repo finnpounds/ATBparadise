@@ -2351,7 +2351,7 @@ let messenger = null, courier = null;
 // Off the bike it comes out in your hand (cell.js); from the saddle it is a card, and Wheels and the parts shop get you off first.
 function phone() {
   if (Math.hypot(bike.vx, bike.vz) > 2 && !activities.standing()) { toast('Stop to use the phone.', 2.5); return; }
-  if (activities.standing() && activities.cellOut()) return;
+  if (activities.standing() && (activities.cellOut() || activities.onFoot())) return;   // with both hands on a kite or the swing's ropes it stays in the pocket
   const out = to => () => { if (!activities.cellOut(to)) toast('Stop somewhere you can get off first.', 3); };
   activities.menu(`📱 Phone · ${state.caps} caps`, [{ label: 'Watch Wheels', note: 'Silly little videos', go: out('wheels') }, { label: 'Order parts', note: 'Long Tail Parts, by post', go: out('shop') }, ...calls()]);
 }

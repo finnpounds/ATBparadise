@@ -6519,6 +6519,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     // Your phone out (main.js phone): off the bike first, if you can be. to: a page of it. False when it can't come out here.
     cellOut(to) {
       if (!(mode?.kind === 'foot' || !mode && (afoot || hopOff(true)))) return false;
+      if (!mode) toFoot(me.position.x, me.position.z, me.rotation.y);   // picked from a card, on foot
       if (mode.para || mode.swing || mode.play || mode.mount) return false;
       mode.bag = false; bagShow(false); handsRest(); mouseHeld = mouseAim = false;
       cellUI.show(to);
