@@ -2555,7 +2555,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
   // Where a job is seen from: over a shoulder, on whichever side has most room (walls, trunks and banks are kept out of the way), so the
   // work is in front of you both. A bike left where you have to stand goes to the other side, on its kickstand, till you get back on.
   function workView() {
-    const tall = [2, 3, 4], leafy = world.PLANTS.filter(q => tall.includes(q[3]) && Math.hypot(q[0] - me.position.x, q[1] - me.position.z) < 6);   // laurel, witch hazel, swamp shrubs: as tall as you
+    const tall = [2, 3, 4, 10], leafy = world.PLANTS.filter(q => tall.includes(q[3]) && Math.hypot(q[0] - me.position.x, q[1] - me.position.z) < 6);   // laurel, witch hazel, swamp shrubs: as tall as you
     mode.free = (x, y, z) => camFree(x, y, z) && !leafy.some(q => Math.hypot(q[0] - x, q[1] - z) < 1.1 * q[2]);
     const p = me.position, yaw = me.rotation.y, at = { x: p.x, y: p.y + 1.3, z: p.z };
     const sides = [0.75, -0.75, 1.15, -1.15, 0.35, -0.35, 1.7, -1.7, 2.3, -2.3].map(a => [a, behind(at, yaw + a, -0.2, 4, mode.free).far]), room = Math.min(3.9, Math.max(...sides.map(q => q[1])));

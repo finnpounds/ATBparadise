@@ -31,6 +31,7 @@ const benching = (() => {
     for (const p of PATHS) if (!p.groomed || p.name) for (let i = 0; i < p.pts.length - 2; i += 2) for (let k = 0, m = Math.ceil(Math.hypot(p.pts[i + 2] - p.pts[i], p.pts[i + 3] - p.pts[i + 1]) / 2); k < m && !p.eased?.[i / 2] && !p.eased?.[i / 2 + 1]; k++) hs.push(height(p.pts[i] + (p.pts[i + 2] - p.pts[i]) * k / m, p.pts[i + 1] + (p.pts[i + 3] - p.pts[i + 1]) * k / m, true, false));
     return hs;
   };
+  layUndergrowth();          // more low growth beside what there is, before anything is laid (main.js does this first too)
   world.clearLiftLines();    // the lifts at the stations they have now, the trees under their lines gone (main.js does this first too)
   world.layLateTrails();    // trails routed after the map was made (the way down from the Kasumi Chair), before the benching so they get it too
   for (const p of PATHS) OLD.push({ pts: p.pts, half: p.half });
