@@ -17,6 +17,8 @@ import { listCount, IDS as BIRD_IDS } from './birds.js';
 import { release, launch, step, TICK, sightIn, holdover, passBy, basket, BASKET, shapeOf } from './throws.js';
 import { COFFEE_LASTS, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, SIPS, DRAGS, open as openSupply, sip as takeSip, drag as takeDrag, burn, shake, drink, smokeKind, restock } from './economy.js';
 import { profile, mate, level, levelName, LEVELS, FRIEND, GOOD, BEST, bond, stock as carrying, word as said, bare, keen, yours, offer as offerTo, ask as askFor, trades, trade as doTrade, having, handRound, talk, MATCH_SHOTS, hitChance } from './sesh.js';
+import { bringUp } from './skytalk.js';
+import { week } from './weekend.js';
 import { roomOf } from './unlimited.js';
 import { caps, glide, legend } from './pad.js';
 import * as KD from './kendama.js';
@@ -1035,7 +1037,7 @@ export function createActivities({ glowcap = null, heliCalls = () => false, rend
   const PERKS = { Met: "They'll share what they carry when asked.", Friend: 'They hand things round unasked now, and may turn up at your fire.',
     'Good friend': "They'll bring you something now and then.", 'Best mates': '' };
   function chatFor(r) {
-    return talk(state, r, r.i, { night: nightNow() > 0.6, rain: state.weather.raining, fire: !!round.at?.fire, wear: remarkOn(state, Math.random() * 9, (bike.snow || 0) > 0.3) });
+    return talk(state, r, r.i, { night: nightNow() > 0.6, rain: state.weather.raining, fire: !!round.at?.fire, wear: remarkOn(state, Math.random() * 9, (bike.snow || 0) > 0.3), sky: bringUp(state, week(state).n, r.id) });
   }
   function meet(r) { mate(state, r.id).met++; levelUp(r, bond(state, r.id, 1)); }
   // A level gone up: said, and at best mates one of the seven hands over something of their own (once).
