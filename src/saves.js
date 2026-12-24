@@ -33,6 +33,7 @@ export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'setting
   'heliCall',   // a story game: some island's helicopter is mended, so it comes when called on any (helicall.js)
   'pass', 'isles',   // the islands open to you in a story game, and the rail pass off the starting island (isles.js)
   'load', 'pack',   // what rides on the bike and where it is packed (packing.js)
+  'foraged', 'named', 'flora',   // handfuls picked of each kind, those the mushroom stranger has named (stranger.js), and the plants in the field guide (forage.js)
   'pantry', 'now', 'can', 'cig', 'bite', 'cup', 'high', 'trip', 'fed',
   'mates', 'legends',
   'club',   // best rounds at the shooting clubs (clubgames.js)
@@ -98,7 +99,7 @@ const union2 = lists => [...new Set(lists.flatMap(l => l ?? []))];
 // A map's save from before the map was redrawn (maps.js land): what was kept by place, or by its number on the old drawing, is let go,
 // since it would point at something else now. The story and side quests stay where they were and count from now; parts, caps
 // and everything the rider has done are the rider's, and are not touched.
-const PLACED = ['found', 'seen', 'capsGot', 'summits', 'plates', 'litter', 'revealed', 'trail', 'weedPicked', 'brewedAt', 'drops', 'sights', 'dares', 'glides',
+const PLACED = ['found', 'seen', 'capsGot', 'summits', 'plates', 'litter', 'revealed', 'trail', 'weedPicked', 'picked', 'core', 'brewedAt', 'drops', 'sights', 'dares', 'glides',
   'best', 'golds', 'ghosts', 'waypoint', 'tracked', 'tips', 'anglerTips', 'quests', 'wild', 'groupRiding', 'parcels', 'gear'];
 function relaid(map, land) {
   const kept = Object.fromEntries(Object.entries(map).filter(([k]) => !PLACED.includes(k)));

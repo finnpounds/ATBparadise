@@ -3,6 +3,7 @@ import { layCozy } from './src/cozyPlots.js';
 import * as world from './src/world.js';
 import { createBike, stepBike, NEUTRAL, cruisePedal, WHIP_AIR } from './src/physics.js';
 import { MAPS, OPEN, MAP_ID } from './src/maps.js';
+import { layUndergrowth } from './src/flora.js';
 import { slamBerms, lightBerms, calmBerms, skidBerms } from './tools/slam.mjs';
 import * as U from './src/unlimited.js';
 import { freshWind, stepWind, windAt, exposure, fromWord } from './src/wind.js';
@@ -32,6 +33,7 @@ const benching = (() => {
     for (const p of PATHS) if (!p.groomed || p.name) for (let i = 0; i < p.pts.length - 2; i += 2) for (let k = 0, m = Math.ceil(Math.hypot(p.pts[i + 2] - p.pts[i], p.pts[i + 3] - p.pts[i + 1]) / 2); k < m && !p.eased?.[i / 2] && !p.eased?.[i / 2 + 1]; k++) hs.push(height(p.pts[i] + (p.pts[i + 2] - p.pts[i]) * k / m, p.pts[i + 1] + (p.pts[i + 3] - p.pts[i + 1]) * k / m, true, false));
     return hs;
   };
+  layUndergrowth();          // more low growth beside what there is, before anything is laid (main.js does this first too)
   world.clearLiftLines();    // the lifts at the stations they have now, the trees under their lines gone (main.js does this first too)
   world.layLateTrails();    // trails routed after the map was made (the way down from the Kasumi Chair), before the benching so they get it too
   for (const p of PATHS) OLD.push({ pts: p.pts, half: p.half });
@@ -6104,6 +6106,7 @@ if (MAP_ID === 'fourwinds') {
   const all = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.ROCKS, world.LOGS, world.BUILDINGS, world.TREES.length, PATHS.map(p => p.pts)]), had = all(), t0 = performance.now();
   const floors = F.layFloors(), ms = performance.now() - t0, at = f => `${f.k} at ${f.x.toFixed(0)}, ${f.z.toFixed(0)}`, count = k => floors.filter(f => f.k === k).length, bad = { off: [], ride: [], foot: [], trail: [] };
   expect(all() === had && F.layFloors() === floors, 'laying the floors moved something');
+  (await import('./src/bogland.js')).layBogs(); (await import('./src/forage.js')).layForage(); (await import('./src/secrets.js')).layRing();   // and what there is to pick, on what is left open (main.js does this last too)
   expect(count('porch') === 2 * world.BUILDINGS.filter(b => b.porch).length && count('ramp') === world.GLIDERS.length && count('helipad') === (world.HELIPAD ? 1 : 0) + world.FAR.filter(h => h.kind !== 'dock').length
     && count('lift') === world.LIFTS.filter(l => world.liftKind(l) !== 'cable').reduce((n, l) => n + (l.stops?.length ?? 0), 0) && (!STATION || STATION.depot || count('station') > 4), 'a porch, ramp, pad, lift station or platform has no floor');
   const top = f => Math.max(...floors.filter(g => Math.hypot(...[g.x - f.x, g.z - f.z]) < 14 && world.onFloor(f.x, f.z) && inFloor(g, f.x, f.z)).map(g => g.y)), tried = {};
@@ -7366,6 +7369,79 @@ if (MAP_ID === 'homespoke') {   // the cat's rounds: every stop got to, by a way
   for (const R of RECORDS) for (let n = 0; n < 32; n++) if (!bar(R, n).length || JSON.stringify(bar(R, n)).includes('null')) { bad.push(`${R.name}: a bad bar`); break; }
   if (bad.length) fail.push(`cozy places: ${bad.slice(0, 5).join('; ')}`);
   console.log(`Cozy places: the balloon ${top.toFixed(0)} m up in 40 s and down softly, the phone ${rung} days in 200${C.COZY.on ? `, ${C.COZY.piles.length} leaf piles` : ''}`);
+}
+// Plants and foraging (flora.js, forage.js, bogland.js): every kind named is there, nothing sown stands on a path or in water, the patches to pick are
+// clear of trails and can be reached, there is something to pick in every month, and a handful, a recipe and the field guide do their sums.
+{
+  const L = await import('./src/flora.js'), F = await import('./src/forage.js'), SN = await import('./src/snacks.js'), bad = [], n = {};
+  for (const [c, C] of Object.entries(L.COUNTRIES)) {
+    for (const t of [...C.pines, ...C.leafy, ...C.wet]) if (!L.TREES[t]?.form) bad.push(`${c} wants a tree ${t}`);
+    for (const [list, need] of [[C.pines, 'needles'], [C.leafy, 'summer'], [C.wet, 'summer']]) for (const t of list) if (!L.TREES[t]?.[need]) bad.push(`${c}: a ${t} has no ${need} colours, and the far trees need them`);   // main.js stops loading otherwise
+    for (const r of L.ROLES) if (!C.low[r]?.length) bad.push(`${c} has no ${r}`); else for (const k of C.low[r]) if (!L.LOW[k]) bad.push(`${c} wants a plant ${k}`);
+    if (!F.HERE_TO_PICK[c]?.length) bad.push(`nothing to pick in ${c}`); else for (const k of F.HERE_TO_PICK[c]) if (!F.EDIBLE[k]) bad.push(`${c} wants to pick ${k}`);
+  }
+  for (const [id, E] of Object.entries(F.EDIBLE)) if (!E.when || !E.name || !F.plantFor(id) || (E.eat && !E.as && !SN.SNACKS[id])) bad.push(`${id} can't be picked`); else if (F.plantFor(id).poison) bad.push(`${id} is poisonous`);
+  for (const k of F.GUIDE_KEYS) if (!F.entry(k)?.name) bad.push(`the guide has no ${k}`);
+  for (const [k, r] of Object.entries({ ...F.RECIPES, ...F.TEAS })) for (const [w] of r.needs) if (!w.startsWith('meal.') && !Object.keys(F.EDIBLE).some(id => F.recipesWith(id).includes(r))) bad.push(`nothing goes in ${k}`);
+  expect(!bad.length, `plants: ${bad.slice(0, 6).join('; ')}`);
+  const wet = world.PLANTS.filter(p => p[3] > 9 && ['water', 'dirt', 'gravel', 'road'].includes(world.surfaceAt(p[0], p[1]))).length;
+  expect(wet < world.PLANTS.length * 0.002, `${wet} of the plants sown stand on a path or in water`);
+  const off = F.PATCHES.filter(p => world.surfaceAt(p.x, p.z) !== 'grass' || world.blocked(p.x, p.z)), months = [...Array(12)].map((_, m) => F.PATCHES.filter(p => F.inSeason(p, m + 0.5)).length);
+  expect(!off.length, `${off.length} patches to pick are on a path or in something: ${off.slice(0, 3).map(p => `${p.id} ${p.x}, ${p.z}`).join('; ')}`);
+  expect(F.PATCHES.length > 30 && Math.min(...months) > 4, `something to pick in every month: ${months.join(' ')}`);
+  expect(new Set(F.PATCHES.map(p => p.key)).size === F.PATCHES.length, 'two patches share a place');
+  // One picked bare, and grown back; eaten; cooked; written in the guide.
+  const p = F.PATCHES.find(q => F.EDIBLE[q.id].n > 1), t = F.EDIBLE[p.id].when[0] + 0.1, st = { odo: 100, caps: 0, stove: true }, id = F.EDIBLE[p.id].as ?? p.id, N = F.EDIBLE[p.id].n;
+  let took = 0; while (F.pickFrom(st, p, t)) took++;
+  const bare = F.leftAt(st, p); st.odo += F.REGROW;
+  expect(took === N && bare === 0 && F.leftAt(st, p) === N && F.have(st, id) === N && st.foraged[id] === N, `a patch of ${N} gave ${took}, left ${bare}, bag ${F.have(st, id)}`);
+  const cook = { odo: 0, stove: true }; SN.pantry(cook); cook.pantry.forage = { chanterelle: 2, ramps: 1 }; cook.pantry.snack = { blueberry: 3 };
+  const can = F.cookable(cook).map(([k]) => k), did = SN.cook(cook, 'chanterelleeggs');
+  expect(can.includes('chanterelleeggs') && can.includes('pancakes') && !can.includes('risotto') && did && cook.bite === 1 && cook.now.snack === 'chanterelleeggs' && !cook.pantry.forage.chanterelle && !cook.pantry.forage.ramps && cook.pantry.snack.blueberry === 3 && /porcini/i.test(SN.canCook({ ...cook, bite: 0 }, 'risotto')), 'chanterelles and eggs did not cook');
+  const tea = { stove: true }; SN.pantry(tea); tea.pantry.forage = { beachrose: 1 };
+  expect(SN.cook(tea, 'hiptea') && tea.cup === 1 && tea.now.coffee === 'hiptea' && SN.canCook(tea, 'hiptea') !== '', 'the rose hip tea did not brew');
+  const g = { caps: 0 }; let pays = 0; for (const k of F.GUIDE_KEYS.slice(0, F.GUIDE_STEP)) pays += F.learn(g, k, 'x').pay;
+  expect(pays === F.GUIDE_PAY && g.caps === pays && F.learn(g, F.GUIDE_KEYS[0], 'x') === null, 'the field guide paid wrong');
+  for (const q of F.PATCHES) n[q.id] = (n[q.id] ?? 0) + 1;
+  console.log(`\nTo pick: ${F.PATCHES.length} patches of ${Object.keys(n).length} kinds; by month from March ${months.join(' ')}; ${world.PLANTS.length} low plants, ${world.BOGS.length} cranberry beds`);
+}
+// The quiet things (secrets.js, stranger.js): the fairy ring's ground is bare and its hush comes and goes; a core takes root on clear grass, once a map, and is a
+// tree after enough riding; the mushroom stranger stands clear by something to pick, has a word for every kind, and says one they have not said if you have one.
+{
+  const Q = await import('./src/secrets.js'), S = await import('./src/stranger.js'), F = await import('./src/forage.js');
+  if (Q.RING) {
+    const R = Q.RING, near = (x, z, r) => Math.hypot(x - R.x, z - R.z) < r;
+    expect(Q.toadstools(R).every(([x, z]) => surfaceAt(x, z) === 'grass' && !blocked(x, z)) && !TREES.some(t => near(t[0], t[1], R.r + 0.7)), 'the fairy ring has something in it');
+    let k = 1, n = 0; while (k > 0 && n < 9999) { k = Q.hushed(k, Q.within(R.x, R.z), DT); n++; }
+    let m = 0; while (k < 1 && m < 9999) { k = Q.hushed(k, Q.within(R.x + R.r, R.z), DT); m++; }
+    expect(n * DT > 2 && n * DT < 6 && m * DT < 2, `the ring takes ${(n * DT).toFixed(1)} s to go quiet and ${(m * DT).toFixed(1)} s to come back`);
+  }
+  let rooted = 0, tried = 0;
+  for (const p of PATHS) if (p.surface !== 'road' && tried < 60) { const i = 2 * Math.floor(p.pts.length / 4), at = Q.rootAt(p.pts[i] + 5, p.pts[i + 1] + 4); tried++; if (at) { rooted++; expect(surfaceAt(at.x, at.z) === 'grass' && !blocked(at.x, at.z), `an apple tree in the way at ${at.x}, ${at.z}`); } }
+  expect(rooted > tried * 0.5, `only ${rooted} of ${tried} cores thrown by a trail take root`);
+  const st = { odo: 500 }; Q.plant(st, { x: 1, z: 2, bare: true }); const none = !st.core; Q.plant(st, { x: 1, z: 2 }); const again = Q.plant(st, { x: 9, z: 9 }), young = Q.grown(st); st.odo += Q.GROWN;
+  expect(none && !again && !young && Q.grown(st)?.x === 1, 'the apple tree came up wrong');
+  const o = S.stranger();
+  expect(o && !blocked(o.x, o.z) && surfaceAt(o.x, o.z) === 'grass', 'no mushroom stranger, or stood in something');
+  const dumb = Object.keys(F.EDIBLE).filter(id => !F.EDIBLE[id].as && !/^\S+$/.test(S.WORD[id] ?? '')), bag = {}; F.have(bag, 'morel');
+  expect(!dumb.length, `the stranger has no one word for ${dumb}`);
+  expect(S.shown(bag) === null, 'the stranger named nothing at all');
+  for (const id of ['morel', 'ramps']) for (const q of F.PATCHES.filter(q => q.id === id).slice(0, 1)) F.pickFrom(bag, q, F.EDIBLE[id].when[0] + 0.1);
+  const said = [0, 1, 2].map(() => S.shown(bag)?.word), had = ['morel', 'ramps'].filter(id => F.have(bag, id)).length;
+  expect(new Set(said.filter(Boolean)).size === had, `the stranger said ${said} to ${had} kinds`);
+  console.log(`Quiet things: ${Q.RING ? 'a fairy ring, ' : ''}cores root ${rooted} of ${tried} times, the mushroom stranger at ${o?.x.toFixed()}, ${o?.z.toFixed()}`);
+}
+if (!process.env.MAP) {
+  await drawn();
+  const L = await import('./src/flora.js'), F = await import('./src/forage.js'), P = await import('./src/plants.js'), { FORMS, PARASOL } = await import('./src/treeshapes.js'), bad = [];
+  for (const [id, k] of [...Object.entries(L.LOW), ...Object.entries(F.WILD)]) { const s = P.shapeOf(id, k), tri = s.parts.reduce((a, q) => a + (q ? q.pos.length / 9 : 0), 0); if (!(tri > 3 && tri < 700) || s.parts.some(q => q?.pos.some(Number.isNaN))) bad.push(`${id}: ${tri} triangles`); if (k.fr && !s.parts[3]) bad.push(`${id} has no fruit drawn`); }
+  for (const [id, t] of Object.entries(L.TREES)) if (t.form && !FORMS[t.form]) bad.push(`${id} has no form ${t.form}`);
+  // No form reaches outside what clearance.js keeps off the houses.
+  for (const [f, R] of Object.entries(L.REACH)) for (const geo of [FORMS[f]()].flat().filter(g => g?.attributes)) { const q = geo.attributes.position; for (let i = 0; i < q.count; i++) { const y = q.getY(i), r = Math.hypot(q.getX(i), q.getZ(i)); if (y < 0) continue; let far = 0; for (let j = 1; j < R.length; j++) if (y >= R[j - 1][0] - 0.3 && y <= R[j][0] + 0.3) far = Math.max(far, R[j - 1][1], R[j][1]); if (r > far + 0.35) { bad.push(`${f} reaches ${r.toFixed(2)} at ${y.toFixed(1)}`); break; } } }
+  const { pressing } = await import('./src/pressed.js');
+  for (const key of [...Object.keys(F.EDIBLE).filter(id => !F.EDIBLE[id].as).map(id => [`p.${F.EDIBLE[id].plant}`, id]), ...Object.keys(L.FLOWERS).map(id => [`f.${id}`])]) if (!pressing({ key: key[0], id: key[1] })) bad.push(`${key[0]} pressed is an empty page`);
+  expect(!bad.length, `plants as drawn: ${bad.slice(0, 8).join('; ')}`);
+  console.log(`Plants as drawn: ${Object.keys(L.TREES).length} trees in ${Object.keys(FORMS).length} forms, ${Object.keys(L.LOW).length + Object.keys(F.WILD).length} low kinds`);
 }
 {   // The small places (smallPlaces.js): the swing gets high enough to leap to its peg on its own slope, a kite climbs and loops, the bells ring in order, the tunes come out even
   const S = await import('./src/smallPlaces.js'), W = await import('./src/world.js'), bad = [], put = k => W.PIECES.find(p => p[0] === k), dt = 1 / 60;

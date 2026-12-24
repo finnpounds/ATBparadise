@@ -205,7 +205,16 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/dominoStreet.js`, `src/dominoStreetMesh.js` | Domino Street: 562 waist-high dominoes down Homespoke's main street to the town hall's bell. dominoStreet.js, no rendering: where each map's line runs (`RUNS`), how they fall, what is missing, when they stand again. dominoStreetMesh.js draws them (one instanced mesh), sounds them and knocks them over. |
 | `src/drawbridges.js`, `src/drawbridgeMesh.js` | Bridges that raise and lower. drawbridges.js, no rendering: which bridges and what kind (`DRAWBRIDGES`; a map's own `places.drawbridges` too), their boats, a frame of them all (`stepDraws`), a story's hold on its own (`ask`, `STORY_DRAWS`). drawbridgeMesh.js draws bridge, barriers, lamps and boats. |
 | `src/trailwork.js`, `src/trailworkMesh.js` | Trail work: the rules (tools, jobs, pay, what is done in the save) with no drawing, and how deadfall, armoured mud holes and flagged jump, berm and roller spots look. The places are at the end of world.js. |
-| `src/plants.js` | Looks only: the plants in `world.PLANTS` (ferns, blueberry, mountain laurel, witch hazel, shrub swamp, cattails, sedge, goldenrod, scrub oak), one mesh per near ground tile, hidden past 160 m. |
+| `src/plants.js` | Looks only: every low plant drawn (ferns, shrubs, canes, cactuses, mushrooms), some two dozen builders with numbers from flora.js, in one mesh per near ground tile; `plantsBy` finds the ones near a spot, `strip` takes one's fruit off. |
+| `src/flora.js` | What grows where: the trees, the low plants, the countries, and the undergrowth laid beside what stands (`layUndergrowth`). No rendering. |
+| `src/treeshapes.js` | Looks only: the 28 forms the trees near the camera are made of, and the flat crowns drawn far off. |
+| `src/forage.js` | Foraging's rules: what can be picked, where and when, the patches, the recipes and the field guide. No rendering. |
+| `src/foraging.js` | Foraging as you do it: patches drawn, a handful picked, plants named as you stand by them. |
+| `src/bogland.js`, `src/bogs.js` | Cranberry bogs: where they lie, and how they look through the year. |
+| `src/secrets.js`, `src/fairyring.js`, `src/appletree.js` | The fairy ring and the apple tree nobody planted: the rules in the first, with no drawing, and how each looks in its own. |
+| `src/stranger.js` | The mushroom stranger: where they stand and the one word they have for each thing you can pick. No rendering. |
+| `src/pressed.js` | The Book's pressed flowers: what is between the pages, and the flattened plants thumbs.js takes pictures of. |
+| `plants.html` | Every tree and plant in rows, to look at them. Not published. |
 | `src/biomes.js` | Looks only: a made-up map's `biomes` (patches of country, each an ellipse with a soft, wobbling rim and maybe a height band) and which one a place or a tree belongs to. main.js draws trees and ground by them. |
 | `src/falls.js`, `src/waterMesh.js` | Waterfalls: falls.js finds them (no rendering, no dice); waterMesh.js draws them, their foam, and the shallows and surf along the shores. Looks and sound only. |
 | `src/meadow.js` | Looks only: the meadow grass round the camera. |
@@ -215,7 +224,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/smallPlacesMesh.js` | What they look like: `COUNTRY[kind]({ ground })`, a kite in the air (`kiteMesh`), the boats on the water (`boatFleet`). |
 | `src/smallPlay.js` | You at them: on the swing, holding a kite, folding a boat, ringing the bells, pulling the mill's lever. main.js makes one only where the map has any; activities.js hands over while `mode.play` is on. |
 | `src/gather.js` | Looks only: which trees and bushes are drawn. main.js's trees are written down in a mesh a 250 m square and kind, and never drawn; the ones in view, and those that can cast a shadow in the picture, are copied into one mesh a shape (`createGather`). |
-| `src/trees.js` | Looks only: the fuller trees near the camera (spruce, lumpy crowns, birch, redwood). |
+| `src/trees.js` | Looks only: the fuller trees near the camera, pooled by form (treeshapes.js), in their kind's colours and bark. |
 | `src/fills.js` | What fills Four Winds' empty stretches (`FILLS`: humps, a table, berms, skinnies, two sprints, sights), laid last of all (`layFills`, main.js and check.mjs), and the stops: sights that give a snack or coffee once a restock, or mend the bike. No rendering. |
 | `tools/quiet.mjs` | Counts a map's quiet stretches: 200 m or more of named trail with nothing to see, do or ride (`MAP=fourwinds node tools/quiet.mjs`, about 30 s). |
 | `tools/fillspots.mjs`, `tools/fillwishes.mjs` | What each empty stretch should get (the wishes, with their words) and the search for a spot where it can go, each hump tried on the physics; prints the lists for fills.js (`MAP=fourwinds node tools/fillspots.mjs`, about a minute; `--more west` or `--more south` puts one of the later lists, `MORE`, on top of what fills.js has and prints only that). |
