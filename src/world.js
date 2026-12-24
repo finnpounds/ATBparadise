@@ -1773,7 +1773,8 @@ export const PLATES = [];
       const p = trails[Math.floor(dice() * trails.length)], i = 2 * Math.floor(dice() * p.pts.length / 2), a = dice() * 6.283, off = 8 + dice() * 8;
       const x = p.pts[i] + Math.cos(a) * off, z = p.pts[i + 1] + Math.sin(a) * off;
       if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 200 * SNUG
-        || STASHES.some(t => Math.hypot(t.x - x, t.z - z) < 90 * SNUG)) continue;
+        || STASHES.some(t => Math.hypot(t.x - x, t.z - z) < 90 * SNUG)
+        || QUIET.some(([a, b, r]) => Math.hypot(x - a, z - b) < r)) continue;   // nothing lies in a quiet place, so look on
       STASHES.push({ x, z, gear: 'sling', id, spot: 'in the woods' });
       break;
     }
