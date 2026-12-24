@@ -65,7 +65,7 @@ import { createAnimals } from './animals.js';
 import { createPondlife } from './pondlife.js';
 import { createMeadow } from './meadow.js';
 import { createNearTrees, NEAR } from './trees.js';
-import { PARASOL } from './treeshapes.js';
+import { PARASOL, FISTS } from './treeshapes.js';
 import { TREES as KINDS_OF_TREE, LOW, BUSH, treeOf, plantOf, isCherry, layUndergrowth } from './flora.js';
 import { createMovingWater, roarAt } from './waterMesh.js';
 import { isSea } from './shore.js';
@@ -821,6 +821,8 @@ function retile(x, z, r) {
   const wide = (cx, cz, w, d, m) => [cx, cz, Math.hypot(w, d) / 2 + m], keep = golfKeep().map(([x, z, r]) => [x, z, r === 16 ? 8 : r]);
   for (const b of world.BUILDINGS) keep.push(wide(b.x, b.z, b.w, b.d, 2.5));
   keep.push([world.GARAGE.x, world.GARAGE.z, 14], [world.RULER.x, world.RULER.z, 2]);
+  for (const p of PATCHES) keep.push([p.x, p.z, 0.9]);   // nothing worth picking is lost in tall grass (forage.js)
+  for (const B of world.BOGS) for (let u = B.d / 2 - B.w / 2; u <= B.w / 2 - B.d / 2 + 4; u += 4) keep.push([B.x + Math.sin(B.a ?? 0) * u, B.z + Math.cos(B.a ?? 0) * u, B.d / 2 + 2]);   // the cranberry beds
   for (const F of FIELDS) for (let u = -F.c.hx; u <= F.c.hx; u += 6) for (let v = -F.c.hz; v <= F.c.hz; v += 5) keep.push([...toWorld(F, u, v), 5]);   // the paintball fields are mown
   meadow = createMeadow(scene, { keep, gap: (x, z) => Math.min(roadGap(x, z), trailGap(x, z)), tint: landTint });
 }
@@ -854,10 +856,10 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
   const BLOCK = 250, blocks = new Map();
   const blockOf = (x, z) => {
     const key = `${Math.floor(x / BLOCK)},${Math.floor(z / BLOCK)}`;
-    if (!blocks.has(key)) blocks.set(key, { pines: [], leafy: [], bushes: [], palms: [], cacti: [], cypress: [], parasols: [] });
+    if (!blocks.has(key)) blocks.set(key, { pines: [], leafy: [], bushes: [], palms: [], cacti: [], cypress: [], parasols: [], joshuas: [] });
     return blocks.get(key);
   };
-  for (const t of world.TREES) blockOf(t[0], t[1])[t[3] === 4 ? 'cypress' : t[3] === 3 ? 'cacti' : t[3] === 2 ? 'palms' : t[3] ? 'leafy' : KINDS_OF_TREE[treeOf(t)].parasol ? 'parasols' : 'pines'].push(t);
+  for (const t of world.TREES) blockOf(t[0], t[1])[t[3] === 4 ? 'cypress' : t[3] === 3 ? 'cacti' : t[3] === 2 ? 'palms' : KINDS_OF_TREE[treeOf(t)].form === 'joshua' ? 'joshuas' : t[3] ? 'leafy' : KINDS_OF_TREE[treeOf(t)].parasol ? 'parasols' : 'pines'].push(t);
   for (const b of world.BUSHES) blockOf(b[0], b[1]).bushes.push(b);
   // Bare branches: five limbs out and up from high on the trunk, and a short leader, all inside the crown.
   const limbs = [];
@@ -883,11 +885,13 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
     new THREE.SphereGeometry(0.19, 6, 3, 0, 6.283, 0, 1.571).translate(side * 1.0, y + up - 0.1, 0));
   const cactusShape = new THREE.BufferGeometry();
   for (const name of ['position', 'normal']) cactusShape.setAttribute(name, new THREE.Float32BufferAttribute(cactus.flatMap(g => [...g.toNonIndexed().attributes[name].array]), 3));
+  const faced = g => (g.computeVertexNormals(), g);
   const shapes = {
     cacti: [null, cactusShape],
     palms: [new THREE.CylinderGeometry(0.13, 0.22, 7.4, 6).translate(0, 3.7, 0).rotateZ(-lean), frondShape],
     pines: [new THREE.CylinderGeometry(0.15, 0.27, 3.4, 5, 1, true).translate(0, 1.7, 0), new THREE.ConeGeometry(1.5, 6.4, 7).translate(0, 5.9, 0)],
     leafy: [new THREE.CylinderGeometry(0.1, 0.2, 6.6, 5, 1, true).translate(0, 3.3, 0), new THREE.IcosahedronGeometry(1, 0).scale(2.5, 2.1, 2.5).translate(0, 7.7, 0)],   // tall thin trunks, canopy overhead
+    joshuas: [new THREE.CylinderGeometry(0.17, 0.3, 6.4, 5, 1, true).translate(0, 3.2, 0), faced(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(FISTS.flatMap(([x, y, z, r]) => [...new THREE.OctahedronGeometry(r, 0).scale(1, 1.15, 1).rotateY(x).translate(x, y, z).attributes.position.array]), 3)))],
     parasols: [new THREE.CylinderGeometry(0.13, 0.26, PARASOL.stem, 5, 1, true).translate(0, PARASOL.stem / 2, 0), new THREE.IcosahedronGeometry(1, 0).scale(PARASOL.wide, PARASOL.tall, PARASOL.wide).translate(0, PARASOL.y, 0)],   // pines with a flat top (flora.js)
     bushes: [null, new THREE.IcosahedronGeometry(0.6, 0).scale(1, 0.7, 1).translate(0, 0.3, 0)],
     // A cypress (planted tree kind 4, Strade Bianche): a short trunk and a tall, narrow flame of a crown, fattest a third of the way up.
@@ -904,10 +908,10 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
   const at = (list, x, z) => Math.floor(speckle(x, z) * list.length);
   const sets = [];
   for (const block of blocks.values()) {
-    for (const kind of ['pines', 'leafy', 'parasols', 'bushes', 'palms', 'cacti', 'cypress']) {
+    for (const kind of ['pines', 'leafy', 'parasols', 'joshuas', 'bushes', 'palms', 'cacti', 'cypress']) {
       const list = byCell(block[kind]), [trunkShape, crownShape] = shapes[kind];
       if (!list.length) continue;
-      const wood = kind === 'pines' || kind === 'leafy' || kind === 'parasols';
+      const wood = kind === 'pines' || kind === 'leafy' || kind === 'parasols' || kind === 'joshuas';
       const trunks = trunkShape && new THREE.InstancedMesh(trunkShape, wood ? barkFar : bark, list.length), crowns = new THREE.InstancedMesh(crownShape, wood ? whiteFar : kind === 'bushes' ? lowFar : white, list.length);
       const branches = kind === 'leafy' ? new THREE.InstancedMesh(branchShape, barkFar, list.length) : null;
       if (branches) branches.userData.slot = [];                   // where each tree's branches are in it, -1 for none (dress, below)
@@ -942,7 +946,7 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
         const late = speckle(z * 0.7, x * 1.3), bio = bios[i], own = kinds[i];   // late: when this tree turns and drops, against the rest
         // Its own kind's colours, with something of the country's (biomes.js) in them.
         const mix = (list, land, k) => { tint.setHex(list[at(list, x, z)]); if (land) tint.lerp(other.setHex(land[at(land, x, z)]), k); return tint; };
-        if (kind === 'pines' || kind === 'parasols') {
+        if (kind === 'pines' || kind === 'parasols' || kind === 'joshuas') {
           mix(own.needles, bio?.needles, 0.3);
           if (own.larch) tint.lerp(other.setHex(LARCH[at(LARCH, x, z)]), clamp01(L.turn * 1.5 - 0.5 * late)).lerp(TWIGS, 0.75 * (1 - L.leaves)).lerp(other.setHex(0x9fca6a), 0.6 * L.fresh * L.leaves);   // larches: gold, then bare, then new green
           tint.lerp(SNOWY, 0.4 * L.snow);

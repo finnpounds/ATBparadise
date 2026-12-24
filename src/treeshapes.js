@@ -45,6 +45,9 @@ const onBall = (w, h, Y) => ([x, y, z]) => {
   return [d.x * k * w, d.y * k * h + Y, d.z * k * w];
 };
 export const PARASOL = { wide: 2.45, tall: 1.15, y: 7.75, stem: 7.2 };                    // main.js draws this one too
+// A Joshua tree from far off: a fist on the end of each big arm, an open, ragged clump and never a flat top (main.js draws it too). [x, y, z, radius].
+export const FISTS = [[0.05, 8.1, 0.1, 0.95], [1.3, 6.95, -0.1, 0.8], [-1.25, 7.1, 0.45, 0.82], [-0.2, 6.6, -1.2, 0.78]];
+const onFist = ([x, y, z, r]) => ([px, py, pz]) => { const d = new THREE.Vector3(px - x, py - y, pz - z).normalize().multiplyScalar(r * 0.8); return [x + d.x, y + d.y * 1.15, z + d.z]; };
 const BALL = { on: onBall(2.5, 2.1, 7.7) }, FLAT = { on: onBall(PARASOL.wide, PARASOL.tall, PARASOL.y) }, CONE = { on: onCone };
 
 // ---- Conifers in skirts ----
@@ -104,7 +107,6 @@ function lumps(seed, list, { size: [sx, sy] = [2.5, 2.1], Y = 7.7, light = [0.6,
   return out;
 }
 const crown = (seed, list, light) => lumps(seed, list, { light }).done();
-const both = (...piles) => { const g = piles.map(p => p.done?.() ?? p), all = new THREE.BufferGeometry(); for (const k of ['position', 'color', 'plain', 'normal']) all.setAttribute(k, new THREE.Float32BufferAttribute(g.flatMap(q => [...q.attributes[k].array]), 3)); return all; };
 
 // ---- Trunks ----
 // Where a bird may sit on a conifer (birds.js): six places on the outside of the plain cone.
@@ -179,7 +181,7 @@ export const FORMS = {
   },
   joshua: () => {
     const tips = [[0, 8.4, 0.1], [1.2, 7.5, 0.5], [-1.1, 7.7, 0.6], [0.4, 7.1, -1.4], [-0.9, 6.7, -0.9], [1.5, 6.5, -0.7], [-1.6, 6.6, 0.2]], out = pile();
-    tips.forEach((p, k) => burst(out, p, 13, 0.62, 140 + k, FLAT.on));
+    tips.forEach((p, k) => burst(out, p, 13, 0.62, 140 + k, onFist(FISTS.reduce((a, b) => (Math.hypot(b[0] - p[0], b[1] - p[1], b[2] - p[2]) < Math.hypot(a[0] - p[0], a[1] - p[1], a[2] - p[2]) ? b : a)))));
     return [trunk(22, 0.26, 0.17, 5.2, { sides: 6, stubs: true, flare: 1.3, arms: tips.map((p, k) => [[0, 4 + 0.2 * k, 0], p, 0.17]) }), out.done()];
   },
   // broadleaves, a ball from far off

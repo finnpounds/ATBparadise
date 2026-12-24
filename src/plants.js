@@ -73,7 +73,11 @@ function maker(seed) {
     },
     // A blossom, facing out: a few petals round a point; and a berry.
     flower([x, y, z], r, n = 4, part = FLOWER) { const t = rnd() * TAU, id = dots++; for (let i = 0; i < n; i++) { const a = t + i / n * TAU, b = a + TAU / n * 0.9; m.tri(part, [x, y + r * 0.1, z], [x + Math.sin(a) * r, y + r * 0.5, z + Math.cos(a) * r], [x + Math.sin(b) * r, y + r * 0.3, z + Math.cos(b) * r], [0.8, 1.1, 1.1], id); } },
-    berry([x, y, z], r, id = dots++) { const t = rnd() * TAU, c = [0, 1, 2].map(i => [x + Math.sin(t + i * 2.094) * r, y - r * 0.4, z + Math.cos(t + i * 2.094) * r]); for (let i = 0; i < 3; i++) m.tri(FRUIT, c[i], c[(i + 1) % 3], [x, y + r, z], [0.8, 0.8, 1.2], id); m.tri(FRUIT, c[2], c[1], c[0], 0.6, id); },
+    berry([x, y, z], r, id = dots++) {
+      const t = rnd() * TAU, round = r >= 0.04, n = round ? 4 : 3, c = Array.from({ length: n }, (_, i) => [x + Math.sin(t + i * TAU / n) * r, y - r * (round ? 0 : 0.4), z + Math.cos(t + i * TAU / n) * r]);
+      for (let i = 0; i < n; i++) { const a = c[i], b = c[(i + 1) % n]; m.tri(FRUIT, a, b, [x, y + r, z], [0.8, 0.8, 1.2], id); if (round) m.tri(FRUIT, b, a, [x, y - r, z], [0.8, 0.8, 0.6], id); }   // an apple is round, a blueberry only has to be there
+      if (!round) m.tri(FRUIT, c[2], c[1], c[0], 0.6, id);
+    },
   };
   return m;
 }
