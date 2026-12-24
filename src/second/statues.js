@@ -7,7 +7,7 @@
 //   const c = put(F, 'coat', { color: 0x7a5a3a });   c.off()
 //   says(F, 'brb', 3);  yield* hop(F);
 import * as THREE from 'three';
-import { solid, sandwich, B, C } from './props.js';
+import { solid, sandwich, plasterHand, plasterSleeve, B, C } from './props.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const ball = (r, d = 1) => new THREE.IcosahedronGeometry(r, d);
@@ -75,10 +75,10 @@ const half = () => { const s = sandwich(); s.root.updateMatrixWorld(); const h =
 const MADE = { coat: o => [BONE.chest, coat(o)], umbrella: o => [BONE.chest, umbrella(o)], scarf: o => [BONE.chest, scarf(o)], cone: () => [BONE.head, cone(), [0, 0.3, -0.015], [-0.08, 0.4, 0.09]], snow: () => [BONE.chest, snow()], sandwich: () => [BONE.handR, half(), [0, -0.03, 0.06], [0.2, 0.8, 1.5]] };
 export function put(F, what, o = {}) { const [bone, g, at, turn] = MADE[what](o); return pin(F, bone, g, at, turn); }
 
-// His right arm in plaster, below the elbow to the knuckles, on a figure seen whole.
+// His right arm in plaster, from below the elbow over the whole hand, on a figure seen whole.
 export function cast(F) {
-  const white = 0xf1eee6, line = 0xd9d5ca, a = solid([[C(0.047, 0.056, 0.25, 14), white, 0, 0.215, 0], ...[0.12, 0.18, 0.24, 0.3].map(y => [new THREE.TorusGeometry(0.052 - (y - 0.1) * 0.03, 0.0035, 5, 18).rotateX(Math.PI / 2 + 0.12), line, 0, y, 0])]);
-  return [pin(F, BONE.foreR, a), pin(F, BONE.handR, solid([[C(0.05, 0.047, 0.095, 12).rotateX(Math.PI / 2).scale(1, 0.62, 1), white, 0, 0, -0.012]]))];
+  const arm = new THREE.Mesh(plasterSleeve().scale(1, 0.25, 1).translate(0, 0.09, 0), new THREE.MeshLambertMaterial({ color: 0xf6f3ea })), hand = plasterHand(); arm.castShadow = true;
+  return [pin(F, BONE.foreR, arm), pin(F, BONE.handR, hand)];
 }
 
 // ---- Stopping, and coming round ----
