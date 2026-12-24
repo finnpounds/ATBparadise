@@ -919,7 +919,7 @@ const BUILDINGS = [
   // the rows closed round the square: along the south, and at the north ends of both sides; the north itself stays open, for the mountains
   own('shopwood', -175.2, 86, N1, { sign: 'B-Side Records', seed: 41 }), own('shopbrick', -149.5, 86.4, N1, { sign: 'The Upstairs Inn', seed: 43 }), own('shopwood', -139, 86, N1, { sign: 'Short Back & Sides', seed: 47 }), own('shopbrick', -128.4, 86.4, N1, { sign: 'Second Story Books', seed: 53 }),
   own('shopbrick', -192, 6.4, E1, { sign: 'Nuts & Bolts Hardware', seed: 59 }), own('shopwood', -107, 14.6, W1, { sign: 'Cup & Saucer Diner', seed: 61 }),
-  own('landing', -29.5, -519.5, E1),
+  own('landing', -29.5, -517.6, E1),
   own('tophut', STORY.tophut.x, STORY.tophut.z, W1), own('lighthouse', -744, -156, E1), own('boathouse', ...e('boat', 0, -0.2), S1), own('barn', -262, 322, S1, { color: 0x9c4233 }), own('farmhouse', -228, 336, S1), { ...shack }, own('chandlery', -375, 446, W1, { wet: 1 }), own('mill', -179.5, 168, N1, { wet: 1 }), own('bothy', ...e('bothy', 0, 0), S1),
 ];
 const hut = own('lifthut', ...e('g1', 0.62, 0.45), W1, { color: 0x6a5a4a }), PADS = [hut];
