@@ -51,7 +51,7 @@ export function bikePark(line, kind, { hAt, wetAt, rand }) {
     const p = line[i - reach], q = line[i + reach], grade = (hAt(...q) - hAt(...p)) / Math.hypot(q[0] - p[0], q[1] - p[1]);
     return grade < 0.02 && grade > -0.3;
   };
-  let next = kind === 'berms' ? Infinity : 15;            // 'berms': a trail that has its own jumps already
+  let next = kind === 'berms' || kind === 'banks' ? Infinity : 15;            // 'berms': a trail that has its own jumps already; 'banks': carved rock, nothing built on it
   for (let i = 2; i < n - 2; i++) {
     if (along[i] < next) continue;
     const a = +headingAt(i).toFixed(3);

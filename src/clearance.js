@@ -21,6 +21,7 @@ import { METRO, ENTRANCE } from './metro.js';
 import { MACHINES } from './machines.js';
 import { COZY } from './cozyPlots.js';
 import { PLOTS, LAID } from './homePlots.js';
+import { PILES } from './swoops.js';
 
 const { height, surfaceAt } = world, GAP = 0.25;            // GAP: air left between a tree and a thing, m
 const speckle = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return s - Math.floor(s); };   // as main.js, which draws them
@@ -167,6 +168,7 @@ export function built() {
   if (CLUB.skeet) for (const [h, up] of [[CLUB.skeet.high, 4.1], [CLUB.skeet.low, 2.3]]) stand('club', ...h, CLUB.skeet.facing, 1.4, 1.4, up);
   if (KENDAMA) stand('bench', KENDAMA.x, KENDAMA.z, KENDAMA.facing, 1, 0.5, 1);
   for (const c of CAMPSITES) stand('camp', c.x, c.z, c.facing, 2.4, 2.4, 1.6);
+  for (const p of PILES) for (const [x, z, w, d, a] of p.boxes) stand('boulders', x, z, a, w / 2, d / 2, 4 * p.size);
   for (const b of world.BOTHIES) stand('bothy', b.x, b.z, 0, 1.5, 1.5, 2);
   for (const h of HUBS) for (const [x, z, a] of h.logs ?? []) stand('fire', x, z, a, 1.1, 0.35, 0.7);
   for (const m of MACHINES) for (const p of Object.values(m.spots)) stand('machine', p.x, p.z, p.yaw, 0.7, 0.5, 2.2);

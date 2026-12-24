@@ -214,3 +214,28 @@ The flagship map: its country, railway, station yards, towns, sights, what fills
   gets you in (`soak` in activities.js, `mode.seat.tub`), sat on its floor with the water to your chest; it is sitting on foot, so
   the whole bag works (a beer and a smoke at once, rolling, snacks), and the soak rinses your kit (`state.dirt`). You sit on a bench 36 cm up (`TUB_Y`; Finn, 2026-12-21: "gotta be able to drink and smoke in the hot tubs"), so shoulders, arms and the can or cigarette are out of the water. Not from the
   bike (hop off first), no steam, no sound. Seen headless: the trail sign, the prompt and the soak; not felt by Finn.
+- Redrock's carved lines (Finn, 2026-12-24, of the Slickrock: "super like swoopy and fun with lots of banked turns with the banking mechanics just
+  absolutely perfectly dialed. Just like much more like the Slick Rock riding in Moab, Utah ... The big flat sections are cool as well ... lots of
+  cactuses, and like have that be almost like merged with Joshua Tree a little bit. Or like the Badlands a little bit", and "just absolutely go for it").
+  Four new rock lines through slabs that had nothing on them (src/swoops.js): Slipstream (922 m, 32 m down, from Moonwalk to a spiral under the
+  railway), Coriolis (666 m, from the road by the Toilet Bowl), Roadrunner (386 m, Gooseneck to Fossil Alley) and Cinnamon Roll (408 m, Moonwalk to
+  Desert Varnish). The names, and where they go, are Claude's.
+  - A line is linked bends of 12 to 18 m radius, 80 to 130 degrees round, eased in and out, one straight into the next, at 3 to 5% on the whole:
+    rock coasts at about 9 m/s on 5%. `carveRock` in world.js cuts the ground level across at the line's own smoothed height (`flowRaster`, as a
+    flow zone's is), puts a berm outside every bend, and sweeps the rock up past the berm's shoulder (SWEEP) before easing back into the hill,
+    so a bend is a hollow and not a wall. Its banks are `wide` 1.5 (WIDE): half as broad and tall again as a dirt berm, 1.5 m at the top and no steeper, and
+    ridden by the rules physics.js keeps for those alone. 24 bends of the older rock trails with room round them are banked the same way (`on` rows).
+  - It is laid after everything, with no dice, and nothing placed moved: main and this were hashed against each other, and the ground under every
+    stash, cap, sight, shop, tee and house is within 25 cm of what it was. Its berms are not in `BERMS` (a list the saves and tools go by) but in
+    `CARVED`; the bike finds them by square like any other. A line crossing a trail leaves that trail's tread alone.
+  - Measured by tools/swoopride.mjs, not felt by Finn: a steady hand stays within 1.8 m of the line at 5, 7, 9 and 11 m/s with no brake to speak of and
+    at most a quarter second of air. Coasting in at 5, 8 or 11 m/s, a third of the stick (`flow` in tools/slam.mjs)
+    gets down every line, 5.8 m off at worst. Come into any of the 80 banks at 5 to 11 m/s with the stick right over, half over, a third over or let go, and none goes over
+    the top; check.mjs holds the first of these. (An early count said dozens did: it had emptied `BERMS` to look at these alone, and the bike finds its berms by their
+    places in that list. Hand the tools a copy of `world` with another list instead.)
+  - The look: `strata` on the Juniper flats biome (biomes.js) stripes the mesas and cliffs, which were grey ledges, and swirls the slickrock
+    faintly; a carved line is worn pale down its middle with a red and a cream stripe round each bank (`slickrock` in main.js). The ground is
+    drawn from a point a metre, so a stripe narrower than 2 m or with a hard edge comes out as a saw. 236 saguaros and 334 Joshua trees
+    (a fifth field, 'joshua', flora.js) stand in groves beside the lines.
+  - 34 piles of round granite (homeDesert.js's `boulderPile`, drawn by piles.js), a mesh of some 3,000 triangles each, at least 11 m from any line and gone past 420 m.
+    PILES in swoopLines.js holds what of each is solid; a pile whose size or seed changes needs its blocks worked out again with `pileSolids`.
