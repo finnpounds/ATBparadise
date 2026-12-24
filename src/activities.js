@@ -5120,6 +5120,25 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     mode.wait = 0.2;
     snap = true;
   }
+  // A picnic (picnics.js): sat on the ground at one of its places, yours or one you came upon. The bag works from it, and there is bread and cheese on the cloth.
+  let picnics = null;
+  function sitAtPicnic(near) {
+    if (mode?.kind !== 'foot' || mode.seat) return;
+    const s = near.seat;
+    fromHere();
+    me.position.set(s.x, ground(s.x, s.z), s.z); me.rotation.y = footCam = s.face; footPitch = 0;
+    resit({ picnic: true, chair: null, stove: false, cook: null, t: 0 });
+    picnics.sitDown(near);
+    mode.wait = 0.2;
+    snap = true;
+  }
+  function layPicnicOut() {
+    if (mode?.kind !== 'foot' || mode.seat) return;
+    const p = me.position, no = picnics.layOut(p.x, p.z, me.rotation.y);
+    if (no) { toast(`No picnic here: ${no}. Flat grass, a little off the trail.`, 3.5); return; }
+    sitAtPicnic(picnics.near(p.x, p.z));
+    toast('The blanket down, and everything out of the basket. The bag has bread and cheese from here.', 5);
+  }
   // Sat down again as `seat` says (after rolling one, which you do sat where you are): the body, the chair or couch, the stove and the drum.
   function resit(seat) {
     if (mode?.kind !== 'foot') return;
@@ -5139,6 +5158,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     if (!mode?.seat) return;
     meDo.brew = null;
     if (mode.seat.couch) { fireG.visible = false; }
+    if (mode.seat.picnic) picnics.getUp();
     if (!mode.seat.tub && !fp()) {                 // up onto your feet, which are out in front of the seat
       const p = me.position, y = me.rotation.y, x = p.x + Math.sin(y) * 0.42, z = p.z + Math.cos(y) * 0.42;
       if (!world.walkBlocked(x, z, ground(x, z), 0.28) && Math.abs(ground(x, z) - p.y) < 0.4) { fromHere(); p.set(x, ground(x, z), z); }
@@ -5192,7 +5212,8 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
   // The sitting menu's tiles, first in the bag: get up, the stove, coffee, each camp food in the bag. Standing, a tile to sit.
   function seatTiles() {
     const ch = CHAIRS[camp(state).chair];
-    if (!mode?.seat) return [{ icon: '🪑', name: 'Sit down', note: ch ? `In your ${ch.name}, right here (C or R3 any time)` : 'On the ground, right here (C or R3 any time). Packable chairs: the workshops with camping gear', go: sitHere }];
+    if (!mode?.seat) return [{ icon: '🪑', name: 'Sit down', note: ch ? `In your ${ch.name}, right here (C or R3 any time)` : 'On the ground, right here (C or R3 any time). Packable chairs: the workshops with camping gear', go: sitHere },
+      ...(picnics ? [{ icon: '🧺', name: 'Have a picnic', note: picnics.mine() ? 'Moves yours here' : 'The blanket and the basket, right here. Somebody usually turns up', go: layPicnicOut }] : [])];
     const s = mode.seat, food = meals(state), cooking = onStove();
     const couch = s.couch ? [
       { icon: '🛏️', name: 'Sleep in your own bed', note: sleepy(state.clock, state.settings.daynight, state.year) ? 'A full night, then up at sunrise, rested' : `Too early at ${hhmm(state.clock)}: bed is from ${hhmm(nightHours(state.year).bed)} (hold △ or 2 to let the evening go by)`,
@@ -5200,8 +5221,10 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
       { icon: '☕', name: 'Coffee from the kitchen', note: cooking || (going('coffee') ? 'You have one going' : 'A mug, free at home'), go: !cooking && !going('coffee') && (() => {
         state.now.coffee = 'stove'; state.cup = 1; inHand('coffee'); toast(`A mug from the kitchen. ${HAND_KEY.coffee} or L3 takes a sip.`, 3); }) },
     ] : [];
+    const spread = s.picnic ? [{ icon: '🧀', name: 'Bread and cheese', note: going('snack') ? 'You have something going' : 'Off the blanket. There is plenty', go: !going('snack') && (() => { state.now.snack = 'cheese'; state.bite = 1; inHand('snack'); toast(`The good cheese. ${HAND_KEY.snack} or L3 takes a bite.`, 3); }) },
+      picnics.mine()?.at.includes('you') && { icon: '🧺', name: 'Pack up the picnic', note: 'The blanket shaken out and the basket shut', go: () => { standUp(); picnics.pack(); } }] : [];
     return [
-      ...couch,
+      ...couch, ...spread,
       { icon: '🧍', name: s.couch ? 'Get up off the couch' : 'Get up', note: 'Back on your feet (Space or ✕)', go: standUp },
       !state.stove ? { icon: '♨️', name: 'Camp stove', note: 'None: the corner store and the workshops with coffee sell one', go: null }
         : s.stove ? { icon: '🔥', name: 'Put the stove away', note: cooking || 'Packed back in the bag', go: !s.cook && (() => { stove.visible = false; s.stove = false; }) }
@@ -5294,7 +5317,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     const X = actKey(aim), BAG = aim.pad ? '□' : fingers() ? 'Bag' : 'Tab';
     const rest = fingers() ? '' : ` · ${aim.pad ? 'R3' : 'C'} ${fp() ? 'third' : 'first'} person · ${aim.pad ? '✕' : 'Space'} gets up`;   // on touch the buttons say so themselves
     const both = second === 'smoke' && going(holding) ? `${HAND_WORD[holding][0].toUpperCase() + HAND_WORD[holding].slice(1)} and ${smokeKind(state).one}` : going(holding) ? HAND_WORD[holding][0].toUpperCase() + HAND_WORD[holding].slice(1) : '';
-    panel.textContent = `${s.couch ? 'On the couch by the fire drum' : s.tub ? `Soaking in ${s.tub.replace(/^The /, 'the ')}` : s.bench ? s.bench : s.chair ? `In your ${CHAIRS[s.chair].name}` : 'Sat on the ground'}${state.settings.daynight ? ` · ${hhmm(state.clock)}` : ''}`
+    panel.textContent = `${s.couch ? 'On the couch by the fire drum' : s.tub ? `Soaking in ${s.tub.replace(/^The /, 'the ')}` : s.bench ? s.bench : s.picnic ? 'At the picnic' : s.chair ? `In your ${CHAIRS[s.chair].name}` : 'Sat on the ground'}${state.settings.daynight ? ` · ${hhmm(state.clock)}` : ''}`
       + (s.cook ? ` · ${BREWERS[s.cook.what] ? `${BREWERS[s.cook.what].name}: ${brewStep(s.cook.what, s.cook.t / s.cook.T) && BREWERS[s.cook.what].steps.find(q => q[0] === brewStep(s.cook.what, s.cook.t / s.cook.T)[0])[2]}` : `${SNACKS[s.cook.what].name} cooking`}… ${Math.ceil(s.cook.T - s.cook.t)} s` : '')
       + (both ? ` · ${both} in hand` : '') + (offered ? ` · ${offered.o.label}: ${X} takes it` : mateBy ? ` · ${X} talks to ${mateBy.r.name}${rest}` : ` · ${BAG} the bag${fingers() ? '' : ` · ${aim.pad ? 'd-pad ←' : 'G'} your phone`}${rest}`);
     panel.style.display = cellUI.up ? 'none' : 'block';
@@ -6240,7 +6263,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     home: sitOnCouch,              // the couch in your shed yard (main.js's home card)
     bothy: b => { if (mode?.kind === 'foot') standUp(); else if (mode) getOn(); startBothy(b); },   // a night at a bothy (main.js)
     room: m => { if (mode?.kind === 'foot') standUp(); else if (mode) getOn(); startRoom(m); },   // a night in a room at a motel (main.js)
-    hangOnFoot, setNearby: f => { nearby = f; }, setCrowd: f => { crowd = f; }, setFires: f => { otherFire = f; }, setRides: f => { askRides = f; }, setBike: f => { askBike = f; }, setHang: f => { hangEnds = f; },
+    setPicnics: q => { picnics = q; }, sitAtPicnic, hangOnFoot, setNearby: f => { nearby = f; }, setCrowd: f => { crowd = f; }, setFires: f => { otherFire = f; }, setRides: f => { askRides = f; }, setBike: f => { askBike = f; }, setHang: f => { hangEnds = f; },
     hanging: () => (mode?.kind === 'foot' && (!!mode.hangout || !!mode.seat)) || !!mode?.who || mode?.kind === 'break' || mode?.kind === 'brew',
     circle: jam, setCircle: o => { circleAbout = o; },
     film, filming: () => mode?.kind === 'film' || !!mode?.filmed,   // with a rider, one of you behind the camera
