@@ -46,6 +46,7 @@ export function layCozy() {
     S.water = lake; S.y = Math.max(...[D.u0, 0, D.u1].map(u => bare(...at(S, u, D.v0)))) + 0.06; S.dockY = lake + K.up;
     floor(S, (D.u0 + D.u1) / 2, (D.v0 + D.v1) / 2, D.u1 - D.u0, D.v1 - D.v0, S.y);
     const run = (T.to - T.from) / T.n; S.stepAt = Array.from({ length: T.n }, (_, i) => [T.from + run * (i + 0.5), S.y + (S.dockY - S.y) * (i + 1) / (T.n + 1) ]);
+    world.clearLanes([[...at(S, T.u, D.v1 - 1), ...at(S, T.u, T.to), T.w / 2 + 0.4]]);                // a rock the island left on the way down
     for (const [v, y] of S.stepAt) floor(S, T.u, v, T.w, run + 0.02, y);
     floor(S, 0, (K.from + K.to) / 2, K.w, K.to - K.from, S.dockY); floor(S, 0, (K.head[0] + K.head[1]) / 2, K.head[2], K.head[1] - K.head[0], S.dockY);
     const H = S.hut, mid = (H.back + H.front) / 2, long = H.front - H.back; solid(S, [{ x: 0, z: mid, w: H.x * 2, d: long }]);
