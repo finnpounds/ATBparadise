@@ -965,7 +965,7 @@ const PIECES = [
   ...along('stoneWall', 'Home Lane', 60, 300, 5.6), ...along('splitRail', 'Home Lane', 90, 200, -4.6), ...along('splitRail', 'First Light Road', 60, 330, 4.8), ...along('stoneWall', 'First Light Road', 350, 470, -6),
   ...along('stoneWall', 'Lake Road', 300, 640, -7.5), ...along('splitRail', 'Lake Road', 690, 860, 5.8), ...along('splitRail', 'South Shore', 330, 700, -5), ...along('stoneWall', 'South Shore', 180, 330, 5.4),
   ...along('stoneWall', 'Kite Hill Road', 40, 150, 5), ...along('splitRail', 'West Road', 210, 330, 5.6), ...along('stoneWall', 'Quiet Road', 90, 280, 5.8), ...along('splitRail', 'Harbour Road', 200, 320, -5.8), ...along('stoneWall', 'Back Gate', 20, 140, 5),
-  ['hayBales', 520, -96, 0.7, { n: 6, seed: 11 }], ['hayBales', 262, -34, 2.1, { n: 5, seed: 12 }], ['hayBales', 424, 214, 0.2, { n: 4, seed: 13 }],
+  ['hayBales', 512, -40, 0.7, { n: 6, seed: 11 }], ['hayBales', 262, -34, 2.1, { n: 5, seed: 12 }], ['hayBales', 424, 214, 0.2, { n: 4, seed: 13 }],
   ['corner', BEND.pos.x, BEND.pos.z, 0, { path: BEND.path, half: 1.6, solids: BEND.solids }],
   ['square', ...T, 0], ['busStop', STORY.busstop.x, STORY.busstop.z - 1.2, 0],
   ['poles', 0, 0, 0, { points: [-100, -68, -34, 0, 33, 66, 100, 132].map(x => [x, r1(streetZ(x) - 4.7)]) }],
@@ -974,6 +974,12 @@ const PIECES = [
   ['splitRail', 0, 0, 0, { points: [[560, -30], [566, -4], [582, 10], [602, 12]] }],
   ['stoneWall', 0, 0, 0, { points: [[300, -72], [272, -58], [240, -50], [225, -51]] }], ['stoneWall', 0, 0, 0, { points: [[-196, 296], [-190, 318], [-196, 342], [-210, 356]] }],
   ['hayBales', -606, 34, 0.4, { n: 7, seed: 3 }], ['hayBales', -286, 348, 1.2, { n: 5, seed: 6 }], ['orchardLadder', -168, 262, 0.7],
+  // the open country: great oaks to sit under, kites over the launch hill, stones, drifts of flowers (src/homeMeadows.js)
+  ...[[338, 134, 2.2, 1.05, 3], [548, -86, 0.4, 1.2, 5], [196, -26, 4.4, 0.95, 8], [-110, 604, 1, 0.9, 12]].map(([x, z, yaw, size, seed]) => ['greatOak', x, z, yaw, { size, seed, solids: [[x, z, 1.4 * size, 1.4 * size, 0]] }]),
+  ['kites', -118, 566, 1.9, { n: 5, seed: 4 }], ['kites', 640, -40, -0.6, { n: 3, seed: 9 }], ['topFlags', 6, -599, 0.35, { wide: 10 }],
+  ...[[330, 146, 0.4], [-128, 578, 1.2], [560, -74, 2]].map(([x, z, yaw]) => ['picnicTable', x, z, yaw, { solids: [[x, z, 1.9, 1.7, yaw]] }]),
+  ...[[280, -30, 2.6], [500, -128, 3.1], [612, -84, 2.2], [-20, 590, 2.4], [-84, 536, 1.8], [70, -590, 2], [-4, -536, 2.2], [316, 176, 2.3], [-120, -88, 2.4]].map(([x, z, w], i) => ['boulders', x, z, i, { seed: i + 2, at: [[0, 0, w], [w * 0.85, 0.5, w * 0.55], [-w * 0.6, w * 0.6, w * 0.4]], solids: [[x, z, w * 0.8, w * 0.7, i]] }]),
+  ...[[150, -22, 12], [232, -18, 12], [300, -56, 13], [118, 22, 9], [326, 128, 11], [372, 146, 10], [524, -70, 14], [576, -110, 13], [622, -58, 12], [482, -62, 11], [-92, 572, 12], [-26, 566, 11], [-52, 590, 12], [-140, -76, 12], [-104, -112, 11], [20, -594, 9], [-40, -510, 8], [66, 92, 8], [84, 116, 8], [-250, 300, 10], [-590, 20, 14], [-560, 54, 12], [-620, 60, 12]].map(([x, z, r], i) => ['flowerDrift', x, z, 0, { r, n: Math.round(r * 20), seed: i + 1 }]),
   ['overlook', 64, -606, 0.4], ['trailSign', 96, 66.5, -2.4, { words: 'THE LAKE' }],
 ];
 // ---------- planted trees: [x, z, size, 0 pine, 1 broadleaf] ----------
@@ -1099,7 +1105,7 @@ const [coop] = BUILDINGS;
 const asShed = ({ x, z, ...b }) => b;
 const places = {
   town: T, townFlat: 40, snug: 0.85, mud: 0.012, lowLifts: true,
-  buildings: BUILDINGS, pieces: PIECES, quiet: [...spots.map(([x, z]) => [r1(x), r1(z), 5.5]), ...BEND.clear], bare: PIECES.flatMap(p => p[4]?.points && (p[0] === 'stoneWall' || p[0] === 'splitRail') ? p[4].points.map(([x, z]) => [x, z, 2.2]) : []),
+  buildings: BUILDINGS, pieces: PIECES, quiet: [...spots.map(([x, z]) => [r1(x), r1(z), 5.5]), ...BEND.clear], bare: PIECES.flatMap(p => p[0] === 'greatOak' ? [[p[1], p[2], 10]] : p[0] === 'boulders' || p[0] === 'picnicTable' || p[0] === 'topFlags' ? [[p[1], p[2], 4]] : p[4]?.points && (p[0] === 'stoneWall' || p[0] === 'splitRail') ? p[4].points.map(([x, z]) => [x, z, 2.2]) : []),
   coop: { name: 'Homespoke Bike Co-op', x: coop.x - 6.6, z: coop.z, door: [coop.x - 4.5, coop.z], face: W1, sells: ['frame', 'drivetrain', 'brakes', 'tyres'], coffee: true, maps: true },
   shopName: 'Spoke Street Cycles', framebuilder: 'Hill & Hollow Frames', framesNear: [-215, 40],
   bar: 'The Good Enough',

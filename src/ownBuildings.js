@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import * as world from './world.js';
 
-const FILES = ['./homeMesh.js', './townhouses.js', './publicMesh.js', './countryBuildings.js', './homeMill.js', './homeHarbour.js', './homeCorner.js', './homeLanding.js'];
+const FILES = ['./homeMesh.js', './townhouses.js', './publicMesh.js', './countryBuildings.js', './homeMill.js', './homeHarbour.js', './homeCorner.js', './homeLanding.js', './homeMeadows.js'];
 const mods = await Promise.all(FILES.map(f => import(f).catch(e => (console.warn('own buildings:', f, e.message), {}))));
 const OWN = Object.assign({}, ...mods.map(m => m.OWN)), M = Object.assign({}, ...mods);
 export const has = kind => !!OWN[kind];
@@ -24,6 +24,8 @@ const PIECES = {
   trailSign: o => M.trailSign?.(o.words), lakeDock: o => M.lakeDock?.(o.length, { water: o.water }), hayBales: o => M.hayBales?.(o.n, o.seed), orchardLadder: () => M.orchardLadder?.(),
   corner: (o, _, x, z) => M.corner?.({ path: o.path, at: { x, z }, height: bare, half: o.half }),
   busSign: () => M.busSign?.(),
+  greatOak: o => M.greatOak?.(o), boulders: o => M.boulders?.(o), picnicTable: o => M.picnicTable?.(o), kites: o => M.kites?.(o), topFlags: o => M.topFlags?.(o),
+  flowerDrift: (o, _, x, z) => M.flowerDrift?.({ ...o, ground: (dx, dz) => bare(x + dx, z + dz) - bare(x, z) }),
   footLog: o => M.footLog?.(o.length),
   stoneWall: o => M.stoneWall?.(o.points, { ground: bare, seed: o.seed }), splitRail: o => M.splitRail?.(o.points, { ground: bare, seed: o.seed }), fence: o => M.fence?.(o.line, { height: bare, gate: o.gate, color: o.color, seed: o.seed }),
   lampposts: o => M.lampposts?.(on(o.points)), poles: (o, homes) => M.poles?.(on(o.points), homes),
@@ -57,6 +59,9 @@ export function buildOwn({ mirror }) {
     if (!g) continue;
     place(g, lined ? 0 : x, lined ? 0 : bare(x, z), lined ? 0 : z, lined ? 0 : yaw);
     (pieces[k] ??= []).push(g);
+    // Nobody misses a fence or a flower a long way off: past `far` meters of its edge a piece isn't drawn.
+    const b = new THREE.Box3().setFromObject(g), s = b.getBoundingSphere(new THREE.Sphere()), far = { flowerDrift: 90, splitRail: 260, stoneWall: 300, fence: 260, picnicTable: 200, boulders: 260, hayBales: 340, parkBench: 200 }[k];
+    if (far) Object.assign(all.at(-1), { mid: s.center, far: (far + s.radius) ** 2 });
   }
 
   // The evening: a house lights up some way into the dusk, and goes to bed between nine and midnight.
@@ -80,6 +85,7 @@ export function buildOwn({ mirror }) {
     frame(night, clock, snowAt, eye, t, year) {
       const dark = Math.round(night * 20) / 20, dt = Math.min(0.1, Math.max(0, t - was)), part = Math.round((((year % 12) + 12) % 12) * 10) / 10; was = t;
       for (const a of all) {
+        if (a.far) a.g.visible = (a.mid.x - eye.x) ** 2 + (a.mid.z - eye.z) ** 2 < a.far;
         const u = a.g.userData, s = Math.round(snowAt(a.x, a.z) * 10) / 10;
         if (u.snow && s !== a.at.snow) { a.at.snow = s; u.snow(s); }
         if (u.night && dark !== a.at.night) { a.at.night = dark; u.night(dark); }
