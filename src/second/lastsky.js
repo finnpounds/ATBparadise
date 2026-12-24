@@ -57,7 +57,7 @@ void main() {
 	#include <colorspace_fragment>
 }`;
 
-export function createLastSky(scene, camera, { sun = [-1, 0, 0.2], crown = [0.12, 0.95, -0.3] } = {}) {
+export function createLastSky(scene, camera, { sun = [-1, 0, 0.2], crown = [0.12, 0.95, -0.3], far = camera.far * 0.9 } = {}) {
   const u = { t: { value: 40 }, k: { value: 0 }, wide: { value: 1 }, crown: { value: new THREE.Vector3(...crown).normalize() }, sun: { value: new THREE.Vector3(...sun).setY(0).normalize() } };
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, fog: false, side: THREE.BackSide, vertexShader: 'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }', fragmentShader: FRAG }));
   dome.frustumCulled = false; dome.renderOrder = -0.4; dome.layers.enable(MIRROR);   // in the lake too
@@ -69,7 +69,7 @@ export function createLastSky(scene, camera, { sun = [-1, 0, 0.2], crown = [0.12
     // After the game has set its own fog and lights for the frame. grow: how far down the lights reach, for the first of it.
     frame(dt, k, grow = 1) {
       u.t.value += dt; u.k.value = k; u.wide.value = grow; dome.visible = k > 0.002;
-      dome.position.copy(camera.position); dome.scale.setScalar(camera.far * 0.9);
+      dome.position.copy(camera.position); dome.scale.setScalar(far);
       if (heaps) heaps.visible = k < 0.05;   // not an ordinary cloud in it
       if (!k) return;
       const beat = 0.9 + 0.1 * Math.sin(u.t.value * 0.35);
