@@ -61,17 +61,21 @@ export function buildOwn({ mirror }) {
     all.push({ g, x, z, at: { snow: -1, night: -1 } });
     return g;
   };
+  const feet = [];
   world.BUILDINGS.forEach((b, n) => {
     if (!b.own || !has(b.own)) return;
     let g; try { g = OWN[b.own].draw({ ...(b.tint !== undefined && { color: b.tint }), seed: b.seed ?? n * 7 + 3, sign: b.sign, ...b.with }); } catch (e) { console.warn('own building', b.own, e); return; }
     // Those drawn from the ground up stand on a low stone foot, for land that is not quite level.
-    if (new THREE.Box3().setFromObject(g).min.y > -0.1) { const foot = new THREE.Mesh(new THREE.BoxGeometry((OWN[b.own].w ?? b.w) - 0.3, 0.6, (OWN[b.own].d ?? b.d) - 0.3), FOOT); foot.position.y = -0.29; g.add(foot); }
+    if (new THREE.Box3().setFromObject(g).min.y > -0.1) feet.push([g, (OWN[b.own].w ?? b.w) - 0.3, (OWN[b.own].d ?? b.d) - 0.3]);
     place(g, b.x, bare(b.x, b.z), b.z, yawOf(b.face)); g.userData.drape?.(bare);
     if (g.userData.water !== undefined) { const sea = world.WATERS.find(w => w.n === 'the Sound' || w.name === 'the Sound')?.y ?? Math.min(...world.WATERS.map(w => w.y)); g.userData.water = sea - 0.1 - bare(b.x, b.z); g.userData.open?.(0); }
     if (g.userData.windows?.length) g.userData.spill ??= spillOf(g, OWN[b.own].floors);
     const h = { n, b, g, kind: b.own, windows: g.userData.windows ?? [], held: false, key: '' };
     houses.set(n, h); byNumber[n] = h;
   });
+  // (all the feet in one draw)
+  const foot = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.6, 1), FOOT, feet.length), M4 = new THREE.Matrix4();
+  feet.forEach(([g, w, d], i) => { g.updateMatrixWorld(true); foot.setMatrixAt(i, M4.makeScale(w, 1, d).setPosition(0, -0.29, 0).premultiply(g.matrixWorld)); });
   // Where the wire comes in to each house on the street, for the poles.
   const v = new THREE.Vector3(), wires = [];
   for (const h of houses.values()) { const w = h.g.userData.wire ?? h.g.userData.spots?.wire; if (w) { v.set(w.x, w.y, w.z); h.g.localToWorld(v); wires.push([v.x, v.y, v.z]); h.wire = wires.length - 1; } }
@@ -116,7 +120,7 @@ export function buildOwn({ mirror }) {
   };
   let was = 0, frames = 0;
   const api = {
-    groups: [...all.map(a => a.g), spill.group], houses, pieces, wires, seats, fires, spill,
+    groups: [...all.map(a => a.g), foot, spill.group], houses, pieces, wires, seats, fires, spill,
     of: kind => [...houses.values()].filter(h => h.kind === kind),
     // the house nearest a place, for a story that knows its spots by name
     at: (x, z, r = 14) => [...houses.values()].reduce((m, h) => { const d = Math.hypot(h.b.x - x, h.b.z - z); return d < m[0] ? [d, h] : m; }, [r, null])[1],

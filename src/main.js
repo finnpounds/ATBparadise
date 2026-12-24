@@ -837,7 +837,7 @@ function retile(x, z, r) {
   }
   movingWater = createMovingWater(scene);
   movingWater.freeze();
-  mirrors = reflections(renderer, scene, camera, waterSheets, mat, () => state.settings.reflections !== false, () => farLand, [hemi, sun, headlamp, wornLamp]);   // ponds mirror their shores (looks.js)
+  mirrors = reflections(renderer, scene, camera, waterSheets, mat, () => state.settings.reflections !== false, () => farLand, [hemi, sun, headlamp, wornLamp], world.height, world.BUILDINGS);   // ponds mirror their shores (looks.js)
   for (const light of [hemi, sun, headlamp, wornLamp]) light.layers.enable(MIRROR);   // three lights only what a camera's layers see
 }
 

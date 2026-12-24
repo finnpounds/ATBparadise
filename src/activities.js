@@ -149,13 +149,13 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
   // ---- The biathlon range: a mat, five targets on posts, and a flag post round the trail. The shooting
   // stands in the woods (WILD_RANGES) have a mat and their own targets the same way. r.meshes: the targets. ----
   function buildTargets(r, into = scene) {
-    const { mat, facing } = r, fx = Math.sin(facing), fz = Math.cos(facing), cans = [];
-    if (!r.free) put(new THREE.BoxGeometry(1.6, 0.05, 2.2), r.wild ? 0x5b4a32 : 0x3f7a4a, mat[0], under(...mat) + 0.03, mat[1], into).rotation.y = facing;
+    const { mat, facing } = r, fx = Math.sin(facing), fz = Math.cos(facing), cans = [], fixed = into === scene ? new THREE.Group() : into;      // fixed: what stands in the woods for good, one mesh
+    if (!r.free) put(new THREE.BoxGeometry(1.6, 0.05, 2.2), r.wild ? 0x5b4a32 : 0x3f7a4a, mat[0], under(...mat) + 0.03, mat[1], fixed).rotation.y = facing;
     // Each target on its own post, with its distance on a board at the foot: tin cans, a paint tin, steel plates.
     r.cans.forEach(([x, cy, z], i) => {
       const y = ground(x, z), top = r.post[i], kind = r.kind[i];
-      put(new THREE.BoxGeometry(0.07, top - y, 0.07), 0x6b4f33, x, (y + top) / 2, z, into);
-      put(new THREE.BoxGeometry(0.22, 0.03, 0.22), 0x7a5a3a, x, top - 0.015, z, into);
+      put(new THREE.BoxGeometry(0.07, top - y, 0.07), 0x6b4f33, x, (y + top) / 2, z, fixed);
+      put(new THREE.BoxGeometry(0.22, 0.03, 0.22), 0x7a5a3a, x, top - 0.015, z, fixed);
       const m = kind === 'plate' ? put(new THREE.CylinderGeometry(0.15, 0.15, 0.02, 16), 0xf97316, x, cy, z, into)
         : kind === 'tin' ? put(new THREE.CylinderGeometry(0.08, 0.08, 0.11, 12), 0xc7ccd3, x, cy, z, into)
         : r.empties ? put(new THREE.CylinderGeometry(0.045, 0.045, 0.13, 10), 0xc8ccd2, x, cy, z, into)   // one of your empty beer cans
@@ -174,7 +174,8 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     });
     // An earth bank behind the farthest plate stops the stones (not behind cans just set up on stakes).
     const far = r.cans[r.cans.length - 1];
-    if (!r.free) put(new THREE.BoxGeometry(5, 2, 1.2), 0x6e5a3e, far[0] + fx * 3, ground(far[0], far[2]) + 0.7, far[2] + fz * 3, into).rotation.y = facing;
+    if (!r.free) put(new THREE.BoxGeometry(5, 2, 1.2), 0x6e5a3e, far[0] + fx * 3, ground(far[0], far[2]) + 0.7, far[2] + fz * 3, fixed).rotation.y = facing;
+    if (fixed !== into) scene.add(bakeFlat(fixed));
     r.meshes = cans;
   }
   for (const r of WILD_RANGES) buildTargets(r);
@@ -196,6 +197,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
   TABLES.forEach((table, n) => {
     const { x, z, facing } = table, y = ground(x, z), [fwdX, fwdZ] = fwd(table);
     const coat = [0xa0522d, 0x2f5d8a, 0x3f6b4f, 0x7a4b8a, 0x8a6a2f][n % 5], hair = [0xb8b8b8, 0x6b4a2e, 0xd8d0c0, 0x2b2b2b, 0x9a6a3a][n % 5];
+    props = new THREE.Group();                    // table, chairs, tiles and the regular never move: one mesh a table (they were 37)
     put(new THREE.CylinderGeometry(0.45, 0.45, 0.04, 16), 0xf2efe6, x, y + 0.74, z);
     put(new THREE.CylinderGeometry(0.04, 0.05, 0.72, 6), 0x3b3b3b, x, y + 0.36, z);
     put(new THREE.CylinderGeometry(0.22, 0.24, 0.03, 10), 0x3b3b3b, x, y + 0.015, z);
@@ -219,9 +221,10 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     }
     dot.position.set(x + fwdX * 0.85, y, z + fwdZ * 0.85);
     dot.rotation.y = facing + Math.PI;
-    scene.add(dot);
+    props.add(dot);
     // A few tiles left face down on the table, and a short line of them.
     for (let k = 0; k < 6; k++) put(new THREE.BoxGeometry(0.05, 0.012, 0.1), 0xf4efe2, x - fwdX * 0.05 + fwdZ * (k - 2.5) * 0.06, y + 0.766, z - fwdZ * 0.05 - fwdX * (k - 2.5) * 0.06).rotation.y = facing;
+    scene.add(bakeFlat(props)); props = null;
   });
   // ---- Mini golf: this map's courses (golfMesh.js draws them), and the one being played or last walked up to. The map's own is
   // built now; Four Winds' others when they come into sight. ----
