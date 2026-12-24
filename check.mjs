@@ -1887,6 +1887,31 @@ if (!process.env.MAP) {
   expect(!never.length && bails > tries * 0.3 && bails < tries * 0.75 && stuck < 60, `filming: riders never land ${never}, or miss too much or too little`);
   expect(pull.every(([id, t]) => V.VIDEO[id].af == null ? t > 5.9 : t > 0.05 && t < 3), 'filming: a camera does not come into focus, or does so by itself when it has to be done by hand');
   expect(clips.every(c => Math.abs(c.long - 5) < 0.15 && Math.abs(c.sped - 1) < 0.05 && Math.abs(c.turned - 1) < 0.05 && Math.abs(c.marked - 2) < 0.15), 'filming: a clip does not play back what was filmed, at the speed it happened');
+  // The kendama circle (circle.js): what they play can be played, they can get from anything to anything, the beat finds your own, their
+  // catches land on it however slow the frames, and what you land they land with you.
+  const X = await import('./src/circle.js'), { dice: rolls } = await import('./src/filming.js');
+  const cannot = X.GROOVES.filter(o => o.moves.reduce((s, m) => { const [keys, way] = m.split(' '); return s && X.timed(s, { keys, way })?.to; }, o.from) !== o.from).map(o => o.id);
+  const noWay = Object.keys(K.STATES).filter(a => Object.keys(K.STATES).some(b => !X.wayTo(a, b)));
+  const jams = [[0.5, 60], [0.62, 60], [0.75, 60], [0.5, 25], [0.5, 144]].map(([gap, fps]) => {
+    const C = X.createCircle({ rand: rolls(3) }), k = K.createKendama({ rand: rolls(9) }), off = [];
+    for (let i = 0; i < 6; i++) C.add(i, 0.2 + 0.15 * i);
+    let next = 0, n = 0, way = 0, landed = 0, asked = 0, answers = 0, mine = [], slips = 0;
+    for (let t = 0; t < 60; t += 1 / fps) {
+      const f = { x: 0, y: way };
+      if (k.phase === 'rest' && t >= next) { const flip = ++n % 25 === 0; way = k.state === 'on_big' && !flip ? 1 : 0; Object.assign(f, { y: way, [flip ? 'flip' : 'toss']: true }); next = t + gap; }
+      const ev = k.step(1 / fps, f);
+      for (const e of ev) if (e.type === 'land') mine.push(t);
+      C.you(1 / fps, f, ev, k);
+      for (const o of C.step(1 / fps)) if (o.answer) { answers++; landed += o.landed; asked += o.of; } else if (o.e?.type === 'miss') slips++; else if (o.e?.type === 'land' && t > 10) off.push(Math.abs(o.e.off));
+    }
+    off.sort((a, b) => a - b);
+    const each = (mine.at(-1) - mine.at(-21)) / 20;
+    return { gap, fps, each, period: C.period, late: off[Math.floor(off.length * 0.95)], most: C.most, answers, share: landed / asked, slips };
+  });
+  console.log(`  kendama circle: ${X.GROOVES.length} things to play; ${jams.map(j => `your catches every ${j.each.toFixed(2)} s at ${j.fps} fps: a beat of ${j.period.toFixed(2)}, theirs within ${(j.late * 1000).toFixed(0)} ms, ${j.most} together, ${j.answers} answers ${(j.share * 100).toFixed(0)}% landed`).join('; ')}`);
+  expect(!cannot.length && !noWay.length, `kendama circle: cannot play ${cannot}, or get on from ${noWay}`);
+  expect(jams.every(j => Math.abs(j.each / j.period - 1) < 0.08 && j.late < 0.09 && j.most >= 12), 'kendama circle: the beat does not find yours, or they are off it');
+  expect(jams.every(j => j.answers >= 1 && j.share > 0.75 && j.slips < 15), 'kendama circle: what you land is not answered, or they drop it too much');
 }
 
 // Handling: steering is leaning, one grip budget for braking and turning, pumping, landings, frames.

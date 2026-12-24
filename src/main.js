@@ -1134,7 +1134,7 @@ function* buildYard(i) {
   const keeper = put(buildKeeper(APRONS[i % APRONS.length]), w.keeper, Math.atan2(w.face[0], w.face[1]));
   scene.add(g);
   const [x, z] = w.keeper;
-  return { keeper, bikes: [[sale[0] ?? RIGS[i % RIGS.length], w.stand, 'in the stand'], [sale[1] ?? RIGS[(i + 3) % RIGS.length], w.parked, 'by the wall']], who: { me: keeper, name: w.name, x, z, facing: keeper.rotation.y } };
+  return { keeper, bikes: [[sale[0] ?? RIGS[i % RIGS.length], w.stand, 'in the stand'], [sale[1] ?? RIGS[(i + 3) % RIGS.length], w.parked, 'by the wall']], who: { me: keeper, name: w.name, x, z, shop: true, facing: keeper.rotation.y } };
 }
 // Your shed yard, along the garage's front wall (world.GARAGE.shed): a workbench with a vise and a pegboard, milk crates
 // holding what is in the parts bin, a repair stand with the bike you stored last, a couch, a cooler and a fire drum, and
@@ -1296,7 +1296,9 @@ function standing(who, px, pz) {
   who.posed = true;
   const to = Math.atan2(px - who.x, pz - who.z);
   if (far < 13 && far > 2 && !who.still && now - (who.waved ?? -1e9) > 120e3) { who.waved = now; act(who.me, 'wave'); }
-  live(who.me, standDt, { x: who.x, y: who.y ??= world.height(who.x, who.z), z: who.z, face: far < (who.moved ? 5 : 9) && !who.still ? to : who.facing, look: far < 22 ? [px, eyeY(px, pz), pz] : null, talk: talks(who.name) });
+  const want = { x: who.x, y: who.y ??= world.height(who.x, who.z), z: who.z, face: far < (who.moved ? 5 : 9) && !who.still ? to : who.facing, look: far < 22 ? [px, eyeY(px, pz), pz] : null, talk: talks(who.name) };
+  activities.circle.stand(who, want, standDt);         // or come over to play kendama with you (circling.js)
+  live(who.me, standDt, want);
 }
 const eyeY = (x, z) => world.height(x, z) + 1.6;
 // Who is talking just now, by name: whoever the words on screen are from ("Kai: “...”", a card with a quote on it), for as long as they take to say.
@@ -2958,7 +2960,8 @@ function stepRiders(dt) {
 }
 function drawRiders(dt) {
   const now = performance.now(), you = activities.standing() ?? bike;
-  activities.film.world(dt, riders.riders, you, r => activities.talking(r) || !!activities.holding(r));   // two of them filming each other on the kendama
+  activities.circle.fresh(dt);
+  activities.film.world(dt, riders.riders, you, r => activities.talking(r) || !!activities.holding(r) || activities.circle.has(r));   // two of them filming each other on the kendama
   // Someone at a hangout saying something: the ones round them look at them, and some nod or laugh once it's said.
   const speaker = riders.riders.find(r => r.at?.hub && talks(r.name)) ?? null;
   let built = false;                                    // one whole bike and rider is made a frame (each is tens of ms): the rest keep their simple shape a frame longer
@@ -3021,8 +3024,8 @@ function drawRiders(dt) {
       if (r.gest) { act(d.me, r.gest, [you.x, 0, you.z]); r.gest = null; }
       if (held && doing(d.me) !== 'offer') act(d.me, 'offer', [you.x, 0, you.z]); else if (!held && doing(d.me) === 'offer') putAway(d.me);
       const showing = r.show && now < r.show.until ? r.show.sesh : held ?? r.sesh, lift = showing === r.sesh ? r.sesh?.lift ?? 0 : 0;
-      live(d.me, dt, activities.film.dress(r, { x, y: world.height(x, z), z, face: t < 1 ? a.heading : aim ? Math.atan2(aim.at[0] - x, aim.at[2] - z) : yours ? toYou : a.facing, look: aim ? aim.at : t < 1 || going ? null : look, sesh: aim ? null : showing, lift: doing(d.me) ? 0 : lift, aim: aim?.draw,
-        talk: talks(r.name), off: t < 1 ? { x: a.bike[0], z: a.bike[1], heading: a.heading, t } : null, beat: dancing ? now / 1000 * 116 / 60 : null, dance: i }, d.me));
+      live(d.me, dt, activities.circle.dress(r, activities.film.dress(r, { x, y: world.height(x, z), z, face: t < 1 ? a.heading : aim ? Math.atan2(aim.at[0] - x, aim.at[2] - z) : yours ? toYou : a.facing, look: aim ? aim.at : t < 1 || going ? null : look, sesh: aim ? null : showing, lift: doing(d.me) ? 0 : lift, aim: aim?.draw,
+        talk: talks(r.name), off: t < 1 ? { x: a.bike[0], z: a.bike[1], heading: a.heading, t } : null, beat: dancing ? now / 1000 * 116 / 60 : null, dance: i }, d.me), d.me));
       if (showing && d.me.userData.held.k > 0.9 && youFar < 30 && (showing.hold === 'smoke' || showing.hold === 'joint') && !aim) { d.me.updateMatrixWorld(true); const K = SMOKES[showing.id]; activities.smoke.follow(r, { ...smokeAt(d.me), lift: doing(d.me) ? 0 : lift, big: showing.hold === 'joint' || K?.weed ? 1.4 : K?.vape ? 1.7 : 1 }, dt); }
       return;
     }
@@ -3255,6 +3258,10 @@ activities.setCrowd((x, z) => {                // on foot by a hangout with peop
   const h = hangouts.near(x, z, 12), folk = h ? hangouts.members(h).filter(r => !r.at.leaving && Math.hypot(r.at.walk[0] - x, r.at.walk[1] - z) < 7) : [];
   return folk.length ? { name: h.name, fire: !!h.fire, folk } : null;
 });
+// The kendama circle (circling.js): who is about, and what there is to stand round and keep time to.
+activities.setCircle({ riders: riders.riders, hang: (r, spot) => { riders.hang(r, spot); hungAt.set(r.id, performance.now()); }, leave: r => riders.leave(r), busy: r => activities.talking(r) || !!gang?.riding && gang.members.includes(r),
+  fire: (x, z) => { const h = HUBS.filter(h => h.fire && Math.hypot(h.fire[0] - x, h.fire[1] - z) < 6).sort((a, b) => Math.hypot(a.fire[0] - x, a.fire[1] - z) - Math.hypot(b.fire[0] - x, b.fire[1] - z))[0]; return h ? { at: h.fire, logs: h.logs } : null; },
+  music: (x, z) => partyNow && Math.hypot(world.BAR.yard[0] - x, world.BAR.yard[1] - z) < 60 ? sound.partyBeat?.() ?? null : null });
 activities.setFires((x, z, r) => hangouts.fireBy(x, z, r, partyNow));   // the fires others are round, to sit and cook at
 // Friends at your fire (sesh.js; Finn, 2026-12-21: "fires and camping and stuff when you encounter someone"): camped out, now and then
 // a rider you're friends with turns up, leans the bike and stands by the fire with theirs, talks, hands you something, and heads off
@@ -5699,9 +5706,9 @@ renderer.setAnimationLoop(now => {
     bike.bagCan = null;                               // a drink open on foot is in the hand, not the stem bag
     if (activities.onFoot()) learnEv.off = 1;
     const aim = pad?.aim || { x: 0, y: 0, held: 0 };
-    const nearYou = activities.campFire() || activities.game() === 'shoot' || activities.game() === 'club' || activities.game() === 'menu' || activities.game() === 'break' || activities.filming();
+    const nearYou = activities.campFire() || activities.game() === 'shoot' || activities.game() === 'club' || activities.game() === 'menu' || activities.game() === 'break' || activities.game() === 'kendama' || activities.filming();
     if (activities.onFoot()) footWorld(dt, now);   // walking about, the world goes on round you
-    else { animals.ride(); if (nearYou) stepRiders(dt); }   // the riders round you go on: a can match, a friend at your fire
+    else { animals.ride(); if (activities.game() === 'kendama') { const w = activities.standing() ?? bike; hubFrame(dt, now); buildNear(w.x, w.z); } if (nearYou) stepRiders(dt); }   // the riders round you go on: a can match, a friend at your fire; and whoever comes over to play kendama
     if (activities.onFoot() || nearYou) campVisit(dt);
     const num = c => activities.hotUp() ? 0 : held(c);   // 1, 2 and 3 answer cards and games, but walking about they pick from the hotbar (3 opened the bag)
     activities.frame(dt, { x: (held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft')) || aim.x, y: (held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown')) || aim.y, held: held('Space') || aim.held,

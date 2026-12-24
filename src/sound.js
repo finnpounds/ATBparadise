@@ -781,6 +781,8 @@ export function createSound() {
         partyAt += spb; partyStep++;
       }
     },
+    // Where the party's music is, as heard now: { beats, period (seconds) }, or null when there is none (the kendama circle keeps to it).
+    partyBeat: () => ctx && partyAt ? { beats: (partyStep - (partyAt - ctx.currentTime) / (60 / 116 / 4)) / 4, period: 60 / 116 } : null,
     tone(o) { blip(o); },   // one plain sound, for the story's small things (src/second/): { type, freq, to, at, len, vol, noise, wet }
     bell(pitch = 2500) {   // a bicycle bell, struck twice: a ringing fundamental and its bright inharmonic partials (made here, no recording)
       for (const at of [0, 0.22]) {
