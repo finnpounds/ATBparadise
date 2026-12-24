@@ -15,7 +15,7 @@ import { stepTyres } from '../tyrespring.js';
 import { person, live, act } from '../peopleMesh.js';
 import { MAP_ID } from '../maps.js';
 import { PLACES } from './places.js';
-import { keep, load } from './save.js';
+import { keep, load, finish } from './save.js';
 import { settingsOf, leave } from './boot.js';
 import { partOf, after } from './story.js';
 import { TOWN, CITY, nameTag } from './cast.js';
@@ -289,7 +289,7 @@ export async function playWorld(host) {
   window.second = S; window.day = D;
   (async () => {
     for (let part = partOf(load().part); ; part = after(part.id)) {
-      if (part?.kind !== 'world') { keep(part?.id ?? 'over'); location.reload(); return; }   // his room, the little world: those play before any world is made (boot.js)
+      if (part?.kind !== 'world') { part ? keep(part.id) : finish(); location.reload(); return; }   // his room, the little world: those play before any world is made (boot.js)
       if (load().part !== part.id) keep(part.id);
       const { steps, start } = await part.load(), list = steps(D), from = load().step ?? list[0].id, s = start?.(D, from) ?? P.gate;
       D.show('none'); D.cat.on = 'away'; D.place(s.x, s.z, s.face ?? 0); S.look(ground(s.x, s.z, 2), D.off({ ...s, face: s.face ?? 0 }, 6, 0, 1)); S.dark = 1;

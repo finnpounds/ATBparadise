@@ -173,7 +173,7 @@ async function inside(how) {
   W.soft = (x, z) => there && heap(x, z) > 0.1 ? () => { Math.random() < 0.5 ? sound.clank() : sound.clack(0.7 + Math.random() * 0.6, 0.6); } : null;
   W.clear = (x, z) => there && heap(x, z) > 0.05 ? 1.25 : 0.35;
   cat0.set(0, -99, 0);
-  { const g = lostGlove(), x = STAND.x - 0.95, z = STAND.z - 0.62; g.position.set(x, land(x, z) + 0.06, z); g.rotation.y = 0.7; scene.add(g); }   // glove.js; on the edge of where the bikes hang
+  { const g = lostGlove(), x = STAND.x - 1.75, z = STAND.z - 0.7; g.position.set(x, land(x, z) + 0.03, z); g.rotation.y = 0.7; scene.add(g); }   // glove.js; in the grass by where the bikes hang
   const G = getAbout(L, null, W); S.me = () => G.at();   // where he is, for whoever tests it
   const middle = V(STAND.x, 0, STAND.z); middle.y = land(STAND.x, STAND.z);
 

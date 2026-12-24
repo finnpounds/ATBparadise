@@ -275,7 +275,6 @@ export async function playToy({ settings = {}, from, each, leave }) {
       const c = camera.position.clone();
       S.par((function* () { for (let s = 0; ;) { s += yield; const w = Math.atan2(c.x, c.z) + s * 0.02, d = Math.hypot(c.x, c.z); S.look([Math.sin(w) * d, c.y, Math.cos(w) * d], [0, 22, 0], 50); } })());
       yield* S.wait(2.2);
-      yield* S.line('Chapters 1 and 2. More soon.', 5);
       yield* S.fade(1, 1.6);
       yield* S.wait(0.5);
     } },
