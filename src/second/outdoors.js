@@ -21,6 +21,7 @@ import { partOf, after } from './story.js';
 import { TOWN, CITY, nameTag } from './cast.js';
 import { createInput } from './input.js';
 import { createStage, ease } from './stage.js';
+import { freshWind } from '../wind.js';
 import { HIS_BIKE, HIS } from './home.js';
 import { theCat, meow } from './props.js';
 
@@ -228,6 +229,26 @@ export async function playWorld(host) {
     S.dark = 1;
     while (!over) yield;
   };
+
+  // ---- The weather, which is what the story is about (docs/second.md, "Seasons and weather"). ----
+  // sky(kind): 'clear', 'fair', 'high' (thin cloud), 'grey', 'fog', 'rain', 'shower', 'storm' or 'snow', whatever the month, until it is changed; sky() gives it back to the
+  // game. wind in mph (0: dead still), from a compass heading in radians as wind.js has it. ease: seconds to come over, in place of all at once.
+  let skyIs = null;
+  D.sky = (kind = null, { wind, from, ease = false } = {}) => {
+    const W = state.weather, wet = ['rain', 'shower', 'storm', 'snow'].includes(kind); skyIs = kind;
+    host.flakes(kind === 'snow' ? true : wet ? false : null);
+    Object.assign(W, { raining: wet, kind: wet ? { shower: 'passing', storm: 'steady', snow: 'shower' }[kind] ?? 'shower' : null, next: kind ? 1e9 : 600, plan: [] }, wet ? {} : { sky: kind ?? 'fair', see: 0.9 });
+    if (!ease) host.freshSky();
+    if (wind !== undefined || from !== undefined) { const A = state.wind ??= freshWind(), v = (wind ?? A.speed * 2.237) / 2.237, gust = wet ? 1.5 : 0; A.goal = Math.max(-gust, v - gust); A.goalFrom = from ?? A.from; A.next = 1e9; if (!ease) { A.speed = v; A.from = A.goalFrom; } } else if (!kind && state.wind) state.wind.next = 0;
+  };
+  // rush: the hours, and the months, running. days: hours of the sun to a second; months: months to a second. on() is asked how fast, 0 to 1, every frame. Ends with stop().
+  D.rush = ({ hours = 0, months = 0, hour = 12, month = null, on = () => 1 } = {}) => {
+    const T = { hour, month, stop: null }; let going = true;
+    S.par((function* () { while (going) { const dt = yield, k = on(); T.hour = ((T.hour + hours * k * dt) % 24 + 24) % 24; clock(T.hour); if (T.month !== null) { T.month = ((T.month + months * k * dt) % 12 + 12) % 12; host.month(T.month); } } })());
+    T.stop = () => { going = false; }; S.later(T.stop); return T;
+  };
+  // sun(f): it isn't where it should be: f(hour, { up, south, east }) gives any of the three: up is its height in radians, south and east the way to it over the ground. sun() puts it right. Right again when the step ends.
+  D.sun = (f = null) => { host.sun(f); if (f) S.later(() => host.sun(null)); };
 
   // ---- The game's own hands on it. run is a generator that watches and waits; when it returns the story has the frames again. ----
   // goal: words and where, for the line at the top and the pin; or null. offers: what the action button has here, on the bike and on foot.

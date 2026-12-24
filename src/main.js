@@ -318,9 +318,11 @@ let darkSaid = false;
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // How light it is now, 0 (night) to 1 (day), and the sun's height (elev, about 0.94 of a radian to 1): the island's own sun for
 // the month (climate.js). With day and night off, always just after noon.
+let sunWrong = null, snowFalls = null;   // the second story's (outdoors.js D.sky, D.sun): a sun that isn't where it should be; snow or rain falling whatever the month
+const sunIs = (h, t) => { const q = sunAt(h, t); return sunWrong ? { ...q, ...sunWrong(h, q) } : q; };
 let sceneClock = null;                 // the hour a cutscene is played at (cutscene.js), whatever the clock says
 function daylight() {
-  const on = sceneClock !== null || state.settings.daynight, h = sceneClock ?? (on ? state.clock : 12.5), elev = on ? sunAt(h, state.year).up / 0.94 : 0.99;
+  const on = sceneClock !== null || state.settings.daynight, h = sceneClock ?? (on ? state.clock : 12.5), elev = on ? sunIs(h, state.year).up / 0.94 : 0.99;
   return { h, elev, day: skyLight(elev * 0.94), dusk: Math.max(0, 1 - Math.abs(elev + 0.05) / 0.25) };
 }
 const timeOfDay = () => { const m = Math.floor(state.clock * 60) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
@@ -410,7 +412,7 @@ function skyNow(dt, going) {
   // The sun rises toward the east (+x), is in the south (+z) at noon and sets toward the west, as high and as far round as
   // the island's latitude and the month have it (climate.js). With day and night off it stays where the light always came from. sunDir is where it really is, below the horizon at night;
   // the light is held a little above the horizon until the moon (low in the north-west, faint) takes over.
-  const daynight = sceneClock !== null || state.settings.daynight, S = daynight && sunAt(h, state.year), a = S ? Math.atan2(S.south, S.east) : Math.atan2(NOON.z, NOON.x);
+  const daynight = sceneClock !== null || state.settings.daynight, S = daynight && sunIs(h, state.year), a = S ? Math.atan2(S.south, S.east) : Math.atan2(NOON.z, NOON.x);
   const up = daynight ? elev * 0.94 : Math.atan2(NOON.y, Math.hypot(NOON.x, NOON.z));
   sunDir.set(Math.cos(up) * Math.cos(a), Math.sin(up), Math.cos(up) * Math.sin(a));
   if (day > 0.3) {
@@ -549,7 +551,7 @@ function seasonNow(dt) {
     else monthFrom = state.yearTo == null ? null : from;
   } else { state.yearTo = monthFrom = null; state.year = held ?? (state.year + dt / (monthMinutes(state.settings) * 60)) % 12; }
   const at = activities.standing() ?? bike;
-  year = seasonHere(state.year, at.x, at.z);
+  year = seasonHere(state.year, at.x, at.z); if (snowFalls !== null) year = { ...year, snowing: snowFalls };
   const key = Math.round(state.year * 4) / 4;
   if (key !== lookKey) {
     const said = news(look, seasonAt(key, CLIMATE), CLIMATE);
@@ -5569,7 +5571,7 @@ if (SECOND) {
     me: () => activities.standing() ?? bike, month: m => { state.year = m; state.settings.seasons = 'still'; },
     // The game's own bike and finds, there or not. on: a build to be riding, or the one you have.
     game(on, build = null) { put(on); if (on) { camera.fov = FOV0; camera.updateProjectionMatrix(); if (build) state.build = build; bike.onStand = false; refit(); firstFrame = true; cruise = false; } else { if (activities.busy()) activities.bring(); bikeMesh.removeFromParent(); } },
-    clock: h => { sceneClock = h; skyFresh = true; }, fire: f => { secondFire = f; }, near: close => { const n = close ? 0.03 : NEAR0; if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } },
+    clock: h => { sceneClock = h; skyFresh = true; }, fire: f => { secondFire = f; }, sun: f => { sunWrong = f; skyFresh = true; }, flakes: k => { snowFalls = k; }, freshSky: () => { skyFresh = true; }, near: close => { const n = close ? 0.03 : NEAR0; if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } },
     air: (dt, going) => { hearWorld(dt); fallNow(dt); trailFx.frame(dt, going ? undefined : camera.position); skyNow(dt, going); seasonNow(dt); } });
 }
 let drawn = 0;   // frames drawn: the loading screen goes once the second is on screen

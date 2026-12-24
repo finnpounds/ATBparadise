@@ -293,9 +293,9 @@ export function createArm(parent, { s = -1, skin = SKIN, sleeve = SLEEVE, cast =
       else { cuff.visible = !bare; lay(cuff, elbow.clone().lerp(end, 0.93), end); }
     },
     set(at, elbow, curl = 0.3, flat = 1) { root.visible = true; setHand({ fist: hand }, at, elbow, s, curl, flat); arm.bones(at, elbow); },
-    grip(on, elbow, axis, r = 0.013, curl = clamp(0.95 - r * 9, 0.42, 0.9), turn = 0) {
+    grip(on, elbow, axis, r = 0.013, curl = clamp(0.95 - r * 9, 0.42, 0.9), turn = 0, from = elbow) {
       root.visible = true;
-      const x = axis.clone().normalize(), z = on.clone().sub(elbow); z.addScaledVector(x, -z.dot(x));
+      const x = axis.clone().normalize(), z = on.clone().sub(from); z.addScaledVector(x, -z.dot(x));
       if (z.lengthSq() < 4e-4 && arm.z) z.copy(arm.z).addScaledVector(x, -arm.z.dot(x));
       z.normalize(); arm.z = z.clone();
       if (turn) z.applyAxisAngle(x, turn);
@@ -318,6 +318,15 @@ export function createDama(scene, { sound, colour = 0xc23a3a, arm, hand, rand, m
   const m = model ?? kenModel(colour), S = { ...kenPose(), pause: 0, shake: 0, camUp: 0 }, ring = new THREE.Mesh(new THREE.TorusGeometry(0.034, 0.0022, 6, 28), new THREE.MeshBasicMaterial({ transparent: true, depthTest: false }));
   m.g.traverse(o => { o.frustumCulled = false; });
   ring.renderOrder = 5; ring.visible = false; scene.add(m.g, ring);
+  // The left hand holds it as the right one does seen in a mirror (Finn, 2026-12-24: the hand was "like flipped over in a weird way"): it is posed for the
+  // right and turned over the plane down the middle of him, and the ken, the same on both its sides, over its own.
+  const lefty = (hand?.[0] ?? 1) < 0, held = hand && [Math.abs(hand[0]), hand[1], hand[2]], side = V(0, 0, 0);
+  const mirror = (K, at) => {
+    side.copy(K.hf(at, [1, 0, 0])).sub(at).normalize();
+    const over = p => p.clone().addScaledVector(side, -2 * ((p.x - at.x) * side.x + (p.y - at.y) * side.y + (p.z - at.z) * side.z)), way = v => v.clone().addScaledVector(side, -2 * v.dot(side));
+    const turn = q => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(way(V(1, 0, 0).applyQuaternion(q)), way(V(0, 1, 0).applyQuaternion(q)), way(V(0, 0, -1).applyQuaternion(q))));
+    return { ...K, fist: over(K.fist), kenAt: over(K.kenAt), tamaAt: over(K.tamaAt), tie: over(K.tie), H: over(K.H), H0: over(K.H0), U: way(K.U), kenQ: turn(K.kenQ), tamaQ: turn(K.tamaQ) };
+  };
   const D = {
     k: KD.createKendama(rand ? { rand } : {}), S, m, K: null,
     step(dt, i, at, f) {
@@ -329,19 +338,19 @@ export function createDama(scene, { sound, colour = 0xc23a3a, arm, hand, rand, m
         else if (e.type === 'tap') sound?.clack(1.4); else if (e.type === 'swap') sound?.tock();
         else if (e.type === 'miss') { sound?.bonk(); S.shake = 0.25; }
       }
-      const K = D.K = poseKen(k, S, at, f, dt, { x: i.x, ...(hand ? { hand } : {}) });
+      const K0 = poseKen(k, S, at, f, dt, { x: i.x, ...(hand ? { hand: held } : {}) }), K = D.K = lefty ? mirror(K0, at) : K0, q = lefty ? K.kenQ : S.q;
       m.ken.position.copy(K.kenAt); m.ken.quaternion.copy(K.kenQ); m.tama.position.copy(K.tamaAt); m.tama.quaternion.copy(K.tamaQ);
       hangString(m.string, m.rope, K.tie, K.tamaAt, dt, S);
-      const left = (hand?.[0] ?? 1) < 0 ? -1 : 1, elbow = K.hf(K.fist, [0.17 * left, -0.2, -0.27]);
-      if (arm) arm.grip(K.fist, elbow, K.tamaHeld ? K.U : UP.clone().applyQuaternion(S.q), K.tamaHeld ? 0.029 : 0.013);
+      const left = lefty ? -1 : 1, elbow = K.hf(K.fist, [0.25 * left, -0.17, -0.25]), from = K.hf(K.fist, [0.3 * left, -0.05, -0.3]);   // from: the way the knuckles point, the forearm's line in kendama.js: level, or the back of his hand turns under
+      if (arm) arm.grip(K.fist, elbow, K.tamaHeld ? K.U : UP.clone().applyQuaternion(q), K.tamaHeld ? 0.029 : 0.013, undefined, 0, from);
       const judge = K.flying ? k.judge() : null;
       ring.visible = K.flying && k.timeLeft() < 0.6;
-      if (ring.visible) { ring.position.copy(K.tamaHeld ? K.hf(K.H, [0, 0.03, 0]) : K.kenAt.clone().add(V(...KD.POSES[k.pose].local).applyQuaternion(S.q))); ring.material.color.set(judge.ok ? 0x4ade80 : 0xf59e0b); ring.scale.setScalar(judge.ok ? 1.25 : 1); }
+      if (ring.visible) { ring.position.copy(K.tamaHeld ? K.hf(K.H, [0, 0.03, 0]) : K.kenAt.clone().add(V(...KD.POSES[k.pose].local).applyQuaternion(q))); ring.material.color.set(judge.ok ? 0x4ade80 : 0xf59e0b); ring.scale.setScalar(judge.ok ? 1.25 : 1); }
       const up = K.flying ? Math.max(0, (K.tamaHeld ? k.y : k.y + S.dy) - 0.08) * 0.85 : 0;
       S.camUp += (up - S.camUp) * Math.min(1, 6 * dt); S.shake = Math.max(0, S.shake - dt);
       return events;
     },
-    eyes(at) { const { hf, H0 } = D.K; return [hf(at, [0, 1.62, 0]), hf(H0, [-0.04, 0.1 + S.camUp, 0.05])]; },
+    eyes(at) { const { hf, H0 } = D.K; return [hf(at, [0, 1.62, 0]), hf(H0, [lefty ? 0.04 : -0.04, 0.1 + S.camUp, 0.05])]; },
     view(stage, at, fov = 55) { const [e, a] = D.eyes(at), s = S.shake > 0 ? 0.012 : 0; e.x += (Math.random() - 0.5) * s; e.y += (Math.random() - 0.5) * s; stage.look(e, a, fov); ring.quaternion.copy(stage.camera.quaternion); },
     drop() { m.g.removeFromParent(); ring.removeFromParent(); arm?.hide(); },
   };
