@@ -1,0 +1,97 @@
+# Fishing, boats and swimming
+
+Fishing, canoes, the Oru, sailboats, rope swings, pond life, the shop dog, ambient sound.
+
+- Fishing (Finn, 2026-12-19: "Fly rods, spin rods, lures, different kinds of fish ... pull out your fishing rod same way you can pull
+  out your kendama ... in first person"): stopped within 14 m of water with a rod, the hop-off card offers Go fishing first. You stand on the
+  bank in first person. Hold ✕/Space to load the rod and let go to cast (a gold ring shows where); a fly rod false-casts while held, one
+  stroke a second, each adding 3.2 m of line, and let go on the back stroke it piles up and spooks the fish. Then fish it the lure's way
+  (`how`): a worm sits under a bobber, spinners are reeled (hold), poppers and minnows twitched (□), streamers stripped (tap ✕), dry flies
+  and nymphs drift with a stream's current. A take: nibbles then the bobber under, a knock on the rod, or a rise; then a big □
+  comes up in the middle and there are 2.5 s to press it (`HOOK_TIME`; Finn, 2026-12-21: "The timing on fishing is brutal ... Just have square
+  come up and you can press square"). Pressed early does nothing, and a missed bite never costs the worm. The fight (`createFight`): reel while it rests, not on its runs; the drag gives at 0.7 of the
+  line, so a line parts only when you reel into a run or a jump; lean the stick against the run to tire it; two seconds slack and it falls
+  off. Tenkara has no drag or reel and breaks on big fish. Six rods (Zebco 33 to start; Featherlight, Ugly Stik, Redington 4wt sold at
+  odd-numbered workshops; Fenglass 7wt and Tenkara Hane lie by the water on each map), 13 lures and flies, nightcrawlers at every shop.
+  Every fish goes back: 2 caps for a first of its kind, 1 for a personal best, 3 for a trophy, 10 for the map's lunker (one bite in 40 of
+  its kind in its water). Bites at noon about every 20-30 s fished right, faster at dawn and dusk and in rain. `state.fishing`; Book tab.
+  Ice fishing (with seasons): stopped on frozen water at least 0.7 m deep (`iceAt`), the card offers fishing on the ice. Hold ✕ to drill
+  (about 3 s; holes stay open while you are there), then ✕ drops it down: bait (worms, shiners) goes on a tip-up whose flag springs up on
+  a take; anything else is jigged on the rod, □ lifting it, and bites mostly come as it flutters back down (`presentation(..., { ice })`).
+  `WINTER` in fishing.js says how much each fish feeds under the ice: perch, pickerel, crappie and trout keep on, bass hardly; nothing
+  takes a floating lure. The fight is straight down the hole, no jumps, the fish showing as it comes up. Two lures were added for it,
+  sold with the rest: a Swedish Pimple jigging spoon and shiners. check.mjs: a jig fished right gets a bite in 17-40 s through the ice.
+  Fish you can see (Finn, 2026-12-20: "polarized sunglasses to see the fish under the water ... when you reel in ... intersect them and they
+  get attracted to your lure if it's the right one. And NPCs tell you advice on like what lures to use by the river"): a school (`createSchool`,
+  4-8 fish of the water's kinds) cruises in front of the bank; a lure that has sunk to where it swims, passing within `NOTICE` (3.5 m) of one,
+  draws it by how keen it is (`keenness`: its biters() rate over a fish that is everywhere, so lure, how it is fished, hour and weather count);
+  it follows, bursts the last metre and takes (`stepSchool`); the wrong lure, a stop, or reeling away from it and it gives up. Unseen fish still
+  bite at 0.35 of the old rate. check.mjs: a Mepps reeled across a lake brings a fish in about 20 s of reeling, a dry fly dragged in none.
+  Polarized glasses (`polar` in apparel.js: Flying Fisherman, Costa Del Mar Fantail; `tackle: true` keeps them out of racks, woods and riders)
+  are sold with the tackle; worn, the water's glare and mirror drop within about 30 m (sky.js `polar`) and the school is drawn under the surface.
+  Tackle is now sold at every other workshop and at the co-op, the bike shop and any shop with bait in its name (Finn couldn't buy fly rods:
+  the town's shops and Four Winds' bait shop had none). Anglers (`anglers()`, up to three a map, rivers and brooks first; placed last, no dice)
+  stand on banks with a rod; talking to one gives `advice()`: what's in that water and a spin lure and a fly for now, the next best each time.
+  Reading the water (Finn, 2026-12-21: "the fishing simulator, like just put some real work into that"; all in fishing.js and angling.js):
+  each bank has cover in front of it (`coverFor`: lily pads, weed beds, a fallen tree, boulders, by the kind of water), made from a hash of
+  the bank's place (the same every visit) and drawn only while fishing, so nothing on the map moved. Most of the school holds by it, a lure
+  fished by it gets up to 1.8x the bites and bigger fish (`coverBoost`), weeds and pads snag what isn't weedless or on top (`coverSnag`;
+  the trick worm is weedless, and a new lure, the Booyah frog, walks over pads), and a hooked fish near cover runs for it: let it run in
+  without leaning the rod against it and it wraps the line (`weeded`: □ pulls it out, more likely with a tired fish, or it breaks off).
+  The season counts in open water: each fish has a temperature band (`LIKES_TEMP`) against the month's water (`WATER_TEMP`, streams
+  cooler in summer), so trout are on in spring and autumn and bass in summer (`seasonFactor`, 0.35 to 1.25). Hatches (`HATCHES`,
+  `hatchOdds`): Hendricksons in spring afternoons, caddis and sulphurs on summer evenings, Tricos on August mornings, likeliest on
+  streams; rolled on arrival and every 90 s, lasting a few minutes; bugs dance over the water, trout and sunfish rise, a dry fly gets up
+  to 3x the bites and one put down within 2 m of a fresh rise draws that fish. The drag is set in a fight (W S, the d-pad or the stick
+  up and down; `DRAGS` 50-90%, `state.fishing.drag`, 70% as before): light takes longer, tight turns a fish but a big one's head shakes
+  can part the line. With a controller, the take, the runs, the head shakes, jumps and a parted line rumble. Your hands are drawn on
+  the rod (the left one cranks as you reel) and under a fish held up, and a fish let go swims off. Not felt by Finn yet.
+- Fishing, how it looks and moves (Finn, 2026-12-24, for the story: "an upgrade in, like, you know, all the playability and the animations and doing things in the game"; `src/tackleMesh.js`, "How it all moves" in angling.js). Where older entries differ, this wins; the rules, bite times, buttons and pay are as they were.
+  You have two whole arms in your own sleeves. The rod loads behind you and the lure goes off its bending tip, the bobber goes under with a gulp, a trout rolls over a dry fly, the rod bends and pumps in the fight and the left hand turns that reel's own handle or holds the fly line, a hooked fish jumps clear of the rod to its left, and a landed one
+  swings up on the line into both hands, kicks now and then, and swims off when let go. On the ice a cranked auger drills the hole. Far fish are drawn up to 2.6 times life size (`farOff`), or nobody would see one jump at 60 ft. The cast, splashes, gulp, reel and drag are made in soundkit.js, quiet (`tackle()` has them made as the rod comes out).
+  check.mjs plays an outing with every rod and fails if a hand, the rod's tip or the fish jumps between frames. Nothing placed moved. Seen headless; not felt or heard by Finn, nor measured on a real GPU.
+- Boats (Finn, 2026-12-20: "hop in a canoe with your bike and maybe fish from the canoe or take it downstream ... Should be some boats
+  sailing around. And you should be able to get in them. Maybe even like a folding kayak, like the Oru kayak ... find some high alpine lake
+  and pop that thing in and boat around and like fly fish ... and then camp"): `src/boats.js` (rules) and `src/boating.js` (drawing,
+  running). Canoes lie upside down on the bank at launches (`launches()`: the bigger lakes, ponds and quarries, and both ends of each river,
+  where a trail comes nearest; not on water 120 m or more over the map's lowest, which is for the Oru; up to eight a map), free: Enter there
+  puts one in, the bike laid across the thwarts, you at the stern. Paddle with W S or the stick (✕ full), turn with A D or the stick
+  (a sweep turns it on the spot): 1.75 m/s flat out (the Oru 2.4), a stream's current carries you (fishing's flow x `CURRENT` 1.6), the wind
+  drifts you a little, the bank stops you. Stream pieces don't quite meet at bends and roads cross them, so `afloat` is the land's water, a
+  metre either side of it, the water's outline, or a ring where two pieces of a stream come within 6 m (`JOINS`); check.mjs paddles a canoe
+  down each river from its upper put-in to its lower. The Oru Inlet (`ORU`, 45 caps, sold with the tackle; `state.boats.oru`, rider save) rides
+  on the bike as a folded box (9.1 kg, packing.js kind `oru`; drawn at 0.7 of its real size: Finn, 2026-12-22, "should be a little smaller") and launches from the hop-off card wherever fishing's `bankNear` finds water
+  (alpine lakes too), the bike lashed on its bow. Sailboats (`fleet()`: a daysailer on each lake of 2.5 ha or more, two on a big bay, four a
+  map at most) sail rounds of marks on open water, heeling and easing their booms by the real wind; paddle alongside one and Enter climbs
+  aboard: your boat is towed behind, you take the tiller and sail it on `sailing()` (nothing within 40 degrees of the wind, fastest on a beam
+  reach, a little slower running; 0.8 + 0.6 x wind m/s at best), Enter again and you're back in your boat. Shift or □ afloat fishes from the
+  boat (angling.js with `spot.seat`, the eye at the water's level; done fishing you're still afloat). Enter by a dry bank lands: the bike is
+  set down ashore, a canoe left pulled up on the bank (gone once you're 300 m off), the Oru folded back onto the bike; then camp as anywhere.
+  Fast travel, the train or back to a path puts the boat away (`abandon`). The paddle's sound (Finn, 2026-12-21: it "seems kind of annoying and not good"; it was a sine sliding up an octave
+  twice a stroke) is made in soundkit.js as water makes it, bubbles ringing at their size's pitch over low churning noise:
+  `paddleCatch` (the blade going in, then the pull's swirl), `paddleLift` (the blade coming out and its drips), and
+  `hullLoop` (water along the hull, up with the boat's speed, a faint lapping when still); `sound.paddle(part, side,
+  effort)` and `sound.hull(speed)`, from boating.js. tools/soundride.mjs ends with paddling as it was and as it is now
+  (RMS -41 dBFS both, peak -20 to -23). Not heard by ear. Map marks 🛶 and ⛵. Frame rate: a boat is a handful of meshes,
+  the sailboats are moved along their marks with no search, and the bank is looked for a few times a second.
+  Dry inside (Finn, 2026-12-21: "water in the bottom of the canoe"): the pond's sheet runs through a hull, so each hull afloat has an
+  unseen lid (`keepDry` in boating.js) that only sets the depth, drawn just before the water; a new boat's hull needs one too.
+  The flow fix that came with it: a stream piece at the same level as its nearest neighbour took its current's direction from it and ran
+  uphill (the top piece of Covered Bridge's Wild Branch); now the nearest piece at another level decides.
+- The Oru, quicker and hands off (Finn, 2026-12-23: "double tap on the kayak to continue pedaling. Kayak speed should be a little faster. I'm talking about the Oru"): flat out 5.1 mph where it was 4.1. Cross twice keeps it paddling flat out, on the bike's own easy pedalling (`cruise` in `readPad`, the same setting);
+  Cross again, a brake, the stick back, fishing or landing stops it. The canoes are as they were. Not felt by Finn.
+- More life in the world (Finn, 2026-12-21: "just focus on ambient sound being nice in the game. I really like the idea of the fireflies
+  and the frogs and stuff. Maybe add some turtles ... the shop dog would be nice. Yeah, do all of that"). Swimming holes: one to four rope
+  swings on every map (🏊 on the maps). On foot at the rope, ✕/Space takes it and swings, ✕ again lets go; the stick back or forward in the
+  air tucks a flip. The first swing at each pays 2 caps, each new kind of entry 1 to 8, all of a map's 10. Walking into water over your depth
+  swims; frozen or cold water says no. Not in the day's 21 things (`ACTS`): it is shut in winter, which would break True Best Day Ever.
+  Pond life: green frogs and bullfrogs on the banks near you (April to October) plop in when you come within 3 m and call on summer nights;
+  painted turtles sun on 1 to 11 logs a map (mid-April to October, by day, dry) and slide off when you come close; a box turtle crosses a woods
+  trail every 5 to 12 minutes of riding, and stopped by it Enter (or ✕ on foot) carries it over for a cap; fireflies from late May to early
+  August, dusk to after midnight, dry, thickest over open grass. All but the fireflies go in the photo field guide, and the dog too.
+  The shop dog (`DOGS` in dog.js names one a map: Ziggy on Four Winds): stop by the bike shop and it comes to say hello (a cap a restock);
+  ride off and it follows the line you rode at up to 38 km/h, sits when you stop (✕ on foot pats it), and heads home after 1.8 km or seven
+  minutes, or if you drop it by 100 m.
+  Ambient sound: leaves, pines, lapping, brook, surf, rain (there was none), rain on water, crickets, katydids and peepers are loops made in
+  soundkit.js, mixed by where the camera is and going on in every mode (off the bike the world used to fall silent). About 0.05 ms a frame for
+  the animals. Seen headless; not heard, felt or run on a real GPU by anyone yet.

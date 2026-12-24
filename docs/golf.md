@@ -1,0 +1,82 @@
+# Disc golf, mini golf and dominoes
+
+How discs fly and land, throwing, the mini golf ball and courses, the dominoes table.
+
+- Dominoes (Finn, 2026-12-17: "you play dominoes, like based on the domino simulator that I made"): a table outside the café
+  (the town's second building, on every map), against Dot, a café regular. Rules and bot are Finn's BoneSim
+  (github.com/finnpounds/BoneSim): double-six, 7 each, highest double leads, draw until you can play, first out or whoever
+  closes the line wins, a blocked game goes to fewer pips. Changes: a deal with no doubles is redealt, and Dot does not see
+  your hand (her playouts deal the unseen tiles at random). A win pays 5 caps the first time, 2 after.
+- Disc golf (Finn, 2026-12-17: "Hone in the disc golf game. Take inspiration from Disc Golf Valley"; genre mechanics only, our own
+  look). throws.js flies a disc on speed / glide / turn / fade with a bank angle (hyzer positive; turn rolls it anhyzer while fast,
+  fade rolls it hyzer as it slows or comes down; airspeed, so wind changes both) and a skid on landing. Drag slows a disc by a
+  third or more, so each one's flat full throw has its flight chart's shape (2026-12-18, "refine disc golf more": `AIR` in
+  throws.js was fitted to it, check.mjs checks it): an S for the Leopard, a hook for the Destroyer, a little finish left for an
+  Aviar; changing disc says the shape in words. Each disc has its own colour and a stamp that shows the spin; each new hole
+  opens with a flyover from the basket back to the tee, with its length and par (any input skips).
+  The aiming view (Finn, 2026-12-18: "a closer third person with a target, not ... the flight prediction line. make that a toggle")
+  is close over the shoulder with a gold crosshair fixed in the middle of the screen: every aiming view looks the way the disc leaves
+  the hand (`aimLook`), so aiming up or down moves the view and the crosshair is the throw's direction (Finn, 2026-12-20: it used to
+  jump to where the throw would land, which felt weird); the
+  settings' "Disc golf flight line" box (`state.settings.discLine`, off by default) brings back the far view with the line and ring. A throw: aim, aim up/down (W S, stick,
+  d-pad), release angle (Q E, L1 R1), backhand/forehand (R, Square), then the throw as in Disc Golf Valley (Finn, 2026-12-17):
+  pull back (right stick down, or drag the mouse down) for power, tip it sideways to curve that way (adds up to 34° of hyzer or
+  anhyzer), flick back to throw; easing the stick back, or dragging back to the start, puts it away. Space or Cross held still
+  draws power, straight. A small random scatter grows with power. The throw pad (bottom left, 2026-12-18) draws the pull as a dot
+  on a string, with quarter-power lines, a gold line at the chains power and the throw in words; a gold ring marks the landing and a
+  faint ring the 10 m circle. With the line on, a gold line shows the flight in
+  still air; for throws within 40 m a gold tick on the power bar marks the power that reaches the chains. Within 20 m it is a putt
+  (Finn asked for a putting view): finer power, camera at eye level zoomed on the basket. Each hole's wind is the map's wind at its tee
+  when the hole starts (wind.js, sheltered by the trees round the tee), held for the hole.
+  Lining up round trees (Finn, 2026-12-21: "you should be able to take steps like side to side a little bit ... a few dashed lines for where the
+  disk is going to go just out of the hand, not the full path ... Forehand and backhand ... should come from the different hands"). D-pad left/right (Z X; Step on
+  touch) steps up to 1.5 m either side of the lie, square to the line to the basket (`sidestep`, `ASIDE`), the crosshair staying on what it was on
+  (`keepAim`); the d-pad's left and right no longer aim. A backhand leaves the hand 45 cm to your left, a forehand 45 cm to your right and lower (`release` in throws.js; a putt
+  from the middle), drawn with the right hand (the left if the right holds a drink), and the camera changes shoulder with it. The close view shows dashes for
+  the first 10 m (two fifths of a putt), red with a dot on the trunk if it hits one, and the pad says how far out. The crosshair is now on the disc's own
+  line as far off as the basket (it was up to a metre beside it), and a disc has its own width (`DISC_R`): it used to be given a
+  bike's 0.55 m either side, so it hit trees it had cleared. Stones and BBs still are, since the shooting stands were placed with that. Seen headless; not felt by Finn.
+  `basket()` catches, spits out (fast and off-centre), lets through (very fast), and knocks back off band, cage or pole. A scorecard
+  shows after each hole and at the end; `state.discHoles` keeps each hole's best.
+  It goes however the game is left (`hideCard`, from `getOn` and `getOff`); a round's last card stays seven seconds. Left in the pause after the last hole, disc or mini golf, the round counts (Finn, 2026-12-22: scores "don't vanish after you finish").
+- Discs that bounce, slide and roll (Finn, 2026-12-23: "the disk should like bounce, and you know, sometimes like struggle to come to a stop on steep things. Not too crazy though"; `touch` and `along` in throws.js). Where older entries say a disc stops or skids where it lands, this
+  wins. It bounces off the slope it lands on, lower each time, skips towards its low side, then skids; a slope pulls it on. Landed well tipped over on ground falling away, about one in three stands up and rolls, curving. It always stops: the ground holds it harder the longer it is down (`TIRED`, `SPENT`). On every hole of every
+  map, thrown at the basket: it runs on 13 to 20 ft (it was 0 to 10), nine in ten under 36 ft, the farthest 195 ft down Paradise Valley's rock; still in 6.4 s at most; next to no more end in the water. Best play still makes every par. No dice, and the game steps a disc by a fixed `TICK` whatever the frame rate, or a teleport throw and a
+  friend's screen would stop somewhere else: anything new here must keep to both. `GROUND` is each surface's grip and spring. The aim's line and shape are of the flight, up to where it lands. Not felt by Finn.
+- Mini golf (Finn, 2026-12-18: "take a look at the tiki minigolf folder on my computer and build mini golf into the game"): nine
+  original holes on felt lanes with timber rails, side by side on a plot near town on every map (`MINIGOLF` in venues.js), par 24.
+  From Tiki Golf (Finn's rebuild of a GameCube minigame, `Code Projects/Games/TikiGolf`) only the mechanics and ball numbers were
+  taken: constant rolling drag, 0.76 of the slope's pull, 0.9 kept off a rail, bumpers kicking 1.25x, a wide cup that takes any ball, the swing meter,
+  water a stroke, picked up at par + 3. None of its ripped art, sound, names or holes: they are another company's and must not go in
+  this public repo. A hole in one pays 3 caps, under par 1; bests are in `state.golf[course id]` (the Fells' start from the older
+  `state.golfHoles`, `golfBest`).
+  Played as the original is (Finn, 2026-12-22: "exactly the controls and functionality of the actual Madagascar Tiki Mini Golf game ...
+  even L2 to center yourself to the line of the camera ... but then still zoomed out to show the character"; "having it show the line is
+  probably not ideal", so the shot guide is gone): the stick, A D or the d-pad (1° steps; L1 or Q fine) turn a green arrow at the ball while
+  the view stays put; the right stick, J L I K or a drag move the view (R1 with the stick, U O or the wheel zoom); L2, R3 or C swings it in
+  behind the arrow, as it does by itself at each new lie. ✕ starts the swing, a meter on the left that fills and falls (1.55 s each way)
+  with its number under it and a notch at the last power; ✕ again hits; ◯/Esc puts the club down (no stroke), and otherwise gives up the
+  round on a second press. △/2 previews the hole. The prompts along the bottom say only what works now (`golfHelp`). A putt strays a little:
+  2% in strength, and in line by up to 0.75° over half power, 1.5° over three quarters, 3° over nine tenths (`STRAY`; the original strays too,
+  but these amounts are a guess). Right on the stick turns the aim right (it went left until then).
+  A ball rests wherever the felt's drag beats the slope's pull (Finn, 2026-12-22: "froze near the hole on hoodoo putt"; it used to lock the
+  next shot for up to 30 s). Not felt by Finn.
+  The ball is Tiki Golf's now (Finn, 2026-12-23: "try to match the ball physics in mini golf more to like Tiki mini golf. Right now the greens feel a little bit slow"): every speed, drag and
+  pull is its own number times one scale, our ball over its ball (`TIKI` in minigolf.js, about a third), so a shot takes as long as it does there. Before and after: a full hit 4.6 to 5.9 m/s, 17 to 30 m of flat roll, 7.4 to 10 s;
+  slopes pull 7.0 to 6.0; a tyre kicks at least 1.3, now 2.6; a landing bounces 0.35, now 0.45; it slows in the air as on the felt; the cup is 10 cm in radius (6) and takes it at any speed (it lipped out over 1.55 m/s). Tune one by changing Tiki's number, not
+  ours. Pars were set again with golfpar.mjs. Water behind a kicker starts at its lip: a ball could stop on the strip between and never get off it. Not felt by Finn.
+  Harder shot, slower greens (Finn, the same night, with the above live: "I think the solution is harder shot and slower greens"): where the entry above differs, this wins. Two numbers are no longer Tiki's: a full hit is 1.2 of its speed (7.1 m/s, 16 mph) and the felt drags 1.8 times as
+  hard (1.06 m/s²; in the air as before), so flat out it rolls 24 m in 6.7 s where it rolled 30 in 10. Slopes, tyres, bounce and cup are as they were; a ball now rests on slopes up to about 18%. Pars set again, all holes finishable by golfpar.mjs. Not felt by Finn.
+  A course for every place (Finn, 2026-12-21: "some variety of courses from place to place ... holes that are a little bigger or
+  something. Cool little features, this and that"): the nine holes above stay on the Fells; every other map has its own course on the
+  same plot near town (`GOLF_COURSES`, 6 to 9 holes, felt and rails in its own colours, lava for water on Volcano Isle), and Four Winds
+  four more of five holes, one a country: Alm Minigolf by Grünsee, Hoodoo Putt in the Slickrock, Momiji Garden Golf, Point Hollis Putt.
+  Bigger holes: greens up to 5 m wide, switchback lanes that climb, a spiral up a tower, The Grand Tour (par 5). Features: the clock
+  tower's door, windmills, lifts that carry the ball (gondola, chair, ferry), a loop, jumps over water, conveyor belts, things that walk
+  across, gates, banked bends, bowls. A new hole goes in golfcourses.js; run golfpar.mjs on it. The course must be no larger than the
+  `CLASSIC` plot, which every map's plot was searched with. The small courses are laid by `venues.layGolf(golfKeep())`, called by
+  main.js and check.mjs last of all (after the railway, the motels and the clubs), at stored places (`at`), so nothing placed moved (hashed on all twelve maps);
+  only ferns and bushes on a plot are taken out. After a Four Winds rebuild run golfspots.mjs again. The camera lifts over a raised lane
+  between it and the ball. check.mjs plays the map's own courses. Bikes still ride through the decks. Not felt by Finn: how hard the
+  holes are for a person is a guess from a shaky computer player.
+- Mini golf courses are mown (Finn, 2026-12-23: "Make sure the tall grass doesn't get drawn where the mini golf courses are"): `onGolf(x, z, m)` in venues.js says what is on any course. No meadow grass within 3 m of one, no wildflowers within 1.5. Anything else drawn growing should ask it. Nothing placed moved.
