@@ -176,7 +176,8 @@ export function stops(D) {
     let got = false, looked = 0, taken = 0, t2 = 0; const dir = V(0, 0, 0);
     while (!got) {
       const dt = yield; looked += dt; t2 += dt;
-      const o = dir.copy(dee.root.position).sub(E.at).normalize().angleTo(E.f), in1 = o < 0.05;
+      const o = dir.copy(dee.root.position).sub(E.at).normalize().angleTo(E.f), in1 = o < 0.05 + 0.03 * Math.max(0, taken - 1);
+      if (taken > 3) { const w = Math.min(1, dt * 0.5); E.yaw += wrap(Math.atan2(dir.x, dir.z) - E.yaw) * w; E.pitch += (Math.asin(clamp(dir.y, -1, 1)) - E.pitch) * w; }   // whoever keeps missing is led to it
       E.fov += ((o < 0.16 ? 12 : 30) - E.fov) * Math.min(1, dt * 2.6); E.aim(dt, o < 0.1 ? 0.8 : 1);
       E.yaw += Math.sin(t2 * 1.3) * 0.0002; E.pitch += Math.cos(t2 * 1.1) * 0.00015;
       E.see(); finder.classList.toggle('on', in1);
