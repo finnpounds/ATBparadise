@@ -68,6 +68,7 @@ export function town(D, { A, G }) {
 
   // ---- Lantern Wood ----
   function* lanterns() {
+    G.main(null);
     const p = A.lanterns, L = (a, l) => off(p, a, l); S.dark = 1; D.host.month(JULY); clock(20.75); D.sky('clear', { wind: 1 }); const here = L(-3.2, 1.2); D.place(here.x, here.z, p.face); D.show('stand', { x: here.x, z: here.z, face: p.face });
     const row = [[1, 2.6], [3.4, -2.8], [6.4, 2.4], [9.8, -2.2], [13, 2.9], [16.5, -2.6], [20, 2.3], [24, -2.0]].map(([a, l], i) => { const o = L(a, l), post = S.add(crook()), t = lantern(); post.position.copy(ground(o.x, o.z, 0)); post.rotation.y = p.face + (l > 0 ? Math.PI : 0); t.root.position.set(0.34, 1.54, 0); post.add(t.root); t.lit(i === 1 ? 0 : 1); return { a, l, o, t, post }; }), last = row[1]; last.t.root.visible = false;
     const f = L(4.6, -0.6), lost = statue(D, GUESTS[1], f.x, f.z, p.face + 2.4, { pose: 'crouch' }); void lost;
