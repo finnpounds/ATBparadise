@@ -8,7 +8,7 @@ import { dressRider, bone, bone2, joint as bend, clothMaterial } from './riderMe
 import { makeSide, layHand, propMesh, dressProp } from './handheld.js';
 import { iceMaterial, goldMaterial, glitter } from './bling.js';
 import { riderScale, wearing, CLOTH, SKIN, HAIR_COLOR, START, START_LOOK } from './apparel.js';
-import { wallOf, stripeLine, crankset, pedal, cassette, rearMech, frontMech, chainRun, chainLoop, cogX, lever, roadLever, shifter, grip, brakeSet, PAD_UP, CANTI_WIDE, saddle as saddleMesh, seatpostHead, hub as hubMesh, stem as stemMesh, quillAdapter, headset as headsetMesh, tread, orient, bake, TOOTH, tyreLabels, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo, seatCollar, skewer, bell as bellMesh, tailLight, wireTail, housingMat, housingTube, fine, isFine, creased, rounded } from './partMesh.js';
+import { wallOf, stripeLine, crankset, pedal, eyeFace, pedalOut, cassette, rearMech, frontMech, chainRun, chainLoop, cogX, lever, roadLever, shifter, grip, brakeSet, PAD_UP, CANTI_WIDE, saddle as saddleMesh, seatpostHead, hub as hubMesh, stem as stemMesh, quillAdapter, headset as headsetMesh, tread, orient, bake, TOOTH, tyreLabels, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo, seatCollar, skewer, bell as bellMesh, tailLight, wireTail, housingMat, housingTube, fine, isFine, creased, rounded } from './partMesh.js';
 import { frontRack, basket, rearRack, pannier, seatPack, barRoll, frameBag, saddleBag, wedge, stemBag, tankBag } from './cargoMesh.js';
 import { oneMesh } from './onemesh.js';
 import { lighten } from './coarse.js';
@@ -18,7 +18,7 @@ export { rounded };
 const UP = new THREE.Vector3(0, 1, 0);
 const V = p => new THREE.Vector3(p[0], p[1], p[2]);
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
-const CRANK = 0.17, PEDAL_X = 0.12, THIGH = 0.44, SHIN = 0.47;
+const CRANK = 0.17, THIGH = 0.44, SHIN = 0.47;
 const SILVER = 0xc4c8cf, BLACK = 0x1c1c1e;
 
 // Stretch a unit cylinder so it runs from a to b.
@@ -749,8 +749,11 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
   const rings = [...dt.rings].sort((a, b) => b - a), wide = sp.wide + crankOut(f, csLen, rings);
   fit('cranks', crank, crankset(parts.cranks, mat, { crank: CRANK, armX: ARM_X, wide, bolts: parts.ringBolts, caps: parts.crankCaps }));
   const ringX = i => -RING_X - wide - (rings.length - 1 - i) * RING_STEP;
-  const pedalX = PEDAL_X + wide, pedals = [-1, 1].map(s => {            // s = -1 is the right side; its crank starts pointing down
-    tube(part('pedals', crank), metal, 0.005, v(s * (pedalX - 0.045), s * CRANK, 0), v(s * pedalX, s * CRANK, 0));   // pedal axle
+  // The pedals screw into the arms' outer faces: a collar for the spanner against the arm, then the axle on into the pedal.
+  const eye = ARM_X + wide + eyeFace(parts.cranks), pedalX = eye + pedalOut(parts.pedals), pedals = [-1, 1].map(s => {            // s = -1 is the right side; its crank starts pointing down
+    const at = x => v(s * x, s * CRANK, 0), axle = part('pedals', crank);
+    tube(axle, metal, 0.0055, at(eye - 0.004), at(pedalX));
+    tube(axle, metal, 0.0078, at(eye - 0.001), at(eye + 0.003), 8);
     return fit('pedals', crank, pedal(parts.pedals, mat, s), v(s * pedalX, s * CRANK, 0));
   });
   fit('cassette', rearWheel, cassette(parts.cassette, mat), v(-sp.wide, 0, 0));
