@@ -1,0 +1,30 @@
+# The skill tree
+
+An apple tree in your yard that teaches everything there is to do. Lessons on the bike at the start are in screens.md, Dana's bench in story.md.
+
+- What it is (Finn, 2026-12-24: "what if there was like an actual skill tree in the game? How cool and fun would that be? And it could work with
+  the quests and help you develop various things, and you could like learn how to do all the stuff in the game"; asked how much to build first,
+  he took "All eight branches at once"). An apple trained flat on wires, five and a half meters wide, beside the shed on every island with a garage,
+  so all of it reads from one spot. Eight branches of eight: Riding (Kai), Bikes (Dana), Kendama (Bea), Tricks (Remy),
+  Camp (Ola), Aim (Sam), Slow days (June), Water and air (Dez) (`BOUGHS` in `src/skills.js`). A skill is a bud till it is done, a small green apple once it is, a big red one once it is
+  down: by a lesson, or by doing it `enough` times on your own. Red and green differ in size as well, for whoever cannot tell the colors.
+  Everything but his words is Claude's: the apple tree, the 64 skills, the teachers, all that is said, 15 caps a skill.
+- What must not be broken: nothing on it locks or unlocks anything, and nothing of the rider's or the bike's changes with it, in Explore or a story.
+  Nothing starts by itself. A save from before opens with what it can show already on the tree, unpaid. It goes with the rider (`skills` in `RIDER`),
+  and an island without a thing (no glider, no berm) says so on its card; the next island may have it. Drinking and smoking are left off.
+  It is not laid on the second story's days (`SECOND`).
+- A lesson: picked on the tree, in the mission book (Skills to learn, in Challenges) or asked for where the teacher stands. Ride there; they say why, show it on
+  their own bike or on foot with the camera theirs for it (`school.js` `eye`), and hand over; you do it `task` times, they say what is true about
+  it, and the apple is red. Doing it before it is handed over does not end it. Your brakes are held while they talk and you aren't pedaling (you rolled off down
+  the hill). What is shown is drawn by hand on the real ground (`schoolrides.js`), not ridden by the physics, so it always comes off. Boats, flying, camping and the
+  like are told rather than shown.
+- Counting (`tick`): `hit('id')` where a thing happens, or `read`, a number off the save that only grows. A new skill needs one of them, `ask`, `keep`,
+  `how`, `task`, `enough` and a place in `HOW` (treespot.js), and goes in place of another: the drawing is made for eight by eight.
+- Where (`treespot.js`): the tree by search round the garage, set by hand on Homespoke (`BY_HAND`); lessons at the nearest of what they need. `lane` looks along
+  the whole of a ride, over the thing, round and back on whichever hand is clear, before a spot is taken: teachers rode through trees on seven
+  islands before it (2026-12-24). Laid by `layTree` just before `clearThings`, in main.js and check.mjs alike; it rolls no dice and moves nothing.
+- Evenings: when a whole branch is red its teacher comes by one evening and hangs something on it. With all 64 red, everybody comes and there is a fire in the yard,
+  once. One apple of a skill can be eaten a day, standing by the tree.
+- Weight: the tree is 9,352 triangles bare; nobody but whoever is teaching is built for it. The party is eight riders and a fire, once.
+- Not felt by Finn, all of it: how close the cameras stand, how long they talk, whether 15 caps is right, how many times is `enough` (guesses, every
+  one). Tried in a browser with no graphics card and no sound: not on a real controller or phone, and nobody has heard it.
