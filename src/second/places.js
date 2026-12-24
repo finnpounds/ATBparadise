@@ -40,5 +40,7 @@ export const PLACES = {
     station: { x: -334, z: 46, face: 1.57 }, lifthill: { x: -62, z: -258, face: 0 }, ride10: { x: -62, z: -258, face: 0 },
     bridge: { x: -397.1, z: -40.3, face: -1.51 }, helipad: { x: 30, z: -168, face: 0 }, tophut: { x: 51, z: -621, face: -1.57 },
     lake: { x: 162.8, z: 112.3, face: 0 },
+    mill: { x: -179, z: 157.5, face: 0 }, quay: { x: -385.2, z: 446, face: -1.57 }, light: { x: -737, z: -156, face: -1.57 }, sundown: { x: -590, z: 14, face: -1.57 }, lanterns: { x: -612, z: -220, face: -1.57 },
+    boathouse: { x: 122, z: 118.5, face: Math.PI }, landing: { x: -26.4, z: -376, face: Math.PI }, shack: { x: 690, z: 104, face: 1.57 },
   },
 };

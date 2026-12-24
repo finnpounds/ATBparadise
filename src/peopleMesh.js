@@ -272,7 +272,6 @@ function solve(me, dt, want) {
     a1.set(s * 0.09 * k, 0, 0).applyMatrix4(mats[HIPS]);
     a2.set(s * (0.105 - 0.03 * go + 0.035 * free + 0.05 * sq) * k, 0.07 + G.lift * up * go + 0.05 * shuffle * Math.max(0, sn), G.reach * k * sn * go + (0.07 * free - 0.055 * still) * k + sq * (i ? 0.2 : -0.14) * k + 0.01 * still * s);
     let toe = ((sn < 0 ? 0.9 * G.lift / 0.34 * up - 0.35 * sn : -0.3 * sn) * go), out = s * (0.12 + 0.18 * free) * still;
-    if (sit > 0) a2.lerp(T.set(s * (0.13 + 0.03 * Math.sin(S.seed + i)) * k, 0.07 + (want.feet?.[0] ?? 0), ((want.feet?.[1] ?? 0.45) + (i ? 0.05 : -0.04)) * k), sit);
     if (sq > 0.01 && !i) { a2.y += 0.05 * sq; toe += 0.7 * sq; }                                     // the back foot up on its toes
     if (D > 0.01) { const l = Math.max(0, Math.sin(pb + (i ? Math.PI : 0))); a2.x += D * s * 0.05; a2.y += D * 0.06 * l; a2.z += D * 0.05 * l; toe += 0.35 * l * D; }
     if (o < 1) {                                               // astride, then the right leg back and over
@@ -304,7 +303,6 @@ function solve(me, dt, want) {
     const talks = S.talk * (busy ? 0 : S.side === 2 || (S.side === 1) === !!i ? 1 : 0);
     if (talks > 0.05 && !mine) { T.lerp(a2.set(s * (0.2 + 0.05 * Math.sin(t * 3.1)) * k, (0.2 + 0.05 * Math.sin(t * 5.3 + i)) * k, (0.3 + 0.04 * Math.sin(t * 4.1)) * k).applyMatrix4(mats[CHEST]), talks); curl = 0.2; flat = 0.35; ez = -0.4; }
     if (sq > 0.05 && !mine) { T.lerp(a2.set(s * (0.13 + 0.03 * Math.sin(t * 2.7 + i * 2)) * k, (0.42 + 0.04 * Math.sin(t * 3.9 + i)) * k, (0.5 + 0.03 * Math.sin(t * 2.1)) * k), sq); curl = 0.6; }
-    if (sit > 0.05 && !mine && !busy) { T.lerp(a2.set(s * 0.13 * k, 0.11 * k, 0.3 * k).applyMatrix4(mats[HIPS]), sit); ex = s * 0.9; ey = -0.2; ez = -0.8; curl = 0.35; flat = 0.8; }                             // the hands on the knees
     if (D > 0.05) {
       const e = Math.sin(pb * (way % 3 === 0 ? 2 : 1) + (way % 3 === 1 && i ? Math.PI : 0)), high = way % 3 === 0 || (way % 3 === 2 && i);
       if (!busy) { T.lerp(high ? a2.set(s * 0.26 * k, (0.78 + 0.07 * e) * k, 0.16 * k).applyMatrix4(mats[CHEST]) : a2.set(s * (0.24 - 0.05 * e) * k, (0.24 + 0.09 * e) * k, (0.27 + 0.05 * e) * k).applyMatrix4(mats[CHEST]), D); rate = 18; curl = 0.8; }
