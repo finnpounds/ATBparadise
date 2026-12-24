@@ -9,7 +9,7 @@ import { PLAYERS, MADE, PLAIN, CITY } from './cast.js';
 import { solid, B, C, gate as makeGate, controller, squeak, sandwich, createArm, createDama, chickadee, theCat } from './props.js';
 import { theirLight } from './theirlight.js';
 import { town } from './ch7town.js';
-import { days } from './ch7days.js';
+import { days, picnicSpot } from './ch7days.js';
 import { note } from './save.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -242,7 +242,7 @@ export function steps(D) {
   // ---- Ten o'clock ----
   function* ten() {
     yield* D.home(function* (H) {
-      const Q = H.S, cat = theCat(); let t = 0; Q.add(cat.root); cat.at(-1.55, 0.53, 1.02, -2.6); cat.q.lie = 1; cat.q.sit = 0; H.light([0.35, 0.75, -0.7], [-0.5, 0.5, 0.3], 4.2, 2.6); H.hemi.intensity = 2; const { l } = H.deskThings();
+      const Q = H.S, cat = theCat(); let t = 0; Q.add(cat.root); cat.at(-1.55, 0.53, 1.02, -2.6); cat.q.lie = 1; cat.q.sit = 0; H.light([0.35, 0.75, -0.7], [-0.5, 0.5, 0.3], 4.2, 2.6); H.hemi.intensity = 2; H.lamp.intensity = 0; const { l } = H.deskThings();
       const x = l.screen.ctx, W = l.screen.canvas.width; x.fillStyle = '#10141c'; x.fillRect(0, 0, W, 672); x.fillStyle = '#f7f1e3'; x.font = '600 190px system-ui, sans-serif'; x.textAlign = 'center'; x.fillText('10:02', W / 2, 390); x.textAlign = 'left'; l.screen.texture.needsUpdate = true;
       Q.par((function* () { for (;;) { const dt = yield; t += dt; cat.step(dt, 0, t); cat.root.position.y = 0.53 + 0.004 * Math.sin(t * 1.3); } })());
       const bed = [-1.86, 0.8, 1.5]; Q.dark = 1; Q.look(bed, [-1.0, 1.4, -2], 56); yield* Q.wait(1); yield* Q.press('Sleep in'); yield* Q.wait(2.6); yield* Q.press('Wake up'); const a = Q.par(Q.shot([bed, [-1.1, 1.3, -2], 56], [[-1.82, 0.9, 1.42], [-1.0, 1.32, -2], 50], 6)); yield* Q.fade(0.5, 1); yield* Q.fade(1, 0.5); yield* Q.wait(0.4); yield* Q.fade(0, 1.6); yield* Q.join(a);
@@ -251,14 +251,14 @@ export function steps(D) {
       cat.q.headYaw = -0.3; yield* Q.shot([[-1.82, 0.92, 1.38], [-0.95, 0.9, -1.7], 26], [[-1.8, 0.95, 1.35], [-0.72, 1.06, -2.1], 24], 1.8); yield* Q.wait(2.4); yield* Q.line('Ten.', 1.6); yield* Q.wait(1); yield* Q.fade(1, 1.2);
     }, { season: 'winter', night: false });
     // In there it is ten in the morning too.
-    const p = P.pond, st = D.state; if (st.kit?.head === 'traffic-cone') st.kit = { ...st.kit, head: D.hat ?? 'none' };
+    const p = picnicSpot(D), st = D.state; if (st.kit?.head === 'traffic-cone') st.kit = { ...st.kit, head: D.hat ?? 'none' };
     S.dark = 1; clock(10.05); D.host.month(JULY); D.sky('clear', { wind: 0 }); const way = D.wayTo(p, P.sandwich, 120); D.place(way[0][0], way[0][1], D.toward(way[0][0], way[0][1], ...way[4]));
     const dee = chickadee(), n = off(p, 2.5, 5.2), gy = height(n.x, n.z), post = S.add(solid([[C(0.05, 0.06, 1.35, 7), 0x7a6248, 0, 0.6, 0], [B(0.34, 0.03, 0.24), 0x8a6a48, 0, 1.28, 0]])); post.position.set(n.x, gy, n.z); S.add(dee.root).position.set(n.x, gy + 1.296, n.z); let bt = 0, song = 1, near = null;
     const sing = dt => { bt += dt; song -= dt; const c = S.camera.position, d = dee.root.position.distanceTo(c); if (song < 0 && d < 90) { song = 4.6; sound.song('chickadee', 0, Math.min(d * 0.45, 24)); } dee.root.rotation.y = p.face + 2.4 + 0.7 * Math.sin(Math.floor(bt * 0.6) * 2.1); dee.pose({ t: bt, turn: 0.8 * Math.sin(Math.floor(bt * 1.4) * 2.3), tail: 0.2 * Math.max(0, Math.sin(bt * 5)), hop: bt % 5 < 0.25 ? (bt % 5) * 4 : 0 }); };
     beside(0, sing); const w = off(p, 1.0, 1.7), Qp = D.folk(PLAYERS.quiet_please, w.x, w.z, D.toward(w.x, w.z, n.x, n.z), { rest: 0 }); Qp.tag('quiet_please'); const book = solid([[B(0.17, 0.012, 0.23), 0x3f6b5c, 0, 0, 0], [B(0.155, 0.008, 0.215), 0xf4efe2, 0, 0.009, 0], [C(0.004, 0.004, 0.15, 6).rotateX(Math.PI / 2), 0xe3b23c, 0.1, 0.012, 0]]); pin(Qp, BONE.handL, book, [0, -0.02, 0.09], [0.5, 0, 0]); Qp.want.hands = [null, [0.1, 1.12, 0.32]]; Qp.see(dee.root.position);
     yield* D.free(function* () { G.main('Go down to the pond', p); yield* D.reach(p, 9); }, { hour: 10.05, month: JULY });
     const h = off(p, -2.4, 0.2); D.place(h.x, h.z, p.face + 0.35); D.show('ride'); beside(0, dt => D.ride(dt, { still: true }));
-    S.wide(true); S.par(S.fade(0, 1)); song = 1.4; yield* S.shot([off(p, -5.2, -0.5, 1.8), off(p, 2.2, 3.1, 1.1), 44], [off(p, -4.8, -0.3, 1.75), off(p, 2.2, 3.1, 1.1), 41], 4.4);
+    S.wide(true); S.par(S.fade(0, 1)); song = 1.4; Qp.want.face = D.toward(w.x, w.z, n.x, n.z); yield* S.shot([off(p, -5.2, -0.5, 1.8), off(p, 2.2, 3.1, 1.1), 44], [off(p, -4.8, -0.3, 1.75), off(p, 2.2, 3.1, 1.1), 41], 4.4);
     const b = dee.root.position; S.look(V(w.x, w.y + 1.5, w.z).lerp(b, 0.42).add(V(0, 0.12, 0)), b.clone().setY(b.y + 0.05), 24); song = 0.5; yield* S.wait(3.6);
     const c = off(p, 3.7, 3.1, 1.35), a = V(w.x, w.y + 1.28, w.z); S.par(S.shot([c, a, 38], [c.clone().lerp(a, 0.1), a, 36], 7)); yield* S.wait(1); Qp.want.hands = [[-0.02, 1.16, 0.36], [0.1, 1.12, 0.32]]; Qp.see([book.matrixWorld.elements[12], w.y + 1.1, book.matrixWorld.elements[14]]); for (let i = 0; i < 2; i++) { yield* S.wait(0.35); sound.tone({ type: 'triangle', freq: 1700, len: 0.05, vol: 0.012, noise: 1 }); Qp.want.hands = [[0.02 + 0.04 * i, 1.14 + 0.03 * i, 0.38], [0.1, 1.12, 0.32]]; }
     yield* S.wait(0.7); Qp.want.hands = [null, [0.1, 1.12, 0.32]]; Qp.see(b); yield* S.wait(0.9); says(Qp, 'thats all of them', 3.6); yield* S.wait(3.2);
