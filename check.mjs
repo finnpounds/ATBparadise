@@ -5247,6 +5247,38 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(A.ACTS.every(a => B.deeds({ did: { [a.id]: 2 } })[0]?.[1]), 'day book: a thing to do has no words');
 }
 
+// The bell that answers (bells.js; Finn, 2026-12-24): on any street of any town, never somewhere you can see; stroke for stroke; and never found.
+{
+  const B = await import('./src/bells.js'), bad = new Set();
+  let dice = 7, streets = 0, blind = 0, seen = 0, moved = 0;
+  const roll = () => (dice = dice * 16807 % 2147483647) / 2147483647;
+  const answer = (bells, t, x, z, rings, quiet = true) => { for (const r of rings) bells.ring(t + r, x, z, 2500, quiet); const out = []; for (let s = t + rings.at(-1); s < t + rings.at(-1) + 9; s += DT) out.push(...bells.step(s, x, z)); return out; };
+  for (const b of BUILDINGS) {
+    const line = world.nearestPath(b.x, b.z), [x, z] = [b.x + b.w / 2 + 2.5, b.z + b.d / 2 + 2.5];
+    if (line[0] > 30 || blocked(x, z) || !B.onStreet(x, z)) continue;
+    streets++;
+    const bells = B.createBells({ roll }), near = BUILDINGS.filter(q => Math.hypot(q.x - x, q.z - z) < 130);
+    let got = answer(bells, 0, x, z, [0, 0.5, 1.5]);
+    if (!got.length) got = answer(bells, 40, x, z, [0, 0.5, 1.5]);   // nobody in the first time: never twice running
+    if (!got.length) { blind++; continue; }
+    if (got.length !== 3 || Math.abs(got[1].t - got[0].t - 0.5) > 0.02 || Math.abs(got[2].t - got[1].t - 1) > 0.02) bad.add('it does not give back what was rung');
+    if (!B.unseen(near, x, z, got[0]) || blocked(got[0].x, got[0].z, 0)?.kind === 'building') seen++;
+    const next = answer(bells, 52, got[0].x, got[0].z, [0]);          // ridden straight to where it was: it is somewhere else by then
+    if (next.length && Math.hypot(next[0].x - got[0].x, next[0].z - got[0].z) < 26) moved++;
+  }
+  if (seen) bad.add(`${seen} answers from in plain sight`);
+  if (moved) bad.add(`${moved} times it was still there when looked for`);
+  if (blind > streets * 0.1) bad.add(`no hidden corner on ${blind} of ${streets} streets`);
+  if (!B.shave([0, 0.6, 0.9, 1.2, 1.8]) || B.shave([0, 0.5, 1, 1.5, 2]) || B.shave([0, 0.6, 0.9, 1.2])) bad.add('shave and a haircut is not known, or everything is');
+  if (streets) {
+    const b = BUILDINGS.find(q => B.onStreet(q.x + q.w / 2 + 2.5, q.z + q.d / 2 + 2.5) && B.corner(q.x + q.w / 2 + 2.5, q.z + q.d / 2 + 2.5, roll)), x = b.x + b.w / 2 + 2.5, z = b.z + b.d / 2 + 2.5, bells = B.createBells({ roll });
+    if (answer(bells, 0, x, z, [0], false).length) bad.add('it answers in a race');
+    let n = 0, t = 50; for (let i = 0; i < 12; i++, t += 9) n += answer(bells, t, x, z, [0]).length > 0;
+    if (n < 6 || n > 8) bad.add(`it answers ${n} times of 12 before it says good night`);
+  }
+  if (bad.size) fail.push(`bells: ${[...bad].join('; ')}`);
+  console.log(`\nBells: ${streets} spots on streets, an answer from out of sight on ${streets - blind}`);
+}
 // More life in the world (Finn, 2026-12-21): a swing off every rope lands you in deep water, further out from higher up, with time
 // for a flip; let go too soon and you are back on the bank; every turtle's log lies in the water clear of the trails; and what is
 // heard and seen keeps to its month and hour.

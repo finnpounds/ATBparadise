@@ -789,6 +789,16 @@ export function createSound() {
         blip({ type: 'triangle', at, freq: pitch * 5.4, len: 0.05, vol: 0.03 });
       }
     },
+    // Somebody else's bell (bells.js), out of sight: pan -1 to 1, dist in metres. The same two strokes, dulled by the way here and mostly echo.
+    farBell(pitch, pan, dist, soft = 1) {
+      if (!ctx) return;
+      const v = voice(pan, dist, 0.05 * soft * Math.min(1, 22 / (dist + 10)));
+      for (const at of [0.01, 0.23]) for (const [k, len, vol] of [[1, 1.3, 1], [2.76, 0.5, 0.3]]) {
+        const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + at;
+        o.frequency.value = pitch * k; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+        o.connect(g).connect(v); o.start(t); o.stop(t + len + 0.02);
+      }
+    },
     vario(climb) { const f = 620 + 170 * Math.min(4, climb); blip({ type: 'square', freq: f, to: f * 1.04, len: 0.07, vol: 0.045 }); },   // a flight vario's beep, higher the faster you climb
     aura() {   // a legend near (legends.js): a slow shimmer of high, bell-like notes, rising and hanging in the air
       [523, 784, 1047, 1319, 1568, 2093].forEach((f, k) => {
