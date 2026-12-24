@@ -118,7 +118,7 @@ const LIMBS = Array.from({ length: 6 }, (_, k) => {
 });
 // flare: how the foot spreads; limbs: a broadleaf's; stubs: dead snags at the perches, for a pine bare below; white: birch bark; arms: [from ring, to, thick];
 // top: a colour share for the upper half (a Scots pine's orange over grey).
-function trunk(seed, r0, r1, h, { sides = 7, flare = 1.7, limbs = false, stubs = false, white = false, arms = [], rings = null, foot = 1, top = 1, thick = 1 } = {}) {
+function trunk(seed, r0, r1, h, { sides = 7, flare = 1.7, limbs = false, stubs = false, white = false, arms = [], rings = null, foot = 1, top = 1, thick = 1, tip } = {}) {
   const out = pile(), rnd = dice(seed);
   if (white) {                                   // birch: white, with short dark dashes round it and a dark foot
     const at = [[0, 0, 0, r0 * flare], [0, 0.35, 0, r0]], dash = [0, 0];
@@ -129,7 +129,8 @@ function trunk(seed, r0, r1, h, { sides = 7, flare = 1.7, limbs = false, stubs =
     const at = rings ?? [[0, 0, 0, r0 * flare], [0, 0.45, 0, r0 * 1.08], [0, h * 0.5, 0, (r0 + r1) / 2], [0, h, 0, r1]];
     stem(out, at, sides, (s, k) => grey((s % 2 ? 1.12 : 0.92) * (k < 1 ? foot : k > at.length - 2 ? 0.75 * top : 1.02 * (k > (at.length - 1) / 2 ? top : foot))));
   }
-  if (limbs) LIMBS.forEach(([a, b]) => stem(out, [[...a, 0.075 * thick], [...b, 0.03]], 4, () => grey(white ? 0.7 : 0.85)));
+  // The leader goes on from wherever this trunk ends, up to `tip`, so that no trunk stops short of it.
+  if (limbs) LIMBS.forEach(([a, b], k) => stem(out, k < 5 ? [[...a, 0.075 * thick], [...b, 0.03]] : [[0, Math.min(a[1], h - 0.05), 0, h < a[1] ? r1 : 0.075 * thick], [0, tip ?? b[1], 0, 0.03]], 4, () => grey(white ? 0.7 : 0.85)));
   if (stubs) for (const [x, y, z] of perches) stem(out, [[0, y - 0.15, 0, 0.045], [x, y, z, 0.015]], 3, () => grey(0.72));
   for (const [a, b, r] of arms) stem(out, [[...a, r], [...b, r * 0.45]], 4, () => grey(0.9 * top));
   return out.done();
@@ -196,7 +197,7 @@ export const FORMS = {
   madrone: () => [trunk(27, 0.19, 0.12, 5.2, { limbs: true, thick: 1.7, rings: [[0, 0, 0, 0.28], [0, 0.4, 0, 0.2], [0.24, 2, 0.1, 0.18], [0.06, 3.6, -0.1, 0.16], [0, 5, 0, 0.13], [0, 6.6, 0, 0.09]] }), lumps(173, [[0.3, -0.3, 0.6, 0.38, 0.66], [1.6, 0.05, 0.6, 0.38, 0.66], [2.9, -0.28, 0.62, 0.36, 0.66], [4.2, 0.12, 0.6, 0.38, 0.66], [5.4, -0.18, 0.62, 0.36, 0.66], [0.6, 0.55, 0.22, 0.42, 0.7]], { light: [0.56, 1.22] }).done()],
   olive: () => [trunk(28, 0.32, 0.1, 6, { limbs: true, thick: 1.3, sides: 6, rings: [[0, 0, 0, 0.44], [0.05, 0.6, 0, 0.3], [-0.1, 1.8, 0.1, 0.3], [0.1, 3, -0.06, 0.2], [0, 4.8, 0, 0.14], [0, 6.2, 0, 0.08]] }), lumps(179, [[0, -0.42, 0.52, 0.36, 0.7, 0], [1.2, -0.2, 0.62, 0.34, 0.7, 0], [2.4, -0.45, 0.56, 0.36, 0.7, 0], [3.6, -0.12, 0.6, 0.36, 0.7, 0], [4.9, -0.36, 0.6, 0.34, 0.7, 0], [0.7, 0.25, 0.3, 0.4, 0.7, 0], [3.2, 0.38, 0.28, 0.4, 0.7, 0], [5.2, 0.1, 0.4, 0.36, 0.7, 0]], { light: [0.6, 1.25], rough: 0.4 }).done()],
   ohia: () => [trunk(29, 0.18, 0.08, 6.4, { limbs: true, thick: 1.2, rings: [[0, 0, 0, 0.3], [0, 0.5, 0, 0.18], [0.16, 2.2, -0.1, 0.17], [-0.06, 4, 0.06, 0.14], [0, 6.6, 0, 0.08]] }), lumps(181, [[0.2, -0.5, 0.56, 0.28, 0.8, 0], [1.3, -0.1, 0.66, 0.3, 0.8, 0], [2.5, -0.44, 0.6, 0.28, 0.8, 0], [3.7, 0, 0.62, 0.3, 0.8, 0], [5, -0.34, 0.62, 0.28, 0.8, 0], [0.8, 0.4, 0.42, 0.32, 0.8, 0], [2.9, 0.55, 0.32, 0.32, 0.8, 0], [4.7, 0.5, 0.36, 0.3, 0.8, 0], [0, 0.86, 0.02, 0.3, 0.8, 0], [2, -0.1, 0.16, 0.36, 0.8, 0]], { light: [0.56, 1.28], rough: 0.34 }).done()],
-  umbel: () => [trunk(30, 0.24, 0.13, 5.6, { limbs: true, thick: 1.6 }), lumps(191, [[0, 0.12, 0, 0.56, 0.36], ...[0, 1, 2, 3, 4, 5].map(k => [k * TAU / 6 + 0.4, 0.02 - 0.14 * (k % 2), 0.62, 0.45, 0.42, 0])], { light: [0.36, 1.2] }).done()],
+  umbel: () => [trunk(30, 0.24, 0.13, 5.6, { limbs: true, thick: 1.6, tip: 7.9 }), lumps(191, [[0, 0.12, 0, 0.56, 0.36], ...[0, 1, 2, 3, 4, 5].map(k => [k * TAU / 6 + 0.4, 0.02 - 0.14 * (k % 2), 0.62, 0.45, 0.42, 0])], { light: [0.36, 1.2] }).done()],
   layered: () => [trunk(31, 0.17, 0.08, 6.4, { limbs: true, rings: [[0, 0, 0, 0.28], [0, 0.4, 0, 0.17], [0.18, 2.4, 0.08, 0.15], [-0.05, 4.4, 0, 0.12], [0, 6.8, 0, 0.07]] }), pads(193, [...ring(5, 6.1, 1.55, 0.98, 0.32, 0.4), ...ring(4, 7.2, 1.35, 1, 0.34, 1.1), ...ring(3, 8.2, 0.9, 0.9, 0.38, 0.2), [0, 9.1, 0, 0.8, 0.55]], { n: 7, on: BALL.on, light: [0.6, 1.26] })],
   willow: () => {
     const out = lumps(197, [[0, 0.25, 0, 0.66, 0.68], [0.6, 0.05, 0.56, 0.42, 0.7], [2.1, 0.12, 0.58, 0.42, 0.7], [3.6, 0.02, 0.56, 0.42, 0.7], [5, 0.14, 0.58, 0.42, 0.7]], { light: [0.6, 1.24] }), rnd = dice(199);
