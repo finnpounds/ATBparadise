@@ -15,7 +15,7 @@ import { evening, script, at, LENGTH } from './filmnight.js';
 import { paint, blank, W, H, FPS } from './filmpaper.js';
 import { SR } from './radiomusic.js';
 
-const WIDE = 8.6, TALL = WIDE * H / W, LOW = 2.55, NEAR = 85, SEES = 45;      // the sheet, and how near it is drawn and watched
+const WIDE = 8.6, TALL = WIDE * H / W, LOW = 2.55, NEAR = 85, SEES = 45, FRONT = 24;      // the sheet, how near it is drawn and watched, and how far round the front: from the square there is only the wall of the Rialto to see
 const LOUD = 0.4;                                                        // the piano, sat among the chairs: about -39 dBFS (not heard by ear)
 const SEAT = 0.44;
 // Metres from the middle of the back wall: to the right as you stand with your back to it, and out from it. Everybody comes and goes by the alley.
@@ -64,13 +64,13 @@ export function createFilmNight({ scene, world, town, state, seats = [], album, 
   const h = [...(town?.houses.values() ?? [])].find(q => q.b.sign === 'The Rialto'); if (!h) return null;
   const [fx, fz] = h.b.face, deep = (Math.abs(fx) > 0.5 ? h.b.w : h.b.d) / 2, yaw = Math.atan2(-fx, -fz), c = Math.cos(yaw), s = Math.sin(yaw), ox = h.b.x - fx * deep, oz = h.b.z - fz * deep;
   const out = (x, z) => [ox + x * c + z * s, oz - x * s + z * c], ground = (x, z) => world.height(x, z, false), mid = out(0, 8), front = Math.atan2(fx, fz);      // the way you look, sat down
-  let all = null, g = null, sheet, pic, ctx, glow, lens, kit, chairs, folk = [], mine = [], air = true, made = false;
+  let all = null, sign = null, g = null, sheet, pic, ctx, glow, lens, kit, chairs, folk = [], mine = [], air = true, made = false;
   let film = null, t = 0, reel = 0, shown = -1, pics = new Map(), state_ = null, wait = 0, dim = 1, dimmed = -1, gone = 0, ear = null, src = null, music = null, level = 0, said = false, asked = false, drew = '', wasHere = false;
 
   function build() {
     made = true; all = new THREE.Group(); g = new THREE.Group(); const y = ground(...out(0, 6)); g.position.set(ox, y, oz); g.rotation.y = yaw; all.add(g);
     kit = things().build(); g.add(kit);
-    const b = board(), [bx, bz] = out(7.4, -deep * 2 - 1.1); b.position.set(bx, ground(bx, bz), bz); b.rotation.y = front + 0.35; all.add(b);
+    const b = sign = board(), [bx, bz] = out(7.4, -deep * 2 - 1.1); b.position.set(bx, ground(bx, bz), bz); b.rotation.y = front + 0.35; scene.add(b);
     const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H; ctx = canvas.getContext('2d'); pic = new THREE.CanvasTexture(canvas); pic.colorSpace = THREE.SRGBColorSpace; pic.generateMipmaps = false; pic.minFilter = THREE.LinearFilter;
     const cloth = new THREE.PlaneGeometry(WIDE, TALL, 28, 10); sheet = new THREE.Mesh(cloth, new THREE.MeshBasicMaterial({ map: pic, toneMapped: false })); sheet.position.set(0, LOW + TALL / 2, 0.3); g.add(sheet);
     // What the sheet throws back: on the bricks round it and the grass before it. One mesh, added to what is there.
@@ -129,15 +129,15 @@ export function createFilmNight({ scene, world, town, state, seats = [], album, 
       if (music) go(); else { const k = new Worker(new URL('./radiowork.js', import.meta.url), { type: 'module' }); k.onmessage = ({ data }) => { music = ear.a.createBuffer(1, data.x.length, SR); music.copyToChannel(data.x, 0); k.terminate(); go(); }; k.postMessage('the-day-we-had'); } }
   }
   const hushed = () => { try { src?.stop(); } catch { /* over already */ } src = null; if (ear) { ear.reel.stop(); ear.gain.disconnect(); ear = null; } level = 0; };
-  function clear() { film = null; reel = 0; t = 0; said = false; wait = 0; gone = 0; hushed(); sat(false); if (all) all.visible = false; folk.forEach((p, i) => { p.phase = 'away'; p.wait = i * 4.5 + (i % 3) * 1.6; p.wait2 = undefined; }); state_ = null; }
+  function clear() { film = null; reel = 0; t = 0; said = false; wait = 0; gone = 0; hushed(); sat(false); if (all) all.visible = sign.visible = false; folk.forEach((p, i) => { p.phase = 'away'; p.wait = i * 4.5 + (i % 3) * 1.6; p.wait2 = undefined; }); state_ = null; }
 
   let loading = false;
   function frame(dt, w) {
     if (!air) return;
-    const now = evening(w), d = Math.hypot(w.eye.x - mid[0], w.eye.z - mid[1]), here = d < NEAR;
+    const now = evening(w), d = Math.hypot(w.eye.x - mid[0], w.eye.z - mid[1]), here = d < NEAR && (w.eye.x - ox) * -fx + (w.eye.z - oz) * -fz > -FRONT;
     if (!now && !state_) return;
-    if (!made) { if (!here) return; build(); all.visible = false; }
-    if (now && !state_) { clear(); all.visible = true; }
+    if (!made) { if (d > NEAR) return; build(); all.visible = sign.visible = false; }
+    if (now && !state_) { clear(); all.visible = sign.visible = true; }
     if (!now && state_) { if (film) { film = null; hushed(); } gone += dt; if (!here || folk.every(p => p.phase === 'away') && gone > 40 && d > 40) return clear(); }
     state_ = now ?? 'over'; all.visible = here; if (!here) { if (ear) hushed(); wasHere = false; return; }
     if (!wasHere) { wasHere = true; if (now === 'on' || film) for (const p of folk) { p.phase = 'sat'; p.k = 1; } }      // it was dark before you came: they are in their places

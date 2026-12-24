@@ -15,7 +15,7 @@ import { SR } from './radiomusic.js';
 
 const LOUD = 0.33;                // a set you stand beside: about -41 dBFS measured at the usual volume, where riding on dirt is -55 (not heard by ear)
 const ONBIKE = 0.19;              // and the one on the bars, about -46: it is with you all day
-const FAR = 90;                   // metres past which a set is not drawn
+const FAR = 40;                   // metres past which a set is not drawn
 // Where they stand: a building by its sign or its kind, then metres to the right of its middle and out from its front, facing out, turned a little, and how high its deck is where the land falls
 // away under it.
 const SPOTS = [

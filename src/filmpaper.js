@@ -1,5 +1,5 @@
 // The film, drawn: cut paper, moved a little at a time, as somebody would who had one table, one lamp and a great deal of colored paper. Twelve pictures
-// a second and never quite still. Every scene is a function of time alone, so any moment can be drawn by itself (tools/film.html).
+// a second and never quite still. Every scene is a function of time alone, so any moment can be drawn by itself.
 //
 //   paint(g, shot, t, { photo, look })    g: a 2D context W x H; shot: one of filmnight.js's; t: seconds into it; photo: its picture, an ImageBitmap or null
 
