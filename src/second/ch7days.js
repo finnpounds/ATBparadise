@@ -50,7 +50,7 @@ export function days(D, { A, G }) {
       ball.position.set(h.x, h.y + up * 4 * k * (1 - k), h.z); F.see(near > 2 && n % 3 === 0 ? V(D.me().x, D.me().y + 1.5, D.me().z) : ball.position.clone());
       const L = line.geometry.attributes.position; for (let j = 0; j < 10; j++) { const u = j / 9; L.setXYZ(j, h.x + 0.05 * Math.sin(Math.PI * u), lerp(h.y - 0.05, ball.position.y - 0.03, u) - 0.14 * Math.sin(Math.PI * u) * (1 - 2 * k * (1 - k)), h.z); } L.needsUpdate = true;
       if (t >= air && !last) { last = 1; n++; tick(0.12 * far(p), 1050); } if (t >= all) { t = 0; last = 0; up = [0.45, 0.7, 0.5, 1.1, 0.6][n % 5]; }
-      const y = D.me(); near = Math.hypot(y.x - q.x, y.z - q.z) < 11 ? near + dt : 0; if (near > 1.2 + i * 2.7) { says(F, i % 8 === 0 || i % 8 === 2 || i % 8 === 5 ? String(n) : words[i % 8], 2.2); if (++i === 3) seen(); } if (!near) i = 0;
+      const y = D.me(); near = Math.hypot(y.x - q.x, y.z - q.z) < 11 ? near + dt : 0; if (near) F.want.face = D.toward(q.x, q.z, y.x, y.z) + 0.35; if (near > 1.2 + i * 2.7) { says(F, i % 8 === 0 || i % 8 === 2 || i % 8 === 5 ? String(n) : words[i % 8], 2.2); if (++i === 3) seen(); } if (!near) i = 0;
     }
   }
   function* guest7(seen) {
@@ -86,7 +86,7 @@ export function days(D, { A, G }) {
     const q = A.square, at = (a, l) => off(q, a, l), st = D.state; let hour = 15.6; S.dark = 1; clock(hour); D.host.month(JULY); D.sky('snow', { wind: 1 }); D.place(at(-14, 9).x, at(-14, 9).z, q.face); D.show('none');
     // It has happened to you again. This time it was the cone.
     const before = st.kit?.head; if (before && before !== 'traffic-cone') note('hat', before);
-    const m = at(-1, 0), me = statue(D, { ...mine(D), kit: { ...mine(D).kit, head: 'none' }, name: null }, m.x, m.z, q.face + 2.7, { pose: 'hold', tag: null }), cone = put(me, 'cone'), white = put(me, 'snow'); void cone;
+    const m = at(-1, 0), me = statue(D, { ...mine(D), kit: { ...mine(D).kit, head: 'none' }, name: null }, m.x, m.z, q.face + 2.7, { pose: 'hold', tag: null }), cone = put(me, 'cone'), white = put(me, 'snow', { head: false }); void cone;
     const near = (a, l, up) => { const s = Math.sin(me.want.face), k = Math.cos(me.want.face); return V(m.x + s * a + k * l, m.y + up, m.z + k * a - s * l); }, w = near(0.12, 0.62, 0), pell = D.folk(MADE.pell, w.x, w.z, D.toward(w.x, w.z, m.x, m.z), { rest: 0 }), kn = near(1.5, -1.5, 0), ken = D.folk(X.kenlord9000, kn.x, kn.z, D.toward(kn.x, kn.z, m.x, m.z), { rest: 1 }); ken.tag('kenlord9000'); ken.see(near(0, 0, 1.7));
     pin(pell, BONE.handR, solid([[B(0.03, 0.014, 0.13), 0xc08a4e, 0, 0, 0.05], [B(0.055, 0.016, 0.03), 0xb9bfc4, 0, 0, 0.125], [B(0.052, 0.013, 0.05), 0xf2e6cf, 0, 0, 0.16]]), [0, -0.03, 0.05]); let bt = 0, brushing = 1, left = 1; pell.see(near(0, 0.12, 1.45));
     beside(dt => { if (!brushing) return; bt += dt; pell.want.hands = [[-0.02 + 0.09 * Math.sin(bt * 6), 1.44 + 0.015 * Math.sin(bt * 3), 0.42], [0.2, 1.05, 0.28]]; left = Math.max(0, left - dt * 0.085); white.grow(left); me.fresh = true; if (Math.sin(bt * 6) > 0.97) sound.tone({ type: 'triangle', freq: 1300, len: 0.05, vol: 0.006, noise: 1 }); });

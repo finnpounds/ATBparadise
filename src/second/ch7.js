@@ -13,7 +13,7 @@ import { days } from './ch7days.js';
 import { note } from './save.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const AT = { pond: 'pond', three: 'square', trash: 'gate', drop: 'kendama', ten: 'pond' };
+const AT = { pond: 'pond', three: 'square', trash: 'gate', lanterns: 'lanterns', picnic: 'pond', sundown: 'sundown', nextdoor: 'gate', drop: 'kendama', ten: 'pond' };
 export const start = (D, step) => { const A = { ...D.P, ...places(D.P) }; return A[AT[step]] ?? A.square; };
 
 const dim = H => { H.lamp.intensity = 1.25; H.hemi.intensity = 1.15; return H.S; };   // his room at night, by one lamp

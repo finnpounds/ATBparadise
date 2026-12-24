@@ -64,8 +64,11 @@ export function town(D, { A, G }) {
       G.main('Somebody is in Lantern Wood', A.lanterns); yield* D.reach(A.lanterns, 15);
     }, { hour, month: JULY });
 
-    // ---- Lantern Wood ----
-    const p = A.lanterns, L = (a, l) => off(p, a, l); hour = 99; clock(20.75); D.sky('clear', { wind: 1 }); const here = L(-3.2, 1.2); D.place(here.x, here.z, p.face); D.show('stand', { x: here.x, z: here.z, face: p.face });
+  }
+
+  // ---- Lantern Wood ----
+  function* lanterns() {
+    const p = A.lanterns, L = (a, l) => off(p, a, l); S.dark = 1; D.host.month(JULY); clock(20.75); D.sky('clear', { wind: 1 }); const here = L(-3.2, 1.2); D.place(here.x, here.z, p.face); D.show('stand', { x: here.x, z: here.z, face: p.face });
     const row = [[1, 2.6], [3.4, -2.8], [6.4, 2.4], [9.8, -2.2], [13, 2.9], [16.5, -2.6], [20, 2.3], [24, -2.0]].map(([a, l], i) => { const o = L(a, l), post = S.add(crook()), t = lantern(); post.position.copy(ground(o.x, o.z, 0)); post.rotation.y = p.face + (l > 0 ? Math.PI : 0); t.root.position.set(0.34, 1.54, 0); post.add(t.root); t.lit(i === 1 ? 0 : 1); return { a, l, o, t, post }; }), last = row[1]; last.t.root.visible = false;
     const f = L(4.6, -0.6), lost = statue(D, GUESTS[1], f.x, f.z, p.face + 2.4, { pose: 'crouch' }); void lost;
     const mu = L(2.55, -2.15), man = D.folk(MADE.murph, mu.x, mu.z, D.toward(mu.x, mu.z, last.o.x, last.o.z), { rest: 0 }), tin = lantern(), hang = new THREE.Group(), swing = new THREE.Group(); tin.root.position.y = -0.39; swing.add(tin.root); hang.add(swing); pin(man, BONE.handR, hang, [0, -0.03, 0]); tin.lit(1); man.want.hands = [[-0.04, 1.86, 0.5], [0.2, 1.2, 0.34]];
@@ -80,5 +83,5 @@ export function town(D, { A, G }) {
     man.want.face = p.face; man.see(L(12, 0).setY(ground(f.x, f.z, 1.2).y)); yield* S.shot([L(1.0, 0.9).setY(mh.y + 1.6), last.o.clone().setY(last.o.y + 1.65), 40], [L(-3.8, 2.2).setY(mh.y + 1.9), L(7, 0).setY(mh.y + 1.2), 44], 4.6); yield* S.wait(0.4); yield* S.line('So they aren’t scared.', 2.4); yield* S.wait(1.8);
     man.see(V(here.x, here.y + 1.5, here.z)); yield* S.line('Don’t tell them it was me.', 2.3); const end = S.par(S.shot([L(-3.8, 2.2).setY(mh.y + 1.9), L(7, 0).setY(mh.y + 1.2), 44], [L(-3.0, 3.6).setY(mh.y + 2.3), L(9, 0).setY(mh.y + 1.1), 46], 6)); yield* S.wait(1); yield* man.walk(L(9, 0.2).x, L(9, 0.2).z, 1.1); yield* S.join(end); yield* S.fade(1, 1.5); S.wide(false); note('lanterns', 'Murph hangs them'); D.sky();
   }
-  return [{ id: 'statues', run: statues }];
+  return [{ id: 'statues', run: statues }, { id: 'lanterns', run: lanterns }];
 }
