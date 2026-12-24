@@ -39,7 +39,7 @@ export function jobs(D, { A, G }) {
   const lines = function* (F, l) { yield* D.talk(F, l); };
 
   // ---- The name with no face ----
-  if (!noted('ida')) {
+  if (noted('ida') !== true) {      // true once this is done; before it, the note is what ch7.js's `three` wrote, that she has the first three in her book
     const L = A.light, h = off(L, 2.4, -1.6), ida = stands(MADE.ida, h, L.face); pin(ida, BONE.handL, solid([[B(0.17, 0.03, 0.24), 0x2f4f6f, 0, 0, 0], [B(0.155, 0.022, 0.23), 0xf4efe2, 0.004, 0.006, 0]]), [0, -0.03, 0.09], [0.5, 0, 0]); ida.want.hands = [null, [0.1, 1.08, 0.3]];
     asks(ida, 'talk to Ida', ['I have a name here with no face.', 'I wrote down the coat, and not who was in it.', 'They’ll be in Lantern Wood. They haven’t moved.'], function* () {
       const at = off(A.lanterns, 15, 5.5), F = statue(D, GUESTS[2], at.x, at.z, A.lanterns.face + 2.4, { pose: 'crouch' }); void at; cloth(); G.job('Find who is standing still in Lantern Wood', at); yield* D.taken(at, 'give them their coat back', 5);
