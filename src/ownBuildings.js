@@ -8,8 +8,9 @@
 import * as THREE from 'three';
 import * as world from './world.js';
 import { createSpill } from './spill.js';
+import { PLOTS, plotAt } from './homePlots.js';
 
-const FILES = ['./homeMesh.js', './townhouses.js', './publicMesh.js', './countryBuildings.js', './homeMill.js', './homeHarbour.js', './homeCorner.js', './homeLanding.js'];
+const FILES = ['./homeMesh.js', './townhouses.js', './publicMesh.js', './countryBuildings.js', './homeMill.js', './homeHarbour.js', './homeCorner.js', './homeLanding.js', './homeMeadows.js', './homeCountry.js'];
 const mods = await Promise.all(FILES.map(f => import(f).catch(e => (console.warn('own buildings:', f, e.message), {}))));
 const OWN = Object.assign({}, ...mods.map(m => m.OWN)), M = Object.assign({}, ...mods);
 export const has = kind => !!OWN[kind];
@@ -25,6 +26,8 @@ const PIECES = {
   trailSign: o => M.trailSign?.(o.words), lakeDock: o => M.lakeDock?.(o.length, { water: o.water }), hayBales: o => M.hayBales?.(o.n, o.seed), orchardLadder: () => M.orchardLadder?.(),
   corner: (o, _, x, z) => M.corner?.({ path: o.path, at: { x, z }, height: bare, half: o.half }),
   busSign: () => M.busSign?.(),
+  greatOak: o => M.greatOak?.(o), boulders: o => M.boulders?.(o), picnicTable: o => M.picnicTable?.(o), kites: o => M.kites?.(o), topFlags: o => M.topFlags?.(o),
+  flowerDrift: (o, _, x, z) => M.flowerDrift?.({ ...o, ground: (dx, dz) => bare(x + dx, z + dz) - bare(x, z) }),
   footLog: o => M.footLog?.(o.length),
   stoneWall: o => M.stoneWall?.(o.points, { ground: bare, seed: o.seed }), splitRail: o => M.splitRail?.(o.points, { ground: bare, seed: o.seed }), fence: o => M.fence?.(o.line, { height: bare, gate: o.gate, color: o.color, seed: o.seed }),
   lampposts: o => M.lampposts?.(on(o.points)), poles: (o, homes) => M.poles?.(on(o.points), homes),
@@ -52,12 +55,23 @@ export function buildOwn({ mirror }) {
   const v = new THREE.Vector3(), wires = [];
   for (const h of houses.values()) { const w = h.g.userData.wire ?? h.g.userData.spots?.wire; if (w) { v.set(w.x, w.y, w.z); h.g.localToWorld(v); wires.push([v.x, v.y, v.z]); h.wire = wires.length - 1; } }
   for (const [k, x, z, yaw = 0, o = {}] of world.PIECES) {
-    const lined = !!(o.points || o.line);
+    const lined = !!(o.points || o.line), plot = PLOTS[k] && plotAt(world, k, x, z, yaw, o);
+    if (plot) {                                          // homeCountry.js: made to the land it stands on. show() takes it away, boxes and all
+      let g; try { g = M.COUNTRY[k](plot.made); } catch (e) { console.warn('own piece', k, e); continue; }
+      const wood = k === 'lanternWood', u = g.userData, show = u.show, S = plot.made.spots;
+      place(g, wood ? 0 : x, wood ? 0 : bare(x, z), wood ? 0 : z, wood ? 0 : yaw);
+      if (wood && S.length) { const a = all.at(-1), mid = i => (Math.min(...S.map(s => s[i])) + Math.max(...S.map(s => s[i]))) / 2; a.x = mid('x'); a.z = mid('z'); a.near = 60 + Math.max(...S.map(s => Math.hypot(s.x - a.x, s.z - a.z))); }
+      u.show = yes => { show(yes); plot.stand(yes); }; if (o.hidden) u.show(false);
+      (pieces[k] ??= []).push(g); continue;
+    }
     if (k === 'lakeDock') o.water = world.WATERS.reduce((m, w) => { const d = Math.abs(w.y - bare(x, z)); return d < m[0] ? [d, w.y] : m; }, [9, 0])[1] - bare(x, z);
     let g; try { g = PIECES[k]?.(o, wires, x, z); } catch (e) { console.warn('own piece', k, e); }
     if (!g) continue;
     place(g, lined ? 0 : x, lined ? 0 : bare(x, z), lined ? 0 : z, lined ? 0 : yaw);
     (pieces[k] ??= []).push(g);
+    // Nobody misses a fence or a flower a long way off: past `far` meters of its edge a piece isn't drawn.
+    const b = new THREE.Box3().setFromObject(g), s = b.getBoundingSphere(new THREE.Sphere()), far = { flowerDrift: 90, splitRail: 260, stoneWall: 300, fence: 260, picnicTable: 200, boulders: 260, hayBales: 340, parkBench: 200 }[k];
+    if (far) Object.assign(all.at(-1), { mid: s.center, far: (far + s.radius) ** 2 });
   }
 
   // The light their windows and doors let fall on the ground (spill.js).
@@ -78,7 +92,7 @@ export function buildOwn({ mirror }) {
     h.key = key;
     h.windows.forEach((w, i) => w.set((w.shop ? shop : on && hash(h.n * 13 + i * 7 + Math.floor(late / 2)) < 0.55) ? 'lit' : 'dark'));
   };
-  let was = 0;
+  let was = 0, frames = 0;
   const api = {
     groups: [...all.map(a => a.g), spill.group], houses, pieces, wires, seats, fires, spill,
     of: kind => [...houses.values()].filter(h => h.kind === kind),
@@ -89,15 +103,17 @@ export function buildOwn({ mirror }) {
     fireBy: (x, z, r) => { const f = fires.find(f => Math.hypot(f.x - x, f.z - z) < r && f.going()); return f ? [f.x, f.z] : null; },
     hold(h, yes = true) { h = typeof h === 'number' ? byNumber[h] : h; h.held = yes; h.key = ''; },
     // night: how dark it is, 0 to 1. clock: the hour. snowAt(x, z): how much lies there. wet: the ground, 0 to 1. eye: only what is near ticks.
-    frame(night, clock, snowAt, eye, t, year, wet = 0) {
-      const dark = Math.round(night * 20) / 20, dt = Math.min(0.1, Math.max(0, t - was)), part = Math.round((((year % 12) + 12) % 12) * 10) / 10; was = t;
+    // lookAt(x, z): the year's look there (seasons.js), for what grows.
+    frame(night, clock, snowAt, eye, t, lookAt, wet = 0) {
+      const dark = Math.round(night * 20) / 20, dt = Math.min(0.1, Math.max(0, t - was)), turn = ++frames % 20 === 1; was = t;
       for (const a of all) {
+        if (a.far) a.g.visible = (a.mid.x - eye.x) ** 2 + (a.mid.z - eye.z) ** 2 < a.far;
         const u = a.g.userData, s = Math.round(snowAt(a.x, a.z) * 10) / 10;
         if (u.near) u.near(Math.hypot(eye.x - a.x, eye.z - a.z));
         if (u.snow && s !== a.at.snow) { a.at.snow = s; u.snow(s); }
         if (u.night && dark !== a.at.night) { a.at.night = dark; u.night(dark); }
-        if (u.season && part !== a.at.part) { a.at.part = part; u.season(part); }                            // months from 1 March
-        if (u.step) { if (Math.abs(eye.x - a.x) < 250 && Math.abs(eye.z - a.z) < 250) u.step(dt); } else if (u.tick && Math.abs(eye.x - a.x) < 60 && Math.abs(eye.z - a.z) < 60) u.tick(t);
+        if (u.season && lookAt && (turn || !a.at.year)) { a.at.year = 1; u.season(lookAt(a.x, a.z)); }
+        if (u.step) { if (Math.abs(eye.x - a.x) < 250 && Math.abs(eye.z - a.z) < 250) u.step(dt); } else if (u.tick && Math.abs(eye.x - a.x) < (a.near ?? 60) && Math.abs(eye.z - a.z) < (a.near ?? 60)) u.tick(t);
       }
       for (const h of houses.values()) evening(h, night, clock);
       spill.frame(night, snowAt(eye.x, eye.z), wet, eye);
