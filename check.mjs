@@ -6424,6 +6424,20 @@ if (!process.env.MAP) {
   for (let r = 0; r < 12; r++) expect(C.bikes(shop, { odo: r * 4000 + 1, bought: [], owned, build: STOCK, garage: [] }).some(b => b.id === 'omnium-cargo'), `no Omnium at the bike shop at restock ${r}`);
   console.log(`Cargo bikes and mini velos: ${speeds.map(([id, r, t]) => `${id} ${r.road.toFixed(0)} km/h road, ${r.dirt.toFixed(0)} dirt, quick ${t.quick.toFixed(2)}`).join('; ')} (stock ${stock.road.toFixed(0)}, ${stock.dirt.toFixed(0)}, ${tuneFor(STOCK).quick.toFixed(2)})`);
 
+  // A kickstand folds up when you ride off (2026-12-24: its leg was being baked into the frame as built, so it stayed down on every bike).
+  {
+    const { fuse, poseBike } = await import('./src/bikeMesh.js'), { Box3 } = await import('./vendor/three.module.js'), flat = { height: () => 0, surfaceAt: () => 'road' };
+    for (const { id } of PARTS.kickstand.filter(k => k.id !== 'none')) for (const mesh of [buildBike({ ...STOCK, kickstand: id }, { rider: false }), fuse(buildBike({ ...STOCK, kickstand: id }, { rider: false }))]) {
+      const foot = onStand => {   // how high the lowest bit of the leg is off the ground
+        poseBike(mesh, Object.assign(createBike(0, 0, 0, flat), { onStand }), false, 0.02); mesh.updateMatrixWorld(true);
+        const box = new Box3(); for (const pivot of mesh.userData.kick) mesh.getObjectById(pivot.id) && box.expandByObject(pivot, true);
+        return box.min.y;
+      };
+      const down = foot(true), up = foot(false);
+      expect(Math.abs(down) < 0.06 && up > 0.2 && up < 1, `${id}: its leg is ${down.toFixed(2)} m off the ground parked and ${up.toFixed(2)} m riding`);
+    }
+  }
+
   // Fishing, as it is drawn (2026-12-24, on Finn's "an upgrade in ... the animations and doing things in the game"): a whole
   // outing with every rod, off the bank and cast, a take, a fight with a jump in it, the fish held up and let go. Nothing in it
   // may jump from one frame to the next: not the hands, the rod's tip, nor the fish. The rules are fishing.js's own.
