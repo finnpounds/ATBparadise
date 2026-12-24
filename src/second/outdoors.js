@@ -17,7 +17,7 @@ import { MAP_ID } from '../maps.js';
 import { PLACES } from './places.js';
 import { keep, load, finish } from './save.js';
 import { settingsOf, leave } from './boot.js';
-import { partOf, after } from './story.js';
+import { partOf, after, past } from './story.js';
 import { TOWN, CITY, nameTag } from './cast.js';
 import { createInput } from './input.js';
 import { createStage, ease } from './stage.js';
@@ -25,6 +25,7 @@ import { freshWind } from '../wind.js';
 import { HIS_BIKE, HIS } from './home.js';
 import { theCat, meow } from './props.js';
 import { onPost } from './glove.js';
+import { sameBench } from './samebench.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), lerp = (a, b, k) => a + (b - a) * k, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -171,7 +172,8 @@ export async function playWorld(host) {
     F.still = false; F.tag = words => { F.label?.removeFromParent(); F.label = words ? nameTag(words) : null; if (F.label) { F.label.position.y = (who.look?.height ?? 176) / 100 + 0.34; g.add(F.label); } };
     F.step = dt => { if (F.still) return; F.want.y = F.y ?? height(F.want.x, F.want.z); live(g, dt, F.want); F.tick?.(dt); };
     F.step(0.016);
-    S.par((function* () { for (;;) F.step(yield); })());
+    F.gone = false; F.leave = () => { F.gone = true; S.drop(g); };   // before the scene ends
+    S.par((function* () { while (!F.gone) F.step(yield); })());
     return F;
   };
   // Somebody on a city bike, riding along a line of points.
@@ -265,12 +267,13 @@ export async function playWorld(host) {
   D.reach = function* (p, r = 8) { for (;;) { const q = D.me(); if (Math.hypot(q.x - p.x, q.z - p.z) < r) return; yield; } };
   // Somebody says their lines along the bottom, looking at you, and you can ride on meanwhile.
   D.talk = function* (F, lines) { F.see(V(D.me().x, D.me().y + 1.5, D.me().z)); for (const l of [lines].flat()) yield* S.line(l); F.see(null); };
-  D.free = function* (run, { hour, month, bike = null, daynight = false, glove = null } = {}) {
+  D.free = function* (run, { hour, month, bike = null, daynight = false, glove = null, bench = past('nobody', load().part) } = {}) {
     if (hour !== undefined) clock(hour); if (month !== undefined) host.month(month);
     D.hush(); D.show('none'); D.cat.on = 'away'; D.buttons(null); S.hint(); S.top(); S.wide(false); near(false);
     const words = document.getElementById('touch'); words?.style.removeProperty('display');
     state.settings.daynight = daynight; free = S.quiet = true; document.body.classList.remove('second'); host.game(true, bike); input.done();
     if (glove !== false) D.glove(glove);
+    if (bench) S.par(sameBench(D));
     try { yield* S.fade(0, 0.8); yield* run(); yield* S.fade(1, 0.6); }
     finally { free = S.quiet = false; goal = null; state.settings.daynight = false; document.body.classList.add('second'); host.game(false); D.dress(state.build); D.buttons(null); camSet = false; S.dark = 1; }
   };
