@@ -7,7 +7,7 @@ import { solid, B, C, dice } from './props.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const smooth = k => k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k);
-export const JULY = 4.5, JANUARY = 10.5, EVENING = 19.05;   // the one evening he ever made, in July: the sun a hand above the lake (it is down at half past seven by the game's sky)
+export const JULY = 4.5, JANUARY = 10.2, EVENING = 19.05;   // the one evening he ever made, in July: the sun a hand above the lake (it is down at half past seven by the game's sky)
 
 // Where the chapter is, by what each place is for: the story's own island has them all, and The Big Ring stands in with somewhere near enough to try them.
 export function places(P) {

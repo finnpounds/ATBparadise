@@ -30,9 +30,10 @@ export function steps(D) {
       T.draw({ typing: '' }); arm.point(V(-1.0, top + 0.07, -1.55), V(-1.13, top + 0.07, -1.27));
       Q.dark = 1; const a = Q.par(Q.shot([[-0.8, 1.34, -0.82], [-0.92, 0.86, -1.66], 44], H.TYPE, 2.4)); yield* Q.fade(0, 1); yield* Q.join(a);
       yield* H.typeLine(l, arm, 'made a thing. its got bikes', {});
-      T.said.push({ his: 1, text: 'made a thing. its got bikes', link: 1 }); T.draw({ typing: '' }); sound.click();
+      T.said.push({ his: 1, text: 'made a thing. its got bikes', link: 1 }); T.draw({ typing: '' }); H.sound.click();
       const rest = () => arm.set(V(-1.24, top + 0.035, -1.45), V(-1.24, top + 0.05, -1.15), 0.3, 1); rest();
-      yield* Q.wait(1.6);
+      yield* Q.wait(0.7); for (const at of [0, 0.42]) H.sound.tone({ type: 'triangle', freq: 128, at, len: 0.26, vol: 0.045, noise: 0.25 });   // a phone, on somebody's shelf, through the door
+      yield* Q.wait(1.3);
       // Four minutes of somebody else playing it. He watches the number.
       T.card = { t: 0, to: 11, fast: 1, on: true }; H.sound.click(); yield* Q.wait(2.2);
       const see = Q.par(Q.shot(H.TYPE, [[-0.96, 1.16, -1.12], [-0.93, 0.88, -1.78], 40], 3)); yield* Q.wait(3.4);
@@ -41,15 +42,17 @@ export function steps(D) {
       const hold = p => arm.grip(V(p.x, p.y + 0.055, p.z), V(p.x - 0.1, p.y, p.z + 0.27), V(0, 1, 0), 0.034, 0.55), b1 = beer.position.clone(); let up = 0;
       Q.par((function* () { for (; !beer.done;) { const dt = yield; up = Math.min(1, up + dt / 1.3); const k = H.ease(up); beer.position.set(lerp(b1.x, -1.17, k), lerp(b1.y, 0.93, k), lerp(b1.z, -1.22, k)); beer.rotation.x = 0.12 * k; hold(beer.position); } })());
       yield* Q.until(() => T.card.t >= 240, 12); T.card.on = false; T.draw({ typing: '' }); yield* Q.wait(1.8);
-      T.dots = 0.01; yield* Q.wait(2); T.dots = 0; T.said.push({ text: 'this is sick' }); T.draw({ typing: '' }); sound.tone({ type: 'sine', freq: 740, to: 880, len: 0.12, vol: 0.05 }); H.sound.tone({ type: 'sine', freq: 740, to: 880, len: 0.12, vol: 0.05 });
+      T.dots = 0.01; yield* Q.wait(2); T.dots = 0; T.said.push({ text: 'this is sick' }); T.draw({ typing: '' }); H.sound.tone({ type: 'sine', freq: 740, to: 880, len: 0.12, vol: 0.05 });
       yield* Q.wait(2.2); T.dots = 0.01; yield* Q.wait(1.5); T.dots = 0; T.said.push({ text: 'sent it to somebody' }); T.draw({ typing: '' }); H.sound.tone({ type: 'sine', freq: 740, to: 880, len: 0.12, vol: 0.05 });
       yield* Q.wait(2);
       beer.done = true; for (let t = 0; t < 0.9;) { t += yield; const k = 1 - H.ease(t / 0.9); beer.position.set(lerp(b1.x, -1.17, k), lerp(b1.y, 0.93, k), lerp(b1.z, -1.22, k)); hold(beer.position); } beer.position.copy(b1); beer.rotation.set(0, 0, 0); H.sound.tock();
       arm.point(V(-1.0, top + 0.07, -1.55), V(-1.13, top + 0.07, -1.27));
       yield* H.typeLine(l, arm, 'who', {}); T.said.push({ his: 1, text: 'who' }); T.draw({ typing: '' }); rest();
       yield* Q.wait(1.6); T.read = 'Read 11:48 PM'; T.draw({ typing: '' }); yield* Q.shot([[-0.96, 1.16, -1.12], [-0.93, 0.88, -1.78], 40], [[-0.95, 1.2, -1.02], [-0.92, 0.96, -1.85], 44], 3.4);
+      // Ten feet behind him, the whole time. The light under it goes out.
+      yield* Q.shot([[-0.95, 1.2, -1.02], [-0.92, 0.96, -1.85], 44], [[-0.95, 1.22, -0.95], [0.66, 0.72, 1.95], 42], 1.3); yield* Q.wait(1.7); H.sound.tone({ type: 'triangle', freq: 900, len: 0.03, vol: 0.03 }); H.his({ shoes: 'both' }); yield* Q.wait(1.5);
       yield* Q.fade(1, 1.1);
-    }, { night: true });
+    }, { night: true, friend: { shoes: 'both', lamp: true } });
   }
 
   // ---- Somebody by the pond ----
@@ -68,10 +71,10 @@ export function steps(D) {
     yield* S.wait(3); F.see(V(here.x, here.y + 1.4, here.z)); yield* S.wait(0.9); F.want.face = p.face + Math.PI + 0.3; yield* S.wait(1.7);
     yield* hop(F); yield* S.wait(0.12); yield* hop(F); yield* S.wait(1.4); yield* S.join(c);
     // Closer. Down, and up, and down.
-    const h = F.at(), ee = off(p, -1.6, 0.9, 1.35), aa = h.clone().setY(h.y + 0.85); const d = S.par(S.shot([ee, aa, 40], [ee.clone().lerp(aa, 0.08), aa, 38], 5));
+    const h = F.at(), ee = off(p, -2.0, 0.8, 1.4), aa = h.clone().setY(h.y + 1.12); const d = S.par(S.shot([ee, aa, 40], [ee.clone().lerp(aa, 0.08), aa, 38], 5));
     yield* S.wait(0.7); F.want.squat = 1; yield* S.wait(1.1); F.want.squat = 0; yield* S.wait(0.7); F.want.squat = 1; yield* S.wait(0.9); F.want.squat = 0; yield* S.wait(1.2); yield* S.join(d);
     // On the bike, and in.
-    const s1 = off(p, 4.4, -7.6, 1.15), s2 = off(p, 5.4, -7.2, 1.0), look = off(p, 2.4, 0.9, 0.7), look2 = off(p, 6.4, 0.7, 0.15);
+    const s1 = off(p, 4.4, -7.6, 1.15), s2 = off(p, 5.4, -7.2, 1.0), look = off(p, 2.4, 0.9, 0.7), look2 = off(p, 5.6, 0.7, 0.45);
     const left = off(p, 1.2, 1.3); F.see(null); S.look(s1, look, 42); const g = S.par(S.shot([s1, look, 42], [s2, look2, 42], 8));
     yield* F.walk(left.x, left.z, 1.6); F.want.face = p.face; yield* S.wait(0.25);
     for (let t = 1; t > 0;) { t -= (yield) * 1.7; F.want.off = { x: bikeAt.x, z: bikeAt.z, heading: p.face, t: Math.max(0.001, t) }; }
@@ -160,6 +163,11 @@ export function steps(D) {
 
   // ---- Trash night ----
   function* trash() {
+    // What his friend has to say about it.
+    S.dark = 1; yield* D.home(function* (H) {
+      const Q = dim(H), { l } = H.deskThings(), plaster = Q.arm({ s: -1, cast: true }); l.screen.draw({ lines: [], square: 2 }); Q.par((function* () { for (;;) { yield; H.castRest(plaster); } })()); Q.dark = 1;
+      const a = Q.par(Q.shot([[-0.86, 1.2, -0.95], [-0.62, 1.12, -1.9], 46], [[-0.12, 1.36, -1.22], [-0.05, 1.33, -1.98], 34], 3.4)); yield* Q.fade(0, 0.8); yield* Q.join(a); yield* Q.wait(1.1); yield* Q.line('It’s Thursday.', 1.7); yield* Q.wait(0.5); yield* Q.fade(1, 0.8);
+    }, { night: true, friend: { shoes: 'in', note: 'trash\nis\nthursday' } });
     const H = P.home, g = P.gate, T = window.ownTown, out = g.face; S.dark = 1; clock(20.2); D.host.month(JANUARY); D.sky('snow', { wind: 1 }); D.place(g.x + 14, g.z - 7, 0); D.show('none');
     const houses = T ? [...T.houses.values()].filter(h => Math.hypot(h.g.position.x - g.x, h.g.position.z - g.z) < 170 && h.windows?.length) : [], home = T?.at(H.x, H.z, 14);
     for (const h of houses) { if (h === home) continue; T.hold(h.n ?? h, true); for (const w of h.windows) w.set('green'); } S.later(() => { for (const h of houses) if (h !== home) T.hold(h.n ?? h, false); });
