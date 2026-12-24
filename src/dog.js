@@ -17,7 +17,7 @@ const DOGS = {
 export const DOG = { name: (DOGS[MAP_ID] ?? DOGS.fells)[0], comes: 1800, time: 420, top: 8.2 };   // how far (m) and how long (s) it comes along; its best run, m/s
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), lerp = (a, b, k) => a + (b - a) * k;
 
-function build() {
+export function buildDog() {
   const [, coat, pale, cloth] = DOGS[MAP_ID] ?? DOGS.fells, dark = 0x1b1817;
   const a = skeleton({ hip: 0.4, len: 0.46, w: 0.085, legR: 0.036, leg: coat, foot: pale });
   a.torso.add(blob(0.5, 0.27, 0.29, 0.72, coat, 0, 0.03, 0.22), blob(0.5, 0.29, 0.34, 0.4, coat, 0, 0.0, 0.4), blob(0.13, 0.8, 1, 0.7, pale, 0, -0.02, 0.52));
@@ -33,7 +33,7 @@ function build() {
 export function createDog({ scene, world, bike, state, sound, camera, earn, toast, walker }) {
   const shop = world.WORKSHOPS.find(w => w.kind === 'shop') ?? world.WORKSHOPS[0];
   const [fx, fz] = shop.face, home = { x: shop.keeper[0] + fx * 1.1 - fz * 0.9, z: shop.keeper[1] + fz * 1.1 + fx * 0.9, yaw: Math.atan2(fx, fz) };
-  const a = build(), d = { a, x: home.x, z: home.z, yaw: home.yaw, state: 'home', v: 0, phase: 0, sit: 0, lie: 1, wag: 0, t: 0, ran: 0, far: 0, hello: false, pant: 4 };
+  const a = buildDog(), d = { a, x: home.x, z: home.z, yaw: home.yaw, state: 'home', v: 0, phase: 0, sit: 0, lie: 1, wag: 0, t: 0, ran: 0, far: 0, hello: false, pant: 4 };
   scene.add(a.root);
   let trail = [];                                     // the line you took, a crumb every 1.5 m, oldest first
   const heard = () => { const e = camera.matrixWorld.elements, dx = d.x - camera.position.x, dz = d.z - camera.position.z, r = Math.hypot(dx, dz) || 1; return [Math.max(-0.9, Math.min(0.9, (dx * e[0] + dz * e[2]) / r)), r]; };

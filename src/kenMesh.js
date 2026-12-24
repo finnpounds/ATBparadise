@@ -5,6 +5,7 @@
 //   kenEvent(e, k, S)                     a rules event, as the hand feels it: a toss, a catch, a swap
 //   poseKen(k, S, at, f, dt, o)           where everything is now: { R, U, F, H0, H, ken, tama, tie, fist, tamaHeld, flying }
 //   hangString(rope, tie, tama, dt, S)    the string, a frame on
+//   knock(e, k), fromFeet(p, at, face, k)   how an event sounds; a point as a person's own hands have it
 import * as THREE from 'three';
 import * as KD from './kendama.js';
 import { bakeFlat } from './partMesh.js';
@@ -57,6 +58,15 @@ export function kenEvent(e, k, S) {
     if (was && S.lastH) S.handOff.copy(was).sub(S.lastH).add(S.handOff);
   } else if (e.type === 'miss') S.dy = 0;
 }
+
+// A rules event as it sounds: { s: 'clack' or 'tock' (sound.js), pitch }, or null.
+const PITCH = { big: 0.85, small: 1.25, base: 1, lighthouse: 0.9, lunar: 1.1, inward: 1.1, stilt: 1.2, instilt: 1.2, bird: 1.2, lbird: 1.3, handle: 1.05 };
+export function knock(e, k) {
+  if (e.type === 'land') { const s = KD.STATES[k.state].spot ?? KD.STATES[k.state].pose; return s === 'spike' || s === 'airplane' ? { s: 'tock' } : { s: 'clack', pitch: PITCH[s] ?? 1 }; }
+  return e.type === 'tap' ? { s: 'clack', pitch: 1.4 } : e.type === 'swap' ? { s: 'tock' } : e.type === 'miss' ? { s: 'clack', pitch: 0.6 } : null;
+}
+// A point of the world as somebody stood at `at` facing `face`, k times 178 cm, has it: for their hands (peopleMesh.js want.hands).
+export const fromFeet = (p, at, face, k) => { const x = p.x - at.x, z = p.z - at.z, c = Math.cos(face), s = Math.sin(face); return [(x * c - z * s) / k, (p.y - at.y) / k, (x * s + z * c) / k]; };
 
 const kq = new THREE.Quaternion(), kq2 = new THREE.Quaternion(), kM = new THREE.Matrix4();
 const ease = t => t * t * (3 - 2 * t);

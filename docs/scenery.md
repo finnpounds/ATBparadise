@@ -22,7 +22,7 @@ Sky, clouds, far views, water, trees, plants, view distance, the headlamp.
   there, no recordings) a second for every 343 m later. `sky.wonder('aurora' | 'bow' | 'strike' | 'meteor')` in the console for testing.
   Cost in software GL: within the noise (36 against 37 frames in 10 s; aurora night 33 against 34).
   Skies (Finn, 2026-12-20: "different cloud types and fog ... just better weather"): each dry spell has a sky (`SKIES`, `skyFor` in
-  weather.js, read from the spell's length so no dice moved and the forecast still matches): clear (a few small heaps), fair (as it
+  weather.js; since 2026-12-24 chosen when the spell is planned, eight kinds, see weather-seasons.md): clear (a few small heaps), fair (as it
   always was, and an old save's), high thin cloud (more cirrus, a pale veil and a 22° halo round the sun), grey overcast (a lumpy grey
   deck over the whole sky, `deck` in sky.js, which hides sun, moon, stars and aurora; soft light, no cloud shadows) or fog (the view
   closes in to about 100 m, the camera's far end with it, so fog draws faster). Workshops forecast it ("dry again, foggy"). In main.js
