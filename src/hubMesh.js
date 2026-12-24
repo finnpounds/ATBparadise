@@ -54,16 +54,18 @@ export function createHubLooks({ scene, world, HUBS, WOODS, ground }) {
   let bulbs = null, party = null, beams = [];
   if (B) {
     const g = new THREE.Group(), at = B.at, yaw = B.yaw, [fx, fz] = B.face, y0 = ground(...B.door);
-    // The sign over the door, both its name and what it is.
-    const c = document.createElement('canvas'); c.width = 512; c.height = 128;
-    const x2 = c.getContext('2d');
-    x2.fillStyle = '#23342b'; x2.fillRect(0, 0, 512, 128); x2.strokeStyle = '#d9b26a'; x2.lineWidth = 6; x2.strokeRect(8, 8, 496, 112);
-    x2.fillStyle = '#f3e7c9'; x2.textAlign = 'center'; x2.font = 'bold 50px Georgia, serif'; x2.fillText(B.name.toUpperCase(), 256, 66, 470);
-    x2.font = 'italic 26px Georgia, serif'; x2.fillStyle = '#d9b26a'; x2.fillText('cold beer · a fire out back · music late', 256, 104);
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.15), new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(c) }));
-    sign.position.set(B.door[0] + fx * 0.06, y0 + 2.7, B.door[1] + fz * 0.06); sign.rotation.y = yaw; scene.add(sign);
-    box(g, 1.3, 2.1, 0.08, 0x5b3a22, B.door[0] + fx * 0.04, y0 + 1.05, B.door[1] + fz * 0.04, yaw);           // the door
-    for (const s of [-1, 1]) { const [wx, wz] = at(s * 2.6, 0); box(g, 1.4, 0.9, 0.06, 0xf6d58a, wx + fx * 0.04, y0 + 1.5, wz + fz * 0.04, yaw); }   // windows, lit warm
+    // The sign over the door, both its name and what it is. A bar that is a building of its own (ownBuildings.js) has a front already.
+    if (!B.box?.own) {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+      const x2 = c.getContext('2d');
+      x2.fillStyle = '#23342b'; x2.fillRect(0, 0, 512, 128); x2.strokeStyle = '#d9b26a'; x2.lineWidth = 6; x2.strokeRect(8, 8, 496, 112);
+      x2.fillStyle = '#f3e7c9'; x2.textAlign = 'center'; x2.font = 'bold 50px Georgia, serif'; x2.fillText(B.name.toUpperCase(), 256, 66, 470);
+      x2.font = 'italic 26px Georgia, serif'; x2.fillStyle = '#d9b26a'; x2.fillText('cold beer · a fire out back · music late', 256, 104);
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.15), new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(c) }));
+      sign.position.set(B.door[0] + fx * 0.06, y0 + 2.7, B.door[1] + fz * 0.06); sign.rotation.y = yaw; scene.add(sign);
+      box(g, 1.3, 2.1, 0.08, 0x5b3a22, B.door[0] + fx * 0.04, y0 + 1.05, B.door[1] + fz * 0.04, yaw);           // the door
+      for (const s of [-1, 1]) { const [wx, wz] = at(s * 2.6, 0); box(g, 1.4, 0.9, 0.06, 0xf6d58a, wx + fx * 0.04, y0 + 1.5, wz + fz * 0.04, yaw); }   // windows, lit warm
+    }
     // A bench by the wall and the picnic tables.
     for (const [x, z, ry] of B.tables) {
       const y = ground(x, z);

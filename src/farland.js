@@ -8,6 +8,7 @@
 // it always did in rain, fog and deep night, when this mesh is not drawn at all.
 import * as THREE from 'three';
 import * as world from './world.js';
+import { inRock } from './crags.js';
 import { ISLES } from './isles.js';
 import { MAP_ID } from './maps.js';
 import { LIGHT } from './sky.js';
@@ -54,7 +55,7 @@ export const bigWater = w => areaOf(w.p) > 2500;   // seen from afar; a stream's
 
 // Where each island lies round Four Winds, from its compass words (isles.js): [east, south], 1 = as far as most.
 function place(id) {
-  const at = ISLES[id].at, e = /east/.test(at) - /west/.test(at), s = /south/.test(at) - /north/.test(at), l = Math.hypot(e, s);
+  const at = ISLES[id]?.at ?? 'the far south-east', e = /east/.test(at) - /west/.test(at), s = /south/.test(at) - /north/.test(at), l = Math.hypot(e, s);
   if (!l) return [0, 0];
   const r = /far|past/.test(at) ? 1.35 : 1, a = Math.atan2(s, e) + (/past/.test(at) ? 0.3 : /far/.test(at) ? -0.3 : 0);
   return [Math.cos(a) * r, Math.sin(a) * r];
@@ -112,6 +113,7 @@ export function createFarLand(scene, { sets, landTint, water, ice }) {
     // Past the edge the trees are the mirrored cell's as well.
     const from = out ? at(Math.max(O, Math.min(N - 1 - O, mirrored(i))), Math.max(O, Math.min(N - 1 - O, mirrored(j)))) : v;
     if (trees[from] && !pool) up = Math.min(1, trees[from] / 2.5) * (3 + 6.5 * hash(x, z)) * size[from] / trees[from];
+    if (!out && inRock(x, z)) { y -= 30; up = 0; }
     if (pool) { if (!out) bed.push([v, y, pool.y, world.WATERS.indexOf(pool)]); y = Math.min(y, pool.y) - 25; }
     if (out) {
       const k = ramp((out - 120 - 260 * hash(Math.floor(x / 300), Math.floor(z / 300))) / 800);
