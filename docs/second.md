@@ -28,6 +28,8 @@ A step is a generator: `const dt = yield` waits a frame. Each step sets its own 
 
 `S.wait(secs)`, `S.until(f, most)`, `S.par(gen)` (beside the step), `S.add(object)` and `S.later(f)` (both cleared up as the step ends), `S.shot([from, to, fov], [from, to, fov], secs)`, `S.look`, `S.fade(to, secs)`, `S.cut(change)`, `S.wide(true)`, `S.say(words)`, `yield* S.line(words)`, `yield* S.press('Pour')`, `yield* S.hold('Hold to pour', secs, each)`. `S.press` and `S.hold` are for held scenes.
 
+A black that lifts (`S.dark` from 1) waits by itself till all there is to see is ready (readying.js; docs/speed.md): put what a scene needs in the world before `S.fade(0)`, not after.
+
 ## In the world, D
 
 **Held**: the story has the camera and the buttons.

@@ -86,7 +86,9 @@ export function coarser(pos, cell, pairs = false) {
 }
 
 let since = 0, spent = 0, rest = 0;   // rest: no making until then, so it never lands on the frame a bike was built in
-const room = () => { const t = performance.now(); if (t < rest) return false; if (t - since > 12) { since = t; spent = 0; } return spent < 2; };   // about 2 ms of making a frame
+let oneGo = false;                    // as many as are wanted: while the picture is black (second/readying.js)
+export const inOneGo = on => { oneGo = on; };
+const room = () => { if (oneGo) return true; const t = performance.now(); if (t < rest) return false; if (t - since > 12) { since = t; spent = 0; } return spent < 2; };   // about 2 ms of making a frame
 const make = f => { const t = performance.now(), made = f(); spent += performance.now() - t; return made; };
 const onDispose = (geo, first) => { const was = geo.dispose; geo.dispose = () => { first(); was.call(geo); }; };
 

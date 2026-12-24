@@ -27,6 +27,7 @@ import { HIS_BIKE, HIS } from './home.js';
 import { theCat, meow } from './props.js';
 import { onPost } from './glove.js';
 import { sameBench } from './samebench.js';
+import { createReadying } from './readying.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), lerp = (a, b, k) => a + (b - a) * k, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -336,14 +337,18 @@ export async function playWorld(host) {
       S.dark = 1;
     }
   })();
+  // A black lifts once everything there is to see is ready (readying.js).
+  const readying = D.readying = createReadying({ S, renderer, scene, camera, seeing: host.seeing, frame: dt => air(dt, 0), ground: ms => updateTiles(b.x, b.z, ms) });
   // Once a frame. True: the picture is drawn, and the game leaves this frame alone.
   D.frame = dt => {
     if (inside) return true;
     if (free) { S.frame(dt); if (free) { if (D.cat.on === 'ground') catStep(dt); return false; } }
+    if (readying.holding) return readying.frame(dt);
     if (input.press) wake();
     if (S.frame(dt) && !free) { catStep(dt); air(dt, shown === 'ride' ? Math.hypot(b.vx, b.vz) : 0); updateTiles(b.x, b.z); }
     drag.tap = 0;
     if (inside || free) return !free;
+    if (readying.frame(dt)) return true;
     renderer.render(scene, camera);
     if (D.shoot) { const f = D.shoot; D.shoot = null; f(renderer.domElement.toDataURL('image/jpeg', 0.85)); }
     return true;
