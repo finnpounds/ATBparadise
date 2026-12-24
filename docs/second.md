@@ -54,6 +54,35 @@ Places by name: `D.P.square`. places.js holds them for each island. Homespoke's 
 
 `cast.js`: `TOWN` (the street), `PLAYERS` (the same six in the game; each says who they `at` home, for you, never for the player), `MADE` (Murph and the outposts' people), `TRAVELER` (the one he gets forty of). Murph: tall, very serious, orange wool hat, no house. He asks everybody "What did you do yesterday?"
 
+## What carries over
+
+Several people write these chapters, so this is where one leaves off and the next begins. Each step still sets its own hour, month, sky, bike and cat (`D.clock`, `D.host.month`, `D.sky`, `D.place`, `D.cat.on`): a step can be started by itself. Notes are save.js `note()`.
+
+| | At home | In the game | Him, the bike, the cat | Met by the end | Leaves for later |
+|---|---|---|---|---|---|
+| 1 | Late October (7.8), 8am to 7am next day | | The green city bike, cat in the basket until the corner, then on foot. The cap and the kendama in his pocket, the lighter goes into it | The street; the friend | The crash at the corner, his right hand |
+| 2 | First snow, late November | The little world, noon | On foot, then a crude bike. Cat on the desk. The cast is on from here | Nobody | |
+| 3 | Early December, day, snowing | Noon, by the pile | His own mountain bike, built, ends up on the stand in his room | Nobody | |
+| 4 | A week on, clear, cold, low sun; ends at night | Noon, the first evening, noon, one low summer sun | On foot. Cat in the box town | Murph, Pell, the Captain, the clerk, Otto, Ida, Bev, Dot | `lighter: 'step'`; lamp, door and bench mended |
+| 5 | December dusk on the back step; ends at night, snowing | The first July morning (4.5) to dusk | The bike the player has | The same, where they live | |
+| 6 | Round New Year, by day | July | A tent, a sleeping bag, a fish | The same | `cap: 'pocket'`, `lighter: 'gone'`, `captain`, `did-…` |
+| 7 | Early January (10.2): night, dusk, a bright 10:02 | July, 7pm, then days | Bike and pockets untouched. Cat asleep on the bed | onTime_44, hedge, kenlord9000, Guest 7, quiet_please, as names over heads | `ida`, `kendama`, `chickadee`, `face`, `bag` |
+| 8 | Mid January (10.3), clear, very cold, 7:33 | July, the loose sky; ends 8:36am, fair | The same. Cat on the hedge at home | wrongshoes | `gate: 'quiet'`, `murph: 'squeak'`, `ch8` |
+| 9 | Late January (10.5), gray, then the sunset | July midday, then January for good | He puts a coat on | | `coat`, `glides.fixed`, the four lifts turn |
+| 10 | The same night, the storm; next morning | January, 8:12am, clear, deep snow | On foot by his house, bike there, no cast. Cat in the street | | `track`, `STORM.left` |
+| 11 | A Wednesday in late March (0.7), early; ends that evening | The same hour, the same fog | He stops at the top of the corner and logs off there | | `statue: [x, z, face]`, a scarf on it |
+| 12 | Thursday, 10:40, then the first warm day of April (1.6) | Shut | The green city bike off the wall, cat in the basket, the cap in his pocket. The cast comes off | | Everything open; no Murph |
+
+- **The swaps** (something goes out, something of his comes in) are never remarked on, never close up, never scored.
+- **The lost glove** (Finn, 2026-12-24: "have the glove just like move between the two worlds whenever there's a transition... quite subtle. Maybe not super subtle, but like not obvious that it does. It's just like a little Easter egg"; `src/second/glove.js`). One glove, a right hand's, always on the side he has just come to. `openHome` lays it on his desk and `D.free` puts it on a post near where you start; a scene with a better place names it (`glove:`) or says false and puts out its own `lostGlove()`. It is not a swap and nothing depends on it.
+- **Two neighbors.** The pharmacist (hedge) and the man who sweeps his step (Guest 7) live next door to each other and have never spoken: side by side with their backs turned in 1, a picnic every evening in the game from 7, the same laugh at the same moment through two windows in 12. Finn's: "these two people are hanging out in the game instead of in real life... it would be hilarious". Nobody ever points it out.
+- **The side things** on Homespoke (the movie, the radio, the sauna and the rest, the weather's adventures) are off whenever the story has the frames. `D.free(run, { extras: { weather: true, movie: true, radio: true, cozy: ['sauna'] } })` turns on what a free stretch wants; `extras: 'all'` is for after the end. Nobody calls their switches anywhere else.
+- `D.free` and the extras: none in 1 to 4, never people in the empty town, from 7 the movie and the radio, nothing in 10 to 12.
+
+**"What did you do yesterday?"** (Finn on the baker, 2026-12-24: "a go. That sounds nice.") is asked four times and means something new each time; always those words, on a plain press, no music, nobody remarks on it.
+4: he asks the baker, who has no past ("Yesterday? The bread comes out at six."). 6: on the bench he is asked, "Everything." "Who with?", and he has no answer. 8: the baker brings the late loaf up to the station roof at sunrise; `note('baker', …)` keeps what
+really happened. 9: he asks the baker again, and there is a real morning in it, with him: "It came out late. We ate it on the station roof. It was still hot.", and yesterday's bread is on the table, marked down. 12: Murph asks him, in the real world, and that is the last line.
+
 ## Looking at it
 
 - `?test&second=light` starts at a part, `?test&second=light.top` at a step. Each address has a save of its own, and goes on from where it got to: to start over, `localStorage.removeItem('altbike.second' + location.search)`.
@@ -137,3 +166,9 @@ Finn, 2026-12-24: "it's, like, fun that you can just get distracted in the game 
 | 9 | Bev, the Landing | The coffee pot has died, once the lifts are turning. Wintergreen and rose hips at the wood's edge, a flask up to the hut | Tea on the hatch's board |
 
 Picking plants is another thread's (kneel, a handful at a time): call its function, don't build one. Whoever has the chapter in the first column builds that row; 7 has the bag and the book, 5 and 6 the Captain, 9 Otto and Bev.
+
+## The crude world wins him over
+
+Finn, 2026-12-24, instead of "This is so bad. I love it.": "wow, I thought AI was better than this. And then ... honestly, it's pretty fun, though. Or, wait, this is chill. Like, doing, like, little tricks and stuff with the bike. You know, 180 or a backflip or something."
+So (toy.js): "Wow." "I thought AI was better than this." with the hand; then the ramp stands on the path right on the way, tall enough (1.75 m) that a hop off it at an easy 7 m/s is time for a backflip or a 360, and the hint says how. The first trick landed gets "Honestly, it’s pretty fun, though.", the second
+"Wait. This is chill." Whoever does none hears the first of those when the three kendama tricks are done. Ridden by script on 2026-12-24: a backflip and a 360 both land. Not felt by Finn yet.
