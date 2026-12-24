@@ -66,9 +66,9 @@ export function boulderPile(o = {}) {
 // the lot. It runs along z. rise(u, v): how high it is, u across and v along, -1 to 1 each.
 const riser = ({ length: L = 30, height: H = 7, seed = 1 }) => (u, v) => {
   const along = v * L / 2, crest = 0.3 * (noise(along / 5 + 9, seed * 5, 2) - 0.5) + 0.12 * Math.sin(along * 0.7 + 2 * seed), d = Math.abs(u - crest) / (u > crest ? 1 - crest : 1 + crest);
-  const peak = (0.38 + 0.62 * ease(noise(along / 4.2 + 30, seed * 3, 1))) * ease((1 - Math.abs(v)) * 2.2);
+  const peak = (0.38 + 0.62 * ease(noise(along / 4.2 + 30, seed * 3, 1))) * ease((1 - Math.abs(v)) * 1.35);
   const w = along / 3.1 + 50 + 1.6 * (noise(along / 4 + 3, u > crest ? 8 : 3, seed) - 0.5) + (u > crest ? 0.4 : 0) + 0.5 * d * Math.sin(along * 0.21 + seed), f = w - Math.floor(w), rib = Math.abs(f - 0.5) * 2;      // rib 1 on a spur, 0 in a gully
-  return H * peak * Math.max(0, (1 - d) ** (0.72 + 1.25 * (1 - rib)) - 0.02);
+  return H * peak * Math.max(0, (1 - d) ** (1.02 + 1.2 * (1 - rib)) - 0.02);
 };
 export function ridgeSolids(o = {}) {
   const { length: L = 30, depth: D = 10 } = o, rise = riser(o), out = [], step = 2.4, n = Math.round(L / step);

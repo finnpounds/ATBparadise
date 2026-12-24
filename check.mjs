@@ -5882,9 +5882,9 @@ if (MAP_ID === 'fourwinds') {
     rode.push(r);
     expect(!r.crash && r.worst < 3 && r.air < 0.4 && r.braked < 0.03, `${l.name} at ${pace} m/s: ${r.crash ?? ''} ${r.worst.toFixed(1)} m off, ${r.air.toFixed(2)} s in the air, ${Math.round(r.braked * 100)}% braked`);
   }
-  // Come into any of its banks at 20 mph with the stick held right over and you stay on it; and none of the boulders stands in a trail.
-  const over = lines.length ? lightBerms({ ...world, BERMS: banks }, P, 9, 1).filter(r => r.over).length : 0;
-  expect(!over, `${over} of ${banks.length} carved banks let a bike with the stick right over slide off the top at 9 m/s`);
+  // Come into any of its banks at 20 mph with the stick held right over, or a third over, and you stay on it; and none of the boulders stands in a trail.
+  const over = lines.length ? [1, 0.3].flatMap(stick => lightBerms({ ...world, BERMS: banks }, P, 9, stick)).filter(r => r.over).length : 0;
+  expect(!over, `${over} times a carved bank let a bike slide off its top at 9 m/s`);
   for (const [x, z, w, d] of PILES.flatMap(p => p.boxes)) { const gap = world.nearestPath(x, z)[0] - Math.hypot(w, d) / 2; expect(gap > 2.5, `a boulder at ${x}, ${z} is ${gap.toFixed(1)} m from a trail`); }
   if (lines.length) console.log(`\nCarved lines: ${lines.map(l => `${l.name} ${l.pts.length * 2} m`).join(', ')}; ${banks.length} banks; at 5 to 11 m/s at most ${Math.max(...rode.map(r => r.worst)).toFixed(1)} m off the line, ${Math.max(...rode.map(r => r.air)).toFixed(2)} s in the air`);
 }

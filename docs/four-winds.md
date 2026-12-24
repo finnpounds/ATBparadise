@@ -229,9 +229,10 @@ The flagship map: its country, railway, station yards, towns, sights, what fills
     stash, cap, sight, shop, tee and house is within 25 cm of what it was. Its berms are not in `BERMS` (a list the saves and tools go by) but in
     `CARVED`; the bike finds them by square like any other. A line crossing a trail leaves that trail's tread alone.
   - Measured by tools/swoopride.mjs, not felt by Finn: a steady hand stays within 1.8 m of the line at 5, 7, 9 and 11 m/s with no brake to speak of and
-    at most a quarter second of air. Coasting in at 5, 8 or 11 m/s, a third of the stick (`flow` in tools/slam.mjs) gets down every line, 5.8 m off at worst. The stick right over
-    never goes over the top of any of the 80 at 9 m/s, and of two (the tightest, 9 and 12 m) at 11. What still does: a third of the stick held at 9 m/s, on 33 of 80, and nobody steering.
-    A taller sweep past the shoulder (SWEEP 1 and 1.5) made no difference to that. `flow` stops at two minutes and says `through`: ride Slipstream in two halves.
+    at most a quarter second of air. Coasting in at 5, 8 or 11 m/s, a third of the stick (`flow` in tools/slam.mjs)
+    gets down every line, 5.8 m off at worst. Come into any of the 80 banks at 5 to 11 m/s with the stick right over, half over, a third over or let go, and none goes over
+    the top; check.mjs holds the first of these. (An early count said dozens did: it had emptied `BERMS` to look at these alone, and the bike finds its berms by their
+    places in that list. Hand the tools a copy of `world` with another list instead.)
   - The look: `strata` on the Juniper flats biome (biomes.js) stripes the mesas and cliffs, which were grey ledges, and swirls the slickrock
     faintly; a carved line is worn pale down its middle with a red and a cream stripe round each bank (`slickrock` in main.js). The ground is
     drawn from a point a metre, so a stripe narrower than 2 m or with a hard edge comes out as a saw. 236 saguaros and 334 Joshua trees
