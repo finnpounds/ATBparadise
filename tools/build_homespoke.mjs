@@ -1114,7 +1114,7 @@ const places = {
   town: T, townFlat: 40, snug: 0.85, mud: 0.012, lowLifts: true,
   buildings: BUILDINGS, pieces: PIECES, quiet: [...spots.map(([x, z]) => [r1(x), r1(z), 5.5]), ...BEND.clear], bare: PIECES.flatMap(p => p[0] === 'greatOak' ? [[p[1], p[2], 10]] : p[0] === 'boulders' || p[0] === 'picnicTable' || p[0] === 'topFlags' ? [[p[1], p[2], 4]] : p[4]?.points && (p[0] === 'stoneWall' || p[0] === 'splitRail') ? p[4].points.map(([x, z]) => [x, z, 2.2]) : []),
   coop: { name: 'Homespoke Bike Co-op', x: coop.x - 6.6, z: coop.z, door: [coop.x - 4.5, coop.z], face: W1, sells: ['frame', 'drivetrain', 'brakes', 'tyres'], coffee: true, maps: true },
-  shopName: 'Spoke Street Cycles', framebuilder: 'Hill & Hollow Frames', framesNear: [-215, 40],
+  shopName: 'Spoke Street Cycles', framebuilder: 'Hill & Hollow Frames', framesOwn: 'frameshop', framesNear: [-215, 40],
   bar: 'The Good Enough',
   store: 'The Corner Store', storeAt: BUILDINGS.findIndex(b => b.sign === 'Corner Store'), post: 'Homespoke Post Office', postAt: BUILDINGS.findIndex(b => b.sign === 'Post Office'),
   barNear: [-240, 92], barOwn: { own: 'shopwood', w: 9, d: 9, h: 7, sign: 'The Good Enough', color: 0x4a5a4a, tint: 0x4a5a4a, seed: 9, roof: 'gable' }, innNear: [-250, 40], golfNear: [-262, 108],
