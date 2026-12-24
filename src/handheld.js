@@ -28,6 +28,7 @@ const SHAPE = {
   bag:    { grip: 'wrap', r: 0.02, top: 0.075, lip: 0, lead: 0.05, tip: [1.5, 1.9], pov: [1.2, 1.5] },
   round:  { grip: 'nip', r: 0.02, top: 0.036, lip: 0, lead: 0.08, tip: [0.9, 0.9], pov: [0.5, 0.5] },
   ring:   { grip: 'nip', r: 0.014, top: 0.044, lip: 0, lead: 0.08, tip: [0.9, 0.9], pov: [0.5, 0.5] },
+  mushroom: { grip: 'nip', r: 0.012, top: 0.034, lip: 0, lead: 0.07, tip: [0.9, 0.9], pov: [0.5, 0.5] },
   slice:  { grip: 'nip', r: 0.01, top: 0.085, lip: 0, lead: 0.08, tip: [1.15, 1.15], pov: [0.7, 0.7] },
   sandwich: { grip: 'nip', r: 0.02, top: 0.07, lip: 0, lead: 0.08, tip: [1.1, 1.1], pov: [0.6, 0.6] },
   banana: { grip: 'wrap', r: 0.015, top: 0.085, lip: 0, up: 0.02, lead: 0.07, tip: [0.8, 0.8], pov: [0.6, 0.6] },
@@ -100,6 +101,9 @@ const MAKE = {
   bag: ({ wrap, color }) => [[new THREE.SphereGeometry(1, 12, 8).scale(0.05, 0.068, 0.021), wrap, 0, -0.008], [box(0.092, 0.03, 0.005), wrap, 0, 0.05, 0.009], [box(0.092, 0.03, 0.005), shade(wrap, 0.8), 0, 0.05, -0.009], [box(0.084, 0.006, 0.014), color, 0, 0.052], [box(0.096, 0.007, 0.012), shade(wrap, 0.7), 0, -0.07], [new THREE.SphereGeometry(1, 10, 6).scale(0.03, 0.026, 0.004), 0xf5efe0, 0, -0.004, 0.0195]],
   round: ({ color, wrap }, left) => { const g = clamp(0.92 * (1 - left)); return [[bitten(disc(0.036), g, 0.014), color, 0, 0, -0.013], [bitten(disc(0.0335), g, 0.013), wrap], [bitten(disc(0.036), g, 0.014), color, 0, 0, 0.013]]; },
   ring: ({ color }, left) => { const a = 2 * Math.PI * (0.12 + 0.88 * left); return [[new THREE.TorusGeometry(0.029, 0.0145, 8, 22, a).rotateZ(-Math.PI / 2 - a / 2), color], [new THREE.TorusGeometry(0.029, 0.012, 6, 22, a * 0.96).rotateZ(-Math.PI / 2 - a * 0.48), shade(color, 1.25), 0, 0, 0.0045]]; },
+  // Held by the stem, eaten from the cap down: pale gills under it, a few light spots on it.
+  mushroom: ({ color, wrap }, left) => { const h = 0.034 * left; return [[turned([[0.0001, -0.05], [0.0085, -0.05], [0.0062, -0.03], [0.0052, 0.004]], 10), wrap], ...(left > 0.05 ? [[turned([[0.0055, 0.002], [0.024, -0.003]], 16), shade(wrap, 0.8)],
+    [turned([[0.024, -0.003], [0.0262, 0.001], ...(left > 0.99 ? [[0.0235, 0.013], [0.016, 0.0245], [0.0075, 0.031], [0.0001, 0.034]] : [[0.0262 - 0.2 * h, h * 0.55], [0.0001, h * 0.45]])], 16), color], ...(left > 0.99 ? [[0.3, 0.017], [1.7, 0.012], [2.9, 0.018], [4.1, 0.011], [5.2, 0.016]].map(([a, r]) => [new THREE.SphereGeometry(0.0026, 6, 4), 0xd8fff4, r * Math.sin(a), 0.034 - r * r * 48, r * Math.cos(a)]) : [])] : [])]; },
   slice: ({ color, wrap, dots }, left) => { const g = 0.86 * (1 - left), cut = 0.085 - 0.17 * g, tri = [...Array(13)].map((_, i) => { const u = i / 12; return [-0.052 + 0.104 * u, 0.085 - 0.17 * Math.abs(2 * u - 1)]; });
     return [[bitten([[-0.052, -0.085], ...tri, [0.052, -0.085]], g, 0.006), color], [bitten([[-0.05, -0.084], ...tri.map(([x, y]) => [x * 0.96, y]), [0.05, -0.084]], g, 0.004), shade(wrap, 0.9), 0, 0, -0.005], [cyl(0.0105, 0.0105, 0.108, 8).rotateZ(Math.PI / 2), 0xc98f4a, 0, -0.088],
       ...(dots ? [[0, 0.03], [-0.012, -0.01], [0.016, -0.03], [-0.004, -0.058], [0.03, -0.066]].filter(([, y]) => y < cut - 0.012).map(([x, y]) => [along(cyl(0.0105, 0.0105, 0.003, 9)), 0xb3261e, x, y, 0.004]) : [])]; },
@@ -118,7 +122,7 @@ const MAKE = {
   stick: ({ paper, filter }) => [[box(0.0125, 0.082, 0.0085), paper, 0, -0.01], [box(0.0105, 0.021, 0.0072), filter, 0, 0.0405], [cyl(0.0026, 0.0026, 0.001, 8).rotateX(Math.PI / 2), 0xe8eef5, 0, -0.004, 0.0044]],
 };
 // How finely each is worn down as it goes: sips, drags and bites all look different, and each look is made once.
-const STEPS = { iced: 6, mug: 6, bar: 8, round: 6, ring: 8, slice: 8, sandwich: 8, banana: 6, pot: 6, cig: 14, rolled: 14 };
+const STEPS = { mushroom: 6, iced: 6, mug: 6, bar: 8, round: 6, ring: 8, slice: 8, sandwich: 8, banana: 6, pot: 6, cig: 14, rolled: 14 };
 const looks = new Map(), PAINT = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
 function look(shape, K, id, left) {
   const n = STEPS[shape] ?? 0, step = n ? Math.ceil(clamp(left) * n - 1e-6) : 0, key = `${shape}|${id}|${step}`;

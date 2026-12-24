@@ -97,9 +97,9 @@ const SIGNALS = {
   boat: s => Math.floor((s.boats?.paddled ?? 0) + (s.boats?.sailed ?? 0)),
   litter: s => s.litter?.length ?? 0,
   coffee: s => s.boost ?? 0,
-  buzz: s => s.buzz ?? 0, steady: s => s.steady ?? 0, high: s => s.high ?? 0, lungs: s => s.lungs ?? 0,
+  buzz: s => s.buzz ?? 0, steady: s => s.steady ?? 0, high: s => s.high ?? 0, lungs: s => s.lungs ?? 0, trip: s => s.trip ?? 0,
 };
-const VICE = ['buzz', 'steady', 'high', 'lungs'];
+const VICE = ['buzz', 'steady', 'high', 'lungs', 'trip'];
 
 // The rider's sheets, made when first wanted. Started fresh, the trophy case counts what the save already shows was done
 // (tricks, fish, photos, finds, nights out...), so a long-ridden save gets its trophies at once.
