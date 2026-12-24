@@ -616,29 +616,33 @@ float noise( vec2 p ) {
 	return mix( mix( hash( i ), hash( i + vec2( 1.0, 0.0 ) ), f.x ), mix( hash( i + vec2( 0.0, 1.0 ) ), hash( i + vec2( 1.0, 1.0 ) ), f.x ), f.y );
 }
 ${LOW}
-float lumps( vec2 p ) {
-	float n = 0.5 * noise( p ) + 0.25 * noise( p * 2.07 + 3.1 ) + 0.15 * noise( p * 4.3 + 7.7 ) + 0.1 * noise( p * 8.9 + 1.3 );
-	if ( cells > 0.0 ) {
-		vec2 r = p + 0.22 * vec2( noise( p * 2.3 ), noise( p * 2.3 + 9.4 ) );
-		float rows = 0.5 + 0.5 * sin( ( r.x * 0.85 + r.y * 0.5 ) * 23.0 ), puffs = noise( vec2( r.x * 5.0 - r.y * 6.6, r.x * 6.6 + r.y * 5.0 ) * 2.1 );
-		n = mix( n, 0.12 + 0.55 * smoothstep( 0.25, 0.75, noise( p * 0.9 + 2.7 ) ) * ( 0.35 + 0.65 * noise( p * 2.4 + 6.1 ) ) + 0.42 * ( 0.4 * rows + 0.6 * puffs ), cells );
-	}
-	return n;
-}
+// The noise in two parts, the middling one asked for again a step toward a low sun to see which side of a lump is lit (a mackerel sky's was twice as dear, 5.3 ms of an M3's frame).
+float mid( vec2 p ) { return 0.25 * noise( p * 2.07 + 3.1 ) + 0.15 * noise( p * 4.3 + 7.7 ); }
+float puffs( vec2 r ) { return 0.42 * ( 0.2 + 0.2 * sin( ( r.x * 0.85 + r.y * 0.5 ) * 23.0 ) + 0.6 * noise( vec2( r.x * 5.0 - r.y * 6.6, r.x * 6.6 + r.y * 5.0 ) * 2.1 ) ); }
 void main() {
 	vec3 d = normalize( vDir );
 	float y = max( d.y, 0.0 );
 	vec2 p = d.xz / ( y + mix( 0.1, 0.2, max( firm, cells ) ) ) * mix( vec2( 1.3, 2.2 ), vec2( 1.9, 2.3 ), max( firm, cells ) ) + offset;     // a flat layer, a little drawn out
-	float n = lumps( p ), raw = n;
+	float n = 0.0, a = 0.0, b = 0.0;
+	vec2 r = p;
+	if ( cells < 1.0 ) { a = mid( p ); n = a + 0.5 * noise( p ) + 0.1 * noise( p * 8.9 + 1.3 ); }
+	if ( cells > 0.0 ) {
+		r += 0.22 * vec2( noise( p * 2.3 ), noise( p * 2.3 + 9.4 ) );
+		b = puffs( r );
+		n = mix( n, 0.12 + 0.55 * smoothstep( 0.25, 0.75, noise( p * 0.9 + 2.7 ) ) * ( 0.35 + 0.65 * noise( p * 2.4 + 6.1 ) ) + b, cells );
+	}
 	float dens = clamp( ( n - 1.0 + 1.3 * cover ) / mix( 0.35, 0.16, firm ), 0.0, 1.0 );
 	n = mix( n, n * n * 1.6, cover );                              // heavier, lumpier underneath when it is thick
 	float s = max( dot( d, sunDir ), 0.0 );
 	vec3 c = mix( pale, dark, smoothstep( 0.35, 0.95, n ) * dens );
 	c += sunCol * ( 0.5 * pow( s, 6.0 ) + 0.8 * pow( s, 40.0 ) ) * ( 1.0 - 0.75 * dens );   // brighter where the sun is behind it
 	c = mix( c, horizon, max( 0.7 * ( 1.0 - smoothstep( 0.02, 0.4, d.y ) ), 1.0 - smoothstep( 0.0, 0.07, d.y ) ) );
-	if ( low > 0.0 && burn > 0.0 ) {
+	if ( low > 0.0 && burn > 0.0 && dens > 0.0 ) {
 		vec2 to = sunDir.xz * inversesqrt( dot( sunDir.xz, sunDir.xz ) + 1e-5 );
-		float west = dot( d.xz, to ), under = clamp( 0.5 + 3.0 * ( raw - lumps( p + to * 0.16 ) ), 0.0, 1.0 );   // thinner toward the sun: that side is lit
+		float west = dot( d.xz, to ), tip = 0.0;
+		if ( cells < 1.0 ) tip += ( 1.0 - cells ) * 1.25 * ( a - mid( p + to * 0.13 ) );
+		if ( cells > 0.0 ) tip += cells * ( b - puffs( r + to * 0.16 ) );
+		float under = clamp( 0.5 + 3.0 * tip, 0.0, 1.0 );                 // thinner toward the sun: that side is lit
 		vec3 fire = wlLow( set.x + 2.8 + 3.0 * west * ( 1.0 - y ), set.z ) * ( 0.45 + 0.85 * set.y );
 		c = mix( c, c * vec3( 0.36, 0.38, 0.5 ) + fire * ( 0.12 + 1.15 * under * under ) * mix( 1.0, 0.8, dens ), low * burn * mix( 0.7, 1.0, smoothstep( -1.0, 0.5, west ) ) );
 	}
@@ -1021,7 +1025,7 @@ void main() {
       // The deck: grey and lumpy when overcast, a pale veil for high cloud (whichever there is more of), gone into fog.
       const veil = Math.min(1, Math.max(0, high - 1.05) / 0.55) * 0.75, gaps = Math.max(broken, cells * 0.9), w = Math.max(cover, 0.6 * broken) / (Math.max(cover, broken) + veil + 1e-4);
       deckU.cover.value = Math.max(cover, veil, 0.52 * broken, 0.5 * cells);
-      deckU.firm.value = Math.max(broken, 0.35 * cells) * (1 - cover); deckU.cells.value = cells * (1 - cover);
+      deckU.firm.value = Math.max(broken, 0.35 * cells) * (1 - cover); deckU.cells.value = cells * (1 - cover) > 0.95 ? 1 : cells * (1 - cover);
       deckU.slit.value = Math.max(E.slit * ease(12, 5, sunUpIs), 1 - cover, 0);
       deckU.burn.value = Math.max(1 - cover, E.slit) * clear;
       deckU.thick.value = Math.max(0.45 + 0.55 * w, 0.95 * broken, 0.85 * cells) * (1 - fog);
