@@ -85,6 +85,7 @@ const DIG_TURN = 0.5, DIG_GRIP = 0.4;   // the shares each gains, fully committe
 // the berm takes over follows the stick: none at a light touch, all of it from three quarters over.
 const RAIL_G = 3;       // g: the hardest a berm holds the bike in
 const HELD = 0.6;       // how much of the berm's carry a bike it has hold of keeps, whatever the stick asks
+const OUT = 0.3;        // on a bank of a run of linked ones (`wide`), how much farther out than it is now a bike makes for (m)
 const EASE = 12;        // how quickly the turn it is carried round changes (a second)
 const PUMP = 0.36;      // share of the extra weight in a dip that a well-timed push turns into speed
 const PUMP_TIME = 0.35; // s: one push of the legs, from pressing stand
@@ -495,9 +496,12 @@ export function stepBike(b, input, dt, world) {
     const up = clamp((soon - 1) / 1.2, 0, 1), grab = b.railHeld ? Math.max(up, HELD * clamp((left - 1.5) / 3, 0, 1)) : up;   // (fading out before its end)
     if ((st0 * inward > 0 || (grab && st0 * inward > -0.15)) && Math.abs(facing) > (b.rail > 0.2 ? 0.1 : 0.35)) {
       b.railWay = way;
-      const ahead = clamp(0.45 * v, 2.2, 5), [px, pz] = world.bermPoint(on.b, on.s + way * ahead, clamp(0.1 * v, 0.3, 1.1));
+      // Bank to bank (`wide`: linked turns in carved rock): the high side of the last turn is the inside of this one, and making straight for the line from there
+      // turned the bike the wrong way first, 20 degrees over against the stick. There it turns with the bend from where it is, and climbs out onto the bank as it goes.
+      const ahead = clamp(0.45 * v, 2.2, 5), up1 = clamp(0.1 * v, 0.3, 1.1), [px, pz] = world.bermPoint(on.b, on.s + way * ahead, on.b.wide ? Math.min(up1, on.d + OUT) : up1);
       const off = Math.atan2(px - b.x, pz - b.z) - travel;
       railYaw = -2 * v * Math.sin(clamp(Math.atan2(Math.sin(off), Math.cos(off)), -1.5, 1.5)) / Math.hypot(px - b.x, pz - b.z);
+      if (on.b.wide) railYaw = inward * Math.max(0, railYaw * inward);
       railing = Math.max(grab, clamp((Math.abs(st0) - 0.15) / 0.6, 0, 1)) * clamp(left / 2, 0, 1);
       b.railSide = inward;
       pressed = left > 6 || Math.max(up, clamp((Math.abs(st0) - 0.15) / 0.6, 0, 1)) > 0.3;   // (only kept hold of, it is let go of over the berm's last few metres, so a jump built there still throws it)
