@@ -29,5 +29,15 @@ export const PLACES = {
     sandwich: { x: 347, z: 160, face: -1.57 }, fire: { x: 590, z: -18, face: -1.57 },
     morning: { x: 654, z: -104.8, face: -2.37 }, letout: { x: 430.3, z: -103.5 },
     corner: { x: 355, z: -60, face: -1.05, out: { x: 352, z: -58.3 } },
+    // for chapters 3 to 12; The Big Ring has no stand-ins for these (`D.P.lamp ?? D.P.gate` while testing there)
+    kidhouse: { x: 25, z: -39.4, face: 0 }, driverhouse: { x: -60, z: -19.2, face: 0 }, pole: { x: 66, z: -41.8, face: 0 },
+    backstep: { x: 87.9, z: -16.7, face: -1.57 }, pharmacy: { x: -212, z: 79.6, face: Math.PI }, library: { x: -96, z: 78.4, face: Math.PI },
+    onlyhill: { x: -38, z: -112, face: 0 }, pile: { x: 118, z: 34, face: Math.PI }, square: { x: -148, z: 38, face: Math.PI },
+    lamp: { x: -133, z: 22, face: 0 }, door: { x: -120.8, z: 63.5, face: Math.PI }, bench: { x: -112, z: 103, face: 0 },
+    view5: { x: -147, z: 12, face: Math.PI }, top: { x: 36, z: -608, face: 0 }, course: { x: 52, z: 103, face: 1.57 },
+    shop: { x: -190, z: 78, face: Math.PI }, glider: { x: -62, z: 554, face: 2.32 }, tent: { x: 452, z: -216, face: -1.57 },
+    station: { x: -334, z: 46, face: 1.57 }, lifthill: { x: -62, z: -258, face: 0 }, ride10: { x: -62, z: -258, face: 0 },
+    bridge: { x: -397.1, z: -40.3, face: -1.51 }, helipad: { x: 30, z: -168, face: 0 }, tophut: { x: 51, z: -621, face: -1.57 },
+    lake: { x: 162.8, z: 112.3, face: 0 },
   },
 };
