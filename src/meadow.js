@@ -6,6 +6,7 @@
 import * as THREE from '../vendor/three.module.js';
 import * as world from './world.js';
 import { onGolf } from './venues.js';
+import { onPlot } from './homePlots.js';
 
 const REACH = 42, SIDE = 12, TUFTS = 5.5, HIGH = 45;       // metres out; metres a square; tufts a square metre where thick; none drawn from this high up
 const STRAW = new THREE.Color(0xe0cd84);
@@ -48,7 +49,7 @@ export function createMeadow(scene, { keep, gap, tint }) {
     // The ground on the near tiles' own 1 m corners, so the blades stand on what is drawn.
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
       const x = sx + i, z = sz + j, k = j * N + i;
-      if (!world.openAt(x, z) || world.capAt(x, z) > 0.2 || world.surfaceAt(x, z) !== 'grass' || world.underFloor(x, z) || onGolf(x, z, 3) || !clear(x, z)) continue;   // the mini golf courses are mown, 3 m round
+      if (!world.openAt(x, z) || world.capAt(x, z) > 0.2 || world.surfaceAt(x, z) !== 'grass' || world.underFloor(x, z) || onGolf(x, z, 3) || onPlot(x, z, 0.5) || !clear(x, z)) continue;   // the mini golf courses are mown, 3 m round
       const g = gap(x, z), t = ramp((g - 0.5) / 2.2);
       if (t <= 0) continue;
       any = true; tall[k] = t; ys[k] = world.height(x, z, false);
