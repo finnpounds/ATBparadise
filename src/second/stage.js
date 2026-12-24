@@ -106,13 +106,16 @@ export function createStage({ renderer, scene, camera, sound, input, onMenu }) {
         for (const s of list) {
           each(s.id);
           S.step = s.id;
-          const gen = s.run(S);
-          gen.next();
-          for (;;) {
-            const dt = yield;
-            if (skip) { skip = false; S.dark = 1; break; }
-            if (gen.next(dt).done) break;
-          }
+          // A step that breaks is left there, and the story goes on with the next one.
+          try {
+            const gen = s.run(S);
+            gen.next();
+            for (;;) {
+              const dt = yield;
+              if (skip) { skip = false; S.dark = 1; break; }
+              if (gen.next(dt).done) break;
+            }
+          } catch (e) { console.error(`${s.id}: ${e.stack}`); S.dark = 1; }
           S.clean();
         }
       };
@@ -133,7 +136,7 @@ export function createStage({ renderer, scene, camera, sound, input, onMenu }) {
       if (!paused) {
         S.time += dt;
         if (saying && (sayT += dt) > saying) { el.say.style.opacity = 0; saying = 0; }
-        side = side.filter(r => !(r.done = r.gen.next(dt).done));
+        side = side.filter(r => { try { return !(r.done = r.gen.next(dt).done); } catch (e) { console.error(`${S.step}: ${e.stack}`); r.done = true; return false; } });
         if (step?.next(dt).done) { step = null; after?.(); }
       }
       input.done();

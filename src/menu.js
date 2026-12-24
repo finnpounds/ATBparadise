@@ -3,7 +3,7 @@
 // before any island is made (cloudboot.js), once a visit: a reload, a crossing, a friend's ride or a shared bike goes straight on.
 // Main menu on the pause menu comes back to it. A save is what saves.js keeps under one ending (maps.js slotTag); a pick that isn't
 // what this page loaded for starts the page again, which costs nothing yet. Test tabs have one save and no menu.
-import { MAPS, MAP_ID, TEST, SLOT, SLOTS, slotTag, mapOf, useSlot, playSecond } from './maps.js';
+import { MAPS, MAP_ID, TEST, SLOT, SLOTS, slotTag, mapOf, useSlot, playSecond, SECOND_ON } from './maps.js';
 import { played, clearSave, riderKey, loadSaves, splitState } from './saves.js';
 import { choose, download, newGame } from './cloud.js';
 import * as US from './units.js';
@@ -47,7 +47,7 @@ async function front() {
     const pick = await choose('', '', [
       ['Explore', `Carry on with ${nameOf(now)}: ${about(now)}`],
       ['Saves', 'Play another, start a new one, rename or delete'],
-      ['Stories', 'Second Best Day Ever']], '', { head });
+      ...(SECOND_ON ? [['Stories', 'Second Best Day Ever']] : [])], '', { head });
     if (pick === 0) return now;
     if (pick === 2) { await stories(); continue; }
     const slot = await saves(now);

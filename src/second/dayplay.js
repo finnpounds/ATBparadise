@@ -41,7 +41,6 @@ export function stops(D) {
   const at = (g, p) => { g.position.set(p.x, height(p.x, p.z), p.z); g.rotation.y = p.face ?? 0; return g; };
   // The step from riding to standing there: black, off the bike, the bike on its stand in view.
   const off1 = function* (p, view) { yield* S.fade(1, 0.45); D.hush(); D.park(p, p.bike?.[0] ?? 1.2, p.bike?.[1] ?? 2.6, 0.9); view(); };
-  const between = (dt, f) => { let k = 0; return () => (k = Math.min(1, k + dt / f)); };
   // Anything small that flies and falls and comes to rest on the ground: tins, stones, leaves.
   const loose = [];
   const flying = () => S.par((function* () { for (;;) { const dt = yield; for (const o of loose) { if (o.still) continue; o.v.y -= 9.81 * dt * (o.drag ? 0.25 : 1); if (o.drag) o.v.multiplyScalar(Math.exp(-o.drag * dt)); o.g.position.addScaledVector(o.v, dt); o.g.rotation.x += o.w[0] * dt; o.g.rotation.z += o.w[1] * dt; const y = height(o.g.position.x, o.g.position.z) + (o.r ?? 0.02); if (o.g.position.y < y) { o.g.position.y = y; if (Math.abs(o.v.y) > 1 && !o.drag) { o.v.y *= -0.35; o.v.x *= 0.6; o.v.z *= 0.6; o.w = o.w.map(w => w * 0.6); o.tink?.(); } else { o.still = true; if (o.flat) o.g.rotation.set(0, o.g.rotation.y, Math.PI / 2); } } } } })());
