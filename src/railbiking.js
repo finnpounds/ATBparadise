@@ -22,6 +22,9 @@ export function createRailbiking({ scene, camera, world, bike, state, sound, toa
   const at = () => you()?.position ?? bike;
   const ring = () => { if (now - struck < 0.35) return; struck = now; const p = pitchOf() || CART_BELL; sound.bell(p); rang(p, bike.x, bike.z); };
   const strike = () => { if (now - struck < 0.6) return; struck = now; quarry.strike(); for (const [m, vol, len] of [[1, 0.12, 2.6], [2.41, 0.05, 1.5], [3.9, 0.025, 0.7]]) sound.tone({ type: 'sine', freq: QUARRY_BELL * m, to: QUARRY_BELL * m * 0.997, len, vol, wet: 0.4 }); rang(QUARRY_BELL, ...quarry.bellAt); };
+  // Standing there, the cart is something you walk or ride round.
+  let block = null;
+  const solid = () => { const p = rail.pose(); if (block && !rail.on() && block[0] === p.x && block[1] === p.z) return; if (block) world.dropSolid(...block); block = null; if (!rail.on()) { block = [p.x, p.z]; world.addSolid(p.x, p.z, Math.sin(p.heading), Math.cos(p.heading), 0.8, 1.4); } };
   const near = (x, z) => { const p = rail.pose(); return !cart.mode && Math.hypot(p.x - x, p.z - z) < 5; };
   const byBell = (x, z) => Math.hypot(quarry.bellAt[0] - x, quarry.bellAt[1] - z) < 3.2;
 
@@ -62,13 +65,14 @@ export function createRailbiking({ scene, camera, world, bike, state, sound, toa
       const leave = { label: 'take your bike off the cart', go: off }, turn = { label: 'turn the cart round', go: rail.turn };
       return rail.onTrestle() ? [] : rail.canTurn() ? rail.room() < 5 ? [turn, leave] : [leave, turn] : [leave];
     },
-    footOffer: (x, z) => byBell(x, z) ? { label: 'Ring the quarry bell', go: strike } : null,
+    byBell, strike,                                     // on foot: the quarry bell is there to ring too
     // Every frame, whatever you are doing.
     world(dt, daylight) {
       now += dt; night = Math.max(0, Math.min(1, 1.15 - daylight * 1.6));
       if (state.clock < clock - 12) day++;
       clock = state.clock;
       const p = at(), v = you() ? 0 : Math.hypot(bike.vx, bike.vz);
+      solid();
       if (!rail.on()) { rail.wait(p.x, p.z); rail.rock(dt); if (Math.hypot(look.group.position.x - camera.position.x, look.group.position.z - camera.position.z) < 160 || look.group.position.y === 0) show(dt); look.group.visible = Math.hypot(rail.pose().x - camera.position.x, rail.pose().z - camera.position.z) < 260; } else look.group.visible = true;
       if (echo.step(p.x, p.z, v, day, state.clock, dt)) answer(pitchOf() || CART_BELL, { at: 0, vol: 0.42, dull: 0.5 });
       track.frame(rail.pose(), camera.position, now);

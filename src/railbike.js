@@ -145,6 +145,21 @@ export function createRail(data) {
   return rail;
 }
 
+// The quarry: where the middle of its floor is a share u of the way in, and each piece of its walls, by the point on the floor's edge and the way out (ox, oz).
+export function alongOf(canyon) {
+  const n = canyon.length, S = [0]; for (let i = 1; i < n; i++) S.push(S[i - 1] + Math.hypot(canyon[i][0] - canyon[i - 1][0], canyon[i][1] - canyon[i - 1][1]));
+  const spot = u => { const s = S[n - 1] * u; let i = 1; while (S[i] < s && i < n - 1) i++; const k = (s - S[i - 1]) / (S[i] - S[i - 1] || 1), p = canyon[i - 1], q = canyon[i], mix = j => p[j] + (q[j] - p[j]) * k; return { x: mix(0), z: mix(1), half: mix(2), a: Math.atan2(q[0] - p[0], q[1] - p[1]) }; };
+  spot.len = S[n - 1]; return spot;
+}
+const COLUMN = 4.6, HEAD = 2.6;                   // m: the width of one column of cut stone, and how far the curved head stands in from the ground's own wall
+export function facesOf(canyon) {
+  const spot = alongOf(canyon), out = [], n = canyon.length;
+  for (let s = spot.len * 0.2; s < spot.len - 1; s += COLUMN) { const p = spot(s / spot.len), c = Math.cos(p.a), q = Math.sin(p.a); for (const e of [-1, 1]) out.push({ x: p.x + c * e * p.half, z: p.z - q * e * p.half, ox: c * e, oz: -q * e, wide: COLUMN }); }
+  const [hx, hz, hr] = canyon[n - 1], a = Math.atan2(hx - canyon[n - 3][0], hz - canyon[n - 3][1]), N = Math.ceil(Math.PI * hr / COLUMN), r = hr - HEAD;
+  for (let i = 0; i <= N; i++) { const t = a - Math.PI / 2 + Math.PI * i / N; out.push({ x: hx + Math.sin(t) * r, z: hz + Math.cos(t) * r, ox: Math.sin(t), oz: Math.cos(t), wide: Math.PI * hr / N, round: r }); }
+  return out;
+}
+
 // What has to give way for it: the trees along the line and in the quarry come out (no dice, nothing moved), and the quarry's walls, the buffers and what stands on its
 // floor stop you. main.js and check.mjs call it with the other late layers; on a map without one it does nothing.
 export function layRailbike(world) {
@@ -152,6 +167,7 @@ export function layRailbike(world) {
   settle(D, (x, z) => world.height(x, z, false));
   const line = lineOf(D.line), [t0, t1] = D.trestle;
   world.clearTrees((x, z) => { const { d, s } = line.near(x, z); return d < (s > t0 - 4 && s < t1 + 4 ? 4.6 : 3.4) || D.canyon.some(([cx, cz, half]) => Math.hypot(x - cx, z - cz) < half + 7); });
+  for (const f of facesOf(D.canyon)) world.addSolid(f.x + f.ox * 3, f.z + f.oz * 3, f.ox, f.oz, f.wide * 0.56, 2.6);
   for (const s of [0.9, line.len - 0.9]) { const p = line.at(s); world.addSolid(p.x, p.z, Math.sin(p.a), Math.cos(p.a), 0.35, 0.95); }
   for (let s = t0 + 4.9; s < t1 - 1; s += 4.9) { const p = line.at(s); if (p.y - world.height(p.x, p.z, false) > 1.2 && p.y - world.height(p.x, p.z, false) < 2.6) world.addSolid(p.x, p.z, Math.sin(p.a), Math.cos(p.a), 0.3, 1.3); }
 }

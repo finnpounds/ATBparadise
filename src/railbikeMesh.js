@@ -3,7 +3,7 @@
 // and the few parts of it that move.
 import * as THREE from 'three';
 import { bakeFlat } from './partMesh.js';
-import { DECK, GAUGE, REAR } from './railbike.js';
+import { DECK, GAUGE, REAR, alongOf, facesOf } from './railbike.js';
 
 const UP = new THREE.Vector3(0, 1, 0), v3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const hash = n => { const s = Math.sin(n * 127.1 + 31.7) * 43758.5453; return s - Math.floor(s); };
@@ -311,9 +311,9 @@ function trestle(B, line, a, b, t0, t1, ground, world) {
 // ---- the quarry ----
 const GRANITE = [0x9b9994, 0xa8a49c, 0x8e8d8a, 0xb0a79c, 0x969089], STAIN = new THREE.Color(0x9a6a48);
 export function buildQuarry(canyon, floor, world) {
-  const g = new THREE.Group(), B = boxes(), ground = (x, z) => world.height(x, z, false), n = canyon.length;
+  const g = new THREE.Group(), B = boxes(), ground = (x, z) => world.height(x, z, false);
   // The faces: benches of squared stone stepping back up each side, as they were split off, from the floor to the rim behind.
-  const S = [0]; for (let i = 1; i < n; i++) S.push(S[i - 1] + Math.hypot(canyon[i][0] - canyon[i - 1][0], canyon[i][1] - canyon[i - 1][1]));
+const spot = alongOf(canyon);
   const face = (x, z, ox, oz, id, wide, round = 0) => {  // one column of it: x, z on the floor's edge, ox, oz the way out; round: the radius it stands on, if it is part of the curved head
     const a = Math.atan2(ox, oz), rim = Math.max(ground(x + ox * 10, z + oz * 10), ground(x + ox * 14, z + oz * 14)); let y = floor - 0.6, back = 0.2 + 0.7 * hash(id);
     for (let k = 0; y < rim - 0.4 && k < 12; k++) {
@@ -326,17 +326,9 @@ if (hash(id + k * 6.7) > 0.6) { const u = (hash(id + k) - 0.5) * w * 0.7, l = h 
     }
   };
   const C = new THREE.Color();
-  let id = 1;
-  const from = S[n - 1] * 0.2, wide = 4.6;
-  for (let s = from; s < S[n - 1] - 1; s += wide) {
-    let i = 1; while (S[i] < s && i < n - 1) i++;
-    const k = (s - S[i - 1]) / (S[i] - S[i - 1] || 1), p = canyon[i - 1], q = canyon[i], x = mix(p[0], q[0], k), z = mix(p[1], q[1], k), half = mix(p[2], q[2], k), a = Math.atan2(q[0] - p[0], q[1] - p[1]);
-    for (const e of [-1, 1]) face(x + Math.cos(a) * e * half, z - Math.sin(a) * e * half, Math.cos(a) * e, -Math.sin(a) * e, id++, wide);
-  }
-  const [hx, hz, hr] = canyon[n - 1], a = Math.atan2(hx - canyon[n - 3][0], hz - canyon[n - 3][1]), N = Math.ceil(Math.PI * hr / wide);
-  for (let i = 0; i <= N; i++) { const t = a - Math.PI / 2 + Math.PI * i / N; face(hx + Math.sin(t) * (hr - 2.6), hz + Math.cos(t) * (hr - 2.6), Math.sin(t), Math.cos(t), id++, Math.PI * hr / N, hr - 2.6); }
+  facesOf(canyon).forEach((f, i) => face(f.x, f.z, f.ox, f.oz, i + 1, f.wide, f.round));
   // Blocks left about the floor, cut and never sent.
-  const at = (u, side, y = 0) => { const s = S[n - 1] * u; let i = 1; while (S[i] < s && i < n - 1) i++; const k = (s - S[i - 1]) / (S[i] - S[i - 1] || 1), p = canyon[i - 1], q = canyon[i], d = Math.atan2(q[0] - p[0], q[1] - p[1]), h = mix(p[2], q[2], k) * side; return v3(mix(p[0], q[0], k) + Math.cos(d) * h, floor + y, mix(p[1], q[1], k) - Math.sin(d) * h); };
+  const at = (u, side, y = 0) => { const p = spot(u), h = p.half * side; return v3(p.x + Math.cos(p.a) * h, floor + y, p.z - Math.sin(p.a) * h); };
   for (const [u, side, w, h, d, r] of [[0.9, 0.62, 2.2, 1.2, 1.4, 0.3], [0.93, 0.5, 1.5, 0.9, 1.2, 1.1], [0.985, -0.35, 2.6, 1.4, 1.5, 0.7], [0.99, 0.2, 1.6, 1.1, 1.3, 0.2], [0.36, 0.8, 1.7, 1, 1.2, 0.5]]) { const p = at(u, side); B.box(w, h, d, GRANITE[Math.floor(hash(u * 50) * 5)], p.x, ground(p.x, p.z) + h / 2 - 0.12, p.z, 0.03, r, 0.04); }
   // The floor is chips and spalls, more of them at the foot of the walls.
   for (let i = 0; i < 260; i++) {
