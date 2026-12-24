@@ -48,7 +48,8 @@ import { loadWords } from './packing.js';
 import { LURES, freshFishing, pieceAt, tempOf } from './fishing.js';
 import { CAMPSITES, SHELTERS, CHAIRS, SIT_GROUND, RAIN_CHANCE, RESTED_POWER, SITE_PAY, FIRST_NIGHT_PAY, camp, hasKit, packed, campable, firewood, siteAt, tentSpot, sleepy, nightLength, sleep as sleepNight, sleepHome, sleepRoom, HANG, HANG_FT, hangable, STARS, shelterOf, WOOD_MAX, FIRE_WOOD, BURN, GATHER, fellStrokes, fellWood, fellable, fireable } from './camp.js';
 import { windAt, exposure } from './wind.js';
-import { nightHours, sunAt, lightAt } from './climate.js';
+import { nightHours, sunAt, sunHour, lightAt } from './climate.js';
+import { createCell } from './cell.js';
 import { wakeYear } from './clock.js';
 import { buildSights } from './sightMesh.js';
 import { millWorks } from './machines.js';
@@ -77,7 +78,7 @@ export function kendamaDone(state) {
 }
 // Each dominoes table has its regular (TABLES in venues.js): Dot at the café.
 
-export function createActivities({ heliCalls = () => false, renderer, talked = () => {}, speech, chat = () => null, sat = () => {}, dares, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, chart, take, openShed = () => {}, phone, mail, boatOffer, fell = () => false, water = null, drawBike = () => {}, sky }) {
+export function createActivities({ heliCalls = () => false, renderer, talked = () => {}, speech, chat = () => null, sat = () => {}, dares, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, chart, take, openShed = () => {}, phone, calls = () => [], mail, boatOffer, fell = () => false, water = null, drawBike = () => {}, sky }) {
   // What can be in the hand (snacks.js): a beer, a smoke (a cigarette, a rollie, a joint or a bowl), a snack, a coffee to go.
   // Each has what is left of the open one (0 to 1) in its own place on the save.
   const HANDS = ['beer', 'smoke', 'snack', 'coffee'];
@@ -374,10 +375,11 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
   // middle, what goes in it in crumbs, the tip, the grinder, a cigarette split open, the rolled one and the pipe for a bowl,
   // all in front of the chest between the hands, posed by rollPose. Sizes are real: a paper 7 cm long, stretched for the longer ones (rollLong).
   const rollG = new THREE.Group(); rollG.visible = false; me.add(rollG);
-  // Your cell phone, a little one with keys and a stub of an aerial, its screen lit (a call: bod.call). Its back is -z, its top y.
+  // Your phone, its screen lit: on a call (bod.call), or out to look at (cellUI). Its back is -z, its top y.
   const cell = new THREE.Group(); cell.visible = false; me.add(cell);
-  for (const [w, h, d, c, x, y, z, lit] of [[0.052, 0.12, 0.018, 0x2c3e5c, 0, 0, 0], [0.036, 0.034, 0.002, 0xb9e08a, 0, 0.026, 0.0098, true], [0.036, 0.046, 0.003, 0xd6dbe0, 0, -0.027, 0.0095], [0.01, 0.032, 0.01, 0x1c2530, -0.017, 0.075, 0]]) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), lit ? new THREE.MeshBasicMaterial({ color: c }) : new THREE.MeshLambertMaterial({ color: c })); m.position.set(x, y, z); cell.add(m);
+  const cellGlass = new THREE.MeshBasicMaterial({ color: 0xdfe8f2 });
+  for (const [w, h, d, c, z] of [[0.07, 0.145, 0.009, 0x17191d, 0], [0.063, 0.134, 0.002, null, 0.0046]]) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), c == null ? cellGlass : new THREE.MeshLambertMaterial({ color: c })); m.position.set(0, 0.012, z); cell.add(m);
   }
   // Drawn half as big again as life, as the hands are: at real size the fists hid the paper.
   const ROLL_SIZE = 1.5; rollG.scale.setScalar(ROLL_SIZE);
@@ -595,7 +597,9 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     bod.bite = bite;
     if (bite && !inEyes) body.rotation.x += biting(bite) * 0.6;
     const F = bod.fling < FLING.T ? flinging(bod.fling += pdt) : null;
-    const ring = bod.call < CALL.T && mode?.kind === 'foot' && !o.swim && !o.rope && !o.wing ? calling(bod.call += pdt) : null, ringS = o.what ? 1 : -1;   // on the phone, in whichever hand is free: the right, or the left if that has a drink
+    cellHeld += ((cellUI.up ? 1 : 0) - cellHeld) * Math.min(1, pdt * 7);     // out to look at: up it comes and stays, held as when dialling
+    if (cellUI.up) cellGlass.color.setHex(cellUI.glow());
+    const ring = bod.call < CALL.T && mode?.kind === 'foot' && !o.swim && !o.rope && !o.wing ? calling(bod.call += pdt) : cellHeld > 0.01 && onFoot && !fp() ? { w: cellHeld, ear: 0, look: 1, nod: 0.04 * cellUI.flick() } : null, ringS = o.what ? 1 : -1;   // on the phone, in whichever hand is free: the right, or the left if that has a drink
     cell.visible = false;
     if (F && !inEyes) { body.rotation.x += F.lean; body.rotation.y += F.turn; }
     const thud = o.thud || 0;
@@ -2018,7 +2022,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     if (mouseMode() && document.pointerLockElement && Math.abs(e.movementX) + Math.abs(e.movementY) < 200) { mouseDX += e.movementX; mouseDY += e.movementY; }
   });
   addEventListener('mousedown', e => {
-    if (!mouseMode() || e.target.closest?.('button, input, select, #settings, #workshop, #bigmap')) return;
+    if (!mouseMode() || cellUI.up || e.target.closest?.('button, input, select, #settings, #workshop, #bigmap')) return;
     if (!document.pointerLockElement) { if (!fingers()) document.body.requestPointerLock?.(); }   // a finger looks round by dragging: no lock on a touch screen
     else if (e.button === 2) mouseAim = true;
     else mouseHeld = true;
@@ -2495,7 +2499,8 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     // In the right hand, coming up to the mouth for each sip, drag or bite (poseMe draws it); a smoke beside it in the left.
     const rw = sipping && sipping.what !== second ? sipping.what : right;
     meDo.what = rw === 'coffee' ? (COFFEES[state.now?.coffee]?.cup === 'mug' ? 'coffee' : 'togo') : rw; meDo.lift = sipping && sipping.what === rw ? up : 0;
-    meDo.left = second; meDo.liftL = second && sipping?.what === second ? up : 0;
+    meDo.left = cellUI.up && sipping?.what !== second ? null : second;   // a phone in that hand: the smoke is only seen going up for a drag
+    meDo.liftL = second && sipping?.what === second ? up : 0;
     meDo.full = rw === 'coffee' ? state.cup : null;
   }
   // A break: stopped on the bike, the start card's beer, smoke, snack or coffee; on foot it is just opened and carried.
@@ -2803,6 +2808,11 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
   const dusk = document.createElement('div');    // the dark of a night's sleep
   Object.assign(dusk.style, { position: 'fixed', inset: '0', background: '#000', opacity: '0', pointerEvents: 'none', display: 'none' });
   document.body.append(dusk);
+  // The phone in your hand and what is on it (cell.js). It goes away with whatever you start doing.
+  let cellHeld = 0;
+  const cellAway = () => mode.kind !== 'foot' || !!(mode.bag || mode.para || mode.swing || mode.mount);
+  const cellUI = createCell({ renderer, sound, state, save, toast, calls, who: () => ({ kit: state.kit, look: state.look }), clock: () => hhmm(state.clock ?? 12).replace(/^0/, ''),
+    dusk: () => { const h = sunHour(state.clock ?? 12, state.year); return !!state.settings.daynight && h > 16.8 && h < 18.7; } });
   const hhmm = h => { const m = Math.floor(h * 60) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
   const nightNow = () => state.settings.daynight ? 1 - lightAt(sunAt(state.clock, state.year).up) : 0;
   // How much the bags carry, worked out again only when the build changes.
@@ -3760,7 +3770,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
   // have your disc, you know, you can walk around and then hit a button to shoot, and then it like brings up the throw meter"):
   // the kendama is played where you stand. Discs, slingshots, BB guns, bows, a drink and a smoke work as you walk (Quick hands, below).
   const HAND = { para: () => 'Paraglider', disc: () => disc().name, sling: () => sling().name, kendama: () => 'Kendama', axe: () => 'Axe', camera: () => 'Camera', glass: () => 'Binoculars', rod: () => 'Fishing rod',
-    beer: () => 'Beer', smoke: () => 'Smoke', snack: () => 'Snack', coffee: () => 'Coffee' };
+    phone: () => 'Phone', beer: () => 'Beer', smoke: () => 'Smoke', snack: () => 'Snack', coffee: () => 'Coffee' };
   // Your own rifle or shotgun (gear.js locker): out where you stand, on steel plates and any cans you have put down, or on clays.
   const myRifle = () => RIFLES[inUse(longGuns(state, RIFLES), locker(state).rifle)], myShotgun = () => SHOTGUNS[inUse(longGuns(state, SHOTGUNS), locker(state).shotgun)];
   Object.assign(HAND, { rifle: () => myRifle()?.name, shotgun: () => myShotgun()?.name });
@@ -3779,6 +3789,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     else if (gear.hand === 'rifle' && myRifle()) takeAim('steel');
     else if (gear.hand === 'shotgun' && myShotgun()) takeAim('clays');
     else if (gear.hand === 'kendama') { const at = place(); startKendama({ x: at.x, z: at.z, facing: at.yaw }); }
+    else if (gear.hand === 'phone') phone();
     else if (gear.hand === 'axe' && state.tools?.axe) chopTree();
     else if (gear.hand === 'camera' && takeCamera) cameraOut();
     else if (gear.hand === 'glass' && takeCamera) cameraOut({ glass: true });
@@ -4394,7 +4405,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
   hotEl.className = chipEl.className = dotEl.className = help.className = 'foot-ui';   // index.html hides them under a screen
   document.body.append(hotEl, chipEl, dotEl);
   let hotHtml = '', hotWheel = 0, hotTap = null, chipText = '';
-  addEventListener('wheel', e => { if (mode?.kind === 'foot' && !mode.bag && !mode.seat) hotWheel += Math.sign(e.deltaY); }, { passive: true });
+  addEventListener('wheel', e => { if (hotUp()) hotWheel += Math.sign(e.deltaY); }, { passive: true });
   hotEl.addEventListener('pointerup', e => { const t = e.target.closest?.('[data-h]'); if (t) hotTap = t.dataset.h; });
   // What can be held, in order: empty hands, then each kind of thing you own (the disc and slingshot or gun last picked).
   function hotbar() {
@@ -4408,6 +4419,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     if (state.tools?.axe) out.push({ id: 'axe', icon: '🪓', name: 'Axe' });
     if (takeCamera) out.push({ id: 'camera', icon: '📷', name: 'Camera' }, { id: 'glass', icon: '🔭', name: 'Binoculars' });
     if (state.fishing?.rods?.length) out.push({ id: 'rod', icon: '🎣', name: 'Fishing rod' });
+    out.push({ id: 'phone', icon: '📱', name: 'Phone' });
     for (const w of HANDS) if (have(w)) out.push({ id: w, icon: ICON[w], name: HAND[w]() });   // last, so nothing before them changed its number
     return out;
   }
@@ -4419,7 +4431,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
   // The number keys pick from it (Finn, 2026-12-23: "have off-bike hotbar mapped to 1-9 on the number keys or something like that for
   // no controller users"): 1 to 9, then 0 and - for the last two when you own everything. Sent by main.js, only with no screen open.
   const HOT_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='];
-  const hotUp = () => mode?.kind === 'foot' && !(mode.bag || mode.seat || mode.para || mode.swing || mode.mount);   // walking about: the numbers are the hotbar's
+  const hotUp = () => mode?.kind === 'foot' && !cellUI.up && !(mode.bag || mode.seat || mode.para || mode.swing || mode.mount);   // walking about: the numbers are the hotbar's
   function hotKey(code) {
     if (!hotUp()) return;
     const h = hotbar()[HOT_KEYS.indexOf(code === 'Minus' ? '-' : code === 'Equal' ? '=' : code.replace(/^(Digit|Numpad)(?=\d$)/, ''))];
@@ -5217,9 +5229,11 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     const both = second === 'smoke' && going(holding) ? `${HAND_WORD[holding][0].toUpperCase() + HAND_WORD[holding].slice(1)} and ${smokeKind(state).one}` : going(holding) ? HAND_WORD[holding][0].toUpperCase() + HAND_WORD[holding].slice(1) : '';
     panel.textContent = `${s.couch ? 'On the couch by the fire drum' : s.tub ? `Soaking in ${s.tub.replace(/^The /, 'the ')}` : s.bench ? s.bench : s.chair ? `In your ${CHAIRS[s.chair].name}` : 'Sat on the ground'}${state.settings.daynight ? ` · ${hhmm(state.clock)}` : ''}`
       + (s.cook ? ` · ${BREWERS[s.cook.what] ? `${BREWERS[s.cook.what].name}: ${brewStep(s.cook.what, s.cook.t / s.cook.T) && BREWERS[s.cook.what].steps.find(q => q[0] === brewStep(s.cook.what, s.cook.t / s.cook.T)[0])[2]}` : `${SNACKS[s.cook.what].name} cooking`}… ${Math.ceil(s.cook.T - s.cook.t)} s` : '')
-      + (both ? ` · ${both} in hand` : '') + (offered ? ` · ${offered.o.label}: ${X} takes it` : mateBy ? ` · ${X} talks to ${mateBy.r.name}${rest}` : ` · ${BAG} the bag${rest}`);
+      + (both ? ` · ${both} in hand` : '') + (offered ? ` · ${offered.o.label}: ${X} takes it` : mateBy ? ` · ${X} talks to ${mateBy.r.name}${rest}` : ` · ${BAG} the bag${fingers() ? '' : ` · ${aim.pad ? 'd-pad ←' : 'G'} your phone`}${rest}`);
     panel.style.display = 'block';
     const act = aim.act && !wasAct, up = aim.a && !wasA;
+    if (aim.pad && aim.dpx < 0 && !(mode.wasDpx < 0) && phone && !s.cook?.hands) { mode.wasDpx = aim.dpx; phone(); return; }
+    mode.wasDpx = aim.dpx;
     mode.wasR3 = aim.r3;
     if ((mode.wait -= dt) > 0) { wasA = aim.a; wasB = aim.b; wasAct = aim.act; wasBag = bagKey; return; }
     if (act && offered) { if (offered.v) offered.v.pending = null; else round.o = null; takeRound(offered.r, offered.o, offered.v); }
@@ -5401,7 +5415,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     return [[
       !mode.seat && { icon: '🪂', name: 'Paraglider', note: 'Face down a slope or jump off something tall and use it (R2, F or a click): it pops up and goes. Riding, the action button in the air opens it too',
         hand: () => { gear.hand = 'para'; }, on: gear.hand === 'para', go: () => { gear.hand = 'para'; mode.bag = false; bagShow(false); openPara(); } },
-      phone && { icon: '📱', name: 'Phone', note: state.load?.length ? `Call a bike messenger to take ${loadWords(state)} home${heliCalls() ? ', or the helicopter to you' : ''}` : `${heliCalls() ? 'Call the helicopter to you, or a' : 'Call a'} bike messenger, or find the nearest mailbox`, go: () => { mode.wait = 0.3; phone(); } },
+      phone && { icon: '📱', name: 'Phone', hand: () => { gear.hand = 'phone'; }, on: gear.hand === 'phone', note: state.load?.length ? `Watch Wheels, order parts, or call a bike messenger to take ${loadWords(state)} home${heliCalls() ? ', or the helicopter to you' : ''}` : `${heliCalls() ? 'Watch Wheels, order parts, call the helicopter or a' : 'Watch Wheels, order parts, call a'} bike messenger`, go: () => { mode.wait = 0.3; phone(); } },
       takeCamera && { icon: '📷', name: 'Camera', note: 'Through the viewfinder from where you stand: the animals, the bike, the view', hand: () => { gear.hand = 'camera'; }, on: gear.hand === 'camera', go: () => cameraOut() },
       takeCamera && { icon: '🔭', name: 'Binoculars', hand: () => { gear.hand = 'glass'; }, on: gear.hand === 'glass', note: `Birding with the ${glassOf(state).name}: hold a bird in the middle to name it · ${listCount(state)}/${BIRD_IDS.length} on your life list`, go: () => cameraOut({ glass: true }) },
       photoMode && { icon: '🎞️', name: 'Photo mode', note: 'The world stops: fly the camera round, film looks, and the last 30 s of riding to replay', go: () => { mode.wait = 0.3; photoMode(); } },
@@ -6200,6 +6214,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     // Esc or Circle: back on the bike. A round of disc golf or a biathlon is given up.
     quit({ call = false } = {}) {
       if (!mode) return false;
+      if (cellUI.up) { cellUI.back(); return true; }
       if (mode.para) { if (call) paraBike(true); return call; }   // ◯ in the air: land on the bike (Esc is the pause menu)
       if (mode.kind === 'brew') state.beans++;     // the beans were not used
       if (mode.friends) {                          // others are playing: only on a second press
@@ -6288,7 +6303,8 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     frame(dt, aim) {
       warpGlow(dt); onPad = !!aim.pad;
       if (!mode) return false;
-      aim = handTakes(handPad(aim));
+      if (cellUI.up && cellAway()) cellUI.hide();
+      if (cellUI.up) { mouseHeld = mouseAim = false; aim = cellUI.frame(dt, aim); wasDpy = aim.dpy; } else aim = handTakes(handPad(aim));
       let words = mode.room ? '' : mode.kind === 'work' ? workHelp(aim.pad, fingers()) : mode.kind === 'golf' ? golfHelp(aim.pad, fingers()) : mode.kind === 'fish' ? fishing.help(aim.pad) : mode.kind === 'club' ? gunClub.help(aim.pad, fingers()) : mode.kind === 'paint' ? paint.help(aim.pad, fingers()) : mode.kind === 'film' ? film.help(aim.pad) : mode.kind === 'shoot' ? shootHelp(aim.pad, sling().type, owned().length > 1, fingers()) : (CONTROLS[mode.kind === 'foot' && mode.seat ? 'sit' : mode.kind]?.[aim.pad ? 1 : fingers() ? 2 : 0] ?? CONTROLS[mode.kind]?.[0] ?? '').replace('packs up camp', mode.home ? 'gets up' : 'packs up camp');
       if (words && SIDE_GAMES.includes(mode.kind) && HANDS.some(have))
         words += aim.pad ? ` · L3 ${handNow() === 'smoke' ? 'drag' : handNow() === 'snack' ? 'bite' : 'sip'} (held: more)${HANDS.filter(going).length > 1 ? ' · d-pad ↑ ↓: the other one' : ''}` : fingers() ? `${have('beer') ? ' · Sip' : ''}${have('smoke') ? ' · Drag' : ''}${have('snack') ? ' · Bite' : ''} (held for more)` : `${HANDS.some(have) ? ' · held, a sip or drag goes on' : ''}${have('beer') ? ' · V sip' : ''}${have('smoke') ? ' · N drag' : ''}${have('snack') ? ' · Y bite' : ''}${have('coffee') ? ' · T coffee' : ''}`;
@@ -6349,6 +6365,15 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
       return out;
     },
     cancelRun() { run = null; },
+    // Your phone out (main.js phone): off the bike first, if you can be. to: a page of it. False when it can't come out here.
+    cellOut(to) {
+      if (!(mode?.kind === 'foot' || !mode && (afoot || hopOff(true)))) return false;
+      if (mode.para || mode.swing || mode.mount) return false;
+      mode.bag = false; bagShow(false); handsRest(); mouseHeld = mouseAim = false;
+      cellUI.show(to);
+      return true;
+    },
+    cell: cellUI,
     phoned: () => { if (mode?.kind === 'foot') { bod.call = 0; } sound.dial?.(); },   // your phone out, dialled and to your ear (main.js's phone)
     reachDown: () => { if (mode?.kind === 'foot') reachDown(); },   // picking something up off the ground as you walk by (main.js)
     poking: () => ({ bod, me, meDo, dressed, mode, startBreak, ownFire, lightFire, gatherWood, chopTree, startCamp, sitHere, startCook, stokeFire, startHammock, hotbar, bikeHere, openBag, putCan, quick, shots, loosed, loose }),     // for poking at from the browser console

@@ -10,6 +10,7 @@ import { lamp, still, bakeFlat } from './partMesh.js';
 import { buildTown } from './townMesh.js';
 import { buildHarbour } from './harbourMesh.js';
 import { packed, weight, laden, carryHome, dropOff, loadWords, settle } from './packing.js';
+import { tick as postIn } from './mailorder.js';
 import { mailAt, nearestMail, offer as mailOffer, post as mailPost, call as callMessenger, MESSENGER, PRICE as MAIL_PRICE } from './mail.js';
 import { tint } from './riderMesh.js';
 import { soil, CLOTH, clothName, KIT, someone, SKIN, HAIR_COLOR, riderScale, polarOf, remarkOn } from './apparel.js';
@@ -2197,12 +2198,19 @@ function openPost(spot) {
 }
 // The phone: call a messenger out, or find the nearest place to post from.
 let messenger = null, courier = null;
+// Off the bike it comes out in your hand (cell.js); from the saddle it is a card, and Wheels and the parts shop get you off first.
 function phone() {
   if (Math.hypot(bike.vx, bike.vz) > 2 && !activities.standing()) { toast('Stop to use the phone.', 2.5); return; }
-  if (!repairs.fixed(state, 'phone')) { toast('No answer. The line goes through the phone box, and it has no handset.', 4); return; }
+  if (activities.standing() && activities.cellOut()) return;
+  const out = to => () => { if (!activities.cellOut(to)) toast('Stop somewhere you can get off first.', 3); };
+  activities.menu(`📱 Phone · ${state.caps} caps`, [{ label: 'Watch Wheels', note: 'Silly little videos', go: out('wheels') }, { label: 'Order parts', note: 'Long Tail Parts, by post', go: out('shop') }, ...calls()]);
+}
+// Who can be rung. dead: a row that only says why not.
+function calls() {
+  if (!repairs.fixed(state, 'phone')) return [{ label: 'No signal for calls', note: 'The line goes through the phone box, and it has no handset.', dead: true, go() { toast('No answer. The line goes through the phone box, and it has no handset.', 4); } }];
   const at = activities.standing() ?? bike, o = mailOffer(state, 'messenger'), near = nearestMail(at.x, at.z);
   const busy = messenger && messenger.phase !== 'gone';
-  activities.menu(`📱 Phone · ${state.caps} caps`, [
+  return [
     ...flying.phoneRows(at, () => activities.phoned()),
     { label: busy ? `${MESSENGER.name} is ${messenger.phase === 'coming' ? 'on the way' : 'here'}` : `Call a bike messenger (${MAIL_PRICE.messenger} caps)`,
       note: busy ? (messenger.phase === 'coming' ? `About ${messenger.eta()} s out. Wait where you called from.` : 'Ride or walk up to them.') : o.ok ? `${MESSENGER.name} from ${MESSENGER.outfit} rides out, takes your ${o.note.replace(/ ·.*/, '')}` : o.note,
@@ -2216,10 +2224,11 @@ function phone() {
       } },
     ...(near ? [{ label: `Nearest ${near.kind === 'post' ? 'post office' : 'mailbox'}: ${US.far(Math.hypot(near.x - at.x, near.z - at.z))} ${compass(near.x - at.x, near.z - at.z)}`,
       note: `Mark it as the waypoint · ${near.kind === 'post' ? 'free' : `${MAIL_PRICE.box} cap`} to mail finds home`, go() { setWaypoint({ x: near.x, z: near.z }); save(); toast('Waypoint set.', 2); } }] : []),
-  ]);
+  ];
 }
 // The messenger: rides in on a track bike with a bag on their back, waits, takes the load, rides off.
 function messengerFrame(dt) {
+  for (const p of postIn(state, dt)) { take(p.slot, p.id, p.condition, true, 'came in the post from Long Tail Parts'); sound.pickup?.(); toast(`Post: ${p.name} is on your shelf at home, from Long Tail Parts.`, 6); save(); }
   if (!messenger) return;
   const carrying = loadWords(state), me = activities.standing() ?? bike, ev = messenger.tick(dt, me);
   if (ev === 'here') speak(MESSENGER.name, MESSENGER.outfit, `“Here. Hand it over.” Come up to ${MESSENGER.name}.`, 5);
@@ -2749,7 +2758,7 @@ function parkPose(p) {
 const swimHoles = createSwimHoles({ scene });   // the rope swings by the water, and the splashes (swimMesh.js)
 window.swimHoles = swimHoles;   // for poking at from the browser console
 const activities = createActivities({ heliCalls: () => heliCallable(state), renderer, talked, speech: { more: free => moreSaid(free), next: () => nextSaid(), say: (...a) => talkCard(...a) }, chat: name => repairs.chat(state, name), sat: (x, z) => storyEvents(repairs.sat(state, x, z)), dares: { flew: (...a) => dares.flew(...a), rest: (...a) => dares.rest(...a), touched: (...a) => dares.touched(...a), at: id => { const d = dares.list.find(q => q.id === id); return d && dares.open(d) && asks(d); },
-    marks: (x, z) => dares.list.filter(d => d.kind === 'hit' && Math.hypot(d.at[0] - x, d.at[2] - z) < 90).map(d => [...d.at, 0.6]) }, riderLook: r => personLook(someone(ROSTER.indexOf(r) + 1)), scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, drawBike: dt => poseBike(bikeMesh, bike, false, dt), award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), take, chart: () => fog.reveal(0, 0, world.HALF * 1.5), openShed: () => openParts('garage', true), phone: () => phone(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z), fell: (t, away, done) => fellTreeMesh(t, away, done), water: swimHoles, sky: () => flying.sky });
+    marks: (x, z) => dares.list.filter(d => d.kind === 'hit' && Math.hypot(d.at[0] - x, d.at[2] - z) < 90).map(d => [...d.at, 0.6]) }, riderLook: r => personLook(someone(ROSTER.indexOf(r) + 1)), scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, drawBike: dt => poseBike(bikeMesh, bike, false, dt), award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), take, chart: () => fog.reveal(0, 0, world.HALF * 1.5), openShed: () => openParts('garage', true), phone: () => phone(), calls: () => calls(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z), fell: (t, away, done) => fellTreeMesh(t, away, done), water: swimHoles, sky: () => flying.sky });
 window.activities = activities;   // the same
 // Boats (boating.js, boats.js): the canoes by the water, the Oru carried on the bike, the sailboats; afloat, a frame of its own.
 const boating = createBoating({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02),
@@ -5039,6 +5048,7 @@ addEventListener('keydown', e => {
   if (activities.busy() && e.code === 'Tab') e.preventDefault();   // on foot, Tab opens the bag, not the next link
   const screen = workshop.isOpen() || bigmap.isOpen() || settings.isOpen();
   if (e.code === 'KeyO' && !e.repeat && !workshop.isOpen() && !settings.isOpen() && (!activities.busy() || activities.onFoot())) { bigmap.close(); return jobs.open(); }   // the mission book, from the bike, on foot or the map
+  if (activities.onFoot() && !screen && e.code === 'KeyG') { if (e.repeat) return; return activities.cell.up ? activities.cell.hide() : phone(); }   // on foot and sat down, your phone, out and away
   if (activities.onFoot() && !screen && e.code === 'KeyM' && !e.repeat) return bigmap.open(here());   // walking about, the map opens as it does riding
   if (activities.onFoot() && !screen && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) activities.hotKey(e.code);   // 1 to 9 pick what is in hand
   if (activities.busy() && !screen && e.code !== 'Escape') return;   // off the bike, the keys only aim and throw
@@ -5697,6 +5707,7 @@ renderer.setAnimationLoop(now => {
     moveChairs(now);                                  // lifts, trains and ferries go on too (they stood still until 2026-12-24)
     if (activities.game() === 'menu') benchPictures();
     if (!activities.film.render()) renderer.render(scene, camera);
+    activities.cell.draw();
     return;
   }
   if (liftRide.on()) return liftFrame(dt, pad, now);
