@@ -1,16 +1,18 @@
 // Chapters one and two of Second Best Day Ever, indoors: the morning of the good day (waking, the last two parts on the bike, the kendama on the
 // porch, out through the gate), and, weeks later with a cast on, the desk (snow, the laptop, two lines typed with one finger). The room is home.js.
 import * as THREE from 'three';
+import { normalise } from '../catalogue.js';
 import { fuse, poseBike } from '../bikeMesh.js';
 import { buildStand } from '../itemMesh.js';
 import { openHome, bikeOf, FLOOR, HIS_BIKE, HIS } from './home.js';
 import { ease } from './stage.js';
+import { TOWN } from './cast.js';
 import { B, C, solid, createArm, createDama, theCat, chickadee, coffeePot, mug, steam, meow, bloop, squeak } from './props.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), lerp = (a, b, k) => a + (b - a) * k;
 
 export async function playRoom(which, { settings = {}, from, each, leave }) {
-  const winter = which === 'desk', H = openHome({ season: winter ? 'winter' : 'fall', desk: winter, how: { settings, leave } });
+  const winter = which === 'desk', H = openHome({ season: winter ? 'winter' : 'fall', desk: winter, friend: winter ? { shoes: 'in', note: 'soup is\non the\nstove' } : { shoes: 'out' }, how: { settings, leave } });
   const { S, scene, sound, input, R, light, top, TYPE, hung, deskThings, castRest, typeLine, pickUp } = H;
   let t = 0; H.set.ticks.push(dt => { t += dt; });
   const say = (words, secs) => S.line(words, secs);
@@ -141,7 +143,7 @@ export async function playRoom(which, { settings = {}, from, each, leave }) {
     let caught = false, misses = 0, boil = 0.25, song = 3, hinted = 0, tosses = 0, busy = true;
     S.par((function* () { for (; ;) { const dt = yield; cat.step(dt, 0, t); const p = pot.root.localToWorld(pot.spout.clone()); smoke.step(dt, p, 3 + boil * 9); pot.lid(boil > 0.6 ? Math.max(0, Math.sin(t * 34)) * (Math.sin(t * 3) > 0 ? 1 : 0.2) : 0); if (boil > 0.6 && Math.random() < dt * 5) sound.tone({ type: 'sine', freq: 180 + Math.random() * 130, to: 330, len: 0.08, vol: 0.02 }); if ((song -= dt) < 0) { song = 7; sound.song('chickadee', 0.5, 14); } } })());
     D.step(0.016, { x: 0, y: 0 }, at, f); D.view(S, at);
-    S.dark = 1; set.buttons('kendama'); S.later(() => set.buttons(null));
+    S.dark = 1; H.set.buttons('kendama'); S.later(() => H.set.buttons(null));
     const words = () => misses > 3 ? S.btn('go', 'Straight up. Leave the stick alone.') : misses ? S.btn('go', 'Toss it, and let it come down in the cup') : S.btn('go', 'Toss it up');
     S.par(S.fade(0, 1.2));
     S.hint(words());
@@ -152,7 +154,7 @@ export async function playRoom(which, { settings = {}, from, each, leave }) {
       if (u !== input.using) { u = input.using; S.hint(words()); }
       D.view(S, at);
     }
-    S.hint(); set.buttons(null); input.rumble(0.3, 0.3, 90);
+    S.hint(); H.set.buttons(null); input.rumble(0.3, 0.3, 90);
     boil = 1;
     for (let q = 0; q < 1.5;) { const dt = yield; q += dt; D.step(dt, { x: 0, y: 0 }, at, f); D.view(S, at); if (q > 0.3 && q - dt <= 0.3) S.say('Good enough.', 2.2); }
     // Coffee.
@@ -212,8 +214,15 @@ export async function playRoom(which, { settings = {}, from, each, leave }) {
     m.userData.hide?.forEach?.(o => { o.visible = false; });
     meow(sound, 0.06);
     const eye = [x + 0.35, 1.62, 0.85];
-    yield* S.shot([eye, [x - 2.5, 1.1, 2.6], 50], [eye, [4.35, 0.55, 0.45], 30], 1.3);
-    yield* S.wait(1); meow(sound, 0.05, 1.1); yield* S.wait(0.6);
+    // Up, by the look of him: his friend, who lives here too, with the first coffee.
+    const pal = S.folk({ ...TOWN.friend, kit: { ...TOWN.friend.kit, over: 'none', bottoms: 'baggies-navy' } }, 2.72, FLOOR, 0.8, 1.6, { rest: 0, hands: [null, [0.13, 1.18, 0.27]] }), cup = S.add(mug(0xe3b23c));
+    pal.see(eye); pal.tick = () => { pal.hand(1, cup.position); cup.position.y += 0.0; cup.rotation.y = pal.want.face; };
+    yield* S.shot([eye, [x - 2.5, 1.1, 2.6], 50], [eye, [3.6, 1.05, 0.62], 27], 1.5);
+    yield* S.wait(0.5); pal.want.talk = true; yield* S.line('Where are you going?', 1.5); pal.want.talk = false; yield* S.wait(0.25);
+    yield* S.line('Come up later. It’s a walk.', 1.9); yield* S.wait(0.3);
+    S.par((function* () { yield* S.wait(0.4); pal.do('nod'); })());
+    yield* S.shot([eye, [3.6, 1.05, 0.62], 27], [eye, [4.35, 0.55, 0.45], 24], 1.1);
+    meow(sound, 0.05, 1.1); yield* S.wait(0.6);
     yield* S.press('Pat the basket');
     sound.tock(); yield* S.wait(0.18); sound.tock();
     m.userData.hide?.forEach?.(o => { o.visible = true; });
