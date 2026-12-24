@@ -917,8 +917,8 @@ const BUILDINGS = [
   own('station', -334, 46, E1, { sign: 'Homespoke' }),
   own('shopwood', -107, 28, W1, { sign: 'Corner Store', color: 0x8c5a4a, seed: 17 }), own('shopwood', -118, 86, N1, { sign: 'Post Office', color: 0xe8e2d0, seed: 30 }),
   // the rows closed round the square: along the south, and at the north ends of both sides; the north itself stays open, for the mountains
-  own('shopwood', -175.2, 86, N1, { sign: 'B-Side Records', color: 0x4f6f7f, seed: 41 }), own('shopbrick', -149.5, 86.4, N1, { sign: 'The Upstairs Inn', color: 0xa8604a, seed: 43 }), own('shopwood', -139, 86, N1, { sign: 'Short Back & Sides', color: 0xe6dcc0, seed: 47 }), own('shopbrick', -128.4, 86.4, N1, { sign: 'Second Story Books', color: 0x7a4438, seed: 53 }),
-  own('shopbrick', -192, 6.4, E1, { sign: 'Nuts & Bolts Hardware', color: 0x9a6a4a, seed: 59 }), own('shopwood', -107, 14.6, W1, { sign: 'Cup & Saucer Diner', color: 0x8fb0a8, seed: 61 }),
+  own('shopwood', -175.2, 86, N1, { sign: 'B-Side Records', seed: 41 }), own('shopbrick', -149.5, 86.4, N1, { sign: 'The Upstairs Inn', seed: 43 }), own('shopwood', -139, 86, N1, { sign: 'Short Back & Sides', seed: 47 }), own('shopbrick', -128.4, 86.4, N1, { sign: 'Second Story Books', seed: 53 }),
+  own('shopbrick', -192, 6.4, E1, { sign: 'Nuts & Bolts Hardware', seed: 59 }), own('shopwood', -107, 14.6, W1, { sign: 'Cup & Saucer Diner', seed: 61 }),
   own('landing', -29, -514, E1),
   own('tophut', STORY.tophut.x, STORY.tophut.z, W1), own('lighthouse', -744, -156, E1), own('boathouse', ...e('boat', 0, -0.2), S1), own('barn', -262, 322, S1, { color: 0x9c4233 }), own('farmhouse', -228, 336, S1), { ...shack }, own('chandlery', -375, 446, W1, { wet: 1 }), own('mill', -179.5, 168, N1, { wet: 1 }), own('bothy', ...e('bothy', 0, 0), S1),
 ];
@@ -1101,7 +1101,7 @@ const places = {
   town: T, townFlat: 40, snug: 0.85, mud: 0.012, lowLifts: true,
   buildings: BUILDINGS, pieces: PIECES, quiet: [...spots.map(([x, z]) => [r1(x), r1(z), 5.5]), ...BEND.clear], bare: PIECES.flatMap(p => p[4]?.points && (p[0] === 'stoneWall' || p[0] === 'splitRail') ? p[4].points.map(([x, z]) => [x, z, 2.2]) : []),
   coop: { name: 'Homespoke Bike Co-op', x: coop.x - 6.6, z: coop.z, door: [coop.x - 4.5, coop.z], face: W1, sells: ['frame', 'drivetrain', 'brakes', 'tyres'], coffee: true, maps: true },
-  shopName: 'Spoke Street Cycles', framebuilder: 'Hill & Hollow Frames', framesNear: [-216, -4],
+  shopName: 'Spoke Street Cycles', framebuilder: 'Hill & Hollow Frames', framesNear: [-215, 40],
   bar: 'The Good Enough',
   store: 'The Corner Store', storeAt: BUILDINGS.findIndex(b => b.sign === 'Corner Store'), post: 'Homespoke Post Office', postAt: BUILDINGS.findIndex(b => b.sign === 'Post Office'),
   barNear: [-240, 92], barOwn: { own: 'shopwood', w: 9, d: 9, h: 7, sign: 'The Good Enough', color: 0x4a5a4a, tint: 0x4a5a4a, seed: 9, roof: 'gable' }, innNear: [-250, 40], golfNear: [-262, 108],
@@ -1120,7 +1120,7 @@ const places = {
   gliders: [{ name: 'Kite Hill Launch', x: STORY.launch.x, z: STORY.launch.z }, { name: 'West Top Launch', x: -396, z: -548 }],
   helipad: { name: 'Quiet Road Pad', x: STORY.helipad.x, z: STORY.helipad.z },
   canoes: [{ n: 'the boathouse', ...(([x, z]) => ({ x: r1(x), z: r1(z) }))(lk('The Long Look', -100, 3)) }],
-  courseNear: [-590, 20, 130], hushed: [[-60, 30, 300], [260, 60, 300], [600, -60, 200], [-62, 554, 60], [362, 168, 60]],
+  courseNear: [-590, 20, 130], hushed: [[-591, -411, 40], [-60, 30, 300], [260, 60, 300], [600, -60, 200], [-62, 554, 60], [362, 168, 60]],
   sprints: [['Fresh Bread', 26], ['Best Day', 26], ['Fernway', 24], ['Old Friend', 24], ['Kite Line', 24], ['Long Look Loop', 24], ['Golden Hour', 24], ['Lantern Wood', 22], ['Edge of Everything', 22], ['Early Bird', 24]],
   sights: SIGHTS, lamps: [], mown: [[52, 103, 3.2], ...Array.from({ length: 11 }, (_, i) => [52 + i * 4, r1(103 + i * 0.4), 4.2]), ...Array.from({ length: 4 }, (_, i) => [r1(347 - 0.717 * i * 2.6), r1(160 + 0.697 * i * 2.6), 3.6]), [r1(CORNER.P[0] + CORNER.u[0] * 9 - CORNER.left[0] * 3), r1(CORNER.P[1] + CORNER.u[1] * 9 - CORNER.left[1] * 3), 8], ...BEND.solids.filter(q => q[2] === 0.6).map(q => [q[0], q[1], 1.9])],
   hides: [[-190, 95, 'behind the bike shop'], [-98, 41, 'behind the café']],

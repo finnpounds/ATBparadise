@@ -77,12 +77,13 @@ export function buildOwn({ mirror }) {
     at: (x, z, r = 14) => [...houses.values()].reduce((m, h) => { const d = Math.hypot(h.b.x - x, h.b.z - z); return d < m[0] ? [d, h] : m; }, [r, null])[1],
     hold(h, yes = true) { h = typeof h === 'number' ? byNumber[h] : h; h.held = yes; h.key = ''; },
     // night: how dark it is, 0 to 1. clock: the hour. snowAt(x, z): how much lies there. eye: only what is near ticks.
-    frame(night, clock, snowAt, eye, t) {
-      const dark = Math.round(night * 20) / 20, dt = Math.min(0.1, Math.max(0, t - was)); was = t;
+    frame(night, clock, snowAt, eye, t, year) {
+      const dark = Math.round(night * 20) / 20, dt = Math.min(0.1, Math.max(0, t - was)), part = Math.round((((year % 12) + 12) % 12) * 10) / 10; was = t;
       for (const a of all) {
         const u = a.g.userData, s = Math.round(snowAt(a.x, a.z) * 10) / 10;
         if (u.snow && s !== a.at.snow) { a.at.snow = s; u.snow(s); }
         if (u.night && dark !== a.at.night) { a.at.night = dark; u.night(dark); }
+        if (u.season && part !== a.at.part) { a.at.part = part; u.season(part); }                            // months from 1 March
         if (u.step) { if (Math.abs(eye.x - a.x) < 250 && Math.abs(eye.z - a.z) < 250) u.step(dt); } else if (u.tick && Math.abs(eye.x - a.x) < 60 && Math.abs(eye.z - a.z) < 60) u.tick(t);
       }
       for (const h of houses.values()) evening(h, night, clock);
