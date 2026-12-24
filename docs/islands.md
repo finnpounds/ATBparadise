@@ -196,7 +196,12 @@ gap bridges (crossings.js); a tee and a piece of clothing (apparel.js); lift pla
     it (`inRock`), or its slopes stand out through the faces. Grass, snow and beds of darker stone are by face (crags.js).
   - A map can now also have `ledge` (as `HOMES` in biomes.js), `verge` (how dark a road's ditch is cut; 0.75 elsewhere) and `places.mown` (short grass), `places.quiet` (nothing grows or lies there).
   - An outpost that can be shut or open lights its own windows; every other house is lit by `evening` in ownBuildings.js, a shop until it shuts.
-  - Seen and ridden headless only: not felt by Finn, and frame times not measured on his Mac (square looking north 330 draw calls, 1.1 million triangles).
+  - On a map with `crags` the smoothing of the land (`SMOOTH`) skips a neighbour more than 4.5 m higher or lower, or a cliff tips the road beside it. `places.bare`: nothing grows there, but finds may lie in it. `HUSHED` also keeps
+    lone holes and stands away. `places.framesOwn`: the map's own frame shop is drawn by ownBuildings.js. Lost gear never falls in a `quiet` place (2026-12-24: one did, was taken out again, and the map was a gun short).
+  - Pieces and buildings change with the year: `userData.season(look)`, `look.t` in months from 1 March, `snow(k)`, `night(k)`. Pieces far away are not drawn.
+  - After any change of land, buildings or trees, place the ranges again: `tools/clubspots.mjs` and `tools/paintspots.mjs`.
+  - Seen and ridden headless only: not felt by Finn, and frame times not measured on his Mac. The heaviest of eight ways round, midsummer, 2 pm: square 699 draw calls and 1.26 million triangles, his street 690 and 1.26,
+    THE CORNER 692 and 1.27, Lantern Wood 385 and 0.90, the top 370 and 0.94; the middle of The Big Ring's town is 623 to 806 and 1.34 to 1.67.
 - **Homespoke's outposts have two looks, shut and open (2026-12-24, `src/countryBuildings.js`; Claude's design, not seen by Finn in the game yet).** Finn's story needs places that come alive as he fixes them. The top hut, the lighthouse and the
   Sunrise Shack each start shut. `ownTown.of('tophut')[0].g.userData` has `open(0|1)`, `isOpen`, and `light(null|0|1)`: `null` and the big light follows `open`; `0` and nothing there is lit, the windows too (the power cut); `1` and the big light burns though the place is shut.
   Both looks are in one mesh, sorted so that a draw range shows one or the other: one draw call, about 5,000 triangles or fewer (the open hut 5,700). Open adds one mesh of smoke (hut and lighthouse) and one sprite, `beacon`, the light seen from afar.
