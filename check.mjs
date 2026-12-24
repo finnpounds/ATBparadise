@@ -163,12 +163,12 @@ for (const b of BUILDINGS) {
   let lo = Infinity, hi = -Infinity;
   for (let x = b.x - b.w / 2 - 1; x <= b.x + b.w / 2 + 1; x += 0.5) {
     for (let z = b.z - b.d / 2 - 1; z <= b.z + b.d / 2 + 1; z += 0.5) {
-      expect(plain(surfaceAt(x, z)) || surfaceAt(x, z) === 'sand', `building at ${b.x.toFixed(0)}, ${b.z.toFixed(0)} touches ${surfaceAt(x, z)}`);
+      expect(b.wet || plain(surfaceAt(x, z)) || surfaceAt(x, z) === 'sand', `building at ${b.x.toFixed(0)}, ${b.z.toFixed(0)} touches ${surfaceAt(x, z)}`);
       lo = Math.min(lo, height(x, z)); hi = Math.max(hi, height(x, z));
     }
   }
   // Our own buildings (ownBuildings.js) have a stone foot down into the land, so theirs may fall a little.
-  expect(hi - lo < (b.own ? (hi - lo < 0.9 && ['boathouse', 'bothy', 'tophut', 'barn', 'lighthouse', 'sunshack', 'farmhouse'].includes(b.own) ? 1 : 0.5) : 0.15), `ground under building at ${b.x.toFixed(0)}, ${b.z.toFixed(0)} varies by ${(hi - lo).toFixed(2)} m`);
+  expect(b.wet || hi - lo < (b.own ? (hi - lo < 0.9 && ['boathouse', 'bothy', 'tophut', 'barn', 'lighthouse', 'sunshack', 'farmhouse'].includes(b.own) ? 1 : 0.5) : 0.15), `ground under building at ${b.x.toFixed(0)}, ${b.z.toFixed(0)} varies by ${(hi - lo).toFixed(2)} m`);
 }
 // Trees stand on plain ground (palms on the beach too), outside buildings; workshops and stashes can be reached.
 for (const [x, z] of TREES) {

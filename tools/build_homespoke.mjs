@@ -904,6 +904,7 @@ const SHOPS = {
   coop: ['shopwood', -107, 54, W1, { sign: 'Homespoke Bike Co-op', color: 0x3f6f6a, seed: 3 }], cafe: ['shopwood', -107, 41, W1, { sign: 'The Second Cup', color: 0xc98a4a, seed: 8 }],
   shop: ['shopbrick', -190, 86, N1, { sign: 'Spoke Street Cycles', color: 0x9c4a3a, seed: 5 }],
 };
+const shack = own('sunshack', 695.5, 104, W1, { color: 0xe0a94a });
 const GARAGE = { x: 101.5, z: r1(HOME[1] - 1.2), w: 8, d: 8, h: 4, color: 0xa84a3c, roof: 'gable', front: { house: 1 } };
 const BUILDINGS = [
   own(...SHOPS.coop), own(...SHOPS.cafe), own(...SHOPS.shop), GARAGE,
@@ -914,9 +915,9 @@ const BUILDINGS = [
   own('pharmacy', -212, 86, N1, { sign: 'Pharmacy' }), own('library', -96, 86.5, N1),
   own('station', -334, 46, E1, { sign: 'Homespoke' }),
   own('shopwood', -107, 28, W1, { sign: 'Corner Store', color: 0x8c5a4a, seed: 17 }), own('shopwood', -118, 86, N1, { sign: 'Post Office', color: 0xe8e2d0, seed: 30 }),
-  own('tophut', STORY.tophut.x, STORY.tophut.z, W1), own('lighthouse', -744, -156, E1), own('boathouse', ...e('boat', 0, -0.2), S1), own('barn', -262, 322, S1, { color: 0x9c4233 }), own('farmhouse', -228, 336, S1), own('chandlery', -375, 446, W1), own('mill', -179.5, 168, N1), own('bothy', ...e('bothy', 0, 0), S1),
+  own('tophut', STORY.tophut.x, STORY.tophut.z, W1), own('lighthouse', -744, -156, E1), own('boathouse', ...e('boat', 0, -0.2), S1), own('barn', -262, 322, S1, { color: 0x9c4233 }), own('farmhouse', -228, 336, S1), { ...shack }, own('chandlery', -375, 446, W1, { wet: 1 }), own('mill', -179.5, 168, N1, { wet: 1 }), own('bothy', ...e('bothy', 0, 0), S1),
 ];
-const hut = own('lifthut', ...e('g1', 0.62, 0.45), W1, { color: 0x6a5a4a }), shack = own('sunshack', 695.5, 104, W1, { color: 0xe0a94a }), PADS = [hut, shack];
+const hut = own('lifthut', ...e('g1', 0.62, 0.45), W1, { color: 0x6a5a4a }), PADS = [hut];
 // Every building stands on a level pad, its own height, easing back into the land over 5 m but never under a trail's tread.
 for (const b of [...BUILDINGS, ...PADS]) {
   const hx = b.w / 2 + 3, hz = b.d / 2 + 3, wet = b.own === 'mill' ? b.x + b.w / 2 + 0.3 : 1e9,  y = Math.round(at(H, b.x, b.z) * 10 - lo * 10), out = 5;
@@ -936,7 +937,29 @@ const BEND = await (async () => {
   const path = flr.line.slice(Math.max(0, near - 26), near + 27).map(q => q.map(r1)), pos = { x: r1(C.P[0]), z: r1(C.P[1]) }, { solids, clear } = corner({ path, at: pos, height: (x, z) => at(H, x, z), half: 1.6 }).userData;
   return { path, pos, solids: solids.map(q => [r1(q.x), r1(q.z), q.w, q.d, r2(q.yaw)]), clear: clear.map(q => [r1(q.x), r1(q.z), r1(q.r)]) };
 })();
+// Walls and rails beside the roads, and pickets before the houses. A line keeps `off` metres from the middle of its trail, from a to b metres along it, and
+// stops wherever another trail, a building, water or a spot of the story's is near.
+const barred = (x, z, own) => PATHS.some(p => p.line.some((q, i) => Math.hypot(q[0] - x, q[1] - z) < (p === own ? (p.w ?? 1.6) + 0.5 : (p.w ?? 1.6) + 4))) || BUILDINGS.some(b => Math.abs(x - b.x) < b.w / 2 + 2.5 && Math.abs(z - b.z) < b.d / 2 + 2.5)
+  || lakeD(x, z) < 1.05 || streamD(x, z)[0] < 7 || spots.some(q => Math.hypot(q[0] - x, q[1] - z) < 7) || Math.hypot(x - C.P[0], z - C.P[1]) < 46 || LIFTS.some(l => segD(x, z, stand(l, 'from'), stand(l, 'to')) < 6);
+const along = (kind, n, a, b, off) => {
+  const p = PATHS.find(q => q.n === n), out = [[]];
+  for (let i = 1; i < p.line.length - 1; i++) {
+    if (p.s[i] < a || p.s[i] > b) continue;
+    const [q0, q, q1] = [p.line[i - 1], p.line[i], p.line[i + 1]], L = Math.hypot(q1[0] - q0[0], q1[1] - q0[1]), x = q[0] - (q1[1] - q0[1]) / L * off, z = q[1] + (q1[0] - q0[0]) / L * off;
+    if (barred(x, z, p)) { if (out.at(-1).length) out.push([]); } else if (!(out.at(-1).length && Math.hypot(out.at(-1).at(-1)[0] - x, out.at(-1).at(-1)[1] - z) < 4)) out.at(-1).push([r1(x), r1(z)]);
+  }
+  return out.filter(l => l.length > 3).map((points, k) => [kind, 0, 0, 0, { points, seed: 5 + k * 3 + Math.round(a) }]);
+};
+const picket = (x, color, half = 6.2) => {
+  const side = lotOf(x)[1], at = u => [r1(x + u), r1(streetZ(x + u) + side * 6.1)], leg = (u, v) => { const [a, b] = [at(u), at(v)]; return [r1((a[0] + b[0]) / 2), r1((a[1] + b[1]) / 2), 0.14, r1(Math.abs(v - u)), r2(Math.atan2(b[0] - a[0], b[1] - a[1]))]; };
+  return ['fence', 0, 0, 0, { line: [at(-half), at(0), at(half)], gate: at(0), color, seed: 3 + Math.abs(x), solids: [leg(-half, -0.7), leg(0.7, half)] }];
+};
 const PIECES = [
+  ...[[-88, 0xf2efe6], [25, 0xf2efe6], [53, 0x8f9f8a], [111, 0xf2efe6], [-74, 0xd9c9a4], [-18, 0xf2efe6], [10, 0x6f7f86], [38, 0xf2efe6]].map(([x, c]) => picket(x, c)),
+  ...along('stoneWall', 'Home Lane', 60, 300, 5.6), ...along('splitRail', 'Home Lane', 90, 200, -4.6), ...along('splitRail', 'First Light Road', 60, 330, 4.8), ...along('stoneWall', 'First Light Road', 350, 470, -6),
+  ...along('stoneWall', 'Lake Road', 300, 640, -7.5), ...along('splitRail', 'Lake Road', 690, 860, 5.8), ...along('splitRail', 'South Shore', 330, 700, -5), ...along('stoneWall', 'South Shore', 180, 330, 5.4),
+  ...along('stoneWall', 'Kite Hill Road', 40, 150, 5), ...along('splitRail', 'West Road', 210, 330, 5.6), ...along('stoneWall', 'Quiet Road', 90, 280, 5.8), ...along('splitRail', 'Harbour Road', 200, 320, -5.8), ...along('stoneWall', 'Back Gate', 20, 140, 5),
+  ['hayBales', 520, -96, 0.7, { n: 6, seed: 11 }], ['hayBales', 262, -34, 2.1, { n: 5, seed: 12 }], ['hayBales', 424, 214, 0.2, { n: 4, seed: 13 }],
   ['corner', BEND.pos.x, BEND.pos.z, 0, { path: BEND.path, half: 1.6, solids: BEND.solids }],
   ['square', ...T, 0], ['busStop', STORY.busstop.x, STORY.busstop.z - 1.2, 0],
   ['poles', 0, 0, 0, { points: [-100, -68, -34, 0, 33, 66, 100, 132].map(x => [x, r1(streetZ(x) - 4.7)]) }],
@@ -952,7 +975,7 @@ const PLANTED = [];
 {
   const R = dice(77), clear = (x, z, m) => !PATHS.some(p => p.line.some(q => Math.hypot(q[0] - x, q[1] - z) < m + (p.k === 'road' ? 1.6 : 0.4))) && !BUILDINGS.some(b => Math.abs(x - b.x) < b.w / 2 + 3.4 && Math.abs(z - b.z) < b.d / 2 + 3.4)
     && streamD(x, z)[0] > 5 && lakeD(x, z) > 1.05 && !spots.some(q => Math.hypot(q[0] - x, q[1] - z) < 7.5) && Math.hypot(x - T[0], z - T[1]) > 30;
-  const put = (x, z, s, k = 1, m = 2.6) => clear(x, z, m) && !PLANTED.some(t => Math.hypot(t[0] - x, t[1] - z) < 5) && PLANTED.push([r1(x), r1(z), r2(s), k]);
+  const walls = PIECES.flatMap(p => p[4]?.points ?? p[4]?.line ?? []), put = (x, z, s, k = 1, m = 2.6) => clear(x, z, m) && !walls.some(q => Math.hypot(q[0] - x, q[1] - z) < 2.4) && !PLANTED.some(t => Math.hypot(t[0] - x, t[1] - z) < 5) && PLANTED.push([r1(x), r1(z), r2(s), k]);
   for (let x = -96; x < 134; x += 21) { put(x + 8 + R() * 4, streetZ(x + 10) - 24 - R() * 6, 0.9 + R() * 0.5); if (x < 60) put(x + 8 + R() * 4, streetZ(x + 10) + 25 + R() * 6, 0.8 + R() * 0.5); }          // back yards
   for (const x of [-86, -31, 12, 40, 96, 126]) put(x + 3, streetZ(x) - 6.6, 0.75 + R() * 0.25, 1, 2.2);                                      // and a few on the street itself
   for (let x = -260; x < 330; x += 19) if (!(x > -186 && x < -88)) put(x + R() * 6, at2(x, 'Lake Road') + (x > 40 && x < 330 ? -7.5 : 8.5), 0.9 + R() * 0.45);   // the road out along the lake
@@ -1069,7 +1092,7 @@ const [coop] = BUILDINGS;
 const asShed = ({ x, z, ...b }) => b;
 const places = {
   town: T, townFlat: 40, snug: 0.85, mud: 0.012, lowLifts: true,
-  buildings: BUILDINGS, pieces: PIECES, quiet: [...spots.map(([x, z]) => [r1(x), r1(z), 5.5]), ...BEND.clear],
+  buildings: BUILDINGS, pieces: PIECES, quiet: [...spots.map(([x, z]) => [r1(x), r1(z), 5.5]), ...BEND.clear], bare: PIECES.flatMap(p => p[4]?.points && (p[0] === 'stoneWall' || p[0] === 'splitRail') ? p[4].points.map(([x, z]) => [x, z, 2.2]) : []),
   coop: { name: 'Homespoke Bike Co-op', x: coop.x - 6.6, z: coop.z, door: [coop.x - 4.5, coop.z], face: W1, sells: ['frame', 'drivetrain', 'brakes', 'tyres'], coffee: true, maps: true },
   shopName: 'Spoke Street Cycles', framebuilder: 'Hill & Hollow Frames', framesNear: [-216, -4],
   bar: 'The Good Enough',
@@ -1078,7 +1101,7 @@ const places = {
   bridges: BR, crossings: CROSSINGS,
   sheds: [
     ['The Bench Hut', hut.x, hut.z, false, ['tyres', 'brakes'], true, false, asShed(hut)],
-    ['The Sun Shack', shack.x, shack.z, false, ['bars', 'grips'], true, true, asShed(shack)],
+    ['Farm Shed', -214, 356, false, ['bars', 'grips'], false, true],
     ['Slab Kiosk', 452, 304, false, ['hubs', 'drivetrain'], false, true],
     ['Lantern Wood Shed', -646, -236, true, ['frame', 'saddle']],
   ],

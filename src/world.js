@@ -406,7 +406,7 @@ BUILDINGS.forEach(b => stamp(keepClear, b.x, b.z, Math.hypot(b.w, b.d) / 2 + 3, 
 if (REPAIRS) for (const o of Object.values(REPAIRS).flat()) stamp(keepClear, o.x, o.z, 4, 3);
 export const QUIET = PLACES.quiet ?? [];
 export const MOWN = PLACES.mown ?? [];                   // where the meadow grass is kept short: [x, z, how far]
-for (const [x, z, r] of QUIET) stamp(keepClear, x, z, r, 3);   // spots a map's story wants left bare: nothing grows, lies or stands there
+for (const [x, z, r] of [...QUIET, ...(PLACES.bare ?? [])]) stamp(keepClear, x, z, r, 3);   // spots a map's story wants left bare: nothing grows, lies or stands there
 
 // Which sites and built jumps can reach a spot, by 64 m square (each list in the order of the whole one), so height()
 // doesn't try every one of them every time.
