@@ -1768,7 +1768,7 @@ export const PLATES = [];
   };
   const trails = PATHS.filter(p => p.surface !== 'road' && p.pts.length >= 4);
   for (const id of ['buck', 'xt15']) {
-    for (let tries = 0; tries < 400; tries++) {
+    for (let tries = 0; tries < 1500; tries++) {   // 400 was enough on the older maps, which stop at the same try as before
       const p = trails[Math.floor(dice() * trails.length)], i = 2 * Math.floor(dice() * p.pts.length / 2), a = dice() * 6.283, off = 8 + dice() * 8;
       const x = p.pts[i] + Math.cos(a) * off, z = p.pts[i + 1] + Math.sin(a) * off;
       if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 200 * SNUG
