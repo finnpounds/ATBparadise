@@ -6978,7 +6978,7 @@ console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n 
 let failed = fail.length > 0;
 if (!process.env.MAP) {
   const { spawnSync } = await import('child_process');
-  for (const id of Object.keys(MAPS).filter(id => !MAPS[id].retired)) if (id !== MAP_ID) {
+  if (!process.env.ALONE) for (const id of Object.keys(MAPS).filter(id => !MAPS[id].retired)) if (id !== MAP_ID) {   // ALONE: pages.yml has each map on a machine of its own
     console.log(`\n======== ${MAPS[id].name} (MAP=${id}) ========`);
     failed = spawnSync(process.execPath, [new URL(import.meta.url).pathname], { env: { ...process.env, MAP: id }, stdio: 'inherit' }).status !== 0 || failed;
   }
