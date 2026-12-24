@@ -127,6 +127,12 @@ const queue = [];
 let sleeping = false, sleptAt = null;
 // Something done: did('discgolf'), did('boat', 35), did('discgolf', 1, 'Hollis Course'). Read on the next tick.
 export function did(id, n = 1, detail = null) { if (ACT[id] && queue.length < 200) queue.push([id, n, detail]); }
+// The second story keeps no day sheet and pays no trophies, but its outposts wait on how often a thing was done
+// (second/ch6posts.js: the disc round, the tent). So there what was done is only counted.
+export function tally(state) {
+  const T = trophies(state);
+  while (queue.length) { const [id, n] = queue.shift(); T.n[id] = (T.n[id] ?? 0) + n; }
+}
 // The record of things done by map (the passport reads it): n times, the first and last date. detail adds a second
 // entry for that particular place or course as well as the activity's own.
 export function logDone(state, id, n = 1, detail = null, map = MAP_ID) {
