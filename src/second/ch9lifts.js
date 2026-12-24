@@ -18,8 +18,8 @@ export const HOURS = [10, 11.6, 13, 14.3, 15.4];
 const LIFTS = ['Summit Chair', 'Kettle Chair', 'West Chair', 'Town Gondola'], REST = ['East Chair', 'Kite Tow', 'Slab Tow', 'Corner Tow'];
 
 export function lift(D, { wrapUp, RACK, WINTER }) {
-  const { S, P, sound, host, height, ground, world } = D, own = k => { const h = k === 'hut' ? window.ownTown?.at(P.tophut.x, P.tophut.z) : window.ownTown?.at(P.landing.x, P.landing.z); return h; };
-  const spot = (k, x, y, z) => { const h = own(k), p = k === 'hut' ? P.tophut : P.landing; return h ? h.g.localToWorld(V(x, y, z)) : V(p.x + x, height(p.x, p.z) + y, p.z + z); }, faceOf = k => own(k)?.g.rotation.y ?? P[k === 'hut' ? 'tophut' : 'landing'].face ?? 0;
+  const { S, P, sound, host, height, ground, world } = D, own = k => { const h = k === 'hut' ? window.ownTown?.at(P.tophut.x, P.tophut.z) : window.ownTown?.at(P.hutlift.x, P.hutlift.z); return h; };
+  const spot = (k, x, y, z) => { const h = own(k), p = k === 'hut' ? P.tophut : P.hutlift; return h ? h.g.localToWorld(V(x, y, z)) : V(p.x + x, height(p.x, p.z) + y, p.z + z); }, faceOf = k => own(k)?.g.rotation.y ?? P[k === 'hut' ? 'tophut' : 'landing'].face ?? 0;
   const got = () => noted('nine') ?? {}, did = o => note('nine', { ...got(), ...o }), dist = (p, q = D.me()) => Math.hypot(p.x - q.x, p.z - q.z), flying = () => !!window.flying?.on();
   const line = n => world.LIFTS.find(l => l.name === n), at = (l, end, u, v) => { const s = l.stops.find(q => q.at === end); return { x: s.x + l.ux * u + l.uz * v, z: s.z + l.uz * u - l.ux * v }; };
   const open = () => { for (const k of ['hut', 'landing']) own(k)?.g.userData.open?.(1); };
@@ -68,7 +68,7 @@ export function lift(D, { wrapUp, RACK, WINTER }) {
       if (!got().bread) {
         D.goal('Bread, for the top hut', sl); yield* D.taken(() => Pl.at(), 'ask', 5.6); const him = () => V(D.me().x, height(D.me().x, D.me().z) + 1.5, D.me().z); Pl.see(him());
         S.say('What did you do yesterday?', 2); yield* S.wait(2.3); Pl.see(sled.localToWorld(V(0, 0.4, 0))); yield* S.wait(1.7); Pl.see(sled.localToWorld(V(-14, 9, 12))); yield* S.wait(1.6); Pl.see(him());
-        yield* D.talk(Pl, ['Pell: It came out late.', 'Pell: We ate it on the station roof. It was still hot.', ...(typeof noted('baker') === 'string' ? [`Pell: ${noted('baker')}`] : [])]); yield* S.wait(2.2); yield* D.taken(() => Pl.at(), 'buy the bread', 5.6); sled.userData.sold(); sound.pickup(); Pl.do('give', him()); did({ bread: 1 }); host.save();
+        yield* D.talk(Pl, ['Pell: It came out late.', 'Pell: We ate it on the station roof. It was still hot.', ...(noted('baker') ? [{ cat: 'Pell: You gave the cat the crust.', him: 'Pell: You had the crust.' }[noted('baker').crust] ?? 'Pell: Everybody else was asleep.'] : [])]); yield* S.wait(2.2); yield* D.taken(() => Pl.at(), 'buy the bread', 5.6); sled.userData.sold(); sound.pickup(); Pl.do('give', him()); did({ bread: 1 }); host.save();
       }
       // The drift.
       const by = () => dist(heli) < 16 ? { ...D.me() } : null;
@@ -116,7 +116,7 @@ export function lift(D, { wrapUp, RACK, WINTER }) {
   function* up() {
     over();
     if (noted('coat')) wrapUp(D, noted('coat'));
-    D.stopped.clear(); host.month(WINTER); D.sky('high', { wind: 0 }); open(); day.to = HOURS[4]; const b = P.landing; D.place(b.x + 9.5, b.z + 6.6, -2.2);
+    D.stopped.clear(); host.month(WINTER); D.sky('high', { wind: 0 }); open(); day.to = HOURS[4]; const b = P.hutlift; D.place(b.x + 9.5, b.z + 6.6, -2.2);
     const Bp = spot('landing', 0.1, 0, 3.3), Bv = D.folk(MADE.bev, Bp.x, Bp.z, faceOf('landing'), { rest: 1 }), hut = spot('hut', 0, 0, 7.4), Op = spot('hut', 1.2, 0, 6.2), O = D.folk(MADE.otto, Op.x, Op.z, faceOf('hut'), { rest: 0 }), f = faceOf('hut');
     const who = [['halfwheel', -2.6, 7.0], ['soup', -3.8, 7.2], ['two_left_feet', 3.6, 6.6], ['snacks', 2.7, 7.6], ['hedge', -5.2, 6.4], ['onTime_44', 4.8, 7.4], ['Guest 7', -1.6, 5.9]].map(([n, x, z], i) => { const p = spot('hut', x, 0, z), F = D.folk(CROWD[n], p.x, p.z, f + (x < 0 ? 0.6 : -0.6), { rest: i % 4 }); F.tag(n); return F; });
     talkers([[who[4], ["hedge: It's dark at half past four. That's the part I came here to get away from.", 'hedge: Is that thyme?'], 'hedge'], [who[5], ["onTime_44: I'm not saying it isn't pretty.", 'onTime_44: My feet are cold. My FEET.'], 'onTime_44'], [who[6], ['Guest 7: They cut a hole in it. The pond. I had a go.'], 'Guest 7'], [who[0], ['halfwheel: He says ten minutes. He said that in July.'], 'halfwheel']]); steams(D, S, [Bv, O, ...who]); S.par(day(HOURS[4]));
