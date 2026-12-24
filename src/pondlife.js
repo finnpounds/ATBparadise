@@ -9,7 +9,7 @@ import * as world from './world.js';
 import { pieceAt } from './fishing.js';
 import { banks, logs, isSea, hash } from './shore.js';
 import { bakeFlat } from './partMesh.js';
-import { blob, stick } from './animals.js';
+import { blob, stick } from './creature.js';
 import { fireflies, frogsOut, bullfrogs, frogsCall, turtlesOut } from './ambience.js';
 
 const only = g => bakeFlat(g).children[0].geometry;   // a little group made one geometry with its colours on it

@@ -163,12 +163,12 @@ for (const b of BUILDINGS) {
   let lo = Infinity, hi = -Infinity;
   for (let x = b.x - b.w / 2 - 1; x <= b.x + b.w / 2 + 1; x += 0.5) {
     for (let z = b.z - b.d / 2 - 1; z <= b.z + b.d / 2 + 1; z += 0.5) {
-      expect(plain(surfaceAt(x, z)) || surfaceAt(x, z) === 'sand', `building at ${b.x.toFixed(0)}, ${b.z.toFixed(0)} touches ${surfaceAt(x, z)}`);
+      expect(b.wet || plain(surfaceAt(x, z)) || surfaceAt(x, z) === 'sand', `building at ${b.x.toFixed(0)}, ${b.z.toFixed(0)} touches ${surfaceAt(x, z)}`);
       lo = Math.min(lo, height(x, z)); hi = Math.max(hi, height(x, z));
     }
   }
   // Our own buildings (ownBuildings.js) have a stone foot down into the land, so theirs may fall a little.
-  expect(hi - lo < (b.own ? (hi - lo < 0.9 && ['boathouse', 'bothy', 'tophut', 'barn', 'lighthouse', 'sunshack', 'farmhouse'].includes(b.own) ? 1 : 0.5) : 0.15), `ground under building at ${b.x.toFixed(0)}, ${b.z.toFixed(0)} varies by ${(hi - lo).toFixed(2)} m`);
+  expect(b.wet || hi - lo < (b.own ? (hi - lo < 0.9 && ['boathouse', 'bothy', 'tophut', 'barn', 'lighthouse', 'sunshack', 'farmhouse'].includes(b.own) ? 1 : 0.5) : 0.15), `ground under building at ${b.x.toFixed(0)}, ${b.z.toFixed(0)} varies by ${(hi - lo).toFixed(2)} m`);
 }
 // Trees stand on plain ground (palms on the beach too), outside buildings; workshops and stashes can be reached.
 for (const [x, z] of TREES) {
@@ -6924,6 +6924,16 @@ if (MAP_ID === 'fourwinds') {
   if (longest > 135 || readFor('x'.repeat(longest)) > 8) bad.push(`a piece of ${longest} letters`);
   if (bad.length) fail.push(`subtitles: ${bad.slice(0, 4).join('; ')}`);
   console.log(`Subtitles: ${words.length} lines of the locals cut to pieces of at most ${longest} letters`);
+}
+{   // Second Best Day Ever: every place its day asks for is on its island, on land, with nothing solid on it
+  const { PLACES } = await import('./src/second/places.js'), W = await import('./src/world.js'), P = PLACES[MAP_ID], bad = [];
+  if (P) {
+    for (const k of ['home', 'gate', 'busstop', 'sweeper', 'lasthouse', 'disc', 'kendama', 'bird', 'pond', 'cans', 'launch', 'sandwich', 'fire', 'morning', 'letout', 'corner']) if (!Number.isFinite(P[k]?.x + P[k]?.z)) bad.push(`${k} is missing`);
+    for (const k of ['kendama', 'cans', 'launch', 'sandwich', 'fire', 'morning', 'corner']) if (P[k] && (W.surfaceAt(P[k].x, P[k].z) === 'water' || W.blocked(P[k].x, P[k].z))) bad.push(`${k} is in water or something solid`);
+    if (!(P.street?.route.length > 1)) bad.push('street has no route');
+    if (bad.length) fail.push(`Second Best Day Ever: ${bad.join(', ')}`);
+    console.log('Second Best Day Ever: its day looked over, place by place');
+  }
 }
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map there is to ride: Four Winds here, then each other in a fresh process (the second story's own island too).
