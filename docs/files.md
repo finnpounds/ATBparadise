@@ -165,6 +165,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/biomes.js` | Looks only: a made-up map's `biomes` (patches of country, each an ellipse with a soft, wobbling rim and maybe a height band) and which one a place or a tree belongs to. main.js draws trees and ground by them. |
 | `src/falls.js`, `src/waterMesh.js` | Waterfalls: falls.js finds them (no rendering, no dice); waterMesh.js draws them, their foam, and the shallows and surf along the shores. Looks and sound only. |
 | `src/meadow.js` | Looks only: the meadow grass round the camera. |
+| `src/homeCountry.js` | Looks only: what people made out in the country on Homespoke: Lantern Wood's lanterns, Sundown Field's bench, the hot spring, garden plots, the pharmacist's hedge, stiles, gates. `COUNTRY[kind]({ ground })` makes one. |
+| `src/homePlots.js` | The same things as sizes and places, no rendering: what is solid, stood on and sat on, where lanterns hang along a trail, `plotAt` (one put down in the world, its boxes on or off), `onPlot` (no long grass there). |
 | `src/gather.js` | Looks only: which trees and bushes are drawn. main.js's trees are written down in a mesh a 250 m square and kind, and never drawn; the ones in view, and those that can cast a shadow in the picture, are copied into one mesh a shape (`createGather`). |
 | `src/trees.js` | Looks only: the fuller trees near the camera (spruce, lumpy crowns, birch, redwood). |
 | `src/fills.js` | What fills Four Winds' empty stretches (`FILLS`: humps, a table, berms, skinnies, two sprints, sights), laid last of all (`layFills`, main.js and check.mjs), and the stops: sights that give a snack or coffee once a restock, or mend the bike. No rendering. |
