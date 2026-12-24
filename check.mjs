@@ -5382,6 +5382,38 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(A.ACTS.every(a => B.deeds({ did: { [a.id]: 2 } })[0]?.[1]), 'day book: a thing to do has no words');
 }
 
+// The bell that answers (bells.js; Finn, 2026-12-24): on any street of any town, never somewhere you can see; stroke for stroke; and never found.
+{
+  const B = await import('./src/bells.js'), bad = new Set();
+  let dice = 7, streets = 0, blind = 0, seen = 0, moved = 0;
+  const roll = () => (dice = dice * 16807 % 2147483647) / 2147483647;
+  const answer = (bells, t, x, z, rings, quiet = true) => { for (const r of rings) bells.ring(t + r, x, z, 2500, quiet); const out = []; for (let s = t + rings.at(-1); s < t + rings.at(-1) + 9; s += DT) out.push(...bells.step(s, x, z)); return out; };
+  for (const b of BUILDINGS) {
+    const line = world.nearestPath(b.x, b.z), [x, z] = [b.x + b.w / 2 + 2.5, b.z + b.d / 2 + 2.5];
+    if (line[0] > 30 || blocked(x, z) || !B.onStreet(x, z)) continue;
+    streets++;
+    const bells = B.createBells({ roll }), near = BUILDINGS.filter(q => Math.hypot(q.x - x, q.z - z) < 130);
+    let got = answer(bells, 0, x, z, [0, 0.5, 1.5]);
+    if (!got.length) got = answer(bells, 40, x, z, [0, 0.5, 1.5]);   // nobody in the first time: never twice running
+    if (!got.length) { blind++; continue; }
+    if (got.length !== 3 || Math.abs(got[1].t - got[0].t - 0.5) > 0.02 || Math.abs(got[2].t - got[1].t - 1) > 0.02) bad.add('it does not give back what was rung');
+    if (!B.unseen(near, x, z, got[0]) || blocked(got[0].x, got[0].z, 0)?.kind === 'building') seen++;
+    const next = answer(bells, 52, got[0].x, got[0].z, [0]);          // ridden straight to where it was: it is somewhere else by then
+    if (next.length && Math.hypot(next[0].x - got[0].x, next[0].z - got[0].z) < 26) moved++;
+  }
+  if (seen) bad.add(`${seen} answers from in plain sight`);
+  if (moved) bad.add(`${moved} times it was still there when looked for`);
+  if (blind > streets * 0.1) bad.add(`no hidden corner on ${blind} of ${streets} streets`);
+  if (!B.shave([0, 0.6, 0.9, 1.2, 1.8]) || B.shave([0, 0.5, 1, 1.5, 2]) || B.shave([0, 0.6, 0.9, 1.2])) bad.add('shave and a haircut is not known, or everything is');
+  if (streets) {
+    const b = BUILDINGS.find(q => B.onStreet(q.x + q.w / 2 + 2.5, q.z + q.d / 2 + 2.5) && B.corner(q.x + q.w / 2 + 2.5, q.z + q.d / 2 + 2.5, roll)), x = b.x + b.w / 2 + 2.5, z = b.z + b.d / 2 + 2.5, bells = B.createBells({ roll });
+    if (answer(bells, 0, x, z, [0], false).length) bad.add('it answers in a race');
+    let n = 0, t = 50; for (let i = 0; i < 12; i++, t += 9) n += answer(bells, t, x, z, [0]).length > 0;
+    if (n < 6 || n > 8) bad.add(`it answers ${n} times of 12 before it says good night`);
+  }
+  if (bad.size) fail.push(`bells: ${[...bad].join('; ')}`);
+  console.log(`\nBells: ${streets} spots on streets, an answer from out of sight on ${streets - blind}`);
+}
 // More life in the world (Finn, 2026-12-21): a swing off every rope lands you in deep water, further out from higher up, with time
 // for a flip; let go too soon and you are back on the bank; every turtle's log lies in the water clear of the trails; and what is
 // heard and seen keeps to its month and hour.
@@ -7361,6 +7393,34 @@ if (world.BUILDINGS.some(b => b.own === 'library')) {   // the tiny radio and th
   if (least < 0.25 || edge > 1e-9) bad.push(`the picture folds or comes off its edges (${least.toFixed(2)}, ${edge})`);
   if (bad.length) fail.push(`glowcap: ${bad.join('; ')}`);
   console.log(`Glowcap: by ${spot?.near} at ${spot?.x}, ${spot?.z}; ${lasts} s, the kendama at ${Math.round(air * 100)}% in the air (${Math.round(weed.slow * 100)}% high); the picture moves ${(most * 100).toFixed(1)}% of its height at most, Jacobian ${least.toFixed(2)} at least`);
+}
+// Domino Street (dominoStreet.js; Finn, 2026-12-24), where a map has one: every domino on open, near level ground with nothing solid in it, each able to reach the
+// next; pushed at the head it stops at the first one missing, and with those stood up it goes to the bell, all of it; and it stands again once you have been away.
+{
+  const { RUN, layRun, createRun, DOWN, UP } = await import('./src/dominoStreet.js'), bad = new Set();
+  if (RUN) {
+    const all = layRun(RUN, PATHS), N = all.length, head = all[0], push = r => r.push(head.x - Math.sin(head.yaw), head.z - Math.cos(head.yaw), head.x, head.z, 0.3);
+    all.forEach((q, i) => {
+      const p = all[i + 1], at = `${q.x.toFixed(0)}, ${q.z.toFixed(0)}`;
+      if (blocked(q.x, q.z, 0, undefined, 0.3) || surfaceAt(q.x, q.z) === 'water') bad.add(`one in something solid at ${at}`);
+      if (p?.line === q.line && Math.hypot(p.x - q.x, p.z - q.z) > q.h * 0.96) bad.add(`too far to the next at ${at}`);
+      if (p?.line === q.line && Math.abs(height(p.x, p.z) - height(q.x, q.z)) > 0.12) bad.add(`a step at ${at}`);
+    });
+    let dice = 5; const run = createRun(all, { roll: () => (dice = dice * 16807 % 2147483647) / 2147483647 });
+    const play = (dt = 1 / 40) => { const got = []; let t = 0; while (t < 200 && (got.push(...run.step(dt, head.x, head.z)), run.busy)) t += dt; return { got, t }; };
+    const first = Math.min(...run.flat), n = run.flat.length;
+    push(run); let r = play();
+    if (n !== 3 || !r.got.some(e => e.kind === 'stop' && e.i === first - 1) || run.st[first + 1] !== UP || r.got.some(e => e.kind === 'bell')) bad.add('a missing one does not stop it');
+    let secs = 0;
+    for (const dt of [1 / 40, 1 / 9]) {                       // and at nine frames a second
+      run.reset(3); for (const i of [...run.flat]) run.stand(i); play(); push(run); r = play(dt); secs = r.t;
+      if (!r.got.some(e => e.kind === 'bell' && e.whole) || run.st.some(s => s !== DOWN)) bad.add('it does not reach the bell');
+    }
+    for (let i = 0; i < 50 * 10; i++) run.step(0.1, head.x + 900, head.z);
+    if (run.st.some(s => s === DOWN)) bad.add('nobody stands them up again');
+    if (bad.size) fail.push(`Domino Street: ${[...bad].slice(0, 5).join('; ')}`);
+    console.log(`\nDomino Street: ${N} of them, ${secs.toFixed(0)} s from the first to the bell`);
+  }
 }
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map there is to ride: Four Winds here, then each other in a fresh process (the second story's own island too).
