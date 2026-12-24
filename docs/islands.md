@@ -187,6 +187,16 @@ gap bridges (crossings.js); a tee and a piece of clothing (apparel.js); lift pla
   front window; deep down only layer `BELOW` is drawn (about 45 draw calls), so no hillside shows through. A stopped machine (`machines.js`): chairs run down and hang still and can't be got on,
   sails stand, a station is shuttered and dark. Finn likes depots, a joke of his that is never explained: Loose Screw Depot is the hardware store. Not built: the story there.
   After a rebuild: clubspots, paintspots, golfpar, and read its leads in localbook.js. Nothing on the other maps moved (hashed). Seen headless; not ridden by Finn.
+- Homespoke (Finn, 2026-12-24: "a brand new map. I think this story deserves it. Take inspiration from all the best parts of the other maps", "premier map, better than anything yet", "perfect terrain, rideable
+  and awesome everywhere", "a beautiful developed town and little other outposts") is the map of "Second Best Day Ever": 1.8 km across, a town in the middle, his house up Spoke Street, The Long Look south-east of it,
+  Kite Hill south, the range north, THE CORNER east. The name is Claude's. It is `alone` in maps.js: in no menu, station or passport; open it with `?test&map=homespoke`.
+  - What must not move: every spot in `STORY` in the tool (the story's scenes stand on them) and THE CORNER, laid just as it is drawn: 62 m at one in ten, then 106 degrees left at 5 m. Autopilot keeps to the road up to 15 mph and is
+    6 m wide at 20; the wall stops whoever comes in at 24. `trailstill.js` holds it, `trailkeep` does not know it.
+  - The range is a crest nobody rides (`CREST`, up to 460 m) cut into flat faces: `crags` is a net of corners 11 m apart, and the ground itself is cut to it, so you stand on what you see. The far land's mesh is sunk under
+    it (`inRock`), or its slopes stand out through the faces. Grass, snow and beds of darker stone are by face (crags.js).
+  - A map can now also have `ledge` (as `HOMES` in biomes.js), `verge` (how dark a road's ditch is cut; 0.75 elsewhere) and `places.mown` (short grass), `places.quiet` (nothing grows or lies there).
+  - An outpost that can be shut or open lights its own windows; every other house is lit by `evening` in ownBuildings.js, a shop until it shuts.
+  - Seen and ridden headless only: not felt by Finn, and frame times not measured on his Mac (square looking north 330 draw calls, 1.1 million triangles).
 - Homespoke's country details (2026-12-24; the brief is Claude's, for the second story): seven kinds in `src/homeCountry.js` (drawn) and `src/homePlots.js` (sizes, no rendering), put down as `places.pieces` by kind name.
   floors.js, clearance.js, meadow.js and flowers.js know them by `PLOTS`, so a pool has no ferns in it and a bench no haystack before it; no other map has such a piece, and nothing moved there (hashed).
   Lanterns are hung when the map loads, along the trail `along` names, from the trees that stand there (a tall post where none does): rebuild the land and they still fit. The lowest hangs 2.4 m over the trail (measured), over a rider stood on the pedals.

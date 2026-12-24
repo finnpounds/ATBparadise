@@ -19,6 +19,7 @@
 // Browsers only allow sound after a key press or click, so nothing happens until start() is called.
 import * as kit from './soundkit.js';
 import { TAKES, createRoller, pops } from './tyres.js';
+import { FAMILIES, createFreehub, split } from './freehub.js';
 
 // Made-up tyre noise by surface, for when there are no recordings: [pitch of the rumble in Hz, loudness].
 const TYRE = { road: [1400, 0.05], gravel: [750, 0.17], dirt: [450, 0.1], grass: [300, 0.07], mud: [220, 0.1], water: [600, 0.15], rock: [1100, 0.08], sand: [350, 0.09], wetsand: [420, 0.07] };
@@ -58,16 +59,16 @@ const NEAR_KIT = { frog_green: (sr, i) => ['frogCall', 'green', sr, 1600 + i], f
   swish: (sr, i) => ['rodSwish', sr, 1640 + i], gulp: (sr, i) => ['gulp', sr, 1650 + i], pawl: (sr, i) => ['reelPawl', sr, 1660 + i, true], crank: (sr, i) => ['reelPawl', sr, 1670 + i, false], fishy: (sr, i) => ['splash', sr, 1680 + i, 0.3] };   // soundkit's maker, and what it is given
 
 export function createSound() {
-  let ctx, out, world, master, probe, verb, hiss, tyre, wind, skid, scrub, squeal, squealGain, buzz, buzzTone, buzzGain;
+  let ctx, out, world, master, probe, verb, hiss, tyre, wind, skid, scrub, squeal, squealGain;
   let hum, humTone, humGain, lastShift = -1, drift = 0, gust = 0, rolled = 0;
-  let fwNext = 0, gritNext = 0, snowNext = 0, slapNext = 0, slapCool = 0, splashNext = 0, stepNext = 0, birdNext = 0, ambNext = 0, lastVy = 0, lastCrank = 0, coastFor = 0, squeakAt = 0;
-  let wasWading = false, lastSurface = '', patch = 0, patchTo = 0, patchAt = 0, whip = 0, whipAt = 0, hubPitch = 0, env = { open: 0, lubed: true };
+  let gritNext = 0, snowNext = 0, slapNext = 0, slapCool = 0, splashNext = 0, stepNext = 0, birdNext = 0, ambNext = 0, lastVy = 0, lastCrank = 0, coastFor = 0, squeakAt = 0;
+  let wasWading = false, lastSurface = '', patch = 0, patchTo = 0, patchAt = 0, whip = 0, whipAt = 0, env = { open: 0, lubed: true };
   const amb = {};                     // the ambient loops made so far (ambience.js decides, ambient() below plays): { gain, pans, srcs } by name, or 'coming'
   const shifts = [];                  // decoded shift recordings
   const bank = {};                    // rendered one-shot variants by kind
   const todo = [];                    // soundkit renders still to make, one a frame, so starting the sound never stalls a frame
   let skidLoose, skidHard, padRim, padDisc, buffet, rotor, rotorGain, wasGrounded = true, wasWet = 0;
-  let roller, chainRun;               // the tyres on the ground, and the chain going round (tyres.js)
+  let roller, chainRun, freehub;      // the tyres on the ground, the chain going round (tyres.js), and the wheel clicking round without it (freehub.js)
   let volume = 0.6, partyAt = 0, partyStep = 0, hullBed, hullAt = 0, rotorBed = null;
 
   // ---- Rendering small metal sounds once, into buffers ----
@@ -86,14 +87,6 @@ export function createSound() {
     return buf;
   }
   const vary = (base, spread = 0.06) => base * rnd(1 - spread, 1 + spread);
-  // A freewheel pawl snapping into the ratchet: very short and bright; the hub shell rings at its own
-  // pitch (a loud Chris King-like buzz is high, an old Shimano tick lower and duller).
-  function pawls(pitch) {
-    hubPitch = pitch;
-    bank.pawl = Array.from({ length: 10 }, () => render(0.02,
-      [[vary(pitch), rnd(0.0015, 0.003), 1], [vary(pitch * 1.47), rnd(0.001, 0.0025), 0.7], [vary(pitch * 2.09), 0.0012, 0.45], [vary(pitch * 0.55), 0.004, 0.25]],
-      [0.0005, 0.5]));
-  }
   function renderBank() {
     // The chain slapping the chainstay: a dull metallic "tchk", with the frame tube's low knock under it.
     bank.slap = Array.from({ length: 10 }, () => render(0.12,
@@ -108,7 +101,10 @@ export function createSound() {
     // Little loose things on the bike (cable housing on the top tube, a bottle in its cage).
     bank.rattle = Array.from({ length: 8 }, () => render(0.05,
       [[vary(2100, 0.3), 0.006, 0.8], [vary(3900, 0.3), 0.004, 0.6], [vary(800, 0.3), 0.01, 0.4]], [0.001, 0.4]));
-    pawls(4200);
+    // A freewheel pawl snapping into the ratchet: what freehub.js clicks with until the real ones have loaded.
+    freehub.takes.made = Array.from({ length: 10 }, () => render(0.02,
+      [[vary(4200), rnd(0.0015, 0.003), 1], [vary(6170), rnd(0.001, 0.0025), 0.7], [vary(8780), 0.0012, 0.45], [vary(2310), 0.004, 0.25]],
+      [0.0005, 0.5]).getChannelData(0));
   }
 
   // ---- Players ----
@@ -306,6 +302,7 @@ export function createSound() {
         if (name !== 'road') todo.push(() => { bank['crunch_' + name] = pops(buffer.getChannelData(0), buffer.sampleRate, 24).map(toBuffer); });
       }
       for (const name of ['slow', 'quick']) chainRun.takes[name] = await get(`chain_${name}.mp3`);
+      for (const name of FAMILIES) { const b = await get(`hub_${name}.wav`); freehub.takes[name] = split(b.getChannelData(0), b.sampleRate); }
       const names = await (await fetch('sounds/manifest.json')).json();
       for (const name of names.shift || []) shifts.push(await get(`${name}.wav`));
     } catch (e) { console.warn('No sound recordings, using made-up sounds:', e.message); }
@@ -439,6 +436,7 @@ export function createSound() {
       hiss = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
       const samples = hiss.getChannelData(0);
       for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+      freehub = createFreehub(ctx, out, verb);
       renderBank();
       tyre = bed(hiss, 'bandpass', 800, 0.8);
       wind = bed(hiss, 'lowpass', 500, 0.5);
@@ -453,11 +451,6 @@ export function createSound() {
       squealGain = ctx.createGain(); squealGain.gain.value = 0;
       for (const osc of squeal) { osc.connect(squealGain); osc.start(); }
       squealGain.connect(out);
-      buzz = ctx.createOscillator(); buzz.type = 'sawtooth';      // a fine-toothed hub at speed: the clicks run together
-      buzzTone = ctx.createBiquadFilter(); buzzTone.type = 'highpass';
-      buzzGain = ctx.createGain(); buzzGain.gain.value = 0;
-      buzz.connect(buzzTone).connect(buzzGain).connect(out);
-      buzz.start();
       // Knobby tyres on tarmac hum: each knob slaps the road, so the hum's pitch is speed / knob spacing.
       hum = ctx.createOscillator(); hum.type = 'sawtooth';
       humTone = ctx.createBiquadFilter(); humTone.type = 'lowpass'; humTone.frequency.value = 900; humTone.Q.value = 1.5;
@@ -622,24 +615,12 @@ export function createSound() {
       }
       if (!crankRate) squeakAt = Math.min(squeakAt, b.crank);
 
-      // Freewheel: clicks whenever the bike rolls without pedalling, never quite even. Each hub has
-      // its own number of clicks per turn, brightness and loudness; a fine-toothed hub at speed
-      // blurs into a buzz, and a clutch hub is silent. Starting to pedal again after a coast
-      // catches the pawls with one louder clack.
-      if (hub.pitch !== hubPitch) pawls(hub.pitch);
+      // Freewheel: clicks whenever the bike rolls without pedalling (freehub.js), each hub its own. Starting to pedal again
+      // after a coast catches the pawls with one louder clack.
       if ((tune.lever ?? null) !== leverKind) levers(tune.lever ?? null);
-      const clicks = coasting || (b.walking && speed > 0.6) ? speed / 2.1 * hub.points : 0;   // per second: the wheel is 2.1 m round
-      if (clicks && hub.loud) {
-        if (fwNext < now) fwNext = now + 0.005;
-        const fade = clamp01(1 - (clicks - 70) / 90);       // past 70 a second the clicks blur into the buzz
-        for (; fwNext < ahead; fwNext += rnd(0.85, 1.15) / Math.min(220, clicks))
-          if (fade > 0) play(pick('pawl'), fwNext, { rate: rnd(0.95, 1.05), vol: rnd(0.035, 0.055) * hub.loud * fade, pan: 0.05, wet: 0.04 });
-      } else fwNext = 0;
+      if (coasting || (b.walking && speed > 0.6)) freehub.roll(hub, speed); else freehub.quiet();
       if (coasting) coastFor += dt;
-      else { if (input.pedal && coastFor > 0.3 && hub.loud) play(pick('pawl'), now, { rate: 0.8, vol: 0.06 * hub.loud, wet: 0.06 }); coastFor = 0; }
-      buzz.frequency.setTargetAtTime(Math.max(30, clicks), now, 0.05);
-      buzzTone.frequency.setTargetAtTime(Math.max(500, hub.pitch * 0.5), now, 0.1);
-      buzzGain.gain.setTargetAtTime(hub.loud * 0.012 * clamp01((clicks - 60) / 60), now, 0.05);
+      else { if (input.pedal && coastFor > 0.3) freehub.catch(hub); coastFor = 0; }
 
       // Walking the bike: footsteps on whatever is underfoot.
       if (b.walking && speed > 0.3) {
@@ -746,11 +727,12 @@ export function createSound() {
     quiet() {
       if (!ctx) return;
       const beds = [tyre, wind, skid, scrub, buffet, skidLoose, skidHard, padRim, padDisc].filter(Boolean).map(l => l.gain);
-      for (const g of [...beds, squealGain, buzzGain, humGain, rotorGain]) g.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
+      for (const g of [...beds, squealGain, humGain, rotorGain]) g.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
       roller.quiet();
       chainRun.quiet();
+      freehub.quiet();
       if (hullBed && ctx.currentTime - hullAt > 0.15) hullBed.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.3);   // afloat, hull() keeps it going
-      fwNext = gritNext = snowNext = slapNext = splashNext = stepNext = 0;
+      gritNext = snowNext = slapNext = splashNext = stepNext = 0;
     },
     // The rim bottoming on a rock under a soft tyre: a ringing tink over a thud.
     rimStrike() {
@@ -982,6 +964,6 @@ export function createSound() {
       return Math.sqrt(data.reduce((sum, v) => sum + v * v, 0) / data.length);
     },
     running: () => ctx?.state === 'running',
-    recordings: () => ({ shifts: shifts.length, rolls: Object.keys(roller.takes).length, chain: Object.keys(chainRun.takes).length }),
+    recordings: () => ({ shifts: shifts.length, rolls: Object.keys(roller.takes).length, chain: Object.keys(chainRun.takes).length, hub: FAMILIES.filter(k => freehub.takes[k]).length }),
   };
 }

@@ -65,6 +65,7 @@ export function layFloors() {
   for (const [k, x, z, a = 0, o = {}] of world.PIECES) {
     if (PIECE_SIZES[k]) ours(k, null, x, z, a, PIECE_SIZES[k]);
     if (PLOTS[k]) ours(k, true, x, z, a, { floors: plotAt(world, k, x, z, a, o).size.floors });              // the country's own small things: homePlots.js
+    for (const [sx, sz, w, d, yaw] of o.solids ?? []) world.ownSolids(null, sx, sz, yaw, [{ x: 0, z: 0, w, d }]);
     if (!o.points) continue;
     if (k === 'poles' || k === 'lampposts') world.ownSolids(null, 0, 0, 0, o.points.map(([x, z]) => ({ x, z, w: 0.3, d: 0.3 })));
     else for (let i = 1; i < o.points.length; i++) {      // a wall or a rail, a box from post to post

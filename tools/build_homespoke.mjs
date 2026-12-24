@@ -6,6 +6,7 @@
 // which has to be too much at 20 mph and easy at 12. Every place the story asks for (PLACES below) is written to places.json, tested against what it must be.
 // Everything is in metres, x east and z south. Same output as the other generators (world.js reads it).
 import { writeFileSync } from 'fs';
+import { register } from 'node:module';
 import { bikePark, dice, openHairpins } from './bikepark.mjs';
 const NAME = 'Homespoke';
 const HALF = 900, CELL = 4, N = (2 * HALF) / CELL + 1;
@@ -27,13 +28,14 @@ const PEAKS = [
   [42, -615, 171, 250, 215, 1.05], [-402, -567, 134, 270, 220, 1.05], [402, -522, 137, 270, 235, 1.05],
 ];
 // Behind them the wall nobody rides: the skyline over the town, a crest of rock with snow on the high bits (`cap`). [x, how high] along it.
-const CREST = [[-470, 60], [-420, 128], [-372, 176], [-330, 212], [-292, 178], [-246, 226], [-212, 196], [-168, 214], [-122, 276], [-84, 222], [-48, 208], [-8, 236], [30, 206], [72, 214], [112, 262], [142, 250], [176, 322], [208, 262], [238, 236], [272, 272], [304, 214], [348, 196], [390, 238], [430, 190], [470, 226], [512, 166], [560, 96], [600, 50]];
+const CREST = [[-560, 30], [-505, 120], [-462, 196], [-428, 168], [-384, 262], [-348, 344], [-318, 276], [-284, 306], [-250, 240], [-216, 322], [-184, 274], [-154, 318], [-116, 408], [-86, 330], [-52, 272], [-12, 318], [22, 262], [58, 296], [98, 356], [130, 330], [178, 462], [214, 356], [244, 300], [280, 388], [312, 282], [350, 254], [390, 336], [420, 258], [470, 296], [516, 196], [564, 116], [612, 46]];
+const RANGE = -738;                                        // the line it stands along
 function wall(x, z) {
-  if (x < CREST[0][0] || x > CREST.at(-1)[0] || z > -590) return 0;
+  if (x < CREST[0][0] || x > CREST.at(-1)[0] || z > -560) return 0;
   let i = 1; while (CREST[i][0] < x) i++;
-  const [a, ha] = CREST[i - 1], [b, hb] = CREST[i], crest = mix(ha, hb, (x - a) / (b - a)), d = z + 704 + 13 * noise(x / 60, 3) + 7 * noise(x / 21, 8);
+  const [a, ha] = CREST[i - 1], [b, hb] = CREST[i], crest = mix(ha, hb, (x - a) / (b - a)), d = z - RANGE + 15 * noise(x / 60, 3) + 8 * noise(x / 21, 8);
   const spur = Math.abs(noise(x / 34 + z / 160, 21)), gully = Math.abs(noise(x / 15 + 4, z / 90 + 2));       // ribs and gullies running down it
-  const off = Math.abs(d) * ((d > 0 ? 1.55 : 2.1) - 0.5 * (1 - spur) + 0.35 * gully);
+  const off = Math.abs(d) * ((d > 0 ? 1.12 + crest * 0.0021 : 2.4) - 0.5 * (1 - spur) + 0.35 * gully);                 // the higher, the steeper: a horn, not a tent
   const y = crest - off;
   return y + 5 * Math.sin(y / 23 * 2 * Math.PI) * ss((y - 120) / 50) * ss(Math.abs(d) / 12);                       // stepped: a cliff, a ledge, a cliff
 }
@@ -132,7 +134,9 @@ const SQ = {
   pile: [118, 34, 18, 16, 16],
   tent: [452, -216, 9, 9, null],
   light: [-745, -153, 13, 14, 15],
-  harb: [-352, 412, 18, 14, 3.4],
+  harb: [-352, 412, 18, 14, 2.3],
+  quay: [-375, 446, 7, 10, 0.95],
+  mill: [-179.5, 168, 5, 6, 11.95], knoll: [-174, 187, 4, 4, 16.6],                 // the mill's wheel hangs over the pond; the leat comes off a knoll behind it
   sun: [712, 112, 10, 10, 6.5],
   heli: [30, -168, 11, 11, 21],
   farm: [-246, 330, 28, 20, null],
@@ -144,7 +148,7 @@ const LOTS = [
   [-88, -1, 'foursquare', 0xe4d6b4], [-60, -1, 'cape', 0x8fa9b0], [-32, -1, 'duplex', 0xb5533c], [-3, -1, 'saltbox', 0xd9b45a], [25, -1, 'cottage', 0x9aa886], [53, -1, 'foursquare', 0xf0ead8], [82, -1, 'cape', 0xa84a3c], [111, -1, 'saltbox', 0x7f8f9a],
   [-74, 1, 'saltbox', 0xe8e2d0], [-46, 1, 'cottage', 0xc98a4a], [-18, 1, 'cape', 0xe9dfa8], [10, 1, 'foursquare', 0x7d9a8c], [38, 1, 'cottage', 0xd8c8c0],
 ];
-const SIZE_OF = { home: [11, 9, 7], cottage: [8, 9, 6.5], saltbox: [9, 8, 7], cape: [9, 8, 6], foursquare: [9, 9, 8.5], duplex: [13, 9, 8], lasthouse: [9, 8, 6.5], library: [16, 11, 9], pharmacy: [10, 9, 8], station: [26, 8, 5.5], townhall: [15, 11, 15], shopbrick: [11, 10, 9], shopwood: [9, 9, 7], tophut: [14, 9, 7], lifthut: [6, 5, 4], lighthouse: [7, 7, 18], sunshack: [6, 5, 4], boathouse: [8, 10, 5], barn: [12, 16, 9], farmhouse: [10, 9, 8], bothy: [5, 5, 3.5] };
+const SIZE_OF = { home: [11, 9, 7], cottage: [8, 9, 6.5], saltbox: [9, 8, 7], cape: [9, 8, 6], foursquare: [9, 9, 8.5], duplex: [13, 9, 8], lasthouse: [9, 8, 6.5], library: [16, 11, 9], pharmacy: [10, 9, 8], station: [26, 8, 5.5], townhall: [15, 11, 15], shopbrick: [11, 10, 9], shopwood: [9, 9, 7], tophut: [14, 9, 7], lifthut: [6, 5, 4], lighthouse: [7, 7, 18], sunshack: [6, 5, 4], boathouse: [8, 10, 5], barn: [12, 16, 9], farmhouse: [10, 9, 8], bothy: [5, 5, 3.5], mill: [8.4, 9, 10.6], chandlery: [9.6, 7.6, 8] };
 const lotAt = ([x, side, kind]) => [x, streetZ(x) + side * (3.2 + 6.4 + SIZE_OF[kind][1] / 2)];
 const HOME = [84, streetZ(84) + 3.2 + 7 + 4.5];
 LOTS.forEach((l, i) => { const [x, z] = lotAt(l); SQ['lot' + i] = [x, z, 7, 7, +streetY(x).toFixed(2)]; });
@@ -198,7 +202,7 @@ const SPEC = [
   { n: 'Hospital Lane', k: 'road', w: 2.4, g: 0.05, x: 1, v: ['Gondola Road', [-158, -16], [-215, -34], [-268, -26], [-294, 10], 'Lake Road', [-300, 66]] },
   { n: 'Station Yard', k: 'road', w: 3, g: 0.03, x: 1, v: ['Lake Road', [-300, 66], [-306, 52], [-314, 46], [-321, 46]] },
   { n: 'West Road', k: 'road', w: 2.8, g: 0.06, x: 1, v: ['Hospital Lane', [-284, -8], [-330, -34], [-398, -42], [-466, -48], [-540, -28], [-620, -52], [-690, -110], [-738, -140]] },
-  { n: 'Harbour Road', k: 'road', w: 2.8, g: 0.05, x: 1, v: ['Lake Road', [-300, 66], [-306, 130], [-296, 200], [-306, 280], [-330, 350], [-350, 402]] },
+  { n: 'Harbour Road', k: 'road', w: 2.8, g: 0.07, x: 1, v: ['Lake Road', [-300, 66], [-306, 130], [-296, 200], [-306, 280], [-330, 350], [-348, 396], [-358, 422], [-365, 436]] },
   { n: 'First Light Road', k: 'gravel', w: 1.6, g: 0.075, x: 1, v: ['Lake Road', [690, 78], [706, 28], [694, -30], [672, -82], [634, -122], [580, -141], [520, -146], [474, -132]], corner: 1, to: ['Lake Road', [452, 129]] },
   { n: 'Home Lane', k: 'gravel', w: 1.9, g: 0.06, x: 1, v: ['First Light Road', [416, 30], [398, 46], [360, 44], [310, 24], [262, 14], [224, -14], [188, -28], [160, -36], 'Spoke Street', [140, streetZ(140)]] },
   { n: 'Tow Lane', k: 'gravel', w: 1.8, g: 0.05, x: 1, v: ['First Light Road', [434, 80], [452, 82], [466, 86]] },
@@ -227,7 +231,7 @@ const SPEC = [
   { n: 'Dandelion', k: 'dirt', w: 1.8, g: 0.135, x: 1, park: 'flow', v: ['Kite Hill Road', [-118, 588], [-116, 560], [-92, 536], [-52, 524], [-38, 506], [-66, 494], [-112, 494], [-134, 478], [-114, 460], [-66, 462], [-34, 450], [-46, 430], [-100, 426], 'South Shore', [-116, 392]] },
   { n: 'South Downs', k: 'dirt', w: 1.7, g: 0.095, c: 55, sway: 1, roll: 1, v: [NODE.kite, [-8, 598], [60, 622], [130, 594], [205, 570], [330, 592], [438, 524], [440, 410], 'South Shore', [470, 298]] },
   { n: 'Edge of Everything', k: 'dirt', w: 1.6, g: 0.09, x: 1, roll: 1, v: ['Kite Hill Road', [-212, 600], [-216, 632], [-172, 668], [-110, 704], [-40, 716], [40, 712], [106, 694], [160, 652], [186, 612], 'South Downs', [208, 570]] },
-  { n: 'Orchard Loop', k: 'dirt', w: 1.6, g: 0.07, c: 35, sway: 1, v: ['Lake Road', [-162, 74], [-178, 130], [-194, 200], [-240, 250], [-222, 312], [-160, 318], [-96, 262], [-74, 190], [-66, 120], 'Lake Road', [-66, 73]] },
+  { n: 'Orchard Loop', k: 'dirt', w: 1.6, g: 0.07, c: 35, sway: 1, v: ['Lake Road', [-162, 74], [-184, 128], [-196, 160], [-198, 200], [-240, 250], [-222, 312], [-160, 318], [-96, 262], [-74, 190], [-66, 120], 'Lake Road', [-66, 73]] },
   { n: 'Lantern Wood', k: 'dirt', w: 1.6, g: 0.09, c: 45, sway: 1, roll: 1, v: ['Sundown Road', [-540, -312], [-642, -286], [-660, -196], [-652, -120], 'West Road', [-664, -86]] },
   { n: 'Crosscut', k: 'dirt', w: 1.6, g: 0.09, c: 55, sway: 1, v: ['West Road', [-460, -48], [-452, -160], [-352, -214], [-262, -168], 'Gondola Road', NODE.town] },
   { n: 'Cedar Shore', k: 'dirt', w: 1.6, g: 0.10, x: 1, v: ['Big Trees Road', [652, -200], [686, -232], [704, -280], [680, -330], [640, -352], 'Fernway', [594, -322]] },
@@ -725,6 +729,8 @@ for (let pass = 0; pass < 6; pass++) {
   fit(cons);
 }
 carve();
+// the harbour is dug out: deep to the quay's foot, a boat's way out to the open sea
+for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = X(i), z = X(j), d = Math.hypot(Math.max(0, x + 388), Math.max(0, Math.abs(z - 446) - 13)); if (x < -380 && x > -470 && d < 9) H[j * N + i] = Math.min(H[j * N + i], mix(-2.6, H[j * N + i], ss(d / 9))); }
 // the lakes keep their beds, whatever was fitted beside or over them
 for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const [d, l] = which(X(i), X(j)); if (d < 1) H[j * N + i] = Math.min(H[j * N + i], bedAt(l, d)); }
 if (tight.length) console.log('TOO STEEP FOR THEIR GRADE\n ' + tight.join('\n '));
@@ -755,11 +761,50 @@ if (process.argv[2] === 'stat') {
   for (const l of LIFTS) { const a = stand(l, 'from'), b = stand(l, 'to'); console.log(l.n, Math.round(Math.hypot(a[0] - b[0], a[1] - b[1])), 'rise', (at(H, ...b) - at(H, ...a)).toFixed(0)); }
 }
 
+const SIGHTS_AT = [[20, -596], [196, -402], [222, -300], [410, -508], [-412, -582], [-258, -476], [-106, -483], [-188, -572], [-36, -552], [-122, -606], [-304, -363], [-198, -396], [46, -304]];   // (what stands up there, given further down)
 // ---------- what the game reads ----------
 const SIZE = 1800, FINE = 2, n = SIZE / FINE + 1, h = new Float32Array(n * n);
 for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {       // sampled with a small blur, which hides the 4 m facets
   const x = i * 2 - 900, z = j * 2 - 900;
   h[j * n + i] = (at(H, x, z) * 2 + at(H, x - 1.5, z) + at(H, x + 1.5, z) + at(H, x, z - 1.5) + at(H, x, z + 1.5)) / 6;
+}
+// ---------- rock ----------
+// Where the land is steep and high and nothing is ridden, it is cut into plain facets, a net of corners about 11 m apart pushed about by dice, so
+// the range is made of faces and edges and not of dough. The ground itself is cut (you stand on what you see), and src/crags.js draws each face in one colour.
+const CR = { x0: -640, z0: -860, c: 11, nx: 116, nz: 50 }, crags = { ...CR, v: [], on: '' };
+{
+  const jit = (i, j, k) => hash(i * 7 + k * 131 + 900, j * 5 + k * 57 + 400) - 0.5, at0 = (i, j) => [CR.x0 + (i + 0.62 * jit(i, j, 1)) * CR.c, CR.z0 + (j + 0.62 * jit(i, j, 2)) * CR.c];
+  const V = [], on = new Uint8Array(CR.nx * CR.nz), keep = [];
+  for (const p of PATHS) for (const q of p.line) if (q[1] < -290) keep.push([q[0], q[1], (p.w ?? 1.6) + 5]);
+  for (const l of LIFTS) for (const k of ['from', 'to']) keep.push([...stand(l, k), 24]);
+  for (const [x, z] of [...SIGHTS_AT, [262, -470], ...Object.values(SQ).map(q => [q[0], q[1]])]) keep.push([x, z, 16]);
+  const free = (x, z) => !keep.some(k => Math.abs(k[0] - x) < k[2] + 8 && Math.hypot(k[0] - x, k[1] - z) < k[2] + 4) && lakeD(x, z) > 1.25 && streamD(x, z)[0] > 7;
+  for (let j = 0; j <= CR.nz; j++) for (let i = 0; i <= CR.nx; i++) { const [x, z] = at0(i, j); V.push([x, z, at(H, x, z)]); }
+  const id = (i, j) => j * (CR.nx + 1) + i;
+  for (let j = 0; j < CR.nz; j++) for (let i = 0; i < CR.nx; i++) {
+    const q = [V[id(i, j)], V[id(i + 1, j)], V[id(i, j + 1)], V[id(i + 1, j + 1)]], ys = q.map(v => v[2]), top = Math.max(...ys), slope = (top - Math.min(...ys)) / CR.c;
+    if (Math.min(...ys) > 3 && (slope > 0.95 && top > 84 || slope > 0.55 && top > 118 && q[0][1] < -640) && free((q[0][0] + q[3][0]) / 2, (q[0][1] + q[3][1]) / 2)) on[j * CR.nx + i] = 1;
+  }
+  for (let j = 0; j < CR.nz; j++) for (let i = 0; i < CR.nx; i++) {   // no crumbs: a face by itself is given back
+    let k = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) k += (i + a >= 0 && i + a < CR.nx && on[(j + b) * CR.nx + i + a]) || 0;
+    if (on[j * CR.nx + i] && k < 4) on[j * CR.nx + i] = 0;
+  }
+  const isOn = (i, j) => i >= 0 && j >= 0 && i < CR.nx && j < CR.nz && on[j * CR.nx + i];
+  for (let j = 0; j <= CR.nz; j++) for (let i = 0; i <= CR.nx; i++) if (isOn(i, j) && isOn(i - 1, j) && isOn(i, j - 1) && isOn(i - 1, j - 1)) V[id(i, j)][2] += (jit(i, j, 3) + 0.25) * (V[id(i, j)][2] > 170 ? 15 : 7);
+  const tri = (A, B, C3) => {
+    const den = (B[1] - C3[1]) * (A[0] - C3[0]) + (C3[0] - B[0]) * (A[1] - C3[1]);
+    for (let b = Math.ceil((Math.min(A[1], B[1], C3[1]) + 900) / 2); b <= (Math.max(A[1], B[1], C3[1]) + 900) / 2; b++) for (let a = Math.ceil((Math.min(A[0], B[0], C3[0]) + 900) / 2); a <= (Math.max(A[0], B[0], C3[0]) + 900) / 2; a++) {
+      const x = a * 2 - 900, z = b * 2 - 900, u = ((B[1] - C3[1]) * (x - C3[0]) + (C3[0] - B[0]) * (z - C3[1])) / den, v = ((C3[1] - A[1]) * (x - C3[0]) + (A[0] - C3[0]) * (z - C3[1])) / den;
+      if (u > -1e-6 && v > -1e-6 && u + v < 1 + 1e-6 && b >= 0 && b < n && a >= 0 && a < n) h[b * n + a] = u * A[2] + v * B[2] + (1 - u - v) * C3[2];
+    }
+  };
+  for (let j = 0; j < CR.nz; j++) for (let i = 0; i < CR.nx; i++) if (isOn(i, j)) {
+    const [a, b, c, d] = [V[id(i, j)], V[id(i + 1, j)], V[id(i, j + 1)], V[id(i + 1, j + 1)]];
+    if ((i + j) % 2) { tri(a, c, b); tri(b, c, d); } else { tri(a, c, d); tri(a, d, b); }
+  }
+  crags.v = V.flatMap(([x, z, y]) => [Math.round(x * 10), Math.round(z * 10), Math.round(y * 10)]);
+  crags.on = [...on].join('');
+  console.log('faces of rock', 2 * on.reduce((a, b) => a + b, 0));
 }
 let lo = 1e9;
 for (const v of h) lo = Math.min(lo, v);
@@ -843,6 +888,7 @@ const open = [
   { t: 'meadow', n: 'Kettle Falls', p: blob(196, -314, 20, 30, 2) },
   { t: 'meadow', n: 'the ride home', p: blob(-60, -258, 34, 26, 1) },
   { t: 'meadow', n: 'the tops', p: [[-440, -770], [-420, -640], [-330, -628], [-240, -615], [-120, -588], [0, -574], [92, -580], [180, -600], [290, -600], [360, -612], [540, -620], [560, -770]] },
+  { t: 'meadow', n: 'the top', p: [[-46, -640], [128, -640], [150, -560], [104, -520], [36, -530], [-40, -548]] },
   { t: 'sparse', n: 'the west top', p: blob(-402, -572, 48, 40, 3) }, { t: 'sparse', n: 'the east top', p: blob(402, -526, 48, 38, 3) },
   { t: 'sparse', n: 'the shelf', p: blob(-16, -524, 42, 30, 3) }, { t: 'sparse', n: 'the tarn', p: blob(190, -447, 92, 58, 3) },
   { t: 'slickrock', n: 'the Slabs', p: [[500, 330], [560, 306], [652, 322], [690, 380], [680, 452], [620, 516], [540, 500], [482, 430], [476, 372]] },
@@ -868,21 +914,30 @@ const BUILDINGS = [
   own('pharmacy', -212, 86, N1, { sign: 'Pharmacy' }), own('library', -96, 86.5, N1),
   own('station', -334, 46, E1, { sign: 'Homespoke' }),
   own('shopwood', -107, 28, W1, { sign: 'Corner Store', color: 0x8c5a4a, seed: 17 }), own('shopwood', -118, 86, N1, { sign: 'Post Office', color: 0xe8e2d0, seed: 30 }),
-  own('tophut', STORY.tophut.x, STORY.tophut.z, W1), own('lighthouse', -744, -156, E1), own('boathouse', ...e('boat', 0, -0.2), S1), own('barn', -262, 322, S1, { color: 0x9c4233 }), own('farmhouse', -228, 336, S1), own('bothy', ...e('bothy', 0, 0), S1),
+  own('tophut', STORY.tophut.x, STORY.tophut.z, W1), own('lighthouse', -744, -156, E1), own('boathouse', ...e('boat', 0, -0.2), S1), own('barn', -262, 322, S1, { color: 0x9c4233 }), own('farmhouse', -228, 336, S1), own('chandlery', -375, 446, W1), own('mill', -179.5, 168, N1), own('bothy', ...e('bothy', 0, 0), S1),
 ];
 const hut = own('lifthut', ...e('g1', 0.62, 0.45), W1, { color: 0x6a5a4a }), shack = own('sunshack', 695.5, 104, W1, { color: 0xe0a94a }), PADS = [hut, shack];
 // Every building stands on a level pad, its own height, easing back into the land over 5 m but never under a trail's tread.
 for (const b of [...BUILDINGS, ...PADS]) {
-  const hx = b.w / 2 + 3, hz = b.d / 2 + 3, y = Math.round(at(H, b.x, b.z) * 10 - lo * 10), out = 5;
+  const hx = b.w / 2 + 3, hz = b.d / 2 + 3, wet = b.own === 'mill' ? b.x + b.w / 2 + 0.3 : 1e9,  y = Math.round(at(H, b.x, b.z) * 10 - lo * 10), out = 5;
   for (let j = Math.ceil((b.z - hz - out + 900) / 2); j <= (b.z + hz + out + 900) / 2; j++) for (let i = Math.ceil((b.x - hx - out + 900) / 2); i <= (b.x + hx + out + 900) / 2; i++) {
-    const x = i * 2 - 900, z = j * 2 - 900, d = Math.hypot(Math.max(0, Math.abs(x - b.x) - hx), Math.max(0, Math.abs(z - b.z) - hz));
+    const x = i * 2 - 900, z = j * 2 - 900; if (x > wet) continue; const d = Math.hypot(Math.max(0, Math.abs(x - b.x) - hx), Math.max(0, Math.abs(z - b.z) - hz));
     const q = Math.min(...PATHS.map(p => p.line.reduce((a, c) => Math.min(a, Math.hypot(c[0] - x, c[1] - z)), 99) - (p.w ?? 1.6)));
     const k = (1 - ss(d / out)) * (Math.hypot(Math.max(0, Math.abs(x - b.x) - b.w / 2), Math.max(0, Math.abs(z - b.z) - b.d / 2)) < 2.9 ? 1 : ss((q - 1) / 2.5));
     dm[j * n + i] = Math.round(dm[j * n + i] * (1 - k) + y * k);
   }
 }
 // Pieces that are not buildings (src/ownBuildings.js PIECES): [what, x, z, the way it looks, how it is made].
+// What stands round the corner (src/homeCorner.js, the story's own dressing of it) follows the road as it ended up: its walls stop people, and nothing grows through it.
+register('data:text/javascript,' + encodeURIComponent(`const V = ${JSON.stringify(new URL('../vendor/', import.meta.url).href)};
+export const resolve = (s, c, n) => s === 'three' ? { url: V + 'three.module.js', shortCircuit: true, format: 'module' } : n(s, c);`));
+const BEND = await (async () => {
+  const { corner } = await import('../src/homeCorner.js'), near = flr.line.reduce((b, q, i) => Math.hypot(q[0] - C.P[0], q[1] - C.P[1]) < Math.hypot(flr.line[b][0] - C.P[0], flr.line[b][1] - C.P[1]) ? i : b, 0);
+  const path = flr.line.slice(Math.max(0, near - 26), near + 27).map(q => q.map(r1)), pos = { x: r1(C.P[0]), z: r1(C.P[1]) }, { solids, clear } = corner({ path, at: pos, height: (x, z) => at(H, x, z), half: 1.6 }).userData;
+  return { path, pos, solids: solids.map(q => [r1(q.x), r1(q.z), q.w, q.d, r2(q.yaw)]), clear: clear.map(q => [r1(q.x), r1(q.z), r1(q.r)]) };
+})();
 const PIECES = [
+  ['corner', BEND.pos.x, BEND.pos.z, 0, { path: BEND.path, half: 1.6, solids: BEND.solids }],
   ['square', ...T, 0], ['busStop', STORY.busstop.x, STORY.busstop.z - 1.2, 0],
   ['poles', 0, 0, 0, { points: [-100, -68, -34, 0, 33, 66, 100, 132].map(x => [x, r1(streetZ(x) - 4.7)]) }],
   ['lampposts', 0, 0, 0, { points: [-104, -60, -17, 24, 67, 112].map(x => [x, r1(streetZ(x) + 4.7)]) }],
@@ -1014,7 +1069,7 @@ const [coop] = BUILDINGS;
 const asShed = ({ x, z, ...b }) => b;
 const places = {
   town: T, townFlat: 40, snug: 0.85, mud: 0.012, lowLifts: true,
-  buildings: BUILDINGS, pieces: PIECES, quiet: spots.map(([x, z]) => [r1(x), r1(z), 5.5]),
+  buildings: BUILDINGS, pieces: PIECES, quiet: [...spots.map(([x, z]) => [r1(x), r1(z), 5.5]), ...BEND.clear],
   coop: { name: 'Homespoke Bike Co-op', x: coop.x - 6.6, z: coop.z, door: [coop.x - 4.5, coop.z], face: W1, sells: ['frame', 'drivetrain', 'brakes', 'tyres'], coffee: true, maps: true },
   shopName: 'Spoke Street Cycles', framebuilder: 'Hill & Hollow Frames', framesNear: [-216, -4],
   bar: 'The Good Enough',
@@ -1037,25 +1092,27 @@ const places = {
   canoes: [{ n: 'the boathouse', ...(([x, z]) => ({ x: r1(x), z: r1(z) }))(lk('The Long Look', -100, 3)) }],
   courseNear: [-590, 20, 130], hushed: [[-60, 30, 300], [260, 60, 300], [600, -60, 200], [-62, 554, 60], [362, 168, 60]],
   sprints: [['Fresh Bread', 26], ['Best Day', 26], ['Fernway', 24], ['Old Friend', 24], ['Kite Line', 24], ['Long Look Loop', 24], ['Golden Hour', 24], ['Lantern Wood', 22], ['Edge of Everything', 22], ['Early Bird', 24]],
-  sights: SIGHTS, lamps: [],
+  sights: SIGHTS, lamps: [], mown: [[r1(CORNER.P[0] + CORNER.u[0] * 9 - CORNER.left[0] * 3), r1(CORNER.P[1] + CORNER.u[1] * 9 - CORNER.left[1] * 3), 8], ...BEND.solids.filter(q => q[2] === 0.6).map(q => [q[0], q[1], 1.9])],
   hides: [[-190, 95, 'behind the bike shop'], [-98, 41, 'behind the café']],
 };
 const N3 = 0xe0662a, MAPLE = [0xe0662a, 0xe8892c, 0xd0432e, 0xf0b040, 0xe8a030, 0xc93a2a, 0xb8b040], GOLD = [0xf0c040, 0xe8b030, 0xf4d060, 0xe0a030];
 const biomes = [
   { n: 'Maple woods', x: 0, z: 0, rx: 1300, rz: 1300, edge: 0.1, needles: [0x3a5f3c, 0x44683e], summer: [0x4f7f3a, 0x5d8f42, 0x6f9c4a], autumn: MAPLE, grass: 0x7c9a4c, floor: 0x8a5a34, bush: 0x7d6a3a },
-  { n: 'The Kettles', x: 0, z: -560, rx: 760, rz: 330, edge: 0.3, lo: 84, larch: true, needles: [0x7f9a48, 0x8fa850], autumn: [0xf0b432, 0xe8a024, 0xf4c84a], tall: 1.05, wide: 0.78, grass: 0x8a9450, floor: 0x8a7a48, bush: 0x8a6a3c },
-  { n: 'Hochalm tops', x: 0, z: -640, rx: 700, rz: 260, edge: 0.3, lo: 146, larch: true, needles: [0x6f7f58, 0x7a8a5c], tall: 0.5, wide: 1.1, grass: 0x98965e, floor: 0x8f8560, bush: 0x7f7448 },
+  { n: 'The Kettles', x: 0, z: -560, rx: 760, rz: 330, edge: 0.3, lo: 84, needles: [0x2c5244, 0x355e4a, 0x27493e], summer: [0x7d9a48, 0x88a552], autumn: [0xf0b432, 0x3a6a4a, 0xe8a024, 0x2f5a44, 0xf4c84a, 0x44724e], tall: 1.18, wide: 0.78, grass: 0x85984f, floor: 0x6a6040, bush: 0x8a6a3c },
+  { n: 'Hochalm tops', x: 0, z: -640, rx: 700, rz: 260, edge: 0.3, lo: 146, needles: [0x3a5a48, 0x446450], autumn: [0xd89a34, 0xb8602e], tall: 0.5, wide: 1.1, grass: 0x8c9858, floor: 0x8f8560, bush: 0x7f7448 },
   { n: 'Big Trees Redwood', x: 552, z: -330, rx: 190, rz: 118, edge: 0.28, evergreen: true, needles: [0x2f5a3a, 0x38643f, 0x2a5236], summer: [0x3f6f42], tall: 1.75, wide: 1, floor: 0x6e4630, grass: 0x4f7a48, bush: 0x3f6a40 },
+  { n: 'The Larches', x: 188, z: -446, rx: 104, rz: 66, edge: 0.3, larch: true, needles: [0x7f9a48, 0x8fa850], autumn: [0xf0b432, 0xe8a024, 0xf4c84a], tall: 1.05, wide: 0.78, grass: 0x8a9450, floor: 0x8a7a48, bush: 0x8a6a3c },
   { n: 'Birches', x: 352, z: -186, rx: 120, rz: 66, edge: 0.3, summer: [0x8fb858, 0xa4c464], autumn: GOLD, tall: 1.1, wide: 0.8, grass: 0x92a452, floor: 0xb08a3c, bush: 0xa08a40 },
   { n: 'Lantern Wood', x: -612, z: -220, rx: 150, rz: 130, edge: 0.3, needles: [0x35583a], summer: [0x5f8f40, 0x6f9c48], autumn: [0xc8322a, 0xd9482f, 0xb52a30, 0xe06a34, 0xd89a32, 0xc8322a], floor: 0x8a4a32, grass: 0x6fa548, bush: 0x9a3a2e },
   { n: 'Golden Field', x: -585, z: 4, rx: 168, rz: 128, edge: 0.3, summer: [0x6f8f42], autumn: [0xe89a30, 0xd97a2c, 0xc85a2c], wide: 1.3, grass: 0xd8b256, floor: 0xb08a4a, bush: 0xa88a48 },
-  { n: 'Golden Downs', x: 160, z: 606, rx: 480, rz: 150, edge: 0.3, needles: [0x5f7a44], summer: [0x6f8f48], autumn: [0xd98a30, 0xc87030], tall: 0.75, wide: 1.25, grass: 0xcdb462, floor: 0xa88a4c, bush: 0x8f8a4a },
+  { n: 'Golden Downs', x: 160, z: 606, rx: 480, rz: 150, edge: 0.3, needles: [0x5f7a44], summer: [0x6f8f48], autumn: [0xd98a30, 0xc87030], tall: 0.75, wide: 1.25, grass: 0xb4ad5c, floor: 0xa88a4c, bush: 0x8f8a4a },
   { n: 'Orchards', x: -170, z: 270, rx: 130, rz: 120, edge: 0.3, summer: [0x6f9c44, 0x7fa84c], autumn: [0xd9a23c, 0xc8602e, 0xb8b048], wide: 1.2, grass: 0x8fae50, floor: 0x9a7a44, bush: 0x8a8a44 },
   { n: 'The Slabs', x: 588, z: 408, rx: 170, rz: 150, edge: 0.3, needles: [0x5f7f58, 0x6a8a60], summer: [0x7f9058], autumn: [0xd0a048], evergreen: true, tall: 0.62, wide: 1.1, grass: 0xc0a468, floor: 0xb08a5c, bush: 0x8a8a5e, rock: 0xd9a878 },
   { n: 'Shore scrub', x: -730, z: 60, rx: 150, rz: 420, edge: 0.3, needles: [0x44684a, 0x4f7250], summer: [0x6f8f58], tall: 0.7, wide: 1.2, grass: 0xb8ae66, floor: 0xa08a58, bush: 0x7a8a52 },
 ];
+crags.lo = r2(lo);
 const out = {
-  cap: [r1(224 - lo), r1(258 - lo)], name: NAME, size: SIZE, cell: FINE, base: r2(lo), steeper: 1, height: Buffer.from(dm.buffer).toString('base64'),
+  crags, ledge: { hex: 0x8a8578, from: 0.8, to: 1.7 }, verge: 0.22, cap: [r1(268 - lo), r1(318 - lo)], name: NAME, size: SIZE, cell: FINE, base: r2(lo), steeper: 1, height: Buffer.from(dm.buffer).toString('base64'),
   paths: PATHS.flatMap(p => cutAtGaps(p.line).map(l => ({ k: p.k, w: p.w, n: p.n, p: f(l), ...((p.park || p.k === 'gravel') && { c: 1 }) }))),
   water: [...LAKES.map(l => ({ n: l.n, y: r2(l.y - lo), p: f(lakePoly(l)) })), ...SW, { n: 'the Sound', y: r2(-lo), p: f(sea), deep: true }],
   open: open.map(o => ({ ...o, p: f(o.p) })), jumps, berms, biomes, rocks: [], trees: PLANTED, places, credit: `${NAME}: made up.`,
