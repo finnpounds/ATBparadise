@@ -88,7 +88,10 @@ const STEM = new THREE.Color(0x4f7d35), c = new THREE.Color();
 export function flowersFor(tx, tz, size, season, biomeAt) {
   if (!season || season.snow > 0.2) return null;
   const list = flowersAt(tx, tz, size, season.life ?? season.t, biomeAt);
-  if (!list.length) return null;
+  return list.length ? blooms(list) : null;
+}
+// A mesh of these flowers, as flowersAt() lists them.
+export function blooms(list) {
   const pos = [], col = [];
   const tri = (a, b, d, colour, k = 1) => { pos.push(...a, ...b, ...d); for (let i = 0; i < 3; i++) col.push(colour.r * k, colour.g * k, colour.b * k); };
   for (const [x, z, name, own, y] of list) {

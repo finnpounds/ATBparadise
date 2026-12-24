@@ -82,7 +82,7 @@ export function createFarLand(scene, { sets, landTint, water, ice }) {
   const trees = new Float32Array(N * N), size = new Float32Array(N * N), one = new Array(N * N);
   const O = beyond.length;
   for (const set of sets) {
-    if (!['pines', 'leafy', 'cypress', 'palms'].includes(set.kind)) continue;
+    if (!['pines', 'leafy', 'parasols', 'joshuas', 'cypress', 'palms'].includes(set.kind)) continue;
     set.list.forEach((t, i) => {
       const v = (Math.round((t[1] + H) / 20) + O) * N + Math.round((t[0] + H) / 20) + O;
       trees[v]++; size[v] += t[2];

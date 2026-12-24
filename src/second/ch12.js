@@ -166,7 +166,7 @@ export function steps(D) {
     yield* S.press('Whenever you’re ready'); yield* S.fade(1, 2);
   }
   // The last sky, over whatever hour it is, for the rest of the step.
-  function over(k, grow = () => 1) { const L = createLastSky(scene, camera, { sun: [-0.94, 0, 0.35], crown: [-0.18, 0.9, 0.36] }); S.later(() => L.gone()); S.par((function* () { for (;;) L.frame(yield, k(), grow()); })()); return L; }
+  function over(k, grow = () => 1) { const L = createLastSky(scene, camera, { sun: [-0.94, 0, 0.35], crown: [-0.18, 0.9, 0.36], outdoors: true }); S.later(() => L.gone()); S.par((function* () { for (;;) L.frame(yield, k(), grow()); })()); return L; }
 
   // ---- The corner. ----
   function* corner() {

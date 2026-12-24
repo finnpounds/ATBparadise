@@ -65,7 +65,9 @@ import { mix, cricketRate } from './ambience.js';
 import { createAnimals } from './animals.js';
 import { createPondlife } from './pondlife.js';
 import { createMeadow } from './meadow.js';
-import { createNearTrees, formOf, BIRCH_TRUNK, NEAR } from './trees.js';
+import { createNearTrees, NEAR } from './trees.js';
+import { PARASOL, FISTS } from './treeshapes.js';
+import { TREES as KINDS_OF_TREE, LOW, BUSH, treeOf, plantOf, isCherry, layUndergrowth } from './flora.js';
 import { createMovingWater, roarAt } from './waterMesh.js';
 import { isSea } from './shore.js';
 import { createDog, DOG } from './dog.js';
@@ -100,6 +102,7 @@ import { heal, hidden, say as placeName, builds, countStands } from './stand.js'
 import { runFor, plan } from './partsrun.js';
 import { housingSet } from './shopkeep.js';
 import { on as breakdownsOn, rideOn, landed, troubled, tubeless, fixes, fix, troubleName, TROUBLE, helps, help, NEEDS, kitOf } from './breakdowns.js';
+import { createPicnics } from './picnics.js';
 import { parts, heard as wordsIn, pieces, readFor } from './subtitles.js';
 import { createRiders, replan, VENUES, groupRoute, ROSTER } from './riders.js';
 import { fromHash, decode, nameOf } from './share.js';
@@ -115,7 +118,7 @@ import { createJobBook } from './jobbook.js';
 import { entry as jobEntry, finished, carryOn } from './jobs.js';
 import { GROUP as MOVES_GROUP, moves, toLearn, moveOf, known, jumpFor } from './moves.js';
 import { createTrailWorkMesh } from './trailworkMesh.js';
-import { plantsFor } from './plants.js';
+import { plantsFor, inMonths, thin } from './plants.js';
 import { flowersFor } from './flowers.js';
 import { createLivestock } from './livestock.js';
 import { findHerds, herdsKeepOff } from './herds.js';
@@ -149,6 +152,14 @@ import { buildBench } from './bespokeMesh.js';
 import { layTowns, STREET, TOWNS } from './towns.js';
 import { buildStreet } from './cityMesh.js';
 import { clearThings } from './clearance.js';
+import { layForage, EDIBLE, PATCHES } from './forage.js';
+import { layBogs } from './bogland.js';
+import { createBogs } from './bogs.js';
+import { createForaging, patchIcon } from './foraging.js';
+import { layRing, plant, grown } from './secrets.js';
+import { createFairyRing } from './fairyring.js';
+import { createAppleTree } from './appletree.js';
+import { stranger, shown } from './stranger.js';
 import { layFloors, ferryDock, farDock } from './floors.js';
 import { createMachineMesh } from './machineMesh.js';
 import { layRail, RAIL, HOUSE } from './railway.js';
@@ -172,6 +183,7 @@ import { takeOne, pick as pickSnack, addBeer, HOUSE_BEER, SNACKS } from './snack
 import { lose as loseSpare } from './spares.js';
 import { layRailbike } from './railbike.js';
 import * as US from './units.js';
+layUndergrowth();         // more grows beside the plants, bushes and trees there are (flora.js): first, so that all that is laid after clears it as it clears the rest
 world.clearLiftLines();   // every module has placed its things round the trees: now the late lifts' lines are cleared (world.js)
 world.layLateTrails();    // trails routed after the map was made (the way down from the Kasumi Chair), before the benching so they get it too
 world.openTrails(trailKeep(), trailStill());   // every tread wider and the sharp corners opened out, held off everything there is (world.js, trailkeep.js)
@@ -205,6 +217,9 @@ layMainStreet();         // the counters along its streets (mainstreet.js)
 world.layTowers();       // the lookout towers' stairs, for feet (towers.js)
 clearThings();           // then whatever tree, bush or fern grows through any of it comes out (clearance.js)
 layFloors();             // and now that nothing more is to be placed, what is built over the ground is there to stand on (floors.js)
+layBogs();               // the cranberry beds, on ground nothing else wanted (bogland.js)
+layForage();             // and what there is to pick by the trails, on ground that is still open (forage.js)
+layRing();               // the fairy ring's own ground (fairyring.js)
 
 const bareAt = (x, z) => world.height(x, z, false);   // the ground under any floor: what a platform, a porch or a dock is drawn from
 
@@ -559,7 +574,7 @@ function skyNow(dt, going) {
   for (const o of bikeMesh.userData.headLenses ?? []) o.material.color.setHex(wornOn ? worn.tint : 0xdfe3e8);
   for (const t of townLights) t.light(night, state.clock);
   nightNow = night;
-  ourTown?.frame(night, state.clock, (x, z) => look.at(x, z).snow, camera.position, performance.now() / 1000, (x, z) => look.at(x, z));
+  ourTown?.frame(night, sceneClock ?? state.clock, (x, z) => look.at(x, z).snow, camera.position, performance.now() / 1000, (x, z) => look.at(x, z));
   for (const h of harbour) h.frame(performance.now() / 1000);
   // The rear light glows after dark (and a flashing one flashes: twice a second, mostly on).
   for (const m of bikeMesh.userData.tails ?? []) m.emissiveIntensity = night > 0.3 ? (m.userData.tailLens.blink && (performance.now() % 500) > 330 ? 0.15 : 2.2) * Math.min(1, (night - 0.3) / 0.2) : 0;
@@ -654,8 +669,6 @@ function openness(x, z, leaves) {
 }
 const palette = Object.fromEntries(Object.entries(world.SURFACES).map(([name, s]) => [name, new THREE.Color(s.color)]));
 const speckle = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return s - Math.floor(s); };
-// Cherry trees: a map's planted ones (a fifth field), and one broadleaf in twenty anywhere (wild cherry). Looks only.
-const isCherry = t => t[3] === 1 && (t[4] || speckle(t[0] * 0.37 + 11, t[1] * 0.53) < 0.05);
 const sum = new THREE.Color();
 const LITTER = new THREE.Color(0x7d5a36), MOSS = new THREE.Color(0x5d7a3c), LEDGE = new THREE.Color(0x8c8e89);
 // The ground through the year. Grass: green in summer, as it always was in autumn, pale and new in May, straw
@@ -793,7 +806,7 @@ function* tileSteps(tx, tz, cell) {
   tile.cell = cell;
   tile.look = lookKey;
   yield;
-  const plants = cell === 1 && plantsFor(tx, tz, TILE, look);   // ferns, blueberry, laurel and the rest, on near tiles only, in the season's colours
+  const plants = cell === 1 && (yield* plantsFor(tx, tz, TILE, look));   // ferns, shrubs, flowers, cacti, toadstools: on near tiles only, as the season has them
   if (plants) tile.add(plants);
   yield;
   const flowers = cell === 1 && flowersFor(tx, tz, TILE, look.at(tx + TILE / 2, tz + TILE / 2), biomeAt);   // and the season's wildflowers, by the country they grow in (flowers.js)
@@ -834,7 +847,7 @@ function updateTiles(x, z) {
       const key = `${tx},${tz}`, have = tiles.get(key)?.cell, far = Math.hypot(tx + TILE / 2 - x, tz + TILE / 2 - z);
       if (far > reach + 150) continue;   // a corner past where tiles are dropped, below: it was made and dropped again every frame
       const cell = far < FINE || (have === 1 && far < FINE + 40) ? 1 : 4;
-      for (const c of tiles.get(key)?.children || []) c.visible = far < 160;   // the plants are small: past this the fog has them anyway
+      for (const c of tiles.get(key)?.children || []) { c.visible = far < 175; thin(c, far); }   // the plants are small: past this the fog has them anyway
       if (have !== cell || tiles.get(key).look !== lookKey) todo.push([far, key, tx, tz, cell, have]);   // or drawn for another time of year
     }
   }
@@ -866,6 +879,8 @@ function retile(x, z, r) {
   const wide = (cx, cz, w, d, m) => [cx, cz, Math.hypot(w, d) / 2 + m], keep = golfKeep().map(([x, z, r]) => [x, z, r === 16 ? 8 : r]);
   for (const b of world.BUILDINGS) keep.push(wide(b.x, b.z, b.w, b.d, 2.5));
   keep.push([world.GARAGE.x, world.GARAGE.z, 14], [world.RULER.x, world.RULER.z, 2]);
+  for (const p of PATCHES) keep.push([p.x, p.z, 0.9]);   // nothing worth picking is lost in tall grass (forage.js)
+  for (const B of world.BOGS) for (let u = B.d / 2 - B.w / 2; u <= B.w / 2 - B.d / 2 + 4; u += 4) keep.push([B.x + Math.sin(B.a ?? 0) * u, B.z + Math.cos(B.a ?? 0) * u, B.d / 2 + 2]);   // the cranberry beds
   for (const F of FIELDS) for (let u = -F.c.hx; u <= F.c.hx; u += 6) for (let v = -F.c.hz; v <= F.c.hz; v += 5) keep.push([...toWorld(F, u, v), 5]);   // the paintball fields are mown
   keep.push(...world.MOWN);
   meadow = createMeadow(scene, { keep, gap: (x, z) => Math.min(roadGap(x, z), trailGap(x, z)), tint: landTint });
@@ -900,10 +915,10 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
   const BLOCK = 250, blocks = new Map();
   const blockOf = (x, z) => {
     const key = `${Math.floor(x / BLOCK)},${Math.floor(z / BLOCK)}`;
-    if (!blocks.has(key)) blocks.set(key, { pines: [], leafy: [], bushes: [], palms: [], cacti: [], cypress: [] });
+    if (!blocks.has(key)) blocks.set(key, { pines: [], leafy: [], bushes: [], palms: [], cacti: [], cypress: [], parasols: [], joshuas: [] });
     return blocks.get(key);
   };
-  for (const t of world.TREES) blockOf(t[0], t[1])[t[3] === 4 ? 'cypress' : t[3] === 3 ? 'cacti' : t[3] === 2 ? 'palms' : t[3] ? 'leafy' : 'pines'].push(t);
+  for (const t of world.TREES) blockOf(t[0], t[1])[t[3] === 4 ? 'cypress' : t[3] === 3 ? 'cacti' : t[3] === 2 ? 'palms' : KINDS_OF_TREE[treeOf(t)].form === 'joshua' ? 'joshuas' : t[3] ? 'leafy' : KINDS_OF_TREE[treeOf(t)].parasol ? 'parasols' : 'pines'].push(t);
   for (const b of world.BUSHES) blockOf(b[0], b[1]).bushes.push(b);
   // Bare branches: five limbs out and up from high on the trunk, and a short leader, all inside the crown.
   const limbs = [];
@@ -929,11 +944,14 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
     new THREE.SphereGeometry(0.19, 6, 3, 0, 6.283, 0, 1.571).translate(side * 1.0, y + up - 0.1, 0));
   const cactusShape = new THREE.BufferGeometry();
   for (const name of ['position', 'normal']) cactusShape.setAttribute(name, new THREE.Float32BufferAttribute(cactus.flatMap(g => [...g.toNonIndexed().attributes[name].array]), 3));
+  const faced = g => (g.computeVertexNormals(), g);
   const shapes = {
     cacti: [null, cactusShape],
     palms: [new THREE.CylinderGeometry(0.13, 0.22, 7.4, 6).translate(0, 3.7, 0).rotateZ(-lean), frondShape],
     pines: [new THREE.CylinderGeometry(0.15, 0.27, 3.4, 5, 1, true).translate(0, 1.7, 0), new THREE.ConeGeometry(1.5, 6.4, 7).translate(0, 5.9, 0)],
     leafy: [new THREE.CylinderGeometry(0.1, 0.2, 6.6, 5, 1, true).translate(0, 3.3, 0), new THREE.IcosahedronGeometry(1, 0).scale(2.5, 2.1, 2.5).translate(0, 7.7, 0)],   // tall thin trunks, canopy overhead
+    joshuas: [new THREE.CylinderGeometry(0.17, 0.3, 6.4, 5, 1, true).translate(0, 3.2, 0), faced(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(FISTS.flatMap(([x, y, z, r]) => [...new THREE.OctahedronGeometry(r, 0).scale(1, 1.15, 1).rotateY(x).translate(x, y, z).attributes.position.array]), 3)))],
+    parasols: [new THREE.CylinderGeometry(0.13, 0.26, PARASOL.stem, 5, 1, true).translate(0, PARASOL.stem / 2, 0), new THREE.IcosahedronGeometry(1, 0).scale(PARASOL.wide, PARASOL.tall, PARASOL.wide).translate(0, PARASOL.y, 0)],   // pines with a flat top (flora.js)
     bushes: [null, new THREE.IcosahedronGeometry(0.6, 0).scale(1, 0.7, 1).translate(0, 0.3, 0)],
     // A cypress (planted tree kind 4, Strade Bianche): a short trunk and a tall, narrow flame of a crown, fattest a third of the way up.
     cypress: [new THREE.CylinderGeometry(0.1, 0.18, 1.6, 5).translate(0, 0.8, 0), new THREE.LatheGeometry([[0, 0.9], [0.62, 1.6], [0.82, 3.6], [0.7, 6.4], [0.38, 8.8], [0, 10.2]].map(([r, y]) => new THREE.Vector2(r, y)), 7)],
@@ -941,36 +959,35 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
   for (const [trunk] of Object.values(shapes)) if (trunk) plainer(trunk, new THREE.BufferAttribute(trunk.index.array.slice(0, trunk.groups[0].count), 1));   // a trunk's sides alone, for a pond's reflection
   const bark = Object.assign(flat(0x5f4630), { defines: { WL_SWAY: '', WL_TREE: '' } }), white = Object.assign(flat(0xffffff), { defines: { LEAFY: '', WL_SWAY: '', WL_TREE: '' } });   // LEAFY: crowns let the sun through from behind (sky.js)
   const lod = { WL_LOD: NEAR.toFixed(1) }, barkFar = Object.assign(bark.clone(), { defines: { ...bark.defines, ...lod } }), whiteFar = Object.assign(white.clone(), { defines: { ...white.defines, ...lod } });   // the kinds with a fuller shape near by (trees.js)
+  const lowFar = Object.assign(white.clone(), { defines: { ...white.defines, WL_LOD: '58.0', WL_LOW: '' } });   // a bush: near by a real shrub in its place (plants.js)
   const m = new THREE.Object3D(), tint = new THREE.Color(), other = new THREE.Color();
-  const needles = [0x2f6b3c, 0x285c36, 0x386f3a], bush = [0x4f7a3a, 0x6b7a35, 0x8a6a35];
-  const autumn = [0xd8b23a, 0xc9a227, 0xe0bb4a, 0x9aa83a, 0x6f8f3a, 0xd9772b, 0xb5482a, 0xd8b23a];   // mostly gold, some green, some rust
-  const summer = [0x4f7d35, 0x5a8a3a, 0x46733a, 0x628f3f, 0x4f7d35, 0x557f37, 0x4a7a36, 0x5a8a3a];
-  const spring = [0x93c45e, 0x9fca6a, 0x86b852, 0xece6e4, 0x93c45e, 0x9fca6a, 0xa8cf72, 0x86b852];   // new leaves, and a shadbush in flower
-  const CYPRESS = [0x2a4528, 0x2f4c2c, 0x263f25], LARCH = [0xe0b040, 0xd9a02e, 0xe8c050], PALM = [0x4f8a3a, 0x5c9440, 0x46803a], CACTUS = [0x5a8a4a, 0x4f7f45, 0x668f52], BLOSSOM = [0xf5b8cc, 0xf7c9d7, 0xf2a9c0];
-  const bushSummer = [0x4f7a3a, 0x557f3a, 0x4a7536], bushSpring = [0x7fae52, 0x8ab85a, 0x76a64c], TWIGS = new THREE.Color(0x7a6650), SNOWY = new THREE.Color(0xeef2f5);
+  const spring = [0x93c45e, 0x9fca6a, 0x86b852, 0x93c45e, 0xa8cf72, 0x86b852], BLOSSOM = [0xf5b8cc, 0xf7c9d7, 0xf2a9c0];   // new leaves; a planted cherry's flowers
+  const CYPRESS = [0x2a4528, 0x2f4c2c, 0x263f25], LARCH = [0xe0b040, 0xd9a02e, 0xe8c050], PALM = [0x4f8a3a, 0x5c9440, 0x46803a], CACTUS = [0x5a8a4a, 0x4f7f45, 0x668f52];
+  const TWIGS = new THREE.Color(0x7a6650), SNOWY = new THREE.Color(0xeef2f5), BARK = new THREE.Color(0x5f4630), WHITE_BARK = new THREE.Color(0xe2ddd0);
   const at = (list, x, z) => Math.floor(speckle(x, z) * list.length);
-  const sets = [], PLAIN = new THREE.Color(1, 1, 1);
+  const sets = [];
   for (const block of blocks.values()) {
-    for (const kind of ['pines', 'leafy', 'bushes', 'palms', 'cacti', 'cypress']) {
+    for (const kind of ['pines', 'leafy', 'parasols', 'joshuas', 'bushes', 'palms', 'cacti', 'cypress']) {
       const list = byCell(block[kind]), [trunkShape, crownShape] = shapes[kind];
       if (!list.length) continue;
-      const wood = kind === 'pines' || kind === 'leafy';
-      const trunks = trunkShape && new THREE.InstancedMesh(trunkShape, wood ? barkFar : bark, list.length), crowns = new THREE.InstancedMesh(crownShape, wood ? whiteFar : white, list.length);
+      const wood = kind === 'pines' || kind === 'leafy' || kind === 'parasols' || kind === 'joshuas';
+      const trunks = trunkShape && new THREE.InstancedMesh(trunkShape, wood ? barkFar : bark, list.length), crowns = new THREE.InstancedMesh(crownShape, wood ? whiteFar : kind === 'bushes' ? lowFar : white, list.length);
       const branches = kind === 'leafy' ? new THREE.InstancedMesh(branchShape, barkFar, list.length) : null;
       if (branches) branches.userData.slot = [];                   // where each tree's branches are in it, -1 for none (dress, below)
       const bios = [];                                             // each tree's biome (biomes.js), which shapes and colours it
       const base = list.map(([x, z, size], i) => {
         const y = world.height(x, z), bio = bios[i] = kind === 'palms' || kind === 'cacti' || kind === 'cypress' ? null : HOME ?? biomeOf(x, z, y), wide = size * (bio?.wide ?? 1);
         m.position.set(x, y - 0.15, z);
-        m.rotation.y = x + z;
+        m.rotation.y = kind === 'parasols' && KINDS_OF_TREE[treeOf(list[i])].form === 'windswept' ? 0.9 : x + z;   // the wind has leaned them all one way
         m.scale.set(wide, size * (0.85 + 0.4 * speckle(z, x)) * (bio?.tall ?? 1), wide);
         m.updateMatrix();
         trunks?.setMatrixAt(i, m.matrix);
         return m.matrix.clone();
       });
-      const forms = wood ? list.map((t, i) => formOf(kind, t, bios[i], MAP_ID)) : null;
-      if (kind === 'leafy') forms.forEach((f, i) => trunks.setColorAt(i, f === 'birch' ? BIRCH_TRUNK : PLAIN));
-      sets.push({ kind, list, base, crowns, branches, bios, trunks, forms, bareAt: [], leafAt: branches && [] });
+      const kinds = kind === 'bushes' ? list.map(b => LOW[plantOf(b[0], b[1], BUSH)]) : list.map((t, i) => KINDS_OF_TREE[treeOf(t, bios[i] ?? undefined)]);   // what each is (flora.js)
+      const forms = wood ? kinds.map(k => k.form) : null, barks = wood ? kinds.map(k => k.bark === 'white' ? WHITE_BARK : k.bark ? new THREE.Color(k.bark) : BARK) : null;
+      barks?.forEach((c, i) => trunks.setColorAt(i, tint.setRGB(c.r / BARK.r, c.g / BARK.g, c.b / BARK.b)));   // over the plain trunk's own brown
+      sets.push({ kind, list, base, crowns, branches, bios, trunks, forms, barks, kinds, bareAt: [], leafAt: branches && [] });
     }
   }
   let trees = null, least = 1;                           // what draws them: only those in view (gather.js); the leaves on the barest broadleaf there is
@@ -981,37 +998,41 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
   const dress = function* (look) {
     least = 1;
     for (const set of sets) {
-      const { kind, list, base, crowns, branches, bios, bareAt, leafAt } = set;
+      const { kind, list, base, crowns, branches, bios, kinds, bareAt, leafAt } = set;
       let bare = 0, leafy = 0;                           // how many show branches, and leaves
       list.forEach(([x, z], i) => {
         const L = look.at(x, z);
-        const k = at(autumn, x, z), late = speckle(z * 0.7, x * 1.3), bio = bios[i];   // late: when this tree turns and drops, against the rest
-        if (kind === 'pines') {
-          const pal = bio?.needles ?? needles;
-          tint.setHex(pal[at(pal, x, z)]);
-          if (bio?.larch) tint.lerp(other.setHex(LARCH[k % LARCH.length]), clamp01(L.turn * 1.5 - 0.5 * late)).lerp(TWIGS, 0.75 * (1 - L.leaves)).lerp(other.setHex(0x9fca6a), 0.6 * L.fresh * L.leaves);   // larches: gold, then bare, then new green
+        const late = speckle(z * 0.7, x * 1.3), bio = bios[i], own = kinds[i];   // late: when this tree turns and drops, against the rest
+        // Its own kind's colours, with something of the country's (biomes.js) in them.
+        const mix = (list, land, k) => { tint.setHex(list[at(list, x, z)]); if (land) tint.lerp(other.setHex(land[at(land, x, z)]), k); return tint; };
+        if (kind === 'pines' || kind === 'parasols' || kind === 'joshuas') {
+          mix(own.needles, bio?.needles, 0.3);
+          if (own.larch) tint.lerp(other.setHex(LARCH[at(LARCH, x, z)]), clamp01(L.turn * 1.5 - 0.5 * late)).lerp(TWIGS, 0.75 * (1 - L.leaves)).lerp(other.setHex(0x9fca6a), 0.6 * L.fresh * L.leaves);   // larches: gold, then bare, then new green
           tint.lerp(SNOWY, 0.4 * L.snow);
         }
         else if (kind === 'palms') tint.setHex(PALM[at(PALM, x, z)]).lerp(SNOWY, 0.15 * L.snow);
         else if (kind === 'cacti') tint.setHex(CACTUS[at(CACTUS, x, z)]).lerp(SNOWY, 0.25 * L.snow);
         else if (kind === 'cypress') tint.setHex(CYPRESS[at(CYPRESS, x, z)]).lerp(SNOWY, 0.3 * L.snow);
         else if (kind === 'bushes') {
-          const j = at(bush, x, z);
-          tint.setHex(bushSummer[j]).lerp(other.setHex(bush[j]), L.turn).lerp(TWIGS, 1 - L.leaves).lerp(other.setHex(bushSpring[j]), L.fresh * L.leaves);
-          if (bio?.bush) tint.lerp(other.setHex(bio.bush), 0.8);
+          mix(own.c);
+          if (own.ever) tint.multiplyScalar(0.9); else tint.lerp(other.setHex([].concat(own.a ?? own.c)[0]), L.turn).lerp(TWIGS, 1 - L.leaves).lerp(other.setHex(0x8ab85a), 0.6 * L.fresh * L.leaves);
+          if (inMonths(L.t, own.ft)) tint.lerp(other.setHex([].concat(own.fl)[0]), 0.35);
+          if (bio?.bush) tint.lerp(other.setHex(bio.bush), 0.25);
           tint.lerp(SNOWY, 0.7 * L.snow);
         } else {
-          const green = bio?.evergreen, turned = green ? 0 : clamp01(L.turn * 1.5 - 0.5 * late), leafed = green ? 1 : clamp01(L.leaves * 1.5 - 0.5 * late);
-          const warm = bio?.summer ?? summer, fall = bio?.autumn ?? autumn;
-          tint.setHex(warm[k % warm.length]).lerp(other.setHex(fall[k % fall.length]), turned).lerp(other.setHex(spring[k]), green ? 0 : L.fresh);
+          const green = own.ever || bio?.evergreen, turned = green ? 0 : clamp01(L.turn * 1.5 - 0.5 * late), leafed = green ? 1 : clamp01(L.leaves * 1.5 - 0.5 * late);
+          const fall = own.autumn ?? own.summer;
+          mix(own.summer, bio?.summer, 0.4).lerp(other.setHex(fall[at(fall, z, x)]), turned).lerp(other.setHex(spring[at(spring, x, z)]), green ? 0 : L.fresh);
           if (green) tint.lerp(SNOWY, 0.3 * L.snow);
+          if (own.bloom && speckle(x * 3.1, z) < (own.bloom[3] ?? 1) && inMonths(L.t, own.bloom.slice(1, 3))) tint.lerp(other.setHex(own.bloom[0]), 0.7);
           // Cherries flower before their leaves are full: a planted one pink, a wild one white (blossom time, seasons.js).
-          if (isCherry(list[i])) tint.lerp(other.setHex(list[i][4] ? BLOSSOM[k % BLOSSOM.length] : 0xf3eef0), (L.bloom ?? 0) * 0.92);
+          if (isCherry(list[i])) tint.lerp(other.setHex(list[i][4] ? BLOSSOM[at(BLOSSOM, x, z)] : 0xf3eef0), (L.bloom ?? 0) * 0.92);
           const r = isCherry(list[i]) && (L.bloom ?? 0) > 0.05 ? Math.max(0.75, leafed) : leafed < 0.05 ? 0 : 0.35 + 0.65 * leafed;   // the crown shrinks about its middle
-          bareAt[i] = bare; leafAt[i] = leafy; if (r) leafy++; least = Math.min(least, L.leaves);
+          bareAt[i] = bare; leafAt[i] = leafy; if (r) leafy++; least = Math.min(least, leafed);
           crowns.setMatrixAt(i, mat.copy(base[i]).multiply(lift.makeTranslation(0, 7.7, 0)).multiply(shrink.makeScale(r, r, r)).multiply(drop.makeTranslation(0, -7.7, 0)));
-          branches.userData.slot[i] = L.leaves < 0.97 ? bare : -1;   // in full leaf the crown hides them, so they aren't drawn
-          if (L.leaves < 0.97) branches.setMatrixAt(bare++, base[i]);
+          const open = leafed < 0.97;
+          branches.userData.slot[i] = open ? bare : -1;   // in full leaf the crown hides them, so they aren't drawn
+          if (open) branches.setMatrixAt(bare++, base[i]);
         }
         if (kind !== 'leafy') crowns.setMatrixAt(i, base[i]);
         // No two trees quite the same green: a little warmer or cooler, lighter or darker (Finn, 2026-12-21: more natural beauty).
@@ -1058,7 +1079,7 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
     pivot.position.copy(ps);
     tree.scale.copy(sc); tree.rotation.y = new THREE.Euler().setFromQuaternion(q).y - away;
     const piece = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; tree.add(m); return m; };
-    if (trunkShape) piece(trunkShape, full ? new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }) : bark);
+    if (trunkShape) piece(trunkShape, full ? new THREE.MeshLambertMaterial({ color: set.barks[i], vertexColors: true, flatShading: true }) : bark);
     if (crownSize > 0.01) { const c = piece(crownShape, new THREE.MeshLambertMaterial({ color: crownColor, vertexColors: !!full, flatShading: true })); c.matrixAutoUpdate = false; c.matrix.copy(crownLocal); }
     pivot.add(tree); scene.add(pivot);
     const t0 = performance.now(), FALL = 1.9, LIE = Math.PI / 2 - 0.06;
@@ -2392,7 +2413,7 @@ const moveChairs = now => {
   for (const l of lifts) moveLift(l, now);
 };
 // Stood still for want of mending: Wrenchberg's machines (machines.js), or a lift a story order has yet to mend (repairs.js).
-const running = l => l.boat || (liftWorks(l) && !repairs.liftStopped(state, l));
+const running = l => l.boat || (liftWorks(l) && !repairs.liftStopped(state, l) && !second?.stopped?.has(l.name));   // (second: the other story has them stopped, src/second/ch9.js)
 function moveLift(l, now) {
   // The rope goes round while the lift works, and runs down or picks up over a few seconds when it is stopped or mended (machines.js).
   const dt = Math.min(0.1, (now - (l.seen ?? now)) / 1000), runs = running(l) ? 1 : 0;
@@ -2814,7 +2835,20 @@ function parkPose(p) {
 }
 const swimHoles = createSwimHoles({ scene });   // the rope swings by the water, and the splashes (swimMesh.js)
 window.swimHoles = swimHoles;   // for poking at from the browser console
-const activities = createActivities({ heliCalls: () => heliCallable(state), renderer, talked, speech: { more: free => moreSaid(free), next: () => nextSaid(), say: (...a) => talkCard(...a) }, chat: name => repairs.chat(state, name), sat: (x, z) => storyEvents(repairs.sat(state, x, z)), dares: { flew: (...a) => dares.flew(...a), rest: (...a) => dares.rest(...a), touched: (...a) => dares.touched(...a), at: id => { const d = dares.list.find(q => q.id === id); return d && dares.open(d) && asks(d); },
+const forage = createForaging({ scene, state, look: () => look, map: MAP_ID, sound, toast: (...a) => toast(...a), save: () => save(), size: TILE, biomeAt });   // berries, mushrooms and the rest, and the field guide (foraging.js)
+window.forage = forage;
+const bogs = createBogs({ scene, look: () => look }), fairyRing = createFairyRing({ scene, sound, look: () => look });
+const appletree = window.appletree = createAppleTree({ scene, sound });   // the story's too: throwCore, on
+// The mushroom stranger (stranger.js): what they do with what you hold out.
+let strangerMesh = null;
+function offerStranger() {
+  const o = shown(state), me = strangerMesh;
+  if (!o) { toast('They look at your empty hands, and wait.', 3); return; }
+  act(me, 'nod');
+  speak('', '', `“${o.word}.”`, 3, stranger());
+  save();
+}
+const activities = createActivities({ forage, heliCalls: () => heliCallable(state), renderer, talked, speech: { more: free => moreSaid(free), next: () => nextSaid(), say: (...a) => talkCard(...a) }, chat: name => repairs.chat(state, name), sat: (x, z) => storyEvents(repairs.sat(state, x, z)), dares: { flew: (...a) => dares.flew(...a), rest: (...a) => dares.rest(...a), touched: (...a) => dares.touched(...a), at: id => { const d = dares.list.find(q => q.id === id); return d && dares.open(d) && asks(d); },
     marks: (x, z) => dares.list.filter(d => d.kind === 'hit' && Math.hypot(d.at[0] - x, d.at[2] - z) < 90).map(d => [...d.at, 0.6]) }, riderLook: r => personLook(someone(ROSTER.indexOf(r) + 1)), scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, drawBike: dt => poseBike(bikeMesh, bike, false, dt), award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), take, chart: () => fog.reveal(0, 0, world.HALF * 1.5), openShed: () => openParts('garage', true), phone: () => phone(), calls: () => calls(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z), fell: (t, away, done) => fellTreeMesh(t, away, done), water: swimHoles, sky: () => flying.sky });
 window.activities = activities;   // the same
 // The small places with something to do at them (smallPlay.js): only a map that has any loads it.
@@ -2889,6 +2923,7 @@ mirrors.puddles({ material: skyThings.puddle, uniforms: skyThings.puddle.uniform
 // Other riders on the trails (riders.js), drawn within 200 m: riding, a whole bike with its rider in their colours; broken
 // down, the bike laid on its side by the trail and the rider standing over it.
 const riders = createRiders();
+if (SECOND) riders.riders.length = 0;              // nobody of Explore's is in the story Second Best Day Ever: who is there, its chapters put there
 const riderMeshes = riders.riders.map(() => null);
 // Hangouts (hangouts.js): the crowd go hub to hub, the bar's yard, fires, campsites and porches; some nights a party at the bar.
 const hangouts = createHangouts(riders), hubLooks = createHubLooks({ scene, world, HUBS, WOODS, ground: bareAt });
@@ -3077,9 +3112,9 @@ function drawRiders(dt) {
       if (r.gest) { act(d.me, r.gest, [you.x, 0, you.z]); r.gest = null; }
       if (held && doing(d.me) !== 'offer') act(d.me, 'offer', [you.x, 0, you.z]); else if (!held && doing(d.me) === 'offer') putAway(d.me);
       const showing = r.show && now < r.show.until ? r.show.sesh : held ?? r.sesh, lift = showing === r.sesh ? r.sesh?.lift ?? 0 : 0;
-      live(d.me, dt, activities.circle.dress(r, activities.film.dress(r, { x, y: world.height(x, z), z, face: t < 1 ? a.heading : aim ? Math.atan2(aim.at[0] - x, aim.at[2] - z) : yours ? toYou : a.facing, look: aim ? aim.at : t < 1 || going ? null : look, sesh: aim ? null : showing, lift: doing(d.me) ? 0 : lift, aim: aim?.draw,
-        talk: talks(r.name), off: t < 1 ? { x: a.bike[0], z: a.bike[1], heading: a.heading, t } : null, beat: dancing ? now / 1000 * 116 / 60 : null, dance: i }, d.me), d.me));
-      if (showing && d.me.userData.held.k > 0.9 && youFar < 30 && (showing.hold === 'smoke' || showing.hold === 'joint') && !aim) { d.me.updateMatrixWorld(true); const K = SMOKES[showing.id]; activities.smoke.follow(r, { ...smokeAt(d.me), still: !going, lift: doing(d.me) ? 0 : lift, big: showing.hold === 'joint' || K?.weed ? 1.4 : K?.vape ? 1.7 : 1 }, dt); }
+      live(d.me, dt, picnics.seat(r, d.me, activities.circle.dress(r, activities.film.dress(r, { x, y: world.height(x, z), z, face: t < 1 ? a.heading : aim ? Math.atan2(aim.at[0] - x, aim.at[2] - z) : yours ? toYou : a.facing, look: aim ? aim.at : t < 1 || going ? null : look, sesh: aim ? null : showing, lift: doing(d.me) ? 0 : lift, aim: aim?.draw,
+        talk: talks(r.name), off: t < 1 ? { x: a.bike[0], z: a.bike[1], heading: a.heading, t } : null, beat: dancing ? now / 1000 * 116 / 60 : null, dance: i }, d.me), d.me), dt));
+      if (showing && !a.picnic && d.me.userData.held.k > 0.9 && youFar < 30 && (showing.hold === 'smoke' || showing.hold === 'joint') && !aim) { d.me.updateMatrixWorld(true); const K = SMOKES[showing.id]; activities.smoke.follow(r, { ...smokeAt(d.me), still: !going, lift: doing(d.me) ? 0 : lift, big: showing.hold === 'joint' || K?.weed ? 1.4 : K?.vape ? 1.7 : 1 }, dt); }
       return;
     }
     if (down) {                                         // laid down on its left side, the rider crouched at it, till you turn up: up and waving
@@ -3319,6 +3354,10 @@ activities.setFires((x, z, r) => hangouts.fireBy(x, z, r, partyNow));   // the f
 // Friends at your fire (sesh.js; Finn, 2026-12-21: "fires and camping and stuff when you encounter someone"): camped out, now and then
 // a rider you're friends with turns up, leans the bike and stands by the fire with theirs, talks, hands you something, and heads off
 // at bedtime or after a few minutes.
+// Picnics (picnics.js): other people's in the grass off the trails, and yours. The story has its own, so none there.
+const picnics = createPicnics({ scene, world, riders, toast: (...a) => toast(...a), say: (r, line) => { toast(`${r.name}: “${line}”`, 4); } });
+if (!SECOND) activities.setPicnics(picnics);
+window.picnics = picnics;   // for poking at from the browser console
 let visit = null, visitIn = 45;
 function campVisit(dt) {
   const fire = activities.campFire();
@@ -3352,10 +3391,23 @@ function campVisit(dt) {
   toast(`${r.name} rolls up to your fire. “Saw the smoke. Mind if I join?”${up ? ` You two: ${up.toLowerCase()}.` : ''}`, 6);
   save();
 }
+// An apple eaten down to its core goes into the grass (appletree.js). In the story the story throws its own.
+activities.setCored(() => {
+  if (second) return;
+  const w = activities.standing(), at = w ?? bike, y = world.height(at.x, at.z);
+  appletree.throwCore({ x: at.x, y: y + 1.45, z: at.z, heading: w ? w.yaw : bike.heading }, spot => { if (plant(state, spot)) save(); });
+});
+function picnicking(dt) {
+  if (SECOND) return;
+  const at = activities.walker(), p = at?.position ?? bike, h = daylight();
+  picnics.step(dt, { x: p.x, z: p.z, look: at ? at.rotation.y : bike.heading }, h.elev > 0.12 && !state.weather.raining && !(state.weather.wet > 0.5) && !year.snowing && !(year.snow > 0.05));
+}
 activities.setNearby((x, z) => {               // on foot: a rider going by within 6 m, to hang out with where you stand
   const at = placeOnFoot(x, z);
   if (at) return at;
   if (world.BAR && Math.hypot(world.BAR.x - x, world.BAR.z - z) < 5) return { name: world.BAR.name, say: 'asks round the bar', place: true, go() { barMenu(); } };   // the bar's door: its card
+  const pic = !SECOND && picnics.near(x, z);   // a picnic with a place to spare
+  if (pic) return { name: 'the picnic', say: 'sits down at the picnic', place: true, go() { activities.sitAtPicnic(pic); } };
   const h = hangouts.near(x, z, 7);           // or a hangout with people at it: its card
   if (h && (h.kind === 'meet' || h.kind === 'party')) return { name: h.kind === 'meet' ? h.name : 'The party', go() { hubMenu(h); } };
   if (h) return hangouts.members(h).some(r => Math.hypot(r.at.walk[0] - x, r.at.walk[1] - z) < 2.6) ? null : { name: `the crowd at ${h.name}`, go() { joinHub(h); } };   // stood in with them already: nothing to press
@@ -3725,6 +3777,8 @@ function placeOnFoot(x, z) {
   if (w >= 0) return put(world.WORKSHOPS[w].name, state.trouble ? `gets the ${troubleName(state.trouble)} sorted` : 'talks to the shopkeeper', () => openParts('shop'));
   const folk = nearFolk(x, z);
   if (folk) return put(folk.name, `talks to ${folk.name}`, () => talk(folk));
+  const o = stranger();
+  if (o && Math.hypot(o.x - x, o.z - z) < 2.2) return put('Somebody', 'holds out what you picked', offerStranger);
   const down = riders.near(x, z, TALK + 1);
   if (down) return put(`${down.name}, broken down`, `helps ${down.name}`, () => helpMenu(down));
   const playing = riders.playing(x, z, 6);
@@ -4758,6 +4812,16 @@ window.dares = dares;
 function daresNow(dt) {
   const w = activities.standing(), game = activities.game(), carried = liftRide.on() || flying.on() || boating.on() || trains.on() || metro.on() || !!crash, riding = !w && !activities.busy() && !carried;
   dares.tick(dt, w ?? bike, riding ? bike : null);
+  bogs.tick((w ?? bike).x, (w ?? bike).z, dt);
+  fairyRing.tick((w ?? bike).x, (w ?? bike).z, game === 'seat', dt);
+  appletree.tick(dt);
+  if (!second) appletree.on(grown(state));
+  {
+    const o = stranger(), far = o ? Math.hypot(o.x - (w ?? bike).x, o.z - (w ?? bike).z) : Infinity;
+    if (far < 120 && !strangerMesh) { strangerMesh = person(o.look); scene.add(strangerMesh); }
+    if (strangerMesh) { strangerMesh.visible = far < 150; standing(Object.assign(o, { me: strangerMesh }), (w ?? bike).x, (w ?? bike).z); }
+  }
+  forage.tick((w ?? bike).x, (w ?? bike).z, dt, !!w && game === 'foot');
   // Riding, on foot, or with something in hand to throw or shoot; not in the middle of a game or up in the air.
   const s = !sprint && !carried && (riding || w && (!game || ['foot', 'disc', 'shoot'].includes(game))) ? dares.sign(w ?? bike, riding ? bike : null) : null;
   const words = s ? `${s.title}|${s.text}|${s.now}` : '';
@@ -4912,6 +4976,7 @@ function mapMarks(full) {
   for (const m of MOTELS) if (full || Math.hypot(m.x - H.x, m.z - H.z) < 250) marks.push({ x: m.x, z: m.z, color: '#0f766e', icon: '🛏️', kind: 'places', label: full && `${m.name}: a room till morning, ${m.price} caps; a shower, ${SHOWER_PRICE}` });
   for (const s of world.SIGHTS) if ((s.gives || s.fix) && (full ? state.sights?.includes(s.n) : Math.hypot(s.x - H.x, s.z - H.z) < 200))   // on the full map once found
     marks.push({ x: s.x, z: s.z, color: s.fix ? '#ea580c' : '#be185d', icon: s.fix ? '🔧' : s.gives in SNACKS ? '🧺' : '☕', kind: 'places', label: full && `${s.n}: ${s.fix ? 'mends a breakdown and lubes the chain, free' : `${treat(s).name}, help yourself`}` });
+  for (const p of forage.remembered()) if (full || p.ready && Math.hypot(p.x - H.x, p.z - H.z) < 200) marks.push({ x: p.x, z: p.z, color: p.ready ? '#4d7c0f' : '#a8a29e', icon: patchIcon(p.id), kind: 'places', label: full && `${EDIBLE[p.id].one}: your patch${p.ready ? '' : ', nothing on it just now'}` });   // a patch you have picked before
   if (full) for (const d of dares.list) if (state.sights?.includes(d.id)) marks.push({ x: d.x, z: d.z, color: dares.open(d) ? '#c026d3' : '#a8a29e', icon: '🚩', kind: 'dares', label: `${d.title}: ${dares.open(d) ? asks(d) : 'done'}` });
   if (world.POST) marks.push({ x: world.POST.x, z: world.POST.z, color: '#1d3f8f', icon: '📮', kind: 'places', label: full && `${world.POST.name}: mail your finds home, free` });
   for (const m of world.MAILBOXES) if (full || Math.hypot(m.x - H.x, m.z - H.z) < 160) marks.push({ x: m.x, z: m.z, color: '#1d3f8f', kind: 'places', label: full && `Mailbox: mail your finds home, ${MAIL_PRICE.box} cap` });
@@ -5620,6 +5685,8 @@ function offersHere() {
   if (v < 1 && pondlife.turtleHere()) add('carry the box turtle over the trail', () => pondlife.carry(), { small: true });
   if (kitty) add(state.treats > 0 ? `give ${kitty.c.name} a treat (${animals.where() === 'basket' ? 'into the basket' : 'up on your shoulders'})` : `${kitty.c.name} wants a treat`, () => toast(animals.toBasket(kitty), 3), { small: true });
   else if (aboard) add(`let ${aboard.c.name} ${aboard.on === 'basket' ? 'out' : 'down'}`, () => toast(animals.letOut(), 3), { small: true });
+  const crop = v < 1 && out && forage.near(bike.x, bike.z, 3.6, false);
+  if (crop) add(`pick ${forage.words(crop)}`, () => forage.pick(crop), { direct: true });   // leaning out of the saddle: a handful a press
   if (!slow) return first ?? { list: all.slice(0, 1), ask: false };      // rolling by: the first thing, as it comes
   if (big === 1 && (all[0].direct || all[0].card)) return { list: all.slice(0, 1), ask: false };
   return { list: all, ask: all.length > 0 };
@@ -5688,7 +5755,7 @@ if (SECOND) {
     me: () => activities.standing() ?? bike, month: m => { state.year = m; state.settings.seasons = 'still'; },
     // The game's own bike and finds, there or not. on: a build to be riding, or the one you have.
     game(on, build = null) { put(on); if (on) { camera.fov = FOV0; camera.updateProjectionMatrix(); if (build) state.build = build; bike.onStand = false; refit(); firstFrame = true; cruise = false; } else { if (activities.busy()) activities.bring(); bikeMesh.removeFromParent(); } },
-    clock: h => { sceneClock = h; skyFresh = true; }, fire: f => { secondFire = f; }, sun: f => { sunWrong = f; skyFresh = true; }, flakes: k => { snowFalls = k; }, sunset: k => { sunsetIs = k; }, freshSky: () => { skyFresh = true; }, near: close => { const n = close ? 0.03 : NEAR0; if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } },
+    dark: () => 1 - daylight().day, lifts: () => moveChairs(performance.now()), clock: h => { sceneClock = h; skyFresh = true; }, fire: f => { secondFire = f; }, sun: f => { sunWrong = f; skyFresh = true; }, flakes: k => { snowFalls = k; }, sunset: k => { sunsetIs = k; }, freshSky: () => { skyFresh = true; }, near: close => { const n = close ? 0.03 : NEAR0; if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } },
     air: (dt, going) => { hearWorld(dt); fallNow(dt); trailFx.frame(dt, going ? undefined : camera.position); skyNow(dt, going); seasonNow(dt); } });
 }
 // The cat's rounds, on Homespoke (catwalk.js): the story says when it is out, and it is out by itself without one.
@@ -5789,7 +5856,7 @@ renderer.setAnimationLoop(now => {
     const nearYou = activities.campFire() || activities.game() === 'shoot' || activities.game() === 'club' || activities.game() === 'menu' || activities.game() === 'break' || activities.game() === 'kendama' || activities.filming();
     if (activities.onFoot()) footWorld(dt, now);   // walking about, the world goes on round you
     else { animals.ride(); if (activities.game() === 'kendama') { const w = activities.standing() ?? bike; hubFrame(dt, now); buildNear(w.x, w.z); } if (nearYou) stepRiders(dt); }   // the riders round you go on: a can match, a friend at your fire; and whoever comes over to play kendama
-    if (activities.onFoot() || nearYou) campVisit(dt);
+    if (activities.onFoot() || nearYou) { campVisit(dt); picnicking(dt); }
     const num = c => activities.hotUp() ? 0 : held(c);   // 1, 2 and 3 answer cards and games, but walking about they pick from the hotbar (3 opened the bag)
     activities.frame(dt, { x: (held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft')) || aim.x, y: (held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown')) || aim.y, held: held('Space') || aim.held,
       jump: held('Space') || !!aim.jump, act: held('Enter', 'NumpadEnter', 'KeyE') || !!aim.act, use: held('KeyF'),
@@ -5982,6 +6049,7 @@ renderer.setAnimationLoop(now => {
   questFrame(dt);
   riderEvents(riders.step(dt, { x: bike.x, z: bike.z, v: Math.hypot(bike.vx, bike.vz), heading: bike.heading }));
   drawRiders(dt);
+  picnicking(dt);
   if (visit) campVisit(dt);                            // camp packed up: a friend at the fire heads off
   messengerFrame(dt);
   crewFrame(dt, now);

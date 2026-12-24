@@ -221,7 +221,7 @@ export function laptop() {
   const x = canvas.getContext('2d'), tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   const face = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.022, D - 0.024), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); face.position.set(0, D / 2, 0.0015); lid.add(face);
   const wrap = (t, w) => { const o = []; let l = ''; for (const p of t.split(/(?<= )/)) { if (x.measureText(l + p).width > w && l) { o.push(l); l = ''; } l += p; } o.push(l); return o; };
-  const draw = ({ lines = [], typing = null, cursor = true, square = 0, busy = 0, done = false, note = '' } = {}) => {
+  const draw = ({ lines = [], typing = null, cursor = true, square = 0, busy = 0, done = false, note = '', picture = null } = {}) => {
     x.fillStyle = '#1b1d22'; x.fillRect(0, 0, 1024, 672);
     x.fillStyle = '#2a2d34'; x.fillRect(0, 0, 1024, 44);
     ['#e0655a', '#e3b23c', '#6aa84f'].forEach((c, i) => { x.fillStyle = c; x.beginPath(); x.arc(30 + i * 30, 22, 8, 0, 7); x.fill(); });
@@ -241,6 +241,7 @@ export function laptop() {
       if (square > 1) { x.strokeStyle = '#1c1c1e'; x.lineWidth = 4; for (const a of [-14, 14]) { x.beginPath(); x.arc(20 + a, 74, 9, 0, 7); x.stroke(); } x.strokeStyle = '#2f6fa8'; x.beginPath(); x.moveTo(6, 74); x.lineTo(16, 58); x.lineTo(32, 58); x.lineTo(18, 74); x.lineTo(16, 58); x.moveTo(34, 74); x.lineTo(30, 52); x.stroke(); x.fillStyle = '#b4532a'; x.fillRect(12, 30, 13, 24); x.fillStyle = '#e0b090'; x.beginPath(); x.arc(22, 22, 8, 0, 7); x.fill(); }
       x.restore();
     }
+    if (picture?.width) { const k = Math.max(1024 / picture.width, 672 / picture.height), w = picture.width * k, h = picture.height * k; x.drawImage(picture, 512 - w / 2, 336 - h / 2, w, h); }   // the game itself, full screen: any image (outdoors.js D.picture)
     if (done) { x.fillStyle = '#6aa84f'; x.beginPath(); x.arc(890, 610, 40, 0, 7); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 11; x.lineCap = 'round'; x.lineJoin = 'round'; x.beginPath(); x.moveTo(871, 611); x.lineTo(885, 626); x.lineTo(911, 596); x.stroke(); }
     if (note) { x.fillStyle = '#9aa0aa'; x.fillText(note, 40, 645); }
     tex.needsUpdate = true;
