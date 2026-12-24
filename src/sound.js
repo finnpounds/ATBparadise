@@ -955,6 +955,8 @@ export function createSound() {
       const s = ctx.createGain(); s.gain.value = 0.5; p.connect(s).connect(verb);
       src.start(t, Math.random() * 1.5); src.stop(t + len + 0.1);
     },
+    trickle() { blip({ noise: true, freq: 1500 + Math.random() * 500, len: 0.42, vol: 0.022 }); blip({ type: 'sine', freq: 420 + Math.random() * 260, to: 700, len: 0.07, vol: 0.012 }); },   // hot water into a cone or an AeroPress
+    hiss() { blip({ noise: true, freq: 4200, len: 0.7, vol: 0.02 }); },   // the air going out of an AeroPress
     stove() { blip({ noise: true, freq: 1800, len: 1.6, vol: 0.05 }); blip({ noise: true, freq: 5000, len: 0.05, vol: 0.15 }); },
 
     // How loud the output is right now (0 is silence), for checking that sound is being made.
