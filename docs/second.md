@@ -53,7 +53,7 @@ Places by name: `D.P.square`. places.js holds them for each island. Homespoke's 
 
 ## Looking at it
 
-- `?test&second=light` starts at a part, `?test&second=light.top` at a step (it needs a fresh test save: `localStorage.removeItem('altbike.second?test')`, whatever follows the question mark being part of the name).
+- `?test&second=light` starts at a part, `?test&second=light.top` at a step. Each address has a save of its own, and goes on from where it got to: to start over, `localStorage.removeItem('altbike.second' + location.search)`.
 - In the console `second` is the stage (`second.step`) and `day` is D.
 - Headless: step frames by hand with the drawing off, and draw only the frame you look at. A frame of the world takes about a second to draw without a graphics card.
 - Run `node check.mjs`: it looks over every place's ground on every island that has them, and is blind to the scenes. Those you have to play.
