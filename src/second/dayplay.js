@@ -3,8 +3,9 @@
 // begins by riding up to its place (day.js rideTo) with the people already there, and is played through his own eyes but for the flying.
 import * as THREE from 'three';
 import { createGlide, stepGlide } from '../flight.js';
-import { gliderMesh, pilotMesh } from '../flying.js';
-import { rodMesh, lureMesh, fishMesh } from '../angling.js';
+import { gliderMesh, createPilot } from '../gliderMesh.js';
+import { prone, trailing, standing, between, swungBack, handsDown } from '../pilotpose.js';
+import { rodMesh, lureMesh, fishMesh } from '../tackleMesh.js';
 import { bankNear } from '../fishing.js';
 import { poseBike } from '../bikeMesh.js';
 import { createArm, createDama, hedge as makeHedge, cansOnLog, sandwich as makeSandwich, chickadee, tree as makeTree, solid, B, C, dice } from './props.js';
@@ -336,7 +337,7 @@ export function stops(D) {
     pal.tick = () => { if (!pal.run) pal.see([b.x, b.y + 1.5, b.z]); };
     S.par(S.fade(0, 0.8)); yield* D.rideTo({ way, within: 8 });
     yield* S.fade(1, 0.45); D.hush(); D.show('none');
-    const look = HIS.kit, me = D.folk(HIS, rest.x, rest.z, p.face), pilot = pilotMesh([0xb5472f, 0x5b7fa8, 0xe0b090, 0x5a3a22, 0x3f6b3f]); pilot.visible = false; wing.add(pilot);
+    const me = D.folk(HIS, rest.x, rest.z, p.face), pilot = createPilot(HIS), still = new THREE.Matrix4(), body = { roll: 0, pitch: 0, up: 0 }; pilot.group.visible = false; wing.add(pilot.group); S.later(() => pilot.dispose());
     let x = rest.x, z = rest.z, v = 0, t = 0; const cam = V(0, 0, 0), aim = V(0, 0, 0); let set = false;
     const view = (dt, px, py, pz, h, back, up, fov) => { const gx = px - Math.sin(h) * back, gz = pz - Math.cos(h) * back, gy = Math.max(py + up, height(gx, gz) + 0.9), k = set ? 1 - Math.exp(-dt * 2.6) : 1; cam.set(lerp(cam.x, gx, k), lerp(cam.y, gy, k), lerp(cam.z, gz, k)); const w = set ? 1 - Math.exp(-dt * 6) : 1; aim.set(lerp(aim.x, px + Math.sin(h) * 9, w), lerp(aim.y, py + 0.2, w), lerp(aim.z, pz + Math.cos(h) * 9, w)); set = true; D.host.near(false); S.look(cam, aim, fov); };
     const carry = () => { const y = height(x, z), slope = Math.atan2(height(x + s, z + c) - height(x - s, z - c), 2); me.want.x = x; me.want.z = z; me.want.face = p.face; me.want.hands = [[-0.33, 1.28, 0.22], [0.33, 1.28, 0.22]]; wing.position.set(x, y + 2.18, z); wing.rotation.set(-slope * 0.35 - 0.06 + 0.02 * Math.sin(t * 14) * Math.min(1, v), p.face, 0.012 * Math.sin(t * 7) * v, 'YXZ'); };
@@ -351,7 +352,7 @@ export function stops(D) {
       b.x = x; b.z = z; view(dt, x, height(x, z) + 1.6, z, p.face, 7.2, 1.5, 60 + v);
       if (v > 7.6 && ran > 11 || ran > 26) break;
     }
-    S.hint(); sound.whoosh(); me.g.visible = false; pilot.visible = true; let fy = height(x, z) + 1;
+    S.hint(); sound.whoosh(); me.g.visible = false; pilot.group.visible = true; let fy = height(x, z) + 1;
     const g = createGlide(x, z, height(x, z) + 1.25, p.face), land = p.land, half = D.world.HALF, seat = V(0, 0, 0), wind = [0, 0], pose = { ...b }; g.vy = Math.max(g.vy ?? 0, 0.4); g.v = Math.max(g.v, 10.5);
     let fl = 0, said = 0, bank = 0, hum = 0, ending = false;
     S.hint(S.btn('stick', 'Fly')); D.show('stand');
@@ -361,7 +362,12 @@ export function stops(D) {
       const high = g.y - height(g.x, g.z); if (high < 14 && fl < 6) pitch = Math.max(pitch, 0);
       if (land && fl > 40 && Math.abs(roll) < 0.1) { const to = wrap(D.toward(g.x, g.z, land.x, land.z) - g.heading); roll = clamp(-to * 0.8, -0.35, 0.35); }   // left to itself it finds its own way there
       stepGlide(g, dt, { pitch, roll }, wind, height, half, () => (fl < 25 && high < 45 ? 0.75 : 0.1)); x = g.x; z = g.z; fy = g.y;
-      wing.position.set(g.x, g.y + 1.2, g.z); const nose = -0.04 - 0.008 * (g.v - 10) + g.path * 0.9; wing.rotation.set(-nose, g.heading, g.bank, 'YXZ'); pilot.position.x = -0.35 * g.bank;
+      wing.position.set(g.x, g.y + 1.2, g.z); const nose = -0.04 - 0.008 * (g.v - 10) + g.path * 0.9; wing.rotation.set(-nose, g.heading, g.bank, 'YXZ'); {
+        // Off his feet: the legs trail, he swings back and lies out flat, a hand at a time down to the bar; and upright again to land.
+        const w = 1 - Math.exp(-dt * 5); body.roll += (clamp(roll, -1, 1) - body.roll) * w; body.pitch += (pitch - body.pitch) * w; body.up += ((fl > 8 && high < 7 ? 1 : 0) - body.up) * Math.min(1, dt * 1.6);
+        const lie = prone(pilot.k, { roll: body.roll, pitch: body.pitch, t: fl, v: g.v }), P1 = fl < 2.2 ? between(trailing(pilot.k, fl), lie, Math.min(1, swungBack(fl))) : lie, d = handsDown(fl).map(q => q * (1 - smooth(body.up)));
+        pilot.pose(between(P1, standing(pilot.k), smooth(body.up), 0.08), { wing: still, down: d, dt });
+      }
       // The bike slung underneath, swinging a little behind the turns.
       bank += (g.bank - bank) * Math.min(1, dt * 1.6); wing.updateMatrixWorld(true); seat.set(-0.2 * bank, -1.62, 0.02).applyMatrix4(wing.matrixWorld);
       Object.assign(pose, { heading: g.heading, lean: bank * 0.8, pitch: nose * 0.5, vx: 0, vz: 0, steer: 0, onStand: false, grounded: true }); poseBike(D.bare, pose, false, dt); D.bare.position.copy(seat); D.bare.rotation.set(-nose * 0.5, g.heading, bank * 0.9, 'YXZ');

@@ -2739,7 +2739,8 @@ window.boating = boating;
 // Hang gliders on the tops and the helicopter in town (flying.js, flight.js); in the air, a frame of its own.
 const flying = createFlying({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02),
   seen: () => fog.share(), tell: (head, text) => answer('', head, text, 9), mend: (job, done) => activities.toWork(job, { finished: () => { done(); earn(HELI_PAY, 'The helicopter flies again.'); } }),   // broken in a story game (helifix.js)
-  look: () => personLook(state), save: () => save(), menu: (...a) => activities.menu(...a), putBike: (...a) => putBike(...a), landed: () => { firstFrame = true; dares.touched(bike.x, bike.z); },
+  look: () => personLook(state), who: () => who(), save: () => save(), menu: (...a) => activities.menu(...a), putBike: (...a) => putBike(...a),
+  landed: (yaw = null) => { firstFrame = true; if (yaw != null) footCamera = { yaw }; dares.touched(bike.x, bike.z); },   // rolling on, the view goes on from where it was
   sun: () => thermalSun(state.settings.daynight ? sunHour(state.clock, state.year) : 12.5, state.weather.raining ? 'rain' : state.weather.sky) });
 window.flying = flying;
 // Riding a lift up (lifts.js): getting on, the ride sped up with the camera free to look round, getting off at the top.
@@ -4662,7 +4663,7 @@ function awardsNow(dt) {
   // The new month, said in the morning: once it is light, and you are up and have put the day's page down.
   if (monthNews && performance.now() > toastUntil && !pageDue && !dayPage.isOpen() && !activities.asleep() && daylight().day > 0.5) { toast(monthNews, 8); monthNews = null; }
   markPage(state, MAP_ID, bike.x, bike.z);           // the line on today's page (daybook.js)
-  if (pageDue && performance.now() > pageDue && !settings.isOpen() && !workshop.isOpen() && !bigmap.isOpen() && !photo.busy()) { pageDue = 0; dayPage.open(true); }
+  if (pageDue && performance.now() > pageDue && !activities.rising() && !settings.isOpen() && !workshop.isOpen() && !bigmap.isOpen() && !photo.busy()) { pageDue = 0; dayPage.open(true); }
   if ((awardT += dt) < 0.5) return;
   if (!awardCanNow || Math.random() < 0.02) awardCanNow = awardCan();
   const out = awardsTick(state, awardT, awardCanNow);
@@ -5164,6 +5165,7 @@ function crashFrame(dt, pad) {
   promptEl.classList.toggle('show', crash.t > 1);
   if (up) endCrash(true);
   trailFx.frame(dt, { x: px, z: pz });
+  moveChairs(performance.now());
   minimap.draw(bike, mapMarks(false), []);
   renderer.render(scene, camera);
 }
@@ -5663,6 +5665,7 @@ renderer.setAnimationLoop(now => {
     trailFx.frame(dt, camera.position);                // leaves go on falling round you in every game off the bike
     skyNow(dt, 0);
     seasonNow(dt);
+    moveChairs(now);                                  // lifts, trains and ferries go on too (they stood still until 2026-12-24)
     if (activities.game() === 'menu') benchPictures();
     if (!activities.film.render()) renderer.render(scene, camera);
     return;

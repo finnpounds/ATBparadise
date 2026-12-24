@@ -8,7 +8,6 @@
 //    ground it tears up sprays on top;
 //  - brakes: pads sticking and slipping on a rim (a broad "shhh" that beats with the wheel) or a rotor
 //    (brighter and thinner, with the rotor's holes buzzing past the pads);
-//  - the chain: a roller landing on each tooth, a tiny metal tick, never quite evenly;
 //  - hits: a tyre thumping down, the rim and spokes ringing, the fork and headset knocking.
 // Everything is mono and normalised to a peak of 1; sound.js sets the level.
 
@@ -183,24 +182,6 @@ export function padLoop(kind, sr, seed = 13) {
     ph += rate / sr; if (ph > 1) ph -= 1;
     x[i] *= 0.6 + 0.4 * Math.exp(-ph * 5);
   }
-  return normalise(seamless(x, len, sr));
-}
-
-// ---- The chain: a roller dropping onto each tooth, 50 a second (sound.js plays it faster or slower) ----
-export const CHAIN_RATE = 50;
-export function chainLoop(sr, seed = 17) {
-  const r = seeded(seed), len = 2, fade = 0.1, n = Math.ceil((len + fade) * sr), x = new Float32Array(n);
-  for (let k = 0, t = 0; t < len + fade; k++, t = k / CHAIN_RATE + r.range(-0.0015, 0.0015)) {
-    const at = Math.max(0, Math.floor(t * sr));
-    if (at >= n - 50) break;
-    const a = r.range(0.5, 1) * (k % 2 ? 0.8 : 1);           // inner and outer links land a little differently
-    ring(x, at, [[r.range(2600, 3100), 0.0025, a], [r.range(4700, 5400), 0.0015, a * 0.6], [r.range(1200, 1500), 0.004, a * 0.35]], sr);
-  }
-  const hum = new Float32Array(n);                          // the rollers turning: a soft low grind under the ticks
-  for (let i = 0; i < n; i++) hum[i] = r.noise();
-  biquad(hum, 'bp', 650, 1.2, sr);
-  normalise(hum, 0.25);
-  for (let i = 0; i < n; i++) x[i] += hum[i];
   return normalise(seamless(x, len, sr));
 }
 
@@ -506,6 +487,31 @@ export function frogCall(kind, sr, seed) {
   else for (let k = 0, m = r() < 0.3 ? 2 : 1; k < m; k++) pluck(Math.floor(k * 0.3 * sr), r.range(170, 205), 0.3, 1 - 0.3 * k, [380, 160, 1500, 500]);
   return normalise(x);
 }
+// ---- Fishing (2026-12-24, angling.js) ----
+// A rod swung: the air it cuts, up in pitch as the tip comes round and gone in a third of a second.
+export function rodSwish(sr, seed) {
+  const r = seeded(seed), n = Math.ceil(r.range(0.24, 0.32) * sr), x = new Float32Array(n), up = Math.floor(n * 0.62);
+  for (let i = 0; i < n; i++) x[i] = r.noise();
+  const a = x.subarray(0, up), b = x.subarray(up); sweep(a, 'bp', 420, 1500, 1.6, sr); sweep(b, 'bp', 1500, 600, 1.6, sr);
+  for (let i = 0; i < n; i++) { const t = i / n; x[i] *= t < 0.62 ? (t / 0.62) ** 2.4 : ((1 - t) / 0.38) ** 1.8; }
+  return normalise(x);
+}
+// Something small sucked under (a bobber, a fly): a low round gulp that falls, and two or three small bubbles after it.
+export function gulp(sr, seed) {
+  const r = seeded(seed), x = new Float32Array(Math.ceil(0.34 * sr)), f = r.range(250, 320);
+  bubble(x, 0, f, 0.022, 0.9, sr, -0.45);
+  for (let k = 0, at = 0.05; k < 3; k++, at += r.range(0.03, 0.06)) bubble(x, Math.floor(at * sr), f * r.range(1.6, 2.6), r.range(0.006, 0.011), 0.3 - 0.07 * k, sr, 0.05);
+  noiseBurst(x, 0, 0.06, [['lp', 700, 0.7]], u => Math.min(1, u * 8) * (1 - u) ** 2, 0.35, sr, r);
+  return normalise(x);
+}
+// A reel's pawl dropping off a tooth: the drag's is the bigger, brighter one, the handle's a small dry tick.
+export function reelPawl(sr, seed, drag) {
+  const r = seeded(seed), x = new Float32Array(Math.ceil(0.045 * sr)), f = drag ? r.range(2500, 2900) : r.range(1700, 2000);
+  hit(x, 0, f, 3, drag ? 0.012 : 0.008, 1, sr, r);
+  ring(x, 0, [[f * 1.02, 0.004, 0.22], [f * 1.63, 0.0025, 0.14], [f * 0.42, 0.003, 0.2]], sr, drag ? 1 : 0.6);
+  return normalise(x);
+}
+
 // Something going into the water: size 0.05 (a frog, "plip") to 1 (you, off a rope): the slap, the hollow closing up under it with a
 // low gulp, then the drops falling back.
 export function splash(sr, seed, size = 1) {

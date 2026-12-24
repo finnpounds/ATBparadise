@@ -12,8 +12,7 @@ How sounds are made, how loud, Finn's verdicts.
   instead; the dirt and gravel roll loops stay (the recorded shift click stayed too, until the shift below). New: crunch banks replace the live
   noise grains (gravel, dirt, slickrock, grass, mud, snow lying on the trail, ice), pavement and slickrock have a roll loop of their own
   (they used to be a band of noise), skids are stick-slip loops (ploughing loose ground, scrubbing hard), brake pads hiss on a rim
-  (louder wet) or a rotor (with the rotor's holes buzzing, `tune.disc`; disc squeal is a higher, wavering howl), the chain is a roller
-  ticking onto each tooth (a loop of 50 a second played faster or slower), landings thump both tyres with the fork and spokes ringing,
+  (louder wet) or a rotor (with the rotor's holes buzzing, `tune.disc`; disc squeal is a higher, wavering howl), the chain is a real recording since 2026-12-24 (below), landings thump both tyres with the fork and spokes ringing,
   rim strikes tink, pedal strikes scrape (they used to be the missed-shift click), rocks and roots knock (`sound.rock(bike.rockHit)`),
   the shift is the bike's own shifter (Finn, 2026-12-20: "Make a better shift click"; it was one recorded click, `shift_5`, for every
   shifter, which now stands in only until the made ones are ready): `shifter` in soundkit.js by `tune.lever` (from `gearing`: trigger for
@@ -40,3 +39,6 @@ How sounds are made, how loud, Finn's verdicts.
   headwind; leaves and pines are under half. Don't let a steady band of noise back in under the riding. Not heard by ear.
   Then much quieter (Finn, the same night, with the volume at its lowest: "too loud with those rolling and stuff. It's mostly just the dirt sounds"): all that comes off the ground (tyres, crunches, skids, feet) is `GROUND` (0.45) of what it was, and the
   volume setting is squared (`loudness` in sound.js), so the usual 0.6 is 4 dB quieter for everything and the low end is really low; a slider set before keeps its place under the usual (`volSquared` in game.js). Steady dirt and gravel are about -55 dBFS, peaks -37. The character is as Finn liked it. Not heard by ear.
+- A quieter, real chain (Finn, 2026-12-24: "make pedaling chain sound quieter, should be less loud than freehub maybe by a decent amount ... find a better sound for the chain while pedaling"). It is a public domain recording of a real chain going over its teeth (`sounds/chain_slow.mp3`, 28 links a second, and
+  `chain_quick.mp3`, 50), played by tyres.js in random pieces like the tyres, faster or slower with your cadence and chainring (`CHAIN` in sound.js). A chain in good order is about 8 dB quieter than it was and 10 to 13 under an ordinary freehub; a worn-out one used to be louder than most freehubs and is now 13 dB
+  down, 4 or more under the quietest hub that clicks, its squeak a quarter as strong. On dirt the tyres mostly cover it. Keep `CHAIN.LOUD` under the hubs. Not heard by ear.

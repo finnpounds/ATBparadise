@@ -4,6 +4,7 @@
 // (front and back wheel, a little left and right), and the same stretch isn't picked again until others have been.
 // pops() cuts the sharpest single cracks out of a recording, to be scattered by the metre and put under feet and skids.
 export const TAKES = ['dirt', 'gravel', 'road'];
+const WHEELS = [[-0.15, 1], [0.3, 0.55]];                 // [left or right, loudness]: the front tyre and, behind you and quieter, the back one: two as loud blur into a hiss
 const FADE = 0.3, AHEAD = 0.5, SHORT = 0.9, LONG = 1.9;   // s: how long two pieces overlap, how far ahead they are lined up (a slow frame must not leave a gap), how long one is
 const APART = 1.1, REMEMBER = 8;                          // a piece starts this far (s) at least from where the last few did
 const UP = Float32Array.from({ length: 33 }, (_, i) => Math.sin(i / 32 * Math.PI / 2)), DOWN = UP.slice().reverse();
@@ -37,14 +38,15 @@ export function pops(x, sr, n, len = 0.14) {
   });
 }
 
-export function createRoller(ctx, out) {
+// strings: how many go at once. The chain (sound.js) is one string of its own recordings, played the same way.
+export function createRoller(ctx, out, strings = WHEELS) {
   const takes = {}, buses = {};
   function bus(key) {
     const filter = ctx.createBiquadFilter(), gain = ctx.createGain(), soft = ctx.createWaveShaper();
     soft.curve = SOFT; soft.connect(filter);
     filter.type = 'lowpass'; filter.Q.value = 0.5; gain.gain.value = 0;
     filter.connect(gain).connect(out);
-    const lanes = [[-0.15, 1], [0.3, 0.55]].map(([v, k]) => {      // the front tyre and, behind you and quieter, the back one: two as loud blur into a hiss
+    const lanes = strings.map(([v, k]) => {
       const p = ctx.createStereoPanner(), g = ctx.createGain();
       p.pan.value = v; g.gain.value = k; g.connect(p).connect(soft);
       return { to: g, next: 0 };
