@@ -18,7 +18,7 @@ for (const k of ['createBufferSource', 'createBiquadFilter', 'createGain', 'crea
 }
 const sound = createSound();
 sound.start();
-for (let i = 0; i < 200 && !(sound.recordings().rolls === 3 && sound.recordings().shifts); i++) await new Promise(r => setTimeout(r, 50));
+for (let i = 0; i < 200 && !(sound.recordings().rolls === 3 && sound.recordings().chain === 2 && sound.recordings().shifts); i++) await new Promise(r => setTimeout(r, 50));
 const STEP = 1 / 60;
 const state = { b: null, last: -1 };
 for (let i = 1; i * STEP < DUR - 0.05; i++) {
