@@ -91,7 +91,7 @@ export function createGlowcap({ state, renderer, scene, camera, world, map, stil
     // Once a frame of the world, however it is being gone about.
     frame(dt) {
       trip.step(state, dt);
-      const quiet = still();                              // a cutscene has the sky and the picture it was made with
+      const quiet = still() || !!scene.userData.lastSky;     // a cutscene, and the second story's last sky, keep the picture they were made with
       U.t.value = trip.t;
       skyU.on.value = quiet ? 0 : trip.sky; sky.visible = skyU.on.value > 0.004;
       U.bend.value = quiet || state.settings.bending === false ? 0 : trip.bend;
