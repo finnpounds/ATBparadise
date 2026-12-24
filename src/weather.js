@@ -72,6 +72,18 @@ export function stepWeather(W, dt, { start = false, r = Math.random } = {}) {
   return changed;
 }
 
+// The spells from now to at least `secs` seconds on, as they will come: [{ in: seconds from now, len, rain, kind, sky }], the one now first. For whoever has to be
+// right about tomorrow (the phone box, cozy.js). It only plans further ahead than stepWeather would have by now. brisk: how fast dry spells go (year.showers).
+export function ahead(W, secs, { brisk = 1, r = Math.random } = {}) {
+  plan(W, r);
+  const out = [{ in: 0, len: (W.next ?? 0) / (W.raining ? 1 : brisk), rain: !!W.raining, kind: W.kind, sky: W.sky ?? 'fair' }];
+  for (let i = 0; ; i++) {
+    const last = out.at(-1), t = last.in + last.len; if (t > secs) return out;
+    if (!W.plan[i]) W.plan.push(spell(!W.plan.at(-1).rain, r));
+    const s = W.plan[i]; out.push({ in: t, len: s.len / (s.rain ? 1 : brisk), rain: s.rain, kind: s.kind, sky: skyFor(s) });
+  }
+}
+
 // How hard the rain is falling, 0 to 1, for the rain drawn and the wind it brings: a passing shower is light.
 export const rainHeavy = W => !W.raining ? 0 : W.kind === 'passing' ? 0.5 : W.kind === 'steady' ? 1 : 0.8;
 

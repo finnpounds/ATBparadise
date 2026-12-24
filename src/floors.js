@@ -14,6 +14,7 @@ import { MOTELS } from './motels.js';
 import { CLUB } from './clubs.js';
 import { PEOPLE } from './people.js';
 import { OWN_SIZES, PIECE_SIZES } from './ownSizes.js';
+import { COZY } from './cozyPlots.js';
 import { PLOTS, plotAt } from './homePlots.js';
 
 const under = (x, z) => world.height(x, z, false);
@@ -73,6 +74,8 @@ export function layFloors() {
       world.ownSolids(null, (ax + bx) / 2, (az + bz) / 2, Math.atan2(bx - ax, bz - az), [{ x: 0, z: 0, w: k === 'stoneWall' ? 0.5 : 0.15, d: Math.hypot(bx - ax, bz - az) }]);
     }
   }
+
+  for (const f of COZY.floors) add('cozy', f.x, f.z, f.a, f.w, f.d, f.y);        // the sauna's deck, steps and dock (cozyPlots.js)
 
   // The town's station, in 2 m lengths, and the Loop Line's halts.
   if (STATION && !STATION.depot) {
