@@ -12,7 +12,7 @@ const box = (g, c, w, h, d, x, y, z, rx = 0) => { const m = new THREE.Mesh(new T
 const done = g => { bakeFlat(g); g.traverse(o => { o.castShadow = true; }); return g; };
 
 // A cow: about 1.35 m at the shoulder. Body and legs in one mesh; the head and neck swing from the shoulder.
-function cow([, coat, second, look], k, seed) {
+export function cow([, coat, second, look], k, seed) {
   const body = new THREE.Group(), head = new THREE.Group(), dark = 0x2a2522, face = look === 'face' ? second : coat;
   box(body, coat, 0.62, 0.68, 1.5, 0, 1.0, 0);
   box(body, coat, 0.5, 0.2, 1.2, 0, 1.36, -0.05);                                       // the back's ridge
@@ -45,7 +45,7 @@ function cow([, coat, second, look], k, seed) {
   return { g, head, up: -0.35, down: 0.95 };
 }
 // A horse: about 1.55 m at the withers, longer in the leg and neck.
-function horse([, coat, second, look], k, seed) {
+export function horse([, coat, second, look], k, seed) {
   const body = new THREE.Group(), head = new THREE.Group(), dark = 0x1d1917, white = 0xf1efe8;
   box(body, coat, 0.5, 0.58, 1.45, 0, 1.28, 0);
   box(body, coat, 0.44, 0.14, 0.5, 0, 1.6, -0.4);                                       // the croup

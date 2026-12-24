@@ -6,6 +6,7 @@
 import * as world from './world.js';
 import { heliPad } from './floors.js';
 import { biomeOf, HOME } from './biomes.js';
+import { formOf, REACH } from './flora.js';
 import { STATION, TRACK, COURSES, RANGE, WILD_RANGES, KENDAMA, GOLF_SITES } from './venues.js';
 import { CAMPSITES } from './camp.js';
 import { HUBS } from './hangouts.js';
@@ -18,7 +19,7 @@ import { FIELDS } from './paintball.js';
 import { DRAWS, VESSELS, along } from './drawbridges.js';
 import { METRO, ENTRANCE } from './metro.js';
 import { MACHINES } from './machines.js';
-import { PLOTS } from './homePlots.js';
+import { PLOTS, LAID } from './homePlots.js';
 
 const { height, surfaceAt } = world, GAP = 0.25;            // GAP: air left between a tree and a thing, m
 const speckle = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return s - Math.floor(s); };   // as main.js, which draws them
@@ -76,7 +77,7 @@ export function built() {
       if (!alongX) add('building', b.x + s * (w + 1.3), b.z, 0, 1.4, d - 0.4, y - 1, y + 3); else add('building', b.x, b.z + s * (d + 1.3), 0, w - 0.4, 1.4, y - 1, y + 3);
     }
   }
-  for (const [k, x, z, a = 0, o = {}] of world.PIECES) if (PLOTS[k] && k !== 'lanternWood') { const S = PLOTS[k](o); stand('plot', x, z, a, S.w / 2 + 0.3, S.d / 2 + 0.3, 2.6); }        // a pool, a garden, a hedge (homePlots.js); lanterns hang from the trees
+  for (const [k, x, z, a = 0, o = {}] of world.PIECES) if (PLOTS[k] && !LAID[k]) { const S = PLOTS[k](o); stand('plot', x, z, a, S.w / 2 + 0.3, S.d / 2 + 0.3, 2.6); for (const q of S.open ?? []) by('plot', x, z, a, ...q, 2.6); }        // a pool, a garden, a hedge (homePlots.js); lanterns hang from the trees
   for (const w of world.WORKSHOPS) {
     stand('shop', w.x + 4, w.z, 0, 0.6, 0.9, 6.2);                           // its flag
     for (const p of [w.keeper, w.stand, w.parked]) if (p) stand('shop', p[0], p[1], 0, 0.9, 0.9, 2);
@@ -186,9 +187,11 @@ function lookUp(list, far) {
 // Metres from a spot to a box on the ground, 0 inside it.
 const away = (b, x, z) => { const dx = x - b.x, dz = z - b.z; return Math.hypot(Math.max(0, Math.abs(dx * b.c - dz * b.s) - b.hw), Math.max(0, Math.abs(dx * b.s + dz * b.c) - b.hd)); };
 
+// Whether nothing built is within r metres of a spot (forage.js): asked of one list, made when it is first wanted after everything stands.
+export function openGround(r) { const near = lookUp(built(), r); return (x, z) => !near(x, z)?.some(b => away(b, x, z) < r); }
 // What a tree reaches into: the first thing in `list`, or undefined. `slack` metres of its reach are let off (check.mjs).
 export function treeIn(t, list, slack = -GAP) {
-  const [x, z, size, kind] = t, P = PROFILES[kind], far = 3 * size * 1.4 + GAP;
+  const [x, z, size, kind] = t, P = REACH[formOf(t)] ?? PROFILES[kind], far = 3 * size * 1.4 + GAP;
   if (!list.some(b => away(b, x, z) < far)) return undefined;
   const y = height(x, z), bio = kind > 1 ? null : HOME ?? biomeOf(x, z, y), w = size * (bio?.wide ?? 1), h = size * (0.85 + 0.4 * speckle(z, x)) * (bio?.tall ?? 1);
   return list.find(b => { const r = reachIn(P, (b.y0 - y + 0.15) / h, (b.y1 - y + 0.15) / h); return r >= 0 && away(b, x, z) < r * w - slack; });
@@ -199,9 +202,12 @@ export function clearThings() {
   const list = built(), near = lookUp(list, 7), felled = {};
   world.clearTrees((x, z, t) => { const l = near(x, z), b = l && treeIn(t, l); if (!b || nailed(t)) return false; felled[b.k] = (felled[b.k] ?? 0) + 1; return true; });
   // What grows low: out where its middle is in something that stands there, or it reaches a hand into it.
-  const low = (plants, wide, tall) => {
+  const low = (plants, thin, short) => {
     let n = 0;
-    for (const p of plants) { const l = near(p[0], p[1]); if (!(l && l.some(b => away(b, p[0], p[1]) < p[2] * wide * 0.8 && ((y) => b.y0 < y + p[2] * tall && b.y1 > y)(height(p[0], p[1]))))) plants[n++] = p; }
+    for (const p of plants) {
+      const [wide, tall] = p[3] === 10 ? [1.1, 3] : [thin, short];       // 10: a small tree (flora.js ROLES)
+      const l = near(p[0], p[1]); if (!(l && l.some(b => away(b, p[0], p[1]) < p[2] * wide * 0.8 && ((y) => b.y0 < y + p[2] * tall && b.y1 > y)(height(p[0], p[1]))))) plants[n++] = p;
+    }
     const gone = plants.length - n; plants.length = n; return gone;
   };
   return { felled, bushes: low(world.BUSHES, 0.6, 0.72), plants: low(world.PLANTS, 0.4, 0.6) };

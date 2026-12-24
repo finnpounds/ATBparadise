@@ -361,6 +361,9 @@ GARAGE.x = GARAGE.door[0] + GARAGE.face[0] * 2; GARAGE.z = GARAGE.door[1] + GARA
   GARAGE.shed = { at, bench: at(2.4, 0.4), crates: at(4.1, 0.45), stand: at(2.4, 2.1), couch: at(-2.7, 0.55), drum: at(-2.7, 3), cooler: at(-4.3, 0.5), frames: at(4.6, 1.7), park: k => at(-5.7 - (k % 4) * 0.75, 1 + Math.floor(k / 4) * 2.3) };   // two rows of four: a neighbour stands close on Four Winds   // frames: the rack of spare frames, out in the yard past the crates and park(k), where the k-th kept bike stands in a row beside the building (looks only; check.mjs keeps eight of them clear)
 })();
 export const SPAWN = PLACES.spawn;
+export const LEFT_BARE = [...(MAP.places?.quiet ?? []), ...(MAP.places?.bare ?? []), ...(MAP.places?.mown ?? [])];   // [x, z, r]: where a map wants the ground left as it is (flora.js, forage.js)
+export const GARDENS = MAP.places?.desert ?? null;   // where a map's desert plants stand: { x, z, r, k } (flora.js)
+export const BOGS = [...(MAP.places?.bogs ?? [])];   // cranberry beds: { n, x, z, w, d, a } (bogs.js)
 // How a small map carries less (Starling Island; Finn, 2026-12-21: "it's fine if that island is nice and small"). `snug` in a map's
 // places is its size next to the 2 km maps the counts below were set for, 0 to 1. Things to find and to do are then fewer (`many`)
 // and may lie nearer each other and the town (a gap in metres x SNUG). 1, every other map, changes nothing.
@@ -371,6 +374,7 @@ export const many = n => Math.max(1, Math.round(n * SNUG));
 export const DOMINO_SPOTS = PLACES.dominoes || [], COURSE_SPOTS = PLACES.courses || [];
 export const PIECES = PLACES.pieces || [];          // what stands about a town of our own (ownBuildings.js): [kind, x, z, the way it looks, how it is made]
 export const LAMPS = PLACES.lamps || [];            // pairs of street lamps, [x, z, x2, z2] (townMesh.js draws them; looks only)
+export const RAILBIKE = PLACES.railbike ? { ...PLACES.railbike, line: PLACES.railbike.line.map(([x, z, y]) => [x, z, y * STEEPER]), floor: PLACES.railbike.floor * STEEPER } : null;     // an old railway with a cart you bolt your bike to, and the quarry it ends in (railbike.js)
 export const STATION_SPOT = PLACES.station || null;   // a map's own train stop ({ name, x, z, facing, depot }); without one venues.js finds a place
 export const LOW_LIFTS = !!PLACES.lowLifts;        // a map whose lifts are short ones, for getting about (Wrenchberg)
 export const LIFTS = PLACES.lifts || [];             // chairlifts: { name, from: [x, z], to: [x, z], kind? ('gondola') }, ridden from the bottom

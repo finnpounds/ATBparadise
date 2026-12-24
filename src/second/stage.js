@@ -20,7 +20,8 @@ const CSS = `
 #second .count{position:absolute;right:4vw;bottom:12vh;text-align:left;font-size:clamp(14px,2vh,20px);line-height:1.7;opacity:0;transition:opacity .4s;text-shadow:0 1px 3px #000}
 #second .count s{opacity:.55}
 body.second #hud,body.second #info,body.second #legs,body.second #power,body.second #shift,body.second #goal,body.second #prompt,body.second #found,body.second #toast,body.second #minimap,body.second #trailsign,body.second #dare,body.second #credit,body.second #hotbar{display:none!important}
-@media (max-height:480px){#second .hint{bottom:3vh}#second .say{bottom:14vh}}`;
+@media (max-height:480px){#second .hint{bottom:3vh}#second .say{bottom:14vh}}
+body:not(.second) #second .say{bottom:max(22vh,150px);font-family:system-ui,sans-serif;font-weight:600}`;   // out in the game: its own letters, clear of its prompt
 
 export const ease = k => k < 0 ? 0 : k > 1 ? 1 : k * k * (3 - 2 * k);
 const vec = p => p?.isVector3 ? p : new THREE.Vector3(...p);
@@ -137,7 +138,8 @@ export function createStage({ renderer, scene, camera, sound, input, onMenu }) {
       if (!paused) {
         S.time += dt;
         if (saying && (sayT += dt) > saying) { el.say.style.opacity = 0; saying = 0; }
-        side = side.filter(r => { try { return !(r.done = r.gen.next(dt).done); } catch (e) { console.error(`${S.step}: ${e.stack}`); r.done = true; return false; } });
+        for (const r of [...side]) if (!r.done) try { r.done = r.gen.next(dt).done; } catch (e) { console.error(`${S.step}: ${e.stack}`); r.done = true; }
+        side = side.filter(r => !r.done);   // one of them may have started another meanwhile
         if (step?.next(dt).done) { step = null; after?.(); }
       }
       input.done();

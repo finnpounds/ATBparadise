@@ -9,6 +9,7 @@ import { writeFileSync } from 'fs';
 import { register } from 'node:module';
 import { bikePark, dice, openHairpins } from './bikepark.mjs';
 import * as DESERT from './homespoke_desert.mjs';
+import * as QUARRY from './homespoke_rail.mjs';   // the old quarry railway and its quarry
 const NAME = 'Homespoke';
 const HALF = 900, CELL = 4, N = (2 * HALF) / CELL + 1;
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)),
@@ -239,6 +240,7 @@ const SPEC = [
   { n: 'Early Bird', k: 'dirt', w: 1.6, g: 0.075, c: 40, sway: 1, roll: 1, v: ['First Light Road', [702, 10], [620, 40], [548, 34], [520, 92], [560, 140], 'Lake Road', [580, 180]] },
   { n: 'Millrace', k: 'dirt', w: 1.6, g: 0.07, c: 30, sway: 1, v: ['Harbour Road', [-298, 180], [-350, 232], [-352, 300], 'Harbour Road', [-318, 320]] },
   ...DESERT.SPEC,
+  QUARRY.TRAIL,
 ];
 const TURNR = { road: 11, gravel: 10, dirt: 7.5, rock: 9 };
 
@@ -252,6 +254,7 @@ for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
   if (h > 0 && d > 1 && sd < 26) { const y = Math.max(0.2, mix(s.at(t), [-3, -2, -1, 0, 1, 2, 3].reduce((a, k) => a + s.at(cl(t + k * 0.012, 0, 1)), 0) / 7, ss((sd - 2) / 9))); h = mix(Math.max(y + 0.7, Math.min(h, y + 1.4)), h, ss(sd / 26)); }
   H[j * N + i] = h;
 }
+for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) H[j * N + i] = QUARRY.shape(X(i), X(j), H[j * N + i]);
 const carve = () => {
   for (let j = 0; j < N; j++)
     for (let i = 0; i < N; i++) {
@@ -682,6 +685,7 @@ const OUTSIDE = (() => {
     if (a < 6 && b > -5) continue;
     m.set(Math.round((z + HALF) / CELL) * N + Math.round((x + HALF) / CELL), end + 0.1 - 0.05 * Math.max(0, a - 8));
   }
+  for (const { x, z, y } of QUARRY.held(CELL)) m.set(Math.round((z + HALF) / CELL) * N + Math.round((x + HALF) / CELL), y);
   return m;
 })();
 // A profile no steeper than g: half way between the lowest line over everything asked and the highest under it, then drawn through the heights that are fixed.
@@ -778,7 +782,7 @@ const CR = { x0: -640, z0: -860, c: 11, nx: 116, nz: 50 }, crags = { ...CR, v: [
   const V = [], on = new Uint8Array(CR.nx * CR.nz), keep = [];
   for (const p of PATHS) for (const q of p.line) if (q[1] < -290) keep.push([q[0], q[1], (p.w ?? 1.6) + 8]);
   for (const l of LIFTS) for (const k of ['from', 'to']) keep.push([...stand(l, k), 24]);
-  for (const [x, z] of [...SIGHTS_AT, [262, -470], ...Object.values(SQ).map(q => [q[0], q[1]])]) keep.push([x, z, 16]);
+  for (const [x, z] of [...SIGHTS_AT, ...QUARRY.KEEP, [262, -470], ...Object.values(SQ).map(q => [q[0], q[1]])]) keep.push([x, z, 16]);
   const free = (x, z) => !keep.some(k => Math.abs(k[0] - x) < k[2] + 8 && Math.hypot(k[0] - x, k[1] - z) < k[2] + 4) && lakeD(x, z) > 1.25 && streamD(x, z)[0] > 7;
   for (let j = 0; j <= CR.nz; j++) for (let i = 0; i <= CR.nx; i++) { const [x, z] = at0(i, j); V.push([x, z, at(H, x, z)]); }
   const id = (i, j) => j * (CR.nx + 1) + i;
@@ -1120,13 +1124,13 @@ const [coop] = BUILDINGS;
 const asShed = ({ x, z, ...b }) => b;
 const places = {
   town: T, townFlat: 40, snug: 0.85, mud: 0.012, lowLifts: true,
-  buildings: BUILDINGS, pieces: PIECES, quiet: [...spots.map(([x, z]) => [r1(x), r1(z), 5.5]), ...BEND.clear], pools: DESERT.POOLS, desert: DESERT.GARDENS, bare: [...DESERT.BARE, ...PIECES.flatMap(p => p[0] === 'greatOak' ? [[p[1], p[2], 10]] : p[0] === 'boulders' || p[0] === 'picnicTable' || p[0] === 'topFlags' ? [[p[1], p[2], 4]] : p[4]?.points && (p[0] === 'stoneWall' || p[0] === 'splitRail') ? p[4].points.map(([x, z]) => [x, z, 2.2]) : [])],
+  buildings: BUILDINGS, pieces: PIECES, quiet: [...spots.map(([x, z]) => [r1(x), r1(z), 5.5]), ...BEND.clear, ...QUARRY.quiet()], pools: DESERT.POOLS, desert: DESERT.GARDENS, bare: [...DESERT.BARE, ...PIECES.flatMap(p => p[0] === 'greatOak' ? [[p[1], p[2], 10]] : p[0] === 'boulders' || p[0] === 'picnicTable' || p[0] === 'topFlags' ? [[p[1], p[2], 4]] : p[4]?.points && (p[0] === 'stoneWall' || p[0] === 'splitRail') ? p[4].points.map(([x, z]) => [x, z, 2.2]) : [])],
   coop: { name: 'Homespoke Bike Co-op', x: coop.x - 6.6, z: coop.z, door: [coop.x - 4.5, coop.z], face: W1, sells: ['frame', 'drivetrain', 'brakes', 'tyres'], coffee: true, maps: true },
   shopName: 'Spoke Street Cycles', framebuilder: 'Hill & Hollow Frames', framesOwn: 'frameshop', framesNear: [-215, 40],
   bar: 'The Good Enough',
   store: 'The Corner Store', storeAt: BUILDINGS.findIndex(b => b.sign === 'Corner Store'), post: 'Homespoke Post Office', postAt: BUILDINGS.findIndex(b => b.sign === 'Post Office'),
   barNear: [-240, 92], barOwn: { own: 'shopwood', w: 9, d: 9, h: 7, sign: 'The Good Enough', color: 0x4a5a4a, tint: 0x4a5a4a, seed: 9, roof: 'gable' }, innNear: [-250, 40], golfNear: [-262, 108],
-  bridges: BR, crossings: CROSSINGS,
+  bridges: BR, crossings: CROSSINGS, railbike: QUARRY.rail(r2(lo)),
   sheds: [
     ['The Bench Hut', hut.x, hut.z, false, ['tyres', 'brakes'], true, false, asShed(hut)],
     ['Farm Shed', -214, 356, false, ['bars', 'grips'], false, true],
@@ -1158,8 +1162,8 @@ const biomes = [
   { n: 'Golden Field', flora: 'prairie', x: -585, z: 4, rx: 168, rz: 128, edge: 0.3, summer: [0x6f8f42], autumn: [0xe89a30, 0xd97a2c, 0xc85a2c], wide: 1.3, grass: 0xd8b256, floor: 0xb08a4a, bush: 0xa88a48 },
   { n: 'Golden Downs', x: 160, z: 606, rx: 480, rz: 150, edge: 0.3, needles: [0x5f7a44], summer: [0x6f8f48], autumn: [0xd98a30, 0xc87030], tall: 0.75, wide: 1.25, grass: 0xb4ad5c, floor: 0xa88a4c, bush: 0x8f8a4a },
   { n: 'Orchards', x: -170, z: 270, rx: 130, rz: 120, edge: 0.3, summer: [0x6f9c44, 0x7fa84c], autumn: [0xd9a23c, 0xc8602e, 0xb8b048], wide: 1.2, grass: 0x8fae50, floor: 0x9a7a44, bush: 0x8a8a44 },
-  { n: 'The Slabs', flora: 'desert', x: 588, z: 408, rx: 170, rz: 150, edge: 0.3, needles: [0x5f7f58, 0x6a8a60], summer: [0x7f9058], autumn: [0xd0a048], evergreen: true, tall: 0.62, wide: 1.1, grass: 0xc0a468, floor: 0xb08a5c, bush: 0x8a8a5e, rock: 0xd9a070, slick: true },
-  { n: 'The Dry Lake', flora: 'desert', x: DESERT.LAKE.x, z: DESERT.LAKE.z, rx: DESERT.LAKE.rx * 1.15, rz: DESERT.LAKE.rz * 1.15, edge: 0.25, evergreen: true, needles: [0x5f7f58], summer: [0x7f9058], autumn: [0xd0a048], tall: 0.62, wide: 1.1, grass: 0xd8c090, floor: 0xcdb084, bush: 0x8a8a5e, rock: 0xe8d6b0 },
+  { n: 'The Slabs', flora: 'slabs', x: 588, z: 408, rx: 170, rz: 150, edge: 0.3, needles: [0x5f7f58, 0x6a8a60], summer: [0x7f9058], autumn: [0xd0a048], evergreen: true, tall: 0.62, wide: 1.1, grass: 0xc0a468, floor: 0xb08a5c, bush: 0x8a8a5e, rock: 0xd9a070, slick: true },
+  { n: 'The Dry Lake', flora: 'slabs', x: DESERT.LAKE.x, z: DESERT.LAKE.z, rx: DESERT.LAKE.rx * 1.15, rz: DESERT.LAKE.rz * 1.15, edge: 0.25, evergreen: true, needles: [0x5f7f58], summer: [0x7f9058], autumn: [0xd0a048], tall: 0.62, wide: 1.1, grass: 0xd8c090, floor: 0xcdb084, bush: 0x8a8a5e, rock: 0xe8d6b0 },
   { n: 'Shore scrub', flora: 'barrens', x: -730, z: 60, rx: 150, rz: 420, edge: 0.3, needles: [0x44684a, 0x4f7250], summer: [0x6f8f58], tall: 0.7, wide: 1.2, grass: 0xb8ae66, floor: 0xa08a58, bush: 0x7a8a52 },
 ];
 crags.lo = r2(lo);

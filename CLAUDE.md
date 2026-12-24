@@ -47,10 +47,12 @@ This file is loaded into every session, so it holds only what every change needs
 | [screens](docs/screens.md) | Objective line, cards, subtitles, minimap and full map, mission book, pause menu, first ride, parts screen and bag, units. |
 | [archipelago](docs/archipelago.md) | Which maps there are, their names, how islands join up, one bike on every map. |
 | [islands](docs/islands.md) | How each map but Four Winds was made and what is on it. |
+| [homespoke-desert](docs/homespoke-desert.md) | The Slabs on Homespoke: its lines of linked banks, dry lake, mesa, rain hollows, piles and ridges. |
 | [four-winds](docs/four-winds.md) | The flagship map: its country, railway, station yards, towns, sights, what fills it, dares. |
 | [trails](docs/trails.md) | Benching, width and corners, bike parks, pump tracks, flow zones, sprints, trail work, bridges, platforms, trees near buildings. |
 | [lifts](docs/lifts.md) | Chairlifts, gondolas, T-bars, bike lifts: stations, lines, riding one. |
 | [flying](docs/flying.md) | Hang glider, helicopter, paraglider. |
+| [railbike](docs/railbike.md) | The rail bike on Homespoke, its railway and quarry, and the echo (which the game never explains). |
 | [parts](docs/parts.md) | Frames, wheels, drivetrain, brakes, cables, stems, tyres, colours, framebuilding, paint: the rules and the catalogue. |
 | [bike-looks](docs/bike-looks.md) | Making bikes and parts look like the real ones. Looks only, for the most part. |
 | [garage-shops](docs/garage-shops.md) | Workshops, shelves, parts runs, complete bikes, the stand and frame pile at home, frame papers, sharing, looking at other people's bikes. |

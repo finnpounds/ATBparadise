@@ -17,13 +17,15 @@ export const riderKey = suffix => 'altbike.rider' + suffix;
 // A new field in the save that belongs to the bike, the parts or the rider (not to a place on one map) must be added here,
 // or it stays behind on the map where it was written.
 export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'settings', 'clock', 'year', 'yearTo', 'odo', 'lube', 'lubed', 'boost', 'stove', 'gear',
-  'beans', 'beers', 'smokes', 'treats', 'empties', 'buzz', 'steady', 'lungs', 'book', 'journal', 'got', 'records', 'tricks', 'garage', 'off', 'stands', 'aside', 'bin', 'dupes', 'papers', 'wall', 'weather',
+  'beans', 'beers', 'smokes', 'treats', 'empties', 'buzz', 'steady', 'lungs', 'book', 'journal', 'got', 'records', 'tricks', 'garage', 'off', 'stands', 'aside', 'bin', 'dupes', 'papers', 'wall', 'weather', 'bigsky',   // bigsky: how near the next big night is, and tonight's (bigsky.js)
   'learn', 'learnOn', 'learnBase', 'learnSaid', 'knows', 'kendama', 'kendamaDone', 'kendamaTut', 'kendamaFP', 'kendamaBest', 'tools',
   'wheelsets', 'toolkit', 'trouble', 'troubleAt', 'groupRides', 'groupIn', 'groupN', 'tubeless', 'helped', 'fixed', 'camp', 'rested', 'wood',   // camp: the overnighters' kit and nights (campsite keys carry their map)
   'guide', 'photoLook', 'photos', 'fishing', 'boats', 'birds',   // photo.js: the field guide, the film look last used, pictures taken; fishing; boats (boats.js: the Oru, metres paddled and sailed); the birds' life list (birds.js)
-  'kit', 'closet', 'look', 'dirt', 'outfits',   // the rider's clothes and looks, and the outfits kept in the dresser (apparel.js)
+  'kit', 'closet', 'look', 'dirt', 'outfits', 'bespoke',   // the rider's clothes and looks, and the outfits kept in the dresser (apparel.js), and what Matt is making you (bespoke.js)
+  'smokeTricks',   // smoke tricks done and the one last picked (smoketricks.js)
   'trickList', 'trickLine',   // the trick list and the longest line (tricklist.js)
   'ruler',   // the maps the mysterious ruler was found on (world.RULER, activities.js)
+  'radio',   // the tiny radio: whether one is on your bars, and which of its lines you have heard (radio.js)
   'myFrames',   // frames built for you at a framebuilder (framebuild.js)
   'lent',   // a kept bike out on loan (quests.js)
   'loot', 'myBars',   // how far a story game's good parts have come (loot.js), and bars you bent yourself (ownbars.js)
@@ -31,13 +33,15 @@ export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'setting
   'heliCall',   // a story game: some island's helicopter is mended, so it comes when called on any (helicall.js)
   'pass', 'isles',   // the islands open to you in a story game, and the rail pass off the starting island (isles.js)
   'load', 'pack',   // what rides on the bike and where it is packed (packing.js)
+  'foraged', 'named', 'flora',   // handfuls picked of each kind, those the mushroom stranger has named (stranger.js), and the plants in the field guide (forage.js)
   'pantry', 'now', 'can', 'cig', 'bite', 'cup', 'high', 'fed',
   'mates', 'legends',
   'club',   // best rounds at the shooting clubs (clubgames.js)
   'week', 'ribbons', 'swaps', 'digs',   // weekend.js: which weekend it is, bike show ribbons, parts swapped, crew digs
   'page', 'daybook',   // daybook.js: today's page as it is gathered, and the pages of days gone
   'saveName',   // what the player calls this save on the main menu (menu.js)
-  'day', 'trophies', 'done', 'passport'];   // awards.js: today's sheet, the trophy case, and everything done by map (the passport reads it)   // sesh.js: how well you know each rider, and what they've handed over this restock   // snacks.js: kinds of beer and smokes, snacks, coffee to go, weed and the rolling kit; what is open; high and fed
+  'day', 'trophies', 'done', 'passport',   // awards.js: today's sheet, the trophy case, and everything done by map (the passport reads it)   // sesh.js: how well you know each rider, and what they've handed over this restock   // snacks.js: kinds of beer and smokes, snacks, coffee to go, weed and the rolling kit; what is open; high and fed
+  'wheels', 'mailorder'];   // the phone: videos watched and liked (wheels.js), parts on their way by post (mailorder.js)
 
 // A whole save in memory, cut into the rider's part and the map's. The lost discs picked up are the map's, though
 // the disc bag they went into is the rider's.
@@ -95,7 +99,7 @@ const union2 = lists => [...new Set(lists.flatMap(l => l ?? []))];
 // A map's save from before the map was redrawn (maps.js land): what was kept by place, or by its number on the old drawing, is let go,
 // since it would point at something else now. The story and side quests stay where they were and count from now; parts, caps
 // and everything the rider has done are the rider's, and are not touched.
-const PLACED = ['found', 'seen', 'capsGot', 'summits', 'plates', 'litter', 'revealed', 'trail', 'weedPicked', 'brewedAt', 'drops', 'sights', 'dares', 'glides',
+const PLACED = ['found', 'seen', 'capsGot', 'summits', 'plates', 'litter', 'revealed', 'trail', 'weedPicked', 'picked', 'core', 'brewedAt', 'drops', 'sights', 'dares', 'glides',
   'best', 'golds', 'ghosts', 'waypoint', 'tracked', 'tips', 'anglerTips', 'quests', 'wild', 'groupRiding', 'parcels', 'gear'];
 function relaid(map, land) {
   const kept = Object.fromEntries(Object.entries(map).filter(([k]) => !PLACED.includes(k)));

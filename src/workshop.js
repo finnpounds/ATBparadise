@@ -28,17 +28,18 @@ import * as OB from './ownbars.js';
 import { buildBike, disposeBike, poseBike } from './bikeMesh.js';
 import { KIT, CLOTH, CLOTHES, clothName, inKit, NONE, SKIN, HAIR, HAIR_COLOR, BEARD, HEIGHT, hasCloth, wearing, clipless, postFor, riderScale, WASH_PRICE, LAYER, sameOutfit, outfitName, saveOutfit, wearOutfit, surprise } from './apparel.js';
 import { createBenchHand } from './benchhand.js';
-import { picture, want, drawSome, photoOf, useRenderer } from './thumbs.js';
+import { pressedOf, pressing, PRESSED } from './pressed.js';
+import { picture, want, drawSome, photoOf, pictureOf, useRenderer } from './thumbs.js';
 import { clothMaterial } from './riderMesh.js';
 import { linkFor, cardFor } from './share.js';
 import { rideStats, testLoop, LOOP, STOP_FROM, feelOf, tuneFor } from './tune.js';
 import { lowestPost, layout, SPACERS_AT } from './geometry.js';
 import { state, save, owns, conditions, keepToOwned, take } from './game.js';
 import { TRICKS as RIDE_TRICKS, FIRST as TRICK_FIRST } from './tricklist.js';
+import { SMOKE_TRICKS } from './smoketricks.js';
 import { roomOf } from './unlimited.js';
 import { packed, bagsOn, nextPlace, packAt, placeName, summary, dropOff, loadWords, onYou, otherSide } from './packing.js';
-import { forecast } from './weather.js';
-import { fromWord } from './wind.js';
+import { outlook as forecast } from './outlook.js';
 import { DARES, PAY, SIDE_PAY } from './dares.js';
 import { WORKSHOPS, STASHES, PLATES, PLATE_SET, GRAILS, LITTER, LITTER_EVERY, LITTER_SET, rarity, RARITY, SIGHTS, LIFTS, GLIDERS } from './world.js';
 import { summary as daySummary, trophies, trophyList, DAILY, STEPS as DAY_STEPS, ACTS, CLIFFORD } from './awards.js';
@@ -48,6 +49,7 @@ import { RODS, LURES, FISH, sellsTackle, freshFishing, sayLen, fits as rodTakes 
 import { ORU, hasOru } from './boats.js';
 import { CAMERAS, camerasOf, BINOCULARS, glassesOf } from './gear.js';
 import { VIDEO, videosOf, videoOf } from './filming.js';
+import { EDIBLE, GUIDE, GUIDE_KEYS, GUIDE_STEP, GUIDE_PAY, entry, known } from './forage.js';
 import { SPECIES as BIRD, IDS as BIRD_IDS, LIST_SET, listCount } from './birds.js';
 import { MONTHS as MONTH_NAMES } from './seasons.js';
 import { TOOLS, JOBS, tally, buyTool } from './trailwork.js';
@@ -683,6 +685,9 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       + head('Tricks')
       + li(`Trick list · ${RIDE_TRICKS.filter(t => state.trickList?.[t[0]]).length}/${RIDE_TRICKS.length}`, `Each one's first time pays ${TRICK_FIRST} caps more. Longest line (tricks strung together with no foot down): ${state.trickLine || 0}`, RIDE_TRICKS.every(t => state.trickList?.[t[0]]))
       + RIDE_TRICKS.map(t => li(t[1] + (state.trickList?.[t[0]] ? ` · ${state.trickList[t[0]]}` : ''), t[2], !!state.trickList?.[t[0]])).join('')
+      + head('Smoke tricks')
+      + SMOKE_TRICKS.map(t => { const n = state.smokeTricks?.done?.[t.id]; return li(t.name + (n ? ` · ${n}` : ''), `${t.note}. Hold a drag (L3 or N), tap □ or R to pick it, let go`, !!n); }).join('')
+      + li(`Discs thrown through a big O · ${state.smokeTricks?.through || 0}`, 'Blow one, then throw while it hangs there', !!state.smokeTricks?.through)
       + head('Off the bike')
       + COURSES.map((c, i) => { const best = i ? state.discCourses?.[c.name]?.discBest : state.discBest; return li(i ? `${c.name} disc golf` : 'Disc golf', best ? `Best full round: ${best} throws (par ${c.par})` : `No full round yet · ${c.holes.length} holes, par ${c.par}`, !!best); }).join('')
       + li('Biathlon', state.biathlonBest != null ? `Best: ${clock(state.biathlonBest)}` : 'Not ridden yet', state.biathlonBest != null)
@@ -705,6 +710,21 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
           + li('Binoculars', `${glassesOf(state).map(id => BINOCULARS[id].name).join(', ')}. From the bag on foot: hold a bird in the middle to name it. A bird in a photo counts too, and one heard singing close by while you are stopped. The whole list pays ${LIST_SET} caps`, n === BIRD_IDS.length)
           + BIRD_IDS.map(id => { const sp = BIRD[id], e = list[id];
             return li(`${sp.name}${e?.seen ? '' : e?.heard ? ' · heard' : ''}`, `${sp.marks}. Listen for ${sp.song}. ${Object.keys(sp.where).map(k => where[k]).join(', ').replace(/^./, c => c.toUpperCase())}; ${when(sp)}`, e?.seen ? true : e?.heard ? null : false); }).join('');
+      })()
+      + (() => {                              // the field guide: every plant stood by or picked, and the larder (forage.js)
+        const book = state.flora ?? {}, n = known(state), got = state.foraged ?? {}, kinds = Object.keys(EDIBLE).filter(k => !EDIBLE[k].as), found = kinds.filter(k => got[k]);
+        return head(`Field guide · ${n}/${GUIDE_KEYS.length} plants and mushrooms`)
+          + li('How it fills', `On foot, stand still by anything growing and you learn its name. Every ${GUIDE_STEP} kinds pays ${GUIDE_PAY} caps. This is a game's guide: never eat a real mushroom or berry on its word`, n === GUIDE_KEYS.length)
+          + li(`Foraged · ${found.length}/${kinds.length} kinds`, found.length ? found.map(k => `${EDIBLE[k].one}${got[k] > 1 ? ` ×${got[k]}` : ''}`).join(', ') : 'Nothing yet. Berries, mushrooms, greens and nuts grow a step or two off the trails, each in its own months; what you pick is in the bag, under Food', found.length === kinds.length)
+          + GUIDE.map(g => { const have = g.keys.filter(k => book[k]); return li(`${g.name} · ${have.length}/${g.keys.length}`, have.length ? '' : 'None yet', have.length === g.keys.length)
+            + have.map(k => { const e = entry(k), pick = kinds.find(i => `p.${EDIBLE[i].plant}` === k), w = pick && EDIBLE[pick].when; return li(e.name, `${e.latin}. ${e.note}${e.poison ? ' Poisonous.' : ''}${w ? ` To pick ${w[1] - w[0] >= 12 ? 'all year' : `${MONTH_NAMES[(Math.floor(w[0]) % 12 + 12) % 12]} to ${MONTH_NAMES[(Math.ceil(w[1]) - 1) % 12]}`}.` : ''}`, true); }).join(''); }).join('');
+      })()
+      + (() => {                              // pressed flowers: the first of each thing picked, and each wildflower learned (pressed.js)
+        const all = pressedOf(state), picked = all.filter(q => q.id).length;
+        return head(`Pressed · ${picked}/${PRESSED} picked${all.length > picked ? `, ${all.length - picked} wildflowers` : ''}`)
+          + (all.length ? '' : li('Nothing between these pages yet', 'The first of everything you pick is kept here, with where and when'))
+          + all.map(q => { pictureOf(`pressed|${q.key}`, () => pressing(q));
+            return `<li class="tile pressed">${pic('pressed', q.key)}<b>${esc(q.name)}</b><small>${esc([MAPS[q.map]?.name, MONTH_NAMES[q.month]].filter(Boolean).join(', '))}</small></li>`; }).join('');
       })()
       + li(`Dominoes with ${TABLES.map(t => t.rival).join(', ').replace(/, ([^,]*)$/, ' and $1')}`, state.dominoes ? `Won ${state.dominoes.won}, lost ${state.dominoes.lost}${state.dominoes.drawn ? `, drawn ${state.dominoes.drawn}` : ''}` : `Not played yet: the table outside the café${TABLES.length > 1 ? `, or ${TABLES.length - 1} porches round the hamlets` : ''}`, state.dominoes?.won > 0)
       + li(`Nights out · ${camp(state).nights}`, `Campsites slept at ${camp(state).sites.length}/${CAMPSITES.length}`
@@ -972,7 +992,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
           + `${fit ? `<button data-recable="1" ${can ? '' : 'disabled'}>Recable · ${o.price}</button>` : ''}<button ${state.caps >= o.loose ? '' : 'disabled'}>Buy set · ${o.loose}</button></li>`; });
       const clipRows = clips.pedals.map(sell).concat(clips.shoes.map(o => item(`data-buycloth="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, clothName(CLOTH[o.id]), 'Shoes with cleats, worn on clip-in pedals', 'kit', o.id)));
       // Every workshop has the forecast pinned up: the next half hour or so of rain and the wind (weather.js).
-      const outlook = head(`Forecast at ${W.name}`) + none(forecast(state.weather, state.wind, fromWord).join('<br>'));
+      const outlook = head(`Forecast at ${W.name}`) + none(forecast(state, W).join('<br>'));
       const alley = () => head('Alleycat') + item('data-alleycat="go"', 'Start', true, `Alleycat · ${state.alleycat?.won ?? 0} won`,
           'Four workshops as checkpoints, any order, then back here inside the time. The checkpoints are new each time.' + (state.alleycat?.best ? ` Best ${Math.floor(state.alleycat.best / 60)}:${String(Math.round(state.alleycat.best % 60)).padStart(2, '0')}.` : ''))
           + item('data-alleycat="field"', 'Start', true, `Alleycat against other riders${state.alleycat?.raced ? ` · ${state.alleycat.first ?? 0} won of ${state.alleycat.raced}` : ''}`,
@@ -2143,7 +2163,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     const cl = e.target.closest('[data-cloth]');
     if (cl) {
       const id = cl.dataset.cloth, of = cl.dataset.in;
-      if (!hasCloth(state, id)) return say('Not found yet', of === 'cleats' ? 'Any workshop but the framebuilder has clip-in shoes' : CLOTH[id].isle && CLOTH[id].isle !== MAP_ID ? `Only on ${MAPS[CLOTH[id].isle].name}` : 'Look in the woods, the co-op\'s thrift rack or the bike shop');
+      if (!hasCloth(state, id)) return say('Not found yet', of === 'cleats' ? 'Any workshop but the framebuilder has clip-in shoes' : CLOTH[id].stock === 'maker' ? 'Matt makes these, at PDOX on College Avenue in Hollis' : CLOTH[id].isle && CLOTH[id].isle !== MAP_ID ? `Only on ${MAPS[CLOTH[id].isle].name}` : 'Look in the woods, the co-op\'s thrift rack or the bike shop');
       state.kit = { ...state.kit, [of]: id };
       return dressed(KIT[of], id === 'none' ? NONE[of] : CLOTH[id].name);
     }

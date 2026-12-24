@@ -3,7 +3,7 @@
 // returns, main.js loads as ever, and outdoors.js runs it. Each part is only fetched when it is played.
 import { TEST, SAVE_TAG, SLOT, slotTag, playSecond } from '../maps.js';
 import { clearSave, riderKey } from '../saves.js';
-import { load, keep, forget } from './save.js';
+import { load, keep, forget, finish, more } from './save.js';
 import { STORY, partOf, after } from './story.js';
 
 export function leave() { playSecond(false); sessionStorage.removeItem('altbike.menu'); if (TEST) forget(); location.reload(); }
@@ -16,16 +16,32 @@ export async function boot() {
   const loading = document.getElementById('loading'), ask = TEST ? new URLSearchParams(location.search).get('second') : null;   // ?test&second=desk starts there
   if (ask && ask !== '1' && !load().part) keep(...ask.split('.'));
   const settings = settingsOf();
-  for (let part = partOf(load().part) ?? STORY[0]; part; part = after(part.id)) {
-    if (part.kind === 'world') return outside(loading, part);
+  for (let part = load().part === 'end' ? null : partOf(load().part) ?? more() ?? STORY[0]; part; part = after(part.id)) {   // 'end': outdoors.js has just finished the last there is
+    if (load().part === 'over') keep(part.id);
     if (load().part !== part.id) keep(part.id);
+    if (part.kind === 'world') return outside(loading, part);
     if (loading) loading.style.display = 'none';
     await part.play({ settings, leave, from: load().step, each: id => keep(part.id, id) });
     if (loading) loading.style.display = '';
   }
-  keep('over');
+  if (load().part !== 'end') finish();
+  if (loading) loading.style.display = 'none';
+  await card();
+  keep('over');   // once chapter twelve is in, this is where riding on for the fun of it begins, in place of the menu
   leave();
   await new Promise(() => {});
+}
+// The last thing seen while there are chapters still to come: two words on black. Any button cuts it short.
+function card() {
+  const el = document.body.appendChild(Object.assign(document.createElement('div'), { textContent: 'More soon.' }));
+  el.style.cssText = 'position:fixed;inset:0;z-index:70;background:#000;color:#f7f1e3;display:grid;place-items:center;font-size:clamp(20px,3.6vh,38px)';
+  const words = el.animate([{ color: '#f7f1e300' }, { color: '#f7f1e3', offset: 0.25 }, { color: '#f7f1e3', offset: 0.8 }, { color: '#f7f1e300' }], { duration: 5000, fill: 'forwards' });
+  return new Promise(done => {
+    const from = performance.now(), end = () => { clearInterval(look); done(); };   // not in the first second: that press belonged to the scene before
+    const look = setInterval(() => { if (performance.now() - from > 1000 && [...(navigator.getGamepads?.() ?? [])].some(p => p?.buttons.some(b => b.pressed))) end(); }, 50);
+    for (const e of ['keydown', 'pointerdown']) addEventListener(e, () => { if (performance.now() - from > 1000) end(); });
+    words.onfinish = end;
+  });
 }
 // The world is fetched behind the story's own name.
 function outside(loading, part) {

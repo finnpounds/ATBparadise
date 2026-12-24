@@ -359,6 +359,9 @@
   #workshop li.tile b, #workshop li.tile small { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word; padding: 0 3px; }
   #workshop li.tile b { font-size: 12px; line-height: 1.2; -webkit-line-clamp: 2; }
   #workshop li.tile small { font-size: 11px; line-height: 1.25; -webkit-line-clamp: 2; }
+  #workshop li.tile.pressed { background: #efe6d0; color: #4a3f2e; font-family: Georgia, serif; }   /* old paper (pressed.js) */
+  #workshop li.tile.pressed img { filter: sepia(.25); mix-blend-mode: multiply; }
+  #workshop li.tile.pressed small { color: #7a6a50; font-style: italic; }
   #workshop li.tile button { position: absolute; top: 8px; right: 8px; float: none; margin: 0; font-size: 11px; padding: 3px 7px; background: rgba(19, 22, 21, .82); color: #fff; }
   #workshop li.tile button:hover { background: #000; }
   #workshop li.tile button + button { top: 38px; }   /* a second button under the first, not over it */

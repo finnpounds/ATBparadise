@@ -221,7 +221,7 @@ export function laptop() {
   const x = canvas.getContext('2d'), tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   const face = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.022, D - 0.024), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); face.position.set(0, D / 2, 0.0015); lid.add(face);
   const wrap = (t, w) => { const o = []; let l = ''; for (const p of t.split(/(?<= )/)) { if (x.measureText(l + p).width > w && l) { o.push(l); l = ''; } l += p; } o.push(l); return o; };
-  const draw = ({ lines = [], typing = null, cursor = true, square = 0, busy = 0, done = false, note = '' } = {}) => {
+  const draw = ({ lines = [], typing = null, cursor = true, square = 0, busy = 0, done = false, note = '', picture = null } = {}) => {
     x.fillStyle = '#1b1d22'; x.fillRect(0, 0, 1024, 672);
     x.fillStyle = '#2a2d34'; x.fillRect(0, 0, 1024, 44);
     ['#e0655a', '#e3b23c', '#6aa84f'].forEach((c, i) => { x.fillStyle = c; x.beginPath(); x.arc(30 + i * 30, 22, 8, 0, 7); x.fill(); });
@@ -241,6 +241,7 @@ export function laptop() {
       if (square > 1) { x.strokeStyle = '#1c1c1e'; x.lineWidth = 4; for (const a of [-14, 14]) { x.beginPath(); x.arc(20 + a, 74, 9, 0, 7); x.stroke(); } x.strokeStyle = '#2f6fa8'; x.beginPath(); x.moveTo(6, 74); x.lineTo(16, 58); x.lineTo(32, 58); x.lineTo(18, 74); x.lineTo(16, 58); x.moveTo(34, 74); x.lineTo(30, 52); x.stroke(); x.fillStyle = '#b4532a'; x.fillRect(12, 30, 13, 24); x.fillStyle = '#e0b090'; x.beginPath(); x.arc(22, 22, 8, 0, 7); x.fill(); }
       x.restore();
     }
+    if (picture?.width) { const k = Math.max(1024 / picture.width, 672 / picture.height), w = picture.width * k, h = picture.height * k; x.drawImage(picture, 512 - w / 2, 336 - h / 2, w, h); }   // the game itself, full screen: any image (outdoors.js D.picture)
     if (done) { x.fillStyle = '#6aa84f'; x.beginPath(); x.arc(890, 610, 40, 0, 7); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 11; x.lineCap = 'round'; x.lineJoin = 'round'; x.beginPath(); x.moveTo(871, 611); x.lineTo(885, 626); x.lineTo(911, 596); x.stroke(); }
     if (note) { x.fillStyle = '#9aa0aa'; x.fillText(note, 40, 645); }
     tex.needsUpdate = true;
@@ -267,19 +268,46 @@ export function theCat() {
     step(dt, speed = 0, t = 0) { q.phase += dt * speed * 9; const to = speed > 0.05 || q.lie > 0 ? 0 : 1; q.sit += (to - q.sit) * Math.min(1, dt * 7); q.swing += ((speed > 0.05 ? Math.min(0.75, 0.32 + speed * 0.12) : 0) - q.swing) * Math.min(1, dt * 9); q.tail = 0.5 * Math.sin(t * 1.7); c.pose(q); } };
 }
 
-// ---- His arms, seen close: s 1 the left, -1 the right. cast: white plaster from below the elbow to the knuckles, only the fingers and
-// thumb out. set(at, elbow, curl, flat): the hand's middle, the elbow, 0 open to 1 a fist, 0 its back outward to 1 its back up.
+// ---- His arms, seen close: s 1 the left, -1 the right. cast: plaster from below the elbow over the whole hand, fingers and thumb
+// too (Finn, 2026-12-24: "fully go over the fingers and everything"), so curl does nothing to it: it is a club, and he manages. set(at, elbow, curl, flat): the hand's middle, the elbow, 0 open to 1 a fist, 0 its back outward to 1 its back up.
 // grip(at, elbow, axis, r, curl): round a stick or a ball of radius r at `at`, the thumb's side along axis. ----
 const tube = (r0, r1, m, n = 12) => { const o = new THREE.Mesh(C(r0, r1, 1, n).translate(0, 0.5, 0), m); o.castShadow = o.receiveShadow = true; return o; }, UP = V(0, 1, 0);
+// A bandage wound on: rings [along, half width, half height, how far down], each wind lapping over the last so its edge shows.
+function wound(rings, winds, { n = 18, slant = 0.05 } = {}) {
+  const at = q => { const f = q * (rings.length - 1), i = Math.min(rings.length - 2, Math.floor(f)), k = f - i; return rings[i].map((v, j) => v + (rings[i + 1][j] - v) * k); };
+  const rows = [], pos = [], idx = [];
+  for (let i = 0; i < winds; i++) rows.push([i / winds, 1.035], [(i + 0.97) / winds, 0.985]);
+  rows.push([1, 0.98]);
+  rows.forEach(([q, k]) => { for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2, p = at(clamp(q + slant * Math.sin(a) * Math.sin(Math.PI * q), 0, 1)); pos.push(p[1] * k * Math.cos(a), p[2] * k * Math.sin(a) - (p[3] ?? 0), p[0]); } });
+  for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < n; j++) { const a = i * n + j, b = i * n + (j + 1) % n; idx.push(a, b, a + n, b, b + n, a + n); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+  const f = g.toNonIndexed(); f.computeVertexNormals(); return f;
+}
+// What his friend wrote on it: it is all he said when he saw the crash. Along the back of the hand, to be read by whoever wears it.
+export function scrawl(words = ['DID YOU', 'SEE THAT']) {
+  const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 256; c.height = 160;
+  x.fillStyle = '#27447f'; x.textAlign = 'center'; x.font = '700 54px "Marker Felt", "Comic Sans MS", "Segoe Print", cursive';
+  words.forEach((w, i) => { x.save(); x.translate(128 + 6 * i, 62 + 60 * i); x.rotate(-0.06 + 0.05 * i); x.fillText(w, 0, 0, 236); x.restore(); });
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+  const g = new THREE.PlaneGeometry(0.088, 0.055, 8, 1).rotateX(-Math.PI / 2).rotateY(Math.PI), P = g.attributes.position;
+  for (let i = 0; i < P.count; i++) P.setY(i, 0.0385 * Math.sqrt(1 - (P.getX(i) / 0.0605) ** 2) + 0.0015);
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 })); m.position.z = 0.02; m.receiveShadow = true; return m;
+}
+// The hand inside its cast: along +z from the wrist, the thumb to +x, the back up, as makeHand has a hand.
+export function plasterHand({ words } = {}) {
+  const g = new THREE.Group(), m = lam(0xf6f3ea), put = (geo, f) => { const o = new THREE.Mesh(geo, m); o.castShadow = o.receiveShadow = true; f?.(o); g.add(o); };
+  put(wound([[-0.085, 0.046, 0.043, 0], [-0.045, 0.048, 0.039, 0], [-0.005, 0.057, 0.039, 0], [0.035, 0.059, 0.038, 0], [0.07, 0.055, 0.036, 0.005], [0.098, 0.047, 0.031, 0.013], [0.116, 0.032, 0.022, 0.02], [0.124, 0.001, 0.001, 0.024]], 11));
+  put(wound([[-0.02, 0.022, 0.022], [0.02, 0.025, 0.024], [0.05, 0.022, 0.021], [0.066, 0.013, 0.013], [0.07, 0.001, 0.001]], 5, { n: 12 }), o => { o.position.set(0.042, -0.006, -0.012); o.rotation.set(0.12, 0.62, 0); });
+  g.add(scrawl(words)); return g;
+}
+export const plasterSleeve = () => wound([[0, 0.057, 0.057], [0.5, 0.053, 0.053], [1, 0.046, 0.044]], 9, { slant: 0.03 }).rotateX(-Math.PI / 2);   // from the elbow's end, along +y, one unit long
 export function createArm(parent, { s = -1, skin = SKIN, sleeve = SLEEVE, cast = false, bare = false } = {}) {
-  const skinM = lam(skin), plaster = lam(0xf1eee6), cloth = lam(sleeve), root = new THREE.Group(), hand = makeHand(1, cast ? plaster : skinM, skinM), d = V(0, 0, 0), a = V(0, 0, 0), b = V(0, 0, 0);
+  const skinM = lam(skin), plaster = lam(0xf6f3ea), cloth = lam(sleeve), root = new THREE.Group(), hand = makeHand(1, skinM, skinM), d = V(0, 0, 0), a = V(0, 0, 0), b = V(0, 0, 0);
   hand.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
   const wrist = tube(0.026, 0.031, skinM), fore = tube(cast ? 0.041 : 0.036, cast ? 0.052 : 0.049, cast ? plaster : bare ? skinM : cloth, 16), cuff = tube(cast ? 0.06 : 0.0385, cast ? 0.062 : 0.04, cloth, 14);
   root.add(hand, wrist, fore, cuff);
-  if (cast) {                                   // over the palm and round the wrist, with the winds of the bandage showing
-    const wrap = new THREE.Mesh(C(0.043, 0.042, 0.078, 14).rotateX(Math.PI / 2).scale(1.02, 0.62, 1), plaster); wrap.position.set(0, 0, -0.012); hand.add(wrap);
-    for (let i = 0; i < 6; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(1, 0.03, 5, 20).rotateX(Math.PI / 2), lam(0xd9d5ca)); r.scale.set(0.0415 + 0.0018 * i, 0.04, 0.0415 + 0.0018 * i); r.position.y = 0.94 - i * 0.14; r.rotation.set(0.12, 0, 0.1); r.userData.ring = r.position.y; root.add(r); }
-  }
+  if (cast) { for (const o of [...hand.children]) o.visible = false; hand.add(plasterHand()); fore.geometry = plasterSleeve(); wrist.visible = false; }
   parent.add(root);
   const lay = (m, from, to) => { d.copy(to).sub(from); m.scale.set(1, Math.max(0.01, d.length()), 1); m.position.copy(from); m.quaternion.setFromUnitVectors(UP, d.normalize()); };
   const arm = {
@@ -289,7 +317,7 @@ export function createArm(parent, { s = -1, skin = SKIN, sleeve = SLEEVE, cast =
       lay(wrist, b.copy(at).addScaledVector(d, -0.12), at.clone().addScaledVector(d, -0.03).clone());
       lay(fore, elbow, b.copy(at).addScaledVector(d.copy(at).sub(elbow).normalize(), cast ? -0.045 : -0.088).clone());
       const end = b.clone();
-      if (cast) { lay(cuff, elbow.clone().lerp(end, -0.4), elbow.clone().lerp(end, 0.1)); for (const r of root.children) if (r.userData.ring) { r.position.copy(elbow).lerp(end, r.userData.ring); r.quaternion.copy(fore.quaternion); } }
+      if (cast) { lay(cuff, elbow.clone().lerp(end, -0.4), elbow.clone().lerp(end, 0.1)); }
       else { cuff.visible = !bare; lay(cuff, elbow.clone().lerp(end, 0.93), end); }
     },
     set(at, elbow, curl = 0.3, flat = 1) { root.visible = true; setHand({ fist: hand }, at, elbow, s, curl, flat); arm.bones(at, elbow); },
