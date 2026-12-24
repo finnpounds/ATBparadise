@@ -100,5 +100,5 @@ export function stepSled(b, { steer = 0, brake = 0, grade = 0, bend = 0 }, dt, d
 }
 
 // ---------- Above the clouds ----------
-// Where the top of the sea of cloud lies on this map (world metres): over the roofs and under the town hall's clock, so the clock, the ridges and the peaks stand out.
-export const CLOUD_TOP = 35;
+// Where the top of the sea of cloud lies on this map (world metres): up to the eaves round the square, under the town hall's clock, so the clock, the ridges and the peaks stand out.
+export const CLOUD_TOP = 31.5;
