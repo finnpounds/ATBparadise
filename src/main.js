@@ -5161,6 +5161,7 @@ function crashFrame(dt, pad) {
   promptEl.classList.toggle('show', crash.t > 1);
   if (up) endCrash(true);
   trailFx.frame(dt, { x: px, z: pz });
+  moveChairs(performance.now());
   minimap.draw(bike, mapMarks(false), []);
   renderer.render(scene, camera);
 }
@@ -5651,6 +5652,7 @@ renderer.setAnimationLoop(now => {
     trailFx.frame(dt, camera.position);                // leaves go on falling round you in every game off the bike
     skyNow(dt, 0);
     seasonNow(dt);
+    moveChairs(now);                                  // lifts, trains and ferries go on too (they stood still until 2026-12-24)
     if (activities.game() === 'menu') benchPictures();
     if (!activities.film.render()) renderer.render(scene, camera);
     return;

@@ -62,3 +62,5 @@ Chairlifts, gondolas, T-bars, bike lifts: stations, lines, riding one.
   ground (`p.by`), and a deeper pad eases out farther (`p.blend`). The middle station is now cut under 1 m into the land. Still dug in about 5 m for want of a better spot: the Mesa Chair's and the
   Sea Lion T-bar's bottoms. Bike lifts have no stations and did not move. check.mjs calls `clearLiftLines()` too and fails on a station dug in over 7 m or a flow zone pushed out. After a rebuild of a map
   with lifts, run the tool again. Seen headless; not felt by Finn.
+- Lifts go on while you are off the bike (Finn, 2026-12-24: "lifts freeze on the off bike mode btw"). Every kind of frame in main.js draws and returns by itself, and each has to call `moveChairs`
+  (lifts, ferries, trains, the metro, Wrenchberg's machines). The one for everything off the bike never did, nor did a ragdoll crash; both do now. A new kind of frame needs the call too.
