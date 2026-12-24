@@ -35,6 +35,7 @@ import { rideStats, testLoop, LOOP, STOP_FROM, feelOf, tuneFor } from './tune.js
 import { lowestPost, layout, SPACERS_AT } from './geometry.js';
 import { state, save, owns, conditions, keepToOwned, take } from './game.js';
 import { TRICKS as RIDE_TRICKS, FIRST as TRICK_FIRST } from './tricklist.js';
+import { SMOKE_TRICKS } from './smoketricks.js';
 import { roomOf } from './unlimited.js';
 import { packed, bagsOn, nextPlace, packAt, placeName, summary, dropOff, loadWords, onYou, otherSide } from './packing.js';
 import { forecast } from './weather.js';
@@ -683,6 +684,9 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       + head('Tricks')
       + li(`Trick list · ${RIDE_TRICKS.filter(t => state.trickList?.[t[0]]).length}/${RIDE_TRICKS.length}`, `Each one's first time pays ${TRICK_FIRST} caps more. Longest line (tricks strung together with no foot down): ${state.trickLine || 0}`, RIDE_TRICKS.every(t => state.trickList?.[t[0]]))
       + RIDE_TRICKS.map(t => li(t[1] + (state.trickList?.[t[0]] ? ` · ${state.trickList[t[0]]}` : ''), t[2], !!state.trickList?.[t[0]])).join('')
+      + head('Smoke tricks')
+      + SMOKE_TRICKS.map(t => { const n = state.smokeTricks?.done?.[t.id]; return li(t.name + (n ? ` · ${n}` : ''), `${t.note}. Hold a drag (L3 or N), tap □ or R to pick it, let go`, !!n); }).join('')
+      + li(`Discs thrown through a big O · ${state.smokeTricks?.through || 0}`, 'Blow one, then throw while it hangs there', !!state.smokeTricks?.through)
       + head('Off the bike')
       + COURSES.map((c, i) => { const best = i ? state.discCourses?.[c.name]?.discBest : state.discBest; return li(i ? `${c.name} disc golf` : 'Disc golf', best ? `Best full round: ${best} throws (par ${c.par})` : `No full round yet · ${c.holes.length} holes, par ${c.par}`, !!best); }).join('')
       + li('Biathlon', state.biathlonBest != null ? `Best: ${clock(state.biathlonBest)}` : 'Not ridden yet', state.biathlonBest != null)

@@ -2940,12 +2940,18 @@ function hubPose(r, i, ride, me, now, face) {
   me.rotation.z = dancing ? 0.08 * Math.sin((now / 1000) * 116 / 60 * Math.PI + i * 2) : 0;
 }
 // Everyone's smoke (smoke.js): goes with the breeze where you are, as light as the sky and the sun make it.
-const smokeLight = new THREE.Color();
+const smokeLight = new THREE.Color(), smokeSun = { dir: new THREE.Vector3(), col: new THREE.Color(), map: null, mat: sun.shadow.matrix }, smokeLamp = { at: new THREE.Vector3(), dir: new THREE.Vector3(), col: new THREE.Color(), cos: 1 };
 let airAt = [Infinity, 0], air = 1;
 function smokeNow(dt) {
   smokeLight.copy(hemi.color).multiplyScalar(hemi.intensity * 0.26).add(tmpLight.copy(sun.color).multiplyScalar(sun.intensity * 0.12)).addScalar(0.035);
   smokeLight.lerp(tmpLight.setScalar((smokeLight.r + smokeLight.g + smokeLight.b) / 3), 0.6);   // mostly grey, a little of the sky
   if (metro.on()) smokeLight.setRGB(0.6, 0.57, 0.52);   // lit by the car's own lamps, and no wind in there
+  // What it catches: the sun or the moon (its shadow map says where), fires, and a headlamp, your own first.
+  const L = metro.on() ? null : wornLamp.visible ? wornLamp : headlamp.visible ? headlamp : null;
+  if (L) { L.getWorldPosition(smokeLamp.at); L.target.getWorldPosition(smokeLamp.dir).sub(smokeLamp.at).normalize(); smokeLamp.col.copy(L.color).multiplyScalar(0.035 * L.intensity); smokeLamp.cos = Math.cos(L.angle); }
+  smokeSun.map = metro.on() ? null : sun.shadow.map?.depthTexture ?? null;
+  smokeSun.dir.copy(sun.position).sub(sun.target.position).normalize(); smokeSun.col.copy(sun.color).multiplyScalar(sun.intensity);
+  activities.smoke.lit(smokeSun, LIGHT.wlFire.value, L && smokeLamp);
   activities.smoke.frame(dt, (x, z) => {
     if (metro.on()) return [0, 0];
     if (Math.hypot(x - airAt[0], z - airAt[1]) > 4) { airAt = [x, z]; air = exposure(world, x, z); }
@@ -3026,7 +3032,7 @@ function drawRiders(dt) {
       const showing = r.show && now < r.show.until ? r.show.sesh : held ?? r.sesh, lift = showing === r.sesh ? r.sesh?.lift ?? 0 : 0;
       live(d.me, dt, activities.circle.dress(r, activities.film.dress(r, { x, y: world.height(x, z), z, face: t < 1 ? a.heading : aim ? Math.atan2(aim.at[0] - x, aim.at[2] - z) : yours ? toYou : a.facing, look: aim ? aim.at : t < 1 || going ? null : look, sesh: aim ? null : showing, lift: doing(d.me) ? 0 : lift, aim: aim?.draw,
         talk: talks(r.name), off: t < 1 ? { x: a.bike[0], z: a.bike[1], heading: a.heading, t } : null, beat: dancing ? now / 1000 * 116 / 60 : null, dance: i }, d.me), d.me));
-      if (showing && d.me.userData.held.k > 0.9 && youFar < 30 && (showing.hold === 'smoke' || showing.hold === 'joint') && !aim) { d.me.updateMatrixWorld(true); const K = SMOKES[showing.id]; activities.smoke.follow(r, { ...smokeAt(d.me), lift: doing(d.me) ? 0 : lift, big: showing.hold === 'joint' || K?.weed ? 1.4 : K?.vape ? 1.7 : 1 }, dt); }
+      if (showing && d.me.userData.held.k > 0.9 && youFar < 30 && (showing.hold === 'smoke' || showing.hold === 'joint') && !aim) { d.me.updateMatrixWorld(true); const K = SMOKES[showing.id]; activities.smoke.follow(r, { ...smokeAt(d.me), still: !going, lift: doing(d.me) ? 0 : lift, big: showing.hold === 'joint' || K?.weed ? 1.4 : K?.vape ? 1.7 : 1 }, dt); }
       return;
     }
     if (down) {                                         // laid down on its left side, the rider crouched at it, till you turn up: up and waving
@@ -4400,7 +4406,7 @@ function readPad() {
   return { cruise, pedal: Math.max(crossKept ? 0 : B(0), Math.min(1, (-ay - 0.15) / 0.8)), back: Math.max(0, (ay - 0.4) / 0.6), front, rear, steer: curve(ax), lean: curve(ay), hop: circle || legPress ? 1 : 0, hopHeld: B(1) > 0.5 || legHop ? 1 : 0,
     stand: B(2) > 0.5 || legStand ? 1 : 0, walk, shift: r1 - l1, shiftFront: up - down, nav,
     move: [curve(ax) + B(15) - B(14), curve(ay) + B(13) - B(12)],   // the map cursor: left stick or d-pad
-    lookX: curve(pad.axes[2] || 0), lookY: legs ? 0 : curve(pad.axes[3] || 0), drag, l3Held: B(10) > 0.5, pad };
+    lookX: curve(pad.axes[2] || 0), lookY: legs ? 0 : curve(pad.axes[3] || 0), drag, l3Held: B(10) > 0.5, squareHeld: B(2) > 0.5, pad };
 }
 // Rumble, kept gentle on the controller's link: one effect at a time and no closer than 0.12 s apart (the slide and the
 // trail's chatter used to ask up to 14 a second), a faint buzz dropped on Apple's browsers (each effect there starts
@@ -5099,7 +5105,7 @@ addEventListener('keydown', e => {
   // Riding, from the left hand (activities.js rideSmoke): N a drag on a cigarette, V a sip of beer, Y a bite of a snack, T a sip of coffee.
   const HAND_KEYS = { KeyN: 'smoke', KeyV: 'beer', KeyY: 'snack', KeyT: 'coffee' };
   if (HAND_KEYS[e.code] && !e.repeat && !bigmap.isOpen() && !settings.isOpen()) tap.drag = HAND_KEYS[e.code];
-  if (e.code === 'KeyR' && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) unstick();
+  if (e.code === 'KeyR' && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen() && !activities.dragging()) unstick();   // during a drag, R picks a smoke trick
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('pointerdown', () => sound.start());
@@ -5731,6 +5737,7 @@ renderer.setAnimationLoop(now => {
     activities.cell.draw();
     return;
   }
+  if (activities.trickKey(held('KeyR') || !!pad?.squareHeld) && pad) pad.stand = 0;   // pressed during a drag, □ picks a smoke trick (smoketricks.js) and does nothing else
   if (liftRide.on()) return liftFrame(dt, pad, now);
   if (trains.on()) return railFrame(dt, pad, now);
   if (metro.on()) return metroFrame(dt, pad, now);
@@ -5836,7 +5843,7 @@ renderer.setAnimationLoop(now => {
   // Smoking while riding (Finn, 2026-12-19): N or L3 lights one and takes a drag; it rides in the left hand on the
   // bar and burns down. activities.js keeps the count, the meter and the smoke; bikeMesh brings the hand up.
   // Held (N V Y T, or L3), the sip or drag goes on until let go.
-  bike.smoke = activities.rideSmoke(dt, !fixingNow && input.drag || null, bikeMesh.userData.smokeAt, held('KeyN', 'KeyV', 'KeyY', 'KeyT') || !!pad?.l3Held);
+  bike.smoke = activities.rideSmoke(dt, !fixingNow && input.drag || null, bikeMesh.userData.smokeAt && { ...bikeMesh.userData.smokeAt, vel: [bike.vx, bike.vy, bike.vz] }, held('KeyN', 'KeyV', 'KeyY', 'KeyT') || !!pad?.l3Held);
   bike.bagCan = activities.openDrink();                 // a beer or coffee open rides in a stem bag between sips (bikeMesh.js)
   poseBike(bikeMesh, bike, turning, dt);
   photo.record(now / 1000, bike, turning);              // the last half minute, for the replay
