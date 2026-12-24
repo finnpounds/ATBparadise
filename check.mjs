@@ -5846,7 +5846,8 @@ function inFloor(g, x, z) { const dx = x - g.x, dz = z - g.z; return g.r ? Math.
   smooth('bending down', t => [B.stoop(t), 0, 0], B.STOOP.T, 0.12);
   if (B.stoop(0) || B.stoop(B.STOOP.T) || B.stoop(B.STOOP.touch) !== 1) said.push('bending down does not start and end standing');
   for (const tool of ['saw', 'mcleod', 'hammer', 'axe', 'wrench', 'hand']) for (const n of [1, 2]) smooth(`the body at the ${tool}`, t => { const W = B.working(tool, t / 0.3, n); return [W.lean, W.drop, W.turn]; }, 0.3, 0.16);
-  check('on foot the body moves without a jump', !said.length, said.length ? said.join('; ') : 'off and on the bike either side, a jump, a throw, bending down, six tools, a minute of standing about');
+  expect(!said.length, `on foot, the body: ${said.join('; ')}`);
+  console.log('\nYour body on foot: off and on the bike either side, a jump, a throw, bending down, six tools and a minute of standing about, no jumps.');
 }
 
 // On foot (footwork.js): the walk, the jog, the run and the jump on the flat, then real walking on this map: along its trails, up
