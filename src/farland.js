@@ -39,7 +39,7 @@ export const bigWater = w => areaOf(w.p) > 2500;   // seen from afar; a stream's
 
 // Where each island lies round Four Winds, from its compass words (isles.js): [east, south], 1 = as far as most.
 function place(id) {
-  const at = ISLES[id].at, e = /east/.test(at) - /west/.test(at), s = /south/.test(at) - /north/.test(at), l = Math.hypot(e, s);
+  const at = ISLES[id]?.at ?? 'the far south-east', e = /east/.test(at) - /west/.test(at), s = /south/.test(at) - /north/.test(at), l = Math.hypot(e, s);
   if (!l) return [0, 0];
   const r = /far|past/.test(at) ? 1.35 : 1, a = Math.atan2(s, e) + (/past/.test(at) ? 0.3 : /far/.test(at) ? -0.3 : 0);
   return [Math.cos(a) * r, Math.sin(a) * r];

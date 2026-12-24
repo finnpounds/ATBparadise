@@ -505,6 +505,7 @@ function skyNow(dt, going) {
   for (const o of bikeMesh.userData.headLenses ?? []) o.material.color.setHex(wornOn ? worn.tint : 0xdfe3e8);
   for (const t of townLights) t.light(night, state.clock);
   nightNow = night;
+  ourTown?.frame(night, state.clock, (x, z) => look.at(x, z).snow, camera.position, performance.now() / 1000);
   for (const h of harbour) h.frame(performance.now() / 1000);
   // The rear light glows after dark (and a flashing one flashes: twice a second, mostly on).
   for (const m of bikeMesh.userData.tails ?? []) m.emissiveIntensity = night > 0.3 ? (m.userData.tailLens.blink && (performance.now() % 500) > 330 ? 0.15 : 2.2) * Math.min(1, (night - 0.3) / 0.2) : 0;
@@ -1013,6 +1014,10 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
   };
 }
 
+// A town of our own (ownBuildings.js): its makers are only loaded by a map that has any.
+const ourKinds = world.PIECES.length || world.BUILDINGS.some(b => b.own) ? await import('./ownBuildings.js').catch(e => (console.warn(e), null)) : null;
+const ourTown = ourKinds?.buildOwn({ mirror: MIRROR }) ?? null;
+if (ourTown) { for (const g of ourTown.groups) scene.add(g); window.ownTown = ourTown; }
 // Buildings: a box with a pyramid roof. Workshops fly an orange flag.
 {
   const roofShape = new THREE.ConeGeometry(Math.SQRT1_2, 1, 4).rotateY(Math.PI / 4);   // 1 x 1 base, 1 tall
@@ -1020,6 +1025,7 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
   // the lot, where a town in view was a hundred and more, and as many again for its shadows.
   const walls = new THREE.Group(), tops = new THREE.Group();
   for (const b of world.BUILDINGS) {
+    if (b.own && ourKinds?.has(b.own)) continue;             // one of our own draws itself (ownBuildings.js)
     const y = world.height(b.x, b.z);
     let roof;
     if (b.round) {                 // round (Driftless): a silo with a domed cap, or a round barn with a cone roof and a cupola
@@ -2150,7 +2156,7 @@ const farCard = i => activities.menu(`${FAR[i].name}: the far station`, crossing
   };
   for (const m of world.MAILBOXES) mailbox(m.x, m.z, m.yaw);
   const P = world.POST;
-  if (P) {
+  if (P && !P.box.own) {
     const [fx, fz] = P.face, [dx, dz] = P.door, yaw = Math.atan2(fx, fz), y = world.height(dx, dz);
     const c = document.createElement('canvas'); c.width = 512; c.height = 96;
     const g = c.getContext('2d'); g.fillStyle = '#1d3f8f'; g.fillRect(0, 0, 512, 96); g.fillStyle = '#fff'; g.font = 'bold 40px Georgia, serif';
