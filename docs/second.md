@@ -46,7 +46,7 @@ A step is a generator: `const dt = yield` waits a frame. Each step sets its own 
 - `openHome` in home.js has every choice (`season`, `night`, `windows`, `cast`). `H.prompt` is the whole scene at the desk: he types, sends, it thinks, it's done, he picks up the controller. `first`: a line he types and takes back. `play: false`: he doesn't pick it up. For more than that, `H.deskThings()`, `H.typeLine`, `H.pickUp`, `H.S.shot` and the room's own numbers (top of home.js).
 - What happens on his step, at the gate or in the street is held, in the world, on the real house.
 
-`note('lighter', 'gone')` and `noted('lighter')` in save.js remember small things for later chapters. Used so far: none. List yours here.
+`note('lighter', 'gone')` and `noted('lighter')` in save.js remember small things for later chapters. List yours here.
 - Chapter 8: `ch8` ({ done: ids of what is mended, at: the one in hand }), `gate` ('squeaks', then 'quiet'), `baker` ({ late, thing: 'oven', asleep: names, crust: 'cat', 'him' or null if skipped }, for chapter 9), `murph` ('squeak').
 
 Places by name: `D.P.square`. places.js holds them for each island. Homespoke's are the real ones; add yours there, from the map's list, and give The Big Ring a stand-in if you need one.
