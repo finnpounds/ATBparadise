@@ -7,6 +7,7 @@
 // they are set, `hold(id, false)` gives them back. window.ownTown has it all, by the building's place in world.BUILDINGS, and by story name (`at`).
 import * as THREE from 'three';
 import * as world from './world.js';
+import { createSpill } from './spill.js';
 import { PLOTS, plotAt } from './homePlots.js';
 
 const FILES = ['./homeMesh.js', './townhouses.js', './publicMesh.js', './countryBuildings.js', './homeMill.js', './homeHarbour.js', './homeCorner.js', './homeLanding.js', './homeMeadows.js', './homeCountry.js'];
@@ -45,7 +46,7 @@ export function buildOwn({ mirror }) {
     let g; try { g = OWN[b.own].draw({ ...(b.tint !== undefined && { color: b.tint }), seed: b.seed ?? n * 7 + 3, sign: b.sign, ...b.with }); } catch (e) { console.warn('own building', b.own, e); return; }
     // Those drawn from the ground up stand on a low stone foot, for land that is not quite level.
     if (new THREE.Box3().setFromObject(g).min.y > -0.1) { const foot = new THREE.Mesh(new THREE.BoxGeometry((OWN[b.own].w ?? b.w) - 0.3, 0.6, (OWN[b.own].d ?? b.d) - 0.3), FOOT); foot.position.y = -0.29; g.add(foot); }
-    place(g, b.x, bare(b.x, b.z), b.z, yawOf(b.face));
+    place(g, b.x, bare(b.x, b.z), b.z, yawOf(b.face)); g.userData.drape?.(bare);
     if (g.userData.water !== undefined) { const sea = world.WATERS.find(w => w.n === 'the Sound' || w.name === 'the Sound')?.y ?? Math.min(...world.WATERS.map(w => w.y)); g.userData.water = sea - 0.1 - bare(b.x, b.z); g.userData.open?.(0); }
     const h = { n, b, g, kind: b.own, windows: g.userData.windows ?? [], held: false, key: '' };
     houses.set(n, h); byNumber[n] = h;
@@ -73,6 +74,14 @@ export function buildOwn({ mirror }) {
     if (far) Object.assign(all.at(-1), { mid: s.center, far: (far + s.radius) ** 2 });
   }
 
+  // The light their windows and doors let fall on the ground (spill.js).
+  const spill = createSpill({ groups: all.map(a => a.g), top: (x, z) => world.height(x, z) });
+  // What of ours can be sat on, and the fires that burn by them, standing in the world. userData.seats: { x, y, z, face, name }, y the top of the seat;
+  // `open`: there only while the place is open (1) or shut (0). userData.fires: { x, y, z }, burning while the place is open, power cut or not.
+  const out = (g, s) => { g.localToWorld(v.set(s.x, s.y, s.z)); return { x: v.x, y: v.y, z: v.z }; };
+  const seats = all.flatMap(({ g }) => (g.userData.seats ?? []).filter(s => s.name).map(s => ({ ...out(g, s), a: g.rotation.y + s.face, n: s.name, there: () => s.open == null || s.open === (g.userData.isOpen ? 1 : 0) })));
+  const fires = all.flatMap(({ g }) => (g.userData.fires ?? []).map(s => ({ ...out(g, s), going: () => !!g.userData.isOpen })));
+
   // The evening: a house lights up some way into the dusk, and goes to bed between nine and midnight.
   const evening = (h, night, clock) => {
     if (h.held || !h.windows.length || h.g.userData.open) return;         // (an outpost's are lit by its being open)
@@ -85,24 +94,29 @@ export function buildOwn({ mirror }) {
   };
   let was = 0, frames = 0;
   const api = {
-    groups: all.map(a => a.g), houses, pieces, wires,
+    groups: [...all.map(a => a.g), spill.group], houses, pieces, wires, seats, fires, spill,
     of: kind => [...houses.values()].filter(h => h.kind === kind),
     // the house nearest a place, for a story that knows its spots by name
     at: (x, z, r = 14) => [...houses.values()].reduce((m, h) => { const d = Math.hypot(h.b.x - x, h.b.z - z); return d < m[0] ? [d, h] : m; }, [r, null])[1],
+    // the nearest free place to sit within r, and the nearest fire that is going
+    seatBy: (x, z, r = 2) => seats.reduce((m, s) => { const d = Math.hypot(s.x - x, s.z - z); return d < m[0] && s.there() ? [d, s] : m; }, [r, null])[1],
+    fireBy: (x, z, r) => { const f = fires.find(f => Math.hypot(f.x - x, f.z - z) < r && f.going()); return f ? [f.x, f.z] : null; },
     hold(h, yes = true) { h = typeof h === 'number' ? byNumber[h] : h; h.held = yes; h.key = ''; },
-    // night: how dark it is, 0 to 1. clock: the hour. snowAt(x, z): how much lies there. eye: only what is near ticks.
+    // night: how dark it is, 0 to 1. clock: the hour. snowAt(x, z): how much lies there. wet: the ground, 0 to 1. eye: only what is near ticks.
     // lookAt(x, z): the year's look there (seasons.js), for what grows.
-    frame(night, clock, snowAt, eye, t, lookAt) {
+    frame(night, clock, snowAt, eye, t, lookAt, wet = 0) {
       const dark = Math.round(night * 20) / 20, dt = Math.min(0.1, Math.max(0, t - was)), turn = ++frames % 20 === 1; was = t;
       for (const a of all) {
         if (a.far) a.g.visible = (a.mid.x - eye.x) ** 2 + (a.mid.z - eye.z) ** 2 < a.far;
         const u = a.g.userData, s = Math.round(snowAt(a.x, a.z) * 10) / 10;
+        if (u.near) u.near(Math.hypot(eye.x - a.x, eye.z - a.z));
         if (u.snow && s !== a.at.snow) { a.at.snow = s; u.snow(s); }
         if (u.night && dark !== a.at.night) { a.at.night = dark; u.night(dark); }
         if (u.season && lookAt && (turn || !a.at.year)) { a.at.year = 1; u.season(lookAt(a.x, a.z)); }
         if (u.step) { if (Math.abs(eye.x - a.x) < 250 && Math.abs(eye.z - a.z) < 250) u.step(dt); } else if (u.tick && Math.abs(eye.x - a.x) < (a.near ?? 60) && Math.abs(eye.z - a.z) < (a.near ?? 60)) u.tick(t);
       }
       for (const h of houses.values()) evening(h, night, clock);
+      spill.frame(night, snowAt(eye.x, eye.z), wet, eye);
     },
   };
   return api;

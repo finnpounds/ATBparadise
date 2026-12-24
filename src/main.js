@@ -559,7 +559,7 @@ function skyNow(dt, going) {
   for (const o of bikeMesh.userData.headLenses ?? []) o.material.color.setHex(wornOn ? worn.tint : 0xdfe3e8);
   for (const t of townLights) t.light(night, state.clock);
   nightNow = night;
-  ourTown?.frame(night, state.clock, (x, z) => look.at(x, z).snow, camera.position, performance.now() / 1000, (x, z) => look.at(x, z));
+  ourTown?.frame(night, state.clock, (x, z) => look.at(x, z).snow, camera.position, performance.now() / 1000, (x, z) => look.at(x, z), state.weather.wet || 0);
   for (const h of harbour) h.frame(performance.now() / 1000);
   // The rear light glows after dark (and a flashing one flashes: twice a second, mostly on).
   for (const m of bikeMesh.userData.tails ?? []) m.emissiveIntensity = night > 0.3 ? (m.userData.tailLens.blink && (performance.now() % 500) > 330 ? 0.15 : 2.2) * Math.min(1, (night - 0.3) / 0.2) : 0;
@@ -2891,7 +2891,7 @@ mirrors.puddles({ material: skyThings.puddle, uniforms: skyThings.puddle.uniform
 const riders = createRiders();
 const riderMeshes = riders.riders.map(() => null);
 // Hangouts (hangouts.js): the crowd go hub to hub, the bar's yard, fires, campsites and porches; some nights a party at the bar.
-const hangouts = createHangouts(riders), hubLooks = createHubLooks({ scene, world, HUBS, WOODS, ground: bareAt });
+const hangouts = createHangouts(riders), hubLooks = createHubLooks({ scene, world, HUBS, WOODS, ground: bareAt, more: ourTown?.fires });
 const motelLooks = createMotelLooks({ scene, MOTELS, ground: bareAt });
 let hourWas = null;
 function hubFrame(dt, now) {
@@ -3315,7 +3315,7 @@ activities.setCrowd((x, z) => {                // on foot by a hangout with peop
 activities.setCircle({ riders: riders.riders, hang: (r, spot) => { riders.hang(r, spot); hungAt.set(r.id, performance.now()); }, leave: r => riders.leave(r), busy: r => activities.talking(r) || !!gang?.riding && gang.members.includes(r),
   fire: (x, z) => { const h = HUBS.filter(h => h.fire && Math.hypot(h.fire[0] - x, h.fire[1] - z) < 6).sort((a, b) => Math.hypot(a.fire[0] - x, a.fire[1] - z) - Math.hypot(b.fire[0] - x, b.fire[1] - z))[0]; return h ? { at: h.fire, logs: h.logs } : null; },
   music: (x, z) => partyNow && Math.hypot(world.BAR.yard[0] - x, world.BAR.yard[1] - z) < 60 ? sound.partyBeat?.() ?? null : null });
-activities.setFires((x, z, r) => hangouts.fireBy(x, z, r, partyNow));   // the fires others are round, to sit and cook at
+activities.setFires((x, z, r) => hangouts.fireBy(x, z, r, partyNow) ?? ourTown?.fireBy(x, z, r));   // the fires others are round, to sit and cook at
 // Friends at your fire (sesh.js; Finn, 2026-12-21: "fires and camping and stuff when you encounter someone"): camped out, now and then
 // a rider you're friends with turns up, leans the bike and stands by the fire with theirs, talks, hands you something, and heads off
 // at bedtime or after a few minutes.
