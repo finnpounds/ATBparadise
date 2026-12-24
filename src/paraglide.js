@@ -5,7 +5,7 @@
 // where it would only put you straight back down. Frame rate: the wing is one mesh and one set of lines, drawn only while it is up.
 import * as THREE from '../vendor/three.module.js';
 import * as world from './world.js';
-import { PARA, FLIES, sinkAt, opens, createGlide, stepGlide, tryPara, paraKick } from './flight.js';
+import { PARA, FLIES, sinkAt, opens, varioDue, createGlide, stepGlide, tryPara, paraKick } from './flight.js';
 import { windAt, fromWord } from './wind.js';
 import * as US from './units.js';
 
@@ -82,7 +82,7 @@ export function createParaglide({ scene, state, sound, sky }) {
     open(from) {
       const r = look(from);
       if (!r.ok) return from.air ? 'Not enough air under you to open it.' : `It wouldn't stay up from here (${windWords(r.wind)}). Face down a slope, run off an edge, or find a hill with the wind blowing up it.`;
-      const s = { phase: from.air ? 'fly' : 'run', open: 0, heading: r.heading, g: null, beep: 0, vario: 0 };
+      const s = { phase: from.air ? 'fly' : 'run', open: 0, heading: r.heading, g: null, beep: {}, vario: 0 };
       if (from.air) this.lift(s, from.x, from.y, from.z, from.vy, from.v);
       sound.whoosh?.();
       seen.t = -9; falling = null;
@@ -110,7 +110,8 @@ export function createParaglide({ scene, state, sound, sky }) {
       sky().step(dt, wind, g.x, g.z);
       stepGlide(g, dt, input, wind, world.height, world.HALF, sky().lift);
       s.vario += (g.vy - s.vario) * Math.min(1, dt * 3);
-      if (g.vy > 0.25 && g.t > 2 && (s.beep -= dt) <= 0) { sound.vario?.(g.vy); s.beep = Math.max(0.12, 0.5 - 0.09 * g.vy); }   // as the hang glider's
+      const lifted = g.t > 2 && varioDue(s.beep, g, dt);
+      if (lifted) sound.vario?.(lifted);   // as the hang glider's
       hang(s, g.x, g.y, g.z, g.heading, g.bank, -0.6 * (g.path + LEVEL), 0.85 + 0.15 * s.open - 0.5 * (1 - s.open));
       s.agl = Math.max(0, g.y - world.height(g.x, g.z));
       s.words = `${US.mph(g.ground)} mph · ${US.feet(s.agl)} up · ${g.path < -0.3 ? 'diving ' : g.path > 0.2 ? 'swooping up ' : ''}${s.vario >= 0.05 ? '▲' : '▼'} ${US.climb(s.vario)}${g.warm > 0.3 ? ' · in a thermal: circle tight' : g.lift > 0.3 ? ' · ridge lift' : g.lift + g.warm < -0.3 ? ' · sinking air' : ''} · ${windWords(wind)}`;
