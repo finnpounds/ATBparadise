@@ -5230,7 +5230,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     panel.textContent = `${s.couch ? 'On the couch by the fire drum' : s.tub ? `Soaking in ${s.tub.replace(/^The /, 'the ')}` : s.bench ? s.bench : s.chair ? `In your ${CHAIRS[s.chair].name}` : 'Sat on the ground'}${state.settings.daynight ? ` · ${hhmm(state.clock)}` : ''}`
       + (s.cook ? ` · ${BREWERS[s.cook.what] ? `${BREWERS[s.cook.what].name}: ${brewStep(s.cook.what, s.cook.t / s.cook.T) && BREWERS[s.cook.what].steps.find(q => q[0] === brewStep(s.cook.what, s.cook.t / s.cook.T)[0])[2]}` : `${SNACKS[s.cook.what].name} cooking`}… ${Math.ceil(s.cook.T - s.cook.t)} s` : '')
       + (both ? ` · ${both} in hand` : '') + (offered ? ` · ${offered.o.label}: ${X} takes it` : mateBy ? ` · ${X} talks to ${mateBy.r.name}${rest}` : ` · ${BAG} the bag${fingers() ? '' : ` · ${aim.pad ? 'd-pad ←' : 'G'} your phone`}${rest}`);
-    panel.style.display = 'block';
+    panel.style.display = cellUI.up ? 'none' : 'block';
     const act = aim.act && !wasAct, up = aim.a && !wasA;
     if (aim.pad && aim.dpx < 0 && !(mode.wasDpx < 0) && phone && !s.cook?.hands) { mode.wasDpx = aim.dpx; phone(); return; }
     mode.wasDpx = aim.dpx;

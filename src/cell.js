@@ -19,7 +19,7 @@ body.touching #cell { right: auto; left: max(14px, env(safe-area-inset-left)); -
 body.cell-up :is(#minimap, #credit, .foot-ui) { visibility: hidden; }
 body.cell-up:not(.touching) #sipmeter { right: calc(min(300px, 45vh, max(26vw, 190px)) + 40px) !important; bottom: 130px !important; }
 #cell .page.on:not(.home) ~ .bar { color: #1d1d1f; text-shadow: none; }
-body.touching.cell-up .stick { visibility: hidden; }
+body.touching.cell-up :is(.stick, #info) { visibility: hidden; }
 #cell .glass { position: absolute; inset: 0; overflow: hidden; border-radius: calc(var(--w) * .1); }
 #cell .bar { position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: space-between; padding: .5em 1.3em 0; font-size: .82em; z-index: 3; text-shadow: 0 0 3px rgba(0,0,0,.5); }
 #cell .reel { position: absolute; inset: 0; overflow: hidden; text-shadow: 0 1px 3px rgba(0,0,0,.75); }
@@ -243,7 +243,8 @@ export function createCell({ renderer, sound, state, save, toast, who, calls, cl
       const y = Math.abs(aim.y || 0) > 0.5 ? Math.sign(aim.y) : 0, x = Math.abs(aim.x || 0) > 0.5 ? Math.sign(aim.x) : 0, a = !!(aim.a || aim.act && !aim.b && !aim.pad), b = !!aim.b;
       const press = (y || x) && (y !== was.y || x !== was.x) ? 1 : (y || x) && (rep -= dt) < 0 ? 2 : 0;
       if (press) rep = press === 1 ? 0.45 : page === 'wheels' ? 0.5 : 0.14;
-      if (page === 'wheels') {
+      if (a && !was.a && !aim.pad && document.body.classList.contains('touching')) hide();     // Get up or Jump tapped: the phone goes away first
+      else if (page === 'wheels') {
         if (press && y && !drag) { if (saying) saying = false; scroll(-y); }
         if (a && !was.a) { if (feed.now().id === 'ad') buy(); else like(); }
         if (b && !was.b) saying = !saying;
