@@ -4331,6 +4331,66 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(R && Math.hypot(R.x, R.z) < 400 && world.surfaceAt(R.x, R.z) !== 'water' && !world.blocked(R.x, R.z), 'the mysterious ruler should stand near the middle of the map, on dry, open ground');
 }
 
+// The hang glider folded in the air and opened again (freefall.js; Finn, 2026-12-24: "cancel the hang glide at any point and then pop the glider back up"): from
+// any height, whatever the stick is doing, it is open again before the ground and comes down as softly as a glide does, here and over this map's own hills; the button
+// says no only near the ground; folding and opening it over and over never goes farther or stays up longer than gliding; nothing jumps as it folds or opens.
+{
+  const { FALL, createFall, foldWing, stepFall, openWing, stepOpen, mustOpen, mayFold } = await import('./src/freefall.js'), { createGlide, stepGlide } = await import('./src/flight.js'), pp = await import('./src/pilotpose.js');
+  const still = [0, 0], flat = () => 0, room = g => g.y - 0.9;
+  // Dropped and left to open by itself: { at (m over the ground when it did), low (the least before it was flying level), g }.
+  const drop = (g, input, wind = still, height = flat, half = Infinity) => {
+    let at = null, low = Infinity, jolt = 0, was = null;
+    for (let i = 0; !g.landed && i < 60 * 1500; i++) {
+      if (g.fall && mustOpen(g, wind, height)) { at = g.y - height(g.x, g.z); openWing(g, true); }
+      if (g.fall) stepFall(g, 1 / 60, input, wind, height, half); else stepOpen(g, 1 / 60, input, wind, height, half);
+      if (g.opening) low = Math.min(low, g.y - 0.9 - height(g.x, g.z));
+      const now = [g.gx, g.vy, g.gz]; if (was && !g.landed) jolt = Math.max(jolt, Math.hypot(...now.map((v, j) => v - was[j]))); was = now;
+    }
+    return { at, low, jolt, g };
+  };
+  const drops = []; let fastest = 0, softest = 0, close = Infinity, jolt = 0;
+  for (const y of [25, 60, 150, 400, 1500]) for (const pitch of [-1, 0, 1]) for (const roll of [0, 1]) {
+    const g = createFall({ x: 0, y, z: 0, heading: 0, vz: 3 }), q = g.fall, d = drop(g, { pitch, roll });
+    drops.push(d); fastest = Math.max(fastest, q.top); softest = Math.min(softest, g.vy); close = Math.min(close, d.low); jolt = Math.max(jolt, d.jolt);
+    expect(d.at != null && d.low > 3 && g.vy > -4.5, `dropped from ${y} m with the stick at ${pitch}, ${roll}, the glider opened ${d.at?.toFixed(0)} m up, got down to ${d.low.toFixed(1)} m and landed at ${(-g.vy).toFixed(1)} m/s`);
+  }
+  expect(jolt < 1.6, `opening the glider changes your speed by ${jolt.toFixed(2)} m/s in one frame`);
+  // Over the real hills.
+  let over = 0, folded = 0;
+  for (let i = 0; i < 60; i++) {
+    const x = Math.sin(i * 2.4) * HALF * 0.8 * Math.sqrt(i / 60), z = Math.cos(i * 2.4) * HALF * 0.8 * Math.sqrt(i / 60), g = createFall({ x, z, y: world.height(x, z) + 40 + i * 6, heading: i, vz: 4 }, [3, 2]);
+    while (g.fall && !g.landed) { if (mustOpen(g, [3, 2], world.height)) openWing(g, true); else stepFall(g, 1 / 60, { pitch: i % 3 - 1 }, [3, 2], world.height, HALF); }
+    over++; if (g.landed) folded++;
+  }
+  expect(!folded, `${folded} of ${over} falls over this map met the ground with the glider still folded`);
+  let lowest = 0; for (let y = 1; y < 60 && !lowest; y++) { const g = createGlide(0, 0, y, 0); for (let i = 0; i < 30; i++) stepGlide(g, 1 / 60, {}, still, flat); if (!g.landed && mayFold(g, still, flat)) lowest = room(g); }
+  expect(lowest > 0 && lowest < 20, `the glider should fold from 20 m up (${lowest.toFixed(0)} m)`);
+  const level = createGlide(0, 0, 300, 0); while (!level.landed) stepGlide(level, 1 / 60, {}, still, flat);
+  for (const shut of [0.5, 1, 3]) for (const out of [0.4, 1, 2.5, 6]) for (const pitch of [-1, 0, 1]) {
+    const g = createGlide(0, 0, 300, 0); let t = 0;
+    stepGlide(g, 1 / 60, {}, still, flat);
+    while (!g.landed && g.t < 900) {
+      t += 1 / 60;
+      if (g.fall ? t >= shut || mustOpen(g, still, flat) : t >= out && mayFold(g, still, flat)) { t = 0; if (g.fall) openWing(g); else foldWing(g, still); }
+      if (g.fall) stepFall(g, 1 / 60, { pitch: 1 }, still, flat); else stepOpen(g, 1 / 60, { pitch }, still, flat);
+    }
+    expect(g.dist < level.dist && g.t < level.t, `folding the glider ${shut} s in every ${out} beats gliding (${Math.round(g.dist)} m, ${Math.round(g.t)} s)`);
+  }
+  // As drawn: arms and legs their own length, and no jump from frame to frame, jumping off, falling and turning about.
+  const B = pp.BODY; let reach = -1, step = 0;
+  for (const k of [0.86, 1, 1.12]) {
+    let was = null;
+    for (let i = 0; i < 60 * 8; i++) {
+      const t = i / 60, dive = pp.smooth(Math.sin(t * 1.3)), wide = pp.smooth(Math.sin(t * 1.3 + 3)), fly = pp.falling(k, { dive, wide, roll: Math.sin(t * 2), t, v: 50 }), P = t < 1.2 ? pp.between(pp.leaping(k, t), fly, pp.smooth(t, 0.35, 1.2)) : fly, now = [...P.hands, ...P.feet].flat();
+      P.feet.forEach((q, j) => reach = Math.max(reach, Math.hypot(q[0] - P.hip[0] - (j ? 1 : -1) * B.hips * k, q[1] - P.hip[1], q[2] - P.hip[2]) - (B.thigh + B.shin) * k));
+      P.hands.forEach((q, j) => reach = Math.max(reach, Math.hypot(q[0] - P.hip[0] - (j ? 1 : -1) * B.shoulders * k, q[1] - P.hip[1] - B.torso * k * Math.cos(P.lean), q[2] - P.hip[2] - B.torso * k * Math.sin(P.lean)) - (B.upper + B.fore) * k));
+      if (was) step = Math.max(step, ...now.map((v, j) => Math.abs(v - was[j]))); was = now;
+    }
+  }
+  console.log(`The glider folded: up to ${Math.round(fastest * 3.6)} km/h down, opens by itself ${Math.round(Math.min(...drops.map(d => d.at)))}-${Math.round(Math.max(...drops.map(d => d.at)))} m up, never under ${close.toFixed(1)} m before it is flying, lands at ${(-softest).toFixed(1)} m/s at most; folds from ${Math.round(lowest)} m up; limbs over-reach ${(reach * 1000).toFixed(0)} mm, ${(step * 100).toFixed(0)} cm in a frame at most`);
+  expect(reach < 0.03 && step < 0.085, 'falling, the arms and legs should keep their length and not jump');
+}
+
 // The paraglider (Finn, 2026-12-21: "jump off something and paraglide ... maybe it has something to do with wind"): it opens where it
 // would fly and says no on the flat; a headwind helps; it turns the way it is steered; the brakes soften the landing; and off every
 // map's tops, on foot with a light wind up the slope, it flies somewhere and comes down on the map.
