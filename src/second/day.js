@@ -1,6 +1,7 @@
 // Chapter one, outside, of Second Best Day Ever: the last good day of fall, in the game's own world (outdoors.js). This is the ride through
 // town; the stops are in dayplay.js and the evening and the corner in dayend.js.
-import { bus as makeBus, broom } from './props.js';
+import * as THREE from 'three';
+import { bus as makeBus, broom, solid } from './props.js';
 import { stops } from './dayplay.js';
 import { evening } from './dayend.js';
 
@@ -27,6 +28,9 @@ export function steps(D) {
       br.position.copy(foot); br.quaternion.setFromUnitVectors(V(0, 1, 0), top.sub(foot).normalize());
       if (near1 > 9 && near1 < 40 && Math.floor(st * 0.83) !== man.beat) { man.beat = Math.floor(st * 0.83); sound.tone({ type: 'triangle', freq: 90, len: 0.22, vol: 0.02 * (1 - near1 / 40), noise: 1 }); }
     };
+    // And next door, ten feet along, the pharmacist with her mail. They have lived there for years and have never said a word to each other.
+    const nx = Math.cos(sw.face) * 3.2, nz = -Math.sin(sw.face) * 3.2, her = D.folk(TOWN.pharmacist, sw.x + nx, sw.z + nz, sw.face + 0.7, { hands: [[-0.1, 1.2, 0.3], [0.08, 1.22, 0.3]] }), post = solid([[new THREE.BoxGeometry(0.2, 0.012, 0.13), 0xf2ede0], [new THREE.BoxGeometry(0.17, 0.012, 0.11), 0xd8b45a, 0.01, 0.012, 0.004, 0, 0.3, 0]]); S.add(post);
+    her.tick = () => { her.want.look = [her.want.x + Math.sin(sw.face + 0.7), her.want.y + 1.05, her.want.z + Math.cos(sw.face + 0.7)]; const f = her.want.face; post.position.set(her.want.x + Math.sin(f) * 0.34, her.want.y + 1.2, her.want.z + Math.cos(f) * 0.34); post.rotation.set(0.5, f, 0, 'YXZ'); };
     // The bus, to the second.
     const big = makeBus({ to: '44  Harbor' }), stop = P.busstop, near2 = way.reduce((a, p, i) => { const d = Math.hypot(p[0] - stop.x, p[1] - stop.z); return d < a[0] ? [d, i] : a; }, [Infinity, 0])[1];
     S.add(big.root);
