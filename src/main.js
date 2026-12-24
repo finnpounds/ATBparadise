@@ -2728,14 +2728,15 @@ function askSkill(no = '') {
     } })), { back: 'Later' });
 }
 // What riding itself teaches: seconds kept pedaling, dips pumped, logs hopped, berms railed.
-const rideWas = { kept: 0, gain: 0, dip: false, log: false, air: false, turn: 0, bank: 0, heading: 0 };
+const rideWas = { kept: 0, gain: 0, dip: false, log: false, since: 9, air: false, turn: 0, bank: 0, heading: 0 };
 function rideSkills(dt, v) {
   const W = rideWas;
+  W.since += dt;
   W.kept = bike.pedalling && v > 2 && !bike.walking ? W.kept + dt : Math.max(0, W.kept - dt * 4);
   if (W.kept > 15) { W.kept = 0; skills.hit('keep'); }
   if (bike.pumping > 0) { W.gain += bike.pumping * dt; W.dip = true; } else if (W.dip && (W.rest = (W.rest ?? 0) + dt) > 0.25) { if (W.gain > 0.4) skills.hit('pump'); W.gain = 0; W.dip = false; W.rest = 0; }
   if (!bike.grounded) { W.air = true; if (!W.log && world.LOGS.some(l => { const a = bike.x - l[0], b = bike.z - l[1]; if (a * a + b * b > 36) return false; const u = a * Math.sin(l[2]) + b * Math.cos(l[2]), w = a * Math.cos(l[2]) - b * Math.sin(l[2]); return Math.min(Math.abs(w), Math.abs(u)) < 0.35 && Math.max(Math.abs(w), Math.abs(u)) < l[3] / 2; })) W.log = true; }
-  else if (W.air) { W.air = false; if (W.log && !bike.crashed && !bike.looped && v > 0.5) skills.hit('log'); W.log = false; }
+  else if (W.air) { W.air = false; if (W.log && !bike.crashed && !bike.looped && v > 0.5 && W.since > 1) { W.since = 0; skills.hit('log'); } W.log = false; }   // the bounce you land with is not another
   const by = Math.atan2(Math.sin(bike.heading - W.heading), Math.cos(bike.heading - W.heading)); W.heading = bike.heading;
   if (v > 4 && bike.grounded && !bike.skid && world.bermLift(bike.x, bike.z) > 0.08) { W.turn += by; W.bank += dt; }
   else if (W.bank && (W.off = (W.off ?? 0) + dt) > 0.5) { if (Math.abs(W.turn) > 0.9) skills.hit('berm'); W.turn = W.bank = W.off = 0; }
