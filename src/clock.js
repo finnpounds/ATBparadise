@@ -14,9 +14,11 @@ import { MONTHS, dayMinutes, monthDays, seasonAt } from './seasons.js';
 
 export const PACE = {
   gold: 1.34,       // the sun between 6 degrees under the horizon and 8 over it
+  sunset: 1.9,      // the evening's, a little longer than the morning's: from 5 degrees up until the last colour goes (Finn, 2026-12-24: "how a sunset evolves")
   evening: 0.5,     // dark, up to about ten o'clock: fires, the beer ride, the walk to a party
   night: 0.17,      // the small hours
   party: 0.6,       // at a party, at least this: it is worth staying for
+  grand: 0.8,       // and on a big night (bigsky.js)
 };
 export const TURN = [2, 4];              // the hours of the night the month turns over in
 
@@ -25,7 +27,7 @@ const smooth = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a
 export function weight(h, t, C = CLIMATE) {
   const up = sunAt(h, t, C).up * 180 / Math.PI, lit = smooth(-8, -4, up), gold = lit * (1 - smooth(6, 10, up));
   const dark = h < 12 ? PACE.night : PACE.evening + (PACE.night - PACE.evening) * smooth(21.5, 22.5, h);
-  return dark * (1 - lit) + lit + gold * (PACE.gold - 1);
+  return dark * (1 - lit) + lit + gold * (PACE.gold - 1) + (h > 12 ? (PACE.sunset - PACE.gold) * smooth(9, 4, up) * smooth(-11, -8, up) : 0);
 }
 // The whole day's, kept: it only changes with the time of year.
 let kept = { t: null, C: null, sum: 24 };
@@ -40,8 +42,8 @@ export function dayWeight(t, C = CLIMATE) {
   return kept.sum;
 }
 // Game hours gone by in dt real seconds. party: you are at one.
-export function hoursIn(dt, h, t, settings, { party = false, C = CLIMATE } = {}) {
-  const w = weight(h, t, C);
+export function hoursIn(dt, h, t, settings, { party = false, grand = 0, C = CLIMATE } = {}) {
+  const w = Math.max(weight(h, t, C), grand > 0.2 ? PACE.grand : 0);
   return dt * dayWeight(t, C) / ((party ? Math.max(w, PACE.party) : w) * dayMinutes(settings) * 60);
 }
 // Real minutes from one hour to another (past midnight if `to` is the earlier).

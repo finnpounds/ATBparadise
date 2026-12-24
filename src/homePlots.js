@@ -4,6 +4,8 @@
 // Each is a function of what the map says about the thing (`o`), in its own frame: the origin on the ground at its middle, its front toward +z, metres.
 // solids: { x, z, w, d, h }. floors: { x, z, w, d, y }, each step a floor of its own, none over 0.25 m above the last. seats: { x, y, z, face }, y the
 // top of the seat. A ground function `g(x, z)` is the land's height there, in that same frame, over the origin.
+import { SMALL, bellsAlong } from './smallPlaces.js';
+
 const flat = () => 0;
 const rolls = seed => { let a = (seed * 2654435761 + 97) >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 
@@ -93,7 +95,9 @@ export function lanternsAlong(world, name, more = {}) {
   return spots;
 }
 
-export const PLOTS = { lanternWood, sundownBench, hotSpring, gardenPlots, hedge, stile, gate };
+// Those with something to do at them are in smallPlaces.js. LAID: the ones laid along a trail, in the world's own metres; everything else stands at a spot.
+export const PLOTS = { lanternWood, sundownBench, hotSpring, gardenPlots, hedge, stile, gate, ...SMALL };
+export const LAID = { lanternWood: (world, o) => lanternsAlong(world, o.along), bellFence: (world, o) => bellsAlong(world, o.along, { from: o.from, side: o.side }) };
 
 // Puts a thing's solid boxes in the world, or takes them out again: a bench that isn't there must not stop a bike. The answer is called with true or false.
 export function solidly(world, x, z, a, solids) {
@@ -106,12 +110,12 @@ export const groundAt = (world, x, z, a = 0) => { const s = Math.sin(a), c = Mat
 const put = new Map();
 export function plotAt(world, k, x, z, a = 0, o = {}) {
   const key = [k, x, z, a].join(); if (put.has(key)) return put.get(key);
-  const wood = k === 'lanternWood', ground = wood ? (u, v) => world.height(u, v, false) : groundAt(world, x, z, a), made = { ...o, ground, ...(wood && { spots: lanternsAlong(world, o.along) }) }, size = PLOTS[k](made, ground), stand = solidly(world, x, z, a, size.solids);
+  const laid = LAID[k], ground = laid ? (u, v) => world.height(u, v, false) : groundAt(world, x, z, a), made = { ...o, ground, ...(laid && { spots: laid(world, o) }) }, size = PLOTS[k](made, ground), stand = solidly(world, x, z, a, size.solids);
   const p = { made, size, stand, x, z, s: Math.sin(a), c: Math.cos(a), k }; put.set(key, p); stand(!o.hidden);
   return p;
 }
 // No long grass or wildflowers there (meadow.js, flowers.js), `m` round it; nor before a bench, or whoever sits looks into a haystack.
 export function onPlot(x, z, m = 0) {
-  for (const p of put.values()) { if (p.k === 'lanternWood') continue; const dx = x - p.x, dz = z - p.z, u = dx * p.c - dz * p.s, v = dx * p.s + dz * p.c; if (Math.abs(u) < p.size.w / 2 + m && v > -p.size.d / 2 - m && v < p.size.d / 2 + m + (p.k === 'sundownBench' ? 1.4 : 0)) return true; }
+  for (const p of put.values()) { if (LAID[p.k]) { if (p.k === 'bellFence' && p.made.spots.some(s => Math.abs(s.x - x) < 0.9 && Math.abs(s.z - z) < 0.9)) return true; continue; } const dx = x - p.x, dz = z - p.z, u = dx * p.c - dz * p.s, v = dx * p.s + dz * p.c; if (Math.abs(u) < p.size.w / 2 + m && v > -p.size.d / 2 - m && v < p.size.d / 2 + m + (p.k === 'sundownBench' ? 1.4 : 0)) return true; }
   return false;
 }

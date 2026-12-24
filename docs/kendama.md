@@ -47,6 +47,26 @@ States, grips, swaps, juggles, stalls; riders filming each other. The basics are
   ✕ or R2 records, L1 R1 zoom, d-pad focus and height, △ autofocus, □ lens. The green mark on the ring is where they are.
   A clip is not a video: it is where everything was, 30 times a second (about 100 kB), drawn again (`shoot`, `clipAt`), kept only until the card is closed. Played back, whoever is in it is put back where they stood (`spot`), with nothing in the other hand. The picture goes through one more pass (bend of a fisheye, blur by depth, each camera's look) only while you hold a camera or watch a clip; the target is
   marked `isXRRenderTarget` so no material is compiled again, and its `internalFormat` must stay `RGBA8` or the picture is black. Nothing placed moved. Seen headless with keys; not felt by Finn, nor measured on a real GPU.
+- The kendama circle (Finn, 2026-12-24: "The kendama circle is really, really good", of the idea: start playing near people and one by one they
+  join in, all in rhythm; and before that, "jamming and flowing" matters, not harder). Hold the kendama on foot and play. Two catches in (or
+  8 s of standing there) somebody comes over, then one more every 3.5 to 6 s, sooner the more you land, up to six. Who: riders at the hangout within
+  52 ft, locals and people standing about (no shopkeepers or anglers), then up to two passers-by, who pull over from within 130 ft. They walk
+  round the ring, never through it or the fire, and stand where they are if that is already in it. You turn to face them, and look up a little.
+  - The beat is yours (circle.js): it eases to the gaps between your catches, 0.42 to 0.82 s a beat, so nobody can be off it for playing
+    slow. At a party the music keeps it instead (`sound.partyBeat`). They know how long each move takes (`timed`, the same kendama.js rules as
+    yours, played through once) and press that much early, so catches land on the beat. One in five plays between the beats. About one
+    move in 80 slips; they laugh and sit out a bar.
+  - The answer: land anything with some show to it and all of them do it back at once, on the start of a bar. It is your own buttons
+    played over, so whatever you can land they can. Then two bars' rest. Fists go up when they get it.
+  - Nothing is scored and nothing fails: "together" counts your catches near the beat, a miss only starts it again. `kendamaBest.circle` keeps the
+    most people; the first circle of two or more pays 3 caps, once. Twenty seconds with a rider in it counts as having met them.
+  - The panel is two lines in a circle, so it isn't in front of their faces. Riders and hangouts carry on while you play (they stood
+    still before, and the party's music stopped).
+  - Not with friends, a challenge, or while you're being filmed: those have their own turns. Somebody being filmed puts that down to come.
+  - Must not break: `wayTo` returns the list it keeps, so copy it before taking from it. The kendamas are hidden in `fresh` only if nobody drew them since the last frame, because
+    locals are posed before riders. A kendama is 3 draw calls; six people playing cost no more time in script than walking about did, in a
+    headless browser. Real frame time isn't measured.
+  - Guesses, not felt or heard by Finn: every time and distance above, how loud their clacks are, how much the knees go.
 - The glowcap (Finn, 2026-12-24: "There should also be a mushroom that you eat in the game that makes Kendama go slow motion ... some visuals in the sky for a little bit ... some warping of the screen, some diffeomorphisms in the middle ... cool effects with the
   trees ... the same thing with the spliff as well, just like to a very slight extent ... just kind of an Easter egg"; `src/glowcap.js`, `src/glowcapView.js`): a made-up glowing mushroom, on purpose no real species. One clump on every island, 9 to 26 m off a trail in the thick of the
   woods (`findGlowcap`: dice of its own, read off the finished land and laid on nothing, so nothing placed moved); on Homespoke just outside the fairy ring. No map or person tells of it. Ridden or walked up to it gives three, once a restock (4 km, `state.glowcapAt`). It is the snack `glowcap`

@@ -12,8 +12,12 @@ export const NEED = MAP_ID === 'fourwinds' ? 0.2 : 1 / 3;
 export const PAY = quest(6);
 export const JOB = { tool: 'wrench', strokes: 24, verb: 'fix the rotor', doing: 'Putting the rotor head right' };
 
-export const grounded = s => !!HELIPAD && story(s) && !s.glides?.fixed && !s.glides?.heli;
-export const ready = (s, share) => grounded(s) && share >= NEED;
+// Second Best Day Ever finds it in a snowdrift (src/second/ch9.js): grounded while held, whatever the save says, and mended there, not by the map.
+let held = false;
+export const hold = on => { held = on; };
+export const buried = () => held;
+export const grounded = s => !!HELIPAD && (held || story(s) && !s.glides?.fixed && !s.glides?.heli);
+export const ready = (s, share) => !held && grounded(s) && share >= NEED;
 export const fix = s => { (s.glides ??= { n: 0, far: 0, long: 0, spot: 0 }).fixed = 1; };
 
 // Called as the map loads, before anything of it is seen. An island you had been to before there was any fixing to do keeps its helicopter

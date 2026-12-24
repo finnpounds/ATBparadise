@@ -233,10 +233,11 @@ export function createSound() {
   }
 
   // A short burst that fades out: a tone sliding from freq to `to`, or noise above freq.
-  function blip({ at = 0, freq, to, type = 'square', len = 0.04, vol = 0.2, noise = false, wet = 0 }) {
+  function blip({ at = 0, freq, to, type = 'square', len = 0.04, vol = 0.2, noise = false, wet = 0, soft = 0 }) {   // soft: s it takes to come up, for what is far off
     if (!ctx) return;
     const t = ctx.currentTime + at, gain = ctx.createGain();
-    gain.gain.setValueAtTime(vol, t);
+    gain.gain.setValueAtTime(soft ? 0.0001 : vol, t);
+    if (soft) gain.gain.linearRampToValueAtTime(vol, t + soft);
     gain.gain.exponentialRampToValueAtTime(0.001, t + len);
     gain.connect(out);
     if (wet) { const s = ctx.createGain(); s.gain.value = wet; gain.connect(s).connect(verb); }
@@ -781,6 +782,8 @@ export function createSound() {
         partyAt += spb; partyStep++;
       }
     },
+    // Where the party's music is, as heard now: { beats, period (seconds) }, or null when there is none (the kendama circle keeps to it).
+    partyBeat: () => ctx && partyAt ? { beats: (partyStep - (partyAt - ctx.currentTime) / (60 / 116 / 4)) / 4, period: 60 / 116 } : null,
     tone(o) { blip(o); },   // one plain sound, for the story's small things (src/second/): { type, freq, to, at, len, vol, noise, wet }
     bell(pitch = 2500) {   // a bicycle bell, struck twice: a ringing fundamental and its bright inharmonic partials (made here, no recording)
       for (const at of [0, 0.22]) {
@@ -789,6 +792,13 @@ export function createSound() {
         blip({ type: 'triangle', at, freq: pitch * 5.4, len: 0.05, vol: 0.03 });
       }
     },
+    ting(freq, vol = 0.1, box = false) {   // one small bell of a row struck by a rider going by, or (box) a tooth of a music box's comb plucked (smallPlay.js; made here, no recording)
+      if (vol < 0.002) return;
+      blip({ type: 'sine', freq, to: freq * 0.999, len: box ? 1.3 : 1.7, vol, wet: 0.35 });
+      blip({ type: 'sine', freq: freq * (box ? 4.02 : 2.76), len: box ? 0.28 : 0.6, vol: vol * (box ? 0.22 : 0.3), wet: 0.3 });
+      blip({ type: 'triangle', freq: freq * (box ? 6.3 : 5.4), len: 0.045, vol: vol * 0.25 });
+    },
+    creak(vol = 0.5) { [0, 0.09, 0.2].forEach((at, i) => blip({ type: 'sawtooth', at, freq: 210 - i * 28, to: 150 - i * 18, len: 0.1, vol: 0.022 * vol, wet: 0.2 })); },   // rope round a bough, a wooden gate
     vario(climb) { const f = 620 + 170 * Math.min(4, climb); blip({ type: 'square', freq: f, to: f * 1.04, len: 0.07, vol: 0.045 }); },   // a flight vario's beep, higher the faster you climb
     aura() {   // a legend near (legends.js): a slow shimmer of high, bell-like notes, rising and hanging in the air
       [523, 784, 1047, 1319, 1568, 2093].forEach((f, k) => {
@@ -811,6 +821,8 @@ export function createSound() {
     timber() { for (let i = 0; i < 7; i++) blip({ noise: true, at: i * 0.11, freq: rnd(500, 1100), len: 0.18, vol: 0.05 + i * 0.012 }); blip({ type: 'sine', at: 0.95, freq: 90, to: 40, len: 0.5, vol: 0.4 }); blip({ noise: true, at: 0.95, freq: 300, len: 0.6, vol: 0.22 }); },   // a tree going over: cracking, then the crash
     stone() { blip({ type: 'triangle', freq: rnd(700, 900), to: 500, len: 0.06, vol: 0.16 }); blip({ type: 'sine', at: 0.02, freq: 160, to: 90, len: 0.1, vol: 0.2 }); },   // a flat stone set down on another
     warp() { [392, 587, 880, 1175].forEach((f, k) => blip({ type: 'sine', at: k * 0.035, freq: f, to: f * 1.5, len: 0.28, vol: 0.09, wet: 0.35 })); blip({ noise: true, freq: 1800, len: 0.3, vol: 0.05 }); },   // the teleport disc: you are there
+    furl() { blip({ noise: true, freq: 1500, len: 0.16, vol: 0.09 }); blip({ noise: true, at: 0.12, freq: 2400, len: 0.12, vol: 0.06 }); blip({ type: 'triangle', at: 0.3, freq: 620, to: 420, len: 0.05, vol: 0.1 }); },   // the hang glider folded: the cloth rolling up, and the strap
+    unfurl() { blip({ noise: true, freq: 900, len: 0.14, vol: 0.12 }); blip({ type: 'sine', at: 0.2, freq: 130, to: 52, len: 0.2, vol: 0.34 }); blip({ noise: true, at: 0.2, freq: 1700, len: 0.09, vol: 0.2 }); blip({ noise: true, at: 0.28, freq: 500, len: 0.4, vol: 0.08 }); },   // and opened: it runs out, and the cloth fills with a thump
     whoosh() { blip({ noise: true, freq: 700, len: 0.25, vol: 0.12 }); },
     skip(hard = 1, stony = false) { blip({ type: 'sine', freq: stony ? 330 : 190, to: stony ? 170 : 90, len: 0.06, vol: 0.2 * hard }); blip({ noise: true, freq: stony ? 1900 : 800, len: 0.05, vol: 0.1 * hard }); },   // a disc bouncing on the ground (hard: 0 to 1), or on rock or tarmac
     chains() { for (let i = 0; i < 9; i++) blip({ at: i * 0.03 + Math.random() * 0.02, freq: rnd(2600, 4200), to: 1800, len: 0.09, vol: 0.06 }); },
@@ -955,11 +967,22 @@ export function createSound() {
       const s = ctx.createGain(); s.gain.value = 0.5; p.connect(s).connect(verb);
       src.start(t, Math.random() * 1.5); src.stop(t + len + 0.1);
     },
+    gust(vol = 1, low = 1) {   // one breath of a winter wind, swelling and dying away over four or five seconds (src/second/storm.js howl)
+      if (!ctx) return;
+      const t = ctx.currentTime, len = rnd(3.6, 5.4), top = t + len * rnd(0.35, 0.55), src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), p = ctx.createStereoPanner();
+      src.buffer = hiss; src.loop = true; f.type = 'bandpass'; f.Q.value = 1.3;
+      f.frequency.setValueAtTime(200 / low, t); f.frequency.exponentialRampToValueAtTime(rnd(380, 720) / low, top); f.frequency.exponentialRampToValueAtTime(170 / low, t + len);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.2 * vol, top); g.gain.linearRampToValueAtTime(0.0001, t + len);
+      p.pan.setValueAtTime(rnd(-0.6, 0), t); p.pan.linearRampToValueAtTime(rnd(0, 0.6), t + len);
+      src.connect(f).connect(g).connect(p).connect(out); src.start(t, Math.random()); src.stop(t + len + 0.05);
+    },
     trickle() { blip({ noise: true, freq: 1500 + Math.random() * 500, len: 0.42, vol: 0.022 }); blip({ type: 'sine', freq: 420 + Math.random() * 260, to: 700, len: 0.07, vol: 0.012 }); },   // hot water into a cone or an AeroPress
     hiss() { blip({ noise: true, freq: 4200, len: 0.7, vol: 0.02 }); },   // the air going out of an AeroPress
     stove() { blip({ noise: true, freq: 1800, len: 1.6, vol: 0.05 }); blip({ noise: true, freq: 5000, len: 0.05, vol: 0.15 }); },
 
     // How loud the output is right now (0 is silence), for checking that sound is being made.
+    // For music in the world (radioset.js, filmlot.js): the context, and where the birds and the woods go in, clear of the bike's softened top.
+    line: () => ctx && { ctx, to: world },
     level() {
       if (!ctx) return 0;
       const data = new Float32Array(probe.fftSize);
