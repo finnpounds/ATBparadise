@@ -81,7 +81,8 @@ export function steps(D) {
     for (const h of street) on(h, 'green');
     S.later(() => { for (const h of street) own.hold(h, false); });
     const lamps = k => { for (const g of [...(own?.pieces.lampposts ?? []), ...(own?.pieces.streetLamp ?? [])]) g.userData.night?.(k); }; S.later(() => lamps(1));
-    const flash = new THREE.PointLight(0xd8dcff, 0, 0, 0), flakes = snowfall(D.scene); flash.position.set(100, 70, -70); D.scene.add(flash);      // (the world's shaders know one sun: a second one of its kind won't do) S.later(() => { flash.removeFromParent(); flakes.root.removeFromParent(); });
+    const flash = new THREE.PointLight(0xd8dcff, 0, 0, 0), flakes = snowfall(D.scene); flash.position.set(100, 70, -70); D.scene.add(flash);      // (the world's shaders know one sun: a second one of its kind won't do)
+    S.later(() => { flash.removeFromParent(); flakes.root.removeFromParent(); });
     yield* D.home(function* (H) { yield* indoors(H, { street, on, lamps, flash, flakes, pole, home }); }, { season: 'winter', night: true, windows: GREEN });
     S.dark = 1;
   }
@@ -93,7 +94,7 @@ export function steps(D) {
     const { l, cup } = H.deskThings(), arm = S.arm({ s: 1 }), cast = S.arm({ s: -1, cast: true }), cat = theCat(); S.add(cat.root); cat.root.scale.setScalar(0.88); cup.position.set(-1.4, top, -1.86);
     const cable = S.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(CABLE), 60, 0.0035, 5), new THREE.MeshLambertMaterial({ color: 0x2a2c30 })));
     cable.castShadow = true; S.add(solid([[B(0.075, 0.115, 0.008), 0xf4eedf, -0.16, 0.34, -1.99], [B(0.03, 0.03, 0.024), 0x2a2c30, -0.16, 0.325, -1.976]]));
-    let catV = 0, paw = 0; const hand0 = V(-0.665, top + 0.088, -1.425), C0 = V(-0.3, top, -1.72);
+    let catV = 0, paw = 0; const hand0 = V(-0.67, top + 0.077, -1.385), C0 = V(-0.3, top, -1.72);
     cat.at(C0.x, C0.y, C0.z, -2.2); cat.q.lie = 1;
     S.par((function* () { for (;;) {
       const dt = yield; t += dt; wind(dt, blow, G.out ? 1 : 2.1); out.step(dt, null, 1); if (!G.out && t < 14) G.air(dt);      // (the woods put on their winter a few trees at a time)
@@ -195,7 +196,7 @@ function faces(scene) {
     const g = new THREE.Group(), man = person(who), glow = new THREE.PointLight(0xb4f7bd, 1.5, 4, 1.5), night = new THREE.PointLight(0x7f96c8, 0.75, 6, 1.4); g.position.set(x, -60, 0); g.visible = false;
     glow.position.copy(screen.clone().add(V(0, 0.12, -0.16))); night.position.set(1.4, 2.2, 1.2);
     const l = laptop(); l.screen.draw({ square: 2 }); l.root.position.copy(screen); l.root.rotation.y = Math.PI;
-    g.add(man, glow, night, l.root, solid([[B(4, 3.2, 0.1), wall, 0, 1.4, -1.15], [B(0.1, 3.2, 4), wall, -1.9, 1.4, 0], ...props])); scene.add(g);
+    g.add(man, glow, night, l.root, solid([[B(9, 7, 0.1), wall, 0, 2.4, -1.15], [B(0.1, 7, 5), wall, -1.9, 2.4, 0], [B(0.1, 7, 5), wall, 2.6, 2.4, 0], ...props])); scene.add(g);
     const W = { x: 0, y: 0, z: 0, face: 0, rest: 0, look: [screen.x, screen.y + 0.1, screen.z], ...want }; let on = true, t = 0;
     for (let i = 0; i < 40; i++) live(man, 0.05, W);
     return { g, lit, fov, from: from.clone().add(g.position), to: to.clone().add(g.position), show(k) { g.visible = k; }, off() { on = false; glow.intensity = 0; l.face.visible = false; W.look = [0.5, W.look[1] + 1.2, 1.4]; },
@@ -205,8 +206,8 @@ function faces(scene) {
   return [
     set(0, TOWN.driver, { lit: 2.3, wall: 0x8a9a86, screen: V(0, 1.02, 0.62), from: V(0.3, 1.16, 0.95), to: V(0, 1.62, 0.05), fov: 33, want: { hands: hands(1.1) }, props: [[B(2.2, 0.05, 1), 0x9a6f45, 0, 0.99, 0.72], [C(0.045, 0.04, 0.1, 12), 0xd8d2c2, -0.42, 1.06, 0.55], [B(0.9, 0.7, 0.05), 0x5d7a86, 0.7, 1.75, -1.08], [C(0.15, 0.15, 0.03, 20).rotateX(Math.PI / 2), 0xf2efe6, -0.75, 1.95, -1.08]] }),
     set(40, TOWN.pharmacist, { lit: 1.9, wall: 0x7d6a72, screen: V(0, 0.98, 0.55), from: V(-0.45, 1.24, 0.95), to: V(0, 1.47, 0.02), fov: 32, want: { hands: hands(1.06) }, props: [[B(1.9, 0.9, 0.12), 0x6a4a32, 0, 1.15, -0.42], [B(0.8, 0.5, 0.22), 0xe9e2d2, 0, 1.3, -0.3, -0.2], [B(1.9, 0.12, 1.4), 0x7a8fae, 0, 0.9, 0.6], [B(1.9, 0.34, 0.5), 0x8fa4c2, 0, 0.8, 0.15], [C(0.1, 0.16, 0.2, 12), 0xd8c9a8, 1.05, 1.35, -0.5]] }),
-    set(80, TOWN.kid, { lit: 2.2, wall: 0x15151a, screen: V(0, 0.14, 0.72), from: V(0.22, 0.34, 1.0), to: V(0, 0.8, 0.12), fov: 50, want: { squat: 1, look: [0.1, 0.95, 1.4] }, props: [[B(3, 0.12, 3), 0x5b6f8f, 0, -0.06, 0], ...BLANKET] }),
+    set(80, TOWN.kid, { lit: 2.2, wall: 0x15151a, screen: V(0, 0.14, 0.72), from: V(0.24, 0.5, 1.05), to: V(0, 0.86, 0.1), fov: 48, want: { squat: 1, look: [0.05, 0.6, 1.2] }, props: [[B(3, 0.12, 3), 0x5b6f8f, 0, -0.06, 0], ...BLANKET] }),
   ];
 }
 // Over the kid's head and down his sides: a quilt, in patches.
-const BLANKET = (() => { const out = [], r = dice(9), tone = [0x8a3b3a, 0xc9a14f, 0x3f6b74, 0xd8cdb4, 0x6a4a6b]; for (let i = 0; i < 13; i++) for (let j = 0; j < 7; j++) { const a = (i / 12) * Math.PI, z = -0.62 + j * 0.2, w = 0.8 - 0.05 * Math.abs(j - 3), h = 1.12 - 0.045 * j; out.push([B(0.235, 0.022, 0.215), tone[(i * 2 + j * 3 + (r() * 2 | 0)) % 5], Math.cos(a) * w, Math.sin(a) * h + 0.02 * r(), z, 0, 0, a - Math.PI / 2]); } for (let i = 0; i < 11; i++) for (let j = 0; j < 7; j++) if (Math.hypot((i - 5) * 0.16, j * 0.16) < 1.1) out.push([B(0.165, 0.165, 0.02), tone[(i + j * 2) % 5], (i - 5) * 0.16, 0.05 + j * 0.16, -0.7]); return out; })();
+const BLANKET = (() => { const out = [], r = dice(9), tone = [0x8a3b3a, 0xc9a14f, 0x3f6b74, 0xd8cdb4, 0x6a4a6b]; for (let i = 0; i < 13; i++) for (let j = 0; j < 7; j++) { const a = (i / 12) * Math.PI, z = -0.62 + j * 0.2, w = 0.8 - 0.05 * Math.abs(j - 3), h = 1.36 - 0.03 * j; out.push([B(0.3, 0.022, 0.215), tone[(i * 2 + j * 3 + (r() * 2 | 0)) % 5], Math.cos(a) * w, Math.sin(a) * h + 0.02 * r(), z, 0, 0, a - Math.PI / 2]); } for (let i = 0; i < 11; i++) for (let j = 0; j < 9; j++) if (Math.hypot((i - 5) * 0.19, j * 0.16) < 1.24) out.push([B(0.165, 0.165, 0.02), tone[(i + j * 2) % 5], (i - 5) * 0.16, 0.05 + j * 0.16, -0.7]); return out; })();
