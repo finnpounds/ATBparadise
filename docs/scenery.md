@@ -1,0 +1,108 @@
+# Light, sky and scenery
+
+Sky, clouds, far views, water, trees, plants, view distance, the headlamp.
+
+- Light (Finn, 2026-12-19: "one of my favorite things about being outside is how the light hits things... make it beautiful"):
+  the sky is a gradient dome whose horizon is the fog's colour; the haze and the horizon glow toward the sun (gold to orange
+  at sunset) and stay blue away from it, by the same sum in the dome and the fog; soft cloud shadows (about 30% of the land,
+  80-200 m patches, the sun down to 40% inside) drift downwind by day (`state.wind`); the sky fill is a little blue so shade is cool.
+  Heaps light pink and gold from below at sunset and have silver edges against the sun. No light shafts (Finn, 2026-12-17).
+  In software GL it costs about 13% of the frame rate; draw calls are unchanged.
+  Ponds (Finn, 2026-12-19: "continue along that track, just making it nice to look at") mirror the dome (deep blue-green
+  looking down, the sky toward the far shore), ripple downwind (stronger in wind and rain) and glitter under the sun or moon
+  (`water` from sky.js). Materials with the `LEAFY` define (tree crowns, bushes, plants) let the light through: backlit
+  crowns glow gold-green at the edges and on their shaded side.
+  Wonders (Finn, 2026-12-20: "Aurora Borealis in the winter time, shooting stars in the sky in the summertime ... rainbows ...
+  lightning, all that thunder"; keep them cheap, frame rate is crucial): all in sky.js, driven from `skyNow`. The northern lights
+  (three curtains low in the north, one additive mesh, drawn only when out) on seven winter nights in ten (a roll each dusk), mid-November
+  to February, with drifting patches that blush purple and violet tops (Finn, 2026-12-20: "some little hues of purple"). Shooting stars on clear nights: one in five minutes most of the year, about one a minute in summer, five a minute round
+  mid-August. A rainbow (`wlRainbow`, in the dome, the far haze and the ponds) for two to three minutes as a shower clears with the sun
+  out; it sits as if the sun were no more than 24° up, so the always-afternoon sun still gets one. Lightning in steady rain and in summer
+  showers: a bolt 0.5-3.7 km off, the world lit in two or three flickers (`FLASH` in main.js), thunder from sound.js (`thunder`, made
+  there, no recordings) a second for every 343 m later. `sky.wonder('aurora' | 'bow' | 'strike' | 'meteor')` in the console for testing.
+  Cost in software GL: within the noise (36 against 37 frames in 10 s; aurora night 33 against 34).
+  Skies (Finn, 2026-12-20: "different cloud types and fog ... just better weather"): each dry spell has a sky (`SKIES`, `skyFor` in
+  weather.js, read from the spell's length so no dice moved and the forecast still matches): clear (a few small heaps), fair (as it
+  always was, and an old save's), high thin cloud (more cirrus, a pale veil and a 22° halo round the sun), grey overcast (a lumpy grey
+  deck over the whole sky, `deck` in sky.js, which hides sun, moon, stars and aurora; soft light, no cloud shadows) or fog (the view
+  closes in to about 100 m, the camera's far end with it, so fog draws faster). Workshops forecast it ("dry again, foggy"). In main.js
+  `SKY_LOOKS` gives each [cover, heaps, high, fog], eased over a minute; heaps grow out of their bases (`grow` attribute); in the last
+  two and a half minutes before rain the heaps build and the grey comes over; with day and night on, mornings are misty (more after
+  rain). `weatherSky('fog')` in the console to try one. Cost in software GL: within the noise (fair 33-34 frames in 10 s against
+  30-37 on main, grey 33-35, fog 41-45).
+- Cheap looks (Finn, 2026-12-19, after testing graphics techniques for beauty against frame time: "frame rate is crucial. implement the 5
+  that are close to free"; the measurements are in project files, graphics-tests/): Neutral tone mapping (exposure 1.15; AgX washed the
+  colours out); rocks are a dodecahedron pushed about by noise (36 triangles; looks only, same size); plants
+  are Poisson-disc spaced (`crowded` in world.js: none within 0.45 of the two sizes of another, cattails 0.25; about 5% fewer, the dice
+  unchanged so nothing else moved); ponds mirror their shores (`reflections`, the Pond reflections setting, on by default): only a pond
+  within 160 m and in view, drawn at a third size, out to 340 m on a clear day (then the far land), 220 m in fog or rain (then the water's own sky), the same frame's shadows, and only
+  what is on layer `MIRROR` (ground tiles, trees, buildings, bridges, the far land, so mountains show in the lakes; lights must be on it too). On Finn's M3 at 2048x1536 (render only, synced):
+  ground detail and tone mapping under 0.5 ms; the reflection about 3.3 ms by a pond (11.6 to 14.9 ms), drawn every other frame
+  for a while, every frame again since 2026-12-21 (Finn: reflections "still a little strange sometimes"): the old one slid back and forth as
+  you rode, used the nearest water's level for all the water in view (a lake by its outlet, a river's pools, showed smeared or missing
+  shores), and drew all that lay past `REACH` unseen. Now the picture is made for the water that fills most of the view, the shader looks it up
+  by the reflection's direction, far things are left out by hand (a mirror's triangles down 70-90% by lakes and rivers), its edges are smooth, it
+  fades in and out, and buildings and bridges are in it (layer `MIRROR`; bare branches too once the leaves are down). Lighter since later that day (Finn: "strategically simplify pond
+  reflections that retains qualities essential to natural beauty"): the mirror draws near ground in 2 m squares and trunks without end caps
+  (`plainer` in looks.js, a second index over the same corners), and three is handed only what it shows; about 40% fewer triangles, the same
+  picture (0.2% of pixels differ at most), 1.2 ms to 0.85 on Finn's M3 at 2048x1536. Procedural ground detail
+  was tried and taken out (Finn, 2026-12-20: "they just look a little weird"). Tried and left out for frame
+  rate: branching (fractal) trees, alpha-masked leaf cards, VSM soft shadows, height mist; Finn still says no light shafts.
+- Plants (Finn, 2026-12-18: "research local shrubs and plants and add more detail to the landscape"): `PLANTS` in world.js, appended
+  last with their own dice, after the Fells' own surveys (DCR's Middlesex Fells Resource Management Plan, the state's mixed-oak forest
+  description): blueberry and huckleberry mats and mountain laurel thickets under the oaks (more on high ground), ferns in low and damp
+  ground, witch hazel, Pennsylvania sedge, shrub swamp and cattails round every pond, scrub oak on the tops, goldenrod and little
+  bluestem in meadows. Patches come from value noise, and the trail edges get extra tries. Late-October colours. Looks only:
+  nothing blocks the bike; check.mjs keeps them off paths and water. The old green `BUSHES` blobs are still there.
+- Scenery (Finn, 2026-12-21: "increase natural beauty and compelling landscape"; of seven pitched ideas "Go for all of it"). Looks only,
+  nothing placed moves. Far views (`src/farland.js`, the Far views setting, on by default): the haze used to be solid at 392 m, which hid
+  85 to 99% of the land in sight of a summit. On a clear day the camera's far end is now `FAR` (8 km) and the fog is the blue of distance
+  (`LIGHT.wlFar` in sky.js), but three still draws only what is within `CULL.reach` (the old far end) unless its `userData.far` is set (the far
+  land, waters over 2500 m²), so code that asked `camera.far` how far things are drawn asks `CULL.reach`. The far land is 20 m cells, 22 m
+  down near the camera, its woods rising as the real trees shrink away over the last fifth. A map with dry edges goes on past them and comes
+  down to a shore; the other islands (`FACES`) stand where isles.js says. Fog, rain and deep night close in as before, and then it isn't drawn.
+  Sway: materials with the `WL_SWAY` define (tree crowns and trunks with `WL_TREE` too, plants by their `swayUp`) lean and rock in the
+  vertex shader with wind.js's own gusts (`LIGHT.wlWind`); shadows don't. Shade: out in the world (`USE_FOG`) the tone mapping's toe is
+  half as deep and the sky fill brighter and bluer, since shade under trees went to near-black; every tree's colour differs a little; the
+  four older made-up maps have colours of their own (`HOMES` in biomes.js, asked by main.js only, through `groundAt` and `HOME`).
+  Viewpoints (same ask; `src/viewpoints.js`): at each `SUMMITS` top with something worth seeing, the seat within 40 m that sees most land and
+  sea past 200 m gets a bench facing it, and the trees standing up into a 50 degree fan of that view are taken out as far as 200 m, but for
+  one in nine and any with a race plate. In the browser only and after everything is placed (`clearTrees`), so nothing moves. On foot, ✕/Space
+  by any bench (these and the `bench` sights) sits you on it looking its way (`sitOnBench` in activities.js, `mode.seat.bench`; sitting on foot, so the bag works).
+  A sea of cloud (Finn, 2026-12-21: "having some fog sometimes ... maybe even be able to pop above the clouds"): fog now has a top. In a foggy
+  spell, and on misty mornings (two in five of them thick, gone by half past ten), cloud lies in the valleys: under its top the view closes in as fog always did
+  (`fogAmt` from the camera's height), out of it the sky is clear and the hills stand out of the cloud. `wlSeaAt` in sky.js adds it to the fog
+  of everything drawn, worked out rather than marched, and only while there is some (`LIGHT.wlSea`: top, lumps, thickness); `SEA` in main.js puts the top 18
+  to 45% of the way from the low land to the highest top, so every island has somewhere above it. Dry spells also differ in how far you see
+  (`W.see` in weather.js: the blue of distance 1.1 to 4.5 km thick).
+  Waterfalls and shores (same ask, idea 5; `src/falls.js`, `src/waterMesh.js`): where one piece of a stream meets the next with 1.2 m or more between them, water
+  falls (found from the finished world, no dice; about 140 over the maps, 61 m the tallest, on Four Winds): a sheet from the lip thrown out as falling water goes, or down the rock where that is in
+  the way, streaks that stretch as they speed up, foam on the pool (no spray: soft curtains of it cost 3 to 6 ms up close on the M3; falls and shores without it under 1 ms), frozen white in winter, and the brook's sound heard from 30 to 125 m. Lakes and the sea have
+  pale shallows, and the sea waves that run in with a wash up the sand. One mesh a fall and one a 250 m square of shore, two materials. Two things to know for any see-through two-sided
+  material of our own: set `forceSinglePass` (three draws the back faces apart and turns their normals over), and a `customProgramCacheKey` when two materials share one `onBeforeCompile` function.
+  Meadow grass (same ask, idea 7; `src/meadow.js`): open grass within 42 m of the camera stands up in thick patches with short turf between, tufts of three wide blades in
+  the ground's own colour with some straw at the tips, swaying with the gusts. Squares of 12 m are made one a frame (2 to 5 ms each); blades sink into the ground as they get far, so none pop. It keeps
+  off trails, buildings, games and everything there is to find (`golfKeep`), and goes under the snow. 63,000 triangles at most; 0.2 to 0.8 ms a frame on the M3 at 2048 x 1536. No dice, nothing placed moves.
+  Better trees (same ask, idea 4; `src/trees.js`): within `NEAR` 75 m a pine is five or six tiers of ragged boughs, a broadleaf crown several lumps with its limbs going up into it,
+  some broadleaves are white birches (`formOf`: by biome or map; aspens on Paradise Valley), and conifers in redwood, fog forest and Sugi biomes have tall red trunks. Farther off main.js's plain cone or ball
+  is drawn, and all shadows come from those. sky.js (`WL_LOD`) hides the one where the other is drawn, and a full tree's points slide onto the plain shape over its last third, so none pops. Only the trees in
+  view are gathered (0.1 to 0.6 ms, every 10 m or a turn; now and then 10). Plain trunks lost their unseen end caps, which pays for it: slightly fewer triangles a frame than before, 0.1 to 0.9 ms more on the M3 at 2048 x 1536 in thick woods.
+- View distance (Finn, 2026-12-17): Near / Normal / Far on the settings screen (`VIEWS` in main.js: 0.75, 1.4, 2 times the
+  first view of fog 90-280 m, camera 320 m). Ground tiles within 200 m of the bike have 1 m cells, farther ones 4 m cells with a
+  6 m skirt so seams show ground, not sky. Normal draws about as many triangles as the old 1x view did.
+  Sharpness (same screen; `settings.sharp`, `SHARP` and `sharpen()` in main.js): Full draws at the screen's own pixel ratio up to 2 (as always), Balanced at 1.5,
+  Fast at 1: on a Retina screen or a phone that is about half or a quarter of the dots, the one setting that eases every part of the GPU's frame. Not measured on a real GPU.
+- Headlamp in the games, and a sky and weather pass (Finn, 2026-12-21: "The headlamp should be on your character when you're doing
+  all mini games and activities ... shooting also, the headlamp should factor into that"; "a second pass on glitchiness with like weather
+  and camera and looking to the sky"). `activities.lampFrom()` says where the worn headlamp shines from off the bike: you as drawn (the
+  lamp on your head, now in every game seen from behind too), 'eye' in first person (the camera, along the aim), 'off' asleep, null on
+  the bike; off the bike the bike's own light is off. Shooting after dark with no headlamp, the aim wanders up to 1.6x (`inTheDark`),
+  and a toast says so. Fixed: `skyNow` now updates the camera's matrix when it moves the far end (only the riding frame did, so in the
+  games, on foot, lifts, flights, boats and waking at sunrise the dome, sun and stars were cut off and the sky went flat); rain and snow
+  stay put in the world as you move (they rode along with the camera), blow with `bike.wind`, and a drop's streak leans with the wind
+  and back as you ride into it; a lightning flash lights the dome's, clouds' and water's horizon as main.js lights the fog's (a dark band
+  showed between). Not felt or seen on a real GPU by Finn.
+- Golden hour, night sky, shade in the woods, snow on the boughs (Finn, 2026-12-22, for "more beautiful at the lowest cost", keeping the low-poly look: "1-4 sound great for the beautification"). Looks only, nothing placed moved, no more
+  triangles. A low sun is gold, its shade violet, with pink over blue on the horizon opposite (`wlHaze` in sky.js, `skyNow`); clear nights have a Milky Way and 1,700 stars of all sizes that twinkle, and are a little brighter. The ground's fourth colour
+  channel is how open it is to the sky (`openness` in main.js), so woods are shady past where shadows are drawn; less so at night (`wlShady`). Snow lies on top of each tree's boughs, as much as falls where it stands: it rides in the
+  crown's own red in steps of 2 (`dress`), so anything else that reads a crown's `instanceColor` must take `r % 2`. Offered and not picked: a wet sheen on the ground, patchy meadows. Sparkle on snow looked like dots.

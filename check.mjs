@@ -5881,8 +5881,15 @@ function inFloor(g, x, z) { const dx = x - g.x, dz = z - g.z; return g.r ? Math.
   smooth('bending down', t => [B.stoop(t), 0, 0], B.STOOP.T, 0.12);
   if (B.stoop(0) || B.stoop(B.STOOP.T) || B.stoop(B.STOOP.touch) !== 1) said.push('bending down does not start and end standing');
   for (const tool of ['saw', 'mcleod', 'hammer', 'axe', 'wrench', 'hand']) for (const n of [1, 2]) smooth(`the body at the ${tool}`, t => { const W = B.working(tool, t / 0.3, n); return [W.lean, W.drop, W.turn]; }, 0.3, 0.16);
+  // Down on a knee to light a fire, lying back, a bite and the chewing after it, a log thrown on sat down.
+  const run = Math.max(B.KNEEL.T, B.FLING.T, B.CHEW) + 0.2;
+  smooth('kneeling', t => [B.kneel(t), 0, 0], run, 0.12); smooth('a fire catching', t => [B.catching(t), 0, 0], 6, 0.05);
+  smooth('biting', t => [B.biting(t), 0, 0], 1, 0.02); smooth('chewing', t => [B.chewing(t), 0, 0], run, 0.04);
+  smooth('the hand throwing a log on', t => { const F = B.flinging(t); return F.at.map(v => v * F.w); }, run, 0.13);
+  for (const s of [1, -1]) smooth(`lying back, side ${s}`, t => [...Object.values(B.lying(s, t))].flat().filter(v => typeof v === 'number').slice(0, 3), 1, 0.12);
+  if (B.kneel(0) || B.kneel(B.KNEEL.T) || B.chewing(B.CHEW) || B.flinging(0).w || B.flinging(B.FLING.T).w) said.push('kneeling, chewing or throwing a log does not start and end still');
   expect(!said.length, `on foot, the body: ${said.join('; ')}`);
-  console.log('\nYour body on foot: off and on the bike either side, a jump, a throw, bending down, six tools and a minute of standing about, no jumps.');
+  console.log('\nYour body on foot: off and on the bike either side, a jump, a throw, bending down, kneeling, lying back, eating, a log on the fire, six tools and a minute of standing about, no jumps.');
 }
 
 // On foot (footwork.js): the walk, the jog, the run and the jump on the flat, then real walking on this map: along its trails, up
@@ -6054,6 +6061,23 @@ async function drawn() {
   registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: new URL('./vendor/three.module.js', import.meta.url).href, shortCircuit: true } : next(s, c) });
   const pen = new Proxy({}, { get: (t, k) => k in t ? t[k] : k === 'measureText' ? () => ({ width: 100 }) : () => new Proxy({}, { get: () => () => {} }), set: (t, k, x) => (t[k] = x, true) });
   globalThis.document = { createElement: () => ({ width: 1, height: 1, getContext: () => pen }) };
+}
+// Your hands on what you aim (aimhands.js), here since it needs three: nothing jumps through the draw, the reload, the lever and the
+// pump, and what shows of each arm is no longer than an arm (a bow is held out on a straight one). Same on every map.
+if (!process.env.MAP) {
+  await drawn();
+  const A = await import('./src/aimhands.js'), { SLINGS } = await import('./src/gear.js'), said = [], far = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
+  const smooth = (name, at, T, most) => { let last = at(0), worst = 0; for (let t = 1 / 60; t <= T; t += 1 / 60) { const p = at(t); worst = Math.max(worst, far(p, last)); last = p; } if (!(worst < most)) said.push(`${name} jumps ${worst.toFixed(3)}`); };
+  const kinds = [...new Set([...Object.values(SLINGS).map(g => g.type), 'revolver'])];
+  for (const kind of kinds) for (const does of ['drawn', 'load', 'work', 'pump']) for (const side of ['left', 'right']) {
+    const at = t => A.aimGrip(kind, { [does]: t })[side];
+    smooth(`the ${side} hand on a ${kind}, ${does}`, t => at(t).at, 1, 0.06);
+    for (const t of [0, 0.5, 1]) { const arm = far(at(t).at, at(t).elbow); if (!(arm > 0.1 && arm < 0.8)) said.push(`the ${side} forearm on a ${kind}, ${does}, is ${arm.toFixed(2)} m`); }
+  }
+  smooth('raising it', t => [A.raise(t / 0.3)], 0.4, 0.12); smooth('the kick', t => A.kick(t), 1, 0.05); smooth('the bands', t => [A.flick(t)], 0.6, 0.12);
+  if (A.raise(1)) said.push('raised, it is not level');
+  expect(!said.length, `aiming, your hands: ${said.join('; ')}`);
+  console.log(`\nYour hands on ${kinds.length} kinds of thing to aim: both stay on it, no jumps.`);
 }
 
 // Cable housing, on every bike there is a rig for and every frame with each kind of brake it takes: no sharp bend, and nothing run
@@ -6804,6 +6828,11 @@ if (!process.env.MAP) {
   for (const id of OPEN) if (id !== MAP_ID) {
     console.log(`\n======== ${MAPS[id].name} (MAP=${id}) ========`);
     failed = spawnSync(process.execPath, [new URL(import.meta.url).pathname], { env: { ...process.env, MAP: id }, stdio: 'inherit' }).status !== 0 || failed;
+  }
+  if (!process.env.CI) {      // the notes: CLAUDE.md short, everything in docs/ findable; never a reason not to publish the game
+    const { checkNotes } = await import('./tools/notes.mjs'), bad = checkNotes();
+    console.log(bad.length ? `\nFAILED, the notes:\n  ${bad.join('\n  ')}` : '\nNotes in order');
+    failed ||= bad.length > 0;
   }
 }
 process.exit(failed ? 1 : 0);

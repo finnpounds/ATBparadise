@@ -4662,7 +4662,7 @@ function awardsNow(dt) {
   // The new month, said in the morning: once it is light, and you are up and have put the day's page down.
   if (monthNews && performance.now() > toastUntil && !pageDue && !dayPage.isOpen() && !activities.asleep() && daylight().day > 0.5) { toast(monthNews, 8); monthNews = null; }
   markPage(state, MAP_ID, bike.x, bike.z);           // the line on today's page (daybook.js)
-  if (pageDue && performance.now() > pageDue && !settings.isOpen() && !workshop.isOpen() && !bigmap.isOpen() && !photo.busy()) { pageDue = 0; dayPage.open(true); }
+  if (pageDue && performance.now() > pageDue && !activities.rising() && !settings.isOpen() && !workshop.isOpen() && !bigmap.isOpen() && !photo.busy()) { pageDue = 0; dayPage.open(true); }
   if ((awardT += dt) < 0.5) return;
   if (!awardCanNow || Math.random() < 0.02) awardCanNow = awardCan();
   const out = awardsTick(state, awardT, awardCanNow);

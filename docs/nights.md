@@ -1,0 +1,39 @@
+# Nights out and fires
+
+Camping, inns, sleeping, firelight, cooking.
+
+- Bikepacking overnighters (Finn, 2026-12-19: "bike packing overnighters ... packing a tent and making fires at night"): a shelter
+  (Big Agnes Copper Spur UL1 tent, 2 room; MLD Grace tarp or OR Helium bivy, 1) and a sleeping bag and pad (1) are sold under Camping at the
+  co-op, the bike shop and the workshops with coffee (`state.camp`). The kit rides in the bags and takes their room like a parcel, or is left at
+  any workshop to free it (`left`). Bikepacking bags are cargo parts (seat pack, bar roll, frame bag, or all three as `bikepacking`; a
+  Carradice `saddlebag`), drawn by bikeMesh. Stopped on flat grass out of town (`campable`), Enter offers Make camp: the shelter goes up
+  beside the bike, a fire if there is wood under the trees near (`firewood`), and you sit by it. ✕/1 sleeps from 19:00 to 04:00 (any
+  time with day and night off) and the night plays as a time-lapse to 06:30; hold △/2 to let the evening go by; □/3 a beer or coffee;
+  ◯/Esc packs up. Hammocks (Finn, 2026-12-20: "pitch a hammock between two trees of your choice from the walking position"): the ENO
+  DoubleNest is a fourth shelter (`hang: true`). On foot the bag's Hang the hammock lets you walk up to a tree and tie a strap with ✕/Space,
+  then a second tree `HANG` 3 to 5.5 m from it (`hangable` in camp.js: not in town, over water or across a trail); it hangs between them
+  (`hangHammock` in activities.js), a fire goes beside it, and asleep you lie in it. A night: rested (6% more power for up to 15 min of riding, less in rain under a tarp or bivy), buzz and calm gone, coffee
+  if you carry beans; it rains in the night a quarter of the time. Four campsites per map (`CAMPSITES`: far out, flat, off a trail, by water
+  or up high; a ring, benches and a woodpile) pay 5 caps the first night, the first night out 3 more. The Book tab counts nights.
+- Inns and motels (Finn, 2026-12-21: "little like motels or hotels or something where you can go to them and like sleep through the night
+  for, you know, some caps, and it also like washes you off and makes you not muddy"; `src/motels.js`): an inn by every town (6 caps) and
+  three motels out along the roads (4 caps; four on Four Winds, one to each country; none on Starling Island). Enter at the office door, or
+  ✕ on foot, opens the card: a room till morning (any hour: checked into by day you sleep on to 6:30), or just the shower (1 cap). A room is a
+  full night's rest as at home, cleans the kit (`sleepRoom` in camp.js, `state.dirt`) and gives a coffee in the lobby; you wake at the door, on
+  the bike or on foot as you came. It ends the day for the awards, but is not Make camp. `layMotels(herds)` is called after
+  `layRail` in main.js and check.mjs, and keeps clear of everything placed and of the herds, which are now found just before it; the plot
+  is a level stand (`world.putUp`), and only on Fells Island, too wooded for any other spot, are the trees on two plots felled. Nothing placed
+  moved on any map (exports, treads and herds compared before and after). 🛏️ on the maps. Only the building is solid. A new map wants a
+  line in `NAMES`. Seen headless; prices and the night's length not felt by Finn.
+- Firelight (Finn, same message: "make the fire ... like a light source of its own in a nice way. You can see firelight through the trees"): up to
+  three fires (hubs', your own, the camp's, the drum at home) light the ground, trees and people within 30 m, in sky.js's shader patch (`setFires`,
+  `LIGHT.wlFire`), not by three's lights, so none recompiles a material and with none near it costs one test a pixel. It casts no shadows. hubMesh.js
+  gives each a glow that trunks cut off (seen from 230 m at night), sparks and a flicker, from `firesNow` in main.js, in every mode; by day only a
+  little close by. Not measured on a real GPU.
+- Sleeping till morning (Finn, 2026-12-20: "it pans up to the sky and then just fast forwards to the morning, like to the sunrise. And you
+  should be able to look around"): by the fire or at home, the view comes down to where you lie (at home, out in the yard), tips up to the
+  stars, the night runs on, slowly then fast, and the view turns east and down to the sunrise; the stick or W A S D looks round all along
+  (`sleepView`). With day and night off it is still a fade to black.
+- Any fire cooks (Finn, 2026-12-23: "You should be able to cook fish at the other fires too, just like the ones in the woods. that other people hang out at"): a kept fish goes on a stick over any fire that is going within 10 ft, with no stove: your own, one riders are gathered at
+  (campsites, the bar's yard and its parties, the fires in the woods), and the drum at home from the couch. A hangout's fire is going while anyone is there (`burning`, `fireBy` in hangouts.js, which hubMesh.js draws by too); `anyFire` in activities.js is the one question to ask. One put on goes on cooking if they leave. Putting wood on and putting out are still your own
+  fire's only, and Make camp's evening screen still has no cooking. Seen headless; not felt by Finn.

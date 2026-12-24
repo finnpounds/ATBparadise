@@ -1,0 +1,112 @@
+# Controls
+
+Controller, keyboard, touch and phone; the action button; rumble and triggers; getting unstuck.
+
+- Steering is left and right, not toward the camera. The camera follows the bike's path. The right stick back looks up into the sky (Finn, 2026-12-20: looking up at night "blocks the moon"): the chase
+  camera drops and tips its gaze up to about 27 degrees, first person to about 45 (they stopped near level, and the moon is 24 degrees up). How hard it swings back behind the bike is the
+  Camera follow setting (Finn, 2026-12-20: "a little strong. Maybe it should modulate with how fast you're going"; `FOLLOW` in main.js):
+  Soft by default (2.4 a second at 29 km/h and over, 40% of that at a standstill), Loose (1.6, 35%), Firm (the old 3.5 at every speed).
+- Controller (PlayStation): L2 front brake, R2 rear brake, L1/R1 rear derailleur, d-pad up/down
+  front derailleur, Cross (full power) or left stick forward (as hard as it is pushed) pedal, Circle hop, Square stand, Triangle walk, left
+  stick steer, back on it leans back (wheelie) or, when stopped, waddles the bike backwards (1 m/s),
+  right stick camera, Options settings, touchpad map, Create parts. Xbox pads and the DualShock 4 use the same standard layout (Finn, 2026-12-20);
+  an Xbox pad has no touchpad, so View tapped opens the parts and View held (0.4 s) the map (`readPad` in main.js), and the hints show its names (`src/pad.js`). Keyboard and controller both
+  work at once; the settings screen (`src/settings.js`) lists both. There is no key help on screen (Finn, 2026-12-21: "get rid of the white text with the controls ... a little cleaner");
+  the settings screen's Controls heading lists them. The HUD is hidden under the full map. Every screen works from the controller
+  (2026-12-17): Options closes whatever is open, and the settings screen has Map, Parts and "Back to a path"
+  buttons (the touchpad is not seen by every browser). Menus move with the d-pad or left stick, repeating
+  when held; Circle closes. The parts list is a grid of picture tiles (Finn, 2026-12-18: "little boxes of the items... like
+  Borderlands"), three across; headings, notes, lacing, sliders, supplies and jobs span the width. Pictures are drawn once
+  per part by `src/thumbs.js` (frames side on, as the bike draws them) a few a frame, nearest the highlight first; a card
+  under the grid gives the highlighted or hovered tile's whole name and notes. The d-pad moves round the grid, L1/R1 change
+  tab, L2/R2 jump between a tab's subcategories (shown as a strip under the tabs; landing on the fitted part), left/right
+  move along a row of choices (lacing) for Cross to pick, Triangle tunes up, Square plays the build, R3 looks closer (below; the next
+  rig is Triangle there). Free build is a checkbox on the settings screen (and in the panel). The legend
+  along the bottom says what each button does for the highlighted row (Inventory screens, below).
+  The list glides to keep the highlight centred; held d-pad repeats quicken; the right stick scrolls the list smoothly and leaves the highlight where it is, and the next d-pad move starts from what shows (Finn, 2026-12-20: "one stick should just be to like clean scroll on the menus, and the other one should be to like move between items"; `glide` and `inView` in pad.js, also on the settings screen, the start card and the bag; the full map keeps the right stick for the missions, since its left stick is the cursor);
+  the card shows the row's place (12 / 149); O or the Owned only box hides parts not found yet.
+  Naming a rig still needs the keyboard; the This bike tab has a Save this build as a rig row that names it after the bike (`rigName` in workshop.js).
+  The map: a cursor on the left stick, L1/R1 jump between places, Cross travels or sets a waypoint.
+  The full map zooms (Finn, 2026-12-19), 1x to 8x: mouse wheel about the pointer, + and - about the bike, drag to pan, R2/L2 about
+  the cursor on a controller (the view follows the cursor to its edges). A key down its side (Finn, 2026-12-19: "a lot of things are overlapping ... make like a
+  lexicon or a key"; `KINDS` in bigmap.js, every mark has a `kind`) counts each kind and hides or shows it on a click
+  (`state.settings.mapHide`; goals can't be hidden). Marks are placed most important first; one that would sit on another shrinks to a
+  small dot until zoom parts them; names show for workshops from the start and for everything from 2.5x, never overlapping; the
+  mark under the pointer or the controller's cursor always gets a card with its whole name. Beside the key, a Missions tab (Finn, 2026-12-19: "a menu where
+  you can view missions and highlight them and get map waypoints"; `missions()` in main.js): the story's step, Pete, Mo's sprint,
+  the buyers, broken-down riders and open challenges, grouped, with distances. Clicking one tracks it (`state.tracked`, per map):
+  it becomes the waypoint, the map goes to it, and the goal line and gold pin follow it instead of the story; clicking it again lets
+  go. The list scrolls (Finn, 2026-12-20: "scroll through missions"): the mouse wheel over it, ↑ ↓ (PageUp/PageDown by five) or the right stick move a highlight through it and Enter or Square tracks the highlighted one; on a controller, Square with nothing highlighted tracks the next mission with a place, and Triangle swaps Missions and Key. With the Key showing, the same keys and stick move a highlight through its kinds and Enter or Square hides or shows the one highlighted (`ksel`, `toggleKind` in bigmap.js). The story's next place has a gold map pin over it in the
+  world (Finn, 2026-12-19: "a little map marker that you go towards"), drawn through fog, growing with distance, gone within 25 m.
+- Controller layout review (Finn, 2026-12-20: "I like change number 4 ... make sip or drag L3 everywhere ... change 1 is good ... change 6 is
+  good ... Change dab to foot down"). Triangle is the off-the-bike button: going (over 2.5 m/s) it is a foot down at once; stopped or slow a
+  tap (under 0.25 s) is the action button (`doAction`, but never giving up a race, which stays on the d-pad) and held it walks the bike.
+  D-pad left/right still do the action. Create tapped opens the parts and held 0.4 s the map on every pad (only Chrome reports the
+  touchpad, which opens the map too). L3 is the sip or drag everywhere; on foot L1 starts a run (until you stop). Two settings: Easy
+  pedalling (on unless turned off, since Finn's "Add the XX tap for just forward ride", 2026-12-20; `settings.easyPedal`: Cross tapped twice keeps the pedals turning until a brake is touched at all, or a walk; Finn, 2026-12-20: "it only gets disrupted if you like tap the brakes at all"; since 2026-12-21 also "pressing X again cancels it": a third press pedals while held, then lets go of the lock; and since 2026-12-22 landing a 180, or rolling fakie any other way, lets go of it too; and since 2026-12-21 it holds a pace, not full power (`cruisePedal` in physics.js; Finn: "Make the flat pace like nice and high ... faster than the group for sure ... like 25 miles an hour"): 40 km/h asked for on the flat, never more than the all-day legs (`POWER`, never the reserve), so the stock bike holds 38.6 on the road and 35.6 on dirt, 24 up 5% and 16 up 10% (`1 - 6 x grade`), rolling free downhill; the stick or Cross still push harder) and, off by default, Swap
+  brake levers (`settings.swapBrakes`: front on R2). All in `readPad` in main.js. The words on screen say "foot down", not "dab".
+- One button, several things (Finn, 2026-12-21: the evening ride's zone "is too large ... I can't select going to the shops"; by a canoe or
+  someone to talk to "I just want to get off my bike"). `offersHere()` in main.js lists everything the action button could do where the bike is,
+  shops first; the prompt and the button both read it, so a new thing to do on the bike is one `add(...)` there (it used to be two long
+  chains kept in step by hand, first match wins). One place you came to (`card`, `direct`: a shop, a tee, a lift, the train) opens as before,
+  its card with Hop off added; more than one thing, or a person, a canoe, a glider launch, fishing, asks first. Hop off is second (last in a long list)
+  and always on Triangle or 2 (`withHop`, `alt` in activities.js), so Triangle twice, however quick, is off the bike; H still does it in one. Lifts and
+  a shopkeeper alone act at once. Someone riding by or a cat (`small`) is on the card but never makes a shop ask. Rolling (over 1.5 m/s) or
+  racing, only the first counts. The group ride is joined within 6 m of its gathering (was 15), its stop within 6 m of any of them. On foot
+  the corner store's door comes before whoever is standing by it. Checked headless with keys and a fake pad.
+- Controls that forgive and tell (Finn, 2026-12-20: "possible intuitive control updates ... cutting edge ... from ergonomics and control
+  intuitivity"; all in main.js, nothing in physics.js). Legs on the right stick (`settings.legStick`, off by default, Controller heading):
+  rolling over 1.5 m/s or in the air, the right stick down is Square held, let up is Square let go, and a flick from down to up inside
+  0.22 s is a Circle press, held while the stick stays up; left and right still swing the camera, whose tilt waits until stopped. It only
+  feeds `stand`, `hop` and `hopHeld` in `readPad`, so every move works from the stick or the buttons. A hop pressed in the last 0.12 s
+  of a flight is kept and goes as the wheels touch down (`hopKept`; it used to be lost). With rumble on, a locked back wheel buzzes
+  lightly and a sideways slide rumbles harder as it nears a washout (`b.slide` over its 0.45 s). Checked headless with a fake pad and
+  drawing off (60 frames a second); not felt on a real controller.
+- Stick sliders, the front tyre's limit, phone brake strips (Finn picked proposals 2, 3 and 7 of the control updates, 2026-12-21).
+  Settings › Controller: Stick dead zone (`settings.stickDead`, 4 to 30%, 12% as it came) and Stick response (`settings.stickCurve`, the
+  power of the curve, 1 linear to 2.4, 1.6 as it came), read by `curve` in `readPad`; d-pad left and right move them. physics.js reports
+  `b.frontEdge` (the front brake's force over the grip the front tyre has, 0 below 85% to 1 at all of it; nothing reads it there);
+  main.js's `frontEdge` is that or the back wheel coming up (`b.nose`), and past 0.6 the front lever pulses: the adaptive trigger's buzz
+  with Brake lever feel on, and a `trigger-rumble` on pads whose triggers have motors (Xbox pads in Chrome and Edge; a DualSense has
+  none of that without Brake lever feel). On touch, riding has its own layout (`.ride` in touch.js; the nine-button grid is now only for
+  the games off the bike): Front and Rear are strips, the finger's height the pull (8% at the bottom, all of it four fifths up;
+  `touch.brakes()`), Pump held is Shift and slid up 26 px is Space as well (a hop), with Lean, Gear + and −, Walk and Act beside them.
+  Checked headless: sliders and the pulse with a fake pad, the strips and the hop with made-up pointer events. Not felt on a real pad or phone.
+- Brake levers you can feel (Finn, 2026-12-20: "make R2 and L2 have some kind of like resistance? Like they feel like brakes";
+  `src/triggers.js`): the Brake lever feel setting (`settings.leverFeel`, off by default) drives the DualSense's adaptive triggers over
+  WebHID, which only Chrome, Edge and Opera have; the box must be ticked with the mouse once so the browser can ask which controller
+  (`ask()`), after which `start()` finds it on every load. Riding a bike with brakes, both triggers get resistance by zone (`LEVER`:
+  free play, the bite, firmer to the end, never full strength); a locked back wheel buzzes its lever; in menus, games and on foot they go
+  slack. Reports are sent only on a change, with only the trigger flags set (lights and rumble untouched), USB or Bluetooth (CRC-32).
+  `window.triggers.feel = [ten strengths 0-8]` to try another feel. Written from the Linux driver's layout and the community's trigger
+  notes and checked only against a fake device: nobody has felt it yet.
+- Touch and phone play (2026-12-19, from the list of next adds: "On-screen controls, so people without a controller can try it";
+  `src/touch.js`): shown from the first touch (or `?touch`), hidden by a real key. A thumb stick bottom left steers smoothly (`steer()`,
+  read in main.js) and pedals pushed up; past a third of the way it also holds W A S D, so walking, aiming and menus work. Nine buttons
+  bottom right (gears, Act = Enter, front and rear brake, Lean, Walk, Pump = Shift, Hop = Space) and six along the top (Map, Parts,
+  Off bike, Bag, Unstick, Menu = Esc) are sent as those keys, so every screen that reads keys works unchanged. `body.touching` moves the
+  minimap, HUD and prompt clear of them and hides the keyboard help. A controller hides them too (Finn, 2026-12-20: a DualShock on a phone or iPad): iOS and
+  iPadOS Safari read a Bluetooth DualShock 4 or DualSense through the Gamepad API, so the first button press (`gamepadconnected`, or
+  `touch.padUsed()` from `readPad`) puts the controller UI up, and on a touch screen `body.padTouch` keeps the keyboard help hidden.
+  On touch the first-ride lessons and the action prompt name the on-screen buttons (`say(pad, touch)` in story.js; "Act: hop off"); most
+  other hints still name keys. A phone on its side (under 480 px tall): the yellow
+  card is narrower and higher. The buttons are hidden under the parts screen (Ride it closes it), the stick and grid under the map, and
+  all of the top row but Menu under the pause card, and the stick and grid under the pause and settings cards too. On foot a finger dragged across the view looks round (and aims a slingshot): activities.js feeds it to the mouse look, and `body.touching` has `touch-action: none` (lists scroll all the same, being scrollers of their own); the on-foot and sitting hints name the on-screen buttons (a third entry in `CONTROLS`, `fingers()`; the grid on foot is Sit, Can, Use, Run, Hop). A start card's rows can be tapped or clicked (`tapped` in activities.js; on touch they say Tap, since there is no 2 or 3), the card is written only when its words change and lies over the found card; in a game off the bike the objective line is hidden on touch (`body.in-game`). The bag's tiles can be tapped or clicked too: once picks a tile, again uses it (`bagTap`), and Close, top right, shuts it (on a phone the bag lies over the Bag button). In a game off the bike the grid is that game's own buttons (`GAMES` in touch.js, `touch.layout(activities.game())` from main.js: disc golf Tilt ◀ ▶, Fore / back, Disc, Throw; mini golf Fine, Look, Guide, Behind, Hit; kendama Grip, Kenflip, Toss; the range Change, Fire; Sip and Drag, which are V and N; also dominoes, trail work, a break and camp; on foot Sip, Drag, Bite, Sit, Can, Use, Run, Hop, with the top row kept), the top row is only Menu, the games' hints name those buttons (`CONTROLS[kind][2]`) and go after twelve seconds, a disc's pull-back and mini golf's look-round follow their own finger (the other thumb may be on the stick), and a tap never locks the mouse. Headless touch only. The parts screen on a phone on its side (`max-height: 480px` in index.html): no rig row, the tabs in one row that scrolls sideways, smaller ride numbers, Play build beside Ride it.
+- A phone on its side with a controller (Finn, 2026-12-21: "just the phone with the DualShock 5, that's kind of fun. So make it,
+  like, good to play full screen sideways"). The parts screen's backdrop is where you paused, blurred (`pausedStill` in main.js: the
+  frame drawn once more and copied out small; at home it is still the garage), the panel a frosted pane and the tiles solid cards. Tile
+  pictures are drawn by the game's own renderer in a corner of its canvas and copied out (`useRenderer` in thumbs.js): a second WebGL
+  context is too many for an iPhone. Under 480 px tall and sideways (`max-height: 480px` and `orientation: landscape` in index.html)
+  the parts list sits beside the bike with the tabs and button bar in one scrolling line each, the ride numbers are chips under the
+  bike's name, and the pause card's buttons are in two columns; upright, a phone is asked to turn sideways (`#turn`). Full screen:
+  `src/screen.js` (an iPhone's Safari can't, so Add to Home Screen, which keeps a save of its own). The menu froze on Finn's iPhone:
+  `inView` in pad.js used to start a held d-pad's next move from the row in the middle whenever the highlight was half out of a small
+  list, which it always is while the list is still gliding to the last move, so the highlight went back and forth; it now does that
+  only after the right stick has scrolled the list. Not tried on a real iPhone from here.
+  A controller that drops out (Finn, 2026-12-21, an iPad and a DualSense on USB-C: "disconnecting ... freezing"; `pickPad`
+  in main.js): the pad used last is kept by its id; gone for a third of a second, every held button is let go (`padRelease`),
+  the ride pauses and a note asks for a button press once it is back; hiding the page lets go too. Rumble is one effect at a
+  time, 0.12 s apart at least (the slide and chatter asked for up to 14 a second), faint buzzes skipped on an iPad or iPhone,
+  and given up for the visit after three refusals. Checked with a fake pad in headless Chromium, not on an iPad.
+- Stuck (in a pond, in the trees, under a bank): R, or Options › Back to a path, puts the bike on the
+  nearest dry, clear path corner (`world.rescue`). A prompt offers it after 3 s in water or going nowhere.
