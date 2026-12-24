@@ -13,7 +13,7 @@ Draw calls, triangles, what was measured, what to do with new props.
   250 m squares, so most of a frame's triangles are still trees (smaller blocks would trade triangles for draw calls; not
   measured on a real GPU). `window.renderer` is there for measuring.
 - Bikes lighter a short way off (2026-12-24, `DETAIL.full` in coarse.js): at Full a bike used to stay whole to 30 m. Now it steps down at 9, 16, 30 and 60 m, each step's cells under seven tenths of a dot on a
-  screen 1,536 dots high, the measure the 30 m step was picked by, so it should not be seen. One rider's bike: 41,500 triangles whole, 14,900 at 12 m, 7,200 at 20 m. Not measured on a real GPU, not looked at by Finn.
+  screen 1,536 dots high, the measure the 30 m step was picked by, so it should not be seen. One rider's bike: 41,500 triangles whole, 14,900 at 12 m, 7,200 at 20 m. Its own gain in time was not measured; not looked at by Finn.
 - Bike detail (Finn, 2026-12-23: "options to reduce bike triangles in settings. just do a sharpness decrease on the bikes alone"; Settings › View and sound, under Sharpness; `settings.bikeDetail`, `DETAIL` in coarse.js): Full (the default, as it was), Balanced
   and Fast, on every bike, yours, riders', parked and friends'; the parts screen, the tile pictures and parts.html never use it. Your bike and rider from the chase camera, shadow included: about 192,000, 91,000 and 54,000 triangles. A whole
   frame in town drops less, as the rest of the world is untouched: The Big Ring 12 and 15%, Wrenchberg 14 and 21%, Little Ringham 11 and 15%. Fast up close has rough rims, thicker and thinner spokes and broken-looking cables; from the chase camera

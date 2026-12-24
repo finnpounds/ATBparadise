@@ -95,7 +95,8 @@ Sky, clouds, far views, water, trees, plants, view distance, the headlamp.
   under you is left out. Cells: 1 m within 200 m, 4 m to 700, 10 m past that.
   What pays for it: past 230 m a tree is a shape of 8 to 13 triangles in place of 24 to 30 (gather.js `far`, main.js), gathered only every 40 m; bushes, rocks, logs and roots stop at 450 m (`userData.low`);
   anything under about two and a half dots across is left out (`SPECK`, farland.js). Headless, triangles for trees are as before at Normal and draw calls up 0 to 20%; Farthest draws up to about twice the triangles.
-  In the air at 36 m/s script time was as before. Not measured on a real GPU; the distances and times are Claude's guesses, not felt by Finn.
+  In the air at 36 m/s script time was as before.
+  On Finn's M3 at 2048 x 1536 in The Big Ring, the Mac busy with other work, so only side by side in one session: town at 448 m 16.1 ms a frame, Normal 17.5, Far 20.2, Farthest 22.3; a summit 15.1, 16.3, 16.0, 27.8. The distances and times are Claude's guesses, not felt by Finn.
   The story asks for more with `D.host.see(k)`, the times in `VIEWS` (5 fills Homespoke's far hills), and `D.host.see(null)` lets go; in the console `seeing.wish(5)`.
   Sharpness (same screen; `settings.sharp`, `SHARP` and `sharpen()` in main.js): Full draws at the screen's own pixel ratio up to 2 (as always), Balanced at 1.5,
   Fast at 1: on a Retina screen or a phone that is about half or a quarter of the dots, the one setting that eases every part of the GPU's frame. Not measured on a real GPU.
