@@ -64,3 +64,31 @@ export function working(tool, k, n) {
   if (tool === 'axe') return { lean: 0.12 - 0.2 * rise, drop: 0.05 + 0.05 * (1 - rise), turn: k < 1 ? 0.5 * rise - 0.12 : 0, z: -0.05 * rise, hand: 0.2 - 0.14 * (1 - rise) };
   return { lean: 0.24 - 0.28 * rise, drop: 0.06 + 0.08 * (1 - rise), turn: 0, z: -0.05 * rise, hand: tool === 'mcleod' ? 0.34 - 0.12 * (1 - rise) : null };
 }
+
+// Down on one knee to light a fire, t seconds in: 0 standing, 1 on the knee. The lighter comes to the wood, is lit from `flick` to `shut`,
+// and the wood takes at `takes` (catching).
+export const KNEEL = { T: 2.75, down: 0.5, up: 2.1, flick: 0.8, shut: 1.85, takes: 1.25, lean: 0.92, drop: 0.43,
+  foot: { 1: [0.14, 0.07, 0.24], [-1]: [-0.13, 0.12, -0.42] }, hand: { [-1]: [-0.07, 0.25, 0.62], 1: [0.12, 0.23, 0.6] } };   // the right hand has the lighter, the left keeps the wind off it
+export const kneel = t => t < KNEEL.down ? soft(t / KNEEL.down) : t < KNEEL.up ? 1 : 1 - soft((t - KNEEL.up) / (KNEEL.T - KNEEL.up));
+// How high a fire burns t seconds after somebody bent to light it: a small flame first, then it takes hold.
+export const catching = t => 0.22 * soft((t - KNEEL.takes) / 0.7) + 0.78 * soft((t - KNEEL.takes - 0.7) / 3.2);
+
+// Lying back from sat on the ground, k 0 to 1: the back goes down, the legs out straight, the hands onto the belly. lean: from upright (radians, back is -);
+// foot: how far up off what you lie on, and ahead; toe: up; belly: a hand's place on the body, over the hips and in front.
+export function lying(s, k) {
+  const e = soft(k), legs = soft((k - 0.1) / 0.8), arms = soft((k - 0.35) / 0.65);
+  return { lean: -1.5 * e, legs, foot: [s * 0.1, 0.0, 0.88], toe: -1.05 * legs, arms, belly: [s * 0.05, 0.17 + 0.03 * s, 0.15] };
+}
+
+// A bite: b is how far up it is at the lips (0 to 1). You lean in to meet it, and tear it off with a small pull of the head as the
+// hand goes (chew counts up from there, in seconds): a few chews, slower and smaller, and it is down.
+export const CHEW = 2.6;
+export const biting = b => 0.13 * soft(b);
+export const chewing = t => t >= CHEW ? 0 : -0.16 * Math.sin(Math.PI * clamp(t / 0.32)) + 0.05 * Math.sin(Math.max(0, t - 0.3) * 13) * (1 - soft((t - 0.6) / (CHEW - 0.6)));
+
+// Something thrown on the fire sat down: the arm back over the hip, and out. Where the hand is from the shoulder, and how much of it.
+export const FLING = { T: 0.85, go: 0.42 };
+export function flinging(t) {
+  const back = soft(t / 0.26), out = soft((t - 0.28) / 0.18), w = Math.min(back, 1 - soft((t - 0.55) / 0.3)), mix = (a, b) => a + (b - a) * out;
+  return { w, at: [mix(-0.2, -0.02), mix(-0.36, -0.06), mix(-0.1, 0.52)], lean: w * mix(-0.06, 0.16), turn: w * mix(-0.35, 0.2) };
+}
