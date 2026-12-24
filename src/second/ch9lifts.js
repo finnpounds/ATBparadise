@@ -109,7 +109,7 @@ export function lift(D, { wrapUp, RACK, WINTER }) {
     const K = line('Kettle Chair'), G1 = line('Town Gondola'), Sm = line('Summit Chair'), b = D.b, look = (p, q, up0, up1) => { b.x = q.x; b.z = q.z; host.updateTiles(q.x, q.z); }, puffs = chips();
     S.par((function* () { for (;;) { yield; host.lifts?.(); } })()); const mid = (l, t) => { const [a, b] = [l.from, l.to]; return V(lerp(a[0], b[0], t), cableY(l, t), lerp(a[1], b[1], t)); };
     const shot = function* (l, side, up, t0, t1, secs) { const m = mid(l, t0), q = mid(l, t1), e = V(m.x + l.uz * side - l.ux * 9, 0, m.z - l.ux * side - l.uz * 9); e.y = Math.max(height(e.x, e.z) + 1.7, m.y + up); look(null, m); const e1 = e.clone().add(V(l.ux * 2.5, 0.5, l.uz * 2.5)); S.look(e, q, 50); for (let i = 0; i < 12; i++) yield; S.par(S.shot([e, q, 50], [e1, q.clone().add(V(0, 0.8, 0)), 48], secs, false)); S.par((function* () { for (let i = 0; i < 9; i++) { puffs(mid(l, t0 + (t1 - t0) * Math.random()), 5, 0.2); yield* S.wait(0.25); } })()); yield* S.fade(0, 0.35); yield* S.wait(secs - 0.8); yield* S.fade(1, 0.35); };
-    yield* shot(K, -11, 1, 0.5, 0.95, 4); yield* shot(Sm, -12, 1, 0.25, 0.9, 4); yield* shot(G1, 16, 3, 0.7, 0.2, 5.2);
+    yield* shot(K, -11, 7, 0.5, 0.95, 4); yield* shot(Sm, -12, 1, 0.25, 0.9, 4); yield* shot(G1, 16, 3, 0.7, 0.2, 5.2);
   }
 
   // ---- Up the hill. The coffee pot, if he likes; and dinner. ----
