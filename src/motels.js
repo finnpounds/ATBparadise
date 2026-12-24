@@ -35,6 +35,7 @@ const NAMES = {
   volcano: ['The Port Ember Hotel', 'The Lava Lodge', 'Cinder Cone Motel', 'The Steam Vent Inn'],
   strade: ['Albergo del Corso', 'Pensione Girasole', 'Locanda dei Cipressi', 'Agriturismo Vento'],
   wheelhouse: ['The Sprocket House', { n: 'The Fern Bank Motel', at: [520, -170] }, { n: 'Last Stop Motor Lodge', at: [640, 60] }, { n: 'Lantern Motor Inn', at: [40, 420] }],
+  homespoke: ['The Homespoke Inn', { n: 'Second Sleep Motel', at: [330, 330] }, { n: 'Birch Motor Lodge', at: [600, 300] }],
   fattire: ['The Flotsam Hotel', { n: 'The Snowed Inn', at: [330, -440] }, { n: 'Low Tide Motel', at: [330, 805] }, { n: 'The Coconut Lodge', at: [-470, 260] }],
 };
 // Walls and roof, by map; [the town's inn, the motels].
@@ -42,6 +43,7 @@ const PAINT = {
   fourwinds: [[0x9c4a3a, 0x3f3b38], [0xe9dcc3, 0x3f7d78]], driftless: [[0xb5553f, 0x4a4038], [0xe7ddc6, 0x9b2d2d]], highland: [[0xf0ede4, 0x4b5058], [0xeeeae0, 0x4b5058]],
   redwood: [[0x7a4a32, 0x2f4a3a], [0x8b5a3c, 0x2f4a3a]], volcano: [[0xf1e4c8, 0xa8432f], [0xdfe9e2, 0x2f7d80]], strade: [[0xe3b778, 0xb5633f], [0xdfa86a, 0xb5633f]], fattire: [[0xf4a6a0, 0x2f7d80], [0xf7e3a1, 0x2aa198]],
   wheelhouse: [[0xb5533c, 0x3f4a44], [0xcfe0dc, 0x9c4a34]],
+  homespoke: [[0x9c5a44, 0x3f4a44], [0xe8dcc4, 0xa8542f]],
   tutorial: [[0xf2efe6, 0x2f5d8a], [0xf2efe6, 0x2f5d8a]],
 };
 const PLAIN = [[0xf0eadb, 0x3f4a44], [0xe8dcc4, 0x3f7d78]];
@@ -81,6 +83,7 @@ export function layMotels(herds = []) {
   for (const list of [world.STASHES, world.PLATES, world.CAPS, world.DROP_SPOTS, world.WEEDS]) add(list, 4.6);   // (as far as the ground is levelled and eased out: putUp)
   add(world.LITTER, 1); add(world.MAILBOXES, 2); add(world.SUMMITS, 10);
   add(world.SIGHTS, 9); add(world.WORKSHOPS, 16); add([world.SPAWN], 12); add([world.STORE, world.POST, world.HELIPAD, world.RULER], 10); add([world.BAR && { x: world.BAR.yard[0], z: world.BAR.yard[1] }], 18);
+  add(world.QUIET.map(q => [q[0], q[1]]), 60);          // what a map's story happens at
   add(world.LOOP, 25); add(world.FAR, 25); add(world.GLIDERS, 30); add(world.BOTHIES, 15); add(world.DEADFALL, 6); add(world.MUD, 6); add(world.DIGS, 14); add(world.BERM_SPOTS, 14); add(world.ROLL_SPOTS, 14);
   add(world.SEGMENTS.flatMap(s => [s.pts.slice(0, 2), s.pts.slice(-2)]), 14); add(world.BRIDGES.flatMap(b => [b.a, b.b]), 14); add(world.FERRIES.flatMap(f => [f.a, f.b]), 20); add(world.SKINNIES.map(s => s.a), 14);
   for (const l of world.liftsWere()) { line(l.from, l.to, 8); add([l.from, l.to, l.mid], 25); }   // (and the trees by a late lift's line stand in node only: well clear, a motel is in the same place in both)
