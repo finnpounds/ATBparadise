@@ -1208,6 +1208,7 @@ for (const r of ROCKS) if (r[3] <= CLIMBABLE) {
   if (!bumps.has(k)) bumps.set(k, []);
   bumps.get(k).push(r);
 }
+for (let i = ROOTS.length; i--;) if (QUIET.some(q => Math.hypot((ROOTS[i][0] + ROOTS[i][2]) / 2 - q[0], (ROOTS[i][1] + ROOTS[i][3]) / 2 - q[1]) < q[2] + 3)) ROOTS.splice(i, 1);   // a boardwalk's planks, too
 const roots = new Map();
 for (const r of ROOTS) {
   const k = bucket((r[0] + r[2]) / 2, (r[1] + r[3]) / 2);
