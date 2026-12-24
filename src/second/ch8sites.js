@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { solid, B, C, dice, tree } from './props.js';
 import { MADE, PLAYERS, TOWN, TRAVELER, CITY } from './cast.js';
 import { turnIt, hide, smooth, wrench } from './ch8kit.js';
-import { stop, says } from './statues.js';
+import { stop, put as hold } from './statues.js';
 import { OPEN_CABIN, boxes } from '../lifts.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, lam = (color, o) => new THREE.MeshLambertMaterial({ color, ...o });
@@ -177,31 +177,34 @@ export const SITES = [
     } },
 
   // ---- One small cloud rains on one spot and won't leave. ----
-  { id: 'rain', goal: 'It is raining at the mill. Only a bit of the mill', at: () => face(-141, 207.5, -180, 168),
+  { id: 'rain', need: true, goal: 'It is raining at the mill. Only on the oven', at: () => face(-141, 207.5, -180, 168),
     put(K) {
       const { D } = K, p = this.at(D.P), c = D.off(p, 5.2, 2), y = c.y, r = dice(3);
       const G = K.keep('cloud', () => { const g = new THREE.Group(), out = []; for (let i = 0; i < 13; i++) { const a = i * 2.4, d = 0.42 * Math.sqrt(i); out.push([new THREE.IcosahedronGeometry(0.62 + 0.5 * r() - d * 0.12, 1).scale(1.15, 0.72, 1), [0x8f99a6, 0xa3adb9, 0x7f8a98][i % 3], d * Math.sin(a), 0.18 * r() + (i < 4 ? 0.35 : 0), d * Math.cos(a)]); } g.add(solid(out)); return g; });
       const n = 90, drops = K.keep('drops', () => { const m = new THREE.InstancedMesh(new THREE.BoxGeometry(0.012, 0.34, 0.012), new THREE.MeshBasicMaterial({ color: 0xb9cfe0, transparent: true, opacity: 0.55, depthWrite: false }), n); m.frustumCulled = false; return m; }), at = Array.from({ length: n }, () => { const a = r() * 6.28, d = 1.75 * Math.sqrt(r()); return [d * Math.sin(a), r() * 5, d * Math.cos(a), 0]; }), M = new THREE.Object3D();
       const wet = K.keep('wet', () => { const m = new THREE.Mesh(new THREE.CircleGeometry(2.1, 26).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x3b4a3a, transparent: true, opacity: 0.45, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); return m; }); wet.position.set(c.x, y + 0.05, c.z);
+      // What it rains on: the baker's oven, brick below and clay above, its mouth toward whoever has come to mend it. lit: its fire, 0 to 1.
+      const O = K.keep('oven', () => { const g = new THREE.Group(), f = p.face + Math.PI; g.add(solid([[C(0.78, 0.84, 0.74, 14), 0xa8573f, 0, 0.37, 0], [C(0.88, 0.88, 0.08, 14), 0xcfc4b0, 0, 0.78, 0], [new THREE.SphereGeometry(0.74, 16, 9, 0, 6.2832, 0, 1.5708).scale(1, 1.02, 1), 0xd9b48c, 0, 0.82, 0], [B(0.62, 0.42, 0.2), 0xb8654a, 0, 1.02, 0.68], [B(0.4, 0.3, 0.03), 0x17120f, 0, 0.98, 0.782], [C(0.1, 0.12, 0.62, 10), 0xb8654a, 0, 1.78, -0.26], [C(0.14, 0.14, 0.05, 10), 0x8f4a36, 0, 2.1, -0.26], ...[-0.24, 0, 0.24].map((x, j) => [C(0.055, 0.055, 0.5, 7).rotateX(Math.PI / 2), 0x8a6a48, x + 0.04 * j, 0.12, 0.95])])); const m = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.28), new THREE.MeshBasicMaterial({ color: 0xff9a3c, transparent: true, opacity: 0 })); m.position.set(0, 0.98, 0.8); g.add(m); g.fire = m; g.rotation.y = f; return g; });
+      O.position.set(c.x, y, c.z); const puff = K.keep('puff', () => { const m = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.16, 1), new THREE.MeshLambertMaterial({ color: 0xf1ede6, transparent: true, opacity: 0.5, depthWrite: false }), 7); m.frustumCulled = false; return m; });
       let k0 = 0, t = 0, pat = 0; G.position.set(c.x, y + 5.3, c.z);
       const o = { c, y, G, set(k) { k0 = k; const s = 1 - 0.75 * smooth((k - 0.6) / 0.4); G.scale.set(s, s, s); G.visible = k < 0.99; wet.visible = k < 1; }, tick(dt) {
+        const fire = smooth((k0 - 0.9) / 0.1); O.fire.material.opacity = fire * (0.78 + 0.14 * Math.sin(t * 11) + 0.08 * Math.sin(t * 17.3)); for (let i = 0; i < 7; i++) { const u = (t * 0.22 + i / 7) % 1; M.position.set(c.x + 0.26 * Math.sin(p.face) + 0.5 * u * u, y + 2.15 + 2.4 * u, c.z + 0.26 * Math.cos(p.face) + 0.1 * Math.sin(u * 5 + i)); M.scale.setScalar(fire * Math.sin(Math.PI * u) * (0.6 + 1.5 * u)); M.updateMatrix(); puff.setMatrixAt(i, M.matrix); } puff.instanceMatrix.needsUpdate = true;
         t += dt; G.position.y = y + 5.3 + 0.1 * Math.sin(t * 0.8) + 3 * smooth((k0 - 0.7) / 0.3); G.rotation.y = 0.2 * Math.sin(t * 0.21);
         const on = Math.ceil(n * (1 - k0) ** 1.3); at.forEach((q, i) => { q[1] -= dt * 9; if (q[1] < 0) q[1] += 5; M.position.set(c.x + q[0], y + q[1], c.z + q[2]); M.scale.setScalar(i < on && k0 < 1 ? 1 : 0); M.updateMatrix(); drops.setMatrixAt(i, M.matrix); }); drops.instanceMatrix.needsUpdate = true;
         const me = D.me(), d = Math.hypot(me.x - c.x, me.z - c.z); if (k0 < 1 && d < 26 && (pat -= dt) < 0) { pat = 0.05 + 0.1 * Math.random() + 0.3 * k0; D.sound.tone({ type: 'sine', freq: 1400 + 1500 * Math.random(), len: 0.025, vol: 0.016 * (1 - d / 26), noise: 0.6 }); } } };
-      o.set(K.is('rain') ? 1 : 0); if (!K.is('rain')) beside(D, o.tick); return o;
+      o.set(K.is('rain') ? 1 : 0); beside(D, o.tick); return o;
     },
     *mend(K, o) {
-      const { D } = K, { S, sound } = D, p = this.at(D.P), a = D.off(p, 4.7, -2.1), b = D.off(p, 5.7, 3.35), to = V(o.c.x, o.y + 0.9, o.c.z); K.round([[murph, a.x, a.z], [hedge, b.x, b.z]], to);
-      // Pell at a crate of dishes, right under it.
-      const P0 = D.folk(pell, o.c.x, o.c.z, p.face + Math.PI, { rest: 0 }), s = Math.sin(p.face + Math.PI), c = Math.cos(p.face + Math.PI), plate = solid([[C(0.13, 0.08, 0.018, 18), 0xf4efe2], [C(0.09, 0.07, 0.006, 18), 0xdfe6ea, 0, 0.01, 0]]), stack = [];
-      for (let i = 0; i < 7; i++) stack.push([C(0.13, 0.08, 0.018, 16), i % 2 ? 0xf4efe2 : 0xe8dcc4, 0.42, 0.83 + i * 0.022, 0]); stack.push([B(1.25, 0.05, 0.6), 0xa9743f, 0, 0.79, 0], ...[[-0.55, -0.24], [0.55, -0.24], [-0.55, 0.24], [0.55, 0.24]].map(([x, z]) => [B(0.06, 0.78, 0.06), 0x8a5a36, x, 0.39, z]), [C(0.24, 0.2, 0.16, 18), 0x9fb4bf, -0.22, 0.9, 0.02], [B(0.09, 0.035, 0.06), 0xf0c9d0, 0.1, 0.835, 0.16]);
-      const crate = S.add(solid(stack)); crate.position.set(o.c.x + s * 0.62, o.y, o.c.z + c * 0.62); crate.rotation.y = p.face + Math.PI; S.add(plate); let t = 0; const hp = V(0, 0, 0);
-      P0.tick = dt => { t += dt; const q = Math.sin(t * 5); P0.want.hands = [[-0.12 + 0.05 * q, 1.12 + 0.03 * Math.cos(t * 5), 0.34], [0.1, 1.12, 0.36]]; P0.hand(1, hp); plate.position.copy(hp); plate.quaternion.setFromEuler(new THREE.Euler(1.15, P0.want.face, 0, 'YXZ')); };
-      P0.see([p.x, D.height(p.x, p.z) + 1.6, p.z]); const say = cues(K, [[0.05, "Pell: It's always rained here. It's where I do the dishes."], [0.45, 'hedge: im soaked'], [0.62, 'Murph: Step left.']]);
-      S.dark = 1; const T = yield* turnIt(D, p, { strokes: 4, pitch: 0.06, fov: 64, heavy: 0.6, words: 'Hold to turn it off', each(k) { o.set(k); say(k); } });
-      K.mend('rain'); o.set(1); for (const [w, f] of [[0.5, 1900], [0.8, 1700], [1.2, 1500]]) { yield* S.wait(w); sound.tone({ type: 'sine', freq: f, to: f * 1.6, len: 0.05, vol: 0.05, wet: 0.4 }); }
-      P0.tick = dt => { t += dt; P0.hand(1, hp); plate.position.copy(hp); plate.quaternion.setFromEuler(new THREE.Euler(1.15, P0.want.face, 0, 'YXZ')); }; P0.want.hands = [[-0.12, 1.1, 0.34], [0.1, 1.12, 0.36]]; P0.see([o.c.x, o.y + 6, o.c.z + 0.6]); yield* S.wait(1.3); P0.see([p.x, D.height(p.x, p.z) + 1.6, p.z]);
-      yield* S.line("Pell: I'll need a sink."); yield* S.wait(0.6); T.stop(); yield* S.fade(1, 0.7);
+      const { D } = K, { S, sound } = D, p = this.at(D.P), a = D.off(p, 4.7, -2.1), b = D.off(p, 6.3, 0.75), to = V(o.c.x, o.y + 0.9, o.c.z); K.round([[murph, a.x, a.z], [hedge, b.x, b.z]], to);
+      // Pell beside it, with the loaves that ought to be in it on a board, and her umbrella over the loaves.
+      const w = D.off(p, 5.0, 3.35), P0 = D.folk(pell, w.x, w.z, D.toward(w.x, w.z, p.x, p.z), { rest: 0 }), n = D.off(p, 4.45, 3.2), dough = (x, z, c) => [new THREE.SphereGeometry(1, 12, 7).scale(0.13, 0.085, 0.2), c, x, 0.86, z], loaves = S.add(solid([[B(0.95, 0.05, 0.5), 0xb98a5a, 0, 0.79, 0], ...[[-0.4, -0.18], [0.4, -0.18], [-0.4, 0.18], [0.4, 0.18]].map(([x, z]) => [B(0.05, 0.78, 0.05), 0x8a5a36, x, 0.39, z]), dough(-0.3, 0, 0xeadfc8), dough(0, 0.02, 0xefe5d0), dough(0.3, -0.01, 0xe8dcc2)]));
+      loaves.position.set(n.x, n.y, n.z); loaves.rotation.y = p.face; hold(P0, 'umbrella'); P0.want.hands = [[-0.16, 1.32, 0.42], null];
+      P0.see([p.x, D.height(p.x, p.z) + 1.6, p.z]); const say = cues(K, [[0.05, "Pell: It's always rained on it."], [0.27, 'Pell: The bread comes out at six. It comes out wet.'], [0.5, 'hedge: im soaked'], [0.66, 'Murph: Step left.']]);
+      S.dark = 1; const T = yield* turnIt(D, p, { strokes: 4, pitch: 0.06, fov: 64, heavy: 0.6, words: 'Hold to turn it off', each(k) { o.set(k * 0.9); say(k); } });
+      K.mend('rain'); for (const [w, f] of [[0.5, 1900], [0.8, 1700], [1.0, 1500]]) { yield* S.wait(w); sound.tone({ type: 'sine', freq: f, to: f * 1.6, len: 0.05, vol: 0.05, wet: 0.4 }); }
+      // It has a go, and then it's lit.
+      P0.see([o.c.x, o.y + 1, o.c.z]); sound.tone({ type: 'triangle', freq: 90, to: 150, len: 0.7, vol: 0.05, noise: 0.9 }); for (let q = 0; q < 0.9;) { q += yield; o.set(0.9 + 0.1 * Math.min(1, q / 0.9)); } yield* S.wait(1.5);
+      yield* S.line('Pell: Oh. It gets hot.'); P0.see([p.x, D.height(p.x, p.z) + 1.6, p.z]); yield* S.wait(1.1); T.stop(); yield* S.fade(1, 0.7);
     } },
 
   // ---- The Captain's boat rides a little high. ----
