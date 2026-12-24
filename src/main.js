@@ -2623,6 +2623,11 @@ const jobs = createJobBook({ jobs: () => missions().map(m => jobEntry(m, { state
   follow: m => { const p = m.id === 'story' ? missions().find(q => q.id === state.tracked) : m; if (p) pickMission(p); },
   map: m => { bigmap.open(here()); bigmap.look(m.at.x, m.at.z); mapCursor = { x: m.at.x, z: m.at.z }; } });
 window.jobs = jobs;
+let outOfIt = null;                    // you and your bike, out of the picture while the tree is looked at close up
+function treeAside(on) {
+  school.aside(on);
+  if (on) { outOfIt = [bikeMesh, activities.walker()].filter(m => m?.visible); outOfIt.forEach(m => { m.visible = false; }); } else { outOfIt?.forEach(m => { m.visible = true; }); outOfIt = null; }
+}
 function openTree(near = false) {
   if (!school || workshop.isOpen() || bigmap.isOpen()) return;
   treeView.open(near);
@@ -5096,7 +5101,7 @@ const touch = createTouch();   // on-screen controls on a phone or tablet (touch
 school = SECOND ? null : createSchool({ state, scene, riders, here, sound, speak, lesson, toast, save, talks, compass, pad: () => padSeen, touch: () => touch.active,
   look: (x, z) => ({ t: year.t ?? state.year, ...(ZONE ? seasonHere(lookKey, x, z) : look) }), quiz: () => askSkill(), retune: () => { bike.tune = tuneNow(); }, watching: { skid: b => skidMark(b.x - Math.sin(b.heading) * 0.46, b.z - Math.cos(b.heading) * 0.46), ken: (e, k) => activities.film.hearKen(e, k) } });
 treeView = school && createTreeView({ state, scene, renderer, camera, tree: school.tree, fresh: school.fresh, still: pausedStill, day: () => daylight().day > 0.35,
-  go: { learn: learnSkill, drop: q => { school.drop(); if (state.tracked === `skill:${q.id}`) pickMission({ id: state.tracked, at: null }); missionsAt = -1; }, eat: school.eat, why: school.why, where: school.where } });
+  go: { learn: learnSkill, drop: q => { school.drop(); if (state.tracked === `skill:${q.id}`) pickMission({ id: state.tracked, at: null }); missionsAt = -1; }, aside: treeAside, eat: school.eat, why: school.why, where: school.where } });
 window.school = school; window.treeView = treeView;
 addEventListener('keydown', e => {
   sound.start();
@@ -5584,11 +5589,11 @@ function offersHere() {
   if (groupHere()) add(`join the ${gang.ride.name}`, groupMenu, { note: `With ${gang.names}`, card: true });
   if (groupStopHere()) add(`stop with ${gang.members[0].name} and the others`, groupStop);
   const wade = repairs.spotAt(state, bike.x, bike.z, 4)?.foot;   // a job done on foot here (a plank in the shallows): hopping off is what you came for, not fishing
-  if (taught) add(taught.label, taught.go);
   if (slow && school?.yardHere(bike.x, bike.z)) add('look over your apple tree', () => openTree(true), { note: 'Everything there is to learn, an apple each', direct: true });
   all.push(...activities.offers().filter(o => o.card || !(lines.length || wade || learning(state))));   // nor in the first lessons
   const big = all.length;
   if (by) add(`hang out with ${by.name}`, () => hangOut(by), { small: true });
+  if (taught) add(taught.label, taught.go, { small: true });
   const theirs = v < 1 && bikeBy(bike.x, bike.z, 3);
   if (theirs) add(lookAt(theirs), () => checkOut(theirs.build, theirs.whose), { small: true });
   const kitty = animals.catHere(), aboard = v < 1 && animals.inBasket();

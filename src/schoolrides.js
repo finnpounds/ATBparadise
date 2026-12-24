@@ -4,11 +4,22 @@
 const G = 9.8, ease = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const clean = () => ({ x: 0, y: 0, z: 0, heading: 0, pitch: 0, lean: 0, steer: 0, crank: 0, vx: 0, vz: 0, stand: 0, wheelie: 0, nose: 0, grounded: true, walking: false, skid: false, backing: false, drift: 0, table: 0, flip: 0, flipOver: 0 });
 const SPEED = { hop: 4.6, stall: 3.4, jump: 7.6, wheelie: 4.6, manual: 5.6, 180: 4.4, skid: 6.4, track: 3.6, pump: 3.4, berm: 5.4, ride: 5 };
+// The way round at the end of a line and back beside it: k is which hand it is on (1 its left, -1 its right). treespot.js looks along both before
+// a line is chosen, so that nobody shows you a wheelie through a tree.
+const ROUND = 1.7;
+const round = (x, z, h, turn, k) => [x + k * Math.cos(h) * ROUND * (1 - Math.cos(turn)) + Math.sin(h) * ROUND * Math.sin(turn), z - k * Math.sin(h) * ROUND * (1 - Math.cos(turn)) + Math.cos(h) * ROUND * Math.sin(turn)];
+const beside = (s, S, k) => k * 2 * ROUND * ease(s / Math.max(6, S * 0.5));
+export function wayBack([x, z, h, L], k) {
+  const S = Math.floor(L / 0.5) * 0.5, on = (s, o) => [x + Math.sin(h) * s + Math.cos(h) * o, z + Math.cos(h) * s - Math.sin(h) * o], way = [];
+  for (let a = 0.2; a < Math.PI; a += 0.25) way.push(round(...on(S, 0), h, a, k));
+  for (let s = S; s > 0; s -= 0.4) way.push(on(s, beside(s, S, k)));
+  return way;
+}
 const LOG = 0.32;                                           // how high you stand on one
 
-// place: treespot.js, with `run` [x, z, heading, metres] or `line` [x, z, x, z ...]. ground(x, z).
+// place: treespot.js, with `run` [x, z, heading, metres, which hand they come back on] or `line` [x, z, x, z ...]. ground(x, z).
 export function createRide(show, place, ground) {
-  const line = place.line ?? null, jump = ['whip', 'nose', 'flip'].includes(show), pose = clean();
+  const line = place.line ?? null, hand = place.run?.[4] ?? 1, jump = ['whip', 'nose', 'flip'].includes(show), pose = clean();
   // Where it goes, as points a half metre apart with how far along each is.
   const pts = [];
   if (line) for (let i = 0; i + 3 < line.length; i += 2) { const [ax, az, bx, bz] = line.slice(i, i + 4), d = Math.hypot(bx - ax, bz - az); for (let u = 0; u < d; u += 0.5) pts.push([ax + (bx - ax) * u / d, az + (bz - az) * u / d]); }
@@ -57,18 +68,18 @@ export function createRide(show, place, ground) {
       p.nose += ((nose ? 0.36 + 0.03 * Math.sin(t * 6) : 0) - p.nose) * Math.min(1, dt * 6);
       if (s >= S - 0.6) { phase = 'turn'; from = [...at(S), way(S)]; turn = 0; side = 1; }
     } else if (phase === 'turn') {
-      want = 2.2; v += Math.max(-5 * dt, Math.min(2 * dt, want - v)); turn += v / 1.7 * dt; pedal = true;
+      want = 2.2; v += Math.max(-5 * dt, Math.min(2 * dt, want - v)); turn += v / ROUND * dt; pedal = true;
       if (turn >= Math.PI) { turn = Math.PI; if (from[3]) { done = true; } else { phase = 'back'; s = S; } }
     } else {
       want = Math.min(4.6, 1.2 + s * 0.8); v += Math.max(-4 * dt, Math.min(2.5 * dt, want - v)); s -= v * dt; pedal = s > 5;
-      side = ease(s / Math.max(6, S * 0.5));
+      side = beside(s, S, hand);
       if (s <= 0.4) { done = true; v = 0; }
     }
     // Where that is.
     let x, z;
     if (phase === 'out') { [x, z] = at(s); h = way(s); }
-    else if (phase === 'turn') { const [fx, fz, fh] = from, r = 1.7; x = fx + Math.cos(fh) * r * (1 - Math.cos(turn)) + Math.sin(fh) * r * Math.sin(turn); z = fz - Math.sin(fh) * r * (1 - Math.cos(turn)) + Math.cos(fh) * r * Math.sin(turn); h = fh + turn; }
-    else { [x, z] = at(s); const w = way(s); x += Math.cos(w) * 3.4 * side; z -= Math.sin(w) * 3.4 * side; h = w + Math.PI; }
+    else if (phase === 'turn') { [x, z] = round(...from, turn, hand); h = from[2] + turn * hand; }
+    else { [x, z] = at(s); const w = way(s); x += Math.cos(w) * side; z -= Math.sin(w) * side; h = w + Math.PI; }
     const g = ground(x, z) + (show === 'stall' && did === 1 && Math.abs(s - mid) < 0.9 ? LOG : 0);
     if (air) {
       airT += dt; vy -= G * dt; y += vy * dt;
@@ -83,9 +94,9 @@ export function createRide(show, place, ground) {
     }
     const f = 0.53, slope = air ? Math.atan2(vy, Math.max(v, 2)) * 0.45 : Math.atan2(ground(x + Math.sin(h) * f, z + Math.cos(h) * f) - ground(x - Math.sin(h) * f, z - Math.cos(h) * f), 2 * f);
     p.pitch += (slope - p.pitch) * Math.min(1, dt * (air ? 7 : 16));
-    const bend = phase === 'turn' ? v / 1.7 : phase === 'out' && v > 0.5 ? wrap(way(s + 0.6) - way(s - 0.6)) / 1.2 * v : 0, lean = Math.max(-0.62, Math.min(0.62, -Math.atan(bend * v / G)));
+    const bend = phase === 'turn' ? v / ROUND * hand : phase === 'out' && v > 0.5 ? wrap(way(s + 0.6) - way(s - 0.6)) / 1.2 * v : 0, lean = Math.max(-0.62, Math.min(0.62, -Math.atan(bend * v / G)));
     p.lean += (lean - p.lean) * Math.min(1, dt * 7);
-    if (!p.skid) p.steer = phase === 'turn' ? 0.42 : Math.max(-0.4, Math.min(0.4, bend / Math.max(v, 1)));
+    if (!p.skid) p.steer = phase === 'turn' ? 0.42 * hand : Math.max(-0.4, Math.min(0.4, bend / Math.max(v, 1)));
     if (show === 'track' && v < 0.3 && did === 0) { p.steer = 0.35 + 0.18 * Math.sin(t * 5.2); p.lean = 0.05 * Math.sin(t * 3.7); }
     Object.assign(p, { x, y, z, heading: h + extra, grounded: !air, vx: Math.sin(h) * v, vz: Math.cos(h) * v });
     if (pedal && !air) p.crank += dt * Math.max(3.5, v * 1.5);

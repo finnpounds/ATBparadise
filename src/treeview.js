@@ -3,7 +3,7 @@
 // it takes: the teacher heads there and the star goes with them (school.js). The world waits while it's open. At home by day you look at the
 // real one in the yard; anywhere else, or after dark, at the same tree in front of the place you stopped, out of focus.
 import * as THREE from 'three';
-import { BOUGHS, PAY, TEACHER, looks, count, tree, eaten, learning } from './skills.js';
+import { BOUGHS, PAY, howTo, TEACHER, looks, count, tree, eaten, learning } from './skills.js';
 import { along, appleAt, side, WIDE } from './skilltree.js';
 import { legend, label } from './pad.js';
 import * as US from './units.js';
@@ -48,7 +48,7 @@ export function createTreeView({ state, scene, renderer, camera, tree: yard, fre
 
   const cam = new THREE.PerspectiveCamera(FOV, 1, 0.1, 6000), veil = new THREE.Mesh(new THREE.PlaneGeometry(80, 40), new THREE.MeshBasicMaterial({ color: VEIL, transparent: true, opacity: 0, depthWrite: false, fog: false }));
   veil.position.set(0, 1, -0.5);
-  let K = 0, I = 0, pad = false, closed = 0, t = 0, mine = null, stage = null, back = null, moved = true, size = '', bitten = 0;
+  let K = 0, I = 0, pad = false, closed = 0, t = 0, mine = null, stage = null, back = null, moved = true, size = '', bitten = 0, beside = false;
   const from = { p: new THREE.Vector3(), q: new THREE.Quaternion(), f: 58 }, to = { p: new THREE.Vector3(), q: new THREE.Quaternion() }, v = new THREE.Vector3();
   const on = () => mine ?? yard();
   const touch = () => document.body.classList.contains('touching');
@@ -81,7 +81,7 @@ export function createTreeView({ state, scene, renderer, camera, tree: yard, fre
   function words() {
     const q = skill(), b = BOUGHS[K], T = tree(state), at = looks(state, q), n = T.n[q.id] ?? 0, lesson = learning(state), mineNow = lesson?.id === q.id, why = go.why(q), where = !why && go.where(q);
     const says = at === 2 ? 'You’ve got this down.' : at === 1 ? `You’ve done it ${n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`}. Get it down and it turns red.` : 'Not done yet.';
-    left.innerHTML = `<div class="over">${esc(b.name)}${at === 2 ? ' · red' : at === 1 ? ' · green' : ''}</div><h2>${esc(q.name)}</h2><p class="state">${esc(says)}</p><p class="how">${esc(label(q.how(pad, touch(), state)))}.</p>`;
+    left.innerHTML = `<div class="over">${esc(b.name)}${at === 2 ? ' · red' : at === 1 ? ' · green' : ''}</div><h2>${esc(q.name)}</h2><p class="state">${esc(says)}</p><p class="how">${esc(label(howTo(q, pad, touch(), state)))}</p>`;
     const facts = [];
     if (mineNow) facts.push(`<b>★ ${esc(label(lesson.step === 'try' ? `${q.task[1]}${q.task[0] > 1 ? `, ${lesson.got} so far` : ''}` : `${TEACHER[b.who]} is waiting for you`))}</b>`); else facts.push(`<b>${esc(q.task[1])}</b>`);
     if (!(T.taught ?? []).includes(q.id)) facts.push(`<b>${PAY}</b> caps`);
@@ -89,7 +89,7 @@ export function createTreeView({ state, scene, renderer, camera, tree: yard, fre
     right.innerHTML = `<blockquote>${esc(at === 2 ? q.keep : q.ask)}<cite>${TEACHER[b.who]}</cite></blockquote><div class="facts">${facts.map(f => `<span>${f}</span>`).join('')}</div>`;
     names.forEach((e, k) => { const c = count(state, BOUGHS[k]), r = count(state, BOUGHS[k], 2); e.classList.toggle('on', k === K); e.innerHTML = `<b>${esc(BOUGHS[k].name)}</b><span>${TEACHER[BOUGHS[k].who]} · ${r === 8 ? 'all 8 red' : `${c} of 8`}</span>`; });
     tag.textContent = q.name;
-    const G = (p, k) => touch() ? '' : pad ? p : k, near = !stage;
+    const G = (p, k) => touch() ? '' : pad ? p : k, near = beside;
     foot.innerHTML = legend([!touch() && { k: G('L stick', '← →'), what: 'Look round the tree' }, at === 2 && near && { k: G('□', 'E'), what: eaten(state, q.id) ? 'Picked. Back tomorrow' : 'Pick it and eat it', act: 'eat', off: eaten(state, q.id) }, '|',
       { k: G('◯', 'Esc'), what: 'Back', act: 'close' }, mineNow ? { k: G('✕', 'Enter'), what: 'Leave the lesson', act: 'go', main: true } : { k: G('✕', 'Enter'), what: at === 2 ? 'Go over it again' : 'Go and learn it', act: 'go', main: true, go: true, off: !!why }]);
     moved = true;
@@ -113,7 +113,7 @@ export function createTreeView({ state, scene, renderer, camera, tree: yard, fre
   function act(what) {
     const q = skill();
     if (what === 'close') return api.close();
-    if (what === 'eat') { if (!stage && looks(state, q) === 2 && !eaten(state, q.id)) { go.eat(q); bitten = 1; words(); } return; }
+    if (what === 'eat') { if (beside && looks(state, q) === 2 && !eaten(state, q.id)) { go.eat(q); bitten = 1; words(); } return; }
     if (what !== 'go') return;
     if (learning(state)?.id === q.id) { go.drop(q); return words(); }
     if (go.why(q)) return;
@@ -137,7 +137,7 @@ export function createTreeView({ state, scene, renderer, camera, tree: yard, fre
     open(near, id = learning(state)?.id) {
       const q = BOUGHS.flatMap(b => b.skills).find(q => q.id === id) ?? (moved && K === 0 && I === 0 ? BOUGHS.flatMap(b => b.skills).find(q => !looks(state, q)) : null);
       if (q) { K = q.k; I = q.i; }
-      el.hidden = false;
+      beside = !!near; el.hidden = false; go.aside?.(true);
       if (!(near && yard() && day() && innerWidth > innerHeight * 1.2)) setStage();
       (stage ?? scene).add(veil); veil.position.set(0, 1, -0.5);
       const g = on(); g.updateMatrixWorld(true);
@@ -146,7 +146,7 @@ export function createTreeView({ state, scene, renderer, camera, tree: yard, fre
       t = stage ? 1 : 0;
       aim(); words();
     },
-    close() { if (el.hidden) return; el.hidden = true; closed = performance.now(); drop(); },
+    close() { if (el.hidden) return; el.hidden = true; go.aside?.(false); closed = performance.now(); drop(); },
     frame(nav, dt) {
       if (!!nav !== pad) { pad = !!nav; words(); }
       if (nav) {
@@ -155,7 +155,7 @@ export function createTreeView({ state, scene, renderer, camera, tree: yard, fre
         if (nav.square) act('eat');
         if (nav.cross) { act('go'); if (el.hidden) return; }
       }
-      if (bitten && on()) { bitten = 0; moved = true; }
+      if (bitten && on()) { bitten = 0; moved = true; if (stage) { stage.remove(mine); mine.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); stage.add(mine = fresh()); } }
       if (size !== `${innerWidth}x${innerHeight}`) aim();
       if (t < 1) { t = Math.min(1, t + dt / 0.7); moved = true; }
       const k = t * t * (3 - 2 * t);

@@ -225,6 +225,8 @@ export const BOUGHS = [
 ];
 BOUGHS.forEach((b, k) => b.skills.forEach((q, i) => { q.bough = b; q.k = k; q.i = i; }));
 export const SKILLS = BOUGHS.flatMap(b => b.skills), SKILL = Object.fromEntries(SKILLS.map(q => [q.id, q]));
+// How it's done, as a sentence.
+export const howTo = (q, pad, touch, s) => `${q.how(pad, touch, s).replace(/\.$/, '')}.`;
 export const TEACHER = { kai: 'Kai', dana: 'Dana', bea: 'Bea', remy: 'Remy', ola: 'Ola', sam: 'Sam', june: 'June', dez: 'Dez' };
 
 // ---- What is kept (with the rider, in every map's save) ----

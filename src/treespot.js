@@ -9,6 +9,7 @@ import { launches, fleet, afloat } from './boats.js';
 import { holes } from './swim.js';
 import { bankNear } from './fishing.js';
 import { tables } from './moves.js';
+import { wayBack } from './schoolrides.js';
 
 export const WIDE = 5.6, TALL = 2.4, VIEW = 5.3;        // the wires from post to post, their top, and how far back you stand to see all of it
 // Set by hand where the yard was looked at: [x, z, which way it faces].
@@ -78,12 +79,24 @@ function open(x, z, h, len, wide = 0.5) {
   for (let d = 0; d <= len; d += 1) { const px = x + Math.sin(h) * d, pz = z + Math.cos(h) * d; if (world.surfaceAt(px, pz) === 'water' || !free(px, pz, wide)) return false; }
   return true;
 }
-const ridden = (o, x, z, h, back, on, side = 2.4) => {       // o: the thing; (x, z) its middle, h along it, `back` metres of run up and `on` past it
+// The whole of what they ride, out over the thing itself (from `a` to `b` metres along, which is theirs to clear), round and back: as long as fits,
+// never under `least`. Null: something is in the way.
+const dry = (x, z) => !world.blocked(x, z, 0.2) && world.surfaceAt(x, z) !== 'water';
+function lane(x, z, h, len, least, a = Infinity, b = a) {
+  for (let L = len; L >= least; L -= 1.5) {
+    let ok = true;
+    for (let d = 0; d <= L && ok; d += 0.5) ok = (d > a && d < b) || dry(x + Math.sin(h) * d, z + Math.cos(h) * d);
+    if (ok) for (const k of [1, -1]) if (wayBack([x, z, h, L], k).every(q => dry(...q))) return [x, z, h, L, k];
+  }
+  return null;
+}
+const ridden = (o, x, z, h, back, on, side = 2.4, half = 1.2) => {       // o: the thing; (x, z) its middle, h along it, `back` metres of run up and `on` past it
   for (const [dir, b] of [[h, back], [h + Math.PI, back], [h, back * 0.6], [h + Math.PI, back * 0.6]]) {
     const sx = x - Math.sin(dir) * b, sz = z - Math.cos(dir) * b;
     if (!open(sx, sz, dir, Math.max(1, b - 3))) continue;
+    const run = lane(sx, sz, dir, b + on, b + half + 4, b - half, b + half); if (!run) continue;
     const at = beside(x, z, x, z, [side, side + 1, side + 2.2, side + 4], dir + Math.PI / 2);
-    if (at) return { ...at, spot: [x, z], run: [sx, sz, dir, b + on] };
+    if (at) return { ...at, spot: [x, z], run };
   }
   return null;
 };
@@ -109,8 +122,8 @@ const HOW = {
       if (Math.abs(world.height(ax, az) - world.height(bx, bz)) / len > 0.05 || !open(ax, az, h, len, 0.7)) return null;
       if (world.JUMPS.some(q => Math.hypot(q[0] - (ax + bx) / 2, q[1] - (az + bz) / 2) < len / 2 + q[3])) return null;
       const mx = ax + Math.sin(h) * 17, mz = az + Math.cos(h) * 17, s = p.half + 1;
-      const at = beside(mx, mz, mx, mz, [s, s + 1, s + 2.5], h + Math.PI / 2);
-      return at && { ...at, spot: [mx, mz], run: [ax, az, h, len] };
+      const run = lane(ax, az, h, len, 28), at = run && beside(mx, mz, mx, mz, [s, s + 1, s + 2.5], h + Math.PI / 2);
+      return at && { ...at, spot: [mx, mz], run };
     }, 4000);
   },
   roll: (x, z) => first(near(world.JUMPS.filter(j => ['roll', 'pump', 'wave'].includes(j[5])), x, z), j => ridden(j, j[0], j[1], j[2], 9, 12)) ?? HOW.path(x, z),
@@ -120,14 +133,15 @@ const HOW = {
     return at && { ...at, spot: [q.x, q.z], line: q.b.p };
   }),
   skinny: (x, z) => first(near(world.SKINNIES.map(s => ({ s, x: s.a[0], z: s.a[1] })), x, z), q => {
-    const at = beside(q.x, q.z, q.x, q.z, [2.4, 3.2, 4.5, 6], q.s.heading + Math.PI / 2);
-    return at && { ...at, spot: [q.x, q.z], run: [q.s.a[0] - Math.sin(q.s.heading) * 5, q.s.a[1] - Math.cos(q.s.heading) * 5, q.s.heading, q.s.len + 9] };
+    const run = lane(q.x - Math.sin(q.s.heading) * 5, q.z - Math.cos(q.s.heading) * 5, q.s.heading, q.s.len + 9, q.s.len + 6);
+    const at = run && beside(q.x, q.z, q.x, q.z, [2.4, 3.2, 4.5, 6], q.s.heading + Math.PI / 2);
+    return at && { ...at, spot: [q.x, q.z], run };
   }),
   sprint: (x, z) => first(near(world.SEGMENTS.map(s => ({ s, x: s.pts[0], z: s.pts[1] })), x, z), q => {
-    const h = Math.atan2(q.s.pts[4] - q.x, q.s.pts[5] - q.z), at = beside(q.x, q.z, q.x, q.z, [3, 4, 5.5, 8], h + Math.PI / 2);
-    return at && { ...at, spot: [q.x, q.z], run: [q.x, q.z, h, 14], name: q.s.name };
+    const h = Math.atan2(q.s.pts[4] - q.x, q.s.pts[5] - q.z), run = lane(q.x, q.z, h, 14, 8), at = run && beside(q.x, q.z, q.x, q.z, [3, 4, 5.5, 8], h + Math.PI / 2);
+    return at && { ...at, spot: [q.x, q.z], run, name: q.s.name };
   }),
-  jump: (x, z) => first(near(tables(world.JUMPS), x, z), j => ridden(j, j[0], j[1], j[2], j[3] / 2 + 12, j[3] / 2 + 14, 4)),
+  jump: (x, z) => first(near(tables(world.JUMPS), x, z), j => ridden(j, j[0], j[1], j[2], j[3] / 2 + 12, j[3] / 2 + 14, 4, j[3] / 2)),
   kendama: () => venue(venues.KENDAMA),
   camp: (x, z) => {
     // Open, near-level ground a little way off a trail and out of town, as a camp wants.

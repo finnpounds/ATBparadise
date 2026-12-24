@@ -34,7 +34,7 @@ const GIFT = {
   kai: ['A chainring', 'It’s off my first race bike. It’s worn out. So was I. I want it to live here.'],
   dana: ['A brake rotor', 'Bent it myself, straightened it myself, bent it again. Now it’s a decoration, and I’m calling it done.'],
   bea: ['A kendama', 'This is my second best one. You don’t get the best one. But I thought about it for a while.'],
-  remy: ['A number plate', 'Number 7. I came seventh. There were seven of us. Best day of my life.'],
+  remy: ['A number plate', 'Number 12. I came twelfth. There were twelve of us. Best day of my life.'],
   ola: ['A lantern', 'So you can find your own house. I leave one out at home too, and I am not there, so that’s nice for somebody.'],
   sam: ['A tin can', 'First one I ever hit. I was aiming at the one next to it.'],
   june: ['A cup', 'It’s got a chip in it. All my good ones do.'],
@@ -158,7 +158,7 @@ export function createSchool({ state, scene, riders, here, sound, speak, lesson,
     const q = show.q;
     if (L()?.id !== q.id) return;
     if (L().step !== 'try') { skills.handOver(state); retune(); }
-    lesson({ chapter: 'How to', goal: q.task[1], text: `${q.how(pad(), touch(), state)}.` });
+    lesson({ chapter: 'How to', goal: q.task[1], text: skills.howTo(q, pad(), touch(), state) });
     save();
     if (q.quiz) quiz();
   }
@@ -322,7 +322,7 @@ export function createSchool({ state, scene, riders, here, sound, speak, lesson,
       if (c.parkSoon && !built) { built = true; c.parkSoon = false; park(c); }
       if (show?.c === c && show.q.show === 'sip') c.sesh ??= { hold: 'coffee', id: 'coffee', left: 1 };
       if (c.r?.at) { c.r.at.walk = [c.x, c.z]; c.r.at.stand = [c.x, c.z]; if (c.me.visible) Object.assign(c.r, { x: c.bike?.x ?? c.x, z: c.bike?.z ?? c.z }); }
-      if (c.me.visible) live(c.me, dt, c.want);
+      if (c.want && c.me.visible) live(c.me, dt, c.want);
     }
     if (eyeOn !== wide) document.body.classList.toggle('lesson-eye', wide = eyeOn);
     blend = Math.max(0, Math.min(1, blend + (eyeOn ? dt / 0.9 : -dt / 0.7)));
@@ -359,8 +359,10 @@ export function createSchool({ state, scene, riders, here, sound, speak, lesson,
     if (l.step === 'try' && l.skill.quiz) return { label: `answer ${c.name}’s question`, name: c.name, say: 'answers the question', go: quiz };
     return l.step === 'try' ? { label: `ask ${c.name} to go over it again`, name: c.name, say: 'goes over it again', go: () => begin(c, l.skill), again: true } : { label: `talk to ${c.name}: ${l.skill.name}`, name: c.name, say: `starts the lesson: ${l.skill.name}`, go: () => begin(c, l.skill) };
   }
+  // The tree looked at close up: whoever stands before it steps out of the picture.
+  function aside(on) { for (const c of cast.values()) if (!on || (TREE && Math.hypot(c.x - TREE.x, c.z - TREE.z) < 7)) { if (c.me.visible !== !on && c !== show?.c) c.me.visible = !on; if (c.parked && c !== show?.c) c.parked.visible = !on; } }
   return {
-    frame, eye, offer, tree: () => yard, fresh: drawn, fire: () => fire?.at ?? null, watching: () => eyeOn, holding: () => !!show && !show.over,
+    aside, frame, eye, offer, tree: () => yard, fresh: drawn, fire: () => fire?.at ?? null, watching: () => eyeOn, holding: () => !!show && !show.over,
     yardHere: (x, z, near = 6) => !!TREE && (() => { const s = Math.sin(TREE.face), c = Math.cos(TREE.face), a = x - TREE.x, b = z - TREE.z, v = a * s + b * c, u = a * c - b * s; return Math.abs(u) < 3.2 && v > 0 && v < near; })(),
     why: q => skills.cant(state, q, has(q, state)),
     where(q) { const h = here(), p = placeFor(q, h.x, h.z, state); return p ? { d: Math.hypot(p.x - h.x, p.z - h.z), dir: compass(p.x - h.x, p.z - h.z) } : null; },

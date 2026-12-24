@@ -2,7 +2,7 @@
 // mission from main.js's missions(), with what its page says of it. Who asked and in their own words, what it takes, how far along it
 // is, what it pays, and what came before it. And everything already done, read back off the save: nothing new is kept. No rendering,
 // jobbook.js draws it. An order from the story's repairs (repairs.js `orderBook`) is handed in as `orders`.
-import { SKILL, TEACHER, PAY as SKILL_PAY } from './skills.js';
+import { SKILL, TEACHER, howTo, PAY as SKILL_PAY } from './skills.js';
 import * as world from './world.js';
 import { STORY, SIDES, CHALLENGES, learning } from './story.js';
 import { locals, met, stamped, leadOf, progress, LEAD_PAY, STAMP_PAY } from './locals.js';
@@ -74,7 +74,7 @@ export function entry(m, { state: s, ride = {}, pad = false, touch = false, orde
       steps: t.steps.map((q, i) => i < k ? [q.go, 'done'] : i === k ? [q.go, 'now'] : ['The next place', 'later']) });
   } else if (m.id.startsWith('skill:') && SKILL[id]) {      // a lesson off the skill tree (skills.js)
     const q = SKILL[id], on = s.skills?.on, trying = on?.step === 'try';
-    Object.assign(out, { who: TEACHER[q.bough.who], where: q.bough.name, say: trying ? `${q.how(pad, touch, s)}.` : q.ask, pay: s.skills?.taught?.includes(id) ? 0 : SKILL_PAY, count: trying && q.task[0] > 1 ? [on.got, q.task[0]] : null,
+    Object.assign(out, { who: TEACHER[q.bough.who], where: q.bough.name, say: trying ? howTo(q, pad, touch, s) : q.ask, pay: s.skills?.taught?.includes(id) ? 0 : SKILL_PAY, count: trying && q.task[0] > 1 ? [on.got, q.task[0]] : null,
       steps: [[`Meet ${TEACHER[q.bough.who]}`, trying ? 'done' : 'now'], [q.task[1], trying ? 'now' : 'later']] });
   } else if (m.id.startsWith('dare:')) Object.assign(out, { pay: DARE_PAY, named: id });
   else if (m.id.startsWith('buyer:')) {                    // what they are after, in a sentence, then what to do about it
