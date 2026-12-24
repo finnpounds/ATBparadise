@@ -44,15 +44,16 @@ export function kenModel(colour) {
   return { g, ken, tama, string, rope: newRope() };
 }
 
-export const kenPose = () => ({ sink: 0, lift: 0, rope: false, q: null, hx: 0, hz: 0, dy: 0, holdY: 0, handOff: new THREE.Vector3(), swapT: 0, lastTama: null, lastKenHold: null, lastH: null, tamaY: null, face: 0, rock: 0, kx: 0, kz: 0 });
+export const kenPose = () => ({ sink: 0, lift: 0, rope: false, q: null, turn: null, hx: 0, hz: 0, dy: 0, holdY: 0, handOff: new THREE.Vector3(), lastTama: null, lastKen: null, lastQ: null, lastTq: null, lastH: null, lastH0: null, carry: false, kOff: new THREE.Vector3(), tOff: new THREE.Vector3(), qOff: new THREE.Quaternion(), tqOff: new THREE.Quaternion(), tamaY: null, face: 0, rock: 0, reach: 0, kx: 0, kz: 0 });
 
 export function kenEvent(e, k, S) {
   if (e.type === 'land') S.sink = 1;
   else if (e.type === 'pop') { S.lift = 1; S.dy = S.tamaY != null ? S.tamaY - k.y : 0; }
   else if (e.type === 'swap') {
     // The hand goes to the part it catches: it starts where that part was and eases back in front of you.
-    S.lift = 1; S.swapT = 0.18; S.dy = 0; S.hx = S.hz = 0;
-    const was = e.to === 'tama' ? S.lastTama : S.lastKenHold;
+    // And both parts go on from just where they were drawn, however they were turned (S.carry, at the end of poseKen).
+    S.lift = 1; S.dy = 0; S.hx = S.hz = 0; S.carry = !!S.lastKen;
+    const was = e.to === 'tama' ? S.lastTama : S.lastKen;
     if (was && S.lastH) S.handOff.copy(was).sub(S.lastH).add(S.handOff);
   } else if (e.type === 'miss') S.dy = 0;
 }
@@ -70,9 +71,10 @@ export function poseKen(k, S, at, f, dt, { hand = HAND, x = 0 } = {}) {
   S.handOff.multiplyScalar(Math.exp(-11 * dt));
   // On a stall the stick rocks the hand a little under it.
   S.rock += ((KD.STATES[k.state].balance && k.phase === 'rest' && !k.stale ? 0.03 * x : 0) - S.rock) * Math.min(1, 10 * dt);
-  const H = hf(H0, [S.rock, 0.03 * Math.sin(Math.PI * S.lift) - 0.03 * Math.sin(Math.PI * (1 - S.sink)) * (S.sink > 0), 0]).add(S.handOff);
+  // A handlestall is held farther out, or the tama on the near end of the ken would be under your chin.
+  S.reach += ((KD.STATES[k.state].grip === 'tama' ? 0 : KD.POSES[k.pose].reach ?? 0) - S.reach) * Math.min(1, 8 * dt);
+  const H = hf(H0, [S.rock, 0.03 * Math.sin(Math.PI * S.lift) - 0.03 * Math.sin(Math.PI * (1 - S.sink)) * (S.sink > 0), S.reach]).add(S.handOff);
   const st = KD.STATES[k.state], flying = k.phase === 'fly', tamaHeld = st.grip === 'tama', tama = { q: new THREE.Quaternion() };
-  S.swapT = Math.max(0, S.swapT - dt);
   // How the ken is turned: its own axes, given in the hand's frame, as a rotation in the world.
   const basisQ = (b, out) => out.setFromRotationMatrix(kM.makeBasis(hf(new THREE.Vector3(), b.x), hf(new THREE.Vector3(), b.y), hf(new THREE.Vector3(), b.z)));
   let kenAt, tamaAt;
@@ -94,8 +96,8 @@ export function poseKen(k, S, at, f, dt, { hand = HAND, x = 0 } = {}) {
     }
     if (k.flip > 0) kq.premultiply(kq2.setFromAxisAngle(R, -2 * Math.PI * k.dir * k.flip));    // regular, the spike comes over toward you; inward, away
     if (st.balance && !flying) kq.premultiply(kq2.setFromAxisAngle(F, k.lean));   // a bird or a handlestall, rocking
-    if (!S.q) S.q = kq.clone();
-    S.q.slerp(kq, 1 - Math.exp(-(S.swapT > 0 ? 18 : 30) * dt));
+    if (!S.turn || S.carry) S.turn = kq.clone();
+    S.q = S.turn.slerp(kq, 1 - Math.exp(-30 * dt)).clone();
     // Where the hand holds it: the handle's end in ken grip, the sarado in sara grip.
     S.holdY += (KD.POSES[k.pose].hold[1] - S.holdY) * Math.min(1, 14 * dt);
     kenAt = H.clone().sub(new THREE.Vector3(0, S.holdY, 0).applyQuaternion(S.q));
@@ -113,7 +115,7 @@ export function poseKen(k, S, at, f, dt, { hand = HAND, x = 0 } = {}) {
     }
     if (!flying) { const d = tamaAt.clone().sub(H); S.hx = d.dot(R); S.hz = d.dot(F); }
     if (flying) tama.q.setFromAxisAngle(R, -2 * Math.PI * k.tilt);
-    else if (st.pose) tama.q.copy(S.q);
+    else if (st.pose) tama.q.setFromAxisAngle(F, st.balance ? k.lean : 0);   // hole down, on a cup, the spike or a stall
     else tama.q.setFromAxisAngle(F, -k.swing);
   } else {
     // Tama grip: the tama is held hole up, and the ken flies over it.
@@ -140,17 +142,29 @@ export function poseKen(k, S, at, f, dt, { hand = HAND, x = 0 } = {}) {
         kenAt = hf(H, [S.kx, k.y, S.kz]);
       } else kenAt = H.clone().add(rest);
     }
-    if (S.swapT > 0 && S.q) S.q.slerp(kq, 1 - Math.exp(-18 * dt)); else S.q = kq.clone();
+    S.q = kq.clone(); S.turn = null;
     if (!flying) { const d = kenAt.clone().sub(H); S.kx = d.dot(R); S.kz = d.dot(F); }
     S.hx = S.hz = 0;
   }
   if (!tamaHeld) S.kx = S.kz = 0;
+  // Just after a change of hands: what is left between where each part was drawn and where the rules have it now, let out over the next moment.
+  if (S.carry) {
+    S.carry = false;
+    S.kOff.copy(S.lastKen).sub(S.lastH0).add(H0).sub(kenAt); S.tOff.copy(S.lastTama).sub(S.lastH0).add(H0).sub(tamaAt);
+    S.tqOff.copy(S.lastTq).multiply(kq2.copy(tama.q).invert());
+    S.qOff.copy(S.lastQ).multiply(kq2.copy(S.q).invert());
+  } else {
+    S.kOff.multiplyScalar(Math.exp(-11 * dt)); S.tOff.multiplyScalar(Math.exp(-11 * dt));
+    S.tqOff.slerp(kq2.identity(), 1 - Math.exp(-10 * dt)); S.qOff.slerp(kq2, 1 - Math.exp(-14 * dt));
+  }
+  S.q.premultiply(S.qOff);
+  tama.q.premultiply(S.tqOff);
+  kenAt.add(S.kOff); tamaAt.add(S.tOff);
   S.tamaY = tamaAt.clone().sub(H).dot(U);
   const tie = kenAt.clone().add(new THREE.Vector3(0, KD.TIE, 0).applyQuaternion(S.q));
   // The fist round the handle (or round the tama).
   const fist = tamaHeld ? hf(H, [0, -0.04, 0]) : kenAt.clone().add(new THREE.Vector3(0, S.holdY - 0.035 * (1 - S.holdY / KD.TIE), 0).applyQuaternion(S.q));
-  S.lastTama = tamaAt.clone(); S.lastH = H.clone();
-  S.lastKenHold = tamaHeld ? kenAt.clone() : null;
+  S.lastTama = tamaAt.clone(); S.lastH = H.clone(); S.lastH0 = H0.clone(); S.lastKen = kenAt.clone(); S.lastQ = S.q.clone(); S.lastTq = tama.q.clone();
   return { R, U, F, hf, H0, H, st, tamaHeld, flying, kenAt, kenQ: S.q, tamaAt, tamaQ: tama.q, tie, fist };
 }
 

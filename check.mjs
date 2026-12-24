@@ -1828,7 +1828,9 @@ if (!process.env.MAP) {
     for (let i = 0; i < 400 && g.phase === 'fly'; i++) st({ x, y });
     rest(0.8);
   };
-  const HOW = { 'Small cup': 't L', 'Base cup': 't F', Spike: 't B', Moshikame: 't n|t F', 'Kenflip big cup': 'f n', 'Kenflip spike': 'f B', 'Juggle big cup': 'tgg n', 'Juggle spike': 'tgg B',
+  const HOW = { 'Kenflip juggle big cup': 'fgg n', 'Kenflip juggle spike': 'fgg B', 'Kenflip swap lighthouse': 'fg n', 'Kenflip juggle kenflip juggle big cup': 'fggfgg n', 'Swap single tap lighthouse': 'tgt n',
+    'Swap double tap airplane': 'tgtt F', 'Juggle single tap big cup': 'tggt n', 'Juggle single tap lighthouse': 'tggt n', 'Single tap juggle lighthouse': 'ttgg n', 'Single tap swap spike': 'ttg B',
+    'Small cup': 't L', 'Base cup': 't F', Spike: 't B', Moshikame: 't n|t F', 'Kenflip big cup': 'f n', 'Kenflip spike': 'f B', 'Juggle big cup': 'tgg n', 'Juggle spike': 'tgg B',
     'Juggle bird': 'tggs n', 'Double flip juggle spike': 'tHg B', 'Juggle swap lighthouse': 'tggg n', 'Double swap lighthouse': 'tH n', 'Triple swap lighthouse': 'tK n', 'Double swap airplane': 'tH F',
     'Inward kenflip big cup': 'If n', 'Inward kenflip spike': 'If B', 'Inward whirlwind': 't B|If B', 'Inward swap lighthouse': 'tIg n', 'Inward swap lunar': 'tIg L', 'Inward juggle spike': 'tIgg B',
     'Regular-inward juggle spike': 'tgIg B', 'Juggle sara base cup': 'tgg n', 'Inward stilt': 't B|s n', 'Single tap jumping stick': 't F|ft n', 'Double tap jumping stick': 't F|ftt n',
