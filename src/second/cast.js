@@ -10,7 +10,7 @@ const kit = o => ({ ...HIS.kit, head: 'none', socks: 'crew-white', shoes: 'boots
 // His best friend, who he lives with, one look for the whole story (Finn, 2026-12-24: "Your best friend in the game should wear the klattermusen jacket at all times. And
 // Patagonia baggies in purple in the summer with a PDOX shirt. And he should have like a super sick crust romancier."). The jacket is always there: worn, or on a warm
 // day round his waist. cold: fall, winter and thaw; warm: spring, summer and most of the game. The shoes are never right: that is his. PDOX: which shirt, once it is in apparel.js.
-const PDOX = ['pdox-tee'].find(id => CLOTH[id]) ?? 'pocket-tee-navy';
+const PDOX = ['pdox-tee-spruce'].find(id => CLOTH[id]) ?? 'pocket-tee-navy';
 export const FRIEND = {
   cold: kit({ top: 'skoll', bottoms: 'dickies-khaki', socks: 'argyle-socks', shoes: 'crocs' }),
   warm: kit({ top: PDOX, over: 'skoll', layer: 'waist', bottoms: 'baggies-purple', socks: 'argyle-socks', shoes: 'crocs' }),
