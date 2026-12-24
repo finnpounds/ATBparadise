@@ -82,7 +82,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
   el.innerHTML = `<div class="paused">
     <h2>Paused</h2>
     <p class="now"></p>
-    <div class="menu"><button data-do="close">Resume</button><button data-do="missions">Missions</button><button data-do="map">Map</button><button data-do="parts">Parts</button><button data-do="passport">Passport</button><button data-do="tricks">Learn tricks</button><button data-do="daybook">Day book</button>
+    <div class="menu"><button data-do="close">Resume</button><button data-do="missions">Missions</button><button data-do="map">Map</button><button data-do="parts">Parts</button><button data-do="passport">Passport</button><button data-do="tree">Skill tree</button><button data-do="tricks">Learn tricks</button><button data-do="daybook">Day book</button>
       <button data-do="phone">Phone</button><button data-do="friends">Ride with friends</button><button data-do="settings">Settings and controls</button><button data-do="fullscreen">Full screen</button><button data-do="unstick">Stuck? Back to a path</button><button data-do="mainMenu">Main menu</button><button data-do="skip">Skip the first-ride lessons</button></div>
     <small class="fulltip" hidden></small>
     <small class="tally"></small>
@@ -209,6 +209,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
     if (v === 'passport') { leaf = Math.max(0, passport(state).findIndex(p => p.map === MAP_ID)); drawPage(); }
     const skip = pauseEl.querySelector('[data-do="skip"]');
     skip.hidden = !actions.learning?.();
+    pauseEl.querySelector('[data-do="tree"]').hidden = !actions.hasTree?.();
     pauseEl.querySelector('[data-do="tricks"]').hidden = !actions.toLearn?.();
     pauseEl.querySelector('[data-do="fullscreen"]').hidden = isFull() || !canFull() && !iPhone();   // nothing to offer a page already filling the screen
     pauseEl.querySelector('.fulltip').hidden = true;

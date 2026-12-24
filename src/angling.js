@@ -10,6 +10,7 @@
 // Fish you can see (Finn, 2026-12-20): a school cruises in front of you (fishing.js createSchool). Bring the right lure,
 // fished right, across in front of one and it follows and takes; with polarized glasses on (apparel.js) you can watch.
 import * as THREE from 'three';
+import { hit as skill } from './skills.js';
 import * as world from './world.js';
 import * as F from './fishing.js';
 import { LUNKER, pieceAt, fromBank, bankNear } from './fishing.js';
@@ -306,6 +307,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
   function land() {
     const fs = fishing(), f = F.FISH[m.fish.id], where = m.piece.body.name || `a ${F.WATER[m.piece.body.kind].name}`;
     const { caps, said } = F.record(fs, m.fish, where);
+    if (F.RODS[fs.rod].kind !== 'spin') skill('fly');
     if (F.LURES[lureId]?.bait) { fs.lures[lureId]--; if (!fs.lures[lureId]) { fs.lure = luresFor(fs.rod)[0] ?? null; wear(); } }
     m.phase = 'landed'; m.t = 0;
     // Up out of the water on the line and into your hands (holdFish), from wherever it was.

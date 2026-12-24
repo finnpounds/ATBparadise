@@ -7,6 +7,7 @@
 import * as world from './world.js';
 import { biomeOf } from './biomes.js';
 import { did } from './awards.js';
+import { hit as skill } from './skills.js';
 
 // The year's months as seasons.js counts them: 0 March ... 11 February. [first, last] months a bird is about, wrapping.
 const ALL = [0, 11];
@@ -306,7 +307,7 @@ export function createBirds({ rnd = Math.random, n = N } = {}) {
 export const lifeList = state => (state.birds ??= {});
 // A bird put on the list (how: 'seen' or 'heard'): the caps it pays (0 if it was already there that way) and whether the list is done.
 export function logBird(state, id, how, map) {
-  if (how === 'seen') did('birds', 1, id);         // awards.js: naming one counts every time, new or not
+  if (how === 'seen') { did('birds', 1, id); skill('name'); }         // awards.js: naming one counts every time, new or not
   const list = lifeList(state), e = list[id] ??= {};
   if (e[how] || !SPECIES[id]) return { pay: 0 };
   const first = !e.seen && !e.heard;

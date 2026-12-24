@@ -601,6 +601,7 @@ export function createFilmGame({ scene, camera, renderer, sound, talked, toast, 
   }
 
   return {
+    hearKen(e, k) { const n = noise(e, k); if (n) hear(n, 0.8); },   // somebody showing you a trick (school.js)
     world: world_, dress, tidy, begin, frame, stop, roll, rollYou, wrap, render, pair, play: play_, actOf,
     on: () => !!(F || Pl), watching: () => !!Pl, rolling: () => !!Y, subject: () => F?.r ?? Y?.r ?? null,
     quit: () => { if (Pl) { done(); return; } if (F?.rec && lengthOf(F.clip) >= 1.5) { cut(); return; } stop(); ended(null, false); },

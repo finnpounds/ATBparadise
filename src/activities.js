@@ -58,6 +58,7 @@ import { DRAWS } from './drawbridges.js';
 import { makeBrewKit } from './brewing.js';
 import { BEERS, SMOKES, SNACKS, COFFEES, HOUSE_BEER, HOUSE_SMOKE, sipsOf, lightWord, STORE as COUNTER, AISLES, BOWL_G, PAPERS, papersOf, weedFor, rolledAs, GROW_G, pantry, addBeer, addSmoke, kinds, count, openSnack, bite as takeBite, openCoffee, sipCoffee, meals, canCook, cook, cookTime, canRoll, BREWERS, hasBrewer, brewStep, spliffTobacco, addWeed, strainOf, roll as rollUp, rollTime, grams } from './snacks.js';
 import { did } from './awards.js';
+import { hit as skill, kenHits } from './skills.js';
 import * as US from './units.js';
 import { fixed, smallFirst } from './repairs.js';
 import { stopped } from './daybook.js';
@@ -1682,6 +1683,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
         discMesh.position.set(h.basket[0] + (d.x - h.basket[0]) * 0.5, by + BASKET.tray + 0.05, h.basket[1] + (d.z - h.basket[1]) * 0.5);
         discMesh.rotation.set(0, 0, 0);
         const far = Math.hypot(h.basket[0] - mode.from[0], h.basket[1] - mode.from[1]);
+        if (far >= 9.1) skill('putt');
         return holed(0, far > PUTT ? `Chains from ${US.feet(far)}!` : far > 8 ? 'Chains!' : '');
       }
       drawDisc(d, dt);
@@ -1689,6 +1691,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
         mode.disc = null;
         const far = Math.hypot(d.x - mode.from[0], d.z - mode.from[1]);
         if (d.done === 'ground') dares.rest(d.x, d.z, mode.from);
+        if (mode.hand > 0 ? far >= 45.7 : far >= 36.6) skill(mode.hand > 0 ? 'back' : 'fore');   // 150 ft, 120 ft (skills.js)
         if (mode.warp) return warpTo(d);
         if (mode.field) { if (scout) scout.far = Math.round(far); fieldLanded(d, far); }
         else if (d.done === 'water' || d.done === 'gone') {
@@ -2100,7 +2103,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
         cans.forEach((c, i) => {
           if (s.done || c.userData.down || passBy(a, [s.x, s.y, s.z], R.cans[i]) > TARGETS[R.kind[i]].hit) return;
           knock(i, s);
-          did('shooting');
+          did('shooting'); skill('sling');
           if (mode.hits != null) mode.hits++;      // a match against a rider (canMatch)
           s.done = 'can';
           const standing = cans.filter(q => !q.userData.down).length;
@@ -2820,6 +2823,8 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     const kit = stars ? null : pitchable();
     const why = !stars && !kit ? packed(state, carry()) : '', spot = !why && campSpot(undefined, !!kit);
     if (why || spot.why) { toast(why || spot.why, 5); return; }
+    if (kit) skill('pitch');
+    if (spot.wood) skill('fire');
     did('camp', 1, siteAt(bike.x, bike.z, 14)?.name);   // awards.js
     // The camp's fire: dead wood about, or the wood you carry (FIRE_WOOD of it), or your own fire already going.
     if (spot.wood && !spot.own && !spot.site && !firewood(...spot.fire)) state.wood = Math.max(0, (state.wood || 0) - FIRE_WOOD);
@@ -2854,7 +2859,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
   function startHammock(a, b) {
     const why = packed(state, carry()) || hangable(a, b);
     if (why) { toast(why, 5); return; }
-    did('camp', 1, 'hammock');
+    did('camp', 1, 'hammock'); skill('hammock');
     const { mid, side, dir } = hangHammock(a, b);
     // The fire 2.6 m off the hammock's middle, on whichever side is clear and dry.
     let f = null;
@@ -3130,7 +3135,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     const p = me.position, y = me.rotation.y, x = p.x + Math.sin(y) * 1.5, z = p.z + Math.cos(y) * 1.5, why = fireable(x, z);
     if (why) { toast(why, 3); return; }
     if ((state.wood || 0) < FIRE_WOOD) { toast(`A fire takes ${FIRE_WOOD} armfuls of wood: you have ${state.wood || 0}. Pick up sticks under the trees (the bag), or fell a tree with an axe.`, 5); return; }
-    state.wood -= FIRE_WOOD;
+    state.wood -= FIRE_WOOD; skill('fire');
     ownFire = { x, z, left: FIRE_WOOD * BURN, t: 0 };
     fireG.position.set(x, ground(x, z), z); fireG.visible = true; ownRing.visible = true;
     flames.forEach(f => { f.visible = true; });
@@ -3255,6 +3260,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     mode.pause -= dt;
     const events = mode.friends ? friendDama(dt, stepDt, aim) : k.step(stepDt, { x: aim.x, y: aim.y, toss: !!aim.held, flip: !!aim.style, alt: !!aim.b, inward: !!aim.inward, stall: !!aim.stall });
     for (const e of events) {
+      if (!mode.watch) kenHits(e, KD.STATES[k.state].spot ?? KD.STATES[k.state].pose).forEach(id => skill(id));   // skills.js
       kenEvent(e, k, mode);
       if (e.type === 'land') {
         const spot = KD.STATES[k.state].spot ?? KD.STATES[k.state].pose;
@@ -3485,7 +3491,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     const h = site.course.holes[mode.hole], diff = n - h.par, { holes } = golfRec();
     mode.strokes.push(n);
     holes[mode.hole] = Math.min(holes[mode.hole] ?? Infinity, n);
-    did('minigolf', 1, h.name);
+    did('minigolf', 1, h.name); skill('mini');
     toast(`${how ? how + ' ' : ''}${h.name}: ${n} stroke${n > 1 ? 's' : ''}. ${n === 1 ? 'Hole in one' : word(n, h.par)}${diff <= 0 ? '!' : '.'}`);
     if (n === 1) earn(3, 'Hole in one!');
     else if (diff < 0) earn(1, 'Under par.');
@@ -4272,6 +4278,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     follow(h.x + fx * 1.5 - fz * 6.2, h.wy + 2.6, h.z + fz * 1.5 + fx * 6.2, new THREE.Vector3((mx + p.x) / 2, p.y + 1.1, (mz + p.z) / 2), dt);
     panel.textContent = s.phase === 'rope' ? `${h.name} · ${X} lets go: the farther out and up, the longer the flight` : 'Stick forward a front flip, back a backflip · let it go to open out';
     if (now === 'splash') {
+      skill('rope');
       const e = entry(s.flip), got = scoreSwim(state, h, e), notes = got.notes.join(', ');
       water?.splash(p.x, h.wy, p.z, e.clean ? 0.8 : 1);
       sound.dip?.(0, 6, 1);
@@ -4431,7 +4438,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     const g = s.g, far = Math.round(Math.hypot(g.x - g.from[0], g.z - g.from[1])), secs = Math.round(g.t), down = Math.round(g.top - g.y), soft = g.vy > -0.75;
     const L = state.glides ??= { n: 0, far: 0, long: 0, spot: 0 }, first = !L.para, best = far > (L.paraFar ?? 0);
     const wet = world.surfaceAt(g.x, g.z) === 'water';
-    L.n++; L.para = (L.para ?? 0) + 1; L.paraFar = Math.max(L.paraFar ?? 0, far); L.long = Math.max(L.long, secs);
+    L.n++; L.para = (L.para ?? 0) + 1; skill('para'); L.paraFar = Math.max(L.paraFar ?? 0, far); L.long = Math.max(L.long, secs);
     const roll = rollOn(g), on = s.bike;
     paraOff(false);
     dares.touched(g.x, g.z);
@@ -4908,6 +4915,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
       if (s.cook.hands) { snap = true; brewKit.done(); if (footPitch < -0.6) s.rise = 0.7; }   // the view back behind you, or up again
       s.cook = null; spit.visible = false; meDo.brew = null;
       if (cook(state, what, { fire })) {
+        if (BREWERS[what]) skill('coffee'); else if (fire) skill('cook');
         inHand(BREWERS[what] ? 'coffee' : 'snack');
         toast(BREWERS[what] ? `${what === 'coffee' ? "Coffee's" : `${COFFEES[BREWERS[what].makes].name}'s`} ready, in the mug. ${aim.pad ? 'L3' : 'T'} takes a sip.` : what === 'fish' ? `The fish is done, crisp off the ${fire ? 'stick' : 'pan'}. ${aim.pad ? 'L3' : 'Y'} takes a bite.` : `${SNACKS[what].name}, hot from the pot. ${aim.pad ? 'L3' : 'Y'} takes a bite.`, 3.5);
         save();
