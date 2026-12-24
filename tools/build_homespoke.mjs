@@ -210,8 +210,8 @@ const SPEC = [
   { n: 'South Shore', k: 'gravel', w: 2, g: 0.06, x: 1, v: [[-350, 402], [-290, 398], [-228, 396], [-150, 400], [-80, 388], [0, 376], [62, 368], [140, 360], [215, 368], [300, 352], [370, 336], [430, 316], [470, 298], [494, 262], [498, 215], 'Lake Road', [496, 171]] },
   { n: 'Kite Hill Road', k: 'gravel', w: 1.8, g: 0.082, x: 1, v: ['South Shore', [-228, 396], [-242, 430], [-284, 452], [-225, 464], [-170, 452], [-148, 470], [-180, 488], [-240, 492], [-275, 510], [-255, 532], [-200, 522], [-160, 520], [-143, 538], [-170, 556], [-225, 560], [-242, 582], [-210, 600], [-160, 590], [-120, 588], [-84, 584], [-48, 577], NODE.kite] },
   { n: 'The Long Way Up', k: 'gravel', w: 1.9, g: 0.078, c: 45, v: ['Quiet Road', [40, -147], [120, -196], [140, -250], [20, -232], [-62, -262], [-78, -302], [40, -296], [166, -326], [150, -374], [50, -364], NODE.bench] },
-  { n: 'Summit Road', k: 'gravel', w: 1.8, g: 0.082, x: 1, v: [NODE.bench, [-62, -404], [-66, -436], [-110, -450], [-190, -446], [-244, -462], [-246, -486], [-190, -494], [-120, -478], [-62, -470], [-36, -486], [-50, -508], [-34, -522], [-60, -534], [-100, -536], [-165, -545], [-187, -561], [-162, -578], [-90, -566], [-25, -560], [-4, -576], [-28, -592], [-90, -592], [-128, -604], [-110, -620], [-50, -610], e('top', -0.9, 0.7), NODE.top] },
-  { n: 'Sundown Road', k: 'gravel', w: 1.9, g: 0.082, x: 1, v: ['West Road', [-545, -28], [-588, -70], [-608, -120], [-594, -180], [-598, -240], [-564, -290], [-530, -322], [-480, -348], [-430, -345], [-384, -325], [-330, -303], [-270, -293], [-226, -299], [-212, -317], [-240, -334], [-290, -338], [-314, -356], [-292, -374], [-240, -366], [-206, -378], [-204, -402], [-150, -404], [-120, -398], e('w0', 0, 0.9), NODE.bench] },
+  { n: 'Summit Road', k: 'gravel', w: 1.8, g: 0.088, x: 1, v: [NODE.bench, [-62, -404], [-66, -436], [-110, -450], [-190, -446], [-244, -462], [-246, -486], [-190, -494], [-120, -478], [-62, -470], [-36, -486], [-50, -508], [-34, -522], [-60, -534], [-100, -536], [-165, -545], [-187, -561], [-162, -578], [-90, -566], [-25, -560], [-4, -576], [-28, -592], [-70, -590], [-98, -595], [-110, -608], [-96, -623], [-60, -619], [-34, -608], e('top', -0.9, 0.7), NODE.top] },
+  { n: 'Sundown Road', k: 'gravel', w: 1.9, g: 0.094, x: 1, v: ['West Road', [-545, -28], [-588, -70], [-608, -120], [-594, -180], [-598, -240], [-564, -290], [-530, -322], [-480, -348], [-430, -345], [-384, -325], [-330, -303], [-270, -293], [-226, -299], [-212, -317], [-240, -334], [-290, -338], [-314, -356], [-292, -374], [-240, -366], [-206, -378], [-204, -402], [-150, -404], [-120, -398], e('w0', 0, 0.9), NODE.bench] },
   { n: 'Big Trees Road', k: 'gravel', w: 1.9, g: 0.07, c: 50, v: ['First Light Road', [660, -98], [652, -200], [585, -290], [500, -285], NODE.fern, [440, -170], 'First Light Road', [474, -132]] },
   { n: 'Coast Road', k: 'gravel', w: 1.9, g: 0.06, c: 40, sway: 1, v: ['South Shore', [474, 294], [590, 288], [672, 220], [706, 150], 'Lake Road', [690, 78]] },
   // ways down
@@ -775,7 +775,7 @@ const CR = { x0: -640, z0: -860, c: 11, nx: 116, nz: 50 }, crags = { ...CR, v: [
 {
   const jit = (i, j, k) => hash(i * 7 + k * 131 + 900, j * 5 + k * 57 + 400) - 0.5, at0 = (i, j) => [CR.x0 + (i + 0.62 * jit(i, j, 1)) * CR.c, CR.z0 + (j + 0.62 * jit(i, j, 2)) * CR.c];
   const V = [], on = new Uint8Array(CR.nx * CR.nz), keep = [];
-  for (const p of PATHS) for (const q of p.line) if (q[1] < -290) keep.push([q[0], q[1], (p.w ?? 1.6) + 5]);
+  for (const p of PATHS) for (const q of p.line) if (q[1] < -290) keep.push([q[0], q[1], (p.w ?? 1.6) + 8]);
   for (const l of LIFTS) for (const k of ['from', 'to']) keep.push([...stand(l, k), 24]);
   for (const [x, z] of [...SIGHTS_AT, [262, -470], ...Object.values(SQ).map(q => [q[0], q[1]])]) keep.push([x, z, 16]);
   const free = (x, z) => !keep.some(k => Math.abs(k[0] - x) < k[2] + 8 && Math.hypot(k[0] - x, k[1] - z) < k[2] + 4) && lakeD(x, z) > 1.25 && streamD(x, z)[0] > 7;
@@ -919,7 +919,7 @@ const BUILDINGS = [
   // the rows closed round the square: along the south, and at the north ends of both sides; the north itself stays open, for the mountains
   own('shopwood', -175.2, 86, N1, { sign: 'B-Side Records', seed: 41 }), own('shopbrick', -149.5, 86.4, N1, { sign: 'The Upstairs Inn', seed: 43 }), own('shopwood', -139, 86, N1, { sign: 'Short Back & Sides', seed: 47 }), own('shopbrick', -128.4, 86.4, N1, { sign: 'Second Story Books', seed: 53 }),
   own('shopbrick', -192, 6.4, E1, { sign: 'Nuts & Bolts Hardware', seed: 59 }), own('shopwood', -107, 14.6, W1, { sign: 'Cup & Saucer Diner', seed: 61 }),
-  own('landing', -29, -514, E1),
+  own('landing', -29.5, -517.6, E1),
   own('tophut', STORY.tophut.x, STORY.tophut.z, W1), own('lighthouse', -744, -156, E1), own('boathouse', ...e('boat', 0, -0.2), S1), own('barn', -262, 322, S1, { color: 0x9c4233 }), own('farmhouse', -228, 336, S1), { ...shack }, own('chandlery', -375, 446, W1, { wet: 1 }), own('mill', -179.5, 168, N1, { wet: 1 }), own('bothy', ...e('bothy', 0, 0), S1),
 ];
 const hut = own('lifthut', ...e('g1', 0.62, 0.45), W1, { color: 0x6a5a4a }), PADS = [hut];
@@ -965,15 +965,24 @@ const PIECES = [
   ...along('stoneWall', 'Home Lane', 60, 300, 5.6), ...along('splitRail', 'Home Lane', 90, 200, -4.6), ...along('splitRail', 'First Light Road', 60, 330, 4.8), ...along('stoneWall', 'First Light Road', 350, 470, -6),
   ...along('stoneWall', 'Lake Road', 300, 640, -7.5), ...along('splitRail', 'Lake Road', 690, 860, 5.8), ...along('splitRail', 'South Shore', 330, 700, -5), ...along('stoneWall', 'South Shore', 180, 330, 5.4),
   ...along('stoneWall', 'Kite Hill Road', 40, 150, 5), ...along('splitRail', 'West Road', 210, 330, 5.6), ...along('stoneWall', 'Quiet Road', 90, 280, 5.8), ...along('splitRail', 'Harbour Road', 200, 320, -5.8), ...along('stoneWall', 'Back Gate', 20, 140, 5),
-  ['hayBales', 520, -96, 0.7, { n: 6, seed: 11 }], ['hayBales', 262, -34, 2.1, { n: 5, seed: 12 }], ['hayBales', 424, 214, 0.2, { n: 4, seed: 13 }],
+  ['hayBales', 512, -40, 0.7, { n: 6, seed: 11 }], ['hayBales', 262, -34, 2.1, { n: 5, seed: 12 }], ['hayBales', 424, 214, 0.2, { n: 4, seed: 13 }],
   ['corner', BEND.pos.x, BEND.pos.z, 0, { path: BEND.path, half: 1.6, solids: BEND.solids }],
   ['square', ...T, 0], ['busStop', STORY.busstop.x, STORY.busstop.z - 1.2, 0],
   ['poles', 0, 0, 0, { points: [-100, -68, -34, 0, 33, 66, 100, 132].map(x => [x, r1(streetZ(x) - 4.7)]) }],
   ['lampposts', 0, 0, 0, { points: [-104, -60, -17, 24, 67, 112].map(x => [x, r1(streetZ(x) + 4.7)]) }],
   ['lakeDock', ...lk('The Long Look', -128, 1.5).map(r1), face(1, 1.2), { length: 11 }],
   ['splitRail', 0, 0, 0, { points: [[560, -30], [566, -4], [582, 10], [602, 12]] }],
-  ['stoneWall', 0, 0, 0, { points: [[300, -72], [272, -58], [240, -50], [225, -51]] }], ['stoneWall', 0, 0, 0, { points: [[-196, 296], [-190, 318], [-196, 342], [-210, 356]] }],
+  // the small country things (src/homeCountry.js), each gate and stile in a gap of its wall
+  ['lanternWood', 0, 0, 0, { along: 'Lantern Wood' }], ['sundownBench', -590, -32, -1.57], ['hotSpring', -535, -291, -2.36], ['gardenPlots', 14, 94, 3.01], ['hedge', 72, 97, 0],
+  ['gate', 271.7, -57.9, 0.54, { w: 3.8 }], ['gate', -190.4, 319.8, 1.47, { w: 3.8, sign: 'MIND THE HENS' }], ['stile', 256, -53.65, 0.224, { wall: 1 }], ['stile', -193.2, 331.7, -1.835, { kind: 'ladder', wall: 1 }],
+  ...[[[300, -72], [273.6, -59]], [[269.8, -56.8], [256.88, -53.85]], [[255.12, -53.45], [240, -50], [225, -51]], [[-196, 296], [-190.2, 317.6]], [[-190.6, 322], [-193, 330.8]], [[-193.4, 332.6], [-196, 342], [-210, 356]]].map(points => ['stoneWall', 0, 0, 0, { points }]),
   ['hayBales', -606, 34, 0.4, { n: 7, seed: 3 }], ['hayBales', -286, 348, 1.2, { n: 5, seed: 6 }], ['orchardLadder', -168, 262, 0.7],
+  // the open country: great oaks to sit under, kites over the launch hill, stones, drifts of flowers (src/homeMeadows.js)
+  ...[[338, 134, 2.2, 1.05, 3], [548, -86, 0.4, 1.2, 5], [226, -4, 4.4, 0.95, 8], [-110, 604, 1, 0.9, 12]].map(([x, z, yaw, size, seed]) => ['greatOak', x, z, yaw, { size, seed, solids: [[x, z, 1.4 * size, 1.4 * size, 0]] }]),
+  ['kites', -118, 566, 1.9, { n: 5, seed: 4 }], ['kites', 640, -40, -0.6, { n: 3, seed: 9 }], ['topFlags', 47, -600, 0.35, { wide: 8 }],
+  ...[[330, 146, 0.4], [-128, 578, 1.2], [560, -74, 2]].map(([x, z, yaw]) => ['picnicTable', x, z, yaw, { solids: [[x, z, 1.9, 1.7, yaw]] }]),
+  ...[[280, -30, 2.6], [500, -128, 3.1], [612, -84, 2.2], [-20, 590, 2.4], [-84, 536, 1.8], [70, -590, 2], [-4, -536, 2.2], [316, 176, 2.3], [-120, -88, 2.4]].map(([x, z, w], i) => ['boulders', x, z, i, { seed: i + 2, at: [[0, 0, w], [w * 0.85, 0.5, w * 0.55], [-w * 0.6, w * 0.6, w * 0.4]], solids: [[x, z, w * 0.8, w * 0.7, i]] }]),
+  ...[[150, -22, 12], [232, -18, 12], [300, -56, 13], [118, 22, 9], [326, 128, 11], [372, 146, 10], [524, -70, 14], [576, -110, 13], [622, -58, 12], [482, -62, 11], [-92, 572, 12], [-26, 566, 11], [-52, 590, 12], [-140, -76, 12], [-104, -112, 11], [20, -594, 9], [-40, -510, 8], [66, 92, 8], [84, 116, 8], [-250, 300, 10], [-590, 20, 14], [-560, 54, 12], [-620, 60, 12]].map(([x, z, r], i) => ['flowerDrift', x, z, 0, { r, n: Math.round(r * 20), seed: i + 1 }]),
   ['overlook', 64, -606, 0.4], ['trailSign', 96, 66.5, -2.4, { words: 'THE LAKE' }],
 ];
 // ---------- planted trees: [x, z, size, 0 pine, 1 broadleaf] ----------
@@ -1099,9 +1108,9 @@ const [coop] = BUILDINGS;
 const asShed = ({ x, z, ...b }) => b;
 const places = {
   town: T, townFlat: 40, snug: 0.85, mud: 0.012, lowLifts: true,
-  buildings: BUILDINGS, pieces: PIECES, quiet: [...spots.map(([x, z]) => [r1(x), r1(z), 5.5]), ...BEND.clear], bare: PIECES.flatMap(p => p[4]?.points && (p[0] === 'stoneWall' || p[0] === 'splitRail') ? p[4].points.map(([x, z]) => [x, z, 2.2]) : []),
+  buildings: BUILDINGS, pieces: PIECES, quiet: [...spots.map(([x, z]) => [r1(x), r1(z), 5.5]), ...BEND.clear], bare: PIECES.flatMap(p => p[0] === 'greatOak' ? [[p[1], p[2], 10]] : p[0] === 'boulders' || p[0] === 'picnicTable' || p[0] === 'topFlags' ? [[p[1], p[2], 4]] : p[4]?.points && (p[0] === 'stoneWall' || p[0] === 'splitRail') ? p[4].points.map(([x, z]) => [x, z, 2.2]) : []),
   coop: { name: 'Homespoke Bike Co-op', x: coop.x - 6.6, z: coop.z, door: [coop.x - 4.5, coop.z], face: W1, sells: ['frame', 'drivetrain', 'brakes', 'tyres'], coffee: true, maps: true },
-  shopName: 'Spoke Street Cycles', framebuilder: 'Hill & Hollow Frames', framesNear: [-215, 40],
+  shopName: 'Spoke Street Cycles', framebuilder: 'Hill & Hollow Frames', framesOwn: 'frameshop', framesNear: [-215, 40],
   bar: 'The Good Enough',
   store: 'The Corner Store', storeAt: BUILDINGS.findIndex(b => b.sign === 'Corner Store'), post: 'Homespoke Post Office', postAt: BUILDINGS.findIndex(b => b.sign === 'Post Office'),
   barNear: [-240, 92], barOwn: { own: 'shopwood', w: 9, d: 9, h: 7, sign: 'The Good Enough', color: 0x4a5a4a, tint: 0x4a5a4a, seed: 9, roof: 'gable' }, innNear: [-250, 40], golfNear: [-262, 108],

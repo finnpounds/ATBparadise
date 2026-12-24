@@ -14,6 +14,7 @@ import { MOTELS } from './motels.js';
 import { CLUB } from './clubs.js';
 import { PEOPLE } from './people.js';
 import { OWN_SIZES, PIECE_SIZES } from './ownSizes.js';
+import { PLOTS, plotAt } from './homePlots.js';
 
 const under = (x, z) => world.height(x, z, false);
 // `v` along the way `a` faces and `u` to its right, from (x, z).
@@ -63,6 +64,7 @@ export function layFloors() {
   for (const b of world.BUILDINGS) if (OWN_SIZES[b.own]) ours(b.own, b, b.x, b.z, Math.atan2(...b.face), OWN_SIZES[b.own]);
   for (const [k, x, z, a = 0, o = {}] of world.PIECES) {
     if (PIECE_SIZES[k]) ours(k, null, x, z, a, PIECE_SIZES[k]);
+    if (PLOTS[k]) ours(k, true, x, z, a, { floors: plotAt(world, k, x, z, a, o).size.floors });              // the country's own small things: homePlots.js
     for (const [sx, sz, w, d, yaw] of o.solids ?? []) world.ownSolids(null, sx, sz, yaw, [{ x: 0, z: 0, w, d }]);
     if (!o.points) continue;
     if (k === 'poles' || k === 'lampposts') world.ownSolids(null, 0, 0, 0, o.points.map(([x, z]) => ({ x, z, w: 0.3, d: 0.3 })));
