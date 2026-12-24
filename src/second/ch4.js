@@ -66,7 +66,7 @@ async function nobody(how) {
   function* town() {
     const done = { lamp: false, door: false, bench: false }; evening = 0; T.place(0.92); T.evening(0, L); lamp.lean(1); lamp.seat(0); lamp.on(false); lamp.dark(0); door.open(0); paper.visible = false; bench.board(0); bench.nails.forEach(n => { n.visible = false; });
     door.leaf.position.set(0.3, 0.04, -0.7); door.leaf.rotation.set(-PI / 2 + 0.02, 0, 0);
-    S.done = done; S.town = { T, lamp, door, bench };
+    S.done = done; S.town = { T, L, lamp, door, bench };
     const list = () => S.count([['lamp', 'The lamp'], ['door', 'The door'], ['bench', 'The bench']].map(([id, name]) => done[id] ? `<div style="color:#ffe27a">✓ ${name}</div>` : `<div>☐ ${name}</div>`).join(''));
     let held = false; S.par((function* () { for (; ;) { const dt = yield; if (held) W.pose(dt); } })());
     const watch = () => G.at();
@@ -143,10 +143,10 @@ async function nobody(how) {
       leaf.position.set(0, 0, 0); leaf.rotation.set(0, 0, 0); sound.thunk(); input.rumble(0.6, 0.4, 130); yield* S.wait(0.3); W.hands = null; yield* S.wait(0.35);
       // And open.
       yield* S.press('Open it'); paper.visible = true; W.x = D0.x - 0.12; W.hands = [null, hand(V(D0.x + 0.37, 1.0, D0.z - 0.09))]; yield* S.wait(0.3); squeak(sound, 0.55, 0.02); const c = [V(D0.x + 1.0, 1.75, D0.z - 3.4), V(D0.x, 1.1, D0.z), 46];
-      S.par(S.shot(b, c, 1.7)); for (let e = 0; e < 1;) { e = Math.min(1, e + (yield) / 1.3); door.open(ease(e)); if (e > 0.5) W.hands = null; } W.look = [D0.x, 1.4, D0.z + 3];
+      S.par(S.shot(b, c, 1.7)); for (let e = 0; e < 1;) { e = Math.min(1, e + (yield) / 1.3); door.open(ease(e)); if (e > 0.5) W.hands = null; W.x = D0.x - 0.12 - 0.62 * ease(e * 1.4 - 0.4); } W.look = [D0.x, 1.4, D0.z + 3];
       yield* S.wait(1.4); cat.put(D0.x + 2.6, D0.z - 2.2, -1); cat.to = { x: D0.x + 0.75, z: D0.z - 0.75 }; yield* S.shot(c, [V(D0.x + 0.35, 1.55, D0.z - 2.1), V(D0.x, 1.2, D0.z), 40], 3); yield* S.wait(0.5); meow(sound, 0.04, 1.1); yield* S.wait(0.7);
       yield* S.press('Shut it'); for (let e = 0; e < 1;) { e = Math.min(1, e + (yield) / 0.8); door.open(1 - ease(e)); } paper.visible = false; sound.thunk();
-      yield* S.wait(0.5); done.door = true; tick(); W.look = null; W.z = D0.z - 1.3; free(); cat.to = null;
+      yield* S.wait(0.5); done.door = true; tick(); W.look = null; W.x = D0.x - 0.5; W.z = D0.z - 1.3; free(); cat.to = null;
     }
 
     // ---- The bench ----
@@ -191,7 +191,7 @@ async function nobody(how) {
       { const far = Math.max(1, d / 34); arrow.over(d < 5 ? null : goal[1], (all ? 2 : 2.9) + 0.6 * far, far); }
       if (G.on) L.tell(d < 9 ? (v < 3 ? L.say('off', 'Hop off') : '') : rode < 16 || idle > 4 ? S.btn('pedal', 'Ride to the arrow') : '');
       else if (d < 2.3) { L.tell(L.say('go', goal[3])); if (input.press) { L.tell(''); if (all) { yield* sit(); break; } yield* goal[2](); } }
-      else L.tell(G.byBike() ? L.say('on', 'Get on') : idle > 5 ? S.btn('stick', 'Walk') : '');
+      else L.tell(G.byBike() ? L.say('on', 'Get on') : idle > 5 ? S.btn('walk', 'Walk') : '');
     }
     yield* S.fade(1, 1); S.count();
   }
@@ -211,7 +211,7 @@ function silhouettes(H) {
   // Truing a wheel. A ball on a string. A broom for a partner. Up and down with a map. A cat, looking out. Somebody with their feet up, and a very big sandwich.
   const wheel = room(1, 1, true, TOWN.uncle, { z: 0.34, face: PI, hands: [[-0.09, 1.28, 0.42], [0.12, 1.08, 0.4]] }, (F, put) => { const spin = new THREE.Group(); spin.add(new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.022, 6, 30))); for (let i = 0; i < 9; i++) { const q = new THREE.Mesh(B(0.007, 0.6, 0.007)); q.rotation.z = i * PI / 9; spin.add(q); } const o = new THREE.Group(); spin.rotation.y = PI / 2; const h = new THREE.Group(); h.add(spin); o.add(h); o.position.set(0, 1.28, -0.24); put(o); const post = put(solid([[B(0.03, 0.9, 0.03), 0, 0, 0.8, -0.24]])); void post; let a = 0; return (t, dt) => { a += dt * (2.5 + 2 * Math.sin(t * 0.5)); h.rotation.x = a; F.want.hands[0][1] = 1.3 + 0.03 * Math.sin(t * 3); }; });
   const toss = room(0, 0, true, TOWN.kid, { z: 0.1, face: -PI / 2, hands: [[-0.12, 1.24, 0.36], null] }, (F, put) => { const m = kenModel(), ball = put(new THREE.Mesh(new THREE.IcosahedronGeometry(0.032, 2))), ken = put(m.ken); return t => { const q = t * 0.85 % 1.5, up = Math.min(1, q), y = up < 1 ? 4 * up * (1 - up) : 0, h = F.me.userData.life.hands[0]; if (!h) return; const z = F.want.z + h.x * Math.sin(-F.want.face) , hz = F.want.z + (-Math.sin(F.want.face) * h.x + Math.cos(F.want.face) * h.z); void z; F.want.hands[0][1] = 1.2 + 0.05 * Math.sin(up * PI * 2); ken.position.set(0, h.y + 0.02, hz); ball.position.set(0, h.y + 0.13 + 0.42 * y, hz + 0.02); }; });
-  const dance = room(2, 1, true, TOWN.pharmacist, { z: 0, beat: 0, dance: 1 }, (F, put) => { const b = put(broom()); return t => { F.want.beat = t * 1.9; F.want.face = t * 0.9; F.want.z = 0.2 * Math.sin(t * 0.7); b.position.set(0, 0.35 + 0.03 * Math.abs(Math.sin(t * 6)), F.want.z + 0.3 * Math.cos(t * 0.9)); b.rotation.x = 0.2 * Math.sin(t * 1.9); }; });
+  const dance = room(2, 1, true, TOWN.pharmacist, { z: 0, beat: 0, dance: 1 }, (F, put) => { const b = put(broom()); return t => { F.want.beat = t * 1.9; const way = clamp(2.6 * Math.sin(t * 0.6), -1, 1), a = PI / 2 * (1 - ease((way + 1) / 2) * 2 + 1); F.want.face = a; F.want.z = -0.16 * Math.cos(a) + 0.07 * Math.sin(t * 1.9 * PI); const lean = 0.16 * Math.sin(t * 0.95 * PI), side = Math.cos(a); F.want.hands = [[-0.1, 1.22, 0.34], [0.1, 1.02, 0.34]]; b.position.set(0, 0.03 + 0.03 * Math.abs(Math.sin(t * 1.9 * PI)), F.want.z + 0.36 * side); b.rotation.x = lean; }; });
   room(2, 2, false, TOWN.librarian, { hands: [[-0.2, 1.25, 0.36], [0.2, 1.25, 0.36]] }, (F, put) => { const m = put(new THREE.Mesh(B(0.02, 0.32, 0.46))); return t => { const q = 0.42 * Math.sin(t * 0.55), v = Math.cos(t * 0.55); F.want.z = q; F.want.face = v > 0 ? 0 : PI; m.position.set(0, 1.27, q + (v > 0 ? 0.42 : -0.42)); }; });
   room(1, 0, false, null, {}, (F, put) => { const c = theCat(); put(c.root); c.root.position.set(0, 0.79, 0.1); c.root.rotation.y = -PI / 2; c.root.scale.setScalar(1.25); return (t, dt) => { c.step(dt, 0, t); c.q.headYaw = 0.5 * Math.sin(t * 0.3); }; });
   room(0, 2, false, TOWN.sweeper, { rest: 1, face: 0.6 }, null);
@@ -241,7 +241,7 @@ async function night(how) {
         // His left hand: the lighter, or the cigarette, or in his pocket.
         const elbow = S.camera.position.clone().addScaledVector(fwd, 0.1).addScaledVector(side, -0.32).addScaledVector(up3, -0.44);
         if (mode === 'light') { const k = ease(up), p = tip.clone().addScaledVector(up3, -0.075 - 0.3 * (1 - k)).addScaledVector(side, -0.006 - 0.05 * (1 - k)).addScaledVector(fwd, 0.012); brass.root.position.copy(p); brass.root.quaternion.setFromRotationMatrix(M.makeBasis(side, up3, side.clone().cross(up3))); grip.copy(p).addScaledVector(up3, 0.015); arm.grip(grip, elbow, up3, 0.016, 0.62); flame.position.copy(p).addScaledVector(up3, 0.07); brass.root.visible = true; }
-        else if (mode === 'cig') { brass.root.visible = false; arm.grip(cig.localToWorld(grip.set(0.012, -0.004, 0)), elbow, up3, 0.008, 0.72); }
+        else if (mode === 'cig') { brass.root.visible = false; const drop = 0.34 * ease(1 - clamp((away - 0.3) / 0.45)); cig.localToWorld(grip.set(0.012, -0.004, 0)).addScaledVector(up3, -drop).addScaledVector(side, -0.4 * drop); if (drop > 0.33) arm.hide(); else arm.grip(grip, elbow, up3, 0.008, 0.72); }   // his hand is gone from under it before it's at his lips, or it would fill the whole view
         else if (mode === 'mouth') { arm.hide(); brass.root.visible = !!set; }
       }
     })());
@@ -301,7 +301,7 @@ async function forty(how) {
     W.put(SQUARE.x + 12.5, SQUARE.z + 0.4, -PI / 2); W.show(true); let told = 0;
     const want = { x: spots[0][0], y: 0, z: spots[0][1], face: PI / 2, rest: 0, look: null }, see = { on: true };
     // They all do whatever one of them does.
-    const them = dt => { const p = W.at(); men.forEach((m, i) => { const to = Math.atan2(p.x - spots[i][0], p.z - spots[i][1]), off = wrapA(to - yaw[i]), go = Math.abs(off) > 0.02 && see.on ? clamp(off * 5, -3, 3) * dt : 0; yaw[i] = wrapA(yaw[i] + go); }); const s = Math.sin(yaw[0]), c = Math.cos(yaw[0]); want.face = yaw[0]; want.look = [spots[0][0] + s * 5, 1.62, spots[0][1] + c * 5]; live(one, dt, want); men.forEach((m, i) => { m.position.set(spots[i][0], 0, spots[i][1]); m.rotation.set(0, i ? yaw[i] : one.rotation.y, 0); }); };
+    const them = dt => { const p = W.at(); men.forEach((m, i) => { const to = Math.atan2(p.x - spots[i][0], p.z - spots[i][1]), off = wrapA(to - yaw[i]), go = Math.abs(off) > 0.02 && see.on ? clamp(off * 5, -3, 3) * dt : 0; yaw[i] = wrapA(yaw[i] + go); }); const s = Math.sin(yaw[0]), c = Math.cos(yaw[0]); want.face = yaw[0]; want.look = [spots[0][0] + s * 5, 1.62, spots[0][1] + c * 5]; live(one, dt, want); men.forEach((m, i) => { m.visible = Math.hypot(camera.position.x - spots[i][0], camera.position.z - spots[i][1]) > (told < 0 ? 0.4 : 1.15); m.position.set(spots[i][0], 0, spots[i][1]); m.rotation.set(0, i ? yaw[i] : one.rotation.y, 0); }); };
     S.par((function* () { for (; ;) them(yield); })());
     const hello = () => { act(one, 'wave'); S.say('Hello, traveler.', 2.2); for (let i = 0; i < 9; i++) for (const [f, g] of [[132, 118], [150, 128], [126, 101]]) sound.tone({ type: 'triangle', freq: f * (0.94 + i * 0.015), to: g * (0.94 + i * 0.015), at: (f === 150 ? 0.32 : f === 126 ? 0.7 : 0) + i * 0.006, len: 0.26, vol: 0.011 }); };
     them(0.016); W.pose(0.016);
@@ -309,14 +309,14 @@ async function forty(how) {
     S.look(...a); S.dark = 1; S.par((function* () { for (let t = 0; t < 7.4;) { const dt = yield; t += dt; W.pose(dt); } })()); yield* S.fade(0, 0.4); yield* S.wait(1.5); hello(); yield* S.shot(a, up, 3.4); yield* S.wait(0.9);
     L.controls('walk'); W.cut(); let t = 0, inside = 0, next = 5;
     for (; ;) {
-      const dt = yield; t += dt; W.frame(dt); W.chase(dt); if (t < 3) L.tell(S.btn('stick', 'Walk')); else L.tell('');
+      const dt = yield; t += dt; W.frame(dt); W.chase(dt); if (t < 3) L.tell(S.btn('walk', 'Walk')); else L.tell('');
       if (Math.abs(W.x - SQUARE.x) < 6.6 && Math.abs(W.z - SQUARE.z) < 4.2) inside += dt;
       if ((next -= dt) < 0 && told < 9) { next = 6.5; told++; hello(); }
       if ((inside > 4.5 && told > 0 && next < 4) || (t > 26 && next < 4)) break;
     }
     // Up close: the same face, and past it the same face.
     L.controls(null); L.tell(''); const p = W.at(), near = spots.map(([x, z], i) => [Math.hypot(x - p.x, z - p.z), i]).sort((q, w) => q[0] - w[0]).find(q => q[0] > 0.9) ?? [0, 0], i = near[1], [mx, mz] = spots[i], d = Math.max(0.6, near[0]), ux = (p.x - mx) / d, uz = (p.z - mz) / d;
-    W.show(false); const eye = V(mx + ux * 1.15, 1.6, mz + uz * 1.15), face = [eye, V(mx, 1.56, mz), 44]; S.look(...face); yield* S.wait(1.5);
+    told = -1; W.show(false); const eye = V(mx + ux * 1.15, 1.6, mz + uz * 1.15), face = [eye, V(mx, 1.56, mz), 44]; S.look(...face); yield* S.wait(1.5);
     S.par(S.shot(face, [eye.clone().add(V(uz * 0.3, 0, -ux * 0.3)), V(mx + uz * 1.3, 1.58, mz - ux * 1.3), 40], 3.4)); yield* S.wait(0.5); yield* S.line('No.', 1.1); hello(); yield* S.wait(1.5);
     yield* S.line('No, no, no.', 1.7); S.dark = 1; sound.click(); yield* S.wait(0.5);
   }
@@ -359,20 +359,20 @@ async function people(how) {
     // Ida: up a stepladder, at the lamp, with a cloth.
     { const x = LAMP.x - 0.1, z = LAMP.z - 0.62; put(solid([[B(0.5, 0.05, 0.36), wood, 0, 1.12, 0], [B(0.5, 0.05, 0.3), wood, 0, 0.75, -0.16], [B(0.5, 0.05, 0.3), wood, 0, 0.38, -0.3], ...[-1, 1].flatMap(s => [[B(0.05, 1.2, 0.06), 0x7a5232, s * 0.27, 0.57, -0.22, 0.32, 0, 0], [B(0.05, 1.14, 0.05), 0x7a5232, s * 0.27, 0.56, 0.2, -0.12, 0, 0]])]), x, z); const p = folk('ida', MADE.ida, x, z, 0, { y: 1.145, look: [LAMP.x, 2.7, LAMP.z] }), rag = put(new THREE.Mesh(new THREE.IcosahedronGeometry(0.055, 0).scale(1, 0.6, 1), new THREE.MeshLambertMaterial({ color: 0xf4eedf })), 0, 0), q = V(0, 0, 0); let t = 0; p.busy = dt => { t += dt; p.want.hands = [[-0.1 + 0.07 * Math.sin(t * 5), 1.62 + 0.06 * Math.cos(t * 5), 0.4], [0.2, 1.3, 0.55]]; p.hand(0, q); rag.position.copy(q).z += 0.05; }; }
     // Somebody sweeping one square yard.
-    { const p = folk('sweeper', { ...TOWN.sweeper, kit: { ...TOWN.sweeper.kit, head: 'none', top: 'wool-sweater' } }, c.x + 1.5, c.z - 9.5, 0.4, {}), b = put(broom(), 0, 0), q = V(0, 0, 0), w = V(0, 0, 0), d = V(0, 0, 0); let t = 0; p.busy = dt => { const a = Math.sin(t * 2.6); t += dt; const k = Math.sin(t * 2.6), l = p.me.userData.life; if (a < 0 !== k < 0 && k > 0 && p.near(S.me(), 13)) sound.tone({ noise: true, freq: 1500, len: 0.22, vol: 0.018 }); p.want.hands = [[-0.14 + 0.16 * k, 0.98, 0.32], [0.06 - 0.05 * k, 1.28, 0.24]]; p.hand(0, q); p.hand(1, w); d.copy(w).sub(q).normalize(); b.quaternion.setFromUnitVectors(V(0, 1, 0), d); b.position.copy(q).addScaledVector(d, -q.y / Math.max(0.3, d.y)); void l; }; }
+    { const p = folk('sweeper', { ...TOWN.sweeper, kit: { ...TOWN.sweeper.kit, head: 'none', top: 'wool-sweater' } }, -62.4, 1.5, -1.9, {}), b = put(broom(), 0, 0), q = V(0, 0, 0), w = V(0, 0, 0), d = V(0, 0, 0); let t = 0; p.busy = dt => { const a = Math.sin(t * 2.6); t += dt; const k = Math.sin(t * 2.6), l = p.me.userData.life; if (a < 0 !== k < 0 && k > 0 && p.near(S.me(), 13)) sound.tone({ noise: true, freq: 1500, len: 0.22, vol: 0.018 }); p.want.hands = [[-0.14 + 0.16 * k, 0.98, 0.32], [0.06 - 0.05 * k, 1.28, 0.24]]; p.hand(0, q); p.hand(1, w); d.copy(w).sub(q).normalize(); b.quaternion.setFromUnitVectors(V(0, 1, 0), d); b.position.copy(q).addScaledVector(d, -q.y / Math.max(0.3, d.y)); void l; }; }
     // Dot: in at the door and out of it, looking for the shop.
     { const p = folk('dot', MADE.dot, DOOR.x, DOOR.z - 1.6, 0, {}); stuff.pop(); let n = 0, t = 0; p.busy = dt => { t += dt; const w = p.want; if (n === 0 && t > 1) { door.to = 1; n = 1; t = 0; } else if (n === 1 && t > 0.9) { p.go(DOOR.x + 0.05, DOOR.z + 1.4, 1.1); n = 2; t = 0; } else if (n === 2 && !p.to) { door.to = 0; n = 3; t = 0; } else if (n === 3 && t > 1.6) { p.go(DOOR.x + 1.6, DOOR.z + 0.4, 1.1); n = 4; } else if (n === 4 && !p.to) { p.go(DOOR.x + 0.1, DOOR.z - 1.6, 1.1); n = 5; } else if (n === 5 && !p.to) { w.face = 0; n = 0; t = -1.2; } door.k = (door.k ?? 0) + clamp((door.to ?? 0) - (door.k ?? 0), -dt * 1.4, dt * 1.4); door.open(ease(door.k)); }; }
     // One left over, on the bench he mended.
     { folk('left', TRAVELER, BENCH.x - 0.3, BENCH.z + 0.2, 0, { squat: 0.92, hands: [[-0.16, 0.62, 0.36], [0.16, 0.62, 0.36]] }); }
     // Bev, and a canoe on two trestles, a long way from any water.
     { const x = c.x + 12.2, z = c.z + 7, hull = new THREE.SphereGeometry(1, 16, 8, 0, PI * 2, PI / 2, PI / 2).scale(2.2, 0.38, 0.42).rotateX(PI); put(solid([[hull, 0x3f7d6a, 0, 0.82, 0], [B(4.3, 0.03, 0.03), wood, 0, 0.83, 0.4], [B(4.3, 0.03, 0.03), wood, 0, 0.83, -0.4], ...[-1.1, 1.1].flatMap(q => [[B(0.08, 0.08, 1.0), wood, q, 0.8, 0], [B(0.06, 0.82, 0.06), wood, q, 0.4, 0.38, 0.15, 0, 0], [B(0.06, 0.82, 0.06), wood, q, 0.4, -0.38, -0.15, 0, 0]])]), x, z, 0, 0.25); for (const q of [-1.4, -0.5, 0.4, 1.3]) stuff.push([x + q, z - q * 0.25, 0.45]); const p = folk('bev', MADE.bev, x + 0.2, z - 1.05, 0.1, {}), br = put(solid([[C(0.01, 0.012, 0.14, 6), wood, 0, 0, 0], [B(0.06, 0.05, 0.02), 0xf4eedf, 0, -0.09, 0]]), 0, 0), q = V(0, 0, 0); let t = 0; p.busy = dt => { t += dt; p.want.hands = [[-0.12 + 0.2 * Math.sin(t * 1.5), 1.02, 0.5], null]; p.hand(0, q); br.position.copy(q); br.rotation.set(-0.7, 0.1, 0.3 * Math.cos(t * 1.5)); }; }
-    const murph = folkIn(S, MADE.murph, c.x + 15, c.z - 13, -1, { rest: 3 });
+    const murph = folkIn(S, MADE.murph, c.x + 15, c.z - 13, -1, { rest: 0 });
     const all = [...Object.values(F), murph]; S.folk = F; S.murph = murph; S.par((function* () { for (; ;) { const dt = yield; for (const f of all) f.step(dt); } })());
 
     const world = ground([...T.trees, [LAMP.x, LAMP.z, 0.6], [BENCH.x - 0.45, BENCH.z, 0.4], [BENCH.x + 0.45, BENCH.z, 0.4], [DOOR.x - 0.55, DOOR.z, 0.12], [DOOR.x + 0.55, DOOR.z, 0.12], ...stuff]), W = walkKit(L, { world, edge: EDGE }); S.me = () => W.at(); S.later(() => { W.show(false); L.controls(null); });
-    W.put(-68.5, -9, -PI / 2); W.show(true); W.pose(0.016); let held = true; S.par((function* () { for (; ;) { const dt = yield; if (held) W.pose(dt); } })());
+    W.put(-66.8, 17, PI); W.show(true); W.pose(0.016); let held = true; S.par((function* () { for (; ;) { const dt = yield; if (held) W.pose(dt); } })());
     // The door on the first real house he sees; then the street, with people in it.
-    const s0 = [V(-64, 1.5, -5.6), V(-80, 1.5, -9), 50], s1 = [V(-64.6, 2.1, -7.6), V(-84, 1.5, -5), 54]; W.look = [-90, 1.5, -4]; S.look(...s0); S.dark = 1; S.wide(true); yield* S.fade(0, 1); yield* S.shot(s0, s1, 4.2); S.wide(false); W.look = null; held = false; L.controls('walk'); W.cut();
+    const s0 = [V(-69.6, 1.0, 20.6), V(-63, 2.3, 4), 50], s1 = [V(-67.3, 2.0, 20.7), V(-68, 1.6, 4), 56]; W.look = [-66, 1.5, -20]; S.look(...s0); S.dark = 1; S.wide(true); yield* S.fade(0, 1); yield* S.shot(s0, s1, 4.2); S.wide(false); W.look = null; held = false; L.controls('walk'); W.cut();
     const names = { pell: ['Yesterday? The bread comes out at six.'], captain: ['Was that before the tide, or after?'], clerk: ['It’s not on the board.'], otto: ['I’ve only got today’s.'], ida: ['It was dark. Then I had a lamp to do.'], sweeper: ['I’m still on this bit.'], dot: ['Hang on. I’ll look.'], left: ['Hello, traveler.'], bev: ['Is that a kind of varnish?'] };
     const asides = { captain: 'There’s a very tall ship over there.', clerk: 'Next.', bev: 'She floats. I’m nearly sure.', sweeper: 'Mind the clean bit.', otto: 'Still too hot.' };
     let t = 0, bread = false, spoke = 0; const heard = new Set();
@@ -382,7 +382,7 @@ async function people(how) {
       if (!bread && F.pell.near(p, 9)) { bread = true; S.say('Is that bread?', 2); spoke = 4; }
       for (const [id, words] of Object.entries(asides)) if (spoke < 0 && !heard.has(id) && F[id].near(p, 4.2)) { heard.add(id); S.say(words, 2.4); F[id].want.talk = true; S.par((function* () { yield* S.wait(2); F[id].want.talk = false; })()); spoke = 5; }
       if (till(dt, p)) return; } };
-    L.tell(S.btn('stick', 'Walk')); yield* roam(() => { if (t > 4) L.tell(''); return (heard.size >= 2 && t > 12 && spoke < 1) || t > 38; });
+    L.tell(S.btn('walk', 'Walk')); yield* roam(() => { if (t > 4) L.tell(''); return (heard.size >= 2 && t > 12 && spoke < 1) || t > 38; });
     // ---- Murph ----
     const come = () => { const p = W.at(), d = Math.hypot(p.x - murph.want.x, p.z - murph.want.z); murph.want.look = [p.x, 1.6, p.z]; if (d > 1.7) murph.go(p.x + (murph.want.x - p.x) / d * 1.5, p.z + (murph.want.z - p.z) / d * 1.5, Math.min(2.6, 1.2 + d * 0.12)); return d; };
     { const p = W.at(), a = W.yaw + 0.5; if (murph.near(p, 40) === false || Math.hypot(murph.want.x - p.x, murph.want.z - p.z) > 18) { murph.want.x = p.x + Math.sin(a) * 15; murph.want.z = p.z + Math.cos(a) * 15; murph.me.userData.life.placed = false; } }
@@ -398,13 +398,14 @@ async function people(how) {
     const ASK = Object.keys(names).filter(id => id !== 'left');
     for (; asked.size < 3;) {
       let who = null; yield* roam(() => { const q = W.at(); come2(q); const n = Object.keys(names).filter(id => !asked.has(id) && F[id].near(q, 2.6)).sort((a, b) => Math.hypot(F[a].want.x - q.x, F[a].want.z - q.z) - Math.hypot(F[b].want.x - q.x, F[b].want.z - q.z))[0]; const next = ASK.filter(id => !asked.has(id)).sort((a, b) => Math.hypot(F[a].want.x - q.x, F[a].want.z - q.z) - Math.hypot(F[b].want.x - q.x, F[b].want.z - q.z))[0]; arrow.over(n || !next ? null : V(F[next].want.x, F[next].want.y ?? 0, F[next].want.z), 2.9, 0.42); L.tell(n ? L.say('go', 'Ask') : ''); spoke = 1; if (n && input.press) { who = n; return true; } return false; });
-      asked.add(who); arrow.over(null); L.tell(''); L.controls(null); held = true; W.v = 0; const f = F[who], q = W.at(), face = Math.atan2(f.want.x - q.x, f.want.z - q.z), l = [q.x, 1.6, q.z], was = f.want.look; W.face = face; W.look = [f.want.x, (f.want.y ?? 0) + 1.55, f.want.z]; f.asked = true; f.want.look = l; murph.to = null;
+      asked.add(who); arrow.over(null); L.tell(''); L.controls(null); held = true; W.v = 0; const f = F[who], q = W.at(), face = Math.atan2(f.want.x - q.x, f.want.z - q.z), l = [q.x, 1.6, q.z], was = f.want.look; W.face = face; W.look = [f.want.x, (f.want.y ?? 0) + 1.55, f.want.z]; f.asked = true; f.want.look = l; murph.to = null; murph.me.visible = true;
       const sx = Math.cos(face), sz = -Math.sin(face), s = sx * from.x + sz * from.z > 0 ? 1 : -1, y = f.want.y ?? 0, sq = f.want.squat ? 0.5 : 0, cam = [V(q.x + sx * s * 0.62 - Math.sin(face) * 0.75, 1.72 + y * 0.3, q.z + sz * s * 0.62 - Math.cos(face) * 0.75), V(f.want.x, y + 1.45 - sq, f.want.z), 40];
       yield* S.shot([camera.position.clone(), V(f.want.x, y + 1.3 - sq, f.want.z), camera.fov], cam, 0.8);
       if (!at++) { W.more = { talk: true }; yield* S.line('What did you do yesterday?', 2); W.more = {}; } else if (at === 2) { yield* S.line('Yesterday?', 1.1); } else { yield* S.wait(0.3); }
       yield* S.wait(0.6); if (f.want.squat || who === 'dot') { f.want.talk = true; } yield* talk(f, names[who][0], 2.8); yield* S.wait(0.5); f.want.look = was; f.asked = false; held = false; W.look = null; L.controls('walk'); W.cut();
     }
-    function come2(q) { const e = Math.hypot(q.x - m.x, q.z - m.z); m.look = [q.x, 1.6, q.z]; if (e > 4.2) murph.go(q.x + (m.x - q.x) / e * 3, q.z + (m.z - q.z) / e * 3, Math.min(4, 1 + e * 0.3)); else if (e < 3.1) { murph.to = null; m.face = Math.atan2(q.x - m.x, q.z - m.z); } }
+    // Murph tags along on the right and a little ahead, where he's in the picture and never between it and the player.
+    function come2(q) { const sy = Math.sin(W.yaw), cy = Math.cos(W.yaw), x = q.x - cy * 1.7 + sy * 1.5, z = q.z + sy * 1.7 + cy * 1.5, e = Math.hypot(x - m.x, z - m.z); m.look = [q.x, 1.6, q.z]; if (e > (murph.to ? 0.3 : 1.3)) murph.go(x, z, Math.min(5, 1.1 + e * 0.9)); else if (murph.to) murph.to = null; if (!murph.to) m.face = Math.atan2(q.x - m.x, q.z - m.z); murph.me.visible = Math.hypot(camera.position.x - m.x, camera.position.z - m.z) > 1.5; }
     // ---- And back to him ----
     yield* S.wait(0.2); L.tell(''); L.controls(null); held = true; yield* S.fade(1, 0.3); murph.to = null; const X = c.x + 3.4, Z = c.z - 0.6; W.put(X, Z, PI * 0.5 + PI); W.pose(0.016); Object.assign(m, { x: X - 1.6, z: Z + 0.1, face: PI / 2, look: [X, 1.6, Z], rest: 0 }); murph.me.userData.life.placed = false; murph.step(0.016); W.look = [m.x, 1.8, m.z];
     const n1 = [V(X + 0.25, 1.62, Z + 0.52), V(m.x, 1.76, m.z), 34]; S.look(...n1); yield* S.fade(0, 0.35); yield* S.wait(0.9); yield* talk(murph, 'Nobody knows.', 2); yield* S.wait(0.9); yield* talk(murph, 'I’ve asked everyone.', 2.3); yield* S.wait(1.3);

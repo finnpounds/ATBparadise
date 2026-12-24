@@ -76,7 +76,7 @@ export function boxTown(scene, camera) {
     if (!flat) { put(B(0.8, 1.7, 0.8), 0xb5603f, w * 0.5, h.h + R * 0.72, 0); let q = null; for (let i = 0; i < 26; i++) { const a = i * 0.62, k = 0.2 + i * 0.034, c = p(w * 0.5 + 0.3 + k * Math.cos(a) + i * 0.045, h.h + R * 0.72 + 1.6 + k * Math.sin(a) + i * 0.09, 0); if (q) line(q, c, 0.08); q = c; } }
   }
   // Lollipop trees and flowers as tall as he is.
-  const trees = [], flowers = [], free = (x, z, d) => away(x, z) > d && !HOUSES.some(h => Math.hypot(h.x - x, h.z - z) < 7.5 + d) && Math.hypot((x - POND.x) / (POND.rx + 2.5), (z - POND.z) / (POND.rz + 2.5)) > 1 && [LAMP, DOOR, BENCH, SQUARE].every(q => Math.hypot(q.x - x, q.z - z) > 4 + d);
+  const trees = [], flowers = [], free = (x, z, d) => away(x, z) > d && !HOUSES.some(h => Math.hypot(h.x - x, h.z - z) < 7.5 + d) && Math.hypot((x - POND.x) / (POND.rx + 2.5), (z - POND.z) / (POND.rz + 2.5)) > 1 && [LAMP, DOOR, BENCH].every(q => Math.hypot(q.x - x, q.z - z) > 4 + d) && Math.hypot(SQUARE.x - x, SQUARE.z - z) > 13;
   for (let n = 0; trees.length < 70 && n < 3000; n++) { const x = (r() - 0.5) * 350, z = (r() - 0.5) * 290; if (free(x, z, 2) && !trees.some(t => Math.hypot(t[0] - x, t[1] - z) < 7)) trees.push([x, z, 0.5]); }
   for (let n = 0; flowers.length < 130 && n < 4000; n++) { const x = (r() - 0.5) * 350, z = (r() - 0.5) * 290; if (free(x, z, 0.8) && away(x, z) < 14 && Math.hypot(x - LAMP.x - 7, z - LAMP.z + 10) > 6 && !trees.some(t => Math.hypot(t[0] - x, t[1] - z) < 3)) flowers.push([x, z]); }
   const ball = new THREE.IcosahedronGeometry(1, 2), shell = [];
@@ -147,7 +147,7 @@ export function realTown(scene) {
   for (const [half, p] of ROADS) out.push([ribbon(half + 1.7, p, 0.012), 0xc9c0ae], [ribbon(half + 0.12, p, 0.02), 0xb3aa9a], [ribbon(half, p, 0.028), 0x6f6a66]);
   along(6, (x, z, a) => out.push([B(0.1, 0.006, 1.7), 0xe3c35a, x, 0.032, z, 0, a, 0]));
   // The square: brick, a ring of paler ones round the middle.
-  { const s = SQUARE; out.push([B(25, 0.05, 30), 0xa8705a, s.x + 2, 0.012, s.z - 1], [new THREE.RingGeometry(3.4, 3.9, 40).rotateX(-PI / 2), 0xd8cdb8, s.x, 0.042, s.z], [new THREE.RingGeometry(6.3, 6.6, 48).rotateX(-PI / 2), 0xc49a80, s.x, 0.042, s.z]); }
+  { const s = SQUARE; out.push([B(25, 0.05, 30), 0xa3897a, s.x + 2, 0.012, s.z - 1], [new THREE.RingGeometry(3.4, 3.9, 40).rotateX(-PI / 2), 0xd8cdb8, s.x, 0.042, s.z], [new THREE.RingGeometry(6.3, 6.6, 48).rotateX(-PI / 2), 0xb8a08e, s.x, 0.042, s.z]); }
   for (const h of HOUSES) {
     const c = paints[h.c] ?? h.c, w = h.w / 2, d = h.d / 2, put = (g, col, x, y, z, rx = 0, ry = 0) => { const [a, b] = from(h, x, z); out.push([rx || ry ? g.rotateX(rx).rotateY(ry) : g, col, a, y, b, 0, h.f, 0]); };
     put(B(h.w, h.h, h.d), c, 0, h.h / 2, 0); put(B(h.w + 0.14, 0.4, h.d + 0.14), 0x8f897e, 0, 0.2, 0);
@@ -172,7 +172,7 @@ export function realTown(scene) {
     if (h.kind === 'hall') { put(B(3, 3.4, 3), trim, 0, h.h + H + 0.7, 0); put(new THREE.ConeGeometry(2.4, 2.6, 4).rotateY(PI / 4), 0x4f7a6c, 0, h.h + H + 3.6, 0); put(C(0.95, 0.95, 0.08, 24).rotateX(PI / 2), 0xfffaf0, 0, h.h + H + 1.2, 1.54); put(B(0.07, 0.7, 0.04), 0x26272a, 0, h.h + H + 1.5, 1.6); put(B(0.5, 0.07, 0.04), 0x26272a, 0.2, h.h + H + 1.2, 1.6); }
   }
   // Trees with a crown each: they hold quite still.
-  const trees = [], free = (x, z, d) => away(x, z) > d && !HOUSES.some(h => Math.hypot(h.x - x, h.z - z) < 7.5 + d) && Math.hypot((x - POND.x) / (POND.rx + 2.5), (z - POND.z) / (POND.rz + 2.5)) > 1 && [LAMP, DOOR, BENCH, SQUARE].every(q => Math.hypot(q.x - x, q.z - z) > 5 + d);
+  const trees = [], free = (x, z, d) => away(x, z) > d && !HOUSES.some(h => Math.hypot(h.x - x, h.z - z) < 7.5 + d) && Math.hypot((x - POND.x) / (POND.rx + 2.5), (z - POND.z) / (POND.rz + 2.5)) > 1 && [LAMP, DOOR, BENCH].every(q => Math.hypot(q.x - x, q.z - z) > 5 + d) && Math.hypot(SQUARE.x - x, SQUARE.z - z) > 17;
   for (let n = 0; trees.length < 80 && n < 3000; n++) { const x = (r() - 0.5) * 350, z = (r() - 0.5) * 290; if (free(x, z, 2.4) && !trees.some(t => Math.hypot(t[0] - x, t[1] - z) < 8)) trees.push([x, z, 0.4]); }
   for (const [x, z] of trees) { const h = 5 + r() * 2.5, g = [0x5f8a45, 0x6f9a4c, 0x537d40][Math.floor(r() * 3)]; out.push([C(0.14, 0.24, h * 0.62, 7), 0x6b5140, x, h * 0.31, z]); for (let i = 0; i < 6; i++) { const a = i * 2.4, q = i ? 0.95 : 0; out.push([new THREE.IcosahedronGeometry(1.15 + 0.5 * r(), 1).scale(1, 0.82, 1), tone(g, 0.88 + 0.24 * r()), x + q * Math.cos(a), h * 0.7 + 0.42 * i * 0.6, z + q * Math.sin(a)]); } }
   // The pond, with a stone rim and reeds.

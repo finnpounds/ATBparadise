@@ -302,7 +302,7 @@ async function inside(how) {
   // Walking about till he is by the stand and asks for it.
   function* toStand(words) {
     G.walk([W.x, W.z, W.face]); S.dark > 0.5 && S.par(S.fade(0, 0.5)); arrow.over(V(middle.x, middle.y, middle.z), 2.7);
-    for (; ;) { const dt = yield; loose.step(dt); W.frame(dt); W.chase(dt); cat.step(dt, W); L.hits.on = L.hits.off = 0; const n = W.near(middle, 2.6); L.tell(n ? L.say('go', words) : input.stick.x || input.stick.y ? '' : S.btn('stick', 'Walk')); if (n && input.press) break; }
+    for (; ;) { const dt = yield; loose.step(dt); W.frame(dt); W.chase(dt); cat.step(dt, W); L.hits.on = L.hits.off = 0; const n = W.near(middle, 2.6); L.tell(n ? L.say('go', words) : input.stick.x || input.stick.y ? '' : S.btn('walk', 'Walk')); if (n && input.press) break; }
     S.hint(); L.fresh(); arrow.over(null); L.controls(null); sound.tock();
     // He stands behind it, to look at what he's doing.
     const p = V(middle.x + away.x * 0.75 + across.x * 1.35, 0, middle.z + away.z * 0.75 + across.z * 1.35); W.put(p.x, p.z, Math.atan2(-away.x - across.x * 0.9, -away.z - across.z * 0.9)); W.look = [middle.x, middle.y + 0.8, middle.z];
