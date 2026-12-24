@@ -20,13 +20,13 @@ export const PLACES = {
   // Homespoke, from its map's own list (/mnt/project-files/story-map/places.json). Not looked at on the land yet: `out` and every `face` may want a nudge.
   homespoke: {
     home: { x: 84, z: -23.3, face: Math.PI }, gate: { x: 84, z: -33.4, face: Math.PI },
-    street: { route: [[82, -43], [46, -35.5], [10, -28], [-30, -18], [-70, -8], [-100, 4], [-124, 14], [-146, 34], [-140, 58], [-110, 66], [-76, 66], [-44, 67], [-10, 72], [40, 82]], half: 3.4 },
+    street: { route: [[82, -38], [46, -35], [10, -28], [-30, -18], [-70, -9], [-101, -4.5], [-114, 3], [-118, 12], [-126, 24], [-142, 36], [-140, 52], [-127, 65], [-110, 73.4], [-76, 72.9], [-44, 72], [-10, 72], [40.6, 77.5]], half: 3.4 },
     busstop: { x: -18, z: -25.7, face: 0 }, sweeper: { x: -46, z: -6, face: Math.PI }, lasthouse: { x: -44, z: 80.4, face: Math.PI },
     disc: { x: 52, z: 103, face: 1.57, hedge: { x: 72, z: 97, face: 1.57 }, basket: { x: 92, z: 107 }, from: { x: -10, z: 72 } },
-    kendama: { x: 246, z: 110, face: 0 }, bird: { x: 399, z: 184, face: -1.57, tree: { x: 388, z: 187 } },
+    kendama: { x: 246, z: 110, face: 0 }, bird: { x: 399, z: 184, face: -1.57, tree: { x: 388, z: 187 }, ownTree: true },
     pond: { x: 358.5, z: 269, face: -1.77 }, cans: { x: -2, z: 404, face: Math.PI },
     launch: { x: -62, z: 554, face: 2.32, land: { x: 362, z: 168 } },
-    sandwich: { x: 347, z: 160, face: -1.57 }, fire: { x: 590, z: -18, face: -1.57 },
+    sandwich: { x: 347, z: 160, face: -0.8 }, fire: { x: 590, z: -18, face: -1.57 },
     morning: { x: 654, z: -104.8, face: -2.37 }, letout: { x: 430.3, z: -103.5 },
     corner: { x: 355, z: -60, face: -1.05, out: { x: 352, z: -58.3 } },
     // for chapters 3 to 12; The Big Ring has no stand-ins for these (`D.P.lamp ?? D.P.gate` while testing there)

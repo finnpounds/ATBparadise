@@ -359,6 +359,7 @@ export function stops(D) {
       const dt = yield; fl += dt;
       let roll = input.stick.x, pitch = clamp(input.stick.y, -1, 1); if (fl < 1.4) { roll *= 0.2; pitch = 0; }
       const high = g.y - height(g.x, g.z); if (high < 14 && fl < 6) pitch = Math.max(pitch, 0);
+      const off0 = wrap(g.heading - p.face); if (fl < 14 && Math.abs(off0) > 1) roll = off0 > 0 ? Math.max(roll, 0.35) : Math.min(roll, -0.35);   // not straight back into the hill
       if (land && fl > 40 && Math.abs(roll) < 0.1) { const to = wrap(D.toward(g.x, g.z, land.x, land.z) - g.heading); roll = clamp(-to * 0.8, -0.35, 0.35); }   // left to itself it finds its own way there
       stepGlide(g, dt, { pitch, roll }, wind, height, half, () => (fl < 25 && high < 45 ? 0.75 : 0.1)); x = g.x; z = g.z; fy = g.y;
       wing.position.set(g.x, g.y + 1.2, g.z); const nose = -0.04 - 0.008 * (g.v - 10) + g.path * 0.9; wing.rotation.set(-nose, g.heading, g.bank, 'YXZ'); {
