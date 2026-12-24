@@ -29,7 +29,7 @@ A step is a generator: `const dt = yield` waits a frame. Each step sets its own 
 ## In the world, D
 
 **Held**: the story has the camera and the buttons.
-- `D.rideTo({ way: D.wayTo(place, before), name })`: he rides there. `D.place`, `D.park`, `D.show('ride' | 'stand' | 'none')`, `D.ride(dt)`, `D.chase(dt)`, `D.eyes(place)` (his own eyes), `D.cat`, `D.catTo`, `D.catSit`, `D.dress(parts)` (what he rides), `D.clock(hour)`.
+- `D.rideTo({ way: D.wayTo(place, before), name })`: he rides there, with the way shown (`D.guide`, below). Always give `name`: it is what the player reads. `D.place`, `D.park`, `D.show('ride' | 'stand' | 'none')`, `D.ride(dt)`, `D.chase(dt)`, `D.eyes(place)` (his own eyes), `D.cat`, `D.catTo`, `D.catSit`, `D.dress(parts)` (what he rides), `D.clock(hour)`.
 - `const F = D.folk(who, x, z, face)`: somebody. `F.walk(x, z)`, `F.see(point)`, `F.do('wave')`, `F.want`, `F.tag('hedge')` (a player's name over the head), `F.still = true` (gone offline: stopped dead until false). `D.cyclist(who, CITY[0]).go(points)`.
 
 **Free**: `yield* D.free(function* () { ... }, { hour, month, bike })`. The whole game runs, as in Explore, HUD, map, shops and all, and your generator watches. It ends, to black, when the generator returns. After chapter four the bench he mended is there too, with somebody new on it each time you come back (samebench.js); `bench: false` leaves it out, for a scene in real life.
@@ -198,3 +198,13 @@ Chapters nine and ten (2026-12-24). Finn's: seasons, a helicopter to mend and li
 - The last of the way he really rode is kept as `note('track', points)`, and lies in the snow to his window that night and next morning. `blanket` and `track` in ch10after.js draw it.
 - The lost glove in ten: on the windowsill at home, in the snow by his gate while he is in the game.
 - What a free stretch's people say sits higher on the screen in nine (`over()` in ch9lifts.js), clear of the game's own prompts.
+
+## Where to go, and a scene that wouldn't end (Finn, 2026-12-24)
+
+Finn, playing chapter one: "where to go is a little confusing", and of the kendama: "the guy on the bike comes up to you. it just has no end."
+
+- **`D.guide(way, name)`** (outdoors.js) is on for the whole of every held ride (`D.rideTo`): at the top an arrow, the place and how far it is by the way, and yellow arrows on the ground along it, every ten meters, every five round a bend. One mesh, one draw call. Before, a small arrow showed for three seconds and then only once he had been lost for four. Size, color and spacing are Claude's.
+- The free parts have the game's own goal line, and the story turns it on whatever Explore's setting says (`goalLine: 'on'` in boot.js); Explore's setting is not touched.
+- **The kendama** ends nine seconds after the kid has stopped, at the next trick landed, or at twenty whatever you do. The hint stays up. Played by script: 32 s with tricks landed, 42 s with none, 99 s at five frames a second (it was 86, 86 and 344).
+- The cause: `D.cyclist` stopped somebody up to 0.1 m short of the end, and `stopped` was only true within 0.04 m, so nobody ever counted as there. The end of chapter twelve and the race in chapter ten waited on it too. Keep the two numbers alike.
+- Never count frames (`+= 1 / 60`) in a scene: count `dt`, and where somebody could be left standing, the clock on the wall as well, because the story's `dt` is never over 0.05 s and a slow machine makes its seconds long. A scene that waits for the player to do something well must also end without it.
