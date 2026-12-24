@@ -5824,10 +5824,10 @@ async function counters() {
   expect(doors.length === Object.keys(shops).length, `${doors.length} doors for ${Object.keys(shops).length} shops`);
   for (const d of doors) {
     expect(!world.walkBlocked(d.x, d.z, height(d.x, d.z)) && surfaceAt(d.x, d.z) !== 'water' && S.doorAt(d.x, d.z) === d, `${d.sign}: no way to its door`);
-    for (let round = 0; round < 3; round++) for (const o of d.shop.stock(shopper)) {
+    for (let round = 0; round < 3; round++) for (const o of d.shop.stock(shopper).flatMap(q => q.more ? q.more().slice(0, 1) : [q])) {
       wares++;
       expect(o.price > 0 && o.name && !/undefined|NaN/.test(o.name + o.note), `${d.sign} sells ${o.name} for ${o.price}: ${o.note}`);
-      if (o.part) { expect(PARTS[o.part[0]]?.some(q => q.id === o.part[1]), `${d.sign}: no such part as ${o.part}`); shopper.bought.push(o.key); } else o.give(shopper);
+      if (o.part) { expect(PARTS[o.part[0]]?.some(q => q.id === o.part[1]), `${d.sign}: no such part as ${o.part}`); shopper.bought.push(o.key); } else o.give?.(shopper);
     }
   }
   return { S, doors, wares };
@@ -5860,6 +5860,22 @@ if (MAP_ID === 'fourwinds') {
   const seats = STREET.benches.filter(([x, z, a]) => world.walkBlocked(x + Math.sin(a) * 0.8, z + Math.cos(a) * 0.8, height(x, z)));
   expect(!seats.length, `town benches with no room in front: ${seats}`);
   const { S, doors, wares } = await counters();
+  // Matt (bespoke.js; Finn, 2026-12-24): a cut and a cloth, half down, a ride, and it is yours; one thing at a time; nobody else sells it.
+  {
+    const B = await import('./src/bespoke.js'), A = await import('./src/apparel.js'), E = await import('./src/economy.js'), { RIDER } = await import('./src/saves.js'), d = doors.find(q => q.sign === B.MATT.brand);
+    const s = { odo: 100, bought: [], closet: [...Object.values(A.START)], kit: { ...A.START } }, all = B.PIECES.length, look = () => d.shop.stock(s), got = [];
+    expect(d && Math.hypot(B.MATT.x - d.x, B.MATT.z - d.z) < 3 && !world.walkBlocked(B.MATT.x, B.MATT.z, height(B.MATT.x, B.MATT.z)) && [B.MATT.table, B.MATT.rail].every(([x, z]) => world.walkBlocked(x, z, height(x, z))), 'Matt does not stand by his door, or his table is not solid');
+    expect(new Set(B.PIECES.map(p => p.id)).size === all && [...B.SHIRTS, ...B.PIECES].every(p => A.CLOTH[p.id] === p && p.late && p.stock === 'maker' && p.slot in A.KIT) && Object.values(B.MATT.who.kit).every(id => id === 'none' || A.CLOTH[id]) && RIDER.includes('bespoke'), 'what Matt makes is not among the clothes, or his orders not the rider\'s');
+    const hi = d.shop.hello(s), made = look().filter(o => o.more && /^Have/.test(o.name));
+    expect(hi.includes(B.MATT.name) && d.shop.hello(s) !== hi && made.length === Object.keys(B.CUTS).length && look().filter(o => o.key).length === 2 && B.SHIRTS.every(p => look().some(o => o.name === `${p.brand} ${p.name}`)), 'Matt does not say who he is once, offer every cut, or have two things on the rail');
+    made[0].more()[1].give(s);
+    expect(s.bespoke.id && !look().some(o => /^Have/.test(o.name)) && look()[0].wait && !look()[0].give && !B.ready(s), 'Matt takes a second order, or has the first done at once');
+    s.odo += B.WAIT; look()[0].give(s); got.push(s.closet.at(-1));
+    expect(s.bespoke.id === null && s.bespoke.n === 1 && s.kit[A.CLOTH[got[0]].slot] === got[0] && look().some(o => /^Have/.test(o.name)) && B.ADMIRED.includes(A.remarkOn(s, 0)), 'what Matt made is not yours, on you and remarked on');
+    for (let k = 0; k < 3; k++) for (const shop of [0, 1, 2]) expect(!E.rack(shop, { ...s, odo: k * 4000 }).some(o => A.CLOTH[o.id].stock === 'maker'), 'another shop sells what Matt makes');
+    s.closet = [...s.closet, ...B.SHIRTS.map(p => p.id), ...B.PIECES.map(p => p.id)]; look()[0].more()[0].give(s); expect(look().length === 1 && B.tamaColour(s) === B.TAMAS.black[1] && look()[0].more().length === 2, 'Matt sells you what you have');
+    console.log(`Matt: ${B.SHIRTS.length} PDOX shirts and ${all} pieces, ${Object.keys(B.CUTS).length} cuts in ${Object.keys(B.CLOTHS).length} cloths, each ${(B.WAIT / 1609.344).toFixed(1)} miles of riding to make.`);
+  }
   for (const b of infill) if (b.front.sign) expect(doors.some(d => d.b === b), `${b.front.sign} has a sign and no counter`);
   for (const d of doors) expect(!world.walkBlocked(d.x, d.z, height(d.x, d.z)), `nobody can stand at the door of ${d.b.front.sign}`);
   for (const t of TOWNS) for (const b of t.buildings) if (b.front?.kind in COUNTRIES) for (const q of world.BUILDINGS) if (q !== b) expect(Math.abs(q.x - b.x) > (q.w + b.w) / 2 || Math.abs(q.z - b.z) > (q.d + b.d) / 2, `${t.name}: two buildings in one place at ${b.x}, ${b.z}`);

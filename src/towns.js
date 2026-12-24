@@ -7,6 +7,7 @@
 // painted lines, lamps, tables, benches... each list as its drawing's header has it.
 import * as world from './world.js';
 import { MAP_ID } from './maps.js';
+import { MATT } from './bespoke.js';
 
 export const STREET = { paved: [], kerbs: [], crossings: [], lines: [], pits: [], fountains: [], posters: [], lamps: [], tables: [], benches: [], tubs: [], racks: [], clocks: [], bunting: [], pots: [], props: [] };
 // The same a town at a time, { name, buildings, street }, Hollis first: main.js draws each by itself. Empty on every other map.
@@ -29,7 +30,7 @@ const HOLLIS_WAS = clock => [
   [30, 18, { face: S, color: ORANGE, h: 7.6, roof: 'flat', porch: false, front: shop('Bottom Bracket Pizza', 0xb3312f, { color: 0x7a2030, blade: 'PIZZA' }) }],
   [62, 20, { face: S, color: BUFF, h: 9, roof: 'flat', porch: false, front: { kind: 'cinema', sign: 'The Repack', bill: ['ALL SEATS TODAY', 'COASTER BRAKES ON FIRE'] } }],
   [-95, -18, { face: N, color: ORANGE, h: 10.4, roof: 'flat', porch: false, front: shop('The Garment Rack', 0x7a4b8a, { color: 0x4a2f5a, top: 'tank' }) }],
-  [-95, 19, { face: S, color: SAGE, h: 9.6, roof: 'flat', porch: false, front: { kind: 'flats', house: true } }],
+  [-95, 19, { face: S, color: SAGE, h: 9.6, roof: 'flat', porch: false, front: shop(MATT.brand, 0xd9483b, { color: 0x26323b, blade: 'CLOTHES' }) }],
   [100, -18, { face: N, color: BUFF, h: 9.6, roof: 'flat', porch: false, front: { kind: 'flats', house: true } }],
   [100, 19, { face: S, color: 0x8f9fae, h: 9.6, roof: 'flat', porch: false, front: { kind: 'flats', house: true } }],
   [-18, -62, { face: N, porch: false, color: 0xf2efe6, front: { kind: 'church' } }],
@@ -159,6 +160,7 @@ export function layTowns({ clock = true } = {}) {
     const keep = list.filter(p => !world.pavedAt(p[0], p[1]) && !laid.some(b => Math.abs(p[0] - b.x) < b.w / 2 + 0.6 && Math.abs(p[1] - b.z) < b.d / 2 + 0.6) && !STREET.props.some(q => Math.hypot(p[0] - q[1], p[1] - q[2]) < 1.6));
     if (keep.length < list.length) { list.length = 0; for (const p of keep) list.push(p); }
   }
+  for (const [[x, z], hw] of [[MATT.table, 0.65], [MATT.rail, 0.8]]) world.addSolid(x, z, 0, 1, hw, 0.32);   // Matt's sewing table and his rail
   for (const [x, z, r] of STREET.fountains) world.addSolid(x, z, 0, 1, r * 0.85, r * 0.85);
   for (const [x, z] of STREET.posters) world.addSolid(x, z, 0, 1, 0.5, 0.5);
   for (const [kind, x, z, yaw = 0] of STREET.props) if (SOLID[kind]) world.addSolid(x, z, Math.sin(yaw), Math.cos(yaw), ...SOLID[kind]);

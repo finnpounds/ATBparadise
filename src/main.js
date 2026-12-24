@@ -139,6 +139,8 @@ import { layMetro, METRO, stationAt, legs as metroLegs } from './metro.js';
 import { createMetro } from './metroMesh.js';
 import { layMachines, liftWorks, ask as askMachines } from './machines.js';
 import { layMainStreet } from './mainstreet.js';
+import { MATT, GOSSIP } from './bespoke.js';
+import { buildBench } from './bespokeMesh.js';
 import { layTowns, STREET, TOWNS } from './towns.js';
 import { buildStreet } from './cityMesh.js';
 import { clearThings } from './clearance.js';
@@ -1315,6 +1317,12 @@ function buildLocal(px, pz) {
     if (g) g.visible = far < reach + 40;
     return far;
   };
+  if (TOWNS.length) {                                     // Matt at his sewing table, outside his shop (bespoke.js)
+    const far = show('matt', MATT.x, MATT.z, 160, () => { const g = person(MATT.who); g.userData.who = { me: g, name: MATT.name, x: MATT.x, z: MATT.z, facing: MATT.facing }; return g; });
+    if (far < 160 && localMade.has('matt')) standing(localMade.get('matt').userData.who, px, pz);
+    const off = ([x, z]) => [MATT.x - x, MATT.z - z];      // the drawing looks down its own +z, turned about to face the street
+    show('matt:bench', MATT.x, MATT.z, 120, () => { const g = buildBench({ table: off(MATT.table), rail: off(MATT.rail) }); g.rotation.y = MATT.facing; return g; });
+  }
   for (const a of locals()) {
     const far = show(a.id, a.x, a.z, 160, () => { const g = person(a.look); g.userData.who = { me: g, name: a.who, x: a.x, z: a.z, facing: a.facing }; return g; });
     if (far < 160 && localMade.has(a.id)) standing(localMade.get(a.id).userData.who, px, pz);
@@ -3292,7 +3300,7 @@ function riderEvents(list) {
     if (meetups.event(e)) continue;
     if (e.kind.startsWith('group')) groupEvent(e);
     if (e.kind === 'say') e.r.waveAt = performance.now();
-    if (e.kind === 'say') toast(`${e.r.name}: “${(Math.random() < 0.3 && remarkOn(state, Math.random() * 9, look.snow > 0.3)) || e.text}”`, 3);   // now and then it's your clothes they notice
+    if (e.kind === 'say') toast(`${e.r.name}: “${(Math.random() < 0.3 && remarkOn(state, Math.random() * 9, look.snow > 0.3)) || (TOWNS.length && Math.random() < 0.08 && GOSSIP[Math.floor(Math.random() * GOSSIP.length)]) || e.text}”`, 3);   // now and then it's your clothes they notice
     if (e.kind === 'calls') speak(e.r.name, 'Broken down by the trail', `“${e.text}” Stop by them and press ${padSeen ? 'd-pad ◀ ▶' : 'Enter'}.`, 9);
     if (e.kind === 'gone') toast(`${e.r.name} got it going and rode off.`);
     questRiderEvent(e);
@@ -4597,7 +4605,7 @@ function subtitleFrame(now) {
 function talkCard(name, words) { hush(); speech = { line: lineOf(name, '', words, 9, { passing: true, spoken: true, held: true }) }; sayPiece(); }
 // Somebody's words in a toast ("Dez: “Nice bike.”") are speech too: along the bottom at once if nobody is speaking or only another such
 // was, else let go, since it was only in passing. What is left of it (who hands you what, the button) stays a toast.
-const NAMES = ROSTER.map(r => r.name).sort((a, b) => b.length - a.length);
+const NAMES = [...ROSTER.map(r => r.name), MATT.name].sort((a, b) => b.length - a.length);
 function toast(text, seconds = 4) {
   const h = workshop.isOpen() ? null : wordsIn(text, NAMES);
   if (h) {

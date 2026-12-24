@@ -52,6 +52,7 @@ import { wakeYear } from './clock.js';
 import { buildSights } from './sightMesh.js';
 import { millWorks } from './machines.js';
 import { doorAt, isOpen } from './mainstreet.js';
+import { tamaColour } from './bespoke.js';
 import { VIEWS } from './viewpoints.js';
 import { STREET } from './towns.js';
 import { DRAWS } from './drawbridges.js';
@@ -290,6 +291,8 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
   // The kendama (kenMesh.js).
   const kd = new THREE.Group(), kenG = new THREE.Group(), tamaG = new THREE.Group();
   kenParts(put, kenG, tamaG);
+  const tamaBall = tamaG.children[0];                        // in the colour of the one you bought, if you did (bespoke.js)
+  tamaBall.material = tamaBall.material.clone();
   const stringLine = stringMesh();
   // A ring round the cup or spike being aimed at: faint while it is picked, bright green once the tama can be met.
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.034, 0.042, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, depthTest: false, side: THREE.DoubleSide }));
@@ -3296,6 +3299,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     const f = mode.facing;
     me.position.y = ground(me.position.x, me.position.z);
     me.rotation.y = f;
+    tamaBall.material.color.setHex(tamaColour(state));
     const K = poseKen(k, mode, me.position, f, dt, { x: aim.x }), { R, U, hf, H0, H, st, flying, tamaHeld, kenAt, tamaAt, tie, fist: fistAt } = K;
     kenG.position.copy(kenAt); kenG.quaternion.copy(K.kenQ);
     tamaG.position.copy(tamaAt); tamaG.quaternion.copy(K.tamaQ);
@@ -4002,11 +4006,14 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
   }
 
   // A counter on Main Street (mainstreet.js): one list, bought from until you back out of it.
-  function openStreetShop(d, sel = 0) {
+  function openStreetShop(d, sel = 0, again = false) {
     if (!isOpen(d)) { toast(`${d.sign}: shut. ${d.shop.machine === 'brewery' ? 'The tanks have stopped, and so has the beer.' : 'The pump has stopped, and the plants are thirsty.'}`, 4); return; }
-    const items = d.shop.stock(state);
-    openMenu(`${d.sign} · ${state.caps} caps<div style="font-size:14px;font-weight:400;opacity:.8">${d.shop.say}</div>`, items.map((o, i) => ({ label: `${o.name} · ${o.price} cap${o.price === 1 ? '' : 's'}`, note: o.note, go: () => {
-      if (state.caps < o.price) toast(`${o.price} caps: you have ${state.caps}.`, 2.5);
+    const who = d.shop.who, leave = afoot ? 'Back outside' : 'Back on the bike';
+    // items: what is on this list; up: back to the list it came from (an item with `more` opens another).
+    const list = (title, items, at, up) => openMenu(`${title} · ${state.caps} caps<div style="font-size:14px;font-weight:400;opacity:.8">${d.shop.say}</div>`, items.map((o, i) => ({ label: `${o.name} · ${o.price} cap${o.price === 1 ? '' : 's'}`, note: o.note, go: () => {
+      if (o.more) return list(o.title, o.more(), 0, () => openStreetShop(d, i, true));
+      if (o.wait) toast(o.wait, 3);
+      else if (state.caps < o.price) toast(`${o.price} caps: you have ${state.caps}.`, 2.5);
       else {
         state.caps -= o.price;
         if (o.key) state.bought.push(o.key);
@@ -4014,8 +4021,10 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
         if (o.chart) chart?.();
         sound.pickup?.(); toast(o.part ? `Bought: ${o.name}. In My parts.` : o.done ? o.done : o.note === 'Hop up, two minutes' ? 'Very nice.' : `Bought: ${o.name}.`, 2); save();
       }
-      openStreetShop(d, i);
-    } })), { sel: Math.max(0, Math.min(sel, items.length - 1)), back: afoot ? 'Back outside' : 'Back on the bike' });
+      openStreetShop(d, up ? 0 : i, true);
+    } })), { sel: Math.max(0, Math.min(at, items.length - 1)), back: up ? 'Something else' : leave, up, talk: afoot ? who : null });   // on the bike there is no walker for the view to come round from
+    list(d.sign, d.shop.stock(state), sel);
+    if (d.shop.hello && !again) { speech?.say(who.name, d.shop.hello(state)); save(); }
   }
 
   // The trunk within reach of (x, z), for a hammock strap: its side within a metre.
