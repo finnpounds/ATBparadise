@@ -577,11 +577,11 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
       return F.stations.some(s => near2(s, P, 3)) ? 'skeet' : null;
     },
     help(pad, touch) {
-      const fire = pad ? '✕ or R2' : touch ? 'Fire' : 'Space or a mouse button', aimed = pad ? 'Left stick aims' : touch ? 'The stick or a finger on the view aims' : 'The mouse or A D W S aim', out = pad ? '◯' : touch ? 'Menu' : 'Esc';
-      const how = { long: `${fire} shoots · hold still and it steadies · the marks are the farther plates · ${pad ? '□' : touch ? 'Zoom' : 'R'} zooms`,
+      const fire = pad ? '✕ or R2' : touch ? 'Fire' : 'Space or a mouse button', own = !!G?.field && !touch, aimed = own ? (pad ? 'Right stick aims' : 'The mouse aims') : pad ? 'Left stick aims' : touch ? 'The stick or a finger on the view aims' : 'The mouse or A D W S aim', out = pad ? '◯' : touch ? 'Menu' : 'Esc';
+      const how = { long: `${fire} shoots · hold still and it steadies · the marks are the farther plates · ${own ? (pad ? 'L2' : 'right click') : pad ? '□' : touch ? 'Zoom' : 'R'} zooms`,
         archery: `hold ${fire} to draw, let go to loose · green dot at ${US.yd(18)} yards, the marks at ${US.yd(30)} and ${US.yd(45)}`, pops: `shoot what pops up, not the blue · dot at ${US.yd(15)} yards`,
         skeet: `${fire} calls the clay, again shoots · swing through it and shoot in front` }[{ steel: 'long', clays: 'skeet' }[G?.kind] ?? G?.kind];
-      return `${aimed} · ${how} · ${out} ${G?.field ? 'puts it down' : 'gives up'}`;
+      return `${aimed} · ${how} · ${out} ${G?.field ? `puts it down${own ? ', and so does walking off' : ''}` : 'gives up'}`;
     },
     marks(full) {
       const out = [];

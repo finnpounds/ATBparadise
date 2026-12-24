@@ -122,7 +122,7 @@ const SHAPES = {
   tbar: [[0.05, 1.3, 0.05, 0x444444, 0, -0.65, 0], [0.22, 0.3, 0.22, 0xc0362c, 0, -1.4, 0], [0.04, 0.7, 0.04, 0x9aa0a6, 0, -1.9, 0], [0.9, 0.06, 0.06, 0x9aa0a6, 0, -2.25, 0]],
 };
 // The cabin you ride in has its windows down, so you are seen in it, and so is a smoke.
-const OPEN_CABIN = [...SHAPES.gondola.filter(b => b[1] < 0.5 || b[0] < 0.1), [1.9, 1.05, 1.9, 0xc0362c, 0, -3.225, 0], [1.95, 0.1, 1.95, 0x2a3440, 0, -2.68, 0],
+export const OPEN_CABIN = [...SHAPES.gondola.filter(b => b[1] < 0.5 || b[0] < 0.1), [1.9, 1.05, 1.9, 0xc0362c, 0, -3.225, 0], [1.95, 0.1, 1.95, 0x2a3440, 0, -2.68, 0],
   ...[-0.9, 0.9].flatMap(x => [-0.9, 0.9].map(z => [0.1, 1, 0.1, 0xc0362c, x, -2.15, z]))];
 // A bike elevator: a dark rail slot along the road with a grey cover and white footplate marks, a housing at each end.
 function drawCable(scene, l) {

@@ -32,7 +32,7 @@ A step is a generator: `const dt = yield` waits a frame. Each step sets its own 
 - `D.rideTo({ way: D.wayTo(place, before), name })`: he rides there. `D.place`, `D.park`, `D.show('ride' | 'stand' | 'none')`, `D.ride(dt)`, `D.chase(dt)`, `D.eyes(place)` (his own eyes), `D.cat`, `D.catTo`, `D.catSit`, `D.dress(parts)` (what he rides), `D.clock(hour)`.
 - `const F = D.folk(who, x, z, face)`: somebody. `F.walk(x, z)`, `F.see(point)`, `F.do('wave')`, `F.want`, `F.tag('hedge')` (a player's name over the head), `F.still = true` (gone offline: stopped dead until false). `D.cyclist(who, CITY[0]).go(points)`.
 
-**Free**: `yield* D.free(function* () { ... }, { hour, month, bike })`. The whole game runs, as in Explore, HUD, map, shops and all, and your generator watches. It ends, to black, when the generator returns.
+**Free**: `yield* D.free(function* () { ... }, { hour, month, bike })`. The whole game runs, as in Explore, HUD, map, shops and all, and your generator watches. It ends, to black, when the generator returns. After chapter four the bench he mended is there too, with somebody new on it each time you come back (samebench.js); `bench: false` leaves it out, for a scene in real life.
 - `D.goal('Find the pile', place)`: the line at the top, the arrow and the pin. `D.goal(null)` takes it away.
 - `yield* D.reach(place, meters)`; `D.me()` is the player, riding or on foot.
 - `yield* D.taken(place, 'mend the lamp', meters)` waits for the action button there. `D.offer(place, words, go)` is the same without waiting, for "in any order". A place may be a function, for somebody who walks.
@@ -48,7 +48,10 @@ A step is a generator: `const dt = yield` waits a frame. Each step sets its own 
 - `openHome` in home.js has every choice (`season`, `night`, `windows`, `cast`). `H.prompt` is the whole scene at the desk: he types, sends, it thinks, it's done, he picks up the controller. `first`: a line he types and takes back. `play: false`: he doesn't pick it up. For more than that, `H.deskThings()`, `H.typeLine`, `H.pickUp`, `H.S.shot` and the room's own numbers (top of home.js).
 - What happens on his step, at the gate or in the street is held, in the world, on the real house.
 
+`note('lighter', 'gone')` and `noted('lighter')` in save.js remember small things for later chapters. Used so far: `lighter` is `'step'` from chapter 4 on, left on the porch rail. List yours here.
 `note('lighter', 'gone')` and `noted('lighter')` in save.js remember small things for later chapters. Used in 5 and 6: `cap: 'pocket'` (the bottle cap from the street, off his desk), `lighter: 'gone'` (then it lies on the mended bench in the game), `apple: 'his'` (Murph gives him one after three holes), `core: { x, z }` (where he threw it, for chapter 12's tree; missing if he never ate it), `did-disc`, `did-lure`, `did-camera`, `did-tent`, `did-glider`, `crossed` (the cat has walked behind his screen and out into the game), `captain` (his log, six lines at most).
+`note('lighter', 'gone')` and `noted('lighter')` in save.js remember small things for later chapters. List yours here.
+- Chapter 8: `ch8` ({ done: ids of what is mended, at: the one in hand }), `gate` ('squeaks', then 'quiet'), `baker` ({ late, thing: 'oven', asleep: names, crust: 'cat', 'him' or null if skipped }, for chapter 9), `murph` ('squeak').
 
 Places by name: `D.P.square`. places.js holds them for each island. Homespoke's are the real ones; add yours there, from the map's list, and give The Big Ring a stand-in if you need one.
 
@@ -70,8 +73,8 @@ Several people write these chapters, so this is where one leaves off and the nex
 | 6 | Round New Year, by day | July | A tent, a sleeping bag, a fish | The same | `cap: 'pocket'`, `lighter: 'gone'`, `captain`, `did-…` |
 | 7 | Early January (10.2): night, dusk, a bright 10:02 | July, 7pm, then days | Bike and pockets untouched. Cat asleep on the bed | onTime_44, hedge, kenlord9000, Guest 7, quiet_please, as names over heads | `ida`, `kendama`, `chickadee`, `face`, `bag` |
 | 8 | Mid January (10.3), clear, very cold, 7:33 | July, the loose sky; ends 8:36am, fair | The same. Cat on the hedge at home | wrongshoes | `gate: 'quiet'`, `murph: 'squeak'`, `ch8` |
-| 9 | Late January (10.5), gray, then the sunset | July midday, then January for good | He puts a coat on | | `coat`, `glides.fixed`, the four lifts turn |
-| 10 | The same night, the storm; next morning | January, 8:12am, clear, deep snow | On foot by his house, bike there, no cast. Cat in the street | | `track`, `STORM.left` |
+| 9 | Late January (10.5), gray, then the sunset | July midday, then January for good | He puts on the coat he chose | | `coat` (what he took off the rack), `nine` (how far he is), `tea`; the four lifts turn |
+| 10 | The next night, the storm; next morning | The same night, then the ride home at 9:36pm, then a clear morning, deep snow | No coat and no cast: what he has on at the desk. On foot by his house, bike there. Cat in the street | | `track`, `STORM.left` |
 | 11 | A Wednesday in late March (0.7), early; ends that evening | The same hour, the same fog | He stops at the top of the corner and logs off there | | `statue: [x, z, face]`, a scarf on it |
 | 12 | Thursday, 10:40, then the first warm day of April (1.6) | Shut | The green city bike off the wall, cat in the basket, the cap in his pocket. The cast comes off | | Everything open; no Murph |
 
@@ -118,8 +121,11 @@ Four movements: there is no weather (2 to 4). He orders it (5, 6). It does thing
 
 - **The last sky** (Finn, 2026-12-24, for 11 and 12: "something outside of human natural beauty that could still exist on this earth somehow... a special Northern Lights or something... jaw-dropping with the color palette that would be jaw-dropping in real life"). It is only ever over the real world, and chapter 5's average sunset is what it pays off, so no sky before it may be this good. `src/second/lastsky.js`; nobody else uses it.
 - Months are as seasons.js has them, from 0 on March 1: late October 7.8, mid January 10.5, the thaw 0.7, the warm day 1.6, July 4.5.
-- `D.sky(kind, { wind, from, ease })`: 'clear', 'fair', 'high', 'grey', 'fog', 'rain', 'shower', 'storm', or 'snow' in any month. wind in mph, 0 for dead still. ease: come over slowly. It stays until changed; `D.sky()` gives it back to the game.
+- `D.sky(kind, { wind, from, ease })`: 'clear', 'fair', 'high', 'grey', 'fog', 'rain', 'shower', 'storm', 'broken', 'mackerel', 'towers', 'drizzle', 'sunshower', 'thunder', or 'snow' in any month. wind in mph, 0 for dead still. ease: come over slowly. It stays until changed; `D.sky()` gives it back to the game.
+- `D.sunset(name)`: 'plain', 'gold', 'ember', 'rose', 'slit' (with sky 'grey') or 'storm', evening or morning, until `D.sunset()`. Left alone, the clouds decide. Big nights never come in this story.
 - `D.rush({ hours, months, hour, month, on })`: the hours and months running, that many to a second; on() from 0 to 1 is how fast just now. `D.sun(f)`: the sun where f says. Both end with the step. A new month repaints the woods a little at a time, so months run at 0.1 a second at most; a guess, not measured on Finn's Mac.
+- `D.sky(kind, { wind, from, ease })`: 'clear', 'fair', 'high', 'grey', 'fog', 'rain', 'shower', 'storm', or 'snow' in any month. wind in mph, 0 for dead still. ease: come over slowly. It stays until changed; `D.sky()` gives it back to the game.
+- `D.rush({ hours, months, hour, month, on })`: the hours and months running, that many to a second; on() from 0 to 1 is how fast just now. `D.sun(f)`: the sun where f says. Both end with the step. A new month repaints the woods a little at a time, so keep months to 0.1 a second while he rides. Measured headless on Homespoke (the script's time only, no graphics card; median and 95th percentile of a frame): standing still 3.4 and 3.6 ms, 0.1 months a second 7 and 14 ms, 0.25: 10 and 16, 0.5: 13 and 21, 1: 14 and 20, with a frame of 31 to 38 ms at each quarter month. A held shot can take 0.5 to 0.75. Not measured on Finn's Mac.
 - For the exact matches in 9 to 11 the two sides are drawn by different code (home.js's window, the game's sky): keep one small table of the storm's numbers (hour, wind, how thick the snow, when the lightning) and let both read it.
 - When he is only playing, between missions, the sky wanders by itself as in Explore up to chapter 8. From 9 it is held to what it is at home.
 
@@ -175,3 +181,17 @@ Picking plants is another thread's (kneel, a handful at a time): call its functi
 Finn, 2026-12-24, instead of "This is so bad. I love it.": "wow, I thought AI was better than this. And then ... honestly, it's pretty fun, though. Or, wait, this is chill. Like, doing, like, little tricks and stuff with the bike. You know, 180 or a backflip or something."
 So (toy.js): "Wow." "I thought AI was better than this." with the hand; then the ramp stands on the path right on the way, tall enough (1.75 m) that a hop off it at an easy 7 m/s is time for a backflip or a 360, and the hint says how. The first trick landed gets "Honestly, it’s pretty fun, though.", the second
 "Wait. This is chill." Whoever does none hears the first of those when the three kendama tricks are done. Ridden by script on 2026-12-24: a backflip and a 360 both land. Not felt by Finn yet.
+
+## January, and the power cut
+
+Chapters nine and ten (2026-12-24). Finn's: seasons, a helicopter to mend and lifts to start; the shared sunset ("fantastic"); the power cut ("so awesome", the moment the story builds to): "I'm on the bike, no cast, it's snowing. Awesome, alright", the hand looked at in first person, and himself seen through the window. Words, shots and numbers are Claude's. Finn has not played either yet.
+
+- **Nine** (`ch9.js`, `ch9lifts.js`, `ch9sunset.js`): he asks for seasons and goes for a beer; six months go by on the laptop with only the cat to see it, and it stops in January. Steps `ask`, `january`, `lifts`, `up`, `sunset`. `lifts` is one free stretch: a coat from Murph's rack, bread from the baker's sled, the helicopter dug out (there is a patch of July under it), mended and flown, then four lifts, one job each. How far he is is kept in `note('nine', { coat, bread, dug, fixed, n })`, so it goes on from there.
+- `D.stopped` is a set of lift names standing still (main.js asks it); `helifix.hold(true)` keeps the helicopter from being flown, `buried()` says so to flying.js. Both are let go as the step ends.
+- **The sunset** is drawn once: the game's picture is on the laptop, and the same canvas is the window over his bed (`window2`), with his own street's roofs in front. So it is the same cloud for cloud. He never turns round. It is meant to be lovely and no more: the best sky is chapter twelve's.
+- **The wrong forecast**: `D.forecast` is what the phone box says all through nine, the day before the storm, and the only time it is wrong. Chapter ten clears it. Nobody remarks on it.
+- **Ten** (`ch10.js`, `ch10ride.js`, `ch10after.js`): `night`, `cut`, `ride`, `window`, `wake`, `smoke`, `morning`. One storm for both sides: `STORM` in `storm.js` (hour, month, wind, how thick, when the last flake falls); the snow, the wind and the lightning there are used by the room, the street and the ride alike. `lightsOut(D)` puts out every lamp and window in the world for as long as the step lasts.
+- On the ride there is no way to fail or be late: the cat waits, the map has only home on it, and being lost sets him back on the road. In his red sweatshirt, not the coat: it is what the one asleep at the desk has on.
+- The last of the way he really rode is kept as `note('track', points)`, and lies in the snow to his window that night and next morning. `blanket` and `track` in ch10after.js draw it.
+- The lost glove in ten: on the windowsill at home, in the snow by his gate while he is in the game.
+- What a free stretch's people say sits higher on the screen in nine (`over()` in ch9lifts.js), clear of the game's own prompts.

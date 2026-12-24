@@ -9,12 +9,14 @@ import { GLIDER, HELI, rollOn, createGlide, stepGlide, createThermals, createHel
 import { windAt } from './wind.js';
 import { CULL } from './farland.js';
 import { bakeFlat } from './partMesh.js';
-import { gliderMesh, createPilot, lineMesh } from './gliderMesh.js';
-import { planRun, takeOff, swungBack, handsDown, gap, prone, standing, between, touchIn, stepFlare, letGo, smooth } from './pilotpose.js';
+import { gliderMesh, createPilot, lineMesh, foldMesh, ONBACK } from './gliderMesh.js';
+import { FALL, createFall, foldWing, stepFall, openWing, stepOpen, mustOpen, mayFold } from './freefall.js';
+import { planRun, takeOff, swungBack, handsDown, gap, prone, standing, between, touchIn, stepFlare, letGo, trailing, falling, leaping, caught, smooth } from './pilotpose.js';
 import * as US from './units.js';
 import * as helifix from './helifix.js';
 import * as call from './helicall.js';
 import { heliMesh, heliPilot, createWash } from './heliMesh.js';
+import { createHeliCat } from './helicat.js';
 
 const mats = {};
 const mat = (c, two = false) => mats[c + (two ? 'd' : '')] ??= new THREE.MeshLambertMaterial({ color: c, side: two ? THREE.DoubleSide : THREE.FrontSide });
@@ -81,6 +83,11 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     pilot.group.updateMatrixWorld(true);
     smokeAt = { tip: pilot.group.localToWorld(sip.held.tip()), mouth: pilot.group.localToWorld(pilot.seen.mouth.clone()), vel, dir: [Math.sin(f.heading), Math.cos(f.heading)] };
   }
+  // Folded away and opened again, as often as you like (freefall.js has the rules; f.fall while it is folded, f.opening while it catches). pack: how far the wing is
+  // folded; loose: how far the body has gone from lying under it to falling free (both 0 to 1); swung: the body thrown forward as it catches; nose: how head down
+  // you fall; off: seconds since you jumped off something, or null; asked: the button pressed a little too soon, kept a moment; tied: s the camera still goes along with you.
+  const fold = { pack: 0, loose: 0, swung: 0, since: 9, nose: 0, wing: 0, dive: 0, wide: 0, fast: {}, off: null, auto: 0, asked: 0, tied: 0, from: null, no: 0 };
+  const calmAir = () => Object.assign(fold, { pack: 0, loose: 0, swung: 0, since: 9, nose: 0, wing: 0, dive: 0, wide: 0, fast: {}, off: null, auto: 0, asked: 0, tied: 0, from: null, no: 0 });
   const cue = document.createElement('div');
   cue.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);color:#fff;font:600 14px system-ui;text-shadow:0 1px 3px #000;text-align:center;display:none;pointer-events:none;white-space:pre-line;z-index:5';
   document.body.appendChild(cue);
@@ -141,7 +148,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
   // the bike rolling behind on its lines, and off the end; the flight itself starts then, where and as fast as it always has. FROM: m behind the launch it starts.
   const FROM = 0.5;
   function start(l) {
-    dropWing();
+    dropWing(); calmAir();
     const s = Math.sin(l.out), c = Math.cos(l.out), ground = d => world.height(l.x + s * (d - FROM), l.z + c * (d - FROM));
     const w = who?.() ?? look();
     wing = gliderMesh(SAILS[l.i % SAILS.length]); pilot = createPilot(w, look()); lines = [lineMesh(), lineMesh()];
@@ -174,19 +181,68 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     thermals.start(f.x, f.z, l.out, sun(), f.y);
     sound.whoosh();
   }
+  // Off anything, anywhere, at any height and speed (Finn, 2026-12-24: "You should be able to hang glide from the balloon at any point"): x, y, z where your feet
+  // are, heading the way you leap, vx, vy, vz how fast what you leap from is going, name what it is called. You leap, fall a moment and the wing opens by itself;
+  // from then on it is a flight like any other. The bike comes with you from wherever it is drawn now. False if you are flying already.
+  const STANDS = 1.85;                                                  // m from the soles up to where the harness hangs
+  function jump({ x, y, z, heading, vx = 0, vy = 0, vz = 0, name = 'jump' }) {
+    if (f || run || hf) return false;
+    dropWing(); calmAir();
+    const m = bikeMesh(), wind = state.wind ? windAt(state.wind, x, z, 1) : [0, 0], s = Math.sin(heading), c = Math.cos(heading);
+    fold.from = { at: m.position.clone().sub(Q.set(x, y + STANDS, z)), q: m.quaternion.clone() };
+    if (fold.from.at.length() > 6) fold.from = null;                      // left behind somewhere: it is just there on its lines
+    wing = gliderMesh(SAILS[6]); pilot = createPilot(who?.() ?? look(), look()); lines = [lineMesh(), lineMesh()];
+    scene.add(wing, pilot.group, ...lines);
+    setRider(false); seatBike();
+    f = createFall({ x, y: y + STANDS - 1.2, z, heading, vx: vx + s * 2.6, vy: vy + 1.9, vz: vz + c * 2.6 }, wind);
+    f.name = name;
+    Object.assign(flare, { up: 0, down: 0 }); Object.assign(weight, { roll: 0, pitch: 0 });
+    Object.assign(fold, { pack: 1, loose: 1, off: 0, auto: 1.1, tied: 2 });
+    beep = vario = 0; camYaw = heading; swing = tilt = tip = 0;
+    camera.getWorldDirection(eyeAt).multiplyScalar(7).add(camera.position); last.set(x, y + STANDS - 1.2, z);
+    thermals.start(x, z, heading, sun(), y);
+    cue.style.display = 'block'; sound.whoosh();
+    return true;
+  }
+  // The button, and the wing that opens by itself: near the ground, or a second after a jump.
+  function folding(dt, input, wind) {
+    fold.asked = input.fold ? 0.8 : Math.max(0, fold.asked - dt); fold.no = Math.max(0, fold.no - dt);
+    if (f.fall) {
+      const late = mustOpen(f, wind, world.height), due = fold.auto > 0 && f.fall.t >= fold.auto;
+      if (!late && !due && !(fold.asked && f.fall.t >= FALL.least)) return;
+      const fast = Math.hypot(...f.fall.u);
+      openWing(f, late); Object.assign(fold, { since: 0, asked: 0, auto: 0, tied: 2.6 });
+      sound.unfurl?.(); input.jolt?.(Math.min(1, 0.3 + fast / 60), 0.5, 180);
+    } else if (fold.asked && !up && fold.since > 0.55 && flare.up <= 0) {
+      fold.asked = 0;
+      if (!mayFold(f, wind, world.height)) { fold.no = 2.5; return; }
+      foldWing(f, wind); Object.assign(fold, { tied: 2, auto: 0, off: null });
+      sound.furl?.(); input.jolt?.(0.2, 0.4, 80);
+    }
+  }
   // Everything as it is drawn: W where the wing is and how it lies, P the pilot's pose. lying: 0 upright (plumb, whatever the wing does) to 1 flat under it and
   // going with it. rolling: the bike on its wheels behind, at that speed; hung: how far it has swung up under the harness since.
-  const E = new THREE.Euler(), WM = new THREE.Matrix4(), IP = new THREE.Matrix4(), Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), P1 = new THREE.Vector3(), P2 = new THREE.Vector3(), tow = { y: 0 };
+  const E = new THREE.Euler(), WM = new THREE.Matrix4(), IP = new THREE.Matrix4(), Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), SW = new THREE.Matrix4(), P1 = new THREE.Vector3(), P2 = new THREE.Vector3(), tow = { y: 0 };
   // How the bike stands at a spot: each wheel a hoop resting on whatever it touches first, so it rolls up onto the ramp's first plank and never through it.
   const RIM = 0.34, hoop = (x, z, s, c, d) => { let top = -Infinity; for (let j = -3; j <= 3; j++) { const e = j * 0.1; top = Math.max(top, world.height(x + s * (d + e), z + c * (d + e)) + Math.sqrt(RIM * RIM - e * e) - RIM); } return top; };
   const wheels = (x, z, s, c) => { const hf = hoop(x, z, s, c, 0.5), hr = hoop(x, z, s, c, -0.5); return { y: (hf + hr) / 2, pitch: Math.atan(hf - hr) }; };
-  function draw(dt, W, P, { lying = 0, rolling = null, hung = 1, item = null, down, high } = {}) {
+  function draw(dt, W, P, { lying = 0, rolling = null, hung = 1, item = null, down, high, free } = {}) {
     const s = Math.sin(W.heading), c = Math.cos(W.heading), m = bikeMesh(), g = pilot.group;
     wing.position.set(W.x, W.y, W.z); wing.rotation.set(-W.nose, W.heading, W.bank, 'YXZ'); wing.updateMatrix();
     g.position.copy(wing.position); g.rotation.set(-W.nose * lying, W.heading, W.bank * lying, 'YXZ'); g.updateMatrix();
     IP.copy(g.matrix).invert(); WM.multiplyMatrices(IP, wing.matrix);
     // The bike: slung under the wing; towed on its wheels in the run; and, coming in to land, level under you, its wheels where the ground will be.
-    M.multiplyMatrices(wing.matrix, seat).decompose(P1, Q1, S);
+    M.copy(wing.matrix);
+    if (fold.loose > 0) {                                                // falling, it hangs off you on longer lines, and swings about on them
+      const k = smooth(fold.loose), t = f.t;
+      M.multiply(SW.compose(P1.set(0, -0.26 * k, -0.12 * k), Q1.setFromEuler(E.set(k * (0.12 * Math.sin(t * 2.3) - 0.1), k * 0.12 * Math.sin(t * 1.3), k * 0.16 * Math.sin(t * 1.8 + 1))), S.set(1, 1, 1)));
+    }
+    M.multiply(seat).decompose(P1, Q1, S);
+    if (fold.from) {                                                     // jumped: from where it was lashed, onto its lines
+      const k = smooth(fold.off, 0, 1);
+      P2.copy(fold.from.at).add(wing.position); P1.lerpVectors(P2, P1, k); Q1.slerpQuaternions(fold.from.q, Q1, k);
+      if (k >= 1) fold.from = null;
+    }
     let lean = W.bank, pitch = W.nose;
     const behind = -0.95 - size.max.z;
     if (rolling != null || hung < 1) {
@@ -216,7 +272,14 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
       const feet = [-1, 1].map((q, i) => at(pedal?.[i]?.position.x ?? q * 0.14, L.bb[1] + 0.05, L.bb[2] + q * half * 0.17).toArray());
       P = between(P, { hip: hip.toArray(), lean: Math.atan2(neck.z - hip.z, neck.y - hip.y), yaw: 0, roll: 0, head: 0.1, look: 0, pelvis: 0.6, feet, toe: [0, 0] }, flare.down, 0.1);
     }
-    const seen = pilot.pose(P, { wing: WM, down, sit: flare.down, bars, item, dt, high });
+    const seen = pilot.pose(P, { wing: WM, down, sit: flare.down, bars, item, dt, high, free, strapped: fold.pack < 0.12 });
+    // Folded, the wing itself goes from over you onto your back.
+    foldMesh(wing, fold.pack);
+    if (fold.pack > 0) {
+      const k = smooth(fold.pack, 0.25, 1);
+      M.multiplyMatrices(g.matrix, pilot.chest).multiply(ONBACK).decompose(Q, Q2, S);
+      wing.position.lerp(Q, k); wing.quaternion.slerp(Q2, k);
+    }
     // Its lines, from the harness to the head tube and the saddle.
     const L = m.userData.L, hold = P2.copy(seen.hip).applyMatrix4(g.matrix), gone = flare.up > 0.6;
     lines.forEach((o, i) => { if (gone) o.visible = false; else o.userData.span(hold, Q.set(...(i ? L.saddle : L.headTop)).applyMatrix4(m.matrix)); });
@@ -239,7 +302,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     const roll = !wet && !world.blocked(g.x, g.z) ? rollOn(g) : 0;
     putBike(r ? r.x : g.x, r ? r.z : g.z, r ? r.heading ?? g.heading : g.heading);
     if (roll > 0) Object.assign(bike, { vx: Math.sin(g.heading) * roll, vz: Math.cos(g.heading) * roll });
-    if (wet) scrap(left);
+    if (wet || fold.pack > 0) scrap(left);
     else dropped = { mesh: left, x: g.x, z: g.z, heading: g.heading, v: Math.hypot(g.gx ?? 0, g.gz ?? 0), t: 0, y0: left.position.y - world.height(g.x, g.z), nose: -left.rotation.x, bank: left.rotation.z };
     const first = L.n === (L.para ?? 0), best = far > L.far;
     L.n++; L.far = Math.max(L.far, far); L.long = Math.max(L.long, secs);
@@ -262,17 +325,35 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
   }
   // The camera: behind and a little above, swung by the right stick. On the ramp and coming in it is lower, nearer and off to one side, so you see
   // yourself under the wing. x, y, z: the glider (its feet, not its wing). air: 0 on the ramp to 1 flying.
+  // Falling, and while the wing catches, it goes along with you (`last`: where you were a frame ago) and only its place beside you changes: up behind your shoulders, looking
+  // down past you at the ground; then round to exactly where it would be trailing the glider, so it hands over without a jolt.
+  const last = new THREE.Vector3(), OFF = new THREE.Vector3(), EYE = new THREE.Vector3(), OFFV = new THREE.Vector3(), EYEV = new THREE.Vector3();
+  const spring = (at, v, to, w, dt) => { for (const a of ['x', 'y', 'z']) { v[a] += ((to[a] - at[a]) * w * w - 2 * w * v[a]) * dt; at[a] += v[a] * dt; } };   // there without a kick, whenever it is sent somewhere else
   function look0(dt, x, y, z, heading, air, input) {
     swing += ((input.lookX || 0) * 2.6 - swing) * Math.min(1, dt * 6);
     tilt += ((input.lookY || 0) - tilt) * Math.min(1, dt * 6);
     let turn = heading - swing - camYaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn));
     camYaw += turn * (1 - Math.exp(-2.2 * dt));
-    const v = f?.v ?? 0, path = f?.path ?? 0, near = Math.max(1 - air, flare.up), mix = (a, b) => a + (b - a) * near;
+    const v = f?.v ?? 0, path = f?.fall ? 0 : f?.path ?? 0, near = Math.max(1 - air, flare.up), mix = (a, b) => a + (b - a) * near;
     const home = flare.down, a = camYaw + 0.62 * (1 - air) - 0.3 * flare.up * air * (1 - home),   // home: over the last half second it comes round to where the chase camera takes over
        sx = Math.sin(a), sz = Math.cos(a), cx = Math.sin(camYaw), cz = Math.cos(camYaw), far = mix(10, air < 1 ? 6 : 6.6 - v / 5 + home * (v / 5 - 0.7)), gx = x - sx * far, gz = z - sz * far;
     // It tips over with a dive and up with a swoop, a little behind the wing, and keeps up with it at speed.
     tip += ((Math.abs(path) > 0.2 ? path - Math.sign(path) * 0.2 : 0) - tip) * (1 - Math.exp(-3 * dt));
-    camera.position.lerp(Q.set(gx, Math.max(y + mix(3.4, 0.75 + 1.15 * home) - tilt * 3 - tip * 8, world.height(gx, gz) + 1.2), gz), 1 - Math.exp(-(5 + 0.35 * Math.max(0, v - GLIDER.fast)) * dt));
+    const rate = 5 + 0.35 * Math.max(0, v - GLIDER.fast);
+    if (fold.tied > 0) {
+      const q = f.fall, down = q ? smooth(-f.vy, 4, 40) : 0;
+      OFF.copy(camera.position).sub(last); EYE.copy(eyeAt).sub(last);
+      if (q) Q.set(-sx * (6.4 - 2.2 * down), 2.6 + 2.4 * down - tilt * 3, -sz * (6.4 - 2.2 * down));
+      else Q.set(gx - x - (f.gx ?? 0) / rate, mix(3.4, 0.75 + 1.15 * home) - tilt * 3 - tip * 8 - f.vy / rate, gz - z - (f.gz ?? 0) / rate);
+      spring(OFF, OFFV, Q, 4, dt); last.set(x, y, z); camera.position.copy(last).add(OFF);
+      camera.position.y = Math.max(camera.position.y, world.height(camera.position.x, camera.position.z) + 1.2);
+      if (q) Q.set(cx * (3 - 1.2 * down), 0.6 - 1.6 * down, cz * (3 - 1.2 * down)); else Q.set(cx * mix(6, 1.2 + 0.8 * home), -0.4 + mix(0, 0.45 + 0.15 * home) + tip * 5, cz * mix(6, 1.2 + 0.8 * home));
+      spring(EYE, EYEV, Q, 5, dt); EYE.lerp(Q, (1 - smooth(fold.tied, 0, 0.8)) ** 3); eyeAt.copy(last).add(EYE);
+      camera.lookAt(eyeAt);
+      return;
+    }
+    last.set(x, y, z); OFFV.set(0, 0, 0); EYEV.set(0, 0, 0);
+    camera.position.lerp(Q.set(gx, Math.max(y + mix(3.4, 0.75 + 1.15 * home) - tilt * 3 - tip * 8, world.height(gx, gz) + 1.2), gz), 1 - Math.exp(-rate * dt));
     Q.set(x + cx * mix(6, 1.2 + 0.8 * home), y - 0.4 + mix(0, 0.45 + 0.15 * home) + tip * 5, z + cz * mix(6, 1.2 + 0.8 * home));
     eyeAt.lerp(Q, 1 - Math.exp(-(7 + 300 * (1 - near) ** 6 + 90 * home) * dt));
     camera.lookAt(eyeAt);
@@ -281,16 +362,17 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     if (run) return runFrame(Math.min(dt, 0.05), input);
     const wind = state.wind ? windAt(state.wind, f.x, f.z, 1) : [0, 0], warm = sun(), step = Math.min(dt, 0.05), ease = (a, b, rate) => a + (b - a) * (1 - Math.exp(-rate * step));
     thermals.step(step, wind, f.x, f.z, warm);
-    stepGlide(f, step, input, wind, world.height, world.HALF, thermals.lift);
+    folding(step, input, wind);
+    if (f.fall) stepFall(f, step, input, wind, world.height, world.HALF); else stepOpen(f, step, input, wind, world.height, world.HALF, thermals.lift);
     // The wing: banked, its nose along the way it flies; the bike strapped level under the harness, moving with it. A bank to the right (f.bank > 0) dips
     // the right wing, which is the wing's -x: a positive roll about its nose (it leaned out of every turn until Finn said so, 2026-12-21).
     const W = { x: f.x, y: f.y + 1.2, z: f.z, heading: f.heading, bank: f.bank, nose: -0.04 - 0.008 * (f.v - GLIDER.trim) + f.path * 0.9 };
     // Your weight: thrown to the side you turn, pulled in through the bar to dive and pushed out to slow (pilotpose.js prone).
     const push = Math.max(-1, Math.min(1, input.pitch || 0)), lean = Math.max(-1, Math.min(1, input.roll || 0));
     weight.roll = ease(weight.roll, lean, 5.5); weight.pitch = ease(weight.pitch, push, 4.5);
-    stepFlare(flare, step, f.landed ? 0 : touchIn(f, world.height, GLIDER.clear));
+    stepFlare(flare, step, f.landed ? 0 : f.fall || f.opening && f.path < -0.2 ? Infinity : touchIn(f, world.height, GLIDER.clear));
     if (f.landed) flare.up = flare.down = 1;
-    const lying = 1 - flare.up, still = lying ** 2;
+    const still = (1 - flare.up) ** 2;
     let P = prone(pilot.k, { roll: weight.roll * still, pitch: weight.pitch * still, t: f.t, v: f.v }), flat = 1, hands = [1, 1], hung = 1, air = 1;
     if (up) {                                                            // just off the ramp: drawn from where the run left it, eased onto the flight
       const t = up.t += step, on = gap(up.ahead, up.quick, t);
@@ -299,21 +381,48 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
       P = takeOff(up.plan, t, pilot.k, P); flat = Math.min(1, swungBack(t)); hands = handsDown(t); hung = smooth(t, 0.1, 1.4); air = smooth(t, 0.2, 2.2);
       if (t > 2.3) up = null;
     }
+    const loose = freely(step, W);
+    let free, lying = flat * (1 - flare.up);
+    if (loose > 0 || fold.swung > 0) {
+      const k = pilot.k;
+      let Fp = falling(k, { dive: fold.dive, wide: fold.wide, roll: weight.roll, t: f.t, v: f.fall ? f.v : 0 });
+      if (fold.off != null && fold.off < 1.2) Fp = between(leaping(k, fold.off), Fp, smooth(fold.off, 0.35, 1.2));
+      const free0 = smooth(fold.loose, 0.25, 0.6), free1 = smooth(fold.loose, 0.15, 0.5);
+      P = between(between(P, Fp, loose), trailing(k, f.t), 0.8 * fold.swung);
+      P.hands ??= Fp.hands; free = [free0, free1]; lying *= 1 - 0.75 * fold.swung;
+    }
     if (flare.up > 0) {
       W.nose += 0.36 * flare.up; P = between(P, standing(pilot.k), smooth(flare.up), 0.08);
       hands = [Math.min(hands[0], 1 - smooth(flare.up, 0.1, 0.55)), Math.min(hands[1], 1 - smooth(flare.up, 0.3, 0.75))];
     }
-    const item = !up && flare.up < 0.05 ? input.hand : null;
-    draw(dt, W, P, { lying: flat * lying, hung, item, down: hands, high: 0.6 - 0.2 * flare.up });
+    const item = !up && flare.up < 0.05 && !(loose > 0) ? input.hand : null;
+    draw(dt, W, P, { lying, hung, item, down: hands, high: 0.6 - 0.2 * flare.up, free });
     heapsNow();
     // The vario: a beep that quickens and rises the faster you climb, as a real one does.
-    if (f.vy > 0.25 && (beep -= dt) <= 0) { sound.vario?.(f.vy); beep = Math.max(0.12, 0.5 - 0.09 * f.vy); }
+    if (f.vy > 0.25 && !f.fall && !f.opening && (beep -= dt) <= 0) { sound.vario?.(f.vy); beep = Math.max(0.12, 0.5 - 0.09 * f.vy); }
     smokeNow(item, [Math.sin(f.heading) * f.v, Math.cos(f.heading) * f.v]);
     look0(dt, W.x, W.y - 1.2, W.z, f.heading, air, input);
     vario += (f.vy - vario) * Math.min(1, dt * 3);
+    fold.tied = f.fall ? 2.6 : Math.max(0, fold.tied - step);
     const agl = Math.max(0, f.y - GLIDER.clear - world.height(f.x, f.z)), blow = Math.hypot(wind[0], wind[1]);
-    cue.textContent = `Hang glider · ${US.mph(f.v)} mph · ${US.feet(agl)} up · ${f.path < -0.35 ? 'diving' : f.path > 0.2 ? 'swooping up' : vario >= 0.05 ? 'climbing' : 'sinking'} ${US.climb(vario)}${f.warm > 0.3 ? ' · in a thermal: circle tight' : f.warm < -0.2 ? ' · sinking air' : ''}${f.lift > 0.3 ? ' · ridge lift' : ''} · wind ${US.mph(blow)} mph\n${input.pad ? 'Left stick: turn, forward to dive, back to swoop up or slow down' : 'A D turn · W dive · S swoop up or slow down'} · ☁ a thermal: circle under its cloud\n${input.pad ? 'L3' : 'N V T Y'}: a drag, a drink, a bite`;
+    const button = input.pad ? 'Circle' : 'Space';
+    if (f.fall) cue.textContent = `Free fall · ${US.mph(Math.max(0, -f.vy))} mph down · ${US.feet(agl)} up\n${button}: pop the glider open · ${input.pad ? 'Left stick: turn, forward head first, back spread out' : 'A D turn · W head first · S spread out'}\nIt opens by itself before the ground`;
+    else cue.textContent = `Hang glider · ${US.mph(f.v)} mph · ${US.feet(agl)} up · ${f.path < -0.35 ? 'diving' : f.path > 0.2 ? 'swooping up' : vario >= 0.05 ? 'climbing' : 'sinking'} ${US.climb(vario)}${f.warm > 0.3 ? ' · in a thermal: circle tight' : f.warm < -0.2 ? ' · sinking air' : ''}${f.lift > 0.3 ? ' · ridge lift' : ''} · wind ${US.mph(blow)} mph\n${input.pad ? 'Left stick: turn, forward to dive, back to swoop up or slow down' : 'A D turn · W dive · S swoop up or slow down'} · ☁ a thermal: circle under its cloud\n${input.pad ? 'L3' : 'N V T Y'}: a drag, a drink, a bite · ${fold.no > 0 ? 'Too low to fold it here' : `${button}: fold the glider and fall`}`;
     if (f.landed) finish();
+  }
+  // Something about how they fall, brought to where it should be with no kick, whenever that changes (`fast` keeps how quickly each is moving).
+  const settle = (key, to, w, dt) => { const v = fold.fast[key] = (fold.fast[key] ?? 0) + ((to - fold[key]) * w * w - 2 * w * (fold.fast[key] ?? 0)) * dt; fold[key] = Math.max(0, Math.min(1, fold[key] + v * dt)); };
+  // How far they are falling free (0 to 1), and the wing's and the body's tilt while they are.
+  function freely(dt, W) {
+    fold.since += dt; if (fold.off != null) fold.off += dt;
+    const q = f.fall, go = (a, b, up, down) => a < b ? Math.min(b, a + dt / up) : Math.max(b, a - dt / down);
+    fold.pack = go(fold.pack, q ? 1 : 0, 0.6, 0.45); settle('loose', q ? 1 : 0, q ? 9 : 5, dt); if (!q && fold.loose < 0.002) fold.loose = 0;
+    settle('swung', q ? 0 : caught(fold.since), q ? 7 : 16, dt); if (fold.swung < 1e-3) fold.swung = 0;
+    settle('dive', q?.dive ?? 0, 9, dt); settle('wide', q?.wide ?? 0, 9, dt);
+    if (q) fold.nose += (0.12 * fold.wide - 1.05 * fold.dive - 0.06 - fold.nose) * (1 - Math.exp(-3.5 * dt)); else if (!fold.loose) fold.nose = 0;
+    if (!q) fold.wing += (W.nose - fold.wing) * (fold.loose > 0 ? 1 - Math.exp(-9 * dt) : 1);   // folded, the glide's own tilt stands still
+    const k = Math.min(1, fold.loose); W.nose = fold.wing + (fold.nose - fold.wing) * k;
+    return k;
   }
   // What is here to do: a launch or the helipad within reach of the stopped bike.
   function here() {
@@ -321,7 +430,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     const l = LAUNCHES.find(l => Math.hypot(l.x - bike.x, l.z - bike.z) < 6);
     if (l) return { label: `fly the hang glider off the ${l.name}`, go: () => start(l) };
     if (parked && Math.hypot(parked.x - bike.x, parked.z - bike.z) < 8) return { label: 'the helicopter: fly it or send it away', go: () => parkedCard(), card: true };
-    if (atPad(bike.x, bike.z) && helifix.grounded(state)) return { label: padSay(), go: lookOver };
+    if (atPad(bike.x, bike.z) && helifix.grounded(state)) return helifix.buried() ? null : { label: padSay(), go: lookOver };
     if (atPad(bike.x, bike.z)) return { label: `${PAD.name}: take the helicopter up`, go: heliCard };
     return null;
   }
@@ -375,10 +484,12 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     const to = call.landing(at.x, at.z, people());
     if (!to) { toast('Nowhere near you to set down. Get to some open ground and call again.', 5); return false; }
     spot = to; ringing = at; sinceAim = 0;
+    const fresh = !homing && !parked;                                   // (from the pad or off the sea: only then may somebody be in it, helicat.js)
     if (homing) homing.exit = null;                                     // turned round on its way home
     else { homing = call.setOff(parked ?? padSpot, spot); if (homing.onGround) spin = parked ? spin : 0.1; else spin = 1; parked = null; }
     homing.to = 'you';
     if (!hm) { hm = heliMesh(); scene.add(hm.body); }
+    if (fresh) kitty.called(hm.body);
     if (hm.pilot) hm.pilot.visible = false;
     if (padBody) padBody.visible = false;
     toast(`The helicopter's on its way: about ${call.eta(homing, spot)} seconds. It'll set down ${US.feet(Math.hypot(spot.x - at.x, spot.z - at.z))} ${compass(spot.x - at.x, spot.z - at.z)} of you.`, 6);
@@ -398,7 +509,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
   // the right skid. Set down on dry land and stopped, the action button gets you out with the bike beside it; it stays
   // parked there (a 🚁 on the maps) to fly again, and is flown back to the pad once you are 700 m from it. ----
   let hf = null, hm = null, parked = null, homing = null, spin = 0, spinAng = 0;
-  const heliSeat = new THREE.Matrix4();
+  const heliSeat = new THREE.Matrix4(), kitty = createHeliCat({ sound });
   function heliStart() {
     const from = parked ?? padSpot;
     if (!from || homing) return;
@@ -468,6 +579,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
   function heliAway() {
     hf = null; parked = null; spin = 0; hm?.turn(0, 0); sound.rotor?.(0);
     if (hm) hm.body.visible = false;
+    kitty.gone();
     if (padBody) padBody.visible = true;
     cue.style.display = 'none';
     Object.assign(bike, { lean: 0, pitch: 0 });
@@ -477,6 +589,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
   function spun(dt, at) {
     spinAng += dt * (1 + 23 * spin * spin);
     hm.turn(spinAng, spin, performance.now() / 1000);
+    kitty.frame(dt, at, hf ? null : afoot() ?? bike);
     const d = Q.set(at.x, at.y + 2, at.z).distanceTo(camera.position), e = camera.matrixWorld.elements;
     sound.rotor?.(spin, d, ((at.x - camera.position.x) * e[0] + (at.z - camera.position.z) * e[2]) / Math.max(8, d));
     wash.step(dt, d < 260 ? at : null, spin, snow());
@@ -506,7 +619,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
       toast(`The helicopter's down, ${US.feet(d)} ${compass(parked.x - at.x, parked.z - at.z)} of you. Go up to it to fly out.`, 7);
       return;
     }
-    if (there) { homing = null; slow = 0; hm.body.visible = false; sound.rotor?.(0); if (padBody) padBody.visible = true; return; }
+    if (there) { homing = null; slow = 0; kitty.gone(); hm.body.visible = false; sound.rotor?.(0); if (padBody) padBody.visible = true; return; }
     if (homing.waits && !homing.said) { homing.said = 1; toast('Step back and give it some room to land.', 4); }
     hm.body.visible = Math.hypot(homing.x - camera.position.x, homing.z - camera.position.z) < 700;
     tilted(homing);
@@ -527,7 +640,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     if (homing) homeFrame(dt);
     if (parked && hm) {
       const d = Math.min(...people().map(p => Math.hypot(parked.x - p[0], parked.z - p[1])));   // from you, or from your bike
-      if (d > 700) { parked = null; hm.body.visible = false; sound.rotor?.(0); if (padBody) padBody.visible = true; return; }
+      if (d > 700) { parked = null; kitty.gone(); hm.body.visible = false; sound.rotor?.(0); if (padBody) padBody.visible = true; return; }
       hm.body.visible = d < 500;
       spin = Math.max(0.1, spin - dt / 8);
       tilted(parked); spun(dt, parked);
@@ -535,6 +648,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
   }
   return {
     sky, on: () => !!f || !!run || !!hf, frame: (dt, input, now) => hf ? heliFrame(dt, input) : frame(dt, input, now), smokeAt: () => smokeAt, here, world: step,
+    jump, gliding: () => !!f || !!run,
     abandon() { if (f || run) finish(true); if (hf) heliAway(); },
     action() { if (hf) heliOut(); },
     hide() { cue.style.display = 'none'; }, show() { if (f || run || hf) cue.style.display = 'block'; },
@@ -542,7 +656,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     grounded: () => helifix.grounded(state), padSay, lookOver,
     // What the maps and the mission book say of it while it is grounded: nothing until you have been to look, or it can be fixed.
     toFix: () => !helifix.grounded(state) ? null : helifix.ready(state, seen()) ? { ready: true } : log().looked ? { got: helifix.percent(seen()), need: helifix.needed } : null,
-    parked: () => parked, parkedCard, homing: () => homing, phoneRows, summon, sendHome, spot: () => spot,
+    parked: () => parked, parkedCard, homing: () => homing, kitty, phoneRows, summon, sendHome, spot: () => spot,
     // In the air, a cloud on the maps over each thermal that has grown.
     marks: () => thermals.list.filter(t => thermals.grown(t) > 0.3).map(t => ({ x: t.x, z: t.z, color: '#8fb8de', icon: '☁️', kind: 'places', label: 'a thermal: circle under the cloud' })),
     thermals: () => thermals.list,

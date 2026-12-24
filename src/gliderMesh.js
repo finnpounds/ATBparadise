@@ -65,6 +65,28 @@ export function gliderMesh(colours) {
   g.add(sail(colours));
   return g;
 }
+// The wing folding up as a real one does, quicker: each half swept back about the nose till it lies along the keel, the cloth rolled round it, and the roll drawn
+// in to 1.4 m, short enough for your back. s: 0 open to 1 rolled. Its points are only worked out again when s has changed; both meshes stay as they are.
+const SWEEP = Math.atan2(4.9, 2), DRAWN = 0.27;
+export function foldMesh(g, s) {
+  if (g.userData.folded === s || (!s && !g.userData.folded)) return;
+  g.userData.folded = s;
+  const ease = (a, b) => { const t = Math.min(1, Math.max(0, (s - a) / (b - a))); return t * t * (3 - 2 * t); }, swept = ease(0, 0.75), rolled = ease(0.3, 0.95), drawn = 1 - (1 - DRAWN) * ease(0.5, 1), slack = Math.sin(Math.PI * swept);
+  g.children.forEach((m, n) => {
+    const geo = m.geometry, was = geo.userData.open ??= { p: geo.attributes.position.array.slice(), n: geo.attributes.normal.array.slice() }, to = geo.attributes.position, p = was.p, round = n === g.children.length - 1 ? 0.085 : 0.03;   // the sail is the last one
+    if (!s) { to.array.set(p); geo.attributes.normal.array.set(was.n); to.needsUpdate = geo.attributes.normal.needsUpdate = true; return; }
+    for (let i = 0; i < p.length; i += 3) {
+      const x = Math.abs(p[i]), side = p[i] < 0 ? -1 : 1, back = NOSE - p[i + 2], r = Math.hypot(x, back), far = Math.min(1.1, Math.atan2(x, Math.max(back, 1e-4)) / SWEEP), a = far * SWEEP * (1 - swept);
+      const px = r * Math.sin(a), py = p[i + 1] * (1 - 0.5 * swept) + 0.3 * slack * Math.sin(Math.PI * Math.min(1, far)) * Math.min(1, r / 3), turn = far * Math.PI;
+      to.array[i] = side * lerp(px, round * Math.sin(turn), rolled);
+      to.array[i + 1] = lerp(py, -round * Math.cos(turn), rolled);
+      to.array[i + 2] = lerp(NOSE - r * Math.cos(a), (NOSE - r + 1.15) * drawn, rolled);
+    }
+    to.needsUpdate = true; geo.computeVertexNormals();
+  });
+}
+// Where the roll rides: across the back, one end up past the right shoulder. In the chest's own space.
+export const ONBACK = new THREE.Matrix4().compose(V(-0.02, 0.17, -0.235), new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0.42, 'ZYX')), ONE);
 
 // ---- The pilot ----
 const HIPS = 0, CHEST = 1, HEAD = 2, LIMB = 3, PER = 9, NONE = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -100,8 +122,9 @@ export function createPilot(who, colours = [0x3c4246, 0, 0xe0b090]) {
   }
   const A = { q: new THREE.Quaternion(), at: V() }, B = { q: new THREE.Quaternion(), at: V() }, seen = { hands: [V(), V()], feet: [V(), V()], shoulders: [V(), V()], mouth: V(), hip: V(), neck: V() };
   // P: a pose (pilotpose.js). wing: the wing's matrix as seen from here. down: how far each hand has gone from the upright to the bar ([right, left], 0 to 1);
+  // free: how far each hand has let go, to where the pose has it (P.hands); strapped: whether the harness's lines go up to the wing.
   // sit: how far to the bike's own bars, at bars[i]. item: what is in the left hand, if anything (activities.js rideSmoke).
-  function pose(P, { wing, down = [0, 0], sit = 0, bars = null, item = null, dt = 0, high = 0.6 }) {
+  function pose(P, { wing, down = [0, 0], sit = 0, bars = null, item = null, dt = 0, high = 0.6, free = [0, 0], strapped = true }) {
     const hip = seen.hip.set(...P.hip), lean = (m, by, from) => m.compose(from, q.setFromEuler(e.set(by, P.yaw, 0, 'YXZ')).multiply(q2.setFromAxisAngle(UP, P.roll)), ONE);
     lean(mats[HIPS], P.lean * P.pelvis, hip); lean(mats[CHEST], P.lean, hip);
     const neck = seen.neck.set(0, (BODY.neck) * k, 0).applyMatrix4(mats[CHEST]);
@@ -122,9 +145,14 @@ export function createPilot(who, colours = [0x3c4246, 0, 0xe0b090]) {
       hold(shoulder, elbow(upright), upright, dir(s * (BAR.x - 0.03), BAR.y - TOP.y, 0), dir(s, 0, 0), dir(0, 0, 1), A);
       if (u > 0) { hold(shoulder, elbow(base), base, dir(1, 0, 0), dir(0, 0.6, 1), dir(0, -0.1, 1), B); A.q.slerp(B.q, u); A.at.lerp(B.at, u).addScaledVector(dir(s * 0.05, 0.02, -0.09), Math.sin(Math.PI * u)); }
       if (sit > 0) { hold(shoulder, elbow(bars[i]), bars[i], V(1, 0, 0), V(0, 1, 0.2), V(0, -0.1, 1), B); A.q.slerp(B.q, sit); A.at.lerp(B.at, sit).addScaledVector(V(s * 0.05, 0.03, -0.05), Math.sin(Math.PI * sit)); }
-      const wrist = within(shoulder, A.at, (BODY.upper + BODY.fore) * k * 0.998), el = joint(shoulder, wrist, BODY.upper * k, BODY.fore * k, V(s * 0.75, -0.6, -0.55));
+      if (free[i] > 0) {                                                 // nothing in it: palm down, along the forearm, fingers open
+        const to = within(shoulder, B.at.set(...P.hands[i]), (BODY.upper + BODY.fore) * k * 0.99), el = joint(shoulder, to, BODY.upper * k, BODY.fore * k, V(s, -0.15, -0.5));
+        Z.copy(to).sub(el).normalize(); Y.set(0, 1, 0.2).addScaledVector(Z, -Y.dot(Z)).normalize(); X.crossVectors(Y, Z).normalize(); Y.crossVectors(Z, X);
+        B.q.setFromRotationMatrix(m4.makeBasis(X, Y, Z)); A.q.slerp(B.q, free[i]); A.at.lerp(B.at, free[i]);
+      }
+      const wrist = within(shoulder, A.at, (BODY.upper + BODY.fore) * k * 0.998), el = joint(shoulder, wrist, BODY.upper * k, BODY.fore * k, V(s * 0.75, lerp(-0.6, -0.12, free[i]), -0.55));
       seen.hands[i].copy(wrist);
-      const curl = 0.95 - 0.75 * Math.max(Math.sin(Math.PI * u), Math.sin(Math.PI * sit));
+      const curl = 0.95 - 0.75 * Math.max(Math.sin(Math.PI * u), Math.sin(Math.PI * sit), free[i]);
       bone(b + 3, shoulder, el); bone(b + 4, el, wrist);
       mats[b + 5].compose(wrist, A.q, ONE);
       mats[b + 6].multiplyMatrices(mats[b + 5], m4.compose(t1.set(0, 0, 0.043 * k), q.setFromEuler(e.set(0.1 + 1.25 * curl, 0, 0, 'XYZ')), ONE));
@@ -139,10 +167,10 @@ export function createPilot(who, colours = [0x3c4246, 0, 0xe0b090]) {
     me.skeleton.boneTexture.needsUpdate = true;
     // The harness's lines, up to where it hangs.
     const hang = V(0, -0.02, -0.03).applyMatrix4(wing), ends = [V(0, 0.4 * k, -0.12).applyMatrix4(mats[CHEST]), V(0, 0.08 * k, -0.14).applyMatrix4(mats[CHEST])];
-    straps.forEach((m, i) => { const d = hang.clone().sub(ends[i]), l = d.length(); m.visible = l > 0.05; m.scale.y = l; m.position.copy(ends[i]).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(UP, d.normalize()); });
+    straps.forEach((m, i) => { const d = hang.clone().sub(ends[i]), l = d.length(); m.visible = strapped && l > 0.05; m.scale.y = l; m.position.copy(ends[i]).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(UP, d.normalize()); });
     return seen;
   }
-  return { group: g, me, k, sip, seen, mats, pose, dispose() { sip.remove(); me.geometry.dispose(); g.removeFromParent(); } };
+  return { group: g, me, k, sip, seen, mats, pose, chest: mats[CHEST], dispose() { sip.remove(); me.geometry.dispose(); g.removeFromParent(); } };
 }
 // A line from a to b as a thin rod: the bike's straps, and what it is towed by.
 export function lineMesh(r = 0.011, colour = 0x1a1a1a) {
