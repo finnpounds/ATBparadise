@@ -6,7 +6,7 @@ import { TOWN } from './cast.js';
 import { layHand } from '../handheld.js';
 import { createArm, laptop, steam, solid, theCat, B, C } from './props.js';
 import { says } from './statues.js';
-import { CROWD, warm } from './ch10.js';
+import { CROWD, SILL, warm } from './ch10.js';
 import { STORM, howl, lightsOut } from './storm.js';
 import { noted } from './save.js';
 
@@ -78,7 +78,7 @@ export function after(D) {
       for (let k = 0; k < 1;) { k = Math.min(1, k + (yield) * 1.8); const p = p0.clone().lerp(g0, smooth(k)); arm.grip(p, V(p.x + 0.02, p.y + 0.15, p.z + 0.3), V(1, 0, 0.1), 0.014, 0.6); } sound.tone({ type: 'triangle', freq: 1900, len: 0.05, vol: 0.03, noise: 1 });
       S.par(S.fade(1, 0.9)); for (let k = 0; k < 1;) { k = Math.min(1, k + (yield) * 1.1); const p = g0.clone().add(V(0.05 * k, 0.24 * smooth(k), 0.14 * k)); box.position.copy(p).y -= 0.012; box.rotation.y = 0.4 - 0.4 * k; arm.grip(p, V(p.x - 0.1, p.y - 0.02, p.z + 0.3), V(1, 0, 0.1), 0.014, 0.6); }
       yield* S.wait(0.5);
-    }, { season: 'winter', night: true, windows: null, friend: { shoes: 'in', door: 1 } });
+    }, { season: 'winter', night: true, windows: null, friend: { shoes: 'in', door: 1 }, glove: SILL });
     S.dark = 1;
   }
 

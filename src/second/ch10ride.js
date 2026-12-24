@@ -7,6 +7,7 @@ import { createArm, solid, C, dice } from './props.js';
 import { statue, put } from './statues.js';
 import { CROWD, along, campfire, warm } from './ch10.js';
 import { STORM, snowfall, howl, lightsOut } from './storm.js';
+import { lostGlove } from './glove.js';
 import { after, openHand } from './ch10after.js';
 import { note } from './save.js';
 
@@ -19,6 +20,7 @@ export function rideHome(D, { way: line }) {
   function storm(k = 1) {
     host.clock(21.6); host.month(STORM.month); D.sky('grey', { wind: STORM.wind * 0.45, from: STORM.to + Math.PI }); lightsOut(D);      // (the flakes are the storm's own)
     const pale = new THREE.PointLight(0xa9bfe8, 0.75, 0, 0); pale.position.set(-300, 420, -260); D.scene.add(pale); S.later(() => pale.removeFromParent());      // what the snow gives back, with every lamp out
+    const lost = S.add(lostGlove()), by = ground(P.gate.x + 1.15, P.gate.z + 0.5); lost.position.copy(by).y += 0.03; lost.rotation.set(-0.12, 0.9, 0.1);
     const flakes = snowfall(D.scene, { wind: STORM.wind * 0.45 }), wind = howl(sound), W = { k, blow: 0.45 }; S.later(() => flakes.root.removeFromParent());
     S.par((function* () { for (;;) { const dt = yield; flakes.step(dt, D.camera.position, W.k); wind(dt, W.blow); } })());
     return W;

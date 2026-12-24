@@ -32,8 +32,12 @@ export function campfire() {
   return { root, step(t, k = 1) { licks.forEach((m, i) => { m.visible = k > 0.02; const w = k * (0.85 + 0.18 * Math.sin(t * 8.3 + i * 1.9)); m.scale.set(w, k * (0.8 + 0.22 * Math.sin(t * (10 + i * 1.7)) + 0.1 * Math.sin(t * 5.1 + i)), w); m.rotation.y = t * (0.7 + i * 0.13); }); } };
 }
 
+// The lost glove (glove.js) in this chapter: on the windowsill at home; in the snow by his gate in the game, while he's there.
+export const SILL = [-1.42, 0.958, -1.93, 1.35];
+
 export function steps(D) {
   const { S, P, sound, host, height, ground, toward } = D, way = along(D.wayTo(P.crowd));
+  D.forecast = undefined; D.stopped?.clear();      // chapter nine's: the phone box is right again, and every lift turns
 
   // ---- The best night it has ever had. Free: the fire up on the hill, everybody there, and nobody in a hurry. It begins to snow. ----
   function* night() {
@@ -84,7 +88,7 @@ export function steps(D) {
     const lamps = k => { for (const g of [...(own?.pieces.lampposts ?? []), ...(own?.pieces.streetLamp ?? [])]) g.userData.night?.(k); }; S.later(() => lamps(1));
     const flash = new THREE.PointLight(0xd8dcff, 0, 0, 0), flakes = snowfall(D.scene); flash.position.set(100, 70, -70); D.scene.add(flash);      // (the world's shaders know one sun: a second one of its kind won't do)
     S.later(() => { flash.removeFromParent(); flakes.root.removeFromParent(); });
-    yield* D.home(function* (H) { yield* indoors(H, { street, on, lamps, flash, flakes, pole, home }); }, { season: 'winter', night: true, windows: GREEN, friend: { shoes: 'in', door: 1 } });
+    yield* D.home(function* (H) { yield* indoors(H, { street, on, lamps, flash, flakes, pole, home }); }, { season: 'winter', night: true, windows: GREEN, friend: { shoes: 'in', door: 1 }, glove: SILL });
     S.dark = 1;
   }
   function* indoors(H, { street, on, lamps, flash, flakes, pole, home }) {
