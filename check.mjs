@@ -2195,6 +2195,16 @@ console.log('\nHandling:');
       + ` stove coffee is ${mugSips} sips, ${Math.round(camper.boost / 60)} min of boost; no stove: "${noStove}"; out of beans: "${outOf}"`);
     expect(cooked && brewed && noStove && outOf && !SN.pantry(camper).meal.ramen && again && mealLegs > legs && mugSips === SN.COFFEES.stove.sips && camper.boost > 0 && sold && chairPacked
       && Object.values(CA.CHAIRS).every(c => c.seat > 0 && c.seat < 0.5), 'sitting: chairs, cooking and brewing on the stove should work');
+    // Coffee by hand (Finn, 2026-12-24): an AeroPress and a pour over, each bought once, a pot of beans into a mug of its own.
+    const brews = Object.entries(SN.BREWERS).map(([id, B]) => {
+      const st = { stove: true, beans: 1, pantry: {} }, offer = SN.STORE.find(o => o.key === `brewer.${id}`), without = SN.canCook(st, id);
+      offer?.give(st);
+      const made = SN.cook(st, id); let n = 0; while (SN.sipCoffee(st, 180)) n++;
+      expect(made && st.beans === 0 && n === SN.COFFEES[B.makes].sips && (id === 'coffee' ? !offer && !without : offer.once(st) && without) && Math.abs(B.steps.reduce((a, q) => a + q[1], 0) - 1) < 1e-9
+        && B.steps.every(q => q[2]) && SN.brewStep(id, 1)[0] === B.steps.at(-1)[0] && SN.kindNumber('coffee', B.makes) < 128, `making coffee with the ${B.name} should work`);
+      return `${B.name} ${B.time} s, ${n} sips, ${(st.boost / 60).toFixed(1)} min`;
+    });
+    console.log(`  coffee: ${brews.join('; ')}`);
   }
   // Progressive steering: a gentle weave (a third of the stick) is bars first. The turn starts at once while
   // the lean takes over half a second to come in, at less than half the speed it does for full steer (which goes on leaning as the
@@ -6118,6 +6128,32 @@ if (!process.env.MAP) {
   if (A.raise(1)) said.push('raised, it is not level');
   expect(!said.length, `aiming, your hands: ${said.join('; ')}`);
   console.log(`\nYour hands on ${kinds.length} kinds of thing to aim: both stay on it, no jumps.`);
+}
+
+// Coffee made by hand (brewing.js): from one frame to the next neither the kettle, the plunger nor a hand at work jumps, nothing goes into the
+// ground, and each hand is let go by the end.
+if (!process.env.MAP) {
+  await drawn();
+  const { makeBrewKit } = await import('./src/brewing.js'), { BREWERS } = await import('./src/snacks.js'), { Group, Box3 } = await import('./vendor/three.module.js'), said = new Set();
+  for (const [id, B] of Object.entries(BREWERS)) {
+    const g = new Group(), kit = makeBrewKit(g), was = {}, N = B.time * 60;
+    kit.show(id);
+    const low = new Box3(); g.updateMatrixWorld(true); g.traverseVisible(m => { if (m.isMesh) low.union(new Box3().setFromBufferAttribute(m.geometry.attributes.position).applyMatrix4(m.matrixWorld)); });
+    expect(low.min.y > -0.001, `${B.name}: something is in the ground`);
+    if (!B.hands) continue;
+    for (let i = 0; i <= N; i++) {
+      const o = kit.pose(id, i / N, i / 60), now = { };
+      for (const h of [1, -1]) if (o[h].w > 0.02) now[`hand ${h}`] = o[h].at.clone();
+      g.traverse(m => { if (m.isMesh && m.visible && m.scale.y === 1) now[m.id] = m.position.clone(); });
+      for (const k in now) if (was[k] && was[k].distanceTo(now[k]) > 0.05) said.add(`${B.name}: ${k} jumps ${(100 * was[k].distanceTo(now[k])).toFixed(0)} cm at ${(i / 60).toFixed(1)} s`);
+      for (const h of [1, -1]) if (o[h].at.y < 0.1 && o[h].w > 0.02) said.add(`${B.name}: a hand in the ground`);
+      for (const k in was) delete was[k];
+      Object.assign(was, now);
+    }
+    if (kit.out[1].w > 0.01 || kit.out[-1].w > 0.01) said.add(`${B.name}: a hand is still at it at the end`);
+  }
+  expect(!said.size, `making coffee: ${[...said].join('; ')}`);
+  console.log(`\nCoffee by hand: ${Object.values(BREWERS).filter(B => B.hands).map(B => B.name).join(' and ')}, no jumps.`);
 }
 
 // Cable housing, on every bike there is a rig for and every frame with each kind of brake it takes: no sharp bend, and nothing run

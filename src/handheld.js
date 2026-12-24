@@ -50,7 +50,7 @@ export function kindOf(what, id) {
 }
 
 // Pieces of plain geometry in their colours, as one geometry.
-function merge(parts) {
+export function merge(parts) {
   const pos = [], nor = [], col = [], c = new THREE.Color();
   for (const [geo, color, x = 0, y = 0, z = 0] of parts) {
     geo.translate(x, y, z);
@@ -63,10 +63,11 @@ function merge(parts) {
   out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   return out;
 }
-const cyl = (top, bottom, h, n = 14, open = false) => new THREE.CylinderGeometry(top, bottom, h, n, 1, open), box = (x, y, z) => new THREE.BoxGeometry(x, y, z);
-const turned = (pts, n = 14) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), n);
+export const cyl = (top, bottom, h, n = 14, open = false) => new THREE.CylinderGeometry(top, bottom, h, n, 1, open), box = (x, y, z) => new THREE.BoxGeometry(x, y, z);
+export const turned = (pts, n = 14) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), n);
 const along = g => g.rotateX(Math.PI / 2);                 // a cylinder laid along +z, its top end ahead
-const TIN = 0xc9ced6, DARK = 0x17181b, shade = (c, k) => new THREE.Color(c).multiplyScalar(k).getHex();
+const TIN = 0xc9ced6, DARK = 0x17181b;
+export const shade = (c, k) => new THREE.Color(c).multiplyScalar(k).getHex();
 // A flat bite of food with its outline (points, +y the end you bite) and as much eaten off the top as `gone` (0 to 1): the edge
 // left is the bites' own scallops.
 function bitten(outline, gone, thick) {
