@@ -38,6 +38,7 @@ const DEM = (() => { const s = atob(MAP.height), bytes = new Uint8Array(s.length
 // The same ground with everything smaller than about 10 m ironed out. Roads and trails are laid on
 // a blend of the two (see ground), so a real ledge is a cliff in the woods but only a rise in a road.
 const SMOOTH = new Float32Array(DEM);
+const faces = !!MAP.crags;           // a map with rock faces cut into it: a cliff beside a road is left out, or it would tip the road up (or down) by metres
 (() => {   // in a function of its own: this file waits at the top (await), and loops there are never compiled fast
 for (let pass = 0; pass < 2; pass++) {
   for (const [step, lines] of [[1, COLS], [COLS, 1]]) {        // a running average along rows, then along columns
@@ -45,7 +46,7 @@ for (let pass = 0; pass < 2; pass++) {
     for (let k = 0; k < SMOOTH.length; k++) {
       const pos = step === 1 ? k % COLS : Math.floor(k / COLS);
       let sum = 0, n = 0;
-      for (let d = -3; d <= 3; d++) if (pos + d >= 0 && pos + d < COLS) { sum += from[k + d * step]; n++; }
+      for (let d = -3; d <= 3; d++) if (pos + d >= 0 && pos + d < COLS && !(faces && Math.abs(from[k + d * step] - from[k]) > 45)) { sum += from[k + d * step]; n++; }
       SMOOTH[k] = sum / n;
     }
   }
@@ -200,6 +201,7 @@ const bare = (w, x, z) => w.tidal && ground(x, z) > w.y - 0.2;
 // Water enough for a boat at (x, z) however low the tide.
 export const alwaysWet = (x, z) => { const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 && !(WATERS[g - WATER0].tidal && ground(x, z) > WATERS[g - WATER0].high - TIDE - 0.7); };
 // Snow that never melts: a glacier (MAP.cap, the heights it begins at and is whole by). 0 bare to 1 deep, whatever the month.
+export const CAP = MAP.cap ?? null, CRAGS = MAP.crags ?? null, LEDGE = MAP.ledge ?? null, VERGE = MAP.verge ?? 0.75;   // and a map's rock faces (crags.js), its bare ledges, and how dark its road verges are cut (main.js)
 export function capAt(x, z) { return MAP.cap ? Math.max(0, Math.min(1, (ground(x, z) - MAP.cap[0]) / (MAP.cap[1] - MAP.cap[0]))) : 0; }
 export const setFrozen = on => { frozen = Array.isArray(on) ? on.some(Boolean) && on : !!on; };
 export const isFrozen = () => frozen !== false;                             // any of it
@@ -327,7 +329,7 @@ export const WORKSHOPS = [{ name: coopName, x: coopX, z: coopZ, hidden: false, k
 for (const [name, x, z, hidden, sells, coffee, maps, own] of PLACES.sheds) {
   if (own) {   // one with a building of its own, standing just where the map says (a hardware store in town): { face, w, d, h, ... }
     const { face, ...b } = own;
-    BUILDINGS.push({ x, z, ...b });
+    BUILDINGS.push({ x, z, ...b, ...(b.own && { face }) });
     WORKSHOPS.push({ name, x: x + face[0] * (b.w / 2 + 2), z: z + face[1] * (b.d / 2 + 2), hidden, sells, coffee: !!coffee, maps: !!maps, ...yard([x + face[0] * b.w / 2, z + face[1] * b.d / 2], face) });
     continue;
   }
@@ -367,11 +369,14 @@ export const many = n => Math.max(1, Math.round(n * SNUG));
 // A made-up map can spread the games about: more dominoes tables ({ x, z, facing, name, rival }) and
 // more disc golf courses ({ name, at: [x, z], r }), laid out by venues.js.
 export const DOMINO_SPOTS = PLACES.dominoes || [], COURSE_SPOTS = PLACES.courses || [];
+export const PIECES = PLACES.pieces || [];          // what stands about a town of our own (ownBuildings.js): [kind, x, z, the way it looks, how it is made]
 export const LAMPS = PLACES.lamps || [];            // pairs of street lamps, [x, z, x2, z2] (townMesh.js draws them; looks only)
 export const STATION_SPOT = PLACES.station || null;   // a map's own train stop ({ name, x, z, facing, depot }); without one venues.js finds a place
 export const LOW_LIFTS = !!PLACES.lowLifts;        // a map whose lifts are short ones, for getting about (Wrenchberg)
 export const LIFTS = PLACES.lifts || [];             // chairlifts: { name, from: [x, z], to: [x, z], kind? ('gondola') }, ridden from the bottom
 export const BOTHIES = PLACES.bothies || [];        // bothies (Highland Isle): { n, x, z (by the door), door, face, say, house }, slept in (activities.js)
+export const HUSHED = PLACES.hushed || [];             // round these nobody shoots, nor sets a range that way, nor a lone hole or a stand (venues.js): [x, z, how far] (clubs.js)
+export const COURSE_NEAR = PLACES.courseNear || null;  // and its first disc golf course, [x, z, how far round it]
 export const GOLF_NEAR = PLACES.golfNear || null;      // where a map wants its mini golf looked for first
 export const REPAIRS = PLACES.repairs || null;       // things the story has you put right (Starling Island), where each stands: { shed, stand, lamps, signs, planks, phone, signal }, each { x, z, yaw, at: [x, z] (where you stand to do it) }
 export const INN_NEAR = PLACES.innNear || null;      // where the town's inn is looked for (motels.js), if not round the shops
@@ -382,12 +387,15 @@ export const REACH = 16;                                // metres from a worksho
 
 // Ground is levelled under the town and under each shed. [x, z, flat radius, height]
 // A made-up map's own buildings out beyond the town's level ground (a mill, a ski lodge) get a plot each.
-const outOfTown = MAP.places ? BUILDINGS.slice(0, TOWN_BUILDINGS).filter(b => Math.hypot(b.x - TOWN[0], b.z - TOWN[1]) + Math.hypot(b.w, b.d) / 2 > (PLACES.townFlat ?? 32)) : [];
+const outOfTown = MAP.places ? BUILDINGS.slice(0, TOWN_BUILDINGS).filter(b => !b.own && Math.hypot(b.x - TOWN[0], b.z - TOWN[1]) + Math.hypot(b.w, b.d) / 2 > (PLACES.townFlat ?? 32)) : [];   // (one of our own stands on ground its map has levelled)
 const SITES = [[...TOWN, PLACES.townFlat ?? 32, ground(...TOWN)], ...outOfTown.map(b => [b.x, b.z, Math.hypot(b.w, b.d) / 2 + 2, ground(b.x, b.z)]),
-  ...BUILDINGS.slice(TOWN_BUILDINGS).map(b => [b.x, b.z, 7, ground(b.x, b.z)])];
+  ...BUILDINGS.slice(TOWN_BUILDINGS).filter(b => !b.own).map(b => [b.x, b.z, 7, ground(b.x, b.z)])];
 stamp(keepClear, ...TOWN, (PLACES.townFlat ?? 32) + 4, 3);
 BUILDINGS.forEach(b => stamp(keepClear, b.x, b.z, Math.hypot(b.w, b.d) / 2 + 3, 1, true));
 if (REPAIRS) for (const o of Object.values(REPAIRS).flat()) stamp(keepClear, o.x, o.z, 4, 3);
+export const QUIET = PLACES.quiet ?? [];
+export const MOWN = PLACES.mown ?? [];                   // where the meadow grass is kept short: [x, z, how far]
+for (const [x, z, r] of [...QUIET, ...(PLACES.bare ?? [])]) stamp(keepClear, x, z, r, 3);   // spots a map's story wants left bare: nothing grows, lies or stands there
 
 // Which sites and built jumps can reach a spot, by 64 m square (each list in the order of the whole one), so height()
 // doesn't try every one of them every time.
@@ -1015,7 +1023,7 @@ export const ROCKS = [], LOGS = [];
 const TRAIL_ROCKS = [];                         // [rock, path, index] of each rock put on a trail, for the rock gardens below
 (() => {
   const quiet = (x, z) => Math.hypot(x - SPAWN.x, z - SPAWN.z) < 60 || WORKSHOPS.some(w => Math.hypot(x - w.x, z - w.z) < 30)
-    || JUMPS.some(j => Math.hypot(x - j[0], z - j[1]) < j[3] / 2 + 15);   // nothing in the run-in or the landing of a jump
+    || QUIET.some(q => Math.hypot(x - q[0], z - q[1]) < q[2] + 6) || JUMPS.some(j => Math.hypot(x - j[0], z - j[1]) < j[3] / 2 + 15);   // nothing in the run-in or the landing of a jump
   for (const p of PATHS) if (p.surface === 'dirt' && !p.groomed) {
     let since = 20 + rand() * 60;               // metres of trail since the last obstacle
     for (let i = 2; i < p.pts.length - 2; i += 2) {
@@ -1267,6 +1275,7 @@ function housesAt(x, z) {
 }
 // If (x, z) is inside a tree, rock, log or building, returns [nx, nz, depth]: the direction out and
 // how far. up is how high the bike is off the ground: anything lower than that is cleared.
+const BOXED = new Set();                                // buildings of our own that are boxes among SOLIDS now, not one block
 export function blocked(x, z, up = 0, y, body = BIKE) {
   const fallen = deadfallHit(x, z, up, body);   // first, so a tree touching the bike beside it can't let it squeeze through the trunk
   if (fallen) return fallen;
@@ -1281,6 +1290,7 @@ export function blocked(x, z, up = 0, y, body = BIKE) {
   }
   const houses = housesAt(x, z);
   if (houses) for (const b of houses) {
+    if (BOXED.has(b)) continue;                              // one of our own, whose walls are among SOLIDS now (openOwn)
     const dx = x - b.x, dz = z - b.z;
     const px = b.w / 2 + body - Math.abs(dx), pz = b.d / 2 + body - Math.abs(dz);
     if (px > 0 && pz > 0) return px < pz ? [Math.sign(dx) || 1, 0, px] : [0, Math.sign(dz) || 1, pz];
@@ -2220,7 +2230,7 @@ await stage(0.43, 'Lighting the framebuilder\'s torch');
   }
   if (spot) {
     const { x, z, px, pz } = spot, face = Math.abs(px - x) > Math.abs(pz - z) ? [Math.sign(px - x), 0] : [0, Math.sign(pz - z)];
-    BUILDINGS.push({ x, z, w: W, d: D, h: 3.4, color: 0x8d9399, roof: 'gable' });
+    BUILDINGS.push({ x, z, w: W, d: D, h: 3.4, color: 0x8d9399, roof: 'gable', ...(PLACES.framesOwn && { own: PLACES.framesOwn, face, sign: PLACES.framebuilder, ...(face[0] && { w: D, d: W }) }) });
     const door = [x + face[0] * W / 2, z + face[1] * D / 2], w = { name: PLACES.framebuilder ?? FRAMEBUILDERS[MAP_ID] ?? 'Iron Horse Frameworks', x: door[0] + face[0] * 2, z: door[1] + face[1] * 2,
       hidden: false, kind: 'frames', sells: ['frame'], coffee: false, maps: false, ...yard(door, face) };
     WORKSHOPS.push(w);
@@ -2364,6 +2374,8 @@ export const SUPPLIES = { sealant: 'Bottle of tubeless sealant', valves: 'Pair o
     }
   }
 })();
+// Nothing to pick up lies where a map's story happens.
+for (const [x, z, r] of QUIET) for (const [list, at] of [[STASHES, o => [o.x, o.z]], [CAPS, o => o]]) for (let i = list.length; i--;) if (Math.hypot(at(list[i])[0] - x, at(list[i])[1] - z) < r) list.splice(i, 1);
 
 // ---- Fresh drops (Finn, 2026-12-20: "what happens when you pick up something in the woods? Does it go away? There should
 // be some kind of like randomized rotation for where stuff drops"). The stashes above are found once and stay gone; besides
@@ -2400,6 +2412,8 @@ export const DROP_SPOTS = [];   // { x, z, spot }
 // town where it stands 3.5 m clear of every path, clear of trees, rocks, logs, water, buildings, stashes, plates, litter and
 // caps, with a path within 12 m of its door and ground that falls under 0.5 m across it. ----
 const STORES = { fells: 'Spot Pond Variety', paradise: 'Valley Mart', ridgegap: 'Gap General Store', bridges: 'Hartwell Country Store', fourwinds: 'Hollis Variety', driftless: 'Norskedal Mercantile', fellsisland: 'Harbour Variety', highland: 'Kilbrae Stores', redwood: 'Tanbark General' };
+// A store or post office that a map has put just where it wants it, as one of our own: the building is in places.buildings already, `at` its number there.
+const placed = (name, at) => { const box = BUILDINGS[at], [fx, fz] = box.face, door = [box.x + fx * box.w / 2, box.z + fz * box.d / 2]; return { name, x: door[0] + fx * 2.3, z: door[1] + fz * 2.3, door, face: box.face, box }; };
 export let STORE = null;   // { name, x, z: where you stand to shop, door: [x, z], face: [x, z], box: the building }
 (() => {
   const W = 7, D = 5.5, [cx, cz] = PLACES.storeNear ?? [(BUILDINGS[0].x + BUILDINGS[2].x) / 2, (BUILDINGS[0].z + BUILDINGS[2].z) / 2];   // a map can say where it goes: there, or the nearest spot to it
@@ -2418,7 +2432,7 @@ export let STORE = null;   // { name, x, z: where you stand to shop, door: [x, z
   };
   const near = (list, x, z, r) => list.some(o => Math.abs((o.x ?? o[0]) - x) < W / 2 + r && Math.abs((o.z ?? o[1]) - z) < D / 2 + r);
   let spot = null;
-  for (let r = PLACES.storeNear ? 0 : 14; r <= 80 && !spot; r += 2) for (let a = 0; a < 36 && !spot; a++) {
+  if (!PLACES.storeAt) for (let r = PLACES.storeNear ? 0 : 14; r <= 80 && !spot; r += 2) for (let a = 0; a < 36 && !spot; a++) {
     const x = Math.round(cx + r * Math.cos(a * Math.PI / 18 + 0.09)), z = Math.round(cz + r * Math.sin(a * Math.PI / 18 + 0.09));
     const ring = [];
     for (let i = -1; i <= 1; i += 0.25) for (const j of [-1, 1]) ring.push([x + i * (W / 2), z + j * (D / 2)], [x + j * (W / 2), z + i * (D / 2)]);
@@ -2433,7 +2447,8 @@ export let STORE = null;   // { name, x, z: where you stand to shop, door: [x, z
     if (d > 12) continue;
     spot = { x, z, px, pz };
   }
-  if (spot) {
+  if (PLACES.storeAt) STORE = placed(PLACES.store, PLACES.storeAt);
+  else if (spot) {
     const { x, z, px, pz } = spot, face = Math.abs(px - x) > Math.abs(pz - z) ? [Math.sign(px - x), 0] : [0, Math.sign(pz - z)];
     const box = { x, z, w: W, d: D, h: 3.2, color: 0x9c4a3a };
     BUILDINGS.push(box);
@@ -2531,7 +2546,7 @@ export let POST = null;   // { name, x, z: where you stand at the counter window
   };
   const near = (list, x, z, r) => list.some(o => Math.abs((o.x ?? o[0]) - x) < W / 2 + r && Math.abs((o.z ?? o[1]) - z) < D / 2 + r);
   let spot = null;
-  for (let r = PLACES.postNear ? 0 : 14; r <= 200 && !spot; r += 2) for (let a = 0; a < 36 && !spot; a++) {
+  if (!PLACES.postAt) for (let r = PLACES.postNear ? 0 : 14; r <= 200 && !spot; r += 2) for (let a = 0; a < 36 && !spot; a++) {
     const x = Math.round(cx + r * Math.cos(a * Math.PI / 18 + 0.27)), z = Math.round(cz + r * Math.sin(a * Math.PI / 18 + 0.27));
     const ring = [];
     for (let i = -1; i <= 1; i += 0.25) for (const j of [-1, 1]) ring.push([x + i * (W / 2), z + j * (D / 2)], [x + j * (W / 2), z + i * (D / 2)]);
@@ -2548,7 +2563,8 @@ export let POST = null;   // { name, x, z: where you stand at the counter window
     if (d > 30) continue;
     spot = { x, z, px, pz };
   }
-  if (spot) {
+  if (PLACES.postAt) POST = placed(PLACES.post, PLACES.postAt);
+  else if (spot) {
     const { x, z, px, pz } = spot, face = Math.abs(px - x) > Math.abs(pz - z) ? [Math.sign(px - x), 0] : [0, Math.sign(pz - z)];
     const box = { x, z, w: W, d: D, h: 3, color: 0xd9d2c3 };
     BUILDINGS.push(box);
@@ -2595,7 +2611,7 @@ export let BAR = null;   // { name, x, z: at the door, door, face, side, box, at
                          //   fire, floor, dj, tables: [[x, z, yaw]], poles: [[x, z]] }
 // avoid: [[x, z, r]] the places to play (venues.js), kept r metres out of the building and its yard.
 export function findBar(avoid = []) {
-  const W = 8, D = 5.5, YARD = 14, HALFW = 7.5, town = BUILDINGS.slice(0, 4), [cx, cz] = PLACES.barNear ?? [town.reduce((s, b) => s + b.x, 0) / town.length, town.reduce((s, b) => s + b.z, 0) / town.length];
+  const { own: barOwn, w: W = 8, d: D = 5.5, ...barLook } = PLACES.barOwn ?? {}, YARD = 14, HALFW = 7.5, town = BUILDINGS.slice(0, 4), [cx, cz] = PLACES.barNear ?? [town.reduce((s, b) => s + b.x, 0) / town.length, town.reduce((s, b) => s + b.z, 0) / town.length];
   const edge = (x, z) => {
     let best = [Infinity, 0, 0];
     for (const p of PATHS) {
@@ -2662,7 +2678,7 @@ export function findBar(avoid = []) {
     for (const f of [face, [-face[1], face[0]], [face[1], -face[0]]]) { const ok = fits(x, z, f, give); if (ok) { spot = { x, z, face: f, give, ...ok }; break; } }
   }
   if (spot) {
-    const { x, z, face, side, at, door } = spot, box = { x, z, w: Math.abs(face[0]) ? D : W, d: Math.abs(face[0]) ? W : D, h: 3.4, color: 0x6e8f7a, roof: 'gable' };
+    const { x, z, face, side, at, door } = spot, box = { x, z, w: Math.abs(face[0]) ? D : W, d: Math.abs(face[0]) ? W : D, h: 3.4, color: 0x6e8f7a, roof: 'gable', ...(barOwn && { own: barOwn, face, ...barLook }) };
     BUILDINGS.push(box);
     if (spot.give > 0.14) {                                // levelled: a site under it, as a made-up map's own buildings get
       const site = [x, z, Math.hypot(W, D) / 2 + 1.5, ground(x, z)];
@@ -2933,6 +2949,12 @@ export const clearLanes = lines => clearLines(lines);   // everything growing or
 // A solid box laid late, turned with (ux, uz) along hd and across hw (railway.js: a viaduct's piers), as the lifts' towers are.
 export const addSolid = (x, z, ux, uz, hw, hd) => SOLIDS.push({ x, z, ux, uz, hw, hd, r: Math.hypot(hw, hd) + BIKE + 0.1 });
 for (const [x0, z0, x1, z1] of QUAYS) { const l = Math.hypot(x1 - x0, z1 - z0); addSolid((x0 + x1) / 2, (z0 + z1) / 2, (z1 - z0) / l, (x0 - x1) / l, l / 2, 0.15); }
+// Our own buildings and pieces (ownSizes.js) while things are placed are their whole box; once all is placed (floors.js) only what is solid of them stops anyone.
+export function ownSolids(b, x, z, a, list) {
+  const s = Math.sin(a), c = Math.cos(a);
+  if (b) BOXED.add(b);
+  for (const o of list) addSolid(x + o.x * c + o.z * s, z - o.x * s + o.z * c, s, c, o.w / 2, o.d / 2);
+}
 export function dropSolid(x, z) { const i = SOLIDS.findIndex(o => o.x === x && o.z === z); if (i >= 0) SOLIDS.splice(i, 1); }   // one taken away again (liftlines.js: a lift's tower)
 // A tree felled with the axe (activities.js): out of TREES and the collision buckets until the next load (the woods grow back).
 export const fellTree = t => dropTrees((x, z) => x === t[0] && z === t[1]);

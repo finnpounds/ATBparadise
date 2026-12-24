@@ -27,7 +27,7 @@ const NAMES = {   // [disc shop, shooting shop]
   fellsisland: ['Harbour Discs', 'Bear Hill Rod & Gun'], highland: ['Brae Discs', 'Glen Brae Guns & Tackle'],
   redwood: ['Fern Gully Discs', 'King Ridge Guns & Bows'], volcano: ['Caldera Discs', 'Port Ember Outfitters'],
   strade: ['Disco Volante', 'Armeria Castelbianco'], fattire: ['Driftwood Discs', 'Flotsam Outfitters'],
-  wheelhouse: ['Flight Path Discs', 'The Quiet Range'],
+  wheelhouse: ['Flight Path Discs', 'The Quiet Range'], homespoke: ['Hedge Row Discs', 'Downs Rod & Bow'],
 };
 export const CLUB = { disc: null, shop: null, long: null, near: null, skeet: null };
 // The skeet field, in metres (American skeet: stations on a 21 yard circle round the crossing point, station 8 halfway between the
@@ -50,6 +50,7 @@ export const SPOTS = {
   volcano: { disc: [-20, -52], course: "", shop: [-789, 53], skeet: [-763, 8, 1.5708], long: [-789, 65, 0.2618], near: [-777.6, 56.7, 1.5708] },
   strade: { disc: [676, 200], course: "Uliveto", shop: [534, -106], skeet: [534, -144, 2.3562], long: [534, -94, 1.5708], near: [545.4, -109.7, 1.5708] },
   wheelhouse: { disc: [-231, -445], course: "", shop: [762, 11], skeet: [687.5, -32, 3.1416], long: [769.1, 20.7, 6.0214], near: [773.4, 14.7, 1.5708] },
+  homespoke: { disc: [-609, 56], course: "", shop: [433, 398], skeet: [433, 484, 0], long: [433, 410, 4.7124], near: [433, 386, 3.5343] },
   fattire: { disc: [-353, -122], course: "", shop: [-684, -100], skeet: [-665, -132.9, 1.5708], long: [-708.7, -92, 2.8798], near: [-684, -88, 0.3927] },
 };
 const SHOP = { w: 8, d: 6 };
@@ -110,7 +111,7 @@ export function layClubs(herds = [], search = false) {
   };
   const trunksIn = () => { if (!trunks.size) for (const t of TREES) add(trunks, key(t[0], t[1]), t); };
   const treesNear = (x, z, r) => { let n = 0; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const t of trunks.get(key(x + i * S, z + j * S)) || []) if ((t[0] - x) ** 2 + (t[1] - z) ** 2 < r * r) n++; return n; };
-  const dry = (x, z) => surfaceAt(x, z) !== 'water', inMap = (x, z, m = 20) => Math.max(Math.abs(x), Math.abs(z)) < HALF - m;
+  const dry = (x, z) => surfaceAt(x, z) !== 'water', hushed = world.HUSHED, inMap = (x, z, m = 20) => Math.max(Math.abs(x), Math.abs(z)) < HALF - m && !hushed.some(h => Math.hypot(h[0] - x, h[1] - z) < h[2]);
 
   // A shop at (x, z), its door to the path: level, dry, 3.5 m clear of every path with one within 14 m, nothing in its way.
   const shopAt = (x, z, fall = 0.5) => {
