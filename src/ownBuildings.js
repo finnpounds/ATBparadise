@@ -10,7 +10,7 @@ import * as world from './world.js';
 import { createSpill } from './spill.js';
 import { PLOTS, LAID, plotAt } from './homePlots.js';
 
-const FILES = ['./homeMesh.js', './townhouses.js', './publicMesh.js', './countryBuildings.js', './homeMill.js', './homeHarbour.js', './homeCorner.js', './homeLanding.js', './homeMeadows.js', './homeSwamp.js', './homeYards.js', './homeCountry.js', './smallPlacesMesh.js'];
+const FILES = ['./homeMesh.js', './townhouses.js', './publicMesh.js', './countryBuildings.js', './homeMill.js', './homeHarbour.js', './homeCorner.js', './homeLanding.js', './homeMeadows.js', './homeSwamp.js', './homeYards.js', './homeCountry.js', './homeDesert.js', './smallPlacesMesh.js'];
 const mods = await Promise.all(FILES.map(f => import(f).catch(e => (console.warn('own buildings:', f, e.message), {}))));
 const OWN = Object.assign({}, ...mods.map(m => m.OWN)), M = Object.assign({}, ...mods);
 export const has = kind => !!OWN[kind];
@@ -48,6 +48,8 @@ const PIECES = {
   busSign: () => M.busSign?.(),
   greatOak: o => M.greatOak?.(o), boulders: o => M.boulders?.(o), picnicTable: o => M.picnicTable?.(o), kites: o => M.kites?.(o), topFlags: o => M.topFlags?.(o),
   flowerDrift: (o, _, x, z) => M.flowerDrift?.({ ...o, ground: (dx, dz) => bare(x + dx, z + dz) - bare(x, z) }),
+  boulderPile: o => M.boulderPile?.(o), badlandRidge: (o, _, x, z) => M.badlandRidge?.({ ...o, ground: (u, v) => bare(x + u * Math.cos(o.yaw) + v * Math.sin(o.yaw), z - u * Math.sin(o.yaw) + v * Math.cos(o.yaw)) - bare(x, z) }),
+  dryLake: (o, _, x, z) => M.dryLake?.({ ...o, ground: (u, v) => bare(x + u, z + v) - bare(x, z) }),
   heather: (o, _, x, z) => M.heather?.({ ...o, ground: (dx, dz) => bare(x + dx, z + dz) - bare(x, z) }),
   yards: (o, _, x, z) => M.yards?.({ lots: o.lots, at: { x, z }, ground: bare, road: (a, b) => world.surfaceAt(a, b) === 'road' }),
   swamp: (o, _, x, z) => {                              // stands with its water where the pond's is, clear of the boardwalk
@@ -97,13 +99,13 @@ export function buildOwn({ mirror }) {
       (pieces[k] ??= []).push(g); continue;
     }
     if (k === 'lakeDock') o.water = world.WATERS.reduce((m, w) => { const d = Math.abs(w.y - bare(x, z)); return d < m[0] ? [d, w.y] : m; }, [9, 0])[1] - bare(x, z);
-    let g; try { g = PIECES[k]?.(o, wires, x, z); } catch (e) { console.warn('own piece', k, e); }
+    let g; try { g = PIECES[k]?.({ ...o, yaw }, wires, x, z); } catch (e) { console.warn('own piece', k, e); }
     if (!g) continue;
     if (k === 'lampposts') g.userData.spill = poolsOf(g);
     place(g, lined ? 0 : x, lined ? 0 : bare(x, z), lined ? 0 : z, lined ? 0 : yaw);
     (pieces[k] ??= []).push(g);
     // Nobody misses a fence or a flower a long way off: past `far` meters of its edge a piece isn't drawn.
-    const b = new THREE.Box3().setFromObject(g), s = b.getBoundingSphere(new THREE.Sphere()), far = { flowerDrift: 90, splitRail: 260, stoneWall: 300, fence: 260, picnicTable: 200, boulders: 260, hayBales: 340, parkBench: 200 }[k];
+    const b = new THREE.Box3().setFromObject(g), s = b.getBoundingSphere(new THREE.Sphere()), far = { flowerDrift: 90, splitRail: 260, stoneWall: 300, fence: 260, picnicTable: 200, boulders: 260, hayBales: 340, parkBench: 200, dryLake: 110, boulderPile: 420 }[k];
     if (far) Object.assign(all.at(-1), { mid: s.center, far: (far + s.radius) ** 2 });
   }
 

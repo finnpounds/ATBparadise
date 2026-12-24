@@ -2194,6 +2194,17 @@ export function puddleAt(x, z) {
   return most;
 }
 
+// The water in the slickrock pools (POOLS above, homePools.js fills them): how deep you are in one at (x, z), 0 to 1, 20 cm being all of it.
+let poolFill = 0;
+export const fillPools = f => { poolFill = f; };
+export function poolAt(x, z) {
+  if (poolFill > 0.03) for (const p of POOLS) {
+    const dx = x - p.x, dz = z - p.z; if (dx > p.a || dx < -p.a || dz > p.a || dz < -p.a) continue;
+    const q = Math.hypot((dx * p.s + dz * p.c) / p.a, (dx * p.c - dz * p.s) / p.b); if (q < 1) return Math.max(0, Math.min(1, (p.deep * ease(1 - q) - p.deep * (1 - 0.93 * poolFill)) / 0.2));
+  }
+  return 0;
+}
+
 // ---- Fishing rods (2026-12-19): an old Fenwick fly rod and a tenkara rod left on the bank somewhere on each map, beside a
 // pond, lake or stream and off the trails. Appended after every other stash, with their own dice. ----
 (() => {
