@@ -6,7 +6,7 @@ import * as THREE from '../vendor/three.module.js';
 import { bake } from './partMesh.js';
 import { setFires } from './sky.js';
 
-export function createHubLooks({ scene, world, HUBS, WOODS, ground }) {
+export function createHubLooks({ scene, world, HUBS, WOODS, ground, more = [] }) {     // more: fires of our own buildings (ownBuildings.js), { x, y, z, going() }
   const B = world.BAR, mats = new Map();
   const mat = hex => mats.get(hex) ?? mats.set(hex, new THREE.MeshLambertMaterial({ color: hex })).get(hex);
   const put = (g, geo, hex, x, y, z, ry = 0) => { const m = new THREE.Mesh(geo, mat(hex)); m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
@@ -42,13 +42,18 @@ export function createHubLooks({ scene, world, HUBS, WOODS, ground }) {
     s.material.opacity = Math.min(1, dark * 1.1) * k * (d < 12 ? 0.35 + 0.045 * d : 0.9) * Math.min(1, (260 - d) / 60);   // close by, thin: the flames are the thing
   };
   const fires = [];
-  for (const h of HUBS) if (h.fire && !fires.some(f => f.x === h.fire[0] && f.z === h.fire[1])) {
-    const g = new THREE.Group(), [x, z] = h.fire;
-    g.position.set(x, ground(x, z) + 0.1, z);
+  const flames = (x, y, z) => {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
     const cones = FLAME.map(([geo, m], i) => { const c = new THREE.Mesh(geo, m); c.position.set(i ? Math.sin(i * 2.4) * 0.1 : 0, 0, i ? Math.cos(i * 2.4) * 0.1 : 0); g.add(c); return c; });
     g.visible = false; scene.add(g);
-    fires.push({ x, z, y: g.position.y + 0.6, glow: glow(), g, cones, hubs: HUBS.filter(o => o.fire && o.fire[0] === x && o.fire[1] === z).map(o => o.id) });
+    return { x, z, y: y + 0.6, glow: glow(), g, cones, hubs: [] };
+  };
+  for (const h of HUBS) if (h.fire && !fires.some(f => f.x === h.fire[0] && f.z === h.fire[1])) {
+    const [x, z] = h.fire;
+    fires.push({ ...flames(x, ground(x, z) + 0.1, z), hubs: HUBS.filter(o => o.fire && o.fire[0] === x && o.fire[1] === z).map(o => o.id) });
   }
+  for (const f of more) fires.push({ ...flames(f.x, f.y, f.z), going: f.going });
 
   // ---- The bar ----
   let bulbs = null, party = null, beams = [];
@@ -141,7 +146,7 @@ export function createHubLooks({ scene, world, HUBS, WOODS, ground }) {
     frame(t, { dark, on, lit, beat, from, own = null }) {
       const light = [];
       for (const f of fires) {
-        const show = (on && f.hubs.includes('party')) || f.hubs.some(lit);
+        const show = f.going ? f.going() : (on && f.hubs.includes('party')) || f.hubs.some(lit);
         const d = Math.hypot(f.x - from.x, f.y - from.y, f.z - from.z);
         f.g.visible = show && d < 260;
         if (!f.g.visible) { f.glow.visible = false; continue; }

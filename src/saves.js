@@ -35,7 +35,7 @@ export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'setting
   'pass', 'isles',   // the islands open to you in a story game, and the rail pass off the starting island (isles.js)
   'load', 'pack',   // what rides on the bike and where it is packed (packing.js)
   'foraged', 'named', 'flora',   // handfuls picked of each kind, those the mushroom stranger has named (stranger.js), and the plants in the field guide (forage.js)
-  'pantry', 'now', 'can', 'cig', 'bite', 'cup', 'high', 'fed',
+  'pantry', 'now', 'can', 'cig', 'bite', 'cup', 'high', 'trip', 'fed',
   'mates', 'legends',
   'club',   // best rounds at the shooting clubs (clubgames.js)
   'week', 'ribbons', 'swaps', 'digs',   // weekend.js: which weekend it is, bike show ribbons, parts swapped, crew digs

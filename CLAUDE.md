@@ -53,6 +53,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [lifts](docs/lifts.md) | Chairlifts, gondolas, T-bars, bike lifts: stations, lines, riding one. |
 | [flying](docs/flying.md) | Hang glider, helicopter, paraglider. |
 | [railbike](docs/railbike.md) | The rail bike on Homespoke, its railway and quarry, and the echo (which the game never explains). |
+| [cozy](docs/cozy.md) | Homespoke's sauna, balloon, night market, rain bar, phone box and leaf piles; its small places to do something at, the outdoor movie and tiny radio, Domino Street. |
 | [parts](docs/parts.md) | Frames, wheels, drivetrain, brakes, cables, stems, tyres, colours, framebuilding, paint: the rules and the catalogue. |
 | [bike-looks](docs/bike-looks.md) | Making bikes and parts look like the real ones. Looks only, for the most part. |
 | [garage-shops](docs/garage-shops.md) | Workshops, shelves, parts runs, complete bikes, the stand and frame pile at home, frame papers, sharing, looking at other people's bikes. |
@@ -61,7 +62,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [on-foot](docs/on-foot.md) | Walking, first person, using places on foot, towers, teleport disc, and the first off-the-bike games' shared rules. |
 | [shooting](docs/shooting.md) | Slingshots, BB guns, clubs, skeet, archery, paintball, disc shops, the lone holes and stands in the woods, gear. |
 | [golf](docs/golf.md) | How discs fly and land, throwing, the mini golf ball and courses, the dominoes table. |
-| [kendama](docs/kendama.md) | States, grips, swaps, juggles, stalls; riders filming each other. The basics are in on-foot.md, "Off the bike". |
+| [kendama](docs/kendama.md) | States, grips, swaps, juggles, stalls; riders filming each other. The basics are in on-foot.md, "Off the bike". The glowcap mushroom. |
 | [water](docs/water.md) | Fishing, canoes, the Oru, sailboats, rope swings, pond life, the shop dog, ambient sound. |
 | [drinks-smokes](docs/drinks-smokes.md) | Kinds, effects, rolling, sitting down with one, and how they are held and drawn. |
 | [nights](docs/nights.md) | Camping, inns, sleeping, firelight, cooking. |

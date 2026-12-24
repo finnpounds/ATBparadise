@@ -2,6 +2,11 @@
 
 How sounds are made, how loud, Finn's verdicts.
 
+- A bell that answers (Finn, 2026-12-24: "Bell answers are really good"; `bells.js`). Ring yours on a street (3 buildings within 45 m, any town, any island) and a second or two after you stop another answers from
+  behind a building 32 to 85 m off, quieter, duller and mostly echo (`farBell` in sound.js). It gives back your last four strokes with your own gaps between them. Come within 26 m, or into its sight, and the next answer is from another corner: it is never found.
+  Each stretch of street has a bell of its own pitch, never yours. The fourth answer is followed by a second bell farther off; the seventh is a slow good night, then nothing for 200 s. "Shave and a haircut" gets its two bits. One first ring in four nobody is in, never twice running.
+  Not in a race, over 7 m/s, at the bar's party or in heavy rain. Nothing on screen says any of it, no caps, nothing saved: keep it so. T rings; on a controller R3, which puts the gears back to automatic, rings once they already are (it did nothing then). With a bell on, T sips coffee only with a cup going.
+  Measured in the browser at 180 ft: about 10 dB under your own. All of it Claude's numbers; not heard by Finn.
 - Sounds on foot (2026-12-19, from the list of next adds: "footsteps on gravel, leaves, wood; kickstand click; can crack"): made in
   sound.js, no new recordings. A footstep each stride on foot (`footstep(kind, run)`, louder running): gravel crunch, leaves rustling under
   the trees (`woodsAt`), hollow boards on a covered bridge or a skinny, a click on road, rock or ice, mud squelch, splash, snow crunch.

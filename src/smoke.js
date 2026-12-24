@@ -152,6 +152,16 @@ export function createSmoke(scene) {
       }
       return null;
     },
+    // Where a line of sight (from cam along dir, unit) goes through a big O hanging there, [x, y, z], or null: what a disc thrown walking aims for.
+    ringOn(cam, dir) {
+      for (const h of hoops) {
+        const [x, y, z, r] = middle(h), along = dir[0] * h.n.x + dir[1] * h.n.y + dir[2] * h.n.z;
+        if (h.broken || !r || Math.abs(along) < 0.2) continue;
+        const d = ((x - cam[0]) * h.n.x + (y - cam[1]) * h.n.y + (z - cam[2]) * h.n.z) / along, at = [0, 1, 2].map(i => cam[i] + dir[i] * d);
+        if (d > 0 && Math.hypot(at[0] - x, at[1] - y, at[2] - z) < r) return at;
+      }
+      return null;
+    },
     // What lights it, set by main.js: sun { dir, col, map, mat } (col black: none), fires (sky.js's), lamp { at, dir, col, cos } or null.
     lit(sun, fires, lamp) {
       const U = mat.uniforms;

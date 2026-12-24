@@ -1,4 +1,5 @@
 // Ride-feel and map numbers from the physics and world alone. Run: node check.mjs
+import { layCozy } from './src/cozyPlots.js';
 import * as world from './src/world.js';
 import { createBike, stepBike, NEUTRAL, cruisePedal, WHIP_AIR } from './src/physics.js';
 import { MAPS, OPEN, MAP_ID } from './src/maps.js';
@@ -5383,6 +5384,38 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(A.ACTS.every(a => B.deeds({ did: { [a.id]: 2 } })[0]?.[1]), 'day book: a thing to do has no words');
 }
 
+// The bell that answers (bells.js; Finn, 2026-12-24): on any street of any town, never somewhere you can see; stroke for stroke; and never found.
+{
+  const B = await import('./src/bells.js'), bad = new Set();
+  let dice = 7, streets = 0, blind = 0, seen = 0, moved = 0;
+  const roll = () => (dice = dice * 16807 % 2147483647) / 2147483647;
+  const answer = (bells, t, x, z, rings, quiet = true) => { for (const r of rings) bells.ring(t + r, x, z, 2500, quiet); const out = []; for (let s = t + rings.at(-1); s < t + rings.at(-1) + 9; s += DT) out.push(...bells.step(s, x, z)); return out; };
+  for (const b of BUILDINGS) {
+    const line = world.nearestPath(b.x, b.z), [x, z] = [b.x + b.w / 2 + 2.5, b.z + b.d / 2 + 2.5];
+    if (line[0] > 30 || blocked(x, z) || !B.onStreet(x, z)) continue;
+    streets++;
+    const bells = B.createBells({ roll }), near = BUILDINGS.filter(q => Math.hypot(q.x - x, q.z - z) < 130);
+    let got = answer(bells, 0, x, z, [0, 0.5, 1.5]);
+    if (!got.length) got = answer(bells, 40, x, z, [0, 0.5, 1.5]);   // nobody in the first time: never twice running
+    if (!got.length) { blind++; continue; }
+    if (got.length !== 3 || Math.abs(got[1].t - got[0].t - 0.5) > 0.02 || Math.abs(got[2].t - got[1].t - 1) > 0.02) bad.add('it does not give back what was rung');
+    if (!B.unseen(near, x, z, got[0]) || blocked(got[0].x, got[0].z, 0)?.kind === 'building') seen++;
+    const next = answer(bells, 52, got[0].x, got[0].z, [0]);          // ridden straight to where it was: it is somewhere else by then
+    if (next.length && Math.hypot(next[0].x - got[0].x, next[0].z - got[0].z) < 26) moved++;
+  }
+  if (seen) bad.add(`${seen} answers from in plain sight`);
+  if (moved) bad.add(`${moved} times it was still there when looked for`);
+  if (blind > streets * 0.1) bad.add(`no hidden corner on ${blind} of ${streets} streets`);
+  if (!B.shave([0, 0.6, 0.9, 1.2, 1.8]) || B.shave([0, 0.5, 1, 1.5, 2]) || B.shave([0, 0.6, 0.9, 1.2])) bad.add('shave and a haircut is not known, or everything is');
+  if (streets) {
+    const b = BUILDINGS.find(q => B.onStreet(q.x + q.w / 2 + 2.5, q.z + q.d / 2 + 2.5) && B.corner(q.x + q.w / 2 + 2.5, q.z + q.d / 2 + 2.5, roll)), x = b.x + b.w / 2 + 2.5, z = b.z + b.d / 2 + 2.5, bells = B.createBells({ roll });
+    if (answer(bells, 0, x, z, [0], false).length) bad.add('it answers in a race');
+    let n = 0, t = 50; for (let i = 0; i < 12; i++, t += 9) n += answer(bells, t, x, z, [0]).length > 0;
+    if (n < 6 || n > 8) bad.add(`it answers ${n} times of 12 before it says good night`);
+  }
+  if (bad.size) fail.push(`bells: ${[...bad].join('; ')}`);
+  console.log(`\nBells: ${streets} spots on streets, an answer from out of sight on ${streets - blind}`);
+}
 // More life in the world (Finn, 2026-12-21): a swing off every rope lands you in deep water, further out from higher up, with time
 // for a flip; let go too soon and you are back on the bank; every turtle's log lies in the water clear of the trails; and what is
 // heard and seen keeps to its month and hour.
@@ -6078,7 +6111,7 @@ if (MAP_ID === 'fourwinds') {
   const { built, clearThings, grownIn, treeIn } = await import('./src/clearance.js'), { locals } = await import('./src/locals.js');
   const all = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.ROCKS, world.LOGS, world.BUILDINGS, locals().map(a => [a.x, a.z])]);
   const plated = () => world.PLATES.filter(p => world.TREES.some(t => Math.hypot(t[0] - p.x, t[1] - p.z) < 1.5)).length;
-  world.layTowers();
+  world.layTowers(); layCozy();
   (await import('./src/treespot.js')).layTree();
   const had = all(), n = world.TREES.length, nailed = plated(), t0 = performance.now(), gone = clearThings(), ms = performance.now() - t0, left = grownIn();
   expect(all() === had && plated() === nailed, 'clearing the trees off what is built took or moved something else');
@@ -6418,6 +6451,9 @@ if (!process.env.MAP) {
     for (let z = 0; z < 4; z += 0.1) { const h = m.through([x + 0.06 * secs * 1.5, 1.6, z], [x + 0.06 * secs * 1.5, 1.6, z + 0.1]); if (h) { again = got; got = h; } }
     expect(got === want && !again, `a disc ${x} m off the middle of a big O ${secs} s old: ${got}, not ${want}`);
   }
+  const { m: hung } = blow('hoop', 2), eye = [0, 1.64, 0], on = hung.ringOn(eye, [0, 0, 1]);      // thrown walking, from the hand, at where you look through it
+  expect(on && hung.through([0.45, 1.26, 0.4], on.map((v, i) => v + 0.1 * (v - [0.45, 1.26, 0.4][i]))) === 'through', 'a disc thrown at a big O you look through misses it');
+  expect(!hung.ringOn(eye, [0, 0, 1]) && !blow('hoop', 2).m.ringOn(eye, [0.6, 0, 0.8]), 'a disc is aimed at a ring that is broken, or not looked at');
   console.log(`\nSmoke tricks: ${SMOKE_TRICKS.length}, each one blown and gone; a disc breaks a big O once`);
 }
 
@@ -7245,6 +7281,25 @@ if (MAP_ID === 'fourwinds') {
   if (bad.length) fail.push(`subtitles: ${bad.slice(0, 4).join('; ')}`);
   console.log(`Subtitles: ${words.length} lines of the locals cut to pieces of at most ${longest} letters`);
 }
+if (!process.env.MAP) {   // How far you can see (reach.js): out when all is well, in for a crowd or slow frames, never past the ground that is made
+  const { createReach, VIEWS, BASE, UNIT } = await import('./src/reach.js'), bad = [];
+  const run = (r, s, ms, o = {}) => { let k; for (let t = 0; t < s; t += ms / 1000) { r.took(ms); k = r.frame(ms / 1000, { setting: 'farthest', crowd: false, ready: Infinity, ...o }); } return k; };
+  const r = createReach(VIEWS.normal), out = run(r, 60, 16.7);
+  if (out !== VIEWS.farthest) bad.push(`only out to ${out}`);
+  if (run(r, 12, 16.7, { crowd: true }) !== BASE) bad.push('a crowd does not bring it in');
+  if (run(r, 5, 16.7) !== BASE) bad.push('it goes straight out again after a crowd');
+  run(r, 60, 16.7);
+  if (run(r, 1, 16.7, { ready: 300 }) * UNIT > 300.001) bad.push('it shows ground that is not made');
+  if (run(r, 60, 30) !== BASE) bad.push('slow frames do not bring it in');
+  if (run(r, 20, 16.7) !== BASE) bad.push('it goes straight out again after slow frames');
+  if (!(run(r, 1800, 16.7) > 4)) bad.push('it never comes back after slow frames');
+  if (run(createReach(VIEWS.near), 60, 30, { setting: 'near', crowd: true }) !== VIEWS.near) bad.push('Near is not left alone');
+  const w = createReach(VIEWS.normal); w.wish(5);
+  if (run(w, 60, 16.7, { setting: 'normal' }) !== 5) bad.push("the story's wish is not kept"); w.wish(null);
+  if (run(w, 60, 16.7, { setting: 'normal' }) !== VIEWS.normal) bad.push("the story's wish is not let go");
+  if (bad.length) fail.push(`view distance: ${bad.join('; ')}`);
+  console.log('View distance: out, in for a crowd and for slow frames, and back');
+}
 // The phone (wheels.js, wheelsMesh.js, mailorder.js): every video plays through twice with nothing going missing, its words fit in it, the feed shows
 // each once before any again; the shop sells nothing you own or that a story game holds back, and what is ordered is paid for and comes.
 if (!process.env.MAP) {
@@ -7312,6 +7367,23 @@ if (MAP_ID === 'homespoke') {   // the cat's rounds: every stop got to, by a way
   if (bad.length) fail.push(`the cat's rounds: ${bad.slice(0, 5).join('; ')}`);
   console.log(`The cat's rounds: ${R.stops.length - 1} stops in ${Math.round(R.long)} m; followed on a bike it is home in ${day(T)} minutes at ${Math.floor(h)}:00, waiting ${backs} time(s); left alone it is at every one within ${(late * 60).toFixed(0)} min of its hour`);
 }
+{   // The day after a big night (skytalk.js): the two outside the co-op have room, some saw it and some slept, and each says it once, all of the next day and no longer
+  const T = await import('./src/skytalk.js'), Big = await import('./src/bigsky.js'), W = await import('./src/world.js'), { createRiders } = await import('./src/riders.js');
+  const folk = createRiders(() => 0.5).riders.filter(r => r.crowd).map(r => r.id), bad = [];
+  if (!T.pairSpot(W)) bad.push('no room outside the co-op');
+  for (const kind of Object.keys(Big.KINDS)) for (const out of [0, 60]) for (let n = 0; n < 12; n++) {
+    const s = { clock: 2, year: 7.5, settings: { daynight: true }, weather: { raining: false, next: 9e3 }, bigsky: { luck: 0, night: n, kind, seen: 0 } };
+    if (out) Big.watch(s, out, [folk[0]]);
+    Big.decide(s, n + 1); if (T.ofLastNight(s, n + 1, folk[1])) bad.push('said while it is still on');
+    s.clock = 6; Big.decide(s, n + 1);
+    const L = Big.lastNight(s, n + 1), asleep = folk.filter(id => T.slept(L, id)).length, words = [...folk.map(id => T.bringUp(s, n + 1, id)), T.ofLastNight(s, n + 1, 'shop 0'), ...T.pairSays(s, n + 1, 'Ari', 'Moss').map(q => q[1])];
+    if (L?.saw !== !!out || !asleep || asleep === folk.length || out && T.slept(L, folk[0])) bad.push(`${kind} ${n}: ${asleep} of ${folk.length} slept`);
+    if (words.some(w => !w || /undefined|\b(IT|S|B)\b/.test(w))) bad.push(`words: ${words.find(w => !w || /undefined|\b(IT|S|B)\b/.test(w))}`);
+    if (T.bringUp(s, n + 1, folk[1]) || T.ofLastNight(s, n + 2, folk[1])) bad.push('said twice, or a day late');
+  }
+  if (bad.length) fail.push(`the day after a big night: ${[...new Set(bad)].slice(0, 4).join('; ')}`);
+  console.log(`The day after a big night: ${folk.length} riders with something to say of it, and room for two outside the co-op`);
+}
 {   // Second Best Day Ever: every place its day asks for is on its island, on land, with nothing solid on it
   const { PLACES } = await import('./src/second/places.js'), W = await import('./src/world.js'), P = PLACES[MAP_ID], bad = [];
   if (P) {
@@ -7375,6 +7447,28 @@ if (MAP_ID === 'homespoke') {   // the cat's rounds: every stop got to, by a way
     expect(!lost.length, `on the island, but nowhere to be taught: ${lost.join(' ')}`);
     console.log(`\nSkill tree: ${Math.round(Math.hypot(TREE.x - G.x, TREE.z - G.z))} m from the door, ${64 - none.filter(id => !id.endsWith('!')).length} of 64 taught here, ${shown} of them shown on a bike${none.length ? ` (not here: ${none.join(' ')})` : ''}`);
   }
+}
+{   // Homespoke's cozy places (cozyPlots.js): where they stand, the balloon up and down, the phone's words, the bar's records
+  const C = await import('./src/cozyPlots.js'), { RECORDS, bar } = await import('./src/cozySound.js'), W = await import('./src/world.js'), bad = [];
+  if (MAP_ID !== 'homespoke') { if (C.COZY.on || C.COZY.boxes.length || C.COZY.floors.length || C.COZY.piles.length) bad.push('something of them is laid on this map'); }
+  else {
+    const h = (P, u, v) => W.height(...C.at(P, u, v)), S = C.SAUNA, B = C.BALLOON;
+    if (C.COZY.piles.length < 5) bad.push(`only ${C.COZY.piles.length} leaf piles`);
+    if (W.surfaceAt(...C.at(S, 0, 27)) !== 'water') bad.push('no water to jump in off the dock');
+    if (!(S.dockY > S.water + 0.2)) bad.push('the dock is under water');
+    for (let v = S.steps.to + 1; v < S.dock.to; v += 2) if (!W.onFloor(...C.at(S, 0, v))) bad.push(`no floor on the dock at ${v}`);
+    for (let k = 0; k < 8; k++) if (Math.abs(h(B, 6 * Math.cos(k), 6 * Math.sin(k)) - B.y) > 1.6) bad.push('the balloon stands on a slope');
+    for (const [P, u, v, name] of [[C.BAR, 0, 3.3, 'the bar steps'], [C.PHONE, 0, 1.3, 'the phone box'], [C.MARKET, 0, -3, 'the market'], [S, 2.9, 1.4, 'the sauna door']]) if (W.surfaceAt(...C.at(P, u, v)) === 'water' || W.walkBlocked(...C.at(P, u, v), h(P, u, v), 0.28)) bad.push(`nowhere to stand by ${name}`);
+  }
+  const b = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, heat: 0.12 }, dt = 1 / 60; let t = 0, top = 0;
+  for (; t < 40; t += dt) C.stepBalloon(b, 1, dt, 0, 1); top = b.y; for (; b.y > 0.02 && t < 400; t += dt) C.stepBalloon(b, 0, dt, 0, 1);
+  if (!(top > 60 && b.y < 0.05 && Math.abs(b.vy) < 1.2)) bad.push(`the balloon went ${top.toFixed(0)} m up and did not come down softly`);
+  const say = C.reading([{ from: 0, to: 9, rain: false, sky: 'clear' }, { from: 9, to: 11, rain: true, kind: 'shower' }, { from: 11, to: 24, rain: false, sky: 'fair' }]).join(' ');
+  if (!/^This is the weather for tomorrow\..*nine.*a shower.*That is all\.$/.test(say)) bad.push(`the phone says: ${say}`);
+  const rung = Array.from({ length: 200 }, (_, i) => +C.rings(i)).reduce((p, q) => p + q); if (rung < 60 || rung > 140) bad.push(`the phone rings ${rung} days in 200`);
+  for (const R of RECORDS) for (let n = 0; n < 32; n++) if (!bar(R, n).length || JSON.stringify(bar(R, n)).includes('null')) { bad.push(`${R.name}: a bad bar`); break; }
+  if (bad.length) fail.push(`cozy places: ${bad.slice(0, 5).join('; ')}`);
+  console.log(`Cozy places: the balloon ${top.toFixed(0)} m up in 40 s and down softly, the phone ${rung} days in 200${C.COZY.on ? `, ${C.COZY.piles.length} leaf piles` : ''}`);
 }
 // Plants and foraging (flora.js, forage.js, bogland.js): every kind named is there, nothing sown stands on a path or in water, the patches to pick are
 // clear of trails and can be reached, there is something to pick in every month, and a handful, a recipe and the field guide do their sums.
@@ -7484,6 +7578,60 @@ if (world.BUILDINGS.some(b => b.own === 'library')) {   // the tiny radio and th
   const b = world.BUILDINGS.find(q => q.sign === 'The Rialto'); if (b) { const [fx, fz] = b.face, d = (Math.abs(fx) > 0.5 ? b.w : b.d) / 2, hs = []; for (let z = 1; z <= 14; z += 1) for (let x = -6; x <= 6; x += 1) { const X = b.x - fx * (d + z) - fz * x, Z = b.z - fz * (d + z) + fx * x; if (world.blocked(X, Z) || world.surfaceAt(X, Z) === 'water') bad.push(`something stands on the movie lot at ${X.toFixed(0)}, ${Z.toFixed(0)}`); hs.push(world.height(X, Z, false)); } if (Math.max(...hs) - Math.min(...hs) > 0.5) bad.push('the movie lot is not level'); }
   if (bad.length) fail.push(`the radio and the movie: ${bad.slice(0, 5).join('; ')}`);
   console.log(`The tiny radio: ${SONGS.length} songs, ${R.everyLine().length} lines, ${talks} talks in two hours; the movie: a film for ${days.length} kinds of day`);
+}
+{   // The glowcap (Finn, 2026-12-24): it grows somewhere that can be walked to on every island, eaten it slows the kendama and wears off, and the picture never folds
+  const G = await import('./src/glowcap.js'), SN = await import('./src/snacks.js'), W = await import('./src/world.js'), bad = [];
+  const spot = G.findGlowcap(W, G.BESIDE[MAP_ID]);
+  if (!spot || W.blocked(spot.x, spot.z) || /water|ice|road/.test(W.surfaceAt(spot.x, spot.z))) bad.push('nowhere to grow');
+  const st = { pantry: { snack: { glowcap: 1, clif: 1 } } }, T = G.createTrip(), run = (s, fly) => { for (let i = 0; i < s * 20; i++) { T.step(st, 0.05); T.pace(0.05, fly); } };
+  if (SN.pick(st, 'snack') !== 'clif') bad.push('eaten by mistake for lunch');
+  (st.now ??= {}).want = { snack: 'glowcap' }; SN.openSnack(st); while (SN.bite(st) > 0);
+  const lasts = st.trip; run(30, true); const air = T.slow, hand = (run(1, false), T.slow); run(lasts + G.TRIP.fade + 5, true);
+  if (Math.abs(lasts - G.TRIP.lasts) > 0.01 || air > 0.45 || hand < 0.8 || T.slow < 0.999 || T.bend || T.sky) bad.push(`lasts ${lasts}, pace ${air} and ${hand}, then ${T.slow}`);
+  st.high = 420; run(30, true); const weed = { slow: T.slow, bend: T.bend };
+  if (weed.slow < 0.9 || weed.slow > 0.95 || weed.bend > 0.2 || !(weed.bend > 0.1)) bad.push(`a spliff's worth is ${weed.slow}, ${weed.bend}`);
+  // The bending is a diffeomorphism: its Jacobian stays well over nothing all over the screen, and the edges stay put.
+  let least = 9, edge = 0, most = 0;
+  for (const aspect of [0.5, 16 / 9, 2.4]) for (const wide of [0.52, 0.9]) for (let t = 0; t < 60; t += 7.3) {
+    const look = (u, v) => { const x = (u * 2 - 1) * wide * aspect, y = (v * 2 - 1) * wide, l = Math.hypot(x, y, 1), a = t * 1.7; return [(x * Math.cos(a) - Math.sin(a)) / l, y / l, (-x * Math.sin(a) - Math.cos(a)) / l]; };
+    const at = (u, v) => G.warp(u, v, t, 1, aspect, look), e = 1e-4;
+    for (let i = 0; i <= 24; i++) for (let j = 0; j <= 24; j++) {
+      const u = i / 24, v = j / 24, p = at(u, v), q = at(u + e, v), r = at(u, v + e);
+      if (i % 24 === 0 || j % 24 === 0) edge = Math.max(edge, Math.hypot(p[0] - u, p[1] - v));
+      else { least = Math.min(least, ((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])) / e / e); most = Math.max(most, Math.hypot((p[0] - u) * aspect, p[1] - v)); }
+    }
+  }
+  if (least < 0.25 || edge > 1e-9) bad.push(`the picture folds or comes off its edges (${least.toFixed(2)}, ${edge})`);
+  if (bad.length) fail.push(`glowcap: ${bad.join('; ')}`);
+  console.log(`Glowcap: by ${spot?.near} at ${spot?.x}, ${spot?.z}; ${lasts} s, the kendama at ${Math.round(air * 100)}% in the air (${Math.round(weed.slow * 100)}% high); the picture moves ${(most * 100).toFixed(1)}% of its height at most, Jacobian ${least.toFixed(2)} at least`);
+}
+// Domino Street (dominoStreet.js; Finn, 2026-12-24), where a map has one: every domino on open, near level ground with nothing solid in it, each able to reach the
+// next; pushed at the head it stops at the first one missing, and with those stood up it goes to the bell, all of it; and it stands again once you have been away.
+{
+  const { RUN, layRun, createRun, DOWN, UP } = await import('./src/dominoStreet.js'), bad = new Set();
+  if (RUN) {
+    const all = layRun(RUN, PATHS), N = all.length, head = all[0], push = r => r.push(head.x - Math.sin(head.yaw), head.z - Math.cos(head.yaw), head.x, head.z, 0.3);
+    all.forEach((q, i) => {
+      const p = all[i + 1], at = `${q.x.toFixed(0)}, ${q.z.toFixed(0)}`;
+      if (blocked(q.x, q.z, 0, undefined, 0.3) || surfaceAt(q.x, q.z) === 'water') bad.add(`one in something solid at ${at}`);
+      if (p?.line === q.line && Math.hypot(p.x - q.x, p.z - q.z) > q.h * 0.96) bad.add(`too far to the next at ${at}`);
+      if (p?.line === q.line && Math.abs(height(p.x, p.z) - height(q.x, q.z)) > 0.12) bad.add(`a step at ${at}`);
+    });
+    let dice = 5; const run = createRun(all, { roll: () => (dice = dice * 16807 % 2147483647) / 2147483647 });
+    const play = (dt = 1 / 40) => { const got = []; let t = 0; while (t < 200 && (got.push(...run.step(dt, head.x, head.z)), run.busy)) t += dt; return { got, t }; };
+    const first = Math.min(...run.flat), n = run.flat.length;
+    push(run); let r = play();
+    if (n !== 3 || !r.got.some(e => e.kind === 'stop' && e.i === first - 1) || run.st[first + 1] !== UP || r.got.some(e => e.kind === 'bell')) bad.add('a missing one does not stop it');
+    let secs = 0;
+    for (const dt of [1 / 40, 1 / 9]) {                       // and at nine frames a second
+      run.reset(3); for (const i of [...run.flat]) run.stand(i); play(); push(run); r = play(dt); secs = r.t;
+      if (!r.got.some(e => e.kind === 'bell' && e.whole) || run.st.some(s => s !== DOWN)) bad.add('it does not reach the bell');
+    }
+    for (let i = 0; i < 50 * 10; i++) run.step(0.1, head.x + 900, head.z);
+    if (run.st.some(s => s === DOWN)) bad.add('nobody stands them up again');
+    if (bad.size) fail.push(`Domino Street: ${[...bad].slice(0, 5).join('; ')}`);
+    console.log(`\nDomino Street: ${N} of them, ${secs.toFixed(0)} s from the first to the bell`);
+  }
 }
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map there is to ride: Four Winds here, then each other in a fresh process (the second story's own island too).

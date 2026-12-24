@@ -11,6 +11,7 @@ import { MAP_ID } from './maps.js';
 import { PRIDE } from './localbook.js';
 import { CLOTHES, clipless, remarkOn } from './apparel.js';
 import { gain } from './spares.js';
+import { ofLastNight } from './skytalk.js';
 import { dice, restock, charge, NEW_FROM, OLD_BEFORE, LUBE_LASTS } from './economy.js';
 
 const HOUSING = ['brakeHousing', 'shiftHousing'];
@@ -145,6 +146,8 @@ export function hello(shop, state) {
   if (clipless(p.pedals) && !state.closet?.some(id => CLOTHES.some(q => q.id === id && q.slot === 'cleats')) && clipIns(shop, state).shoes.length) return 'Clip-in pedals, and those shoes? I\'ve a pair with cleats on.';
   const c1 = state.work?.counter;                 // the story's people say their own (repairs.js chat), picked as you walk up
   if (c1?.shop === shop && c1.text) return c1.text;
+  const sky = state.week && ofLastNight(state, state.week.n, `shop ${shop}`);   // a big night, the day after
+  if (sky) return sky;
   const worn = (shop + restock(state)) % 2 === 0 && remarkOn(state, restock(state));   // every other restock, what you have on
   if (worn) return worn;
   const own = PRIDE[MAP_ID], lines = !own ? HELLO[kindAt(shop)] : /Screw/.test(WORKSHOPS[shop].name) ? own.hardware : [...own.counter, ...HELLO[kindAt(shop)]];
