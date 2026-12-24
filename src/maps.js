@@ -46,7 +46,7 @@ export const SLOT = !TEST && SLOTS.includes(lastSlot) ? lastSlot : 1;
 // of its own, so nothing in it can touch the game's. Its island is Homespoke, or The Big Ring as a stand-in till that is in MAPS. It is on the menu only once
 // SECOND_OUT is true, when its scenes have been looked at on Homespoke; until then a test tab asks for it with &second in the address.
 const SECOND_KEY = 'altbike.second.on';
-const SECOND_OUT = false, SECOND_MAP = 'homespoke' in MAPS ? 'homespoke' : 'fourwinds';
+const SECOND_OUT = true, SECOND_MAP = 'homespoke' in MAPS ? 'homespoke' : 'fourwinds';
 export const SECOND_ON = SECOND_OUT;
 export const SECOND = page && (new URLSearchParams(search).has('second') || (!TEST && !!tab?.getItem(SECOND_KEY)));
 export function playSecond(on) { if (on) tab?.setItem(SECOND_KEY, '1'); else tab?.removeItem(SECOND_KEY); }
