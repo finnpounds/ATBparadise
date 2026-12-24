@@ -40,7 +40,15 @@ export const slotTag = n => n > 1 ? '~' + n : '';
 const local = page && typeof localStorage !== 'undefined' ? localStorage : null, tab = local && typeof sessionStorage !== 'undefined' ? sessionStorage : null;
 const SLOT_KEY = 'altbike.slot', lastSlot = +(tab?.getItem(SLOT_KEY) ?? local?.getItem(SLOT_KEY) ?? 1);
 export const SLOT = !TEST && SLOTS.includes(lastSlot) ? lastSlot : 1;
-export const SAVE_TAG = TEST || slotTag(SLOT);
+// The story Second Best Day Ever (src/second/), picked under Stories on the main menu, is played in this tab until it is left: it has a save
+// of its own, so nothing in it can touch the game's. Its island is Homespoke, or The Big Ring as a stand-in till that is in MAPS. It is on the menu only once
+// SECOND_OUT is true, when its scenes have been looked at on Homespoke; until then a test tab asks for it with &second in the address.
+const SECOND_KEY = 'altbike.second.on';
+const SECOND_OUT = false, SECOND_MAP = 'homespoke' in MAPS ? 'homespoke' : 'fourwinds';
+export const SECOND_ON = SECOND_OUT;
+export const SECOND = page && (new URLSearchParams(search).has('second') || (!TEST && !!tab?.getItem(SECOND_KEY)));
+export function playSecond(on) { if (on) tab?.setItem(SECOND_KEY, '1'); else tab?.removeItem(SECOND_KEY); }
+export const SAVE_TAG = SECOND ? TEST + '~second' : TEST || slotTag(SLOT);
 export function useSlot(n) { tab?.setItem(SLOT_KEY, n); local?.setItem(SLOT_KEY, n); }
 
 export const mapKey = tag => 'altbike.map' + tag;
@@ -56,12 +64,12 @@ export function mapOf(tag) {
 }
 const wanted = globalThis.process?.env?.MAP || (page && new URLSearchParams(search).get('map'));
 const asked = OPEN.includes(wanted) || (!page && wanted in MAPS) ? wanted : null;
-export const MAP_ID = asked ?? mapOf(slotTag(SLOT));
+export const MAP_ID = asked ?? (SECOND ? SECOND_MAP : mapOf(slotTag(SLOT)));
 // The retired map this save was last on, if it was: main.js says where they have come to instead.
 const last = local?.getItem(mapKey(slotTag(SLOT)));
-export const CAME_FROM = !TEST && MAPS[last]?.retired ? last : null;
+export const CAME_FROM = !TEST && !SECOND && MAPS[last]?.retired ? last : null;
 // A new rider's first island is kept as their pick, so their next visit comes back to it and not to Four Winds.
-if (MAP_ID === 'tutorial' && !asked && !TEST) local?.setItem(mapKey(SAVE_TAG), 'tutorial');
+if (MAP_ID === 'tutorial' && !asked && !TEST && !SECOND) local?.setItem(mapKey(SAVE_TAG), 'tutorial');
 
 // Remembers the choice and starts the game again in that world. A test tab (one with a save of its own) says the map
 // in its address instead, so the real game's choice is left alone.
