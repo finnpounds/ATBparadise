@@ -106,11 +106,11 @@ function kit(ctx) {
     },
     // Bits flying: fire(n, x, y, z, how hard); they fall and are gone by themselves.
     bits(n = 30, color = 0xf4f4ee, size = 0.05) {
-      const m = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(size, 0), new THREE.MeshLambertMaterial({ color }), n), M = new THREE.Matrix4(), q = [];
-      m.frustumCulled = false; scene.add(m);
+      const cloud = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(size, 0), new THREE.MeshLambertMaterial({ color }), n), M = new THREE.Matrix4(), q = [];
+      cloud.frustumCulled = false; scene.add(cloud);
       for (let i = 0; i < n; i++) q.push({ x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0, life: 0 });
-      return { mesh: m, fire(c, x, y, z, v = 3, up = 1) { for (const p of q) { if (c <= 0) break; if (p.life > 0) continue; c--; const a = Math.random() * TAU, s = v * (0.3 + Math.random() * 0.7); Object.assign(p, { x, y, z, vx: cos(a) * s, vy: s * up * Math.random() * 1.4, vz: sin(a) * s, life: 1.6 }); } },
-        go(dt, g = 9) { q.forEach((p, i) => { p.life -= dt; p.vy -= g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.y < size && p.life > 0) { p.y = size; p.vx = p.vz = p.vy = 0; } m.setMatrixAt(i, M.makeTranslation(p.x, p.life > 0 ? p.y : -99, p.z)); }); m.instanceMatrix.needsUpdate = true; } };
+      return { mesh: cloud, fire(c, x, y, z, v = 3, up = 1) { for (const p of q) { if (c <= 0) break; if (p.life > 0) continue; c--; const a = Math.random() * TAU, s = v * (0.3 + Math.random() * 0.7); Object.assign(p, { x, y, z, vx: cos(a) * s, vy: s * up * Math.random() * 1.4, vz: sin(a) * s, life: 1.6 }); } },
+        go(dt, g = 9) { q.forEach((p, i) => { p.life -= dt; p.vy -= g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.y < size && p.life > 0) { p.y = size; p.vx = p.vz = p.vy = 0; } cloud.setMatrixAt(i, M.makeTranslation(p.x, p.life > 0 ? p.y : -99, p.z)); }); cloud.instanceMatrix.needsUpdate = true; } };
     },
     finish() { scene.traverse(o => { if (o.isMesh && o.material && !Array.isArray(o.material)) o.material = copyOf(o.material); }); },
     drop() { scene.traverse(o => { if (o.isInstancedMesh) o.dispose(); o.geometry?.dispose(); }); scene.clear(); own.length = 0; },
