@@ -355,6 +355,7 @@ export function canCook(state, what, { fire = false } = {}) {
 }
 export function cook(state, what, opts) {
   if (canCook(state, what, opts)) return false;
+  pantry(state);                                          // a save that has had nothing yet has no `now`
   if (BREWERS[what]) { state.beans--; state.now.coffee = BREWERS[what].makes; state.cup = 1; }
   else { pantry(state).meal[what]--; state.now.snack = what; state.bite = 1; }
   return true;
