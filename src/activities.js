@@ -743,9 +743,9 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
     disc: ['A D aim · W S aim up, down · Z X step left, right · Q E release angle · R backhand or forehand · 2 changes disc · Esc back on the bike',
       'Left stick aims, up and down · d-pad ◀ ▶ steps left, right · L1 R1 release angle · □ backhand or forehand · △ changes disc · ◯ back on the bike',
       'Stick aims, and up and down · drag down on the view to pull back, sideways to curve, let go to throw (or hold Throw) · Step ◀ ▶ moves you over · Tilt sets the release angle · Fore / back swaps hands · Disc changes disc · Menu back on the bike'],
-    kendama: ['Space tosses · A D W S tip the ken · F swaps hands in the air (held: more turns, again: juggle), else changes grip, held puts it down · R flips · E stalls · Q held: inward · Esc puts it away',
-      '✕ tosses · the stick tips the ken · △ swaps hands in the air (held: more turns, again: juggle), else changes grip, held puts it down · □ flips · R1 stalls · L1 held: inward · ◯ puts it away',
-      'Toss tosses · the stick tips the ken · Grip swaps hands in the air (held: more turns, again: juggle), else changes grip, held puts it down · Kenflip flips · Stall stalls · Inward held: inward · Menu puts it away'],
+    kendama: ['Space tosses · A D W S tip the ken · F swaps hands in the air (held: more turns, again: juggle), else changes grip, held puts it down · Space again in a swap taps · R flips · E stalls · Q held: inward · Esc puts it away',
+      '✕ tosses · the stick tips the ken · △ swaps hands in the air (held: more turns, again: juggle), else changes grip, held puts it down · ✕ again in a swap taps · □ flips · R1 stalls · L1 held: inward · ◯ puts it away',
+      'Toss tosses · the stick tips the ken · Grip swaps hands in the air (held: more turns, again: juggle), else changes grip, held puts it down · Toss again in a swap taps · Kenflip flips · Stall stalls · Inward held: inward · Menu puts it away'],
     brew: ['Esc packs up the stove', '◯ packs up the stove'],
     foot: ['W A S D move, Shift runs · Space jumps · E does what is here · F or a click uses what is in hand, 1 to 9 change it · Tab the bag · C sits · B the bike',
       'Left stick moves, L1 runs · ✕ jumps · △ does what is here · R2 uses what is in hand, d-pad ◀ ▶ changes it · □ the bag · R3 sits · ◯ the bike',
@@ -3117,7 +3117,7 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
       : st.grip === 'sara' ? `centred base cup · ${stick('▲', 'W')} big cup · ${stick('▼', 'S')} small cup${k.state === 'sara_grip' ? ` · ${gripKey} next grip` : ` · tap ${gripKey} swaps, hold puts it down`}`
       : `${stick('◀', 'A')} small cup · ${stick('▲', 'W')} base cup · ${stick('▼', 'S')} spike · centred big cup${stallOf(st.pose ?? 'big')}${k.state === 'ken_grip' ? ` · ${gripKey} next grip` : ` · tap ${gripKey} swaps, hold puts it down`}`;
     const doing = st.balance && k.phase === 'rest' && Math.abs(k.lean) > 0.3 ? `Tipping: ${stick('stick', 'A D')} toward the way it leans`
-      : flying ? `${tamaHeld ? KD.STATES[k.dest].name : KD.POSES[k.pose].name}${k.flip > 0 && !k.hands.length ? ' · flipping' : ''} · ${gripKey} ${k.hands.length % 2 ? 'juggles' : 'swaps hands'}${tamaHeld ? ` · ${btn} taps` : ''}…` : `${st.name} · ${map}`;
+      : flying ? `${tamaHeld ? KD.STATES[k.dest].name : KD.POSES[k.pose].name}${k.flip > 0 && !k.hands.length ? ' · flipping' : ''} · ${gripKey} ${k.hands.length % 2 ? 'juggles' : 'swaps hands'}${tamaHeld || k.hands.length ? ` · ${btn} taps` : ''}…` : `${st.name} · ${map}`;
     // The trick called out to try, with how it's done in the buttons in use.
     const how = h => h.replace(/\{(\w+)\}/g, (_, w) => ({ toss: btn, flip: flipKey, grip: gripKey, stall: stallKey, in: inKey, L: stick('◀', 'A'), R: stick('▶', 'D'), F: stick('▲', 'W'), B: stick('▼', 'S') })[w] ?? w);
     panel.textContent = [mode.saidT > 0 ? mode.said : doing,
@@ -5404,8 +5404,7 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
     kdm = window.kendama = KD.createKendama({ rand: seeded(S.seed) });
     fg.q = fg.streams[S.seq] ?? []; fg.streams = Object.fromEntries(Object.entries(fg.streams).filter(([q]) => q > S.seq));
     Object.assign(fg, { out: [], outT: 0, play: -DAMA_DELAY });
-    Object.assign(mode, { watch: !mine, facing: at.yaw, said: '', saidT: 0, pause: 0, popT: 0, pop: '', rope: false, q: null, hx: 0, hz: 0, dy: 0, swapT: 0, lastTama: null, lastKenHold: null, lastH: null, face: 0, rock: 0, kx: 0, kz: 0 });
-    mode.handOff.set(0, 0, 0);
+    Object.assign(mode, { watch: !mine, facing: at.yaw, said: '', saidT: 0, pause: 0, popT: 0, pop: '', ...kenPose() });
     me.position.set(at.x, ground(at.x, at.z), at.z);
     snap = true;
     camera.fov = mine ? 55 : 42; camera.updateProjectionMatrix();
