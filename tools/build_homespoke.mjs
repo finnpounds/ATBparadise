@@ -1156,7 +1156,8 @@ const [coop] = BUILDINGS;
 const asShed = ({ x, z, ...b }) => b;
 const places = {
   town: T, townFlat: 40, snug: 0.85, mud: 0.012, lowLifts: true,
-  buildings: BUILDINGS, pieces: PIECES, quiet: [...spots.map(([x, z]) => [r1(x), r1(z), 5.5]), ...BEND.clear, ...QUARRY.quiet()], pools: DESERT.POOLS, desert: DESERT.GARDENS, bare: [...DESERT.BARE, ...PIECES.flatMap(p => p[0] === 'greatOak' ? [[p[1], p[2], 10]] : p[0] === 'boulders' || p[0] === 'picnicTable' || p[0] === 'topFlags' ? [[p[1], p[2], 4]] : p[4]?.points && (p[0] === 'stoneWall' || p[0] === 'splitRail') ? p[4].points.map(([x, z]) => [x, z, 2.2]) : [])],
+  // quiet: with the boardwalks, whose planks take no trail rock
+  buildings: BUILDINGS, pieces: PIECES, quiet: [...spots.map(([x, z]) => [r1(x), r1(z), 5.5]), ...BEND.clear, ...QUARRY.quiet(), ...DECKS.filter(d => d.pond).flatMap(d => Array.from({ length: 7 }, (_, k) => [r1(d.c[0]), r1(d.c[1] + (k / 3 - 1) * (d.half + 7)), 2]))], pools: DESERT.POOLS, desert: DESERT.GARDENS, bare: [...DESERT.BARE, ...PIECES.flatMap(p => p[0] === 'greatOak' ? [[p[1], p[2], 10]] : p[0] === 'boulders' || p[0] === 'picnicTable' || p[0] === 'topFlags' ? [[p[1], p[2], 4]] : p[4]?.points && (p[0] === 'stoneWall' || p[0] === 'splitRail') ? p[4].points.map(([x, z]) => [x, z, 2.2]) : [])],
   coop: { name: 'Homespoke Bike Co-op', x: coop.x - 6.6, z: coop.z, door: [coop.x - 4.5, coop.z], face: W1, sells: ['frame', 'drivetrain', 'brakes', 'tyres'], coffee: true, maps: true },
   shopName: 'Spoke Street Cycles', framebuilder: 'Hill & Hollow Frames', framesOwn: 'frameshop', framesNear: [-215, 40],
   bar: 'The Good Enough',
