@@ -77,6 +77,7 @@ import { createRepairMesh, createGhostTrain } from './repairMesh.js';
 import { createCutscene } from './cutscene.js';
 import { createCrossingMesh } from './crossingMesh.js';
 import { createBells } from './bells.js';
+import { RUN as DOMINOES } from './dominoStreet.js';
 import { DRAWS, layDraws, stepDraws, stageDraw, ask as askDraws } from './drawbridges.js';
 import { createDrawbridgeMesh } from './drawbridgeMesh.js';
 import { BOOK } from './buildbook.js';
@@ -3674,6 +3675,8 @@ function placeOnFoot(x, z) {
   if (line) return carried(`The ${line.l.name}`, `${line.l.boat ? 'takes' : 'rides'} it ${line.way}, bike and all`, () => rideLift(line));
   if (pondlife.turtleHere(x, z)) return put('Box turtle', 'carries it over the trail, the way it was headed', () => pondlife.carry());
   if (shopDog.here(x, z)) return put(`${DOG.name}, the shop dog`, 'gives a pat', () => shopDog.pat());
+  const domino = dominoStreet?.offer(x, z);
+  if (domino) return put('Domino Street', domino.say, domino.go);
   const kitty = animals.catHere(x, z);
   if (kitty) return put(kitty.c.name, state.treats > 0 ? 'gives a treat (up on your shoulders)' : 'says hello', () => toast(animals.toBasket(kitty), 3));
   const job = trailJob(x, z, true);
@@ -4679,6 +4682,9 @@ const dares = createDares({ world, map: MAP_ID, state, say: words => toast(words
     found(d.title, `${said ? `${said}. ` : ''}${d.won} · ${n} of ${of} dares · +${pay} caps${side ? `, every one in ${side} done` : ''}`);
     save();
   } });
+// Domino Street (dominoStreet.js), on a map that has one.
+const dominoStreet = DOMINOES ? (await import('./dominoStreetMesh.js')).createDominoStreet({ scene, paths: world.PATHS, camera, sound, state, save, earn: (...a) => earn(...a), height: bareAt }) : null;
+if (dominoStreet) { window.dominoStreet = dominoStreet; const flew = dares.flew; dares.flew = (d, a, b, ...r) => { dominoStreet.flew(a, b); return flew(d, a, b, ...r); }; }
 window.dares = dares;
 function daresNow(dt) {
   const w = activities.standing(), game = activities.game(), carried = liftRide.on() || flying.on() || boating.on() || trains.on() || metro.on() || !!crash, riding = !w && !activities.busy() && !carried;
@@ -5485,6 +5491,8 @@ function offersHere() {
   if (down) add(`help ${down.name}`, () => helpMenu(down), { note: 'Broken down' });
   if (pal) add(`${PLAY[pal.at.venue]} ${pal.name}`, () => joinRider(pal), { card: true });
   if (qh) add(qh.label, qh.go);
+  const domino = slow && dominoStreet?.offer(bike.x, bike.z);
+  if (domino) add(domino.label, domino.go, { direct: true });
   if (crew) add(crew.label, crew.go);
   if (barHere()) add(`${world.BAR.name}: ask round the bar`, barMenu, { card: true });
   const crowd = !sprint && v < 1.5 && hangouts.near(bike.x, bike.z, 9);
@@ -5609,7 +5617,7 @@ renderer.setAnimationLoop(now => {
   if (drawn < 3 && ++drawn === 3) loaded();
   const dt = Math.max(0.001, Math.min((now - last) / 1000, 0.05));   // never zero or negative: the first frame's clock can read earlier than the page's start, and the physics divides by dt
   last = now;
-  if (second?.frame(dt)) return;                      // the story's own frame; in the parts where the game is yours it only watches
+  if (second?.frame(dt)) { dominoStreet?.away(); return; }                      // the story's own frame; in the parts where the game is yours it only watches
   if (now > toastUntil) toastEl.classList.remove('show');
   const pad = readPad();                              // read every frame, so its buttons work in the menus too
   if (triggers.connected()) {            // brake levers you can feel: only while riding a bike with brakes; a locked back wheel buzzes its lever
@@ -5668,6 +5676,7 @@ renderer.setAnimationLoop(now => {
   { const at = activities.walker()?.position ?? bike; gapBridges.frame(now / 1000, at.x, at.z, Math.hypot(...(bike.wind ?? [0, 0]))); }   // a rope bridge stirs
   drawbridgeFrame(dt, now);
   bellFrame();
+  if (dominoStreet) { const at = here(); dominoStreet.frame(dt, { x: at.x, z: at.z, riding: !activities.busy() }); }
   boating.world(dt, now);                             // the canoes on the banks and the sailboats going round
   flying.world(dt, now);
   activities.paraTick(dt);

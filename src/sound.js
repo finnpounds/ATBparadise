@@ -799,6 +799,22 @@ export function createSound() {
         o.connect(g).connect(v); o.start(t); o.stop(t + len + 0.02);
       }
     },
+    // A big wooden domino going into the next (dominoStreet.js), h metres tall; and the town hall's bell it all ends at.
+    domino(pan, dist, h = 1) {
+      if (!ctx) return;
+      const v = voice(pan, dist, 0.16 * Math.min(1, 9 / (dist + 5))), t = ctx.currentTime + 0.005, f = rnd(480, 560) / h;
+      note(v, t, [[0, f], [0.05 * h, f * 0.8]], { type: 'triangle', v: 0.8, attack: 0.001 });
+      note(v, t, [[0, f * 2.7], [0.02, f * 2.5]], { v: 0.35, attack: 0.001 });
+    },
+    townBell(pan, dist) {
+      if (!ctx) return;
+      const v = voice(pan, dist, 0.2 * Math.min(1, 60 / (dist + 30))), t = ctx.currentTime + 0.01;
+      for (const [k, len, vol] of [[0.5, 5, 0.35], [1, 4, 0.8], [1.19, 2.6, 0.4], [1.5, 2, 0.25], [2, 1.8, 0.45], [2.74, 0.9, 0.2], [4.1, 0.4, 0.12]]) {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.frequency.value = 330 * k; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+        o.connect(g).connect(v); o.start(t); o.stop(t + len + 0.02);
+      }
+    },
     vario(climb) { const f = 620 + 170 * Math.min(4, climb); blip({ type: 'square', freq: f, to: f * 1.04, len: 0.07, vol: 0.045 }); },   // a flight vario's beep, higher the faster you climb
     aura() {   // a legend near (legends.js): a slow shimmer of high, bell-like notes, rising and hanging in the air
       [523, 784, 1047, 1319, 1568, 2093].forEach((f, k) => {

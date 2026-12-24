@@ -7005,6 +7005,34 @@ if (MAP_ID === 'fourwinds') {
     console.log('Second Best Day Ever: its day looked over, place by place');
   }
 }
+// Domino Street (dominoStreet.js; Finn, 2026-12-24), where a map has one: every domino on open, near level ground with nothing solid in it, each able to reach the
+// next; pushed at the head it stops at the first one missing, and with those stood up it goes to the bell, all of it; and it stands again once you have been away.
+{
+  const { RUN, layRun, createRun, DOWN, UP } = await import('./src/dominoStreet.js'), bad = new Set();
+  if (RUN) {
+    const all = layRun(RUN, PATHS), N = all.length, head = all[0], push = r => r.push(head.x - Math.sin(head.yaw), head.z - Math.cos(head.yaw), head.x, head.z, 0.3);
+    all.forEach((q, i) => {
+      const p = all[i + 1], at = `${q.x.toFixed(0)}, ${q.z.toFixed(0)}`;
+      if (blocked(q.x, q.z, 0, undefined, 0.3) || surfaceAt(q.x, q.z) === 'water') bad.add(`one in something solid at ${at}`);
+      if (p?.line === q.line && Math.hypot(p.x - q.x, p.z - q.z) > q.h * 0.96) bad.add(`too far to the next at ${at}`);
+      if (p?.line === q.line && Math.abs(height(p.x, p.z) - height(q.x, q.z)) > 0.12) bad.add(`a step at ${at}`);
+    });
+    let dice = 5; const run = createRun(all, { roll: () => (dice = dice * 16807 % 2147483647) / 2147483647 });
+    const play = (dt = 1 / 40) => { const got = []; let t = 0; while (t < 200 && (got.push(...run.step(dt, head.x, head.z)), run.busy)) t += dt; return { got, t }; };
+    const first = Math.min(...run.flat), n = run.flat.length;
+    push(run); let r = play();
+    if (n !== 3 || !r.got.some(e => e.kind === 'stop' && e.i === first - 1) || run.st[first + 1] !== UP || r.got.some(e => e.kind === 'bell')) bad.add('a missing one does not stop it');
+    let secs = 0;
+    for (const dt of [1 / 40, 1 / 9]) {                       // and at nine frames a second
+      run.reset(3); for (const i of [...run.flat]) run.stand(i); play(); push(run); r = play(dt); secs = r.t;
+      if (!r.got.some(e => e.kind === 'bell' && e.whole) || run.st.some(s => s !== DOWN)) bad.add('it does not reach the bell');
+    }
+    for (let i = 0; i < 50 * 10; i++) run.step(0.1, head.x + 900, head.z);
+    if (run.st.some(s => s === DOWN)) bad.add('nobody stands them up again');
+    if (bad.size) fail.push(`Domino Street: ${[...bad].slice(0, 5).join('; ')}`);
+    console.log(`\nDomino Street: ${N} of them, ${secs.toFixed(0)} s from the first to the bell`);
+  }
+}
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map there is to ride: Four Winds here, then each other in a fresh process (the second story's own island too).
 let failed = fail.length > 0;
