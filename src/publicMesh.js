@@ -5,6 +5,9 @@
 // pattern it wears (brick, clapboard, shingle, a sign), and one material draws the lot. So lighting a window, letting snow lie or turning a clock's
 // hands is only writing a few numbers in place.
 //
+// Behind some windows there is a real room (townRooms.js), in the same mesh. It is drawn from near by; from far off the same glass is a flat pane that
+// glows as the room would, so a room costs its triangles only to whoever can see in, and never a draw call.
+//
 // SIZES is plain numbers for whoever lays the ground out, in the building's own frame: origin on the ground in the middle, front toward +z.
 // w, d, h: the solid. solids: the solid where it isn't simply w by d. floors: what can be stood on, its top at y (high: over your head from
 // below, so only for whoever came up to it). reach: how far steps, awnings and things on the pavement stick out in front (z).
@@ -31,9 +34,10 @@ export const SIZES = {
 };
 
 import * as THREE from 'three';
+import { ROOMS, libraryRoom, pharmacyRoom, stationRoom } from './townRooms.js';
 
 // ---- One material for all of it ------------------------------------------------------------------------------------------------------
-const PLAIN = 0, BRICK = 1, CLAP = 2, SHINGLE = 3, PAVER = 4, ASHLAR = 5, BOARDS = 6, SEAM = 7, SETT = 8, SIGN = 9, GRIT = 10;
+const PLAIN = 0, BRICK = 1, CLAP = 2, SHINGLE = 3, PAVER = 4, ASHLAR = 5, BOARDS = 6, SEAM = 7, SETT = 8, SIGN = 9, GRIT = 10, INSIDE = 11;
 const SHEET = { W: 2048, H: 1024, c: null, x: 4, y: 4, row: 0, had: new Map(), map: { value: null } };
 // A name or a notice painted into the town's one sheet: its corners there. The same one asked for twice is painted once.
 function painted(key, w, h, paint) {
@@ -53,7 +57,7 @@ function painted(key, w, h, paint) {
   return uv;
 }
 const PATTERN = `
-varying vec3 vSkin; varying vec3 vShine; uniform sampler2D townSheet;
+varying vec3 vSkin; varying vec3 vShine; varying vec3 vRay; uniform sampler2D townSheet;
 float pmHash( vec2 p ) { p = fract( p * vec2( 0.1031, 0.1130 ) ); p += dot( p, p.yx + 33.33 ); return fract( ( p.x + p.y ) * p.x * 7.13 ); }
 // courses of blocks b across, every other one half a block on; e: the joint; gives the tint of the block and how much joint is here
 vec2 pmCourse( vec2 q, vec2 b, float e, vec2 f ) {
@@ -63,7 +67,7 @@ vec2 pmCourse( vec2 q, vec2 b, float e, vec2 f ) {
 }
 vec3 pmSkin( vec3 c, vec3 s, vec2 f ) {
 	int k = int( s.z + 0.5 ); vec2 q = s.xy;
-	if ( k == 0 || k == 9 ) return c;
+	if ( k == 0 || k == 9 || k == 11 ) return c;
 	float foot = 1.0;
 	if ( k == 1 || k == 2 || k == 5 ) foot = mix( 0.84, 1.0, smoothstep( 0.0, 0.9, q.y ) );      // walls are a little grubbier at the foot
 	if ( k == 1 ) { vec2 m = pmCourse( q, vec2( 0.3, 0.1 ), 0.006, f ); float n = 1.0 - smoothstep( 0.03, 0.09, f.y ); c *= 1.0 + ( m.x - 0.5 ) * 0.42 * n; c = mix( c, c * 0.55 + vec3( 0.16, 0.14, 0.12 ), m.y * 0.55 * n ); }
@@ -77,6 +81,12 @@ vec3 pmSkin( vec3 c, vec3 s, vec2 f ) {
 	else if ( k == 10 ) { float n = 1.0 - smoothstep( 0.05, 0.2, max( f.x, f.y ) ); c *= 1.0 + n * 0.22 * ( pmHash( floor( q * 9.0 ) ) - 0.5 ); }
 	return c * foot;
 }`;
+// A room is only ever seen through glass, so the glass is put on the room: a little of the sky over it, in slanting bars that slide as you ride by.
+const PANE_SKY = `
+#if NUM_HEMI_LIGHTS > 0
+	if ( vSkin.z > 10.5 ) { vec3 r = normalize( vRay ); float s = fract( r.y * 1.7 + ( r.x + r.z ) * 1.3 ); totalEmissiveRadiance += hemisphereLights[ 0 ].skyColor * ( 0.010 + 0.026 * ( smoothstep( 0.60, 0.62, s ) - smoothstep( 0.78, 0.80, s ) + smoothstep( 0.83, 0.84, s ) - smoothstep( 0.87, 0.88, s ) ) ); }
+#endif
+`;
 let MAT = null, GROUND = null;
 function material(ground) {
   const make = () => {
@@ -84,11 +94,11 @@ function material(ground) {
     m.onBeforeCompile = function (shader, renderer) {
       THREE.Material.prototype.onBeforeCompile.call(this, shader, renderer);                       // sky.js gives every material the light there
       shader.uniforms.townSheet = SHEET.map;
-      shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 skin; attribute vec3 shine; varying vec3 vSkin; varying vec3 vShine;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvSkin = skin; vShine = shine;');
+      shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 skin; attribute vec3 shine; varying vec3 vSkin; varying vec3 vShine; varying vec3 vRay;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvSkin = skin; vShine = shine; vRay = ( modelMatrix * vec4( position, 1.0 ) ).xyz - cameraPosition;');
       shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\n' + PATTERN)
         .replace('#include <color_fragment>', '#include <color_fragment>\n\tvec2 pmF = fwidth( vSkin.xy ); vec4 pmSign = texture2D( townSheet, vSkin.xy ); bool pmIs = vSkin.z > 8.5 && vSkin.z < 9.5;\n\tif ( pmIs ) diffuseColor.rgb *= pmSign.rgb; else diffuseColor.rgb = pmSkin( diffuseColor.rgb, vSkin, pmF );')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += vShine * ( pmIs ? pmSign.rgb : vec3( 1.0 ) );');
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += vShine * ( pmIs ? pmSign.rgb * pmSign.rgb : vec3( 1.0 ) );\n' + PANE_SKY);
     };
     m.customProgramCacheKey = () => 'public';
     return m;
@@ -105,9 +115,12 @@ const dim = (hex, k) => { const c = Array.isArray(hex) ? hex : rgb(hex); return 
 const SNOW = rgb(0xeef3f8), WARM = [1, 0.62, 0.26], MODES = { lit: WARM, green: [0.2, 0.95, 0.42], candle: [0.62, 0.27, 0.07], screen: [0.42, 0.66, 0.95] };
 const dice = seed => { let s = (seed * 7919 + 12345) >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; };
 
+// The three parts of a building's mesh, in this order: the rooms behind its windows, the building, and flat glass that stands in for the rooms from far off.
+const ROOM = 0, SOLID = 1, FAR = 2;
 class Kit {
   constructor(seed = 1) {
     Object.assign(this, { p: [], n: [], c: [], k: [], s: [], up: [], m: new THREE.Matrix4(), panes: [], lamps: [], hands: [], rand: dice(seed), dry: false, good: 0 });
+    this.l = []; this.layer = SOLID; this.rooms = [];                         // l: which part of the mesh a corner is in (finish)
     this.w = []; this.g = [];                                                 // w: how strongly a corner glows with its window; g: 1 glows in its own colour (goods on a shelf), 0 in the window's
   }
   // Work in a frame of its own: moved to (x, y, z), turned by ry, then tipped.
@@ -122,7 +135,7 @@ class Kit {
     N.crossVectors(A.subVectors(q[1], q[0]), B.subVectors(q[2], q[0]));
     if (N.lengthSq() < 1e-14 && q[3]) N.crossVectors(A.subVectors(q[2], q[0]), B.subVectors(q[3], q[0]));
     N.normalize();
-    const flat = Math.abs(N.y) > 0.9, tex = o.tex ?? 0, uv = [];
+    const flat = Math.abs(N.y) > 0.9, tex = o.tex ?? (this.layer === ROOM ? INSIDE : 0), uv = [];
     if (!flat) { T.crossVectors(UP, N).normalize(); B.crossVectors(N, T); }
     for (const v of q) uv.push(flat ? [v.x, v.z] : [v.dot(T), v.dot(B)]);
     const wet = o.snow ?? (!this.dry && N.y > 0.3 ? 1 : 0);
@@ -130,7 +143,7 @@ class Kit {
       const v = q[j], sh = o.cols?.[j] ?? 1, [a, b] = o.uv?.[j] ?? uv[j];
       this.p.push(v.x, v.y, v.z); this.n.push(N.x, N.y, N.z); this.k.push(a, b, tex);
       if (Array.isArray(sh)) this.c.push(...sh); else this.c.push(col[0] * sh, col[1] * sh, col[2] * sh);
-      this.s.push(wet); this.up.push(o.lift?.[j] ?? this.fade ?? 0); this.w.push(o.ws?.[j] ?? o.w ?? 1); this.g.push(o.own ?? this.good);
+      this.s.push(wet); this.up.push(o.lift?.[j] ?? this.fade ?? 0); this.w.push(o.ws?.[j] ?? o.w ?? 1); this.g.push(o.own ?? this.good); this.l.push(this.layer);
     }
   }
   // A box from corner to corner. skip: faces nobody sees (l r u d f b); the one on the ground goes by itself.
@@ -198,9 +211,32 @@ class Kit {
   lamp(color, fn, o = {}) { const from = this.p.length / 3; this.sheltered(fn); this.lamps.push({ from, to: this.p.length / 3, color: Array.isArray(color) ? color : rgb(color), day: o.day ?? 0, id: o.id }); }
   // Everything fn draws is one window: what it can be set to is in finish().
   pane(id, at, fn, o = {}) {
-    const from = this.p.length / 3; this.sheltered(fn);
+    const from = this.p.length / 3, was = this.layer; if (o.room) this.layer = FAR; this.sheltered(fn); this.layer = was;
     const v = new THREE.Vector3(at[0], at[1], at[2]).applyMatrix4(this.m), f = new THREE.Vector3(0, 0, 1).transformDirection(this.m);
-    this.panes.push({ id, from, to: this.p.length / 3, x: v.x, y: v.y, z: v.z, w: at[3], h: at[4], face: Math.atan2(f.x, f.z), shop: !!o.shop, when: this.rand(), day: o.day ?? 0 });
+    this.panes.push({ id, from, to: this.p.length / 3, x: v.x, y: v.y, z: v.z, w: at[3], h: at[4], face: Math.atan2(f.x, f.z), shop: !!o.shop, when: this.rand(), day: o.day ?? 0, room: o.room });
+  }
+  // A room behind windows (townRooms.js), only drawn from near by. Each of its lamps, [x, y, z, reach, power], brightens what is round it and faces it, once and for all:
+  // lit, the room glows by those numbers. A window or door with `room: id` looks into it, and the room is lit as long as any of them is.
+  room(id, lamps, fn) {
+    const from = this.p.length / 3, was = [this.layer, this.good], at = lamps.map(([x, y, z, reach, power = 1]) => [new THREE.Vector3(x, y, z).applyMatrix4(this.m), reach, power]);
+    this.layer = ROOM; this.good = 1; this.sheltered(() => fn(this)); [this.layer, this.good] = was;
+    const to = this.p.length / 3, v = new THREE.Vector3(), n = new THREE.Vector3();
+    for (let i = from; i < to; i++) {
+      if (this.g[i] === 1) {                                                   // 2: a light itself, in its own colour (embers, a jukebox)
+        v.fromArray(this.p, i * 3); n.fromArray(this.n, i * 3); let k = 0.16;
+        for (const [q, reach, power] of at) { A.subVectors(q, v); const d = A.length(); if (d < reach) k += power * (0.3 + 0.7 * Math.max(0, A.dot(n) / (d + 0.01))) * (1 - d / reach) ** 1.5; }
+        this.w[i] *= 2 * Math.min(1.25, k);
+      }
+      for (let j = 0; j < 3; j++) this.c[i * 3 + j] *= 0.5;                     // by day it is darker in there than out in the street
+    }
+    const mean = [0, 0, 0]; let all = 0;                                        // what it comes to seen from far off: the flat glass there glows like that
+    for (let i = from; i < to; i += 3) { v.fromArray(this.p, i * 3); const a = A.fromArray(this.p, i * 3 + 3).sub(v).cross(B.fromArray(this.p, i * 3 + 6).sub(v)).length(); all += a; for (let j = 0; j < 3; j++) mean[j] += a * (this.w[i] + this.w[i + 1] + this.w[i + 2]) / 3 * this.c[i * 3 + j]; }
+    this.rooms.push({ id, from, to, when: this.rand(), mean: mean.map(m => m / all) });
+  }
+  // A big flat face in nu by nv pieces, so that light can pool on it: from a, along to b, and up to d. color may be a function of the piece.
+  sheet(a, b, d, nu, nv, color, o) {
+    const P = (i, j) => a.map((v, k) => v + (b[k] - v) * i / nu + (d[k] - v) * j / nv);
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) this.face([P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)], typeof color === 'function' ? color(i, j) : color, o);
   }
   // A clock's hand, turned about the frame's origin, pointing up at twelve.
   hand(len, wide, z, slow, color) {
@@ -208,7 +244,7 @@ class Kit {
     this.face(pts, color, { snow: 0 }); this.hands.push({ from, slow, m: this.m.clone(), pts: [0, 1, 2, 0, 2, 3].map(i => pts[i]) });
   }
   clock(r, o = {}) {                                                          // a face on the wall in front of the frame's origin
-    const n = 20, ring = (R, z) => Array.from({ length: n }, (_, i) => { const a = i * Math.PI * 2 / n; return [R * Math.cos(a), R * Math.sin(a), z]; });
+    const n = o.n ?? 20, ring = (R, z) => Array.from({ length: n }, (_, i) => { const a = i * Math.PI * 2 / n; return [R * Math.cos(a), R * Math.sin(a), z]; });
     this.in(0, 0, 0, 0, () => this.lathe([[r * 1.16, 0], [r * 1.16, 0.1], [r * 1.02, 0.14], [r * 1.0, 0.06]], n, o.rim ?? 0x2f3a38), Math.PI / 2);
     this.lamp([0.95, 0.72, 0.4], () => this.face(ring(r * 1.02, 0.06), 0xf7efd8));
     for (let k = 0; k < 12; k++) this.in(0, 0, 0, 0, () => { const w = k % 3 ? 0.045 : 0.085, h = k % 3 ? 0.12 : 0.2; this.face([[-w * r, r * (0.94 - h), 0.07], [w * r * 1, r * (0.94 - h), 0.07], [w * r, r * 0.94, 0.07], [-w * r, r * 0.94, 0.07]], 0x2a2f2e, { snow: 0 }); }, 0, k * Math.PI / 6);
@@ -248,12 +284,13 @@ class Kit {
     const r = this.rand, cur = o.curtain ?? r() < 0.55, blind = !cur && r() < 0.4, cloth = [0xece3cf, 0xd9c6a4, 0xc9d3cf, 0xe3cdbf][r() * 4 | 0];
     this.pane(id ?? `w${this.panes.length}`, [0, h / 2, 0, w, h], () => {
       const D = books ? d + 0.5 : d, sky = rgb(0x7f9fae), low = rgb(0x33454e), glass = (x0, x1, y0, y1, wt = 1) => this.face([[x0, y0, -D], [x1, y0, -D], [x1, y1, -D], [x0, y1, -D]], low, { cols: [y0, y0, y1, y1].map(y => low.map((v, i) => v + (sky[i] - v) * (y / h) ** 1.5)), ws: [y0, y0, y1, y1].map(y => wt * (0.72 + 0.34 * y / h)) });
+      if (o.room) return glass(-a, a, 0, h);
       if (books) return this.shelves(w, h, d, D);
       const c = cur ? a * (0.28 + 0.24 * r()) : 0, drop = blind ? h * (0.3 + 0.3 * r()) : 0;
       glass(-a + c, a - c, 0, h - drop);
       if (c) for (const e of [-1, 1]) { const q = [[e * a, 0], [e * (a - c * 0.7), 0], [e * (a - c * 1.25), h], [e * a, h]]; if (e > 0) q.reverse(); this.face(q.map(([x, y]) => [x, y, -D + 0.01]), cloth, { w: 0.55 }); glass(e < 0 ? -a : a - c, e < 0 ? -a + c : a, 0, h); }
       if (drop) this.face([[-a, h - drop, -D], [a, h - drop, -D], [a, h, -D], [-a, h, -D]], cloth, { w: 0.5 });
-    }, { day: books ? 0.14 : 0 });
+    }, { day: books ? 0.14 : 0, room: o.room, shop: !!(o.room || books) });
     const bar = (x0, y0, x1, y1, z = -d + 0.035) => this.face([[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], sash, { snow: 0 }), e = 0.055;
     bar(-a, 0, -a + e, h); bar(a - e, 0, a, h); bar(-a, 0, a, e * 1.3); if (!arch) bar(-a, h - e, a, h);
     for (let i = 1; i < mx; i++) bar(-a + w * i / mx - 0.02, 0, -a + w * i / mx + 0.02, h, -d + 0.03);
@@ -282,14 +319,29 @@ class Kit {
     this.good = was;
   }
 
+  // The corners put in the order of their parts, and every run of them that is written to later found again. Returns how many are in each.
+  arrange() {
+    const n = this.l.length, count = [0, 0, 0]; for (const l of this.l) count[l]++;
+    if (count[SOLID] === n) return count;
+    const next = [0, count[0], count[0] + count[1]], to = this.l.map(l => next[l]++);
+    for (const [name, k] of [['p', 3], ['n', 3], ['c', 3], ['k', 3], ['s', 1], ['up', 1], ['w', 1], ['g', 1]]) { const was = this[name], now = new Array(was.length); for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) now[to[i] * k + j] = was[i * k + j]; this[name] = now; }
+    for (const q of [...this.panes, ...this.lamps, ...this.rooms, ...this.hands]) { const a = to[q.from] ?? 0; if (q.to !== undefined) q.to = a + q.to - q.from; q.from = a; }
+    return count;
+  }
   finish(o = {}) {
-    const geo = new THREE.BufferGeometry(), f = a => new THREE.BufferAttribute(new Float32Array(a), 3), n = this.p.length / 3;
+    const parts = this.arrange(), geo = new THREE.BufferGeometry(), f = a => new THREE.BufferAttribute(new Float32Array(a), 3), n = this.p.length / 3;
     const pos = f(this.p), col = f(this.c), shine = f(new Array(n * 3).fill(0)), base = new Float32Array(this.c), y0 = new Float32Array(n), snowy = [], rise = [];
     for (let i = 0; i < n; i++) { y0[i] = this.p[i * 3 + 1]; if (this.up[i]) rise.push(i); else if (this.s[i]) snowy.push(i); }
     geo.setAttribute('position', pos).setAttribute('normal', f(this.n)).setAttribute('color', col).setAttribute('skin', f(this.k)).setAttribute('shine', shine);
     geo.computeBoundingSphere(); geo.boundingSphere.radius += 0.3;
     if (!SHEET.map.value) painted('blank', 0.1, 0.1, () => {});
     const mesh = new THREE.Mesh(geo, material(o.ground)); mesh.castShadow = !o.ground; mesh.receiveShadow = true;
+    // One draw call at any distance: the rooms and the building from near by (as the lens sees it), the building and its flat glass from far off, the building alone for its shadow.
+    if (parts[ROOM]) {
+      const at = new THREE.Vector3(), eye = new THREE.Vector3();
+      mesh.onBeforeRender = (r, scene, camera) => { const near = at.setFromMatrixPosition(mesh.matrixWorld).distanceTo(eye.setFromMatrixPosition(camera.matrixWorld)) < 42 * camera.projectionMatrix.elements[5]; if (near) geo.setDrawRange(0, parts[ROOM] + parts[SOLID]); else geo.setDrawRange(parts[ROOM], parts[SOLID] + parts[FAR]); };
+      mesh.onBeforeShadow = () => geo.setDrawRange(parts[ROOM], parts[SOLID]);
+    }
     const { w, g, s } = this, amount = { dark: 0 }, moving = new Set(); let dark = 0;
     // A window glows in the colour it is set to, more toward the top; what is on show in it glows in its own colours.
     const light = (q, tint, k) => {
@@ -297,7 +349,17 @@ class Kit {
       shine.needsUpdate = true;
     };
     const evening = q => { const k = Math.min(1, Math.max(0, (dark - 0.25) / 0.35)); return q.shop ? Math.max(q.day, k) : q.when < 0.68 ? Math.max(q.day, Math.min(1, Math.max(0, k * 1.6 - q.when))) : q.day; };
+    // A room goes by the last of its windows to be lit, and so do its other windows; it is dark when all of them are.
+    const settle = R => {
+      R.due = false; moving.delete(R);
+      const on = R.windows.filter(i => i.mode !== 'dark').sort((a, b) => a.turn - b.turn).at(-1), mode = on?.mode ?? 'dark', [tint, k] = mode === 'auto' ? [WARM, 0.85 * Math.max(...R.panes.map(evening))] : [MODES[mode] ?? WARM, mode === 'dark' ? 0 : 0.9];
+      light(R, tint, k); const far = R.mean.map((m, j) => 1.3 * m * (0.35 + 1.5 * tint[j])); for (const q of R.panes) light(q, far, k);
+      if (mode === 'candle' || mode === 'screen') { R.mode = mode; moving.add(R); }
+    };
+    const rooms = Object.fromEntries(this.rooms.map(R => [R.id, Object.assign(R, { windows: [], panes: [] })])); let turn = 0;
     const windows = this.panes.map(q => {
+      const R = rooms[q.room]; R?.panes.push(q);
+      if (R) { const it = { id: q.id, x: q.x, y: q.y, z: q.z, w: q.w, h: q.h, face: q.face, shop: q.shop, room: q.room, mode: 'auto', turn: 0, set(mode) { it.mode = mode; it.turn = ++turn; if (!R.due) { R.due = true; queueMicrotask(() => settle(R)); } } }; R.windows.push(it); return it; }   // once, however many are set at a time
       const it = { id: q.id, x: q.x, y: q.y, z: q.z, w: q.w, h: q.h, face: q.face, shop: q.shop, mode: 'auto', set(mode) {
         it.mode = mode; moving.delete(q);
         if (mode === 'auto') light(q, WARM, 0.85 * evening(q)); else light(q, MODES[mode] ?? WARM, amount[mode] ?? 0.9);
@@ -316,7 +378,8 @@ class Kit {
         dark = k; const on = Math.min(1, Math.max(0, (k - 0.2) / 0.35));
         for (const q of lamps) if (!q.off) for (let i = q.from; i < q.to; i++) for (let j = 0; j < 3; j++) shine.array[i * 3 + j] = q.color[j] * Math.max(q.day, on);
         shine.needsUpdate = true;
-        windows.forEach((it, i) => { if (it.mode === 'auto') light(panes[i], WARM, 0.85 * evening(panes[i])); });
+        for (const R of Object.values(rooms)) if (R.windows.some(i => i.mode === 'auto')) settle(R);
+        windows.forEach((it, i) => { if (it.mode === 'auto' && !it.room) light(panes[i], WARM, 0.85 * evening(panes[i])); });
       },
       tick(t) { for (const q of moving) light(q, MODES[q.mode], q.mode === 'candle' ? 0.6 + 0.2 * Math.sin(t * 9 + q.when * 40) + 0.16 * Math.sin(t * 23.7 + q.when * 90) : 0.62 + 0.16 * Math.sin(Math.floor(t * 3 + q.when * 9) * 12.99) + 0.05 * Math.sin(t * 17)); },
     };
@@ -326,7 +389,7 @@ class Kit {
       u.time = hours => { for (const q of hands) { const a = -(hours / q.slow) * Math.PI * 2, c = Math.cos(a), e = Math.sin(a); q.pts.forEach(([x, y, z], i) => { v.set(x * c - y * e, x * e + y * c, z).applyMatrix4(q.m); pos.setXYZ(q.from + i, v.x, v.y, v.z); }); } pos.needsUpdate = true; };
       u.time(10.17);
     }
-    const group = new THREE.Group(); group.add(mesh); Object.assign(group.userData, u);
+    const group = new THREE.Group(); group.add(mesh); Object.assign(group.userData, u, o.hours);
     return group;
   }
 }
@@ -372,6 +435,7 @@ const things = {
   pipe(K, x, y0, y1, z) { K.box(x - 0.05, y0 + 0.15, z, x + 0.05, y1, z + 0.09, 0x6a6f6c, { skip: 'b' }); K.box(x - 0.05, y0 + 0.05, z, x + 0.05, y0 + 0.16, z + 0.24, 0x6a6f6c); for (const k of [0.3, 0.7]) K.box(x - 0.08, y0 + (y1 - y0) * k, z, x + 0.08, y0 + (y1 - y0) * k + 0.05, z + 0.1, 0x575c59, { skip: 'b' }); },
   chimney(K, x, z, y0, y1, w = 0.7, d = 0.7, color = 0x8f4b3b) { K.box(x - w / 2, y0, z - d / 2, x + w / 2, y1 - 0.24, z + d / 2, color, { tex: BRICK, skip: 'd' }); K.box(x - w / 2 - 0.07, y1 - 0.24, z - d / 2 - 0.07, x + w / 2 + 0.07, y1 - 0.08, z + d / 2 + 0.07, STONE); for (const e of w > 0.8 ? [-0.2, 0.2] : [0]) K.lathe([[0.13, 0], [0.1, 0.34], [0, 0.3]], 7, 0xb0603f, x + e, y1 - 0.08, z); },
 };
+Kit.prototype.things = things;                                                // townRooms.js furnishes its rooms with them
 // A hanging sign's shape, cut out and painted, on an iron arm: seen from up and down the street.
 const ICONS = {
   bikes: K => things.wheel(K, 0.42, 0xc0392b), coop: K => { K.in(-0.12, -0.05, 0, 0, () => things.wheel(K, 0.3, 0x35543a)); K.in(0.2, 0.12, 0.02, 0, () => things.wheel(K, 0.2, BRASS)); },
@@ -436,6 +500,12 @@ const SHOW = {
     K.box(-w / 2, 1.16, -D, w / 2, 1.2, -D + 0.26, OAK); for (let i = 0; i < 7; i++) K.rod([-w / 2 + 0.3 + i * 0.24, 1.2, -D + 0.1], [-w / 2 + 0.36 + i * 0.24, 1.78, -D + 0.06], 0.04, 0xc98a45, 5);
     if (e < 0) { K.lathe([[0.1, 0], [0.03, 0.06], [0.03, 0.18], [0.24, 0.2], [0.24, 0.22]], 9, WHITE, 0, 0.12, -0.24); K.lathe([[0.19, 0], [0.19, 0.16], [0, 0.17]], 9, 0xe8a5a8, 0, 0.34, -0.24); K.lathe([[0.12, 0], [0.12, 0.13], [0, 0.14]], 8, WHITE, 0, 0.51, -0.24); K.ball(0.035, 0, 0.67, -0.24, 0xc0392b); }
   },
+  cinema(K, w, h, D, e) {
+    K.face([[-w / 2, 0, -D + 0.01], [w / 2, 0, -D + 0.01], [w / 2, h, -D + 0.01], [-w / 2, h, -D + 0.01]], 0x7a2330); for (let i = 0; i < 9; i++) { const x = -w / 2 + (i + 0.5) * w / 9; K.face([[x - 0.06, 0, -D + 0.04], [x + 0.06, 0, -D + 0.04], [x + 0.04, h, -D + 0.04], [x - 0.04, h, -D + 0.04]], 0x9c3040); }
+    if (e > 0) for (const [i, [sky, land, sun]] of [[0xe8a04a, 0x35543a, 0xb8402f], [0x35507a, 0x1f2f3a, 0xf2efe6]].entries()) K.in((i - 0.5) * 1.2, 0.32, -0.55, 0, () => { // two films, a hill and something over it on each
+      K.box(-0.5, -0.08, -0.05, 0.5, 1.5, 0, BRASS, { skip: 'b' }); K.face([[-0.42, 0, 0.01], [0.42, 0, 0.01], [0.42, 1.42, 0.01], [-0.42, 1.42, 0.01]], sky); K.face(Array.from({ length: 10 }, (_, j) => [0.12 - i * 0.2 + 0.2 * Math.cos(j * Math.PI / 5), 0.92 + 0.2 * Math.sin(j * Math.PI / 5), 0.015]), sun); K.face([[-0.42, 0.3, 0.02], [0.42, 0.3, 0.02], [0.42, 0.55, 0.02], [0.1, 0.86, 0.02], [-0.42, 0.5, 0.02]], land); K.face([[-0.42, 0, 0.02], [0.42, 0, 0.02], [0.42, 0.3, 0.02], [-0.42, 0.3, 0.02]], CREAM); K.in(0, 0.16, 0.024, 0, () => K.sign(['LONG WAY DOWN', 'THE LAST CHAIR'][i], 0.78, 0.2, { bg: 0xf3ead6, fg: '#3a2a24', line: false, weight: 800 })); });
+    else { K.box(-0.62, 0, -0.85, 0.62, 0.62, -0.3, 0xb8402f); K.box(-0.66, 0.62, -0.88, 0.66, 0.68, -0.27, BRASS); K.box(-0.5, 0.68, -0.8, 0.5, 1.5, -0.4, 0xf6e3b4, { skip: 'd', w: 1.2 }); for (const x of [-0.5, 0.5]) K.box(x - 0.03, 0.68, -0.4, x + 0.03, 1.5, -0.36, 0xb8402f); K.box(-0.58, 1.5, -0.88, 0.58, 1.76, -0.32, 0xb8402f); K.in(0, 1.63, -0.312, 0, () => K.sign('POPCORN', 1.0, 0.2, { bg: 0xb8402f, line: false, weight: 800 })); for (let i = 0; i < 16; i++) K.ball(0.085, -0.4 + (i % 6) * 0.16, 0.74 + (i / 6 | 0) * 0.1, -0.37 + 0.02 * (i % 2), i % 3 ? 0xfaf3dc : 0xf0d890, { n: 4 }); }   // the popcorn machine, full
+  },
   pharmacy(K, w, h, D, e) {
     if (e > 0) {                                                              // the soda fountain: a marble counter, stools, taps and tall glasses
       K.box(-w / 2, 0, -D + 0.1, w / 2, 0.62, -D + 0.42, 0x2f7f6c); K.box(-w / 2, 0.62, -D + 0.02, w / 2, 0.68, -D + 0.52, 0xf2efe6); for (const x of [-0.95, -0.32, 0.32, 0.95]) { K.post(0.03, 0.36, 0xc9ccc8, x, 0, -D + 0.72, 5); K.lathe([[0.16, 0.36], [0.16, 0.44], [0, 0.45]], 9, 0xc0392b, x, 0, -D + 0.72); }
@@ -451,7 +521,8 @@ const SHOW = {
 // A shop window in a hole: a room a metre deep with what is sold in it, and small panes of real glass over it.
 function showWindow(K, o) {
   const { w, h, shop, side = 1, sash = 0x2f5d62, D = 1.05, top = 0.5, back = 0xe6d6b4 } = o, a = w / 2, H = h - top;
-  K.pane(o.id, [0, h / 2, 0, w, h], () => {
+  if (o.room) K.pane(o.id, [0, h / 2, 0, w, h], () => K.face([[-a, 0, -0.05], [a, 0, -0.05], [a, h, -0.05], [-a, h, -0.05]], 0x5a6c70, { ws: [0.6, 0.6, 0.85, 0.85] }), { shop: true, room: o.room });
+  else K.pane(o.id, [0, h / 2, 0, w, h], () => {
     K.good = 1;
     K.face([[-a, 0, -D], [a, 0, -D], [a, H, -D], [-a, H, -D]], back, { w: 0.8 }); K.face([[-a, 0, 0], [a, 0, 0], [a, 0, -D], [-a, 0, -D]], OAK);
     K.face([[-a, 0, -D], [-a, H, -D], [-a, H, 0], [-a, 0, 0]], dim(back, 0.8), { w: 0.8 }); K.face([[a, 0, -D], [a, H, -D], [a, H, 0], [a, 0, 0]].reverse(), dim(back, 0.8), { w: 0.8 }); K.face([[-a, H, -D], [a, H, -D], [a, H, 0], [-a, H, 0]], 0xf6ecd0, { w: 1.3 });
@@ -468,14 +539,15 @@ function showWindow(K, o) {
 }
 // A door in a hole, `deep` back from the wall, with glass in its upper half. two: a pair.
 function doorway(K, o) {
-  const { w, h, deep = 0.18, color = 0x35543a, frame = 0xf0ebdf, glass = 0.5, two = false, light = 0, plank = false } = o, a = w / 2, H = h - light, n = two ? 2 : 1;
+  const { w, h, deep = 0.18, color = 0x35543a, frame = 0xf0ebdf, glass = 0.5, two = false, light = 0, plank = false, room } = o, a = w / 2, H = h - light, n = two ? 2 : 1;
   K.reveal(w, h, deep, o.wall ?? frame, false);
   K.in(0, 0, -deep, 0, () => K.sheltered(() => {
-    if (light) { K.pane(o.id + '-light', [0, H + light / 2, 0, w, light], () => K.face([[-a, H, 0], [a, H, 0], [a, h, 0], [-a, h, 0]], 0x6f8f9e, { w: 0.9 })); K.box(-a, H - 0.05, 0, a, H + 0.05, 0.06, frame, { skip: 'b' }); if (o.number) K.in(0, H + light / 2, 0.012, 0, () => K.sign(o.number, 0.3, 0.2, { bg: 0x33454e, line: false })); }
+    if (light) { K.pane(o.id + '-light', [0, H + light / 2, 0, w, light], () => K.face([[-a, H, 0], [a, H, 0], [a, h, 0], [-a, h, 0]], 0x6f8f9e, { w: 0.9 }), { room, shop: !!room }); K.box(-a, H - 0.05, 0, a, H + 0.05, 0.06, frame, { skip: 'b' }); if (o.number) K.in(0, H + light / 2, 0.012, 0, () => K.sign(o.number, 0.3, 0.2, { bg: 0x33454e, line: false })); }
     for (let i = 0; i < n; i++) {
       const x0 = -a + w * i / n + 0.03, x1 = -a + w * (i + 1) / n - 0.03, W = x1 - x0, g0 = H * (1 - glass) + 0.02, g1 = H - 0.16;
-      K.face([[x0, 0, 0.02], [x1, 0, 0.02], [x1, H - 0.03, 0.02], [x0, H - 0.03, 0.02]], color, { tex: plank ? BOARDS : 0 });
-      if (glass) { K.pane(`${o.id}${i || ''}`, [(x0 + x1) / 2, (g0 + g1) / 2, 0, W - 0.24, g1 - g0], () => K.face([[x0 + 0.12, g0, 0.03], [x1 - 0.12, g0, 0.03], [x1 - 0.12, g1, 0.03], [x0 + 0.12, g1, 0.03]], 0x5a7684, { ws: [0.75, 0.75, 1, 1] }), { shop: o.shop, day: o.shop ? 0.1 : 0 }); K.box((x0 + x1) / 2 - 0.015, g0, 0.03, (x0 + x1) / 2 + 0.015, g1, 0.045, color, { skip: 'bud' }); }
+      if (room && glass) { const c = x0 + 0.12, d = x1 - 0.12, t = H - 0.03; for (const [a, b, e, f] of [[x0, 0, x1, g0], [x0, g1, x1, t], [x0, g0, c, g1], [d, g0, x1, g1]]) K.face([[a, b, 0.02], [e, b, 0.02], [e, f, 0.02], [a, f, 0.02]], color); }      // glass you can see in by: the door is drawn round it
+      else K.face([[x0, 0, 0.02], [x1, 0, 0.02], [x1, H - 0.03, 0.02], [x0, H - 0.03, 0.02]], color, { tex: plank ? BOARDS : 0 });
+      if (glass) { K.pane(`${o.id}${i || ''}`, [(x0 + x1) / 2, (g0 + g1) / 2, 0, W - 0.24, g1 - g0], () => K.face([[x0 + 0.12, g0, 0.03], [x1 - 0.12, g0, 0.03], [x1 - 0.12, g1, 0.03], [x0 + 0.12, g1, 0.03]], 0x5a7684, { ws: [0.75, 0.75, 1, 1] }), { shop: o.shop || !!room, day: o.shop ? 0.1 : 0, room }); K.box((x0 + x1) / 2 - 0.015, g0, 0.03, (x0 + x1) / 2 + 0.015, g1, 0.045, color, { skip: 'bud' }); }
       if (!plank) K.face([[x0 + 0.12, 0.18, 0.028], [x1 - 0.12, 0.18, 0.028], [x1 - 0.12, (glass ? g0 : H * 0.45) - 0.12, 0.028], [x0 + 0.12, (glass ? g0 : H * 0.45) - 0.12, 0.028]], dim(color, 0.76)); if (!plank && !glass) K.face([[x0 + 0.12, H * 0.5, 0.028], [x1 - 0.12, H * 0.5, 0.028], [x1 - 0.12, H - 0.2, 0.028], [x0 + 0.12, H - 0.2, 0.028]], dim(color, 0.76));
       const kx = two ? (i ? x0 + 0.07 : x1 - 0.07) : x1 - 0.08; K.box(kx - 0.02, 0.98, 0.02, kx + 0.02, 1.14, 0.08, BRASS); K.box(x0, 0.0, 0.02, x1, 0.14, 0.03, BRASS, { skip: 'bdlru' });
     }
@@ -534,9 +606,10 @@ const TRADE = {
   bar: { sign: 'The Lamplighter', brick: 0x6e3f36, wood: 0x3b4a3c, front: 0x1f2f2a, awning: null, top: 'step', head: 'arch', style: 'gable', trim: 0xc9a24a, sash: 0xc9a24a, ink: '#e8c25a', small: true },
   inn: { sign: 'The Traveler’s Rest', brick: 0x9c6048, wood: 0xf0ebdf, front: 0x2f4a5c, awning: [0x2f4a5c], round: true, top: 'curve', head: 'stone', style: 'porch', trim: 0xf0ebdf, sash: 0xf0ebdf, shutters: 0x35543a, boxes: true },
   hardware: { sign: 'Nuts, Bolts & Sundries', brick: 0xa04a38, wood: 0xa4412f, front: 0x8c2f26, awning: [0xd9a62e, 0x7a2a22], top: 'flat', head: 'brick', style: 'false', trim: 0xf0e2c0, sash: 0xf0e2c0 },
+  cinema: { sign: 'The Rialto', brick: 0x94503f, wood: 0xd9b68a, front: 0x7a2330, awning: null, top: 'curve', head: 'arch', style: 'false', trim: 0xe8c766, sash: 0xe8c766, ink: '#f6d98a' },
   bakery: { sign: 'Morning Loaf Bakery', brick: 0xc78f6c, wood: 0xe9bfae, front: 0xf0e2cc, awning: [0xe39a94, CREAM], round: true, top: 'curve', head: 'arch', style: 'gable', trim: 0xf7efe0, sash: 0x8a5236, ink: '#8a3f2e', board: 0xf7e9d2, shutters: 0xf7efe0, boxes: true },
 };
-const DOORS = { coop: 0xc99a3a, cafe: 0x7a2f2a, bikes: 0xe0722e, store: 0x2f6a4a, post: 0x2f4a5c, bar: 0x7a2f2a, inn: 0x35543a, hardware: 0x2f3a38, bakery: 0x8a5236 };
+const DOORS = { coop: 0xc99a3a, cafe: 0x7a2f2a, bikes: 0xe0722e, store: 0x2f6a4a, post: 0x2f4a5c, bar: 0x7a2f2a, inn: 0x35543a, hardware: 0x2f3a38, bakery: 0x8a5236, cinema: 0xc99a3a };
 // What stands on the pavement by the door, z = 0 the wall. a, b: the middles of the two windows; dr: the door's.
 const OUTSIDE = {
   coop(K, a, b, dr, w) { for (let i = 0; i < 3; i++) K.in(b - 0.85 + i * 0.8, 0, 0.62, Math.PI / 2 - 0.35, () => things.bike(K, [0x3a6fb0, 0xc0392b, 0xd9a62e][i], { n: 10, plain: true, basket: i === 1 })); K.box(a - 0.7, 0, 0.3, a + 0.5, 0.45, 0.8, 0x6a7a5a, { skip: 'ud' }); K.face([[a - 0.68, 0.32, 0.78], [a + 0.48, 0.32, 0.78], [a + 0.48, 0.32, 0.32], [a - 0.68, 0.32, 0.32]], 0x33383a); for (let i = 0; i < 4; i++) K.in(a - 0.5 + i * 0.27, 0.42, 0.55, i, () => things.wheel(K, 0.24), -0.4); things.board(K, dr + 1.25, 1.25, 0.3, 'Used\nparts\nfree air', 0x2f4a33); },
@@ -550,6 +623,12 @@ const OUTSIDE = {
     for (let i = 0; i < 5; i++) K.rod([b - 0.9 + i * 0.13, 0, 0.55], [b - 0.95 + i * 0.13, 1.55, 0.1], 0.018, 0xb98a4a, 4); for (let i = 0; i < 5; i++) K.box(b - 1.03 + i * 0.13 , 1.5, 0.06, b - 0.92 + i * 0.13, 1.72, 0.12, [0x6a7276, 0xc0392b, 0x2f7a50][i % 3]);
     for (const x of [0, 0.36]) K.rod([b + 0.35 + x, 0, 0.6], [b + 0.35 + x, 2.3, 0.08], 0.025, 0xd9a62e, 4); for (let i = 1; i < 8; i++) K.rod([b + 0.35, i * 0.28, 0.6 - i * 0.063], [b + 0.71, i * 0.28, 0.6 - i * 0.063], 0.017, 0xd9a62e, 4); for (let i = 0; i < 3; i++) K.lathe([[0.13, 0], [0.17, 0.3], [0.14, 0.29], [0, 0.22]], 8, [0xb9bdbb, 0x3a6fb0, 0xb9bdbb][i], a + 0.95, i * 0.1, 0.5); },
   bakery(K, a, b, dr) { things.tub(K, a - 1.1, 0.55); things.tub(K, b + 1.1, 0.55, 2); things.board(K, dr + 1.2, 1.35, 0.25, 'Warm\nrolls\nat 7', 0x6a3a2a); K.in(b - 0.2, 0, 0.95, 0, () => { things.table(K, 0, 0); things.chair(K, 0.6, 0.1, -Math.PI / 2, 0xe39a94); }); },
+  cinema(K, a, b, dr, w) {                                                    // a canopy out over the pavement with what is on tonight, bulbs all round its edge
+    const x = (a + b) / 2, W = 3.1, y = 3.32, z = 1.5; K.box(x - W, y, 0.1, x + W, y + 0.72, z, 0x7a2330, { skip: 'b' }); K.box(x - W - 0.06, y + 0.72, 0.1, x + W + 0.06, y + 0.8, z + 0.06, BRASS, { skip: 'b' }); K.box(x - W - 0.06, y - 0.06, 0.1, x + W + 0.06, y, z + 0.06, BRASS, { skip: 'b' }); K.drift([[x - W, y + 0.8, z], [x + W, y + 0.8, z], [x + W, y + 0.8, 0.12], [x - W, y + 0.8, 0.12]], 0.14);
+    K.in(x, y + 0.36, z + 0.012, 0, () => K.sign('LONG WAY DOWN\nTonight at 7  ·  Bikes in free', W * 2 - 0.3, 0.6, { bg: 0xf6ecd2, fg: '#3a2420', line: false, weight: 700, glow: 0.55 }));
+    K.lamp([1, 0.72, 0.36], () => { for (let i = 0; i < 17; i++) K.ball(0.045, x - W + i * W / 8, y - 0.03, z + 0.07, 0xf8ecca, { n: 4 }); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) K.ball(0.045, x + s * (W + 0.07), y - 0.03, 0.4 + i * 0.4, 0xf8ecca, { n: 4 }); K.face([[x - W + 0.2, y - 0.065, 0.3], [x + W - 0.2, y - 0.065, 0.3], [x + W - 0.2, y - 0.065, z - 0.1], [x - W + 0.2, y - 0.065, z - 0.1]], 0xf6e3b4); });
+    for (const s of [-1, 1]) { K.post(0.03, 0.9, BRASS, dr + s * 1.0, 0, 1.0, 5); K.ball(0.05, dr + s * 1.0, 0.94, 1.0, BRASS, { n: 5 }); }
+  },
   pharmacy() {},
 };
 // The painted front of a shop, w across, from the ground to the top of its name board at 4.15 m: a window, the door set back in its lobby, a window, and
@@ -558,17 +637,18 @@ function shopFront(K, w, shop, o) {
   const L = { ...TRADE[shop], ...o }, col = L.front, p = 0.42, up = L.flat ? 1.5 : 0, e = L.flip ? -1 : 1, dw = 1.12, lobby = 1.7, win = (w - 2 * p - up - lobby - 0.5) / 2;
   const start = -w / 2 + p + up, a = start + win / 2 + 0.1, dr = start + win + 0.25 + lobby / 2, b = dr + lobby / 2 + 0.15 + win / 2;
   const A = e * a, D = e * dr, Bx = e * b, y0 = L.small ? 0.85 : 0.55, H = 3.2 - y0, pale = dim(col, 1.45);
+  const room = ROOMS[shop] && 'shop'; if (room) ROOMS[shop](K, { x0: Math.min(e * (start - 0.12), e * (w / 2 - 0.25)), x1: Math.max(e * (start - 0.12), e * (w / 2 - 0.25)), A, B: Bx, D, lobby: dw + 0.3, y0, win, e });
   K.wall(-w / 2, 0, w / 2, 3.45, col, 0, [
-    { u: A, y: y0, w: win - 0.1, h: H, draw: (k, q) => showWindow(k, { ...q, id: 'shop-a', shop, side: 1, sash: L.sash, small: L.small }) },
-    { u: Bx, y: y0, w: win - 0.1, h: H, draw: (k, q) => showWindow(k, { ...q, id: 'shop-b', shop, side: -1, sash: L.sash, small: L.small }) },
-    { u: D, y: 0, w: dw + 0.3, h: 3.0, draw: (k, q) => { k.box(-q.w / 2, 0, -0.95, q.w / 2, 0.05, 0.02, 0x9a948a, { skip: 'bdlr', tex: SETT }); doorway(k, { ...q, id: 'door', deep: 0.9, color: DOORS[shop] ?? col, frame: L.sash, wall: col, glass: 0.62, light: 0.62, shop: true }); } },
+    { u: A, y: y0, w: win - 0.1, h: H, draw: (k, q) => showWindow(k, { ...q, room, id: 'shop-a', shop, side: 1, sash: L.sash, small: L.small }) },
+    { u: Bx, y: y0, w: win - 0.1, h: H, draw: (k, q) => showWindow(k, { ...q, room, id: 'shop-b', shop, side: -1, sash: L.sash, small: L.small }) },
+    { u: D, y: 0, w: dw + 0.3, h: 3.0, draw: (k, q) => { k.box(-q.w / 2, 0, -0.95, q.w / 2, 0.05, 0.02, 0x9a948a, { skip: 'bdlr', tex: SETT }); doorway(k, { ...q, id: 'door', deep: 0.9, color: DOORS[shop] ?? col, frame: L.sash, wall: col, glass: 0.62, light: 0.62, shop: true, room }); } },
     ...(up ? [{ u: e * (-w / 2 + p + up / 2 - 0.1), y: 0, w: 0.98, h: 2.72, draw: (k, q) => doorway(k, { ...q, id: 'flat-door', color: L.flatDoor ?? 0x4a5f52, frame: L.sash, glass: 0, light: 0.42, number: String(L.number ?? 4) }) }] : []),
   ]);
   for (const x of [A, Bx]) for (const s of [-1, 1]) { const u = x + s * win / 4, h = win / 4 - 0.12; K.face([[u - h, 0.12, 0.01], [u + h, 0.12, 0.01], [u + h, y0 - 0.12, 0.01], [u - h, y0 - 0.12, 0.01]], pale, { snow: 0 }); K.face([[u - h + 0.05, 0.17, 0.014], [u + h - 0.05, 0.17, 0.014], [u + h - 0.05, y0 - 0.17, 0.014], [u - h + 0.05, y0 - 0.17, 0.014]], dim(col, 0.8), { snow: 0 }); }
   for (const u of [-w / 2 + p / 2, w / 2 - p / 2, D - lobby / 2 - 0.02, D + lobby / 2 + 0.02, ...(up ? [e * (-w / 2 + p + up - 0.04)] : [])]) { K.box(u - 0.13, 0, 0, u + 0.13, 3.45, 0.09, pale, { skip: 'bd' }); K.box(u - 0.17, 0, 0, u + 0.17, 0.34, 0.13, col, { skip: 'bd' }); K.box(u - 0.17, 3.2, 0, u + 0.17, 3.42, 0.14, L.sash, { skip: 'b' }); }
   // the board over it, with its name, a cornice and a lamp or two to read it by
   const tone = L.board ?? col; K.box(-w / 2, 3.45, 0, w / 2, 4.1, 0.14, tone, { skip: 'b' }); K.box(-w / 2 - 0.1, 4.1, -0.02, w / 2 + 0.1, 4.2, 0.32, L.sash, { skip: 'b' }); K.box(-w / 2 - 0.05, 4.02, 0, w / 2 + 0.05, 4.1, 0.22, L.sash, { skip: 'b' });
-  K.in(0, 3.75, 0.146, 0, () => K.sign(L.sign, Math.min(w - 1.6, 7.2), 0.54, { bg: tone, fg: L.ink ?? '#f6e7c2', line: false, glow: 0.22, font: L.font }));
+  K.in(0, 3.75, 0.146, 0, () => K.sign(L.sign, Math.min(w - 1.6, 7.2), 0.54, { bg: tone, fg: L.ink ?? '#f6e7c2', line: false, glow: L.board ? 0.05 : 0.22, font: L.font }));
   for (const x of [-w * 0.26, w * 0.26]) things.lamp_arm(K, x, 4.24, 0.08, 0.62);
   if (L.awning) { const c = L.awning.length > 1 ? L.awning : [L.awning[0], dim(L.awning[0], 0.93)], fr = L.sash; for (const x of L.round ? [A, Bx] : [null]) awning(K, x ?? (A + Bx) / 2, 3.36, x == null ? Math.abs(Bx - A) + win + 0.1 : win + 0.2, L.round ? 0.95 : 1.35, L.round ? 0.72 : 0.62, c, { round: L.round }); }
   OUTSIDE[shop](K, A, Bx, D, w);
@@ -576,8 +656,11 @@ function shopFront(K, w, shop, o) {
   return { A, Bx, D };
 }
 const backDoor = u => ({ u, y: 0, w: 1, h: 2.3, draw: (k, q) => doorway(k, { ...q, id: 'back-door', color: 0x4a5a58, glass: 0.4, light: 0 }) });
+// What a shop is goes by its sign, unless it is told (`shop`).
+const TRADES = [['coop', /co-?op/i], ['bikes', /cycles|bikes|wheels/i], ['bakery', /bak|bread|loaf|crumb/i], ['cafe', /cup|caf|coffee/i], ['post', /post/i], ['bar', /good enough|tap|bar\b|lamplighter|tavern/i], ['inn', /\binn\b|rest\b|motel/i], ['hardware', /hardware|bolts/i], ['cinema', /rialto|cinema|picture/i]];
+const HOURS = { bar: { shut: 26 }, bakery: { shut: 20, opens: 4 }, cafe: { shut: 21, opens: 6 }, cinema: { shut: 24 }, pharmacy: { shut: 20, opens: 8 }, library: { shut: 21, opens: 8 }, station: { shut: 25, opens: 5 } };   // when the lights in the windows go out and on (ownBuildings.js)
 const pick = (o, wood) => {
-  const shop = TRADE[o.shop] ? o.shop : 'store', L = { ...TRADE[shop] }, r = dice((o.seed ?? 1) + 31), body = o.color ?? L[wood ? 'wood' : 'brick'];
+  const shop = TRADE[o.shop] ? o.shop : TRADES.find(([, says]) => says.test(o.sign))?.[0] ?? 'store', L = { ...TRADE[shop] }, r = dice((o.seed ?? 1) + 31), body = o.color ?? L[wood ? 'wood' : 'brick'];
   return { shop, body, L: { ...L, sign: o.sign ?? L.sign, trim: o.trim ?? L.trim, flip: r() < 0.5, number: 2 + 2 * (r() * 20 | 0), flat: true }, r };
 };
 
@@ -607,7 +690,7 @@ function shopBrick(o = {}) {
   const wall = top + 0.3; for (const s of [-1, 1]) K.in(s * W, 0, Z, s * Math.PI / 2, () => K.wall(-d, top, d, wall, body, BRICK)); K.in(0, 0, Bk, Math.PI, () => K.wall(-W, top, W, wall, body, BRICK));
   things.chimney(K, (L.flip ? -1 : 1) * 4.7, -2.4, top - 0.2, top + 1.5, 1, 0.6, dim(body, 0.9)); K.box(-1.4, top - 0.2, -3, -0.2, top + 0.55, -1.8, 0x6a6f6c); K.drift([[-1.4, top + 0.55, -1.8], [-0.2, top + 0.55, -1.8], [-0.2, top + 0.55, -3], [-1.4, top + 0.55, -3]], 0.18); K.post(0.09, 0.8, 0x8a9296, 1.8, top - 0.2, -3.2, 6);
   things.pipe(K, (L.flip ? 1 : -1) * 5.1, 0, top - 0.3, F + 0.02); K.in(0, 0, Bk, Math.PI, () => things.pipe(K, 4.9, 0, top - 0.1, 0.01));
-  return K.finish();
+  return K.finish({ hours: HOURS[shop] });
 }
 const rgbHex = c => C.setRGB(...c).getHex();
 
@@ -661,7 +744,7 @@ function shopWood(o = {}) {
     });
   }
   things.pipe(K, W - 0.35, 0, eave - 0.2, Bk - 0.1);
-  return K.finish();
+  return K.finish({ hours: HOURS[shop] });
 }
 
 // ---- The town's own buildings ----------------------------------------------------------------------------------------------------------
@@ -689,20 +772,19 @@ function notice(K, x, z, ry, text = 'Notices', color = 0x35543a) {              
 
 function library(o = {}) {
   const K = new Kit((o.seed ?? 1) + 40), body = o.color ?? 0xa85a40, trim = o.trim ?? 0xe0d8c4, roof = o.roof ?? 0x59656a, F = 3.9, Bk = -5.5, W = 8, top = 6.25, P = 1.2;
-  const arch = (u, id, more = {}) => ({ u, y: 2.0, w: 1.36, h: 3.35, arch: true, books: true, d: 0.26, frame: trim, sash: 0x35544a, mx: 3, my: 5, sill: 1, stone: trim, id, ...more }), base = u => ({ u, y: 0.36, w: 0.95, h: 0.52, frame: trim, sash: 0x35544a, mx: 3, my: 1, d: 0.12, head: 0, sill: 0, curtain: false });
+  const arch = (u, id, more = {}) => ({ u, y: 2.0, w: 1.36, h: 3.35, arch: true, books: true, d: 0.26, frame: trim, sash: 0x35544a, mx: 3, my: 5, sill: 1, stone: trim, id, ...more }), look = (u, id) => arch(u, id, { books: false, room: 'reading' }), base = u => ({ u, y: 0.36, w: 0.95, h: 0.52, frame: trim, sash: 0x35544a, mx: 3, my: 1, d: 0.12, head: 0, sill: 0, curtain: false });
   // a foot of cut stone all round, brick over it, four tall windows of books a side
   walls(K, -W - 0.07, Bk - 0.07, W + 0.07, F + 0.07, 0, P, 0xb9b3a4, ASHLAR, { front: [-6.9, -4.9, 4.9, 6.9].map(base), right: [-3, 0, 3].map(base), left: [-3, 0, 3].map(base), back: [-6, -3, 3, 6].map(base) });
   K.face([[-W - 0.07, P, F + 0.07], [W + 0.07, P, F + 0.07], [W + 0.07, P, F], [-W - 0.07, P, F]], trim); for (const s of [-1, 1]) K.face(s > 0 ? [[W, P, F], [W + 0.07, P, F], [W + 0.07, P, Bk], [W, P, Bk]] : [[-W - 0.07, P, F], [-W, P, F], [-W, P, Bk], [-W - 0.07, P, Bk]], trim);
   walls(K, -W, Bk, W, F, P, top, body, BRICK, {
-    front: [arch(-6.75, 'reading-a'), arch(-4.75, 'reading-b'), arch(4.75, 'reading-c'), arch(6.75, 'reading-d'), { u: 0, y: P, w: 2.1, h: 3.1, draw: (k, q) => doorway(k, { ...q, id: 'door', deep: 0.5, two: true, color: 0x6e3f28, frame: trim, glass: 0.6, light: 0.75, shop: true }) }],
-    right: [arch(-3.1, 'east-a'), arch(-0.0, 'east-b'), arch(3.1, 'east-c')], left: [arch(-3.1, 'west-a'), arch(0, 'west-b'), arch(3.1, 'west-c')],
+    front: [look(-6.75, 'reading-a'), look(-4.75, 'reading-b'), look(4.75, 'reading-c'), look(6.75, 'reading-d'), { u: 0, y: P, w: 2.1, h: 3.1, draw: (k, q) => doorway(k, { ...q, id: 'door', deep: 0.5, two: true, color: 0x6e3f28, frame: trim, glass: 0.6, light: 0.75, shop: true, room: 'reading' }) }],
+    right: [look(-3.1, 'east-a'), look(0, 'east-b'), look(3.1, 'east-c')], left: [look(-3.1, 'west-a'), look(0, 'west-b'), look(3.1, 'west-c')],
     back: [arch(-6, 'back-a'), arch(-3.6, 'back-b'), arch(3.6, 'back-c'), arch(6, 'back-d'), { u: 0, y: P, w: 1, h: 2.2, draw: (k, q) => doorway(k, { ...q, id: 'back-door', color: 0x35544a, glass: 0.4 }) }] });
   for (const x of [-W, W]) for (const z of [F, Bk]) for (let j = 0; j < 7; j++) { const e = j % 2 ? 0.3 : 0.48, y = P + 0.05 + j * 0.7, a = x > 0 ? x - e : x - 0.05, b = x > 0 ? x + 0.05 : x + e, c = z > 0 ? z - e : z - 0.05, d = z > 0 ? z + 0.05 : z + e; K.box(a, y, c, b, y + 0.6, d, trim, { skip: 'ud' + (x > 0 ? 'l' : 'r') + (z > 0 ? 'b' : 'f') }); }   // cut stones up the corners
   walls(K, -W - 0.05, Bk - 0.05, W + 0.05, F + 0.05, top - 0.1, top + 0.35, trim, 0);
   for (const [z, s] of [[F + 0.05, 1], [Bk - 0.05, -1]]) for (let i = 0; i < 27; i++) { const x = (i - 13) * 0.6; if (s > 0 && Math.abs(x) < 3.6) continue; K.box(x - 0.1, top + 0.17, Math.min(z, z + s * 0.14), x + 0.1, top + 0.35, Math.max(z, z + s * 0.14), trim, { skip: 'u' + (s > 0 ? 'b' : 'f') }); }
   hip(K, -W, W, Bk, F, top + 0.5, 1.75, 4.1, roof, trim);
-  // the room itself, seen past the shelves: its four walls and ceiling, facing in
-  { const x = W - 0.85, a = Bk + 0.85, b = F - 0.85, y = P, t = top, w = 0xe3cfa2, o = { w: 0.7, snow: 0 }; K.sheltered(() => { K.face([[-x, y, a], [x, y, a], [x, t, a], [-x, t, a]], w, o); K.face([[x, y, b], [-x, y, b], [-x, t, b], [x, t, b]], w, o); K.face([[x, y, a], [x, y, b], [x, t, b], [x, t, a]], w, o); K.face([[-x, y, b], [-x, y, a], [-x, t, a], [-x, t, b]], w, o); K.face([[-x, t, a], [x, t, a], [x, t, b], [-x, t, b]], 0xeee2c8, o); }); }
+  libraryRoom(K, { W, F, Bk, y: P, top });
   // a little glazed lantern on the ridge lights the stacks, a chimney at the back
   K.in(0, 0, (F + Bk) / 2, 0, () => { K.lathe([[0.95, 7.7], [0.95, 8.35]], 8, trim, 0, 0, 0, { turn: 0.5 }); K.pane('lantern', [0, 8.6, 0.8, 1.2, 0.5], () => K.lathe([[0.8, 8.35], [0.8, 8.85]], 8, 0x7f9fae, 0, 0, 0, { turn: 0.5 }), {}); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + Math.PI / 8; K.rod([0.84 * Math.sin(a), 8.35, 0.84 * Math.cos(a)], [0.84 * Math.sin(a), 8.88, 0.84 * Math.cos(a)], 0.05, trim, 4); } K.lathe([[1.05, 8.85], [1.05, 8.95], [0.7, 9.25], [0.12, 9.55], [0.05, 9.7], [0, 9.95]], 8, 0x6f9a86, 0, 0, 0, { turn: 0.5 }); });
   things.chimney(K, -5.4, -3.2, 7.3, 9.3, 1.1, 0.7, body);
@@ -723,13 +805,14 @@ function library(o = {}) {
   K.in(4.75, 0, 5.5, 0, () => { K.box(-0.36, 0.1, -0.3, 0.36, 1.12, 0.3, 0x2f5d62); K.slab([[-0.36, 1.12], [0.36, 1.12], [0.3, 1.3], [-0.3, 1.3]], -0.3, 0.3, 0x2f5d62); K.box(-0.3, 0, -0.24, 0.3, 0.1, 0.24, 0x23322f); K.box(-0.25, 0.86, 0.3, 0.25, 1.0, 0.31, 0x141c1c, { skip: 'b' }); K.box(-0.28, 1.0, 0.3, 0.28, 1.05, 0.38, BRASS); K.in(0, 0.58, 0.306, 0, () => K.sign('BOOKS', 0.6, 0.26, { bg: 0x2f5d62, line: false, weight: 700 })); });
   notice(K, -5.2, 5.6, 0, 'This week'); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) K.bush(0.42, s * (4.4 + i * 0.95), 0.3, F + 0.55, [0x3d6a35, 0x4a7a3c][i % 2]);
   K.in(0, 0, Bk, Math.PI, () => { for (const x of [-1.7, 1.7]) things.pipe(K, x, 0, top, 0.08); });
-  return K.finish();
+  return K.finish({ hours: HOURS.library });
 }
 
 function pharmacy(o = {}) {
   const K = new Kit((o.seed ?? 1) + 60), body = o.color ?? 0xd6b68a, col = 0x2c6b5c, trim = o.trim ?? CREAM, F = 4.5, Bk = -4.5, W = 5, top = 7.15, cx = 3.1, cz = 2.6, sh = 3.45;
   const tile = 0xe6ead9, win = (u, id, more = {}) => ({ u, y: 4.75, w: 1.1, h: 1.6, id, frame: trim, sash: col, head: 'stone', stone: trim, mx: 2, my: 2, ...more }), low = u => ({ u, y: 1.2, w: 1, h: 1.4, frame: trim, head: 'brick' });
-  const shop = (u, w, id, side) => ({ u, y: 0.62, w, h: 2.62, draw: (k, q) => showWindow(k, { ...q, id, shop: 'pharmacy', side, sash: col, top: 0.46 }) }), tiles = (u0, u1) => { for (let i = 0, n = Math.round((u1 - u0) / 0.3); i < n; i++) { const a = u0 + (u1 - u0) * i / n, b = u0 + (u1 - u0) * (i + 1) / n; K.face([[a + 0.01, 0.14, 0.012], [b - 0.01, 0.14, 0.012], [b - 0.01, 0.46, 0.012], [a + 0.01, 0.46, 0.012]], i % 2 ? tile : col, { snow: 0 }); } };
+  const shop = (u, w, id, side) => ({ u, y: 0.62, w, h: 2.62, draw: (k, q) => showWindow(k, { ...q, id, shop: 'pharmacy', side, sash: col, top: 0.46, room: 'shop' }) }), tiles = (u0, u1) => { for (let i = 0, n = Math.round((u1 - u0) / 0.3); i < n; i++) { const a = u0 + (u1 - u0) * i / n, b = u0 + (u1 - u0) * (i + 1) / n; K.face([[a + 0.01, 0.14, 0.012], [b - 0.01, 0.14, 0.012], [b - 0.01, 0.46, 0.012], [a + 0.01, 0.46, 0.012]], i % 2 ? tile : col, { snow: 0 }); } };
+  pharmacyRoom(K, { W, F, Bk, cx, cz });
   // the shop front: two broad windows on the soda fountain, the door cut across the corner, the chemist's bottles round the side
   K.in(0, 0, F, 0, () => {
     K.wall(-W, 0, cx, sh, tile, 0, [{ u: -4.25, y: 0, w: 0.98, h: 2.72, draw: (k, q) => doorway(k, { ...q, id: 'flat-door', color: 0x8c3b2e, frame: trim, light: 0.42, glass: 0, number: '1' }) }, shop(-1.95, 2.6, 'fountain-a', 1), shop(1.25, 2.6, 'fountain-b', 1)]);
@@ -743,9 +826,9 @@ function pharmacy(o = {}) {
     K.face(bay.map(([x, z]) => [x, y0, z]), dim(trim, 0.6)); const cap = bay.map(([x, z]) => [x * 1.08, y1 + 0.02, z * 1.1]); K.face([...cap].map(([x, y, z]) => [x, y, z]), dim(trim, 0.8), { snow: 0 });
     for (let i = 0; i < 3; i++) { const p = cap[i], q = cap[i + 1], r = [0.42 * Math.sign(q[0]) || 0.42, y1 + 0.42, 0], t = [0.42 * Math.sign(p[0]), y1 + 0.42, 0]; K.face([p, q, [i === 0 ? -0.5 : 0.5, y1 + 0.42, 0], ...(i === 1 ? [[-0.5, y1 + 0.42, 0]] : [])], 0x6f9a86, { tex: SEAM }); }
   });
-  K.in(W, 0, (Bk + cz) / 2, Math.PI / 2, () => { const h = (cz - Bk) / 2; K.wall(-h, 0, h, sh, tile, 0, [shop(-1.7, 2.7, 'chemist', -1), { ...low(2.0), sash: col }]); K.in(-1.7, 0, 0, 0, () => tiles(-1.35, 1.35)); for (const u of [-h + 0.12, -0.2, h - 0.12]) K.box(u - 0.12, 0, 0, u + 0.12, sh, 0.1, col, { skip: 'bd' }); awning(K, -1.7, 3.36, 2.9, 1.0, 0.55, [col, trim]); });
+  K.in(W, 0, (Bk + cz) / 2, Math.PI / 2, () => { const h = (cz - Bk) / 2; K.wall(-h, 0, h, sh, tile, 0, [shop(-1.7, 2.7, 'chemist', -1), { ...low(2.0), sash: col, room: 'shop' }]); K.in(-1.7, 0, 0, 0, () => tiles(-1.35, 1.35)); for (const u of [-h + 0.12, -0.2, h - 0.12]) K.box(u - 0.12, 0, 0, u + 0.12, sh, 0.1, col, { skip: 'bd' }); awning(K, -1.7, 3.36, 2.9, 1.0, 0.55, [col, trim]); });
   K.in(W, 0, 0, Math.PI / 2, () => { K.box(-F, sh, 0, 4.5, 4.1, 0.14, col, { skip: 'b' }); K.box(-F - 0.3, 4.1, -0.02, 4.5, 4.2, 0.3, trim, { skip: 'b' }); K.in(-1.6, 3.78, 0.146, 0, () => K.sign('Remedies & Prescriptions', 5, 0.5, { bg: col, line: false, glow: 0.24 })); K.wall(-F, 4.2, 4.5, top, body, BRICK, [win(-3.2, 'side-a'), win(-0.7, 'side-b'), win(2.4, 'side-c')]); });
-  K.in((cx + W) / 2, 0, (cz + F) / 2, Math.PI / 4, () => { const L = Math.hypot(W - cx, F - cz); K.wall(-L / 2, 0.14, L / 2, sh, tile, 0, [{ u: 0, y: 0.14, w: 1.7, h: 2.85, draw: (k, q) => doorway(k, { ...q, id: 'door', two: true, color: col, frame: trim, glass: 0.66, light: 0.55, shop: true }) }]); });
+  K.in((cx + W) / 2, 0, (cz + F) / 2, Math.PI / 4, () => { const L = Math.hypot(W - cx, F - cz); K.wall(-L / 2, 0.14, L / 2, sh, tile, 0, [{ u: 0, y: 0.14, w: 1.7, h: 2.85, draw: (k, q) => doorway(k, { ...q, id: 'door', two: true, color: col, frame: trim, glass: 0.66, light: 0.55, shop: true, room: 'shop' }) }]); });
   K.sheltered(() => K.face([[cx, sh, F], [W, sh, cz], [W, sh, F]], dim(trim, 0.8))); K.face([[cx, 0.14, F + 0.1], [W + 0.1, 0.14, F + 0.1], [W + 0.1, 0.14, cz]], 0xb9b3a4, { tex: SETT }); K.box(cx, 0, F, W + 0.1, 0.14, F + 0.1, 0x9f998c); K.box(W, 0, cz, W + 0.1, 0.14, F + 0.1, 0x9f998c); column(K, 4.72, 0.14, 4.22, sh - 0.14, 0.13, trim, 8);
   // the enamel cross, out from the corner where both streets see it; green at night
   K.in(W - 0.05, 5.55, F - 0.05, Math.PI / 4, () => { for (const y of [-0.42, 0.5]) K.rod([0, y, 0], [0, y, 0.75], 0.03, IRON, 4); K.in(0, 0.04, 1.18, Math.PI / 2, () => { const a = 0.24, b = 0.68, cross = (k, z, c) => { K.box(-a * k, -b * k, -z, a * k, b * k, z, c, { skip: '' }); K.box(-b * k, -a * k, -z, -a * k, a * k, z, c, { skip: 'r' }); K.box(a * k, -a * k, -z, b * k, a * k, z, c, { skip: 'l' }); }; cross(1.06, 0.085, WHITE); K.lamp([0.12, 0.95, 0.4], () => cross(0.86, 0.11, 0x2fa866)); }); });
@@ -754,7 +837,7 @@ function pharmacy(o = {}) {
   for (const [t, z, L] of [[0, F, W], [Math.PI / 2, W, F]]) K.in(0, 0, 0, t, () => { K.box(-L, top - 0.3, z, L + 0.08, top - 0.1, z + 0.2, trim, { skip: 'b' }); K.box(-L, top - 0.1, z, L + 0.4, top + 0.06, z + 0.4, trim, { skip: 'b' }); for (let i = 0; i < 12; i++) K.box((i - 5.5) * L / 6 - 0.07, top - 0.5, z, (i - 5.5) * L / 6 + 0.07, top - 0.1, z + 0.3, dim(trim, 0.93), { skip: 'bu' }); });
   walls(K, -W, Bk, W, F, top, top + 0.62, body, BRICK); flatRoof(K, -W, Bk, W, F, top, 0.62, body, BRICK, trim); K.lathe([[0.2, 0], [0.12, 0.12], [0.26, 0.42], [0.3, 0.55], [0.1, 0.62], [0.06, 0.8], [0, 0.84]], 8, trim, W - 0.15, top + 0.72, F - 0.15);
   things.chimney(K, -3.9, -2.6, top, top + 1.75, 1, 0.6, body); K.in(0, 0, Bk, Math.PI, () => things.pipe(K, 4.6, 0, top, 0.01)); things.tub(K, -3.5 + 0.0, F + 0.55); things.board(K, 2.6, F + 1.6, 0.2, 'Egg creams\n25¢', 0x23424c); K.in(-0.35, 0, F + 0.35, 0, () => { K.box(-0.8, 0.42, 0, 0.8, 0.48, 0.4, col); for (const s of [-0.65, 0.65]) K.box(s - 0.04, 0, 0.03, s + 0.04, 0.42, 0.36, IRON); });
-  return K.finish();
+  return K.finish({ hours: HOURS.pharmacy });
 }
 
 function station(o = {}) {
@@ -762,13 +845,14 @@ function station(o = {}) {
   const slab = [[-13, 4.4], [13, 4.4], [13, -4.9], [-13, -4.9]]; K.face(slab.map(([x, z]) => [x, deckY, z]), 0xb7a48c, { tex: PAVER });
   K.box(-13, 0, -4.9, 13, deckY - 0.001, 4.4, 0xa9a498, { skip: 'du', tex: ASHLAR }); for (const z of [4.1, -4.9]) K.face([[-13, deckY + 0.004, z + 0.3], [13, deckY + 0.004, z + 0.3], [13, deckY + 0.004, z], [-13, deckY + 0.004, z]], 0xd8d0bd); K.face([[-13, deckY + 0.006, -4.42], [13, deckY + 0.006, -4.42], [13, deckY + 0.006, -4.52], [-13, deckY + 0.006, -4.52]], 0xe3c04a);
   // brick to the sills, boards above, wide windows, and a door for each half of the hall
-  const win = (u, id, more = {}) => ({ u, y: y0 + 1.1, w: 1.5, h: 1.85, id, frame: green, sash: CREAM, mx: 3, my: 3, head: 'wood', sill: 1, ...more }), door = (u, id, two = true) => ({ u, y: y0, w: two ? 1.7 : 1, h: 2.95, draw: (k, q) => doorway(k, { ...q, id, two, color: green, frame: CREAM, glass: 0.55, light: 0.6, shop: two }) });
+  const win = (u, id, more = {}) => ({ u, y: y0 + 1.1, w: 1.5, h: 1.85, id, frame: green, sash: CREAM, mx: 3, my: 3, head: 'wood', sill: 1, room: 'hall', ...more }), door = (u, id, two = true) => ({ u, y: y0, w: two ? 1.7 : 1, h: 2.95, draw: (k, q) => doorway(k, { ...q, id, two, color: green, frame: CREAM, glass: 0.55, light: 0.6, shop: two, room: 'hall' }) });
   const wall = (x, z, t, w, open) => K.in(x, 0, z, t, () => {                 // doors cut both the brick and the boards: the brick is laid round them, then the boards with everything in them
     const doors = open.filter(q => q.draw && q.y === y0), at = [-w, ...doors.flatMap(q => [q.u - q.w / 2, q.u + q.w / 2]), w]; for (let i = 0; i < at.length; i += 2) { K.wall(at[i], y0, at[i + 1], y0 + 1.02, brick, BRICK); K.box(at[i], y0 + 1.0, 0, at[i + 1], y0 + 1.1, 0.07, STONE, { skip: 'b' }); K.wall(at[i], y0 + 1.02, at[i + 1], y0 + 1.1, brick, BRICK); }
     const cut = open.map(q => (doors.includes(q) ? { ...q, y: y0 + 1.1, h: q.h - 1.1, draw: k => k.in(0, -1.1, 0, 0, () => q.draw(k, q)) } : q)); K.wall(-w, y0 + 1.1, w, R0, wood, BOARDS, cut);
     for (const u of [-w + 0.09, w - 0.09]) K.box(u - 0.09, y0 + 1.1, 0, u + 0.09, R0, 0.05, green, { skip: 'bud' }); K.box(-w, R0 - 0.3, 0, w, R0, 0.06, green, { skip: 'bu' });
   });
-  const tickets = { u: -4.7, y: y0 + 1.1, w: 1.4, h: 1.3, draw: (k, q) => { k.reveal(q.w, q.h, 0.14, CREAM); k.pane('tickets', [0, q.h / 2, 0, q.w, q.h], () => { k.good = 1; k.face([[-0.7, 0, -0.14], [0.7, 0, -0.14], [0.7, 1.3, -0.14], [-0.7, 1.3, -0.14]], 0xe0c896); for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) k.face([[-0.5 + i * 0.17, 0.66 + j * 0.19, -0.13], [-0.39 + i * 0.17, 0.66 + j * 0.19, -0.13], [-0.39 + i * 0.17, 0.79 + j * 0.19, -0.13], [-0.5 + i * 0.17, 0.79 + j * 0.19, -0.13]], [0xf2efe6, 0xc9a07a, 0xb9c8c4][(i * 2 + j) % 3]); k.good = 0; }, { shop: true, day: 0.2 }); for (let i = 1; i < 7; i++) k.rod([-0.7 + i * 0.2, 0.0, -0.05], [-0.7 + i * 0.2, 1.3, -0.05], 0.012, BRASS, 4); k.box(-0.85, -0.08, -0.05, 0.85, 0, 0.26, OAK); k.in(0, 1.5, 0.05, 0, () => k.sign('TICKETS', 1.5, 0.32, { bg: green, line: false, weight: 700, glow: 0.2 })); } };
+  const tickets = { u: -4.7, y: y0 + 1.1, w: 1.4, h: 1.3, draw: (k, q) => { k.reveal(q.w, q.h, 0.14, CREAM); k.pane('tickets', [0, q.h / 2, 0, q.w, q.h], () => k.face([[-0.7, 0, -0.1], [0.7, 0, -0.1], [0.7, 1.3, -0.1], [-0.7, 1.3, -0.1]], 0x5a6c70), { shop: true, room: 'hall' }); for (let i = 1; i < 7; i++) k.rod([-0.7 + i * 0.2, 0.0, -0.05], [-0.7 + i * 0.2, 1.3, -0.05], 0.012, BRASS, 4); k.box(-0.85, -0.08, -0.05, 0.85, 0, 0.26, OAK); k.in(0, 1.5, 0.05, 0, () => k.sign('TICKETS', 1.5, 0.32, { bg: green, line: false, weight: 700, glow: 0.2 })); } };
+  { const hole = us => us.map(u => [u, y0 + 1.1, 1.5, 1.85]); stationRoom(K, { W, D, y: y0, top: R0 - 0.05, front: [...[-1.9, 1.9].map(u => [u, y0, 1.7, 2.95]), [-4.7, y0 + 1.1, 1.4, 1.3], ...hole([-7.7, 4.7, 7.7])], back: [[0, y0, 1.7, 2.95], ...hole([-7.6, -5.2, -2.7, 2.7, 5.2, 7.6])], ends: hole([0]) }); }
   wall(0, D, 0, W, [door(-1.9, 'door-a'), door(1.9, 'door-b'), tickets, win(-7.7, 'hall-a'), win(4.7, 'hall-b'), win(7.7, 'hall-c')]);
   wall(0, -D, Math.PI, W, [door(0, 'track-door'), win(-7.6, 'back-a'), win(-5.2, 'back-b'), win(-2.7, 'back-c'), win(2.7, 'back-d'), win(5.2, 'back-e'), win(7.6, 'back-f')]); wall(W, 0, Math.PI / 2, D, [win(0, 'east')]); wall(-W, 0, -Math.PI / 2, D, [{ u: 0, y: y0, w: 2.4, h: 2.7, draw: (k, q) => { k.reveal(q.w, q.h, 0.1, CREAM); k.sheltered(() => k.in(0, 0, -0.08, 0, () => { k.face([[-1.2, 0, 0], [1.2, 0, 0], [1.2, 2.7, 0], [-1.2, 2.7, 0]], green, { tex: BOARDS }); for (const s of [-1, 1]) { k.rod([s * 1.1, 0.15, 0.02], [s * 0.1, 2.5, 0.02], 0.05, CREAM, 4); k.box(s * 0.6 - 0.55, 0.05, 0, s * 0.6 + 0.55, 0.17, 0.05, CREAM); k.box(s * 0.6 - 0.55, 2.5, 0, s * 0.6 + 0.55, 2.62, 0.05, CREAM); } })); } }]);
   // the roof: broad, nearly flat, deep in the eaves; tarred and warm, with a low kerb all round to sit on the edge of
@@ -800,37 +884,38 @@ function station(o = {}) {
     for (let x = T0 + 0.4; x < T1 - 0.2; x += 0.72) K.box(x - 0.11, 0.1, -0.95, x + 0.11, 0.19, 0.95, 0x5a4434, { skip: 'dlr' }); for (const s of [-0.5, 0.5]) { K.box(T0, 0.19, s - 0.035, T1 - 0.9, 0.31, s + 0.035, 0x7a6a5e, { skip: 'dlr' }); }
     for (const s of [-0.62, 0.62]) { K.box(T1 - 0.75, 0, s - 0.12, T1 - 0.5, 1.25, s + 0.12, 0x5a4434); K.rod([T1 - 0.6, 1.0, s], [T1 + 0.5, 0.1, s], 0.09, 0x5a4434, 4); } K.box(T1 - 0.95, 0.75, -1.05, T1 - 0.75, 1.15, 1.05, 0xb8402f); for (const s of [-0.7, 0, 0.7]) K.face([[T1 - 0.955, 0.75, s - 0.15], [T1 - 0.955, 0.75, s + 0.15], [T1 - 0.955, 1.15, s + 0.15], [T1 - 0.955, 1.15, s - 0.15]], WHITE); for (const s of [-0.5, 0.5]) K.in(T1 - 0.95, 0.95, s, -Math.PI / 2, () => K.lathe([[0.06, 0], [0.06, 0.2], [0.15, 0.2], [0.15, 0.26], [0, 0.27]], 8, 0x4a4f52), Math.PI / 2); K.lamp([1, 0.12, 0.08], () => K.ball(0.09, T1 - 0.85, 1.27, 0, 0xc0392b, { n: 6 }), { day: 0.3 });
   });
-  return K.finish();
+  return K.finish({ hours: HOURS.station });
 }
 
 function townHall(o = {}) {
   const K = new Kit((o.seed ?? 1) + 100), body = o.color ?? 0xf0ede2, trim = o.trim ?? 0xfaf7ee, roof = o.roof ?? 0x4f5a60, sh = 0x2f4f42, W = 7.5, F = 3.3, Bk = -5.5, P = 0.6, eave = 6.7, rise = 2.5;
-  const tall = (u, id) => ({ u, y: 1.45, w: 1.15, h: 2.2, id, frame: trim, mx: 3, my: 4, head: 'cap', shutters: sh }), up = (u, id, more = {}) => ({ u, y: 4.8, w: 1.1, h: 1.45, id, frame: trim, mx: 3, my: 2, head: 'wood', shutters: sh, ...more });
+  const tall = (u, id, more = {}) => ({ u, y: 1.45, w: 1.15, h: 2.2, id, frame: trim, mx: 3, my: 4, head: 'cap', shutters: sh, ...more }), up = (u, id, more = {}) => ({ u, y: 4.8, w: 1.1, h: 1.45, id, frame: trim, mx: 3, my: 2, head: 'wood', shutters: sh, ...more });
+  const plain = { mx: 2, my: 2, shutters: undefined };                        // round the back, where nobody stops to look
   walls(K, -W - 0.05, Bk - 0.05, W + 0.05, F + 0.05, 0, P, GRANITE, ASHLAR);
   walls(K, -W, Bk, W, F, P, eave, body, CLAP, {
     front: [tall(-5.65, 'clerk'), tall(-3.0, 'hall-a'), tall(3.0, 'hall-b'), tall(5.65, 'records'), { u: 0, y: P, w: 2, h: 3.2, draw: (k, q) => doorway(k, { ...q, id: 'door', two: true, deep: 0.3, color: 0x2f4f42, frame: trim, glass: 0.5, light: 0.7 }) }, up(-5.65, 'up-a'), up(-3.0, 'up-b'), up(0, 'up-c'), up(3.0, 'up-d'), up(5.65, 'up-e')],
-    right: [tall(-2.9, 'east-a'), tall(0, 'east-b'), tall(2.9, 'east-c'), up(-2.9, 'east-d'), up(0, 'east-e'), up(2.9, 'east-f')], left: [tall(-2.9, 'west-a'), tall(0, 'west-b'), tall(2.9, 'west-c'), up(-2.9, 'west-d'), up(0, 'west-e'), up(2.9, 'west-f')],
-    back: [tall(-5, 'back-a'), tall(-2.2, 'back-b'), tall(2.2, 'back-c'), tall(5, 'back-d'), up(-5, 'back-e'), up(-2.2, 'back-f'), up(2.2, 'back-g'), up(5, 'back-h')] });
+    right: [tall(-2.9, 'east-a', { mx: 2, my: 2 }), tall(0, 'east-b', { mx: 2, my: 2 }), tall(2.9, 'east-c', { mx: 2, my: 2 }), up(-2.9, 'east-d', { mx: 2, my: 2 }), up(0, 'east-e', { mx: 2, my: 2 }), up(2.9, 'east-f', { mx: 2, my: 2 })], left: [tall(-2.9, 'west-a', { mx: 2, my: 2 }), tall(0, 'west-b', { mx: 2, my: 2 }), tall(2.9, 'west-c', { mx: 2, my: 2 }), up(-2.9, 'west-d', { mx: 2, my: 2 }), up(0, 'west-e', { mx: 2, my: 2 }), up(2.9, 'west-f', { mx: 2, my: 2 })],
+    back: [tall(-5, 'back-a', plain), tall(-2.2, 'back-b', plain), tall(2.2, 'back-c', plain), tall(5, 'back-d', plain), up(-5, 'back-e', plain), up(-2.2, 'back-f', plain), up(2.2, 'back-g', plain), up(5, 'back-h', plain)] });
   for (const x of [-W, W]) for (const z of [F, Bk]) { const a = x > 0 ? x - 0.42 : x - 0.06, b = x > 0 ? x + 0.06 : x + 0.42, c = z > 0 ? z - 0.42 : z - 0.06, d = z > 0 ? z + 0.06 : z + 0.42; K.box(a, P, c, b, eave, d, trim, { skip: 'ud' + (x > 0 ? 'l' : 'r') + (z > 0 ? 'b' : 'f') }); K.box(a - 0.05, eave - 0.55, c - 0.05, b + 0.05, eave - 0.4, d + 0.05, trim); }
   // the gable, made a pediment by a cornice right across; a round window in it
-  for (const [z, t] of [[F, 0], [Bk, Math.PI]]) K.in(0, 0, z, t, () => { K.face([[-W, eave, 0], [W, eave, 0], [0, eave + rise, 0]], body, { tex: CLAP }); K.box(-W - 0.3, eave - 0.32, 0, W + 0.3, eave - 0.02, 0.16, trim, { skip: 'b' }); K.box(-W - 0.4, eave - 0.02, 0, W + 0.4, eave + 0.14, 0.4, trim, { skip: 'b' }); for (let i = 0; i < 24; i++) K.box((i - 11.5) * 0.62 - 0.08, eave - 0.16, 0.16, (i - 11.5) * 0.62 + 0.08, eave - 0.02, 0.32, trim, { skip: 'bu' }); K.in(0, eave + 1.18, 0.0, 0, () => { K.lathe([[0.66, 0], [0.66, 0.08], [0.52, 0.09]], 14, trim); }, Math.PI / 2); K.in(0, eave + 1.18, 0, 0, () => { K.pane(t ? 'eye-back' : 'eye', [0, 0, 0, 1, 1], () => K.face(Array.from({ length: 14 }, (_, i) => [0.54 * Math.cos(i * Math.PI / 7), 0.54 * Math.sin(i * Math.PI / 7), 0.03]), 0x51707e)); for (let i = 0; i < 4; i++) K.in(0, 0, 0.05, 0, () => K.face([[-0.54, -0.02, 0], [0.54, -0.02, 0], [0.54, 0.02, 0], [-0.54, 0.02, 0]], trim, { snow: 0 }), 0, i * Math.PI / 4); }); });
+  for (const [z, t] of [[F, 0], [Bk, Math.PI]]) K.in(0, 0, z, t, () => { K.face([[-W, eave, 0], [W, eave, 0], [0, eave + rise, 0]], body, { tex: CLAP }); K.box(-W - 0.3, eave - 0.32, 0, W + 0.3, eave - 0.02, 0.16, trim, { skip: 'b' }); K.box(-W - 0.4, eave - 0.02, 0, W + 0.4, eave + 0.14, 0.4, trim, { skip: 'b' }); if (!t) for (let i = 0; i < 20; i++) K.box((i - 9.5) * 0.75 - 0.1, eave - 0.16, 0.16, (i - 9.5) * 0.75 + 0.1, eave - 0.02, 0.32, trim, { skip: 'bu' }); K.in(0, eave + 1.18, 0.0, 0, () => { K.lathe([[0.66, 0], [0.66, 0.08], [0.52, 0.09]], 14, trim); }, Math.PI / 2); K.in(0, eave + 1.18, 0, 0, () => { K.pane(t ? 'eye-back' : 'eye', [0, 0, 0, 1, 1], () => K.face(Array.from({ length: 14 }, (_, i) => [0.54 * Math.cos(i * Math.PI / 7), 0.54 * Math.sin(i * Math.PI / 7), 0.03]), 0x51707e)); for (let i = 0; i < 4; i++) K.in(0, 0, 0.05, 0, () => K.face([[-0.54, -0.02, 0], [0.54, -0.02, 0], [0.54, 0.02, 0], [-0.54, 0.02, 0]], trim, { snow: 0 }), 0, i * Math.PI / 4); }); });
   K.in(0, 0, 0, Math.PI / 2, () => gable(K, -F, -Bk, -W, W, eave, rise, roof, trim, { over: 0.45, end: 0.45 }));
   // the porch: four columns, a balcony rail over them, a step the whole width
   K.box(-5.3, 0, F, 5.3, P, 5.5, 0xb9b3a4, { skip: 'db', top: PAVER, tex: ASHLAR }); for (const [z0, z1, y] of [[5.5, 5.9, 0.4], [5.9, 6.3, 0.2]]) K.box(-2.5, 0, z0, 2.5, y, z1, 0xc6c0b2, { skip: 'db' });
-  for (const x of [-4.7, -1.75, 1.75, 4.7]) { column(K, x, P, 5.05, 3.3, 0.21, trim, 12); } for (const x of [-4.95, 4.95]) K.box(x - 0.2, P, F, x + 0.2, 3.9, F + 0.12, trim, { skip: 'bud' });
+  for (const x of [-4.7, -1.75, 1.75, 4.7]) { column(K, x, P, 5.05, 3.3, 0.21, trim, 9); } for (const x of [-4.95, 4.95]) K.box(x - 0.2, P, F, x + 0.2, 3.9, F + 0.12, trim, { skip: 'bud' });
   K.box(-5.15, 3.9, F, 5.15, 4.32, 5.32, trim, { skip: 'bu' }); K.face([[-5.15, 4.32, 5.32], [5.15, 4.32, 5.32], [5.15, 4.32, F], [-5.15, 4.32, F]], 0x8f9a94, { tex: SEAM }); K.box(-5.35, 4.32, F, 5.35, 4.46, 5.52, trim, { skip: 'b' }); K.drift([[-5.3, 4.46, 5.48], [5.3, 4.46, 5.48], [5.3, 4.46, F], [-5.3, 4.46, F]], 0.18);
   K.in(0, 4.1, 5.326, 0, () => K.sign(o.sign ?? 'TOWN HALL', 3.6, 0.36, { bg: 0xfaf7ee, fg: '#2f4f42', line: false, weight: 700 }));
   const rail = (x0, x1, z0, z1, y, n) => { K.rod([x0, y + 0.62, z0], [x1, y + 0.62, z1], 0.05, trim, 4); K.rod([x0, y + 0.08, z0], [x1, y + 0.08, z1], 0.035, trim, 4); for (let i = 1; i < n; i++) { const t = i / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t; K.box(x - 0.025, y + 0.1, z - 0.025, x + 0.025, y + 0.6, z + 0.025, trim, { skip: 'ud' }); } };
-  for (const [a, b] of [[-4.95, -1.75], [-1.75, 1.75], [1.75, 4.95]]) rail(a, b, 5.25, 5.25, 4.46, 9); for (const s of [-1, 1]) { rail(s * 4.95, s * 4.95, 5.25, F, 4.46, 6); rail(s * 4.95, s * 2.6, 5.3, 5.3, P, 8); rail(s * 5.15, s * 5.15, 5.3, F, P, 7); } for (const x of [-4.95, -1.75, 1.75, 4.95]) { K.box(x - 0.1, 4.46, 5.15, x + 0.1, 5.24, 5.35, trim, { skip: 'd' }); K.ball(0.1, x, 5.32, 5.25, trim, { n: 6 }); }
+  for (const [a, b] of [[-4.95, -1.75], [-1.75, 1.75], [1.75, 4.95]]) rail(a, b, 5.25, 5.25, 4.46, 7); for (const s of [-1, 1]) { rail(s * 4.95, s * 4.95, 5.25, F, 4.46, 5); rail(s * 4.95, s * 2.6, 5.3, 5.3, P, 6); rail(s * 5.15, s * 5.15, 5.3, F, P, 5); } for (const x of [-4.95, -1.75, 1.75, 4.95]) { K.box(x - 0.1, 4.46, 5.15, x + 0.1, 5.24, 5.35, trim, { skip: 'd' }); K.ball(0.1, x, 5.32, 5.25, trim, { n: 6 }); }
   K.face([[-5.15, 3.9, F], [5.15, 3.9, F], [5.15, 3.9, 5.3], [-5.15, 3.9, 5.3]], 0x9fc0c8, { snow: 0 }); K.rod([0, 3.9, 4.3], [0, 3.55, 4.3], 0.014, IRON, 3); things.lantern(K, 0, 3.05, 4.3, 1.4);
   // the tower: a square stage with a clock to each side, an open belfry with its bell, a copper cap, and a high wheeler for a weathervane
   K.in(0, 0, 0.9, 0, () => {
     const s = 1.75, c0 = 11.75; walls(K, -s, -s, s, s, 7.6, c0, body, CLAP); for (const x of [-s, s]) for (const z of [-s, s]) K.box(x - 0.14, 7.6, z - 0.14, x + 0.14, c0, z + 0.14, trim, { skip: 'ud' });
-    for (let i = 0; i < 4; i++) K.in(0, 0, 0, i * Math.PI / 2, () => { K.in(0, 10.55, s + 0.01, 0, () => K.clock(0.86, { rim: 0x2f4f42 })); K.box(-s, 9.32, s, s, 9.42, s + 0.07, trim, { skip: 'b' }); });
+    for (let i = 0; i < 4; i++) K.in(0, 0, 0, i * Math.PI / 2, () => { K.in(0, 10.55, s + 0.01, 0, () => K.clock(0.86, { rim: 0x2f4f42, n: 14 })); K.box(-s, 9.32, s, s, 9.42, s + 0.07, trim, { skip: 'b' }); });
     K.box(-s - 0.14, c0, -s - 0.14, s + 0.14, c0 + 0.16, s + 0.14, trim); K.box(-s - 0.32, c0 + 0.16, -s - 0.32, s + 0.32, c0 + 0.3, s + 0.32, trim); K.drift([[-2.05, c0 + 0.3, 2.05], [2.05, c0 + 0.3, 2.05], [2.05, c0 + 0.3, -2.05], [-2.05, c0 + 0.3, -2.05]], 0.12);
     const b = 1.2, y = c0 + 0.3, h = 1.25; K.box(-b - 0.1, y, -b - 0.1, b + 0.1, y + 0.3, b + 0.1, trim); for (let i = 0; i < 4; i++) K.in(0, 0, 0, i * Math.PI / 2, () => { const S = 8, a = 0.82, top = y + 0.3 + h; for (const e of [-1, 1]) K.box(Math.min(e * a, e * b), y + 0.3, b - 0.2, Math.max(e * a, e * b), top, b, trim, { skip: 'ud' }); for (let j = 0; j < S; j++) { const p = j * Math.PI / S, q = (j + 1) * Math.PI / S, A1 = [a * Math.cos(p), top - 0.55 + 0.5 * Math.sin(p)], B1 = [a * Math.cos(q), top - 0.55 + 0.5 * Math.sin(q)]; K.face([[A1[0], A1[1], b], [A1[0], top, b], [B1[0], top, b], [B1[0], B1[1], b]], trim, { snow: 0 }); K.face([[B1[0], B1[1], b - 0.12], [B1[0], top, b - 0.12], [A1[0], top, b - 0.12], [A1[0], A1[1], b - 0.12]], dim(trim, 0.7), { snow: 0 }); } });
     const t = y + 0.3 + h; K.lathe([[0.42, 0], [0.36, 0.1], [0.24, 0.4], [0.18, 0.58], [0, 0.64]], 9, 0xb08a3c, 0, t - 1.0, 0); K.rod([-1, t - 0.34, 0], [1, t - 0.34, 0], 0.05, WOOD, 4); K.box(-b - 0.2, t, -b - 0.2, b + 0.2, t + 0.14, b + 0.2, trim);
-    K.lathe([[1.9, 0], [1.5, 0.14], [0.95, 0.42], [0.62, 0.8], [0.3, 1.1], [0.08, 1.25], [0.05, 1.5], [0, 1.52]], 4, 0x6f9a86, 0, t + 0.14, 0, { turn: 0.5 }); K.in(0, t + 2.28, 0, 0.5, () => { const g = BRASS, ring = (R, x, y) => { for (let i = 0; i < 14; i++) { const p = i * Math.PI / 7, q = (i + 1) * Math.PI / 7; K.slab([[x + R * Math.cos(p), y + R * Math.sin(p)], [x + R * Math.cos(q), y + R * Math.sin(q)], [x + (R - 0.05) * Math.cos(q), y + (R - 0.05) * Math.sin(q)], [x + (R - 0.05) * Math.cos(p), y + (R - 0.05) * Math.sin(p)]], -0.02, 0.02, g, { snow: 0 }); } }; K.rod([0, -0.8, 0], [0, -0.32, 0], 0.03, IRON, 4); K.rod([-0.75, -0.36, 0], [0.75, -0.36, 0], 0.022, IRON, 4); ring(0.42, 0.18, 0.1); ring(0.15, -0.46, -0.17); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 4; K.rod([0.18 - 0.4 * Math.cos(a), 0.1 - 0.4 * Math.sin(a), 0], [0.18 + 0.4 * Math.cos(a), 0.1 + 0.4 * Math.sin(a), 0], 0.009, g, 3); } K.rod([-0.46, -0.17, 0], [-0.28, 0.34, 0], 0.022, g, 4); K.rod([-0.28, 0.34, 0], [0.1, 0.62, 0], 0.022, g, 4); K.rod([0.1, 0.62, 0], [0.18, 0.1, 0], 0.022, g, 4); K.rod([-0.08, 0.6, 0], [0.12, 0.6, 0], 0.035, g, 4); K.rod([0.2, 0.68, -0.2], [0.2, 0.68, 0.2], 0.018, g, 4); });
+    K.lathe([[1.9, 0], [1.5, 0.14], [0.95, 0.42], [0.62, 0.8], [0.3, 1.1], [0.08, 1.25], [0.05, 1.5], [0, 1.52]], 4, 0x6f9a86, 0, t + 0.14, 0, { turn: 0.5 }); K.in(0, t + 2.28, 0, 0.5, () => { const g = BRASS, ring = (R, x, y) => { for (let i = 0; i < 10; i++) { const p = i * Math.PI / 5, q = (i + 1) * Math.PI / 5; K.slab([[x + R * Math.cos(p), y + R * Math.sin(p)], [x + R * Math.cos(q), y + R * Math.sin(q)], [x + (R - 0.05) * Math.cos(q), y + (R - 0.05) * Math.sin(q)], [x + (R - 0.05) * Math.cos(p), y + (R - 0.05) * Math.sin(p)]], -0.02, 0.02, g, { snow: 0, edges: [0, 0, 0, 0] }); } }; K.rod([0, -0.8, 0], [0, -0.32, 0], 0.03, IRON, 4); K.rod([-0.75, -0.36, 0], [0.75, -0.36, 0], 0.022, IRON, 4); ring(0.42, 0.18, 0.1); ring(0.15, -0.46, -0.17); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 4; K.rod([0.18 - 0.4 * Math.cos(a), 0.1 - 0.4 * Math.sin(a), 0], [0.18 + 0.4 * Math.cos(a), 0.1 + 0.4 * Math.sin(a), 0], 0.009, g, 3); } K.rod([-0.46, -0.17, 0], [-0.28, 0.34, 0], 0.022, g, 4); K.rod([-0.28, 0.34, 0], [0.1, 0.62, 0], 0.022, g, 4); K.rod([0.1, 0.62, 0], [0.18, 0.1, 0], 0.022, g, 4); K.rod([-0.08, 0.6, 0], [0.12, 0.6, 0], 0.035, g, 4); K.rod([0.2, 0.68, -0.2], [0.2, 0.68, 0.2], 0.018, g, 4); });
   });
   things.chimney(K, -4.6, -3.6, 7.2, 10, 0.8, 0.8); things.chimney(K, 4.6, -3.6, 7.2, 10, 0.8, 0.8); things.pipe(K, 7.2, 0, eave - 0.4, F + 0.07); things.pipe(K, -7.2, 0, eave - 0.4, F + 0.07);
   notice(K, 6.4, 5.2, -0.12, 'Town business', 0x2f4f42); for (const s of [-1, 1]) for (let i = 0; i < 2; i++) K.bush(0.5, s * (5.9 + i * 1.0), 0.36, F + 0.65, 0x3d6a35);

@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import * as world from './world.js';
 
-const FILES = ['./homeMesh.js', './townhouses.js', './publicMesh.js', './countryBuildings.js', './homeMill.js', './homeHarbour.js', './homeCorner.js'];
+const FILES = ['./homeMesh.js', './townhouses.js', './publicMesh.js', './countryBuildings.js', './homeMill.js', './homeHarbour.js', './homeCorner.js', './homeLanding.js'];
 const mods = await Promise.all(FILES.map(f => import(f).catch(e => (console.warn('own buildings:', f, e.message), {}))));
 const OWN = Object.assign({}, ...mods.map(m => m.OWN)), M = Object.assign({}, ...mods);
 export const has = kind => !!OWN[kind];
@@ -23,6 +23,7 @@ const PIECES = {
   square: () => M.squareSet?.(), busStop: () => M.busStop?.(), streetLamp: () => M.streetLamp?.(), parkBench: () => M.parkBench?.(), overlook: () => M.overlook?.(),
   trailSign: o => M.trailSign?.(o.words), lakeDock: o => M.lakeDock?.(o.length, { water: o.water }), hayBales: o => M.hayBales?.(o.n, o.seed), orchardLadder: () => M.orchardLadder?.(),
   corner: (o, _, x, z) => M.corner?.({ path: o.path, at: { x, z }, height: bare, half: o.half }),
+  busSign: () => M.busSign?.(),
   footLog: o => M.footLog?.(o.length),
   stoneWall: o => M.stoneWall?.(o.points, { ground: bare, seed: o.seed }), splitRail: o => M.splitRail?.(o.points, { ground: bare, seed: o.seed }), fence: o => M.fence?.(o.line, { height: bare, gate: o.gate, color: o.color, seed: o.seed }),
   lampposts: o => M.lampposts?.(on(o.points)), poles: (o, homes) => M.poles?.(on(o.points), homes),
