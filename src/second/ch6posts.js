@@ -74,7 +74,7 @@ export function posts(D) {
 
   // ---- The lighthouse: the sun stays where it is until Ida has her pictures. Then it goes. ----
   function* camera(end) {
-    const tower = window.ownTown?.of('lighthouse')[0]?.g, LIGHT = tower?.position ?? { x: -744, z: -156 }, town = tower?.userData;
+    const tower = window.ownTown?.of('lighthouse')[0]?.g, LIGHT = tower?.position ?? { x: -846, z: -170 }, town = tower?.userData;
     // Where she stands: dry, clear, and on the land side, so that the tower and the sun are both past her.
     const dry = (x, z) => D.world.surfaceAt(x, z) !== 'water' && !D.world.blocked(x, z, 0.4), at = [[1.1, 18], [1.1, 14], [0.6, 15], [1.6, 15], [1.1, 11], [0.3, 12], [2, 12], [0, 14], [2.6, 13]].map(([a, d]) => ({ x: LIGHT.x + Math.sin(a) * d, z: LIGHT.z + Math.cos(a) * d })).find(q => dry(q.x, q.z)) ?? { x: LIGHT.x + 9, z: LIGHT.z + 6 }, F = D.folk(MADE.ida, at.x, at.z, 1.1, { rest: 1 }); town?.open?.(1); D.goal('The lighthouse', at);
     const look = D.V(0, 0, 0), to = D.V(0, 0, 0), sun = () => { const s = D.scene.children.find(o => o.isDirectionalLight); return to.copy(s.position).sub(s.target.position).normalize(); }, toward = (x, y, z) => to.set(x, y, z).sub(D.camera.position).normalize();
