@@ -47,6 +47,7 @@ A step is a generator: `const dt = yield` waits a frame. Each step sets its own 
 - What happens on his step, at the gate or in the street is held, in the world, on the real house.
 
 `note('lighter', 'gone')` and `noted('lighter')` in save.js remember small things for later chapters. Used so far: none. List yours here.
+- Chapter 8: `ch8` ({ done: ids of what is mended, at: the one in hand }), `gate` ('squeaks', then 'quiet'), `baker` ({ late, thing: 'oven', asleep: names, crust: 'cat', 'him' or null if skipped }, for chapter 9), `murph` ('squeak').
 
 Places by name: `D.P.square`. places.js holds them for each island. Homespoke's are the real ones; add yours there, from the map's list, and give The Big Ring a stand-in if you need one.
 
@@ -88,7 +89,7 @@ Four movements: there is no weather (2 to 4). He orders it (5, 6). It does thing
 - **The last sky** (Finn, 2026-12-24, for 11 and 12: "something outside of human natural beauty that could still exist on this earth somehow... a special Northern Lights or something... jaw-dropping with the color palette that would be jaw-dropping in real life"). It is only ever over the real world, and chapter 5's average sunset is what it pays off, so no sky before it may be this good. `src/second/lastsky.js`; nobody else uses it.
 - Months are as seasons.js has them, from 0 on March 1: late October 7.8, mid January 10.5, the thaw 0.7, the warm day 1.6, July 4.5.
 - `D.sky(kind, { wind, from, ease })`: 'clear', 'fair', 'high', 'grey', 'fog', 'rain', 'shower', 'storm', or 'snow' in any month. wind in mph, 0 for dead still. ease: come over slowly. It stays until changed; `D.sky()` gives it back to the game.
-- `D.rush({ hours, months, hour, month, on })`: the hours and months running, that many to a second; on() from 0 to 1 is how fast just now. `D.sun(f)`: the sun where f says. Both end with the step. A new month repaints the woods a little at a time, so months run at 0.1 a second at most; a guess, not measured on Finn's Mac.
+- `D.rush({ hours, months, hour, month, on })`: the hours and months running, that many to a second; on() from 0 to 1 is how fast just now. `D.sun(f)`: the sun where f says. Both end with the step. A new month repaints the woods a little at a time, so keep months to 0.1 a second while he rides. Measured headless on Homespoke (the script's time only, no graphics card; median and 95th percentile of a frame): standing still 3.4 and 3.6 ms, 0.1 months a second 7 and 14 ms, 0.25: 10 and 16, 0.5: 13 and 21, 1: 14 and 20, with a frame of 31 to 38 ms at each quarter month. A held shot can take 0.5 to 0.75. Not measured on Finn's Mac.
 - For the exact matches in 9 to 11 the two sides are drawn by different code (home.js's window, the game's sky): keep one small table of the storm's numbers (hour, wind, how thick the snow, when the lightning) and let both read it.
 - When he is only playing, between missions, the sky wanders by itself as in Explore up to chapter 8. From 9 it is held to what it is at home.
 
