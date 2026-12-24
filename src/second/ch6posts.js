@@ -56,14 +56,25 @@ export function posts(D) {
     let off = talks(F, [['It isn’t what you throw at.', 'It’s what you throw through.'], ['There was no wind here on Tuesday.', 'There was no Tuesday.'], ['I’ll carry something, if you like.']], 'talk to Murph');
     yield* wait(() => near(TEE, 14) || n('discgolf') > from); yield* D.talk(F, ['I’ll caddie.', 'I don’t know what it is.']); D.goal('Three holes with Murph', TEE);
     const says = [['It went left.', 'It wanted to.'], ['Mine would have gone in.', 'I haven’t got one.'], ['That’s three.', 'There are more. Nobody’s stopping you.']];
+    let leg = 0;
     for (let k = 0; k < 3; k++) {
       yield* wait(() => n('discgolf') > from + k); const h = HOLES[(k + 1) % HOLES.length], q = D.me(), x = h.tee[0] + 4.5, z = h.tee[1] + 4;
-      if (Math.hypot(F.want.x - x, F.want.z - z) > 1) S.par((function* () { yield* S.wait(1.5); yield* F.walk(x, z, 2.1); F.want.face = Math.atan2(h.basket[0] - x, h.basket[1] - z); })());
+      if (k < 2 && Math.hypot(F.want.x - x, F.want.z - z) > 1) {
+        // One walk at a time: a hole is often done before he has got to the tee, and two walks pull him both ways. The last hole he follows to its basket.
+        const on = ++leg, go = (function* () { yield* S.wait(1.5); yield* F.walk(x, z, 2.1); F.want.face = Math.atan2(h.basket[0] - x, h.basket[1] - z); if (k) { yield* S.wait(5); yield* F.walk(h.basket[0] + 4, h.basket[1] + 3, 1.6); } })();
+        S.par((function* () { let r = go.next(); while (!r.done && leg === on) r = go.next(yield); })());
+      }
       if (k < 2) D.goal('Three holes with Murph', h.tee && { x: h.tee[0], z: h.tee[1] }, ` · ${k + 1} of 3`); S.par(D.talk(F, says[k]));
     }
     off(); if (noted('apple')) return home(() => F.want, end);
     D.goal('Home, whenever you like', P.gate);                                    // not from beside Murph until the apple is handed over: the same button would skip it
-    yield* S.wait(6); yield* wait(() => near(F.want, 7)); yield* D.talk(F, ['This was on the ground.', 'It isn’t mine.']); D.host.activities.hand('apple'); note('apple', 'his'); home(() => F.want, end);
+    yield* S.wait(6); leg++;
+    // He brings it over, once the disc is put away: the third basket is a long way from anywhere he would be waiting. Ridden off from, he stands there till you are back.
+    for (let dt = 0; ; dt = yield) {
+      const q = D.me(), W = F.want, dx = q.x - W.x, dz = q.z - W.z, d = Math.hypot(dx, dz), act = D.host.activities; if (d > 90 || (act.busy() && !act.onFoot())) continue;
+      W.face = Math.atan2(dx, dz); if (d < 2.6) break; const s = Math.min(d - 2.5, 2.6 * dt); W.x += dx / d * s; W.z += dz / d * s;
+    }
+    yield* D.talk(F, ['This was on the ground.', 'It isn’t mine.']); D.host.activities.hand('apple'); note('apple', 'his'); home(() => F.want, end);
   }
 
   // ---- The harbor wall: rain, the first there has been. The Captain has never been out in it. ----
@@ -98,8 +109,8 @@ export function posts(D) {
   // ---- Kite Hill, late: a clear night, and somewhere to put the tent. Somebody with no house has come along. ----
   function* tent(end) {
     const c = state.camp ??= { shelter: null, bag: false, left: false, nights: 0, sites: [], wild: 0 }; Object.assign(c, { shelter: 'tent', bag: true, left: false });
-    // The highest camp there is, with a ring to sit round and all of the sky.
-    const up = q => height(q.x, q.z), p = CAMPSITES.reduce((a, q) => a && up(a) > up(q) ? a : q, null) ?? P.tent, s = Math.sin(p.facing ?? 0), k = Math.cos(p.facing ?? 0);
+    // The camp on Kite Hill, with a ring to sit round and all of the sky: the nearest to where the kites go up, since new camps come and go with the woods.
+    const far = q => Math.hypot(q.x - KITE.x, q.z - KITE.z), p = CAMPSITES.reduce((a, q) => a && far(a) < far(q) ? a : q, null) ?? P.tent, s = Math.sin(p.facing ?? 0), k = Math.cos(p.facing ?? 0);
     const from = n('camp'), F = D.folk(MADE.murph, p.x + k * 3.6 + s * 1.5, p.z - s * 3.6 + k * 1.5, (p.facing ?? 0) - 1.6, { rest: 3 }); D.goal('Kite Hill', p);
     let off = talks(F, [['Everybody else has gone in.', 'I noticed I didn’t know where I go.']], 'talk to Murph'), pitched = 0;
     const put = D.offer(p, 'pitch the tent', () => { D.host.activities.pitch(); }, 6);
