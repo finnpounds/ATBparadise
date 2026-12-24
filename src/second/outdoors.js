@@ -233,6 +233,9 @@ export async function playWorld(host) {
     while (!over) yield;
   };
 
+  // What the world looks like from there (as S.look has it), for his screen: `yield* D.picture(from, to, fov)` gives an image for H.prompt's screen, { picture }. In a held scene, in the black.
+  D.picture = function* (from, to, fov = 56) { const img = new Image(); let up = false; img.onload = img.onerror = () => { up = true; }; near(false); for (let i = 0; i < 3; i++) { S.look(from, to, fov); yield; } D.shoot = url => { img.src = url; }; S.look(from, to, fov); yield* S.until(() => up, 4); return img; };
+
   // ---- The weather, which is what the story is about (docs/second.md, "Seasons and weather"). ----
   // sky(kind): 'clear', 'fair', 'high' (thin cloud), 'grey', 'fog', 'broken' (sun and shade), 'mackerel', 'towers', 'rain', 'shower', 'storm', 'drizzle', 'sunshower', 'thunder' or 'snow', whatever the month, until it is changed; sky() gives it back to the
   // game. wind in mph (0: dead still), from a compass heading in radians as wind.js has it. ease: seconds to come over, in place of all at once.

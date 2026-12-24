@@ -994,6 +994,15 @@ export function createSound() {
       const s = ctx.createGain(); s.gain.value = 0.5; p.connect(s).connect(verb);
       src.start(t, Math.random() * 1.5); src.stop(t + len + 0.1);
     },
+    gust(vol = 1, low = 1) {   // one breath of a winter wind, swelling and dying away over four or five seconds (src/second/storm.js howl)
+      if (!ctx) return;
+      const t = ctx.currentTime, len = rnd(3.6, 5.4), top = t + len * rnd(0.35, 0.55), src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), p = ctx.createStereoPanner();
+      src.buffer = hiss; src.loop = true; f.type = 'bandpass'; f.Q.value = 1.3;
+      f.frequency.setValueAtTime(200 / low, t); f.frequency.exponentialRampToValueAtTime(rnd(380, 720) / low, top); f.frequency.exponentialRampToValueAtTime(170 / low, t + len);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.2 * vol, top); g.gain.linearRampToValueAtTime(0.0001, t + len);
+      p.pan.setValueAtTime(rnd(-0.6, 0), t); p.pan.linearRampToValueAtTime(rnd(0, 0.6), t + len);
+      src.connect(f).connect(g).connect(p).connect(out); src.start(t, Math.random()); src.stop(t + len + 0.05);
+    },
     trickle() { blip({ noise: true, freq: 1500 + Math.random() * 500, len: 0.42, vol: 0.022 }); blip({ type: 'sine', freq: 420 + Math.random() * 260, to: 700, len: 0.07, vol: 0.012 }); },   // hot water into a cone or an AeroPress
     hiss() { blip({ noise: true, freq: 4200, len: 0.7, vol: 0.02 }); },   // the air going out of an AeroPress
     stove() { blip({ noise: true, freq: 1800, len: 1.6, vol: 0.05 }); blip({ noise: true, freq: 5000, len: 0.05, vol: 0.15 }); },

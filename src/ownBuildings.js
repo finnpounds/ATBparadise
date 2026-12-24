@@ -138,6 +138,7 @@ export function buildOwn({ mirror }) {
         if (u.near) u.near(Math.hypot(eye.x - a.x, eye.z - a.z));
         if (u.snow && s !== a.at.snow) { a.at.snow = s; u.snow(s); }
         if (u.night && dark !== a.at.night) { a.at.night = dark; u.night(dark); }
+        const min = Math.floor(clock * 30); if (u.time && min !== a.at.min && Math.abs(eye.x - a.x) < 160 && Math.abs(eye.z - a.z) < 160) { a.at.min = min; u.time(min / 30); }   // its clocks, every two minutes
         if (u.season && lookAt && (turn || !a.at.year)) { a.at.year = 1; u.season(lookAt(a.x, a.z)); }
         if (u.step) { if (Math.abs(eye.x - a.x) < 250 && Math.abs(eye.z - a.z) < 250) u.step(dt); } else if (u.tick && Math.abs(eye.x - a.x) < (a.near ?? 60) && Math.abs(eye.z - a.z) < (a.near ?? 60)) u.tick(t);
       }
