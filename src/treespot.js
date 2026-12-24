@@ -126,7 +126,7 @@ const HOW = {
       return at && { ...at, spot: [mx, mz], run };
     }, 4000);
   },
-  roll: (x, z) => first(near(world.JUMPS.filter(j => ['roll', 'pump', 'wave'].includes(j[5])), x, z), j => ridden(j, j[0], j[1], j[2], 9, 12)) ?? HOW.path(x, z),
+  roll: (x, z) => first(near(world.JUMPS.filter(j => ['roll', 'pump', 'wave'].includes(j[5])), x, z), j => ridden(j, j[0], j[1], j[2], 9, 12)),
   log: (x, z) => first(near(world.LOGS, x, z), l => ridden(l, l[0], l[1], l[2] + Math.PI / 2, 12, 9, 3) ?? ridden(l, l[0], l[1], l[2], 12, 9, 3)),
   berm: (x, z) => first(near(world.BERMS.filter(b => { let l = 0; for (let i = 2; i < b.p.length; i += 2) l += Math.hypot(b.p[i] - b.p[i - 2], b.p[i + 1] - b.p[i - 1]); return l > 16; }).map(b => ({ b, x: b.p[(b.p.length >> 2) * 2], z: b.p[(b.p.length >> 2) * 2 + 1] })), x, z), q => {
     const at = beside(q.x, q.z, q.x, q.z, [4, 5, 6.5, 8, 11]);
@@ -190,6 +190,7 @@ export function placeFor(q, x, z, s) {
 }
 // Whether the island has any of it, for the card, without looking for the best spot.
 const HAS = {
+  roll: () => world.JUMPS.some(j => ['roll', 'pump', 'wave'].includes(j[5])),
   log: () => world.LOGS.length, berm: () => world.BERMS.some(b => b.p.length > 14), skinny: () => world.SKINNIES.length, sprint: () => world.SEGMENTS.length, jump: () => tables(world.JUMPS).length,
   kendama: () => venues.KENDAMA, tree: s => world.DEADFALL.some((d, i) => !s?.trail?.cleared?.includes(i)), disc: () => venues.COURSES[0]?.holes.length, mini: () => venues.MINIGOLF, range: () => venues.RANGE,
   long: () => CLUB.long, bow: () => CLUB.near, skeet: () => CLUB.skeet, cafe: () => venues.CAFE, table: () => venues.TABLES.length, swim: () => holes().length, boat: () => launches().length,

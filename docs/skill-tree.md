@@ -20,6 +20,9 @@ An apple tree in your yard that teaches everything there is to do. Lessons on th
   like are told rather than shown.
 - Counting (`tick`): `hit('id')` where a thing happens, or `read`, a number off the save that only grows. A new skill needs one of them, `ask`, `keep`,
   `how`, `task`, `enough` and a place in `HOW` (treespot.js), and goes in place of another: the drawing is made for eight by eight.
+- Pumping counts by the press: each push of the legs is a pump once it has given 0.25 m/s (`rideSkills` in main.js). Counted by the stretch, as it was first,
+  three dips pumped well ran together into one and the lesson could not be passed. Holding the button down counts nothing. Ridge and Gap has no
+  rollers, so it is not taught there. Hopping a log counts once a second at most: the bounce on landing counted as a second hop.
 - Where (`treespot.js`): the tree by search round the garage, set by hand on Homespoke (`BY_HAND`); lessons at the nearest of what they need. `lane` looks along
   the whole of a ride, over the thing, round and back on whichever hand is clear, before a spot is taken: teachers rode through trees on seven
   islands before it (2026-12-24). Laid by `layTree` just before `clearThings`, in main.js and check.mjs alike; it rolls no dice and moves nothing.
