@@ -46,7 +46,8 @@ This file is loaded into every session, so it holds only what every change needs
 | [controls](docs/controls.md) | Controller, keyboard, touch and phone; the action button; rumble and triggers; getting unstuck. |
 | [screens](docs/screens.md) | Objective line, cards, subtitles, minimap and full map, mission book, pause menu, first ride, parts screen and bag, units. |
 | [archipelago](docs/archipelago.md) | Which maps there are, their names, how islands join up, one bike on every map. |
-| [islands](docs/islands.md) | How each map but Four Winds was made and what is on it. |
+| [islands](docs/islands.md) | What a new map needs; how Homespoke was made and what is on it. |
+| [other-islands](docs/other-islands.md) | The same for every other map but Four Winds. |
 | [homespoke-desert](docs/homespoke-desert.md) | The Slabs on Homespoke: its lines of linked banks, dry lake, mesa, rain hollows, piles and ridges. |
 | [four-winds](docs/four-winds.md) | The flagship map: its country, railway, station yards, towns, sights, what fills it, dares. |
 | [trails](docs/trails.md) | Benching, width and corners, bike parks, pump tracks, flow zones, sprints, trail work, bridges, platforms, trees near buildings. |

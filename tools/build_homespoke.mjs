@@ -80,6 +80,8 @@ const LAKES = [
   { n: 'The Long Look', x: 170, z: 230, rx: 190, rz: 108, k: 1, y: 10, bed: 14, deep: 4.2 },
   { n: 'Mill Pond', x: -130, z: 168, rx: 46, rz: 28, k: 2, y: 11.6, bed: 11, deep: 2.6 },
   { n: 'Kettle Tarn', x: 185, z: -447, rx: 60, rz: 33, k: 2.6, y: 96, bed: 10, deep: 3.4 },
+  // the swamp on the shelf west of the river (Finn, 2026-12-24: "some chill little like swamps and bogs"): shallow, still, ridden over on boards
+  { n: 'Peeper Pond', x: -478, z: 160, rx: 30, rz: 19, k: 0.7, y: 17.3, bed: 7, deep: 0.7, near: 16 }, { n: 'Firefly Swamp', x: -452, z: 212, rx: 21, rz: 27, k: 1.9, y: 17.3, bed: 7, deep: 0.7, near: 16 }, { n: 'Sundew Bog', x: -487, z: 250, rx: 26, rz: 15, k: 3.1, y: 17.3, bed: 7, deep: 0.6, near: 16 },
 ];
 const blobR = (l, a) => 1 + 0.07 * Math.sin(3 * a + l.k) + 0.04 * Math.sin(5 * a + 2 * l.k);
 const one = (l, x, z) => { const dx = x - l.x, dz = z - l.z; return Math.hypot(dx / l.rx, dz / l.rz) / blobR(l, Math.atan2(dz / l.rz, dx / l.rx)); };
@@ -240,6 +242,7 @@ const SPEC = [
   { n: 'Early Bird', k: 'dirt', w: 1.6, g: 0.075, c: 40, sway: 1, roll: 1, v: ['First Light Road', [702, 10], [620, 40], [548, 34], [520, 92], [560, 140], 'Lake Road', [580, 180]] },
   { n: 'Millrace', k: 'dirt', w: 1.6, g: 0.07, c: 30, sway: 1, v: ['Harbour Road', [-298, 180], [-350, 232], [-352, 300], 'Harbour Road', [-318, 320]] },
   ...DESERT.SPEC,
+  { n: 'Peepers', k: 'dirt', w: 1.6, g: 0.10, x: 1, v: ['West Road', [-452, -47], [-452, 4], [-448, 60], [-467, 104], [-478, 130], [-478, 145], [-478, 175], [-478, 190], [-487, 212], [-487, 226], [-487, 240], [-487, 260], [-487, 274], [-498, 306], [-490, 334], [-468, 352], [-438, 364], 'Harbour Road', [-404, 394]] },
   QUARRY.TRAIL,
 ];
 const TURNR = { road: 11, gravel: 10, dirt: 7.5, rock: 9 };
@@ -250,7 +253,7 @@ for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
   const x = X(i), z = X(j), [d, l] = which(x, z), [sd, s, t] = streamD(x, z);
   let h = base(x, z);
   h = DESERT.land(x, z, h);
-  if (h > 0) h = d < 1 ? bedAt(l, d) : mix(l.y + 0.5, h, ss((d - 1) * Math.min(l.rx, l.rz) / 48));
+  if (h > 0) h = d < 1 ? bedAt(l, d) : mix(l.y + 0.5, h, ss((d - 1) * Math.min(l.rx, l.rz) / (l.near ?? 48)));
   if (h > 0 && d > 1 && sd < 26) { const y = Math.max(0.2, mix(s.at(t), [-3, -2, -1, 0, 1, 2, 3].reduce((a, k) => a + s.at(cl(t + k * 0.012, 0, 1)), 0) / 7, ss((sd - 2) / 9))); h = mix(Math.max(y + 0.7, Math.min(h, y + 1.4)), h, ss(sd / 26)); }
   H[j * N + i] = h;
 }
@@ -542,7 +545,8 @@ const GORGES = [
   ['Crosscut', 'Ironwood River', 13, 5, 'rope', 'Crosscut Rope Bridge'],
   ['Brookside', 'Kettle Falls', 11, 4.2, 'trestle', 'Brookside Trestle', true],
 ];
-const DECKS = [];
+// The swamp's two boardwalks are laid by hand: straight, a foot or two over still water, with the pond left alone under them.
+const DECKS = [[-478, 160, 23], [-487, 250, 19]].map(([x, z, half]) => ({ n: 'Peepers', st: { w: 0 }, c: [x, z], u: [0, 1], half, y: 18.8, style: 'boardwalk', w: 2.6, gorge: null, pond: true }));
 function cross(l, s) {
   for (let i = 3; i < l.length - 3; i++) {
     const [d0, st] = streamD(...l[i]);
@@ -722,7 +726,7 @@ for (let pass = 0; pass < 6; pass++) {
       for (let b = Math.ceil((Math.min(A[1], B[1]) - R + HALF) / CELL); b <= (Math.max(A[1], B[1]) + R + HALF) / CELL; b++)
         for (let a = Math.ceil((Math.min(A[0], B[0]) - R + HALF) / CELL); a <= (Math.max(A[0], B[0]) + R + HALF) / CELL; a++) {
           const x = X(a), z = X(b), t = cl(((x - A[0]) * dx + (z - A[1]) * dz) / L2, 0, 1), d = Math.hypot(x - A[0] - dx * t, z - A[1] - dz * t);
-          if (d > R || DECKS.some(q => Math.hypot(x - q.c[0], z - q.c[1]) < 30 && streamD(x, z)[0] < q.half - q.st.w - 3)) continue;
+          if (d > R || deckAt(x, z, -2.5, 14)?.pond || DECKS.some(q => Math.hypot(x - q.c[0], z - q.c[1]) < 30 && streamD(x, z)[0] < q.half - q.st.w - 3)) continue;
           const k = b * N + a, o = own.get(k);
           if (!o || d < o[0]) own.set(k, [d, y[i - 1] + (y[i] - y[i - 1]) * t]);
         }
@@ -738,6 +742,12 @@ carve();
 for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = X(i), z = X(j), d = Math.hypot(Math.max(0, x + 388), Math.max(0, Math.abs(z - 446) - 13)); if (x < -380 && x > -470 && d < 9) H[j * N + i] = Math.min(H[j * N + i], mix(-2.6, H[j * N + i], ss(d / 9))); }
 // the lakes keep their beds, whatever was fitted beside or over them
 for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const [d, l] = which(X(i), X(j)); if (d < 1) H[j * N + i] = Math.min(H[j * N + i], bedAt(l, d)); }
+// the boardwalks' ends: the bank built up to the deck, and eased back into the land along the trail
+for (const g of DECKS) if (g.pond) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+  const x = X(i) - g.c[0], z = X(j) - g.c[1], out = Math.abs(x * g.u[0] + z * g.u[1]) - g.half, off = Math.abs(x * g.u[1] - z * g.u[0]);
+  if (out < -1.5 || out > 20 || off > 8) continue;
+  const k = ss((out - 3) / 17), w = ss((off - 2.6) / 5.4); H[j * N + i] = mix(mix(g.y, H[j * N + i], k), H[j * N + i], w);
+}
 if (tight.length) console.log('TOO STEEP FOR THEIR GRADE\n ' + tight.join('\n '));
 if (missing.length) console.log('NO WAY FOUND', missing);
 if (process.argv[2] === 'stat') {
@@ -864,6 +874,7 @@ const open = [
   { t: 'meadow', n: 'the town', p: box(-222, -26, -84, 112) },
   { t: 'plaza', n: 'the square', p: box(-174, 15, -122, 61) },
   { t: 'plaza', n: 'the south walk', p: box(-218, 77.3, -165, 79.8) }, { t: 'plaza', n: 'the south walk', p: box(-159, 77.3, -88, 79.8) }, { t: 'plaza', n: 'the west walk', p: box(-185.2, 1, -183, 62) }, { t: 'plaza', n: 'the east walk', p: box(-114.7, 9, -112.9, 59) },
+  { t: 'meadow', n: 'the last house', p: blob(-44, 92, 24, 20, 2) },
   { t: 'meadow', n: 'Hospital Lane', p: box(-276, -62, -205, 2) },
   { t: 'meadow', n: 'the town green', p: [[-196, -20], [-96, -20], [-70, -150], [-190, -150]] },
   { t: 'meadow', n: 'the station yard', p: box(-362, 8, -288, 84) },
@@ -898,6 +909,7 @@ const open = [
   { t: 'meadow', n: 'the top', p: [[-46, -640], [128, -640], [150, -560], [104, -520], [36, -530], [-40, -548]] },
   { t: 'sparse', n: 'the west top', p: blob(-402, -572, 48, 40, 3) }, { t: 'sparse', n: 'the east top', p: blob(402, -526, 48, 38, 3) },
   { t: 'sparse', n: 'the shelf', p: blob(-16, -524, 42, 30, 3) }, { t: 'sparse', n: 'the tarn', p: blob(190, -447, 92, 58, 3) },
+  { t: 'meadow', n: 'the white road fields', p: blob(-186, 412, 128, 48, 2) }, { t: 'meadow', n: 'the hairpin fields', p: blob(-206, 482, 82, 34, 4) },
   { t: 'slickrock', n: 'the Slabs', p: [[500, 330], [560, 306], [652, 322], [690, 380], [680, 452], [620, 516], [540, 500], [482, 430], [476, 372]] },
   { t: 'meadow', n: 'the slab field', p: blob(474, 288, 50, 36, 2) },
   { t: 'beach', n: 'Sun Beach', p: [[700, 20], [830, 20], [830, 200], [690, 230], [700, 140]] },
@@ -997,7 +1009,18 @@ const PIECES = [
   ...DESERT.PILES.map(([x, z, size], i) => ['boulderPile', x, z, r2(i * 1.7 % 6.28), { size, seed: i + 1, solids: stood(x, z, r2(i * 1.7 % 6.28), pileSolids({ size, seed: i + 1 })) }]),
   ...DESERT.RIDGES.map(([x, z, a, length, depth, height], i) => ['badlandRidge', x, z, a, { length, depth, height, seed: i + 1, solids: stood(x, z, a, ridgeSolids({ length, depth, height, seed: i + 1 })) }]),
   ['dryLake', DESERT.LAKE.x, DESERT.LAKE.z, 0, { rx: DESERT.LAKE.rx, rz: DESERT.LAKE.rz, seed: 3 }],
+  // the downs (Finn: "I do like the inspiration from, like, Connecticut and Scotland and Strada Bianca"): heather either side of the way along the top
+  ...['South Downs', 'Edge of Everything'].flatMap((n, k) => { const l = PATHS.find(p => p.n === n).line, out = []; let s = 0; for (let i = 1; i < l.length - 8; i++) { const d = Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); s += d; if (s < 34) continue; s = 0; if (l[i][1] < 520) continue; const side = out.length % 2 ? 1 : -1, ux = (l[i][0] - l[i - 1][0]) / d, uz = (l[i][1] - l[i - 1][1]) / d, x = r1(l[i][0] - uz * side * 13), z = r1(l[i][1] + ux * side * 13); if (PATHS.every(p => p.line.every(q => Math.hypot(q[0] - x, q[1] - z) > 11))) out.push(['heather', x, z, 0, { seed: out.length + 1 + k * 20, n: 120, r: 11 }]); } return out; }),
+  // the front yards (src/homeYards.js), a stretch of street to a piece
+  ...[b => b.x < -100, b => b.x >= -100 && b.x < 0, b => b.x >= 0].map((here, i) => ['yards', ...[[-230, -33], [-50, -12], [60, -34]][i], 0, { lots: BUILDINGS.filter(b => here(b) && /^(home|foursquare|cape|duplex|saltbox|cottage|tripledecker(_l)?)$/.test(b.own) && b.z < 20).map((b, n) => [b.x, b.z, b.face[1] > 0 ? 0 : 3.1416, b.own, n + 1 + i * 5]) }]),
+  // the swamps in the west woods (src/homeSwamp.js). walk: the boardwalk, [x, z, half across, half along], kept clear
+  ['swamp', -478, 160, 0, { pond: 'Peeper Pond', seed: 3, r: 30, snags: 15, hummocks: 7, pads: 16, reeds: 96, heron: true, walk: [[-478, 160, 2.4, 25]] }],
+  ['swamp', -452, 212, 0, { pond: 'Firefly Swamp', seed: 8, r: 27, snags: 17, hummocks: 6, pads: 14, reeds: 90, lodge: true, boat: true }],
+  ['swamp', -487, 250, 0, { pond: 'Sundew Bog', seed: 5, r: 26, snags: 6, hummocks: 16, pads: 6, reeds: 78, walk: [[-487, 250, 2.4, 21]] }],
   ['overlook', 64, -606, 0.4], ['trailSign', 96, 66.5, -2.4, { words: 'THE LAKE' }],
+  // small places with something to do at them (src/smallPlaces.js). Below the swing, 11 m out, stays open ground
+  ['bigSwing', 219, 591, 0.8, {}], ['kiteRack', -90, 578, 0.14, {}], ['bellFence', 0, 0, 0, { along: 'Golden Hour', from: 65, side: 1 }],
+  ['boatStep', 141.2, -428.5, 2.4, {}], ['musicMill', 177, -9, -2.3, {}],
 ];
 // ---------- planted trees: [x, z, size, 0 pine, 1 broadleaf] ----------
 const PLANTED = [];
@@ -1014,6 +1037,9 @@ const PLANTED = [];
   put(612, -30, 1.7, 1); put(388, 187, 1.15, 1, 1.5);                                                                                      // the lone tree by the fire; the chickadee's
   { const [x, z] = back(56); put(x - C.left[0] * 7.6, z - C.left[1] * 7.6, 1.25, 1, 2); if (process.argv[2] === 'stat') console.log('corner tree', PLANTED.at(-1), C.lip); }
   PLANTED.push(...DESERT.SAGUAROS);
+  // cypresses down both sides of the white road below the orchard, and one at each bend of the climb after it
+  { const l = PATHS.find(p => p.n === 'South Shore').line; let s = 0; for (let i = 1; i < l.length; i++) { const dx = l[i][0] - l[i - 1][0], dz = l[i][1] - l[i - 1][1], d = Math.hypot(dx, dz); s += d; if (s < 10 || l[i][0] > -70 || l[i][0] < -300) continue; s = 0; for (const q of [-1, 1]) put(l[i][0] - dz / d * q * 4.6, l[i][1] + dx / d * q * 4.6, 0.78 + R() * 0.22, 4, 2.4); } }
+  { const l = PATHS.find(p => p.n === 'Kite Hill Road').line; let s = 0; for (let i = 6; i < l.length - 6; i++) { s += Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); if (s < 27) continue; s = 0; const dx = l[i + 1][0] - l[i - 1][0], dz = l[i + 1][1] - l[i - 1][1], d = Math.hypot(dx, dz), q = i % 2 ? 1 : -1; put(l[i][0] - dz / d * q * 4.8, l[i][1] + dx / d * q * 4.8, 0.7 + R() * 0.3, 4, 2.4); } }
   for (const x of [-173, -160, -136, -124]) PLANTED.push([x, 66.5, r2(0.72 + R() * 0.2), 1]);                                               // along the foot of the square
   for (const [x, z] of [[-540, -6], [-556, 48], [-640, 36], [-520, 70]]) put(x, z, 1.2 + R() * 0.4);
   for (let k = 0; k < 34; k++) { const a = R() * 6.283, r = 34 + R() * 60; put(185 + Math.cos(a) * r * 1.25, -447 + Math.sin(a) * r * 0.8, 0.6 + R() * 0.5, 0); }          // larches round the tarn
@@ -1046,6 +1072,8 @@ const SIGHTS = [
   ['bigwheel', 'The Long Wheel', 176, 660, 0.4, 'A high wheel, forty feet up, with the sea going round behind its spokes.'],
   ['trough', 'Farm Trough', -244, 348, 0, 'Always full. The cows are in no hurry, and it catches.', { low: 1 }],
   ['scarecrow', 'Ted', -150, 226, 0, 'He has a helmet on. Safety is important in orchard work.'],
+  ['stones', 'The Eight Aunts', 92, 640, 0, 'They were dancing on a Sunday. Nobody has the heart to tell them it is Thursday.'],
+  ['chapel', 'Saint Tubeless', -196, 409, 0, 'For everybody who has ever run it a little too low. Candles are inside, next to the tire boots.'],
   ['hives', 'The Hives', -128, 280, 0, 'Eleven white boxes in the clover. The jar says HONEST HONEY.'],
   ['bench', 'Mill Pond Bench', -74, 148, -1.6, 'Ducks assume you have come about them.', { low: 1 }],
   ['anchor', 'Harbour Anchor', -352, 384, 0, 'From a boat called the Persistent. It is what stopped her.', { low: 1 }],
@@ -1148,23 +1176,26 @@ const places = {
   courseNear: [-590, 20, 130], hushed: [[-591, -411, 40], [170, 330, 100], [-470, 200, 110], [-170, 290, 70], [358, 269, 90], [-60, 30, 300], [260, 60, 300], [600, -60, 200], [-62, 554, 60], [362, 168, 60]],
   sprints: [['Fresh Bread', 26], ['Best Day', 26], ['Fernway', 24], ['Old Friend', 24], ['Kite Line', 24], ['Long Look Loop', 24], ['Golden Hour', 24], ['Lantern Wood', 22], ['Edge of Everything', 22], ['Early Bird', 24]],
   sights: SIGHTS, lamps: [], mown: [[-240, -30, 32], ...Array.from({ length: 13 }, (_, i) => [-100 + i * 19, r1(streetZ(-100 + i * 19)), 21]), [-150, 42, 74], [-222, 82, 16], [-84, 82, 18], [52, 103, 3.2], ...Array.from({ length: 11 }, (_, i) => [52 + i * 4, r1(103 + i * 0.4), 4.2]), ...Array.from({ length: 4 }, (_, i) => [r1(347 - 0.717 * i * 2.6), r1(160 + 0.697 * i * 2.6), 3.6]), [r1(CORNER.P[0] + CORNER.u[0] * 9 - CORNER.left[0] * 3), r1(CORNER.P[1] + CORNER.u[1] * 9 - CORNER.left[1] * 3), 8], ...BEND.solids.filter(q => q[2] === 0.6).map(q => [q[0], q[1], 1.9])],
+  bogs: [[-296, 132], [-262, 132], [-296, 154], [-262, 154]].map(([x, z], i) => ({ n: `Cranberry bed ${i + 1}`, x, z, w: 30, d: 18, a: r2(Math.PI / 2) })),
   hides: [[-190, 95, 'behind the bike shop'], [-98, 41, 'behind the café']],
 };
 const N3 = 0xe0662a, MAPLE = [0xe0662a, 0xe8892c, 0xd0432e, 0xf0b040, 0xe8a030, 0xc93a2a, 0xb8b040], GOLD = [0xf0c040, 0xe8b030, 0xf4d060, 0xe0a030];
 const biomes = [
   { n: 'Maple woods', x: 0, z: 0, rx: 1300, rz: 1300, edge: 0.1, needles: [0x3a5f3c, 0x44683e], summer: [0x4f7f3a, 0x5d8f42, 0x6f9c4a], autumn: MAPLE, grass: 0x7c9a4c, floor: 0x8a5a34, bush: 0x7d6a3a },
-  { n: 'The Kettles', flora: 'sprucewoods', x: 0, z: -560, rx: 760, rz: 330, edge: 0.3, lo: 84, needles: [0x2c5244, 0x355e4a, 0x27493e], summer: [0x7d9a48, 0x88a552], autumn: [0xf0b432, 0x3a6a4a, 0xe8a024, 0x2f5a44, 0xf4c84a, 0x44724e], tall: 1.18, wide: 0.78, grass: 0x85984f, floor: 0x6a6040, bush: 0x8a6a3c },
-  { n: 'Hochalm tops', flora: 'high', x: 0, z: -640, rx: 700, rz: 260, edge: 0.3, lo: 146, needles: [0x3a5a48, 0x446450], autumn: [0xd89a34, 0xb8602e], tall: 0.5, wide: 1.1, grass: 0x8c9858, floor: 0x8f8560, bush: 0x7f7448 },
+  { n: 'The Kettles', flora: 'sierra', x: 0, z: -560, rx: 760, rz: 330, edge: 0.3, lo: 84, needles: [0x2c5244, 0x355e4a, 0x27493e], summer: [0x7d9a48, 0x88a552], autumn: [0xf0b432, 0x3a6a4a, 0xe8a024, 0x2f5a44, 0xf4c84a, 0x44724e], tall: 1.18, wide: 0.78, grass: 0x85984f, floor: 0x6a6040, bush: 0x8a6a3c },
+  { n: 'Hochalm tops', flora: 'treeline', x: 0, z: -640, rx: 700, rz: 260, edge: 0.3, lo: 146, needles: [0x3a5a48, 0x446450], autumn: [0xd89a34, 0xb8602e], tall: 0.5, wide: 1.1, grass: 0x8c9858, floor: 0x8f8560, bush: 0x7f7448 },
   { n: 'Big Trees Redwood', flora: 'redwoods', x: 552, z: -330, rx: 190, rz: 118, edge: 0.28, evergreen: true, needles: [0x2f5a3a, 0x38643f, 0x2a5236], summer: [0x3f6f42], tall: 1.75, wide: 1, floor: 0x6e4630, grass: 0x4f7a48, bush: 0x3f6a40 },
   { n: 'The Larches', x: 188, z: -446, rx: 104, rz: 66, edge: 0.3, larch: true, needles: [0x7f9a48, 0x8fa850], autumn: [0xf0b432, 0xe8a024, 0xf4c84a], tall: 1.05, wide: 0.78, grass: 0x8a9450, floor: 0x8a7a48, bush: 0x8a6a3c },
   { n: 'Birches', flora: 'birches', x: 352, z: -186, rx: 120, rz: 66, edge: 0.3, summer: [0x8fb858, 0xa4c464], autumn: GOLD, tall: 1.1, wide: 0.8, grass: 0x92a452, floor: 0xb08a3c, bush: 0xa08a40 },
-  { n: 'Lantern Wood', flora: 'japan', x: -612, z: -220, rx: 150, rz: 130, edge: 0.3, needles: [0x35583a], summer: [0x5f8f40, 0x6f9c48], autumn: [0xc8322a, 0xd9482f, 0xb52a30, 0xe06a34, 0xd89a32, 0xc8322a], floor: 0x8a4a32, grass: 0x6fa548, bush: 0x9a3a2e },
+  { n: 'Lantern Wood', flora: 'deepwood', x: -612, z: -220, rx: 150, rz: 130, edge: 0.3, needles: [0x35583a], summer: [0x5f8f40, 0x6f9c48], autumn: [0xc8322a, 0xd9482f, 0xb52a30, 0xe06a34, 0xd89a32, 0xc8322a], floor: 0x8a4a32, grass: 0x6fa548, bush: 0x9a3a2e },
   { n: 'Golden Field', flora: 'prairie', x: -585, z: 4, rx: 168, rz: 128, edge: 0.3, summer: [0x6f8f42], autumn: [0xe89a30, 0xd97a2c, 0xc85a2c], wide: 1.3, grass: 0xd8b256, floor: 0xb08a4a, bush: 0xa88a48 },
-  { n: 'Golden Downs', x: 160, z: 606, rx: 480, rz: 150, edge: 0.3, needles: [0x5f7a44], summer: [0x6f8f48], autumn: [0xd98a30, 0xc87030], tall: 0.75, wide: 1.25, grass: 0xb4ad5c, floor: 0xa88a4c, bush: 0x8f8a4a },
-  { n: 'Orchards', x: -170, z: 270, rx: 130, rz: 120, edge: 0.3, summer: [0x6f9c44, 0x7fa84c], autumn: [0xd9a23c, 0xc8602e, 0xb8b048], wide: 1.2, grass: 0x8fae50, floor: 0x9a7a44, bush: 0x8a8a44 },
+  { n: 'Golden Downs', x: 160, z: 606, rx: 480, rz: 150, edge: 0.3, gravel: 0xe6dfca, needles: [0x5f7a44], summer: [0x6f8f48], autumn: [0xd98a30, 0xc87030], tall: 0.75, wide: 1.25, grass: 0xb4ad5c, floor: 0xa88a4c, bush: 0x8f8a4a },
+  { n: 'Orchards', x: -180, z: 350, rx: 200, rz: 250, edge: 0.18, gravel: 0xe6dfca, summer: [0x6f9c44, 0x7fa84c], autumn: [0xd9a23c, 0xc8602e, 0xb8b048], wide: 1.2, grass: 0x8fae50, floor: 0x9a7a44, bush: 0x8a8a44 },
   { n: 'The Slabs', flora: 'slabs', x: 588, z: 408, rx: 170, rz: 150, edge: 0.3, needles: [0x5f7f58, 0x6a8a60], summer: [0x7f9058], autumn: [0xd0a048], evergreen: true, tall: 0.62, wide: 1.1, grass: 0xc0a468, floor: 0xb08a5c, bush: 0x8a8a5e, rock: 0xd9a070, slick: true },
   { n: 'The Dry Lake', flora: 'slabs', x: DESERT.LAKE.x, z: DESERT.LAKE.z, rx: DESERT.LAKE.rx * 1.15, rz: DESERT.LAKE.rz * 1.15, edge: 0.25, evergreen: true, needles: [0x5f7f58], summer: [0x7f9058], autumn: [0xd0a048], tall: 0.62, wide: 1.1, grass: 0xd8c090, floor: 0xcdb084, bush: 0x8a8a5e, rock: 0xe8d6b0 },
   { n: 'Shore scrub', flora: 'barrens', x: -730, z: 60, rx: 150, rz: 420, edge: 0.3, needles: [0x44684a, 0x4f7250], summer: [0x6f8f58], tall: 0.7, wide: 1.2, grass: 0xb8ae66, floor: 0xa08a58, bush: 0x7a8a52 },
+  { n: 'West swamps', flora: 'swamp', x: -466, z: 184, rx: 62, rz: 58, edge: 0.3, needles: [0x5f7a4a, 0x6b8650], summer: [0x5f8a42, 0x6f984a], autumn: [0xc8402a, 0xd8602c, 0xe0a030, 0xb83a2a], grass: 0x74904a, floor: 0x5f4a34, bush: 0x6a7a40 },
+  { n: 'Sundew Bog', flora: 'bog', x: -487, z: 254, rx: 44, rz: 38, edge: 0.3, needles: [0x3f5c46, 0x4a684c], summer: [0x6f8f48], autumn: [0xc8402a, 0xe0a030], tall: 0.7, wide: 0.85, grass: 0x8a9450, floor: 0x6a4a38, bush: 0x8a4a3a },
 ];
 crags.lo = r2(lo);
 const out = {

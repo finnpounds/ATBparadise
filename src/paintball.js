@@ -104,7 +104,7 @@ export const BIG_SPOTS = {
   volcano: { town: [-542, 499, 1.0472], fort: [-754, -79, 0] },
   strade: { town: [131, 101, 2.618], fort: [227, -87, 2.618] },
   fattire: { town: [-587, -488, 1.0472], fort: [-278, 446, 2.0944] },
-  homespoke: { town: [614, 236, 2.618], fort: [291, 394, 2.0944] },
+  homespoke: { town: [638, 185, 2.0944], fort: [291, 394, 2.0944] },
   wheelhouse: { town: [712, 18, 2.0944], fort: [640, -3, 1.0472] },
 };
 export let PAINT = null;
