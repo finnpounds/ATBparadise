@@ -61,7 +61,7 @@ export function createLastSky(scene, camera, { sun = [-1, 0, 0.2], crown = [0.12
   const u = { t: { value: 40 }, k: { value: 0 }, wide: { value: 1 }, crown: { value: new THREE.Vector3(...crown).normalize() }, sun: { value: new THREE.Vector3(...sun).setY(0).normalize() } };
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, fog: false, side: THREE.BackSide, vertexShader: 'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }', fragmentShader: FRAG }));
   dome.frustumCulled = false; dome.renderOrder = -0.4; dome.layers.enable(MIRROR);   // in the lake too
-  scene.add(dome);
+  scene.add(dome); scene.userData.lastSky = dome;                               // nothing else colours the sky meanwhile (glowcapView.js)
   const lit = []; let heaps = null; scene.traverse(o => { if (o.isLight && !o.isPointLight) lit.push(o); if (o.material?.uniforms?.heaps) heaps = o; });
   let fair = 1; if (heaps) heaps.onBeforeRender = () => { heaps.material.uniforms.heaps.value *= fair; };   // not an ordinary cloud in it: they shrink away one by one. Asked at the last moment, because sky.js sets how many there are every frame
   const FOG = new THREE.Color(0x6a4f86), HEMI = new THREE.Color(0xb9a4ff), KEY = new THREE.Color(0x9fe8d8), GROUND = new THREE.Color(0x5a4a78);
@@ -77,6 +77,6 @@ export function createLastSky(scene, camera, { sun = [-1, 0, 0.2], crown = [0.12
       if (scene.fog) scene.fog.color.lerp(FOG, 0.75 * k);
       for (const l of lit) if (l.isHemisphereLight) { l.color.lerp(HEMI, 0.8 * k); l.groundColor.lerp(GROUND, 0.7 * k); l.intensity += (2.1 * beat - l.intensity) * k * 0.8; } else if (l.isDirectionalLight) l.color.lerp(KEY, 0.6 * k);
     },
-    gone() { if (heaps) heaps.onBeforeRender = () => {}; dome.removeFromParent(); dome.geometry.dispose(); dome.material.dispose(); },
+    gone() { if (heaps) heaps.onBeforeRender = () => {}; dome.removeFromParent(); scene.userData.lastSky = null; dome.geometry.dispose(); dome.material.dispose(); },
   };
 }

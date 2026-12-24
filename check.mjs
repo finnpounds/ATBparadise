@@ -7313,6 +7313,32 @@ if (world.BUILDINGS.some(b => b.own === 'library')) {   // the tiny radio and th
   if (bad.length) fail.push(`the radio and the movie: ${bad.slice(0, 5).join('; ')}`);
   console.log(`The tiny radio: ${SONGS.length} songs, ${R.everyLine().length} lines, ${talks} talks in two hours; the movie: a film for ${days.length} kinds of day`);
 }
+{   // The glowcap (Finn, 2026-12-24): it grows somewhere that can be walked to on every island, eaten it slows the kendama and wears off, and the picture never folds
+  const G = await import('./src/glowcap.js'), SN = await import('./src/snacks.js'), W = await import('./src/world.js'), bad = [];
+  const spot = G.findGlowcap(W, G.BESIDE[MAP_ID]);
+  if (!spot || W.blocked(spot.x, spot.z) || /water|ice|road/.test(W.surfaceAt(spot.x, spot.z))) bad.push('nowhere to grow');
+  const st = { pantry: { snack: { glowcap: 1, clif: 1 } } }, T = G.createTrip(), run = (s, fly) => { for (let i = 0; i < s * 20; i++) { T.step(st, 0.05); T.pace(0.05, fly); } };
+  if (SN.pick(st, 'snack') !== 'clif') bad.push('eaten by mistake for lunch');
+  (st.now ??= {}).want = { snack: 'glowcap' }; SN.openSnack(st); while (SN.bite(st) > 0);
+  const lasts = st.trip; run(30, true); const air = T.slow, hand = (run(1, false), T.slow); run(lasts + G.TRIP.fade + 5, true);
+  if (Math.abs(lasts - G.TRIP.lasts) > 0.01 || air > 0.45 || hand < 0.8 || T.slow < 0.999 || T.bend || T.sky) bad.push(`lasts ${lasts}, pace ${air} and ${hand}, then ${T.slow}`);
+  st.high = 420; run(30, true); const weed = { slow: T.slow, bend: T.bend };
+  if (weed.slow < 0.9 || weed.slow > 0.95 || weed.bend > 0.2 || !(weed.bend > 0.1)) bad.push(`a spliff's worth is ${weed.slow}, ${weed.bend}`);
+  // The bending is a diffeomorphism: its Jacobian stays well over nothing all over the screen, and the edges stay put.
+  let least = 9, edge = 0, most = 0;
+  for (const aspect of [0.5, 16 / 9, 2.4]) for (const wide of [0.52, 0.9]) for (let t = 0; t < 60; t += 7.3) {
+    const look = (u, v) => { const x = (u * 2 - 1) * wide * aspect, y = (v * 2 - 1) * wide, l = Math.hypot(x, y, 1), a = t * 1.7; return [(x * Math.cos(a) - Math.sin(a)) / l, y / l, (-x * Math.sin(a) - Math.cos(a)) / l]; };
+    const at = (u, v) => G.warp(u, v, t, 1, aspect, look), e = 1e-4;
+    for (let i = 0; i <= 24; i++) for (let j = 0; j <= 24; j++) {
+      const u = i / 24, v = j / 24, p = at(u, v), q = at(u + e, v), r = at(u, v + e);
+      if (i % 24 === 0 || j % 24 === 0) edge = Math.max(edge, Math.hypot(p[0] - u, p[1] - v));
+      else { least = Math.min(least, ((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])) / e / e); most = Math.max(most, Math.hypot((p[0] - u) * aspect, p[1] - v)); }
+    }
+  }
+  if (least < 0.25 || edge > 1e-9) bad.push(`the picture folds or comes off its edges (${least.toFixed(2)}, ${edge})`);
+  if (bad.length) fail.push(`glowcap: ${bad.join('; ')}`);
+  console.log(`Glowcap: by ${spot?.near} at ${spot?.x}, ${spot?.z}; ${lasts} s, the kendama at ${Math.round(air * 100)}% in the air (${Math.round(weed.slow * 100)}% high); the picture moves ${(most * 100).toFixed(1)}% of its height at most, Jacobian ${least.toFixed(2)} at least`);
+}
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map there is to ride: Four Winds here, then each other in a fresh process (the second story's own island too).
 let failed = fail.length > 0;

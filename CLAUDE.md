@@ -60,7 +60,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [on-foot](docs/on-foot.md) | Walking, first person, using places on foot, towers, teleport disc, and the first off-the-bike games' shared rules. |
 | [shooting](docs/shooting.md) | Slingshots, BB guns, clubs, skeet, archery, paintball, disc shops, the lone holes and stands in the woods, gear. |
 | [golf](docs/golf.md) | How discs fly and land, throwing, the mini golf ball and courses, the dominoes table. |
-| [kendama](docs/kendama.md) | States, grips, swaps, juggles, stalls; riders filming each other. The basics are in on-foot.md, "Off the bike". |
+| [kendama](docs/kendama.md) | States, grips, swaps, juggles, stalls; riders filming each other. The basics are in on-foot.md, "Off the bike". The glowcap mushroom. |
 | [water](docs/water.md) | Fishing, canoes, the Oru, sailboats, rope swings, pond life, the shop dog, ambient sound. |
 | [drinks-smokes](docs/drinks-smokes.md) | Kinds, effects, rolling, sitting down with one, and how they are held and drawn. |
 | [nights](docs/nights.md) | Camping, inns, sleeping, firelight, cooking. |

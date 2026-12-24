@@ -81,7 +81,7 @@ export function kendamaDone(state) {
 }
 // Each dominoes table has its regular (TABLES in venues.js): Dot at the café.
 
-export function createActivities({ heliCalls = () => false, renderer, talked = () => {}, speech, chat = () => null, sat = () => {}, dares, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, chart, take, openShed = () => {}, phone, calls = () => [], mail, boatOffer, fell = () => false, water = null, drawBike = () => {}, sky }) {
+export function createActivities({ glowcap = null, heliCalls = () => false, renderer, talked = () => {}, speech, chat = () => null, sat = () => {}, dares, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, chart, take, openShed = () => {}, phone, calls = () => [], mail, boatOffer, fell = () => false, water = null, drawBike = () => {}, sky }) {
   // What can be in the hand (snacks.js): a beer, a smoke (a cigarette, a rollie, a joint or a bowl), a snack, a coffee to go.
   // Each has what is left of the open one (0 to 1) in its own place on the save.
   const HANDS = ['beer', 'smoke', 'snack', 'coffee'];
@@ -2473,7 +2473,8 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     else if (what === 'smoke') takeDrag(state, n);
     else if (what === 'snack') { const back = takeBite(state, n); bike.reserve = Math.min(100, (bike.reserve ?? 100) + back * 100); }
     else sipCoffee(state, COFFEE_LASTS, n);
-    if (!going(what)) toast(what === 'beer' ? `Empty.${state.beers ? ` ${state.beers} more in the bag.` : ''}` : what === 'smoke' ? `Done.${state.smokes ? ` ${state.smokes} more to smoke.` : ''}`
+    if (what === 'snack' && SNACKS[state.now.snack]?.trip) { if (!going(what)) toast('It tastes like rain. Nothing happens. You could play some kendama.', 5); }
+    else if (!going(what)) toast(what === 'beer' ? `Empty.${state.beers ? ` ${state.beers} more in the bag.` : ''}` : what === 'smoke' ? `Done.${state.smokes ? ` ${state.smokes} more to smoke.` : ''}`
       : what === 'snack' ? 'All gone.' : 'Empty cup.', 2);
   }
   // What L3 takes a sip, a drag or a bite of: what was just rolled or found, else of what is open the one last had or picked on
@@ -3314,6 +3315,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
   }
   const pop = (text, long, color = '#fff') => { mode.pop = text; mode.popT = long; cue.style.color = color; cue.style.transform = 'translate(-50%, -50%) scale(1.25)'; };
   function kendamaFrame(dt, aim) {
+    if (!mode.friends && glowcap) dt *= glowcap.trip.pace(dt, kdm.phase !== 'rest');   // slow motion (glowcap.js); never in a game with friends, whose clocks have to agree
     if (mode.friends && friendNext(dt, !mode.watch || !fg.q.length)) return;
     const k = kdm, best = state.kendamaBest;
     let puff = false;
@@ -3325,7 +3327,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
       kenEvent(e, k, mode);
       if (e.type === 'land') {
         const spot = KD.STATES[k.state].spot ?? KD.STATES[k.state].pose;
-        if (spot === 'spike' || spot === 'airplane') sound.tock(); else sound.clack({ big: 0.85, small: 1.25, base: 1, lighthouse: 0.9, lunar: 1.1, inward: 1.1, stilt: 1.2, instilt: 1.2, bird: 1.2, lbird: 1.3, handle: 1.05 }[spot] ?? 1);
+        if (spot === 'spike' || spot === 'airplane') sound.tock(); else sound.clack((glowcap && !mode.friends ? 0.45 + 0.55 * glowcap.trip.slow : 1) * ({ big: 0.85, small: 1.25, base: 1, lighthouse: 0.9, lunar: 1.1, inward: 1.1, stilt: 1.2, instilt: 1.2, bird: 1.2, lbird: 1.3, handle: 1.05 }[spot] ?? 1));   // lower, slowed down
         mode.pause = 0.06; puff = true;
         if (e.called) { pop(`${e.name}! Called it, +${e.pts}`, 1.4, '#4ade80'); sound.go(); }
         else if (e.flips || e.juggles || e.swap || e.taps || /flip|turn|whirlwind|jumping|barrel|shove|valley/i.test(e.name)) pop(e.name + '!', 1.2, '#facc15');
@@ -4235,6 +4237,12 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     });
   }
 
+  // The glowcaps (glowcap.js): one clump, picked the same way.
+  function nearCap(x, z, dt) {
+    const say = glowcap?.pick(x, z, dt);
+    if (say) { sound.pickup?.(); toast(say, 6); save(); }
+  }
+
   // The mysterious ruler (world.RULER): a boxwood folding rule stood upright at the very middle of the map. It is the same ruler
   // on every map: found once, it turns up at the middle of the next one too, and the pencil on its back has more to say each time.
   // state.ruler lists the maps it was found on (rider save). No map shows it.
@@ -4937,6 +4945,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     }
     tumble(dt, loose);
     nearWeed(p.x, p.z, dt);
+    nearCap(p.x, p.z, dt);
     nearRuler(p.x, p.z);
     nearSight(p.x, p.z);
     held.visible = false;                          // what is in hand is drawn in the hand (tools, poseMe)
@@ -6366,6 +6375,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
       golfClock += dt;
       if (versus?.kind === 'hang' && versus.foot && !afoot) forfeit();   // back on the bike some other way: they ride on
       nearWeed(bike.x, bike.z, dt);
+      nearCap(bike.x, bike.z, dt);
       nearRuler(bike.x, bike.z);
       nearSight(bike.x, bike.z);
       golfLooks.frame(golfClock, dt, camera.position);

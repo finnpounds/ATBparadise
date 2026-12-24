@@ -149,6 +149,8 @@ export function createSettings({ bike, sound, actions, triggers }) {
       <small>How finely bikes are drawn, yours and everybody's, and nothing else. Balanced draws your bike with about half the triangles and Fast with about a quarter: up close, rims, cables and spokes get a little rough. The parts screen always draws a bike in full.</small></label>
     <label><input type="checkbox" data-opt="reflections"> Pond reflections
       <small>Ponds mirror the trees on their shores. It draws the land a second time while a pond is near and in view: turn it off if the frame rate dips there.</small></label>
+    <label><input type="checkbox" data-opt="bending"> Let the view bend
+      <small>One or two things you can eat or smoke make the picture sway. Turn it off if that sort of motion bothers you: the rest of what they do stays.</small></label>
     <label><input type="checkbox" data-opt="discLine"> Disc golf flight line
       <small>Off: a close view over your shoulder with a crosshair, and dashes for the first few yards out of your hand. On: the view from farther back with the disc's whole flight drawn as a line.</small></label>
     <label>Volume <input type="range" min="0" max="1" step="0.05" data-opt="volume"></label>
@@ -247,6 +249,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
     opt('daynight').checked = !!state.settings.daynight;
     opt('discLine').checked = !!state.settings.discLine;
     opt('farViews').checked = state.settings.farViews !== false;
+    opt('bending').checked = state.settings.bending !== false;
     opt('reflections').checked = state.settings.reflections !== false;
     opt('volume').value = state.settings.volume;
     const sd = state.settings.stickDead ?? 0.12, sc = state.settings.stickCurve ?? 1.6;
