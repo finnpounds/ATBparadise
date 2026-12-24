@@ -29,7 +29,7 @@ const STYLE = `
   body.touching { touch-action: none; }   /* a finger dragged over the view looks round on foot (activities.js); lists still scroll, being scrollers of their own */
   body.touching #offpanel { top: 56px !important; }   /* the line for what is going on off the bike, under the top row */
   body.touching.in-game #goal { display: none !important; }   /* in a game off the bike that line, two or three rows deep, lies where the objective was */
-  body[data-pad]:not([data-pad="foot"], [data-pad="seat"], [data-pad="glide"]) #touch .top button:not(:last-child) { visibility: hidden; }   /* a game off the bike: Menu (Esc) is the way out, the rest do nothing there */
+  body[data-pad]:not([data-pad="foot"], [data-pad="little"], [data-pad="seat"], [data-pad="glide"]) #touch .top button:not(:last-child) { visibility: hidden; }   /* a game off the bike: Menu (Esc) is the way out, the rest do nothing there */
   #touch .pad button.out { visibility: hidden; }
   body.in-workshop #touch.on { display: none; }   /* the parts screen is tapped itself, and Ride it closes it: the buttons lay over its numbers */
   body:has(#bigmap:not([hidden])) #touch :is(.stick, .pad, .ride) { display: none; }   /* the map is tapped and dragged; Map, along the top, closes it */
@@ -65,7 +65,7 @@ const GAMES = {
   fish: [['Rod ◀', 'KeyQ', 'q'], ['Rod ▶', 'KeyE', 'e'], null, ['Lure', 'KeyF', 'f'], ['Set', 'KeyR', 'r'], null, SIP, DRAG, ['Cast', 'Space', ' ']],
   dominoes: [null, null, null, null, null, null, SIP, DRAG, ['Lay', 'Space', ' ']],
   work: [null, null, null, null, null, null, null, null, ['Work', 'Space', ' ']],
-  foot: [null, null, null, null, null, null, null, ['Bike', 'KeyB', 'b'], ['Work', 'Space', ' ']],   // on foot beside a bike, in the second story's small worlds
+  little: [null, null, null, null, null, null, null, ['Bike', 'KeyB', 'b'], ['Work', 'Space', ' ']],   // on foot beside a bike, in the second story's small worlds
   rail: [SIP, DRAG, ['Bite', 'KeyY', 'y'], null, null, null, null, ['Be there', 'KeyQ', 'q'], ['Hurry', 'Space', ' ']],   // on the train or the metro
   break: [null, null, null, null, null, null, null, ['Another', 'KeyF', 'f'], ['Sip', 'Space', ' ']],
   camp: [null, null, null, null, null, null, ['Beer', 'KeyR', 'r'], ['Wait', 'KeyF', 'f'], ['Sleep', 'Space', ' ']],
