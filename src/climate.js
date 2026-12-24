@@ -150,6 +150,9 @@ export function sunAt(h, t, C = CLIMATE) {
   return { up: Math.asin(Math.sin(L) * Math.sin(d) + Math.cos(L) * Math.cos(d) * Math.cos(H)),
     east: -Math.cos(d) * Math.sin(H), south: Math.sin(L) * Math.cos(d) * Math.cos(H) - Math.cos(L) * Math.sin(d) };
 }
+// Where the moon is at a phase (evening.js: 0 new, 0.5 full): it goes where the sun was or will be, so a full moon comes up as the sun goes
+// down, rides high in winter and low in summer, and a thin one follows the sun down in the evening.
+export const moonAt = (h, t, phase, C = CLIMATE) => sunAt(h - 24 * phase, (t ?? 7.5) + 12 * phase, C.soft ? { ...C, soft: 1 } : C);
 // The hours it rises and sets.
 export function sunTimes(t, C = CLIMATE) {
   const half = Math.acos(Math.max(-1, Math.min(1, -Math.tan(C.lat * RAD) * Math.tan(tilt(t ?? 7.5, C))))) / Math.PI * 12;

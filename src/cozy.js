@@ -13,6 +13,7 @@ import { barFolk, marketFolk, pilot } from './cozyFolk.js';
 import { createCozySound, RECORDS } from './cozySound.js';
 import { person, live, act, smokeAt } from './peopleMesh.js';
 import { ahead } from './weather.js';
+import { when } from './outlook.js';
 import { minutesTo } from './clock.js';
 import { sunTimes } from './climate.js';
 import { setFires } from './sky.js';
@@ -89,7 +90,7 @@ export function createCozy(d) {
     const w = state.weather, out = [], H = 0.5, stops = []; let secs = 0, first = null;                                       // how many seconds till each half hour from now to the end of tomorrow
     for (let h = state.clock; h < 48; h += H) { stops.push([h, secs]); secs += minutesTo(h % 24, (h + H) % 24, yearT(), state.settings) * 60; }
     const hourAt = s => { let i = stops.findIndex(q => q[1] > s); if (i < 0) return 48; if (!i) return state.clock; const a = stops[i - 1], b = stops[i]; return a[0] + (s - a[1]) / (b[1] - a[1]) * H; };
-    for (const s of ahead(w, secs, { brisk: d.showers() })) { const from = hourAt(s.in) - 24, to = hourAt(s.in + s.len) - 24; if (to > 0 && from < 24) out.push({ from: Math.max(0, from), to: Math.min(24, to), rain: s.rain, kind: s.kind ?? null, sky: s.sky, len: s.len }); }
+    for (const s of ahead(w, secs, { brisk: d.showers(), when: when(state) })) { const from = hourAt(s.in) - 24, to = hourAt(s.in + s.len) - 24; if (to > 0 && from < 24) out.push({ from: Math.max(0, from), to: Math.min(24, to), rain: s.rain, kind: s.kind ?? null, sky: s.sky, len: s.len }); }
     return out;
   }
   // The night slept through takes the weather on by itself (activities.js wake): whatever did that, what the voice said is put back.
