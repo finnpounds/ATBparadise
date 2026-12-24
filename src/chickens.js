@@ -8,7 +8,7 @@ import { bakeFlat } from './partMesh.js';
 const BREEDS = [0x8a3b1e, 0xd9a55a, 0xf2efe6, 0x4a4a4a, 0x9a6a3a];   // Rhode Island Red, Buff Orpington, Leghorn, Australorp, Welsummer
 const mats = {};
 const mat = c => mats[c] ??= new THREE.MeshLambertMaterial({ color: c });
-function bird(color, rooster) {
+export function bird(color, rooster) {
   const g = new THREE.Group(), k = rooster ? 1.2 : 1;
   const add = (geo, c, x, y, z, rx = 0) => { const m = new THREE.Mesh(geo, mat(c)); m.position.set(x, y, z); m.rotation.x = rx; g.add(m); };
   add(new THREE.SphereGeometry(0.13, 8, 6).scale(0.85, 0.85, 1.25), color, 0, 0.25, 0);

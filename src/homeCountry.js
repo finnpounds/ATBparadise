@@ -22,7 +22,7 @@ const mix = (a, b, t) => a + (b - a) * t, pick = (r, list) => list[(r() * list.l
 // ---- what moves ----
 // Lanterns on their cords, water, a shaken hedge: the same light and glow as Kit's own material, and each corner has a `sway` (how far under what it hangs from,
 // its own time, how much it bobs). One clock for all of them, wound by whichever is near enough to be ticked.
-const CLOCK = { value: 0 };
+export const CLOCK = { value: 0 };
 let MOVING = null;
 function moving() {
   if (MOVING) return MOVING;
@@ -38,7 +38,7 @@ function moving() {
   return MOVING;
 }
 
-class Yard extends Kit {
+export class Yard extends Kit {
   constructor(seed) { super(seed); this.W = []; this.hook = null; this.time = 0; this.bob = 0; this.moves = false; }
   put(x, y, z, c) { super.put(x, y, z, c); this.W.push(this.hook == null ? 0 : Math.max(0, this.hook - this.P.at(-2)), this.time, this.bob); }
   // Everything fn makes hangs from a point y up in this frame, and swings.
@@ -76,7 +76,7 @@ function dressed(g, kind, o) {
 }
 
 // ---- light that lies on the ground, and the air round a flame: one mesh each for however many lamps there are, there only after dark ----
-function pools(list, ground) {                          // [{ x, z, r, color }]
+export function pools(list, ground) {                          // [{ x, z, r, color }]
   const p = [], share = [], who = [], R = [[0, 0.5], [0.28, 0.36], [0.6, 0.13], [1, 0]], n = 12;
   list.forEach(({ x, z, r }, i) => { const v = (q, k, w) => { const t = k / n * TAU, X = x + Math.cos(t) * q * r, Z = z - Math.sin(t) * q * r; p.push(X, ground(X, Z) + 0.07, Z); share.push(w); who.push(i); }; for (let j = 0; j < 3; j++) for (let k = 0; k < n; k++) { const [a, u] = R[j], [b, w] = R[j + 1]; v(a, k, u); v(b, k, w); v(b, k + 1, w); if (j) { v(a, k, u); v(b, k + 1, w); v(a, k + 1, u); } } });
   const g = new THREE.BufferGeometry(), c = new THREE.Float32BufferAttribute(new Float32Array(p.length), 3); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', c);
@@ -85,7 +85,7 @@ function pools(list, ground) {                          // [{ x, z, r, color }]
   m.userData.light = lit => { let any = 0; for (let i = 0; i < who.length; i++) { const k = share[i] * lit[who[i]], q = list[who[i]].color; any = Math.max(any, k); c.setXYZ(i, q[0] * k, q[1] * k, q[2] * k); } c.needsUpdate = true; m.visible = any > 0.004; };
   return m;
 }
-function halos(list) {                                  // [{ x, y, z, r, color, drop, time }]
+export function halos(list) {                                  // [{ x, y, z, r, color, drop, time }]
   const g = new THREE.BufferGeometry(), n = list.length, lit = new THREE.Float32BufferAttribute(new Float32Array(n), 1), of = (k, f) => g.setAttribute(k, new THREE.Float32BufferAttribute(list.flatMap(f), k === 'position' || k === 'tint' || k === 'hang' ? 3 : 1));
   of('position', q => [q.x, q.y, q.z]); of('tint', q => q.color); of('hang', q => [q.drop ?? 0, q.time ?? 0, q.r]); g.setAttribute('lit', lit); g.computeBoundingSphere(); g.boundingSphere.radius += 2;
   const m = new THREE.Points(g, new THREE.ShaderMaterial({
@@ -275,7 +275,7 @@ export function hotSpring(o = {}) {
 // ---- garden plots ----
 // Six beds, six people: one with a ruler, one who only wants sunflowers, one who went for pumpkins and lost the bed. What grows is made once for each part of
 // the year, the first time that part comes round: 'young' (spring), 'green' (summer), 'ripe' (autumn), 'bare' (winter).
-const partOf = L => L.leaves < 0.35 ? (L.fresh > 0.5 && L.snow < 0.1 && L.mud > 0.5 ? 'young' : 'bare') : L.fresh > 0.45 ? 'young' : L.turn > 0.45 ? 'ripe' : 'green';
+export const partOf = L => L.leaves < 0.35 ? (L.fresh > 0.5 && L.snow < 0.1 && L.mud > 0.5 ? 'young' : 'bare') : L.fresh > 0.45 ? 'young' : L.turn > 0.45 ? 'ripe' : 'green';
 const LEAF = { young: 0x8fb85a, green: 0x5f9440, ripe: 0x8a8a3e, bare: 0x7a6c4c };
 const CROPS = {
   // Lettuces and cabbages, in rows laid out with a string.
