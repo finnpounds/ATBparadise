@@ -32,7 +32,7 @@ export function golfKeep() {
 // And the paintball field (paintball.js), laid after the golf and the viewpoints, keeps off those, the buildings and the herds too.
 export function paintKeep(herds = []) {
   const at = o => Array.isArray(o) ? o : [o.x, o.z];
-  return [...golfKeep(), ...GOLF_SITES.map(s => [s.x, s.z, 26]), ...VIEWS.map(v => [v.x, v.z, 14]), ...herds.map(h => [...at(h).slice(0, 2), 40]),
+  return [...golfKeep(), ...world.HUSHED, ...GOLF_SITES.map(s => [s.x, s.z, 26]), ...VIEWS.map(v => [v.x, v.z, 14]), ...herds.map(h => [...at(h).slice(0, 2), 40]),
     ...world.BUILDINGS.map(b => [b.x, b.z, Math.hypot(b.w, b.d) / 2 + 5]), ...world.PUDDLES.map(p => [p[0] ?? p.x, p[1] ?? p.z, 1]), ...(world.GARAGE ? [[world.GARAGE.x, world.GARAGE.z, 26]] : [])]
     .filter(k => Number.isFinite(k[0]) && Number.isFinite(k[1]));
 }

@@ -23,8 +23,10 @@ export const MAPS = {
   strade: { name: 'Monte Cassetta', file: './strade.js', blurb: 'Made-up Tuscan hill country on the sea: white gravel roads with race sectors, cypress lanes to the farmhouses, a hill town with espresso stops, vineyards, olive groves, sunflowers, stone bridges, travertine and a beach.' },
   fattire: { name: 'Pinch Flats', file: './fattire.js', blurb: 'A made-up snowy tropical island for plus and fat tyres: a glacier that never melts over palm forest, dune fields and a beach right round, four bridges out along the keys, sandbars you can ride when the tide is out, canoes for when it isn\'t, and shops that sell whole plus and fat bikes.' },
   wheelhouse: { name: 'Wrenchberg', file: './wheelhouse.js', blurb: 'The bike town: a little downtown built round cycling on the shore of a big lake, flat flowing trails right round it, a small hill on an island with four ways down, seven lakes, ten waterfalls, and hills to the north and south with lifts that fork halfway up.' },
+  // alone: the second story's own island. No menu, station, map list or passport has it (it isn't in OPEN); it opens by its address, or by code (chooseMap).
+  homespoke: { name: 'Homespoke', alone: true, file: './homespoke.js', blurb: 'A small mountain town by a lake, all in one day\'s ride: Spoke Street, the hill over it, three lifts to the top, big trees, red slabs, a field for the evening and one bad corner.' },
 };
-export const OPEN = Object.keys(MAPS).filter(id => !MAPS[id].retired);
+export const OPEN = Object.keys(MAPS).filter(id => !MAPS[id].retired && !MAPS[id].alone);
 
 // Which save this visit uses: anything after a ? in the address (say ?test) gives a separate one, so testing never
 // touches the real save. A ?map= names the map, not the save, so it is left out (?test&map=paradise is ?test's), but an
@@ -60,10 +62,10 @@ export const mapKey = tag => 'altbike.map' + tag;
 export function mapOf(tag) {
   if (!local) return 'fourwinds';
   const picked = local.getItem(mapKey(tag));
-  return OPEN.includes(picked) ? picked : !local.getItem('altbike.save' + tag) && !local.getItem('altbike.rider' + tag) ? 'tutorial' : 'fourwinds';
+  return OPEN.includes(picked) || MAPS[picked]?.alone ? picked : !local.getItem('altbike.save' + tag) && !local.getItem('altbike.rider' + tag) ? 'tutorial' : 'fourwinds';
 }
 const wanted = globalThis.process?.env?.MAP || (page && new URLSearchParams(search).get('map'));
-const asked = OPEN.includes(wanted) || (!page && wanted in MAPS) ? wanted : null;
+const asked = OPEN.includes(wanted) || MAPS[wanted]?.alone || (!page && wanted in MAPS) ? wanted : null;
 export const MAP_ID = asked ?? (SECOND ? SECOND_MAP : mapOf(slotTag(SLOT)));
 // The retired map this save was last on, if it was: main.js says where they have come to instead.
 const last = local?.getItem(mapKey(slotTag(SLOT)));
