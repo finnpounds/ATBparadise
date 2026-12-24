@@ -145,6 +145,7 @@ export function steps(D) {
   const outposts = (on, i) => { lamps[i] = on; for (const o of window.ownTown?.of(POSTS[i][0]) ?? []) { o.g.userData.open?.(on); o.g.userData.light?.(on ? null : 0); } };
   const lampsOut = () => POSTS.forEach(([id, x, up, z], i) => { if (up) { let k = 0; farLamp(D, [x, height(x, z) + up, z], () => { k += (lamps[i] * D.host.dark() - k) * 0.06; return k; }); } });
   function* look() {
+    D.host.see?.(5); S.later(() => D.host.see?.(null));       // the whole island from up there, whatever the view distance is set to (main.js)
     D.host.month(JULY); D.sky('fair', { wind: 4 }); S.dark = 1; const T = P.top, y = height(T.x, T.z); D.place(T.x + 3.4, T.z - 1.6, 0.5); D.show('stand'); D.pose(false, 0.02); b.x = T.x; b.z = T.z;
     POSTS.forEach((_, i) => outposts(0, i));
     const sit = { sit: 1, seat: 0.03, feet: [0, 0.62] }, him = D.folk(HIS, T.x, T.z, 0.05, sit), murph = D.folk(MADE.murph, T.x - 1.5, T.z - 0.1, 0.1, sit), way = [T.x - 60, y - 40, T.z + 500]; him.see(way); murph.see(way);
