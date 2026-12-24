@@ -17,8 +17,8 @@ export async function boot() {
   if (ask && ask !== '1' && !load().part) keep(...ask.split('.'));
   const settings = settingsOf();
   for (let part = partOf(load().part) ?? STORY[0]; part; part = after(part.id)) {
-    if (part.kind === 'world') return outside(loading, part);
     if (load().part !== part.id) keep(part.id);
+    if (part.kind === 'world') return outside(loading, part);
     if (loading) loading.style.display = 'none';
     await part.play({ settings, leave, from: load().step, each: id => keep(part.id, id) });
     if (loading) loading.style.display = '';
