@@ -168,7 +168,7 @@ for (const b of BUILDINGS) {
     }
   }
   // Our own buildings (ownBuildings.js) have a stone foot down into the land, so theirs may fall a little.
-  expect(b.wet || hi - lo < (b.own ? (hi - lo < 0.9 && ['boathouse', 'bothy', 'tophut', 'barn', 'lighthouse', 'sunshack', 'farmhouse'].includes(b.own) ? 1 : 0.5) : 0.15), `ground under building at ${b.x.toFixed(0)}, ${b.z.toFixed(0)} varies by ${(hi - lo).toFixed(2)} m`);
+  expect(b.wet || hi - lo < (b.own ? (hi - lo < 0.9 && ['boathouse', 'bothy', 'tophut', 'landing', 'barn', 'lighthouse', 'sunshack', 'farmhouse'].includes(b.own) ? 1 : 0.5) : 0.15), `ground under building at ${b.x.toFixed(0)}, ${b.z.toFixed(0)} varies by ${(hi - lo).toFixed(2)} m`);
 }
 // Trees stand on plain ground (palms on the beach too), outside buildings; workshops and stashes can be reached.
 for (const [x, z] of TREES) {

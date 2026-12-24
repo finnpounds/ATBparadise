@@ -210,8 +210,8 @@ const SPEC = [
   { n: 'South Shore', k: 'gravel', w: 2, g: 0.06, x: 1, v: [[-350, 402], [-290, 398], [-228, 396], [-150, 400], [-80, 388], [0, 376], [62, 368], [140, 360], [215, 368], [300, 352], [370, 336], [430, 316], [470, 298], [494, 262], [498, 215], 'Lake Road', [496, 171]] },
   { n: 'Kite Hill Road', k: 'gravel', w: 1.8, g: 0.082, x: 1, v: ['South Shore', [-228, 396], [-242, 430], [-284, 452], [-225, 464], [-170, 452], [-148, 470], [-180, 488], [-240, 492], [-275, 510], [-255, 532], [-200, 522], [-160, 520], [-143, 538], [-170, 556], [-225, 560], [-242, 582], [-210, 600], [-160, 590], [-120, 588], [-84, 584], [-48, 577], NODE.kite] },
   { n: 'The Long Way Up', k: 'gravel', w: 1.9, g: 0.078, c: 45, v: ['Quiet Road', [40, -147], [120, -196], [140, -250], [20, -232], [-62, -262], [-78, -302], [40, -296], [166, -326], [150, -374], [50, -364], NODE.bench] },
-  { n: 'Summit Road', k: 'gravel', w: 1.8, g: 0.082, x: 1, v: [NODE.bench, [-62, -404], [-66, -436], [-110, -450], [-190, -446], [-244, -462], [-246, -486], [-190, -494], [-120, -478], [-62, -470], [-36, -486], [-50, -508], [-34, -522], [-60, -534], [-100, -536], [-165, -545], [-187, -561], [-162, -578], [-90, -566], [-25, -560], [-4, -576], [-28, -592], [-90, -592], [-128, -604], [-110, -620], [-50, -610], e('top', -0.9, 0.7), NODE.top] },
-  { n: 'Sundown Road', k: 'gravel', w: 1.9, g: 0.082, x: 1, v: ['West Road', [-545, -28], [-588, -70], [-608, -120], [-594, -180], [-598, -240], [-564, -290], [-530, -322], [-480, -348], [-430, -345], [-384, -325], [-330, -303], [-270, -293], [-226, -299], [-212, -317], [-240, -334], [-290, -338], [-314, -356], [-292, -374], [-240, -366], [-206, -378], [-204, -402], [-150, -404], [-120, -398], e('w0', 0, 0.9), NODE.bench] },
+  { n: 'Summit Road', k: 'gravel', w: 1.8, g: 0.088, x: 1, v: [NODE.bench, [-62, -404], [-66, -436], [-110, -450], [-190, -446], [-244, -462], [-246, -486], [-190, -494], [-120, -478], [-62, -470], [-36, -486], [-50, -508], [-34, -522], [-60, -534], [-100, -536], [-165, -545], [-187, -561], [-162, -578], [-90, -566], [-25, -560], [-4, -576], [-28, -592], [-70, -590], [-98, -595], [-110, -608], [-96, -623], [-60, -619], [-34, -608], e('top', -0.9, 0.7), NODE.top] },
+  { n: 'Sundown Road', k: 'gravel', w: 1.9, g: 0.094, x: 1, v: ['West Road', [-545, -28], [-588, -70], [-608, -120], [-594, -180], [-598, -240], [-564, -290], [-530, -322], [-480, -348], [-430, -345], [-384, -325], [-330, -303], [-270, -293], [-226, -299], [-212, -317], [-240, -334], [-290, -338], [-314, -356], [-292, -374], [-240, -366], [-206, -378], [-204, -402], [-150, -404], [-120, -398], e('w0', 0, 0.9), NODE.bench] },
   { n: 'Big Trees Road', k: 'gravel', w: 1.9, g: 0.07, c: 50, v: ['First Light Road', [660, -98], [652, -200], [585, -290], [500, -285], NODE.fern, [440, -170], 'First Light Road', [474, -132]] },
   { n: 'Coast Road', k: 'gravel', w: 1.9, g: 0.06, c: 40, sway: 1, v: ['South Shore', [474, 294], [590, 288], [672, 220], [706, 150], 'Lake Road', [690, 78]] },
   // ways down
@@ -775,7 +775,7 @@ const CR = { x0: -640, z0: -860, c: 11, nx: 116, nz: 50 }, crags = { ...CR, v: [
 {
   const jit = (i, j, k) => hash(i * 7 + k * 131 + 900, j * 5 + k * 57 + 400) - 0.5, at0 = (i, j) => [CR.x0 + (i + 0.62 * jit(i, j, 1)) * CR.c, CR.z0 + (j + 0.62 * jit(i, j, 2)) * CR.c];
   const V = [], on = new Uint8Array(CR.nx * CR.nz), keep = [];
-  for (const p of PATHS) for (const q of p.line) if (q[1] < -290) keep.push([q[0], q[1], (p.w ?? 1.6) + 5]);
+  for (const p of PATHS) for (const q of p.line) if (q[1] < -290) keep.push([q[0], q[1], (p.w ?? 1.6) + 8]);
   for (const l of LIFTS) for (const k of ['from', 'to']) keep.push([...stand(l, k), 24]);
   for (const [x, z] of [...SIGHTS_AT, [262, -470], ...Object.values(SQ).map(q => [q[0], q[1]])]) keep.push([x, z, 16]);
   const free = (x, z) => !keep.some(k => Math.abs(k[0] - x) < k[2] + 8 && Math.hypot(k[0] - x, k[1] - z) < k[2] + 4) && lakeD(x, z) > 1.25 && streamD(x, z)[0] > 7;
@@ -919,7 +919,7 @@ const BUILDINGS = [
   // the rows closed round the square: along the south, and at the north ends of both sides; the north itself stays open, for the mountains
   own('shopwood', -175.2, 86, N1, { sign: 'B-Side Records', seed: 41 }), own('shopbrick', -149.5, 86.4, N1, { sign: 'The Upstairs Inn', seed: 43 }), own('shopwood', -139, 86, N1, { sign: 'Short Back & Sides', seed: 47 }), own('shopbrick', -128.4, 86.4, N1, { sign: 'Second Story Books', seed: 53 }),
   own('shopbrick', -192, 6.4, E1, { sign: 'Nuts & Bolts Hardware', seed: 59 }), own('shopwood', -107, 14.6, W1, { sign: 'Cup & Saucer Diner', seed: 61 }),
-  own('landing', -29, -514, E1),
+  own('landing', -29.5, -519.5, E1),
   own('tophut', STORY.tophut.x, STORY.tophut.z, W1), own('lighthouse', -744, -156, E1), own('boathouse', ...e('boat', 0, -0.2), S1), own('barn', -262, 322, S1, { color: 0x9c4233 }), own('farmhouse', -228, 336, S1), { ...shack }, own('chandlery', -375, 446, W1, { wet: 1 }), own('mill', -179.5, 168, N1, { wet: 1 }), own('bothy', ...e('bothy', 0, 0), S1),
 ];
 const hut = own('lifthut', ...e('g1', 0.62, 0.45), W1, { color: 0x6a5a4a }), PADS = [hut];
