@@ -68,7 +68,7 @@ export function lightBerms(world, P, v, stick) {
     for (let t = 0; t < 5; t += DT) {
       const q = near(pts, b.x, b.z);
       if (q.i >= pts.length - 2 || q.d > 8) break;
-      if (q.off * B.side > 3.3) over = true;
+      if (q.off * B.side > 3.3 * (B.wide ?? 1)) over = true;
       P.stepBike(b, { pedal: 0, brake: 0, steer: -B.side * stick }, DT, world);
       if (over) air = Math.max(air, b.y - world.height(b.x, b.z));
     }
@@ -133,3 +133,38 @@ export function slamCorners(world, P, v, some = 7) {
 }
 const pct = (a, f) => Math.round(100 * a.filter(f).length / a.length) + '%', med = a => a.sort((x, y) => x - y)[a.length >> 1];
 export const say = a => `${a.length} rides, ${pct(a, r => r.ok)} round clean; too wide ${pct(a, r => r.wide >= 3)}, cut in ${pct(a, r => r.inside >= 3)}, crash ${pct(a, r => r.crash)}, tree ${pct(a, r => r.hit >= 2)}, air in the bend ${pct(a, r => r.airOn > 0.15)}; wide ${med(a.map(r => r.wide)).toFixed(1)} m, inside ${med(a.map(r => r.inside)).toFixed(1)} m, keeps ${Math.round(100 * med(a.map(r => r.out)))}% speed`;
+
+// A whole line from end to end, bend into bend, hands as in flowline.mjs.
+const cl = (v, a, b) => Math.max(a, Math.min(b, v));
+const HANDS = { eyes: 0, slam: 1, light: 0.35, late: 1 };
+export function flow(world, P, line, v0, hand, trace) {
+  const pts = [];
+  for (let i = 0; i < line.length - 2; i += 2) { const L = Math.hypot(line[i + 2] - line[i], line[i + 3] - line[i + 1]), n = Math.max(1, Math.round(L)); for (let k = 0; k < n; k++) pts.push([line[i] + (line[i + 2] - line[i]) * k / n, line[i + 1] + (line[i + 3] - line[i + 1]) * k / n]); }
+  const dir = i => Math.atan2(pts[Math.min(pts.length - 1, i + 1)][0] - pts[Math.max(0, i - 1)][0], pts[Math.min(pts.length - 1, i + 1)][1] - pts[Math.max(0, i - 1)][1]), a = dir(3);
+  const b = P.createBike(...pts[3], a, world); b.vx = Math.sin(a) * v0; b.vz = Math.cos(a) * v0;
+  let k = 3, off = 0, wide = 0, air = 0, hit = 0, jolt = 0, jolts = 0, turn = 0, was = 0, vs = [], held = 0, inBank = 0, t = 0, end = 'through', asked = [], thumb = 0;
+  const y0 = world.height(...pts[3]);
+  for (; t < 400; t += DT) {
+    let best = 1e9, at = k; for (let i = Math.max(0, k - 5); i < Math.min(pts.length, k + 12); i++) { const d = Math.hypot(pts[i][0] - b.x, pts[i][1] - b.z); if (d < best) [best, at] = [d, i]; } k = Math.max(k, at);
+    if (k >= pts.length - 8) break;
+    const v = Math.hypot(b.vx, b.vz), ahead = pts[Math.min(pts.length - 1, at + Math.max(3, Math.round(v * 0.55)))], look = cl(-2.5 * wrap(Math.atan2(ahead[0] - b.x, ahead[1] - b.z) - b.heading), -1, 1);
+    const bend = wrap(dir(Math.min(pts.length - 1, at + 4)) - dir(Math.max(0, at))) / 4, side = Math.abs(bend) > 0.028 ? -Math.sign(bend) : 0;
+    let steer = look;
+    if (hand !== 'eyes') {
+      const over = wrap(dir(Math.min(pts.length - 1, at + 5)) - b.heading) * -side; asked.push(side ? over < -0.12 ? 0 : side * HANDS[hand] : 0);
+      steer = (hand === 'late' ? asked[asked.length - 31] ?? 0 : asked.at(-1)) || (!side && best > 1.5 ? look * 0.6 : 0);
+    }
+    steer = thumb += cl(steer - thumb, -12 * DT, 12 * DT);      // a thumb takes a twelfth of a second to push the stick over
+    P.stepBike(b, { pedal: v < 5 ? 1 : 0, brake: 0, steer }, DT, world);
+    vs.push(v); wide = Math.max(wide, best); if (trace && (b.hit || 0) > 1.5) console.log(`hit something at ${at} (${b.x.toFixed(1)}, ${b.z.toFixed(1)})`); hit = Math.max(hit, b.hit || 0);
+    if (b.y - world.height(b.x, b.z) > 0.25) air += DT;
+    const acc = (b.turning - was) / DT; was = b.turning; if (t > 0.3) { const j = Math.abs(acc); if (j > 6) jolts++; if (trace === 'j' && j > 25) console.log(`jerk ${acc.toFixed(0)} at ${at} (${b.x.toFixed(1)}, ${b.z.toFixed(1)}) v ${v.toFixed(1)} rail ${b.rail.toFixed(2)} yaw ${b.railYaw.toFixed(2)} turning ${b.turning.toFixed(2)} hit ${(b.hit || 0).toFixed(1)} skid ${!!b.skid} air ${(b.y - world.height(b.x, b.z)).toFixed(2)} steer ${steer.toFixed(2)} ground ${b.grounded} s ${world.surfaceAt(b.x, b.z)}`); jolt = Math.max(jolt, j); }
+    if (Math.abs(bend) > 0.04) { inBank++; if (b.rail > 0.5) held++; }
+    if (trace === true && Math.round(t / DT) % 6 === 0) console.log(t.toFixed(1), 'at', at, 'v', v.toFixed(1), 'off', best.toFixed(2), 'bend', bend.toFixed(3), 'steer', steer.toFixed(2), 'rail', b.rail.toFixed(2), 'lean', (b.lean * 57.3).toFixed(0), 'turn', b.turning.toFixed(2), 'air', (b.y - world.height(b.x, b.z)).toFixed(2));
+    if (b.looped) { end = 'CRASH at ' + at; break; }
+    if (best > 9) { end = 'LEFT IT at ' + at; break; }
+    if (v < 0.8 && t > 3) { end = 'STUCK at ' + at; break; }
+  }
+  const fall = y0 - world.height(b.x, b.z);
+  return { end, t, wide, air, hit, jolt, jolts, held: inBank ? held / inBank : 0, mean: vs.reduce((a, c) => a + c, 0) / vs.length, least: Math.min(...vs), most: Math.max(...vs), fall, len: pts.length };
+}
