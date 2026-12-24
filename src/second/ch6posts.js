@@ -69,14 +69,14 @@ export function posts(D) {
     // Where she stands: dry, clear, and on the land side, so that the tower and the sun are both past her.
     const dry = (x, z) => D.world.surfaceAt(x, z) !== 'water' && !D.world.blocked(x, z, 0.4), at = [[1.1, 18], [1.1, 14], [0.6, 15], [1.6, 15], [1.1, 11], [0.3, 12], [2, 12], [0, 14], [2.6, 13]].map(([a, d]) => ({ x: LIGHT.x + Math.sin(a) * d, z: LIGHT.z + Math.cos(a) * d })).find(q => dry(q.x, q.z)) ?? { x: LIGHT.x + 9, z: LIGHT.z + 6 }, F = D.folk(MADE.ida, at.x, at.z, 1.1, { rest: 1 }); town?.open?.(1); D.goal('The lighthouse', at);
     const look = D.V(0, 0, 0), to = D.V(0, 0, 0), sun = () => { const s = D.scene.children.find(o => o.isDirectionalLight); return to.copy(s.position).sub(s.target.position).normalize(); }, toward = (x, y, z) => to.set(x, y, z).sub(D.camera.position).normalize();
-    const want = [['the light', () => look.dot(toward(LIGHT.x, height(LIGHT.x, LIGHT.z) + 10, LIGHT.z)) > 0.9, 'That’s the one for the front.'], ['the sun', () => { const s = sun(), d = Math.hypot(s.x, s.z) * Math.hypot(look.x, look.z) || 1; return (s.x * look.x + s.z * look.z) / d > 0.9; }, 'It’s never held still for me.'], ['Ida', () => { const d = toward(F.want.x, F.want.y + 1.2, F.want.z); return look.dot(d) > 0.93; }, 'Oh. Well. Somebody ought to be in it.']];
+    const want = [['the light', () => look.dot(toward(LIGHT.x, height(LIGHT.x, LIGHT.z) + 7, LIGHT.z)) > 0.88, 'That’s the one for the front.'], ['the sun', () => { const s = sun(), d = Math.hypot(s.x, s.z) * Math.hypot(look.x, look.z) || 1; return (s.x * look.x + s.z * look.z) / d > 0.9; }, 'It’s never held still for me.'], ['Ida', () => { const d = toward(F.want.x, F.want.y + 1.2, F.want.z); return look.dot(d) > 0.93; }, 'Oh. Well. Somebody ought to be in it.']];
     const left = () => want.filter(w => !w.got), words = () => `Ida’s book: ${left().map(w => w[0]).join(', ')}`;
     yield* wait(() => near(at, 16)); yield* D.talk(F, ['I’m making a book of what there is.', 'It’s been like this for hours. I think it’s waiting for you.', 'Use mine.']);
     D.goal(words(), at, ' · 0 of 3'); let taken = state.photos ?? 0;
     const lend = D.offer(() => F.want, 'use Ida’s camera', () => D.host.activities.takePicture(), 4.5);
     while (left().length) {
       yield; if ((state.photos ?? 0) <= taken) continue; taken = state.photos; D.camera.getWorldDirection(look);
-      const hit = left().find(w => w[1]()); if (hit) { hit.got = true; S.say(hit[2]); } else S.say('That’s a good one. It isn’t in the book yet.');
+      const hit = left().filter(w => w[1]()); hit.forEach(w => { w.got = true; }); if (hit.length) S.say(hit.length > 2 ? 'That’s all of it. In one.' : hit.length > 1 ? 'Two in one. I didn’t know you could.' : hit[0][2]); else S.say('That’s a good one. It isn’t in the book yet.');
       D.goal(words(), at, ` · ${3 - left().length} of 3`);
     }
     lend(); D.goal(null); yield* S.wait(2.2); F.see([LIGHT.x - 80, 10, LIGHT.z]); yield* S.line('It can go now.', 1.8);
