@@ -460,7 +460,7 @@ function skyNow(dt, going) {
     aurora: Math.max(auroraAt(t), window.cozy?.lights() ?? 0),
     stars: 0.2 + 0.8 * smooth(2.8, 3.3, t) * (1 - smooth(5.8, 6.3, t)) + 4 * Math.exp(-(((t - 5.4) / 0.12) ** 2)),
     storm: W.raining && !year.snowing ? shower * (W.kind === 'steady' ? 1 : W.kind === 'shower' && t > 2.5 && t < 6.5 ? 0.5 : 0) : 0,
-    snowing: year.snowing, cover, heaps: skyLook[1] * (1 - Math.min(1, fogAmt)), high: skyLook[2], fog: fogAmt });
+    snowing: year.snowing, cover, heaps: skyLook[1] * (1 - Math.min(1, fogAmt)) * (1 - (window.cozy?.lights() ?? 0)), high: skyLook[2], fog: fogAmt });
   if (flash > 0.001) {
     scene.background.lerp(FLASH, Math.min(0.8, flash * 0.7));
     scene.fog.color.copy(scene.background);
