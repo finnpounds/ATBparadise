@@ -7,6 +7,8 @@
 //   summer, autumn: broadleaf colours.    evergreen: broadleaves keep their leaves and colour all year.
 //   tall, wide: how the trees are drawn against their usual shape (collisions keep the trunk as it was).
 //   gravel, rock, dirt, road, mud: that surface's colour here (Volcano Isle's black sand, lava and red cinder).
+//   strata: the colours of the rock's layers, bottom to top and round again: cliffs are striped with them and bare rock is swirled
+//   faintly (strataAt), as in the Badlands and on Navajo sandstone, instead of grey ledges.
 import { MAPS, MAP_ID } from './maps.js';
 
 const { default: MAP } = await import(MAPS[MAP_ID].file);
@@ -51,3 +53,12 @@ const HOMES = {
 };
 export const HOME = BIOMES.length ? null : HOMES[MAP_ID] ?? null;
 export const groundAt = (x, z, h) => HOME ? [HOME, 0.75] : biomeAt(x, z, h);
+
+// The layer of rock showing at a height, for a biome with strata: writes [colour below, colour above, how far between] into `out`. Each layer is about
+// `thick` metres, some half that and some twice, a little tilted and folded over the country, with a soft edge.
+export function strataAt(b, x, y, z, thick, out) {
+  const n = b.strata.length, u = (y + x * 0.012 - z * 0.008 + 1.1 * Math.sin(x * 0.021 + z * 0.013) + 0.5 * Math.sin(z * 0.047 - x * 0.03)) / thick;
+  const v = u + 0.32 * Math.sin(u * 2.1) + 0.2 * Math.sin(u * 0.9 + 2), i = Math.floor(v), f = v - i;
+  out[0] = b.strata[((i % n) + n) % n]; out[1] = b.strata[(((i + 1) % n) + n) % n]; out[2] = f < 0.45 ? 0 : (f - 0.45) / 0.55;
+  return out;
+}
