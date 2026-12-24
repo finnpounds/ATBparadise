@@ -4330,6 +4330,12 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     expect(thermalSun(12.5) === 1 && thermalSun(3) === 0 && thermalSun(12.5, 'rain') === 0 && thermalSun(12.5, 'grey') < 0.5, 'thermals: strongest midday under fair skies, none at night or in rain');
     const P = world.HELIPAD;
     expect(P && world.surfaceAt(P.x, P.z) !== 'water' && !world.blocked(P.x, P.z) && Math.hypot(P.x, P.z) < 400, 'the helipad should stand on dry, clear ground by town');
+    // The vario: notes well apart in a thermal, and none for a swoop in still air.
+    {
+      const { varioDue } = await import('./src/flight.js'), notes = (input, air) => { const g = createGlide(0, 0, 900, 0), b = {}, at = []; for (let i = 0; i < 60 * 20; i++) { stepGlide(g, 1 / 60, { pitch: input(i / 60) }, [0, 0], () => 0, Infinity, air); if (varioDue(b, g, 1 / 60)) at.push(i / 60); } return at; };
+      const swoops = notes(t => t % 6 < 3 ? 1 : -1, null), warm = notes(() => 0, () => 4), apart = Math.min(...warm.slice(1).map((t, i) => t - warm[i]));
+      expect(!swoops.length && warm.length > 15 && apart > 0.5, `the vario: ${swoops.length} notes in still air, ${warm.length} in 20 s of lift, ${apart.toFixed(2)} s apart at least`);
+    }
     // The glider banks into its turn: the stick right (roll +) banks it right (bank +, drawn as the right wing down in flying.js)
     // and turns it right (heading falls). On touching down it has a ground speed along its nose for the bike to roll on with.
     const bk = createGlide(0, 0, 500, 0);
@@ -6530,7 +6536,7 @@ if (!process.env.MAP) {
   // as drawn, nothing that turns with the cranks (teeth, bolts, arms) touches the frame or a run of housing on it, on every bike built
   // here and with every crankset and swapped set of rings each frame takes. Both are cut into rings 2 mm wide round the bottom bracket:
   // how far in the cranks come on each side there, and how far out the frame does.
-  const { crankset } = await import('./src/partMesh.js'), { crankOut, spread } = await import('./src/geometry.js'), { MeshBasicMaterial } = await import('./vendor/three.module.js');
+  const { crankset } = await import('./src/partMesh.js'), { crankOut, spread, ARM_X } = await import('./src/geometry.js'), { MeshBasicMaterial } = await import('./vendor/three.module.js');
   const BINS = 100, binOf = r => Math.floor(r * 500), bare = new MeshBasicMaterial();
   const each = (obj, on) => { obj.updateWorldMatrix(true, true); obj.traverse(o => {
     if (!o.isMesh) return;
@@ -6575,6 +6581,22 @@ if (!process.env.MAP) {
       }
     }
   };
+  // Pedals (Finn, 2026-12-24: "The pedals sit kind of like in the cranks. Make sure they come out of the cranks properly"): every pedal on
+  // every crank, as drawn, is clear of the arm it screws into. The arm is measured round the pedal's eye, the pedal at its innermost.
+  const { pedal, eyeFace, pedalOut } = await import('./src/partMesh.js'), inner = new Map();
+  for (const p of PARTS.pedals) if (!p.base || p.base === p.id) for (const s of [-1, 1]) {
+    let least = 9;
+    each(pedal(p, () => bare, s), (...t) => { for (const q of t) least = Math.min(least, s * q.x); });
+    inner.set(p, Math.min(inner.get(p) ?? 9, pedalOut(p) + least));
+  }
+  let bite = [Infinity], screwed = 0;
+  for (const c of PARTS.cranks) if (!c.base || c.base === c.id) {
+    let eye = 0;
+    each(crankset(c, () => bare), (...t) => { for (const q of t) if (Math.hypot(Math.abs(q.y) - 0.17, q.z) < 0.02) eye = Math.max(eye, Math.abs(q.x)); });
+    for (const [p, least] of inner) { const d = ARM_X + eyeFace(c) + least - eye; screwed++; if (d < bite[0]) bite = [d, `${title(p)} on ${title(c)}`]; }
+  }
+  expect(bite[0] > 0.003, `a pedal sits ${bite[0] > 0 ? 'against' : 'in'} its crank (${(bite[0] * 1000).toFixed(1)} mm): ${bite[1]}`);
+  console.log(`Pedals: ${screwed} pairs of pedal and crank, every pedal out past the arm (closest ${(bite[0] * 1000).toFixed(1)} mm, ${bite[1]})`);
   // Crank caps (Finn, 2026-12-22: "some extractor caps are not showing with White Industries cranks"): every cap that goes on a crank stands
   // proud of the arm it is in, on both arms; a preload cap is on the left one only, but on White Industries' both are bolted.
   let capped = 0;

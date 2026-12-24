@@ -546,6 +546,17 @@ function apart(g, by) {
   return g;
 }
 
+// How a crank arm is cut, by style (LOOK): half its width at the axle and at the pedal's eye, how deep it is, and its bevel.
+const armCut = part => {
+  const st = look(part).arm, modern = (part.arms ?? 5) === 4 && (part.year ?? 0) >= 2010 || part.color === 0x26262a;
+  return [...{ xtr: [0.019, 0.011, 0.012], hollow4: [0.02, 0.012, 0.015], hollow: [0.022, 0.013, 0.017], cnc: [0.0165, 0.0102, 0.0125] }[st] ?? (modern ? [0.019, 0.0125, 0.013] : [0.0175, 0.0118, 0.013]), st === 'cnc' ? 0.0035 : 0.002];
+};
+// How far out from the arm's middle its outer face is at the pedal's eye: a pedal's axle screws in there.
+export const eyeFace = part => { if (look(part).arm === 'cook') return 0.008; const [, , depth, bevel] = armCut(part); return depth / 2 + bevel; };
+// How far a pedal's middle is from that face. The pedal's body stops short of the arm by a neck of bare axle, 5 mm past the boss on its
+// inner end (`ends` in pedal); a clip pedal's narrow body still sits 53 mm out, where its cleat goes (a guess at what real ones are).
+export const pedalOut = part => Math.max(0.053, (part.size?.[0] ?? 0.09) / 2 + 0.01);
+
 // Chainrings, spider and both arms. Origin on the axle. The right arm points down (-y) at x = -armX.
 // bolts and caps are the build's chainring bolts and crank caps (Hardware tab), when it has them.
 export function crankset(part, M, { crank = 0.17, armX = ARM_X, wide = 0, bolts = null, caps = null } = {}) {
@@ -558,7 +569,6 @@ export function crankset(part, M, { crank = 0.17, armX = ARM_X, wide = 0, bolts 
   const wi = pid(part).startsWith('white-industries-'), bolted = wi || caps?.style === 'extractor';
   const rings = [...(part.rings ?? [40])].sort((a, b) => b - a), n = rings.length, arms = part.arms ?? 5;
   const ringX = i => -RING_X - (n - 1 - i) * RING_STEP;
-  const modern = arms === 4 && (part.year ?? 0) >= 2010 || part.color === 0x26262a;
   // Bolt circles: 110/74 on the early triples, 94/58 once the granny went to 22 or less, 104/64 on 4-arm cranks.
   // The smallest ring of a triple, or of a double whose small ring is too small for the outer circle, bolts to
   // the inner circle behind the spider.
@@ -657,8 +667,7 @@ export function crankset(part, M, { crank = 0.17, armX = ARM_X, wide = 0, bolts 
     discX(g, alloy, 0.013, 0.016, s * armX, s * crank, 0, 10);
     cap(s, armX + 0.0095, 'hex');
   } else {
-    const wide = { xtr: [0.019, 0.011, 0.012], hollow4: [0.02, 0.012, 0.015], hollow: [0.022, 0.013, 0.017], cnc: [0.0165, 0.0102, 0.0125] }[st.arm] ?? (modern ? [0.019, 0.0125, 0.013] : [0.0175, 0.0118, 0.013]);
-    const [w0, w1, depth] = wide, arm = new THREE.Shape();
+    const [w0, w1, depth, bevel] = armCut(part), arm = new THREE.Shape();
     arm.moveTo(-w0, 0);
     arm.absarc(0, 0, w0, Math.PI, Math.PI * 2, false);
     if (st.arm === 'xtr') arm.quadraticCurveTo(w0 * 0.85, crank * 0.45, w1, crank); else arm.bezierCurveTo(w0 * 0.8, crank * 0.22, w1 * 0.72, crank * 0.72, w1, crank);     // waisted, then swelling round the pedal's eye
@@ -670,7 +679,7 @@ export function crankset(part, M, { crank = 0.17, armX = ARM_X, wide = 0, bolts 
       arm.holes.push(h);
     }
     for (const s of [-1, 1]) {
-      const geo = new THREE.ExtrudeGeometry(arm, { depth, bevelEnabled: true, bevelThickness: cnc ? 0.0035 : 0.002, bevelSize: cnc ? 0.003 : 0.002, bevelSegments: cnc ? 3 : 2, curveSegments: 10 });
+      const geo = new THREE.ExtrudeGeometry(arm, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: cnc ? 0.003 : 0.002, bevelSegments: cnc ? 3 : 2, curveSegments: 10 });
       geo.translate(0, 0, -depth / 2);
       geo.rotateY(Math.PI / 2);
       if (s < 0) geo.rotateX(Math.PI);
@@ -685,7 +694,7 @@ export function crankset(part, M, { crank = 0.17, armX = ARM_X, wide = 0, bolts 
         face.rotateY(s * Math.PI / 2); if (s < 0) face.rotateX(Math.PI);   // facing outwards on both sides
         put(g, face, M(part.color === 0x26262a ? 0x45474d : broad ? 0xe4e7ec : 0xdadde2), [s * (armX + depth / 2 + 0.0021), 0, 0]);
       }
-      const face = armX + depth / 2 + (cnc ? 0.0035 : 0.002);      // the arm's outer face, bevel and all: what is on it has to stand proud of this
+      const face = armX + depth / 2 + bevel;      // the arm's outer face, bevel and all: what is on it has to stand proud of this
       if (ext && bolted) {                       // an extractor cap on both arms: a threaded ring, two holes for the pin spanner, the arm bolt's hex in the middle
         discX(g, dark, 0.0136, 0.0012, s * face, 0, 0, 20);
         discX(g, capM, 0.0124, 0.003, s * face, 0, 0, 20);

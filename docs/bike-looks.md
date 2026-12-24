@@ -80,3 +80,7 @@ Making bikes and parts look like the real ones. Looks only, for the most part.
   round it in turns), coloured by `TRIM`. A new rack or bag needs a row, or it gets the plain one. `lamp`'s `style` is now each light's own shape (halogen, pair, hid, block, drum, can, dynamo; band, stick, spot worn), and
   `tailLight`'s egg, block, strap, bar, bullet. A rear light goes on the back of a seat bag when there is one, and a `mount: 'rack'` one on the rear rack. The lens stays a mesh of its own (`userData.lens`,
   `tailLens`): main.js lights it. Parts for the four newer bag places had a red toolbox for a tile; they have their picture now. A bike with a basket, panniers, a frame bag and two lights: 175,000 triangles to 196,000, a `lite` one 89,000 to 96,000.
+- Pedals out of the cranks (Finn, 2026-12-24: "The pedals sit kind of like in the cranks. Make sure they come out of the cranks properly"). Looks only. Every pedal's middle was 120 mm out whatever its width, so a wide
+  one's inner end was as much as 2 cm inside the arm. A pedal is now placed from the arm's outer face (`eyeFace` and `pedalOut` in partMesh.js): a collar against the arm, bare axle, then the pedal, 5 mm of air at the least between
+  its inner boss and the arm. Clip pedals sit 53 mm out from the arm to their middle. The feet follow the pedals, so the rider stands about 1.5 to 2.5 cm wider a side. check.mjs tries every pedal on every crank. The
+  5 mm and 53 mm are guesses from how real ones look.
