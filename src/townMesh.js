@@ -37,7 +37,7 @@ export function buildTown({ BUILDINGS, STORE, POST, LAMPS, height, facing }) {
       }
     }
   };
-  for (const q of [STORE, POST]) if (q) sides(q.box, height(q.x, q.z), q.face, [1.6]);
+  for (const q of [STORE, POST]) if (q && !q.box.own) sides(q.box, height(q.x, q.z), q.face, [1.6]);
   BUILDINGS.forEach((b, n) => {
     if (!b.front) return;
     const id = OWN[b.front.sign] ?? (b.front.clock ? 'town-clock' : null);
