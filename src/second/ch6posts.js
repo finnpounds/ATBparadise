@@ -71,8 +71,7 @@ export function posts(D) {
     const look = D.V(0, 0, 0), to = D.V(0, 0, 0), sun = () => { const s = D.scene.children.find(o => o.isDirectionalLight); return to.copy(s.position).sub(s.target.position).normalize(); }, toward = (x, y, z) => to.set(x, y, z).sub(D.camera.position).normalize();
     const want = [['the light', () => look.dot(toward(LIGHT.x, height(LIGHT.x, LIGHT.z) + 10, LIGHT.z)) > 0.9, 'That’s the one for the front.'], ['the sun', () => { const s = sun(), d = Math.hypot(s.x, s.z) * Math.hypot(look.x, look.z) || 1; return (s.x * look.x + s.z * look.z) / d > 0.9; }, 'It’s never held still for me.'], ['Ida', () => { const d = toward(F.want.x, F.want.y + 1.2, F.want.z); return look.dot(d) > 0.93; }, 'Oh. Well. Somebody ought to be in it.']];
     const left = () => want.filter(w => !w.got), words = () => `Ida’s book: ${left().map(w => w[0]).join(', ')}`;
-    const off = talks(F, () => !near(at, 60) ? ['It’ll wait.'] : left().length ? [`I still need ${left()[0][0] === 'Ida' ? 'one with somebody in it' : left()[0][0]}.`] : ['Look at it go.'], 'talk to Ida');
-    yield* wait(() => near(at, 16)); yield* D.talk(F, ['I’m making a book of what there is.', 'It’s been like this for hours. I think it’s waiting for you.', 'Use mine.']); off();
+    yield* wait(() => near(at, 16)); yield* D.talk(F, ['I’m making a book of what there is.', 'It’s been like this for hours. I think it’s waiting for you.', 'Use mine.']);
     D.goal(words(), at, ' · 0 of 3'); let taken = state.photos ?? 0;
     const lend = D.offer(() => F.want, 'use Ida’s camera', () => D.host.activities.takePicture(), 4.5);
     while (left().length) {
