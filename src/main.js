@@ -128,6 +128,7 @@ import { stepWeather, rainHeavy, rainVeil, rainName, SKIES } from './weather.js'
 import { when as whenItIs } from './outlook.js';
 import { SUNSETS, sunsetFor, phaseAt, litOf, lowSun } from './evening.js';
 import * as bigSky from './bigsky.js';
+import { bringUp, pairSays, pairSpot, slept } from './skytalk.js';
 import { stage, loaded } from './loading.js';
 import { seen as padKindSeen, padKind } from './pad.js';
 import { createTriggers } from './triggers.js';
@@ -3151,6 +3152,27 @@ function groupFrame(dt) {
     if (gang.away > 60) { riders.endGroup(); toast(`The group rode on without you. ${gang.ride.name} another time.`, 5); gang = null; state.groupRiding = false; }
   }
 }
+// The day after a big night two of the crowd stand outside the co-op, one who saw it and one who slept, and have it out when you come by (skytalk.js).
+let skyTwo = null;   // { n, a, b, x, z, said }
+function skyPair(x, z) {
+  const n = week(state).n, W = world.WORKSHOPS[0], d = Math.hypot(W.door[0] - x, W.door[1] - z), L = state.clock < 19 && bigSky.lastNight(state, n);
+  if (skyTwo && (!L || skyTwo.said && d > 120)) { for (const r of [skyTwo.a, skyTwo.b]) if (r.at === r.skyAt) riders.join(r, false); skyTwo = null; }
+  if (!L || L.told.includes('co-op') || SECOND) return;
+  if (!skyTwo && d < 250) {
+    // Off the trails, or from a hangout out of your sight, as a party takes them (hangouts.js).
+    const folk = riders.riders.filter(r => r.crowd && (!r.at || r.at.hub && !r.at.leaving && !r.sesh) && !r.broken && !r.group && !r.race && !r.quest && Math.hypot(r.x - x, r.z - z) > (r.at ? 150 : 60)), spot = pairSpot(world);
+    const a = folk.find(r => !slept(L, r.id)), b = folk.find(r => slept(L, r.id));
+    if (!a || !b || !spot) return;
+    const [pa, pb, ba, bb] = spot, along = Math.atan2(pb[0] - pa[0], pb[1] - pa[1]);
+    for (const [r, stand, bikeAt, face] of [[a, pa, ba, along], [b, pb, bb, along + Math.PI]]) { r.goal = null; riders.gather(r, bikeAt[0], bikeAt[1], along, stand); Object.assign(r.at, { facing: face, face }); r.skyAt = r.at; }
+    skyTwo = { a, b, x: (pa[0] + pb[0]) / 2, z: (pa[1] + pb[1]) / 2 };
+  }
+  if (!skyTwo || skyTwo.said || Math.hypot(skyTwo.x - x, skyTwo.z - z) > 9 || speech || activities.busy()) return;
+  const { a, b } = skyTwo;
+  skyTwo.said = true; L.told.push('co-op', a.id, b.id);
+  say(lineOf(a.name, a.name, pairSays(state, n, a.name, b.name).map(([who, w]) => `${who}: “${w}”`).join(' '), 7, { at: { x: skyTwo.x, z: skyTwo.z }, spoken: true }));
+  save();
+}
 const groupHere = (x = bike.x, z = bike.z) => gang?.waiting && Math.hypot(gang.start[0] - x, gang.start[1] - z) < 6 && Math.hypot(bike.vx, bike.vz) < 3;   // in among them, not the whole street (it was 15 m)
 function groupMenu() {
   activities.menu(gang.ride.name, [
@@ -3205,7 +3227,7 @@ function joinRider(r) {
     state.boost = Math.max(state.boost, COFFEE_LASTS);
     bike.tune = tuneNow();
     riders.join(r, false);
-    speak(r.name, 'Coffee outside', `“${CHAT[Math.floor(Math.random() * CHAT.length)]}”`, 7);
+    speak(r.name, 'Coffee outside', `“${bringUp(state, week(state).n, r.id) ?? CHAT[Math.floor(Math.random() * CHAT.length)]}”`, 7);
     sound.pickup();
     save();
   } }, theirBike(r)]);
@@ -3791,7 +3813,7 @@ function hangDone(r, result) {
         setTimeout(() => toast(`★ ${r.name}'s stash is marked on your map, ${US.far(near.d)} ${compass(near.s.x - bike.x, near.s.z - bike.z)}. Follow the star.`, 6), 400);
       }
     }
-    const line = result === 'chat' ? r.chat[Math.floor(Math.random() * r.chat.length)] : ['Good to see you out here.', 'Right, better get going. Ride safe.', 'That hit the spot. See you round.'][Math.floor(Math.random() * 3)];
+    const line = result === 'chat' ? bringUp(state, week(state).n, r.id) ?? r.chat[Math.floor(Math.random() * r.chat.length)] : ['Good to see you out here.', 'Right, better get going. Ride safe.', 'That hit the spot. See you round.'][Math.floor(Math.random() * 3)];
     speak(r.name, result === 'chat' ? `${r.name} stops for a chat` : 'See you out there', `“${line}${tip}”`, tip ? 10 : 7);
     save();
 }
@@ -4189,7 +4211,10 @@ function weatherNow(dt) {
   stepWind(state.wind, dt, W.raining && !['passing', 'sun', 'drizzle'].includes(W.kind));
   if (!SECOND && state.settings.daynight && (skyAsk -= dt) <= 0) { skyAsk = 1; bigSky.decide(state, week(state).n, year.showers);   // is tonight a big one (bigsky.js)
     const S = state.clock > 12 ? bigSky.amount(state, week(state).n) : 0, k = state.bigsky?.kind;      // and those out riding stop to look at it: at the moon, the comet, the south's Milky Way, or between the sunset and the northern lights
-    riders.gaze(S > 0.7 && !W.raining, bike, k === 'autumn' ? Math.atan2(moonDir.x, moonDir.z) : k === 'spring' ? Math.atan2(sunDir.x, sunDir.z) - 0.42 : k === 'summer' ? -0.35 : -2.3); }
+    riders.gaze(S > 0.7 && !W.raining, bike, k === 'autumn' ? Math.atan2(moonDir.x, moonDir.z) : k === 'spring' ? Math.atan2(sunDir.x, sunDir.z) - 0.42 : k === 'summer' ? -0.35 : -2.3);
+    const at = activities.walker()?.position ?? bike;
+    skyPair(at.x, at.z);
+    if (S > 0.5 && !W.raining) bigSky.watch(state, 1, riders.riders.filter(r => r.at?.gaze && Math.hypot(r.x - bike.x, r.z - bike.z) < 60).map(r => r.id)); }
 }
 // Rain and snow falling round the camera, eased in and out with the shower, and the rider's clothes wet by it.
 // The drops and flakes stay put in the world as the camera moves (they used to ride along with it, so riding through the

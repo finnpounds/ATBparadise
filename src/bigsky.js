@@ -18,6 +18,7 @@ export const KINDS = {
   spring: 'a comet with its tail up over the last of the sunset, a thin moon beside it',
 };
 export const FULL = 45, FIRST = 20;       // what it takes, and what a new rider starts with
+const UP = 5, SEEN = 20;                  // the hour people are up again, and the seconds under it that count as having seen it
 const SKIES_OK = ['clear', 'fair', 'high', 'mackerel', 'broken'];
 
 const own = s => s.bigsky ??= { luck: FIRST, night: null, kind: null, seen: 0 };
@@ -49,16 +50,27 @@ export function dryThrough(W, from, to, showers = 1) {
 export function decide(state, n, showers = 1, C = CLIMATE) {
   const B = own(state), h = state.clock, t = state.year, { set } = sunTimes(t, C), W = state.weather;
   if (B.night != null) {
-    if (nightOf(n, h) > B.night) { B.night = B.kind = null; B.seen++; return ''; }                // it was last night
+    if (n > B.night + 1 || n > B.night && h >= UP) {                 // it was last night: what there is to say of it
+      B.last = { n: B.night, kind: B.kind, saw: (B.up ?? 0) >= SEEN, beside: B.beside ?? [], told: [] };
+      B.night = B.kind = null; B.seen++; return '';
+    }
     if (h > 12 && h < set - 0.2 && !dryThrough(W, minutesTo(h, set, t, state.settings) * 60, minutesTo(h, set, t, state.settings) * 60 + 60, showers) || W.raining && h > set - 0.2 && h < set + 1) { B.night = B.kind = null; B.luck = FULL; return 'off'; }
     return '';
   }
   if (B.luck < FULL || h < 9 || h > set - 0.6) return '';
   const from = minutesTo(h, set - 0.3, t, state.settings) * 60, to = minutesTo(h, set + 3, t, state.settings) * 60 + 90;
   if (!dryThrough(W, from, to, showers)) return '';
-  B.night = n; B.kind = kindFor(t, C); B.luck = 0;
+  B.night = n; B.kind = kindFor(t, C); B.luck = 0; B.up = 0; B.beside = [];
   return 'on';
 }
+// You are out under it: dt seconds more, with these riders stood by you (ids).
+export function watch(state, dt, ids = []) {
+  const B = own(state);
+  B.up = (B.up ?? 0) + dt; B.beside ??= [];
+  for (const id of ids) if (!B.beside.includes(id)) B.beside.push(id);
+}
+// The big night just gone, all of the day after it, or null: { n, kind, saw: you were out under it, beside, told }.
+export const lastNight = (state, n) => { const L = state.bigsky?.last; return L && n === L.n + 1 && state.clock >= UP ? L : null; };
 // How much of it there is now, 0 to 1: coming in as the sun reaches the horizon, whole by the time it is down, gone by two.
 const S = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 export function amount(state, n, C = CLIMATE) {

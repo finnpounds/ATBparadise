@@ -7267,6 +7267,23 @@ if (MAP_ID === 'homespoke') {   // the cat's rounds: every stop got to, by a way
   if (bad.length) fail.push(`the cat's rounds: ${bad.slice(0, 5).join('; ')}`);
   console.log(`The cat's rounds: ${R.stops.length - 1} stops in ${Math.round(R.long)} m; followed on a bike it is home in ${day(T)} minutes at ${Math.floor(h)}:00, waiting ${backs} time(s); left alone it is at every one within ${(late * 60).toFixed(0)} min of its hour`);
 }
+{   // The day after a big night (skytalk.js): the two outside the co-op have room, some saw it and some slept, and each says it once, all of the next day and no longer
+  const T = await import('./src/skytalk.js'), Big = await import('./src/bigsky.js'), W = await import('./src/world.js'), { createRiders } = await import('./src/riders.js');
+  const folk = createRiders(() => 0.5).riders.filter(r => r.crowd).map(r => r.id), bad = [];
+  if (!T.pairSpot(W)) bad.push('no room outside the co-op');
+  for (const kind of Object.keys(Big.KINDS)) for (const out of [0, 60]) for (let n = 0; n < 12; n++) {
+    const s = { clock: 2, year: 7.5, settings: { daynight: true }, weather: { raining: false, next: 9e3 }, bigsky: { luck: 0, night: n, kind, seen: 0 } };
+    if (out) Big.watch(s, out, [folk[0]]);
+    Big.decide(s, n + 1); if (T.ofLastNight(s, n + 1, folk[1])) bad.push('said while it is still on');
+    s.clock = 6; Big.decide(s, n + 1);
+    const L = Big.lastNight(s, n + 1), asleep = folk.filter(id => T.slept(L, id)).length, words = [...folk.map(id => T.bringUp(s, n + 1, id)), T.ofLastNight(s, n + 1, 'shop 0'), ...T.pairSays(s, n + 1, 'Ari', 'Moss').map(q => q[1])];
+    if (L?.saw !== !!out || !asleep || asleep === folk.length || out && T.slept(L, folk[0])) bad.push(`${kind} ${n}: ${asleep} of ${folk.length} slept`);
+    if (words.some(w => !w || /undefined|\b(IT|S|B)\b/.test(w))) bad.push(`words: ${words.find(w => !w || /undefined|\b(IT|S|B)\b/.test(w))}`);
+    if (T.bringUp(s, n + 1, folk[1]) || T.ofLastNight(s, n + 2, folk[1])) bad.push('said twice, or a day late');
+  }
+  if (bad.length) fail.push(`the day after a big night: ${[...new Set(bad)].slice(0, 4).join('; ')}`);
+  console.log(`The day after a big night: ${folk.length} riders with something to say of it, and room for two outside the co-op`);
+}
 {   // Second Best Day Ever: every place its day asks for is on its island, on land, with nothing solid on it
   const { PLACES } = await import('./src/second/places.js'), W = await import('./src/world.js'), P = PLACES[MAP_ID], bad = [];
   if (P) {
