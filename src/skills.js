@@ -110,7 +110,7 @@ export const BOUGHS = [
       ask: 'It’s a wheelie for lazy people. No pedaling at all.', keep: 'Hips back and low, arms straight. You steer it with your knees. You don’t pull up, you push your feet forward.' },
     { id: 'r180', name: 'Hop a 180', at: 'path', show: '180', task: [2, 'Two 180s'], enough: 15, read: list('180', '540'), how: move('180'),
       ask: 'Hop, turn your head, and the bike comes along. Then you’re going backwards, which is a whole other thing.', keep: 'Look where you want to end up before you leave the ground. The shoulders go, then the hips, and the bike is last.' },
-    { id: 'stall', name: 'Stall on a log', at: 'log', show: 'hop', task: [1, 'Stall on it, then hop off'], enough: 12, read: list('stall', 'frontstall', 'rearstall', 'nosepick', 'backstall'), how: move('stall'),
+    { id: 'stall', name: 'Stall on a log', at: 'log', show: 'stall', task: [1, 'Stall on it, then hop off'], enough: 12, read: list('stall', 'frontstall', 'rearstall', 'nosepick', 'backstall'), how: move('stall'),
       ask: 'You hop up on it and then you just live there for a second.', keep: 'Both brakes on before you land. If the wheels can turn, they will, and the log’s not that wide.' },
     { id: 'whip', name: 'Whip', at: 'jump', show: 'whip', task: [2, 'Two whips'], enough: 15, read: list('whip'), how: move('whip'),
       ask: 'Lean it over on the way up, then let it come back. The letting it come back is important.', keep: 'It starts on the lip, not in the air. Carve a little as you leave the ground, and it swings back by itself.' },

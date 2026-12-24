@@ -141,6 +141,7 @@ import { layMachines, liftWorks, ask as askMachines } from './machines.js';
 import { layMainStreet } from './mainstreet.js';
 import { layTowns, STREET, TOWNS } from './towns.js';
 import { buildStreet } from './cityMesh.js';
+import { layTree } from './treespot.js';
 import { clearThings } from './clearance.js';
 import { layFloors, ferryDock, farDock } from './floors.js';
 import { createMachineMesh } from './machineMesh.js';
@@ -194,6 +195,7 @@ layMachines();           // and what can be stopped and mended there, with the p
 layTowns({ clock: !repairs.on(state) });   // The Big Ring's towns filled in: brick blocks, sidewalks, a square (towns.js)
 layMainStreet();         // the counters along its streets (mainstreet.js)
 world.layTowers();       // the lookout towers' stairs, for feet (towers.js)
+layTree();               // the skill tree in your yard, clear of all of it (treespot.js)
 clearThings();           // then whatever tree, bush or fern grows through any of it comes out (clearance.js)
 layFloors();             // and now that nothing more is to be placed, what is built over the ground is there to stand on (floors.js)
 

@@ -1,0 +1,182 @@
+// The skill tree close up: walk up to it at home, or Skill tree on the pause menu, and the tree itself is the menu. You go from apple to
+// apple with the stick, the keys, or a tap, and the card says what the skill is, how it's done and who teaches it. "Go and learn it" is all
+// it takes: the teacher heads there and the star goes with them (school.js). The world waits while it's open. At home by day you look at the
+// real one in the yard; anywhere else, or after dark, at the same tree in front of the place you stopped, out of focus.
+import * as THREE from 'three';
+import { BOUGHS, PAY, TEACHER, looks, count, tree, eaten, learning } from './skills.js';
+import { along, appleAt, side, WIDE } from './skilltree.js';
+import { legend, label } from './pad.js';
+import * as US from './units.js';
+
+const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const FOV = 48, EYE = [0, 1.42, 5.3], LOOK = [0, 0.84, 0], VEIL = 0x141a18;
+
+// tree(): the drawn tree in the yard, or null when it isn't built; fresh(): another just like it, to look at from afar; still(): the place
+// you stopped, blurred (a canvas or an address); day(): is there light to see it by; pay attention to `go` { learn, drop, eat, why, where }.
+export function createTreeView({ state, scene, renderer, camera, tree: yard, fresh, still, day, go }) {
+  document.head.appendChild(document.createElement('style')).textContent = `
+    #tree { --foot: 54px; position: fixed; inset: 0; z-index: 6; color: #f3efe4; font: 14px/1.4 "Avenir Next", "Nunito Sans", "Helvetica Neue", Arial, sans-serif; background: linear-gradient(transparent 52%, rgba(20, 26, 24, .7) 66%); cursor: pointer; user-select: none; -webkit-user-select: none; }
+    #tree[hidden] { display: none; }
+    #tree .b { position: absolute; white-space: nowrap; text-shadow: 0 1px 3px rgba(0, 0, 0, .75), 0 0 10px rgba(0, 0, 0, .45); transform: translateY(-50%); }
+    #tree .b.l { text-align: right; transform: translate(-100%, -50%); }
+    #tree .b b { display: block; font: 800 16px/1.1 "Avenir Next Condensed", "Arial Narrow", Arial, sans-serif; letter-spacing: .05em; text-transform: uppercase; color: #fff; }
+    #tree .b.on b { color: var(--gold); }
+    #tree .b span { font-size: 13px; }
+    #tree .ring { position: absolute; left: 0; top: 0; width: 40px; height: 40px; margin: -20px 0 0 -20px; box-sizing: border-box; border: 3px solid var(--gold); border-radius: 50%; box-shadow: 0 0 0 1.5px rgba(20, 20, 20, .5), inset 0 0 0 1.5px rgba(20, 20, 20, .5); }
+    #tree .tag { position: absolute; left: 0; top: 0; padding: 3px 10px; border-radius: 6px; background: rgba(19, 22, 21, .92); font-weight: 700; white-space: nowrap; }
+    #tree .now { position: absolute; left: 0; top: 0; width: 15px; height: 15px; margin: -34px 0 0 -7px; color: var(--gold); font-size: 15px; line-height: 1; text-shadow: 0 1px 2px #000; }
+    #tree .card { position: absolute; left: 50%; bottom: calc(var(--foot) + 12px); transform: translateX(-50%); width: min(1040px, calc(100vw - 32px)); box-sizing: border-box; display: flex; gap: 28px; padding: 15px 24px 16px; border-radius: 12px; background: rgba(19, 22, 21, .93); box-shadow: 0 6px 24px rgba(0, 0, 0, .3); cursor: default; }
+    #tree .card > div { flex: 1 1 0; min-width: 0; }
+    #tree .over { color: var(--gold); font: 800 13px/1.2 "Avenir Next Condensed", "Arial Narrow", Arial, sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+    #tree h2 { margin: 3px 0; font-size: 26px; line-height: 1.1; font-weight: 750; }
+    #tree p { margin: 0; font-size: 15px; color: #d5d3c9; }
+    #tree p.how { margin-top: 7px; font-size: 14.5px; color: #f3efe4; }
+    #tree blockquote { margin: 0; padding-left: 14px; border-left: 3px solid var(--orange); font-size: 16px; line-height: 1.42; }
+    #tree cite { display: block; margin-top: 2px; font-style: normal; font-size: 13.5px; color: #b3b6ae; }
+    #tree .facts { display: flex; flex-wrap: wrap; gap: 3px 20px; margin-top: 9px; color: #b3b6ae; font-size: 14.5px; }
+    #tree .facts b { color: #fff; font-weight: 650; }
+    #tree .legend { position: absolute; }
+    body:has(#tree:not([hidden])) :is(#touch, #goal, #prompt, #found, #subtitle, #dare, #trailsign, #toast, .hud, #legs, #power, #minimap, #credit) { visibility: hidden; }
+    @media (max-width: 900px) { #tree .card { gap: 18px; padding: 12px 16px; } #tree h2 { font-size: 21px; } #tree blockquote, #tree p { font-size: 14px; } #tree .b b { font-size: 13px; } #tree .b span { font-size: 11px; } }
+    @media (max-width: 640px) { #tree .card { flex-direction: column; gap: 10px; } #tree .b { display: none; } #tree .b.on { display: block; left: 50% !important; top: 26px !important; transform: translate(-50%, 0); text-align: center; } }
+    @media (max-height: 480px) and (orientation: landscape) { #tree { --foot: 38px; } #tree .card { bottom: calc(var(--foot) + 5px); padding: 7px 14px 8px; gap: 16px; } #tree h2 { font-size: 17px; margin: 1px 0; } #tree .over { font-size: 11px; }
+      #tree p, #tree p.how, #tree blockquote { font-size: 12.5px; line-height: 1.3; margin-top: 2px; } #tree p.state { display: none; } #tree .facts { font-size: 12px; margin-top: 4px; } #tree cite { display: none; } }`;
+  const el = document.body.appendChild(document.createElement('div'));
+  el.id = 'tree'; el.hidden = true;
+  el.innerHTML = `${BOUGHS.map((b, k) => `<div class="b ${side(k) < 0 ? 'l' : 'r'}" data-k="${k}"></div>`).join('')}<i class="now" style="font-style:normal">★</i><div class="ring"></div><div class="tag"></div><div class="card"><div></div><div></div></div><nav class="legend"></nav>`;
+  const names = [...el.querySelectorAll('.b')], [nowEl, ring, tag, card, foot] = [...el.children].slice(8), [left, right] = card.children;
+
+  const cam = new THREE.PerspectiveCamera(FOV, 1, 0.1, 6000), veil = new THREE.Mesh(new THREE.PlaneGeometry(80, 40), new THREE.MeshBasicMaterial({ color: VEIL, transparent: true, opacity: 0, depthWrite: false, fog: false }));
+  veil.position.set(0, 1, -0.5);
+  let K = 0, I = 0, pad = false, closed = 0, t = 0, mine = null, stage = null, back = null, moved = true, size = '', bitten = 0;
+  const from = { p: new THREE.Vector3(), q: new THREE.Quaternion(), f: 58 }, to = { p: new THREE.Vector3(), q: new THREE.Quaternion() }, v = new THREE.Vector3();
+  const on = () => mine ?? yard();
+  const touch = () => document.body.classList.contains('touching');
+  const skill = () => BOUGHS[K].skills[I];
+
+  // Away from it, or in the dark: the tree by itself, lit from over your shoulder, before a blur of where you are.
+  function setStage() {
+    stage = new THREE.Scene();
+    back = new THREE.CanvasTexture(still()); back.colorSpace = THREE.SRGBColorSpace;
+    stage.background = back;
+    const sun = new THREE.DirectionalLight(0xfff0d8, 2.6); sun.position.set(-3, 5, 6);
+    stage.add(sun, new THREE.HemisphereLight(0xdfe8f2, 0x6a6048, 1.5), mine = fresh());
+  }
+  function drop() {
+    veil.removeFromParent();
+    if (stage) { mine?.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); back?.dispose(); }
+    stage = mine = back = null;
+  }
+  function aim() {                                                          // back far enough that both posts show, and the names beside them on a wide screen
+    const w = innerWidth, h = innerHeight, asp = w / h, g = on(), far = Math.max(EYE[2], (WIDE + (w > 640 ? 0.75 : 0.35)) / (Math.tan(FOV / 2 * Math.PI / 180) * asp));
+    cam.aspect = asp;
+    g.updateMatrixWorld(true);
+    to.p.set(EYE[0], EYE[1] + (far - EYE[2]) * 0.05, far).applyMatrix4(g.matrixWorld);
+    const m = new THREE.Matrix4().lookAt(to.p, v.set(LOOK[0], LOOK[1] - (h < 480 ? 0.12 : 0), LOOK[2]).applyMatrix4(g.matrixWorld), new THREE.Vector3(0, 1, 0));
+    to.q.setFromRotationMatrix(m);
+    size = `${w}x${h}`; moved = true;
+  }
+  const px = p => { v.set(...p).applyMatrix4(on().matrixWorld).project(cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; };
+
+  function words() {
+    const q = skill(), b = BOUGHS[K], T = tree(state), at = looks(state, q), n = T.n[q.id] ?? 0, lesson = learning(state), mineNow = lesson?.id === q.id, why = go.why(q), where = !why && go.where(q);
+    const says = at === 2 ? 'You’ve got this down.' : at === 1 ? `You’ve done it ${n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`}. Get it down and it turns red.` : 'Not done yet.';
+    left.innerHTML = `<div class="over">${esc(b.name)}${at === 2 ? ' · red' : at === 1 ? ' · green' : ''}</div><h2>${esc(q.name)}</h2><p class="state">${esc(says)}</p><p class="how">${esc(label(q.how(pad, touch(), state)))}.</p>`;
+    const facts = [];
+    if (mineNow) facts.push(`<b>★ ${esc(label(lesson.step === 'try' ? `${q.task[1]}${q.task[0] > 1 ? `, ${lesson.got} so far` : ''}` : `${TEACHER[b.who]} is waiting for you`))}</b>`); else facts.push(`<b>${esc(q.task[1])}</b>`);
+    if (!(T.taught ?? []).includes(q.id)) facts.push(`<b>${PAY}</b> caps`);
+    if (why) facts.push(esc(why)); else if (where) facts.push(where.d > 40 ? `<b>${US.far(where.d)}</b> ${where.dir}` : 'Right here');
+    right.innerHTML = `<blockquote>${esc(at === 2 ? q.keep : q.ask)}<cite>${TEACHER[b.who]}</cite></blockquote><div class="facts">${facts.map(f => `<span>${f}</span>`).join('')}</div>`;
+    names.forEach((e, k) => { const c = count(state, BOUGHS[k]), r = count(state, BOUGHS[k], 2); e.classList.toggle('on', k === K); e.innerHTML = `<b>${esc(BOUGHS[k].name)}</b><span>${TEACHER[BOUGHS[k].who]} · ${r === 8 ? 'all 8 red' : `${c} of 8`}</span>`; });
+    tag.textContent = q.name;
+    const G = (p, k) => touch() ? '' : pad ? p : k, near = !stage;
+    foot.innerHTML = legend([!touch() && { k: G('L stick', '← →'), what: 'Look round the tree' }, at === 2 && near && { k: G('□', 'E'), what: eaten(state, q.id) ? 'Picked. Back tomorrow' : 'Pick it and eat it', act: 'eat', off: eaten(state, q.id) }, '|',
+      { k: G('◯', 'Esc'), what: 'Back', act: 'close' }, mineNow ? { k: G('✕', 'Enter'), what: 'Leave the lesson', act: 'go', main: true } : { k: G('✕', 'Enter'), what: at === 2 ? 'Go over it again' : 'Go and learn it', act: 'go', main: true, go: true, off: !!why }]);
+    moved = true;
+  }
+  function marks() {
+    const p = px(appleAt(K, I)), low = card.getBoundingClientRect().top;
+    ring.style.transform = `translate(${p[0]}px, ${p[1]}px)`;
+    tag.style.transform = `translate(${p[0]}px, ${Math.min(p[1] + 26, low - 30)}px) translateX(-50%)`;
+    const l = learning(state);
+    nowEl.hidden = !l;
+    if (l) { const a = px(appleAt(l.skill.k, l.skill.i)); nowEl.style.transform = `translate(${a[0]}px, ${a[1]}px)`; }
+    names.forEach((e, k) => { const s = side(k), a = px([s * (WIDE + 0.32), along(k, 0.6)[1], 0]); e.style.left = `${s < 0 ? Math.max(a[0], e.offsetWidth + 8) : Math.min(a[0], innerWidth - e.offsetWidth - 8)}px`; e.style.top = `${a[1]}px`; });
+    moved = false;
+  }
+  function step(dx, dy) {
+    const s = side(K);
+    if (dy) { const n = K + dy * 2; if (n >= 0 && n < 8) K = n; }
+    if (dx) { if (I === 0 && dx !== s) K ^= 1; else I = Math.max(0, Math.min(7, I + dx * s)); }
+    words();
+  }
+  function act(what) {
+    const q = skill();
+    if (what === 'close') return api.close();
+    if (what === 'eat') { if (!stage && looks(state, q) === 2 && !eaten(state, q.id)) { go.eat(q); bitten = 1; words(); } return; }
+    if (what !== 'go') return;
+    if (learning(state)?.id === q.id) { go.drop(q); return words(); }
+    if (go.why(q)) return;
+    api.close(); go.learn(q);
+  }
+  el.addEventListener('click', e => {
+    const b = e.target.closest('[data-do]');
+    if (b) return act(b.dataset.do);
+    if (e.target.closest('.card, .legend')) return;
+    const n = e.target.closest('.b');
+    if (n) { K = +n.dataset.k; return words(); }
+    let best = null, d = 60;
+    for (let k = 0; k < 8; k++) for (let i = 0; i < 8; i++) { const [x, y] = px(appleAt(k, i)), r = Math.hypot(x - e.clientX, y - e.clientY); if (r < d) { d = r; best = [k, i]; } }
+    if (best) { [K, I] = best; words(); }
+  });
+
+  const api = {
+    isOpen: () => !el.hidden, atHome: () => !stage,
+    justClosed: () => performance.now() - closed < 700,
+    // near: you are standing by it. id: a skill to open on, or the lesson you are on, or the first on it still to do.
+    open(near, id = learning(state)?.id) {
+      const q = BOUGHS.flatMap(b => b.skills).find(q => q.id === id) ?? (moved && K === 0 && I === 0 ? BOUGHS.flatMap(b => b.skills).find(q => !looks(state, q)) : null);
+      if (q) { K = q.k; I = q.i; }
+      el.hidden = false;
+      if (!(near && yard() && day() && innerWidth > innerHeight * 1.2)) setStage();
+      (stage ?? scene).add(veil); veil.position.set(0, 1, -0.5);
+      const g = on(); g.updateMatrixWorld(true);
+      veil.quaternion.copy(g.quaternion); veil.position.applyMatrix4(g.matrixWorld);
+      from.p.copy(camera.position); from.q.copy(camera.quaternion); from.f = camera.fov;
+      t = stage ? 1 : 0;
+      aim(); words();
+    },
+    close() { if (el.hidden) return; el.hidden = true; closed = performance.now(); drop(); },
+    frame(nav, dt) {
+      if (!!nav !== pad) { pad = !!nav; words(); }
+      if (nav) {
+        if (nav.close) return api.close();
+        if (nav.left) step(-1, 0); if (nav.right) step(1, 0); if (nav.up) step(0, 1); if (nav.down) step(0, -1);
+        if (nav.square) act('eat');
+        if (nav.cross) { act('go'); if (el.hidden) return; }
+      }
+      if (bitten && on()) { bitten = 0; moved = true; }
+      if (size !== `${innerWidth}x${innerHeight}`) aim();
+      if (t < 1) { t = Math.min(1, t + dt / 0.7); moved = true; }
+      const k = t * t * (3 - 2 * t);
+      cam.position.lerpVectors(from.p, to.p, stage ? 1 : k); cam.quaternion.slerpQuaternions(from.q, to.q, stage ? 1 : k); cam.fov = stage ? FOV : from.f + (FOV - from.f) * k;
+      cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+      veil.material.opacity = (stage ? 0.6 : 0.64) * k;
+      el.style.opacity = Math.max(0, (t - 0.5) * 2);
+      if (moved) marks();
+      renderer.render(stage ?? scene, cam);
+    },
+    key(e) {
+      const c = e.code;
+      if (c === 'ArrowLeft' || c === 'KeyA') step(-1, 0);
+      else if (c === 'ArrowRight' || c === 'KeyD') step(1, 0);
+      else if (c === 'ArrowUp' || c === 'KeyW') step(0, 1);
+      else if (c === 'ArrowDown' || c === 'KeyS') step(0, -1);
+      else if (e.repeat) return;
+      else if (c === 'Enter' || c === 'NumpadEnter' || c === 'Space') act('go');
+      else if (c === 'KeyE' || c === 'KeyX') act('eat');
+      else if (c === 'Escape' || c === 'Backspace') api.close();
+    },
+  };
+  return api;
+}
