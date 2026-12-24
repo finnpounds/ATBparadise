@@ -1,36 +1,24 @@
 // The second half of chapter ten of Second Best Day Ever: on the bike, no cast, in the snow. The ride down through everybody stopped dead, home by the one light
 // there is, the window, and what is left in the snow afterward. No music in any of it, and nothing is explained: not the ride, and not the track.
 import * as THREE from 'three';
-import { TOWN, MADE } from './cast.js';
+import { MADE } from './cast.js';
 import { buildRagdoll, poseRagdoll, poseBike } from '../bikeMesh.js';
-import { layHand } from '../handheld.js';
-import { createArm, theCat, laptop, solid, B, C, dice } from './props.js';
-import { statue, stop, put, says } from './statues.js';
+import { createArm, solid, C, dice } from './props.js';
+import { statue, put } from './statues.js';
 import { CROWD, along, campfire, warm } from './ch10.js';
-import { STORM, snowfall, howl } from './storm.js';
-import { note, noted } from './save.js';
+import { STORM, snowfall, howl, lightsOut } from './storm.js';
+import { after, openHand } from './ch10after.js';
+import { note } from './save.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => v < a ? a : v > b ? b : v, smooth = k => k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k);
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), WHITE = new THREE.MeshLambertMaterial({ color: 0xf6f9fd, flatShading: true });
-// An open hand anywhere, any way round: z the way the fingers point, back the way the back of it faces. side 1 the left, -1 the right.
-function openHand(arm, side, at, elbow, z, back, curl = 0.12, thumb = 0.2) {
-  const y = back.clone().addScaledVector(z, -back.dot(z)).normalize(), x = y.clone().cross(z); if (side > 0) x.negate();
-  arm.root.visible = true; layHand(arm.hand, { at, x, y, z, curl, thumb }); arm.bones(at, elbow);
-}
-
 export function rideHome(D, { way: line }) {
-  const { S, P, sound, host, height, ground, input, b } = D, own = () => window.ownTown, house = () => own()?.at(P.home.x, P.home.z);
+  const { S, P, sound, host, height, ground, input, b } = D, house = () => window.ownTown?.at(P.home.x, P.home.z);
   const way = along([...line.line, ...D.spread([line.line.at(-1), [80, -35.6], [82.6, -31.6], [84.1, -28.9]], 1).slice(1)]);
 
-  // Every light on the island out: houses, lamps, the lighthouse, the lanterns in the wood. Back as they were when the step ends.
-  function blackout() {
-    const T = own(); if (!T) return;
-    for (const h of T.houses.values()) { T.hold(h); for (const w of h.windows) w.set('dark'); h.g.userData.light?.(0); if (h.kind === 'home') h.g.userData.light?.({ lamp: 0, screen: 0, kitchen: 0 }); }
-    const lamps = k => { for (const l of Object.values(T.pieces)) for (const g of l) g.userData.night?.(k); };
-    lamps(0); S.later(() => { lamps(1); for (const h of T.houses.values()) { T.hold(h, false); if (h.kind !== 'home') h.g.userData.light?.(null); } });
-  }
   function storm(k = 1) {
-    host.clock(21.6); host.month(STORM.month); D.sky('snow', { wind: STORM.wind * 0.45, from: STORM.to + Math.PI }); blackout();
+    host.clock(21.6); host.month(STORM.month); D.sky('grey', { wind: STORM.wind * 0.45, from: STORM.to + Math.PI }); lightsOut(D);      // (the flakes are the storm's own)
+    const pale = new THREE.PointLight(0xa9bfe8, 0.75, 0, 0); pale.position.set(-300, 420, -260); D.scene.add(pale); S.later(() => pale.removeFromParent());      // what the snow gives back, with every lamp out
     const flakes = snowfall(D.scene, { wind: STORM.wind * 0.45 }), wind = howl(sound), W = { k, blow: 0.45 }; S.later(() => flakes.root.removeFromParent());
     S.par((function* () { for (;;) { const dt = yield; flakes.step(dt, D.camera.position, W.k); wind(dt, W.blow); } })());
     return W;
@@ -56,7 +44,7 @@ export function rideHome(D, { way: line }) {
       const [e, f] = eyes();
       if (free < 0.001) { right.grip(gr, mid(-1, gr), ax, 0.016, 0.8); return; }
       // Up off the bar, in front of him, over and back.
-      const k = smooth(free), rt = dirOf(V(-1, 0, 0)), up = V(0, 1, 0), hold = e.clone().addScaledVector(f, 0.36).addScaledVector(rt, 0.06).add(V(0, -0.05, 0)), p = gr.clone().lerp(hold, k), el = mid(-1, gr).lerp(e.clone().addScaledVector(rt, 0.2).addScaledVector(up, -0.42).addScaledVector(f, 0.12), k);
+      const k = smooth(free), rt = dirOf(V(-1, 0, 0)), up = V(0, 1, 0), hold = e.clone().addScaledVector(f, 0.31).addScaledVector(rt, 0.035).add(V(0, -0.03, 0)), p = gr.clone().lerp(hold, k), el = mid(-1, gr).lerp(e.clone().addScaledVector(rt, 0.2).addScaledVector(up, -0.42).addScaledVector(f, 0.12), k);
       const fing = p.clone().sub(el).normalize().lerp(up, 0.55 * k).normalize(), a = Math.PI * over, back = f.clone().negate().multiplyScalar(Math.cos(a)).addScaledVector(rt, Math.sin(a)); openHand(right, -1, p, el, fing, back.lerp(up, 1 - k), lerp(0.8, curl, k), lerp(0.7, 0.15, k));
     };
     let first = true; S.par((function* () { for (;;) { const dt = yield; if (!first) return; held(dt); } })());
@@ -91,7 +79,7 @@ export function rideHome(D, { way: line }) {
     }
     D.buttons(null); for (let q = 0; q < 1.6;) { const dt = yield; q += dt; D.ride(dt, { still: true }); D.chase(dt); cat.step(dt, way.length); map.draw(dt, D); }
     // The end of it is in the snow: the last of the way he came, up to the glass.
-    const cut = track.findLastIndex((p, i) => i < track.length - 4 && Math.hypot(p[0] - b.x, p[1] - b.z) > 130); note('track', [...track.slice(Math.max(0, cut)), [84.3, -28.35]]);
+    const cut = track.findLastIndex((p, i) => i < track.length - 4 && Math.hypot(p[0] - b.x, p[1] - b.z) > 130); note('track', [...track.slice(Math.max(0, cut)), [84.2, -28.9], [84.45, -26.9]]);
     yield* S.fade(1, 0.9);
 
     // The cat: ahead of him, always, and if he falls behind it sits down in the road and waits.
@@ -138,7 +126,39 @@ export function rideHome(D, { way: line }) {
       } };
     }
   }
-  return [{ id: 'ride', run: ride }];
+  // ---- The window. One candle, and somebody asleep. ----
+  function* window1() {
+    S.dark = 1; const W = storm(0.8), h = house(), o = h ? h.g : null, at = (x, y, z) => o ? o.localToWorld(V(x, y, z)) : V(P.home.x - x, height(P.home.x, P.home.z) + y, P.home.z - z), dir = (x, y, z) => V(-x, y, -z);
+    const q = at(0.95, 0, 4.3); D.place(q.x, q.z, 0.35); D.show('stand'); D.pose(false, 0.02); b.x = P.home.x; b.z = P.home.z - 5; W.blow = 0.3;
+    h?.g.userData.light?.({ lamp: 0, screen: 0, kitchen: 0 });
+    // Him, as he is in there: on his arms on the desk, the cast on, in front of a dead screen; and the cat, which was out here a moment ago.
+    const him = buildRagdoll({ ...D.HIS, kit: { ...D.HIS.kit, head: 'none' } }), T = 1.24, J = { pelvis: [-0.42, 0.98, 0.92], neck: [-0.5, 1.36, 1.27], head: [-0.53, 1.352, 1.45], shoulderL: [-0.31, 1.33, 1.24], shoulderR: [-0.69, 1.33, 1.24], elbowL: [-0.14, 1.285, 1.45], handL: [-0.36, 1.28, 1.62], elbowR: [-0.86, 1.285, 1.4], handR: [-0.8, 1.285, 1.6], hipL: [-0.32, 0.98, 0.95], hipR: [-0.52, 0.98, 0.95], kneeL: [-0.28, 0.99, 1.35], kneeR: [-0.56, 0.99, 1.35], footL: [-0.28, 0.56, 1.3], footR: [-0.56, 0.56, 1.3] };
+    let t = 0, lift = 0; const doze = n => { const [x, y, z] = J[n], up = /neck|shoulder|head/.test(n) ? 0.006 * Math.sin(t * 1.15) : 0; return at(x, y + up, z).toArray(); }; S.add(him);
+    const cast = createArm(D.scene, { s: -1, cast: true }), mine = createArm(D.scene, { s: -1, bare: false }); S.add(cast.root); S.add(mine.root); mine.root.visible = false; him.userData.sides[1].fore.visible = him.userData.sides[1].hand.visible = false;
+    const cat = D.cat; cat.on = 'held'; const c = at(0.03, T, 1.76); cat.at(c.x, c.y, c.z, Math.PI + 0.25); cat.root.scale.setScalar(0.85); S.later(() => cat.root.scale.setScalar(1));
+    const wax = solid([[C(0.017, 0.019, 0.12, 10), 0xf1e8d2, 0, 0.075, 0], [C(0.055, 0.045, 0.016, 14), 0xb8862f, 0, 0.008, 0]]), flame = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.05, 8).translate(0, 0.025, 0), new THREE.MeshBasicMaterial({ color: 0xffd58a, toneMapped: false, fog: false })), glow = new THREE.PointLight(0xffa552, 2.4, 6, 1.4), k0 = at(-1.0, 1.24, 2.03);
+    wax.position.copy(k0); flame.position.copy(k0).y += 0.14; glow.position.copy(k0).add(dir(0.05, 0.2, -0.05)); S.add(wax); S.add(flame); S.add(glow); const halo = S.add(new THREE.Sprite(new THREE.SpriteMaterial({ map: softly(), color: 0xffa040, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }))); halo.position.copy(flame.position).y += 0.025; halo.scale.setScalar(0.42);
+    const mist = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.34), new THREE.MeshBasicMaterial({ map: softly(), color: 0xdfe9f5, transparent: true, opacity: 0, depthWrite: false })); mist.position.copy(at(-0.42, 1.52, 2.335)); mist.rotation.y = Math.PI; S.add(mist);
+    S.par((function* () { for (;;) {
+      const dt = yield; t += dt; poseRagdoll(him, doze); cat.step(dt, 0, t); cat.q.headYaw = 0.15 * Math.sin(t * 0.4);
+      const cy = T + 0.052 + 0.085 * smooth(lift); cast.set(at(-0.83, cy + 0.01, 1.68), at(-0.88, T + 0.05 + 0.03 * lift, 1.4), 0.3, 1);
+      const f = 0.9 + 0.07 * Math.sin(t * 9) + 0.05 * Math.sin(t * 21.3); glow.intensity = 2.4 * f; halo.material.opacity = 0.5 * f; flame.scale.set(1.2, 1.3 * f, 1.2); mist.material.opacity = 0.16 * Math.max(0, Math.sin(t * 1.25));
+    } })()); poseRagdoll(him, doze);
+    // Across the yard to it, and up to the glass.
+    const e0 = at(1.2, 1.75, 7.6), e1 = at(-0.5, 1.67, 3.02), a0 = at(-0.6, 1.6, 2.2), a1 = at(-0.6, 1.36, 1.55); D.host.near(true); S.look(e0, a0, 50);
+    S.par(S.fade(0, 1.6)); let step = 0; for (let k = 0; k < 1;) { const dt = yield; k = Math.min(1, k + dt / 6.5); const s = smooth(k), e = e0.clone().lerp(e1, s), v = 4 * k * (1 - k); e.y += 0.022 * v * Math.abs(Math.sin(k * 21)); if ((step += dt * v) > 0.62) { step = 0; sound.tone({ type: 'triangle', freq: 190, to: 90, len: 0.13, vol: 0.05, noise: 1 }); } S.look(e, a0.clone().lerp(a1, s), lerp(50, 44, s)); }
+    yield* S.wait(2.6);
+    // His hand on the glass. In there, the cast lifts off the desk; he takes his away and it lies down again; and again.
+    let on = 0; const palm = at(-0.3, 1.5, 2.36), low = at(-0.05, 0.9, 2.85);
+    const reach = k => { const s = smooth(k), p = low.clone().lerp(palm, s); openHand(mine, -1, p, p.clone().add(dir(0.17, -0.27, 0.22)), dir(-0.12, 1, -0.05).normalize(), dir(0.06, 0.05, 1).normalize(), lerp(0.4, 0.04, s), 0.1); };
+    yield* S.hold('Put a hand on the glass', 1.1, k => { on = k; reach(k); }); on = 1; reach(1); sound.tone({ type: 'sine', freq: 240, to: 150, len: 0.09, vol: 0.05 });
+    for (; lift < 1;) lift = Math.min(1, lift + (yield) * 1.5);
+    yield* S.wait(0.8); for (; on > 0.55;) { const dt = yield; on -= dt * 1.1; reach(on); lift = smooth((on - 0.55) / 0.45); }
+    yield* S.wait(0.7); for (; on < 1;) { const dt = yield; on = Math.min(1, on + dt * 1.3); reach(on); lift = smooth((on - 0.55) / 0.45); }
+    yield* S.wait(0.9); S.say('...What?', 1.1); yield* S.wait(0.85);
+    S.dark = 1; S.say(''); sound.snap(); W.blow = 0; yield* S.wait(1.6);
+  }
+  return [{ id: 'ride', run: ride }, { id: 'window', run: window1 }, ...after(D)];
 }
 
 // The map there is: round, black, him in the middle of it, and one light. Up is the way he is looking.
@@ -154,3 +174,6 @@ function roundMap(S) {
     x.save(); x.translate(n / 2, n / 2); x.rotate(-wrap(b.heading - up)); x.fillStyle = '#f7f1e3'; x.beginPath(); x.moveTo(0, -7 * k); x.lineTo(5 * k, 6 * k); x.lineTo(0, 3 * k); x.lineTo(-5 * k, 6 * k); x.fill(); x.restore();
   } };
 }
+
+// A soft round nothing, white in the middle: breath on glass, the glow about a flame.
+const softly = () => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, '#fff'); g.addColorStop(0.4, '#fff8'); g.addColorStop(1, '#fff0'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); };

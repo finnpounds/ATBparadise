@@ -77,13 +77,14 @@ export function steps(D) {
     const pole = P.pole, own = window.ownTown, home = own?.at(P.home.x, P.home.z);
     // The street as it will be seen: every house up, everybody in it playing.
     D.place(P.gate.x + 6, P.gate.z, 0); D.b.x = 70; D.b.z = -38; host.updateTiles(70, -38); host.clock(STORM.hour); host.month(STORM.month); D.sky('snow', { wind: STORM.wind, from: STORM.to + Math.PI });
-    const street = own ? [...own.houses.values()].filter(h => Math.abs(h.b.z + 22) < 34 && h.b.x > -110 && h.b.x < 130) : [], on = (h, mode) => { own.hold(h); h.windows.forEach((w, i) => w.set(mode === 'green' ? i % 3 === 2 ? 'dark' : 'green' : 'dark')); };
+    const street = own ? [...own.houses.values()].filter(h => Math.abs(h.b.z + 22) < 34 && h.b.x > -110 && h.b.x < 130) : [], on = (h, mode) => { own.hold(h); h.windows.forEach((w, i) => w.set(mode === 'green' ? i % 3 === 2 ? 'dark' : 'green' : 'dark')); if (mode === 'dark') h.g.userData.night?.(0); };
     for (const h of street) on(h, 'green');
-    S.later(() => { for (const h of street) own.hold(h, false); });
+    S.later(() => { for (const h of street) { own.hold(h, false); h.g.userData.night?.(1); } });
+    const barn = new Set(); D.scene.traverse(o => { if (o.material?.emissive?.getHex() === 0xffb55a) barn.add(o.material); }); for (const m of barn) m.emissive.setHex(0); S.later(() => { for (const m of barn) m.emissive.setHex(0xffb55a); });      // (the plainer buildings: nobody in them)
     const lamps = k => { for (const g of [...(own?.pieces.lampposts ?? []), ...(own?.pieces.streetLamp ?? [])]) g.userData.night?.(k); }; S.later(() => lamps(1));
     const flash = new THREE.PointLight(0xd8dcff, 0, 0, 0), flakes = snowfall(D.scene); flash.position.set(100, 70, -70); D.scene.add(flash);      // (the world's shaders know one sun: a second one of its kind won't do)
     S.later(() => { flash.removeFromParent(); flakes.root.removeFromParent(); });
-    yield* D.home(function* (H) { yield* indoors(H, { street, on, lamps, flash, flakes, pole, home }); }, { season: 'winter', night: true, windows: GREEN });
+    yield* D.home(function* (H) { yield* indoors(H, { street, on, lamps, flash, flakes, pole, home }); }, { season: 'winter', night: true, windows: GREEN, friend: { shoes: 'in', door: 1 } });
     S.dark = 1;
   }
   function* indoors(H, { street, on, lamps, flash, flakes, pole, home }) {

@@ -772,6 +772,7 @@ void main() {
     // bolt 900 m off, 'meteor' a shooting star now (on a clear night).
     wonder(kind) {
       if (kind === 'aurora') tonight = 0.69;
+      if (kind === 'none') tonight = 0.9;               // a plain night, only stars
       if (kind === 'bow') { bowLeft = 150; bowOn = 1; }
       if (kind === 'strike') lightning(900);
       if (kind === 'meteor') metWait = 0;

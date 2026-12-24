@@ -54,6 +54,16 @@ export function snowed(g, h = 1.76, k = 1, { head = 0.06 } = {}) {
   return [at(0, h + head - 0.055, 0.015, 0.1 * s, 0.05, 0.12 * s), at(0.17 * s, 1.475 * s, -0.01, 0.075, 0.03, 0.09), at(-0.17 * s, 1.475 * s, -0.01, 0.075, 0.03, 0.09)];
 }
 
+// Every light on the island out: houses, porches, lamps, the lighthouse, the lanterns in the wood. As they were when the step ends. keep(house): not this one.
+export function lightsOut(D, keep = () => false) {
+  const T = window.ownTown, { S } = D; if (!T) return;
+  const of = h => !keep(h), lamps = k => { for (const l of Object.values(T.pieces)) for (const g of l) g.userData.night?.(k); for (const h of T.houses.values()) if (of(h)) h.g.userData.night?.(k); }, shops = new Set();
+  for (const h of T.houses.values()) if (of(h)) { T.hold(h); for (const w of h.windows) w.set('dark'); if (h.kind !== 'home') h.g.userData.light?.(0); }
+  D.scene.traverse(o => { if (o.material?.emissive?.getHex() === 0xffb55a) shops.add(o.material); }); for (const m of shops) m.emissive.setHex(0);      // (the plainer buildings, townMesh.js)
+  S.par((function* () { for (let i = 0; i < 3; i++) { yield; lamps(0); } })());      // (the town sets its own on its first frame)
+  S.later(() => { lamps(1); for (const m of shops) m.emissive.setHex(0xffb55a); for (const h of T.houses.values()) if (of(h)) { T.hold(h, false); if (h.kind !== 'home') h.g.userData.light?.(null); } });
+}
+
 // While a scene in his room is on (H, home.js), the world can take the screen and give it back, as often as it likes and in one frame, and the game's
 // picture can be on his laptop or in his window: G.world(true | false), G.step(dt) once a frame, and G.paint(ctx, x, y, w, h, camera).
 export function between(D, H) {
