@@ -212,3 +212,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/spares.js` | Duplicates: `gain` and `lose` a part, the pile at home, selling them. No rendering. |
 | `src/touch.js` | On-screen controls: the stick, brake strips and each game's own buttons, mostly sent as key presses. |
 | `tools/notes.mjs` | The notes themselves: checks that CLAUDE.md stays short and `docs/` is all listed, and finds every entry about a word or a file (`node tools/notes.mjs berm`). |
+| `src/homespoke.js`, `tools/build_homespoke.mjs` | Homespoke, the map of "Second Best Day Ever", and what writes it (about 15 s; `stat` prints every trail, `places FILE` the story's spots). Change the tool, never the map. |
+| `src/ownBuildings.js`, `src/ownSizes.js`, `tools/own_sizes.mjs` | Buildings and street pieces a map has of its own (`own: 'kind'`, `places.pieces`): found, stood on the land, their windows lit of an evening (`window.ownTown`). Sizes, floors and walls are written to ownSizes.js by the tool, for world.js and floors.js. |
+| `src/homeMesh.js`, `src/townhouses.js`, `src/publicMesh.js`, `src/countryBuildings.js` | Homespoke's buildings: his house; the houses on Spoke Street; the library, pharmacy, station, town hall, shops and square; the hut, light, barns, docks and walls. |
+| `src/homeMill.js`, `src/homeHarbour.js`, `src/homeCorner.js` | Homespoke's mill and its chandlery on the quay (shut or open: `userData.open(0..1)`), and what stands round the corner on First Light Road. |
+| `src/crags.js` | A map's bare rock faces (`crags`), each in one flat colour, in one draw call, seen from anywhere. |

@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import * as world from './world.js';
 
-const FILES = ['./homeMesh.js', './townhouses.js', './publicMesh.js', './countryBuildings.js'];
+const FILES = ['./homeMesh.js', './townhouses.js', './publicMesh.js', './countryBuildings.js', './homeMill.js', './homeHarbour.js', './homeCorner.js'];
 const mods = await Promise.all(FILES.map(f => import(f).catch(e => (console.warn('own buildings:', f, e.message), {}))));
 const OWN = Object.assign({}, ...mods.map(m => m.OWN)), M = Object.assign({}, ...mods);
 export const has = kind => !!OWN[kind];
@@ -22,6 +22,7 @@ const on = (points, up = 0) => points.map(([x, z, ...r]) => [x, bare(x, z) + up,
 const PIECES = {
   square: () => M.squareSet?.(), busStop: () => M.busStop?.(), streetLamp: () => M.streetLamp?.(), parkBench: () => M.parkBench?.(), overlook: () => M.overlook?.(),
   trailSign: o => M.trailSign?.(o.words), lakeDock: o => M.lakeDock?.(o.length, { water: o.water }), hayBales: o => M.hayBales?.(o.n, o.seed), orchardLadder: () => M.orchardLadder?.(),
+  corner: (o, _, x, z) => M.corner?.({ path: o.path, at: { x, z }, height: bare, half: o.half }),
   footLog: o => M.footLog?.(o.length),
   stoneWall: o => M.stoneWall?.(on(o.points)), splitRail: o => M.splitRail?.(on(o.points)), fence: o => M.fence?.(o.points, { height: bare, gate: o.gate }),
   lampposts: o => M.lampposts?.(on(o.points)), poles: (o, homes) => M.poles?.(on(o.points), homes),
@@ -41,6 +42,7 @@ export function buildOwn({ mirror }) {
     // Those drawn from the ground up stand on a low stone foot, for land that is not quite level.
     if (new THREE.Box3().setFromObject(g).min.y > -0.1) { const foot = new THREE.Mesh(new THREE.BoxGeometry((OWN[b.own].w ?? b.w) - 0.3, 0.6, (OWN[b.own].d ?? b.d) - 0.3), FOOT); foot.position.y = -0.29; g.add(foot); }
     place(g, b.x, bare(b.x, b.z), b.z, yawOf(b.face));
+    if (g.userData.water !== undefined) { const sea = world.WATERS.find(w => w.n === 'the Sound' || w.name === 'the Sound')?.y ?? Math.min(...world.WATERS.map(w => w.y)); g.userData.water = sea - 0.1 - bare(b.x, b.z); g.userData.open?.(0); }
     const h = { n, b, g, kind: b.own, windows: g.userData.windows ?? [], held: false, key: '' };
     houses.set(n, h); byNumber[n] = h;
   });
@@ -50,7 +52,7 @@ export function buildOwn({ mirror }) {
   for (const [k, x, z, yaw = 0, o = {}] of world.PIECES) {
     const lined = !!o.points;
     if (k === 'lakeDock') o.water = world.WATERS.reduce((m, w) => { const d = Math.abs(w.y - bare(x, z)); return d < m[0] ? [d, w.y] : m; }, [9, 0])[1] - bare(x, z);
-    let g; try { g = PIECES[k]?.(o, wires); } catch (e) { console.warn('own piece', k, e); }
+    let g; try { g = PIECES[k]?.(o, wires, x, z); } catch (e) { console.warn('own piece', k, e); }
     if (!g) continue;
     place(g, lined ? 0 : x, lined ? 0 : bare(x, z), lined ? 0 : z, lined ? 0 : yaw);
     (pieces[k] ??= []).push(g);
@@ -58,13 +60,15 @@ export function buildOwn({ mirror }) {
 
   // The evening: a house lights up some way into the dusk, and goes to bed between nine and midnight.
   const evening = (h, night, clock) => {
-    if (h.held || !h.windows.length) return;
-    const up = 5.6 + hash(h.n) * 1.4, bed = 21 + hash(h.n + 50) * 3, late = clock < 12 ? clock + 24 : clock, on = night > 0.18 + 0.3 * hash(h.n + 9) && (late < bed || clock > up && clock < 12);
-    const key = on ? `${late < bed ? Math.floor(late) : 'am'}` : 'off';
+    if (h.held || !h.windows.length || h.g.userData.open) return;         // (an outpost's are lit by its being open)
+    const up = 5.6 + hash(h.n) * 1.4, bed = 21 + hash(h.n + 50) * 3, late = clock < 12 ? clock + 24 : clock, dusk = night > 0.18 + 0.3 * hash(h.n + 9), on = dusk && (late < bed || clock > up && clock < 12);
+    const { shut = 21, opens = 7 } = h.g.userData, shop = night > 0.16 && (late < shut || clock > opens && clock < 12);      // a shop's windows (w.shop) are lit till it shuts
+    const key = `${on ? late < bed ? Math.floor(late) : 'am' : 'off'}${shop ? '+' : ''}`;
     if (key === h.key) return;
     h.key = key;
-    h.windows.forEach((w, i) => w.set(on && hash(h.n * 13 + i * 7 + Math.floor(late / 2)) < 0.55 ? 'lit' : 'dark'));
+    h.windows.forEach((w, i) => w.set((w.shop ? shop : on && hash(h.n * 13 + i * 7 + Math.floor(late / 2)) < 0.55) ? 'lit' : 'dark'));
   };
+  let was = 0;
   const api = {
     groups: all.map(a => a.g), houses, pieces, wires,
     of: kind => [...houses.values()].filter(h => h.kind === kind),
@@ -73,12 +77,12 @@ export function buildOwn({ mirror }) {
     hold(h, yes = true) { h = typeof h === 'number' ? byNumber[h] : h; h.held = yes; h.key = ''; },
     // night: how dark it is, 0 to 1. clock: the hour. snowAt(x, z): how much lies there. eye: only what is near ticks.
     frame(night, clock, snowAt, eye, t) {
-      const dark = Math.round(night * 20) / 20;
+      const dark = Math.round(night * 20) / 20, dt = Math.min(0.1, Math.max(0, t - was)); was = t;
       for (const a of all) {
         const u = a.g.userData, s = Math.round(snowAt(a.x, a.z) * 10) / 10;
         if (u.snow && s !== a.at.snow) { a.at.snow = s; u.snow(s); }
         if (u.night && dark !== a.at.night) { a.at.night = dark; u.night(dark); }
-        if (u.tick && Math.abs(eye.x - a.x) < 60 && Math.abs(eye.z - a.z) < 60) u.tick(t);
+        if (u.step) { if (Math.abs(eye.x - a.x) < 250 && Math.abs(eye.z - a.z) < 250) u.step(dt); } else if (u.tick && Math.abs(eye.x - a.x) < 60 && Math.abs(eye.z - a.z) < 60) u.tick(t);
       }
       for (const h of houses.values()) evening(h, night, clock);
     },

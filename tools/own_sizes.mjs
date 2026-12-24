@@ -1,11 +1,11 @@
 // Writes src/ownSizes.js: how big our own buildings and pieces are, copied out of the files that draw them (homeMesh.js, townhouses.js, publicMesh.js,
-// countryBuildings.js), so that world.js, floors.js and check.mjs can know it without loading three. Run it after changing a size there:
+// countryBuildings.js, homeMill.js, homeHarbour.js), so that world.js, floors.js and check.mjs can know it without loading three. Run it after changing a size there:
 // node tools/own_sizes.mjs
 import { register } from 'node:module';
 import { writeFileSync } from 'node:fs';
 register('data:text/javascript,' + encodeURIComponent(`const V = ${JSON.stringify(new URL('../vendor/', import.meta.url).href)};
 export const resolve = (s, c, n) => s === 'three' ? { url: V + 'three.module.js', shortCircuit: true, format: 'module' } : n(s, c);`));
-const files = await Promise.all(['homeMesh', 'townhouses', 'publicMesh', 'countryBuildings'].map(f => import(`../src/${f}.js`)));
+const files = await Promise.all(['homeMesh', 'townhouses', 'publicMesh', 'countryBuildings', 'homeMill', 'homeHarbour'].map(f => import(`../src/${f}.js`)));
 const num = v => typeof v === 'number' ? +v.toFixed(3) : v;
 const plain = o => Array.isArray(o) ? o.map(plain) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).filter(([k, v]) => typeof v !== 'function' && k !== 'clear' && k !== 'stair').map(([k, v]) => [k, plain(v)])) : num(o);
 const own = Object.assign({}, ...files.map(f => f.OWN)), pieces = { ...files[2].SIZES, ...files[3].SIZES };
