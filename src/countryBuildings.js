@@ -15,7 +15,7 @@
 // (a power cut); 1, and the big light burns though the place is shut (the lighthouse, running by itself). The big light shows right across the island.
 // A shut outpost's windows stay dark whatever they are set to, and take what they were set to when it opens; of an open one the room behind the front is always lit.
 import * as THREE from 'three';
-import { hutRoom, hutFront, hutSpill, HUT_SEATS, HUT_FIRE, lightSpot, idaRoom, lightSpill, LIGHT_SEATS, shackPorch, shackSpill, SHACK_SEATS, SHACK_PORCH, SHACK_WALK } from './outpostNooks.js';
+import { hutRoom, hutLight, hutFront, hutSpill, HUT_SEATS, HUT_FIRE, lightSpot, idaRoom, lightSpill, LIGHT_SEATS, shackPorch, shackSpill, SHACK_SEATS, SHACK_PORCH, SHACK_WALK } from './outpostNooks.js';
 
 // ---- Sizes, with no drawing in them. floors: { x, z, w, d, y }, a step of a stair is a floor of its own (none is over 0.25 m above the last).
 // solids: { x, z, w, d, h }, instead of the plain w by d. seats: { x, y, z, face }, y the top of the seat, face a heading (0 looks along +z).
@@ -132,6 +132,13 @@ class Kit {
     if (!this.groups.has(id)) this.groups.set(id, []);
     this.groups.get(id).push([from, this.pos.length / 3]);
   }
+  // A quad in n by m pieces, for a wall or floor that light falls off across. mix(i, j): the color of a piece.
+  sheet(a, b, c, d, n, m, mix) {
+    const p = (u, v) => [0, 1, 2].map(q => (a[q] * (1 - u) + b[q] * u) * (1 - v) + (d[q] * (1 - u) + c[q] * u) * v);
+    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) this.quad(p(i / n, j / m), p((i + 1) / n, j / m), p((i + 1) / n, (j + 1) / m), p(i / n, (j + 1) / m), mix(i, j));
+  }
+  // Light painted into a room whose own glow is one flat brightness: of(x, y, z) gives what each corner of the group is multiplied by, [r, g, b]. Flames and lamps stay as they are.
+  shade(id, of) { for (const [from, to] of this.groups.get(id) ?? []) for (let i = from * 3; i < to * 3; i += 3) { if (this.base[i] > 0.78) continue; const f = of(this.pos[i], this.pos[i + 1], this.pos[i + 2]); for (let q = 0; q < 3; q++) this.base[i + q] *= f[q]; } }
   // A box by its middle. o: r [pitch, yaw, roll], s how deep snow lies on it, no the faces nobody sees ('b' back, 'u' under, 'f' front, 't' top, 'l', 'r').
   box(w, h, d, color, x, y, z, o = {}) {
     const go = () => {
@@ -440,7 +447,6 @@ class Kit {
       U.light = (k = null) => { power = k; all(); tell(); };
       const was = U.night; U.night = k => { was(k); tell(); };
       U.also = f => { also.push(f); tell(); };
-      U.lit = () => live();
     }
     const still = Float32Array.from(this.pos);
     // Called once it is placed. height(x, z): the bare land in the world.
@@ -594,11 +600,11 @@ function tophut(o = {}) {
   k.dim = 0.62;
   k.glow('room', 1.0, () => {
     const X = 6.8, Z = 4.3, wood = 0x9a6d43;
-    k.quad([-X, F, Z], [X, F, Z], [X, F, -Z], [-X, F, -Z], 0x7a5536);
-    for (let i = 0; i < 5; i++) k.quad([-X, F + i * 0.45, -Z], [X, F + i * 0.45, -Z], [X, F + i * 0.45 + 0.45, -Z], [-X, F + i * 0.45 + 0.45, -Z], k.tint(wood, 0.1));
+    const planks = Array.from({ length: 24 }, () => k.tint(0x7a5536, 0.07)), logs = Array.from({ length: 5 }, () => k.tint(wood, 0.1)), beams = Array.from({ length: 8 }, () => k.tint(0x6e4a2e, 0.06));
+    k.sheet([-X, F, Z], [X, F, Z], [X, F, -Z], [-X, F, -Z], 24, 6, i => planks[i]); k.sheet([-X, F, -Z], [X, F, -Z], [X, F + 2.25, -Z], [-X, F + 2.25, -Z], 10, 5, (i, j) => logs[j]);
     k.tri([-X, E + 0.1, -Z + 0.01], [X, E + 0.1, -Z + 0.01], [0, P - 0.1, -Z + 0.01], k.tint(wood, 0.02));
-    k.quad([-X, F, Z], [-X, F, -Z], [-X, E + 0.1, -Z], [-X, E + 0.1, Z], wood); k.quad([X, F, -Z], [X, F, Z], [X, E + 0.1, Z], [X, E + 0.1, -Z], wood);
-    k.quad([-X, E + 0.1, -Z], [0, P - 0.05, -Z], [0, P - 0.05, Z], [-X, E + 0.1, Z], 0x6e4a2e); k.quad([X, E + 0.1, Z], [0, P - 0.05, Z], [0, P - 0.05, -Z], [X, E + 0.1, -Z], 0x6e4a2e);
+    k.sheet([-X, F, Z], [-X, F, -Z], [-X, E + 0.1, -Z], [-X, E + 0.1, Z], 5, 5, (i, j) => logs[j]); k.sheet([X, F, -Z], [X, F, Z], [X, E + 0.1, Z], [X, E + 0.1, -Z], 5, 5, (i, j) => logs[j]);
+    k.sheet([-X, E + 0.1, -Z], [0, P - 0.05, -Z], [0, P - 0.05, Z], [-X, E + 0.1, Z], 4, 8, (i, j) => beams[j]); k.sheet([X, E + 0.1, Z], [0, P - 0.05, Z], [0, P - 0.05, -Z], [X, E + 0.1, -Z], 4, 8, (i, j) => beams[j]);
     for (const z of [-2.2, 0.6]) { const no = 'fb'; k.beam([-X, E + 0.02, z], [X, E + 0.02, z], 0.2, 0.24, TIMBER, { no }); k.beam([0, E, z], [0, P - 0.2, z], 0.2, 0.2, TIMBER, { no }); for (const e of [-1, 1]) k.beam([e * X, E, z], [0, P - 0.2, z], 0.2, 0.2, TIMBER, { no }); }
     // A hearth and its chimney breast.
     k.box(2.6, 1.7, 0.7, STONE, 0, F + 0.85, -Z + 0.3); k.box(1.5, 3.6, 0.5, STONE, 0, F + 3, -Z + 0.2); k.box(3, 0.14, 0.9, TIMBER, 0, F + 1.72, -Z + 0.35); for (const [x, col] of [[-1.1, 0x3a7d92], [-0.7, BRASS], [0.9, 0xc23a30]]) k.tub(0.08, 0.1, 0.26, 5, col, x, F + 1.92, -Z + 0.4);
@@ -613,7 +619,8 @@ function tophut(o = {}) {
     for (const x of [-3.5, 3.2]) { k.tub(0.13, 0.15, 0.1, 6, IRON, x, F + 0.87, 2.6, { open: true }); k.tub(0.24, 0.17, 0.2, 8, 0xc8281e, x, F + 1.03, 2.6, { end: 0xf2d06a }); k.beam([x + 0.22, F + 1.06, 2.6], [x + 0.46, F + 1.1, 2.6], 0.04, 0.04, IRON); for (const [a, b] of [[0.2, 0.16], [-0.18, 0.2], [0.05, -0.22]]) k.beam([x + a * 0.3, F + 1.1, 2.6 + b * 0.3], [x + a * 1.2, F + 1.42, 2.6 + b * 1.3], 0.015, 0.015, BRASS, { no: 'fb' }); }
   });
   k.dim = 1;
-  k.glow('room', 1.25, () => { k.box(1.1, 0.8, 0.05, 0xe0702a, 0, F + 0.55, -4.3 + 0.67); k.lump(0.3, 0xffb040, 0, F + 0.45, -3.55, [1.2, 1, 0.3]); for (const x of [-4.6, -2.2, 2.2, 4.6]) k.tub(0.05, 0.09, 0.12, 5, 0xffe6ae, x, F + 1.72, 2.6, { under: true, open: true }); });
+  k.glow('room', 0.42, () => k.box(1.1, 0.8, 0.05, 0xff7a14, 0, F + 0.55, -4.3 + 0.67));
+  k.glow('room', 1.25, () => { k.lump(0.3, 0xffb040, 0, F + 0.45, -3.55, [1.2, 1, 0.3]); for (const x of [-4.6, -2.2, 2.2, 4.6]) k.tub(0.05, 0.09, 0.12, 5, 0xffe6ae, x, F + 1.72, 2.6, { under: true, open: true }); });
   for (const x of [-4.6, -2.2, 2.2, 4.6]) { k.tub(0.05, 0.22, 0.18, 8, 0x7c2f25, x, F + 1.84, 2.6, { open: true }); k.beam([x, F + 1.9, 2.6], [x, Math.min(P - 0.4, E + m * (W - Math.abs(x))), 2.6], 0.02, 0.02, IRON, { no: 'fb' }); }
   });
   k.window1('room', [0, 2.6, D], 10, 3, 0);
@@ -642,10 +649,10 @@ function tophut(o = {}) {
   k.only(0, () => { tarp(k, -4.3, F, 5.15, 2.6, 0.95, 0.8, 0x5b7f96); for (const [x, z, w] of [[4.6, 4.95, 2.6], [0.4, 4.8, 1.5], [-6.3, 7.6, 0.9], [5.9, 8.2, 1.1]]) for (let i = 0; i < 9; i++) k.put(x + (k.dice() - 0.5) * w, F + 0.02 + k.dice() * 0.04, z + (k.dice() - 0.5) * 0.7, [k.dice() * 0.5, k.dice() * 6, k.dice() * 0.5], () => { const q = k.tint([0xb06a2c, 0x8f5a2c, 0xc08a3a][i % 3], 0.1); k.tri([-0.09, 0, 0.05], [0.09, 0, 0.05], [0, 0, -0.1], q); }); });
   // The lamp out on the prow: the light you ride home to.
   const L = [0, 6.05, D + 2.35]; k.beam([0, P + 0.12, T - 0.3], [0, P + 0.12, L[2] + 0.12], 0.14, 0.16, c.trim); k.beam([0, 5.75, T + 0.05], [0, P + 0.05, L[2] - 0.1], 0.1, 0.1, c.trim, { no: 'fb' }); k.lamp(...L, 2.4); k.beam([L[0], L[1] + 0.4, L[2]], [L[0], P + 0.06, L[2]], 0.04, 0.04, IRON, { no: 'fb' });
-  hutFront(k);
+  k.shade('room', hutLight(F)); hutFront(k);
   const g = k.done('tophut', SIZES.tophut, { keep: ['room'] }); beacon(g, L, { size: 4.5 }); smokes(g, k.smoke[0]); spills(g, hutSpill());
   // The dog breathes.
-  const room = nook(g, 'hutroom', 41, q => hutRoom(q, F)), pos = room.n.children[0].geometry.attributes.position, tick = g.userData.tick;
+  const room = nook(g, 'hutroom', 41, q => { const dog = hutRoom(q, F); q.shade('room', hutLight(F)); return dog; }), pos = room.n.children[0].geometry.attributes.position, tick = g.userData.tick;
   const [[d0, d1]] = room.k.runs(...room.more), was = pos.array.slice(d0 * 3, d1 * 3);
   g.userData.tick = t => { tick(t); if (!room.n.visible) return; const b = 1 + 0.045 * Math.sin(t * 1.5) ** 3; for (let i = 0; i < was.length; i += 3) pos.array[d0 * 3 + i + 1] = F + (was[i + 1] - F) * b; soil(pos, d0 * 3, was.length); };
   return g;

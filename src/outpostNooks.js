@@ -28,6 +28,11 @@ const pot = (k, x, y, z, r, leaf, bloom) => { k.tub(r, r * 0.72, r * 1.5, 7, 0xb
 const washing = (k, a, b, list) => { const p = t => a.map((v, i) => v + (b[i] - v) * t - (i === 1 ? 0.6 * t * (1 - t) : 0)); for (let i = 0; i < 5; i++) k.beam(p(i / 5), p((i + 1) / 5), 0.015, 0.015, 0xd8d2c4, { no: 'fbt' }); const way = [b[0] - a[0], 0, b[2] - a[2]], L = Math.hypot(...way); for (const [t, color, stripe, w, h] of list) { const q = p(t); k.flag(q[0], q[1], q[2], [way[2] / L * 0.12, -1, -way[0] / L * 0.12], h, w, color, { stripe, n: 5, amp: 0.09 }); for (const e of [0, 1]) k.box(0.02, 0.07, 0.03, PALE, q[0] + way[0] / L * w * e, q[1] + 0.01, q[2] + way[2] / L * w * e); } };
 
 // ---- The top hut. F is its floor.
+// How bright each spot in it is: the fire, a lamp over either end of the tables, the one up in the loft, and dark corners.
+export const hutLight = F => (x, y, z) => {
+  const near = (a, b, c, r) => 1 / (1 + ((x - a) ** 2 + (y - b) ** 2 + (z - c) ** 2) / (r * r)), fire = near(0, F + 0.6, -3.3, 2.1), lamp = [-4.6, -2.2, 2.2, 4.6].reduce((m, u) => m + near(u, F + 1.6, 2.6, 1.15), 0) * 0.42 + near(-6.1, L0 + 0.6, -2.3, 1.0) * 0.8;
+  const k = 0.5 + 1.15 * fire + 1.05 * lamp; return [k + 0.1 * fire, k, k - 0.12 * fire + 0.03];
+};
 // In the room, from close by: a fire with a kettle over it, a dog asleep on the rug, a bed up in the loft, everybody's wet socks.
 export function hutRoom(k, F) {
   const Z = -4.3, glow = (s, f) => k.glow('room', s, f);
@@ -81,7 +86,7 @@ const by = (a, r) => [HUT_FIRE[0] + Math.sin(LOOK + Math.PI + a) * r, HUT_FIRE[1
 const CIRCLE = [[-1.3, 1.95, RED], [-0.46, 2.0, 0x4f8a8b], [0.42, 2.0, MUSTARD], [1.24, 1.95, 0xe8e0cc]].map(([a, r, color]) => { const [x, z] = by(a, r); return { x, z, color, yaw: LOOK - a * 0.62 }; });
 const SWING = (() => { const [x, z] = by(-0.1, 4.0); return { x, z, yaw: LOOK }; })();
 export const HUT_SEATS = [
-  ...CIRCLE.map(c => ({ x: c.x - Math.sin(c.yaw) * 0.06, y: G + 0.34, z: c.z - Math.cos(c.yaw) * 0.06, face: c.yaw, name: 'By the fire at the top hut', open: 1, low: 1 })),
+  ...CIRCLE.map(c => ({ x: c.x - Math.sin(c.yaw) * 0.06, y: G + 0.25, z: c.z - Math.cos(c.yaw) * 0.06, face: c.yaw, name: 'By the fire at the top hut', open: 1, low: 1 })),
   ...[-0.36, 0.36].map(e => ({ x: SWING.x + Math.cos(SWING.yaw) * e, y: G + 0.52, z: SWING.z - Math.sin(SWING.yaw) * e, face: SWING.yaw, name: 'The old lift chair at the top hut', open: 1, low: 1 })),
 ];
 export function hutFront(k) {

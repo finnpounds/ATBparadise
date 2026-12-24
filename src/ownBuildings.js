@@ -77,10 +77,10 @@ export function buildOwn({ mirror }) {
   // The light their windows and doors let fall on the ground (spill.js).
   const spill = createSpill({ groups: all.map(a => a.g), top: (x, z) => world.height(x, z) });
   // What of ours can be sat on, and the fires that burn by them, standing in the world. userData.seats: { x, y, z, face, name }, y the top of the seat;
-  // `open`: there only while the place is open (1) or shut (0). userData.fires: { x, y, z }, burning while userData.lit() says so.
+  // `open`: there only while the place is open (1) or shut (0). userData.fires: { x, y, z }, burning while the place is open, power cut or not.
   const out = (g, s) => { g.localToWorld(v.set(s.x, s.y, s.z)); return { x: v.x, y: v.y, z: v.z }; };
   const seats = all.flatMap(({ g }) => (g.userData.seats ?? []).filter(s => s.name).map(s => ({ ...out(g, s), a: g.rotation.y + s.face, n: s.name, there: () => s.open == null || s.open === (g.userData.isOpen ? 1 : 0) })));
-  const fires = all.flatMap(({ g }) => (g.userData.fires ?? []).map(s => ({ ...out(g, s), going: () => !!g.userData.lit?.() })));
+  const fires = all.flatMap(({ g }) => (g.userData.fires ?? []).map(s => ({ ...out(g, s), going: () => !!g.userData.isOpen })));
 
   // The evening: a house lights up some way into the dusk, and goes to bed between nine and midnight.
   const evening = (h, night, clock) => {
