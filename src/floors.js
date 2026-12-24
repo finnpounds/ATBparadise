@@ -63,6 +63,7 @@ export function layFloors() {
   for (const b of world.BUILDINGS) if (OWN_SIZES[b.own]) ours(b.own, b, b.x, b.z, Math.atan2(...b.face), OWN_SIZES[b.own]);
   for (const [k, x, z, a = 0, o = {}] of world.PIECES) {
     if (PIECE_SIZES[k]) ours(k, null, x, z, a, PIECE_SIZES[k]);
+    for (const [sx, sz, w, d, yaw] of o.solids ?? []) world.ownSolids(null, sx, sz, yaw, [{ x: 0, z: 0, w, d }]);
     if (!o.points) continue;
     if (k === 'poles' || k === 'lampposts') world.ownSolids(null, 0, 0, 0, o.points.map(([x, z]) => ({ x, z, w: 0.3, d: 0.3 })));
     else for (let i = 1; i < o.points.length; i++) {      // a wall or a rail, a box from post to post

@@ -212,6 +212,7 @@ const bare = (w, x, z) => w.tidal && ground(x, z) > w.y - 0.2;
 // Water enough for a boat at (x, z) however low the tide.
 export const alwaysWet = (x, z) => { const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 && !(WATERS[g - WATER0].tidal && ground(x, z) > WATERS[g - WATER0].high - TIDE - 0.7); };
 // Snow that never melts: a glacier (MAP.cap, the heights it begins at and is whole by). 0 bare to 1 deep, whatever the month.
+export const CAP = MAP.cap ?? null, CRAGS = MAP.crags ?? null, LEDGE = MAP.ledge ?? null, VERGE = MAP.verge ?? 0.75;   // and a map's rock faces (crags.js), its bare ledges, and how dark its road verges are cut (main.js)
 export function capAt(x, z) { return MAP.cap ? Math.max(0, Math.min(1, (ground(x, z) - MAP.cap[0]) / (MAP.cap[1] - MAP.cap[0]))) : 0; }
 export const setFrozen = on => { frozen = Array.isArray(on) ? on.some(Boolean) && on : !!on; };
 export const isFrozen = () => frozen !== false;                             // any of it
@@ -404,6 +405,7 @@ stamp(keepClear, ...TOWN, (PLACES.townFlat ?? 32) + 4, 3);
 BUILDINGS.forEach(b => stamp(keepClear, b.x, b.z, Math.hypot(b.w, b.d) / 2 + 3, 1, true));
 if (REPAIRS) for (const o of Object.values(REPAIRS).flat()) stamp(keepClear, o.x, o.z, 4, 3);
 export const QUIET = PLACES.quiet ?? [];
+export const MOWN = PLACES.mown ?? [];                   // where the meadow grass is kept short: [x, z, how far]
 for (const [x, z, r] of QUIET) stamp(keepClear, x, z, r, 3);   // spots a map's story wants left bare: nothing grows, lies or stands there
 
 // Which sites and built jumps can reach a spot, by 64 m square (each list in the order of the whole one), so height()

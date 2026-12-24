@@ -84,6 +84,7 @@ import { RODS, LURES, freshFishing, anglers, advice, pieceAt } from './fishing.j
 import { resolve } from './catalogue.js';
 import { createSky, LIGHT } from './sky.js';
 import { byCell, createGather } from './gather.js';
+import { createCrags } from './crags.js';
 import { createFarLand, bigWater, FAR as HORIZON, CULL } from './farland.js';
 import { seasonAt, dateName, news, HOLD, dayMinutes, monthMinutes } from './seasons.js';
 import { hoursIn, minutesTo, turnYear, monthSays } from './clock.js';
@@ -531,6 +532,7 @@ const heldYear = () => {
 state.year = heldYear() ?? state.year ?? 7.5;
 let year = seasonAt(state.year, CLIMATE), lookKey = Math.round(state.year * 4) / 4, look = seasonsAt(lookKey), lookHere = look;   // as this island has it (climate.js)
 window.setMonth = t => { state.year = t; };   // for poking at from the browser console (months from 1 March)
+let crags = null;       // a map's rock faces (crags.js)
 let farLand = null;   // the whole island seen from afar (farland.js), once the trees are made
 const waterSheets = [], seasonals = [];   // the ponds' surfaces; things to redraw when the look changes (fn(look), or a generator that does it a piece at a time)
 setLying((x, z) => look.at(x, z).snow > 0.3);
@@ -713,9 +715,9 @@ function* tileSteps(tx, tz, cell) {
     const gap = cell === 1 && !edge ? roadGap(x, z) : Infinity, verge = gap > 0.3 && gap < 1.7 && world.surfaceAt(x, z) === 'grass';
     // In winter the plow has filled the ditch: a low bank of thrown-up snow along every road (plows.js), looks only as well.
     const bank = verge ? Math.min(1, drift) : 0;
-    if (verge) pos.setY(i, pos.getY(i) - 0.2 + 0.5 * bank);
+    if (verge) pos.setY(i, pos.getY(i) - 0.27 * world.VERGE + 0.5 * bank);
     sum.multiplyScalar(0.25);
-    if (verge) sum.lerp(DITCH, 0.75).lerp(SNOW, bank);                        // cut earth
+    if (verge) sum.lerp(DITCH, world.VERGE).lerp(SNOW, bank);                        // cut earth
     else if (cell === 1 && !edge && world.surfaceAt(x, z) === 'grass') {
       const t = trailGap(x, z), cut = drift > 0 && t > 0.2 && t < 1.4 && keptAt(x, z, 1) === 'trail' ? drift : 0;
       if (cut) pos.setY(i, pos.getY(i) + 0.16 * cut);   // the snow the groomer has thrown to the side, looks only
@@ -729,7 +731,7 @@ function* tileSteps(tx, tz, cell) {
   yield;
   for (let i = 0; i < pos.count - row - 1; i++) {
     const steep = Math.max(Math.abs(pos.getY(i + 1) - pos.getY(i)), Math.abs(pos.getY(i + row) - pos.getY(i))) / cell;
-    const own = HOME?.ledge, bare = own ? own.from + (own.to - own.from) * speckle(pos.getX(i) * 0.13, pos.getZ(i) * 0.13) : 0.42;
+    const own = HOME?.ledge ?? world.LEDGE, bare = own ? own.from + (own.to - own.from) * speckle(pos.getX(i) * 0.13, pos.getZ(i) * 0.13) : 0.42;
     if (steep > bare && i % row < n && !(world.BERMS.length && world.bermLift(pos.getX(i), pos.getZ(i)) > 0.05)) sum.fromArray(colors, i * 4).lerp(own ? bioGround.setHex(own.hex) : LEDGE, Math.min(1, (steep - bare) * 6)).toArray(colors, i * 4);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 4));
@@ -814,6 +816,7 @@ function retile(x, z, r) {
   for (const b of world.BUILDINGS) keep.push(wide(b.x, b.z, b.w, b.d, 2.5));
   keep.push([world.GARAGE.x, world.GARAGE.z, 14], [world.RULER.x, world.RULER.z, 2]);
   for (const F of FIELDS) for (let u = -F.c.hx; u <= F.c.hx; u += 6) for (let v = -F.c.hz; v <= F.c.hz; v += 5) keep.push([...toWorld(F, u, v), 5]);   // the paintball fields are mown
+  keep.push(...world.MOWN);
   meadow = createMeadow(scene, { keep, gap: (x, z) => Math.min(roadGap(x, z), trailGap(x, z)), tint: landTint });
 }
 
@@ -978,6 +981,8 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
   scene.onBeforeRender = (r, s, cam) => { trees.frame(camera); if (cam === camera) nearTrees.frame(camera); };   // as it is drawn, wherever the camera has been put
   seasonals.push(function* (look) { yield* dress(look); nearTrees.refresh(); });
   farLand = createFarLand(scene, { sets, landTint, water: skyThings.water, ice: palette.ice.clone().lerp(SNOW, 0.12) });
+  crags = createCrags(scene, world.CRAGS);
+  if (crags) { crags.mesh.layers.enable(MIRROR); crags.dress(look); seasonals.push(crags.dress); }
   farLand.mesh.layers.enable(MIRROR);   // mountains in a lake (looks.js)
   for (const _ of farLand.dress(look));
   seasonals.push(farLand.dress);
