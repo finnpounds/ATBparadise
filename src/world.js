@@ -1794,7 +1794,8 @@ export const PLATES = [];
       const p = trails[Math.floor(dice() * trails.length)], i = 2 * Math.floor(dice() * p.pts.length / 2), a = dice() * 6.283, off = 8 + dice() * 8;
       const x = p.pts[i] + Math.cos(a) * off, z = p.pts[i + 1] + Math.sin(a) * off;
       if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 200 * SNUG
-        || STASHES.some(t => Math.hypot(t.x - x, t.z - z) < 90 * SNUG)) continue;
+        || STASHES.some(t => Math.hypot(t.x - x, t.z - z) < 90 * SNUG)
+        || QUIET.some(([a, b, r]) => Math.hypot(x - a, z - b) < r)) continue;   // nothing lies in a quiet place, so look on
       STASHES.push({ x, z, gear: 'sling', id, spot: 'in the woods' });
       break;
     }
@@ -2253,7 +2254,7 @@ await stage(0.43, 'Lighting the framebuilder\'s torch');
   }
   if (spot) {
     const { x, z, px, pz } = spot, face = Math.abs(px - x) > Math.abs(pz - z) ? [Math.sign(px - x), 0] : [0, Math.sign(pz - z)];
-    BUILDINGS.push({ x, z, w: W, d: D, h: 3.4, color: 0x8d9399, roof: 'gable' });
+    BUILDINGS.push({ x, z, w: W, d: D, h: 3.4, color: 0x8d9399, roof: 'gable', ...(PLACES.framesOwn && { own: PLACES.framesOwn, face, sign: PLACES.framebuilder, ...(face[0] && { w: D, d: W }) }) });
     const door = [x + face[0] * W / 2, z + face[1] * D / 2], w = { name: PLACES.framebuilder ?? FRAMEBUILDERS[MAP_ID] ?? 'Iron Horse Frameworks', x: door[0] + face[0] * 2, z: door[1] + face[1] * 2,
       hidden: false, kind: 'frames', sells: ['frame'], coffee: false, maps: false, ...yard(door, face) };
     WORKSHOPS.push(w);
