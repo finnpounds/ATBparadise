@@ -2,6 +2,7 @@
 // stashes on it. The Fells is a real 2 km square of the Middlesex Fells (trails, water and elevation,
 // built by tools/build_map.py into fells.js); Paradise Valley is made up (tools/build_paradise.mjs).
 // Plain data and maths, no rendering, so the physics check can run without a browser.
+import { SURFACES } from './surfaces.js';
 import { CLOTHES, START as START_KIT } from './apparel.js';
 import { MAPS, MAP_ID } from './maps.js';
 import { FAR_PADS } from './isles.js';
@@ -19,20 +20,7 @@ export const CREDIT = MAP.credit;
 export const BASE = MAP.base;       // metres above sea level of the lowest point; heights in here are above that
 const STEEPER = MAP.steeper ?? 1.25; // the game's hills are this much taller than the real ones, for the riding
 
-// roll = rolling drag in m/s², grip = share of gravity the tyres can hold sideways
-// roll is rolling drag in m/s² (2026-12-20: about halved off-road, so the bike carries its speed: dirt was a 4% grade's worth).
-export const SURFACES = {
-  grass:  { roll: 0.36, grip: 0.5,  color: 0x6f9d4c },
-  road:   { roll: 0.1,  grip: 0.9,  color: 0x55555c },
-  gravel: { roll: 0.28, grip: 0.6,  color: 0xc2ad82 },
-  dirt:   { roll: 0.2,  grip: 0.7,  color: 0xb08d5e },
-  mud:    { roll: 2.05,  grip: 0.35, color: 0x5c4230 },
-  water:  { roll: 3.3,  grip: 0.4,  color: 0x6d8c7c },
-  rock:   { roll: 0.15, grip: 0.95, color: 0xbf8a68 },   // bare slickrock: fast and very grippy
-  ice:    { roll: 0.12, grip: 0.12, color: 0xbcd3df },   // a frozen pond (seasons.js): glass, unless the tyres are studded
-  sand:   { roll: 0.3,  grip: 0.55, color: 0xe3cf9c },   // dry, loose sand (Fat Tire Island): a narrow tyre sinks in it, a wide one floats (physics.js)
-  wetsand: { roll: 0.16, grip: 0.75, color: 0xb59c70 },  // the flats the tide has left: firm and quick
-};
+export { SURFACES };
 const NAMES = Object.keys(SURFACES), WATER0 = 10;   // grid values from WATER0 up are water bodies
 
 // Same "random" numbers on every load, so the world never changes between visits.
@@ -386,7 +374,7 @@ export const STATION_SPOT = PLACES.station || null;   // a map's own train stop 
 export const LOW_LIFTS = !!PLACES.lowLifts;        // a map whose lifts are short ones, for getting about (Wrenchberg)
 export const LIFTS = PLACES.lifts || [];             // chairlifts: { name, from: [x, z], to: [x, z], kind? ('gondola') }, ridden from the bottom
 export const BOTHIES = PLACES.bothies || [];        // bothies (Highland Isle): { n, x, z (by the door), door, face, say, house }, slept in (activities.js)
-export const HUSHED = PLACES.hushed || [];             // round these nobody shoots, nor sets a range that way: [x, z, how far] (clubs.js)
+export const HUSHED = PLACES.hushed || [];             // round these nobody shoots, nor sets a range that way, nor a lone hole or a stand (venues.js): [x, z, how far] (clubs.js)
 export const COURSE_NEAR = PLACES.courseNear || null;  // and its first disc golf course, [x, z, how far round it]
 export const GOLF_NEAR = PLACES.golfNear || null;      // where a map wants its mini golf looked for first
 export const REPAIRS = PLACES.repairs || null;       // things the story has you put right (Starling Island), where each stands: { shed, stand, lamps, signs, planks, phone, signal }, each { x, z, yaw, at: [x, z] (where you stand to do it) }
@@ -406,7 +394,7 @@ BUILDINGS.forEach(b => stamp(keepClear, b.x, b.z, Math.hypot(b.w, b.d) / 2 + 3, 
 if (REPAIRS) for (const o of Object.values(REPAIRS).flat()) stamp(keepClear, o.x, o.z, 4, 3);
 export const QUIET = PLACES.quiet ?? [];
 export const MOWN = PLACES.mown ?? [];                   // where the meadow grass is kept short: [x, z, how far]
-for (const [x, z, r] of QUIET) stamp(keepClear, x, z, r, 3);   // spots a map's story wants left bare: nothing grows, lies or stands there
+for (const [x, z, r] of [...QUIET, ...(PLACES.bare ?? [])]) stamp(keepClear, x, z, r, 3);   // spots a map's story wants left bare: nothing grows, lies or stands there
 
 // Which sites and built jumps can reach a spot, by 64 m square (each list in the order of the whole one), so height()
 // doesn't try every one of them every time.

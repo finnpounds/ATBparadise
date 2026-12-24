@@ -13,6 +13,11 @@ if (typeof location !== 'undefined') {
     const rest = q.toString();
     history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
   }
+  // The story Second Best Day Ever (src/second/) has a start and a save of its own: its indoor parts play here, before any world is made.
+  if ((await import('./maps.js')).SECOND) await (await import('./second/boot.js')).boot();
+  else await start();
+}
+async function start() {
   // Until this browser has signed in or chosen to play as a guest, the start screen asks (cloud.js welcome()).
   try {
     const cloud = await import('./cloud.js');

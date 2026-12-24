@@ -415,7 +415,7 @@ export const WILD_RANGES = [];
   const beside = [];
   for (const p of trails) for (let i = 0; i < p.pts.length - 2; i += 8) {
     const x = p.pts[i], z = p.pts[i + 1];
-    if (Math.hypot(x - SPAWN.x, z - SPAWN.z) > 220 * SNUG) beside.push([dice(), p, i]);
+    if (Math.hypot(x - SPAWN.x, z - SPAWN.z) > 220 * SNUG && !world.HUSHED.some(h => Math.hypot(h[0] - x, h[1] - z) < h[2])) beside.push([dice(), p, i]);
   }
   beside.sort((a, b) => a[0] - b[0]);
   const side = (p, i, s, off) => {

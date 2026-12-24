@@ -9,6 +9,11 @@
 // userData of all of them: snow(k) 0 to 1; night(k) 0 to 1, their own lamps; tick(t), seconds, for flags and candles (only near by; nothing else needs
 // it); floors, solids, seats, smoke (where smoke would leave a chimney). Buildings have `windows` too, [{ id, x, y, z, w, h, face, set(mode) }], mode 'dark',
 // 'lit', 'green', 'candle', 'screen' or 'auto'. Until somebody sets one it is on 'auto': lit as night(k) says.
+//
+// The outposts (top hut, lighthouse, sunrise shack) have two looks. userData.open(0 | 1): shut for the season, which is how each starts, or somebody home.
+// userData.light(k): null (the start), and the outpost's one big light burns after dark while it is open; 0, and nothing in the place is lit, open or not
+// (a power cut); 1, and the big light burns though the place is shut (the lighthouse, running by itself). The big light shows right across the island.
+// A shut outpost's windows stay dark whatever they are set to, and take what they were set to when it opens; of an open one the room behind the front is always lit.
 import * as THREE from 'three';
 
 // ---- Sizes, with no drawing in them. floors: { x, z, w, d, y }, a step of a stair is a floor of its own (none is over 0.25 m above the last).
@@ -81,10 +86,15 @@ class Kit {
   constructor(seed = 1) {
     this.pos = []; this.col = []; this.base = []; this.s0 = []; this.s1 = []; this.sc = []; this.dice = dice(seed);
     this.f = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, 0]];                                 // the frame pieces are put in: x, y, z ways and where
-    this.shine = 0; this.flat = false; this.groups = new Map(); this.windows = []; this.flags = []; this.smoke = []; this.dim = 1;
+    this.shine = 0; this.flat = false; this.groups = new Map(); this.windows = []; this.flags = []; this.smoke = []; this.dim = 1; this.looks = [];
   }
   at(p) { const [x, y, z, o] = this.f; return [o[0] + x[0] * p[0] + y[0] * p[1] + z[0] * p[2], o[1] + x[1] * p[0] + y[1] * p[1] + z[1] * p[2], o[2] + x[2] * p[0] + y[2] * p[1] + z[2] * p[2]]; }
   way(p) { return sub(this.at(p), this.f[3]); }
+  // What `draw` adds is there only while the place is open (1) or shut (0).
+  only(open, draw) {
+    const a = this.pos.length / 3, b = this.s0.length / 3; draw();
+    this.looks.push({ open, from: a, to: this.pos.length / 3, s0: b, s1: this.s0.length / 3 });
+  }
   // Everything `draw` adds is moved to (x, y, z) and turned: yaw about up, then pitch, then roll.
   put(x, y, z, [pitch = 0, yaw = 0, roll = 0], draw) {
     const was = this.f, o = this.at([x, y, z]), cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), cr = Math.cos(roll), sr = Math.sin(roll);
@@ -253,7 +263,7 @@ class Kit {
     const nx = o.cols ?? 2, ny = o.rows ?? 2, bar = 0.045;
     for (let i = 1; i < nx; i++) this.box(bar, h, 0.05, t, a[0] + w * i / nx, v, z + 0.03, { no: 'btu' });
     for (let i = 1; i < ny; i++) this.box(w, bar, 0.05, t, u, a[1] + h * i / ny, z + 0.032, { no: 'blr' });
-    if (o.shutters != null) for (const e of [-1, 1]) this.box(w * 0.42, h + 0.1, 0.05, o.shutters, u + e * (w / 2 + c + w * 0.22), v, 0.055, { no: 'bu' }), [0.26, -0.26].forEach(q => this.box(w * 0.3, h * 0.36, 0.03, o.shutters, u + e * (w / 2 + c + w * 0.22), v + q * h, 0.085, { no: 'b', by: 0.12 }));
+    if (o.shutters != null) for (const e of [-1, 1]) this.box(w * 0.42, h + 0.1, 0.05, o.shutters, u + e * (w / 2 + c + w * 0.22), v, 0.055, { no: 'bu' }), [0.26, -0.26].forEach(q => { const x = u + e * (w / 2 + c + w * 0.22), a = w * 0.15, y = v + q * h, b = h * 0.18, k = this.tint(o.shutters, 0.05); this.quad([x - a, y - b, 0.083], [x + a, y - b, 0.083], [x + a, y + b, 0.083], [x - a, y + b, 0.083], k.map(n => n * 0.95), k.map(n => n * 0.62)); });   // a panel let into it: darker along its top, where the edge shades it
     if (o.flowers) { this.box(w + 0.1, 0.2, 0.24, PLANK, u, a[1] - 0.17, 0.16, { no }); for (let i = 0; i < 7; i++) this.lump(0.1, i % 3 ? [0xc83c3a, 0xe0774c, 0xf0e6d8][i % 3] : 0x4f7a3c, u + (i / 6 - 0.5) * w, a[1] - 0.03 + 0.04 * (i % 2), 0.17 + 0.03 * (i % 2)); }
     const p = this.at([u, v, 0.05]), n = this.f[2];
     this.window1(id, p, w, h, Math.atan2(n[0], n[2]));
@@ -350,7 +360,7 @@ class Kit {
   // A wire hung from a to b with bulbs or little flags on it.
   string(a, b, sag, n, what) {
     const p = t => plus(mix(a, b, t), [0, -4 * sag * t * (1 - t), 0]);
-    for (let i = 0; i < n; i++) { this.beam(p(i / n), p((i + 1) / n), 0.018, 0.018, IRON, { no: 'fb' }); if (what === 'bulbs') { if (i) this.glow('lamps', 1.3, () => this.tub(0.03, 0.05, 0.12, 5, 0xffe3a6, ...plus(p(i / n), [0, -0.08, 0]), { under: true })); } else this.flag(...p((i + 0.35) / n), [0, -1, 0.02], 0.3, 0.24, what[i % what.length], { n: 1, point: true, amp: 0.07 }); }
+    for (let i = 0; i < n; i++) { this.beam(p(i / n), p((i + 1) / n), 0.018, 0.018, IRON, { no: 'fbt' }); if (what === 'bulbs') { if (i) this.glow('lamps', 1.3, () => this.tub(0.03, 0.055, 0.12, 4, 0xffe3a6, ...plus(p(i / n), [0, -0.08, 0]), { under: true, open: true })); } else this.flag(...p((i + 0.35) / n), [0, -1, 0.02], 0.3, 0.24, what[i % what.length], { n: 1, point: true, amp: 0.07 }); }
   }
   logs(x, y, z, n, rows, yaw = 0, len = 0.45) {                                             // split wood, stacked, ends to +z of its own
     this.put(x, y, z, [0, yaw], () => { for (let r = 0; r < rows; r++) for (let i = 0; i < n - (r % 2); i++) this.put((i - (n - 1 - (r % 2)) / 2) * 0.2, 0.09 + r * 0.165, len / 2 + 0.02 + this.dice() * 0.05, [Math.PI / 2, 0, 0], () => { const a = this.dice() * 6, q = m => [Math.cos(a + m * 1.2566) * 0.102, 0, -Math.sin(a + m * 1.2566) * 0.102], k = this.tint(this.dice() < 0.5 ? 0xb99462 : 0xa27c4e, 0.1); for (let m = 1; m < 4; m++) this.tri(q(0), q(m), q(m + 1), k); }); this.box(n * 0.2, rows * 0.165, len, 0x5e4832, 0, rows * 0.0825, 0, { no: 'bu' }); this.cap(n * 0.2, len, 0, rows * 0.165 + 0.03, 0, 0.16); });
@@ -366,118 +376,239 @@ class Kit {
     });
   }
 
-  done(kind, size = {}) {
-    const g = new THREE.Group(), geo = new THREE.BufferGeometry(), n = this.pos.length / 3, glow = new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3), base = Float32Array.from(this.base), pos = new THREE.Float32BufferAttribute(this.pos, 3);
+  // keep: windows that are always lit while the place is open.
+  done(kind, size = {}, { keep = [] } = {}) {
+    // A place of two looks is still one mesh: what is only there open comes first, then what always is, then what is only there shut, and all that changes is
+    // which stretch is drawn.
+    const looks = this.looks, two = looks.length > 0, n = this.pos.length / 3, cuts = [0, n], snowCuts = [0, this.s0.length / 3];
+    let runs = (from, to) => [[from, to]];
+    if (two) {
+      const sort = (count, a, b, arrays, cut) => {
+        const kind = new Uint8Array(count).fill(1); for (const l of looks) kind.fill(l.open ? 0 : 2, l[a], l[b]);
+        const order = []; for (let q = 0; q < 3; q++) { for (let i = 0; i < count; i++) if (kind[i] === q) order.push(i); if (q < 2) cut[q] = order.length; }
+        for (const k of arrays) { const was = this[k]; this[k] = new Array(was.length); order.forEach((from, i) => { for (let c = 0; c < 3; c++) this[k][i * 3 + c] = was[from * 3 + c]; }); }
+        const at = new Uint32Array(count); order.forEach((from, i) => { at[from] = i; }); return at;
+      };
+      const at = sort(n, 'from', 'to', ['pos', 'col', 'base'], cuts); sort(this.s0.length / 3, 's0', 's1', ['s0', 's1', 'sc'], snowCuts);
+      runs = (from, to) => { const out = []; for (let i = from; i < to; i++) { const j = at[i]; if (out.length && out.at(-1)[1] === j) out.at(-1)[1]++; else out.push([j, j + 1]); } return out; };
+      for (const [id, list] of this.groups) this.groups.set(id, list.flatMap(q => runs(...q)));
+      this.flags = this.flags.flatMap(f => runs(f.from, f.to).map(([from, to]) => ({ ...f, from, to })));
+    }
+    this.runs = runs;
+    const g = new THREE.Group(), geo = new THREE.BufferGeometry(), glow = new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3), base = Float32Array.from(this.base), pos = new THREE.Float32BufferAttribute(this.pos, 3);
     geo.setAttribute('position', pos); geo.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3)); geo.setAttribute('glow', glow); geo.computeVertexNormals(); geo.computeBoundingSphere(); geo.computeBoundingBox();
     const mesh = new THREE.Mesh(geo, material()); mesh.castShadow = mesh.receiveShadow = true; g.add(mesh); g.name = kind;
     const U = g.userData, { groups, flags } = this, touch = (at, from, to) => soil(at, from * 3, (to - from) * 3);
     const paint = (id, [r, q, b], k = 1) => { for (const [from, to] of groups.get(id) ?? []) { const A = glow.array; for (let i = from * 3; i < to * 3; i += 3) { A[i] = base[i] * r * k; A[i + 1] = base[i + 1] * q * k; A[i + 2] = base[i + 2] * b * k; } touch(glow, from, to); } };
     U.floors = size.floors ?? []; U.solids = size.solids ?? []; U.seats = size.seats ?? []; U.smoke = this.smoke;
-    let night = 0;
-    U.windows = this.windows.map(w => ({ ...w, mode: 'auto', set(mode) { this.mode = mode; paint(this.id, mode === 'auto' ? WARM : MODES[mode] ?? MODES.dark, mode === 'auto' ? night * (w.dim ?? 1) : 1); } }));
-    U.night = k => { night = Math.min(1, Math.max(0, k)); paint('lamps', WARM, night * 1.25); for (const w of U.windows) if (w.mode === 'auto') w.set('auto'); };
+    let night = 0, open = !two, power = null;
+    const live = () => open && power !== 0;
+    U.windows = this.windows.map(w => ({ ...w, mode: 'auto', set(mode) {
+      this.mode = mode;
+      if (!live()) paint(this.id, MODES.dark);
+      else if (keep.includes(this.id) && (mode === 'auto' || mode === 'dark')) paint(this.id, WARM, 0.55 + 0.45 * night);
+      else paint(this.id, mode === 'auto' ? WARM : MODES[mode] ?? MODES.dark, mode === 'auto' ? night * (w.dim ?? 1) : 1);
+    } }));
+    const all = () => { paint('lamps', WARM, live() ? night * 1.25 : 0); for (const w of U.windows) w.set(w.mode); };
+    U.night = k => { night = Math.min(1, Math.max(0, k)); paint('lamps', WARM, live() ? night * 1.25 : 0); for (const w of U.windows) if (w.mode === 'auto' || keep.includes(w.id)) w.set(w.mode); };
     // Snow: made the first time any lies, then moved between bare and deep.
     let snow = null; const { s0, s1, sc } = this;
+    const show = () => { if (!two) return; for (const [m, c, count] of [[mesh, cuts, n], [snow, snowCuts, s0.length / 3]]) if (m) { if (open) m.geometry.setDrawRange(0, c[1]); else m.geometry.setDrawRange(c[0], count - c[0]); } };
     U.snow = k => {
       k = Math.min(1, Math.max(0, k));
       if (k < 0.02 || !s0.length) { if (snow) snow.visible = false; return; }
-      if (!snow) { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(s1, 3)); q.setAttribute('color', new THREE.Float32BufferAttribute(sc, 3)); q.computeVertexNormals(); q.computeBoundingSphere(); snow = new THREE.Mesh(q, material()); snow.castShadow = snow.receiveShadow = true; snow.name = 'snow'; g.add(snow); }
+      if (!snow) { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(s1, 3)); q.setAttribute('color', new THREE.Float32BufferAttribute(sc, 3)); q.computeVertexNormals(); q.computeBoundingSphere(); snow = new THREE.Mesh(q, material()); snow.castShadow = snow.receiveShadow = true; snow.name = 'snow'; g.add(snow); show(); }
       const at = snow.geometry.attributes.position, t = 0.12 + 0.88 * k;
       for (let i = 0; i < s0.length; i++) at.array[i] = s0[i] + (s1[i] - s0[i]) * t;
       at.needsUpdate = true; snow.visible = true;
     };
+    if (two) {
+      // `also`: what else a place does as it opens or shuts, or as its light is put on or out (lit: whether the big light is burning).
+      const also = [], tell = () => { const lit = power === null ? open : !!power; for (const f of also) f({ open, lit, live: live(), night }); };
+      U.open = k => { open = k >= 0.5; U.isOpen = open; show(); all(); tell(); };
+      U.light = (k = null) => { power = k; all(); tell(); };
+      const was = U.night; U.night = k => { was(k); tell(); };
+      U.also = f => { also.push(f); tell(); };
+    }
     const still = Float32Array.from(this.pos);
     U.tick = t => {
       for (const f of flags) {
         for (let i = f.from; i < f.to; i++) { const x = still[i * 3] - f.o[0], y = still[i * 3 + 1] - f.o[1], z = still[i * 3 + 2] - f.o[2], s = (x * f.d[0] + y * f.d[1] + z * f.d[2]) / f.len, w = Math.sin(t * 5.2 - s * 5 + f.phase) * f.amp * s + Math.sin(t * 2.1 + f.phase) * f.amp * 0.6 * s; pos.array[i * 3] = still[i * 3] + f.side[0] * w; pos.array[i * 3 + 1] = still[i * 3 + 1] + f.side[1] * w; pos.array[i * 3 + 2] = still[i * 3 + 2] + f.side[2] * w; }
         touch(pos, f.from, f.to);
       }
-      U.windows.forEach((w, i) => { if (w.mode === 'candle') paint(w.id, MODES.candle, 0.82 + 0.12 * Math.sin(t * 9 + i * 2) + 0.1 * Math.sin(t * 23 + i) * Math.sin(t * 3.1)); });
+      if (live()) U.windows.forEach((w, i) => { if (w.mode === 'candle') paint(w.id, MODES.candle, 0.82 + 0.12 * Math.sin(t * 9 + i * 2) + 0.1 * Math.sin(t * 23 + i) * Math.sin(t * 3.1)); });
     };
-    U.triangles = () => ({ bare: n / 3, snow: s0.length / 9 });
+    U.triangles = () => two ? { open: cuts[1] / 3, shut: (n - cuts[0]) / 3, snow: snowCuts[1] / 3 } : { bare: n / 3, snow: s0.length / 9 };
+    if (two) U.open(0);
     return g;
   }
+}
+
+// ---- The one big light of an outpost: a soft round glow, no shaft. Close to, it is `size` across; from far off it never gets smaller than a bright star, and
+// it is drawn past where the land stops being, so on a clear evening it shows from the top of the island. Mist and rain take it. gain(way, t): how bright toward somebody
+// in that direction (a heading in the building's own frame) at t seconds.
+let soft = null;
+function beacon(g, [x, y, z], { size = 5, color = 0xffd79a, day = 0, gain = null } = {}) {
+  if (!soft) {
+    const S = 64, px = new Uint8Array(S * S * 4); for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const r = Math.min(1, Math.hypot(i - 31.5, j - 31.5) / 31), q = (j * S + i) * 4; px[q] = px[q + 1] = px[q + 2] = 255; px[q + 3] = Math.min(1, (1 - r) ** 2.6 + 0.8 * Math.max(0, 1 - r * 4)) * 255; }
+    soft = new THREE.DataTexture(px, S, S); soft.magFilter = soft.minFilter = THREE.LinearFilter; soft.colorSpace = THREE.SRGBColorSpace; soft.needsUpdate = true;
+  }
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: soft, color, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })), p = new THREE.Vector3(), eye = new THREE.Vector3(), way = new THREE.Vector3(), turn = new THREE.Quaternion();
+  halo.position.set(x, y, z); halo.name = 'halo'; halo.renderOrder = 4; halo.userData.far = true; halo.frustumCulled = false; halo.visible = false; g.add(halo);
+  let bright = 0;
+  halo.onBeforeRender = (r, scene, cam) => {
+    p.set(x, y, z).applyMatrix4(g.matrixWorld); eye.setFromMatrixPosition(cam.matrixWorld); way.copy(eye).sub(p);
+    const d = way.length() || 1, haze = scene.fog?.far ? Math.exp(-((d / (scene.fog.far * 6)) ** 2)) : 1;
+    let s = Math.max(size, d * 0.075), k = 1; way.divideScalar(d); const near = Math.min(0.8 + 180 * THREE.MathUtils.smoothstep(way.y, 0.08, 0.14), d * 0.3); p.addScaledVector(way, near); s *= 1 - near / d;   // a touch nearer than the lamp, not half sunk in it; and from high above, past the trees and the low rise beside it
+    if (gain) { const w = way.clone().applyQuaternion(g.getWorldQuaternion(turn).invert()); k = gain(Math.atan2(w.x, w.z), performance.now() / 1000); }
+    if (d > cam.far * 0.92) { const q = cam.far * 0.92 / d; p.sub(eye).multiplyScalar(q).add(eye); s *= q; }
+    halo.matrixWorld.makeScale(s, s, s).setPosition(p); halo.material.opacity = bright * haze * k;
+  };
+  g.userData.also(({ lit, night }) => { bright = lit ? Math.min(1, day + night * 2.2) : 0; halo.visible = bright > 0.01; });
+  return halo;
+}
+
+// Smoke from a chimney, while somebody is home: a few round puffs that swell, lean with the breeze and thin away. One mesh; the shader moves it.
+let puffs = null; const clock = { value: 0 };
+function smokes(g, { x, y, z }) {
+  if (!puffs) {
+    puffs = new THREE.MeshLambertMaterial({ color: 0xe4e2dd, flatShading: true, transparent: true, opacity: 0.5, depthWrite: false });
+    puffs.onBeforeCompile = s => {
+      s.uniforms.puffT = clock;
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 puff;\nuniform float puffT;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat pk = fract(puff.x + puffT * 0.075);\ntransformed = transformed * (0.3 + 1.5 * pk) * (1.0 - smoothstep(0.7, 1.0, pk)) + vec3(2.6 * pk * pk + 0.2 * sin(puff.y + pk * 7.0), 4.6 * pk, 0.8 * pk * pk + 0.16 * cos(puff.y * 2.0 + pk * 5.0));');
+    };
+    puffs.customProgramCacheKey = () => 'country-smoke';
+  }
+  const at = [], tag = [], N = 8; for (let i = 0; i < N; i++) { const b = new THREE.IcosahedronGeometry(0.42, 0).rotateY(i * 1.7).rotateX(i).attributes.position; for (let j = 0; j < b.count; j++) { at.push(b.getX(j), b.getY(j), b.getZ(j)); tag.push(i / N, i * 2.4); } }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); geo.setAttribute('puff', new THREE.Float32BufferAttribute(tag, 2)); geo.computeVertexNormals(); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(1.2, 2.4, 0.4), 4);
+  const m = new THREE.Mesh(geo, puffs); m.position.set(x, y, z); m.name = 'smoke'; m.userData.noMirror = true; m.onBeforeRender = () => { clock.value = performance.now() / 1000 % 4000; }; g.add(m);
+  g.userData.also(({ open }) => { m.visible = open; });
 }
 const colors = (o, d) => { const v = {}; for (const k of Object.keys(d)) v[k] = o?.[k] ?? d[k]; return v; };
 // Below the ground, for where it falls away.
 const foot = (k, w, d, color, x = 0, z = 0) => k.box(w, 1.6, d, color, x, -0.8, z, { no: 'tu' });
 
+// Something put away under a sheet, tied down: x, z its middle.
+function tarp(k, x, y, z, w, h, d, color) {
+  const p = (i, j) => { const u = i / 4, v = j / 3, top = v > 0 && v < 1 ? 1 : 0.16, dip = i % 2 ? 0.9 : 1.02; return [x + (u - 0.5) * w * (top < 1 ? 1.12 : 1), y + h * top * (i === 0 || i === 4 ? 0.8 : dip) * (j === 1 ? 0.92 : 1), z + (v - 0.5) * d * (top < 1 ? 1.35 : 0.9)]; };
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { const q = k.tint(color, 0.07); k.quad(p(i, 2 - j + 1), p(i + 1, 2 - j + 1), p(i + 1, 2 - j), p(i, 2 - j), j === 0 ? q.map(c => c * 0.8) : q); }
+  for (const [i, e] of [[0, -1], [4, 1]]) { const a = p(i, 0), b = p(i, 1), c = p(i, 2), f = p(i, 3), q = k.tint(color, 0.05).map(n => n * 0.75); if (e < 0) { k.quad(a, f, c, b, q); } else k.quad(f, a, b, c, q); }
+  for (const u of [-0.25, 0.25]) k.beam([x + u * w, y + h * 0.99, z - d * 0.1], [x + u * w, y + 0.1, z + d * 0.7], 0.025, 0.025, 0xd8c7a0, { no: 'fb' }); k.cap(w, d * 0.5, x, y + h * 0.9, z, 0.14);
+}
+// What a place is shut up with, the same grey boards on all of them. In a wall's frame, over a hole by its middle: `n` rough planks across, not quite straight, and one nailed over them.
+const RAW = 0x9a9184;
+function boarded(k, u, v, w, h, n, z = 0.1, o = {}) {
+  const gap = h / n; for (let i = 0; i < n; i++) k.box(w + 0.16 + k.dice() * 0.12, gap * (o.tight ? 0.95 : 0.74), 0.04, RAW, u + (k.dice() - 0.5) * 0.08, v + (i + 0.5 - n / 2) * gap, z, { r: [0, 0, (k.dice() - 0.5) * 0.05], by: 0.12, no: 'b' });
+  if (o.brace !== false) k.beam([u - w * 0.4, v - h * 0.42, z + 0.04], [u + w * (o.lean ?? 0.4), v + h * 0.42, z + 0.04], 0.035, 0.15, 0x857c70, { no: 'fb' });
+}
+// A paper notice in a frame of its own: a line big, a line small.
+function notice(k, u, v, z, w, h, big, small, roll = 0) { k.put(u, v, z, [0, 0, roll], () => { k.box(w, h, 0.03, 0xe6dcc2, 0, 0, 0, { no: 'b' }); k.text(big, 0, h * 0.17, 0.018, h * 0.3, 0x9a3b2c, { max: w * 0.86 }); k.text(small, 0, -h * 0.24, 0.018, h * 0.19, 0x4b463d, { max: w * 0.86 }); }); }
+
 // ---- The buildings.
-// The hut at the top: a stone foot, squared dark logs, its whole west gable glass, and through it a long table, a red pot and a fire.
+// The hut at the top: a stone foot, squared dark logs, its whole west gable glass, and through it a long table, a red pot and a fire. Shut, the glass is behind shutters,
+// the doors are barred and there is only the thermometer to look at. Open, the top halves of the doors are back, there are flags, and the lamp on the prow is lit.
 function tophut(o = {}) {
   const k = new Kit(o.seed ?? 11), c = colors(o, { color: 0x7a5639, roof: 0x7a6c5c, trim: 0x4a3526, sign: 'THE TOP HUT' }), W = 7, D = 4.5, F = 0.55, E = 2.75, P = 6.5, m = (P - E) / W, over = u => E + m * (W - Math.abs(u - W));
   foot(k, 14.2, 9.2, 0x6f6c65);
   const G = [[0, E], [7, P], [14, E]];
   // The front. The windows are open: what is behind them is the room itself.
   k.wall([-W, D], [W, D], 0, () => {
-    k.face(14, 0, 0.98, 'stone', STONE, [[5.85, 0, 8.15, 2]], { big: 1.6, deep: 0.1 });
-    k.face(14, 0.98, 2.95, 'log', c.color, [[1.35, 0.98, 5.35, 2.72], [5.75, 0, 8.25, 2.8], [8.65, 0.98, 12.65, 2.72]]);
-    k.face(14, 2.95, G, 'board', c.color, [[3.2, 0, 10.8, 99]], { dv: 0.3 });
+    k.face(14, 0, 0.98, 'stone', STONE, [[5.85, 0, 8.15, 2]], { big: 1.9, deep: 0.1 });
+    k.face(14, 0.98, 2.95, 'log', c.color, [[1.35, 0.98, 5.35, 2.72], [5.75, 0, 8.25, 2.8], [8.65, 0.98, 12.65, 2.72]], { dv: 0.4 });
+    k.face(14, 2.95, G, 'board', c.color, [[3.2, 0, 10.8, 99]], { dv: 0.4 });
     for (const u of [3.35, 10.65]) for (const v of [0.98 - 0.02, 2.72]) k.box(4.2, 0.16, 0.24, c.trim, u, v, 0.05, { s: v < 2 ? 0.14 : 0 });
     for (const s of [1.35, 8.65]) for (let i = 0; i <= 3; i++) k.box(i % 3 ? 0.08 : 0.17, 1.74, i % 3 ? 0.12 : 0.24, c.trim, s + i * 4 / 3, 1.85, 0.03, { no: 'tu' });
     k.box(14.1, 0.26, 0.34, c.trim, 7, 2.98, 0.06, { s: 0.12 });
     for (const u of [3.2, 5.1, 7, 8.9, 10.8]) k.box(0.15, over(u) - 3.1, 0.22, c.trim, u, (over(u) + 3.0) / 2, 0.02, { no: 'tu' });
     k.box(5.6, 0.12, 0.16, c.trim, 7, 4.55, 0.04);
     for (const e of [-1, 1]) k.beam([7 + e * 7.05, E - 0.14, 0.08], [7, P - 0.12, 0.08], 0.3, 0.3, c.trim, { no: 'fb' });
-    // Two doors, a pane in each.
-    for (const e of [-1, 1]) { const u = 7 + e * 0.52; k.door(u, F, 0.96, 2.05, 0x7c2f25, { trim: c.trim, light: 'room', planks: 4, iron: true, sill: TIMBER }); }
     k.board(c.sign, 7, 3.42, 0.28, 3.1, 0.5, 0x2f2419, 0xe9cf97);
-    // Skis either side of the glass on the left, a sled and snowshoes on the right.
-    for (const [u, t, col] of [[0.38, 0.07, 0xc23a30], [0.56, 0.05, 0xc23a30], [0.86, -0.05, 0x3a7d92], [1.02, -0.03, 0x3a7d92]]) k.put(u, 1.55, 0.2, [-0.05, 0, t], () => { k.box(0.085, 1.85, 0.03, col, 0, 0, 0); k.box(0.085, 0.2, 0.03, col, 0, 1.0, 0.03, { r: [0.35, 0, 0] }); k.box(0.07, 0.24, 0.07, IRON, 0, -0.15, 0.04); });
-    k.put(13.32, 1.8, 0.2, [0, 0, 0.06], () => { for (let i = 0; i < 4; i++) k.box(0.125, 1.35, 0.03, PALE, (i - 1.5) * 0.135, 0, 0, { by: 0.1 }); k.beam([-0.27, 0.68, 0], [-0.27, 0.86, 0.16], 0.02, 0.5, PALE); for (const y of [-0.5, 0, 0.5]) k.box(0.56, 0.06, 0.05, TIMBER, 0, y, 0.03); for (const e of [-1, 1]) k.box(0.02, 1.1, 0.02, 0xd8c7a0, e * 0.29, 0, 0.07); });
+    // A big thermometer, for whoever comes by.
+    k.box(0.44, 1.5, 0.06, 0xefe6cf, 13.33, 1.85, 0.12, { s: 0.06 }); k.box(0.07, 1.0, 0.03, 0xffffff, 13.33, 1.98, 0.155, { no: 'b' }); k.box(0.045, 0.42, 0.03, 0xc8281e, 13.33, 1.67, 0.17, { no: 'b' }); k.tub(0.1, 0.1, 0.05, 8, 0xc8281e, 13.33, 1.38, 0.17, { lie: true }); for (let i = 0; i < 7; i++) k.box(i % 2 ? 0.07 : 0.12, 0.02, 0.01, IRON, 13.46 - (i % 2 ? 0.02 : 0), 1.54 + i * 0.14, 0.152, { no: 'blrtu' });
+    k.only(0, () => {
+      for (const e of [-1, 1]) { const u = 7 + e * 0.52; k.door(u, F, 0.96, 2.05, 0x7c2f25, { trim: c.trim, light: 'room', planks: 4, iron: true, sill: TIMBER }); }
+      // Shutters over all of the glass, painted once: big ones below, a wall of boards in the gable.
+      const paint = 0x5d7468;
+      for (const u of [3.35, 10.65]) { for (let i = 0; i < 10; i++) k.box(0.4, 1.86, 0.05, paint, u + (i - 4.5) * 0.4, 1.85, 0.19, { no: 'blr', by: 0.12 }); for (const e of [-1, 1]) { for (const v of [1.2, 2.5]) k.box(1.9, 0.15, 0.05, 0x4b5f55, u + e * 1.0, v, 0.235, { no: 'b' }); k.beam([u + e * 1.0 - 0.85, 1.28, 0.235], [u + e * 1.0 + 0.85, 2.42, 0.235], 0.04, 0.14, 0x4b5f55, { no: 'fb' }); } }
+      k.put(0, 0, 0.14, [], () => k.face(14, 3.08, G, 'board', paint, [[0, 0, 3.2, 99], [10.8, 0, 14, 99]], { dv: 0.4 }));
+      k.quad([5.36, 0, -0.03], [8.64, 0, -0.03], [8.64, 2.95, -0.03], [5.36, 2.95, -0.03], 0x1d1712);      // dark, where the light would come through beside the frame
+      // A bar across the doors, a padlock, and when to come back.
+      k.box(2.6, 0.2, 0.09, TIMBER, 7, 1.42, 0.17); for (const e of [-1, 1]) k.box(0.1, 0.36, 0.13, IRON, 7 + e * 0.95, 1.42, 0.17, { no: 'b' }); k.box(0.17, 0.2, 0.09, BRASS, 7, 1.24, 0.24); k.box(0.11, 0.1, 0.03, IRON, 7, 1.38, 0.24);
+      notice(k, 7, 2.02, 0.12, 1.5, 0.62, 'SHUT', 'BACK IN DECEMBER', -0.03);
+    });
+    k.only(1, () => {
+      // The doors: the lower halves to, the upper halves back against the logs, and the warm in between.
+      for (const e of [-1, 1]) {
+        const u = 7 + e * 0.52; k.box(0.13, 2.05, 0.15, c.trim, 7 + e * 1.065, F + 1.02, 0.03, { no: 'btu' });
+        for (let i = 0; i < 4; i++) k.box(0.23, 1.0, 0.06, 0x9c3a2c, u + (i - 1.5) * 0.24, F + 0.5, -0.01, { no: 'lru', by: 0.09 }); k.box(0.88, 0.1, 0.03, IRON, u, F + 0.24, 0.035, { no: 'b' }); k.box(0.98, 0.06, 0.2, PALE, u, F + 1.02, 0.03);
+        k.put(7 + e * 1.02, F + 1.54, 0.1, [0, e * -0.42], () => { k.box(0.94, 0.96, 0.06, 0x9c3a2c, e * 0.47, 0, 0); k.box(0.8, 0.1, 0.09, IRON, e * 0.42, 0.24, 0); k.quad([e * 0.47 - 0.26, -0.3, 0.033], [e * 0.47 + 0.26, -0.3, 0.033], [e * 0.47 + 0.26, 0.12, 0.033], [e * 0.47 - 0.26, 0.12, 0.033], GLASS, SKYLIT); });
+      }
+      k.box(2.4, 0.16, 0.18, c.trim, 7, F + 2.12, 0.04, { no: 'b' }); k.box(2.2, 0.08, 0.3, TIMBER, 7, F + 0.02, 0.1, { no: 'bu' });
+      // Skis by the glass on the left, a slate on the right that has said the same thing since summer.
+      for (const [u, t, col] of [[0.38, 0.07, 0xc23a30], [0.56, 0.05, 0xc23a30], [0.86, -0.05, 0x3a7d92], [1.02, -0.03, 0x3a7d92]]) k.put(u, 1.55, 0.24, [-0.05, 0, t], () => { k.box(0.085, 1.85, 0.03, col, 0, 0, 0, { no: 'bu' }); k.box(0.085, 0.2, 0.03, col, 0, 1.0, 0.03, { r: [0.35, 0, 0], no: 'u' }); k.box(0.07, 0.24, 0.07, IRON, 0, -0.15, 0.04, { no: 'b' }); });
+      k.put(9.05, F + 0.5, 1.5, [-0.16, -0.12], () => { k.box(0.8, 1.05, 0.05, PALE, 0, 0, 0); k.box(0.68, 0.9, 0.05, 0x26302c, 0, 0.02, 0.012, { no: 'b' }); k.text('FONDUE', 0, 0.22, 0.042, 0.16, 0xf3e3b8, { max: 0.58 }); k.text('SOON', 0, -0.1, 0.042, 0.2, 0xf0a98c, { max: 0.5 }); k.beam([0, 0.4, -0.05], [0, -0.52, -0.42], 0.05, 0.05, PALE); });
+    });
   });
-  k.wall([W, D], [W, -D], 0, () => { k.face(9, 0, 0.98, 'stone', STONE, [], { big: 1.6, deep: 0.1 }); k.face(9, 0.98, E, 'log', c.color, [[1.2, 1.2, 2.6, 2.3], [6.4, 1.2, 7.8, 2.3]]); k.window('s1', 1.9, 1.75, 1.4, 1.1, { trim: c.trim, curtain: 0xb0432f }); k.window('s2', 7.1, 1.75, 1.4, 1.1, { trim: c.trim, curtain: 0xb0432f }); k.logs(4.5, 0.04, 0.4, 15, 7); for (const e of [-1, 1]) k.box(0.08, 1.5, 0.5, TIMBER, 4.5 + e * 1.56, 0.7, 0.4); });
-  k.wall([-W, -D], [-W, D], 0, () => { k.face(9, 0, 0.98, 'stone', STONE, [], { big: 1.6, deep: 0.1 }); k.face(9, 0.98, E, 'log', c.color, [[1.2, 1.2, 2.6, 2.3], [6.4, 1.2, 7.8, 2.3]]); k.window('n1', 1.9, 1.75, 1.4, 1.1, { trim: c.trim, curtain: 0xb0432f }); k.window('n2', 7.1, 1.75, 1.4, 1.1, { trim: c.trim, curtain: 0xb0432f });
-    k.put(4.5, 1.75, 0.13, [0, 0, 0], () => { for (const e of [-1, 1]) k.put(e * 0.32, 0, 0, [0, 0, e * 0.25], () => { for (let i = 0; i < 8; i++) { const p = t => { const a = t * 0.7854; return [Math.sin(a) * 0.17, Math.cos(a) * 0.4 + (Math.cos(a) < -0.9 ? -0.12 : 0), 0]; }; k.beam(p(i), p(i + 1), 0.035, 0.04, PALE); } for (const y of [-0.16, 0.12]) k.box(0.3, 0.03, 0.02, TIMBER, 0, y, 0); }); }); });
-  k.wall([W, -D], [-W, -D], 0, () => { k.face(14, 0, 0.98, 'stone', STONE, [], { big: 1.6, deep: 0.1 }); k.face(14, 0.98, 2.95, 'log', c.color, [[2.3, 1.2, 3.7, 2.3], [10.3, 1.2, 11.7, 2.3]]); k.face(14, 2.95, G, 'board', c.color, [], { dv: 0.45 }); k.box(14.1, 0.24, 0.2, c.trim, 7, 2.98, 0.06, { s: 0.1 }); k.window('b1', 3, 1.75, 1.4, 1.1, { trim: c.trim }); k.window('b2', 11, 1.75, 1.4, 1.1, { trim: c.trim }); k.window('b3', 7, 4.3, 1.2, 1.1, { trim: c.trim }); for (const e of [-1, 1]) k.beam([7 + e * 7.05, E - 0.14, 0.06], [7, P - 0.12, 0.06], 0.26, 0.26, c.trim, { no: 'fb' }); });
-  for (const x of [-W, W]) for (const z of [-D, D]) for (let i = 0; i < 5; i++) { const y = 1.17 + i * 0.36; k.box(i % 2 ? 0.26 : 0.62, 0.27, i % 2 ? 0.62 : 0.26, c.color, x, y, z, { by: 0.1, s: i === 4 ? 0.06 : 0 }); }     // log ends past the corners
-  // The room.
+  k.wall([W, D], [W, -D], 0, () => { k.face(9, 0, 0.98, 'stone', STONE, [], { big: 2.3, deep: 0.1 }); k.face(9, 0.98, E, 'log', c.color, [[1.2, 1.2, 2.6, 2.3], [6.4, 1.2, 7.8, 2.3]], { dv: 0.44 }); k.window('s1', 1.9, 1.75, 1.4, 1.1, { trim: c.trim, curtain: 0xb0432f }); k.window('s2', 7.1, 1.75, 1.4, 1.1, { trim: c.trim, curtain: 0xb0432f }); k.logs(4.5, 0.04, 0.4, 13, 5); for (const e of [-1, 1]) k.box(0.08, 1.2, 0.5, TIMBER, 4.5 + e * 1.36, 0.55, 0.4); for (const u of [1.9, 7.1]) k.only(0, () => boarded(k, u, 1.75, 1.4, 1.1, 4, 0.13)); });
+  k.wall([-W, -D], [-W, D], 0, () => { k.face(9, 0, 0.98, 'stone', STONE, [], { big: 2.3, deep: 0.1 }); k.face(9, 0.98, E, 'log', c.color, [[1.2, 1.2, 2.6, 2.3], [6.4, 1.2, 7.8, 2.3]], { dv: 0.44 }); k.window('n1', 1.9, 1.75, 1.4, 1.1, { trim: c.trim, curtain: 0xb0432f }); k.window('n2', 7.1, 1.75, 1.4, 1.1, { trim: c.trim, curtain: 0xb0432f });
+    k.put(4.5, 1.75, 0.13, [0, 0, 0], () => { for (const e of [-1, 1]) k.put(e * 0.32, 0, 0, [0, 0, e * 0.25], () => { for (let i = 0; i < 6; i++) { const p = t => { const a = t * 1.0472; return [Math.sin(a) * 0.18, Math.cos(a) * 0.4 + (Math.cos(a) < -0.9 ? -0.12 : 0), 0]; }; k.beam(p(i), p(i + 1), 0.035, 0.04, PALE, { no: 'fb' }); } for (const y of [-0.16, 0.12]) k.box(0.3, 0.03, 0.02, TIMBER, 0, y, 0, { no: 'blr' }); }); }); for (const u of [1.9, 7.1]) k.only(0, () => boarded(k, u, 1.75, 1.4, 1.1, 4, 0.13)); });
+  k.wall([W, -D], [-W, -D], 0, () => { k.face(14, 0, 0.98, 'stone', STONE, [], { big: 2.3, deep: 0.1 }); k.face(14, 0.98, 2.95, 'log', c.color, [[2.3, 1.2, 3.7, 2.3], [10.3, 1.2, 11.7, 2.3]], { dv: 0.5 }); k.face(14, 2.95, G, 'board', c.color, [], { dv: 0.88 }); k.box(14.1, 0.24, 0.2, c.trim, 7, 2.98, 0.06, { s: 0.1 }); k.window('b1', 3, 1.75, 1.4, 1.1, { trim: c.trim }); k.window('b2', 11, 1.75, 1.4, 1.1, { trim: c.trim }); k.window('b3', 7, 4.3, 1.2, 1.1, { trim: c.trim }); for (const u of [3, 11]) k.only(0, () => boarded(k, u, 1.75, 1.4, 1.1, 4, 0.13)); for (const e of [-1, 1]) k.beam([7 + e * 7.05, E - 0.14, 0.06], [7, P - 0.12, 0.06], 0.26, 0.26, c.trim, { no: 'fb' }); });
+  for (const x of [-W, W]) for (const z of [-D, D]) for (let i = 0; i < 4; i++) { const y = 1.2 + i * 0.44; k.box(i % 2 ? 0.26 : 0.62, 0.33, i % 2 ? 0.62 : 0.26, c.color, x, y, z, { by: 0.1, s: i === 3 ? 0.06 : 0 }); }     // log ends past the corners
+  // The room, which nobody can see into while it is shut.
+  k.only(1, () => {
   k.dim = 0.62;
   k.glow('room', 1.0, () => {
     const X = 6.8, Z = 4.3, wood = 0x9a6d43;
     k.quad([-X, F, Z], [X, F, Z], [X, F, -Z], [-X, F, -Z], 0x7a5536);
-    for (let i = 0; i < 5; i++) k.quad([-X, F + i * 0.45, -Z], [X, F + i * 0.45, -Z], [X, F + i * 0.45 + 0.43, -Z], [-X, F + i * 0.45 + 0.43, -Z], k.tint(wood, 0.1));
+    for (let i = 0; i < 5; i++) k.quad([-X, F + i * 0.45, -Z], [X, F + i * 0.45, -Z], [X, F + i * 0.45 + 0.45, -Z], [-X, F + i * 0.45 + 0.45, -Z], k.tint(wood, 0.1));
     k.tri([-X, E + 0.1, -Z + 0.01], [X, E + 0.1, -Z + 0.01], [0, P - 0.1, -Z + 0.01], k.tint(wood, 0.02));
     k.quad([-X, F, Z], [-X, F, -Z], [-X, E + 0.1, -Z], [-X, E + 0.1, Z], wood); k.quad([X, F, -Z], [X, F, Z], [X, E + 0.1, Z], [X, E + 0.1, -Z], wood);
     k.quad([-X, E + 0.1, -Z], [0, P - 0.05, -Z], [0, P - 0.05, Z], [-X, E + 0.1, Z], 0x6e4a2e); k.quad([X, E + 0.1, Z], [0, P - 0.05, Z], [0, P - 0.05, -Z], [X, E + 0.1, -Z], 0x6e4a2e);
-    for (const z of [-2.2, 0.6]) { k.beam([-X, E + 0.02, z], [X, E + 0.02, z], 0.2, 0.24, TIMBER); k.beam([0, E, z], [0, P - 0.2, z], 0.2, 0.2, TIMBER); for (const e of [-1, 1]) k.beam([e * X, E, z], [0, P - 0.2, z], 0.2, 0.2, TIMBER); }
+    for (const z of [-2.2, 0.6]) { const no = 'fb'; k.beam([-X, E + 0.02, z], [X, E + 0.02, z], 0.2, 0.24, TIMBER, { no }); k.beam([0, E, z], [0, P - 0.2, z], 0.2, 0.2, TIMBER, { no }); for (const e of [-1, 1]) k.beam([e * X, E, z], [0, P - 0.2, z], 0.2, 0.2, TIMBER, { no }); }
     // A hearth and its chimney breast.
-    k.box(2.6, 1.7, 0.7, STONE, 0, F + 0.85, -Z + 0.3); k.box(1.5, 3.6, 0.5, STONE, 0, F + 3, -Z + 0.2); k.box(3, 0.14, 0.9, TIMBER, 0, F + 1.72, -Z + 0.35); for (const [x, col] of [[-1.1, 0x3a7d92], [-0.7, BRASS], [0.9, 0xc23a30]]) k.tub(0.08, 0.1, 0.26, 6, col, x, F + 1.92, -Z + 0.4);
-    for (const x of [-4.4, 4.4]) { k.box(2.4, 1.9, 0.35, TIMBER, x, F + 0.95, -Z + 0.2); for (let i = 0; i < 15; i++) k.box(0.1, 0.34, 0.2, [0xb0432f, 0x3a6b7a, 0xd3a94a, 0x5c7a4a, 0xe8dcc0][i % 5], x - 1 + (i % 5) * 0.46, F + 0.5 + ((i / 5) | 0) * 0.55, -Z + 0.42); }
+    k.box(2.6, 1.7, 0.7, STONE, 0, F + 0.85, -Z + 0.3); k.box(1.5, 3.6, 0.5, STONE, 0, F + 3, -Z + 0.2); k.box(3, 0.14, 0.9, TIMBER, 0, F + 1.72, -Z + 0.35); for (const [x, col] of [[-1.1, 0x3a7d92], [-0.7, BRASS], [0.9, 0xc23a30]]) k.tub(0.08, 0.1, 0.26, 5, col, x, F + 1.92, -Z + 0.4);
+    for (const x of [-4.4, 4.4]) { k.box(2.4, 1.9, 0.35, TIMBER, x, F + 0.95, -Z + 0.2); for (let i = 0; i < 15; i++) k.box(0.1, 0.34, 0.2, [0xb0432f, 0x3a6b7a, 0xd3a94a, 0x5c7a4a, 0xe8dcc0][i % 5], x - 1 + (i % 5) * 0.46, F + 0.5 + ((i / 5) | 0) * 0.55, -Z + 0.42, { no: 'blrtu' }); }
     // The table, laid for ten.
     for (const x of [-3.35, 3.35]) {
-      k.box(3.9, 0.08, 0.95, PALE, x, F + 0.78, 2.6); for (const e of [-1.6, 1.6]) k.box(0.12, 0.74, 0.7, TIMBER, x + e, F + 0.37, 2.6);
-      for (const z of [1.8, 3.4]) { k.box(3.7, 0.06, 0.3, PLANK, x, F + 0.45, z); for (const e of [-1.5, 1.5]) k.box(0.1, 0.42, 0.26, TIMBER, x + e, F + 0.21, z); }
-      for (let i = 0; i < 5; i++) for (const z of [2.3, 2.9]) { k.tub(0.13, 0.1, 0.02, 7, WHITE, x - 1.5 + i * 0.75, F + 0.835, z); if ((i + (z > 2.5)) % 2) k.tub(0.045, 0.04, 0.11, 6, [0x3a7d92, 0xc23a30, WHITE][i % 3], x - 1.25 + i * 0.75, F + 0.88, z + 0.05); }
+      k.box(3.9, 0.08, 0.95, PALE, x, F + 0.78, 2.6, { no: 'bu' }); for (const e of [-1.6, 1.6]) k.box(0.12, 0.74, 0.7, TIMBER, x + e, F + 0.37, 2.6, { no: 'btu' });
+      for (const z of [1.8, 3.4]) { k.box(3.7, 0.06, 0.3, PLANK, x, F + 0.45, z, { no: 'bu' }); for (const e of [-1.5, 1.5]) k.box(0.1, 0.42, 0.26, TIMBER, x + e, F + 0.21, z, { no: 'btu' }); }
+      for (let i = 0; i < 5; i++) for (const z of [2.3, 2.9]) { { const u = x - 1.5 + i * 0.75, q = m => [u + Math.cos(m * 1.0472) * 0.14, F + 0.835, z - Math.sin(m * 1.0472) * 0.14], w = k.tint(WHITE, 0.03); for (let m = 1; m < 5; m++) k.tri(q(0), q(m), q(m + 1), w); } if ((i + (z > 2.5)) % 2) k.tub(0.045, 0.04, 0.11, 5, [0x3a7d92, 0xc23a30, WHITE][i % 3], x - 1.25 + i * 0.75, F + 0.88, z + 0.05); }
       k.box(0.5, 0.03, 0.24, PLANK, x + 0.95, F + 0.84, 2.6); k.lump(0.13, 0xc98f4a, x + 0.95, F + 0.92, 2.6, [1.6, 0.8, 0.9]);
     }
-    for (const x of [-3.5, 3.2]) { k.tub(0.13, 0.15, 0.1, 8, IRON, x, F + 0.87, 2.6); k.tub(0.24, 0.17, 0.2, 9, 0xc8281e, x, F + 1.03, 2.6, { end: 0xf2d06a }); k.beam([x + 0.22, F + 1.06, 2.6], [x + 0.46, F + 1.1, 2.6], 0.04, 0.04, IRON); for (const [a, b] of [[0.2, 0.16], [-0.18, 0.2], [0.05, -0.22]]) k.beam([x + a * 0.3, F + 1.1, 2.6 + b * 0.3], [x + a * 1.2, F + 1.42, 2.6 + b * 1.3], 0.015, 0.015, BRASS); }
+    for (const x of [-3.5, 3.2]) { k.tub(0.13, 0.15, 0.1, 6, IRON, x, F + 0.87, 2.6, { open: true }); k.tub(0.24, 0.17, 0.2, 8, 0xc8281e, x, F + 1.03, 2.6, { end: 0xf2d06a }); k.beam([x + 0.22, F + 1.06, 2.6], [x + 0.46, F + 1.1, 2.6], 0.04, 0.04, IRON); for (const [a, b] of [[0.2, 0.16], [-0.18, 0.2], [0.05, -0.22]]) k.beam([x + a * 0.3, F + 1.1, 2.6 + b * 0.3], [x + a * 1.2, F + 1.42, 2.6 + b * 1.3], 0.015, 0.015, BRASS, { no: 'fb' }); }
   });
   k.dim = 1;
-  k.glow('room', 1.25, () => { k.box(1.1, 0.8, 0.05, 0xe0702a, 0, F + 0.55, -4.3 + 0.67); k.lump(0.3, 0xffb040, 0, F + 0.45, -3.55, [1.2, 1, 0.3]); for (const x of [-4.6, -2.2, 2.2, 4.6]) k.tub(0.05, 0.09, 0.12, 6, 0xffe6ae, x, F + 1.72, 2.6, { under: true }); for (const x of [-4.4, -2.5, 2.3, 4.2]) k.tub(0.005, 0.02, 0.09, 4, 0xffe6ae, x, F + 1.04, 2.6); });
-  for (const x of [-4.6, -2.2, 2.2, 4.6]) { k.tub(0.05, 0.22, 0.18, 8, 0x7c2f25, x, F + 1.84, 2.6, { open: true }); k.beam([x, F + 1.9, 2.6], [x, Math.min(P - 0.4, E + m * (W - Math.abs(x))), 2.6], 0.02, 0.02, IRON); }
+  k.glow('room', 1.25, () => { k.box(1.1, 0.8, 0.05, 0xe0702a, 0, F + 0.55, -4.3 + 0.67); k.lump(0.3, 0xffb040, 0, F + 0.45, -3.55, [1.2, 1, 0.3]); for (const x of [-4.6, -2.2, 2.2, 4.6]) k.tub(0.05, 0.09, 0.12, 5, 0xffe6ae, x, F + 1.72, 2.6, { under: true, open: true }); });
+  for (const x of [-4.6, -2.2, 2.2, 4.6]) { k.tub(0.05, 0.22, 0.18, 8, 0x7c2f25, x, F + 1.84, 2.6, { open: true }); k.beam([x, F + 1.9, 2.6], [x, Math.min(P - 0.4, E + m * (W - Math.abs(x))), 2.6], 0.02, 0.02, IRON, { no: 'fb' }); }
+  });
   k.window1('room', [0, 2.6, D], 10, 3, 0);
   // The roof, well out over the deck, on a truss.
-  k.gable({ x0: -W, x1: W, z0: -D, z1: D, along: 'z', eave: E, peak: P, out: 0.95, ends: [0.7, 1.9], kind: 'shingle', color: c.roof, trim: c.trim, moss: 0.03, deep: 0.55, course: 0.5, piece: 1.1, icicles: true, lift: 0.3, thick: 0.2 });
+  k.gable({ x0: -W, x1: W, z0: -D, z1: D, along: 'z', eave: E, peak: P, out: 0.95, ends: [0.7, 1.9], kind: 'shingle', color: c.roof, trim: c.trim, moss: 0.03, deep: 0.55, course: 0.72, piece: 1.9, icicles: true, lift: 0.3, thick: 0.2 });
   const T = D + 1.6; for (const e of [-1, 1]) { k.beam([e * 7.75, E - 0.42, T], [0, P + 0.03, T], 0.24, 0.22, c.trim, { no: 'fb' }); k.beam([e * 6.9, F, T], [e * 6.9, E + 0.05, T], 0.26, 0.26, c.trim); k.beam([e * 6.9, 1.9, T], [e * 6.1, E + 0.36, T], 0.14, 0.14, c.trim); k.box(0.42, 0.3, 0.42, STONE, e * 6.9, F + 0.15, T); k.beam([e * 1.7, 5.25, T], [0, 4.7, T], 0.14, 0.14, c.trim); }
   k.box(5, 0.22, 0.2, c.trim, 0, 5.2, T, { s: 0.12 }); k.box(0.2, 1.7, 0.2, c.trim, 0, 5.75, T);
   // Stove pipe.
-  k.tub(0.13, 0.13, 2, 8, 0x3c4144, 2.7, 6.2, -1.7); k.tub(0.2, 0.26, 0.12, 8, 0x3c4144, 2.7, 5.55, -1.7, { open: true }); k.tub(0.04, 0.28, 0.14, 8, 0x3c4144, 2.7, 7.32, -1.7, { s: 0.1 }); k.smoke.push({ x: 2.7, y: 7.45, z: -1.7 });
+  k.tub(0.13, 0.13, 2, 8, 0x3c4144, 2.7, 6.2, -1.7); k.tub(0.2, 0.26, 0.12, 8, 0x3c4144, 2.7, 5.55, -1.7, { open: true }); k.only(1, () => k.tub(0.04, 0.28, 0.14, 8, 0x3c4144, 2.7, 7.32, -1.7, { s: 0.1 })); k.only(0, () => k.tub(0.19, 0.17, 0.3, 8, 0x8d9490, 2.7, 7.24, -1.7, { s: 0.1 }));   // a bucket over it till December
+  k.smoke.push({ x: 2.7, y: 7.45, z: -1.7 });
   // The deck.
-  k.boards(-7, 7, D, 10, F, 0x9a7752, { edge: 0.3, trim: TIMBER });
+  k.boards(-7, 7, D, 10, F, 0x9a7752, { edge: 0.3, trim: TIMBER, w: 0.25 });
   k.quad([-7, -1, 9.9], [7, -1, 9.9], [7, 0.3, 9.9], [-7, 0.3, 9.9], 0x2e2720); for (const e of [-1, 1]) k.quad(...(e > 0 ? [[6.9, -1, 9.9], [6.9, -1, 4.5], [6.9, 0.3, 4.5], [6.9, 0.3, 9.9]] : [[-6.9, -1, 4.5], [-6.9, -1, 9.9], [-6.9, 0.3, 9.9], [-6.9, 0.3, 4.5]]), 0x2e2720);
   for (const x of [-6.8, -4.6, -2.6, 2.6, 4.6, 6.8]) k.box(0.2, 1.6, 0.2, TIMBER, x, -0.5, 9.93);
-  k.box(5, 0.07, 0.42, 0x9a7752, 0, 0.335, 10.2); k.box(5, 0.07, 0.42, 0x9a7752, 0, 0.155, 10.6); k.box(5, 0.9, 0.05, TIMBER, 0, -0.14, 10.0); k.box(5, 0.9, 0.05, TIMBER, 0, -0.32, 10.4);
+  k.box(5, 0.07, 0.42, 0x9a7752, 0, 0.335, 10.2, { no: 'bu' }); k.box(5, 0.07, 0.42, 0x9a7752, 0, 0.155, 10.6, { no: 'bu' }); k.box(5, 0.9, 0.05, TIMBER, 0, -0.14, 10.0); k.box(5, 0.9, 0.05, TIMBER, 0, -0.32, 10.4);
   for (const e of [-1, 1]) {                                                              // rails at both ends, and round the corners
-    const X = e * 6.9; for (const z of [6.1, 7.4, 8.65, 9.9]) k.box(0.13, 1.05, 0.13, c.trim, X, F + 0.52, z, { s: 0 }); k.box(0.17, 0.08, 3.9, PLANK, X, F + 1.06, 8, { s: 0.16 }); for (const y of [0.38, 0.72]) k.box(0.05, 0.08, 3.8, PLANK, X, F + y, 8);
-    k.bench(e * 4.65, F, 8.75, 3.9, 0, { back: false, color: PALE, s: 0.03 }); k.bench(e * 4.3, F, 4.95, 2.4, 0, { color: PALE });
+    const X = e * 6.9; for (const z of [6.1, 7.4, 8.65, 9.9]) k.box(0.13, 1.05, 0.13, c.trim, X, F + 0.52, z, { no: 'tu' }); k.box(0.17, 0.08, 3.9, PLANK, X, F + 1.06, 8, { s: 0.16 }); for (const y of [0.38, 0.72]) k.box(0.05, 0.08, 3.8, PLANK, X, F + y, 8);
+    k.bench(e * 4.65, F, 8.75, 3.9, 0, { back: false, color: PALE, s: 0.03 }); k.only(1, () => k.bench(e * 4.3, F, 4.95, 2.4, 0, { color: PALE }));
     k.box(0.12, 3.3, 0.12, c.trim, X, F + 1.65, 9.9, { s: 0.1 }); k.lamp(X, F + 2.55, 10.08, 1.3); k.beam([X, F + 2.8, 9.9], [X, F + 2.8, 10.12], 0.04, 0.04, IRON);
-    k.string([X, F + 3.25, 9.9], [e * 0.5, 5.15, T + 0.1], 0.5, 9, e > 0 ? 'bulbs' : 'bulbs'); k.string([X, F + 3.2, 9.9], [e * 6.95, E + 0.1, T + 0.1], 0.25, 7, [0xc23a30, 0xe8c35a, 0x3a7d92, WHITE, 0x5c8a5a]);
+    k.only(1, () => { k.string([X, F + 3.25, 9.9], [e * 0.5, 5.15, T + 0.1], 0.5, 8, 'bulbs'); k.string([X, F + 3.2, 9.9], [e * 6.95, E + 0.1, T + 0.1], 0.25, 6, [0xc23a30, 0xe8c35a, 0x3a7d92, WHITE, 0x5c8a5a]); });
     k.cap(4.6, 4.9, e * 4.45, F + 0.002, 7.3, 0.17); k.cap(1.5, 0.4, e * 1.7, 0.372, 10.2, 0.13); k.cap(1.3, 0.4, e * 1.8, 0.192, 10.6, 0.14);
   }
-  k.box(0.09, 7.2, 0.09, 0xd8d2c4, -6.9, 3.6, 10.15); k.lump(0.11, BRASS, -6.9, 7.25, 10.15); k.flag(-6.85, 7.1, 10.15, [1, 0, 0.25], 1.7, 0.85, 0xc23a30, { stripe: null, n: 6 });
+  k.box(0.09, 7.2, 0.09, 0xd8d2c4, -6.9, 3.6, 10.15); k.lump(0.11, BRASS, -6.9, 7.25, 10.15); k.only(1, () => k.flag(-6.85, 7.1, 10.15, [1, 0, 0.25], 1.7, 0.85, 0xc23a30, { stripe: null, n: 6 }));
   k.box(0.3, 0.55, 0.3, TIMBER, 6.3, F + 0.28, 5.0); k.tub(0.04, 0.04, 0.02, 5, IRON, 6.3, F + 0.57, 5.0);
-  return k.done('tophut', SIZES.tophut);
+  // While it is shut: the benches from the wall stacked under a tarp, and what the wind has left on the deck.
+  k.only(0, () => { tarp(k, -4.3, F, 5.15, 2.6, 0.95, 0.8, 0x5b7f96); for (const [x, z, w] of [[4.6, 4.95, 2.6], [0.4, 4.8, 1.5], [-6.3, 7.6, 0.9], [5.9, 8.2, 1.1]]) for (let i = 0; i < 9; i++) k.put(x + (k.dice() - 0.5) * w, F + 0.02 + k.dice() * 0.04, z + (k.dice() - 0.5) * 0.7, [k.dice() * 0.5, k.dice() * 6, k.dice() * 0.5], () => { const q = k.tint([0xb06a2c, 0x8f5a2c, 0xc08a3a][i % 3], 0.1); k.tri([-0.09, 0, 0.05], [0.09, 0, 0.05], [0, 0, -0.1], q); }); });
+  // The lamp out on the prow: the light you ride home to.
+  const L = [0, 6.05, D + 2.35]; k.beam([0, P + 0.12, T - 0.3], [0, P + 0.12, L[2] + 0.12], 0.14, 0.16, c.trim); k.beam([0, 5.75, T + 0.05], [0, P + 0.05, L[2] - 0.1], 0.1, 0.1, c.trim, { no: 'fb' }); k.lamp(...L, 2.4); k.beam([L[0], L[1] + 0.4, L[2]], [L[0], P + 0.06, L[2]], 0.04, 0.04, IRON, { no: 'fb' });
+  const g = k.done('tophut', SIZES.tophut, { keep: ['room'] }); beacon(g, L, { size: 4.5 }); smokes(g, k.smoke[0]); return g;
 }
 
 // Where whoever runs the lift sits: a painted plywood box with windows round three sides, a stool, a stove, a board of what is open.
@@ -505,7 +636,8 @@ function lifthut(o = {}) {
   return k.done('lifthut', SIZES.lifthut);
 }
 
-// The light on the point: a tapering tower, two red bands, a gallery, a lens that turns, and the keeper's little house at its foot.
+// The light on the point: a tapering tower, two red bands, a gallery, a lens that turns, and the keeper's little house at its foot. Shut, the lens is dark and the house
+// boarded; open, the lens goes round, flags fly from the gallery down to the roof, and there is a book by the door to sign.
 function lighthouse(o = {}) {
   const k = new Kit(o.seed ?? 13), c = colors(o, { color: WHITE, roof: 0xa8392c, trim: WHITE, sign: null }), N = 16, X = -0.9, Z = -0.9;
   const at = (r, i, y) => [X + Math.sin(i / N * 6.2832) * r, y, Z + Math.cos(i / N * 6.2832) * r], ring = (r0, y0, r1, y1, color, by = 0.025) => { for (let i = 0; i < N; i++) { const q = k.tint(color, by); k.quad(at(r0, i, y0), at(r0, i + 1, y0), at(r1, i + 1, y1), at(r1, i, y1), q.map(v => v * 0.97), q); } };
@@ -517,7 +649,7 @@ function lighthouse(o = {}) {
   // Windows winding up the stair.
   [[0.35, 3.1], [2.3, 5.6], [4.4, 7.7], [0.1, 9.9], [2.9, 12.0]].forEach(([a, y], i) => k.put(X + Math.sin(a) * (R(y) - 0.02), y, Z + Math.cos(a) * (R(y) - 0.02), [-0.055, a], () => { k.window('stair' + i, 0, 0, 0.5, 0.85, { rows: 2, cols: 2, trim: i === 1 || i === 3 ? c.color : 0xc9c4b6, z: 0.03 }); k.box(0.86, 0.1, 0.3, 0xc9c4b6, 0, 0.6, 0.08, { s: 0.08 }); }));
   // The gallery on its brackets.
-  ring(R(13.2), 13.05, 2.02, 13.5, 0xd9d4c6); ring(2.12, 13.5, 2.12, 13.64, IRON); for (let i = 0; i < N; i++) { k.tri(at(2.12, i, 13.64), at(2.12, i + 1, 13.64), [X, 13.64, Z], 0x5b5f60); const p = at(2.05, i, 13.64); k.beam(p, plus(p, [0, 0.95, 0]), 0.045, 0.045, IRON); for (const y of [0.4, 0.7, 0.98]) k.beam(at(2.05, i, 13.64 + y), at(2.05, i + 1, 13.64 + y), y > 0.9 ? 0.06 : 0.03, y > 0.9 ? 0.05 : 0.03, IRON, { s: y > 0.9 ? 0.07 : 0, no: 'fb' }); const b0 = at(1.55, i + 0.5, 12.75), b1 = at(2.02, i + 0.5, 13.46); if (i % 2) k.beam(b0, b1, 0.1, 0.12, 0xc9c4b6); }
+  ring(R(13.2), 13.05, 2.02, 13.5, 0xd9d4c6); ring(2.12, 13.5, 2.12, 13.64, IRON); for (let i = 0; i < N; i++) { k.tri(at(2.12, i, 13.64), at(2.12, i + 1, 13.64), [X, 13.64, Z], 0x5b5f60); const p = at(2.05, i, 13.64); k.beam(p, plus(p, [0, 0.95, 0]), 0.045, 0.045, IRON); for (const y of [0.4, 0.7, 0.98]) k.beam(at(2.05, i, 13.64 + y), at(2.05, i + 1, 13.64 + y), y > 0.9 ? 0.06 : 0.03, y > 0.9 ? 0.05 : 0.03, IRON, { s: y > 0.9 ? 0.07 : 0, no: y > 0.9 ? 'fb' : 'fbu' }); const b0 = at(1.55, i + 0.5, 12.75), b1 = at(2.02, i + 0.5, 13.46); if (i % 2) k.beam(b0, b1, 0.1, 0.12, 0xc9c4b6); }
   k.put(X, 0, Z, [], () => { for (let i = 0; i < 6; i++) k.put(0, 0, 0, [0, i * 1.047], () => k.cap(1.1, 0.5, 0, 13.65, 1.75, 0.12)); });
   // The lantern room, open between its bars, and the lens in it.
   ring(1.28, 13.64, 1.28, 14.35, c.roof); ring(1.36, 14.35, 1.36, 14.45, IRON); for (let i = 0; i < N; i++) k.tri(at(1.36, i, 14.45), at(1.36, i + 1, 14.45), [X, 14.45, Z], 0x4a4d4d);
@@ -529,36 +661,45 @@ function lighthouse(o = {}) {
   k.lump(0.2, c.roof, X, 17.3, Z); k.beam([X, 17.4, Z], [X, 18.05, Z], 0.04, 0.04, IRON);
   // The keeper's house.
   const x0 = 0.05, x1 = 3.45, z0 = -0.9, z1 = 3.5, E = 2.35, P = 3.45, mid = (x0 + x1) / 2; foot(k, 3.5, 4.5, 0x6f6c65, mid, 1.3);
-  k.wall([x0, z1], [x1, z1], 0, L => { k.face(L, 0, 0.3, 'stone', STONE); k.face(L, 0.3, [[0, E], [L / 2, P], [L, E]], 'clap', c.color, [[1.2, 0, 2.2, 2.2]]); k.door(L / 2, 0.2, 0.9, 1.98, 0xa8392c, { light: 'keeper', trim: c.trim }); k.window('loft', L / 2, 2.78, 0.42, 0.4, { rows: 1, trim: c.trim, wide: 0.08 }); k.lamp(0.62, 1.95, 0.2, 1.2); k.beam([0.62, 2.16, 0], [0.62, 2.16, 0.24], 0.03, 0.03, IRON); k.put(2.86, 1.15, 0.1, [], () => { for (let i = 0; i < 10; i++) { const p = j => [Math.cos(j * 0.6283) * 0.27, Math.sin(j * 0.6283) * 0.27, 0]; k.beam(p(i), p(i + 1), 0.1, 0.1, i % 5 < 1 ? 0xc23a30 : 0xf0ead8); } }); });
-  k.wall([x1, z1], [x1, z0], 0, L => { k.face(L, 0, 0.3, 'stone', STONE); k.face(L, 0.3, E, 'clap', c.color, [[0.75, 0.95, 1.65, 1.95], [2.7, 0.95, 3.6, 1.95]]); k.window('keeper', 1.2, 1.45, 0.9, 1, { trim: c.trim, curtain: 0xe8dcc0, shutters: 0xa8392c }); k.window('kitchen', 3.15, 1.45, 0.9, 1, { trim: c.trim, curtain: 0xe8dcc0, shutters: 0xa8392c }); });
+  k.wall([x0, z1], [x1, z1], 0, L => { k.face(L, 0, 0.3, 'stone', STONE); k.face(L, 0.3, [[0, E], [L / 2, P], [L, E]], 'clap', c.color, [[1.2, 0, 2.2, 2.2]]); k.door(L / 2, 0.2, 0.9, 1.98, 0xa8392c, { light: 'keeper', trim: c.trim }); k.only(0, () => { boarded(k, L / 2, 1.5, 0.9, 0.66, 3, 0.11, { brace: false }); notice(k, L / 2, 0.86, 0.1, 0.8, 0.44, 'NOBODY IN', 'THE LIGHT RUNS ITSELF', 0.04); }); k.window('loft', L / 2, 2.78, 0.42, 0.4, { rows: 1, trim: c.trim, wide: 0.08 }); k.lamp(0.62, 1.95, 0.2, 1.2); k.beam([0.62, 2.16, 0], [0.62, 2.16, 0.24], 0.03, 0.03, IRON); k.put(2.86, 1.15, 0.1, [], () => { for (let i = 0; i < 10; i++) { const p = j => [Math.cos(j * 0.6283) * 0.27, Math.sin(j * 0.6283) * 0.27, 0]; k.beam(p(i), p(i + 1), 0.1, 0.1, i % 5 < 1 ? 0xc23a30 : 0xf0ead8); } }); });
+  k.wall([x1, z1], [x1, z0], 0, L => { k.face(L, 0, 0.3, 'stone', STONE); k.face(L, 0.3, E, 'clap', c.color, [[0.75, 0.95, 1.65, 1.95], [2.7, 0.95, 3.6, 1.95]]); for (const [id, u] of [['keeper', 1.2], ['kitchen', 3.15]]) {
+      k.window(id, u, 1.45, 0.9, 1, { trim: c.trim, curtain: 0xe8dcc0 });
+      k.only(1, () => { for (const e of [-1, 1]) { k.box(0.38, 1.1, 0.05, 0xa8392c, u + e * 0.76, 1.45, 0.055, { no: 'bu' }); for (const q of [0.26, -0.26]) k.box(0.27, 0.36, 0.03, 0x8a2e23, u + e * 0.76, 1.45 + q, 0.07, { no: 'blrtu' }); } k.box(1, 0.2, 0.24, PLANK, u, 0.78, 0.16, { no: 'b' }); for (let i = 0; i < 6; i++) k.lump(0.1, i % 3 ? [0, 0xe8b64a, 0xf0e6d8][i % 3] : 0xc83c3a, u + (i / 5 - 0.5) * 0.85, 0.93 + 0.04 * (i % 2), 0.17); });
+      k.only(0, () => { for (const e of [-1, 1]) { k.box(0.46, 1.06, 0.05, 0x8d4a40, u + e * 0.235, 1.45, 0.13, { no: 'b' }); for (const q of [0.3, -0.3]) k.box(0.4, 0.1, 0.03, 0x74392f, u + e * 0.235, 1.45 + q, 0.165, { no: 'b' }); } k.box(1.06, 0.09, 0.05, RAW, u, 1.45, 0.19, { r: [0, 0, 0.05] }); });
+    } });
   k.wall([x1, z0], [x0, z0], 0, L => { k.face(L, 0, 0.3, 'stone', STONE); k.face(L, 0.3, [[0, E], [L / 2, P], [L, E]], 'clap', c.color); });
-  k.wall([x0, z0], [x0, z1], 0, L => { k.face(L, 0, 0.3, 'stone', STONE); k.face(L, 0.3, E, 'clap', c.color, [[3, 0.95, 3.8, 1.95]]); k.window('west', 3.4, 1.45, 0.8, 1, { trim: c.trim, curtain: 0xe8dcc0 }); });
+  k.wall([x0, z0], [x0, z1], 0, L => { k.face(L, 0, 0.3, 'stone', STONE); k.face(L, 0.3, E, 'clap', c.color, [[3, 0.95, 3.8, 1.95]]); k.window('west', 3.4, 1.45, 0.8, 1, { trim: c.trim, curtain: 0xe8dcc0 }); k.only(0, () => boarded(k, 3.4, 1.45, 0.8, 1, 4, 0.13)); });
   for (const x of [x0, x1]) k.box(0.13, E - 0.3, 0.13, c.trim, x, (E + 0.3) / 2, z1, { no: 'tu' });
   k.gable({ x0, x1, z0, z1, along: 'z', eave: E, peak: P, out: 0.3, ends: [0.1, 0.35], color: 0x74685a, trim: c.trim, kind: 'shingle', deep: 0.3, course: 0.3, piece: 0.6, rows: 2 });
-  k.box(0.5, 1.5, 0.5, BRICK, 2.75, 3.6, 0.4); k.box(0.62, 0.1, 0.62, 0xb9b2a0, 2.75, 4.35, 0.4, { s: 0.12 }); k.smoke.push({ x: 2.75, y: 4.5, z: 0.4 });
+  k.box(0.5, 1.5, 0.5, BRICK, 2.75, 3.6, 0.4); k.box(0.62, 0.1, 0.62, 0xb9b2a0, 2.75, 4.35, 0.4, { s: 0.12 }); k.only(0, () => k.box(0.5, 0.06, 0.5, SLATE, 2.75, 4.44, 0.4, { r: [0.04, 0.1, 0.05] })); k.smoke.push({ x: 2.75, y: 4.45, z: 0.4 });
   k.stone(1.7, 0.4, 0.7, STONE, 1.75, 0.0, 3.85, 0, 0.02); k.box(0.7, 0.4, 0.5, 0x6f8a94, 3.0, 0.2, 3.85, { s: 0.1 });
-  const g = k.done('lighthouse', SIZES.lighthouse), U = g.userData;
-  // The lens goes round, and a soft glow with it that grows as the lens looks your way. No shafts. beam(t) t in seconds, beam(null) puts it out.
-  const attr = g.children[0].geometry.attributes, tints = [];
-  for (let i = lens; i < lensEnd; i++) tints.push(Math.atan2(attr.position.array[i * 3] - X, attr.position.array[i * 3 + 2] - Z));
-  let halo = null, turn = 0; const TURN = 9;                                              // seconds once round, a lens on each side
+  k.only(1, () => {
+    // Every flag in the locker, from the gallery to the ridge of the house, and one of its own on the mast.
+    const F = [0xc23a30, 0xf2efe6, 0x2f6da8, 0xe8c33c, 0x3c7a55]; const a = [-0.1, 14.5, 1.0], b = [mid, P + 0.35, z1 + 0.25], p = t => plus(mix(a, b, t), [0.35, 0, 0.5], 4 * t * (1 - t) * 0.6); for (let i = 0; i < 6; i++) k.beam(p(i / 6), p((i + 1) / 6), 0.025, 0.025, IRON, { no: 'fbt' }); for (let i = 0; i < 11; i++) k.flag(...p((i + 0.5) / 11.4), [1, 0, 0.35], 0.95, 0.66, F[(i * 3) % 5], { n: 2, amp: 0.2, point: i % 4 === 2 }); k.flag(X, 17.95, Z, [-1, 0, 0.3], 1.3, 0.6, 0xc23a30, { point: true, n: 5 });
+    // The book: everyone who arrives is in it. A stand by the door, a pen on a string, and a slate to say what to do.
+    k.put(0.02, 0, 4.0, [0, 0.25], () => { k.box(0.1, 0.95, 0.1, TIMBER, 0, 0.47, 0, { no: 'tu' }); k.box(0.5, 0.07, 0.36, TIMBER, 0, 0.04, 0, { no: 'u' }); k.put(0, 1.0, 0.02, [0.5, 0], () => { k.box(0.72, 0.05, 0.5, PLANK, 0, 0, 0); for (const e of [-1, 1]) { k.box(0.3, 0.05, 0.4, 0xf6f0dc, e * 0.155, 0.05, 0, { r: [0, 0, e * 0.08], no: 'u' }); for (let i = 0; i < 5; i++) k.quad([e * 0.155 - 0.1, 0.085 + 0.008 * e, 0.15 - i * 0.065], [e * 0.155 + 0.1 - 0.05 * (i % 2), 0.085 + 0.008, 0.15 - i * 0.065], [e * 0.155 + 0.1 - 0.05 * (i % 2), 0.085 + 0.008, 0.135 - i * 0.065], [e * 0.155 - 0.1, 0.085 + 0.008 * e, 0.135 - i * 0.065], 0x4a5568); } }); k.board('SIGN IN', 0, 1.42, -0.12, 0.72, 0.24, 0x23343a, 0xf3e3b8, { tall: 0.13 }); k.beam([0, 0.9, -0.14], [0, 1.4, -0.14], 0.05, 0.05, TIMBER, { no: 'fb' }); });
+  });
+  // While there is nobody: her boat turned over by the wall, and grass grown up along the foot.
+  k.only(0, () => { k.hull(4.12, 0.12, 1.2, 2.7, 1.05, 0.4, 0x8fa3a6, 0xb08b5e, { stern: true, over: true, r: [0, 0, Math.PI], bottom: 0x7b6a58 }); for (let i = 0; i < 26; i++) { const u = i / 25, x = u < 0.5 ? x0 + u * 2 * (x1 - x0) : x1 + 0.12, z = u < 0.5 ? z1 + 0.14 : z1 - (u - 0.5) * 2 * (z1 - z0); if (Math.abs(x - mid) < 0.85 && u < 0.5) continue; k.put(x, 0, z, [(k.dice() - 0.5) * 0.5, k.dice() * 6, 0], () => { const h = 0.3 + k.dice() * 0.35, q = k.tint([0xa89a5a, 0x7f8a4a, 0xb8a468][i % 3], 0.1); for (const a of [-0.07, 0.05]) k.both([a - 0.05, 0, 0], [a + 0.05, 0, 0], [a * 2.6 + 0.01, h, 0.03], [a * 2.6 - 0.01, h, 0.03], q); }); } });
+  const runs = [lens, lensEnd], g = k.done('lighthouse', SIZES.lighthouse, { keep: ['keeper'] }), U = g.userData;
+  // The lens goes round, and a soft glow with it that grows as the lens looks your way. No shafts. It turns by itself while it is lit (tick, near by); beam(t) sets it to t seconds
+  // and beam(null) puts it out.
+  const attr = g.children[0].geometry.attributes, [[l0, l1]] = k.runs(...runs), tints = [];
+  for (let i = l0; i < l1; i++) tints.push(Math.atan2(attr.position.array[i * 3] - X, attr.position.array[i * 3 + 2] - Z));
+  const TURN = 9; let lit = false, dusk = 0;                                               // seconds once round, a lens on each side
   U.beam = t => {
-    const on = t != null; turn = on ? t / TURN * 6.2832 : 0;
-    for (let i = lens; i < lensEnd; i++) { const f = Math.cos(tints[i - lens] - turn), b = on ? 0.35 + 1.9 * f ** 8 : 0; attr.glow.array[i * 3] = b * 1.1; attr.glow.array[i * 3 + 1] = b * 0.92; attr.glow.array[i * 3 + 2] = b * 0.6; }
-    soil(attr.glow, lens * 3, (lensEnd - lens) * 3);
-    if (on && !halo) {
-      const S = 64, px = new Uint8Array(S * S * 4); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const r = Math.min(1, Math.hypot(x - 31.5, y - 31.5) / 31), v = (1 - r) ** 2.6, i = (y * S + x) * 4; px[i] = 255; px[i + 1] = 226; px[i + 2] = 168; px[i + 3] = v * 255; }
-      const map = new THREE.DataTexture(px, S, S); map.magFilter = THREE.LinearFilter; map.colorSpace = THREE.SRGBColorSpace; map.needsUpdate = true;
-      halo = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); halo.position.set(X, 15.25, Z); halo.name = 'halo'; halo.scale.setScalar(8); g.add(halo);
-      const p = new THREE.Vector3(), q = new THREE.Vector3();
-      halo.onBeforeRender = (r, s, cam) => { p.setFromMatrixPosition(halo.matrixWorld); q.setFromMatrixPosition(cam.matrixWorld).sub(p); const way = new THREE.Vector3(q.x, 0, q.z).applyQuaternion(g.getWorldQuaternion(new THREE.Quaternion()).invert()); halo.material.opacity = 0.35 + 0.65 * Math.cos(Math.atan2(way.x, way.z) - turn) ** 10; };
-    }
-    if (halo) halo.visible = on;
+    const on = t != null, turn = on ? t / TURN * 6.2832 : 0;
+    for (let i = l0; i < l1; i++) { const f = Math.cos(tints[i - l0] - turn), b = on ? (0.35 + 1.9 * f ** 8) * (0.45 + 0.55 * dusk) : 0; attr.glow.array[i * 3] = b * 1.1; attr.glow.array[i * 3 + 1] = b * 0.92; attr.glow.array[i * 3 + 2] = b * 0.6; }
+    soil(attr.glow, l0 * 3, (l1 - l0) * 3);
   };
+  const tick = U.tick; U.tick = t => { tick(t); if (lit) U.beam(t); };
+  U.also(w => { lit = w.lit; dusk = w.night; U.beam(lit ? performance.now() / 1000 : null); });
+  beacon(g, [X, 15.25, Z], { size: 9, color: 0xffe2a8, day: 0.12, gain: (way, t) => 0.5 + 0.5 * Math.cos(way - t / TURN * 6.2832) ** 10 }); smokes(g, k.smoke[0]);
   return g;
 }
 
-// Sandwiches and coffee by the surf: a hatch with a counter under it, stools, a fish on the roof.
+// Sandwiches and coffee by the surf: a hatch with a counter under it, stools, a fish on the roof. Shut, it is an ice cream hatch boarded up till June, and its big wooden cone
+// has blown over on the roof. Open, the cone stands up and the scoop in it is lit like the sun coming up.
 function sunshack(o = {}) {
   const k = new Kit(o.seed ?? 14), c = colors(o, { color: 0x86b8b2, roof: 0x9aa19e, trim: WHITE, sign: 'SUNRISE SHACK' }), W = 3, D = 2.5, F = 0.22, H = 3.1, B = 2.5;
   foot(k, 6, 5, 0x6b5a45); k.boards(-3.3, 3.3, 2.5, 5, F, 0xa58a68, { edge: 0.24, trim: 0x7d6547, ragged: 0.06 }); for (const x of [-3, 0, 3]) k.box(0.18, 1, 0.18, 0x6b5a45, x, -0.35, 4.85);
@@ -566,22 +707,28 @@ function sunshack(o = {}) {
   k.wall([-W, D], [W, D], 0, () => {
     k.face(6, 0, H, 'board', c.color, [hatch, [4.6, 0, 5.5, 2.3]], { dv: 0.3 });
     for (const e of [0, 1]) k.box(0.13, 1.2, 0.18, c.trim, e ? 4.11 : 0.49, 1.76, 0.03, { no: 'u' }); k.box(3.76, 0.13, 0.18, c.trim, 2.3, 2.36, 0.03);
+    k.only(0, () => {
+      k.box(3.52, 1.1, 0.05, 0x4d4a42, 2.3, 1.76, 0.02, { no: 'b' }); boarded(k, 2.3, 1.76, 3.5, 1.12, 4, 0.12, { lean: -0.1 }); k.beam([3.9, 1.3, 0.16], [2.9, 2.24, 0.16], 0.035, 0.15, 0x857c70, { no: 'fb' });
+      k.box(3.9, 0.6, 0.05, PALE, 2.3, 0.86, 0.06, { no: 'b' });                          // the counter, let down on its hinges
+      notice(k, 2.2, 1.82, 0.2, 1.5, 0.74, 'ICE CREAM', 'BACK IN JUNE', 0.05); k.box(1.3, 0.16, 0.05, RAW, 5.05, 1.35, 0.08, { r: [0, 0, -0.08] }); k.box(1.3, 0.16, 0.05, RAW, 5.05, 0.75, 0.08, { r: [0, 0, 0.06] });
+    });
+    k.only(1, () => {
     k.box(3.9, 0.07, 0.62, PALE, 2.3, 1.2, 0.27, { s: 0.06 }); for (const u of [0.7, 2.3, 3.9]) k.beam([u, 0.85, 0.02], [u, 1.15, 0.45], 0.06, 0.06, c.trim);
-    k.put(2.3, 2.42, 0.08, [-0.42, 0, 0], () => { for (let i = 0; i < 9; i++) k.box(0.41, 0.045, 1.25, i % 2 ? WHITE : 0xe08a4a, (i - 4) * 0.41, 0, 0.64); });
+    k.put(2.3, 2.42, 0.08, [-0.42, 0, 0], () => { for (let i = 0; i < 9; i++) k.box(0.41, 0.045, 1.25, i % 2 ? WHITE : 0xe08a4a, (i - 4) * 0.41, 0, 0.64); }); });
     k.door(5.05, 0.22, 0.86, 2.02, 0xe8b64a, { trim: c.trim, planks: 4, light: 'hatch' });
   });
   // Two sticks hold the shutter up.
-  for (const x of [-2.4, 1.0]) k.beam([x, 1.9, D + 0.12], [x, 2.9, D + 1.1], 0.045, 0.045, PALE);
+  k.only(1, () => { for (const x of [-2.4, 1.0]) k.beam([x, 1.9, D + 0.12], [x, 2.9, D + 1.1], 0.045, 0.045, PALE);
   k.dim = 0.7; k.glow('hatch', 0.6, () => {
     k.quad([-2.8, 0.3, -0.4], [2.8, 0.3, -0.4], [2.8, 2.9, -0.4], [-2.8, 2.9, -0.4], 0xe7d6ac); k.quad([-2.6, 0.3, 2.45], [-2.6, 0.3, -0.4], [-2.6, 2.9, -0.4], [-2.6, 2.9, 2.45], 0xd9c79c); k.quad([1.4, 0.3, -0.4], [1.4, 0.3, 2.45], [1.4, 2.9, 2.45], [1.4, 2.9, -0.4], 0xd9c79c); k.quad([-2.8, 2.6, -0.4], [2.8, 2.6, -0.4], [2.8, 2.6, 2.45], [-2.8, 2.6, 2.45], 0xb99a6a);
     for (const y of [1.55, 2.0]) { k.box(3.4, 0.05, 0.28, PLANK, -0.7, y, -0.25); for (let i = 0; i < 10; i++) k.tub(0.06, 0.05, 0.15 + 0.05 * (i % 2), 6, [0xf2efe6, 0xe08a4a, 0x2f7fb8, 0xe8c35a, 0x8fbf6a][(i * 3 + (y > 1.8)) % 5], -2.2 + i * 0.33, y + 0.11, -0.22); }
     k.box(0.85, 0.42, 0.42, 0xc8cdca, -1.75, 1.43, 1.9); k.box(0.9, 0.08, 0.46, 0xc23a30, -1.75, 1.68, 1.9); for (const x of [-1.95, -1.6]) k.box(0.07, 0.07, 0.16, IRON, x, 1.38, 2.18); k.tub(0.09, 0.13, 0.3, 7, 0x8a5b34, -1.12, 1.4, 1.95);
   }); k.dim = 1;
-  k.wall([-W, D], [W, D], 0, () => { for (let i = 0; i < 3; i++) k.lump(0.12, 0xcf9a55, 2.6 + i * 0.3, 1.33, 0.12, [1.5, 0.75, 0.8]); k.box(1.05, 0.03, 0.3, PLANK, 2.9, 1.25, 0.12); k.tub(0.1, 0.1, 0.24, 7, 0xf2c94a, 3.65, 1.36, 0.2); k.tub(0.04, 0.035, 0.1, 6, WHITE, 1.4, 1.29, 0.4); });
-  k.glow('hatch', 1.3, () => { for (const x of [-1.7, 0.3]) k.tub(0.04, 0.08, 0.12, 6, 0xffe6ae, x, 2.28, 1.4, { under: true }); });
+  k.wall([-W, D], [W, D], 0, () => { for (let i = 0; i < 3; i++) k.lump(0.12, 0xcf9a55, 2.6 + i * 0.3, 1.33, 0.12, [1.5, 0.75, 0.8]); k.box(1.05, 0.03, 0.3, PLANK, 2.9, 1.25, 0.12); k.tub(0.1, 0.1, 0.24, 7, 0xf2c94a, 3.65, 1.36, 0.2); k.tub(0.04, 0.035, 0.1, 6, WHITE, 1.4, 1.29, 0.4); }); });
+  k.only(1, () => k.glow('hatch', 1.3, () => { for (const x of [-1.7, 0.3]) k.tub(0.04, 0.08, 0.12, 6, 0xffe6ae, x, 2.28, 1.4, { under: true }); }));
   k.window1('hatch', [-0.7, 1.76, D], 3.5, 1.08, 0);
-  k.wall([W, D], [W, -D], 0, () => { k.face(5, 0, [[0, H], [5, B]], 'board', c.color, [[1.7, 1.2, 3.1, 2.1]], { dv: 0.3 }); k.window('right', 2.4, 1.65, 1.4, 0.9, { trim: c.trim, rows: 1, flowers: true }); });
-  k.wall([-W, -D], [-W, D], 0, () => { k.face(5, 0, [[0, B], [5, H]], 'board', c.color, [], { dv: 0.3 }); for (const [u, col, st, t] of [[1.3, 0xf0e2c0, 0xc23a30, 0.1], [2.1, 0xe8b64a, 0x2f7fb8, 0.03], [3, 0xf2efe6, 0x3aa39a, -0.07]]) k.put(u, 1.12, 0.3, [-0.12, 0, t], () => { const n = 7, p = i => { const s = i / n * 2 - 1; return [0.27 * Math.sqrt(Math.max(0, 1 - Math.abs(s) ** 2.4)), s * 1.1, 0.02 + 0.1 * s * s * (s > 0 ? 1 : 0)]; }; for (let i = 0; i < n; i++) { const [a, y0, z0] = p(i), [b, y1, z1] = p(i + 1); k.both([-a, y0, z0], [a, y0, z0], [b, y1, z1], [-b, y1, z1], col, 0xcfc6b0); k.quad([-0.035, y0, z0 + 0.012], [0.035, y0, z0 + 0.012], [0.035, y1, z1 + 0.012], [-0.035, y1, z1 + 0.012], st); } }); });
+  k.wall([W, D], [W, -D], 0, () => { k.face(5, 0, [[0, H], [5, B]], 'board', c.color, [[1.7, 1.2, 3.1, 2.1]], { dv: 0.3 }); k.window('right', 2.4, 1.65, 1.4, 0.9, { trim: c.trim, rows: 1 }); k.only(1, () => { k.box(1.5, 0.2, 0.24, PLANK, 2.4, 1.03, 0.16, { no: 'b' }); for (let i = 0; i < 7; i++) k.lump(0.1, i % 3 ? [0, 0xe0774c, 0xf0e6d8][i % 3] : 0x4f7a3c, 2.4 + (i / 6 - 0.5) * 1.4, 1.17 + 0.04 * (i % 2), 0.17 + 0.03 * (i % 2)); }); k.only(0, () => boarded(k, 2.4, 1.65, 1.4, 0.9, 3, 0.13)); });
+  k.wall([-W, -D], [-W, D], 0, () => { k.face(5, 0, [[0, B], [5, H]], 'board', c.color, [], { dv: 0.3 }); k.only(1, () => { for (const [u, col, st, t] of [[1.3, 0xf0e2c0, 0xc23a30, 0.1], [2.1, 0xe8b64a, 0x2f7fb8, 0.03], [3, 0xf2efe6, 0x3aa39a, -0.07]]) k.put(u, 1.12, 0.3, [-0.12, 0, t], () => { const n = 7, p = i => { const s = i / n * 2 - 1; return [0.27 * Math.sqrt(Math.max(0, 1 - Math.abs(s) ** 2.4)), s * 1.1, 0.02 + 0.1 * s * s * (s > 0 ? 1 : 0)]; }; for (let i = 0; i < n; i++) { const [a, y0, z0] = p(i), [b, y1, z1] = p(i + 1); k.both([-a, y0, z0], [a, y0, z0], [b, y1, z1], [-b, y1, z1], col, 0xcfc6b0); k.quad([-0.035, y0, z0 + 0.012], [0.035, y0, z0 + 0.012], [0.035, y1, z1 + 0.012], [-0.035, y1, z1 + 0.012], st); } }); }); });
   k.wall([W, -D], [-W, -D], 0, () => { k.face(6, 0, B, 'board', c.color, [], { dv: 0.3 }); k.tub(0.2, 0.2, 1.0, 9, 0xd9ddda, 1, 0.5, 0.35, { s: 0.1 }); k.tub(0.2, 0.2, 1.0, 9, 0xd9ddda, 1.5, 0.5, 0.35, { s: 0.1 }); k.box(1, 0.6, 0.6, PALE, 4.2, 0.3, 0.4, { s: 0.14 }); });
   for (const x of [-W, W]) for (const [z, h] of [[D, H], [-D, B]]) k.box(0.15, h, 0.15, c.trim, x, h / 2, z, { no: 'tu' });
   k.slope([-3.5, H + 0.22, 3.1], [3.5, H + 0.22, 3.1], [3.5, B + 0.1, -2.9], [-3.5, B + 0.1, -2.9], { kind: 'tin', color: c.roof, rust: 0xa86a44, trim: c.trim, back: true, deep: 0.26, thick: 0.12 });
@@ -593,13 +740,22 @@ function sunshack(o = {}) {
     const fan = [[0, 1, 11], [1, 10, 11], [1, 2, 10], [2, 9, 10], [2, 3, 9], [3, 8, 9], [3, 4, 8], [4, 7, 8], [4, 6, 7], [4, 5, 6]]; for (const [a, b, d] of fan) { const col = Math.max(a, b, d) === 7 || a === 4 ? 0xe8b64a : k.tint(0xe07a48, 0.06), P3 = (i, s) => [F0[i][0], F0[i][1] + y, z * s], w = (F0[b][0] - F0[a][0]) * (F0[d][1] - F0[a][1]) - (F0[b][1] - F0[a][1]) * (F0[d][0] - F0[a][0]) > 0; k.tri(P3(a, 1), P3(w ? b : d, 1), P3(w ? d : b, 1), col); k.tri(P3(a, -1), P3(w ? d : b, -1), P3(w ? b : d, -1), col); }
     for (let i = 0; i < 4; i++) k.beam([-0.45 + i * 0.27, 0.6 + (i === 1 || i === 2 ? 0.08 : 0), 0.04], [-0.38 + i * 0.27, 0.24, 0.04], 0.03, 0.02, 0xf6ecd2, { no: 'fb' }); k.tub(0.07, 0.07, 0.03, 8, WHITE, -0.82, 0.5, 0.04, { lie: true }); k.tub(0.03, 0.03, 0.04, 6, IRON, -0.83, 0.5, 0.05, { lie: true }); k.beam([-1.1, 0.4, 0.04], [-0.9, 0.36, 0.04], 0.02, 0.02, IRON);
   });
-  for (let i = 0; i < 4; i++) { const x = -1.75 + i * 0.95; k.tub(0.19, 0.19, 0.07, 9, [0xc23a30, 0xe8b64a, 0xf2efe6, 0x2f7fb8][i], x, F + 0.69, 3.45, { s: 0.06 }); for (const [a, b] of [[1, 1], [-1, 1], [0, -1.2]]) k.beam([x + a * 0.06, F + 0.66, 3.45 + b * 0.06], [x + a * 0.17, F, 3.45 + b * 0.16], 0.035, 0.035, PALE); }
-  k.put(2.75, F, 4.35, [0, -0.35], () => { for (const e of [-1, 1]) k.put(0, 0.42, e * 0.16, [e * -0.2, 0], () => { k.box(0.6, 0.86, 0.04, PALE, 0, 0, 0); k.box(0.5, 0.7, 0.05, 0x26302c, 0, 0.02, 0); if (e > 0) { k.text('COFFEE', 0, 0.2, 0.032, 0.11, 0xf3e3b8, { max: 0.42 }); k.text('EGG & CHEESE', 0, 0.02, 0.032, 0.08, 0xf2efe6, { max: 0.44 }); k.text('PIE TODAY', 0, -0.16, 0.032, 0.08, 0xf0a98c, { max: 0.4 }); } }); });
-  for (const e of [-1, 1]) k.box(0.09, 2.9, 0.09, PALE, e * 3.2, F + 1.45, 4.9, { s: 0.08 }); k.string([-3.2, F + 2.85, 4.9], [3.2, F + 2.85, 4.9], 0.4, 12, 'bulbs'); for (const e of [-1, 1]) k.string([e * 3.2, F + 2.85, 4.9], [e * 3.4, 3.25, 3.05], 0.12, 4, 'bulbs');
+  k.only(1, () => { for (let i = 0; i < 4; i++) { const x = -1.75 + i * 0.95; k.tub(0.19, 0.19, 0.07, 9, [0xc23a30, 0xe8b64a, 0xf2efe6, 0x2f7fb8][i], x, F + 0.69, 3.45, { s: 0.06 }); for (const [a, b] of [[1, 1], [-1, 1], [0, -1.2]]) k.beam([x + a * 0.06, F + 0.66, 3.45 + b * 0.06], [x + a * 0.17, F, 3.45 + b * 0.16], 0.035, 0.035, PALE, { no: 'fb' }); }
+  k.put(2.75, F, 4.35, [0, -0.35], () => { for (const e of [-1, 1]) k.put(0, 0.42, e * 0.16, [e * -0.2, 0], () => { k.box(0.6, 0.86, 0.04, PALE, 0, 0, 0); k.box(0.5, 0.7, 0.05, 0x26302c, 0, 0.02, 0); if (e > 0) { k.text('COFFEE', 0, 0.2, 0.032, 0.11, 0xf3e3b8, { max: 0.42 }); k.text('EGG & CHEESE', 0, 0.02, 0.032, 0.08, 0xf2efe6, { max: 0.44 }); k.text('ONE HOUR ONLY', 0, -0.16, 0.032, 0.08, 0xf0a98c, { max: 0.44 }); } }); }); });
+  for (const e of [-1, 1]) k.box(0.09, 2.9, 0.09, PALE, e * 3.2, F + 1.45, 4.9, { s: 0.08 }); k.only(1, () => { k.string([-3.2, F + 2.85, 4.9], [3.2, F + 2.85, 4.9], 0.4, 12, 'bulbs'); for (const e of [-1, 1]) k.string([e * 3.2, F + 2.85, 4.9], [e * 3.4, 3.25, 3.05], 0.12, 4, 'bulbs'); });
   for (const [x, w] of [[-2.0, 2.3], [2.45, 1.4]]) k.cap(w, 1.5, x, F + 0.002, 4.15, 0.12);
   // A gull that has an eye on the counter.
   k.put(2.7, 3.44, 2.6, [0, 0.6], () => { k.lump(0.15, WHITE, 0, 0.18, 0, [0.8, 0.8, 1.5], 0.02); k.lump(0.075, WHITE, 0, 0.34, 0.15, [], 0.02); k.box(0.03, 0.03, 0.1, 0xe8b64a, 0, 0.33, 0.25); k.box(0.2, 0.05, 0.3, 0x9aa3a6, 0, 0.23, -0.1); for (const e of [-1, 1]) k.box(0.02, 0.12, 0.02, 0xe8b64a, e * 0.05, 0.04, 0); });
-  return k.done('sunshack', SIZES.sunshack);
+  // The cone, as tall as a child, by the end of the fish's tail.
+  const cone = scoop => { k.tub(0.36, 0.05, 0.95, 8, 0xc98f4a, 0, 0.47, 0, { open: true, uneven: 0.12 }); k.tub(0.4, 0.38, 0.1, 8, 0xb07a3a, 0, 0.94, 0, { open: true }); for (const r of [0.33, 0.66]) k.tub(0.05 + 0.31 * r + 0.012, 0.05 + 0.31 * r, 0.035, 8, 0x9a6a34, 0, 0.95 * r, 0, { open: true }); scoop(); };
+  const at = [-2.45, 3.42, 2.45], S = [at[0], at[1] + 1.2, at[2]];
+  k.only(1, () => { k.put(...at, [], () => cone(() => k.glow('lamps', 0.8, () => k.lump(0.44, 0xff8630, 0, 1.2, 0, [], 0.03)))); for (const [a, b] of [[-0.4, 0.3], [0.4, 0.3], [0, -0.55]]) k.beam([at[0] + a, 3.2 - (b < 0 ? 0.06 : 0), at[2] + b], [at[0], 4.05, at[2]], 0.03, 0.03, IRON, { no: 'fb' }); k.cap(0.4, 0.4, S[0], S[1] + 0.36, S[2], 0.14); });
+  k.only(0, () => {
+    k.put(-1.75, 3.5, 2.75, [0, 0.12, 1.42], () => cone(() => { k.lump(0.42, 0xd8c3bb, 0, 1.18, 0, [], 0.05); }));
+    tarp(k, 1.75, F, 3.0, 1.5, 0.75, 0.62, 0x5b7f96);                                      // the stools
+    for (const [x, z, w, d] of [[-2.2, 2.75, 1.9, 0.7], [0.4, 2.7, 1.2, 0.45], [2.9, 4.6, 1.0, 0.6]]) { k.lump(0.5, 0xd9c79c, x, F - 0.02, z, [w, 0.34, d], 0.04); k.cap(w * 0.8, d * 0.8, x, F + 0.08, z, 0.12); }   // sand
+  });
+  const g = k.done('sunshack', SIZES.sunshack, { keep: ['hatch'] }); beacon(g, S, { size: 4.5, color: 0xffa650 }); return g;
 }
 
 function canoeRack(k, x, z, y0, yaw, list, wide = 0.9) {                                  // posts with arms, canoes upside down on them
@@ -642,7 +798,7 @@ function boathouse(o = {}) {
 }
 
 // One bale, tied twice, ragged at the ends.
-function bale(k, x, y, z, yaw, o = {}) { k.put(x, y, z, [(k.dice() - 0.5) * 0.05, yaw + (k.dice() - 0.5) * 0.12, (k.dice() - 0.5) * 0.04], () => { k.box(1.0, 0.44, 0.5, HAY, 0, 0.22, 0, { by: 0.1, s: o.s, no: o.plain ? 'bu' : 'u' }); for (const e of [-1, 1]) { if (o.plain) k.quad([e * 0.24 - 0.015, 0, 0.256], [e * 0.24 + 0.015, 0, 0.256], [e * 0.24 + 0.015, 0.44, 0.256], [e * 0.24 - 0.015, 0.44, 0.256], 0x9a6a3a); else k.box(0.03, 0.455, 0.515, 0x9a6a3a, e * 0.24, 0.22, 0, { no: 'u' }); if (!o.plain) for (let i = 0; i < 3; i++) k.box(0.05, 0.03, 0.12, 0xe6cb7c, e * 0.51, 0.1 + i * 0.12, (i - 1) * 0.12, { r: [i, 0, e * 0.4] }); } }); }
+function bale(k, x, y, z, yaw, o = {}) { k.put(x, y, z, [(k.dice() - 0.5) * 0.05, yaw + (k.dice() - 0.5) * 0.12, (k.dice() - 0.5) * 0.04], () => { k.box(1.0, 0.44, 0.5, HAY, 0, 0.22, 0, { by: 0.1, s: o.s, no: o.plain ? 'bu' : 'u' }); for (const e of [-1, 1]) { if (o.plain) k.quad([e * 0.24 - 0.015, 0, 0.256], [e * 0.24 + 0.015, 0, 0.256], [e * 0.24 + 0.015, 0.44, 0.256], [e * 0.24 - 0.015, 0.44, 0.256], 0x9a6a3a); else k.box(0.03, 0.455, 0.515, 0x9a6a3a, e * 0.24, 0.22, 0, { no: 'ulr' }); if (!o.plain) for (let i = 0; i < 3; i++) k.box(0.05, 0.03, 0.12, 0xe6cb7c, e * 0.51, 0.1 + i * 0.12, (i - 1) * 0.12, { r: [i, 0, e * 0.4], no: e > 0 ? 'lbu' : 'rbu' }); } }); }
 
 // The red barn: a gambrel roof, white crosses on its doors, hay in the loft door with the hoist over it, a silo.
 function barn(o = {}) {
@@ -650,7 +806,7 @@ function barn(o = {}) {
   foot(k, 12.2, 16.2, 0x6f6c65);
   const door = [3.7, 0, 8.3, 3.5], loft = [5.1, 4.75, 6.9, 6.75];
   k.wall([-W, D], [W, D], 0, () => {
-    k.face(12, 0, 0.55, 'stone', STONE, [door], { big: 1.15, deep: 0.1 }); k.face(12, 0.55, G, 'board', c.color, [door, loft, [0.85, 1.5, 1.85, 2.6], [10.15, 1.5, 11.15, 2.6]], { dv: 0.36 });
+    k.face(12, 0, 0.55, 'stone', STONE, [door], { big: 1.15, deep: 0.1 }); k.face(12, 0.55, G, 'board', c.color, [door, loft, [0.85, 1.5, 1.85, 2.6], [10.15, 1.5, 11.15, 2.6]], { dv: 0.5 });
     k.window('f1', 1.35, 2.05, 1, 1.1, { rows: 3, trim: c.trim }); k.window('f2', 10.65, 2.05, 1, 1.1, { rows: 3, trim: c.trim });
     for (const u of [3.62, 8.38]) k.box(0.18, 3.5, 0.2, c.trim, u, 1.75, 0.03, { no: 'tu' }); k.box(9.8, 0.12, 0.24, IRON, 6, 3.72, 0.12, { s: 0.1 }); k.box(5.1, 0.2, 0.18, c.trim, 6, 3.55, 0.04);
     const leaf = (u, w, h, v, yaw = 0) => k.put(u, v, 0.2, [0, yaw], () => { const n = Math.round(w / 0.3); for (let i = 0; i < n; i++) k.box(w / n, h, 0.05, c.color, (i + 0.5 - n / 2) * w / n, 0, 0, { by: 0.07, no: 'tu' }); for (const y of [-h / 2 + 0.08, 0, h / 2 - 0.08]) k.box(w, 0.16, 0.05, c.trim, 0, y, 0.045, { no: 'b' }); for (const x of [-w / 2 + 0.08, w / 2 - 0.08]) k.box(0.16, h, 0.05, c.trim, x, 0, 0.045, { no: 'btu' }); for (const s of [0, 1]) { const y0 = s ? 0.08 : -h / 2 + 0.16, y1 = s ? h / 2 - 0.16 : -0.08; for (const d of [0, 1]) k.beam([-w / 2 + 0.14, d ? y0 : y1, 0.045 + d * 0.004], [w / 2 - 0.14, d ? y1 : y0, 0.045 + d * 0.004], 0.03, 0.13, c.trim, { no: 'fb' }); } });
@@ -661,11 +817,11 @@ function barn(o = {}) {
     k.box(0.2, 0.24, 1.7, TIMBER, 6, 7.55, 0.75, { s: 0.1 }); k.beam([6, 7.1, 0], [6, 7.5, 0.7], 0.12, 0.12, TIMBER); k.tub(0.12, 0.12, 0.08, 8, IRON, 6, 7.3, 1.4, { r: [0, 0, Math.PI / 2] }); k.beam([6, 7.2, 1.4], [6, 5.2, 1.42], 0.03, 0.03, 0xc9b48a); k.box(0.12, 0.2, 0.05, IRON, 6, 5.1, 1.42);
     k.box(0.05, 0.1, 0.4, IRON, 6, 4.25, 0.22); k.lamp(6, 4.12, 0.42, 1.5);
   });
-  for (const [a, b, id] of [[[W, D], [W, -D], 'r'], [[-W, -D], [-W, D], 'l']]) k.wall(a, b, 0, () => { const at = [2, 5, id === 'r' ? 14 : 11, 14].filter((v, i, q) => q.indexOf(v) === i); k.face(16, 0, 0.55, 'stone', STONE, [], { big: 1.7, deep: 0.1 }); k.face(16, 0.55, E, 'board', c.color, at.map(u => [u - 0.45, 1.6, u + 0.45, 2.7]), { dv: 0.42 }); at.forEach((u, i) => k.window(id + i, u, 2.15, 0.9, 1.1, { rows: 3, trim: c.trim })); if (id === 'l') { k.door(8, 0.1, 1.2, 2.3, c.color, { trim: c.trim, planks: 4 }); } });
-  k.wall([W, -D], [-W, -D], 0, () => { k.face(12, 0, 0.55, 'stone', STONE, [], { big: 1.7 }); k.face(12, 0.55, G, 'board', c.color, [[5.4, 5, 6.6, 6.3], [2.5, 1.6, 3.4, 2.7], [8.6, 1.6, 9.5, 2.7]], { dv: 0.5 }); k.window('back', 6, 5.65, 1.2, 1.3, { rows: 3, trim: c.trim }); for (const [i, u] of [2.95, 9.05].entries()) k.window('back' + i, u, 2.15, 0.9, 1.1, { rows: 3, trim: c.trim }); });
+  for (const [a, b, id] of [[[W, D], [W, -D], 'r'], [[-W, -D], [-W, D], 'l']]) k.wall(a, b, 0, () => { const at = [2, 5, id === 'r' ? 14 : 11, 14].filter((v, i, q) => q.indexOf(v) === i); k.face(16, 0, 0.55, 'stone', STONE, [], { big: 2.6, deep: 0.1 }); k.face(16, 0.55, E, 'board', c.color, at.map(u => [u - 0.45, 1.6, u + 0.45, 2.7]), { dv: 0.64 }); at.forEach((u, i) => k.window(id + i, u, 2.15, 0.9, 1.1, { rows: 3, trim: c.trim })); if (id === 'l') { k.door(8, 0.1, 1.2, 2.3, c.color, { trim: c.trim, planks: 4 }); } });
+  k.wall([W, -D], [-W, -D], 0, () => { k.face(12, 0, 0.55, 'stone', STONE, [], { big: 2.6 }); k.face(12, 0.55, G, 'board', c.color, [[5.4, 5, 6.6, 6.3], [2.5, 1.6, 3.4, 2.7], [8.6, 1.6, 9.5, 2.7]], { dv: 0.66 }); k.window('back', 6, 5.65, 1.2, 1.3, { rows: 3, trim: c.trim }); for (const [i, u] of [2.95, 9.05].entries()) k.window('back' + i, u, 2.15, 0.9, 1.1, { rows: 3, trim: c.trim }); });
   for (const x of [-W, W]) for (const z of [-D, D]) k.box(0.22, E - 0.5, 0.22, c.trim, x, (E + 0.5) / 2, z, { no: 'tu' });
   // The roof: steep below, easy above.
-  const kinds = { kind: 'shingle', color: c.roof, trim: c.trim, course: 0.6, piece: 1.3, moss: 0.03 }, z0 = -D - 0.45, z1 = D + 0.6, L = 0.12, m = (K[1] - E) / (W - K[0]), xe = W + 0.45, ye = E - m * 0.45 + L * 2;
+  const kinds = { kind: 'shingle', color: c.roof, trim: c.trim, course: 0.8, piece: 2.2, moss: 0.03 }, z0 = -D - 0.45, z1 = D + 0.6, L = 0.12, m = (K[1] - E) / (W - K[0]), xe = W + 0.45, ye = E - m * 0.45 + L * 2;
   for (const e of [-1, 1]) { const A = (x, y, z) => [e * x, y, e > 0 ? z : -z], [za, zb] = e > 0 ? [z1, z0] : [-z0, -z1]; k.slope(A(xe, ye, za), A(xe, ye, zb), A(K[0] + 0.05, K[1] + L * 1.2, zb), A(K[0] + 0.05, K[1] + L * 1.2, za), { ...kinds, deep: 0.16, rows: 2, icicles: true }); k.slope(A(K[0] + 0.3, K[1] + L - 0.02, za), A(K[0] + 0.3, K[1] + L - 0.02, zb), A(0, P + L * 1.4, zb), A(0, P + L * 1.4, za), { ...kinds, deep: 0.48, rows: 2 }); }
   k.box(0.3, 0.12, z1 - z0, c.trim, 0, P + 0.2, (z0 + z1) / 2);
   // A cupola with a cock on it.
@@ -678,15 +834,15 @@ function barn(o = {}) {
     for (const z of [3, 6]) k.box(6.6, 0.24, 0.24, TIMBER, 0, 3.45, z); for (const x of [-1.9, 1.9]) k.box(0.24, 3.4, 0.24, TIMBER, x, 1.7, 3);
     for (let r = 0; r < 5; r++) for (let i = 0; i < 6; i++) if (r < 3 || (i > 0 && i < 5 && r < 4 + (i % 2))) bale(k, -2.6 + i * 1.04 + (r % 2) * 0.2, r * 0.45, 2.0 + (r % 2) * 0.1, 0, { plain: true }); for (let r = 0; r < 3; r++) for (let i = 0; i < 3 - r; i++) bale(k, 2.7, r * 0.45, 3.4 + i * 1.05 + r * 0.5, Math.PI / 2, { plain: true });
     k.box(2.1, 0.1, 1.2, PLANK, 0, 4.72, 7.35); k.quad([-1.1, 4.7, 6.9], [1.1, 4.7, 6.9], [1.1, 6.9, 6.9], [-1.1, 6.9, 6.9], 0x4a3524);
-  }); k.dim = 0.85; for (let r = 0; r < 3; r++) for (let i = 0; i < 2; i++) bale(k, -0.45 + i * 0.95, 4.77 + r * 0.45, 7.55 - (r > 1 ? 0.1 : 0), 0); k.dim = 1;
-  for (let i = 0; i < 14; i++) k.box(0.4, 0.02, 0.03, 0xe6cb7c, (k.dice() - 0.5) * 1.9, 4.72 - k.dice() * 0.1, 8.05 + k.dice() * 0.12, { r: [0.5, k.dice() * 3, 0.4] });
+  }); k.dim = 0.85; for (let r = 0; r < 3; r++) for (let i = 0; i < 2; i++) bale(k, -0.45 + i * 0.95, 4.77 + r * 0.45, 7.55 - (r > 1 ? 0.1 : 0), 0, { plain: true }); k.dim = 1;
+  for (let i = 0; i < 14; i++) k.box(0.4, 0.02, 0.03, 0xe6cb7c, (k.dice() - 0.5) * 1.9, 4.72 - k.dice() * 0.1, 8.05 + k.dice() * 0.12, { r: [0.5, k.dice() * 3, 0.4], no: 'ulr' });
   k.window1('inside', [0, 1.8, D], 4.6, 3.5, 0); k.box(4.8, 0.1, 1.3, 0x8a8276, 0, 0.0, 8.6, { no: 'u' });
   bale(k, -4.9, 0, 9, 0.3, { s: 0.14 }); bale(k, -4.8, 0.44, 8.95, 0.1, { s: 0.14 }); k.tub(0.28, 0.24, 0.5, 8, 0xb8bdb8, 4.9, 0.25, 8.6, { s: 0.12 });
   // The silo.
-  const sx = 8.3, sz = -3.2, r = 1.9, H = 9.6; for (let j = 0; j < 8; j++) k.tub(r, r, H / 8, 14, 0xb9b3a6, sx, (j + 0.5) * H / 8, sz, { open: true, uneven: 0.05 }); for (let j = 0; j < 9; j++) k.tub(r + 0.03, r + 0.03, 0.07, 14, 0x74706a, sx, 0.5 + j * 1.08, sz, { open: true }); k.tub(r + 0.05, r + 0.1, 0.8, 14, 0x77746c, sx, -0.3, sz);
+  const sx = 8.3, sz = -3.2, r = 1.9, H = 9.6; for (let j = 0; j < 5; j++) k.tub(r, r, H / 5, 14, 0xb9b3a6, sx, (j + 0.5) * H / 5, sz, { open: true, uneven: 0.05 }); for (let j = 0; j < 6; j++) k.tub(r + 0.03, r + 0.03, 0.09, 14, 0x74706a, sx, 0.6 + j * 1.68, sz, { open: true }); k.tub(r + 0.05, r + 0.1, 0.8, 14, 0x77746c, sx, -0.3, sz);
   for (const [r0, r1, y0, y1] of [[1.72, 2.0, 0, 0.75], [1.1, 1.72, 0.75, 1.4], [0.1, 1.1, 1.4, 1.75]]) k.tub(r0, r1, y1 - y0, 14, 0xa8adac, sx, H + (y0 + y1) / 2, sz, { open: true, uneven: 0.04 });
   k.put(sx, H, sz, [], () => { const M = 14, p = (q, i, y) => [Math.sin(i / M * 6.2832) * q, y, Math.cos(i / M * 6.2832) * q], g = (v, h) => [v, plus(v, [0, h, 0])]; for (let i = 0; i < M; i++) { k.snowQuad(g(p(1.72, i, 0.76), 0.04), g(p(1.72, i + 1, 0.76), 0.04), g(p(1.1, i + 1, 1.41), 0.26), g(p(1.1, i, 1.41), 0.26)); k.snowTri(g(p(1.1, i, 1.41), 0.26), g(p(1.1, i + 1, 1.41), 0.26), g([0, 1.76, 0], 0.26)); } });
-  for (const e of [-0.22, 0.22]) k.box(0.05, H - 0.6, 0.05, 0x5c6060, sx + e, H / 2 + 0.5, sz + r + 0.16, { no: 'tu' }); for (let i = 0; i < 22; i++) k.box(0.44, 0.03, 0.03, 0x5c6060, sx, 0.8 + i * 0.42, sz + r + 0.16, { no: 'lr' });
+  for (const e of [-0.22, 0.22]) k.box(0.05, H - 0.6, 0.05, 0x5c6060, sx + e, H / 2 + 0.5, sz + r + 0.16, { no: 'tu' }); for (let i = 0; i < 20; i++) k.box(0.44, 0.04, 0.03, 0x5c6060, sx, 0.8 + i * 0.46, sz + r + 0.16, { no: 'lrub' });
   k.box(1.6, 2.4, 1.6, c.color, 6.55, 1.2, sz); k.box(1.7, 0.12, 1.8, c.roof, 6.55, 2.45, sz, { s: 0.2 });
   return k.done('barn', SIZES.barn);
 }
@@ -698,23 +854,23 @@ function farmhouse(o = {}) {
   const wins = (list, y, h = wh) => list.map(([, u, v = y, w = ww, q = h]) => [u - w / 2, v - q / 2, u + w / 2, v + q / 2]);
   const front = [['parlour1', 1.35, lo], ['parlour2', 2.95, lo], ['kitchen1', 7.05, lo], ['kitchen2', 8.65, lo], ['bed1', 1.6, up], ['bed2', 8.4, up], ['hall', 5, up, 0.95, 1.3]];
   k.wall([-W, D], [W, D], 0, () => {
-    k.face(10, 0, 0.5, 'stone', STONE, [], { big: 1.4 }); k.face(10, 0.5, [[0, E], [3.2, E], [5, 7.05], [6.8, E], [10, E]], 'clap', c.color, [...wins(front), [4.4, 0, 5.6, 2.75], [4.62, 5.45, 5.38, 6.2]]);
+    k.face(10, 0, 0.5, 'stone', STONE, [], { big: 2.2 }); k.face(10, 0.5, [[0, E], [3.2, E], [5, 7.05], [6.8, E], [10, E]], 'clap', c.color, [...wins(front), [4.4, 0, 5.6, 2.75], [4.62, 5.45, 5.38, 6.2]], { dv: 0.25 });
     front.forEach(([id, u, v, w = ww, h = wh]) => k.window(id, u, v, w, h, { trim: c.trim, curtain: cur, shutters: v > 3 ? shut : null }));
     k.window('attic', 5, 5.85, 0.7, 0.8, { trim: c.trim }); k.door(5, F, 1, 2.1, o.door ?? 0xa03b2c, { trim: c.trim, light: 'hall0', sill: PLANK }); k.window1('hall0', [0, 2, D], 0.6, 0.7, 0); k.lamp(5.95, 2.35, 0.2, 1.3);
     k.box(10.1, 0.2, 0.1, c.trim, 5, 3.05, 0.03, { no: 'b' });
   });
-  k.wall([W, D], [W, -D], 0, () => { const L = [['east1', 2, lo], ['east2', 6.6, lo], ['east3', 2, up], ['east4', 6.6, up], ['attic2', 4.5, 6.35, 0.8, 0.9]]; k.face(9, 0, 0.5, 'stone', STONE, [], { big: 1.4 }); k.face(9, 0.5, G, 'clap', c.color, wins(L)); L.forEach(([id, u, v, w = ww, h = wh]) => k.window(id, u, v, w, h, { trim: c.trim, curtain: cur, shutters: v < 6 ? shut : null })); });
-  k.wall([-W, -D], [-W, D], 0, () => { const L = [['west1', 6.8, lo], ['west2', 2.2, up], ['west3', 6.8, up]]; k.face(9, 0, 0.5, 'stone', STONE, [], { big: 1.4 }); k.face(9, 0.5, G, 'clap', c.color, wins(L)); L.forEach(([id, u, v]) => k.window(id, u, v, ww, wh, { trim: c.trim, curtain: cur, shutters: shut })); });
-  k.wall([W, -D], [-W, -D], 0, () => { const L = [['back1', 2, lo], ['back2', 8, lo], ['back3', 2, up], ['back4', 5, up], ['back5', 8, up]]; k.face(10, 0, 0.5, 'stone', STONE, [], { big: 1.4 }); k.face(10, 0.5, E, 'clap', c.color, [...wins(L), [4.4, 0, 5.6, 2.75]]); L.forEach(([id, u, v]) => k.window(id, u, v, ww, wh, { trim: c.trim, curtain: cur })); k.door(5, F, 0.95, 2.1, shut, { trim: c.trim, light: 'back0' }); k.window1('back0', [0, 2, -D], 0.6, 0.7, Math.PI); k.stone(1.6, 0.5, 0.7, STONE, 5, 0.1, 0.4, 0, 0.03); });
+  k.wall([W, D], [W, -D], 0, () => { const L = [['east1', 2, lo], ['east2', 6.6, lo], ['east3', 2, up], ['east4', 6.6, up], ['attic2', 4.5, 6.35, 0.8, 0.9]]; k.face(9, 0, 0.5, 'stone', STONE, [], { big: 2.2 }); k.face(9, 0.5, G, 'clap', c.color, wins(L), { dv: 0.25 }); L.forEach(([id, u, v, w = ww, h = wh]) => k.window(id, u, v, w, h, { trim: c.trim, curtain: cur, shutters: v < 6 ? shut : null })); });
+  k.wall([-W, -D], [-W, D], 0, () => { const L = [['west1', 6.8, lo], ['west2', 2.2, up], ['west3', 6.8, up]]; k.face(9, 0, 0.5, 'stone', STONE, [], { big: 2.2 }); k.face(9, 0.5, G, 'clap', c.color, wins(L), { dv: 0.25 }); L.forEach(([id, u, v]) => k.window(id, u, v, ww, wh, { trim: c.trim, curtain: cur, shutters: shut })); });
+  k.wall([W, -D], [-W, -D], 0, () => { const L = [['back1', 2, lo], ['back2', 8, lo], ['back3', 2, up], ['back4', 5, up], ['back5', 8, up]]; k.face(10, 0, 0.5, 'stone', STONE, [], { big: 2.2 }); k.face(10, 0.5, E, 'clap', c.color, [...wins(L), [4.4, 0, 5.6, 2.75]], { dv: 0.25 }); L.forEach(([id, u, v]) => k.window(id, u, v, ww, wh, { trim: c.trim, curtain: cur })); k.door(5, F, 0.95, 2.1, shut, { trim: c.trim, light: 'back0' }); k.window1('back0', [0, 2, -D], 0.6, 0.7, Math.PI); k.stone(1.6, 0.5, 0.7, STONE, 5, 0.1, 0.4, 0, 0.03); });
   for (const x of [-W, W]) for (const z of [-D, D]) k.box(0.2, E - 0.5, 0.2, c.trim, x, (E + 0.5) / 2, z, { no: 'tu' });
-  const roof = { color: c.roof, trim: c.trim, kind: 'slate', course: 0.4, piece: 0.75, deep: 0.42 };
+  const roof = { color: c.roof, trim: c.trim, kind: 'slate', course: 0.56, piece: 1.5, deep: 0.42 };
   k.gable({ x0: -W, x1: W, z0: -D, z1: D, along: 'x', eave: E, peak: P, out: 0.45, ends: [0.45, 0.45], ...roof, icicles: true });
   // The little gable over the front door runs back into the big roof.
   const m = (P - E) / D, zAt = y => D - (y - E - 0.14) / m, rp = 7.05 + 0.16, re = E + 0.16 - 0.38, zf = D + 0.45; for (const e of [-1, 1]) { const a = [e * 2.18, re, zf], b = [e * 2.18, re, D + 0.35], t = [0, rp, zAt(rp) - 0.05], f = [0, rp, zf]; if (e > 0) k.slope(a, b, t, f, { ...roof, piece: 0.5, open: 'r', rows: 2, thick: 0.12 }); else k.slope(b, a, f, t, { ...roof, piece: 0.5, open: 'l', rows: 2, thick: 0.12 }); }
   // The porch.
-  k.boards(-W, W, D, 6.8, F, 0x8b9294, { edge: 0.22, trim: c.trim, across: false }); k.box(9.9, 0.7, 0.04, 0x8d8a82, 0, 0.0, 6.72, { no: 'tu' }); for (const x of [-4.9, 4.9]) k.box(0.04, 0.7, 2.2, 0x8d8a82, x, 0, 5.65, { no: 'tu' });
+  k.boards(-W, W, D, 6.8, F, 0x8b9294, { edge: 0.22, trim: c.trim, across: false, w: 0.25 }); k.box(9.9, 0.7, 0.04, 0x8d8a82, 0, 0.0, 6.72, { no: 'tu' }); for (const x of [-4.9, 4.9]) k.box(0.04, 0.7, 2.2, 0x8d8a82, x, 0, 5.65, { no: 'tu' });
   k.box(2.4, 0.07, 0.4, 0x8b9294, 0, 0.295, 6.98); k.box(2.4, 0.07, 0.4, 0x8b9294, 0, 0.125, 7.34); k.box(2.4, 0.6, 0.04, c.trim, 0, -0.04, 6.82); k.box(2.4, 0.6, 0.04, c.trim, 0, -0.21, 7.16);
-  const Q = 6.6, top = 2.75; for (const x of [-4.8, -3.0, -1.3, 1.3, 3.0, 4.8]) { k.box(0.15, top - F, 0.15, c.trim, x, (top + F) / 2, Q, { no: 'tu' }); k.box(0.24, 0.12, 0.24, c.trim, x, F + 0.06, Q); for (const e of [-1, 1]) if (Math.abs(x + e * 0.4) < 4.9) k.beam([x, top - 0.42, Q], [x + e * 0.4, top - 0.04, Q], 0.06, 0.08, c.trim); }
+  const Q = 6.6, top = 2.75; for (const x of [-4.8, -3.0, -1.3, 1.3, 3.0, 4.8]) { k.box(0.15, top - F, 0.15, c.trim, x, (top + F) / 2, Q, { no: 'tu' }); k.box(0.24, 0.12, 0.24, c.trim, x, F + 0.06, Q); for (const e of [-1, 1]) if (Math.abs(x + e * 0.4) < 4.9) k.beam([x, top - 0.42, Q], [x + e * 0.4, top - 0.04, Q], 0.06, 0.08, c.trim, { no: 'fb' }); }
   for (const [a, b] of [[-4.8, -3], [-3, -1.3], [1.3, 3], [3, 4.8]]) { k.box(b - a, 0.08, 0.12, c.trim, (a + b) / 2, F + 0.9, Q, { s: 0.12 }); k.box(b - a, 0.06, 0.06, c.trim, (a + b) / 2, F + 0.14, Q); for (let i = 1; i < 8; i++) k.box(0.045, 0.74, 0.045, c.trim, a + (b - a) * i / 8, F + 0.52, Q, { no: 'tu' }); }
   for (const x of [-4.8, 4.8]) { k.box(0.12, 0.08, 1.95, c.trim, x, F + 0.9, 5.6, { s: 0.12 }); for (let i = 1; i < 8; i++) k.box(0.045, 0.8, 0.045, c.trim, x, F + 0.48, D + i * 0.26, { no: 'tu' }); }
   k.box(10, 0.22, 0.16, c.trim, 0, top + 0.1, Q); k.quad([-5, top + 0.2, D], [5, top + 0.2, D], [5, top + 0.2, Q], [-5, top + 0.2, Q], 0xa9c4c4);         // a porch ceiling is painted the colour of the sky
@@ -723,8 +879,8 @@ function farmhouse(o = {}) {
   for (const x of [-3.1, 3.1]) k.cap(3.2, 0.9, x, F + 0.002, 6.05, 0.1); for (const e of [-1, 1]) { k.cap(0.6, 0.34, e * 0.85, 0.332, 6.99, 0.12); k.cap(0.6, 0.34, e * 0.85, 0.162, 7.35, 0.13); }
   // Chairs, boots, a milk can, wood by the door.
   for (const [x, a] of [[-3.4, 0.1], [-2.3, -0.1]]) k.put(x, F, 5.5, [0, a], () => { k.box(0.52, 0.05, 0.48, shut, 0, 0.44, 0, { r: [-0.08, 0, 0] }); for (let i = 0; i < 4; i++) k.box(0.09, 0.66, 0.03, shut, -0.18 + i * 0.12, 0.8, -0.29, { r: [-0.22, 0, 0] }); k.box(0.52, 0.09, 0.04, shut, 0, 1.13, -0.37); for (const e of [-1, 1]) { k.beam([e * 0.27, 0.03, -0.45], [e * 0.27, 0.0, 0.05], 0.04, 0.05, shut); k.beam([e * 0.27, 0.0, 0.05], [e * 0.27, 0.06, 0.45], 0.04, 0.05, shut); k.box(0.05, 0.6, 0.05, shut, e * 0.27, 0.33, 0.2); k.box(0.05, 0.5, 0.05, shut, e * 0.27, 0.25, -0.22); k.box(0.07, 0.04, 0.5, shut, e * 0.28, 0.65, 0.0); } });
-  k.logs(3.1, F, 4.85, 9, 5); k.tub(0.1, 0.17, 0.24, 8, 0x9aa3a4, 1.2, F + 0.5, 5, {}); k.tub(0.17, 0.17, 0.4, 8, 0x9aa3a4, 1.2, F + 0.2, 5); for (const x of [-0.95, -0.78]) { k.box(0.1, 0.26, 0.11, 0x4a5a3a, x, F + 0.13, 4.75); k.box(0.1, 0.09, 0.24, 0x4a5a3a, x, F + 0.045, 4.82); }
-  for (const e of [-1, 1]) { k.tub(0.2, 0.15, 0.28, 8, 0xb5633f, e * 1.55, F + 0.14, 6.3); for (let i = 0; i < 5; i++) k.lump(0.13, i % 2 ? 0xc05a2c : 0x55703c, e * 1.55 + Math.sin(i * 1.3) * 0.11, F + 0.36 + (i % 2) * 0.05, 6.3 + Math.cos(i * 1.3) * 0.11); }
+  k.logs(3.1, F, 4.85, 9, 4); k.tub(0.1, 0.17, 0.24, 8, 0x9aa3a4, 1.2, F + 0.5, 5, {}); k.tub(0.17, 0.17, 0.4, 8, 0x9aa3a4, 1.2, F + 0.2, 5); for (const x of [-0.95, -0.78]) { k.box(0.1, 0.26, 0.11, 0x4a5a3a, x, F + 0.13, 4.75); k.box(0.1, 0.09, 0.24, 0x4a5a3a, x, F + 0.045, 4.82); }
+  for (const e of [-1, 1]) { k.tub(0.2, 0.15, 0.28, 8, 0xb5633f, e * 1.55, F + 0.14, 6.3); for (let i = 0; i < 3; i++) k.lump(0.17, i % 2 ? 0xc05a2c : 0x55703c, e * 1.55 + Math.sin(i * 2.1) * 0.1, F + 0.36 + (i % 2) * 0.05, 6.3 + Math.cos(i * 2.1) * 0.1); }
   // Chimneys, gutters, downpipes.
   for (const [x, z, w] of [[-3.2, -0.2, 0.75], [4.0, 0.2, 0.62]]) { k.put(x, 0, z, [], () => { k.box(w, 2.3, w, BRICK, 0, 7.6, 0); for (let i = 0; i < 5; i++) k.box(w + 0.012, 0.03, w + 0.012, 0xb49a88, 0, 7.75 + i * 0.22, 0, { no: 'tu' }); k.box(w + 0.16, 0.14, w + 0.16, BRICK, 0, 8.72, 0); k.box(w + 0.04, 0.07, w + 0.04, 0xb9b2a0, 0, 8.82, 0, { s: 0.18 }); k.tub(0.13, 0.16, 0.3, 7, 0xa85f42, 0, 9.0, 0); }); } k.smoke.push({ x: -3.2, y: 9.2, z: -0.2 });
   for (const x of [-4.86, 4.86]) k.box(0.08, 4.6, 0.08, c.trim, x, 2.9, D + 0.1, { no: 'tu' });

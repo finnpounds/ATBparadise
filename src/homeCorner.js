@@ -23,9 +23,11 @@ function line(path, at) {
 
 export function corner({ path, at, height, half = 2.6, seed = 11 }) {
   const L = line(path, at), r = dice(seed * 977 + 3), out = [], ground = height(at.x, at.z), solids = [], clear = [], white = [];
+  const crown = [], herbs = [], litter = [];                    // what changes with the year: the trees' leaves, what flowers, what has come down
+  let into = out;
   const one = a => a[Math.floor(r() * a.length)], rnd = (a, b) => a + (b - a) * r(), within = s => s > L.from + 1 && s < L.to - 1;
   const spot = (s, off) => { const p = L.at(s, off); return { x: p.x - at.x, z: p.z - at.z, y: height(p.x, p.z) - ground, yaw: p.yaw, wx: p.x, wz: p.z }; };
-  const put = (geo, color, p, dy = 0, rx = 0, ry = 0, rz = 0, dx = 0, dz = 0) => out.push([geo, color, p.x + dx, p.y + dy, p.z + dz, rx, ry, rz]);
+  const put = (geo, color, p, dy = 0, rx = 0, ry = 0, rz = 0, dx = 0, dz = 0) => into.push([geo, color, p.x + dx, p.y + dy, p.z + dz, rx, ry, rz]);
   const lump = (w, h, d, k = 0.16) => { const g = new THREE.IcosahedronGeometry(0.5, 1), a = g.attributes.position, seen = new Map(); for (let i = 0; i < a.count; i++) { const id = [a.getX(i), a.getY(i), a.getZ(i)].map(q => q.toFixed(2)).join(), f = seen.get(id) ?? seen.set(id, 1 + k * (r() * 2 - 1)).get(id); a.setXYZ(i, a.getX(i) * w * f, a.getY(i) * h * f, a.getZ(i) * d * f); } g.computeVertexNormals(); return g; };
   const stone = [0x8d897f, 0x9c968a, 0x7d7a72, 0xa8a192, 0x86897f, 0x948a7a], leaf = [0xd98a2b, 0xc9562b, 0xe0b03a, 0xb5402a, 0xa8702c];
 
@@ -76,15 +78,15 @@ export function corner({ path, at, height, half = 2.6, seed = 11 }) {
     for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 + 0.4; limb([p.x + Math.cos(a) * 0.35, p.y - 0.15, p.z + Math.sin(a) * 0.35], [p.x + Math.cos(a) * 0.95, p.y - 0.12, p.z + Math.sin(a) * 0.95], 0.2, 0.06, bark); }
     for (let i = 0; i < 7; i++) {
       const a = i * 2.4 + 0.3, reach = i === 6 ? 0.4 : rnd(2.1, 3.3), up = i === 6 ? 7.6 : rnd(4.7, 6.7), tip = [p.x + Math.cos(a) * reach, p.y + up, p.z + Math.sin(a) * reach]; limb(fork, tip, 0.2, 0.08, bark);
-      const big = rnd(2.7, 3.7); out.push([lump(big, big * 0.72, big), one([0xd4572a, 0xe07a2c, 0xc9432a, 0xe39a35]), tip[0], tip[1] + 0.5, tip[2], 0, rnd(0, 3), 0]);
-      for (let k = 0; k < 2; k++) out.push([lump(big * 0.55, big * 0.42, big * 0.55), one([0xe07a2c, 0xe39a35, 0xb93a28]), tip[0] + rnd(-1.6, 1.6), tip[1] + rnd(-0.6, 1.1), tip[2] + rnd(-1.6, 1.6)]);
+      const big = rnd(2.7, 3.7); crown.push([lump(big, big * 0.72, big), one([0xd4572a, 0xe07a2c, 0xc9432a, 0xe39a35]), tip[0], tip[1] + 0.5, tip[2], 0, rnd(0, 3), 0]);
+      for (let k = 0; k < 2; k++) crown.push([lump(big * 0.55, big * 0.42, big * 0.55), one([0xe07a2c, 0xe39a35, 0xb93a28]), tip[0] + rnd(-1.6, 1.6), tip[1] + rnd(-0.6, 1.1), tip[2] + rnd(-1.6, 1.6)]);
     }
     solids.push({ x: p.wx, z: p.wz, w: 1, d: 1, h: 6, yaw: 0 }); clear.push({ x: p.wx, z: p.wz, r: 7 });
   }
   for (const [s, off, h, tilt] of [[-12, 3.2, 7.4, 0.06], [-13.4, 4.1, 8.3, -0.08], [-11.2, 5.4, 6.6, 0.12], [-17.5, 3.6, 7.1, -0.05], [-25, 4.4, 7.8, 0.07]]) if (within(s)) {
     const p = spot(s, wallAt(s) + off), top = [p.x + Math.sin(p.yaw) * h * tilt, p.y + h, p.z + Math.cos(p.yaw) * h * tilt]; limb([p.x, p.y - 0.2, p.z], top, 0.13, 0.04, 0xe8e2d2);
     for (let i = 0; i < 7; i++) { const q = rnd(0.06, 0.62), rr = 0.13 - 0.09 * q; out.push([rod(rr + 0.004, rr + 0.006, rnd(0.03, 0.08), 7), 0x3f3a34, p.x + (top[0] - p.x) * q, p.y + h * q, p.z + (top[2] - p.z) * q]); }
-    for (let i = 0; i < 9; i++) { const q = 0.36 + i * 0.075, a = i * 2.3 + s, l = 1.25 * (1.15 - q), tip = [p.x + (top[0] - p.x) * q + Math.cos(a) * l, p.y + h * (q + 0.09), p.z + (top[2] - p.z) * q + Math.sin(a) * l]; limb([p.x + (top[0] - p.x) * q, p.y + h * q, p.z + (top[2] - p.z) * q], tip, 0.035, 0.015, 0xd8d0bd); const w = rnd(1, 1.6) * (1.35 - q * 0.6); out.push([lump(w, w * 0.8, w, 0.2), one([0xe9c044, 0xdfae35, 0xf0d060]), ...tip]); }
+    for (let i = 0; i < 9; i++) { const q = 0.36 + i * 0.075, a = i * 2.3 + s, l = 1.25 * (1.15 - q), tip = [p.x + (top[0] - p.x) * q + Math.cos(a) * l, p.y + h * (q + 0.09), p.z + (top[2] - p.z) * q + Math.sin(a) * l]; limb([p.x + (top[0] - p.x) * q, p.y + h * q, p.z + (top[2] - p.z) * q], tip, 0.035, 0.015, 0xd8d0bd); const w = rnd(1, 1.6) * (1.35 - q * 0.6); crown.push([lump(w, w * 0.8, w, 0.2), one([0xe9c044, 0xdfae35, 0xf0d060]), ...tip]); }
     solids.push({ x: p.wx, z: p.wz, w: 0.3, d: 0.3, h: 6, yaw: 0 }); clear.push({ x: p.wx, z: p.wz, r: 2.5 });
   }
 
@@ -93,6 +95,7 @@ export function corner({ path, at, height, half = 2.6, seed = 11 }) {
     const p = spot(s, off); put(lump(w, w * 0.72, w * 1.2, 0.22), one(stone), p, w * 0.16, 0, rnd(0, 3)); put(lump(w * 0.6, w * 0.1, w * 0.5, 0.3), 0x6f8248, p, w * 0.49, 0, rnd(0, 3)); solids.push({ x: p.wx, z: p.wz, w: w * 0.85, d: w, h: w * 0.5, yaw: 0 }); clear.push({ x: p.wx, z: p.wz, r: w + 1 }); white.push([p.x, p.y + w * 0.53, p.z, w * 0.55, w * 0.6, 0.4]);
   }
 
+  into = herbs;
   // What grows at a wall's foot: ferns gone gold at the tips, goldenrod, and purple asters, the last thing out in the fall.
   const blade = (w, l) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-w, 0, 0, w, 0, 0, 0, l * 0.75, l * 0.5, w, 0, 0, -w, 0, 0, 0, l * 0.75, l * 0.5], 3)); g.computeVertexNormals(); return g; };
   const fern = p => { const n = 8, big = rnd(0.6, 1.05), c = one([0x6f8a3c, 0x8a9440, 0xb09a42]); for (let i = 0; i < n; i++) put(blade(0.1, big * rnd(0.8, 1.15)), c, p, 0, rnd(0.05, 0.3), i / n * Math.PI * 2 + rnd(-0.2, 0.2)); };
@@ -104,6 +107,7 @@ export function corner({ path, at, height, half = 2.6, seed = 11 }) {
   }
   for (let s = -50; s < 40; s += rnd(2, 4)) if (within(s) && Math.abs(s) > 12) { const p = spot(s, -(half + rnd(1.3, 2.9))), k = r(); if (k < 0.45) fern(p); else flowers(p, k < 0.75 ? [0x7a5bb0, 0x8f6cc4] : [0xe0b22e, 0xd49a26], 0.45, 7); }
 
+  into = litter;
   // Leaves: banked up on the wall's near side, thin over the shoulder, thick under the maple.
   const flat = (() => { const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); return g; })();
   const drop = (s, off) => { if (!within(s)) return; const p = spot(s, off), g = flat.clone(), w = rnd(0.09, 0.18); g.scale(w, 1, w * rnd(1, 1.5)); put(g, one(leaf), p, rnd(0.03, 0.05), rnd(-0.22, 0.22), rnd(0, 6), rnd(-0.22, 0.22)); };
@@ -112,8 +116,15 @@ export function corner({ path, at, height, half = 2.6, seed = 11 }) {
   for (let i = 0; i < 260; i++) { const s = 17 + rnd(-6, 6); drop(s, wallAt(s) + 5.2 + rnd(-4.2, 4.2)); }
 
   const g = made(out); g.position.set(at.x, ground, at.z);
+  // The same crowns three ways: new and pale, summer's green, and turned. Only one of them is ever drawn.
+  const leafed = colors => { const q = made(crown.map(([geo, c, ...rest], i) => [geo.clone(), colors ? colors[i % colors.length] : c, ...rest])); g.add(q); return q; };
+  const spring = leafed([0xa9c65c, 0x9dbd55, 0xb6cf6c]), summer = leafed([0x5f8f3f, 0x6c9b47, 0x557f3a, 0x78a552]), turned = leafed(null), low = made(herbs), down = made(litter, false);
+  g.add(low, down);
   // Snow lies along the top of what is level enough to hold it.
   const cap = made(white.map(([x, y, z, w, d, yaw]) => [some(w, 0.1, d + 0.05, 'rltfk'), 0xf4f7fb, x, y + 0.04, z, 0, yaw, 0])); cap.visible = false; g.add(cap);
-  Object.assign(g.userData, { solids, clear, snow(k) { cap.visible = k > 0.05; cap.scale.y = 1; cap.position.y = -0.09 * (1 - Math.min(1, k)); } });
+  Object.assign(g.userData, { solids, clear,
+    // t: months from the first of March, with the leaves off the map's own trees by late November.
+    season(t) { spring.visible = t >= 1.3 && t < 2.7; summer.visible = t >= 2.7 && t < 6.4; turned.visible = t >= 6.4 && t < 8.6; low.visible = t >= 2.4 && t < 8.6; down.visible = t >= 6.7 && t < 9.2; },
+    snow(k) { cap.visible = k > 0.05; cap.scale.y = 1; cap.position.y = -0.09 * (1 - Math.min(1, k)); } });
   return g;
 }
