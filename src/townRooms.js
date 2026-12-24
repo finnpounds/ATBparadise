@@ -1,4 +1,4 @@
-// The rooms you see into from Homespoke's streets: the library, the pharmacy, the station's hall, the bakery and the bar. Looks only, and only what shows
+// The rooms you see into from Homespoke's streets: the library, the pharmacy, the station's hall, the bakery, the bar and the diner. Looks only, and only what shows
 // through the glass. publicMesh.js draws the buildings and hands over its builder (`Kit`); everything here goes inside `K.room(id, lamps, fn)`, which makes
 // it part of the building's own mesh, so a room is no draw call of its own, is left out from far off and never drawn for shadows. Nobody is ever in them:
 // people come from the story. What is lying about is somebody's, so read who lives where (the second story's doc) before moving it.
@@ -186,5 +186,26 @@ export function stationRoom(K, { W, D, y, top, front, back, ends }) {
     // at the far end, what people left behind: umbrellas, one glove, and a bus timetable worn white at 44
     K.in(-7.7, y, -z, 0, () => { K.box(-1.4, 0.95, 0, 1.4, 1.0, 0.4, OAK, { skip: 'b' }); K.box(-1.4, 1.5, 0, 1.4, 1.55, 0.4, OAK, { skip: 'b' }); for (const [x, c] of [[-1.1, 0x35507a], [-0.95, 0x8c3b2e], [-0.8, 0x23282a]]) K.rod([x, 0, 0.32], [x + 0.05, 0.92, 0.1], 0.035, c, 5); for (const [x, w, h, c, v] of [[-0.9, 0.5, 0.34, 0xc99a3a, 1], [-0.2, 0.36, 0.24, 0x6a4a7a, 1], [0.5, 0.6, 0.38, 0x7a3b2c, 1], [-0.7, 0.4, 0.26, 0x3f7a6a, 1.55], [0.35, 0.3, 0.2, 0xd9604c, 1.55]]) K.put(w, h, 0.28, c, x, v, 0.2, { skip: NB }); });
     for (const x of [-1.9, 1.9, 5.7]) pendant(K, x, 3.05, 0, top, GREEN, 0.3); pendant(K, -7.7, 3.05, 0, top, GREEN, 0.3);
+  });
+}
+
+// ---- The diner, booths in the glass, the counter behind them. W, F: half its width, and its front wall ----
+export function dinerRoom(K, { W, F, y, top }) {
+  const x1 = W - 0.1, x0 = -x1, z0 = -0.4, z1 = F - 0.12, red = 0xb3282e, bar = 1.35;
+  K.room('shop', [[-2.6, 2.4, 3.4, 3.2, 0.85], [2.6, 2.4, 3.4, 3.2, 0.85], ...[-3, 0, 3].map(x => [x, 2.5, 0.9, 3.4, 0.7])], () => {
+    shell(K, { x0, x1, y0: y, y1: top, z0, z1, floor: checks(0xf2efe6, 0xb3282e), nx: 16, nz: 8, wall: 0xf4ecd8, dado: 0x7fb8b4, dh: 1.0, ceil: 0xf6ecd4, sides: 'blrf' });
+    // behind the counter: a steel back with the grill's hood, the menu, coffee, and cups in rows
+    K.box(x0, y, z0, x1, 1.05, z0 + 0.45, STEEL, { skip: 'dblr' }); K.box(-3.6, 2.2, z0, -1.6, 2.75, z0 + 0.6, 0xd8dcda, { skip: 'b' }); for (const x of [-0.95, 0.15]) K.in(x, 2.35, z0 + 0.03, 0, () => K.sign(x < 0 ? 'Eggs  1.25\nHash  .90\nBoth  2' : 'Pie  .75\nCoffee  .10\nRefill  0', 1.0, 0.75, { bg: 0x23322d, line: false }));
+    for (const v of [1.65, 2.05]) { K.box(1.0, v - 0.03, z0, 3.9, v, z0 + 0.24, 0xd8dcda, { skip: 'blr' }); for (let i = 0; i < 13; i++) if ((i * 5 + v * 20 | 0) % 7) mug(K, 1.15 + i * 0.21, v, z0 + 0.13, i % 4 ? WHITE : red); }
+    for (const x of [1.4, 1.9]) { K.lathe([[0.17, 0], [0.17, 0.42], [0.08, 0.5], [0, 0.53]], 8, 0xdfe5e6, x, 1.05, z0 + 0.24); K.box(x - 0.03, 1.12, z0 + 0.4, x + 0.03, 1.18, z0 + 0.48, IRON); }
+    // the counter, stools along it, a pie under glass, and a plate somebody has nearly finished
+    K.box(-3.7, y, bar - 0.55, 3.7, 1.06, bar, 0x7fb8b4, { skip: 'db' }); for (const v of [0.42, 0.62, 0.82]) card(K, -3.7, v, 3.7, v + 0.05, bar + 0.01, 0xe4e9ea); K.box(-3.78, 1.06, bar - 0.6, 3.78, 1.13, bar + 0.14, 0xe4e9ea, { skip: N }); K.sheet([-3.76, 1.135, bar + 0.12], [3.76, 1.135, bar + 0.12], [-3.76, 1.135, bar - 0.58], 6, 1, red);
+    for (let i = 0; i < 8; i++) stool(K, -3.3 + i * 0.94, bar + 0.55, red, 0.68, y);
+    K.lathe([[0.1, 0], [0.03, 0.05], [0.03, 0.12], [0.22, 0.14]], 8, WHITE, 0.55, 1.13, bar - 0.2); K.lathe([[0.19, 0.14], [0.2, 0.22], [0, 0.26]], 9, 0xc98a45, 0.55, 1.13, bar - 0.2); K.lathe([[0.13, 0], [0.15, 0.015], [0, 0.012]], 8, WHITE, -1.4, 1.136, bar - 0.08); K.ball(0.05, -1.38, 1.16, bar - 0.08, 0xf0b830, { n: 5 }); mug(K, -1.1, 1.136, bar - 0.12);
+    for (const [x, c] of [[-2.9, 0xc0392b], [-2.8, 0xe8b64a], [1.7, 0xc0392b], [1.8, 0xe8b64a]]) bottle(K, x, 1.136, bar - 0.1, c, 0.22, 0.03);
+    // the booths, two to a window, back to back
+    for (const s of [-1, 1]) for (const [k, x] of [1.45, 2.6, 3.75].entries()) { K.box(s * x - 0.09, y, 2.7, s * x + 0.09, 1.28, 4.1, red, { skip: 'd' }); for (const e of [-1, 1]) if (!(k === 0 && e < 0) && !(k === 2 && e > 0)) K.box(s * x + s * e * 0.24 - 0.17, y, 2.72, s * x + s * e * 0.24 + 0.17, 0.62, 4.08, 0xd9454a, { skip: 'd' }); }
+    for (const s of [-1, 1]) for (const x of [2.02, 3.18]) { K.box(s * x - 0.24, 0.86, 2.85, s * x + 0.24, 0.91, 4.1, 0xf2efe6, { skip: '' }); K.post(0.04, 0.7, STEEL, s * x, y, 3.3, 4); bottle(K, s * x - 0.05, 0.91, 3.9, 0xc0392b, 0.2, 0.028); bottle(K, s * x + 0.05, 0.91, 3.9, 0xe8b64a, 0.2, 0.028); }
+    mug(K, 2.05, 0.91, 3.4); mug(K, -3.2, 0.91, 3.2); for (const x of [-3.18, -2.02, 2.02, 3.18]) pendant(K, x, 2.25, 3.4, top, red, 0.19); for (const x of [-3, -1, 1, 3]) pendant(K, x, 2.45, bar - 0.2, top, 0x7fb8b4, 0.19);
   });
 }
