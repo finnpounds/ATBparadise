@@ -6115,6 +6115,25 @@ async function drawn() {
   const pen = new Proxy({}, { get: (t, k) => k in t ? t[k] : k === 'measureText' ? () => ({ width: 100 }) : () => new Proxy({}, { get: () => () => {} }), set: (t, k, x) => (t[k] = x, true) });
   globalThis.document = { createElement: () => ({ width: 1, height: 1, getContext: () => pen }) };
 }
+// Quick hands (quickhands.js): on foot, with the crosshair on a can, a full shot from each slingshot, gun and bow goes to that can, seen
+// from behind the shoulder, down the sights or from your own eyes; the wheel's slots are where they are drawn; a throw is harder the longer
+// it is held. The same on every map.
+if (!process.env.MAP) {
+  const H = await import('./src/quickhands.js'), { SLINGS } = await import('./src/gear.js'), { launch, step, passBy } = await import('./src/throws.js'), { TARGETS } = await import('./src/venues.js');
+  const flat = { ...world, height: () => 0, surfaceAt: () => 'grass', blocked: () => null }, eye = [0, 1.55, 0], cams = { shoulder: [-0.42, 1.9, -3.5], sights: [-0.55, 1.7, -1.75], eyes: [0, 1.64, 0.12] }, wide = [];
+  let shot = 0;
+  for (const [id, g] of Object.entries(SLINGS)) for (const [from, cam] of Object.entries(cams)) for (const far of [4, 8, 15, 25]) for (const side of [-3, 0, 2]) {
+    const can = [side, 0.065, far], d = can.map((v, i) => v - cam[i]), L = Math.hypot(...d), dir = d.map(v => v / L);
+    const to = H.crosshairOn(cam, dir, 0.6 + Math.max(0, -cam[2]), (x, y) => y > 0.02, [[...can, 0.15]]), at = H.shotAt(eye, to, g), s = launch('stone', ...eye, at.yaw, at.pitch, 1, g);
+    let near = Infinity;
+    for (let t = 0; t < 4 && !s.done; t += 1 / 240) { const a = [s.x, s.y, s.z]; step(s, 1 / 240, flat); near = Math.min(near, passBy(a, [s.x, s.y, s.z], can)); }
+    shot++; if (!(near < TARGETS.can.hit)) wide.push(`${id} from the ${from} at ${far} m: ${near.toFixed(2)} m off`);
+  }
+  expect(!wide.length, `quick hands: ${wide.length} of ${shot} shots miss what the crosshair is on: ${wide.slice(0, 5).join('; ')}`);
+  for (let n = 3; n <= 16; n++) for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI; expect(H.slotAt(n, Math.sin(a), -Math.cos(a)) === i, `quick hands: slot ${i} of ${n} on the wheel is picked wrong`); }
+  expect(H.slotAt(8, 0.1, 0.1) === -1 && H.powerAt(0) === H.TAP && H.powerAt(H.FULL) === 1 && H.powerAt(9) === 1 && H.powerAt(0.3) < H.powerAt(0.5), 'quick hands: the throw or the wheel at rest is wrong');
+  console.log(`Quick hands: ${shot} shots on foot all go where the crosshair is.`);
+}
 // Your hands on what you aim (aimhands.js), here since it needs three: nothing jumps through the draw, the reload, the lever and the
 // pump, and what shows of each arm is no longer than an arm (a bow is held out on a straight one). Same on every map.
 if (!process.env.MAP) {
