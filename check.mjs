@@ -6297,6 +6297,10 @@ if (!process.env.MAP) {
     if (t > 30 && !a.leaving) R.leave(r, null);
   }
   for (const g of ['wave', 'nod', 'laugh', 'shrug', 'cheer', 'offer', 'give', 'take']) { P.act(me, g, [0, 0, 1]); for (let k = 0; k < 20; k++) P.live(me, dt, { x: sx, y: 0, z: sz, face: 0, look: [0, 1, 0], sesh: { hold: 'beer', id: 'house', left: 1 }, lift: k / 20 }); }
+  // Sitting (Finn, 2026-12-24: picnics): on the ground, an edge or a seat, the hips are as high as what they are on, and they get up again.
+  const hips = () => me.skeleton.boneMatrices[13], sat = [['cross', 0.12], ['out', 0.115], ['knees', 0.115], ['side', 0.12], ['edge', 0.105], [1, 0.55]].map(([sit, high]) => { for (let k = 0; k < 180; k++) P.live(me, dt, { x: sx, y: 0, z: sz, face: 0, look: null, sit }); return Math.abs(hips() - high); }), low = Math.max(...sat);
+  for (let k = 0; k < 180; k++) P.live(me, dt, { x: sx, y: 0, z: sz, face: 0, look: null });
+  expect(low < 0.03 && hips() > 0.8, `people should sit down on what they sit on and get up again: ${low.toFixed(3)} m out, ${hips().toFixed(2)} m standing`);
   let bones = 0, bad = 0;
   me.traverse(o => o.isSkinnedMesh && o.skeleton.boneMatrices.forEach(v => { bones++; if (!Number.isFinite(v)) bad++; }));
   console.log(`Meeting people: a rider rides up ${(seen.roll * dt).toFixed(1)} s, off the bike in ${(seen.off * dt).toFixed(1)} s, back on in ${(seen.mount * dt).toFixed(1)} s; never moves more than ${(step * 100).toFixed(0)} cm or turns over ${turn.toFixed(1)} rad/s in a frame; ${bones / 16} bones`);
