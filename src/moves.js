@@ -15,7 +15,7 @@ export const MOVES = [
   { id: 'stepoff', name: 'Step off while the bike is rolling', when: () => true,
     say: (pad, touch) => `Rolling along, under 15 mph, ${by(pad, touch, 'tap Triangle twice, quickly', 'press Off bike', 'press H')}. You run it out and the bike lies down by itself.` },
   { id: 'call', name: 'Call the bike to you', when: (pad, touch, s) => !touch && s.settings?.bikeCall !== 'walk',
-    say: (pad, touch, s) => { const held = s.settings?.bikeCall === 'hold'; return `On foot, well away from the bike, ${pad ? held ? 'hold L2' : 'press Circle' : held ? 'hold B' : 'press B'}. It comes to you, and you're on it.`; } },
+    say: (pad, touch, s) => { const held = s.settings?.bikeCall === 'hold'; return `On foot, well away from the bike, ${pad ? held ? 'hold L2 with your hands free' : 'press Circle' : held ? 'hold B' : 'press B'}. It comes to you, and you're on it.`; } },
   { id: 'wheelie', name: 'Pull a wheelie', tricks: ['wheelie'],
     say: (pad, touch) => `Keep pedalling and ${back(pad, touch)}. Hold the front wheel up for 80 ft. A touch of the back brake sets it down if you go too far.` },
   { id: 'manual', name: 'Hold a manual', tricks: ['manual'],

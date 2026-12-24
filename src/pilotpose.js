@@ -96,8 +96,29 @@ export function between(a, b, u, apart = 0) {
     at[0] += (i ? 1 : -1) * apart * Math.sin(Math.PI * u);
     return at;
   });
-  return { hip, lean: one('lean'), yaw: one('yaw'), roll: one('roll'), head: one('head'), look: one('look'), pelvis: one('pelvis'), feet, toe: [0, 1].map(i => mix(a.toe[i], b.toe[i], u)) };
+  const hands = a.hands && b.hands ? [0, 1].map(i => mix3(a.hands[i], b.hands[i], u)) : a.hands ?? b.hands;   // where free hands are, if they are
+  return { hands, hip, lean: one('lean'), yaw: one('yaw'), roll: one('roll'), head: one('head'), look: one('look'), pelvis: one('pelvis'), feet, toe: [0, 1].map(i => mix(a.toe[i], b.toe[i], u)) };
 }
+
+// ---- With no wing out (freefall.js) ----
+const armsFrom = (hip, lean, k, at) => [-1, 1].map((s, i) => { const [x, y, z] = at(s, i); return [hip[0] + s * (BODY.shoulders + x) * k, hip[1] + (BODY.torso * Math.cos(lean) + y) * k, hip[2] + (BODY.torso * Math.sin(lean) + z) * k]; });
+// Falling belly down, arched, arms and legs out in the wind: dive (0 to 1) puts the arms back along the sides and the legs together, wide (0 to 1) makes a star
+// of it, roll (-1 to 1) drops the shoulder and arm on the side they turn to. v: how fast, for how the air shakes them.
+export function falling(k, { dive = 0, wide = 0, roll = 0, t = 0, v = 0 } = {}) {
+  const shake = 0.02 * Math.min(1.2, v / 54) ** 2, lean = 1.46 + 0.1 * dive, hip = [0, -0.7 + 0.012 * Math.sin(t * 1.9), -0.27], drop = Math.max(-1, Math.min(1, roll));
+  const arm = (s, i) => { const o = [mix(mix(0.36, 0.5, wide), 0.13, dive), mix(0.15 + 0.05 * wide, 0.02, dive) + s * 0.16 * drop * (1 - dive), mix(mix(0.33, 0.14, wide), -0.58, dive)]; o[1] += shake * Math.sin(t * 23 + i * 2.1); o[0] += shake * 0.6 * Math.sin(t * 19 + i); return o; };
+  const feet = [-1, 1].map((s, i) => [hip[0] + s * mix(mix(0.24, 0.42, wide), 0.07, dive) * k, hip[1] + (mix(0.2, 0.03, dive) - s * 0.07 * drop) * k + shake * Math.sin(t * 17 + i * 2.6), hip[2] - mix(mix(0.66, 0.7, wide), 0.89, dive) * k]);
+  return { hip, lean, yaw: 0.14 * roll, roll: 0.1 * roll, head: mix(0.55, 0.95, dive), look: -0.45 * roll, pelvis: 0.98, feet, toe: [2.3, 2.3], hands: armsFrom(hip, lean, k, arm) };
+}
+// Off the edge of something: upright, a stride in the air, arms up for balance, wheeling round once or so.
+export function leaping(k, t = 0) {
+  const hip = [0, -0.5 - BODY.torso * k * 0.96, -0.12], lean = 0.3 + 0.35 * smooth(t, 0.1, 0.8), step = Math.cos(t * 5.5), up = smooth(t, 0, 0.35);
+  return { hip, lean, yaw: 0.1 * step, roll: 0, head: 0.35, look: 0, pelvis: 0.7, toe: [0.5, 0.7],
+    feet: [-1, 1].map(s => [s * 0.13 * k, hip[1] - (0.78 - 0.08 * up * s * step) * k, hip[2] + 0.36 * up * -s * step * k]),
+    hands: armsFrom(hip, lean, k, (s, i) => [0.12 + 0.24 * up, -0.35 + 0.65 * up + 0.16 * Math.sin(t * 9 + i * 2.4) * up, 0.12 + 0.14 * up + 0.16 * Math.cos(t * 9 + i * 2.4) * up]) };
+}
+// The moment the wing catches: the body swung down and forward under it, and back up to lie flat. s: seconds since it was opened.
+export const caught = s => smooth(s, 0.05, 0.42) * (1 - smooth(s, 0.55, 1.5));
 
 // The first seconds in the air, t after the last step: the legs run on for a stride, trail, and the body swings back to lie flat, a touch too far and back.
 export const PRONE_AT = 1.75;

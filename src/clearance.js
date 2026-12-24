@@ -18,7 +18,7 @@ import { FIELDS } from './paintball.js';
 import { DRAWS, VESSELS, along } from './drawbridges.js';
 import { METRO, ENTRANCE } from './metro.js';
 import { MACHINES } from './machines.js';
-import { PLOTS } from './homePlots.js';
+import { PLOTS, LAID } from './homePlots.js';
 import { PILES } from './swoops.js';
 
 const { height, surfaceAt } = world, GAP = 0.25;            // GAP: air left between a tree and a thing, m
@@ -77,7 +77,7 @@ export function built() {
       if (!alongX) add('building', b.x + s * (w + 1.3), b.z, 0, 1.4, d - 0.4, y - 1, y + 3); else add('building', b.x, b.z + s * (d + 1.3), 0, w - 0.4, 1.4, y - 1, y + 3);
     }
   }
-  for (const [k, x, z, a = 0, o = {}] of world.PIECES) if (PLOTS[k] && k !== 'lanternWood') { const S = PLOTS[k](o); stand('plot', x, z, a, S.w / 2 + 0.3, S.d / 2 + 0.3, 2.6); }        // a pool, a garden, a hedge (homePlots.js); lanterns hang from the trees
+  for (const [k, x, z, a = 0, o = {}] of world.PIECES) if (PLOTS[k] && !LAID[k]) { const S = PLOTS[k](o); stand('plot', x, z, a, S.w / 2 + 0.3, S.d / 2 + 0.3, 2.6); for (const q of S.open ?? []) by('plot', x, z, a, ...q, 2.6); }        // a pool, a garden, a hedge (homePlots.js); lanterns hang from the trees
   for (const w of world.WORKSHOPS) {
     stand('shop', w.x + 4, w.z, 0, 0.6, 0.9, 6.2);                           // its flag
     for (const p of [w.keeper, w.stand, w.parked]) if (p) stand('shop', p[0], p[1], 0, 0.9, 0.9, 2);

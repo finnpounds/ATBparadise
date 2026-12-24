@@ -1887,6 +1887,31 @@ if (!process.env.MAP) {
   expect(!never.length && bails > tries * 0.3 && bails < tries * 0.75 && stuck < 60, `filming: riders never land ${never}, or miss too much or too little`);
   expect(pull.every(([id, t]) => V.VIDEO[id].af == null ? t > 5.9 : t > 0.05 && t < 3), 'filming: a camera does not come into focus, or does so by itself when it has to be done by hand');
   expect(clips.every(c => Math.abs(c.long - 5) < 0.15 && Math.abs(c.sped - 1) < 0.05 && Math.abs(c.turned - 1) < 0.05 && Math.abs(c.marked - 2) < 0.15), 'filming: a clip does not play back what was filmed, at the speed it happened');
+  // The kendama circle (circle.js): what they play can be played, they can get from anything to anything, the beat finds your own, their
+  // catches land on it however slow the frames, and what you land they land with you.
+  const X = await import('./src/circle.js'), { dice: rolls } = await import('./src/filming.js');
+  const cannot = X.GROOVES.filter(o => o.moves.reduce((s, m) => { const [keys, way] = m.split(' '); return s && X.timed(s, { keys, way })?.to; }, o.from) !== o.from).map(o => o.id);
+  const noWay = Object.keys(K.STATES).filter(a => Object.keys(K.STATES).some(b => !X.wayTo(a, b)));
+  const jams = [[0.5, 60], [0.62, 60], [0.75, 60], [0.5, 25], [0.5, 144]].map(([gap, fps]) => {
+    const C = X.createCircle({ rand: rolls(3) }), k = K.createKendama({ rand: rolls(9) }), off = [];
+    for (let i = 0; i < 6; i++) C.add(i, 0.2 + 0.15 * i);
+    let next = 0, n = 0, way = 0, landed = 0, asked = 0, answers = 0, mine = [], slips = 0;
+    for (let t = 0; t < 60; t += 1 / fps) {
+      const f = { x: 0, y: way };
+      if (k.phase === 'rest' && t >= next) { const flip = ++n % 25 === 0; way = k.state === 'on_big' && !flip ? 1 : 0; Object.assign(f, { y: way, [flip ? 'flip' : 'toss']: true }); next = t + gap; }
+      const ev = k.step(1 / fps, f);
+      for (const e of ev) if (e.type === 'land') mine.push(t);
+      C.you(1 / fps, f, ev, k);
+      for (const o of C.step(1 / fps)) if (o.answer) { answers++; landed += o.landed; asked += o.of; } else if (o.e?.type === 'miss') slips++; else if (o.e?.type === 'land' && t > 10) off.push(Math.abs(o.e.off));
+    }
+    off.sort((a, b) => a - b);
+    const each = (mine.at(-1) - mine.at(-21)) / 20;
+    return { gap, fps, each, period: C.period, late: off[Math.floor(off.length * 0.95)], most: C.most, answers, share: landed / asked, slips };
+  });
+  console.log(`  kendama circle: ${X.GROOVES.length} things to play; ${jams.map(j => `your catches every ${j.each.toFixed(2)} s at ${j.fps} fps: a beat of ${j.period.toFixed(2)}, theirs within ${(j.late * 1000).toFixed(0)} ms, ${j.most} together, ${j.answers} answers ${(j.share * 100).toFixed(0)}% landed`).join('; ')}`);
+  expect(!cannot.length && !noWay.length, `kendama circle: cannot play ${cannot}, or get on from ${noWay}`);
+  expect(jams.every(j => Math.abs(j.each / j.period - 1) < 0.08 && j.late < 0.09 && j.most >= 12), 'kendama circle: the beat does not find yours, or they are off it');
+  expect(jams.every(j => j.answers >= 1 && j.share > 0.75 && j.slips < 15), 'kendama circle: what you land is not answered, or they drop it too much');
 }
 
 // Handling: steering is leaning, one grip budget for braking and turning, pumping, landings, frames.
@@ -2531,7 +2556,7 @@ console.log('\nHandling:');
       const K = C.keys, first = seasonAt(0, C), last = seasonAt(11.9999, C);
       expect(id in MAPS && K[0].t === 0 && K.at(-1).t === 12 && K.every((k, i) => !i || k.t > K[i - 1].t), `${id}'s climate: its months run 0 to 12 in order, on a real map`);
       expect(['snow', 'mud', 'leaves', 'turn', 'fresh', 'fall', 'showers'].every(k => K.every(q => q[k] >= 0 && (k === 'showers' ? q[k] < 2 : q[k] <= 1)) && (k === 'turn' || k === 'fresh' || Math.abs(first[k] - last[k]) < 0.01)), `${id}'s climate: numbers in range, and the year joins up`);
-      expect(C.water.length === 12 && (!C.odds || Math.abs(Object.keys(SKIES).reduce((n, k) => n + C.odds[k], 0) - 1) < 1e-9), `${id}'s climate: twelve water temperatures and skies that add up to one`);
+      expect(C.water.length === 12 && (!C.odds || Math.abs(Object.keys(SKIES).reduce((n, k) => n + (C.odds[k] ?? 0), 0) - 1) < 1e-9), `${id}'s climate: twelve water temperatures and skies that add up to one`);
     }
     expect(by.driftless.snow > NE.snow && by.driftless.ice > NE.ice && by.highland.snow > 0.5 && by.highland.snow < NE.snow && !by.highland.ice && !by.redwood.snow && !by.strade.snow && !by.volcano.snow && !by.volcano.ice && !by.strade.ice && by.fattire.snow > 2.5 && !by.fattire.ice && !by.tutorial.snow && !by.tutorial.ice && !by.tutorial.mud && CLIMATES.fattire.keys.every(k => k.leaves === 1),
       'climates: the Driftless should have more winter than New England, Highland Isle less and no ice, the warm islands none, and Fat Tire Island a snowy winter under green palms');
@@ -2651,11 +2676,11 @@ console.log('\nWind (wind.js; the game sets b.wind where the bike is):');
   expect(sum / n > 1 && sum / n < 4.5 && most < 8 && woodsE / woodsN < 0.6 * openE / openN && lo > 0.5 && hi < 1.6, 'the wind should be mostly light, gusty, and sheltered in the woods');
 }
 
-console.log('\nRain (weather.js): spells of three kinds, planned ahead so the workshops can forecast them:');
+console.log('\nRain (weather.js): spells of six kinds, planned ahead so the workshops can forecast them:');
 {
   const { CLIMATE } = await import('./src/climate.js');
   let seed = 7; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const W = { wet: 0, raining: false, next: 480 }, spells = { passing: [], shower: [], steady: [] }, gaps = [];
+  const W = { wet: 0, raining: false, next: 480 }, spells = { passing: [], shower: [], steady: [], drizzle: [], sun: [], thunder: [] }, gaps = [];
   let wetTime = 0, total = 10 * 3600, since = 0, told = null, right = 0, checked = 0, kind = null;
   for (let t = 0; t < total; t += 1) {
     if (!told) { const f = forecast(W); told = { at: t + W.next, line: f[1] }; }
@@ -2671,6 +2696,43 @@ console.log('\nRain (weather.js): spells of three kinds, planned ahead so the wo
   console.log(`  ten hours: ${n('passing')} passing showers (${span(spells.passing)}), ${n('shower')} showers (${span(spells.shower)}), ${n('steady')} spells of steady rain (${span(spells.steady)}); dry spells ${span(gaps)}; raining ${(100 * wetTime / total).toFixed(0)}% of the time. The forecast named the next change to the second ${right} times of ${checked}.`);
   console.log(`  a forecast: ${forecast({ wet: 0.3, raining: false, next: 400, plan: [{ rain: true, kind: 'passing', len: 60 }, { rain: false, len: 700 }, { rain: true, kind: 'steady', len: 500 }] }, { speed: 4, goal: 6, from: Math.PI * 1.5 }, fromWord).join(' ')}`);
   expect(n('passing') >= 3 && n('shower') >= 3 && (CLIMATE.brief ? !n('steady') : n('steady') >= 1) && wetTime / total > (CLIMATE.brief ? 0.03 : 0.08) && wetTime / total < 0.35 && right === checked, 'rain should come in short and long spells, about a fifth of the time, as forecast');
+}
+
+// The skies (evening.js, bigsky.js, outlook.js): what comes before what, a forecast that is right, sunsets that differ, and the big nights: rare, dry and called off by nobody.
+if (MAP_ID === 'fourwinds') console.log('\nSkies: kinds of weather by the year, the forecast, sunsets and the big nights:');
+if (MAP_ID === 'fourwinds') {
+  const { ahead, SKIES, KINDS: RAINS } = await import('./src/weather.js'), { when, outlook } = await import('./src/outlook.js'), Big = await import('./src/bigsky.js');
+  const { SUNSETS, sunsetFor, phaseAt, litOf, MOON } = await import('./src/evening.js'), { hoursIn, turnYear } = await import('./src/clock.js'), { sunTimes, CLIMATE } = await import('./src/climate.js'), { seasonAt } = await import('./src/seasons.js');
+  let seed = 7; const r = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const s = { clock: 8, year: 7.5, settings: { daynight: true }, weather: { wet: 0, raining: false, next: 300 } }, skies = {}, rains = {}, eves = {}, nights = [];
+  let n = 0, secs = 0, wet = 0, told = null, wrong = 0, asked = 0, off = 0, spoiled = 0, warmThunder = 0, coldThunder = 0, seenEve = false;
+  const YEARS = 6, dt = 1;
+  while (n < 12 * YEARS) {
+    const h0 = s.clock, showers = seasonAt(s.year, CLIMATE).showers, W = s.weather;
+    s.clock = (h0 + hoursIn(dt, h0, s.year, s.settings, { grand: Big.amount(s, n) })) % 24; secs += dt; if (s.clock < h0) { n++; seenEve = false; } turnYear(s);
+    const turned = stepWeather(W, W.raining ? dt : dt * showers, { r, when: when(s) });
+    if (W.raining) wet += dt;
+    if (turned === 'start') { rains[W.kind] = (rains[W.kind] ?? 0) + 1; if (W.kind === 'thunder') s.year > 2 && s.year < 7 ? warmThunder++ : coldThunder++; } if (turned === 'stop') skies[W.sky] = (skies[W.sky] ?? 0) + 1;
+    if (turned) { if (told) { asked++; if (told.rain !== W.raining || (told.rain ? told.kind !== W.kind : told.sky !== W.sky)) wrong++; } const next = ahead(W, W.next + 1, { r, when: when(s) })[1]; told = next; }
+    Big.earn(s, dt, dt * 0.12);                                     // some 7 m of climbing a minute: an ordinary ride
+    if (secs % 2 < dt) { const d = Big.decide(s, n, showers); if (d === 'on') nights.push([n, s.bigsky.kind]); if (d === 'off') off++; }
+    const { set } = sunTimes(s.year, CLIMATE);
+    if (!seenEve && s.clock > set) { seenEve = true; const k = s.bigsky.night === n ? 'grand' : sunsetFor(n, W.raining ? 'rain' : W.sky ?? 'fair'); eves[k] = (eves[k] ?? 0) + 1; if (k === 'grand' && W.raining) spoiled++; }
+  }
+  const per = 12 * YEARS / Math.max(1, nights.length - off), say = o => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ');
+  console.log(`  ${YEARS} years: raining ${(100 * wet / secs).toFixed(0)}% of the time (${say(rains)}); skies between: ${say(skies)}`);
+  console.log(`  sunsets: ${say(eves)}; big nights: one in ${per.toFixed(1)} days, ${off} called off (${nights.map(([d, k]) => `${k} ${d}`).join(', ')})`);
+  console.log(`  a shop's word: ${outlook(s).join(' ')}`);
+  expect(!wrong && asked > 100, `the forecast was wrong ${wrong} times of ${asked}`);
+  expect(wet / secs > 0.1 && wet / secs < 0.3 && Object.keys(SKIES).every(k => k in skies) && Object.keys(RAINS).every(k => k in rains || k === 'thunder') && warmThunder >= coldThunder * 3, 'weather: every kind should come round, thunder in the warm months, rain about a fifth of the time');
+  expect(!spoiled && per > 4.5 && per < 10 && new Set(nights.map(k => k[1])).size >= 3 && nights.every(([d], i) => !i || d - nights[i - 1][0] > 1), 'big nights: rare, dry and of different kinds');
+  expect((eves.plain ?? 0) > 12 * YEARS * 0.2 && Object.keys(eves).length >= 6, 'sunsets: some evenings plain, the rest different');
+  expect(Object.keys(SUNSETS).every(k => SUNSETS[k].fire >= 0) && Math.abs(phaseAt(3, 12) - phaseAt(3 + MOON, 12)) < 1e-6 && litOf(0.5) > 0.99 && litOf(0) < 0.01, 'the moon goes round in its days');
+  // A rider stops for a look, off the bike, and rides on after.
+  const { createRiders } = await import('./src/riders.js'), R = createRiders(r), who = R.riders.find(q => !q.at && !q.broken), me = { x: who.x + 40, z: who.z, v: 0, heading: 0 };
+  R.gaze(true, me, 1); const up = R.riders.find(q => q.at?.gaze); for (let i = 0; i < 300; i++) R.step(0.05, me); const looking = up?.at?.gaze && Math.abs(up.at.facing - 1) < 1e-6 && Math.hypot(up.at.walk[0] - up.x, up.at.walk[1] - up.z) > 0.7;   // stood beside the bike, which is rolled to the side of the trail
+  R.gaze(false, me); for (let i = 0; i < 300; i++) R.step(0.05, me);
+  expect(looking && !up.at, 'riders should get off and look up on a big night, and go on after');
 }
 
 console.log('\nPuddles (world.PUDDLES, filled by the rain):');
@@ -4331,6 +4393,66 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(R && Math.hypot(R.x, R.z) < 400 && world.surfaceAt(R.x, R.z) !== 'water' && !world.blocked(R.x, R.z), 'the mysterious ruler should stand near the middle of the map, on dry, open ground');
 }
 
+// The hang glider folded in the air and opened again (freefall.js; Finn, 2026-12-24: "cancel the hang glide at any point and then pop the glider back up"): from
+// any height, whatever the stick is doing, it is open again before the ground and comes down as softly as a glide does, here and over this map's own hills; the button
+// says no only near the ground; folding and opening it over and over never goes farther or stays up longer than gliding; nothing jumps as it folds or opens.
+{
+  const { FALL, createFall, foldWing, stepFall, openWing, stepOpen, mustOpen, mayFold } = await import('./src/freefall.js'), { createGlide, stepGlide } = await import('./src/flight.js'), pp = await import('./src/pilotpose.js');
+  const still = [0, 0], flat = () => 0, room = g => g.y - 0.9;
+  // Dropped and left to open by itself: { at (m over the ground when it did), low (the least before it was flying level), g }.
+  const drop = (g, input, wind = still, height = flat, half = Infinity) => {
+    let at = null, low = Infinity, jolt = 0, was = null;
+    for (let i = 0; !g.landed && i < 60 * 1500; i++) {
+      if (g.fall && mustOpen(g, wind, height)) { at = g.y - height(g.x, g.z); openWing(g, true); }
+      if (g.fall) stepFall(g, 1 / 60, input, wind, height, half); else stepOpen(g, 1 / 60, input, wind, height, half);
+      if (g.opening) low = Math.min(low, g.y - 0.9 - height(g.x, g.z));
+      const now = [g.gx, g.vy, g.gz]; if (was && !g.landed) jolt = Math.max(jolt, Math.hypot(...now.map((v, j) => v - was[j]))); was = now;
+    }
+    return { at, low, jolt, g };
+  };
+  const drops = []; let fastest = 0, softest = 0, close = Infinity, jolt = 0;
+  for (const y of [25, 60, 150, 400, 1500]) for (const pitch of [-1, 0, 1]) for (const roll of [0, 1]) {
+    const g = createFall({ x: 0, y, z: 0, heading: 0, vz: 3 }), q = g.fall, d = drop(g, { pitch, roll });
+    drops.push(d); fastest = Math.max(fastest, q.top); softest = Math.min(softest, g.vy); close = Math.min(close, d.low); jolt = Math.max(jolt, d.jolt);
+    expect(d.at != null && d.low > 3 && g.vy > -4.5, `dropped from ${y} m with the stick at ${pitch}, ${roll}, the glider opened ${d.at?.toFixed(0)} m up, got down to ${d.low.toFixed(1)} m and landed at ${(-g.vy).toFixed(1)} m/s`);
+  }
+  expect(jolt < 1.6, `opening the glider changes your speed by ${jolt.toFixed(2)} m/s in one frame`);
+  // Over the real hills.
+  let over = 0, folded = 0;
+  for (let i = 0; i < 60; i++) {
+    const x = Math.sin(i * 2.4) * HALF * 0.8 * Math.sqrt(i / 60), z = Math.cos(i * 2.4) * HALF * 0.8 * Math.sqrt(i / 60), g = createFall({ x, z, y: world.height(x, z) + 40 + i * 6, heading: i, vz: 4 }, [3, 2]);
+    while (g.fall && !g.landed) { if (mustOpen(g, [3, 2], world.height)) openWing(g, true); else stepFall(g, 1 / 60, { pitch: i % 3 - 1 }, [3, 2], world.height, HALF); }
+    over++; if (g.landed) folded++;
+  }
+  expect(!folded, `${folded} of ${over} falls over this map met the ground with the glider still folded`);
+  let lowest = 0; for (let y = 1; y < 60 && !lowest; y++) { const g = createGlide(0, 0, y, 0); for (let i = 0; i < 30; i++) stepGlide(g, 1 / 60, {}, still, flat); if (!g.landed && mayFold(g, still, flat)) lowest = room(g); }
+  expect(lowest > 0 && lowest < 20, `the glider should fold from 20 m up (${lowest.toFixed(0)} m)`);
+  const level = createGlide(0, 0, 300, 0); while (!level.landed) stepGlide(level, 1 / 60, {}, still, flat);
+  for (const shut of [0.5, 1, 3]) for (const out of [0.4, 1, 2.5, 6]) for (const pitch of [-1, 0, 1]) {
+    const g = createGlide(0, 0, 300, 0); let t = 0;
+    stepGlide(g, 1 / 60, {}, still, flat);
+    while (!g.landed && g.t < 900) {
+      t += 1 / 60;
+      if (g.fall ? t >= shut || mustOpen(g, still, flat) : t >= out && mayFold(g, still, flat)) { t = 0; if (g.fall) openWing(g); else foldWing(g, still); }
+      if (g.fall) stepFall(g, 1 / 60, { pitch: 1 }, still, flat); else stepOpen(g, 1 / 60, { pitch }, still, flat);
+    }
+    expect(g.dist < level.dist && g.t < level.t, `folding the glider ${shut} s in every ${out} beats gliding (${Math.round(g.dist)} m, ${Math.round(g.t)} s)`);
+  }
+  // As drawn: arms and legs their own length, and no jump from frame to frame, jumping off, falling and turning about.
+  const B = pp.BODY; let reach = -1, step = 0;
+  for (const k of [0.86, 1, 1.12]) {
+    let was = null;
+    for (let i = 0; i < 60 * 8; i++) {
+      const t = i / 60, dive = pp.smooth(Math.sin(t * 1.3)), wide = pp.smooth(Math.sin(t * 1.3 + 3)), fly = pp.falling(k, { dive, wide, roll: Math.sin(t * 2), t, v: 50 }), P = t < 1.2 ? pp.between(pp.leaping(k, t), fly, pp.smooth(t, 0.35, 1.2)) : fly, now = [...P.hands, ...P.feet].flat();
+      P.feet.forEach((q, j) => reach = Math.max(reach, Math.hypot(q[0] - P.hip[0] - (j ? 1 : -1) * B.hips * k, q[1] - P.hip[1], q[2] - P.hip[2]) - (B.thigh + B.shin) * k));
+      P.hands.forEach((q, j) => reach = Math.max(reach, Math.hypot(q[0] - P.hip[0] - (j ? 1 : -1) * B.shoulders * k, q[1] - P.hip[1] - B.torso * k * Math.cos(P.lean), q[2] - P.hip[2] - B.torso * k * Math.sin(P.lean)) - (B.upper + B.fore) * k));
+      if (was) step = Math.max(step, ...now.map((v, j) => Math.abs(v - was[j]))); was = now;
+    }
+  }
+  console.log(`The glider folded: up to ${Math.round(fastest * 3.6)} km/h down, opens by itself ${Math.round(Math.min(...drops.map(d => d.at)))}-${Math.round(Math.max(...drops.map(d => d.at)))} m up, never under ${close.toFixed(1)} m before it is flying, lands at ${(-softest).toFixed(1)} m/s at most; folds from ${Math.round(lowest)} m up; limbs over-reach ${(reach * 1000).toFixed(0)} mm, ${(step * 100).toFixed(0)} cm in a frame at most`);
+  expect(reach < 0.03 && step < 0.085, 'falling, the arms and legs should keep their length and not jump');
+}
+
 // The paraglider (Finn, 2026-12-21: "jump off something and paraglide ... maybe it has something to do with wind"): it opens where it
 // would fly and says no on the flat; a headwind helps; it turns the way it is steered; the brakes soften the landing; and off every
 // map's tops, on foot with a light wind up the slope, it flies somewhere and comes down on the map.
@@ -5775,6 +5897,48 @@ if (world.LIFTS.length) {
   if (moved.length) console.log(`  sprint starts moved out of lift stations: ${moved.map(m => `${m.name} ${m.cut.toFixed(0)} m`).join(', ')}`);
 }
 
+{   // The rail bike and the echo (railbike.js): the cart is ridden on your own gears, stays where it is left, and a bell in the quarry comes back twice; on a map that has the
+    // railway, the rails lie on the ground or over it, the trestle keeps its legs out of the stream and nothing stands on the line.
+  const { createRail, createEcho, lineOf, facesOf, layRailbike } = await import('./src/railbike.js'), bad = [], D = world.RAILBIKE;
+  const made = { line: Array.from({ length: 201 }, (_, i) => [0, i * 2, 60 - i * 0.02]), trestle: [150, 250], canyon: [[0, 330, 9], [0, 350, 7], [0, 370, 7], [0, 390, 11]] };
+  const { NEUTRAL } = await import('./src/physics.js'), w = { SURFACES, HALF: Infinity, height: () => 60, surfaceAt: () => 'road', blocked: () => null }, dt = 1 / 60;
+  const go = (cog, back) => {                             // out from a stop in one gear: the speed after 4 s and at the end, and the trip's time
+    const r = createRail(made), b = createBike(2, 5, 1, w, NEUTRAL); if (back) Object.assign(r.cart, { s: r.line.len - 6, dir: -1 });
+    b.auto = cog === undefined; if (cog !== undefined) b.cog = cog;
+    r.board(b); while (r.cart.mode !== 'ride') r.step(b, {}, dt, SURFACES);
+    let t = 0, v4 = 0; while (r.room() > 0.01 && t < 300) { r.step(b, { pedal: 1 }, dt, SURFACES); t += dt; if (t < 4) v4 = r.cart.v; if (r.room() > 5) b.top = r.cart.v; }
+    return { v4, top: b.top, t, r, b };
+  };
+  const auto = go(), low = go(0), high = go(NEUTRAL.cogs.length - 1);
+  if (!(low.top < auto.top * 0.75)) bad.push(`your lowest gear rolls it at ${low.top.toFixed(1)} m/s, the best at ${auto.top.toFixed(1)}`);
+  if (!(high.v4 < auto.v4)) bad.push('starting in the tallest gear is no harder');
+  if (!(auto.top > 5 && auto.top < 9.5)) bad.push(`it rolls at ${auto.top.toFixed(1)} m/s`);
+  const { r, b } = auto; for (let i = 0; i < 30; i++) r.step(b, { pedal: 1 }, dt, SURFACES);
+  if (r.cart.v !== 0 || r.room() < 0 || !Number.isFinite(b.x + b.y + b.z)) bad.push('the buffers do not stop it');
+  if (!r.turn()) bad.push('it cannot be turned round'); for (let i = 0; i < 200; i++) r.step(b, {}, dt, SURFACES);
+  if (r.cart.dir !== -1 || r.cart.mode !== 'ride') bad.push('turned round, it does not point back');
+  r.cart.s = 200; if (r.leave(b, () => 60)) bad.push('you can step off the trestle');
+  r.cart.s = 100; if (!r.leave(b, () => 58)) bad.push('you cannot get off beside the line'); for (let i = 0; i < 90 && r.on(); i++) r.step(b, {}, dt, SURFACES);
+  if (r.on() || Math.abs(b.x) < 1.5) bad.push('you are left on the rails');
+  r.wait(0, 120); if (r.cart.s !== 100) bad.push('the cart moved with you beside it');
+  r.wait(0, -300); if (r.cart.s > 10 || r.cart.dir !== 1) bad.push('it does not wait at your end of the line');
+  const e = createEcho(made.canyon); let first = 0;
+  if (e.ring(0, 100).length || e.ring(0, 370).length !== 2) bad.push('a bell comes back where it should not, or does not where it should');
+  e.step(0, 0, 0, 0, 12, dt);
+  for (let day = 0; day < 400; day++) { e.step(0, 0, 0, day, 19, 1); let n = 0; for (let t = 0; t < 40; t++) n += e.step(0, 370, 0, day, 19, 1); if (n > 1) bad.push('it rings by itself twice in an evening'); if (n) { first++; if (e.ring(0, 370).length || e.ring(0, 370).length !== 2) bad.push('the ring it answered is answered again'); } for (let t = 0; t < 40; t++) if (e.step(0, 370, 0, day, 12, 1)) bad.push('it rings by itself in broad day'); }
+  if (first < 80 || first > 200) bad.push(`${first} evenings in 400 it rings first`);
+  if (D) {
+    layRailbike(world); const L = lineOf(D.line), [t0, t1] = D.trestle; let low2 = 9, steep = 0, bend = 1e9, high2 = 0;
+    for (let s = 0; s < L.len; s += 1) { const p = L.at(s), q = L.at(s + 4), g = world.height(p.x, p.z, false); if (s < t0 || s > t1) { low2 = Math.min(low2, p.y - g); high2 = Math.max(high2, p.y - g); if (world.waterAt(p.x, p.z) >= 0) bad.push(`the rails are in water at ${s} m`); } steep = Math.max(steep, Math.abs(p.up)); if (s < L.len - 5) bend = Math.min(bend, 4 / Math.max(1e-6, Math.abs(Math.atan2(Math.sin(q.a - p.a), Math.cos(q.a - p.a))))); }
+    if (low2 < 0.02 || high2 > 1.6) bad.push(`the rails lie ${low2.toFixed(2)} to ${high2.toFixed(2)} m over the ground`);
+    if (steep > 0.1 || bend < 16) bad.push(`the line's steepest is ${(steep * 100).toFixed(0)}% and its tightest bend ${bend.toFixed(0)} m`);
+    for (const t of world.TREES) { const { d } = L.near(t.x, t.z); if (d < 3) bad.push(`a tree on the line at ${Math.round(t.x)}, ${Math.round(t.z)}`); }
+    for (const f of facesOf(D.canyon)) if (!world.blocked(f.x + f.ox * 1.5, f.z + f.oz * 1.5)) bad.push('you can ride into the quarry wall');
+    console.log(`The quarry railway: ${Math.round(L.len)} m, trestle ${Math.round(t1 - t0)} m, steepest ${(steep * 100).toFixed(1)}%, tightest bend ${bend.toFixed(0)} m, rails ${low2.toFixed(2)} to ${high2.toFixed(2)} m over the ground`);
+  }
+  if (bad.length) fail.push(`rail bike: ${[...new Set(bad)].slice(0, 5).join('; ')}`);
+  console.log(`Rail bike: ${auto.top.toFixed(1)} m/s all day, ${low.top.toFixed(1)} in the lowest gear, after 4 s ${auto.v4.toFixed(1)} and in the tallest ${high.v4.toFixed(1)}; the quarry rings first ${first} evenings in 400`);
+}
 // The metro and the machines (metro.js, machines.js): on Wrenchberg every station has a way down you can stand at, each line runs
 // under the land with ground over it and over the trails with room under it; every machine has all its places to work at, each dry and
 // clear of anything solid; nothing that was there moves for them, and what is stopped is stopped till it is mended.
@@ -5824,10 +5988,10 @@ async function counters() {
   expect(doors.length === Object.keys(shops).length, `${doors.length} doors for ${Object.keys(shops).length} shops`);
   for (const d of doors) {
     expect(!world.walkBlocked(d.x, d.z, height(d.x, d.z)) && surfaceAt(d.x, d.z) !== 'water' && S.doorAt(d.x, d.z) === d, `${d.sign}: no way to its door`);
-    for (let round = 0; round < 3; round++) for (const o of d.shop.stock(shopper)) {
+    for (let round = 0; round < 3; round++) for (const o of d.shop.stock(shopper).flatMap(q => q.more ? q.more().slice(0, 1) : [q])) {
       wares++;
       expect(o.price > 0 && o.name && !/undefined|NaN/.test(o.name + o.note), `${d.sign} sells ${o.name} for ${o.price}: ${o.note}`);
-      if (o.part) { expect(PARTS[o.part[0]]?.some(q => q.id === o.part[1]), `${d.sign}: no such part as ${o.part}`); shopper.bought.push(o.key); } else o.give(shopper);
+      if (o.part) { expect(PARTS[o.part[0]]?.some(q => q.id === o.part[1]), `${d.sign}: no such part as ${o.part}`); shopper.bought.push(o.key); } else o.give?.(shopper);
     }
   }
   return { S, doors, wares };
@@ -5860,6 +6024,22 @@ if (MAP_ID === 'fourwinds') {
   const seats = STREET.benches.filter(([x, z, a]) => world.walkBlocked(x + Math.sin(a) * 0.8, z + Math.cos(a) * 0.8, height(x, z)));
   expect(!seats.length, `town benches with no room in front: ${seats}`);
   const { S, doors, wares } = await counters();
+  // Matt (bespoke.js; Finn, 2026-12-24): a cut and a cloth, half down, a ride, and it is yours; one thing at a time; nobody else sells it.
+  {
+    const B = await import('./src/bespoke.js'), A = await import('./src/apparel.js'), E = await import('./src/economy.js'), { RIDER } = await import('./src/saves.js'), d = doors.find(q => q.sign === B.MATT.brand);
+    const s = { odo: 100, bought: [], closet: [...Object.values(A.START)], kit: { ...A.START } }, all = B.PIECES.length, look = () => d.shop.stock(s), got = [];
+    expect(d && Math.hypot(B.MATT.x - d.x, B.MATT.z - d.z) < 3 && !world.walkBlocked(B.MATT.x, B.MATT.z, height(B.MATT.x, B.MATT.z)) && [B.MATT.table, B.MATT.rail].every(([x, z]) => world.walkBlocked(x, z, height(x, z))), 'Matt does not stand by his door, or his table is not solid');
+    expect(new Set(B.PIECES.map(p => p.id)).size === all && [...B.SHIRTS, ...B.PIECES].every(p => A.CLOTH[p.id] === p && p.late && p.stock === 'maker' && p.slot in A.KIT) && Object.values(B.MATT.who.kit).every(id => id === 'none' || A.CLOTH[id]) && RIDER.includes('bespoke'), 'what Matt makes is not among the clothes, or his orders not the rider\'s');
+    const hi = d.shop.hello(s), made = look().filter(o => o.more && /^Have/.test(o.name));
+    expect(hi.includes(B.MATT.name) && d.shop.hello(s) !== hi && made.length === Object.keys(B.CUTS).length && look().filter(o => o.key).length === 2 && B.SHIRTS.every(p => look().some(o => o.name === `${p.brand} ${p.name}`)), 'Matt does not say who he is once, offer every cut, or have two things on the rail');
+    made[0].more()[1].give(s);
+    expect(s.bespoke.id && !look().some(o => /^Have/.test(o.name)) && look()[0].wait && !look()[0].give && !B.ready(s), 'Matt takes a second order, or has the first done at once');
+    s.odo += B.WAIT; look()[0].give(s); got.push(s.closet.at(-1));
+    expect(s.bespoke.id === null && s.bespoke.n === 1 && s.kit[A.CLOTH[got[0]].slot] === got[0] && look().some(o => /^Have/.test(o.name)) && B.ADMIRED.includes(A.remarkOn(s, 0)), 'what Matt made is not yours, on you and remarked on');
+    for (let k = 0; k < 3; k++) for (const shop of [0, 1, 2]) expect(!E.rack(shop, { ...s, odo: k * 4000 }).some(o => A.CLOTH[o.id].stock === 'maker'), 'another shop sells what Matt makes');
+    s.closet = [...s.closet, ...B.SHIRTS.map(p => p.id), ...B.PIECES.map(p => p.id)]; look()[0].more()[0].give(s); expect(look().length === 1 && B.tamaColour(s) === B.TAMAS.black[1] && look()[0].more().length === 2, 'Matt sells you what you have');
+    console.log(`Matt: ${B.SHIRTS.length} PDOX shirts and ${all} pieces, ${Object.keys(B.CUTS).length} cuts in ${Object.keys(B.CLOTHS).length} cloths, each ${(B.WAIT / 1609.344).toFixed(1)} miles of riding to make.`);
+  }
   for (const b of infill) if (b.front.sign) expect(doors.some(d => d.b === b), `${b.front.sign} has a sign and no counter`);
   for (const d of doors) expect(!world.walkBlocked(d.x, d.z, height(d.x, d.z)), `nobody can stand at the door of ${d.b.front.sign}`);
   for (const t of TOWNS) for (const b of t.buildings) if (b.front?.kind in COUNTRIES) for (const q of world.BUILDINGS) if (q !== b) expect(Math.abs(q.x - b.x) > (q.w + b.w) / 2 || Math.abs(q.z - b.z) > (q.d + b.d) / 2, `${t.name}: two buildings in one place at ${b.x}, ${b.z}`);
@@ -6150,6 +6330,25 @@ async function drawn() {
   const pen = new Proxy({}, { get: (t, k) => k in t ? t[k] : k === 'measureText' ? () => ({ width: 100 }) : () => new Proxy({}, { get: () => () => {} }), set: (t, k, x) => (t[k] = x, true) });
   globalThis.document = { createElement: () => ({ width: 1, height: 1, getContext: () => pen }) };
 }
+// Quick hands (quickhands.js): on foot, with the crosshair on a can, a full shot from each slingshot, gun and bow goes to that can, seen
+// from behind the shoulder, down the sights or from your own eyes; the wheel's slots are where they are drawn; a throw is harder the longer
+// it is held. The same on every map.
+if (!process.env.MAP) {
+  const H = await import('./src/quickhands.js'), { SLINGS } = await import('./src/gear.js'), { launch, step, passBy } = await import('./src/throws.js'), { TARGETS } = await import('./src/venues.js');
+  const flat = { ...world, height: () => 0, surfaceAt: () => 'grass', blocked: () => null }, eye = [0, 1.55, 0], cams = { shoulder: [-0.42, 1.9, -3.5], sights: [-0.55, 1.7, -1.75], eyes: [0, 1.64, 0.12] }, wide = [];
+  let shot = 0;
+  for (const [id, g] of Object.entries(SLINGS)) for (const [from, cam] of Object.entries(cams)) for (const far of [4, 8, 15, 25]) for (const side of [-3, 0, 2]) {
+    const can = [side, 0.065, far], d = can.map((v, i) => v - cam[i]), L = Math.hypot(...d), dir = d.map(v => v / L);
+    const to = H.crosshairOn(cam, dir, 0.6 + Math.max(0, -cam[2]), (x, y) => y > 0.02, [[...can, 0.15]]), at = H.shotAt(eye, to, g), s = launch('stone', ...eye, at.yaw, at.pitch, 1, g);
+    let near = Infinity;
+    for (let t = 0; t < 4 && !s.done; t += 1 / 240) { const a = [s.x, s.y, s.z]; step(s, 1 / 240, flat); near = Math.min(near, passBy(a, [s.x, s.y, s.z], can)); }
+    shot++; if (!(near < TARGETS.can.hit)) wide.push(`${id} from the ${from} at ${far} m: ${near.toFixed(2)} m off`);
+  }
+  expect(!wide.length, `quick hands: ${wide.length} of ${shot} shots miss what the crosshair is on: ${wide.slice(0, 5).join('; ')}`);
+  for (let n = 3; n <= 16; n++) for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI; expect(H.slotAt(n, Math.sin(a), -Math.cos(a)) === i, `quick hands: slot ${i} of ${n} on the wheel is picked wrong`); }
+  expect(H.slotAt(8, 0.1, 0.1) === -1 && H.powerAt(0) === H.TAP && H.powerAt(H.FULL) === 1 && H.powerAt(9) === 1 && H.powerAt(0.3) < H.powerAt(0.5), 'quick hands: the throw or the wheel at rest is wrong');
+  console.log(`Quick hands: ${shot} shots on foot all go where the crosshair is.`);
+}
 // Your hands on what you aim (aimhands.js), here since it needs three: nothing jumps through the draw, the reload, the lever and the
 // pump, and what shows of each arm is no longer than an arm (a bow is held out on a straight one). Same on every map.
 if (!process.env.MAP) {
@@ -6192,6 +6391,30 @@ if (!process.env.MAP) {
   }
   expect(!said.size, `making coffee: ${[...said].join('; ')}`);
   console.log(`\nCoffee by hand: ${Object.values(BREWERS).filter(B => B.hands).map(B => B.name).join(' and ')}, no jumps.`);
+}
+
+// Smoke tricks (smoketricks.js, smoke.js): the button picks one only during a drag and is nobody else's till it is let go; every trick ends; a
+// big O hangs long enough to throw at, a disc through its middle or its edge breaks it up once, one that misses doesn't.
+if (!process.env.MAP) {
+  await drawn();
+  const { createSmoke } = await import('./src/smoke.js'), { SMOKE_TRICKS, createPicker } = await import('./src/smoketricks.js'), { Scene } = await import('./vendor/three.module.js');
+  const s = {}, P = createPicker(s), tap = () => { const mine = P.step(true, true); P.step(false, true); return mine; };
+  expect(!P.step(true, false), 'smoke tricks: the button is taken with no drag held'); P.step(true, true);
+  expect(P.pick === null, 'smoke tricks: a button held from before the drag picks one'); P.step(false, true);
+  expect(tap() && P.pick === SMOKE_TRICKS[0].id, 'smoke tricks: the first tap picks nothing'); tap();
+  expect(P.step(true, true) && P.step(true, false) && !P.step(false, false), 'smoke tricks: the button is let go of too soon, or never');
+  const did = P.blow(); expect(did?.first && did.id === SMOKE_TRICKS[2].id && P.blow() === null, 'smoke tricks: the one picked is not the one blown');
+  P.step(false, true); tap(); expect(P.pick === did.id, 'smoke tricks: the last one done is not the first offered');
+  for (let i = 1; i < SMOKE_TRICKS.length; i++) tap();
+  tap(); expect(P.pick === null, 'smoke tricks: no way back to none');
+  const still = () => [0, 0], blow = (trick, secs, wind = still) => { const m = createSmoke(new Scene()); m.breathe(b => { b.at.set(0, 1.5, 0); b.dir.set(0, 0, 1); }, { wait: 0, trick, n: 5 }); let most = 0; for (let t = 0; t < secs; t += 1 / 60) { m.frame(1 / 60, wind); most = Math.max(most, m.count); } return { m, most }; };
+  for (const { id } of SMOKE_TRICKS) { const { m, most } = blow(id, 14); expect(most > 15 && most < 400 && m.count === 0, `smoke tricks: ${id} has ${most} puffs at most and ${m.count} left`); }
+  for (const [secs, x, want] of [[2, 0, 'through'], [6, 0, 'through'], [3, 0.42, 'clip'], [3, 0.9, null]]) {
+    const { m } = blow('hoop', secs, () => [1.5, 0]); let got = null, again = null;
+    for (let z = 0; z < 4; z += 0.1) { const h = m.through([x + 0.06 * secs * 1.5, 1.6, z], [x + 0.06 * secs * 1.5, 1.6, z + 0.1]); if (h) { again = got; got = h; } }
+    expect(got === want && !again, `a disc ${x} m off the middle of a big O ${secs} s old: ${got}, not ${want}`);
+  }
+  console.log(`\nSmoke tricks: ${SMOKE_TRICKS.length}, each one blown and gone; a disc breaks a big O once`);
 }
 
 // Cable housing, on every bike there is a rig for and every frame with each kind of brake it takes: no sharp bend, and nothing run
@@ -6358,6 +6581,24 @@ if (!process.env.MAP) {
     if (t > 30 && !a.leaving) R.leave(r, null);
   }
   for (const g of ['wave', 'nod', 'laugh', 'shrug', 'cheer', 'offer', 'give', 'take']) { P.act(me, g, [0, 0, 1]); for (let k = 0; k < 20; k++) P.live(me, dt, { x: sx, y: 0, z: sz, face: 0, look: [0, 1, 0], sesh: { hold: 'beer', id: 'house', left: 1 }, lift: k / 20 }); }
+  // Sitting (Finn, 2026-12-24: picnics): on the ground, an edge or a seat, the hips are as high as what they are on, and they get up again.
+  const hips = () => me.skeleton.boneMatrices[13], sat = [['cross', 0.12], ['out', 0.115], ['knees', 0.115], ['side', 0.12], ['edge', 0.105], [1, 0.55]].map(([sit, high]) => { for (let k = 0; k < 180; k++) P.live(me, dt, { x: sx, y: 0, z: sz, face: 0, look: null, sit }); return Math.abs(hips() - high); }), low = Math.max(...sat);
+  for (let k = 0; k < 180; k++) P.live(me, dt, { x: sx, y: 0, z: sz, face: 0, look: null });
+  expect(low < 0.03 && hips() > 0.8, `people should sit down on what they sit on and get up again: ${low.toFixed(3)} m out, ${hips().toFixed(2)} m standing`);
+  // Picnics (picnics.js): two riders are found a place on grass and sit; yours gets company, and everybody is up and away again when it is packed.
+  {
+    const { createPicnics, WORDS } = await import('./src/picnics.js'), RR = createRiders(rand), said = [];
+    const Q = createPicnics({ scene: { add() {} }, world, riders: RR, say: (r, line) => said.push(line), toast() {} }), far = world.PATHS.filter(p => p.surface !== 'road'), at = { x: 0, z: 0, look: 0 };
+    let tries = 0, own = null;
+    for (; tries < 60 && !Q.theirs(); tries++) { const p = far[Math.floor(rand() * far.length)]; at.x = p.pts[0]; at.z = p.pts[1]; Q.soon(); Q.step(dt, at, true); }
+    const T = Q.theirs(), seat = r => Math.hypot(r.at.walk[0] - r.at.stand[0], r.at.walk[1] - r.at.stand[1]), run = n => { for (let k = 0; k < n; k++) { RR.step(dt, { x: 1e5, z: 1e5, v: 0, heading: 0 }); Q.step(dt, at, true); } };
+    if (T) { at.x = T.P.x; at.z = T.P.z; run(600); }
+    const pair = T ? T.at.filter(r => r?.at?.picnic?.down && seat(r) < 0.05).length : 0, talked = said.length;
+    if (T) for (let k = 0; k < 400 && !own; k++) { const a = k * 2.4, x = T.P.x + Math.sin(a) * (6 + k * 0.4), z = T.P.z + Math.cos(a) * (6 + k * 0.4); if (!Q.layOut(x, z, 0)) own = Q.mine(); }
+    if (own) { at.x = own.P.x; at.z = own.P.z; Q.sitDown(Q.near(at.x, at.z)); run(3600); }
+    const guests = own ? own.at.filter(r => r?.at?.picnic?.down) : []; Q.getUp(); Q.pack(); run(900);
+    expect(T && pair === 2 && talked >= 1 && guests.length >= 1 && guests.every(r => !r.at) && WORDS.every(w => w.length > 1), `picnics: ${tries} tries for a place, ${pair} of 2 sat, ${talked} lines, ${guests.length} came to yours, ${guests.filter(r => r.at).length} never left`);
+  }
   let bones = 0, bad = 0;
   me.traverse(o => o.isSkinnedMesh && o.skeleton.boneMatrices.forEach(v => { bones++; if (!Number.isFinite(v)) bad++; }));
   console.log(`Meeting people: a rider rides up ${(seen.roll * dt).toFixed(1)} s, off the bike in ${(seen.off * dt).toFixed(1)} s, back on in ${(seen.mount * dt).toFixed(1)} s; never moves more than ${(step * 100).toFixed(0)} cm or turns over ${turn.toFixed(1)} rad/s in a frame; ${bones / 16} bones`);
@@ -6404,6 +6645,20 @@ if (!process.env.MAP) {
   const shop = WORKSHOPS.findIndex(W => W.kind === 'shop'), owned = Object.fromEntries(Object.keys(SLOTS).map(s => [s, {}]));
   for (let r = 0; r < 12; r++) expect(C.bikes(shop, { odo: r * 4000 + 1, bought: [], owned, build: STOCK, garage: [] }).some(b => b.id === 'omnium-cargo'), `no Omnium at the bike shop at restock ${r}`);
   console.log(`Cargo bikes and mini velos: ${speeds.map(([id, r, t]) => `${id} ${r.road.toFixed(0)} km/h road, ${r.dirt.toFixed(0)} dirt, quick ${t.quick.toFixed(2)}`).join('; ')} (stock ${stock.road.toFixed(0)}, ${stock.dirt.toFixed(0)}, ${tuneFor(STOCK).quick.toFixed(2)})`);
+
+  // A kickstand folds up when you ride off (2026-12-24: its leg was being baked into the frame as built, so it stayed down on every bike).
+  {
+    const { fuse, poseBike } = await import('./src/bikeMesh.js'), { Box3 } = await import('./vendor/three.module.js'), flat = { height: () => 0, surfaceAt: () => 'road' };
+    for (const { id } of PARTS.kickstand.filter(k => k.id !== 'none')) for (const mesh of [buildBike({ ...STOCK, kickstand: id }, { rider: false }), fuse(buildBike({ ...STOCK, kickstand: id }, { rider: false }))]) {
+      const foot = onStand => {   // how high the lowest bit of the leg is off the ground
+        poseBike(mesh, Object.assign(createBike(0, 0, 0, flat), { onStand }), false, 0.02); mesh.updateMatrixWorld(true);
+        const box = new Box3(); for (const pivot of mesh.userData.kick) mesh.getObjectById(pivot.id) && box.expandByObject(pivot, true);
+        return box.min.y;
+      };
+      const down = foot(true), up = foot(false);
+      expect(Math.abs(down) < 0.06 && up > 0.2 && up < 1, `${id}: its leg is ${down.toFixed(2)} m off the ground parked and ${up.toFixed(2)} m riding`);
+    }
+  }
 
   // Fishing, as it is drawn (2026-12-24, on Finn's "an upgrade in ... the animations and doing things in the game"): a whole
   // outing with every rod, off the bank and cast, a take, a fight with a jump in it, the fish held up and let go. Nothing in it
@@ -6986,6 +7241,73 @@ if (MAP_ID === 'fourwinds') {
   if (bad.length) fail.push(`subtitles: ${bad.slice(0, 4).join('; ')}`);
   console.log(`Subtitles: ${words.length} lines of the locals cut to pieces of at most ${longest} letters`);
 }
+// The phone (wheels.js, wheelsMesh.js, mailorder.js): every video plays through twice with nothing going missing, its words fit in it, the feed shows
+// each once before any again; the shop sells nothing you own or that a story game holds back, and what is ordered is paid for and comes.
+if (!process.env.MAP) {
+  await drawn();
+  const W = await import('./src/wheels.js'), { SCENES, playReel } = await import('./src/wheelsMesh.js'), M = await import('./src/mailorder.js'), { someone } = await import('./src/apparel.js'), L = await import('./src/loot.js'), bad = [];
+  const state = { caps: 500, build: PRESETS['Basket bike'], owned: Object.fromEntries(Object.keys(PARTS).map(k => [k, {}])), settings: {}, odo: 0, year: 1 }, ctx = { who: () => someone(3), build: () => state.build, sfx() {} };
+  const ad = W.advert(M.listing(state)[0]), all = [...W.REELS, W.LOOKUP, ad];
+  for (const r of all) {
+    if (!(r.id in SCENES)) { bad.push(`${r.id} has no scene`); continue; }
+    if (!(r.song in W.SONGS) || !(r.T >= 8 && r.T <= 20) || !r.comments.length) bad.push(`${r.id}: song, length or comments`);
+    const words = r.id === 'rig' ? W.rigWords(state.build) : r.words;
+    if (words[0][0] !== 0 || words.some(([t], i) => t >= r.T - 0.8 || (i && t <= words[i - 1][0]))) bad.push(`${r.id}: words out of order or past the end`);
+    const p = playReel(r, ctx); p.on = true;
+    for (let t = 0; t < r.T * 2; t += 0.1) p.step(0.1);
+    p.scene.updateMatrixWorld(true);
+    p.scene.traverse(o => { if (!o.matrixWorld.elements.every(Number.isFinite)) bad.push(`${r.id}: something nowhere`); });
+    if (!p.camera.position.toArray().every(Number.isFinite)) bad.push(`${r.id}: the camera is nowhere`);
+    p.drop();
+  }
+  if (Object.keys(SCENES).length !== all.length || new Set(all.map(r => r.id)).size !== all.length) bad.push('a scene with no video, or two of one name');
+  for (let n = 0; n < 20; n++) {
+    const f = W.createFeed(state, { ad: () => M.listing(state)[0], dusk: () => n % 2 > 0 }), seen = [];
+    for (let i = 0; i < 90; i++) { const r = f.next(); if (r.tags.length) seen.push(r.id); if (i % 9 === 4) f.like(); }
+    for (let k = 0; k + W.REELS.length <= seen.length; k += W.REELS.length) if (new Set(seen.slice(k, k + W.REELS.length)).size !== W.REELS.length) bad.push('a video comes round again before the rest');
+    if (seen.some((id, i) => i && id === seen[i - 1])) bad.push('the same video twice running');
+  }
+  let sold = 0;
+  for (let day = 0; day < 120; day++) {
+    state.odo = day * 5000;
+    const list = M.listing(state);
+    if (list.length < 5 || JSON.stringify(list) !== JSON.stringify(M.listing(state))) bad.push('the shop is bare, or changes as you look');
+    for (const o of list) { sold++; const p = PARTS[o.slot].find(q => q.id === o.id); if (!p || p.bling || p.custom || o.id === 'none' || o.id in state.owned[o.slot] || !(o.price >= 3)) bad.push(`it sells ${o.slot} ${o.id} for ${o.price}`); }
+    const caps = state.caps = 500, o = list[day % list.length];
+    if (M.order(state, o) !== true || state.caps !== caps - o.price || M.listing(state).some(q => q.slot === o.slot && q.id === o.id)) bad.push('an order goes wrong');
+    let came = []; for (let t = 0; t <= M.POST_TIME + 1 && !came.length; t++) came = M.tick(state, 1);
+    if (came.length !== 1 || came[0].id !== o.id || state.mailorder.on.length) bad.push('a parcel never comes');
+    state.owned[o.slot][o.id] = o.condition;
+  }
+  state.caps = 1; if (M.order(state, { slot: 'bell', id: 'x', price: 9 }) === true) bad.push('it gives credit');
+  const story = { ...state, work: { on: true }, chapter: 1, owned: Object.fromEntries(Object.keys(PARTS).map(k => [k, {}])), mailorder: undefined };
+  for (let day = 0; day < 60; day++) { story.odo = day * 5000; for (const o of M.listing(story)) if (L.tierOf(o.slot, o.id) > L.cap(story)) bad.push(`in chapter one it sells ${o.slot} ${o.id}`); }
+  expect(!bad.length, `the phone: ${[...new Set(bad)].slice(0, 8).join('; ')}`);
+  console.log(`The phone: ${all.length} videos play through, ${sold} parts offered by post over 120 days, every order comes.`);
+}
+if (MAP_ID === 'homespoke') {   // the cat's rounds: every stop got to, by a way somebody can follow; a day led by the cat, and a day left alone (catround.js)
+  const C = await import('./src/catround.js'), { hoursIn } = await import('./src/clock.js'), W = await import('./src/world.js'), R = C.round(), bad = [...R.lost.map(id => `no way to ${id}`)], day = n => Math.round(n / 60);
+  if (new Set(C.STOPS.map(q => q.id)).size < C.STOPS.length) bad.push('two stops of one name');
+  for (const q of R.stops) if (Math.hypot(q.x - q.see[0], q.z - q.see[1]) > (q.id === 'home' ? 12 : (q.r ?? 2.5) + 0.8)) bad.push(`${q.id} is out of its sight`);
+  R.pts.forEach(p => { if (W.surfaceAt(p[0], p[1]) === 'water' || W.blocked(p[0], p[1], 0, undefined, 0)) bad.push(`something in its way at ${p[0].toFixed(0)}, ${p[1].toFixed(0)}`); });
+  for (let i = 1; i < R.stops.length; i++) if (!(R.stops[i].hour > R.stops[i - 1].hour)) bad.push(`${R.stops[i].id} is due before the stop ahead of it`);
+  // Somebody following at 6.5 m/s, who dawdles once; then nobody at all, watched from a long way off.
+  const led = C.createCat(), you = { x: 84, z: -37, v: 0 }, met = []; let h = 6.2, at = 0, T = 0, backs = 0, over = false;
+  for (; T < 3600 && !over; T += 0.05) {
+    h = (h + hoursIn(0.05, h, 4.5, {})) % 24;
+    const ev = C.step(led, R, 0.05, you, h); if (ev === 'there') met.push(R.stops[led.k].id); if (ev === 'back') backs++; over = ev === 'home';
+    const d = Math.hypot(led.x - you.x, led.z - you.z), v = T > 40 && T < 55 ? 0 : d > 5 ? 6.5 : 0, was = [you.x, you.z];
+    at = Math.min(led.s, at + v * 0.05); const p = C.along(R, at); you.x = p.x; you.z = p.z; you.v = Math.hypot(p.x - was[0], p.z - was[1]) / 0.05;
+  }
+  if (!over || !C.shown(led, R) || met.join() !== R.stops.slice(0, -1).map(q => q.id).join()) bad.push(`followed, it went to ${met.join(', ') || 'nothing'} and ${over ? 'home' : 'never home'}`);
+  if (!backs) bad.push('it never waited for somebody who stopped');
+  const alone = C.createCat(), far = { x: 5000, z: 0, v: 0 }, seen = new Set(); let late = 0;
+  C.goTo(alone, R, 0);
+  for (let k = 0.01; k < 24; k += 0.002) { C.step(alone, R, 0.25, far, k); if (alone.how === 'there') { const q = R.stops[alone.k]; if (!seen.has(q.id)) { seen.add(q.id); late = Math.max(late, Math.abs(k - q.hour)); } } }
+  if (seen.size < R.stops.length - 1 || alone.how !== 'home' || late > 1.2) bad.push(`left alone it got to ${seen.size} of ${R.stops.length - 1}, ${late.toFixed(1)} h off, and was ${alone.how} at midnight`);
+  if (bad.length) fail.push(`the cat's rounds: ${bad.slice(0, 5).join('; ')}`);
+  console.log(`The cat's rounds: ${R.stops.length - 1} stops in ${Math.round(R.long)} m; followed on a bike it is home in ${day(T)} minutes at ${Math.floor(h)}:00, waiting ${backs} time(s); left alone it is at every one within ${(late * 60).toFixed(0)} min of its hour`);
+}
 {   // Second Best Day Ever: every place its day asks for is on its island, on land, with nothing solid on it
   const { PLACES } = await import('./src/second/places.js'), W = await import('./src/world.js'), P = PLACES[MAP_ID], bad = [];
   if (P) {
@@ -6996,12 +7318,48 @@ if (MAP_ID === 'fourwinds') {
     console.log('Second Best Day Ever: its day looked over, place by place');
   }
 }
+{   // The small places (smallPlaces.js): the swing gets high enough to leap to its peg on its own slope, a kite climbs and loops, the bells ring in order, the tunes come out even
+  const S = await import('./src/smallPlaces.js'), W = await import('./src/world.js'), bad = [], put = k => W.PIECES.find(p => p[0] === k), dt = 1 / 60;
+  const piece = put('bigSwing'), slope = piece ? v => W.height(piece[1] + v * Math.sin(piece[3]), piece[2] + v * Math.cos(piece[3]), false) - W.height(piece[1], piece[2], false) : v => -0.3 * Math.max(0, v);
+  const leap = at => { const s = S.swingOn(); for (let t = 0; t < 90; t += dt) if (S.swingStep(s, { y: Math.sign(s.om) || 1, go: t > 40 && s.om > 0 && s.th > at }, dt, slope) === 'down') return s.z; return 0; };
+  const far = Math.max(...[0.35, 0.45, 0.55, 0.65].map(leap)); if (!(far > S.SWING.far)) bad.push(`the farthest leap off the swing is ${far.toFixed(1)} m, short of its peg at ${S.SWING.far}`);
+  const k = S.kiteUp('koi'), got = new Set(); for (let t = 0; t < 50; t += dt) got.add(S.kiteStep(k, { x: t > 25 ? 1 : 0, y: t < 20 ? 1 : 0 }, 5, dt)); for (const q of ['out', 'loop']) if (!got.has(q)) bad.push(`a kite never says ${q}`);
+  const row = put('bellFence'), spots = row ? S.bellsAlong(W, row[4].along, row[4]) : S.bellSpots(Array.from({ length: 400 }, (_, i) => i % 2 ? 0 : i / 2)), path = [...spots];
+  if (spots.length !== S.DAISY.length) bad.push(`${spots.length} bells for ${S.DAISY.length} notes`);
+  for (const back of [false, true]) {
+    const R = S.bellRider(spots), P = back ? [...path].reverse() : path; let t = 0, rung = 0, done = null;
+    for (let i = 0; i < P.length; i++) { const A = P[Math.max(0, i - 1)], B = P[i], u = i ? 0 : 1, l = Math.max(0.1, Math.hypot(B.cx - A.cx, B.cz - A.cz)), n = Math.ceil(l / 0.1); if (u) { const N = P[1], q = Math.hypot(N.cx - B.cx, N.cz - B.cz); for (let j = 20; j >= 0; j--) { const e = R.pass(B.cx - (N.cx - B.cx) / q * j * 0.1, B.cz - (N.cz - B.cz) / q * j * 0.1, t += 0.015); rung += e?.rung.length ?? 0; } continue; } for (let j = 1; j <= n; j++) { const e = R.pass(A.cx + (B.cx - A.cx) * j / n, A.cz + (B.cz - A.cz) * j / n, t += l / n / 6.7); rung += e?.rung.length ?? 0; done = e?.done ?? done; } }
+    { const A = P.at(-2), B = P.at(-1), l = Math.hypot(B.cx - A.cx, B.cz - A.cz); for (let j = 1; j < 10; j++) { const e = R.pass(B.cx + (B.cx - A.cx) / l * j * 0.1, B.cz + (B.cz - A.cz) / l * j * 0.1, t += 0.015); rung += e?.rung.length ?? 0; done = e?.done ?? done; } }
+    if (rung !== spots.length || !done || !!done.back !== back || done.even < 0.9) bad.push(`ridden ${back ? 'back' : 'by'}, ${rung} of ${spots.length} bells rang${done ? `, evenness ${done.even.toFixed(2)}` : ', and it was never finished'}`);
+  }
+  for (const D of S.DRUMS) { const L = q => q.reduce((n, a) => n + a[1], 0); if (Math.abs(L(D.tune) - L(D.low)) > 1e-6) bad.push(`${D.name}: the tune and the bass are not the same length`); }
+  for (const [name, x, z] of W.PIECES.filter(p => S.SMALL[p[0]] && p[0] !== 'bellFence')) if (W.surfaceAt(x, z) === 'water') bad.push(`${name} stands in water`);
+  if (bad.length) fail.push(`small places: ${bad.join('; ')}`);
+  console.log(`Small places: the swing leaps ${far.toFixed(1)} m, ${spots.length} bells ring both ways${row ? '' : ' (none on this map)'}`);
+}
+if (world.BUILDINGS.some(b => b.own === 'library')) {   // the tiny radio and the outdoor movie: every song fits its bars, nothing said that must not be, a film for any day, and room for it behind the Rialto
+  const { SONGS, FILM, read } = await import('./src/radiomusic.js'), R = await import('./src/radio.js'), F = await import('./src/filmnight.js'), { today } = await import('./src/awards.js'), bad = [];
+  for (const s of [...SONGS, FILM]) { const r = read(s); if (r.beats !== r.tuneBeats) bad.push(`${s.name}: the tune is ${r.tuneBeats} beats of ${r.beats}`); }
+  const never = /\b(casts?|corner|wrists?|gloves?|librarians?|hospitals?|statues?|real life|the game|players?|you fell|he|she)\b/i;   // the host names nobody and knows nothing of the other world
+  for (const l of [...R.everyLine(), ...Object.values(F.DEEDS).flatMap(d => d[1]), ...F.SHORTS.flatMap(s => s.scenes.map(q => q[1] ?? ''))]) { if (never.test(l)) bad.push(`"${l}" says ${never.exec(l)[0]}`); if (/ \d|—/.test(l)) bad.push(`"${l}" is not as it is spoken`); }
+  // Two hours beside a set: what was done is told once and soon, and they are never at it for long.
+  const st = { odo: 0, settings: {} }, S = R.createStation(st, { roll: () => 0.4 }); let talks = 0, cat = 0, last = -1e9, close = 0;
+  for (let t = 0; t < 7200; t += 0.5) { if (t === 600) today(st).did.cat = 1; S.see({ hour: 12, riding: true, speed: 4, miles: 0 }, 0.5); const e = S.step(0.5, true); if (e?.chime) { talks++; if (t - last < 55) close++; last = t; } if (e?.say && /cat/i.test(e.say)) cat++; }
+  if (cat !== 1) bad.push(`a cat was told of ${cat} times`); if (talks < 8 || talks > 40 || close) bad.push(`${talks} talks in two hours, ${close} of them hard on the last`);
+  const days = [{}, { did: { fishing: 1 } }, { did: Object.fromEntries(Object.keys(F.DEEDS).map(k => [k, 99])) }, { photos: [['a', '', 'x', 0, 0]] }, { photos: Array.from({ length: 24 }, (_, i) => [`p${i}`, '', 'x', 0, 0]), did: { cat: 1, coffee: 2 } }];
+  for (const [i, d] of days.entries()) for (const reel of [0, 1]) { const s = { odo: 0, settings: {}, page: { photos: d.photos ?? [], legs: {} } }; Object.assign(today(s).did, d.did); const f = F.script(s, { map: 'x', reel }), secs = f.reduce((a, q) => a + q.secs, 0);
+    if (Math.abs(secs - F.LENGTH) > 0.01 || f[0].kind !== 'title' || f.at(-1).kind !== 'end' || f.some(q => q.secs < 1.8) || !reel && d.photos && !f.some(q => q.kind === 'photo')) bad.push(`the film of day ${i} is ${secs.toFixed(1)} s, ${f.length} shots`); }
+  if (F.evening({ year: 4.5, hour: 21, sky: 'clear' }) !== 'on' || F.evening({ year: 9, hour: 21, sky: 'clear' }) || F.evening({ year: 4.5, hour: 21, sky: 'clear', raining: true }) || F.evening({ year: 4.5, hour: 14, sky: 'clear' })) bad.push('the film is on when it should not be');
+  const b = world.BUILDINGS.find(q => q.sign === 'The Rialto'); if (b) { const [fx, fz] = b.face, d = (Math.abs(fx) > 0.5 ? b.w : b.d) / 2, hs = []; for (let z = 1; z <= 14; z += 1) for (let x = -6; x <= 6; x += 1) { const X = b.x - fx * (d + z) - fz * x, Z = b.z - fz * (d + z) + fx * x; if (world.blocked(X, Z) || world.surfaceAt(X, Z) === 'water') bad.push(`something stands on the movie lot at ${X.toFixed(0)}, ${Z.toFixed(0)}`); hs.push(world.height(X, Z, false)); } if (Math.max(...hs) - Math.min(...hs) > 0.5) bad.push('the movie lot is not level'); }
+  if (bad.length) fail.push(`the radio and the movie: ${bad.slice(0, 5).join('; ')}`);
+  console.log(`The tiny radio: ${SONGS.length} songs, ${R.everyLine().length} lines, ${talks} talks in two hours; the movie: a film for ${days.length} kinds of day`);
+}
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map there is to ride: Four Winds here, then each other in a fresh process (the second story's own island too).
 let failed = fail.length > 0;
 if (!process.env.MAP) {
   const { spawnSync } = await import('child_process');
-  for (const id of Object.keys(MAPS).filter(id => !MAPS[id].retired)) if (id !== MAP_ID) {
+  if (!process.env.ALONE) for (const id of Object.keys(MAPS).filter(id => !MAPS[id].retired)) if (id !== MAP_ID) {   // ALONE: pages.yml has each map on a machine of its own
     console.log(`\n======== ${MAPS[id].name} (MAP=${id}) ========`);
     failed = spawnSync(process.execPath, [new URL(import.meta.url).pathname], { env: { ...process.env, MAP: id }, stdio: 'inherit' }).status !== 0 || failed;
   }

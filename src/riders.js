@@ -553,7 +553,19 @@ export function createRiders(rand = Math.random) {
     return true;
   }
   function leave(r, next) { if (!r.at) return; r.at.leaving = true; r.at.next = next ? { id: next.id, at: [next.x, next.z] } : null; }
-  return { riders, step, mend, join, hang, settle, leave, headFor, race, go: r => { if (r.race) r.race.going = true; },
+  // A big night (bigsky.js): riders near you pull over, get off and stand looking up, three at most and never two together, till it is over (on: false)
+  // or you have gone on well past them. face: the way the best of it is. Ask every second or so.
+  function gaze(on, you, face = 0) {
+    const away = (r, p) => Math.hypot(r.x - p.x, r.z - p.z), up = riders.filter(r => r.at?.gaze && !r.at.leaving);
+    for (const r of up) if (!on || away(r, you) > 250) leave(r);
+    if (!on || up.length > 2) return;
+    const r = riders.find(r => !r.at && !r.broken && !r.group && !r.goal && !r.race && !r.quest && away(r, you) > 25 && away(r, you) < 110 && r.metres > (r.gazed ?? -1e4) + 400 && !up.some(o => away(r, o) < 40));
+    if (!r) return;
+    const off = d => [r.x + Math.sin(r.heading) * 3 + Math.cos(r.heading) * d, r.z + Math.cos(r.heading) * 3 - Math.sin(r.heading) * d];   // rolled to the side of the trail, the rider beyond it
+    r.at = { venue: 'hang', gaze: true, spot: 0, t: 0, left: Infinity, walk: [r.x, r.z], bike: off(1.7), roll: true, heading: r.heading, facing: face, face, stand: off(2.8), joined: false, snap: true, off: 0 };
+    r.gazed = r.metres;
+  }
+  return { riders, step, mend, join, hang, gaze, settle, leave, headFor, race, go: r => { if (r.race) r.race.going = true; },
     stopRace: r => { r.race = null; snap(r, [r.x, r.z]); place(r, 0); }, onHub: f => { onHub = f; },
     // At a hub, not leaving: one you can walk or ride up to and hang out with.
     chilling: (x, z, d) => riders.find(r => r.at?.hub && !r.at.leaving && Math.hypot(r.at.walk[0] - x, r.at.walk[1] - z) < d),
