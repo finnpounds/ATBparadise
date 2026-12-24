@@ -25,12 +25,12 @@ export function createReach(first) {
       if (!(t > 0 && t < 250) || (warm += t / 1000) < 10) return;   // nor do the first ten seconds, while things are still being made
       ms += (t - ms) * Math.min(1, t / 1000);
       slowFor = ms > SLOW ? slowFor + t / 1000 : 0;
-      rest += t / 1000;
+      rest = ms < EASY ? rest + t / 1000 : 0;   // easy frames in a row, in s
       if (slowFor > 2 && Math.min(k, ceiling) > BASE) {
         ceiling = Math.max(BASE, k * 0.75); slowFor = 0; rest = 0; ms = 16;
         if (tried) again = Math.min(960, again * 2);   // going out again was too much: longer till the next try
         tried = false;
-      } else if (rest > again && ceiling < wants && ms < EASY) { ceiling *= 1.25; rest = 0; tried = true; }
+      } else if (rest > again && ceiling < wants) { ceiling *= 1.25; rest = 0; tried = true; }
     },
     frame(dt, { setting, crowd, ready }) {
       wants = Math.max(VIEWS[setting] ?? VIEWS.normal, wished ?? 0);
