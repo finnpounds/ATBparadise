@@ -3,7 +3,7 @@
 // the game until the very end: no names over heads, no HUD. docs/second.md, "What carries over".
 import * as THREE from 'three';
 import { solid, theCat, createArm, laptop, scrawl, B, C } from './props.js';
-import { TOWN, PLAYERS, MADE, CITY } from './cast.js';
+import { TOWN, FRIEND, MADE, CITY } from './cast.js';
 import { HIS_BIKE, HIS, FLOOR } from './home.js';
 import { buildBike, fuse, poseBike } from '../bikeMesh.js';
 import { basketMesh, discMesh } from './dayplay.js';
@@ -110,7 +110,7 @@ export function steps(D) {
   // ---- The lake. One other person. ----
   function* lake() {
     april(12.6, 4); S.dark = 1;
-    const p = P.lake, me = { ...p }, his = off(p, 0.95, 1.2), pal = D.folk({ ...TOWN.friend, kit: { ...TOWN.friend.kit, over: 'none' } }, his.x, his.z, p.face - 0.15, { sit: 'knees', squat: 0.95 }), ph = phone(); D.park(p, -1.6, -2.2, 0.8); const cs = off(p, 0.9, -0.9); D.catSit(cs.x, cs.z, p.face + 0.2);
+    const p = P.lake, me = { ...p }, his = off(p, 0.95, 1.2), pal = D.folk({ ...TOWN.friend, kit: FRIEND.warm }, his.x, his.z, p.face - 0.15, { sit: 'knees', squat: 0.95 }), ph = phone(); D.park(p, -1.6, -2.2, 0.8); const cs = off(p, 0.9, -0.9); D.catSit(cs.x, cs.z, p.face + 0.2);
     S.add(ph.root); ph.draw([[false, 'picture', 'lake']]); let up = false, crisps = 0, busy = 0, t = 0;
     pal.want.hands = [[-0.06, 0.72, 0.4], [0.08, 0.72, 0.4]]; pal.tick = () => { if (!up) { const h = pal.hand(0, V(0, 0, 0)); ph.root.position.copy(h).y += 0.05; ph.root.rotation.set(-0.7, pal.want.face + Math.PI, 0, 'YXZ'); pal.see([h.x, h.y, h.z]); } };
     const E = D.eyes({ ...me, h: 0.86, pitch: 0.02, turn: [1.3, 0.5], speed: 1 }), arm = armed({ s: -1, bare: true }), bag = solid([[B(0.17, 0.23, 0.06), 0xd9502f], [B(0.172, 0.05, 0.062), 0xf2d15a, 0, 0.03, 0], [B(0.16, 0.012, 0.03), 0xb8c0c6, 0, 0.12, 0]]), chip = solid([[C(0.024, 0.024, 0.003, 9), 0xf0c04e]]); S.add(arm.root); S.add(bag); S.add(chip); bag.position.copy(off(p, 0.62, 0.42, 0.12)); bag.rotation.set(-0.25, p.face + 0.4, 0); 
@@ -164,7 +164,7 @@ export function steps(D) {
     yield* S.press('Whenever you’re ready'); yield* S.fade(1, 2);
   }
   // The last sky, over whatever hour it is, for the rest of the step.
-  function over(k, grow = () => 1) { const L = createLastSky(scene, camera, { sun: [-0.94, 0, 0.35], crown: [-0.18, 0.9, 0.36] }); S.later(() => L.gone()); D.late = dt => L.frame(dt, k(), grow()); S.later(() => { D.late = null; }); return L; }
+  function over(k, grow = () => 1) { const L = createLastSky(scene, camera, { sun: [-0.94, 0, 0.35], crown: [-0.18, 0.9, 0.36] }); S.later(() => L.gone()); S.par((function* () { for (;;) L.frame(yield, k(), grow()); })()); return L; }
 
   // ---- The corner. ----
   function* corner() {
@@ -224,7 +224,7 @@ export function steps(D) {
     // She looks right at it.
     watch = false; S.look(rel(1.1, -1.5, 1.6), [driver.x, height(driver.x, driver.z) + 1.35, driver.z], 30); yield* S.wait(1.5); yield* S.line('Nope.', 1.6); yield* S.wait(0.6);
     // The second one rolls up, squeaking: tall, very serious, an orange wool hat. A look at the statue, and then at you.
-    const q0 = [other.x, other.z], q1 = rel(-1.9, -0.75, 0); other.go([q0, [q1.x, q1.z]], { v: 1.7 }); const eye = rel(1.2, -0.85, 1.58); let u = 0; S.par((function* () { for (;;) { u += yield; const y = height(other.x, other.z) + 1.62; S.look(eye, [other.x, y - 0.1, other.z], lerp(40, 27, smooth(u / 7))); } })());
+    const q0 = [other.x, other.z], q1 = rel(-1.9, -0.75, 0); other.go([q0, [q1.x, q1.z]], { v: 1.7 }); const eye = rel(1.2, -0.85, 1.58); me.g.visible = false; let u = 0; S.par((function* () { for (;;) { u += yield; const y = height(other.x, other.z) + 1.62; S.look(eye, [other.x, y - 0.1, other.z], lerp(40, 27, smooth(u / 7))); } })());
     yield* S.until(() => other.stopped, 12); squeaks = false; yield* S.wait(1.9); yield* S.line('What did you do yesterday?', 2.9); yield* S.wait(0.4);
     S.dark = 1; S.wide(false); sound.quiet?.(); yield* S.wait(1.6); S.title('Second Best Day Ever'); yield* S.wait(5.5); S.title(''); yield* S.wait(1.8);
   }
