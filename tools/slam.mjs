@@ -68,7 +68,7 @@ export function lightBerms(world, P, v, stick) {
     for (let t = 0; t < 5; t += DT) {
       const q = near(pts, b.x, b.z);
       if (q.i >= pts.length - 2 || q.d > 8) break;
-      if (q.off * B.side > 3.3) over = true;
+      if (q.off * B.side > 3.3 * (B.wide ?? 1)) over = true;
       P.stepBike(b, { pedal: 0, brake: 0, steer: -B.side * stick }, DT, world);
       if (over) air = Math.max(air, b.y - world.height(b.x, b.z));
     }
@@ -144,7 +144,7 @@ export function flow(world, P, line, v0, hand, trace) {
   const b = P.createBike(...pts[3], a, world); b.vx = Math.sin(a) * v0; b.vz = Math.cos(a) * v0;
   let k = 3, off = 0, wide = 0, air = 0, hit = 0, jolt = 0, jolts = 0, turn = 0, was = 0, vs = [], held = 0, inBank = 0, t = 0, end = 'through', asked = [], thumb = 0;
   const y0 = world.height(...pts[3]);
-  for (; t < 120; t += DT) {
+  for (; t < 400; t += DT) {
     let best = 1e9, at = k; for (let i = Math.max(0, k - 5); i < Math.min(pts.length, k + 12); i++) { const d = Math.hypot(pts[i][0] - b.x, pts[i][1] - b.z); if (d < best) [best, at] = [d, i]; } k = Math.max(k, at);
     if (k >= pts.length - 8) break;
     const v = Math.hypot(b.vx, b.vz), ahead = pts[Math.min(pts.length - 1, at + Math.max(3, Math.round(v * 0.55)))], look = cl(-2.5 * wrap(Math.atan2(ahead[0] - b.x, ahead[1] - b.z) - b.heading), -1, 1);
