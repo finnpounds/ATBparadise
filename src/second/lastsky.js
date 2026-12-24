@@ -57,14 +57,18 @@ void main() {
 	#include <colorspace_fragment>
 }`;
 
-export function createLastSky(scene, camera, { sun = [-1, 0, 0.2], crown = [0.12, 0.95, -0.3], far = camera.far * 0.9 } = {}) {
+export function createLastSky(scene, camera, { sun = [-1, 0, 0.2], crown = [0.12, 0.95, -0.3], far = camera.far * 0.9, outdoors = false } = {}) {
   const u = { t: { value: 40 }, k: { value: 0 }, wide: { value: 1 }, crown: { value: new THREE.Vector3(...crown).normalize() }, sun: { value: new THREE.Vector3(...sun).setY(0).normalize() } };
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, fog: false, side: THREE.BackSide, vertexShader: 'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }', fragmentShader: FRAG }));
   dome.frustumCulled = false; dome.renderOrder = -0.4; dome.layers.enable(MIRROR);   // in the lake too
   scene.add(dome);
   const lit = []; let heaps = null; scene.traverse(o => { if (o.isLight && !o.isPointLight) lit.push(o); if (o.material?.uniforms?.heaps) heaps = o; });
   let fair = 1; if (heaps) heaps.onBeforeRender = () => { heaps.material.uniforms.heaps.value *= fair; };   // not an ordinary cloud in it: they shrink away one by one. Asked at the last moment, because sky.js sets how many there are every frame
-  const FOG = new THREE.Color(0x6a4f86), HEMI = new THREE.Color(0xb9a4ff), KEY = new THREE.Color(0x9fe8d8), GROUND = new THREE.Color(0x5a4a78);
+  const FOG = new THREE.Color(0x6a4f86), HEMI = new THREE.Color(0xb9a4ff), KEY = new THREE.Color(0x9fe8d8), GROUND = new THREE.Color(0x5a4a78), LOW = new THREE.Color(0xb06a9c), HIGH = new THREE.Color(0x2f3f86);
+  // Outdoors the weather sets the fog and the water after the scene has had its turn, so there they take the sky's color as the picture is drawn:
+  // the sea at the end of it was plain gray under all that.
+  const before = scene.onBeforeRender, water = []; if (outdoors) scene.traverse(o => { const w = o.material?.uniforms; if (w?.glintDir && w.zenith && !water.includes(w)) water.push(w); });
+  if (outdoors) scene.onBeforeRender = (...a) => { before(...a); const k = u.k.value; if (!k || !scene.background?.isColor) return; scene.fog.color.copy(scene.background).lerp(FOG, 0.75 * k); for (const w of water) { w.horizon.value.copy(scene.background).lerp(LOW, 0.8 * k); w.zenith.value.lerp(HIGH, 0.8 * k); } };
   return {
     dome, u,
     // After the game has set its own fog and lights for the frame. grow: how far down the lights reach, for the first of it.
@@ -77,6 +81,6 @@ export function createLastSky(scene, camera, { sun = [-1, 0, 0.2], crown = [0.12
       if (scene.fog) scene.fog.color.lerp(FOG, 0.75 * k);
       for (const l of lit) if (l.isHemisphereLight) { l.color.lerp(HEMI, 0.8 * k); l.groundColor.lerp(GROUND, 0.7 * k); l.intensity += (2.1 * beat - l.intensity) * k * 0.8; } else if (l.isDirectionalLight) l.color.lerp(KEY, 0.6 * k);
     },
-    gone() { if (heaps) heaps.onBeforeRender = () => {}; dome.removeFromParent(); dome.geometry.dispose(); dome.material.dispose(); },
+    gone() { if (outdoors) scene.onBeforeRender = before; if (heaps) heaps.onBeforeRender = () => {}; dome.removeFromParent(); dome.geometry.dispose(); dome.material.dispose(); },
   };
 }
