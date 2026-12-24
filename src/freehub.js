@@ -2,21 +2,22 @@
 // freewheel (sounds/hub_*.wav, made by tools/make_clicks.py; whose they are: sounds/SOURCES.md), laid round the hub's own
 // ratchet. Each tooth keeps its click, its loudness and its place, never quite even, so a slow wheel ticks a pattern that comes
 // round with every turn, and a fine-toothed hub at speed runs together into its buzz by itself: it is still the same clicks.
-//  - quiet, coarse hubs (Shimano and the like) are a small, dry tick; loud ones (`loud` 0.9 and up) a fuller, ringing ratchet
+//  - basic hubs (Shimano and the like) are a small tick with a faint shimmer after it, well back in the mix; loud ones (`loud` 0.9 and up) a fuller, ringing ratchet
 //  - `points`: clicks a turn; `pitch`: how high and bright; `loud`: how loud. 0 is a silent hub (Onyx).
 // The clicks are mixed here into short pieces, one audio node each: a node for every click would be hundreds a second.
 export const FAMILIES = ['tick', 'ratchet'];
 const SLOT = 0.024;                        // seconds each click has in its file (make_clicks.py)
 const RING = { tick: 6900, ratchet: 7000, made: 4200 };   // Hz: where each family's own ring is
 const PIECE = 0.06, AHEAD = 0.1;           // s: how long a piece is, and how far ahead they are lined up
-const LOUD = 0.0058;                       // the whole of it, set by measuring (docs/sound.md)
+const LOUD = 0.0043, STEEP = 1.25, QUICKER = 0.45;  // the whole of it, set by measuring against the dirt (docs/sound.md); how much more a loud hub stands out than its `loud` alone would make it; how much louder with speed
+const CLICKS = 24;                         // different clicks a hub has
 const ROUND = 2.1;                         // m: the wheel, once round
 
 export const family = hub => hub.loud < 0.9 ? 'tick' : 'ratchet';
 // A hub with hundreds of points has six pawls taking turns: the ear hears each tooth of the ring go by, not each pawl. (A guess from Industry Nine's 115 teeth x 6.)
 export const teeth = hub => hub.points > 150 ? Math.round(hub.points / 6) : hub.points;
 // How loud one click is: a busier hub's are each quieter, so `loud` alone says how loud a hub is; a little louder the faster you go.
-export const clickGain = (hub, speed) => LOUD * hub.loud * Math.pow(Math.max(1, speed) / 4, 0.2) / Math.sqrt(Math.max(20, speed / ROUND * teeth(hub)));
+export const clickGain = (hub, speed) => LOUD * Math.pow(hub.loud, STEEP) * Math.pow(Math.max(1, speed) / 4, QUICKER) / Math.sqrt(Math.max(20, speed / ROUND * teeth(hub)));
 
 // A file's clicks, apart again.
 export function split(x, sr) {
@@ -40,6 +41,31 @@ export function voiced(x, sr, rate, bright) {
   return y;
 }
 
+// A basic hub's click: softer at the front, and a faint ring of the shell, cogs and spokes after it. Each click rings a little
+// off the last, and at any speed one is still ringing when the next lands, so together they shimmer instead of holding a note.
+// The ring's pitches and length are guesses; `share` is how much of the click's energy is ring.
+export function shimmer(y, sr, pitch, share = 0.4, random = Math.random) {
+  const lead = Math.round(0.002 * sr), n = lead + Math.round(0.07 * sr), ring = new Float32Array(n), out = new Float32Array(n);
+  for (const [times, last, loud] of [[1.2, 0.016, 1], [1.63, 0.013, 0.7], [2.13, 0.010, 0.45]]) {
+    const w = 2 * Math.PI * pitch * times * (0.96 + 0.08 * random()) / sr, from = random() * 6.28, a = loud * (0.6 + 0.8 * random());
+    const turn = 2 * Math.cos(w), fall = Math.exp(-1 / (last * sr));      // the sine and its fall-off step by step: Math.sin for each would hold up a frame
+    let was = Math.sin(from - w), is = Math.sin(from), e = a;
+    for (let i = lead; i < n; i++) {
+      ring[i] += e * is * Math.min(1, (i - lead) / (0.0015 * sr), (n - i) / (0.01 * sr));
+      const next = turn * is - was; was = is; is = next; e *= fall;
+    }
+  }
+  let top = 0, hit = 0, rung = 0, all = 0;
+  for (const v of y) top = Math.max(top, Math.abs(v));
+  const m = Math.min(n, y.length), soft = i => i < m ? Math.tanh(1.6 * y[i] / (top || 1)) : 0;
+  for (let i = 0; i < n; i++) { hit += soft(i) ** 2; rung += ring[i] ** 2; }
+  const h = Math.sqrt((1 - share) / (hit || 1)), g = Math.sqrt(share / (rung || 1));
+  for (let i = 0; i < n; i++) { out[i] = h * soft(i) + g * ring[i]; all += out[i] ** 2; }
+  const k = 1 / Math.sqrt(all / sr || 1);
+  for (let i = 0; i < n; i++) out[i] *= k;
+  return out;
+}
+
 // The ratchet ring: for each tooth, which click it makes, how loud, and how far off its even place (in teeth).
 export function ringOf(hub, clicks, random = Math.random) {
   return Array.from({ length: teeth(hub) }, () => [Math.floor(random() * clicks), 0.7 + 0.6 * random(), 0.08 * (random() - 0.5)]);
@@ -52,12 +78,13 @@ export function createFreehub(ctx, out, verb) {
   let key = '', clicks = [], ring = [], place = 0, next = 0;      // place: how many teeth have gone by
 
   function fit(hub) {
-    const kind = takes[family(hub)] ? family(hub) : 'made', k = [kind, hub.points, hub.pitch].join();
-    if (k === key || !takes[kind]) return;
-    key = k;
+    const kind = takes[family(hub)] ? family(hub) : 'made', k = [kind, hub.points, hub.pitch].join(), from = takes[kind];
+    if (!from) return;
+    if (k !== key) { key = k; clicks = []; ring = ringOf(hub, CLICKS); }
+    if (clicks.length === CLICKS) return;                          // one a frame: all at once would hold a frame up
     const rate = Math.sqrt(hub.pitch / RING[kind]);               // half way to the hub's own pitch: all the way slows a real click till it stops sounding like one
-    clicks = Array.from({ length: 24 }, (_, i) => voiced(takes[kind][i % takes[kind].length], sr, rate * (0.95 + 0.1 * Math.random()), hub.pitch * 1.25));   // no two quite one note: together they would whistle
-    ring = ringOf(hub, clicks.length);
+    const y = voiced(from[clicks.length % from.length], sr, rate * (0.95 + 0.1 * Math.random()), hub.pitch * 1.25);   // no two quite one note: together they would whistle
+    clicks.push(family(hub) === 'tick' ? shimmer(y, sr, hub.pitch) : y);
   }
   const start = (x, at, vol) => {
     const src = ctx.createBufferSource(), buffer = ctx.createBuffer(1, x.length, sr);
@@ -80,7 +107,7 @@ export function createFreehub(ctx, out, verb) {
         const to = place + per * PIECE;
         let x = null;
         for (let i = Math.ceil(place); i < to; i++) {
-          const [which, loud, off] = ring[i % ring.length], y = clicks[which], v = vol * loud * (0.9 + 0.2 * Math.random());
+          const [which, loud, off] = ring[i % ring.length], y = clicks[which % clicks.length], v = vol * loud * (0.9 + 0.2 * Math.random());
           x ??= new Float32Array(Math.ceil((PIECE + 0.07 / per) * sr) + tail + 8);
           const at = Math.max(0, Math.round((i - place + off) / per * sr));
           for (let k = 0, m = Math.min(y.length, x.length - at); k < m; k++) x[at + k] += v * y[k];
@@ -99,7 +126,7 @@ export function createFreehub(ctx, out, verb) {
     catch(hub) {
       if (!hub.loud || !hub.points) return;
       fit(hub);
-      if (clicks.length) start(voiced(clicks[0], sr, 0.8, hub.pitch), ctx.currentTime, LOUD * hub.loud * 0.35);
+      if (clicks.length) start(voiced(clicks[0], sr, 0.8, hub.pitch), ctx.currentTime, LOUD * Math.pow(hub.loud, STEEP) * 0.35);
     },
   };
 }
