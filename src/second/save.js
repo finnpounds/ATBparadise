@@ -10,6 +10,6 @@ export const noted = what => load().notes?.[what];
 export const forget = () => localStorage.removeItem(KEY);
 // The end of what there is so far. `last` is the part it ended with, so that whoever comes back once there is more goes on from there.
 export const finish = () => { const s = load(); try { localStorage.setItem(KEY, JSON.stringify({ ...s, part: 'end', step: undefined, last: s.part })); } catch { /* as above */ } };
-export const more = () => { const s = load(); return s.part === 'over' && s.last ? after(s.last) : null; };
+export const more = () => { const s = load(); return s.part === 'over' ? after(s.last ?? 'hill') : null; };   // the first version out ended with chapter two and didn't say so
 // What the menu calls where you are; null before it is begun and once it is over.
 export const reached = () => { const s = load(); if (more()) return more().name; return partOf(s.part) && !(s.part === 'morning' && !s.step) ? partOf(s.part).name : null; };
