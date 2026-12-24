@@ -1,6 +1,5 @@
 # Publishes the game to GitHub Pages on every push to main.
-# It runs `node check.mjs` first, every map on a machine of its own at once (one after another they took 45 minutes), so a change that
-# breaks a map or the physics is not published.
+# It runs `node check.mjs` first, so a change that breaks the map or the physics is not published.
 # Only the files the game loads are published: index.html, privacy.html, terms.html, src/, vendor/, sounds/.
 name: Publish to GitHub Pages
 
@@ -20,24 +19,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  maps:
+  build:
     runs-on: ubuntu-latest
-    outputs:
-      list: ${{ steps.maps.outputs.list }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-      - id: maps          # '' is the check with no map named: Four Winds, and all that is only checked once
-        run: |
-          node -e "import('./src/maps.js').then(m => console.log('list=' + JSON.stringify(['', ...Object.keys(m.MAPS).filter(id => !m.MAPS[id].retired && id !== m.MAP_ID)])))" >> "$GITHUB_OUTPUT"
-  check:
-    needs: maps
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        map: ${{ fromJSON(needs.maps.outputs.list) }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -45,14 +28,6 @@ jobs:
           node-version: 22
       - name: Check map, physics and parts
         run: node check.mjs
-        env:
-          MAP: ${{ matrix.map }}
-          ALONE: 1
-  build:
-    needs: check
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
       - name: Gather the game files
         run: |
           mkdir _site
