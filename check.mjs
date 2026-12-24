@@ -6095,6 +6095,29 @@ if (MAP_ID === 'fourwinds') {
   console.log(`Towns: ${TOWNS.map(t => `${t.name} ${t.buildings.filter(b => b.front?.sign).length}`).join(', ')} shops; ${infill.length} buildings put up in the gaps, ${doors.length} counters with ${wares} things on them in three visits, ${STREET.benches.length} benches.`);
 }
 
+// Redrock's carved lines (swoops.js; Finn, 2026-12-24: "super like swoopy and fun with lots of banked turns"): laid late, they move nothing and leave the
+// ground of every other trail and find as it was; each is ridden end to end at 11 to 25 mph without a brake, a crash, a hop or leaving the line.
+{
+  const { laySwoops, PILES } = await import('./src/swoops.js'), { lightBerms } = await import('./tools/slam.mjs'), { rideLine } = await import('./tools/swoopride.mjs'), P = await import('./src/physics.js');
+  world.layTowers();
+  const things = [...world.STASHES, ...world.CAPS, ...world.PLATES, ...world.SIGHTS, ...world.WORKSHOPS, ...world.BUILDINGS, ...world.DROP_SPOTS, ...world.WEEDS].map(o => [o.x ?? o[0], o.z ?? o[1]]), was = things.map(q => height(...q));
+  const held = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.DROP_SPOTS, world.LITTER, world.WEEDS, world.BUILDINGS, world.BERMS.length]), had = held(), paths = PATHS.map(p => [p, p.pts.join()]), rode = [];
+  const segments = world.SEGMENTS.length, lines = laySwoops().filter(l => l.path), banks = world.CARVED.flatMap(l => l.berms);
+  expect(held() === had && paths.every(([p, s], i) => PATHS[i] === p && p.pts.join() === s), 'carving the lines moved something');
+  things.forEach((q, i) => expect(Math.abs(height(...q) - was[i]) < 0.3, `the ground under something at ${q} went ${(height(...q) - was[i]).toFixed(2)} m`));
+  expect(world.SEGMENTS.length === segments + lines.length, 'a carved line has no sprint');
+  for (const l of lines) for (const pace of [5, 7, 9, 11]) {
+    const r = rideLine(world, P, l, pace);
+    rode.push(r);
+    expect(!r.crash && r.worst < 3 && r.air < 0.4 && r.braked < 0.03, `${l.name} at ${pace} m/s: ${r.crash ?? ''} ${r.worst.toFixed(1)} m off, ${r.air.toFixed(2)} s in the air, ${Math.round(r.braked * 100)}% braked`);
+  }
+  // Come into any of its banks at 20 mph with the stick held right over, or a third over, and you stay on it; and none of the boulders stands in a trail.
+  const over = lines.length ? [1, 0.3].flatMap(stick => lightBerms({ ...world, BERMS: banks }, P, 9, stick)).filter(r => r.over).length : 0;
+  expect(!over, `${over} times a carved bank let a bike slide off its top at 9 m/s`);
+  for (const [x, z, w, d] of PILES.flatMap(p => p.boxes)) { const gap = world.nearestPath(x, z)[0] - Math.hypot(w, d) / 2; expect(gap > 2.5, `a boulder at ${x}, ${z} is ${gap.toFixed(1)} m from a trail`); }
+  if (lines.length) console.log(`\nCarved lines: ${lines.map(l => `${l.name} ${l.pts.length * 2} m`).join(', ')}; ${banks.length} banks; at 5 to 11 m/s at most ${Math.max(...rode.map(r => r.worst)).toFixed(1)} m off the line, ${Math.max(...rode.map(r => r.air)).toFixed(2)} s in the air`);
+}
+
 // Nothing grows through what is built (clearance.js; Finn, 2026-12-22: "some trees are growing through buildings and stations"): once it has been
 // over the map no tree's trunk or crown reaches into a building, station, viaduct, bridge, sight or gate, but one a race plate is nailed to;
 // nothing else is gone or moved, and only a handful of trees are.

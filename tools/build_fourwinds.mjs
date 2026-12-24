@@ -1416,7 +1416,7 @@ const BIOMES = [
   { n: 'Sugi grove', x: 1450, z: -290, rx: 150, rz: 170, edge: 0.4, needles: [0x1d4a35, 0x22523a], tall: 1.7, wide: 0.9, evergreen: true, summer: [0x2f5f3a], floor: 0x6a4030, grass: 0x4f8a45, bush: 0x2f5f3a },
   // South. Juniper and sage on red sand, gold cottonwoods down the washes on the way there, and the oasis, green all year.
   { n: 'Cottonwood wash', x: -60, z: 520, rx: 420, rz: 190, edge: 0.4, summer: [0x6f9a3f, 0x7aa545], autumn: [0xf0c63a, 0xe8b830, 0xf5d24a], tall: 1.15, grass: 0xa9a55a, floor: 0xa58a55, bush: 0x8a8a4a },
-  { n: 'Juniper flats', x: 150, z: 1080, rx: 1150, rz: 470, edge: 0.3, evergreen: true, needles: [0x5a7048, 0x657a4f, 0x4f6642], summer: [0x6a7a4a, 0x73824f, 0x5f7044], tall: 0.55, wide: 0.9, grass: 0xb5a068, floor: 0xb07f58, bush: 0x8a8f66 },
+  { n: 'Juniper flats', x: 150, z: 1080, rx: 1150, rz: 470, edge: 0.3, evergreen: true, needles: [0x5a7048, 0x657a4f, 0x4f6642], summer: [0x6a7a4a, 0x73824f, 0x5f7044], tall: 0.55, wide: 0.9, grass: 0xb5a068, floor: 0xb07f58, bush: 0x8a8f66, strata: [0xb5522f, 0xd08a5e, 0xa8432a, 0xe2b48c, 0xbf6540, 0xc98f7c, 0x9c3f2a, 0xdca67c] },
   { n: 'Hidden Oasis', x: OASIS.c[0], z: OASIS.c[1], rx: 120, rz: 105, edge: 0.45, evergreen: true, summer: [0x3f9a3a, 0x4aa844, 0x35903a], needles: [0x3f8a3f], tall: 1.25, wide: 1.1, grass: 0x55b04a, floor: 0x4f8a3f, bush: 0x3f9a3a },
   // West. Golden grass and wide, dark live oaks; redwoods in the fog on the ridge; wind-bent grey scrub along the bluffs.
   { n: 'Golden hills', x: -820, z: 120, rx: 430, rz: 900, edge: 0.3, evergreen: true, summer: [0x45602f, 0x4f6a33, 0x3f5a2c], needles: [0x3f6238, 0x466a3c], tall: 0.75, wide: 1.3, grass: 0xc9b25a, floor: 0xa99a58, bush: 0x6a7a45 },

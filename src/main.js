@@ -125,7 +125,7 @@ import { findHerds, herdsKeepOff } from './herds.js';
 import { layClubs } from './clubs.js';
 import { layMotels, motelAt, MOTELS, SHOWER_PRICE } from './motels.js';
 import { createMotelLooks } from './motelMesh.js';
-import { biomeAt, biomeOf, groundAt, HOME } from './biomes.js';
+import { biomeAt, biomeOf, groundAt, strataAt, HOME } from './biomes.js';
 import { sandstone } from './slickrock.js';
 import { freshWind, stepWind, windAt, exposure, fromWord, blowing } from './wind.js';
 import { stepWeather, rainHeavy, rainVeil, rainName, SKIES } from './weather.js';
@@ -147,6 +147,7 @@ import { fitLifts } from './liftlines.js';
 import { layMetro, METRO, stationAt, legs as metroLegs } from './metro.js';
 import { createMetro } from './metroMesh.js';
 import { layMachines, liftWorks, ask as askMachines } from './machines.js';
+import { laySwoops, PILES } from './swoops.js';
 import { layMainStreet } from './mainstreet.js';
 import { MATT, GOSSIP } from './bespoke.js';
 import { buildBench } from './bespokeMesh.js';
@@ -216,6 +217,7 @@ layMachines();           // and what can be stopped and mended there, with the p
 layTowns({ clock: !repairs.on(state) });   // The Big Ring's towns filled in: brick blocks, sidewalks, a square (towns.js)
 layMainStreet();         // the counters along its streets (mainstreet.js)
 world.layTowers();       // the lookout towers' stairs, for feet (towers.js)
+laySwoops();             // Redrock's long lines of banked bends, carved into the slickrock (swoops.js)
 clearThings();           // then whatever tree, bush or fern grows through any of it comes out (clearance.js)
 layFloors();             // and now that nothing more is to be placed, what is built over the ground is there to stand on (floors.js)
 layBogs();               // the cranberry beds, on ground nothing else wanted (bogland.js)
@@ -577,6 +579,7 @@ function skyNow(dt, going) {
   for (const o of bikeMesh.userData.headLenses ?? []) o.material.color.setHex(wornOn ? worn.tint : 0xdfe3e8);
   for (const t of townLights) t.light(night, state.clock);
   nightNow = night;
+  piles?.frame((x, z) => look.at(x, z).snow, camera.position);
   ourTown?.frame(night, sceneClock ?? state.clock, (x, z) => look.at(x, z).snow, camera.position, performance.now() / 1000, (x, z) => look.at(x, z));
   if (homeDays && dt) homeDays.frame(dt, { p: activities.standing() ?? bike, dark: night, snowed: look.at(-90, 0).snow, frozen: world.iced(0), free: !homeDays.on() && !activities.standing() && sceneFree() && !second?.holds, daynight: state.settings.daynight, raining: year.snowing ? 0 : shower });
   for (const h of harbour) h.frame(performance.now() / 1000);
@@ -720,6 +723,20 @@ const roadGap = gapTo(['road', 'gravel']);
 // A trail's edge (Finn, 2026-12-21: "the trails just like have like nicer, kind of clearer boundaries"): the grass or leaf litter
 // in the first metre beside a dirt or rock trail is drawn as a darker, trodden lip, the line real singletrack wears at its sides.
 const trailGap = gapTo(['dirt', 'rock', 'mud']);
+// Rock in layers (biomes.js `strata`): `tone` is what shows at a spot, and slickrock wears it faintly. A line carved in it (world.js carveRock)
+// is worn pale down its middle, and its banks are striped along the bend, so you read the next one as you come to it.
+const layer = [0, 0, 0], tone = new THREE.Color(), toneUp = new THREE.Color(), WORN = new THREE.Color(0xe3b08a);
+const strataTone = (bio, x, y, z, thick) => { strataAt(bio, x, y, z, thick, layer); return tone.setHex(layer[0]).lerp(toneUp.setHex(layer[1]), layer[2]); };
+function slickrock(bio, much, x, y, z, out) {
+  out.lerp(strataTone(bio, x, y, z, 1.5), 0.45 * much);
+  const cut = world.CUTS.length && world.carvedAt(x, z);
+  if (!cut) return;
+  const [d, up] = cut, bank = Math.min(1, up * 1.5);
+  // (the ground is drawn from a point a metre: a stripe under two metres wide, or with a hard edge, would come out as a saw)
+  const band = (at, wide) => Math.max(0, 1 - Math.abs(d - at) / wide);
+  out.lerp(WORN, 0.8 * Math.min(1, Math.max(0, 2.6 - d)));
+  if (bank > 0.05) out.lerp(tone.setHex(bio.strata[2]), 0.95 * bank * Math.min(1, band(3.7, 2.2) * 1.5)).lerp(tone.setHex(bio.strata[3]), 0.9 * bank * Math.min(1, band(6.4, 2) * 1.5)).lerp(tone.setHex(bio.strata[6]), 0.7 * bank * band(9, 2));
+}
 // The far land's ground at (x, z) (farland.js), as tileSteps colours it but by what lies round about, so a trail or a road is not a
 // dot of its own there.
 const farTint = new THREE.Color(), NARROW = new Set(['dirt', 'mud', 'gravel', 'road']);
@@ -736,6 +753,7 @@ function landTint(x, z, y, out) {
     out.copy(palette[name]);
     if (bio && bio[name] != null) out.lerp(farTint.setHex(bio[name]), much);
     if (bio?.slick && name === 'rock') sandstone(x, z, y, 9, out, much);
+    if (name === 'rock' && bio?.strata) slickrock(bio, much, x, y, z, out);
   }
   const drift = Math.max(0, Math.min(1, Math.max(L.snow, world.capAt(x, z)) * 1.6 - 0.6 * speckle(x * 0.21, z * 0.19)));
   if (drift > 0) { const [white, k] = SNOW_ON[name]; out.lerp(white, drift * k); }
@@ -787,6 +805,7 @@ function* tileSteps(tx, tz, cell) {
     const bank = verge ? Math.min(1, drift) : 0;
     if (verge) pos.setY(i, pos.getY(i) - 0.27 * world.VERGE + 0.5 * bank);
     sum.multiplyScalar(0.25);
+    if (bio?.strata && drift < 0.5 && world.surfaceAt(x, z) === 'rock') slickrock(bio, much, x, pos.getY(i), z, sum);
     if (verge) sum.lerp(DITCH, world.VERGE).lerp(SNOW, bank);                        // cut earth
     else if (cell === 1 && !edge && world.surfaceAt(x, z) === 'grass') {
       const t = trailGap(x, z), cut = drift > 0 && t > 0.2 && t < 1.4 && keptAt(x, z, 1) === 'trail' ? drift : 0;
@@ -802,6 +821,8 @@ function* tileSteps(tx, tz, cell) {
   for (let i = 0; i < pos.count - row - 1; i++) {
     const steep = Math.max(Math.abs(pos.getY(i + 1) - pos.getY(i)), Math.abs(pos.getY(i + row) - pos.getY(i))) / cell;
     const own = HOME?.ledge ?? world.LEDGE, bare = own ? own.from + (own.to - own.from) * speckle(pos.getX(i) * 0.13, pos.getZ(i) * 0.13) : 0.42;
+    const striped = !own && steep > 0.34 && i % row < n && groundAt(pos.getX(i), pos.getZ(i), pos.getY(i))[0];
+    if (striped && striped.strata) { sum.fromArray(colors, i * 4).lerp(strataTone(striped, pos.getX(i), pos.getY(i), pos.getZ(i), 3).multiplyScalar(0.9 + 0.2 * speckle(pos.getX(i), pos.getZ(i))), Math.min(1, (steep - 0.34) * 5)).toArray(colors, i * 4); continue; }
     if (steep <= bare || i % row >= n || (world.BERMS.length && world.bermLift(pos.getX(i), pos.getZ(i)) > 0.05)) continue;
     const slick = groundAt(pos.getX(i), pos.getZ(i), pos.getY(i))[0]?.slick;   // (sandstone shows its beds on a cliff too)
     sum.fromArray(colors, i * 4).lerp(slick ? bioGround.setHex(0x9c5f48) : own ? bioGround.setHex(own.hex) : LEDGE, Math.min(slick ? 0.45 : 1, (steep - bare) * 6)).toArray(colors, i * 4);
@@ -1104,6 +1125,8 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
 // A town of our own (ownBuildings.js): its makers are only loaded by a map that has any.
 const ourKinds = world.PIECES.length || world.BUILDINGS.some(b => b.own) ? await import('./ownBuildings.js').catch(e => (console.warn(e), null)) : null;
 const ourTown = ourKinds?.buildOwn({ mirror: MIRROR }) ?? null;
+const piles = PILES.length ? (await import('./piles.js')).buildPiles(PILES) : null;   // Redrock's boulders
+if (piles) scene.add(piles.group);
 if (ourTown) { for (const g of ourTown.groups) scene.add(g); window.ownTown = ourTown; }
 // Buildings: a box with a pyramid roof. Workshops fly an orange flag.
 {
