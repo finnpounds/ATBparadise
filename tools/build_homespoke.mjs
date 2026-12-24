@@ -148,12 +148,13 @@ const LOTS = [
   [-88, -1, 'foursquare', 0xe4d6b4], [-60, -1, 'cape', 0x8fa9b0], [-32, -1, 'duplex', 0xb5533c], [-3, -1, 'saltbox', 0xd9b45a], [25, -1, 'cottage', 0x9aa886], [53, -1, 'foursquare', 0xf0ead8], [82, -1, 'cape', 0xa84a3c], [111, -1, 'saltbox', 0x7f8f9a],
   [-74, 1, 'saltbox', 0xe8e2d0], [-46, 1, 'cottage', 0xc98a4a], [-18, 1, 'cape', 0xe9dfa8], [10, 1, 'foursquare', 0x7d9a8c], [38, 1, 'cottage', 0xd8c8c0],
 ];
-const SIZE_OF = { home: [11, 9, 7], landing: [8, 5.4, 4.9], cottage: [8, 9, 6.5], saltbox: [9, 8, 7], cape: [9, 8, 6], foursquare: [9, 9, 8.5], duplex: [13, 9, 8], lasthouse: [9, 8, 6.5], library: [16, 11, 9], pharmacy: [10, 9, 8], station: [26, 8, 5.5], townhall: [15, 11, 15], shopbrick: [11, 10, 9], shopwood: [9, 9, 7], tophut: [14, 9, 7], lifthut: [6, 5, 4], lighthouse: [7, 7, 18], sunshack: [6, 5, 4], boathouse: [8, 10, 5], barn: [12, 16, 9], farmhouse: [10, 9, 8], bothy: [5, 5, 3.5], mill: [8.4, 9, 10.6], chandlery: [9.6, 7.6, 8] };
+const SIZE_OF = { home: [11, 9, 7], landing: [8, 5.4, 4.9], tripledecker: [8.5, 13, 10.5], tripledecker_l: [8.5, 13, 10.5], cottage: [8, 9, 6.5], saltbox: [9, 8, 7], cape: [9, 8, 6], foursquare: [9, 9, 8.5], duplex: [13, 9, 8], lasthouse: [9, 8, 6.5], library: [16, 11, 9], pharmacy: [10, 9, 8], station: [26, 8, 5.5], townhall: [15, 11, 15], shopbrick: [11, 10, 9], shopwood: [9, 9, 7], tophut: [14, 9, 7], lifthut: [6, 5, 4], lighthouse: [7, 7, 18], sunshack: [6, 5, 4], boathouse: [8, 10, 5], barn: [12, 16, 9], farmhouse: [10, 9, 8], bothy: [5, 5, 3.5], mill: [8.4, 9, 10.6], chandlery: [9.6, 7.6, 8] };
 const lotAt = ([x, side, kind]) => [x, streetZ(x) + side * (3.2 + 6.4 + SIZE_OF[kind][1] / 2)];
 const HOME = [84, streetZ(84) + 3.2 + 7 + 4.5];
 LOTS.forEach((l, i) => { const [x, z] = lotAt(l); SQ['lot' + i] = [x, z, 7, 7, +streetY(x).toFixed(2)]; });
 SQ.home = [HOME[0] + 13, HOME[1] + 2, 25, 11.5, +streetY(84).toFixed(2)];
 SQ.last = [-44, 86, 7, 7, 14.4];
+SQ.laneS = [-242, -18.5, 25, 8, 14.8]; SQ.laneN = [-233, -46.5, 20, 7.5, 15.4];                  // under the triple-deckers
 const LIFTS = [
   { n: 'Town Gondola', kind: 'gondola', from: 'g0', to: 'g1' },
   { n: 'Kettle Chair', from: 'c0', to: 'shelf' },
@@ -859,6 +860,7 @@ const open = [
   { t: 'meadow', n: 'the town', p: box(-222, -26, -84, 112) },
   { t: 'plaza', n: 'the square', p: box(-174, 15, -122, 61) },
   { t: 'plaza', n: 'the south walk', p: box(-218, 77.3, -165, 79.8) }, { t: 'plaza', n: 'the south walk', p: box(-159, 77.3, -88, 79.8) }, { t: 'plaza', n: 'the west walk', p: box(-185.2, 1, -183, 62) }, { t: 'plaza', n: 'the east walk', p: box(-114.7, 9, -112.9, 59) },
+  { t: 'meadow', n: 'Hospital Lane', p: box(-276, -62, -205, 2) },
   { t: 'meadow', n: 'the town green', p: [[-196, -20], [-96, -20], [-70, -150], [-190, -150]] },
   { t: 'meadow', n: 'the station yard', p: box(-362, 8, -288, 84) },
   { t: 'meadow', n: 'the golf green', p: blob(-282, 126, 34, 30, 8) },
@@ -919,6 +921,9 @@ const BUILDINGS = [
   // the rows closed round the square: along the south, and at the north ends of both sides; the north itself stays open, for the mountains
   own('shopwood', -175.2, 86, N1, { sign: 'B-Side Records', seed: 41 }), own('shopbrick', -149.5, 86.4, N1, { sign: 'The Upstairs Inn', seed: 43 }), own('shopwood', -139, 86, N1, { sign: 'Short Back & Sides', seed: 47 }), own('shopbrick', -128.4, 86.4, N1, { sign: 'Second Story Books', seed: 53 }),
   own('shopbrick', -192, 6.4, E1, { sign: 'Nuts & Bolts Hardware', seed: 59 }), own('shopwood', -107, 14.6, W1, { sign: 'Cup & Saucer Diner', seed: 61 }),
+  // Hospital Lane: triple-deckers both sides, as in Somerville, porch over porch over porch (Finn, 2026-12-24: "the triple-deckers are awesome")
+  ...[-223, -232.4, -241.8, -251.2, -260.6].map((x, i) => own(i % 2 ? 'tripledecker_l' : 'tripledecker', x, r1(at2(x, 'Hospital Lane') + 12.4), N1, { seed: i + 1 })),
+  ...[-219, -228.4, -237.8, -247.2].map((x, i) => own(i % 2 ? 'tripledecker' : 'tripledecker_l', x, r1(at2(x, 'Hospital Lane') - 12.4), S1, { seed: i + 7 })),
   own('landing', -29.5, -517.6, E1),
   own('tophut', STORY.tophut.x, STORY.tophut.z, W1), own('lighthouse', -744, -156, E1), own('boathouse', ...e('boat', 0, -0.2), S1), own('barn', -262, 322, S1, { color: 0x9c4233 }), own('farmhouse', -228, 336, S1), { ...shack }, own('chandlery', -375, 446, W1, { wet: 1 }), own('mill', -179.5, 168, N1, { wet: 1 }), own('bothy', ...e('bothy', 0, 0), S1),
 ];
@@ -993,6 +998,7 @@ const PLANTED = [];
   const walls = PIECES.flatMap(p => p[4]?.points ?? p[4]?.line ?? []), put = (x, z, s, k = 1, m = 2.6) => clear(x, z, m) && !walls.some(q => Math.hypot(q[0] - x, q[1] - z) < 2.4) && !PLANTED.some(t => Math.hypot(t[0] - x, t[1] - z) < 5) && PLANTED.push([r1(x), r1(z), r2(s), k]);
   for (let x = -96; x < 134; x += 21) { put(x + 8 + R() * 4, streetZ(x + 10) - 24 - R() * 6, 0.9 + R() * 0.5); if (x < 60) put(x + 8 + R() * 4, streetZ(x + 10) + 25 + R() * 6, 0.8 + R() * 0.5); }          // back yards
   for (const x of [-86, -31, 12, 40, 96, 126]) put(x + 3, streetZ(x) - 6.6, 0.75 + R() * 0.25, 1, 2.2);                                      // and a few on the street itself
+  for (let x = -98; x < 140; x += 13) for (const s of [-1, 1]) { const at = x + s * 3 + R() * 2; if (at < -54 || at > -38) put(at, streetZ(x) + s * (6.9 + R() * 0.8), 0.62 + R() * 0.26, 1, 2.2); }          // maples down both sides of Spoke Street
   for (let x = -260; x < 330; x += 19) if (!(x > -186 && x < -88)) put(x + R() * 6, at2(x, 'Lake Road') + (x > 40 && x < 330 ? -7.5 : 8.5), 0.9 + R() * 0.45);   // the road out along the lake
   for (let k = 0; k < 7; k++) put(-176 + k * 17, -9 - (k % 2) * 3, 0.85 + R() * 0.3);
   for (let i = 0; i < 9; i++) for (let j = 0; j < 7; j++) put(-212 + i * 11.5 + (j % 2) * 3, 216 + j * 11.5, 0.5 + R() * 0.12, 1, 2.4);        // the orchard, in rows
@@ -1129,9 +1135,9 @@ const places = {
   gliders: [{ name: 'Kite Hill Launch', x: STORY.launch.x, z: STORY.launch.z }, { name: 'West Top Launch', x: -396, z: -548 }],
   helipad: { name: 'Quiet Road Pad', x: STORY.helipad.x, z: STORY.helipad.z },
   canoes: [{ n: 'the boathouse', ...(([x, z]) => ({ x: r1(x), z: r1(z) }))(lk('The Long Look', -100, 3)) }],
-  courseNear: [-590, 20, 130], hushed: [[-591, -411, 40], [-60, 30, 300], [260, 60, 300], [600, -60, 200], [-62, 554, 60], [362, 168, 60]],
+  courseNear: [-590, 20, 130], hushed: [[-591, -411, 40], [170, 330, 100], [-470, 200, 110], [-170, 290, 70], [358, 269, 90], [-60, 30, 300], [260, 60, 300], [600, -60, 200], [-62, 554, 60], [362, 168, 60]],
   sprints: [['Fresh Bread', 26], ['Best Day', 26], ['Fernway', 24], ['Old Friend', 24], ['Kite Line', 24], ['Long Look Loop', 24], ['Golden Hour', 24], ['Lantern Wood', 22], ['Edge of Everything', 22], ['Early Bird', 24]],
-  sights: SIGHTS, lamps: [], mown: [[-150, 42, 74], [-222, 82, 16], [-84, 82, 18], [52, 103, 3.2], ...Array.from({ length: 11 }, (_, i) => [52 + i * 4, r1(103 + i * 0.4), 4.2]), ...Array.from({ length: 4 }, (_, i) => [r1(347 - 0.717 * i * 2.6), r1(160 + 0.697 * i * 2.6), 3.6]), [r1(CORNER.P[0] + CORNER.u[0] * 9 - CORNER.left[0] * 3), r1(CORNER.P[1] + CORNER.u[1] * 9 - CORNER.left[1] * 3), 8], ...BEND.solids.filter(q => q[2] === 0.6).map(q => [q[0], q[1], 1.9])],
+  sights: SIGHTS, lamps: [], mown: [[-240, -30, 32], ...Array.from({ length: 13 }, (_, i) => [-100 + i * 19, r1(streetZ(-100 + i * 19)), 21]), [-150, 42, 74], [-222, 82, 16], [-84, 82, 18], [52, 103, 3.2], ...Array.from({ length: 11 }, (_, i) => [52 + i * 4, r1(103 + i * 0.4), 4.2]), ...Array.from({ length: 4 }, (_, i) => [r1(347 - 0.717 * i * 2.6), r1(160 + 0.697 * i * 2.6), 3.6]), [r1(CORNER.P[0] + CORNER.u[0] * 9 - CORNER.left[0] * 3), r1(CORNER.P[1] + CORNER.u[1] * 9 - CORNER.left[1] * 3), 8], ...BEND.solids.filter(q => q[2] === 0.6).map(q => [q[0], q[1], 1.9])],
   hides: [[-190, 95, 'behind the bike shop'], [-98, 41, 'behind the café']],
 };
 const N3 = 0xe0662a, MAPLE = [0xe0662a, 0xe8892c, 0xd0432e, 0xf0b040, 0xe8a030, 0xc93a2a, 0xb8b040], GOLD = [0xf0c040, 0xe8b030, 0xf4d060, 0xe0a030];
