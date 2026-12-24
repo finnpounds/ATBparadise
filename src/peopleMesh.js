@@ -202,7 +202,6 @@ export function live(me, dt, want) {
   if (want.talk && (S.beatT -= dt) < 0) { S.beatT = 0.7 + Math.random() * 1.1; S.side = Math.random() < 0.3 ? 0 : Math.random() < 0.5 ? 1 : 2; }   // neither, the left, both
   S.squat += ((want.squat ?? 0) - S.squat) * ease(dt, 4);
   S.dance += ((want.beat != null ? 1 : 0) - S.dance) * ease(dt, 5);
-  S.sit = want.sit ? 1 : 0;   // sat on an edge, the feet hanging: y is the edge's height (the second story's roof)
   if (S.gest && (S.gest.t += dt) > S.gest.lasts) S.gest = null;
   me.position.set(S.x, S.y, S.z); me.rotation.set(0, S.yaw, 0);
   solve(me, dt, want);
@@ -226,17 +225,17 @@ function bend(a, b, l1, l2, tx, ty, tz) {
   return mid.copy(a).addScaledVector(dir, at).addScaledVector(a3.normalize(), out);
 }
 function solve(me, dt, want) {
-  const S = me.userData.life, rig = me.userData.held, k = S.k, t = S.t, G = gait(S.speed), go = S.go, D = S.dance, sat = S.sit ? 1 : 0, sq = sat ? 0 : S.squat, still = (1 - go) * (1 - D) * (1 - sq) * (1 - sat);
+  const S = me.userData.life, rig = me.userData.held, k = S.k, t = S.t, G = gait(S.speed), go = S.go, D = S.dance, sq = S.squat, still = (1 - go) * (1 - D) * (1 - sq);
   const gest = S.gest, g = gest?.name, gt = gest ? gest.t : 0, on = gest ? smooth(clamp(Math.min(gt / 0.3, (gest.lasts - gt) / 0.35), 0, 1)) : 0;
   const o = want.off && want.off.t < 1 ? want.off.t : 1, hold = want.sesh?.hold ?? null, lift = want.lift ?? 0;
   const beat = want.beat ?? 0, pb = Math.PI * beat, way = want.dance ?? 0;
   // Hips: over the leg that bears the weight, bobbing with the stride, down to squat, going with the music.
   const w = S.weight * still, laugh = g === 'laugh' ? on : 0, breath = Math.sin(t * 1.55), shuffle = S.turning * (1 - go) * (1 - D);
-  const hy0 = sat ? 0.1 * k + 0.004 * breath : HIP * k + 0.03 * still - 0.012 * Math.abs(w) - G.bob * go * Math.abs(Math.sin(S.step)) - 0.02 * go - D * (0.03 + 0.06 * Math.abs(Math.sin(pb))) - 0.44 * k * sq - (o < 1 ? 0.02 : 0);
+  const hy0 = HIP * k + 0.03 * still - 0.012 * Math.abs(w) - G.bob * go * Math.abs(Math.sin(S.step)) - 0.02 * go - D * (0.03 + 0.06 * Math.abs(Math.sin(pb))) - 0.44 * k * sq - (o < 1 ? 0.02 : 0);
   const hX = 0.035 * w * k + D * 0.045 * Math.sin(pb), hipYaw = D * 0.22 * Math.sin(pb / 2) + 0.05 * w, hipRoll = 0.055 * w - D * 0.06 * Math.sin(pb);
   set(HIPS, hX, hy0, -0.12 * sq * k, 0.1 * sq, hipYaw + 0.5 * G.twist * Math.sin(S.step) * go, hipRoll);
   // Chest: on the hips, level again over them; breathing, leaning into a walk, turned a little to what they look at.
-  const lookY = S.lookYaw, lean = G.lean * go + 0.012 * breath - 0.02 * still + 0.42 * sq + 0.13 * sat + D * 0.05 * Math.cos(pb * 2) - 0.1 * laugh + 0.05 * laugh * Math.sin(gt * 26) + (g === 'offer' || g === 'give' || g === 'take' ? 0.09 * on : 0) + 0.03 * S.talk * Math.sin(t * 2.3);
+  const lookY = S.lookYaw, lean = G.lean * go + 0.012 * breath - 0.02 * still + 0.42 * sq + D * 0.05 * Math.cos(pb * 2) - 0.1 * laugh + 0.05 * laugh * Math.sin(gt * 26) + (g === 'offer' || g === 'give' || g === 'take' ? 0.09 * on : 0) + 0.03 * S.talk * Math.sin(t * 2.3);
   const chestYaw = 0.25 * lookY - G.twist * Math.sin(S.step) * go - hipYaw * 0.6 * D + 0.04 * S.talk * Math.sin(t * 1.7);
   set(CHEST, hX, hy0, -0.12 * sq * k, lean, chestYaw, -0.7 * hipRoll);
   // Head: the rest of the look, and what it says: a nod, a tilt.
@@ -260,7 +259,6 @@ function solve(me, dt, want) {
       const e = clamp(o / 0.75, 0, 1), arc = Math.sin(Math.PI * e);
       if (i) a2.x += 0.1 * (1 - e); else { a2.x += (-0.12 - 0.35 * arc) * (1 - e * 0.6); a2.y += 0.78 * arc * k; a2.z -= 0.5 * arc * k; toe += 0.9 * arc; }
     }
-    if (sat) { a2.set(s * 0.115 * k, (-0.33 + 0.012 * Math.sin(t * 1.1 + i * 2 + S.seed)) * k, (0.47 + 0.05 * Math.sin(t * 0.8 + i * 2.6 + S.seed)) * k); toe = 0.18; out = s * 0.1; }
     bend(a1, a2, THIGH * k, SHIN * k, s * (0.12 + 0.35 * sq + 0.1 * free), 0.05, 1);
     segment(b + THIGH_B, a1, mid); segment(b + SHIN_B, mid, a2);
     set(b + FOOT_B, a2.x, a2.y - 0.05, a2.z + 0.04, toe, out, 0);
@@ -275,7 +273,6 @@ function solve(me, dt, want) {
     else if (rest === 2 && !hold && S.go < 0.3) { T.set(-s * 0.1 * k, (i ? 0.27 : 0.22) * k, (i ? 0.19 : 0.165) * k).applyMatrix4(mats[CHEST]); ex = s; ey = -0.9; ez = 0.1; curl = 0.3; flat = 0.2; }   // arms folded
     else if (rest === 3 && S.go < 0.3) { T.set(s * 0.165 * k, -0.07 * k, 0.05 * k).applyMatrix4(mats[HIPS]); ex = s * 0.8; ez = -1; curl = 0.7; }                                                       // in the pockets
     else T.set(a1.x + s * 0.06 * k, a1.y - 0.955 * (UPPER + FORE) * k, a1.z + 0.05 * k);                                                                                                               // loose
-    if (sat && !busy && !mine) { T.set(s * (0.16 + 0.1 * (S.seed % 1)) * k, 0.2 * k, 0.3 * k); ex = s * 0.45; ey = -0.5; ez = -0.9; curl = 0.35; flat = 0.7; }        // on the thighs
     if (go > 0.02 && !busy && !mine) {                          // swung with the stride
       const pump = s * Math.sin(S.step), q1 = G.arm * pump + 0.04, q2 = q1 + G.bend + 0.1;
       a2.set(a1.x + s * 0.05 * k, a1.y - (UPPER * Math.cos(q1) + FORE * Math.cos(q2)) * k, a1.z + (UPPER * Math.sin(q1) + FORE * Math.sin(q2)) * k);
