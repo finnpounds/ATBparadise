@@ -8,7 +8,7 @@ import { MAP_ID } from './maps.js';
 import { solidly } from './homePlots.js';
 
 export const KINDS = ['sauna', 'balloon', 'market', 'bar', 'phone', 'leaves'];
-export const COZY = { on: false, boxes: [], floors: [] };
+export const COZY = { on: false, boxes: [], floors: [], piles: [] };
 const bare = (x, z) => world.height(x, z, false);
 // A thing's own frame, as the country things have it: `v` along the way it faces and `u` to its right, metres.
 export const at = (P, u, v) => [P.x + Math.sin(P.a) * v + Math.cos(P.a) * u, P.z + Math.cos(P.a) * v - Math.sin(P.a) * u];
@@ -100,6 +100,7 @@ export function stepBalloon(b, burn, dt, floor, from) {
   b.heat += (burn ? 0.36 : -0.075 - 0.05 * Math.max(0, b.heat)) * dt; b.heat = Math.max(-0.75, Math.min(1, b.heat));
   const up = b.y - floor, want = b.heat * 5.2, [wx, wz] = aloft(Math.max(0, up), from, b.x, b.z), g = 1 - Math.exp(-dt / 1.6);
   b.vy += (want - b.vy) * (1 - Math.exp(-dt / 1.1)); if (b.y > 330 && b.vy > 0) b.vy *= 0.9;
+  const slow = -Math.max(0.8, up * 0.16); if (b.vy < slow) b.vy += (slow - b.vy) * (1 - Math.exp(-dt / 0.12));                        // the pilot takes the last 80 ft gently, whatever you do
   if (up <= 0.02) { b.vx *= Math.exp(-dt * 4); b.vz *= Math.exp(-dt * 4); if (b.vy < 0) { b.thud = -b.vy; b.vy = 0; } } else { b.vx += (wx - b.vx) * g; b.vz += (wz - b.vz) * g; }
   b.x += b.vx * dt; b.z += b.vz * dt; b.y = Math.max(floor, b.y + b.vy * dt);
   return b;

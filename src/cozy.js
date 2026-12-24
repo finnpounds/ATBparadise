@@ -46,7 +46,7 @@ export function createCozy(d) {
   const MAKE = {
     sauna: () => put(M.saunaMesh((u, v) => height(...at(SAUNA, u, v))), SAUNA),
     bar: () => put(M.barMesh(), BAR), phone: () => put(M.phoneMesh(ground(PHONE)), PHONE),
-    market: () => { const g = put(M.marketMesh(), MARKET); g.folk = marketFolk(); g.folk.air = d.air; g.folk.all.forEach(p => scene.add(p)); MARKET.stand(true); return g; },
+    market: () => { const g = put(M.marketMesh(), MARKET); g.folk = marketFolk(); g.folk.air = d.air; g.folk.all.forEach(p => { p.castShadow = false; scene.add(p); }); MARKET.stand(true); return g; },
     balloon: () => { const g = put(M.balloonMesh(), BALLOON); g.man = pilot(); scene.add(g.man); return g; },
     leaves: () => { const g = new THREE.Group(); g.piles = M.pilesMesh(COZY.piles, height); g.add(...g.piles); scene.add(g); g.updateMatrixWorld(true); return g; },
   };
