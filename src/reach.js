@@ -13,7 +13,7 @@ export const VIEWS = { near: 0.75, normal: 2.2, far: 3.2, farther: 4.8, farthest
 const SLOW = 21, EASY = 18.5, HOLD = 8, OUT = 0.35, IN = 0.8;   // ms a frame, the same, s, and how fast it goes out and comes in, a second (guesses)
 
 export function createReach(first) {
-  let k = first, ceiling = Infinity, ms = 16, slowFor = 0, again = 60, rest = 0, crowdFor = 0, wished = null, wants = first, warm = 0;
+  let k = first, ceiling = Infinity, ms = 16, slowFor = 0, again = 60, rest = 0, crowdFor = 0, wished = null, wants = first, warm = 0, tried = false;
   return {
     get now() { return k; },
     // The most it may be, crowds and unmade ground aside: how far out the ground is worth making.
@@ -27,8 +27,10 @@ export function createReach(first) {
       slowFor = ms > SLOW ? slowFor + t / 1000 : 0;
       rest += t / 1000;
       if (slowFor > 2 && Math.min(k, ceiling) > BASE) {
-        ceiling = Math.max(BASE, k * 0.75); slowFor = 0; again = Math.min(960, rest < again * 1.5 ? again * 2 : again); rest = 0; ms = 16;
-      } else if (rest > again && ceiling < wants && ms < EASY) { ceiling *= 1.25; rest = 0; }
+        ceiling = Math.max(BASE, k * 0.75); slowFor = 0; rest = 0; ms = 16;
+        if (tried) again = Math.min(960, again * 2);   // going out again was too much: longer till the next try
+        tried = false;
+      } else if (rest > again && ceiling < wants && ms < EASY) { ceiling *= 1.25; rest = 0; tried = true; }
     },
     frame(dt, { setting, crowd, ready }) {
       wants = Math.max(VIEWS[setting] ?? VIEWS.normal, wished ?? 0);
