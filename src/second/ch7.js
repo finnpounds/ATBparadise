@@ -196,7 +196,7 @@ export function steps(D) {
 
   // ---- Showing off for nobody ----
   function* drop() {
-    const p = P.kendama, f = p.face, at = ground(p.x, p.z); S.dark = 1; clock(21.9); D.host.month(JULY); D.sky('clear', { wind: 0 }); D.park(p, 2.6, 2.7, 1.1);
+    const p = P.kendama, f = p.face, at = ground(p.x, p.z); S.dark = 1; clock(19.85); D.host.month(JULY); D.sky('clear', { wind: 0 }); D.park(p, 2.6, 2.7, 1.1);
     const arm = createArm(scene, { s: -1, bare: true }); S.add(arm.root); const E = D.eyes({ ...p, pitch: -0.25 });
     // Something has been put in his hand while he was away.
     const lunch = sandwich(), h2 = lunch.halves[0]; const bite = new THREE.Group(); h2.position.set(0, 0, 0); h2.rotation.set(0, 0, 0); bite.add(h2); S.add(bite); let up = 0;
@@ -217,7 +217,7 @@ export function steps(D) {
     yield* D.home(function* (Hh) { yield* falls(Hh); }, { night: true });
   }
   function* falls(H) {
-    const Q = dim(H), { l } = H.deskThings(), arm = Q.arm({ s: 1 }), plaster = Q.arm({ s: -1, cast: true }), cat = theCat(), ken = H.hung, hook = H.hook, K0 = ken.ken.position.clone(), M0 = ken.tama.position.clone(), KQ = ken.ken.quaternion.clone(); Q.add(cat.root); cat.at(0.62, 0.012, 0.62, -2.3); l.screen.draw({ lines: [], square: 2 }); arm.hide();
+    const Q = dim(H), { l } = H.deskThings(), arm = Q.arm({ s: 1 }), plaster = Q.arm({ s: -1, cast: true }), cat = theCat(), ken = H.hung, hook = H.hook, K0 = ken.ken.position.clone(), M0 = ken.tama.position.clone(), KQ = ken.ken.quaternion.clone(); Q.add(cat.root); cat.at(0.62, 0.012, 0.62, -2.3); l.screen.draw({ lines: [], square: 2 }); arm.hide(); H.hemi.intensity = 2.6;
     Q.later(() => { ken.ken.position.copy(K0); ken.tama.position.copy(M0); ken.ken.quaternion.copy(KQ); });
     // On the boards, rolling, the string after it.
     const fl = 0.03 - hook.y, at = (g, x, y, z) => g.position.set(x - hook.x, y - hook.y, z - hook.z); let x = -0.25, v = 0.62, roll = 0, tx = 0.05, tv = 0.95, t = 0, hold = null; ken.g.children.forEach(o => { if (o !== ken.ken && o !== ken.tama) o.visible = false; });
