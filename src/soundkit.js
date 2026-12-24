@@ -377,6 +377,20 @@ export function hullLoop(sr, seed = 23) {
   return normalise(seamless(x, len, sr));
 }
 
+// The helicopter's rotor from outside (Finn, 2026-12-24): the soft double beat of the blades, a low thump and a breath of air each, no two quite
+// alike, over a faint low hum. Kept under 700 Hz: a steady rush would read as wind, which he doesn't want. A loop of ROTOR.beats.
+export const ROTOR = { hz: 11, beats: 22 };
+export function rotorLoop(sr, seed = 61) {
+  const r = seeded(seed), len = ROTOR.beats / ROTOR.hz, fade = 0.08, x = new Float32Array(Math.ceil((len + fade) * sr));
+  for (let k = 0; k <= ROTOR.beats; k++) {
+    const at = Math.floor(k / ROTOR.hz * sr), a = (k % 2 ? 0.8 : 1) * r.range(0.92, 1.05);
+    thump(x, at, 96, 50, 0.085, 0.8 * a, sr);
+    noiseBurst(x, at, 0.075, [['lp', 520, 0.7], ['hp', 90, 0.7]], u => Math.sin(Math.PI * u) ** 1.5, 0.9 * a, sr, r);
+  }
+  for (let i = 0; i < x.length; i++) x[i] += 0.05 * Math.sin(TAU * 66 * i / sr) + 0.03 * Math.sin(TAU * 132 * i / sr);
+  return normalise(seamless(x, len, sr));
+}
+
 // ---- The world round you (Finn, 2026-12-21: "just focus on ambient sound being nice in the game"). Loops, each long enough that
 // it isn't heard going round; ambience.js says which are heard when, sound.js plays each twice, half a loop apart, left and right,
 // so it sits round you. They are made at the lowest sample rate their brightest part needs, to be quick to make.

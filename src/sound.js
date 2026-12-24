@@ -64,7 +64,7 @@ export function createSound() {
   const todo = [];                    // soundkit renders still to make, one a frame, so starting the sound never stalls a frame
   let skidLoose, skidHard, padRim, padDisc, chainLoop, buffet, rotor, rotorGain, wasGrounded = true, wasWet = 0;
   let roller;                         // the tyres on the ground (tyres.js)
-  let volume = 0.6, partyAt = 0, partyStep = 0, hullBed, hullAt = 0;
+  let volume = 0.6, partyAt = 0, partyStep = 0, hullBed, hullAt = 0, rotorBed = null;
 
   // ---- Rendering small metal sounds once, into buffers ----
   // partials: [[Hz, decay seconds, loudness]]; tick: [decay seconds, loudness] of a noise click at the start.
@@ -891,6 +891,20 @@ export function createSound() {
       hullBed.gain.gain.setTargetAtTime(0.012 + 0.05 * k ** 1.3, hullAt, 0.25);
       hullBed.src.playbackRate.setTargetAtTime(0.8 + 0.35 * k, hullAt, 0.3);
     },
+    // The helicopter, called every frame it is about: spin 0 to 1 (its rotor), how far off (m) and which side (-1 to 1). It dies away by itself
+    // when no longer called. Slower and lower as the rotor runs down, duller and softer with distance, out of hearing by 600 m.
+    rotor(spin, dist = 0, side = 0) {
+      if (!ctx) return;
+      if (!rotorBed) { if (spin > 0.2) { rotorBed = 'coming'; offThread(['rotorLoop', ctx.sampleRate], x => { rotorBed = bed(toBuffer(x), 'lowpass', 600, 0.5); rotorBed.pan = ctx.createStereoPanner(); rotorBed.gain.disconnect(); rotorBed.gain.connect(rotorBed.pan).connect(out); }); } return; }
+      if (rotorBed === 'coming') return;
+      const t = ctx.currentTime, near = 1 / (1 + (dist / 28) ** 1.35) * Math.max(0, 1 - dist / 600), g = rotorBed.gain.gain;
+      g.cancelScheduledValues(t);
+      g.setTargetAtTime(0.12 * Math.max(0, spin - 0.12) ** 1.4 * near, t, 0.15); g.setTargetAtTime(0, t + 0.35, 0.25);
+      rotorBed.src.playbackRate.setTargetAtTime(0.35 + 0.65 * spin, t, 0.15);
+      rotorBed.filter.frequency.setTargetAtTime(180 + 620 * near, t, 0.2);
+      rotorBed.pan.pan.setTargetAtTime(0.6 * Math.max(-1, Math.min(1, side)), t, 0.2);
+    },
+    dial() { [[697, 1209], [770, 1336], [852, 1336]].forEach((f, k) => f.forEach(freq => blip({ type: 'sine', at: k * 0.13, freq, len: 0.08, vol: 0.035 }))); for (const at of [0.7, 1.35]) for (const freq of [440, 480]) blip({ type: 'sine', at, freq, len: 0.4, vol: 0.02 }); },   // three keys and two rings, small, as from a phone at your ear
     plop(big = 0.5) { blip({ type: 'sine', freq: rnd(500, 700) - big * 200, to: rnd(1100, 1500), len: 0.05 + big * 0.05, vol: 0.06 + big * 0.1, wet: 0.2 }); blip({ noise: true, freq: 900, len: 0.08 + big * 0.2, vol: 0.04 + big * 0.1 }); },
     rise() { blip({ type: 'sine', freq: rnd(260, 340), to: rnd(700, 900), len: 0.07, vol: 0.12, wet: 0.25 }); blip({ noise: true, at: 0.02, freq: 1400, len: 0.12, vol: 0.05 }); },
     tick() { blip({ type: 'triangle', freq: 1800, to: 1200, len: 0.025, vol: 0.1 }); },

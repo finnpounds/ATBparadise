@@ -13,32 +13,16 @@ import { gliderMesh, createPilot, lineMesh } from './gliderMesh.js';
 import { planRun, takeOff, swungBack, handsDown, gap, prone, standing, between, touchIn, stepFlare, letGo, smooth } from './pilotpose.js';
 import * as US from './units.js';
 import * as helifix from './helifix.js';
+import * as call from './helicall.js';
+import { heliMesh, heliPilot, createWash } from './heliMesh.js';
 
 const mats = {};
 const mat = (c, two = false) => mats[c + (two ? 'd' : '')] ??= new THREE.MeshLambertMaterial({ color: c, side: two ? THREE.DoubleSide : THREE.FrontSide });
 const box = (g, w, h, d, c, at, turn = [0, 0, 0]) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); o.position.set(...at); o.rotation.set(...turn); o.castShadow = true; g.add(o); return o; };
 const SAILS = [[0xe4572e, 0xf2c14e], [0x2e86ab, 0xf6f5ae], [0x7b2d8b, 0xf2a65a], [0x1b998b, 0xfffd82], [0xd7263d, 0xf4f4f8], [0xf18f01, 0x2e4057], [0x3a86ff, 0xffbe0b]];
-// The helicopter (nose along +z, skids on y = 0): the red cabin, the bubble, the tail boom and fin, skids, the main and tail
-// rotors (turned by whoever flies or idles it), and a carrier for the bike on the right-hand side, outboard of the skid.
-export function heliMesh() {
-  const body = new THREE.Group();
-  box(body, 1.7, 1.5, 2.6, 0xd7263d, [0, 1.45, 0.3]);
-  box(body, 1.5, 0.9, 1.0, 0x1d2730, [0, 1.6, 1.75]);               // the bubble
-  box(body, 0.35, 0.4, 3.6, 0xd7263d, [0, 1.85, -2.6]);
-  box(body, 0.1, 1.1, 0.6, 0xf2efe6, [0, 2.3, -4.2]);
-  box(body, 0.5, 0.3, 0.5, 0x3a3f46, [0, 2.3, 0.3]);
-  for (const sx of [-0.95, 0.95]) { box(body, 0.1, 0.1, 3, 0x3a3f46, [sx, 0.1, 0.4]); for (const sz of [-0.5, 1.2]) box(body, 0.07, 0.75, 0.07, 0x3a3f46, [sx * 0.9, 0.45, sz]); }
-  box(body, 0.06, 0.06, 2.2, 0x222222, [-1.45, 0.32, 0.3]);         // the bike carrier, out past the right skid
-  for (const sz of [-0.5, 1.1]) box(body, 0.55, 0.05, 0.05, 0x222222, [-1.2, 0.3, sz]);
-  const rotor = new THREE.Group(); rotor.position.set(0, 2.55, 0.3); body.add(rotor);
-  box(rotor, 9, 0.05, 0.28, 0x2b2f33, [0, 0, 0]); box(rotor, 0.28, 0.05, 9, 0x2b2f33, [0, 0, 0]);
-  const tail = new THREE.Group(); tail.position.set(0.12, 2.3, -4.2); body.add(tail);
-  box(tail, 0.04, 1.5, 0.14, 0x2b2f33, [0, 0, 0]);
-  return { body, rotor, tail };
-}
-
-export function createFlying({ scene, camera, bike, state, sound, toast, setRider, bikeMesh, poseBike, look, save, menu, putBike, who = null, sun = () => 1, landed = () => {}, seen = () => 1, tell = () => {}, mend = () => {} }) {
+export function createFlying({ scene, camera, bike, state, sound, toast, setRider, bikeMesh, poseBike, look, save, menu, putBike, who = null, sun = () => 1, landed = () => {}, seen = () => 1, tell = () => {}, mend = () => {}, compass = () => '', snow = () => 0, afoot = () => null, light }) {
   const LAUNCHES = world.GLIDERS.map((l, i) => ({ ...l, i }));
+  call.unlock(state);                                  // one island's is yours to fly: it comes when called on all of them (helicall.js)
   const PAD = world.HELIPAD, under = (x, z) => world.height(x, z, false);   // the ground the ramps and the pad are built on (floors.js)
   // ---- The launches: a plank ramp tipped down the hill, a windsock, and a glider standing on its base bar. ----
   const sites = LAUNCHES.map(l => {
@@ -59,20 +43,20 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     return { l, g, wing };
   });
   // ---- The helipad: a grey pad with a white H, and a helicopter whose rotor idles round. ----
-  let heli = null, rotor = null, tailRotor = null, padBody = null, padSpot = null, broke = null;
+  let heli = null, padHeli = null, padBody = null, padSpot = null, broke = null;
   if (PAD) {
     const g = new THREE.Group(), { back, y: top } = heliPad(), y = top - 0.05, down = y - under(PAD.x, PAD.z);   // the pad lies behind where you stand, away from the path (floors.js)
     const padG = new THREE.Group(); padG.position.set(0, 0, 8); g.add(padG);
     const disc = new THREE.Mesh(new THREE.CylinderGeometry(6, 6.3, 1.6, 20), mat(0x6d7278)); disc.position.y = -0.75; disc.receiveShadow = true; padG.add(disc);
     for (const sx of [-1.1, 1.1]) box(padG, 0.4, 0.02, 3, 0xf2efe6, [sx, 0.06, 0]);
     box(padG, 2.2, 0.02, 0.4, 0xf2efe6, [0, 0.06, 0]);
-    const hm = heliMesh(), body = hm.body; rotor = hm.rotor; tailRotor = hm.tail; padBody = body;
+    padHeli = heliMesh(); const body = padBody = padHeli.body;
     body.position.set(0, 0.05, 0); body.rotation.y = 0.5; padG.add(body);
     // Grounded (helifix.js): the engine's cowl off and lying by the skid, the works showing, a red tag on the door.
     broke = new THREE.Group(); body.add(broke);
     box(broke, 0.9, 0.35, 0.8, 0x8a9096, [0, 2.32, 0.3]); box(broke, 0.3, 0.5, 0.3, 0xb8862f, [0.45, 2.3, -0.3]);
     for (const s of [-1, 1]) box(broke, 1.1, 0.06, 0.9, 0xd7263d, [s * 2.3, 0.12, -1.3], [0, 0.5 * s, 0.12]);
-    for (const s of [-1, 1]) box(broke, 0.03, 0.42, 0.26, 0xffc24a, [s * 0.87, 1.5, 0.9]);
+    for (const s of [-1, 1]) box(broke, 0.03, 0.42, 0.26, 0xffc24a, [s * 0.97, 1.42, 0.05]);
     box(g, 0.1, 2.4, 0.1, 0x3a3a3a, [-2.2, 1.2 - down, 1.2]);                // a sign post by where you stand
     box(g, 1.6, 0.5, 0.06, 0x1f3b5a, [-2.2, 2.2 - down, 1.2]);
     g.position.set(PAD.x, y, PAD.z); g.rotation.y = back;
@@ -336,7 +320,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     if (f || run || hf || Math.hypot(bike.vx, bike.vz) > 3) return null;
     const l = LAUNCHES.find(l => Math.hypot(l.x - bike.x, l.z - bike.z) < 6);
     if (l) return { label: `fly the hang glider off the ${l.name}`, go: () => start(l) };
-    if (parked && Math.hypot(parked.x - bike.x, parked.z - bike.z) < 8) return { label: 'the helicopter: fly it or send it home', go: () => parkedCard(), card: true };
+    if (parked && Math.hypot(parked.x - bike.x, parked.z - bike.z) < 8) return { label: 'the helicopter: fly it or send it away', go: () => parkedCard(), card: true };
     if (atPad(bike.x, bike.z) && helifix.grounded(state)) return { label: padSay(), go: lookOver };
     if (atPad(bike.x, bike.z)) return { label: `${PAD.name}: take the helicopter up`, go: heliCard };
     return null;
@@ -346,10 +330,10 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
   const padSay = () => helifix.ready(state, seen()) ? 'fix the helicopter' : `look over the helicopter (chart ${helifix.percent(seen())}% of ${helifix.needed}%)`;
   function lookOver() {
     if (!helifix.ready(state, seen())) { log().looked = 1; save(); return tell("The helicopter won't fly yet", helifix.why(seen())); }
-    mend({ at: [padSpot.x, padSpot.z], stand: helifix.standBy(padSpot), J: helifix.JOB }, () => { helifix.fix(state); save(); });
+    mend({ at: [padSpot.x, padSpot.z], stand: helifix.standBy(padSpot), J: helifix.JOB }, () => { helifix.fix(state); call.unlock(state); save(); });
   }
   function heliCard() {
-    const fly = homing ? { label: 'It is on its way', note: 'Flying itself back here now', go() {} } : parked
+    const fly = homing ? (homing.to === 'you' ? { label: 'It is out on a call', note: 'On its way to where you rang from', go() {} } : { label: 'It is on its way', note: 'Flying itself back here now', go() {} }) : parked
       ? { label: 'Fly it yourself', note: `It's parked where you left it, ${US.far(Math.hypot(parked.x - PAD.x, parked.z - PAD.z))} off`, go() { toast('The helicopter is out where you set it down: fly it from there.', 4); } }
       : { label: 'Fly it yourself', note: 'The left stick flies it, R2 climbs, L2 comes down; set down anywhere dry and get out', go: heliStart };
     menu(`${PAD.name}: the helicopter`, [fly, ...(parked ? [{ label: 'Have it fly back here', note: 'It comes by itself and sets down on the pad', go: sendHome }] : []), ...[...LAUNCHES].sort((a, b) => world.height(b.x, b.z) - world.height(a.x, a.z)).map(l => ({
@@ -360,30 +344,66 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
   // Parked where you set it down: fly it on, or leave it behind (Finn, 2026-12-22). bring: on foot, the bike comes to you first, to go aboard.
   function parkedCard(bring = () => true) {
     menu('The helicopter', [{ label: 'Fly it', note: 'You and the bike, from here', go: () => { if (bring()) heliStart(); } },
-      { label: `Send it back to the ${PAD.name}`, note: 'It flies itself home and waits there', go: sendHome }]);
+      { label: 'Send it away', note: PAD ? `It flies itself home to the ${PAD.name} and waits there` : 'Back over the water it goes. Call it whenever you want it', go: sendHome }]);
   }
   function sendHome() {
-    homing = createHeli(parked.x, parked.z, parked.y, parked.heading);
+    if (homing) { if (homing.to === 'home') return; }
+    else if (parked) homing = createHeli(parked.x, parked.z, parked.y, parked.heading);
+    else return;
     parked = null;
-    toast(`Off it goes, back to the ${PAD.name}. It knows the way.`, 5);
+    homing.to = 'home';
+    if (!PAD) homing.exit = call.edgeFrom(homing.x, homing.z);
+    toast(PAD ? `Off it goes, back to the ${PAD.name}. It knows the way.` : 'Off it goes, back over the water. Call it whenever you want it.', 5);
+  }
+  // ---- Called on the phone (helicall.js): it flies in from its pad, or off the sea on an island with none, and sets down near you. ----
+  const callable = () => call.callable(state);
+  // How the phone puts it: { label, note, go } for the call, and one to send it off while it is out. at: where you stand.
+  function phoneRows(at, rang = () => {}) {
+    if (!callable()) return helifix.grounded(state) && (log().looked || helifix.ready(state, seen())) ? [{ label: 'The helicopter: grounded', note: helifix.ready(state, seen()) ? `Fix it at the ${PAD.name} and it comes when you call` : `It takes ${helifix.needed}% of the island on the chart, and you have ${helifix.percent(seen())}%`, go() {} }] : [];
+    if (hf || f || run) return [];
+    const coming = homing?.to === 'you', d = parked && Math.hypot(parked.x - at.x, parked.z - at.z), here = parked && d < call.CALL.near;
+    const out = [];
+    if (coming) out.push({ label: 'The helicopter is on its way', note: `About ${call.eta(homing, spot)} s. It sets down ${US.feet(Math.hypot(spot.x - at.x, spot.z - at.z))} ${compass(spot.x - at.x, spot.z - at.z)} of you`, go() {} });
+    else if (here) out.push({ label: 'The helicopter is right here', note: `${US.feet(d)} ${compass(parked.x - at.x, parked.z - at.z)}. Go up to it to fly`, go() {} });
+    else out.push({ label: 'Call the helicopter', note: 'It flies to you and sets down close by, wherever you are. Fly out, then send it away', go: () => { if (summon(at)) rang(); } });
+    if (coming || parked) out.push({ label: coming ? 'Never mind, send it back' : 'Send the helicopter away', note: PAD ? `It goes home to the ${PAD.name}` : 'It goes back over the water', go: () => { rang(); sendHome(); } });
+    return out;
+  }
+  let spot = null, ringing = null, sinceAim = 0;
+  const people = () => [[bike.x, bike.z], ...(afoot() ? [[afoot().x, afoot().z]] : [])];
+  function summon(at) {
+    const to = call.landing(at.x, at.z, people());
+    if (!to) { toast('Nowhere near you to set down. Get to some open ground and call again.', 5); return false; }
+    spot = to; ringing = at; sinceAim = 0;
+    if (homing) homing.exit = null;                                     // turned round on its way home
+    else { homing = call.setOff(parked ?? padSpot, spot); if (homing.onGround) spin = parked ? spin : 0.1; else spin = 1; parked = null; }
+    homing.to = 'you';
+    if (!hm) { hm = heliMesh(); scene.add(hm.body); }
+    if (hm.pilot) hm.pilot.visible = false;
+    if (padBody) padBody.visible = false;
+    toast(`The helicopter's on its way: about ${call.eta(homing, spot)} seconds. It'll set down ${US.feet(Math.hypot(spot.x - at.x, spot.z - at.z))} ${compass(spot.x - at.x, spot.z - at.z)} of you.`, 6);
+    return true;
+  }
+  // You have moved on since you rang: it comes to where you are now, unless it is already coming down.
+  function follow(dt) {
+    const at = afoot() ?? bike;
+    if ((sinceAim += dt) < 1.5 || Math.hypot(homing.x - spot.x, homing.z - spot.z) < 40 || Math.hypot(at.x - ringing.x, at.z - ringing.z) < call.CALL.moved) return;
+    sinceAim = 0; ringing = { x: at.x, z: at.z };
+    const to = call.landing(at.x, at.z, people());
+    if (!to) return;
+    spot = to;
+    if (Math.hypot(homing.x - spot.x, homing.z - spot.z) > call.CALL.far + 300) homing = Object.assign(call.setOff({ ...homing }, spot), { to: 'you' });   // carried far off (a train, the map): it catches up
   }
   // ---- Flying the helicopter yourself (flight.js stepHeli). You sit in the bubble, the bike rides on the carrier outboard of
   // the right skid. Set down on dry land and stopped, the action button gets you out with the bike beside it; it stays
   // parked there (a 🚁 on the maps) to fly again, and is flown back to the pad once you are 700 m from it. ----
   let hf = null, hm = null, parked = null, homing = null, spin = 0, spinAng = 0;
   const heliSeat = new THREE.Matrix4();
-  function heliPilot(g) {
-    const [shirt, , skin, hair, cap] = look(), p = new THREE.Group();
-    box(p, 0.42, 0.45, 0.3, shirt, [0, 1.42, 1.35]);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), mat(skin)); head.position.set(0, 1.78, 1.38); p.add(head);
-    const lid = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat(cap ?? hair)); lid.position.set(0, 1.79, 1.37); p.add(lid);
-    g.add(p); return p;
-  }
   function heliStart() {
     const from = parked ?? padSpot;
     if (!from || homing) return;
     if (!hm) { hm = heliMesh(); scene.add(hm.body); }
-    hm.pilot?.removeFromParent(); hm.pilot = heliPilot(hm.body);
+    hm.pilot?.removeFromParent(); hm.pilot = heliPilot(look()); hm.body.add(hm.pilot);
     hm.body.visible = true;
     if (padBody) padBody.visible = !!parked;                           // taken off the pad
     hf = createHeli(from.x, from.z, from.y, from.heading);
@@ -398,7 +418,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
   }
   function heliPlace() {
     hm.body.position.set(hf.x, hf.y, hf.z);
-    hm.body.rotation.set(-hf.pitch, hf.heading, hf.bank, 'YXZ');
+    tilted(hf, 1);
     hm.body.updateMatrix();
     M.multiplyMatrices(hm.body.matrix, heliSeat);
     Object.assign(bike, { x: M.elements[12], z: M.elements[14], y: M.elements[13], heading: hf.heading, lean: hf.bank, pitch: -hf.pitch, wheelie: 0, nose: 0, vx: 0, vz: 0, vy: 0, onStand: false, foot: 0 });
@@ -411,8 +431,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     stepHeli(hf, dt, { pitch: input.pitch, roll: input.roll, up: input.up }, world.height, world.HALF);
     heliPlace();
     spin = Math.min(1, spin + dt / 2);
-    spinAng += dt * (2 + 22 * spin);
-    hm.rotor.rotation.y = spinAng; hm.tail.rotation.x = spinAng * 4;
+    spun(dt, hf);
     // The camera: behind and above, swung by the right stick, a little farther back the faster it goes.
     swing += ((input.lookX || 0) * 2.6 - swing) * Math.min(1, dt * 6);
     tilt += ((input.lookY || 0) - tilt) * Math.min(1, dt * 6);
@@ -432,7 +451,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     if (world.surfaceAt(hf.x, hf.z) === 'water') return toast('Not on the water: find dry ground.', 3);
     const g = hf; hf = null;
     parked = { x: g.x, y: g.y, z: g.z, heading: g.heading };
-    hm.body.rotation.set(0, g.heading, 0); hm.pilot.visible = false;
+    hm.pilot.visible = false;
     cue.style.display = 'none';
     Object.assign(bike, { lean: 0, pitch: 0 });
     setRider(true);
@@ -447,22 +466,51 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
   }
   // Taken somewhere else in the air (fast travel, the train): it goes back to the pad.
   function heliAway() {
-    hf = null; parked = null; spin = 0;
+    hf = null; parked = null; spin = 0; hm?.turn(0, 0); sound.rotor?.(0);
     if (hm) hm.body.visible = false;
     if (padBody) padBody.visible = true;
     cue.style.display = 'none';
     Object.assign(bike, { lean: 0, pitch: 0 });
     setRider(true);
   }
-  // Going home by itself: the rotor winds up, then away over the trees and down onto its pad, wherever you are by then.
+  // The rotors going round, heard and felt: the beat of the blades by how far off it is, and the wash along the ground under it.
+  function spun(dt, at) {
+    spinAng += dt * (1 + 23 * spin * spin);
+    hm.turn(spinAng, spin, performance.now() / 1000);
+    const d = Q.set(at.x, at.y + 2, at.z).distanceTo(camera.position), e = camera.matrixWorld.elements;
+    sound.rotor?.(spin, d, ((at.x - camera.position.x) * e[0] + (at.z - camera.position.z) * e[2]) / Math.max(8, d));
+    wash.step(dt, d < 260 ? at : null, spin, snow());
+  }
+  const wash = createWash(scene, world, light);
+  // How it sits: as it flies, easing onto the lie of the ground as the skids take the weight. slow: how much of a nose-up it is braking with.
+  let slow = 0, lastV = 0, lain = null;
+  function tilted(h, k = 1) {
+    if (!lain || Math.hypot(lain.x - h.x, lain.z - h.z) > 0.3 || Math.abs(lain.heading - h.heading) > 0.05) lain = { x: h.x, z: h.z, heading: h.heading, ...call.lie(h.x, h.z, h.heading) };
+    const down = Math.max(0, Math.min(1, 1 - (h.y - world.height(h.x, h.z)) / 0.5)) * k, cap = v => Math.max(-0.35, Math.min(0.35, v));
+    hm.body.position.set(h.x, h.y, h.z);
+    hm.body.rotation.set(-((h.pitch || 0) + slow) * (1 - down) - cap(lain.pitch) * down, h.heading, (h.bank || 0) * (1 - down) + cap(lain.roll) * down, 'YXZ');
+  }
+  // Flying with nobody aboard, in to you or away: the rotor winds up first, then over the trees and down.
   function homeFrame(dt) {
     dt = Math.min(dt, 0.05);
-    spin = Math.min(1, spin + dt / 2); spinAng += dt * (2 + 22 * spin);
-    hm.rotor.rotation.y = spinAng; hm.tail.rotation.x = spinAng * 4;
-    if (spin > 0.8 && flyHome(homing, dt, padSpot, world.height, world.HALF)) { homing = null; hm.body.visible = false; if (padBody) padBody.visible = true; return; }
-    hm.body.visible = Math.hypot(homing.x - bike.x, homing.z - bike.z) < 500;
-    hm.body.position.set(homing.x, homing.y, homing.z);
-    hm.body.rotation.set(-homing.pitch, homing.heading, homing.bank, 'YXZ');
+    spin = Math.min(1, spin + dt / 3);
+    const at = afoot() ?? bike, coming = homing.to === 'you';
+    if (coming) follow(dt);
+    let there = false;
+    if (spin > 0.8) there = coming ? call.flyIn(homing, dt, spot, people()) : PAD ? flyHome(homing, dt, padSpot, world.height, world.HALF) : call.flyOff(homing, dt, homing.exit, at.x, at.z);
+    slow += (Math.max(0, Math.min(0.3, (lastV - homing.v) / dt * 0.03)) - slow) * Math.min(1, dt * 2.5); lastV = homing.v;
+    if (there && coming) {
+      parked = { x: homing.x, y: homing.y, z: homing.z, heading: homing.heading };
+      homing = null; slow = 0;
+      const d = Math.hypot(parked.x - at.x, parked.z - at.z);
+      toast(`The helicopter's down, ${US.feet(d)} ${compass(parked.x - at.x, parked.z - at.z)} of you. Go up to it to fly out.`, 7);
+      return;
+    }
+    if (there) { homing = null; slow = 0; hm.body.visible = false; sound.rotor?.(0); if (padBody) padBody.visible = true; return; }
+    if (homing.waits && !homing.said) { homing.said = 1; toast('Step back and give it some room to land.', 4); }
+    hm.body.visible = Math.hypot(homing.x - camera.position.x, homing.z - camera.position.z) < 700;
+    tilted(homing);
+    spun(dt, homing);
   }
   // The sites near the bike are shown, the rotor idles; a parked helicopter spins down, and goes home when you're far off.
   function step(dt, now) {
@@ -472,17 +520,17 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
       heli.visible = Math.hypot(PAD.x - bike.x, PAD.z - bike.z) < 500;
       const down = helifix.grounded(state);
       broke.visible = down;
-      rotor.rotation.z = down ? 0.1 : 0;
+      padHeli.rotor.rotation.z = down ? 0.1 : 0; padHeli.cowl.visible = !down;
       if (down) { if (!log().told && helifix.ready(state, seen())) { log().told = 1; save(); tell('Enough of the island on the chart', `The helicopter at the ${PAD.name} can be fixed now. Go and see to it whenever you like.`); } }
-      else if (heli.visible) { rotor.rotation.y = now / 1000 * 2.2; tailRotor.rotation.x = now / 1000 * 9; }
+      else if (heli.visible) padHeli.turn(now / 1000 * 2.2, 0.1);
     }
     if (homing) homeFrame(dt);
     if (parked && hm) {
-      const d = Math.hypot(parked.x - bike.x, parked.z - bike.z);
-      if (d > 700) { parked = null; hm.body.visible = false; if (padBody) padBody.visible = true; return; }
+      const d = Math.min(...people().map(p => Math.hypot(parked.x - p[0], parked.z - p[1])));   // from you, or from your bike
+      if (d > 700) { parked = null; hm.body.visible = false; sound.rotor?.(0); if (padBody) padBody.visible = true; return; }
       hm.body.visible = d < 500;
-      spin = Math.max(0.1, spin - dt / 8); spinAng += dt * (2 + 22 * spin);
-      hm.rotor.rotation.y = spinAng; hm.tail.rotation.x = spinAng * 4;
+      spin = Math.max(0.1, spin - dt / 8);
+      tilted(parked); spun(dt, parked);
     }
   }
   return {
@@ -494,7 +542,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     grounded: () => helifix.grounded(state), padSay, lookOver,
     // What the maps and the mission book say of it while it is grounded: nothing until you have been to look, or it can be fixed.
     toFix: () => !helifix.grounded(state) ? null : helifix.ready(state, seen()) ? { ready: true } : log().looked ? { got: helifix.percent(seen()), need: helifix.needed } : null,
-    parked: () => parked, parkedCard, homing: () => homing,
+    parked: () => parked, parkedCard, homing: () => homing, phoneRows, summon, sendHome, spot: () => spot,
     // In the air, a cloud on the maps over each thermal that has grown.
     marks: () => thermals.list.filter(t => thermals.grown(t) > 0.3).map(t => ({ x: t.x, z: t.z, color: '#8fb8de', icon: '☁️', kind: 'places', label: 'a thermal: circle under the cloud' })),
     thermals: () => thermals.list,

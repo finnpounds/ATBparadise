@@ -86,6 +86,13 @@ export const CHEW = 2.6;
 export const biting = b => 0.13 * soft(b);
 export const chewing = t => t >= CHEW ? 0 : -0.16 * Math.sin(Math.PI * clamp(t / 0.32)) + 0.05 * Math.sin(Math.max(0, t - 0.3) * 13) * (1 - soft((t - 0.6) / (CHEW - 0.6)));
 
+// On the phone, t seconds in: out of the pocket and looked at while a thumb dials (`look`, 0 to 1), then up to the ear (`ear`), then away.
+export const CALL = { T: 3.6, dial: 0.95, down: 3.05 };
+export function calling(t) {
+  const up = soft(t / 0.35), ear = soft((t - CALL.dial) / 0.38), away = soft((t - CALL.down) / 0.5);
+  return { w: up * (1 - away), ear, look: up * (1 - ear), nod: 0.05 * Math.sin(Math.max(0, t - 1.5) * 5) * ear * (1 - away) };
+}
+
 // Something thrown on the fire sat down: the arm back over the hip, and out. Where the hand is from the shoulder, and how much of it.
 export const FLING = { T: 0.85, go: 0.42 };
 export function flinging(t) {
