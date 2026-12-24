@@ -8,6 +8,7 @@
 import { writeFileSync } from 'fs';
 import { register } from 'node:module';
 import { bikePark, dice, openHairpins } from './bikepark.mjs';
+import * as QUARRY from './homespoke_rail.mjs';   // the old quarry railway and its quarry
 const NAME = 'Homespoke';
 const HALF = 900, CELL = 4, N = (2 * HALF) / CELL + 1;
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)),
@@ -242,6 +243,7 @@ const SPEC = [
   { n: 'The Slabs', k: 'rock', w: 1.7, g: 0.13, c: 45, v: [NODE.slab, [648, 420], [634, 480], [560, 506], 'South Downs', [450, 480]] },
   { n: 'Sunny Side', k: 'rock', w: 1.6, g: 0.13, c: 45, v: [NODE.slab, [660, 384], [632, 330], 'Coast Road', [600, 288]] },
   { n: 'Halfpipe', k: 'rock', w: 1.8, g: 0.125, x: 1, pipe: 3, v: [NODE.slab, [570, 396], [530, 424], [492, 398], [508, 356], [552, 348], [548, 318], [510, 314], 'South Shore', [470, 298]] },
+  QUARRY.TRAIL,
 ];
 const TURNR = { road: 11, gravel: 10, dirt: 7.5, rock: 9 };
 
@@ -254,6 +256,7 @@ for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
   if (h > 0 && d > 1 && sd < 26) { const y = Math.max(0.2, mix(s.at(t), [-3, -2, -1, 0, 1, 2, 3].reduce((a, k) => a + s.at(cl(t + k * 0.012, 0, 1)), 0) / 7, ss((sd - 2) / 9))); h = mix(Math.max(y + 0.7, Math.min(h, y + 1.4)), h, ss(sd / 26)); }
   H[j * N + i] = h;
 }
+for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) H[j * N + i] = QUARRY.shape(X(i), X(j), H[j * N + i]);
 const carve = () => {
   for (let j = 0; j < N; j++)
     for (let i = 0; i < N; i++) {
@@ -682,6 +685,7 @@ const OUTSIDE = (() => {
     if (a < 6 && b > -5) continue;
     m.set(Math.round((z + HALF) / CELL) * N + Math.round((x + HALF) / CELL), end + 0.1 - 0.05 * Math.max(0, a - 8));
   }
+  for (const { x, z, y } of QUARRY.held(CELL)) m.set(Math.round((z + HALF) / CELL) * N + Math.round((x + HALF) / CELL), y);
   return m;
 })();
 // A profile no steeper than g: half way between the lowest line over everything asked and the highest under it, then drawn through the heights that are fixed.
@@ -778,7 +782,7 @@ const CR = { x0: -640, z0: -860, c: 11, nx: 116, nz: 50 }, crags = { ...CR, v: [
   const V = [], on = new Uint8Array(CR.nx * CR.nz), keep = [];
   for (const p of PATHS) for (const q of p.line) if (q[1] < -290) keep.push([q[0], q[1], (p.w ?? 1.6) + 8]);
   for (const l of LIFTS) for (const k of ['from', 'to']) keep.push([...stand(l, k), 24]);
-  for (const [x, z] of [...SIGHTS_AT, [262, -470], ...Object.values(SQ).map(q => [q[0], q[1]])]) keep.push([x, z, 16]);
+  for (const [x, z] of [...SIGHTS_AT, ...QUARRY.KEEP, [262, -470], ...Object.values(SQ).map(q => [q[0], q[1]])]) keep.push([x, z, 16]);
   const free = (x, z) => !keep.some(k => Math.abs(k[0] - x) < k[2] + 8 && Math.hypot(k[0] - x, k[1] - z) < k[2] + 4) && lakeD(x, z) > 1.25 && streamD(x, z)[0] > 7;
   for (let j = 0; j <= CR.nz; j++) for (let i = 0; i <= CR.nx; i++) { const [x, z] = at0(i, j); V.push([x, z, at(H, x, z)]); }
   const id = (i, j) => j * (CR.nx + 1) + i;
@@ -1114,13 +1118,13 @@ const [coop] = BUILDINGS;
 const asShed = ({ x, z, ...b }) => b;
 const places = {
   town: T, townFlat: 40, snug: 0.85, mud: 0.012, lowLifts: true,
-  buildings: BUILDINGS, pieces: PIECES, quiet: [...spots.map(([x, z]) => [r1(x), r1(z), 5.5]), ...BEND.clear], bare: PIECES.flatMap(p => p[0] === 'greatOak' ? [[p[1], p[2], 10]] : p[0] === 'boulders' || p[0] === 'picnicTable' || p[0] === 'topFlags' ? [[p[1], p[2], 4]] : p[4]?.points && (p[0] === 'stoneWall' || p[0] === 'splitRail') ? p[4].points.map(([x, z]) => [x, z, 2.2]) : []),
+  buildings: BUILDINGS, pieces: PIECES, quiet: [...spots.map(([x, z]) => [r1(x), r1(z), 5.5]), ...BEND.clear, ...QUARRY.quiet()], bare: PIECES.flatMap(p => p[0] === 'greatOak' ? [[p[1], p[2], 10]] : p[0] === 'boulders' || p[0] === 'picnicTable' || p[0] === 'topFlags' ? [[p[1], p[2], 4]] : p[4]?.points && (p[0] === 'stoneWall' || p[0] === 'splitRail') ? p[4].points.map(([x, z]) => [x, z, 2.2]) : []),
   coop: { name: 'Homespoke Bike Co-op', x: coop.x - 6.6, z: coop.z, door: [coop.x - 4.5, coop.z], face: W1, sells: ['frame', 'drivetrain', 'brakes', 'tyres'], coffee: true, maps: true },
   shopName: 'Spoke Street Cycles', framebuilder: 'Hill & Hollow Frames', framesOwn: 'frameshop', framesNear: [-215, 40],
   bar: 'The Good Enough',
   store: 'The Corner Store', storeAt: BUILDINGS.findIndex(b => b.sign === 'Corner Store'), post: 'Homespoke Post Office', postAt: BUILDINGS.findIndex(b => b.sign === 'Post Office'),
   barNear: [-240, 92], barOwn: { own: 'shopwood', w: 9, d: 9, h: 7, sign: 'The Good Enough', color: 0x4a5a4a, tint: 0x4a5a4a, seed: 9, roof: 'gable' }, innNear: [-250, 40], golfNear: [-262, 108],
-  bridges: BR, crossings: CROSSINGS,
+  bridges: BR, crossings: CROSSINGS, railbike: QUARRY.rail(r2(lo)),
   sheds: [
     ['The Bench Hut', hut.x, hut.z, false, ['tyres', 'brakes'], true, false, asShed(hut)],
     ['Farm Shed', -214, 356, false, ['bars', 'grips'], false, true],
