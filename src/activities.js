@@ -4012,8 +4012,8 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     if (q.go == null && !charging && (q.thru += dt / 0.25) > 1.6) { handsDown(); return false; }
     const { cam, dir, from } = sightLine(), k = from + 14;
     const line = power => {
-      const [rx, rz, up] = release(p.x, p.z, footCam, 1, false, world);
-      return { from: [p.x, p.z], at: [rx, p.y + up, rz], yaw: Math.atan2(cam[0] + dir[0] * k - rx, cam[2] + dir[2] * k - rz), pitch: loftAt(footPitch), power, bank: 0, hand: 1,
+      const [rx, rz, up] = release(p.x, p.z, footCam, 1, false, world), O = smoke.ringOn(cam, dir), to = O ?? [0, 1, 2].map(i => cam[i] + dir[i] * k);   // through a smoke ring, if that is what you look at: it hangs far nearer than k
+      return { from: [p.x, p.z], at: [rx, p.y + up, rz], yaw: Math.atan2(to[0] - rx, to[2] - rz), pitch: O ? Math.atan2(O[1] - p.y - up, Math.hypot(O[0] - rx, O[2] - rz)) : loftAt(footPitch), power, bank: 0, hand: 1,
         wind: state.wind ? windAt(state.wind, p.x, p.z, exposure(world, p.x, p.z)) : [0, 0] };
     };
     if (charging) {

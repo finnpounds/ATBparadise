@@ -6391,6 +6391,9 @@ if (!process.env.MAP) {
     for (let z = 0; z < 4; z += 0.1) { const h = m.through([x + 0.06 * secs * 1.5, 1.6, z], [x + 0.06 * secs * 1.5, 1.6, z + 0.1]); if (h) { again = got; got = h; } }
     expect(got === want && !again, `a disc ${x} m off the middle of a big O ${secs} s old: ${got}, not ${want}`);
   }
+  const { m: hung } = blow('hoop', 2), eye = [0, 1.64, 0], on = hung.ringOn(eye, [0, 0, 1]);      // thrown walking, from the hand, at where you look through it
+  expect(on && hung.through([0.45, 1.26, 0.4], on.map((v, i) => v + 0.1 * (v - [0.45, 1.26, 0.4][i]))) === 'through', 'a disc thrown at a big O you look through misses it');
+  expect(!hung.ringOn(eye, [0, 0, 1]) && !blow('hoop', 2).m.ringOn(eye, [0.6, 0, 0.8]), 'a disc is aimed at a ring that is broken, or not looked at');
   console.log(`\nSmoke tricks: ${SMOKE_TRICKS.length}, each one blown and gone; a disc breaks a big O once`);
 }
 
