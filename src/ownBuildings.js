@@ -18,6 +18,17 @@ const FOOT = new THREE.MeshLambertMaterial({ color: 0x8d8778 });
 const bare = (x, z) => world.height(x, z, false);
 const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const yawOf = ([fx, fz]) => Math.atan2(fx, fz);
+// The light a building's ground floor lays on the street (spill.js): a patch for every window and door, out past whatever porch it looks over. Its
+// colour and how bright it is are read off the window itself, so dusk, shutting time and whatever the story does to a window need nothing more.
+const spillOf = (g, floors = []) => {
+  const list = (g.userData.windows ?? []).filter(w => w.y - w.h / 2 < 2.1 && w.y < 3.3 && w.w > 0.3).map(w => {
+    const out = [Math.sin(w.face), Math.cos(w.face)], on = e => floors.some(f => f.y > 0.25 && f.y < 1.5 && !f.steps && Math.abs(w.x + out[0] * e - f.x) < f.w / 2 && Math.abs(w.z + out[1] * e - f.z) < f.d / 2); let past = 0;
+    while (past < 4 && on(past + 0.3)) past += 0.2;
+    return { at: [w.x + out[0] * past, w.z + out[1] * past], w: w.w, d: Math.min(5, 1.6 + w.h * 1.4) - past * 0.4, turn: w.face, spread: 1.6, gain: (w.shop ? 1 : 0.7) * (past ? 0.6 : 1), get on() { return w.on ?? 0; }, get color() { return w.tint; } };
+  });
+  Object.defineProperty(list, 'stamp', { get: () => g.userData.lit ?? 0 });
+  return list;
+};
 // Pieces, each made of what the map says about it: [x, y, z] points are in the world, and the group then stands at the world's middle.
 const on = (points, up = 0) => points.map(([x, z, ...r]) => [x, bare(x, z) + up, z, ...r]);
 const PIECES = {
@@ -47,6 +58,7 @@ export function buildOwn({ mirror }) {
     if (new THREE.Box3().setFromObject(g).min.y > -0.1) { const foot = new THREE.Mesh(new THREE.BoxGeometry((OWN[b.own].w ?? b.w) - 0.3, 0.6, (OWN[b.own].d ?? b.d) - 0.3), FOOT); foot.position.y = -0.29; g.add(foot); }
     place(g, b.x, bare(b.x, b.z), b.z, yawOf(b.face));
     if (g.userData.water !== undefined) { const sea = world.WATERS.find(w => w.n === 'the Sound' || w.name === 'the Sound')?.y ?? Math.min(...world.WATERS.map(w => w.y)); g.userData.water = sea - 0.1 - bare(b.x, b.z); g.userData.open?.(0); }
+    if (g.userData.windows?.length) g.userData.spill ??= spillOf(g, OWN[b.own].floors);
     const h = { n, b, g, kind: b.own, windows: g.userData.windows ?? [], held: false, key: '' };
     houses.set(n, h); byNumber[n] = h;
   });

@@ -370,7 +370,8 @@ export class Kit {
     const apply = () => {
       sum.fill(0);
       for (const l of lamps) put(l, l.color, l.force ?? night * (l.on ?? 1));
-      windows.forEach((w, i) => { const mode = w.mode === 'auto' ? (night > 0.35 && w.evening ? 'lit' : 'dark') : w.mode, c = mode === 'lit' && w.tone || MODES[mode], k = mode === 'candle' ? flick(i) : w.mode === 'auto' ? Math.min(1, (night - 0.35) * 2.5) * w.evening : 1; for (const s of w.src) put(s, c, k * (w.dim ?? 1)); w.changed?.(mode, k); });
+      windows.forEach((w, i) => { const mode = w.mode === 'auto' ? (night > 0.35 && w.evening ? 'lit' : 'dark') : w.mode, c = mode === 'lit' && w.tone || MODES[mode], k = mode === 'candle' ? flick(i) : w.mode === 'auto' ? Math.min(1, (night - 0.35) * 2.5) * w.evening : 1; for (const s of w.src) put(s, c, k * (w.dim ?? 1)); w.changed?.(mode, k); w.tint = c; w.on = c ? k : 0; });
+      g.userData.lit = (g.userData.lit ?? 0) + 1;                                     // (w.tint, w.on: what it gives out, for the light it lays on the street, ownBuildings.js)
       for (let i = 0; i < sum.length; i++) glow[i] = Math.min(255, sum[i] * 160);
       geo.attributes.glow.needsUpdate = true;
     };
