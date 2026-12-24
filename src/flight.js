@@ -158,7 +158,7 @@ export function flyHome(h, dt, pad, height, half = Infinity) {
 // under grey cloud or fog, none in the rain (`thermalSun`).
 export const THERMALS = { n: 6, near: 1300, life: [180, 360], rise: 35, fade: 45, strength: [2, 4.5], r: [60, 100], top: [150, 300], base: [70, 160] };
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-const SKY_SUN = { clear: 1, fair: 1, high: 0.8, grey: 0.3, fog: 0.2, rain: 0 };
+const SKY_SUN = { clear: 1, fair: 1, high: 0.8, grey: 0.3, fog: 0.2, rain: 0, broken: 0.8, mackerel: 0.7, towers: 1.25 };
 // How strong the sun makes thermals now, 0 to 1: hour of the day (12.5 with day and night off), the weather's sky.
 export const thermalSun = (hour, sky = 'fair') => smooth(8.5, 11.5, hour) * (1 - smooth(16, 18.5, hour)) * (SKY_SUN[sky] ?? 1);
 // How readily ground of a kind sets one off: bare rock and sand bake, towns and fields are good, woods poor, water none.

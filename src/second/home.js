@@ -30,7 +30,7 @@ export function bikeOf(build, o = {}) {
 
 const HIS_DOOR = 0.62;   // the middle of his friend's door, in the wall behind the desk's chair
 // The set. winter: the ground white, the trees bare. night: the sky dark. windows: what the houses over the street show (0x7be08a: everybody's playing; null: dark).
-function build(scene, season, night, windows) {
+function build(scene, season, night, windows, clear = false) {
   const winter = season === 'winter', thaw = season === 'thaw', spring = season === 'spring', fall1 = !winter && !thaw && !spring;
   const wall = winter ? 0xd9d3c6 : 0xe8dcc4, side = 0xb9c4bd, floor = 0x9c6b42, out = [], r = dice(11), G = new THREE.Group();
   scene.add(G);
@@ -46,8 +46,9 @@ function build(scene, season, night, windows) {
   w(2.37, 2.54, 2.05, 2.12, 0.05, 1.09, 0xf4eedf);
   // The roof, seen from the gate: a slope to the street over the porch.
   out.push([B(3.6, 0.09, 5.2), 0x5b5e63, 0.9, 3.33, 0, 0, 0, -0.42], [B(3.6, 0.09, 5.2), 0x5b5e63, -2.3, 3.33, 0, 0, 0, 0.42], [B(2.35, 0.07, 5.2), 0x5b5e63, 3.7, 2.38, 0, 0, 0, -0.12], [B(0.1, 0.16, 5.2), 0xf4eedf, 4.86, 2.2, 0]);
-  // The door, standing open into the room.
-  out.push([B(0.045, 2.02, 0.88), 0x3f6b5c, 1.965, 1.01, 1.1, 0, 1.44, 0], [new THREE.IcosahedronGeometry(0.028, 1), 0xc9a24a, 1.62, 1.0, 1.1]);
+  // The door, standing open into the room; in winter it is shut.
+  if (winter) out.push([B(0.045, 2.04, 0.9), 0x3f6b5c, 2.45, 1.02, 0.57], [B(0.05, 0.7, 0.62), 0x365d50, 2.45, 0.5, 0.57], [B(0.05, 0.62, 0.62), 0x365d50, 2.45, 1.5, 0.57], [new THREE.IcosahedronGeometry(0.028, 1), 0xc9a24a, 2.4, 1.0, 0.21]);
+  else out.push([B(0.045, 2.02, 0.88), 0x3f6b5c, 1.965, 1.01, 1.1, 0, 1.44, 0], [new THREE.IcosahedronGeometry(0.028, 1), 0xc9a24a, 1.62, 1.0, 1.1]);
   // The porch: boards, posts, a rail each side of the steps, two steps down to the path.
   for (let i = 0; i < 15; i++) out.push([B(0.142, 0.05, 4.4), new THREE.Color(0x8d8478).multiplyScalar(0.9 + 0.16 * r()).getHex(), 2.58 + i * 0.147, FLOOR - 0.025 - 0.0, 0]);
   w(2.5, 4.7, 0, FLOOR - 0.05, -2.2, 2.2, 0x6d655a);
@@ -117,7 +118,7 @@ function build(scene, season, night, windows) {
     at.forEach((_, i) => f.setColorAt(i, c.setHex(tones[i % 4]))); f.frustumCulled = false; G.add(f);
     fall = dt => at.forEach((p, i) => { p[1] -= dt * (0.55 + 0.02 * (i % 9)); p[3] += dt * 2; if (p[1] < -0.05) p[1] = 5; o.position.set(p[0] + 0.35 * Math.sin(p[3]), p[1], p[2] + 0.3 * Math.cos(p[3] * 0.8)); o.rotation.set(p[3], p[3] * 1.3, 0.5); o.scale.setScalar(1); o.updateMatrix(); f.setMatrixAt(i, o.matrix); f.instanceMatrix.needsUpdate = true; });
   } else {
-    const n = 1500, p = new Float32Array(n * 3), geo = new THREE.BufferGeometry(), c = document.createElement('canvas'); c.width = c.height = 32;
+    const n = clear ? 0 : 1500, p = new Float32Array(n * 3), geo = new THREE.BufferGeometry(), c = document.createElement('canvas'); c.width = c.height = 32;
     const x = c.getContext('2d'), gr = x.createRadialGradient(16, 16, 1, 16, 16, 15); gr.addColorStop(0, '#fff'); gr.addColorStop(0.5, '#fffc'); gr.addColorStop(1, '#fff0'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
     for (let i = 0; i < n; i++) { p[i * 3] = -7 + r() * 11; p[i * 3 + 1] = r() * 5; p[i * 3 + 2] = -2.35 - r() ** 1.5 * 12; }
     geo.setAttribute('position', new THREE.BufferAttribute(p, 3));
@@ -140,10 +141,10 @@ function build(scene, season, night, windows) {
 // friend: the signs of who he lives with (Finn, 2026-12-24: "a guy that you live with who's your best friend"). shoes: 'in' his clogs by the front door, his boots out,
 //   'out' the other way about, 'both' he's home; door: 0 shut to 1 open; lamp: his light on, under the door; note: what he has left on the window's frame.
 // glove: where the lost glove lies, [x, y, z, turn], or false (glove.js).
-// desk: the room as it is from chapter two on, the laptop out and the bike and kendama on the wall; cast: his right arm is in one.
+// clear: nothing coming down, in winter. desk: the room as it is from chapter two on, the laptop out and the bike and kendama on the wall; cast: his right arm is in one.
 // Gives H: S the stage, its scene, sound and input, the light, the room's things, and the pieces every scene at the desk is made of.
-export function openHome({ season = 'winter', night = false, windows = null, desk = true, cast: broken = true, friend = {}, glove = [-1.46, 0.74, -1.33, 2.2], how: { settings = {}, leave } }) {
-  const winter = season === 'winter', set = openSet({ settings, leave, fov: 50, exposure: winter ? 1.05 : 1.15 }), { S, scene, sound, input, ticks } = set, R = build(scene, season, night, windows), thaw = season === 'thaw', spring = season === 'spring';
+export function openHome({ season = 'winter', clear = false, night = false, windows = null, desk = true, cast: broken = true, friend = {}, glove = [-1.46, 0.74, -1.33, 2.2], how: { settings = {}, leave } }) {
+  const winter = season === 'winter', set = openSet({ settings, leave, fov: 50, exposure: winter ? 1.05 : 1.15 }), { S, scene, sound, input, ticks } = set, R = build(scene, season, night, windows, clear), thaw = season === 'thaw', spring = season === 'spring';
   R.fall?.drip?.(i => { if (Math.random() < 0.5) sound.tone({ type: 'sine', freq: 1500 + 170 * i, to: 900 + 90 * i, len: 0.05, vol: 0.012 }); });
   const hemi = new THREE.HemisphereLight(night ? 0x5a6a90 : winter ? 0xc6d2ea : thaw ? 0xd4dade : 0xfff8ee, night ? 0x4a4038 : winter || thaw ? 0x8a8078 : 0xc4b29c, night ? 0.7 : winter ? 1.5 : thaw ? 1.7 : 2.3), sun = new THREE.DirectionalLight(night ? 0x8aa0d0 : winter ? 0xd5e2ff : thaw ? 0xe6eaee : spring ? 0xfff0d2 : 0xffe0b0, 3.4);
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = 0.012; sun.shadow.bias = -0.0004; scene.add(hemi, sun, sun.target);

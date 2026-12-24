@@ -30,7 +30,7 @@ Slingshots, BB guns, clubs, skeet, archery, paintball, disc shops, the lone hole
   `state.gear.locker`): a CZ 457 .22, a Tikka T3x .308, a Remington 870, a Browning Citori, sold only there; the club lends the CZ and the 870 on its
   own ranges. Bought, they travel with you (Finn, the same day: "absolutely have the rifles travel with you too"), packed as `longguns` (about 3 kg
   each), on the hotbar, in the bag and on the Carried tab. On foot, any map: a rifle raised sets up to five steel plates 40 to 220 m out, the clearest way near
-  where you look (`setUpSteel` shoots each with both rifles first; never toward a building or a person), and any cans you put down count too; a
+  where you look (since 2026-12-24 L2 takes it out as R2 does, the right stick or the mouse aims, L2 or the right button zooms, and pushing the left stick puts it away and walks on) (`setUpSteel` shoots each with both rifles first; never toward a building or a person), and any cans you put down count too; a
   shotgun sets down a small trap (`setUpTrap`) that throws a clay per press, now and then a pair. No end, no pay; best run in `state.club.run`.
   Four games, all first person: the long range (10 rounds through a scope at steel 50 to 300 m; marks for each plate, wind that drifts the
   round, the ring heard at the speed of sound; plates past the view distance are left out and it says so), archery (9 arrows, butts at 18, 30
