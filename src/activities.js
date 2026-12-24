@@ -2814,8 +2814,8 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
   }
   // A shelter that can go up from here, or null for a night under the stars (no kit, or it doesn't fit the bags, or a hammock).
   const pitchable = () => hasKit(state) && !packed(state, carry()) && !SHELTERS[camp(state).shelter]?.hang ? camp(state).shelter : null;
-  function startCamp({ stars = false } = {}) {
-    const kit = stars ? null : pitchable();
+  function startCamp({ stars = false, lent = null } = {}) {      // lent: a shelter somebody hands you there, whatever your bags hold
+    const kit = stars ? null : lent ?? pitchable();
     const why = !stars && !kit ? packed(state, carry()) : '', spot = !why && campSpot(undefined, !!kit);
     if (why || spot.why) { toast(why || spot.why, 5); return; }
     did('camp', 1, siteAt(bike.x, bike.z, 14)?.name);   // awards.js
@@ -5749,7 +5749,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     fishFrom: spot => startFishing(spot),   // from a boat (boating.js)
     // What a scene of the story Second Best Day Ever hands you (second/ch6posts.js): the camera, held up on foot, and the tent, pitched where you are.
     takePicture() { if (!mode) this.hopOff(); if (mode?.kind === 'foot') cameraOut(); },
-    pitch: () => startCamp(),
+    pitch: () => startCamp({ lent: 'tent' }),
     // Off the bike on foot (H, or the action button stopped with nothing else here).
     onFoot: () => mode?.kind === 'foot' && !mode.bag,
     camYaw: () => footCam,                         // the way the view looks on foot, for the maps and the camera on the bike

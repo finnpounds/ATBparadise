@@ -5,9 +5,10 @@ import { solid, C, B } from './props.js';
 import { MADE } from './cast.js';
 import { note, noted } from './save.js';
 import { HOLES } from '../venues.js';
+import { CAMPSITES } from '../camp.js';
 import { parkBench } from '../publicMesh.js';
 
-const TEE = { x: -574.5, z: 15.5, face: -0.9 }, QUAY = { x: -384, z: 440, face: -1.57 }, LIGHT = { x: -744, z: -156 }, KITE = { x: -63.5, z: 556.6 };
+const TEE = { x: -574.5, z: 15.5, face: -0.9 }, QUAY = { x: -384, z: 440, face: -1.57 }, KITE = { x: -63.5, z: 556.6 };
 
 // The lighter he couldn't find, on the bench he mended. Nothing points at it.
 export function thereIs(D, what) {
@@ -49,7 +50,7 @@ export function posts(D) {
     for (let k = 0; k < 3; k++) {
       yield* wait(() => n('discgolf') > from + k); const h = HOLES[(k + 1) % HOLES.length], q = D.me(), x = h.tee[0] + 4.5, z = h.tee[1] + 4;
       if (Math.hypot(F.want.x - x, F.want.z - z) > 1) S.par((function* () { yield* S.wait(1.5); yield* F.walk(x, z, 2.1); F.want.face = Math.atan2(h.basket[0] - x, h.basket[1] - z); })());
-      if (k < 2) D.goal('Three holes with Murph', h.tee && { x: h.tee[0], z: h.tee[1] }, `${k + 1} of 3`); S.par(D.talk(F, says[k]));
+      if (k < 2) D.goal('Three holes with Murph', h.tee && { x: h.tee[0], z: h.tee[1] }, ` ${k + 1} of 3`); S.par(D.talk(F, says[k]));
     }
     off(); home(() => F.want, end);
   }
@@ -64,32 +65,36 @@ export function posts(D) {
 
   // ---- The lighthouse: the sun stays where it is until Ida has her pictures. Then it goes. ----
   function* camera(end) {
-    const at = { x: LIGHT.x + 17, z: LIGHT.z + 9 }, F = D.folk(MADE.ida, at.x, at.z, 1.1, { rest: 1 }), town = window.ownTown?.of('lighthouse')[0]?.g.userData; town?.open?.(1); D.goal('The lighthouse', at);
+    const tower = window.ownTown?.of('lighthouse')[0]?.g, LIGHT = tower?.position ?? { x: -744, z: -156 }, town = tower?.userData;
+    // Where she stands: dry, clear, and on the land side, so that the tower and the sun are both past her.
+    const dry = (x, z) => D.world.surfaceAt(x, z) !== 'water' && !D.world.blocked(x, z, 0.4), at = [[1.1, 18], [1.1, 14], [0.6, 15], [1.6, 15], [1.1, 11], [0.3, 12], [2, 12], [0, 14], [2.6, 13]].map(([a, d]) => ({ x: LIGHT.x + Math.sin(a) * d, z: LIGHT.z + Math.cos(a) * d })).find(q => dry(q.x, q.z)) ?? { x: LIGHT.x + 9, z: LIGHT.z + 6 }, F = D.folk(MADE.ida, at.x, at.z, 1.1, { rest: 1 }); town?.open?.(1); D.goal('The lighthouse', at);
     const look = D.V(0, 0, 0), to = D.V(0, 0, 0), sun = () => { const s = D.scene.children.find(o => o.isDirectionalLight); return to.copy(s.position).sub(s.target.position).normalize(); }, toward = (x, y, z) => to.set(x, y, z).sub(D.camera.position).normalize();
     const want = [['the light', () => look.dot(toward(LIGHT.x, height(LIGHT.x, LIGHT.z) + 10, LIGHT.z)) > 0.9, 'That’s the one for the front.'], ['the sun', () => { const s = sun(), d = Math.hypot(s.x, s.z) * Math.hypot(look.x, look.z) || 1; return (s.x * look.x + s.z * look.z) / d > 0.9; }, 'It’s never held still for me.'], ['Ida', () => { const d = toward(F.want.x, F.want.y + 1.2, F.want.z); return look.dot(d) > 0.93; }, 'Oh. Well. Somebody ought to be in it.']];
     const left = () => want.filter(w => !w.got), words = () => `For Ida’s book: ${left().map(w => w[0]).join(', ')}`;
     const off = talks(F, () => !near(at, 60) ? ['It’ll wait.'] : left().length ? [`I still need ${left()[0][0] === 'Ida' ? 'one with somebody in it' : left()[0][0]}.`] : ['Look at it go.'], 'talk to Ida');
     yield* wait(() => near(at, 16)); yield* D.talk(F, ['I’m making a book of what there is.', 'It’s been like this for hours. I think it’s waiting for you.', 'Use mine.']); off();
-    D.goal(words(), at, '0 of 3'); let taken = state.photos ?? 0;
+    D.goal(words(), at, ' 0 of 3'); let taken = state.photos ?? 0;
     const lend = D.offer(() => F.want, 'use Ida’s camera', () => D.host.activities.takePicture(), 4.5);
     while (left().length) {
       yield; if ((state.photos ?? 0) <= taken) continue; taken = state.photos; D.camera.getWorldDirection(look);
       const hit = left().find(w => w[1]()); if (hit) { hit.got = true; S.say(hit[2]); } else S.say('That’s a good one. It isn’t in the book yet.');
-      D.goal(words(), at, `${3 - left().length} of 3`);
+      D.goal(words(), at, ` ${3 - left().length} of 3`);
     }
     lend(); D.goal(null); yield* S.wait(2.2); F.see([LIGHT.x - 80, 10, LIGHT.z]); yield* S.line('It can go now.', 1.8);
-    D.rush({ hour: 19.6, hours: 0.16, on: () => going }); let going = 1; S.par((function* () { yield* S.wait(13); going = 0; })());
+    D.rush({ hour: 18.5, hours: 0.17, on: () => going }); let going = 1; S.par((function* () { yield* S.wait(13); going = 0; })());
     yield* S.wait(9); town?.light?.(null); home(() => F.want, end);
   }
 
   // ---- The birches: a clear night, and somewhere to put the tent. Somebody with no house has come along. ----
   function* tent(end) {
     const c = state.camp ??= { shelter: null, bag: false, left: false, nights: 0, sites: [], wild: 0 }; Object.assign(c, { shelter: 'tent', bag: true, left: false });
-    const p = P.tent, from = n('camp'), F = D.folk(MADE.murph, p.x + 3.4, p.z + 4.2, 0.6, { rest: 3 }); D.goal('The birches', p);
+    // The camp nearest the birches, with a ring to sit round and the sky over it.
+    const p = CAMPSITES.reduce((a, q) => !a || Math.hypot(q.x - P.tent.x, q.z - P.tent.z) < Math.hypot(a.x - P.tent.x, a.z - P.tent.z) ? q : a, null) ?? P.tent, s = Math.sin(p.facing ?? 0), k = Math.cos(p.facing ?? 0);
+    const from = n('camp'), F = D.folk(MADE.murph, p.x + k * 3.6 + s * 1.5, p.z - s * 3.6 + k * 1.5, (p.facing ?? 0) - 1.6, { rest: 3 }); D.goal('First Light', p);
     let off = talks(F, [['Everybody else has gone in.', 'I noticed I didn’t know where I go.']], 'talk to Murph'), pitched = 0;
     const put = D.offer(p, 'pitch the tent', () => { D.host.activities.pitch(); }, 6);
     yield* wait(() => near(p, 14) || n('camp') > from); if (n('camp') === from) { yield* D.talk(F, ['I’ve found a flat bit.', 'It’s very good. It’s flat all over.']); D.goal('Pitch the tent', p); }
-    yield* wait(() => n('camp') > from); put(); off(); D.goal(null); F.want.rest = 0; yield* S.wait(5); yield* D.talk(F, ['How many are there?']); F.see([p.x - 60, 220, p.z + 20]); yield* S.wait(4); yield* S.line('I got to four hundred and lost my place.', 2.8);
+    yield* wait(() => n('camp') > from); put(); off(); D.goal(null); F.want.rest = 0; yield* S.wait(5); yield* D.talk(F, ['How many are there?']); F.see([F.want.x + s * 60, F.want.y + 90, F.want.z + k * 60]); yield* S.wait(4); yield* S.line('I got to four hundred and lost my place.', 2.8);
     home(() => F.want, end, 'Stay till morning. Home, whenever you like');
   }
 
@@ -104,7 +109,13 @@ export function posts(D) {
 
   // ---- The Captain is about to leave. He wants to know about the wind. ----
   function* jobs(busy) {
-    if (busy === 'lure') return;
+    // Whoever isn't in the middle of it is at home, as ever.
+    const live = (id, x, z, face, sets, more) => { if (busy !== id) talks(D.folk(MADE[id], x, z, face, more), sets, `talk to ${id[0].toUpperCase() + id.slice(1)}`); };
+    live('pell', -176, 175, 0.5, [['It says here there’s a berry that’s blue.', 'I’ve read it twice.'], ['The wheel goes round on its own. I’ve stopped asking.']], { rest: 1 });
+    live('dot', 690, 108, -1.2, [['First light’s at five. I’ve been up since before there was one.'], ['You get the good seat. They’re all the good seat.']], { rest: 2 });
+    live('bev', -33.5, -385.2, 0.5, [['Coffee’s on.', 'It’s still on.'], ['You’re the third person I’ve ever seen come up here.', 'The other two were you.']], { rest: 1 });
+    live('otto', 47.4, -619.4, -1.2, [['Nearly ready.'], ['No. It’s gone the other way.']], { rest: 1 });
+    if (busy === 'captain') return;
     const W = () => (state.wind?.speed ?? 0) * 2.237, F = D.folk(MADE.captain, QUAY.x, QUAY.z, QUAY.face), book = { x: QUAY.x + 0.4, z: QUAY.z - 4 }, log = () => noted('captain') ?? [];
     const o = S.add(solid([[C(0.24, 0.22, 0.75, 14), 0x7a5a3a, 0, 0.375, 0], [C(0.246, 0.246, 0.03, 14), 0x3b4148, 0, 0.2, 0], [C(0.246, 0.246, 0.03, 14), 0x3b4148, 0, 0.58, 0], [B(0.3, 0.03, 0.22), 0x2f4f6f, 0, 0.765, 0], [B(0.28, 0.01, 0.2), 0xf3ead6, 0, 0.782, 0]])); o.position.set(book.x, height(book.x, book.z), book.z); o.rotation.y = 0.4;
     let state0 = 'idle', wind = 0; let page = 0;
@@ -120,7 +131,7 @@ export function posts(D) {
   }
 
   return {
-    disc: () => out(disc, { hour: 15, month: 2.6, sky: 'fair', wind: 15 }), lure: () => out(lure, { hour: 10, month: 1.8, sky: 'rain', wind: 5, busy: 'lure' }), camera: () => out(camera, { hour: 19.6, month: 5.2, sky: 'high', wind: 3 }),
+    disc: () => out(disc, { hour: 15, month: 2.6, sky: 'fair', wind: 15 }), lure: () => out(lure, { hour: 10, month: 1.8, sky: 'rain', wind: 5, busy: 'captain' }), camera: () => out(camera, { hour: 18.5, month: 5.2, sky: 'high', wind: 3 }),
     tent: () => out(tent, { hour: 20.6, month: 4.6, sky: 'clear', wind: 2, daynight: true }), glider: () => out(glider, { hour: 14.2, month: 4.2, sky: 'fair', wind: 8 }),
   };
 }

@@ -6,6 +6,7 @@ import { tune } from './ch5tune.js';
 import { solid, C, can, createArm, controller, theCat, meow } from './props.js';
 import { MADE } from './cast.js';
 import { HIS } from './home.js';
+import { cast } from './statues.js';
 
 // The back step's own edge, where you can sit (homeMesh.js, `step`): places.js has the yard beside it.
 const STEP = { x: 80.1, z: -17.9, face: -0.9 };
@@ -26,7 +27,7 @@ export function steps(D) {
     D.catSit(p.x + 0.5, p.z - 0.15, p.face + 0.3); D.cat.root.position.y = floor;
     const beer = S.add(can(0x2f6fa8)), left = createArm(scene, { s: 1 }), right = createArm(scene, { s: -1, cast: true }); S.add(left.root); S.add(right.root);
     // Him, from behind, for the first look and the last.
-    const him = D.folk({ kit: { ...HIS.kit, top: 'flannel-red', bottoms: 'jeans-rolled', shoes: 'boots' }, look: HIS.look, cast: true }, seat.x, seat.z, p.face, { sit: 1, seat: 0.02, feet: [-0.42, 0.5] }); him.y = floor; him.want.y = floor; him.see([seat.x - 60, floor + 6, seat.z]);
+    const him = D.folk({ kit: { ...HIS.kit, top: 'flannel-red', bottoms: 'jeans-rolled', shoes: 'boots' }, look: HIS.look }, seat.x, seat.z, p.face, { sit: 1, seat: 0.02, feet: [-0.42, 0.5] }); him.y = floor; him.want.y = floor; cast(him); him.see([seat.x - 60, floor + 6, seat.z]);
     him.want.hands = [[-0.14, 0.32, 0.3], [0.2, 0.36, 0.34]];
     let own = false, hour = 15.2, sip = 0, going = 0, t = 0;
     const frame = dt => {
