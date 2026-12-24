@@ -2230,7 +2230,7 @@ await stage(0.43, 'Lighting the framebuilder\'s torch');
   }
   if (spot) {
     const { x, z, px, pz } = spot, face = Math.abs(px - x) > Math.abs(pz - z) ? [Math.sign(px - x), 0] : [0, Math.sign(pz - z)];
-    BUILDINGS.push({ x, z, w: W, d: D, h: 3.4, color: 0x8d9399, roof: 'gable' });
+    BUILDINGS.push({ x, z, w: W, d: D, h: 3.4, color: 0x8d9399, roof: 'gable', ...(PLACES.framesOwn && { own: PLACES.framesOwn, face, sign: PLACES.framebuilder, ...(face[0] && { w: D, d: W }) }) });
     const door = [x + face[0] * W / 2, z + face[1] * D / 2], w = { name: PLACES.framebuilder ?? FRAMEBUILDERS[MAP_ID] ?? 'Iron Horse Frameworks', x: door[0] + face[0] * 2, z: door[1] + face[1] * 2,
       hidden: false, kind: 'frames', sells: ['frame'], coffee: false, maps: false, ...yard(door, face) };
     WORKSHOPS.push(w);
