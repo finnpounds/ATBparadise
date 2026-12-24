@@ -3472,7 +3472,7 @@ function footWorld(dt, now) {
   critters.frame(dt, now);
   chickens.frame(dt, now); livestock.frame(dt, now); legends.frame(dt, now, { x: w.x, z: w.z });
   birdFrame(dt, activities.walker());
-  animals.frame(dt, now);
+  animals.frame(dt, now); catRounds?.frame(dt);
   groupFrame(dt);
   meetups.frame(dt, now);
   hubFrame(dt, now);
@@ -4148,6 +4148,7 @@ function photoSubjects() {
   const out = [], at = (o, up) => [o.position.x, o.position.y + up, o.position.z];
   for (const h of animals.herds) for (const d of h.deer) if (d.a.root.visible) out.push({ kind: d.kind, at: at(d.a.root, d.kind === 'fawn' ? 0.45 : 0.8), h: d.kind === 'fawn' ? 0.9 : d.kind === 'buck' ? 1.7 : 1.4 });
   for (const c of animals.cats) if (c.a.root.visible) out.push({ kind: 'cat', name: c.c.name, at: at(c.a.root, 0.15), h: 0.35 });
+  if (catRounds?.root.visible) out.push({ kind: 'cat', name: 'The cat', at: at(catRounds.root, 0.15), h: 0.35 });
   for (const r of animals.rabbits) if (r.on) out.push({ kind: 'rabbit', at: at(r.a.root, 0.12), h: 0.3 });
   for (const f of critters.flocks) for (const b of f.birds) out.push({ kind: 'goose', at: at(b.g, 0.4), h: 0.8 });
   if (critters.squirrel.visible) out.push({ kind: 'squirrel', at: at(critters.squirrel, 0.1), h: 0.22 });
@@ -5019,6 +5020,7 @@ const keySteer = (want, dt) => {
   keySteered += Math.max(-rate * dt, Math.min(rate * dt, want - keySteered));
   return keySteered;
 };
+let catRounds = null;    // the cat on its rounds (catwalk.js), on Homespoke
 let second = null;       // the story Second Best Day Ever, while it plays its day outside in this world (second/day.js)
 const NEAR0 = camera.near, FOV0 = camera.fov;
 const keys = {}, tap = { hop: 0, shift: 0, shiftFront: 0 };   // held keys, and presses waiting for the next frame
@@ -5585,6 +5587,9 @@ if (SECOND) {
     clock: h => { sceneClock = h; skyFresh = true; }, fire: f => { secondFire = f; }, sun: f => { sunWrong = f; skyFresh = true; }, flakes: k => { snowFalls = k; }, freshSky: () => { skyFresh = true; }, near: close => { const n = close ? 0.03 : NEAR0; if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } },
     air: (dt, going) => { hearWorld(dt); fallNow(dt); trailFx.frame(dt, going ? undefined : camera.position); skyNow(dt, going); seasonNow(dt); } });
 }
+// The cat's rounds, on Homespoke (catwalk.js): the story says when it is out, and it is out by itself without one.
+if (MAP_ID === 'homespoke') catRounds = (await import('./catwalk.js')).createRounds({ scene, world, state, sound, save, earn: (...a) => earn(...a), me: () => flying.on() ? null : activities.standing() ?? bike,
+  hour: () => ({ h: state.clock, still: sceneClock !== null || !state.settings.daynight, month: state.year }), away: () => (window.day?.cat?.on ?? 'away') !== 'away' || !!flying.kitty?.aboard() });
 let drawn = 0;   // frames drawn: the loading screen goes once the second is on screen
 renderer.setAnimationLoop(now => {
   world.feetAt(activities.walker()?.position.y ?? bike.y);   // up on a bridge over a gap, or down in the gully under it
@@ -5855,7 +5860,7 @@ renderer.setAnimationLoop(now => {
   critters.frame(dt, now);
   chickens.frame(dt, now); livestock.frame(dt, now); legends.frame(dt, now);
   birdFrame(dt, activities.walker());
-  animals.frame(dt, now);
+  animals.frame(dt, now); catRounds?.frame(dt);
   const hole = activities.hole();                       // a rider playing along walks to the hole you're on
   for (const r of riders.riders) if (r.at?.joined) {
     if (!activities.rival()) riders.join(r, false);    // the game ended some other way: they head off
