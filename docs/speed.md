@@ -2,6 +2,14 @@
 
 Draw calls, triangles, what was measured, what to do with new props.
 
+- A story scene is got ready while its screen is black (`src/second/readying.js`). Finn, 2026-12-24: "the start of the story where you initially
+  ride through the town is running at super low framerate"; "work on them. fluidity and high frame rate are key"; and then "It probably is the battery".
+  His Mac was at 3% and the whole of it kept slowing down; plugged in, the steady ride drew in 11.5 to 14.3 ms (2560 x 1600, 1.34 to 1.58 M triangles). What was
+  the game's own: the scene faded in at once, and shaders, buildings, people and ground were first made ready on the way, half a second at a time at worst.
+  Now, as any black lifts in a held scene, the story stops while the view goes straight out to its distance, the ground is made as far
+  as that (2.5 s at most) and everything within it is drawn, seen or not, until nothing new turns up (two to six pictures). Headless, the first 700 frames of the
+  ride: 16 shaders made after the picture was showing before, none after. `day.readying.took` is how long the last black was held, in ms. Not done where the
+  scene is free (the game's own frame), nor for a cut without black.
 - Running better (Finn, 2026-12-20: "see if just like there are ways to make the game run better"). Measured headless (`window.renderer.info`,
   software GL, so counts not milliseconds): in town on Four Winds a frame was about 1,940 draw calls over 9,300 scene objects; out on
   the trails 530 to 650 calls. Three walks every object every frame, so loose props cost even when they are not drawn. Now: props that

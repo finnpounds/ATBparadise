@@ -902,11 +902,12 @@ function scanTiles(x, z, up, R) {
 }
 const offTile = (tx, tz, x, z) => Math.hypot(Math.max(tx - x, 0, x - tx - TILE), Math.max(tz - z, 0, z - tz - TILE));
 function dropTile(tile) { scene.remove(tile); tile.geometry.dispose(); for (const c of tile.children) c.geometry.dispose(); }
-function updateTiles(x, z) {
+// ms: how long it may work on what isn't wanted at once. True while some of what is wanted in view, or some of the fine ground, isn't made.
+function updateTiles(x, z, ms = 0) {
   const R = UNIT * seeing.most + AHEAD, by = Math.hypot(camera.position.x - x, camera.position.z - z), high = by < 40 ? camera.position.y - world.height(x, z) : 0, up = high > 25 ? high : 0;
   const S = scanned;
   if (!S || Math.hypot(x - S.x, z - S.z) > 4 || Math.abs(up - S.up) > 10 || S.R !== R || S.look !== lookKey) { scanTiles(x, z, up, R); scanned = { x, z, up, R, look: lookKey }; }
-  if (!tileJobs.length) return;
+  if (!tileJobs.length) return false;
   const build = (j, ms) => {
     if (making?.key !== j.key || making.cell !== j.cell || making.look !== lookKey) making = { key: j.key, cell: j.cell, look: lookKey, steps: tileSteps(j.tx, j.tz, j.cell) };
     const tile = workOn(making.steps, ms);
@@ -920,13 +921,14 @@ function updateTiles(x, z) {
   let made = false;
   for (const j of tileJobs) if (j.now) made = build(j, Infinity) || made;
   // The one begun is finished first; then as many more as there is time for. A new place, with little round it yet, gets more.
-  const until = performance.now() + (groundTo < UNIT * BASE ? 3 : 1) * TILE_MS;
+  const until = performance.now() + (ms || (groundTo < UNIT * BASE ? 3 : 1) * TILE_MS);
   for (let rest = tileJobs.filter(j => !j.now), left; rest.length && (left = until - performance.now()) > 0;) {
     const j = rest.find(j => j.key === making?.key) ?? rest[0];
     if (!build(j, left)) break;
     made = true; rest = rest.filter(o => o !== j);
   }
   if (made) scanned = null;
+  return groundTo < UNIT * seeing.most || tileJobs.some(j => j.cell === 1 && tiles.get(j.key)?.cell !== 1);
 }
 
 // Drops the tiles within r of (x, z), after the ground there has changed (trail work); updateTiles makes them again.
@@ -6039,7 +6041,7 @@ if (SECOND) {
   const loose = [...crates, ...hovers, ...plates, ...litter, ...capAt.map(c => c?.[0]), beam, storyPin].flatMap(o => o?.isObject3D ? [o] : Object.values(o ?? {}).filter(k => k?.isObject3D)), were = new Map();
   const put = out => { for (const o of loose) if (out) o.visible = were.get(o) ?? o.visible; else { were.set(o, o.visible); o.visible = false; } };
   skipLessons(state); put(false); bikeMesh.removeFromParent();
-  second = await (await import('./second/outdoors.js')).playWorld({ scene, camera, renderer, sound, touch, state, world, bike, putBike, updateTiles, trailFx, save, speak, refit, activities,
+  second = await (await import('./second/outdoors.js')).playWorld({ scene, camera, renderer, seeing, sound, touch, state, world, bike, putBike, updateTiles, trailFx, save, speak, refit, activities,
     me: () => activities.standing() ?? bike, month: m => { state.year = m; state.settings.seasons = 'still'; },
     // The game's own bike and finds, there or not. on: a build to be riding, or the one you have.
     game(on, build = null) { put(on); if (on) { camera.fov = FOV0; camera.updateProjectionMatrix(); if (build) state.build = build; bike.onStand = false; refit(); firstFrame = true; cruise = false; } else { if (activities.busy()) activities.bring(); bikeMesh.removeFromParent(); } },
