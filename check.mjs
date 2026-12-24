@@ -5375,7 +5375,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
 
 // The freehub (freehub.js): a louder hub is louder whatever its points and speed, none fades as you speed up, Onyx's is silent, and a click keeps its energy at any pitch.
 {
-  const { clickGain, teeth, voiced, ringOf } = await import('./src/freehub.js');
+  const { clickGain, teeth, voiced, ringOf, shimmer } = await import('./src/freehub.js');
   const level = (h, v) => clickGain(h, v) * Math.sqrt(v / 2.1 * teeth(h));
   const lx = { points: 16, pitch: 3000, loud: 0.7 }, hope = { points: 44, pitch: 4600, loud: 1.5 }, king = { points: 72, pitch: 5200, loud: 1.2 };
   expect([4, 8, 12].every(v => level(hope, v) > level(king, v) && level(king, v) > level(lx, v)), 'the freehubs are not as loud as each other\'s `loud` says');
@@ -5383,6 +5383,8 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(ringOf(king, 24).length === 72 && ringOf(king, 24).every(([i]) => i >= 0 && i < 24), 'a freehub has not a click for each of its teeth');
   const x = Float32Array.from({ length: 1058 }, (_, i) => Math.exp(-i / 100) * Math.sin(i)), energy = y => y.reduce((a, v) => a + v * v, 0) / 44100;
   expect([0.6, 0.9, 1.1].every(r => Math.abs(energy(voiced(x, 44100, r, 5000)) - 1) < 0.01), 'a freehub click changes loudness with its pitch');
+  expect(Math.abs(energy(shimmer(voiced(x, 44100, 0.7, 4000), 44100, 3000)) - 1) < 0.01, 'the shimmer makes a basic hub louder');
+  expect(level(hope, 6) > 2 * level(lx, 6), 'a basic hub is not well under a loud one');
 }
 // Tyres (tyres.js): a minute of pieces out of a 27 s recording, none starting within a second of one just played, all inside it; and the cracks
 // cut out of a hiss with six in it are those six.
