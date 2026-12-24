@@ -170,7 +170,7 @@ export function live(me, dt, want) {
   else {
     const e = want.loose ? ease(dt, 10) : 1;                  // a friend's place comes ten times a second: eased between
     S.x += dx * e; S.z += dz * e; S.y += (y - S.y) * ease(dt, 14);
-    S.speed += (Math.min(7, d * e * h) - S.speed) * ease(dt, 10);
+    S.speed += ((want.glide ? 0 : Math.min(7, d * e * h)) - S.speed) * ease(dt, 10);
   }
   // Turning: toward where they'd face, no faster than a person turns, the feet stepping round under them.
   const off = wrap(want.face - S.yaw), rate = clamp(off * 5, -4.2, 4.2), by = Math.abs(rate * dt) > Math.abs(off) ? off : rate * dt;
