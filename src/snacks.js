@@ -173,8 +173,30 @@ export const COFFEES = {
   horchata: { name: 'Horchata', sips: 6, kick: 0.6, cup: 'iced', color: 0xefe3cb, band: 0xb5653f, price: 2, wild: true, say: 'Six sips · rice, cinnamon, shade' },
   coconut:  { name: 'Coconut water', sips: 5, kick: 0.6, cup: 'iced', color: 0xf4f1e6, band: 0x6b4a32, price: 2, wild: true, say: 'Five sips · opened while you watch' },
   espresso: { name: 'Espresso at the roadside bar', sips: 2, kick: 1.2, cup: 'mug', color: 0xf1eee6, band: 0x7a2f2a, price: 0, wild: true },
+  // Made by hand sat down, from a pot's worth of beans (BREWERS). Last, since a friend's page knows a kind by its number (kindNumber).
+  aeropress: { name: 'AeroPress coffee', sips: 4, kick: 1.4, cup: 'mug', color: 0xe8e2d4, band: 0x3b2414, price: 0, brewed: true },
+  pourover: { name: 'Pour over coffee', sips: 8, kick: 1.6, cup: 'mug', color: 0xe8e2d4, band: 0x3b2414, price: 0, brewed: true },
 };
-export const BREW_TIME = 15;                              // seconds a pot of coffee takes on the stove, sat down
+// Ways to make coffee, sat down with the camp stove (Finn, 2026-12-24: "put an AeroPress in the game in addition to that mocha pot that
+// you have now. And, like, maybe a pour over, just like other coffee setups"). Each makes one pot of beans into a mug of its own kind.
+// The moka pot comes with the stove and looks after itself; the other two are bought once (`pantry[id]`) and your hands do the work,
+// in steps: [step, its share of the time, what the panel says]. The steps are the makers'; the times are cut down from their minute
+// (AeroPress) and three (the V60), and with the sips, the kick and the prices are guesses. The quick one is four strong sips, the slow one eight.
+export const BREWERS = {
+  coffee:    { name: 'Moka pot', makes: 'stove', time: 15, icon: '☕', steps: [['brew', 1, 'bubbling up']] },
+  aeropress: { name: 'AeroPress', makes: 'aeropress', time: 14, icon: '☕', price: 12, hands: true, buy: 'AeroPress, with papers and a kettle',
+    steps: [['heat', 0.24, 'heating the water'], ['pour', 0.24, 'pouring the water in'], ['stir', 0.14, 'giving it a stir'], ['steep', 0.14, 'the plunger in, steeping'], ['press', 0.24, 'pressing it down']] },
+  pourover:  { name: 'Pour over', makes: 'pourover', time: 26, icon: '🫖', price: 10, hands: true, buy: 'Hario V60 for pour overs, with papers and a kettle',
+    steps: [['heat', 0.16, 'heating the water'], ['bloom', 0.24, 'wetting the grounds, letting them bloom'], ['pour', 0.44, 'pouring, round and round'], ['drip', 0.16, 'dripping through']] },
+};
+export const hasBrewer = (state, id) => !BREWERS[id].price || !!pantry(state)[id];
+// Where a brew is: its step and how far through that (0 to 1), from how far through the whole.
+export function brewStep(id, u) {
+  const { steps } = BREWERS[id];
+  let at = 0;
+  for (const [name, share] of steps) { if (u < at + share) return [name, Math.max(0, (u - at) / share)]; at += share; }
+  return [steps[steps.length - 1][0], 1];
+}
 
 // Weed and the rolling kit, in `state.pantry`: weed in grams; papers (a count for each size, PAPERS), tips (filter tips) and tobacco (pouches, each good
 // for TOBACCO_ROLLS) are counts; a grinder and a pipe are had or not.
@@ -233,9 +255,10 @@ export const STORE = [
   { key: 'pipe', group: 'Roll your own', name: 'Glass spoon pipe', note: `Packs a bowl from ${BOWL_G} g`, price: 12, once: s => s.pantry?.pipe, give: s => { s.pantry.pipe = true; } },
   ...Object.entries(SNACKS).filter(([, k]) => !k.meal && !k.wild).map(([id, k]) => ({ key: `snack.${id}`, group: 'Snacks', name: k.name, note: `${k.bites} bites · back ${Math.round(k.legs * 100)}% of the sprint legs, a little more power for ${Math.round(k.fed / 60)} min`, price: k.price, give: s => addTo(s, 'snack', id, 1) })),
   ...Object.entries(MEALS).filter(([, k]) => !k.wild).map(([id, k]) => ({ key: `meal.${id}`, group: 'Camp food', name: k.name, note: `Cooked on the camp stove, sat down · ${k.bites} bites · back ${Math.round(k.legs * 100)}% of the sprint legs, fed for ${Math.round(k.fed / 60)} min`, price: k.price, give: s => addTo(s, 'meal', id, 1) })),
-  { key: 'stove', group: 'Camp food', name: 'Camp stove and pot', note: 'Coffee and camp food wherever you sit down', price: 18, once: s => s.stove, give: s => { s.stove = true; } },
+  { key: 'stove', group: 'Camp food', name: 'Camp stove, pot and moka pot', note: 'Coffee and camp food wherever you sit down', price: 18, once: s => s.stove, give: s => { s.stove = true; } },
   ...Object.entries(COFFEES).filter(([, k]) => !k.brewed && !k.wild).map(([id, k]) => ({ key: `coffee.${id}`, group: 'Coffee', name: k.name, note: `${k.sips} sips · more power for a few minutes, sipped anywhere`, price: k.price, give: s => addTo(s, 'coffee', id, 1) })),
   { key: 'beans', group: 'Coffee', name: 'Bag of coffee beans', note: 'Three pots on the camp stove', price: 5, give: s => { s.beans = (s.beans || 0) + 3; } },
+  ...Object.entries(BREWERS).filter(([, k]) => k.price).map(([id, k]) => ({ key: `brewer.${id}`, group: 'Coffee', name: k.buy, note: brewerSays(id), price: k.price, once: s => s.pantry?.[id], give: s => { pantry(s)[id] = true; } })),
   { key: 'treats', group: 'For the cats', name: `${TREATS.name}, a bag`, note: `${TREATS.n} treats: one gets a cat into your basket, or up on your shoulders with no basket`, price: TREATS.price, give: s => { s.treats = (s.treats || 0) + TREATS.n; } },
 ];
 
@@ -251,6 +274,9 @@ export const AISLES = [
   { name: 'Cats', groups: ['For the cats'] },
   { name: 'Fishing', groups: ['Bait', 'Lures', 'Flies'], tackle: true },
 ];
+
+// What one is good for, for the counters.
+export function brewerSays(id) { const K = COFFEES[BREWERS[id].makes]; return `Sat down with the camp stove and beans: ${K.sips} sips, ${id === 'aeropress' ? 'quick and strong' : 'slow, and it lasts the longest'}`; }   // hoisted: STORE asks as the file loads
 
 export const pantry = state => {
   const p = state.pantry ??= {};
@@ -318,21 +344,23 @@ export function sipCoffee(state, lasts, n = 1) {
   return true;
 }
 
-// The camp stove, sat down: a meal from the bag cooked in the pot, or a pot of beans brewed into a mug. Each is then had in
+// The camp stove, sat down: a meal from the bag cooked in the pot, or a pot of beans brewed into a mug (what: a brewer, BREWERS). Each is then had in
 // bites or sips like a snack or a coffee to go. '' if it can be done, or why not.
 export const meals = state => Object.entries(pantry(state).meal).filter(([, n]) => n > 0);
 export function canCook(state, what, { fire = false } = {}) {
   if (!state.stove && !(fire && SNACKS[what]?.fire)) return 'No camp stove: the corner store and the workshops with coffee sell one';
-  if (what === 'coffee') return state.cup > 0 ? 'Finish the coffee you have first' : !(state.beans > 0) ? 'Out of coffee beans' : '';
+  if (BREWERS[what] && !hasBrewer(state, what)) return `No ${BREWERS[what].name === 'AeroPress' ? 'AeroPress' : 'V60'}: the corner store and the workshops with coffee sell one`;
+  if (BREWERS[what]) return state.cup > 0 ? 'Finish the coffee you have first' : !(state.beans > 0) ? 'Out of coffee beans' : '';
   return state.bite > 0 ? `Finish the ${(SNACKS[state.now.snack] ?? SNACKS.clif).name} first` : !(pantry(state).meal[what] > 0) ? 'None of that in the bag' : '';
 }
 export function cook(state, what, opts) {
   if (canCook(state, what, opts)) return false;
-  if (what === 'coffee') { state.beans--; state.now.coffee = 'stove'; state.cup = 1; }
+  pantry(state);                                          // a save that has had nothing yet has no `now`
+  if (BREWERS[what]) { state.beans--; state.now.coffee = BREWERS[what].makes; state.cup = 1; }
   else { pantry(state).meal[what]--; state.now.snack = what; state.bite = 1; }
   return true;
 }
-export const cookTime = what => what === 'coffee' ? BREW_TIME : SNACKS[what]?.cook ?? 8;
+export const cookTime = what => BREWERS[what]?.time ?? SNACKS[what]?.cook ?? 8;
 
 // Rolling: a cigarette from tobacco and a paper (a tip if there is one), a joint from weed and a paper, a bowl from
 // weed in the pipe, a spliff from weed and tobacco in a paper (the tobacco from the pouch, or a cigarette of yours split

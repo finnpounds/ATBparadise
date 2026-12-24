@@ -155,7 +155,7 @@ const HOME = [84, streetZ(84) + 3.2 + 7 + 4.5];
 LOTS.forEach((l, i) => { const [x, z] = lotAt(l); SQ['lot' + i] = [x, z, 7, 7, +streetY(x).toFixed(2)]; });
 SQ.home = [HOME[0] + 13, HOME[1] + 2, 25, 11.5, +streetY(84).toFixed(2)];
 SQ.last = [-44, 86, 7, 7, 14.4];
-SQ.laneS = [-242, -18.5, 25, 8, 14.8]; SQ.laneN = [-233, -46.5, 20, 7.5, 15.4];                  // under the triple-deckers
+SQ.laneS = [-242, -18.5, 25, 8, 14.8]; SQ.laneN = [-228, -46.5, 25, 7.5, 15.3];                  // under the triple-deckers
 const LIFTS = [
   { n: 'Town Gondola', kind: 'gondola', from: 'g0', to: 'g1' },
   { n: 'Kettle Chair', from: 'c0', to: 'shelf' },
@@ -926,8 +926,8 @@ const BUILDINGS = [
   own('shopwood', -175.2, 86, N1, { sign: 'B-Side Records', seed: 41 }), own('shopbrick', -149.5, 86.4, N1, { sign: 'The Upstairs Inn', seed: 43 }), own('shopwood', -139, 86, N1, { sign: 'Short Back & Sides', seed: 47 }), own('shopbrick', -128.4, 86.4, N1, { sign: 'Second Story Books', seed: 53 }),
   own('shopbrick', -192, 6.4, E1, { sign: 'Nuts & Bolts Hardware', seed: 59 }), own('shopwood', -107, 14.6, W1, { sign: 'Cup & Saucer Diner', seed: 61 }),
   // Hospital Lane: triple-deckers both sides, as in Somerville, porch over porch over porch (Finn, 2026-12-24: "the triple-deckers are awesome")
-  ...[-223, -232.4, -241.8, -251.2, -260.6].map((x, i) => own(i % 2 ? 'tripledecker_l' : 'tripledecker', x, r1(at2(x, 'Hospital Lane') + 12.4), N1, { seed: i + 1 })),
-  ...[-219, -228.4, -237.8, -247.2].map((x, i) => own(i % 2 ? 'tripledecker' : 'tripledecker_l', x, r1(at2(x, 'Hospital Lane') - 12.4), S1, { seed: i + 7 })),
+  ...[-223, -232.4, -241.8, -251.2].map((x, i) => own(i % 2 ? 'tripledecker_l' : 'tripledecker', x, r1(at2(x, 'Hospital Lane') + 12.4), N1, { seed: i + 1 })),
+  ...[-209.6, -219, -228.4, -237.8, -247.2].map((x, i) => own(i % 2 ? 'tripledecker' : 'tripledecker_l', x, r1(at2(x, 'Hospital Lane') - 12.4), S1, { seed: i + 7 })),
   own('landing', -29.5, -517.6, E1),
   own('tophut', STORY.tophut.x, STORY.tophut.z, W1), own('lighthouse', WX.ROCK.x, WX.ROCK.z, E1), own('boathouse', ...e('boat', 0, -0.2), S1), own('barn', -262, 322, S1, { color: 0x9c4233 }), own('farmhouse', -228, 336, S1), { ...shack }, own('chandlery', -375, 446, W1, { wet: 1 }), own('mill', -179.5, 168, N1, { wet: 1 }), own('bothy', ...e('bothy', 0, 0), S1),
 ];
