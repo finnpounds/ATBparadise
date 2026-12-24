@@ -225,12 +225,11 @@ export function createHomeTide({ scene, bike, world, state, stage, sound, toast,
 
   return {
     group, board,
-    offers(x, z, add) {
-      if (W.held()) return;
+    offers(x, z, add) {                                  // the boat goes even while the story holds the rest: it is the only way over at high water
       const s = W.FERRY[side ? 'to' : 'from'].stand, o = W.FERRY[side ? 'from' : 'to'].stand;
       if (Math.hypot(x - s[0], z - s[1]) < 5) add(side ? 'take the boat back across' : 'take the boat across to the light', () => stage.play(cross), { note: 'Hand over hand, along the rope', direct: true });
       else if (Math.hypot(x - o[0], z - o[1]) < 5) add('pull the boat over', () => { side ^= 1; sound.plop?.(0.6); toast('The boat comes over by itself, bumping a little, like a cow.', 4); }, { note: 'It’s on the other side', direct: true });
-      if (home() && Math.hypot(x - T.x, z - T.z) < 6.5) { const h = hour(); add(`sit down to ${h < 11 && h > 4 ? 'breakfast' : h < 16 && h > 4 ? 'lunch' : 'dinner'} with Ida`, () => stage.play(function* (S) { yield* S.out(0.5); return yield* dine(S); }), { note: 'There’s soup', direct: true }); }
+      if (!W.held() && home() && Math.hypot(x - T.x, z - T.z) < 6.5) { const h = hour(); add(`sit down to ${h < 11 && h > 4 ? 'breakfast' : h < 16 && h > 4 ? 'lunch' : 'dinner'} with Ida`, () => stage.play(function* (S) { yield* S.out(0.5); return yield* dine(S); }), { note: 'There’s soup', direct: true }); }
     },
     // Each frame, riding or not. p: where you are; free: whether the sea may do anything to you.
     frame(dt, p, night, free) {
