@@ -1,0 +1,64 @@
+# Lifts
+
+Chairlifts, gondolas, T-bars, bike lifts: stations, lines, riding one.
+
+- Lifts before sprints (Finn, 2026-12-22, at the Hollis Gondola's top: "keep getting Alm Road Sprint when I'm near the gondola. And I just want to do the
+  gondola"). On four maps 19 sprints started in or by a lift's station, some on the deck itself. `world.sprintsOffLifts()` (main.js calls it after
+  `fitLifts`; check.mjs too) moves such a start down its own trail to 16 m clear (`OFF_LIFT`) of every station and load line, its par worked out again (an
+  old best stands, from the longer course). A sprint starts only as the bike crosses its start line between the posts, going the sprint's way
+  (`crossesStart`; it was anywhere within 5 m). In a station the lift is first in `offersHere()` and Triangle takes it even with a sprint running; fishing
+  and the like aren't offered there. On foot the lift comes before cats, the dog and the turtle. Checked headless; not felt by Finn.
+- More lifts and their stations (same day: "more chairlifts for hills, maybe chairlifts, gondolas, etc.. there should be little
+  loading/unloading stations for the gondolas"). Eleven more, `late: true` in the generators, from a path at the foot of a big climb to
+  a path at its top: Paradise (Westside Chair up Baldy's west face, Skyline Gondola, Cathedral Chair), Ridge and Gap (Gap Gondola to
+  Hogback Ridge, Long Mountain Chair, Ledge Ridge Chair), Covered Bridge (Ledge Gondola, Pinnacle Chair, East Upland Chair), Four Winds
+  (Coast Gondola up to Obergrat, Mesa Chair). A late lift has no meadow ribbon (that moved every tree, and so every stash, sprint and
+  venue): `world.clearLiftLines()`, called by main.js once every module has placed its things, takes the trees within 6.5 m of a chair's
+  line (8 m of a gondola's) out of `TREES` and the collision buckets; in node they stay. Hashed: only `LIFTS` changed on any map. Every
+  lift end has a station (`station()` in main.js, boxes in the lift's one mesh, looks only): a chair's plank deck with yellow load lines,
+  a roof on posts over the bull wheel and the operator's hut; a gondola's terminal shed open at both ends with the wheel house under its
+  roof. End towers are low (chairs 2.9 m, gondolas 4.2 m) so chairs and cabins come in at the deck. check.mjs keeps stations off buildings.
+- Lifts reworked (Finn, 2026-12-20: stations "don't have collision boxes in a way that makes intuitive sense to ride over, and they
+  don't exist on flat ground for the dropoff always ... make more of them around hills, and things like them. bike elevators ... short
+  T-bars or mid-load stations ... the ski chair lift should have little hooks for the bike ... when you get on the chairlift, you like
+  actually kind of get on it ... a reasonably sped up overview ... you can pan around during it"). `world.layLifts()` (called by main.js
+  after `clearLiftLines`, and by check.mjs before its lift checks, so nothing placed moved: hashed) lays every lift out on every map:
+  each station stands on a level pad (`PADS`, applied last in `height()`, easing back into the hillside over `PAD_BLEND` 16 m; on a pad
+  exactly its level, two pads' rims blended), levelled to its trail's height when a path is within 25 m, with a level way across to it,
+  so you ride off the trail straight onto the deck; an end station whose deck would reach into water moves up to 14 m along its line;
+  no tree, rock, log or root stays on a deck. What stands up is solid and nothing else (`SOLIDS` in `blocked()`): the hut (placed where
+  no path runs), a chair station's four roof posts, a gondola terminal's walls (a doorway in each side), a T-bar's post, every tower
+  (moved along the line off paths). No pole stands in the middle of a deck any more. A long chair or gondola with no mid station gets
+  one where a trail crosses near its middle (`autoMid`: Ostgrat, Sakura, Coast Gondola, Baldy Express, Westside, Gap Gondola). Kinds
+  (`liftKind`, `LIFT_LOOK`): chair, gondola, `tbar` (you stay on the bike, pulled by a T-bar behind the saddle) and `cable` (a bike
+  lift after Trondheim's Trampe: a rail in a steep road, your foot on a plate). Four Winds got six T-bars (Headlands, Wasserfall,
+  Juniper, Tea Garden, Sea Lion, Föhn; found by a search for straight, steadily rising lines between paths 25 m or more apart in
+  height) and two bike lifts (Bald Knob Fire Road, 18%; Headlands Road, 14%), all `late`. Riding one (`src/lifts.js`): the bike rolls
+  to the load line; on a chair you step off, the chair comes round behind you, you sit and the bike is lifted onto the hook behind the
+  back rest (every chair has one); a gondola takes the bike on its side rack; then the line up at about 10 + length/45 seconds (at most
+  28; T-bars 6 + length/40, bike lifts 4 + length/30), ✕ / Space / Enter held hurries it threefold; the camera circles on the right
+  stick, J L I K or a mouse drag, the wheel in and out; at the top you get off, the bike comes down and you are back on it on the deck
+  (a T-bar or bike lift lets you go rolling). Ferries are still a jump. Not felt by Finn; no sound of the chairs yet.
+- Lift lines and riding both ways (Finn, 2026-12-22: the "bald knob chair makes you go straight through a mountain ... make sure that the
+  chairlift paths actually make sense"; "I can't get on it going both ways"). Towers used to stand every 40 m whatever the ground did, so on eight lifts the
+  cable went underground and on more a chair brushed the hill. `fitLifts()` (main.js and check.mjs, after `layBig`, no dice) fits every line to
+  the finished ground, roofs, trails under it and the railway's trains: on Four Winds 29 towers in, 15 out. Stations and lines did not move.
+  Every lift is got on at the bottom, the top or a mid station, and a mid station's card asks up or down. `l.boards` each have `up`; `l.exit` is `{ up, down }`. A ride down
+  is the same ride along the line turned round (`start` in lifts.js), T-bars and bike lifts too. Top stations are on both maps. check.mjs fails if a
+  cable is too low anywhere or an end can't be got on. Seen headless; not ridden by Finn.
+- Pick your stop (Finn, 2026-12-22: "Gondolas need better options for the mid-load stations. Like select which station you want to go to"): on any lift with a middle station (gondolas and chairs), its card lists every station
+  ahead of you, the end of the line first, each with the trail it is by and how far up or down. From the bottom that is the top or the middle; from the top, the bottom or the middle; you used to go straight past the middle. `world.stopsFrom(l, board)` says which, `s.off.up` and `s.off.down` on a
+  stop are where you are set down, `liftsNear` in main.js makes the rows. A lift with no middle station still starts at once. On foot the card used to leave you standing (`bikeHere` puts the on-foot mode back before getting on). More than one ride from where you are always asks, rolling in or racing too. A middle station a story has shut (`middleShut`) isn't offered. Nothing placed moved. Seen headless; not felt by Finn.
+- Lift stations and drinks on the way up (Finn, 2026-12-22: "the actual gondola goes down onto the trail. The loading zone's not inside the physical station"; "Sometimes the
+  chairlifts like drag the bike in the ground"; "Got to be able to drink and smoke on the chairlifts"). The cable is level all through a station (`FLAT` in liftlines.js) and the chairs
+  and cabins go round both end wheels on one loop (`ropeOf`): yours comes in, stops inside the building and leaves. You get on anywhere in a gondola's building or on a chair's
+  deck, and nowhere else (`world.atStop`), and get off in there too. The hook is higher and a hung bike is held clear of the ground; check.mjs tries it all round every rope. V, N, Y, T or L3
+  work on every lift as riding (`liftFrame`): from your own hands on a chair or stood in the cabin, whose windows are down (`OPEN_CABIN`), on the bike on T-bars and bike lifts. No grass, flowers or ferns
+  through a station's floor (`world.onDeck`). Nothing placed moved. Seen headless; not felt by Finn.
+- Lift stations on level ground (Finn, 2026-12-22: "any area with a gondola or something like that ... make sure. It's on a flat section that actually makes sense. It seems like the
+  map was developed and then the gondolas were put in"). About half stood on 20 to 60% hillsides, dug in up to 15 m, with trails bent over their pads (the humps on Alm Road and Headlands
+  Road). `LIFT_MOVES` (world.js, by map and lift) says where they stand now: level spots beside a trail found by `tools/liftspots.mjs`. `clearLiftLines()` applies it once everything is placed, so
+  no stash, find, shop or game moved; the generators still have the old places, and whatever keeps off lifts while placing things asks `liftsWere()`. A trail that passes a pad keeps its own
+  ground (`p.by`), and a deeper pad eases out farther (`p.blend`). The middle station is now cut under 1 m into the land. Still dug in about 5 m for want of a better spot: the Mesa Chair's and the
+  Sea Lion T-bar's bottoms. Bike lifts have no stations and did not move. check.mjs calls `clearLiftLines()` too and fails on a station dug in over 7 m or a flow zone pushed out. After a rebuild of a map
+  with lifts, run the tool again. Seen headless; not felt by Finn.

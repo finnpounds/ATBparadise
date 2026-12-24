@@ -6794,5 +6794,10 @@ if (!process.env.MAP) {
     console.log(`\n======== ${MAPS[id].name} (MAP=${id}) ========`);
     failed = spawnSync(process.execPath, [new URL(import.meta.url).pathname], { env: { ...process.env, MAP: id }, stdio: 'inherit' }).status !== 0 || failed;
   }
+  if (!process.env.CI) {      // the notes: CLAUDE.md short, everything in docs/ findable; never a reason not to publish the game
+    const { checkNotes } = await import('./tools/notes.mjs'), bad = checkNotes();
+    console.log(bad.length ? `\nFAILED, the notes:\n  ${bad.join('\n  ')}` : '\nNotes in order');
+    failed ||= bad.length > 0;
+  }
 }
 process.exit(failed ? 1 : 0);

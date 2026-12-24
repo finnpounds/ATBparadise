@@ -1,0 +1,103 @@
+# Drinks, smokes and snacks
+
+Kinds, effects, rolling, sitting down with one, and how they are held and drawn.
+
+- Beer and cigarettes (Finn, 2026-12-18: "smoking cigarettes makes you more dialed at the mini games... beers give you more points
+  for doing skids and wheelies... the cigarettes decrease your stamina... a little stamina bar for sprinting"): sold at the co-op, the sheds and the corner store
+  (a six-pack, a pack of ten; `state.beers`, `state.smokes`), had stopped (Enter: the "Off the bike" card, which also holds coffee; start
+  cards with up to three options put them on Space/1, 2, 3 or Cross, Triangle, Square; more than three are a list, d-pad or W S to move, Cross or Space picks) or from the saddlebag list, and a smoke is offered on the range, tee and
+  mini golf cards. A beer (`state.buzz`, 4 min a can, up to 10) doubles every trick's caps and makes the aim wobble (x1.6); a cigarette
+  (`state.steady`, 5 min) halves the slingshot drift and disc scatter and slows the mini golf meter, and takes 20% of the sprint reserve
+  (`state.lungs`, up to half, back over 5 min of riding each; `b.lungs` in physics.js). Timers run only while riding. Skids now pay a cap
+  per 10 m (up to 3). The legs bar over the speed (`#legs`) is the sprint reserve; its dark end is what the cigarettes took. Rules in economy.js.
+  Sips and drags (Finn, 2026-12-19: "a button where you take a drag or take a sip and a little capacity meter"; "smoke and drink when you
+  play dominoes and golf and disc golf"): a break no longer runs itself: ✕/Space takes a sip (a can is `SIPS` 6) or a drag (a cigarette is
+  `DRAGS` 8), each worth its share; a meter (bottom right) shows what is left; Esc/◯ keeps the rest (`state.can`, `state.cig`) for next
+  time; △/2 opens another once done. A held cigarette burns away in two minutes. In disc golf, mini golf, dominoes and shooting, V sips
+  and N drags; on a controller L3 takes one of whichever is in hand, d-pad up and down pick which (`sideFrame` in activities.js).
+  Switching (Finn, 2026-12-21: "up and down on the D-pad to change between consumables ... Active ones"; the double L3 click had kept taking sips): d-pad up and
+  down step through what is open (`nextHand`), sipping and opening nothing; anything not open comes out of the bag; L3 only consumes, open things
+  first (`handNow`). On foot, up and down do nothing else; in a game they aim until two things are open. Riding, they are always the front gears,
+  and L3 clicked twice switches (Finn, the same night: "just go with the double click on L3"; `rideClick`): with two open, a click takes nothing until it is
+  held 0.26 s or let go with no second one inside 0.4 s. In the air and afloat both work.
+  Held (Finn, 2026-12-20: "instead of tapping to take a drag, it should be hold ... smoke the whole cig in one drag or do the whole sip in one
+  beer"): every sip, drag or bite (on foot, sitting, in the games, on a break and riding) goes on while its button is held, a sip's worth every
+  `MOUTH[what]` seconds at the lips, one at the least, so a tap is as before (`stepTake`, `takeLift`); a long drag is breathed out bigger.
+  In the hand (Finn, 2026-12-19: "the cigarette should like come up and like be in the hand of the dude ... When you're drinking beers
+  by the fire, you should see it. It should be animated"): the can, a cigarette (riderMesh.js, burnt down with `state.cig`) or a mug rides
+  in the right hand on foot and comes up to the lips for each sip or drag (`poseMe`, `meDo.lift`); smoke wisps off the lit end and is
+  breathed out after a drag (`smokeFrom`). By the fire or on the home couch you sit in your clothes; □/3 is a beer or coffee taken in
+  five slow pulls. Riding (Finn: "need to be able to smoke cigarettes while riding the bike"): N, or L3 on a controller (free on
+  the bike since photos went on foot), lights one and takes a drag; it rides between two fingers of the left hand on the bar, the
+  hand comes up to the mouth for each drag (`b.smoke` from `activities.rideSmoke`, drawn by bikeMesh.js) and it burns down as you
+  ride. One going on foot rides on when you get on, and the other way round.
+- Drinking and smoking, second pass (Finn, 2026-12-22: "do another pass on like the drinking and smoking animation mechanics. Like they could be better for sure"; `src/handheld.js`, `src/smoke.js`). Where older entries
+  differ, this wins. Each place used to have its own can and cigarette stuck to a fist. Now there is one set of objects and one way of holding them, for you on foot, sitting, riding, afloat, flying and at paintball,
+  for the people you meet and for friends on your ride: fingers round it, the elbow leading, the lip of the can meeting the mouth and the can tipping further the emptier it is, a cigarette between two fingers that burns down and glows on the drag.
+  Opening a can and lighting up are two-handed. Smoke is soft puffs that thin out down the wind (it was hard balls); a long drag, a joint and a vape breathe out more. What a friend has in hand goes over the wire in spare bits
+  of the flags number (`pack`), so an older page just doesn't see it. A rider holding the bottle or joint you passed no longer offers you one of theirs till it comes back. Buttons, amounts and what they do to you are as they were.
+  Nothing placed moved. A party's frame measured the same as before headless. check.mjs lifts every kind. Not measured on a real GPU, nor felt by Finn.
+- Drinks and smokes while building (Finn, 2026-12-22: "should be able to drink and smoke while building"; `src/benchhand.js`): on every parts screen, at home, in a shop, at the framebuilder and by the trail. V a sip (a coffee if that is
+  what is open; T is the tune-up there), N a drag, Y a bite; on a controller L3, as everywhere else, held for more, twice to switch. L3 used to be Owned only: that is the box, the "Not found yet" row and O now. The legend's Sip or Drag can be
+  tapped, and is there only when you have something. Your hand is a little picture of its own drawn over the finished one, by the bike's right, out of sight between sips; its smoke is thinner and goes off to the right, so the bike stays in view.
+  What was open riding or on foot goes on there and back again (`benchHand`, `benchDone` in activities.js). Seen headless with keys and a fake pad; not felt by Finn.
+- Drinks and smokes on the train and the metro (Finn, 2026-12-22: "gotta be able to drink and smoke on the train"): V, N, Y, T or L3, as riding (`railHand`, `railInput` in main.js). The Loop Line train you ride
+  has its windows down (`trainMesh(rack, true)` in trains.js) and you sit in it with the bike across from you, all the ride (`SEAT`, `activities.liftSeat`); a sip or a drag brings the view in to your window for six seconds, then it goes back
+  out. On the metro it is your own hand coming up in front of you (`holdUp` in metroMesh.js), on layer `BELOW` like all that is drawn down there. `smoke.carry` moves the smoke along with the car. On touch both have a layout of their own (`rail` in touch.js).
+  Ferries have no ride to sit through: a jump on the map, or a loading screen. Seen headless with keys; not felt by Finn.
+- Kinds of beer, smokes, snacks and coffee (same ask: "different kinds of beer ... cigarettes ... a convenience store ... snacks and
+  coffee ... weed ... roll your own"; `src/snacks.js`): Narragansett and Marlboro Reds are the house kinds (what the workshops sell),
+  six more beers (bottles and cans, a stronger one buzzes more), four more cigarette brands, eight snacks (bites give back the sprint legs
+  and a little power while fed, `FED_POWER`), three coffees to go. `state.pantry` holds the named kinds, `state.now` the one open; the bag has
+  a tile per kind. A corner store (`world.STORE`, appended to `BUILDINGS` last, so nothing else moved) by every town sells all of it, plus
+  papers, Drum tobacco, tips, a grinder and a glass pipe. Weed grows wild in six spots a map (`world.WEEDS`, picked once a restock) and the
+  hidden workshops sell an eighth: roll a joint or pack a bowl in the bag (a grinder makes a joint quicker). A spliff (Finn, 2026-12-20) is
+  a quarter gram and tobacco in a paper, the tobacco from the pouch or one of your bought cigarettes split open; it gets you half as high
+  as a joint and steadies you like most of a cigarette. Rolling one is shown step by step (Finn, 2026-12-20: "rolling a spliff has to be a
+  better animation"; `rollPose` in activities.js): grinding or picking the bud apart, a cigarette split open for a spliff, a paper out and
+  creased, filled a pinch at a time, a tip in, rolled between the thumbs, licked, the end twisted; a bowl is ground, packed and pressed down.
+  The paper and the rest are drawn half again as big as life (the fists hid them), the camera comes in close, the panel names the step.
+  Rolling is among the smokes (Finn, 2026-12-23, of White Nightmare: it "doesn't give me options to actually like do the things with it"; then "in smokes, the options for roll a spliff and all that should be there if you have the right items"): the bag's Food and
+  smokes page has groups (Drinks, Food, Smokes), and Smokes lists what can be rolled, then the weed, tobacco, papers, tips, grinder and pipe; picking any of those opens `rollCard`, every way there is, one that can't be done saying why. The Carried tab's rows for them have a Roll
+  button to the same card (`openRoll`), off the bike if you were on it. Papers come in three sizes (`PAPERS`: single wide, 1¼, king size slim; `paperCard` asks which): a spliff of 9, 13 or 18 drags, a joint of 10, 14 or 20, out of that much more weed and tobacco, drawn longer (`long`). Each is a kind of its own in
+  `SMOKES` with a `base`; `pantry.papers` is still the single wides. No tile
+  in the bag is silent: a new one with no `go` says its `note` when picked. Camp food and kept fish are on Food and smokes too (picked standing, you sit down to cook), and the Carried tab has a Food and smokes heading, a row a kind, had in your
+  own hand there (`larder` in workshop.js, `want` in activities.js); its old Drink and Smoke rows swallowed one whole. Seen headless with a fake pad, keys and mouse; not felt by Finn.
+  Strains (Finn, 2026-12-20: "Gotta be some just outrageous weed strain names"; his thirteen, from Silver Headband Kush to Khalifa Kush, and
+  twenty-one more in the same spirit, `STRAINS` in snacks.js): the bag's weed is the strain got last (`pantry.strain`); each wild plant and each
+  hidden shed has a strain of its own a restock, and `kick` scales how high a drag gets you (Mids 0.5, Couch Lock 3000 1.8). A joint gets you high
+  (`state.high`): tricks pay 1.5x and snacks count double; less steady than tobacco. Snacks and coffee are had anywhere a beer is: Y bites,
+  T sips (on a pad, L3 takes one of what's in hand). A sip, drag or bite pressed mid-take is kept for after.
+- Bubbly and vapes (Finn, 2026-12-21: "add new beverages, like champagne etc ... and vapes lol, like a geek bar and a crave and stuff").
+  More `BEERS` in snacks.js: three sparkling wines (Veuve Clicquot, André, La Marca; `fizz`, a whole bottle, `sips` 12, `pack` 1, sold
+  one at a time under Bubbly at the corner store; popped, `sound.cork`; drawn as a bigger dark green bottle with foil, `bottleGlass`) and
+  White Claw, Twisted Tea and Downeast cider in six-packs. A bottle's buzz is about two and a half cans'. Vapes are `SMOKES` kinds with
+  `vape: true` (Geek Bar Pulse, Elf Bar BC5000, a mango Crave, the Crave Max in Clear 3% (Finn, 2026-12-22: "the crave is good. add the Clear 3%"; its size is real, its white a guess), JUUL; a disposable is `pack` sessions of `drags` hits, `burn` 0 so it never burns
+  away held, steadies a little less than a cigarette and costs the legs about two fifths as much); never split for a spliff. In the
+  hand they are a box or a stick (handheld.js), with no
+  lit end: no wisp, a bigger cloud breathed out. Seshing: anyone who drinks takes bubbly as their favourite, you can pass the bottle
+  (a couple of swigs) or the vape (a couple of hits) as you pass a joint (`passJoint(v, what)`), every fourth smoking crowd rider vapes
+  and every sixth drinker has a seltzer, hard tea or cider. Works sat down, in the hot tubs and on the couch like any drink. Not felt by Finn.
+- Sitting (Finn, 2026-12-20: "when you are walking around, you should be able to just like sit. There should be packable chairs ... hit the
+  menu and like pull out a few things ... have the cig and have the beer ... at the same time. Put the camp stove out, cook food, make coffee"):
+  on foot C or R3 sits you down where you stand (`mode.seat`, still the foot mode, so sips, drags, bites and the bag work), in your camp chair
+  (`CHAIRS` in camp.js: Helinox Chair One, REI Flexlite Air, Crazy Creek Hex 2.0; `camp(state).chair`, sold under Camping, packed small) or on
+  the ground; either stick looks round; Space or ✕ gets up, and C or R3 (View on touch) is first person and back while you sit
+  (`mode.seat.first`; it starts as View off the bike says). Third person stands 5.5 m back (`SEAT_BACK`; the couch 4.2), nearer where something is in the way (Finn, 2026-12-22: benches
+  "more zoomed out from third person, and then have the option to pop into first person"). You sit 13 cm forward on a bench (`BENCH_OUT`), clear of its back rest. The bag is the sitting menu: set out the stove, brew a pot of beans into a mug
+  (`COFFEES.stove`, `BREW_TIME`) or cook camp food (`MEALS` in snacks.js, `pantry.meal`: Top Ramen, oatmeal, Annie's, Hormel chili; the corner
+  store sells them and a stove), eaten from the pot in bites (`cook`, `canCook`). On foot a smoke goes in the left hand while the right holds a
+  beer, coffee or a bite (`second`, `inHand` in activities.js; `meDo.left`, `liftL` in poseMe), each lifted on its own key.
+- Drink and smoke anywhere (Finn, 2026-12-20: "do everything from the couch, like probably like roll spliffs and have beers"; "smoke and
+  drink on the hang gliders and in the boats"; "the stem bags, so you can put like a beer or something in that on the ride"). The couch in
+  the shed yard is now sitting on foot (`sitOnCouch` in activities.js, `mode.seat.couch`), so the whole bag works from it (two hands,
+  rolling, the stove, snacks); the bag adds Coffee from the kitchen (free) and Sleep in your own bed (camp's night, `startHome` then
+  `goToSleep`); △ held lets the evening go by; the camera stays out in the yard. Rolling now keeps you sat where you were (`resit`).
+  Flying and afloat, N V Y T or L3 work as riding: main.js's `flyFrame`/`boatFrame` call `activities.rideSmoke` and pass what it says as
+  `input.hand`; flying.js and boating.js bring the pilot's or paddler's hand up with the cigarette or can (`makeSipArm` in
+  handheld.js; the bike has `makeSide`). A beer or coffee open while riding sits in a stem bag between sips (`bike.bagCan` from
+  `activities.openDrink`, `userData.stemCan` in bikeMesh.js), and the hand goes down to the bag for it. Not felt by Finn yet.
+- In the hand, first person (same ask: "can should come up to the face ... like POV ... more smoke ... the direction of the wind"): a can
+  or bottle tips right up into the view, the cigarette's lit end tips up into the bottom of it, an iced coffee's straw comes up; while it is
+  close the camera's near end comes in to 2.5 cm (`nearFor`). Smoke rises off the lit end and each drag is breathed out in a stream that
+  drifts downwind (`smokeFrom`, `windAt`); a joint's is bigger.
