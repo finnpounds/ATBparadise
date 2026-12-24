@@ -5,12 +5,14 @@ import { solid, C, B } from './props.js';
 import { MADE } from './cast.js';
 import { note, noted } from './save.js';
 import { HOLES } from '../venues.js';
+import { parkBench } from '../publicMesh.js';
 
-const TEE = { x: -574.5, z: 15.5, face: -0.9 }, QUAY = { x: -375, z: 446, face: 2.6 }, LIGHT = { x: -744, z: -156 }, KITE = { x: -63.5, z: 556.6 };
+const TEE = { x: -574.5, z: 15.5, face: -0.9 }, QUAY = { x: -384, z: 440, face: -1.57 }, LIGHT = { x: -744, z: -156 }, KITE = { x: -63.5, z: 556.6 };
 
 // The lighter he couldn't find, on the bench he mended. Nothing points at it.
 export function thereIs(D, what) {
-  if (what === 'lighter' && noted('lighter') === 'gone') { const p = D.P.bench, o = D.S.add(solid([[C(0.0125, 0.0125, 0.06, 12), 0xd23c2e, 0, 0, 0], [C(0.0128, 0.0128, 0.014, 12), 0xc9ccd0, 0, 0.037, 0], [B(0.008, 0.006, 0.018), 0xd23c2e, 0, 0.044, 0.004]])); const s = Math.sin(p.face), c = Math.cos(p.face); o.position.set(p.x + c * 0.02, D.height(p.x, p.z) + 0.485, p.z - s * 0.02); o.rotation.set(0, p.face + 0.7, Math.PI / 2, 'YXZ'); }
+  if (what === 'bench') { const p = D.P.bench, o = D.S.add(parkBench()); o.position.set(p.x, D.height(p.x, p.z), p.z); o.rotation.y = p.face; }
+  if (what === 'lighter' && noted('lighter') === 'gone') { const p = D.P.bench, o = D.S.add(solid([[C(0.0125, 0.0125, 0.06, 12), 0xd23c2e, 0, 0, 0], [C(0.0128, 0.0128, 0.014, 12), 0xc9ccd0, 0, 0.037, 0], [B(0.008, 0.006, 0.018), 0xd23c2e, 0, 0.044, 0.004]])); const s = Math.sin(p.face), c = Math.cos(p.face); o.position.set(p.x + c * 0.02, D.height(p.x, p.z) + 0.499, p.z - s * 0.02); o.rotation.set(0, p.face + 0.7, Math.PI / 2, 'YXZ'); }
 }
 
 export function posts(D) {
@@ -23,7 +25,7 @@ export function posts(D) {
       let over = false; const end = () => { over = true; }, me = D.me();
       if (daynight) { state.clock = hour; clock(null); }
       if (D.crossing) { D.crossing = false; S.par(strolls()); }
-      thereIs(D, 'lighter'); S.par(jobs(busy));
+      thereIs(D, 'bench'); thereIs(D, 'lighter'); S.par(jobs(busy));
       // The gate is home, once he has been away from it.
       S.par((function* () { while (near(P.gate, 40)) yield; D.offer(P.gate, 'put the controller down', end, 5); })());
       S.par(run(end)); while (!over) yield;
@@ -96,14 +98,14 @@ export function posts(D) {
     const at = { x: KITE.x + 5.5, z: KITE.z - 4.5 }, F = D.folk(MADE.clerk, at.x, at.z, 0.3, { rest: 0 }), from = state.glides?.n ?? 0; D.goal('Kite Hill', KITE);
     const off = talks(F, [['Now boarding, all rows.', 'There is one row.'], ['We regret there is no trolley.']], 'talk to the clerk');
     yield* wait(() => near(KITE, 14)); yield* D.talk(F, ['The two fifteen.', 'Calling at everywhere.']); D.goal('Fly', KITE);
-    yield* wait(() => !near(KITE, 45) && (D.host.flying?.() ?? true)); S.par(S.line('The two fifteen has departed. That has never happened.', 3)); D.goal(null);
+    yield* wait(() => !near(KITE, 45) && window.flying?.on()); S.par(S.line('The two fifteen has departed. That has never happened.', 3)); D.goal(null);
     yield* wait(() => (state.glides?.n ?? 0) > from); off(); yield* S.wait(2); const q = D.me(); home({ x: q.x, z: q.z }, end);
   }
 
   // ---- The Captain is about to leave. He wants to know about the wind. ----
   function* jobs(busy) {
     if (busy === 'lure') return;
-    const W = () => (state.wind?.speed ?? 0) * 2.237, F = D.folk(MADE.captain, QUAY.x, QUAY.z, QUAY.face), book = { x: QUAY.x + 4.2, z: QUAY.z + 1 }, log = () => noted('captain') ?? [];
+    const W = () => (state.wind?.speed ?? 0) * 2.237, F = D.folk(MADE.captain, QUAY.x, QUAY.z, QUAY.face), book = { x: QUAY.x + 0.4, z: QUAY.z - 4 }, log = () => noted('captain') ?? [];
     const o = S.add(solid([[C(0.24, 0.22, 0.75, 14), 0x7a5a3a, 0, 0.375, 0], [C(0.246, 0.246, 0.03, 14), 0x3b4148, 0, 0.2, 0], [C(0.246, 0.246, 0.03, 14), 0x3b4148, 0, 0.58, 0], [B(0.3, 0.03, 0.22), 0x2f4f6f, 0, 0.765, 0], [B(0.28, 0.01, 0.2), 0xf3ead6, 0, 0.782, 0]])); o.position.set(book.x, height(book.x, book.z), book.z); o.rotation.y = 0.4;
     let state0 = 'idle', wind = 0; let page = 0;
     D.offer(book, 'read the log', () => { const l = ['Left today.', ...log()]; S.say(l[page++ % l.length], 3); }, 1.9);

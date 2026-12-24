@@ -2808,6 +2808,7 @@ mirrors.puddles({ material: skyThings.puddle, uniforms: skyThings.puddle.uniform
 // Other riders on the trails (riders.js), drawn within 200 m: riding, a whole bike with its rider in their colours; broken
 // down, the bike laid on its side by the trail and the rider standing over it.
 const riders = createRiders();
+if (SECOND) riders.riders.length = 0;              // nobody of Explore's is in the story Second Best Day Ever: who is there, its chapters put there
 const riderMeshes = riders.riders.map(() => null);
 // Hangouts (hangouts.js): the crowd go hub to hub, the bar's yard, fires, campsites and porches; some nights a party at the bar.
 const hangouts = createHangouts(riders), hubLooks = createHubLooks({ scene, world, HUBS, WOODS, ground: bareAt });

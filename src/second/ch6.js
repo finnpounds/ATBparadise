@@ -31,6 +31,7 @@ export function steps(D) {
 
   function* choose(H, todo, nth, picture) {
     const { S: s, V: v } = H, eye = v(-0.93, 1.22, -0.86), cat = theCat(), out = {}; s.add(cat.root);
+    const fill = new THREE.PointLight(0xfff0dc, nth % 2 ? 1.6 : 4, 7, 1.2); fill.position.set(0.5, 2.2, 0.5); s.add(fill);   // the ceiling's
     let t = 0, seen = null, walk = 0; cat.at(0.45, 0, 0.62, -2.4);
     s.par((function* () { for (;;) { const dt = yield; t += dt; const p = cat.root.position; if (seen) { const a = Math.atan2(seen.x - p.x, seen.z - p.z) - cat.root.rotation.y, to = Math.max(-1.1, Math.min(1.1, Math.atan2(Math.sin(a), Math.cos(a)))); cat.q.headYaw += (to - cat.q.headYaw) * Math.min(1, dt * 3.5); } cat.step(dt, walk, t); } })());
     for (const id of todo) { const q = THINGS[id], o = out[id] = s.add(q.make()); o.position.set(...q.at); o.rotation.set(...q.turn); if (q.hang) { const line = s.add(solid([[C(0.0012, 0.0012, 1, 4).translate(0, 0.5, 0), 0xeeeae0]])); line.position.set(...q.at); line.scale.y = 2.5 - q.at[1]; o.line = line; } }
@@ -57,7 +58,7 @@ export function steps(D) {
     // And then the line. The cat has something to look at, in the second one and in the wet one.
     s.dark = 1; o.removeFromParent(); o.line?.removeFromParent(); l.root.removeFromParent(); beer.removeFromParent(); s.clean(); s.add(cat.root); t = 0; seen = null; walk = 0;
     s.par((function* () { for (;;) { const dt = yield; t += dt; cat.step(dt, walk, t); } })());
-    if (id === 'lure') { cat.at(-0.28, H.top, -1.62, 2.6); cat.q.headYaw = 0; wet(H, cat); }
+    if (id === 'lure') { cat.at(-0.53, H.top, -1.73, 0.5); cat.q.headYaw = 0; wet(H, cat); }
     else if (nth === 1) { cat.at(-0.06, H.top, -1.62, -1.57); past(H, cat, w => { walk = w; }); }
     else cat.at(0.45, 0, 0.62, -2.4);
     yield* H.prompt(q.line, { wait: id === 'lure' ? 7 : 3.2, screen: { picture } });
@@ -69,7 +70,7 @@ export function steps(D) {
   function* take(H, id, o, eye, cat) {
     const { S: s, V: v } = H, q = THINGS[id], arm = s.arm({ s: 1 }), f = v(...q.at).sub(eye).setY(0).normalize(), pitch = -0.1; f.y = pitch; f.normalize();
     const r = v(-f.z, 0, f.x).normalize(), u = r.clone().cross(f), near = q.near ?? 0.44, from = o.position.clone(), q0 = o.quaternion.clone(), face = Math.atan2(-f.x, -f.z);
-    const heldAt = eye.clone().addScaledVector(f, near).addScaledVector(u, -0.1).addScaledVector(r, 0.02), e = new THREE.Euler(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), off = [0, 0, 0, 0, 0, 0]; let k = 0, loose = false, rest = heldAt.clone(), gone = false;
+    const heldAt = eye.clone().addScaledVector(f, near).addScaledVector(u, -(q.low ?? 0.1)).addScaledVector(r, 0.02), e = new THREE.Euler(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), off = [0, 0, 0, 0, 0, 0]; let k = 0, loose = false, rest = heldAt.clone(), gone = false;
     o.held = true; H.sound.swish?.(0.2);
     const shoulder = eye.clone().addScaledVector(r, -0.34).addScaledVector(u, -0.52).addScaledVector(f, 0.06), g = v(0, 0, 0), ax = v(0, 0, 0);
     const pose = () => {
@@ -105,21 +106,24 @@ export function steps(D) {
   }
   // He typed rain. The snow outside the window turns to it. Only the cat sees.
   function wet(H, cat) {
+    H.S.par(cupAway(H));
     const { S: s, V: v } = H; let sent = false, k = 0; const was = H.sound.clack; H.sound.clack = (...a) => { sent = true; was.apply(H.sound, a); }; s.later(() => { H.sound.clack = was; });
     let snow = null; H.R.G.traverse(o => { if (o.isPoints) snow = o; });
     const n = 700, p = new Float32Array(n * 6), at = Array.from({ length: n }, () => [-7 + Math.random() * 11, Math.random() * 5, -2.3 - Math.random() ** 1.5 * 10]), geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(p, 3));
     const mat = new THREE.LineBasicMaterial({ color: 0xc6d2e2, transparent: true, opacity: 0, depthWrite: false }), rain = s.add(new THREE.LineSegments(geo, mat)); rain.frustumCulled = false;
     // On the glass: drops that run.
     const drop = new THREE.MeshBasicMaterial({ color: 0xe6eef8, transparent: true, opacity: 0 }), runs = Array.from({ length: 26 }, () => { const o = s.add(new THREE.Mesh(new THREE.PlaneGeometry(0.004, 0.03), drop)); o.position.set(-1.55 + 1.3 * Math.random(), 1 + 1.03 * Math.random(), -2.055); o.v = 0.05 + 0.3 * Math.random(); return o; });
-    s.par((function* () { yield* s.until(() => sent); yield* s.wait(1.1); for (let q = 0; q < 1;) { q += yield; cat.q.headYaw = 0; cat.root.rotation.y = lerp(2.6, 3.0, ease(q)); } })());
+    s.par((function* () { yield* s.until(() => sent); yield* s.wait(1.1); for (let q = 0; q < 1;) { q += yield; cat.q.headYaw = 0; cat.root.rotation.y = lerp(0.5, 2.7, ease(q)); } })());
     s.par((function* () { yield* s.until(() => sent); yield* s.wait(1.9); for (let tick = 0; ;) { const dt = yield; k = Math.min(1, k + dt / 3); mat.opacity = 0.5 * k; drop.opacity = 0.55 * k; if (snow) { snow.material.opacity = 1 - k; snow.position.y -= dt * 2.5 * k; if (snow.position.y < -2) snow.position.y = 0; }
       at.forEach((a, i) => { a[1] -= dt * 6.5; if (a[1] < -0.1) a[1] += 5; p.set([a[0], a[1], a[2], a[0] + 0.01, a[1] + 0.16, a[2]], i * 6); }); geo.attributes.position.needsUpdate = true;
       for (const o of runs) { o.position.y -= dt * o.v * (0.6 + 0.4 * Math.sin(o.position.y * 40)); if (o.position.y < 0.98) o.position.y = 2.03; }
       if ((tick -= dt) < 0) { tick = 0.05 + Math.random() * 0.12; H.sound.tone({ type: 'sine', freq: 1500 + 1500 * Math.random(), len: 0.02, vol: 0.004 * k, noise: 0.9 }); } } })());
   }
+  // The mug, out of the cat's way.
+  function* cupAway(H) { for (let i = 0; i < 2; i++) yield; for (const o of H.scene.children) if (Math.abs(o.position.x + 0.42) < 0.01 && Math.abs(o.position.z + 1.82) < 0.01) o.position.set(-0.24, o.position.y, -1.78); }
   // Along the desk behind the screen, just before he plays. D.crossing has it come out the other side.
   function past(H, cat, go) {
-    const { S: s } = H; s.par((function* () { yield* s.until(() => /Play/.test(s.el.hint.textContent) && s.el.hint.style.opacity > 0); H.S.scene.children.forEach(o => { if (Math.abs(o.position.x + 0.42) < 0.01 && Math.abs(o.position.z + 1.82) < 0.01) o.position.z = -1.5; });
+    const { S: s } = H; s.par(cupAway(H)); s.par((function* () { yield* s.until(() => /Play/.test(s.el.hint.textContent) && s.el.hint.style.opacity > 0); 
       for (let x = -0.06; x > -1.5;) { const dt = yield; go(0.42); x -= 0.42 * dt; cat.at(x, H.top, lerp(-1.62, -1.9, ease((-0.06 - x) / 0.4)), -1.57); } go(0); cat.root.visible = false; })());
   }
 
@@ -158,8 +162,8 @@ export function steps(D) {
 
   // ---- The bench he mended. All five, and an evening. ----
   function* over() {
-    D.host.month(4.5); D.sky('fair', { wind: 4 }); clock(19.3); S.dark = 1; const p = P.bench, y = height(p.x, p.z), sit = { sit: 1, seat: 0.45, feet: [0, 0.42] }, side = [Math.cos(p.face), -Math.sin(p.face)], on = d => [p.x + side[0] * d, p.z + side[1] * d];
-    const him = D.folk(HIS, ...on(0.35), p.face, sit), murph = D.folk(MADE.murph, ...on(-0.5), p.face, sit), way = [p.x + Math.sin(p.face) * 60, y + 3, p.z + Math.cos(p.face) * 60]; him.see(way); murph.see(way); D.b.x = p.x; D.b.z = p.z; thereIs(D, 'lighter');
+    D.host.month(4.5); D.sky('fair', { wind: 4 }); clock(18.7); S.dark = 1; const p = P.bench, y = height(p.x, p.z), sit = { sit: 1, seat: 0.49, feet: [0, 0.42] }, side = [Math.cos(p.face), -Math.sin(p.face)], on = d => [p.x + side[0] * d, p.z + side[1] * d];
+    const him = D.folk(HIS, ...on(0.5), p.face, sit), murph = D.folk(MADE.murph, ...on(-0.5), p.face, sit), way = [p.x + Math.sin(p.face) * 60, y + 3, p.z + Math.cos(p.face) * 60]; him.see(way); murph.see(way); D.b.x = p.x; D.b.z = p.z; thereIs(D, 'bench'); thereIs(D, 'lighter');
     D.catSit(p.x + 1.3, p.z + 0.7, p.face); const f = (a, l, up) => [p.x + Math.sin(p.face) * a + side[0] * l, y + up, p.z + Math.cos(p.face) * a + side[1] * l];
     S.wide(true); S.par(S.fade(0, 1)); yield* S.shot([f(4.6, 1.9, 1.25), f(0, -0.05, 0.85), 34], [f(4.1, 1.5, 1.2), f(0, -0.05, 0.85), 34], 4);
     murph.see(him.at().add(V(0, 1.2, 0))); yield* S.line('What did you do yesterday?', 1.9); him.see(murph.at().add(V(0, 1.3, 0))); yield* S.wait(0.7); yield* S.line('Everything.', 1.4); yield* S.wait(1.3);
