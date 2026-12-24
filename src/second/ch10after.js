@@ -73,10 +73,12 @@ export function after(D) {
       const key = V(0, 0, 0), tap = function* (i) { l.root.localToWorld(key.copy(l.keys[i])); const from = V(-1.2, top + 0.04, -1.42), to = V(key.x - 0.01, key.y + 0.035, key.z + 0.062); for (let k = 0; k < 1;) { k = Math.min(1, k + (yield) * 3); const p = from.clone().lerp(to, smooth(k)); p.y += 0.04 * Math.sin(Math.PI * k); arm.point(p, V(p.x - 0.13, top + 0.07, p.z + 0.28)); } sound.click(); yield* S.wait(0.12); };
       yield* S.press('Press a key'); yield* tap(18); yield* S.wait(1.3);
       yield* S.press('Press a key'); yield* tap(18); yield* S.wait(0.16); sound.click(); yield* S.wait(0.2); sound.click(); yield* S.wait(1.7);
-      S.par(S.shot([e1, a1, 48], [[-0.98, 1.2, -0.98], [-1.2, 0.76, -1.5], 42], 1.6)); yield* S.wait(0.9); yield* S.press('The kitchen matches');
-      const p0 = V(-1.05, top + 0.09, -1.45), g0 = V(-1.27, top + 0.03, -1.47);
-      for (let k = 0; k < 1;) { k = Math.min(1, k + (yield) * 1.8); const p = p0.clone().lerp(g0, smooth(k)); arm.grip(p, V(p.x + 0.02, p.y + 0.15, p.z + 0.3), V(1, 0, 0.1), 0.014, 0.6); } sound.tone({ type: 'triangle', freq: 1900, len: 0.05, vol: 0.03, noise: 1 });
-      S.par(S.fade(1, 0.9)); for (let k = 0; k < 1;) { k = Math.min(1, k + (yield) * 1.1); const p = g0.clone().add(V(0.05 * k, 0.24 * smooth(k), 0.14 * k)); box.position.copy(p).y -= 0.012; box.rotation.y = 0.4 - 0.4 * k; arm.grip(p, V(p.x - 0.1, p.y - 0.02, p.z + 0.3), V(1, 0, 0.1), 0.014, 0.6); }
+      // The hand comes back to his lap; then it goes out again for the matches.
+      { const from = V(key.x - 0.01, key.y + 0.035, key.z + 0.062), lap = V(-1.02, top - 0.04, -0.92); for (let k = 0; k < 1;) { k = Math.min(1, k + (yield) * 1.9); const p = from.clone().lerp(lap, smooth(k)); p.y += 0.07 * Math.sin(Math.PI * k); arm.point(p, V(p.x - 0.13, p.y + 0.02, p.z + 0.28)); } arm.hide(); }
+      S.par(S.shot([e1, a1, 48], [[-1.1, 1.14, -1.17], [-1.24, 0.74, -1.53], 44], 1.6)); yield* S.wait(0.9); yield* S.press('The kitchen matches');
+      const p0 = V(-1.06, top + 0.05, -0.98), g0 = V(-1.27, top + 0.03, -1.47);
+      for (let k = 0; k < 1;) { k = Math.min(1, k + (yield) * 1.8); const p = p0.clone().lerp(g0, smooth(k)); arm.grip(p, V(p.x + 0.05, p.y + 0.06, p.z + 0.32), V(1, 0, 0.1), 0.014, 0.6); } sound.tone({ type: 'triangle', freq: 1900, len: 0.05, vol: 0.03, noise: 1 });
+      S.par(S.fade(1, 0.9)); for (let k = 0; k < 1;) { k = Math.min(1, k + (yield) * 1.1); const p = g0.clone().add(V(0.05 * k, 0.24 * smooth(k), 0.14 * k)); box.position.copy(p).y -= 0.012; box.rotation.y = 0.4 - 0.4 * k; arm.grip(p, V(p.x + 0.05, p.y + 0.06 - 0.06 * k, p.z + 0.32), V(1, 0, 0.1), 0.014, 0.6); }
       yield* S.wait(0.5);
     }, { season: 'winter', night: true, windows: null, friend: { shoes: 'in', door: 1 }, glove: SILL });
     S.dark = 1;
