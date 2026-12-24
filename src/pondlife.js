@@ -38,7 +38,7 @@ function logShape() {                                 // a metre long, a metre t
 // Homespoke has fireflies every warm night, thickest over the swamp round its boardwalk (at, r): there they keep to waves that run through the trees, brightest
 // with your lights off, and the water has them too (Finn, 2026-12-24: yes to "fireflies ... thickest over the swamp"; the waves are the synchronous
 // firefly's of the Smokies, and mine). Everywhere else the numbers are the old ones.
-const HOME = MAP_ID === 'homespoke', SWAMP = { x: -470, z: 200, r: 95 };
+const HOME = MAP_ID === 'homespoke', SWAMP = { x: -456, z: 200, r: 95 };
 const FROGS = 9, FEW = 520, FLIES = HOME ? 1300 : FEW, BOX = 26, WIDE = 44;
 const FROG_GREEN = [new THREE.Color(0x5f9a35), new THREE.Color(0x7d8f3a), new THREE.Color(0x4f8a3f)], BULL = new THREE.Color(0x5c6b2c);
 
