@@ -1,4 +1,5 @@
 // Ride-feel and map numbers from the physics and world alone. Run: node check.mjs
+import { layCozy } from './src/cozyPlots.js';
 import * as world from './src/world.js';
 import { createBike, stepBike, NEUTRAL, cruisePedal, WHIP_AIR } from './src/physics.js';
 import { MAPS, OPEN, MAP_ID } from './src/maps.js';
@@ -6053,7 +6054,7 @@ if (MAP_ID === 'fourwinds') {
   const { built, clearThings, grownIn, treeIn } = await import('./src/clearance.js'), { locals } = await import('./src/locals.js');
   const all = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.ROCKS, world.LOGS, world.BUILDINGS, locals().map(a => [a.x, a.z])]);
   const plated = () => world.PLATES.filter(p => world.TREES.some(t => Math.hypot(t[0] - p.x, t[1] - p.z) < 1.5)).length;
-  world.layTowers();
+  world.layTowers(); layCozy();
   const had = all(), n = world.TREES.length, nailed = plated(), t0 = performance.now(), gone = clearThings(), ms = performance.now() - t0, left = grownIn();
   expect(all() === had && plated() === nailed, 'clearing the trees off what is built took or moved something else');
   expect(!left.length, `${left.length} trees grow through something: ${left.slice(0, 5).map(([t, b]) => `a ${b.k} at ${t[0].toFixed(0)}, ${t[1].toFixed(0)}`).join('; ')}`);
@@ -7276,6 +7277,28 @@ if (MAP_ID === 'homespoke') {   // the cat's rounds: every stop got to, by a way
     if (bad.length) fail.push(`Second Best Day Ever: ${bad.join(', ')}`);
     console.log('Second Best Day Ever: its day looked over, place by place');
   }
+}
+{   // Homespoke's cozy places (cozyPlots.js): where they stand, the balloon up and down, the phone's words, the bar's records
+  const C = await import('./src/cozyPlots.js'), { RECORDS, bar } = await import('./src/cozySound.js'), W = await import('./src/world.js'), bad = [];
+  if (MAP_ID !== 'homespoke') { if (C.COZY.on || C.COZY.boxes.length || C.COZY.floors.length || C.COZY.piles.length) bad.push('something of them is laid on this map'); }
+  else {
+    const h = (P, u, v) => W.height(...C.at(P, u, v)), S = C.SAUNA, B = C.BALLOON;
+    if (C.COZY.piles.length < 5) bad.push(`only ${C.COZY.piles.length} leaf piles`);
+    if (W.surfaceAt(...C.at(S, 0, 27)) !== 'water') bad.push('no water to jump in off the dock');
+    if (!(S.dockY > S.water + 0.2)) bad.push('the dock is under water');
+    for (let v = S.steps.to + 1; v < S.dock.to; v += 2) if (!W.onFloor(...C.at(S, 0, v))) bad.push(`no floor on the dock at ${v}`);
+    for (let k = 0; k < 8; k++) if (Math.abs(h(B, 6 * Math.cos(k), 6 * Math.sin(k)) - B.y) > 1.6) bad.push('the balloon stands on a slope');
+    for (const [P, u, v, name] of [[C.BAR, 0, 3.3, 'the bar steps'], [C.PHONE, 0, 1.3, 'the phone box'], [C.MARKET, 0, -3, 'the market'], [S, 2.9, 1.4, 'the sauna door']]) if (W.surfaceAt(...C.at(P, u, v)) === 'water' || W.walkBlocked(...C.at(P, u, v), h(P, u, v), 0.28)) bad.push(`nowhere to stand by ${name}`);
+  }
+  const b = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, heat: 0.12 }, dt = 1 / 60; let t = 0, top = 0;
+  for (; t < 40; t += dt) C.stepBalloon(b, 1, dt, 0, 1); top = b.y; for (; b.y > 0.02 && t < 400; t += dt) C.stepBalloon(b, 0, dt, 0, 1);
+  if (!(top > 60 && b.y < 0.05 && Math.abs(b.vy) < 1.2)) bad.push(`the balloon went ${top.toFixed(0)} m up and did not come down softly`);
+  const say = C.reading([{ from: 0, to: 9, rain: false, sky: 'clear' }, { from: 9, to: 11, rain: true, kind: 'shower' }, { from: 11, to: 24, rain: false, sky: 'fair' }]).join(' ');
+  if (!/^This is the weather for tomorrow\..*nine.*a shower.*That is all\.$/.test(say)) bad.push(`the phone says: ${say}`);
+  const rung = Array.from({ length: 200 }, (_, i) => +C.rings(i)).reduce((p, q) => p + q); if (rung < 60 || rung > 140) bad.push(`the phone rings ${rung} days in 200`);
+  for (const R of RECORDS) for (let n = 0; n < 32; n++) if (!bar(R, n).length || JSON.stringify(bar(R, n)).includes('null')) { bad.push(`${R.name}: a bad bar`); break; }
+  if (bad.length) fail.push(`cozy places: ${bad.slice(0, 5).join('; ')}`);
+  console.log(`Cozy places: the balloon ${top.toFixed(0)} m up in 40 s and down softly, the phone ${rung} days in 200${C.COZY.on ? `, ${C.COZY.piles.length} leaf piles` : ''}`);
 }
 {   // The small places (smallPlaces.js): the swing gets high enough to leap to its peg on its own slope, a kite climbs and loops, the bells ring in order, the tunes come out even
   const S = await import('./src/smallPlaces.js'), W = await import('./src/world.js'), bad = [], put = k => W.PIECES.find(p => p[0] === k), dt = 1 / 60;

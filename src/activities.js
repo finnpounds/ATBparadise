@@ -4907,7 +4907,7 @@ export function createActivities({ glowcap = null, heliCalls = () => false, rend
     if (mode.para) { paraFrame(dt, aim); return; }
     if (mode.bag) { footUI(false); bagFrame(dt, aim, bagKey); return; }
     bagShow(false);
-    if (standPending) { standUp(); stand(...standPending.slice(0, 3)); footCam = standPending[3] ?? standPending[2]; snap = true; footPitch = 0; standPending = null; }
+    if (standPending) { standUp(); vault = null; stand(...standPending.slice(0, 3)); footCam = standPending[3] ?? standPending[2]; snap = true; footPitch = 0; standPending = null; }
     const { mateBy, offered, at: hangout } = seshTick(dt, aim);
     mode.hangout = !!hangout || versus?.kind === 'hang';
     if (mode.seat) { footUI(false); seatFrame(dt, aim, bagKey, mateBy, offered); return; }

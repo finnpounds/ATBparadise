@@ -259,6 +259,10 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/homeMeadows.js` | Homespoke's big things out in the open, meshes only: the great oaks and their tire swing, boulders, flower drifts, picnic tables, kites, the flags at the top. |
 | `src/crags.js` | A map's bare rock faces (`crags`), each in one flat colour, in one draw call, seen from anywhere. |
 | `src/townRooms.js` | The rooms seen through the windows in Homespoke's town: library, pharmacy, station, bakery, bar, diner, framebuilder's. `publicMesh.js` builds them into its buildings. |
+| `src/cozyPlots.js` | Homespoke's cozy places as sizes and rules: where the sauna, balloon, night market, rain bar, phone box and leaf piles are, when each is on, how the balloon flies, what the phone says. No rendering. |
+| `src/cozy.js` | The same as you use them: what stands where, you in each of them, the hints, the camera. Loaded on Homespoke only. |
+| `src/cozyMesh.js`, `src/cozyFolk.js` | How they look (steam, leaves and paper lanterns too), and who is there: the bar's three and its cat, the pilot, the market's eight. |
+| `src/cozySound.js` | Their sound, all made in code: the bar's four records, steam, burner, phone, leaves. |
 | `src/cell.js` | Your phone, got out on foot or sat down (`activities.cellOut`, `activities.cell`): the frame and pages (HTML), swipes, buttons, tunes and noises, and the video drawn into its glass after the world. |
 | `src/wheels.js` | Wheels, the silly videos: what each is called and says, its comments and song, which comes next, the adverts, what is said of your own bike. No rendering. |
 | `src/wheelsMesh.js` | The scene of each video, by the same id, and the kit they are made with (`kit`: people, bikes, animals, rooms, land, bits flying). check.mjs plays them all through. |
