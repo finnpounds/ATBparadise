@@ -16,7 +16,7 @@ Hang glider, helicopter, paraglider.
   ground (rock and sand best, woods poor, never water), a 2-4.5 m/s core 60-100 m across with a ring of light sink, topping out 70-160 m over
   the launch, 3-6 minutes each, drifting downwind; one starts a short way ahead of the launch. Circling a 3 m/s core at a 26 degree bank climbs
   about 1.2 m/s. `thermalSun`: none before 9:00 or after 18:00, weak under grey or fog, none in rain. Each has a cumulus on top (fog-free,
-  drawn within the camera's reach at the size it looks) and a ☁ on the minimap; a vario beeps faster and higher climbing (`sound.vario`).
+  drawn within the camera's reach at the size it looks) and a ☁ on the minimap; a vario sounds a soft note, higher and quicker the faster the air lifts you (`varioDue`, `sound.vario`): two a second at most, and never for a swoop (Finn, 2026-12-24: "looping in like a crash kind of way. Like, sound weird. But the hang gliding feels really, really good"; it was a harsh square beep up to 8 times a second). The new sound is not heard by Finn yet.
   The bike rides strapped level under the harness, its pose the wing's (it used to dangle a metre lower, half banked). First flight 3 caps,
   landing within 25 m of the helipad 3 (`state.glides`, the map's save). Enter at the helipad lists the launches (a card and a jump) and, first, Fly it yourself
   (Finn, 2026-12-21: "fly the helicopter in very basic terms"; `HELI`, `createHeli`, `stepHeli` in flight.js, an arcade machine):

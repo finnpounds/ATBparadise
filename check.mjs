@@ -4330,6 +4330,12 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     expect(thermalSun(12.5) === 1 && thermalSun(3) === 0 && thermalSun(12.5, 'rain') === 0 && thermalSun(12.5, 'grey') < 0.5, 'thermals: strongest midday under fair skies, none at night or in rain');
     const P = world.HELIPAD;
     expect(P && world.surfaceAt(P.x, P.z) !== 'water' && !world.blocked(P.x, P.z) && Math.hypot(P.x, P.z) < 400, 'the helipad should stand on dry, clear ground by town');
+    // The vario: notes well apart in a thermal, and none for a swoop in still air.
+    {
+      const { varioDue } = await import('./src/flight.js'), notes = (input, air) => { const g = createGlide(0, 0, 900, 0), b = {}, at = []; for (let i = 0; i < 60 * 20; i++) { stepGlide(g, 1 / 60, { pitch: input(i / 60) }, [0, 0], () => 0, Infinity, air); if (varioDue(b, g, 1 / 60)) at.push(i / 60); } return at; };
+      const swoops = notes(t => t % 6 < 3 ? 1 : -1, null), warm = notes(() => 0, () => 4), apart = Math.min(...warm.slice(1).map((t, i) => t - warm[i]));
+      expect(!swoops.length && warm.length > 15 && apart > 0.5, `the vario: ${swoops.length} notes in still air, ${warm.length} in 20 s of lift, ${apart.toFixed(2)} s apart at least`);
+    }
     // The glider banks into its turn: the stick right (roll +) banks it right (bank +, drawn as the right wing down in flying.js)
     // and turns it right (heading falls). On touching down it has a ground speed along its nose for the bike to roll on with.
     const bk = createGlide(0, 0, 500, 0);

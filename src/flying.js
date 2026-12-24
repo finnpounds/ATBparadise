@@ -6,7 +6,7 @@ import { hit as skill } from './skills.js';
 import * as THREE from '../vendor/three.module.js';
 import { heliPad } from './floors.js';
 import * as world from './world.js';
-import { GLIDER, HELI, rollOn, createGlide, stepGlide, createThermals, createHeli, stepHeli, flyHome } from './flight.js';
+import { GLIDER, HELI, varioDue, rollOn, createGlide, stepGlide, createThermals, createHeli, stepHeli, flyHome } from './flight.js';
 import { windAt } from './wind.js';
 import { CULL } from './farland.js';
 import { bakeFlat } from './partMesh.js';
@@ -72,7 +72,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
 
   // ---- In the air ----
   // run: running off the ramp, before there is a flight. up: seconds since the last step, and how far what is drawn was from the flight then (pilotpose.js gap).
-  let f = null, run = null, up = null, wing = null, pilot = null, lines = null, camYaw = 0, swing = 0, tilt = 0, tip = 0, vario = 0, beep = 0;
+  let f = null, run = null, up = null, wing = null, pilot = null, lines = null, camYaw = 0, swing = 0, tilt = 0, tip = 0, vario = 0, beep = {};
   const flare = { up: 0, down: 0 }, weight = { roll: 0, pitch: 0 }, eyeAt = new THREE.Vector3();
   // A smoke, a beer, a coffee or a snack in the air (Finn, 2026-12-20: "You should be able to smoke and drink on the hang
   // gliders"; activities.js rideSmoke keeps the count and the smoke, main.js passes what it says as input.hand): one hand off
@@ -159,7 +159,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     run = { l, s, c, ground, plan: planRun(ground, pilot.k), t: 0, n: 0 };
     setRider(false); seatBike();
     Object.assign(flare, { up: 0, down: 0 }); Object.assign(weight, { roll: 0, pitch: 0 });
-    beep = 0;
+    beep = {};
     camYaw = l.out; swing = tilt = tip = 0;
     camera.getWorldDirection(eyeAt).multiplyScalar(7).add(camera.position);
     cue.style.display = 'block';
@@ -200,7 +200,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     f.name = name;
     Object.assign(flare, { up: 0, down: 0 }); Object.assign(weight, { roll: 0, pitch: 0 });
     Object.assign(fold, { pack: 1, loose: 1, off: 0, auto: 1.1, tied: 2 });
-    beep = vario = 0; camYaw = heading; swing = tilt = tip = 0;
+    beep = {}; vario = 0; camYaw = heading; swing = tilt = tip = 0;
     camera.getWorldDirection(eyeAt).multiplyScalar(7).add(camera.position); last.set(x, y + STANDS - 1.2, z);
     thermals.start(x, z, heading, sun(), y);
     cue.style.display = 'block'; sound.whoosh();
@@ -400,8 +400,9 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     const item = !up && flare.up < 0.05 && !(loose > 0) ? input.hand : null;
     draw(dt, W, P, { lying, hung, item, down: hands, high: 0.6 - 0.2 * flare.up, free });
     heapsNow();
-    // The vario: a beep that quickens and rises the faster you climb, as a real one does.
-    if (f.vy > 0.25 && !f.fall && !f.opening && (beep -= dt) <= 0) { sound.vario?.(f.vy); beep = Math.max(0.12, 0.5 - 0.09 * f.vy); }
+    // The vario: a soft note that quickens and rises the faster the air lifts you.
+    const lifted = !f.fall && !f.opening && varioDue(beep, f, step);
+    if (lifted) sound.vario?.(lifted);
     smokeNow(item, [Math.sin(f.heading) * f.v, Math.cos(f.heading) * f.v]);
     look0(dt, W.x, W.y - 1.2, W.z, f.heading, air, input);
     vario += (f.vy - vario) * Math.min(1, dt * 3);

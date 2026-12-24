@@ -837,7 +837,7 @@ export function createSound() {
         o.connect(g).connect(v); o.start(t); o.stop(t + len + 0.02);
       }
     },
-    vario(climb) { const f = 620 + 170 * Math.min(4, climb); blip({ type: 'square', freq: f, to: f * 1.04, len: 0.07, vol: 0.045 }); },   // a flight vario's beep, higher the faster you climb
+    vario(climb) { const f = 520 + 90 * Math.min(4, climb); blip({ type: 'sine', freq: f, to: f * 1.06, len: 0.26, vol: 0.04, soft: 0.03, wet: 0.2 }); },   // a flight vario's note, soft, higher the faster the air lifts you
     aura() {   // a legend near (legends.js): a slow shimmer of high, bell-like notes, rising and hanging in the air
       [523, 784, 1047, 1319, 1568, 2093].forEach((f, k) => {
         blip({ type: 'sine', at: k * 0.13, freq: f, to: f * 1.004, len: 1.6, vol: 0.05, wet: 0.5 });
