@@ -232,3 +232,6 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/homeMeadows.js` | Homespoke's big things out in the open, meshes only: the great oaks and their tire swing, boulders, flower drifts, picnic tables, kites, the flags at the top. |
 | `src/crags.js` | A map's bare rock faces (`crags`), each in one flat colour, in one draw call, seen from anywhere. |
 | `src/townRooms.js` | The rooms seen through the windows in Homespoke's town: library, pharmacy, station, bakery, bar, diner, framebuilder's. `publicMesh.js` builds them into its buildings. |
+| `src/homeWeather.js`, `tools/homespoke_weather.mjs` | Homespoke's weather adventures, the rules alone (no drawing; check.mjs runs them): the tide's hours and the sandbar, the lighthouse's rock, the rope boat, huts, rink, thin ice, the snow day, the sled run and how a sled goes. The tool lays the rock and the sandbar in the land. |
+| `src/homeStage.js` | Small scenes with you off the bike, written as generators: cast, camera, fades, a lamp that lights people, the bike put back at the end. |
+| `src/homeDays.js`, `src/homeTide.js`, `src/homeLake.js`, `src/homeSnow.js` | The adventures as you see them, loaded on Homespoke only (`window.homeWeather`): the one that runs the others; the tide road, boat and Ida's table; the frozen lake; the snow day. |

@@ -188,6 +188,7 @@ export function createHomeLake({ scene, bike, world, state, stage, sound, toast 
       if (!group.visible) { strain = 0; return; } if (!built) build(); if (!stage.on()) for (const g of built.huts) g.visible = true;
       if (Math.abs(dark - night) > 0.03) { night = dark; for (const g of [...built.huts, built.ring]) g.userData.night(dark); }
       const deep = Math.round(lying * 10) / 10; if (deep !== snow) { snow = deep; for (const g of built.huts) g.userData.snow(deep); }
+      const cast = near < 170; if (built.cast !== cast) { built.cast = cast; for (const g of [...built.huts, built.ring, ...built.skaters.map(s => s.me)]) g.traverse(q => { if (q.isMesh) q.castShadow = cast; }); }
       if (near < 160) for (const g of built.huts) g.userData.tick(t);
       // Round the rink they go, leaning in on the turns, one hand behind them. Nobody while the story holds the lake.
       for (const s of built.skaters) {

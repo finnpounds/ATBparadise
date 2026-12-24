@@ -5295,7 +5295,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   for (const n in WIDE) expect(sands[n][0] > sands.stock[0] + 3 && sands[n][2] > sands.stock[2] + 3, `the ${n} floats no better than the stock bike on sand or snow`);
   const fresh = r => ({ odo: r * 4000 + 1, bought: [], owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, {}])) });
   const wides = new Set(C.COMPLETES.filter(c => c.wide).map(c => c.id)), forSale = Array.from({ length: 12 }, (_, r) => WORKSHOPS.flatMap((w, i) => C.bikes(i, fresh(r))));
-  if (MAP_ID !== 'fattire') expect(!world.TIDE && (!world.CANOES.length || MAPS[MAP_ID].alone) && forSale.every(l => l.every(o => !wides.has(o.id))) && world.capAt(0, 0) === 0, 'an older map has a tide, an ice cap or the island\'s wide bikes for sale');
+  if (MAP_ID !== 'fattire') expect((!world.TIDE || MAP_ID === 'homespoke') && (!world.CANOES.length || MAPS[MAP_ID].alone) && forSale.every(l => l.every(o => !wides.has(o.id))) && world.capAt(0, 0) === 0, 'an older map has a tide, an ice cap or the island\'s wide bikes for sale');
   else {
     expect(forSale.every(l => l.length >= 4 && l.every(o => wides.has(o.id))), 'the island should always have four wide bikes for sale');
     const wide = WORKSHOPS.flatMap((w, i) => E.shelf(i, fresh(0))).filter(o => o.slot === 'tyres').map(o => PARTS.tyres.find(p => p.id === o.id));
@@ -5334,6 +5334,31 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     console.log(`Glacier: ${(ice * 256 / 10000).toFixed(0)} ha of ice cap, deep in snow in summer on ${(100 * snow / ice).toFixed(0)}% of it`);
     expect(ice > 300 && snow > ice * 0.8 && green < ice * 0.02, 'the glacier is small, bare in summer or has trees on it');
   }
+}
+
+// Homespoke's weather (homeWeather.js): the sandbar to the lighthouse is sand at low water and sea at high, twice a day; the boat's rope reaches both shores; thin
+// ice lets a fast rider by and not a slow one; the first big snow comes once a winter; a sled steered down the run gets to the square and one let go of does not stop dead.
+if (MAP_ID === 'homespoke') {
+  const W = await import('./src/homeWeather.js'), Am = await import('./src/ambience.js'), wet = () => W.LINE.filter(([x, z]) => surfaceAt(x, z) === 'water').length, high = wet();
+  world.setTide(world.TIDE); const low = wet(), round = Array.from({ length: 72 }, (_, i) => [W.ROCK.x + Math.cos(i * Math.PI / 36) * 31, W.ROCK.z + Math.sin(i * Math.PI / 36) * 31]).filter(([x, z]) => surfaceAt(x, z) !== 'water');
+  const slow = W.LINE.filter(([x, z]) => !['wetsand', 'sand'].includes(surfaceAt(x, z)) && W.nearBar(x, z).at > 0.07 && W.nearBar(x, z).at < 0.94).length; world.setTide(0);
+  expect(world.TIDE === W.TIDE && high > W.LINE.length * 0.6 && low === 0 && slow === 0, `the low tide road: ${high} of ${W.LINE.length} points under water at high tide, ${low} at low, ${slow} not sand`);
+  expect(round.every(([x, z]) => W.nearBar(x, z).d < 16), 'the lighthouse\'s rock can be reached round the back at low tide');
+  let open = 0, turns = 0; for (let h = 0; h < 24; h += 0.05) { if (W.roadOpen(h)) open += 0.05; if (W.roadOpen(h) !== W.roadOpen(h + 0.05)) turns++; }
+  expect(turns === 4 && open > 5 && open < 14, `the road opens ${turns / 2} times a day for ${open.toFixed(1)} h in all`);
+  for (const h of [0.5, 6, 11, 17.3]) { const o = W.opensIn(h), g = W.shutsIn(h); expect(o ? W.roadOpen((h + o + 0.02) % 24) && !g : g > 0 && !W.roadOpen((h + g + 0.02) % 24), `the road's hours are wrong at ${h}`); }
+  for (const e of [W.FERRY.from, W.FERRY.to]) expect(surfaceAt(...e.stand) !== 'water' && !world.blocked(...e.stand, 0) && surfaceAt(...e.bow) === 'water', `the rope boat at ${e.stand}: no dry place to stand, or no water to float in`);
+  const over = v => { let s = 0; for (let x = -W.THIN.r; x < W.THIN.r; x += v * DT) s = W.strain(s, W.thinAt(W.THIN.x + x, W.THIN.z), v, DT); return s; };
+  let stood = 0; for (let t = 0; t < 3; t += DT) stood = W.strain(stood, W.thinAt(W.THIN.x, W.THIN.z), 0, DT);
+  expect(over(8) < 0.6 && over(3) < 1 && stood >= 1, `thin ice: ${over(8).toFixed(2)} at speed, ${over(3).toFixed(2)} at a crawl, ${stood.toFixed(2)} stood on for 3 s`);
+  world.setFrozen(true); for (const q of [...W.HUTS, W.RINK, W.THIN]) expect(surfaceAt(q.x, q.z) === 'ice', `not on the ice: ${q.n ?? 'the rink or the thin ice'}`); world.setFrozen(false);
+  const S = {}; let days = 0, was = false; for (const snow of [0, 0.3, 0.7, 0.8, 0.9, 0.7, 0, 0, 0.8]) for (let h = 0; h < 24; h += 0.25) { const on = W.snowDay(S, snow, h); if (on && !was) days++; was = on; }
+  expect(days === 2, `${days} snow days in two winters`);
+  const run = pilot => { const b = { s: 1.2, u: 0, v: W.SLEDS.push, w: 0 }; let top = 0, t = 0; for (; t < 90 && b.v > 0.2 && b.s < W.RUN_LONG - 5; t += DT) { const at = W.runAt(b.s), on = W.runAt(b.s + 1); W.stepSled(b, { steer: pilot ? Math.max(-1, Math.min(1, -b.u * 1.2 - b.w * 0.5 + at.bend * b.v * b.v * 0.16)) : 0, grade: height(on.x, on.z, false) - height(at.x, at.z, false), bend: at.bend }, DT, 0.8); top = Math.max(top, b.v); } return { ...b, top, t }; };
+  const good = run(true), lazy = run(false);
+  expect(good.s >= W.RUN_LONG - 5 && good.top < 18 && lazy.s > 60, `the sled run: ${good.s.toFixed(0)} of ${W.RUN_LONG.toFixed(0)} m steered, ${lazy.s.toFixed(0)} not, ${good.top.toFixed(1)} m/s`);
+  expect(Am.fireflies(6, 21, 1, 0, true) > 0.8 && !Am.fireflies(9, 21, 1, 0, true), 'Homespoke\'s fireflies: every warm night, and no cold one');
+  console.log(`\nHomespoke's weather: the tide road ${open.toFixed(1)} h a day in two goes, the sled run ${W.RUN_LONG.toFixed(0)} m in ${good.t.toFixed(0)} s, ${good.top.toFixed(1)} m/s at most (${lazy.s.toFixed(0)} m with nobody steering)`);
 }
 
 // Viewpoints (viewpoints.js), opened last of all as the game does: a bench at most tops, dry, level and off the trail, its way of
@@ -5878,6 +5903,7 @@ if (MAP_ID === 'fourwinds') {
   expect(all() === had && plated() === nailed, 'clearing the trees off what is built took or moved something else');
   expect(!left.length, `${left.length} trees grow through something: ${left.slice(0, 5).map(([t, b]) => `a ${b.k} at ${t[0].toFixed(0)}, ${t[1].toFixed(0)}`).join('; ')}`);
   expect(n - world.TREES.length < Math.max(40, n * 0.006), `${n - world.TREES.length} of ${n} trees taken off what is built`);
+  if (MAP_ID === 'homespoke') { const W = await import('./src/homeWeather.js'); for (let s = 0; s < W.RUN_LONG; s += 2) { const p = W.runAt(s); expect(!world.TREES.some(([x, z]) => Math.hypot(p.x - x, p.z - z) < W.RUN_HALF), `a tree in the sled run, ${s} m down`); } }
   // The rule itself: a big broadleaf 3 m from a wall reaches over it (trees are narrower in some country), one 9 m off does not, and a house in the way of nothing but its trunk is hit too.
   const flat = { k: 'wall', x: 0, z: 0, s: 0, c: 1, hw: 2, hd: 2, y0: height(5, 0) - 1, y1: height(5, 0) + 14 };
   expect(treeIn([5, 0, 2, 1], [flat]) && !treeIn([11, 0, 2, 1], [flat]) && treeIn([2.2, 0, 1, 1], [{ ...flat, y1: height(2.2, 0) + 2 }]) && !treeIn([4, 0, 1, 1], [{ ...flat, y1: height(4, 0) + 2 }]), 'a crown is not measured right');
