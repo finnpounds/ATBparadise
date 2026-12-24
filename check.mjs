@@ -4150,6 +4150,41 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
       expect(Math.max(Math.abs(g.x), Math.abs(g.z)) < HALF, `the glider off the ${l.name} left the map`);
     }
     console.log(`Hang gliders: ${flown.join(', ')}`);
+    // How it looks (pilotpose.js), for a short, a middling and a tall pilot off every launch, drawn frame by frame as flying.js does: a foot on the ground stays
+    // where it is, no foot goes through the ramp, no leg is stretched, nothing jumps, both feet are off soon after the last step, and what is drawn is the flight
+    // itself by CATCH. Coming down on the level they are upright, then in the saddle, by the time the wheels touch.
+    const pp = await import('./src/pilotpose.js'), worst = { slide: 0, under: 0, stretch: 0, jump: 0, low: 9 };
+    for (const l of world.GLIDERS) for (const k of [0.86, 1, 1.12]) {
+      const s = Math.sin(l.out), c = Math.cos(l.out), ground = d => world.height(l.x + s * (d - 0.5), l.z + c * (d - 0.5)), run = pp.planRun(ground, k), B = pp.BODY;
+      const f = createGlide(l.x + s * 5, l.z + c * 5, world.height(l.x, l.z) + 2.2, l.out), over = run.y(run.T) - (f.y + 1.2), ahead = run.s(run.T) - 5.5, quick = run.top - f.v * Math.cos(f.path ?? 0);
+      let was = null, step = null;
+      for (let i = 0; i < 60 * (run.T + 3); i++) {
+        const t = i / 60, air = t - run.T;
+        let along, y, P;
+        if (air <= 0) { along = run.s(t); y = run.y(t); P = run.pose(t); }
+        else {
+          stepGlide(f, Math.min(1 / 60, air), {}, [0, 0], world.height, HALF);
+          along = (f.x - l.x) * s + (f.z - l.z) * c + 0.5 + pp.gap(ahead, quick, air); y = f.y + 1.2 + pp.gap(over, run.slope + 1, air); P = pp.takeOff(run, air, k, pp.prone(k, { t: f.t, v: f.v }));
+          worst.low = Math.min(worst.low, y - ground(along));
+        }
+        const at = [along, y, ...[P.hip, ...P.feet].flatMap(q => [q[2] + along, q[1] + y, q[0]])];
+        P.feet.forEach((q, j) => {
+          const reach = Math.hypot(q[0] - P.hip[0] - (j ? 1 : -1) * B.hips * k, q[1] - P.hip[1], q[2] - P.hip[2]) - (B.thigh + B.shin) * k;
+          if (air <= 0 && P.down[j]) worst.stretch = Math.max(worst.stretch, reach);
+          if (air <= 0 && P.down[j] && was?.down[j]) worst.slide = Math.max(worst.slide, Math.abs(q[2] + along - was.at[5 + j * 3]));
+          if (air <= 0) worst.under = Math.max(worst.under, ground(q[2] + along) + 0.05 - (q[1] + y));
+          if (air > 0.35 && air < 1 && q[1] + y - ground(q[2] + along) < 0.1) expect(false, `off the ${l.name} a foot is still on the ground ${air.toFixed(2)} s after the last step`);
+        });
+        if (was) { const now = at.map((v, j) => v - was.at[j]); if (step) for (const j of [0, 1, 2, 3]) if (Math.abs(now[j] - step[j]) > worst.jump) { worst.jump = Math.abs(now[j] - step[j]); worst.where = `${l.name} ${air.toFixed(2)} s, ${j}`; } step = now; }
+        was = { at, down: P.down ?? [false, false] };
+      }
+      expect(pp.gap(ahead, quick, pp.CATCH) === 0 && pp.takeOff(run, 3, k, 'flying') === 'flying', 'the glider as drawn should end up where the flight is');
+    }
+    const lf = createGlide(0, 0, 5, 0), F = { up: 0, down: 0 };
+    while (!lf.landed) { stepGlide(lf, 1 / 60, {}, [0, 0], () => 0, Infinity); pp.stepFlare(F, 1 / 60, pp.touchIn(lf, () => 0, GLIDER.clear)); }
+    console.log(`  run off, drawn: feet slide ${(worst.slide * 1000).toFixed(1)} mm, sink ${(worst.under * 1000).toFixed(0)} mm, legs over-reach ${(worst.stretch * 1000).toFixed(0)} mm, biggest change in a frame's step ${(worst.jump * 1000).toFixed(0)} mm (${worst.where}), wing never under ${worst.low.toFixed(1)} m; flare ${F.up.toFixed(2)}, seated ${F.down.toFixed(2)}`);
+    expect(worst.slide < 0.002 && worst.under < 0.04 && worst.stretch < 0.03 && worst.jump < 0.03 && worst.low > 1.5, 'the run off the ramp: feet stay planted and on top, legs their own length, nothing jumps');
+    expect(F.up > 0.99 && F.down > 0.99, 'coming in to land they should be upright and in the saddle as the wheels touch');
     expect(Math.abs(GLIDER.trim / sinkAt(GLIDER.trim) - 10.8) < 1 && sinkAt(GLIDER.fast) > 3 && sinkAt(GLIDER.slow) < 1.1, 'the glider polar: about 11 to 1 at trim, over 3 m/s down flat out');
     const hill = (x, z) => 100 - 0.2 * x;                               // a slope falling east at 20%: a west wind sinks on it, an east wind lifts
     expect(Math.abs(ridgeLift([-5, 0], 0, 0, 110, hill) - 1 * (1 - 10 / 90)) < 0.02 && ridgeLift([5, 0], 0, 0, 110, hill) < 0 && ridgeLift([-5, 0], 0, 0, 300, hill) === 0, 'ridge lift: 5 m/s up a 20% slope is 1 m/s near the ground, none high up, sink in the lee');
