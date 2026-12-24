@@ -24,6 +24,7 @@ import { createStage, ease } from './stage.js';
 import { freshWind } from '../wind.js';
 import { HIS_BIKE, HIS } from './home.js';
 import { theCat, meow } from './props.js';
+import { onPost } from './glove.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), lerp = (a, b, k) => a + (b - a) * k, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -264,13 +265,20 @@ export async function playWorld(host) {
   D.reach = function* (p, r = 8) { for (;;) { const q = D.me(); if (Math.hypot(q.x - p.x, q.z - p.z) < r) return; yield; } };
   // Somebody says their lines along the bottom, looking at you, and you can ride on meanwhile.
   D.talk = function* (F, lines) { F.see(V(D.me().x, D.me().y + 1.5, D.me().z)); for (const l of [lines].flat()) yield* S.line(l); F.see(null); };
-  D.free = function* (run, { hour, month, bike = null, daynight = false } = {}) {
+  D.free = function* (run, { hour, month, bike = null, daynight = false, glove = null } = {}) {
     if (hour !== undefined) clock(hour); if (month !== undefined) host.month(month);
     D.hush(); D.show('none'); D.cat.on = 'away'; D.buttons(null); S.hint(); S.top(); S.wide(false); near(false);
     const words = document.getElementById('touch'); words?.style.removeProperty('display');
     state.settings.daynight = daynight; free = S.quiet = true; document.body.classList.remove('second'); host.game(true, bike); input.done();
+    if (glove !== false) D.glove(glove);
     try { yield* S.fade(0, 0.8); yield* run(); yield* S.fade(1, 0.6); }
     finally { free = S.quiet = false; goal = null; state.settings.daynight = false; document.body.classList.add('second'); host.game(false); D.dress(state.build); D.buttons(null); camSet = false; S.dark = 1; }
+  };
+  // The lost glove (glove.js), on a post a little way along from where he is, beside the nearest road; or at { x, z, face } if a scene says.
+  D.glove = (at = null) => {
+    const g = S.add(onPost()); let p = at;
+    if (!p) { const [, path] = world.nearestPath(b.x, b.z, q => (q.half ?? 1) >= 0.8); if (!path) return S.drop(g); let best = [Infinity, 2]; for (let i = 2; i < path.pts.length - 2; i += 2) { const d = Math.abs(Math.hypot(path.pts[i] - b.x, path.pts[i + 1] - b.z) - 14); if (d < best[0]) best = [d, i]; } const i = best[1], q = path.pts, dx = q[i + 2] - q[i - 2], dz = q[i + 3] - q[i - 1], d = Math.hypot(dx, dz) || 1, o = (path.half ?? 1) + 1.1; p = { x: q[i] + dz / d * o, z: q[i + 1] - dx / d * o, face: Math.atan2(-dx, -dz) }; }
+    g.position.set(p.x, height(p.x, p.z), p.z); g.rotation.y = p.face ?? 0; return g;
   };
   S.anyway = () => { if (free) { free = S.quiet = false; goal = null; document.body.classList.add('second'); host.game(false); } };
 
