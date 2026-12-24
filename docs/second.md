@@ -39,6 +39,8 @@ A step is a generator: `const dt = yield` waits a frame. Each step sets its own 
 - `month` is 0 to 12 as in seasons.js (4.5 high summer, 10.5 deep winter). `bike` is a build to be riding; left out, it is the one the player has.
 - `D.state` is the game's save for this story: caps, parts and all. It lasts from one chapter to the next (only chapter one starts it clean).
 
+**People who stop dead** (statues.js, for any chapter): `const F = statue(D, PLAYERS.hedge, x, z, face, { pose: 'sandwich' })` is somebody gone offline halfway through it; poses are sandwich, watch, wave, shrug, laugh, cheer, stretch, crouch, stride, hold, folded, hips, pockets, stand. `wake(F)`, `stop(F)`. `put(F, 'coat', { color })` hangs something on them and gives it back with `off()`: coat, umbrella, scarf, cone, snow (`grow(k)`), sandwich. `cast(F)` is his cast on a figure seen whole. `says(F, 'brb')` is what a player types, over the head, in small letters; computer people speak in subtitles (`S.line`). `yield* hop(F)` is how a player says hello.
+
 **At home, in the middle of it**: `yield* D.home(function* (H) { yield* H.prompt('what if you could fly', { lines: ['the line before'] }); }, { night: true, windows: 0x7be08a })`. The world waits. Afterward it is black: fade in yourself.
 - `openHome` in home.js has every choice (`season`, `night`, `windows`, `cast`). `H.prompt` is the whole scene at the desk: he types, sends, it thinks, it's done, he picks up the controller. `first`: a line he types and takes back. `play: false`: he doesn't pick it up. For more than that, `H.deskThings()`, `H.typeLine`, `H.pickUp`, `H.S.shot` and the room's own numbers (top of home.js).
 - What happens on his step, at the gate or in the street is held, in the world, on the real house.
