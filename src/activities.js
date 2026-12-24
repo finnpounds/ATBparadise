@@ -3963,7 +3963,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
   // The corner store (world.STORE): a sign over the door, an ice chest and a newspaper box. Enter at the door, or ✕ on foot,
   // opens the counter (snacks.js STORE).
   const SHOP = world.STORE;
-  if (SHOP) {
+  if (SHOP && !SHOP.box?.own) {
     const [fx, fz] = SHOP.face, [dx, dz] = SHOP.door, yaw = Math.atan2(fx, fz), y = ground(dx, dz);
     const c = document.createElement('canvas'); c.width = 512; c.height = 96;
     const g = c.getContext('2d'); g.fillStyle = '#1e3a2f'; g.fillRect(0, 0, 512, 96); g.fillStyle = '#f5f0e6'; g.font = 'bold 44px Georgia, serif';
