@@ -124,6 +124,7 @@ function lay(list) {
     for (const [x, z] of [...tail.pts].reverse()) put(x, z, true);
     was = tail;
   }
+  for (const p of pts) if (world.blocked(p[0], p[1], 0, undefined, 0)) { const [ux, uz, far] = world.blocked(p[0], p[1], 0, undefined, CLEAR); p[0] += ux * far; p[1] += uz * far; }   // a trail may brush a rock: the cat goes round it
   return { stops, pts, long: s, lost };
 }
 // Where s metres along is: { x, z, ux, uz, off }.
