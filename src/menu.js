@@ -1,9 +1,9 @@
 // The main menu (Finn, 2026-12-22: "a few different saves", and a story mode one day beside the game as it is): Explore, the whole
-// game as it has always been, in any of three saves, and Stories, which is only a promise so far. It opens over the loading screen
+// game as it has always been, in any of three saves, and Stories: Second Best Day Ever (src/second/), which has a save of its own. It opens over the loading screen
 // before any island is made (cloudboot.js), once a visit: a reload, a crossing, a friend's ride or a shared bike goes straight on.
 // Main menu on the pause menu comes back to it. A save is what saves.js keeps under one ending (maps.js slotTag); a pick that isn't
 // what this page loaded for starts the page again, which costs nothing yet. Test tabs have one save and no menu.
-import { MAPS, MAP_ID, TEST, SLOT, SLOTS, slotTag, mapOf, useSlot } from './maps.js';
+import { MAPS, MAP_ID, TEST, SLOT, SLOTS, slotTag, mapOf, useSlot, playSecond } from './maps.js';
 import { played, clearSave, riderKey, loadSaves, splitState } from './saves.js';
 import { choose, download, newGame } from './cloud.js';
 import * as US from './units.js';
@@ -47,11 +47,24 @@ async function front() {
     const pick = await choose('', '', [
       ['Explore', `Carry on with ${nameOf(now)}: ${about(now)}`],
       ['Saves', 'Play another, start a new one, rename or delete'],
-      ['Stories', 'Coming later', true]], '', { head });
+      ['Stories', 'Second Best Day Ever']], '', { head });
     if (pick === 0) return now;
+    if (pick === 2) { await stories(); continue; }
     const slot = await saves(now);
     if (slot) return slot;
   }
+}
+
+// The stories. Picking one starts the page again as that story (maps.js SECOND); Main menu, on its pause card, comes back here.
+async function stories() {
+  const { reached, forget } = await import('./second/save.js'), at = reached();
+  const rows = [...(at ? [['Carry on', at]] : []), [at ? 'Start again' : 'Start'], ['Back']];
+  const pick = await choose('Second Best Day Ever', 'The first two chapters. About fifteen minutes. A controller is best.', rows, '', { back: rows.length - 1 });
+  if (pick < 0 || pick === rows.length - 1) return;
+  if (!at || pick === 1) forget();
+  playSecond(true);
+  location.reload();
+  await new Promise(() => {});
 }
 
 // The three saves. Resolves to the one to play, or null for back.

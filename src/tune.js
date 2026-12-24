@@ -2,7 +2,7 @@
 import { resolve, gearing, wheelStrength, bagRoom } from './catalogue.js';
 import { layout } from './geometry.js';
 import { createBike, stepBike, G_PUSH } from './physics.js';
-import { SURFACES } from './world.js';
+import { SURFACES } from './surfaces.js';
 import * as US from './units.js';
 
 const clamp01 = x => Math.max(0, Math.min(1, x));
