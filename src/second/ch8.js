@@ -118,6 +118,7 @@ export function steps(D) {
 
   // ---- The last thing on the list is the smallest. ----
   function* theGate() {
+    S.later(() => note('gate', 'quiet'));
     for (const q of need()) K.mend(q.id);
     const a = P.gate; K.settled(4.15); K.hour = 4.15; K.month = 4.5; S.dark = 1; for (const s of SITES) s.put(K);
     // Everybody along the hedge, quiet for once, all of the lights on one hinge.
@@ -133,13 +134,14 @@ export function steps(D) {
     push = 1; yield* S.hold('Hold to try the gate', 1.5, (k, dt) => { const w = 0.42 * smooth(k); if (w - open > 0) { sq += dt; if (sq > 0.22) { sq = 0; squeak(sound, 1 + 0.3 * k, 0.045); } } open = w; }); yield* S.wait(0.4); for (let q = 0; q < 0.9;) { const dt = yield; q += dt; open = 0.42 * (1 - smooth(q / 0.9)); if (Math.abs(q % 0.25 - 0.1) < 0.009) squeak(sound, 1.3 - 0.4 * q, 0.03); } open = 0; push = 0;
     let drop = 0; yield* S.hold('Hold to oil it', 2.6, (k, dt) => { tip = Math.min(1, k * 5); if ((drop -= dt) < 0 && k > 0.15) { drop = 0.42; sound.tone({ type: 'sine', freq: 1100 + 300 * Math.random(), to: 1700, len: 0.035, vol: 0.03, wet: 0.2 }); } });
     for (let q = 0; q < 0.5;) { q += yield; tip = 1 - smooth(q / 0.5); } yield* S.wait(0.7);
-    push = 1; yield* S.hold('Hold to try the gate', 1.9, k => { open = smooth(k); }); note('gate', 'quiet'); yield* S.wait(1.6);
+    push = 1; yield* S.hold('Hold to try the gate', 1.9, k => { open = smooth(k); }); yield* S.wait(1.6);
     // Nobody says anything. The cat goes through.
     S.par(D.catTo(a.x, a.z - 1.4, 0.9)); yield* S.wait(1.9); yield* S.fade(1, 0.9);
   }
 
   // ---- The station roof. They all sit on the edge and watch it get light. ----
   function* roof() {
+    const morning = { late: true, thing: 'oven', asleep: ['onTime_44', 'quiet_please', 'hedge', 'kenlord9000', 'wrongshoes', 'Guest 7'], crust: null }; note('baker', morning);
     for (const q of need()) K.mend(q.id);
     K.settled(4.2); D.sky('fair', { wind: 3 }); D.sunset?.('ember'); S.later(() => D.sunset?.()); K.month = 4.5; S.dark = 1; for (const s of SITES) s.put(K); D.host.near(false);
     const s = P.station, X = s.x + 4.23, top = D.height(s.x, s.z), y = top + 0.02, at = u => s.z - u, face = Math.PI / 2; b.x = s.x; b.z = s.z;
@@ -175,17 +177,17 @@ export function steps(D) {
     S.par(S.shot([E(3.3, -1.2, 6.9), E(-0.6, -0.92, 7.72), 26], [E(4.6, 1.5, 4.4), E(-1.2, 0.75, 4.9), 48], 5.5)); S.par((function* () { yield* S.wait(1.6); yield* PB.walk(X - 1.5, at(2.2), 1.15); })()); yield* S.fade(0, 0.5); yield* S.wait(6);
     S.look(E(3.1, 1.15, 0.9), E(-0.3, 0.62, 0.6), 46); yield* PB.walk(X - 0.78, at(0.52), 1.1); PB.want.face = face; yield* S.wait(0.35); PB.want.squat = 0.8; PB.want.hands = [[-0.13, 0.5, 0.45], [0.13, 0.5, 0.45]]; yield* S.wait(0.8); carried = false; bread.position.set(X - 0.26, y + 0.01, at(0.5)); PB.want.hands = null; PB.want.squat = 0; D.cat.q.headYaw = -0.9; of(D.HIS).see([X - 0.26, y + 0.1, at(0.5)]); yield* S.wait(1.9); of(D.HIS).see(PB.at().setY(y + 1.5)); PB.do('nod'); yield* S.wait(1.6);
     // She has a place. His own eyes, then, as long as he likes.
-    yield* S.fade(1, 0.5); PB.want.x = X; PB.want.z = at(-4.25); PB.want.sit = 'edge'; PB.see(sun); for (let n = 0; n < 40; n++) PB.step(0.05); S.wide(false); of(D.HIS).g.visible = false; rate = 0.012; M.want.x = X - 1.2; M.want.z = at(-1.6); M.want.face = face; M.see(sun);
+    yield* S.fade(1, 0.5); PB.want.x = X; PB.want.z = at(-4.25); PB.want.sit = 'edge'; PB.see(sun); for (let n = 0; n < 40; n++) PB.step(0.05); S.wide(false); D.sky('clear', { wind: 3 }); of(D.HIS).g.visible = false; rate = 0.012; M.want.x = X - 1.2; M.want.z = at(-1.6); M.want.face = face; M.see(sun);
     const eye = D.eyes({ x: X - 0.02, z: s.z, face: face + 0.26, h: 0.86, pitch: 0.03, fov: 60, turn: [1.6, 0.8], speed: 0.8 }); eye.at.y = y + 0.86; const lap = K.keep('lap', () => { const g = new THREE.Group(); g.add(solid([[C(0.075, 0.09, 0.46, 10).rotateX(Math.PI / 2), 0x35557a, -0.11, 0.1, 0.26], [C(0.075, 0.09, 0.46, 10).rotateX(Math.PI / 2), 0x35557a, 0.11, 0.1, 0.26]])); return g; }); lap.visible = false; D.host.near(true);
     S.par((function* () { for (;;) { const dt = yield; eye.aim(dt, 0.8); eye.see(); } })()); yield* S.fade(0, 0.8); yield* S.wait(1.6);
     // Bread. What is left of it is his to finish, or the cat's, if he looks that way.
     const bite = S.add(solid([[new THREE.SphereGeometry(1, 10, 7).scale(0.042, 0.03, 0.05), 0xf0dcb0, 0, 0, 0], [new THREE.SphereGeometry(1, 10, 6, 0, 6.2832, 0, 1.5708).scale(0.046, 0.034, 0.054), 0xb9722f, 0, 0.004, 0]])), hand = S.add2arm(-1); bite.visible = false; let bp = null; S.par((function* () { for (;;) { yield; if (!bp) { hand.hide(); bite.visible = false; continue; } bite.visible = true; bite.position.copy(bp()); bite.rotation.y = eye.yaw; hand.grip(bite.position, eye.p(0.34, -0.55, 0.12), V(0, 1, 0), 0.04, 0.7); } })());
     const LOW = [0.3, -0.52, 0.3], SEEN = [0.12, -0.17, 0.42], LIPS = [0.0, -0.13, 0.13], move = function* (a, b, secs) { for (let q = 0; q < secs;) { q += yield; const k = smooth(q / secs); bp = () => eye.p(lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)); } }, crunch = () => { for (let i = 0; i < 3; i++) sound.tone({ type: 'triangle', freq: 1500 - 300 * i, len: 0.03 + 0.02 * i, vol: 0.05, noise: 1 }); };
     yield* S.press('Have some'); yield* move(LOW, SEEN, 0.7); yield* S.wait(0.8); yield* move(SEEN, LIPS, 0.45); crunch(); bite.scale.setScalar(0.7); yield* move(LIPS, SEEN, 0.6); yield* S.wait(1.4); D.meow(0.03);
-    let crust = 'him', was = null; for (yield; ;) { const c = eye.yaw - face - 0.26 > 0.8, u = input.using + c; if (u !== was) { was = u; S.hint(S.btn('go', c ? 'Give the cat the crust' : 'Go home')); } if (input.press) { if (!c) break; crust = 'cat'; S.hint(); const a = V(0, 0, 0), to = V(X - 0.08, y + 0.2, at(0.72)); a.copy(eye.p(...SEEN)); for (let q = 0; q < 0.9;) { q += yield; const k = smooth(q / 0.9); bp = () => a.clone().lerp(to, k); } D.cat.q.headYaw = -0.5; yield* S.wait(0.5); crunch(); bp = null; D.meow(0.04); yield* S.wait(1.6); yield* S.press('Go home'); break; } yield; }
+    let crust = 'him', was = null; for (yield; ;) { const c = eye.yaw - face - 0.26 > 0.8, u = input.using + c; if (u !== was) { was = u; S.hint(S.btn('go', c ? 'Give the cat the crust' : 'Go home')); } if (input.press) { if (!c) break; crust = 'cat'; S.hint(); const a = V(0, 0, 0), to = V(X - 0.08, y + 0.2, at(0.72)); a.copy(eye.p(...SEEN)); for (let q = 0; q < 1.1;) { const dt = yield; q += dt; const k = smooth(q / 1.1), e = Math.min(1, dt * 5); eye.yaw += (face + 1.5 - eye.yaw) * e; eye.pitch += (-0.66 - eye.pitch) * e; bp = () => a.clone().lerp(to, k); } D.cat.q.headYaw = -0.5; yield* S.wait(0.5); crunch(); bp = null; D.meow(0.04); yield* S.wait(1.6); yield* S.press('Go home'); break; } yield; }
     S.hint(); if (bp) { yield* move(SEEN, LIPS, 0.4); crunch(); bp = null; }
     // What really happened, for whoever asks her later (chapter nine).
-    note('baker', { late: true, thing: 'oven', asleep: ['onTime_44', 'quiet_please', 'hedge', 'kenlord9000', 'wrongshoes', 'Guest 7'], crust }); yield* S.fade(1, 2.2); D.host.near(false); yield* S.wait(0.5);
+    note('baker', { ...morning, crust }); yield* S.fade(1, 2.2); D.host.near(false); yield* S.wait(0.5);
   }
 
   // ---- The real gate, that same morning, with the trash. ----
@@ -207,6 +209,7 @@ export function steps(D) {
 
   // ---- The morning after, in the game. Little crews in hi-vis vests are all over town, fixing whatever was missed. ----
   function* vests() {
+    S.later(() => note('murph', 'squeak'));
     const VEST = [['afro', 5, 168, 'bucket'], ['bun', 1, 162, 'transit-cap'], ['short', 3, 182, 'mill-cap'], ['curly', 4, 174, 'transit-cap'], ['long', 2, 166, 'bucket'], ['buzz', 0, 178, 'mill-cap']].map(([hair, skin, height, head], i) => ({ kit: { ...D.HIS.kit, head, top: ['tee-cream', 'pocket-tee-navy', 'flannel-green'][i % 3], over: 'hi-vis', bottoms: ['dickies-khaki', 'work-pants'][i % 2], shoes: 'work-boots' }, look: { ...D.HIS.look, hair, skin, height, beard: 'none', hairColor: ['black', 'grey', 'dark', 'auburn'][i % 4] } }));
     const LINES = ["Good morning! Don't mind us.", 'Good morning! So sorry about the noise. There isn\'t any yet.', "Good morning! We're fixing this. Do you know what it is?", 'Good morning! Have we met? How lovely.', "Good morning! Everything is exactly as it was. We're told.", 'Good morning! You must be new.', 'Good morning! Were you here last night? Was there one?'];
     yield* D.free(function* () {
@@ -236,7 +239,7 @@ export function steps(D) {
           if (d < 7) over = Math.max(over, 0.01); if (over) over += dt; if (over > 0.8 && !C1.said) { C1.said = 1; S.say('Murph: Morning.'); } if (over > 8.5 || C1.stopped) break;
         }
       }
-      note('murph', 'squeak'); D.goal(null); yield* S.wait(1.5);
+      D.goal(null); yield* S.wait(1.5);
     }, { hour: 8.6, month: 4.5 });
   }
 
