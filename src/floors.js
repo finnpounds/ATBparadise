@@ -13,6 +13,8 @@ import { WOODS } from './hangouts.js';
 import { MOTELS } from './motels.js';
 import { CLUB } from './clubs.js';
 import { PEOPLE } from './people.js';
+import { OWN_SIZES, PIECE_SIZES } from './ownSizes.js';
+import { PLOTS, plotAt } from './homePlots.js';
 
 const under = (x, z) => world.height(x, z, false);
 // `v` along the way `a` faces and `u` to its right, from (x, z).
@@ -52,6 +54,25 @@ export function layFloors() {
       add(b.porch ? 'porch' : b.front.kind, b.x + (alongX ? u : s * (wall + v)), b.z + (alongX ? s * (wall + v) : u), 0, alongX ? across : along, alongX ? along : across, y + up);
     }
   });
+
+  // Buildings and pieces of our own (ownBuildings.js draws them): their floors, and from here on only their walls stop anyone.
+  const ours = (k, b, x, z, a, S, y = under(x, z)) => {
+    const s = Math.sin(a), c = Math.cos(a);
+    for (const f of S.floors ?? []) add(k, x + f.x * c + f.z * s, z - f.x * s + f.z * c, a, f.w, f.d, y + f.y, { stone: k !== 'lakeDock' });
+    if (S.solids || !b) world.ownSolids(b, x, z, a, S.solids ?? []);
+  };
+  for (const b of world.BUILDINGS) if (OWN_SIZES[b.own]) ours(b.own, b, b.x, b.z, Math.atan2(...b.face), OWN_SIZES[b.own]);
+  for (const [k, x, z, a = 0, o = {}] of world.PIECES) {
+    if (PIECE_SIZES[k]) ours(k, null, x, z, a, PIECE_SIZES[k]);
+    if (PLOTS[k]) ours(k, true, x, z, a, { floors: plotAt(world, k, x, z, a, o).size.floors });              // the country's own small things: homePlots.js
+    for (const [sx, sz, w, d, yaw] of o.solids ?? []) world.ownSolids(null, sx, sz, yaw, [{ x: 0, z: 0, w, d }]);
+    if (!o.points) continue;
+    if (k === 'poles' || k === 'lampposts') world.ownSolids(null, 0, 0, 0, o.points.map(([x, z]) => ({ x, z, w: 0.3, d: 0.3 })));
+    else for (let i = 1; i < o.points.length; i++) {      // a wall or a rail, a box from post to post
+      const [ax, az] = o.points[i - 1], [bx, bz] = o.points[i];
+      world.ownSolids(null, (ax + bx) / 2, (az + bz) / 2, Math.atan2(bx - ax, bz - az), [{ x: 0, z: 0, w: k === 'stoneWall' ? 0.5 : 0.15, d: Math.hypot(bx - ax, bz - az) }]);
+    }
+  }
 
   // The town's station, in 2 m lengths, and the Loop Line's halts.
   if (STATION && !STATION.depot) {
