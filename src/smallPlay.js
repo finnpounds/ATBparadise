@@ -107,7 +107,7 @@ export function createSmallPlay({ scene, state, sound, toast, earn, save, pieces
       },
     };
   }
-  const kiteCard = start => ({ title: 'The kite rack', rows: KITES.map(K => ({ label: S.kite === K.id ? `Take the line of ${K.name} again` : `Fly ${K.name}`, note: S.kite === K.id ? 'It is still up' : K.say, go: () => start(kit => fly(kit, K.id)) })).concat(S.kite ? [{ label: 'Wind it in', note: 'Back on the rack with the others', go: () => { takeIn(); save(); toast('Wound in, and back on the rack.', 2.5); } }] : []) });
+  const kiteCard = start => ({ title: 'The kite rack', rows: [...KITES].sort((a, b) => (b.id === S.kite) - (a.id === S.kite)).map(K => ({ label: S.kite === K.id ? `Take the line of ${K.name} again` : `Fly ${K.name}`, note: S.kite === K.id ? 'It is still up' : K.say, go: () => start(kit => fly(kit, K.id)) })).concat(S.kite ? [{ label: 'Wind it in', note: 'Back on the rack with the others', go: () => { takeIn(); save(); toast('Wound in, and back on the rack.', 2.5); } }] : []) });
 
   // ---- paper boats ----
   let fleet = null, boats = (S.boats ?? []).map(([x, z, a, c, seed]) => ({ x, z, a, c, seed, t: 30, gone: 0 })), kept = 0;
