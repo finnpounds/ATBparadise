@@ -6982,6 +6982,7 @@ if (MAP_ID === 'fourwinds') {
   const L = await import('./src/flora.js'), F = await import('./src/forage.js'), SN = await import('./src/snacks.js'), bad = [], n = {};
   for (const [c, C] of Object.entries(L.COUNTRIES)) {
     for (const t of [...C.pines, ...C.leafy, ...C.wet]) if (!L.TREES[t]?.form) bad.push(`${c} wants a tree ${t}`);
+    for (const [list, need] of [[C.pines, 'needles'], [C.leafy, 'summer'], [C.wet, 'summer']]) for (const t of list) if (!L.TREES[t]?.[need]) bad.push(`${c}: a ${t} has no ${need} colours, and the far trees need them`);   // main.js stops loading otherwise
     for (const r of L.ROLES) if (!C.low[r]?.length) bad.push(`${c} has no ${r}`); else for (const k of C.low[r]) if (!L.LOW[k]) bad.push(`${c} wants a plant ${k}`);
     if (!F.HERE_TO_PICK[c]?.length) bad.push(`nothing to pick in ${c}`); else for (const k of F.HERE_TO_PICK[c]) if (!F.EDIBLE[k]) bad.push(`${c} wants to pick ${k}`);
   }
