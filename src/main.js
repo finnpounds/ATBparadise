@@ -5548,7 +5548,7 @@ function offerWords() {
 await stage(0.9, 'First light');
 // The story Second Best Day Ever plays its day outside in this world: it has every frame from here on (second/day.js).
 if (SECOND) {
-  for (const o of [...crates, ...hovers, ...plates, ...litter, beam, storyPin]) if (o?.isObject3D) o.visible = false; else for (const k of Object.values(o ?? {})) if (k?.isObject3D) k.visible = false;
+  for (const o of [...crates, ...hovers, ...plates, ...litter, ...capAt.map(c => c?.[0]), beam, storyPin]) if (o?.isObject3D) o.visible = false; else for (const k of Object.values(o ?? {})) if (k?.isObject3D) k.visible = false;
   bikeMesh.removeFromParent();
   second = await (await import('./second/day.js')).playDay({ scene, camera, renderer, sound, touch, state, world, bike, putBike, updateTiles, trailFx,
     clock: h => { sceneClock = h; skyFresh = true; }, fire: f => { secondFire = f; }, near: close => { const n = close ? 0.03 : NEAR0; if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } },

@@ -264,7 +264,7 @@ export const squeak = (s, k = 1, vol = 0.03) => { s.tone({ type: 'sawtooth', fre
 export function theCat() {
   const c = catProp(CAT), q = { sit: 1, phase: 0, swing: 0, headYaw: 0, headDown: 0, tail: 0, bound: 0, pitch: 0, lie: 0 };
   return { root: c.root, q, at(x, y, z, face) { c.root.position.set(x, y, z); if (face != null) c.root.rotation.y = face; },
-    step(dt, speed = 0, t = 0) { q.phase += dt * speed * 9; const to = speed > 0.05 ? 0 : 1; q.sit += (to - q.sit) * Math.min(1, dt * 7); q.swing += ((speed > 0.05 ? Math.min(0.75, 0.32 + speed * 0.12) : 0) - q.swing) * Math.min(1, dt * 9); q.tail = 0.5 * Math.sin(t * 1.7); c.pose(q); } };
+    step(dt, speed = 0, t = 0) { q.phase += dt * speed * 9; const to = speed > 0.05 || q.lie > 0 ? 0 : 1; q.sit += (to - q.sit) * Math.min(1, dt * 7); q.swing += ((speed > 0.05 ? Math.min(0.75, 0.32 + speed * 0.12) : 0) - q.swing) * Math.min(1, dt * 9); q.tail = 0.5 * Math.sin(t * 1.7); c.pose(q); } };
 }
 
 // ---- His arms, seen close: s 1 the left, -1 the right. cast: white plaster from below the elbow to the knuckles, only the fingers and

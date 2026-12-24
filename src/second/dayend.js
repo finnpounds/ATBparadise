@@ -29,12 +29,20 @@ export function evening(D) {
     const arm = createArm(scene, { s: -1, bare: true }), brass = makeLighter(); S.add(arm.root); S.add(brass.root); arm.root.traverse(o => { o.frustumCulled = false; });
     let t = 0, reach = 0, burn = 0, lit = 0, snap = 0, away = 0, hour = 17.45;
     const glow = new THREE.PointLight(0xff9a4a, 0, 14, 1.6); glow.position.copy(f).y += 0.6; S.add(glow);
+    // Flames that lick, embers going up, a little smoke.
+    const fm = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+    const licks = [[0xff6a14, 0.17, 0.8, 0], [0xff8a24, 0.13, 0.66, 0.07], [0xffa531, 0.12, 0.6, 0.08], [0xffc45a, 0.09, 0.46, 0.05], [0xffe39a, 0.06, 0.3, 0], [0xff7a1c, 0.1, 0.52, 0.11], [0xff7a1c, 0.09, 0.44, 0.12]].map(([c, r0, h, o], i) => { const q = new THREE.ConeGeometry(r0, h, 7, 5).translate(0, h / 2, 0), a = q.attributes.position; for (let k = 0; k < a.count; k++) { const y = a.getY(k) / h, w = 0.62 + 1.5 * y * (1 - y); a.setX(k, a.getX(k) * w); a.setZ(k, a.getZ(k) * w); } const m = new THREE.Mesh(q, fm(c, 0.5)); m.position.set(f.x + o * Math.sin(i * 2.4), f.y + 0.05, f.z + o * Math.cos(i * 2.4)); m.visible = false; S.add(m); return m; });
+    const embers = Array.from({ length: 16 }, (_, i) => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.014, 0.014), fm(0xffb347, 1)); m.k = i / 16; m.a = i * 2.4; m.visible = false; S.add(m); return m; });
+    const blaze = dt => {
+      licks.forEach((m, i) => { m.visible = burn > 0.02; const w = burn * (0.85 + 0.18 * Math.sin(t * 8.3 + i * 1.9)), h = burn * (0.8 + 0.22 * Math.sin(t * (10 + i * 1.7)) + 0.12 * Math.sin(t * 5.1 + i)); m.scale.set(w, Math.max(0.01, h), w); m.rotation.set(0.1 * Math.sin(t * 3.1 + i), t * (0.7 + i * 0.13), 0.1 * Math.cos(t * 2.7 + i * 2)); });
+      for (const m of embers) { m.k += dt * 0.34; if (m.k > 1) { m.k -= 1; m.a = Math.random() * 6.3; } const u = m.k, w = 0.08 + 0.3 * u; m.visible = burn > 0.5; m.position.set(f.x + w * Math.sin(m.a + u * 3), f.y + 0.3 + 2.1 * u, f.z + w * Math.cos(m.a + u * 2.2)); m.material.opacity = (1 - u) * (0.6 + 0.4 * Math.sin(t * 9 + m.a)); }
+    };
     const frame = dt => {
-      t += dt; if (!away) { E.aim(dt, 0.6); E.see(); }
+      t += dt; blaze(dt); if (!away) { E.aim(dt, 0.6); E.see(); }
       const k = smooth(reach), at = E.p(lerp(0.2, 0.05, k), lerp(-0.3, -0.36, k), lerp(0.4, 0.62, k)); if (k > 0) at.lerp(V(f.x, f.y + 0.13, f.z).addScaledVector(E.f.clone().setY(0).normalize(), -0.27), k * 0.8);
       brass.root.visible = !away && burn < 0.4; if (brass.root.visible) { brass.root.position.copy(at); brass.root.rotation.set(0.5 * k, E.yaw + Math.PI - 0.3, 0.25, 'YXZ'); arm.grip(at.clone().add(V(0, 0.024, 0)), E.p(0.44, -0.6, 0.12), V(0, 1, 0), 0.02, 0.72); } else arm.hide();
       brass.lid(lit); brass.flame(lit > 0.9, t);
-      const flick = 0.86 + 0.1 * Math.sin(t * 11) + 0.06 * Math.sin(t * 23.7); glow.intensity = burn * 9 * flick;
+      const flick = 0.86 + 0.1 * Math.sin(t * 11) + 0.06 * Math.sin(t * 23.7); glow.intensity = burn * 4.5 * flick;
       if (burn > 0.02) D.host.fire([f.x, f.y + 0.12 + 0.5 * burn, f.z, burn * 0.95]);
       if (burn > 0.3 && (snap -= dt) < 0) { snap = 0.15 + Math.random() * 0.9; sound.tone({ type: 'square', freq: 700 + Math.random() * 1400, len: 0.02, vol: 0.012 + 0.012 * Math.random(), noise: 1 }); }
     };
@@ -57,7 +65,7 @@ export function evening(D) {
     const him = off(p, -0.35, 0.1), way = p.face + Math.PI, body = lie(him, REST, way), chest = V(him.x + Math.sin(way) * 0.3, height(him.x, him.z) + 0.245, him.z + Math.cos(way) * 0.3), side = off(p, 0.1, -3.1, 0.85), wide = off(p, 0.35, -4.1, 1.25);
     const breath = u => 0.012 * Math.sin(u * 1.5); let u = 0, sat = false, near = off(p, 0.05, -0.75); D.catSit(cs.x, cs.z, p.face + Math.PI);
     S.par((function* () { for (;;) { u += yield; if (sat) D.cat.root.position.y = chest.y + breath(u); } })());
-    S.par(S.shot([wide, [him.x, him.y + 0.45, him.z], 42], [side, [chest.x, chest.y + 0.15, chest.z], 30], 15));
+let q0 = 0, eyesOn = false; S.par((function* () { const a0 = V(him.x, him.y + 0.45, him.z), a1 = chest.clone().setY(chest.y + 0.15); while (!eyesOn) { const k = smooth(q0 / 17); S.look(wide.clone().lerp(side, k), a0.clone().lerp(a1, k), lerp(42, 30, k)); q0 += yield; } })());
     yield* S.fade(0, 0.8); yield* S.wait(0.8); yield* D.catTo(near.x, near.z, 0.9);
     const a = D.cat.root.position.clone(); D.cat.root.rotation.y = D.toward(a.x, a.z, chest.x, chest.z);
     for (let k = 0; k < 1;) { k = Math.min(1, k + (yield) * 1.9); D.cat.root.position.lerpVectors(a, chest, k).y += 0.5 * k * (1 - k); D.cat.q.pitch = 0.4 - 0.8 * k; }
@@ -66,7 +74,7 @@ export function evening(D) {
     yield* S.wait(2.4); yield* S.line('Best day ever.', 2.6); yield* S.wait(0.8); yield* S.line('I should do this every day.', 3); sound.purr();
     yield* S.wait(1.6);
     // His own eyes again, getting heavy.
-    yield* S.fade(1, 0.7); body.visible = false; D.cat.root.visible = false; D.cat.on = 'away'; D.host.near(true); sky(1);
+    yield* S.fade(1, 0.7); eyesOn = true; body.visible = false; D.cat.root.visible = false; D.cat.on = 'away'; D.host.near(true); S.par((function* () { for (;;) { sky(1); yield; } })());
     const lids = document.createElement('div'); lids.innerHTML = '<i></i><i></i>'; for (const [i, e] of [...lids.children].entries()) e.style.cssText = `position:absolute;left:-20vw;right:-20vw;height:62vh;background:#000;border-radius:${i ? '50% 50% 0 0/22% 22% 0 0' : '0 0 50% 50%/0 0 22% 22%'};${i ? 'bottom' : 'top'}:-62vh`; S.root.prepend(lids); S.later(() => lids.remove());
     const shut = k => { lids.children[0].style.transform = `translateY(${k * 58}vh)`; lids.children[1].style.transform = `translateY(${-k * 58}vh)`; };
     yield* S.fade(0, 0.9);
@@ -81,7 +89,7 @@ export function evening(D) {
     const li = line.reduce((a, q, i) => { const d = Math.hypot(q[0] - l.x, q[1] - l.z); return d < a[0] ? [d, i] : a; }, [Infinity, 0])[1], go = line.slice(0, li + 1), rest = line.slice(li);
     S.par((function* () { yield* S.fade(0, 2.4); })());
     let mewed = 0, whistle = 3;
-    yield* D.rideTo({ way: go, within: 5, during: dt => {
+    yield* D.rideTo({ way: go, within: 8, during: dt => {
       if ((whistle -= dt) < 0) { whistle = 7 + Math.random() * 4; sound.song(Math.random() < 0.5 ? 'robin' : 'chickadee', Math.random() - 0.5, 12); }
       if (mewed < 2 && dist(l) < (mewed ? 16 : 34)) { mewed++; D.meow(); D.cat.q.headYaw = 0.9; } } });
     // It asks to be let out, and walks.
@@ -92,7 +100,7 @@ export function evening(D) {
     yield* S.wait(0.9); const from = D.cat.root.position.clone(); D.cat.on = 'held'; const face = D.cat.root.rotation.y;
     for (let k = 0; k < 1;) { const dt = yield; k = Math.min(1, k + dt * 2.2); D.cat.root.position.lerpVectors(from, sideP, k); D.cat.root.position.y = lerp(from.y, sideP.y, k) + 0.9 * k * (1 - k); D.cat.root.rotation.y = face + 0.8 * k; D.cat.q.pitch = 0.45 - 0.9 * k; D.cat.step(dt, 1.5, k); }
     D.cat.q.pitch = 0; const down = [sideP.x + s * 5 + c * 0.4, sideP.z + c * 5 - s * 0.4]; D.cat.on = 'ground';
-    let walking = true; S.par((function* () { yield* S.wait(0.5); yield* D.catTo(down[0], down[1], 0.95); const on = rest[Math.min(rest.length - 1, 22)]; yield* D.catTo(on[0], on[1], 0.95); walking = false; })());
+    S.par((function* () { yield* S.wait(0.5); yield* D.catTo(down[0], down[1], 0.95); const on = rest[Math.min(rest.length - 1, 22)]; yield* D.catTo(on[0], on[1], 0.95); })());
     yield* S.wait(1.6); yield* S.line('Alright.', 1.4); yield* S.wait(0.4);
     // The road tips down. He lets it run.
     D.buttons('ride'); let k = 0, t = 0, was = 0; const end = V(p.x, height(p.x, p.z), p.z), path = [...rest, [p.x, p.z]]; D.way = path;
@@ -126,7 +134,7 @@ export function evening(D) {
     const flat = new THREE.Matrix4().makeBasis(N, V(0, 0, 0).crossVectors(V(sy, 0, cy), N).normalize(), V(sy, 0, cy)), fwd = V(sy, 0, cy).addScaledVector(N, -N.dot(V(sy, 0, cy))).normalize(), upv = V(0, 0, 0).crossVectors(fwd, N).normalize(); flat.makeBasis(N, upv, fwd); D.bare.quaternion.setFromRotationMatrix(flat); D.bare.position.copy(g).addScaledVector(N, 0.24);
     const wheel = V(0, 0, 0); D.bare.updateMatrixWorld(true); u.rearWheel.getWorldPosition(wheel);
     const beyond = V(wheel.x + upv.x * 2.7 + fwd.x * 0.8, 0, wheel.z + upv.z * 2.7 + fwd.z * 0.8), body = lie(beyond, LYING, Math.atan2(fwd.x, fwd.z) + 0.35); let br = 0;
-    const eye = wheel.clone().addScaledVector(upv, -1.02).addScaledVector(fwd, -0.38).add(V(0, 0.33, 0)); eye.y = Math.max(eye.y, height(eye.x, eye.z) + 0.2); const eye2 = eye.clone().addScaledVector(upv, -0.5).add(V(0, 0.3, 0)); eye2.y = Math.max(eye2.y, height(eye2.x, eye2.z) + 0.35);
+    const eye = wheel.clone().addScaledVector(upv, -1.02).addScaledVector(fwd, -0.38).add(V(0, 0.33, 0)); eye.y = Math.max(eye.y, height(eye.x, eye.z) + 0.2); const eye2 = eye.clone().addScaledVector(upv, -0.7).add(V(0, 0.55, 0)); eye2.y = Math.max(eye2.y, height(eye2.x, eye2.z) + 0.35);
     const mid = beyond.clone().setY(height(beyond.x, beyond.z) + 0.2);
     // Out of focus beyond the wheel at first: a soft edge over the picture that clears as it comes to rest.
     const S1 = document.createElement('div'); S1.style.cssText = 'position:absolute;inset:0 0 52% 0;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);-webkit-mask:linear-gradient(#000 70%,transparent);mask:linear-gradient(#000 70%,transparent);transition:opacity 3s'; S.root.prepend(S1); S.later(() => S1.remove());

@@ -139,7 +139,7 @@ export async function playDay(host) {
       if (d < within || k >= way.length - 1 && d < within * 1.6) break;
     }
     S.hint(); S.top();
-    if (stop) { for (let q = 0; q < 2.5 && Math.hypot(b.vx, b.vz) > 0.6; q += 1 / 60) { const dt = yield; q += dt; D.ride(dt, { still: true }); D.chase(dt); during?.(dt, null, k); } D.hush(); }
+    if (stop) { for (let q = 0; q < 3.2 && Math.hypot(b.vx, b.vz) > 0.25;) { const dt = yield; q += dt; D.ride(dt, { still: true }); D.chase(dt); during?.(dt, null, k); } D.hush(); }
     D.buttons(null);
   };
 
@@ -221,8 +221,9 @@ export async function playDay(host) {
       [m, bare][g].updateMatrixWorld(); s.getWorldPosition(tmp); cat.at(tmp.x, tmp.y, tmp.z, b.heading); cat.q.headYaw = 0.35 * Math.sin(catT * 0.5); cat.q.pitch = 0; cat.q.lie = 0; cat.step(dt, 0, catT);
     } else if (c.on === 'ground') { const p = cat.root.position, v = Math.hypot(p.x - wasCat.x, p.z - wasCat.z) / Math.max(dt, 1e-3); wasCat.copy(p); cat.step(dt, v < 6 ? v : 0, catT); }
   };
-  D.catTo = function* (x, z, v = 1.1) { const p = cat.root.position; D.cat.on = 'ground'; for (;;) { const dt = yield, dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz); if (d < 0.05) return; const s = Math.min(d, v * dt), to = Math.atan2(dx, dz); p.x += dx / d * s; p.z += dz / d * s; p.y = height(p.x, p.z); cat.root.rotation.y += wrap(to - cat.root.rotation.y) * Math.min(1, dt * 7); } };
-  D.catSit = (x, z, face) => { D.cat.on = 'ground'; cat.at(x, height(x, z), z, face); wasCat.copy(cat.root.position); };
+  let catGo = null;   // the last walk it was sent on: a new one, or being put somewhere, ends the one before
+  D.catTo = function* (x, z, v = 1.1) { const p = cat.root.position, going = catGo = {}; D.cat.on = 'ground'; for (;;) { const dt = yield; if (catGo !== going) return; const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz); if (d < 0.05) return; const s = Math.min(d, v * dt), to = Math.atan2(dx, dz); p.x += dx / d * s; p.z += dz / d * s; p.y = height(p.x, p.z); cat.root.rotation.y += wrap(to - cat.root.rotation.y) * Math.min(1, dt * 7); } };
+  D.catSit = (x, z, face) => { catGo = null; D.cat.on = 'ground'; cat.at(x, height(x, z), z, face); wasCat.copy(cat.root.position); };
   D.meow = (v = 0.05) => meow(sound, v);
 
   // ---- Town: the cat in the basket, down the street and out past the last house. ----

@@ -15,6 +15,6 @@ export const PLACES = {
     launch: { x: -692, z: 614, face: 2.094, land: { x: -480, z: 500 }, from: { x: -712, z: 625 } },
     sandwich: { x: -528, z: 774, face: 0.8 }, fire: { x: -745, z: 1046, face: -1.88 },
     morning: { x: -731, z: 1056, face: 1.2 }, letout: { x: -664, z: 1097 },
-    corner: { x: -598.9, z: 999.7, face: 2.6, out: { x: -590, z: 990 } },
+    corner: { x: -598.9, z: 999.7, face: 2.6, out: { x: -597.6, z: 996.6 } },
   },
 };
