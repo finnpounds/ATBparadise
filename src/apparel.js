@@ -5,6 +5,7 @@
 // the pair that suits the pedals on the bike. Real brand and product names, as text only. No rendering: riderMesh.js
 // draws it, economy.js sells it, world.js hides some of it in the woods.
 import { MAPS, MAP_ID } from './maps.js';
+import { PIECES, SHIRTS, ADMIRED } from './bespoke.js';
 
 // The places clothes go, in the order the Kit tab lists them.
 export const KIT = { head: 'Head', eyes: 'Eyes', mouth: 'Mouth', top: 'Top', over: 'Over the top', hands: 'Hands', wrist: 'Wrist', bottoms: 'Bottoms', socks: 'Socks',
@@ -301,6 +302,7 @@ export const CLOTHES = [
     c('over', 'slicker', 'Fells Harbour', 'Oilskin slicker, yellow', 'robe', 0xf0c22a, { trim: 0x3a3a3f, sleeve: 0.95, price: 9, isle: 'fellsisland' }),
     c('over', 'fringe-jacket', 'Paradise', 'Suede jacket with fringe', 'fringe', 0xa8723a, { trim: 0x8a5a2a, sleeve: 0.95, price: 11, isle: 'paradise' }),
   ].map(p => ({ ...p, late: true })),
+  ...PIECES, ...SHIRTS,                                               // what Matt makes, sold by him alone (bespoke.js)
 ];
 export const BLING = CLOTHES.filter(c => c.bling).map(c => c.id);
 // Nothing in a slot: bare head, no glasses, bare hands. Tops, bottoms and shoes are never empty.
@@ -448,6 +450,7 @@ export function remarkOn(state, n = 0, snow = false) {
   if (tee) add(tee.isle === MAP_ID ? [`Hey, one of ours! Suits you.`, `${tee.brand} tee. You're a local now.`]
     : tee.isle === 'tutorial' ? [`${tee.brand}! That's where everybody starts out, isn't it?`, `Is that a ${tee.brand} tee? I learned to ride there.`]
       : [`${tee.brand}? You've come a long way in that shirt.`, `My cousin has that ${tee.brand} tee. How is it over there?`]);
+  if (on.some(p => p.stock === 'maker' && !(p.slot === 'top' && covered))) add(ADMIRED);
   for (const p of on) if (REMARKS[p.id] && !(p.slot === 'top' && covered)) add(REMARKS[p.id]);
   if (snow && (CLOTH[kit.bottoms]?.len ?? 0) < 1) add(['Shorts. In this. Respect.', "Shorts in the snow! That's the spirit."]);
   if ((state.dirt || 0) > 0.75) add(['You found the mud, then.', 'Good ride? You are wearing most of it.']);
