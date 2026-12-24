@@ -95,7 +95,7 @@ export const EDIBLE = {
 };
 for (const [id, E] of Object.entries(EDIBLE)) { E.id = E.as ?? id; E.plant ??= id; E.when ??= plant(E.plant).seen ?? plant(E.plant).fm; E.name = plant(E.plant).name; }
 export const plantFor = id => plant(EDIBLE[id].plant);
-for (const [id, E] of Object.entries(EDIBLE)) if (E.eat && !E.as) SNACKS[id] = { name: E.one, shape: 'handful', wrap: E.eat.color, price: 0, wild: true, foraged: true, ...E.eat };
+for (const [id, E] of Object.entries(EDIBLE)) if (E.eat && !E.as) SNACKS[id] = { name: E.one, shape: 'handful', wrap: E.eat.color, price: 0, wild: true, ...E.eat, ...SNACKS[id], foraged: true };   // an apple is snacks.js's own, whole, in four bites
 
 // What there is to pick in each country (flora.js), twice for what is common.
 const NE = 'blueberry blueberry huckleberry raspberry blackberry blackberry wintergreen hazelnut hickorynuts apple morel chanterelle chanterelle trumpet bolete hen chicken oyster lionsmane velvetfoot ramps fiddlehead highbush hedgehogm sumac elderberry hericot nettle watercress';

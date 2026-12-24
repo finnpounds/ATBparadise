@@ -102,6 +102,7 @@ import { heal, hidden, say as placeName, builds, countStands } from './stand.js'
 import { runFor, plan } from './partsrun.js';
 import { housingSet } from './shopkeep.js';
 import { on as breakdownsOn, rideOn, landed, troubled, tubeless, fixes, fix, troubleName, TROUBLE, helps, help, NEEDS, kitOf } from './breakdowns.js';
+import { createPicnics } from './picnics.js';
 import { parts, heard as wordsIn, pieces, readFor } from './subtitles.js';
 import { createRiders, replan, VENUES, groupRoute, ROSTER } from './riders.js';
 import { fromHash, decode, nameOf } from './share.js';
@@ -573,7 +574,7 @@ function skyNow(dt, going) {
   for (const o of bikeMesh.userData.headLenses ?? []) o.material.color.setHex(wornOn ? worn.tint : 0xdfe3e8);
   for (const t of townLights) t.light(night, state.clock);
   nightNow = night;
-  ourTown?.frame(night, state.clock, (x, z) => look.at(x, z).snow, camera.position, performance.now() / 1000, (x, z) => look.at(x, z));
+  ourTown?.frame(night, sceneClock ?? state.clock, (x, z) => look.at(x, z).snow, camera.position, performance.now() / 1000, (x, z) => look.at(x, z));
   for (const h of harbour) h.frame(performance.now() / 1000);
   // The rear light glows after dark (and a flashing one flashes: twice a second, mostly on).
   for (const m of bikeMesh.userData.tails ?? []) m.emissiveIntensity = night > 0.3 ? (m.userData.tailLens.blink && (performance.now() % 500) > 330 ? 0.15 : 2.2) * Math.min(1, (night - 0.3) / 0.2) : 0;
@@ -2412,7 +2413,7 @@ const moveChairs = now => {
   for (const l of lifts) moveLift(l, now);
 };
 // Stood still for want of mending: Wrenchberg's machines (machines.js), or a lift a story order has yet to mend (repairs.js).
-const running = l => l.boat || (liftWorks(l) && !repairs.liftStopped(state, l));
+const running = l => l.boat || (liftWorks(l) && !repairs.liftStopped(state, l) && !second?.stopped?.has(l.name));   // (second: the other story has them stopped, src/second/ch9.js)
 function moveLift(l, now) {
   // The rope goes round while the lift works, and runs down or picks up over a few seconds when it is stopped or mended (machines.js).
   const dt = Math.min(0.1, (now - (l.seen ?? now)) / 1000), runs = running(l) ? 1 : 0;
@@ -2894,7 +2895,7 @@ const legends = createLegends({ scene, world, bike, places: LAIRS, light: () => 
 window.legends = legends;
 // Songbirds round the eye (birds.js, songbirds.js): they sing, flush from the bike, and go on the life list seen or heard.
 const songbirds = createSongbirds({ scene, world, state, sound, camera, bike, earn: (...a) => earn(...a), mapId: MAP_ID,
-  still: () => !learning(state) && !cutscene.on() && (!!activities.walker() || photo.busy() || Math.hypot(bike.vx, bike.vz) < 0.8) });   // no bird names over the first lessons or a cutscene
+  still: () => !SECOND && !learning(state) && !cutscene.on() && (!!activities.walker() || photo.busy() || Math.hypot(bike.vx, bike.vz) < 0.8) });   // no bird names over the first lessons or a cutscene
 const birdFrame = (dt, walker) => songbirds.frame(dt, { dark: 1 - daylight().day, walker });
 // The basket's seat on the bike as drawn now (for a cat to ride in), or null with no basket.
 let seatOf = null, seatObj = null;
@@ -2922,6 +2923,7 @@ mirrors.puddles({ material: skyThings.puddle, uniforms: skyThings.puddle.uniform
 // Other riders on the trails (riders.js), drawn within 200 m: riding, a whole bike with its rider in their colours; broken
 // down, the bike laid on its side by the trail and the rider standing over it.
 const riders = createRiders();
+if (SECOND) riders.riders.length = 0;              // nobody of Explore's is in the story Second Best Day Ever: who is there, its chapters put there
 const riderMeshes = riders.riders.map(() => null);
 // Hangouts (hangouts.js): the crowd go hub to hub, the bar's yard, fires, campsites and porches; some nights a party at the bar.
 const hangouts = createHangouts(riders), hubLooks = createHubLooks({ scene, world, HUBS, WOODS, ground: bareAt });
@@ -3110,9 +3112,9 @@ function drawRiders(dt) {
       if (r.gest) { act(d.me, r.gest, [you.x, 0, you.z]); r.gest = null; }
       if (held && doing(d.me) !== 'offer') act(d.me, 'offer', [you.x, 0, you.z]); else if (!held && doing(d.me) === 'offer') putAway(d.me);
       const showing = r.show && now < r.show.until ? r.show.sesh : held ?? r.sesh, lift = showing === r.sesh ? r.sesh?.lift ?? 0 : 0;
-      live(d.me, dt, activities.circle.dress(r, activities.film.dress(r, { x, y: world.height(x, z), z, face: t < 1 ? a.heading : aim ? Math.atan2(aim.at[0] - x, aim.at[2] - z) : yours ? toYou : a.facing, look: aim ? aim.at : t < 1 || going ? null : look, sesh: aim ? null : showing, lift: doing(d.me) ? 0 : lift, aim: aim?.draw,
-        talk: talks(r.name), off: t < 1 ? { x: a.bike[0], z: a.bike[1], heading: a.heading, t } : null, beat: dancing ? now / 1000 * 116 / 60 : null, dance: i }, d.me), d.me));
-      if (showing && d.me.userData.held.k > 0.9 && youFar < 30 && (showing.hold === 'smoke' || showing.hold === 'joint') && !aim) { d.me.updateMatrixWorld(true); const K = SMOKES[showing.id]; activities.smoke.follow(r, { ...smokeAt(d.me), still: !going, lift: doing(d.me) ? 0 : lift, big: showing.hold === 'joint' || K?.weed ? 1.4 : K?.vape ? 1.7 : 1 }, dt); }
+      live(d.me, dt, picnics.seat(r, d.me, activities.circle.dress(r, activities.film.dress(r, { x, y: world.height(x, z), z, face: t < 1 ? a.heading : aim ? Math.atan2(aim.at[0] - x, aim.at[2] - z) : yours ? toYou : a.facing, look: aim ? aim.at : t < 1 || going ? null : look, sesh: aim ? null : showing, lift: doing(d.me) ? 0 : lift, aim: aim?.draw,
+        talk: talks(r.name), off: t < 1 ? { x: a.bike[0], z: a.bike[1], heading: a.heading, t } : null, beat: dancing ? now / 1000 * 116 / 60 : null, dance: i }, d.me), d.me), dt));
+      if (showing && !a.picnic && d.me.userData.held.k > 0.9 && youFar < 30 && (showing.hold === 'smoke' || showing.hold === 'joint') && !aim) { d.me.updateMatrixWorld(true); const K = SMOKES[showing.id]; activities.smoke.follow(r, { ...smokeAt(d.me), still: !going, lift: doing(d.me) ? 0 : lift, big: showing.hold === 'joint' || K?.weed ? 1.4 : K?.vape ? 1.7 : 1 }, dt); }
       return;
     }
     if (down) {                                         // laid down on its left side, the rider crouched at it, till you turn up: up and waving
@@ -3352,6 +3354,10 @@ activities.setFires((x, z, r) => hangouts.fireBy(x, z, r, partyNow));   // the f
 // Friends at your fire (sesh.js; Finn, 2026-12-21: "fires and camping and stuff when you encounter someone"): camped out, now and then
 // a rider you're friends with turns up, leans the bike and stands by the fire with theirs, talks, hands you something, and heads off
 // at bedtime or after a few minutes.
+// Picnics (picnics.js): other people's in the grass off the trails, and yours. The story has its own, so none there.
+const picnics = createPicnics({ scene, world, riders, toast: (...a) => toast(...a), say: (r, line) => { toast(`${r.name}: “${line}”`, 4); } });
+if (!SECOND) activities.setPicnics(picnics);
+window.picnics = picnics;   // for poking at from the browser console
 let visit = null, visitIn = 45;
 function campVisit(dt) {
   const fire = activities.campFire();
@@ -3391,10 +3397,17 @@ activities.setCored(() => {
   const w = activities.standing(), at = w ?? bike, y = world.height(at.x, at.z);
   appletree.throwCore({ x: at.x, y: y + 1.45, z: at.z, heading: w ? w.yaw : bike.heading }, spot => { if (plant(state, spot)) save(); });
 });
+function picnicking(dt) {
+  if (SECOND) return;
+  const at = activities.walker(), p = at?.position ?? bike, h = daylight();
+  picnics.step(dt, { x: p.x, z: p.z, look: at ? at.rotation.y : bike.heading }, h.elev > 0.12 && !state.weather.raining && !(state.weather.wet > 0.5) && !year.snowing && !(year.snow > 0.05));
+}
 activities.setNearby((x, z) => {               // on foot: a rider going by within 6 m, to hang out with where you stand
   const at = placeOnFoot(x, z);
   if (at) return at;
   if (world.BAR && Math.hypot(world.BAR.x - x, world.BAR.z - z) < 5) return { name: world.BAR.name, say: 'asks round the bar', place: true, go() { barMenu(); } };   // the bar's door: its card
+  const pic = !SECOND && picnics.near(x, z);   // a picnic with a place to spare
+  if (pic) return { name: 'the picnic', say: 'sits down at the picnic', place: true, go() { activities.sitAtPicnic(pic); } };
   const h = hangouts.near(x, z, 7);           // or a hangout with people at it: its card
   if (h && (h.kind === 'meet' || h.kind === 'party')) return { name: h.kind === 'meet' ? h.name : 'The party', go() { hubMenu(h); } };
   if (h) return hangouts.members(h).some(r => Math.hypot(r.at.walk[0] - x, r.at.walk[1] - z) < 2.6) ? null : { name: `the crowd at ${h.name}`, go() { joinHub(h); } };   // stood in with them already: nothing to press
@@ -4820,7 +4833,7 @@ function daresNow(dt) {
   dareEl.classList.toggle('late', !!s.late);
 }
 function awardsNow(dt) {
-  if (!awardsReady) return;
+  if (!awardsReady || SECOND) return;   // the story keeps its own days: no dares, locals, trophies or day sheet in it
   daresNow(dt);
   localsNow(dt);
   legendsNow(dt);
@@ -5742,7 +5755,7 @@ if (SECOND) {
     me: () => activities.standing() ?? bike, month: m => { state.year = m; state.settings.seasons = 'still'; },
     // The game's own bike and finds, there or not. on: a build to be riding, or the one you have.
     game(on, build = null) { put(on); if (on) { camera.fov = FOV0; camera.updateProjectionMatrix(); if (build) state.build = build; bike.onStand = false; refit(); firstFrame = true; cruise = false; } else { if (activities.busy()) activities.bring(); bikeMesh.removeFromParent(); } },
-    clock: h => { sceneClock = h; skyFresh = true; }, fire: f => { secondFire = f; }, sun: f => { sunWrong = f; skyFresh = true; }, flakes: k => { snowFalls = k; }, sunset: k => { sunsetIs = k; }, freshSky: () => { skyFresh = true; }, near: close => { const n = close ? 0.03 : NEAR0; if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } },
+    dark: () => 1 - daylight().day, lifts: () => moveChairs(performance.now()), clock: h => { sceneClock = h; skyFresh = true; }, fire: f => { secondFire = f; }, sun: f => { sunWrong = f; skyFresh = true; }, flakes: k => { snowFalls = k; }, sunset: k => { sunsetIs = k; }, freshSky: () => { skyFresh = true; }, near: close => { const n = close ? 0.03 : NEAR0; if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } },
     air: (dt, going) => { hearWorld(dt); fallNow(dt); trailFx.frame(dt, going ? undefined : camera.position); skyNow(dt, going); seasonNow(dt); } });
 }
 // The cat's rounds, on Homespoke (catwalk.js): the story says when it is out, and it is out by itself without one.
@@ -5843,7 +5856,7 @@ renderer.setAnimationLoop(now => {
     const nearYou = activities.campFire() || activities.game() === 'shoot' || activities.game() === 'club' || activities.game() === 'menu' || activities.game() === 'break' || activities.game() === 'kendama' || activities.filming();
     if (activities.onFoot()) footWorld(dt, now);   // walking about, the world goes on round you
     else { animals.ride(); if (activities.game() === 'kendama') { const w = activities.standing() ?? bike; hubFrame(dt, now); buildNear(w.x, w.z); } if (nearYou) stepRiders(dt); }   // the riders round you go on: a can match, a friend at your fire; and whoever comes over to play kendama
-    if (activities.onFoot() || nearYou) campVisit(dt);
+    if (activities.onFoot() || nearYou) { campVisit(dt); picnicking(dt); }
     const num = c => activities.hotUp() ? 0 : held(c);   // 1, 2 and 3 answer cards and games, but walking about they pick from the hotbar (3 opened the bag)
     activities.frame(dt, { x: (held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft')) || aim.x, y: (held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown')) || aim.y, held: held('Space') || aim.held,
       jump: held('Space') || !!aim.jump, act: held('Enter', 'NumpadEnter', 'KeyE') || !!aim.act, use: held('KeyF'),
@@ -6036,6 +6049,7 @@ renderer.setAnimationLoop(now => {
   questFrame(dt);
   riderEvents(riders.step(dt, { x: bike.x, z: bike.z, v: Math.hypot(bike.vx, bike.vz), heading: bike.heading }));
   drawRiders(dt);
+  picnicking(dt);
   if (visit) campVisit(dt);                            // camp packed up: a friend at the fire heads off
   messengerFrame(dt);
   crewFrame(dt, now);

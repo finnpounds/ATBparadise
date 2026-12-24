@@ -144,6 +144,8 @@ export const SNACKS = {
   // A fish you kept (angling.js: △ on a landed fish), cooked on a stick over any fire that is going (fire: true) or in the stove's pot.
   // Not sold anywhere (wild).
   fish:     { name: 'A fish you caught', bites: 6, legs: 0.55, fed: 720, color: 0xd9a066, wrap: 0x9aa0a6, shape: 'pot', meal: true, wild: true, fire: true, cook: 12 },
+  // Somebody hands you one (second/ch6posts.js). Not sold anywhere.
+  apple:    { name: 'An apple', bites: 4, legs: 0.3, fed: 180, color: 0xc8402f, wrap: 0xc8402f, shape: 'round', price: 0, wild: true },
 };
 export const CREEL = 4;                                   // fish kept at once (pantry.meal.fish)
 export const MEALS = Object.fromEntries(Object.entries(SNACKS).filter(([, k]) => k.meal));
