@@ -200,6 +200,9 @@ gap bridges (crossings.js); a tee and a piece of clothing (apparel.js); lift pla
     lone holes and stands away. `places.framesOwn`: the map's own frame shop is drawn by ownBuildings.js. Lost gear never falls in a `quiet` place (2026-12-24: one did, was taken out again, and the map was a gun short).
   - Pieces and buildings change with the year: `userData.season(look)`, `look.t` in months from 1 March, `snow(k)`, `night(k)`. Pieces far away are not drawn.
   - After any change of land, buildings or trees, place the ranges again: `tools/clubspots.mjs` and `tools/paintspots.mjs`.
+  - **Swamps (2026-12-24).** Finn: "There should be some chill little like swamps and bogs and stuff as well... It could be cranberry bogs". Peeper Pond, Firefly Swamp and Sundew Bog in the west woods, with the trail Peepers across two of them on
+    boardwalks (`DECKS` with `pond: true` in the tool: laid level by hand, and the land is not carved under them). Each is a `swamp` piece naming its pond; `walk` keeps the boardwalk clear. The brown film goes when the pond freezes, the
+    tamaracks turn gold in October, the heron goes south. `places.bogs` are four cranberry beds, [x, z, w, d, yaw], flat and mown; the plants are drawn elsewhere.
   - Seen and ridden headless only: not felt by Finn, and frame times not measured on his Mac. The heaviest of eight ways round, midsummer, 2 pm: square 699 draw calls and 1.26 million triangles, his street 690 and 1.26,
     THE CORNER 692 and 1.27, Lantern Wood 385 and 0.90, the top 370 and 0.94; the middle of The Big Ring's town is 623 to 806 and 1.34 to 1.67.
 - **Homespoke's outposts have two looks, shut and open (2026-12-24, `src/countryBuildings.js`; Claude's design, not seen by Finn in the game yet).** Finn's story needs places that come alive as he fixes them. The top hut, the lighthouse and the

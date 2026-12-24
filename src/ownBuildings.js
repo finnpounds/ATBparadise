@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import * as world from './world.js';
 import { PLOTS, plotAt } from './homePlots.js';
 
-const FILES = ['./homeMesh.js', './townhouses.js', './publicMesh.js', './countryBuildings.js', './homeMill.js', './homeHarbour.js', './homeCorner.js', './homeLanding.js', './homeMeadows.js', './homeCountry.js'];
+const FILES = ['./homeMesh.js', './townhouses.js', './publicMesh.js', './countryBuildings.js', './homeMill.js', './homeHarbour.js', './homeCorner.js', './homeLanding.js', './homeMeadows.js', './homeSwamp.js', './homeCountry.js'];
 const mods = await Promise.all(FILES.map(f => import(f).catch(e => (console.warn('own buildings:', f, e.message), {}))));
 const OWN = Object.assign({}, ...mods.map(m => m.OWN)), M = Object.assign({}, ...mods);
 export const has = kind => !!OWN[kind];
@@ -27,6 +27,11 @@ const PIECES = {
   busSign: () => M.busSign?.(),
   greatOak: o => M.greatOak?.(o), boulders: o => M.boulders?.(o), picnicTable: o => M.picnicTable?.(o), kites: o => M.kites?.(o), topFlags: o => M.topFlags?.(o),
   flowerDrift: (o, _, x, z) => M.flowerDrift?.({ ...o, ground: (dx, dz) => bare(x + dx, z + dz) - bare(x, z) }),
+  swamp: (o, _, x, z) => {                              // stands with its water where the pond's is, clear of the boardwalk
+    const under = (dx, dz, r = 0) => (o.walk ?? []).some(([a, b, c, e]) => Math.abs(x + dx - a) < c + r && Math.abs(z + dz - b) < e + r);
+    const i = world.WATERS.findIndex(w => w.name === o.pond), W = world.WATERS[i]; if (!W) return null;
+    return M.swamp?.({ ...o, shape: W.p.map((v, k) => v - (k % 2 ? z : x)), level: W.y - bare(x, z), clear: under, frozen: () => world.iced(i), wet: (dx, dz) => world.waterAt(x + dx, z + dz) === i || under(dx, dz, -1) });
+  },
   footLog: o => M.footLog?.(o.length),
   stoneWall: o => M.stoneWall?.(o.points, { ground: bare, seed: o.seed }), splitRail: o => M.splitRail?.(o.points, { ground: bare, seed: o.seed }), fence: o => M.fence?.(o.line, { height: bare, gate: o.gate, color: o.color, seed: o.seed }),
   lampposts: o => M.lampposts?.(on(o.points)), poles: (o, homes) => M.poles?.(on(o.points), homes),

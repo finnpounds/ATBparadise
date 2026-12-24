@@ -80,6 +80,8 @@ const LAKES = [
   { n: 'The Long Look', x: 170, z: 230, rx: 190, rz: 108, k: 1, y: 10, bed: 14, deep: 4.2 },
   { n: 'Mill Pond', x: -130, z: 168, rx: 46, rz: 28, k: 2, y: 11.6, bed: 11, deep: 2.6 },
   { n: 'Kettle Tarn', x: 185, z: -447, rx: 60, rz: 33, k: 2.6, y: 96, bed: 10, deep: 3.4 },
+  // the swamp on the shelf west of the river (Finn, 2026-12-24: "some chill little like swamps and bogs"): shallow, still, ridden over on boards
+  { n: 'Peeper Pond', x: -478, z: 160, rx: 30, rz: 19, k: 0.7, y: 17.3, bed: 7, deep: 0.7, near: 16 }, { n: 'Firefly Swamp', x: -452, z: 212, rx: 21, rz: 27, k: 1.9, y: 17.3, bed: 7, deep: 0.7, near: 16 }, { n: 'Sundew Bog', x: -487, z: 250, rx: 26, rz: 15, k: 3.1, y: 17.3, bed: 7, deep: 0.6, near: 16 },
 ];
 const blobR = (l, a) => 1 + 0.07 * Math.sin(3 * a + l.k) + 0.04 * Math.sin(5 * a + 2 * l.k);
 const one = (l, x, z) => { const dx = x - l.x, dz = z - l.z; return Math.hypot(dx / l.rx, dz / l.rz) / blobR(l, Math.atan2(dz / l.rz, dx / l.rx)); };
@@ -239,6 +241,7 @@ const SPEC = [
   { n: 'Lighthouse Path', k: 'dirt', w: 1.6, g: 0.10, c: 55, sway: 1, v: ['West Road', [-731, -138], [-712, -280], [-620, -390], 'Sundown Road', [-530, -322]] },
   { n: 'Early Bird', k: 'dirt', w: 1.6, g: 0.075, c: 40, sway: 1, roll: 1, v: ['First Light Road', [702, 10], [620, 40], [548, 34], [520, 92], [560, 140], 'Lake Road', [580, 180]] },
   { n: 'Millrace', k: 'dirt', w: 1.6, g: 0.07, c: 30, sway: 1, v: ['Harbour Road', [-298, 180], [-350, 232], [-352, 300], 'Harbour Road', [-318, 320]] },
+  { n: 'Peepers', k: 'dirt', w: 1.6, g: 0.10, x: 1, v: ['West Road', [-452, -47], [-452, 4], [-448, 60], [-467, 104], [-478, 130], [-478, 145], [-478, 175], [-478, 190], [-487, 212], [-487, 226], [-487, 240], [-487, 260], [-487, 274], [-498, 306], [-490, 334], [-468, 352], [-438, 364], 'Harbour Road', [-404, 394]] },
   { n: 'The Slabs', k: 'rock', w: 1.7, g: 0.13, c: 45, v: [NODE.slab, [648, 420], [634, 480], [560, 506], 'South Downs', [450, 480]] },
   { n: 'Sunny Side', k: 'rock', w: 1.6, g: 0.13, c: 45, v: [NODE.slab, [660, 384], [632, 330], 'Coast Road', [600, 288]] },
   { n: 'Halfpipe', k: 'rock', w: 1.8, g: 0.125, x: 1, pipe: 3, v: [NODE.slab, [570, 396], [530, 424], [492, 398], [508, 356], [552, 348], [548, 318], [510, 314], 'South Shore', [470, 298]] },
@@ -250,7 +253,7 @@ const H = new Float32Array(N * N), X = i => i * CELL - HALF;
 for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
   const x = X(i), z = X(j), [d, l] = which(x, z), [sd, s, t] = streamD(x, z);
   let h = base(x, z);
-  if (h > 0) h = d < 1 ? bedAt(l, d) : mix(l.y + 0.5, h, ss((d - 1) * Math.min(l.rx, l.rz) / 48));
+  if (h > 0) h = d < 1 ? bedAt(l, d) : mix(l.y + 0.5, h, ss((d - 1) * Math.min(l.rx, l.rz) / (l.near ?? 48)));
   if (h > 0 && d > 1 && sd < 26) { const y = Math.max(0.2, mix(s.at(t), [-3, -2, -1, 0, 1, 2, 3].reduce((a, k) => a + s.at(cl(t + k * 0.012, 0, 1)), 0) / 7, ss((sd - 2) / 9))); h = mix(Math.max(y + 0.7, Math.min(h, y + 1.4)), h, ss(sd / 26)); }
   H[j * N + i] = h;
 }
@@ -541,7 +544,8 @@ const GORGES = [
   ['Crosscut', 'Ironwood River', 13, 5, 'rope', 'Crosscut Rope Bridge'],
   ['Brookside', 'Kettle Falls', 11, 4.2, 'trestle', 'Brookside Trestle', true],
 ];
-const DECKS = [];
+// The swamp's two boardwalks are laid by hand: straight, a foot or two over still water, with the pond left alone under them.
+const DECKS = [[-478, 160, 23], [-487, 250, 19]].map(([x, z, half]) => ({ n: 'Peepers', st: { w: 0 }, c: [x, z], u: [0, 1], half, y: 18.05, style: 'boardwalk', w: 2.6, gorge: null, pond: true }));
 function cross(l, s) {
   for (let i = 3; i < l.length - 3; i++) {
     const [d0, st] = streamD(...l[i]);
@@ -718,7 +722,7 @@ for (let pass = 0; pass < 6; pass++) {
       for (let b = Math.ceil((Math.min(A[1], B[1]) - R + HALF) / CELL); b <= (Math.max(A[1], B[1]) + R + HALF) / CELL; b++)
         for (let a = Math.ceil((Math.min(A[0], B[0]) - R + HALF) / CELL); a <= (Math.max(A[0], B[0]) + R + HALF) / CELL; a++) {
           const x = X(a), z = X(b), t = cl(((x - A[0]) * dx + (z - A[1]) * dz) / L2, 0, 1), d = Math.hypot(x - A[0] - dx * t, z - A[1] - dz * t);
-          if (d > R || DECKS.some(q => Math.hypot(x - q.c[0], z - q.c[1]) < 30 && streamD(x, z)[0] < q.half - q.st.w - 3)) continue;
+          if (d > R || deckAt(x, z, -2.5, 14)?.pond || DECKS.some(q => Math.hypot(x - q.c[0], z - q.c[1]) < 30 && streamD(x, z)[0] < q.half - q.st.w - 3)) continue;
           const k = b * N + a, o = own.get(k);
           if (!o || d < o[0]) own.set(k, [d, y[i - 1] + (y[i] - y[i - 1]) * t]);
         }
@@ -860,6 +864,7 @@ const open = [
   { t: 'meadow', n: 'the town', p: box(-222, -26, -84, 112) },
   { t: 'plaza', n: 'the square', p: box(-174, 15, -122, 61) },
   { t: 'plaza', n: 'the south walk', p: box(-218, 77.3, -165, 79.8) }, { t: 'plaza', n: 'the south walk', p: box(-159, 77.3, -88, 79.8) }, { t: 'plaza', n: 'the west walk', p: box(-185.2, 1, -183, 62) }, { t: 'plaza', n: 'the east walk', p: box(-114.7, 9, -112.9, 59) },
+  { t: 'meadow', n: 'the last house', p: blob(-44, 92, 24, 20, 2) },
   { t: 'meadow', n: 'Hospital Lane', p: box(-276, -62, -205, 2) },
   { t: 'meadow', n: 'the town green', p: [[-196, -20], [-96, -20], [-70, -150], [-190, -150]] },
   { t: 'meadow', n: 'the station yard', p: box(-362, 8, -288, 84) },
@@ -988,6 +993,10 @@ const PIECES = [
   ...[[330, 146, 0.4], [-128, 578, 1.2], [560, -74, 2]].map(([x, z, yaw]) => ['picnicTable', x, z, yaw, { solids: [[x, z, 1.9, 1.7, yaw]] }]),
   ...[[280, -30, 2.6], [500, -128, 3.1], [612, -84, 2.2], [-20, 590, 2.4], [-84, 536, 1.8], [70, -590, 2], [-4, -536, 2.2], [316, 176, 2.3], [-120, -88, 2.4]].map(([x, z, w], i) => ['boulders', x, z, i, { seed: i + 2, at: [[0, 0, w], [w * 0.85, 0.5, w * 0.55], [-w * 0.6, w * 0.6, w * 0.4]], solids: [[x, z, w * 0.8, w * 0.7, i]] }]),
   ...[[150, -22, 12], [232, -18, 12], [300, -56, 13], [118, 22, 9], [326, 128, 11], [372, 146, 10], [524, -70, 14], [576, -110, 13], [622, -58, 12], [482, -62, 11], [-92, 572, 12], [-26, 566, 11], [-52, 590, 12], [-140, -76, 12], [-104, -112, 11], [20, -594, 9], [-40, -510, 8], [66, 92, 8], [84, 116, 8], [-250, 300, 10], [-590, 20, 14], [-560, 54, 12], [-620, 60, 12]].map(([x, z, r], i) => ['flowerDrift', x, z, 0, { r, n: Math.round(r * 20), seed: i + 1 }]),
+  // the swamps in the west woods (src/homeSwamp.js). walk: the boardwalk, [x, z, half across, half along], kept clear
+  ['swamp', -478, 160, 0, { pond: 'Peeper Pond', seed: 3, r: 30, snags: 15, hummocks: 7, pads: 16, reeds: 96, heron: true, walk: [[-478, 160, 2.4, 25]] }],
+  ['swamp', -452, 212, 0, { pond: 'Firefly Swamp', seed: 8, r: 27, snags: 17, hummocks: 6, pads: 14, reeds: 90, lodge: true, boat: true }],
+  ['swamp', -487, 250, 0, { pond: 'Sundew Bog', seed: 5, r: 26, snags: 6, hummocks: 16, pads: 6, reeds: 78, walk: [[-487, 250, 2.4, 21]] }],
   ['overlook', 64, -606, 0.4], ['trailSign', 96, 66.5, -2.4, { words: 'THE LAKE' }],
 ];
 // ---------- planted trees: [x, z, size, 0 pine, 1 broadleaf] ----------
@@ -1138,6 +1147,7 @@ const places = {
   courseNear: [-590, 20, 130], hushed: [[-591, -411, 40], [170, 330, 100], [-470, 200, 110], [-170, 290, 70], [358, 269, 90], [-60, 30, 300], [260, 60, 300], [600, -60, 200], [-62, 554, 60], [362, 168, 60]],
   sprints: [['Fresh Bread', 26], ['Best Day', 26], ['Fernway', 24], ['Old Friend', 24], ['Kite Line', 24], ['Long Look Loop', 24], ['Golden Hour', 24], ['Lantern Wood', 22], ['Edge of Everything', 22], ['Early Bird', 24]],
   sights: SIGHTS, lamps: [], mown: [[-240, -30, 32], ...Array.from({ length: 13 }, (_, i) => [-100 + i * 19, r1(streetZ(-100 + i * 19)), 21]), [-150, 42, 74], [-222, 82, 16], [-84, 82, 18], [52, 103, 3.2], ...Array.from({ length: 11 }, (_, i) => [52 + i * 4, r1(103 + i * 0.4), 4.2]), ...Array.from({ length: 4 }, (_, i) => [r1(347 - 0.717 * i * 2.6), r1(160 + 0.697 * i * 2.6), 3.6]), [r1(CORNER.P[0] + CORNER.u[0] * 9 - CORNER.left[0] * 3), r1(CORNER.P[1] + CORNER.u[1] * 9 - CORNER.left[1] * 3), 8], ...BEND.solids.filter(q => q[2] === 0.6).map(q => [q[0], q[1], 1.9])],
+  bogs: [[-296, 132], [-262, 132], [-296, 154], [-262, 154]].map(([x, z], i) => ({ n: `Cranberry bed ${i + 1}`, x, z, w: 30, d: 18, a: r2(Math.PI / 2) })),
   hides: [[-190, 95, 'behind the bike shop'], [-98, 41, 'behind the café']],
 };
 const N3 = 0xe0662a, MAPLE = [0xe0662a, 0xe8892c, 0xd0432e, 0xf0b040, 0xe8a030, 0xc93a2a, 0xb8b040], GOLD = [0xf0c040, 0xe8b030, 0xf4d060, 0xe0a030];

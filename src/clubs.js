@@ -50,7 +50,7 @@ export const SPOTS = {
   volcano: { disc: [-20, -52], course: "", shop: [-789, 53], skeet: [-763, 8, 1.5708], long: [-789, 65, 0.2618], near: [-777.6, 56.7, 1.5708] },
   strade: { disc: [676, 200], course: "Uliveto", shop: [534, -106], skeet: [534, -144, 2.3562], long: [534, -94, 1.5708], near: [545.4, -109.7, 1.5708] },
   wheelhouse: { disc: [-231, -445], course: "", shop: [762, 11], skeet: [687.5, -32, 3.1416], long: [769.1, 20.7, 6.0214], near: [773.4, 14.7, 1.5708] },
-  homespoke: { disc: [-609, 56], course: "", shop: [433, 398], skeet: [433, 484, 0.7854], long: [433, 410, 4.9742], near: [450.1, 403.6, 0.3927] },
+  homespoke: { disc: [-625, 56], course: "", shop: [433, 398], skeet: [365, 398, 0], long: [433, 410, 5.236], near: [433, 386, 4.3197] },
   fattire: { disc: [-353, -122], course: "", shop: [-684, -100], skeet: [-665, -132.9, 1.5708], long: [-708.7, -92, 2.8798], near: [-684, -88, 0.3927] },
 };
 const SHOP = { w: 8, d: 6 };
