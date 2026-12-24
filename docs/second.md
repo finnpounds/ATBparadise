@@ -42,11 +42,13 @@ A step is a generator: `const dt = yield` waits a frame. Each step sets its own 
 
 **People who stop dead** (statues.js, for any chapter): `const F = statue(D, PLAYERS.hedge, x, z, face, { pose: 'sandwich' })` is somebody gone offline halfway through it; poses are sandwich, watch, wave, shrug, laugh, cheer, stretch, crouch, stride, hold, folded, hips, pockets, stand. `wake(F)`, `stop(F)`. `put(F, 'coat', { color })` hangs something on them and gives it back with `off()`: coat, umbrella, scarf, cone, snow (`grow(k)`), sandwich. `cast(F)` is his cast on a figure seen whole. `says(F, 'brb')` is what a player types, over the head, in small letters; computer people speak in subtitles (`S.line`). `yield* hop(F)` is how a player says hello.
 
+**Also there** (from 5 and 6): `const picture = yield* D.picture(from, to, fov)` is a still of the world for his screen: `H.prompt(words, { screen: { picture } })`. `D.host.dark()` is how dark it is, 0 to 1. `D.host.activities.takePicture()` gets the camera out, `.pitch()` puts a tent up whatever the bags hold. For a clock that runs by itself in `D.free`, set `D.state.clock` in the generator and call `clock(null)`. Somebody on a seat: `D.folk(who, x, z, face, { sit: 1, seat: 0.49, feet: [0, 0.42] })`, seat and feet in meters above the ground and out in front. Explore's own riders are left out of this story: nobody is there who isn't yours.
+
 **At home, in the middle of it**: `yield* D.home(function* (H) { yield* H.prompt('what if you could fly', { lines: ['the line before'] }); }, { night: true, windows: 0x7be08a })`. The world waits. Afterward it is black: fade in yourself.
 - `openHome` in home.js has every choice (`season`, `night`, `windows`, `cast`). `H.prompt` is the whole scene at the desk: he types, sends, it thinks, it's done, he picks up the controller. `first`: a line he types and takes back. `play: false`: he doesn't pick it up. For more than that, `H.deskThings()`, `H.typeLine`, `H.pickUp`, `H.S.shot` and the room's own numbers (top of home.js).
 - What happens on his step, at the gate or in the street is held, in the world, on the real house.
 
-`note('lighter', 'gone')` and `noted('lighter')` in save.js remember small things for later chapters. Used so far: none. List yours here.
+`note('lighter', 'gone')` and `noted('lighter')` in save.js remember small things for later chapters. Used in 5 and 6: `cap: 'pocket'` (the bottle cap from the street, off his desk), `lighter: 'gone'` (then it lies on the mended bench in the game), `did-disc`, `did-lure`, `did-camera`, `did-tent`, `did-glider`, `crossed` (the cat has walked behind his screen and out into the game), `captain` (his log, six lines at most).
 
 Places by name: `D.P.square`. places.js holds them for each island. Homespoke's are the real ones; add yours there, from the map's list, and give The Big Ring a stand-in if you need one.
 
