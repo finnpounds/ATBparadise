@@ -284,7 +284,7 @@ function wound(rings, winds, { n = 18, slant = 0.05 } = {}) {
   const f = g.toNonIndexed(); f.computeVertexNormals(); return f;
 }
 // What his friend wrote on it: it is all he said when he saw the crash. Along the back of the hand, to be read by whoever wears it.
-function scrawl(words = ['DID YOU', 'SEE THAT']) {
+export function scrawl(words = ['DID YOU', 'SEE THAT']) {
   const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 256; c.height = 160;
   x.fillStyle = '#27447f'; x.textAlign = 'center'; x.font = '700 54px "Marker Felt", "Comic Sans MS", "Segoe Print", cursive';
   words.forEach((w, i) => { x.save(); x.translate(128 + 6 * i, 62 + 60 * i); x.rotate(-0.06 + 0.05 * i); x.fillText(w, 0, 0, 236); x.restore(); });
