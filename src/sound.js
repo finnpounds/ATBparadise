@@ -789,6 +789,13 @@ export function createSound() {
         blip({ type: 'triangle', at, freq: pitch * 5.4, len: 0.05, vol: 0.03 });
       }
     },
+    ting(freq, vol = 0.1, box = false) {   // one small bell of a row struck by a rider going by, or (box) a tooth of a music box's comb plucked (smallPlay.js; made here, no recording)
+      if (vol < 0.002) return;
+      blip({ type: 'sine', freq, to: freq * 0.999, len: box ? 1.3 : 1.7, vol, wet: 0.35 });
+      blip({ type: 'sine', freq: freq * (box ? 4.02 : 2.76), len: box ? 0.28 : 0.6, vol: vol * (box ? 0.22 : 0.3), wet: 0.3 });
+      blip({ type: 'triangle', freq: freq * (box ? 6.3 : 5.4), len: 0.045, vol: vol * 0.25 });
+    },
+    creak(vol = 0.5) { [0, 0.09, 0.2].forEach((at, i) => blip({ type: 'sawtooth', at, freq: 210 - i * 28, to: 150 - i * 18, len: 0.1, vol: 0.022 * vol, wet: 0.2 })); },   // rope round a bough, a wooden gate
     vario(climb) { const f = 620 + 170 * Math.min(4, climb); blip({ type: 'square', freq: f, to: f * 1.04, len: 0.07, vol: 0.045 }); },   // a flight vario's beep, higher the faster you climb
     aura() {   // a legend near (legends.js): a slow shimmer of high, bell-like notes, rising and hanging in the air
       [523, 784, 1047, 1319, 1568, 2093].forEach((f, k) => {
