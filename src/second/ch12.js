@@ -224,7 +224,7 @@ export function steps(D) {
     // She looks right at it.
     watch = false; S.look(rel(1.1, -1.5, 1.6), [driver.x, height(driver.x, driver.z) + 1.35, driver.z], 30); yield* S.wait(1.5); yield* S.line('Nope.', 1.6); yield* S.wait(0.6);
     // The second one rolls up, squeaking: tall, very serious, an orange wool hat. A look at the statue, and then at you.
-    const q0 = [other.x, other.z], q1 = rel(-1.9, -0.75, 0); other.go([q0, [q1.x, q1.z]], { v: 1.7 }); const eye = rel(1.2, -0.85, 1.58); let u = 0; S.par((function* () { for (;;) { u += yield; const y = height(other.x, other.z) + 1.62; S.look(eye, [other.x, y - 0.1, other.z], lerp(40, 27, smooth(u / 7))); } })());
+    const q0 = [other.x, other.z], q1 = rel(-1.9, -0.75, 0); other.go([q0, [q1.x, q1.z]], { v: 1.7 }); const eye = rel(1.2, -0.85, 1.58); me.g.visible = false; let u = 0; S.par((function* () { for (;;) { u += yield; const y = height(other.x, other.z) + 1.62; S.look(eye, [other.x, y - 0.1, other.z], lerp(40, 27, smooth(u / 7))); } })());
     yield* S.until(() => other.stopped, 12); squeaks = false; yield* S.wait(1.9); yield* S.line('What did you do yesterday?', 2.9); yield* S.wait(0.4);
     S.dark = 1; S.wide(false); sound.quiet?.(); yield* S.wait(1.6); S.title('Second Best Day Ever'); yield* S.wait(5.5); S.title(''); yield* S.wait(1.8);
   }
