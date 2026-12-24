@@ -81,7 +81,7 @@ function layCourse(cx, cz, radius, taken, wide = 0) {
   return holes;
 }
 // Every course: { name, holes, par }. The first is the one by town, named as before.
-export const COURSES = [{ name: '', holes: layCourse(SPAWN.x, SPAWN.z, 900, []) }];
+export const COURSES = [{ name: '', holes: layCourse(...(world.COURSE_NEAR ?? [SPAWN.x, SPAWN.z, 900]), []) }];
 for (const { name, at, r } of world.COURSE_SPOTS) {
   const holes = layCourse(at[0], at[1], r, COURSES.flatMap(c => c.holes.flatMap(h => [h.tee, h.basket])), 4);
   if (holes.length >= 3) COURSES.push({ name, holes });
@@ -415,7 +415,7 @@ export const WILD_RANGES = [];
   const beside = [];
   for (const p of trails) for (let i = 0; i < p.pts.length - 2; i += 8) {
     const x = p.pts[i], z = p.pts[i + 1];
-    if (Math.hypot(x - SPAWN.x, z - SPAWN.z) > 220 * SNUG) beside.push([dice(), p, i]);
+    if (Math.hypot(x - SPAWN.x, z - SPAWN.z) > 220 * SNUG && !world.HUSHED.some(h => Math.hypot(h[0] - x, h[1] - z) < h[2])) beside.push([dice(), p, i]);
   }
   beside.sort((a, b) => a[0] - b[0]);
   const side = (p, i, s, off) => {
