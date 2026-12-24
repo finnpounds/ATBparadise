@@ -781,6 +781,7 @@ export function createSound() {
         partyAt += spb; partyStep++;
       }
     },
+    tone(o) { blip(o); },   // one plain sound, for the story's small things (src/second/): { type, freq, to, at, len, vol, noise, wet }
     bell(pitch = 2500) {   // a bicycle bell, struck twice: a ringing fundamental and its bright inharmonic partials (made here, no recording)
       for (const at of [0, 0.22]) {
         blip({ type: 'sine', at, freq: pitch, to: pitch * 0.995, len: 1.1, vol: 0.1, wet: 0.3 });

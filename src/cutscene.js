@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import * as world from './world.js';
 import { SCENES, playable } from './scenes.js';
 import { person, live, act } from './peopleMesh.js';
-import { catProp } from './animals.js';
+import { catProp } from './creature.js';
 import { bakeFlat } from './partMesh.js';
 
 const FADE = 0.35, GRACE = 0.7, PATIENCE = 8;      // seconds: to black and back; before a press skips (the last stroke of a repair is not one); waiting for a good moment to start
