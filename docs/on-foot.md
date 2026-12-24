@@ -20,6 +20,8 @@ Walking, first person, using places on foot, towers, teleport disc, and the firs
   (L3 on a controller) takes a sip or a drag, the can drawn in hand ('foot' is one of `SIDE_GAMES`); Make camp is a tile too when the kit is packed.
   Kickstands are a slot (`kickstand`, Cargo tab: Greenfield, Pletscher Comp and Multi, Ursus Jumbo), three lost in the woods per map
   (appended stashes, own dice), sold where cargo parts are.
+  The leg folds back along the stay when you ride off. Its pivots (`kick`) must be kept out of the bake at the end of `buildBike`, as the pedals
+  are: until 2026-12-24 they weren't, and the leg stayed down on every bike. One more draw call on your own bike (two for a double).
   Hopping off anywhere (Finn, 2026-12-19: "hop off the bike and choose from your discs or guns... throw or shoot... same with kendama"):
   from the bag on foot: throw a disc, set up some cans and shoot, play kendama, or coffee, a beer or a smoke. A disc is thrown
   from where you stand as in disc golf, for as long as you like (`mode.field`): each throw says how far, and the longest with each

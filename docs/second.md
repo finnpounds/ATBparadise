@@ -4,6 +4,7 @@ How the second story is put together, how to add a scene and how to look at it. 
 
 ## What it must feel like
 
+- **"Something between Studio Ghibli and a Haruki Murakami novel"** (Finn, 2026-12-24), with "traces of California, Vermont, Massachusetts, specifically Somerville, Cambridge... the triple-deckers are awesome. And the Alps." Small household things done with care: water, coffee, shoes by a door, weather. Something impossible sits in the room and people go on with their soup.
 - Grounded, chill, funny. Short scenes at home, then the game is the player's. One clear thing to do in each chapter.
 - **Nobody explains anything.** When something small slips from one world to the other it gets no music, no close-up and no remark. The cat looks first.
 - Real life's bikes are plain city bikes, and past the last house everything is shut. In the game it is all open and somebody is home.
@@ -39,6 +40,8 @@ A step is a generator: `const dt = yield` waits a frame. Each step sets its own 
 - `month` is 0 to 12 as in seasons.js (4.5 high summer, 10.5 deep winter). `bike` is a build to be riding; left out, it is the one the player has.
 - `D.state` is the game's save for this story: caps, parts and all. It lasts from one chapter to the next (only chapter one starts it clean).
 
+**People who stop dead** (statues.js, for any chapter): `const F = statue(D, PLAYERS.hedge, x, z, face, { pose: 'sandwich' })` is somebody gone offline halfway through it; poses are sandwich, watch, wave, shrug, laugh, cheer, stretch, crouch, stride, hold, folded, hips, pockets, stand. `wake(F)`, `stop(F)`. `put(F, 'coat', { color })` hangs something on them and gives it back with `off()`: coat, umbrella, scarf, cone, snow (`grow(k)`), sandwich. `cast(F)` is his cast on a figure seen whole. `says(F, 'brb')` is what a player types, over the head, in small letters; computer people speak in subtitles (`S.line`). `yield* hop(F)` is how a player says hello.
+
 **At home, in the middle of it**: `yield* D.home(function* (H) { yield* H.prompt('what if you could fly', { lines: ['the line before'] }); }, { night: true, windows: 0x7be08a })`. The world waits. Afterward it is black: fade in yourself.
 - `openHome` in home.js has every choice (`season`, `night`, `windows`, `cast`). `H.prompt` is the whole scene at the desk: he types, sends, it thinks, it's done, he picks up the controller. `first`: a line he types and takes back. `play: false`: he doesn't pick it up. For more than that, `H.deskThings()`, `H.typeLine`, `H.pickUp`, `H.S.shot` and the room's own numbers (top of home.js).
 - What happens on his step, at the gate or in the street is held, in the world, on the real house.
@@ -50,6 +53,35 @@ Places by name: `D.P.square`. places.js holds them for each island. Homespoke's 
 ## Who is who
 
 `cast.js`: `TOWN` (the street), `PLAYERS` (the same six in the game; each says who they `at` home, for you, never for the player), `MADE` (Murph and the outposts' people), `TRAVELER` (the one he gets forty of). Murph: tall, very serious, orange wool hat, no house. He asks everybody "What did you do yesterday?"
+
+## What carries over
+
+Several people write these chapters, so this is where one leaves off and the next begins. Each step still sets its own hour, month, sky, bike and cat (`D.clock`, `D.host.month`, `D.sky`, `D.place`, `D.cat.on`): a step can be started by itself. Notes are save.js `note()`.
+
+| | At home | In the game | Him, the bike, the cat | Met by the end | Leaves for later |
+|---|---|---|---|---|---|
+| 1 | Late October (7.8), 8am to 7am next day | | The green city bike, cat in the basket until the corner, then on foot. The cap and the kendama in his pocket, the lighter goes into it | The street; the friend | The crash at the corner, his right hand |
+| 2 | First snow, late November | The little world, noon | On foot, then a crude bike. Cat on the desk. The cast is on from here | Nobody | |
+| 3 | Early December, day, snowing | Noon, by the pile | His own mountain bike, built, ends up on the stand in his room | Nobody | |
+| 4 | A week on, clear, cold, low sun; ends at night | Noon, the first evening, noon, one low summer sun | On foot. Cat in the box town | Murph, Pell, the Captain, the clerk, Otto, Ida, Bev, Dot | `lighter: 'step'`; lamp, door and bench mended |
+| 5 | December dusk on the back step; ends at night, snowing | The first July morning (4.5) to dusk | The bike the player has | The same, where they live | |
+| 6 | Round New Year, by day | July | A tent, a sleeping bag, a fish | The same | `cap: 'pocket'`, `lighter: 'gone'`, `captain`, `did-…` |
+| 7 | Early January (10.2): night, dusk, a bright 10:02 | July, 7pm, then days | Bike and pockets untouched. Cat asleep on the bed | onTime_44, hedge, kenlord9000, Guest 7, quiet_please, as names over heads | `ida`, `kendama`, `chickadee`, `face`, `bag` |
+| 8 | Mid January (10.3), clear, very cold, 7:33 | July, the loose sky; ends 8:36am, fair | The same. Cat on the hedge at home | wrongshoes | `gate: 'quiet'`, `murph: 'squeak'`, `ch8` |
+| 9 | Late January (10.5), gray, then the sunset | July midday, then January for good | He puts a coat on | | `coat`, `glides.fixed`, the four lifts turn |
+| 10 | The same night, the storm; next morning | January, 8:12am, clear, deep snow | On foot by his house, bike there, no cast. Cat in the street | | `track`, `STORM.left` |
+| 11 | A Wednesday in late March (0.7), early; ends that evening | The same hour, the same fog | He stops at the top of the corner and logs off there | | `statue: [x, z, face]`, a scarf on it |
+| 12 | Thursday, 10:40, then the first warm day of April (1.6) | Shut | The green city bike off the wall, cat in the basket, the cap in his pocket. The cast comes off | | Everything open; no Murph |
+
+- **The swaps** (something goes out, something of his comes in) are never remarked on, never close up, never scored.
+- **The lost glove** (Finn, 2026-12-24: "have the glove just like move between the two worlds whenever there's a transition... quite subtle. Maybe not super subtle, but like not obvious that it does. It's just like a little Easter egg"; `src/second/glove.js`). One glove, a right hand's, always on the side he has just come to. `openHome` lays it on his desk and `D.free` puts it on a post near where you start; a scene with a better place names it (`glove:`) or says false and puts out its own `lostGlove()`. It is not a swap and nothing depends on it.
+- **Two neighbors.** The pharmacist (hedge) and the man who sweeps his step (Guest 7) live next door to each other and have never spoken: side by side with their backs turned in 1, a picnic every evening in the game from 7, the same laugh at the same moment through two windows in 12. Finn's: "these two people are hanging out in the game instead of in real life... it would be hilarious". Nobody ever points it out.
+- **The side things** on Homespoke (the movie, the radio, the sauna and the rest, the weather's adventures) are off whenever the story has the frames. `D.free(run, { extras: { weather: true, movie: true, radio: true, cozy: ['sauna'] } })` turns on what a free stretch wants; `extras: 'all'` is for after the end. Nobody calls their switches anywhere else.
+- `D.free` and the extras: none in 1 to 4, never people in the empty town, from 7 the movie and the radio, nothing in 10 to 12.
+
+**"What did you do yesterday?"** (Finn on the baker, 2026-12-24: "a go. That sounds nice.") is asked four times and means something new each time; always those words, on a plain press, no music, nobody remarks on it.
+4: he asks the baker, who has no past ("Yesterday? The bread comes out at six."). 6: on the bench he is asked, "Everything." "Who with?", and he has no answer. 8: the baker brings the late loaf up to the station roof at sunrise; `note('baker', …)` keeps what
+really happened. 9: he asks the baker again, and there is a real morning in it, with him: "It came out late. We ate it on the station roof. It was still hot.", and yesterday's bread is on the table, marked down. 12: Murph asks him, in the real world, and that is the last line.
 
 ## Looking at it
 
@@ -79,14 +111,43 @@ Four movements: there is no weather (2 to 4). He orders it (5, 6). It does thing
 | 8 | Clear, very cold, ordinary | **The sky has come loose.** Days go by in a minute or two and the seasons run with them: noon in summer, snow by dusk, on one road. The sun comes up in the north, rolls along the hills and goes down where it came up. One small cloud rains on one spot and won't leave. The mend is his: a big bolt in the square that turns the day and the year under the wrench till summer clicks home. Then one clean sunrise from the station roof, slow, from the east | As far apart as they ever are |
 | 9 | January, gray and still, clearing for the sunset | He types seasons and doesn't say which. January: blue, deep snow, no wind | **The sunset, cloud for cloud.** Then the same dark bank over the hills |
 | 10 | The storm | It starts a few minutes after it does at home. Nobody typed it | **Exact.** One storm: the same wind, flakes, hour, lightning. The last flake falls in both as he touches the glass |
-| 11 | Late March: thaw, dripping gutters, mist, first light | The same thaw, the same drip. He types "make it sunny". It stays gray | Exact, and he isn't the one doing it |
-| 12 | The first warm day of April. It is the July morning he typed in chapter 5: that wind, those clouds, and no fog on the mountains | Shut | It got out. At the corner the light is chapter 1's |
+| 11 | Late March: thaw, dripping gutters, mist, and at the end, over a street where everybody is indoors, the first of **the last sky** | The same thaw, the same drip. He types "make it sunny". It stays gray | Exact, and he isn't the one doing it. Then the real one does something no game has |
+| 12 | The first warm day of April. It is the July morning he typed in chapter 5: that wind, those clouds, and no fog on the mountains. In the evening, at the corner, **the last sky**, all of it | Shut | It got out |
 
+- **The last sky** (Finn, 2026-12-24, for 11 and 12: "something outside of human natural beauty that could still exist on this earth somehow... a special Northern Lights or something... jaw-dropping with the color palette that would be jaw-dropping in real life"). It is only ever over the real world, and chapter 5's average sunset is what it pays off, so no sky before it may be this good. `src/second/lastsky.js`; nobody else uses it.
 - Months are as seasons.js has them, from 0 on March 1: late October 7.8, mid January 10.5, the thaw 0.7, the warm day 1.6, July 4.5.
 - `D.sky(kind, { wind, from, ease })`: 'clear', 'fair', 'high', 'grey', 'fog', 'rain', 'shower', 'storm', or 'snow' in any month. wind in mph, 0 for dead still. ease: come over slowly. It stays until changed; `D.sky()` gives it back to the game.
 - `D.rush({ hours, months, hour, month, on })`: the hours and months running, that many to a second; on() from 0 to 1 is how fast just now. `D.sun(f)`: the sun where f says. Both end with the step. A new month repaints the woods a little at a time, so months run at 0.1 a second at most; a guess, not measured on Finn's Mac.
 - For the exact matches in 9 to 11 the two sides are drawn by different code (home.js's window, the game's sky): keep one small table of the storm's numbers (hour, wind, how thick the snow, when the lightning) and let both read it.
 - When he is only playing, between missions, the sky wanders by itself as in Explore up to chapter 8. From 9 it is held to what it is at home.
+
+## The friend he lives with
+
+Finn, 2026-12-24: "you should have, like, a guy that you live with who's your best friend." He is the friend in the wrong shoes from the first day (`TOWN.friend`): lime green clogs. He has the other room, behind the door in the wall behind the desk chair. He is the one person who never plays all day long; he goes outside. He never explains anything and is never there in the power cut.
+
+You mostly don't see him: you see where he has been. `openHome({ friend: { shoes, door, lamp, note } })`, or `H.his({...})` in the middle of a scene: shoes 'in' (his clogs by the front door, so he's out in his boots), 'out' (boots there, he's in his clogs somewhere) or 'both' (home, in bed); his door 0 to 1; his light on under it; a yellow note on the window frame, three short lines at most, `\n` between. `S.folk(who, x, y, z, face)` stands somebody in the room or on the porch. Notes are his whole voice; one a chapter, never about the game being strange.
+
+| Chapter | Him |
+|---|---|
+| 1 | In the doorway with a coffee: "Where are you going?" "Come up later. It's a walk." Then, at the cans, "You said it was a walk." Home before dark |
+| 2 | Clogs by the door. "soup is / on the / stove". He has written on the cast what he said when he saw the crash coming: DID YOU SEE THAT |
+| 3 | "whose / bike / is that" |
+| 4 | "there is / a sun / outside too". His light on under the door |
+| 5 | "you need / to eat / something" |
+| 6 | "i fixed / the gate". He hasn't: it still squeaks |
+| 7 | "trash / is / thursday". It gets him out of the house |
+| 8 | "where is / the good / mug" |
+| 9 | "going up / saturday. / come" |
+| 10 | His door open, boots gone: out in the storm, for fun |
+| 11 | On the fridge, with the appointment: "cast off! / thurs / 10:40" |
+| 12 | "at the / lake. / bring chips" |
+
+He is a player too, now and then (`wrongshoes`), from a phone, badly.
+His look is `FRIEND` in cast.js, and no chapter dresses him itself (Finn, 2026-12-24: the Klättermusen jacket "at all times", "Patagonia baggies in purple in the summer with a PDOX shirt", "a super sick crust romancier"): `TOWN.friend` is the cold weather, `{ ...TOWN.friend, kit: FRIEND.warm }` a warm day (the jacket round his waist), `PLAYERS.wrongshoes` the game, `FRIEND.bike` his Romanceür, which is in the game only.
+
+## The cast
+
+Finn, 2026-12-24: "The cast should just like fully go over the fingers and everything too. It should just be like very obvious that it's a cast." So `createArm({ cast: true })` is plaster from below the elbow over the whole hand, thumb and all; curl does nothing. He types with the left hand, and the controller lies on the plaster. In 10 the hand coming off the bars bare is seen in first person, and at the window the whole cast on the desk moves with his hand on the glass. On a whole figure: `cast(F)` in statues.js.
 
 ## Wandering off
 
@@ -106,3 +167,9 @@ Finn, 2026-12-24: "it's, like, fun that you can just get distracted in the game 
 | 9 | Bev, the Landing | The coffee pot has died, once the lifts are turning. Wintergreen and rose hips at the wood's edge, a flask up to the hut | Tea on the hatch's board |
 
 Picking plants is another thread's (kneel, a handful at a time): call its function, don't build one. Whoever has the chapter in the first column builds that row; 7 has the bag and the book, 5 and 6 the Captain, 9 Otto and Bev.
+
+## The crude world wins him over
+
+Finn, 2026-12-24, instead of "This is so bad. I love it.": "wow, I thought AI was better than this. And then ... honestly, it's pretty fun, though. Or, wait, this is chill. Like, doing, like, little tricks and stuff with the bike. You know, 180 or a backflip or something."
+So (toy.js): "Wow." "I thought AI was better than this." with the hand; then the ramp stands on the path right on the way, tall enough (1.75 m) that a hop off it at an easy 7 m/s is time for a backflip or a 360, and the hint says how. The first trick landed gets "Honestly, it’s pretty fun, though.", the second
+"Wait. This is chill." Whoever does none hears the first of those when the three kendama tricks are done. Ridden by script on 2026-12-24: a backflip and a 360 both land. Not felt by Finn yet.
