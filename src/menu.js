@@ -59,7 +59,7 @@ async function front() {
 async function stories() {
   const { reached, forget } = await import('./second/save.js'), at = reached();
   const rows = [...(at ? [['Carry on', at]] : []), [at ? 'Start again' : 'Start'], ['Back']];
-  const pick = await choose('Second Best Day Ever', 'The first two chapters. About fifteen minutes. A controller is best.', rows, '', { back: rows.length - 1 });
+  const pick = await choose('Second Best Day Ever', 'The first four chapters. A controller is best.', rows, '', { back: rows.length - 1 });
   if (pick < 0 || pick === rows.length - 1) return;
   if (!at || pick === 1) forget();
   playSecond(true);

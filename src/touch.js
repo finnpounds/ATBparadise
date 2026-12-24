@@ -65,6 +65,7 @@ const GAMES = {
   fish: [['Rod ◀', 'KeyQ', 'q'], ['Rod ▶', 'KeyE', 'e'], null, ['Lure', 'KeyF', 'f'], ['Set', 'KeyR', 'r'], null, SIP, DRAG, ['Cast', 'Space', ' ']],
   dominoes: [null, null, null, null, null, null, SIP, DRAG, ['Lay', 'Space', ' ']],
   work: [null, null, null, null, null, null, null, null, ['Work', 'Space', ' ']],
+  foot: [null, null, null, null, null, null, null, ['Bike', 'KeyB', 'b'], ['Work', 'Space', ' ']],   // on foot beside a bike, in the second story's small worlds
   rail: [SIP, DRAG, ['Bite', 'KeyY', 'y'], null, null, null, null, ['Be there', 'KeyQ', 'q'], ['Hurry', 'Space', ' ']],   // on the train or the metro
   break: [null, null, null, null, null, null, null, ['Another', 'KeyF', 'f'], ['Sip', 'Space', ' ']],
   camp: [null, null, null, null, null, null, ['Beer', 'KeyR', 'r'], ['Wait', 'KeyF', 'f'], ['Sleep', 'Space', ' ']],
