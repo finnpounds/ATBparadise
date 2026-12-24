@@ -11,7 +11,7 @@ const mix = (a, b, t) => a + (b - a) * t;
 const IRON = 0x3d3a3a, RUST = 0x8a4b2e, WORN = 0xb9aca0, BRASS = 0xc99b3c, GREEN = 0x4d6e58, CREAM = 0xe6dcc0, DARK = 0x5a4632;
 const PLANKS = [0x9a7a56, 0x8a6b4a, 0xa88a64, 0x92765a], TIES = [0x6b5744, 0x5e4c3c, 0x776350, 0x6a5c4c];
 export const WHEEL = 0.19, AXLES = [-0.82, 0.82];
-const SEE = 420;                                  // m from which the track is drawn at all
+const SEE = [200, 460];                           // m from which a stretch of track is drawn: in the woods, and on the trestle, which stands over them
 
 const lam = (color, more) => new THREE.MeshLambertMaterial({ color, flatShading: true, ...more });
 // A set of helpers that build into a group.
@@ -247,7 +247,7 @@ export function buildTrack(rail, world) {
     const solid = []; part.children.forEach(o => { if (!o.isInstancedMesh) solid.push(o); });
     const one = join(solid.map(o => o.geometry)); solid.forEach(o => { o.geometry.dispose(); part.remove(o); });
     const m = new THREE.Mesh(one, TINTED); m.castShadow = s0 < t1 && s1 > t0; m.receiveShadow = true; part.add(m);
-    const p = line.at((s0 + s1) / 2); part.userData.at = [p.x, p.z];
+    const p = line.at((s0 + s1) / 2); part.userData.at = [p.x, p.z, s0 < t1 && s1 > t0 ? SEE[1] : SEE[0]];
     g.add(part);
   }
   g.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = false; });
@@ -257,7 +257,7 @@ export function buildTrack(rail, world) {
     frame(p, cam, now) {
       uCart.value.set(p.x, p.y, p.z, 0); uTime.value = now;
       if (slow++ % 20) return;
-      for (const part of g.children) { const d = Math.hypot(part.userData.at[0] - cam.x, part.userData.at[1] - cam.z); part.visible = d < SEE; part.children.forEach(o => { if (o.isInstancedMesh) o.visible = d < 95; }); }
+      for (const part of g.children) { const d = Math.hypot(part.userData.at[0] - cam.x, part.userData.at[1] - cam.z); part.visible = d < part.userData.at[2]; part.children.forEach(o => { if (o.isInstancedMesh) o.visible = d < 95; }); }
     },
   };
 }

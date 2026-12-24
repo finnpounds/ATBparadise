@@ -40,7 +40,7 @@ export function createRailbiking({ scene, camera, world, bike, state, sound, toa
   const board = () => { const L = bikeMesh().userData.L; look.fit(L); hold = bikeMesh().userData.spinF; rail.board(bike, L.rear[2]); };
   const clear = (x, z) => !world.blocked(x, z) && world.waterAt(x, z) < 0;
   const off = () => { if (!rail.leave(bike, world.height, clear)) toast(rail.onTrestle() ? 'Not up here: roll on to the end of the trestle.' : 'No room to get off here: roll on a little.', 3); };
-  window.railbiking = { rail, echo, board, off, ring, strike };   // for tests
+  window.railbiking = { rail, echo, board, off, ring, strike, groups: [look.group, track.group, quarry.group] };   // for tests
 
   return {
     rail, echo, on: rail.on, riding: rail.riding, abandon: rail.abandon,
@@ -76,7 +76,7 @@ export function createRailbiking({ scene, camera, world, bike, state, sound, toa
       if (!rail.on()) { rail.wait(p.x, p.z); rail.rock(dt); if (Math.hypot(look.group.position.x - camera.position.x, look.group.position.z - camera.position.z) < 160 || look.group.position.y === 0) show(dt); look.group.visible = Math.hypot(rail.pose().x - camera.position.x, rail.pose().z - camera.position.z) < 260; } else look.group.visible = true;
       if (echo.step(p.x, p.z, v, day, state.clock, dt)) answer(pitchOf() || CART_BELL, { at: 0, vol: 0.42, dull: 0.5 });
       track.frame(rail.pose(), camera.position, now);
-      const [qx, qz] = data.canyon[data.canyon.length >> 1]; quarry.group.visible = Math.hypot(qx - camera.position.x, qz - camera.position.z) < 700;
+      const [qx, qz] = data.canyon[data.canyon.length >> 1]; quarry.group.visible = Math.hypot(qx - camera.position.x, qz - camera.position.z) < 420;
       quarry.frame(dt);
     },
   };
