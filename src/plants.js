@@ -280,7 +280,8 @@ export const BUILDERS = {
     for (let i = 0; i < n; i++) { const a = i * 2.4, y = h * (0.42 + 0.06 * i), p = polar(a, 0.05, y), q = polar(a, 0.27 - 0.02 * i, y + 0.24); m.stick(LEAF, p, q, 0.062, 0.055, 5, 1.05); m.lump(LEAF, q, 0.075, 0.09, 4); }
   },
   wands(m, k, { n, h, lean }) {
-    for (let i = 0; i < n; i++) { const a = i * 2.4, v = 0.75 + 0.3 * m.rnd(), mid = polar(a, lean * 0.4 * v, h * 0.5 * v), tip = polar(a + 0.15, lean * v, h * v); m.stick(WOOD, polar(a, 0.06, 0), mid, 0.028, 0.022); m.stick(WOOD, mid, tip, 0.022, 0.01); for (let j = 0; j < 5; j++) { const t = 0.25 + 0.15 * j, p = mid.map((c, q) => t < 0.5 ? c * t * 2 : c + (tip[q] - c) * (t * 2 - 1)); m.blade(LEAF, p, a + j * 2.4, 0.07, 0.03, 0.05, { segs: 1 }); } m.lump(FLOWER, [tip[0], tip[1] + 0.07, tip[2]], 0.045, 0.12, 4); }
+    for (let i = 0; i < n; i++) { const a = i * 2.4, v = 0.75 + 0.3 * m.rnd(), mid = polar(a, lean * 0.4 * v, h * 0.5 * v), tip = polar(a + 0.15, lean * v, h * v); m.stick(WOOD, polar(a, 0.06, 0), mid, 0.028, 0.022); m.stick(WOOD, mid, tip, 0.022, 0.01); for (let j = 0; j < 5; j++) { const t = 0.25 + 0.15 * j, p = mid.map((c, q) => t < 0.5 ? c * t * 2 : c + (tip[q] - c) * (t * 2 - 1)); m.blade(LEAF, p, a + j * 2.4, 0.07, 0.03, 0.05, { segs: 1 }); }
+        m.lump(FLOWER, [tip[0], tip[1] + 0.07, tip[2]], 0.045, 0.12, 4); }
   },
   fans(m, k, { h, n, r }) {
     if (h > 0.6) { m.stick(WOOD, [0, 0, 0], [0, h, 0], 0.17, 0.14, 6); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU, b = a + TAU / 7; m.tri(WOOD, polar(a, 0.16, h), polar(b, 0.16, h), polar(a + 0.45, 0.4, h * 0.62), [1.2, 1.2, 0.8]); } }
@@ -303,7 +304,8 @@ export const BUILDERS = {
       else if (cap === 'funnel') { const A = [0, 1, 2, 3, 4, 5, 6].map(j => [x + Math.sin(j / S * TAU) * R * 0.2, 0, z + Math.cos(j / S * TAU) * R * 0.2]), B = ring(0.6, 0.42), C = ring(1, 1.05).map((p, j) => [p[0], p[1] * (j % 2 ? 0.9 : 1.05), p[2]]); band(STEM, A, B, 0.8, 0.95); band(LEAF, B, C, 0.85, 1.12); fan(LEAF, C, [lx, H * 0.72, z], 1.12, 0.78); }
       else if (cap === 'comb') { stalk(0.5, 0.42, 0.42); const A = ring(0.38, 0.7), B = ring(0.6, 1), C = ring(0.84, 0.72); [A, B, C].forEach(c => c.forEach((p, j) => { const d = j % 2 ? 0.86 : 1.08; p[0] = lx + (p[0] - lx) * d; p[2] = z + (p[2] - z) * d; })); band(LEAF, A, B, 0.6, 1.1); band(LEAF, B, C, 1.1, 0.7); fan(LEAF, C, [lx, H * 1.05, z], 0.7, 1.2); }
       else if (cap === 'brain') m.lump(LEAF, [x, H * 0.5, z], R, H * 0.6, 7, 0.4);
-      else if (cap === 'fan') { for (let j = 0; j < 5; j++) { const t = a + j * 1.26, y = H * (0.25 + 0.17 * j), p = polar(t, R * (1.05 - 0.12 * j), y); m.disc(LEAF, [x + p[0] * 0.6, y, z + p[2] * 0.6], R * 0.62, t, -0.25, 6, 0.85 + 0.09 * j, 0.15); } m.stick(STEM, [x, 0, z], [x, H * 0.8, z], R * 0.3, R * 0.2, 4); }
+      else if (cap === 'fan') { for (let j = 0; j < 5; j++) { const t = a + j * 1.26, y = H * (0.25 + 0.17 * j), p = polar(t, R * (1.05 - 0.12 * j), y); m.disc(LEAF, [x + p[0] * 0.6, y, z + p[2] * 0.6], R * 0.62, t, -0.25, 6, 0.85 + 0.09 * j, 0.15); }
+        m.stick(STEM, [x, 0, z], [x, H * 0.8, z], R * 0.3, R * 0.2, 4); }
       else if (cap === 'veil') { stalk(0.4, 0.34, 0.9); fan(LEAF, ring(0.84, 0.55), [lx, H * 1.12, z], 0.8, 1.1); const A = ring(0.86, 0.4), B = ring(0.28, 1.25, 0.5); A.forEach((p, j) => { m.tri(SPOT, p, A[(j + 1) % S], B[j], 1, id); }); }
       else if (cap === 'pipe') { m.stick(STEM, [x, 0, z], [lx, H, z], R * 0.45, R * 0.35, 4); m.stick(LEAF, [lx, H, z], [lx + R * 1.8, H * 0.8, z], R * 0.5, R * 0.95, 5, 1.05); }
     }
