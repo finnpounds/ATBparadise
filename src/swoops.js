@@ -14,5 +14,6 @@ export function laySwoops() {
   // Finn, the same day: "lots of cactuses ... almost like merged with Joshua Tree a little bit".
   const p = PLANTED[MAP_ID];
   world.plantTrees(Array.from({ length: p.length / 4 }, (_, i) => p.slice(4 * i, 4 * i + 4)).map(([x, z, size, joshua]) => joshua ? [x / 10, z / 10, size / 100, 0, 'joshua'] : [x / 10, z / 10, size / 100, 3]));
+  world.addFills({ sprints: world.CARVED.filter(l => l.path).map(({ name, pts }) => ({ name: `${name} run`, trail: name, at: pts[4], length: 2 * (pts.length - 12) })) });   // each is timed, all but its first and last few metres
   return world.CARVED;
 }

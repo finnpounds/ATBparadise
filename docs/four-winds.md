@@ -214,3 +214,22 @@ The flagship map: its country, railway, station yards, towns, sights, what fills
   gets you in (`soak` in activities.js, `mode.seat.tub`), sat on its floor with the water to your chest; it is sitting on foot, so
   the whole bag works (a beer and a smoke at once, rolling, snacks), and the soak rinses your kit (`state.dirt`). You sit on a bench 36 cm up (`TUB_Y`; Finn, 2026-12-21: "gotta be able to drink and smoke in the hot tubs"), so shoulders, arms and the can or cigarette are out of the water. Not from the
   bike (hop off first), no steam, no sound. Seen headless: the trail sign, the prompt and the soak; not felt by Finn.
+- Redrock's carved lines (Finn, 2026-12-24, of the Slickrock: "super like swoopy and fun with lots of banked turns with the banking mechanics just
+  absolutely perfectly dialed. Just like much more like the Slick Rock riding in Moab, Utah ... The big flat sections are cool as well ... lots of
+  cactuses, and like have that be almost like merged with Joshua Tree a little bit. Or like the Badlands a little bit", and "just absolutely go for it").
+  Four new rock lines through slabs that had nothing on them (src/swoops.js): Slipstream (922 m, 32 m down, from Moonwalk to a spiral under the
+  railway), Coriolis (666 m, from the road by the Toilet Bowl), Roadrunner (386 m, Gooseneck to Fossil Alley) and Cinnamon Roll (408 m, Moonwalk to
+  Desert Varnish). The names, and where they go, are Claude's.
+  - A line is linked bends of 12 to 18 m radius, 80 to 130 degrees round, eased in and out, one straight into the next, at 3 to 5% on the whole:
+    rock coasts at about 9 m/s on 5%. `carveRock` in world.js cuts the ground level across at the line's own smoothed height (`flowRaster`, as a
+    flow zone's is), puts a berm outside every bend, and sweeps the rock up past the berm's shoulder (SWEEP) before easing back into the hill,
+    so a bend is a hollow and not a wall. 24 bends of the older rock trails with room round them are banked the same way (`on` rows).
+  - It is laid after everything, with no dice, and nothing placed moved: main and this were hashed against each other, and the ground under every
+    stash, cap, sight, shop, tee and house is within 25 cm of what it was. Its berms are not in `BERMS` (a list the saves and tools go by) but in
+    `CARVED`; the bike finds them by square like any other. A line crossing a trail leaves that trail's tread alone.
+  - Measured by tools/swoopride.mjs, not felt by Finn: a steady hand stays within 2 m of the line at 7, 9 and 11 m/s (3.8 m at 5) with no brake and
+    at most a quarter second of air. A light stick (0.3) goes over the top of 45 of the 80 banks at 9 m/s.
+  - The look: `strata` on the Juniper flats biome (biomes.js) stripes the mesas and cliffs, which were grey ledges, and swirls the slickrock
+    faintly; a carved line is worn pale down its middle with a red and a cream stripe round each bank (`slickrock` in main.js). The ground is
+    drawn from a point a metre, so a stripe narrower than 2 m or with a hard edge comes out as a saw. 236 saguaros and 334 Joshua trees
+    (a fifth field, 'joshua', flora.js) stand in groves beside the lines. No draw call was added for any of it but the trees.
