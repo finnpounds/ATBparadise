@@ -231,8 +231,9 @@ export function createSchool({ state, scene, riders, here, sound, speak, lesson,
   }
   function stepLesson(dt) {
     const l = L(), p = l && place(), y = here();
-    for (const c of [...cast.values()]) if (c.for === 'lesson' && (!l || c.id !== l.skill.bough.who || c.q !== l.id) && c !== seen && show?.c !== c) {
-      if (c.r || Math.hypot(c.x - y.x, c.z - y.z) > 35) release(c.id);                              // Dana has no bike to ride off on: they stay till you’ve gone
+    for (const c of [...cast.values()]) if (c.for === 'lesson' && (!l || c.id !== l.skill.bough.who || c.q !== l.id) && (c !== seen || c.id === l?.skill.bough.who) && show?.c !== c) {
+      if (p && c.id === l.skill.bough.who && Math.hypot(c.x - p.x, c.z - p.z) < 1) { c.q = l.id; c.hailed = false; }   // the next one is taught right where they stand
+      else if (c.r || Math.hypot(c.x - y.x, c.z - y.z) > 35) release(c.id);                              // Dana has no bike to ride off on: they stay till you’ve gone
       else if (l && c.id === l.skill.bough.who) c.q = l.id;
     }
     if (!l || !p) return;
@@ -355,7 +356,7 @@ export function createSchool({ state, scene, riders, here, sound, speak, lesson,
   function offer(x, z, slow = true) {
     if (show && !show.over && eyeOn) return { label: 'skip ahead', name: show.c.name, say: 'skips ahead', go: handOver };
     const l = L(), c = l && cast.get(l.skill.bough.who);
-    if (!c || show || c.for !== 'lesson' || !slow || Math.hypot(c.x - x, c.z - z) > TALK) return null;
+    if (!c || show || c.for !== 'lesson' || c.q !== l.id || !slow || Math.hypot(c.x - x, c.z - z) > TALK) return null;
     if (l.step === 'try' && l.skill.quiz) return { label: `answer ${c.name}’s question`, name: c.name, say: 'answers the question', go: quiz };
     return l.step === 'try' ? { label: `ask ${c.name} to go over it again`, name: c.name, say: 'goes over it again', go: () => begin(c, l.skill), again: true } : { label: `talk to ${c.name}: ${l.skill.name}`, name: c.name, say: `starts the lesson: ${l.skill.name}`, go: () => begin(c, l.skill) };
   }
