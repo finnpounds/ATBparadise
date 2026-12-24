@@ -81,7 +81,7 @@ export function buildOwn({ mirror }) {
     const key = `${on ? late < bed ? Math.floor(late) : 'am' : 'off'}${shop ? '+' : ''}`;
     if (key === h.key) return;
     h.key = key;
-    h.windows.forEach((w, i) => w.set((w.shop ? shop : on && hash(h.n * 13 + i * 7 + Math.floor(late / 2)) < 0.55) ? 'lit' : 'dark'));
+    h.windows.forEach((w, i) => w.set((w.shop ? shop : on && hash(h.n * 13 + i * 7 + Math.floor(late / 2)) < 0.55 && (!w.flat || late < 20.5 + hash(h.n * 5 + w.flat) * 4)) ? 'lit' : 'dark'));      // (w.flat: a house of three flats goes to bed a floor at a time)
   };
   let was = 0, frames = 0;
   const api = {
