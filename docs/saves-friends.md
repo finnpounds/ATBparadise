@@ -1,0 +1,58 @@
+# Saves, sign-in and riding with friends
+
+Cloud saves, the main menu and three saves, rides and games with friends.
+
+- Cloud saves (Finn, 2026-12-21: "safely do game saves for people. Like just a little login screen ... simple, safe, easy";
+  he picked the lowest-risk plan): optional, under Settings › Map and save. Sign in with Google only (no passwords kept anywhere;
+  Apple needs a paid developer account). The game talks to Supabase Auth and PostgREST with fetch (cloud.js, PKCE), in its own
+  project (`altbike`, icmfbewyruajaujpacqy; Finn, 2026-12-21: not cksim). One row per player, `altbike_saves` (user id, the Export save object, server
+  time); row level security keeps each row to its owner; `altbike_delete_me()` deletes the sign-in and, by cascade, the save.
+  Nothing else is kept. Only the real save syncs (`SAVE_TAG === ''`): a test tab never touches the cloud. On load, before the
+  game reads the save (`cloudboot.js`, imported by index.html ahead of main.js), a cloud row newer than this browser's last
+  sync is loaded (newest wins; the browser's own progress goes to `altbike.cloud.backup`, and its own settings are kept);
+  the first sign-in on a browser with progress of its own asks which to keep (the account's, this browser's, or a new game).
+  A start screen (Finn, 2026-12-21: "one save for everyone just with their Gmail account"): until a browser has signed in or
+  picked Play as guest (`altbike.cloud.guest`), the game opens on a card with both (`welcome`, `choose` in cloud.js, over the
+  loading screen; mouse, keys or a pad). Signing in to an empty account from a browser with progress asks: bring it, or start a
+  new game. Settings › Map and save › Start a new game (`newGame`): downloads this browser's save as a file, clears it (keeping
+  the settings and rigs), starts on Starling Island, and when signed in the new game replaces the account's save 5 s in. While playing it sends the save every minute
+  and when the page is hidden, only if it changed, and only if the account still holds the save this browser last saw (Finn, 2026-12-21:
+  two devices at once): if another device has saved since, nothing goes up and a card asks to load that save (this one kept as
+  `altbike.cloud.backup`) or keep this one and replace it. `privacy.html`: what is kept, Supabase in the US, delete, 13 and older, and what riding with friends shares.
+  `terms.html` (Finn, 2026-12-21): plain terms, linked from the sign-in card and Settings; the code and art may be looked at, reuse is by asking.
+  Supabase setup needed by hand (Finn's accounts): the Google provider (a Google Cloud OAuth client) and the redirect URLs
+  (the Pages address and `http://localhost:5183/`). Tested headless against a mocked Supabase only.
+- Main menu and three saves (Finn, 2026-12-22, on a story mode beside the game: "How hard would that be if you wanted to have a few different saves?";
+  he picked saves and menu first, no story yet). The game opens on Explore (carry on with the save played last), Saves and Stories (coming
+  later, can't be picked). Not for a browser with no progress (it starts at once, as before), nor on a reload, a crossing, a ride or bike
+  link, or a test tab; Main menu on the pause menu comes back to it. Save 1 keeps the keys the game always had; 2 and 3 end in `~2` and `~3`
+  (`slotTag`; also `altbike.map~2`). A tab keeps its own save (`sessionStorage altbike.slot`), so two tabs can play two. "Is this the real game" is `!TEST`
+  (maps.js), no longer `SAVE_TAG === ''`. The account's one row carries all three (`exportAll`: the first as before, the others under
+  `slots`), so a row from an old page leaves 2 and 3 alone. Saved rigs are shared by all three; the photo album shows the save's own.
+  Export, Import and Start a new game work on the save being played. The Stories design is a doc in the project. Not played by Finn.
+- Riding with friends (Finn, 2026-12-20: "a simple version of this. I want 4 players ... drop items and other people pick them up"):
+  Pause menu › Ride with friends › Invite friends hosts a ride on this device and copies a link (`…/#ride=CODE`); friends anywhere open
+  it and join (no accounts). The relay (Supabase Realtime broadcast on Finn's `cksim-rooms` project, channel `altbike-CODE`, the
+  publishable key in net.js) only introduces browsers; riding data goes over WebRTC data channels straight to the host, who passes
+  each rider's state (`pack`, 10 a second, about 75 bytes) to the others. STUN only, no TURN yet: a few strict networks can't connect.
+  The host's map (a guest's page restarts on it and rejoins), clock, day and night, season, weather and wind are everyone's; a guest's own
+  are given back on leaving. Each rider keeps their own save, bike, parts, stashes and story. A spare part can be dropped (the ride
+  card's "Drop a part here"); the host gives it to the first to ride over it (`createGround`). The relay project sleeps when idle; a join
+  wakes it and retries for about half a minute. A host on an iPhone must keep the game open; their page leaving ends the ride, and
+  guests try once more ten seconds later (the host rehosts the same code after a reload or the train).
+- Games with friends (Finn, 2026-12-21: "Definitely add number 3, play the games with friends"; `src/friendgames.js`). On a ride with
+  friends, Play a game together (the ride card, or "Play with your friends" on a tee's, the kendama bench's or the range's own card) asks
+  everyone; the action button joins, on the bike or on foot, and it starts once all have answered or after 45 s (`LOBBY`). Everyone is
+  brought to it and back on the bike beside each other after. A referee on the host keeps the whole small state `S` and sends it after
+  every change; players send only what they did (`{ a, id, seq, ... }`). What the others only watch goes player to player as
+  `{ show: { k, ... } }`. Never name a field of an action `show`: that is how party.js tells the two apart.
+  Disc golf: three holes or the course, a throw at a time, everyone tees off (best on the last hole first), then farthest out; a throw is
+  launched again on every screen and the thrower's own screen says where it lay; picked up at par + 4; 90 s a turn. Kendama, like HORSE:
+  KEN or KENDAMA; set a line of up to six moves and put it down, the others must land the same moves; a miss is a letter, the last letter
+  gets a second try, no line is set twice. The others watch it live: the go's dice are seeded (`seeded(S.seed)`) and the stick and buttons
+  go over every 0.1 s rounded the same at both ends, so their kendama does exactly what yours did (about 0.8 KB a second; check.mjs
+  plays 24,000 frames both ways). So anything new in kendama.js that rolls dice must use its `rand`. Cans: 60 s, all at once at the same
+  cans with the starter's slingshot or gun, a can to whoever the host hears first, stood back up when all are down.
+  Two turns in a row run out of time and you're out of the game; leaving (Esc twice) or dropping off the ride lets the rest go on. A win pays
+  3 caps and 1 for each player beaten. Your own goals, bests and today's sheet count on your own turns. Played headless through the real
+  relay with two and three browsers; not felt by Finn, nor on real phones or a bad connection. Not built: mini golf, dominoes and fishing together.

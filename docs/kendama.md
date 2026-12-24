@@ -1,0 +1,49 @@
+# Kendama and filming it
+
+States, grips, swaps, juggles, stalls; riders filming each other. The basics are in on-foot.md, "Off the bike".
+
+- Kendama, more (same ask): kenflip (was "juggle") can't run past a double and a miss or catch leaves the ken square (it could stay drawn
+  sideways, flipping). Lunar: in tama grip, the stick left or right pulls the ken up onto its side across the tama, held up like a lighthouse;
+  toss from it to turn in onto the spike (Lunar, in). Freestyle: a line scores a point a move, two more each kenflip, one more for each
+  move new to the line, kept as `kendamaBest.score` when put down clean (△/F). Goals added: Lunar, Lunar in, Double kenflip, five
+  different moves in a line.
+- Kendama, seshable (Finn, 2026-12-21: small cup "keep the same grip on it, same as base cup, and turn the wrist around, kind of like
+  you're punching out a fist"; "incorporating juggles and lunars and swaps ... make it a little more seshable ... triangle for sara grip ...
+  a grip switch button"; facts from his kendama-trick-space GROUND_TRUTH.md). Small cup is the fist rolled half a turn about the forearm
+  (`FOREARM` in kendama.js), so the spike ends up pointing sideways, away from the arm, small cup up (it used to roll about the ken's own
+  barrel, spike still forward); the drawing rolls it that way, spike lifting over. △/F is the grip button: while it hangs, ken grip, sara
+  grip (the sarado held like a pen, spike down: centred base cup, forward big cup, back small cup; `sbase`, `sbig`, `ssmall` poses with
+  `hold`, the point in the hand), tama grip, round again; with something in the air it changes hands (a swap: let go of the ken and catch
+  the tama, the ken landing on it by the stick, or the other way); tapped on a cup, a toss onto the tama; tapped on a lighthouse, lunar or
+  airplane, a trade (stick back: Trade spike); held 0.45 s on a cup or stall it puts it down and banks the line. Toss again while a kenflip
+  turns is a juggle (the tama caught and thrown up again; □ after it flips again); a kenflip off the spike back onto it is a whirlwind;
+  in tama grip □ turns the ken a whole turn more (1 turn lighthouse, lighthouse flip, lunar flip, jumping stick). Lighthouses settle in
+  0.9 s (was 1.5). One trick at a time is called out on the panel with how it's done (`CALLS`), landing it pays 3 more points; points are a
+  move each, two a flip or turn, three a juggle, two a swap, one for a move new to the line. 24 goals (8 new). check.mjs lands each.
+  The hand eases to the part it catches in a swap (`handOff`). Not felt by Finn.
+- Kendama, more tricks and calm stalls (Finn, 2026-12-21: it "should be in the player's right hand"; lighthouse "works kind of, but it's just not
+  quite"; "swaps and juggles and stalls and lunars and ... lunar flips and have that be kind of chill ... barrels ... 1, 2, 3 flips ... around
+  lunar, around bird ... not like crazy intensive"; names and landings from GROUND_TRUTH.md). Where older entries differ, this wins. The hand's frame had
+  R pointing left, so all was mirrored; it is your right hand now, small cup's spike pointing left. Stalls sit by themselves: landed within 0.3 rad of
+  straight they rock and stand for good (0.25 s counts); farther off they tip slowly and the stick saves them. A stick held over from the
+  landing counts as centred until it moves (`k.stale`). Ken grip: the stick's right side is stalls: right bird, slanted back little bird, slanted forward
+  handlestall. Tama grip: centred lighthouse, forward airplane, left lunar, back inward lunar, right stilt, and the same from stall to stall, centred
+  being "in". The kenflip button on a stall: centred a flip, left a barrel roll, right a tre flip, forward a flip in; pressed again on the way up,
+  double and triple (in ken grip too; the flight is stretched to fit, `roomFor`). `KEN_SPOTS` says how the ken sits on the held tama; the drawing works from it.
+  Named lines match on what was landed (`LINES`: Around Japan, the World, Europe, the USA, Whirlwind, Bird, Little Bird, Handlestall, Lighthouse, Airplane,
+  Lunar, Inward Lunar, Stilt), and a 1-2-3 is the same trick once, twice, three times; five points each. 40 goals, 52 called tricks; check.mjs does every
+  one as its hint says, so a new `CALLS` line needs one in its `HOW`. Seen headless, not felt by Finn.
+- Kendama, one set of rules for swaps, juggles, stalls and taps (Finn, 2026-12-23: "hit X to throw up Tama from Big Cup or something, and then hit triangle, and that would be like just a single swap. And if you hold triangle, it's a multi-turn swap. And then if you hit triangle again from
+  there, that's like a juggle"; "flip inward and regular"; for stalls "maybe like another button even"; "just tap a button to do the taps"). Where older entries differ, this wins; it is the same from every cup, grip and stall. ✕ throws. △ in the air swaps hands; held, two turns, then three; again, a juggle, and on: odd is a
+  swap, even a juggle. (✕ in a kenflip no longer juggles.) □ flips, again adds a turn. L1 or Q held turns that flip or swap inward. R1 or E is the stall for where you are, at rest or in the air, and back again (`STALLED` in kendama.js): big cup bird, small cup nightingale (it was called little bird; ids unchanged), base cup handlestall, lighthouse
+  airplane, lunar stilt, inward lunar inward stilt (new); held, every catch is a stall. In tama grip ✕ again while the ken flies is a tap, up to three: single, double, triple tap jumping stick. On touch, Inward and Stall buttons. 80 called tricks, 47 goals. With friends the two new buttons go over the wire, so everyone on a ride needs
+  the same page. Axes, cliffhangers and underbird left out: Finn, "might not need to be that elaborate". A new called trick needs its line in check.mjs's `HOW`. In tama grip the cups always lie front to back, toward and away from you, in every hold and flip (Finn, the same day, of the lighthouse and airplane: "the cups are oriented the wrong way. They're oriented like crossways"; `face` in `KEN_SPOTS`). Which buttons, the names and points are Claude's. Seen headless; not felt by Finn.
+- Kendama, chains, taps anywhere and two stalls put right (Finn, 2026-12-24: "nightingale should be the same orientation of ken as bird, but with the tama on the far side. handlestall is wrong, tama should actually be on the handlestall. swaps need to be a touch cleaner"; "hit square from the
+  start and pullup kenflip into juggle"; "tap from juggle, or swap"). Where the entry above differs, this wins. Kenflips, swaps, juggles and taps go in any order in one flight, and the name says them in order (`k.did`, `chain`: Kenflip juggle spike, Swap double tap airplane); what is pressed while something is still coming round waits its turn (`k.todo`).
+  ✕ after a change of hands is a tap whichever part is in the hand. Handlestall: the ken level, the tama on the side of the base cup, held a little farther out (`reach`). At a swap both parts go on from just where they were drawn (`carry` in kenMesh.js; they used to jump 3 to 6 inches and half a turn in a frame), and the tama sits hole down. 90 called tricks, 49 goals. Seen headless; not felt by Finn.
+- Filming kendama (Finn, 2026-12-22: "maybe have npc's filming eachother playing kendama, and filming is a small chill minigame with video camera options. consider cameras and lenses and focus and stuff"). At a fire one rider plays and another films, close by where you can see it;
+  they swap after two lands and sometimes ask you to take the camera. Talk to anyone and Film some kendama: you film them (they go for a trick, miss a few, land it), or they film you while you play, and you watch it back together. No score: they say how it looked (`verdict`). The first clip with each rider pays
+  2 caps and a little friendship. Four cameras: a Sony Hi8 to start with (the date burnt in, slow autofocus that hunts), then a Canon 514XL (Super 8, 18 frames a second, focus by hand), a VX1000 with a Century fisheye and a GH5 with three lenses, sold where the other cameras are (`state.gear.vids`, `vid`); a rider lends you theirs.
+  ✕ or R2 records, L1 R1 zoom, d-pad focus and height, △ autofocus, □ lens. The green mark on the ring is where they are.
+  A clip is not a video: it is where everything was, 30 times a second (about 100 kB), drawn again (`shoot`, `clipAt`), kept only until the card is closed. Played back, whoever is in it is put back where they stood (`spot`), with nothing in the other hand. The picture goes through one more pass (bend of a fisheye, blur by depth, each camera's look) only while you hold a camera or watch a clip; the target is
+  marked `isXRRenderTarget` so no material is compiled again, and its `internalFormat` must stay `RGBA8` or the picture is black. Nothing placed moved. Seen headless with keys; not felt by Finn, nor measured on a real GPU.

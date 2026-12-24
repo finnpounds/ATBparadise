@@ -1,0 +1,140 @@
+# On foot
+
+Walking, first person, using places on foot, towers, teleport disc, and the first off-the-bike games' shared rules.
+
+- Off the bike (Finn approved 2026-12-17): Enter or d-pad left/right at a tee, the range's mat, the kendama bench (within 5 m, at up to
+  6 m/s) opens a start card (`openMenu` in activities.js; options are `{ label, note, go }`, picked with
+  Space/1 or Cross, 2 or Triangle; Esc or Circle closes it).
+  On foot (Finn, 2026-12-19: "hop off the bike and sort of access your inventory... walk around when you get off a bike... lean your
+  bike up on a tree... add option for kickstand"): stopped away from any game, or pushing or carrying the bike under 2.5 m/s (Finn:
+  "shouldered walking the bike... put the bike down somewhere"), the action button (or H) puts you on your feet
+  (`mode.kind === 'foot'`, `afoot`). The bike is leaned on the nearest trunk within 2.6 m (moved alongside it, `lean` ±0.27 towards
+  it), else stood on its kickstand (`b.onStand`; a single leg leans it 0.12 left, a double stands it upright), else laid down drive
+  side up (`lean` -1.45); `parkPose` in main.js puts it back as it was when you get on. How you move and which button does what:
+  see On foot like an adventure game, below. With "Walk back to it" picked, 150 m from the bike at most; else L2 or B held half a second brings the bike to where you stand and puts you on it (Finn, 2026-12-20: "a button to teleport your bike to you", `bikeHere`). You walk back to get on (Finn, 2026-12-19): △, E, Circle or Esc within 2.2 m of the bike; away from it,
+  Esc or Options opens the settings, whose "Stuck? Back to a path" button reads "Back to the bike" on foot (`backToBike`) and puts you on it. The bag (Square,
+  Tab, I or R) is a grid of tiles, four across: coffee, beer, cigarettes, each disc, each slingshot or gun, the kendama, empties;
+  greyed with what it takes when you have none. Whatever is picked starts where you stand (`place()`) and ends back on foot.
+  A disc, slingshot or gun, or the kendama can be carried (Finn, 2026-12-19: "equip it as your thing that you use when you're off the
+  bike"): △ or F on its tile (`gear.hand`, and `gear.disc`/`gear.sling`); using a tile carries it too. R2, a click or F uses what is in hand. A beer or a cigarette from the bag is opened and carried as you walk (no break screen): V or N
+  (L3 on a controller) takes a sip or a drag, the can drawn in hand ('foot' is one of `SIDE_GAMES`); Make camp is a tile too when the kit is packed.
+  Kickstands are a slot (`kickstand`, Cargo tab: Greenfield, Pletscher Comp and Multi, Ursus Jumbo), three lost in the woods per map
+  (appended stashes, own dice), sold where cargo parts are.
+  Hopping off anywhere (Finn, 2026-12-19: "hop off the bike and choose from your discs or guns... throw or shoot... same with kendama"):
+  from the bag on foot: throw a disc, set up some cans and shoot, play kendama, or coffee, a beer or a smoke. A disc is thrown
+  from where you stand as in disc golf, for as long as you like (`mode.field`): each throw says how far, and the longest with each
+  disc is kept (`state.fieldBest`). Cans: `setUpCans` in venues.js stakes two to four targets out, the nearest at 10 m, straight ahead
+  or swung round to open ground, never towards a shopkeeper or a dominoes player, and only where every slingshot and gun can hit each
+  with its mark (check.mjs: room at most trail corners on every map); they stand back up each time all are down, with no count of shots.
+  Kendama is played where you stand (you carry one); goals and bests are the same as at the bench.
+  Empties and litter (Finn, 2026-12-19: "when you have beer cans, you should be able to set them up in the forest and shoot them... pick
+  up cans and stuff, and that gives you points"): a beer drunk leaves an empty can in the bag (`state.empties`, in `drink()`), and with
+  any empties the cans you set up are your beer cans (they go back in the bag). `LITTER` in world.js: 60 cans, bottles and wrappers per
+  map just off the trails (own dice, appended last); ride or walk over one under 5 m/s to pick it up (`state.litter`): a cap every
+  fifth, 10 more for the lot, and a picked-up beer can is another empty. Shown on the minimap within 40 m; counted on the Book tab. The range offers practice (five cans now, no clock) or the biathlon race.
+  Shooting (Finn, 2026-12-17: "make the can shooting better") is first person with a reticle. The five targets stand on posts at
+  10, 14, 18, 24 and 30 m (2026-12-18, "have the targets be at different distances"): cans, a paint tin, steel plates that ring
+  (`LAYOUTS`/`TARGETS` in venues.js; RANGE.cans are target centres). The slingshot is sighted in at 10 m (`sightIn`) and the reticle
+  has a mark under the dot for each farther target (`holdover` in throws.js); check.mjs checks every mark with every slingshot. Hold to draw (0.7 s, the view
+  closes in), let go to shoot; the aim drifts a little (less with a better slingshot, more after 1.5 s at full draw). Mouse aims once
+  the view is clicked (pointer lock); R2 or the right stick pulled down (as in disc golf) draws too. Each miss says how far high/low/left/right; hit cans tumble,
+  bounce and rattle; the last one goes in slow motion.
+  The same button gives up the race being ridden (a sprint or the biathlon); a sprint given up starts again only when you ride through its gate again. Aim with A D W S or the left stick, hold Space or
+  Cross to draw the power (it rises and falls), Esc or Circle to get back on. The bike waits while you are off it.
+  Kendama by the water: a bench (`KENDAMA` in venues.js), after Finn's kendama projects (Trick Space ids, states, lines). First
+  person since 2026-12-18 (Finn: "first-person kendama... a button for throwing the thing up... pull the stick back, it'll put spike
+  up... forward, base cup up... left, small cup"): one button tosses; the stick is the wrist (centred big cup, back spike, forward base
+  cup, left small cup) and turns the ken only while the tama is off it, in `TURN` (0.2 s); whatever is up catches it once the ken is
+  most of the way round (check.mjs: a pass is 350 ms in the air and the stick can move as late as about 150 ms before the catch).
+  A toss pressed up to 0.15 s before a landing is kept, so moshikame is a rhythm. The juggle button (□ / R) tosses high and kenflips
+  the ken (again in the air for a double). On the spike the hole has to be down (a swinging tama misses); off the spike it spins once
+  (earth turn). Tama grip: toss for a lighthouse (balance with the stick), stick forward for an airplane, toss from a lighthouse to fall
+  in. Lines (Around Japan, Around the World) are called out, moshikame counted, 12 goals pay once (`state.kendamaDone`; old saves
+  keep theirs). A ring on the cup coming up shows green once it will catch; first-visit cues run until four passes (`state.kendamaFP`).
+  Places to play show on both maps as icons in white discs (`icon` on a mark).
+  While playing, the controls for it (keyboard or controller, whichever is in use) sit along the bottom. The race being
+  ridden lights up on the minimap: the sprint ahead (blue), the biathlon's way to the flag (red), the line to the basket (yellow).
+- First person (Finn, 2026-12-19: "an option ... for first person mode on the bike ... and when you're doing the activities ... I like the
+  third person as well"): two settings since 2026-12-21, View on the bike and View off the bike
+  (`settings.viewRide`, `viewFoot`; src/views.js), both third person by default; the old single box (`firstPerson`) counts for both until one is picked. On the bike it is a helmet camera (Finn, 2026-12-19: "a little
+  farther back ... see the handlebars and ... your knees just a little tiny bit, like a first-person cycling video on YouTube"):
+  `userData.eye` in bikeMesh.js sits 35 cm over and 34 cm behind the head, riding on the body (standing and soaking bumps move it), looking
+  the chase camera's way 29° down (`FP` in main.js, `window.fp`), tipped with the slope and rolled with a third of the lean, 90° tall. Head
+  and cap are hidden (`userData.hide`), and so is the torso (`userData.torso`: chest, hips, collar and the rest of the body group but the
+  limbs; Finn, 2026-12-20: "the belly of the rider is kind of in the way ... you should just see the knees and the hands"): the bars, hands,
+  arms and the knees at the top of the stroke show at the bottom of the view, and the top third of each arm from the shoulder (`list.cut` in `bone2`, `ARM_CUT`
+  0.35 in main.js; Finn, same day: "the shoulders still look like they're a little bit in the way ... just the arms"; no extra meshes). On foot only the head is hidden.
+  Each hand has two fingers on the brake lever, pulled in with that brake (`b.pull`, set by main.js: right hand rear, left front), and a
+  thumb that flicks at each shift (right rear, left front); looks only, in third person too. Off the bike: disc golf from
+  your eyes (watching the disc from where you threw), mini golf crouched 1.6 m behind the ball, coffee and breaks from your eyes.
+  On foot you are drawn by riderMesh.js's `dressRider`, as on the bike (Finn: "the character should just be rendered like significantly
+  better, so you can like look at the outfit"): your clothes, hair and height, rebuilt when they change; only the head is hidden in first
+  person, and the camera is fixed to the eye (no lag, which showed the shoulders). Arms on and off the bike bend at an elbow (`joint`,
+  `bone2`). Shooting, kendama and dominoes were first person already; crashes are still watched from behind.
+- On foot, better (Finn, 2026-12-20: "walk around like a third-person game ... hit a button to shoot ... just put cans down"): the
+  camera rides over the right shoulder; a click locks the mouse to look round (Esc lets it go), J L I K or the right stick too.
+  (Its buttons and camera were done again on 2026-12-21, next entry.) Whatever is in hand is used with R2, a click or F, without a card: a disc throws from where you stand
+  (power held, the real wind), a slingshot or BB gun comes up to aim while you can still walk (left stick), and back down after. R1 or X
+  puts one of your empties (or a can from the store) down where you stand, or picks it up; they stay put till you ride off.
+- Your body on foot (Finn, 2026-12-24, for the story: "an upgrade in, like, you know, all the playability and the animations and doing things in the game"; `src/bodywork.js`). It floated off the bike bolt upright, stood frozen, sat and stood in one frame, and put a can down without moving. Now a leg swings over the back wheel,
+  a foot goes down first and the bike is held till you are off it, then laid down clear of your feet; getting on is the same backwards, from either side, the bike stood up as you do. Standing you breathe, shift your weight and look where the view looks. Sitting and getting up take about 0.4 s, with a step to a bench. You bend down for cans, finds,
+  litter and fires (`reachDown(fn)`: fn as the hand gets there), throw a disc off your feet, and work with your whole body, both hands on an axe or a McLeod. In first person your eyes dip instead, with the hand reaching out. Anything new done by hand near the ground should call `reachDown`. No button is slower: you walk the moment you are off, and
+  the jump is as it was. Nothing placed moved. Seen headless; not felt by Finn.
+- On foot like an adventure game (Finn, 2026-12-21: "the transition from on and off the bike to be like incredibly smooth and intuitive ... just like
+  really good intuitive third person adventure games ... Ratchet and Clank or Sly Cooper ... theoretically you could just like walk around the whole
+  game with no bike"; "make all of that also translate equally well to playing in first person, including ... what the arms do ... arms and the
+  fingers"). Wherever another entry says ✕/Space does something on foot, it is △ or E (Enter too) since this.
+  Buttons: △/E does what is in front of you (the chip says it), ✕/Space only ever jumps, R2/click/F uses what is in hand, L1 (until you stop) or Shift held runs, d-pad or the
+  wheel picks what is in hand (or its number on the keys, 1 to 9, 0 and -, shown on the hotbar while no controller is connected: `hotKey`; Finn, 2026-12-23), □/Tab the bag, R1/X a can, R3/C sits (sat down: first person and back), ◯/B the bike (gets on, or calls it). Create, the touchpad and Options are as on the
+  bike, and the maps follow you, not the bike. A slingshot or gun raised: R2 or F fires, ✕ still jumps. On touch there is an Act button and Hop.
+  Moving (footwork.js): the stick strolls (1.7 m/s) up to a jog (4.2), L1 runs (6.4), with a little weight; a jump is 0.96 m held, less tapped, goes up to
+  0.12 s after an edge or 0.14 s before landing. Rocks, logs and deadfall are stood on; a step of 0.45 m is walked up. `world.walkBlocked` is your own
+  body (0.28 m), not the bike's. The camera follows from behind and swings gently round as you go, comes in at trunks, walls and banks, and is never in them.
+  Off and on: stopped, one △; rolling, △ twice (or H) steps off at speed, the bike rolling on and lying down by itself and you running it out. Getting
+  on is a short hop up (`mountUp`, `mode.mount`). The view glides between the two with no cut, and your bike's meshes are kept, not rebuilt, so there is no hitch.
+  First person: arms swing with the stride, rise in a jump, and hold what is in hand with fingers round it (`makeHand`, `setHand` in riderMesh.js).
+  Tours' steps now count on foot. check.mjs runs trails, charges trunks and walls, and tries the camera on every map. Seen headless with keys, a fake pad and
+  touch; not felt by Finn: speeds, jump, how hard the camera follows. A walking lesson on Starling Island waits until Finn says this feels right.
+- Places on foot (Finn, 2026-12-20: "you gotta be able to interact with shops etc from on foot"): walked up to a shopkeeper, someone by
+  the trail, a broken-down rider, the bar's door, a lift's bottom or mid station, the station, a Loop Line halt, a glider launch, the
+  helipad or a canoe, ✕/Space does what Enter does there on the bike, ahead of getting on a bike leant close by (`placeOnFoot` in main.js,
+  fed through activities.js's `nearby` with `place: true`; the panel says what). What carries the bike (lift, ferry, train, railcar,
+  helicopter, glider, canoe) first brings it to you and puts you on it (`activities.bring`, as L2 held does), then goes. The parts
+  screen opened on foot is the shop of the workshop you walked up to (`openParts` reads `activities.standing()`).
+  Everything else too (Finn, 2026-12-21: "can you interact with everything that you can interact with on the bike, just on foot"):
+  a disc golf tee or lone hole, a mini golf tee, the kendama bench, the range, a shooting stand, a dominoes table (`venueAt` in
+  activities.js, shared with the bike's `action()`), the group ride gathering or its halfway stop, a rider playing a game, a favour
+  (a bonked rider's snack; Kai's climb brings the bike), a cat saying hello, and a trail job. A game walked up to starts there and ends
+  with you on foot, and leaves the bike where you left it (`park` is skipped while afoot); the biathlon brings the bike. While you walk,
+  the world goes on as when riding (`footWorld` in main.js: riders, hangouts, the group ride, favours, the messenger, animals, birds,
+  yards built as you near them), and stashes, drops, caps, litter, plates, summits, Pete's bag, hidden workshops and the map's fog
+  are picked up or cleared where you walk (`collect`, shared with riding). A start card on foot whose choice starts nothing leaves you
+  standing.
+- Lookout towers to climb (Finn, 2026-12-23: "make the lookout towers have little stairs that you can walk up as the player. You get off your bike and walk up the lookout tower. Or maybe a little ladder or something"): all six, by walking, no button: the fire towers on
+  Wrenchberg, Fells Island and Tallstem (stairs round the inside of the legs, 43 ft), Wright's Tower and the Torre di Guardia (stone steps winding up the outside, 32 ft), and Clearanceville's Ledge Ridge Fire Tower (stairs and a gallery round its walls, 46 ft).
+  About 10 seconds up at a jog. Rails hold you, a jump goes over them (falls never hurt), and the paraglider opens off the top. Up there everything on foot works at that height (`ground` in activities.js asks `towerFloor`), what is on the grass is out of reach, and the
+  bike called comes to the foot of the stairs. The stairs start on whichever side the ground meets the first step. `layTowers()` runs after `layMainStreet`, before `clearThings`, and only `standOn` and `walkBlocked` know of a tower, so nothing placed moved and the bike rides past as before.
+  A new `firetower` or `stonetower` sight is climbable by itself. Lighthouses, steeples and silos are not. Seen headless; not felt by Finn.
+- On foot, fleshed out, and nights anywhere (Finn, 2026-12-21: "a full comb over the first person interface ... like Minecraft ... you
+  logically would get off your bike and be able to do something"; "teleport your bike back to you, like Skate 3 style ... turn on and off
+  in settings"; "anytime it's the night ... the tent ... make a fire ... an axe ... firewood ... cook some fish"). On foot a hotbar sits
+  at the bottom (`hotEl` in activities.js: hands free, each disc, slingshot or gun, the kendama, the axe, camera, binoculars, rod; d-pad
+  left/right or the mouse wheel moves it, a click or tap picks), a chip under the middle says what △ and R2 do here, and first person has
+  a dot in the middle. The bike comes to you (`settings.bikeCall`, Riding heading, "Bike comes to you"): Skate style (the default: Circle,
+  or B tapped, anywhere on foot, no distance limit), Held (L2 or B held, as before) or Walk back to it (150 m leash, no call). The axe
+  (Gränsfors Bruk Small Forest Axe, a trail tool, 10 caps) is carried from the hotbar: R2 or a click by a wild tree (`fellable` in camp.js:
+  pine or broadleaf, not planted, not in town) swings it (`fellStrokes`), the tree falls away from you and leaves `state.wood` armfuls
+  (`fellWood`, at most `WOOD_MAX` 12, rider save). Felling is for this visit only: `world.fellTree` takes it out of the collision buckets and
+  main.js's `fellTreeMesh` zeroes its instances, so nothing placed moves and it stands again next load. Pick up sticks (bag, under the
+  trees) gives 2. Make a fire (bag, `FIRE_WOOD` 3, `fireable`: not water, road or town) lights your own (`ownFire`, a ring and flames),
+  `BURN` 80 s an armful, stoked with Put wood on, out when you ride off or walk 60 m away. At night (day and night on) the bag opens with
+  Make camp (shelter pitched by your fire), Sleep under the stars (`STARS` in camp.js: rest 0.6, 0.75 with a sleeping bag; no shelter
+  needed) and the fire tiles. Fishing: △/2 on a landed fish keeps it (`SNACKS.fish`, `pantry.meal.fish`, `CREEL` 4; a lunker always goes
+  back); sat by your fire or at camp, the fish tile roasts it on a stick (no stove needed, `canCook(..., { fire })`), six bites.
+  Headless only; not felt by Finn: swing count, fire length, hotbar size, the call's whoosh.
+- Teleport disc (Finn, 2026-12-22: "works like the ender pearl ... in explore mode you should just always have one in your bag"; "throw a normal disk first ... and then commit to the same line
+  with the teleport disk"; "have a button to switch on teleport mode for disks for traversal"; `src/teleport.js`). It is a mode of the discs you have, not another disc: on foot with one in hand, R1, X or
+  Can switches it (`gear.warp`; a can is put down with anything else in hand), and the bag has a tile. Off, a throw is the scout and its line is kept (`scout` in activities.js, scatter and wind too). On, thrown from within 2.5 m
+  of there and looking the same way, one press sends it down that very line; from anywhere else you aim and draw as usual. The camera goes along behind the disc and you are walking where it stops, or the nearest clear
+  spot (`landAt`); in deep water you swim, and may throw again from there. Off the map, or past the leash of "Walk back to it", the disc comes back and you stay. The bike is called as ever (◯, B). A disc thrown on foot flies up to
+  40 s (`FLIES`), so one off a summit gets down. No caps, and no longest-throw record. In story mode it is to be found or bought: `hasTeleport` is the place for that. check.mjs throws it on every map. Seen headless with keys and a fake pad; not felt by Finn.
