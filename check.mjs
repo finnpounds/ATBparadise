@@ -6935,6 +6935,25 @@ if (MAP_ID === 'fourwinds') {
     console.log('Second Best Day Ever: its day looked over, place by place');
   }
 }
+{   // The small places (smallPlaces.js): the swing gets high enough to leap to its peg on its own slope, a kite climbs and loops, the bells ring in order, the tunes come out even
+  const S = await import('./src/smallPlaces.js'), W = await import('./src/world.js'), bad = [], put = k => W.PIECES.find(p => p[0] === k), dt = 1 / 60;
+  const piece = put('bigSwing'), slope = piece ? v => W.height(piece[1] + v * Math.sin(piece[3]), piece[2] + v * Math.cos(piece[3]), false) - W.height(piece[1], piece[2], false) : v => -0.3 * Math.max(0, v);
+  const leap = at => { const s = S.swingOn(); for (let t = 0; t < 90; t += dt) if (S.swingStep(s, { y: Math.sign(s.om) || 1, go: t > 40 && s.om > 0 && s.th > at }, dt, slope) === 'down') return s.z; return 0; };
+  const far = Math.max(...[0.35, 0.45, 0.55, 0.65].map(leap)); if (!(far > S.SWING.far)) bad.push(`the farthest leap off the swing is ${far.toFixed(1)} m, short of its peg at ${S.SWING.far}`);
+  const k = S.kiteUp('koi'), got = new Set(); for (let t = 0; t < 50; t += dt) got.add(S.kiteStep(k, { x: t > 25 ? 1 : 0, y: t < 20 ? 1 : 0 }, 5, dt)); for (const q of ['out', 'loop']) if (!got.has(q)) bad.push(`a kite never says ${q}`);
+  const row = put('bellFence'), spots = row ? S.bellsAlong(W, row[4].along, row[4]) : S.bellSpots(Array.from({ length: 400 }, (_, i) => i % 2 ? 0 : i / 2)), path = [...spots];
+  if (spots.length !== S.DAISY.length) bad.push(`${spots.length} bells for ${S.DAISY.length} notes`);
+  for (const back of [false, true]) {
+    const R = S.bellRider(spots), P = back ? [...path].reverse() : path; let t = 0, rung = 0, done = null;
+    for (let i = 0; i < P.length; i++) { const A = P[Math.max(0, i - 1)], B = P[i], u = i ? 0 : 1, l = Math.max(0.1, Math.hypot(B.cx - A.cx, B.cz - A.cz)), n = Math.ceil(l / 0.1); if (u) { const N = P[1], q = Math.hypot(N.cx - B.cx, N.cz - B.cz); for (let j = 20; j >= 0; j--) { const e = R.pass(B.cx - (N.cx - B.cx) / q * j * 0.1, B.cz - (N.cz - B.cz) / q * j * 0.1, t += 0.015); rung += e?.rung.length ?? 0; } continue; } for (let j = 1; j <= n; j++) { const e = R.pass(A.cx + (B.cx - A.cx) * j / n, A.cz + (B.cz - A.cz) * j / n, t += l / n / 6.7); rung += e?.rung.length ?? 0; done = e?.done ?? done; } }
+    { const A = P.at(-2), B = P.at(-1), l = Math.hypot(B.cx - A.cx, B.cz - A.cz); for (let j = 1; j < 10; j++) { const e = R.pass(B.cx + (B.cx - A.cx) / l * j * 0.1, B.cz + (B.cz - A.cz) / l * j * 0.1, t += 0.015); rung += e?.rung.length ?? 0; done = e?.done ?? done; } }
+    if (rung !== spots.length || !done || !!done.back !== back || done.even < 0.9) bad.push(`ridden ${back ? 'back' : 'by'}, ${rung} of ${spots.length} bells rang${done ? `, evenness ${done.even.toFixed(2)}` : ', and it was never finished'}`);
+  }
+  for (const D of S.DRUMS) { const L = q => q.reduce((n, a) => n + a[1], 0); if (Math.abs(L(D.tune) - L(D.low)) > 1e-6) bad.push(`${D.name}: the tune and the bass are not the same length`); }
+  for (const [name, x, z] of W.PIECES.filter(p => S.SMALL[p[0]] && p[0] !== 'bellFence')) if (W.surfaceAt(x, z) === 'water') bad.push(`${name} stands in water`);
+  if (bad.length) fail.push(`small places: ${bad.join('; ')}`);
+  console.log(`Small places: the swing leaps ${far.toFixed(1)} m, ${spots.length} bells ring both ways${row ? '' : ' (none on this map)'}`);
+}
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map there is to ride: Four Winds here, then each other in a fresh process (the second story's own island too).
 let failed = fail.length > 0;

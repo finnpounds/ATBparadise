@@ -1231,6 +1231,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
   // The camera's near end (main.js makes it 0.1 m).
   function nearFor(n) { if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } }
   function getOn() {
+    if (mode?.play) { mode.play.stop(); smallDone(); }   // called away off the swing or a kite
     if (bod.stoop?.fn) bod.stoop.fn();             // what you were bending down for is done
     bod.stoop = bod.slide = bod.kneel = null; bod.lie = 0;
     if (fg && mode?.friends) { const id = fg.S.id; friendsDone(); club.send({ a: 'leave', id }); }   // walked out of a game with friends
@@ -4129,7 +4130,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
   // The number keys pick from it (Finn, 2026-12-23: "have off-bike hotbar mapped to 1-9 on the number keys or something like that for
   // no controller users"): 1 to 9, then 0 and - for the last two when you own everything. Sent by main.js, only with no screen open.
   const HOT_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-'];
-  const hotUp = () => mode?.kind === 'foot' && !(mode.bag || mode.seat || mode.para || mode.swing || mode.mount);   // walking about: the numbers are the hotbar's
+  const hotUp = () => mode?.kind === 'foot' && !(mode.bag || mode.seat || mode.para || mode.swing || mode.play || mode.mount);   // walking about: the numbers are the hotbar's
   function hotKey(code) {
     if (!hotUp()) return;
     const h = hotbar()[HOT_KEYS.indexOf(code === 'Minus' ? '-' : code.replace(/^(Digit|Numpad)(?=\d$)/, ''))];
@@ -4286,6 +4287,26 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
       me.rotation.y = footCam = h.yaw + (now === 'splash' ? Math.PI : 0); footPitch = 0;   // in the water, facing the bank you came off
       snap = true;
     }
+  }
+  // ---- The small places (smallPlay.js: a swing, kites, paper boats, a music mill): what they need of you on foot, and the frame while one of them has you. ----
+  let small = null;                  // main.js, where the map has any
+  const smallKit = { me, get meDo() { return meDo; }, fingers, ground, follow, fromHere, reach: fn => reachDown(fn), look: (yaw, pitch) => { me.rotation.y = footCam = yaw; footPitch = pitch; }, say: t => { if (panel.textContent !== t) panel.textContent = t; panel.style.display = t ? 'block' : 'none'; } };
+  function startSmall(play) {
+    if (mode && mode.kind !== 'foot') return;
+    if (!mode) hopDown();
+    if (mode.seat) standUp();
+    vault = null; mode.hang = null; firstStrap.visible = false; mode.run = false;
+    const p = play(smallKit);
+    if (p) { mode.play = p; snap = true; }
+    mode.wait = 0.25;
+  }
+  const smallDone = () => { mode.play = null; panel.style.display = 'none'; Object.assign(panel.style, { top: panelTop, bottom: '' }); };
+  const smallAt = (P, r) => { const q = small?.here(P.x, P.z, r); return q && { name: q.name, say: q.say, label: q.label, small: true, go: q.play ? () => startSmall(q.play) : q.card ? () => { const c = q.card(startSmall); openGame(c.title, c.rows); } : q.go }; };
+  function playFrame(dt, aim) {
+    footUI(false); chip('', false); held.visible = false; mouseDX = mouseDY = 0;
+    if (!fingers()) Object.assign(panel.style, { top: 'auto', bottom: '64px' });     // the words low: what is worth looking at is up in the sky
+    if (!mode.play.frame(smallKit, dt, aim)) { smallDone(); mode.wait = 0.25; footCam = me.rotation.y; footPitch = 0; me.position.y = ground(me.position.x, me.position.z); walker.vx = walker.vz = walker.vy = 0; snap = true; }
+    wasA = aim.a; wasB = aim.b; wasAct = aim.act; wasBag = true;
   }
   // ---- The paraglider (paraglide.js; Finn, 2026-12-21): in hand, R2, F or a click opens it. On the ground you run a few steps as it
   // comes up; off an edge or a jump it catches at once. In the air the stick turns it (forward faster, back the brakes); △ or E
@@ -4523,6 +4544,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     mode.hangout = !!hangout || versus?.kind === 'hang';
     if (mode.seat) { footUI(false); seatFrame(dt, aim, bagKey, mateBy, offered); return; }
     if (mode.swing) { swingFrame(dt, aim); return; }
+    if (mode.play) { playFrame(dt, aim); return; }
     footUI(true, aim);
     hotFrame(aim);
     if (aim.pad && aim.dpx && aim.x === aim.dpx) aim = { ...aim, x: 0 };   // the d-pad picks from the hotbar; the stick walks
@@ -5249,7 +5271,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
   const look = new THREE.Vector3();
   let snap = false;
   // First person (a setting): the camera is at your eyes, a little in front of where your head would be.
-  const fp = () => (mode?.seat?.first ?? footFirst(state.settings)) && mode?.kind !== 'film' && !mode?.swing && !mode?.para?.bike && lifted.t == null;   // the rope swing is watched from the bank
+  const fp = () => (mode?.seat?.first ?? footFirst(state.settings)) && mode?.kind !== 'film' && !mode?.swing && !mode?.play && !mode?.para?.bike && lifted.t == null;   // the rope swing is watched from the bank
   const eye = () => new THREE.Vector3(Math.sin(me.rotation.y) * 0.12, 1.64 * (dressed?.k ?? 1), Math.cos(me.rotation.y) * 0.12).add(me.position);
   // A change of view a short way off (on or off the bike, sitting down, a slingshot raised or put away) glides there instead of
   // cutting: glide(T) keeps where the camera is now, and glided(dt), after each frame has put the camera where it wants it, eases
@@ -5284,6 +5306,8 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
   // range, a shooting stand in the woods, a dominoes table. { name, say (for the on-foot panel), go (its start card) }, or null.
   // Walked up to on foot, the game starts where it is and ends with you on foot; the biathlon is ridden, so it brings the bike.
   function venueAt(P) {
+    const bit = smallAt(P);
+    if (bit) return bit;
     const shop = doorAt(P.x, P.z);
     if (shop) return { name: shop.sign, say: isOpen(shop) ? 'opens the counter' : 'reads the note on the door', go: () => openStreetShop(shop) };
     const here = teeHere(P);
@@ -5756,6 +5780,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
       if (mode) Object.assign(mode, { wasJump: true, wasUse: true, wasR2: true, wasR3: true, wasMouse: true, wasPut: true, wasCall: true });
     },
     para: () => mode?.para ?? null, paraTick: dt => paraglide.tick(dt), paraRiding,   // the paraglider (paraFrame)
+    setSmall: s => { small = s; }, playing: () => mode?.play?.name ?? null,   // smallPlay.js
     rope: () => mode?.swing ?? null,   // the rope in hand, for swimMesh.js
     takeRope: h => { if (mode?.kind === 'foot') takeRope(h); },   // for poking at from the browser console
     game: () => mode?.para ? 'para' : mode?.kind === 'foot' && mode.seat ? 'seat' : mode?.kind ?? null,   // touch.js: which game's buttons the on-screen grid shows
@@ -5852,7 +5877,8 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     offers() {
       if (mode || run || speed() > 6) return [];
       const out = [], v = venueAt(bike), m = mail?.at(bike.x, bike.z), c = gunClub.at(bike);
-      if (v) out.push({ label: teeHere() ? 'disc golf' : golfTeeHere() ? 'mini golf' : c === 'disc' ? CLUB.disc.name : c === 'shop' ? CLUB.shop.name : v.table ? 'dominoes' : v.name.replace(/^The /, ''), go: v.go, card: true });
+      if (v?.small) out.push({ label: v.label, go: v.go, direct: true, where: v.name });
+      else if (v) out.push({ label: teeHere() ? 'disc golf' : golfTeeHere() ? 'mini golf' : c === 'disc' ? CLUB.disc.name : c === 'shop' ? CLUB.shop.name : v.table ? 'dominoes' : v.name.replace(/^The /, ''), go: v.go, card: true });
       if (atStore(bike.x, bike.z)) out.push({ label: SHOP.name, note: 'The corner store', go: () => openStore(), card: true });
       if (m) out.push({ label: m.kind === 'post' ? m.name : 'mailbox', note: 'Mail your finds home', go: () => mail.open(m), card: true });
       const fish = fishHere(), oru = speed() < 1.5 ? boatOffer?.(bike.x, bike.z) : null;
@@ -5969,7 +5995,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
       if (help.textContent !== words) help.textContent = words;   // written only when it changes: a new text node every frame is a layout every frame
       // On a touch screen the buttons say what they do and the line lies across a small view: it goes after twelve seconds of a game.
       if (helpOf !== mode.kind) { if (mode.kind === 'foot') state.settings.footTold = (state.settings.footTold || 0) + 1; helpOf = mode.kind; helpAge = 0; } else helpAge += dt;   // on foot, only for a few seconds, the first few times
-      help.style.display = help.textContent && !(mode.kind === 'foot' && (mode.bag || mode.hangout || mode.para)) && !((fingers() && !aim.pad || mode.kind === 'paint' || mode.kind === 'foot') && helpAge > (mode.kind === 'foot' ? ((state.settings.footTold || 0) > 5 ? 0 : 9) : 12)) ? 'block' : 'none';   // the open bag has its own keys
+      help.style.display = help.textContent && !(mode.kind === 'foot' && (mode.bag || mode.hangout || mode.para || mode.play)) && !((fingers() && !aim.pad || mode.kind === 'paint' || mode.kind === 'foot') && helpAge > (mode.kind === 'foot' ? ((state.settings.footTold || 0) > 5 ? 0 : 9) : 12)) ? 'block' : 'none';   // the open bag has its own keys
       turnMills(dt);
       if (mode.kind !== 'golf') { golfClock += dt; golfLooks.frame(golfClock, dt, camera.position); }
       if (mode.kind !== 'foot') footUI(false);

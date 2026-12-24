@@ -83,8 +83,8 @@ const bellFence = () => ({ w: 0, d: 0, solids: [], floors: [], seats: [] });    
 
 // ---- the big swing ----
 // The bough is `top` over the ground, the ropes `L` long, the plank hangs `seat` off the ground; the trunk stands beside it. You swing along z.
-export const SWING = { top: 5.7, L: 5.12, seat: 0.58, trunk: [-2.7, -0.25], gap: 0.27, most: 1.2 };
-const bigSwing = () => ({ w: 7.5, d: 7, floors: [], seats: [], solids: [{ x: SWING.trunk[0], z: SWING.trunk[1], w: 1, d: 1, h: 5 }, { x: -3.9, z: 1.5, w: 0.5, d: 0.5, h: 0.4 }] });
+export const SWING = { far: 7.2, top: 5.7, L: 5.12, seat: 0.58, trunk: [-2.7, -0.25], gap: 0.27, most: 1.2 };
+const bigSwing = () => ({ w: 7.5, d: 7, open: [[0, 7, 2, 4]], floors: [], seats: [], solids: [{ x: SWING.trunk[0], z: SWING.trunk[1], w: 1, d: 1, h: 5 }, { x: -3.9, z: 1.5, w: 0.5, d: 0.5, h: 0.4 }] });
 export const swingOn = () => ({ phase: 'on', th: -0.42, om: 0, t: 0, high: 0, over: 0 });     // walked back a step or two, and feet up
 // A step. y: the stick, forward 1 to back -1; go: let go. ground(z) is the land's height out along the swing, over the ground under it. Gives back 'off', 'down' (landed), 'top' (at the end of a
 // swing) or null. x is not in it: you go where it goes. While flying, z and y are where the seat of your trousers is.
@@ -114,7 +114,7 @@ export function swingStep(s, { y = 0, go = false } = {}, dt, ground = flat) {
 export const KITES = [
   { id: 'koi', name: 'the red fish', say: 'Red paper scales and a surprised eye.' },
   { id: 'bird', name: 'the big bird', say: 'Blue-grey, on split cane. The gulls have opinions about it.' },
-  { id: 'star', name: 'the patchwork one', say: 'Made of nine shirts. You recognise one.' },
+  { id: 'star', name: 'the patchwork one', say: 'Made of nine shirts. You recognize one.' },
 ];
 export const KITE = { least: 7, most: 60, tie: [2.35, 0.9] };
 const kiteRack = () => ({ w: 5.6, d: 2.2, floors: [], seats: [], solids: [{ x: -0.3, z: 0, w: 3.5, d: 0.55, h: 1.7 }, { x: KITE.tie[0], z: KITE.tie[1], w: 0.22, d: 0.22, h: 1.2 }] });
