@@ -18,7 +18,7 @@ export const BALL_R = 0.03;        // a bit bigger than a real ball (21 mm) so i
 const TIKI = BALL_R / 9.13;        // metres here to one of its units
 export const CUP_R = 30 * TIKI;    // the cup, 10 cm: wide for the ball, as its is, since the ball runs far past a miss
 export const MAX_SPEED = 1.2 * 1800 * TIKI; // 7.1 m/s at a full meter: about 24 m of roll on flat felt, in 6.7 s
-export const METER_SWEEP = 1.55;   // s from empty to full, as the original's
+export const METER_SWEEP = 1.0;   // s from empty to full (a guess; the original's is 1.55. Finn, 2026-12-24: "should go up and down faster")
 const GRAV = 2400 * TIKI;          // 7.9 m/s², what a ball in the air falls with
 const G = 0.76 * GRAV;             // the slope's pull on a rolling one
 const AIR = 180 * TIKI, ROLL = 1.8 * AIR, SAND = 1000 * TIKI; // 0.59, 1.06 and 3.3 m/s² lost in the air, on felt and in a sand trap
