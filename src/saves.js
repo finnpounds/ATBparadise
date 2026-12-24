@@ -25,6 +25,7 @@ export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'setting
   'smokeTricks',   // smoke tricks done and the one last picked (smoketricks.js)
   'trickList', 'trickLine',   // the trick list and the longest line (tricklist.js)
   'ruler',   // the maps the mysterious ruler was found on (world.RULER, activities.js)
+  'radio',   // the tiny radio: whether one is on your bars, and which of its lines you have heard (radio.js)
   'myFrames',   // frames built for you at a framebuilder (framebuild.js)
   'lent',   // a kept bike out on loan (quests.js)
   'loot', 'myBars',   // how far a story game's good parts have come (loot.js), and bars you bent yourself (ownbars.js)

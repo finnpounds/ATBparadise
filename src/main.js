@@ -3661,6 +3661,8 @@ function placeOnFoot(x, z) {
   if (pals) return put('Your friends', pals.label, pals.go);
   const told = second?.offered(x, z)[0];
   if (told) return put('', told.words, told.go);
+  const lent = townNights?.offered(x, z);              // the box of radios on the library steps
+  if (lent) return put('', lent.words, lent.go);
   const order = orderHere(x, z, true);
   if (order) return { ...put('A work order', order.label, () => doOrder(order)), wet: true };   // some of them are in the water
   const tiny = q => put('', q.label, () => smallThing(q)), close = repairs.smallFirst(state, x, z);
@@ -4599,7 +4601,7 @@ function nextSaid() {
 // for the button to do. The last piece never takes a press, so nothing you do next has to wait for it.
 function moreSaid(free) {
   const you = activities.walker()?.position ?? bike, by = q => q && Math.hypot(q.x - you.x, q.z - you.z) < 8;
-  const on = !!speech && speech.line.n < speech.line.say.length - 1 && !!(free || speech.line.at || by(speech.line.turn));
+  const on = !!speech && !speech.line.air && speech.line.n < speech.line.say.length - 1 && !!(free || speech.line.at || by(speech.line.turn));
   if (on) speech.asked = performance.now();
   return on;
 }
@@ -5162,7 +5164,14 @@ function hearWorld(dt) {
   const { h, day } = daylight(), off = activities.busy() || crash;
   sound.ambient(dt, { mix: mix({ ...heard, leaves: lookHere.leaves, rain: shower, snowing: year.snowing, frozen: lookHere.frozen, t: year.life, h, dark: 1 - day, speed: off ? 0 : Math.hypot(bike.vx, bike.vz) }),
     side: heard.side, rate: cricketRate(year.life), speed: off ? 0 : Math.hypot(bike.vx, bike.vz), paused: settings.isOpen() || workshop.isOpen() || bigmap.isOpen() || dayPage.isOpen() || jobs.isOpen() || photo.busy() });
+  townNights?.frame(dt);
 }
+// The town's outdoor movie and its tiny radio (townNights.js), once the game is running, on a map with a town of its own.
+let townNights = null;
+if (ourTown?.of('library').length) setTimeout(() => import('./townNights.js').then(m => {
+  townNights = m.createNights({ scene, camera, world, town: ourTown, state, activities, album, map: MAP_ID, sound, bike, bikeMesh: () => bikeMesh, crashed: () => !!crash, daylight, busy: () => !!speech && !speech.line.air || sceneHolds(),
+    say: (who, words, secs) => { if (!speech || speech.line.air) { hush(); speech = { line: lineOf(who, '', words, secs, { passing: true, spoken: true, air: true }) }; sayPiece(); } } });
+}).catch(e => console.warn('town nights:', e)), 1500);
 
 const camGoal = new THREE.Vector3();
 let crash = null, crashThud = 0, ragdoll = null, upAt = -Infinity;   // a crash under way (ragdoll.js), when to thud again, the thrown rider's mesh, and when you last got up
