@@ -16,6 +16,12 @@ The chain while pedalling (`chain_slow.mp3`, `chain_quick.mp3`), made by the sam
 |---|---|---|---|
 | `chain_slow.mp3`, `chain_quick.mp3` | Bike Wheel Chain, #877131 | adamdavidsmith, Freesound | https://freesound.org/people/adamdavidsmith/sounds/877131/ |
 
+The freehub (`hub_tick.wav`, `hub_ratchet.wav`), single clicks cut out by `tools/make_clicks.py` from the page's preview file. The page said CC0 1.0 when it was read, on 2026-12-24:
+
+| File | Recording | By | Page |
+|---|---|---|---|
+| `hub_tick.wav`, `hub_ratchet.wav` | Bike freewheel 1, #161966 | donkpow, Freesound | https://freesound.org/people/donkpow/sounds/161966/ |
+
 Clicks (`shift_*.wav`): cut from our own ride footage by `tools/cut_sounds.py`.
 
 Everything else in the game is made by its own code (`src/soundkit.js`, `src/sound.js`).
