@@ -117,3 +117,8 @@ for (let pass = 0; pass < 2; pass++) for (let k = 0; k < 2600; k++) {
   const foot = Math.min(...PILES.map(p => Math.hypot(p[0] - x, p[1] - z) - 5.5 * p[2])), open = Math.min(onLake, onTable);
   GARDENS.push({ x: r1(x), z: r1(z), r: r1(r), k: open < 1.75 ? 'joshua' : pass && foot > 9 ? 'scrub' : foot < 12 || hash(k, 5) < 0.6 ? 'cactus' : 'scrub' });
 }
+// The tall ones, saguaros, two or three to a cactus garden and one now and then in the scrub: trees to the game (kind 3), so they are planted like any.
+export const SAGUAROS = GARDENS.flatMap((g, n) => Array.from({ length: g.k === 'cactus' ? Math.min(3, Math.round(g.r / 1.8)) : g.k === 'scrub' && hash(n, 3) < 0.3 ? 1 : 0 }, (_, i) => {
+  const a = 6.28 * hash(n, 21) + i * 2.4, d = g.r * (i ? 0.72 : 0.15);
+  return [r1(g.x + Math.sin(a) * d), r1(g.z + Math.cos(a) * d), r2(0.45 + 0.6 * hash(n, 31 + i) ** 1.4), 3];
+}));

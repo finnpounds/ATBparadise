@@ -1009,6 +1009,7 @@ const PLANTED = [];
   for (let i = 0; i < 9; i++) for (let j = 0; j < 7; j++) put(-212 + i * 11.5 + (j % 2) * 3, 216 + j * 11.5, 0.5 + R() * 0.12, 1, 2.4);        // the orchard, in rows
   put(612, -30, 1.7, 1); put(388, 187, 1.15, 1, 1.5);                                                                                      // the lone tree by the fire; the chickadee's
   { const [x, z] = back(56); put(x - C.left[0] * 7.6, z - C.left[1] * 7.6, 1.25, 1, 2); if (process.argv[2] === 'stat') console.log('corner tree', PLANTED.at(-1), C.lip); }
+  PLANTED.push(...DESERT.SAGUAROS);
   for (const x of [-173, -160, -136, -124]) PLANTED.push([x, 66.5, r2(0.72 + R() * 0.2), 1]);                                               // along the foot of the square
   for (const [x, z] of [[-540, -6], [-556, 48], [-640, 36], [-520, 70]]) put(x, z, 1.2 + R() * 0.4);
   for (let k = 0; k < 34; k++) { const a = R() * 6.283, r = 34 + R() * 60; put(185 + Math.cos(a) * r * 1.25, -447 + Math.sin(a) * r * 0.8, 0.6 + R() * 0.5, 0); }          // larches round the tarn

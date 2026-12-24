@@ -11,6 +11,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `tools/squeeze.mjs` | Draws a made-up map's 2 km plan in to a smaller square: a smooth, one-way map from the plan to the ground (`at`) and back (`plan`), by a few knots on each axis. Paradise Valley and Ridge and Gap use it. |
 | `src/trailshape.js`, `src/trailkeep.js`, `src/trailstill.js` | Opening the trails (`openTrails` in world.js): how a line's sharp bends are eased onto wider arcs and its ground graded; what holds a line where it is (`trailKeep`); where neither line nor width changes (`trailStill`). No rendering. |
 | `tools/bermride.mjs`, `tools/slam.mjs` | Rides every berm and a sample of plain corners on a map with the stick slammed over, as a player does, and says how many are got round (`MAP=fourwinds node tools/bermride.mjs`, about a minute; name an older physics file in `src/` to compare). check.mjs uses slam.mjs too. |
+| `tools/flowline.mjs` | Rides whole lines of linked banks from end to end as four kinds of rider at three speeds (`MAP=homespoke node tools/flowline.mjs "Halfpipe"`; `-t` prints the ride, `-j` its jerks). |
 | `tools/flowspots.mjs` | Searches Four Winds for flow zone spots (`layFlow({ search: true })`, about 30 s) and prints the `FLOW_SPOTS` line for world.js. |
 | `tools/latetrail.mjs` | Routes a late trail down from a lift's top (`MAP=fourwinds node tools/latetrail.mjs "Kasumi Chair" 0.16`, about 40 s) and prints its points for `LATE_TRAILS` in world.js. |
 | `src/maps.js` | The maps there are, and which one this visit uses (settings screen, `?map=`, or `MAP=` in node). |
@@ -227,6 +228,9 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/touch.js` | On-screen controls: the stick, brake strips and each game's own buttons, mostly sent as key presses. |
 | `tools/notes.mjs` | The notes themselves: checks that CLAUDE.md stays short and `docs/` is all listed, and finds every entry about a word or a file (`node tools/notes.mjs berm`). |
 | `src/homespoke.js`, `tools/build_homespoke.mjs` | Homespoke, the map of "Second Best Day Ever", and what writes it (about 15 s; `stat` prints every trail, `places FILE` the story's spots). Change the tool, never the map. |
+| `tools/homespoke_desert.mjs` | Homespoke's desert corner: its four lines, the rock round them, pools, piles, ridges, sights and where plants stand. Read by `tools/build_homespoke.mjs`. |
+| `src/homeDesert.js` | What stands there: boulder piles, badland ridges, the cracks of the dry lake, and the solid boxes of the first two. Loaded by `src/ownBuildings.js`. |
+| `src/slickrock.js` | The colors of bare sandstone where a biome is `slick`: thin level beds, and the tire stripe along a line. |
 | `src/ownBuildings.js`, `src/ownSizes.js`, `tools/own_sizes.mjs` | Buildings and street pieces a map has of its own (`own: 'kind'`, `places.pieces`): found, stood on the land, their windows lit of an evening (`window.ownTown`). Sizes, floors and walls are written to ownSizes.js by the tool, for world.js and floors.js. |
 | `src/homeMesh.js`, `src/townhouses.js`, `src/publicMesh.js`, `src/countryBuildings.js` | Homespoke's buildings: his house; the houses on Spoke Street and the triple-deckers; the library, pharmacy, station, town hall, shops and square; the hut, light, barns, docks and walls. |
 | `src/homeMeadows.js` | Homespoke's big things out in the open, meshes only: the great oaks and their tire swing, boulders, flower drifts, picnic tables, kites, the flags at the top. |
