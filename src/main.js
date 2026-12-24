@@ -510,7 +510,7 @@ function skyNow(dt, going) {
   for (const o of bikeMesh.userData.headLenses ?? []) o.material.color.setHex(wornOn ? worn.tint : 0xdfe3e8);
   for (const t of townLights) t.light(night, state.clock);
   nightNow = night;
-  ourTown?.frame(night, state.clock, (x, z) => look.at(x, z).snow, camera.position, performance.now() / 1000, state.year, (x, z) => look.at(x, z));
+  ourTown?.frame(night, state.clock, (x, z) => look.at(x, z).snow, camera.position, performance.now() / 1000, (x, z) => look.at(x, z));
   for (const h of harbour) h.frame(performance.now() / 1000);
   // The rear light glows after dark (and a flashing one flashes: twice a second, mostly on).
   for (const m of bikeMesh.userData.tails ?? []) m.emissiveIntensity = night > 0.3 ? (m.userData.tailLens.blink && (performance.now() % 500) > 330 ? 0.15 : 2.2) * Math.min(1, (night - 0.3) / 0.2) : 0;

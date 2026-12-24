@@ -23,6 +23,7 @@ export const SIZES = {
   townhall: { w: 15, d: 11, h: 15, reach: 7.2, solids: [{ x: 0, z: -1.1, w: 15, d: 8.8, h: 10 }, ...[-4.7, -1.75, 1.75, 4.7].map(x => ({ x, z: 5.05, w: 0.5, d: 0.5, h: 4.4 }))],
     floors: [{ x: 0, z: 4.4, w: 10.6, d: 2.2, y: 0.6 }, { x: 0, z: 5.7, w: 5, d: 0.4, y: 0.4, steps: true }, { x: 0, z: 6.1, w: 5, d: 0.4, y: 0.2, steps: true }] },
   shopbrick: { w: 11, d: 10, h: 9, reach: 6.6, floors: [] },
+  frameshop: { w: 8, d: 6, h: 3.4, reach: 5, floors: [] },
   shopwood: { w: 9, d: 9, h: 7, reach: 6.2, floors: [{ x: 0, z: 5.2, w: 8.6, d: 1.6, y: 0.18 }] },
   // Not buildings: what squareSet, busStop and the rest take up.
   square: { w: 50, d: 44, clear: { x: 0, z: 0, w: 24, d: 18 }, tree: { x: -18.4, z: 1, r: 1.6 },          // tree: room for the big maple's trunk inside its ring
@@ -34,10 +35,10 @@ export const SIZES = {
 };
 
 import * as THREE from 'three';
-import { ROOMS, dinerRoom, libraryRoom, pharmacyRoom, stationRoom } from './townRooms.js';
+import { ROOMS, dinerRoom, frameRoom, libraryRoom, pharmacyRoom, stationRoom } from './townRooms.js';
 
 // ---- One material for all of it ------------------------------------------------------------------------------------------------------
-const PLAIN = 0, BRICK = 1, CLAP = 2, SHINGLE = 3, PAVER = 4, ASHLAR = 5, BOARDS = 6, SEAM = 7, SETT = 8, SIGN = 9, GRIT = 10, INSIDE = 11, POLE = 12, TIME = { value: 0 };     // POLE: a barber's stripes, turning by TIME (tick); its uv goes 0 to 1 round, and in metres up
+const PLAIN = 0, BRICK = 1, CLAP = 2, SHINGLE = 3, PAVER = 4, ASHLAR = 5, BOARDS = 6, SEAM = 7, SETT = 8, SIGN = 9, GRIT = 10, INSIDE = 11, POLE = 12, TORCH = 13, TIME = { value: 0 };     // POLE: a barber's stripes, turning by TIME (tick); its uv goes 0 to 1 round, and in metres up. TORCH: what a gas flame lights, never quite steady
 const SHEET = { W: 2048, H: 2048, c: null, x: 4, y: 4, row: 0, had: new Map(), map: { value: null } };
 // A name or a notice painted into the town's one sheet: its corners there. The same one asked for twice is painted once.
 function painted(key, w, h, paint) {
@@ -67,18 +68,18 @@ vec2 pmCourse( vec2 q, vec2 b, float e, vec2 f ) {
 }
 vec3 pmSkin( vec3 c, vec3 s, vec2 f ) {
 	int k = int( s.z + 0.5 ); vec2 q = s.xy;
-	if ( k == 0 || k == 9 || k == 11 ) return c;
+	if ( k == 0 || k == 9 || k == 11 || k == 13 ) return c;
 	if ( k == 12 ) { float a = fract( q.x + q.y * 1.1 - townTime * 0.3 ); return a < 0.2 ? vec3( 0.55, 0.03, 0.03 ) : a > 0.5 && a < 0.7 ? vec3( 0.03, 0.08, 0.32 ) : c; }
 	float foot = 1.0;
 	if ( k == 1 || k == 2 || k == 5 ) foot = mix( 0.84, 1.0, smoothstep( 0.0, 0.9, q.y ) );      // walls are a little grubbier at the foot
-	if ( k == 1 ) { vec2 m = pmCourse( q, vec2( 0.3, 0.1 ), 0.006, f ); float n = 1.0 - smoothstep( 0.03, 0.09, f.y ); c *= 1.0 + ( m.x - 0.5 ) * 0.42 * n; c = mix( c, c * 0.55 + vec3( 0.16, 0.14, 0.12 ), m.y * 0.55 * n ); }
+	if ( k == 1 ) { vec2 mu = pmCourse( q, vec2( 0.3, 0.1 ), 0.006, f ); float n = 1.0 - smoothstep( 0.03, 0.09, f.y ); c *= 1.0 + ( mu.x - 0.5 ) * 0.42 * n; c = mix( c, c * 0.55 + vec3( 0.16, 0.14, 0.12 ), mu.y * 0.55 * n ); }
 	else if ( k == 2 ) { float n = 1.0 - smoothstep( 0.04, 0.12, f.y ), r = fract( q.y / 0.17 ); c *= 1.0 - n * ( 0.34 * smoothstep( 0.8, 0.96, r ) - 0.05 * ( 1.0 - r ) ); }
-	else if ( k == 3 ) { vec2 m = pmCourse( q, vec2( 0.3, 0.24 ), 0.008, f ); float n = 1.0 - smoothstep( 0.07, 0.22, f.y ); c *= 1.0 + n * ( ( m.x - 0.5 ) * 0.36 - 0.3 * m.y - 0.14 * fract( q.y / 0.24 ) ); }
-	else if ( k == 4 ) { vec2 m = pmCourse( q, vec2( 0.34, 0.17 ), 0.008, f ); float n = 1.0 - smoothstep( 0.05, 0.16, max( f.x, f.y ) ); c *= 1.0 + n * ( ( m.x - 0.5 ) * 0.4 - 0.3 * m.y ); }
-	else if ( k == 5 ) { vec2 m = pmCourse( q, vec2( 0.9, 0.38 ), 0.01, f ); float n = 1.0 - smoothstep( 0.1, 0.35, f.y ); c *= 1.0 + n * ( ( m.x - 0.5 ) * 0.14 - 0.24 * m.y ); }
+	else if ( k == 3 ) { vec2 mu = pmCourse( q, vec2( 0.3, 0.24 ), 0.008, f ); float n = 1.0 - smoothstep( 0.07, 0.22, f.y ); c *= 1.0 + n * ( ( mu.x - 0.5 ) * 0.36 - 0.3 * mu.y - 0.14 * fract( q.y / 0.24 ) ); }
+	else if ( k == 4 ) { vec2 mu = pmCourse( q, vec2( 0.34, 0.17 ), 0.008, f ); float n = 1.0 - smoothstep( 0.05, 0.16, max( f.x, f.y ) ); c *= 1.0 + n * ( ( mu.x - 0.5 ) * 0.4 - 0.3 * mu.y ); }
+	else if ( k == 5 ) { vec2 mu = pmCourse( q, vec2( 0.9, 0.38 ), 0.01, f ); float n = 1.0 - smoothstep( 0.1, 0.35, f.y ); c *= 1.0 + n * ( ( mu.x - 0.5 ) * 0.14 - 0.24 * mu.y ); }
 	else if ( k == 6 ) { float r = q.x / 0.16, a = fract( r ), n = 1.0 - smoothstep( 0.04, 0.13, f.x ); c *= 1.0 + n * ( ( pmHash( vec2( floor( r ), 3.0 ) ) - 0.5 ) * 0.22 - 0.4 * ( 1.0 - smoothstep( 0.04, 0.04 + f.x / 0.16 + 0.03, min( a, 1.0 - a ) ) ) ); }
 	else if ( k == 7 ) { float a = fract( q.x / 0.5 ), n = 1.0 - smoothstep( 0.1, 0.34, f.x ); c *= 1.0 + n * ( 0.16 * smoothstep( 0.1, 0.0, a ) - 0.22 * smoothstep( 0.88, 1.0, a ) ); }
-	else if ( k == 8 ) { vec2 m = pmCourse( q, vec2( 0.26, 0.24 ), 0.012, f ); float n = 1.0 - smoothstep( 0.05, 0.18, max( f.x, f.y ) ); c *= 1.0 + n * ( ( m.x - 0.5 ) * 0.26 - 0.26 * m.y ); }
+	else if ( k == 8 ) { vec2 mu = pmCourse( q, vec2( 0.26, 0.24 ), 0.012, f ); float n = 1.0 - smoothstep( 0.05, 0.18, max( f.x, f.y ) ); c *= 1.0 + n * ( ( mu.x - 0.5 ) * 0.26 - 0.26 * mu.y ); }
 	else if ( k == 10 ) { float n = 1.0 - smoothstep( 0.05, 0.2, max( f.x, f.y ) ); c *= 1.0 + n * 0.22 * ( pmHash( floor( q * 9.0 ) ) - 0.5 ); }
 	return c * foot;
 }`;
@@ -99,7 +100,7 @@ function material(ground) {
         .replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvSkin = skin; vShine = shine; vRay = ( modelMatrix * vec4( position, 1.0 ) ).xyz - cameraPosition;');
       shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\n' + PATTERN)
         .replace('#include <color_fragment>', '#include <color_fragment>\n\tvec2 pmF = fwidth( vSkin.xy ); vec4 pmSign = texture2D( townSheet, vSkin.xy ); bool pmIs = vSkin.z > 8.5 && vSkin.z < 9.5;\n\tif ( pmIs ) diffuseColor.rgb *= pmSign.rgb; else diffuseColor.rgb = pmSkin( diffuseColor.rgb, vSkin, pmF );')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += vShine * ( pmIs ? pmSign.rgb * pmSign.rgb : vSkin.z > 11.5 ? diffuseColor.rgb : vec3( 1.0 ) );\n' + PANE_SKY);
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += vShine * ( pmIs ? pmSign.rgb * pmSign.rgb : vSkin.z > 12.5 ? vec3( 0.88 + 0.12 * sin( townTime * 31.0 ) + 0.2 * pmHash( vec2( floor( townTime * 13.0 ), 5.0 ) ) ) : vSkin.z > 11.5 ? diffuseColor.rgb : vec3( 1.0 ) );\n' + PANE_SKY);
     };
     m.customProgramCacheKey = () => 'public';
     return m;
@@ -415,6 +416,11 @@ const things = {
     K.rod([-0.08, 0.28, 0.05], [0.03, 0.16, 0.06], 0.012, 0x9aa0a0, 3, q); K.box(-0.02, 0.14, 0.05, 0.1, 0.17, 0.14, 0x33363a);
     if (o.basket) { K.box(0.42, 0.72, -0.16, 0.72, 0.94, 0.16, 0xb08a54, { skip: 'u' }); K.box(0.45, 0.8, -0.13, 0.69, 0.9, 0.13, 0x7a5a34); }
   },
+  frame(K, color, { n = 4, fork = true, w = 0.018 } = {}) {                    // a frame with nothing on it, the middle of it at the origin, its head toward +x
+    const y = -0.55, bb = [-0.08, 0.28 + y, 0], seat = [-0.24, 0.84 + y, 0], head = [0.36, 0.82 + y, 0], low = [0.4, 0.68 + y, 0], q = { snow: 0 };
+    for (const [a, b] of [[bb, seat], [[-0.225, 0.79 + y, 0], [0.365, 0.79 + y, 0]], [bb, low], [head, low]]) K.rod(a, b, w, color, n, q);
+    for (const s of [-1, 1]) { const hub = [-0.52, 0.33 + y, s * 0.06]; K.rod([-0.08, 0.28 + y, s * 0.03], hub, w * 0.6, color, 3, q); K.rod([-0.225, 0.79 + y, s * 0.02], hub, w * 0.5, color, 3, q); if (fork) K.rod([0.4, 0.68 + y, s * 0.045], [0.53, 0.33 + y, s * 0.05], w * 0.7, color, 3, q); }
+  },
   wheel(K, R = 0.33, tyre = 0x2a2724) {                                       // hung on a wall, facing +z
     const n = 14, P = (r, t) => [r * Math.cos(t), r * Math.sin(t), 0.03];
     for (let i = 0; i < n; i++) { const a = i * Math.PI * 2 / n, b = (i + 1) * Math.PI * 2 / n; K.face([P(R - 0.05, a), P(R, a), P(R, b), P(R - 0.05, b)], tyre, { snow: 0 }); K.face([P(R - 0.075, a), P(R - 0.05, a), P(R - 0.05, b), P(R - 0.075, b)], 0xc9ccc8, { snow: 0 }); if (i % 2) K.face([P(0.02, a), P(R - 0.07, a + 0.015), P(R - 0.07, a + 0.05)], 0xb9bdbb, { snow: 0 }); }
@@ -441,7 +447,7 @@ const things = {
   pipe(K, x, y0, y1, z) { K.box(x - 0.05, y0 + 0.15, z, x + 0.05, y1, z + 0.09, 0x6a6f6c, { skip: 'b' }); K.box(x - 0.05, y0 + 0.05, z, x + 0.05, y0 + 0.16, z + 0.24, 0x6a6f6c); for (const k of [0.3, 0.7]) K.box(x - 0.08, y0 + (y1 - y0) * k, z, x + 0.08, y0 + (y1 - y0) * k + 0.05, z + 0.1, 0x575c59, { skip: 'b' }); },
   chimney(K, x, z, y0, y1, w = 0.7, d = 0.7, color = 0x8f4b3b) { K.box(x - w / 2, y0, z - d / 2, x + w / 2, y1 - 0.24, z + d / 2, color, { tex: BRICK, skip: 'd' }); K.box(x - w / 2 - 0.07, y1 - 0.24, z - d / 2 - 0.07, x + w / 2 + 0.07, y1 - 0.08, z + d / 2 + 0.07, STONE); for (const e of w > 0.8 ? [-0.2, 0.2] : [0]) K.lathe([[0.13, 0], [0.1, 0.34], [0, 0.3]], 7, 0xb0603f, x + e, y1 - 0.08, z); },
 };
-Kit.prototype.things = things;                                                // townRooms.js furnishes its rooms with them
+Object.assign(Kit.prototype, { things, TORCH });                                                // townRooms.js furnishes its rooms with them
 // A hanging sign's shape, cut out and painted, on an iron arm: seen from up and down the street.
 const ICONS = {
   bikes: K => things.wheel(K, 0.42, 0xc0392b), coop: K => { K.in(-0.12, -0.05, 0, 0, () => things.wheel(K, 0.3, 0x35543a)); K.in(0.2, 0.12, 0.02, 0, () => things.wheel(K, 0.2, BRASS)); },
@@ -811,6 +817,38 @@ function shopWood(o = {}) {
   return K.finish({ hours: HOURS[shop] });
 }
 
+// The framebuilder's: an old tin workshop with its gable to the square, a steel window right across it, and the torch lit inside.
+function frameShop(o = {}) {
+  const K = new Kit((o.seed ?? 1) + 120), W = 4, F = 3, Bk = -3, eave = 2.85, rise = 1.45, wall = o.color ?? 0x7f9296, steel = 0x2b3638, roof = o.roof ?? 0x8a5a44, trim = o.trim ?? 0xe9dfc6, door = 0xc9782e, foot = 0.5;
+  frameRoom(K, { W, F, Bk, top: eave - 0.05 });
+  const glass = (u, w, id, mx, more) => ({ u, y: 0.85, w, h: 1.85, id, frame: steel, sash: steel, mx, my: 4, head: 0, sill: 1, d: 0.12, room: 'shop', ...more }), low = (h, cut) => { const at = [-h, ...cut, h]; for (let i = 0; i < at.length; i += 2) { K.box(at[i], 0, 0, at[i + 1], foot, 0.07, 0x9a5a44, { skip: 'bd', tex: BRICK }); K.box(at[i] - 0.02, foot, 0, at[i + 1] + 0.02, foot + 0.07, 0.11, STONE, { skip: 'b' }); } };
+  K.in(0, 0, F, 0, () => {
+    K.wall(-W, 0, W, eave, wall, SEAM, [glass(-1.25, 4.3, 'shop-a', 7), { u: 2.45, y: 0, w: 1.75, h: 2.5, draw: (k, q) => doorway(k, { ...q, id: 'door', two: true, deep: 0.12, color: door, frame: trim, glass: 0.52, shop: true, room: 'shop' }) }]);
+    K.face([[-W, eave, 0], [W, eave, 0], [0, eave + rise, 0]], wall, { tex: SEAM }); low(W, [1.45, 3.45]);
+    K.box(-W, eave - 0.06, 0, W, eave + 0.04, 0.07, trim, { skip: 'b' });
+    // its name, painted on boards by whoever was handiest, with a frame drawn on it
+    K.box(-2.2, eave + 0.12, 0, 2.2, eave + 0.74, 0.06, 0x23404a, { skip: 'b' }); K.in(0, eave + 0.43, 0.066, 0, () => K.sign(o.sign ?? 'The Frame Shop', 4.3, 0.56, { key: 'frame', bg: 0x23404a, glow: 0.3, paint(g, w, h) {
+      g.strokeStyle = '#e89a4a'; g.lineWidth = 0.035; g.lineCap = g.lineJoin = 'round'; g.beginPath(); for (const l of [[[0.48, 0.4], [0.66, 0.43], [0.58, 0.14], [0.48, 0.4]], [[0.66, 0.43], [0.95, 0.19], [0.92, 0.11], [0.585, 0.16]], [[0.95, 0.19], [1.03, 0.4]]]) l.forEach(([x, y], i) => (i ? g.lineTo(x - 0.22, y) : g.moveTo(x - 0.22, y))); g.stroke();
+      g.fillStyle = '#f6e7c2'; g.textAlign = 'left'; g.textBaseline = 'middle'; const t = String(o.sign ?? 'The Frame Shop'); g.font = '700 100px Georgia, serif'; const k = Math.min(0.0042, (w - 1.25) / g.measureText(t).width); g.save(); g.translate(1.02, h * 0.53); g.scale(k, k); g.fillText(t, 0, 0); g.restore();
+    } }));
+    for (const x of [-1.3, 1.3]) things.lamp_arm(K, x, eave + 0.72, 0.03, 0.5);
+  });
+  for (const s of [1, -1]) K.in(s * W, 0, 0, s * Math.PI / 2, () => { K.wall(-F, 0, F, eave, wall, SEAM, [glass(-s * 0.9, 2.4, s > 0 ? 'shop-b' : 'shop-c', 4)]); low(F, []); });
+  K.in(0, 0, Bk, Math.PI, () => { K.wall(-W, 0, W, eave, wall, SEAM, [backDoor(-2.4), { u: 1.6, y: 1.3, w: 1.6, h: 1, frame: steel, mx: 4, my: 2, head: 0 }]); K.face([[-W, eave, 0], [W, eave, 0], [0, eave + rise, 0]], wall, { tex: SEAM }); });
+  for (const x of [-W, W]) for (const z of [F, Bk]) K.box(x - 0.07, 0, z - 0.07, x + 0.07, eave, z + 0.07, trim, { skip: 'du' });
+  K.in(0, 0, 0, Math.PI / 2, () => gable(K, -F, -Bk, -W, W, eave, rise, roof, trim, { over: 0.35, end: 0.4, tex: SEAM }));
+  // a stovepipe with its hat on, on three legs
+  K.post(0.13, 1.7, 0x4a5254, -2.3, eave + 0.3, -1.6, 7); K.lathe([[0.26, 0], [0, 0.2]], 7, 0x4a5254, -2.3, eave + 2.08, -1.6); for (let i = 0; i < 3; i++) K.rod([-2.3 + 0.11 * Math.sin(i * 2.1), eave + 1.95, -1.6 + 0.11 * Math.cos(i * 2.1)], [-2.3 + 0.2 * Math.sin(i * 2.1), eave + 2.12, -1.6 + 0.2 * Math.cos(i * 2.1)], 0.012, IRON, 3);
+  // out front: the bike it all started with, a rack of offcuts, a drum of flowers, a sawhorse with a frame drying on it
+  K.in(-3.0, 0, F + 0.42, 0, () => things.bike(K, 0xc9782e, { saddle: 0xb0683a, tyre: 0xb98a55, plain: true, n: 14 }), -0.12);
+  K.in(-0.75, 0, F + 1.0, 0.15, () => { for (const e of [-0.42, 0.42]) { for (const z of [-0.24, 0.24]) K.rod([e, 0.72, 0], [e, 0, z], 0.025, 0x9a7448, 4); } K.rod([-0.6, 0.73, 0], [0.6, 0.73, 0], 0.035, 0x9a7448, 4); K.in(0.02, 1.0, 0, 0, () => things.frame(K, 0x3f8f8a, { w: 0.022 })); });
+  things.tub(K, 1.15, F + 0.5, 1); things.board(K, 3.75, F + 1.15, -0.15, 'Made\nto fit', 0x23404a);
+  K.in(W + 0.3, 0, -1.9, 0, () => { K.box(-0.22, 0, -0.5, 0.22, 0.55, 0.5, 0x6a7a5a, { skip: 'ud' }); for (let i = 0; i < 8; i++) K.rod([-0.12 + (i % 3) * 0.12, 0.1, -0.4 + i * 0.11], [-0.16 + (i % 3) * 0.14, 1.25 + (i * 7 % 5) * 0.16, -0.42 + i * 0.115], 0.018, [0xb9c0c2, 0x8f979a, 0xc98a5a][i % 3], 4); });
+  // the big one over the door
+  K.in(0, eave + 0.92 + 1.02, F + 0.62, 0.0, () => { K.in(0, 0, 0, 0, () => { const c = door, S = 2.3, y = -0.55, P = (x, v) => [x * S, (v + y) * S * 0.82, 0], q = { snow: 0 }; for (const [a, b] of [[P(-0.08, 0.28), P(-0.24, 0.86)], [P(-0.225, 0.79), P(0.365, 0.79)], [P(-0.08, 0.28), P(0.4, 0.66)], [P(0.355, 0.86), P(0.405, 0.62)]]) K.rod(a, b, 0.055, c, 6, q); for (const s of [-1, 1]) { const f = ([a, b], z) => [a, b, z * s]; K.rod(f(P(-0.08, 0.28), 0.06), f(P(-0.52, 0.33), 0.13), 0.035, c, 4, q); K.rod(f(P(-0.225, 0.79), 0.04), f(P(-0.52, 0.33), 0.13), 0.03, c, 4, q); K.rod(f(P(0.405, 0.62), 0.09), f(P(0.54, 0.33), 0.1), 0.04, 0xd8dcda, 4, q); } }); });
+  for (const x of [-0.45, 0.75]) K.rod([x, eave + rise * 0.8, F - 0.05], [x, eave + 1.62 + (x > 0 ? 0.4 : -0.0), F + 0.6], 0.03, IRON, 4);
+  return K.finish({ hours: { shut: 23, opens: 7 } });
+}
 // The diner: a railway car set down on the corner, chrome and red, with its lights on. The front is one long run of glass and you see all of it.
 function diner(K, sign) {
   const W = 4.5, F = 4.4, Bk = -4.5, y0 = 0.18, top = 3.35, red = 0xb3282e, chrome = 0xc9d2d4, cream = 0xf4ecd8, Z = (F + Bk) / 2, d = (F - Bk) / 2, glass = { frame: 0xe4e9ea, sash: 0xe4e9ea, head: 0, sill: 0, my: 1, room: 'shop', d: 0.1 };
@@ -1160,4 +1198,4 @@ export function squareSet(o = {}) {
   return g;
 }
 
-export const OWN = Object.fromEntries(Object.entries({ library, pharmacy, station, townhall: townHall, shopbrick: shopBrick, shopwood: shopWood }).map(([k, draw]) => [k, { ...SIZES[k], draw }]));
+export const OWN = Object.fromEntries(Object.entries({ library, pharmacy, station, townhall: townHall, shopbrick: shopBrick, shopwood: shopWood, frameshop: frameShop }).map(([k, draw]) => [k, { ...SIZES[k], draw }]));

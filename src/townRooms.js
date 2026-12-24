@@ -209,3 +209,31 @@ export function dinerRoom(K, { W, F, y, top }) {
     mug(K, 2.05, 0.91, 3.4); mug(K, -3.2, 0.91, 3.2); for (const x of [-3.18, -2.02, 2.02, 3.18]) pendant(K, x, 2.25, 3.4, top, red, 0.19); for (const x of [-3, -1, 1, 3]) pendant(K, x, 2.45, bar - 0.2, top, 0x7fb8b4, 0.19);
   });
 }
+
+// ---- The framebuilder's: a jig by the window with a frame in it and the torch on its rest, frames in the raw overhead ----
+export function frameRoom(K, { W, F, Bk, top }) {
+  const x0 = 0.12 - W, x1 = -x0, z0 = Bk + 0.5, z1 = F - 0.14, raw = 0xaab2b4, dull = 0x4c5a60, T = K.TORCH, jx = -1.5, jz = 0.9;
+  K.room('shop', [[-1.6, 2.5, 0.4, 3.6, 0.6], [1.9, 2.5, 0.2, 3.4, 0.6], [jx + 0.42, 1.3, jz, 2.2, 0.75], [2.9, 0.8, -1.7, 1.5, 0.5]], () => {
+    shell(K, { x0, x1, y1: top, z0, z1, floor: 0x9a938a, nx: 8, nz: 5, wall: 0xcfc0a0, dado: 0x5f7a78, dh: 0.9, ceil: 0xc9b48c, sides: 'blrf' });
+    // the back wall: pegboard with every tool in its own outline, a bench under it, a vise, and drawers of lugs
+    K.sheet([x0 + 0.25, 1.25, z0 + 0.03], [1.9, 1.25, z0 + 0.03], [x0 + 0.25, 2.45, z0 + 0.03], 6, 2, 0xb98a55, { tex: T }); K.box(x0, 0.85, z0, 2.0, 0.95, z0 + 0.62, OAK, { skip: 'bl' }); for (const x of [x0 + 0.1, -0.9, 1.85]) K.box(x - 0.06, 0.05, z0 + 0.45, x + 0.06, 0.85, z0 + 0.57, WOOD, { skip: 'du' });
+    for (let i = 0; i < 12; i++) { const x = x0 + 0.5 + i * 0.42, L = [0.5, 0.34, 0.62, 0.42][i % 4], v = 2.32; card(K, x - 0.022, v - L, x + 0.022, v, z0 + 0.045, [0x8a5a30, 0x4a5254, 0xc0392b][i % 3]); card(K, x - 0.07, v - L - 0.12, x + 0.07, v - L + 0.02, z0 + 0.05, [0xc9ced0, 0x6a7276, 0xc9ced0, 0xe8b64a][i % 4]); }
+    K.box(-0.4, 0.95, z0 + 0.32, -0.05, 1.18, z0 + 0.6, 0x35607a); K.rod([-0.22, 1.02, z0 + 0.6], [-0.22, 1.02, z0 + 0.82], 0.02, STEEL, 4); for (let j = 0; j < 2; j++) for (let i = 0; i < 5; i++) { card(K, x0 + 0.3 + i * 0.34, 0.45 + j * 0.2, x0 + 0.6 + i * 0.34, 0.62 + j * 0.2, z0 + 0.63, 0x4f7a5a); card(K, x0 + 0.42 + i * 0.34, 0.52 + j * 0.2, x0 + 0.48 + i * 0.34, 0.56 + j * 0.2, z0 + 0.635, BRASS); }
+    mug(K, 0.6, 0.95, z0 + 0.4, 0xc99a3a); K.lathe([[0.09, 0], [0.09, 0.2]], 6, 0xc0392b, 1.1, 0.95, z0 + 0.3); for (let i = 0; i < 5; i++) K.rod([1.1 + (i - 2) * 0.03, 1.1, z0 + 0.3], [1.1 + (i - 2) * 0.07, 1.4 + 0.05 * (i % 2), z0 + 0.3], 0.012, [WOOD, STEEL][i % 2], 3);
+    // frames along two rails under the roof, most of them bare steel, one in primer, three painted
+    for (const [z, y, list] of [[1.75, 2.28, [dull, 0xc9782e, dull]], [-0.9, 2.28, [0x8a4a3c, dull, 0x2f7f7a, dull, 0xd9a02a]]]) { K.rod([x0, y + 0.42, z], [x1, y + 0.42, z], 0.025, IRON, 4); list.forEach((c, i) => K.in(x0 + 0.85 + i * (x1 - x0 - 1.7) / (list.length - 1), y, z, 0.25 - (i % 3) * 0.25, () => { K.rod([0, 0.24, 0], [0, 0.42, 0], 0.01, IRON, 3); K.things.frame(K, c, { w: 0.026, fork: i % 2 === 0 }); }, 0, 0.1 * ((i % 3) - 1))); }
+    // the jig: a steel post and a beam, the frame clamped in it, its head joint still cherry red, and the torch burning on its rest
+    K.in(jx, 0.05, jz, 0.12, () => {
+      K.lathe([[0.34, 0], [0.3, 0.06], [0.06, 0.1], [0.055, 0.86]], 8, 0x35607a); K.box(-0.78, 0.84, -0.13, 0.72, 0.92, -0.05, 0x35607a, { skip: '' }); for (const x of [-0.6, -0.08, 0.5]) K.box(x - 0.035, 0.86, -0.1, x + 0.035, x < -0.3 ? 1.0 : x < 0.2 ? 0.98 : 1.4, -0.03, STEEL); K.in(0, 1.25, 0, 0, () => K.things.frame(K, raw, { n: 5, w: 0.024, fork: false }));
+      K.ball(0.06, 0.385, 1.47, 0, 0xff5a1a, { ...SHINE, w: 1.9, n: 6, tex: T }); K.rod([0.33, 1.49, 0], [0.24, 1.49, 0], 0.034, 0xd94a18, 5, { ...SHINE, w: 1.0, tex: T });
+      K.rod([1.05, 0, 0.05], [1.05, 1.42, 0.05], 0.02, IRON, 4); K.lathe([[0.2, 0], [0, 0.03]], 6, IRON, 1.05, 0, 0.05); K.rod([1.12, 1.36, 0.05], [0.8, 1.46, 0.03], 0.02, BRASS, 5); K.rod([0.8, 1.46, 0.03], [0.68, 1.47, 0.02], 0.01, 0xd8a060, 4);
+      K.in(0.68, 1.47, 0.02, 0, () => { K.lathe([[0.026, 0], [0.044, 0.06], [0, 0.27]], 6, 0x5ab4ff, 0, 0, 0, { ...SHINE, w: 3, tex: T }); }, 0, Math.PI / 2);
+    });
+    // the gas: two bottles on a trolley, their hoses going over to it; tubes by the length in a rack; the stove at the back, going
+    for (const [x, c, h] of [[0.55, 0x3f7a4a, 1.25], [0.86, 0xa8322a, 1.0]]) { K.lathe([[0.13, 0], [0.13, h], [0.05, h + 0.13], [0.05, h + 0.24], [0, h + 0.25]], 8, c, x, 0.1, 0.35); K.ball(0.05, x + 0.06, h + 0.3, 0.42, BRASS, { n: 5 }); } K.box(0.38, 0.05, 0.18, 1.03, 0.1, 0.52, IRON);
+    { const H = [[0.6, 1.42, 0.42], [0.2, 0.7, 0.8], [-0.1, 0.35, 0.95], [-0.38, 1.36, 0.85]]; for (let i = 0; i < 3; i++) K.rod(H[i], H[i + 1], 0.013, 0xa8322a, 3); }
+    for (let i = 0; i < 12; i++) K.rod([x1 - 0.12 - (i % 3) * 0.09, 0.06, -0.6 + i * 0.13], [x1 - 0.06 - (i % 3) * 0.05, 1.75 + (i * 5 % 4) * 0.15, -0.6 + i * 0.13], 0.02, [raw, 0x8f979a, 0xc9ced0][i % 3], 4); for (const y of [0.6, 1.5]) K.box(x1 - 0.36, y, -0.72, x1 - 0.3, y + 0.06, 0.98, WOOD);
+    K.lathe([[0.24, 0.12], [0.3, 0.4], [0.24, 0.75], [0.09, 0.82]], 8, 0x33393a, 2.95, 0.05, -1.75); K.rod([2.95, 0.85, -1.75], [2.95, top, -1.75], 0.07, 0x2a2f30, 6); card(K, 2.86, 0.4, 3.04, 0.56, -1.44, 0xff7a2a, SHINE);
+    stool(K, -0.65, 1.55, WOOD, 0.55); pendant(K, -1.6, 2.28, 0.4, top, 0x2f5d62, 0.26); pendant(K, 1.9, 2.28, 0.2, top, 0x2f5d62, 0.26);
+  });
+}

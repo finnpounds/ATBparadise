@@ -38,6 +38,7 @@ const DEM = (() => { const s = atob(MAP.height), bytes = new Uint8Array(s.length
 // The same ground with everything smaller than about 10 m ironed out. Roads and trails are laid on
 // a blend of the two (see ground), so a real ledge is a cliff in the woods but only a rise in a road.
 const SMOOTH = new Float32Array(DEM);
+const faces = !!MAP.crags;           // a map with rock faces cut into it: a cliff beside a road is left out, or it would tip the road up (or down) by metres
 (() => {   // in a function of its own: this file waits at the top (await), and loops there are never compiled fast
 for (let pass = 0; pass < 2; pass++) {
   for (const [step, lines] of [[1, COLS], [COLS, 1]]) {        // a running average along rows, then along columns
@@ -45,7 +46,7 @@ for (let pass = 0; pass < 2; pass++) {
     for (let k = 0; k < SMOOTH.length; k++) {
       const pos = step === 1 ? k % COLS : Math.floor(k / COLS);
       let sum = 0, n = 0;
-      for (let d = -3; d <= 3; d++) if (pos + d >= 0 && pos + d < COLS) { sum += from[k + d * step]; n++; }
+      for (let d = -3; d <= 3; d++) if (pos + d >= 0 && pos + d < COLS && !(faces && Math.abs(from[k + d * step] - from[k]) > 45)) { sum += from[k + d * step]; n++; }
       SMOOTH[k] = sum / n;
     }
   }
@@ -2229,7 +2230,7 @@ await stage(0.43, 'Lighting the framebuilder\'s torch');
   }
   if (spot) {
     const { x, z, px, pz } = spot, face = Math.abs(px - x) > Math.abs(pz - z) ? [Math.sign(px - x), 0] : [0, Math.sign(pz - z)];
-    BUILDINGS.push({ x, z, w: W, d: D, h: 3.4, color: 0x8d9399, roof: 'gable' });
+    BUILDINGS.push({ x, z, w: W, d: D, h: 3.4, color: 0x8d9399, roof: 'gable', ...(PLACES.framesOwn && { own: PLACES.framesOwn, face, sign: PLACES.framebuilder, ...(face[0] && { w: D, d: W }) }) });
     const door = [x + face[0] * W / 2, z + face[1] * D / 2], w = { name: PLACES.framebuilder ?? FRAMEBUILDERS[MAP_ID] ?? 'Iron Horse Frameworks', x: door[0] + face[0] * 2, z: door[1] + face[1] * 2,
       hidden: false, kind: 'frames', sells: ['frame'], coffee: false, maps: false, ...yard(door, face) };
     WORKSHOPS.push(w);
