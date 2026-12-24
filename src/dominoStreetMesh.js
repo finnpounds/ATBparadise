@@ -59,7 +59,7 @@ export function createDominoStreet({ scene, paths, camera, sound, state, save, e
   };
   for (let i = 0; i < N; i++) rowOf(i).mesh.setColorAt(i - rowOf(i).from, tint.setHex(all[i].h > H ? 0xf1ead6 : PAINT[Math.floor(i / BAND) % PAINT.length]));
   // Instances a to b of a row have been written. (What was written while it was out of view is still to be sent: three.js forgets a range once it has.)
-  const wrote = (row, a, b) => { const M = row.mesh.instanceMatrix, w = M.updateRanges[0]; if (w) { a = Math.min(a, w.start / 16); b = Math.max(b, (w.start + w.count) / 16 - 1); } M.clearUpdateRanges(); M.addUpdateRange(a * 16, (b - a + 1) * 16); M.needsUpdate = true; };
+  const wrote = (row, a, b) => { const buf = row.mesh.instanceMatrix, w = buf.updateRanges[0]; if (w) { a = Math.min(a, w.start / 16); b = Math.max(b, (w.start + w.count) / 16 - 1); } buf.clearUpdateRanges(); buf.addUpdateRange(a * 16, (b - a + 1) * 16); buf.needsUpdate = true; };
   const redraw = () => { for (let i = 0; i < N; i++) put(i); for (const r of rows) wrote(r, 0, r.n - 1); };
   redraw(); for (const r of rows) { r.mesh.computeBoundingSphere(); r.mesh.boundingSphere.radius += 3; }
 
