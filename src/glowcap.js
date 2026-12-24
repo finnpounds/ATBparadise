@@ -45,7 +45,7 @@ export function warp(u, v, t, k, aspect, look) {
   const [dx, dy, dz] = look(u, v), edge = smooth(Math.min(u, 1 - u) / 0.14) * smooth(Math.min(v, 1 - v) / 0.14), A = k * BEND.breathe * edge;
   const ox = A * (Math.sin(dy * 11 + dx * 5 - dz * 4 + t * 0.7) + 0.6 * Math.sin(dx * 13 + dy * 6 + dz * 9 - t * 0.45));
   const oy = A * (Math.sin(dx * 9 - dz * 10 + t * 0.55) + 0.6 * Math.sin(dz * 14 + dx * 8 - dy * 7 + t * 0.38));
-  const b = smooth(1 - Math.hypot(x, y) / 0.5), a = k * BEND.swirl * Math.sin(t * 0.31) * b, s = 1 + k * BEND.swell * Math.sin(t * 0.47) * b;
+  const b = smooth(1 - Math.hypot(x, y) / (0.5 * Math.min(aspect, 1))), a = k * BEND.swirl * Math.sin(t * 0.31) * b, s = 1 + k * BEND.swell * Math.sin(t * 0.47) * b;
   const c = Math.cos(a) * s, n = Math.sin(a) * s;
   [x, y] = [x * c - y * n + ox, x * n + y * c + oy];
   return [x / aspect + 0.5, y + 0.5];

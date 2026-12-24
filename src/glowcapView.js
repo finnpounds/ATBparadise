@@ -13,7 +13,7 @@ const n = v => v.toFixed(4), WARP = /* glsl */`
     float A = bend * ${n(BEND.breathe)} * ease(min(uv.x, 1. - uv.x) / .14) * ease(min(uv.y, 1. - uv.y) / .14);
     vec2 o = A * vec2(sin(d.y * 11. + d.x * 5. - d.z * 4. + t * .7) + .6 * sin(d.x * 13. + d.y * 6. + d.z * 9. - t * .45),
       sin(d.x * 9. - d.z * 10. + t * .55) + .6 * sin(d.z * 14. + d.x * 8. - d.y * 7. + t * .38));
-    float b = ease(1. - length(p) / .5), a = bend * ${n(BEND.swirl)} * sin(t * .31) * b, s = 1. + bend * ${n(BEND.swell)} * sin(t * .47) * b;
+    float b = ease(1. - length(p) / (.5 * min(aspect, 1.))), a = bend * ${n(BEND.swirl)} * sin(t * .31) * b, s = 1. + bend * ${n(BEND.swell)} * sin(t * .47) * b;
     p = mat2(cos(a), sin(a), -sin(a), cos(a)) * p * s + o;
     return p / vec2(aspect, 1.) + .5;
   }`;
