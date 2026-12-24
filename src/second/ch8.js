@@ -20,7 +20,7 @@ export const start = D => ({ ...D.P.gate, z: D.P.gate.z - 3 });
 const WAITING = ['fix: sky (loose)', 'fix: days going by', 'fix: tree in station', 'fix: clerk announces the tree', 'fix: hill in front of gondola', 'fix: people missing from gondola', 'fix: bridge throws people', 'fix: line for the bridge', 'fix: wrongshoes is invisible', 'fix: wrongshoes says it is fine', 'fix: rain (one oven)', 'fix: boat too high', 'fix: snow in July', 'fix: shadows of nobody', 'fix: ducks', 'fix: gate squeaks'];
 
 export function steps(D) {
-  const { S, P, sound, b } = D, K = kit(D);
+  const { S, P, sound, b, input } = D, K = kit(D);
 
   // ---- His gate, in either world: the leaf, the hedge along the road, and the squeak it has. ----
   const gateAt = (winter = false) => {
@@ -141,7 +141,7 @@ export function steps(D) {
   // ---- The station roof. They all sit on the edge and watch it get light. ----
   function* roof() {
     for (const q of need()) K.mend(q.id);
-    K.settled(4.2); K.month = 4.5; S.dark = 1; for (const s of SITES) s.put(K); D.host.near(false);
+    K.settled(4.2); D.sky('fair', { wind: 3 }); D.sunset?.('ember'); S.later(() => D.sunset?.()); K.month = 4.5; S.dark = 1; for (const s of SITES) s.put(K); D.host.near(false);
     const s = P.station, X = s.x + 4.23, top = D.height(s.x, s.z), y = top + 0.02, at = u => s.z - u, face = Math.PI / 2; b.x = s.x; b.z = s.z;
     const BACK = [[-0.27, 0.05, -0.24], [0.27, 0.05, -0.24]], LAP = [[-0.05, 0.2, 0.3], [0.06, 0.2, 0.31]], SIT = { hedge: BACK, wrongshoes: [BACK[0], null], 'Guest 7': LAP, Clerk: LAP, onTime_44: [LAP[0], null], Captain: [null, BACK[1]] };
     // Along the kerb, north to south; a gap beside him for the cat.
