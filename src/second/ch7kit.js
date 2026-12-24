@@ -34,6 +34,7 @@ export function rider(D, who, { parts = CITY[0], tag = who.name } = {}) {
   R.set = (x, z, h) => { R.go([[x, z], [x + Math.sin(h) * 0.02, z + Math.cos(h) * 0.02]]); R.heading = h; R.v = 0; R.line = null; Object.assign(p, { x, z, y: D.height(x, z), heading: h, foot: 1, pitch: 0, lean: 0.05, steer: 0.1 }); R.x = x; R.z = z; poseBike(R.g, p, false, 0.016); };
   R.follow = (T, back) => { R.trail = T; R.back = back; R.line = T.at; R.s = clamp(T.at.length - 1 - back / 0.8, 0, 1e9); R.top = 9; R.loop = false;
     const step = R.step; R.step = dt => {
+      if (R.trail && R.trail.at.length < 2) return;                     // you were put somewhere else, and the way starts again: they wait for it
       if (R.trail) { R.len = Math.max(1, R.trail.at.length - 1); const gap = (R.len - R.s) * 0.8; R.top = clamp((gap - R.back) * 0.9 + D.speed(), 0, 11); R.hold = gap < R.back * 0.7;
         const h = R.trail.hops[Math.round(R.s)]; if (h && !R.up) { R.up = h; R.air = 0; } }
       if (R.up) { R.air += dt; const k = R.air / 0.5; R.lift = R.up * 4 * Math.max(0, k * (1 - k)); if (k >= 1) { R.up = 0; R.lift = 0; } }
