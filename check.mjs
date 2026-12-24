@@ -6169,6 +6169,30 @@ if (!process.env.MAP) {
   console.log(`\nCoffee by hand: ${Object.values(BREWERS).filter(B => B.hands).map(B => B.name).join(' and ')}, no jumps.`);
 }
 
+// Smoke tricks (smoketricks.js, smoke.js): the button picks one only during a drag and is nobody else's till it is let go; every trick ends; a
+// big O hangs long enough to throw at, a disc through its middle or its edge breaks it up once, one that misses doesn't.
+if (!process.env.MAP) {
+  await drawn();
+  const { createSmoke } = await import('./src/smoke.js'), { SMOKE_TRICKS, createPicker } = await import('./src/smoketricks.js'), { Scene } = await import('./vendor/three.module.js');
+  const s = {}, P = createPicker(s), tap = () => { const mine = P.step(true, true); P.step(false, true); return mine; };
+  expect(!P.step(true, false), 'smoke tricks: the button is taken with no drag held'); P.step(true, true);
+  expect(P.pick === null, 'smoke tricks: a button held from before the drag picks one'); P.step(false, true);
+  expect(tap() && P.pick === SMOKE_TRICKS[0].id, 'smoke tricks: the first tap picks nothing'); tap();
+  expect(P.step(true, true) && P.step(true, false) && !P.step(false, false), 'smoke tricks: the button is let go of too soon, or never');
+  const did = P.blow(); expect(did?.first && did.id === SMOKE_TRICKS[2].id && P.blow() === null, 'smoke tricks: the one picked is not the one blown');
+  P.step(false, true); tap(); expect(P.pick === did.id, 'smoke tricks: the last one done is not the first offered');
+  for (let i = 1; i < SMOKE_TRICKS.length; i++) tap();
+  tap(); expect(P.pick === null, 'smoke tricks: no way back to none');
+  const still = () => [0, 0], blow = (trick, secs, wind = still) => { const m = createSmoke(new Scene()); m.breathe(b => { b.at.set(0, 1.5, 0); b.dir.set(0, 0, 1); }, { wait: 0, trick, n: 5 }); let most = 0; for (let t = 0; t < secs; t += 1 / 60) { m.frame(1 / 60, wind); most = Math.max(most, m.count); } return { m, most }; };
+  for (const { id } of SMOKE_TRICKS) { const { m, most } = blow(id, 14); expect(most > 15 && most < 400 && m.count === 0, `smoke tricks: ${id} has ${most} puffs at most and ${m.count} left`); }
+  for (const [secs, x, want] of [[2, 0, 'through'], [6, 0, 'through'], [3, 0.42, 'clip'], [3, 0.9, null]]) {
+    const { m } = blow('hoop', secs, () => [1.5, 0]); let got = null, again = null;
+    for (let z = 0; z < 4; z += 0.1) { const h = m.through([x + 0.06 * secs * 1.5, 1.6, z], [x + 0.06 * secs * 1.5, 1.6, z + 0.1]); if (h) { again = got; got = h; } }
+    expect(got === want && !again, `a disc ${x} m off the middle of a big O ${secs} s old: ${got}, not ${want}`);
+  }
+  console.log(`\nSmoke tricks: ${SMOKE_TRICKS.length}, each one blown and gone; a disc breaks a big O once`);
+}
+
 // Cable housing, on every bike there is a rig for and every frame with each kind of brake it takes: no sharp bend, and nothing run
 // through a tube. The bike is really built, so three.js and a canvas that draws nothing stand in for the browser. Same on every map.
 if (!process.env.MAP) {

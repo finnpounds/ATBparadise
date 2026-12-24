@@ -37,6 +37,7 @@ import { resolve, bagRoom } from './catalogue.js';
 import { dressRider, bone, bone2, joint, setHand } from './riderMesh.js';
 import { makeHeld, makeLighter, layHand, openAs, propMesh, dressProp } from './handheld.js';
 import { createSmoke } from './smoke.js';
+import { SMOKE_TRICKS, createPicker, trickOf, tricksDone } from './smoketricks.js';
 import { createWalker, stepWalker, gait, behind, drift as lookDrift } from './footwork.js';
 import { aimGrip, makeAimHands, raise, kick, flick, atRest, sway } from './aimhands.js';
 import { idle, stance, inAir, swing as swingOff, stoop, STOOP, STOOPED, thrower, throwing, working, kneel, KNEEL, catching, lying, CHEW, biting, chewing, FLING, flinging, CALL, calling } from './bodywork.js';
@@ -85,6 +86,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
   // Opening one: a can cracked, a bottle's cap or a wine's cork off, a smoke lit. Off the bike the other hand comes over to do it
   // (openPose), if it is free, and the sound comes as it does (`at` seconds on); riding, or with that hand full, only the sound.
   const OPENING = { drink: { at: 0.24, secs: 0.6 }, light: { at: 0.52, lit: 0.72, secs: 0.95 } };
+  const MUG_TOP = new THREE.Vector3(0, 0.045, 0);
   let opening = null;                              // { what, kind, t, sound }: one being opened now
   const openOne = (st, what, show = true) => {
     const was = st[SLOT[what]] > 0, ok = what === 'snack' ? openSnack(st) : what === 'coffee' ? openCoffee(st) : openSupply(st, what);
@@ -334,9 +336,10 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     m.visible = !gear.lost.includes(i);
     return m;
   });
-  // The camp stove and what goes on it (brewing.js: the pot, a moka pot, a kettle and what it pours into), with steam.
+  // The camp stove and what goes on it (brewing.js: the pot, a moka pot, a kettle and what it pours into). Its steam is smoke.js's.
   const stove = new THREE.Group(), brewKit = makeBrewKit(stove);
-  const steam = [...Array(8)].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5 })); stove.add(m); return m; });
+  const hotAt = new THREE.Vector3();
+  let hotMug = 0;                                  // seconds yet that a mug off the stove steams in your hand
   stove.visible = false;
   scene.add(stove);
   // A fish on a green stick, held out over a fire of your own (startCook with a fire).
@@ -1635,6 +1638,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     for (d.owed = (d.owed ?? 0) + dt; d.owed >= TICK && !d.done; d.owed -= TICK) {
       const was = [d.x, d.y, d.z], hits = d.hits;
       step(d, TICK, world);
+      if (!d.theirs) throughRing(d, was);
       if (d.hits !== hits && d.thump > 1) { const on = world.surfaceAt(d.x, d.z); sound.skip(Math.min(1, d.thump / 7), on === 'rock' || on === 'road'); }
       if (each(was)) { d.owed = 0; return; }
     }
@@ -2305,6 +2309,15 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
   // ---- A break: a beer or a cigarette, stood by the bike ----
   // The meter for what is left in the can or the cigarette.
   function drawMeter(what) {
+    drawLeft(what);
+    // While a drag is held: the smoke trick picked, and the button that picks one. On a touch screen the meter is that button.
+    const drag = what === 'smoke' && dragNow(), T = drag && trickOf(tricks.pick), key = onPad ? '□' : fingers() ? 'Tap here' : 'R';
+    const more = !drag ? '' : T ? `<div style="margin-top:6px;font-size:16px">${T.name}</div>let go to blow it<br><span style="opacity:.75">${key}: another</span>` : `<div style="margin-top:6px;opacity:.85">${key}: a smoke trick</div>`;
+    if (more) meter.insertAdjacentHTML('beforeend', more);
+    meter.style.pointerEvents = drag && fingers() ? 'auto' : 'none';
+  }
+  meter.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (dragNow()) tricks.next(); });
+  function drawLeft(what) {
     const now = state[SLOT[what]] || 0, pct = Math.round(now * 100);
     if (what === 'beer' || what === 'coffee') {
       const B = BEERS[state.now?.beer] ?? BEERS[HOUSE_BEER], C = COFFEES[state.now?.coffee] ?? COFFEES.dunkin, n = what === 'beer' ? sipsOf(state.now?.beer) : C.sips, left = Math.ceil(now * n - 1e-6);
@@ -2355,20 +2368,38 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     }
     return k.down < 0 || k.t - k.down < DOWN;
   }
+  // Smoke tricks (smoketricks.js): while a drag is held, □ or R picks one, and letting the drag go blows it. dragNow: the drag held now.
+  const tricks = createPicker(state);
+  const dragNow = () => { const k = ride.bench ? null : !mode ? ride.t >= 0 ? ride.take : null : mode.kind === 'break' ? mode.take : SIDE_GAMES.includes(mode.kind) ? sipping : null; return k?.what === 'smoke' && k.down < 0 ? k : null; };
+  let hoopThrown = null;
+  // A disc from a to b: through a big O hanging there, it breaks it up. One pay a ring.
+  function throughRing(d, a) {
+    const hit = smoke.through(a, [d.x, d.y, d.z]);
+    if (!hit) return;
+    sound.puff?.(0.5, 1.4);
+    if (hit === 'clip') { toast('Clipped the ring.', 1.8); return; }
+    const n = hoopThrown === d ? 2 : 1, b = state.smokeTricks ??= {};
+    hoopThrown = d;
+    b.through = (b.through || 0) + 1;
+    earn(b.through === 1 ? 5 : n, n > 1 ? 'Through two rings with one disc!' : 'Through the smoke ring!');
+  }
   const takeLift = k => { const u = k.down < 0 ? Math.min(1, k.t / UP) : Math.max(0, 1 - (k.t - k.down) / DOWN); return u * u * (3 - 2 * u); };
-  // A drag breathed out, `took` drags' worth: a long one, a joint or a vape is a bigger cloud, and stood still a long one goes out in
-  // rings first. From your own mouth, or on the bike, under a glider or in a boat from wherever that has it (ride.at).
+  // A drag breathed out, `took` drags' worth: a long one, a joint or a vape is a bigger cloud. First the trick picked, if any; stood
+  // still with none picked, a long one goes out in little O's by itself, as it always did. From your own mouth, or on the bike, under a glider or in a boat from wherever that has it (ride.at).
   function breatheOut(took) {
-    const K = smokeKind(state), riding = !mode && lifted.t == null, still = !riding && !(meDo.moving > 0.1) && !fp();
+    const K = smokeKind(state), riding = !mode && lifted.t == null, still = !riding && !(meDo.moving > 0.1);
     const at = ride.bench;
     if (at) return void at.smoke.breathe(b => { b.at.copy(at.mouth); b.dir.set(at.dir[0], 0.25, at.dir[1]); }, { big: Math.min(0.7, 0.3 + 0.1 * took), wait: 0.35 });   // building: its own air (benchhand.js)
+    const did = tricks.blow(), T = did && trickOf(did.id), key = onPad ? '□' : 'R';
+    if (T && did.first) { const n = tricksDone(state); toast(`${T.name}! ${T.note}. Smoke tricks: ${n} of ${SMOKE_TRICKS.length}${n < SMOKE_TRICKS.length ? `, ${key} during a drag goes through them` : ', the lot'}.`, 5); save(); }
+    else if (!T && still && took >= 2.5 && !tricksDone(state) && !fingers()) toast(`Little O’s. Tap ${key} while you hold a drag to pick a smoke trick.`, 4);
     smoke.breathe(b => {
-      if (riding) { if (mode || !ride.at?.mouth) return false; b.at.copy(ride.at.mouth); b.dir.set(ride.at.dir?.[0] ?? Math.sin(bike.heading), -0.1, ride.at.dir?.[1] ?? Math.cos(bike.heading)); return true; }
+      if (riding) { if (mode || !ride.at?.mouth) return false; const v = ride.at.vel; if (v) b.vel.set(v[0], v.length > 2 ? v[1] : 0, v[v.length - 1]); b.at.copy(ride.at.mouth); b.dir.set(ride.at.dir?.[0] ?? Math.sin(bike.heading), -0.1, ride.at.dir?.[1] ?? Math.cos(bike.heading)); return true; }
       if (mode?.kind === 'paint') { const at = paint.smoke(); if (!at) return false; b.at.copy(at.mouth); camera.getWorldDirection(b.dir); return true; }
       if (!me.visible) return false;
       b.at.copy(meMouth); b.dir.copy(meFace);
       return true;
-    }, { big: (K.weed ? 1.5 : K.vape ? 1.8 : 1) * Math.min(2.2, 0.8 + 0.25 * took), wait: 0.35, rings: still && took >= 2.5 });
+    }, { big: (K.weed ? 1.5 : K.vape ? 1.8 : 1) * Math.min(2.2, 0.8 + 0.25 * took), wait: 0.35, trick: did?.id ?? (still && took >= 2.5 ? 'rings' : null), n: did ? Math.max(1, Math.min(5, Math.round(took))) : 3 });
   }
   // The thread of smoke off a lit end at `tip` (the world), but for a vape.
   const wispAt = (who, tip, dt) => { if (tip && !smokeKind(state).vape) (ride.bench?.smoke ?? smoke).wisp(who, tip, dt); };
@@ -2643,12 +2674,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
   }
   function brewFrame(dt, aim) {
     mode.t += dt;
-    steam.forEach((s, i) => {
-      const k = (mode.t * 0.6 + i / steam.length) % 1;
-      s.position.set(Math.sin(i * 2.1 + mode.t) * 0.05 * k * 4, 0.25 + k * 0.9, Math.cos(i * 1.7) * 0.04);
-      s.material.opacity = Math.min(1, mode.t / 2) * 0.5 * (1 - k);
-      s.scale.setScalar(1 + k * 2);
-    });
+    smoke.steam(stove, stove.localToWorld(hotAt.copy(brewKit.out.hot)), dt, 1.3 * Math.min(1, mode.t / 2));
     const p = stove.position, e = eye();
     lookRound(dt, aim);
     if (fp()) follow(e.x, e.y, e.z, new THREE.Vector3(p.x, p.y + 0.3, p.z), dt);   // looking down at the pot
@@ -4771,7 +4797,6 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
   function stoveOut() {
     const p = me.position, y = me.rotation.y, x = p.x + Math.sin(y) * 0.6 - Math.cos(y) * 0.35, z = p.z + Math.cos(y) * 0.6 + Math.sin(y) * 0.35;
     stove.position.set(x, ground(x, z), z); stove.rotation.y = y; stove.visible = true; brewKit.show();
-    steam.forEach(m => { m.material.opacity = 0; });
     mode.seat.stove = true;
   }
   function startCook(what) {
@@ -4890,13 +4915,8 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     // An AeroPress or a pour over: the kettle, the plunger and your hands, as far as it has got (brewing.js).
     if (s.cook?.hands) handBrew(s.cook, dt); else meDo.brew = null;
     if (s.rise > 0) { s.rise -= dt; if (fp()) footPitch += (-0.05 - footPitch) * (1 - Math.exp(-6 * dt)); }
-    // The stove: steam off the pot while something is on, and done after its time.
-    if (s.stove) steam.forEach((m, i) => {
-      const u = ((s.cook?.t ?? s.t) * 0.6 + i / steam.length) % 1, hot = brewKit.out.hot;
-      m.position.set(hot.x + Math.sin(i * 2.1 + s.t) * 0.2 * u, hot.y + u * 0.9, hot.z + Math.cos(i * 1.7) * 0.04);
-      m.material.opacity = s.cook ? Math.min(1, s.cook.t / 2) * (s.cook.hands ? 0.2 : 0.5) * (1 - u) : 0;
-      m.scale.setScalar((1 + u * 2) * (s.cook?.hands ? 0.28 : 1));   // seen from close by
-    });
+    // The stove: steam off whatever is hot (a pour over's cone once the water is on it), gone off down the wind, and done after its time.
+    if (s.stove && s.cook && !s.cook.fire) smoke.steam(stove, stove.localToWorld(hotAt.copy(brewKit.out.hot)), dt, Math.min(1, s.cook.t / 2) * (s.cook.hands ? 0.8 : 1.3));
     if (s.cook?.fire) {                 // the stick held out over the fire, the fish browning
       const { x: fx, z: fz, up } = s.cook.fire, u = s.cook.t / s.cook.T;
       spit.position.set(fx + (p.x - fx) * 0.35, ground(fx, fz) + up + 0.55, fz + (p.z - fz) * 0.35);
@@ -4909,6 +4929,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
       s.cook = null; spit.visible = false; meDo.brew = null;
       if (cook(state, what, { fire })) {
         inHand(BREWERS[what] ? 'coffee' : 'snack');
+        if (BREWERS[what]) hotMug = 75;
         toast(BREWERS[what] ? `${what === 'coffee' ? "Coffee's" : `${COFFEES[BREWERS[what].makes].name}'s`} ready, in the mug. ${aim.pad ? 'L3' : 'T'} takes a sip.` : what === 'fish' ? `The fish is done, crisp off the ${fire ? 'stick' : 'pan'}. ${aim.pad ? 'L3' : 'Y'} takes a bite.` : `${SNACKS[what].name}, hot from the pot. ${aim.pad ? 'L3' : 'Y'} takes a bite.`, 3.5);
         save();
       }
@@ -5668,6 +5689,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     discBar(false); path.visible = false;
     if (mode.disc) {                               // theirs, thrown again here
       const d = mode.disc;
+      d.theirs = true;                              // breaks no ring of yours, and pays you nothing
       flyOn(d, dt, was => {
         const hit = d.done || d.slide ? null : basket(d, was, h.basket[0], by, h.basket[1]);
         if (hit === 'chains') { sound.chains(); d.x = h.basket[0]; d.z = h.basket[1]; d.y = by + BASKET.tray + 0.05; mode.disc = null; mode.wait = 2; return true; }
@@ -5990,6 +6012,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
       warpGlow(dt); onPad = !!aim.pad;
       if (!mode) return false;
       aim = handPad(aim);
+      if (tricks.step(!!aim.style, !!dragNow())) aim = { ...aim, style: false };   // during a drag, □ or R is the smoke tricks'
       let words = mode.room ? '' : mode.kind === 'work' ? workHelp(aim.pad, fingers()) : mode.kind === 'golf' ? golfHelp(aim.pad, fingers()) : mode.kind === 'fish' ? fishing.help(aim.pad) : mode.kind === 'club' ? gunClub.help(aim.pad, fingers()) : mode.kind === 'paint' ? paint.help(aim.pad, fingers()) : mode.kind === 'film' ? film.help(aim.pad) : mode.kind === 'shoot' ? shootHelp(aim.pad, sling().type, owned().length > 1, fingers()) : (CONTROLS[mode.kind === 'foot' && mode.seat ? 'sit' : mode.kind]?.[aim.pad ? 1 : fingers() ? 2 : 0] ?? CONTROLS[mode.kind]?.[0] ?? '').replace('packs up camp', mode.home ? 'gets up' : 'packs up camp');
       if (words && SIDE_GAMES.includes(mode.kind) && HANDS.some(have))
         words += aim.pad ? ` · L3 ${handNow() === 'smoke' ? 'drag' : handNow() === 'snack' ? 'bite' : 'sip'} (held: more)${HANDS.filter(going).length > 1 ? ' · d-pad ↑ ↓: the other one' : ''}` : fingers() ? `${have('beer') ? ' · Sip' : ''}${have('smoke') ? ' · Drag' : ''}${have('snack') ? ' · Bite' : ''} (held for more)` : `${HANDS.some(have) ? ' · held, a sip or drag goes on' : ''}${have('beer') ? ' · V sip' : ''}${have('smoke') ? ' · N drag' : ''}${have('snack') ? ' · Y bite' : ''}${have('coffee') ? ' · T coffee' : ''}`;
@@ -6020,7 +6043,14 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
       if (mode && SIDE_GAMES.includes(mode.kind)) sideFrame(dt, aim);   // L3 sips or drags everywhere; on foot L1 runs
       else if (mode?.kind !== 'break') meter.style.display = 'none';
       fireNow(dt);
-      if (mode && me.visible) { poseMe(); wispAt(me, meSmoke?.tip, dt); }
+      if (mode && me.visible) {
+        poseMe(); wispAt(me, meSmoke?.tip, dt);
+        if (hotMug > 0) {                          // a mug just off the stove steams for a while
+          hotMug -= dt;
+          if (!going('coffee')) hotMug = 0;
+          else if (heldR.what === 'coffee' && heldR.k > 0.9 && COFFEES[heldR.id]?.cup === 'mug') smoke.steam(heldR, me.localToWorld(hotAt.setFromMatrixPosition(heldR.mesh.matrix)).add(MUG_TOP), dt, 0.45 * Math.min(1, hotMug / 30));
+        }
+      }
       return true;
     },
     // Markers for the maps, and places to travel to.
@@ -6059,6 +6089,8 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     // from what this returns: { lift, left } or null). It burns down as you ride; the meter shows what is left. at is
     // where bikeMesh last put the lit end and the mouth, in the world.
     nextHand,
+    // Riding and everywhere else but on foot (main.js, before the bike has the buttons): □ or R this frame. True while it is the smoke tricks'.
+    trickKey: down => tricks.step(down, !!dragNow()), dragging: () => !!dragNow(),
     // Rolling asked for on the parts screen (its Carried page), which has just closed: off the bike, and the card of what can be made.
     openRoll() {
       if (!(mode?.kind === 'foot' || !mode && (afoot || hopOff(true)))) { toast('Stop somewhere first, then roll one.', 3); return; }
