@@ -3538,6 +3538,7 @@ function collect(px, pz, v, marks = []) {
     if (Math.hypot(l.x - px, l.z - pz) > 1.6 || v > 5) return;
     state.litter.push(i);
     litter[i].visible = false;
+    activities.reachDown();
     const n = state.litter.length, all = n === world.LITTER.length, pay = (n % world.LITTER_EVERY === 0 ? 1 : 0) + (all ? world.LITTER_SET : 0);
     if (l.kind === 'can') state.empties = (state.empties || 0) + 1;
     state.caps += pay;
@@ -3548,6 +3549,7 @@ function collect(px, pz, v, marks = []) {
   // And what a good time left behind, where a repair has brought someone (repairs.js): the same, and a cap when the spot is tidy.
   for (const l of repairs.rubbish(state)) if (Math.hypot(l.x - px, l.z - pz) < 1.6 && v < 5) {
     const tidy = repairs.pickUp(state, l);
+    activities.reachDown();
     toast(`Picked up ${world.LITTER_KINDS[l.kind]}${tidy ? ' · that’s the last of it here · +1 cap' : ''}${l.kind === 'can' ? ' · in the bag to shoot at' : ''}`, 3);
     sound.pickup();
     save();
@@ -4835,6 +4837,7 @@ function otherHalf(s, id, c, how) {
 // What a stash or a drop holds goes to you, with its card. A part you have already: you keep the better copy and the
 // other's trade-in is paid in caps (Finn, 2026-12-20: "there probably also need to be like duplicate parts too").
 function handOver(s, more = '') {
+    activities.reachDown();               // on foot you bend down for it
     const tier = world.rarity(s);
     const bonus = world.RARITY[tier].caps, paid = (bonus ? ` · ${world.RARITY[tier].name.toLowerCase()} find, +${bonus} caps` : '') + more;
     state.caps += bonus;

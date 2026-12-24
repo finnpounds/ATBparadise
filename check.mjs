@@ -5861,6 +5861,30 @@ if (MAP_ID === 'fourwinds') {
 }
 function inFloor(g, x, z) { const dx = x - g.x, dz = z - g.z; return g.r ? Math.hypot(dx, dz) <= g.r : Math.abs(dx * g.c - dz * g.s) <= g.hw && Math.abs(dx * g.s + dz * g.c) <= g.hd; }
 
+// How the body goes on foot (bodywork.js): nothing jumps from one frame to the next, the legs reach where the feet are put, and getting
+// on or off, bending down and standing about all end where the next thing starts.
+{
+  const B = await import('./src/bodywork.js'), said = [], far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  const smooth = (name, at, T, most) => { let last = at(0), worst = 0; for (let t = 1 / 60; t <= T + 1e-6; t += 1 / 60) { const p = at(t); if (p.some(v => !Number.isFinite(v))) said.push(`${name} is not a number at ${t.toFixed(2)} s`); worst = Math.max(worst, far(p, last)); last = p; } if (worst > most) said.push(`${name} jumps ${(worst * 100).toFixed(0)} cm in a frame`); };
+  for (const s of [1, -1]) {
+    for (const side of [1, -1]) {
+      smooth(`foot ${s} getting off side ${side}`, t => B.swing(t / 0.42, side, 0.9 * (1 - Math.min(1, t / 0.42)) ** 2).feet[s], 0.42, 0.16);
+      smooth(`hand ${s} getting off side ${side}`, t => B.swing(t / 0.42, side, 0.9 * (1 - Math.min(1, t / 0.42)) ** 2).hands(s).at, 0.42, 0.1);
+      const end = B.swing(1, side, 0);
+      if (end.w !== 0 || Math.abs(end.lean) > 1e-6) said.push(`getting off side ${side} does not end standing`);
+      if (B.swing(0, side, 0).feet[s][0] * s < 0) said.push(`foot ${s} starts across the bike`);
+    }
+    smooth(`foot ${s} in a jump`, t => B.inAir(s, 4.3 - 9.8 * t).foot, 0.9, 0.05);
+    smooth(`foot ${s} throwing`, t => B.thrower(s, 1, Math.max(0, 1 - t * 4), Math.min(1, t * 4), -0.9 + 5 * Math.min(0.25, t)).foot, 0.4, 0.05);
+  }
+  smooth('standing about', t => { const I = B.idle(t); return [I.x, I.y, I.roll]; }, 60, 0.002);
+  smooth('bending down', t => [B.stoop(t), 0, 0], B.STOOP.T, 0.12);
+  if (B.stoop(0) || B.stoop(B.STOOP.T) || B.stoop(B.STOOP.touch) !== 1) said.push('bending down does not start and end standing');
+  for (const tool of ['saw', 'mcleod', 'hammer', 'axe', 'wrench', 'hand']) for (const n of [1, 2]) smooth(`the body at the ${tool}`, t => { const W = B.working(tool, t / 0.3, n); return [W.lean, W.drop, W.turn]; }, 0.3, 0.16);
+  expect(!said.length, `on foot, the body: ${said.join('; ')}`);
+  console.log('\nYour body on foot: off and on the bike either side, a jump, a throw, bending down, six tools and a minute of standing about, no jumps.');
+}
+
 // On foot (footwork.js): the walk, the jog, the run and the jump on the flat, then real walking on this map: along its trails, up
 // onto its rocks and logs, straight at trunks and walls, and the camera behind you kept out of the ground and out of buildings.
 {
