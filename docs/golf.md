@@ -54,7 +54,8 @@ How discs fly and land, throwing, the mini golf ball and courses, the dominoes t
   even L2 to center yourself to the line of the camera ... but then still zoomed out to show the character"; "having it show the line is
   probably not ideal", so the shot guide is gone): the stick, A D or the d-pad (1° steps; L1 or Q fine) turn a green arrow at the ball while
   the view stays put; the right stick, J L I K or a drag move the view (R1 with the stick, U O or the wheel zoom); L2, R3 or C swings it in
-  behind the arrow, as it does by itself at each new lie. ✕ starts the swing, a meter on the left that fills and falls (1.55 s each way)
+  behind the arrow, as it does by itself at each new lie. ✕ starts the swing, a meter on the left that fills and falls (1.0 s each way since 2026-12-24,
+  Finn: "minigolf shot thing should go up and down faster"; the original's is 1.55 s; 1.0 is a guess he has not felt yet, `METER_SWEEP`)
   with its number under it and a notch at the last power; ✕ again hits; ◯/Esc puts the club down (no stroke), and otherwise gives up the
   round on a second press. △/2 previews the hole. The prompts along the bottom say only what works now (`golfHelp`). A putt strays a little:
   2% in strength, and in line by up to 0.75° over half power, 1.5° over three quarters, 3° over nine tenths (`STRAY`; the original strays too,
