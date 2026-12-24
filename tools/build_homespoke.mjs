@@ -8,6 +8,7 @@
 import { writeFileSync } from 'fs';
 import { register } from 'node:module';
 import { bikePark, dice, openHairpins } from './bikepark.mjs';
+import * as DESERT from './homespoke_desert.mjs';
 const NAME = 'Homespoke';
 const HALF = 900, CELL = 4, N = (2 * HALF) / CELL + 1;
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)),
@@ -68,8 +69,6 @@ function base(x, z) {
   // Kite Hill and the South Downs
   h = smax(h, 74 * ss(1.18 - Math.hypot((x + 62) / 150, (z - 575) / (z < 575 ? 128 : 150))), 10);
   h = smax(h, (36 + 6 * Math.sin(x / 62)) * ss(1.45 - Math.hypot((x - 180) / 300, (z - 590) / 105)) + 2 * n2, 14);
-  // the Slabs: a whaleback of rock
-  h = smax(h, 43 * ss(1.35 - Math.hypot((x - 590) / 135, (z - 405) / 120)) + 1.5 * n2, 9);
   // the small round hills: the first one by town, and one the gondola goes close by
   h = smax(h, 16 + 14 * ss(1.1 - Math.hypot(x + 38, z + 112) / 46), 3);
   // down to the beaches: broad to the south and west, short under the range
@@ -122,7 +121,7 @@ const SQ = {
   kt1: [-20, 556, 12, 11, 74.2],
   launch: [-62, 560, 12, 14, 74.2],
   sl0: [474, 292, 13, 12, 17],
-  sl1: [592, 424, 12, 11, 42],
+  sl1: [592, 424, 12, 11, DESERT.TOP],
   ct0: [470, 78, 9, 9, 23],
   ct1: [494, -112, 9, 9, 41],
   jn: [452, 129, 6, 6, 20.4],
@@ -238,9 +237,7 @@ const SPEC = [
   { n: 'Lighthouse Path', k: 'dirt', w: 1.6, g: 0.10, c: 55, sway: 1, v: ['West Road', [-731, -138], [-712, -280], [-620, -390], 'Sundown Road', [-530, -322]] },
   { n: 'Early Bird', k: 'dirt', w: 1.6, g: 0.075, c: 40, sway: 1, roll: 1, v: ['First Light Road', [702, 10], [620, 40], [548, 34], [520, 92], [560, 140], 'Lake Road', [580, 180]] },
   { n: 'Millrace', k: 'dirt', w: 1.6, g: 0.07, c: 30, sway: 1, v: ['Harbour Road', [-298, 180], [-350, 232], [-352, 300], 'Harbour Road', [-318, 320]] },
-  { n: 'The Slabs', k: 'rock', w: 1.7, g: 0.13, c: 45, v: [NODE.slab, [648, 420], [634, 480], [560, 506], 'South Downs', [450, 480]] },
-  { n: 'Sunny Side', k: 'rock', w: 1.6, g: 0.13, c: 45, v: [NODE.slab, [660, 384], [632, 330], 'Coast Road', [600, 288]] },
-  { n: 'Halfpipe', k: 'rock', w: 1.8, g: 0.125, x: 1, pipe: 3, v: [NODE.slab, [570, 396], [530, 424], [492, 398], [508, 356], [552, 348], [548, 318], [510, 314], 'South Shore', [470, 298]] },
+  ...DESERT.SPEC,
 ];
 const TURNR = { road: 11, gravel: 10, dirt: 7.5, rock: 9 };
 
@@ -249,6 +246,7 @@ const H = new Float32Array(N * N), X = i => i * CELL - HALF;
 for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
   const x = X(i), z = X(j), [d, l] = which(x, z), [sd, s, t] = streamD(x, z);
   let h = base(x, z);
+  h = DESERT.land(x, z, h);
   if (h > 0) h = d < 1 ? bedAt(l, d) : mix(l.y + 0.5, h, ss((d - 1) * Math.min(l.rx, l.rz) / 48));
   if (h > 0 && d > 1 && sd < 26) { const y = Math.max(0.2, mix(s.at(t), [-3, -2, -1, 0, 1, 2, 3].reduce((a, k) => a + s.at(cl(t + k * 0.012, 0, 1)), 0) / 7, ss((sd - 2) / 9))); h = mix(Math.max(y + 0.7, Math.min(h, y + 1.4)), h, ss(sd / 26)); }
   H[j * N + i] = h;
@@ -642,7 +640,9 @@ for (const s of SPEC) {
     continue;
   }
   let line = [], hd = null;
-  if (s.x) line = smooth(curveThrough(v), 3, TURNR[s.k]);
+  const drawn = s.draw?.(v);
+  if (drawn) line = drawn.line;
+  else if (s.x) line = smooth(curveThrough(v), 3, TURNR[s.k]);
   else {
     for (let i = 1; i < v.length; i++) {
       const r = route(v[i - 1], v[i], s, hd);
@@ -657,7 +657,7 @@ for (const s of SPEC) {
     if (s.sway) line = smooth(sway(line, ...(s.roll ? [7, 62] : [])), 3, TURNR[s.k]);
   }
   line = cross(line, s);
-  PATHS.push({ ...s, line, ...(s.yAt && { yy: line.map(s.yAt) }) });
+  PATHS.push({ ...s, line, ...(s.yAt && { yy: line.map(s.yAt) }), ...(drawn && { yy: drawn.yy }) });
   mark(line);
 }
 // Where two trails cross, both get a point on the spot: the game joins trails that share one, and the riders find their way by it.
@@ -959,6 +959,8 @@ const picket = (x, color, half = 6.2) => {
   const side = lotOf(x)[1], at = u => [r1(x + u), r1(streetZ(x + u) + side * 6.1)], leg = (u, v) => { const [a, b] = [at(u), at(v)]; return [r1((a[0] + b[0]) / 2), r1((a[1] + b[1]) / 2), 0.14, r1(Math.abs(v - u)), r2(Math.atan2(b[0] - a[0], b[1] - a[1]))]; };
   return ['fence', 0, 0, 0, { line: [at(-half), at(0), at(half)], gate: at(0), color, seed: 3 + Math.abs(x), solids: [leg(-half, -0.7), leg(0.7, half)] }];
 };
+const { pileSolids, ridgeSolids } = await import('../src/homeDesert.js');
+const stood = (x, z, a, solids) => solids.map(q => [r1(x + q.x * Math.cos(a) + q.z * Math.sin(a)), r1(z - q.x * Math.sin(a) + q.z * Math.cos(a)), r1(q.w), r1(q.d), r2(a + (q.yaw ?? 0))]);   // from a piece's own frame to the map's
 const PIECES = [
   ['busSign', -376.5, -36.4, r2(Math.PI / 2 - 0.25)],                                              // the town end of the covered bridge
   ...[[-88, 0xf2efe6], [25, 0xf2efe6], [53, 0x8f9f8a], [111, 0xf2efe6], [-74, 0xd9c9a4], [-18, 0xf2efe6], [10, 0x6f7f86], [38, 0xf2efe6]].map(([x, c]) => picket(x, c)),
@@ -983,6 +985,9 @@ const PIECES = [
   ...[[330, 146, 0.4], [-128, 578, 1.2], [560, -74, 2]].map(([x, z, yaw]) => ['picnicTable', x, z, yaw, { solids: [[x, z, 1.9, 1.7, yaw]] }]),
   ...[[280, -30, 2.6], [500, -128, 3.1], [612, -84, 2.2], [-20, 590, 2.4], [-84, 536, 1.8], [70, -590, 2], [-4, -536, 2.2], [316, 176, 2.3], [-120, -88, 2.4]].map(([x, z, w], i) => ['boulders', x, z, i, { seed: i + 2, at: [[0, 0, w], [w * 0.85, 0.5, w * 0.55], [-w * 0.6, w * 0.6, w * 0.4]], solids: [[x, z, w * 0.8, w * 0.7, i]] }]),
   ...[[150, -22, 12], [232, -18, 12], [300, -56, 13], [118, 22, 9], [326, 128, 11], [372, 146, 10], [524, -70, 14], [576, -110, 13], [622, -58, 12], [482, -62, 11], [-92, 572, 12], [-26, 566, 11], [-52, 590, 12], [-140, -76, 12], [-104, -112, 11], [20, -594, 9], [-40, -510, 8], [66, 92, 8], [84, 116, 8], [-250, 300, 10], [-590, 20, 14], [-560, 54, 12], [-620, 60, 12]].map(([x, z, r], i) => ['flowerDrift', x, z, 0, { r, n: Math.round(r * 20), seed: i + 1 }]),
+  ...DESERT.PILES.map(([x, z, size], i) => ['boulderPile', x, z, r2(i * 1.7 % 6.28), { size, seed: i + 1, solids: stood(x, z, r2(i * 1.7 % 6.28), pileSolids({ size, seed: i + 1 })) }]),
+  ...DESERT.RIDGES.map(([x, z, a, length, depth, height], i) => ['badlandRidge', x, z, a, { length, depth, height, seed: i + 1, solids: stood(x, z, a, ridgeSolids({ length, depth, height, seed: i + 1 })) }]),
+  ['dryLake', DESERT.LAKE.x, DESERT.LAKE.z, 0, { rx: DESERT.LAKE.rx, rz: DESERT.LAKE.rz, seed: 3 }],
   ['overlook', 64, -606, 0.4], ['trailSign', 96, 66.5, -2.4, { words: 'THE LAKE' }],
 ];
 // ---------- planted trees: [x, z, size, 0 pine, 1 broadleaf] ----------
@@ -1008,10 +1013,10 @@ function at2(x, name) { const l = PATHS.find(p => p.n === name).line; return l.r
 const TOPS = { g1: 'the Bench', shelf: 'the Shelf', top: 'the Top', w1: 'the West Top', e1: 'the East Top', kt1: 'Kite Hill', sl1: 'the Slabs', ct1: 'High Common' };
 const lift = l => ({ name: l.n, from: stand(l, 'from'), to: stand(l, 'to'), ...(l.kind && { kind: l.kind }), top: TOPS[l.to] });
 // the ways down: berms, tables and rollers
-const berms = [], jumps = [];
+const berms = [], banks = [], jumps = [];
 for (const [i, p] of PATHS.entries()) if (p.park) {
   const P = bikePark(p.line, p.park, { hAt: (x, z) => at(H, x, z), wetAt: (x, z) => lakeD(x, z) < 1.05 || streamD(x, z)[0] < 8, rand: dice(600 + i) });
-  berms.push(...P.berms);
+  if (p.park === 'banks') banks.push(...P.berms.map(([side, h, ...q]) => [side, h, DESERT.WIDE, ...DESERT.offPad(q)]).filter(b => b.length > 12)); else berms.push(...P.berms);
   jumps.push(...P.jumps.map(([x, z, ...r]) => [r1(x), r1(z), ...r.map(v => (typeof v === 'number' ? +v.toFixed(3) : v))]));
   console.log(p.n, P.berms.length, 'berms', P.jumps.length, 'jumps');
 }
@@ -1065,7 +1070,7 @@ const SIGHTS = [
   ['signpost', 'Four Ways', 452, 142, 0, 'Lake, town, hill, home. All four arms point the right way, which took three tries.', { low: 1 }],
   ['table', 'Beach Table', 708, 60, 0, 'Sand in everything, but in a good way.', { low: 1 }],
   ['bench', 'Ledge Bench', 160, 668, 0, 'The last seat before the sea.', { low: 1 }],
-].filter(s => s[1] !== 'none').map(([k, nm, x, z, a, say, { over, ...more } = {}]) => {
+].filter(s => s[1] !== 'none').map(s => DESERT.SIGHTS[s[1]] ? [s[0], s[1], ...DESERT.SIGHTS[s[1]], ...s.slice(4)] : s).map(([k, nm, x, z, a, say, { over, ...more } = {}]) => {
   if (!over) return { k, n: nm, x, z, a: r2(a), say, ...more };
   const { line, w } = PATHS.filter(p => p.n === over)[0], i = line.reduce((b, c, j) => (Math.hypot(c[0] - x, c[1] - z) < Math.hypot(line[b][0] - x, line[b][1] - z) ? j : b), 2), [p, q] = [line[Math.max(0, i - 2)], line[Math.min(line.length - 1, i + 2)]];
   return { k, n: nm, x: r1(line[i][0]), z: r1(line[i][1]), a: r2(Math.atan2(q[0] - p[0], q[1] - p[1])), w: r1(2 * (w ?? 1.6) + 1.6), on: 1, say, ...more };
@@ -1108,7 +1113,7 @@ const [coop] = BUILDINGS;
 const asShed = ({ x, z, ...b }) => b;
 const places = {
   town: T, townFlat: 40, snug: 0.85, mud: 0.012, lowLifts: true,
-  buildings: BUILDINGS, pieces: PIECES, quiet: [...spots.map(([x, z]) => [r1(x), r1(z), 5.5]), ...BEND.clear], bare: PIECES.flatMap(p => p[0] === 'greatOak' ? [[p[1], p[2], 10]] : p[0] === 'boulders' || p[0] === 'picnicTable' || p[0] === 'topFlags' ? [[p[1], p[2], 4]] : p[4]?.points && (p[0] === 'stoneWall' || p[0] === 'splitRail') ? p[4].points.map(([x, z]) => [x, z, 2.2]) : []),
+  buildings: BUILDINGS, pieces: PIECES, quiet: [...spots.map(([x, z]) => [r1(x), r1(z), 5.5]), ...BEND.clear], pools: DESERT.POOLS, desert: DESERT.GARDENS, bare: [...DESERT.BARE, ...PIECES.flatMap(p => p[0] === 'greatOak' ? [[p[1], p[2], 10]] : p[0] === 'boulders' || p[0] === 'picnicTable' || p[0] === 'topFlags' ? [[p[1], p[2], 4]] : p[4]?.points && (p[0] === 'stoneWall' || p[0] === 'splitRail') ? p[4].points.map(([x, z]) => [x, z, 2.2]) : [])],
   coop: { name: 'Homespoke Bike Co-op', x: coop.x - 6.6, z: coop.z, door: [coop.x - 4.5, coop.z], face: W1, sells: ['frame', 'drivetrain', 'brakes', 'tyres'], coffee: true, maps: true },
   shopName: 'Spoke Street Cycles', framebuilder: 'Hill & Hollow Frames', framesNear: [-215, 40],
   bar: 'The Good Enough',
@@ -1146,7 +1151,8 @@ const biomes = [
   { n: 'Golden Field', flora: 'prairie', x: -585, z: 4, rx: 168, rz: 128, edge: 0.3, summer: [0x6f8f42], autumn: [0xe89a30, 0xd97a2c, 0xc85a2c], wide: 1.3, grass: 0xd8b256, floor: 0xb08a4a, bush: 0xa88a48 },
   { n: 'Golden Downs', x: 160, z: 606, rx: 480, rz: 150, edge: 0.3, needles: [0x5f7a44], summer: [0x6f8f48], autumn: [0xd98a30, 0xc87030], tall: 0.75, wide: 1.25, grass: 0xb4ad5c, floor: 0xa88a4c, bush: 0x8f8a4a },
   { n: 'Orchards', x: -170, z: 270, rx: 130, rz: 120, edge: 0.3, summer: [0x6f9c44, 0x7fa84c], autumn: [0xd9a23c, 0xc8602e, 0xb8b048], wide: 1.2, grass: 0x8fae50, floor: 0x9a7a44, bush: 0x8a8a44 },
-  { n: 'The Slabs', flora: 'desert', x: 588, z: 408, rx: 170, rz: 150, edge: 0.3, needles: [0x5f7f58, 0x6a8a60], summer: [0x7f9058], autumn: [0xd0a048], evergreen: true, tall: 0.62, wide: 1.1, grass: 0xc0a468, floor: 0xb08a5c, bush: 0x8a8a5e, rock: 0xd9a878 },
+  { n: 'The Slabs', flora: 'desert', x: 588, z: 408, rx: 170, rz: 150, edge: 0.3, needles: [0x5f7f58, 0x6a8a60], summer: [0x7f9058], autumn: [0xd0a048], evergreen: true, tall: 0.62, wide: 1.1, grass: 0xc0a468, floor: 0xb08a5c, bush: 0x8a8a5e, rock: 0xd9a070, slick: true },
+  { n: 'The Dry Lake', flora: 'desert', x: DESERT.LAKE.x, z: DESERT.LAKE.z, rx: DESERT.LAKE.rx * 1.15, rz: DESERT.LAKE.rz * 1.15, edge: 0.25, evergreen: true, needles: [0x5f7f58], summer: [0x7f9058], autumn: [0xd0a048], tall: 0.62, wide: 1.1, grass: 0xd8c090, floor: 0xcdb084, bush: 0x8a8a5e, rock: 0xe8d6b0 },
   { n: 'Shore scrub', flora: 'barrens', x: -730, z: 60, rx: 150, rz: 420, edge: 0.3, needles: [0x44684a, 0x4f7250], summer: [0x6f8f58], tall: 0.7, wide: 1.2, grass: 0xb8ae66, floor: 0xa08a58, bush: 0x7a8a52 },
 ];
 crags.lo = r2(lo);
@@ -1154,9 +1160,9 @@ const out = {
   crags, ledge: { hex: 0x8a8578, from: 0.8, to: 1.7 }, verge: 0.22, cap: [r1(268 - lo), r1(318 - lo)], name: NAME, size: SIZE, cell: FINE, base: r2(lo), steeper: 1, height: Buffer.from(dm.buffer).toString('base64'),
   paths: PATHS.flatMap(p => cutAtGaps(p.line).map(l => ({ k: p.k, w: p.w, n: p.n, p: f(l), ...((p.park || p.k === 'gravel') && { c: 1 }) }))),
   water: [...LAKES.map(l => ({ n: l.n, y: r2(l.y - lo), p: f(lakePoly(l)) })), ...SW, { n: 'the Sound', y: r2(-lo), p: f(sea), deep: true }],
-  open: open.map(o => ({ ...o, p: f(o.p) })), jumps, berms, biomes, rocks: [], trees: PLANTED, places, credit: `${NAME}: made up.`,
+  open: open.map(o => ({ ...o, p: f(o.p) })), jumps, berms, banks, biomes, rocks: [], trees: PLANTED, places, credit: `${NAME}: made up.`,
 };
 writeFileSync(new URL('../src/homespoke.js', import.meta.url), '// Generated by tools/build_homespoke.mjs. Do not edit by hand.\nexport default ' + JSON.stringify(out) + ';\n');
 // The story's table, for whoever writes src/second/places.js: `node tools/build_homespoke.mjs places FILE`
 if (process.argv[2] === 'places') writeFileSync(process.argv[3], '{\n' + Object.entries(STORY).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n') + '\n}\n');
-console.log('berms', berms.length, 'jumps', jumps.length, 'planted', PLANTED.length, 'lowest', r1(lo));
+console.log('berms', berms.length, 'banks', banks.length, 'jumps', jumps.length, 'planted', PLANTED.length, 'lowest', r1(lo));

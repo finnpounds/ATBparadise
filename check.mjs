@@ -2,7 +2,7 @@
 import * as world from './src/world.js';
 import { createBike, stepBike, NEUTRAL, cruisePedal, WHIP_AIR } from './src/physics.js';
 import { MAPS, OPEN, MAP_ID } from './src/maps.js';
-import { slamBerms, lightBerms, calmBerms, skidBerms } from './tools/slam.mjs';
+import { slamBerms, lightBerms, calmBerms, skidBerms, flow } from './tools/slam.mjs';
 import * as U from './src/unlimited.js';
 import { freshWind, stepWind, windAt, exposure, fromWord } from './src/wind.js';
 import { stepWeather, forecast } from './src/weather.js';
@@ -487,7 +487,7 @@ if (world.LIFTS.length) {
       banks.push(height(x + rx * 0.5, z + rz * 0.5) - height(x - rx * 0.5, z - rz * 0.5));
   }
   banks.sort((a, b) => a - b);
-  const deg = k => Math.round(Math.atan(banks[Math.floor((banks.length - 1) * k)]) * 57.3), high = BERMS.map(b => b.high).sort((a, b) => a - b);
+  const deg = k => Math.round(Math.atan(banks[Math.floor((banks.length - 1) * k)]) * 57.3), high = BERMS.map(b => b.high / (b.wide ?? 1)).sort((a, b) => a - b);
   console.log(`${BERMS.length} berms, ${high[0].toFixed(1)}-${high[high.length - 1].toFixed(1)} m high, banked ${deg(0.5)} degrees where the bike rides (${deg(0.1)} to ${deg(0.9)} for eight in ten)`);
   // Gentle, not walls (Finn, 2026-12-22: "berms in general should just be like more chill"); that they hold the bike is under Cornering.
   expect(deg(0.5) >= 13 && deg(0.9) <= 25 && high[high.length - 1] <= 1, 'berms are not banked, or are too steep or tall');
@@ -523,6 +523,14 @@ if (world.LIFTS.length) {
       console.log(`A half-second skid in a berm at 29 km/h: kicks out ${mid('kick').toFixed(0)} degrees, back in line ${mid('back').toFixed(2)} s after, keeps ${Math.round(mid('keeps') * 100)}% of the speed`);
       expect(mid('keeps') > 0.85 && mid('kick') > 25 && mid('back') < 0.5, 'a little skid in a berm should kick the back out, come back in line and keep the speed');
     }
+  }
+  // Linked banks (Finn, 2026-12-24, of the desert: "super like swoopy ... with the banking mechanics just absolutely perfectly dialed"): whole lines from end to end, no
+  // brakes, eyes on the line or the stick right over in every bend: nobody comes off, stops, crashes or hits a thing, and the speed carries.
+  const linked = PATHS.filter(p => p.name && BERMS.some(b => b.wide && p.pts.some((v, i) => i % 2 === 0 && Math.hypot(v - b.p[0], p.pts[i + 1] - b.p[1]) < 1.5)));
+  if (linked.length) {
+    const rides = linked.flatMap(p => ['eyes', 'slam'].flatMap(hand => [5, 11].map(v => ({ ...flow(world, P, p.pts, v, hand), n: `${p.name} (${hand}, ${v} m/s)` })))), bad = rides.filter(r => r.end !== 'through' || r.hit > 1.5 || r.air > 0.6);
+    console.log(`Linked banks: ${linked.map(p => p.name).join(', ')}: ${rides.length - bad.length} of ${rides.length} rides flow from top to bottom, ${(rides.reduce((a, r) => a + r.mean, 0) / rides.length * 2.237).toFixed(0)} mph on average, slowest ${(Math.min(...rides.map(r => r.least)) * 2.237).toFixed(0)}`);
+    expect(!bad.length, `linked banks lose a rider: ${bad.map(r => `${r.n} ${r.end}, hit ${r.hit.toFixed(1)}, air ${r.air.toFixed(1)}`).join('; ')}`);
   }
   const w = flat('dirt'), b = createBike(0, 0, 0, w), c = createBike(0, 0, 0, w);
   b.vz = 8; c.vz = 7;

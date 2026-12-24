@@ -122,6 +122,7 @@ import { layClubs } from './clubs.js';
 import { layMotels, motelAt, MOTELS, SHOWER_PRICE } from './motels.js';
 import { createMotelLooks } from './motelMesh.js';
 import { biomeAt, biomeOf, groundAt, HOME } from './biomes.js';
+import { sandstone } from './slickrock.js';
 import { freshWind, stepWind, windAt, exposure, fromWord, blowing } from './wind.js';
 import { stepWeather, rainHeavy, KINDS, SKIES } from './weather.js';
 import { stage, loaded } from './loading.js';
@@ -669,6 +670,7 @@ function landTint(x, z, y, out) {
   } else {
     out.copy(palette[name]);
     if (bio && bio[name] != null) out.lerp(farTint.setHex(bio[name]), much);
+    if (bio?.slick && name === 'rock') sandstone(x, z, y, 9, out, much);
   }
   const drift = Math.max(0, Math.min(1, Math.max(L.snow, world.capAt(x, z)) * 1.6 - 0.6 * speckle(x * 0.21, z * 0.19)));
   if (drift > 0) { const [white, k] = SNOW_ON[name]; out.lerp(white, drift * k); }
@@ -711,6 +713,7 @@ function* tileSteps(tx, tz, cell) {
       if (drift > 0) { const [white, k] = (name === 'gravel' || name === 'dirt' || name === 'mud' || name === 'rock') && KEPT_ON[keptAt(x + ox, z + oz)] || SNOW_ON[name]; cellColor.lerp(white, drift * k); }
       sum.add(cellColor);
     }
+    if (bio?.slick && !drift && world.surfaceAt(x, z) === 'rock') { sum.multiplyScalar(0.25); sandstone(x, z, pos.getY(i) + (edge ? 6 : 0), trailGap(x, z), sum, much).multiplyScalar(4); }   // bare sandstone, in its beds (slickrock.js)
     // A road's edge (Finn, 2026-12-20: "all of the roads are like right at the exact same height as the surrounding stuff ... a
     // clear edge to it could be kind of cool"): on near tiles the grass within a metre and a half of a road or a gravel road's
     // edge is drawn as a shallow ditch of dark cut earth. Looks only: the bike rides world.height, 20 cm over the ditch's bottom.
@@ -734,7 +737,9 @@ function* tileSteps(tx, tz, cell) {
   for (let i = 0; i < pos.count - row - 1; i++) {
     const steep = Math.max(Math.abs(pos.getY(i + 1) - pos.getY(i)), Math.abs(pos.getY(i + row) - pos.getY(i))) / cell;
     const own = HOME?.ledge ?? world.LEDGE, bare = own ? own.from + (own.to - own.from) * speckle(pos.getX(i) * 0.13, pos.getZ(i) * 0.13) : 0.42;
-    if (steep > bare && i % row < n && !(world.BERMS.length && world.bermLift(pos.getX(i), pos.getZ(i)) > 0.05)) sum.fromArray(colors, i * 4).lerp(own ? bioGround.setHex(own.hex) : LEDGE, Math.min(1, (steep - bare) * 6)).toArray(colors, i * 4);
+    if (steep <= bare || i % row >= n || (world.BERMS.length && world.bermLift(pos.getX(i), pos.getZ(i)) > 0.05)) continue;
+    const slick = groundAt(pos.getX(i), pos.getZ(i), pos.getY(i))[0]?.slick;   // (sandstone shows its beds on a cliff too)
+    sum.fromArray(colors, i * 4).lerp(slick ? bioGround.setHex(0x9c5f48) : own ? bioGround.setHex(own.hex) : LEDGE, Math.min(slick ? 0.45 : 1, (steep - bare) * 6)).toArray(colors, i * 4);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 4));
   if (cell === 1) plainer(geo, coarseIndex(n));   // for a pond's reflection
