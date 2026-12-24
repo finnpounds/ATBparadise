@@ -76,7 +76,7 @@ function landing({ color = 0x5d6f5a, roof = 0x5a4238, trim = 0xefe6d2, seed = 5 
   // Lamps along the porch: small, warm, lit by night().
   const bulbs = new THREE.Group(), glow = new THREE.MeshBasicMaterial({ color: 0x8d8468 }), wire = []; { const n = 9, geo = new THREE.SphereGeometry(0.055, 7, 5), at = i => [-3.9 + 7.8 * i / n, ptop - 0.16 - 0.1 * Math.sin((i % 3) / 3 * Math.PI), pz + 0.1]; for (let i = 0; i <= n; i++) { const m = new THREE.Mesh(geo, glow); m.position.set(...at(i)); m.position.y -= 0.06; bulbs.add(m); if (i) wire.push(beam(at(i - 1), at(i), 0.012, 0.012, 0x23292b)); } bulbs.add(made(wire, false)); } openG.add(bulbs);
   // What the pot does all day.
-  const steam = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.4), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide })); steam.position.set(h.a + 0.75, sh + 0.55, hz + 0.18); openG.add(steam);
+  const steam = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.012, 0.4, 6, 1, true), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide })); steam.position.set(h.a + 0.75, sh + 0.55, hz + 0.18); openG.add(steam);
   const { mesh, windows } = panes(wins); g.add(mesh);
   const white = [slab(-1, 0, RIDGE, ...back, 0xf4f7fa, 0.2, 0.2), slab(1, 0, RIDGE, F + 0.05, EAVE - 0.02, 0xf4f7fa, 0.2, 0.2), slab(1, F, EAVE, ...lip, 0xf4f7fa, 0.2, 0.2), [box(0.5, 0.12, 2.1), 0xf4f7fa, -W / 2 - 0.36, 1.1, -1.15], [box(2.1, 0.07, 0.36), 0xf4f7fa, -1.0, 0.15, F + PORCH + 0.4]]; const snowG = made(white); snowG.visible = false; g.add(snowG);
   let t = 0;

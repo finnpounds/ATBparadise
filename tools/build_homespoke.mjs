@@ -1122,7 +1122,7 @@ const places = {
   canoes: [{ n: 'the boathouse', ...(([x, z]) => ({ x: r1(x), z: r1(z) }))(lk('The Long Look', -100, 3)) }],
   courseNear: [-590, 20, 130], hushed: [[-591, -411, 40], [-60, 30, 300], [260, 60, 300], [600, -60, 200], [-62, 554, 60], [362, 168, 60]],
   sprints: [['Fresh Bread', 26], ['Best Day', 26], ['Fernway', 24], ['Old Friend', 24], ['Kite Line', 24], ['Long Look Loop', 24], ['Golden Hour', 24], ['Lantern Wood', 22], ['Edge of Everything', 22], ['Early Bird', 24]],
-  sights: SIGHTS, lamps: [], mown: [[52, 103, 3.2], ...Array.from({ length: 11 }, (_, i) => [52 + i * 4, r1(103 + i * 0.4), 4.2]), ...Array.from({ length: 4 }, (_, i) => [r1(347 - 0.717 * i * 2.6), r1(160 + 0.697 * i * 2.6), 3.6]), [r1(CORNER.P[0] + CORNER.u[0] * 9 - CORNER.left[0] * 3), r1(CORNER.P[1] + CORNER.u[1] * 9 - CORNER.left[1] * 3), 8], ...BEND.solids.filter(q => q[2] === 0.6).map(q => [q[0], q[1], 1.9])],
+  sights: SIGHTS, lamps: [], mown: [[-150, 42, 74], [-222, 82, 16], [-84, 82, 18], [52, 103, 3.2], ...Array.from({ length: 11 }, (_, i) => [52 + i * 4, r1(103 + i * 0.4), 4.2]), ...Array.from({ length: 4 }, (_, i) => [r1(347 - 0.717 * i * 2.6), r1(160 + 0.697 * i * 2.6), 3.6]), [r1(CORNER.P[0] + CORNER.u[0] * 9 - CORNER.left[0] * 3), r1(CORNER.P[1] + CORNER.u[1] * 9 - CORNER.left[1] * 3), 8], ...BEND.solids.filter(q => q[2] === 0.6).map(q => [q[0], q[1], 1.9])],
   hides: [[-190, 95, 'behind the bike shop'], [-98, 41, 'behind the café']],
 };
 const N3 = 0xe0662a, MAPLE = [0xe0662a, 0xe8892c, 0xd0432e, 0xf0b040, 0xe8a030, 0xc93a2a, 0xb8b040], GOLD = [0xf0c040, 0xe8b030, 0xf4d060, 0xe0a030];
