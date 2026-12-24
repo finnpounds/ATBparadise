@@ -1,0 +1,189 @@
+# Each island
+
+How each map but Four Winds was made and what is on it.
+
+**What a new map needs besides its own file** (gathered 2026-12-24 from what names Volcano Isle in the code; `check.mjs` catches many of these, not all): a line at the end of `MAPS` (maps.js), its generator in `tools/`;
+how you get there and when the story opens it (`ISLES`, `OPENS` in isles.js, the crossing in index.html, `FACES` in farland.js); its climate (climate.js); locals and an `INK` (localbook.js); a legend (legends.js); names for its
+inns (motels.js), clubs (clubs.js, spots from `tools/clubspots.mjs`) and paintball (paintball.js, spots from `tools/paintspots.mjs`); a mini golf course (golfcourses.js, pars from `tools/golfpar.mjs`); a shop dog (dog.js);
+gap bridges (crossings.js); a tee and a piece of clothing (apparel.js); lift places if it has lifts (`LIFT_MOVES` in world.js, from `tools/liftspots.mjs`). Then fill its empty stretches: `docs/four-winds.md`, "Empty stretches filled".
+
+- Paradise Valley (Finn, 2026-12-17: "how would you make the most fun possible map for this game?") is a
+  second, made-up map beside the Fells, picked on the settings screen. Each map has its own save of what was found and done there
+  (`altbike.save` stays the Fells'; others are `altbike.save.<map>`); the rider's part is shared (below). A made-up map brings its own
+  places (town, workshops, sprints with par speeds, hides) in `MAP.places`; without them world.js uses
+  the Fells'. Its paths are routed by a search that keeps each kind under a grade and charges for turns,
+  so roads switchback. Extras a map can carry: `jumps` (tables, drops, pump-track rollers, added in
+  `height()`), `rocks`, `trees`, groomed paths (`c: 1`, no rocks, logs or mud), open land of type
+  `sparse`, `slickrock` or `marsh`.
+- Ridge and Gap (Finn picked it 2026-12-17 from five pitched worlds) is the third map: made-up New England mill
+  country with three east-west ridges, fewer and bigger places and quiet woods between. A rail trail held to 1.2%
+  (cuts and the High Fill), the Water Gap, a ski hill whose chairlift you ride up (`MAP.places.lifts`; Enter or
+  d-pad left/right at the bottom station sets you down at the top; towers and chairs are looks only), a flooded
+  quarry, beaver ponds, stone walls (rows of low rocks to hop). Paradise Valley (the Baldy Express, Baldy Road to Old Baldy's top, 145 m up) and Covered
+  Bridge Country (the Palisades Double, Talus Traverse over the cliff to the upland's top, 63 m up) got lifts too (Finn,
+  2026-12-18: "a ski lift where you can get up the big mountain"); a meadow ribbon keeps trees off each line (the later ones: see More lifts, below). The Fells has none:
+  its highest ground is 85 m and it is real land. A made-up map's buildings outside the town's flat
+  ground get their own level plot in world.js.
+- Paradise Valley and Ridge and Gap made smaller (Finn, 2026-12-21, of the map check: "go ahead with all of it"): both are 1.5 km across (they were 2). Nothing was
+  cropped: the places are drawn in closer together (`tools/squeeze.mjs`; coordinates in the two generators are still the 2 km plan's, put through `at`) and what is built (town,
+  jumps, pump track, lifts' stations) keeps its size; hills are 0.85 and 0.8 as tall. `snug` is 0.75 on both. Trail with nothing by it: Paradise 8.0 of 30.6 km before,
+  6.0 of 24.4 after; Ridge and Gap 11.4 of 34.6, 6.3 of 26.0. `land` is 2 for both, so an old save lets go of what it had found on those two and nothing else. After a rebuild
+  run clubspots and paintspots for the map, and read its leads in localbook.js against where the camps, summits and fires came out (they are named by number or name).
+  A brook's pools now step down with its bed (a pool ends after a 2 m drop): the top one used to lie in a slot up to 50 m deep.
+  Ridge and Gap's steep woods were drawn as plain grey rock by the rule for the Fells' low ledges: a map in `HOMES` (biomes.js) can have a `ledge` of its own (colour, and the
+  slopes bare rock starts from, uneven), and only this one does. Seen headless; not ridden by Finn.
+- Covered Bridge Country (Finn, 2026-12-18: "another New England paradise ... covered bridges, lakes, quarries, cliffs,
+  rolling fun single track trails, lots of little communities and sheds", and the games spread about rather than one of each)
+  is the fourth map: the Wild Branch valley with the village of Hartwell, the Palisades (a 10-26 m cliff along the upland's edge,
+  dropping into Mirror Lake; the Notch is the gap Falls Brook comes down from Big Lake), Loon and Kettle Ponds, the Blue Hole
+  (flooded quarry) and the Bench Quarry (dry, in 3.5 m steps), six hamlets and 18 trailside sheds. Every road or gravel crossing of
+  flowing water is a covered bridge (`places.bridges`: `world.height` rides a straight deck from end a to end b, the walls are solid in
+  `blocked`, main.js draws it and draws the terrain under it with `height(x, z, false)`). A made-up map can also give
+  `places.dominoes` (porch tables, each with its own regular: Earl, Marge, Walt, June) and `places.courses` (more disc golf courses,
+  laid out by venues.js round a spot; ones beyond the first must have room 4 m either side of each throw). `COURSES` lists every course;
+  `HOLES`/`COURSE_PAR` are live bindings to the one being played (`useCourse`); the first course's bests stay in `state.discHoles` and
+  `discBest`, others' in `state.discCourses[name]`. Buildings can have `roof: 'gable'`.
+- Starling redrawn (Finn, 2026-12-22: "go for a redraw. more fun town and starting zone"; "absolutely optimized for the early game and teaching all the mechanics ... always just pretty much be nice there. Like
+  the winter should be really short or not exist"; "yes build new sterling, make it awesome"). Where the older Starling entries differ, this wins. The generator is new: level squares first (`LEVEL`), then trails held to a grade between
+  them, then the ground fitted to both. 6.4 km of trail, gentle but for one 20 m hill, which the Lookout Chair climbs; First Air (tables) and Easy Does It come down it. Harbour Square in the south-west: the co-op, café, Harbour Street
+  Cycles, your garage, corner store, post office, the Harbour Inn, mini golf, the bar on the quay, houses in Cat Alley. The Green behind it has the pump track and a practice line; Starling Pond and Heron Pond in the middle with
+  brooks, five small falls and the Footbridge; Ledge Point's slickrock north-east, the station west. `land` 3, so an old save lets go of what it had found there and nothing else.
+  New for any map: open ground of type `plaza` (an upright box, stone, ridden as road; `pavedAt`); `places.quays` and `quayY` (a harbour wall with a solid rail), `places.harbour` (moored boats, tables, benches, tubs,
+  pots, bunting), both drawn by harbourMesh.js; a building's `front` (townMesh.js); `storeNear`, `postNear`, `barNear`, `golfNear`, `innNear` say where those are looked for; `mud` its share. `places.repairs` (`world.REPAIRS`) is where the
+  story's broken things stand. Climate `tutorial`: no snow, ice or steady rain, buds by January. The other eleven maps hash the same. Seen headless; not ridden by Finn.
+- Little Ringham (Finn, 2026-12-22: "Little Ringham is awesome") is what Starling Island is called now; older entries here say Starling. The map id is still `tutorial`, and the name is written in `MAPS` (maps.js) and
+  build_tutorial.mjs's `NAME` only. "have lots of depots, that's a bit of an inside joke": the Loose Screw Depot is a hardware store you can shop in (a shed with a building of its own, the last field of a `places.sheds` row),
+  the corner store is the Snack Depot, the post office the Parcel Depot, the bar the Last Depot, the station Little Ringham Depot. Everyone there knows people call it the starting area and is proud of it anyway: `PRIDE` in localbook.js,
+  said by riders you talk to and over the counters.
+  Fuller town (same day, "rich as possible"; looks only): every wall of a building with a `front` has windows (townMesh.js `sides`), porch houses have a door, and `gardens` in harbourMesh.js lays flagstones,
+  flower beds, picket fences and, beside a house with room, washing, a vegetable patch or a woodpile. Worked out from the buildings, so nothing is listed in the generator.
+  The station has a forecourt (`stones`, `luggage`, `racks`, `clocks` in `places.harbour`, a pair of `places.lamps`; looks only).
+- Driftless (Finn, 2026-12-21, picking two of six pitched island maps: "build first 2 maps but they all sound awesome"): made-up
+  Wisconsin coulee country, a 2 km island off Four Winds' north-west (`ISLES`: by train). Flat-topped ridges of farm fields, steep wooded
+  coulees with trout creeks, limestone bluffs (small slickrock patches on the faces), gravel farm roads everywhere (20 km gravel, 6.6 road,
+  15 dirt). Norskedal, the town, on Main Street east of Norway Creek: the Driftless Bike Co-op, café, Norskedal Bicycle Works, your garage,
+  a cheese co-op, a white church and steeple, the Sons of Norway hall, a feed mill and silo, the old mill; the Uff Da Tap (Arlene), the
+  Norskedal Mercantile, post office and the Norskedal Depot. Hamlets (Ridgeville, Esofea, Timber Coulee, Coon Prairie, Hegg) with porch
+  dominoes (Olaf, Ingrid, Gunnar, Bernice), 16 farms. A building can be `round: 'silo'` or `round: 'barn'` (main.js: a stave cylinder with
+  a dome or a cone roof and cupola). Every road crossing a creek is an iron truss (`style: 'truss'` on a bridge, drawn in main.js; only
+  where the span is under 40 m and there is water under it). The Bluestem Rail Trail runs through Tunnel No. 3 (a sight that is ridden
+  through). The Snowflake Chair climbs 64 m from the Bluestem to Snowflake Hill, a ski jump on top, two park lines (Ski Jump, Uff Da) down.
+  New sight kinds in sightMesh.js: tunnel, skijump, bigcow (Bessie, the fibreglass Holstein in town), effigy (bear and bird mounds).
+  Biomes: Maple slopes, Ridgetop fields, River bottoms, Hemlock coulee, Coon Prairie savanna. herds.js puts dairy herds (mostly Holsteins)
+  over twice as thick on this map only; flowers.js has prairie kinds. `PLACES.framesNear` tells world.js where to look for the
+  framebuilder's site (other maps: as before). Nothing on the other maps moved (hashed against main). Seen headless; not ridden by Finn.
+- Fells Island (Finn, 2026-12-21: "take the fells and take it's structure and make it awesome"; built from the pitch: ledgy rock-garden
+  woods, reservoirs, carriage roads, a fire tower, Rock Circuit-style blazed loops, an edge town): map id `fellsisland`, last in `MAPS`,
+  a ferry island off the north-west (`ISLES`; its far station on Four Winds is the archipelago's to add). `tools/build_fellsisland.mjs`
+  reads `fells.js`: the real ground at 0.85 scale, 1.25 times as tall (97 m of relief), inside a wobbly oval shore with a harbour bay to
+  the west; South and Middle Reservoirs (clipped inside the shore, the land laid back from them no steeper than a cone so every bank
+  can be fished); the real dirt paths and carriage roads, graded along their length (gravel 12%, dirt 22%, at most 3 m of cut or fill:
+  standing the land taller had made walls of them; steepness now about the real Fells map's); puddingstone ledges in 1.8 m steps on the
+  high ground, kept off the trails and the water. New: Fells Harbour (co-op, diner, bike shop, garage, library), the quarry by town
+  with Quarry Line's tables and a pump track, the Rock Circuit (white-blazed slickrock, ledge top to ledge top, the ground eased under
+  it), Bear Hill, Pine Hill and Cross Fells Trails, the Bluff Trail right round the island, 27 sights (Bear Hill Fire Tower, Wright's
+  Tower, gatehouses, Fells Head Light, the wreck of the Medford Belle, numbered trail posts at junctions; sightMesh.js kinds `firetower`,
+  `stonetower`, `gatehouse`, `trailpost`), five biomes (hemlock ravine, pitch pine ledges, red maple swamp, bluff heath, harbour
+  lindens). Three fixes it showed, for every map, that moved nothing placed (hashed on the other six): `benchTrails(keep)` leaves the
+  shooting ranges' lines of fire as they were (`rangeGround()` in venues.js; a bench bank in front of a mat stopped every stone),
+  a rider arriving at a game whose path point is a trail's dead end turns round (riders.js `arrive`; it rode off the end into NaN),
+  and deadfall is not laid on a climb steeper than 25% (sawn out, a bike could not get up past it). Not felt by Finn.
+- Highland Isle (Finn, 2026-12-21: "keep developing new ones from that list"; the pitch: "Scotland-style heather moors, a bothy to
+  sleep in, singletrack over passes, a distillery village, and sheep on the road"): map id `highland`, last in `MAPS`, ISLES `{ by:
+  'helicopter', at: 'the far north' }` (it is to share the Murmelsee Helipad; until the archipelago gives it `via` the crossing reads
+  as a ferry). `tools/build_highland.mjs` (seed and shapes its own, router and pools copied from build_driftless.mjs): a 2 km island
+  squared off toward the map's corners (stashes need the land: a round island left no room for the lights and clothes), heather moor
+  and hill grass, the Sgùrr's crags down the east (195 m), Loch Tarsuinn and the River Brae down the glen to Kilbrae, the distillery
+  village at the head of the sea loch (co-op, Brae Cycles, Kilbrae Forge, Kilbrae Stores and post office, The Stag (Fiona), Kilbrae
+  Pier station), four hamlets, ten crofts, six lochans with a stand of pines each, about 40 clumps of Scots pine on the moor, birch shaws
+  along three low trails, Caledonian pinewood and Forestry spruce. Burns are steps of little pools (a pool ends after 110 m or a 1 m
+  drop: a long pool buried the water under the ground). Roads cross a burn on a stone bridge (`style: 'stone'`, drawn in main.js: an arch
+  under a gravel deck, parapets with cope stones; Corrie Track Bridge, 18 m) and never run along one. The router's lines are despiked
+  (a point where a dirt route doubles back is taken out: 2.7 km of out-and-back spurs went) and unkinked (no turn over 0.7 rad in 3 m),
+  so berm spots follow their bends. A building's level plot keeps 30 m off a bridge's end (it tipped the bank into a wall). Bothies
+  (`places.bothies`, `world.BOTHIES`: Corrie Bothy and the Shepherd's Bothy): Enter there, or ✕ on foot, stays the night with no kit
+  (`activities.bothy`, camp.js `BOTHY`: shelter 'bothy', full rest, dry, a fire by the door). Sheep (herds.js `SHEEP`: Blackface,
+  Cheviot, Hebridean; livestock.js draws fleece, horns and a paint mark; they trot off from a bike within 7 m): on this map only
+  (`MAP_ID === 'highland'`) herds are 2.2 times as thick, mostly sheep, and up to nine flocks stand on the single-track roads
+  (`roadFlocks`, `road: true`), with Highland cows and garrons (Highland ponies) on the hill. Sight kinds `stones` (a ring of eleven),
+  `broch`, `phonebox` in sightMesh.js. The other seven maps hash identical to main (world, venues, hangouts, camp, people, herds and a
+  7 m grid of height, surface and `blocked`). World and venues load in about 8.3 s in node against Driftless's 5.9 (the bar's search
+  runs 66 m out before it finds level ground). Seen headless only; not ridden, felt or heard by Finn.
+- Redwood Coast (Finn, 2026-12-21: "merge and deploy new maps and keep developing new ones from that list"; the pitch: "old-growth
+  giants, fern gullies, foggy fire roads up to a ridge lookout, and a lost coast beach"): map id `redwood`, after `highland` in
+  `MAPS`, a ferry island off Four Winds' west, past Fog Ridge (`ISLES`; its far station, a dock on the Headlands shore, is the
+  archipelago's to add). 2 km. King Ridge runs north and south down the west side (Lookout Peak 164 m, the King Ridge Lookout on
+  it, a `firetower`), falling steeply to the Lost Coast: a beach the length of the island, no road, only the Lost Coast Trail, the
+  wreck of the Fannie Hare, Cathedral Stack and the Sisters standing in the surf (sights with `afloat`). East of the ridge the Elk
+  River valley, Tanbark (the town: Big Tree Bike Co-op, Tanbark Cyclery, Tanbark General, The Sawdust Tap with Merle, Tanbark
+  Landing station), Big Tree, Bear, Mill and Fern Canyon Creeks in their gullies, the Bald Hills and coastal prairie with elk
+  meadows, Dune Lake, the lagoon, Punta Niebla Light. Fire roads (Lookout, King Crest, Wilder Ridge, Bald Hills, Elkhorn Ridge,
+  Bluff) climb into the fog; Banana Slug is a flow line off the Huckleberry Traverse. Every road crossing is a covered bridge.
+  Groves of old-growth giants (planted trees 2.8-3.8, with fairy rings). New sight kinds in sightMesh.js: `drivethru` (the
+  Chandelier Tree, ridden through), `seastack`, `bigslug` (Sluggo), `stumphouse`. Biomes: Fir and tanoak, Old-growth redwood,
+  Fern gully, Alder bottoms, Coastal prairie, Bald Hills. Fog: weather.js gives a map its own sky odds (`SKY_ODDS`; Redwood
+  fog 35% of dry spells, grey 20%), read in `skyFor`, so other maps' skies are unchanged. In the generator every piece of path
+  the rest can't be ridden to (a lone loop, a trail end that missed, a stretch cut off between fords) gets a dry spur to it,
+  since riders.js's way over the paths is worked out before the footbridges. Four fixes it showed, for every map, that moved
+  nothing placed (hashed on the other nine): birds never perch on a limb more than 20 m up or under the ground (`perchable` in
+  birds.js; the giants' limbs), no deadfall comes down on a piece of litter (world.js, tested along the trunk after its dice),
+  a campsite is tested for room at the tenth of a metre it is kept to (camp.js; rounding put one just inside a trunk), and the
+  lost lights get 1500 tries for a spot (300 ran out; the older maps stop at the same try). Seen headless; not ridden by Finn.
+- Volcano Isle (Finn, 2026-12-21: "do those and then make the next two as well", from the pitch "black sand, lava-rock trails, hot
+  springs to soak in, and a caldera rim ride"): map id `volcano`, last in `MAPS` (after `redwood`), a ferry island to the far east (a dock at Pine Beach on Shiosai Bay is planned)
+  (`ISLES`; its far station on Four Winds is the archipelago's to add). `tools/build_volcano.mjs` (seed 1783; noise, router and path
+  laying copied from the Starling generator): Mount Ember, a cone 122 m high with a caldera 190 m across, breached to the south-east,
+  Cauldron Lake on its floor; three lava flows (Ropy, Westside, North) down the flanks as slickrock with rock trails along them, the
+  Clinker (aa rock field), three cinder cones (Red Cone, Little Ember, Ash Cone), a black sand beach right round (open `beach`), Port
+  Ember on the south shore. 7 km gravel (Coast Road round the island, Summit Road up), 12 km dirt, 3.5 km rock; the Caldera Rim Trail is
+  a rock loop on the crest. The Ember Chair climbs 71 m to the rim, two park lines (Lava Chute, Ember Jumps) down. Three hot springs
+  are `tub` sights with `spring: 1` (sightMesh.js draws a rock-ringed pool; soaked in as the hot tubs are), the Ember Lava Tube is a
+  tunnel sight with `lava: 1` (heaped black rock, no built portals). Biomes may now colour the trails too: `gravel`, `rock`, `dirt`
+  keys (main.js `tileSteps`; only Volcano Isle's biomes have them, so other maps look as before), giving black sand, black lava and red
+  cinder. Glider launches on the north rim and Red Cone, the Cauldron Helipad on the caldera floor. Seen headless; not ridden by Finn.
+- Strade Bianche (Finn, 2026-12-21: "do those and then make the next two as well", the next of the pitched island maps: "Tuscan white
+  gravel roads, cypress lanes, hill towns with espresso stops, and vineyards"): map id `strade`, last in `MAPS`, an island off Four Winds'
+  south-west reached by the causeway train (`ISLES`: `{ by: 'train', at: 'the south-west' }`; the far station is the archipelago's to add).
+  `tools/build_strade.mjs` (Driftless's machinery, seed 2007): rolling crete with nine hills, the Arbia River, two creeks and Lago di Vento,
+  the Tyrrhenian Sea along the south (a beach, cliffs east of x 600, a pineta of umbrella pines behind the sand), Castelbianco (Via del
+  Corso: the Ciclofficina, café, Cicli del Corso, your garage, a duomo and bell tower, the Enoteca del Corso with Marisa) and seven borghi
+  with porch dominoes (Nonna Rosa, Beppe, Franca, Gino), 16 casali with cypress avenues, vineyards, olive groves, sunflower and wheat
+  fields as `meadow` patches with their own biomes (`Tuscan Vineyards` and the rest; `Tuscan` biomes get Chianina oxen in herds.js and
+  poppies in flowers.js). Gravel (16 km) is named after the race's sectors (Monte Sante Marie, Lucignano d'Asso, Colle Pinzuto, Le Tolfe...);
+  11 km of singletrack, a sunken Etruscan via cava, Le Balze Bianche (travertine slickrock). New in the game for it, looks only: planted
+  tree kind 4, the cypress (main.js draws its flame-shaped crown, no biome, not felled, no birds perch), a building's `tiles` (its roof's
+  own colour) and `roof: 'low'` (a tower's shallow pyramid), bridge `style: 'arch'` (a tall stone arch with parapets, lighter stone than Highland's `'stone'`; only where the span is 12 m
+  or more: the game smooths the ground near a trail, which closes a narrower slot under the deck), sight kinds `chapel`, `tomb`, `ape`.
+  Hidden frames never pick a frame added later (`late`, world.js `frame()`): Strade, last in `MAPS`, landed on one; no other map moved.
+  Nothing on the other maps moved (world and venues exports and a 7 m grid hashed against main on all eleven). Seen headless; not felt by Finn.
+- Fat Tire Island (Finn, 2026-12-21: "all the shops pretty much sell like super plus size tire builds ... not all fat bikes, but like stuff up to
+  like, 2.8, 3 ... tropical island with lots of beaches and dunes and like, some chill island hopping with bridges and ... maybe even the tide
+  ... Canoes on the islands if you get stuck ... a glacier or something"): map id `fattire`, last in `MAPS`, a ferry island off Four Winds' south-east from
+  Pine Beach Pier (it shares Volcano Isle's launch). `tools/build_fattire.mjs`: one big island (Flotsam the town, the Big Dunes west, jungle, the Ice Cap in
+  the middle with the Glacier Chair and a bike park under it, Meltwater north) and five keys, three joined by boardwalk bridges (`style: 'boardwalk'`) and a
+  span. `snug` 0.8. After any change to the generator run `MAP=fattire node tools/clubspots.mjs` and paste its line.
+  Sand: two surfaces, `sand` (loose: a 2.1" tyre sinks, 20 km/h flat out where a 29+ does 26 and a fat bike 28) and `wetsand` (the tide flats: firm, 37 to 39). Deep snow:
+  17, 21, 22. `snowFloat` (tune.js, by tyre width) floats both. The parts screen shows Loose sand and Deep snow there.
+  Tide: a water with `tide` is `tidal`; the world is laid out at high water and only the running game lowers it, `world.setTide(drop)` from main.js's `tideNow`: two highs
+  and two lows a day, low at 7:00 and 19:00, high at 1:00 and 13:00 (with day and night off it keeps that pace by itself), 1.2 m, about 43 ha of flats. Two keys
+  have no bridge: ridden to over the flats at low water, by canoe at high (a canoe lies on every key, `places.canoes`). `surfaceAt` and `height` follow the tide,
+  so anything that looks for land or water once must do it at high water. The surf (waterMesh.js `ebb`) goes down with the water and is hidden by the sand at low tide;
+  from far off (past the near ground tiles) the flats are not drawn.
+  Glacier: `world.capAt` (0 to 1) is snow that never melts, under snowAt, the ground's colours, trees (none on it) and the physics. Its trails are left as powder tracks
+  (`powder` in plows.js) but for the bike park's, which are groomed. The Blue Room is a cave through its edge (sight `tunnel` with `ice`). Winter brings snow to the whole
+  island (climate.js), palms and all.
+  Parts: five frames (Ice Cream Truck, Wednesday, Mukluk; Jones Plus LWB, Tumbleweed Prospector), 14 tyres, 6 hubs, 4 rims, all `late`. A frame is `plus` (tyres to 84 mm) or
+  `fatTyres`. `WIDE` (catalogue.js) is six whole bikes: completes.js sells only those there and nowhere else, and the riders ride them. `WIDE_SHOPS` (economy.js) keeps
+  narrow frames, tyres, rims and hubs off that island's shelves. A new frame must be `late`, and world.js leaves `late` frames out of the stashes' list (`COUNTED` are the two that
+  were in before): the list's length decides what lies in every map's stashes. Nothing on the other twelve maps moved (hashed). Seen headless; not felt by Finn: float on sand and snow, the tide's pace, prices.
+- Wrenchberg (Finn, 2026-12-22, of the drawn plan: "that looks phenomenal"; the brief: a medium island between Starling and Four Winds, "an absolute bike utopia. Like a little downtown
+  city", hills north and south, "a bunch of fun flat stuff" through the middle, lakes, waterfalls, lifts that fork, no long climbs): map id `wheelhouse`, last in `MAPS`; the name is Finn's ("Call the medium map wrenchberg"); the id stays `wheelhouse` so saves keep working. The first map laid out
+  mechanics first: level squares (`SQ`) for every station, junction and town, then lifts, then trails held to a grade between them, then the ground fitted to all of it at once, so no station stands on a slope. By train from Alm Halt.
+  Town west, Big Lake with a little hill in it (four ways down) in the middle, the High Meadow east; each hill has a level junction half way up where lifts fork (three north, two south), eight lifts in all.
+  `places.lowLifts` lets lifts be shorter than check.mjs otherwise asks. Two trails over a stream at one spot must share a bridge (`cross()`), and no building may stand within 40 m of a bridge (its level plot tips the deck's ends).
+  Every shop on Main Street opens (mainstreet.js); the brewery and the farm are shut while their machine is stopped, and their windows dark. The town clock tells the day's time, ten past ten when stopped. The depots out on the island (keg, peach, canoe, chair, book, bench, Depot Depot) are fills (islandfills.js). The five windmills (Finn: "Windmills would be an amazing addition") turn with the wind at them, as Four Winds' Headlands Mill now
+  does: `mill` in sightMesh.js hands its sails over as `userData.sails`, `turnMills` in activities.js turns them. An `arch` or `torii` sight needs `w` and `on`, or it is drawn as nothing. Four gaps below waterfalls
+  carry crossings.js bridges (`GORGES`, written to `places.crossings`; the generator ends the trails at their lips, and `layFootbridges` leaves those alone): Moss Falls Log and Maple Falls Trestle are broken. The metro (Finn: trains "partly underground" with a camera that works there): five stations, ridden from inside the car's
+  front window; deep down only layer `BELOW` is drawn (about 45 draw calls), so no hillside shows through. A stopped machine (`machines.js`): chairs run down and hang still and can't be got on,
+  sails stand, a station is shuttered and dark. Finn likes depots, a joke of his that is never explained: Loose Screw Depot is the hardware store. Not built: the story there.
+  After a rebuild: clubspots, paintspots, golfpar, and read its leads in localbook.js. Nothing on the other maps moved (hashed). Seen headless; not ridden by Finn.

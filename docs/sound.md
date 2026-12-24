@@ -1,0 +1,44 @@
+# Sound
+
+How sounds are made, how loud, Finn's verdicts.
+
+- Sounds on foot (2026-12-19, from the list of next adds: "footsteps on gravel, leaves, wood; kickstand click; can crack"): made in
+  sound.js, no new recordings. A footstep each stride on foot (`footstep(kind, run)`, louder running): gravel crunch, leaves rustling under
+  the trees (`woodsAt`), hollow boards on a covered bridge or a skinny, a click on road, rock or ice, mud squelch, splash, snow crunch.
+  The kickstand clicks down when the bike is stood on it and up when you get on; opening a beer cracks the can, lighting a cigarette
+  strikes a lighter (`openOne` in activities.js). Measured with `sound.level()` (peaks 0.004 to 0.03, a coin 0.034); not heard.
+- Sound overhaul (Finn, 2026-12-20: "a full kind of overhaul on the sound design ... search for really good bike riding, shifting sounds ...
+  or generate sounds"): Freesound is reachable only from Finn's own browser, so the riding textures are made in `src/soundkit.js`
+  instead; the dirt and gravel roll loops stay (the recorded shift click stayed too, until the shift below). New: crunch banks replace the live
+  noise grains (gravel, dirt, slickrock, grass, mud, snow lying on the trail, ice), pavement and slickrock have a roll loop of their own
+  (they used to be a band of noise), skids are stick-slip loops (ploughing loose ground, scrubbing hard), brake pads hiss on a rim
+  (louder wet) or a rotor (with the rotor's holes buzzing, `tune.disc`; disc squeal is a higher, wavering howl), the chain is a real recording since 2026-12-24 (below), landings thump both tyres with the fork and spokes ringing,
+  rim strikes tink, pedal strikes scrape (they used to be the missed-shift click), rocks and roots knock (`sound.rock(bike.rockHit)`),
+  the shift is the bike's own shifter (Finn, 2026-12-20: "Make a better shift click"; it was one recorded click, `shift_5`, for every
+  shifter, which now stands in only until the made ones are ready): `shifter` in soundkit.js by `tune.lever` (from `gearing`: trigger for
+  Rapidfire and triggers, thumb, grip, barend, ratchet for SunTour Power Ratchet and Rivendell Silver, friction for a friction lever or an
+  indexed one run in friction mode), pulling cable (a bigger cog, the big ring: pawl over the tooth, into the notch, paddle home) or letting
+  it go (one lighter tick), the inner wire zipping through its housing; the chain then rides up the ramps onto a bigger cog or ring or
+  drops onto a smaller one (`chainOn`; `b.shiftedUp` from physics.js says which), at the old click's loudness,
+  the tyres pop as the bike leaves the ground, and wind buffets past about 25 km/h. Levels matched to the old mix by `tools/soundride.mjs`
+  (pavement went from -43 to -37 dBFS, the rest within 2 dB); it makes fewer audio nodes than before (filters 11.5 a second to 2), and
+  update() costs about 0.03 ms a frame more. Not heard by ear: Finn judges it.
+- Tyres that don't loop (Finn, 2026-12-22: "The loop of the audio is kind of like jarring ... actually riding on dirt should sound satisfying and realistic"). Where older entries differ, this wins. Dirt was one 3 s clip of
+  ride footage over and over, with nothing above 4.5 kHz. Now three real recordings of a mountain bike (dirt, gravel, road; 73 s, 860 KB, no more than the old three) are played by `src/tyres.js` in pieces of 1 to 2 s picked at
+  random, melting into each other, one string for the front tyre and a quieter one for the back; two as loud blurred into a hiss. Every surface uses one of the three (`ROLL`), so the made-up pavement and slickrock loops
+  are gone. A walk is a dull murmur with cracks in it, speed opens it up; it bites leaning, braking, sliding and in a dip, goes light over a crest, and every few metres is a little looser or smoother (`patch`). The 24 sharpest real
+  cracks of dirt and of gravel took the place of soundkit's crunches, and go under feet, landings and skids. Loudness is within about 2 dB of before. Closest repeat in 19 s of steady dirt: 0.78 alike before (1 is the same), 0.05 now.
+  The audio nodes went from 59 to 69 a second. Not heard by ear: Finn judges it.
+- Riding sounds to have under your own music (Finn, 2026-12-22, of the tyres above: "a little too hissy, a little too crunchy, and a little too loud. Make it more like a nice background sound"; real tyres on "a nice, hard, smooth gravel road" are
+  "just like delightful music"; wind "a very, very slight noise" that you hear "whipping when the wind is high or you're going into the wind"). Where older entries differ, this wins. Riding is 6 to 9 dB quieter and its peaks 12 dB lower: about -38 dBFS on dirt and gravel, peaks -22. The recordings play lower and
+  darker (`ROLL`), their cracks are held down (`SOFT` in tyres.js), about a third as many loose cracks lie over them (`CRUNCHES`), and all the bike's sounds go through one shelf that takes the edge off (`mellow`). Birds and the woods go round it (`world`), a little quieter too.
+  Wind is next to nothing on a still day at any speed (-60); into 16 mph it comes in swells of a fraction of a second (-49 to -36, `whips`), and with it behind you it goes. On an iPhone or iPad the game asks to play along with other audio (`audioSession`; not tried on one). Not heard by ear: Finn judges it.
+  Then a step gentler (Finn, the same evening: "sound seems pretty good. Just make it a little more gentle"): all of it 2 to 3 dB quieter, the edge taken off a little more, a third fewer loose crunches. Dirt and gravel are about -40 dBFS, peaks -24.
+  Then the wind in it (Finn, a little later: "still too much like wind kind of noise"): it was the tyres, 25 dB over any wind. A field recording has a steady rush under its pebbles, and that is what wind is. `still` in tools/make_rolls.py takes it out,
+  so the three files are now the ground's own ticks and knocks with near silence between: the rush is 8 to 10 dB down, the peaks as they were, dirt and gravel about -44 dBFS. Brightness no longer wanders with `patch`. Wind is nothing at all on a still day and a third of what it was in a
+  headwind; leaves and pines are under half. Don't let a steady band of noise back in under the riding. Not heard by ear.
+  Then much quieter (Finn, the same night, with the volume at its lowest: "too loud with those rolling and stuff. It's mostly just the dirt sounds"): all that comes off the ground (tyres, crunches, skids, feet) is `GROUND` (0.45) of what it was, and the
+  volume setting is squared (`loudness` in sound.js), so the usual 0.6 is 4 dB quieter for everything and the low end is really low; a slider set before keeps its place under the usual (`volSquared` in game.js). Steady dirt and gravel are about -55 dBFS, peaks -37. The character is as Finn liked it. Not heard by ear.
+- A quieter, real chain (Finn, 2026-12-24: "make pedaling chain sound quieter, should be less loud than freehub maybe by a decent amount ... find a better sound for the chain while pedaling"). It is a public domain recording of a real chain going over its teeth (`sounds/chain_slow.mp3`, 28 links a second, and
+  `chain_quick.mp3`, 50), played by tyres.js in random pieces like the tyres, faster or slower with your cadence and chainring (`CHAIN` in sound.js). A chain in good order is about 8 dB quieter than it was and 10 to 13 under an ordinary freehub; a worn-out one used to be louder than most freehubs and is now 13 dB
+  down, 4 or more under the quietest hub that clicks, its squeak a quarter as strong. On dirt the tyres mostly cover it. Keep `CHAIN.LOUD` under the hubs. Not heard by ear.

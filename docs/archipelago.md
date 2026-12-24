@@ -1,0 +1,67 @@
+# The archipelago
+
+Which maps there are, their names, how islands join up, one bike on every map.
+
+- The original Fells is retired (Finn, 2026-12-22: "The original Fells map can get cut"): `retired: true` in `MAPS`. Its line stays there because a
+  map's number in `MAPS` seeds what is placed on it, so never take one out. `OPEN` (maps.js) is the maps there are to ride: use it, not `MAPS`,
+  for anything that lists or counts them. No menu, station, address (`?map=fells`) or friend's ride goes there; a save last on it opens on Four
+  Winds and says so once. Its save (`altbike.save`) is kept and still exported, stamps already got there stay in the passport as a page of their own,
+  and its two legends moved to Fells Island. `src/fells.js` stays for Fells Island's generator. `MAP=fells` still loads it in node, unchecked.
+- The islands' names (Finn, 2026-12-22): Four Winds is The Big Ring, `ridgegap` Clearanceville, `bridges` Old Chainstay, `driftless` Spindle Creek, `highland` Loch Ring, `redwood` Tallstem,
+  `volcano` Braze Peak, `strade` Monte Cassetta, `fattire` Pinch Flats; Paradise Valley and Fells Island kept theirs. Shown names only: map ids, files, saves, code comments and this document keep the old ones. A shown
+  name is written once, `name` in `MAPS` (maps.js); any words a player reads say `${MAPS[id].name}`, never the name itself. Towns, trails and landmarks keep their names. "The four winds" lives on as what riders
+  call The Big Ring's weather (`talk` in sesh.js), and in the Four Winds Tap, Frameworks and Paintball. The `name` and `credit` inside each generated map file are not shown.
+- The world was first real Fells land with a made-up town (on the Sheepfold meadow), workshops and stashes.
+  The OpenStreetMap credit must stay on screen, on Fells Island: one small line in the bottom right corner, under the
+  minimap. The other maps show no text there (Finn, 2026-12-21: "tuck that away in the corner ... otherwise, I don't need that text").
+- Four Winds is the map the game opens on (Finn, 2026-12-20: "make Four Winds the default map ... It's the flagship after all"):
+  `MAP_ID` in maps.js, when no map was picked or asked for, in every browser (Finn, 2026-12-20: "again make four winds the default
+  map"; a browser holding an old Fells save used to stay on the Fells). A map picked on the settings screen is kept; node (check.mjs,
+  the tools) starts with it too. The made-up maps show no credit.
+- The archipelago (Finn, 2026-12-21: Four Winds "should ultimately just like be an island", the other maps islands round it, "the train
+  is good ... public transport", a starting island where a rail pass is earned; plan in the project's scope doc). `src/isles.js`: each map
+  is an island (`ISLES`), reached by ferry or by train over a causeway (`crossingBy`: train only when both ends have a line). The
+  station's card is "trains and ferries" to every other island; on Four Winds the ferries to Paradise and Covered Bridge also sail
+  from the harbours at Driftwood and Shiosai Halts (`port`), and come back in there. Far stations (Finn, 2026-12-21: "rough outer islands with the far train stations that go to the other islands"; then "a way to get to each of the other islands off of the ... north, south, east, west areas in 4 winds ... a ferry or a helicopter or a train across the water"): every island has a `port` on its side of Four Winds, whose card lists its line as well as the station's: north, Alm Halt, Ridge and Gap by the mountain railway (`via: 'tunnel'`: through the Nordkette and out over a trestle); north-east, the Murmelsee Helipad, Highland Isle by helicopter (`via: 'heli'`; a far station that is no halt, `FAR_PADS` in isles.js, placed by world.js as `world.FAR` like the helipad, last and with no dice, drawn in main.js with a parked helicopter); east, Shiosai Halt, Covered Bridge by ferry; west, Driftwood Halt, Paradise by ferry; south, Hoodoo Halt, Starling and (south-west) Strade Bianche by the causeway train; north-west, the Steamboat Landing on Mango Cay's north shore, Driftless by sternwheeler (`via: 'steamer'`, a `FAR_PADS` entry of `kind: 'dock'`: a ticket booth and sign where you stand, and in main.js's `dock` a landing stage on piles out over the nearest water and a white sternwheeler moored at its head, looks only; check.mjs wants water within 40 m); far west, Long Wharf on Driftwood Cay's far shore, Fells Island by the harbour commuter ferry (`via: 'harbour'`, a dock with `boat: 'ferry'`: a blue and white catamaran with a bike rack astern). A port can serve more than one island: its card lists every island whose `port` it is. The only sea is west (round the Cays) and east (Shiosai Bay); west, Fog Cove Landing on the Headlands shore by Harbour Road, the Redwood Coast by a crab boat (`via: 'trawler'`, a dock with `boat: 'trawler'`: a dark green fishing boat with a wheelhouse, a boom and crab pots; the crossing goes out through a fog bank). The Headlands shore by Headlands Road is a 20 m bluff, no good for a dock: clearSpot needs under 2 m of fall over 14 m, so the only level mainland coast is by Harbour Road (about -1010, 460) and the Bald Knob Fire Road (-950, 430); the islands' loops have more, and Pine Beach's south end on Shiosai Bay is Pine Beach Pier, Volcano Isle's far station (`via: 'launch'`, a dock with `boat: 'launch'`: an open island launch under a red and white striped awning; the crossing shows the volcano smoking). Leaving Four Winds keeps where from (`sessionStorage 'altbike.back'`), so the way home lands you there (the town's station, or the far station); with no note, at the far station. index.html draws each crossing: the ferry, the train on its trestle, the railcar out of (or into) a tunnel portal, the helicopter over the sea, the sternwheeler with its paddle wheel turning, the commuter ferry past a lighthouse. Arriving says how you came (`offBy` in main.js), on any island. Leaving writes a ticket (`sessionStorage
+  'altbike.train'`, JSON; an old bare map id still reads), and index.html draws the crossing as the loading screen: the sea, the
+  island ahead, the boat or railcar moving with the bar (waves and bob on the compositor). The rail pass (`state.pass`, rider save) is
+  asked for only on the starting island (`PASS_NEEDED`); anyone loading another island, or with 300 m ridden, has it. Still one island
+  in memory at a time; nothing placed moved. Not built yet: the starting island, the world map, a sea round the older maps, a moving train.
+  Starling Island (same day: "a little starting island with a tutorial ... once some little story tutorial missions are complete,
+  you can just like get a pass to take the train ... to the main Four Winds island"): a browser with no save at all starts there
+  (`first` in maps.js, kept as `altbike.map`). Its story (`ISLAND_STORY` in story.js) is Hal's first four steps, two stashes, a
+  summit and a parcel, then the rail pass (a step's `then`) and a ride to the station; the station card says "Rail pass needed"
+  until then. The island's story since (Finn, 2026-12-21: "it should be like a story of sorts, and you complete something that sort of
+  introduces you to each task as you go around the island. Those missions should be prompted ... main quests, side quests"): 15 steps
+  round the island, each showing one thing (a coffee from the corner store drunk off the bike, a cat, stashes and fitting what you find
+  on the parts screen, Lookout Hill and its hut, a parcel, the hidden kiosk, hanging out with a rider), then
+  the pass. Steps count what awards.js logs as done on the map (`act(id)` reads `state.done`), and the story keeps its step by id
+  (`state.story.id`; saves from the first island list are moved by `ISLAND_WAS`). Side quests (`SIDE`, island only, `state.side`, map
+  save): 17 (landing a fish is one since 2026-12-21, Finn: fishing "should not be main story quest related ... at least on the Starling Island";
+  `story()` moves saves that were on it), each from someone there (Mo, Dana, Dot, Walt, Dee, Hal), opening once the story or another side quest gets past its
+  `after`, one about every 12 s so each card is read, on the map's Missions tab (Side quests) and paid once. check.mjs plays both
+  through on the island. Words name the controller's, the phone's or the keys' buttons (`B()`). Seen headless; not played by Finn.
+  A save from before the islands gets the pass on load (`grantPass`: only while `pass` is unset), and so does loading any
+  other island. The island: a harbour village, a gravel road round the shore, Lookout Hill, Fern and Heron Ponds, Ledge Point's
+  slickrock, a practice jump line and pump track, four shacks. Finn (3:39 the same night): Four Winds is not to
+  grow much; rough outer islands at its edges with far stations, the crossings as loading screens.
+  Made small (Finn, 2026-12-21: "a little too big. Like, I wish everything was more compacted in ... just be able to do the quests and
+  things quickly there and get on with it"): about 740 m across (it was 1.8 km), the main story 4.1 km of riding where it was 12.7, about
+  21 minutes with the stops where it was 52 (`tools/storytime.mjs`: a learner at an easy effort; the stops are a guess). `PLACES.snug` (0.5
+  here, `SNUG` in world.js, 1 on every other map) is a small map's share: gaps in metres between placed things times it, and counts through
+  `many(n)`, in world.js, venues.js, camp.js, hangouts.js and riders.js's `groupRoute`; check.mjs's minimums follow. At 1 nothing changes
+  (the other 11 maps hash the same). New placement code should use both. Stashes 79 (137), six plates, 30 pieces of litter, two campsites.
+  `land` in maps.js says which drawing of a map this is: a save from an earlier one lets go of what it kept by place and keeps
+  the story, side quests and the rider (`relaid` in saves.js); put it up by one whenever a map is redrawn. Seen headless; not ridden by Finn.
+  The first morning (Finn, 2026-12-21: "the day should start in the morning ... a little after sunrise ... one of the first ones you should do
+  should be like purchase a bike light or a headlamp ... then day night can be turned on"): a new game starts at 7:00, and on the island the
+  clock waits at 7:45 (`MORNING`, `clockOn` in isles.js) until a light is on the bike or a headlamp on your head. The story's fifth step
+  (`light`, after Hal's first four) is to buy one at the co-op and fit it; Hal then says night will come: sleep on your couch, camp, or
+  ride on. It took the place of the step that had you fit a found part.
+- One bike across every map (Finn, 2026-12-19: "the one bike across all 4 maps idea. The train station in each town is a great
+  call"). The save is two parts (`saves.js`): the rider's (`altbike.rider`, fields in `RIDER`: bike, parts, garage, caps, kits,
+  supplies, gear, records, build book, settings, clock, weather) and each map's own (stashes, workshops, sprints, story, people,
+  parcels, which lost discs were picked up). The first load after this merged every old map save into one rider: parts at their
+  best copy, caps and supplies summed, every garage's bikes, the bike from the most-ridden map. Every map has a train stop near
+  town (`STATION` in venues.js; Ridge and Gap's is its old depot, `places.station`): Enter there offers the other three maps,
+  and you get off at that map's stop. A test tab's train keeps `?test` and says the map in the address, not in `altbike.map`.

@@ -29,6 +29,7 @@ const SHAPE = {
   round:  { grip: 'nip', r: 0.02, top: 0.036, lip: 0, lead: 0.08, tip: [0.9, 0.9], pov: [0.5, 0.5] },
   ring:   { grip: 'nip', r: 0.014, top: 0.044, lip: 0, lead: 0.08, tip: [0.9, 0.9], pov: [0.5, 0.5] },
   slice:  { grip: 'nip', r: 0.01, top: 0.085, lip: 0, lead: 0.08, tip: [1.15, 1.15], pov: [0.7, 0.7] },
+  sandwich: { grip: 'nip', r: 0.02, top: 0.07, lip: 0, lead: 0.08, tip: [1.1, 1.1], pov: [0.6, 0.6] },
   banana: { grip: 'wrap', r: 0.015, top: 0.085, lip: 0, up: 0.02, lead: 0.07, tip: [0.8, 0.8], pov: [0.6, 0.6] },
   pot:    { grip: 'wrap', r: 0.054, top: 0.055, lip: 0.045, tip: [0.35, 0.7], pov: [0.5, 0.8] },
   cig:    { grip: 'two' },
@@ -101,6 +102,10 @@ const MAKE = {
   slice: ({ color, wrap, dots }, left) => { const g = 0.86 * (1 - left), cut = 0.085 - 0.17 * g, tri = [...Array(13)].map((_, i) => { const u = i / 12; return [-0.052 + 0.104 * u, 0.085 - 0.17 * Math.abs(2 * u - 1)]; });
     return [[bitten([[-0.052, -0.085], ...tri, [0.052, -0.085]], g, 0.006), color], [bitten([[-0.05, -0.084], ...tri.map(([x, y]) => [x * 0.96, y]), [0.05, -0.084]], g, 0.004), shade(wrap, 0.9), 0, 0, -0.005], [cyl(0.0105, 0.0105, 0.108, 8).rotateZ(Math.PI / 2), 0xc98f4a, 0, -0.088],
       ...(dots ? [[0, 0.03], [-0.012, -0.01], [0.016, -0.03], [-0.004, -0.058], [0.03, -0.066]].filter(([, y]) => y < cut - 0.012).map(([x, y]) => [along(cyl(0.0105, 0.0105, 0.003, 9)), 0xb3261e, x, y, 0.004]) : [])]; },
+  // Half a sandwich cut corner to corner, eaten from the point: crust, bread, and what is in it.
+  sandwich: ({ color, wrap, inside = [0xe79a97, 0xf2c84b, 0x6fa84a] }, left) => { const g = 0.82 * (1 - left), tri = (w, lo, hi) => [[-w, lo], ...[...Array(13)].map((_, i) => { const u = i / 12; return [-w + 2 * w * u, lo + (hi - lo) * (1 - Math.abs(2 * u - 1))]; }), [w, lo]];
+    const slab = (w, lo, hi, thick, c, z) => [bitten(tri(w, lo, hi), g, thick), c, 0, 0, z];
+    return [...[-1, 1].flatMap(e => [slab(0.066, -0.062, 0.07, 0.0095, wrap, e * 0.0125), slab(0.061, -0.057, 0.0665, 0.0105, color, e * 0.0128)]), slab(0.066, -0.064, 0.066, 0.0045, inside[0], -0.0045), slab(0.0675, -0.06, 0.069, 0.003, inside[1], 0), slab(0.07, -0.066, 0.07, 0.003, inside[2], 0.0045)]; },
   banana: ({ color }, left) => { const arc = (r, t, from, to, c) => [new THREE.TorusGeometry(r, t, 8, 12, to - from).rotateZ(from), c, -0.11, 0]; const end = -0.12 + 0.88 * left; return [arc(0.11, 0.0155, -0.75, -0.1, color), ...(end > -0.06 ? [arc(0.11, 0.0125, -0.12, end, 0xf6ecc4)] : []), ...[-1, 0, 1].map(i => [box(0.012, 0.05, 0.003).rotateZ(-0.7 * (i || 0.2)).rotateY(i * 1.4), shade(color, 0.95), 0.012 * i, -0.03, 0.014 - 0.006 * Math.abs(i)])]; },
   pot: ({ color, wrap }, left) => [[turned([[0.0001, -0.036], [0.05, -0.036], [0.054, -0.03], [0.055, 0.036], [0.0565, 0.037], [0.053, 0.037], [0.051, -0.03]], 18), wrap ?? 0x9aa0a6], [cyl(0.0515, 0.05, 0.002, 16), color, 0, -0.026 + 0.05 * left], [box(0.0075, 0.1, 0.003).rotateZ(-0.35), 0xf97316, 0.03, 0.05, 0.016], [box(0.022, 0.026, 0.004), 0xf97316, 0.01, Math.max(-0.004, 0.05 * left - 0.02), 0.016]],
   // The paper is as long as what is left; ash on the end.
@@ -112,7 +117,7 @@ const MAKE = {
   stick: ({ paper, filter }) => [[box(0.0125, 0.082, 0.0085), paper, 0, -0.01], [box(0.0105, 0.021, 0.0072), filter, 0, 0.0405], [cyl(0.0026, 0.0026, 0.001, 8).rotateX(Math.PI / 2), 0xe8eef5, 0, -0.004, 0.0044]],
 };
 // How finely each is worn down as it goes: sips, drags and bites all look different, and each look is made once.
-const STEPS = { iced: 6, mug: 6, bar: 8, round: 6, ring: 8, slice: 8, banana: 6, pot: 6, cig: 14, rolled: 14 };
+const STEPS = { iced: 6, mug: 6, bar: 8, round: 6, ring: 8, slice: 8, sandwich: 8, banana: 6, pot: 6, cig: 14, rolled: 14 };
 const looks = new Map(), PAINT = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
 function look(shape, K, id, left) {
   const n = STEPS[shape] ?? 0, step = n ? Math.ceil(clamp(left) * n - 1e-6) : 0, key = `${shape}|${id}|${step}`;
@@ -146,7 +151,7 @@ export function makeHeld(parent) {
   let cur = null, k = 0, sip = 0;                           // what is out, how far out (0 in the pocket to 1), how long at the lips
   const H = {
     mesh, ember, out,
-    get what() { return cur?.what ?? null; }, get id() { return cur?.id; }, get k() { return k; }, get shape() { return cur?.shape; }, get smoking() { return !!cur && !!SMOKING[cur.shape]; },
+    get what() { return cur?.what ?? null; }, get id() { return cur?.id; }, get k() { return k; }, get shape() { return cur?.shape; }, get both() { return !!cur?.K.both; }, get smoking() { return !!cur && !!SMOKING[cur.shape]; },
     hide() { mesh.visible = false; }, clear() { cur = null; k = 0; mesh.visible = false; },
     // What the hand should have ({ what, id, left }, or null): what it had goes in the pocket first, then this comes out. now: at once.
     want(w, dt, now = false) {

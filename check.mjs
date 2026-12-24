@@ -4137,6 +4137,46 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
       expect(world.LOOP.every(o => o === h || Math.hypot(o.x - h.x, o.z - h.z) > 300), `${h.name} is too near another halt`);
     }
   }
+  // The helicopter called on the phone (helicall.js), from the trails and from all over, thick woods and shores too: it always finds somewhere dry and
+  // clear, near, not on you or your bike; it flies in without touching the hills, sits down there, and goes away again.
+  {
+    const C = await import('./src/helicall.js'), { createHeli } = await import('./src/flight.js'), { grounded, fix } = await import('./src/helifix.js');
+    let seed = 7; const dice = () => (seed = (seed * 16807) % 2147483647) / 2147483647, from = [], far = [], waits = [], lean = [];
+    for (let n = 0; from.length < 50 && n < 4000; n++) { const x = (dice() - 0.5) * 2 * (HALF - 90), z = (dice() - 0.5) * 2 * (HALF - 90); if (world.surfaceAt(x, z) !== 'water' && !world.blocked(x, z)) from.push([x, z]); }
+    const t0 = performance.now(), spots = from.map(p => C.landing(...p, [p])), ms = (performance.now() - t0) / from.length;
+    spots.forEach((q, i) => {
+      const [x, z] = from[i], at = `called to ${x.toFixed(0)}, ${z.toFixed(0)}`;
+      if (!q) return expect(false, `the helicopter ${at} found nowhere to land`);
+      far.push(Math.hypot(q.x - x, q.z - z)); lean.push(C.lie(q.x, q.z, q.heading).rise);
+      expect(world.surfaceAt(q.x, q.z) !== 'water' && !world.blocked(q.x, q.z) && far.at(-1) >= C.CALL.room - 0.01, `the helicopter ${at} would land in something`);
+      if (i % 3) return;
+      const h = C.setOff(world.HELIPAD ? { ...world.HELIPAD, y: world.height(world.HELIPAD.x, world.HELIPAD.z), heading: 0 } : null, q), said = C.eta(h, q), sky = !h.onGround;
+      let t = 0, there = false, low = 99, jump = 0;
+      for (; !there && t < 150; t += 1 / 60) {
+        const was = [h.x, h.y, h.z]; there = C.flyIn(h, 1 / 60, q, [[x, z]]); jump = Math.max(jump, Math.hypot(h.x - was[0], h.y - was[1], h.z - was[2]));
+        if (Math.hypot(h.x - q.x, h.z - q.z) > 25 && (sky || t > 12)) low = Math.min(low, h.y - world.height(h.x, h.z));
+      }
+      waits.push([t, said]);
+      expect(there && low > 4 && jump < 1.5, `the helicopter ${at} ${there ? `came in ${low.toFixed(1)} m over the ground, ${jump.toFixed(2)} m in a frame` : 'never got there'}`);
+      const e = world.HELIPAD ? null : C.edgeFrom(q.x, q.z);
+      if (e) { const o = createHeli(q.x, q.z, q.y, q.heading); let s = 0; while (!C.flyOff(o, 1 / 60, e, x, z) && s < 90) s += 1 / 60; expect(s < 90, `the helicopter ${at} never got off the island`); }
+    });
+    far.sort((a, b) => a - b); const off = waits.map(([t, said]) => Math.abs(t - said));
+    console.log(`Helicopter called ${from.length} times: down ${far[25]?.toFixed(0)} m off as a rule, ${far.at(-1)?.toFixed(0)} m at most, in ${Math.min(...waits.map(w => w[0])).toFixed(0)}-${Math.max(...waits.map(w => w[0])).toFixed(0)} s (said to within ${Math.max(...off).toFixed(0)} s); ground uneven by ${Math.max(...lean).toFixed(1)} m at most; ${ms.toFixed(0)} ms to pick`);
+    expect(far[25] < 45 && Math.max(...off) < 5, 'the helicopter lands too far off, or not when it says');
+    // Somebody stood on the spot: it waits over them, and comes down once they are off it.
+    const q = spots.find(Boolean), h = createHeli(q.x + 60, q.z, world.height(q.x + 60, q.z) + 60, 0); h.onGround = false;
+    for (let i = 0; i < 60 * 60; i++) C.flyIn(h, 1 / 60, q, [[q.x, q.z]]);
+    expect(h.waits && Math.abs(h.y - q.y - C.HOLD) < 1.5, 'the helicopter should wait over whoever is stood where it lands');
+    let i = 0; while (!C.flyIn(h, 1 / 60, q, []) && i < 3600) i++;
+    expect(i < 1800, 'the helicopter should come down once they step away');
+    // Whose it comes to: anyone out of a story game; in one, not till an island's has been mended, then on every island but one whose own is still broken.
+    const told = more => ({ chapter: 2, work: { on: true, done: [] }, ...more }), s = told();
+    expect(C.callable({}) && !C.callable(s), 'the helicopter should come in Explore, and not in a story game that has none yet');
+    { const was = told(), none = told(); C.flownElsewhere(was, () => [null, { glides: { fixed: 1 } }]); C.flownElsewhere(none, () => [null, {}, { glides: { n: 2 } }]); expect(was.heliCall && !none.heliCall, 'a helicopter already mended on another island should come when called'); }
+    C.unlock(s); expect(!s.heliCall || !grounded(s), 'a grounded helicopter should not unlock the call');
+    if (world.HELIPAD) { fix(s); C.unlock(s); expect(s.heliCall && C.callable(s) && !grounded(s), 'mended, the helicopter should come when called'); } else expect(C.callable(told({ heliCall: 1 })), 'unlocked on another island, the helicopter should come here too');
+  }
   // Hang gliders and the helicopter: every launch asked for stands on dry, clear ground on a brink; flown hands off in still
   // air from each, the glider comes down a fair way off at about 11 to 1; the helipad is on dry, clear ground.
   if (world.GLIDERS_ASKED) {
@@ -4152,6 +4192,41 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
       expect(Math.max(Math.abs(g.x), Math.abs(g.z)) < HALF, `the glider off the ${l.name} left the map`);
     }
     console.log(`Hang gliders: ${flown.join(', ')}`);
+    // How it looks (pilotpose.js), for a short, a middling and a tall pilot off every launch, drawn frame by frame as flying.js does: a foot on the ground stays
+    // where it is, no foot goes through the ramp, no leg is stretched, nothing jumps, both feet are off soon after the last step, and what is drawn is the flight
+    // itself by CATCH. Coming down on the level they are upright, then in the saddle, by the time the wheels touch.
+    const pp = await import('./src/pilotpose.js'), worst = { slide: 0, under: 0, stretch: 0, jump: 0, low: 9 };
+    for (const l of world.GLIDERS) for (const k of [0.86, 1, 1.12]) {
+      const s = Math.sin(l.out), c = Math.cos(l.out), ground = d => world.height(l.x + s * (d - 0.5), l.z + c * (d - 0.5)), run = pp.planRun(ground, k), B = pp.BODY;
+      const f = createGlide(l.x + s * 5, l.z + c * 5, world.height(l.x, l.z) + 2.2, l.out), over = run.y(run.T) - (f.y + 1.2), ahead = run.s(run.T) - 5.5, quick = run.top - f.v * Math.cos(f.path ?? 0);
+      let was = null, step = null;
+      for (let i = 0; i < 60 * (run.T + 3); i++) {
+        const t = i / 60, air = t - run.T;
+        let along, y, P;
+        if (air <= 0) { along = run.s(t); y = run.y(t); P = run.pose(t); }
+        else {
+          stepGlide(f, Math.min(1 / 60, air), {}, [0, 0], world.height, HALF);
+          along = (f.x - l.x) * s + (f.z - l.z) * c + 0.5 + pp.gap(ahead, quick, air); y = f.y + 1.2 + pp.gap(over, run.slope + 1, air); P = pp.takeOff(run, air, k, pp.prone(k, { t: f.t, v: f.v }));
+          worst.low = Math.min(worst.low, y - ground(along));
+        }
+        const at = [along, y, ...[P.hip, ...P.feet].flatMap(q => [q[2] + along, q[1] + y, q[0]])];
+        P.feet.forEach((q, j) => {
+          const reach = Math.hypot(q[0] - P.hip[0] - (j ? 1 : -1) * B.hips * k, q[1] - P.hip[1], q[2] - P.hip[2]) - (B.thigh + B.shin) * k;
+          if (air <= 0 && P.down[j]) worst.stretch = Math.max(worst.stretch, reach);
+          if (air <= 0 && P.down[j] && was?.down[j]) worst.slide = Math.max(worst.slide, Math.abs(q[2] + along - was.at[5 + j * 3]));
+          if (air <= 0) worst.under = Math.max(worst.under, ground(q[2] + along) + 0.05 - (q[1] + y));
+          if (air > 0.35 && air < 1 && q[1] + y - ground(q[2] + along) < 0.1) expect(false, `off the ${l.name} a foot is still on the ground ${air.toFixed(2)} s after the last step`);
+        });
+        if (was) { const now = at.map((v, j) => v - was.at[j]); if (step) for (const j of [0, 1, 2, 3]) if (Math.abs(now[j] - step[j]) > worst.jump) { worst.jump = Math.abs(now[j] - step[j]); worst.where = `${l.name} ${air.toFixed(2)} s, ${j}`; } step = now; }
+        was = { at, down: P.down ?? [false, false] };
+      }
+      expect(pp.gap(ahead, quick, pp.CATCH) === 0 && pp.takeOff(run, 3, k, 'flying') === 'flying', 'the glider as drawn should end up where the flight is');
+    }
+    const lf = createGlide(0, 0, 5, 0), F = { up: 0, down: 0 };
+    while (!lf.landed) { stepGlide(lf, 1 / 60, {}, [0, 0], () => 0, Infinity); pp.stepFlare(F, 1 / 60, pp.touchIn(lf, () => 0, GLIDER.clear)); }
+    console.log(`  run off, drawn: feet slide ${(worst.slide * 1000).toFixed(1)} mm, sink ${(worst.under * 1000).toFixed(0)} mm, legs over-reach ${(worst.stretch * 1000).toFixed(0)} mm, biggest change in a frame's step ${(worst.jump * 1000).toFixed(0)} mm (${worst.where}), wing never under ${worst.low.toFixed(1)} m; flare ${F.up.toFixed(2)}, seated ${F.down.toFixed(2)}`);
+    expect(worst.slide < 0.002 && worst.under < 0.04 && worst.stretch < 0.03 && worst.jump < 0.03 && worst.low > 1.5, 'the run off the ramp: feet stay planted and on top, legs their own length, nothing jumps');
+    expect(F.up > 0.99 && F.down > 0.99, 'coming in to land they should be upright and in the saddle as the wheels touch');
     expect(Math.abs(GLIDER.trim / sinkAt(GLIDER.trim) - 10.8) < 1 && sinkAt(GLIDER.fast) > 3 && sinkAt(GLIDER.slow) < 1.1, 'the glider polar: about 11 to 1 at trim, over 3 m/s down flat out');
     const hill = (x, z) => 100 - 0.2 * x;                               // a slope falling east at 20%: a west wind sinks on it, an east wind lifts
     expect(Math.abs(ridgeLift([-5, 0], 0, 0, 110, hill) - 1 * (1 - 10 / 90)) < 0.02 && ridgeLift([5, 0], 0, 0, 110, hill) < 0 && ridgeLift([-5, 0], 0, 0, 300, hill) === 0, 'ridge lift: 5 m/s up a 20% slope is 1 m/s near the ground, none high up, sink in the lee');
@@ -5848,8 +5923,15 @@ function inFloor(g, x, z) { const dx = x - g.x, dz = z - g.z; return g.r ? Math.
   smooth('bending down', t => [B.stoop(t), 0, 0], B.STOOP.T, 0.12);
   if (B.stoop(0) || B.stoop(B.STOOP.T) || B.stoop(B.STOOP.touch) !== 1) said.push('bending down does not start and end standing');
   for (const tool of ['saw', 'mcleod', 'hammer', 'axe', 'wrench', 'hand']) for (const n of [1, 2]) smooth(`the body at the ${tool}`, t => { const W = B.working(tool, t / 0.3, n); return [W.lean, W.drop, W.turn]; }, 0.3, 0.16);
+  // Down on a knee to light a fire, lying back, a bite and the chewing after it, a log thrown on sat down.
+  const run = Math.max(B.KNEEL.T, B.FLING.T, B.CHEW) + 0.2;
+  smooth('kneeling', t => [B.kneel(t), 0, 0], run, 0.12); smooth('a fire catching', t => [B.catching(t), 0, 0], 6, 0.05);
+  smooth('biting', t => [B.biting(t), 0, 0], 1, 0.02); smooth('chewing', t => [B.chewing(t), 0, 0], run, 0.04);
+  smooth('the hand throwing a log on', t => { const F = B.flinging(t); return F.at.map(v => v * F.w); }, run, 0.13);
+  for (const s of [1, -1]) smooth(`lying back, side ${s}`, t => [...Object.values(B.lying(s, t))].flat().filter(v => typeof v === 'number').slice(0, 3), 1, 0.12);
+  if (B.kneel(0) || B.kneel(B.KNEEL.T) || B.chewing(B.CHEW) || B.flinging(0).w || B.flinging(B.FLING.T).w) said.push('kneeling, chewing or throwing a log does not start and end still');
   expect(!said.length, `on foot, the body: ${said.join('; ')}`);
-  console.log('\nYour body on foot: off and on the bike either side, a jump, a throw, bending down, six tools and a minute of standing about, no jumps.');
+  console.log('\nYour body on foot: off and on the bike either side, a jump, a throw, bending down, kneeling, lying back, eating, a log on the fire, six tools and a minute of standing about, no jumps.');
 }
 
 // On foot (footwork.js): the walk, the jog, the run and the jump on the flat, then real walking on this map: along its trails, up
@@ -6021,6 +6103,23 @@ async function drawn() {
   registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: new URL('./vendor/three.module.js', import.meta.url).href, shortCircuit: true } : next(s, c) });
   const pen = new Proxy({}, { get: (t, k) => k in t ? t[k] : k === 'measureText' ? () => ({ width: 100 }) : () => new Proxy({}, { get: () => () => {} }), set: (t, k, x) => (t[k] = x, true) });
   globalThis.document = { createElement: () => ({ width: 1, height: 1, getContext: () => pen }) };
+}
+// Your hands on what you aim (aimhands.js), here since it needs three: nothing jumps through the draw, the reload, the lever and the
+// pump, and what shows of each arm is no longer than an arm (a bow is held out on a straight one). Same on every map.
+if (!process.env.MAP) {
+  await drawn();
+  const A = await import('./src/aimhands.js'), { SLINGS } = await import('./src/gear.js'), said = [], far = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
+  const smooth = (name, at, T, most) => { let last = at(0), worst = 0; for (let t = 1 / 60; t <= T; t += 1 / 60) { const p = at(t); worst = Math.max(worst, far(p, last)); last = p; } if (!(worst < most)) said.push(`${name} jumps ${worst.toFixed(3)}`); };
+  const kinds = [...new Set([...Object.values(SLINGS).map(g => g.type), 'revolver'])];
+  for (const kind of kinds) for (const does of ['drawn', 'load', 'work', 'pump']) for (const side of ['left', 'right']) {
+    const at = t => A.aimGrip(kind, { [does]: t })[side];
+    smooth(`the ${side} hand on a ${kind}, ${does}`, t => at(t).at, 1, 0.06);
+    for (const t of [0, 0.5, 1]) { const arm = far(at(t).at, at(t).elbow); if (!(arm > 0.1 && arm < 0.8)) said.push(`the ${side} forearm on a ${kind}, ${does}, is ${arm.toFixed(2)} m`); }
+  }
+  smooth('raising it', t => [A.raise(t / 0.3)], 0.4, 0.12); smooth('the kick', t => A.kick(t), 1, 0.05); smooth('the bands', t => [A.flick(t)], 0.6, 0.12);
+  if (A.raise(1)) said.push('raised, it is not level');
+  expect(!said.length, `aiming, your hands: ${said.join('; ')}`);
+  console.log(`\nYour hands on ${kinds.length} kinds of thing to aim: both stay on it, no jumps.`);
 }
 
 // Cable housing, on every bike there is a rig for and every frame with each kind of brake it takes: no sharp bend, and nothing run
@@ -6233,6 +6332,58 @@ if (!process.env.MAP) {
   const shop = WORKSHOPS.findIndex(W => W.kind === 'shop'), owned = Object.fromEntries(Object.keys(SLOTS).map(s => [s, {}]));
   for (let r = 0; r < 12; r++) expect(C.bikes(shop, { odo: r * 4000 + 1, bought: [], owned, build: STOCK, garage: [] }).some(b => b.id === 'omnium-cargo'), `no Omnium at the bike shop at restock ${r}`);
   console.log(`Cargo bikes and mini velos: ${speeds.map(([id, r, t]) => `${id} ${r.road.toFixed(0)} km/h road, ${r.dirt.toFixed(0)} dirt, quick ${t.quick.toFixed(2)}`).join('; ')} (stock ${stock.road.toFixed(0)}, ${stock.dirt.toFixed(0)}, ${tuneFor(STOCK).quick.toFixed(2)})`);
+
+  // Fishing, as it is drawn (2026-12-24, on Finn's "an upgrade in ... the animations and doing things in the game"): a whole
+  // outing with every rod, off the bank and cast, a take, a fight with a jump in it, the fish held up and let go. Nothing in it
+  // may jump from one frame to the next: not the hands, the rod's tip, nor the fish. The rules are fishing.js's own.
+  {
+    const kept = { document: globalThis.document, random: Math.random }; let s = 7; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const el = () => ({ style: {}, dataset: {}, append() {}, classList: { contains: () => false }, width: 1, height: 1, getContext: kept.document.createElement().getContext });
+    globalThis.document = { createElement: el, body: el() };
+    const { createFishing } = await import('./src/angling.js'), F = await import('./src/fishing.js'), { Scene, PerspectiveCamera } = await import('./vendor/three.module.js');
+    const spot = world.PATHS.flatMap(p => Array.from({ length: p.pts.length / 2 }, (_, i) => F.bankNear(p.pts[2 * i], p.pts[2 * i + 1], 14))).find(p => p && [-0.06, 0, 0.06].every(o => Array.from({ length: 15 }, (_, i) => 3 + i * 3).every(d => surfaceAt(p.x + Math.sin(p.yaw + o) * d, p.z + Math.cos(p.yaw + o) * d) === 'water')));
+    expect(spot, 'fishing: no bank with room for the longest cast');
+    const said = [], heard = new Set();
+    for (const id of spot ? Object.keys(F.RODS) : []) {
+      const kind = F.RODS[id].kind, fly = kind !== 'spin', lure = fly ? 'adams' : 'mepps', camera = new PerspectiveCamera(60, 16 / 9, 0.1, 500);
+      const sound = new Proxy({}, { get: (t, k) => () => { heard.add(k); } }), state = { fishing: { ...F.freshFishing(), rods: [id], rod: id, lures: { [lure]: 9 }, lure } };
+      const g = createFishing({ scene: new Scene(), camera, state, save() {}, earn() {}, toast() {}, sound, panel: el() });
+      const aim = { x: 0, y: 0, held: false, a: false, b: false, style: false, tilt: 0, pad: true }, at = {}, most = { hands: 0, tip: 0, fish: 0 }, where = {};
+      let went = '';
+      const see = (k, p, on = true) => {
+        if (!on) { at[k] = null; return; }
+        const v = p.clone(); if (at[k]) { const d = v.distanceTo(at[k]); const w = k.startsWith('hand') ? 'hands' : k; if (d > most[w]) { most[w] = d; where[w] = `${g.phase} at ${g.now.t.toFixed(2)} s`; } } at[k] = v;
+      };
+      const run = (secs, o = {}) => {
+        for (let i = 0, n = Math.round(secs * 60); i < n; i++) {
+          g.frame(1 / 60, Object.assign(aim, o)); if (!went.endsWith(g.phase)) went += ' ' + g.phase;
+          const w = g.shown; w.body.updateMatrixWorld(true); w.rod.root?.updateMatrixWorld?.(true);
+          const inBody = q => w.body.worldToLocal(q);
+          w.arms.wrists.forEach((f, k) => see('hand' + k, inBody(f.getWorldPosition(new Vector3()))));
+          see('tip', inBody(w.rod.end.getWorldPosition(new Vector3())));
+          see('fish', w.fish?.position ?? new Vector3(), !!w.fish?.visible);
+        }
+      };
+      g.start(spot); run(0.6);
+      run(fly ? 2.55 : 0.85, { held: true, a: true }); run(0.1, { held: false, a: false });
+      for (let i = 0; i < 300 && g.phase !== 'fish'; i++) run(1 / 60);
+      expect(g.phase === 'fish', `fishing with the ${id}: the cast came to '${g.phase}'`); if (g.phase !== 'fish') continue;
+      run(0.5); const m = g.now;
+      m.fish = { id: 'rainbow', inches: 14, lb: F.weightOf('rainbow', 14) }; m.take = F.take(lure, 'rainbow', Math.random); m.phase = 'take'; m.t = 0; m.nib = 0;
+      run(0.3); run(1 / 60, { style: true }); run(0.6, { style: false }); expect(g.phase === 'fight', `fishing with the ${id}: the hook set, but it is '${g.phase}'`); if (g.phase !== 'fight') continue;
+      m.jumpT = 0.8; run(0.9);
+      for (let i = 0; i < 3600 && g.phase === 'fight'; i++) { const f = m.fight; f.stamina = 0; f.run = 0; f.rest = 1; run(1 / 60, { held: true }); }
+      expect(g.phase === 'landed', `fishing with the ${id}: a tired fish came to '${g.phase}'`); if (g.phase !== 'landed') continue;
+      run(2, { held: false }); run(1 / 60, { a: true }); run(1.5, { a: false });
+      said.push(`${id} ${(most.hands * 100).toFixed(0)}/${(most.tip * 100).toFixed(0)}/${(most.fish * 100).toFixed(0)}`);
+      if (process.env.SHOW) console.log(id, most, where, went);
+      expect(most.hands < 0.12 && most.tip < 0.25 * g.shown.rod.len && most.fish < 0.35, `fishing with the ${id}: something jumps, ${JSON.stringify(most)} ${JSON.stringify(where)}`);
+      g.stop();
+    }
+    console.log(`Fishing, as drawn: the most the hands, the rod's tip and the fish move in a frame, cm: ${said.join(', ')}`);
+    for (const k of ['tackle', 'castLine', 'lureIn', 'fishOut', 'fishIn', 'reel']) expect(heard.has(k), `fishing: a whole outing never asks for ${k}`);
+    globalThis.document = kept.document; Math.random = kept.random;
+  }
   delete globalThis.document;
 }
 
@@ -6771,6 +6922,11 @@ if (!process.env.MAP) {
   for (const id of Object.keys(MAPS).filter(id => !MAPS[id].retired)) if (id !== MAP_ID) {
     console.log(`\n======== ${MAPS[id].name} (MAP=${id}) ========`);
     failed = spawnSync(process.execPath, [new URL(import.meta.url).pathname], { env: { ...process.env, MAP: id }, stdio: 'inherit' }).status !== 0 || failed;
+  }
+  if (!process.env.CI) {      // the notes: CLAUDE.md short, everything in docs/ findable; never a reason not to publish the game
+    const { checkNotes } = await import('./tools/notes.mjs'), bad = checkNotes();
+    console.log(bad.length ? `\nFAILED, the notes:\n  ${bad.join('\n  ')}` : '\nNotes in order');
+    failed ||= bad.length > 0;
   }
 }
 process.exit(failed ? 1 : 0);

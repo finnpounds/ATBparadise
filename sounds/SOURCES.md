@@ -10,6 +10,12 @@ Each page said CC0 1.0 (public domain) when it was read, on 2026-12-22: free for
 | `roll_gravel.mp3` | Bike on gravel (MTB) #2, #1285 | Joseph Sardin, BigSoundBank | https://bigsoundbank.com/detail-1285-bike-on-gravel-mtb-2.html |
 | `roll_road.mp3` | Bike on a road (MTB), #1282 | Joseph Sardin, BigSoundBank | https://bigsoundbank.com/bike-on-a-road-mtb-s1282.html |
 
+The chain while pedalling (`chain_slow.mp3`, `chain_quick.mp3`), made by the same tool from the page's preview file. The page said CC0 1.0 when it was read, on 2026-12-24:
+
+| File | Recording | By | Page |
+|---|---|---|---|
+| `chain_slow.mp3`, `chain_quick.mp3` | Bike Wheel Chain, #877131 | adamdavidsmith, Freesound | https://freesound.org/people/adamdavidsmith/sounds/877131/ |
+
 Clicks (`shift_*.wav`): cut from our own ride footage by `tools/cut_sounds.py`.
 
 Everything else in the game is made by its own code (`src/soundkit.js`, `src/sound.js`).
