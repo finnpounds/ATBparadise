@@ -143,6 +143,7 @@ You mostly don't see him: you see where he has been. `openHome({ friend: { shoes
 | 12 | "at the / lake. / bring chips" |
 
 He is a player too, now and then (`wrongshoes`), from a phone, badly.
+His look is `FRIEND` in cast.js, and no chapter dresses him itself (Finn, 2026-12-24: the Klättermusen jacket "at all times", "Patagonia baggies in purple in the summer with a PDOX shirt", "a super sick crust romancier"): `TOWN.friend` is the cold weather, `{ ...TOWN.friend, kit: FRIEND.warm }` a warm day (the jacket round his waist), `PLAYERS.wrongshoes` the game, `FRIEND.bike` his Romanceür, which is in the game only.
 
 ## The cast
 
