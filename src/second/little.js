@@ -34,9 +34,9 @@ export function openLittle({ settings = {}, leave, sky = 0x8ec5ff, fov = 58, nea
   const L = { ...set, settings, amb, sun, hits, t: 0,
     pads() { const p = [...(navigator.getGamepads?.() ?? [])].find(q => q?.connected && q.buttons.length > 9); for (const [i, n] of [[3, 'off'], [1, 'on']]) { const v = (p?.buttons[i]?.value ?? 0) > 0.5; if (v && !was[i]) hits[n] = 1; was[i] = v; } },
     // Words for a hint while the player has the stick: the button's own name on fingers, whose taps aren't presses then.
-    say: (what, words) => `<b>${input.using === 'touch' ? { go: 'Work', off: 'Walk', on: 'Use' }[what] ?? input.word(what) : { off: input.word('alt'), on: input.using === 'pad' ? '◯' : 'B' }[what] ?? input.word(what)}</b>${words}`,
+    say: (what, words) => `<b>${input.using === 'touch' ? { go: 'Work', off: 'Walk', on: 'Bike' }[what] ?? input.word(what) : { off: input.word('alt'), on: input.using === 'pad' ? '◯' : 'B' }[what] ?? input.word(what)}</b>${words}`,
     // Which controls are up: 'ride', 'walk' or null.
-    controls(kind) { set.buttons(kind === 'walk' ? 'work' : kind); hits.on = hits.off = 0; },
+    controls(kind) { set.buttons(kind === 'walk' ? 'foot' : kind); hits.on = hits.off = 0; },
     run: async (steps, from, each) => { try { await set.run(steps, from, each); } finally { removeEventListener('keydown', key); } } };
   ticks.push(dt => { L.t += dt; });
   // A hint, set only when it changes.

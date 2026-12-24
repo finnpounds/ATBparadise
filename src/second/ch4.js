@@ -106,13 +106,13 @@ async function nobody(how) {
       yield* S.fade(1, 0.25); W.show(false); held = false; G.R.show('none');
       const gaze = (el, up = 0) => { const e = clamp(el * 0.62 + 0.03, 0.06, 0.6) + up; return [eye, V(eye.x - Math.cos(e) * 5, eye.y + Math.sin(e) * 5, eye.z), 62]; };
       S.look(...gaze(0.1)); yield* S.fade(0, 0.25); yield* S.shot(gaze(0.1), gaze(0.8), 1.3); yield* S.wait(0.3);
-      let got = 0, q = 0, shown = 0, notch = 0, letGo = 0; const R1 = 0.6;
+      let got = 0, q = 0, shown = 0, notch = 0, letGo = 0, idle = 0; const R1 = 0.6;
       const paw = () => { const g = ease(got) * (1 - ease(letGo)), p = eye.clone().addScaledVector(sunward(), R1); p.y -= 0.05 + 0.42 * (1 - g); p.z -= 0.034; const rr = R1 * 18 / 300 + 0.004; arm.grip(p, V(eye.x - 0.12, eye.y - 0.36 + 0.1 * T.el, eye.z - 0.32), V(0, 0.25, -1).normalize(), rr, lerp(0.15, 0.56, g)); };
       S.par((function* () { for (; got < 1;) { got = Math.min(1, got + (yield) * 1.5); paw(); } sound.tock(); input.rumble(0.3, 0.3, 80); })()); yield* S.until(() => got >= 1);
       L.controls('walk'); S.hint(S.btn('back', 'Pull it down')); u = input.using;
       for (; shown < 0.93;) {
         const dt = yield, y = Math.max(-input.stick.y, input.held ? 0.8 : 0); if (u !== input.using) { u = input.using; S.hint(S.btn('back', 'Pull it down')); }
-        q = clamp(q + Math.max(0, y) * dt * 0.17, 0, 1); const n = Math.floor(q * 16); if (n !== notch) { notch = n; sound.ratchet(); sound.tone({ type: 'sine', freq: 150 - n * 4, to: 90, len: 0.12, vol: 0.05 }); input.rumble(0.25, 0.5, 60); if (n > 1) S.hint(); }
+        q = clamp(q + Math.max(0, y) * dt * 0.17, 0, 1); const n = Math.floor(q * 16); if (n !== notch) { notch = n; sound.ratchet(); sound.tone({ type: 'sine', freq: 150 - n * 4, to: 90, len: 0.12, vol: 0.05 }); input.rumble(0.25, 0.5, 60); if (n > 1) S.hint(); idle = 0; } if ((idle += dt) > 2.5) { idle = -1e9; S.hint(S.btn('back', 'Pull it down')); }
         shown += (Math.min(1, n / 16 + 0.012 * Math.sin(L.t * 9)) - shown) * Math.min(1, dt * 14); const s = clamp(shown);
         T.place(lerp(0.8, -0.02, s)); evening = s; T.evening(s, L); lamp.dark(ease((s - 0.5) / 0.45)); lamp.rays.visible = s > 0.5; lamp.rays.scale.setScalar(ease((s - 0.5) / 0.3)); scene.fog.far = lerp(far0, 100, ease(s * 1.6)); paw(); S.look(...gaze(T.el));
       }

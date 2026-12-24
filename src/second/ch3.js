@@ -97,11 +97,11 @@ async function before(how) {
       return [x, z];
     };
     const walk = function* (there, words, near) {
-      S.hint(S.btn('stick', words)); let done = false, u = input.using, turned = 0;
+      S.hint(S.btn('walk', words)); let done = false, u = input.using, turned = 0;
       const button = document.getElementById('touch'); if (input.using === 'touch') H.set.buttons('work');
       for (; !done;) {
         const dt = yield, { x: sx, y: sy } = input.stick;
-        if (u !== input.using) { u = input.using; S.hint(S.btn('stick', words)); if (u === 'touch' && button) H.set.buttons('work'); }
+        if (u !== input.using) { u = input.using; S.hint(S.btn('walk', words)); if (u === 'touch' && button) H.set.buttons('work'); }
         me.v += (Math.max(-0.7, sy) * 1.55 - me.v) * Math.min(1, dt * 8); const to = Math.atan2(there.x - me.x, there.z - me.z), off = wrapA(to - me.a);
         turned = (sx || input.look.x) ? 0 : turned + dt;
         me.a = wrapA(me.a - (sx * 1.9 + input.look.x * 2.2) * dt + (sy > 0.3 && turned > 0.25 ? clamp(off, -1, 1) * 1.5 * dt : 0));   // pushed straight ahead, he goes where he was going
@@ -174,7 +174,7 @@ async function inside(how) {
   W.clear = (x, z) => there && heap(x, z) > 0.05 ? 1.25 : 0.35;
   cat0.set(0, -99, 0);
   { const g = lostGlove(), x = STAND.x - 1.75, z = STAND.z - 0.7; g.position.set(x, land(x, z) + 0.03, z); g.rotation.y = 0.7; scene.add(g); }   // glove.js; in the grass by where the bikes hang
-  const G = getAbout(L, null, W); S.me = () => G.at();   // where he is, for whoever tests it
+  const G = getAbout(L, null, W); S.me = () => G.at(); S.about = G;   // where he is, for whoever tests it
   const middle = V(STAND.x, 0, STAND.z); middle.y = land(STAND.x, STAND.z);
 
   // ---- Kits: the real parts of a build, each lot (a wheel, the cockpit) lifted out of a bike drawn with them, to be held up and put on. ----
@@ -213,7 +213,7 @@ async function inside(how) {
     let at = 0, was = 0, turned = 0; const n = list.length;
     list.forEach((o, i) => { const k = o.kits[0]; scene.add(k.P); k.P.position.copy(front(i, n)); k.P.rotation.set(0, STAND.face, 0); k.P.scale.setScalar(0.01); });
     S.later(() => list.forEach(o => o.kits.forEach(k => k.P.removeFromParent())));
-    const hint = () => S.hint(`${n > 1 ? S.btn('stick', 'Look &nbsp; ') : ''}${S.btn('go', words)}`); let u = input.using; hint(); S.top(list[0].name);
+    const hint = () => S.hint(`${n > 1 ? S.btn('stick', 'Look &nbsp; ') : ''}${n > 1 ? L.say('go', words) : S.btn('go', words)}`); let u = input.using; if (n > 1) L.controls('walk'); hint(); S.top(list[0].name);
     for (yield; ;) {
       const dt = yield, x = input.stick.x, dir = Math.abs(x) > 0.5 ? Math.sign(x) : 0; turned += dt;
       if (dir && !was && n > 1) { at = (at + dir + n) % n; sound.clack(1.3, 0.35); S.top(list[at].name); } was = dir; X.turn(0.12 * Math.sin(L.t * 0.7));
@@ -221,7 +221,7 @@ async function inside(how) {
       list.forEach((o, i) => { const { P, size } = o.kits[0], me = i === at, s = (me ? 1 : 0.62) * clamp(0.62 / size, 0.6, 1.5); P.scale.setScalar(P.scale.x + (s - P.scale.x) * Math.min(1, dt * 10)); P.position.copy(front(i, n, 0.3 + (me ? 0.05 + 0.02 * Math.sin(L.t * 3) : -0.04))); P.rotation.y = me ? P.rotation.y + dt * 1.4 : STAND.face + 0.5; });
       if (input.press) break;
     }
-    S.hint(); S.top(); sound.tock();
+    S.hint(); S.top(); sound.tock(); L.controls(null);
     list.forEach((o, i) => { if (i !== at) S.par((function* () { const { P } = o.kits[0]; for (let t = 0; t < 0.35;) { t += yield; P.scale.multiplyScalar(0.85); P.position.y -= 0.02; } P.removeFromParent(); })()); });
     return list[at];
   }
@@ -377,7 +377,7 @@ async function inside(how) {
     // They are at the very top, of course.
     const spot = V(PILE.x, high(PILE.x, PILE.z) + 0.75, PILE.z), H1 = hover({ kits: thin, at: spot, size: 1.15, gap: 0.5 }); W.put(STAND.x - 1.7, STAND.z + 0.6, -1.7); G.walk([W.x, W.z, W.face]); arrow.over(spot, 1.1);
     yield* S.shot(bench(3.9, 1.5, 0.8), [V(W.x + 3.4, W.y + 2.1, W.z + 0.6), V(PILE.x, 3.2, PILE.z), 58], 0.8);
-    for (; ;) { const dt = yield; loose.step(dt); W.frame(dt); W.chase(dt); cat.step(dt, W); H1.step(dt); L.hits.on = L.hits.off = 0; const n = W.near(spot, 1.7); L.tell(n ? L.say('go', 'Take them') : W.near(V(STAND.x, 0, STAND.z), 4) ? S.btn('stick', 'Up the pile') : ''); if (n && input.press) break; }
+    for (; ;) { const dt = yield; loose.step(dt); W.frame(dt); W.chase(dt); cat.step(dt, W); H1.step(dt); L.hits.on = L.hits.off = 0; const n = W.near(spot, 1.7); L.tell(n ? L.say('go', 'Take them') : W.near(V(STAND.x, 0, STAND.z), 4) ? S.btn('walk', 'Up the pile') : ''); if (n && input.press) break; }
     S.hint(); L.fresh(); sound.clank(); sound.chains(); input.rumble(0.3, 0.5, 120);
     // One in each hand, down again.
     const holds = () => thin.forEach((k, i) => { const s = i ? 1 : -1, a = W.face; k.P.scale.setScalar(1); k.P.position.set(W.x - Math.cos(a) * s * -0.42 + Math.sin(a) * 0.1, W.y + 0.72, W.z + Math.sin(a) * s * -0.42 + Math.cos(a) * 0.1); k.P.rotation.set(0, a, 0); });
@@ -453,7 +453,7 @@ async function inside(how) {
     G.ride([STAND.x, STAND.z, Math.PI / 2]); G.frame(0.016); S.par(S.fade(0, 0.4)); let rode = 0, last = R.at(), enough = null;
     for (; ;) {
       const dt = yield; G.frame(dt); cat.step(dt, G.at()); if (G.on) rode += Math.min(1, R.speed() * dt);
-      L.tell(rode < 8 && G.on ? S.btn('pedal', 'Ride it') : G.byBike() ? `${L.say('on', 'Get on')} &nbsp; ${L.say('go', 'That’ll do')}` : rode > 90 && rode < 130 ? L.say('off', 'Hop off when you’re done') : '');
+      L.tell(rode < 8 && G.on ? S.btn('pedal', 'Ride it') : G.byBike() ? `${L.say('on', 'Get on')} &nbsp; ${L.say('go', 'That’ll do')}` : rode > 90 && (rode < 130 || R.speed() < 3) ? L.say('off', 'Hop off when you’re done') : '');
       if (!G.on && G.byBike() && rode > 20 && input.press) { enough = R.at(); break; }
     }
     S.hint(); L.fresh(); void last; W.look = [R.b.x, R.b.y + 0.6, R.b.z]; L.controls(null); const h = R.b.heading, c = [V(enough.x + Math.cos(h) * -2.5 + Math.sin(h) * 1.1, enough.y + 0.95, enough.z + Math.sin(h) * 2.5 + Math.cos(h) * 1.1), V(enough.x, enough.y + 0.62, enough.z), 42];
