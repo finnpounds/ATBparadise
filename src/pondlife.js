@@ -100,8 +100,8 @@ export function createPondlife({ scene, bike, state, sound, camera, earn, ripple
         #endif
         #ifdef POND
           // The same one seen in the water: the point of the surface where your eye would find it.
-          vec3 m = vec3(p.x, 2.0 * wet - p.y, p.z); float k = (cameraPosition.y - wet) / max(0.01, cameraPosition.y - m.y);
-          glow *= 0.5 * step(-400.0, wet) * step(wet + 0.05, cameraPosition.y); p = mix(cameraPosition, m, k); p.y += 0.03;
+          vec3 under = vec3(p.x, 2.0 * wet - p.y, p.z); float k = (cameraPosition.y - wet) / max(0.01, cameraPosition.y - under.y);
+          glow *= 0.5 * step(-400.0, wet) * step(wet + 0.05, cameraPosition.y); p = mix(cameraPosition, under, k); p.y += 0.03;
         #endif
         vec4 v = modelViewMatrix * vec4(p, 1.0);
         glow *= 1.0 - smoothstep(box * 0.7, box, length(v.xz));
