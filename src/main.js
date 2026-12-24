@@ -5052,6 +5052,7 @@ function daresNow(dt) {
   dareEl.classList.toggle('late', !!s.late);
 }
 function awardsNow(dt) {
+  if (SECOND) appletree.tick(dt);       // but a core thrown in it has to come down (second/ch6posts.js, core)
   if (!awardsReady || SECOND) return;   // the story keeps its own days: no dares, locals, trophies or day sheet in it
   daresNow(dt);
   localsNow(dt);
