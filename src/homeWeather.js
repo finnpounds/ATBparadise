@@ -12,6 +12,10 @@ export const held = () => still;
 // ---------- The tide: low at 7:00 and 19:00, high at 1:00 and 13:00 ----------
 export const TIDE = 1.5;                                  // how far the sea falls (5 ft)
 export const dropAt = h => TIDE * 0.5 * (1 - Math.cos(2 * Math.PI * (h - 1) / 12));
+// A scene may set the sea itself: tide(1) as far out as it goes, tide(0) high water, tide(null) back to the hour.
+let sea = null;
+export const tide = (k = null) => { sea = k; };
+export const dropNow = h => sea === null ? dropAt(h) : TIDE * sea;
 export const ROAD_OPEN = 1.12;                            // the sea down by this and the whole sandbar is wet sand
 export const OPEN_FOR = Math.acos(1 - 2 * ROAD_OPEN / TIDE) / Math.PI * 6;   // from high water, the hours till it opens
 export const roadOpen = h => dropAt(h) >= ROAD_OPEN;
