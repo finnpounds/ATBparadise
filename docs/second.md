@@ -4,6 +4,7 @@ How the second story is put together, how to add a scene and how to look at it. 
 
 ## What it must feel like
 
+- **"Something between Studio Ghibli and a Haruki Murakami novel"** (Finn, 2026-12-24), with "traces of California, Vermont, Massachusetts, specifically Somerville, Cambridge... the triple-deckers are awesome. And the Alps." Small household things done with care: water, coffee, shoes by a door, weather. Something impossible sits in the room and people go on with their soup.
 - Grounded, chill, funny. Short scenes at home, then the game is the player's. One clear thing to do in each chapter.
 - **Nobody explains anything.** When something small slips from one world to the other it gets no music, no close-up and no remark. The cat looks first.
 - Real life's bikes are plain city bikes, and past the last house everything is shut. In the game it is all open and somebody is home.
@@ -38,6 +39,8 @@ A step is a generator: `const dt = yield` waits a frame. Each step sets its own 
 - `yield* D.talk(F, ['line', 'line'])`; `S.say` works too. Don't use `S.press`: that button is the player's.
 - `month` is 0 to 12 as in seasons.js (4.5 high summer, 10.5 deep winter). `bike` is a build to be riding; left out, it is the one the player has.
 - `D.state` is the game's save for this story: caps, parts and all. It lasts from one chapter to the next (only chapter one starts it clean).
+
+**People who stop dead** (statues.js, for any chapter): `const F = statue(D, PLAYERS.hedge, x, z, face, { pose: 'sandwich' })` is somebody gone offline halfway through it; poses are sandwich, watch, wave, shrug, laugh, cheer, stretch, crouch, stride, hold, folded, hips, pockets, stand. `wake(F)`, `stop(F)`. `put(F, 'coat', { color })` hangs something on them and gives it back with `off()`: coat, umbrella, scarf, cone, snow (`grow(k)`), sandwich. `cast(F)` is his cast on a figure seen whole. `says(F, 'brb')` is what a player types, over the head, in small letters; computer people speak in subtitles (`S.line`). `yield* hop(F)` is how a player says hello.
 
 **At home, in the middle of it**: `yield* D.home(function* (H) { yield* H.prompt('what if you could fly', { lines: ['the line before'] }); }, { night: true, windows: 0x7be08a })`. The world waits. Afterward it is black: fade in yourself.
 - `openHome` in home.js has every choice (`season`, `night`, `windows`, `cast`). `H.prompt` is the whole scene at the desk: he types, sends, it thinks, it's done, he picks up the controller. `first`: a line he types and takes back. `play: false`: he doesn't pick it up. For more than that, `H.deskThings()`, `H.typeLine`, `H.pickUp`, `H.S.shot` and the room's own numbers (top of home.js).
@@ -79,14 +82,42 @@ Four movements: there is no weather (2 to 4). He orders it (5, 6). It does thing
 | 8 | Clear, very cold, ordinary | **The sky has come loose.** Days go by in a minute or two and the seasons run with them: noon in summer, snow by dusk, on one road. The sun comes up in the north, rolls along the hills and goes down where it came up. One small cloud rains on one spot and won't leave. The mend is his: a big bolt in the square that turns the day and the year under the wrench till summer clicks home. Then one clean sunrise from the station roof, slow, from the east | As far apart as they ever are |
 | 9 | January, gray and still, clearing for the sunset | He types seasons and doesn't say which. January: blue, deep snow, no wind | **The sunset, cloud for cloud.** Then the same dark bank over the hills |
 | 10 | The storm | It starts a few minutes after it does at home. Nobody typed it | **Exact.** One storm: the same wind, flakes, hour, lightning. The last flake falls in both as he touches the glass |
-| 11 | Late March: thaw, dripping gutters, mist, first light | The same thaw, the same drip. He types "make it sunny". It stays gray | Exact, and he isn't the one doing it |
-| 12 | The first warm day of April. It is the July morning he typed in chapter 5: that wind, those clouds, and no fog on the mountains | Shut | It got out. At the corner the light is chapter 1's |
+| 11 | Late March: thaw, dripping gutters, mist, and at the end, over a street where everybody is indoors, the first of **the last sky** | The same thaw, the same drip. He types "make it sunny". It stays gray | Exact, and he isn't the one doing it. Then the real one does something no game has |
+| 12 | The first warm day of April. It is the July morning he typed in chapter 5: that wind, those clouds, and no fog on the mountains. In the evening, at the corner, **the last sky**, all of it | Shut | It got out |
 
+- **The last sky** (Finn, 2026-12-24, for 11 and 12: "something outside of human natural beauty that could still exist on this earth somehow... a special Northern Lights or something... jaw-dropping with the color palette that would be jaw-dropping in real life"). It is only ever over the real world, and chapter 5's average sunset is what it pays off, so no sky before it may be this good. `src/second/lastsky.js`; nobody else uses it.
 - Months are as seasons.js has them, from 0 on March 1: late October 7.8, mid January 10.5, the thaw 0.7, the warm day 1.6, July 4.5.
 - `D.sky(kind, { wind, from, ease })`: 'clear', 'fair', 'high', 'grey', 'fog', 'rain', 'shower', 'storm', or 'snow' in any month. wind in mph, 0 for dead still. ease: come over slowly. It stays until changed; `D.sky()` gives it back to the game.
 - `D.rush({ hours, months, hour, month, on })`: the hours and months running, that many to a second; on() from 0 to 1 is how fast just now. `D.sun(f)`: the sun where f says. Both end with the step. A new month repaints the woods a little at a time, so months run at 0.1 a second at most; a guess, not measured on Finn's Mac.
 - For the exact matches in 9 to 11 the two sides are drawn by different code (home.js's window, the game's sky): keep one small table of the storm's numbers (hour, wind, how thick the snow, when the lightning) and let both read it.
 - When he is only playing, between missions, the sky wanders by itself as in Explore up to chapter 8. From 9 it is held to what it is at home.
+
+## The friend he lives with
+
+Finn, 2026-12-24: "you should have, like, a guy that you live with who's your best friend." He is the friend in the wrong shoes from the first day (`TOWN.friend`): lime green clogs. He has the other room, behind the door in the wall behind the desk chair. He is the one person who never plays all day long; he goes outside. He never explains anything and is never there in the power cut.
+
+You mostly don't see him: you see where he has been. `openHome({ friend: { shoes, door, lamp, note } })`, or `H.his({...})` in the middle of a scene: shoes 'in' (his clogs by the front door, so he's out in his boots), 'out' (boots there, he's in his clogs somewhere) or 'both' (home, in bed); his door 0 to 1; his light on under it; a yellow note on the window frame, three short lines at most, `\n` between. `S.folk(who, x, y, z, face)` stands somebody in the room or on the porch. Notes are his whole voice; one a chapter, never about the game being strange.
+
+| Chapter | Him |
+|---|---|
+| 1 | In the doorway with a coffee: "Where are you going?" "Come up later. It's a walk." Then, at the cans, "You said it was a walk." Home before dark |
+| 2 | Clogs by the door. "soup is / on the / stove". He has written on the cast what he said when he saw the crash coming: DID YOU SEE THAT |
+| 3 | "whose / bike / is that" |
+| 4 | "there is / a sun / outside too". His light on under the door |
+| 5 | "you need / to eat / something" |
+| 6 | "i fixed / the gate". He hasn't: it still squeaks |
+| 7 | "trash / is / thursday". It gets him out of the house |
+| 8 | "where is / the good / mug" |
+| 9 | "going up / saturday. / come" |
+| 10 | His door open, boots gone: out in the storm, for fun |
+| 11 | On the fridge, with the appointment: "cast off! / thurs / 10:40" |
+| 12 | "at the / lake. / bring chips" |
+
+He is a player too, now and then (`wrongshoes`), from a phone, badly.
+
+## The cast
+
+Finn, 2026-12-24: "The cast should just like fully go over the fingers and everything too. It should just be like very obvious that it's a cast." So `createArm({ cast: true })` is plaster from below the elbow over the whole hand, thumb and all; curl does nothing. He types with the left hand, and the controller lies on the plaster. In 10 the hand coming off the bars bare is seen in first person, and at the window the whole cast on the desk moves with his hand on the glass. On a whole figure: `cast(F)` in statues.js.
 
 ## Wandering off
 

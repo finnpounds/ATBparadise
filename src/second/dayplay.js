@@ -176,7 +176,8 @@ export function stops(D) {
     let got = false, looked = 0, taken = 0, t2 = 0; const dir = V(0, 0, 0);
     while (!got) {
       const dt = yield; looked += dt; t2 += dt;
-      const o = dir.copy(dee.root.position).sub(E.at).normalize().angleTo(E.f), in1 = o < 0.05;
+      const o = dir.copy(dee.root.position).sub(E.at).normalize().angleTo(E.f), in1 = o < 0.05 + 0.03 * Math.max(0, taken - 1);
+      if (taken > 3) { const w = Math.min(1, dt * 0.5); E.yaw += wrap(Math.atan2(dir.x, dir.z) - E.yaw) * w; E.pitch += (Math.asin(clamp(dir.y, -1, 1)) - E.pitch) * w; }   // whoever keeps missing is led to it
       E.fov += ((o < 0.16 ? 12 : 30) - E.fov) * Math.min(1, dt * 2.6); E.aim(dt, o < 0.1 ? 0.8 : 1);
       E.yaw += Math.sin(t2 * 1.3) * 0.0002; E.pitch += Math.cos(t2 * 1.1) * 0.00015;
       E.see(); finder.classList.toggle('on', in1);
@@ -412,7 +413,7 @@ export function stops(D) {
     S.par((function* () {
       yield* S.wait(7); pal.see([E.at.x, E.at.y, E.at.z]); pal.want.talk = true; yield* S.line('Good sandwich.', 1.6); pal.want.talk = false; yield* S.wait(0.6); yield* S.line('Yeah.', 1.2); pal.see(null);
       yield* S.wait(9); D.cat.q.headDown = 0.8; yield* S.wait(2.4); D.cat.q.headDown = 0;
-      yield* S.until(() => bites >= 3, 30); clock(16.8); pal.want.squat = 0; yield* S.wait(1.1); pal.see([E.at.x, E.at.y, E.at.z]); pal.want.talk = true; yield* S.line('I should head. It gets dark.', 2.2); pal.want.talk = false; yield* S.line('It does do that.', 1.7);
+      yield* S.until(() => bites >= 3, 30); clock(16.8); pal.want.squat = 0; yield* S.wait(1.1); pal.see([E.at.x, E.at.y, E.at.z]); pal.want.talk = true; yield* S.line('I’m heading home. It gets dark.', 2.2); pal.want.talk = false; yield* S.line('It does do that.', 1.7);
       pal.do('wave'); yield* S.wait(1.5); pal.see(null); const go = off(p, -4, 9), on = off(p, -22, 24); left1 = true; yield* pal.walk(go.x, go.z, 1.35); yield* pal.walk(on.x, on.z, 1.35); pal.g.visible = false;
     })());
     for (;;) { yield* S.press(bites < 8 ? 'Bite' : 'Get up, whenever'); if (bites >= 8) { if (left1) break; left1 || (yield* S.wait(0.5)); continue; } yield* eat(); yield* S.wait(0.25); }
