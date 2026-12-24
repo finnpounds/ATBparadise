@@ -23,7 +23,7 @@ export function puffs(n, light) {
   g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('look', new THREE.BufferAttribute(A, 2));
   const m = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: { tall: { value: 900 }, light }, transparent: true, depthWrite: false,
     vertexShader: 'attribute vec2 look; uniform float tall; varying float vA; void main() { vec4 e = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * e; vA = look.y * smoothstep(0.15, 0.9, -e.z); gl_PointSize = look.y > 0.0 ? min(tall * 0.7, tall * projectionMatrix[1][1] * look.x / max(-e.z, 0.3)) : 0.0; }',
-    fragmentShader: 'uniform float light; varying float vA; void main() { float r = length(gl_PointCoord - 0.5) * 2.0, k = max(0.0, 1.0 - r * r); gl_FragColor = vec4(vec3(0.94, 0.95, 0.97) * min(1.0, light), vA * k * k); }' }));
+    fragmentShader: 'uniform vec3 light; varying float vA; void main() { float r = length(gl_PointCoord - 0.5) * 2.0, k = max(0.0, 1.0 - r * r); gl_FragColor = vec4(vec3(0.94, 0.95, 0.97) * min(vec3(1.0), light), vA * k * k); }' }));
   m.frustumCulled = false; m.visible = false; m.renderOrder = 3; m.userData.noMirror = true; m.onBeforeRender = q => { m.material.uniforms.tall.value = q.getRenderTarget()?.height ?? q.domElement.height; };
   return { mesh: m,
     add(x, y, z, vx, vy, vz, { r0 = 0.1, r1 = 0.6, len = 1.6, a = 0.35 } = {}) { const i = next++ % n; Object.assign(v[i], { t: 0, len, vx, vy, vz, r0, r1, a }); P.set([x, y, z], i * 3); live = Math.max(live, len); },
@@ -303,7 +303,7 @@ export function burst(light, n = 300) {
       vec3 p = vec3(d.x * a.y * 0.85, 0.25 * b.y, d.y * a.y * 0.85) + v * k; float fall = 0.75 + 0.5 * b.x; p.y -= fall * (t - k); float down = step(p.y, 0.03); p.y = max(p.y, 0.03 + 0.02 * b.y);
       float s = (1.0 - down) * smoothstep(0.1, 0.8, t); p.x += s * 0.16 * sin(t * (2.6 + b.x * 2.0) + a.x); p.z += s * 0.16 * cos(t * (2.2 + b.z * 2.0) + a.x * 2.0);
       float e = mix(t * (5.0 + 5.0 * b.y) + a.x, 1.57, down), f = a.x * 3.0 + t * (1.0 - down) * 2.0; vec3 l = position * (0.05 + 0.025 * a.z); l = vec3(l.x, l.y * cos(e) , l.y * sin(e)); l = vec3(l.x * cos(f) - l.z * sin(f), l.y, l.x * sin(f) + l.z * cos(f)); vC = tint * (0.75 + 0.25 * cos(e)); gl_Position = projectionMatrix * modelViewMatrix * vec4(p + l, 1.0); }`,
-    fragmentShader: 'uniform float light; varying vec3 vC; void main() { gl_FragColor = vec4(vC * min(1.0, light), 1.0);\n#include <colorspace_fragment>\n}' }));
+    fragmentShader: 'uniform vec3 light; varying vec3 vC; void main() { gl_FragColor = vec4(vC * min(vec3(1.0), light), 1.0);\n#include <colorspace_fragment>\n}' }));
   m.frustumCulled = false; m.visible = false; m.userData.noMirror = true;
   return { mesh: m, U, go(x, y, z, vx, vz, hard = 1) { m.position.set(x, y, z); U.go.value.set(vx, 0, vz); U.hard.value = hard; U.t.value = 0; m.visible = true; }, step(dt) { if (m.visible && (U.t.value += dt) > 9) m.visible = false; } };
 }

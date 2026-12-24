@@ -30,7 +30,7 @@ export function createCozy(d) {
   const glow = { value: new THREE.Color(1, 1, 1) }, steam = M.puffs(90, glow), lanterns = M.skyLanterns(), leaves = M.burst(d.light); scene.add(steam.mesh, lanterns.mesh, leaves.mesh); [steam, leaves].forEach(q => q.mesh.layers.enable(0));
   const eye = () => camera.position, you = () => d.activities.walker()?.position ?? bike, far = P => Math.hypot(P.x - eye().x, P.z - eye().z), near = (P, r, q = you()) => Math.hypot(P.x - q.x, P.z - q.z) < r;
   const FIRE = new THREE.Color(0.95, 0.72, 0.5);           // what lights the steam indoors
-  let shine = 0, warmth = 0, r = null, t = 0, look = { yaw: 0, pitch: 0.15, idle: 0 }, fires = [], lit = false;
+  let rising = false, shine = 0, warmth = 0, r = null, t = 0, look = { yaw: 0, pitch: 0.15, idle: 0 }, fires = [], lit = false;
 
   // ---- the words along the bottom, the heat at the edges, the black between two places ----
   const el = css => { const e = document.createElement('div'); e.style.cssText = css; document.body.appendChild(e); return e; };
@@ -98,7 +98,7 @@ export function createCozy(d) {
     if (S.day > T.day) { S.told = null; return; } if (S.day !== T.day || !dn()) return;
     const s = T.spells.find(q => state.clock >= q.from && state.clock < q.to), w = state.weather; if (!s || !!w.raining === !!s.rain) return;
     const left = Math.max(5, minutesTo(state.clock, s.to % 24, yearT(), state.settings) * 60) * (s.rain ? 1 : d.showers()), i = T.spells.indexOf(s);
-    if (left < 25) return;                               // on the edge of a change: let it come by itself
+    if (left < 8) return;                               // on the edge of a change: let it come by itself
     w.next = 0; w.plan = [{ rain: s.rain, kind: s.kind, len: left }, ...T.spells.slice(i + 1).map(q => ({ rain: q.rain, kind: q.kind, len: q.len }))];
   }
 
@@ -136,8 +136,8 @@ export function createCozy(d) {
     if (night > 0.6 && (letGo -= dt) < 0) { letGo = rnd(18, 40); const [x, z] = at(MARKET, -7.6 + rnd(-1, 1), 3.4 + rnd(-1, 1)); lanterns.add(x, MARKET.y + 1.7, z); }        // now and then somebody lets one go
   }
   function balloon(dt) {
-    if (r?.kind === 'balloon') return;
-    const h = allowed.balloon ? morning() : null; clearUp(h); const b = h == null ? null : balloonAt(h);
+    if (r?.kind === 'balloon') { rising = true; return; }
+    const h = allowed.balloon ? morning() : null; clearUp(h); rising = h != null || r?.kind === 'balloon' || !!wild; const b = h == null ? null : balloonAt(h);
     if (wild) {                                          // you have jumped, or it left without you: up and away by itself
       wild.t += dt; stepBalloon(wild.b, wild.b.y < height(wild.b.x, wild.b.z) + 170 && Math.sin(wild.t * 0.9) > -0.1 ? 1 : 0, dt, height(wild.b.x, wild.b.z) + 12, d.windFrom()); pose(up.balloon, wild.b, wild.t % 5 < 1.6 ? 1 : 0, null, dt); up.balloon.man.visible = far(wild.b) < 160;
       if (wild.t > 240 || far(wild.b) > 900) { wild = null; S.flew = S.day; up.balloon.visible = up.balloon.man.visible = false; LEAVE.balloon(up.balloon); drop(up.balloon); up.balloon = null; } return;
@@ -195,7 +195,7 @@ export function createCozy(d) {
   const iced = () => world.surfaceAt(...at(SAUNA, 0, 34)) === 'ice', cold = () => { const T = yearT(); return T >= 6 || T < 1.6; };
   const RUN = {
     sauna(dt, i, K) {
-      const g = up.sauna, S0 = SAUNA, me = r.me, face = S0.a; r.heat ??= 0.12; r.chill ??= 0; g.back.visible = r.phase !== 'in';
+      const g = up.sauna, S0 = SAUNA, me = r.me, face = S0.a; if (r.phase === 'in') { const [a, b] = at(S0, 0.7, -1.7); fires.unshift([a, S0.y + 1.9, b, 0.5]); } r.heat ??= 0.12; r.chill ??= 0; g.back.visible = r.phase !== 'in';
       veil.style.opacity = r.phase === 'in' ? r.heat * 0.95 : 0; veil.style.background = 'radial-gradient(ellipse at center,transparent 45%,#e8752a55 80%,#c2491499 100%)'; g.pane.material.opacity = 0.06 + 0.2 * clamp(r.heat - 0.3);
       if (r.phase === 'in') {
         r.heat = clamp(r.heat + dt * 0.011); r.ladle = Math.max(0, (r.ladle ?? 0) - dt); turn(i, dt, -0.75, 0.75, -0.25, 0.35);
@@ -238,7 +238,7 @@ export function createCozy(d) {
       const land = height(b.x, b.z), wet = world.waterAt(b.x, b.z) >= 0 || world.surfaceAt(b.x, b.z) === 'water', low = b.y - land < 40, bad = low && (wet || rough(b.x, b.z)), floor = bad ? land + (wet ? 4 : 13) : land, gas = bad && b.y - floor < 6 && b.vy < 0.4 ? Math.max(r.gas, 0.9) : r.gas;       // the pilot takes the burner back over water and trees
       if (r.phase === 'fly') { stepBalloon(b, gas > 0.4 ? gas : 0, dt, floor, d.windFrom()); if (b.thud) { if (b.thud > 0.4) { S2.step(1.6); d.rumble?.(clamp(b.thud / 3)); } b.thud = 0; } } pose(g, b, gas, me, dt); r.at = [b.x, b.y + 1.6, b.z];
       const above = b.y - land, down = above < 0.1 && b.y - BALLOON.y !== 0 && r.flown, C = Math.cos(look.pitch), D = r.inside ? 0 : 9 + 5 * clamp(above / 60); r.flown ||= above > 6;
-      if (r.inside) { const e = [b.x + Math.sin(g.rotation.y + 0.5) * 0.25, b.y + 1.72, b.z + Math.cos(g.rotation.y + 0.5) * 0.25], f = look.yaw + BALLOON.a; me.visible = false; shoot(e, [e[0] + Math.sin(f) * 9 * C, e[1] - 9 * Math.sin(look.pitch), e[2] + Math.cos(f) * 9 * C], dt, { fov: 72, rate: 20 }); } else { me.visible = true; const f = look.yaw + BALLOON.a + 0.6, y = b.y + 3.2 + D * Math.sin(look.pitch); shoot([b.x - Math.sin(f) * D * C, Math.max(y, height(b.x - Math.sin(f) * D * C, b.z - Math.cos(f) * D * C) + 1.2), b.z - Math.cos(f) * D * C], [b.x, b.y + 3.4 + D * 0.12, b.z], dt, { fov: 62, rate: 6 }); }
+      if (r.inside) { const e = [b.x + Math.sin(g.rotation.y + 0.5) * 0.25, b.y + 1.72, b.z + Math.cos(g.rotation.y + 0.5) * 0.25], f = look.yaw + BALLOON.a; me.visible = false; shoot(e, [e[0] + Math.sin(f) * 9 * C, e[1] - 9 * Math.sin(look.pitch), e[2] + Math.cos(f) * 9 * C], dt, { fov: 72, rate: 20 }); } else { me.visible = true; const f = look.yaw + BALLOON.a + 0.6, y = b.y + 3.2 + D * Math.sin(look.pitch); shoot([b.x - Math.sin(f) * D * C, Math.max(y, over(b.x - Math.sin(f) * D * C, b.z - Math.cos(f) * D * C, dt)), b.z - Math.cos(f) * D * C], [b.x, b.y + 3.4 + D * 0.12, b.z], dt, { fov: 62, rate: 6 }); }
       Object.assign(bike, { x: b.x, z: b.z }); S2.burner(gas); const feet = Math.round(above * 3.281 / 10) * 10, glide = d.flying()?.jump && above > 14;
       tell(`${above > 3 ? `${feet} ft up${Math.abs(b.vy) > 0.6 ? b.vy > 0 ? ', climbing' : ', coming down' : ''}` : r.flown ? '' : 'The pilot hands you the burner.'}${bad && !r.gas ? ` · ${wet ? 'over water' : 'over the trees'}, not here` : ''}\nHold ${K.x}: the burner · the wind turns as you climb${glide ? ` · ${K.a}: jump, with the glider` : down || !r.flown && above < 0.1 ? ` · ${K.a}: climb out` : ''} · ${K.o}: ${r.inside ? 'from outside' : 'over the side'}`);
       if (i.leave) { r.inside = !r.inside; r.cam = null; }
@@ -248,7 +248,7 @@ export function createCozy(d) {
     },
     // ---- Noodles at the counter ----
     eat(dt, i, K) {
-      const N = MARKET.stool, u = 0, [x, z] = at(MARKET, u, N.v), y = MARKET.y, face = MARKET.a + Math.PI; r.left ??= 9; r.up = Math.max(0, (r.up ?? 0) - dt / 1.3); turn(i, dt, -2.4, 2.4, -0.4, 0.5);
+      const N = MARKET.stool, u = 0, [x, z] = at(MARKET, u, N.v), y = MARKET.y; { const [a, b] = at(MARKET, 0.1, -5.7); fires.unshift([a, y + 2.05, b, 0.8]); } const face = MARKET.a + Math.PI; r.left ??= 9; r.up = Math.max(0, (r.up ?? 0) - dt / 1.3); turn(i, dt, -2.4, 2.4, -0.4, 0.5);
       if (i.press && r.up <= 0 && r.left > 0 && !(r.hand?.lift > 0.1)) { r.up = 1; r.left--; r.slurped = false; } const e = Math.sin(Math.PI * clamp(1 - r.up)) * (r.up > 0 ? 1 : 0); if (e > 0.8 && !r.slurped) { r.slurped = true; S2.slurp(); }
       move(r.me, dt, { x, y, z, face, look: r.up > 0 ? [x, y + 1.0, z - 0.5] : null, sit: 1, seat: N.y, feet: [0.18, 0.36], hands: [[-0.12, mix(1.04, 1.36, e), mix(0.42, 0.27, e)], [0.16, mix(1.0, 1.12, e), 0.4]] }, r.up > 0); r.at = [x, y + 1.3, z];
       if (!r.bowl) { r.bowl = bowl(); const [bx, bz] = at(MARKET, u, MARKET.stalls[0][2] + 0.42); r.bowl.position.set(bx, y + 0.97, bz); scene.add(r.bowl); r.off = () => { drop(r0.bowl); }; const r0 = r; } r.bowl.soup.position.y = 0.03 + 0.005 * r.left; r.bowl.top.visible = r.left > 3; if (Math.random() < dt * 5 && r.left) steam.add(r.bowl.position.x + rnd(-0.06, 0.06), y + 1.1, r.bowl.position.z, 0, 0.35, 0, { r0: 0.05, r1: 0.26, len: 1.8, a: 0.17 });
@@ -281,7 +281,7 @@ export function createCozy(d) {
     },
     // ---- The phone ----
     phone(dt, i, K) {
-      const g = up.phone, me = r.me, [x, z] = at(PHONE, 0, 0.12), y = PHONE.y + 0.09, face = PHONE.a + Math.PI, k = soft((r.t - 0.25) / 0.6), away = r.phase === 'hang' ? 1 - soft(r.t / 0.5) : k; move(me, dt, { x, y, z, face, look: at(PHONE, 0.3, -6).toSpliced(1, 0, y + 1.5), hands: [mixed([-0.2, 1.0, 0.2], [-0.155, 1.6, 0.05], away), null] }, true); r.at = [x, y + 1.5, z];
+      const g = up.phone; if (!g) return end(); const me = r.me, [x, z] = at(PHONE, 0, 0.12), y = PHONE.y + 0.09, face = PHONE.a + Math.PI, k = soft((r.t - 0.25) / 0.6), away = r.phase === 'hang' ? 1 - soft(r.t / 0.5) : k; move(me, dt, { x, y, z, face, look: at(PHONE, 0.3, -6).toSpliced(1, 0, y + 1.5), hands: [mixed([-0.2, 1.0, 0.2], [-0.155, 1.6, 0.05], away), null] }, true); r.at = [x, y + 1.5, z];
       const hd = me.userData.life.hands[0], q = Math.PI, lx = -hd.x, lz = 0.12 - hd.z; if (r.phase === 'talk' && r.t > 0.35 || r.phase === 'hang' && r.t < 0.35) g.hold(lx, 0.09 + hd.y + 0.03, lz, 0.25, 0.12); else g.hook(); const f = PHONE.a + 0.55 + look.yaw; turn(i, dt, -1.3, 1.3, -0.25, 0.5); shoot([x + Math.sin(f) * 3.1, y + 1.55 + look.pitch, z + Math.cos(f) * 3.1], [x, y + 1.4, z], dt, { fov: 50, rate: 3 });
       if (r.phase === 'talk') {
         S2.line(r.t > 0.5); if (!r.lifted && r.t > 0.35) { r.lifted = true; S2.lift(); } r.wait ??= 1.7; if ((r.wait -= dt) < 0) { if (r.n < r.lines.length) { const w = r.lines[r.n++], secs = readFor(w) + 0.5; r.wait = secs + 0.35; d.say(w); S2.voice(Math.min(secs - 0.5, 0.4 + w.length * 0.062)); } else go('hang'); }
@@ -299,6 +299,9 @@ export function createCozy(d) {
   function ladle(g, me, on, tip = 0) { if (!on) { scoop?.removeFromParent(); return; } if (!scoop) { scoop = new THREE.Group(); const wood = new THREE.MeshLambertMaterial({ color: 0xb07b44 }), h = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.52, 6).rotateX(Math.PI / 2).translate(0, 0, 0.2), wood), c = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.07, 9).translate(0, -0.01, 0.48), wood); scoop.add(h, c); } if (scoop.parent !== me) me.add(scoop); const p = me.userData.life.hands[0]; scoop.position.copy(p); scoop.rotation.set(0.1, -0.5, -1.4 * tip); }
   function bowl() { const g = new THREE.Group(), q = (geo, c) => { const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide, flatShading: true })); g.add(m); return m; }; q(new THREE.LatheGeometry([[0, 0], [0.05, 0], [0.055, 0.02], [0.12, 0.085]].map(p => new THREE.Vector2(...p)), 12), 0xefe6d2); g.soup = q(new THREE.CircleGeometry(0.1, 12).rotateX(-Math.PI / 2), 0xc98a3c); g.top = new THREE.Group(); for (const [x, z, c, w] of [[0.03, 0.02, 0xf4ead0, 0.035], [-0.04, 0.03, 0xb5583a, 0.04], [0, -0.05, 0x4f8a45, 0.03]]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(w, w, 0.014, 8), new THREE.MeshLambertMaterial({ color: c })); m.position.set(x, 0.008, z); g.top.add(m); } g.soup.add(g.top); return g; }
   // Trees, walls and slopes a basket would not come down among.
+  // How low the view may come outside the basket: over the crowns where there are trees.
+  let overAt = 0, overIn = 0;
+  function over(x, z, dt) { if ((overIn -= dt) < 0) { overIn = 0.2; overAt = world.TREES.some(q => Math.abs(q[0] - x) < 6 && Math.abs(q[1] - z) < 6) ? 15 : 1.2; } return height(x, z) + overAt; }
   let roughAt = [1e9, 0, false];
   function rough(x, z) { if (Math.hypot(x - roughAt[0], z - roughAt[1]) < 1.5) return roughAt[2]; const bad = world.TREES.some(q => Math.abs(q[0] - x) < 5 && Math.abs(q[1] - z) < 5) || [0, 1, 2, 3].some(k => { const a = x + Math.cos(k * 1.57) * 3, b = z + Math.sin(k * 1.57) * 3; return world.blocked(a, b) || Math.abs(height(a, b) - height(x, z)) > 1.3; }) || Math.max(Math.abs(x), Math.abs(z)) > world.HALF - 20; roughAt = [x, z, bad]; return bad; }
   // The balloon where b has it, whoever is aboard in it and the bike on its side.
@@ -346,13 +349,14 @@ export function createCozy(d) {
     if (r) return out;
     if (allowed.sauna && up.sauna && (d2(SAUNA, 2.9, 0.6) < 2.6 || d2(SAUNA, 0, -4) < 2.6 || d2(SAUNA, 1, 2.6) < 2)) add('The sauna', 'step into the sauna', () => { if (sauna()) r.heat = 0.12; });
     if (allowed.balloon && up.balloon && !wild && near(BALLOON, 5, q)) { const h = morning(), b = h == null ? null : balloonAt(h); if (b?.fill === 1 && !b.up) add('The balloon', 'climb in, bike and all', fly); else if (b) add('The balloon', b.fill > 0.7 ? 'wait for it to stand up' : 'hold the crown line', () => { act(up.balloon.man, 'nod'); d.toast('Nearly. It has to stand up by itself.', 3); }); }
-    if (up.market) { const N = MARKET.stalls; if (d2(MARKET, 0, -4) < 1.9) add('The noodle stall', 'sit down to noodles', () => begin('eat', 'sit')); [1, 2, 3].forEach((s, k) => { const [, u, v, f] = N[s]; if (d2(MARKET, u + Math.sin(f) * 1.4, v + Math.cos(f) * 1.4) < 1.9) add('A table of parts', 'swaps parts', () => table(k)); }); const [, u, v, f] = N[4]; if (d2(MARKET, u + Math.sin(f) * 1.5, v + Math.cos(f) * 1.5) < 1.9) add('The lantern maker', 'let a lantern go', () => { const spot = at(MARKET, u + Math.sin(f) * 3, v + Math.cos(f) * 3); begin('lantern', 'hold', { spot, face: MARKET.a + f }); }); }
+    if (up.market) { const N = MARKET.stalls; if (d2(MARKET, 0, -4) < 1.9) add('The noodle stall', 'sit down to noodles', () => eat()); [1, 2, 3].forEach((s, k) => { const [, u, v, f] = N[s]; if (d2(MARKET, u + Math.sin(f) * 1.4, v + Math.cos(f) * 1.4) < 1.9) add('A table of parts', 'swaps parts', () => table(k)); }); const [, u, v, f] = N[4]; if (d2(MARKET, u + Math.sin(f) * 1.5, v + Math.cos(f) * 1.5) < 1.9) add('The lantern maker', 'let a lantern go', () => { const spot = at(MARKET, u + Math.sin(f) * 3, v + Math.cos(f) * 3); begin('lantern', 'hold', { spot, face: MARKET.a + f }); }); }
     if (up.bar && d2(BAR, 0, 3.2) < 1.9) { if (barUp()) add('The rain bar', 'go down the steps', () => bar()); else if (allowed.bar) add('A door at the bottom of some steps', 'read the sign', () => d.toast(d.snowing() ? 'It says "Open when it rains." Snow does not count.' : 'It says "Open when it rains."', 4)); }
     if (allowed.phone && ringing && d2(PHONE, 0, 0.9) < 3.4) add('The phone', 'answer the phone', answer);
     return out;
   }
-  const sauna = () => begin('sauna', 'in', {}, { head: 'none', eyes: 'none', mouth: 'none', hands: 'none', over: 'none', top: 'tank-grey', bottoms: /baggies|trunks|shorts/.test(state.kit.bottoms) ? state.kit.bottoms : 'trunks', socks: 'none', shoes: 'crocs', cleats: 'none', carry: 'none' }, [...at(SAUNA, 4.2, -1.4), SAUNA.a + 0.2]);
+  const sauna = () => begin('sauna', 'in', {}, { head: 'none', eyes: 'none', mouth: 'none', hands: 'none', over: 'none', top: 'tank-white', bottoms: /baggies|trunks|shorts/.test(state.kit.bottoms) ? state.kit.bottoms : 'trunks', socks: 'none', shoes: 'crocs', cleats: 'none', carry: 'none' }, [...at(SAUNA, 4.2, -1.4), SAUNA.a + 0.2]);
   const bar = () => begin('bar', 'steps', {}, {}, [...at(BAR, 2.3, 3.9), BAR.a + 1.4]);
+  const eat = () => begin('eat', 'sit', {}, {}, [...at(MARKET, 3.4, -2.4), MARKET.a + 1.9]);
   const answer = () => {
     const wrong = window.day?.forecast; let lines;
     if (wrong) lines = wrong.match(/[^.]+\./g).map(s => s.trim()); else if (S.told?.day === S.day + 1) lines = S.told.lines; else if (dn()) { const spells = forecast(); lines = reading(spells, { snow: d.snowing() }); S.told = { day: S.day + 1, spells, lines }; } else { const n = state.weather; lines = reading([{ from: 0, to: 24, rain: false, sky: n.sky ?? 'fair' }]); }
@@ -361,6 +365,8 @@ export function createCozy(d) {
   function fly() { const b = { x: BALLOON.x, y: BALLOON.y, z: BALLOON.z, vx: 0, vy: 0, vz: 0, heat: 0.12 }; if (begin('balloon', 'fly', { b, gas: 0 })) { act(up.balloon.man, 'give'); look.pitch = 0.08; } }
 
   const api = {
+    glow() { if (r?.under) setFires([]); else if (fires.length && Math.hypot(fires[0][0] - eye().x, fires[0][2] - eye().z) < 60) setFires(fires.slice(0, 3)); },      // the lamps' warm light, after the fires people sit round (main.js firesNow)
+    mist: () => rising ? 0.3 : 1,                        // the most the morning mist may be
     lights: () => shine,                                 // how much the northern lights are out for you alone, lying on the dock on a clear night from September to April
     on: () => !!r, smokeAt: () => r && holds() ? smokeAt(r.me) : null, holds: () => !!r && holds(), kind: () => r?.kind ?? null, under: () => !!r?.under, here, at: () => r ? r.at : null,
     marks: () => { const out = []; if (up.balloon && !r) out.push({ x: wild?.b.x ?? BALLOON.x, z: wild?.b.z ?? BALLOON.z, color: '#e2643a', icon: '🎈', kind: 'places', label: 'A hot air balloon' }); if (up.market) out.push({ x: MARKET.x, z: MARKET.z, color: '#f0a13c', icon: '🏮', kind: 'places', label: 'Night market' }); return out; },
@@ -369,13 +375,13 @@ export function createCozy(d) {
       const leafy = allowed.leaves && (force.leaves ?? (months.leaves(yearT()) && d.snowLies() < 0.15)), mid = COZY.piles[COZY.piles.length >> 1]; if (mid) have('leaves', leafy, mid, 260); kicks(dt); phone(dt);
       const [wx, wz] = aloft(60, d.windFrom()); steam.step(dt); leaves.step(dt); lanterns.step(dt, wx * 0.35, wz * 0.35);
       const open = barUp(); if (!r?.under && !(r?.kind === 'bar')) { const k = open ? clamp(1 - far(BAR) / 16) ** 2 : 0; if (k > 0.02 && !S2.playing()) S2.record(RECORDS[S.side ?? 0]); if (S2.playing()) { S2.frame(k * 0.5, 1); if (k <= 0 && far(BAR) > 40) S2.stop(); } }
-      if (fires.length) { setFires(fires.sort((a, b) => Math.hypot(a[0] - eye().x, a[2] - eye().z) - Math.hypot(b[0] - eye().x, b[2] - eye().z)).slice(0, 3)); }
+      fires.sort((a, b) => Math.hypot(a[0] - eye().x, a[2] - eye().z) - Math.hypot(b[0] - eye().x, b[2] - eye().z));
     },
     frame(dt, input) { r.t += dt; r.all += dt; r.hand = input.hand; if (input.view && ['sauna', 'eat', 'bar'].includes(r.kind)) { r.fp = !r.fp; r.cam = null; } RUN[r.kind](dt, input, keys()); if (r) { r.act = false; r.t += 0; } return r && { under: !!r.under }; },
     action() { if (r) r.act = true; },
     abandon() { if (r) end({ quiet: true }); },
     open(kind, yes = true) { if (!KINDS.includes(kind)) return; allowed[kind] = !!yes; if (!yes && r?.kind === kind) end({ quiet: true }); }, isOpen: k => allowed[k],
-    force, state: () => ({ r, S, up, wild, ringing, morning: morning(), market: marketUp(), bar: barUp() }), forecast, start: k => ({ sauna: () => sauna(), balloon: fly, eat: () => begin('eat', 'sit'), bar: () => bar(), phone: answer, lantern: () => begin('lantern', 'hold', { spot: at(MARKET, -7, 3), face: 0.6 }) })[k](), sound: S2,        // for testing
+    force, state: () => ({ r, S, up, wild, ringing, morning: morning(), market: marketUp(), bar: barUp() }), forecast, start: k => ({ sauna: () => sauna(), balloon: fly, eat: () => eat(), bar: () => bar(), phone: answer, lantern: () => begin('lantern', 'hold', { spot: at(MARKET, -7, 3), face: 0.6 }) })[k](), sound: S2,        // for testing
   };
   return api;
 }

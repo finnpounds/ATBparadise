@@ -355,6 +355,7 @@ function skyNow(dt, going) {
   awardsNow(dt);
   if (dt) smokeNow(dt);
   firesNow();
+  window.cozy?.glow();
   if (state.settings.daynight && !activities.asleep()) {
     // A day of the settings' length, slow while the sun is low and quick in the small hours (clock.js); a party you're at goes on longer.
     const c = state.clock + hoursIn(dt, state.clock, state.year, state.settings, { party: atParty() });
@@ -382,6 +383,7 @@ function skyNow(dt, going) {
     const newHere = PASS_NEEDED.has(MAP_ID) && !state.pass;   // a new rider's first morning is clear: the clock waits (isles.js), so mist would never burn off
     if (newHere) skyGoal[3] = skyGoal[4] = 0;
     else if (state.settings.daynight) skyGoal[4] = Math.max(skyGoal[4], smooth(4, 5.5, sunHour(h, state.year)) * (1 - smooth(thick ? 8.5 : 7.5, thick ? 10.5 : 9.5, sunHour(h, state.year))) * (thick ? 1 : 0.35 + 0.4 * Math.max(W.wet || 0, W.puddles || 0)));
+    if (window.cozy) skyGoal[4] = Math.min(skyGoal[4], window.cozy.mist());   // the balloon's morning: a thin mist to rise out of (cozy.js)
     skyGoal[5] = W.see ?? 0.5;
     for (let i = 0; i < 6; i++) skyLook[i] = skyFresh ? skyGoal[i] : skyLook[i] + (skyGoal[i] - skyLook[i]) * Math.min(1, dt / 45);
     skyFresh = false;
@@ -4949,6 +4951,7 @@ function pausedStill() {
 // Your builds, the last one worked on first, for the card at your shed: [[bike, its place in the garage]].
 const unfinished = () => builds(state).map(b => [b, state.garage.indexOf(b)]);
 function openParts(tab, atHome) {
+  if (cozy?.on()) return;                             // the keys look round there
   if (workshop.isOpen()) return workshop.close();
   const me = activities.standing(), at = me ? nearWorkshop(me.x, me.z) : nearWorkshop();   // on foot, the workshop you walked up to
   const here = state.parcels.filter(q => q.to === at);      // parcels for this workshop are handed over at the door

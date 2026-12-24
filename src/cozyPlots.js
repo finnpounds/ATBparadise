@@ -115,7 +115,7 @@ const time = h => { const w = oclock(h); return /noon|midnight/.test(w) ? w : `$
 const SKY = { clear: 'Clear', fair: 'Fair, with some clouds', high: 'Thin high cloud, and a pale sun', grey: 'Gray', fog: 'Fog', broken: 'Broken cloud, and sun between', mackerel: 'A mackerel sky', towers: 'Tall white clouds' };
 // What it says about tomorrow, from the spells that will be there: [{ from, to (hours of tomorrow), rain, kind, sky }], first to last. As plain as a tide table.
 export function reading(spells, { snow = false } = {}) {
-  const day = spells.filter(s => s.to > 6 && s.from < 22), wet = day.filter(s => s.rain), dry = day.filter(s => !s.rain), out = ['This is the weather for tomorrow.'];
+  const day = spells.filter(s => s.to > 7 && s.from < 22), wet = day.filter(s => s.rain), dry = day.filter(s => !s.rain), out = ['This is the weather for tomorrow.'];
   const first = day[0], falls = s => (snow ? { passing: 'a little snow', drizzle: 'a little snow', steady: 'a good deal of snow' }[s.kind] ?? 'snow' : { passing: 'a passing shower', steady: 'steady rain', drizzle: 'drizzle', sun: 'rain, with the sun out', thunder: 'thunder' }[s.kind] ?? 'a shower');
   out.push(first.rain ? `${falls(first)[0].toUpperCase()}${falls(first).slice(1)} at first, until about ${time(first.to)}.` : `${SKY[first.sky] ?? SKY.fair} in the morning.`);
   const later = wet.filter(s => s !== first); for (const s of later.slice(0, 3)) out.push(`${out.length % 2 ? 'At' : 'Then, at'} about ${time(s.from)}, ${falls(s)}.${s.kind === 'steady' ? ` It stops at about ${oclock(s.to)}.` : ''}`);
