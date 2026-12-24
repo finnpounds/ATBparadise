@@ -9,10 +9,10 @@ import { bakeFlat } from './partMesh.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d), C = (a, b, h, n = 12) => new THREE.CylinderGeometry(a, b, h, n), ball = (r, d = 1) => new THREE.IcosahedronGeometry(r, d);
 const lerp = (a, b, t) => a + (b - a) * t, smooth = t => { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); };
-function solid(list) {
+function solid(list, bake = true) {
   const g = new THREE.Group();
   for (const [geo, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0] of list) { const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color, flatShading: true })); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = m.receiveShadow = true; g.add(m); }
-  bakeFlat(g); return g;
+  if (bake) bakeFlat(g); return g;
 }
 const wedge = (r, h, from, a) => new THREE.CylinderGeometry(r, r, h, Math.max(3, Math.round(a * 6)), 1, false, from, a);
 
@@ -57,11 +57,12 @@ const SPREAD = { basket: [0.72, 0.52, 0.5], bread: [0.05, 0.02, 0.3], cheese: [-
 export function layPicnic({ height, x, z, face = 0, cloth = 'red', food = Object.keys(SPREAD), people = 2 }) {
   const root = new THREE.Group(), y = height(x, z), s = Math.sin(face), k = Math.cos(face), world = (u, v, up = 0) => { const px = x + u * k + v * s, pz = z - u * s + v * k; return new THREE.Vector3(px, height(px, pz) + 0.02 + up, pz); };
   root.position.set(x, y, z); root.rotation.y = face; root.add(blanket(height, x, z, face, 2.5, 2.0, CLOTHS[cloth]));
-  const on = {}, stand = (name, list, u, v, turn = 0) => { const g = solid(list), p = world(u, v); g.position.set(u, p.y - y, v); g.rotation.y = turn; root.add(g); (on[name] ??= []).push(p); return g; };
+  const spread = new THREE.Group(), on = {}, stand = (name, list, u, v, turn = 0) => { const g = solid(list, false), p = world(u, v); g.position.set(u, p.y - y, v); g.rotation.y = turn; spread.add(g); (on[name] ??= []).push(p); return g; };
   for (const f of food) stand(f, FOOD[f](), ...SPREAD[f]);
   // Two across from each other, then the two ends.
   const SEATS = [[-0.12, -0.62, 0.05], [0.12, 0.66, Math.PI + 0.05], [-0.95, 0.25, Math.PI / 2], [0.92, -0.3, -Math.PI / 2]], seats = SEATS.map(([u, v, a]) => { const p = world(u, v); return { x: p.x, y: p.y, z: p.z, face: face + a, u, v, a }; });
   for (let i = 0; i < people; i++) { const { u, v, a } = seats[i], q = (r, f) => [u + r * Math.cos(a) + f * Math.sin(a), v - r * Math.sin(a) + f * Math.cos(a)]; stand('plate', FOOD.plate(), ...q(0.36, 0.3), i); stand('cup', FOOD.cup(), ...q(-0.38, 0.28)); }
+  bakeFlat(spread); root.add(spread);                          // all that stands on it, one mesh
   const P = { root, seats, on, world, x, y, z, face, off() { root.removeFromParent(); root.traverse(o => { o.geometry?.dispose(); }); } };
   return P;
 }
