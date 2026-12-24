@@ -10,6 +10,7 @@ import { register } from 'node:module';
 import { bikePark, dice, openHairpins } from './bikepark.mjs';
 import * as DESERT from './homespoke_desert.mjs';
 import * as QUARRY from './homespoke_rail.mjs';   // the old quarry railway and its quarry
+import * as WX from './homespoke_weather.mjs';         // the tide road and the lighthouse's rock
 const NAME = 'Homespoke';
 const HALF = 900, CELL = 4, N = (2 * HALF) / CELL + 1;
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)),
@@ -22,7 +23,7 @@ const smax = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; retu
 
 // ---------- the land with nothing on it ----------
 // The shore: [bearing from east towards south, how far out].
-const SH = [[0, 800], [15, 810], [30, 790], [45, 760], [60, 740], [80, 780], [95, 800], [110, 770], [122, 690], [132, 625], [142, 660], [155, 740], [170, 790], [185, 815], [200, 800], [215, 780], [235, 800], [255, 820], [270, 815], [290, 820], [310, 810], [330, 790], [345, 790], [360, 800]];
+const SH = [[0, 800], [15, 810], [30, 790], [45, 760], [60, 740], [80, 780], [95, 800], [110, 770], [122, 690], [132, 625], [142, 660], [155, 740], [170, 790], [185, 805], [192, 782], [200, 795], [215, 780], [235, 800], [255, 820], [270, 815], [290, 820], [310, 810], [330, 790], [345, 790], [360, 800]];
 const shoreR = a => { const v = ((a % 360) + 360) % 360; let i = 1; while (SH[i][0] < v) i++; return mix(SH[i - 1][1], SH[i][1], ss((v - SH[i - 1][0]) / (SH[i][0] - SH[i - 1][0]))) + 16 * noise(v / 9 + 3, 7) * Math.min(1, Math.min(v, 360 - v) / 20); };
 const cone = (x, z, cx, cz, rx, rz) => Math.max(0, 1 - Math.hypot((x - cx) / rx, (z - cz) / rz));
 // The peaks: [x, z, top, reach east-west, reach north-south, how sharp]. They carry the lifts' tops.
@@ -135,7 +136,7 @@ const SQ = {
   ride: [-62, -258, 12, 10, 45],
   pile: [118, 34, 18, 16, 16],
   tent: [452, -216, 9, 9, null],
-  light: [-745, -153, 13, 14, 15],
+  light: [-742, -150, 10, 11, 13],
   harb: [-352, 412, 18, 14, 2.3],
   quay: [-375, 446, 7, 10, 0.95],
   mill: [-179.5, 168, 5, 6, 11.95], knoll: [-174, 187, 4, 4, 16.6],                 // the mill's wheel hangs over the pond; the leat comes off a knoll behind it
@@ -239,6 +240,7 @@ const SPEC = [
   { n: 'Crosscut', k: 'dirt', w: 1.6, g: 0.09, c: 55, sway: 1, v: ['West Road', [-460, -48], [-452, -160], [-352, -214], [-262, -168], 'Gondola Road', NODE.town] },
   { n: 'Cedar Shore', k: 'dirt', w: 1.6, g: 0.10, x: 1, v: ['Big Trees Road', [652, -200], [686, -232], [704, -280], [680, -330], [640, -352], 'Fernway', [594, -322]] },
   { n: 'Lighthouse Path', k: 'dirt', w: 1.6, g: 0.10, c: 55, sway: 1, v: ['West Road', [-731, -138], [-712, -280], [-620, -390], 'Sundown Road', [-530, -322]] },
+  ...WX.TRAILS,
   { n: 'Early Bird', k: 'dirt', w: 1.6, g: 0.075, c: 40, sway: 1, roll: 1, v: ['First Light Road', [702, 10], [620, 40], [548, 34], [520, 92], [560, 140], 'Lake Road', [580, 180]] },
   { n: 'Millrace', k: 'dirt', w: 1.6, g: 0.07, c: 30, sway: 1, v: ['Harbour Road', [-298, 180], [-350, 232], [-352, 300], 'Harbour Road', [-318, 320]] },
   ...DESERT.SPEC,
@@ -748,6 +750,7 @@ for (const g of DECKS) if (g.pond) for (let j = 0; j < N; j++) for (let i = 0; i
   if (out < -1.5 || out > 20 || off > 8) continue;
   const k = ss((out - 3) / 17), w = ss((off - 2.6) / 5.4); H[j * N + i] = mix(mix(g.y, H[j * N + i], k), H[j * N + i], w);
 }
+WX.shape(H, N, CELL, HALF);
 if (tight.length) console.log('TOO STEEP FOR THEIR GRADE\n ' + tight.join('\n '));
 if (missing.length) console.log('NO WAY FOUND', missing);
 if (process.argv[2] === 'stat') {
@@ -783,6 +786,7 @@ for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {       // sampled with 
   const x = i * 2 - 900, z = j * 2 - 900;
   h[j * n + i] = (at(H, x, z) * 2 + at(H, x - 1.5, z) + at(H, x + 1.5, z) + at(H, x, z - 1.5) + at(H, x, z + 1.5)) / 6;
 }
+WX.shape(h, n, FINE, HALF);
 // ---------- rock ----------
 // Where the land is steep and high and nothing is ridden, it is cut into plain facets, a net of corners about 11 m apart pushed about by dice, so
 // the range is made of faces and edges and not of dough. The ground itself is cut (you stand on what you see), and src/crags.js draws each face in one colour.
@@ -831,10 +835,10 @@ const ring = [];
 for (let d = -180; d <= 180; d += 1.2) {
   const a = d / D;
   let R = Math.min(1000, 890 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))));
-  for (; R > 60; R -= 1.5) { const x = Math.cos(a) * R, z = Math.sin(a) * R; if (Math.abs(x) < 899 && Math.abs(z) < 899 && at(H, x, z) > 0) break; }
+  for (; R > 60; R -= 1.5) { const x = Math.cos(a) * R, z = Math.sin(a) * R; if (Math.abs(x) < 899 && Math.abs(z) < 899 && at(H, x, z) > 0 && !WX.onRock(x, z)) break; }
   ring.push([Math.cos(a) * (R + 0.5), Math.sin(a) * (R + 0.5)]);
 }
-const w0 = ring[0], sea = [[-902, -902], [-902, w0[1]], ...ring, [-902, w0[1] + 0.01], [-902, 902], [902, 902], [902, -902]];
+const w0 = ring[0], sea = WX.cut([[-902, -902], [-902, w0[1]], ...ring, [-902, w0[1] + 0.01], [-902, 902], [902, 902], [902, -902]]);
 const blob = (x, z, a, b = a, k = 0) => Array.from({ length: 28 }, (_, i) => { const t = (i / 28) * 6.283, q = 1 + 0.13 * Math.sin(3 * t + k) + 0.08 * Math.sin(5 * t + 2 * k); return [x + Math.cos(t) * a * q, z + Math.sin(t) * b * q]; });
 const box = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 
@@ -898,7 +902,7 @@ const open = [
   { t: 'meadow', n: 'the farm', p: blob(-246, 332, 60, 46, 5) },
   { t: 'meadow', n: 'the orchard', p: blob(-160, 256, 72, 58, 3) },
   { t: 'meadow', n: 'the harbour', p: blob(-346, 412, 58, 40, 5) },
-  { t: 'sparse', n: 'the Light', p: blob(-745, -150, 70, 78, 5) },
+  { t: 'sparse', n: 'the Light', p: blob(-745, -150, 70, 78, 5) }, { t: 'sparse', n: 'the Light', p: blob(WX.ROCK.x, WX.ROCK.z, 32) },
   { t: 'meadow', n: 'the Bench', p: blob(-30, -400, 118, 40, 6) },
   // Two cuts through the woods that open Kettle Falls to the square and to his gate, and the foot of the falls itself.
   { t: 'meadow', n: 'the Falls Cut', p: [[-69, -32], [26, -127], [6, -146], [-82, -44]] },
@@ -941,7 +945,7 @@ const BUILDINGS = [
   ...[-223, -232.4, -241.8, -251.2].map((x, i) => own(i % 2 ? 'tripledecker_l' : 'tripledecker', x, r1(at2(x, 'Hospital Lane') + 12.4), N1, { seed: i + 1 })),
   ...[-209.6, -219, -228.4, -237.8, -247.2].map((x, i) => own(i % 2 ? 'tripledecker' : 'tripledecker_l', x, r1(at2(x, 'Hospital Lane') - 12.4), S1, { seed: i + 7 })),
   own('landing', -29.5, -517.6, E1),
-  own('tophut', STORY.tophut.x, STORY.tophut.z, W1), own('lighthouse', -744, -156, E1), own('boathouse', ...e('boat', 0, -0.2), S1), own('barn', -262, 322, S1, { color: 0x9c4233 }), own('farmhouse', -228, 336, S1), { ...shack }, own('chandlery', -375, 446, W1, { wet: 1 }), own('mill', -179.5, 168, N1, { wet: 1 }), own('bothy', ...e('bothy', 0, 0), S1),
+  own('tophut', STORY.tophut.x, STORY.tophut.z, W1), own('lighthouse', WX.ROCK.x, WX.ROCK.z, E1), own('boathouse', ...e('boat', 0, -0.2), S1), own('barn', -262, 322, S1, { color: 0x9c4233 }), own('farmhouse', -228, 336, S1), { ...shack }, own('chandlery', -375, 446, W1, { wet: 1 }), own('mill', -179.5, 168, N1, { wet: 1 }), own('bothy', ...e('bothy', 0, 0), S1),
 ];
 const hut = own('lifthut', ...e('g1', 0.62, 0.45), W1, { color: 0x6a5a4a }), PADS = [hut];
 // Every building stands on a level pad, its own height, easing back into the land over 5 m but never under a trail's tread.
@@ -1199,9 +1203,9 @@ const biomes = [
 ];
 crags.lo = r2(lo);
 const out = {
-  crags, ledge: { hex: 0x8a8578, from: 0.8, to: 1.7 }, verge: 0.22, cap: [r1(268 - lo), r1(318 - lo)], name: NAME, size: SIZE, cell: FINE, base: r2(lo), steeper: 1, height: Buffer.from(dm.buffer).toString('base64'),
+  crags, ledge: { hex: 0x8a8578, from: 0.8, to: 1.7 }, verge: 0.22, cap: [r1(268 - lo), r1(318 - lo)], name: NAME, tide: WX.TIDE, size: SIZE, cell: FINE, base: r2(lo), steeper: 1, height: Buffer.from(dm.buffer).toString('base64'),
   paths: PATHS.flatMap(p => cutAtGaps(p.line).map(l => ({ k: p.k, w: p.w, n: p.n, p: f(l), ...((p.park || p.k === 'gravel') && { c: 1 }) }))),
-  water: [...LAKES.map(l => ({ n: l.n, y: r2(l.y - lo), p: f(lakePoly(l)) })), ...SW, { n: 'the Sound', y: r2(-lo), p: f(sea), deep: true }],
+  water: [...LAKES.map(l => ({ n: l.n, y: r2(l.y - lo), p: f(lakePoly(l)) })), ...SW, { n: 'the Sound', y: r2(-lo), p: f(sea), deep: true, tide: 1 }],
   open: open.map(o => ({ ...o, p: f(o.p) })), jumps, berms, banks, biomes, rocks: [], trees: PLANTED, places, credit: `${NAME}: made up.`,
 };
 writeFileSync(new URL('../src/homespoke.js', import.meta.url), '// Generated by tools/build_homespoke.mjs. Do not edit by hand.\nexport default ' + JSON.stringify(out) + ';\n');
