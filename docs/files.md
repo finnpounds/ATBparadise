@@ -220,4 +220,4 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/homeMesh.js`, `src/townhouses.js`, `src/publicMesh.js`, `src/countryBuildings.js` | Homespoke's buildings: his house; the houses on Spoke Street; the library, pharmacy, station, town hall, shops and square; the hut, light, barns, docks and walls. |
 | `src/homeMill.js`, `src/homeHarbour.js`, `src/homeCorner.js`, `src/homeLanding.js` | Homespoke's mill and its chandlery on the quay (shut or open: `userData.open(0..1)`), and what stands round the corner on First Light Road. homeLanding.js: the lift hut on the Shelf with its stacked chairs, and the "closed to buses" board by the covered bridge. |
 | `src/crags.js` | A map's bare rock faces (`crags`), each in one flat colour, in one draw call, seen from anywhere. |
-| `src/townRooms.js` | The rooms seen through the windows in Homespoke's town: library, pharmacy, station, bakery, bar. `publicMesh.js` builds them into its buildings. |
+| `src/townRooms.js` | The rooms seen through the windows in Homespoke's town: library, pharmacy, station, bakery, bar, diner. `publicMesh.js` builds them into its buildings. |
