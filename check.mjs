@@ -6159,6 +6159,7 @@ if (MAP_ID === 'fourwinds') {
   const all = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.ROCKS, world.LOGS, world.BUILDINGS, locals().map(a => [a.x, a.z])]);
   const plated = () => world.PLATES.filter(p => world.TREES.some(t => Math.hypot(t[0] - p.x, t[1] - p.z) < 1.5)).length;
   world.layTowers(); layCozy();
+  (await import('./src/treespot.js')).layTree();
   const had = all(), n = world.TREES.length, nailed = plated(), t0 = performance.now(), gone = clearThings(), ms = performance.now() - t0, left = grownIn();
   expect(all() === had && plated() === nailed, 'clearing the trees off what is built took or moved something else');
   expect(!left.length, `${left.length} trees grow through something: ${left.slice(0, 5).map(([t, b]) => `a ${b.k} at ${t[0].toFixed(0)}, ${t[1].toFixed(0)}`).join('; ')}`);
@@ -7439,6 +7440,60 @@ if (MAP_ID === 'homespoke') {   // the cat's rounds: every stop got to, by a way
     if (!(P.street?.route.length > 1)) bad.push('street has no route');
     if (bad.length) fail.push(`Second Best Day Ever: ${bad.join(', ')}`);
     console.log('Second Best Day Ever: its day looked over, place by place');
+  }
+}
+{   // The skill tree (skills.js): its 64 skills whole, what is counted, a lesson from end to end; the tree's place (treespot.js) and every lesson's, and what the teachers show ridden (schoolrides.js)
+  const S = await import('./src/skills.js'), { TREE, TALL, placeFor, has } = await import('./src/treespot.js'), { createRide } = await import('./src/schoolrides.js'), { TRIES, createPlayer } = await import('./src/filming.js');
+  const KD = await import('./src/kendama.js'), { PRESETS } = await import('./src/catalogue.js'), { LESSONS } = await import('./src/lessons.js'), { RIDER } = await import('./src/saves.js'), G = world.GARAGE;
+  const save = () => ({ build: { ...PRESETS['My Hardrock'] }, caps: 0, odo: 0, true: 1, lubed: 0, boost: 0, settings: {}, gear: {}, camp: { kit: [] }, owned: [], garage: [] });
+  expect(S.BOUGHS.length === 8 && S.BOUGHS.every(b => b.skills.length === 8 && S.TEACHER[b.who]) && new Set(S.SKILLS.map(q => q.id)).size === 64, 'the skill tree is not eight branches of eight');
+  for (const q of S.SKILLS) {
+    for (const [p, t] of [[1, 0], [0, 1], [0, 0]]) { const w = S.howTo(q, p, t, save()); expect(/^[A-Z].*[^.]\.$/s.test(w) && !/undefined|null|\[object/.test(w), `${q.name}: how it is done reads “${w}”`); }
+    expect(q.ask && q.keep && q.task[0] > 0 && /^[A-Z]/.test(q.task[1]) && q.enough > 0, `${q.name} has something missing`);
+    for (const id of q.quiz ?? []) expect(LESSONS.some(l => l.id === id && (l.q)), `${q.name} asks ${id}, which is no question`);
+  }
+  expect(RIDER.includes('skills'), 'the skill tree does not go with the rider from island to island');
+  // An old save starts with what it can show; nothing is paid for that, and a new one starts bare.
+  const old = { ...save(), trickList: { wheelie: 30, manual: 2 }, kendamaDone: ['spike'] };
+  expect(S.looks(old, S.SKILL.wheelie) === 2 && S.looks(old, S.SKILL.manual) === 1 && S.looks(old, S.SKILL.spike) === 1 && !old.caps && S.count(save(), S.BOUGHS[0]) === 0, 'an old save does not start with what it has done');
+  // A lesson: taken, watched, handed over, done, paid once. Doing it before it is handed over does not end it.
+  const s = save(), at = [];
+  S.reset(); S.tick(s, 0.5); S.begin(s, 'log'); S.hit('log'); S.tick(s, 0.5);
+  expect(S.learning(s)?.step === 'go', 'a lesson went by before it was given');
+  S.watch(s); S.handOver(s); S.hit('log'); at.push(...S.tick(s, 0.5)); S.hit('log'); at.push(...S.tick(s, 0.5));
+  expect(at.map(e => e.kind).join() === 'step,learnt' && s.caps === S.PAY && S.looks(s, S.SKILL.log) === 2 && !S.learning(s), `a lesson went ${at.map(e => e.kind)} for ${s.caps} caps`);
+  S.begin(s, 'log'); S.watch(s); S.handOver(s); S.hit('log', 2); S.tick(s, 0.5);
+  expect(s.caps === S.PAY, 'going over a lesson again pays again');
+  for (const id of ['oil', 'true', 'flat']) { S.begin(s, id); S.handOver(s); }
+  expect(s.true < 0.97 && s.trouble?.kind === 'flat', 'Dana sets nothing up to mend'); s.trouble = null; S.drop(s);
+  for (const q of S.SKILLS) S.hit(q.id, q.enough);
+  const all = S.tick(s, 0.5).concat(S.tick(s, 0.5));
+  expect(all.filter(e => e.kind === 'bough').length === 8 && all.at(-1).kind === 'all' && S.tick(s, 0.5).length === 0, 'the whole tree red is not said, or said twice');
+  expect(S.eat(s, 'log') && !S.eat(s, 'log') && (s.day = { k: 1 }) && S.eat(s, 'log'), 'an apple is not there once a day');
+  // The kendama as they show it lands, and what lands is counted.
+  const own = { Moshikame: ['', 'ken', 't n|t F|t n|t F|t n|t F', 0], Bird: ['', 'ken', 't n|s n', 0] };
+  for (const q of S.BOUGHS[2].skills) {
+    const name = q.show.slice(4), P = createPlayer({ wait: true, seed: 7 }), heard = [];
+    P.trick = own[name] ?? TRIES.find(t => t[0] === name); P.misses = 0;
+    for (let t = 0; t < 16 && !P.landed; t += 1 / 60) for (const e of P.step(1 / 60)) heard.push(...S.kenHits(e, KD.STATES[P.k.state].spot ?? KD.STATES[P.k.state].pose));
+    expect(P.trick && P.landed && (['mosh', 'world'].includes(q.id) || heard.includes(q.id)), `Bea shows ${q.name} and it ${P.landed ? `counts as ${heard}` : 'does not land'}`);
+  }
+  if (G) {
+    expect(TREE && Math.hypot(TREE.x - G.x, TREE.z - G.z) < 45 && !world.blocked(...TREE.front, 0, height(...TREE.front), 0.3), 'no room for the skill tree at home');
+    let shown = 0, none = [];
+    for (const q of S.SKILLS) {
+      const p = placeFor(q, G.x, G.z, {});
+      if (!p) { none.push(q.id); if (has(q, {})) none.push(`${q.id}!`); continue; }
+      expect(world.surfaceAt(p.x, p.z) !== 'water' && !world.blocked(p.x, p.z, 0, height(p.x, p.z), 0.3), `${S.TEACHER[q.bough.who]} teaches ${q.name} in the water or a wall`);
+      if (!p.run && !p.line) continue;
+      const R = createRide(q.show, p, height); let o = null, t = 0, wrong = 0, into = 0;
+      for (; t < 60 && !o?.done; t += 1 / 60) { o = R.step(1 / 60); const b = o.pose; if (![b.x, b.y, b.z, b.heading, b.pitch, b.lean].every(Number.isFinite)) wrong++; if (world.blocked(b.x, b.z, 0.35 + b.y - height(b.x, b.z))) into++; }
+      expect(o.done && !wrong && into < 12, `${q.name} as shown: ${o.done ? '' : 'never ends '}${wrong ? 'goes nowhere ' : ''}${into ? `through something ${into}` : ''}`);
+      shown++;
+    }
+    const lost = none.filter(id => id.endsWith('!'));
+    expect(!lost.length, `on the island, but nowhere to be taught: ${lost.join(' ')}`);
+    console.log(`\nSkill tree: ${Math.round(Math.hypot(TREE.x - G.x, TREE.z - G.z))} m from the door, ${64 - none.filter(id => !id.endsWith('!')).length} of 64 taught here, ${shown} of them shown on a bike${none.length ? ` (not here: ${none.join(' ')})` : ''}`);
   }
 }
 {   // Homespoke's cozy places (cozyPlots.js): where they stand, the balloon up and down, the phone's words, the bar's records
