@@ -2141,7 +2141,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     const cl = e.target.closest('[data-cloth]');
     if (cl) {
       const id = cl.dataset.cloth, of = cl.dataset.in;
-      if (!hasCloth(state, id)) return say('Not found yet', of === 'cleats' ? 'Any workshop but the framebuilder has clip-in shoes' : CLOTH[id].isle && CLOTH[id].isle !== MAP_ID ? `Only on ${MAPS[CLOTH[id].isle].name}` : 'Look in the woods, the co-op\'s thrift rack or the bike shop');
+      if (!hasCloth(state, id)) return say('Not found yet', of === 'cleats' ? 'Any workshop but the framebuilder has clip-in shoes' : CLOTH[id].stock === 'maker' ? 'Matt makes these, at PDOX on College Avenue in Hollis' : CLOTH[id].isle && CLOTH[id].isle !== MAP_ID ? `Only on ${MAPS[CLOTH[id].isle].name}` : 'Look in the woods, the co-op\'s thrift rack or the bike shop');
       state.kit = { ...state.kit, [of]: id };
       return dressed(KIT[of], id === 'none' ? NONE[of] : CLOTH[id].name);
     }
