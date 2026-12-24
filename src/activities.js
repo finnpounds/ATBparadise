@@ -5746,6 +5746,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
 
   return {
     busy: () => !!mode,
+    seats: BENCHES, sat: () => mode?.kind === 'foot' && !!mode.seat,   // places to sit, for whoever puts out more of them (filmlot.js); and whether you are
     fishFrom: spot => startFishing(spot),   // from a boat (boating.js)
     // Off the bike on foot (H, or the action button stopped with nothing else here).
     onFoot: () => mode?.kind === 'foot' && !mode.bag,

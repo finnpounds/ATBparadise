@@ -958,6 +958,8 @@ export function createSound() {
     stove() { blip({ noise: true, freq: 1800, len: 1.6, vol: 0.05 }); blip({ noise: true, freq: 5000, len: 0.05, vol: 0.15 }); },
 
     // How loud the output is right now (0 is silence), for checking that sound is being made.
+    // For music in the world (radioset.js, filmlot.js): the context, and where the birds and the woods go in, clear of the bike's softened top.
+    line: () => ctx && { ctx, to: world },
     level() {
       if (!ctx) return 0;
       const data = new Float32Array(probe.fftSize);

@@ -6937,6 +6937,23 @@ if (MAP_ID === 'fourwinds') {
     console.log('Second Best Day Ever: its day looked over, place by place');
   }
 }
+if (world.BUILDINGS.some(b => b.own === 'library')) {   // the tiny radio and the outdoor movie: every song fits its bars, nothing said that must not be, a film for any day, and room for it behind the Rialto
+  const { SONGS, FILM, read } = await import('./src/radiomusic.js'), R = await import('./src/radio.js'), F = await import('./src/filmnight.js'), { today } = await import('./src/awards.js'), bad = [];
+  for (const s of [...SONGS, FILM]) { const r = read(s); if (r.beats !== r.tuneBeats) bad.push(`${s.name}: the tune is ${r.tuneBeats} beats of ${r.beats}`); }
+  const never = /\b(casts?|corner|wrists?|gloves?|librarians?|hospitals?|statues?|real life|the game|players?|you fell|he|she)\b/i;   // the host names nobody and knows nothing of the other world
+  for (const l of [...R.everyLine(), ...Object.values(F.DEEDS).flatMap(d => d[1]), ...F.SHORTS.flatMap(s => s.scenes.map(q => q[1] ?? ''))]) { if (never.test(l)) bad.push(`"${l}" says ${never.exec(l)[0]}`); if (/ \d|—/.test(l)) bad.push(`"${l}" is not as it is spoken`); }
+  // Two hours beside a set: what was done is told once and soon, and they are never at it for long.
+  const st = { odo: 0, settings: {} }, S = R.createStation(st, { roll: () => 0.4 }); let talks = 0, cat = 0, last = -1e9, close = 0;
+  for (let t = 0; t < 7200; t += 0.5) { if (t === 600) today(st).did.cat = 1; S.see({ hour: 12, riding: true, speed: 4, miles: 0 }, 0.5); const e = S.step(0.5, true); if (e?.chime) { talks++; if (t - last < 55) close++; last = t; } if (e?.say && /cat/i.test(e.say)) cat++; }
+  if (cat !== 1) bad.push(`a cat was told of ${cat} times`); if (talks < 8 || talks > 40 || close) bad.push(`${talks} talks in two hours, ${close} of them hard on the last`);
+  const days = [{}, { did: { fishing: 1 } }, { did: Object.fromEntries(Object.keys(F.DEEDS).map(k => [k, 99])) }, { photos: [['a', '', 'x', 0, 0]] }, { photos: Array.from({ length: 24 }, (_, i) => [`p${i}`, '', 'x', 0, 0]), did: { cat: 1, coffee: 2 } }];
+  for (const [i, d] of days.entries()) for (const reel of [0, 1]) { const s = { odo: 0, settings: {}, page: { photos: d.photos ?? [], legs: {} } }; Object.assign(today(s).did, d.did); const f = F.script(s, { map: 'x', reel }), secs = f.reduce((a, q) => a + q.secs, 0);
+    if (Math.abs(secs - F.LENGTH) > 0.01 || f[0].kind !== 'title' || f.at(-1).kind !== 'end' || f.some(q => q.secs < 1.8) || !reel && d.photos && !f.some(q => q.kind === 'photo')) bad.push(`the film of day ${i} is ${secs.toFixed(1)} s, ${f.length} shots`); }
+  if (F.evening({ year: 4.5, hour: 21, sky: 'clear' }) !== 'on' || F.evening({ year: 9, hour: 21, sky: 'clear' }) || F.evening({ year: 4.5, hour: 21, sky: 'clear', raining: true }) || F.evening({ year: 4.5, hour: 14, sky: 'clear' })) bad.push('the film is on when it should not be');
+  const b = world.BUILDINGS.find(q => q.sign === 'The Rialto'); if (b) { const [fx, fz] = b.face, d = (Math.abs(fx) > 0.5 ? b.w : b.d) / 2, hs = []; for (let z = 1; z <= 14; z += 1) for (let x = -6; x <= 6; x += 1) { const X = b.x - fx * (d + z) - fz * x, Z = b.z - fz * (d + z) + fx * x; if (world.blocked(X, Z) || world.surfaceAt(X, Z) === 'water') bad.push(`something stands on the movie lot at ${X.toFixed(0)}, ${Z.toFixed(0)}`); hs.push(world.height(X, Z, false)); } if (Math.max(...hs) - Math.min(...hs) > 0.5) bad.push('the movie lot is not level'); }
+  if (bad.length) fail.push(`the radio and the movie: ${bad.slice(0, 5).join('; ')}`);
+  console.log(`The tiny radio: ${SONGS.length} songs, ${R.everyLine().length} lines, ${talks} talks in two hours; the movie: a film for ${days.length} kinds of day`);
+}
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map there is to ride: Four Winds here, then each other in a fresh process (the second story's own island too).
 let failed = fail.length > 0;

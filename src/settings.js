@@ -14,6 +14,7 @@ import { pages as passport, total as stampTotal, actsHere, LOCAL_ACTS } from './
 import { INK, START_ISLE } from './localbook.js';
 import { rideFirst, footFirst } from './views.js';
 import { DIALS, LEAST, STEP, strengthOf, dialsOf, measure } from './strength.js';
+import { PLACES as RADIO } from './radio.js';
 import * as US from './units.js';
 import { canFull, isFull, iPhone, fullscreen } from './screen.js';
 
@@ -124,6 +125,8 @@ export function createSettings({ bike, sound, actions, triggers }) {
       <small>Front brake on R2 and rear on L2, as bikes are set up in Britain, Australia and Japan.</small></label>
     <h3>View and sound</h3>
     <label>Objective line <select data-opt="goalLine"><option value="on">Always there</option><option value="fade">Fades while you ride</option><option value="off">Off</option></select></label>
+    <label>The tiny radio <select data-opt="radio">${Object.entries(RADIO).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
+      <small>In Homespoke. The box on the library steps lends one for the bike.</small></label>
     <label>Card size <input type="range" min="0.6" max="1.6" step="0.1" data-opt="cardSize"> <b class="cardNow"></b>
       <small>The cards at the top of the screen: what you found, a mission added.</small>
       <div class="findcard"><i>You found</i><b>Paul Klamper</b><span>Brakes · in the woods · 80% · press I to fit it</span></div></label>
@@ -266,6 +269,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
     opt('follow').value = state.settings.follow ?? 'soft';
     opt('bikeCall').value = state.settings.bikeCall ?? 'skate';
     opt('goalLine').value = state.settings.goalLine ?? 'on';
+    opt('radio').value = state.settings.radio ?? 'bike';
     opt('seasons').value = state.settings.seasons ?? 'turn';
     opt('month').value = String(Math.floor((((state.year ?? 7.5) % 12) + 12) % 12));
     opt('clock').value = state.clock ?? 9;
@@ -306,7 +310,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
   el.addEventListener('input', e => {
     const name = e.target.dataset.opt;
     if (name === 'map') { save(); chooseMap(e.target.value); }
-    else if (name === 'view' || name === 'sharp' || name === 'bikeDetail' || name === 'viewRide' || name === 'viewFoot' || name === 'follow' || name === 'bikeCall' || name === 'goalLine' || name === 'seasons' || name === 'month') set(name, e.target.value);
+    else if (name === 'view' || name === 'sharp' || name === 'bikeDetail' || name === 'viewRide' || name === 'viewFoot' || name === 'follow' || name === 'bikeCall' || name === 'goalLine' || name === 'radio' || name === 'seasons' || name === 'month') set(name, e.target.value);
     else if (name) set(name, name === 'volume' || name === 'clock' || name === 'dayMinutes' || name === 'monthDays' || SLIDERS.test(name) ? Number(e.target.value) : e.target.checked);
   });
 
@@ -367,6 +371,10 @@ export function createSettings({ bike, sound, actions, triggers }) {
       else if ((n.cross || n.left || n.right) && name === 'follow') {
         const ids = Object.keys(FOLLOWS), at = ids.indexOf(state.settings.follow ?? 'soft');
         set('follow', ids[Math.max(0, Math.min(ids.length - 1, n.left ? at - 1 : n.cross && at === ids.length - 1 ? 0 : at + 1))]);
+      }
+      else if ((n.cross || n.left || n.right) && name === 'radio') {
+        const ids = Object.keys(RADIO), at = ids.indexOf(state.settings.radio ?? 'bike');
+        set('radio', ids[(at + (n.left ? -1 : 1) + ids.length) % ids.length]);
       }
       else if ((n.cross || n.left || n.right) && name === 'goalLine') {
         const ids = ['on', 'fade', 'off'], at = ids.indexOf(state.settings.goalLine ?? 'on');
