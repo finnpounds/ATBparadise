@@ -8,8 +8,9 @@ const ramp = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))
 const during = (t, a, b, c, d) => ramp(a, b, t) * (1 - ramp(c, d, t));   // comes in from a to b, goes out from c to d
 const evening = h => h > 12 ? 1 : 1 - 0.75 * ramp(0, 3, h);              // most of it is over by three in the morning
 
-// Fireflies: late May to early August, best round midsummer; from dusk, thinning after midnight; not in the rain.
-export const fireflies = (t, h, dark, rain = 0) => during(t, 2.6, 3.3, 4.6, 5.4) * ramp(0.35, 0.75, dark) * evening(h) * (1 - ramp(0.1, 0.5, rain));
+// Fireflies: late May to early August, best round midsummer; from dusk, thinning after midnight; not in the rain. On Homespoke
+// (long) every warm night has them, mid-April to the end of September (Finn, 2026-12-24: "Fireflies are really, really nice, but I like fireflies, all the time").
+export const fireflies = (t, h, dark, rain = 0, long = false) => (long ? during(t, 1.2, 2, 6.2, 7) : during(t, 2.6, 3.3, 4.6, 5.4)) * ramp(0.35, 0.75, dark) * evening(h) * (1 - ramp(0.1, 0.5, rain));
 // Frogs sat on the banks (0 none to 1): April to October. Which: green frogs, and bullfrogs in the warm months on still water.
 export const frogsOut = t => during(t, 0.9, 1.8, 6.8, 7.9);
 export const bullfrogs = t => during(t, 2.2, 3, 5.2, 6.5);

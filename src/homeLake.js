@@ -165,15 +165,16 @@ export function createHomeLake({ scene, bike, world, state, stage, sound, toast 
     const floes = Array.from({ length: 11 }, (_, i) => { const q = new Kit(120 + i), a = i * 0.571 * 1.02; q.stone(0.42 + 0.3 * q.dice(), 0.09, 0.36 + 0.2 * q.dice(), 0xcfe2ea, 0, 0, 0, q.dice() * 3, 0.12, 0.04); const m = q.done('floe'); m.position.set(x + Math.cos(a) * 1.18, y + 0.07, z + Math.sin(a) * 1.18); S.add(m); return m; });
     // The bike stands on its nose in the hole behind you, one wheel out, still going round a little.
     S.bike({ x: x - Math.sin(heading) * 0.75, z: z - Math.cos(heading) * 0.75, y: y - 0.62, heading, pitch: -1.0, lean: 0.18 });
-    const f = heading; S.cam([x + Math.sin(f + 0.55) * 4.1, y + 1.45, z + Math.cos(f + 0.55) * 4.1], [x, y + 0.35, z], { fov: 50, cut: true });
+    const f = heading; S.cam([x + Math.sin(f + 0.55) * 4.6, y + 1.35, z + Math.cos(f + 0.55) * 4.6], [x, y + 0.85, z], { fov: 52, cut: true });
     sound.plop?.(1.4); sound.dip?.(0, 2, 1); let up = -2.2, v = 3.9; const put = () => { Object.assign(S.me.want, { x, y: y + up - 1.02 * (S.me.me.userData.life.k ?? 1), z, face: f, glide: true, hands: [[-0.34, 1.12, 0.34], [0.34, 1.12, 0.34]], look: [x + Math.sin(f) * 5, y + 0.4, z + Math.cos(f) * 5] }); floes.forEach((m, i) => { m.position.y = y + 0.07 + 0.03 * Math.sin(S.t * 2.6 + i * 1.3); m.rotation.z = 0.12 * Math.sin(S.t * 2.1 + i); }); };
     for (let t = 0; t < 2.6; t += S.dt) { v -= 9 * S.dt * (up > -0.24 ? 1 : -0.4); up += v * S.dt; if (up < -0.24 && v < 0) { up += (-0.24 - up) * Math.min(1, S.dt * 9); v *= 1 - S.dt * 7; } S.me.want.look = null; put(); yield; }
     toast('That was the thin ice.', 3.2);
     for (let t = 0; t < 1.8; t += S.dt) { S.me.roll = 0.018 * Math.sin(S.t * 38); put(); yield; }                       // the shivers
     // Somebody comes sliding in on their stomach with a pan held out.
-    const cook = S.cast(FOLK.cook), a = f - 0.95; S.say('Second Breakfast', 'Hold on to the pan.', 3.4, [x, y + 1, z]);
-    for (let t = 0; t < 2.6; t += S.dt) { const d = 1.55 + 7 * Math.max(0, 1 - t / 1.5) ** 2; Object.assign(cook.want, { x: x + Math.sin(a) * (d + 0.95), y: y + 0.18, z: z + Math.cos(a) * (d + 0.95), face: a + Math.PI, glide: true, hands: [[-0.12, 1.62, 0.5], [0.2, 1.55, 0.42]], look: null }); cook.pitch = 1.32; S.me.want.look = [cook.want.x, y + 0.4, cook.want.z]; S.me.roll = 0.018 * Math.sin(S.t * 38); up += (-0.24 - up) * Math.min(1, S.dt * 3); put(); S.me.want.look = [cook.want.x, y + 0.4, cook.want.z]; yield; }
-    yield* S.out(0.7); S.drop(cook); S.me.roll = 0; S.remove(hole); floes.forEach(m => S.remove(m)); return yield* warm(S, 0, true);
+    S.cam([x + Math.sin(f + 0.5) * 4.0, y + 1.3, z + Math.cos(f + 0.5) * 4.0], [x, y + 0.3, z], { fov: 48, ease: 1.2 });
+    const cook = S.cast(FOLK.cook), a = f - 0.95, q = new Kit(111); q.tub(0.19, 0.15, 0.05, 12, 0x24262a, 0, 0, 0); q.beam([0, 0.01, 0.17], [0, 0.03, 0.52], 0.035, 0.02, 0x24262a); q.lump(0.055, 0xfbf6ea, 0.03, 0.035, -0.02, [1.3, 0.2, 1.1], 0.01); q.lump(0.024, 0xf0b23a, 0.03, 0.045, -0.02, [1, 0.6, 1], 0); const pan = q.done('pan'); S.add(pan);      // still with an egg in it S.say('Second Breakfast', 'Hold on to the pan.', 3.4, [x, y + 1, z]);
+    for (let t = 0; t < 2.6; t += S.dt) { const d = 1.55 + 7 * Math.max(0, 1 - t / 1.5) ** 2; Object.assign(cook.want, { x: x + Math.sin(a) * (d + 1.2), y: y + 0.17, z: z + Math.cos(a) * (d + 1.2), face: a + Math.PI, glide: true, hands: [[-0.03, 2.02, 0.16], [0.24, 1.9, 0.12]], look: null }); cook.pitch = 1.47; pan.position.set(x + Math.sin(a) * (d - 0.98), y + 0.24, z + Math.cos(a) * (d - 0.98)); pan.rotation.y = a; S.me.want.look = [cook.want.x, y + 0.4, cook.want.z]; S.me.roll = 0.018 * Math.sin(S.t * 38); up += (-0.24 - up) * Math.min(1, S.dt * 3); put(); S.me.want.look = [cook.want.x, y + 0.4, cook.want.z]; yield; }
+    yield* S.out(0.7); S.drop(cook); S.remove(pan); S.me.roll = 0; S.remove(hole); floes.forEach(m => S.remove(m)); return yield* warm(S, 0, true);
   }
 
   return {
@@ -187,6 +188,7 @@ export function createHomeLake({ scene, bike, world, state, stage, sound, toast 
       if (!group.visible) { strain = 0; return; } if (!built) build(); if (!stage.on()) for (const g of built.huts) g.visible = true;
       if (Math.abs(dark - night) > 0.03) { night = dark; for (const g of [...built.huts, built.ring]) g.userData.night(dark); }
       const deep = Math.round(lying * 10) / 10; if (deep !== snow) { snow = deep; for (const g of built.huts) g.userData.snow(deep); }
+      const cast = near < 170; if (built.cast !== cast) { built.cast = cast; for (const g of [...built.huts, built.ring, ...built.skaters.map(s => s.me)]) g.traverse(q => { if (q.isMesh) q.castShadow = cast; }); }
       if (near < 160) for (const g of built.huts) g.userData.tick(t);
       // Round the rink they go, leaning in on the turns, one hand behind them. Nobody while the story holds the lake.
       for (const s of built.skaters) {

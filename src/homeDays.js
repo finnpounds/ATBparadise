@@ -9,6 +9,7 @@ import * as W from './homeWeather.js';
 
 export function createHomeDays(ctx) {
   const stage = createStage(ctx), all = { ...ctx, stage }, tide = createHomeTide(all), lake = createHomeLake(all), snow = createHomeSnow(all), pools = createHomePools({ ...ctx, water: ctx.water() });
+  ctx.sky.seaTop = W.CLOUD_TOP;                          // on the mornings with a sea of cloud (main.js skyNow), it lies this high here
   let on = false, press = false, left = null;
   const api = {
     hold: W.hold, held: W.held, tide: W.tide,          // the story's (src/second/): window.homeWeather

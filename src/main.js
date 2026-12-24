@@ -2870,7 +2870,7 @@ const railbiking = world.RAILBIKE ? (await import('./railbiking.js')).createRail
 // Homespoke's weather adventures (homeDays.js): the low tide road, the frozen lake, the snow day. A scene of theirs has a frame of its own (homeFrame).
 if (homeRules) {
   homeDays = (await import('./homeDays.js')).createHomeDays({ scene, camera, bike, world, state, sound, who, setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02), toast: (...a) => toast(...a), speak: (...a) => speak(...a),
-    menu: (...a) => activities.menu(...a), hour: () => tideHour ?? state.clock, hourTo: h => { tideHour = h; if (state.settings.daynight) { state.clock = h; skyFresh = true; } }, ownTown: () => ourTown, water: () => skyThings.puddle, save: () => save(), ended: () => { firstFrame = true; cruise = false; } });
+    menu: (...a) => activities.menu(...a), hour: () => tideHour ?? state.clock, hourTo: h => { tideHour = h; if (state.settings.daynight) { state.clock = h; skyFresh = true; } }, ownTown: () => ourTown, water: () => skyThings.puddle, sky: skyThings, save: () => save(), ended: () => { firstFrame = true; cruise = false; } });
   window.homeWeather = homeDays; window.dispatchEvent(new Event('extras'));      // the story holds them still, or lets them go (second/outdoors.js)
 }
 // Hang gliders on the tops and the helicopter in town (flying.js, flight.js); in the air, a frame of its own.
@@ -2927,7 +2927,7 @@ const shopDog = createDog({ scene, world, bike, state, sound, camera, earn: (...
 window.pondlife = pondlife; window.shopDog = shopDog;
 function smallLife(dt, now) {
   const { h, day } = daylight();
-  pondlife.frame(dt, { t: year.life, h, dark: 1 - day, rain: falling, frozen: lookHere.frozen });
+  pondlife.frame(dt, { t: year.life, h, dark: 1 - day, rain: falling, frozen: lookHere.frozen, lamp: headlamp.visible || wornLamp.visible });
   shopDog.frame(dt, now);
 }
 const trailFx = createTrailFx({ scene, world, bike, season: () => lookHere, cherries: world.TREES.filter(isCherry), water: skyThings.puddle });

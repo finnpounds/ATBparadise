@@ -84,6 +84,8 @@ export function createHomeSnow({ scene, bike, world, state, stage, sound, toast 
   function others(dt, p, t, riding) {
     for (const o of built.out) {
       const b = o.b, near = Math.hypot(o.me.position.x - p.x, o.me.position.z - p.z);
+      o.me.visible = o.g.visible = near < (o.me.visible ? 125 : 115);
+      const cast = near < 55; if (o.cast !== cast) { o.cast = cast; for (const g of [o.me, o.g]) g.traverse(q => { if (q.isMesh) q.castShadow = cast; }); }      // a shadow a hundred yards off is only work
       if (o.is === 'wait') {
         const q = W.runAt(0.8, o.line * 1.4); o.t -= dt; const y = flat(q.x, q.z) + lie; live(o.me, dt, { x: q.x, y, z: q.z, face: q.face, look: null, rest: 1 }); o.me.rotation.x = 0; o.g.position.set(q.x + Math.sin(q.face) * 0.9, y, q.z + Math.cos(q.face) * 0.9); o.g.rotation.set(0, q.face, 0);
         const clear = built.out.every(e => e === o || e.is !== 'slide' || e.b.s > 26) && !(riding && riding.s < 30); if (o.t < 0 && clear) { o.is = 'slide'; Object.assign(b, { s: 0.8, u: o.line, v: W.SLEDS.push * 0.8, w: 0, spin: 0 }); }
@@ -142,7 +144,7 @@ export function createHomeSnow({ scene, bike, world, state, stage, sound, toast 
       const near = Math.min(Math.hypot(p.x + 60, p.z + 50), Math.hypot(p.x + 100, p.z - 10)); group.visible = on && near < 420;
       if (on && free && !said && near < 160) { said = true; toast('Spoke Street is closed today. It’s full of sleds.', 5); } if (!on) said = false;
       if (!group.visible) return; if (!built) build(); if (Math.abs(dark - night) > 0.03) { night = dark; built.things.userData.night(dark); }
-      if (near > 230) { for (const o of built.out) o.me.visible = false; return; } for (const o of built.out) o.me.visible = true; built.things.userData.tick(t);
+      if (near > 230) { for (const o of built.out) o.me.visible = false; return; } built.things.userData.tick(t);
       built.plow.frame(built.plow.at, t * 1000); others(dt, p, t, mine); puff.step(dt);
     },
     scenes: { ride }, get built() { if (!built) build(); return built; },
