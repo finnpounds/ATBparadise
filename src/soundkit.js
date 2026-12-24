@@ -8,7 +8,6 @@
 //    ground it tears up sprays on top;
 //  - brakes: pads sticking and slipping on a rim (a broad "shhh" that beats with the wheel) or a rotor
 //    (brighter and thinner, with the rotor's holes buzzing past the pads);
-//  - the chain: a roller landing on each tooth, a tiny metal tick, never quite evenly;
 //  - hits: a tyre thumping down, the rim and spokes ringing, the fork and headset knocking.
 // Everything is mono and normalised to a peak of 1; sound.js sets the level.
 
@@ -183,24 +182,6 @@ export function padLoop(kind, sr, seed = 13) {
     ph += rate / sr; if (ph > 1) ph -= 1;
     x[i] *= 0.6 + 0.4 * Math.exp(-ph * 5);
   }
-  return normalise(seamless(x, len, sr));
-}
-
-// ---- The chain: a roller dropping onto each tooth, 50 a second (sound.js plays it faster or slower) ----
-export const CHAIN_RATE = 50;
-export function chainLoop(sr, seed = 17) {
-  const r = seeded(seed), len = 2, fade = 0.1, n = Math.ceil((len + fade) * sr), x = new Float32Array(n);
-  for (let k = 0, t = 0; t < len + fade; k++, t = k / CHAIN_RATE + r.range(-0.0015, 0.0015)) {
-    const at = Math.max(0, Math.floor(t * sr));
-    if (at >= n - 50) break;
-    const a = r.range(0.5, 1) * (k % 2 ? 0.8 : 1);           // inner and outer links land a little differently
-    ring(x, at, [[r.range(2600, 3100), 0.0025, a], [r.range(4700, 5400), 0.0015, a * 0.6], [r.range(1200, 1500), 0.004, a * 0.35]], sr);
-  }
-  const hum = new Float32Array(n);                          // the rollers turning: a soft low grind under the ticks
-  for (let i = 0; i < n; i++) hum[i] = r.noise();
-  biquad(hum, 'bp', 650, 1.2, sr);
-  normalise(hum, 0.25);
-  for (let i = 0; i < n; i++) x[i] += hum[i];
   return normalise(seamless(x, len, sr));
 }
 
