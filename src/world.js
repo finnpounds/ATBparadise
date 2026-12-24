@@ -523,9 +523,10 @@ function jumpHeight(x, z, [jx, jz, angle, len, h, kind, wide = 1]) {
 // [side, height, x0, z0, x1, z1, ...] along the trail's line, side 1 when the outside is on the right going along it.
 // Across the trail the ground rises from 1.2 m inside the line to the full height 1.8 m outside it (a bank of
 // about 30 degrees where the bike rides), then drops away behind; it fades in and out over 5 m at each end.
-export const BERMS = (MAP.berms || []).map(([side, h, ...p]) => {
-  const xs = p.filter((_, i) => i % 2 === 0), zs = p.filter((_, i) => i % 2);
-  return { side, h, p, x0: Math.min(...xs) - 3.5, x1: Math.max(...xs) + 3.5, z0: Math.min(...zs) - 3.5, z1: Math.max(...zs) + 3.5 };
+// MAP.banks are berms of carved rock (Homespoke's desert), [side, height, wide, x0, z0, ...]: `wide` times as broad and tall as one of dirt, so no steeper.
+export const BERMS = [...(MAP.berms || []).map(([side, h, ...p]) => ({ side, h, p })), ...(MAP.banks || []).map(([side, h, wide, ...p]) => ({ side, h, p, wide }))].map(b => {
+  const xs = b.p.filter((_, i) => i % 2 === 0), zs = b.p.filter((_, i) => i % 2), out = 3.5 * (b.wide ?? 1);
+  return { ...b, x0: Math.min(...xs) - out, x1: Math.max(...xs) + out, z0: Math.min(...zs) - out, z1: Math.max(...zs) + out };
 });
 // The map's own berms by 32 m square, so a spot looks only at the few near it. Berms added later (the pump track's,
 // ones dug or tried out) come after these in BERMS and are few: they are looked through one by one.
@@ -577,7 +578,7 @@ function shape(b) {
   xs.push(b.p[b.p.length - 2]); zs.push(b.p[b.p.length - 1]);
   softer(xs, 8); softer(zs, 8);
   b.line = xs.flatMap((x, i) => [x, zs[i]]);
-  b.high = Math.min(1, 0.45 + 0.35 * b.h);
+  b.high = Math.min(1, 0.45 + 0.35 * b.h) * (b.wide ?? 1);
 }
 function gradeBerm(b) {                                  // the height it stands on, along its line: the ground there without any berm
   shape(b);
@@ -599,12 +600,13 @@ function bermShape(x, z, h, bank = false) {
       if (dist < best) { best = dist; d = dist * Math.sign((ox * -dz + oz * dx) * b.side); s = run + t * L; if (b.base) base = b.base[i / 2] + (b.base[i / 2 + 1] - b.base[i / 2]) * t; }
       run += L;
     }
-    if (d < BANK_IN - 1.5 || d > SHOULDER + BACK) continue;
+    const wide = b.wide ?? 1, shoulder = SHOULDER * wide;
+    if (d < BANK_IN - 1.5 || d > shoulder + BACK) continue;
     const fade = Math.min(6, run / 3), ends = ease(Math.min(1, s / fade, (run - s) / fade));   // it fades in and out over 6 m, less on a short one
     if (!ends) continue;
     const [road, room] = b.dug ? [1, 1] : offRoad(x, z, b), back = 1.2 + (BACK - 1.2) * room;
     // (one dug by hand stands where it was flagged, whatever is beside it; past any other, another tread out past the bank keeps its own ground)
-    const w = ends * (n < later ? 1 : road) * (1 - ease(Math.max(0, 1 - room * BACK / 1.5)) * ease(Math.max(0, Math.min(1, (d - 1.5) / 1.2)))) * (d > SHOULDER ? ease(Math.max(0, 1 - (d - SHOULDER) / back)) : 1), rise = b.high * ease(Math.max(0, Math.min(1, (d - BANK_IN) / (BANK_TOP - BANK_IN))));
+    const w = ends * (n < later ? 1 : road) * (1 - ease(Math.max(0, 1 - room * BACK / 1.5)) * ease(Math.max(0, Math.min(1, (d - 1.5) / 1.2)))) * (d > shoulder ? ease(Math.max(0, 1 - (d - shoulder) / back)) : 1), rise = b.high * ease(Math.max(0, Math.min(1, (d - BANK_IN) / ((BANK_TOP - BANK_IN) * wide))));
     if (bank || !b.base) top = Math.max(top, w * rise);
     else h += (base + rise - h) * w * (d < BANK_IN + 0.5 ? ease((d - BANK_IN + 1.5) / 2) : 1);
   }
@@ -626,10 +628,13 @@ export function bermLine(x, z, keep = null) {
       const ax = q[i], az = q[i + 1], dx = q[i + 2] - ax, dz = q[i + 3] - az, L = Math.hypot(dx, dz) || 1;
       const along = ((x - ax) * dx + (z - az) * dz) / (L * L), t = Math.max(0, Math.min(1, along)), dist = Math.hypot(x - ax - dx * t, z - az - dz * t);
       // (past either end is off the berm, not beside it)
-      if (!(i === 0 && along < 0) && !(i === q.length - 4 && along > 1) && (!best || dist < best.dist)) best = { b, dist, s: run + t * L, d: ((x - ax) * -dz + (z - az) * dx) / L * b.side, a: Math.atan2(dx, dz) };
+      const off = i === 0 && along < 0 || i === q.length - 4 && along > 1;
+      if ((!off || b.wide) && (!best || dist < best.dist)) best = { off, b, dist, s: run + t * L, d: ((x - ax) * -dz + (z - az) * dx) / L * b.side, a: Math.atan2(dx, dz) };
       run += L;
     }
-    if (best && best.dist < 3.6 && (!found || b === keep || (found.b !== keep && best.dist < found.dist))) { found = best; found.run = run; }
+    // Up to 2.6 m past its end a berm of dirt still answers from the piece before the last, and turns the bike a touch longer: without that more rides came off
+    // on the inside (3% to 8% on The Big Ring). Where one bank hands over to the next it is a jerk on the bars, so a `wide` one ends where it ends.
+    if (best && !best.off && best.dist < 3.6 * (b.wide ?? 1) && (!found || b === keep || (found.b !== keep && best.dist < found.dist))) { found = best; found.run = run; }
   }
   return found;
 }
@@ -766,6 +771,8 @@ export function benchTrails(keep = []) {
   });
   benched = true;
   for (const b of BERMS.slice(0, BERMS_LAID)) gradeBerm(b);
+  for (const p of POOLS) p.rim = [0, 1, 2, 3, 4, 5, 6, 7].reduce((sum, i) => { const u = Math.cos(i * 0.785) * p.a, v = Math.sin(i * 0.785) * p.b; return sum + height(p.x + u * p.s + v * p.c, p.z + u * p.c - v * p.s, false) / 8; }, 0);
+  for (const p of POOLS) p.y = p.rim;
   SKINNIES.forEach((s, i) => {
     const [at, least] = over[i];
     s.ya = height(...at(s.ramp), false); s.yb = height(...at(s.len - s.ramp), false);
@@ -813,6 +820,20 @@ function benchAt(x, z) {
   if (!g) return 0;
   const fx = x - ti * BENCH_TILE, fz = z - tj * BENCH_TILE, i = Math.min(BENCH_TILE - 1, Math.floor(fx)), j = Math.min(BENCH_TILE - 1, Math.floor(fz)), ax = fx - i, az = fz - j, m = j * (BENCH_TILE + 1) + i;
   return ((g[m] * (1 - ax) + g[m + 1] * ax) * (1 - az) + (g[m + BENCH_TILE + 1] * (1 - ax) + g[m + BENCH_TILE + 2] * ax) * az) / 1000;
+}
+
+// Hollows in bare rock that the rain fills (Homespoke's desert): [{ x, z, a (half length), b (half width), heading, deep, y }]. Dishes, level at the rim, y its
+// height; the ground eases to the rim over the next bit of rock. Cut from the benching on, when the land is as it will be ridden.
+export const POOLS = (MAP.places?.pools || []).map(p => ({ ...p, y: null, s: Math.sin(p.heading), c: Math.cos(p.heading) }));
+const RIM_OUT = 1.8;                          // times its own size, where the easing begins
+function hollowed(x, z, h) {
+  for (const p of POOLS) {
+    const dx = x - p.x, dz = z - p.z, reach = p.a * RIM_OUT;
+    if (p.y === null || dx > reach || dx < -reach || dz > reach || dz < -reach) continue;
+    const q = Math.hypot((dx * p.s + dz * p.c) / p.a, (dx * p.c - dz * p.s) / p.b);
+    if (q < RIM_OUT) h += (p.y - p.deep * ease(Math.max(0, 1 - q)) - h) * ease(Math.min(1, (RIM_OUT - q) / (RIM_OUT - 1)));
+  }
+  return h;
 }
 
 export const YARD_WAYS = [];   // the paths out of a station yard (layYards, at the end of this file), and those to a bridge over a gap (layCrossings)
@@ -927,6 +948,7 @@ export function height(x, z, deck = true, berms = true) {
     if (weight) h += (sum / weight - h) * most;
   }
   if (YARD_WAYS.length) h = wayGround(x, z, h);
+  if (POOLS.length) h = hollowed(x, z, h);
   return settled ? approach(x, z, h) : h;
 }
 // The road up to a bridge's end comes in on the deck's own line, easing over from the land in RUN_IN metres, so no crease there
@@ -2003,7 +2025,8 @@ function rideAt(x, z, heading, back, speed, upTo = speed) {
     && BUILDINGS.every(b => Math.hypot(x - b.x, z - b.z) > 30 * ROOMY) && JUMPS.every(j => Math.hypot(x - j[0], z - j[1]) > j[3] / 2 + 20 * ROOMY)
     && ROLLERS.every(([rx, rz]) => Math.hypot(x - rx, z - rz) > 20 * ROOMY) && STASHES.every(s => Math.hypot(x - s.x, z - s.z) > 10)
     && CAPS.every(([cx, cz]) => Math.hypot(x - cx, z - cz) > r) && Math.max(Math.abs(x), Math.abs(z)) < HALF - 30 && !onSprint(x, z)
-    && SKINNIES.every(k => Math.hypot(x - k.a[0], z - k.a[1]) > k.len + 25);   // clear of the skinnies and their run-ins
+    && SKINNIES.every(k => Math.hypot(x - k.a[0], z - k.a[1]) > k.len + 25)   // clear of the skinnies and their run-ins
+    && BERMS.every(b => !b.wide || Math.hypot(x - b.p.at(-2), z - b.p.at(-1)) > 40);   // and of where a run of linked banks lets you out, at speed
   // A corner of a trail with `reach` metres of it straight on either side: { p, i, x, z, heading }, or null.
   const straight = (p, i, reach) => {
     const a = along(p, i, -reach), b = along(p, i, reach);
@@ -4148,7 +4171,9 @@ export function carvedAt(x, z) {
   }
   return best;
 }
-const CARVE_IN = 2.2, SWEEP = 0.8, BENDY = 1 / 34, BENT = 0.42;   // metres of level tread inside the line; what counts as a bend: its curve, and how far round in all (radians)
+const CARVE_IN = 2.2, WIDE = 1.5, SWEEP = 0.6, BENDY = 1 / 34, BENT = 0.42;   // metres of level tread inside the line; how broad and tall its banks are beside a dirt one; how
+// far the rock goes on up past them (times their height); what counts as a bend: its curve, and how far round in all (radians)
+const CREST = BANK_IN + (BANK_TOP - BANK_IN) * WIDE;               // metres outside the line where the bank stops rising
 export function carveRock(lines) {
   const kind = NAMES.indexOf('rock'), clear = [], laid = [];
   for (const { name, pts, T, path = true, half = 1.6 } of lines) {
@@ -4171,7 +4196,7 @@ export function carveRock(lines) {
       while (a < b && room(a, ...pts[a]) < 0.6) a++;
       while (b > a && room(b, ...pts[b]) < 0.6) b--;
       if (turn < BENT || b - a < 5) continue;
-      const berm = bank(sg > 0 ? 1 : -1, turn > 0.8 ? 1.6 : 1.1, pts.slice(a, b + 1));
+      const berm = { ...bank(sg > 0 ? 1 : -1, turn > 0.8 ? 1.6 : 1.1, pts.slice(a, b + 1)), wide: WIDE };
       shape(berm);
       berm.swoop = name;
       const q = berm.line;                                // it stands on the line's own height, whatever the hill does beside it
@@ -4194,7 +4219,7 @@ export function carveRock(lines) {
         if (d >= near[c] || d > REACH || (along < 0 && !k) || (along > 1 && k === n - 2)) continue;
         near[c] = d;
         const right = (x - ax) * -dz + (z - az) * dx > 0 ? 1 : 0, high = up[right][k] + (up[right][k + 1] - up[right][k]) * t;
-        const h = T[k] + (T[k + 1] - T[k]) * t + high * (ease(Math.max(0, Math.min(1, (d - BANK_IN) / (BANK_TOP - BANK_IN)))) + SWEEP * ease(Math.max(0, Math.min(1, (d - BANK_TOP) / 4.5)))), flat = CARVE_IN + 4 * Math.min(1, high * 2);
+        const h = T[k] + (T[k + 1] - T[k]) * t + high * (ease(Math.max(0, Math.min(1, (d - BANK_IN) / (CREST - BANK_IN)))) + SWEEP * ease(Math.max(0, Math.min(1, (d - CREST) / 4.5)))), flat = CARVE_IN + 5.5 * Math.min(1, high * 2);
         // the more there is to cut or fill, the longer it takes to come back to the land: no steeper than about 1 in 2.5
         let w = 0;
         if (d < flat) w = 1; else { const back = Math.min(REACH - flat, 3 + 2.5 * Math.abs(h - height(x, z, false))); w = d < flat + back ? ease(1 - (d - flat) / back) : 0; }
@@ -4209,7 +4234,7 @@ export function carveRock(lines) {
       for (let k = 0; k < n - 1; k++) for (let s = 0; s < 4; s++) stamp(grid, pts[k][0] + (pts[k + 1][0] - pts[k][0]) * s / 4, pts[k][1] + (pts[k + 1][1] - pts[k][1]) * s / 4, half, kind, true);
       latePath(name, flatPts, { surface: 'rock', half, late: true, newer: true, swoop: true });
     }
-    for (let k = 0; k < n - 1; k += 2) { const e = Math.min(n - 1, k + 2); if (!own || own[k] || own[e]) clear.push([...pts[k], ...pts[e], Math.max(up[0][k], up[1][k], up[0][e], up[1][e]) > 0.2 ? 6.5 : 3.2]); }
+    for (let k = 0; k < n - 1; k += 2) { const e = Math.min(n - 1, k + 2); if (!own || own[k] || own[e]) clear.push([...pts[k], ...pts[e], Math.max(up[0][k], up[1][k], up[0][e], up[1][e]) > 0.2 ? 8 : 3.2]); }
     CARVED.push({ name, pts, T, berms, path });
   }
   // (worked out on the land as it was, then all switched on together)

@@ -223,13 +223,18 @@ The flagship map: its country, railway, station yards, towns, sights, what fills
   - A line is linked bends of 12 to 18 m radius, 80 to 130 degrees round, eased in and out, one straight into the next, at 3 to 5% on the whole:
     rock coasts at about 9 m/s on 5%. `carveRock` in world.js cuts the ground level across at the line's own smoothed height (`flowRaster`, as a
     flow zone's is), puts a berm outside every bend, and sweeps the rock up past the berm's shoulder (SWEEP) before easing back into the hill,
-    so a bend is a hollow and not a wall. 24 bends of the older rock trails with room round them are banked the same way (`on` rows).
+    so a bend is a hollow and not a wall. Its banks are `wide` 1.5 (WIDE): half as broad and tall again as a dirt berm, 1.5 m at the top and no steeper, and
+    ridden by the rules physics.js keeps for those alone. 24 bends of the older rock trails with room round them are banked the same way (`on` rows).
   - It is laid after everything, with no dice, and nothing placed moved: main and this were hashed against each other, and the ground under every
     stash, cap, sight, shop, tee and house is within 25 cm of what it was. Its berms are not in `BERMS` (a list the saves and tools go by) but in
     `CARVED`; the bike finds them by square like any other. A line crossing a trail leaves that trail's tread alone.
-  - Measured by tools/swoopride.mjs, not felt by Finn: a steady hand stays within 2 m of the line at 7, 9 and 11 m/s (3.8 m at 5) with no brake and
-    at most a quarter second of air. A light stick (0.3) goes over the top of 45 of the 80 banks at 9 m/s.
+  - Measured by tools/swoopride.mjs, not felt by Finn: a steady hand stays within 1.8 m of the line at 5, 7, 9 and 11 m/s with no brake to speak of and
+    at most a quarter second of air. Coasting in at 5, 8 or 11 m/s, a third of the stick (`flow` in tools/slam.mjs) gets down every line, 5.8 m off at worst. The stick right over
+    never goes over the top of any of the 80 at 9 m/s, and of two (the tightest, 9 and 12 m) at 11. What still does: a third of the stick held at 9 m/s, on 33 of 80, and nobody steering.
+    A taller sweep past the shoulder (SWEEP 1 and 1.5) made no difference to that. `flow` stops at two minutes and says `through`: ride Slipstream in two halves.
   - The look: `strata` on the Juniper flats biome (biomes.js) stripes the mesas and cliffs, which were grey ledges, and swirls the slickrock
     faintly; a carved line is worn pale down its middle with a red and a cream stripe round each bank (`slickrock` in main.js). The ground is
     drawn from a point a metre, so a stripe narrower than 2 m or with a hard edge comes out as a saw. 236 saguaros and 334 Joshua trees
-    (a fifth field, 'joshua', flora.js) stand in groves beside the lines. No draw call was added for any of it but the trees.
+    (a fifth field, 'joshua', flora.js) stand in groves beside the lines.
+  - 34 piles of round granite (homeDesert.js's `boulderPile`, drawn by piles.js), a mesh of some 3,000 triangles each, at least 11 m from any line and gone past 420 m.
+    PILES in swoopLines.js holds what of each is solid; a pile whose size or seed changes needs its blocks worked out again with `pileSolids`.

@@ -138,7 +138,7 @@ import { fitLifts } from './liftlines.js';
 import { layMetro, METRO, stationAt, legs as metroLegs } from './metro.js';
 import { createMetro } from './metroMesh.js';
 import { layMachines, liftWorks, ask as askMachines } from './machines.js';
-import { laySwoops } from './swoops.js';
+import { laySwoops, PILES } from './swoops.js';
 import { layMainStreet } from './mainstreet.js';
 import { layTowns, STREET, TOWNS } from './towns.js';
 import { buildStreet } from './cityMesh.js';
@@ -512,6 +512,7 @@ function skyNow(dt, going) {
   for (const o of bikeMesh.userData.headLenses ?? []) o.material.color.setHex(wornOn ? worn.tint : 0xdfe3e8);
   for (const t of townLights) t.light(night, state.clock);
   nightNow = night;
+  piles?.frame((x, z) => look.at(x, z).snow, camera.position);
   ourTown?.frame(night, state.clock, (x, z) => look.at(x, z).snow, camera.position, performance.now() / 1000, (x, z) => look.at(x, z));
   for (const h of harbour) h.frame(performance.now() / 1000);
   // The rear light glows after dark (and a flashing one flashes: twice a second, mostly on).
@@ -1046,6 +1047,8 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
 // A town of our own (ownBuildings.js): its makers are only loaded by a map that has any.
 const ourKinds = world.PIECES.length || world.BUILDINGS.some(b => b.own) ? await import('./ownBuildings.js').catch(e => (console.warn(e), null)) : null;
 const ourTown = ourKinds?.buildOwn({ mirror: MIRROR }) ?? null;
+const piles = PILES.length ? (await import('./piles.js')).buildPiles(PILES) : null;   // Redrock's boulders
+if (piles) scene.add(piles.group);
 if (ourTown) { for (const g of ourTown.groups) scene.add(g); window.ownTown = ourTown; }
 // Buildings: a box with a pyramid roof. Workshops fly an orange flag.
 {
