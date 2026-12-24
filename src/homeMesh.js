@@ -370,7 +370,7 @@ export class Kit {
     const apply = () => {
       sum.fill(0);
       for (const l of lamps) put(l, l.color, l.force ?? night * (l.on ?? 1));
-      windows.forEach((w, i) => { const mode = w.mode === 'auto' ? (night > 0.35 && w.evening ? 'lit' : 'dark') : w.mode, c = MODES[mode], k = mode === 'candle' ? flick(i) : w.mode === 'auto' ? Math.min(1, (night - 0.35) * 2.5) * w.evening : 1; for (const s of w.src) put(s, c, k * (w.dim ?? 1)); w.changed?.(mode, k); });
+      windows.forEach((w, i) => { const mode = w.mode === 'auto' ? (night > 0.35 && w.evening ? 'lit' : 'dark') : w.mode, c = mode === 'lit' && w.tone || MODES[mode], k = mode === 'candle' ? flick(i) : w.mode === 'auto' ? Math.min(1, (night - 0.35) * 2.5) * w.evening : 1; for (const s of w.src) put(s, c, k * (w.dim ?? 1)); w.changed?.(mode, k); });
       for (let i = 0; i < sum.length; i++) glow[i] = Math.min(255, sum[i] * 160);
       geo.attributes.glow.needsUpdate = true;
     };
