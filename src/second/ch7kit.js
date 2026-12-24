@@ -21,7 +21,7 @@ export const mine = D => ({ kit: D.state.kit ?? D.HIS.kit, look: D.state.look ??
 export function goals(D) {
   let main = null, job = null;
   const show = () => { const g = job ?? main; g ? D.goal(...g) : D.goal(null); };
-  return { main(...g) { main = g[0] ? g : null; show(); }, job(...g) { job = g[0] ? g : null; show(); }, get busy() { return !!job; } };
+  return { main(...g) { main = g[0] ? g : null; show(); }, job(...g) { job = g[0] ? g : null; show(); }, again: show, get busy() { return !!job; } };
 }
 
 // ---- A player on a bike ----

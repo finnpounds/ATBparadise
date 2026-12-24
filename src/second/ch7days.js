@@ -9,6 +9,7 @@ import { discMesh, basketMesh } from './dayplay.js';
 import { rodMesh, fishMesh } from '../tackleMesh.js';
 import { layPicnic, eater } from '../picnic.js';
 import { theirLight } from './theirlight.js';
+import { jobs } from './ch7jobs.js';
 import { note, noted } from './save.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
@@ -94,15 +95,21 @@ export function days(D, { A, G }) {
     wake(me); me.want.hands = null; me.want.rest = 0; me.see(pell.at().setY(pell.want.y + 1.6)); yield* S.wait(0.5); brushing = 0; pell.want.hands = null; pell.see(near(0, 0, 1.6)); yield* S.wait(0.6); yield* S.line('Oh. You’re back.', 2); me.see(near(1, 0, 3.0)); yield* S.wait(1.3); me.see(ken.at().setY(ken.want.y + 1.4)); yield* S.wait(0.8); S.look(near(1.9, 2.3, 1.75), near(0.5, -0.5, 1.45), 46); says(ken, 'lol', 2.2); yield* S.wait(2.4); yield* S.fade(1, 0.5); S.wide(false);
     for (const F of [me, pell, ken]) { F.g.visible = false; F.step = () => {}; } if (st.kit) st.kit = { ...st.kit, head: 'traffic-cone' }; D.place(m.x, m.z, q.face);
 
-    yield* D.free(function* () {
-      let goal = hour, n = 0; beside(dt => { if (hour < goal) { hour = Math.min(goal, hour + dt * 0.05); clock(hour); } });
-      const all = [[A.course, hedge], [P.kendama ?? A.bench, kenlord], [A.quay, guest7], [A.library, quiet]].map(([p, f]) => { const v = { p, seen: false }; S.par(f(() => { if (v.seen) return; v.seen = true; n++; goal += 0.55; say(); })); return v; });
-      const say = () => { const y = D.me(), next = all.filter(v => !v.seen).sort((a, b) => Math.hypot(a.p.x - y.x, a.p.z - y.z) - Math.hypot(b.p.x - y.x, b.p.z - y.z))[0]; if (next) G.main('See what everybody is up to', next.p, `${n} of 4`); };
-      S.par((function* () { yield* S.wait(50); D.sky('fair', { ease: true, wind: 3 }); })());
-      yield* S.wait(2); say(); for (let t = 0; n < 4;) { t += yield; if (t > 2) { t = 0; say(); } }
-      G.main(null); goal = 18.75; yield* S.wait(3); for (const l of ['hedge: picnic. by the pond. bring nothing', 'kenlord9000: cant, im on 1100', 'wrongshoes: cant, im at the lake']) { tick(0.04, 1200); yield* S.line(l, 2.8); yield* S.wait(0.5); }
-      const s = picnicSpot(D); lay(s); G.main('Go to the picnic', s); yield* D.reach(s, 9); G.main('Sit down with them', s); yield* D.taken(s, 'sit down with them', 6);
-    }, { hour, month: JULY });
+    // The day itself, all of it yours. A small job ends in a moment of its own, and then the day goes on from there.
+    let goal = hour, n = 0, over = false, told = false; beside(dt => { if (!over && hour < goal) { hour = Math.min(goal, hour + dt * 0.05); clock(hour); } }); const J = jobs(D, { A, G }), s = picnicSpot(D); let sit = false;
+    const all = [[A.course, hedge], [P.kendama ?? A.bench, kenlord], [A.quay, guest7], [A.library, quiet]].map(([p, f]) => { const v = { p, seen: false }; S.par(f(() => { if (v.seen) return; v.seen = true; n++; goal += 0.55; say(); })); return v; });
+    const say = () => { const y = D.me(), next = all.filter(v => !v.seen).sort((a, b) => Math.hypot(a.p.x - y.x, a.p.z - y.z) - Math.hypot(b.p.x - y.x, b.p.z - y.z))[0]; if (next) G.main('See what everybody is up to', next.p, `${n} of 4`); };
+    S.par((function* () { yield* S.wait(50); if (!over) D.sky('fair', { ease: true, wind: 3 }); })());
+    S.par((function* () {
+      yield* S.wait(3); say(); for (let t = 0; n < 4 || G.busy;) { t += yield; if (t > 2 && n < 4) { t = 0; say(); } }
+      G.main(null); goal = 18.75; yield* S.wait(3); while (S.dark > 0.5) yield; for (const l of ['hedge: picnic. by the pond. bring nothing', 'kenlord9000: cant, im on 1100', 'wrongshoes: cant, im at the lake']) { tick(0.04, 1200); yield* S.line(l, 2.8); yield* S.wait(0.5); }
+      lay(s); told = true; G.main('Go to the picnic', s); yield* D.reach(s, 9); G.main('Sit down with them', s); yield* D.taken(s, 'sit down with them', 6); sit = true;
+    })()); void told;
+    while (!sit) {
+      yield* D.free(function* () { G.again(); while (!sit && !J.scene) yield; }, { hour, month: JULY });
+      if (J.scene) { const f = J.scene, y = D.me(), at = { x: y.x, z: y.z, face: D.b.heading }; J.scene = null; yield* f(); D.place(at.x, at.z, at.face); }
+    }
+    over = true;
   }
 
   // The cloth, the basket, and the two of them at it.
