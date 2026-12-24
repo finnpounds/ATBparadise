@@ -34,7 +34,8 @@ export function lift(D, { wrapUp, RACK, WINTER }) {
     S.par((function* () { for (;;) { const dt = Math.min(0.05, yield); q.forEach((c, j) => { if (c.t < 1.6) { c.t += dt; c.v.y -= 9.8 * dt; c.p.addScaledVector(c.v, dt); } o.position.copy(c.t < 1.6 ? c.p : c.p.setY(-99)); o.scale.setScalar(0.5 + (j % 5) * 0.35); o.rotation.set(c.t * 5, j, 0); o.updateMatrix(); m.setMatrixAt(j, o.matrix); }); m.instanceMatrix.needsUpdate = true; } })());
     return (p, k = 9, up = 3) => { for (let a = 0; a < k; a++) { const c = q[i = (i + 1) % n]; c.t = 0; c.p.set(p.x + (Math.random() - 0.5) * 0.6, p.y + Math.random() * 0.4, p.z + (Math.random() - 0.5) * 0.6); c.v.set((Math.random() - 0.5) * 3.4, up * (0.4 + Math.random() * 0.7), (Math.random() - 0.5) * 3.4); } };
   }
-  const talkers = list => { for (const [F, words, name] of list) S.par((function* () { for (let i = 0; ; i++) { yield* D.taken(() => F.g.visible && F.at(), `talk to ${name}`, 2.6); yield* D.talk(F, words[i % words.length]); } })()); };
+  let sitting = false;      // once Otto says sit, nobody else's offer stands in front of it
+  const talkers = list => { for (const [F, words, name] of list) S.par((function* () { for (let i = 0; ; i++) { yield* D.taken(() => !sitting && F.g.visible && F.at(), `talk to ${name}`, 2.6); yield* D.talk(F, words[i % words.length]); } })()); };
 
   // Out in the game its own prompts are where the story's words go: they are put over them.
   const over = () => { S.el.say.style.bottom = '27vh'; S.later(() => { S.el.say.style.bottom = ''; }); };
@@ -131,7 +132,7 @@ export function lift(D, { wrapUp, RACK, WINTER }) {
     };
     yield* D.free(function* () {
       yield* S.line('Bev: Go on up. Otto will be counting forks.', 2.8); D.goal('Up to the top hut', hut); S.par(tea()); let told = false;
-      S.par((function* () { yield* D.reach(hut, 22); while (flying()) yield; O.see(V(D.me().x, height(D.me().x, D.me().z) + 1.5, D.me().z)); if (flask) { yield* S.line('Otto: Tea. Good. That was my idea.', 2.6); note('tea', 1); } yield* S.line("Otto: Sit, sit. It's exactly ready.", 2.6); told = true; })());
+      S.par((function* () { yield* D.reach(hut, 22); while (flying()) yield; O.see(V(D.me().x, height(D.me().x, D.me().z) + 1.5, D.me().z)); if (flask) { yield* S.line('Otto: Tea. Good. That was my idea.', 2.6); note('tea', 1); } yield* S.line("Otto: Sit, sit. It's exactly ready.", 2.6); told = sitting = true; })());
       while (!sat) { yield* D.taken(() => told && !flying() ? hut : null, 'sit down', 9); sat = true; } sound.thunk();
     }, { hour: HOURS[4], month: WINTER, glove: glovePost(spot, faceOf) });
   }
