@@ -275,7 +275,7 @@ function solve(me, dt, want) {
     else if (rest === 2 && !hold && S.go < 0.3) { T.set(-s * 0.1 * k, (i ? 0.27 : 0.22) * k, (i ? 0.19 : 0.165) * k).applyMatrix4(mats[CHEST]); ex = s; ey = -0.9; ez = 0.1; curl = 0.3; flat = 0.2; }   // arms folded
     else if (rest === 3 && S.go < 0.3) { T.set(s * 0.165 * k, -0.07 * k, 0.05 * k).applyMatrix4(mats[HIPS]); ex = s * 0.8; ez = -1; curl = 0.7; }                                                       // in the pockets
     else T.set(a1.x + s * 0.06 * k, a1.y - 0.955 * (UPPER + FORE) * k, a1.z + 0.05 * k);                                                                                                               // loose
-    if (sat && !busy && !mine) { T.set(s * (0.16 + 0.1 * (S.seed % 1)) * k, 0.2 * k, 0.3 * k); ex = s; ey = -0.6; ez = -0.4; curl = 0.35; flat = 0.7; }        // on the thighs
+    if (sat && !busy && !mine) { T.set(s * (0.16 + 0.1 * (S.seed % 1)) * k, 0.2 * k, 0.3 * k); ex = s * 0.45; ey = -0.5; ez = -0.9; curl = 0.35; flat = 0.7; }        // on the thighs
     if (go > 0.02 && !busy && !mine) {                          // swung with the stride
       const pump = s * Math.sin(S.step), q1 = G.arm * pump + 0.04, q2 = q1 + G.bend + 0.1;
       a2.set(a1.x + s * 0.05 * k, a1.y - (UPPER * Math.cos(q1) + FORE * Math.cos(q2)) * k, a1.z + (UPPER * Math.sin(q1) + FORE * Math.sin(q2)) * k);

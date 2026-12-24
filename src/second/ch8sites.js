@@ -5,11 +5,13 @@ import * as THREE from 'three';
 import { solid, B, C, dice, tree } from './props.js';
 import { MADE, PLAYERS, TOWN, TRAVELER, CITY } from './cast.js';
 import { turnIt, hide, smooth, wrench } from './ch8kit.js';
+import { stop, says } from './statues.js';
+import { OPEN_CABIN, boxes } from '../lifts.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, lam = (color, o) => new THREE.MeshLambertMaterial({ color, ...o });
 const CROWD = TOWN.shopper, { murph, clerk, bev, pell, captain } = MADE, { kenlord9000: ken, hedge, wrongshoes, guest7 } = PLAYERS;
 // Lines said on the way through, each once: [how far, words].
-const cues = (S, list) => { const left = [...list]; return k => { if (left.length && k >= left[0][0]) S.say(left.shift()[1]); }; };
+const cues = (K, list) => { const left = [...list]; return k => { if (left.length && k >= left[0][0]) K.say(left.shift()[1]); }; };
 // Small things that fly off and come to rest: leaves, turf. go(at, n, spread).
 function bits(D, n, geo, colors) {
   const m = new THREE.InstancedMesh(geo, lam(0xffffff, { side: THREE.DoubleSide }), n), o = new THREE.Object3D(), L = Array.from({ length: n }, () => null), c = new THREE.Color(); let i = 0; m.frustumCulled = false; m.castShadow = true;
@@ -19,8 +21,8 @@ function bits(D, n, geo, colors) {
 }
 const LEAF = new THREE.PlaneGeometry(0.13, 0.1);
 // The gondola's cabins on the way up, people in the lowest of them, and none by the time they come out. on(): the hill is gone, and they ride on.
-function cabins(D, l) {
-  const { S } = D, n = 5, m = new THREE.InstancedMesh(l.hung.geometry, l.hung.material, n), o = new THREE.Object3D(), gap = 24; m.frustumCulled = false; m.castShadow = true; S.add(m); l.hung.visible = false; S.later(() => { l.hung.visible = true; });
+export function cabins(D, l) {
+  const { S } = D, n = 5, m = new THREE.InstancedMesh(boxes(OPEN_CABIN), l.hung.material, n), o = new THREE.Object3D(), gap = 24; m.frustumCulled = false; m.castShadow = true; S.add(m); l.hung.visible = false; S.later(() => { l.hung.visible = true; });
   const riders = Array.from({ length: n }, (_, i) => D.folk([TRAVELER, PLAYERS.quiet_please, TRAVELER, CROWD, TRAVELER][i], 0, 0, 0, { rest: 0 })); let t = 0, through = false;
   S.par((function* () { for (;;) { t += yield; for (let i = 0; i < n; i++) { const s = (t * 3.4 + i * gap) % (n * gap), p = l.rope.at(s), F = riders[i]; o.position.set(p.x, p.y, p.z); o.rotation.y = p.heading; o.updateMatrix(); m.setMatrixAt(i, o.matrix); F.g.visible = through || s < 50; Object.assign(F.want, { x: p.x, z: p.z, face: p.heading + Math.PI / 2 }); F.y = p.y - 3.68; } m.instanceMatrix.needsUpdate = true; } })());
   return { on() { through = true; } };
@@ -37,7 +39,7 @@ export const SITES = [
       const left = D.off(p, 4.6, 3.1), right = D.off(p, 5.2, -2.7), far = D.off(p, 6.6, 1.6);
       const A = K.round([[ken, left.x, left.z], [hedge, far.x, far.z], [murph, right.x, right.z]], to), up = D.off(p, 60); up.y += 40; A.forEach(F => F.see([up.x, up.y, up.z]));
       // From wherever it had got to, as many whole days and what is left of the year, to a clear night in July.
-      const months = ((4.5 - m0 + 12) % 12) + (((4.5 - m0 + 12) % 12) < 3.5 ? 12 : 0), hours = 24 * 7 + ((2.4 - h0 + 24) % 24), say = cues(S, [[0.08, 'kenlord9000: its thursday'], [0.24, 'hedge: its thursday again'], [0.42, 'Murph: That was my birthday.'], [0.66, 'hedge: go back a bit'], [0.86, 'kenlord9000: stop. there. no.']]);
+      const months = ((4.5 - m0 + 12) % 12) + (((4.5 - m0 + 12) % 12) < 3.5 ? 12 : 0), hours = 24 * 7 + ((2.4 - h0 + 24) % 24), say = cues(K, [[0.08, 'kenlord9000: its thursday'], [0.24, 'hedge: its thursday again'], [0.42, 'Murph: That was my birthday.'], [0.66, 'hedge: go back a bit'], [0.86, 'kenlord9000: stop. there. no.']]);
       S.dark = 1; let last = 0;
       D.sun(K.up); D.clock(h0); D.host.month(m0);
       const T = yield* turnIt(D, p, { strokes: 9, pitch: 0.13, fov: 68, words: 'Hold to turn it. All of it', look: [0.7, 0.4], pull: 0.95, back: 0.26, each(k, dt, pull) {
@@ -50,7 +52,7 @@ export const SITES = [
       T.stop(); A.forEach(F => F.see([up.x, up.y, up.z])); S.wide(true);
       const him = K.him(p.x, p.z, p.face); him.see([up.x, up.y, up.z]); T.bolt.root.visible = true; const w = S.add(wrench()); him.want.hands = [[-0.24, 0.82, 0.2], null]; him.tick = () => { him.hand(0, w.position); w.quaternion.setFromEuler(new THREE.Euler(0, him.want.face + 1.2, -1.2, 'YXZ')); };
       yield* S.shot(K.see(p, [-3.6, -1.3, 1.35], [8, 0.6, 3.2], 58), K.see(p, [-4.6, -1.3, 1.7], [8, 0.6, 5], 58), 5.5);
-      yield* S.line('hedge: it was kind of nice'); yield* S.line('Murph: You have to pick one.'); yield* S.wait(0.8);
+      yield* K.line('hedge: it was kind of nice'); yield* S.line('Murph: You have to pick one.'); yield* S.wait(0.8);
       yield* S.fade(1, 0.7);
     } },
 
@@ -67,7 +69,7 @@ export const SITES = [
       const { D } = K, { S, sound } = D, p = this.at(D.P), foot = V(o.x, o.y + 1.6, o.z), leaves = bits(D, 260, LEAF, [0x7da03c, 0x8fb04a, 0x6b8f34, 0xb5b04a]);
       const cl = D.folk(clerk, o.x + 1.0, o.z - 2.6, Math.PI / 2, { rest: 3 }); cl.y = o.y; cl.see([p.x, D.height(p.x, p.z) + 1.6, p.z]);
       const a = D.off(p, 3.4, 3), b = D.off(p, 4.4, -2.9), c = D.off(p, 6, -4.1), crew = K.round([[ken, a.x, a.z], [murph, b.x, b.z], [hedge, c.x, c.z]], foot);
-      const say = cues(S, [[0.06, 'Clerk: The tree on platform one is delayed.'], [0.25, 'kenlord9000: other way'], [0.45, 'hedge: have you tried watering it'], [0.68, "Clerk: It's always been there. We go round."], [0.88, 'Murph: It was smaller yesterday.']]);
+      const say = cues(K, [[0.06, 'Clerk: The tree on platform one is delayed.'], [0.25, 'kenlord9000: other way'], [0.45, 'hedge: have you tried watering it'], [0.68, "Clerk: It's always been there. We go round."], [0.88, 'Murph: It was smaller yesterday.']]);
       S.dark = 1; let was = 0;
       const T = yield* turnIt(D, p, { strokes: 6, pitch: 0.1, fov: 66, each(k, dt, pull) {
         o.set(k); say(k); if (pull && (was += dt) > 0.12) { was = 0; leaves(o.top(), 4, 4.5 * (1 - k) + 1); sound.tone({ type: 'sawtooth', freq: 95 - 30 * k + Math.random() * 20, to: 60, len: 0.16, vol: 0.03, noise: 0.3 }); }
@@ -82,16 +84,16 @@ export const SITES = [
     } },
 
   // ---- The gondola goes into a hill and comes out with fewer people. ----
-  { id: 'hill', need: true, goal: 'Someone moved a hill in front of the gondola', near: 27,
+  { id: 'hill', need: true, goal: 'Someone moved a hill in front of the gondola', near: 27, R: 16,
     line: () => (window.lifts ?? []).find(l => /Town Gondola/.test(l.name)),
-    at(P) { const c = this.mid(); return face(c.x + 31, c.z + 15, c.x, c.z); },
+    at() { const l = this.line(), c = this.mid(); if (!l) return face(c.x + 31, c.z + 15, c.x, c.z); return face(...on(l, 11, 5.6), ...on(l, 52, 0)); },
     mid() { const l = this.line(), q = l ? l.rope.at(50) : { x: -120, y: 48, z: -228, heading: 0 }; return q; },
     put(K) {
-      const { D } = K, q = this.mid(), g = D.height(q.x, q.z), R = 21, H = q.y - g + 7;
+      const { D } = K, q = this.mid(), g = D.height(q.x, q.z), R = this.R, H = q.y - g + 4;
       const hill = K.keep('hill', () => {
-        const r = dice(9), geo = new THREE.IcosahedronGeometry(1, 5), P = geo.attributes.position, col = [], c = new THREE.Color(), v = V(0, 0, 0);
-        for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); const a = Math.atan2(v.x, v.z), e = Math.max(-0.25, v.y), w = 1 + 0.09 * Math.sin(a * 3 + 1) + 0.05 * Math.sin(a * 7), f = 1 + 0.05 * Math.sin(v.x * 9) * Math.cos(v.z * 8); P.setXYZ(i, v.x * R * w * (0.82 + 0.18 * (1 - Math.max(0, v.y))), (e < 0 ? e * 0.6 : e ** 0.92) * H * f, v.z * R * w * (0.82 + 0.18 * (1 - Math.max(0, v.y)))); }
-        geo.computeVertexNormals(); for (let i = 0; i < P.count; i += 3) { const y = (P.getY(i) + P.getY(i + 1) + P.getY(i + 2)) / 3; c.set(y < 1.2 ? 0x7a5a3a : [0x6f9a3f, 0x79a446, 0x678f3b][Math.floor(r() * 3)]).multiplyScalar(0.92 + 0.16 * r()); for (let j = 0; j < 3; j++) col.push(c.r, c.g, c.b); }
+        let tone = 1; const green = new THREE.Color(0x72a042), r = dice(9), geo = new THREE.IcosahedronGeometry(1, 9), P = geo.attributes.position, col = [], c = new THREE.Color(), v = V(0, 0, 0);
+        for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); const a = Math.atan2(v.x, v.z), e = v.y, w = 1 + 0.09 * Math.sin(a * 3 + 1) + 0.05 * Math.sin(a * 7), f = 1 + 0.05 * Math.sin(v.x * 9) * Math.cos(v.z * 8); P.setXYZ(i, v.x * R * w * (v.y < 0 ? 1 / Math.max(0.35, Math.hypot(v.x, v.z)) : 1), (e < 0 ? e * 0.9 : e ** 0.85) * H * f, v.z * R * w * (v.y < 0 ? 1 / Math.max(0.35, Math.hypot(v.x, v.z)) : 1)); }
+        geo.computeVertexNormals(); for (let i = 0; i < P.count; i++) { if (i % 3 === 0) tone = 0.9 + 0.2 * r(); c.set(0x6b4e33).lerp(green, smooth((P.getY(i) + 0.6) / 1.6)).multiplyScalar(tone); col.push(c.r, c.g, c.b); }
         geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })); m.castShadow = m.receiveShadow = true;
         const G = new THREE.Group(), list = []; G.add(m);
         for (let i = 0; i < 9; i++) { const a = r() * 6.28, d = R * (0.1 + 0.6 * r()), y = H * Math.sqrt(Math.max(0, 1 - (d / R) ** 2)) - 0.7, h = 3.4 + 2.6 * r(); list.push([C(0.11, 0.17, 1, 6), 0x5b4a3c, d * Math.sin(a), y + 0.5, d * Math.cos(a)], [new THREE.ConeGeometry(h * 0.27, h * 0.55, 7), 0x3f6b3c, d * Math.sin(a), y + 0.7 + h * 0.27, d * Math.cos(a)], [new THREE.ConeGeometry(h * 0.2, h * 0.45, 7), 0x47753f, d * Math.sin(a), y + 0.7 + h * 0.6, d * Math.cos(a)]); }
@@ -102,9 +104,9 @@ export const SITES = [
     },
     *mend(K, o) {
       const { D } = K, { S, sound } = D, p = this.at(D.P), l = this.line(), turf = bits(D, 120, new THREE.DodecahedronGeometry(0.16, 0), [0x6f9a3f, 0x7a5a3a, 0x5d4630]);
-      const a = D.off(p, 3.6, 3.2), b = D.off(p, 4.4, -3), c = D.off(p, 6.4, 4.8), e = D.off(p, 7, -4.4), base = V(o.q.x + 12, o.g + 2, o.q.z + 6), crew = K.round([[murph, a.x, a.z], [ken, b.x, b.z], [hedge, c.x, c.z]], base);
+      const a = D.off(p, 3.8, 2.7), b = D.off(p, 4.2, -2.5), c = D.off(p, 6.4, 3.4), e = D.off(p, 6.6, -4.2), base = V(...(([x, z]) => [x, D.height(x, z) + 1.5, z])(on(l, 38, 2))), crew = K.round([[murph, a.x, a.z], [ken, b.x, b.z], [hedge, c.x, c.z]], base);
       const B0 = D.folk(bev, e.x, e.z, p.face + Math.PI, { rest: 1 }); B0.see([p.x, D.height(p.x, p.z) + 1.6, p.z]);
-      const ride = l && cabins(D, l), say = cues(S, [[0.04, 'Bev: Six go in. Four come out.'], [0.2, "Bev: It's always been like that."], [0.4, 'kenlord9000: maybe its full'], [0.62, 'Murph: I went in once.'], [0.82, 'hedge: and??']]);
+      const ride = l && cabins(D, l), say = cues(K, [[0.04, 'Bev: Six go in. Four come out.'], [0.2, "Bev: It's always been like that."], [0.4, 'kenlord9000: maybe its full'], [0.62, 'Murph: I went in once.'], [0.82, 'hedge: and??']]);
       // Who went in: in a line, in the dark, waiting. They are there all along.
       const lost = Array.from({ length: 5 }, (_, i) => { const t = (i - 2) * 1.25, F = D.folk(TRAVELER, o.q.x + 1.5 + t * 0.35, o.q.z + 1 + t, Math.PI * 0.95, { rest: [3, 1, 0, 2, 3][i] }); return F; });
       S.dark = 1; let was = 0;
@@ -125,27 +127,27 @@ export const SITES = [
     at(P, D) { const e = this.ends(D); return { x: e.b[0] + e.u[0] * 6.5 - e.u[1] * 4.2, z: e.b[1] + e.u[1] * 6.5 + e.u[0] * 4.2, face: Math.atan2(-e.u[0] * 5 + e.u[1] * 3.4, -e.u[1] * 5 - e.u[0] * 3.4) }; },
     put(K) { return { e: this.ends(K.D), set() {} }; },
     // Out in the game: whoever comes out of the far end at any speed goes up.
-    watch(K, o) { const { D } = K, { b, S, sound } = D, e = o.e; let inside = false; return () => { const u = (b.x - e.a[0]) * e.u[0] + (b.z - e.a[1]) * e.u[1], v = Math.abs(-(b.x - e.a[0]) * e.u[1] + (b.z - e.a[1]) * e.u[0]), go = b.vx * e.u[0] + b.vz * e.u[1]; const now = v < 3 && u > 1 && u < e.l - 0.6; if (inside && !now && v < 3 && Math.abs(go) > 2.4 && (go > 0 ? u >= e.l - 0.6 : u <= 1)) { b.vy = 6; b.y += 0.05; b.grounded = false; sound.boing(); D.input.rumble(0.9, 0.6, 220); if (!K.whee) { K.whee = 1; S.say('kenlord9000: YES'); } } inside = now; }; },
+    watch(K, o) { const { D } = K, { b, S, sound } = D, e = o.e; let inside = false; return () => { const u = (b.x - e.a[0]) * e.u[0] + (b.z - e.a[1]) * e.u[1], v = Math.abs(-(b.x - e.a[0]) * e.u[1] + (b.z - e.a[1]) * e.u[0]), go = b.vx * e.u[0] + b.vz * e.u[1]; const now = v < 3 && u > 1 && u < e.l - 0.6; if (inside && !now && v < 3 && Math.abs(go) > 2.4 && (go > 0 ? u >= e.l - 0.6 : u <= 1)) { b.vy = 6; b.y += 0.05; b.grounded = false; sound.boing(); D.input.rumble(0.9, 0.6, 220); if (!K.whee) { K.whee = 1; K.say('kenlord9000: YES'); } } inside = now; }; },
     line(K, o, n = 4) { const { D } = K, e = o.e, who = [guest7, PLAYERS.quiet_please, TRAVELER, TRAVELER].slice(0, n); return who.map((w, i) => { const s = -1.6 - i * 1.5, F = D.folk(w, e.a[0] + e.u[0] * s - e.u[1] * 3.3, e.a[1] + e.u[1] * s + e.u[0] * 3.3, e.face, { rest: [0, 2, 3, 1][i] }); if (w.at) F.tag(w.name); return F; }); },
     *mend(K, o) {
       const { D } = K, { S, sound } = D, p = this.at(D.P, D), e = o.e, along = (s, v = 0) => [e.a[0] + e.u[0] * s - e.u[1] * v, e.a[1] + e.u[1] * s + e.u[0] * v];
       // Where they stand: on the grass by the far end, and one of them has gone offline with a hand up.
-      const spots = [[7.5, -3.6], [9, -4.6], [10.6, -3.9], [12.2, -4.8], [13.4, -3.4]].map(([s, v]) => along(e.l + s, v)), mouth = V(...[along(e.l + 0.5)[0], D.height(...along(e.l)) + 1.4, along(e.l + 0.5)[1]]);
+      const spots = [[7.5, -3.6], [9, -4.6], [10.7, -2.6], [12.2, -4.8], [13.2, -2.5]].map(([s, v]) => along(e.l + s, v)), mouth = V(...[along(e.l + 0.5)[0], D.height(...along(e.l)) + 1.4, along(e.l + 0.5)[1]]);
       const crew = K.round([[murph, ...spots[0]], [ken, ...spots[2]], [clerk, ...spots[4]]], mouth), g7 = D.folk(guest7, ...spots[1], D.toward(...spots[1], mouth.x, mouth.z)), tr = D.folk(TRAVELER, ...spots[3], D.toward(...spots[3], mouth.x, mouth.z), { rest: 2 });
-      g7.tag(guest7.name); g7.want.hands = [[-0.28, 1.86, 0.12], null]; S.par((function* () { yield* S.wait(1.2); g7.still = true; })());
-      const out = (who, parts, name, v = 7) => { const c = D.cyclist(who, parts); c.go([along(-4), along(e.l + 30, 0.4)], { v }); c.v = v; c.air = 0; c.up = 0; c.high = 0; S.par((function* () { for (;;) { const dt = yield, u = (c.x - e.a[0]) * e.u[0] + (c.z - e.a[1]) * e.u[1]; if (!c.gone && u > e.l - 0.4) { c.gone = 1; c.up = 6; sound.boing(); } if (c.up || c.air > 0) { c.up -= 9.81 * dt; c.air = Math.max(0, c.air + c.up * dt); if (!c.air) { c.up = 0; sound.land(0.5); } } if (c.air) { c.g.position.y += c.air; c.g.rotation.x -= 0.06 * c.up; } } })()); return c; };
+      g7.tag(guest7.name); K.who['Guest 7'] = g7; g7.want.hands = [[-0.29, 1.98, 0.1], null]; S.par((function* () { yield* S.wait(1.2); stop(g7); })());
+      const out = (who, parts, name, v = 7) => { const c = D.cyclist(who, parts); c.go([along(e.l - 15), along(e.l + 30, 0.4)], { v }); c.v = v; c.air = 0; c.up = 0; c.high = 0; S.par((function* () { for (;;) { const dt = yield, u = (c.x - e.a[0]) * e.u[0] + (c.z - e.a[1]) * e.u[1]; if (!c.gone && u > e.l - 0.4) { c.gone = 1; c.up = 6; sound.boing(); } if (c.up || c.air > 0) { c.up -= 9.81 * dt; c.air = Math.max(0, c.air + c.up * dt); if (!c.air) { c.up = 0; sound.land(0.5); } } if (c.air) { c.g.position.y += c.air; c.g.rotation.x -= 0.06 * c.up; } } })()); return c; };
       // One goes, so that everybody can see what the trouble is.
       S.dark = 1; S.wide(true); const side = along(e.l + 7, 9.5), eye = D.ground(...side, 1.5), aim = V(...[along(e.l + 2.6)[0], mouth.y + 0.7, along(e.l + 2.6)[1]]);
-      S.par(S.shot([eye, aim, 52], [eye.clone().add(V(0, 0.2, 0)), aim, 50], 6)); const first = out(hedge, CITY[1], 'hedge'); yield* S.fade(0, 0.5); yield* S.until(() => first.gone, 8); yield* S.wait(0.35); S.say('hedge: again'); yield* S.wait(1.6);
-      yield* S.fade(1, 0.5); S.wide(false); first.g.visible = false; const h2 = K.round([[hedge, ...along(e.l + 14.6, -4.6)]], mouth);
-      let voted = 0; const T = yield* turnIt(D, p, { strokes: 4, upto: 0.22, pitch: 0, fov: 62, done: false, words: 'Hold to fix the bridge', each(k) { if (k > 0.05 && !voted) { voted = 1; S.say('kenlord9000: wait. wait wait wait'); } } }); yield* S.wait(1); yield* S.fade(1, 0.5);
-      const everyone = [...crew, tr]; T.stop(); S.wide(true); S.par(S.fade(0, 0.6));
+      S.par(S.shot([eye, aim, 52], [eye.clone().add(V(0, 0.2, 0)), aim, 50], 6)); const first = out(hedge, CITY[1], 'hedge'); yield* S.fade(0, 0.5); yield* S.until(() => first.gone, 8); yield* S.wait(0.35); K.say('hedge: again'); yield* S.wait(1.6);
+      yield* S.fade(1, 0.5); S.wide(false); first.g.visible = false; const h2 = K.round([[hedge, ...along(e.l + 15.2, -4)]], mouth);
+      let voted = 0; const T = yield* turnIt(D, p, { strokes: 4, upto: 0.22, pitch: 0, fov: 62, done: false, words: 'Hold to fix the bridge', each(k) { if (k > 0.05 && !voted) { voted = 1; K.say('kenlord9000: wait. wait wait wait'); } } }); yield* S.wait(1); yield* S.fade(1, 0.5);
+      const everyone = [...crew, ...h2, tr]; T.stop(); S.wide(true); S.par(S.fade(0, 0.6));
       // The vote.
       const mid = along(e.l + 10.4, -4), from = D.ground(...along(e.l + 8.4, 1.8), 1.55), at = V(mid[0], D.height(...mid) + 1.45, mid[1]);
       const him = K.him(...along(e.l + 5.4, -3), D.toward(...along(e.l + 5.4, -3), ...mid));
       S.par(S.shot([from, at, 56], [from.clone().lerp(at, 0.08), at, 54], 9)); crew[0].see([mid[0], at.y, mid[1]]); crew[0].want.face = D.toward(...spots[0], ...spots[3]);
-      yield* S.line('Murph: All in favor of the bridge.'); for (const F of everyone) { F.put?.(); F.want.hands = [[-0.27, 1.84 + 0.06 * Math.random(), 0.12], null]; yield* S.wait(0.14 + 0.2 * Math.random()); } yield* S.wait(1);
-      yield* S.line('kenlord9000: guest 7 says yes'); yield* S.wait(0.5); yield* S.line('Murph: Carried.'); yield* S.wait(0.4); yield* S.fade(1, 0.5); S.wide(false);
+      yield* S.line('Murph: All in favor of the bridge.'); for (const F of everyone) { F.put?.(); F.want.hands = [[-0.3, 1.97 + 0.05 * Math.random(), 0.1], null]; yield* S.wait(0.14 + 0.2 * Math.random()); } yield* S.wait(1);
+      yield* K.line('kenlord9000: guest 7 says yes'); yield* S.wait(0.5); yield* S.line('Murph: Carried.'); yield* S.wait(0.4); yield* S.fade(1, 0.5); S.wide(false);
       // So it only wants a quarter of a turn, to throw a little straighter.
       for (const F of everyone) F.want.hands = null;
       const Q = yield* turnIt(D, p, { strokes: 1, pull: 1.1, pitch: 0, fov: 62, words: 'A quarter turn', post: T.bolt }); K.mend('bridge'); yield* S.wait(0.5);
@@ -155,28 +157,29 @@ export const SITES = [
   // ---- Somebody has gone invisible and is being very brave about it. ----
   { id: 'invisible', need: true, goal: 'Somebody up the hill says they are fine', at: P => face(P.onlyhill.x, P.onlyhill.z + 7, P.onlyhill.x, P.onlyhill.z - 6),
     put(K) {
-      const { D } = K, { P, S } = D, q = P.onlyhill; if (K.is('invisible')) return { set() {} };
-      const F = D.folk(wrongshoes, q.x, q.z + 2.6, 0, { rest: 1 }), show = hide(F.g); F.tag(wrongshoes.name);
+      const { D } = K, { P } = D; if (K.is('invisible')) return { set() {} };
+      const n = D.off(this.at(P), 4.3, 1.9), F = D.folk(wrongshoes, n.x, n.z, Math.PI + this.at(P).face, { rest: 1 }), show = hide(F.g); F.tag(wrongshoes.name); K.who.wrongshoes = F;
       return { F, set: show };
     },
     *mend(K, o) {
       const { D } = K, { S, sound } = D, p = this.at(D.P), F = o.F ?? { want: {}, do() {}, see() {}, at: () => D.off(p, 4.4) };
-      const a = D.off(p, 4.8, 2.6), b = D.off(p, 5.4, -2.5), c = D.off(p, 7.2, 1.9), at = F.at(), to = V(at.x, at.y + 1.1, at.z), crew = K.round([[murph, a.x, a.z], [hedge, b.x, b.z], [ken, c.x, c.z]], to);
+      const a = D.off(p, 5, -2.1), b = D.off(p, 6.4, 3.9), c = D.off(p, 6.6, -4), at = F.at(), to = V(at.x, at.y + 1.1, at.z), crew = K.round([[murph, a.x, a.z], [hedge, b.x, b.z], [ken, c.x, c.z]], to);
       // The pose of somebody who is sure nobody can see it.
       let t = 0; F.want.rest = 0; F.tick = dt => { t += dt; const s = Math.sin(t * 5.2); F.want.hands = [[-0.24 - 0.1 * s, 1.72, 0.1], [0.3, 1.5 + 0.22 * s, 0.22]]; F.want.beat = t * 1.6; F.want.dance = 1; }; F.see([p.x, D.height(p.x, p.z) + 1.6, p.z]);
-      const say = cues(S, [[0.02, 'wrongshoes: im fine'], [0.2, 'wrongshoes: its actually fine'], [0.38, 'wrongshoes: you can all stop pointing at me'], [0.6, 'Murph: Where?'], [0.8, 'wrongshoes: nobody can see me right']]);
+      const say = cues(K, [[0.02, 'wrongshoes: im fine'], [0.2, 'wrongshoes: its actually fine'], [0.38, 'wrongshoes: you can all stop pointing at me'], [0.6, 'Murph: Where?'], [0.8, 'wrongshoes: nobody can see me right']]);
       S.dark = 1; const T = yield* turnIt(D, p, { strokes: 5, pitch: -0.03, fov: 56, each(k) { o.set(smooth((k - 0.12) / 0.84)); say(k); } });
       K.mend('invisible'); o.set(1); sound.pickup(); yield* S.wait(1.3);
       // He goes on a little, and then he sees them looking.
-      F.tick = null; F.want.beat = undefined; F.want.dance = 0; F.want.hands = [[-0.27, 1.75, 0.12], [0.3, 1.3, 0.22]]; yield* S.wait(1.4); F.want.hands = null; F.want.rest = 3; yield* S.wait(0.7);
-      yield* S.line('wrongshoes: how long'); yield* S.line('Murph: Since the elbows.'); F.do('nod'); yield* S.wait(0.8);
-      T.stop(); yield* S.fade(1, 0.7);
+      F.tick = null; F.want.beat = undefined; F.want.dance = 0; F.want.hands = [[-0.27, 1.75, 0.12], [0.3, 1.3, 0.22]]; yield* S.wait(1.4); F.want.hands = null; F.want.rest = 3; yield* S.wait(0.5);
+      T.stop(); const near = D.off(p, 1.4, 0.6), eye = V(near.x, near.y + 1.5, near.z), aim = V((at.x * 2 + a.x) / 3, at.y + 1.2, (at.z * 2 + a.z) / 3); S.par(S.shot([eye, aim, 56], [eye.clone().lerp(aim, 0.07), aim, 55], 9));
+      yield* K.line('wrongshoes: how long'); yield* S.line('Murph: Since the elbows.'); F.do('nod'); yield* S.wait(1.1);
+      yield* S.fade(1, 0.7);
     } },
 
   // ---- One small cloud rains on one spot and won't leave. ----
-  { id: 'rain', goal: 'It is raining at the mill. Only a bit of the mill', at: P => ({ x: -160, z: 183, face: -2.4 }),
+  { id: 'rain', goal: 'It is raining at the mill. Only a bit of the mill', at: () => face(-141, 207.5, -180, 168),
     put(K) {
-      const { D } = K, p = this.at(D.P), c = D.off(p, 5.4), y = c.y, r = dice(3);
+      const { D } = K, p = this.at(D.P), c = D.off(p, 5.2, 2), y = c.y, r = dice(3);
       const G = K.keep('cloud', () => { const g = new THREE.Group(), out = []; for (let i = 0; i < 13; i++) { const a = i * 2.4, d = 0.42 * Math.sqrt(i); out.push([new THREE.IcosahedronGeometry(0.62 + 0.5 * r() - d * 0.12, 1).scale(1.15, 0.72, 1), [0x8f99a6, 0xa3adb9, 0x7f8a98][i % 3], d * Math.sin(a), 0.18 * r() + (i < 4 ? 0.35 : 0), d * Math.cos(a)]); } g.add(solid(out)); return g; });
       const n = 90, drops = K.keep('drops', () => { const m = new THREE.InstancedMesh(new THREE.BoxGeometry(0.012, 0.34, 0.012), new THREE.MeshBasicMaterial({ color: 0xb9cfe0, transparent: true, opacity: 0.55, depthWrite: false }), n); m.frustumCulled = false; return m; }), at = Array.from({ length: n }, () => { const a = r() * 6.28, d = 1.75 * Math.sqrt(r()); return [d * Math.sin(a), r() * 5, d * Math.cos(a), 0]; }), M = new THREE.Object3D();
       const wet = K.keep('wet', () => { const m = new THREE.Mesh(new THREE.CircleGeometry(2.1, 26).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x3b4a3a, transparent: true, opacity: 0.45, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); return m; }); wet.position.set(c.x, y + 0.05, c.z);
@@ -188,13 +191,13 @@ export const SITES = [
       o.set(K.is('rain') ? 1 : 0); if (!K.is('rain')) beside(D, o.tick); return o;
     },
     *mend(K, o) {
-      const { D } = K, { S, sound } = D, p = this.at(D.P), a = D.off(p, 3.6, 3.3), b = D.off(p, 4.4, -3.4), to = V(o.c.x, o.y + 0.9, o.c.z); K.round([[murph, a.x, a.z], [hedge, b.x, b.z]], to);
+      const { D } = K, { S, sound } = D, p = this.at(D.P), a = D.off(p, 4.7, -2.1), b = D.off(p, 5.7, 3.35), to = V(o.c.x, o.y + 0.9, o.c.z); K.round([[murph, a.x, a.z], [hedge, b.x, b.z]], to);
       // Pell at a crate of dishes, right under it.
       const P0 = D.folk(pell, o.c.x, o.c.z, p.face + Math.PI, { rest: 0 }), s = Math.sin(p.face + Math.PI), c = Math.cos(p.face + Math.PI), plate = solid([[C(0.13, 0.08, 0.018, 18), 0xf4efe2], [C(0.09, 0.07, 0.006, 18), 0xdfe6ea, 0, 0.01, 0]]), stack = [];
       for (let i = 0; i < 7; i++) stack.push([C(0.13, 0.08, 0.018, 16), i % 2 ? 0xf4efe2 : 0xe8dcc4, 0.42, 0.83 + i * 0.022, 0]); stack.push([B(1.25, 0.05, 0.6), 0xa9743f, 0, 0.79, 0], ...[[-0.55, -0.24], [0.55, -0.24], [-0.55, 0.24], [0.55, 0.24]].map(([x, z]) => [B(0.06, 0.78, 0.06), 0x8a5a36, x, 0.39, z]), [C(0.24, 0.2, 0.16, 18), 0x9fb4bf, -0.22, 0.9, 0.02], [B(0.09, 0.035, 0.06), 0xf0c9d0, 0.1, 0.835, 0.16]);
       const crate = S.add(solid(stack)); crate.position.set(o.c.x + s * 0.62, o.y, o.c.z + c * 0.62); crate.rotation.y = p.face + Math.PI; S.add(plate); let t = 0; const hp = V(0, 0, 0);
       P0.tick = dt => { t += dt; const q = Math.sin(t * 5); P0.want.hands = [[-0.12 + 0.05 * q, 1.12 + 0.03 * Math.cos(t * 5), 0.34], [0.1, 1.12, 0.36]]; P0.hand(1, hp); plate.position.copy(hp); plate.quaternion.setFromEuler(new THREE.Euler(1.15, P0.want.face, 0, 'YXZ')); };
-      P0.see([p.x, D.height(p.x, p.z) + 1.6, p.z]); const say = cues(S, [[0.05, "Pell: It's always rained here. It's where I do the dishes."], [0.45, 'hedge: im soaked'], [0.62, 'Murph: Step left.']]);
+      P0.see([p.x, D.height(p.x, p.z) + 1.6, p.z]); const say = cues(K, [[0.05, "Pell: It's always rained here. It's where I do the dishes."], [0.45, 'hedge: im soaked'], [0.62, 'Murph: Step left.']]);
       S.dark = 1; const T = yield* turnIt(D, p, { strokes: 4, pitch: 0.06, fov: 64, heavy: 0.6, words: 'Hold to turn it off', each(k) { o.set(k); say(k); } });
       K.mend('rain'); o.set(1); for (const [w, f] of [[0.5, 1900], [0.8, 1700], [1.2, 1500]]) { yield* S.wait(w); sound.tone({ type: 'sine', freq: f, to: f * 1.6, len: 0.05, vol: 0.05, wet: 0.4 }); }
       P0.tick = dt => { t += dt; P0.hand(1, hp); plate.position.copy(hp); plate.quaternion.setFromEuler(new THREE.Euler(1.15, P0.want.face, 0, 'YXZ')); }; P0.want.hands = [[-0.12, 1.1, 0.34], [0.1, 1.12, 0.36]]; P0.see([o.c.x, o.y + 6, o.c.z + 0.6]); yield* S.wait(1.3); P0.see([p.x, D.height(p.x, p.z) + 1.6, p.z]);
@@ -204,21 +207,23 @@ export const SITES = [
   // ---- The Captain's boat rides a little high. ----
   { id: 'boat', goal: "The Captain's boat is ready to sail. It is very ready", house: 'chandlery',
     boat() { const h = [...(window.ownTown?.houses?.values() ?? [])].find(q => q.kind === 'chandlery'); return h?.g ?? null; },
-    at() { const g = this.boat(); if (!g) return { x: -375, z: 446, face: 0 }; const q = g.localToWorld(V(2.2, 0, 13.5)), t = g.localToWorld(V(0, 0, 30)); return face(q.x, q.z, t.x, t.z); },
+    at() { const g = this.boat(); if (!g) return { x: -375, z: 446, face: 0 }; const q = g.localToWorld(V(2.2, 0, 6.8)), t = g.localToWorld(V(1, 0, 30)); return face(q.x, q.z, t.x, t.z); },
     put(K) {
       const { D } = K, g = this.boat(); if (!g) return { set() {} };
       const src = g.userData.boats[0], b = K.keep('boat', () => src.clone(true)); g.userData.open(1);
       const sea = g.localToWorld(V(0, g.userData.water - 0.16, 0)).y; b.scale.copy(src.scale); let t = 0, k0 = 0;
-      const p = this.at(), c = D.off(p, 8.2, 0); b.rotation.set(0, p.face + Math.PI / 2, 0);
+      const p = this.at(), c = D.off(p, 9.4, 0); b.rotation.set(0, p.face + Math.PI / 2, 0);
       const o = { b, sea, c, set(k) { k0 = k; }, tick(dt) { t += dt; const up = 3.1 * (1 - k0); b.position.set(c.x, sea + up + (k0 >= 1 ? 0.035 : 0.09) * Math.sin(t * 0.9), c.z); b.rotation.z = (k0 >= 1 ? 0.03 : 0.06) * Math.sin(t * 0.7); } };
       o.set(K.is('boat') ? 1 : 0); o.tick(0); beside(D, o.tick); return o;
     },
     *mend(K, o) {
-      const { D } = K, { S, sound } = D, p = this.at(), a = D.off(p, 1.6, 2.4), m = D.off(p, 1.4, -2.6), C0 = D.folk(captain, a.x, a.z, p.face, { rest: 1 }); K.round([[murph, m.x, m.z]], V(o.c.x, o.sea + 2, o.c.z)); C0.see([o.c.x, o.sea + 3, o.c.z]);
-      const say = cues(S, [[0.05, "Captain: She's always ridden high."], [0.4, 'Captain: Dry as a bone, that boat.'], [0.7, 'Murph: How do you get on?'], [0.85, "Captain: That's why I haven't left."]]);
+      const { D } = K, { S, sound } = D, p = this.at(), a = D.off(p, 3.4, 2), m = D.off(p, 3.6, -2.4), C0 = D.folk(captain, a.x, a.z, p.face, { rest: 1 }); K.round([[murph, m.x, m.z]], V(o.c.x, o.sea + 2, o.c.z)); C0.see([o.c.x, o.sea + 3, o.c.z]);
+      const say = cues(K, [[0.05, "Captain: She's always ridden high."], [0.4, 'Captain: Dry as a bone, that boat.'], [0.7, 'Murph: How do you get on?'], [0.85, "Captain: That's why I haven't left."]]);
       S.dark = 1; let was = 0; const T = yield* turnIt(D, p, { strokes: 5, pitch: 0.08, fov: 64, words: 'Hold to let her down', each(k, dt, pull) { o.set(Math.min(0.97, k)); say(k); if (pull && (was += dt) > 0.3) { was = 0; sound.hull?.(1); sound.tone({ type: 'sawtooth', freq: 130 - 40 * k, to: 90, len: 0.26, vol: 0.02 }); } } });
-      K.mend('boat'); for (let q = 0; q < 0.3;) { q += yield; o.set(0.97 + 0.03 * Math.min(1, q / 0.3)); } o.set(1); sound.splash(); yield* S.wait(1.4); C0.see([p.x, D.height(p.x, p.z) + 1.6, p.z]); C0.want.talk = 1; yield* S.line("Captain: We'll sail at once."); C0.want.talk = 0; yield* S.wait(1.6); yield* S.line('Captain: Tomorrow.'); yield* S.wait(0.6);
-      T.stop(); yield* S.fade(1, 0.7);
+      K.mend('boat'); for (let q = 0; q < 0.3;) { q += yield; o.set(0.97 + 0.03 * Math.min(1, q / 0.3)); } o.set(1); sound.splash();
+      T.stop(); const e = D.off(p, 0.7, -0.5), eye = V(e.x, e.y + 1.62, e.z), aim = V(o.c.x, o.sea + 0.9, o.c.z); S.par(S.shot([eye, aim, 60], [eye.clone().lerp(aim, 0.05), aim, 58], 10)); yield* S.wait(1.4); C0.see([p.x, D.height(p.x, p.z) + 1.6, p.z]); C0.want.talk = 1; yield* S.line("Captain: We'll sail at once."); C0.want.talk = 0; yield* S.wait(1.6); yield* S.line('Captain: Tomorrow.'); yield* S.wait(0.6);
+      yield* S.fade(1, 0.7);
     } },
 ];
+const on = (l, s, v) => [l.from[0] + l.ux * s + l.uz * v, l.from[1] + l.uz * s - l.ux * v];
 const beside = (D, f) => D.S.par((function* () { for (;;) f(yield); })());

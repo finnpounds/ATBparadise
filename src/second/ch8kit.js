@@ -3,7 +3,8 @@
 // Others are welcome to them: turnIt, torch, pool, crew and hide need nothing but D (outdoors.js).
 import * as THREE from 'three';
 import { solid, B, C, dice, createArm } from './props.js';
-import { nameTag } from './cast.js';
+import { nameTag, PLAYERS } from './cast.js';
+import { says } from './statues.js';
 import { note, noted } from './save.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
@@ -134,13 +135,19 @@ export function kit(D) {
   };
   K.settled = (hour = 2.4) => { K.wrong = 0; D.sun(null); D.sky('clear', { wind: 3 }); D.clock(hour); D.host.month(4.5); };
 
+  // Who is about, by name, and what they say: a player's words are typed over the head when they can be seen, anybody else's go along the bottom.
+  K.who = {};
+  const NAMES = Object.values(PLAYERS).map(p => p.name);
+  K.say = text => { const [, n, words] = /^([^:]+): (.*)$/.exec(text) ?? [], F = K.who[n]; if (NAMES.includes(n) && F?.g.parent && F.g.visible) says(F, words); else S.say(text); return 1.75 + (words ?? text).length * 0.06; };
+  K.line = function* (text) { yield* S.wait(K.say(text)); };
+
   // Everybody stood round a thing, flashlights on it. at: [who, x, z]; to: a point (x, y, z) they light and look at. Gives the folk, by order.
   K.round = (list, to) => list.map(([who, x, z, more = {}], i) => {
     const F = D.folk(who, x, z, D.toward(x, z, to.x, to.z), { rest: 1, ...more }), L = torch([0xd23b2c, 0x2f6fa8, 0xe3b23c, 0x3f7d4f, 0xe9e2d2][i % 5]), P = S.add(pool(D, 1.15)), h = V(0, 0, 0); S.add(L); let t = i * 2.1;
-    if (more.tag !== false && (who.at)) F.tag(who.name);
+    if (who.at) F.tag(who.name); K.who[who.name] = F;
     F.want.hands = [[-0.2, 1.07, 0.34], null]; F.lit = to; F.torch = L;
     F.see([to.x, to.y, to.z]);
-    F.tick = dt => { t += dt; if (F.dropped) return; F.hand(0, h); const a = F.lit, x = a.x + 0.5 * Math.sin(t * 0.7 + i) + 0.12 * Math.sin(t * 2.9), z = a.z + 0.5 * Math.cos(t * 0.6 + i * 2); L.position.copy(h).y += 0.02; L.lookAt(x, a.y, z); const n = K.dark() ? 0.42 : 0; P.put(x, z, 1, n); L.children.at(-1).material.opacity = n ? 0.85 : 0.25; };
+    F.tick = dt => { t += dt; if (F.dropped) return; F.hand(0, h); const a = F.lit, x = a.x + 0.5 * Math.sin(t * 0.7 + i) + 0.12 * Math.sin(t * 2.9), z = a.z + 0.5 * Math.cos(t * 0.6 + i * 2); L.position.copy(h).y += 0.02; L.lookAt(x, a.y, z); const n = K.dark() ? (more.shine ?? 0.42) : 0; P.put(x, z, 1, n); L.children.at(-1).material.opacity = n ? 0.85 : 0.25; };
     F.put = () => { F.dropped = true; L.visible = P.visible = false; F.want.hands = null; };
     return F;
   });
@@ -148,7 +155,7 @@ export function kit(D) {
   // The ones who come along: on their bikes behind you, wherever you ride, in your own tracks. who: [person, bike, name].
   K.crew = list => {
     const me = D.me(), h0 = D.b.heading, pts = D.spread(Array.from({ length: 2 }, (_, i) => [me.x - Math.sin(h0) * (i ? 0 : 40), me.z - Math.cos(h0) * (i ? 0 : 40)]), 0.8);
-    const riders = list.map(([who, parts, tag], i) => { const c = D.cyclist(who, parts), gap = 5.5 + i * 3.4; c.line = pts; c.len = pts.length - 1; c.s = c.len - gap / 0.8; c.gap = gap; c.bob = i; const l = glow(0.5, 0.9), p = S.add(pool(D, 1.7)); l.position.set(0, 1.02, 0.62); c.g.add(l); c.lamp = l; c.pool = p; if (tag) { const n = nameTag(tag); n.position.y = 2.1; c.g.add(n); } return c; });
+    const riders = list.map(([who, parts, tag], i) => { const c = D.cyclist(who, parts), gap = 5.5 + i * 3.4; c.line = pts; c.len = pts.length - 1; c.s = c.len - gap / 0.8; c.gap = gap; c.bob = i; const l = glow(0.5, 0.9), p = S.add(pool(D, 1.7)); l.position.set(0, 1.02, 0.62); c.g.add(l); c.lamp = l; c.pool = p; if (tag) { const n = nameTag(tag); n.position.y = 2.1; c.g.add(n); c.label = n; } return c; });
     S.par((function* () { for (;;) {
       const dt = yield, q = D.me(), last = pts.at(-1), d = Math.hypot(q.x - last[0], q.z - last[1]);
       if (d > 60) { pts.length = 0; pts.push(...D.spread([[q.x - Math.sin(D.b.heading) * 40, q.z - Math.cos(D.b.heading) * 40], [q.x, q.z]], 0.8)); for (const c of riders) c.s = pts.length - 1 - c.gap / 0.8; }
