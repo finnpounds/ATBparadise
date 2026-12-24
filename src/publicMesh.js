@@ -71,14 +71,14 @@ vec3 pmSkin( vec3 c, vec3 s, vec2 f ) {
 	if ( k == 12 ) { float a = fract( q.x + q.y * 1.1 - townTime * 0.3 ); return a < 0.2 ? vec3( 0.55, 0.03, 0.03 ) : a > 0.5 && a < 0.7 ? vec3( 0.03, 0.08, 0.32 ) : c; }
 	float foot = 1.0;
 	if ( k == 1 || k == 2 || k == 5 ) foot = mix( 0.84, 1.0, smoothstep( 0.0, 0.9, q.y ) );      // walls are a little grubbier at the foot
-	if ( k == 1 ) { vec2 m = pmCourse( q, vec2( 0.3, 0.1 ), 0.006, f ); float n = 1.0 - smoothstep( 0.03, 0.09, f.y ); c *= 1.0 + ( m.x - 0.5 ) * 0.42 * n; c = mix( c, c * 0.55 + vec3( 0.16, 0.14, 0.12 ), m.y * 0.55 * n ); }
+	if ( k == 1 ) { vec2 mu = pmCourse( q, vec2( 0.3, 0.1 ), 0.006, f ); float n = 1.0 - smoothstep( 0.03, 0.09, f.y ); c *= 1.0 + ( mu.x - 0.5 ) * 0.42 * n; c = mix( c, c * 0.55 + vec3( 0.16, 0.14, 0.12 ), mu.y * 0.55 * n ); }
 	else if ( k == 2 ) { float n = 1.0 - smoothstep( 0.04, 0.12, f.y ), r = fract( q.y / 0.17 ); c *= 1.0 - n * ( 0.34 * smoothstep( 0.8, 0.96, r ) - 0.05 * ( 1.0 - r ) ); }
-	else if ( k == 3 ) { vec2 m = pmCourse( q, vec2( 0.3, 0.24 ), 0.008, f ); float n = 1.0 - smoothstep( 0.07, 0.22, f.y ); c *= 1.0 + n * ( ( m.x - 0.5 ) * 0.36 - 0.3 * m.y - 0.14 * fract( q.y / 0.24 ) ); }
-	else if ( k == 4 ) { vec2 m = pmCourse( q, vec2( 0.34, 0.17 ), 0.008, f ); float n = 1.0 - smoothstep( 0.05, 0.16, max( f.x, f.y ) ); c *= 1.0 + n * ( ( m.x - 0.5 ) * 0.4 - 0.3 * m.y ); }
-	else if ( k == 5 ) { vec2 m = pmCourse( q, vec2( 0.9, 0.38 ), 0.01, f ); float n = 1.0 - smoothstep( 0.1, 0.35, f.y ); c *= 1.0 + n * ( ( m.x - 0.5 ) * 0.14 - 0.24 * m.y ); }
+	else if ( k == 3 ) { vec2 mu = pmCourse( q, vec2( 0.3, 0.24 ), 0.008, f ); float n = 1.0 - smoothstep( 0.07, 0.22, f.y ); c *= 1.0 + n * ( ( mu.x - 0.5 ) * 0.36 - 0.3 * mu.y - 0.14 * fract( q.y / 0.24 ) ); }
+	else if ( k == 4 ) { vec2 mu = pmCourse( q, vec2( 0.34, 0.17 ), 0.008, f ); float n = 1.0 - smoothstep( 0.05, 0.16, max( f.x, f.y ) ); c *= 1.0 + n * ( ( mu.x - 0.5 ) * 0.4 - 0.3 * mu.y ); }
+	else if ( k == 5 ) { vec2 mu = pmCourse( q, vec2( 0.9, 0.38 ), 0.01, f ); float n = 1.0 - smoothstep( 0.1, 0.35, f.y ); c *= 1.0 + n * ( ( mu.x - 0.5 ) * 0.14 - 0.24 * mu.y ); }
 	else if ( k == 6 ) { float r = q.x / 0.16, a = fract( r ), n = 1.0 - smoothstep( 0.04, 0.13, f.x ); c *= 1.0 + n * ( ( pmHash( vec2( floor( r ), 3.0 ) ) - 0.5 ) * 0.22 - 0.4 * ( 1.0 - smoothstep( 0.04, 0.04 + f.x / 0.16 + 0.03, min( a, 1.0 - a ) ) ) ); }
 	else if ( k == 7 ) { float a = fract( q.x / 0.5 ), n = 1.0 - smoothstep( 0.1, 0.34, f.x ); c *= 1.0 + n * ( 0.16 * smoothstep( 0.1, 0.0, a ) - 0.22 * smoothstep( 0.88, 1.0, a ) ); }
-	else if ( k == 8 ) { vec2 m = pmCourse( q, vec2( 0.26, 0.24 ), 0.012, f ); float n = 1.0 - smoothstep( 0.05, 0.18, max( f.x, f.y ) ); c *= 1.0 + n * ( ( m.x - 0.5 ) * 0.26 - 0.26 * m.y ); }
+	else if ( k == 8 ) { vec2 mu = pmCourse( q, vec2( 0.26, 0.24 ), 0.012, f ); float n = 1.0 - smoothstep( 0.05, 0.18, max( f.x, f.y ) ); c *= 1.0 + n * ( ( mu.x - 0.5 ) * 0.26 - 0.26 * mu.y ); }
 	else if ( k == 10 ) { float n = 1.0 - smoothstep( 0.05, 0.2, max( f.x, f.y ) ); c *= 1.0 + n * 0.22 * ( pmHash( floor( q * 9.0 ) ) - 0.5 ); }
 	return c * foot;
 }`;

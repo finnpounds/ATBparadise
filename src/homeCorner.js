@@ -124,7 +124,7 @@ export function corner({ path, at, height, half = 2.6, seed = 11 }) {
   const cap = made(white.map(([x, y, z, w, d, yaw]) => [some(w, 0.1, d + 0.05, 'rltfk'), 0xf4f7fb, x, y + 0.04, z, 0, yaw, 0])); cap.visible = false; g.add(cap);
   Object.assign(g.userData, { solids, clear,
     // t: months from the first of March, with the leaves off the map's own trees by late November.
-    season(t) { spring.visible = t >= 1.3 && t < 2.7; summer.visible = t >= 2.7 && t < 6.4; turned.visible = t >= 6.4 && t < 8.6; low.visible = t >= 2.4 && t < 8.6; down.visible = t >= 6.7 && t < 9.2; },
+    season({ t }) { spring.visible = t >= 1.3 && t < 2.7; summer.visible = t >= 2.7 && t < 6.4; turned.visible = t >= 6.4 && t < 8.6; low.visible = t >= 2.4 && t < 8.6; down.visible = t >= 6.7 && t < 9.2; },
     snow(k) { cap.visible = k > 0.05; cap.scale.y = 1; cap.position.y = -0.09 * (1 - Math.min(1, k)); } });
   return g;
 }

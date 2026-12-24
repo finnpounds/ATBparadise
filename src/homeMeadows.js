@@ -1,6 +1,6 @@
 // What stands out in Homespoke's open country: the great oaks with a tire swing, boulders the ice left, drifts of flowers, a picnic table, the kites
 // over Kite Hill and the flags at the top. Each is made round its own origin on the ground, meters, and stands as src/ownBuildings.js puts it.
-// userData as the island's buildings have it: snow(k), season(t) (months from the first of March), night(k), step(dt).
+// userData as the island's buildings have it: snow(k), season(look) (seasons.js: look.t is months from the first of March), night(k), step(dt).
 import * as THREE from 'three';
 import { box, rod, some, dice, made, beam } from './homeMill.js';
 
@@ -40,7 +40,7 @@ export function greatOak({ seed = 1, size = 1, swing = true, bench = true } = {}
   const cap = made(white.map(([x, y, z, w, d, yaw]) => [some(w, 0.07, d, 'rltfk'), WHITE, x, y + 0.03, z, 0, yaw, 0])); cap.visible = false; g.add(cap);
   Object.assign(g.userData, {
     snow(k) { cap.visible = k > 0.05; if (k > 0.3) down.visible = false; },
-    season(m) { spring.visible = m >= 1.6 && m < 2.8; summer.visible = m >= 2.8 && m < 6.7; turned.visible = m >= 6.7 && m < 8.8; down.visible = m >= 7 && m < 9.3; },
+    season({ t: m }) { spring.visible = m >= 1.6 && m < 2.8; summer.visible = m >= 2.8 && m < 6.7; turned.visible = m >= 6.7 && m < 8.8; down.visible = m >= 7 && m < 9.3; },
     step(dt) { t += dt; if (hang) { hang.rotation.x = 0.06 * Math.sin(t * 1.55) * (0.6 + 0.4 * Math.sin(t * 0.21)); hang.rotation.y = 0.5 * Math.sin(t * 0.33); } },
   });
   return g;
@@ -69,7 +69,7 @@ export function flowerDrift({ n = 260, r: wide = 9, seed = 1, ground = () => 0 }
   };
   const early = bunch([{ h: 0.62, colors: [0x6a5acd, 0x8a6fd6, 0xc48ad0], spike: 1 }, { h: 0.46, colors: [0xf6f3e6, 0xfaf0c8] }, { h: 0.42, colors: [0xe0522e, 0xe8743a] }, { h: 0.4, colors: [0xf2c93a] }], n);
   const late = bunch([{ h: 0.6, colors: [0x7a5bb0, 0x8f6cc4] }, { h: 0.78, colors: [0xe0b22e, 0xd49a26], spike: 1 }, { h: 0.5, colors: [0xf0ece0] }], Math.round(n * 0.7));
-  g.userData.season = m => { early.visible = m >= 2 && m < 5; late.visible = m >= 5 && m < 8.3; };
+  g.userData.season = ({ t: m }) => { early.visible = m >= 2 && m < 5; late.visible = m >= 5 && m < 8.3; };
   return g;
 }
 
