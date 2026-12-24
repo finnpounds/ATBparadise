@@ -30,7 +30,7 @@ import { locals, nearLocal, stamped, want, next as nextLocal, talk as talkLocal,
 import { START_ISLE } from './localbook.js';
 import { curioMesh, boardMesh } from './localMesh.js';
 import { createMeetups } from './meetups.js';
-import { week } from './weekend.js';
+import { week, named as W_named } from './weekend.js';
 import { rideFirst, footFirst } from './views.js';
 import { tick as storyTick, current as storyNow, learning, skipLessons, record, alleycatFrame, ALLEYCAT_PAY, CHECK, CHALLENGES, sideQuests, ask as askSide, hasBench, bench, startJob, watchBench, answered } from './story.js';
 import { answers } from './lessons.js';
@@ -455,7 +455,7 @@ function skyNow(dt, going) {
   skyThings.water.uniforms.polar.value = polarOf(state);   // polarized glasses: see into the water near you
   const flash = skyThings.update({ camera, sunDir, moonDir, day, dusk, shower, dt, horizon: scene.background, light: sunLight.copy(sun.color).multiplyScalar(sun.intensity),
     wind: state.wind?.speed, blowing: state.wind ? blowing(state.wind) : undefined,
-    aurora: auroraAt(t),
+    aurora: Math.max(auroraAt(t), window.cozy?.lights() ?? 0),
     stars: 0.2 + 0.8 * smooth(2.8, 3.3, t) * (1 - smooth(5.8, 6.3, t)) + 4 * Math.exp(-(((t - 5.4) / 0.12) ** 2)),
     storm: W.raining && !year.snowing ? shower * (W.kind === 'steady' ? 1 : W.kind === 'shower' && t > 2.5 && t < 6.5 ? 0.5 : 0) : 0,
     snowing: year.snowing, cover, heaps: skyLook[1] * (1 - Math.min(1, fogAmt)), high: skyLook[2], fog: fogAmt });
@@ -2774,6 +2774,12 @@ const trains = createTrains({ scene, camera, bike, setRider, bikeMesh: () => bik
   seat: p => activities.liftSeat(p), carry: (...d) => activities.smoke.carry(...d) });
 const metro = createMetro({ scene, camera, bike, setRider, bikeMesh: () => bikeMesh, sound, look: () => personLook(state), smoke: () => activities.smoke });
 window.metro = metro;
+// Homespoke's cozy places (cozy.js): the lake sauna, the balloon, the night market, the rain bar, the phone box, the leaf piles. In one of them, a frame of its own.
+const cozy = MAP_ID !== 'homespoke' ? null : (await import('./cozy.js')).createCozy({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), say: words => { if (words) talkCard('', words); else hush(); }, setRider, bikeMesh: () => bikeMesh,
+  poseBike: (m, b) => poseBike(m, b, false, 0.02), activities, flying: () => flying, water: swimHoles, sky: skyThings, light: activities.smoke.mesh.material.uniforms.light, air: activities.smoke, day: () => daylight(), storm: () => !!second && !!window.day?.sky, showers: () => year.showers ?? 1, snowing: () => !!year.snowing, snowLies: () => year.snow ?? 0,
+  windFrom: () => state.wind?.from ?? Math.PI / 2, pad: () => padSeen, touch: () => touch.active, rumble: k => rumble(padNow, k, k * 0.6, 160), fed: () => activities.fed?.(), save: () => save(), done: () => { sprint = null; ghost.cancel(); photo.cut(); firstFrame = true; },
+  get(o, how, tag) { take(o.slot, o.id, o.c, true, how); carryHome(state, o.slot, o.id); found(W_named(o), `${tag} · ${SLOTS[o.slot]} · press I to fit it`); sound.pickup(); save(); } });
+window.cozy = cozy; if (cozy) dispatchEvent(new Event('extras'));   // the second story shuts and opens them (src/second/outdoors.js)
 const machineThings = createMachineMesh({ scene, world });   // what stands at Wrenchberg's machines, moving while they run
 window.machineThings = machineThings;
 const railCue = document.createElement('div');
@@ -2783,7 +2789,7 @@ window.trains = trains;
 // Riding with friends (party.js, net.js): up to four, from a link.
 const party = createParty({ scene, bike, state, world, take, save, toast: (...a) => toast(...a), found: (...a) => found(...a), menu: (...a) => activities.menu(...a), standing: () => activities.shownAt(), activities,
   // Free to be brought to a game together: riding or walking about, not on the way somewhere or in the middle of something.
-  free: () => activities.ready() && !activities.racing() && !sprint && !alleycat && !meetups.racing() && !crash && !photo.busy() && !liftRide.on() && !trains.on() && !metro.on() && !flying.on() && !boating.on() });
+  free: () => activities.ready() && !activities.racing() && !sprint && !alleycat && !meetups.racing() && !crash && !photo.busy() && !liftRide.on() && !trains.on() && !metro.on() && !flying.on() && !boating.on() && !cozy?.on() });
 const ghost = createGhost(scene, world, state);
 const critters = createCritters({ scene, world, bike, state, earn: (...a) => earn(...a), sound });
 const chickens = createChickens({ scene, world, bike });   // hens by the houses that keep them (a building's `hens`)
@@ -3099,7 +3105,7 @@ function groupEvent(e) {
   if (e.kind === 'group-home') { const caps = groupFinish(state); earn(caps, `The ${gang.ride.name}, ridden with ${gang.names}. Same time next week?`); gang = null; save(); }
 }
 // The fixes for your own breakdown, or the help you can give a rider who has broken down, on a start card.
-let fixingUntil = 0, padSeen = false;   // when hands are free again after a fix; whether a controller is in use (for what to press)
+let fixingUntil = 0, padSeen = false, padNow = null;   // when hands are free again after a fix; whether a controller is in use (for what to press)
 function fixMenu() {
   const t = state.trouble, all = fixes(state), can = all.filter(o => o.ok);
   if (!can.length) {
@@ -3381,7 +3387,7 @@ function trainDue(dt) {
 }
 // Cutscenes (cutscene.js, scenes.js; Finn, 2026-12-22: "make little cutscenes for it"). While one is on or about to be, whatever anyone has to say
 // waits its turn. A good moment for one: riding or standing about, wheels on the ground, nothing else going on.
-const sceneFree = () => (activities.standing() ? activities.onFoot() : !activities.busy() && bike.grounded) && !sprint && !crash && !liftRide.on() && !trains.on() && !metro.on() && !flying.on() && !boating.on() && !photo.busy();
+const sceneFree = () => (activities.standing() ? activities.onFoot() : !activities.busy() && bike.grounded) && !sprint && !crash && !liftRide.on() && !trains.on() && !metro.on() && !flying.on() && !boating.on() && !cozy?.on() && !photo.busy();
 const sceneHolds = () => cutscene.on() || cutscene.due(), toldAfter = [];
 const afterScene = f => { if (sceneHolds()) toldAfter.push(f); else f(); };
 function sceneOver() { for (const f of toldAfter.splice(0)) f(); nextLine(); }
@@ -3634,6 +3640,8 @@ function placeOnFoot(x, z) {
   const tiny = q => put('', q.label, () => smallThing(q)), close = repairs.smallFirst(state, x, z);
   if (close) return tiny(close);
   if (murphHere(x, z)) return put('Murph', 'hears a theory', hearMurph);
+  const cosy = cozy?.here(x, z)[0];
+  if (cosy) return put(cosy.name, cosy.say, cosy.go);
   const theirs = bikeAtHand(x, z);
   if (theirs) return put(theirs.whose, 'checks it out', () => checkOut(theirs.build, theirs.whose));
   const G = world.GARAGE;
@@ -4666,7 +4674,7 @@ const dares = createDares({ world, map: MAP_ID, state, say: words => toast(words
   } });
 window.dares = dares;
 function daresNow(dt) {
-  const w = activities.standing(), game = activities.game(), carried = liftRide.on() || flying.on() || boating.on() || trains.on() || metro.on() || !!crash, riding = !w && !activities.busy() && !carried;
+  const w = activities.standing(), game = activities.game(), carried = cozy?.on() || liftRide.on() || flying.on() || boating.on() || trains.on() || metro.on() || !!crash, riding = !w && !activities.busy() && !carried;
   dares.tick(dt, w ?? bike, riding ? bike : null);
   // Riding, on foot, or with something in hand to throw or shoot; not in the middle of a game or up in the air.
   const s = !sprint && !carried && (riding || w && (!game || ['foot', 'disc', 'shoot'].includes(game))) ? dares.sign(w ?? bike, riding ? bike : null) : null;
@@ -4774,6 +4782,7 @@ function earn(caps, why) {
 function mapMarks(full) {
   const H = here();
   const marks = state.known.map(i => ({ x: world.WORKSHOPS[i].x, z: world.WORKSHOPS[i].z, color: '#e8742c', kind: 'shop', label: full && world.WORKSHOPS[i].name }));
+  if (cozy) marks.push(...cozy.marks());
   for (const s of world.SEGMENTS) {
     marks.push({ x: s.pts[0], z: s.pts[1], color: state.golds.includes(s.name) ? '#f2c531' : s.name in state.best ? '#9ca3af' : '#3b82f6', kind: 'sprint',
       label: full && s.name + (s.name in state.best ? ` ${clock(state.best[s.name])}` : '') });
@@ -4996,6 +5005,7 @@ function putBike(x0, z0, heading) {
   liftRide.abandon();
   trains.abandon();
   metro.abandon();
+  cozy?.abandon();
   let x = x0, z = z0;
   for (let r = 0; world.blocked(x, z) && r < 12; r += 1.5) { x = x0 + r; z = z0 + r; }
   Object.assign(bike, { x, z, y: world.height(x, z), vx: 0, vz: 0, vy: 0, heading, steer: 0, wheelie: 0, wheelieRate: 0, grounded: true, walking: false });
@@ -5360,6 +5370,38 @@ function metroFrame(dt, pad, now) {
   if (seen?.far) { camera.far = seen.far; camera.updateProjectionMatrix(); }
   renderer.render(scene, camera);
 }
+// At one of Homespoke's cozy places (cozy.js): right stick, J L I K or a drag looks round; ✕ or Space is the thing at hand, △ or Enter the next, ◯ or Q leaves.
+let cozyWas = {};
+function cozyFrame(dt, pad, now) {
+  hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
+  promptEl.classList.remove('show');
+  bike.smoke = bike.bagCan = null;
+  const hold = !!held('Space') || (pad?.pedal || 0) > 0.5, leave = !!held('KeyQ') || !!pad?.nav?.circle, drag = cozyDrag; cozyDrag = [0, 0];
+  weatherNow(dt);
+  if (pad?.shiftFront) activities.nextHand(-pad.shiftFront);
+  activities.trickKey?.(held('KeyR') || !!pad?.squareHeld);          // during a drag, □ or R picks a smoke trick (smoketricks.js)
+  const hand = cozy.holds() ? activities.rideSmoke(dt, tap.drag || pad?.drag || null, cozy.smokeAt(), held('KeyN', 'KeyV', 'KeyY', 'KeyT') || !!pad?.l3Held) : null, view = !!held('KeyC') || !!pad?.nav?.r3;
+  const seen = cozy.frame(dt, { hand, view: view && !cozyWas.view, look: [(pad?.lookX || 0) + held('KeyL') - held('KeyJ') + drag[0], (pad?.lookY || 0) + held('KeyK') - held('KeyI') + drag[1]], x: held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft') || pad?.steer || 0,
+    hold: hold || !!pad?.nav?.cross, press: hold && !cozyWas.hold || !!pad?.nav?.cross, leave: leave && !cozyWas.leave }, now);
+  cozyWas = { hold, leave, view };
+  tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
+  sound.quiet();
+  updateTiles(bike.x, bike.z);
+  if (!seen?.under) { fog.step(bike.x, bike.z); goalFrame(now); fallNow(dt); trailFx.frame(dt, camera.position); }
+  minimap.draw(bike, mapMarks(false), []);
+  skyNow(dt, 0);
+  seasonNow(dt);
+  moveChairs(now);
+  activities.golfTick(dt);
+  if (seen?.under) { rain.visible = false; hemi.color.setRGB(1, 0.86, 0.7); hemi.groundColor.setRGB(0.42, 0.3, 0.22); hemi.intensity = 1.5; sun.intensity = 0; headlamp.intensity = wornLamp.intensity = 0; }   // by the bar's own lamps
+  renderer.render(scene, camera);
+}
+let cozyDrag = [0, 0], cozyFrom = null;
+if (cozy) {
+  addEventListener('pointerdown', e => { if (cozy.on() && e.target.tagName === 'CANVAS') cozyFrom = [e.clientX, e.clientY]; });
+  addEventListener('pointermove', e => { if (!cozyFrom) return; cozyDrag[0] += (e.clientX - cozyFrom[0]) * 0.16; cozyDrag[1] += (e.clientY - cozyFrom[1]) * 0.14; cozyFrom = [e.clientX, e.clientY]; });
+  addEventListener('pointerup', () => { cozyFrom = null; });
+}
 function liftFrame(dt, pad, now) {
   // A drag, a sip or a bite on the way, as riding: on a chair or in a cabin from your own hands, on a T-bar or a bike lift on the bike.
   if (pad?.shiftFront) activities.nextHand(-pad.shiftFront);
@@ -5427,6 +5469,7 @@ function doAction() {
   if (crash) { tap.hop = 1; return; }                 // thrown off: it gets you up, as hop does, and nothing else
   if (performance.now() - upAt < 600) { upAt = performance.now(); return; }   // still being tapped from getting up: you stay on the bike
   if (flying.on()) return flying.action();           // in the helicopter: out, if it is set down (under a glider, nothing)
+  if (cozy?.on()) return cozy.action();
   if (liftRide.on()) return;                          // on a lift there is nothing to press
   if (boating.on()) return boating.action();          // afloat: land, climb aboard a sailboat, or back into your boat
   if (!bike.grounded && !sprint && !alleycat && !meetups.racing() && !activities.busy() && activities.paraRiding()) return;   // off a jump with air under it: the paraglider
@@ -5454,6 +5497,7 @@ function offersHere() {
   // A work order comes before all else, the lift or ferry it is about too.
   const order = slow && !activities.racing() && orderHere(bike.x, bike.z);
   if (order) add(order.label, () => doOrder(order), { note: 'A work order', where: repairs.orderBook(state).find(o => o.id === order.order)?.name ?? 'Right here', direct: true });
+  if (slow && cozy) for (const o of cozy.here(bike.x, bike.z)) add(o.label, o.go, { direct: true, where: o.name });
   // In a lift's station the lift comes next, over a sprint too; fishing and the like wait until you are out of it.
   const lines = v < 3 ? liftsNear(bike.x, bike.z) : [];
   for (const o of lines) add(`${o.l.boat ? 'take' : 'ride'} the ${o.l.name} ${o.way}`, () => rideLift(o), { direct: true, where: `The ${o.l.name}`, note: lines.length > 1 ? o.note : undefined,
@@ -5603,7 +5647,7 @@ renderer.setAnimationLoop(now => {
     const rearT = riding ? (bike.skid && bike.grounded && Math.hypot(bike.vx, bike.vz) > 1 ? 'buzz' : 'lever') : 'off', frontT = riding ? (frontEdge > 0.6 ? 'buzz' : 'lever') : 'off';   // and the front lever as its tyre reaches its limit
     state.settings.swapBrakes ? triggers.frame(frontT, rearT) : triggers.frame(rearT, frontT);
   }
-  padSeen = !!pad;
+  padSeen = !!pad; padNow = pad?.pad;
   stockUp(state);                                     // unlimited inventory: nothing carried runs out
   party.frame(dt, now);                               // friends riding with you: sent, drawn, even while paused
   if (settings.isOpen() || workshop.isOpen() || bigmap.isOpen() || dayPage.isOpen() || jobs.isOpen()) screenWas = true;
@@ -5655,6 +5699,7 @@ renderer.setAnimationLoop(now => {
   drawbridgeFrame(dt, now);
   boating.world(dt, now);                             // the canoes on the banks and the sailboats going round
   flying.world(dt, now);
+  cozy?.world(dt, now);
   activities.paraTick(dt);
   repairMesh.frame(now / 1000, 1 - daylight().day, activities.walker(), camera.position);
   atWork(activities.game() === 'work');
@@ -5665,7 +5710,7 @@ renderer.setAnimationLoop(now => {
   if (crash) return crashFrame(dt, pad);
   const offBike = activities.busy();                  // off the bike the riding keys and numbers are not wanted
   if (offBike) { boating.hide(); flying.hide(); }
-  touch.layout(offBike ? activities.game() : trains.on() || metro.on() ? 'rail' : null);   // the on-screen grid becomes that game's own buttons
+  touch.layout(offBike ? activities.game() : trains.on() || metro.on() || cozy?.on() ? 'rail' : null);   // the on-screen grid becomes that game's own buttons
   document.body.classList.toggle('hanging-out', activities.hanging());   // by a fire with people the objective can wait
   document.body.classList.toggle('talk-card', offBike && activities.talkingTo());   // what they say goes beside the card
   document.body.classList.toggle('on-foot', offBike && activities.onFoot());
@@ -5701,6 +5746,7 @@ renderer.setAnimationLoop(now => {
     if (!activities.film.render()) renderer.render(scene, camera);
     return;
   }
+  if (cozy?.on()) return cozyFrame(dt, pad, now);
   if (liftRide.on()) return liftFrame(dt, pad, now);
   if (trains.on()) return railFrame(dt, pad, now);
   if (metro.on()) return metroFrame(dt, pad, now);

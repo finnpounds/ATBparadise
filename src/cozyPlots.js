@@ -85,7 +85,7 @@ export const marketOn = (t, clock, sunset, wet) => months.market(t) && !wet && c
 export const MORNING = { lay: -1.1, up: -0.35, go: 1.25, gone: 3.2 };
 export function balloonAt(h) { return h < MORNING.lay ? null : h < MORNING.up ? { fill: (h - MORNING.lay) / (MORNING.up - MORNING.lay), up: 0 } : h < MORNING.go ? { fill: 1, up: 0 } : h < MORNING.gone ? { fill: 1, up: (h - MORNING.go) } : null; }
 // A storm is a proper shower or steady rain, not a passing one, and rain, not snow.
-export const isStorm = W => W.raining && (W.kind === 'shower' || W.kind === 'steady');
+export const isStorm = W => W.raining && ['shower', 'steady', 'thunder'].includes(W.kind);
 
 // The wind at a height over the field, as you find it from the basket: it veers as you climb, a quarter turn and more over 700 ft, and is quicker up there.
 // That is all the steering a balloon has. from: the way it comes from at the ground (radians), as wind.js has it. Out toward the edge of the map it turns back in.
@@ -112,11 +112,11 @@ const HOUR = ['midnight', 'one', 'two', 'three', 'four', 'five', 'six', 'seven',
 export function oclock(h) { h = ((h % 24) + 24) % 24; const q = Math.round(h * 2) / 2, w = Math.floor(q) % 24, n = HOUR[w === 0 ? 0 : (w - 1) % 12 + 1]; return `${q % 1 ? `half past ${n}` : n === 'midnight' ? n : w === 12 ? 'noon' : n}`; }
 const part = h => h < 12 ? 'in the morning' : h < 17.5 ? 'in the afternoon' : 'in the evening';
 const time = h => { const w = oclock(h); return /noon|midnight/.test(w) ? w : `${w} ${part(h)}`; };
-const SKY = { clear: 'Clear', fair: 'Fair, with some clouds', high: 'Thin high cloud, and a pale sun', grey: 'Gray', fog: 'Fog' };
+const SKY = { clear: 'Clear', fair: 'Fair, with some clouds', high: 'Thin high cloud, and a pale sun', grey: 'Gray', fog: 'Fog', broken: 'Broken cloud, and sun between', mackerel: 'A mackerel sky', towers: 'Tall white clouds' };
 // What it says about tomorrow, from the spells that will be there: [{ from, to (hours of tomorrow), rain, kind, sky }], first to last. As plain as a tide table.
 export function reading(spells, { snow = false } = {}) {
   const day = spells.filter(s => s.to > 6 && s.from < 22), wet = day.filter(s => s.rain), dry = day.filter(s => !s.rain), out = ['This is the weather for tomorrow.'];
-  const first = day[0], falls = s => snow ? { passing: 'a little snow', shower: 'snow', steady: 'a good deal of snow' }[s.kind] : { passing: 'a passing shower', shower: 'a shower', steady: 'steady rain' }[s.kind];
+  const first = day[0], falls = s => (snow ? { passing: 'a little snow', drizzle: 'a little snow', steady: 'a good deal of snow' }[s.kind] ?? 'snow' : { passing: 'a passing shower', steady: 'steady rain', drizzle: 'drizzle', sun: 'rain, with the sun out', thunder: 'thunder' }[s.kind] ?? 'a shower');
   out.push(first.rain ? `${falls(first)[0].toUpperCase()}${falls(first).slice(1)} at first, until about ${time(first.to)}.` : `${SKY[first.sky] ?? SKY.fair} in the morning.`);
   const later = wet.filter(s => s !== first); for (const s of later.slice(0, 3)) out.push(`${out.length % 2 ? 'At' : 'Then, at'} about ${time(s.from)}, ${falls(s)}.${s.kind === 'steady' ? ` It stops at about ${oclock(s.to)}.` : ''}`);
   if (later.length > 3) out.push('And more of the same after that.');

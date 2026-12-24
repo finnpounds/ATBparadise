@@ -417,6 +417,7 @@ export function createSound() {
   }
 
   return {
+    desk: () => ctx && { ctx, out, world, verb, hiss },   // for what makes its own sounds in a file of its own (cozySound.js)
     start() {
       if (ctx) return;
       if (navigator.audioSession) navigator.audioSession.type = 'ambient';   // an iPhone or iPad: play along with your music, never stop it
