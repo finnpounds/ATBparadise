@@ -88,7 +88,10 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/tricklist.js` | The trick list (every trick the riding pays for, how each is done) and lines of tricks. No rendering; main.js's `trick()` feeds it, the Book tab shows it. |
 | `src/ragdoll.js` | Ragdoll crashes (a setting, off by default): the thrown rider as points on sticks, the bike as five rigid points, tumbling on the ground and off trees. No rendering; bikeMesh.js draws it, main.js runs it. |
 | `src/lens.js`, `src/photo.js` | Photos with no drawing (what a camera's frame holds, captions, the field guide, the replay's last 30 s), and photo mode, the replay, the camera on foot, the photo album (IndexedDB) and the pictures on the garage wall. |
-| `src/weather.js` | Rain spells (passing shower, shower, steady rain) planned ahead, and the forecast the workshops give. No rendering. |
+| `src/weather.js` | Spells of rain (six kinds) and of dry sky (eight), each chosen from the one before, planned ahead; the forecast's lines. No rendering. |
+| `src/outlook.js` | The forecast as anyone reads it out: weather.js with the clock and the season, tonight's sunset if it is a good one. No rendering. |
+| `src/evening.js` | Which sunset (or sunrise) a day gets, the light of a low sun on cloud, the moon's phase. No rendering. |
+| `src/bigsky.js` | The big nights: how they are earned, which evening gets one, how much of it there is now. No rendering. |
 | `src/wind.js` | The breeze over the map: strength and direction that wander, gusts rolling downwind, shelter in the woods and hollows (`exposure`), `windAt`. No rendering; main.js sets `b.wind`. |
 | `src/ghost.js` | Records each sprint run and replays the best one as a see-through bike. |
 | `src/birds.js`, `src/songbirds.js` | Songbirds. birds.js, no rendering: 17 real New England birds (where each lives, which months, how it looks, its song in words, field marks), habitat at a spot, perches on the real limbs main.js draws, the dozen birds round the eye (perched, hopping, flying off, gulls and ravens wheeling), the life list (`state.birds`). songbirds.js draws them (nine instanced meshes for all) and runs them: songs through sound.js `song`, heard close by while stopped puts a bird on the list, binoculars and photos (photo.js) by sight. |

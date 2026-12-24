@@ -2531,7 +2531,7 @@ console.log('\nHandling:');
       const K = C.keys, first = seasonAt(0, C), last = seasonAt(11.9999, C);
       expect(id in MAPS && K[0].t === 0 && K.at(-1).t === 12 && K.every((k, i) => !i || k.t > K[i - 1].t), `${id}'s climate: its months run 0 to 12 in order, on a real map`);
       expect(['snow', 'mud', 'leaves', 'turn', 'fresh', 'fall', 'showers'].every(k => K.every(q => q[k] >= 0 && (k === 'showers' ? q[k] < 2 : q[k] <= 1)) && (k === 'turn' || k === 'fresh' || Math.abs(first[k] - last[k]) < 0.01)), `${id}'s climate: numbers in range, and the year joins up`);
-      expect(C.water.length === 12 && (!C.odds || Math.abs(Object.keys(SKIES).reduce((n, k) => n + C.odds[k], 0) - 1) < 1e-9), `${id}'s climate: twelve water temperatures and skies that add up to one`);
+      expect(C.water.length === 12 && (!C.odds || Math.abs(Object.keys(SKIES).reduce((n, k) => n + (C.odds[k] ?? 0), 0) - 1) < 1e-9), `${id}'s climate: twelve water temperatures and skies that add up to one`);
     }
     expect(by.driftless.snow > NE.snow && by.driftless.ice > NE.ice && by.highland.snow > 0.5 && by.highland.snow < NE.snow && !by.highland.ice && !by.redwood.snow && !by.strade.snow && !by.volcano.snow && !by.volcano.ice && !by.strade.ice && by.fattire.snow > 2.5 && !by.fattire.ice && !by.tutorial.snow && !by.tutorial.ice && !by.tutorial.mud && CLIMATES.fattire.keys.every(k => k.leaves === 1),
       'climates: the Driftless should have more winter than New England, Highland Isle less and no ice, the warm islands none, and Fat Tire Island a snowy winter under green palms');
@@ -2651,11 +2651,11 @@ console.log('\nWind (wind.js; the game sets b.wind where the bike is):');
   expect(sum / n > 1 && sum / n < 4.5 && most < 8 && woodsE / woodsN < 0.6 * openE / openN && lo > 0.5 && hi < 1.6, 'the wind should be mostly light, gusty, and sheltered in the woods');
 }
 
-console.log('\nRain (weather.js): spells of three kinds, planned ahead so the workshops can forecast them:');
+console.log('\nRain (weather.js): spells of six kinds, planned ahead so the workshops can forecast them:');
 {
   const { CLIMATE } = await import('./src/climate.js');
   let seed = 7; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const W = { wet: 0, raining: false, next: 480 }, spells = { passing: [], shower: [], steady: [] }, gaps = [];
+  const W = { wet: 0, raining: false, next: 480 }, spells = { passing: [], shower: [], steady: [], drizzle: [], sun: [], thunder: [] }, gaps = [];
   let wetTime = 0, total = 10 * 3600, since = 0, told = null, right = 0, checked = 0, kind = null;
   for (let t = 0; t < total; t += 1) {
     if (!told) { const f = forecast(W); told = { at: t + W.next, line: f[1] }; }
@@ -2671,6 +2671,43 @@ console.log('\nRain (weather.js): spells of three kinds, planned ahead so the wo
   console.log(`  ten hours: ${n('passing')} passing showers (${span(spells.passing)}), ${n('shower')} showers (${span(spells.shower)}), ${n('steady')} spells of steady rain (${span(spells.steady)}); dry spells ${span(gaps)}; raining ${(100 * wetTime / total).toFixed(0)}% of the time. The forecast named the next change to the second ${right} times of ${checked}.`);
   console.log(`  a forecast: ${forecast({ wet: 0.3, raining: false, next: 400, plan: [{ rain: true, kind: 'passing', len: 60 }, { rain: false, len: 700 }, { rain: true, kind: 'steady', len: 500 }] }, { speed: 4, goal: 6, from: Math.PI * 1.5 }, fromWord).join(' ')}`);
   expect(n('passing') >= 3 && n('shower') >= 3 && (CLIMATE.brief ? !n('steady') : n('steady') >= 1) && wetTime / total > (CLIMATE.brief ? 0.03 : 0.08) && wetTime / total < 0.35 && right === checked, 'rain should come in short and long spells, about a fifth of the time, as forecast');
+}
+
+// The skies (evening.js, bigsky.js, outlook.js): what comes before what, a forecast that is right, sunsets that differ, and the big nights: rare, dry and called off by nobody.
+if (MAP_ID === 'fourwinds') console.log('\nSkies: kinds of weather by the year, the forecast, sunsets and the big nights:');
+if (MAP_ID === 'fourwinds') {
+  const { ahead, SKIES, KINDS: RAINS } = await import('./src/weather.js'), { when, outlook } = await import('./src/outlook.js'), Big = await import('./src/bigsky.js');
+  const { SUNSETS, sunsetFor, phaseAt, litOf, MOON } = await import('./src/evening.js'), { hoursIn, turnYear } = await import('./src/clock.js'), { sunTimes, CLIMATE } = await import('./src/climate.js'), { seasonAt } = await import('./src/seasons.js');
+  let seed = 7; const r = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const s = { clock: 8, year: 7.5, settings: { daynight: true }, weather: { wet: 0, raining: false, next: 300 } }, skies = {}, rains = {}, eves = {}, nights = [];
+  let n = 0, secs = 0, wet = 0, told = null, wrong = 0, asked = 0, off = 0, spoiled = 0, warmThunder = 0, coldThunder = 0, seenEve = false;
+  const YEARS = 6, dt = 1;
+  while (n < 12 * YEARS) {
+    const h0 = s.clock, showers = seasonAt(s.year, CLIMATE).showers, W = s.weather;
+    s.clock = (h0 + hoursIn(dt, h0, s.year, s.settings, { grand: Big.amount(s, n) })) % 24; secs += dt; if (s.clock < h0) { n++; seenEve = false; } turnYear(s);
+    const turned = stepWeather(W, W.raining ? dt : dt * showers, { r, when: when(s) });
+    if (W.raining) wet += dt;
+    if (turned === 'start') { rains[W.kind] = (rains[W.kind] ?? 0) + 1; if (W.kind === 'thunder') s.year > 2 && s.year < 7 ? warmThunder++ : coldThunder++; } if (turned === 'stop') skies[W.sky] = (skies[W.sky] ?? 0) + 1;
+    if (turned) { if (told) { asked++; if (told.rain !== W.raining || (told.rain ? told.kind !== W.kind : told.sky !== W.sky)) wrong++; } const next = ahead(W, W.next + 1, { r, when: when(s) })[1]; told = next; }
+    Big.earn(s, dt, dt * 0.12);                                     // some 7 m of climbing a minute: an ordinary ride
+    if (secs % 2 < dt) { const d = Big.decide(s, n, showers); if (d === 'on') nights.push([n, s.bigsky.kind]); if (d === 'off') off++; }
+    const { set } = sunTimes(s.year, CLIMATE);
+    if (!seenEve && s.clock > set) { seenEve = true; const k = s.bigsky.night === n ? 'grand' : sunsetFor(n, W.raining ? 'rain' : W.sky ?? 'fair'); eves[k] = (eves[k] ?? 0) + 1; if (k === 'grand' && W.raining) spoiled++; }
+  }
+  const per = 12 * YEARS / Math.max(1, nights.length - off), say = o => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ');
+  console.log(`  ${YEARS} years: raining ${(100 * wet / secs).toFixed(0)}% of the time (${say(rains)}); skies between: ${say(skies)}`);
+  console.log(`  sunsets: ${say(eves)}; big nights: one in ${per.toFixed(1)} days, ${off} called off (${nights.map(([d, k]) => `${k} ${d}`).join(', ')})`);
+  console.log(`  a shop's word: ${outlook(s).join(' ')}`);
+  expect(!wrong && asked > 100, `the forecast was wrong ${wrong} times of ${asked}`);
+  expect(wet / secs > 0.1 && wet / secs < 0.3 && Object.keys(SKIES).every(k => k in skies) && Object.keys(RAINS).every(k => k in rains || k === 'thunder') && warmThunder >= coldThunder * 3, 'weather: every kind should come round, thunder in the warm months, rain about a fifth of the time');
+  expect(!spoiled && per > 4.5 && per < 10 && new Set(nights.map(k => k[1])).size >= 3 && nights.every(([d], i) => !i || d - nights[i - 1][0] > 1), 'big nights: rare, dry and of different kinds');
+  expect((eves.plain ?? 0) > 12 * YEARS * 0.2 && Object.keys(eves).length >= 6, 'sunsets: some evenings plain, the rest different');
+  expect(Object.keys(SUNSETS).every(k => SUNSETS[k].fire >= 0) && Math.abs(phaseAt(3, 12) - phaseAt(3 + MOON, 12)) < 1e-6 && litOf(0.5) > 0.99 && litOf(0) < 0.01, 'the moon goes round in its days');
+  // A rider stops for a look, off the bike, and rides on after.
+  const { createRiders } = await import('./src/riders.js'), R = createRiders(r), who = R.riders.find(q => !q.at && !q.broken), me = { x: who.x + 40, z: who.z, v: 0, heading: 0 };
+  R.gaze(true, me, 1); const up = R.riders.find(q => q.at?.gaze); for (let i = 0; i < 300; i++) R.step(0.05, me); const looking = up?.at?.gaze && Math.abs(up.at.facing - 1) < 1e-6 && Math.hypot(up.at.walk[0] - up.x, up.at.walk[1] - up.z) > 1;
+  R.gaze(false, me); for (let i = 0; i < 300; i++) R.step(0.05, me);
+  expect(looking && !up.at, 'riders should get off and look up on a big night, and go on after');
 }
 
 console.log('\nPuddles (world.PUDDLES, filled by the rain):');

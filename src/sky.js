@@ -320,10 +320,10 @@ void main() {
 		if ( storm.z > 0.0 ) {
 			// Its shoulders are round and it leans together into one big head at the middle, spread flat at the top.
 			float side = dot( q, storm.xy ), m = 0.7 * mn( vec3( q * 6.0, 3.0 ) ) + 0.3 * mn( vec3( q * 24.0, h * 12.0 ) ), head = smoothstep( 0.93, 0.99, side );
-			float top = storm.z * smoothstep( 0.66, 0.9, side ) * min( 0.27, 0.03 + 0.17 * smoothstep( 0.25, 0.8, m ) + 0.17 * head );
+			float top = storm.z * smoothstep( 0.66, 0.9, side ) * ( 0.03 + 0.13 * smoothstep( 0.2, 0.85, m ) + 0.11 * head * ( 0.5 + 0.5 * m ) );
 			float up = h / ( top + 0.01 ), puff = mn( vec3( q * 34.0, h * 40.0 ) );
 			vec3 body = mix( horizon * vec3( 0.46, 0.5, 0.58 ), mix( horizon, vec3( dot( horizon, vec3( 0.36 ) ) ), 0.6 ) * 1.12, smoothstep( 0.15, 0.95, up ) * ( 0.55 + 0.45 * puff ) );
-			body += lit * smoothstep( 0.35, 0.8, wlDusk ) * smoothstep( 0.3, 1.0, up ) * ( 0.25 + 0.4 * max( - toSun, 0.0 ) ) * ( 0.4 + 0.6 * puff );
+			body += lit * smoothstep( 0.55, 1.0, wlDusk ) * smoothstep( 0.3, 1.0, up ) * ( 0.25 + 0.4 * max( - toSun, 0.0 ) ) * ( 0.4 + 0.6 * puff );
 			body += storm.w * vec3( 0.75, 0.7, 1.0 ) * exp( - pow( ( side - 0.985 ) * 26.0, 2.0 ) - pow( ( h - 0.1 ) * 9.0, 2.0 ) ) * ( 0.4 + n );
 			c = mix( c, body, smoothstep( top + 0.005, top - 0.007, h ) * smoothstep( 0.0, 0.05, top ) );
 		}

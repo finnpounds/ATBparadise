@@ -3038,7 +3038,7 @@ function drawRiders(dt) {
       const yours = !going && !a.dance && youFar < 6 && (a.hub ? activities.eyeing(r) || !!held : a.face == null);
       // What they watch: you when it's you they have to do with; whoever is talking; else, by turns, you if you're by them, and what is about.
       const s = speaker !== r && speaker?.at.hub === a.hub && a.hub ? speaker.at.walk : null, eyes = p => [p[0], world.height(...p) + 1.55, p[1]];
-      const look = yours || held || (youFar < 7 && !s && Math.sin(now / 2900 + i * 2.1) > 0.1) ? [you.x, eyeY(you.x, you.z), you.z] : s ? eyes(s) : null;
+      const look = a.gaze ? [x + Math.sin(a.face) * 40, 60 + world.height(x, z), z + Math.cos(a.face) * 40] : yours || held || (youFar < 7 && !s && Math.sin(now / 2900 + i * 2.1) > 0.1) ? [you.x, eyeY(you.x, you.z), you.z] : s ? eyes(s) : null;
       if (s) d.heard = now; else if (d.heard) { if (!r.gest && Math.random() < 0.55) r.gest = Math.random() < 0.6 ? 'nod' : 'laugh'; d.heard = 0; }
       if (r.gest) { act(d.me, r.gest, [you.x, 0, you.z]); r.gest = null; }
       if (held && doing(d.me) !== 'offer') act(d.me, 'offer', [you.x, 0, you.z]); else if (!held && doing(d.me) === 'offer') putAway(d.me);
@@ -4146,7 +4146,9 @@ function weatherNow(dt) {
   // How exposed the bike is changes only as it moves, so it is looked up every 2 m or so.
   state.wind ??= freshWind();
   stepWind(state.wind, dt, W.raining && !['passing', 'sun', 'drizzle'].includes(W.kind));
-  if (!SECOND && state.settings.daynight && (skyAsk -= dt) <= 0) { skyAsk = 1; bigSky.decide(state, week(state).n, year.showers); }   // is tonight a big one (bigsky.js)
+  if (!SECOND && state.settings.daynight && (skyAsk -= dt) <= 0) { skyAsk = 1; bigSky.decide(state, week(state).n, year.showers);   // is tonight a big one (bigsky.js)
+    const S = state.clock > 12 ? bigSky.amount(state, week(state).n) : 0, k = state.bigsky?.kind;      // and those out riding stop to look at it: at the moon, the comet, the south's Milky Way, or between the sunset and the northern lights
+    riders.gaze(S > 0.7 && !W.raining, bike, k === 'autumn' ? Math.atan2(moonDir.x, moonDir.z) : k === 'spring' ? Math.atan2(sunDir.x, sunDir.z) - 0.42 : k === 'summer' ? -0.35 : -2.3); }
 }
 // Rain and snow falling round the camera, eased in and out with the shower, and the rider's clothes wet by it.
 // The drops and flakes stay put in the world as the camera moves (they used to ride along with it, so riding through the

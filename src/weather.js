@@ -68,7 +68,7 @@ const LEAVES = {
 function spell(last, r, at = null) {
   if (!last.rain) {
     const sky = last.sky ?? skyFor(last), hot = at ? at.warm * (at.h > 11 && at.h < 21 ? 1 : 0.35) : 0;
-    const kind = pick(CLIMATE.brief ? { passing: 0.7, sun: 0.2, shower: 0.1 } : scaled({ ...RAIN, thunder: (sky === 'towers' ? 1.6 : 0.1) * hot, steady: RAIN.steady * (1 - 0.6 * hot) }, BRINGS[sky]), r), K = KINDS[kind];
+    const kind = pick(CLIMATE.brief ? { passing: 0.7, sun: 0.2, shower: 0.1 } : scaled({ ...RAIN, thunder: (sky === 'towers' ? 2.2 : 0.2) * hot, steady: RAIN.steady * (1 - 0.6 * hot) }, BRINGS[sky]), r), K = KINDS[kind];
     return { rain: true, kind, len: K.lo + (K.hi - K.lo) * r() };
   }
   const len = dryLen(r), base = Object.fromEntries(['clear', 'fair', 'high', 'grey', 'fog'].map(k => [k, CLIMATE.odds?.[k] ?? SKIES[k].p]));
@@ -77,7 +77,7 @@ function spell(last, r, at = null) {
   const x = r();                                       // the parts of the first five
   if (sky === 'fair' && x < 0.3 || sky === 'grey' && x < 0.25) sky = 'broken';
   else if (sky === 'high' && x < 0.45) sky = 'mackerel';
-  else if (sky === 'fair' && at && at.warm > 0.4 && h > 9.5 && h < 17 && x > 0.6) sky = 'towers';
+  else if ((sky === 'fair' || sky === 'clear') && at && at.warm > 0.4 && h > 9 && h < 17 && x > 0.4) sky = 'towers';
   return { rain: false, len, sky };
 }
 
