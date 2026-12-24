@@ -140,10 +140,10 @@ function build(scene, season, night, windows, clear = false) {
 // His room, ready to play a scene in. season 'fall', 'winter', 'thaw' (late March, gray and dripping) or 'spring' (the first warm day); night; windows (over the street, at night: a color, or null for dark);
 // friend: the signs of who he lives with (Finn, 2026-12-24: "a guy that you live with who's your best friend"). shoes: 'in' his clogs by the front door, his boots out,
 //   'out' the other way about, 'both' he's home; door: 0 shut to 1 open; lamp: his light on, under the door; note: what he has left on the window's frame.
-// glove: where the lost glove lies, [x, y, z, turn], or false (glove.js).
+// glove: where the lost glove lies, [x, y, z, turn], or false (glove.js). Unless told, the front left corner of the desk, between the lamp and the beer: the desk is x -1.65 to -0.15, z -1.98 to -1.36.
 // clear: nothing coming down, in winter. desk: the room as it is from chapter two on, the laptop out and the bike and kendama on the wall; cast: his right arm is in one.
 // Gives H: S the stage, its scene, sound and input, the light, the room's things, and the pieces every scene at the desk is made of.
-export function openHome({ season = 'winter', clear = false, night = false, windows = null, desk = true, cast: broken = true, friend = {}, glove = [-1.46, 0.74, -1.33, 2.2], how: { settings = {}, leave } }) {
+export function openHome({ season = 'winter', clear = false, night = false, windows = null, desk = true, cast: broken = true, friend = {}, glove = [-1.545, 0.7412, -1.51, 0.3], how: { settings = {}, leave } }) {
   const winter = season === 'winter', set = openSet({ settings, leave, fov: 50, exposure: winter ? 1.05 : 1.15 }), { S, scene, sound, input, ticks } = set, R = build(scene, season, night, windows, clear), thaw = season === 'thaw', spring = season === 'spring';
   R.fall?.drip?.(i => { if (Math.random() < 0.5) sound.tone({ type: 'sine', freq: 1500 + 170 * i, to: 900 + 90 * i, len: 0.05, vol: 0.012 }); });
   const hemi = new THREE.HemisphereLight(night ? 0x5a6a90 : winter ? 0xc6d2ea : thaw ? 0xd4dade : 0xfff8ee, night ? 0x4a4038 : winter || thaw ? 0x8a8078 : 0xc4b29c, night ? 0.7 : winter ? 1.5 : thaw ? 1.7 : 2.3), sun = new THREE.DirectionalLight(night ? 0x8aa0d0 : winter ? 0xd5e2ff : thaw ? 0xe6eaee : spring ? 0xfff0d2 : 0xffe0b0, 3.4);
