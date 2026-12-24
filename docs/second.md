@@ -48,7 +48,7 @@ A step is a generator: `const dt = yield` waits a frame. Each step sets its own 
 - `openHome` in home.js has every choice (`season`, `night`, `windows`, `cast`). `H.prompt` is the whole scene at the desk: he types, sends, it thinks, it's done, he picks up the controller. `first`: a line he types and takes back. `play: false`: he doesn't pick it up. For more than that, `H.deskThings()`, `H.typeLine`, `H.pickUp`, `H.S.shot` and the room's own numbers (top of home.js).
 - What happens on his step, at the gate or in the street is held, in the world, on the real house.
 
-`note('lighter', 'gone')` and `noted('lighter')` in save.js remember small things for later chapters. Used in 5 and 6: `cap: 'pocket'` (the bottle cap from the street, off his desk), `lighter: 'gone'` (then it lies on the mended bench in the game), `did-disc`, `did-lure`, `did-camera`, `did-tent`, `did-glider`, `crossed` (the cat has walked behind his screen and out into the game), `captain` (his log, six lines at most).
+`note('lighter', 'gone')` and `noted('lighter')` in save.js remember small things for later chapters. Used in 5 and 6: `cap: 'pocket'` (the bottle cap from the street, off his desk), `lighter: 'gone'` (then it lies on the mended bench in the game), `apple: 'his'` (Murph gives him one after three holes), `core: { x, z }` (where he threw it, for chapter 12's tree; missing if he never ate it), `did-disc`, `did-lure`, `did-camera`, `did-tent`, `did-glider`, `crossed` (the cat has walked behind his screen and out into the game), `captain` (his log, six lines at most).
 
 Places by name: `D.P.square`. places.js holds them for each island. Homespoke's are the real ones; add yours there, from the map's list, and give The Big Ring a stand-in if you need one.
 

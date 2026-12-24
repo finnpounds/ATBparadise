@@ -26,12 +26,20 @@ export function posts(D) {
       let over = false; const end = () => { over = true; }, me = D.me();
       if (daynight) { state.clock = hour; clock(null); }
       if (D.crossing) { D.crossing = false; S.par(strolls()); }
-      thereIs(D, 'bench'); thereIs(D, 'lighter'); S.par(jobs(busy));
+      thereIs(D, 'bench'); thereIs(D, 'lighter'); S.par(jobs(busy)); S.par(core());
       // The gate is home, once he has been away from it.
       S.par((function* () { while (near(P.gate, 40)) yield; D.offer(P.gate, 'put the controller down', end, 5); })());
       S.par(run(end)); while (!over) yield;
     }, { hour, month, daynight });
     D.sky();
+  }
+  // The apple Murph had: once it is down to the core the core can go. Where it came down is kept (`core`), and nobody says a word about it.
+  function* core() {
+    while (noted('apple') !== 'his' || state.bite > 0) yield;
+    if (noted('core')) return;
+    const me = () => { const q = D.me(); return { x: q.x, z: q.z }; }, down = p => note('core', { x: p.x, z: p.z }); let gone = false;
+    const off = D.offer(me, 'throw the core', () => { gone = true; const q = me(), a = D.camera.getWorldDirection(D.V(0, 0, 0)), heading = Math.atan2(a.x, a.z); window.appletree?.throwCore ? window.appletree.throwCore({ ...q, y: height(q.x, q.z) + 1.3, z: q.z, heading }, down) : down({ x: q.x + Math.sin(heading) * 14, z: q.z + Math.cos(heading) * 14 }); }, 9);
+    while (!gone) yield; off();
   }
   // From the right to the left, in front of the wheel, and gone behind the hedge.
   function* strolls() { const b = D.me(), f = D.b.heading, s = Math.sin(f), c = Math.cos(f), at = (a, r) => [b.x + s * a - c * r, b.z + c * a + s * r]; D.catSit(...at(3.1, 5), f + Math.PI / 2); yield* S.wait(1.1); yield* D.catTo(...at(3.3, -9), 1.15); D.cat.on = 'away'; }
@@ -52,7 +60,8 @@ export function posts(D) {
       if (Math.hypot(F.want.x - x, F.want.z - z) > 1) S.par((function* () { yield* S.wait(1.5); yield* F.walk(x, z, 2.1); F.want.face = Math.atan2(h.basket[0] - x, h.basket[1] - z); })());
       if (k < 2) D.goal('Three holes with Murph', h.tee && { x: h.tee[0], z: h.tee[1] }, ` · ${k + 1} of 3`); S.par(D.talk(F, says[k]));
     }
-    off(); home(() => F.want, end);
+    off(); home(() => F.want, end); if (noted('apple')) return;
+    yield* S.wait(6); yield* wait(() => near(F.want, 7)); yield* D.talk(F, ['This was on the ground.', 'It isn’t mine.']); D.host.activities.hand('apple'); note('apple', 'his');
   }
 
   // ---- The harbor wall: rain, the first there has been. The Captain has never been out in it. ----
