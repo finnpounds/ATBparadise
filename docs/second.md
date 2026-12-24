@@ -73,8 +73,8 @@ Several people write these chapters, so this is where one leaves off and the nex
 | 6 | Round New Year, by day | July | A tent, a sleeping bag, a fish | The same | `cap: 'pocket'`, `lighter: 'gone'`, `captain`, `did-…` |
 | 7 | Early January (10.2): night, dusk, a bright 10:02 | July, 7pm, then days | Bike and pockets untouched. Cat asleep on the bed | onTime_44, hedge, kenlord9000, Guest 7, quiet_please, as names over heads | `ida`, `kendama`, `chickadee`, `face`, `bag` |
 | 8 | Mid January (10.3), clear, very cold, 7:33 | July, the loose sky; ends 8:36am, fair | The same. Cat on the hedge at home | wrongshoes | `gate: 'quiet'`, `murph: 'squeak'`, `ch8` |
-| 9 | Late January (10.5), gray, then the sunset | July midday, then January for good | He puts a coat on | | `coat`, `glides.fixed`, the four lifts turn |
-| 10 | The same night, the storm; next morning | January, 8:12am, clear, deep snow | On foot by his house, bike there, no cast. Cat in the street | | `track`, `STORM.left` |
+| 9 | Late January (10.5), gray, then the sunset | July midday, then January for good | He puts on the coat he chose | | `coat` (what he took off the rack), `nine` (how far he is), `tea`; the four lifts turn |
+| 10 | The next night, the storm; next morning | The same night, then the ride home at 9:36pm, then a clear morning, deep snow | No coat and no cast: what he has on at the desk. On foot by his house, bike there. Cat in the street | | `track`, `STORM.left` |
 | 11 | A Wednesday in late March (0.7), early; ends that evening | The same hour, the same fog | He stops at the top of the corner and logs off there | | `statue: [x, z, face]`, a scarf on it |
 | 12 | Thursday, 10:40, then the first warm day of April (1.6) | Shut | The green city bike off the wall, cat in the basket, the cap in his pocket. The cast comes off | | Everything open; no Murph |
 
@@ -181,3 +181,17 @@ Picking plants is another thread's (kneel, a handful at a time): call its functi
 Finn, 2026-12-24, instead of "This is so bad. I love it.": "wow, I thought AI was better than this. And then ... honestly, it's pretty fun, though. Or, wait, this is chill. Like, doing, like, little tricks and stuff with the bike. You know, 180 or a backflip or something."
 So (toy.js): "Wow." "I thought AI was better than this." with the hand; then the ramp stands on the path right on the way, tall enough (1.75 m) that a hop off it at an easy 7 m/s is time for a backflip or a 360, and the hint says how. The first trick landed gets "Honestly, it’s pretty fun, though.", the second
 "Wait. This is chill." Whoever does none hears the first of those when the three kendama tricks are done. Ridden by script on 2026-12-24: a backflip and a 360 both land. Not felt by Finn yet.
+
+## January, and the power cut
+
+Chapters nine and ten (2026-12-24). Finn's: seasons, a helicopter to mend and lifts to start; the shared sunset ("fantastic"); the power cut ("so awesome", the moment the story builds to): "I'm on the bike, no cast, it's snowing. Awesome, alright", the hand looked at in first person, and himself seen through the window. Words, shots and numbers are Claude's. Finn has not played either yet.
+
+- **Nine** (`ch9.js`, `ch9lifts.js`, `ch9sunset.js`): he asks for seasons and goes for a beer; six months go by on the laptop with only the cat to see it, and it stops in January. Steps `ask`, `january`, `lifts`, `up`, `sunset`. `lifts` is one free stretch: a coat from Murph's rack, bread from the baker's sled, the helicopter dug out (there is a patch of July under it), mended and flown, then four lifts, one job each. How far he is is kept in `note('nine', { coat, bread, dug, fixed, n })`, so it goes on from there.
+- `D.stopped` is a set of lift names standing still (main.js asks it); `helifix.hold(true)` keeps the helicopter from being flown, `buried()` says so to flying.js. Both are let go as the step ends.
+- **The sunset** is drawn once: the game's picture is on the laptop, and the same canvas is the window over his bed (`window2`), with his own street's roofs in front. So it is the same cloud for cloud. He never turns round. It is meant to be lovely and no more: the best sky is chapter twelve's.
+- **The wrong forecast**: `D.forecast` is what the phone box says all through nine, the day before the storm, and the only time it is wrong. Chapter ten clears it. Nobody remarks on it.
+- **Ten** (`ch10.js`, `ch10ride.js`, `ch10after.js`): `night`, `cut`, `ride`, `window`, `wake`, `smoke`, `morning`. One storm for both sides: `STORM` in `storm.js` (hour, month, wind, how thick, when the last flake falls); the snow, the wind and the lightning there are used by the room, the street and the ride alike. `lightsOut(D)` puts out every lamp and window in the world for as long as the step lasts.
+- On the ride there is no way to fail or be late: the cat waits, the map has only home on it, and being lost sets him back on the road. In his red sweatshirt, not the coat: it is what the one asleep at the desk has on.
+- The last of the way he really rode is kept as `note('track', points)`, and lies in the snow to his window that night and next morning. `blanket` and `track` in ch10after.js draw it.
+- The lost glove in ten: on the windowsill at home, in the snow by his gate while he is in the game.
+- What a free stretch's people say sits higher on the screen in nine (`over()` in ch9lifts.js), clear of the game's own prompts.
