@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import * as helifix from '../helifix.js';
 import { heliPad } from '../floors.js';
+import { cableY } from '../liftlines.js';
 import { PLAYERS, MADE } from './cast.js';
 import { solid, B, C, dice } from './props.js';
 import { statue, put } from './statues.js';
@@ -35,7 +36,10 @@ export function lift(D, { wrapUp, RACK, WINTER }) {
   }
   const talkers = list => { for (const [F, words, name] of list) S.par((function* () { for (let i = 0; ; i++) { yield* D.taken(() => F.g.visible && F.at(), `talk to ${name}`, 2.6); yield* D.talk(F, words[i % words.length]); } })()); };
 
+  // Out in the game its own prompts are where the story's words go: they are put over them.
+  const over = () => { S.el.say.style.bottom = '27vh'; S.later(() => { S.el.say.style.bottom = ''; }); };
   function* lifts() {
+    over();
     if (noted('coat')) wrapUp(D, noted('coat'));
     const n = () => got().n ?? 0; day.to = HOURS[Math.min(4, n())]; host.month(WINTER); D.sky('clear', { wind: 1 }); open(); helifix.hold(!got().fixed); S.later(() => helifix.hold(false)); for (const l of [...LIFTS.slice(n()), ...REST]) D.stopped.add(l);
     const pad = P.helipad, { back } = heliPad(), heli = { x: world.HELIPAD.x + Math.sin(back) * 8, z: world.HELIPAD.z + Math.cos(back) * 8, heading: back + 0.5 }, burst = chips(), glass = chips(ICE);
@@ -84,7 +88,7 @@ export function lift(D, { wrapUp, RACK, WINTER }) {
         yield* S.line('Otto: Bread. Good. Did you bring a fork?', 2.8); yield* S.line("Otto: The fondue's been ready since July. Nobody can come up to it, and nobody can go down from it.", 4.6);
       }
       // Summit: ice in the wheel.
-      const task = function* (i, goal, p, words, J, each, before) { const name = LIFTS[i]; if (n() > i) return; const lump = S.add(frozen(i)); lump.position.copy(ground(p.x, p.z)); D.goal(goal, p, `${i} of 4`); if (before) yield* before(); yield* D.taken(() => flying() ? null : p, words, 5); if (J) yield* work(p, J, k => { lump.scale.setScalar(Math.max(0.01, 1 - 0.95 * k)); each?.(k); }); S.drop(lump); D.stopped.delete(name); did({ n: i + 1 }); start(name); day.to = HOURS[i + 1]; yield* S.wait(1.6); };
+      const task = function* (i, goal, p, words, J, each, before) { const name = LIFTS[i]; if (n() > i) return; const lump = S.add(frozen(i)); lump.position.copy(ground(p.x, p.z)); D.goal(goal, p, ` · ${i} of 4`); if (before) yield* before(); yield* D.taken(() => flying() ? null : p, words, 5); if (J) yield* work(p, J, k => { lump.scale.setScalar(Math.max(0.01, 1 - 0.95 * k)); each?.(k); }); S.drop(lump); D.stopped.delete(name); did({ n: i + 1 }); start(name); day.to = HOURS[i + 1]; yield* S.wait(1.6); };
       const start = name => { const l = line(name); sound.tone({ type: 'sawtooth', freq: 38, to: 72, len: 2.6, vol: 0.06 }); sound.tone({ type: 'triangle', freq: 210, to: 160, len: 0.5, vol: 0.05, noise: 0.5 }); const near = l.stops.reduce((a, b) => dist(a) < dist(b) ? a : b); burst(V(near.x, height(near.x, near.z) + 4.4, near.z), 26, 0.5); };
       const S1 = line(LIFTS[0]), K1 = line(LIFTS[1]), G1 = line(LIFTS[3]), side = l => (l.stops.find(s => s.at === 'to').hut?.[1] ?? 4.9) < 0 ? -1 : 1;
       const p0 = at(S1, 'to', 0.2, 2.6 * side(S1)), p1 = at(K1, 'to', 0.2, 2.6 * side(K1)), p2 = at(West, 'to', 0.2, 2.6 * side(West)), p3 = at(G1, 'to', -0.5, 3.4);
@@ -93,8 +97,8 @@ export function lift(D, { wrapUp, RACK, WINTER }) {
       yield* task(1, 'Get the Kettle Chair turning', p1, 'dig out the bottom chair', { tool: 'mcleod', strokes: 16, doing: 'Digging it out', pay: 0 }, k => { if (k < 1) { sound.footstep('snow'); burst(V(p1.x, height(p1.x, p1.z) + 0.5, p1.z), 9, 3.4); } }, function* () { const b = Bv.at(); yield* D.reach(b, 26); while (flying()) yield; Bv.see(V(D.me().x, height(D.me().x, D.me().z) + 1.5, D.me().z)); yield* S.line('Bev: They were going for summer. Nobody told them it was over.', 3.6); yield* S.line("Bev: I've told them now.", 2); });
       yield* task(2, 'Get the West Chair turning', p2, 'turn it over by hand', { tool: 'wrench', strokes: 14, doing: 'Turning it over', pay: 0 }, k => { if (k < 1 && Math.random() < 0.4) glass(V(p2.x, height(p2.x, p2.z) + 1, p2.z), 5, 1.6); }, function* () {
         yield* D.reach(p2, 24); while (flying()) yield; yield* S.line('quiet_please: Is that the lift?', 2); yield* S.line("quiet_please: Two pages. I'm nearly at the end of a chapter.", 3.4); D.goal('Two pages', null, '');
-        yield* S.wait(6); sound.tone({ type: 'triangle', freq: 2400, to: 1200, len: 0.16, vol: 0.03, noise: 1 }); yield* S.wait(6); sound.tone({ type: 'triangle', freq: 2400, to: 1200, len: 0.16, vol: 0.03, noise: 1 }); yield* S.wait(1.4); Q.see(V(D.me().x, height(D.me().x, D.me().z) + 1.5, D.me().z)); yield* S.line('quiet_please: Oh.', 1.8); yield* S.line('quiet_please: Go on, then.', 1.8); D.goal('Get the West Chair turning', p2, '2 of 4'); });
-      yield* task(3, 'Get the Town Gondola turning', p3, 'pull the big red lever', null);
+        yield* S.wait(6); sound.tone({ type: 'triangle', freq: 2400, to: 1200, len: 0.16, vol: 0.03, noise: 1 }); yield* S.wait(6); sound.tone({ type: 'triangle', freq: 2400, to: 1200, len: 0.16, vol: 0.03, noise: 1 }); yield* S.wait(1.4); Q.see(V(D.me().x, height(D.me().x, D.me().z) + 1.5, D.me().z)); yield* S.line('quiet_please: Oh.', 1.8); yield* S.line('quiet_please: Go on, then.', 1.8); D.goal('Get the West Chair turning', p2, " · 2 of 4"); });
+      yield* task(3, 'Get the Town Gondola turning', p3, 'pull the big red lever', null, null, function* () { const q = at(G1, 'to', -2.4, 4.6); while (dist(q) < 60 && dist(Bv.at()) < 60) yield; Bv.want.x = q.x; Bv.want.z = q.z; Bv.want.face = Math.atan2(p3.x - q.x, p3.z - q.z); yield* D.reach(p3, 14); while (flying()) yield; Bv.see(V(D.me().x, height(D.me().x, D.me().z) + 1.5, D.me().z)); yield* S.line('Bev: That one. The big one.', 2); });
       yield* S.line('Bev: That does the rest of them. It always has.', 2.8);
     }, { hour: day.to, month: WINTER });
     for (const l of REST) D.stopped.delete(l); yield* turning();
@@ -103,25 +107,26 @@ export function lift(D, { wrapUp, RACK, WINTER }) {
   // All of it going round. Nobody in this one says anything.
   function* turning() {
     const K = line('Kettle Chair'), G1 = line('Town Gondola'), Sm = line('Summit Chair'), b = D.b, look = (p, q, up0, up1) => { b.x = q.x; b.z = q.z; host.updateTiles(q.x, q.z); }, puffs = chips();
-    S.par((function* () { for (;;) { yield; host.lifts?.(); } })()); const mid = (l, t) => { const p = l.rope.at(l.len * t); return V(p.x, p.y, p.z); };
+    S.par((function* () { for (;;) { yield; host.lifts?.(); } })()); const mid = (l, t) => { const [a, b] = [l.from, l.to]; return V(lerp(a[0], b[0], t), cableY(l, t), lerp(a[1], b[1], t)); };
     const shot = function* (l, side, up, t0, t1, secs) { const m = mid(l, t0), q = mid(l, t1), e = V(m.x + l.uz * side - l.ux * 9, 0, m.z - l.ux * side - l.uz * 9); e.y = Math.max(height(e.x, e.z) + 1.7, m.y + up); look(null, m); const e1 = e.clone().add(V(l.ux * 2.5, 0.5, l.uz * 2.5)); S.look(e, q, 50); for (let i = 0; i < 12; i++) yield; S.par(S.shot([e, q, 50], [e1, q.clone().add(V(0, 0.8, 0)), 48], secs, false)); S.par((function* () { for (let i = 0; i < 9; i++) { puffs(mid(l, t0 + (t1 - t0) * Math.random()), 5, 0.2); yield* S.wait(0.25); } })()); yield* S.fade(0, 0.35); yield* S.wait(secs - 0.8); yield* S.fade(1, 0.35); };
-    yield* shot(K, 9, -2, 0.3, 0.75, 4); yield* shot(Sm, -12, 1, 0.25, 0.9, 4); yield* shot(G1, 16, 3, 0.7, 0.2, 5.2);
+    yield* shot(K, -11, 1, 0.5, 0.95, 4); yield* shot(Sm, -12, 1, 0.25, 0.9, 4); yield* shot(G1, 16, 3, 0.7, 0.2, 5.2);
   }
 
   // ---- Up the hill. The coffee pot, if he likes; and dinner. ----
   function* up() {
+    over();
     if (noted('coat')) wrapUp(D, noted('coat'));
-    D.stopped.clear(); host.month(WINTER); D.sky('high', { wind: 0 }); open(); day.to = HOURS[4]; const b = P.landing, c = spot('landing', 3.2, 0, 5.4); D.place(c.x, c.z, faceOf('landing') + 1);
+    D.stopped.clear(); host.month(WINTER); D.sky('high', { wind: 0 }); open(); day.to = HOURS[4]; const b = P.landing; D.place(b.x + 9.5, b.z + 6.6, -2.2);
     const Bp = spot('landing', 0.1, 0, 3.3), Bv = D.folk(MADE.bev, Bp.x, Bp.z, faceOf('landing'), { rest: 1 }), hut = spot('hut', 0, 0, 7.4), Op = spot('hut', 1.2, 0, 6.2), O = D.folk(MADE.otto, Op.x, Op.z, faceOf('hut'), { rest: 0 }), f = faceOf('hut');
     const who = [['halfwheel', -2.6, 7.0], ['soup', -3.8, 7.2], ['two_left_feet', 3.6, 6.6], ['snacks', 2.7, 7.6], ['hedge', -5.2, 6.4], ['onTime_44', 4.8, 7.4], ['Guest 7', -1.6, 5.9]].map(([n, x, z], i) => { const p = spot('hut', x, 0, z), F = D.folk(CROWD[n], p.x, p.z, f + (x < 0 ? 0.6 : -0.6), { rest: i % 4 }); F.tag(n); return F; });
     talkers([[who[4], ["hedge: It's dark at half past four. That's the part I came here to get away from.", 'hedge: Is that thyme?'], 'hedge'], [who[5], ["onTime_44: I'm not saying it isn't pretty.", 'onTime_44: My feet are cold. My FEET.'], 'onTime_44'], [who[6], ['Guest 7: They cut a hole in it. The pond. I had a go.'], 'Guest 7'], [who[0], ['halfwheel: He says ten minutes. He said that in July.'], 'halfwheel']]); steams(D, S, [Bv, O, ...who]); S.par(day(HOURS[4]));
     let flask = false, busy = false, sat = false;
     // Bev's side job: no marker till he says yes; and dinner waits, whichever.
     const tea = function* () {
-      if (noted('tea')) return; yield* D.taken(() => busy ? null : Bv.at(), 'ask Bev about the coffee', 3); busy = true;
+      if (noted('tea')) return; yield* D.taken(() => busy ? null : Bv.at(), 'ask Bev about the coffee', 5); busy = true;
       yield* D.talk(Bv, ["Bev: The pot's died. Four lifts I can do without.", "Bev: There's wintergreen at the wood's edge, under the snow. And hips on the wild rose.", "Bev: It's not coffee. I'd be obliged if nobody said so."]);
       const spots = [['wintergreen', ...wood(b, -1)], ['rose hips', ...wood(b, 1)]];
-      for (const [i, [what, x, z]] of spots.entries()) { const g = S.add(i ? rose() : green()); g.position.copy(ground(x, z)); D.goal(`${i ? 'Rose hips' : 'Wintergreen'}, at the wood's edge`, { x, z }, `${i} of 2`); yield* D.taken({ x, z }, `pick the ${what}`, 4); yield* work({ x, z }, { tool: 'hand', strokes: 6, doing: `Picking ${what}`, pay: 0 }, k => g.userData.pick(k)); }
+      for (const [i, [what, x, z]] of spots.entries()) { const g = S.add(i ? rose() : green()); g.position.copy(ground(x, z)); D.goal(`${i ? 'Rose hips' : 'Wintergreen'}, at the wood's edge`, { x, z }, ` · ${i} of 2`); yield* D.taken({ x, z }, `pick the ${what}`, 4); yield* work({ x, z }, { tool: 'hand', strokes: 6, doing: `Picking ${what}`, pay: 0 }, k => g.userData.pick(k)); }
       D.goal('Back to Bev', Bp); yield* D.taken(() => Bv.at(), 'hand them over', 3.4); yield* D.talk(Bv, 'Bev: Stand there a minute. It wants a minute.'); for (let i = 0; i < 3; i++) { sound.tone({ type: 'sine', freq: 420 + 60 * i, len: 0.25, vol: 0.02, noise: 0.8 }); yield* S.wait(1.6); } yield* D.talk(Bv, 'Bev: Here. A flask for up there. Tell Otto it was his idea.'); flask = true; sound.pickup(); D.goal('Up to the top hut, with the tea', hut); busy = false;
     };
     yield* D.free(function* () {
@@ -131,7 +136,7 @@ export function lift(D, { wrapUp, RACK, WINTER }) {
     }, { hour: HOURS[4], month: WINTER, glove: glovePost(spot, faceOf) });
   }
   // The two nearest places by a tree, off to one side of the Landing or the other, with nothing in the way.
-  const wood = (b, s) => { let best = [1e9, b.x + 14 * s, b.z + 14]; for (let a = 0; a < 6.283; a += 0.13) for (let r = 14; r < 46; r += 3) { const x = b.x + r * Math.cos(a), z = b.z + r * Math.sin(a); if ((z - b.z) * s < 5 || world.blocked(x, z) || world.surfaceAt(x, z) !== 'grass' || Math.abs(height(x, z) - height(b.x, b.z)) > 5) continue; const t = world.TREES.reduce((m, q) => Math.min(m, Math.hypot(q[0] - x, q[1] - z)), 99), d = Math.abs(t - 2) * 6 + r * 0.3; if (d < best[0]) best = [d, x, z]; } return best.slice(1); };
+  const wood = (b, s) => { let best = [1e9, b.x + 14 * s, b.z + 14]; for (let a = 0; a < 6.283; a += 0.13) for (let r = 14; r < 46; r += 3) { const x = b.x + r * Math.cos(a), z = b.z + r * Math.sin(a); if ((z - b.z) * s < 5 || world.blocked(x, z) || world.surfaceAt(x, z) !== 'grass' || Math.abs(height(x, z) - height(b.x, b.z)) > 5 || Math.hypot(height(x + 2, z) - height(x - 2, z), height(x, z + 2) - height(x, z - 2)) > 1) continue; const t = world.TREES.reduce((m, q) => Math.min(m, Math.hypot(q[0] - x, q[1] - z)), 99), d = Math.abs(t - 2) * 6 + r * 0.3; if (d < best[0]) best = [d, x, z]; } return best.slice(1); };
 
   return [{ id: 'lifts', run: lifts }, { id: 'up', run: up }];
 }
