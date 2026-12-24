@@ -79,6 +79,10 @@ Several people write these chapters, so this is where one leaves off and the nex
 - **The side things** on Homespoke (the movie, the radio, the sauna and the rest, the weather's adventures) are off whenever the story has the frames. `D.free(run, { extras: { weather: true, movie: true, radio: true, cozy: ['sauna'] } })` turns on what a free stretch wants; `extras: 'all'` is for after the end. Nobody calls their switches anywhere else.
 - `D.free` and the extras: none in 1 to 4, never people in the empty town, from 7 the movie and the radio, nothing in 10 to 12.
 
+**"What did you do yesterday?"** (Finn on the baker, 2026-12-24: "a go. That sounds nice.") is asked four times and means something new each time; always those words, on a plain press, no music, nobody remarks on it.
+4: he asks the baker, who has no past ("Yesterday? The bread comes out at six."). 6: on the bench he is asked, "Everything." "Who with?", and he has no answer. 8: the baker brings the late loaf up to the station roof at sunrise; `note('baker', …)` keeps what
+really happened. 9: he asks the baker again, and there is a real morning in it, with him: "It came out late. We ate it on the station roof. It was still hot.", and yesterday's bread is on the table, marked down. 12: Murph asks him, in the real world, and that is the last line.
+
 ## Looking at it
 
 - `?test&second=light` starts at a part, `?test&second=light.top` at a step. Each address has a save of its own, and goes on from where it got to: to start over, `localStorage.removeItem('altbike.second' + location.search)`.
@@ -162,3 +166,9 @@ Finn, 2026-12-24: "it's, like, fun that you can just get distracted in the game 
 | 9 | Bev, the Landing | The coffee pot has died, once the lifts are turning. Wintergreen and rose hips at the wood's edge, a flask up to the hut | Tea on the hatch's board |
 
 Picking plants is another thread's (kneel, a handful at a time): call its function, don't build one. Whoever has the chapter in the first column builds that row; 7 has the bag and the book, 5 and 6 the Captain, 9 Otto and Bev.
+
+## The crude world wins him over
+
+Finn, 2026-12-24, instead of "This is so bad. I love it.": "wow, I thought AI was better than this. And then ... honestly, it's pretty fun, though. Or, wait, this is chill. Like, doing, like, little tricks and stuff with the bike. You know, 180 or a backflip or something."
+So (toy.js): "Wow." "I thought AI was better than this." with the hand; then the ramp stands on the path right on the way, tall enough (1.75 m) that a hop off it at an easy 7 m/s is time for a backflip or a 360, and the hint says how. The first trick landed gets "Honestly, it’s pretty fun, though.", the second
+"Wait. This is chill." Whoever does none hears the first of those when the three kendama tricks are done. Ridden by script on 2026-12-24: a backflip and a 360 both land. Not felt by Finn yet.

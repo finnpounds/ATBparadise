@@ -266,9 +266,9 @@ export async function playWorld(host) {
   // Somebody says their lines along the bottom, looking at you, and you can ride on meanwhile.
   D.talk = function* (F, lines) { F.see(V(D.me().x, D.me().y + 1.5, D.me().z)); for (const l of [lines].flat()) yield* S.line(l); F.see(null); };
   // The side things that live on the island by themselves, each built by somebody else and each there only if its switch is: all of them off while the story has the frames,
-  // and only what a free stretch asks for on in it: extras: { weather: true, movie: true, radio: true, cozy: ['sauna', ...] }. 'all' is everything, for after the end.
+  // and only what a free stretch asks for on in it: extras: { weather: true, movie: true, radio: true, rounds: true, cozy: ['sauna', ...] } (rounds: the cat's). 'all' is everything, for after the end.
   const COZY = ['sauna', 'balloon', 'market', 'bar', 'phone', 'leaves'];
-  D.extras = (on = {}) => { const all = on === 'all'; window.homeWeather?.hold?.(!(all || on.weather)); window.movie?.on?.(all || !!on.movie); window.radio?.on?.(all || !!on.radio); for (const k of COZY) window.cozy?.open?.(k, all || !!on.cozy?.includes(k)); };
+  D.extras = (on = {}) => { const all = on === 'all'; window.homeWeather?.hold?.(!(all || on.weather)); window.movie?.on?.(all || !!on.movie); window.radio?.on?.(all || !!on.radio); window.rounds?.on?.(all || !!on.rounds); for (const k of COZY) window.cozy?.open?.(k, all || !!on.cozy?.includes(k)); };
   D.free = function* (run, { hour, month, bike = null, daynight = false, glove = null, extras = {} } = {}) {
     if (hour !== undefined) clock(hour); if (month !== undefined) host.month(month);
     D.hush(); D.show('none'); D.cat.on = 'away'; D.buttons(null); S.hint(); S.top(); S.wide(false); near(false);
