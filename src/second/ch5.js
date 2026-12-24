@@ -10,7 +10,7 @@ import { cast } from './statues.js';
 
 // The back step's own edge, where you can sit (homeMesh.js, `step`): places.js has the yard beside it.
 const STEP = { x: 80.1, z: -17.9, face: -0.9 };
-const JULY = 4.5, DECEMBER = 9.6;
+const JULY = 4.5, DECEMBER = 10;
 const PROMPT = 'I want the game to be beautiful, and I want to be able to go to the mountains';
 // The rest of the town he got on the second try: shirt, legs, skin, hair, cap (peopleMesh.js).
 const LOCALS = [[0xb5533c, 0x3f4a5a, 0xe0b090, 0x4a3020, null], [0x5a7a8c, 0x6b5a44, 0x8d5a3a, 0x1c1614, 0xd8b25a], [0xd9c28a, 0x4d5a3f, 0xf0c8a8, 0xb0a89a, null], [0x6f8f5a, 0x2f3a4a, 0xc08a60, 0x2a1c14, null], [0x8a5a7a, 0x5b5148, 0xe8bc98, 0x8a4a24, 0x3f5a6a], [0xe0d6c2, 0x3a5a78, 0x6f4630, 0x14100e, null], [0xc97a3a, 0x40403c, 0xdba888, 0xd0c8b8, null], [0x3f6b6b, 0x7a6a50, 0xb97f58, 0x33241a, 0xb5402f]];
