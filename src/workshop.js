@@ -48,6 +48,7 @@ import { RODS, LURES, FISH, sellsTackle, freshFishing, sayLen, fits as rodTakes 
 import { ORU, hasOru } from './boats.js';
 import { CAMERAS, camerasOf, BINOCULARS, glassesOf } from './gear.js';
 import { VIDEO, videosOf, videoOf } from './filming.js';
+import { EDIBLE, GUIDE, GUIDE_KEYS, GUIDE_STEP, GUIDE_PAY, entry, known } from './forage.js';
 import { SPECIES as BIRD, IDS as BIRD_IDS, LIST_SET, listCount } from './birds.js';
 import { MONTHS as MONTH_NAMES } from './seasons.js';
 import { TOOLS, JOBS, tally, buyTool } from './trailwork.js';
@@ -705,6 +706,14 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
           + li('Binoculars', `${glassesOf(state).map(id => BINOCULARS[id].name).join(', ')}. From the bag on foot: hold a bird in the middle to name it. A bird in a photo counts too, and one heard singing close by while you are stopped. The whole list pays ${LIST_SET} caps`, n === BIRD_IDS.length)
           + BIRD_IDS.map(id => { const sp = BIRD[id], e = list[id];
             return li(`${sp.name}${e?.seen ? '' : e?.heard ? ' · heard' : ''}`, `${sp.marks}. Listen for ${sp.song}. ${Object.keys(sp.where).map(k => where[k]).join(', ').replace(/^./, c => c.toUpperCase())}; ${when(sp)}`, e?.seen ? true : e?.heard ? null : false); }).join('');
+      })()
+      + (() => {                              // the field guide: every plant stood by or picked, and the larder (forage.js)
+        const book = state.flora ?? {}, n = known(state), got = state.foraged ?? {}, kinds = Object.keys(EDIBLE).filter(k => !EDIBLE[k].as), found = kinds.filter(k => got[k]);
+        return head(`Field guide · ${n}/${GUIDE_KEYS.length} plants and mushrooms`)
+          + li('How it fills', `On foot, stand still by anything growing and you learn its name. Every ${GUIDE_STEP} kinds pays ${GUIDE_PAY} caps. This is a game's guide: never eat a real mushroom or berry on its word`, n === GUIDE_KEYS.length)
+          + li(`Foraged · ${found.length}/${kinds.length} kinds`, found.length ? found.map(k => `${EDIBLE[k].one}${got[k] > 1 ? ` ×${got[k]}` : ''}`).join(', ') : 'Nothing yet. Berries, mushrooms, greens and nuts grow a step or two off the trails, each in its own months; what you pick is in the bag, under Food', found.length === kinds.length)
+          + GUIDE.map(g => { const have = g.keys.filter(k => book[k]); return li(`${g.name} · ${have.length}/${g.keys.length}`, have.length ? '' : 'None yet', have.length === g.keys.length)
+            + have.map(k => { const e = entry(k), pick = kinds.find(i => `p.${EDIBLE[i].plant}` === k), w = pick && EDIBLE[pick].when; return li(e.name, `${e.latin}. ${e.note}${e.poison ? ' Poisonous.' : ''}${w ? ` To pick ${w[1] - w[0] >= 12 ? 'all year' : `${MONTH_NAMES[(Math.floor(w[0]) % 12 + 12) % 12]} to ${MONTH_NAMES[(Math.ceil(w[1]) - 1) % 12]}`}.` : ''}`, true); }).join(''); }).join('');
       })()
       + li(`Dominoes with ${TABLES.map(t => t.rival).join(', ').replace(/, ([^,]*)$/, ' and $1')}`, state.dominoes ? `Won ${state.dominoes.won}, lost ${state.dominoes.lost}${state.dominoes.drawn ? `, drawn ${state.dominoes.drawn}` : ''}` : `Not played yet: the table outside the café${TABLES.length > 1 ? `, or ${TABLES.length - 1} porches round the hamlets` : ''}`, state.dominoes?.won > 0)
       + li(`Nights out · ${camp(state).nights}`, `Campsites slept at ${camp(state).sites.length}/${CAMPSITES.length}`

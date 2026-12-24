@@ -2,6 +2,7 @@
 import * as world from './src/world.js';
 import { createBike, stepBike, NEUTRAL, cruisePedal, WHIP_AIR } from './src/physics.js';
 import { MAPS, OPEN, MAP_ID } from './src/maps.js';
+import { layUndergrowth } from './src/flora.js';
 import { slamBerms, lightBerms, calmBerms, skidBerms } from './tools/slam.mjs';
 import * as U from './src/unlimited.js';
 import { freshWind, stepWind, windAt, exposure, fromWord } from './src/wind.js';
@@ -5878,6 +5879,7 @@ if (MAP_ID === 'fourwinds') {
   const all = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.ROCKS, world.LOGS, world.BUILDINGS, world.TREES.length, PATHS.map(p => p.pts)]), had = all(), t0 = performance.now();
   const floors = F.layFloors(), ms = performance.now() - t0, at = f => `${f.k} at ${f.x.toFixed(0)}, ${f.z.toFixed(0)}`, count = k => floors.filter(f => f.k === k).length, bad = { off: [], ride: [], foot: [], trail: [] };
   expect(all() === had && F.layFloors() === floors, 'laying the floors moved something');
+  (await import('./src/bogland.js')).layBogs(); (await import('./src/forage.js')).layForage();   // and what there is to pick, on what is left open (main.js does this last too)
   expect(count('porch') === 2 * world.BUILDINGS.filter(b => b.porch).length && count('ramp') === world.GLIDERS.length && count('helipad') === (world.HELIPAD ? 1 : 0) + world.FAR.filter(h => h.kind !== 'dock').length
     && count('lift') === world.LIFTS.filter(l => world.liftKind(l) !== 'cable').reduce((n, l) => n + (l.stops?.length ?? 0), 0) && (!STATION || STATION.depot || count('station') > 4), 'a porch, ramp, pad, lift station or platform has no floor');
   const top = f => Math.max(...floors.filter(g => Math.hypot(...[g.x - f.x, g.z - f.z]) < 14 && world.onFloor(f.x, f.z) && inFloor(g, f.x, f.z)).map(g => g.y)), tried = {};
@@ -6933,6 +6935,50 @@ if (MAP_ID === 'fourwinds') {
     if (bad.length) fail.push(`Second Best Day Ever: ${bad.join(', ')}`);
     console.log('Second Best Day Ever: its day looked over, place by place');
   }
+}
+// Plants and foraging (flora.js, forage.js, bogland.js): every kind named is there, nothing sown stands on a path or in water, the patches to pick are
+// clear of trails and can be reached, there is something to pick in every month, and a handful, a recipe and the field guide do their sums.
+{
+  const L = await import('./src/flora.js'), F = await import('./src/forage.js'), SN = await import('./src/snacks.js'), bad = [], n = {};
+  for (const [c, C] of Object.entries(L.COUNTRIES)) {
+    for (const t of [...C.pines, ...C.leafy, ...C.wet]) if (!L.TREES[t]?.form) bad.push(`${c} wants a tree ${t}`);
+    for (const r of L.ROLES) if (!C.low[r]?.length) bad.push(`${c} has no ${r}`); else for (const k of C.low[r]) if (!L.LOW[k]) bad.push(`${c} wants a plant ${k}`);
+    if (!F.HERE_TO_PICK[c]?.length) bad.push(`nothing to pick in ${c}`); else for (const k of F.HERE_TO_PICK[c]) if (!F.EDIBLE[k]) bad.push(`${c} wants to pick ${k}`);
+  }
+  for (const [id, E] of Object.entries(F.EDIBLE)) if (!E.when || !E.name || !F.plantFor(id) || (E.eat && !E.as && !SN.SNACKS[id])) bad.push(`${id} can't be picked`); else if (F.plantFor(id).poison) bad.push(`${id} is poisonous`);
+  for (const k of F.GUIDE_KEYS) if (!F.entry(k)?.name) bad.push(`the guide has no ${k}`);
+  for (const [k, r] of Object.entries({ ...F.RECIPES, ...F.TEAS })) for (const [w] of r.needs) if (!w.startsWith('meal.') && !Object.keys(F.EDIBLE).some(id => F.recipesWith(id).includes(r))) bad.push(`nothing goes in ${k}`);
+  expect(!bad.length, `plants: ${bad.slice(0, 6).join('; ')}`);
+  const wet = world.PLANTS.filter(p => p[3] > 9 && ['water', 'dirt', 'gravel', 'road'].includes(world.surfaceAt(p[0], p[1]))).length;
+  expect(wet < world.PLANTS.length * 0.002, `${wet} of the plants sown stand on a path or in water`);
+  const off = F.PATCHES.filter(p => world.surfaceAt(p.x, p.z) !== 'grass' || world.blocked(p.x, p.z)), months = [...Array(12)].map((_, m) => F.PATCHES.filter(p => F.inSeason(p, m + 0.5)).length);
+  expect(!off.length, `${off.length} patches to pick are on a path or in something: ${off.slice(0, 3).map(p => `${p.id} ${p.x}, ${p.z}`).join('; ')}`);
+  expect(F.PATCHES.length > 30 && Math.min(...months) > 4, `something to pick in every month: ${months.join(' ')}`);
+  expect(new Set(F.PATCHES.map(p => p.key)).size === F.PATCHES.length, 'two patches share a place');
+  // One picked bare, and grown back; eaten; cooked; written in the guide.
+  const p = F.PATCHES.find(q => F.EDIBLE[q.id].n > 1), t = F.EDIBLE[p.id].when[0] + 0.1, st = { odo: 100, caps: 0, stove: true }, id = F.EDIBLE[p.id].as ?? p.id, N = F.EDIBLE[p.id].n;
+  let took = 0; while (F.pickFrom(st, p, t)) took++;
+  const bare = F.leftAt(st, p); st.odo += F.REGROW;
+  expect(took === N && bare === 0 && F.leftAt(st, p) === N && F.have(st, id) === N && st.foraged[id] === N, `a patch of ${N} gave ${took}, left ${bare}, bag ${F.have(st, id)}`);
+  const cook = { odo: 0, stove: true }; SN.pantry(cook); cook.pantry.forage = { chanterelle: 2, ramps: 1 }; cook.pantry.snack = { blueberry: 3 };
+  const can = F.cookable(cook).map(([k]) => k), did = SN.cook(cook, 'chanterelleeggs');
+  expect(can.includes('chanterelleeggs') && can.includes('pancakes') && !can.includes('risotto') && did && cook.bite === 1 && cook.now.snack === 'chanterelleeggs' && !cook.pantry.forage.chanterelle && !cook.pantry.forage.ramps && cook.pantry.snack.blueberry === 3 && /porcini/i.test(SN.canCook({ ...cook, bite: 0 }, 'risotto')), 'chanterelles and eggs did not cook');
+  const tea = { stove: true }; SN.pantry(tea); tea.pantry.forage = { beachrose: 1 };
+  expect(SN.cook(tea, 'hiptea') && tea.cup === 1 && tea.now.coffee === 'hiptea' && SN.canCook(tea, 'hiptea') !== '', 'the rose hip tea did not brew');
+  const g = { caps: 0 }; let pays = 0; for (const k of F.GUIDE_KEYS.slice(0, F.GUIDE_STEP)) pays += F.learn(g, k, 'x').pay;
+  expect(pays === F.GUIDE_PAY && g.caps === pays && F.learn(g, F.GUIDE_KEYS[0], 'x') === null, 'the field guide paid wrong');
+  for (const q of F.PATCHES) n[q.id] = (n[q.id] ?? 0) + 1;
+  console.log(`\nTo pick: ${F.PATCHES.length} patches of ${Object.keys(n).length} kinds; by month from March ${months.join(' ')}; ${world.PLANTS.length} low plants, ${world.BOGS.length} cranberry beds`);
+}
+if (!process.env.MAP) {
+  await drawn();
+  const L = await import('./src/flora.js'), F = await import('./src/forage.js'), P = await import('./src/plants.js'), { FORMS, PARASOL } = await import('./src/treeshapes.js'), bad = [];
+  for (const [id, k] of [...Object.entries(L.LOW), ...Object.entries(F.WILD)]) { const s = P.shapeOf(id, k), tri = s.parts.reduce((a, q) => a + (q ? q.pos.length / 9 : 0), 0); if (!(tri > 3 && tri < 700) || s.parts.some(q => q?.pos.some(Number.isNaN))) bad.push(`${id}: ${tri} triangles`); if (k.fr && !s.parts[3]) bad.push(`${id} has no fruit drawn`); }
+  for (const [id, t] of Object.entries(L.TREES)) if (t.form && !FORMS[t.form]) bad.push(`${id} has no form ${t.form}`);
+  // No form reaches outside what clearance.js keeps off the houses.
+  for (const [f, R] of Object.entries(L.REACH)) for (const geo of FORMS[f]) { const q = geo.attributes.position; for (let i = 0; i < q.count; i++) { const y = q.getY(i), r = Math.hypot(q.getX(i), q.getZ(i)); if (y < 0) continue; let far = 0; for (let j = 1; j < R.length; j++) if (y >= R[j - 1][0] - 0.3 && y <= R[j][0] + 0.3) far = Math.max(far, R[j - 1][1], R[j][1]); if (r > far + 0.35) { bad.push(`${f} reaches ${r.toFixed(2)} at ${y.toFixed(1)}`); break; } } }
+  expect(!bad.length, `plants as drawn: ${bad.slice(0, 8).join('; ')}`);
+  console.log(`Plants as drawn: ${Object.keys(L.TREES).length} trees in ${Object.keys(FORMS).length} forms, ${Object.keys(L.LOW).length + Object.keys(F.WILD).length} low kinds`);
 }
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map there is to ride: Four Winds here, then each other in a fresh process.

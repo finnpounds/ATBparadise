@@ -116,6 +116,13 @@ export const TREES = {
   seagrape: T('Sea grape', 'Coccoloba uvifera', 'madrone', 'Round leather leaves you could write a postcard on.', { summer: [0x6a9a50, 0x769f50, 0xb0603c], ever: true, bark: 0xa09482 }),
   coconut: T('Coconut palm', 'Cocos nucifera', null, 'Don\'t park under it.'),
   saguaro: T('Saguaro', 'Carnegiea gigantea', null, 'It takes seventy-five years to grow the first arm.'),
+  // Where the Alps meet the Sierra, a peat bog, and the oldest wood there is
+  jeffreypine: T('Jeffrey pine', 'Pinus jeffreyi', 'ponderosa', 'Orange plates of bark that smell of butterscotch, a long bare trunk, and a cone too big for one hand.', { needles: [0x4f7a55, 0x5a855d], bark: 0xb8683a }),
+  redfir: T('Red fir', 'Abies magnifica', 'spruce1', 'Blue-green tiers and a cinnamon trunk, with wolf lichen as high as the snow gets.', { needles: [0x3f6a62, 0x487469], bark: 0x7a4232 }),
+  whitebark: T('Whitebark pine', 'Pinus albicaulis', 'windswept', 'Every one of these has been leaning into the same wind for four hundred years.', { needles: [0x5c7a4c, 0x678556], bark: 0xb8ab9a, parasol: true }),
+  foxtailpine: T('Foxtail pine', 'Pinus balfouriana', 'clouds', 'Half of it died in the Middle Ages. The other half is doing very well.', { needles: [0x41704c, 0x4a7a54], bark: 0xb4703e, parasol: true }),
+  blackspruce: T('Black spruce', 'Picea mariana', 'spruce0', 'Thin as a pipe cleaner with a tuft at the top, and older than your grandfather.', { needles: [0x33564a, 0x3b6052], bark: 0x5a4c44 }),
+  camphor: T('Camphor tree', 'Cinnamomum camphora', 'banyan', 'Kusunoki. A tree the size of a hill, with somebody asleep inside it, probably.', { summer: [0x4f8a3a, 0x5a9642, 0x6aa24a], ever: true, bark: 0x6e6250 }),
   tuscancypress: T('Tall cypress', 'Cupressus sempervirens', null, 'In a row up to the farmhouse, one for each year somebody was proud.'),
 };
 
@@ -300,6 +307,12 @@ export const LOW = {
   pricklypear: P('Prickly pear', 'Opuntia engelmannii', ['pads', { n: 8, r: 0.2, dots: 9, big: 2 }], 'Flat pads, yellow flowers, magenta fruit. Use tongs.', { c: [0x6f9a58, 0x7aa462, 0x64904f], ever: true, fl: [0xf2d034, 0xf0a040], ft: [1.6, 3.2], fr: [0xb01f58, 0xc02c66], fm: [4.5, 7.5] }),
   barrelcactus: P('Barrel cactus', 'Ferocactus wislizeni', ['barrel', { h: 0.62, r: 0.27, dots: 8, big: 1.7 }], 'Leans south. A free compass, with hooks.', { c: [0x6a8f50, 0x74995a], ever: true, w: 0xc08a5a, fl: [0xf08a2a, 0xf0b030], ft: [4, 6.5], fr: [0xe8d040], fm: [6.5, 12] }),
   hedgehog: P('Claret cup', 'Echinocereus triglochidiatus', ['barrels', { n: 7, h: 0.22, r: 0.09, dots: 9, big: 2.4 }], 'A pile of hedgehogs, then one day in May a pile of scarlet cups.', { c: [0x6a8f58, 0x749962], ever: true, fl: [0xe0281e, 0xe83c24], ft: [1, 3] }),
+  beavertail: P('Beavertail cactus', 'Opuntia basilaris', ['pads', { n: 7, r: 0.17, dots: 9, big: 2.6 }], 'Blue-grey pads with no spines to speak of, only a hundred thousand hairs. Flowers pinker than anything.', { c: [0x8a9c98, 0x94a6a2, 0x9a94a8], ever: true, fl: [0xe83a94, 0xf04aa0], ft: [0.4, 2.6] }),
+  silvercholla: P('Silver cholla', 'Cylindropuntia echinocarpa', ['cholla', { h: 1.35, n: 9 }], 'Lit from behind it glows like a lamp. Admire it from there.', { c: [0xd8cf98, 0xc8c088], ever: true, w: 0x5a4c3c, fl: [0xd8d060], ft: [1.4, 2.8] }),
+  organpipe: P('Organ pipe cactus', 'Stenocereus thurberi', ['barrels', { n: 11, h: 1.7, r: 0.13, dots: 8, big: 1.6 }], 'All the arms and none of the trunk. The bats play it at night.', { c: [0x5f8a4c, 0x6a9456], ever: true, fl: [0xf4e4ea], ft: [2, 4] }),
+  creosote: P('Creosote bush', 'Larrea tridentata', ['open', { w: 0.95, h: 1.45, stems: 7, n: 7, dots: 14, big: 1.1 }], 'The smell of rain in the desert is this, and nothing else.', { c: [0x7a8a3c, 0x869646], ever: true, w: 0x4a4038, fl: [0xf2d23a], ft: [0.6, 3] }),
+  blackbrush: P('Blackbrush', 'Coleogyne ramosissima', ['shrub', { w: 0.55, h: 0.55, n: 5 }], 'Grey and small and in no hurry. This one may have watched the first wagons.', { c: [0x7a7a66, 0x868672], ever: true, w: 0x3a342e }),
+  mojaveyucca: P('Mojave yucca', 'Yucca schidigera', ['rosette', { n: 20, len: 0.8, wid: 0.06, lift: 0.8, mast: 1.4, bells: true }], 'Bayonets with curly threads. Someone made rope of those, and sandals of the rope.', { c: [0x8a9a4e, 0x96a65a], ever: true, w: 0x8a7a54, fl: [0xf6f0de], ft: [1, 2.8] }),
   cholla: P('Teddy bear cholla', 'Cylindropuntia bigelovii', ['cholla', { h: 1.25, n: 9 }], 'It looks huggable. It is not. It does not even need you to touch it.', { c: [0xd0c88a, 0xc4bc7c], ever: true, w: 0x5a4636 }),
   ocotillo: P('Ocotillo', 'Fouquieria splendens', ['wands', { n: 9, h: 2.6, lean: 0.75 }], 'Dead sticks, until it rains. Then leaves in two days, and a red flame on every tip.', { c: [0x7f9a4c, 0x8aa456], ever: true, w: 0x8a7a66, fl: [0xe0402a], ft: [0.4, 3] }),
   agave: P('Century plant', 'Agave parryi', ['rosette', { n: 17, len: 0.5, wid: 0.15, lift: 0.55, mast: 2.6 }], 'Waits twenty-five years, sends up a mast, and dies of it.', { c: [0x86a48e, 0x90ae98], ever: true, w: 0x8a8a54, fl: [0xf0c83a], ft: [2.4, 5] }),
@@ -312,6 +325,10 @@ export const LOW = {
   beachmorning: P('Beach morning glory', 'Ipomoea pes-caprae', ['clover', { n: 13, r: 0.7, h: 0.08, dots: 6, big: 2.6 }], 'Pōhuehue. Runs down to the tide and stops there with its flowers open.', { c: [0x5fa04a, 0x6aaa54], ever: true, fl: [0xd070c0, 0xe08acc], ft: [0, 12] }),
   bougainvillea: P('Bougainvillea', 'Bougainvillea spectabilis', ['shrub', { w: 1.1, h: 1.5, n: 5, dots: 34, big: 2 }], 'Paper flowers over any wall that will hold still. Thorns underneath.', { c: [0x4f8a40, 0x5a944a], ever: true, fl: [0xe0309a, 0xe85a30, 0xd838b0], ft: [0, 12] }),
   // --- the little islands of moss under a tree
+  pitcherplant: P('Pitcher plant', 'Sarracenia purpurea', ['leaves', { n: 8, len: 0.24, wid: 0.12, lift: 0.55, hood: 1 }], 'A jug of rainwater with a landing strip. The fly thinks it was a good idea.', { c: [0x8a3a3e, 0x6f8a3c, 0x9a4644], ever: true, fl: [0x8a2430], ft: [2.8, 4.4] }),
+  leatherleaf: P('Leatherleaf', 'Chamaedaphne calyculata', ['shrub', { w: 0.5, h: 0.6, n: 4, dots: 12 }], 'The brown-green edge of every bog. Step past it and the ground gives.', { c: [0x6a7a44, 0x74844c], a: [0x8a5a3a, 0x7e5036], ever: true, w: 0x5a4636, fl: [0xf8f4ee], ft: [1, 2.4] }),
+  sundew: P('Round-leaved sundew', 'Drosera rotundifolia', ['clover', { n: 9, r: 0.2, h: 0.05, dots: 0 }], 'Red spoons with a drop of glue on every hair.', { c: [0xc83a34, 0xb8442e], die: true }),
+  sphagnum: P('Sphagnum', 'Sphagnum', ['mat', { r: 0.75, h: 0.16, n: 6, dots: 0 }], 'Peat moss, lime and wine-red. Lie down on it: it is a wet mattress ten feet thick.', { c: [0x9ab84a, 0xa8443e, 0xb8c45a, 0x86a844], ever: true }),
   moss: P('Moss', 'Polytrichum', ['mat', { r: 0.5, h: 0.09, n: 5 }], 'Get your face right down to it. It is a forest.', { c: [0x5f9a3a, 0x6aa444, 0x548c34], ever: true }),
   reindeer: P('Reindeer lichen', 'Cladonia rangiferina', ['mat', { r: 0.42, h: 0.12, n: 6 }], 'Grey-green sponge. Crunches in August, squeaks after rain.', { c: [0xc4ccb4, 0xced6be], ever: true }),
   // --- toadstools to look at (what can be eaten is in forage.js)
@@ -408,7 +425,19 @@ const RAINFOREST = like(TROPICS, { pines: ['cookpine'], leafy: ['ohia', 'ohia', 
 const LEE = like(TROPICS, { pines: ['ironwood'], leafy: ['kiawe', 'kiawe', 'poinciana', 'seagrape', 'monkeypod'], low: { fern: ['pili', 'palmetto', 'agave'], blueberry: ['naupaka', 'pricklypear', 'beachmorning'], laurel: ['naupaka', 'bougainvillea', 'palmetto'], witchhazel: ['screwpine', 'bougainvillea'], goldenrod: ['pili', 'pili', 'beachmorning', 'marram'], sedge: ['pili', 'beachmorning'], bush: ['naupaka', 'palmetto', 'bougainvillea', 'pricklypear'], under: ['screwpine', 'palmetto'], floor: ['beachmorning', 'agave', 'palmetto'], scruboak: ['naupaka', 'pricklypear'] } });
 const CINDER = like(TROPICS, { pines: ['cookpine'], leafy: ['ohia'], low: { fern: ['uluhe', 'deerfern'], blueberry: ['ohelo', 'ohelo', 'crowberry'], laurel: ['ohelo', 'hibiscusbush'], witchhazel: ['ohelo', 'hapuu'], sedge: ['silversword', 'pili', 'ohelo'], goldenrod: ['pili', 'silversword'], bush: ['ohelo', 'ohelo', 'naupaka'], under: ['hapuu', 'ohelo'], floor: ['silversword', 'ohelo', 'moss'], scruboak: ['ohelo', 'silversword'], toadstool: ['redclub'] } });
 const SNOWLINE = like(HIGH, { pines: ['balsam', 'bluespruce', 'arolla'], leafy: ['ohia', 'rowan'], low: { fern: ['deerfern', 'uluhe'], witchhazel: ['alpenrose', 'hapuu'] } });
-export const COUNTRIES = { newengland: NE, barrens: BARRENS, sprucewoods: SPRUCE, swamp: SWAMP, midwest: MIDWEST, prairie: PRAIRIE, rockies: ROCKIES, alps: ALPS, larches: LARCHES, high: HIGH, japan: JAPAN, birches: BIRCHES, sugi: SUGI, tea: TEA, redwoods: REDWOODS, hills: HILLS, bluff: BLUFF, desert: DESERT, wash: WASH, oasis: OASIS,
+// The high country between the Alps and the Sierra, a peat bog, and an old wood with moss over everything (Homespoke, the second story's map; Finn, 2026-12-24:
+// "something between Studio Ghibli and a Haruki Murakami novel ... the kind of intersection between the Alps and the mountains in California").
+const SIERRA = like(ROCKIES, { pines: ['jeffreypine', 'jeffreypine', 'jeffreypine', 'redfir', 'larch'], leafy: ['aspen', 'aspen', 'silverbirch', 'rowan'], wet: ['aspen', 'redalder'], low: { fern: ['bracken', 'ladyfern'], blueberry: ['bilberry', 'kinnikinnick', 'thimbleberry'], laurel: ['manzanita', 'alpenrose', 'juniperbush'], witchhazel: ['greenalder', 'serviceberry'], scruboak: ['manzanita', 'dwarfpine'],
+  sedge: ['columbine', 'edelweiss', 'pasedge', 'wildstrawberry'], goldenrod: ['mulesears', 'paintbrush', 'gentianyellow', 'fireweed', 'columbine'], bush: ['manzanita', 'thimbleberry', 'alpenrose', 'greenalder'], under: ['greenalder', 'serviceberry', 'hazelwood'], floor: ['columbine', 'moss', 'wildstrawberry', 'paintbrush', 'lingonberry'] } });
+// Slickrock country: Moab with Joshua Tree let into it, and a little of the Badlands (Finn, 2026-12-24: "lots of cactuses, and like have that be almost like merged with Joshua Tree").
+const SLABS = like(DESERT, { pines: ['joshua', 'joshua', 'joshua', 'utahjuniper', 'pinyon'], leafy: ['joshua', 'paloverde', 'mesquite'], low: { fern: ['mormontea', 'agave', 'mojaveyucca'], blueberry: ['beavertail', 'hedgehog', 'pricklypear', 'barrelcactus'], laurel: ['creosote', 'blackbrush', 'sagebrush'], witchhazel: ['ocotillo', 'silvercholla', 'organpipe', 'cholla'], sedge: ['ricegrass', 'bluegrama', 'hedgehog', 'beavertail'],
+  goldenrod: ['globemallow', 'brittlebush', 'ricegrass', 'paintbrush', 'yucca'], scruboak: ['cholla', 'silvercholla', 'blackbrush'], bush: ['creosote', 'silvercholla', 'brittlebush', 'mojaveyucca', 'pricklypear', 'organpipe'], under: ['ocotillo', 'organpipe', 'mojaveyucca', 'cholla'], floor: ['barrelcactus', 'hedgehog', 'beavertail', 'agave', 'globemallow', 'pricklypear'], toadstool: ['hedgehog', 'beavertail'] } });
+const TREELINE = like(HIGH, { pines: ['whitebark', 'whitebark', 'foxtailpine', 'larch', 'arolla'], leafy: ['rowan', 'silverbirch'], low: { scruboak: ['dwarfpine', 'alpenrose', 'juniperbush'], goldenrod: ['gentianyellow', 'paintbrush', 'monkshood', 'fireweed', 'purplemoor'], floor: ['edelweiss', 'columbine', 'thyme', 'reindeer', 'crowberry'] } });
+const BOG = like(SWAMP, { pines: ['blackspruce', 'tamarack', 'blackspruce'], leafy: ['redmaple', 'paperbirch'], wet: ['redmaple', 'blackwillow'], low: { fern: ['cinnamonfern', 'sphagnum'], blueberry: ['cranberry', 'cranberry', 'leatherleaf', 'sheeplaurel'], laurel: ['sheeplaurel', 'leatherleaf', 'bogmyrtle'], witchhazel: ['winterberry', 'highbush'], swampshrub: ['highbush', 'leatherleaf', 'winterberry', 'buttonbush'], cattail: ['cattail', 'bogcotton', 'blueflag', 'pickerel'],
+  sedge: ['bogcotton', 'pitcherplant', 'pasedge'], goldenrod: ['bogcotton', 'joepye', 'pasedge', 'purplemoor'], scruboak: ['leatherleaf', 'cranberry'], bush: ['leatherleaf', 'sheeplaurel', 'highbush', 'winterberry'], under: ['winterberry', 'highbush'], floor: ['sphagnum', 'sphagnum', 'pitcherplant', 'sundew', 'cranberry', 'cloudberry'] } });
+const DEEPWOOD = like(JAPAN, { pines: ['sugi', 'sugi', 'akamatsu'], leafy: ['camphor', 'camphor', 'momiji', 'momiji', 'sugarmaple', 'keyaki'], wet: ['momiji', 'keyaki'], low: { fern: ['ladyfern', 'maidenhair', 'zenmai', 'christmasfern'], blueberry: ['moss', 'aokiba', 'bunchberry', 'moss'], laurel: ['tsubaki', 'aokiba', 'ajisai'], witchhazel: ['murasaki', 'dogwood', 'hagi'], sedge: ['moss', 'katakuri', 'wildgarlic', 'trillium'],
+  bush: ['ajisai', 'yamatsutsuji', 'murasaki', 'aokiba'], under: ['tsubaki', 'dogwood', 'vinemaple'], floor: ['moss', 'moss', 'moss', 'ladyfern', 'fukibutter', 'maidenhair', 'ghostpipe'], toadstool: ['flyagaric', 'inkycap', 'turkeytail', 'parasolcap'] } });
+export const COUNTRIES = { sierra: SIERRA, slabs: SLABS, treeline: TREELINE, bog: BOG, deepwood: DEEPWOOD,  newengland: NE, barrens: BARRENS, sprucewoods: SPRUCE, swamp: SWAMP, midwest: MIDWEST, prairie: PRAIRIE, rockies: ROCKIES, alps: ALPS, larches: LARCHES, high: HIGH, japan: JAPAN, birches: BIRCHES, sugi: SUGI, tea: TEA, redwoods: REDWOODS, hills: HILLS, bluff: BLUFF, desert: DESERT, wash: WASH, oasis: OASIS,
   tuscany: TUSCANY, groves: GROVES, pineta: PINETA, moor: MOOR, pinewood: PINEWOOD, machair: MACHAIR, tropics: TROPICS, rainforest: RAINFOREST, lee: LEE, cinder: CINDER, snowline: SNOWLINE };
 // A biome says its country with `flora`, or it goes by its name; ground in no biome goes by the map.
 const BY_NAME = [
@@ -437,7 +466,8 @@ export function treeOf(t, bio = undefined) {
   let id = known.get(t);
   if (id) return id;
   const [x, z, , kind] = t;
-  if (kind > 1) id = ['coconut', 'saguaro', 'tuscancypress'][kind - 2];
+  if (typeof t[4] === 'string' && TREES[t[4]]) id = t[4];                              // a tree placed as what it is
+  else if (kind > 1) id = ['coconut', 'saguaro', 'tuscancypress'][kind - 2];
   else if (t[4]) id = 'sakura';
   else {
     const country = COUNTRIES[countryOf(bio === undefined ? HOME ? null : biomeOf(x, z, world.height(x, z)) : bio)];
@@ -468,9 +498,12 @@ export function layUndergrowth() {
     for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) for (const q of near.get(key(i, j)) ?? []) if (Math.hypot(q[0] - x, q[1] - z) < q[2] + m) return false;
     return true;
   };
-  const add = (x, z, size, kind, gap) => {
+  const keep = world.LEFT_BARE;
+  const add = (x, z, size, kind, gap, rock = false) => {
+    if (keep.length && keep.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2])) return;
     x = Math.round(x * 100) / 100; z = Math.round(z * 100) / 100;
-    if (world.surfaceAt(x, z) !== 'grass' || world.capAt(x, z) > 0.2 || !off(x, z, gap)) return;
+    const on = world.surfaceAt(x, z);
+    if (on !== 'grass' && !(rock && on === 'rock') || world.capAt(x, z) > 0.2 || !off(x, z, gap)) return;
     world.PLANTS.push([x, z, Math.round(size * 100) / 100, kind]);
   };
   const from = (list, share, salt, go) => { const n = list.length; for (let i = 0; i < n; i++) { const [x, z] = list[i], r = hash(x * 1.31 + salt, z * 0.77 - salt); if (r < share) go(x, z, r / share, hash(z + salt, x)); } };
@@ -479,6 +512,25 @@ export function layUndergrowth() {
   const drift = (share, salt, kind, n, wide) => from(old, share, salt, (x, z, a, b) => { for (let k = 0; k < n; k++) { const t = a * 6.28 + k * 2.4, r = wide * Math.sqrt((k + 0.4 + 0.5 * b) / n); add(x + Math.sin(t) * r, z + Math.cos(t) * r, 0.65 + 0.6 * hash(x + k, z), kind, 0.5); } });
   const old = world.PLANTS.slice(0, had);
   drift(0.05, 7, FLOOR, 5, 2.4); drift(0.035, 17, 0, 5, 3); drift(0.02, 23, 1, 4, 2.2); drift(0.03, 29, 6, 5, 2);   // the floor's own, ferns, berries, and sedge and spring flowers
+  // The desert has little of its own standing to grow beside, so there it is sown over the open ground, thinner on bare rock. A map can say
+  // where instead: places.desert, circles of 'joshua' (an open grove), 'cactus' (a garden) or 'scrub'.
+  const DRY = { desert: 1, slabs: 1, wash: 0.8 }, SOWN = [FLOOR, 8, FLOOR, 6, 9, 1, UNDER, 7], STEP = 8, BLOCK = 4, rows = Math.ceil(world.HALF / STEP / BLOCK);
+  const sow = (x, z, r, kinds) => { const kind = kinds[Math.floor(hash(z * 1.3, x * 2.1) * kinds.length)]; for (let k = 0; k < (kind === 6 || kind === 7 ? 3 : 1 + (r < 0.1)); k++) add(x + 1.1 * k * Math.sin(r * 40 + k), z + 1.1 * k * Math.cos(r * 40 + k), 0.7 + 0.6 * hash(x + k, z), kind, 1.2, true); };
+  if (world.GARDENS) for (const g of world.GARDENS) {
+    const n = Math.round(g.r * g.r * (g.k === 'cactus' ? 0.16 : g.k === 'scrub' ? 0.13 : 0.06));
+    for (let i = 0; i < n; i++) { const a = i * 2.39996, d = g.r * Math.sqrt((i + 0.5) / n); sow(g.x + Math.sin(a) * d + hash(i, g.x), g.z + Math.cos(a) * d + hash(g.z, i), hash(i, g.z), g.k === 'cactus' ? [1, 3, 9, 11, 11, 10, 8] : g.k === 'scrub' ? [2, 6, 7, 8, 9] : [2, 6, 11, 7]); }
+    if (g.k === 'joshua') for (let i = 0, n = Math.max(2, Math.round(g.r * g.r / 70)); i < n; i++) {
+      const a = i * 2.39996 + 1, d = g.r * Math.sqrt((i + 0.6) / n) * 0.92, x = +(g.x + Math.sin(a) * d).toFixed(1), z = +(g.z + Math.cos(a) * d).toFixed(1);
+      if (['grass', 'rock'].includes(world.surfaceAt(x, z)) && off(x, z, 2.5)) world.TREES.push([x, z, +(0.5 + 0.45 * hash(x, z)).toFixed(2), 0, 'joshua']);
+    }
+  } else for (let I = -rows; I < rows; I++) for (let J = -rows; J < rows; J++) {
+    const cx = (I + 0.5) * STEP * BLOCK, cz = (J + 0.5) * STEP * BLOCK, dry = DRY[countryAt(cx, cz)];
+    if (dry) for (let i = I * BLOCK; i < (I + 1) * BLOCK; i++) for (let j = J * BLOCK; j < (J + 1) * BLOCK; j++) {
+      const r = hash(i * 3.7, j * 1.9), x = (i + hash(j, i)) * STEP, z = (j + hash(i + 5, j)) * STEP;
+      if (r > 0.55 * dry || r > 0.16 * dry && world.surfaceAt(x, z) === 'rock' || Math.abs(world.height(x + 1, z) - world.height(x - 1, z)) > 1.1) continue;
+      sow(x, z, r, SOWN);
+    }
+  }
   from(world.TREES, 0.16, 11, (x, z, a, b) => add(x + Math.sin(a * 6.28) * (0.7 + 0.5 * b), z + Math.cos(a * 6.28) * (0.7 + 0.5 * b), 0.8 + 0.6 * b, TOADSTOOL, 0.4));
   return world.PLANTS.length - had;
 }

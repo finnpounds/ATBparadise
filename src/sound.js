@@ -760,6 +760,16 @@ export function createSound() {
     horn(vol, low = 1) { for (const f of [196, 247]) blip({ type: 'triangle', freq: f / low, to: f / low * 0.98, len: 1.5, vol: 0.2 * vol, wet: 0.4 }); },
     ratchet() { for (let i = 0; i < 4; i++) blip({ at: i * 0.05, noise: true, freq: 2300, len: 0.02, vol: 0.16 }); blip({ type: 'triangle', freq: 310, to: 240, len: 0.09, vol: 0.07 }); },
     pickup() { [660, 880, 1320].forEach((freq, i) => blip({ type: 'sine', at: i * 0.09, freq, len: 0.22, vol: 0.2, wet: 0.2 })); },
+    // Picking (foraging.js): a rustle of leaves, then what you came for: a berry's soft pop, a mushroom's squeak and snap, a nut's knock, a leaf's snip.
+    forage(kind = 'berry') {
+      const v = () => 0.9 + 0.2 * Math.random();
+      for (let i = 0; i < 4; i++) blip({ at: i * 0.045 * v(), noise: true, freq: 3600 * v(), len: 0.05, vol: 0.05 + 0.02 * (i % 2) });
+      if (/mushroom|truffle/.test(kind)) { blip({ at: 0.16, type: 'sine', freq: 420 * v(), to: 640, len: 0.06, vol: 0.09 }); blip({ at: 0.22, noise: true, freq: 1500, len: 0.03, vol: 0.16 }); }
+      else if (/nut|cactus|tropic|apple/.test(kind)) { blip({ at: 0.17, type: 'triangle', freq: 300 * v(), to: 180, len: 0.05, vol: 0.2 }); blip({ at: 0.27, type: 'triangle', freq: 360 * v(), to: 210, len: 0.05, vol: 0.14 }); }
+      else if (/tea|herb|green|onion/.test(kind)) for (const at of [0.17, 0.27]) blip({ at, noise: true, freq: 5200, len: 0.02, vol: 0.16 });
+      else for (const at of [0.16, 0.23, 0.31]) blip({ at, type: 'sine', freq: 520 * v(), to: 900, len: 0.05, vol: 0.12, wet: 0.1 });
+    },
+    page() { blip({ noise: true, freq: 2600, len: 0.12, vol: 0.06 }); blip({ at: 0.13, type: 'sine', freq: 988, len: 0.18, vol: 0.08, wet: 0.2 }); },   // a leaf turned in the field guide
     tuneUp() {      // a ratchet, then a clean ping
       for (let i = 0; i < 7; i++) blip({ at: i * 0.07, noise: true, freq: 3000, len: 0.02, vol: 0.2 });
       blip({ type: 'sine', at: 0.55, freq: 1760, len: 0.5, vol: 0.15, wet: 0.2 });

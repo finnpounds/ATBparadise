@@ -55,6 +55,8 @@ import { doorAt, isOpen } from './mainstreet.js';
 import { VIEWS } from './viewpoints.js';
 import { STREET } from './towns.js';
 import { DRAWS } from './drawbridges.js';
+import { EDIBLE, cookable, needWords, recipeOf, recipesWith } from './forage.js';
+import { patchIcon } from './foraging.js';
 import { BEERS, SMOKES, SNACKS, COFFEES, HOUSE_BEER, HOUSE_SMOKE, sipsOf, lightWord, STORE as COUNTER, AISLES, BOWL_G, PAPERS, papersOf, weedFor, rolledAs, GROW_G, pantry, addBeer, addSmoke, kinds, count, openSnack, bite as takeBite, openCoffee, sipCoffee, meals, canCook, cook, cookTime, canRoll, spliffTobacco, addWeed, strainOf, roll as rollUp, rollTime, grams } from './snacks.js';
 import { did } from './awards.js';
 import * as US from './units.js';
@@ -75,7 +77,7 @@ export function kendamaDone(state) {
 }
 // Each dominoes table has its regular (TABLES in venues.js): Dot at the café.
 
-export function createActivities({ heliCalls = () => false, renderer, talked = () => {}, speech, chat = () => null, sat = () => {}, dares, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, chart, take, openShed = () => {}, phone, mail, boatOffer, fell = () => false, water = null, drawBike = () => {}, sky }) {
+export function createActivities({ forage = null, heliCalls = () => false, renderer, talked = () => {}, speech, chat = () => null, sat = () => {}, dares, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, chart, take, openShed = () => {}, phone, mail, boatOffer, fell = () => false, water = null, drawBike = () => {}, sky }) {
   // What can be in the hand (snacks.js): a beer, a smoke (a cigarette, a rollie, a joint or a bowl), a snack, a coffee to go.
   // Each has what is left of the open one (0 to 1) in its own place on the save.
   const HANDS = ['beer', 'smoke', 'snack', 'coffee'];
@@ -555,6 +557,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     if (b.t >= STOOP.touch && b.fn) { const f = b.fn; b.fn = null; f(); }
     if (b.t >= STOOP.T) bod.stoop = null;
   }
+  function pickNow(crop) { mode.picking = true; if (!bod.stoop) reachDown(() => { if (!forage.pick(crop)) mode.picking = false; }); }
   const soft = x => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
   // What a hand has to show (meDo.what, meDo.left), with its kind and what is left of it. A mug is the fire's or the café's.
   const showing = what => what === 'coffee' ? { what, id: COFFEES[state.now?.coffee]?.cup === 'mug' ? state.now.coffee : 'stove', left: meDo.full ?? state.cup ?? 1 }
@@ -4568,6 +4571,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     const tub = !near && !pal && !shed ? tubBy(p.x, p.z) : null, bench = benchBy(p.x, p.z);
     const upTo = bench && pal?.name !== 'A work order' && Math.hypot(bench.x - p.x, bench.z - p.z) < 1;   // right up to a bench: it comes before whoever stands by it, and the bike
     const seatBy = upTo || (!near && !pal && !shed && !tub) ? bench : null;
+    const crop = !pal?.place && !shed && !high && !mode.sink ? forage?.near(p.x, p.z, 1.7) : null;   // something to pick at your feet (foraging.js): it comes before the bike left by it
     const inWater = mode.sink > 0.3, rope = !pal && !inWater ? holeAt(p.x, p.z) : null;   // by a swimming hole's stand: the rope comes before the bike left by it
     const store = !pal && !shed && atStore(p.x, p.z, 3.2);
     const post = !pal && !shed && !store && !near && mail?.at(p.x, p.z, 2.4);   // the store's door comes before the bike leant by it (Esc or ◯ still gets on)
@@ -4599,7 +4603,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     let nothing = true;                            // that ✕ would do here
     {                                              // the chip under the middle of the view: what ✕ does here, and what the hand does
       let aSay = offered ? `Take it · ${offered.o.label}` : chat && !(tree && tree !== hang?.a) ? `Talk to ${chat.name}` : tree && tree !== hang?.a ? 'Tie a strap round this tree' : upTo ? 'Sit down and look' : pal?.place ? bid(pal.say) : store ? `Go into ${SHOP.name}` : post ? 'Mail your finds home'
-        : rope ? 'Take the rope' : near ? 'Get on the bike' : pal ? `Hang out with ${pal.name}` : shed === 'work' ? 'Work on your bikes' : shed === 'couch' ? 'Sit by the fire' : tub ? 'Get in for a soak' : seatBy ? 'Sit down and look' : '';
+        : rope ? 'Take the rope' : crop ? `Pick ${forage.words(crop)}` : near ? 'Get on the bike' : pal ? `Hang out with ${pal.name}` : shed === 'work' ? 'Work on your bikes' : shed === 'couch' ? 'Sit by the fire' : tub ? 'Get in for a soak' : seatBy ? 'Sit down and look' : '';
       const reach = gear.hand === 'axe' ? treeInReach(p.x, p.z, 1.6) : null;
       const useSay = gear.hand === 'para' ? paraglide.say(paraFrom()).words : gear.hand === 'axe' ? (reach ? (fellable(reach) ? 'Fell this tree' : '') : '') : gear.hand === 'disc' ? (!warpOn() ? `Throw the ${disc().name}` : scouted() ? `Teleport down that line, ${US.feet(scouted().far)}` : 'Throw it and go there') : gear.hand === 'sling' ? `Raise the ${sling().name}` : gear.hand === 'rifle' && myRifle() ? `Shoot steel with the ${myRifle().name}` : gear.hand === 'shotgun' && myShotgun() ? `Shoot clays with the ${myShotgun().name}` : gear.hand === 'kendama' ? 'Play kendama'
         : gear.hand === 'camera' ? 'Take a picture' : gear.hand === 'glass' ? 'Look through the binoculars' : gear.hand === 'rod' ? (fishing.offer(p.x, p.z) ? 'Cast from here' : '') : '';
@@ -4612,6 +4616,8 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     const discs = gear.hand === 'disc' && hasTeleport(), swap = putDown && discs;   // R1 or X is the disc's switch while one is in hand,
     if (swap) warpSwitch();                          // at once, even in the moment after a throw
     if ((mode.wait -= dt) > 0) { wasA = aim.a; wasB = aim.b; wasAct = aim.act; wasBag = bagKey; return; }
+    if (!aim.act) mode.picking = false;
+    else if (mode.picking && !bod.stoop && wasAct) { if (crop) pickNow(crop); else mode.picking = false; }   // held, one handful after another
     if (swap) { /* that was the press */ }
     else if (inWater && !(use && discs && warpOn()) && !(act && pal?.wet) && (act || sitPress || use || putDown || (bagKey && !wasBag))) toast('Swim ashore first.', 1.5);   // both hands are swimming
     else if (sitPress) bench ? sitOnBench(bench) : sitHere();
@@ -4622,7 +4628,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
       else if (tree && tree !== hang.a) tieStrap(tree);
       else if (chat) talkWith(chat);
       else if (upTo) sitOnBench(bench);
-      else if (pal?.place) pal.go(p.x, p.z, me.rotation.y); else if (store) openStore(); else if (post) mail.open(post); else if (rope) takeRope(rope); else if (near) mountUp(); else if (pal) pal.go(p.x, p.z, me.rotation.y); else if (shed === 'work') openShed(); else if (shed === 'couch') sitOnCouch(); else if (tub) soak(tub); else if (seatBy) sitOnBench(seatBy);
+      else if (pal?.place) pal.go(p.x, p.z, me.rotation.y); else if (store) openStore(); else if (post) mail.open(post); else if (rope) takeRope(rope); else if (crop) pickNow(crop); else if (near) mountUp(); else if (pal) pal.go(p.x, p.z, me.rotation.y); else if (shed === 'work') openShed(); else if (shed === 'couch') sitOnCouch(); else if (tub) soak(tub); else if (seatBy) sitOnBench(seatBy);
     }
     else if (use) { if (!useHand()) toast(`Nothing in hand. ${aim.pad ? 'D-pad ◀ ▶' : fingers() ? 'The bag' : 'A number key or the mouse wheel'} picks something to carry.`, 4); }
     else if (putDown) putCan();
@@ -4777,14 +4783,14 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     if (mode.seat.cook) { toast('Something is on the stove already.', 2); return; }
     if (fire) {                                    // a fish on a green stick over the flames
       mode.seat.cook = { what, t: 0, T: cookTime(what), fire };
-      spit.visible = true;
-      toast('The fish on a stick over the fire.', 2.5);
+      spit.visible = what === 'fish' || what === 'trout';
+      toast(spit.visible ? 'The fish on a stick over the fire.' : `${SNACKS[what].name}, in the edge of the fire.`, 2.5);
       return;
     }
     if (!mode.seat.stove) stoveOut();
     mode.seat.cook = { what, t: 0, T: cookTime(what) };
     sound.stove?.();
-    toast(what === 'coffee' ? 'A pot of coffee on the stove.' : `${SNACKS[what].name} on the stove.`, 2.5);
+    toast(what === 'coffee' ? 'A pot of coffee on the stove.' : `${(SNACKS[what] ?? COFFEES[what]).name} on the stove.`, 2.5);
   }
   // A pot of coffee, and each camp food or kept fish in the bag, on the Food and smokes page and among the sitting tiles. Picked
   // standing, you sit down to cook it.
@@ -4794,12 +4800,18 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     return { icon: '☕', name: 'Brew coffee', note: why || `A pot of beans into the mug · ${state.beans} pot${state.beans > 1 ? 's' : ''} of beans left`, go: !why && (() => startCook('coffee')) };
   }
   function mealTiles() {
-    const sit = mode.seat ? '' : 'Sits you down: ';
-    return meals(state).map(([id, n]) => {
+    const sit = mode.seat ? '' : 'Sits you down: ', go = id => () => { if (!mode.seat) sitHere(); if (mode.seat) startCook(id); };
+    // What can be made of what was picked (forage.js) with what is in the bag, and what is in it to cook with.
+    const wild = cookable(state).map(([id, r]) => {
+      const fire = r.fire && anyFire(), why = onStove() || canCook(state, id, { fire }), tea = !!r.sips;
+      return { icon: tea ? '🍵' : '🍳', name: `${tea ? 'Brew' : 'Cook'} ${r.name[0].toLowerCase()}${r.name.slice(1)}`.replace('top Ramen', 'Top Ramen'), note: why || `${sit}${needWords(r.needs)} · ${cookTime(id)} s ${fire ? 'over the fire' : 'on the stove'}, then ${r.sips ? `${r.sips} sips` : `${r.bites} bites`}`, go: !why && go(id) };
+    });
+    const larder = Object.entries(pantry(state).forage ?? {}).filter(([id, n]) => n > 0 && EDIBLE[id]).map(([id, n]) => ({ icon: patchIcon(id), name: `${EDIBLE[id].one} ×${n}`, note: `For cooking: ${recipesWith(id).map(r => r.name[0].toLowerCase() + r.name.slice(1)).slice(0, 3).join(', ') || 'something'}`, go: null }));
+    return [...wild, ...larder, ...meals(state).map(([id, n]) => {
       const K = SNACKS[id], fire = K.fire && anyFire(), why = onStove() || (K.fire && !fire && !state.stove ? 'It takes a fire that is going, yours or anyone\'s, or a camp stove' : canCook(state, id, { fire }));
       return { icon: id === 'fish' ? '🐟' : '🍜', name: `Cook ${id === 'fish' ? 'a fish' : K.name.replace(/, a can$/, '')}${n > 1 ? ` ×${n}` : ''}`,
-        note: why || `${sit}${K.cook} s ${fire ? 'on a stick over the fire' : 'on the stove'}, then ${K.bites} bites`, go: !why && (() => { if (!mode.seat) sitHere(); if (mode.seat) startCook(id); }) };
-    });
+        note: why || `${sit}${K.cook} s ${fire ? 'on a stick over the fire' : 'on the stove'}, then ${K.bites} bites`, go: !why && go(id) };
+    })];
   }
   // The sitting menu's tiles, first in the bag: get up, the stove, coffee, each camp food in the bag. Standing, a tile to sit.
   function seatTiles() {
@@ -4882,8 +4894,9 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
       const what = s.cook.what, fire = s.cook.fire;
       s.cook = null; spit.visible = false;
       if (cook(state, what, { fire })) {
-        inHand(what === 'coffee' ? 'coffee' : 'snack');
-        toast(what === 'coffee' ? `Coffee's ready, in the mug. ${aim.pad ? 'L3' : 'T'} takes a sip.` : what === 'fish' ? `The fish is done, crisp off the ${fire ? 'stick' : 'pan'}. ${aim.pad ? 'L3' : 'Y'} takes a bite.` : `${SNACKS[what].name}, hot from the pot. ${aim.pad ? 'L3' : 'Y'} takes a bite.`, 3.5);
+        inHand(what === 'coffee' || COFFEES[what] ? 'coffee' : 'snack');
+        const wild = recipeOf(what);
+        toast(wild ? `${wild.name}. ${wild.say} ${aim.pad ? 'L3' : wild.sips ? 'T' : 'Y'} takes a ${wild.sips ? 'sip' : 'bite'}.` : what === 'coffee' ? `Coffee's ready, in the mug. ${aim.pad ? 'L3' : 'T'} takes a sip.` : what === 'fish' ? `The fish is done, crisp off the ${fire ? 'stick' : 'pan'}. ${aim.pad ? 'L3' : 'Y'} takes a bite.` : `${SNACKS[what].name}, hot from the pot. ${aim.pad ? 'L3' : 'Y'} takes a bite.`, 3.5);
         save();
       }
     }
@@ -4891,7 +4904,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     const rest = fingers() ? '' : ` · ${aim.pad ? 'R3' : 'C'} ${fp() ? 'third' : 'first'} person · ${aim.pad ? '✕' : 'Space'} gets up`;   // on touch the buttons say so themselves
     const both = second === 'smoke' && going(holding) ? `${HAND_WORD[holding][0].toUpperCase() + HAND_WORD[holding].slice(1)} and ${smokeKind(state).one}` : going(holding) ? HAND_WORD[holding][0].toUpperCase() + HAND_WORD[holding].slice(1) : '';
     panel.textContent = `${s.couch ? 'On the couch by the fire drum' : s.tub ? `Soaking in ${s.tub.replace(/^The /, 'the ')}` : s.bench ? s.bench : s.chair ? `In your ${CHAIRS[s.chair].name}` : 'Sat on the ground'}${state.settings.daynight ? ` · ${hhmm(state.clock)}` : ''}`
-      + (s.cook ? ` · ${s.cook.what === 'coffee' ? 'coffee brewing' : `${SNACKS[s.cook.what].name} cooking`}… ${Math.ceil(s.cook.T - s.cook.t)} s` : '')
+      + (s.cook ? ` · ${s.cook.what === 'coffee' ? 'coffee brewing' : `${(SNACKS[s.cook.what] ?? COFFEES[s.cook.what]).name} cooking`}… ${Math.ceil(s.cook.T - s.cook.t)} s` : '')
       + (both ? ` · ${both} in hand` : '') + (offered ? ` · ${offered.o.label}: ${X} takes it` : mateBy ? ` · ${X} talks to ${mateBy.r.name}${rest}` : ` · ${BAG} the bag${rest}`);
     panel.style.display = 'block';
     const act = aim.act && !wasAct, up = aim.a && !wasA;
@@ -4980,7 +4993,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
       if (open && !list.some(([id]) => id === open)) list.unshift([open, 0]);
       for (const [id, n] of list) {
         const K = KINDS[what][id] ?? {}, isOpen = id === open, nm = K.short ?? K.name ?? id;
-        const icon = what === 'beer' && K.fizz ? '🍾' : what === 'beer' && K.bottle ? '🍺' : what === 'smoke' && K.vape ? '💨' : what === 'smoke' && K.pipe ? '🫧' : what === 'smoke' && K.weed ? '🌿' : what === 'snack' && K.shape === 'banana' ? '🍌' : what === 'snack' && K.shape === 'ring' ? '🍩' : what === 'snack' && K.shape === 'slice' ? '🍕' : what === 'coffee' && K.cup === 'can' ? '🥫' : ICON[what];
+        const icon = what === 'beer' && K.fizz ? '🍾' : what === 'beer' && K.bottle ? '🍺' : what === 'smoke' && K.vape ? '💨' : what === 'smoke' && K.pipe ? '🫧' : what === 'smoke' && K.weed ? '🌿' : what === 'snack' && K.foraged ? patchIcon(id) : what === 'snack' && K.shape === 'banana' ? '🍌' : what === 'snack' && K.shape === 'ring' ? '🍩' : what === 'snack' && K.shape === 'slice' ? '🍕' : what === 'coffee' && K.cup === 'can' ? '🥫' : ICON[what];
         out.push({ sub: SUB[what], icon, name: `${nm}${n ? ` ×${n}` : ''}`, note: `${isOpen ? 'Open now · ' : ''}${K.name ?? nm}${what === 'beer' ? ` · ${K.abv}%` : ''}${K.weed ? ' · gets you high: tricks pay more, snacks count double' : ''}${K.vape ? ` · ${K.drags} hits a session` : ''}${K.fizz ? ` · ${K.sips} sips a bottle` : ''}`,
           go: () => {
             (state.now.want ??= {})[what] = id;

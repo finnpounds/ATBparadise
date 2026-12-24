@@ -344,20 +344,21 @@ export function showing(kind, now, h = 0.5) {
 }
 export const shows = (part, s) => part === LEAF ? s.leaf : part === FLOWER ? s.flower : part === TWIG ? s.twig : part === FRUIT ? s.fruit : part === SCAPE ? s.flower || s.fruit : true;
 
-// Bakes plants into arrays. things: [x, z, size, id, more]; more: { kind, y, dots (how many of its fruit are left), only }.
+// Bakes plants into arrays. things: [x, z, size, id, more]; more: { kind, y, dots (how many of its fruit are left), gone }.
 const material = Object.assign(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }), { defines: { LEAFY: '', WL_SWAY: '' } });   // LEAFY: lit through from behind (sky.js)
 const AUTUMN_NOW = { leaves: 1, turn: 0, fresh: 0, snow: 0, t: 4.5 };
 export function* bake(things, season) {
-  const plan = [], ends = [];
+  const plan = [], ends = [], fruit = new Map();
   let count = 0;
   for (const [x, z, size, id, more] of things) {
+    if (more?.gone) { ends.push(count / 3); continue; }
     const s = shapeOf(id, more?.kind), h = hash(x, z), now = season?.at(x, z) ?? AUTUMN_NOW, see = showing(s.kind, now, hash(z, x * 1.7));
-    if (see) { plan.push([x, z, size, s, h, now, see, more]); for (let p = 0; p < PARTS; p++) if (s.parts[p] && shows(p, see)) count += s.parts[p].pos.length; }
+    if (see) { plan.push([x, z, size, s, h, now, see, more, ends.length]); for (let p = 0; p < PARTS; p++) if (s.parts[p] && shows(p, see)) count += s.parts[p].pos.length; }
     ends.push(count / 3);
   }
   const pos = new Float32Array(count), col = new Float32Array(count), up = new Float32Array(count / 3);
   let o = 0, done = 0;
-  for (const [x, z, size, s, h, now, see, more] of plan) {
+  for (const [x, z, size, s, h, now, see, more, nth] of plan) {
     const k = s.kind, turn = h * TAU, cos = Math.cos(turn), sin = Math.sin(turn), sx = size * (0.88 + 0.24 * hash(z, x)), sy = size * (0.84 + 0.32 * hash(x + 1, z)), y = more?.y ?? world.height(x, z) - 0.04;
     const pick = (list, m) => list[Math.floor(h * m % 1 * list.length)], own = 0.9 + 0.2 * (h * 13.7 % 1), low = s.tall < 0.4, dust = 0.7 * now.snow * (k.shape[0] === 'grass' || k.shape[0] === 'reeds' ? 0.5 : 1);
     LEAVES.copy(pick(s.c, 7.3));
@@ -373,10 +374,11 @@ export function* bake(things, season) {
       if (!part || !shows(p, see)) continue;
       one.copy(p === LEAF ? LEAVES : p === WOOD || p === TWIG ? pick(s.wood, 2.3) : p === FLOWER ? pick(s.flower, 11.9) : p === FRUIT ? pick(s.fruit, 5.9) : p === STEM || p === SCAPE ? (k.w ? pick(s.wood, 2.3) : k.stem === undefined ? LEAVES : pick(s.stem, 1.7)) : pick(s.spot, 1.3));
       if (p !== LEAF && !(p === STEM && k.stem === undefined)) one.lerp(SNOWED, dust * 0.5);
+      if (p === FRUIT) fruit.set(nth, [o / 3, (o + part.pos.length) / 3]);
       const kinds = p === FRUIT ? s.fruit : null, base = one.clone(), gone = more?.dots;
       for (let i = 0; i < part.pos.length; i += 3) {
         const v = i / 3, dot = part.dot[Math.floor(v / 3)];
-        if (gone !== undefined && p === FRUIT && dot >= gone || more?.caps !== undefined && dot >= more.caps && k.fixed) { pos[o] = x; pos[o + 1] = y; pos[o + 2] = z; o += 3; continue; }   // picked: folded away
+        if (gone !== undefined && p === FRUIT && dot >= gone) { pos[o] = x; pos[o + 1] = y; pos[o + 2] = z; o += 3; continue; }   // picked: folded away
         const px = part.pos[i] * sx, py = part.pos[i + 1] * sy, pz = part.pos[i + 2] * sx, lit = part.lit[v] * own;
         pos[o] = x + px * cos + pz * sin; pos[o + 1] = y + py; pos[o + 2] = z - px * sin + pz * cos;
         up[o / 3] = k.fixed ? 0 : Math.min(low ? 0.3 : 1.6, py * py);         // how far it sways in the wind (sky.js)
@@ -395,7 +397,7 @@ export function* bake(things, season) {
   geo.computeBoundingSphere();
   const mesh = new THREE.Mesh(geo, material);
   mesh.receiveShadow = true;
-  mesh.userData.ends = ends;
+  mesh.userData.ends = ends; mesh.userData.fruit = fruit;   // where each plant ends in it, and which of it is a plant's fruit
   return mesh;
 }
 const allOf = steps => { let s; do s = steps.next(); while (!s.done); return s.value; };
@@ -406,7 +408,7 @@ export const bakeNow = (things, season) => allOf(bake(things, season));
 const shrubSize = (id, size) => size * Math.min(1.1, 1.35 / shapeOf(id).tall);
 let byTile = null;
 function sortOut(size) {
-  byTile = new Map();
+  byTile = new Map(); side = size;
   const put = (x, z, s, id, order) => {
     if (world.underFloor(x, z)) return;                                // not up through a lift station's floor
     const key = `${Math.floor(x / size) * size},${Math.floor(z / size) * size}`;
@@ -422,11 +424,32 @@ export function* plantsFor(tx, tz, size, season = null) {
   if (!byTile) { sortOut(size); yield; }
   const list = byTile.get(`${tx},${tz}`);
   if (!list) return null;
-  const mesh = yield* bake(list.map(p => p.slice(0, 4)), season);
+  const mesh = yield* bake(list.map(p => [p[0], p[1], p[2], p[3], picked(p[0], p[1], p[3])]), season);
   if (!mesh) return null;
+  live.set(list, mesh);
+  mesh.geometry.addEventListener('dispose', () => { if (live.get(list) === mesh) live.delete(list); });
   const till = order => { let n = 0; list.forEach((p, i) => { if (p[4] <= order) n = mesh.userData.ends[i]; }); return n; };
   mesh.userData.till = [till(0), till(1), Infinity];
   return mesh;
+}
+// The plants within r metres of a spot, nearest first: [x, z, size, id]. And one of them picked over, in the tile as it is drawn now: its fruit
+// gone, or the whole of it if it is the plant itself that is picked. `picked` says it of a tile yet to be made (foraging.js sets it).
+const live = new Map();
+let picked = () => undefined, side = 0;
+export function whenPicked(fn) { picked = fn; }
+export function plantsBy(x, z, r) {
+  if (!byTile || !side) return [];
+  const out = [];
+  for (let i = Math.floor((x - r) / side); i <= Math.floor((x + r) / side); i++) for (let j = Math.floor((z - r) / side); j <= Math.floor((z + r) / side); j++)
+    for (const p of byTile.get(`${i * side},${j * side}`) ?? []) { const d = Math.hypot(p[0] - x, p[1] - z); if (d < r) out.push([d, p]); }
+  return out.sort((a, b) => a[0] - b[0]).map(([, p]) => p);
+}
+export function strip(plant, whole = false) {
+  const list = byTile?.get(`${Math.floor(plant[0] / side) * side},${Math.floor(plant[1] / side) * side}`), mesh = live.get(list), i = list?.indexOf(plant);
+  if (!mesh || !(i >= 0)) return;
+  const [a, b] = whole ? [mesh.userData.ends[i - 1] ?? 0, mesh.userData.ends[i]] : mesh.userData.fruit.get(i) ?? [0, 0], pos = mesh.geometry.attributes.position;
+  for (let v = a; v < b; v++) pos.setXYZ(v, plant[0], world.height(plant[0], plant[1]) - 0.1, plant[1]);
+  pos.needsUpdate = true;
 }
 // far: metres to the tile's middle. Where all its shrubs have become blobs again (main.js, 58 m) only what stands tall is drawn.
 export function thin(mesh, far) { const t = mesh.userData.till; if (t) mesh.geometry.setDrawRange(0, t[far > 130 ? 0 : 2]); }

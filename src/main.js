@@ -143,6 +143,10 @@ import { layMainStreet } from './mainstreet.js';
 import { layTowns, STREET, TOWNS } from './towns.js';
 import { buildStreet } from './cityMesh.js';
 import { clearThings } from './clearance.js';
+import { layForage, EDIBLE } from './forage.js';
+import { layBogs } from './bogland.js';
+import { createBogs } from './bogs.js';
+import { createForaging, patchIcon } from './foraging.js';
 import { layFloors, ferryDock, farDock } from './floors.js';
 import { createMachineMesh } from './machineMesh.js';
 import { layRail, RAIL, HOUSE } from './railway.js';
@@ -198,6 +202,8 @@ layMainStreet();         // the counters along its streets (mainstreet.js)
 world.layTowers();       // the lookout towers' stairs, for feet (towers.js)
 clearThings();           // then whatever tree, bush or fern grows through any of it comes out (clearance.js)
 layFloors();             // and now that nothing more is to be placed, what is built over the ground is there to stand on (floors.js)
+layBogs();               // the cranberry beds, on ground nothing else wanted (bogland.js)
+layForage();             // and what there is to pick by the trails, on ground that is still open (forage.js)
 
 const bareAt = (x, z) => world.height(x, z, false);   // the ground under any floor: what a platform, a porch or a dock is drawn from
 
@@ -2742,7 +2748,10 @@ function parkPose(p) {
 }
 const swimHoles = createSwimHoles({ scene });   // the rope swings by the water, and the splashes (swimMesh.js)
 window.swimHoles = swimHoles;   // for poking at from the browser console
-const activities = createActivities({ heliCalls: () => heliCallable(state), renderer, talked, speech: { more: free => moreSaid(free), next: () => nextSaid(), say: (...a) => talkCard(...a) }, chat: name => repairs.chat(state, name), sat: (x, z) => storyEvents(repairs.sat(state, x, z)), dares: { flew: (...a) => dares.flew(...a), rest: (...a) => dares.rest(...a), touched: (...a) => dares.touched(...a), at: id => { const d = dares.list.find(q => q.id === id); return d && dares.open(d) && asks(d); },
+const forage = createForaging({ scene, state, look: () => look, map: MAP_ID, sound, toast: (...a) => toast(...a), save: () => save(), size: TILE, biomeAt });   // berries, mushrooms and the rest, and the field guide (foraging.js)
+window.forage = forage;
+const bogs = createBogs({ scene, look: () => look });
+const activities = createActivities({ forage, heliCalls: () => heliCallable(state), renderer, talked, speech: { more: free => moreSaid(free), next: () => nextSaid(), say: (...a) => talkCard(...a) }, chat: name => repairs.chat(state, name), sat: (x, z) => storyEvents(repairs.sat(state, x, z)), dares: { flew: (...a) => dares.flew(...a), rest: (...a) => dares.rest(...a), touched: (...a) => dares.touched(...a), at: id => { const d = dares.list.find(q => q.id === id); return d && dares.open(d) && asks(d); },
     target: (x, z) => dares.list.some(d => d.kind === 'hit' && Math.hypot(d.x - x, d.z - z) < 90) }, riderLook: r => personLook(someone(ROSTER.indexOf(r) + 1)), scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, drawBike: dt => poseBike(bikeMesh, bike, false, dt), award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), take, chart: () => fog.reveal(0, 0, world.HALF * 1.5), openShed: () => openParts('garage', true), phone: () => phone(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z), fell: (t, away, done) => fellTreeMesh(t, away, done), water: swimHoles, sky: () => flying.sky });
 window.activities = activities;   // the same
 // Boats (boating.js, boats.js): the canoes by the water, the Oru carried on the bike, the sailboats; afloat, a frame of its own.
@@ -4660,6 +4669,8 @@ window.dares = dares;
 function daresNow(dt) {
   const w = activities.standing(), game = activities.game(), carried = liftRide.on() || flying.on() || boating.on() || trains.on() || metro.on() || !!crash, riding = !w && !activities.busy() && !carried;
   dares.tick(dt, w ?? bike, riding ? bike : null);
+  bogs.tick((w ?? bike).x, (w ?? bike).z, dt);
+  forage.tick((w ?? bike).x, (w ?? bike).z, dt, !!w && game === 'foot');
   // Riding, on foot, or with something in hand to throw or shoot; not in the middle of a game or up in the air.
   const s = !sprint && !carried && (riding || w && (!game || ['foot', 'disc', 'shoot'].includes(game))) ? dares.sign(w ?? bike, riding ? bike : null) : null;
   const words = s ? `${s.title}|${s.text}|${s.now}` : '';
@@ -4814,6 +4825,7 @@ function mapMarks(full) {
   for (const m of MOTELS) if (full || Math.hypot(m.x - H.x, m.z - H.z) < 250) marks.push({ x: m.x, z: m.z, color: '#0f766e', icon: '🛏️', kind: 'places', label: full && `${m.name}: a room till morning, ${m.price} caps; a shower, ${SHOWER_PRICE}` });
   for (const s of world.SIGHTS) if ((s.gives || s.fix) && (full ? state.sights?.includes(s.n) : Math.hypot(s.x - H.x, s.z - H.z) < 200))   // on the full map once found
     marks.push({ x: s.x, z: s.z, color: s.fix ? '#ea580c' : '#be185d', icon: s.fix ? '🔧' : s.gives in SNACKS ? '🧺' : '☕', kind: 'places', label: full && `${s.n}: ${s.fix ? 'mends a breakdown and lubes the chain, free' : `${treat(s).name}, help yourself`}` });
+  for (const p of forage.remembered()) if (full || p.ready && Math.hypot(p.x - H.x, p.z - H.z) < 200) marks.push({ x: p.x, z: p.z, color: p.ready ? '#4d7c0f' : '#a8a29e', icon: patchIcon(p.id), kind: 'places', label: full && `${EDIBLE[p.id].one}: your patch${p.ready ? '' : ', nothing on it just now'}` });   // a patch you have picked before
   if (full) for (const d of dares.list) if (state.sights?.includes(d.id)) marks.push({ x: d.x, z: d.z, color: dares.open(d) ? '#c026d3' : '#a8a29e', icon: '🚩', kind: 'dares', label: `${d.title}: ${dares.open(d) ? asks(d) : 'done'}` });
   if (world.POST) marks.push({ x: world.POST.x, z: world.POST.z, color: '#1d3f8f', icon: '📮', kind: 'places', label: full && `${world.POST.name}: mail your finds home, free` });
   for (const m of world.MAILBOXES) if (full || Math.hypot(m.x - H.x, m.z - H.z) < 160) marks.push({ x: m.x, z: m.z, color: '#1d3f8f', kind: 'places', label: full && `Mailbox: mail your finds home, ${MAIL_PRICE.box} cap` });
@@ -5509,6 +5521,8 @@ function offersHere() {
   if (v < 1 && pondlife.turtleHere()) add('carry the box turtle over the trail', () => pondlife.carry(), { small: true });
   if (kitty) add(state.treats > 0 ? `give ${kitty.c.name} a treat (${animals.where() === 'basket' ? 'into the basket' : 'up on your shoulders'})` : `${kitty.c.name} wants a treat`, () => toast(animals.toBasket(kitty), 3), { small: true });
   else if (aboard) add(`let ${aboard.c.name} ${aboard.on === 'basket' ? 'out' : 'down'}`, () => toast(animals.letOut(), 3), { small: true });
+  const crop = v < 1 && out && forage.near(bike.x, bike.z, 3.6, false);
+  if (crop) add(`pick ${forage.words(crop)}`, () => forage.pick(crop), { direct: true });   // leaning out of the saddle: a handful a press
   if (!slow) return first ?? { list: all.slice(0, 1), ask: false };      // rolling by: the first thing, as it comes
   if (big === 1 && (all[0].direct || all[0].card)) return { list: all.slice(0, 1), ask: false };
   return { list: all, ask: all.length > 0 };

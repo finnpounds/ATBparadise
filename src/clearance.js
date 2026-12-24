@@ -185,6 +185,8 @@ function lookUp(list, far) {
 // Metres from a spot to a box on the ground, 0 inside it.
 const away = (b, x, z) => { const dx = x - b.x, dz = z - b.z; return Math.hypot(Math.max(0, Math.abs(dx * b.c - dz * b.s) - b.hw), Math.max(0, Math.abs(dx * b.s + dz * b.c) - b.hd)); };
 
+// Whether nothing built is within r metres of a spot (forage.js): asked of one list, made when it is first wanted after everything stands.
+export function openGround(r) { const near = lookUp(built(), r); return (x, z) => !near(x, z)?.some(b => away(b, x, z) < r); }
 // What a tree reaches into: the first thing in `list`, or undefined. `slack` metres of its reach are let off (check.mjs).
 export function treeIn(t, list, slack = -GAP) {
   const [x, z, size, kind] = t, P = REACH[formOf(t)] ?? PROFILES[kind], far = 3 * size * 1.4 + GAP;
