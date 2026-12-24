@@ -405,7 +405,8 @@ async function people(how) {
       asked.add(who); arrow.over(null); L.tell(''); L.controls(null); held = true; W.v = 0; const f = F[who], q = W.at(), face = Math.atan2(f.want.x - q.x, f.want.z - q.z), l = [q.x, 1.6, q.z], was = f.want.look; W.face = face; W.look = [f.want.x, (f.want.y ?? 0) + 1.55, f.want.z]; f.asked = true; f.want.look = l; const stood = f.want.face; if (['pell', 'captain', 'otto', 'bev', 'sweeper'].includes(who)) f.want.face += clamp(wrapA(face + PI - stood), -1.1, 1.1); murph.to = null; murph.me.visible = true;
       const sx = Math.cos(face), sz = -Math.sin(face), s = sx * from.x + sz * from.z > 0 ? 1 : -1, y = f.want.y ?? 0, sq = f.want.squat ? 0.5 : 0, cam = [V(q.x + sx * s * 0.85 - Math.sin(face) * 1.15, 1.72 + y * 0.3, q.z + sz * s * 0.85 - Math.cos(face) * 1.15), V(f.want.x, y + 1.45 - sq, f.want.z), 40];
       yield* S.shot([camera.position.clone(), V(f.want.x, y + 1.3 - sq, f.want.z), camera.fov], cam, 0.8);
-      if (!at++) { W.more = { talk: true }; yield* S.line('What did you do yesterday?', 2); W.more = {}; } else if (at === 2) { yield* S.line('Yesterday?', 1.1); } else { yield* S.wait(0.3); }
+      // Word for word with the baker: the question and the first answer come back in nine and twelve.
+      if (!at++ || who === 'pell') { W.more = { talk: true }; yield* S.line('What did you do yesterday?', 2); W.more = {}; } else if (at === 2) { yield* S.line('Yesterday?', 1.1); } else { yield* S.wait(0.3); }
       yield* S.wait(0.6); if (f.want.squat || who === 'dot') { f.want.talk = true; } yield* talk(f, names[who][0], 2.8); yield* S.wait(0.5);
       if (who === 'pell') {   // she goes and looks; there has never been any other
         yield* S.wait(0.4); W.more = { talk: true }; yield* S.line('And yesterday’s bread?', 2); W.more = {}; yield* S.wait(0.5);
