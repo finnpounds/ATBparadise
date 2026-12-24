@@ -67,7 +67,7 @@ export function fishMesh(id, inches) {
 // blank in eight joints that bend under load. ----
 const ROD_LOOK = { zebco33: [1.83, 0x1a1a1a, 'spincast'], featherlight: [1.68, 0x8a5a2a, 'spinning'], uglystik: [2.1, 0x1c1c1c, 'spinning', 0xf2f2f2], redington: [2.6, 0x2a3a2a, 'fly'],
   fenglass: [2.6, 0xc89a3a, 'fly'], tenkara: [3.3, 0x111111, 'none'] };
-function rodMesh(id) {
+export function rodMesh(id) {
   const [len, color, reel, tip] = ROD_LOOK[id], root = new THREE.Group(), joints = [], N = 8;
   const m = c => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
   const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.012, 0.32, 8).rotateX(Math.PI / 2), m(0xc8a070)); grip.position.z = -0.02; root.add(grip);
@@ -86,7 +86,7 @@ function rodMesh(id) {
   return { root, joints, end, len };
 }
 // ---- Lures as they look, at the end of the line. Scaled up a little so they can be seen out on the water. ----
-function lureMesh(id) {
+export function lureMesh(id) {
   const L = F.LURES[id], g = new THREE.Group(), m = c => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
   const add = (geo, c, at = [0, 0, 0]) => { const o = new THREE.Mesh(geo, m(c)); o.position.set(...at); g.add(o); return o; };
   if (L.look === 'bobber') { add(new THREE.SphereGeometry(0.035, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), 0xd8261c); add(new THREE.SphereGeometry(0.035, 10, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), 0xf4f4f4); add(new THREE.CylinderGeometry(0.004, 0.004, 0.05, 4), 0xf4f4f4, [0, 0.05, 0]); }

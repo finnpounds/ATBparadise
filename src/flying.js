@@ -18,7 +18,7 @@ const mat = (c, two = false) => mats[c + (two ? 'd' : '')] ??= new THREE.MeshLam
 const box = (g, w, h, d, c, at, turn = [0, 0, 0]) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); o.position.set(...at); o.rotation.set(...turn); o.castShadow = true; g.add(o); return o; };
 const SAILS = [[0xe4572e, 0xf2c14e], [0x2e86ab, 0xf6f5ae], [0x7b2d8b, 0xf2a65a], [0x1b998b, 0xfffd82], [0xd7263d, 0xf4f4f8], [0xf18f01, 0x2e4057], [0x3a86ff, 0xffbe0b]];
 // A hang glider: a swept wing in two colours (nose forward along +z), keel, leading edges, king post and the control frame.
-function gliderMesh([a, b]) {
+export function gliderMesh([a, b]) {
   const g = new THREE.Group(), span = 4.9, nose = 1.5, tail = -1.3, tip = -0.5;
   const tri = (pts, c) => { const t = new THREE.BufferGeometry(); t.setAttribute('position', new THREE.Float32BufferAttribute(pts.flat(), 3)); t.computeVertexNormals(); const o = new THREE.Mesh(t, mat(c, true)); o.castShadow = true; g.add(o); };
   for (const s of [-1, 1]) {
@@ -34,7 +34,7 @@ function gliderMesh([a, b]) {
   return g;
 }
 // The pilot, prone in a harness under the keel: [shirt, legs, skin, hair, cap].
-function pilotMesh([shirt, legs, skin, hair, cap]) {
+export function pilotMesh([shirt, legs, skin, hair, cap]) {
   const g = new THREE.Group();
   box(g, 0.42, 0.26, 0.75, 0x2b2f33, [0, -0.78, -0.1]);              // the harness
   box(g, 0.38, 0.22, 0.5, shirt, [0, -0.76, 0.3]);
