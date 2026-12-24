@@ -561,9 +561,9 @@ export function createRiders(rand = Math.random) {
     if (!on || up.length > 2) return;
     const r = riders.find(r => !r.at && !r.broken && !r.group && !r.goal && !r.race && !r.quest && away(r, you) > 25 && away(r, you) < 110 && r.metres > (r.gazed ?? -1e4) + 400 && !up.some(o => away(r, o) < 40));
     if (!r) return;
-    const side = [r.x + Math.cos(r.heading) * 1.4, r.z - Math.sin(r.heading) * 1.4];
-    r.at = { venue: 'hang', gaze: true, spot: 0, t: 0, left: Infinity, walk: [r.x, r.z], bike: [r.x, r.z], heading: r.heading, facing: face, face, stand: side, joined: false, off: 0 };
-    r.v = 0; r.gazed = r.metres;
+    const off = d => [r.x + Math.sin(r.heading) * 3 + Math.cos(r.heading) * d, r.z + Math.cos(r.heading) * 3 - Math.sin(r.heading) * d];   // rolled to the side of the trail, the rider beyond it
+    r.at = { venue: 'hang', gaze: true, spot: 0, t: 0, left: Infinity, walk: [r.x, r.z], bike: off(1.7), roll: true, heading: r.heading, facing: face, face, stand: off(2.8), joined: false, snap: true, off: 0 };
+    r.gazed = r.metres;
   }
   return { riders, step, mend, join, hang, gaze, settle, leave, headFor, race, go: r => { if (r.race) r.race.going = true; },
     stopRace: r => { r.race = null; snap(r, [r.x, r.z]); place(r, 0); }, onHub: f => { onHub = f; },
