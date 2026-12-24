@@ -42,6 +42,6 @@
   Three lie flat beside the line at first (one or two later): the run stops at the gap, by the sizes, until you stand that one up with the action button. When you have been 130 m from all of it for 45 seconds they stand again, and nobody says who does it. The first time every one is down it pays 25 caps, once (`state.dominoStreet`).
   After the town bell, nine bike bells answer from round corners (`corner` in bells.js). Nothing on screen explains any of it but the 25 caps.
   - Cost, the same view with and without it, heaviest of eight ways round: 5 draw calls, and up to 62,000 triangles at the square and 39,000 on the street, shadows included. Each line is its own instanced mesh; pips are drawn only within 30 m of the line, never into shadows, and nothing of a line past 260 m.
-  - In the second story it is not there in any scene the story holds (`away`, main.js). A chapter where he rides the REAL street himself must call `dominoStreet.show(false)`, and `show(true)` after.
+  - In the second story it is not there in any scene the story holds (`away`, main.js). It is off in the stretches he rides himself too, since some are on the REAL street, unless one asks for it: `extras: { domino: true }` (outdoors.js); after the end it is there.
   - If Spoke Street, the square's fountain or its benches move, look again: check.mjs only knows what is solid, and benches are not. A new map gets a line in `RUNS`.
   - Speed, colours, the hoses, the pay and the missing ones are Claude's. Seen headless only; not felt or heard by Finn.

@@ -4832,7 +4832,7 @@ const dares = createDares({ world, map: MAP_ID, state, say: words => toast(words
   } });
 // Domino Street (dominoStreet.js), on a map that has one.
 const dominoStreet = DOMINOES ? (await import('./dominoStreetMesh.js')).createDominoStreet({ scene, paths: world.PATHS, camera, sound, state, save, earn: (...a) => earn(...a), height: bareAt }) : null;
-if (dominoStreet) { window.dominoStreet = dominoStreet; const flew = dares.flew; dares.flew = (d, a, b, ...r) => { dominoStreet.flew(a, b); return flew(d, a, b, ...r); }; }
+if (dominoStreet) { window.dominoStreet = dominoStreet; dispatchEvent(new Event('extras')); const flew = dares.flew; dares.flew = (d, a, b, ...r) => { dominoStreet.flew(a, b); return flew(d, a, b, ...r); }; }
 window.dares = dares;
 function daresNow(dt) {
   const w = activities.standing(), game = activities.game(), carried = cozy?.on() || liftRide.on() || flying.on() || boating.on() || trains.on() || metro.on() || !!crash, riding = !w && !activities.busy() && !carried;
