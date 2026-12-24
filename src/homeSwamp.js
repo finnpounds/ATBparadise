@@ -60,7 +60,7 @@ export function swamp({ seed = 1, r: wide = 26, level = 0, wet = () => true, cle
   for (let i = 0; i < hummocks; i++) {
     const at = spot(1.7); if (!at) break;
     const [x, z] = at, w = rnd(1, 1.6), moss = one([0x86a83c, 0x7a9a3a, 0xa07a3c, 0x9ab04a]), h = rnd(2.2, 4.6), b = L + w * 0.3;
-    still.push([new THREE.SphereGeometry(w, 9, 4, 0, 6.283, 0, 1.6).scale(1, 0.36, 1), moss, x, L - 0.06, z, 0, d() * 3, 0], [new THREE.SphereGeometry(w * 0.5, 7, 4, 0, 6.283, 0, 1.6).scale(1, 0.5, 1), 0xa8483c, x + w * 0.5, L + 0.08, z - w * 0.3]);   // red sphagnum
+    still.push([new THREE.SphereGeometry(w, 9, 4, 0, 6.283, 0, 1.6).scale(1, 0.36, 1), moss, x, L - 0.06, z, 0, d() * 3, 0], [new THREE.SphereGeometry(w * 0.5, 7, 4, 0, 6.283, 0, 1.6).scale(1, 0.5, 1), 0x8a5a48, x + w * 0.5, L + 0.08, z - w * 0.3]);   // red sphagnum
     white.push([new THREE.SphereGeometry(w * 0.86, 9, 3, 0, 6.283, 0, 1.2).scale(1, 0.4, 1), WHITE, x, L + 0.02, z]);
     still.push(stick([x, L, z], [x, b + h, z], 0.07, 0.02, 0x6a5746));
     for (let k = 0; k < 5; k++) { const u = k / 5, rr = (1 - u) * h * 0.2 + 0.1, y = b + h * (0.24 + u * 0.72), cone = [new THREE.ConeGeometry(rr, h * 0.2, 7), 0, x, y, z, 0, k, 0]; for (const [list, c] of [[green, k % 2 ? 0x86b05a : 0x78a350], [gold, k % 2 ? 0xe2ac34 : 0xd4982a]]) list.push([cone[0].clone(), c, ...cone.slice(2)]); for (let s = 0; s < 3; s++) { const a = s * 2.1 + k; bare.push(stick([x, y - 0.1, z], [x + Math.cos(a) * rr, y - 0.02, z + Math.sin(a) * rr], 0.018, 0.008, 0x7a6654, 3)); } }
