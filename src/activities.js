@@ -39,7 +39,7 @@ import { makeHeld, makeLighter, layHand, openAs, propMesh, dressProp } from './h
 import { createSmoke } from './smoke.js';
 import { createWalker, stepWalker, gait, behind, drift as lookDrift } from './footwork.js';
 import { aimGrip, makeAimHands, raise, kick, flick, atRest, sway } from './aimhands.js';
-import { idle, stance, inAir, swing as swingOff, stoop, STOOP, STOOPED, thrower, throwing, working, kneel, KNEEL, catching, lying, CHEW, biting, chewing, FLING, flinging } from './bodywork.js';
+import { idle, stance, inAir, swing as swingOff, stoop, STOOP, STOOPED, thrower, throwing, working, kneel, KNEEL, catching, lying, CHEW, biting, chewing, FLING, flinging, CALL, calling } from './bodywork.js';
 import { footFirst } from './views.js';
 import { hasTeleport, landAt, onLine, FLIES } from './teleport.js';
 import { riderScale, remarkOn } from './apparel.js';
@@ -75,7 +75,7 @@ export function kendamaDone(state) {
 }
 // Each dominoes table has its regular (TABLES in venues.js): Dot at the café.
 
-export function createActivities({ renderer, talked = () => {}, speech, chat = () => null, sat = () => {}, dares, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, chart, take, openShed = () => {}, phone, mail, boatOffer, fell = () => false, water = null, drawBike = () => {}, sky }) {
+export function createActivities({ heliCalls = () => false, renderer, talked = () => {}, speech, chat = () => null, sat = () => {}, dares, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, chart, take, openShed = () => {}, phone, mail, boatOffer, fell = () => false, water = null, drawBike = () => {}, sky }) {
   // What can be in the hand (snacks.js): a beer, a smoke (a cigarette, a rollie, a joint or a bowl), a snack, a coffee to go.
   // Each has what is left of the open one (0 to 1) in its own place on the save.
   const HANDS = ['beer', 'smoke', 'snack', 'coffee'];
@@ -374,6 +374,11 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
   // middle, what goes in it in crumbs, the tip, the grinder, a cigarette split open, the rolled one and the pipe for a bowl,
   // all in front of the chest between the hands, posed by rollPose. Sizes are real: a paper 7 cm long, stretched for the longer ones (rollLong).
   const rollG = new THREE.Group(); rollG.visible = false; me.add(rollG);
+  // Your cell phone, a little one with keys and a stub of an aerial, its screen lit (a call: bod.call). Its back is -z, its top y.
+  const cell = new THREE.Group(); cell.visible = false; me.add(cell);
+  for (const [w, h, d, c, x, y, z, lit] of [[0.052, 0.12, 0.018, 0x2c3e5c, 0, 0, 0], [0.036, 0.034, 0.002, 0xb9e08a, 0, 0.026, 0.0098, true], [0.036, 0.046, 0.003, 0xd6dbe0, 0, -0.027, 0.0095], [0.01, 0.032, 0.01, 0x1c2530, -0.017, 0.075, 0]]) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), lit ? new THREE.MeshBasicMaterial({ color: c }) : new THREE.MeshLambertMaterial({ color: c })); m.position.set(x, y, z); cell.add(m);
+  }
   // Drawn half as big again as life, as the hands are: at real size the fists hid the paper.
   const ROLL_SIZE = 1.5; rollG.scale.setScalar(ROLL_SIZE);
   let rollLong = 1;                                // how much longer than a 7 cm paper the one being rolled is
@@ -525,7 +530,7 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
   // What the body carries from one frame to the next, whatever the game (bodywork.js): t, the clock of standing about; sit, how far
   // down (0 to 1), and the seat's height; head, how far it is turned; slide, a body still on its way to where it has been put;
   // stoop, down to the ground for something; kneel, on one knee lighting a fire; lie, how far down on your back (0 to 1); sink, how much lower your own eyes and the hands in front of them are for either.
-  const bod = { t: 0, sit: 0, seatY: 0.46, sink: 0, head: 0, slide: null, stoop: null, kneel: null, lie: 0, bite: 0, chew: 9, fling: 9 };
+  const bod = { t: 0, sit: 0, seatY: 0.46, sink: 0, head: 0, slide: null, stoop: null, kneel: null, lie: 0, bite: 0, chew: 9, fling: 9, call: 9 };
   // Drawn still coming from where it was (a walk of a step or two to a bench, up off a seat): call it before me is moved.
   const fromHere = (stroll = false) => { if (me.visible && dressed && (!fp() || mode?.kind === 'camp')) { const p = me.position.clone(), yaw = me.rotation.y; bod.slide = { p, yaw, t: 0, T: 0, stroll }; } };
   // Down for something by your feet: fn happens as the hand gets there.
@@ -588,6 +593,8 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
     bod.bite = bite;
     if (bite && !inEyes) body.rotation.x += biting(bite) * 0.6;
     const F = bod.fling < FLING.T ? flinging(bod.fling += pdt) : null;
+    const ring = bod.call < CALL.T && mode?.kind === 'foot' && !o.swim && !o.rope && !o.wing ? calling(bod.call += pdt) : null, ringS = o.what ? 1 : -1;   // on the phone, in whichever hand is free: the right, or the left if that has a drink
+    cell.visible = false;
     if (F && !inEyes) { body.rotation.x += F.lean; body.rotation.y += F.turn; }
     const thud = o.thud || 0;
     if (thud) bow(inEyes ? 0 : 0.34 * thud, 0.24 * thud);
@@ -734,19 +741,27 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
         grip.position.copy(hand).add(V(T.hand * 0.09, 0.015, 0.03));
         grip.rotation.set(0, 0, -T.bank * T.hand);
       }
+      const rings = ring && s === ringS && ring.w > 0.01 && !busy ? ring : null;
+      if (rings) {                                 // up in front to dial, then to the ear; in first person held out where you can see it all along
+        const ahead = inEyes ? V(s * 0.12, 1.47, 0.44).multiplyScalar(k) : on(s * 0.1 * k, (HIP + 0.4) * k, 0.33 * k), ear = inEyes ? V(s * 0.17, 1.5, 0.36).multiplyScalar(k) : mouth.clone().add(V(s * 0.125 * k, -0.02 * k, -0.07 * k));
+        hand.lerp(ahead.lerp(ear, rings.ear), rings.w);
+        cell.visible = rings.w > 0.35;
+        cell.position.copy(hand).add(V(s * (inEyes ? 0 : -0.012 * rings.ear), 0.045, inEyes ? 0.02 : 0.025 * (1 - rings.ear)));
+        cell.rotation.set(-0.55 * rings.look, Math.PI + (inEyes ? s * 0.15 : s * 1.35 * rings.ear), 0);
+      }
       if (o.hands?.[s > 0 ? 1 : 0]) hand = V(...o.hands[s > 0 ? 1 : 0]);       // where the film being watched has it (filmgame.js)
-      const elbow = joint(shoulder, hand, UPPER * k, FORE * k, V(s * (0.6 + 0.6 * work), -0.5, -0.7 + 0.6 * work).lerp(V(s, 0.2, 0), flat ? flat.arms : 0));
+      const elbow = joint(shoulder, hand, UPPER * k, FORE * k, V(s * (0.6 + 0.6 * work), -0.5, -0.7 + 0.6 * work).lerp(V(s, 0.2, 0), flat ? flat.arms : 0).lerp(V(s * 0.45, -1, 0.35), rings ? rings.w : 0));   // on the phone the elbow hangs down in front
       bone2(L.arm, shoulder, elbow, hand);
       L.elbow.position.copy(elbow);
       // The hand (riderMesh.js): along the forearm, its back outward; the fingers round what it holds, half shut on the move, loose at rest.
-      const has = s === toolS ? tool : null, fist = has || (F && s < 0 && F.w > 0.3) || s === throwS || rolling || o.wing || work > 0.3;
+      const has = s === toolS ? tool : null, fist = has || (F && s < 0 && F.w > 0.3) || s === throwS || rolling || o.wing || work > 0.3 || rings;
       setHand(L, hand, elbow, s, fist ? 0.95 - 0.35 * (work > 0.3) : wet ? 0.1 : 0.4 + 0.45 * Math.min(1, (o.speed || 0) / 4) * o.moving, mode?.kind !== 'foot' || o.sit || work > 0.3 ? 0.9 : inEyes ? (has === 'sling' || has === 'axe' || has === 'kendama' ? 0.15 : 0.75) : fist ? 0.5 : 0);
       if (has) showTool(tool, L);
     });
     // In first person what is lifted comes within a few centimetres of the eye: the camera's near end comes in for it (0.1 m would cut
     // it away), and goes back out once it is down (depth is finer far off then).
     nearFor(inEye && (Math.max(o.lift, o.liftL || 0) > 0.02 || opens) ? 0.025 : 0.1);
-    d.face.rotation.x = -back + biting(bite) + chewing(bod.chew) + 0.35 * Math.max(low, down) + 0.2 * soft(bod.lie);          // the head goes back with a drink, and looks down at what it is reaching for
+    d.face.rotation.x = -back + biting(bite) + chewing(bod.chew) + 0.35 * Math.max(low, down) + 0.2 * soft(bod.lie) + (ring ? ring.w * (0.4 * ring.look + ring.nod) : 0);          // the head goes back with a drink, and looks down at what it is reaching for
     // Standing about or sat down, the head turns to what you are looking at (the way the view points), as far as a neck does.
     let look = onFoot && !inEyes ? footCam - me.rotation.y : 0; look = Math.atan2(Math.sin(look), Math.cos(look));
     look = Math.abs(look) > 2.2 ? 0 : Math.max(-0.95, Math.min(0.95, look)) * (1 - Math.max(o.lift || 0, o.liftL || 0)) * (1 - 0.6 * go);
@@ -5061,7 +5076,7 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
     return [[
       !mode.seat && { icon: '🪂', name: 'Paraglider', note: 'Face down a slope or jump off something tall and use it (R2, F or a click): it pops up and goes. Riding, the action button in the air opens it too',
         hand: () => { gear.hand = 'para'; }, on: gear.hand === 'para', go: () => { gear.hand = 'para'; mode.bag = false; bagShow(false); openPara(); } },
-      phone && { icon: '📱', name: 'Phone', note: state.load?.length ? `Call a bike messenger to take ${loadWords(state)} home` : 'Call a bike messenger, or find the nearest mailbox', go: () => { mode.wait = 0.3; phone(); } },
+      phone && { icon: '📱', name: 'Phone', note: state.load?.length ? `Call a bike messenger to take ${loadWords(state)} home${heliCalls() ? ', or the helicopter to you' : ''}` : `${heliCalls() ? 'Call the helicopter to you, or a' : 'Call a'} bike messenger, or find the nearest mailbox`, go: () => { mode.wait = 0.3; phone(); } },
       takeCamera && { icon: '📷', name: 'Camera', note: 'Through the viewfinder from where you stand: the animals, the bike, the view', hand: () => { gear.hand = 'camera'; }, on: gear.hand === 'camera', go: () => cameraOut() },
       takeCamera && { icon: '🔭', name: 'Binoculars', hand: () => { gear.hand = 'glass'; }, on: gear.hand === 'glass', note: `Birding with the ${glassOf(state).name}: hold a bird in the middle to name it · ${listCount(state)}/${BIRD_IDS.length} on your life list`, go: () => cameraOut({ glass: true }) },
       photoMode && { icon: '🎞️', name: 'Photo mode', note: 'The world stops: fly the camera round, film looks, and the last 30 s of riding to replay', go: () => { mode.wait = 0.3; photoMode(); } },
@@ -6008,6 +6023,7 @@ export function createActivities({ renderer, talked = () => {}, speech, chat = (
       return out;
     },
     cancelRun() { run = null; },
+    phoned: () => { if (mode?.kind === 'foot') { bod.call = 0; } sound.dial?.(); },   // your phone out, dialled and to your ear (main.js's phone)
     reachDown: () => { if (mode?.kind === 'foot') reachDown(); },   // picking something up off the ground as you walk by (main.js)
     poking: () => ({ bod, me, meDo, dressed, mode, startBreak, ownFire, lightFire, gatherWood, chopTree, startCamp, sitHere, startCook, stokeFire, startHammock, hotbar, bikeHere, openBag }),     // for poking at from the browser console
     hotKey, hotUp,

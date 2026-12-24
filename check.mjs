@@ -4135,6 +4135,46 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
       expect(world.LOOP.every(o => o === h || Math.hypot(o.x - h.x, o.z - h.z) > 300), `${h.name} is too near another halt`);
     }
   }
+  // The helicopter called on the phone (helicall.js), from the trails and from all over, thick woods and shores too: it always finds somewhere dry and
+  // clear, near, not on you or your bike; it flies in without touching the hills, sits down there, and goes away again.
+  {
+    const C = await import('./src/helicall.js'), { createHeli } = await import('./src/flight.js'), { grounded, fix } = await import('./src/helifix.js');
+    let seed = 7; const dice = () => (seed = (seed * 16807) % 2147483647) / 2147483647, from = [], far = [], waits = [], lean = [];
+    for (let n = 0; from.length < 50 && n < 4000; n++) { const x = (dice() - 0.5) * 2 * (HALF - 90), z = (dice() - 0.5) * 2 * (HALF - 90); if (world.surfaceAt(x, z) !== 'water' && !world.blocked(x, z)) from.push([x, z]); }
+    const t0 = performance.now(), spots = from.map(p => C.landing(...p, [p])), ms = (performance.now() - t0) / from.length;
+    spots.forEach((q, i) => {
+      const [x, z] = from[i], at = `called to ${x.toFixed(0)}, ${z.toFixed(0)}`;
+      if (!q) return expect(false, `the helicopter ${at} found nowhere to land`);
+      far.push(Math.hypot(q.x - x, q.z - z)); lean.push(C.lie(q.x, q.z, q.heading).rise);
+      expect(world.surfaceAt(q.x, q.z) !== 'water' && !world.blocked(q.x, q.z) && far.at(-1) >= C.CALL.room - 0.01, `the helicopter ${at} would land in something`);
+      if (i % 3) return;
+      const h = C.setOff(world.HELIPAD ? { ...world.HELIPAD, y: world.height(world.HELIPAD.x, world.HELIPAD.z), heading: 0 } : null, q), said = C.eta(h, q), sky = !h.onGround;
+      let t = 0, there = false, low = 99, jump = 0;
+      for (; !there && t < 150; t += 1 / 60) {
+        const was = [h.x, h.y, h.z]; there = C.flyIn(h, 1 / 60, q, [[x, z]]); jump = Math.max(jump, Math.hypot(h.x - was[0], h.y - was[1], h.z - was[2]));
+        if (Math.hypot(h.x - q.x, h.z - q.z) > 25 && (sky || t > 12)) low = Math.min(low, h.y - world.height(h.x, h.z));
+      }
+      waits.push([t, said]);
+      expect(there && low > 4 && jump < 1.5, `the helicopter ${at} ${there ? `came in ${low.toFixed(1)} m over the ground, ${jump.toFixed(2)} m in a frame` : 'never got there'}`);
+      const e = world.HELIPAD ? null : C.edgeFrom(q.x, q.z);
+      if (e) { const o = createHeli(q.x, q.z, q.y, q.heading); let s = 0; while (!C.flyOff(o, 1 / 60, e, x, z) && s < 90) s += 1 / 60; expect(s < 90, `the helicopter ${at} never got off the island`); }
+    });
+    far.sort((a, b) => a - b); const off = waits.map(([t, said]) => Math.abs(t - said));
+    console.log(`Helicopter called ${from.length} times: down ${far[25]?.toFixed(0)} m off as a rule, ${far.at(-1)?.toFixed(0)} m at most, in ${Math.min(...waits.map(w => w[0])).toFixed(0)}-${Math.max(...waits.map(w => w[0])).toFixed(0)} s (said to within ${Math.max(...off).toFixed(0)} s); ground uneven by ${Math.max(...lean).toFixed(1)} m at most; ${ms.toFixed(0)} ms to pick`);
+    expect(far[25] < 45 && Math.max(...off) < 5, 'the helicopter lands too far off, or not when it says');
+    // Somebody stood on the spot: it waits over them, and comes down once they are off it.
+    const q = spots.find(Boolean), h = createHeli(q.x + 60, q.z, world.height(q.x + 60, q.z) + 60, 0); h.onGround = false;
+    for (let i = 0; i < 60 * 60; i++) C.flyIn(h, 1 / 60, q, [[q.x, q.z]]);
+    expect(h.waits && Math.abs(h.y - q.y - C.HOLD) < 1.5, 'the helicopter should wait over whoever is stood where it lands');
+    let i = 0; while (!C.flyIn(h, 1 / 60, q, []) && i < 3600) i++;
+    expect(i < 1800, 'the helicopter should come down once they step away');
+    // Whose it comes to: anyone out of a story game; in one, not till an island's has been mended, then on every island but one whose own is still broken.
+    const told = more => ({ chapter: 2, work: { on: true, done: [] }, ...more }), s = told();
+    expect(C.callable({}) && !C.callable(s), 'the helicopter should come in Explore, and not in a story game that has none yet');
+    { const was = told(), none = told(); C.flownElsewhere(was, () => [null, { glides: { fixed: 1 } }]); C.flownElsewhere(none, () => [null, {}, { glides: { n: 2 } }]); expect(was.heliCall && !none.heliCall, 'a helicopter already mended on another island should come when called'); }
+    C.unlock(s); expect(!s.heliCall || !grounded(s), 'a grounded helicopter should not unlock the call');
+    if (world.HELIPAD) { fix(s); C.unlock(s); expect(s.heliCall && C.callable(s) && !grounded(s), 'mended, the helicopter should come when called'); } else expect(C.callable(told({ heliCall: 1 })), 'unlocked on another island, the helicopter should come here too');
+  }
   // Hang gliders and the helicopter: every launch asked for stands on dry, clear ground on a brink; flown hands off in still
   // air from each, the glider comes down a fair way off at about 11 to 1; the helipad is on dry, clear ground.
   if (world.GLIDERS_ASKED) {
