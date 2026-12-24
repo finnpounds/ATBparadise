@@ -41,10 +41,11 @@ const local = page && typeof localStorage !== 'undefined' ? localStorage : null,
 const SLOT_KEY = 'altbike.slot', lastSlot = +(tab?.getItem(SLOT_KEY) ?? local?.getItem(SLOT_KEY) ?? 1);
 export const SLOT = !TEST && SLOTS.includes(lastSlot) ? lastSlot : 1;
 // The story Second Best Day Ever (src/second/), picked under Stories on the main menu, is played in this tab until it is left: it has a save
-// of its own, so nothing in it can touch the game's. Its island is Homespoke; till that is in MAPS it is not on the menu, and a test tab, which asks for it
-// with &second in the address, gets it on The Big Ring.
+// of its own, so nothing in it can touch the game's. Its island is Homespoke, or The Big Ring as a stand-in till that is in MAPS. It is on the menu only once
+// SECOND_OUT is true, when its scenes have been looked at on Homespoke; until then a test tab asks for it with &second in the address.
 const SECOND_KEY = 'altbike.second.on';
-export const SECOND_ON = 'homespoke' in MAPS ? 'homespoke' : null;
+const SECOND_OUT = false, SECOND_MAP = 'homespoke' in MAPS ? 'homespoke' : 'fourwinds';
+export const SECOND_ON = SECOND_OUT;
 export const SECOND = page && (new URLSearchParams(search).has('second') || (!TEST && !!tab?.getItem(SECOND_KEY)));
 export function playSecond(on) { if (on) tab?.setItem(SECOND_KEY, '1'); else tab?.removeItem(SECOND_KEY); }
 export const SAVE_TAG = SECOND ? TEST + '~second' : TEST || slotTag(SLOT);
@@ -63,7 +64,7 @@ export function mapOf(tag) {
 }
 const wanted = globalThis.process?.env?.MAP || (page && new URLSearchParams(search).get('map'));
 const asked = OPEN.includes(wanted) || (!page && wanted in MAPS) ? wanted : null;
-export const MAP_ID = asked ?? (SECOND ? SECOND_ON ?? 'fourwinds' : mapOf(slotTag(SLOT)));
+export const MAP_ID = asked ?? (SECOND ? SECOND_MAP : mapOf(slotTag(SLOT)));
 // The retired map this save was last on, if it was: main.js says where they have come to instead.
 const last = local?.getItem(mapKey(slotTag(SLOT)));
 export const CAME_FROM = !TEST && !SECOND && MAPS[last]?.retired ? last : null;

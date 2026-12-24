@@ -10,7 +10,7 @@ import { fine } from '../partMesh.js';
 import { createBike, stepBike } from '../physics.js';
 import { stepTyres } from '../tyrespring.js';
 import { SURFACES } from '../surfaces.js';
-import { HIS_BIKE, HIS } from './room.js';
+import { HIS_BIKE, HIS } from './home.js';
 import { ease } from './stage.js';
 import { B, solid, dice, openSet, createArm, createDama, theCat, meow, bloop } from './props.js';
 

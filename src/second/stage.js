@@ -116,6 +116,7 @@ export function createStage({ renderer, scene, camera, sound, input, onMenu }) {
               if (gen.next(dt).done) break;
             }
           } catch (e) { console.error(`${s.id}: ${e.stack}`); S.dark = 1; }
+          S.anyway?.();                                    // skipped or broken, the frames are the story's again
           S.clean();
         }
       };
@@ -132,7 +133,7 @@ export function createStage({ renderer, scene, camera, sound, input, onMenu }) {
     // Once a frame, before the picture is drawn. Paused, nothing moves.
     frame(dt) {
       input.poll(S.playing?.());
-      if (input.pause && !paused && step) S.pause();
+      if (input.pause && !paused && step && !S.quiet) S.pause();   // quiet: the game has the buttons, and a pause menu of its own
       if (!paused) {
         S.time += dt;
         if (saying && (sayT += dt) > saying) { el.say.style.opacity = 0; saying = 0; }
@@ -142,6 +143,8 @@ export function createStage({ renderer, scene, camera, sound, input, onMenu }) {
       input.done();
       return !paused;
     },
+    // Its words and black back on the page, after another stage has been over it.
+    back() { document.getElementById('second')?.remove(); document.body.append(root); document.body.classList.add('second'); },
     get paused() { return paused; },
     async pause() {
       paused = true;

@@ -71,6 +71,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [speed](docs/speed.md) | Draw calls, triangles, what was measured, what to do with new props. |
 | [sound](docs/sound.md) | How sounds are made, how loud, Finn's verdicts. |
 | [story](docs/story.md) | Chapters, cutscenes, loot, what opens when, Dana's bench. |
+| [second](docs/second.md) | Second Best Day Ever, the other story: how its chapters are built, added to and tested. |
 | [saves-friends](docs/saves-friends.md) | Cloud saves, the main menu and three saves, rides and games with friends. |
 
 ## Where things are

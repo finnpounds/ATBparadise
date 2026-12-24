@@ -1,9 +1,12 @@
 // How far the story Second Best Day Ever has got: the step it is on, in this browser. Its own key, so no save of the game's is touched.
 import { TEST } from '../maps.js';
+import { partOf } from './story.js';
 const KEY = 'altbike.second' + TEST;
-// Every step's part, and what the menu calls it.
-export const PARTS = { morning: 'Chapter 1: The day', day: 'Chapter 1: The day', desk: 'Chapter 2: Bloop', hill: 'Chapter 2: Bloop', over: '' };
 export const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { return {}; } };
-export const keep = (part, step) => { try { localStorage.setItem(KEY, JSON.stringify({ part, step })); } catch { /* a full or private browser: it just starts over */ } };
+// notes: small things a later chapter wants to know (note('lighter', 'gone')); they outlive the step.
+export const keep = (part, step) => { try { localStorage.setItem(KEY, JSON.stringify({ ...load(), part, step })); } catch { /* a full or private browser: it just starts over */ } };
+export const note = (what, value = true) => { try { const s = load(); localStorage.setItem(KEY, JSON.stringify({ ...s, notes: { ...s.notes, [what]: value } })); } catch { /* as above */ } };
+export const noted = what => load().notes?.[what];
 export const forget = () => localStorage.removeItem(KEY);
-export const reached = () => { const s = load(); return s.part && s.part !== 'over' && !(s.part === 'morning' && !s.step) ? PARTS[s.part] : null; };
+// What the menu calls where you are; null before it is begun and once it is over.
+export const reached = () => { const s = load(); return partOf(s.part) && !(s.part === 'morning' && !s.step) ? partOf(s.part).name : null; };
