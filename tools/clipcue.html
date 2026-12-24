@@ -1,0 +1,12 @@
+<!DOCTYPE html><meta charset="utf-8"><script type="module">
+import { createSound } from '../src/sound.js';
+const real=window.fetch; window.fetch=(u,o)=>real(typeof u==='string'&&u.startsWith('sounds/')?'../'+u:u,o);
+const q=await(await real('/cues.json')).json(), PRE=4, SR=44100; let ctx; // four seconds first, for the kit to be made in
+window.AudioContext=class extends OfflineAudioContext{constructor(){super(2,Math.ceil(SR*(q.dur+PRE)),SR);ctx=this}};
+const s=createSound(); s.start();
+for(let i=0;i<200&&!s.recordings().shifts;i++)await new Promise(r=>setTimeout(r,50));
+let k=0; const STEP=1/60,bad=new Set();for(let j=0;j<q.ev.length;j++)if(q.ev[j][1]==='setEnv'){s.setEnv(...q.ev[j][2]);break}
+const first=q.ev.find(e=>e[1]==='ambient');
+for(let i=1;i*STEP<q.dur+PRE-.05;i++)ctx.suspend(i*STEP).then(()=>{const t=i*STEP-PRE;if(t<0&&first)s.ambient(...first[2]);while(k<q.ev.length&&q.ev[k][0]<=t){const[,n,a]=q.ev[k++];if(['start','quiet','heard'].includes(n))continue;if(s[n])s[n](...a.map(x=>x===null?undefined:x));else bad.add(n)}ctx.resume()});
+const b=await ctx.startRendering(); window.bad=[...bad]; window.rendered=[0,1].map(c=>b.getChannelData(c).slice(PRE*SR));
+</script>

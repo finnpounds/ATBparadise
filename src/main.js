@@ -242,6 +242,7 @@ scene.background = new THREE.Color(SKY);
 // all scale with it. Normal sees 40% farther than the game first did; far ground is drawn coarse, so
 // it costs about what the old view did.
 const VIEWS = { near: 0.75, normal: 1.4, far: 2 };
+const FILM = +new URLSearchParams(location.search).get('view') || 0; if (FILM) VIEWS.normal = FILM;   // trailer only
 // How hard the chase camera swings back behind the bike (the Camera follow setting; Finn, 2026-12-20: "right now it's like a
 // little strong. Maybe it should modulate with how fast you're going"): a rate per second at speed, and how much of it is left
 // at a standstill (it grows to the whole rate by 8 m/s, about 29 km/h). Firm is the old pull, the same at every speed.
@@ -648,7 +649,7 @@ const box = (w, h, d, color, x, y, z) => {
 // cells; far ones 4 m cells (a sixteenth of the triangles) and a skirt hanging 6 m down round the
 // edge, so where a coarse tile meets a fine one there is ground, not sky, in the crack.
 applyTrailWork(state);   // the save's trail work into the world (trailwork.js), before any ground is drawn
-const TILE = 100, FINE = 200, tiles = new Map();
+const TILE = 100, FINE = FILM ? 400 : 200, tiles = new Map();
 const groundMat = Object.assign(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), { defines: { WL_GROUND: '' } });
 // How open a spot is to the sky, 0 to 1, from the crowns over it. The sun's shadows only reach a little way round you; this goes in the
 // ground's colours (their fourth channel, sky.js WL_GROUND), so woods are shady at any distance and it costs nothing a frame.
@@ -847,7 +848,7 @@ function updateTiles(x, z) {
       const key = `${tx},${tz}`, have = tiles.get(key)?.cell, far = Math.hypot(tx + TILE / 2 - x, tz + TILE / 2 - z);
       if (far > reach + 150) continue;   // a corner past where tiles are dropped, below: it was made and dropped again every frame
       const cell = far < FINE || (have === 1 && far < FINE + 40) ? 1 : 4;
-      for (const c of tiles.get(key)?.children || []) { c.visible = far < 175; thin(c, far); }   // the plants are small: past this the fog has them anyway
+      for (const c of tiles.get(key)?.children || []) { c.visible = far < (FILM ? 900 : 175); thin(c, far); }   // the plants are small: past this the fog has them anyway
       if (have !== cell || tiles.get(key).look !== lookKey) todo.push([far, key, tx, tz, cell, have]);   // or drawn for another time of year
     }
   }

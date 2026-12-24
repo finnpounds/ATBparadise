@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { MIRROR } from './looks.js';
 import { FORMS } from './treeshapes.js';
 
-export const NEAR = 75;
+export const NEAR = (+new URLSearchParams(globalThis.location?.search || '').get('view') ? 200 : 75);
 const CELL = 25, SLACK = 10, TURN = 0.35, ROOM = 420;     // trees are looked up by CELL squares, gathered again every SLACK metres; at most ROOM of one form
 // sets: main.js's trees, with `forms` (a form a tree) and `barks` (its trunk's colour). frame(eye) gathers the ones near; refresh() after their colours or places change.
 export function createNearTrees(scene, sets) {

@@ -8,7 +8,7 @@ import * as world from './world.js';
 import { onGolf } from './venues.js';
 import { onPlot } from './homePlots.js';
 
-const REACH = 42, SIDE = 12, TUFTS = 5.5, HIGH = 45;       // metres out; metres a square; tufts a square metre where thick; none drawn from this high up
+const REACH = (+new URLSearchParams(globalThis.location?.search || '').get('view') ? 100 : 42), SIDE = 12, TUFTS = 5.5, HIGH = 45;       // metres out; metres a square; tufts a square metre where thick; none drawn from this high up
 const STRAW = new THREE.Color(0xe0cd84);
 const hash = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return s - Math.floor(s); };
 function noise(x, z) {

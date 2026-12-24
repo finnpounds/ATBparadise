@@ -382,6 +382,7 @@ export function createDama(scene, { sound, colour = 0xc23a3a, arm, hand, rand, m
     view(stage, at, fov = 55) { const [e, a] = D.eyes(at), s = S.shake > 0 ? 0.012 : 0; e.x += (Math.random() - 0.5) * s; e.y += (Math.random() - 0.5) * s; stage.look(e, a, fov); ring.quaternion.copy(stage.camera.quaternion); },
     drop() { m.g.removeFromParent(); ring.removeFromParent(); arm?.hide(); },
   };
+  window.DAMA = D;   // trailer only
   return D;
 }
 
