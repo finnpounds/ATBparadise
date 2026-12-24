@@ -43,7 +43,8 @@ export function steps(D) {
   function* night() {
     S.dark = 1; const go = way.at(1); D.place(go.x, go.z, go.face); D.sky('high', { wind: 3 });
     const f = way.at(31, -7.5), at = ground(f.x, f.z), F = campfire(), who = {}; F.root.position.copy(at); S.add(F.root);
-    let t = 0, snow = 0, coming = false; const flakes = snowfall(D.scene, { n: 1600 }); S.later(() => flakes.root.removeFromParent());
+    let t = 0, snow = 0, coming = false, sit = false;      // sit: that is the one thing on the button by the fire, once it's time
+    const flakes = snowfall(D.scene, { n: 1600 }); S.later(() => flakes.root.removeFromParent());
     S.par((function* () { for (;;) { const dt = yield; t += dt; F.step(t); host.fire([at.x, at.y + 0.7, at.z, 1]); if (coming) snow = Math.min(0.75, snow + dt / 60); flakes.step(dt, D.camera.position, snow); } })());
     const stand = (name, a, r, more) => { const x = f.x + r * Math.sin(a), z = f.z + r * Math.cos(a), g = D.folk(CROWD[name], x, z, a + Math.PI, more); g.tag(name); who[name] = g; return g; };
     ['hedge', 'onTime_44', 'soup', 'quiet_please', 'halfwheel', 'snacks', 'Guest 7', 'two_left_feet', 'mossy'].forEach((n, i) => stand(n, i * 0.62 + 0.4, 2.5 + (i % 3) * 0.4, { rest: i % 4 }));
@@ -56,7 +57,7 @@ export function steps(D) {
       hedge: ["I had a mortar and pestle in my hand all day and I was thinking about that second berm.", "Is it always this many people?"], onTime_44: ["Nineteen of us. I counted. You count, in my line of work."],
       quiet_please: ["I'm reading. I just like the fire."], 'Guest 7': ['No fishing in this.', "I like it, though."], halfwheel: ['Whoever does the snow, well done.'],
     };
-    for (const [n, l] of Object.entries(lines)) S.par((function* () { for (let i = 0; ; i++) { yield* D.taken(() => who[n].at(), `talk to ${n}`, 2.6); yield* D.talk(who[n], l[i % l.length]); } })());
+    for (const [n, l] of Object.entries(lines)) S.par((function* () { for (let i = 0; ; i++) { yield* D.taken(() => sit ? null : who[n].at(), `talk to ${n}`, 2.6); yield* D.talk(who[n], l[i % l.length]); } })());
     let raced = 0;
     S.par((function* () { for (;;) { yield* D.taken(() => K.g.visible && K.at(), 'race kenlord9000 to the gondola', 3); yield* race(K); raced++; } })());
     function* race(K) {
@@ -71,7 +72,7 @@ export function steps(D) {
       yield* S.line('hedge: There he is.'); yield* S.wait(2.5);
       coming = true; D.sky('snow', { wind: STORM.wind * 0.5, from: STORM.to + Math.PI, ease: true });      // nobody asked for it
       yield* S.wait(3); who.snacks.see(V(f.x, at.y + 9, f.z)); yield* S.line('snacks: Oh, nice.');
-      D.goal('Sit down by the fire', at); yield* D.taken(() => at, 'sit down by the fire', 6); D.goal(null);
+      sit = true; D.goal('Sit down by the fire', at); yield* D.taken(() => at, 'sit down by the fire', 6); D.goal(null);
       yield* D.talk(who.hedge, ['hedge: Nobody ever logs off when it snows.', 'hedge: You ever notice that?']); yield* S.wait(2);
     }, { hour: 19.8, month: STORM.month });
   }
