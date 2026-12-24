@@ -100,6 +100,7 @@ export const SNACKS = {
   maple:    { name: 'Maple sugar candy', bites: 3, legs: 0.5, fed: 240, color: 0xc98a3c, wrap: 0xf1eee6, shape: 'bar', price: 0, wild: true },
   focaccia: { name: 'Schiacciata with ham', bites: 6, legs: 0.5, fed: 540, color: 0xd9a860, wrap: 0xf1eee6, shape: 'slice', price: 0, wild: true },
   popcorn:  { name: 'Bag of popcorn', bites: 6, legs: 0.3, fed: 300, color: 0xf6e9b8, wrap: 0xb3312f, shape: 'pot', price: 0, wild: true },   // the drive-in's
+  sandwich: { name: 'Ham and cheese sandwich', bites: 6, legs: 0.5, fed: 600, color: 0xf3e6c8, wrap: 0xb9793a, shape: 'sandwich', both: true, price: 0, wild: true },   // packed at home; the story hands it out
   // From Wrenchberg's bakery, tea room and noodle counter (mainstreet.js).
   croissant: { name: 'Croissant', bites: 3, legs: 0.3, fed: 240, color: 0xd09a4e, wrap: 0xf1eee6, shape: 'round', price: 2, wild: true },
   baguette: { name: 'Half a baguette with butter', bites: 6, legs: 0.45, fed: 480, color: 0xd9a860, wrap: 0xf1eee6, shape: 'bar', price: 3, wild: true },
