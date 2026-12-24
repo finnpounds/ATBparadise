@@ -2505,7 +2505,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
   }
   // A drink, a smoke or a bite picked in the hotbar: R2, a click or F held is what V, N, Y or T is.
   const TAKE_KEY = { beer: 'sipBeer', smoke: 'sipSmoke', snack: 'eat', coffee: 'sipCoffee' };
-  const handTakes = aim => mode.kind === 'foot' && TAKE_KEY[gear.hand] && !(mode.bag || mode.para || mode.swing || mode.mount) && (aim.r2 || mouseHeld || (aim.use && !mode.seat)) ? { ...aim, [TAKE_KEY[gear.hand]]: true } : aim;
+  const handTakes = aim => mode.kind === 'foot' && TAKE_KEY[gear.hand] && !(mode.bag || mode.para || mode.swing || mode.play || mode.mount) && (aim.r2 || mouseHeld || (aim.use && !mode.seat)) ? { ...aim, [TAKE_KEY[gear.hand]]: true } : aim;
   let nextTake = null;
   function sideFrame(dt, aim) {
     const keys = { beer: !!aim.sipBeer, smoke: !!aim.sipSmoke, snack: !!aim.eat, coffee: !!aim.sipCoffee }, l3 = !!aim.l3;
@@ -2841,7 +2841,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
   document.body.append(dusk);
   // The phone in your hand and what is on it (cell.js). It goes away with whatever you start doing.
   let cellHeld = 0;
-  const cellAway = () => mode.kind !== 'foot' || !!(mode.bag || mode.para || mode.swing || mode.mount);
+  const cellAway = () => mode.kind !== 'foot' || !!(mode.bag || mode.para || mode.swing || mode.play || mode.mount);
   const cellUI = createCell({ renderer, sound, state, save, toast, calls, who: () => ({ kit: state.kit, look: state.look }), clock: () => hhmm(state.clock ?? 12).replace(/^0/, ''),
     dusk: () => { const h = sunHour(state.clock ?? 12, state.year); return !!state.settings.daynight && h > 16.8 && h < 18.7; } });
   const hhmm = h => { const m = Math.floor(h * 60) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
@@ -4892,7 +4892,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
   function footFrame(dt, aim) {
     const bagKey = aim.style || aim.bag;
     discsFly(dt);
-    if (mode.para || mode.bag || mode.seat || mode.swing || mode.mount) handsRest();
+    if (mode.para || mode.bag || mode.seat || mode.swing || mode.play || mode.mount) handsRest();
     if (mode.para) { paraFrame(dt, aim); return; }
     if (mode.bag) { footUI(false); bagFrame(dt, aim, bagKey); return; }
     bagShow(false);
@@ -6461,7 +6461,7 @@ export function createActivities({ heliCalls = () => false, renderer, talked = (
     // Your phone out (main.js phone): off the bike first, if you can be. to: a page of it. False when it can't come out here.
     cellOut(to) {
       if (!(mode?.kind === 'foot' || !mode && (afoot || hopOff(true)))) return false;
-      if (mode.para || mode.swing || mode.mount) return false;
+      if (mode.para || mode.swing || mode.play || mode.mount) return false;
       mode.bag = false; bagShow(false); handsRest(); mouseHeld = mouseAim = false;
       cellUI.show(to);
       return true;
