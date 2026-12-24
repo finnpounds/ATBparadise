@@ -101,7 +101,7 @@ export function lift(D, { wrapUp, RACK, WINTER }) {
         yield* S.wait(6); sound.tone({ type: 'triangle', freq: 2400, to: 1200, len: 0.16, vol: 0.03, noise: 1 }); yield* S.wait(6); sound.tone({ type: 'triangle', freq: 2400, to: 1200, len: 0.16, vol: 0.03, noise: 1 }); yield* S.wait(1.4); Q.see(V(D.me().x, height(D.me().x, D.me().z) + 1.5, D.me().z)); yield* S.line('quiet_please: Oh.', 1.8); yield* S.line('quiet_please: Go on, then.', 1.8); D.goal('Get the West Chair turning', p2, " · 2 of 4"); });
       yield* task(3, 'Get the Town Gondola turning', p3, 'pull the big red lever', null, null, function* () { const q = at(G1, 'to', -2.4, 4.6); while (dist(q) < 60 && dist(Bv.at()) < 60) yield; Bv.want.x = q.x; Bv.want.z = q.z; Bv.want.face = Math.atan2(p3.x - q.x, p3.z - q.z); yield* D.reach(p3, 14); while (flying()) yield; Bv.see(V(D.me().x, height(D.me().x, D.me().z) + 1.5, D.me().z)); yield* S.line('Bev: That one. The big one.', 2); });
       yield* S.line('Bev: That does the rest of them. It always has.', 2.8);
-    }, { hour: day.to, month: WINTER });
+    }, { hour: day.to, month: WINTER, extras: { cozy: ['phone'] } });                 // the box on the downs, wrong this once (ch9.js FORECAST)
     for (const l of REST) D.stopped.delete(l); yield* turning();
   }
 
@@ -134,7 +134,7 @@ export function lift(D, { wrapUp, RACK, WINTER }) {
       yield* S.line('Bev: Go on up. Otto will be counting forks.', 2.8); D.goal('Up to the top hut', hut); S.par(tea()); let told = false;
       S.par((function* () { yield* D.reach(hut, 22); while (flying()) yield; O.see(V(D.me().x, height(D.me().x, D.me().z) + 1.5, D.me().z)); if (flask) { yield* S.line('Otto: Tea. Good. That was my idea.', 2.6); note('tea', 1); } yield* S.line("Otto: Sit, sit. It's exactly ready.", 2.6); told = sitting = true; })());
       while (!sat) { yield* D.taken(() => told && !flying() ? hut : null, 'sit down', 9); sat = true; } sound.thunk();
-    }, { hour: HOURS[4], month: WINTER, glove: glovePost(spot, faceOf) });
+    }, { hour: HOURS[4], month: WINTER, glove: glovePost(spot, faceOf), extras: { cozy: ['phone'] } });
   }
   // The two nearest places by a tree, off to one side of the Landing or the other, with nothing in the way.
   const wood = (b, s) => { let best = [1e9, b.x + 14 * s, b.z + 14]; for (let a = 0; a < 6.283; a += 0.13) for (let r = 14; r < 46; r += 3) { const x = b.x + r * Math.cos(a), z = b.z + r * Math.sin(a); if ((z - b.z) * s < 5 || world.blocked(x, z) || world.surfaceAt(x, z) !== 'grass' || Math.abs(height(x, z) - height(b.x, b.z)) > 5 || Math.hypot(height(x + 2, z) - height(x - 2, z), height(x, z + 2) - height(x, z - 2)) > 1) continue; const t = world.TREES.reduce((m, q) => Math.min(m, Math.hypot(q[0] - x, q[1] - z)), 99), d = Math.abs(t - 2) * 6 + r * 0.3; if (d < best[0]) best = [d, x, z]; } return best.slice(1); };
