@@ -66,6 +66,17 @@ export function stepGlide(g, dt, input, wind, height, half = Infinity, air = nul
   return g;
 }
 
+// When the vario sings, both wings: for air that is really lifting you, not for a swoop, whose height is only your own speed spent (Finn, 2026-12-24: "looping in
+// like a crash kind of way": a swoop beeped one note 8 times a second). b: { wait, on }, kept by the caller. How fast the air has you climbing, m/s, when a note is due, else 0.
+export function varioDue(b, g, dt) {
+  const G = g.wing ?? GLIDER, climb = (g.air ?? 0) - sinkAt(g.v, G) / Math.cos(g.bank) ** 1.5;
+  b.on = climb > (b.on ? 0.1 : 0.35);                   // once it has begun, a flutter in the lift doesn't stop and start it
+  b.wait = Math.max(0, (b.wait ?? 0) - dt);
+  if (!b.on || b.wait > 0) return 0;
+  b.wait = Math.max(0.55, 1.1 - 0.15 * climb);
+  return climb;
+}
+
 // Whether the paraglider would fly from here, tried by flying it: from (x, z) with your feet at y, facing `heading` or up to 30
 // degrees either side of it, hands off, with the kick it leaves with (`up`, m/s) and your speed. { heading, t }: the best of those
 // ways and how long it stays up, s, tried for no more than FLIES + 2 s. FLIES or more is worth opening it for: a slope falling

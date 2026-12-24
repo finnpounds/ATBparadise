@@ -50,7 +50,15 @@ const SECOND_OUT = true, SECOND_MAP = 'homespoke' in MAPS ? 'homespoke' : 'fourw
 export const SECOND_ON = SECOND_OUT;
 export const SECOND = page && (new URLSearchParams(search).has('second') || (!TEST && !!tab?.getItem(SECOND_KEY)));
 export function playSecond(on) { if (on) tab?.setItem(SECOND_KEY, '1'); else tab?.removeItem(SECOND_KEY); }
-export const SAVE_TAG = SECOND ? TEST + '~second' : TEST || slotTag(SLOT);
+// It has three saves of its own (src/second/save.js), the one played last kept as SLOT is; and `again`, a copy that a scene watched again is
+// played in: AGAIN is which scene, { part, step, to: where it was picked }, or null.
+const STORY_KEY = 'altbike.second.slot' + TEST, AGAIN_KEY = 'altbike.second.again' + TEST, lastStory = +(tab?.getItem(STORY_KEY) ?? local?.getItem(STORY_KEY) ?? 1);
+export const STORY_SLOT = SLOTS.includes(lastStory) ? lastStory : 1;
+export const AGAIN = SECOND ? JSON.parse(tab.getItem(AGAIN_KEY)) : null;
+export const storyTag = n => TEST + '~second' + (n === 'again' ? '~again' : slotTag(n));
+export function useStory(n) { tab?.setItem(STORY_KEY, n); local?.setItem(STORY_KEY, n); }
+export function playAgain(it) { if (it) tab?.setItem(AGAIN_KEY, JSON.stringify(it)); else tab?.removeItem(AGAIN_KEY); }
+export const SAVE_TAG = SECOND ? storyTag(AGAIN ? 'again' : STORY_SLOT) : TEST || slotTag(SLOT);
 export function useSlot(n) { tab?.setItem(SLOT_KEY, n); local?.setItem(SLOT_KEY, n); }
 
 export const mapKey = tag => 'altbike.map' + tag;

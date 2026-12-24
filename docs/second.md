@@ -20,6 +20,8 @@ How the second story is put together, how to add a scene and how to look at it. 
 - `kind: 'world'`: the file gives `steps(D)`, a list of `{ id, *run() }`, and may give `start(D, step)`, a place `{ x, z, face }` to be set down at.
 - `kind: 'set'`: the file gives `play(how)`, a promise, on a canvas of its own (`openSet` in props.js; toy.js is one). Chapters 3 and 4 are these: the little world, grown.
 
+Put each step in `STEPS` in seen.js, with a name if it is a scene worth watching again, and each new `note()` in `WRITES` there: check.mjs fails otherwise. A scene watched again is over when the step after it is kept (saves-friends.md).
+
 A step is a generator: `const dt = yield` waits a frame. Each step sets its own scene (place, hour, who is there, black at the start and then `S.fade(0)`), because it can be begun at, and the one before can be skipped. A step that throws is logged and left.
 
 ## The stage, S
@@ -210,3 +212,4 @@ Finn, playing chapter one: "where to go is a little confusing", and of the kenda
 - **The kendama** ends nine seconds after the kid has stopped, at the next trick landed, or at twenty whatever you do. The hint stays up. Played by script: 32 s with tricks landed, 42 s with none, 99 s at five frames a second (it was 86, 86 and 344).
 - The cause: `D.cyclist` stopped somebody up to 0.1 m short of the end, and `stopped` was only true within 0.04 m, so nobody ever counted as there. The end of chapter twelve and the race in chapter ten waited on it too. Keep the two numbers alike.
 - Never count frames (`+= 1 / 60`) in a scene: count `dt`, and where somebody could be left standing, the clock on the wall as well, because the story's `dt` is never over 0.05 s and a slow machine makes its seconds long. A scene that waits for the player to do something well must also end without it.
+- **Ida's job in seven** (the name with no face) could never be asked for until 2026-12-24: `three` had written `note('ida', 'has the first three in her book')`, and the job took any `ida` note for done. Done is `true` and nothing else. One note, one meaning: look for the name in `src/second` before you write a new one.

@@ -1,12 +1,12 @@
 // The story Second Best Day Ever, from the start of the page (cloudboot.js): which part is next, and playing the ones that need no world
 // (story.js, kind 'set'), each on a canvas of its own that is gone again before anything else starts. For a part out in the world this
 // returns, main.js loads as ever, and outdoors.js runs it. Each part is only fetched when it is played.
-import { TEST, SAVE_TAG, SLOT, slotTag, playSecond } from '../maps.js';
+import { TEST, SAVE_TAG, SLOT, slotTag, AGAIN } from '../maps.js';
 import { clearSave, riderKey } from '../saves.js';
-import { load, keep, forget, finish, more } from './save.js';
+import { load, keep, finish, more, leave, goBack } from './save.js';
 import { STORY, partOf, after } from './story.js';
 
-export function leave() { playSecond(false); sessionStorage.removeItem('altbike.menu'); if (TEST) forget(); location.reload(); }
+export { leave };
 // The controller, sound and picture settings of the save played last, read only.
 export function settingsOf() {
   try { return JSON.parse(localStorage.getItem(riderKey(TEST ? '' : slotTag(SLOT))) || 'null')?.settings ?? {}; } catch { return {}; }
@@ -22,6 +22,7 @@ export async function boot() {
     if (part.kind === 'world') return outside(loading, part);
     if (loading) loading.style.display = 'none';
     await part.play({ settings, leave, from: load().step, each: id => keep(part.id, id) });
+    if (AGAIN) await goBack();                       // a scene watched again was the last of its part
     if (loading) loading.style.display = '';
   }
   if (load().part !== 'end') finish();

@@ -4330,6 +4330,12 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     expect(thermalSun(12.5) === 1 && thermalSun(3) === 0 && thermalSun(12.5, 'rain') === 0 && thermalSun(12.5, 'grey') < 0.5, 'thermals: strongest midday under fair skies, none at night or in rain');
     const P = world.HELIPAD;
     expect(P && world.surfaceAt(P.x, P.z) !== 'water' && !world.blocked(P.x, P.z) && Math.hypot(P.x, P.z) < 400, 'the helipad should stand on dry, clear ground by town');
+    // The vario: notes well apart in a thermal, and none for a swoop in still air.
+    {
+      const { varioDue } = await import('./src/flight.js'), notes = (input, air) => { const g = createGlide(0, 0, 900, 0), b = {}, at = []; for (let i = 0; i < 60 * 20; i++) { stepGlide(g, 1 / 60, { pitch: input(i / 60) }, [0, 0], () => 0, Infinity, air); if (varioDue(b, g, 1 / 60)) at.push(i / 60); } return at; };
+      const swoops = notes(t => t % 6 < 3 ? 1 : -1, null), warm = notes(() => 0, () => 4), apart = Math.min(...warm.slice(1).map((t, i) => t - warm[i]));
+      expect(!swoops.length && warm.length > 15 && apart > 0.5, `the vario: ${swoops.length} notes in still air, ${warm.length} in 20 s of lift, ${apart.toFixed(2)} s apart at least`);
+    }
     // The glider banks into its turn: the stick right (roll +) banks it right (bank +, drawn as the right wing down in flying.js)
     // and turns it right (heading falls). On touching down it has a ground speed along its nose for the bike to roll on with.
     const bk = createGlide(0, 0, 500, 0);
@@ -6530,7 +6536,7 @@ if (!process.env.MAP) {
   // as drawn, nothing that turns with the cranks (teeth, bolts, arms) touches the frame or a run of housing on it, on every bike built
   // here and with every crankset and swapped set of rings each frame takes. Both are cut into rings 2 mm wide round the bottom bracket:
   // how far in the cranks come on each side there, and how far out the frame does.
-  const { crankset } = await import('./src/partMesh.js'), { crankOut, spread } = await import('./src/geometry.js'), { MeshBasicMaterial } = await import('./vendor/three.module.js');
+  const { crankset } = await import('./src/partMesh.js'), { crankOut, spread, ARM_X } = await import('./src/geometry.js'), { MeshBasicMaterial } = await import('./vendor/three.module.js');
   const BINS = 100, binOf = r => Math.floor(r * 500), bare = new MeshBasicMaterial();
   const each = (obj, on) => { obj.updateWorldMatrix(true, true); obj.traverse(o => {
     if (!o.isMesh) return;
@@ -6575,6 +6581,22 @@ if (!process.env.MAP) {
       }
     }
   };
+  // Pedals (Finn, 2026-12-24: "The pedals sit kind of like in the cranks. Make sure they come out of the cranks properly"): every pedal on
+  // every crank, as drawn, is clear of the arm it screws into. The arm is measured round the pedal's eye, the pedal at its innermost.
+  const { pedal, eyeFace, pedalOut } = await import('./src/partMesh.js'), inner = new Map();
+  for (const p of PARTS.pedals) if (!p.base || p.base === p.id) for (const s of [-1, 1]) {
+    let least = 9;
+    each(pedal(p, () => bare, s), (...t) => { for (const q of t) least = Math.min(least, s * q.x); });
+    inner.set(p, Math.min(inner.get(p) ?? 9, pedalOut(p) + least));
+  }
+  let bite = [Infinity], screwed = 0;
+  for (const c of PARTS.cranks) if (!c.base || c.base === c.id) {
+    let eye = 0;
+    each(crankset(c, () => bare), (...t) => { for (const q of t) if (Math.hypot(Math.abs(q.y) - 0.17, q.z) < 0.02) eye = Math.max(eye, Math.abs(q.x)); });
+    for (const [p, least] of inner) { const d = ARM_X + eyeFace(c) + least - eye; screwed++; if (d < bite[0]) bite = [d, `${title(p)} on ${title(c)}`]; }
+  }
+  expect(bite[0] > 0.003, `a pedal sits ${bite[0] > 0 ? 'against' : 'in'} its crank (${(bite[0] * 1000).toFixed(1)} mm): ${bite[1]}`);
+  console.log(`Pedals: ${screwed} pairs of pedal and crank, every pedal out past the arm (closest ${(bite[0] * 1000).toFixed(1)} mm, ${bite[1]})`);
   // Crank caps (Finn, 2026-12-22: "some extractor caps are not showing with White Industries cranks"): every cap that goes on a crank stands
   // proud of the arm it is in, on both arms; a preload cap is on the left one only, but on White Industries' both are bolted.
   let capped = 0;
@@ -7680,6 +7702,42 @@ if (world.BUILDINGS.some(b => b.own === 'library')) {   // the tiny radio and th
     if (bad.size) fail.push(`Domino Street: ${[...bad].slice(0, 5).join('; ')}`);
     console.log(`\nDomino Street: ${N} of them, ${secs.toFixed(0)} s from the first to the bell`);
   }
+}
+if (!process.env.MAP) { // The saves of Second Best Day Ever, and its scenes watched again (src/second/seen.js, save.js): every step and every note a chapter's
+  // file has is in the tables, in the file's order where it is a plain list; a save goes back to a chapter with the notes it had then; and none of it touches another save.
+  const { STEPS, WRITES, KEPT, notesAt, scenes, chapters } = await import('./src/second/seen.js'), { STORY } = await import('./src/second/story.js'), { readFileSync, readdirSync } = await import('fs');
+  const files = Object.fromEntries(readdirSync('src/second').map(f => [f, readFileSync(`src/second/${f}`, 'utf8')])), all = Object.values(files).join('\n'), bad = [];
+  const IN = { morning: 'room', day: 'day', desk: 'room', hill: 'toy', pile: 'ch3', nobody: 'ch4', light: 'ch5', wish: 'ch6', somebody: 'ch7', fine: 'ch8', january: 'ch9', cut: 'ch10', nottoday: 'ch11', best: 'ch12' };
+  for (const p of STORY) {
+    const mine = Object.entries(files).filter(([f]) => f.replace(/\.js$/, '').match(new RegExp(`^${IN[p.id]}(?![0-9])`))).map(([, t]) => t).join('\n'), had = new Set((STEPS[p.id] ?? []).map(q => q[0]));
+    if (!had.size) bad.push(`${p.id} is not in STEPS`);
+    for (const id of had) if (!/^(out|mend)\d$/.test(id) && !mine.includes(`'${id}'`)) bad.push(`${p.id}.${id} is in STEPS and not in its chapter`);
+    if (p.id !== 'morning' && p.id !== 'desk') for (const [, id] of mine.matchAll(/\{ id: '(\w+)', (?:\*?run\b)/g)) if (!had.has(id)) bad.push(`${p.id} has a step ${id} that is not in STEPS (seen.js)`);
+  }
+  for (const [, k] of all.matchAll(/\bnote\('([\w-]+)'/g)) if (!WRITES[k] && !KEPT.includes(k)) bad.push(`the note ${k} is not in WRITES (seen.js)`);
+  const notes = { lighter: 'gone', 'did-disc': true, 'did-tent': true, 'did-lure': true, 'did-camera': true, 'did-glider': true, cap: 'pocket', core: { x: 1, z: 2 }, bench: 4, gate: 'quiet', ch8: { done: ['sky'], at: null } };
+  const five = notesAt(notes, 'light'), smoke = notesAt(notes, 'wish', 'smoke'), nine = notesAt(notes, 'january');
+  if (JSON.stringify(five) !== '{"lighter":"step","bench":4}') bad.push(`back to chapter five the notes are ${JSON.stringify(five)}`);
+  if (Object.keys(smoke).filter(k => k.startsWith('did-')).length !== 3 || smoke.lighter !== 'step' || !smoke.core) bad.push('the match on the back step comes after three wishes');
+  if (Object.keys(nine).length !== Object.keys(notes).length || nine.lighter !== 'gone') bad.push('chapter nine should have every note from before it');
+  const was = globalThis.localStorage, kept = new Map();
+  globalThis.localStorage = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => { kept.set(k, String(v)); }, removeItem: k => { kept.delete(k); } };
+  try {
+    const S = await import('./src/second/save.js'), old = JSON.stringify({ part: 'fine', step: 'roof', notes });
+    kept.set('altbike.second', old); kept.set('altbike.rider~second', '{"caps":7}'); kept.set('altbike.rider', '{"caps":99}');
+    S.rewind(1, 2, 'light');
+    if (kept.get('altbike.second') !== old || kept.get('altbike.rider~second~2') !== '{"caps":7}' || S.load(2).part !== 'light' || S.empty() !== 3) bad.push('going back to a chapter in a save of its own');
+    if (scenes(S.load(2)).length !== scenes(S.load(1)).length || !scenes(S.load(1)).some(q => q.step === 'broken') || scenes(S.load(1)).some(q => q.step === 'roof')) bad.push('what has been seen should stay seen, and nothing ahead be offered');
+    if (chapters(S.load(1)).length !== 7) bad.push('chapters two to eight should be there to go back to');
+    S.restart(1);
+    if (S.begun(1) || kept.has('altbike.rider~second') || kept.get('altbike.rider') !== '{"caps":99}' || !scenes(S.load(1)).length) bad.push('starting again should clear that save alone, and keep what was seen');
+    S.keep('morning', 'wake'); S.keep('morning', 'stand');
+    if (S.load(1).part !== 'morning' || S.load(1).notes || !scenes(S.load(1)).some(q => q.step === 'broken')) bad.push('the new start');
+    S.forget(1); S.keep('best', 'open'); if (!scenes(S.load(1)).some(q => q.part === 'best' && q.step === 'end')) bad.push('the end of it should be there to watch');
+    S.finish(); if (S.reached(1) || !scenes(S.load(1)).some(q => q.part === 'best' && q.step === 'end')) bad.push('once it is over every scene is there');
+  } finally { globalThis.localStorage = was; }
+  if (bad.length) fail.push(`The second story's saves: ${bad.slice(0, 6).join('; ')}`);
+  console.log(`\nThe second story: ${Object.values(STEPS).flat().filter(q => q[1]).length} scenes to watch again, of ${Object.values(STEPS).flat().length} steps`);
 }
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map there is to ride: Four Winds here, then each other in a fresh process (the second story's own island too).
