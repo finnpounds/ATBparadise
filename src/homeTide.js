@@ -165,8 +165,8 @@ export function createHomeTide({ scene, bike, world, state, stage, sound, toast,
     Object.assign(S.me.want, { x: ax, y, z: az, face: yaw + Math.PI, glide: true, sit: 1, seat: 0.45, feet: [0, 0.4] }); Object.assign(ida.want, { x: bx, y, z: bz, face: yaw, glide: true, sit: 1, seat: 0.45, feet: [0, 0.38] });
     S.me.want.look = [bx, y + 1.15, bz]; ida.want.look = [ax, y + 1.2, az];
     const [px, pz] = [W.ROCK.x + 9.3, W.ROCK.z + 11]; S.bike({ x: px, z: pz, heading: 0.4, lean: -0.12, onStand: true });
-    const mine = spoon(S, S.me), hers = spoon(S, ida); let talk = 0;
-    const view = k => { const a = yaw + 1.05 + k * 0.34, d = 3.9 + k * 0.7, mx = T.x, mz = T.z; S.cam([mx + Math.sin(a) * d, y + 1.55 + k * 0.35, mz + Math.cos(a) * d], [mx - 0.2, y + 1.12 + 0.25 * k, mz], { fov: 52, ease: 1.2, cut: k === 0 }); };
+    if (LIGHT.night > 0.35) S.lamp([T.x, y + 1.25, T.z], 0xffb060, 3, 7); const mine = spoon(S, S.me), hers = spoon(S, ida); let talk = 0;
+    const view = k => { const a = yaw + 1.05 + k * 0.34, d = 3.0 + k * 1.1, mx = T.x, mz = T.z; S.cam([mx + Math.sin(a) * d, y + 1.4 + k * 0.4, mz + Math.cos(a) * d], [mx - 0.2, y + 1.12 + 0.25 * k, mz], { fov: 52, ease: 1.2, cut: k === 0 }); };
     view(0); let k = 0; const frame = () => { k += S.dt / 26; view(Math.min(1, k + 1e-4)); eat(S.me, S, 0.1, false); eat(ida, S, 0.55, talk > 0); ida.want.talk = talk > 0; talk -= S.dt; mine(); hers(); };
     const go = function* (s) { for (let t = 0; t < s; t += S.dt) { frame(); if (t > 0.6 && S.input.press) break; yield; } };
     frame(); { const fade = S.in(1.1); for (let r = fade.next(); !r.done; r = fade.next()) { frame(); yield; } }

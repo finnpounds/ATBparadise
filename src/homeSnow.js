@@ -106,6 +106,7 @@ export function createHomeSnow({ scene, bike, world, state, stage, sound, toast 
   // ---- Your turn. ----
   let mine = null;
   function* ride(S) {
+    if (!built) build();
     for (let again = true; again;) {
       yield* S.out(0.45); if (S.g) S.remove(S.g); const g = S.g = sled('toboggan', (D().sleds ?? 0) % 3), b = mine = { s: 1.2, u: 0, v: 0, w: 0, y: H(1.2), vy: 0, g: H(1.2) }; S.add(g); S.bike({ x: S.from.x, z: S.from.z, heading: S.from.heading, lean: -0.12, onStand: true }); D().sleds = (D().sleds ?? 0) + 1;
       const one = {}, cam = (cut = false) => { const p = W.runAt(b.s, b.u * 0.7), a = W.runAt(Math.min(W.RUN_LONG - 0.1, b.s + 8), b.u * 0.4), k = Math.min(1, b.v / 13), back = 4.6 + 1.2 * k, fx = Math.sin(p.face), fz = Math.cos(p.face), px = p.x - fx * back, pz = p.z - fz * back; S.cam([px, Math.max(b.y + 1.75 - 0.35 * k, flat(px, pz) + 1.2), pz], [a.x, flat(a.x, a.z) + 0.85 + (b.y - H(b.s, b.u)) * 0.5, a.z], { fov: 58 + 16 * k, ease: 5.5, cut }); };

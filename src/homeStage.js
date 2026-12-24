@@ -22,6 +22,7 @@ export function createStage({ scene, camera, bike, world, who, setRider, bikeMes
   shade.style.cssText = 'position:fixed;inset:0;background:#0d1016;opacity:0;pointer-events:none;z-index:4;display:none';
   cue.style.cssText = 'position:fixed;left:50%;bottom:26px;transform:translateX(-50%);font:600 15px/1.45 system-ui,sans-serif;color:#fff;text-align:center;white-space:pre-line;text-shadow:0 1px 4px #000a;pointer-events:none;z-index:3;display:none';
   document.body.append(shade, cue);
+  const plain = document.createElement('style'); plain.textContent = 'body.home-scene :is(#goal, #info, #minimap, #dare) { visibility: hidden !important; }'; document.head.append(plain);      // nothing about caps and gears over somebody's dinner
   let run = null, S = null, folk = [], things = [], dark = 0, fov0 = 60, want = null, eye = new THREE.Vector3(), look = new THREE.Vector3(), rate = 3, sway = 0, tilt = 0;
   const v = new THREE.Vector3();
   function cast(w, extra = null) {
@@ -49,12 +50,14 @@ export function createStage({ scene, camera, bike, world, who, setRider, bikeMes
     on: () => !!run, time: () => S?.t ?? -1,
     play(gen, extra = null) {
       if (run) return;
-      setRider(false); laid = null; fov0 = camera.fov; dark = 0; sway = tilt = 0;
+      setRider(false); document.body.classList.add('home-scene'); laid = null; fov0 = camera.fov; dark = 0; sway = tilt = 0;
       eye.copy(camera.position); camera.getWorldDirection(look); look.multiplyScalar(6).add(eye); want = null; rate = 3;
       const from = { x: bike.x, z: bike.z, heading: bike.heading };
       S = {
         dt: 0, t: 0, input: {}, from, cast, drop, layBike,
         add(o) { scene.add(o); things.push(o); return o; }, remove(o) { o.removeFromParent(); things = things.filter(q => q !== o); },
+        // A lamp or a fire that really lights people, for as long as the scene is on. Put it in while the screen is dark: the first one takes a moment.
+        lamp(at, color, power, reach) { const l = new THREE.PointLight(color, power, reach, 1.4); l.position.set(...at); return S.add(l); },
         // The bike put somewhere, leaning or on its side; null takes it out of sight.
         bike(p) { bikeMesh().visible = !!p; if (p) { Object.assign(bike, { lean: 0, pitch: 0, vx: 0, vz: 0, vy: 0, wheelie: 0, nose: 0, onStand: false, foot: 0, steer: 0, y: world.height(p.x ?? bike.x, p.z ?? bike.z) }, p); poseBike(bikeMesh(), bike); } },
         cam(at, to, { fov = fov0, ease = 3, cut = false } = {}) { want = { at, to, fov }; rate = ease; if (cut) { eye.set(...at); look.set(...to); camera.fov = fov; camera.updateProjectionMatrix(); } },
@@ -86,7 +89,7 @@ export function createStage({ scene, camera, bike, world, who, setRider, bikeMes
     },
     end(at) {
       if (!run) return;
-      const back = at ?? S.from; run = null; clear();
+      const back = at ?? S.from; run = null; clear(); document.body.classList.remove('home-scene');
       camera.fov = fov0; camera.updateProjectionMatrix();
       Object.assign(bike, { x: back.x, z: back.z, y: world.height(back.x, back.z), heading: back.heading ?? bike.heading, lean: 0, pitch: 0, wheelie: 0, wheelieRate: 0, nose: 0, vx: 0, vz: 0, vy: 0, steer: 0, onStand: false, grounded: true, walking: false });
       setRider(true); dark = 0; shade.style.display = 'none';

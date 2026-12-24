@@ -39,15 +39,16 @@ function hut(h, n) {
   const g = k.done('hut'); g.userData.also = f => f({ open: 1, lit: 1, live: 1, night: 0 }); smokes(g, { x: -0.75, y: 3.35, z: -1.05 }); g.rotation.y = h.yaw; return g;
 }
 // ---- The same hut from inside, warm by its own stove. Made when somebody first comes in. ----
+const SEAM = [0.05, 0.032, 0.02];                                        // between two boards
 function inside(n) {
   const k = new Kit(80 + n), x0 = -HW + 0.05, x1 = HW - 0.05, z0 = -HD + 0.05, z1 = HD - 0.05, wood = [PINE, 0xa88a60, 0x8f7350][n], B = 0.3;
-  const plank = (a, b, y0, y1, holes = []) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); k.wall(a, b, 0, () => { const m = Math.round((y1 - y0) / 0.17); for (let i = 0; i < m; i++) { const v0 = y0 + (y1 - y0) * i / m, v1 = y0 + (y1 - y0) * (i + 1) / m - 0.012, mid = (v0 + v1) / 2; let parts = [[0, L]]; for (const [p, q, r, s] of holes) if (mid > q && mid < s) parts = parts.flatMap(([u, w]) => [[u, Math.min(w, p)], [Math.max(u, r), w]].filter(e => e[1] - e[0] > 0.01)); for (const [u, w] of parts) k.quad([u, v0, 0], [w, v0, 0], [w, v1, 0], [u, v1, 0], k.tint(wood, 0.1)); } }); };
+  const plank = (a, b, y0, y1, holes = []) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); k.wall(a, b, 0, () => { const m = Math.round((y1 - y0) / 0.17); for (let i = 0; i < m; i++) { const v0 = y0 + (y1 - y0) * i / m, v1 = y0 + (y1 - y0) * (i + 1) / m - 0.012, mid = (v0 + v1) / 2; let parts = [[0, L]]; for (const [p, q, r, s] of holes) if (mid > q && mid < s) parts = parts.flatMap(([u, w]) => [[u, Math.min(w, p)], [Math.max(u, r), w]].filter(e => e[1] - e[0] > 0.01)); for (const [u, w] of parts) k.quad([u, v0, 0], [w, v0, 0], [w, v1, 0], [u, v1, 0], k.tint(wood, 0.1)); for (const [u, w] of parts) k.quad([u, v1, 0], [w, v1, 0], [w, v1 + 0.012, 0], [u, v1 + 0.012, 0], SEAM); } }); };
   const win = [1.2 - 0.05, 1.05, 2.2 - 0.05, 1.7];
   k.glow('lamps', 0.2, () => {
     k.boards(x0, x1, z0, z1, B, 0x7a5c3e, { edge: 0, across: false });
     plank([x1, z1], [x0, z1], B, EAVE); plank([x0, z0], [x1, z0], B, EAVE); plank([x1, z0], [x1, z1], B, EAVE, [win]); plank([x0, z1], [x0, z0], B, EAVE, [win]);
     // the roof boards over you, and a beam with things on it
-    for (const e of [-1, 1]) for (let i = 0; i < 7; i++) { const p = t => [e * (HW - 0.04) * (1 - t), EAVE + (PEAK - EAVE) * t], [ax, ay] = p(i / 7), [bx, by] = p((i + 1) / 7 - 0.012), q = [[ax, ay, z0], [ax, ay, z1], [bx, by, z1], [bx, by, z0]]; const c = k.tint(wood, 0.1).map(v => v * 0.8); if (e > 0) k.quad(q[0], q[1], q[2], q[3], c); else k.quad(q[1], q[0], q[3], q[2], c); }
+    for (const e of [-1, 1]) for (let i = 0; i < 7; i++) { const p = t => [e * (HW - 0.04) * (1 - t), EAVE + (PEAK - EAVE) * t], [ax, ay] = p(i / 7), [bx, by] = p((i + 1) / 7 - 0.012), q = [[ax, ay, z0], [ax, ay, z1], [bx, by, z1], [bx, by, z0]]; const c = k.tint(wood, 0.1).map(v => v * 0.8); const [gx, gy] = p((i + 1) / 7), g = [q[3], q[2], [gx, gy, z1], [gx, gy, z0]]; for (const [f, d] of [[q, c], [g, SEAM]]) if (e > 0) k.quad(f[0], f[1], f[2], f[3], d); else k.quad(f[1], f[0], f[3], f[2], d); }
     for (const z of [z0, z1]) { const f = z > 0 ? -1 : 1, a = [-HW, EAVE, z], b = [HW, EAVE, z], c = [0, PEAK, z]; if (f > 0) k.tri(a, b, c, k.tint(wood)); else k.tri(b, a, c, k.tint(wood)); }
     k.beam([-HW, EAVE + 0.02, 0.2], [HW, EAVE + 0.02, 0.2], 0.1, 0.12, WOOD);
     for (const e of [-1, 1]) { const x = e * (HW - 0.07), zc = e > 0 ? z0 + 1.65 : z1 - 1.65; for (const y of [1.02, 1.73]) k.box(0.07, 0.06, 1.1, WHITE, x, y, zc); for (const q of [-0.52, 0, 0.52]) k.box(0.05, 0.68, 0.05, WHITE, x, 1.375, zc + q); }
@@ -117,14 +118,15 @@ export function createHomeLake({ scene, bike, world, state, stage, sound, toast 
 
   // ---- In a hut: sit down, get warm, and do whatever it is they do in there. ----
   function* warm(S, n, soaked = false) {
+    if (!built) build();
     const h = H[n], g = built.huts[n], y = yOf(h.x, h.z), room = rooms[n] ??= inside(n), w = (x, z, up = 0) => { const [a, b] = local(h, x, z); return [a, y + up, b]; }; room.position.copy(g.position); room.rotation.y = h.yaw;
     if (!soaked) yield* S.out(0.5);
     const shut = g.children[0].visible; scene.add(room); g.visible = false; if (soaked) S.wear(add => towel(add, 0x5b7f8f, 0xf1ede2));
     const B = 0.3, fx = room.userData; Object.assign(S.me.want, { face: h.yaw - Math.PI / 2 - 0.35, glide: true, sit: 1, seat: 0.46, feet: [0, 0.44] }); { const [a, , b] = w(0.86, 0.12); Object.assign(S.me.want, { x: a, y: y + B, z: b, look: w(-0.72, -1.05, 0.7) }); }
     const [px, , pz] = w(1.9, 1.9); S.bike({ x: px, z: pz, heading: h.yaw + 0.3, lean: -0.14, onStand: true });
     let pal = null; if (n < 2) { pal = S.cast(n ? FOLK.office : FOLK.cook); const [a, , b] = n ? w(0.35, -0.72) : w(-0.2, -0.45); Object.assign(pal.want, { x: a, y: y + B, z: b, glide: true, face: h.yaw + (n ? Math.PI : Math.PI + 0.75), look: n ? w(0.35, -1.25, 1.1) : w(-0.6, -0.98, 1) }); if (n) Object.assign(pal.want, { sit: 1, seat: 0.42, feet: [0, 0.3] }); else pal.want.squat = 0; }
-    S.cam(w(-0.98, 1.36, 1.72), w(0.5, -0.45, 0.98), { fov: 74, cut: true }); let fire = 0, warmth = 0;
-    const tick = () => { fire += S.dt; warmth += S.dt; const f = 0.85 + 0.12 * Math.sin(fire * 9) + 0.09 * Math.sin(fire * 23) * Math.sin(fire * 3); fx.night(Math.max(0.3, Math.min(1, f)));
+    S.cam(w(-0.98, 1.36, 1.72), w(0.5, -0.45, 0.98), { fov: 74, cut: true }); const glow = S.lamp(w(-0.5, -0.62, 0.75), 0xff9440, 2.2, 4.5), bulb = S.lamp(w(0.1, 0.35, 1.5), 0xffd9a0, 1.5, 4); let fire = 0, warmth = 0;
+    const tick = () => { fire += S.dt; warmth += S.dt; const f = 0.85 + 0.12 * Math.sin(fire * 9) + 0.09 * Math.sin(fire * 23) * Math.sin(fire * 3); fx.night(Math.max(0.3, Math.min(1, f))); glow.intensity = 2.2 * f * f; bulb.intensity = 1.5;
       const rub = warmth < 7 ? 0.03 * Math.sin(fire * 9) : 0; S.me.want.hands = lift > 0 ? pull() : [[-0.09 + rub, 0.86, 0.46], [0.09 - rub, 0.86, 0.46]];
       if (pal && n === 0) pal.want.hands = [[-0.2, 1.02 + 0.03 * Math.max(0, Math.sin(fire * 1.6)), 0.42], [0.24, 0.98, 0.2]]; if (pal && n === 1) { const q = i => 0.03 * Math.max(0, Math.sin(fire * 11 + i * 1.7)) * (Math.sin(fire * 0.9) > -0.3 ? 1 : 0); pal.want.hands = [[-0.1 + 0.05 * Math.sin(fire * 2), 0.9 + q(0), 0.44], [0.1 + 0.04 * Math.sin(fire * 2.3), 0.9 + q(1), 0.44]]; if (Math.sin(fire * 0.9) > -0.3 && Math.random() < S.dt * 7) sound.tone?.({ type: 'square', freq: 1900 + Math.random() * 500, len: 0.012, vol: 0.02 }); }
       if (n === 0 && Math.random() < S.dt * 9) sound.tone?.({ noise: true, freq: 4800, len: 0.03, vol: 0.012 }); if (Math.random() < S.dt * 1.5) sound.tone?.({ noise: true, freq: 1400 + Math.random() * 1500, len: 0.02, vol: 0.05 }); };
@@ -157,13 +159,14 @@ export function createHomeLake({ scene, bike, world, state, stage, sound, toast 
   }
   // ---- Through the ice, up to the chin, and out again. ----
   function* dunk(S) {
+    if (!built) build();
     const { x, z, heading } = S.from, y = yOf(x, z); D().dunks = (D().dunks ?? 0) + 1; built.thin.crack(x, z, 0);
     const k = new Kit(110); k.tub(1.25, 1.25, 0.015, 11, 0x123039, x, y + 0.045, z, { uneven: 0.05 }); const hole = k.done('hole'); hole.children[0].castShadow = false; S.add(hole);
     const floes = Array.from({ length: 11 }, (_, i) => { const q = new Kit(120 + i), a = i * 0.571 * 1.02; q.stone(0.42 + 0.3 * q.dice(), 0.09, 0.36 + 0.2 * q.dice(), 0xcfe2ea, 0, 0, 0, q.dice() * 3, 0.12, 0.04); const m = q.done('floe'); m.position.set(x + Math.cos(a) * 1.18, y + 0.07, z + Math.sin(a) * 1.18); S.add(m); return m; });
     // The bike stands on its nose in the hole behind you, one wheel out, still going round a little.
     S.bike({ x: x - Math.sin(heading) * 0.75, z: z - Math.cos(heading) * 0.75, y: y - 0.62, heading, pitch: -1.0, lean: 0.18 });
     const f = heading; S.cam([x + Math.sin(f + 0.55) * 4.1, y + 1.45, z + Math.cos(f + 0.55) * 4.1], [x, y + 0.35, z], { fov: 50, cut: true });
-    sound.plop?.(1.4); sound.dip?.(0, 2, 1); let up = -2.2, v = 5.2; const put = () => { Object.assign(S.me.want, { x, y: y + up - 1.02 * (S.me.me.userData.life.k ?? 1), z, face: f, glide: true, hands: [[-0.34, 1.12, 0.34], [0.34, 1.12, 0.34]], look: [x + Math.sin(f) * 5, y + 0.4, z + Math.cos(f) * 5] }); floes.forEach((m, i) => { m.position.y = y + 0.07 + 0.03 * Math.sin(S.t * 2.6 + i * 1.3); m.rotation.z = 0.12 * Math.sin(S.t * 2.1 + i); }); };
+    sound.plop?.(1.4); sound.dip?.(0, 2, 1); let up = -2.2, v = 3.9; const put = () => { Object.assign(S.me.want, { x, y: y + up - 1.02 * (S.me.me.userData.life.k ?? 1), z, face: f, glide: true, hands: [[-0.34, 1.12, 0.34], [0.34, 1.12, 0.34]], look: [x + Math.sin(f) * 5, y + 0.4, z + Math.cos(f) * 5] }); floes.forEach((m, i) => { m.position.y = y + 0.07 + 0.03 * Math.sin(S.t * 2.6 + i * 1.3); m.rotation.z = 0.12 * Math.sin(S.t * 2.1 + i); }); };
     for (let t = 0; t < 2.6; t += S.dt) { v -= 9 * S.dt * (up > -0.24 ? 1 : -0.4); up += v * S.dt; if (up < -0.24 && v < 0) { up += (-0.24 - up) * Math.min(1, S.dt * 9); v *= 1 - S.dt * 7; } S.me.want.look = null; put(); yield; }
     toast('That was the thin ice.', 3.2);
     for (let t = 0; t < 1.8; t += S.dt) { S.me.roll = 0.018 * Math.sin(S.t * 38); put(); yield; }                       // the shivers
