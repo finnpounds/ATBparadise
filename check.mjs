@@ -5775,6 +5775,48 @@ if (world.LIFTS.length) {
   if (moved.length) console.log(`  sprint starts moved out of lift stations: ${moved.map(m => `${m.name} ${m.cut.toFixed(0)} m`).join(', ')}`);
 }
 
+{   // The rail bike and the echo (railbike.js): the cart is ridden on your own gears, stays where it is left, and a bell in the quarry comes back twice; on a map that has the
+    // railway, the rails lie on the ground or over it, the trestle keeps its legs out of the stream and nothing stands on the line.
+  const { createRail, createEcho, lineOf, facesOf, layRailbike } = await import('./src/railbike.js'), bad = [], D = world.RAILBIKE;
+  const made = { line: Array.from({ length: 201 }, (_, i) => [0, i * 2, 60 - i * 0.02]), trestle: [150, 250], canyon: [[0, 330, 9], [0, 350, 7], [0, 370, 7], [0, 390, 11]] };
+  const { NEUTRAL } = await import('./src/physics.js'), w = { SURFACES, HALF: Infinity, height: () => 60, surfaceAt: () => 'road', blocked: () => null }, dt = 1 / 60;
+  const go = (cog, back) => {                             // out from a stop in one gear: the speed after 4 s and at the end, and the trip's time
+    const r = createRail(made), b = createBike(2, 5, 1, w, NEUTRAL); if (back) Object.assign(r.cart, { s: r.line.len - 6, dir: -1 });
+    b.auto = cog === undefined; if (cog !== undefined) b.cog = cog;
+    r.board(b); while (r.cart.mode !== 'ride') r.step(b, {}, dt, SURFACES);
+    let t = 0, v4 = 0; while (r.room() > 0.01 && t < 300) { r.step(b, { pedal: 1 }, dt, SURFACES); t += dt; if (t < 4) v4 = r.cart.v; if (r.room() > 5) b.top = r.cart.v; }
+    return { v4, top: b.top, t, r, b };
+  };
+  const auto = go(), low = go(0), high = go(NEUTRAL.cogs.length - 1);
+  if (!(low.top < auto.top * 0.75)) bad.push(`your lowest gear rolls it at ${low.top.toFixed(1)} m/s, the best at ${auto.top.toFixed(1)}`);
+  if (!(high.v4 < auto.v4)) bad.push('starting in the tallest gear is no harder');
+  if (!(auto.top > 5 && auto.top < 9.5)) bad.push(`it rolls at ${auto.top.toFixed(1)} m/s`);
+  const { r, b } = auto; for (let i = 0; i < 30; i++) r.step(b, { pedal: 1 }, dt, SURFACES);
+  if (r.cart.v !== 0 || r.room() < 0 || !Number.isFinite(b.x + b.y + b.z)) bad.push('the buffers do not stop it');
+  if (!r.turn()) bad.push('it cannot be turned round'); for (let i = 0; i < 200; i++) r.step(b, {}, dt, SURFACES);
+  if (r.cart.dir !== -1 || r.cart.mode !== 'ride') bad.push('turned round, it does not point back');
+  r.cart.s = 200; if (r.leave(b, () => 60)) bad.push('you can step off the trestle');
+  r.cart.s = 100; if (!r.leave(b, () => 58)) bad.push('you cannot get off beside the line'); for (let i = 0; i < 90 && r.on(); i++) r.step(b, {}, dt, SURFACES);
+  if (r.on() || Math.abs(b.x) < 1.5) bad.push('you are left on the rails');
+  r.wait(0, 120); if (r.cart.s !== 100) bad.push('the cart moved with you beside it');
+  r.wait(0, -300); if (r.cart.s > 10 || r.cart.dir !== 1) bad.push('it does not wait at your end of the line');
+  const e = createEcho(made.canyon); let first = 0;
+  if (e.ring(0, 100).length || e.ring(0, 370).length !== 2) bad.push('a bell comes back where it should not, or does not where it should');
+  e.step(0, 0, 0, 0, 12, dt);
+  for (let day = 0; day < 400; day++) { e.step(0, 0, 0, day, 19, 1); let n = 0; for (let t = 0; t < 40; t++) n += e.step(0, 370, 0, day, 19, 1); if (n > 1) bad.push('it rings by itself twice in an evening'); if (n) { first++; if (e.ring(0, 370).length || e.ring(0, 370).length !== 2) bad.push('the ring it answered is answered again'); } for (let t = 0; t < 40; t++) if (e.step(0, 370, 0, day, 12, 1)) bad.push('it rings by itself in broad day'); }
+  if (first < 80 || first > 200) bad.push(`${first} evenings in 400 it rings first`);
+  if (D) {
+    layRailbike(world); const L = lineOf(D.line), [t0, t1] = D.trestle; let low2 = 9, steep = 0, bend = 1e9, high2 = 0;
+    for (let s = 0; s < L.len; s += 1) { const p = L.at(s), q = L.at(s + 4), g = world.height(p.x, p.z, false); if (s < t0 || s > t1) { low2 = Math.min(low2, p.y - g); high2 = Math.max(high2, p.y - g); if (world.waterAt(p.x, p.z) >= 0) bad.push(`the rails are in water at ${s} m`); } steep = Math.max(steep, Math.abs(p.up)); if (s < L.len - 5) bend = Math.min(bend, 4 / Math.max(1e-6, Math.abs(Math.atan2(Math.sin(q.a - p.a), Math.cos(q.a - p.a))))); }
+    if (low2 < 0.02 || high2 > 1.6) bad.push(`the rails lie ${low2.toFixed(2)} to ${high2.toFixed(2)} m over the ground`);
+    if (steep > 0.1 || bend < 16) bad.push(`the line's steepest is ${(steep * 100).toFixed(0)}% and its tightest bend ${bend.toFixed(0)} m`);
+    for (const t of world.TREES) { const { d } = L.near(t.x, t.z); if (d < 3) bad.push(`a tree on the line at ${Math.round(t.x)}, ${Math.round(t.z)}`); }
+    for (const f of facesOf(D.canyon)) if (!world.blocked(f.x + f.ox * 1.5, f.z + f.oz * 1.5)) bad.push('you can ride into the quarry wall');
+    console.log(`The quarry railway: ${Math.round(L.len)} m, trestle ${Math.round(t1 - t0)} m, steepest ${(steep * 100).toFixed(1)}%, tightest bend ${bend.toFixed(0)} m, rails ${low2.toFixed(2)} to ${high2.toFixed(2)} m over the ground`);
+  }
+  if (bad.length) fail.push(`rail bike: ${[...new Set(bad)].slice(0, 5).join('; ')}`);
+  console.log(`Rail bike: ${auto.top.toFixed(1)} m/s all day, ${low.top.toFixed(1)} in the lowest gear, after 4 s ${auto.v4.toFixed(1)} and in the tallest ${high.v4.toFixed(1)}; the quarry rings first ${first} evenings in 400`);
+}
 // The metro and the machines (metro.js, machines.js): on Wrenchberg every station has a way down you can stand at, each line runs
 // under the land with ground over it and over the trails with room under it; every machine has all its places to work at, each dry and
 // clear of anything solid; nothing that was there moves for them, and what is stopped is stopped till it is mended.
