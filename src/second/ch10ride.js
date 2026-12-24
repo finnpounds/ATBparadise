@@ -68,15 +68,15 @@ export function rideHome(D, { way: line }) {
     const to = V(b.x - s0 * 5.4, Math.max(b.y + 2.35, height(b.x - s0 * 5.4, b.z - c0 * 5.4) + 1.1), b.z - c0 * 5.4), a0 = e0.clone().add(V(s0 * 3, -0.1, c0 * 3)), a1 = V(b.x + s0 * 1.6, b.y + 1.05, b.z + c0 * 1.6), start = e0.clone().add(V(-s0 * 0.5, 0.3, -c0 * 0.5));
     for (let k = 0; k < 1;) { const dt = yield; k = Math.min(1, k + dt / 1.5); D.pose(false, dt); S.look(start.clone().lerp(to, smooth(k)), a0.clone().lerp(a1, smooth(k)), 58); }
     const map = roundMap(S), cat = follow(), track = [], said = {}; D.buttons('ride'); D.chase(1);
-    let s = 5, lost = 0;
+    let s = 5, lost = 0, stuck = 0;
     for (;;) {
-      const dt = yield; D.ride(dt); D.chase(dt);
+      const dt = yield, i = D.ride(dt); D.chase(dt); stuck = i.pedal > 0.2 && Math.hypot(b.vx, b.vz) < 0.4 ? stuck + dt : 0;      // (nose against a post, pushing)
       // How far down the way he is: it only ever goes on.
       let best = Infinity, bs = s; for (let q = Math.max(0, s - 12); q < Math.min(way.length, s + 26); q += 1) { const p = way.at(q), d = Math.hypot(p.x - b.x, p.z - b.z); if (d < best) { best = d; bs = q; } } s = bs;
       cat.step(dt, s); map.draw(dt, D); crowd.step(dt, s);
       const l = track.at(-1); if (!l || Math.hypot(l[0] - b.x, l[1] - b.z) > 0.35) track.push([+b.x.toFixed(2), +b.z.toFixed(2)]);
       lost = best > 45 ? lost + dt : 0;
-      if (D.world.surfaceAt(b.x, b.z) === 'water' || lost > 5) { yield* S.cut(() => { const q = way.at(s); D.place(q.x, q.z, q.face); D.show('ride'); track.length = 0; lost = 0; }); continue; }
+      if (D.world.surfaceAt(b.x, b.z) === 'water' || lost > 5 || stuck > 2.5) { yield* S.cut(() => { const q = way.at(s + (stuck ? 4 : 0)); D.place(q.x, q.z, q.face); D.show('ride'); track.length = 0; lost = stuck = 0; }); continue; }
       const end = way.at(way.length); if (Math.hypot(end.x - b.x, end.z - b.z) < 4.5) break;
     }
     D.buttons(null); for (let q = 0; q < 1.6;) { const dt = yield; q += dt; D.ride(dt, { still: true }); D.chase(dt); cat.step(dt, way.length); map.draw(dt, D); }
