@@ -73,6 +73,7 @@ import { hit as skill, kenHits } from './skills.js';
 import * as US from './units.js';
 import { fixed, smallFirst } from './repairs.js';
 import { stopped } from './daybook.js';
+import { hasWing } from './farcups.js';
 import { workFeel, WORK_GOLD } from './workfeel.js';
 import { holes as swimHoles, holeAt, deep, grab, swing as ropeStep, entry, score as scoreSwim, swum, HANDS as ROPE_HANDS, FLOAT } from './swim.js';
 
@@ -3913,7 +3914,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   const handName = () => HAND[gear.hand]?.();
   function useHand() {
     const p = me.position;
-    if (gear.hand === 'para') openPara();
+    if (gear.hand === 'para' && hasWing(state)) openPara();
     else if (gear.hand === 'disc') { const line = warpOn() && scouted(); if (line) commitLine(line); else startField(true); }
     else if (gear.hand === 'rifle' && myRifle()) takeAim('steel');
     else if (gear.hand === 'shotgun' && myShotgun()) takeAim('clays');
@@ -4556,7 +4557,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   // What can be held, in order: empty hands, then each kind of thing you own (the disc and slingshot or gun last picked).
   function hotbar() {
     const out = [{ id: '', icon: '✋', name: 'Hands free' }];
-    out.push({ id: 'para', icon: '🪂', name: 'Paraglider', short: 'Glider' });
+    if (hasWing(state)) out.push({ id: 'para', icon: '🪂', name: 'Paraglider', short: 'Glider' });
     if (gear.discs.length) out.push({ id: 'disc', icon: warpOn() ? '🌀' : '🥏', name: warpOn() ? `Teleport: ${disc().name}` : disc().name, short: warpOn() ? 'Teleport' : undefined, set: () => { gear.hand = 'disc'; } });
     if (owned().length) out.push({ id: 'sling', icon: shotWarp() ? '🌀' : slingIcon(sling()), name: shotWarp() ? `Teleport: ${sling().name}` : sling().name, short: shotWarp() ? 'Teleport' : undefined, set: () => { gear.hand = 'sling'; } });
     if (myRifle()) out.push({ id: 'rifle', icon: shotWarp() ? '🌀' : '🎯', name: shotWarp() ? `Teleport: ${myRifle().name}` : myRifle().name, short: shotWarp() ? 'Teleport' : undefined });
@@ -4775,7 +4776,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   }
   // Opened off a jump on the bike (main.js doAction): false, with nothing done, when there is too little air under it.
   function paraRiding() {
-    if (mode || run || bike.grounded || bike.grind) return false;
+    if (mode || run || bike.grounded || bike.grind || !hasWing(state)) return false;
     const v = speed(), from = { x: bike.x, y: bike.y, z: bike.z, heading: v > 1 ? Math.atan2(bike.vx, bike.vz) : bike.heading, air: true, v, vy: bike.vy };
     if (!paraglide.say(from).ok) return false;
     footCam = from.heading; footPitch = 0;
@@ -5612,7 +5613,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     const far = id => state.fieldBest?.[id], best = state.kendamaBest;
     const night = state.settings.daynight && sleepy(state.clock, true, state.year) && !mode.seat?.couch;
     return [[
-      !mode.seat && { icon: '🪂', name: 'Paraglider', note: 'Face down a slope or jump off something tall and use it (R2, F or a click): it pops up and goes. Riding, the action button in the air opens it too',
+      !mode.seat && hasWing(state) && { icon: '🪂', name: 'Paraglider', note: 'Face down a slope or jump off something tall and use it (R2, F or a click): it pops up and goes. Riding, the action button in the air opens it too',
         hand: () => { gear.hand = 'para'; }, on: gear.hand === 'para', go: () => { gear.hand = 'para'; mode.bag = false; bagShow(false); openPara(); } },
       phone && { icon: '📱', name: 'Phone', hand: () => { gear.hand = 'phone'; }, on: gear.hand === 'phone', note: state.load?.length ? `Watch Wheels, order parts, or call a bike messenger to take ${loadWords(state)} home${heliCalls() ? ', or the helicopter to you' : ''}` : `${heliCalls() ? 'Watch Wheels, order parts, call the helicopter or a' : 'Watch Wheels, order parts, call a'} bike messenger`, go: () => { mode.wait = 0.3; phone(); } },
       takeCamera && { icon: '📷', name: 'Camera', note: 'Through the viewfinder from where you stand: the animals, the bike, the view', hand: () => { gear.hand = 'camera'; }, on: gear.hand === 'camera', go: () => cameraOut() },

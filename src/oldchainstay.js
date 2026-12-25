@@ -6,7 +6,7 @@
 import * as world from './world.js';
 import { MAP_ID, MAPS } from './maps.js';
 import { J, handOver, hasTrade } from './workorder.js';
-import { near, sight, seen, beside, who, stand, close, visit, day, evening, early, wet, lender, back, has, told, find, pick, postcard } from './longway.js';
+import { near, sight, seen, beside, who, stand, close, visit, day, evening, early, wet, lender, back, has, told, find, pick, postcard, giveBoat, FORK } from './longway.js';
 
 const HERE = MAP_ID === 'bridges', CHAIN = MAPS.bridges.name;
 const RUFUS = 'palisades', DOLLY = 'westbranch';          // the locals' ids (localbook.js)
@@ -36,7 +36,7 @@ const ORDERS = !HERE ? [] : [
     list: [
       { goal: 'Go and see West Branch Bridge', where: () => WESTBRANCH()[0], ends: WESTBRANCH, r: 6, label: 'look up', head: 'Sky', say: `There are the walls, and there's the floor, and then there's the sky. It isn't broken. There's no splinters. Somebody has taken out every nail, and left the nails in a jar, with a lid on.` },
       back(DOLLY, 'ask Dolly about the roof', `Oh, Everett borrowed it. He was only going to be a minute. He was mowing, and it came on to rain, and he said could he have the loan of a roof till it stopped. That was the fall of 1971. It's a good roof. I expect he's looked after it.`, { goal: 'Ask Dolly, at West Branch Barn, where the roof is', who: 'Dolly', head: 'Only a minute' }),
-      { goal: 'Get the roof back from Everett’s tractor', where: TRACTOR, r: 7, need: 'comealong', label: 'winch the roof off', job: J(10, 'Winching, a click at a time'), then: (s, p, ev) => { p.off = true; ev.push({ kind: 'clunk' }); }, who: 'Everett', head: 'Till it stopped', say: `I said I'd bring it back when it stopped raining. And it does stop. But then you look up, don't you, and you think, is that it? Is that it stopped? Go on. Take it. It's not as if I'd finished the sentence.` },
+      { goal: 'Get the roof back from Everett’s tractor', where: TRACTOR, r: 7, need: 'comealong', label: 'winch the roof off', job: J(10, 'Winching, a click at a time'), then: (s, p, ev) => { p.off = true; ev.push({ kind: 'clunk' }); giveBoat(s, p, ev); }, who: 'Everett', head: 'Till it stopped', say: `I said I'd bring it back when it stopped raining. And it does stop. But then you look up, don't you, and you think, is that it? Is that it stopped? Go on. Take it. And there's a flat box up there on the beam. It came with the roof. It says BOAT on it, and then THIS WAY UP, and then ISH. It isn't mine. I don't mow water.` },
       { goal: 'Nail the roof back on West Branch Bridge', where: () => WESTBRANCH()[0], ends: WESTBRANCH, r: 6, label: 'nail the roof on', job: J(12, 'Nailing the roof on'), then: (s, p, ev) => ev.push({ kind: 'clunk' }), head: 'One over', say: `It goes back on like a hat. You use every nail in the jar and there's one over. There's always one over. You put the lid back on the jar. Inside the bridge it's gone brown and quiet, and a swallow comes in one end, thinks “oh, good,” and stays.` }],
     theory: `WHO PUTS A ROOF ON A BRIDGE? You don't put a roof on a road. You put a roof on a HOUSE. So who lives there? Long, thin people. Doors at both ends, so they never have to turn round. Also, the cats.` }),
 
@@ -114,7 +114,8 @@ const SMALL = !HERE ? [] : [
 
 export const OLD_CHAINSTAY = {
   hours: HOURS, hints: HINTS, small: SMALL,
-  map: 'bridges', n: 4, name: 'The Long Way Round', who: 'The board', orders: ORDERS, moves: MOVES, cast: CAST,
+  first: 'roof',         // it has the kayak in it, so there is an island left to paddle round
+  map: 'bridges', n: 4, at: FORK, name: 'The Long Way Round', who: 'The board', orders: ORDERS, moves: MOVES, cast: CAST,
   // Until its board can be read, Hartwell Bridge puts anybody faster than `pace` (m/s, a brisk walk) out of the end they came in at.
   slow: { order: 'walk', bridge: HART, pace: 3, say: ['You go in one end of Hartwell Bridge. You come out of the same end.', 'It’s dark, and then it’s light, and you’re back where you were.', 'Hartwell Bridge, again. The same end, again. You could always walk.', 'In. Round. Out. It isn’t cross. It’s just not letting you hurry.'] },
   murph: `“Every bridge here's got a roof on it. What don't they want us to see? The BRIDGE.”`,
