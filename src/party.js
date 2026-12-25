@@ -374,7 +374,7 @@ export function createParty({ scene, bike, state, world, take, save, toast, foun
   const line = () => net ? `ride ${net.code} · ${riders.size + 1}/${MAX}` : '';
   const marks = full => !net ? [] : [...riders.values()].filter(r => r.target).map(r => {
     const p = r.target.foot ?? r.target.b;
-    return { x: p.x, z: p.z, color: r.colour, kind: 'friends', label: full && r.who.name };
+    return { x: p.x, z: p.z, color: r.colour, kind: 'friends', keep: true, label: full && r.who.name };
   }).concat([...items.values()].map(({ it }) => ({ x: it.x, z: it.z, color: '#22d3ee', kind: 'friends', shape: 'tip', label: full && 'A part dropped by a friend' })));
 
   // Opened from a link (#ride=CODE), or back after the page started again on the host's map.

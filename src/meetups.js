@@ -308,7 +308,7 @@ export function createMeetups(d) {
       if (race) {
         const left = race.stops.filter((_, i) => !race.got.includes(i));
         for (const p of left.length ? left : [world.WORKSHOPS[0]]) out.push({ x: p.x, z: p.z, color: '#ef4444', guide: true, kind: 'goal', label: full && `Alleycat: ${p.name}` });
-        for (const f of race.field) if (f.r.race) out.push({ x: f.r.x, z: f.r.z, color: '#f97316', kind: 'riders', label: full && `${f.r.name}, racing` });
+        for (const f of race.field) if (f.r.race) out.push({ x: f.r.x, z: f.r.z, color: '#f97316', kind: 'riders', keep: true, label: full && `${f.r.name}, racing` });
       }
       if (on) out.push({ ...at(), color: '#7c2d12', icon: { swap: '🔁', show: '🏆', dig: '⛏️' }[on.id], kind: 'hangouts', label: full && `${on.name}, on now` });
       return out;
