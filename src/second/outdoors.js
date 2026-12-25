@@ -293,6 +293,8 @@ export async function playWorld(host) {
   // An offer at a place (or on a person: at() is asked every time): within r meters, words like "talk to Murph", go() when taken. Returns what takes it away again.
   D.offer = (where, words, go, r = 4) => { const o = { where, words, go, r }; offers.push(o); const off = () => { offers = offers.filter(q => q !== o); }; S.later(off); return off; };
   D.offered = (x, z) => offers.filter(o => { const p = typeof o.where === 'function' ? o.where() : o.where; return p && Math.hypot(p.x - x, p.z - z) < o.r; });
+  // What the button has when nothing else here wants it, wherever he has stopped: D.last = { words, go }, or null. On foot, not right by the bike, where it gets on.
+  D.last = null;
   // Waits until the button is pressed there.
   D.taken = function* (where, words, r) { let hit = false; const off = D.offer(where, words, () => { hit = true; }, r); while (!hit) yield; off(); };
   // Where the player is, on the bike or on foot, and getting there.
@@ -304,7 +306,7 @@ export async function playWorld(host) {
   // and only what a free stretch asks for on in it: extras: { weather: true, movie: true, radio: true, rounds: true, domino: true, cozy: ['sauna', ...] } (rounds: the cat's). 'all' is everything, for after the end.
   const COZY = ['sauna', 'balloon', 'market', 'bar', 'phone', 'leaves'];
   D.extras = (on = {}) => { const all = on === 'all'; window.homeWeather?.hold?.(!(all || on.weather)); window.movie?.on?.(all || !!on.movie); window.radio?.on?.(all || !!on.radio); window.rounds?.on?.(all || !!on.rounds); window.dominoStreet?.show(all || !!on.domino); for (const k of COZY) window.cozy?.open?.(k, all || !!on.cozy?.includes(k)); };
-  D.free = function* (run, { hour, month, bike = null, daynight = false, glove = null, extras = {}, bench = past('nobody', load().part) } = {}) {
+  D.free = function* (run, { hour, month, bike = null, daynight = false, glove = null, extras = {}, bench = past('nobody', load().part), begin = null } = {}) {
     if (hour !== undefined) clock(hour); if (month !== undefined) host.month(month);
     D.hush(); D.show('none'); D.cat.on = 'away'; D.buttons(null); S.hint(); S.top(); S.wide(false); near(false);
     const words = document.getElementById('touch'); words?.style.removeProperty('display');
@@ -312,8 +314,9 @@ export async function playWorld(host) {
     if (glove !== false) D.glove(glove);
     D.extras(extras);
     if (bench) S.par(sameBench(D));
-    try { yield* S.fade(0, 0.8); yield* run(); yield* S.fade(1, 0.6); }
-    finally { free = S.quiet = false; goal = null; D.extras(); state.settings.daynight = false; document.body.classList.add('second'); host.game(false); D.dress(state.build); D.buttons(null); camSet = false; S.dark = 1; }
+    begin?.();                                              // how he is set down in it, before anything is seen: on his feet, in the air
+    try { if (S.dark) yield* S.fade(0, 0.8); yield* run(); yield* S.fade(1, 0.6); }
+    finally { free = S.quiet = false; goal = D.last = null; D.extras(); state.settings.daynight = false; document.body.classList.add('second'); host.game(false); D.dress(state.build); D.buttons(null); camSet = false; S.dark = 1; }
   };
   // The lost glove (glove.js), on a post a little way along from where he is, beside the nearest road; or at { x, z, face } if a scene says.
   D.glove = (at = null) => {
