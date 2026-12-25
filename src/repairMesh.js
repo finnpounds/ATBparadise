@@ -189,15 +189,15 @@ export function createRepairMesh({ scene, state, litterMesh }) {
   const wall = R.shed && put(R.shed, group(g => { box(g, 1.5, 0.84, 0.03, 0xa87b4f, 2.35, 1.56, 0.06); }, g => { for (let i = 0; i < 8; i++) box(g, 0.27, 0.32, 0.01, 0xf6f1e2, 1.83 + (i % 4) * 0.345, 1.75 - (i >> 2) * 0.385, 0.082, 0, 0, (i * 7 % 5 - 2) * 0.03); }));
   const stamps = !wall ? [] : Array.from({ length: 8 }, (_, i) => { const x = 1.83 + (i % 4) * 0.345, y = 1.73 - (i >> 2) * 0.385, m = group(g => { box(g, 0.035, 0.1, 0.012, 0x2f8a4f, x - 0.045, y - 0.02, 0.092, 0, 0, 0.75); box(g, 0.035, 0.2, 0.012, 0x2f8a4f, x + 0.035, y + 0.02, 0.092, 0, 0, -0.6); }); wall.add(m); return m; });
 
-  // The shelf of cups over the milk crates (cups.js): one for each repair somebody had a cup of tea over, and one more.
+  // The shelf of cups over the milk crates (cups.js): one for each repair somebody had a cup of tea over, here or on another island, and one more. Nine to a shelf, the next shelf over it.
   const rack = R.shed && new THREE.Group(), hung = [];
-  const cupsOut = done => {
-    const list = shelf(done, state.work?.cup), key = list.length; if (rack.userData.n === key) return; rack.userData.n = key;
+  const cupsOut = (done, far) => {
+    const list = shelf(done, state.work?.cup, far), key = list.length; if (rack.userData.n === key) return; rack.userData.n = key;
     for (const m of hung.splice(0)) { m.removeFromParent(); m.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); }
     rack.visible = key > 0; if (!key) return;
-    const g = group(k => { box(k, 1.02, 0.025, 0.15, WOOD, 0, 0, 0); for (const s of [-0.4, 0.4]) box(k, 0.025, 0.11, 0.11, POST, s, -0.065, -0.015); }, k => list.forEach((c, i) => {
-      const x = 0.44 - i * 0.11; rod(k, 0.039, 0.085, c.color, x, 0.055, 0.01, 0, 0, 12); rod(k, 0.0345, 0.004, 0x5a4636, x, 0.0975, 0.01, 0, 0, 12); if (c.rim) rod(k, 0.0405, 0.009, c.rim, x, 0.094, 0.01, 0, 0, 12); if (c.band) rod(k, 0.0402, 0.017, c.band, x, 0.056, 0.01, 0, 0, 12); if (c.rim) rod(k, 0.036, 0.012, 0x5a4636, x, 0.094, 0.01, 0, 0, 12);
-      box(k, 0.01, 0.045, 0.012, c.color, x, 0.055, 0.071, 0, 0, 0); for (const y of [0.036, 0.074]) box(k, 0.01, 0.01, 0.03, c.color, x, y, 0.06); }));
+    const g = group(k => { for (let r = 0; r < list.length; r += 9) { const y = r / 9 * 0.2; box(k, 1.02, 0.025, 0.15, WOOD, 0, y, 0); for (const s of [-0.4, 0.4]) box(k, 0.025, 0.11, 0.11, POST, s, y - 0.065, -0.015); } }, k => list.forEach((c, i) => {
+      const x = 0.44 - i % 9 * 0.11, up = Math.floor(i / 9) * 0.2; rod(k, 0.039, 0.085, c.color, x, up + 0.055, 0.01, 0, 0, 12); rod(k, 0.0345, 0.004, 0x5a4636, x, up + 0.0975, 0.01, 0, 0, 12); if (c.rim) rod(k, 0.0405, 0.009, c.rim, x, up + 0.094, 0.01, 0, 0, 12); if (c.band) rod(k, 0.0402, 0.017, c.band, x, up + 0.056, 0.01, 0, 0, 12); if (c.rim) rod(k, 0.036, 0.012, 0x5a4636, x, up + 0.094, 0.01, 0, 0, 12);
+      box(k, 0.01, 0.045, 0.012, c.color, x, up + 0.055, 0.071, 0, 0, 0); for (const y of [0.036, 0.074]) box(k, 0.01, 0.01, 0.03, c.color, x, up + y, 0.06); }));
     rack.add(g); hung.push(g);
   };
   if (rack) { const [x, z] = world.GARAGE.shed.bench, [fx, fz] = world.GARAGE.face; rack.position.set(x - fz * 1.38 - fx * 0.3, world.height(x, z) + 1.3, z + fx * 1.38 - fz * 0.3); rack.rotation.y = Math.atan2(fx, fz); rack.visible = false; scene.add(rack); }
@@ -338,7 +338,7 @@ export function createRepairMesh({ scene, state, litterMesh }) {
   function dress() {
     const p = id => on(state) ? partOf(state, id) : {}, ok = id => fixed(state, id);
     shed?.(ok('shed'));
-    if (rack) cupsOut(show.cups ?? (on(state) ? state.work.done : []));
+    if (rack) cupsOut(show.cups ?? (on(state) ? state.work.done : []), state.cups);
     if (wall) { const book = orderBook(state); wall.visible = book.length > 0 && ok('shed'); stamps.forEach((m, i) => { m.visible = !!book[i]?.done; }); }
     stand?.(ok('stand') || !!p('stand').up);
     signs.forEach((f, i) => f(ok('signs') || (p('signs').had ?? []).includes(i)));

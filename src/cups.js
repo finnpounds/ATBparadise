@@ -3,8 +3,15 @@
 export const CUPS = {
   shed: { who: 'Hal', color: 0x9fb4c4, rim: 0x2c3034 }, stand: { who: 'rosa', color: 0xc2552c }, lamps: { who: 'priya', color: 0xc9588a }, signs: { who: 'mo', color: 0xf2c531 },
   bridge: { who: 'Walt', color: 0xe9ecec, rim: 0x2f5d8a }, lift: { who: 'Dee', color: 0x5f86a8 }, phone: { who: 'pete', color: 0x5b6672 }, signal: { who: 'juno', color: 0xe9d8a6, rim: 0x3a6ea5 },
+  gondola: { who: 'edie', color: 0x9a4a6a, rim: 0xf0e6cc }, spring: { who: 'maud', color: 0xb5653a }, mill: { who: 'greta', color: 0xf0e6cc, rim: 0xb9793a }, meadow: { who: 'posy', color: 0xe8a06a, band: 0x64853f }, canal: { who: 'hugo', color: 0x25406b, rim: 0xb8442f },
+  swing: { who: 'cass', color: 0xe0c040, rim: 0x24405a }, works: { who: 'ferris', color: 0x3a3f46, band: 0xb8442f }, farm: { who: 'sunny', color: 0x8fb35a }, metro: { who: 'odile', color: 0xc8553d, rim: 0xf0e6cc }, north: { who: 'oona', color: 0x3f77a8, band: 0xd0452f },
+  lantern: { who: 'ambrose', color: 0x7a4f8f, rim: 0xe9d8a6 }, maple: { who: 'fitz', color: 0xb8442f, band: 0xf2c531 }, sides: { who: 'kip', color: 0xd97a1e }, summit: { who: 'anselm', color: 0x4a6a5a, rim: 0xe8e4d8 }, light: { who: 'bram', color: 0x24405a, band: 0xe9ecec },
 };
 const JAR = { who: 'Hal', color: 0xcfe0da, tall: true };   // Hal's, if you took the only cup (state.work.cup)
 export const EXTRA = { color: 0xf1ead8, band: 0xe2b93b };   // the one over: cream, with a yellow stripe
 // What stands on the shelf, left to right, for the repairs done, in the order they were done.
-export const shelf = (done, cup) => done.some(id => CUPS[id]) ? [EXTRA, ...done.filter(id => CUPS[id]).map(id => id === 'shed' && cup ? JAR : CUPS[id])] : [];
+export const shelf = (done, cup, far = []) => done.some(id => CUPS[id]) ? [EXTRA, ...[...done, ...far.filter(id => !done.includes(id))].filter(id => CUPS[id]).map(id => id === 'shed' && cup ? JAR : CUPS[id])] : [];
+// Cups from the other islands come home with the rider: which orders' (state.cups, a list that travels in the save). `has`: whether this island has a scene for an order.
+export function bringCups(state, has) {
+  for (const id of state.work?.done ?? []) if (CUPS[id] && has(id) && !state.cups?.includes(id)) (state.cups ??= []).push(id);
+}

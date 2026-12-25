@@ -13,6 +13,7 @@ import { CLOTH, SKIN } from './apparel.js';
 // Which there are, by island and order: the file is only fetched when the island has some.
 export const MOMENTS = {
   tutorial: { load: () => import('./ringhamMoments.js'), has: ['shed', 'stand', 'lamps', 'signs', 'bridge', 'lift', 'phone', 'signal'] },
+  wheelhouse: { load: () => import('./wrenchbergMoments.js'), has: ['gondola', 'spring', 'mill', 'meadow', 'canal', 'swing', 'works', 'farm', 'metro', 'north', 'lantern', 'maple', 'sides', 'summit', 'light'] },
 };
 
 // from: what main.js lends: lend() the world as the stage wants it, show and hide (as cutscene.js), keeper() a figure of Hal, you() your clothes, bike() your bike as

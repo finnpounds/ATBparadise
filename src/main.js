@@ -87,6 +87,7 @@ import { BRIDGE, FIRST_DAY } from './firstday.js';
 import { createRepairMesh, createGhostTrain } from './repairMesh.js';
 import { createCutscene } from './cutscene.js';
 import { createMoments } from './moments.js';
+import { bringCups } from './cups.js';
 import { createCrossingMesh } from './crossingMesh.js';
 import { createBells } from './bells.js';
 import { RUN as DOMINOES } from './dominoStreet.js';
@@ -3752,7 +3753,7 @@ function storyFrame(dt, at) {
 // What the story and its work orders say has happened, shown.
 function storyEvents(list) {
   for (const e of list) {
-    if (e.kind === 'scene') { if (party.riding()) continue; if (moments?.has(e.id)) moments.play(e.id, e.id === 'signal' ? () => cutscene.play('signal', sceneOver) : sceneOver); else if (cutscene.has(e.id)) cutscene.play(e.id, sceneOver, e.id === 'arrive'); }   // first in its list: the words and the coin wait for it
+    if (e.kind === 'scene') { cupsHome(); if (party.riding()) continue; if (moments?.has(e.id)) moments.play(e.id, e.id === 'signal' ? () => cutscene.play('signal', sceneOver) : sceneOver); else if (cutscene.has(e.id)) cutscene.play(e.id, sceneOver, e.id === 'arrive'); }   // first in its list: the words and the coin wait for it
     else if (e.kind === 'came') { const k = PEOPLE.findIndex(p => p.id === e.who), n = ANGLERS.findIndex(a => a.name === e.who); if (folks[k]) buildFolk(k); if (anglerMesh[n]) { scene.remove(anglerMesh[n]); buildAngler(n); } if (localMade.has(e.who)) { scene.remove(localMade.get(e.who)); localMade.delete(e.who); } if (e.line) markCame(state, e.line); }
     else if (e.kind === 'left') continue;
     else if (e.kind === 'quiet') { lines.length = 0; hush(); }           // whatever was still being read out: you are there now
@@ -3804,6 +3805,7 @@ function trainDue(dt) {
 // Cutscenes (cutscene.js, scenes.js; Finn, 2026-12-22: "make little cutscenes for it"). While one is on or about to be, whatever anyone has to say
 // waits its turn. A good moment for one: riding or standing about, wheels on the ground, nothing else going on.
 let moments = null;                    // the scenes you play when something is mended (moments.js)
+const cupsHome = () => { if (moments && MAP_ID !== 'tutorial') bringCups(state, moments.has); };   // whoever you had tea with elsewhere: their cup is in the shed when you are next home
 const sceneFree = () => (activities.standing() ? activities.onFoot() : !activities.busy() && bike.grounded) && !sprint && !crash && !liftRide.on() && !trains.on() && !metro.on() && !flying.on() && !boating.on() && !cozy?.on() && !homeDays?.on() && !photo.busy();
 const sceneHolds = () => cutscene.on() || cutscene.due() || !!moments?.due(), toldAfter = [];
 const afterScene = f => { if (sceneHolds()) toldAfter.push(f); else f(); };
@@ -6201,6 +6203,7 @@ if (!SECOND && repairs.on(state)) moments = window.moments = createMoments({ map
   bike: () => bikeMesh, quiet: () => { putBack(); promptEl.classList.remove('show'); toastEl.classList.remove('show'); }, back: () => { for (const m of riderMeshes) if (m?.g) m.g.visible = true; tap.hop = tap.shift = tap.shiftFront = tap.drag = 0; firstFrame = true; if (activities.standing()) activities.hush(); readPad(); },
   round: dt => { const now = performance.now(); stepRiders(dt); for (const m of riderMeshes) if (m?.g) { const p = m.ride.position; m.g.visible = Math.hypot(p.x - bike.x, p.z - bike.z) > 9 && Math.hypot(p.x - camera.position.x, p.z - camera.position.z) > 7; }   // nobody rides through the middle of it
     moveChairs(now); repairMesh.frame(now / 1000, 1 - daylight().day, null, camera.position); buildNear(bike.x, bike.z); } });
+cupsHome();
 let drawn = 0;   // frames drawn: the loading screen goes once the second is on screen
 renderer.setAnimationLoop(now => {
   world.feetAt(activities.walker()?.position.y ?? bike.y);   // up on a bridge over a gap, or down in the gully under it
