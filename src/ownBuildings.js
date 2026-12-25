@@ -110,8 +110,8 @@ export function buildOwn({ mirror }) {
   }
 
   // The light their windows and doors let fall on the ground (spill.js).
-  // It lies on the ground, or a porch or platform up to 1.5 m over it: never on a roof or the upper steps of a stair, which are floors too (the station's).
-  const top = (x, z) => { const y = world.height(x, z), low = bare(x, z); if (y < low + 1.5) return y; const was = world.feetAt(low - 0.7), under = world.height(x, z); world.feetAt(was); return under; };
+  // It lies on the ground, or a porch, platform or dock up to 1.5 m over it or over the building's own foot (a dock's bed is far under it): never on a roof or the upper steps of a stair, which are floors too (the station's).
+  const top = (x, z, base) => { const y = world.height(x, z), low = Math.max(bare(x, z), base); if (y < low + 1.5) return y; const was = world.feetAt(low - 0.7), under = world.height(x, z); world.feetAt(was); return under; };
   const spill = createSpill({ groups: all.map(a => a.g), top });
   // What of ours can be sat on, and the fires that burn by them, standing in the world. userData.seats: { x, y, z, face, name }, y the top of the seat;
   // `open`: there only while the place is open (1) or shut (0). userData.fires: { x, y, z }, burning while the place is open, power cut or not.
