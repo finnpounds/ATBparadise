@@ -7,6 +7,7 @@ import { MAPS } from './maps.js';
 import { PEOPLE } from './people.js';
 import { locals } from './locals.js';
 import { steps, clear } from './workorder.js';
+import { hasWing } from './farcups.js';
 
 // Places, worked out when first asked for and kept: half an island is still being laid when its file is read.
 const kept = new Map();
@@ -32,8 +33,17 @@ export const told = s => s.work?.end >= 1;
 export const find = (name, note) => (s, p, ev) => ev.push({ kind: 'find', name, note });
 export const pick = (list, n) => list[n % list.length];
 
+// The first fork (Finn, 2026-12-25: "after the middle island there's a fork where you can go fix things on one of two islands? and you can go to whichever one first?"): after Wrenchberg,
+// these two, either first, and The Big Ring once both are told. The other two come after it. TURNED is what Hal's letter ends on then.
+export const FORK = 2.5, FIRST = ['highland', 'bridges'];
+export const TURNED = `P.S. This came for you, from the Authority, which may also be me. “Dear Tech. There is a clock on the big island, at Hollis. It has been ten past four there for some time. No rush.”`;
+// The two things the first fork gives you, one an island, and each opens places on all of them (farcups.js).
+export const giveWing = (s, p, ev) => { if (hasWing(s)) return; s.wing = true; ev.push({ kind: 'find', name: 'A paraglider', note: 'It’s a wing, in a bag. On foot, take it in your hand, face down a slope and open it. Off a jump on the bike it works too.' }); };
+export const giveBoat = (s, p, ev) => { if (s.boats?.oru) return; (s.boats ??= { oru: false, paddled: 0, sailed: 0 }).oru = true; ev.push({ kind: 'find', name: 'A folding kayak', note: 'An Oru Inlet, flat as a suitcase. It rides on the bike. Stop by any water and unfold it; the bike comes along on the bow.' }); };
+
 // What she left, and the card with it: the last step of an island.
 export const postcard = (map, text) => (s, ev) => {
   s.late = { ...s.late, [map]: true };
+  if (s.chapter === FORK && FIRST.every(id => s.late[id])) { s.chapter = 3; s.work.turned = true; }   // both of the first fork told: The Big Ring
   ev.push({ kind: 'paper', head: 'A postcard, stamped, never posted', goal: `The Transit Depot, ${MAPS.tutorial.name}`, text: `“${text}”` });
 };

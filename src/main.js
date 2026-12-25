@@ -80,6 +80,8 @@ import { createDog, DOG } from './dog.js';
 import { createTrailFx } from './trailfx.js';
 import { layCrossings } from './crossings.js';
 import * as repairs from './repairs.js';
+import { reach as reachCup } from './farcups.js';
+import { createFarCups } from './farcupsMesh.js';
 import { dress, dressDrop, story as inStory, tierOf, TIERS } from './loot.js';
 import { BRIDGE, FIRST_DAY } from './firstday.js';
 import { createRepairMesh, createGhostTrain } from './repairMesh.js';
@@ -1597,6 +1599,7 @@ const trailWork = createTrailWorkMesh({ scene, state, retile, crossings: gapBrid
 askMachines(id => repairs.machineWorks(state, id));
 askDraws(id => repairs.fixed(state, id));   // and the two bridges a work order frees (drawbridges.js)
 repairs.settle(state);   // those a repair has let move on, where they went
+const farCups = window.farCups = SECOND ? null : createFarCups({ scene, state });   // Wren's cups on kites and floats, in a story game
 const repairMesh = createRepairMesh({ scene, state, litterMesh: l => litterMesh(l) }), ghostTrain = createGhostTrain({ scene });
 const bridgeOrder = world.CROSSINGS.findIndex(c => c.order), bridgeShare = () => (repairs.partOf(state, 'bridge').laid ?? 0) / world.REPAIRS.planks.length;
 if (bridgeOrder >= 0) gapBridges.show(bridgeOrder, bridgeShare() * 0.99);   // its last boards come away when it is whole
@@ -2061,11 +2064,13 @@ function crossings(port) {
   if (!mayLeave(state, MAP_ID)) return [{ label: 'Rail pass needed', note: 'Finish the first rides and the jobs here to earn a pass off the island', go() {} }];
   const back = readBack();
   const wren = repairs.lookFor(state), next = wren ? [wren] : repairs.headedFor(state), all = departures(MAP_ID, port, back), lines = all.filter(d => isleOpen(d.id)), shut = shutLines(state, all.filter(d => !isleOpen(d.id)).map(d => d.id));
+  const high = repairs.CHAPTERS.find(c => c.arrive), first = id => id === high.map && state.chapter === high.n && next.includes(id) && !JSON.parse(localStorage.getItem(keyFor(id, SAVE_TAG)) || '{}').work?.arrived;   // the first time in the story it comes in high up, whichever island you come from
   return [...lines.filter(d => next.includes(d.id)), ...lines.filter(d => !next.includes(d.id))].map(d => ({   // where the next work orders are comes first
-    label: d.label, note: next.includes(d.id) ? `${wren ? 'It’s the picture on the postcards.' : 'Your next work orders are there.'} ${d.note}` : d.note,
+    label: first(d.id) ? `The mountain railway to ${MAPS[d.id].name}` : d.label, note: first(d.id) ? 'Your next work orders are there. Over the water and in through the Nordkette' : next.includes(d.id) ? `${wren ? 'It’s the picture on the postcards.' : 'Your next work orders are there.'} ${d.note}` : d.note,
     go() {
       save();
-      sessionStorage.setItem('altbike.train', ticket(MAP_ID, d.id, port, back));
+      const t = ticket(MAP_ID, d.id, port, back);
+      sessionStorage.setItem('altbike.train', first(d.id) ? JSON.stringify({ ...JSON.parse(t), by: 'tunnel', port: high.arrive.port }) : t);
       if (MAP_ID === 'fourwinds') sessionStorage.setItem('altbike.back', JSON.stringify({ isle: d.id, port: port ?? null }));
       document.body.insertAdjacentHTML('beforeend', `<div style="position:fixed;inset:0;background:#f6e7c4;color:#7a5a3a;display:flex;align-items:center;justify-content:center;font:600 15px 'Avenir Next','Helvetica Neue',Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;z-index:99">${d.by === 'heli' ? 'Lifting off' : d.by === 'ferry' ? 'Casting off' : 'All aboard'} for ${MAPS[d.id].name}…</div>`);
       setTimeout(() => chooseMap(d.id), 400);
@@ -2709,8 +2714,8 @@ function onward() {
   if (bestRide.due(state) && !gang?.riding) { const W = world.WORKSHOPS[0]; return { goal: `Join the ${bestRide.RIDE.name}, at ${W.name}`, progress: '', target: { x: W.door[0] + W.face[0] * 9, z: W.door[1] + W.face[1] * 9 }, who: '', chapter: 'Everybody’s in the yard', say: bestRide.call(state).text }; }
   const wren = STATION && repairs.lookFor(state);
   if (wren) return { goal: `Back to ${MAPS[wren].name}, from ${STATION.name}`, progress: '', target: { x: STATION.x, z: STATION.z }, who: '', chapter: 'All four postcards', say: PICTURE(wren) };
-  const [id] = repairs.on(state) && STATION ? repairs.headedFor(state) : [];
-  return id ? { goal: `On to ${MAPS[id].name}, from ${STATION.name}`, progress: '', target: { x: STATION.x, z: STATION.z }, who: '', chapter: 'The next chapter', say: `${MAPS[id].name} has the next work orders.${repairs.headedFor(state).length > 1 ? ' So have the other islands. Any of them, any order.' : ''} It goes when you do.` } : null;
+  const ids = repairs.on(state) && STATION ? repairs.headedFor(state) : [], name = ids.map(q => MAPS[q].name), to = state.chapter === 3 || ids.length > 2 ? name[0] : name.join(' or ');   // a fork names both
+  return ids.length ? { goal: `On to ${to}, from ${STATION.name}`, progress: '', target: { x: STATION.x, z: STATION.z }, who: '', chapter: 'The next chapter', say: `${name[0]} has the next work orders.${ids.length === 2 && to !== name[0] ? ` So has ${name[1]}. Either first.` : ids.length > 1 ? ' So have the other islands. Any of them, any order.' : ''} It goes when you do.` } : null;
 }
 function followed() {
   if (sprint) { const p = sprint.s.pts; return { goal: `Finish the ${sprint.s.name.replace(/^The /, '')}`, progress: '', target: { x: p[p.length - 2], z: p[p.length - 1] }, race: true }; }
@@ -6272,6 +6277,11 @@ renderer.setAnimationLoop(now => {
   cozy?.world(dt, now);
   activities.paraTick(dt);
   repairMesh.frame(now / 1000, 1 - daylight().day, activities.walker(), camera.position);
+  if (farCups) {
+    farCups.frame(now / 1000, camera.position);
+    const w = activities.para() && activities.walker()?.position, c = reachCup(state, w || { ...here(), y: 0 }, w ? 'wing' : boating.on() ? 'boat' : '');
+    if (c) { sound.coin(); speak('', c.head, `${c.text} +${c.pay} caps`, 8); save(); }
+  }
   if (!wrenSeat && repairs.on(state) && wrenHere(state)) wrenSeat = activities.seat({ x: YOURS.x, z: YOURS.z, y: world.height(YOURS.x, YOURS.z) + SEAT - 0.1, a: YOURS.yaw, n: 'the chair by Wren' });   // (wren.js)
   atWork(activities.game() === 'work');
   trainDue(dt);

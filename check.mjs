@@ -3691,6 +3691,25 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(A.length >= 1 && A.every(a => !blocked(a.x, a.z) && surfaceAt(a.x, a.z) !== 'water' && Fi.advice(a.body).length > 40), 'fishing: no angler on any bank, or one stands in the water or a tree');
 }
 
+// Wren's far cups (farcups.js), in a story game: a wing opened where the table says goes by each kite's with your hands off; each float is on open water a kayak can be put in on; the wing itself is
+// in the bag only once it is given, and always outside the story.
+if (OPEN.includes(MAP_ID) && MAP_ID !== 'homespoke') {
+  const Fc = await import('./src/farcups.js'), { PARA, FLIES, createGlide, stepGlide, tryPara, paraKick } = await import('./src/flight.js'), { afloat } = await import('./src/boats.js'), { bankNear } = await import('./src/fishing.js');
+  const list = Fc.cups(), told = { chapter: 2.5, work: { on: true, done: [] }, caps: 0 }, away = [];
+  for (const c of list.filter(q => q.kite)) {
+    const [x, z, a] = c.from, y = height(x, z), up = paraKick([0, 0], a), g = Object.assign(createGlide(x, z, y, a, PARA), { v: PARA.best, vy: up }); let near = Infinity;
+    while (!g.landed && g.t < 40) { stepGlide(g, 1 / 30, {}, [0, 0], height, world.HALF); near = Math.min(near, Math.hypot(g.x - c.x, g.z - c.z, g.y - c.y)); }
+    if (blocked(x, z) || near > 5 || tryPara(x, z, y, a, [0, 0], height, { up, half: world.HALF }).t < FLIES) away.push(`${c.id} (${near.toFixed(1)} m)`);
+  }
+  for (const c of list.filter(q => !q.kite)) {
+    let bank = false; for (let r = 8; r < 320 && !bank; r += 8) for (let k = 0; k < 24 && !bank; k++) bank = !!bankNear(c.x + Math.sin(k / 3.82) * r, c.z + Math.cos(k / 3.82) * r, 14);
+    if (!afloat(c.x, c.z) || !afloat(c.x + 3, c.z) || !afloat(c.x, c.z + 3) || !bank) away.push(c.id);
+  }
+  expect(list.length >= 3 && !away.length, `far cups out of reach: ${list.length} of them, ${away.join(', ')}`);
+  const k = list.find(q => q.kite), f = list.find(q => !q.kite), at = (c, y = 0) => ({ x: c.x + 2, y: c.y ?? y, z: c.z });
+  expect(!Fc.reach({}, at(k), 'wing') && !Fc.reach(told, { ...at(k), y: 0 }, '') && Fc.reach(told, at(k), 'wing')?.cup === k && !Fc.reach(told, at(k), 'wing') && Fc.reach(told, at(f), 'boat')?.cup === f && told.farCups.length === 2 && told.caps > 0, 'a far cup is not had once, by the wing or the boat');
+  expect(Fc.hasWing({}) && !Fc.hasWing(told) && Fc.hasWing({ ...told, wing: true }) && Fc.hasWing({ ...told, chapter: 3 }) && Fc.hasWing({ ...told, glides: { para: 1 } }), 'who has the paraglider');
+}
 // Boats (Finn, 2026-12-20: "hop in a canoe with your bike ... take it downstream ... boats sailing around ... a folding kayak").
 // Every canoe launch is stood at on dry, clear ground with room to put in; a canoe paddles each river from its upper put-in to
 // its lower one (by a route kept 1.6 m off the banks, steered at it); the Oru puts in from the bank by every launch; a boat
@@ -4882,15 +4901,15 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(OPEN.every(id => I.OPENS[id]), 'an island nothing opens');
   if (MAP_ID === 'fourwinds') for (const id of clockOrders) expect(CHAPTERS.find(c => c.map === MAP_ID).orders.some(o => o.id === id), `an island waits on ${id}, which is no repair`);   // a chapter's orders are only there on its own map
   expect(OPEN.every(id => I.isOpen({}, id, false)), 'an island shut outside the story');
-  for (const c of CHAPTERS) expect(I.isOpen({ chapter: c.n }, c.map, true), `${c.map} is shut in its own chapter`);
-  expect(open({}).join() === 'tutorial' && open({ chapter: 2 }).length === 2 && open({ chapter: 3 }).length === 3 && open({ chapter: 4 }).length === 7 && open({ chapter: 4 }, clockOrders).length === OPEN.length, 'how many islands are open by chapter');
+  for (const c of CHAPTERS) expect(I.isOpen({ chapter: c.at ?? c.n }, c.map, true), `${c.map} is shut in its own chapter`);
+  expect(open({}).join() === 'tutorial' && open({ chapter: 2 }).length === 2 && open({ chapter: 2.5 }).length === 4 && open({ chapter: 3 }).length === 5 && open({ chapter: 4 }).length === 7 && open({ chapter: 4 }, clockOrders).length === OPEN.length, 'how many islands are open by chapter');
   const s = { chapter: 2 };   // a save from before, that has been to Four Winds early and to Paradise Valley
   expect(I.openIsles(s, 'wheelhouse', true, [], ['tutorial', 'fourwinds', 'paradise', 'fells']).length === 0 && I.isOpen(s, 'fourwinds', true) && I.isOpen(s, 'paradise', true) && !I.isOpen(s, 'highland', true), 'a place a save has been to is shut');
   s.chapter = 3; I.openIsles(s, 'fourwinds', true, []);
   expect(I.openIsles(s, 'fourwinds', true, ['tunnel']).join() === 'volcano,fattire' && I.openIsles(s, 'fourwinds', true, ['tunnel']).length === 0 && I.isOpen(s, 'volcano', true), 'the Shiosai Line opens its islands once, and for good');
   s.chapter = 4;
   expect(I.openIsles(s, 'fourwinds', true, ['tunnel']).length === 4 && OPEN.filter(id => !I.isOpen(s, id, true)).join() === 'ridgegap,driftless,fellsisland', 'chapter four opens its four');
-  for (const n of [1, 2, 3, 4]) { const lines = I.shutLines({ chapter: n }, OPEN.filter(id => !I.isOpen({ chapter: n }, id, true))); expect(lines.length && lines.every(q => q.label && q.note && !/undefined/.test(q.label + q.note)), `what is shut in chapter ${n}`); }
+  for (const n of [1, 2, 2.5, 3, 4]) { const lines = I.shutLines({ chapter: n }, OPEN.filter(id => !I.isOpen({ chapter: n }, id, true))); expect(lines.length && lines.every(q => q.label && q.note && !/undefined/.test(q.label + q.note)), `what is shut in chapter ${n}`); }
   // One way out per side (Finn, 2026-12-21): the way home lands you where you left Four Winds from, the far station by default.
   const home = (from, back) => I.readTicket(I.ticket(from, 'fourwinds', null, back));
   expect(home('highland').port === 'Murmelsee Helipad' && home('highland').by === 'heli' && home('strade').port === 'Hoodoo Halt' && home('strade', { isle: 'strade', port: null }).port === null
@@ -7399,7 +7418,7 @@ if (MAP_ID === 'wheelhouse') {
       if (!s.work.done.includes(o.id)) return `${o.id} can not be finished (after ${took.join(', ')})`;
       if (o.last) for (let n = 0; n < 6 && s.work.end < C.after.length; n++) { const g = R.current(s, at); if (!g?.target) return 'the way on is not on the objective line'; go(g.target); tick(); }
     }
-    return s.work.done.length === orders.length && R.over(s) && s.chapter === 3 ? Object.assign(s, { far, took }) : `the end is not reached: ${s.work.done.length} done`;
+    return s.work.done.length === orders.length && R.over(s) && s.chapter === 2.5 ? Object.assign(s, { far, took }) : `the end is not reached: ${s.work.done.length} done`;
   };
   const roll = dice(1610), runs = [open => open[0], open => open.at(-1), open => open.find(o => o.last) ?? open[0], ...Array.from({ length: 12 }, () => open => open[Math.floor(roll() * open.length)])];
   const ends = runs.map(play), stuck = ends.find(e => typeof e === 'string');
@@ -7590,7 +7609,7 @@ if ((await import('./src/repairs.js')).CHAPTER?.n === 4) {
   const C = R.CHAPTER, orders = C.orders, here = PEOPLE.length, folk = m => PEOPLE.find(p => p.id === m.who) ?? anglers().find(a => a.name === m.who) ?? locals().find(a => a.id === m.who);
   const all0 = [...PEOPLE, ...locals()].map(p => [p, { ...p }]), reset = () => { PEOPLE.length = here; for (const [p, was] of all0) { for (const k of Object.keys(p)) if (!(k in was)) delete p[k]; Object.assign(p, was); } };
   const fresh = more => ({ learn: S.LESSONS.length, odo: 9000, caps: 3, kits: 0, pass: true, chapter: 4, build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, { [STOCKED[k]]: 1 }])), jobsDone: [], known: [0], found: [], summits: [], plates: [], book: [], best: {}, golds: [], garage: [], sold: {}, bought: [], tricks: 0, ...more });
-  for (const [why, old] of [['no chapter begun', { chapter: undefined }], ['the first chapter going', { chapter: 1 }], ['the third chapter going', { chapter: 3 }], ['its story here begun', { story: { id: 'x' } }]]) {
+  for (const [why, old] of [['no chapter begun', { chapter: undefined }], ['the first chapter going', { chapter: 1 }], ['the one before it going', { chapter: C.at ? 2 : 3 }], ['its story here begun', { story: { id: 'x' } }]]) {
     const s = fresh(old);
     expect(!R.begin(s) && !s.work && orders.every(o => R.fixed(s, o.id)) && !C.small.some(q => R.smallAt(s, q.where().x, q.where().z)), `a save with ${why} is put on the fourth chapter, or finds something of it`);
     if (s.early) { s.story = { id: 'x' }; s.chapter = 4; expect(R.begin(s), 'come early, the fourth chapter never begins'); }
@@ -7606,8 +7625,8 @@ if ((await import('./src/repairs.js')).CHAPTER?.n === 4) {
     reset();
   }
   const bad = new Set(), wet = q => blocked(q.x, q.z) || ['water', 'ice'].includes(surfaceAt(q.x, q.z)), far = q => world.nearestPath(q.x, q.z)[0] > 55;
-  const play = pick => {
-    const s = fresh(), at = { x: 9999, z: 9999 }, go = q => Object.assign(at, { x: q.x, z: q.z }), papers = [], tick = () => papers.push(...S.tick(s, at, { km: 0 }, {}, true, false).filter(e => e.kind === 'paper')), took = [];
+  const play = (pick, more) => {
+    const s = fresh(more), at = { x: 9999, z: 9999 }, go = q => Object.assign(at, { x: q.x, z: q.z }), papers = [], tick = () => papers.push(...S.tick(s, at, { km: 0 }, {}, true, false).filter(e => e.kind === 'paper')), took = [];
     let km = 0, was = null;
     R.begin(s); R.settle(s); tick(); go(C.meet.where()); tick();
     if (!s.work.met) return 'whoever has the board can not be met';
@@ -7632,11 +7651,15 @@ if ((await import('./src/repairs.js')).CHAPTER?.n === 4) {
     }
     for (let n = 0; n < 6 && s.work.end < C.after.length; n++) { const g = R.current(s, at); if (!g?.target) return 'the way on is not on the objective line'; if (wet(g.target)) bad.add(`${g.goal} (wet or blocked)`); go(g.target); tick(); }
     tick();
-    return s.work.done.length === orders.length && R.over(s) && s.work.said === 'over' && s.chapter === 4 && s.late?.[MAP_ID] && papers.length === 1 ? Object.assign(s, { km, took }) : `the end is not reached: ${s.work.done.length} done, ${papers.length} postcards`;
+    return s.work.done.length === orders.length && R.over(s) && s.work.said === 'over' && s.chapter === (more?.goes ?? 4) && s.late?.[MAP_ID] && papers.length === 1 ? Object.assign(s, { km, took }) : `the end is not reached: ${s.work.done.length} done, ${papers.length} postcards`;
   };
   const roll = dice(411), runs = [open => open[0], open => open.at(-1), ...Array.from({ length: 10 }, () => open => open[Math.floor(roll() * open.length)])];
   const ends = runs.map(pick => { reset(); return play(pick); }), stuck = ends.find(e => typeof e === 'string');
   expect(!stuck, `the fourth chapter here: ${stuck}`);
+  if (C.at) {   // the first fork: this one and its sister in either order, then The Big Ring; and still to be done in a game that was past it
+    const sister = { highland: 'bridges', bridges: 'highland' }[MAP_ID], ways = [[{ chapter: 2.5, goes: 2.5 }, [sister]], [{ chapter: 2.5, late: { [sister]: true }, goes: 3 }, ['fourwinds']], [{ chapter: 3, goes: 3 }, ['fourwinds', sister]]];
+    for (const [more, next] of ways) { reset(); const s = play(open => open[0], more); expect(typeof s === 'object' && R.headedFor(s).join() === next.join() && !!s.work.turned === (more.goes > more.chapter), `the first fork: ${typeof s === 'string' ? s : R.headedFor(s)}`); }
+  }
   expect(!bad.size, `the fourth chapter's places: ${[...bad].join('; ')}`);
   reset();
   const s = play(runs[2]), away = { x: 9999, z: 9999 }, tick = at => S.tick(s, at, { km: 0 }, {}, true, false), asked = [];

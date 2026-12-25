@@ -6,7 +6,7 @@
 import * as world from './world.js';
 import { MAP_ID, MAPS } from './maps.js';
 import { J, handOver, hasTrade } from './workorder.js';
-import { near, spot, seen, sight, beside, who, stand, close, visit, day, evening, early, wet, lender, back, has, told, find, pick, postcard } from './longway.js';
+import { near, spot, seen, sight, beside, who, stand, close, visit, day, evening, early, wet, lender, back, has, told, find, pick, postcard, giveWing, FORK } from './longway.js';
 
 const HERE = MAP_ID === 'highland', LOCH = MAPS.highland.name;
 const RORY = 'sgurr', ISHBEL = 'ardmore', FERGUS = 'achadh', MORVEN = 'kilbrae';   // the locals' ids (localbook.js)
@@ -35,7 +35,7 @@ const ORDERS = !HERE ? [] : [
     list: [
       { goal: 'Look at the stove in Corrie Bothy', where: BOTHY, r: 5, label: 'look up the flue', head: 'Something in the flue', say: `It lights, and then the whole room is smoke, and you're outside again. You reach up the flue as far as your shoulder. It's round, and heavy, and it has a handle. It's a curling stone.` },
       back(RORY, 'ask Rory about a curling stone', `That's mine! I put it on the chimney to stop the rain. Then it wasn't on the chimney. I've been one short since; we've been using a cheese. Here, I cast you a door for that stove while I was waiting for somebody to need one.`, { goal: 'Ask Rory, by the Balnain Smiddy, about the stone', who: 'Rory', head: 'One short', then: find('A stove door', 'Cast iron, and a thistle on it. It is a bit bigger than it needs to be, like most thistles.') }),
-      { goal: 'Hang the new door on the bothy stove', where: BOTHY, r: 5, label: 'hang the stove door', job: J(9, 'Hanging the door'), head: 'It draws', say: `One match. It takes a breath, all the way up, and then it's a stove. You put the kettle on it because that's what comes next. Outside there's smoke from the chimney, straight up, and half the glen can see that somebody's in.` }],
+      { goal: 'Hang the new door on the bothy stove', where: BOTHY, r: 5, label: 'hang the stove door', job: J(9, 'Hanging the door'), then: giveWing, head: 'It draws', say: `One match. It takes a breath, all the way up, and then it's a stove. You put the kettle on it because that's what comes next. Outside there's smoke from the chimney, straight up, and half the glen can see that somebody's in. Then you see the bag, on a nail behind the door. It says NOT A TENT, in pencil. There's a note in the pocket: “Down's that way. Say hello to the kites.”` }],
     theory: `NO SMOKE WITHOUT FIRE. They always say it. For years there was smoke, in there, and nobody could get it to light. So what was SMOKING? Think about it. I have. Also, the cats.` }),
 
   kit({ id: 'stone', name: 'The Eleventh Stone', pay: 9, on: 'Clach an Tursa, all eleven of it',
@@ -108,12 +108,13 @@ const SMALL = !HERE ? [] : [
 
 export const LOCH_RING = {
   hours: HOURS, hints: HINTS, small: SMALL,
-  map: 'highland', n: 4, name: 'The Long Way Round', who: 'The board', orders: ORDERS, moves: MOVES, cast: CAST,
+  first: 'stove',        // it has the wing in it, so there is an island left to fly over
+  map: 'highland', n: 4, at: FORK, name: 'The Long Way Round', who: 'The board', orders: ORDERS, moves: MOVES, cast: CAST,
   murph: `“They let you bring a recumbent on a helicopter. Nobody's asking why.”`,
   // Murph has met Morag. They will talk about it by the wheel, and neither will hear a word.
   pairs: !HERE ? [] : [
     { id: 'cask', now: false, at: s => has(s, 'wheel') && s.work.murph?.id === 'wheel' ? { x: s.work.murph.at[0], z: s.work.murph.at[1] } : null, who: 'Murph, and Morag from across the yard', says: '“She’s with the cats.” “She’s in the cask. Not hiding. Maturing.” “They’d have a boat.” “Twelve years, it says on it.” “A SMALL boat.” “He’s a cat man,” says Morag, to you. “There are no cats in a distillery. Think on.”' }],
-  letter: { who: 'A letter', chapter: '', goal: 'From Hal, at Head Office, which is a drawer', text: `“Dear Chief. There are islands off the big one that have stopped writing in. They're not cross. They've just got used to it. I'd start with whichever you're standing on. If that's ${LOCH}, Morag has the board, by the casks behind the distillery. She'll be the one talking to them. No hurry. Hal.”` },
+  letter: { who: 'A letter', chapter: '', goal: 'From Hal, at Head Office, which is a drawer', text: `“Dear Chief. There are islands that have stopped writing in. They're not cross. They've just got used to it. I'd start with whichever you're standing on. If that's ${LOCH}, Morag has the board, by the casks behind the distillery. She'll be the one talking to them. No hurry. Hal.”` },
   meet: { who: '', chapter: 'The Long Way Round', goal: 'Find Morag, by the casks behind the distillery', where: () => who('morag'), pay: 10,
     say: `${LOCH}. Heather, rain, a bit of sun, rain. There's a distillery with no smoke, a hill with no smoke, and a bus that slows down as it passes, and waves.`,
     then(s, ev) { if (!hasTrade(s, 'bar')) handOver(s, 'bar', ev); ev.push({ kind: 'say', who: 'Morag', chapter: '', goal: 'Four things, and no rush', text: `“You're the Transit! We've a board. It's on the back of a cask. There's the wheel, the stove, the stone and the bus, and you can do them in any order, we've been doing them in none. Here's the pinch bar. It moves anything at all, a hair. You'd be surprised what's only a hair out.”` }); } },
