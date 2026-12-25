@@ -7680,6 +7680,8 @@ if ((await import('./src/repairs.js')).CHAPTER?.n === 4) {
       R.begin(s); Object.assign(s.work, { met: true, letter: true, done: orders.map(o => o.id), end: C.after.length, said: old ? 'over' : null }); s.late[MAP_ID] = true;
       const told = tick2(s, away).filter(e => e.kind === 'say' && /two chairs/.test(e.text)), g = R.current(s, away);
       expect(told.length === 1 && told[0].text.includes(C.last.say.slice(0, 40)) === !old && g?.id === 'wren' && g.target === W.YOURS && !tick2(s, away).some(e => e.kind === 'say'), 'the way to Wren is not told, once');
+      s.late = late(['strade', 'bridges', 'redwood', 'highland']);         // a save back from the cloud has its keys sorted
+      expect(s.lastIsle === MAP_ID && W.here(s), 'Wren moves when a save has been to the cloud and back');
       const got = await sit(s), kinds = got.map(e => e.kind).join(' ');
       expect(s.wren && /quiet scene done say say find/.test(kinds) && s.owned.bell?.['crane-suzu-riten'] > 0 && R.current(s, away) === null, `sitting down by Wren gives: ${kinds}`);
       const last = tick2(s, away).filter(e => e.kind === 'say');

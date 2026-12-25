@@ -16,8 +16,10 @@ export const off = (right, ahead) => [at.x - Math.cos(at.yaw) * right + Math.sin
 const chair = right => { const [x, z] = off(right, -1.5); return { x, z, yaw: at.yaw }; };
 export const SPOT = at, HERS = at && chair(-0.95), YOURS = at && chair(0.95), SEAT = 0.45;   // SEAT: how high the chairs are
 
-// The island told last, once all four are (state.late keeps the order they were told in), or null.
-const last = s => { const told = Object.keys(s.late ?? {}).filter(id => SPOTS[id]); return told.length === Object.keys(SPOTS).length ? told.at(-1) : null; };
+// The island told last, once all four are, or null. state.late is in the order they were told, until a cloud save has been through the database,
+// which sorts it: so the answer is written down (`keep`, from repairs.js tick) as soon as there is one.
+const last = s => { if (SPOTS[s.lastIsle]) return s.lastIsle; const told = Object.keys(s.late ?? {}).filter(id => SPOTS[id]); return told.length === Object.keys(SPOTS).length ? told.at(-1) : null; };
+export const keep = s => { if (!s.lastIsle && last(s)) s.lastIsle = last(s); };
 export const here = s => !!at && last(s) === MAP_ID;
 export const found = s => !!s.wren;
 // The island to go back to for her, for a game that left it before she was there. null: none, or you are on it.

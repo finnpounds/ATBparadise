@@ -172,6 +172,7 @@ function check(s, ev, at) {
 // has changed), 'reveal' { x, z, r }, 'tip' { x, z, who, title }, 'mend' { crossing }, 'ring', 'train', 'scene' { id } (scenes.js).
 export function tick(s, at, pad, touch) {
   const ev = [], w = s.work;
+  wren.keep(s);
   if (!w.met) {
     const k = CHAPTER.meet.where();
     if (Math.hypot(k.x - at.x, k.z - at.z) < 4.5) {
