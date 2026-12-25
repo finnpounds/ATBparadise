@@ -18,8 +18,9 @@ export const HAND = [0.14, 1.3, 0.44];            // the playing hand: metres to
 export const kenPose = () => ({ open: 0, give: 0, giveV: 0, eye: 0, rope: false, q: null, turn: null, lift: 0, fOff: new THREE.Vector3(), lastFist: null, pose: null, prev: null, poseT: 1, wOff: new THREE.Quaternion(), grasp: null, hx: 0, hz: 0, dy: 0, holdY: 0, handOff: new THREE.Vector3(), lastTama: null, lastKen: null, lastQ: null, lastTq: null, lastH: null, lastH0: null, carry: false, kOff: new THREE.Vector3(), tOff: new THREE.Vector3(), qOff: new THREE.Quaternion(), tqOff: new THREE.Quaternion(), tamaY: null, face: 0, rock: 0, reach: 0, kx: 0, kz: 0 });
 
 // The hand as it throws and catches: a push (m/s) and how long till it is furthest (s), so it goes push x long / e. A catch comes in at about the tama's own
-// speed, so it is already going down with it, and sinks 3 inches in 0.15 s before it comes up (Finn's clips: about half a ken's length over 10 to 20 frames).
-export const GIVE = { catch: 1.4, throw: 0.55, most: 0.15, long: 0.15, eyes: 0.3 };   // most: never further down than this; eyes: how much of it your knees, and so your eyes, take up
+// speed, so it is going down with it, and sinks 3 inches in 0.15 s before it comes up (Finn's clips: about half a ken's length over 10 to 20 frames).
+// And it is falling already for the last tenth of a second before (Finn's brief: 0.12 s): before: how fast it gets going, m/s2, over early seconds.
+export const GIVE = { before: 5, early: 0.1, catch: 1.0, throw: 0.55, most: 0.15, long: 0.15, eyes: 0.3 };   // most: never further down than this; eyes: how much of it your knees, and so your eyes, take up
 export function kenEvent(e, k, S) {
   if (e.type === 'land') { S.giveV -= GIVE.catch; if (e.early > 0 && S.lastKen) S.carry = true; else if (S.lastTq && !KD.STATES[k.state].spot && k.pose !== 'spike') S.roll = true; }   // caught a little short of round: on from where it was drawn, the wrist finishing it
   else if (e.type === 'pop' && e.locked) S.regrip = true;   // opened, not thrown: the hand goes round to the ken
@@ -75,6 +76,7 @@ export function poseKen(k, S, at, f, dt, { hand = HAND, x = 0 } = {}) {
   const hf = (v, [r, u, fw]) => v.clone().addScaledVector(R, r).addScaledVector(U, u).addScaledVector(F, fw);   // a point in the hand's frame
   const H0 = hf(at, hand);
   // The hand comes up a little as it tosses and gives as it catches: a spring that never swings past, worked out whole so any frame rate has the same.
+  if (k.phase === 'fly' && !k.locked && KD.STATES[k.state].grip !== 'stunt' && k.vy < 0) { const tl = k.timeLeft(); if (tl < GIVE.early) S.giveV -= GIVE.before * Math.min(dt, GIVE.early - tl); }
   { const w = 1 / GIVE.long, b = S.giveV + w * S.give, m = Math.exp(-w * dt); S.give = Math.max(-GIVE.most, (S.give + b * dt) * m); S.giveV = (S.giveV - w * b * dt) * m; }
   S.eye += (GIVE.eyes * S.give - S.eye) * (1 - Math.exp(-14 * dt));
   S.handOff.multiplyScalar(Math.exp(-11 * dt));
@@ -190,6 +192,7 @@ export function poseKen(k, S, at, f, dt, { hand = HAND, x = 0 } = {}) {
   return { R, U, F, hf, H0, H, st, tamaHeld, flying, kenAt, kenQ: S.q, tamaAt, tamaQ: tama.q, tie, fist, palm };
 }
 
+const LIGHT = 5;                                   // m/s2 the string falls at: light, and slowed by the air, so it stands in a slow loop over the ken on a pull-up as in the clips (a guess by eye)
 // The string: points that fall and swing, held no further apart than their share of its length, and kept out of the tama. It comes out of the side of
 // the sarado and goes in at the top of the tama, across from the hole.
 const from = new THREE.Vector3(), to = new THREE.Vector3(), gap = new THREE.Vector3(), CLEAR = TAMA + 0.0012;
@@ -199,7 +202,8 @@ export function hangString(cord, rope, tie, tamaAt, dt, S, K = null) {
   if (K) { from.applyQuaternion(K.kenQ); to.applyQuaternion(K.tamaQ); }
   from.add(tie); to.add(tamaAt);
   if (!S.rope) { rope.forEach((r, i) => { r.p.copy(from).lerp(to, i / last); r.o.copy(r.p); }); S.rope = true; }
-  for (const r of rope) { const v = gap.copy(r.p).sub(r.o).multiplyScalar(0.985); r.o.copy(r.p); r.p.add(v); r.p.y -= 9.8 * h * h; }
+  const slow = Math.pow(0.4, h);
+  for (const r of rope) { const v = gap.copy(r.p).sub(r.o).multiplyScalar(slow); r.o.copy(r.p); r.p.add(v); r.p.y -= LIGHT * h * h; }
   for (let it = 0; it < 12; it++) {
     rope[0].p.copy(from); rope[last].p.copy(to);
     for (let i = 1; i <= last; i++) {
