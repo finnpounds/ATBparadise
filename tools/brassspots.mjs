@@ -24,6 +24,7 @@ for (const map of process.argv.slice(2)) {
     const world = await import('./src/world.js'), venues = await import('./src/venues.js'), { bigKeep } = await import('./src/golfkeep.js'), { findHerds, herdsKeepOff } = await import('./src/herds.js'), { biomeAt } = await import('./src/biomes.js');
     const { CAMPSITES } = await import('./src/camp.js'), { FIELDS } = await import('./src/paintball.js'), { findBrass } = await import('./src/brass.js'), { CLUB } = await import('./src/clubs.js');
     const herds = findHerds(world, biomeAt, herdsKeepOff(venues, CAMPSITES));
+    world.setTide(0);   // at high water: a plate on the flats would be in the sea half the day
     return findBrass([...bigKeep(herds, []), ...FIELDS.map(f => [f.x, f.z, 45]), ...(CLUB.long ? [[...CLUB.long.mat, 60]] : [])]);
   });
   console.log(`  ${map}: [${out.map(o => `[${o.slice(0, 6).join(', ')}]`).join(', ')}],`);
