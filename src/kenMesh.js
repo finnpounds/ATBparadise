@@ -216,5 +216,5 @@ export function hangString(cord, rope, tie, tamaAt, dt, S, K = null) {
     }
   }
   rope[0].p.copy(from); rope[last].p.copy(to);
-  drawCord(cord, rope);
+  drawCord(cord, rope, K && tamaAt);
 }

@@ -4,7 +4,7 @@
 // sarado 73 mm long (Cereal's Elevate page: 16.9 cm, 75 mm the most the KWC allows), a 60 mm tama (Cereal's list of sizes: 60 to 62). How that is shared out
 // between handle, spike and cups, and every radius, is a guess by eye. Until 2026-12-25 the ken was 263 mm tall and 116 across, for the same tama.
 export const TIE = 0.05;                          // the string is tied at the sarado, 5 cm up the ken
-export const TAMA = 0.03, HOLE = 0.0112, BEVEL = 0.0135, DEEP = 0.044;   // the tama's radius, its hole's, the bevel's outer edge, and how deep the hole goes
+export const TAMA = 0.03, HOLE = 0.0112, BEVEL = 0.0135, DEEP = 0.048;   // the tama's radius, its hole's, the bevel's outer edge, and how deep the hole goes
 
 // Turned about y, from the middle of the base cup out over its rim and up to the tip: [radius, y]. A point written twice is an edge.
 export const KEN = [[0, -0.0515], [0.006, -0.0523], [0.0115, -0.0548], [0.0158, -0.0584], [0.0168, -0.059], [0.0178, -0.0586], [0.0186, -0.0572], [0.0186, -0.0552], [0.0174, -0.0525], [0.0146, -0.0485],
@@ -21,5 +21,5 @@ export const SEATS = {
   big: [RIM.big[1] - up(RIM.big[0]), TIE, 0], small: [RIM.small[1] + up(RIM.small[0]), TIE, 0], base: [0, RIM.base[1] - up(RIM.base[0]), 0],
   spike: [0, TIE + 0.0142 + up(BEVEL), 0],        // the bevel down on the sarado
   bird: [-(TAMA + 0.0068), TIE + 0.0215 + up(BEVEL) - LIP, 0], lbird: [TAMA + 0.0068, TIE + 0.019 + up(BEVEL) - LIP, 0],   // against the spike, the rim in the hole
-  handle: [-(0.0186 + up(BEVEL) - LIP), -0.0555, 0],   // on the side of the base cup
+  handle: [-(0.0186 + up(BEVEL) - 0.005), -0.0555, 0],   // on the side of the base cup, its round edge well into the hole
 };

@@ -3,12 +3,12 @@
 //   kenModel(colour, fine)                { g, ken, tama, string, rope }: three draw calls. fine: yours, close to your eyes
 //   paintTama(tama, colour)               another colour on it
 //   kenGeo(n), sarGeo(n), tamaGeo(n)      bare shapes with n sides, for bakeFlat (a shelf of them)
-//   stringMesh(), newRope(), drawCord(cord, rope)
+//   stringMesh(), newRope(), drawCord(cord, rope, ball)
 import * as THREE from 'three';
 import { KEN, SARADO, TIE, TAMA, HOLE, BEVEL, DEEP } from './kenShape.js';
 
 export const ROPE = 14;                           // points along the string
-const CORD = 0.0009, SIDES = 5, BETWEEN = 3;      // the cord's radius, its sides, and how many rings a stretch between two points is drawn with
+const CORD = 0.0009, SIDES = 5, BETWEEN = 4;      // the cord's radius, its sides, and how many rings a stretch between two points is drawn with
 
 // A profile turned about y: [r, y] pairs, a pair written twice an edge. uv: u round it, v along the profile (its length), into the band of the wood it is given.
 function lathe(prof, n, band = [0, 1]) {
@@ -123,11 +123,15 @@ export function stringMesh() {
   return m;
 }
 const cA = new THREE.Vector3(), cB = new THREE.Vector3(), cT = new THREE.Vector3(), cN = new THREE.Vector3(), cM = new THREE.Vector3();
-// The cord along a rope's points, a smooth curve through them.
-export function drawCord(cord, rope) {
+// The cord along a rope's points, a smooth curve through them, laid over the tama (ball, its middle) and never through it.
+export function drawCord(cord, rope, ball = null) {
   const pos = cord.geometry.attributes.position, nor = cord.geometry.attributes.normal, P = i => rope[Math.max(0, Math.min(ROPE - 1, i))].p;
   const curve = (i, t, out) => { const a = P(i - 1), b = P(i), c = P(i + 1), d = P(i + 2); for (const k of ['x', 'y', 'z']) out[k] = b[k] + 0.5 * t * (c[k] - a[k] + t * (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k] + t * (3 * (b[k] - c[k]) + d[k] - a[k]))); return out; };
-  const at = (n, out) => { const i = Math.min(ROPE - 2, Math.floor(n / BETWEEN)); return curve(i, n / BETWEEN - i, out); };
+  const at = (n, out) => {
+    const i = Math.min(ROPE - 2, Math.floor(n / BETWEEN)); curve(i, n / BETWEEN - i, out);
+    if (ball && n < RINGS - 1) { const l = out.distanceTo(ball), r = TAMA + CORD; if (l < r && l > 1e-5) out.sub(ball).multiplyScalar(r / l).add(ball); }
+    return out;
+  };
   cN.set(0.31, 0.2, 0.93);
   at(0, cA);
   for (let n = 0, v = 0; n < RINGS; n++) {

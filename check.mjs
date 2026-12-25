@@ -6622,6 +6622,22 @@ if (!process.env.MAP) {
   expect(k.state === 'on_base' && spike.y < -0.99 && big > 0.9 && K.palm.y.y < 0 && K.palm.x.dot(K.R) > 0.5, 'kendama: a base cup is not held palm up with the spike down');
 }
 
+// The kendama's shape (kenShape.js): the makers' size, and the tama touching what it sits on, at every seat the rules play by, and going into none of it.
+{
+  const { KEN, SARADO, TIE, TAMA, BEVEL, DEEP, SEATS } = await import('./src/kenShape.js'), pts = [], span = (a, k) => Math.max(...a.map(p => p[k])) - Math.min(...a.map(p => p[k]));
+  for (const [prof, sar] of [[KEN, 0], [SARADO, 1]]) for (let i = 1; i < prof.length; i++) for (let u = 0; u < 1; u += 0.2) for (let j = 0; j < 72; j++) {
+    const r = prof[i - 1][0] + (prof[i][0] - prof[i - 1][0]) * u, y = prof[i - 1][1] + (prof[i][1] - prof[i - 1][1]) * u, c = r * Math.cos(j * Math.PI / 36), z = r * Math.sin(j * Math.PI / 36);
+    pts.push(sar ? [y, TIE + c, z] : [c, y, z]);
+  }
+  // Not what is inside the hole or its bevel: on the spike that is down the ken; in a bird and the like, down as the tama is held.
+  const tips = { bird: [-0.21, 0.978], lbird: [0.21, 0.978], handle: [-1, 0], spike: [0, 1] }, off = Object.entries(SEATS).map(([id, [x, y, z]]) => {
+    const up = tips[id], near = Math.min(...pts.map(p => { const d = [p[0] - x, p[1] - y, p[2] - z], down = up ? -(d[0] * up[0] + d[1] * up[1]) : 0, l = Math.hypot(...d); return up && down > (id === 'spike' ? -0.02 : 0) && Math.sqrt(Math.max(0, l * l - down * down)) < BEVEL ? 9 : l; }));
+    return [id, (near - TAMA) * 1000];
+  }), room = (TAMA - Math.sqrt(TAMA ** 2 - BEVEL ** 2) + DEEP - (KEN.at(-1)[1] - SEATS.spike[1] + TAMA)) * 1000;
+  console.log(`  the kendama: ${(span(KEN, 1) * 1000).toFixed(0)} mm tall, ${(span(SARADO, 1) * 1000).toFixed(0)} across, a ${TAMA * 2000} mm tama; from the wood at rest, mm: ${off.map(([id, d]) => `${id} ${d.toFixed(1)}`).join(', ')}; ${room.toFixed(1)} mm of hole left over the spike`);
+  expect(Math.abs(span(KEN, 1) - 0.169) < 0.001 && span(SARADO, 1) <= 0.075 && room > 0 && off.every(([, d]) => d > -0.8 && d < 2.5), 'kendama: not a real one\'s size, or the tama sits in the wood or off it');
+}
+
 // Your hands on what you aim (aimhands.js), here since it needs three: nothing jumps through the draw, the reload, the lever and the
 // pump, and what shows of each arm is no longer than an arm (a bow is held out on a straight one). Same on every map.
 if (!process.env.MAP) {
