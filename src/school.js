@@ -205,7 +205,7 @@ export function createSchool({ state, scene, riders, here, sound, speak, lesson,
       for (const e of s.P.step(dt)) { kenEvent(e, s.P.k, s.S); watching?.ken?.(e, s.P.k); }
       const K = poseKen(s.P.k, s.S, feet, s.face, dt, { hand: HAND.map(v => v * k), x: s.P.x }), M = s.M;
       M.ken.position.copy(K.kenAt); M.ken.quaternion.copy(K.kenQ); M.tama.position.copy(K.tamaAt); M.tama.quaternion.copy(K.tamaQ);
-      hangString(M.string, M.rope, K.tie, K.tamaAt, dt, s.S);
+      hangString(M.string, M.rope, K.tie, K.tamaAt, dt, s.S, K);
       const x = K.fist.x - c.x, z = K.fist.z - c.z, C = Math.cos(s.face), N = Math.sin(s.face);
       W.hands = [[(x * C - z * N) / k, (K.fist.y - feet.y) / k, (x * N + z * C) / k], null];
       W.face = s.face; W.look = K.tamaAt.toArray();

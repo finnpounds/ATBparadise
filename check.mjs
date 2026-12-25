@@ -1574,6 +1574,13 @@ console.log('\nRiding moves on flat pavement:');
     const by = trunk(0.45, 0.2, 0.15);
     expect(release(0, 0, 0, 1, false, by)[0] < 0.45 - 0.15 - DISC_R + 1e-6, 'the arm reaches through a trunk');
   }
+  // A wall or a rail has a top (floors.js gives it, `low`): a disc goes over it, or hits it lower down; a bike is stopped whatever.
+  {
+    const { DISC_R } = await import('./src/throws.js'), x = world.HALF + 60, z = world.HALF + 60;
+    world.addSolid(x, z, 1, 0, 6, 0.1, 1.15);
+    expect(!world.blocked(x, z, 1.3, undefined, DISC_R) && world.blocked(x, z, 0.8, undefined, DISC_R) && world.blocked(x, z) && world.blocked(x, z, Infinity), 'a disc does not go over a low rail, or a bike goes through one');
+    world.dropSolid(x, z);
+  }
   const calm = ends(DISCS.leopard, {}), head = ends(DISCS.leopard, { wind: [0, -4] });
   const softD = ends(DISCS.destroyer, {}, 0.6), softL = ends(DISCS.leopard, {}, 0.6);
   console.log(`  Destroyer at full power finishes ${[hy, fl, an].map(x => `${Math.abs(x).toFixed(0)} m ${x >= 0 ? 'left' : 'right'}`).join(', ')} (hyzer, flat, anhyzer); forehand hyzer ${Math.abs(fh).toFixed(0)} m ${fh >= 0 ? 'left' : 'right'}; Leopard ${(-calm).toFixed(0)} m right in still air, ${(-head).toFixed(0)} m into a 4 m/s headwind; at 60% power Destroyer ${softD.toFixed(1)} m left, Leopard ${(-softL).toFixed(1)} m right`);
@@ -6673,7 +6680,7 @@ if (!process.env.MAP) {
       wait = g.phase === 'rest' ? wait + 1 / fps : 0;
       const was = g.state, ev = g.step(1 / fps, { x: 0, y: 0, toss: wait > 0.8 && was !== 'spiked', flip: false, alt: false });
       for (const e of ev) { kenEvent(e, g, G); if (e.type === 'land' || e.type === 'miss') out.names.push(e.name ?? e.why); }
-      const P = poseKen(g, G, at, 0.7, 1 / fps), tip = new T.Vector3(0, 0.15, 0).applyQuaternion(P.kenQ).add(P.kenAt), up = P.tamaAt.y - tip.y;
+      const P = poseKen(g, G, at, 0.7, 1 / fps), tip = new T.Vector3(...KD.SEATS.spike).applyQuaternion(P.kenQ).add(P.kenAt), up = P.tamaAt.y - tip.y;
       if (g.state === 'stunt_grip' && g.phase === 'fly') { out.t += 1 / fps; out.up = Math.max(out.up, P.tamaAt.y - P.H.y); if (g.timeLeft() > 0.03) out.clear = Math.min(out.clear, up); }
       if (g.locked || g.state === 'spiked') out.apart = Math.max(out.apart, tip.distanceTo(P.tamaAt));
       const now = [P.tamaAt.clone(), P.kenAt.clone(), P.palm.at.clone()]; if (last) out.fast = Math.max(out.fast, ...now.map((p, j) => p.distanceTo(last[j]) * fps)); last = now;
@@ -6686,6 +6693,22 @@ if (!process.env.MAP) {
   console.log(`  the wrist: ${ways.length} changes go either way round, ${jumps.length} jump; base cup has its spike ${spike.y < -0.99 ? 'down' : 'up'}, the big cup ${big > 0.9 ? 'on the thumb side' : 'elsewhere'}, the palm ${K.palm.y.y < 0 ? 'up' : 'down'}`);
   expect(!ways.length && !jumps.length, `kendama: the ken goes round as you happen to face, or jumps: ${[...ways, ...new Set(jumps)]}`);
   expect(k.state === 'on_base' && spike.y < -0.99 && big > 0.9 && K.palm.y.y < 0 && K.palm.x.dot(K.R) > 0.5, 'kendama: a base cup is not held palm up with the spike down');
+}
+
+// The kendama's shape (kenShape.js): the makers' size, and the tama touching what it sits on, at every seat the rules play by, and going into none of it.
+{
+  const { KEN, SARADO, TIE, TAMA, BEVEL, DEEP, SEATS } = await import('./src/kenShape.js'), pts = [], span = (a, k) => Math.max(...a.map(p => p[k])) - Math.min(...a.map(p => p[k]));
+  for (const [prof, sar] of [[KEN, 0], [SARADO, 1]]) for (let i = 1; i < prof.length; i++) for (let u = 0; u < 1; u += 0.2) for (let j = 0; j < 72; j++) {
+    const r = prof[i - 1][0] + (prof[i][0] - prof[i - 1][0]) * u, y = prof[i - 1][1] + (prof[i][1] - prof[i - 1][1]) * u, c = r * Math.cos(j * Math.PI / 36), z = r * Math.sin(j * Math.PI / 36);
+    pts.push(sar ? [y, TIE + c, z] : [c, y, z]);
+  }
+  // Not what is inside the hole or its bevel: on the spike that is down the ken; in a bird and the like, down as the tama is held.
+  const tips = { bird: [-0.21, 0.978], lbird: [0.21, 0.978], handle: [-1, 0], spike: [0, 1] }, off = Object.entries(SEATS).map(([id, [x, y, z]]) => {
+    const up = tips[id], near = Math.min(...pts.map(p => { const d = [p[0] - x, p[1] - y, p[2] - z], down = up ? -(d[0] * up[0] + d[1] * up[1]) : 0, l = Math.hypot(...d); return up && down > (id === 'spike' ? -0.02 : 0) && Math.sqrt(Math.max(0, l * l - down * down)) < BEVEL ? 9 : l; }));
+    return [id, (near - TAMA) * 1000];
+  }), room = (TAMA - Math.sqrt(TAMA ** 2 - BEVEL ** 2) + DEEP - (KEN.at(-1)[1] - SEATS.spike[1] + TAMA)) * 1000;
+  console.log(`  the kendama: ${(span(KEN, 1) * 1000).toFixed(0)} mm tall, ${(span(SARADO, 1) * 1000).toFixed(0)} across, a ${TAMA * 2000} mm tama; from the wood at rest, mm: ${off.map(([id, d]) => `${id} ${d.toFixed(1)}`).join(', ')}; ${room.toFixed(1)} mm of hole left over the spike`);
+  expect(Math.abs(span(KEN, 1) - 0.169) < 0.001 && span(SARADO, 1) <= 0.075 && room > 0 && off.every(([, d]) => d > -0.8 && d < 2.5), 'kendama: not a real one\'s size, or the tama sits in the wood or off it');
 }
 
 // Your hands on what you aim (aimhands.js), here since it needs three: nothing jumps through the draw, the reload, the lever and the
@@ -6954,8 +6977,8 @@ if (!process.env.MAP) {
     const pair = T ? T.at.filter(r => r?.at?.picnic?.down && seat(r) < 0.05).length : 0, talked = said.length;
     if (T) for (let k = 0; k < 400 && !own; k++) { const a = k * 2.4, x = T.P.x + Math.sin(a) * (6 + k * 0.4), z = T.P.z + Math.cos(a) * (6 + k * 0.4); if (!Q.layOut(x, z, 0)) own = Q.mine(); }
     if (own) { at.x = own.P.x; at.z = own.P.z; Q.sitDown(Q.near(at.x, at.z)); run(3600); }
-    const guests = own ? own.at.filter(r => r?.at?.picnic?.down) : []; Q.getUp(); Q.pack(); run(900);
-    expect(T && pair === 2 && talked >= 1 && guests.length >= 1 && guests.every(r => !r.at) && WORDS.every(w => w.length > 1), `picnics: ${tries} tries for a place, ${pair} of 2 sat, ${talked} lines, ${guests.length} came to yours, ${guests.filter(r => r.at).length} never left`);
+    const guests = own ? own.at.filter(r => r?.at?.picnic?.down) : []; Q.getUp(); Q.pack(); const off = () => guests.every(r => !r.at?.picnic); for (let k = 0; k < 40 && !off(); k++) run(90);   // up and away within a minute; by then one may be at something else
+    expect(T && pair === 2 && talked >= 1 && guests.length >= 1 && off() && WORDS.every(w => w.length > 1), `picnics: ${tries} tries for a place, ${pair} of 2 sat, ${talked} lines, ${guests.length} came to yours, ${guests.filter(r => r.at?.picnic).length} never left`);
   }
   let bones = 0, bad = 0;
   me.traverse(o => o.isSkinnedMesh && o.skeleton.boneMatrices.forEach(v => { bones++; if (!Number.isFinite(v)) bad++; }));

@@ -108,7 +108,7 @@ export function steps(D) {
     const kid = seat(P.kidhouse, -2.6, TOWN.kid, { wall: 0xb4483c }), driver = seat(P.driverhouse, 2.7, TOWN.driver, { wall: 0x6b8a94 }), man = seat(P.sweeper, -2.7, TOWN.sweeper, { wall: 0xd7cdb4 }), her = seat({ x: -18, z: -12.6, face: Math.PI }, 2.6, TOWN.pharmacist, { wall: 0x8fa8a0 }), lib = seat(P.library, 3.6, TOWN.librarian, { wall: 0xa9653f });
     const dist = F => Math.hypot(F.p.x - b.x, F.p.z - b.z), once = (F, r, f) => { if (!F.done && dist(F) < r) { F.done = true; S.par(f()); } }, laugh = F => { F.want.hands = null; F.do('laugh'); };
     // As far as the lake: the street, then the field, clear of its hedge and south of the farmhouse.
-    const way = [...D.spread(P.street.route), ...D.spread([P.street.route.at(-1), [50, 92], [84, 96], [104, 101], [130, 100.5], [142, 107], [P.lake.x - 6, P.lake.z + 1]])]; let heard = 6;
+    const way = [...D.spread(P.street.route), ...D.spread([P.street.route.at(-1), [50, 90], [82, 90.5], [104, 100], [130, 100.5], [142, 107], [P.lake.x - 6, P.lake.z + 1]])]; let heard = 6;
     S.par(S.fade(0, 1.6)); yield* D.rideTo({ way, name: 'The lake', within: 8, during: dt => {
       once(kid, 26, function* () { yield* S.wait(0.5); kid.want.hands = [null, [0.1, 1.06, 0.4]]; kid.do('wave'); });                                  // without looking up
       once(her, 30, function* () { her.see(her.look); yield* S.wait(0.5); laugh(her); laugh(man); yield* S.wait(1.6); her.do('nod'); });              // at the same moment, thirty yards apart
