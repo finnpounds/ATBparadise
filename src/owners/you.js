@@ -11,7 +11,7 @@ import { riderKey } from '../saves.js';
 import { note, noted } from '../second/save.js';
 import { createArm, sandwich, solid, sign, B, C } from '../second/props.js';
 import { BIKES, NEW } from './bike.js';
-import { mark, ORDER, SAID } from './marks.js';
+import { mark, blacked, oneBrake, ORDER, SAID } from './marks.js';
 import { orchard } from './orchard.js';
 import { nest, robin } from './robinMesh.js';
 import { JO, STRANGER } from './jo.js';
@@ -68,7 +68,7 @@ export function steps(D) {
     const O = S.add(orchard({ year: 2026, month: OCTOBER })); O.updateMatrixWorld(true); const p = P.tree;
     // It, and the wheel the tree has by now: two bikes built alike, one without the wheel, and only the wheel of the other.
     const make = () => fine(true, () => buildBike(BIKES.arlo, { rider: false })), stand = o => { o.rotation.order = 'YXZ'; o.position.set(p.x, height(p.x, p.z) - 0.02, p.z); o.rotation.set(Math.atan2(height(p.x - 0.5, p.z) - height(p.x + 0.5, p.z), 1), p.face, -0.1); o.updateMatrixWorld(true); };
-    const g = make(), other = make(); mark(g, ALL); g.userData.frontWheel.removeFromParent(); g.userData.frontWheel = null; fuse(g); S.add(g); stand(g); stand(other);
+    const g = make(), other = make(); blacked(g, 'foot'); g.userData.frontWheel.removeFromParent(); g.userData.frontWheel = null; fuse(g); S.add(g); stand(g); stand(other);
     const wheel = other.userData.frontWheel, M = wheel.matrixWorld.clone(); wheel.removeFromParent(); M.decompose(wheel.position, wheel.quaternion, wheel.scale); S.add(wheel);
     const n = S.add(nest()); n.position.copy(g.localToWorld(V(0.02, 0.99, 0.485))); n.grow(0.35); n.mud(1); n.tape(true);
     const c = S.add(T.paper(0.15, 0.1, { px: 300, bg: '#b9a27c', ink: '#5a4a3a' })); c.draw([['FREE', 150, 128, 92, { align: 'center', weight: 700 }]]); const blank = T.paper(0.15, 0.1, { px: 30, bg: '#a8926e' }); blank.draw([]); blank.rotation.y = PI; blank.position.z = -0.001; c.add(blank); c.position.copy(g.localToWorld(V(0.07, 0.7, 0.08))); c.rotation.order = 'YXZ'; c.rotation.set(0, PI, 0.09);
@@ -111,7 +111,7 @@ export function steps(D) {
   };
   const SIZE = 512, Z0 = -0.75, WIDE = 1.5, MANY = 60, CELL = WIDE / MANY;
   function* stand() {
-    day(14.6, 'fair', 2); D.show('none'); const { p, y } = yard(0.52), g = fine(true, () => buildBike(FOUND, { rider: false })), U = g.userData; U.frontWheel.removeFromParent();
+    day(14.6, 'fair', 2); D.show('none'); const { p, y } = yard(0.52), g = fine(true, () => buildBike(FOUND, { rider: false })), U = g.userData; oneBrake(g); U.frontWheel.removeFromParent();
     const strips = Object.fromEntries(ALL.map(id => [id, mark(g, [id])])), middle = id => { const c = V(0, 0, 0); strips[id].forEach(s => c.add(g.worldToLocal(s.getWorldPosition(V(0, 0, 0))))); return c.divideScalar(strips[id].length || 1); }, spots = ALL.map(id => ({ id, p: middle(id) })).filter(q => q.p.y > U.L.bb[1] + 0.05), under = ALL.filter(id => !spots.some(q => q.id === id));
     // The black: over everything the frame is made of, wherever the rag has not been. What was scratched before it went on shows as a groove; the rest, as metal.
     const cv = document.createElement('canvas'); cv.width = cv.height = SIZE; const x = cv.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#000'; x.fillRect(0, 0, SIZE, SIZE); const map = new THREE.CanvasTexture(cv);
@@ -167,7 +167,7 @@ clean = max(clean, uAll); clean = mix(smoothstep(-0.006, 0.006, uShell - vB.x + 
 
   // ---- The game's own parts screen, and everything in it. ----
   function* build() {
-    day(10.5, 'fair', 2); const { p, y } = yard(0.52); D.dress(FOUND, { who: yours.who, mark: g => { mark(g, ALL); const w = g.userData.frontWheel; w.removeFromParent(); } });
+    day(10.5, 'fair', 2); const { p, y } = yard(0.52); D.dress(FOUND, { who: yours.who, mark: g => { oneBrake(g); mark(g, ALL); const w = g.userData.frontWheel; w.removeFromParent(); } });
     const g = lean(p, p.face, 0); g.position.y = y; g.updateMatrixWorld(true); const eye = V(p.x + 0.55, y + 0.95, p.z - 2.5), to = V(p.x, y + 0.5, p.z); S.dark = 1; S.look(eye, to, 46); yield* S.fade(0, 0.9); S.par(S.shot([eye, to, 46], [eye.clone().add(V(-0.7, 0, 0.2)), to, 46], 9));
     yield* S.wait(1.2); S.top('The frame stays. The rest is up to you.'); yield* S.wait(1); yield* S.press('Build it up'); S.top(); yield* S.fade(1, 0.5);
     const st = D.state, had = { free: st.free, kit: st.kit, look: st.look }, back = () => { Object.assign(st, had); }; S.later(back); Object.assign(st, { free: true, kit: yours.who.kit, look: yours.who.look });

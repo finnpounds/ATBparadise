@@ -399,6 +399,8 @@ export const PARTS = {
     { id: 'specialized-stumpjumper-82', late: true, brand: 'Specialized', name: 'Stumpjumper', year: 1982, knob: 0.85, wall: 'tan', fit: { '26': ['26 × 2.125', 54] } },
     // 27 × 1¼ (630 mm), which is not 700c (622): bead says so, and why() keeps the two apart. It stands on the 700c wheel's radius, 4 mm short of the real one.
     { id: 'raleigh-27-gumwall', late: true, brand: 'Raleigh', name: '27 × 1¼ gumwall', year: 1974, bead: 27, knob: 0, wall: 'tan', fit: { '700c': ['27 × 1¼', 32] } },
+    // What Tess puts on it in 1999 (Seven Owners, chapter four): Ritchey's cyclocross clincher. The size and black walls are from shops' pages for later ones; that it was out by 1998 is from memory.
+    { id: 'ritchey-speedmax-cross', late: true, brand: 'Ritchey', name: 'SpeedMax Cross', year: 1998, knob: 0.6, wall: 'black', fit: { '700c': ['700 × 32', 32] } },
   ],
 
   // points is how many clicks the freewheel makes in one turn of the wheel, pitch how bright each
@@ -547,6 +549,9 @@ export const PARTS = {
     { id: 'simworks-fun-3', late: true, brand: 'SimWorks', name: 'Fun 3', type: 'sweep', width: 750, rise: 20, sweep: 35, back: 125, stem: 80 },
     { id: 'crust-jungle-runner', late: true, brand: 'Crust', name: 'Jungle Runner', type: 'sweep', width: 800, rise: 0, sweep: 45, back: 155, stem: 80 },
     { id: 'raleigh-alloy-drop', late: true, brand: 'Raleigh', name: 'alloy drop bar', year: 1974, type: 'drop', width: 400, flare: 0, stem: 90, reach: 90, drop: 145 },   // sizes guessed
+    { id: 'raleigh-north-road', late: true, brand: 'Raleigh', name: 'North Road bar, steel, off a Sports', year: 1969, type: 'sweep', width: 500, rise: 55, sweep: 76, back: 165, stem: 90, color: 0xc4c8cf },   // off a three-speed; sizes guessed
+    // The same flat bar with the ends sawn off, 14 inches across, as fixed gears had them about 2007: what is left is all grip and one lever. (A guess at a common cut, nobody's product.)
+    { id: 'answer-hyperlite-cut', late: true, brand: 'Answer', name: 'Hyperlite, sawn to 14 inches', year: 2007, type: 'sweep', width: 380, rise: 0, sweep: 5, back: 9, stem: 120 },
   ],
 
   // On drop bars the grip colour is the bar tape.
@@ -566,6 +571,7 @@ export const PARTS = {
     { id: 'odi-ruffian-blue', brand: 'ODI', name: 'Ruffian, blue', color: 0x2f5fb0 },
     { id: 'velo-orange-cloth-green', brand: 'Velo Orange', name: 'Cloth tape, green', color: 0x3f6b4f },
     { id: 'raleigh-tape-black', late: true, brand: 'Raleigh', name: 'Plastic bar tape, black', color: 0x232326 },
+    { id: 'raleigh-sports-grips', late: true, brand: 'Raleigh', name: 'Sports grips, white gone cream', color: 0xe4dcc4 },
   ],
 
   // size is [width, length] of the platform in metres.
@@ -940,6 +946,7 @@ export const PARTS = {
     { id: 'dia-compe-ss7', late: true, brand: 'Dia-Compe', name: 'SS-7 brake levers', type: 'mtb', bar: 'flat', pull: 'short', color: 0xc4c8cf },
     // top: the cable comes out of the top of the lever and loops over the bar, as they all did till the mid 80s (looks only).
     { id: 'weinmann-road-levers', late: true, brand: 'Weinmann', name: 'road levers', year: 1974, type: 'road', top: true, bar: 'drop', pull: 'short', color: 0xc4c8cf },
+    { id: 'raleigh-sports-levers', late: true, brand: 'Raleigh', name: 'Sports brake levers, steel', year: 1969, type: 'mtb', bar: 'flat', pull: 'short', color: 0xc4c8cf },
   ],
 
   // w is the width in metres; comfort is a game score out of 10.
@@ -1031,6 +1038,7 @@ export const PARTS = {
     { id: 'lupine-betty-r', brand: 'Lupine', name: 'Betty R', year: 2014, lumens: 3000, beam: 40, tint: 0xf8f8ff, mount: 'bar', power: 'battery', style: 'drum', color: 0x26262a },
     // From The Radavist's pages (header, RADAVIST).
     { id: 'sinewave-beacon-2', late: true, brand: 'Sinewave', name: 'Beacon 2 dynamo', lumens: 750, beam: 34, tint: 0xf2f5ff, mount: 'bar', power: 'dynamo', style: 'can', color: 0x1e1e21 },
+    { id: 'cateye-hl-el530', late: true, brand: 'Cateye', name: 'HL-EL530 LED', year: 2006, lumens: 90, beam: 13, tint: 0xeaf1ff, mount: 'bar', power: 'battery', style: 'halogen', color: 0x1c1c1e },   // the first white LED bright enough to ride by that everybody could buy; year and lumens from memory
   ],
 
   // Headlamps (Finn, 2026-12-20: "you got to be able to wear the headlamp on your guy and then have the headlamp point in the direction
