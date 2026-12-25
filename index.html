@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AltBike</title>
-<!-- Added to a phone's home screen, AltBike opens with no browser round it, sideways (src/screen.js). -->
+<!-- Added to a phone's home screen, AltBike opens with no browser round it (src/screen.js). -->
 <link rel="manifest" href="src/manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,14 +17,6 @@
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0e0f10; touch-action: manipulation; }   /* dark round the notch; no double-tap zoom */
   body { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }   /* a held button is not a text selection */
   input, textarea { -webkit-user-select: text; user-select: text; }
-  /* A phone held upright: turn it sideways (src/screen.js). Under the loading screen, over everything else. */
-  #turn { display: none; }
-  @media (orientation: portrait) and (max-width: 600px) and (pointer: coarse) {
-    #turn { position: fixed; inset: 0; z-index: 45; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-      background: rgba(14, 15, 16, .94); color: #fff4dc; font: 600 17px/1.35 "Avenir Next", "Helvetica Neue", Arial, sans-serif; text-align: center; padding: 30px; }
-    #turn b { font-size: 46px; line-height: 1; display: inline-block; animation: turn 1.6s ease-in-out infinite; }
-    @keyframes turn { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
-  }
   canvas { display: block; }
   .hud { position: fixed; left: 16px; font: 600 15px/1.3 ui-monospace, Menlo, monospace; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
   #hud { bottom: 40px; font-size: 22px; }
@@ -465,10 +457,16 @@
     #workshop aside { top: auto; width: auto; right: 0; height: 46%; border-right: 0; border-top: 1px solid var(--line); }
     #workshop header, #workshop .chip { left: 0; }
     #workshop .chip { bottom: calc(48% + var(--foot)); }
-    #workshop dl { top: calc(var(--top) + 76px); right: 8px; width: 150px; font-size: 11px; padding: 6px 10px; }
-    #workshop dl .words { display: none; }
+    #workshop dl { left: 8px; right: 8px; top: calc(var(--top) + 69px); bottom: auto; width: auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; padding: 0; background: none; border: 0; font-size: 10.5px; }   /* chips under the bike's name */
+    #workshop dl div { gap: 4px; padding: 2px 7px; border-radius: 9px; background: rgba(19, 22, 21, .78); }
+    #workshop dl i, #workshop dl div.ttl, #workshop dl .words { display: none; }
+    #workshop dd em { font-size: 10px; margin-right: 3px; }
+    #workshop[data-tab=kit] dl { display: none; }   /* they lay over the rider's head */
+    #bag { padding: 12px 10px; } #bag nav { flex-wrap: wrap; } #bag nav button { padding: 6px 7px; font-size: 13px; white-space: nowrap; }
     #workshop.look .chip { bottom: 96px; }
-    .legend { overflow-x: auto; scrollbar-width: none; padding: 0 8px; }
+    .legend { overflow-x: auto; scrollbar-width: none; padding: 0 8px; justify-content: flex-start !important; }
+    .legend > :first-child { margin-left: auto !important; } .legend > :last-child { margin-right: auto !important; }   /* in the middle while they fit, else from the first */
+    .legend .go { position: sticky; right: 0; box-shadow: 0 0 0 9px #0e1110; }   /* the way out is always there, whatever the rest scrolls */
   }
   /* A phone on its side, whatever its width (an iPhone in Safari is about 750 × 340; an SE 667 × 375), and with a controller
      (Finn, 2026-12-21: "just the phone with the DualShock 5, that's kind of fun"): the same, with every bar as low as it goes, and
@@ -546,6 +544,49 @@
     #bag .about { padding: 5px 10px; } #bag .about small { font-size: 11.5px; }
   }
 
+  /* A phone held upright (Finn, 2026-12-25: "make it so you don't have to play landscape on the phone. vertical works a little better
+     honestly"). The little map goes top right and every card and line sits beside it, or under it at the screen's full width; the bottom
+     is for thumbs (touch.js), or for the speed and what is in your hands. The camera sees more up and down (src/upright.js). */
+  @media (max-width: 600px) and (orientation: portrait) {
+    #minimap { top: 12px; right: 10px; bottom: auto; width: 116px; height: 116px; }
+    #goal { left: 10px; top: 12px; transform: none; max-width: calc(100vw - 146px); box-sizing: border-box; border-radius: 16px; font-size: 13.5px; }
+    #goal b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+    body.touching #goal { max-width: calc(100vw - 146px); }
+    #found, #found.paper { left: calc((100vw - 126px) / 2); }
+    #found, body.touching #found, body.touching.in-game #found { max-width: calc((100vw - 146px) / var(--card, 1)); }
+    body:has(#goal.race:not(.none)) #found { top: 140px; }
+    #prompt, #toast, #trailsign, #dare { width: max-content; max-width: calc(100vw - 24px); box-sizing: border-box; }
+    #trailsign { white-space: normal; text-align: center; }
+    #toast { bottom: calc(100% - max(208px, var(--cards, 0px) + 64px)); }
+    #info { max-width: calc(100vw - 32px); }
+    body.on-foot :is(#hud, #info) { display: none; }   /* the row of what you can hold is there */
+    #subtitle, body.talk-card #subtitle { left: 10px; right: 10px; }
+    #subtitle { bottom: max(108px, var(--low, 0px) + 12px); }
+    #subtitle p { font-size: calc(18px * var(--say, 1)); } #subtitle div { padding: 7px 14px 8px; }
+    #subtitle.more::after { margin-top: 2px; }
+    /* off the bike (activities.js): each was half the screen wide at most, being hung from its middle */
+    #offpanel { left: 10px !important; transform: none !important; box-sizing: border-box; max-width: calc(100vw - 146px); font-size: 13px !important; padding: 7px 10px !important; }
+    #offhelp, .lowcue, #offchip { width: max-content !important; max-width: calc(100vw - 20px) !important; box-sizing: border-box; white-space: pre-line !important; }
+    #offhelp { font-size: 12.5px !important; }
+    body.on-foot #offhelp { bottom: 154px !important; }   /* over the line for what is here */
+    #offcue { top: 218px !important; width: calc(100vw - 20px); font-size: 26px !important; }
+    #scorecard { box-sizing: border-box; width: max-content; max-width: calc(100vw - 16px); overflow-x: auto; top: 186px !important; }
+    #startcard { box-sizing: border-box; width: calc(100vw - 20px); min-width: 0 !important; max-width: none !important; padding: 14px !important; max-height: calc(100vh - 32px) !important; }
+    #fishcoach { left: 50% !important; top: 40% !important; width: max-content; max-width: calc(100vw - 40px) !important; box-sizing: border-box; }
+    #holdbar { width: calc(100vw - 12px); box-sizing: border-box; }
+    #holdbar > div[data-h] { flex: 1 1 0; width: auto !important; min-width: 0; overflow: hidden; }
+    #holdbar > div[data-h] > div:nth-child(2) { font-size: 8px !important; }
+    #holdbar > div:not([data-h]) { position: absolute; left: 0; right: 0; bottom: 100%; max-width: none !important; padding: 0 0 4px !important; text-align: center; text-shadow: 0 1px 3px #000; }
+    #photoBar, #photoTitle { width: max-content; max-width: calc(100vw - 16px); box-sizing: border-box; }
+    #scene .title { left: 6vw; right: 6vw; } #scene .say { left: 5vw; right: 5vw; }
+    #settings > div:not(.paused) { padding: 18px 16px; max-width: calc(100vw - 16px); box-sizing: border-box; max-height: calc(100dvh - 24px); }
+    #settings .paused { width: min(340px, 100vw); padding: 24px 16px 16px 22px; }
+    #settings table { max-width: 100%; } #settings th { white-space: normal; }
+    #bigmap .row { flex-direction: column; align-items: center; gap: 8px; min-height: 0; max-height: calc(100% - 28px); }
+    #bigmap .side { width: calc(100vw - 32px); }
+    body.touching #bigmap { padding-top: 54px; }
+  }
+
   /* The loading screen (src/loading.js moves the bar): drawn before any script, gone once the game is on screen. */
   #loading { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
     background: radial-gradient(ellipse at 50% 38%, #fff7e2 0, #f6e7c4 48%, #e9cf9c 100%); color: #3a2a1c;
@@ -583,7 +624,6 @@
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 </head>
 <body>
-<div id="turn"><b>📱</b>Turn your phone sideways to ride.</div>
 <div id="loading">
 <svg class="badge" viewBox="0 0 360 330" role="img" aria-label="Best Day Ever">
   <defs>

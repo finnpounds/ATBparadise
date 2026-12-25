@@ -20,7 +20,7 @@ export function towel(add, a = 0xe9e2d0, b = 0xc2493d) {
 export function createStage({ scene, camera, bike, world, who, setRider, bikeMesh, poseBike, speak, ended }) {
   const shade = document.createElement('div'), cue = document.createElement('div');
   shade.style.cssText = 'position:fixed;inset:0;background:#0d1016;opacity:0;pointer-events:none;z-index:4;display:none';
-  cue.style.cssText = 'position:fixed;left:50%;bottom:26px;transform:translateX(-50%);font:600 15px/1.45 system-ui,sans-serif;color:#fff;text-align:center;white-space:pre-line;text-shadow:0 1px 4px #000a;pointer-events:none;z-index:3;display:none';
+  cue.className = 'lowcue'; cue.style.cssText = 'position:fixed;left:50%;bottom:26px;transform:translateX(-50%);font:600 15px/1.45 system-ui,sans-serif;color:#fff;text-align:center;white-space:pre-line;text-shadow:0 1px 4px #000a;pointer-events:none;z-index:3;display:none';
   document.body.append(shade, cue);
   const plain = document.createElement('style'); plain.textContent = 'body.home-scene :is(#goal, #info, #minimap, #dare) { visibility: hidden !important; }'; document.head.append(plain);      // nothing about caps and gears over somebody's dinner
   let run = null, S = null, folk = [], things = [], dark = 0, fov0 = 60, want = null, eye = new THREE.Vector3(), look = new THREE.Vector3(), rate = 3, sway = 0, tilt = 0;

@@ -203,6 +203,7 @@ import { layRailbike } from './railbike.js';
 import { layGrinds, railFor } from './grindspots.js';
 import { buildGrinds, createSparks } from './grindMesh.js';
 import * as US from './units.js';
+import { tallView, tallPhone } from './upright.js';
 layUndergrowth();         // more grows beside the plants, bushes and trees there are (flora.js): first, so that all that is laid after clears it as it clears the rest
 world.clearLiftLines();   // every module has placed its things round the trees: now the late lifts' lines are cleared (world.js)
 world.layLateTrails();    // trails routed after the map was made (the way down from the Kasumi Chair), before the benching so they get it too
@@ -275,7 +276,7 @@ const seeing = window.seeing = createReach(VIEWS[state.settings.view] ?? VIEWS.n
 let groundTo = Infinity;               // how far off the nearest ground not made yet is (updateTiles)
 const view = () => seeing.at(groundTo);
 scene.fog = new THREE.Fog(SKY, 90 * view(), 280 * view());
-const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 320 * view());   // nothing past the fog gets drawn
+const camera = tallView(new THREE.PerspectiveCamera(60, 1, 0.1, 320 * view()));   // nothing past the fog gets drawn
 
 const hemi = new THREE.HemisphereLight(0xffffff, 0x667755, 1.6);
 scene.add(hemi);
@@ -3070,7 +3071,7 @@ window.cozy = cozy; if (cozy) dispatchEvent(new Event('extras'));   // the secon
 const machineThings = createMachineMesh({ scene, world });   // what stands at Wrenchberg's machines, moving while they run
 window.machineThings = machineThings;
 const railCue = document.createElement('div');
-railCue.style.cssText = 'position:fixed;left:50%;bottom:64px;transform:translateX(-50%);color:#fff;font:600 14px system-ui;text-shadow:0 1px 3px #000;width:max-content;max-width:94vw;text-align:center;display:none;pointer-events:none;white-space:pre-line;z-index:5';
+railCue.className = 'lowcue'; railCue.style.cssText = 'position:fixed;left:50%;bottom:64px;transform:translateX(-50%);color:#fff;font:600 14px system-ui;text-shadow:0 1px 3px #000;width:max-content;max-width:94vw;text-align:center;display:none;pointer-events:none;white-space:pre-line;z-index:5';
 document.body.appendChild(railCue);
 window.trains = trains;
 // Riding with friends (party.js, net.js): up to four, from a link.
@@ -4997,10 +4998,10 @@ function subtitleFrame(now) {
   subLook = now + 150;
   if (subEl.clientWidth !== sayRoom) fitSay();
   let top = innerHeight;
-  for (const el of [promptEl, document.getElementById('sipmeter'), ...document.querySelectorAll('.foot-ui')]) {
+  for (const el of [touch.active ? null : promptEl, document.getElementById('sipmeter'), ...document.querySelectorAll('.foot-ui')]) {
     if (!el) continue;                                 // the prompt's place is kept even while it is out, so the words don't hop up and down
     const r = el.getBoundingClientRect();
-    if (r.height && r.top > innerHeight * 0.6 && r.left < innerWidth * 0.68 && r.right > innerWidth * 0.32) top = Math.min(top, r.top);
+    if (r.height && r.top > innerHeight * (tallPhone() ? 0.4 : 0.6) && r.left < innerWidth * 0.68 && r.right > innerWidth * 0.32) top = Math.min(top, r.top);
   }
   subEl.style.setProperty('--low', `${Math.round(innerHeight - top)}px`);
 }

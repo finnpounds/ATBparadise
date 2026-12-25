@@ -269,7 +269,7 @@ export function choose(title, text, options, foot = '', { start = 0, back = -1, 
     if (head) card.className = 'main';
     card.innerHTML = `<style>
       #choose { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(40, 26, 14, .35); font-family: 'Avenir Next', 'Helvetica Neue', Arial, sans-serif; }
-      #choose .card { width: min(440px, 90vw); max-height: 90vh; overflow: auto; background: #f6ead2; color: #3a2a1c; border-radius: 16px; padding: 22px 22px 16px;
+      #choose .card { width: min(440px, 90vw, 100vw - 72px); max-height: 90vh; overflow: auto; background: #f6ead2; color: #3a2a1c; border-radius: 16px; padding: 22px 22px 16px;
         box-shadow: 0 12px 30px rgba(60, 35, 15, .35); }
       #choose h2 { margin: 0 0 8px; font-size: 19px; }
       #choose p { margin: 0 0 14px; font-size: 14px; line-height: 1.4; white-space: pre-line; color: #5a4430; }
