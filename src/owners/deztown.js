@@ -20,7 +20,7 @@ function side(L, a, c, kind) {
   const h = L / 2 - ROUND, [f, r] = AXLES(L), y0 = 0.33 + ROUND, R = 0.4 + ROUND, dy = y0 - 0.32, half = Math.sqrt(R * R - dy * dy), q = Math.asin(dy / R), top = 0.87 - ROUND, o = new THREE.Shape();
   o.moveTo(-h, y0 + 0.04); o.lineTo(-h + 0.05, y0); o.lineTo(r - half, y0); o.absarc(r, 0.32, R, Math.PI - q, q, true); o.lineTo(f - half, y0); o.absarc(f, 0.32, R, Math.PI - q, q, true); o.lineTo(h - 0.05, y0); o.lineTo(h, y0 + 0.04);
   o.lineTo(h, 0.71); o.lineTo(h - 0.06, 0.76); if (kind !== 'van') o.lineTo(c, top); else o.lineTo(h - 0.3, top); o.lineTo(Math.max(a, -h + 0.1), top); o.lineTo(-h + 0.04, a > -h + 0.4 ? 0.79 : top); o.lineTo(-h, 0.74); o.closePath();
-  return new THREE.ExtrudeGeometry(o, { depth: WIDE - 2 * ROUND, bevelEnabled: true, bevelSize: ROUND, bevelThickness: ROUND, bevelSegments: 1, curveSegments: 7 }).translate(0, 0, -WIDE / 2 + ROUND).rotateY(-Math.PI / 2);
+  return new THREE.ExtrudeGeometry(o, { depth: WIDE - 2 * ROUND, bevelEnabled: true, bevelSize: ROUND, bevelThickness: ROUND, bevelSegments: 1, curveSegments: 5 }).translate(0, 0, -WIDE / 2 + ROUND).rotateY(-Math.PI / 2);
 }
 function parts({ color = PAINTS[0], kind = 'sedan', by = null }) {
   const L = LONG[kind], h = L / 2, w = WIDE / 2, out = [], glass = 0x27343b, chrome = 0xc6c9cb, paint = kind === 'cab' ? 0xe9b52a : color;
@@ -33,23 +33,23 @@ function parts({ color = PAINTS[0], kind = 'sedan', by = null }) {
     [B(0.3, 0.13, 0.03), 0xfdf3d2, s * 0.62, 0.64, h + 0.005], [B(0.36, 0.14, 0.03), 0xb3231c, s * 0.62, 0.64, -h - 0.005], [B(0.06, 0.1, 0.12), chrome, s * (w + 0.07), 0.95, c - 0.15]);
   // Its face and its tail: a grille of bars, lamps in their rims, amber at the corners, a plate; the doors' edges, the sills under the glass, a spoked cap to each wheel.
   const line = new THREE.Color(paint).multiplyScalar(0.55).getHex(), van = kind === 'van', mid = (a + c) / 2, doors = van ? [c - 0.25, c - 1.25] : kind === 'hatch' ? [c - 0.12, c - 1.3] : [c - 0.12, mid - 0.02, Math.max(a, -h + 1.45) + 0.12];
-  out.push([B(0.86, 0.19, 0.02), chrome, 0, 0.63, h + 0.004], [B(0.8, 0.15, 0.024), 0x1d1f22, 0, 0.63, h + 0.006], ...Array.from({ length: 9 }, (_, i) => [B(0.014, 0.15, 0.03), chrome, -0.36 + i * 0.09, 0.63, h + 0.008]), [B(0.3, 0.15, 0.012), 0xe8e2cc, 0, 0.6, -h - 0.012], [B(0.24, 0.05, 0.014), 0x2f5d8a, 0, 0.61, -h - 0.014], [B(0.5, 0.012, 0.012), line, 0, 0.76, -h + 0.01]);
+  out.push([B(0.86, 0.19, 0.02), chrome, 0, 0.63, h + 0.004], [B(0.8, 0.15, 0.024), 0x1d1f22, 0, 0.63, h + 0.006], ...Array.from({ length: 5 }, (_, i) => [B(0.018, 0.15, 0.03), chrome, -0.32 + i * 0.16, 0.63, h + 0.008]), [B(0.3, 0.15, 0.012), 0xe8e2cc, 0, 0.6, -h - 0.012], [B(0.24, 0.05, 0.014), 0x2f5d8a, 0, 0.61, -h - 0.014], [B(0.5, 0.012, 0.012), line, 0, 0.76, -h + 0.01]);
   for (const s of [-1, 1]) {
     out.push([B(0.36, 0.18, 0.02), chrome, s * 0.62, 0.64, h + 0.002], [B(0.012, 0.13, 0.034), 0x8f9294, s * 0.62, 0.64, h + 0.006], [B(0.05, 0.12, 0.12), 0xe08a2c, s * (w - 0.02), 0.64, h - 0.05], [B(0.4, 0.17, 0.02), chrome, s * 0.62, 0.64, -h - 0.002], [B(0.09, 0.12, 0.034), 0xefe9da, s * 0.5, 0.64, -h - 0.006], [B(0.02, 0.025, c - a), chrome, s * (w - 0.02), 0.875, mid]);
     for (const z of doors) out.push([B(0.012, 0.36, 0.014), line, s * (w + 0.001), 0.665, z]); for (const z of doors.slice(1)) out.push([B(0.03, 0.025, 0.13), chrome, s * (w + 0.01), 0.77, z + 0.13]);
-    for (const z of AXLES(L)) { const t = s * (w + 0.026); out.push([C(0.32, 0.32, 0.2, 16).rotateZ(PI / 2), 0x191a1b, s * (w - 0.08), 0.32, z], [C(0.2, 0.2, 0.012, 16).rotateZ(PI / 2), 0xe7e8e6, s * (w + 0.02), 0.32, z], [C(0.055, 0.06, 0.03, 10).rotateZ(PI / 2), chrome, t + s * 0.008, 0.32, z], ...Array.from({ length: 5 }, (_, i) => [B(0.006, 0.05, 0.026), 0x3a3c3f, t + s * 0.002, 0.32 + 0.125 * Math.cos(i * 1.257), z + 0.125 * Math.sin(i * 1.257), i * 1.257])); }
+    for (const z of AXLES(L)) { const t = s * (w + 0.026); out.push([C(0.32, 0.32, 0.2, 14).rotateZ(PI / 2), 0x191a1b, s * (w - 0.08), 0.32, z], [C(0.2, 0.2, 0.012, 12).rotateZ(PI / 2), 0xe7e8e6, s * (w + 0.02), 0.32, z], [C(0.055, 0.06, 0.03, 6).rotateZ(PI / 2), chrome, t + s * 0.008, 0.32, z], ...[0, 1].map(i => [B(0.006, 0.3, 0.03), 0x55585b, t + s * 0.002, 0.32, z, 0.4 + i * PI / 2])); }
   }
   if (by !== null && kind !== 'van') out.push([B(0.42, 0.34, 0.24), by, 0.4, 0.98, -0.1], [S(0.115, 10, 8), [0xe0b090, 0x8a5a3c, 0xc98f68][by % 3], 0.4, 1.23, -0.08], [S(0.12, 10, 6).scale(1, 0.8, 1), [0x3a2a1e, 0x8f8a82, 0x1c1a18][by % 5 % 3], 0.4, 1.27, -0.12]);
   return out;
 }
-// A street's worth of them, one mesh. list: [{ x, z, face, color, kind, by }]. hit(b) shoulders the bike off whichever it is into and gives that one back.
+// A street's worth of them, two meshes to every sixteen, for those behind you not to be drawn and no lamp or door handle to throw a shadow. list: [{ x, z, face, color, kind, by }]. hit(b) shoulders the bike off whichever it is into and gives that one back.
 export function cars(D, list) {
-  const m = new THREE.Matrix4(), e = new THREE.Euler(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), all = [];
-  for (const c of list) {
+  const big = g => { g.computeBoundingBox(); const v = g.boundingBox.getSize(new THREE.Vector3()); return v.x * v.y * v.z > 0.02; };
+  const m = new THREE.Matrix4(), e = new THREE.Euler(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), root = new THREE.Group(), far = [...list].sort((a, b) => a.x - b.x);
+  for (let i = 0; i < far.length; i += 16) { const all = [], trim = []; for (const c of far.slice(i, i + 16)) {
     c.kind ??= 'sedan'; const y = D.height(c.x, c.z), out = new THREE.Matrix4().makeRotationY(c.face).setPosition(c.x, y, c.z);
-    for (const [g, color, x = 0, h = 0, z = 0, rx = 0, ry = 0, rz = 0] of parts(c)) all.push([g.applyMatrix4(m.compose(new THREE.Vector3(x, h, z), q.setFromEuler(e.set(rx, ry, rz)), one).premultiply(out)), color]);
-  }
-  const root = solid(all); root.traverse(o => { o.frustumCulled = false; });
+    for (const [g, color, x = 0, h = 0, z = 0, rx = 0, ry = 0, rz = 0] of parts(c)) (big(g) ? all : trim).push([g.applyMatrix4(m.compose(new THREE.Vector3(x, h, z), q.setFromEuler(e.set(rx, ry, rz)), one).premultiply(out)), color]);
+  } root.add(solid(all), solid(trim, false)); }
   return { root, list, hit(b, r = 0.3) {
     for (const c of list) {
       const dx = b.x - c.x, dz = b.z - c.z; if (dx * dx + dz * dz > 14) continue;
