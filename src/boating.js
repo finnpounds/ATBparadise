@@ -150,7 +150,7 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
   let camYaw = 0, swing = 0, tilt = 0, shoreAt = 0, shore = null, near = null, sayT = 0, bikeOff = null, meshSeen = null;
   const left = [];                     // canoes left on a bank: { g, x, z }
   const cue = document.createElement('div');
-  cue.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);color:#fff;font:600 14px system-ui;text-shadow:0 1px 3px #000;text-align:center;display:none;pointer-events:none;white-space:pre-line;z-index:5';
+  cue.className = 'lowcue'; cue.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);color:#fff;font:600 14px system-ui;text-shadow:0 1px 3px #000;text-align:center;display:none;pointer-events:none;white-space:pre-line;z-index:5';
   document.body.appendChild(cue);
   const boats$ = () => state.boats ??= { oru: false, paddled: 0, sailed: 0 };
 

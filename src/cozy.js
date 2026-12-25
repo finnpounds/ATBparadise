@@ -38,6 +38,7 @@ export function createCozy(d) {
   document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '.cozy #minimap, .cozy #mini, .cozy #goal, .cozy #info, .cozy #trailsign, .cozy #hud { visibility: hidden !important }' }));       // nothing on the screen but the place
   const veil = el('position:fixed;inset:0;pointer-events:none;opacity:0;z-index:3;background:radial-gradient(ellipse at center,transparent 45%,#e8752a55 80%,#c2491499 100%)'), black = el('position:fixed;inset:0;pointer-events:none;opacity:0;z-index:4;background:#07070a');
   const cue = el('position:fixed;left:50%;bottom:max(26px,env(safe-area-inset-bottom));transform:translateX(-50%);color:#fff;font:600 14px system-ui;text-shadow:0 1px 3px #000;width:max-content;max-width:94vw;text-align:center;display:none;pointer-events:none;white-space:pre-line;z-index:5'), rack = el('position:fixed;left:50%;bottom:84px;transform:translateX(-50%);display:none;gap:12px;pointer-events:none;z-index:5');
+  cue.className = 'lowcue';
   const keys = () => d.pad() ? { x: '✕', a: '△', o: '◯', v: 'R3', lr: 'Left stick', look: 'Right stick' } : d.touch() ? { x: 'Hurry', a: 'Act', o: 'Be there', v: 'View', lr: 'Stick', look: 'Drag' } : { x: 'Space', a: 'Enter', o: 'Q', v: 'C', lr: 'A D', look: 'J L I K' };
   const tell = words => { if (cue.textContent !== words) cue.textContent = words; cue.style.display = words ? 'block' : 'none'; };
 

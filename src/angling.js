@@ -90,6 +90,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
   Object.assign(coachSay.style, { font: '800 24px system-ui, sans-serif' });
   Object.assign(coachMore.style, { font: '600 16px system-ui, sans-serif', opacity: 0.85, marginTop: '3px' });
   coach.append(coachKey, coachSay, coachMore);
+  coach.id = 'fishcoach';
   document.body.append(cue, meter, hookCue, coach);
 
   // The things in the world: the rod in your hands, the line, the lure, the hooked fish, rings on the water, a target.
