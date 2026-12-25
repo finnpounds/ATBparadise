@@ -336,7 +336,10 @@ function filled(s) {
 // ---- Lessons ----
 // Picked off the tree: `no` is why it can't be now, or ''. here: what is taught on this island (treespot.js), a place or null.
 export const cant = (s, q, here) => !here ? 'Nowhere to do it on this island' : q.can?.(s) ?? '';
-export function begin(s, id) { tree(s).on = { id, step: 'go', got: 0 }; }
+// It stays on the island you took it on (`from`, school.js). `stays`: taken since that was so (2026-12-25); one from before had come along
+// from island to island, its own lost, and is let go.
+export function begin(s, id) { tree(s).on = { id, step: 'go', got: 0, stays: 1 }; }
+export function letGo(s) { const T = tree(s); if (T.on && !T.on.stays) T.on = null; }
 export function drop(s) { tree(s).on = null; }
 export function watch(s) { const on = tree(s).on; if (on) on.step = 'watch'; }
 // Over to you. A job of Dana's sets something up on your bike first.

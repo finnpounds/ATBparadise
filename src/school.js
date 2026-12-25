@@ -111,13 +111,14 @@ export function createSchool({ state, scene, riders, here, sound, speak, lesson,
   }
 
   // ---- The lesson you are on ----
+  skills.letGo(state);
   let where = null, whereFor = '';
   // Where it is taught, worked out from where you were when you took it, so it doesn't move about as you ride to it.
   function place() {
     const on = T().on;
     if (!on) return null;
     const q = skills.SKILL[on.id];
-    if (on.from?.[0] !== MAP_ID) { const p = here(); on.from = [MAP_ID, Math.round(p.x), Math.round(p.z)]; }
+    if (on.from?.[0] !== MAP_ID) return null;                  // taken on another island: they wait there, and nobody comes after you
     const key = `${on.id}|${on.from}`;
     if (key !== whereFor) {
       whereFor = key; where = null;
@@ -378,8 +379,8 @@ export function createSchool({ state, scene, riders, here, sound, speak, lesson,
     missions() {
       const out = [], l = L();
       if (l) {
-        const q = l.skill, who = TEACHER[q.bough.who], p = place(), doing = l.step === 'try';
-        out.push({ id: `skill:${q.id}`, group: GROUP, title: doing ? label(q) : `Meet ${who}: ${q.name}`, note: !p ? `Not on ${MAPS[MAP_ID].name}: it waits for you on another island` : doing ? `${who} is teaching you · ${q.name}` : `${who} is waiting there, for as long as it takes`,
+        const q = l.skill, who = TEACHER[q.bough.who], p = place(), doing = l.step === 'try', isle = l.from?.[0];
+        out.push({ id: `skill:${q.id}`, group: GROUP, title: doing ? label(q) : `Meet ${who}: ${q.name}`, note: !p && !doing ? isle && isle !== MAP_ID ? `${who} is waiting for you on ${MAPS[isle].name}` : `Not on ${MAPS[MAP_ID].name}: take it again on another island` : doing ? `${who} is teaching you · ${q.name}` : `${who} is waiting there, for as long as it takes`,
           at: !p || (doing && ANYWHERE.has(q.id)) ? null : doing ? { x: p.spot[0], z: p.spot[1] } : { x: p.x, z: p.z } });
       }
       const ks = due();

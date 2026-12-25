@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { BOUGHS, PAY, howTo, TEACHER, looks, count, tree, eaten, learning } from './skills.js';
 import { along, appleAt, side, WIDE } from './skilltree.js';
 import { legend, label } from './pad.js';
+import { MAP_ID, MAPS } from './maps.js';
 import * as US from './units.js';
 
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -83,7 +84,7 @@ export function createTreeView({ state, scene, renderer, camera, tree: yard, fre
     const says = at === 2 ? 'You’ve got this down.' : at === 1 ? `You’ve done it ${n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`}. Get it down and it turns red.` : 'Not done yet.';
     left.innerHTML = `<div class="over">${esc(b.name)}${at === 2 ? ' · red' : at === 1 ? ' · green' : ''}</div><h2>${esc(q.name)}</h2><p class="state">${esc(says)}</p><p class="how">${esc(label(howTo(q, pad, touch(), state)))}</p>`;
     const facts = [];
-    if (mineNow) facts.push(`<b>★ ${esc(label(lesson.step === 'try' ? `${q.task[1]}${q.task[0] > 1 ? `, ${lesson.got} so far` : ''}` : `${TEACHER[b.who]} is waiting for you`))}</b>`); else facts.push(`<b>${esc(q.task[1])}</b>`);
+    if (mineNow) facts.push(`<b>★ ${esc(label(lesson.step === 'try' ? `${q.task[1]}${q.task[0] > 1 ? `, ${lesson.got} so far` : ''}` : `${TEACHER[b.who]} is waiting for you${lesson.from && lesson.from[0] !== MAP_ID ? ` on ${MAPS[lesson.from[0]].name}` : ''}`))}</b>`); else facts.push(`<b>${esc(q.task[1])}</b>`);
     if (!(T.taught ?? []).includes(q.id)) facts.push(`<b>${PAY}</b> caps`);
     if (why) facts.push(esc(why)); else if (where) facts.push(where.d > 40 ? `<b>${US.far(where.d)}</b> ${where.dir}` : 'Right here');
     right.innerHTML = `<blockquote>${esc(at === 2 ? q.keep : q.ask)}<cite>${TEACHER[b.who]}</cite></blockquote><div class="facts">${facts.map(f => `<span>${f}</span>`).join('')}</div>`;
