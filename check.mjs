@@ -4,7 +4,7 @@ import * as world from './src/world.js';
 import { createBike, stepBike, NEUTRAL, cruisePedal, WHIP_AIR } from './src/physics.js';
 import { MAPS, OPEN, MAP_ID } from './src/maps.js';
 import { layUndergrowth } from './src/flora.js';
-import { slamBerms, lightBerms, calmBerms, skidBerms, flow } from './tools/slam.mjs';
+import { slamBerms, lightBerms, calmBerms, skidBerms, lineBerms, leaveBerms, flow } from './tools/slam.mjs';
 import * as U from './src/unlimited.js';
 import { freshWind, stepWind, windAt, exposure, fromWord } from './src/wind.js';
 import { stepWeather, forecast } from './src/weather.js';
@@ -526,6 +526,14 @@ if (world.LIFTS.length) {
       console.log(`A half-second skid in a berm at 29 km/h: kicks out ${mid('kick').toFixed(0)} degrees, back in line ${mid('back').toFixed(2)} s after, keeps ${Math.round(mid('keeps') * 100)}% of the speed`);
       expect(mid('keeps') > 0.85 && mid('kick') > 25 && mid('back') < 0.5, 'a little skid in a berm should kick the back out, come back in line and keep the speed');
     }
+  }
+  // Steering in one and out of one (Finn, 2026-12-25: "it's like hard to turn in the direction that you want to go"; in it "you should be able to steer up and down like a little bit ... but it should hold you").
+  if (BERMS.filter(b => b.p.length >= 12).length >= 12) {
+    const mid = a => [...a].sort((x, y) => x - y)[a.length >> 1], low = lineBerms(world, P, 8, 1), high = lineBerms(world, P, 8, -0.5), up = a => mid(a.filter(r => r.up !== null).map(r => r.up)), kept = a => a.filter(r => r.held).length / a.length;
+    const tight = mid(leaveBerms(world, P, 8, 0.6, 1, 4)), away = mid(leaveBerms(world, P, 8, 1, -1, 4));
+    console.log(`In a berm at 29 km/h the stick moves the bike ${(up(high) - up(low)).toFixed(1)} m up and down the bank, held on ${Math.round(100 * Math.min(kept(low), kept(high)))}% of them; leaving one, 0.6 s after the stick moves it has turned ${tight.toFixed(0)} degrees tighter or ${away.toFixed(0)} away`);
+    expect(up(high) - up(low) > 0.8 && Math.min(kept(low), kept(high)) > 0.8, 'a berm does not let the bike be steered up and down it, or does not hold it');
+    expect(tight > 20 && away > 15, 'leaving a berm the bike does not go where it is steered');
   }
   // Linked banks (Finn, 2026-12-24, of the desert: "super like swoopy ... with the banking mechanics just absolutely perfectly dialed"): whole lines from end to end, no
   // brakes, eyes on the line or the stick right over in every bend: nobody comes off, stops, crashes or hits a thing, and the speed carries.
@@ -6182,6 +6190,26 @@ if (MAP_ID === 'fourwinds') {
   expect(!over, `${over} times a carved bank let a bike slide off its top at 9 m/s`);
   for (const [x, z, w, d] of PILES.flatMap(p => p.boxes)) { const gap = world.nearestPath(x, z)[0] - Math.hypot(w, d) / 2; expect(gap > 2.5, `a boulder at ${x}, ${z} is ${gap.toFixed(1)} m from a trail`); }
   if (lines.length) console.log(`\nCarved lines: ${lines.map(l => `${l.name} ${l.pts.length * 2} m`).join(', ')}; ${banks.length} banks; at 5 to 11 m/s at most ${Math.max(...rode.map(r => r.worst)).toFixed(1)} m off the line, ${Math.max(...rode.map(r => r.air)).toFixed(2)} s in the air`);
+}
+
+// Water lies in its banks (sinkwater.js; Finn, 2026-12-25: "Ponds also seem to like float out of the water. Same with rivers"): it goes down, never up,
+// moves nothing, leaves every trail's own ground, and hardly any bank is left under the surface but at a fall's lip.
+{
+  world.layTowers();                                     // (as main.js does just before)
+  const S = await import('./src/sinkwater.js'), Bo = await import('./src/boats.js'), Sw = await import('./src/swim.js'), { falls } = await import('./src/falls.js');
+  const still = () => world.WATERS.filter(w => !w.tidal), under = list => S.banks(list).filter(h => h < 0).length / Math.max(1, S.banks(list).length);
+  const all = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.ROCKS, world.LOGS, world.BUILDINGS, world.TREES.length, PATHS.map(p => p.pts), Bo.launches().map(l => [l.x, l.z]), Sw.holes().map(h => [h.x, h.z])]);
+  const tread = () => PATHS.flatMap(p => p.pts.filter((_, i) => i % 6 === 0).map((x, i) => [x, p.pts[i * 6 + 1]])).filter(([x, z]) => surfaceAt(x, z) !== 'water').map(q => height(...q));
+  const had = all(), trod = tread(), levels = world.WATERS.map(w => w.y), F = falls().map(f => [f.x, f.z]), before = under(still()), t0 = performance.now(), sunk = S.sinkWaters(), ms = performance.now() - t0, after = under(still());
+  expect(all() === had && S.sinkWaters() === sunk, 'sinking the water moved something');
+  expect(sunk.every((d, i) => d >= 0 && d <= 1.2 + 1e-6 && Math.abs(levels[i] - d - world.WATERS[i].y) < 1e-9), 'a water rose, or went down too far');
+  const now = tread(), worst = Math.max(...trod.map((h, i) => Math.abs(h - now[i])));
+  expect(worst < 0.05, `the banks changed a trail's own ground by ${worst.toFixed(2)} m`);
+  expect(falls().length >= F.length && F.every(([x, z]) => falls().some(f => Math.hypot(f.x - x, f.z - z) < 1)), `${F.length} waterfalls, ${falls().length} once the water had sunk`);
+  expect(after < 0.12 && after <= before, `${(after * 100).toFixed(0)}% of the banks are still under the water beside them`);
+  for (const l of Bo.launches()) expect(world.WATERS.some(w => w.y === l.y), `the launch on ${l.name} is not at the water's level`);
+  for (const h of Sw.holes()) expect(world.WATERS.some(w => w.y === h.wy) && h.y >= h.wy + 1.7, `${h.name} is not hung for the water's level`);
+  console.log(`Water in its banks: ${sunk.filter(d => d > 0).length} of ${sunk.length} waters went down, at most ${Math.max(0, ...sunk).toFixed(2)} m; ${(before * 100).toFixed(0)}% of the banks were under the surface beside them, ${(after * 100).toFixed(0)}% are now; ${ms.toFixed(0)} ms.`);
 }
 
 // Nothing grows through what is built (clearance.js; Finn, 2026-12-22: "some trees are growing through buildings and stations"): once it has been

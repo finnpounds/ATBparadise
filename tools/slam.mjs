@@ -116,6 +116,36 @@ export function skidBerms(world, P, v, hold = 0.5) {
     return { kink, keeps: ride(true) / ride(false), kick, back };
   });
 }
+// Steering in a berm: the stick over to the first quarter of it, then somewhere else. How far up the bank the bike rides in its middle (m from the berm's line), and is it held there?
+export function lineBerms(world, P, v, stick) {
+  return world.BERMS.filter(B => B.p.length >= 12).map(B => {
+    const a = Math.atan2(B.p[2] - B.p[0], B.p[3] - B.p[1]), b = P.createBike(B.p[0], B.p[1], a, world), ds = [];
+    b.vx = Math.sin(a) * v; b.vz = Math.cos(a) * v;
+    let at = 0;
+    for (let t = 0; t < 8; t += DT) {
+      const on = world.bermLine(b.x, b.z, B);
+      if (t > 0.2 && on?.b !== B) break;
+      if (on) { at = on.s / on.run; if (at > 0.45 && at < 0.65) ds.push(on.d); }
+      P.stepBike(b, { pedal: Math.hypot(b.vx, b.vz) < v ? 1 : 0, brake: 0, steer: -B.side * (at > 0.25 ? stick : 0.8) }, DT, world);
+    }
+    return { up: ds.length ? ds.sort((x, y) => x - y)[ds.length >> 1] : null, held: at > 0.7 };
+  });
+}
+// Steering out of a berm: railed with the stick `from` over, and `left` metres before its end moved to `to` (into the turn positive). How far (degrees) the bike has turned that way 0.6 s later.
+export function leaveBerms(world, P, v, from, to, left) {
+  return world.BERMS.filter(B => B.p.length >= 12).flatMap(B => {
+    const a = Math.atan2(B.p[2] - B.p[0], B.p[3] - B.p[1]), b = P.createBike(B.p[0], B.p[1], a, world), way = () => Math.atan2(b.vx, b.vz);
+    b.vx = Math.sin(a) * v; b.vz = Math.cos(a) * v;
+    let was = null, n = 0;
+    for (let t = 0; t < 8 && n < 36; t += DT) {
+      const on = world.bermLine(b.x, b.z, B);
+      if (was === null && t > 0.2) { if (on?.b !== B) return []; if (on.run - on.s <= left) was = way(); }
+      if (was !== null) n++;
+      P.stepBike(b, { pedal: was === null && Math.hypot(b.vx, b.vz) < v ? 1 : 0, brake: 0, steer: -B.side * (was === null ? from : to) }, DT, world);
+    }
+    return was === null || b.looped ? [] : [wrap(way() - was) * B.side * Math.sign(to) * 57.3];
+  });
+}
 // Plain corners: bends of 50 degrees or more within 14 m on named dirt trails with no berm.
 export function slamCorners(world, P, v, some = 7) {
   const all = []; let c = 0;
