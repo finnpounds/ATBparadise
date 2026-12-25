@@ -8165,7 +8165,7 @@ if (!process.env.MAP) { // The saves of Second Best Day Ever, and its scenes wat
     p.route.forEach(([x, z], i) => {
       if (W.surfaceAt(x, z) === 'water') bad.push(`${name} goes into the water at ${x}, ${z}`);
       if (!i) return;
-      const [u, v] = p.route[i - 1], d = Math.hypot(x - u, z - v), rise = Math.abs(W.height(x, z) - W.height(u, v)); far += d;
+      const [u, v] = p.route[i - 1], d = Math.hypot(x - u, z - v), up = W.height(x, z) - W.height(u, v), rise = p.drop && up < 0 ? -up / 3 : Math.abs(up); far += d;   // drop: a line down a rock face, meant to be steep, 42 degrees at most
       if (d > 60) bad.push(`${name} jumps ${d.toFixed(0)} m`);
       if (rise > 0.3 * d + 0.3) bad.push(`${name} is a wall at ${x}, ${z}`);
     });

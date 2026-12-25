@@ -21,7 +21,7 @@ export function coat(g, { color = 0x5a4632, full = 0, skip = () => false } = {})
       if (skip(m)) return m0; if (own.has(m)) return own.get(m);
       const n = m.clone(), was = m.onBeforeCompile; own.set(m, n); n.userData = { ...m.userData, under: m };
       n.onBeforeCompile = (s, r) => {
-        was?.call(n, s, r); Object.assign(s.uniforms, u);
+        THREE.Material.prototype.onBeforeCompile.call(n, s, r); was?.call(n, s, r); Object.assign(s.uniforms, u);   // sky.js gives every material the light there
         s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 coatIn; varying vec3 vCoat;').replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 q = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n q = instanceMatrix * q;\n#endif\n vCoat = (coatIn * modelMatrix * q).xyz; }');
         s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D coatMap; uniform vec3 coatColor; uniform float coatAll; varying vec3 vCoat;')
           .replace('#include <color_fragment>', `#include <color_fragment>\n{ float k = texture2D(coatMap, vec2((vCoat.z - ${Z0.toFixed(3)}) / ${(Z1 - Z0).toFixed(3)}, (vCoat.y - ${Y0.toFixed(3)}) / ${(Y1 - Y0).toFixed(3)})).r; diffuseColor.rgb = mix(diffuseColor.rgb, coatColor, smoothstep(0.22, 0.6, k) * coatAll); }`);
