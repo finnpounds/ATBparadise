@@ -4,8 +4,10 @@
 // A step: { goal, where(s), label, job?, r?, foot?, say?, who?, head?, then?(s, p, ev), need?, skip?(s), near? }
 //   goal, label, say, head and job may each be a function of the save, for the second wording a step has when something else was mended first.
 //   need: a tool of the trade (TRADE). Without it the step first sends you to whoever has it, who hands it over: nobody is ever stuck for one.
+//   bag (on the lender): the first time you ask them for one tool they hand over all of these, so nobody is ridden back to for the next.
 //   skip: true when somebody a repair has moved on has already seen to it. A mended thing stays mended, so a step once skipped stays so.
-//   ends: () => a list of places the step can be done at (either side of a bridge), instead of `where`; the star is on the nearest.
+//   ends: () => a list of places the step can be done at (either side of a bridge), instead of `where`; the star is on the nearest. One may
+//     have a label and a job of its own.
 //   kit: what stands open in front of you at a job with nothing of its own there to work on (repairMesh.js KITS), shut again once it is done.
 //   near: metres; the step is only to get there (the ride up).
 import * as world from './world.js';
@@ -31,6 +33,16 @@ export function handOver(s, id, ev) {
   (s.trade ??= {})[id] = true;
   ev.push({ kind: 'find', name: TRADE[id].name, note: TRADE[id].note });
 }
+// Asked for one tool, a lender with a `bag` gives you the lot (the rides back for the next one were the story's longest: docs/story.md).
+export function lend(s, lender, id, ev) {
+  const rest = (lender.bag ?? []).filter(k => k !== id && !hasTrade(s, k));
+  handOver(s, id, ev);
+  if (!rest.length) return;
+  for (const k of rest) s.trade[k] = true;
+  ev.push({ kind: 'find', name: 'And the rest of the bag', note: `${lender.name} would sooner you had it all than came back: ${rest.map(k => TRADE[k].name.replace(/^An? /, m => m.toLowerCase())).join(', ')}.` });
+}
+// What turns a bolt is a wrench, not a hammer (and the wrench is worked another way: activities.js workFrame).
+const TURNS = ['spanners', 'pipe', 'press', 'comealong', 'corkscrew'];
 const told = (q, s) => typeof q === 'function' ? q(s) : q;
 const nearest = (list, at) => at ? list.reduce((a, b) => Math.hypot(b.x - at.x, b.z - at.z) < Math.hypot(a.x - at.x, a.z - at.z) ? b : a) : list[0];
 export const J = (strokes, doing, tool = 'hammer') => ({ tool, strokes, doing, pay: 0 });
@@ -47,10 +59,10 @@ export const steps = lender => ({ list, ...order }) => {
     spots(s, p) {
       const k = now(s, p), q = list[k], t = wants(s, q);
       if (!q) return [];
-      if (t) return [{ id: `${order.id}:${t}`, ...lender.where(s), r: 4.5, label: `ask ${lender.name} for ${TRADE[t].name.replace(/^An? /, m => m.toLowerCase())}`, do: (s, p, ev) => handOver(s, t, ev) }];
+      if (t) return [{ id: `${order.id}:${t}`, ...lender.where(s), r: 4.5, label: `ask ${lender.name} for ${TRADE[t].name.replace(/^An? /, m => m.toLowerCase())}`, do: (s, p, ev) => lend(s, lender, t, ev) }];
       if (q.near) return [];
-      const job = told(q.job, s);
-      return (q.ends?.() ?? [q.where(s)]).map((at, i) => ({ id: `${order.id}:${k}${i || ''}`, r: 4.5, ...at, ...(q.r && { r: q.r }), foot: q.foot, label: told(q.label, s), ...(job && { job, stand: at.stand }), do(s, p, ev) {
+      const made = told(q.job, s), job = made?.tool === 'hammer' && TURNS.includes(q.need) ? { ...made, tool: 'wrench' } : made;
+      return (q.ends?.() ?? [q.where(s)]).map((at, i) => ({ id: `${order.id}:${k}${i || ''}`, r: 4.5, ...at, ...(q.r && { r: q.r }), foot: q.foot, label: at.label ?? told(q.label, s), ...(job && { job: at.job ?? job, stand: at.stand }), do(s, p, ev) {
         p.step = k + 1;
         q.then?.(s, p, ev);
         if (q.say) ev.push({ kind: 'say', who: told(q.who, s) ?? '', chapter: '', goal: told(q.head, s) ?? order.name, text: told(q.say, s) });
