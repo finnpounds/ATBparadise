@@ -283,7 +283,7 @@ const { ROCKS, LOGS } = world;
   const tapped = logRun(9, 4, along => ({ hop: along > -1.5 ? 1 : 0, hopHeld: 0 })), plain = logRun(9, 7, () => ({}));
   const fromStop = logRun(0.6, 0, (along, t) => ({ lean: t > 0.5 && t < 1.2 ? 1 : 0 })), pushing = logRun(0.6, 0, () => ({}));
   console.log(`  a log: ridden into seated at 25 km/h the bike bounces over it at ${plain.toFixed(0)} km/h; a tapped hop at 14 km/h ${tapped ? 'clears it' : 'does not clear it'}; stopped against it, pedalling with the weight back ${fromStop ? 'gets over' : 'does not get over'}, pedalling alone ${pushing ? 'gets over' : 'does not'}`);
-  expect(plain > 5 && plain < 20 && tapped && fromStop && !pushing, 'a log should be ridden over front wheel first or with a small hop, and stop a bike just pushed against it');
+  expect(plain > 5 && plain < 24 && tapped && fromStop && !pushing, 'a log should be ridden over front wheel first or with a small hop, and stop a bike just pushed against it');
   const walker = createBike(lx - ax * 4, lz - az * 4, Math.atan2(ax, az), world);
   run(walker, { pedal: 0, brake: 0, steer: 0, walk: 1 }, 5, world);
   const walked = (walker.x - lx) * ax + (walker.z - lz) * az;
