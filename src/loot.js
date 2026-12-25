@@ -133,6 +133,14 @@ export const PRIZES = {
     radio: ['light', 'lupine-betty-r', 1], first: ['bars', 'rivendell-billie', 1], horn: ['bell', 'knog-oi', 1], vote: ['saddle', 'brooks-team-pro', 1],
     fourclock: ['cargo', 'sackville-saddlesack', 1], badge: ['brakes', 'paul-klamper', 1], reply: ['headset', 'velo-orange-grand-cru-threaded', 1], law: ['pedals', 'dmr-v8', 1],
     wren: ['bell', 'crane-suzu-riten', 1] },
+  // The outer islands (keys.js), a line an island: its four repairs and what the four people ask.
+  5: {
+    gauge: ['tyres', 'surly-bud', 1], thaw: ['rims', 'surly-rabbit-hole', 1], tubby: ['bars', 'tumbleweed-persuader', 1], drip: ['hubs', 'salsa-mukluk-177', 1],
+    shoes: ['pedals', 'crank-brothers-mallet-e', 1], mango: ['saddle', 'brooks-c15', 1], overdue: ['cargo', 'nitto-campee-32f', 1], cadence: ['bell', 'crane-suzu-riten-gold', 1],
+    // Paradise Valley (paradisekey.js)
+    freezer: ['hubs', 'white-industries-mi5', 1], neon: ['bars', 'crust-rons-ortho', 1], scope: ['cranks', 'ta-cyclotouriste-cranks', 1], frogs: ['tyres', 'rene-herse-rat-trap-pass', 1],
+    cone: ['skewers', 'hope-qr-skewers', 1], cardhome: ['brakes', 'paul-touring-canti', 1], dishes: ['stem', 'thomson-elite-x4', 1], hush: ['cargo', 'swift-sidekick', 1],
+  },
 };
 // A tool of the trade that comes with one, on top (the others are handed over in thetech.js): the bike shop's thanks for the pedals.
 const TOOL = { 2: { pedals: 'truing' } };
@@ -143,7 +151,7 @@ export const can = (s, what) => {
   const told = story(s), has = id => hasTrade(s, id);
   return { wheels: !told || has('truing'), draw: !told || has('grinder'), frames: told && has('grinder') && has('welder'), bars: told && has('bender') }[what];
 };
-const CHAPTER_OF = { tutorial: 1, wheelhouse: 2, fourwinds: 3, highland: 4, bridges: 4, strade: 4, redwood: 4 };
+const CHAPTER_OF = { tutorial: 1, wheelhouse: 2, fourwinds: 3, highland: 4, bridges: 4, strade: 4, redwood: 4, volcano: 5, driftless: 5, fattire: 5, ridgegap: 5, paradise: 5, fellsisland: 5 };
 // A job is done: hands over what it gives, and says so ('find', as story.js's events). Also notes the second lift, when blue begins.
 export function prize(s, id, ev) {
   if (!story(s)) return;

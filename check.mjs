@@ -4930,7 +4930,8 @@ if (OPEN.includes(MAP_ID) && MAP_ID !== 'homespoke') {
   expect(OPEN.every(id => I.OPENS[id]), 'an island nothing opens');
   if (MAP_ID === 'fourwinds') for (const id of clockOrders) expect(CHAPTERS.find(c => c.map === MAP_ID).orders.some(o => o.id === id), `an island waits on ${id}, which is no repair`);   // a chapter's orders are only there on its own map
   expect(OPEN.every(id => I.isOpen({}, id, false)), 'an island shut outside the story');
-  for (const c of CHAPTERS) expect(I.isOpen({ chapter: c.at ?? c.n }, c.map, true), `${c.map} is shut in its own chapter`);
+  for (const c of CHAPTERS) expect(I.isOpen({ chapter: c.at ?? c.n }, c.map, true, c.outer ? [I.OPENS[c.map].order] : []),   // an outer island waits on a repair on Four Winds
+    `${c.map} is shut in its own chapter`);
   expect(open({}).join() === 'tutorial' && open({ chapter: 2 }).length === 2 && open({ chapter: 2.5 }).length === 4 && open({ chapter: 3 }).length === 5 && open({ chapter: 4 }).length === 7 && open({ chapter: 4 }, clockOrders).length === OPEN.length, 'how many islands are open by chapter');
   const s = { chapter: 2 };   // a save from before, that has been to Four Winds early and to Paradise Valley
   expect(I.openIsles(s, 'wheelhouse', true, [], ['tutorial', 'fourwinds', 'paradise', 'fells']).length === 0 && I.isOpen(s, 'fourwinds', true) && I.isOpen(s, 'paradise', true) && !I.isOpen(s, 'highland', true), 'a place a save has been to is shut');
@@ -6732,7 +6733,7 @@ if (world.TOWERS.length) {
   }
   for (const l of Object.values(L.PRIZES)) for (const [id, [slot, part]] of Object.entries(l)) if (!PARTS[slot]?.some(p => p.id === part)) wrong.push(`the prize for ${id}, ${part}, is no part`);
   const chapter = (await import('./src/repairs.js')).CHAPTER;                     // the island's own chapter: nothing in it goes without, but the three that give a tool, or whose part comes with Hal's badge
-  if (chapter) for (const id of [...chapter.orders.map(o => o.id), ...chapter.moves.map(m => m.ask?.id)]) if (id && !L.PRIZES[chapter.n ?? 1]?.[id] && !['1 signal', '2 works', '2 light'].includes(`${chapter.n ?? 1} ${id}`)) wrong.push(`${id} gives no part`);
+  if (chapter) for (const id of [...chapter.orders.map(o => o.id), ...chapter.moves.map(m => m.ask?.id)]) if (id && !L.PRIZES[chapter.outer ? 5 : chapter.n ?? 1]?.[id] && !['1 signal', '2 works', '2 light'].includes(`${chapter.n ?? 1} ${id}`)) wrong.push(`${id} gives no part`);
   const opens = (...t) => ['wheels', 'draw', 'frames', 'bars'].filter(k => L.can(save({ chapter: 3, trade: Object.fromEntries(t.map(k => [k, 1])) }), k)).join();
   if (opens() || opens('truing') !== 'wheels' || opens('grinder') !== 'draw' || opens('welder') || opens('grinder', 'welder') !== 'draw,frames' || opens('bender') !== 'bars') wrong.push('the tools do not open what they should');
   // Bars: every one that can be bent.
@@ -7749,7 +7750,7 @@ if ((await import('./src/repairs.js')).CHAPTER?.n === 4) {
   const roll = dice(411), runs = [open => open[0], open => open.at(-1), ...Array.from({ length: 10 }, () => open => open[Math.floor(roll() * open.length)])];
   const ends = runs.map(pick => { reset(); return play(pick); }), stuck = ends.find(e => typeof e === 'string');
   expect(!stuck, `the fourth chapter here: ${stuck}`);
-  if (C.at) {   // the first fork: this one and its sister in either order, then The Big Ring; and still to be done in a game that was past it
+  if (C.at && !C.outer) {   // the first fork: this one and its sister in either order, then The Big Ring; and still to be done in a game that was past it
     const sister = { highland: 'bridges', bridges: 'highland' }[MAP_ID], ways = [[{ chapter: 2.5, goes: 2.5 }, [sister]], [{ chapter: 2.5, late: { [sister]: true }, goes: 3 }, ['fourwinds']], [{ chapter: 3, goes: 3 }, ['fourwinds', sister]]];
     for (const [more, next] of ways) { reset(); const s = play(open => open[0], more); expect(typeof s === 'object' && R.headedFor(s).join() === next.join() && !!s.work.turned === (more.goes > more.chapter), `the first fork: ${typeof s === 'string' ? s : R.headedFor(s)}`); }
   }
@@ -7777,7 +7778,7 @@ if ((await import('./src/repairs.js')).CHAPTER?.n === 4) {
       expect(s.side.done.includes(id), `${m.who}'s side quest (${m.ask.goal}) can not be done`);
       asked.push(p.who ?? p.name);
     }
-    const short = [...orders.map(o => o.id), ...C.moves.map(m => m.ask.id)].map(id => PRIZES[4][id]).filter(q => q && !(s.owned[q[0]]?.[q[1]] > 0)).map(q => q[1]);
+    const short = [...orders.map(o => o.id), ...C.moves.map(m => m.ask.id)].map(id => PRIZES[C.outer ? 5 : 4][id]).filter(q => q && !(s.owned[q[0]]?.[q[1]] > 0)).map(q => q[1]);
     expect(!short.length, `the fourth chapter leaves you without: ${short.join(', ')}`);
     const kept = await theirHours(R, s, away);
     const people = [...PEOPLE.slice(here), ...C.moves.map(folk), ...locals()].filter((p, i, all) => all.indexOf(p) === i), names = [...ROSTER.map(r => r.name), ...PEOPLE.slice(0, here).map(p => p.name)], clash = PEOPLE.slice(here).find((p, i, all) => names.includes(p.name) || locals().some(l => l.who === p.name) || all.some((q, j) => j !== i && q.name === p.name));
@@ -7789,7 +7790,7 @@ if ((await import('./src/repairs.js')).CHAPTER?.n === 4) {
   }
   // Wren (wren.js): fishing on whichever of the four is told last, and nowhere before; found by sitting down in the second chair; one letter more, once.
   reset();
-  {
+  if (!C.outer) {
     const W = await import('./src/wren.js'), { SCENES, clear } = await import('./src/scenes.js'), { openWater } = await import('./src/fishing.js'), others = ['highland', 'bridges', 'strade', 'redwood'].filter(id => id !== MAP_ID), late = ids => Object.fromEntries(ids.map(id => [id, true]));
     expect(ends.every(e => typeof e === 'string' || !W.here(e) && R.current(e, away) === null), 'Wren is here before the other islands are told');
     expect(!W.here({ late: late([MAP_ID, ...others]) }) && W.elsewhere({ late: late([MAP_ID, ...others]) }) === others.at(-1) && W.elsewhere({ late: late(others) }) === null, 'Wren is not on the island told last');

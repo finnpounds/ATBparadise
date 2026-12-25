@@ -14,6 +14,7 @@ import { westBench, DEPOT } from './firstday.js';
 import { TRAIN } from './scenes.js';
 import { shelf } from './cups.js';
 import { createLongway } from './longwayMesh.js';
+import { createTable } from './keysMesh.js';
 import { createWren } from './wrenMesh.js';
 
 const flat = (color, more) => new THREE.MeshLambertMaterial({ color, flatShading: true, ...more });
@@ -332,8 +333,9 @@ export function createRepairMesh({ scene, state, litterMesh }) {
     return g;
   };
 
+  createTable({ scene, state });                                              // on Little Ringham: the chairs that have come home (keys.js)
   const island = on(state) ? createLongway({ scene, state, show }) : null;   // a side island's own things (chapter four)
-  const wren = on(state) && CHAPTER.n === 4 ? createWren({ scene, state }) : null;       // and, at the last of them, Wren
+  const wren = on(state) && CHAPTER.n === 4 && !CHAPTER.outer ? createWren({ scene, state }) : null;       // and, at the last of them, Wren
   let was = '';
   function dress() {
     const p = id => on(state) ? partOf(state, id) : {}, ok = id => fixed(state, id);
