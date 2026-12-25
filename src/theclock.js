@@ -3,7 +3,7 @@
 // (firstday.js, thetech.js); each order is a list of steps (workorder.js). Nothing is drawn here.
 //
 // How it hangs together (the story docs' design). The town clock has four faces, one to each wind, all at ten past four. Three repairs a side;
-// the first on each finds a piece of the clock, and carried up the tower it frees the face that looks that way, which then runs a little
+// the first on each finds a piece of the clock, and sent to the tower it frees the face that looks that way, which then runs a little
 // wrong, so the tower shows how far you have got. In town, the departures board and the Gnome Job. Any order; only the clock waits, for its
 // four pieces and the gnome (`needs`), and it can be done with others still open. One repair may make another shorter (`skip`) or change its
 // words, never more. Each side lends its own tools, so nobody is sent back to town for a spanner. Then the 4:10 comes in, and for once it stops.
@@ -40,8 +40,8 @@ const has = (s, id) => !!s.work?.done.includes(id);
 const find = (name, note) => (s, p, ev) => ev.push({ kind: 'find', name, note });
 
 const LIM = 'hollis', RESI = 'alm', AIKO = 'momiji', CRUZ = 'slickrock', MARNIE = 'headlands';   // the locals' ids (localbook.js)
-const lender = (name, id) => steps({ name, where: () => who(id) });
-const town = lender('Professor Lim', LIM), north = lender('Resi', RESI), east = lender('Aiko', AIKO), south = lender('Cruz', CRUZ), west = lender('Marnie', MARNIE);
+const lender = (name, id, ...bag) => steps({ name, where: () => who(id), bag });
+const town = lender('Professor Lim', LIM), north = lender('Resi', RESI, 'press', 'cable'), east = lender('Aiko', AIKO, 'cable', 'torch', 'spanners'), south = lender('Cruz', CRUZ, 'spanners', 'pipe'), west = lender('Marnie', MARNIE, 'torch', 'spanners');
 const runs = name => (s, p, ev) => { p.runs = [name]; ev.push({ kind: 'clunk' }); };
 
 // The places, a side at a time.
@@ -57,8 +57,11 @@ const BIG = MAPS.fourwinds.name, FIRST = MAPS.tutorial.name;
 const freed = s => !!trailState(s).drawn?.includes(0);
 const barriers = () => posts(DRAWS[0]);
 
-// A piece of the clock carried up the tower: the face that looks that way starts, and runs a little wrong (repairMesh.js draws the four).
-const fit = (part, label, head, say) => ({ goal: `Take ${part} up the clock tower`, where: TOWER, r: 6, label, job: J(4, 'Climbing two hundred and twelve steps', 'hand'), then: (s, p, ev) => ev.push({ kind: 'clunk' }), head, say });
+// A piece of the clock: the face that looks its way starts once it is up there, and runs a little wrong (repairMesh.js draws the four). It goes
+// to town in Bev's van, from the very place you got it (`from`): each was once a ride of five to nine minutes back to the tower. Passing the tower you
+// can still take it up yourself.
+const fit = (part, label, from, head, say) => ({ goal: `Send ${part} to the clock tower with Bev`, label, head, say, then: (s, p, ev) => ev.push({ kind: 'clunk' }),
+  ends: () => [{ x: from().x, z: from().z, stand: from().stand, r: 6, label: `load ${part} into Bev’s van` }, { ...TOWER(), r: 6, job: J(4, 'Climbing two hundred and twelve steps', 'hand') }], job: J(3, 'Tying it down', 'hand') });
 
 const ORDERS = !HERE ? [] : [
   // ---- North ----
@@ -69,7 +72,7 @@ const ORDERS = !HERE ? [] : [
       { goal: 'Ask Resi about a new pinion', where: () => who(RESI), r: 5, label: 'ask Resi for a pinion', who: 'Resi', head: 'Hot enough', say: `The cows go to the high pasture by train. Don't laugh. They did. Now they look up the hill, and then they look at me. A pinion? Hot is easy. Hot enough is thirty years. Sit, eat. Bring me the old one after.` },
       { goal: 'Fit the new pinion, at Alm Halt', where: halt('Alm Halt'), r: 6, need: 'press', label: 'press the new pinion on', kit: 'case', job: J(11, 'Pressing the pinion on'), then: runs('Nordkette Rack Railway'), head: 'It bites', say: `Down a yard, and up a yard, and down a yard. It's remembering which one it likes. The cow stays on.` },
       back(RESI, 'give Resi the old pinion', `Your professor wants a gear. This was one. There, it's one again, it only needed asking. And don't tell him it's a railway part. He'll want to study the railway.`, { goal: 'Take Resi the old pinion', who: 'Resi', then: find('A gear, for the clock', 'Cut from a railway. It has been up a mountain more often than most gears.') }),
-      fit('the gear', 'fit the gear', 'The north face is running', `“Fast!” says Professor Lim, from the bottom, with a pigeon. “Four minutes fast! This is the best day of my career, and the day's four minutes shorter.”`)],
+      fit('the gear', 'fit the gear', () => who(RESI), 'The north face is running', `A pigeon comes over from Professor Lim, with a note. “Fast! Four minutes fast! This is the best day of my career, and the day's four minutes shorter.”`)],
     page: `Pinion’s going. So is the afternoon. Resi’s cows know the timetable better than I do.`,
     theory: `FOUR MINUTES FAST. The north runs four minutes fast. Four minutes a day, for years. Where's the time going? Up the hill. She's keeping it at the top. There's a lot of it by now. Also, the cats.` }),
   north({ id: 'middle', name: 'The gondola’s middle station', from: 2, pay: 5, on: 'The gondola’s middle station: off half way, on the Höhenweg',
@@ -96,7 +99,7 @@ const ORDERS = !HERE ? [] : [
       { goal: 'Ask Aiko about the rope', where: () => who(AIKO), r: 5, label: 'ask Aiko', who: 'Aiko', head: 'You asked first', say: `Good. Nobody asks. It's too frayed to pull, so nobody knows it's evening, and the east side stays in. A bell's how a town agrees on something. There's a new rope: my uncle tied it to the gate in the sea, to stop the gate wandering. It isn't going anywhere now. It's old.` },
       { goal: 'Untie the new rope from the Floating Gate', where: sight('Floating Gate', 2, 34), r: 6, label: 'untie the rope', job: J(4, 'Untying it', 'hand'), head: 'A label', say: `PLEASE KEEP HOLD, it says. You coil it up and keep hold. The gate doesn't wander. It looks as if it's thinking about it.` },
       { goal: 'Hang the new rope at the Fox Shrine', where: sight('Fox Shrine'), need: 'cable', label: 'hang the rope', job: J(9, 'Splicing the rope'), then(s, p, ev) { ev.push({ kind: 'ring' }); find('The old bell rope', 'It has rung every hour Aiko has been alive. It can manage one clock.')(s, p, ev); }, head: 'Six, or so', say: `It goes out over the cedars and down to the sea. Doors open, all the way down the hill. You coil up the old rope. It's frayed, not finished.` },
-      fit('the old rope', 'hang the bell rope', 'The east face is running', `It's right twice a day, but not the usual two. Professor Lim has fetched a second notebook.`)],
+      fit('the old rope', 'hang the bell rope', sight('Fox Shrine'), 'The east face is running', `It's right twice a day, but not the usual two. Professor Lim has fetched a second notebook.`)],
     page: `Rope’s frayed. Rang it anyway. A fox looked at me as if I owed it something. Left a rice ball. We’re square.`,
     theory: `THE FOURTH CANDLE. Candles at the shrine. A circle of stones at the Alm. A fire in the desert. Something at the lighthouse I couldn't get near. Four winds, four rituals. And at every one, cats. Sitting. ATTENDING. I'm not saying satanic. I'm saying there were candles, there was a circle, there were nine cats, and nobody was selling anything.` }),
   east({ id: 'tunnel', name: 'The Shiosai Line’s tunnel lamps', from: 1, pay: 6, on: 'The Shiosai Line: through to the sea, by lamplight',
@@ -122,7 +125,7 @@ const ORDERS = !HERE ? [] : [
       { goal: 'Look for the counterweight, at the foot of the Mesa Chair', where: foot('Mesa Chair'), r: 6, label: 'look in the cradle', head: 'Absent', say: `There's a cradle, and a dent in the ground under it as big as a bath, and after that a groove going off down the hill in a very cheerful sort of line. It had a good run. You follow it with your eyes and stop at the sea.` },
       { goal: `Ask Cruz for a stone, at the ${DEPOT.rock}`, where: () => who(CRUZ), r: 5, label: 'ask Cruz for a stone', who: 'Cruz', head: 'Twins', say: `The chair's got no counterweight, so it just sort of sags. We've been carrying the sofa up in pieces. Okay: one for the chair, one for your clock. Same stone, same cut. They're twins. Don't tell them they're being separated.`, then: find('Two stones', 'One for a chair and one for a clock. They are exactly as heavy as they look.') },
       { goal: 'Hang the counterweight, at the foot of the Mesa Chair', where: foot('Mesa Chair'), r: 6, need: 'spanners', label: 'hang the counterweight', kit: 'cradle', job: J(10, 'Hanging the counterweight'), then: runs('Mesa Chair'), head: 'Up go the chairs', say: `The cable lifts its chin. Chair eleven comes round with a sofa cushion on it.` },
-      fit('the other stone', 'hang the clock’s weight', 'The south face is running', `It loses. Not much, it just isn't in a hurry. “It's had lunch,” says Professor Lim, writing.`)],
+      fit('the other stone', 'hang the clock’s weight', foot('Mesa Chair'), 'The south face is running', `It loses. Not much, it just isn't in a hurry. “It's had lunch,” says the Professor's note.`)],
     page: `Counterweight. Cruz asked if he could ride it down. I said no. I asked if I could ride it down. I also said no.`,
     theory: `WHERE DID THE WEIGHT GO. Two tonnes of stone doesn't wander off. Unless it was never stone. Unless it HATCHED. Also, the cats.` }),
   south({ id: 'trestle', name: 'The Hoodoo Line’s trestle', from: 1, pay: 6, on: 'The Hoodoo Line: all the way over',
@@ -149,7 +152,7 @@ const ORDERS = !HERE ? [] : [
       { goal: 'Climb Point Hollis Light', where: sight('Point Hollis Light', 3, 22), r: 6, label: 'climb up to the lamp', head: 'Out', say: `The lens is the colour of old tea, and the lamp's out. Down at Driftwood you can see a train sat with its own lamps on, being careful. It won't come round the headland without the light.` },
       { goal: 'Ask Marnie about the light', where: () => who(MARNIE), r: 5, label: 'ask Marnie about the light', who: 'Marnie', head: 'Everyone wants the light', say: s => has(s, 'bay') ? `I want it more. Small boats don't go out without it. The big ones have come in, lovely, and taken my spot on the wall. My father used to do that lens with vinegar and a shirt. Here's the vinegar. It'll have to be your shirt.` : `I want it more. Small boats don't go out without it, and big ones can't get in past the bridge, so it's me and the wall and a lot of weather. My father used to do that lens with vinegar and a shirt. Here's the vinegar. It'll have to be your shirt.` },
       { goal: 'Clean the lens and light the lamp', where: sight('Point Hollis Light', 3, 22), r: 6, need: 'torch', label: 'clean the lens and light the lamp', job: J(11, 'Polishing', 'hand'), then(s, p, ev) { p.runs = ['Headlands Rack Railway']; ev.push({ kind: 'lamp' }); find('The spare lens', 'It was in the crate marked DO NOT USE. Underneath, smaller: UNTIL YOU NEED TO SEE SOMETHING.')(s, p, ev); }, head: 'Once round', say: `It goes out over the bay and comes back. There's a whistle from Driftwood, then again, further off. That's the train, going round the corner. Behind you there's a crate.` },
-      fit('the spare lens', 'put the lens in', 'The west face is running', `It's the lens for the lamp behind the faces. The west one lights up, thinks, and starts, going backwards. “Don't touch it!” shouts Professor Lim.`)],
+      fit('the spare lens', 'put the lens in', sight('Point Hollis Light', 3, 22), 'The west face is running', `It's the lens for the lamp behind the faces. The west one lights up, thinks, and starts, going backwards. “Don't touch it!” says the note. The pigeon looks as if it ran.`)],
     page: `Ordered a spare lens. It came. The light works fine. Keeping the spare in its crate. You never know who’ll need to see something.`,
     theory: `THE SPARE. She ordered a second lens for a light that HAD a lens. You get a spare eye when you mean to look at two things. Also, the cats.` }),
   west({ id: 'bay', name: 'The Headlands Bridge', from: 1, pay: 6, on: 'The Headlands Bridge: masts in the harbour',

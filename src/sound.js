@@ -874,6 +874,7 @@ export function createSound() {
         blip({ type: 'sine', at: k * 0.13 + 0.03, freq: f * 2.005, len: 0.7, vol: 0.012, wet: 0.5 });
       });
     },
+    ding() { blip({ type: 'sine', freq: 1760, len: 0.16, vol: 0.12, wet: 0.15 }); },   // a stroke of work that landed just right
     coin() { blip({ type: 'sine', freq: 1320, to: 1980, len: 0.12, vol: 0.16, wet: 0.15 }); },
     go() { [0, 0.14].forEach(at => blip({ type: 'square', at, freq: 880, len: 0.09, vol: 0.12 })); },
     bonk() {        // riding into something: a thud and the whole bike clanking
