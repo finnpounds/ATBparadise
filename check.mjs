@@ -4931,7 +4931,8 @@ if (OPEN.includes(MAP_ID)) {
   expect(OPEN.every(id => I.OPENS[id]), 'an island nothing opens');
   if (MAP_ID === 'fourwinds') for (const id of clockOrders) expect(CHAPTERS.find(c => c.map === MAP_ID).orders.some(o => o.id === id), `an island waits on ${id}, which is no repair`);   // a chapter's orders are only there on its own map
   expect(OPEN.every(id => I.isOpen({}, id, false)), 'an island shut outside the story');
-  for (const c of CHAPTERS) expect(I.isOpen({ chapter: c.at ?? c.n }, c.map, true), `${c.map} is shut in its own chapter`);
+  for (const c of CHAPTERS) expect(I.isOpen({ chapter: c.at ?? c.n }, c.map, true, c.outer ? [I.OPENS[c.map].order] : []),   // an outer island waits on a repair on Four Winds
+    `${c.map} is shut in its own chapter`);
   expect(open({}).join() === 'tutorial' && open({ chapter: 2 }).length === 2 && open({ chapter: 2.5 }).length === 4 && open({ chapter: 3 }).length === 5 && open({ chapter: 4 }).length === 7 && open({ chapter: 4 }, clockOrders).length === OPEN.length, 'how many islands are open by chapter');
   const s = { chapter: 2 };   // a save from before, that has been to Four Winds early and to Paradise Valley
   expect(I.openIsles(s, 'wheelhouse', true, [], ['tutorial', 'fourwinds', 'paradise', 'fells']).length === 0 && I.isOpen(s, 'fourwinds', true) && I.isOpen(s, 'paradise', true) && !I.isOpen(s, 'highland', true), 'a place a save has been to is shut');
@@ -6733,7 +6734,7 @@ if (world.TOWERS.length) {
   }
   for (const l of Object.values(L.PRIZES)) for (const [id, [slot, part]] of Object.entries(l)) if (!PARTS[slot]?.some(p => p.id === part)) wrong.push(`the prize for ${id}, ${part}, is no part`);
   const chapter = (await import('./src/repairs.js')).CHAPTER;                     // the island's own chapter: nothing in it goes without, but the three that give a tool, or whose part comes with Hal's badge
-  if (chapter) for (const id of [...chapter.orders.map(o => o.id), ...chapter.moves.map(m => m.ask?.id)]) if (id && !L.PRIZES[chapter.n ?? 1]?.[id] && !['1 signal', '2 works', '2 light'].includes(`${chapter.n ?? 1} ${id}`)) wrong.push(`${id} gives no part`);
+  if (chapter) for (const id of [...chapter.orders.map(o => o.id), ...chapter.moves.map(m => m.ask?.id)]) if (id && !L.PRIZES[chapter.outer ? 5 : chapter.n ?? 1]?.[id] && !['1 signal', '2 works', '2 light'].includes(`${chapter.n ?? 1} ${id}`)) wrong.push(`${id} gives no part`);
   const opens = (...t) => ['wheels', 'draw', 'frames', 'bars'].filter(k => L.can(save({ chapter: 3, trade: Object.fromEntries(t.map(k => [k, 1])) }), k)).join();
   if (opens() || opens('truing') !== 'wheels' || opens('grinder') !== 'draw' || opens('welder') || opens('grinder', 'welder') !== 'draw,frames' || opens('bender') !== 'bars') wrong.push('the tools do not open what they should');
   // Bars: every one that can be bent.

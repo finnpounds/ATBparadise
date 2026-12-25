@@ -19,6 +19,8 @@ export const MOMENTS = {
   bridges: { load: () => import('./oldchainstayMoments.js'), has: ['walk', 'roof', 'reel', 'line'] },
   redwood: { load: () => import('./tallstemMoments.js'), has: ['radio', 'first', 'horn', 'vote'] },
   fourwinds: { load: () => import('./bigringMoments.js'), has: ['rack', 'middle', 'lake', 'rope', 'tunnel', 'tea', 'mesa', 'trestle', 'pump', 'light', 'bay', 'ferry', 'board', 'gnome', 'clock'] },
+  fattire: { load: () => import('./pinchflatsMoments.js'), has: ['gauge', 'thaw', 'tubby', 'drip'] },
+  paradise: { load: () => import('./paradisekeyMoments.js'), has: ['freezer', 'neon', 'scope', 'frogs'] },
   strade: { load: () => import('./montecassettaMoments.js'), has: ['cork', 'red', 'eight', 'lunch'] },
 };
 
@@ -43,7 +45,7 @@ export function createMoments(from) {
       await D.play([{ id, *run(S) { yield* S.fade(1, 0.35); away(); D.hush(); yield* moment.run(D, K); if (S.dark < 1) yield* S.fade(1, 0.6); } }]);
     } finally {
       from.hide(null); for (const k in from.show) from.show[k] = null;
-      host.clock(null); host.sun(null); host.sunset(null); host.flakes(null); state.weather = was.weather; state.wind = was.wind; host.freshSky();
+      host.clock(null); host.tide(null); host.sun(null); host.sunset(null); host.flakes(null); state.weather = was.weather; state.wind = was.wind; host.freshSky();
       D.end(); Object.assign(bike, was.bike, { vx: 0, vz: 0 }); host.put(true); mine.visible = true; if (me) me.visible = was.me;
       if (was.to && (!host.activities.standing() || host.activities.bring())) host.putBike(was.to.x, was.to.z, was.to.heading);   // no room for the bike: you are where you were
       camera.fov = was.fov; camera.updateProjectionMatrix(); host.updateTiles(bike.x, bike.z);

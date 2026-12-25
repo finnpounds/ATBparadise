@@ -11,3 +11,24 @@ Read as: the six islands with nothing to mend on them get a chapter each. **That
 - **How to add one.** `src/<island>.js`, written as lochring.js is, with `...SHARE` and `door(...)` in `after`; its line in `CHAPTERS` (repairs.js); what stands broken and mended in `src/<island>Mesh.js`, a function taken into `ISLANDS` (longwayMesh.js); `src/<island>Moments.js` and its line in moments.js; four cups; eight lines in `PRIZES[5]`; a row in docs/files.md
   and an entry here. Then `ALONE=1 MAP=<id> node check.mjs`, and every scene played through and looked at. The people who live there talk as they do in localbook.js. A chapter's own people (`cast`) must not have the name of a rider, a visitor or a local.
 - **Tone.** As the rest: dry, short, nobody nags, thanks anybody or explains anything odd. Murph has a wrong theory for each repair, always ending on the cats. Each scene has one thing to do with your hands that no other has (docs/moments.md lists what has been used), holds under 4 seconds, nothing to fail, and a last shot that is of the place.
+
+## Pinch Flats (2026-12-25)
+
+`src/pinchflats.js`, map id `fattire`. **Everything in it is Claude's**, played by a bot and looked at in stills; Finn has not seen it. Terry has the board by the anchor in Flotsam and lends the pinch bar and the come-along; Mr. Quill is purser of the Tubby Ann.
+
+- **The repairs.** The tide post that has said HIGH since June (`gauge`), the Glacier Chair with its top wheel frozen (`thaw`; the lift is really stopped until then), the ship's wheel that Zuri took for a 36er (`tubby`), and the drip in F (`drip`). In three of the four the trouble is an ice cold coconut. Terry is sure they grow in ice.
+  Where they come from is not said, and must not be.
+- **Who goes where.** Pete to Middle Key without his shoes (the Snowman of Windward Key has them on), Rosa to the Snowline Bench to sell ices off its cold end, Priya to the ship's library (one book due in 1927), Mo to Meltwater to hold the paper.
+- **The door.** A striped bathing hut that has come down inside the glacier and out by the Blue Room: a towel, a coconut with a straw, the deckchair with runners, and two lines up the ice. You can see its stripes in the ice from the start. Nobody says whose it was.
+- **The sea in a scene.** `D.host.tide(0 to 1)` puts the tide where a scene wants it (`sceneTide` in main.js); `null` gives it back to the clock, and moments.js does that at the end of every scene. No word about the tide is shown meanwhile.
+
+## Paradise Valley (2026-12-25, `src/paradisekey.js`, Claude's words; not played by Finn)
+
+- **The four.** The kiosk's freezer (unplugged for a heat lamp on a goose's egg; Winnie, the local at the lake, calls the goose a heron), the sign over Main Street (it said PARIS for two years; the A, the D and the E had blown into the Farm Stand's field, which has sold LEMONADE since), the telescope on Old Baldy (stuck for nine
+  years on one kitchen window), the frogs of Cattail Marsh (Silas put up QUIET PLEASE and they could read). The board is Hattie's, the depot master. Colette, who came for Paris with a small suitcase, stands under the sign.
+- **Who moves.** Priya to the lake (an ice cream for Dee, a drink by the time it gets there), Colette to a table at the café (a card home), Pete up Old Baldy (tell the man at the sink about the blue plate), Gus to the marsh (sit with him and say nothing: a `sit` step).
+- **The door** is on the tall gray thing in town, a building with no windows that everybody gives directions by. Behind it, a rocking chair, rocking. Not said, and must not be: what the building is for, who was in the chair, who is at the other telescope on the mesa.
+- **The sign** stands over the street at x = 22, clear of a rider by 18 feet, readable both ways, eight letters with a mesh each so they can go on and off (`show.lit`). By day the words are plain; at night two soft sprites light it. No light is cast.
+- **The scenes** (docs/moments.md): turn an ice cream before it drips on your wrist; eight switches that make other words out of PARADISE (24 of them get an answer; four are enough); focus a telescope on four things; conduct the frogs with a cattail and bring them off.
+  Through the telescope your eyes really are put near what you look at, with the ground loaded there, and put back.
+- Winnie's `known` line in localbook.js is there because her first one says the freezer is dead.
