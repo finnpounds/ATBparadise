@@ -328,8 +328,20 @@ function monteCassetta({ scene, state }) {
   };
 }
 
+const HIDE = 0x9a7250, DARK = 0x4a3426, RUMP = 0xe0c9a0;
+// An elk, looking down its own +z: the whole of it, and its head, which turns.
+export function elk(bull, big = 1) {
+  const g = new THREE.Group(), head = new THREE.Group();
+  g.add(group(b => { box(b, 0.52, 0.6, 1.35, HIDE, 0, 1.2, 0); box(b, 0.42, 0.4, 0.1, RUMP, 0, 1.28, -0.69); for (const s of [-1, 1]) for (const q of [-0.52, 0.5]) box(b, 0.11, 0.95, 0.12, DARK, s * 0.17, 0.47, q); }));
+  head.add(group(b => {
+    box(b, 0.32, 0.85, 0.36, DARK, 0, 0.3, 0.12, 0.45); box(b, 0.24, 0.26, 0.52, DARK, 0, 0.72, 0.5, 0.15); for (const s of [-1, 1]) box(b, 0.16, 0.08, 0.05, HIDE, s * 0.2, 0.86, 0.3, 0, 0, s * 0.4);
+    if (bull) for (const s of [-1, 1]) { rod(b, 0.028, 0.95, RUMP, s * 0.32, 1.25, 0.1, -0.5, -s * 0.5, 5); for (let k = 0; k < 4; k++) rod(b, 0.018, 0.34, RUMP, s * (0.16 + k * 0.12), 1.05 + k * 0.17, 0.32 - k * 0.1, 0.7, -s * 0.2, 5); }
+  }));
+  head.position.set(0, 1.3, 0.6); g.add(head); g.scale.setScalar(big);
+  return { g, head };
+}
 // Tallstem: a lamp that is always on, a very small frame, eleven elk, and a mayor.
-function tallstem({ scene, state }) {
+function tallstem({ scene, state, show = {} }) {
   const at = (g, x, z, yaw = 0, y = world.height(x, z)) => { g.position.set(x, y, z); g.rotation.y = yaw; scene.add(g); return g; };
   const mended = id => fixed(state, id), stepOf = id => partOf(state, id).step ?? 0, asked = id => !!state.side?.done?.includes(id);
   const RED = 0xc23a2c, GREEN = 0x3f7a4e, STEEL = 0x8a9096, PAPER = 0xf2ead4;
@@ -373,15 +385,8 @@ function tallstem({ scene, state }) {
     const a = ha + (i - 2) * 0.27 + (r % 5.4 < 2.7 ? 0.12 : 0), x = T.x + Math.sin(a) * r, z = T.z + Math.cos(a) * r;
     if (world.surfaceAt(x, z) !== 'water' && !world.blocked(x, z, 1) && world.nearestPath(x, z)[0] > 2.2) spots.push([x, z]);
   }
-  const HIDE = 0x9a7250, DARK = 0x4a3426, RUMP = 0xe0c9a0;
-  const elk = spots.map(([x, z], i) => {
-    const big = i === 0 ? 1.15 : 0.85 + (i * 7 % 5) * 0.04, bull = i % 3 === 0, g = new THREE.Group(), head = new THREE.Group();
-    g.add(group(b => { box(b, 0.52, 0.6, 1.35, HIDE, 0, 1.2, 0); box(b, 0.42, 0.4, 0.1, RUMP, 0, 1.28, -0.69); for (const s of [-1, 1]) for (const q of [-0.52, 0.5]) box(b, 0.11, 0.95, 0.12, DARK, s * 0.17, 0.47, q); }));
-    head.add(group(b => {
-      box(b, 0.32, 0.85, 0.36, DARK, 0, 0.3, 0.12, 0.45); box(b, 0.24, 0.26, 0.52, DARK, 0, 0.72, 0.5, 0.15); for (const s of [-1, 1]) box(b, 0.16, 0.08, 0.05, HIDE, s * 0.2, 0.86, 0.3, 0, 0, s * 0.4);
-      if (bull) for (const s of [-1, 1]) { rod(b, 0.028, 0.95, RUMP, s * 0.32, 1.25, 0.1, -0.5, -s * 0.5, 5); for (let k = 0; k < 4; k++) rod(b, 0.018, 0.34, RUMP, s * (0.16 + k * 0.12), 1.05 + k * 0.17, 0.32 - k * 0.1, 0.7, -s * 0.2, 5); }
-    }));
-    head.position.set(0, 1.3, 0.6); g.add(head); g.scale.setScalar(big);
+  const herd = spots.map(([x, z], i) => {
+    const { g, head } = elk(i % 3 === 0, i === 0 ? 1.15 : 0.85 + (i * 7 % 5) * 0.04);
     return { g: at(g, x, z, Math.atan2(T.x - x, T.z - z) + (i * 3 % 5 - 2) * 0.05), head, i };
   });
   const branch = (x, z) => at(group(g => { rod(g, 0.025, 1.2, POST, 0, 0.05, 0, 0, Math.PI / 2, 5); for (let k = 0; k < 6; k++) box(g, 0.05, 0.03, 0.42, 0x3d6a3c, -0.4 + k * 0.17, 0.07, k % 2 ? 0.16 : -0.16, 0, k % 2 ? 0.5 : -0.5); }), x, z, 0.4);
@@ -407,8 +412,8 @@ function tallstem({ scene, state }) {
     talking.visible = !up; hearing.visible = up;
     steam(t, !up || asked('fourclock'), dark);
     one.visible = !mended('first') && stepOf('first') < 3; two.visible = mended('first') || stepOf('first') >= 3; gift.visible = mended('first');
-    for (const e of elk) { e.g.visible = !gone; if (e.g.visible) e.head.rotation.set(Math.sin(t * 0.5 + e.i * 1.9) * 0.08 - 0.25 * Math.max(0, Math.sin(t * 0.23 + e.i * 2.3) - 0.8), Math.sin(t * 0.17 + e.i * 1.3) * 0.18, 0); }
-    sash.visible = !mended('vote'); band.visible = mended('vote'); caught.visible = !mended('vote') && stepOf('vote') < 4; count.visible = mended('vote') || stepOf('vote') >= 4;
+    for (const e of herd) { e.g.visible = !gone; if (e.g.visible) e.head.rotation.set(Math.sin(t * 0.5 + e.i * 1.9) * 0.08 - 0.25 * Math.max(0, Math.sin(t * 0.23 + e.i * 2.3) - 0.8), Math.sin(t * 0.17 + e.i * 1.3) * 0.18, 0); }
+    sash.visible = !mended('vote'); band.visible = mended('vote') && show.sash !== false; caught.visible = !mended('vote') && stepOf('vote') < 4; count.visible = mended('vote') || stepOf('vote') >= 4;
     seats.forEach((g, i) => { g.visible = all; g.userData.h.material.opacity = (0.15 + 0.75 * dark) * (0.9 + 0.1 * Math.sin(t * 7 + i * 2)); });
   };
 }
