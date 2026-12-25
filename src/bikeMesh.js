@@ -1554,9 +1554,12 @@ export function packLoad(bike, list) {
   }
 }
 
-const MIDDLE = new THREE.Vector3();
+const MIDDLE = new THREE.Vector3(), TAIL = new THREE.Quaternion(), UPWARD = new THREE.Vector3(0, 1, 0);
 export function poseBike(bike, b, pedalling, dt) {
   const u = bike.userData, L = u.L;
+  if (u.held) { for (const [o, q] of u.held) o.quaternion.copy(q); u.held = null; }   // out of a tailwhip's turn (below)
+  // A barspin or a tailwhip part way round (b.twirl, b.twirlAt 0 to 1): how far the bars, or the bike under the rider, have turned.
+  const round = b.twirl ? 2 * Math.PI * b.twirlWay * b.twirlAt * b.twirlAt * (3 - 2 * b.twirlAt) : 0, bars = b.twirl === 'bar' ? round : 0, tail = b.twirl === 'tail' ? round : 0;
   // The kickstand: down while the bike is parked on it (b.onStand), folded back along the chain stay otherwise.
   for (const pv of u.kick || []) {
     if (b.onStand) pv.rotation.set(0.08, 0, u.kickMount === 'double' ? pv.userData.s * 0.22 : 0.3);
@@ -1596,7 +1599,17 @@ export function poseBike(bike, b, pedalling, dt) {
   if (!b.skid) u.spinR += vf * dt / L.R * rolling;   // a skidding rear wheel is locked
   u.frontWheel.rotation.x = u.spinF;
   u.rearWheel.rotation.x = u.spinR;
-  turnBars(u, -b.steer);
+  turnBars(u, -b.steer + bars - tail);                  // (in a tailwhip the bars and fork stay with the rider)
+  if (tail) {                                            // and the rest of the bike goes round the head tube
+    const head = MIDDLE.set(0, 0, L.pivotZ), at = head.clone().applyEuler(bike.rotation).add(bike.position);
+    bike.quaternion.multiply(TAIL.setFromAxisAngle(UPWARD, tail));
+    bike.position.copy(at).sub(head.set(0, 0, L.pivotZ).applyQuaternion(bike.quaternion));
+  }
+  // Poses in the air (b.pose, physics.js): each eases in and out. offHands: the hands off the bars, by a barspin too. offFeet: both feet up, clear of the frame going round.
+  const ease = (k, on, rate = 11) => u[k] = (u[k] || 0) + ((on ? 1 : 0) - (u[k] || 0)) * Math.min(1, dt * rate);
+  const free = ease('freeK', b.pose === 'No-hander!'), fly = ease('flyK', b.pose === 'Superman!'), can = ease('canK', b.pose === 'Can-can!');
+  if (b.pose === 'Can-can!') u.canWay = -b.poseWay;       // the bike's right is its -x side
+  const near = Math.min(b.twirlAt || 0, 1 - (b.twirlAt || 0)), offHands = Math.max(free, bars ? Math.min(1, near * 7) : 0), offFeet = tail ? Math.min(1, near * 7) : 0;
   // Cranks turn with the physics while pedalling; coasting, they settle level, the ready position.
   u.level += ((pedalling ? 0 : 1) - u.level) * Math.min(1, dt * 6);
   const flat = Math.round((b.crank - Math.PI / 2) / Math.PI) * Math.PI + Math.PI / 2, crankAngle = b.crank + (flat - b.crank) * u.level;
@@ -1611,8 +1624,8 @@ export function poseBike(bike, b, pedalling, dt) {
   if (Math.abs(u.floatY - rideY) > 1) u.floatY = rideY;      // a teleport, not a bump
   const legs = 0.3 + 0.7 * Math.max(u.stand, u.level);
   const soak = Math.max(-0.11, Math.min(0.13, u.floatY - rideY)) * legs;
-  const up = 0.11 * u.stand + soak - (b.grounded ? 0 : 0.05) - 0.1 * u.waddle - 0.06 * u.footK - 0.1 * Math.abs(Math.sin((b.flipOver || 0) / 2));   // tucked in a flip
-  const fwd = 0.1 * u.stand + Math.max(-0.1, Math.min(0.08, b.pitch * 0.35)) + 0.12 * u.waddle + 0.09 * u.footK;
+  const up = 0.11 * u.stand + soak - (b.grounded ? 0 : 0.05) - 0.1 * u.waddle - 0.06 * u.footK - 0.1 * Math.abs(Math.sin((b.flipOver || 0) / 2)) + 0.16 * fly + 0.1 * free + 0.12 * offFeet;   // tucked in a flip
+  const fwd = 0.1 * u.stand + Math.max(-0.1, Math.min(0.08, b.pitch * 0.35)) + 0.12 * u.waddle + 0.09 * u.footK - 0.16 * fly;
   const side = 0.05 * sway + 0.05 * (u.footX || 0) * u.footK;   // the waddle shifts the rider's weight from foot to foot
   if (u.body) {
     u.body.position.set(side, up, fwd);
@@ -1647,7 +1660,10 @@ export function poseBike(bike, b, pedalling, dt) {
       foot.lerp(v(s * 0.25, 0.04 + 0.08 * Math.max(0, Math.sin(p)), L.bb[2] + 0.12 + 0.17 * Math.cos(p)), u.waddle);
     }
     if (u.footK > 0.001 && s === u.footX) foot.lerp(v(s * 0.34, 0.06, L.bb[2] + 0.14), u.footK);
-    if (u.offK > 0.001 && s === 1) foot.lerp(v(s * 0.55, L.bb[1] + 0.12, L.bb[2] + 0.22), u.offK);   // foot off: the leg out to the side   // the foot planted beside the bike
+    if (fly > 0.001) foot.lerp(onBody(s * 0.15, L.hip[1] - 0.02, L.hip[2] - 0.78 * u.k), fly);              // a superman: both legs straight out behind
+    if (can > 0.001 && s === u.canWay) foot.lerp(v(-s * 0.42, L.hip[1] - 0.12, L.bb[2] + 0.42), can);         // a can-can: one leg over the top tube to the other side
+    if (offFeet > 0.001) foot.lerp(onBody(s * 0.2, L.hip[1] - 0.42, L.hip[2] + 0.2), offFeet);                // a tailwhip: knees up, the frame goes by underneath
+    if (u.offK > 0.001 && s === 1 && (b.pose || 'Foot off!') === 'Foot off!' && fly + free + can < 0.1) foot.lerp(v(s * 0.55, L.bb[1] + 0.12, L.bb[2] + 0.22), u.offK);   // foot off: the leg out to the side   // the foot planted beside the bike
     // A saddle set higher than the legs reach: the hip rocks down towards the low pedal, as a rider's does.
     const over = hip.distanceTo(foot) - (TH + SH - 0.002);
     if (over > 0) hip.lerp(foot, over / hip.distanceTo(foot));
@@ -1674,7 +1690,7 @@ export function poseBike(bike, b, pedalling, dt) {
     }
     // Hello to you in passing (b.wave, 0 to 1): the left hand up beside the head, and back to the bar.
     const wave = i === 1 && !S && u.body ? b.wave || 0 : 0, t = 0.75 - (u.dip[i] || 0.75), dip = u.dip[i] && !raise && !wave ? soft01(Math.min(1, t / 0.2)) * soft01(Math.min(1, u.dip[i] / 0.25)) : 0;
-    const hand = wave > 0 ? grip.clone().lerp(onBody(L.shoulder[0] + (0.2 + 0.07 * Math.sin((b.waveT || 0) * 12)) * u.k, L.shoulder[1] + 0.34 * u.k, L.shoulder[2] + 0.12 * u.k), wave) : raise > 0 ? grip.clone().lerp(S.wrist, raise) : dip > 0 ? grip.clone().lerp(u.onTube[i], dip) : grip;
+    const hand = wave > 0 ? grip.clone().lerp(onBody(L.shoulder[0] + (0.2 + 0.07 * Math.sin((b.waveT || 0) * 12)) * u.k, L.shoulder[1] + 0.34 * u.k, L.shoulder[2] + 0.12 * u.k), wave) : raise > 0 ? grip.clone().lerp(S.wrist, raise) : offHands > 0.001 ? grip.clone().lerp(onBody(s * (L.shoulder[0] + (0.42 * free + 0.12 * (1 - free)) * u.k), L.shoulder[1] + (0.24 * free - 0.12 * (1 - free)) * u.k, L.shoulder[2] + (0.05 + 0.2 * (1 - free)) * u.k), offHands) : dip > 0 ? grip.clone().lerp(u.onTube[i], dip) : grip;
     // The elbow bends out and down, more as the hand comes in to the body.
     const elbow = bend(shoulder, hand, 0.3 * u.k, 0.32 * u.k, v(s, -0.35 - 0.4 * wave, -0.2));
     if (raise > 0) elbow.lerp(S.elbow, raise);
@@ -1699,7 +1715,7 @@ export function poseBike(bike, b, pedalling, dt) {
     // Fingers: resting on the lever, pulled in with the brake (b.pull: right hand rear, left hand front, 0 to 1);
     // thumb: pushed forward for a quarter of a second at each shift (right hand rear, left hand front).
     limb.grip.position.copy(grip);
-    limb.grip.visible = limb.hand.visible && !(u.carryK > 0.3) && raise < 0.05 && wave < 0.05 && dip < 0.05;    // off the bars when the bike is shouldered, or the hand is up
+    limb.grip.visible = limb.hand.visible && !(u.carryK > 0.3) && raise < 0.05 && wave < 0.05 && offHands < 0.05 && dip < 0.05;    // off the bars when the bike is shouldered, or the hand is up
     limb.grip.rotation.y = -b.steer;
     limb.fingers.rotation.x = 0.55 + 0.65 * (b.pull?.[i] || 0);
     const flick = Math.max(0, u.flick[i]) / 0.25;
@@ -1707,6 +1723,16 @@ export function poseBike(bike, b, pedalling, dt) {
     joints.push({ hip, knee, foot, shoulder, grip: hand });
   });
   if (u.carryK > 0.002) carryPose(bike, b, u, L, joints, dt);
+  if (tail && u.body) {                                  // the rider hangs off the bike, so is turned back by as much as it has gone round
+    TAIL.setFromAxisAngle(UPWARD, -tail); u.held = [];
+    const parts = [u.body, ...u.limbs.flatMap(l => [...l.thigh, ...l.shin, ...l.arm, l.elbow, l.knee, l.hand, l.grip, l.shoe])];
+    for (const o of parts) {
+      u.held.push([o, o.quaternion.clone()]);
+      o.position.z -= L.pivotZ; o.position.applyQuaternion(TAIL); o.position.z += L.pivotZ;
+      o.quaternion.premultiply(TAIL);
+    }
+    u.body.updateMatrix();
+  }
 }
 
 const soft01 = k => k * k * (3 - 2 * k);

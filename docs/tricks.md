@@ -5,7 +5,7 @@ Manuals, whips, spins, fakie, stalls, flips, learning tricks, ragdoll crashes.
 - Moves (Finn approved 2026-12-17): a manual is lean back while coasting (balance about 25°, dies as speed runs out); a stoppie is
   the front brake alone pulled hard (or L2 with the stick forward), and steering while up on the front wheel nose-pivots; holding stand
   in the air and steering lays the bike over (tabletop), and landing still laid over washes out; walking at speed is a dab, which drags
-  speed and catches a slide; a slide crossed up past 22° for half a second washes out. Tricks pay a cap (`b.trick`).
+  speed and catches a slide; a slide crossed up past 22° for a little over half a second (0.55 s) washes out. Tricks pay a cap (`b.trick`).
   Whips and skids (Finn, 2026-12-18: "throw a little whip skid... the controls aren't super intuitive"): steering in the air kicks
   the bike up to about 50° across its flight and letting go brings it back in line (it no longer turns the bike for good); landed
   crossed up it drifts out straight over about 0.8 s, scrubbing speed (`landDrift`), and past 57° it goes down. Skid kicks (Finn, 2026-12-19:
@@ -64,6 +64,12 @@ Manuals, whips, spins, fakie, stalls, flips, learning tricks, ragdoll crashes.
   Valley; now 35). Now the stick must have gone forward within the last half second before take-off (`FRESH`, physics.js), or after it; held forward to pedal it still never flips, nor does a nose landing change. Which moves, and their words, are Claude's. Not felt by Finn.
 - Whips need air (Finn, same day: "turn off a cap for whips unless they're over a certain airtime"): a whip counts as a trick, with its cap, only after `WHIP_AIR` (1 s, physics.js) off the ground; a held hop on the flat is about 0.75. Shorter ones still kick out and land the same, with no card
   and no place in a line. The second is Claude's pick.
+- More jibs (Finn, 2026-12-25: "more tricks and better handling would be sweet. more jibs and stuff. more playable"; physics.js). The feel of the tricks there were is as it was (Finn, 2026-12-23: "the trick controls feel really good right now"). No new buttons:
+  in the air there is no gear to change, so R1 (E) is a barspin and L1 (Q) a tailwhip (`b.twirl`, 0.42 and 0.56 s; press again for another), only where there is the air left for it, so neither can be crashed by asking late; a held flat hop has time for one.
+  Triangle (F) held in the air with the stick back is a no-hander, forward a superman, to a side a can-can (`b.pose`); with the stick centred, the foot off as before. Hop at a tree or a wall and the wheels push off it: Bonk! (`BONK`). A short kicked skid let go is a Slash! (at most one every 4 s).
+  Several in one jump all count, on one card with the big air ("Barspin + Big air, 1.8 s!"), a cap more for each after the first (`b.combo`; `tricks` in main.js). Landing any gives a little of the legs back (`REST`).
+  More forgiving: a hop still goes 0.13 s after riding off a lip (`LATE`), is 10% stronger just after pressing stand (`PRELOAD`), a held spin stops by itself at the half turn when there is no air for the next and winds up quicker past it (a 360 in about 1.1 s of air),
+  and a fresh push on the pedals rides out of fakie. Nine more on the trick list, four more under Learn tricks. Each is ridden in check.mjs ("livelier"), and the five in the air were looked at from behind and from the eyes. Not felt by Finn. Friends in a shared ride do not see the bars or the bike go round yet.
 - Grinding (Finn, 2026-12-25: "you should probably also be able to grind rails"; "more jibs and stuff ... more playable"). Hop beside or over a
   rail, a log, a ledge, a dry stone wall or a footbridge's or quay's hand rail, going roughly its way, and it takes hold (`grind.js`; `b.grind` while it lasts,
   `b.grounded` false). No new button, and it holds you as a berm does: no balancing. From straight over it always; from up to 1.15 m beside it only
