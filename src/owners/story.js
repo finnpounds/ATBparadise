@@ -5,9 +5,9 @@ export const OWNERS = [
   { id: 'jo', name: 'Chapter 1: Jo, 1974', kind: 'world', load: () => import('./jo.js'), fresh: true },
   { id: 'dez', name: 'Chapter 2: Dez, 1983', kind: 'world', load: () => import('./dez.js') },
   { id: 'len', name: 'Chapter 3: Len, 1986 to 1997', kind: 'world', load: () => import('./len.js') },
-  { id: 'tess', name: 'Chapter 4: Tess, 1999', kind: 'world', load: () => import('./tess.js'), fresh: true, soon: true },
-  { id: 'arlo', name: 'Chapter 5: Arlo, 2007', kind: 'world', load: () => import('./arlo.js'), fresh: true, soon: true },
-  { id: 'hills', name: 'Chapter 5: Arlo, 2007', kind: 'world', load: () => import('./hills.js'), soon: true },
+  { id: 'tess', name: 'Chapter 4: Tess, 1999', kind: 'world', load: () => import('./tess.js') },
+  { id: 'arlo', name: 'Chapter 5: Arlo, 2007', kind: 'world', load: () => import('./arlo.js') },
+  { id: 'hills', name: 'Chapter 5: Arlo, 2007', kind: 'world', load: () => import('./hills.js') },
   { id: 'robin', name: 'Chapter 6', kind: 'world', load: () => import('./robin.js'), soon: true },
 ];
 // Every step, with a name for the ones that can be watched again, and which notes are left where (as src/second/seen.js has them for the other story).
