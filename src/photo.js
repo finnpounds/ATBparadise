@@ -17,6 +17,7 @@ import { WALL as GARAGE_WALL } from './garage.js';
 import { SPECIES } from './birds.js';
 import { fovFor, framed, lineClear, caption, newEntries, createReplay, GUIDE, GOOD_FILL } from './lens.js';
 import * as US from './units.js';
+import { context } from './soundwake.js';
 
 const WALL = 8;                       // camera pictures framed on the garage's front wall
 const EYE = 1.62, WALK = 1.8;         // m: eye height on foot; m/s walking
@@ -394,11 +395,9 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
   }
 
   // ---- Taking the picture ----
-  let shutterCtx = null;
   function click() {                    // a shutter: two short ticks of noise
     try {
-      shutterCtx ??= new AudioContext();
-      const ctx = shutterCtx, n = Math.floor(ctx.sampleRate * 0.12), buf = ctx.createBuffer(1, n, ctx.sampleRate), x = buf.getChannelData(0);
+      const ctx = context(), n = Math.floor(ctx.sampleRate * 0.12), buf = ctx.createBuffer(1, n, ctx.sampleRate), x = buf.getChannelData(0);
       for (let i = 0; i < n; i++) { const t = i / ctx.sampleRate; x[i] = (Math.random() * 2 - 1) * (Math.exp(-t * 300) + (t > 0.07 ? Math.exp(-(t - 0.07) * 260) * 0.7 : 0)); }
       const src = ctx.createBufferSource(), g = ctx.createGain();
       g.gain.value = 0.25 * (state.settings.volume ?? 1) ** 2;

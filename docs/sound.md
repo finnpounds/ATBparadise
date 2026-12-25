@@ -2,6 +2,11 @@
 
 How sounds are made, how loud, Finn's verdicts.
 
+- One audio context, kept awake (Finn, 2026-12-24: "When I play on my MacBook, the music and sound effects keep stopping"; `src/soundwake.js`). Safari keeps an audio context silent until a key, a click or a touch has reached it, and a controller's buttons are none of these.
+  Each small scene of Second Best Day Ever made a context of its own (and never closed it), so a scene begun on the DualSense was silent until a key happened to be pressed: Safari's log on Finn's Mac has 24 contexts in one afternoon, 11 of them never allowed to play at all, and one held back for 15 minutes.
+  Now every `createSound` and the camera's shutter share one, so one key press lasts until the page is loaded again. The story loads the page again between some parts, and there Safari wants a key again: with a controller connected and no sound after about 3 s, a line at the top asks for one and goes when it plays
+  (Safari's Settings for This Website, Auto-Play, Allow All Auto-Play should make even that needless; not tried). Stopped from outside (sleep, another app), it is started again within a second. While it is held back no sound is made, or they would all go off at once when it starts.
+  A set's sound is taken down with `end()`; the world's is hushed while a scene in his room is on. Never write `new AudioContext` anywhere else (check.mjs looks). Tested in Chromium made to follow Safari's rule, not in Safari itself.
 - A bell that answers (Finn, 2026-12-24: "Bell answers are really good"; `bells.js`). Ring yours on a street (3 buildings within 45 m, any town, any island) and a second or two after you stop another answers from
   behind a building 32 to 85 m off, quieter, duller and mostly echo (`farBell` in sound.js). It gives back your last four strokes with your own gaps between them. Come within 26 m, or into its sight, and the next answer is from another corner: it is never found.
   Each stretch of street has a bell of its own pitch, never yours. The fourth answer is followed by a second bell farther off; the seventh is a slow good night, then nothing for 200 s. "Shave and a haircut" gets its two bits. One first ring in four nobody is in, never twice running.

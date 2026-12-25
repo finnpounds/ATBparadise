@@ -18,6 +18,7 @@
 // If the recordings are missing the game falls back to made-up tyre noise and shift clicks.
 // Browsers only allow sound after a key press or click, so nothing happens until start() is called.
 import * as kit from './soundkit.js';
+import { context, awake } from './soundwake.js';
 import { TAKES, createRoller, pops } from './tyres.js';
 import { FAMILIES, createFreehub, split } from './freehub.js';
 
@@ -66,6 +67,9 @@ export function createSound() {
   const amb = {};                     // the ambient loops made so far (ambience.js decides, ambient() below plays): { gain, pans, srcs } by name, or 'coming'
   const shifts = [];                  // decoded shift recordings
   const bank = {};                    // rendered one-shot variants by kind
+  const going = [];                   // what plays for as long as there is a sound at all, for end()
+  let ended = false;
+  const asleep = () => ctx.state !== 'running' && !(ctx instanceof OfflineAudioContext);
   const todo = [];                    // soundkit renders still to make, one a frame, so starting the sound never stalls a frame
   let skidLoose, skidHard, padRim, padDisc, buffet, rotor, rotorGain, wasGrounded = true, wasWet = 0;
   let roller, chainRun, freehub;      // the tyres on the ground, the chain going round (tyres.js), and the wheel clicking round without it (freehub.js)
@@ -190,6 +194,7 @@ export function createSound() {
     gain.gain.value = 0;
     src.connect(filter).connect(gain).connect(out);
     src.start(0, Math.random() * buffer.duration);
+    going.push(src);
     return { src, filter, gain };
   }
 
@@ -306,7 +311,7 @@ export function createSound() {
       for (const name of FAMILIES) { const b = await get(`hub_${name}.wav`); freehub.takes[name] = split(b.getChannelData(0), b.sampleRate); }
       const names = await (await fetch('sounds/manifest.json')).json();
       for (const name of names.shift || []) shifts.push(await get(`${name}.wav`));
-    } catch (e) { console.warn('No sound recordings, using made-up sounds:', e.message); }
+    } catch (e) { if (!ended) console.warn('No sound recordings, using made-up sounds:', e.message); }
   }
 
   // ---- Birds: each kind's own song (birds.js), from oscillators: whistles, slurs, trills and buzzes, placed left or right ----
@@ -417,12 +422,11 @@ export function createSound() {
     song(id, rnd(-0.9, 0.9), rnd(60, 140), near * 1.6);
   }
 
-  return {
-    desk: () => ctx && { ctx, out, world, verb, hiss },   // for what makes its own sounds in a file of its own (cozySound.js)
+  const api = {
+    desk: () => ctx && !asleep() && { ctx, out, world, verb, hiss },   // for what makes its own sounds in a file of its own (cozySound.js)
     start() {
-      if (ctx) return;
-      if (navigator.audioSession) navigator.audioSession.type = 'ambient';   // an iPhone or iPad: play along with your music, never stop it
-      ctx = new AudioContext();
+      if (ctx || ended) return;
+      ctx = context();                                   // the page's one (soundwake.js), never one of its own
       master = ctx.createGain(); master.gain.value = loudness(volume) * hushTo;
       const comp = ctx.createDynamicsCompressor();          // glue: lifts nothing, catches the peaks
       comp.threshold.value = -16; comp.knee.value = 8; comp.ratio.value = 3.5; comp.attack.value = 0.004; comp.release.value = 0.2;
@@ -451,20 +455,20 @@ export function createSound() {
         return osc;
       });
       squealGain = ctx.createGain(); squealGain.gain.value = 0;
-      for (const osc of squeal) { osc.connect(squealGain); osc.start(); }
+      for (const osc of squeal) { osc.connect(squealGain); osc.start(); going.push(osc); }
       squealGain.connect(out);
       // Knobby tyres on tarmac hum: each knob slaps the road, so the hum's pitch is speed / knob spacing.
       hum = ctx.createOscillator(); hum.type = 'sawtooth';
       humTone = ctx.createBiquadFilter(); humTone.type = 'lowpass'; humTone.frequency.value = 900; humTone.Q.value = 1.5;
       humGain = ctx.createGain(); humGain.gain.value = 0;
-      hum.connect(humTone).connect(humGain).connect(out); hum.start();
+      hum.connect(humTone).connect(humGain).connect(out); hum.start(); going.push(hum);
       // Wind buffeting the ears at speed: a low, lumpy rumble under the wind's hiss.
       buffet = bed(hiss, 'lowpass', 140, 0.9);
       // A disc brake's rotor: its holes passing the pads buzz faintly, at holes x wheel turns a second.
       rotor = ctx.createOscillator(); rotor.type = 'sawtooth';
       const rotorTone = ctx.createBiquadFilter(); rotorTone.type = 'bandpass'; rotorTone.frequency.value = 900; rotorTone.Q.value = 0.8;
       rotorGain = ctx.createGain(); rotorGain.gain.value = 0;
-      rotor.connect(rotorTone).connect(rotorGain).connect(out); rotor.start();
+      rotor.connect(rotorTone).connect(rotorGain).connect(out); rotor.start(); going.push(rotor);
       roller = createRoller(ctx, out);
       chainRun = createRoller(ctx, out, [[0.08, 1]]);
       queueKit();
@@ -641,8 +645,10 @@ export function createSound() {
     // right); rate: how fast the crickets go; speed: your own noise covers it; paused: a menu is open. Each loop is made the
     // first time it is wanted, and stopped once it has been silent a while.
     ambient(dt, { mix, side = 0, rate = 1, speed = 0, paused = false }) {
+      if (!ctx && awake()) api.start();         // the browser already lets the page sound: no press to wait for
       if (!ctx) return;
       if (todo.length) todo.shift()();          // one more of soundkit's sounds made, a frame at a time
+      if (asleep()) return;
       const now = ctx.currentTime;
       hushNow = (1 - 0.6 * Math.min(1, speed / 9)) * (paused ? 0.2 : 1);
       if (now > birdNext) { if (birdNext && !paused && (env.birds?.length ?? 1)) bird(now + rnd(0, 0.5), (1 - 0.7 * env.open) * hushNow); birdNext = now + rnd(2, 9) / (1.4 - 0.7 * env.open); }
@@ -1020,7 +1026,7 @@ export function createSound() {
 
     // How loud the output is right now (0 is silence), for checking that sound is being made.
     // For music in the world (radioset.js, filmlot.js): the context, and where the birds and the woods go in, clear of the bike's softened top.
-    line: () => ctx && { ctx, to: world },
+    line: () => ctx && !asleep() && { ctx, to: world },
     level() {
       if (!ctx) return 0;
       const data = new Float32Array(probe.fftSize);
@@ -1028,6 +1034,17 @@ export function createSound() {
       return Math.sqrt(data.reduce((sum, v) => sum + v * v, 0) / data.length);
     },
     running: () => ctx?.state === 'running',
+    // Done with for good (a set of the second story, taken down): the context goes on without it.
+    end() {
+      if (!ctx) return;
+      for (const l of Object.values(amb)) if (l.srcs) going.push(...l.srcs);
+      for (const s of going) s.stop();
+      master.disconnect(); maker?.terminate?.(); todo.length = 0; ctx = null; ended = true;
+    },
     recordings: () => ({ shifts: shifts.length, rolls: Object.keys(roller.takes).length, chain: Object.keys(chainRun.takes).length, hub: FAMILIES.filter(k => freehub.takes[k]).length }),
   };
+  // While the browser holds the sound back its clock stands still, and every sound asked for would wait and go off at once when it starts: none is made.
+  const ALWAYS = ['desk', 'line', 'start', 'ambient', 'quiet', 'setEnv', 'setVolume', 'hush', 'level', 'running', 'recordings', 'end'];
+  for (const [name, f] of Object.entries(api)) if (!ALWAYS.includes(name)) api[name] = (...a) => ctx && asleep() ? undefined : f.apply(api, a);
+  return api;
 }

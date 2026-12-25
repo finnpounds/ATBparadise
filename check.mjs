@@ -5584,6 +5584,11 @@ if (MAP_ID === 'homespoke') {
   const twice = names.filter((n, i) => names.indexOf(n) !== i);
   expect(names.length > 40 && !twice.length, `sound.js: ${names.length} sounds found, named twice: ${twice.join(', ')}`);
 }
+// One audio context for the whole page (soundwake.js): Safari keeps each new one silent until a key or a click, and a controller's buttons are neither.
+{
+  const fs = await import('node:fs'), src = new URL('./src/', import.meta.url), made = fs.readdirSync(src, { recursive: true }).filter(f => f.endsWith('.js') && /new (window\.)?AudioContext\b/.test(fs.readFileSync(new URL(f, src), 'utf8')));
+  expect(made.join() === 'soundwake.js', `an audio context is made in ${made.join(', ')}: only soundwake.js makes one, use its context()`);
+}
 
 // The freehub (freehub.js): a louder hub is louder whatever its points and speed, none fades as you speed up, Onyx's is silent, and a click keeps its energy at any pitch.
 {
