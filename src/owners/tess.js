@@ -8,11 +8,13 @@ import { scenes } from './scenes.js';
 import { coat } from './coat.js';
 import * as T from './things.js';
 import * as F from './tessThings.js';
+import { LEN as LENS } from './len.js';
+import { shed } from './tessShed.js';
 import { solid, B, C } from '../second/props.js';
 
 const wear = (k, l) => ({ kit: kit(k), look: { skin: 1, hair: 'ponytail', hairColor: 'brown', beard: 'none', height: 166, ...l } });
 const TESS = wear({ head: 'bell-visor', top: 'flannel-red', bottoms: 'jorts-knee', socks: 'crew-white', shoes: 'vans-old-skool' }), BARE = { ...TESS, kit: { ...TESS.kit, head: 'none' } };
-const LEN = wear({ top: 'pocket-tee-navy', bottoms: 'jeans-rolled', shoes: 'work-boots', eyes: 'wire-specs' }, { skin: 1, hair: 'short', hairColor: 'grey', height: 181 });
+const LEN = LENS(1999);
 // The ones who ride there. Kev talks, Maya rides, Dougie is small.
 const KEV = wear({ head: 'giro-90s', top: 'team-jersey', bottoms: 'lycra', socks: 'crew-white', shoes: 'vans-checker', hands: 'fingerless', eyes: 'm-frame' }, { skin: 0, hair: 'short', hairColor: 'blond', height: 174 });
 const MAYA = wear({ head: 'trucker', top: 'tee-faded-black', bottoms: 'g-shorts-olive', socks: 'crew-black', shoes: 'vans-old-skool' }, { skin: 4, hair: 'long', hairColor: 'black', height: 169 });
@@ -139,7 +141,7 @@ export function steps(D) {
     K.set('tess', WAS, 16.6, { sky: 'fair', wind: 2, at: OCT + 0.6 }); let strips = null; D.dress(BIKES.tess, { who: BARE, mark: g => { mark(g, WAS); strips = mark(g, ['T']); } }); for (const m of strips) m.visible = false;
     const p = P.yard, g = lean(off(p, 1.7, 0), p.face - Math.PI / 2, -0.03), M = coat(g, { full: (z, y) => 1.25 - y * 0.72 + 0.4 * Math.sin(z * 17 + y * 9) * Math.sin(y * 21 - z * 5) }), stand = S.add(solid([[B(0.36, 0.42, 0.3), 0x7a5a38, 0, 0.21, 0]])); stand.position.copy(off(p, 2.3, -0.55)); stand.visible = false;
     const E = D.eyes({ ...p, h: 1.5, pitch: -0.42, turn: [0.62, 0.42], fov: 58, speed: 1.15 }), arm = K.hand(0x8a2f2a), noz = S.add(F.nozzle()); eyes(E, 1);
-    const len = D.folk(LEN, off(p, 2.6, 1.7).x, off(p, 2.6, 1.7).z, p.face + Math.PI - 0.5, { rest: 1 }); len.see(E.at); S.dark = 1; S.wide(false);
+    const len = D.folk(LEN, off(p, 3.3, 1.7).x, off(p, 3.3, 1.7).z, p.face + Math.PI - 0.5, { rest: 1 }); len.see(E.at); S.dark = 1; S.wide(false);
     let on = false, hiss = 0, t = 0, got = M.much(); const from = got, hitAt = V(0, 0, 0), J = F.jet(); S.add(J.root); let done = 0;
     S.par((function* () { for (;;) { const dt = yield; if (E.shut) return; const q = M.aim(E.at, E.f), tip = E.p(0.2, -0.2, 0.52), way = E.f.clone().addScaledVector(E.r, -0.16).normalize(); hitAt.copy(E.at).addScaledVector(E.f, 1.85); if (q) hitAt.copy(g.localToWorld(V(0, clamp(q[1], 0.02, 1.02), q[0]))); noz.position.copy(tip).addScaledVector(way, -0.05); noz.quaternion.setFromUnitVectors(V(0, 1, 0), way); arm.grip(noz.position.clone().addScaledVector(way, -0.03), E.p(0.4, -0.5, 0.06), way, 0.014, 0.75); J.step(dt, tip, hitAt, on); if (on) { if ((hiss -= dt) < 0) { hiss = 0.07; sound.tone({ type: 'sawtooth', freq: 2600 + 900 * Math.random(), to: 1700, len: 0.1, vol: 0.016, noise: 1 }); } if (q) M.dab(q[0], q[1], 0.17, -Math.min(1, dt * 9)); } } })());
     yield* S.fade(0, 0.8); yield* S.line('Where have you BEEN?', 1.7); yield* S.line('Out.', 1.1);
@@ -187,5 +189,6 @@ export function steps(D) {
     // The first log, with nobody on it.
     const way2 = K.straight(P.log.route, P.log.logs), w = K.where(way2, ...P.log.logs[0]); D.b.x = w.x; D.b.z = w.z; D.host.updateTiles?.(w.x, w.z); clock(16.9); const a0 = beside(w, 1.0, 7), b0 = beside(w, 0, 0); S.look(at(a0[0], a0[1], 1.0), at(b0[0], b0[1], 0.4), 42); yield* S.fade(0, 1.4); yield* S.wait(3.4); yield* S.fade(1, 1.6);
   }
-  return [{ id: 'log', run: log }, { id: 'follow', run: follow }, { id: 'night', run: night }, { id: 'line', run: line }, { id: 'mud', run: mud }, { id: 'known', run: known }];
+  const { bench, hook } = shed(D, K, { who: BARE, was: WAS, month: SEPT, late: NOV + 0.4 });
+  return [{ id: 'bench', run: bench }, { id: 'log', run: log }, { id: 'follow', run: follow }, { id: 'night', run: night }, { id: 'line', run: line }, { id: 'mud', run: mud }, { id: 'known', run: known }, { id: 'hook', run: hook }];
 }
