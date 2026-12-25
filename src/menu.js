@@ -63,7 +63,7 @@ async function front() {
 async function stories() {
   for (let at = STORY_ID === 'owners' ? 1 : 0; ;) {
     if (OWNERS_ON) {
-      at = await choose('Stories', '', [['Second Best Day Ever', 'Twelve chapters, one winter'], ['Seven Owners', 'One bike, from 1974 to now. The first chapter; more are coming'], ['Back']], '', { start: at, back: 2 });
+      at = await choose('Stories', '', [['Second Best Day Ever', 'Twelve chapters, one winter'], ['Seven Owners', 'Seven chapters, one bike, from 1974 to now'], ['Back']], '', { start: at, back: 2 });
       if (at === 2) return;
       tellStory(['second', 'owners'][at]);
     }

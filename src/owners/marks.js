@@ -4,7 +4,7 @@ import * as THREE from 'three';
 
 const METAL = 0xc9c3b2, PRIMER = 0x8a7d6c, YELLOW = 0xe8c65a, V = (x, y, z) => new THREE.Vector3(x, y, z);
 // side: 1 its left, -1 its right, and the points are [y, z] on the bike (up from the ground, ahead of its middle);
-// 'under' is the shell under the cranks, and the points are [x, z] from the middle of it, in mm. w: width in mm.
+// 'under' is the shell under the cranks, and the points are [x, z] from the middle of it, in mm (two cable guides cross it at z 12 and -12, as wide as x -16 to 16: keep between or beside them). w: width in mm.
 const MARKS = {
   // Jo: it slid down the rail of a covered bridge on its first day.
   rail: [
@@ -15,22 +15,25 @@ const MARKS = {
   // Under the cranks: everybody's own letter, scratched with whatever there was.
   J: [{ side: 'under', w: 1.7, color: METAL, pts: [[17, 9], [30, 9]] }, { side: 'under', w: 1.7, color: METAL, pts: [[25, 9], [25, -4], [23, -8], [19, -8.5], [16, -4]] }],
   D: [{ side: 'under', w: 1.7, color: METAL, pts: [[2.5, 9], [2.5, -9]] }, { side: 'under', w: 1.7, color: METAL, pts: [[2.5, 9], [8.5, 8], [12.5, 3], [12.5, -3], [8.5, -8], [2.5, -9]] }],
-  L: [{ side: 'under', w: 1.7, color: METAL, pts: [[-11, 9], [-11, -8.5], [-2.5, -8.5]] }],
+  L: [{ side: 'under', w: 1.7, color: METAL, pts: [[-11, 9], [-11, -6.8], [-2.5, -6.8]] }],
   // Len: a drip off the brush, the summer the house was painted.
   drip: [{ side: 1, w: 8, color: YELLOW, pts: [[0.0125, 0.15], [0.004, 0.151]] }, { side: 1, w: 5.5, color: YELLOW, pts: [[0.005, 0.151], [-0.008, 0.152]] }, { side: 1, w: 7.5, color: YELLOW, pts: [[-0.007, 0.152], [-0.0115, 0.152]] }],
   T: [{ side: 'under', w: 1.7, color: METAL, pts: [[-24, 9], [-13, 9]] }, { side: 'under', w: 1.7, color: METAL, pts: [[-18.5, 9], [-18, -9]] }],
   A: [{ side: 'under', w: 1.7, color: METAL, pts: [[-34, -10], [-30, 9], [-26, -10]] }, { side: 'under', w: 1.7, color: METAL, pts: [[-32.5, -3], [-27.5, -3]] }],
   // The robin's: a foot, where one of her young held on. It has no letters.
-  foot: [[-3, 12, -9, 19], [-3, 12, -3, 23], [-3, 12, 3, 19], [-3, 12, -3, 5]].map(([x, z, u, v]) => ({ side: 'under', w: 1.3, color: METAL, pts: [[x, z], [u, v]] })),
+  foot: [[-4, 1.5, -6.4, 6.5], [-4, 1.5, -4, 8], [-4, 1.5, -1.6, 6.5], [-4, 1.5, -4, -3.8]].map(([x, z, u, v]) => ({ side: 'under', w: 1, color: METAL, pts: [[x, z], [u, v]] })),
 };
 export const ORDER = ['rail', 'J', 'D', 'drip', 'L', 'T', 'A', 'foot'];
+// What comes to mind when a mark is rubbed clean in chapter seven: the words that were said when it was made, or about then.
+export const SAID = { rail: 'It’s got a scratch already.', J: 'Worth it.', D: 'D. Pleased to meet you.', L: 'Len? It’s nearly midnight.', drip: 'There. That’s the last of the yellow.', T: 'Nobody’s ever going to see that.', A: 'It’s supposed to be pretty.' };
 export const marksOf = last => ORDER.slice(0, ORDER.indexOf(last) + 1);
 
+// Arlo kept one brake, the front.
+export const oneBrake = g => { const u = g.userData.slots; for (const o of [u.brakes?.[1], u.brakes?.[3], u.brakeHousing?.[1], u.levers?.[1]]) if (o) o.visible = false; };
 // The ones that were there before Arlo's black paint: it ran into them, and they show as grooves. His own A is after it, and bright.
-export const GROOVE = 0x57524a, blacked = (g, last) => { const u = g.userData.slots; for (const o of [u.brakes?.[1], u.brakes?.[3], u.brakeHousing?.[1], u.levers?.[1]]) if (o) o.visible = false;   // and one brake, the front
-  const i = ORDER.indexOf('A'), ids = marksOf(last); mark(g, ids.filter(q => ORDER.indexOf(q) < i), GROOVE); return mark(g, ids.filter(q => ORDER.indexOf(q) >= i)); };
+export const GROOVE = 0x57524a, blacked = (g, last) => { oneBrake(g); const i = ORDER.indexOf('A'), ids = marksOf(last); mark(g, ids.filter(q => ORDER.indexOf(q) < i), GROOVE); return mark(g, ids.filter(q => ORDER.indexOf(q) >= i)); };
 
-// g: a bike as buildBike gives it, before it is fused. ids: which marks. over: one color for all of them. Returns the strips in the order they are scratched, for whoever is scratching them.
+// g: a bike as buildBike gives it, before it is fused. ids: which marks, or one that is nobody's yet, written out as the ones above are. over: one color for all of them. Returns the strips in the order they are scratched, for whoever is scratching them.
 export function mark(g, ids, over = null) {
   const { L, slots } = g.userData, frame = slots.frame[0], ray = new THREE.Raycaster(), on = [], strips = [];
   g.updateMatrixWorld(true); frame.traverse(o => { if (o.isMesh) on.push(o); });
@@ -38,7 +41,7 @@ export function mark(g, ids, over = null) {
   // The top tube, a hand's breadth ahead of the seat post: its top is found from straight above, and the points are from its middle, 13 mm under that.
   const z0 = L.cluster[2] + 0.17, tube = z => (hit(V(0, L.shoulder[1], z), V(0, -1, 0))?.p.y ?? L.cluster[1]) - 0.013;
   for (const id of ids) {
-    for (const m of MARKS[id]) {
+    for (const m of typeof id === 'string' ? MARKS[id] : id) {
       const land = ([a, c]) => m.side === 'under' ? hit(V(a / 1000, L.bb[1] - 0.2, L.bb[2] + c / 1000), V(0, 1, 0)) : hit(V(m.side * 0.3, tube(z0 + c) + a, z0 + c), V(-m.side, 0, 0));
       for (let i = 1; i < m.pts.length; i++) {
         const n = 6;

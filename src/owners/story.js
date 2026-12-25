@@ -8,7 +8,8 @@ export const OWNERS = [
   { id: 'tess', name: 'Chapter 4: Tess, 1999', kind: 'world', load: () => import('./tess.js') },
   { id: 'arlo', name: 'Chapter 5: Arlo, 2007', kind: 'world', load: () => import('./arlo.js') },
   { id: 'hills', name: 'Chapter 5: Arlo, 2007', kind: 'world', load: () => import('./hills.js') },
-  { id: 'robin', name: 'Chapter 6', kind: 'world', load: () => import('./robin.js'), soon: true },
+  { id: 'robin', name: 'Chapter 6: 2015', kind: 'world', load: () => import('./robin.js') },
+  { id: 'you', name: 'Chapter 7: 2026', kind: 'world', load: () => import('./you.js') },
 ];
 // Every step, with a name for the ones that can be watched again, and which notes are left where (as src/second/seen.js has them for the other story).
 export const OWNERS_STEPS = {
@@ -21,5 +22,6 @@ export const OWNERS_STEPS = {
   arlo: [['buy', 'Eighty dollars'], ['strip', 'Less'], ['paint', 'Flat black'], ['learn', 'It will not coast'], ['race', 'Five stops, any order'], ['lake', 'Across the lake'], ['letters', 'J, D, L, T, A']],
   hills: [['up', 'It is supposed to be pretty'], ['down', 'It will not stop'], ['tree', 'Free']],
   robin: [['tree', 'April'], ['grass', 'Dry grass'], ['tape', 'Something yellow'], ['mud', 'The river'], ['storm', 'Three'], ['worm', 'Hungry'], ['fledge', 'One, two'], ['river', 'Four'], ['empty', 'October']],
+  you: [['find', 'Free'], ['stand', 'Under the black'], ['build', 'Whatever you like'], ['lean', 'The rail'], ['jo', 'She turns it over'], ['bridge', 'Plenty of dry in here'], ['sign', 'The seventh'], ['home', 'The long way home']],
 };
-export const OWNERS_WRITES = {};
+export const OWNERS_WRITES = { built: [['you', 'build']], mine: [['you', 'sign']] };

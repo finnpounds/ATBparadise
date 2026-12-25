@@ -50,7 +50,7 @@ const SECOND_OUT = true, SECOND_MAP = 'homespoke' in MAPS ? 'homespoke' : 'fourw
 export const SECOND_ON = SECOND_OUT;
 // Seven Owners (src/owners/, docs/owners.md) is told by the same machinery, so SECOND is true in it too: STORY_ID says which of the two it is. Its keys are its own.
 // Each of its parts is on an island of its own: OWNERS_MAPS, by the part's id. A test tab asks for it with &owners (?test&owners=jo.shop). On the menu since chapter one was whole: OWNERS_ON.
-export const OWNERS_ON = true, OWNERS_MAPS = { jo: 'bridges', dez: 'fourwinds', len: 'fellsisland', tess: 'fellsisland', arlo: 'wheelhouse', hills: 'bridges', robin: 'bridges' };
+export const OWNERS_ON = true, OWNERS_MAPS = { jo: 'bridges', dez: 'fourwinds', len: 'fellsisland', tess: 'fellsisland', arlo: 'wheelhouse', hills: 'bridges', robin: 'bridges', you: 'bridges' };
 const query = new URLSearchParams(search);
 export let STORY_ID = query.has('owners') || (!query.has('second') && !TEST && tab?.getItem(SECOND_KEY) === 'owners') ? 'owners' : 'second';
 export const SECOND = page && (query.has('second') || query.has('owners') || (!TEST && !!tab?.getItem(SECOND_KEY)));

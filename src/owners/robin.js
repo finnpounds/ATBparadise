@@ -3,7 +3,7 @@
 // The bike comes out of it with a small foot scratched under the cranks. She leaves the nest, and a strip of yellow cloth in it.
 import * as THREE from 'three';
 import { BIKES, kit } from './bike.js';
-import { mark, marksOf } from './marks.js';
+import { mark, blacked } from './marks.js';
 import { orchard, flowers, low as under } from './orchard.js';
 import { robin, nest, egg, chick, straws, mudball, ribbon, worm } from './robinMesh.js';
 import { solid, B, C, dice } from '../second/props.js';
@@ -17,7 +17,7 @@ export function steps(D) {
   const { S, P, V, lerp, ease, wrap, height, input, sound, b, clock, scene, world, drag, rand } = D, p = P.tree, PI = Math.PI, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
   // The orchard, the bike leaned in it, and what she has made so far. month as host.month has it.
   const set = (month, hour, { sky = 'fair', wind = 3, grown = 0, mud = 0, tape = false, last = 'J' } = {}) => {
-    D.dress(BIKES.arlo, { who: RIDER, mark: g => mark(g, marksOf(last)) }); D.host.month(month); clock(hour); D.sky(sky, { wind });
+    D.dress(BIKES.arlo, { who: RIDER, mark: g => blacked(g, last) }); D.host.month(month); clock(hour); D.sky(sky, { wind });
     const O = S.add(orchard({ year: 2015, month })), g = lean(); O.updateMatrixWorld(true);
     const n = S.add(nest()); n.position.copy(home()); n.grow(grown); n.mud(mud); n.tape(tape);
     const r = dice(5), t = O.tree, fl = []; if (month > 3.3 && month < 4.7) for (const q of t.tips) for (let i = 0; i < 26; i++) { const f = V(q.x + (r() - 0.5) * 0.6, q.y + (r() - 0.4) * 0.42, q.z + (r() - 0.5) * 0.6); if (!under(f)) fl.push(f.add(t.position)); }

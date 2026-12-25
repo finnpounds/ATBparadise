@@ -11,8 +11,8 @@ a scratch, and you ride with all of it; in the last chapter it lands on your sta
 3. Len, 1986 to 1997, one garage: **Built.** a hook, a drip of yellow paint, one lap at dusk.
 4. Tess, 15, 1999, Fells Island: **Built.** 700c wheels, cyclocross tires, thumb shifters. Then it is stolen.
 5. Arlo, July 2007, Wrenchberg at night: **Built.** a fixed gear, deep rims, flat black out of a can, under which the scratches still show.
-6. A robin, spring 2015, back on Old Chainstay: no words.
-7. You, 2026: whatever you make of it, from the whole parts bin.
+6. A robin, spring 2015, back on Old Chainstay: no words. **Built.**
+7. You, October 2026: whatever you make of it, from the whole parts bin. **Built.**
 
 What later chapters have to agree with from chapter one: it has been at the bottom of a lake, so there is sand in the bottom bracket. A long scratch on the left of the top tube is from the rail of Hartwell Bridge.
 A J is scratched under the cranks, where each owner adds a mark. Jo sold it from a card in a laundromat in 1979, for $60. Somebody in a cape sat out the rain in Notch Bridge beside a bike under a sheet:
@@ -98,3 +98,26 @@ What the two share is `scenes.js`. In the shared machinery (`src/second/outdoors
 and whoever gets lost, or rides into water, is now set down a little way back on the way, not at its start.
 Marks under the cranks, left to right as they are read: A, T, L, D, J.
 Not yet judged by Finn: any of it. Played by a bot and looked at headless only: the climb's effort, the skid, the track stand and the slap are unfelt, and nothing has been heard.
+
+## Chapter six: a robin, spring 2015 (2026-12-25; all of it Claude's)
+
+The bike has stood against an apple tree since 2007 (`orchard.js`; its place is `tree` in `places.js`). Nine steps: a look round, dry grass, yellow cloth tape, mud, three eggs and a storm, worms, the first flights, the river in the evening, four years going by.
+
+- **Nobody says a word in it**, and the hints are only what is on the button. Keep it so.
+- Flying (`fly` in `robin.js`): the stick turns her and takes her up and down, a press is a burst of wings, and left alone she makes for the light she is after. She cannot crash and nothing can be failed. `D.bird` is her, for tests.
+- The bike comes out of it with a foot scratched under the cranks (`foot` in `marks.js`). The nest stays, with a strand of the tape in it, and is there in 2026.
+- In the last step the month changes about eight times a second, not every frame: every frame is far too much for the land to be dressed again.
+
+## Chapter seven: you, October 2026 (2026-12-25; all of it Claude's)
+
+Eight steps: finding it, rubbing the black off, building it up, the bridge rail, somebody who stops to look at it, Notch Bridge in the rain, your own mark, the long way home. **It tells the ending**, so keep that out of cards, menus and trailers.
+
+- You are who you are in Explore, on what you ride there. That save is only ever read. You never speak: what you say is picked from three (`pick`), and what is right is what happened in the chapters before.
+- The tree keeps the front wheel. So the bike is built with one wheel more than it was found with.
+- The black is a mask painted by the rag (`black` in `you.js`): it goes over whatever the frame is made of, green under it, marks and all. A mark rubbed clean says its line from `SAID` in `marks.js`; a new mark needs one.
+- Building it is the game's own parts screen, opened by the story (`host.parts`), with every part to be had for that while. The frame and its green stay whatever is picked. What was built is the note `built`; what you scratched is the note `mine`.
+- What Jo asks (`ASKS`) goes by the marks there are. She is the one in the cape. The words in the bridge are chapter one's, from the other side: **change one and change both** (`rain` in `jo.js`, `bridge` in `you.js`).
+- It is June out of the end of that bridge from the moment the kid rides in, and nobody remarks on it.
+- Under the cranks: A at x -34 to -26, T -24 to -13, L -11 to -2.5, the foot inside the corner of the L, D 2.5 to 12.5, J 16 to 30 (mm). Two cable guides cross it at z 12 and -12.
+
+Neither has been judged by Finn. A bot has played both from start to end; a real controller, a phone and the sound have not been tried.
