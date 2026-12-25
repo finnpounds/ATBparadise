@@ -19,14 +19,15 @@ export const AIM = { third: 42, first: 40, far: 1.75, side: 0.55 };   // L2 held
 export const quickGun = g => g.type === 'pump' ? { ...g, type: 'pistol', cock: 0.8 } : g.type === 'lever' || g.type === 'crossbow' ? { ...g, type: 'pistol' } : g;
 
 // What the crosshair is on: from the camera, cam [x, y, z], along dir (unit), starting `from` metres out so nothing between you and the
-// camera counts. free(x, y, z): nothing there. marks: [[x, y, z, r]] small things to hit, which count if the crosshair is within r of them.
+// camera counts. free(x, y, z): nothing there. marks: [[x, y, z, r]] small things to hit, which count if the crosshair is within r of them,
+// farther out than REACH too if the way there is open as far as that.
 export const REACH = 45;                             // m: with nothing nearer, aimed at a point this far out
 export function crosshairOn(cam, dir, from, free, marks = []) {
   let far = REACH;
   for (let d = from; d < REACH; d += 0.4) if (!free(cam[0] + dir[0] * d, cam[1] + dir[1] * d, cam[2] + dir[2] * d)) { far = d; break; }
   for (const [x, y, z, r] of marks) {
     const d = (x - cam[0]) * dir[0] + (y - cam[1]) * dir[1] + (z - cam[2]) * dir[2];
-    if (d > from && d < far + 1 && Math.hypot(cam[0] + dir[0] * d - x, cam[1] + dir[1] * d - y, cam[2] + dir[2] * d - z) < r) far = d;
+    if (d > from && (d < far + 1 || far === REACH) && Math.hypot(cam[0] + dir[0] * d - x, cam[1] + dir[1] * d - y, cam[2] + dir[2] * d - z) < r) far = d;
   }
   return [cam[0] + dir[0] * far, cam[1] + dir[1] * far, cam[2] + dir[2] * far];
 }
