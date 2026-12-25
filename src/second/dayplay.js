@@ -314,14 +314,14 @@ export function stops(D) {
     };
     pose(0.016); yield* S.fade(0, 0.5);
     const words = () => S.hint(`${S.btn('stick', 'Aim')} &nbsp; ${S.btn('go', 'Hold, then let go')}`); words();
-    let shots = 0;
+    let shots = 0, idle = 0;
     while (tins.some(c => c.up)) {
-      const dt = yield; E.aim(dt, 1 - 0.45 * draw);
+      const dt = yield; E.aim(dt, 1 - 0.45 * draw); if ((idle += dt) > 9 && shots > 1) { idle = -Infinity; words(); }   // stood there with some left: the words again
       if (input.held && snap <= 0) draw = Math.min(1, draw + dt / 0.6);
       else if (draw > 0.25) {
         // It goes where the dot is. Near enough to a tin and it leans to it.
         const from = E.p(0, -0.02, 0.5), aimAt = E.f.clone(); let best = Math.min(0.16, 0.035 + 0.006 * Math.max(0, shots - 5)); for (const c of tins) if (c.up) { c.g.getWorldPosition(wp).y += 0.1; const d = wp.clone().sub(E.at).normalize(), a = d.angleTo(E.f); if (a < best) { best = a; aimAt.copy(d); } }
-        const v = 14 + 14 * draw, to = E.at.clone().addScaledVector(aimAt, 5.4), d = to.sub(from), T = Math.hypot(d.x, d.z) / 28; d.y += 4.905 * T * T; shoot(from, d.normalize(), v); if (++shots === 2) S.hint(); draw = 0; snap = 0.28; input.rumble(0.1, 0.5, 60);
+        const v = 14 + 14 * draw, to = E.at.clone().addScaledVector(aimAt, 5.4), d = to.sub(from), T = Math.hypot(d.x, d.z) / 28; d.y += 4.905 * T * T; shoot(from, d.normalize(), v); idle = 0; if (++shots === 2) S.hint(); draw = 0; snap = 0.28; input.rumble(0.1, 0.5, 60);
       } else draw = Math.max(0, draw - dt * 4);
       pose(dt); step(dt); palStep(dt);
     }

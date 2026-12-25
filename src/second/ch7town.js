@@ -76,7 +76,7 @@ export function town(D, { A, G }) {
       let n = 0; const say = () => G.main('Keep the rain off them', three.filter(t => !t.done).sort((a, b) => Math.hypot(a.p.x - D.me().x, a.p.z - D.me().z) - Math.hypot(b.p.x - D.me().x, b.p.z - D.me().z))[0]?.p, `${n} of 3`);
       for (const t of three) t.un = D.offer(t.p, t.words, () => { if (t.done) return; t.done = true; t.un(); n++; goal += 0.42; cloth(); const g = put(t.F, t.what, t.o); t.F.fresh = true; t.F.step(0.01); void g; if (n < 3) say(); }, 5);
       say(); let near = 0; while (n < 3) { near += yield; if (near > 2) { near = 0; say(); } }
-      G.main(null); yield* S.wait(3); D.sky('clear', { ease: true, wind: 2 }); goal = 20.2; yield* S.wait(5);
+      G.main(null); yield* S.wait(3); D.sky('clear', { ease: true, wind: 2 }); goal = 20.2; yield* S.wait(2);
       G.main('Somebody is in Lantern Wood', A.lanterns); yield* D.reach(A.lanterns, 15);
     }, { hour, month: JULY });
 

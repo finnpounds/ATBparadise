@@ -1337,7 +1337,7 @@ export function blocked(x, z, up = 0, y, body = BIKE) {
   // A lift station's hut, roof posts and walls, and the lifts' towers (layLifts): boxes turned with their line.
   for (let i = 0; i < SOLIDS.length; i++) {
     const o = SOLIDS[i], dx = x - o.x, dz = z - o.z;
-    if (dx > o.r || -dx > o.r || dz > o.r || -dz > o.r) continue;
+    if (dx > o.r || -dx > o.r || dz > o.r || -dz > o.r || up > o.low && up < Infinity) continue;
     const u = dx * o.ux + dz * o.uz, v = dx * o.uz - dz * o.ux, pu = o.hd + body - Math.abs(u), pv = o.hw + body - Math.abs(v);
     if (pu > 0 && pv > 0) {
       const su = Math.sign(u) || 1, sv = Math.sign(v) || 1;
@@ -2999,13 +2999,14 @@ export function clearLiftLines() {
 export const clearTrees = where => dropTrees(where);
 export const clearLanes = lines => clearLines(lines);   // everything growing or lying within r of each line [ax, az, bx, bz, r] (the shooting clubs' lanes, clubs.js)
 // A solid box laid late, turned with (ux, uz) along hd and across hw (railway.js: a viaduct's piers), as the lifts' towers are.
-export const addSolid = (x, z, ux, uz, hw, hd) => SOLIDS.push({ x, z, ux, uz, hw, hd, r: Math.hypot(hw, hd) + BIKE + 0.1 });
+// low: how tall it is, where a disc or a stone can go over the top of it (a wall, a rail). Nothing given: nothing goes over. A bike or a walker never does.
+export const addSolid = (x, z, ux, uz, hw, hd, low = Infinity) => SOLIDS.push({ x, z, ux, uz, hw, hd, low, r: Math.hypot(hw, hd) + BIKE + 0.1 });
 for (const [x0, z0, x1, z1] of QUAYS) { const l = Math.hypot(x1 - x0, z1 - z0); addSolid((x0 + x1) / 2, (z0 + z1) / 2, (z1 - z0) / l, (x0 - x1) / l, l / 2, 0.15); }
 // Our own buildings and pieces (ownSizes.js) while things are placed are their whole box; once all is placed (floors.js) only what is solid of them stops anyone.
 export function ownSolids(b, x, z, a, list) {
   const s = Math.sin(a), c = Math.cos(a);
   if (b) BOXED.add(b);
-  for (const o of list) addSolid(x + o.x * c + o.z * s, z - o.x * s + o.z * c, s, c, o.w / 2, o.d / 2);
+  for (const o of list) addSolid(x + o.x * c + o.z * s, z - o.x * s + o.z * c, s, c, o.w / 2, o.d / 2, o.low);
 }
 export function dropSolid(x, z) { const i = SOLIDS.findIndex(o => o.x === x && o.z === z); if (i >= 0) SOLIDS.splice(i, 1); }   // one taken away again (liftlines.js: a lift's tower)
 // A tree felled with the axe (activities.js): out of TREES and the collision buckets until the next load (the woods grow back).

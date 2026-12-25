@@ -7,6 +7,9 @@ How discs fly and land, throwing, the mini golf ball and courses, the dominoes t
   (github.com/finnpounds/BoneSim): double-six, 7 each, highest double leads, draw until you can play, first out or whoever
   closes the line wins, a blocked game goes to fewer pips. Changes: a deal with no doubles is redealt, and Dot does not see
   your hand (her playouts deal the unseen tiles at random). A win pays 5 caps the first time, 2 after.
+- Walls and rails have a top (2026-12-25; found playing Murph's round on Homespoke, not said by Finn). A stone wall, a split rail or a fence stopped a disc or a slingshot's
+  stone at any height, up to 6 m, so from behind the rail by hole 3 nothing you threw got away. `floors.js` now gives each its height (`low`, 0.95 m for stone, 1.15 for
+  rails) and `blocked()` lets anything higher over. Bikes, walkers and cameras ask with 0 or Infinity and are stopped as before. On every map.
 - Disc golf (Finn, 2026-12-17: "Hone in the disc golf game. Take inspiration from Disc Golf Valley"; genre mechanics only, our own
   look). throws.js flies a disc on speed / glide / turn / fade with a bank angle (hyzer positive; turn rolls it anhyzer while fast,
   fade rolls it hyzer as it slows or comes down; airspeed, so wind changes both) and a skid on landing. Drag slows a disc by a

@@ -78,6 +78,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [skill-tree](docs/skill-tree.md) | The apple tree in the yard: its 64 skills, lessons, teachers, where each is taught. |
 | [story](docs/story.md) | Chapters, cutscenes, loot, what opens when, Dana's bench. |
 | [second](docs/second.md) | Second Best Day Ever, the other story: how its chapters are built, added to and tested. |
+| [second-played](docs/second-played.md) | What Finn found playing it, and what was changed: marked ways, holds, the wishes, the typed sky, the ending. |
 | [saves-friends](docs/saves-friends.md) | Cloud saves, the main menu and three saves, rides and games with friends. |
 
 ## Where things are
