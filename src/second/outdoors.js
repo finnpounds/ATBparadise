@@ -137,7 +137,7 @@ export async function playWorld(host) {
   D.hush = () => sound.quiet();
 
   // ---- The ride up to somewhere: the bike set down at the start of the way, one small thing about riding to try on it, the way shown all along
-  // it (D.guide), and it rolls to a stop there by itself. Lost, or in the water, and it begins again. ----
+  // it (D.guide), and it rolls to a stop there by itself. Lost, or in the water, and it is set down again a little way back. ----
   const arrow = '<span class="way"><svg viewBox="0 0 24 24" width="1em" height="1em"><path d="M12 2 21 20 12 15 3 20Z" fill="#ffd84a"/></svg></span>';
   // Where to go (Finn, 2026-12-24, of the first ride through town: "where to go is a little confusing"). At the top, as the game's own goal line has it:
   // an arrow along the way, the place, and how far it is by the way. On the ground, arrows in yellow chalk: one every ten meters on a straight, every five round a bend
@@ -165,9 +165,10 @@ export async function playWorld(host) {
     };
   };
   // set: false: ridden on from where the bike is and as fast as it goes, with nothing set down first.
-  D.rideTo = function* ({ way, lesson = null, within = 7, during = null, until = null, stop = true, name = '', set = true }) {
-    way = D.clear(way);
-    const [ex, ez] = way[way.length - 1], start = () => { const q = way[Math.min(3, way.length - 1)]; D.place(way[0][0], way[0][1], D.toward(way[0][0], way[0][1], q[0], q[1])); D.show('ride'); };
+  // clear: false: the way as given, over whatever lies on it (a log to hop).
+  D.rideTo = function* ({ way, lesson = null, within = 7, during = null, until = null, stop = true, name = '', set = true, clear = true }) {
+    if (clear) way = D.clear(way);
+    const [ex, ez] = way[way.length - 1], start = (n = 0) => { const p = way[n], q = way[Math.min(n + 3, way.length - 1)]; D.place(p[0], p[1], D.toward(p[0], p[1], q[0], q[1])); D.show('ride'); };
     D.way = way; if (set) start(); else D.show('ride'); D.buttons('ride'); D.cat.on = 'basket';
     let k = 0, t = 0, taught = !lesson; const guide = D.guide(way, name);
     for (;;) {
@@ -180,7 +181,7 @@ export async function playWorld(host) {
       guide.step(k);
       if (!taught && t > (lesson.after ?? 1)) { S.hint(lesson.words()); if (lesson.done(i, dt, b)) { taught = true; S.hint(); } }
       during?.(dt, i, k); if (until?.()) break;
-      if (world.surfaceAt(b.x, b.z) === 'water' || near1 > 60) { yield* S.cut(start); k = 0; continue; }
+      if (world.surfaceAt(b.x, b.z) === 'water' || near1 > 60) { k = clamp(k - 14, 0, way.length - 5); yield* S.cut(() => start(k)); continue; }   // a little way back, not all of it
       if (d < within || k >= way.length - 1 && d < within * 1.6) break;
     }
     S.hint(); guide.off();

@@ -41,7 +41,7 @@ export function createInput({ settings = {}, touch = null } = {}) {
     // What a button is called on what is in the hands: k is 'go' (✕), 'alt' (△), 'flip' (□), 'hop' (◯)...
     word(what) {
       const W = { go: ['✕', 'Space', 'Tap'], alt: ['△', 'F', 'Grip'], flip: ['□', 'R', 'Kenflip'], hop: ['◯', 'Space', 'Hop'], stand: ['□', 'Shift', 'Pump'], pedal: ['✕', 'W', 'Stick up'], stick: ['Left stick', 'A D', 'Stick'], walk: ['Left stick', 'W A S D', 'Stick'],
-        brakes: ['L2 and R2', 'C and X', 'Front and Rear'], back: ['Stick back', 'S', 'Stick down'], fwd: ['Stick forward', 'W', 'Stick up'], stall: ['R1', 'E', 'Stall'], up: ['R1', 'E', ''], down: ['L1', 'Q', ''] }[what];
+        brakes: ['L2 and R2', 'C and X', 'Front and Rear'], rear: ['R2', 'X', 'Rear'], back: ['Stick back', 'S', 'Stick down'], fwd: ['Stick forward', 'W', 'Stick up'], stall: ['R1', 'E', 'Stall'], up: ['R1', 'E', ''], down: ['L1', 'Q', ''] }[what];
       return W[using === 'pad' ? 0 : using === 'touch' ? 2 : 1];
     },
     // Riding, as the game rides (main.js).

@@ -14,12 +14,18 @@ const MARKS = {
   ],
   // Under the cranks: everybody's own letter, scratched with whatever there was.
   J: [{ side: 'under', w: 1.7, color: METAL, pts: [[17, 9], [30, 9]] }, { side: 'under', w: 1.7, color: METAL, pts: [[25, 9], [25, -4], [23, -8], [19, -8.5], [16, -4]] }],
+  T: [{ side: 'under', w: 1.7, color: METAL, pts: [[-24, 9], [-13, 9]] }, { side: 'under', w: 1.7, color: METAL, pts: [[-18.5, 9], [-18, -9]] }],
+  A: [{ side: 'under', w: 1.7, color: METAL, pts: [[-34, -10], [-30, 9], [-26, -10]] }, { side: 'under', w: 1.7, color: METAL, pts: [[-32.5, -3], [-27.5, -3]] }],
 };
-export const ORDER = ['rail', 'J'];
+export const ORDER = ['rail', 'J', 'T', 'A'];
 export const marksOf = last => ORDER.slice(0, ORDER.indexOf(last) + 1);
 
-// g: a bike as buildBike gives it, before it is fused. ids: which marks. Returns the strips in the order they are scratched, for whoever is scratching them.
-export function mark(g, ids) {
+// The ones that were there before Arlo's black paint: it ran into them, and they show as grooves. His own A is after it, and bright.
+export const GROOVE = 0x57524a, blacked = (g, last) => { const u = g.userData.slots; for (const o of [u.brakes?.[1], u.brakes?.[3], u.brakeHousing?.[1], u.levers?.[1]]) if (o) o.visible = false;   // and one brake, the front
+  const i = ORDER.indexOf('A'), ids = marksOf(last); mark(g, ids.filter(q => ORDER.indexOf(q) < i), GROOVE); return mark(g, ids.filter(q => ORDER.indexOf(q) >= i)); };
+
+// g: a bike as buildBike gives it, before it is fused. ids: which marks. over: one color for all of them. Returns the strips in the order they are scratched, for whoever is scratching them.
+export function mark(g, ids, over = null) {
   const { L, slots } = g.userData, frame = slots.frame[0], ray = new THREE.Raycaster(), on = [], strips = [];
   g.updateMatrixWorld(true); frame.traverse(o => { if (o.isMesh) on.push(o); });
   const hit = (from, way) => { ray.set(from, way); const h = ray.intersectObjects(on, false)[0]; return h && { p: h.point, n: h.face.normal.clone().transformDirection(h.object.matrixWorld) }; };
@@ -35,7 +41,7 @@ export function mark(g, ids) {
           const q = j / n, now = land(m.pts[i - 1].map((v, d) => v + (m.pts[i][d] - v) * q));
           if (was && now && was.p.distanceTo(now.p) < 0.03) {
             const len = was.p.distanceTo(now.p), z = now.p.clone().sub(was.p).normalize(), y = now.n.clone().addScaledVector(z, -now.n.dot(z)).normalize(), x = y.clone().cross(z);
-            const s = new THREE.Mesh(new THREE.BoxGeometry(m.w / 1000, 0.0006, len * 1.25), new THREE.MeshLambertMaterial({ color: m.color }));
+            const s = new THREE.Mesh(new THREE.BoxGeometry(m.w / 1000, 0.0006, len * 1.25), new THREE.MeshLambertMaterial({ color: over ?? m.color }));
             s.matrix.makeBasis(x, y, z).setPosition(was.p.clone().lerp(now.p, 0.5)); s.matrix.premultiply(frame.matrixWorld.clone().invert()); s.matrix.decompose(s.position, s.quaternion, s.scale); frame.add(s); strips.push(s);
           }
           was = now;

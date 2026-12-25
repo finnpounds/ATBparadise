@@ -399,6 +399,8 @@ export const PARTS = {
     { id: 'specialized-stumpjumper-82', late: true, brand: 'Specialized', name: 'Stumpjumper', year: 1982, knob: 0.85, wall: 'tan', fit: { '26': ['26 × 2.125', 54] } },
     // 27 × 1¼ (630 mm), which is not 700c (622): bead says so, and why() keeps the two apart. It stands on the 700c wheel's radius, 4 mm short of the real one.
     { id: 'raleigh-27-gumwall', late: true, brand: 'Raleigh', name: '27 × 1¼ gumwall', year: 1974, bead: 27, knob: 0, wall: 'tan', fit: { '700c': ['27 × 1¼', 32] } },
+    // What Tess puts on it in 1999 (Seven Owners, chapter four): Ritchey's cyclocross clincher. The size and black walls are from shops' pages for later ones; that it was out by 1998 is from memory.
+    { id: 'ritchey-speedmax-cross', late: true, brand: 'Ritchey', name: 'SpeedMax Cross', year: 1998, knob: 0.6, wall: 'black', fit: { '700c': ['700 × 32', 32] } },
   ],
 
   // points is how many clicks the freewheel makes in one turn of the wheel, pitch how bright each
@@ -547,6 +549,8 @@ export const PARTS = {
     { id: 'simworks-fun-3', late: true, brand: 'SimWorks', name: 'Fun 3', type: 'sweep', width: 750, rise: 20, sweep: 35, back: 125, stem: 80 },
     { id: 'crust-jungle-runner', late: true, brand: 'Crust', name: 'Jungle Runner', type: 'sweep', width: 800, rise: 0, sweep: 45, back: 155, stem: 80 },
     { id: 'raleigh-alloy-drop', late: true, brand: 'Raleigh', name: 'alloy drop bar', year: 1974, type: 'drop', width: 400, flare: 0, stem: 90, reach: 90, drop: 145 },   // sizes guessed
+    // The same flat bar with the ends sawn off, 14 inches across, as fixed gears had them about 2007: what is left is all grip and one lever. (A guess at a common cut, nobody's product.)
+    { id: 'answer-hyperlite-cut', late: true, brand: 'Answer', name: 'Hyperlite, sawn to 14 inches', year: 2007, type: 'sweep', width: 380, rise: 0, sweep: 5, back: 9, stem: 120 },
   ],
 
   // On drop bars the grip colour is the bar tape.
@@ -1031,6 +1035,7 @@ export const PARTS = {
     { id: 'lupine-betty-r', brand: 'Lupine', name: 'Betty R', year: 2014, lumens: 3000, beam: 40, tint: 0xf8f8ff, mount: 'bar', power: 'battery', style: 'drum', color: 0x26262a },
     // From The Radavist's pages (header, RADAVIST).
     { id: 'sinewave-beacon-2', late: true, brand: 'Sinewave', name: 'Beacon 2 dynamo', lumens: 750, beam: 34, tint: 0xf2f5ff, mount: 'bar', power: 'dynamo', style: 'can', color: 0x1e1e21 },
+    { id: 'cateye-hl-el530', late: true, brand: 'Cateye', name: 'HL-EL530 LED', year: 2006, lumens: 90, beam: 13, tint: 0xeaf1ff, mount: 'bar', power: 'battery', style: 'halogen', color: 0x1c1c1e },   // the first white LED bright enough to ride by that everybody could buy; year and lumens from memory
   ],
 
   // Headlamps (Finn, 2026-12-20: "you got to be able to wear the headlamp on your guy and then have the headlamp point in the direction

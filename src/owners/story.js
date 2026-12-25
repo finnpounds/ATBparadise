@@ -3,10 +3,14 @@
 // No browser in here: check.mjs holds the tables against the chapters' files.
 export const OWNERS = [
   { id: 'jo', name: 'Chapter 1: Jo, 1974', kind: 'world', load: () => import('./jo.js'), fresh: true },
+  { id: 'tess', name: 'Chapter 4: Tess, 1999', kind: 'world', load: () => import('./tess.js'), fresh: true, soon: true },
+  { id: 'arlo', name: 'Chapter 5: Arlo, 2007', kind: 'world', load: () => import('./arlo.js'), fresh: true, soon: true },
 ];
 // Every step, with a name for the ones that can be watched again, and which notes are left where (as src/second/seen.js has them for the other story).
 export const OWNERS_STEPS = {
   jo: [['window', 'Four dollars short'], ['first', 'Twenty minutes'], ['pack', 'The wagon'], ['race', 'As far as the last mailbox'], ['rain', 'Somebody else in the bridge'], ['climb', 'The hill'], ['camp', 'The radio'], ['down', 'All the way down'], ['dock', 'The dock'],
     ['letter', 'A letter'], ['card', 'Rides good']],
+  tess: [['bench', 'Four millimeters'], ['log', 'Is that a ten-speed?'], ['follow', 'Up'], ['night', 'A bad light'], ['line', 'Off the front of Boojum'], ['mud', 'J, D, L'], ['known', 'Two minutes'], ['hook', 'The light in the garage']],
+  arlo: [['buy', 'Eighty dollars'], ['strip', 'Less'], ['paint', 'Flat black'], ['learn', 'It will not coast'], ['race', 'Five stops, any order'], ['lake', 'Across the lake'], ['letters', 'J, D, L, T, A']],
 };
 export const OWNERS_WRITES = {};
