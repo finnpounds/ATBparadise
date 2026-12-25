@@ -154,6 +154,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
   let m = null;                 // the outing: where, what is in hand, and what is happening (null when not fishing)
   const hour = () => state.settings?.daynight ? sunHour(state.clock, state.year) : 12.5;   // by the sun, not the clock: sunrise is 6, sunset 18
   const eyeAt = () => { const f = (m.ahead ?? 0) * smooth(P.fwd); return new THREE.Vector3(m.x + Math.sin(m.look) * f, m.seat ?? world.height(m.x, m.z) + 1.62, m.z + Math.cos(m.look) * f); };   // seat: the eye's height sitting in a boat
+  const turn = a => Math.atan2(Math.sin(a), Math.cos(a)), bearing = (x, z) => m.yaw + turn(Math.atan2(x - m.x, z - m.z) - m.yaw);   // the way to a place, as an angle near where you face, so the two can be compared whichever way that is
   const dirOf = yaw => new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
   const rightOf = yaw => new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
   const owned = () => fishing().rods.filter(r => F.RODS[r]);
@@ -188,7 +189,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
     const fs = fishing();
     if (!F.RODS[fs.rod]) fs.rod = F.START_ROD;
     if (!spot.ice && spot.seat == null) spot = F.faceWater(spot, F.RODS[fs.rod].reach);
-    m = { x: spot.x, z: spot.z, yaw: spot.yaw, look: spot.yaw, pitch: -0.12, piece: spot.piece, body: spot.body, kind: spot.body.kind,
+    m = { x: spot.x, z: spot.z, yaw: turn(spot.yaw), look: turn(spot.yaw), pitch: -0.12, piece: spot.piece, body: spot.body, kind: spot.body.kind,
       seat: spot.seat ?? null, phase: 'ready', charge: 0, said: '', saidT: 0, spooked: 0, t: 0, was: { a: true, b: true, style: true, tilt: 0, held: true }, hand: 0, };
     P = pose(); arms = makeArms(state); body.add(arms.group); scene.add(body);
     wear(); sound.tackle();
@@ -260,7 +261,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
   function cast(dist, piled = false) {
     const fs = fishing(), R = F.RODS[fs.rod]; let yaw = m.yaw + (rnd() - 0.5) * 0.05;
     if (lesson()) {                                  // a learner's cast finds the water: the nearest to where it was going
-      piled = false;
+      piled = false; dist = Math.max(dist, Math.min(7, R.reach));   // a tap, or a fly rod's first stroke, would drop it at your feet
       const over = (a, d) => F.castable(m.x + Math.sin(a) * d, m.z + Math.cos(a) * d); let near = null;
       if (!over(yaw, dist)) for (let t = -0.9; t <= 0.9; t += 0.1) for (let d = 5; d <= R.reach; d++) if (over(m.yaw + t, d)) { const off = Math.abs(d - dist) + Math.abs(t) * 12; if (!near || off < near.off) near = { off, yaw: m.yaw + t, d }; }
       if (near) { yaw = near.yaw; dist = near.d; }
@@ -322,7 +323,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
     m.fight = F.createFight(m.fish, fs.rod, m.ice ? m.depth + 2.5 : Math.hypot(m.lp.x - m.x, m.lp.z - m.z), rnd, { drag: dragOf(), sure: lesson() === 2 });
     m.bury = 0;
     buzz(0.9, 0.5, 160);
-    m.fishAng = Math.atan2(m.lp.x - m.x, m.lp.z - m.z);
+    m.fishAng = bearing(m.lp.x, m.lp.z);
     say(self ? 'It hooked itself. Fish on!' : 'Fish on!', 1.4, '#facc15');
     if (m.ice) tipUp.visible = false;
     sound.go?.();
@@ -501,6 +502,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
       // A tight line holds the lure: it can't drift farther than the line that is out.
       const nx = m.lp.x + vx * dt, nz = m.lp.z + vz * dt, nd = Math.hypot(nx - m.x, nz - m.z);
       if (nd > m.out) { const k = m.out / nd; vx = (m.x + (nx - m.x) * k - m.lp.x) / dt; vz = (m.z + (nz - m.z) * k - m.lp.z) / dt; }
+      if (lesson() && m.phase === 'fish') { const to = Math.hypot(m.lp.x + vx * dt - m.x, m.lp.z + vz * dt - m.z); if ((to < 3.5 && to < dist) || !F.castable(m.lp.x + vx * dt, m.lp.z + vz * dt)) vx = vz = 0; }   // and stays in the water for the few seconds it takes
       m.lp.x += vx * dt; m.lp.z += vz * dt; m.out = Math.min(m.out, Math.hypot(m.lp.x - m.x, m.lp.z - m.z) + 0.05);
       const water = vx - (flow ? m.piece.flow[0] * flow : 0), waterZ = vz - (flow ? m.piece.flow[1] * flow : 0);
       m.v = flow && (L.how === 'drift') ? Math.hypot(vx, vz) : Math.hypot(water, waterZ);
@@ -559,7 +561,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
       for (const e of s.step(dt, { reel: held, lean })) {
         if (e.type === 'run' && !m.ice && m.cover?.length && !lesson()) {   // a fish hooked near cover heads back into it
           const [fx, , fz] = fishAt(0), { patch, d } = F.coverNear(m.cover, fx, fz);
-          if (patch && patch.kind !== 'rock' && d < 7 && rnd() < 0.65) { const ca = Math.atan2(patch.x - m.x, patch.z - m.z); s.side = ca < m.fishAng ? 1 : -1; m.forCover = patch; }
+          if (patch && patch.kind !== 'rock' && d < 7 && rnd() < 0.65) { const ca = bearing(patch.x, patch.z); s.side = ca < m.fishAng ? 1 : -1; m.forCover = patch; }
           else m.forCover = null;
         }
         if (e.type === 'run' && m.fish.lb > 0.75) { sound.drag?.(); if (s.t < 2) say(m.forCover ? { pads: 'It\'s heading for the pads!', weeds: 'It\'s heading for the weeds!', log: 'It\'s heading for the log!' }[m.forCover.kind] : 'It\'s running!', 1.2); }
@@ -618,7 +620,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
       if (rnd() < dt * 2) ring(m.weedPatch.x + (rnd() - 0.5) * 1.5, m.wy, m.weedPatch.z + (rnd() - 0.5) * 1.5, 0.1, 0.8);
       if (pressStyle) {
         if (rnd() < 0.4 + 0.3 * (1 - s.stamina)) {
-          m.phase = 'fight'; s.run = 0; s.rest = 1.2; s.stamina = Math.max(0, s.stamina - 0.1); m.fishAng += (m.fishAng - Math.atan2(m.weedPatch.x - m.x, m.weedPatch.z - m.z)) > 0 ? 0.15 : -0.15;
+          m.phase = 'fight'; s.run = 0; s.rest = 1.2; s.stamina = Math.max(0, s.stamina - 0.1); m.fishAng += (m.fishAng - bearing(m.weedPatch.x, m.weedPatch.z)) > 0 ? 0.15 : -0.15;
           buzz(0.6, 0.4, 150); say('Out of there! Keep it coming.', 1.6, '#86efac');
         } else if (++m.weedTries >= 3 && rnd() < 0.5) { buzz(1, 1, 250); lose(); say('It broke you off in there.', 2.5, '#fca5a5'); toReady(); }
         else { m.knock = 0.3; buzz(0.5, 0.3, 120); say('Still stuck in there.', 1.2); }
