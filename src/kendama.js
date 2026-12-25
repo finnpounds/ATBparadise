@@ -58,8 +58,10 @@
 // (your right), U up, F forward (away from you), so U x R = F: a turn's axes x, y, z have x x y = -z written in it.
 // It is your right hand, and it holds the ken's handle at 0.
 
+import { TIE, SEATS } from './kenShape.js';
+
 export const STRING = 0.40;                       // from the tie on the ken to the tama
-export const TIE = 0.05;                          // the string is tied at the sarado, 5 cm up the ken
+export { TIE, SEATS };                                 // the string is tied at the sarado, 5 cm up the ken
 const G = 9.8;
 export const TURN = 0.2;                          // seconds for the wrist to bring another cup up
 const READY = 0.75;                               // how far round the ken has to be when the tama lands
@@ -101,21 +103,21 @@ const HANG_TOP = 0.28, HANG_HIGH = 0.40;          // how high a toss from hangin
 // spike points down with the big cup out to the right, on the thumb's side (Finn's own clip). Tipped straight forward from big cup, as it was, is a penguin.
 export const FOREARM = [-Math.SQRT1_2, 0, Math.SQRT1_2];   // the forearm's line in the hand's frame, the axis the fist rolls on
 export const POSES = {
-  big:   { x: [0, -1, 0], y: [0, 0, 1], z: [1, 0, 0], local: [-0.078, TIE, 0], name: 'Big cup', grip: 'ken' },
-  small: { x: [0, 1, 0], y: [-1, 0, 0], z: [0, 0, -1], local: [0.078, TIE, 0], name: 'Small cup', grip: 'ken', roll: true },
-  spike: { x: [0, 0, 1], y: [0, 1, 0], z: [1, 0, 0], local: [0, 0.15, 0], name: 'Spike', grip: 'ken' },
-  base:  { x: [-1, 0, 0], y: [0, -1, 0], z: [0, 0, -1], local: [0, -0.124, 0], name: 'Base cup', grip: 'ken' },
+  big:   { x: [0, -1, 0], y: [0, 0, 1], z: [1, 0, 0], local: SEATS.big, name: 'Big cup', grip: 'ken' },
+  small: { x: [0, 1, 0], y: [-1, 0, 0], z: [0, 0, -1], local: SEATS.small, name: 'Small cup', grip: 'ken', roll: true },
+  spike: { x: [0, 0, 1], y: [0, 1, 0], z: [1, 0, 0], local: SEATS.spike, name: 'Spike', grip: 'ken' },
+  base:  { x: [-1, 0, 0], y: [0, -1, 0], z: [0, 0, -1], local: SEATS.base, name: 'Base cup', grip: 'ken' },
   // Stalls in ken grip. Bird (GROUND_TRUTH: the hole's rim on the big cup's, the tama leaning on the spike, the cup
   // facing you). Nightingale (little bird, its other name, in the ids): the ken held the same way, the tama on the far side, on the small cup (Finn,
   // 2026-12-24). Handlestall: the ken level, the tama on top of the side of the base cup.
-  bird:   { x: [0, -0.21, 0.978], y: [0, 0.978, 0.21], z: [1, 0, 0], local: [-0.038, 0.103, 0], name: 'Bird', grip: 'ken' },
-  lbird:  { x: [0, 0.21, 0.978], y: [0, 0.978, -0.21], z: [1, 0, 0], local: [0.037, 0.098, 0], name: 'Nightingale', grip: 'ken' },
-  handle: { x: [0, -1, 0], y: [0, 0, 1], z: [1, 0, 0], local: [-0.047, -0.088, 0], name: 'Handlestall', grip: 'ken', hold: [0, TIE, 0], reach: 0.1 },
+  bird:   { x: [0, -0.21, 0.978], y: [0, 0.978, 0.21], z: [1, 0, 0], local: SEATS.bird, name: 'Bird', grip: 'ken' },
+  lbird:  { x: [0, 0.21, 0.978], y: [0, 0.978, -0.21], z: [1, 0, 0], local: SEATS.lbird, name: 'Nightingale', grip: 'ken' },
+  handle: { x: [0, -1, 0], y: [0, 0, 1], z: [1, 0, 0], local: SEATS.handle, name: 'Handlestall', grip: 'ken', hold: [0, TIE, 0], reach: 0.1 },
   // Sara grip: the sarado held like a pen, spike down (GROUND_TRUTH), the base cup up; the wrist tips forward for
   // the big cup and back for the small one.
-  sbase:  { x: [0, 0, 1], y: [0, -1, 0], z: [-1, 0, 0], local: [0, -0.124, 0], name: 'Sara base cup', grip: 'sara' },
-  sbig:   { x: [0, -1, 0], y: [0, 0, -1], z: [-1, 0, 0], local: [-0.078, TIE, 0], name: 'Sara big cup', grip: 'sara' },
-  ssmall: { x: [0, 1, 0], y: [0, 0, 1], z: [-1, 0, 0], local: [0.078, TIE, 0], name: 'Sara small cup', grip: 'sara' },
+  sbase:  { x: [0, 0, 1], y: [0, -1, 0], z: [-1, 0, 0], local: SEATS.base, name: 'Sara base cup', grip: 'sara' },
+  sbig:   { x: [0, -1, 0], y: [0, 0, -1], z: [-1, 0, 0], local: SEATS.big, name: 'Sara big cup', grip: 'sara' },
+  ssmall: { x: [0, 1, 0], y: [0, 0, 1], z: [-1, 0, 0], local: SEATS.small, name: 'Sara small cup', grip: 'sara' },
 };
 for (const p of Object.values(POSES)) {
   p.hold ??= p.grip === 'sara' ? [0, TIE, 0] : [0, 0, 0];
@@ -127,13 +129,13 @@ for (const p of Object.values(POSES)) {
 // (radians about U: 0 has the lunar's spike toward you, and the cups fore and aft: a lighthouse's big cup faces you), local where the tama is against the ken, in the ken's own frame, and
 // at, how far above the tama the ken's middle comes to rest.
 export const KEN_SPOTS = {
-  lighthouse: { hole: 0, tol: 0.13, face: 0, local: [0, -0.124, 0] },
-  airplane:   { hole: 0.5, tol: 0.16, face: 0, local: [0, 0.15, 0] },
-  lunar:      { hole: 0.31, tol: 0.15, face: 0, local: [-0.078, TIE, 0] },
-  inward:     { hole: 0.31, tol: 0.15, face: Math.PI, local: [-0.078, TIE, 0] },
-  stilt:      { hole: 0.47, tol: 0.15, face: Math.PI, local: [-0.038, 0.103, 0] },
-  instilt:    { hole: 0.47, tol: 0.15, face: 0, local: [-0.038, 0.103, 0] },   // GROUND_TRUTH: on the big cup's rim, the spike the other way from a stilt
-  stunt:      { hole: 0, tol: 0.13, face: 0, local: [0, 0.15, 0] },            // stuntplane: the ken stands under the tama, its spike up in the hole
+  lighthouse: { hole: 0, tol: 0.13, face: 0, local: SEATS.base },
+  airplane:   { hole: 0.5, tol: 0.16, face: 0, local: SEATS.spike },
+  lunar:      { hole: 0.31, tol: 0.15, face: 0, local: SEATS.big },
+  inward:     { hole: 0.31, tol: 0.15, face: Math.PI, local: SEATS.big },
+  stilt:      { hole: 0.47, tol: 0.15, face: Math.PI, local: SEATS.bird },
+  instilt:    { hole: 0.47, tol: 0.15, face: 0, local: SEATS.bird },   // GROUND_TRUTH: on the big cup's rim, the spike the other way from a stilt
+  stunt:      { hole: 0, tol: 0.13, face: 0, local: SEATS.spike },            // stuntplane: the ken stands under the tama, its spike up in the hole
 };
 for (const s of Object.values(KEN_SPOTS)) s.at = -(s.local[0] * Math.sin(2 * Math.PI * s.hole) + s.local[1] * Math.cos(2 * Math.PI * s.hole));
 const MAX_FLIPS = 3;                              // turns a flight can hold: a triple (each swap has its own)

@@ -171,7 +171,7 @@ export function createCircling({ scene, camera, sound, toast, talked, film, abou
     want.face = m.face; want.sesh = null; want.lift = 0; want.beat = null;
     const K = m.K = poseKen(J.k, S, at, m.face, step, { hand: HAND.map(v => v * k), x: J.x });
     M.ken.position.copy(K.kenAt); M.ken.quaternion.copy(K.kenQ); M.tama.position.copy(K.tamaAt); M.tama.quaternion.copy(K.tamaQ);
-    hangString(M.string, M.rope, K.tie, K.tamaAt, step, S);
+    hangString(M.string, M.rope, K.tie, K.tamaAt, step, S, K);
     M.g.visible = M.on = true;
     want.hands = [fromFeet(K.fist, at, m.face, k), m.up > 0 ? [0.3, 1.78, 0.2] : null];      // the other fist up when all of you land it
     want.look = m.look > 0 ? [G.at.x, G.at.y + 1.6, G.at.z] : K.tamaAt.toArray();
