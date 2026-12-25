@@ -1,6 +1,7 @@
 // What Homespoke's cozy places sound like (cozy.js), all of it made here, no samples: water on hot stones, the balloon's burner, an old phone, dry leaves, a crowd
 // some way off, and the rain bar's four records. The records are made up as they play: each has its chords, its time and its players, and the piano finds its own way
 // through them from a fixed roll of the dice, so a side is the same tune every time it goes on. Nobody has heard them yet: levels and feel are guesses.
+import { fed } from './soundwake.js';
 const midi = n => 440 * 2 ** ((n - 69) / 12), roll = seed => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 
 // A chord: its root (a note of the bass, C2 is 36) and its kind; the piano's hands play it without the root.
@@ -56,7 +57,7 @@ export function createCozySound(sound) {
   function bed(id, type, freq, q, vol, { wobble = 0, out = null } = {}) {
     if (!desk()) return; const { ctx } = D; let b = beds[id];
     if (!b) { if (vol < 0.002) return; const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = D.hiss; s.loop = true; f.type = type; g.gain.value = 0; s.connect(f).connect(g).connect(out ?? D.out); s.start(0, Math.random()); b = beds[id] = { s, f, g }; }
-    b.f.Q.value = q; b.f.frequency.setTargetAtTime(freq * (1 + wobble * Math.sin(ctx.currentTime * 2.7)), ctx.currentTime, 0.08); b.g.gain.setTargetAtTime(vol, ctx.currentTime, 0.12); if (vol < 0.002) { b.low = (b.low ?? 0) + 1; if (b.low > 90) { b.s.stop(); b.g.disconnect(); delete beds[id]; } } else b.low = 0;
+    b.f.Q.value = q; b.f.frequency.setTargetAtTime(freq * (1 + wobble * Math.sin(ctx.currentTime * 2.7)), ctx.currentTime, 0.08); fed(b.g.gain, vol, ctx.currentTime, 0.12); if (vol < 0.002) { b.low = (b.low ?? 0) + 1; if (b.low > 90) { b.s.stop(); b.g.disconnect(); delete beds[id]; } } else b.low = 0;
   }
   // The room the records play in: a little boxy, a little dark, the reverb of a low ceiling.
   function room() { if (bus) return bus; const { ctx } = D, low = ctx.createBiquadFilter(), high = ctx.createBiquadFilter(), g = ctx.createGain(), wet = ctx.createGain(); low.type = 'lowpass'; low.frequency.value = 5200; high.type = 'highpass'; high.frequency.value = 70; g.gain.value = 0; wet.gain.value = 0.35; high.connect(low).connect(g).connect(D.out); g.connect(wet).connect(D.verb); return bus = { in: high, low, g }; }
@@ -75,10 +76,10 @@ export function createCozySound(sound) {
     frame(near, muffled = 0) {
       const R = music?.R; if (!desk()) return { on: !!R, beat: R ? (performance.now() / 1000 - music.from) * R.bpm / 60 : 0 };
       const { ctx } = D, now = ctx.currentTime; if (music?.silent) { music = null; this.record(R); }
-      if (bus) { bus.g.gain.setTargetAtTime(R ? near * 0.8 : 0, now, 0.25); bus.low.frequency.setTargetAtTime(5200 * (1 - muffled) + 420 * muffled, now, 0.2); }
+      if (bus) { fed(bus.g.gain, R ? near * 0.8 : 0, now, 0.25); bus.low.frequency.setTargetAtTime(5200 * (1 - muffled) + 420 * muffled, now, 0.2); }
       if (!R) return { on: false, beat: 0 };
       if (music.next < now - 0.5) { const len = 240 / R.bpm, skip = Math.ceil((now - music.next) / len); music.n += skip; music.next += skip * len; }                    // the tab was away
-      while (music.next < now + 0.35) { const s = 60 / R.bpm; if (near > 0.01) for (const e of bar(R, music.n)) play[e.who](music.next + e.at * s + rnd(0, 0.012), e.notes, e.len * s, e.vol); music.n++; music.next += 4 * s; }
+      while (music.next < now + 1.2) { const s = 60 / R.bpm; if (near > 0.01) for (const e of bar(R, music.n)) { const at = music.next + e.at * s + rnd(0, 0.012); if (at > now) play[e.who](at, e.notes, e.len * s, e.vol); } music.n++; music.next += 4 * s; }
       if (near > 0.05 && Math.random() < 0.16) wash('highpass', 3000, 1, now + rnd(0, 0.05), 0.004, rnd(0.02, 0.09) * near, { up: 0.001, out: bus.in });     // the dust in the groove
       return { on: now > music.from, beat: Math.max(0, now - music.from) * R.bpm / 60, piano: true };
     },

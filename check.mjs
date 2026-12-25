@@ -3463,6 +3463,12 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     if (!walk || !Fi.headClear(s.x, s.z) || height(s.x, s.z) - s.piece.y > Fi.HIGH) badBank++;
   }
   console.log(`  banks from ${banked} spots round the shores: ${badBank} down a drop, in the ground or too high`);
+  // Which way you face (Finn, 2026-12-25: "really hard to catch fish by that pier": beside the Captain it was the corner of the quay, and casts hit the shore).
+  { const met = banks.filter(Boolean), over = b => height(b.x, b.z) - b.piece.y; let wet0 = 0, wet1 = 0, off = 0;
+    for (const b of met) { const f = Fi.faceWater(b, 24); if (Fi.openWater(b, b.yaw, 24) >= 7) wet0++; if (Fi.openWater(f, f.yaw, 24) >= 7) wet1++;
+      if (f !== b && (over(f) > Math.max(Fi.HIGH, over(b)) || over(f) < Math.min(-0.3, over(b) - 0.2) || blocked(f.x, f.z) || !Fi.headClear(f.x, f.z))) off++; }
+    console.log(`  room to cast in front of you: ${wet0} of ${met.length} banks as found, ${wet1} once you turn to the water`);
+    expect(wet1 >= wet0 && !off, 'fishing: turning to the water leaves less room to cast, or puts you down a drop, under water or in a tree'); }
   expect(!badBank, 'fishing: a bank puts you down a cliff, inside the ground, or too high over the water');
   // Bites: seconds to a bite for the best and the worst thing to fish in each kind of water, at noon and at dusk.
   const rate = (kind, lure, how, hour = 12.5) => Fi.biters({ kind, lure, depth: Fi.depthAt(kind, 12), how, hour }).reduce((s, [, r]) => s + r, 0);
@@ -4537,6 +4543,17 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(!world.SUMMITS.length || flew >= Math.min(1, world.SUMMITS.length), 'the paraglider flies off none of the tops');
 }
 
+// Room for everyone (Finn, 2026-12-25: "make sure they have their space"): twelve minutes of the riders by day, then a party and home from
+// it, counting every pair of bikes or people inside one another (tools/elbows.mjs). It was 20 to 35 minutes of pairs touching in an hour.
+// No two bikes left standing touch at all; riders brush by one another now and then, most as a whole party leaves at once.
+{
+  const E = await import('./tools/elbows.mjs'), day = E.tally(), night = E.tally();
+  await E.run({ minutes: 12, dt: 0.1, sums: day }); await E.run({ minutes: 12, dt: 0.1, hour: 23, party: true, sums: night });
+  const all = o => Object.values(o.by).reduce((n, e) => n + e.s, 0), parked = o => Object.entries(o.by).filter(([k]) => /^bikes: (hub|game|stopped) \+ (hub|stopped|game)$/.test(k)).reduce((n, [, e]) => n + e.s, 0);
+  console.log(`\nElbow room: ${all(day).toFixed(1)} s of pairs touching in 12 minutes by day, ${all(night).toFixed(1)} s in 12 with a party and home from it; bikes left standing ${(parked(day) + parked(night)).toFixed(1)} s`);
+  expect(all(day) < 20 && all(night) < 60 && parked(day) + parked(night) < 0.5, 'riders or their bikes are inside one another: node tools/elbows.mjs -w says who and where');
+}
+
 // Hangouts (Finn, 2026-12-20: a bar in town, places riders chill, parties at night): the bar stands on level, dry ground clear of the
 // paths with its yard; every hub's stands and the woods' fires are on dry ground off the paths; an hour of the crowd going hub to
 // hub leaves people at some, and a party fills its floor.
@@ -5588,6 +5605,11 @@ if (MAP_ID === 'homespoke') {
 {
   const fs = await import('node:fs'), src = new URL('./src/', import.meta.url), made = fs.readdirSync(src, { recursive: true }).filter(f => f.endsWith('.js') && /new (window\.)?AudioContext\b/.test(fs.readFileSync(new URL(f, src), 'utf8')));
   expect(made.join() === 'soundwake.js', `an audio context is made in ${made.join(', ')}: only soundwake.js makes one, use its context()`);
+  // A long sound has to be asked for every frame, or it fades by itself (Finn, 2026-12-24: a skid went on into a cutscene). tools/soundstop.mjs listens for it.
+  const { fed } = await import('./src/soundwake.js'), told = [], wrote = fs.readFileSync(new URL('sound.js', src), 'utf8');
+  fed({ cancelScheduledValues: t => told.push(['cancel', t]), setTargetAtTime: (v, t) => told.push([v, t]) }, 0.4, 10);
+  expect(told.length === 3 && told[0][0] === 'cancel' && told[1].join() === '0.4,10' && told[2][0] === 0 && told[2][1] > 10.3 && told[2][1] < 11.5, 'a long sound does not fade by itself when nobody asks for it');
+  expect(/function bed\([^)]*to = ride\)/.test(wrote) && /fed\(ride\.gain, 1, now/.test(wrote), 'the sounds of riding do not go through the one volume that update() keeps open');
 }
 
 // The freehub (freehub.js): a louder hub is louder whatever its points and speed, none fades as you speed up, Onyx's is silent, and a click keeps its energy at any pitch.
@@ -6189,6 +6211,10 @@ if (MAP_ID === 'fourwinds') {
   const all = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.ROCKS, world.LOGS, world.BUILDINGS, world.TREES.length, PATHS.map(p => p.pts)]), had = all(), t0 = performance.now();
   const floors = F.layFloors(), ms = performance.now() - t0, at = f => `${f.k} at ${f.x.toFixed(0)}, ${f.z.toFixed(0)}`, count = k => floors.filter(f => f.k === k).length, bad = { off: [], ride: [], foot: [], trail: [] };
   expect(all() === had && F.layFloors() === floors, 'laying the floors moved something');
+  if (process.env.MAP === 'homespoke') {           // the Captain's quay in the second story, now that there are boards to stand on
+    const Fi = await import('./src/fishing.js');
+    for (const [x, z] of [[-384, 440], [-386, 440], [-382, 440], [-384, 445], [-380, 440], [-378, 436]]) { const c = Fi.bankNear(x, z), f = c && Fi.faceWater(c, 24); expect(f && Fi.openWater(f, f.yaw, 24) >= 14, `fishing: from ${x}, ${z}, by the Captain at the harbor, there is no room to cast`); }
+  }
   (await import('./src/bogland.js')).layBogs(); (await import('./src/forage.js')).layForage(); (await import('./src/secrets.js')).layRing();   // and what there is to pick, on what is left open (main.js does this last too)
   expect(count('porch') === 2 * world.BUILDINGS.filter(b => b.porch).length && count('ramp') === world.GLIDERS.length && count('helipad') === (world.HELIPAD ? 1 : 0) + world.FAR.filter(h => h.kind !== 'dock').length
     && count('lift') === world.LIFTS.filter(l => world.liftKind(l) !== 'cable').reduce((n, l) => n + (l.stops?.length ?? 0), 0) && (!STATION || STATION.depot || count('station') > 4), 'a porch, ramp, pad, lift station or platform has no floor');
@@ -6816,7 +6842,7 @@ if (!process.env.MAP) {
     const said = [], heard = new Set();
     for (const id of spot ? Object.keys(F.RODS) : []) {
       const kind = F.RODS[id].kind, fly = kind !== 'spin', lure = fly ? 'adams' : 'mepps', camera = new PerspectiveCamera(60, 16 / 9, 0.1, 500);
-      const sound = new Proxy({}, { get: (t, k) => () => { heard.add(k); } }), state = { fishing: { ...F.freshFishing(), rods: [id], rod: id, lures: { [lure]: 9 }, lure } };
+      const sound = new Proxy({}, { get: (t, k) => () => { heard.add(k); } }), state = { fishing: { ...F.freshFishing(), rods: [id], rod: id, lures: { [lure]: 9 }, lure, total: 9 } };   // past the lessons
       const g = createFishing({ scene: new Scene(), camera, state, save() {}, earn() {}, toast() {}, sound, panel: el() });
       const aim = { x: 0, y: 0, held: false, a: false, b: false, style: false, tilt: 0, pad: true }, at = {}, most = { hands: 0, tip: 0, fish: 0 }, where = {};
       let went = '';
@@ -6852,6 +6878,32 @@ if (!process.env.MAP) {
     }
     console.log(`Fishing, as drawn: the most the hands, the rod's tip and the fish move in a frame, cm: ${said.join(', ')}`);
     for (const k of ['tackle', 'castLine', 'lureIn', 'fishOut', 'fishIn', 'reel']) expect(heard.has(k), `fishing: a whole outing never asks for ${k}`);
+    // The lesson (Finn, 2026-12-25: "on your first cast, like no matter what, you should catch a fish"): with every rod and lure a beginner's first three casts all
+    // get a fish in a few seconds, the first is landed even reeling through everything or hardly at all, and each step is told. teach() does it again.
+    let worst = 0, casts = 0; const steps = new Set();
+    for (const id of spot ? Object.keys(F.RODS) : []) for (const lure of Object.keys(F.LURES).filter(l => F.fits(id, l))) for (const way of ['told', 'always', 'hardly']) {
+      const made = [], doc = globalThis.document; globalThis.document = { ...doc, createElement: () => { const e = el(); made.push(e); return e; } };
+      const state = { fishing: { ...F.freshFishing(), rods: [id], rod: id, lures: { [lure]: 9 }, lure } }, aim = { x: 0, y: 0, tilt: 0, pad: true };
+      const g = createFishing({ scene: new Scene(), camera: new PerspectiveCamera(60, 16 / 9, 0.1, 500), state, save() {}, earn() {}, toast() {}, sound: new Proxy({}, { get: () => () => {} }), panel: el() });
+      globalThis.document = doc;
+      const run = (secs, o = {}) => { for (let i = 0, n = Math.max(1, Math.round(secs * 30)); i < n; i++) { g.frame(1 / 30, Object.assign(aim, o)); if (way === 'told') for (const e of made) if (e.textContent) steps.add(e.textContent); } };
+      g.start({ ...spot, yaw: spot.yaw + 0.8 });
+      for (let k = 0; k < (way === 'told' ? 4 : 1); k++) {
+        if (k === 3) { state.fishing.total = 50; g.teach(); }
+        run(0.4, { held: false, a: false, style: false }); run(0.1 + 0.4 * k, { held: true, a: true }); run(1 / 30, { held: false, a: false }); casts++;
+        let t = 0; for (; t < 20 && g.phase !== 'take'; t += 1 / 30) run(1 / 30);
+        worst = Math.max(worst, t); if (g.phase !== 'take') { expect(false, `fishing lesson: ${id}, ${lure}: cast ${k + 1} got no bite (${g.phase})`); break; }
+        run(6); expect(g.phase === 'take', `fishing lesson: ${id}, ${lure}: the fish didn't wait to be hooked`); run(1 / 30, { style: true }); run(1 / 30, { style: false });
+        let f = 0; for (; f < 120 && g.phase === 'fight'; f += 1 / 30) run(1 / 30, { held: way === 'always' ? true : way === 'hardly' ? f % 4 < 1.5 : !(g.now.fight.run > 0) });
+        if (k === 0 || k === 3) expect(g.phase === 'landed', `fishing lesson: ${id}, ${lure}, reeling ${way}: the fish that can't be lost came to '${g.phase}'`);
+        if (g.phase !== 'landed') break;
+        run(1, { held: false }); run(1 / 30, { a: true }); run(1 / 30, { a: false });
+      }
+      g.stop();
+    }
+    const missing = ['Hold to pull the rod back', 'Let go to cast', 'Wait for a bite', 'A nibble. Not yet', 'Let go!', 'Hold to reel it in', 'Let it go'].filter(w => !steps.has(w));
+    console.log(`Fishing lesson: ${casts} beginner's casts, every rod and lure, the slowest bite ${worst.toFixed(1)} s after letting go`);
+    expect(worst < 8 && !missing.length, `fishing lesson: a bite took ${worst.toFixed(1)} s, or these steps were never said: ${missing}`);
     globalThis.document = kept.document; Math.random = kept.random;
   }
   delete globalThis.document;

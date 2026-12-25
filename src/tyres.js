@@ -5,7 +5,7 @@
 // pops() cuts the sharpest single cracks out of a recording, to be scattered by the metre and put under feet and skids.
 export const TAKES = ['dirt', 'gravel', 'road'];
 const WHEELS = [[-0.15, 1], [0.3, 0.55]];                 // [left or right, loudness]: the front tyre and, behind you and quieter, the back one: two as loud blur into a hiss
-const FADE = 0.3, AHEAD = 0.5, SHORT = 0.9, LONG = 1.9;   // s: how long two pieces overlap, how far ahead they are lined up (a slow frame must not leave a gap), how long one is
+const FADE = 0.3, AHEAD = 1.2, SHORT = 0.9, LONG = 1.9;   // s: how long two pieces overlap, how far ahead they are lined up (a slow frame must not leave a gap), how long one is
 const APART = 1.1, REMEMBER = 8;                          // a piece starts this far (s) at least from where the last few did
 const UP = Float32Array.from({ length: 33 }, (_, i) => Math.sin(i / 32 * Math.PI / 2)), DOWN = UP.slice().reverse();
 const SOFT = Float32Array.from({ length: 1025 }, (_, i) => 0.13 * Math.tanh((i / 512 - 1) / 0.13));   // holds the recording's sharp cracks down to little more than the hum between them

@@ -112,6 +112,7 @@ import { on as breakdownsOn, rideOn, landed, troubled, tubeless, fixes, fix, tro
 import { createPicnics } from './picnics.js';
 import { parts, heard as wordsIn, pieces, readFor } from './subtitles.js';
 import { createRiders, replan, VENUES, groupRoute, ROSTER } from './riders.js';
+import { bikeBox } from './elbows.js';
 import { fromHash, decode, nameOf } from './share.js';
 import { createTouch } from './touch.js';
 import { createParty } from './party.js';
@@ -239,6 +240,7 @@ layFloors();             // and now that nothing more is to be placed, what is b
 layBogs();               // the cranberry beds, on ground nothing else wanted (bogland.js)
 layForage();             // and what there is to pick by the trails, on ground that is still open (forage.js)
 layRing();               // the fairy ring's own ground (fairyring.js)
+if (SECOND) (await import('./second/sights.js')).clearSights(world, MAP_ID);   // nothing in front of the story's cameras (second/sights.js)
 
 const bareAt = (x, z) => world.height(x, z, false);   // the ground under any floor: what a platform, a porch or a dock is drawn from
 
@@ -2007,7 +2009,9 @@ if (STATION) {
   built.children.forEach(m => { m.receiveShadow = true; });
 }
 // Standing by the station, slow enough to get off.
-const atStation = () => STATION && Math.hypot(STATION.x - bike.x, STATION.z - bike.z) < BOARD && Math.hypot(bike.vx, bike.vz) < 3;
+// No train leaves it in the story Second Best Day Ever: the other islands are Explore's (Finn, 2026-12-25).
+const TRAINS = STATION && !SECOND;
+const atStation = () => TRAINS && Math.hypot(STATION.x - bike.x, STATION.z - bike.z) < BOARD && Math.hypot(bike.vx, bike.vz) < 3;
 // The start card for the train: one line to each other map. Everything you carry comes along; this map keeps what you
 // found here (main.js reads the arrival back in on the next page load).
 function trainCard() {
@@ -2874,7 +2878,7 @@ const settings = createSettings({ bike, sound, triggers, actions: {
   missions: () => jobs.open(), tree: () => openTree(), hasTree: () => !!school, tricks: () => jobs.open(MOVES_GROUP), toLearn: () => toLearn(state, padSeen, touch.active).length,
   objective: () => { const g = !alleycat && followed(); return g ? `★ ${g.goal}${g.progress ?? ''}${g.target ? ` · ${US.far(Math.hypot(g.target.x - here().x, g.target.z - here().z))} ${compass(g.target.x - here().x, g.target.z - here().z)}` : ''}` : alleycat ? 'Racing the alleycat' : 'Ride wherever you like.'; },
   learning: () => learning(state), skip: () => { skipLessons(state); save(); toast('Lessons skipped. The story starts at the co-op. Learn tricks, on the pause menu, has the rest whenever you like.', 6); },
-  tally: () => `${state.caps} caps · ${(t => `${t.got}/${t.of} passport stamps`)(passportTotal(state))} · ${state.found.length}/${world.STASHES.length} stashes · ${US.miles(state.odo ?? 0)} miles ridden`
+  tally: () => SECOND ? `${state.caps} caps · ${US.miles(state.odo ?? 0)} miles ridden` : `${state.caps} caps · ${(t => `${t.got}/${t.of} passport stamps`)(passportTotal(state))} · ${state.found.length}/${world.STASHES.length} stashes · ${US.miles(state.odo ?? 0)} miles ridden`
     + (d => ` · Today ${d.n}/${d.all}${d.next ? ` (${d.next.name} at ${d.nextNeed})` : ' 💎'}${d.clifford === 'gone' ? '' : ' · Matt Clifford on'}`)(daySummary(state, awardCan())) } });
 window.sound = sound;
 
@@ -3104,6 +3108,19 @@ mirrors.puddles({ material: skyThings.puddle, uniforms: skyThings.puddle.uniform
 const riders = createRiders();
 if (SECOND) riders.riders.length = 0;              // nobody of Explore's is in the story Second Best Day Ever: who is there, its chapters put there
 const riderMeshes = riders.riders.map(() => null);
+// What stands about that they keep clear of (elbows.js): your bike left standing, the bikes outside the workshops and in your row at home, the
+// people by the trails and theirs. The list is made again every few seconds, as people move about and bikes are sold.
+let stoodAbout = null;
+riders.about(() => {
+  const now = performance.now();
+  if (!stoodAbout || now - stoodAbout.at > 4000) {
+    const S = world.GARAGE.shed, out = Math.atan2(...world.GARAGE.face), kept = Math.max(0, Math.min(SHOWN, state.garage?.length ?? 0) - 1);
+    stoodAbout = { at: now, people: [...PEOPLE.map(p => [p.x, p.z]), ...world.WORKSHOPS.map(w => w.keeper)],
+      bikes: [...world.WORKSHOPS.flatMap(w => [w.stand, w.parked].map(p => bikeBox(p[0], p[1], Math.atan2(w.face[1], -w.face[0])))), ...PEOPLE.filter(p => p.bikeAt).map(p => bikeBox(...p.bikeAt, p.along)),
+        ...(S ? Array.from({ length: kept }, (_, k) => bikeBox(...S.park(k), out)) : [])] };
+  }
+  return Math.hypot(bike.vx, bike.vz) < 0.5 ? { ...stoodAbout, bikes: [...stoodAbout.bikes, bikeBox(bike.x, bike.z, bike.heading)] } : stoodAbout;
+});
 // Hangouts (hangouts.js): the crowd go hub to hub, the bar's yard, fires, campsites and porches; some nights a party at the bar.
 const hangouts = createHangouts(riders), hubLooks = createHubLooks({ scene, world, HUBS, WOODS, ground: bareAt, more: ourTown?.fires });
 const motelLooks = createMotelLooks({ scene, MOTELS, ground: bareAt });
@@ -3311,13 +3328,9 @@ function drawRiders(dt) {
       live(d.me, dt, { x, y: world.height(x, z), z, face: near ? Math.atan2(you.x - x, you.z - z) : r.heading - Math.PI / 2, look: near ? [you.x, eyeY(you.x, you.z), you.z] : [r.x, r.y + 0.3, r.z], squat: near ? 0 : 1, rest: near ? 1 : 0, talk: talks(r.name) });
       return;
     }
-    if (r.slide) {                                      // off again from where they stood, coming over to the trail
-      const d = Math.hypot(...r.slide), k = Math.max(0, 1 - 2.5 * dt / Math.max(d, 1e-6));
-      if (d < 0.05) r.slide = null; else r.slide = [r.slide[0] * k, r.slide[1] * k];
-    }
-    const wt = (now - (r.waveAt ?? -1e9)) / 1000, side = r.slide ?? [0, 0];      // a hand off the bar as they say hello (riders.js 'say')
+    const wt = (now - (r.waveAt ?? -1e9)) / 1000;      // a hand off the bar as they say hello (riders.js 'say')
     d.pose.wave = wt < 1.7 ? Math.min(1, wt / 0.3, (1.7 - wt) / 0.35) : 0; d.pose.waveT = wt;
-    Object.assign(d.pose, { x: r.x + side[0], y: r.slide ? world.height(r.x + side[0], r.z + side[1]) : r.y, z: r.z + side[1], heading: r.heading, pitch: r.pitch, lean: r.lean, steer: r.steer, crank: r.crank,
+    Object.assign(d.pose, { x: r.x, y: r.y, z: r.z, heading: r.heading, pitch: r.pitch, lean: r.lean, steer: r.steer, crank: r.crank,
       vx: Math.sin(r.heading) * r.v, vz: Math.cos(r.heading) * r.v, stand: r.pitch > 0.08 && r.pedalling ? 1 : 0 });
     poseBike(d.ride, d.pose, r.pedalling, dt);
   });
@@ -4029,7 +4042,7 @@ function placeOnFoot(x, z) {
   if (kitty) return put(kitty.c.name, state.treats > 0 ? 'gives a treat (up on your shoulders)' : 'says hello', () => toast(animals.toBasket(kitty), 3));
   const job = trailJob(x, z, true);
   if (job) return put(JOBS[job.kind].verb[0].toUpperCase() + JOBS[job.kind].verb.slice(1), 'gets to work', () => workHere(job));
-  if (STATION && Math.hypot(STATION.x - x, STATION.z - z) < BOARD) return carried(STATION.name, 'takes a train or ferry', trainCard);
+  if (TRAINS && Math.hypot(STATION.x - x, STATION.z - z) < BOARD) return carried(STATION.name, 'takes a train or ferry', trainCard);
   const under = metroHere(x, z);
   if (under) return carried(under.name, 'takes the metro', () => metroCard(under));
   const halt = LOOP.findIndex(h => Math.hypot(h.x - x, h.z - z) < 6);
@@ -5201,7 +5214,7 @@ function mapMarks(full) {
       label: full && (r.broken ? `${r.name}: broken down` : `${r.name}: ${VENUES[r.at.venue]?.name ?? 'hanging out'}`) });
   // Lifts: the full map has the icon and the name at the bottom station and a dot at the others; their lines are drawn by drawLifts (minimap.js).
   for (const l of world.LIFTS) for (const p of [l.from, l.mid, l.to]) if (p && (full || Math.hypot(p[0] - H.x, p[1] - H.z) < 200)) marks.push({ x: p[0], z: p[1], color: LIFT_COLOR, icon: full && p !== l.from ? undefined : LIFT_ICON[world.liftKind(l)], kind: 'lifts', tag: p === l.from ? l.name : '', label: full && (p === l.to ? `${l.name}, top station: down to ${l.mid ? 'the middle station or ' : ''}the bottom` : `${l.name}${p === l.mid ? `, middle station: up to ${l.top || 'the top'} or down` : `: up to ${l.top || 'the top'}${l.mid ? ' or the middle station' : ''}`}`) });
-  if (STATION) marks.push({ x: STATION.x, z: STATION.z, color: '#1f3b5a', icon: '🚂', kind: 'places', label: full && `${STATION.name}: trains and ferries to the other islands${LOOP.length ? ', and the Loop Line' : ''}` });
+  if (STATION) marks.push({ x: STATION.x, z: STATION.z, color: '#1f3b5a', icon: '🚂', kind: 'places', label: full && (TRAINS ? `${STATION.name}: trains and ferries to the other islands${LOOP.length ? ', and the Loop Line' : ''}` : STATION.name) });
   for (const s of METRO.stations) if (full || Math.hypot(s.x - H.x, s.z - H.z) < 200) marks.push({ x: s.x, z: s.z, color: '#25406b', icon: '🚇', kind: 'places', label: full && `${s.name}: the metro${metro.isOpen(s.id) ? '' : ', closed for repairs'}` });
   for (const l of flying.launches()) if (full || Math.hypot(l.x - H.x, l.z - H.z) < 250) marks.push({ x: l.x, z: l.z, color: '#f08a24', icon: '🪂', kind: 'places', label: full && `${l.name}: a hang glider to fly down` });
   if (flying.parked()) marks.push({ x: flying.parked().x, z: flying.parked().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && 'The helicopter, parked where you set it down' });

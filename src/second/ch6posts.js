@@ -84,8 +84,11 @@ export function posts(D) {
   function* lure(end) {
     const F = D.folk(MADE.captain, QUAY.x, QUAY.z, QUAY.face, { rest: 0 }), from = state.fishing?.total ?? 0; D.goal('The harbor', QUAY);
     let off = talks(F, [['Been expecting this.', 'Couldn’t have told you what it was.'], ['You put that on the end, and they think it’s something.'], ['Everybody’s indoors. I went and looked.', 'They’re all at the windows.']], 'talk to the Captain');
-    yield* wait(() => near(QUAY, 13)); yield* D.talk(F, ['They only come up when it does this.', 'Stop at the edge and drop a line in.']); D.goal('Catch one', QUAY);
-    yield* wait(() => (state.fishing?.total ?? 0) > from); yield* D.talk(F, ['That’s a fish.', 'I’d only heard.']); off(); home(() => F.want, end);
+    yield* wait(() => near(QUAY, 13)); window.fishing?.teach(); off(); D.goal('Catch one', QUAY);
+    // From anywhere by him the button is the rod until there is a fish; the first is certain, and each step of it is told (angling.js teach).
+    const act = D.host.activities, free = () => !act.busy() || act.onFoot(), cast = D.offer(() => (free() ? QUAY : null), 'drop a line in', () => { const q = D.me(); act.fishAt(q.x, q.z) || act.fishAt(QUAY.x, QUAY.z); }, 9);
+    yield* D.talk(F, ['They only come up when it does this.', 'Drop a line in.']);
+    yield* wait(() => (state.fishing?.total ?? 0) > from); cast(); yield* D.talk(F, ['That’s a fish.', 'I’d only heard.']); D.goal('Home, whenever you like', P.gate); yield* wait(free); home(() => F.want, end);
   }
 
   // ---- The lighthouse: the sun stays where it is until Ida has her pictures. Then it goes. ----

@@ -48,7 +48,7 @@ const material = () => mat ??= new THREE.ShaderMaterial({
     }`,
 });
 
-// groups: what may have shapes, standing where they will stand. top(x, z): the top of whatever is there to stand on.
+// groups: what may have shapes, standing where they will stand. top(x, z, base): the top of whatever is there to stand on, for a thing whose foot is at `base`.
 export function createSpill({ groups, top }) {
   const g3 = new THREE.Group(), lists = [], tiles = new Map(), v = new THREE.Vector3(), c = new THREE.Color();
   g3.name = 'spill'; g3.visible = false;
@@ -65,7 +65,7 @@ export function createSpill({ groups, top }) {
       for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
         const u = i / nu * 2 - 1, q = j / nv, out = round ? (q * 2 - 1) * s.r : q * d, side = u * w / 2 * (1 + (wide - 1) * q);
         v.set(s.at[0] + sn * out + cs * side, s.y ?? 0, s.at[1] + cs * out - sn * side); g.localToWorld(v);
-        T.pos.push(v.x, s.y == null ? top(v.x, v.z) + 0.02 : v.y + 0.02, v.z);
+        T.pos.push(v.x, s.y == null ? top(v.x, v.z, g.position.y) + 0.02 : v.y + 0.02, v.z);
         T.at.push(u, round ? q * 2 - 1 : q); T.kind.push(s.cols ?? 0, s.rows ?? 0, round ? 1 : 0);
       }
       for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = base + j * (nu + 1) + i, b = a + nu + 1; T.index.push(a, b, a + 1, a + 1, b, b + 1); }
