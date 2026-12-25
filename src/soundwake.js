@@ -16,6 +16,11 @@ export function context() {
   }
   return one;
 }
+// A volume that has to be asked for again and again, as a sound that goes on is, every frame it is wanted: `v` now, and if nothing asks for `last`
+// seconds it fades out by itself, on the audio clock. So whatever takes the game over (a scene, a menu, an error), nothing is left sounding.
+export function fed(param, v, now, ease = 0.1, last = 0.7, fall = 0.12) {
+  param.cancelScheduledValues(now); param.setTargetAtTime(v, now, ease); param.setTargetAtTime(0, now + last, fall);
+}
 // Called in a key press or a click: resume, and a sample of nothing, which is what Safari takes as the go-ahead.
 function wake() {
   if (!one || awake() || one instanceof OfflineAudioContext) return;
