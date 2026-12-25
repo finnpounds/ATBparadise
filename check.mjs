@@ -7749,7 +7749,7 @@ if ((await import('./src/repairs.js')).CHAPTER?.n === 4) {
   const roll = dice(411), runs = [open => open[0], open => open.at(-1), ...Array.from({ length: 10 }, () => open => open[Math.floor(roll() * open.length)])];
   const ends = runs.map(pick => { reset(); return play(pick); }), stuck = ends.find(e => typeof e === 'string');
   expect(!stuck, `the fourth chapter here: ${stuck}`);
-  if (C.at) {   // the first fork: this one and its sister in either order, then The Big Ring; and still to be done in a game that was past it
+  if (C.at && !C.outer) {   // the first fork: this one and its sister in either order, then The Big Ring; and still to be done in a game that was past it
     const sister = { highland: 'bridges', bridges: 'highland' }[MAP_ID], ways = [[{ chapter: 2.5, goes: 2.5 }, [sister]], [{ chapter: 2.5, late: { [sister]: true }, goes: 3 }, ['fourwinds']], [{ chapter: 3, goes: 3 }, ['fourwinds', sister]]];
     for (const [more, next] of ways) { reset(); const s = play(open => open[0], more); expect(typeof s === 'object' && R.headedFor(s).join() === next.join() && !!s.work.turned === (more.goes > more.chapter), `the first fork: ${typeof s === 'string' ? s : R.headedFor(s)}`); }
   }
@@ -7777,7 +7777,7 @@ if ((await import('./src/repairs.js')).CHAPTER?.n === 4) {
       expect(s.side.done.includes(id), `${m.who}'s side quest (${m.ask.goal}) can not be done`);
       asked.push(p.who ?? p.name);
     }
-    const short = [...orders.map(o => o.id), ...C.moves.map(m => m.ask.id)].map(id => PRIZES[4][id]).filter(q => q && !(s.owned[q[0]]?.[q[1]] > 0)).map(q => q[1]);
+    const short = [...orders.map(o => o.id), ...C.moves.map(m => m.ask.id)].map(id => PRIZES[C.outer ? 5 : 4][id]).filter(q => q && !(s.owned[q[0]]?.[q[1]] > 0)).map(q => q[1]);
     expect(!short.length, `the fourth chapter leaves you without: ${short.join(', ')}`);
     const kept = await theirHours(R, s, away);
     const people = [...PEOPLE.slice(here), ...C.moves.map(folk), ...locals()].filter((p, i, all) => all.indexOf(p) === i), names = [...ROSTER.map(r => r.name), ...PEOPLE.slice(0, here).map(p => p.name)], clash = PEOPLE.slice(here).find((p, i, all) => names.includes(p.name) || locals().some(l => l.who === p.name) || all.some((q, j) => j !== i && q.name === p.name));
@@ -7789,7 +7789,7 @@ if ((await import('./src/repairs.js')).CHAPTER?.n === 4) {
   }
   // Wren (wren.js): fishing on whichever of the four is told last, and nowhere before; found by sitting down in the second chair; one letter more, once.
   reset();
-  {
+  if (!C.outer) {
     const W = await import('./src/wren.js'), { SCENES, clear } = await import('./src/scenes.js'), { openWater } = await import('./src/fishing.js'), others = ['highland', 'bridges', 'strade', 'redwood'].filter(id => id !== MAP_ID), late = ids => Object.fromEntries(ids.map(id => [id, true]));
     expect(ends.every(e => typeof e === 'string' || !W.here(e) && R.current(e, away) === null), 'Wren is here before the other islands are told');
     expect(!W.here({ late: late([MAP_ID, ...others]) }) && W.elsewhere({ late: late([MAP_ID, ...others]) }) === others.at(-1) && W.elsewhere({ late: late(others) }) === null, 'Wren is not on the island told last');
