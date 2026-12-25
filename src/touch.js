@@ -43,7 +43,38 @@ const STYLE = `
   body.touching.in-game #found { top: 140px; }
   /* A phone on its side is under 480 px tall: a game's buttons, from 293 px off the right, reach up beside the card, which is lower there. */
   @media (max-height: 480px) { body.touching.in-game #found { max-width: max(200px, calc((100vw - 596px) / var(--card, 1))); } }
-  @media (max-width: 700px) { #touch .pad { grid-template-columns: repeat(3, 54px); } #touch .ride { grid-template-columns: repeat(4, 54px); grid-template-rows: repeat(6, 23px); } #touch button { height: 54px; } #touch .stick { width: 124px; height: 124px; } }`;
+  @media (max-width: 700px) { #touch .pad { grid-template-columns: repeat(3, 54px); } #touch .ride { grid-template-columns: repeat(4, 54px); grid-template-rows: repeat(6, 23px); } #touch button { height: 54px; } #touch .stick { width: 124px; height: 124px; } }
+  /* A phone held upright (Finn, 2026-12-25): the stick and the buttons side by side along the bottom, words over them, and along the top the map at the right with everything else beside it. */
+  @media (max-width: 600px) and (orientation: portrait) {
+    #touch .pad { right: 8px; grid-template-columns: repeat(3, minmax(0, 56px)); gap: 6px; }
+    #touch .ride { right: 8px; grid-template-columns: repeat(4, minmax(0, 52px)); grid-template-rows: repeat(6, 25px); gap: 6px; }
+    #touch .pad, #touch .ride { width: calc(100vw - 154px); max-width: 226px; justify-content: end; }
+    #touch .stick { left: 10px; bottom: 26px; }
+    #touch .top { left: 8px; right: 8px; transform: none; gap: 5px; justify-content: flex-end; }
+    #touch .top button { flex: 1 1 auto; max-width: 80px; padding: 0 2px; font-size: 11.5px; white-space: nowrap; }
+    body.touching #minimap { top: 56px; }
+    body.touching :is(#goal, #found) { top: 56px; }
+    body.touching #found, body.touching.in-game #found { max-width: calc((100vw - 146px) / var(--card, 1)); }
+    body.touching.in-game #found { top: 180px; }
+    body.touching :is(#hud, #info) { display: none; }   /* the speed is under the little map */
+    body.touching :is(#legs, #power, #shift) { left: 14px; }
+    body.touching #legs { width: 116px; bottom: 164px; } body.touching #power { width: 116px; bottom: 175px; } body.touching #shift { bottom: 188px; }
+    body.touching #prompt { top: max(186px, var(--cards, 0px) + 7px); }
+    body.touching #toast { top: max(230px, var(--cards, 0px) + 50px); }
+    body.touching.in-game #toast { top: max(256px, var(--cards, 0px) + 50px); }
+    body.touching #dare { top: max(230px, var(--cards, 0px) + 50px); }
+    body.touching #trailsign { top: max(230px, var(--cards, 0px) + 8px); }
+    body.touching #subtitle p { font-size: calc(16.5px * var(--say, 1)); }
+    body.touching #subtitle { bottom: max(212px, var(--low, 0px) + 10px); }
+    body.touching #offhelp { bottom: 216px !important; } body.touching.on-foot #offhelp { bottom: 252px !important; }
+    body.touching .lowcue { bottom: 212px !important; }
+    body.touching #offpanel { top: 56px !important; }
+    body.touching #offpower { bottom: 195px !important; }
+    body.touching #throwpad { bottom: 212px !important; }
+    body.touching #startcard { top: calc((100vh - 142px) / 2) !important; max-height: calc(100vh - 256px) !important; }   /* between the top row and the thumbs */
+    body.touching #photoTitle { top: 56px; } body.touching #photoBar { bottom: 200px; font-size: 12px; }
+    body.touching #sipmeter { bottom: 230px !important; right: 14px !important; }
+  }`;
 // [label, key code, key] for the buttons, in rows of three, bottom right; and along the top.
 const PAD = [['Gear −', 'KeyQ', 'q'], ['Gear +', 'KeyE', 'e'], ['Act', 'Enter', 'Enter'], ['Front', 'KeyC', 'c'], ['Rear', 'KeyX', 'x'], ['Lean', 'KeyZ', 'z'],
   ['Walk', 'KeyF', 'f'], ['Pump', 'ShiftLeft', 'Shift'], ['Hop', 'Space', ' ']];
@@ -57,7 +88,7 @@ const GAMES = {
   seat: [SIP, DRAG, ['Bite', 'KeyY', 'y'], ['View', 'KeyC', 'c'], null, ['Act', 'Enter', 'Enter'], ['Wait', 'KeyF', 'f'], null, ['Get up', 'Space', ' ']],   // sat down: Wait lets the evening go by, on the couch
   disc: [['Tilt ◀', 'KeyQ', 'q'], ['Tilt ▶', 'KeyE', 'e'], ['Fore / back', 'KeyR', 'r'], ['Step ◀', 'KeyZ', 'z'], ['Step ▶', 'KeyX', 'x'], ['Disc', 'KeyF', 'f'], SIP, DRAG, ['Throw', 'Space', ' ']],
   golf: [['Fine', 'KeyQ', 'q'], ['Preview', 'KeyF', 'f'], ['Center', 'KeyC', 'c'], null, null, null, SIP, DRAG, ['Hit', 'Space', ' ']],
-  kendama: [['Inward', 'KeyQ', 'q'], ['Stall', 'KeyE', 'e'], null, ['Grip', 'KeyF', 'f'], ['Kenflip', 'KeyR', 'r'], null, null, null, ['Toss', 'Space', ' ']],
+  kendama: [null, null, null, ['Inward', 'KeyQ', 'q'], ['Stall', 'KeyE', 'e'], ['Grip', 'KeyF', 'f'], null, ['Kenflip', 'KeyR', 'r'], ['Toss', 'Space', ' ']],   // Grip and Kenflip touch Toss: a juggle is Toss, Grip, Grip in half a second
   film: [['Wide', 'KeyQ', 'q'], ['Long', 'KeyE', 'e'], ['Lens', 'KeyR', 'r'], ['Focus ◀', 'KeyZ', 'z'], ['Focus ▶', 'KeyX', 'x'], ['Auto', 'KeyF', 'f'], ['Lower', 'KeyU', 'u'], ['Higher', 'KeyO', 'o'], ['Rec', 'Space', ' ']],   // filming a rider on the kendama; watching, Rec stops it
   shoot: [null, null, null, ['Change', 'KeyF', 'f'], null, null, SIP, DRAG, ['Fire', 'Space', ' ']],
   club: [null, null, null, ['Change', 'KeyF', 'f'], ['Zoom', 'KeyR', 'r'], null, SIP, DRAG, ['Fire', 'Space', ' ']],   // the shooting club's ranges
@@ -176,7 +207,7 @@ export function createTouch() {
     });
   };
   return {
-    layout,
+    layout, root,      // root: these buttons, where the world and one of the second story's rooms each have some
     get active() { return root.classList.contains('on'); },
     padUsed() { if (!padSeen || root.classList.contains('on')) pad(); },   // main.js: a controller button pressed
     // A smooth steer from the stick, or null when it isn't being used (the keys' steer then stands).

@@ -1857,7 +1857,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       slide((x - innerWidth / 2 - now.panel / 2) * m, -(y - innerHeight / 2 - innerHeight * drop()) * m);
     } else if (view.zoom > was) view.off.multiplyScalar(Math.max(0, 1 - (view.zoom - was) / Math.max(0.001, wide - was)));
   }
-  const drop = () => look ? 0 : innerHeight <= 480 && innerWidth > innerHeight ? 0.09 : 0.03;   // how far under the middle the bike sits (a phone on its side: under the numbers)
+  const tall = () => innerWidth <= 720 && innerHeight > innerWidth;   // a phone held upright: the list under the bike
+  const drop = () => look ? 0 : tall() ? (play ? 0 : -0.17) : innerHeight <= 480 && innerWidth > innerHeight ? 0.09 : 0.03;   // how far under the middle the bike sits (a phone on its side: under the numbers)
   const middle = to => to.copy(MID).setY((onRider ? 0.85 : MID.y) + bike.position.y);
   const drawn = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
   // A tap or click on the bike goes to that spot, closer each time; off the bike, back to the whole of it.

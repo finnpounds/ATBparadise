@@ -65,7 +65,7 @@ export function createInput({ settings = {}, touch = null } = {}) {
       };
     },
     // The kendama, as activities.js hands it to kendama.js.
-    dama: () => ({ x: I.stick.x, y: I.stick.y, toss: !!(now[0] || k('Space')), flip: !!(now[2] || k('KeyR')), alt: !!(now[3] || k('KeyF')), inward: !!(now[4] || k('KeyQ')), stall: !!(now[5] || k('KeyE')) }),
+    dama: () => ({ x: I.stick.x, y: I.stick.y, toss: !!(now[0] || now[7] || k('Space')), flip: !!(now[2] || k('KeyR')), alt: !!(now[3] || k('KeyF')), inward: !!(now[4] || k('KeyQ')), stall: !!(now[5] || k('KeyE')), down: !!now[6] }),
     rumble(strong, weak, ms) { if (settings.rumble !== false && using === 'pad') try { pad?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak })?.catch?.(() => {}); } catch { /* a pad with no motors */ } },
     dispose() { for (const f of off) f(); },
   };

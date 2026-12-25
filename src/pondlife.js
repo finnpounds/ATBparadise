@@ -122,7 +122,7 @@ export function createPondlife({ scene, bike, state, sound, camera, earn, ripple
     flyU.much.value += (much - flyU.much.value) * Math.min(1, dt * 0.6);
     flies.visible = flyU.much.value > 0.01; if (below) below.visible = flies.visible;
     if (!flies.visible) return;
-    flyU.time.value += dt; flyU.px.value = innerHeight * Math.min(devicePixelRatio, 2) / (2 * Math.tan(camera.fov * Math.PI / 360)) * 0.5;
+    flyU.time.value += dt; flyU.px.value = innerHeight * Math.min(devicePixelRatio, 2) / (2 * Math.tan(camera.getEffectiveFOV() * Math.PI / 360)) * 0.5;
     const e = camera.position, P = F.pos;
     let moved = 0;
     for (let n = 0; n < FLIES && moved < (HOME ? 40 : 24); n++) {   // a few a frame go round again, so a fast ride costs no more than a slow one
