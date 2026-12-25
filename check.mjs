@@ -4,7 +4,7 @@ import * as world from './src/world.js';
 import { createBike, stepBike, NEUTRAL, cruisePedal, WHIP_AIR } from './src/physics.js';
 import { MAPS, OPEN, MAP_ID } from './src/maps.js';
 import { layUndergrowth } from './src/flora.js';
-import { slamBerms, lightBerms, calmBerms, skidBerms, flow } from './tools/slam.mjs';
+import { slamBerms, lightBerms, calmBerms, skidBerms, lineBerms, leaveBerms, flow } from './tools/slam.mjs';
 import * as U from './src/unlimited.js';
 import { freshWind, stepWind, windAt, exposure, fromWord } from './src/wind.js';
 import { stepWeather, forecast } from './src/weather.js';
@@ -526,6 +526,14 @@ if (world.LIFTS.length) {
       console.log(`A half-second skid in a berm at 29 km/h: kicks out ${mid('kick').toFixed(0)} degrees, back in line ${mid('back').toFixed(2)} s after, keeps ${Math.round(mid('keeps') * 100)}% of the speed`);
       expect(mid('keeps') > 0.85 && mid('kick') > 25 && mid('back') < 0.5, 'a little skid in a berm should kick the back out, come back in line and keep the speed');
     }
+  }
+  // Steering in one and out of one (Finn, 2026-12-25: "it's like hard to turn in the direction that you want to go"; in it "you should be able to steer up and down like a little bit ... but it should hold you").
+  if (BERMS.filter(b => b.p.length >= 12).length >= 12) {
+    const mid = a => [...a].sort((x, y) => x - y)[a.length >> 1], low = lineBerms(world, P, 8, 1), high = lineBerms(world, P, 8, -0.5), up = a => mid(a.filter(r => r.up !== null).map(r => r.up)), kept = a => a.filter(r => r.held).length / a.length;
+    const tight = mid(leaveBerms(world, P, 8, 0.6, 1, 4)), away = mid(leaveBerms(world, P, 8, 1, -1, 4));
+    console.log(`In a berm at 29 km/h the stick moves the bike ${(up(high) - up(low)).toFixed(1)} m up and down the bank, held on ${Math.round(100 * Math.min(kept(low), kept(high)))}% of them; leaving one, 0.6 s after the stick moves it has turned ${tight.toFixed(0)} degrees tighter or ${away.toFixed(0)} away`);
+    expect(up(high) - up(low) > 0.8 && Math.min(kept(low), kept(high)) > 0.8, 'a berm does not let the bike be steered up and down it, or does not hold it');
+    expect(tight > 20 && away > 15, 'leaving a berm the bike does not go where it is steered');
   }
   // Linked banks (Finn, 2026-12-24, of the desert: "super like swoopy ... with the banking mechanics just absolutely perfectly dialed"): whole lines from end to end, no
   // brakes, eyes on the line or the stick right over in every bend: nobody comes off, stops, crashes or hits a thing, and the speed carries.
