@@ -2,6 +2,8 @@
 
 How sounds are made, how loud, Finn's verdicts.
 
+- Late sound can be a late page (2026-12-25, Finn, with the fix below live: "sound glitch is still present, heavy lag"). Safari's page was spending about a quarter of its time redrawing the minimap's icons (docs/speed.md, "The maps' icons");
+  a frame that is late makes every sound it starts late. Finn's verdict on the fix still to come.
 - Sounds that got stuck, and sounds that broke up (Finn, 2026-12-24: "I skidded, and then I just entered a cutscene, and the skid sound just like persisted ... really take a pass on sound glitches"; "I'm experiencing a lot of the audio lagging", on the Mac's own speakers).
   **Stuck.** A long sound (skid, brakes, wind, the hum of knobs, hull, burner, fire, crowd) kept the last volume it was given, and a story scene that took over stopped calling `sound.update` without calling `quiet()`. Now each long sound is on a volume that has to be asked for every frame (`fed` in soundwake.js):
   0.7 s after the last asking it fades out by itself, on the audio clock, whoever took over. All of riding goes through one such volume (`ride` in sound.js), and `ambient()`, which a held scene of the world still calls, silences it after two frames without `update()`. A new long sound must be `fed`, or go through `ride`.

@@ -8,7 +8,7 @@
 // small dot until you zoom in enough to part them; names show once zoomed in (most important first, none overlapping), and
 // whatever is under the pointer or cursor always gets a card with its whole name.
 import * as world from './world.js';
-import { drawLifts, drawShape, LIFT_COLOR, shapePicture, SHAPES } from './minimap.js';
+import { drawIcon, drawLifts, drawShape, LIFT_COLOR, shapePicture, SHAPES } from './minimap.js';
 import { careWord } from './plows.js';
 import { legend } from './pad.js';
 import * as US from './units.js';
@@ -223,12 +223,7 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
         ctx.lineWidth = m.icon ? dot / 2.5 : dot / 4;
         ctx.fill(); ctx.stroke();
         if (m.icon) {                         // a place to play: its icon in a ringed white disc
-          ctx.font = `${Math.round(dot * 2.2)}px system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif`;
-          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillStyle = '#000';
-          ctx.fillText(m.icon, x, y + dot * 0.1);
-          ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
-          ctx.font = font;
+          drawIcon(ctx, m.icon, x, y + dot * 0.1, Math.round(dot * 2.2));
         }
       }
       // Names: the workshops and goals from the start, everything once zoomed in to 2.5x; a name that would cover another is left
