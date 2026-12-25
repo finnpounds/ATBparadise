@@ -1,6 +1,6 @@
 // What stands in the Square that a footprint and a height don't say, by hand (squareMesh.js calls it): towers, columns, steps, the
 // gate, the statue, the kiosk's roof, and the bridges over the river.
-import { STEPS } from './city.js';
+import { STEPS, STAND, CHESS } from './city.js';
 const STONE = 0xd9d2c0, WHITE = 0xf0ebdf, BRICK = 0x9a5b4a, IRON = 0x26282b, SLATE = 0x4d5058, COPPER = 0x7fa893, BRONZE = 0x7a6040, GOLD = 0xd9b04a, NONE = [0, 0, 0, 0];
 
 // Things put down round one spot, facing `yaw`: u to its left hand, v the way it faces, up in metres over y.
@@ -34,7 +34,7 @@ function cupola(K, h, s, tall, dome) {
   const d = q + 0.5 + tall * 0.2; K.box(0, 0, d, s * 0.92, 0.35, s * 0.92, WHITE); K.drum(0, 0, d + 0.35, tall * 0.1, s * 0.36, s * 0.35, 8, WHITE); let r = s * 0.42, y = d + 0.35 + tall * 0.1; for (let i = 0; i < 4; i++) { const r1 = s * 0.42 * Math.cos((i + 1) / 4.4 * 1.57), t = s * 0.44 * (Math.sin((i + 1) / 4.4 * 1.57) - Math.sin(i / 4.4 * 1.57)); K.drum(0, 0, y, t, r, r1, 10, dome); r = r1; y += t; } K.drum(0, 0, y - 0.1, tall * 0.16, s * 0.1, s * 0.09, 8, WHITE); K.drum(0, 0, y - 0.1 + tall * 0.16, tall * 0.12, s * 0.12, 0, 8, dome); K.drum(0, 0, y + tall * 0.27, 1.4, 0.07, 0.04, 5, GOLD);
 }
 
-export function landmarks({ C, of, high, CROSSINGS, deckAt }) {
+export function landmarks({ C, CITY, of, high, land, BUILDINGS, CROSSINGS, deckAt }) {
   const at = (x, z, yaw, y = high(x, z)) => kit(of(x, z).house, x, z, yaw, y), house = id => { const b = C.buildings.find(q => q.id === id); let y = -Infinity; for (let i = 0; i < b.p.length; i += 2) y = Math.max(y, high(b.p[i] / 10, b.p[i + 1] / 10)); return { b, y, eave: y + b.h }; };
   for (const c of CROSSINGS) if (c.style === 'river') bridge(c, of(c.x, c.z).house, deckAt);
   // The kiosk: a green copper roof with deep eaves and its name standing on the ridge; beside it the way down to trains that no longer stop here.
@@ -52,9 +52,35 @@ export function landmarks({ C, of, high, CROSSINGS, deckAt }) {
   { const { eave } = house('266-20'), yaw = Math.atan2(-0.985, -0.172), K = at(321.9, -273.9, yaw, eave), S = 0x5a4c4a, R = 0x8a4f42; K.gable(0, 17, -0.2, 19, 12, 50, S, 0x9c5f4c); K.gable(0, -34, -0.2, 17, 10, 22, S, 0x9c5f4c); K.hall(0, -14, -3, 15, 17, 15, 0x9c5f4c, 5, 8); K.box(0, -14, 14, 16.4, 0.8, 16.4, STONE); for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { K.box(a * 7.2, -14 + b * 7.2, -3, 2.2, 21, 2.2, 0x8d5346); K.drum(a * 7.2, -14 + b * 7.2, 18, 5, 1.7, 0, 4, S); } let r = 11, y = 14.8; for (let i = 0; i < 5; i++) { const r1 = r - 1.9; K.drum(0, -14, y, 4.6, r, r1, 4, i % 2 ? R : S); r = r1; y += 4.6; } K.box(0, -14, y, 3, 0.5, 3, GOLD); for (const [a, b] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { K.box(a * 8.4, -14 + b * 8.4, 15.4, 3.2, 3.6, 3.2, WHITE); K.drum(a * 8.9, -14 + b * 8.9, 16.4, 0.1, 0.1, 0.1, 6, IRON); K.drum(a * 8.4, -14 + b * 8.4, 19, 2.6, 2.6, 0, 4, S); } }
   { const { eave } = house('319-19'), K = at(-38.4, -110.1, Math.atan2(0.987, -0.159), eave); K.hall(0, 21, -10, 7.4, 15, 7.4, 0xcdbb98, 5, 7); steeple(K, 0, 21, 5, 7.4, 27, 0x6a4a42); }
   { const { eave } = house('319-8'), K = at(-139.5, -178.6, Math.atan2(0.537, -0.843) + 1.571, eave); K.hall(0, 0, -10, 7, 16, 7, 0xa9b4ae, 5, 6); K.box(0, 0, 6, 7.8, 0.6, 7.8, WHITE); K.box(0, 0, 6.6, 5, 4, 5, 0xa9b4ae); K.box(0, 0, 7.4, 5.1, 2.2, 1.6, 0x46565a); K.box(0, 0, 7.4, 1.6, 2.2, 5.1, 0x46565a); K.box(0, 0, 10.6, 5.8, 0.4, 5.8, WHITE); K.drum(0, 0, 11, 2.4, 2.6, 0.3, 4, SLATE); K.drum(0, 0, 13.4, 1.4, 0.07, 0.04, 5, GOLD); }
+  // Two plain walls the student leans a bike on: the library's old cellar, bricked up, and the end of Harvard Hall.
+  const onWall = (x, z, w, tall, color, more) => { let best = null; for (const o of CITY.houses) for (let r = o.rings[0], i = 0; i < r.length; i += 2) { const ax = r[i], az = r[i + 1], ex = r[(i + 2) % r.length] - ax, ez = r[(i + 3) % r.length] - az, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1))), qx = ax + ex * t, qz = az + ez * t, d = Math.hypot(x - qx, z - qz); if (!best || d < best[0]) best = [d, qx, qz]; } const [, qx, qz] = best, K = at(qx, qz, Math.atan2(x - qx, z - qz)); K.box(0, 0.02, -0.4, w, tall + 0.4, 0.2, color); K.box(0, 0.05, tall, w + 0.3, 0.22, 0.36, STONE); more?.(K); };
+  const S = C.study; if (S) { onWall(S.cellarwall.x, S.cellarwall.z, 7, 3.7, 0xb9ae98, K => { for (const e of [-1, 1]) for (let i = 0; i < 4; i++) K.box(e * (3.1 - (i % 2) * 0.15), 0.06, i * 0.92, 0.75, 0.86, 0.2, 0xc8bea8); }); onWall(S.registrar.x, S.registrar.z, 4.6, 3.5, 0x9a5b4a); }
+  for (const [x, z, a] of CHESS) { const K = at(x, z, a); K.box(0, 0, 0, 0.34, 0.7, 0.34, 0xa8a498); K.box(0, 0, 0.7, 0.95, 0.09, 0.95, 0xc4c0b6); for (let i = 0; i < 8; i++) for (let j = i % 2; j < 8; j += 2) K.box(-0.315 + i * 0.09, -0.315 + j * 0.09, 0.79, 0.09, 0.006, 0.09, 0x3a3d40); for (const e of [-1, 1]) { K.box(0, e * 0.85, 0, 0.42, 0.44, 0.42, 0xb0aca4); for (let i = 0; i < 4; i++) K.box(-0.27 + i * 0.17 + dent(i + x) * 0.05, e * (0.2 + dent(i * 3 + x) * 0.1), 0.79, 0.045, 0.1 + dent(i + z) * 0.06, 0.045, e > 0 ? 0xf0ebdf : 0x2a2624); } }
+  { const b = BUILDINGS.find(q => q.own === 'observatory'); if (b) { const y = land(b.x, b.z), K = kit(of(b.x, b.z).house, b.x, b.z, 1.571, y); observatory(K); } }
+  stadium(of, land);
   for (const [id, x, z, s, tall, dome] of TOWERS) { const { b, eave } = house(id), K = at(x, z, 1.571 + 0.4, eave + (b.up ?? 0) * 0.6); cupola(K, 0, s, tall, dome); }
 }
 const TOWERS = [['424-3', 38, 338, 8.6, 34, 0x4a7396], ['437-13', -201, 422, 8.2, 32, 0x7fa893], ['513-3', 312, 634, 8.8, 36, 0xa5342b]];   // [house, x, z, how wide, how high, the dome]
+const dent = n => { const s = Math.sin(n * 78.2 + 1.3) * 43758.5; return s - Math.floor(s); };
+// The Observatory: a stone house with a copper dome, its slit open and the telescope looking out. It faces +v; its door is there.
+function observatory(K) {
+  K.box(0, 0, -0.6, 8.6, 1, 9.6, STONE); K.hall(0, 0, 0.4, 8, 4.6, 9, 0xd9cdb2, 5, 5); K.box(0, 0, 5, 8.8, 0.45, 9.8, WHITE); K.box(0, 4.6, 0, 1.5, 2.6, 0.2, 0x5b3a22); K.box(0, 4.68, 2.75, 1.9, 0.3, 0.4, WHITE); for (const e of [-1, 1]) K.box(e * 1.1, 4.66, 2, 0.2, 0.34, 0.2, 0xf6d58a, 1); K.box(0, 5, -0.1, 2.4, 0.2, 1, STONE);
+  K.drum(0, 0, 5.45, 1.5, 3.7, 3.7, 16, 0xd9cdb2); K.drum(0, 0, 6.95, 0.3, 3.95, 3.95, 16, WHITE); let r = 3.75, y = 7.25; for (let i = 0; i < 6; i++) { const a = (i + 1) / 6 * 1.5, r1 = 3.75 * Math.cos(a), t = 3.75 * (Math.sin(a) - Math.sin(a - 0.25)); K.drum(0, 0, y, t, r, r1, 16, i % 2 ? 0x86b09a : COPPER); r = r1; y += t; }
+  for (let i = 1; i < 6; i++) { const a = i / 6 * 1.4; K.box(0, 3.78 * Math.cos(a), 7.1 + 3.75 * Math.sin(a), 1, 0.75, 0.5, 0x1f2430); } K.box(0, 3.1, 9.2, 0.55, 0.55, 3.4, 0xe6dfcc); K.box(0, 4.8, 9.12, 0.72, 0.72, 0.5, 0x7a6040);
+}
+// The stadium's horseshoe, laid as bands of seats over the bank the land has there (STAND in city.js; the generator raises it), and the arcade round the back.
+function stadium(of, land) {
+  const S = STAND, line = []; for (let v = S.south; v > S.north; v -= 6) line.push([-1, 0, v]); for (let a = 0; a <= 24; a++) line.push([-Math.cos(a / 24 * Math.PI), -Math.sin(a / 24 * Math.PI), S.north]); for (let v = S.north + 6; v <= S.south; v += 6) line.push([1, 0, v]);
+  const at = ([a, b, v], d, up = 0) => { const x = S.x + a * (S.half + d), z = S.z + v + b * (S.half + d); return [x, land(x, z) + up, z]; };
+  for (let i = 0; i + 1 < line.length; i++) {
+    const p = line[i], q = line[i + 1], [mx, , mz] = at(p, 10), to = of(mx, mz).house, aisle = i % 6 === 3;
+    for (let d = 0.4; d < 20.5; d += 1.34) { const n = Math.round(d / 1.34); to.quad(at(p, d, 0.06), at(q, d, 0.06), at(q, d + 1.34, 0.06), at(p, d + 1.34, 0.06), aisle ? 0xd8d2c2 : n % 2 ? 0xb9b3a4 : [0xa5544a, 0xb0a998, 0xb0a998][(i >> 1) % 3]); }
+    const P = at(p, 20.4), Q = at(q, 20.4), O = at(p, 26.4), R = at(q, 26.4), y = Math.max(P[1], Q[1]) + 0.1, g0 = at(p, 28)[1] - 0.6, g1 = at(q, 28)[1] - 0.6, up = (a, h) => [a[0], h, a[2]], low = (a, g, h) => [a[0], g + h, a[2]];
+    to.quad(up(P, y), up(Q, y), up(R, y), up(O, y), 0xc8c2b2); to.quad(low(R, g1, 0), low(O, g0, 0), up(O, y), up(R, y), 0xc2b9a4);
+    const mix = (t, h) => [O[0] + (R[0] - O[0]) * t + p[0] * 0.05, h, O[2] + (R[2] - O[2]) * t + p[1] * 0.05], g = Math.max(g0, g1) + 0.6; to.quad(mix(0.8, g), mix(0.2, g), mix(0.2, y - 2.6), mix(0.8, y - 2.6), 0x4a463e); to.tri(mix(0.8, y - 2.6), mix(0.2, y - 2.6), mix(0.5, y - 1.3), 0x4a463e);
+  }
+  for (const e of [-52, 60]) { const x = S.x, z = S.z + (e < 0 ? -34 : 52), K = kit(of(x, z).house, x, z, 0, land(x, z)); K.box(0, 0, 0, 0.2, 3, 0.2, GOLD); K.box(0, 0, 3, 5.8, 0.16, 0.16, GOLD); for (const u of [-2.9, 2.9]) K.box(u, 0, 3, 0.16, 6, 0.16, GOLD); }
+}
 // A brick bridge on three arches, the middle one the widest, with a stone string and a parapet of brick and stone.
 function bridge(c, to, deckAt) {
   const { len: L, w: W, a, heading } = c, s = Math.sin(heading), k = Math.cos(heading), P = (u, v, y) => [a[0] + s * u + k * v, y, a[1] + k * u - s * v], half = W / 2, foot = 5.5, N = 72;

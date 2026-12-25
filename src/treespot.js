@@ -22,7 +22,7 @@ const free = (x, z, room = 0.35) => !world.blocked(x, z, 0, world.height(x, z), 
 export function layTree() {
   const G = world.GARAGE;
   if (TREE || !G) return TREE;
-  const { height, surfaceAt } = world, home = Math.atan2(G.face[0], G.face[1]);
+  const { height } = world, surfaceAt = (x, z) => [1, 3, 4].includes(world.CITY?.kindAt(x, z)) ? 'grass' : world.surfaceAt(x, z), home = Math.atan2(G.face[0], G.face[1]);
   const shed = Object.values(G.shed ?? {}).filter(Array.isArray), hand = BY_HAND[MAP_ID];
   // How good a spot is: Infinity where it can't go, else how much earth would show under one end, and how far off home it is.
   const cost = (x, z, a, strict) => {

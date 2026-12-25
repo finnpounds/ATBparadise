@@ -5,7 +5,8 @@
 // build_homespoke.mjs: level squares (SQ), trails held to a grade, then the ground fitted to all of them; the city's own ground is held as it is.
 import { readFileSync, writeFileSync } from 'fs';
 import { bikePark, dice } from './bikepark.mjs';
-import { CITY_SPOTS } from './harvard_places.mjs';
+import { STAND, standD } from '../src/city.js';
+import { CITY_SPOTS, SPOTS, OPEN } from './harvard_places.mjs';
 const NAME = 'Square Taper';
 const HALF = 1000, CELL = 4, N = (2 * HALF) / CELL + 1;
 const C = JSON.parse(readFileSync(new URL('./harvard_city.json', import.meta.url)));
@@ -149,6 +150,8 @@ const SPEC = [
   { n: 'Office Hours', k: 'dirt', w: 1.6, g: 0.08, sway: 1, roll: 1, v: ['Harvard Street', [640, 204], [664, 290], [624, 366], 'Massachusetts Avenue South', [590, 440]] },
   { n: 'Reading Period', k: 'dirt', w: 1.6, g: 0.08, sway: 1, roll: 1, v: ['Massachusetts Avenue South', [420, 312], [398, 400], [448, 490], [426, 566], 'Port Road', [440, 628]] },
   { n: 'Head of the Charles', k: 'gravel', w: 1.7, g: 0.06, draw: 'bank' },
+  { n: 'Kickoff', k: 'gravel', w: 1.8, g: 0.08, v: ['North Harvard Street', [-540, 712], [-576, 706], [-612, 696], [-645, 700], 'Far Shore', [-671, 697]] },
+  { n: 'Game Day', k: 'dirt', w: 2, g: 0.1, park: 'flow', v: ['Kickoff', [-612, 696], [-596, 668], [-589, 630], [-591, 596], [-603, 580], [-612, 592], [-612, 622], [-612, 650], [-622, 660], [-635, 648], [-636, 610], [-633, 584], [-618, 572]] },
   { n: 'Late Pass', k: 'dirt', w: 1.6, g: 0.10, sway: 1, roll: 1, v: ['Soldiers Field Road', [-660, 220], [-720, 280], [-760, 380], [-740, 470], 'Far Shore', [-800, 500]] },
 ];
 const TURNR = { road: 11, gravel: 10, dirt: 7.5, rock: 9 };
@@ -413,13 +416,15 @@ if (process.argv[2] === 'stat') {
 }
 
 // ---------- what the game reads ----------
+// The stadium: a horseshoe of stands round a field, open to the south, a bank thirty feet high that can be ridden up (src/city.js has the same shape for the drawing).
+const stand = (x, z) => { const d = standD(x, z); return d <= 0 || d > STAND.deep + 2.5 ? 0 : STAND.high * Math.min(1, d / (STAND.deep - 2)) ** 1.35; };
 const SIZE = 2 * HALF, FINE = 2, n = SIZE / FINE + 1, h = new Float32Array(n * n);
 for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {       // sampled with a small blur, which hides the 4 m facets; the city's own ground as it is
   const x = i * 2 - HALF, z = j * 2 - HALF;
   let y = (at(H, x, z) * 2 + at(H, x - 1.5, z) + at(H, x + 1.5, z) + at(H, x, z - 1.5) + at(H, x, z + 1.5)) / 6;
   if (x > -420 && x < 460 && z > -520 && z < 670) { const d = cityIn(x, z); if (d > -8) y = mix(y, cityY(x, z), ss((d + 8) / 8)); }
   if (x < 260 && z > -90) { const d = riverIn(x, z); if (d > -1.5) y = Math.min(y, -0.7 - Math.max(0, d) * 0.32 < -3.4 ? -3.4 : -0.7 - Math.max(0, d) * 0.32); }     // the river's bed, under walls a boat can come up to
-  h[j * n + i] = y;
+  h[j * n + i] = y + stand(x, z);
 }
 for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const [d, l] = which(i * 2 - HALF, j * 2 - HALF); if (d < 1) h[j * n + i] = Math.min(h[j * n + i], bedAt(l, d)); }
 let lo = 1e9;
@@ -464,6 +469,7 @@ const BUILDINGS = Object.entries(CITY_SPOTS).map(([k, [x, z]]) => {
   SHOP[k] = { door: [r2(qx), r2(qz)], face: u.map(r2), id };
   return { x: r2(qx - u[0] * W / 2), z: r2(qz - u[1] * W / 2), w: W, d: W, h: 4, own: 'city', city: k, sign: LOOK[k], face: u.map(v => +v.toFixed(3)), door: [r2(qx), r2(qz)], roof: 'none', color: 0x8a4a3a };
 });
+BUILDINGS.push({ x: -584, z: -729, w: 9, d: 8, h: 7, own: 'observatory', face: [1, 0], door: [-579.5, -729], roof: 'none', color: 0xd9cdb2 });   // the Observatory, drawn by src/squareLandmarks.js
 console.log('shops', SHOP);
 // ---------- the way down: berms, tables and rollers ----------
 const berms = [], jumps = [];
@@ -479,14 +485,15 @@ const isShop = ({ p, t, use, id }) => { let x = 0, z = 0; for (let i = 0; i < p.
 const byRoad = l => { let n = 0; for (let i = 0; i < l.length; i += 2) if (C.roads.some(q => ringD(Array.isArray(q[0]) ? q[0] : q, l[i], l[i + 1]) > -12)) n++; return n > l.length / 6; };
 const ints = r => r.map(v => Math.round(v * 10));             // a ring in decimetres
 const city = {
-  crop: C.crop, about: C.about,
+  crop: C.crop, about: C.about, study: Object.fromEntries(['cellarwall', 'registrar'].map(k => [k, JSON.parse(readFileSync(new URL('./harvard_study.json', import.meta.url)))[k]])),
   buildings: C.buildings.map(({ p, holes, eave, top, ...b }) => ({ ...b, top, p: ints(p), ...(isShop({ ...b, p }) && { shop: 1 }), ...(holes?.length && { holes: holes.map(ints) }), ...(DRAWN.roofs[b.id] ?? { h: eave }) })),
-  ground: DRAWN.ground, fence: C.lines.fence.filter(byRoad).map(ints), hedge: C.lines.hedge.map(ints),
+  ground: DRAWN.ground, fence: C.lines.fence.filter(l => byRoad(l) && !(ringD(SHOPS, l[0], l[1]) > 0 && Math.hypot(l[0] + 10, l[1] - 25) > 16)).map(ints), hedge: C.lines.hedge.map(ints),
   marks: Object.fromEntries(Object.entries(C.marks).map(([k, l]) => [k, l.map(ints)])),
   lamps: C.lamps,
 };
 // The City's trees that would stand in one of the made-up trails along the bank are felled.
 const byTrail = (x, z) => PATHS.some(p => !p.s && p.line.some((q, i, l) => { if (!i) return false; const [ax, az] = l[i - 1], dx = q[0] - ax, dz = q[1] - az, t = cl(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1); return Math.hypot(ax + dx * t - x, az + dz * t - z) < 3; }));
+const opened = (x, z) => OPEN.some(([k, side, back, front]) => { const [a, b, f] = SPOTS[k], dx = x - a, dz = z - b, u = dx * Math.cos(f) - dz * Math.sin(f), v = dx * Math.sin(f) + dz * Math.cos(f); return Math.abs(u) < side && v > -back && v < front; });
 const treeSize = d => r2(cl(0.55 + d * 0.035, 0.6, 1.7));
 const sq = k => [SQ[k][0], SQ[k][1]];
 const places = {
@@ -529,7 +536,7 @@ const out = {
   ledge: { hex: 0x8a8578, from: 0.8, to: 1.7 }, verge: 0.22, name: NAME, size: SIZE, cell: FINE, base: r2(lo), steeper: 1, height: Buffer.from(dm.buffer).toString('base64'),
   paths: PATHS.map(p => ({ k: p.k, w: p.w, n: p.n, p: f(p.line), ...((p.park || p.k === 'gravel') && { c: 1 }), ...(p.street && { s: 1 }) })),
   water: [...LAKES.map(l => ({ n: l.n, y: r2(l.y - lo), p: f(lakePoly(l)) })), { n: 'the Charles', y: r2(-lo), p: C.river.map(r1) }, { n: 'the Bay', y: r2(-lo), p: f(sea), deep: true }],
-  open: open.map(o => ({ ...o, p: f(o.p) })), jumps, berms, biomes, rocks: [], trees: C.trees.filter(([x, z]) => !byTrail(x, z)).map(([x, z, d], i) => [x, z, treeSize(d), hash(i, 7) < 0.04 ? 0 : 1]), places, credit: 'Harvard Square: City of Cambridge GIS open data, gathered by Open Cambridge. The country round it is made up.',
+  open: open.map(o => ({ ...o, p: f(o.p) })), jumps, berms, biomes, rocks: [], trees: C.trees.filter(([x, z]) => !byTrail(x, z) && !opened(x, z)).map(([x, z, d], i) => [x, z, treeSize(d), hash(i, 7) < 0.04 ? 0 : 1]), places, credit: 'Harvard Square: City of Cambridge GIS open data, gathered by Open Cambridge. The country round it is made up.',
 };
 writeFileSync(new URL('../src/harvard.js', import.meta.url), '// Generated by tools/build_harvard.mjs. Do not edit by hand.\nexport default ' + JSON.stringify(out) + ';\n');
 console.log('berms', berms.length, 'jumps', jumps.length, 'lowest', r1(lo), 'trees', out.trees.length, 'MB', (JSON.stringify(out).length / 1e6).toFixed(2));

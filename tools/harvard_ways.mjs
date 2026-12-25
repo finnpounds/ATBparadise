@@ -27,6 +27,11 @@ const study = {};
 for (const [k, [x, z, face]] of Object.entries(SPOTS)) { study[k] = { x, z, face: +face.toFixed(3) }; if (!free(x, z, 0.5)) console.log('IN THE WAY at', k, w.blocked(x, z, 0, undefined, 0.5)); }
 for (const [k, W] of Object.entries(WAYS)) {
   let l;
+  if (W.water) {                                                              // down the river beside a way, `off` metres out from the bank
+    const R = study[W.water].route, out = []; for (const [x, z] of R) { let best = null; for (let a = 0; a < 48; a++) for (let r = 6; r < 60; r += 1) { const X = x + Math.cos(a / 7.639) * r, Z = z + Math.sin(a / 7.639) * r; if (w.surfaceAt(X, Z) === 'water') { if (!best || r < best[0]) best = [r, Math.cos(a / 7.639), Math.sin(a / 7.639)]; break; } } if (best) out.push([x + best[1] * (best[0] + W.off), z + best[2] * (best[0] + W.off)]); }
+    let s = out; for (let k = 0; k < 14; k++) s = s.map((p, i) => i && i < s.length - 1 ? [0, 1].map(q => (s[i - 1][q] + p[q] * 2 + s[i + 1][q]) / 4) : p);
+    study[k] = { route: spaced(s, 8) }; console.log(k, study[k].route.length, 'points', study[k].route.every(p => w.surfaceAt(...p) === 'water') ? 'all on the water' : 'NOT ALL ON THE WATER'); continue;
+  }
   if (W.on) { const p = w.PATHS.find(q => q.name === W.on).pts, P = Array.from({ length: p.length / 2 }, (_, i) => [p[2 * i], p[2 * i + 1]]), nearest = q => P.reduce((b, r, i) => Math.hypot(r[0] - q[0], r[1] - q[1]) < Math.hypot(P[b][0] - q[0], P[b][1] - q[1]) ? i : b, 0), i = nearest(W.from), j = nearest(W.to); l = i < j ? P.slice(i, j + 1) : P.slice(j, i + 1).reverse(); }
   else { l = []; for (let i = 0; i + 1 < W.by.length; i++) { const s = pulled(find(W.by[i], W.by[i + 1])); l.push(...(i ? s.slice(1) : s)); } }
   const route = spaced(l); study[k] = { route };

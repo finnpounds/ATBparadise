@@ -803,7 +803,7 @@ function* tileSteps(tx, tz, cell) {
     // ice is flat and goes on past the edge, the skirt lies out flat over the next tile's ice instead.
     if (edge && world.isFrozen() && world.surfaceAt(x, z) === 'ice' && world.surfaceAt(Math.min(tx + TILE, Math.max(tx, x)), Math.min(tz + TILE, Math.max(tz, z))) === 'ice') edge = false;
     else if (edge) { x = Math.min(tx + TILE, Math.max(tx, x)); z = Math.min(tz + TILE, Math.max(tz, z)); pos.setX(i, x); pos.setZ(i, z); }
-    pos.setY(i, world.height(x, z, false) - (edge ? 6 : 0) - (world.CITY ? world.CITY.sunk(x, z) : 0));   // the ground, under any bridge deck
+    pos.setY(i, world.height(x, z, false) - (edge ? 6 : 0) - (world.CITY ? world.CITY.sunk(x, z) * 2 : 0));   // the ground, under any bridge deck
     // Average the four surface cells around each corner so path edges blend instead of zigzagging.
     // Plain ground is green only in meadows; in the woods it is leaf litter with patches of moss.
     sum.setRGB(0, 0, 0);
@@ -1320,7 +1320,7 @@ if (houses) { scene.add(houses.group); window.houses = houses; }
   // the lot, where a town in view was a hundred and more, and as many again for its shadows.
   const walls = new THREE.Group(), tops = new THREE.Group();
   for (const b of world.BUILDINGS) {
-    if (b.city) continue;                                    // a shop in a real house of a city's (squareMesh.js)
+    if (b.city || b.own === 'observatory') continue;                                    // a shop in a real house of a city's (squareMesh.js)
     if (b.own && ourKinds?.has(b.own)) continue;             // one of our own draws itself (ownBuildings.js)
     if (dressedAs?.dressed(b)) continue;                     // or is dressed as a real house (dressed.js)
     const y = world.height(b.x, b.z);

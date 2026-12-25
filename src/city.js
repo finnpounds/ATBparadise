@@ -10,6 +10,11 @@ export const STEPS = [
   { x: 212.5, z: -27.5, yaw: 2.917, w: 42, deep: 3.4, run: 7, rise: 2.2, n: 11 },        // the library's
   { x: 226.6, z: -129.6, yaw: -0.229, w: 15, deep: 3.6, run: 3.6, rise: 1.0, n: 5 },     // the church's
 ];
+// The stadium over the river: the middle of its field, half its width, how far the stands run south and north of the middle, how deep and how high they are.
+export const STAND = { x: -612, z: 610, half: 34, south: 62, north: -10, deep: 22, high: 9 };
+export const standD = (x, z) => { const u = Math.abs(x - STAND.x), v = z - STAND.z; return v > STAND.south ? -1 : v > STAND.north ? u - STAND.half : Math.hypot(u, v - STAND.north) - STAND.half; };   // metres into the stands
+// The chess tables by the kiosk's far corner, [x, z, the way they stand].
+export const CHESS = [[20.5, 45.5, 0.4], [24.2, 47, 0.4], [27.9, 48.5, 0.4]];
 export const cityRing = (r, k = 0.1) => r.map(v => v * k);
 
 export function createCity(C) {
@@ -89,6 +94,7 @@ export function createCity(C) {
       }
     }
   }
+  for (const [x, z] of CHESS) { put({ post: [x, z, 0.8] }, x, z, x, z); dab(x, z, 2, k => { near[k] = 1; }); }
   const kindAt = (x, z) => { const k = at(x, z); return k < 0 ? 0 : kind[k]; };
   // How the ground lies over (or under) the map's own there, metres.
   function lie(x, z) {
@@ -122,6 +128,6 @@ export function createCity(C) {
     return best;
   }
   // How far the plain ground is let down under the city's own drawn one: 0 at its edge.
-  const sunk = (x, z) => { const k = at(x, z); if (k < 0 || !kind[k]) return 0; return x > -300 && x < 340 && z > -320 && z < 420 && !(x > 200 && z > 250) ? 1.6 : Math.min(1.6, Math.max(0, edge(x, z) - 1) * 0.35); };
-  return { C, houses, fronts, kindAt, lie, blocked, sunk, edge, at: (x, z) => kindAt(x, z) !== 0, cells: each => { for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (kind[j * W + i]) each((i + 0.5) / 2 + X0, (j + 0.5) / 2 + Z0, kind[j * W + i]); } };
+  const sunk = (x, z) => { const d = Math.abs(x - STAND.x) < 60 && Math.abs(z - STAND.z) < 70 ? standD(x, z) : 0; if (d > 1.5 && d < STAND.deep + 3) return 0.8; const k = at(x, z); if (k < 0 || !kind[k]) return 0; return x > -300 && x < 340 && z > -320 && z < 420 && !(x > 200 && z > 250) ? 1.6 : Math.min(1.6, Math.max(0, edge(x, z) - 1) * 0.35); };
+  return { C, houses, fronts, kindAt, lie, blocked, sunk, edge, at: (x, z) => kindAt(x, z) !== 0, cells: each => { for (let z = STAND.z - 74; z < STAND.z + 74; z++) for (let x = STAND.x - 62; x < STAND.x + 62; x++) { const d = standD(x, z); if (d > 0.4 && d < STAND.deep + 4.5) each(x, z, CONCRETE); } for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (kind[j * W + i]) each((i + 0.5) / 2 + X0, (j + 0.5) / 2 + Z0, kind[j * W + i]); } };
 }
