@@ -1,7 +1,7 @@
 // Chapter four, The Long Way Round: what its islands share. The four side islands off The Big Ring each have a small chapter of their own,
 // all numbered 4, taken in any order: a few repairs, who each lets go somewhere, and one thing Wren left there with a postcard that was
 // never posted. An island is a file like the others (lochring.js), run by repairs.js. An island told is noted in state.late (the rider's
-// save), by map id; the chapter itself stays 4, since where Wren is is not told yet. No rendering.
+// save), by map id; the chapter itself stays 4, and on the last of them told is Wren (wren.js). No rendering.
 import * as world from './world.js';
 import { MAPS } from './maps.js';
 import { PEOPLE } from './people.js';

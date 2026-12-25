@@ -13,6 +13,7 @@ import { CHAPTER, fixed, on, orderBook, partOf, murph, leavings, rubbish, props,
 import { westBench, DEPOT } from './firstday.js';
 import { TRAIN } from './scenes.js';
 import { createLongway } from './longwayMesh.js';
+import { createWren } from './wrenMesh.js';
 
 const flat = (color, more) => new THREE.MeshLambertMaterial({ color, flatShading: true, ...more });
 export const box = (g, w, h, d, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), flat(color)); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = true; g.add(m); return m; };
@@ -40,7 +41,7 @@ export function glow(color, size) {
 const WOOD = 0xb08a57, POST = 0x6a5038, GREEN = 0x2f5d46, CREAM = 0xf0e6cc, IRON = 0x2c3034;
 const plank = () => group(g => box(g, 0.28, 0.06, 2.1, WOOD));
 // A canvas work glove lying palm down, a stripe round its cuff; the fingers a little curled, as gloves dry.
-function glove(stripe) {
+export function glove(stripe) {
   const C = 0xe2b93b;
   return group(g => {
     box(g, 0.1, 0.035, 0.11, C, 0, 0.02, 0);
@@ -50,7 +51,7 @@ function glove(stripe) {
     box(g, 0.111, 0.043, 0.018, stripe, 0, 0.021, -0.078);
   });
 }
-const foldingChair = color => group(g => {
+export const foldingChair = color => group(g => {
   for (const s of [-1, 1]) { rod(g, 0.013, 0.62, 0xb9bec4, s * 0.24, 0.24, 0, 0.75); rod(g, 0.013, 0.62, 0xb9bec4, s * 0.24, 0.24, 0, -0.75); rod(g, 0.013, 0.5, 0xb9bec4, s * 0.24, 0.66, -0.25, -0.22); }
   box(g, 0.48, 0.025, 0.42, color, 0, 0.44, 0, -0.06); box(g, 0.48, 0.34, 0.02, color, 0, 0.74, -0.27, -0.22);
 });
@@ -167,7 +168,7 @@ function recumbent() {
 
 export function createRepairMesh({ scene, state, litterMesh }) {
   const R = world.REPAIRS ?? {};
-  const show = { door: null, tick: null, lamps: null, signal: null, lift: null, clock: null };      // what a cutscene has them do meanwhile (scenes.js); null: as they are
+  const show = { door: null, tick: null, lamps: null, signal: null, lift: null, clock: null, wren: null };      // what a cutscene has them do meanwhile (scenes.js); null: as they are
   if (!CHAPTER) return { frame() {}, show };
   const all = [], lamps = [], signs = [], planks = [];
   const put = (q, g, y = top(q.x, q.z)) => { g.position.set(q.x, y, q.z); g.rotation.y = q.yaw ?? 0; scene.add(g); all.push(g); return g; };
@@ -318,6 +319,7 @@ export function createRepairMesh({ scene, state, litterMesh }) {
   };
 
   const island = on(state) ? createLongway({ scene, state }) : null;   // a side island's own things (chapter four)
+  const wren = on(state) && CHAPTER.n === 4 ? createWren({ scene, state }) : null;       // and, at the last of them, Wren
   let was = '';
   function dress() {
     const p = id => on(state) ? partOf(state, id) : {}, ok = id => fixed(state, id);
@@ -348,6 +350,7 @@ export function createRepairMesh({ scene, state, litterMesh }) {
       if (show.signal != null && signal) for (const m of [eye, shine]) m.material.color.setHex(show.signal ? 0x39e07a : 0xff3322);
       tell();
       island?.(t, dark, cam);
+      wren?.frame(t, walker, cam, show.wren);
       const had = on(state) ? partOf(state, 'lamps').had ?? [] : [], all = fixed(state, 'lamps');
       lamps.forEach(({ bulb, h, pool }, i) => {
         const lit = show.lamps != null ? i < show.lamps : all || had.includes(i), k = lit ? dark : 0;

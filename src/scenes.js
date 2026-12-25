@@ -18,6 +18,7 @@ import { PEOPLE } from './people.js';
 import { anglers } from './fishing.js';
 import { CHAPTER } from './repairs.js';
 import { FIRST_DAY, TOWN, THIEF, BRIDGE } from './firstday.js';
+import { SPOT, off } from './wren.js';
 
 const R = world.REPAIRS ?? {}, HERE = MAP_ID === FIRST_DAY.map;
 const smooth = t => { const k = Math.max(0, Math.min(1, t)); return k * k * (3 - 2 * k); };
@@ -259,6 +260,19 @@ function train(S) {
   } }] };
 }
 
+// Sat down by Wren, on the last of chapter four's islands (wren.js; wrenMesh.js draws the two of you): two rods, and nothing biting.
+function wren(S) {
+  const y = ground(SPOT.x, SPOT.z), p = (r, a, up) => { const [x, z] = off(r, a); return [x, y + up, z]; }, on = S.show.wren = { look: false, back: false, bite: 0 };
+  const from = q => [q[0], Math.max(q[1], ground(q[0], q[2]) + 0.7), q[2]], beside = [p(0, -1.4, 1.05), p(0, 0, 0.9)];
+  // Beyond the water's edge the camera is over the water, as low as it can be.
+  const sea = (r, a, up) => { const q = p(r, a, up); return [q[0], Math.max(q[1], ground(q[0], q[2]) + 0.8), q[2]]; };
+  return { sun: 18.2, shots: [
+    { s: 5.6, from: from(p(0.2, -6.4, 2.1)), to: from(p(0.1, -5.2, 1.8)), look: p(0, 3, 0.9), near: 5, fov: 46, say: ['Wren', '“Did you bring your rod? No. I thought not. That one’s yours.”'], frame(t) { on.look = t > 0.8 && t < 4; } },
+    { s: 6, from: sea(3.4, 0.5, 1.25), to: sea(3.1, 0.7, 1.2), look: beside[0], fov: 40, say: ['Wren', '“You can hear the clock from here, if the wind’s right. I thought, well. Somebody’s got it.”'], frame(t) { on.look = t > 1.6 && t < 4.6; on.back = t > 2.2; } },
+    { s: 5.4, from: from(p(-0.9, -4.6, 1.6)), to: from(p(-1.2, -7.4, 2.7)), look: p(0, 4, 0.8), near: 6, fov: 50, title: 'The Long Way Round', sub: 'Nothing biting.', frame(t) { on.look = on.back = false; on.bite = t > 1 && t < 1.9 ? Math.sin((t - 1) / 0.9 * Math.PI) : 0; } },
+  ] };
+}
+
 // ---- The islands after it ----
 // n clear places for people round (x, z), r0 to r1 m off it.
 const round = (x, z, n, r0 = 0, r1 = 12) => {
@@ -435,5 +449,5 @@ const BIG_RING = {
 };
 
 // The scenes of the island you are on, by a repair's id (the chapters share some ids). The 4:10 goes by wherever a chapter calls it.
-export const SCENES = { ...{ tutorial: RINGHAM, wheelhouse: WRENCHBERG, fourwinds: BIG_RING }[MAP_ID], train };
+export const SCENES = { ...{ tutorial: RINGHAM, wheelhouse: WRENCHBERG, fourwinds: BIG_RING }[MAP_ID], train, ...(CHAPTER?.n === 4 && { wren }) };
 export const playable = id => id in SCENES;

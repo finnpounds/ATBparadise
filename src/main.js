@@ -120,6 +120,7 @@ import { createTouch } from './touch.js';
 import { createParty } from './party.js';
 import * as bestRide from './bestride.js';
 import { clear } from './workorder.js';
+import { PICTURE, YOURS, SEAT, here as wrenHere } from './wren.js';
 import { gathering, nextRide, tick as groupTick, finish as groupFinish, RIDERS as GROUP_N } from './groupride.js';
 import { applyTrailWork, jobHere, hasTool, finishJob, JOBS, tally as trailTally } from './trailwork.js';
 import { createDares, asks } from './dares.js';
@@ -2058,9 +2059,9 @@ function readBack() { try { return JSON.parse(sessionStorage.getItem('altbike.ba
 function crossings(port) {
   if (!mayLeave(state, MAP_ID)) return [{ label: 'Rail pass needed', note: 'Finish the first rides and the jobs here to earn a pass off the island', go() {} }];
   const back = readBack();
-  const next = repairs.headedFor(state), all = departures(MAP_ID, port, back), lines = all.filter(d => isleOpen(d.id)), shut = shutLines(state, all.filter(d => !isleOpen(d.id)).map(d => d.id));
+  const wren = repairs.lookFor(state), next = wren ? [wren] : repairs.headedFor(state), all = departures(MAP_ID, port, back), lines = all.filter(d => isleOpen(d.id)), shut = shutLines(state, all.filter(d => !isleOpen(d.id)).map(d => d.id));
   return [...lines.filter(d => next.includes(d.id)), ...lines.filter(d => !next.includes(d.id))].map(d => ({   // where the next work orders are comes first
-    label: d.label, note: next.includes(d.id) ? `Your next work orders are there. ${d.note}` : d.note,
+    label: d.label, note: next.includes(d.id) ? `${wren ? 'It’s the picture on the postcards.' : 'Your next work orders are there.'} ${d.note}` : d.note,
     go() {
       save();
       sessionStorage.setItem('altbike.train', ticket(MAP_ID, d.id, port, back));
@@ -2705,6 +2706,8 @@ function missions(now = performance.now()) {
 function onward() {
   if (gang?.riding && gang.ride.id === 'best') return { goal: `Ride with ${gang.names}`, progress: '', target: { x: gang.members[0].x, z: gang.members[0].z }, who: '', chapter: bestRide.RIDE.name, say: bestRide.RIDE.says };
   if (bestRide.due(state) && !gang?.riding) { const W = world.WORKSHOPS[0]; return { goal: `Join the ${bestRide.RIDE.name}, at ${W.name}`, progress: '', target: { x: W.door[0] + W.face[0] * 9, z: W.door[1] + W.face[1] * 9 }, who: '', chapter: 'Everybody’s in the yard', say: bestRide.call(state).text }; }
+  const wren = STATION && repairs.lookFor(state);
+  if (wren) return { goal: `Back to ${MAPS[wren].name}, from ${STATION.name}`, progress: '', target: { x: STATION.x, z: STATION.z }, who: '', chapter: 'All four postcards', say: PICTURE(wren) };
   const [id] = repairs.on(state) && STATION ? repairs.headedFor(state) : [];
   return id ? { goal: `On to ${MAPS[id].name}, from ${STATION.name}`, progress: '', target: { x: STATION.x, z: STATION.z }, who: '', chapter: 'The next chapter', say: `${MAPS[id].name} has the next work orders.${repairs.headedFor(state).length > 1 ? ' So have the other islands. Any of them, any order.' : ''} It goes when you do.` } : null;
 }
@@ -3746,6 +3749,7 @@ function storyEvents(list) {
     if (e.kind === 'scene') { if (cutscene.has(e.id) && !party.riding()) cutscene.play(e.id, sceneOver, e.id === 'arrive'); }   // first in its list: the words and the coin wait for it
     else if (e.kind === 'came') { const k = PEOPLE.findIndex(p => p.id === e.who), n = ANGLERS.findIndex(a => a.name === e.who); if (folks[k]) buildFolk(k); if (anglerMesh[n]) { scene.remove(anglerMesh[n]); buildAngler(n); } if (localMade.has(e.who)) { scene.remove(localMade.get(e.who)); localMade.delete(e.who); } if (e.line) markCame(state, e.line); }
     else if (e.kind === 'left') continue;
+    else if (e.kind === 'quiet') { lines.length = 0; hush(); }           // whatever was still being read out: you are there now
     else if (e.kind === 'say' && /^First ride/.test(e.chapter)) lesson(e);
     else if (e.kind === 'say' && !e.now && e.chapter && e.chapter !== 'Side quest' && (e.who || onStep(e.goal))) nextStep(e);
     else if (e.kind === 'say') {
@@ -3777,6 +3781,7 @@ function storyEvents(list) {
   }
   if (list.length) { missionsAt = -1; save(); }
 }
+let wrenSeat = null;
 // The 4:10: due the first evening the path lamps are lit, or when the signal goes green if that comes sooner. It waits until you have
 // stopped or are only rolling, and is seen once.
 function trainDue(dt) {
@@ -3858,7 +3863,7 @@ function sceneFrame(dt, now) {
   const bikeWas = bikeMesh.visible, meWas = me?.visible, pinWas = storyPin.visible;    // whoever stands in the camera's way is not drawn, nor the pin
   storyPin.visible = false;
   if (near(bikeMesh.position)) bikeMesh.visible = false;
-  if (me && (near(me.position) || footFirst(state.settings))) me.visible = false;
+  if (me && (near(me.position) || footFirst(state.settings) || repairMesh.show.wren)) me.visible = false;   // (by Wren you are drawn with a rod: wrenMesh.js)
   moveChairs(now);
   activities.golfTick(dt);                             // the windmills
   renderer.render(scene, camera);
@@ -6251,6 +6256,7 @@ renderer.setAnimationLoop(now => {
   cozy?.world(dt, now);
   activities.paraTick(dt);
   repairMesh.frame(now / 1000, 1 - daylight().day, activities.walker(), camera.position);
+  if (!wrenSeat && repairs.on(state) && wrenHere(state)) wrenSeat = activities.seat({ x: YOURS.x, z: YOURS.z, y: world.height(YOURS.x, YOURS.z) + SEAT - 0.1, a: YOURS.yaw, n: 'the chair by Wren' });   // (wren.js)
   atWork(activities.game() === 'work');
   trainDue(dt);
   cutscene.tick(dt, sceneFree());
