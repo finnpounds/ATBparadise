@@ -19,7 +19,7 @@ export const STEPS = {
   january: [['ask', 'He asks for the seasons back'], ['january', 'January, in shorts'], ['lifts'], ['up'], ['sunset', 'Dinner at the top hut']],
   cut: [['night'], ['cut', 'The power cut'], ['ride', 'The ride home'], ['window', 'The window'], ['wake', 'The keyboard'], ['smoke', 'Out for a smoke'], ['morning', 'The morning after']],
   nottoday: [['window', 'His window'], ['there'], ['top', 'The top of the corner'], ['first', 'That evening']],
-  best: [['hand', 'The cast comes off'], ['street', 'Down the street'], ['lake', 'The lake'], ['disc', 'One disc, right-handed'], ['sky', 'The evening'], ['corner', 'The corner, again'], ['end', 'Who is still there'], ['open']],
+  best: [['hand', 'The cast comes off'], ['street', 'Down the street'], ['lake', 'The lake'], ['disc', 'One disc, right-handed'], ['sky', 'The evening'], ['corner', 'The corner, again'], ['end', 'Who is still there'], ['next', 'The next morning'], ['out', 'Everybody'], ['still', 'Just standing here'], ['open']],
 };
 const LINE = STORY.flatMap(p => STEPS[p.id].map(([step, name]) => ({ part: p.id, step, name, chapter: p.name })));
 // Where a step comes in the whole of it; a part with no step, or one that is not known, is its first.
