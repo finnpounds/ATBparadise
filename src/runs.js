@@ -103,8 +103,13 @@ export function records(state, name) {
 export function wayOf(name, bike) {
   const c = courses().find(q => q.name === name);
   if (!c) return null;
-  const s = along(c, bike.x, bike.z)[0], i = Math.max(0, Math.min(c.at.length - 2, c.at.findIndex(a => a > s) - 1));
-  return (c.pts[2 * i + 2] - c.pts[2 * i]) * Math.sin(bike.heading) + (c.pts[2 * i + 3] - c.pts[2 * i + 1]) * Math.cos(bike.heading) >= 0 ? 'a' : 'b';
+  return goes(c, along(c, bike.x, bike.z)[0], Math.sin(bike.heading), Math.cos(bike.heading));
+}
+// The way along it that (ux, uz) points at `s` metres.
+function goes(c, s, ux, uz) {
+  let i = 0;
+  while (i < c.at.length - 2 && c.at[i + 1] <= s) i++;
+  return (c.pts[2 * i + 2] - c.pts[2 * i]) * ux + (c.pts[2 * i + 3] - c.pts[2 * i + 1]) * uz >= 0 ? 'a' : 'b';
 }
 
 // ---- A sprint, gate to gate ----
@@ -223,7 +228,9 @@ export function createWatch({ mark = () => {} } = {}) {
           const key = c.name + way;
           if (Math.hypot(bike.x - x, bike.z - z) > INSET + 10) { near.delete(key); continue; }
           const [s, d] = way === 'a' ? along(c, bike.x, bike.z, 0, 30) : along(c, bike.x, bike.z, c.length - 30, c.length), u = way === 'a' ? s : c.length - s;
-          if (near.get(key) < INSET && u >= INSET && d < WIDE && v > 1) begin(c, way, s);
+          // not where the trail comes back past its own end, part way through a run of it (Bluff Trail), or going the other way there
+          const on = trails.get(c), busy = on && !on.off && Math.abs(on.s - s) > 40;
+          if (near.get(key) < INSET && u >= INSET && d < WIDE && v > 1 && !busy && goes(c, s, bike.vx, bike.vz) === way) begin(c, way, s);
           near.set(key, d < INSET * 2 ? u : Infinity);
         }
       }

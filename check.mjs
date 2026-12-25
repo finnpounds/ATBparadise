@@ -6155,10 +6155,11 @@ if (world.LIFTS.length) {
   // No run of it: joined part way, left for the woods, put down somewhere else, stood about on, or got off.
   if (only(carry(c.pts.slice(2 * Math.ceil(c.at.findIndex(a => a > 40))))).length) bad.push('a trail joined part way was timed');
   if (only(carry(on, { off: 14 })).length) bad.push('a trail was timed from the woods beside it');
-  const half = () => carry(on, { stop: c.length / 2 }), rest = c.pts.slice(2 * c.at.findIndex(a => a > c.length / 2 - 12));
-  if (only(carry(rest, { watch: half().watch })).length !== 1) bad.push('the second half of a run did not finish it');
+  const half = () => carry(on, { stop: c.length / 2 }), rest = from => [from.x, from.z, ...c.pts.slice(2 * c.at.findIndex(a => a > R.along(c, from.x, from.z)[0]))];
+  const whole = half();
+  if (only(carry(rest(whole.b), { watch: whole.watch })).length !== 1) bad.push('the second half of a run did not finish it');
   for (const [how, meddle] of [['got off the bike', w => w.watch.drop()], ['stood a while', w => { for (let t = 0; t < 21; t += dt) w.watch.frame({ ...w.b, vx: 0, vz: 0 }, {}, dt); }], ['went by lift', w => w.watch.frame({ ...w.b, x: w.b.x + 40 }, {}, dt)]]) {
-    const w = half(); meddle(w); if (only(carry(rest, { watch: w.watch })).length) bad.push(`a run went on after you ${how}`);
+    const w = half(); meddle(w); if (only(carry(rest(w.b), { watch: w.watch })).length) bad.push(`a run went on after you ${how}`);
   }
   const w = R.createWatch(), t0 = performance.now(); let n = 0;
   for (let i = 0; i < c.pts.length - 2; i += 2) for (let k = 0; k < 4; k++, n++) w.frame({ x: c.pts[i], z: c.pts[i + 1], vx: 3, vz: 0 }, {}, dt);
