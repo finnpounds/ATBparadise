@@ -2407,7 +2407,7 @@ console.log('\nHandling:');
       return { name, dabbed }; };
     const offOn = footOff(false), offStill = footOff(true);
     const { TRICKS: LIST, which, landed: listLanded, tick: listTick } = await import('./src/tricklist.js');
-    const paid = ['Wheelie, 30 m!', 'Manual, 20 m!', 'Skid, 12 m!', 'Big air, 1.0 s!', 'Tabletop!', 'Whip!', 'Nose-pivot!', 'Backwards, 12 m!', 'Skinny!', 'Log ride!',
+    const paid = ['Wheelie, 30 m!', 'Manual, 20 m!', 'Skid, 12 m!', 'Big air, 1.0 s!', 'Tabletop!', 'Whip!', 'Nose-pivot!', 'Backwards, 12 m!', 'Skinny!', 'Log ride!', 'Pedal grind!', 'Chainring slide!', 'Long grind!', 'Fakie grind!', 'Rail stall!', 'Chainring stall!',
       ...[...(await import('node:fs')).readFileSync(new URL('./src/physics.js', import.meta.url), 'utf8').matchAll(/'([A-Z0-9][^']*!)'/g)].map(m => m[1])];
     const unlisted = paid.filter(w => !which(w)), unpaid = LIST.filter(t => !paid.some(w => which(w) === t)).map(t => t[1]);
     const save0 = {}, a1 = listLanded(save0, '180!'), a2 = listLanded(save0, 'Fakie!'), a3 = listLanded(save0, 'Half cab!'), a4 = (listTick(1, true, false), listTick(1, false, false), listLanded(save0, '180!')), ended = listTick(1, false, true);
@@ -5186,19 +5186,15 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     console.log(`\nClubs (laid in ${ms.toFixed(0)} ms, ${trees - world.TREES.length} trees out of the lanes): ${disc.name} by ${disc.course || 'the first course'}; ${shop.name}, steel at ${long.gongs.map(g => g.dist).join(', ')} m, butts at 18, 30 and 45 m, ${near.pops.length} pop-ups; `
       + `skeet: ${led}/${all} led clays broken, ${dead}/${all} shot at dead on`);
   }
-  // Your own rifle and shotgun at trail corners all over: steel each plate of which both rifles hit (setUpSteel shoots them), a trap with open
-  // sky, whose clays, led right, break.
+  // Your own shotgun at trail corners all over: a trap with open sky, whose clays, led right, break.
   {
     const spots = [], t1 = performance.now();
     for (const p of world.PATHS) for (let i = 0; i < p.pts.length - 1; i += 2) spots.push([p.pts[i], p.pts[i + 1]]);
     const some = [...Array(40)].map((_, i) => spots[Math.floor((i + 0.5) * spots.length / 40)]), gun = Object.values(SHOTGUNS)[0];
-    let steel = 0, plates = 0, traps = 0, flown = 0, broke = 0, worst = 0;
+    let traps = 0, flown = 0, broke = 0, worst = 0;
     some.forEach(([x, z], i) => {
-      const t = performance.now(), s = C.setUpSteel(x, z, i), trap = C.setUpTrap(x, z, i);
+      const t = performance.now(), trap = C.setUpTrap(x, z, i);
       worst = Math.max(worst, performance.now() - t);
-      if (s.gongs.length) steel++;
-      plates += s.gongs.length;
-      expect(s.gongs.every(g => !world.blocked(g.x, g.z, 0.5) && world.surfaceAt(g.x, g.z) !== 'water'), 'a steel plate is set up in something');
       if (!trap) return;
       traps++;
       for (const w of [-0.35, 0, 0.35]) {
@@ -5211,8 +5207,8 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
         flown++; broke += c.out === 'hit';
       }
     });
-    console.log(`  your own guns at ${some.length} trail corners: steel at ${steel} (${(plates / Math.max(1, steel)).toFixed(1)} plates each), room for clays at ${traps}, ${broke}/${flown} led clays broken; at most ${worst.toFixed(0)} ms to set up`);
-    expect(steel >= 10 && traps >= 8, `too few places to shoot your own rifle or shotgun (${steel}, ${traps} of ${some.length})`);
+    console.log(`  your own shotgun at ${some.length} trail corners: room for clays at ${traps}, ${broke}/${flown} led clays broken; at most ${worst.toFixed(0)} ms to set up`);
+    expect(traps >= 8, `too few places to shoot your own shotgun (${traps} of ${some.length})`);
     expect(broke >= flown * 0.98, `${flown - broke} of ${flown} clays off your own trap are missed when led right`);
   }
   // Scoring: ten rings, a plate by its distance and half when rung again, both kinds of trigger.
@@ -6308,7 +6304,22 @@ if (MAP_ID === 'fourwinds') {
     const Fi = await import('./src/fishing.js');
     for (const [x, z] of [[-384, 440], [-386, 440], [-382, 440], [-384, 445], [-380, 440], [-378, 436]]) { const c = Fi.bankNear(x, z), f = c && Fi.faceWater(c, 24); expect(f && Fi.openWater(f, f.yaw, 24) >= 14, `fishing: from ${x}, ${z}, by the Captain at the harbor, there is no room to cast`); }
   }
-  (await import('./src/bogland.js')).layBogs(); (await import('./src/forage.js')).layForage(); (await import('./src/secrets.js')).layRing(); (await import('./src/sightlines.js')).clearSights(MAP_ID);   // and what there is to pick, on what is left open (main.js does this last too)
+  (await import('./src/bogland.js')).layBogs(); (await import('./src/forage.js')).layForage(); (await import('./src/secrets.js')).layRing(); (await import('./src/brass.js')).layBrass(); (await import('./src/sightlines.js')).clearSights(MAP_ID);   // and what there is to pick, on what is left open (main.js does this last too)
+  // The brass out in the country (brass.js): as many plates as were found, each on dry open ground off the trails and out of people's way, seen from the
+  // trail it was hung for, and rung from there by every rifle with the mark for the distance on its middle.
+  {
+    const { BRASS, SPOTS, shotAtPlate, inSight } = await import('./src/brass.js'), { RIFLES } = await import('./src/gear.js'), bad = [];
+    for (const b of BRASS) {
+      const [d, p] = world.nearestPath(b.x, b.z), at = `the brass at ${b.x}, ${b.z}`;
+      if (world.surfaceAt(b.x, b.z) === 'water' || world.blocked(b.x, b.z, 0, undefined, 0.5)) bad.push(`${at} is in something`);
+      if (d - p.half < 5) bad.push(`${at} is on a trail`);
+      if (!inSight(...b.from, b)) bad.push(`${at} can't be seen from its trail`);
+      for (const [id, g] of Object.entries(RIFLES)) if (shotAtPlate(b, ...b.from, g) > b.r) bad.push(`${id} misses ${at}`);
+    }
+    expect(BRASS.length >= 10 && BRASS.length === SPOTS[MAP_ID].length, `only ${BRASS.length} brass targets on ${MAP_ID}`);
+    expect(!bad.length, bad.join('; '));
+    console.log(`Brass out in the country: ${BRASS.length} plates, ${Math.round(Math.min(...BRASS.map(b => Math.hypot(b.x - b.from[0], b.z - b.from[1]))))} to ${Math.round(Math.max(...BRASS.map(b => Math.hypot(b.x - b.from[0], b.z - b.from[1]))))} m from their trails`);
+  }
   expect(count('porch') === 2 * world.BUILDINGS.filter(b => b.porch).length && count('ramp') === world.GLIDERS.length && count('helipad') === (world.HELIPAD ? 1 : 0) + world.FAR.filter(h => h.kind !== 'dock').length
     && count('lift') === world.LIFTS.filter(l => world.liftKind(l) !== 'cable').reduce((n, l) => n + (l.stops?.length ?? 0), 0) && (!STATION || STATION.depot || count('station') > 4), 'a porch, ramp, pad, lift station or platform has no floor');
   const top = f => Math.max(...floors.filter(g => Math.hypot(...[g.x - f.x, g.z - f.z]) < 14 && world.onFloor(f.x, f.z) && inFloor(g, f.x, f.z)).map(g => g.y)), tried = {};
@@ -6343,6 +6354,68 @@ if (MAP_ID === 'fourwinds') {
   console.log(`\nFloors to stand on: ${Object.keys(tried).map(k => `${count(k)} ${k}`).join(', ')}, laid in ${ms.toFixed(0)} ms.`);
 }
 function inFloor(g, x, z) { const dx = x - g.x, dz = z - g.z; return g.r ? Math.hypot(dx, dz) <= g.r : Math.abs(dx * g.c - dz * g.s) <= g.hw && Math.abs(dx * g.s + dz * g.c) <= g.hd; }
+
+// Grinding (grind.js, grindspots.js; Finn, 2026-12-25: "you should probably also be able to grind rails", "more jibs and stuff"): laying what there is to
+// grind moves nothing; ridden past or hopped past, a rail is not there; hopped onto, every one that was put in is slid along, from either end; and the ways off.
+{
+  const { layGrinds } = await import('./src/grindspots.js'), { nearest, at: spot, ready, DRAG } = await import('./src/grind.js'), { bigKeep } = await import('./src/golfkeep.js'), { TRICKS } = await import('./src/tricklist.js');
+  const all = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.ROCKS, world.LOGS, world.BUILDINGS, world.TREES, world.BUSHES.length, PATHS.map(p => p.pts), world.PLANTS.length]), had = all(), t0 = performance.now();
+  const list = layGrinds(bigKeep(paintHerds, paintLairs)), ms = performance.now() - t0, laid = list.filter(g => g.laid), count = k => list.filter(g => g.kind === k).length;
+  expect(all() === had && layGrinds() === list, 'laying the rails moved something');
+  // On flat ground, by hand: a rail 20 m long and 42 cm up along z, the bike coming at 6 m/s.
+  const rail = ready({ kind: 'rail', solid: true, pts: [[0, 0.42, 10], [0, 0.42, 30]] }), W = { ...flat('dirt'), GRINDS: [rail] }, hopAt = (x, inp = {}, after = {}, v = 6, w = W, still = {}) => {
+    const b = createBike(x, 5, 0, w); b.vz = v; let on = 0, kind = '', trick = '', most = 0, crash = '';
+    for (let t = 0; t < 7; t += DT) {
+      const up = b.z > 9 - v * 0.12 && b.z < 9 - v * 0.12 + v * DT * 1.01 && !on && b.grounded;
+      stepBike(b, { pedal: 0, brake: 0, steer: 0, hop: up ? 1 : 0, hopHeld: b.vy > 0 ? 1 : 0, ...(b.z > 8 && !on ? inp : on ? after(b) ?? {} : still) }, DT, w);
+      if (b.grind) { on += DT; kind = b.grind.kind + (b.grind.back ? ', fakie' : ''); most = b.grind.run; }
+      if (b.trick) { trick += b.trick; b.trick = ''; } if (b.crash && b.looped) crash = b.crash;
+    }
+    return { b, on, kind, trick, most, crash };
+  }, none = () => ({});
+  const straight = hopAt(0.1, {}, none), beside = hopAt(0.9, {}, none), toward = hopAt(0.9, { steer: 0.75 }, b => ({ steer: b.grind?.t < 0.3 ? 0.75 : 0 })), low = hopAt(0.9, { hop: 0, steer: 0 }, none);
+  const popped = hopAt(0.1, {}, b => ({ hop: b.grind?.run > 8 ? 1 : 0, steer: b.grind?.run > 7.9 || !b.grind && !b.grounded ? 1 : 0 })), off = hopAt(0.1, {}, b => ({ steer: b.grind?.run > 5 || !b.grind && !b.grounded ? -1 : 0 })), stall = hopAt(0.1, {}, b => (b.stallT > 1 ? {} : { front: 1, rear: 1 }));
+  expect(straight.on > 1 && straight.most > 15 && straight.trick === 'Long grind!' && !straight.crash, `a rail hopped straight onto: ${straight.most.toFixed(1)} m, ${straight.trick}`);
+  expect(!beside.on && !low.on, 'a hop beside a rail with the stick centred was pulled onto it');
+  expect(toward.on > 1 && /Chainring/.test(toward.kind) && !toward.crash, `steered onto a rail from 0.9 m: ${toward.kind} for ${toward.on.toFixed(1)} s ${toward.crash}`);
+  expect(popped.most > 7.9 && popped.most < 9 && popped.b.x < -0.5 && !popped.crash, `popped off to the right: ${popped.b.x.toFixed(2)}, ${popped.crash}`);
+  expect(off.most > 5 && off.most < 7 && off.b.x > 0.5 && !off.crash, `stepped off to the left: ${off.b.x.toFixed(2)}, ${off.crash}`);
+  expect(/Rail stall!/.test(stall.trick), `both brakes on a rail: ${stall.trick || 'no stall'}`);
+  for (const k of ['Pedal grind!', 'Chainring slide!', 'Long grind!', 'Fakie grind!', 'Rail stall!', 'Chainring stall!']) expect(TRICKS.some(t => k.startsWith(t[3])), `${k} is not on the trick list`);
+  // Without a rail near, no number of the ride may change: a world that has some rides like one that hasn't.
+  { const go = w => { const b = createBike(3, 0, 0.1, w); for (let i = 0; i < 900; i++) stepBike(b, { pedal: 1, brake: 0, steer: Math.sin(i / 40), hop: i % 97 === 0 ? 1 : 0, hopHeld: 1 }, DT, w); return [b.x, b.y, b.z, b.vx, b.vz, b.heading].join(); }; expect(go(W) === go(flat('dirt')) , 'a rail far off changes the ride'); }
+  // The real ones. Hopped onto from both ends as a rider would, a bike length out; and past each along the trail at 25 km/h without touching it.
+  const bad = [], runs = [];
+  for (const g of laid) for (const way of [1, -1]) {
+    const [x, y, z, ux, uz] = spot(g, way > 0 ? 0 : g.len), dx = ux * way, dz = uz * way, b = createBike(x - dx * 6, z - dz * 6, Math.atan2(dx, dz), world); b.vx = dx * 6; b.vz = dz * 6;
+    let most = 0, hopped = false, hit = 0;
+    for (let t = 0; t < 6; t += DT) {
+      const u = (b.x - x) * dx + (b.z - z) * dz, go = !hopped && u > -1.6; hopped ||= go;
+      stepBike(b, { pedal: !hopped ? 0.6 : 0, brake: 0, steer: 0, hop: go ? 1 : 0, hopHeld: 1 }, DT, world);
+      if (b.grind) most = b.grind.run; if (u > g.len + 5) break;   // on past it nobody is steering
+      if (u < g.len + 3) hit = Math.max(hit, b.hit); if (b.looped) { bad.push(`${g.kind} by ${g.trail}: ${b.crash}`); break; }
+    }
+    runs.push(most / g.len);
+    if (most < g.len - 3.8 || hit > 2) bad.push(`${g.kind} by ${g.trail} at ${x.toFixed(0)}, ${z.toFixed(0)}, way ${way}: ${most.toFixed(1)} of ${g.len.toFixed(1)} m, hit ${hit.toFixed(1)}`);
+  }
+  expect(!bad.length, `rails that don't grind: ${bad.slice(0, 5).join('; ')}`);
+  for (const p of PATHS) for (let i = 0; i < p.pts.length; i += 2) { const q = nearest(laid, p.pts[i], p.pts[i + 1], 1.2); if (q && p.name) { expect(false, `a ${q.g.kind} stands in ${p.name}`); break; } }
+  // The ones that were there: got onto from the side you ride on, and off again to that side only.
+  const there = list.filter(g => !g.laid), rode = {};
+  for (const g of there) {
+    const s = Math.min(g.len / 2, 8), [x, y, z, ux, uz] = spot(g, s);
+    for (const side of g.inner ? [g.inner] : [1, -1]) {
+      const v = 5, px = x - uz * side * 0.8 - ux * v * 0.3, pz = z + ux * side * 0.8 - uz * v * 0.3;
+      if (world.blocked(px, pz, 0, height(px, pz))) continue;
+      const b = createBike(px, pz, Math.atan2(ux, uz), world); b.vx = ux * v; b.vz = uz * v; let on = false, w = null;
+      for (let i = 0; i < 200; i++) { stepBike(b, { pedal: 0, brake: 0, steer: b.grind?.t > 0.5 ? side : on ? 0 : -side * 0.5, lean: 1, hop: i === 2 ? 1 : 0, hopHeld: 1 }, DT, world); on ||= !!b.grind; }
+      w = nearest([g], b.x, b.z, 9); (rode[g.kind] ??= [0, 0])[1]++; if (on) rode[g.kind][0]++;
+      expect(!on || !g.inner || !w || w.v * g.inner > 0 || w.s <= 0.5 || w.s >= g.len - 0.5, `came off a ${g.kind} at ${x.toFixed(0)}, ${z.toFixed(0)} on the wrong side`);
+    }
+  }
+  expect(laid.length >= 5 * SNUG, `only ${laid.length} rails, logs and ledges`);
+  console.log(`\nTo grind: ${['rail', 'log', 'ledge', 'handrail', 'wall'].map(k => `${count(k)} ${k}`).join(', ')}, laid in ${ms.toFixed(0)} ms; hopped onto at 6 m/s, ${(runs.reduce((a, r) => a + r, 0) / (runs.length || 1) * 100).toFixed(0)}% of each slid; from the side: ${Object.entries(rode).map(([k, [a, n]]) => `${k} ${a} of ${n}`).join(', ') || 'none there'}. On the flat a rail takes ${(DRAG.rail * 9.8).toFixed(2)} m/s²: ${straight.most.toFixed(0)} m from 6 m/s.`);
+}
 
 // How the body goes on foot (bodywork.js): nothing jumps from one frame to the next, the legs reach where the feet are put, and getting
 // on or off, bending down and standing about all end where the next thing starts.

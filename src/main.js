@@ -135,6 +135,7 @@ import { flowersFor } from './flowers.js';
 import { createLivestock } from './livestock.js';
 import { findHerds, herdsKeepOff } from './herds.js';
 import { layClubs } from './clubs.js';
+import { layBrass } from './brass.js';
 import { layMotels, motelAt, MOTELS, SHOWER_PRICE } from './motels.js';
 import { createMotelLooks } from './motelMesh.js';
 import { biomeAt, biomeOf, groundAt, strataAt, HOME } from './biomes.js';
@@ -202,6 +203,8 @@ import { book as questBook, onNow, ready, start as startQuest, end as endQuest, 
 import { takeOne, pick as pickSnack, addBeer, HOUSE_BEER, SNACKS } from './snacks.js';
 import { lose as loseSpare } from './spares.js';
 import { layRailbike } from './railbike.js';
+import { layGrinds, railFor } from './grindspots.js';
+import { buildGrinds, createSparks } from './grindMesh.js';
 import * as US from './units.js';
 import { tallView, tallPhone } from './upright.js';
 layUndergrowth();         // more grows beside the plants, bushes and trees there are (flora.js): first, so that all that is laid after clears it as it clears the rest
@@ -246,7 +249,9 @@ layFloors();             // and now that nothing more is to be placed, what is b
 layBogs();               // the cranberry beds, on ground nothing else wanted (bogland.js)
 layForage();             // and what there is to pick by the trails, on ground that is still open (forage.js)
 layRing();               // the fairy ring's own ground (fairyring.js)
+layBrass();              // the brass targets hung out in the country, at their stored spots (brass.js)
 clearSights(MAP_ID, SECOND);   // and whatever still grows in front of a cutscene comes out (sightlines.js)
+layGrinds(bigKeep(HERDS, LAIRS));   // and last of all the rails, logs and ledges to grind, on ground nothing has wanted (grindspots.js)
 
 const bareAt = (x, z) => world.height(x, z, false);   // the ground under any floor: what a platform, a porch or a dock is drawn from
 
@@ -2535,6 +2540,8 @@ function crewFrame(dt, now) {
     scene.add(bakeFlat(g));   // planks, posts and ramps: one mesh a skinny
   }
 }
+scene.add(buildGrinds(world.GRINDS, (x, z) => world.height(x, z, false)));   // the rails, logs and ledges to grind (grindspots.js): one mesh each
+const sparks = createSparks(scene);
 let skinnyRun = null;   // the skinny being ridden, and how much of its deck
 const chairAt = new THREE.Object3D();
 // Every frame: the trains along their lines (trains.js) and each lift's chairs, cabins or boat.
@@ -2680,7 +2687,7 @@ function missions(now = performance.now()) {
   // The moves to learn (moves.js). Only the one you picked has a place, so its jump is on the map and nobody else's waypoint goes there.
   for (const m of moves(state, padSeen, touch.active)) {
     const id = `move:${m.id}`, on = state.tracked === id;    // one just done stays till moveOn() has gone on from it
-    if (on || !known(state, m)) out.push({ id, group: MOVES_GROUP, title: m.name, note: m.jump ? 'Any big tabletop: follow it and the star goes to one' : 'Anywhere', at: on && m.jump ? jumpFor(world.JUMPS, here().x, here().z) : null, later: true });
+    if (on || !known(state, m)) out.push({ id, group: MOVES_GROUP, title: m.name, note: m.jump ? 'Any big tabletop: follow it and the star goes to one' : m.rail ? 'Any rail, log or ledge: follow it and the star goes to one' : 'Anywhere', at: !on ? null : m.jump ? jumpFor(world.JUMPS, here().x, here().z) : m.rail ? railFor(here().x, here().z) : null, later: true });
   }
   // The waypoint goes with its mission, and on to the next when that is done (jobs.js).
   const go = carryOn(state.waypoint, state.tracked, out, missionsWere, here()), w = state.waypoint;
@@ -5979,7 +5986,7 @@ function doAction() {
   if (railbiking?.on()) { const c = railbiking.choices(); return c.length > 1 ? activities.menu('The rail cart', c.map(o => ({ label: o.label[0].toUpperCase() + o.label.slice(1), go: o.go }))) : c[0]?.go(); }
   if (homeDays?.on()) return homeDays.press();        // in one of Homespoke's own scenes
   if (boating.on()) return boating.action();          // afloat: land, climb aboard a sailboat, or back into your boat
-  if (!bike.grounded && !sprint && !alleycat && !meetups.racing() && !activities.busy() && activities.paraRiding()) return;   // off a jump with air under it: the paraglider
+  if (!bike.grounded && !bike.grind && !sprint && !alleycat && !meetups.racing() && !activities.busy() && activities.paraRiding()) return;   // off a jump with air under it: the paraglider
   if (activities.busy()) return;                      // a card is up, or you're off the bike: Enter is the pick there
   const { list, ask } = offersHere();
   if (sayOn(list)) return nextSaid();   // somebody has more to say
@@ -6318,6 +6325,7 @@ renderer.setAnimationLoop(now => {
     if (now - hopKept > 120) hopKept = 0;
     else if (bike.grounded) { input.hop = 1; hopKept = 0; }
   }
+  const wasGrinding = !!bike.grind;
   const wasGrounded = bike.grounded, speedBefore = Math.hypot(bike.vx, bike.vz), v0 = [bike.vx, bike.vy, bike.vz], loopedBefore = bike.looped;
   // Weather (weather.js): passing showers, showers and steady rain, with dry spells of 4 to 22 minutes between,
   // planned a few spells ahead so the workshops can forecast it. Rain soaks the trails in a minute and a half;
@@ -6375,6 +6383,10 @@ renderer.setAnimationLoop(now => {
     }
   }
   if (speedBefore - Math.hypot(bike.vx, bike.vz) > 2.5 && !bike.impact) { sound.bonk(); rumble(pad?.pad, 0.8, 0.4, 140); }   // rode into something
+  if (bike.grind && !wasGrinding) {                   // down onto a rail, a log, a ledge or a wall (grind.js)
+    sound.grindOn(bike.grind.g.kind); rumble(pad?.pad, 0.5, 0.6, 90); camKick = Math.max(camKick, 0.05);
+  }
+  sparks(bike, dt);
   if (bike.rockHit) {                                 // a rock or root under the wheels: a knock through the bars
     const give = bike.tune.give;                      // a fat soft tyre takes the edge off: a dull thump, not a crack
     camKick = Math.max(camKick, bike.rockHit * (0.18 - 0.11 * give));
@@ -6434,8 +6446,8 @@ renderer.setAnimationLoop(now => {
     if (airTime >= 0.9) trick(1, `Big air, ${airTime.toFixed(1)} s!`);
     record(state, 'air', airTime);
   }
-  if (bike.grounded) { takeoff[0] = bike.x; takeoff[1] = bike.z; }
-  airTime = bike.grounded ? 0 : airTime + dt;
+  if (bike.grounded || bike.grind) { takeoff[0] = bike.x; takeoff[1] = bike.z; }   // sliding along a rail is not air
+  airTime = bike.grounded || bike.grind ? 0 : airTime + dt;
 
   critters.frame(dt, now);
   chickens.frame(dt, now); livestock.frame(dt, now); legends.frame(dt, now);
@@ -6611,7 +6623,7 @@ renderer.setAnimationLoop(now => {
   }
   // A tyre letting go is felt: a light buzz while the back wheel is locked and sliding, and a rumble that builds as the
   // bike slides sideways toward a washout (b.slide runs up to 0.45 s), so the hands know before the eyes do.
-  const sliding = bike.grounded && !bike.walking ? Math.min(1, (bike.slide || 0) / 0.45) : 0, loose = Math.max(sliding, bike.grounded && bike.skid ? 0.3 : 0);
+  const sliding = bike.grounded && !bike.walking ? Math.min(1, (bike.slide || 0) / 0.45) : 0, loose = Math.max(sliding, bike.grounded && bike.skid ? 0.3 : 0, bike.grind ? 0.25 : 0);
   // The front tyre at its limit (Finn picked it, 2026-12-21): the front brake asking for all the grip there is, or the back
   // wheel coming up. The front lever pulses: through the adaptive trigger with Brake lever feel on (the triggers' frame,
   // above), and on pads whose triggers have motors of their own (Xbox, in Chrome and Edge) as a trigger rumble.
@@ -6667,7 +6679,7 @@ renderer.setAnimationLoop(now => {
     if (backRun >= PAID_ROLL) trick(Math.min(3, Math.floor(backRun / PAID_ROLL)), `Backwards, ${US.feet(backRun)}!`);
     backRun = 0;
   }
-  const doing = bike.looped ? bike.crash : airTime > 0.15 ? (bike.flipDir ? bike.flipDir > 0 ? 'backflip!' : 'front flip!' : Math.abs(bike.table) > 0.5 ? 'tabletop!' : Math.abs(bike.drift) > 0.4 ? 'whip!' : 'air!') : wheelieRun ? `${pedalledUp ? 'wheelie' : 'manual'} ${US.feet(wheelieRun)}`
+  const doing = bike.looped ? bike.crash : bike.grind ? `${bike.grind.back || bike.fakie ? 'fakie grind' : bike.grind.kind.toLowerCase()} ${US.feet(bike.grind.run)}` : airTime > 0.15 ? (bike.flipDir ? bike.flipDir > 0 ? 'backflip!' : 'front flip!' : Math.abs(bike.table) > 0.5 ? 'tabletop!' : Math.abs(bike.drift) > 0.4 ? 'whip!' : 'air!') : wheelieRun ? `${pedalledUp ? 'wheelie' : 'manual'} ${US.feet(wheelieRun)}`
     : bike.dropped ? 'dropped the chain!' : bike.skidWait ? 'pedals coming level…' : bike.nose > 0.1 ? (bike.pivoted > 0.3 ? 'nose-pivot' : 'stoppie') : bike.stall ? bike.stall.replace('!', '').toLowerCase() : bike.fakie ? 'fakie' : bike.dab ? 'foot down!' : bike.spunOut ? 'spun out!' : bike.pedalStrike > 0.2 ? 'pedal strike!' : bike.pedalling && bike.reserve < 25 ? 'legs burning'
     : bike.walking ? (bike.carry ? 'bike on the shoulder' : `walking (${pad ? '□' : 'Shift'}: shoulder the bike)`) : bike.backing ? 'backing up' : backRun > 0.5 ? `backwards ${US.feet(backRun)}` : bike.skid ? (skidRun >= 3 ? `skid ${US.feet(skidRun)}` : 'skid') : bike.stand ? 'standing' : '';
   // The legs: the sprint reserve as a bar over the speed. It empties standing up and sprinting, and fills riding easy;

@@ -47,6 +47,7 @@ import { aimGrip, makeAimHands, raise, kick, flick, atRest, sway } from './aimha
 import { idle, stance, inAir, swing as swingOff, stoop, STOOP, STOOPED, thrower, throwing, working, kneel, KNEEL, catching, lying, CHEW, biting, chewing, FLING, flinging, CALL, calling } from './bodywork.js';
 import { footFirst } from './views.js';
 import { hasTeleport, landAt, onLine, FLIES } from './teleport.js';
+import { quickReach } from './brass.js';
 import { powerAt, loftAt, HOT, AIM, HOLD as WHEEL_HOLD, FULL, REACH, quickGun, crosshairOn, shotAt, slotAt, makeWheel } from './quickhands.js';
 import { riderScale, remarkOn } from './apparel.js';
 import { loadWords } from './packing.js';
@@ -1519,23 +1520,42 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     mode.throws = 1; mode.yaw = o.yaw; me.rotation.y = o.yaw;
     sendOff(o);
   }
-  // The disc has stopped: you are there, on foot, looking the way it flew. Off the map, or past the bike's leash, it comes back to your hand.
+  // The disc has stopped: you are there, on foot, looking the way it flew.
   function warpTo(d) {
-    const yaw = mode.yaw, to = d.done === 'gone' ? null : landAt(world, d.x, d.z), far = Math.hypot(d.x - mode.from[0], d.z - mode.from[1]);
+    const yaw = mode.yaw, from = mode.from;
+    hideDisc();
+    if (arrive(d.x, d.z, d.done, yaw, from, 'disc comes back')) scout = null;
+  }
+  // You, put down where a disc or a shot ended, walking. Off the map, past the bike's leash or with no room to stand, you stay where you are.
+  function arrive(x, z, done, yaw, from, back) {
+    const to = done === 'gone' ? null : landAt(world, x, z), far = Math.hypot(x - from[0], z - from[1]);
     const tied = to && Math.hypot(to.x - bike.x, to.z - bike.z) > leash();
+    if (mode.kind === 'club') gunClub.stop();
     if (to && !tied) me.position.set(to.x, ground(to.x, to.z), to.z);
     me.rotation.y = yaw;
-    hideDisc();
-    getOn();                                         // walking, from where that is
+    if (mode.kind === 'foot') handsDown(); else getOn();   // walking, from where that is
     footCam = yaw;
-    if (!to || tied) { toast(tied ? 'Too far from the bike (Settings › Bike comes to you lets you roam). The disc comes back.' : d.done === 'gone' ? 'Off the map: the disc comes back to your hand.' : 'No room to stand there: the disc comes back.', 3.5); return; }
+    if (!to || tied) { toast(tied ? `Too far from the bike (Settings › Bike comes to you lets you roam). The ${back}.` : done === 'gone' ? `Off the map: the ${back}.` : `No room to stand there: the ${back}.`, 3.5); return false; }
     footPitch = Math.max(-0.25, Math.min(0.25, footPitch));
-    scout = null;
     sound.warp?.();
-    if (d.done === 'water') sound.splash();
+    if (done === 'water') sound.splash();
     warpRing.position.set(to.x, ground(to.x, to.z) + 0.08, to.z);
     warpT = 0.6;
     if (far >= 100) toast(`${US.feet(far)}.`, 1.5);
+    return true;
+  }
+  // ---- Teleport shots (Finn, 2026-12-25: "also maybe teleport with guns"): the same with a rifle, a BB gun, a bow or a slingshot, a switch
+  // of its own that stays off till you turn it on: R1 or X while you aim, or the bag. The next shot takes you to where it strikes. ----
+  const shotWarp = () => hasTeleport() && !!gear.warpShot;
+  function shotSwitch(on = !gear.warpShot) {
+    gear.warpShot = on;
+    sound.click?.();
+    toast(on ? 'Teleport shots on: you go where the shot lands.' : 'Teleport shots off.', 2.5);
+    save();
+  }
+  function shotLanded(s, yaw) {
+    const v = Math.hypot(s.vx, s.vz) || 1, hit = s.done === 'hit' || s.done === 'can', short = hit ? 1.5 : 0;   // in front of what it rang, not in it
+    arrive(s.x - s.vx / v * short, s.z - s.vz / v * short, s.done, yaw, s.from, 'shot takes you nowhere');
   }
   const warpRing = new THREE.Mesh(new THREE.RingGeometry(0.75, 0.95, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: WARP, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
   let warpT = 0, onPad = false;                      // onPad: a controller was used last, for the bag's words
@@ -2072,7 +2092,8 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   for (const up of ['pointerup', 'pointercancel']) addEventListener(up, e => { if (e.pointerId === finger.id) finger.id = null; });
 
   function startShooting(practice = false, range = RANGE) {
-    R = range; cans = R.meshes;
+    R = range; cans = R.meshes; downed.length = 0;
+    for (const r of [RANGE, ...WILD_RANGES]) if (r?.meshes && r !== R) r.meshes.forEach((c, i) => { if (c.userData.down) { c.position.set(...r.cans[i]); c.rotation.copy(c.userData.rot); Object.assign(c.userData, { down: false, v: null, rest: false }); } });
     if (!R.free) park(...R.mat);                   // cans you set up are shot from beside the bike, where you got off
     setCans(true);
     const first = R.cans[0], eyeY = ground(...R.mat) + EYE, d = first ? Math.hypot(first[0] - R.mat[0], first[2] - R.mat[1]) : 1;
@@ -2118,6 +2139,25 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     u.spin = [8 + Math.random() * 10, Math.random() * 6, (Math.random() - 0.5) * 10];
     u.rest = false;
   }
+  // What stands about that any shot can knock over, wherever you shoot from: cans you have put down, and the targets of the range and of the
+  // stands in the woods, which stand themselves back up after a while. [{ x, y, z, r, name, hit(shot, k) }], hit saying what it did.
+  const downed = [];
+  function standing() {
+    const p = me.position, yards = (c, s) => US.yd(Math.hypot(c.position.x - s.from[0], c.position.z - s.from[1])), out = [];
+    for (const c of loose) if (!c.userData.down) out.push({ x: c.position.x, y: c.position.y, z: c.position.z, r: TARGETS.can.hit, name: 'can', hit(s, k) { const d = yards(c, s); fling(c, s, k); sound.clank(); did('shooting'); return `Got it, ${d} yards!`; } });
+    for (const r of [RANGE, ...WILD_RANGES]) if (r?.meshes && Math.hypot(r.mat[0] - p.x, r.mat[1] - p.z) < 450) r.meshes.forEach((c, i) => {
+      if (c.userData.down) return;
+      const [x, y, z] = r.cans[i], kind = r.kind[i];
+      out.push({ x, y, z, r: TARGETS[kind].hit, name: kind, hit(s, k) { const d = yards(c, s); fling(c, s, k); if (kind === 'plate') sound.gong(d / 375); else sound.clank(); did('shooting'); downed.push({ c, at: r.cans[i], t: 25 }); return `Hit the ${kind} at ${d} yards!`; } });
+    });
+    return out;
+  }
+  function rightTargets(dt) {
+    if (!downed.length) return;
+    tumble(dt, downed.map(o => o.c));
+    for (let i = downed.length; i--;) if ((downed[i].t -= dt) <= 0) { const { c, at } = downed[i]; c.position.set(...at); c.rotation.copy(c.userData.rot); Object.assign(c.userData, { down: false, fall: 0, v: null, rest: false }); downed.splice(i, 1); }
+  }
+  const dareShot = (s, a, b) => { const at = dares.flew(s, a, b, s.from, false); if (!at) return null; sound.clank(); return `Hit ${at.id.replace(/^The /, 'the ')}!`; };
   function tumble(dt, list = cans) {
     list.forEach(c => {
       const u = c.userData;
@@ -3856,13 +3896,20 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   // Your own rifle or shotgun (gear.js locker): out where you stand, on steel plates and any cans you have put down, or on clays.
   const myRifle = () => RIFLES[inUse(longGuns(state, RIFLES), locker(state).rifle)], myShotgun = () => SHOTGUNS[inUse(longGuns(state, SHOTGUNS), locker(state).shotgun)];
   Object.assign(HAND, { rifle: () => myRifle()?.name, shotgun: () => myShotgun()?.name });
+  // It comes up looking exactly where you were looking, at whatever is out there (Finn, 2026-12-25: "when you hit r2 with the sniper it points
+  // you straight at a target-- I don't like the target range automatically popping up either"). Nothing is set up, nothing turns you.
   function takeAim(kind) {
-    const { x, z } = me.position, yaw = footCam, cans = loose.filter(c => !c.userData.down).map(c => ({ x: c.position.x, y: c.position.y, z: c.position.z, r: 0.08, can: c, dist: Math.round(Math.hypot(c.position.x - x, c.position.z - z)) })).filter(c => c.dist > 2 && c.dist < 250);
-    if (kind === 'clays' && !gunClub.canTrap(x, z, yaw)) { toast('No open sky to throw clays into here: trees, a bank or people all round. Try a meadow or a trail corner.', 4); return; }
+    const { x, z } = me.position, { cam, dir, from } = sightLine(), to = crosshairOn(cam, dir, from, openAir, shotMarks({ muzzle: 300 })), off = Math.hypot(to[0] - cam[0], to[1] - cam[1], to[2] - cam[2]);
+    const way = off < REACH - 0.01 || off > REACH + 0.01 ? [to[0] - x, to[1] - ground(x, z) - EYE, to[2] - z] : dir;   // at what the crosshair was on, or out along the same way
+    let pitch = Math.atan2(way[1], Math.hypot(way[0], way[2])), yaw = Math.atan2(way[0], way[2]);
+    // Walking about, the view tips down a little and its middle is on the ground just ahead. That is nobody's target: up level, the same way round.
+    if (off < REACH && footPitch > -0.3 && to[1] - world.height(to[0], to[2]) < 0.05) { pitch = Math.max(pitch, footPitch); yaw = footCam; }
     getOff('club', {});
-    gunClub.startField(kind, { x, z, yaw, cans, knock: (c, s) => fling(c, s, 1 / 6) });
+    gunClub.startField(kind, { x, z, yaw, pitch: Math.max(-1.1, Math.min(1, pitch)) });
     if (inTheDark() > 1.2) toast('Dark out: hard to hold on what you can barely see. A headlamp helps (Parts › Cockpit › Headlamp).', 5);
   }
+  // Put away, walking on with the view where the sights were.
+  function lowerGun() { const g = gunClub.field() && gunClub.now(), look = g && [g.yaw, g.pitch]; getOn(); if (look) { footCam = look[0]; footPitch = Math.max(-0.6, Math.min(0.6, look[1])); } }
   const handName = () => HAND[gear.hand]?.();
   function useHand() {
     const p = me.position;
@@ -3987,7 +4034,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     return { cam: [c.x, c.y, c.z], dir, from: 0.6 + Math.max(0, (p.x - c.x) * dir[0] + (p.y + EYE - c.y) * dir[1] + (p.z - c.z) * dir[2]) };
   }
   const openAir = (x, y, z) => { const up = y - world.height(x, z); return up > 0.02 && !world.blocked(x, z, up, y, 0.05) && !world.inTowerSolid(x, y, z); };
-  const shotMarks = () => [...loose.filter(c => !c.userData.down).map(c => [c.position.x, c.position.y, c.position.z, 0.15]), ...dares.marks(me.position.x, me.position.z)];
+  const shotMarks = g => [...gunClub.targets().filter(o => Math.hypot(o.x - me.position.x, o.z - me.position.z) < quickReach(g)).map(o => [o.x, o.y, o.z, o.name === 'can' ? 0.15 : o.r + 0.04]), ...dares.marks(me.position.x, me.position.z)];
   // After the view: the slingshot or gun up, drawn and let off, or the disc charged and thrown. True when a teleport throw went off.
   function handsThen(dt, aim) {
     const q = quick;
@@ -4012,15 +4059,15 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     q.pulled2 = arms ? drawn : 0;
     const amp = drift(G2, q, drawn, HOLD) * shake(state) * inTheDark(), t = q.time;
     q.sway = [amp * q.ads * (Math.sin(t * 2.3) * 0.7 + Math.sin(t * 3.7 + 1.3) * 0.3), amp * q.ads * (Math.sin(t * 1.9 + 0.7) * 0.7 + Math.sin(t * 4.1) * 0.3)];
-    const { cam, dir, from } = sightLine(), marks = shotMarks();
+    const { cam, dir, from } = sightLine(), marks = shotMarks(g);
     // Finer looking down the sights, and with a stick when something to hit is close by the crosshair.
-    const by = marks.some(([x, y, z]) => { const v = [x - cam[0], y - cam[1], z - cam[2]], far = Math.hypot(...v); return far > from && far < REACH && (v[0] * dir[0] + v[1] * dir[1] + v[2] * dir[2]) / far > 0.9985; });
+    const by = marks.some(([x, y, z]) => { const v = [x - cam[0], y - cam[1], z - cam[2]], far = Math.hypot(...v); return far > from && (v[0] * dir[0] + v[1] * dir[1] + v[2] * dir[2]) / far > (far < REACH ? 0.9985 : 0.9998); });
     q.slow = [(1 - 0.6 * q.ads) * (by ? 0.55 : 1), 1 - 0.5 * q.ads];
     if (fire != null) {
       const p = me.position, e = [p.x, p.y + EYE, p.z], at = shotAt(e, crosshairOn(cam, dir, from, openAir, marks), g);
       // From the hip a little wilder than down the sights, and wilder on the move (guesses).
       const r = ((g.scatter ?? 0) + (1 - q.ads) * (0.004 + amp) + 0.001 * walker.speed) * Math.sqrt(Math.random()), a = Math.random() * 6.283;
-      const s = Object.assign(launch('stone', ...e, at.yaw + r * Math.cos(a), at.pitch + r * Math.sin(a), fire, g), { drawn: fire, from: [p.x, p.z] });
+      const s = Object.assign(launch('stone', ...e, at.yaw + r * Math.cos(a), at.pitch + r * Math.sin(a), fire, g), { drawn: fire, from: [p.x, p.z], warp: shotWarp() && !shots.some(o => o.s.warp) });
       const mesh = stonePool.pop() ?? stoneMesh.clone();
       if (!mesh.parent) scene.add(mesh);
       mesh.visible = false; mesh.scale.setScalar(g.type === 'sling' ? 1.6 : 0.6);
@@ -4099,29 +4146,33 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   function discsFly(dt) {
     if (mode.noteT > 0 && (mode.noteT -= dt) <= 0) shotNote.style.display = 'none';
     if (missPuff.material.opacity > 0) { missPuff.material.opacity = Math.max(0, missPuff.material.opacity - dt * 1.2); missPuff.scale.multiplyScalar(1 + dt * 2); }
+    const things = shots.length ? gunClub.targets() : [];
+    let there = null;
     const canIn = (a, b, r) => loose.find(c => !c.userData.down && passBy(a, b, [c.position.x, c.position.y, c.position.z]) < r);
     for (let i = shots.length - 1; i >= 0; i--) {
       const { s, mesh, arrow: shaft, pts } = shots[i];
       for (let k = 0; k < 4 && !s.done; k++) {
         const a = [s.x, s.y, s.z];
         step(s, dt / 4, world);
-        const b = [s.x, s.y, s.z], at = dares.flew(s, a, b, s.from, false), can = !at && canIn(a, b, TARGETS.can.hit);
-        if (at) { s.done = 'can'; sound.clank(); note(`Hit ${at.id.replace(/^The /, 'the ')}!`, '#4ade80'); }
-        else if (can) { s.done = 'can'; fling(can, s); sound.clank(); did('shooting'); note(`Got it, ${US.yd(Math.hypot(can.position.x - s.from[0], can.position.z - s.from[1]))} yards!`, '#4ade80'); }
+        const b = [s.x, s.y, s.z], said = dareShot(s, a, b) ?? things.find(o => Math.abs(o.x - b[0]) < 20 && Math.abs(o.z - b[2]) < 20 && passBy(a, b, [o.x, o.y, o.z]) < o.r)?.hit(s);
+        if (said) { s.done = 'can'; note(said, '#4ade80'); }
+        else if (s.warp && s.hitTree) s.done = 'tree';
       }
       if (shaft) { arrow.visible = s.done !== 'can' && s.done !== 'gone'; if (arrow.visible) aimArrow(arrow, s); }
       else { mesh.visible = !s.done; mesh.position.set(s.x, s.y, s.z); }
       if (i === shots.length - 1) {                  // the newest leaves a line
-        stoneTrail.visible = !s.done;
+        stoneTrail.visible = !s.done; stoneTrail.material.color.setHex(s.warp ? WARP : 0xffffff);
         pts.unshift(s.x, s.y, s.z); pts.length = Math.min(pts.length, TRAIL * 3);
         const arr = trailGeo.attributes.position.array;
         for (let k = 0; k < TRAIL * 3; k++) arr[k] = pts[Math.min(k, pts.length - 3 + (k % 3))];
         trailGeo.attributes.position.needsUpdate = true;
       }
       if (!s.done) continue;
+      if (s.warp) there = s;
       if (s.done !== 'can' && s.done !== 'gone') { missPuff.position.set(s.x, s.y + 0.05, s.z); missPuff.material.opacity = 0.8; missPuff.scale.setScalar(0.5); }
       mesh.visible = false; stonePool.push(mesh); shots.splice(i, 1);
     }
+    if (there) shotLanded(there, footCam);
     for (let i = loosed.length - 1; i >= 0; i--) {
       const L = loosed[i], d = L.d;
       if (!L.over) {
@@ -4147,11 +4198,12 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     if (gunClub.field() && afoot && (aim.pad || document.pointerLockElement)) {
       const push = Math.hypot(aim.x, aim.y) > 0.5, soft = v => Math.abs(v || 0) < 0.12 ? 0 : v;
       if (!push) mode.still = true;
-      else if (mode.still) { getOn(); footCam = me.rotation.y; return; }
+      else if (mode.still) { lowerGun(); return; }
       aim = { ...aim, x: soft(aim.rx), y: -soft(aim.ry), ry: 0, style: aim.style || aimKey(aim) };
     }
     gunClub.frame(dt, aim);
     tumble(dt, loose);
+    rightTargets(dt);
   }
   const afootOk = () => (bike.walking || bike.carry) && speed() < 2.5;   // pushing or carrying the bike, you can put it down as you go
   const toBike = () => Math.hypot(me.position.x - bike.x, me.position.z - bike.z);
@@ -4506,8 +4558,8 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     const out = [{ id: '', icon: '✋', name: 'Hands free' }];
     out.push({ id: 'para', icon: '🪂', name: 'Paraglider', short: 'Glider' });
     if (gear.discs.length) out.push({ id: 'disc', icon: warpOn() ? '🌀' : '🥏', name: warpOn() ? `Teleport: ${disc().name}` : disc().name, short: warpOn() ? 'Teleport' : undefined, set: () => { gear.hand = 'disc'; } });
-    if (owned().length) out.push({ id: 'sling', icon: slingIcon(sling()), name: sling().name, set: () => { gear.hand = 'sling'; } });
-    if (myRifle()) out.push({ id: 'rifle', icon: '🎯', name: myRifle().name });
+    if (owned().length) out.push({ id: 'sling', icon: shotWarp() ? '🌀' : slingIcon(sling()), name: shotWarp() ? `Teleport: ${sling().name}` : sling().name, short: shotWarp() ? 'Teleport' : undefined, set: () => { gear.hand = 'sling'; } });
+    if (myRifle()) out.push({ id: 'rifle', icon: shotWarp() ? '🌀' : '🎯', name: shotWarp() ? `Teleport: ${myRifle().name}` : myRifle().name, short: shotWarp() ? 'Teleport' : undefined });
     if (myShotgun()) out.push({ id: 'shotgun', icon: '🟠', name: myShotgun().name });
     out.push({ id: 'kendama', icon: '🪀', name: 'Kendama' });
     if (state.tools?.axe) out.push({ id: 'axe', icon: '🪓', name: 'Axe' });
@@ -4723,7 +4775,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   }
   // Opened off a jump on the bike (main.js doAction): false, with nothing done, when there is too little air under it.
   function paraRiding() {
-    if (mode || run || bike.grounded) return false;
+    if (mode || run || bike.grounded || bike.grind) return false;
     const v = speed(), from = { x: bike.x, y: bike.y, z: bike.z, heading: v > 1 ? Math.atan2(bike.vx, bike.vz) : bike.heading, air: true, v, vy: bike.vy };
     if (!paraglide.say(from).ok) return false;
     footCam = from.heading; footPitch = 0;
@@ -4977,6 +5029,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
       if (u >= 1) vault = null;
     }
     tumble(dt, loose);
+    rightTargets(dt);
     nearWeed(p.x, p.z, dt);
     nearCap(p.x, p.z, dt);
     nearRuler(p.x, p.z);
@@ -5032,7 +5085,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
       let aSay = offered ? `Take it · ${offered.o.label}` : chat && !(tree && tree !== hang?.a) ? `Talk to ${chat.name}` : tree && tree !== hang?.a ? 'Tie a strap round this tree' : upTo ? 'Sit down and look' : pal?.place ? bid(pal.say) : store ? `Go into ${SHOP.name}` : post ? 'Mail your finds home'
         : rope ? 'Take the rope' : crop ? `Pick ${forage.words(crop)}` : near ? 'Get on the bike' : pal ? `Hang out with ${pal.name}` : shed === 'work' ? 'Work on your bikes' : shed === 'couch' ? 'Sit by the fire' : tub ? 'Get in for a soak' : seatBy ? 'Sit down and look' : '';
       const reach = gear.hand === 'axe' ? treeInReach(p.x, p.z, 1.6) : null;
-      const useSay = gear.hand === 'para' ? paraglide.say(paraFrom()).words : gear.hand === 'axe' ? (reach ? (fellable(reach) ? 'Fell this tree' : '') : '') : gear.hand === 'disc' ? (!warpOn() ? `Throw the ${disc().name}` : scouted() ? `Teleport down that line, ${US.feet(scouted().far)}` : 'Throw it and go there') : gear.hand === 'sling' ? `Shoot the ${sling().name}` : TAKE_KEY[gear.hand] ? (have(gear.hand) ? `${gear.hand === 'smoke' ? 'Take a drag' : gear.hand === 'snack' ? 'Take a bite' : 'Take a sip'}, held for more` : '') : gear.hand === 'rifle' && myRifle() ? `Shoot steel with the ${myRifle().name}` : gear.hand === 'shotgun' && myShotgun() ? `Shoot clays with the ${myShotgun().name}` : gear.hand === 'kendama' ? 'Play kendama'
+      const useSay = gear.hand === 'para' ? paraglide.say(paraFrom()).words : gear.hand === 'axe' ? (reach ? (fellable(reach) ? 'Fell this tree' : '') : '') : gear.hand === 'disc' ? (!warpOn() ? `Throw the ${disc().name}` : scouted() ? `Teleport down that line, ${US.feet(scouted().far)}` : 'Throw it and go there') : gear.hand === 'sling' ? `Shoot the ${sling().name}` : TAKE_KEY[gear.hand] ? (have(gear.hand) ? `${gear.hand === 'smoke' ? 'Take a drag' : gear.hand === 'snack' ? 'Take a bite' : 'Take a sip'}, held for more` : '') : gear.hand === 'rifle' && myRifle() ? `Raise the ${myRifle().name}` : gear.hand === 'shotgun' && myShotgun() ? `Raise the ${myShotgun().name}` : gear.hand === 'kendama' ? 'Play kendama'
         : gear.hand === 'camera' ? 'Take a picture' : gear.hand === 'glass' ? 'Look through the binoculars' : gear.hand === 'rod' ? (fishing.offer(p.x, p.z) ? 'Cast from here' : '') : '';
       const k = s => `<b style="color:#facc15">${s}</b>`;
       const swap = gear.hand === 'disc' && hasTeleport() ? `${k(CAN)} Teleport ${warpOn() ? 'off' : 'on'}` : '';
@@ -5040,8 +5093,8 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
       if (!offered && speech.more(nothing)) aSay = '';              // the button goes on with what is being said: its name is there
       chip(quick.on ? '' : [aSay && `${k(X)} ${aSay}`, useSay && `${k(USE)} ${useSay}`, AIMED.includes(gear.hand) && !fingers() && `${k(aim.pad ? 'L2' : 'Q')} Aim`, swap, anyFire(2.5) && `${k(aim.pad ? 'R3' : 'C')} Sit by the fire`].filter(Boolean).join(' &nbsp;·&nbsp; '), fp() || AIMED.includes(gear.hand), fp());
     }
-    const discs = gear.hand === 'disc' && hasTeleport(), swap = putDown && discs;   // R1 or X is the disc's switch while one is in hand,
-    if (swap) warpSwitch();                          // at once, even in the moment after a throw
+    const discs = gear.hand === 'disc' && hasTeleport(), aiming = gear.hand === 'sling' && quick.want && hasTeleport(), swap = putDown && (discs || aiming);   // R1 or X is the disc's switch while one is in hand,
+    if (swap) (discs ? warpSwitch : shotSwitch)();                          // at once, even in the moment after a throw
     if ((mode.wait -= dt) > 0) { wasA = aim.a; wasB = aim.b; wasAct = aim.act; wasBag = bagKey; return; }
     if (!aim.act) mode.picking = false;
     else if (mode.picking && !bod.stoop && wasAct) { if (crop) pickNow(crop); else mode.picking = false; }   // held, one handful after another
@@ -5578,8 +5631,9 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
         hand: () => { gear.hand = 'disc'; gear.warp = true; }, on: gear.hand === 'disc' && warpOn(), go: () => warpSwitch(true) },
     ], [
       ...grouped(ARM_GROUPS, owned()).flatMap(([sub, ids]) => ids.map(id => ({ sub, icon: slingIcon(SLINGS[id]), name: SLINGS[id].name, note: state.empties ? `set up your ${state.empties} empt${state.empties > 1 ? 'ies' : 'y'}` : 'set up some cans', hand: () => { gear.hand = 'sling'; gear.sling = id; }, on: gear.hand === 'sling' && slingId() === id, go: () => { gear.sling = id; startCans(); } }))),
-      ...longGuns(state, RIFLES).map(id => { const pick = () => { gear.hand = 'rifle'; locker(state).rifle = id; }; return { sub: 'Rifles', icon: '🎯', name: RIFLES[id].name, note: 'Steel plates out in front of you, near and far, and any cans you put down', hand: pick, on: gear.hand === 'rifle' && myRifle() === RIFLES[id], go: () => { pick(); takeAim('steel'); } }; }),
-      ...longGuns(state, SHOTGUNS).map(id => { const pick = () => { gear.hand = 'shotgun'; locker(state).shotgun = id; }; return { sub: 'Shotguns', icon: '🟠', name: SHOTGUNS[id].name, note: `Clays off a little trap${gunClub.best().run ? ` · best run ${gunClub.best().run}` : ''}`, hand: pick, on: gear.hand === 'shotgun' && myShotgun() === SHOTGUNS[id], go: () => { pick(); takeAim('clays'); } }; }),
+      ...longGuns(state, RIFLES).map(id => { const pick = () => { gear.hand = 'rifle'; locker(state).rifle = id; }; return { sub: 'Rifles', icon: '🎯', name: RIFLES[id].name, note: 'Comes up where you are looking. Brass out in the country, ranges, cans: anything you can see', hand: pick, on: gear.hand === 'rifle' && myRifle() === RIFLES[id], go: () => { pick(); takeAim('steel'); } }; }),
+      ...longGuns(state, SHOTGUNS).map(id => { const pick = () => { gear.hand = 'shotgun'; locker(state).shotgun = id; }; return { sub: 'Shotguns', icon: '🟠', name: SHOTGUNS[id].name, note: `Anything close by, and ${onPad ? 'L2' : fingers() ? 'Zoom' : 'the right button'} throws a clay${gunClub.best().run ? ` · best run ${gunClub.best().run}` : ''}`, hand: pick, on: gear.hand === 'shotgun' && myShotgun() === SHOTGUNS[id], go: () => { pick(); takeAim('clays'); } }; }),
+      hasTeleport() && { icon: '🌀', name: `Teleport shots: ${shotWarp() ? 'on' : 'off'}`, note: `With a rifle, BB gun, bow or slingshot, you go where the shot lands.${fingers() ? '' : ` ${onPad ? 'R1' : 'X'} while you aim switches it too`}`, on: shotWarp(), go: () => shotSwitch() },
       { icon: '🥫', name: 'Empties', note: state.empties ? `${state.empties} · set up as targets to shoot at` : 'None yet: drink a beer, or pick up cans', go: state.empties > 0 && startCans },
     ], [
       ...(night ? nightTiles() : []),
@@ -5823,7 +5877,8 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   // ---- The disc shop and the shooting club (clubs.js, clubgames.js): what each spot offers. ----
   const gunClub = window.club = createClubGames({ scene, camera, state, save, earn, toast, sound, panel, bar, fill, bow: bowView, did, slingsOwned: owned, slingId, sling,
     steadiness: () => shake(state) * inTheDark(), pickSling: id => { gear.sling = id; }, windAt: (x, z) => windAt(state.wind, x, z, exposure(world, x, z)), touching: fingers, end: () => getOn(),
-    standAt: (x, z, yaw) => { stand(x, z, yaw); me.visible = false; }, mouse: gameMouse });
+    standAt: (x, z, yaw) => { stand(x, z, yaw); me.visible = false; }, mouse: gameMouse,
+    night: nightNow, things: standing, dared: dareShot, warping: shotWarp, warpSwitch: shotSwitch, landed: shotLanded });
   // ---- Filming on the kendama (filming.js, filmgame.js): you film them, they film you, and you watch it back. ----
   const film = window.film = createFilmGame({ scene, camera, renderer, sound, talked, toast, touching: fingers, near: nearFor, mouse: gameMouse, ground, you: { me, get pose() { return meDo; } },
     walk: (aim, yaw, dt) => walkOn(aim, yaw, dt, 0.45), when: filmDate,
@@ -6407,7 +6462,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
         toast(`Walk back to the bike to get on: it's ${US.far(toBike())} off.${callMode() === 'hold' ? ` Or hold B, or L2 with your hands free, to bring it here.` : ''} Or Settings › Back to the bike.`, 3);
         return false;
       }
-      if (mode.kind === 'club') { toast(gunClub.field() ? 'Put away.' : 'Round given up.', 1.5); getOn(); return true; }
+      if (mode.kind === 'club') { toast(gunClub.field() ? 'Put away.' : 'Round given up.', 1.5); lowerGun(); return true; }
       if (mode.kind === 'film') { film.quit(); return true; }
       if (mode.filmed) { const r = mode.filmed, clip = film.wrap(); getOn(); filmCard(r, clip); return true; }   // the ken put away: see what they got
       if (mode.kind === 'paint') { if (paint.quit()) { toast('Left the match.', 1.5); getOn(); } return true; }
@@ -6446,9 +6501,9 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     },
     // Every frame while riding: the biathlon clock and the flag. Returns words for the HUD, or ''.
     golfLooks,                    // for poking at from the browser console
-    golfTick(dt) { golfClock += dt; golfLooks.frame(golfClock, dt, camera.position); turnMills(dt); },   // on a lift, in the air or afloat, where neither ride nor frame is called
+    golfTick(dt) { golfClock += dt; gunClub.tick(dt); golfLooks.frame(golfClock, dt, camera.position); turnMills(dt); },   // on a lift, in the air or afloat, where neither ride nor frame is called
     ride(dt) {
-      golfClock += dt;
+      golfClock += dt; gunClub.tick(dt); rightTargets(dt);
       if (versus?.kind === 'hang' && versus.foot && !afoot) forfeit();   // back on the bike some other way: they ride on
       nearWeed(bike.x, bike.z, dt);
       nearCap(bike.x, bike.z, dt);
@@ -6475,7 +6530,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     },
     // Every frame while off the bike, with the aim: { x, y: -1..1, held: throw button }.
     frame(dt, aim) {
-      warpGlow(dt); onPad = !!aim.pad;
+      warpGlow(dt); gunClub.tick(dt); onPad = !!aim.pad;
       if (!mode) return false;
       if (cellUI.up && cellAway()) cellUI.hide();
       if (cellUI.up) { mouseHeld = mouseAim = false; aim = cellUI.frame(dt, aim); wasDpy = aim.dpy; } else aim = handTakes(handPad(aim));
@@ -6486,7 +6541,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
       if (help.textContent !== words) help.textContent = words;   // written only when it changes: a new text node every frame is a layout every frame
       // On a touch screen the buttons say what they do and the line lies across a small view: it goes after twelve seconds of a game.
       if (helpOf !== mode.kind) { if (mode.kind === 'foot') state.settings.footTold = (state.settings.footTold || 0) + 1; helpOf = mode.kind; helpAge = 0; } else helpAge += dt;   // on foot, only for a few seconds, the first few times
-      help.style.display = help.textContent && !(mode.kind === 'foot' && (mode.bag || mode.hangout || mode.para || mode.play)) && !((fingers() && !aim.pad || mode.kind === 'paint' || mode.kind === 'foot') && helpAge > (mode.kind === 'foot' ? ((state.settings.footTold || 0) > 5 ? 0 : 9) : 12)) ? 'block' : 'none';   // the open bag has its own keys
+      help.style.display = help.textContent && !(mode.kind === 'foot' && (mode.bag || mode.hangout || mode.para || mode.play)) && !((fingers() && !aim.pad || mode.kind === 'paint' || mode.kind === 'foot' || gunClub.field()) && helpAge > (mode.kind === 'foot' ? ((state.settings.footTold || 0) > 5 ? 0 : 9) : 12)) ? 'block' : 'none';   // the open bag has its own keys
       turnMills(dt);
       if (mode.kind !== 'golf') { golfClock += dt; golfLooks.frame(golfClock, dt, camera.position); }
       if (mode.kind !== 'foot') footUI(false);

@@ -1,6 +1,8 @@
 // Bike physics: a point that follows the ground, with a heading, grip and slides.
 // No rendering here. `world` needs height(x, z), surfaceAt(x, z), blocked(x, z), SURFACES and HALF.
 
+import { catchOn, slide } from './grind.js';
+
 const G = 9.8;
 export const POWER = 6.2;   // rider power per kg, before the standard rider's share of it (AS_IT_CAME, below)
                         // (W/kg, so m²/s³): a strong rider. Sets top speed and how fast hills go by. It was 6.6 (Finn, 2026-12-20:
@@ -147,6 +149,7 @@ export function createBike(x, z, heading, world, tune = NEUTRAL) {
     rail: 0, railYaw: 0, railHeld: false, railOn: null, turning: 0,   // carried round a berm: how much, how fast it turns the bike, held up the bank, by which; and how fast the bike is turning (rad/s)
     drift: 0,           // in a skid, how far the bike points across its path, rad (the back wheel stepped out)
     chatter: 0,         // how hard the ground is shaking the bike, m/s² (for the camera and rumble)
+    grind: null, past: null,   // sliding along a rail, a log, a ledge or a wall (grind.js); and the one just left
     stall: '', stallT: 0, stallLean: 0, stallRate: 0, stallY: 0,   // perched on a log or rock with the brakes on: which stall (its name), for how long, and the balance
     fakie: false, flip: 0, fakieRun: 0, spun: 0,   // rolling backwards (heading is then the way it rolls, and the bike is drawn turned by flip); metres ridden so; how far it has spun this jump (rad)
     flipOver: 0, overRate: 0, flipDir: 0, flipLast: 0, flipAsk: 0, flipped: 0,   // a flip: how far over the bike has turned (rad, + a backflip) and how fast; which way, 1 back, -1 front, 0 none; seconds it has been asked for; whole ones this jump
@@ -206,6 +209,7 @@ export function cruisePedal(b, dt, pace = CRUISE) {
 }
 
 export function stepBike(b, input, dt, world) {
+  if (b.grind) return slide(b, input, dt, world, HOP * Math.sqrt(b.strength.hop));   // sliding along a rail (grind.js), which is not riding
   // A stall: hopped onto a log or a rock with both brakes held, the bike stops there, a wheel (or its middle) on it, and
   // balances like a track stand: the stick holds it up. A hop pops off it (forwards; with the stick back, backwards into
   // fakie; with the stick held over, spinning), letting the brakes go rolls off, and tipped too far a foot goes down.
@@ -944,7 +948,9 @@ export function stepBike(b, input, dt, world) {
       b.pitch -= b.climb * 0.8;                        // the back kicks up in its turn
     }
   }
+  if (b.past) world.letPast?.(b.past);                 // just off a rail: it isn't in the way till the wheels are down
   const hit = (world.bikeBlocked || world.blocked)(b.x, b.z, Math.max(b.y - world.height(b.x, b.z), walking ? (b.carry ? 1.1 : 0.7) : 0), b.y, !!b.climb);   // a hop, or walking, clears low rocks and logs; with the bike up on the shoulder, a boulder to the hip
+  if (b.past) { world.letPast?.(null); if (b.grounded) b.past = null; }
   // b.hit is how fast it went in (m/s, square to the trunk or wall) and b.hitN the way out, for a crash
   // with the rider thrown off (ragdoll.js, when the setting is on); the ride itself goes on as before.
   b.hit = 0;
@@ -1066,4 +1072,5 @@ export function stepBike(b, input, dt, world) {
     b.vy = Math.max(b.vy, 0) + hop * pop;
     b.hopping = true; b.hopped = true; b.hopTip = pop > 1 ? 0.34 : 0.22;
   }
+  if (!b.grounded) catchOn(b, input, world);           // down onto something to slide on
 }

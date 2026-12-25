@@ -64,8 +64,8 @@ export const SLINGS = {
   blowgun: { name: 'Cold Steel Big Bore blowgun', type: 'blow', look: 'blowgun', muzzle: 85, drag: 0.008, blown: true, spread: 0.0022, scatter: 0.0015, draw: 0.6, price: 12, shop: true },
 };
 // Rifles and shotguns (same ask: "a long distance rifle or two ... skeet shooting"; then "absolutely have the rifles travel with you too"),
-// sold only at the shooting shops. One you own rides along and is used anywhere on foot: a rifle on steel plates set up out in front of you,
-// a shotgun on clays off a small trap. The first of each is also the clubs' loaner (loan), for their own ranges only. muzzle in m/s; drag per metre, from
+// sold only at the shooting shops. One you own rides along and is used anywhere on foot: a rifle on whatever is out there (the brass in brass.js, cans),
+// a shotgun on that close by, or on clays off a small trap. The first of each is also the clubs' loaner (loan), for their own ranges only. muzzle in m/s; drag per metre, from
 // the round's ballistic coefficient (a .22 standard velocity load loses 12% in 100 yards, a .308 match 7%); zero: metres it is sighted in
 // at; action: how the next round gets in (a bolt unless it says); bolt: seconds that takes; sway: how far the crosshair wanders (radians); scatter: what the rifle itself groups to.
 export const RIFLES = {
