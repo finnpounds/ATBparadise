@@ -27,7 +27,7 @@ export const noodles = () => solid([[B(0.13, 0.11, 0.13), 0xf1ede1, 0, -0.13, 0]
 export function card(names) {
   const p = paper(0.105, 0.15, { px: 560, bg: '#f2d23c', ink: '#17171a', font: '"Arial Black", Impact, sans-serif' });
   p.show = done => p.draw([['NO COASTING', 280, 84, 58, { align: 'center', weight: 900 }], ['any order. all of them.', 280, 128, 27, { align: 'center' }], ...names.map((n, i) => [n, 118, 222 + i * 92, 38])], x => { names.forEach((_, i) => { x.lineWidth = 6; x.strokeStyle = '#17171a'; x.strokeRect(44, 190 + i * 92, 44, 44); if (done.includes(i)) { x.fillStyle = '#17171a'; x.beginPath(); x.arc(66, 212 + i * 92, 17, 0, 7); x.fill(); } }); });
-  p.show([]); return p;
+  p.show([]); p.traverse(o => { if (o.material?.map) { o.material.emissive?.setHex(0xa8a296); o.material.emissiveMap = o.material.map; } }); return p;   // his own light on it
 }
 // Somebody at a stop with a lantern on a pole, so that it can be found in the dark.
 export function lantern(color = 0xffc46a) {

@@ -44,7 +44,7 @@ export const OWNERS_PLACES = {
     stops: [{ id: 'noodles', name: 'Noodle Depot', x: -455, z: 37 }, { id: 'hall', name: 'Transit Hall', x: -252, z: 84 }, { id: 'line', name: 'The red light', x: -540, z: 40 }, { id: 'yard', name: 'Meadow Yard', x: -243, z: 168 }, { id: 'walk', name: 'The boardwalk', x: -221.5, z: -46 }],
     joint: { x: -250, z: 40 },                                                       // Main Street, South Street and the boardwalk
     fountain: { x: -247, z: 41, face: Math.PI / 2 },
-    lake: { x: -90, z: -22, face: 1.57 },
+    lake: { x: -88.5, z: -1, face: 1.72 },
     across: { x: 24, z: -26 },
   },
 };

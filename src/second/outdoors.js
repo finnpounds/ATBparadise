@@ -165,15 +165,15 @@ export async function playWorld(host) {
     };
   };
   // set: false: ridden on from where the bike is and as fast as it goes, with nothing set down first.
-  // clear: false: the way as given, over whatever lies on it (a log to hop).
-  D.rideTo = function* ({ way, lesson = null, within = 7, during = null, until = null, stop = true, name = '', set = true, clear = true }) {
+  // clear: false: the way as given, over whatever lies on it (a log to hop). change(i): what the legs and hands do, changed before the bike hears of it.
+  D.rideTo = function* ({ way, lesson = null, within = 7, during = null, until = null, stop = true, name = '', set = true, clear = true, change = null }) {
     if (clear) way = D.clear(way);
     const [ex, ez] = way[way.length - 1], start = (n = 0) => { const p = way[n], q = way[Math.min(n + 3, way.length - 1)]; D.place(p[0], p[1], D.toward(p[0], p[1], q[0], q[1])); D.show('ride'); };
     D.way = way; if (set) start(); else D.show('ride'); D.buttons('ride'); D.cat.on = 'basket';
     let k = 0, t = 0, taught = !lesson; const guide = D.guide(way, name);
     for (;;) {
       const dt = yield; t += dt;
-      const i = D.ride(dt); D.chase(dt);
+      const i = D.ride(dt, { change }); D.chase(dt);
       while (k < way.length - 1 && Math.hypot(way[k][0] - b.x, way[k][1] - b.z) < 11) k++;           // the next bit of the way
       for (let j = Math.min(way.length - 1, k + 25); j > k; j--) if (Math.hypot(way[j][0] - b.x, way[j][1] - b.z) < 8) k = j;   // swung wide past it: go by what is near, or the arrow points back
       let near1 = Infinity; for (let j = 0; j < way.length; j += 2) near1 = Math.min(near1, Math.hypot(way[j][0] - b.x, way[j][1] - b.z));
