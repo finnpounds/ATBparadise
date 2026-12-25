@@ -80,7 +80,42 @@ const open = s => s.work.met ? ORDERS.filter(o => !s.work.done.includes(o.id) &&
 const main = s => open(s).filter(o => !o.extra);
 // The one on the objective line: the next in the list, but for a chapter that says which comes `first` (one near its board). Only what is
 // suggested: any can be done in any order.
-const lead = s => { const m = main(s), said = s.work.said, f = CHAPTER.first; return f && (!said || said === 'meet' || said === f) && m.find(o => o.id === f) || m[0]; };
+const lead = s => { const m = main(s), said = s.work.said, f = CHAPTER.first; return f && (!said || said === 'meet' || said === f) && m.find(o => o.id === f) || m.find(o => o.id === s.work.next) || m[0]; };
+// Which that is, once one is done: the one you have begun, or else the nearest to where you are (it was the next in the list, which sent you from one end
+// of an island to the other and back). Kept in the map's save as state.work.next, so it doesn't change as you ride. The first day keeps its order: it teaches in it.
+function choose(s, at) {
+  const w = s.work, m = CHAPTER.n && w.met ? main(s) : [];
+  if (!m.length || m.some(o => o.id === w.next)) return;
+  const begun = o => { const p = w.part[o.id]; return !!p && ((p.step ?? 0) > 0 || !!p.runs); }, far = o => { const q = o.where(s, partOf(s, o.id), at); return q ? Math.hypot(q.x - at.x, q.z - at.z) : 1e9; };
+  const some = [m.filter(o => o.id === w.said), m.filter(begun), m.filter(o => !o.last), m].find(q => q.length);
+  w.next = some.map(o => [far(o), o.id]).sort((a, b) => a[0] - b[0])[0][1];
+}
+// ---- A lift back (Finn, 2026-12-24, of the other story: what bored was riding back to where you had just been) ----
+// Bev has the plow in winter and a van the rest of the year. Where a step of an order sends you back to somewhere that order has already had you,
+// farther than this, she is there and going that way. Nobody has to: ride off and she goes. p.been is where an order has been worked at.
+const FAR = 450, BEV = [
+  ['It’s on my way', 'It’s an island. Everything’s on my way. I just go round till I’ve been there.'],
+  ['Mind the eggs', 'Mind the eggs. No, those are door handles. Mind them anyway.'],
+  ['The radio or the heater', 'You can have the radio or you can have the heater. There’s one knob.'],
+  ['Not fast', 'I don’t go fast. In winter I’m a plow, and it stays with you.'],
+  ['Share with the dog', 'That’s the dog’s seat. He’s not here today. It’s still his seat.'],
+  ['Nothing to pay', 'Nothing to pay. You mended the last thing I was going to complain about.'],
+  ['The long story', 'I was going to tell you a story, but we’re here. It’s a good one. It’s a longer road that one.'],
+];
+function been(s, o, q, ev) {
+  const p = partOf(s, o.id), w = s.work;
+  w.van = null;
+  (p.been ??= []).push([Math.round(q.x), Math.round(q.z)]);
+  if (s.work.done.includes(o.id) || !CHAPTER.n) return;
+  const to = o.where(s, p, q), back = to && p.been.some(([x, z]) => Math.hypot(x - to.x, z - to.z) < 40);
+  if (back && Math.hypot(to.x - q.x, to.z - q.z) > FAR) { w.van = { order: o.id, from: [q.x, q.z], to: [to.x, to.z] }; ev.push({ kind: 'van' }); }
+}
+// Is she here? { x, z } she takes you to, and to(s) gets in: what she says, [head, words].
+export function vanAt(s, x, z) {
+  const v = on(s) && s.work.van;
+  if (!v || Math.hypot(v.from[0] - x, v.from[1] - z) > 12) return null;
+  return { x: v.to[0], z: v.to[1], order: ORDERS.find(o => o.id === v.order)?.name, go() { s.work.van = null; const n = s.work.vans = (s.work.vans ?? 0) + 1; return BEV[(n - 1) % BEV.length]; } };
+}
 export const isOpen = (s, id) => on(s) && open(s).some(o => o.id === id);
 
 // The last order done and its words not all said: they come first, before anything still on the board (a later chapter's last order can be
@@ -145,6 +180,8 @@ export function tick(s, at, pad, touch) {
       CHAPTER.meet.then?.(s, ev);
     }
   } else check(s, ev, at);
+  if (w.van && Math.hypot(w.van.from[0] - at.x, w.van.from[1] - at.z) > 60) w.van = null;
+  choose(s, at);
   // An order you have come to by yourself, not by way of the objective line, is told as you get there (but where the board is: there you'd be told all of them).
   const board = CHAPTER.meet.where();
   if (w.met && CHAPTER.n && Math.hypot(board.x - at.x, board.z - at.z) > 40) for (const o of open(s).filter(q => q !== lead(s))) {
@@ -208,6 +245,7 @@ export function act(s, q) {
   const p = partOf(s, o.id);
   q.do(s, p, ev);
   if (o.done(s, p)) finish(s, o, ev);
+  been(s, o, q, ev);
   return ev;
 }
 

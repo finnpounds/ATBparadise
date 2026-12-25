@@ -15,7 +15,7 @@ import { STATION } from './venues.js';
 import { addWeed } from './snacks.js';
 import { machine, PLACES } from './machines.js';
 import { DRAWS, STORY_DRAWS, posts } from './drawbridges.js';
-import { steps, clear, offDeck, J, handOver, hasTrade } from './workorder.js';
+import { steps, clear, offDeck, J, handOver, lend, hasTrade } from './workorder.js';
 import { LINES, PAIRS, CARDS } from './wrenchberglines.js';
 
 const HERE = MAP_ID === 'wheelhouse';
@@ -55,7 +55,7 @@ const WORKS = part('ironworks', 'hammer', () => by(-330, -188, 0, 14)), WORKS_BA
 const SPRING = spot(-405, -142, 0, 18), MILL = part('river-mill', 'gear', () => by(-315, -131, 4, 12)), PUMP = part('weed-farm', 'pump', () => by(-514, 262, 0, 12)), BAR = spot(-334, 74, 0, 10);
 const LAMP = part('lighthouse', 'lamp', () => by(768, 120, 4, 14)), ROCKS = spot(722, 99, 4, 16), KIOSK = spot(-153.5, -242.9, 2, 10), LANTERN_HUT = spot(47, 463, 2, 10);
 const STORE = 'Loose Screw Depot', FIRST = MAPS.tutorial.name, TOWN = MAPS.wheelhouse.name, BIG = MAPS.fourwinds.name;   // Wendell's hardware store (a working name), and what the starting island is called
-const WENDELL = { name: 'Wendell', where: () => SHOP() };
+const WENDELL = { name: 'Wendell', where: () => SHOP(), bag: ['spanners', 'pipe', 'cable', 'press'] };
 const order = steps(WENDELL);
 const wen = 'Wendell';
 
@@ -80,7 +80,7 @@ const METRO = {
   goal: (s, p, at) => !p.runs ? hasTrade(s, 'cable') ? `Splice the switchboard at ${TOWN} Central` : 'Ask Wendell for a cable splicing kit' : `Open the metro's far stations (${3 - farLeft(p).length}/3)`,
   where: (s, p, at) => !p.runs ? hasTrade(s, 'cable') ? CENTRAL() : SHOP() : (farLeft(p).sort((a, b) => byWay(a, at) - byWay(b, at))[0] ?? FAR[0]).at(),
   spots(s, p) {
-    if (!p.runs && !hasTrade(s, 'cable')) return [{ id: 'metro:cable', ...SHOP(), r: 4.5, label: 'ask Wendell for a cable splicing kit', do: (s, p, ev) => handOver(s, 'cable', ev) }];
+    if (!p.runs && !hasTrade(s, 'cable')) return [{ id: 'metro:cable', ...SHOP(), r: 4.5, label: 'ask Wendell for a cable splicing kit', do: (s, p, ev) => lend(s, WENDELL, 'cable', ev) }];
     if (!p.runs) { const at = CENTRAL(); return [{ id: 'metro:board', r: 5, ...at, label: 'splice the switchboard', job: J(9, 'Splicing the switchboard'), stand: at.stand, do(s, p, ev) {
       p.runs = ['pier-station'];
       ev.push({ kind: 'clunk' }, { kind: 'say', who: '', chapter: '', goal: 'One lamp comes on', text: `The Harbour Line. A long way off, something sits up and starts to roll. The other three lamps think about it. They want seeing to at the far ends, which is the trouble with far ends.` });
