@@ -5609,6 +5609,15 @@ if (MAP_ID === 'homespoke') {
   const twice = names.filter((n, i) => names.indexOf(n) !== i);
   expect(names.length > 40 && !twice.length, `sound.js: ${names.length} sounds found, named twice: ${twice.join(', ')}`);
 }
+// A material with a shader of its own still has to be handed the island's light (sky.js), or no mist or haze reaches it (Finn, 2026-12-25: stone walls and fences "look like they're floating").
+{
+  const fs = await import('node:fs'), src = new URL('./src/', import.meta.url), dark = [];
+  for (const f of fs.readdirSync(src, { recursive: true }).filter(f => f.endsWith('.js'))) {
+    const lines = fs.readFileSync(new URL(f, src), 'utf8').split('\n');
+    lines.forEach((l, i) => { if (/\.onBeforeCompile = (function|\(?\w+(, \w+)*\)? =>)/.test(l) && !/LIGHT|prototype\.onBeforeCompile\.call|patch\?*\.?\(?/.test(lines.slice(i, i + 4).join(' ').replace(/.*?onBeforeCompile = /, ''))) dark.push(`${f}:${i + 1}`); });
+  }
+  expect(!dark.length, `a shader without the island's light, so no mist on it: ${dark.join(', ')}`);
+}
 // One audio context for the whole page (soundwake.js): Safari keeps each new one silent until a key or a click, and a controller's buttons are neither.
 {
   const fs = await import('node:fs'), src = new URL('./src/', import.meta.url), made = fs.readdirSync(src, { recursive: true }).filter(f => f.endsWith('.js') && /new (window\.)?AudioContext\b/.test(fs.readFileSync(new URL(f, src), 'utf8')));
