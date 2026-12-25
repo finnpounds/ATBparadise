@@ -6,7 +6,7 @@ Controller, keyboard, touch and phone; the action button; rumble and triggers; g
   camera drops and tips its gaze up to about 27 degrees, first person to about 45 (they stopped near level, and the moon is 24 degrees up). How hard it swings back behind the bike is the
   Camera follow setting (Finn, 2026-12-20: "a little strong. Maybe it should modulate with how fast you're going"; `FOLLOW` in main.js):
   Soft by default (2.4 a second at 29 km/h and over, 40% of that at a standstill), Loose (1.6, 35%), Firm (the old 3.5 at every speed).
-- Controller (PlayStation): L2 front brake, R2 rear brake, L1/R1 rear derailleur, d-pad up/down
+- Controller (PlayStation): L2 front brake, R2 rear brake, L1/R1 rear derailleur (in the air a tailwhip and a barspin, since 2026-12-25), d-pad up/down
   front derailleur, Cross (full power) or left stick forward (as hard as it is pushed) pedal, Circle hop, Square stand, Triangle walk, left
   stick steer, back on it leans back (wheelie) or, when stopped, waddles the bike backwards (1 m/s),
   right stick camera, Options settings, touchpad map, Create parts. Xbox pads and the DualShock 4 use the same standard layout (Finn, 2026-12-20);

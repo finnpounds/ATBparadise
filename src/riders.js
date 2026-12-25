@@ -203,12 +203,14 @@ const ROLLING = { road: 0.006, gravel: 0.028, dirt: 0.02, rock: 0.015, grass: 0.
 // The speed a rider makes at `wkg` up or down a grade on a surface: power against gravity and rolling (and the air, roughly),
 // capped where riders would be braking for bends.
 const RACE_LEGS = POWER * AS_IT_CAME.power / 5.8;   // 5.8: your power when the riders' watts were picked
+// You are quicker back up to speed after a bend since 2026-12-25 (LIVELY in physics.js): 5 to 9% on real trails, all of it off the climbs. So are they, up to the same caps.
+const LIVELIER = 1.07;
 export const raceSpeed = (wkg, grade, surface) => {
   const roll = G * (ROLLING[surface] ?? 0.02), a = G * grade + roll, k = 0.0045;          // k: the air's drag on a kilo, per (m/s)²
   wkg *= RACE_LEGS * heavyLegs(Math.max(0, G * grade) + roll, AS_IT_CAME.climb);              // as strong as your legs got (physics.js), and digging in as they do, so a race is as close as it was
   let lo = 0, hi = 30;
   for (let i = 0; i < 30; i++) { const v = (lo + hi) / 2; if (v * (a + k * v * v) < wkg) lo = v; else hi = v; }   // power = force × speed
-  return Math.min(lo, grade < -0.02 ? 12.5 : 11.7);
+  return Math.min(grade < 0.05 ? lo * LIVELIER : lo, grade < -0.02 ? 12.5 : 11.7);
 };
 const SPEEDS = { road: 1.15, gravel: 1.05, dirt: 1, rock: 0.85 };
 const BREAK_EVERY = [240, 540];   // seconds of riding between one rider breaking down and the next (only one at a time)
