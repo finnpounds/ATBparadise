@@ -139,6 +139,8 @@ export function createSettings({ bike, sound, actions, triggers }) {
       <small>Walking about, and in a boat, at disc golf, mini golf and the rest. The two views are set apart: any mix works.</small></label>
     <label>Camera follow <select data-opt="follow">${Object.entries(FOLLOWS).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
       <small>How hard the camera swings back behind you. Soft and Loose let it lag more when you ride slowly and tighten as you go faster; Firm is the old pull, the same at every speed.</small></label>
+    <label><input type="checkbox" data-opt="speedCam"> Speed camera
+      <small>As you ride faster the camera drops in close behind you and the view opens out. Off, it keeps its distance.</small></label>
     <label>View distance <select data-opt="view">${Object.entries(VIEWS).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
       <small>How far off the trees, trails and buildings are drawn. Farther and Farthest are for strong computers. It eases in by itself in a crowd of bikes or when the frame rate drops, and back out after.</small></label>
     <label><input type="checkbox" data-opt="farViews"> Far views
@@ -259,6 +261,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
     opt('daynight').checked = !!state.settings.daynight;
     opt('discLine').checked = !!state.settings.discLine;
     opt('farViews').checked = state.settings.farViews !== false;
+    opt('speedCam').checked = state.settings.speedCam !== false;
     opt('bending').checked = state.settings.bending !== false;
     opt('reflections').checked = state.settings.reflections !== false;
     opt('volume').value = state.settings.volume;

@@ -38,6 +38,15 @@ export const TRICKS = [
   ['skinny', 'Skinny', 'Ride a ladder bridge end to end', 'Skinny'],
   ['logride', 'Log ride', 'Ride a log skinny end to end', 'Log ride'],
   ['backwards', 'Backwards', 'On a fixed gear, pedal backwards 30 ft', 'Backwards'],
+  ['barspin', 'Barspin', 'R1 in the air: the bars go right round', 'Barspin'],
+  ['doublebar', 'Double barspin', 'R1 twice, with the air for it', 'Double barspin'],
+  ['tailwhip', 'Tailwhip', 'L1 in the air: the bike goes right round under you', 'Tailwhip'],
+  ['doubletail', 'Double tailwhip', 'L1 twice, off something big', 'Double tailwhip'],
+  ['nohander', 'No-hander', 'Hold Triangle in the air with the stick back, let go before landing', 'No-hander'],
+  ['superman', 'Superman', 'Hold Triangle in the air with the stick forward, let go before landing', 'Superman'],
+  ['cancan', 'Can-can', 'Hold Triangle in the air with the stick to one side, let go before landing', 'Can-can'],
+  ['bonk', 'Bonk', 'Hop at a tree or a wall and keep hop held: the wheels push off it', 'Bonk'],
+  ['slash', 'Slash', 'Rolling, lock the rear brake and throw the stick over, then let go inside a second', 'Slash'],
 ];
 
 // Which trick a payout's words name (the longest start that fits, so "Fakie turnout!" is not "Fakie!").

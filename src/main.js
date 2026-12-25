@@ -5168,6 +5168,18 @@ function localsNow(dt) {
 // Which way (dx, dz) points, as a compass word: north is -z, east +x (as the maps have it).
 const compass = (dx, dz) => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(Math.atan2(dx, -dz) / (Math.PI / 4) + 8) % 8];
 // A trick's caps: double with a beer in you.
+// Several in one jump: each is its own trick on the list and in the line, all on one card, and every one after the first pays a cap more.
+function tricks(done) {
+  if (done.length === 1) return trick(...done[0]);
+  let caps = done.length - 1, more = '';
+  for (const [c, why] of done) {
+    state.tricks = (state.tricks || 0) + 1;
+    const m = trickLanded(state, why);
+    caps += c + m.extra; more = more.replace(/ Line of \d+\./, '') + m.say;
+    dares.trick(why, bike.x, bike.z);
+  }
+  earn(trickPay(state, caps), `${done.map(([, why]) => why.replace('!', '')).join(' + ')}!${state.buzz > 0 ? ' Double, with the beer.' : ''}${more}`);
+}
 function trick(caps, why) {
   state.tricks = (state.tricks || 0) + 1;            // counted for the story
   const more = trickLanded(state, why);              // the trick list (first time pays more) and the line it joins
@@ -5635,7 +5647,7 @@ function crashFrame(dt, pad) {
 }
 const PAID_ROLL = 30 / US.FT;             // a skid, or pedalling backwards on a fixed gear, pays a cap for each of these
 let last = performance.now(), firstFrame = true, wheelieRun = 0, skidRun = 0, backRun = 0, heardShifts = 0, slow = 0, trail = '', airTime = 0;
-let sinceTune = 0, sinceSave = 0, camKick = 0, camSlope = 0, heardLanded = 0, heardMissed = 0, camYaw = world.SPAWN.heading, camSwing = 0, camTilt = 0;
+let sinceTune = 0, sinceSave = 0, camKick = 0, camSlope = 0, camRush = 0, heardLanded = 0, heardMissed = 0, camYaw = world.SPAWN.heading, camSwing = 0, camTilt = 0;
 let footCamera = null;   // the way the camera looked on foot, for the first frame back on the bike
 let screenWas = false;   // the parts, the map or the settings were up last frame
 let mapCursor = null, stuckFor = 0, missionStick = 0;   // missionStick: the right stick's repeat through the map's missions; where the controller points on the full map; seconds spent trying to move and not moving
@@ -6296,9 +6308,13 @@ renderer.setAnimationLoop(now => {
     }
   }
   if (bike.trick) {                                   // a trick landed: a cap for each
-    trick(/flip!$/.test(bike.trick) ? /^Double/.test(bike.trick) ? 6 : 3 : 1, bike.trick === 'tabletop' ? 'Tabletop!' : bike.trick === 'nose-pivot' ? 'Nose-pivot!' : bike.trick === 'whip' ? 'Whip!' : bike.trick);
-    bike.trick = '';
+    const caps = t => /flip!$/.test(t) ? /^Double/.test(t) ? 6 : 3 : /^Double/.test(t) || t === 'Tailwhip!' ? 2 : 1;
+    const name = t => t === 'tabletop' ? 'Tabletop!' : t === 'nose-pivot' ? 'Nose-pivot!' : t === 'whip' ? 'Whip!' : t;
+    tricks([...(bike.combo ?? []), bike.trick].map(t => [caps(t), name(t)]));   // all that was done in one jump, together
+    bike.trick = ''; bike.combo = [];
   }
+  if (bike.bonk) { sound.bonk(); rumble(pad?.pad, 0.6, 0.5, 110); hopKept = 0; bike.bonk = 0; }   // pushed off a trunk
+  if (bike.hopping) hopKept = 0;                      // a hop just off a lip went: it isn't kept for the landing too
   if (!bike.pedalling) input.pedal = 0;               // a locked rear wheel stops the legs: the animation and sound follow
   // Ragdoll crashes (a setting, off unless chosen): a tree, rock or wall hit hard, a landing far too hard,
   // or any crash the physics names, and the rider is thrown off. Off, the ride goes on as it always has.
@@ -6521,7 +6537,11 @@ renderer.setAnimationLoop(now => {
   // The view goes by the slope of the hill, not each lump in it: the bike tips over every one, and a gaze that copied it nodded all the
   // way down a rough descent (Finn, 2026-12-22: "a little too much camera shake going down bumpy terrain"). Eased over about a sixth of a second.
   camSlope = firstFrame ? bike.pitch : camSlope + (bike.pitch - camSlope) * (1 - Math.exp(-6 * dt));
-  const down = Math.max(0, -camSlope), back = 5.6 + going * 0.03, cx = Math.sin(camYaw), cz = Math.cos(camYaw);
+  // Speed, as seen (Finn, 2026-12-25: "still feels a little slow"): from about 9 mph up to 29 the camera comes down and in behind the bike while the
+  // view opens out, so the ground goes by faster. No shake in it. The Speed camera setting turns it off.
+  const fast = state.settings.speedCam === false ? 0 : smooth(4, 13, going);
+  camRush = firstFrame ? fast : camRush + (fast - camRush) * (1 - Math.exp(-2.5 * dt));
+  const down = Math.max(0, -camSlope), back = 5.6 + going * 0.03 - 1.5 * camRush, cx = Math.sin(camYaw), cz = Math.cos(camYaw);
   const fp = firstPerson(), ground = bike.y - (bike.perch || 0);   // the camera keeps level over rocks and logs, so the bike is seen to bounce
   setHead(!fp);
   if (fp) {
@@ -6536,11 +6556,12 @@ renderer.setAnimationLoop(now => {
     camera.rotateZ(-bike.lean * 0.35 * Math.min(1, going / 4));
     if (bike.flipOver) camera.rotateX(bike.flipOver);        // over with the bike in a flip
   } else {
-    camGoal.set(bike.x - cx * back, ground + 2.8 + down * 5 - camTilt * 2, bike.z - cz * back);
+    camGoal.set(bike.x - cx * back, ground + 2.8 - 0.75 * camRush + down * 5 - camTilt * 2, bike.z - cz * back);
     camera.position.lerp(camGoal, firstFrame ? 1 : 1 - Math.exp(-5 * dt));
     camera.position.y = Math.max(camera.position.y, world.height(camera.position.x, camera.position.z) + 1);
   }
   camera.position.y -= fp ? camKick : camKick * 60 * dt;   // a landing knocks the camera down for a moment (the chase camera's adds up frame by frame: the same drop at any frame rate)
+  const lean = fp ? 0 : camRush * bike.lean * 0.12;      // and tips a few degrees into a fast turn (below, once it is aimed)
   // Chatter: rough ground shakes the view a little (less standing, or on soft fat tyres), and the pad buzzes.
   const shake = Math.min(1, bike.chatter / 8) * Math.min(1, going / 6);
   if (shake > 0.05) {
@@ -6567,6 +6588,7 @@ renderer.setAnimationLoop(now => {
   // The right stick back drops the camera and tips the gaze up into the sky, to about 27 degrees (it used to stay level, so the
   // moon, 24 degrees up, sat at the view's top edge behind roofs and clouds; Finn, 2026-12-20).
   if (!fp) camera.lookAt(bike.x + cx * (2 + down * 6), ground + 1.1 - down * 2.5 + Math.max(0, camTilt) * 4, bike.z + cz * (2 + down * 6));
+  if (lean) camera.rotateZ(-lean);
   if (bike.skid) skidMark(bike.x - fx * 0.46, bike.z - fz * 0.46); else markFrom = null;
   firstFrame = false;
 
@@ -6575,7 +6597,7 @@ renderer.setAnimationLoop(now => {
   seasonNow(dt);
 
   const speed = Math.hypot(bike.vx, bike.vz), T = bike.tune;
-  camera.fov += ((fp ? FP.fov : 58) + 6 * Math.min(1, speed / 13) - camera.fov) * Math.min(1, dt * 3);   // the view widens a little with speed (wider from the eyes)
+  camera.fov += ((fp ? FP.fov : 58) + 6 * Math.min(1, speed / 13) + (fp ? 6 : 12) * camRush - camera.fov) * Math.min(1, dt * 3);   // the view widens a little with speed (wider from the eyes)
   camera.updateProjectionMatrix();
   if (bike.wheelie > 0.15) { wheelieRun += speed * dt; if (!bike.manual) pedalledUp = true; }
   else {
@@ -6587,7 +6609,7 @@ renderer.setAnimationLoop(now => {
   }
   // A line of tricks ends with a foot down, a walk, a crash, or three seconds of plain riding.
   {
-    const done = lineTick(dt, !bike.grounded || bike.wheelie > 0.15 || bike.nose > 0.1 || !!bike.stall || bike.fakie || bike.skid,
+    const done = lineTick(dt, !bike.grounded || bike.wheelie > 0.15 || bike.nose > 0.1 || !!bike.stall || !!bike.grind || bike.fakie || bike.skid,
       !!(bike.dab || bike.foot || bike.walking || bike.looped || bike.crashed));
     if (done >= 3) toast(`Line of ${done} tricks.`);
     if (done >= 5) skills.hit('line5');
@@ -6606,7 +6628,7 @@ renderer.setAnimationLoop(now => {
     if (backRun >= PAID_ROLL) trick(Math.min(3, Math.floor(backRun / PAID_ROLL)), `Backwards, ${US.feet(backRun)}!`);
     backRun = 0;
   }
-  const doing = bike.looped ? bike.crash : airTime > 0.15 ? (bike.flipDir ? bike.flipDir > 0 ? 'backflip!' : 'front flip!' : Math.abs(bike.table) > 0.5 ? 'tabletop!' : Math.abs(bike.drift) > 0.4 ? 'whip!' : 'air!') : wheelieRun ? `${pedalledUp ? 'wheelie' : 'manual'} ${US.feet(wheelieRun)}`
+  const doing = bike.looped ? bike.crash : airTime > 0.15 ? (bike.twirl ? bike.twirl === 'bar' ? 'barspin!' : 'tailwhip!' : bike.pose ? bike.pose.toLowerCase() : bike.flipDir ? bike.flipDir > 0 ? 'backflip!' : 'front flip!' : Math.abs(bike.table) > 0.5 ? 'tabletop!' : Math.abs(bike.drift) > 0.4 ? 'whip!' : 'air!') : wheelieRun ? `${pedalledUp ? 'wheelie' : 'manual'} ${US.feet(wheelieRun)}`
     : bike.dropped ? 'dropped the chain!' : bike.skidWait ? 'pedals coming level…' : bike.nose > 0.1 ? (bike.pivoted > 0.3 ? 'nose-pivot' : 'stoppie') : bike.stall ? bike.stall.replace('!', '').toLowerCase() : bike.fakie ? 'fakie' : bike.dab ? 'foot down!' : bike.spunOut ? 'spun out!' : bike.pedalStrike > 0.2 ? 'pedal strike!' : bike.pedalling && bike.reserve < 25 ? 'legs burning'
     : bike.walking ? (bike.carry ? 'bike on the shoulder' : `walking (${pad ? '□' : 'Shift'}: shoulder the bike)`) : bike.backing ? 'backing up' : backRun > 0.5 ? `backwards ${US.feet(backRun)}` : bike.skid ? (skidRun >= 3 ? `skid ${US.feet(skidRun)}` : 'skid') : bike.stand ? 'standing' : '';
   // The legs: the sprint reserve as a bar over the speed. It empties standing up and sprinting, and fills riding easy;

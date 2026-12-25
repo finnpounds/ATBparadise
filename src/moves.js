@@ -30,6 +30,14 @@ export const MOVES = [
     say: (pad, touch) => `${JUMP} Hop at the lip with ${hop(pad, touch)} and keep it held, and ${back(pad, touch)} as far as it goes. Hold both until you're right way up.` },
   { id: 'frontflip', name: 'Land a front flip', tricks: ['frontflip', 'doublefront'], jump: true,
     say: (pad, touch) => `${JUMP} Hop at the lip with ${hop(pad, touch)} and keep it held, and ${by(pad, touch, 'push the stick right forward as you take off', 'push the stick right up as you take off', 'press W as you take off')}. Ease off the pedals on the way in, or it is just pedalling.` },
+  { id: 'barspin', name: 'Spin the bars', tricks: ['barspin', 'doublebar'],
+    say: (pad, touch) => `Hop with ${hop(pad, touch)}, keep it held, and ${by(pad, touch, 'press R1', 'press the harder gear', 'press E')} straight away. The bars go round and your hands catch them. Off a jump there is time for two.` },
+  { id: 'tailwhip', name: 'Whip the tail round', tricks: ['tailwhip', 'doubletail'],
+    say: (pad, touch) => `The same with ${by(pad, touch, 'L1', 'the easier gear', 'Q')}: the bike goes round under you. A flat hop only just has the time, so go early or off a jump.` },
+  { id: 'nohander', name: 'Let go of the bars', tricks: ['nohander'], jump: true,
+    say: (pad, touch) => `${JUMP} In the air hold ${by(pad, touch, 'Triangle', 'Foot', 'F')} and ${back(pad, touch)}. Let go before you land. The stick forward is a superman, to one side a can-can.` },
+  { id: 'bonk', name: 'Bonk off a tree', tricks: ['bonk'],
+    say: (pad, touch) => `Ride at a tree, hop just before it with ${hop(pad, touch)} and keep it held. The wheels push off the trunk.` },
 ];
 
 export const known = (s, m) => m.tricks ? m.tricks.some(t => s.trickList?.[t]) : !!s.knows?.[m.id];
