@@ -144,7 +144,7 @@ export async function playWorld(host) {
       off() { S.top(); chalk.removeFromParent(); g.dispose(); chalk.material.dispose(); },
     };
   };
-  D.rideTo = function* ({ way, lesson = null, within = 7, during = null, stop = true, name = '' }) {
+  D.rideTo = function* ({ way, lesson = null, within = 7, during = null, until = null, stop = true, name = '' }) {
     const [ex, ez] = way[way.length - 1], start = () => { const q = way[Math.min(3, way.length - 1)]; D.place(way[0][0], way[0][1], D.toward(way[0][0], way[0][1], q[0], q[1])); D.show('ride'); };
     D.way = way; start(); D.buttons('ride'); D.cat.on = 'basket';
     let k = 0, t = 0, taught = !lesson; const guide = D.guide(way, name);
@@ -156,7 +156,7 @@ export async function playWorld(host) {
       const d = Math.hypot(ex - b.x, ez - b.z);
       guide.step(k);
       if (!taught && t > (lesson.after ?? 1)) { S.hint(lesson.words()); if (lesson.done(i, dt, b)) { taught = true; S.hint(); } }
-      during?.(dt, i, k);
+      during?.(dt, i, k); if (until?.()) break;
       if (world.surfaceAt(b.x, b.z) === 'water' || near1 > 60) { yield* S.cut(start); k = 0; continue; }
       if (d < within || k >= way.length - 1 && d < within * 1.6) break;
     }
