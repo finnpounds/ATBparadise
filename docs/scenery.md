@@ -136,3 +136,14 @@ Sky, clouds, far views, water, trees, plants, view distance, the headlamp.
   rectangle, else a farm's square bed with a sluice), and one bed each let into Little Ringham and Clearanceville (wild) and Old Chainstay (a farm's), on level ground nothing else wanted. Green in summer, wine red from October, under water from the middle of October to early November, iced over in a snowy winter. A farm's berries
   float inside a boom; a wild one's lie in drifts among the vines, with reeds round it and an eye of open water. The berries are six dull reds and a pale one, never one bright one. Looks only: you ride through the bank. The country 'bog' is a wild peat bog, 'swamp' a red maple one. Seen headless; the second look not yet seen by Finn.
 - Joshua trees far off are four fists on a stem (`FISTS` in treeshapes.js), a kind of set of their own (`joshuas`) in main.js: with the flat crown the other flat-topped trees share, a grove of them read as acacias.
+- Crisp ground (Finn, 2026-12-25, of four ideas with a mock-up picture: "all. great calls. more work on the ground"): `src/groundlook.js`, filled by `nearSteps` in main.js, on the near
+  tiles only (1 m squares, out to 200 m; the 4 m and 10 m tiles and the far land are as they were). A colour a metre made every edge a smear with a saw's teeth. Now each point holds, for
+  six layers (meadow, bare ground, ledge, trail, gravel, road, over the woods' floor), a colour and how far inside the layer's edge it is, and the shader draws the edge there, a pixel soft.
+  Where two paths meet the later layer wins, so a road's edge runs clean past a trail's mouth. Paths go by their true distance (`createGaps`); meadow, sand, bare rock and steep ledge by
+  how much of it lies round about. Edges wander a little (most on meadow, a road's next to nothing), paths have a dark lip, and roads and trails are lit by the smoothed lie of the land so
+  they are not quilted. Steep rock is in beds, each broken in blocks of its own lengths, lit by the lie of the whole bank; the edge of the rock goes by the blocks. No texture, no noise on
+  flat ground: Finn had an earlier one taken out ("they just look a little weird").
+  Beside a path over a beach or slickrock the map has a strip of grass that used to be blurred away: `besideAt` draws what lies past it. A new surface that lies about by itself belongs in `lies`.
+  Fixed with it: tiles were counted from the map's edge, so on a map whose half is not whole hundreds (Paradise Valley and Ridge and Gap: 750 m) they shifted by half a tile as the edge came in range, and coarse
+  ground lay over roads and trails. `scanTiles` counts in whole hundreds now.
+  Looks only: `world.height` and `surfaceAt` are untouched. All the numbers in the shader were picked by eye on stills of all 14 maps; Finn has not ridden it yet.
