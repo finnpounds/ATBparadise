@@ -7437,6 +7437,47 @@ if (MAP_ID === 'fourwinds') {
   reset();
 }
 
+// The riding back cut out (docs/story.md, 2026-12-25): one lender's bag once, Bev's van where an order sends you back far, the nearest order next, the work
+// itself, and the Best Day Ever ride at the end of it, for both kinds of game.
+if (MAP_ID === 'fourwinds') {
+  const R = await import('./src/repairs.js'), S = await import('./src/story.js'), B = await import('./src/bestride.js'), G = await import('./src/groupride.js'), { workFeel, WORK_GOLD } = await import('./src/workfeel.js'), C = R.CHAPTER;
+  const s = { learn: S.LESSONS.length, odo: 9000, caps: 3, kits: 0, pass: true, chapter: 3, build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, { [STOCKED[k]]: 1 }])), jobsDone: [], known: [0], found: [], summits: [], plates: [], book: [], best: {}, golds: [], garage: [], sold: {}, bought: [], tricks: 0 };
+  const at = { x: 0, z: 0 }, go = q => { Object.assign(at, { x: q.x, z: q.z }); S.tick(s, at, { km: 0 }, {}, true, false); }, o = C.orders.find(q => q.id === 'light'), p = () => R.partOf(s, 'light');
+  R.begin(s); R.settle(s); go(at); go(C.meet.where());
+  s.work.said = s.work.next = 'light';                 // the one on the objective line
+  let asks = 0, vans = 0, legs = 0;
+  for (let n = 0; n < 12 && !s.work.done.includes('light'); n++) {
+    const to = o.where(s, p(), at); if (Math.hypot(to.x - at.x, to.z - at.z) > 100) legs++;
+    go(to); const q = R.spotAt(s, at.x, at.z); if (/^ask .* for a/.test(q?.label ?? '')) asks++; if (q) R.act(s, q);
+    const v = R.vanAt(s, at.x, at.z); if (v) { vans++; const [head, words] = v.go(); expect(head && words && !R.vanAt(s, at.x, at.z), 'Bev says nothing, or comes twice'); go(v); }
+  }
+  expect(s.work.done.includes('light') && vans === 1 && asks === 1 && legs === 2 && s.trade.torch && s.trade.spanners, `the lighthouse takes ${legs} rides, ${vans} lifts back and ${asks} times of asking for a tool`);
+  go(at); const next = R.current(s, at).id, d = q => { const w = q.where(s, R.partOf(s, q.id), at); return Math.hypot(w.x - at.x, w.z - at.z); };
+  const near = C.orders.filter(q => R.isOpen(s, q.id)).sort((a, b) => d(a) - d(b))[0].id; go({ x: 0, z: 0 });
+  expect(next === near && R.current(s, at).id === next, `after the lighthouse the star goes to ${next}, not ${near} which is nearest, or changes its mind on the way`);
+  // The work: tapped any old how, held, or done well, it always ends, and well is quicker.
+  const time = (tool, hand) => { const m = { swing: 0, gap: 0, t: 0, pull: 0, at: 0 }; let got = 0, t = 0, was = false; for (; got < 12 && t < 60; t += 1 / 60) { const held = hand(m, t); m.t += 1 / 60; m.gap -= 1 / 60; const n = workFeel(tool, m, 1 / 60, held && !was, held); if (n) { got += n; m.swing = 0.3; m.gap = 0.45; } was = held; m.swing = Math.max(0, m.swing - 1 / 60); } return t; };
+  const gold = k => m => m.at >= WORK_GOLD[k][0] + 0.03 && m.at <= WORK_GOLD[k][1] - 0.03;
+  const T = { hammerTap: time('hammer', (m, t) => t % 0.4 < 0.1), hammerHeld: time('hammer', () => true), hammerWell: time('hammer', m => m.swing <= 0 && gold('swing')(m)), wrenchHeld: time('wrench', () => true), wrenchWell: time('wrench', m => !gold('pull')(m)), wrenchTap: time('wrench', (m, t) => t % 0.4 < 0.1) };
+  expect(Object.values(T).every(t => t < 20) && T.hammerWell < T.hammerHeld && T.wrenchWell < T.wrenchHeld * 0.6, `twelve strokes take: ${Object.entries(T).map(([k, t]) => `${k} ${t.toFixed(1)} s`).join(', ')}`);
+  // The ride: called once at the end of either story, and once more for each island finished after; not before, and never in a game with neither.
+  const mended = { work: { on: true, done: C.orders.map(q => q.id) }, chapter: 4 }, town = { story: { id: '#done' } }, seen = [];
+  for (const g of [{}, { ...mended, chapter: 3 }, { story: { id: 'end' } }]) expect(!B.due(g), 'the Best Day Ever ride is called before the story is over');
+  for (const g of [mended, town]) {
+    for (let k = 0; k <= 4; k++) {
+      expect(B.due(g) && G.gathering(g)?.ride.id === 'best' && B.call(g).text && B.saidOnTheWay(g).length >= 3, `the ride is not called after ${k} islands`);
+      const guests = B.guests(g).length, end = B.done(g); seen.push(end.pay);
+      expect(guests === k && end.pay > 0 && end.photo.name && !B.due(g), `${guests} guests after ${k} islands, or it is called again at once`);
+      const id = ['highland', 'bridges', 'strade', 'redwood'][k]; if (id) { if (g === mended) g.late = { ...g.late, [id]: true }; else (g.passport ??= {})[id] = { a: 1, b: 1, c: 1, d: 1 }; }
+    }
+  }
+  // Hal's story: saves on a step that has gone go on to the next, and every step that is anywhere has a star.
+  for (const [id, to] of [['back1', 'stamp1'], ['back2', 'stamp2']]) { const old = { ...structuredClone(s), work: undefined, story: { step: 4, id, base: {}, said: 4 } }; expect(S.current(old).id === to, `a save on ${id} goes to ${S.current(old).id}`); }
+  const h = { ...structuredClone(s), work: undefined, parcels: [], story: undefined };
+  for (const q of S.STORY.filter(q => !['chain', 'modern', 'tricks'].includes(q.id))) { const w = q.where?.(h, { x: 0, z: 0 }); expect(w && Number.isFinite(w.x + w.z), `${q.id} has no star`); }
+  console.log(`The way back: the lighthouse in ${legs} rides and a lift; twelve strokes ${Object.entries(T).map(([k, t]) => `${k} ${t.toFixed(1)} s`).join(', ')}; the Best Day Ever ride pays ${seen.join(', ')}.`);
+}
+
 // The story's fourth chapter, The Long Way Round (longway.js), an island at a time: a small chapter each, all numbered 4. It begins only for a game
 // with the third done, on whichever island is come to first; its orders can be done in any order; the last step leaves a postcard and notes the
 // island in s.late, and the stations stop pointing there; every place to stand is dry, clear and near a path; and whoever moves, as above.

@@ -118,6 +118,8 @@ import { bikeBox } from './elbows.js';
 import { fromHash, decode, nameOf } from './share.js';
 import { createTouch } from './touch.js';
 import { createParty } from './party.js';
+import * as bestRide from './bestride.js';
+import { clear } from './workorder.js';
 import { gathering, nextRide, tick as groupTick, finish as groupFinish, RIDERS as GROUP_N } from './groupride.js';
 import { applyTrailWork, jobHere, hasTool, finishJob, JOBS, tally as trailTally } from './trailwork.js';
 import { createDares, asks } from './dares.js';
@@ -1599,8 +1601,22 @@ const overSprint = () => liftsNear(bike.x, bike.z).length > 0 || (Math.hypot(bik
 function doOrder(q) {
   if (sprint) { sprint = null; ghost.cancel(); }
   const done = () => { storyEvents(repairs.act(state, q)); sound.pickup(); if (bridgeOrder >= 0 && !world.CROSSINGS[bridgeOrder].open) gapBridges.show(bridgeOrder, bridgeShare() * 0.99); };
-  if (q.job) activities.toWork({ at: [q.x, q.z], stand: q.stand, J: q.job, label: q.label }, { finished: done });
+  if (q.job) activities.toWork({ at: [q.x, q.z], stand: q.stand, J: { ...q.job, feel: true }, label: q.label }, { finished: done });
   else done();
+}
+// Bev's van back to where an order has already had you (repairs.js vanAt): bike and all, a dip to black, and what she says as you get out.
+const dip = document.createElement('div');
+Object.assign(dip.style, { position: 'fixed', inset: '0', background: '#000', opacity: '0', transition: 'opacity .45s', pointerEvents: 'none', zIndex: 6 });
+document.body.append(dip);
+function rideVan(v) {
+  if (dip.style.opacity !== '0' || !activities.bring()) return;
+  dip.style.opacity = 1;
+  setTimeout(() => {
+    const [head, words] = v.go(), r = world.rescue(v.x, v.z), by = r && Math.hypot(r.x - v.x, r.z - v.z) < 22 ? r : { x: v.x + 2.5, z: v.z + 2.5, heading: Math.atan2(-1, -1) };
+    putBike(by.x, by.z, by.heading);
+    save();
+    setTimeout(() => { dip.style.opacity = 0; answer('Bev', head, `“${words}”`, 7, { x: by.x, z: by.z }); }, 350);
+  }, 480);
 }
 // A small thing nobody asks for (repairs.js smalls), on foot.
 function smallThing(q) {
@@ -2681,6 +2697,8 @@ function missions(now = performance.now()) {
 // of the course"), else the mission picked, else the story's next step.
 // A chapter told, and the next one waiting on another island: that is the story's next step, until you go.
 function onward() {
+  if (gang?.riding && gang.ride.id === 'best') return { goal: `Ride with ${gang.names}`, progress: '', target: { x: gang.members[0].x, z: gang.members[0].z }, who: '', chapter: bestRide.RIDE.name, say: bestRide.RIDE.says };
+  if (bestRide.due(state) && !gang?.riding) { const W = world.WORKSHOPS[0]; return { goal: `Join the ${bestRide.RIDE.name}, at ${W.name}`, progress: '', target: { x: W.door[0] + W.face[0] * 9, z: W.door[1] + W.face[1] * 9 }, who: '', chapter: 'Everybody’s in the yard', say: bestRide.call(state).text }; }
   const [id] = repairs.on(state) && STATION ? repairs.headedFor(state) : [];
   return id ? { goal: `On to ${MAPS[id].name}, from ${STATION.name}`, progress: '', target: { x: STATION.x, z: STATION.z }, who: '', chapter: 'The next chapter', say: `${MAPS[id].name} has the next work orders.${repairs.headedFor(state).length > 1 ? ' So have the other islands. Any of them, any order.' : ''} It goes when you do.` } : null;
 }
@@ -3364,18 +3382,21 @@ state.groupRiding = false;
 function groupFrame(dt) {
   groupTick(state, dt);
   const gat = !gang?.riding && gathering(state), W = world.WORKSHOPS[0];
+  if (gang?.waiting && gat?.ride.id === 'best' && gang.ride.id !== 'best') { for (const r of gang.members) riders.join(r, false); gang = null; }   // the big one is called while another was gathering
+  if (gang?.dud && gat?.ride.id === 'best' && performance.now() - gang.dud > 20e3) gang = null;   // this one doesn't give up: too few were free, so ask round again
   if (gat && !gang && !meetups.following()) {
-    const start = [W.door[0] + W.face[0] * 9, W.door[1] + W.face[1] * 9], route = groupRoute(start[0], start[1], gat.ride.len, gat.seed);
+    const start = [W.door[0] + W.face[0] * 9, W.door[1] + W.face[1] * 9], route = groupRoute(start[0], start[1], gat.ride.len, gat.seed), N = gat.ride.riders ?? GROUP_N;
     const far = r => Math.hypot(r.x - bike.x, r.z - bike.z);
-    const members = riders.riders.filter(r => r.crowd && !r.at && !r.broken && !r.group).sort((a, b) => (far(a) > 120 ? 0 : 1) - (far(b) > 120 ? 0 : 1)).slice(0, GROUP_N);
-    if (!route || members.length < GROUP_N) { gang = { ...gat, dud: true, members: [] }; return; }
+    const members = riders.riders.filter(r => r.crowd && (!r.at || gat.ride.id === 'best' && r.at.hub && !r.at.leaving && !r.sesh) && !r.broken && !r.group && !r.race && !r.quest).sort((a, b) => (far(a) > 120 ? 0 : 1) - (far(b) > 120 ? 0 : 1)).slice(0, N);   // for the Best ride from the hangouts too: on a sunny day everybody is at one
+    if (!route || members.length < Math.min(N, GROUP_N)) { gang = { ...gat, dud: performance.now(), members: [] }; return; }
     const along = Math.atan2(-W.face[1], W.face[0]);
     members.forEach((r, i) => {
-      const a = (i - (GROUP_N - 1) / 2) * 1.6, bx = start[0] + Math.sin(along) * a, bz = start[1] + Math.cos(along) * a;
+      const a = (i - (members.length - 1) / 2) * 1.6, bx = start[0] + Math.sin(along) * a, bz = start[1] + Math.cos(along) * a;
       riders.gather(r, bx, bz, along + Math.PI / 2, [bx + W.face[0] * 1.6 + Math.sin(along) * 0.3, bz + W.face[1] * 1.6 + Math.cos(along) * 0.3]);
     });
     gang = { ...gat, start, route, members, names: members.map(r => r.name).join(', ').replace(/, ([^,]*)$/, ' and $1'), waiting: true };
-    speak('Group ride', gat.ride.name, `${gang.names} are at the co-op, leaving ${gat.leaves}: ${US.miles(route.length)} miles with a ${gat.ride.stop} stop. Ride over and press ${padSeen ? 'd-pad ◀ ▶' : 'Enter'} to join.`, 9);
+    if (gat.ride.id === 'best') { const c = bestRide.call(state); speak('The co-op', c.head, `${c.text} ${US.miles(route.length)} miles, with a picnic half way.`, 16); }
+    else speak('Group ride', gat.ride.name, `${gang.names} are at the co-op, leaving ${gat.leaves}: ${US.miles(route.length)} miles with a ${gat.ride.stop} stop. Ride over and press ${padSeen ? 'd-pad ◀ ▶' : 'Enter'} to join.`, 9);
   }
   if (!gat && gang && !gang.riding) {                 // the time's up and nobody came: they ride off without you
     for (const r of gang.members) riders.join(r, false);
@@ -3384,6 +3405,11 @@ function groupFrame(dt) {
   if (gang?.riding) {
     const g = riders.group(), lead = gang.members[0];
     if (!g) { gang = null; state.groupRiding = false; return; }
+    if (gang.says?.length && !g.halt && !speaking && g.s > gang.next && Math.hypot(lead.x - bike.x, lead.z - bike.z) < 60) {   // what they say to each other on the way, riders in turn
+      const who = gang.members[(gang.said = (gang.said ?? 0) + 1) % gang.members.length];
+      answer(who.name, who.name, `“${gang.says.shift()}”`, 7, null, false, { spoken: true });
+      gang.next = g.s + g.length / 6;
+    }
     if (g.halt && performance.now() - gang.stopAt > 120e3 && !activities.busy()) riders.groupGo();   // nobody stopped: on they go
     gang.away = Math.hypot(lead.x - bike.x, lead.z - bike.z) > 500 ? (gang.away ?? 0) + dt : 0;
     if (gang.away > 60) { riders.endGroup(); toast(`The group rode on without you. ${gang.ride.name} another time.`, 5); gang = null; state.groupRiding = false; }
@@ -3411,11 +3437,27 @@ function skyPair(x, z) {
   save();
 }
 const groupHere = (x = bike.x, z = bike.z) => gang?.waiting && Math.hypot(gang.start[0] - x, gang.start[1] - z) < 6 && Math.hypot(bike.vx, bike.vz) < 3;   // in among them, not the whole street (it was 15 m)
+// The Best Day Ever ride's half way: a cloth down off the trail, and whoever the islands have sent standing round it. They stay till the game is next loaded.
+function layPicnic(route) {
+  const [x, z] = route.pts[route.stop], clearAt = clear(x, z, 3.5, 16), taken = [];
+  if (!clearAt) return;
+  bestRide.spread.at = [...clearAt.stand];
+  for (const [i, g] of bestRide.guests(state).entries()) {
+    const spot = clear(clearAt.x, clearAt.z, 2.6 + i * 0.3, 9, (u, v) => taken.every(q => Math.hypot(q.x - u, q.z - v) > 1.8) && Math.hypot(u - x, v - z) > 2.5);
+    if (!spot) continue;
+    taken.push(spot);
+    let k = PEOPLE.findIndex(p => p.id === g.id);
+    if (k < 0) k = PEOPLE.push({ ...g }) - 1;
+    Object.assign(PEOPLE[k], { x: spot.x, z: spot.z, y: world.height(spot.x, spot.z), facing: spot.stand[2] });
+    buildFolk(k);
+  }
+}
 function groupMenu() {
   activities.menu(gang.ride.name, [
     { label: 'Ride with them', note: `${US.miles(gang.route.length)} miles with a ${gang.ride.stop} stop, with ${gang.names}`, go() {
       riders.startGroup(gang.route, gang.members);
       gang.waiting = false; gang.riding = true; state.groupRiding = true;
+      if (gang.ride.id === 'best') { gang.says = bestRide.saidOnTheWay(state); gang.next = gang.route.length / 10; layPicnic(gang.route); }
       speak(gang.members[0].name, gang.ride.name, `“${gang.ride.says}”`, 7);
     } },
   ]);
@@ -3428,9 +3470,16 @@ function groupStop() {
 function groupEvent(e) {
   if (!gang) return;
   const lead = gang.members[0];
-  if (e.kind === 'group-stop') { gang.stopAt = performance.now(); speak(lead.name, 'The halfway stop', `“${gang.ride.stop === 'coffee' ? 'Coffee time!' : 'Beers!'}” Pull up by them and press ${padSeen ? 'd-pad ◀ ▶' : 'Enter'}.`, 8); }
+  if (e.kind === 'group-stop') { gang.stopAt = performance.now(); speak(lead.name, 'The halfway stop', gang.ride.id === 'best' ? `${bestRide.stopWords(state)} Pull up by them and press ${padSeen ? 'd-pad ◀ ▶' : 'Enter'}.` : `“${gang.ride.stop === 'coffee' ? 'Coffee time!' : 'Beers!'}” Pull up by them and press ${padSeen ? 'd-pad ◀ ▶' : 'Enter'}.`, 8); }
   if (e.kind === 'group-lost') toast(`${lead.name}: “We'll wait for you up here!”`, 4);
-  if (e.kind === 'group-home') { const caps = groupFinish(state); earn(caps, `The ${gang.ride.name}, ridden with ${gang.names}. Same time next week?`); gang = null; save(); }
+  if (e.kind === 'group-home' && gang.ride.id === 'best') {
+    groupFinish(state);
+    const d = bestRide.done(state), names = gang.names;
+    gang = null; missionsAt = -1;
+    earn(d.pay, `The ${bestRide.RIDE.name}, ridden with ${names}.`);
+    speak('The co-op', d.head, d.text, 14); if (d.fresh) found(d.photo.name, d.photo.note);
+    save();
+  } else if (e.kind === 'group-home') { const caps = groupFinish(state); earn(caps, `The ${gang.ride.name}, ridden with ${gang.names}. Same time next week?`); gang = null; save(); }
 }
 // The fixes for your own breakdown, or the help you can give a rider who has broken down, on a start card.
 let fixingUntil = 0, padSeen = false, padNow = null;   // when hands are free again after a fix; whether a controller is in use (for what to press)
@@ -3712,6 +3761,7 @@ function storyEvents(list) {
       if (i !== undefined) { state.revealed.push(i); (state.tips ??= []).push({ i, who: e.who, title: e.title }); }
     }
     else if (e.kind === 'mend') { world.mendCrossing(e.crossing); gapBridges.show(e.crossing, 1); minimap.bridges(); }
+    else if (e.kind === 'van') afterScene(() => toast('Bev’s van is here, and it’s going back your way.', 6));
     else if (e.kind === 'lamp') { sound.pickup(); toast('The lamp comes on.', 2.5); }
     else if (e.kind === 'clunk') sound.axe();
     else if (e.kind === 'ring') { if (!sceneHolds()) sound.bell(1500); }
@@ -4010,6 +4060,8 @@ function placeOnFoot(x, z) {
   if (taught && !taught.again) return put(taught.name, taught.say, taught.go);
   const order = orderHere(x, z, true);
   if (order) return { ...put('A work order', order.label, () => doOrder(order)), wet: true };   // some of them are in the water
+  const van = repairs.vanAt(state, x, z);
+  if (van) return put('Bev’s van', 'get a lift back with Bev, bike and all', () => rideVan(van));
   const tiny = q => put('', q.label, () => smallThing(q)), close = repairs.smallFirst(state, x, z);
   if (close) return tiny(close);
   if (murphHere(x, z)) return put('Murph', 'hears a theory', hearMurph);
@@ -5948,6 +6000,8 @@ function offersHere() {
   // A work order comes before all else, the lift or ferry it is about too.
   const order = slow && !activities.racing() && orderHere(bike.x, bike.z);
   if (order) add(order.label, () => doOrder(order), { note: 'A work order', where: repairs.orderBook(state).find(o => o.id === order.order)?.name ?? 'Right here', direct: true });
+  const van = slow && out && repairs.vanAt(state, bike.x, bike.z);
+  if (van) add('get a lift back with Bev, bike and all', () => rideVan(van), { direct: true, where: 'Bev’s van', note: van.order });
   const taught = !activities.racing() && school?.offer(bike.x, bike.z, slow);
   if (taught && !taught.again) return { list: [{ ...taught, direct: true }], ask: false };
   if (slow && cozy) for (const o of cozy.here(bike.x, bike.z)) add(o.label, o.go, { direct: true, where: o.name });
