@@ -12,7 +12,7 @@ export const JO = wear({ top: 'ringer-red', bottoms: 'jorts-short', socks: 'tube
 const WALT = wear({ head: 'mill-cap', top: 'flannel-green', bottoms: 'denim-overalls', shoes: 'work-boots', eyes: 'wire-specs' }, { skin: 2, hair: 'short', hairColor: 'grey', beard: 'moustache', height: 178 });
 const TEDDY = wear({ top: 'ringer-blue', bottoms: 'jeans-rolled', socks: 'crew-white', shoes: 'chucks-black' }, { hair: 'shaggy', hairColor: 'brown', height: 152 });
 // Whoever it is in the second bridge. Only a cape with the hood up, a hand and the shoes.
-const STRANGER = wear({ top: 'wool-jersey', bottoms: 'jeans-rolled', shoes: 'chucks-red' }, { hair: 'buzz', hairColor: 'white' });
+export const STRANGER = wear({ top: 'wool-jersey', bottoms: 'jeans-rolled', shoes: 'chucks-red' }, { hair: 'buzz', hairColor: 'white' });
 // Her little brother's: a small one with a long seat and high bars.
 const KIDS = { ...BIKES.shop, frame: 'schwinn-crisscross-94', bars: 'nitto-b352-albatross', cargo: 'none' };
 
