@@ -198,7 +198,7 @@ export function createRepairMesh({ scene, state, litterMesh }) {
     const wide = Math.max(9, Math.ceil(list.length / 4)), half = (wide - 1) / 2 * 0.11, g = group(k => { for (let r = 0; r < list.length; r += wide) { const y = r / wide * 0.2; box(k, half * 2 + 0.14, 0.025, 0.15, WOOD, 0, y, 0); for (const s of [0.04 - half, half - 0.04]) box(k, 0.025, 0.11, 0.11, POST, s, y - 0.065, -0.015); } }, k => list.forEach((c, i) => {
       const x = half - i % wide * 0.11, up = Math.floor(i / wide) * 0.2; rod(k, 0.039, 0.085, c.color, x, up + 0.055, 0.01, 0, 0, 12); rod(k, 0.0345, 0.004, 0x5a4636, x, up + 0.0975, 0.01, 0, 0, 12); if (c.rim) rod(k, 0.0405, 0.009, c.rim, x, up + 0.094, 0.01, 0, 0, 12); if (c.band) rod(k, 0.0402, 0.017, c.band, x, up + 0.056, 0.01, 0, 0, 12); if (c.rim) rod(k, 0.036, 0.012, 0x5a4636, x, up + 0.094, 0.01, 0, 0, 12);
       box(k, 0.01, 0.045, 0.012, c.color, x, up + 0.055, 0.071, 0, 0, 0); for (const y of [0.036, 0.074]) box(k, 0.01, 0.01, 0.03, c.color, x, up + y, 0.06); }));
-    rack.add(g); hung.push(g);
+    g.position.x = 0.44 - half; rack.add(g); hung.push(g); // it widens away from the peg board
   };
   if (rack) { const [x, z] = world.GARAGE.shed.bench, [fx, fz] = world.GARAGE.face; rack.position.set(x - fz * 1.38 - fx * 0.3, world.height(x, z) + 1.3, z + fx * 1.38 - fz * 0.3); rack.rotation.y = Math.atan2(fx, fz); rack.visible = false; scene.add(rack); }
 
