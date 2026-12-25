@@ -6231,6 +6231,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     // Something to eat, put in your hand and open (the second story).
     hand: id => { (state.now ??= {}).snack = id; state.bite = 1; inHand('snack'); toast(`${SNACKS[id].name}. ${HAND_KEY.snack} or L3 takes a bite.`, 3); },
     pitch: () => startCamp({ lent: 'tent' }),
+    playCourse() { if (fg || !(mode?.kind === 'foot' || !mode && (afoot || hopOff(true)))) return false; startRound(0); return true; },   // the whole of the disc course, from hole 1's tee
     // Off the bike on foot (H, or the action button stopped with nothing else here).
     onFoot: () => mode?.kind === 'foot' && !mode.bag,
     camYaw: () => footCam,                         // the way the view looks on foot, for the maps and the camera on the bike
