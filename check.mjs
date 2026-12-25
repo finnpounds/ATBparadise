@@ -4908,7 +4908,7 @@ if (OPEN.includes(MAP_ID) && MAP_ID !== 'homespoke') {
   s.chapter = 3; I.openIsles(s, 'fourwinds', true, []);
   expect(I.openIsles(s, 'fourwinds', true, ['tunnel']).join() === 'volcano,fattire' && I.openIsles(s, 'fourwinds', true, ['tunnel']).length === 0 && I.isOpen(s, 'volcano', true), 'the Shiosai Line opens its islands once, and for good');
   s.chapter = 4;
-  expect(I.openIsles(s, 'fourwinds', true, ['tunnel']).length === 4 && OPEN.filter(id => !I.isOpen(s, id, true)).join() === 'ridgegap,driftless,fellsisland', 'chapter four opens its four');
+  expect(I.openIsles(s, 'fourwinds', true, ['tunnel']).length === 2 && OPEN.filter(id => !I.isOpen(s, id, true)).join() === 'ridgegap,driftless,fellsisland', 'chapter four opens its last two');
   for (const n of [1, 2, 2.5, 3, 4]) { const lines = I.shutLines({ chapter: n }, OPEN.filter(id => !I.isOpen({ chapter: n }, id, true))); expect(lines.length && lines.every(q => q.label && q.note && !/undefined/.test(q.label + q.note)), `what is shut in chapter ${n}`); }
   // One way out per side (Finn, 2026-12-21): the way home lands you where you left Four Winds from, the far station by default.
   const home = (from, back) => I.readTicket(I.ticket(from, 'fourwinds', null, back));
