@@ -10,6 +10,7 @@ export const NEW = { frame: 'raleigh-super-course-74', paint: 'factory', tyres: 
 export const BIKES = {
   shop: normalise(NEW),
   jo: normalise({ ...NEW, seatbag: 'carradice-camper' }),
+  arlo: normalise({ ...NEW, paint: 'black', tyres: 'continental-gatorskin', rims: 'velocity-deep-v', hubs: 'formula-flip-flop', cranks: 'sugino-75-track', frontMech: 'none', rearMech: 'none', cassette: 'surly-track-cog-17', chain: 'izumi-standard-track', shifters: 'none' }),
 };
 // What somebody wears, slot by slot; whatever is not said is bare.
 export const kit = o => ({ ...START, ...Object.fromEntries(Object.keys(START).map(k => [k, 'none'])), ...o });

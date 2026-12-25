@@ -14,8 +14,10 @@ const MARKS = {
   ],
   // Under the cranks: everybody's own letter, scratched with whatever there was.
   J: [{ side: 'under', w: 1.7, color: METAL, pts: [[17, 9], [30, 9]] }, { side: 'under', w: 1.7, color: METAL, pts: [[25, 9], [25, -4], [23, -8], [19, -8.5], [16, -4]] }],
+  // The robin's: a foot, where one of her young held on. It has no letters.
+  foot: [[-3, 12, -9, 19], [-3, 12, -3, 23], [-3, 12, 3, 19], [-3, 12, -3, 5]].map(([x, z, u, v]) => ({ side: 'under', w: 1.3, color: METAL, pts: [[x, z], [u, v]] })),
 };
-export const ORDER = ['rail', 'J'];
+export const ORDER = ['rail', 'J', 'foot'];
 export const marksOf = last => ORDER.slice(0, ORDER.indexOf(last) + 1);
 
 // g: a bike as buildBike gives it, before it is fused. ids: which marks. Returns the strips in the order they are scratched, for whoever is scratching them.
