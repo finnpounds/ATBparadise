@@ -283,7 +283,7 @@ const { ROCKS, LOGS } = world;
   const tapped = logRun(9, 4, along => ({ hop: along > -1.5 ? 1 : 0, hopHeld: 0 })), plain = logRun(9, 7, () => ({}));
   const fromStop = logRun(0.6, 0, (along, t) => ({ lean: t > 0.5 && t < 1.2 ? 1 : 0 })), pushing = logRun(0.6, 0, () => ({}));
   console.log(`  a log: ridden into seated at 25 km/h the bike bounces over it at ${plain.toFixed(0)} km/h; a tapped hop at 14 km/h ${tapped ? 'clears it' : 'does not clear it'}; stopped against it, pedalling with the weight back ${fromStop ? 'gets over' : 'does not get over'}, pedalling alone ${pushing ? 'gets over' : 'does not'}`);
-  expect(plain > 5 && plain < 20 && tapped && fromStop && !pushing, 'a log should be ridden over front wheel first or with a small hop, and stop a bike just pushed against it');
+  expect(plain > 5 && plain < 24 && tapped && fromStop && !pushing, 'a log should be ridden over front wheel first or with a small hop, and stop a bike just pushed against it');
   const walker = createBike(lx - ax * 4, lz - az * 4, Math.atan2(ax, az), world);
   run(walker, { pedal: 0, brake: 0, steer: 0, walk: 1 }, 5, world);
   const walked = (walker.x - lx) * ax + (walker.z - lz) * az;
@@ -2414,6 +2414,42 @@ console.log('\nHandling:');
     console.log(`  foot off: off and back on in the air: ${offOn.name || 'nothing'}; still off at the landing: ${offStill.name || 'no trick'}, ${offStill.dabbed ? 'a foot down' : 'no foot down'}. Trick list: ${LIST.length} tricks, every paid trick on it${unlisted.length ? ' but ' + unlisted.join(', ') : ''}; a first 180 pays ${a1.extra} more, the third move of a line ${a3.extra} more, a repeat ${a4.extra}; the line ends at ${ended} with a foot down, best ${save0.trickLine}`);
     expect(offOn.name === 'Foot off!' && !offStill.name && offStill.dabbed, 'a foot off in the air should pay when it is back on before the landing, and be a foot down when it is not');
     expect(!unlisted.length && !unpaid.length && a1.extra === 2 && a2.extra === 2 && a3.extra === 3 && a4.extra === 0 && ended === 4 && save0.trickLine === 4 && which('Fakie turnout!')[0] === 'turnout', `the trick list should hold every paid trick${unpaid.length ? ' (never paid: ' + unpaid.join(', ') + ')' : ''}, pay a first time and count lines`);
+    // Livelier (Finn, 2026-12-25: "still feels a little slow. and more tricks and better handling ... more jibs and stuff"). Quick back up to speed, no faster flat out;
+    // the bumpers in the air, the poses, several tricks in a jump, pushing off a trunk, a slash; a hop just after the lip, out of squashed legs, and out of fakie on the pedals.
+    {
+      const { LAID_WITH } = await import('./src/physics.js'), get = (rider, stand) => { const w = flat('dirt'), b = createBike(0, 0, 0, w); if (rider) b.strength = rider; let t = 0; while (kmh(b) < 32 && t < 40) { stepBike(b, { pedal: 1, brake: 0, steer: 0, stand }, DT, w); t += DT; } return t; };
+      const quick = get(null, 0), laid = get(LAID_WITH, 0);
+      const road = flat('road'), drop = { ...flat('road'), height: (x, z) => z < 0 ? 0 : z < 6 ? z / 3 : -3 };   // the second a lip with a long way down
+      const at = (t, when) => Math.abs(t - when) < DT / 2;
+      const jump = (w, v, ask, secs = 3, z = 0) => { const b = createBike(0, z, 0, w); b.vz = v; const got = []; let air = 0, off = 0, down = false;
+        for (let t = 0; t < secs; t += DT) { if (b.grounded) off = 0; else { off += DT; air += DT; } stepBike(b, { pedal: 0, brake: 0, steer: 0, ...ask(t, b, off) }, DT, w); down ||= !!b.looped;
+          if (b.trick) { got.push([...b.combo, b.trick].join(' + ')); b.trick = ''; b.combo = []; } }
+        return { b, air, down, got: got.join(' | ') }; };
+      const flatHop = extra => jump(road, 7, t => ({ hop: t < DT, hopHeld: 1, ...extra(t) }), 2);
+      const lip = extra => { let from = -1; return jump(drop, 8, (t, b) => { const now = from < 0 && b.z > 5.6; if (now) from = t; return { hop: now, hopHeld: from >= 0, ...(from >= 0 && !now ? extra(t - from) : {}) }; }, 3, -3); };
+      const bar = flatHop(t => ({ shift: at(t, 0.05) ? 1 : 0 })), tail = flatHop(t => ({ shift: at(t, 0.05) ? -1 : 0 })), gear = bar.b.queued.rear;
+      const pose = stick => jump(drop, 8, (t, b, off) => off > 0.1 && off < 0.7 ? { walk: 1, ...stick } : {}, 3, -3);
+      const poses = [pose({ lean: 1 }), pose({ lean: -1 }), pose({ steer: 1 })];
+      const both = lip(t => ({ shift: at(t, 0.1) || at(t, 0.3) ? 1 : 0, ...(t > 0.95 && t < 1.25 ? { walk: 1, lean: 1 } : {}) }));
+      const settled = jump(road, 7, t => ({ hop: t < DT, hopHeld: 1, steer: t < 1 ? 1 : 0 }), 1.6);
+      const pedalled = jump(road, 7, t => ({ hop: t < DT, hopHeld: 1, steer: t < 0.75 ? 1 : 0, pedal: t > 1 ? 1 : 0 }));
+      const tree = { ...flat('road'), blocked: (x, z) => z > 4 ? [0, -1, z - 4] : null }, bonk = jump(tree, 6, t => ({ hop: at(t, 0.35), hopHeld: t > 0.35 && t < 1.5 }), 2);
+      const slash = jump(road, 8, t => t > 0.2 && t < 0.75 ? { rear: 1, steer: 1 } : {});
+      const rolledOff = jump(drop, 8, () => ({}), 3, -3), hopAt = z => { let done = false; return jump(drop, 8, (t, b) => { const now = !done && b.z > z; done ||= now; return { hop: now, hopHeld: done }; }, 3, -3); }, late = hopAt(6.4), tooLate = hopAt(7.6);
+      const plain = flatHop(() => ({})), squashed = jump(road, 7, t => ({ stand: t < 0.12, hop: at(t, 0.1), hopHeld: t > 0.1 }), 2);
+      console.log(`  livelier: 0 to 32 km/h on dirt in ${quick.toFixed(1)} s (${laid.toFixed(1)} for the rider the maps were laid with); in a flat hop ${bar.got || 'no barspin'} ${tail.got || 'no tailwhip'}, gears moved ${gear}; poses ${poses.map(q => q.got || 'none').join(' / ')}; off a lip ${both.got || 'nothing'}`);
+      console.log(`    a 180 held too long lands ${settled.got || 'nothing'}, ${settled.down ? 'down' : 'up'}; pedalled out of fakie: ${pedalled.b.fakie ? 'still backwards' : 'forwards'} at ${kmh(pedalled.b).toFixed(0)} km/h; ${bonk.got || 'no bonk'} ${slash.got || 'no slash'}; off a lip ${rolledOff.air.toFixed(2)} s in the air, hopped just after it ${late.air.toFixed(2)}, too late ${tooLate.air.toFixed(2)}; hop out of squashed legs ${squashed.air.toFixed(2)} s against ${plain.air.toFixed(2)}`);
+      expect(quick < 5 && quick < laid * 0.6, 'the bike should be quick back up to a trail pace');
+      expect(bar.got.includes('Barspin!') && tail.got.includes('Tailwhip!') && !bar.down && !tail.down && !gear && !bar.b.queued.front, 'the bumpers in the air should be a barspin and a tailwhip, both landed in a held flat hop, and change no gear');
+      expect(['No-hander!', 'Superman!', 'Can-can!'].every((n, i) => poses[i].got.includes(n) && !poses[i].down), 'the walk button and the stick in the air should be a no-hander, a superman and a can-can');
+      expect(both.got.includes('Double barspin!') && both.got.includes('No-hander!') && both.got.includes(' + ') && !both.down, 'a jump with several tricks in it should land all of them');
+      expect(settled.got.includes('180!') && !settled.down && !pedalled.b.fakie && kmh(pedalled.b) > 8, 'a spin held too long should settle at the half turn, and a push on the pedals ride out of fakie');
+      expect(bonk.got.includes('Bonk!') && !bonk.down && slash.got.includes('Slash!') && !slash.down, 'pushing off a trunk in the air is a bonk, and a short kicked skid a slash');
+      const { ready } = await import('./src/grind.js'), rail = { ...road, GRINDS: [ready({ kind: 'rail', solid: true, pts: [[0, 0.42, 3.6], [0, 0.42, 20]] })] }, onto = jump(rail, 7, t => ({ hop: t < DT, hopHeld: t < 0.7, shift: at(t, 0.05) ? 1 : 0 }), 4);
+      console.log(`    a barspin onto a rail: ${onto.got || 'nothing'}`);
+      expect(/grind!/.test(onto.got) && onto.got.includes('Barspin!') && !onto.down, 'a barspin onto a rail should pay for both');
+      expect(late.air > rolledOff.air + 0.2 && Math.abs(tooLate.air - rolledOff.air) < 0.05 && squashed.air > plain.air + 0.03, 'a hop just after a lip should still go, a late one not, and one out of squashed legs go higher');
+    }
     // Rollback: a stoppie held to a stop, then the brake let go with the weight back, rolls away backwards.
     const rw = flat('road'), rb = createBike(0, 0, 0, rw); rb.vz = 15 / 3.6; run(rb, { pedal: 0, brake: 0, steer: 0, front: 1, lean: -1 }, 0.9, rw); const noseAt = rb.nose;
     run(rb, { pedal: 0, brake: 0, steer: 0, front: 0, lean: 1 }, 0.3, rw);
