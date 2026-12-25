@@ -8324,6 +8324,21 @@ if (!process.env.MAP) { // The saves of Second Best Day Ever, and its scenes wat
   if (bad.length) fail.push(`Seven Owners: ${bad.slice(0, 6).join('; ')}`);
   if (ways || !process.env.MAP) console.log(`\nSeven Owners: ${OWNERS.length} chapter, ${Object.values(OWNERS_STEPS).flat().length} steps${ways ? `; ${ways} ways here, ${(far / 1000).toFixed(1)} km` : ''}`);
 }
+{ // Independent Study (docs/study.md): its tables hold what its chapters have, and on its island its ways can be ridden.
+  const { STUDY, STUDY_STEPS, STUDY_WRITES } = await import('./src/study/story.js'), { STUDY_PLACES } = await import('./src/study/places.js'), { STUDY_MAP } = await import('./src/maps.js'), { readFileSync } = await import('fs'), W = await import('./src/world.js'), bad = []; let far = 0;
+  if (!process.env.MAP) for (const p of STUDY) {
+    const src = readFileSync(`src/study/${p.id}.js`, 'utf8'), has = [...src.matchAll(/\{ id: '(\w+)', run\b/g)].map(m => m[1]), said = (STUDY_STEPS[p.id] ?? []).map(q => q[0]);
+    if (!has.length || has.join() !== said.join()) bad.push(`${p.id}: steps ${has.join()} against ${said.join()} in story.js`);
+    for (const [, k] of src.matchAll(/\bnote\('([\w-]+)'/g)) if (!STUDY_WRITES[k]) bad.push(`the note ${k} is not in STUDY_WRITES`);
+  }
+  if (MAP_ID === STUDY_MAP) for (const [name, p] of Object.entries(STUDY_PLACES[MAP_ID])) {
+    if (MAP_ID !== 'fourwinds' && !W.STUDY?.[name] && name !== 'gate') bad.push(`${name} has no place on its island`);
+    if (!p.route) { if (W.surfaceAt(p.x, p.z) === 'water') bad.push(`${name} is in the water`); continue; }
+    if (name !== 'rowing') p.route.forEach(([x, z], i) => { if (W.surfaceAt(x, z) === 'water') bad.push(`${name} goes into the water at ${x}, ${z}`); if (!i) return; const [u, v] = p.route[i - 1], d = Math.hypot(x - u, z - v), up = Math.abs(W.height(x, z) - W.height(u, v)); far += d; if (d > 60) bad.push(`${name} jumps ${d.toFixed(0)} m`); if (up > 0.3 * d + 0.3) bad.push(`${name} is a wall at ${x}, ${z}`); });
+  }
+  if (bad.length) fail.push(`Independent Study: ${bad.slice(0, 6).join('; ')}`);
+  if (!process.env.MAP || far) console.log(`\nIndependent Study: ${STUDY.length} chapters, ${Object.values(STUDY_STEPS).flat().length} steps${far ? `, ${(far / 1000).toFixed(1)} km of ways` : ''}`);
+}
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map there is to ride: Four Winds here, then each other in a fresh process (the second story's own island too).
 let failed = fail.length > 0;

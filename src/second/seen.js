@@ -4,6 +4,7 @@
 import { STORY_ID } from '../maps.js';
 import { story, partOf } from './story.js';
 import { OWNERS_STEPS, OWNERS_WRITES } from '../owners/story.js';
+import { STUDY_STEPS, STUDY_WRITES } from '../study/story.js';
 
 export const STEPS = {
   morning: [['wake', 'Waking up'], ['stand', 'The bike on the stand'], ['kendama', 'The porch'], ['gate', 'The gate']],
@@ -24,7 +25,8 @@ export const STEPS = {
   best: [['hand', 'The cast comes off'], ['street', 'Down the street'], ['lake', 'The lake'], ['disc', 'One disc, right-handed'], ['sky', 'The evening'], ['corner', 'The corner, again'], ['end', 'Who is still there'], ['next', 'The next morning'], ['out', 'Everybody'], ['still', 'Just standing here'], ['open']],
 };
 // Every step of the story being told (maps.js STORY_ID), in a row.
-const lines = {}, LINE = () => lines[STORY_ID] ??= story().flatMap(p => (STORY_ID === 'owners' ? OWNERS_STEPS : STEPS)[p.id].map(([step, name]) => ({ part: p.id, step, name, chapter: p.name })));
+const stepsOf = () => ({ owners: OWNERS_STEPS, study: STUDY_STEPS })[STORY_ID] ?? STEPS, writesOf = () => ({ owners: OWNERS_WRITES, study: STUDY_WRITES })[STORY_ID] ?? WRITES;
+const lines = {}, LINE = () => lines[STORY_ID] ??= story().flatMap(p => stepsOf()[p.id].map(([step, name]) => ({ part: p.id, step, name, chapter: p.name })));
 // Where a step comes in the whole of it; a part with no step, or one that is not known, is its first.
 export function place(part, step) {
   const i = LINE().findIndex(q => q.part === part && q.step === step);
@@ -62,7 +64,7 @@ export function notesAt(notes, part, step) {
   let n = 0;
   for (const [k, v] of Object.entries(notes)) {
     if (k.startsWith('did-')) { if (n++ < wished) out[k] = v; continue; }
-    const w = (STORY_ID === 'owners' ? OWNERS_WRITES : WRITES)[k];
+    const w = writesOf()[k];
     if (!w) { out[k] = v; continue; }
     const been = w.filter(q => place(q[0], q[1]) < here);
     if (!been.length) continue;

@@ -17,6 +17,7 @@ import { MAP_ID, STORY_ID, mapOfPart } from '../maps.js';
 import * as US from '../units.js';
 import { PLACES } from './places.js';
 import { OWNERS_PLACES } from '../owners/places.js';
+import { STUDY_PLACES } from '../study/places.js';
 import { keep, load, finish } from './save.js';
 import { settingsOf, leave } from './boot.js';
 import { partOf, after, past } from './story.js';
@@ -38,7 +39,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 // the second story's: no parts are run, no save, settings or weather is touched but by the scene itself, and D.end() takes all of it away again.
 export async function playWorld(host, guest = null) {
   const { scene, camera, renderer, sound, touch, state, world, bike: b, clock, air, updateTiles, putBike, near } = host, { height } = world;
-  const settings = settingsOf(), P = (STORY_ID === 'owners' ? OWNERS_PLACES : PLACES)[MAP_ID], input = createInput({ settings, touch }), rand = Math.random;
+  const settings = settingsOf(), P = ({ owners: OWNERS_PLACES, study: STUDY_PLACES }[STORY_ID] ?? PLACES)[MAP_ID], input = createInput({ settings, touch }), rand = Math.random;
   const S = createStage({ renderer, scene, camera, sound, input, onMenu: leave, guest: guest?.name }), gone = new AbortController(), listen = (e, f) => addEventListener(e, f, { signal: gone.signal });
   const wear = document.createElement('style'); wear.textContent = 'body.second #touch{z-index:62} body.second #touch .top button:not(:last-child){display:none} body.touching #second .count{bottom:auto;top:16vh} #second .go{display:inline-block;background:#14161acc;border-radius:99px;padding:.45em 1em;text-shadow:none} #second .go i{font-style:normal;color:#ffe27a;margin-left:.7em} #second .way{display:inline-block;margin-right:.6em;font-size:1.25em;line-height:1;vertical-align:-.18em}'; document.head.append(wear);
   if (!guest) Object.assign(state.settings, { daynight: false });
@@ -146,7 +147,7 @@ export async function playWorld(host, guest = null) {
   // an arrow along the way, the place, and how far it is by the way. On the ground, arrows in yellow chalk: one every ten meters on a straight, every five round a bend
   // and over an open square. They are one mesh, laid on the land. step(k): k is the next point of the way. off() takes it all away.
   const CHALK = [[0, 1.15], [0.85, -0.15], [0.85, -0.85], [0, 0.45], [-0.85, -0.85], [-0.85, -0.15]], FACES = [0, 1, 3, 1, 2, 3, 0, 3, 5, 5, 3, 4];   // to its left, ahead (m); every face looks up
-  D.guide = (way, name) => {
+  D.guide = (way, name, marks = true) => {
     const left = new Float32Array(way.length); for (let i = way.length - 2; i >= 0; i--) left[i] = left[i + 1] + Math.hypot(way[i + 1][0] - way[i][0], way[i + 1][1] - way[i][1]);
     const at = i => way[clamp(i, 0, way.length - 1)], head = i => D.toward(...at(i - 1), ...at(i + 1)), v = [], n = [], idx = [];
     for (let i = 5, last = -99; i < way.length - 3; i++) {
@@ -158,7 +159,7 @@ export async function playWorld(host, guest = null) {
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(idx);
     const chalk = S.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xffd84a, emissive: 0x7a6012, transparent: true, opacity: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })));
-    S.top(`<span class="go">${arrow}${name}<i></i></span>`); const go = S.el.top.querySelector('.go'), turn = go.querySelector('.way'), far = go.querySelector('i');
+    chalk.visible = marks; S.top(`<span class="go">${arrow}${name}<i></i></span>`); const go = S.el.top.querySelector('.go'), turn = go.querySelector('.way'), far = go.querySelector('i');
     return {
       step(k) {
         const q = at(k + 2), to = US.far(left[k] + Math.hypot(way[k][0] - b.x, way[k][1] - b.z)), d = D.toward(b.x, b.z, q[0], q[1]), f = Math.atan2(aim.x - cam.x, aim.z - cam.z);
@@ -168,12 +169,13 @@ export async function playWorld(host, guest = null) {
     };
   };
   // set: false: ridden on from where the bike is and as fast as it goes, with nothing set down first.
+  // marks: false: no chalk on the ground, only the arrow at the top.
   // clear: false: the way as given, over whatever lies on it (a log to hop). change(i): what the legs and hands do, changed before the bike hears of it.
-  D.rideTo = function* ({ way, lesson = null, within = 7, during = null, until = null, stop = true, name = '', set = true, clear = true, change = null }) {
+  D.rideTo = function* ({ way, lesson = null, within = 7, during = null, until = null, stop = true, name = '', set = true, clear = true, change = null, marks = true }) {
     if (clear) way = D.clear(way);
     const [ex, ez] = way[way.length - 1], start = (n = 0) => { const p = way[n], q = way[Math.min(n + 3, way.length - 1)]; D.place(p[0], p[1], D.toward(p[0], p[1], q[0], q[1])); D.show('ride'); };
     D.way = way; if (set) start(); else D.show('ride'); D.buttons('ride'); D.cat.on = 'basket';
-    let k = 0, t = 0, taught = !lesson; const guide = D.guide(way, name);
+    let k = 0, t = 0, taught = !lesson; const guide = D.guide(way, name, marks);
     for (;;) {
       const dt = yield; t += dt;
       const i = D.ride(dt, { change }); D.chase(dt);

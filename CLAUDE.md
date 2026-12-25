@@ -81,6 +81,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [second](docs/second.md) | Second Best Day Ever, the other story: how its chapters are built, added to and tested. |
 | [second-played](docs/second-played.md) | What Finn found playing it, and what was changed: marked ways, holds, the wishes, the typed sky, the ending. |
 | [owners](docs/owners.md) | Seven Owners, the story of one bike from 1974 to now: its chapters, what they must agree on, its bike and scratches. |
+| [study](docs/study.md) | Independent Study, the Harvard student's year: its chapters, rules for its words, how it is told. |
 | [saves-friends](docs/saves-friends.md) | Cloud saves, the main menu and three saves, rides and games with friends. |
 
 ## Where things are

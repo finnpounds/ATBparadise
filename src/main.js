@@ -6345,7 +6345,7 @@ function lendStage() {
   const loose = [...crates, ...hovers, ...plates, ...litter, ...capAt.map(c => c?.[0]), beam, storyPin].flatMap(o => o?.isObject3D ? [o] : Object.values(o ?? {}).filter(k => k?.isObject3D)), were = new Map();
   const put = out => { for (const o of loose) if (out) o.visible = were.get(o) ?? o.visible; else { were.set(o, o.visible); o.visible = false; } };
   // The shops' yards and your own are built by the game while it is yours, and would stand on in the scenes after it: Seven Owners has pictures of its own there.
-  const yardsOut = out => { if (STORY_ID === 'owners') for (const g of [...yards.map(y => y?.g), shed?.g]) if (g) g.visible = out; };
+  const yardsOut = out => { if (STORY_ID !== 'second') for (const g of [...yards.map(y => y?.g), shed?.g]) if (g) g.visible = out; };
   return { put, scene, camera, renderer, seeing, sound, touch, state, world, bike, putBike, updateTiles, trailFx, save, speak, refit, activities,
     me: () => { const w = activities.standing(); return w ? { ...w, y: activities.walker()?.position.y ?? world.height(w.x, w.z) } : bike; }, month: m => { state.year = m; state.settings.seasons = 'still'; },
     // The game's own bike and finds, there or not. on: a build to be riding, or the one you have.

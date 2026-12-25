@@ -364,6 +364,7 @@ GARAGE.x = GARAGE.door[0] + GARAGE.face[0] * 2; GARAGE.z = GARAGE.door[1] + GARA
 export const SPAWN = PLACES.spawn;
 export const LEFT_BARE = [...(MAP.places?.quiet ?? []), ...(MAP.places?.bare ?? []), ...(MAP.places?.mown ?? [])];   // [x, z, r]: where a map wants the ground left as it is (flora.js, forage.js)
 export const GARDENS = MAP.places?.desert ?? null;   // where a map's desert plants stand: { x, z, r, k } (flora.js)
+export const STUDY = MAP.places?.study ?? null;   // where Independent Study happens, on the island that has it: { name: { x, z, face } or { route } } (src/study/places.js)
 export const BOGS = [...(MAP.places?.bogs ?? [])];   // cranberry beds: { n, x, z, w, d, a } (bogs.js)
 // How a small map carries less (Starling Island; Finn, 2026-12-21: "it's fine if that island is nice and small"). `snug` in a map's
 // places is its size next to the 2 km maps the counts below were set for, 0 to 1. Things to find and to do are then fewer (`many`)
