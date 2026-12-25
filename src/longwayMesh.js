@@ -28,7 +28,7 @@ function smoke(scene, x, y, z) {
   });
 }
 
-function lochRing({ scene, state }) {
+function lochRing({ scene, state, show = {} }) {
   const at = (g, x, z, yaw = 0, y = world.height(x, z)) => { g.position.set(x, y, z); g.rotation.y = yaw; scene.add(g); return g; };
   const mended = id => fixed(state, id), tasks = [];
 
@@ -99,7 +99,7 @@ function lochRing({ scene, state }) {
     const wet = mended('wheel') || !!partOf(state, 'wheel').wet, dt = Math.min(0.1, Math.max(0, t - (was ?? t)));
     was = t;
     if (mended('wheel')) wheel.rotation.x = -t * 0.55;
-    running.visible = wet; duck.visible = !wet;
+    running.visible = wet; duck.visible = !wet && show.duck !== false;
     gate.position.y = bed + (wet ? 1.15 : 0);
     const up = mended('stone') || !!partOf(state, 'stone').true;
     lone.rotation.z += ((up ? 0 : 0.2) - lone.rotation.z) * (was ? Math.min(1, dt * 1.5) : 1);
@@ -107,9 +107,9 @@ function lochRing({ scene, state }) {
     sign.visible = mended('bus');
     if (mended('bus') && here === null) here = 60;
     if (here > 0) here = Math.max(0, here - dt * Math.max(0.4, Math.min(9, here * 0.7)));
-    bus.visible = here !== null && !over(state);
+    bus.visible = here !== null && !over(state) && show.bus !== false;
     if (bus.visible) { const u = along - here, off = road.half - 0.6, x = onRoad[0] + ux * u + uz * side * off, z = onRoad[1] + uz * u - ux * side * off; bus.position.set(x, world.height(x, z), z); bus.rotation.y = h; }
-    fromBothy(t, mended('stove'), dark); fromKiln(t, mended('wheel'), dark);
+    fromBothy(t, mended('stove') && show.smoke !== false, dark); fromKiln(t, mended('wheel'), dark);
   };
 }
 

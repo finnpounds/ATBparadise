@@ -35,22 +35,25 @@ import { pick } from './smalltalk.js';
 import { prize } from './loot.js';
 import { quest } from './pay.js';
 import * as wren from './wren.js';
+import { TURNED } from './longway.js';
 
 export const PLACES = world.REPAIRS ?? null;
 export const CHAPTERS = [FIRST_DAY, THE_TECH, THE_CLOCK, LOCH_RING, OLD_CHAINSTAY, MONTE_CASSETTA, TALLSTEM];
 export const CHAPTER = CHAPTERS.find(c => c.map === MAP_ID && c.orders.length) ?? null;
 // The islands the story is on now (map ids) besides this one: the stations put their lines first. A chapter can have several (longway.js), in
-// any order; one that is told is in s.late.
+// any order; one that is told is in s.late. s.chapter goes 1, 2, 2.5 (the first fork: two islands, either first), 3, 4: `at` is where on it a chapter begins, if not
+// at its number, and one of the long way round's can still be done any time after.
 export const lookFor = s => on(s) ? wren.elsewhere(s) : null;   // and, all of them told, the one Wren is on
-export const headedFor = s => CHAPTERS.filter(c => c.n === s.chapter && c.map !== MAP_ID && !s.late?.[c.map]).map(c => c.map);
+const from = c => c.at ?? c.n, now = (s, c) => c.n === 4 ? s.chapter >= from(c) && !s.late?.[c.map] : s.chapter === from(c);
+export const headedFor = s => CHAPTERS.filter(c => now(s, c) && c.map !== MAP_ID).sort((a, b) => (from(b) === s.chapter) - (from(a) === s.chapter)).map(c => c.map);
 const ORDERS = CHAPTER?.orders ?? [];
 
 // A game with nothing in it yet starts on the first chapter; a later one begins the first time you get off on its island with the one
 // before it done (s.chapter, the rider's save). Called once, on load, before anything reads the save.
 // Come early, with the chapter before still going, the island is as it is in Explore, and `early` (the map's save) lets its own begin when its turn comes.
 export function begin(s) {
-  if (CHAPTER?.n > s.chapter && s.work === undefined && !s.story) s.early = true;
-  if (CHAPTER && s.work === undefined && (!s.story || s.early) && (CHAPTER.n ? s.chapter === CHAPTER.n : !s.pass && (s.odo ?? 0) < 300)) s.work = { on: true, met: false, done: [], part: {}, said: null, end: 0 };
+  if (CHAPTER && from(CHAPTER) > s.chapter && s.work === undefined && !s.story) s.early = true;
+  if (CHAPTER && s.work === undefined && (!s.story || s.early) && (CHAPTER.n ? now(s, CHAPTER) : !s.pass && (s.odo ?? 0) < 300)) s.work = { on: true, met: false, done: [], part: {}, said: null, end: 0 };
   return on(s);
 }
 export const on = s => !!(CHAPTER && s.work?.on);
@@ -219,23 +222,25 @@ export function tick(s, at, pad, touch) {
     if (p?.told) return ev;                               // told already, when you came by it
     if (p) p.told = true;
     if (q) ev.push({ kind: 'say', who: q.who, chapter: q.chapter, goal: q.goal, text: typeof q.say === 'function' ? q.say(pad, touch, s) : q.say });
-    else ev.push({ kind: 'say', who: CHAPTER.last.who, chapter: CHAPTER.last.chapter ?? 'The end of the first day', goal: CHAPTER.last.goal, text: CHAPTER.last.say });
+    else ev.push({ kind: 'say', who: CHAPTER.last.who, chapter: CHAPTER.last.chapter ?? 'The end of the first day', goal: CHAPTER.last.goal, text: addressed(s, CHAPTER.last.say) + (w.turned ? ` ${TURNED}` : '') });
   }
   return ev;
 }
 // A chapter with a place of its own to come in at (`arrive`: { from, port, x, z, heading }): what it is, the first time you cross from
-// the island before it with the board not yet found, wherever you left from and even if you had been before it had one. The letter is said (again), after the scene.
+// an island before it (`from`, a list) with the board not yet found, wherever you left from and even if you had been before it had one. The letter is said (again), after the scene.
 export function arrival(s, from) {
   const a = CHAPTER?.arrive;
-  if (!on(s) || a?.from !== from || s.work.met || s.work.arrived) return null;
+  if (!on(s) || !a?.from.includes(from) || s.work.met || s.work.arrived) return null;
   s.work.arrived = true; s.work.letter = false;
   return a;
 }
+// What Hal calls you in a letter: Chief from the end of The Big Ring on.
+const addressed = (s, words) => s.chapter >= 4 ? words : words?.replace('Dear Chief', 'Dear Tech');
 // The letter you arrive with: said once, before the first ride's lessons.
 export function letter(s) {
   if (!on(s) || s.work.letter) return [];
   s.work.letter = true;
-  return [...(CHAPTER.arrive && !s.work.arrived ? [] : [{ kind: 'scene', id: 'arrive' }]), { kind: 'say', ...CHAPTER.letter }];
+  return [...(CHAPTER.arrive && !s.work.arrived ? [] : [{ kind: 'scene', id: 'arrive' }]), { kind: 'say', ...CHAPTER.letter, text: addressed(s, CHAPTER.letter.text) }];
 }
 
 // What there is to do where you stand: the nearest open spot in reach (`more`: so many metres past it), or null.
