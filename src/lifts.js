@@ -161,7 +161,7 @@ function drawCable(scene, l) {
 export function createLiftRide({ scene, camera, bike, state, sound, toast, setRider, bikeMesh, poseBike, seat, save, done = () => {} }) {
   let r = null, camYaw = 0, camPitch = 0.28, dist = 7.5, drag = null;
   const cue = document.createElement('div');
-  cue.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);color:#fff;font:600 14px system-ui;text-shadow:0 1px 3px #000;text-align:center;display:none;pointer-events:none;white-space:pre-line;z-index:5';
+  cue.className = 'lowcue'; cue.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);color:#fff;font:600 14px system-ui;text-shadow:0 1px 3px #000;text-align:center;display:none;pointer-events:none;white-space:pre-line;z-index:5';
   document.body.appendChild(cue);
   addEventListener('pointerdown', e => { if (r && e.target.tagName === 'CANVAS') drag = [e.clientX, e.clientY]; });
   addEventListener('pointermove', e => { if (!r || !drag) return; camYaw -= (e.clientX - drag[0]) * 0.006; camPitch = Math.max(-0.15, Math.min(1.2, camPitch + (e.clientY - drag[1]) * 0.004)); drag = [e.clientX, e.clientY]; });

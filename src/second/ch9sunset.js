@@ -9,6 +9,7 @@ import { theCat, solid, controller, can, createArm, B, C, dice, steam } from './
 import { between, bolt, BANK } from './storm.js';
 import { CROWD } from './ch10.js';
 import { noted } from './save.js';
+import { zoomFor } from '../upright.js';
 import { steams, wrapUp } from './ch9.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => v < a ? a : v > b ? b : v, smooth = k => k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k), mix = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
@@ -55,11 +56,11 @@ export function sunset(D, { WINTER }) {
     clock.to = 0.0125; const b0 = at(X, 2.2, 8.75).addScaledVector(dir, -4.4), b1 = at(X, 1.95, 8.75).addScaledVector(dir, -2.6), far = p => p.clone().addScaledVector(dir, 60).add(V(0, 2.2, 0)); W.look(b0, far(b0), 46); yield* slide(W, [b0, far(b0), 46], [b1, far(b1), 44], 7);
     const e = at(X, 5.4, 8.75).addScaledVector(dir, 34).addScaledVector(V(dir.z, 0, -dir.x), 11), last = [e, e.clone().addScaledVector(dir, 60).add(V(0, 4.2, 0)), 40]; yield* slide(W, [b1, far(b1), 44], last, 9); for (const F of cast9) F.g.visible = false; table.root.visible = st.root.visible = false; for (const q of forks) q.m.visible = false; still = 1; yield* S.wait(2.6);
     // ---- And out. The same picture on the laptop, which fills the view; the room round it a little at a time. ----
-    const { l, cup } = H.deskThings(), shape = () => innerWidth / innerHeight, wide = () => 2 * Math.atan(Math.tan(last[2] * Math.PI / 360) * Math.max(1, shape() / SCREEN)) * 180 / Math.PI, view = new THREE.PerspectiveCamera(40, SCREEN, camera.near, camera.far), win = window2(H), body = room2(H, cup); view.layers.mask = camera.layers.mask; let since = 0, dusk = 0;
+    const { l, cup } = H.deskThings(), shape = () => innerWidth / innerHeight, wide = () => 2 * Math.atan(Math.tan(last[2] * Math.PI / 360) / zoomFor(last[2], shape()) * Math.max(1, shape() / SCREEN)) * 180 / Math.PI, view = new THREE.PerspectiveCamera(40, SCREEN, camera.near, camera.far), win = window2(H), body = room2(H, cup); view.layers.mask = camera.layers.mask; let since = 0, dusk = 0;
     const paint = dt => { G.air(dt); view.position.copy(last[0]); view.fov = wide(); view.updateProjectionMatrix(); view.lookAt(last[1]); camera.position.copy(view.position); camera.quaternion.copy(view.quaternion); G.paint(l.screen.ctx, 0, 0, 1024, 672, view); l.screen.texture.needsUpdate = true; win.paint(l.screen.canvas); };
     S.par((function* () { for (;;) { const dt = yield; body.step(dt); dusk = clamp((clock.h - (set - 0.08)) / 0.42, 0, 1); win.light(dusk); if ((since += dt) > 0.08) { paint(since); since = 0; } } })()); paint(0.02);
     // How near the screen has to be for it to be all there is.
-    const tall = 0.211, c0 = l.root.localToWorld(l.lid.localToWorld(V(0, 0.1175, 0.0015)).sub(l.root.position)); l.root.updateMatrixWorld(true); l.lid.localToWorld(c0.set(0, 0.1175, 0.0015)); const n = V(0, 0, 1).transformDirection(l.lid.matrixWorld), fit = Math.min(1, SCREEN / shape()), d0 = tall / 2 * fit / Math.tan(20 * Math.PI / 180);
+    const tall = 0.211, c0 = l.root.localToWorld(l.lid.localToWorld(V(0, 0.1175, 0.0015)).sub(l.root.position)); l.root.updateMatrixWorld(true); l.lid.localToWorld(c0.set(0, 0.1175, 0.0015)); const n = V(0, 0, 1).transformDirection(l.lid.matrixWorld), fit = Math.min(1, SCREEN / shape()), d0 = tall / 2 * fit / Math.tan(20 * Math.PI / 180) * zoomFor(40, shape());
     const p0 = c0.clone().addScaledVector(n, d0), A = [p0, c0, 40], turn = S.camera.up.clone(); S.look(...A); G.world(false);
     const path = new THREE.CatmullRomCurve3([p0, c0.clone().addScaledVector(n, 0.34), V(-0.42, 1.17, -1.02), V(0.55, 1.42, -0.55), V(1.72, 1.52, -0.28)]), aim = new THREE.CatmullRomCurve3([c0, c0.clone().add(V(0, 0.01, 0)), V(-0.95, 0.98, -1.5), V(-1.25, 1.02, -0.85), V(-1.42, 1.08, -0.46)]);
     clock.to = 0.0095; for (let k = 0; k < 1;) { k = Math.min(1, k + (yield) / 13); const s = lerp(k * k * (3 - 2 * k), k, 0.12); S.look(path.getPoint(s), aim.getPoint(s), lerp(40, 47, smooth(s * 1.3))); }
