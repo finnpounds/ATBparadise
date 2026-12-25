@@ -6308,12 +6308,14 @@ renderer.setAnimationLoop(now => {
       skinnyRun = null;
     }
   }
+  const done = [];
   if (bike.trick) {                                   // a trick landed: a cap for each
     const caps = t => /flip!$/.test(t) ? /^Double/.test(t) ? 6 : 3 : /^Double/.test(t) || t === 'Tailwhip!' ? 2 : 1;
     const name = t => t === 'tabletop' ? 'Tabletop!' : t === 'nose-pivot' ? 'Nose-pivot!' : t === 'whip' ? 'Whip!' : t;
-    tricks([...(bike.combo ?? []), bike.trick].map(t => [caps(t), name(t)]));   // all that was done in one jump, together
+    done.push(...[...(bike.combo ?? []), bike.trick].map(t => [caps(t), name(t)]));
     bike.trick = ''; bike.combo = [];
   }
+  if (bike.grounded && !wasGrounded && airTime >= 0.9) done.push([1, `Big air, ${airTime.toFixed(1)} s!`]);
   if (bike.bonk) { sound.bonk(); rumble(pad?.pad, 0.6, 0.5, 110); hopKept = 0; bike.bonk = 0; }   // pushed off a trunk
   if (bike.hopping) hopKept = 0;                      // a hop just off a lip went: it isn't kept for the landing too
   if (!bike.pedalling) input.pedal = 0;               // a locked rear wheel stops the legs: the animation and sound follow
@@ -6387,9 +6389,9 @@ renderer.setAnimationLoop(now => {
     }
     if (landed(state, { impact: bike.impact, rimStrike: bike.rimStrike, rimHit: bike.tune.rimHit, strength: bike.tune.wheel })) broke();
     dares.jump(...takeoff, bike.x, bike.z);
-    if (airTime >= 0.9) trick(1, `Big air, ${airTime.toFixed(1)} s!`);
     record(state, 'air', airTime);
   }
+  if (done.length) tricks(done);                      // all that was done in one jump, together
   if (bike.grounded) { takeoff[0] = bike.x; takeoff[1] = bike.z; }
   airTime = bike.grounded ? 0 : airTime + dt;
 

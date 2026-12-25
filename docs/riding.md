@@ -192,3 +192,18 @@ Handling, power, brakes, skids, berms as ridden, rocks, logs, wind, carrying, th
   Over the last 0.6 s or so (`LEAVE`) moving the stick by a fifth (`MOVED`) is the rider choosing the way out, and the berm lets go at once (`b.railFree`): pushed over harder near the end the bike used to turn 0 to 4 degrees in 0.6 s, now about 27 at 18 mph, what it does off a berm. The bike also stands up and tips the other way quicker for 0.3 s after (`AFTER`, `b.railQuick`): thrown the other way it has turned 8 degrees after 0.3 s where it had 6.
   The line follows the stick over a third of a second (`CLIMB`) and a berm lets go over a tenth (`LET`, `b.railLet`): all at once, someone late in every bend on Redrock's linked banks had twice the jerks on the bars. Now about as many as before.
   A stick held over all the way and never moved still goes out straight, easing back in over 0.3 s (it was half a second): do not take that away, or slammed berms dive off the inside. Slammed over, berms are got round as often as before or more (Four Winds 95 to 99%). check.mjs guards the line and the way out (`lineBerms`, `leaveBerms` in tools/slam.mjs). All the numbers are Claude's; not felt by Finn.
+- Livelier (Finn, 2026-12-25: "another pass on tricks and bike handling and speed and stuff overall, still feels a little slow ... better handling would be sweet ... more playable"; `LIVELY` in physics.js).
+  Measured first, a computer rider on real trails with the stock bike: it averaged 18 to 21 mph where the bike can do 27, and every bend or lump cost 4 s of getting back from 15 to 20 mph. Turning itself costs next to nothing.
+  So the top speeds stay and the way back up to them is short. `burst`: more power on the flat and downhill, free (not from the reserve), for easy pedalling too; gone by a 9% climb, by 27 mph, in a gear spun out, and on
+  ground that drags (sand, snow, mud, a flat tyre), so climbs, the right gear and the right tyre still tell. Chatter 0.006 and rock knocks at 0.7. Before and after, dirt:
+  | | before | now |
+  |---|---|---|
+  | seated, 0 to 15 / 20 / 25 mph | 3.7 / 7.8 / 17.3 s | 2.3 / 4.2 / 8.7 s |
+  | standing, 0 to 20 / 25 / 28 mph | 5.0 / 8.5 / 12.2 s | 3.7 / 6.5 / 10.0 s |
+  | flat out | 26.9 mph | 26.9 mph |
+  | up 10% | 19.1 mph | 19.1 mph |
+  | trails, on average: Four Winds, Homespoke, Wrenchberg | 18, 21, 20 mph | 19.6, 22.5, 21.2 mph |
+  Handling: pressing stand in a leaned-over turn drives out of it (`CARVE`, once a turn); a slide washes out after 0.55 s, not 0.45; a berm that has hold takes a firmer one gently (`RAIL_FIRM`), as at the new speeds the kinks in its line had begun to twitch the bars.
+  The rider the maps were laid with (`LAID_WITH`) has none of this, so nothing placed moved (hashed on every map). Rivals in races are 7% quicker off the climbs (`LIVELIER`, riders.js), a guess at as close as before; the timed dares were left, about 5% easier.
+  Speed camera: faster, the camera comes 5 ft closer and 2.5 ft lower behind you, the view opens 12 degrees wider and tips a little into turns (`camRush`, main.js; Settings, Speed camera, on by default; from the eyes only a little wider). It never shakes. Draws nothing more.
+  Not felt by Finn. Too quick off the corners: `burst`. Camera too much: `camRush`'s 1.5, 0.75 and 12.
