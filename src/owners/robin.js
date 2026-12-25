@@ -2,6 +2,7 @@
 // There is not a word in it: the hints are only what is on the buttons. Everything in it is Claude's (docs/owners.md).
 // The bike comes out of it with a small foot scratched under the cranks. She leaves the nest, and a strip of yellow cloth in it.
 import * as THREE from 'three';
+import { createGlide, stepGlide } from '../flight.js';
 import { BIKES, kit } from './bike.js';
 import { mark, blacked } from './marks.js';
 import { orchard, flowers, low as under } from './orchard.js';
@@ -50,7 +51,9 @@ export function steps(D) {
     S.par((function* () { for (let t = 0; t < 2.6;) { const dt = yield; t += dt; L.forEach((o, i) => { o.v.multiplyScalar(Math.exp(-dt * 1.6)); o.v.y -= 0.35 * dt; o.p.addScaledVector(o.v, dt); o.a += dt * 5; m.setMatrixAt(i, M.compose(o.p, Q.setFromEuler(e.set(o.a, o.a * 0.7, 0)), one)); }); m.instanceMatrix.needsUpdate = true; } S.drop(m); })());
   };
 
-  // ---- Flying: the stick turns her, up and down is up and down, and a press is a burst of wings. She is always going somewhere: left alone, she makes for the light. ----
+  // ---- Flying: the hang glider's own flying (stepGlide in flight.js), a bird's size of it: the stick banks her, forward dives, back swoops up on the speed she has. ----
+  // Being a bird she holds her height with her wings, goes on climbing if you hold it back, and a press is a burst of them. She is always going somewhere: left alone, she makes for the light.
+  const WING = v => ({ slow: v * 0.62, trim: v, fast: v * 1.4, dive: v * 2, sink: 0.5, best: v, k: 0.03, bank: 0.85, roll: 6, clear: 0, steep: 0.85, zoom: 0.95, pull: 3 }), CLIMB = 1.7, BURST = 2.6, STILL = [0, 0], DEEP = () => -1e9;
   // stops: where to, each { p: () => place, r, hit(R) } or a place; keep: [least x, most x, least z, most z], and she bends back from its edge.
   const finger = { x: 0, y: 0 };
   const stick = dt => {
@@ -62,26 +65,27 @@ export function steps(D) {
   const thick = (x, z, up) => world.blocked(x, z, up, undefined, 0.22);
   const camP = V(0, 0, 0), camA = V(0, 0, 0), tmp = V(0, 0, 0);
   const fly = function* (R, { from, yaw = 0, pitch = 0.2, stops, keep = [-938, -705, -90, 10], top = 14, low = 0.35, v0 = 6, back = 0.82, soft = true, during = null, beak = null }) {
-    const F = { p: from.clone(), yaw, pitch, roll: 0, v: v0, beat: 1, last: 0, t: 0, dist: 99 }, L = stops.map(q => q.isVector3 ? { p: () => q } : q); let n = 0, burst = 0.6, over = 0;
+    const F = { p: from.clone(), yaw, pitch, roll: 0, v: v0, beat: 1, last: 0, t: 0, dist: 99 }, wing = Object.assign(createGlide(from.x, from.z, from.y, yaw, WING(v0)), { path: pitch, air: 0 }), L = stops.map(q => q.isVector3 ? { p: () => q } : q); let n = 0, burst = 0.6, over = 0;
     const lamps = L.map(q => q.dark ? null : light(q.p(), q.size ?? 0.5)); for (const l of lamps) if (l) l.visible = false;
     D.bird = F; camP.copy(F.p).add(V(-Math.sin(yaw) * back, 0.35, -Math.cos(yaw) * back)); camA.copy(F.p); D.near(true); input.done;
     while (n < L.length) {
       const dt = yield, s = stick(dt), to = L[n].p(), d = tmp.copy(to).sub(F.p), flat = Math.hypot(d.x, d.z), dist = d.length(); F.t += dt; F.last += dt; F.dist = dist; F.to = to; F.n = n;
       if (input.press) { burst = Math.min(1.2, burst + 0.75); flutter(0.6); } if (input.held) burst = Math.max(burst, 0.5); burst = Math.max(0, burst - dt * 0.9);
       // Her own mind: nothing on the stick, or a long time looking, and she turns to it herself.
-      const idle = Math.hypot(s.x, s.y) < 0.12, help = clamp((F.last - (idle ? 1.2 : 7)) / 5) * (idle ? 1 : 0.75), hy = wrap(Math.atan2(d.x, d.z) - F.yaw), hp = Math.atan2(d.y, flat) - F.pitch;
-      let turn = -s.x * 2.3 + help * clamp(hy * 2.8, -3, 3), nose = s.y * 0.75;
+      const idle = Math.hypot(s.x, s.y) < 0.12, help = clamp((F.last - (idle ? 1.2 : 7)) / 5) * (idle ? 1 : 0.75), hy = wrap(Math.atan2(d.x, d.z) - F.yaw);
+      let turn = help * clamp(hy * 2.8, -3, 3);   // what she adds to it herself
       // A trunk ahead: round it, on the side there is more room.
       const g1 = height(F.p.x, F.p.z); if (F.p.y - g1 < 5) for (const m of [1.2, 2.6]) { const q = a => thick(F.p.x + Math.sin(F.yaw + a) * m, F.p.z + Math.cos(F.yaw + a) * m, F.p.y - g1); if (q(0)) { const side = q(0.4) ? -1 : q(-0.4) ? 1 : F.dodge ?? (hy > 0 ? 1 : -1); F.dodge = side; turn += side * (m < 2 ? 4.5 : 2.4); break; } if (m > 2) F.dodge = undefined; }
       // The edge of where this is: she comes round.
       const ex = F.p.x < keep[0] ? 1 : F.p.x > keep[1] ? -1 : 0, ez = F.p.z < keep[2] ? 1 : F.p.z > keep[3] ? -1 : 0; if (ex || ez) turn = clamp(wrap(Math.atan2(to.x - F.p.x, to.z - F.p.z) - F.yaw) * 3, -3.2, 3.2);
       if (dist < 9 && flat > 0.4) turn += clamp(hy, -0.9, 0.9) * (9 - dist) * 0.32;      // close to it, a little of the last of the turn is hers
-      F.yaw += turn * dt; F.roll = lerp(F.roll, clamp(-turn * 0.42, -0.95, 0.95), 1 - Math.exp(-dt * 6));
-      const want = lerp(nose + 0.35 * Math.min(1, burst), clamp(Math.atan2(d.y, flat), -0.9, 0.9), Math.max(help, dist < 9 ? 0.75 - dist * 0.06 : 0)); F.pitch = lerp(F.pitch, want, 1 - Math.exp(-dt * 4.5));
-      const g0 = surf(F.p.x, F.p.z), ahead = surf(F.p.x + Math.sin(F.yaw) * 2, F.p.z + Math.cos(F.yaw) * 2), floor = Math.max(g0, ahead) + (L[n].low ?? low);
-      F.v = lerp(F.v, ((L[n].slow && dist < 5 ? 3.2 : v0) + burst * 3.2 - F.pitch * 2.2) * (dist < 8 ? 1 - 0.55 * clamp(Math.abs(hy) - 0.4) : 1), 1 - Math.exp(-dt * 2.2));
-      F.p.addScaledVector(V(Math.sin(F.yaw) * Math.cos(F.pitch), Math.sin(F.pitch), Math.cos(F.yaw) * Math.cos(F.pitch)), F.v * dt);
-      if (F.p.y < floor) { F.p.y = lerp(F.p.y, floor, 1 - Math.exp(-dt * 12)); F.pitch = Math.max(F.pitch, 0); } if (F.p.y > g0 + top) F.p.y = lerp(F.p.y, g0 + top, 1 - Math.exp(-dt * 3));
+      const near = dist < 9 ? 0.75 - dist * 0.06 : 0, own = Math.max(help, near), toward = clamp(Math.atan2(d.y, flat), -0.9, 0.9), g0 = surf(F.p.x, F.p.z), ahead = surf(F.p.x + Math.sin(F.yaw) * 2, F.p.z + Math.cos(F.yaw) * 2), floor = Math.max(g0, ahead) + (L[n].low ?? low);
+      stepGlide(wing, dt, { roll: s.x, pitch: s.y }, STILL, DEEP, Infinity, () => wing.wing.sink + (1 - own) * (burst * BURST + Math.max(0, -s.y) * CLIMB));
+      // Her own part of it: a turn, the slope to the light, and an easy speed.
+      wing.heading += turn * dt; wing.path = lerp(wing.path, toward, own * (1 - Math.exp(-dt * 6)));
+      const easy = ((L[n].slow && dist < 5 ? 3.2 : v0) + burst * 2) * (dist < 8 ? 1 - 0.55 * clamp(Math.abs(hy) - 0.4) : 1); wing.v = lerp(wing.v, easy, Math.max(own, dist < 8 ? 0.8 : 0, burst * 0.3) * (1 - Math.exp(-dt * 2.2)));
+      if (wing.y < floor) { wing.y = lerp(wing.y, floor, 1 - Math.exp(-dt * 12)); wing.path = Math.max(wing.path, 0); } if (wing.y > g0 + top) { wing.y = lerp(wing.y, g0 + top, 1 - Math.exp(-dt * 3)); wing.path = Math.min(wing.path, 0); }
+      F.p.set(wing.x, wing.y, wing.z); F.yaw = wing.heading; F.v = wing.v; F.pitch = lerp(F.pitch, clamp(Math.atan2(wing.vy, wing.v), -0.9, 0.95), 1 - Math.exp(-dt * 9)); F.roll = lerp(F.roll, clamp(wing.bank - turn * 0.42, -0.95, 0.95), 1 - Math.exp(-dt * 6));
       F.beat = lerp(F.beat, F.pitch < -0.12 && burst < 0.1 ? 0 : burst > 0.05 ? 1 : 0.62 + 0.38 * Math.sin(F.t * 1.9), 1 - Math.exp(-dt * 7));
       R.root.position.copy(F.p); R.root.rotation.set(0, F.yaw, 0); R.body.rotation.z = F.roll; R.pose({ fly: 1, beat: F.beat, pitch: F.pitch, turn: clamp(hy, -0.6, 0.6) * 0.6, open: beak ? 0.25 : 0, spread: 0.3 + 0.5 * Math.abs(F.roll) }, dt); R.body.rotation.z = F.roll;
       // The eye behind her, slow to follow, never in the ground.
