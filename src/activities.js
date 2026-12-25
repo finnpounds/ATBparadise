@@ -896,9 +896,9 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     disc: ['A D aim · W S aim up, down · Z X step left, right · Q E release angle · R backhand or forehand · 2 changes disc · Esc back on the bike',
       'Left stick aims, up and down · d-pad ◀ ▶ steps left, right · L1 R1 release angle · □ backhand or forehand · △ changes disc · ◯ back on the bike',
       'Stick aims, and up and down · drag down on the view to pull back, sideways to curve, let go to throw (or hold Throw) · Step ◀ ▶ moves you over · Tilt sets the release angle · Fore / back swaps hands · Disc changes disc · Menu back on the bike'],
-    kendama: ['Space tosses · A D W S tip the ken · F swaps hands in the air (held: more turns, again: juggle), else changes grip, held puts it down · Space again in a swap taps · R flips · E stalls · Q held: inward · Esc puts it away',
-      '✕ tosses · the stick tips the ken · △ swaps hands in the air (held: more turns, again: juggle), else changes grip, held puts it down · ✕ again in a swap taps · □ flips · R1 stalls · L1 held: inward · ◯ puts it away',
-      'Toss tosses · the stick tips the ken · Grip swaps hands in the air (held: more turns, again: juggle), else changes grip, held puts it down · Toss again in a swap taps · Kenflip flips · Stall stalls · Inward held: inward · Menu puts it away'],
+    kendama: ['Space tosses · A D W S tip the ken · J (or F) swaps hands in the air, again juggles · K (or R) flips, and in a swap adds a turn · Space in a swap taps · L (or E) stalls · Shift (or Q) then a flip or swap: inward · X next grip, or puts it down · Esc puts it away',
+      'R2 (or ✕) tosses, and in a swap taps · the stick tips the ken · △ swaps hands in the air, again juggles · □ or the right stick flicked down flips, and in a swap adds a turn · L1, or flicked up: inward · R1 stalls · L2 next grip, or puts it down · ◯ puts it away',
+      'Toss tosses, and in a swap taps · the stick tips the ken · Grip swaps hands in the air, again juggles; else the next grip, held puts it down · Kenflip flips, and in a swap adds a turn · Inward, then a flip or swap: inward · Stall stalls · Menu puts it away'],
     brew: ['Esc packs up the stove', '◯ packs up the stove'],
     foot: ['W A S D move, Shift runs · Space jumps · E does what is here · F or a click uses what is in hand as you go (hold to throw or draw), right click or Q aims, 1 to 9 change it · Tab the bag · C sits · B the bike',
       'Left stick moves, L1 runs · ✕ jumps · △ does what is here · R2 uses what is in hand as you go (hold to throw or draw), L2 aims, d-pad ◀ ▶ or R1 held changes it · □ the bag · R3 sits · ◯ the bike',
@@ -3312,8 +3312,11 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     kd.visible = true;
     cue.style.display = 'block';
     camera.fov = 55; camera.updateProjectionMatrix();
-    if ((state.kendamaFP ?? 0) >= 3) toast('Kendama: toss it up, and tip the stick to bring a cup up before it lands. Square or R kenflips. Triangle or F in the air swaps hands, and again is a juggle. R1 or E is the stall for where you are.', 6);
+    if ((state.kendamaFP ?? 0) >= 3) toast('Kendama: toss it up, and tip the stick to bring a cup up before it lands. R2 tosses too, so your thumb can stay on □ and △. On keys J swaps, K flips, L stalls.', 6);
   }
+  // What is felt in the hands: [strong, weak, ms]. A turn added while the grip button is held is a tick, so you can feel how many you have.
+  const FELT = { land: [0.35, 0.25, 60], tap: [0.25, 0.3, 45], swap: [0, 0.25, 40], turn: [0, 0.5, 35] };
+  const buzz = (strong, weak, ms) => { if (state.settings.rumble !== false) for (const p of navigator.getGamepads?.() ?? []) p?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak })?.catch?.(() => {}); };
   const kSay = (what, long = 1.6) => { mode.said = what; mode.saidT = long; };
   function goal(id, name) {
     if (mode.watch) return;                         // a friend's catch, not yours
@@ -3333,7 +3336,9 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     // A catch holds everything still for a moment (the input is still read, so a press is not lost).
     const stepDt = mode.pause > 0 ? 0 : dt;
     mode.pause -= dt;
-    const events = mode.friends ? friendDama(dt, stepDt, aim) : k.step(stepDt, { x: aim.x, y: aim.y, toss: !!aim.held, flip: !!aim.style, alt: !!aim.b, inward: !!aim.inward, stall: !!aim.stall });
+    const input = KD.hands(mode.hands ??= KD.newHands(), aim, k, dt);
+    const events = mode.friends ? friendDama(dt, stepDt, input) : k.step(stepDt, input);
+    if (aim.pad && !mode.watch) for (const e of events) if (FELT[e.type]) buzz(...FELT[e.type]);
     for (const e of events) {
       if (!mode.watch) kenHits(e, KD.STATES[k.state].spot ?? KD.STATES[k.state].pose).forEach(id => skill(id));   // skills.js
       kenEvent(e, k, mode);
@@ -3377,7 +3382,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     // Whoever is about comes over and plays too, on your beat (circling.js): not while you are filmed, in a game with friends or against somebody's best.
     let ringed = null;
     if (!mode.friends && !mode.filmed && !mode.watch && versus?.kind !== 'kendama') {
-      ringed = jam.frame(dt, { at: me.position, facing: mode.facing, k, events, input: { x: aim.x, y: aim.y, toss: !!aim.held, flip: !!aim.style, alt: !!aim.b, inward: !!aim.inward, stall: !!aim.stall } });
+      ringed = jam.frame(dt, { at: me.position, facing: mode.facing, k, events, input });
       if (ringed.pop) pop(ringed.pop, 1.6, '#facc15');
       if (ringed.facing != null) { const by = Math.atan2(Math.sin(ringed.facing - mode.facing), Math.cos(ringed.facing - mode.facing)); mode.facing += by * Math.min(1, 1.4 * dt); }   // you turn to them, easily
     }
@@ -6164,7 +6169,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     toast(was + (mine ? S.set ? `Your try: ${line}.` : 'Your set: land a line the others will have to match, then hold the grip button to put it down.'
       : you || !D ? `${palName(S.turn)} ${S.set ? 'tries it' : 'sets'}.` : ''), mine ? 6 : 3.5);
   }
-  function friendDama(dt, stepDt, aim) {
+  function friendDama(dt, stepDt, i) {                 // i: KD.hands' input
     const S = fg.S, k = kdm, ev = [];
     if (mode.watch) {
       const q = fg.q, late = q.length > 400 ? 9 : q.reduce((n, f) => n + f[0], 0) / 1e4;
@@ -6173,14 +6178,14 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
       while (q.length && fg.play >= q[0][0] / 1e4) {
         const [ms, on, x, y] = q.shift();
         fg.play -= ms / 1e4;
-        ev.push(...k.step(on & 8 ? 0 : ms / 1e4, { x: x / 20, y: y / 20, toss: !!(on & 1), flip: !!(on & 2), alt: !!(on & 4), inward: !!(on & 16), stall: !!(on & 32) }));
+        ev.push(...k.step(on & 8 ? 0 : ms / 1e4, { x: x / 20, y: y / 20, toss: !!(on & 1), flip: !!(on & 2), alt: !!(on & 4), inward: !!(on & 16), stall: !!(on & 32), down: !!(on & 64) }));
       }
       return ev;
     }
     if (fg.sent === S.seq) return k.step(fg.dropped ? stepDt : 0, { x: 0, y: 0, toss: false, flip: false, alt: false });   // done: only a drop finishes falling
-    const ms = Math.max(1, Math.round(dt * 1e4)), x = Math.round(aim.x * 20), y = Math.round(aim.y * 20), on = !!aim.held | !!aim.style << 1 | !!aim.b << 2 | (stepDt === 0) << 3 | !!aim.inward << 4 | !!aim.stall << 5;
+    const ms = Math.max(1, Math.round(dt * 1e4)), x = Math.round(i.x * 20), y = Math.round(i.y * 20), on = i.toss | i.flip << 1 | i.alt << 2 | (stepDt === 0) << 3 | i.inward << 4 | i.stall << 5 | i.down << 6;
     fg.out.push([ms, on, x, y]);
-    ev.push(...k.step(on & 8 ? 0 : ms / 1e4, { x: x / 20, y: y / 20, toss: !!(on & 1), flip: !!(on & 2), alt: !!(on & 4), inward: !!(on & 16), stall: !!(on & 32) }));
+    ev.push(...k.step(on & 8 ? 0 : ms / 1e4, { x: x / 20, y: y / 20, toss: !!(on & 1), flip: !!(on & 2), alt: !!(on & 4), inward: !!(on & 16), stall: !!(on & 32), down: !!(on & 64) }));
     if ((fg.outT += dt) >= DAMA_BATCH) flushDama();
     const say = judgeLine(S, k.names, ev);
     if (say.busy) club.send({ a: 'busy', id: S.id, seq: S.seq });

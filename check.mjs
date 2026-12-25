@@ -1837,7 +1837,7 @@ if (!process.env.MAP) {
   // act: 't' toss, 'f' 'ff' 'fff' kenflips, 'g' the grip button ('H' held a moment, 'K' kept held), 's' the stall button, 'I' inward held from there on:
   // 'tg' is a toss and a swap, 'tgg' a juggle, 'ftt' a kenflip and two taps.
   const act = (what, way = 'n') => {
-    const [x, y] = GO[way], press = { t: { toss: true }, f: { flip: true }, g: { alt: true }, H: { alt: true }, J: { alt: true }, K: { alt: true }, s: { stall: true } }, long = { H: 0.24, J: 0.36, K: 0.5 };
+    const [x, y] = GO[way], press = { t: { toss: true }, f: { flip: true }, g: { alt: true }, H: { alt: true }, K: { alt: true }, s: { stall: true } }, long = { H: 0.24, K: 0.5 };
     let inward = false, first = true;
     for (const b of what) {
       if (b === 'I') { inward = true; continue; }
@@ -1851,7 +1851,7 @@ if (!process.env.MAP) {
   const HOW = { 'Kenflip juggle big cup': 'fgg n', 'Kenflip juggle spike': 'fgg B', 'Kenflip swap lighthouse': 'fg n', 'Kenflip juggle kenflip juggle big cup': 'fggfgg n', 'Swap single tap lighthouse': 'tgt n',
     'Swap double tap airplane': 'tgtt F', 'Juggle single tap big cup': 'tggt n', 'Juggle single tap lighthouse': 'tggt n', 'Single tap juggle lighthouse': 'ttgg n', 'Single tap swap spike': 'ttg B',
     'Small cup': 't L', 'Base cup': 't F', Spike: 't B', Moshikame: 't n|t F', 'Kenflip big cup': 'f n', 'Kenflip spike': 'f B', 'Juggle big cup': 'tgg n', 'Juggle spike': 'tgg B',
-    'Juggle bird': 'tggs n', 'Double flip juggle spike': 'tHg B', 'Juggle swap lighthouse': 'tggg n', 'Double swap lighthouse': 'tH n', 'Triple swap lighthouse': 'tK n', 'Double swap airplane': 'tH F',
+    'Juggle bird': 'tggs n', 'Double flip juggle spike': 'tgfg B', 'Juggle swap lighthouse': 'tggg n', 'Double swap lighthouse': 'tgf n', 'Triple swap lighthouse': 'tK n', 'Double swap airplane': 'tgf F',
     'Inward kenflip big cup': 'If n', 'Inward kenflip spike': 'If B', 'Inward whirlwind': 't B|If B', 'Inward swap lighthouse': 'tIg n', 'Inward swap lunar': 'tIg L', 'Inward juggle spike': 'tIgg B',
     'Regular-inward juggle spike': 'tgIg B', 'Juggle sara base cup': 'tgg n', 'Inward stilt': 't B|s n', 'Single tap jumping stick': 't F|ft n', 'Double tap jumping stick': 't F|ftt n',
     'Triple tap jumping stick': 't F|fttt n', '6 tap jumping stick': 't F|ftttttt n', '6 tap juggle lighthouse': 'tttttttgg n', 'Single tap lighthouse flip': 't n|ft n', 'Single tap lighthouse': 'tt n', 'Double swap spike': 'tH B', 'Inward swap spike': 'tIg B', 'Juggle lighthouse': 'tgg n',
@@ -1861,7 +1861,7 @@ if (!process.env.MAP) {
     'Swap lighthouse': 'tg n', 'Swap airplane': 'tg F', 'Toss lighthouse': 't n|g n', 'Sara base cup': 't n', 'Sara big cup': 't F', 'Sara small cup': 't B', 'Kenflip sara base cup': 'f n',
     Lighthouse: 't n', Airplane: 't F', Lunar: 't L', 'Fall in': 't n|t n', 'Lunar, in': 't L|t n', '1 turn lighthouse': 'f n', '1 turn airplane': 'f F', 'Lunar flip': 't L|f n', 'Lighthouse flip': 't n|f n',
     'Inward lunar': 't B', 'Shove-it inward lunar': 't L|t B', Stilt: 't L|s n', 'Stilt, in': 't R|t n', 'Lunar barrel': 't L|f L', 'Lunar tre flip': 't L|f R', 'Stilt barrel': 't R|f L', 'Double lunar flip': 't L|ff n',
-    'Triple lunar flip': 't L|fff n', '1-2-3 lunar flips': 't L|f n|ff n|fff n', 'Lunar flip, in': 't L|f F', 'Jumping stick': 't F|f n', 'Trade spike': 't n|g B', 'Swap spike': 'tg B', 'Juggle small cup': 'tgg L', 'Inward juggle small cup': 'tIgg L', 'Double flip juggle base cup': 'tHg F', 'Triple flip juggle small cup': 'tJg L', 'Swap lunar': 'tg L',
+    'Triple lunar flip': 't L|fff n', '1-2-3 lunar flips': 't L|f n|ff n|fff n', 'Lunar flip, in': 't L|f F', 'Jumping stick': 't F|f n', 'Trade spike': 't n|g B', 'Swap spike': 'tg B', 'Juggle small cup': 'tgg L', 'Inward juggle small cup': 'tIgg L', 'Double flip juggle base cup': 'tgfg F', 'Triple flip juggle small cup': 'tgffg L', 'Swap lunar': 'tg L',
     Stuntplane: 't n', 'Stuntplane regrip': 't n|t n' };
   const cant = [], paid = new Set();
   const run = (grip, how, r) => {
@@ -1873,6 +1873,43 @@ if (!process.env.MAP) {
     return seen.filter(e => e.type === 'land' || e.type === 'line' || e.type === 'miss').map(e => e.name ?? e.why);
   };
   for (const c of K.CALLS) for (let n = 0; n < 5; n++) { const got = HOW[c.name] ? run(c.grip, HOW[c.name], rand) : ['no way written']; if (!got.slice(-2).includes(c.name)) { cant.push(`${c.name} (${got.slice(-3).join(' › ')})`); break; } }
+  // The same by a person's hands, through the controls themselves (hands() in kendama.js): a thumb that takes 0.15 s from one button to the next, 0.21 across the pad, 0.17 to press one again, a finger 0.125, give or take, and presses
+  // of 0.05 to 0.2 s (guesses, not measured on anybody). as: tossing with ✕, the thumb doing it all, or with R2. Six dozen goes a trick would be steadier; this many is enough to see one that can't be done.
+  const person = as => {
+    const BTN = { t: as, f: 'style', g: 'b', H: 'b', K: 'b', s: 'stall' }, HELD = { H: 270, K: 480 }, about = (m, d) => m + d * (rand() + rand() + rand() - 1.5) * 2, thumb = b => b !== 'r2' && b !== 'stall', low = [];
+    let all = 0;
+    for (const c of K.CALLS) {
+      let ok = 0; const goes = 12;
+      for (let n = 0; n < goes; n++) {
+        const k = K.createKendama({ rand }), h = K.newHands(), names = [], frame = i => { for (const e of k.step(1 / 120, K.hands(h, { x: 0, y: 0, ...i }, k, 1 / 120))) if (e.name) names.push(e.name); }, sit = s => { for (let t = 0; t < s; t += 1 / 120) frame(); };
+        sit(2.5); for (let i = 0; i < 3 && !k.state.startsWith(c.grip); i++) { frame({ b: true }); frame(); } sit(2.5);
+        for (const step of HOW[c.name].split('|')) {
+          const [what, way] = step.split(' '), [x, y] = GO[way], turn = what.indexOf('I'), P = [];
+          let t = 0;
+          for (const key of what.replace('I', '')) {
+            const b = BTN[key], p = P.at(-1), across = p && ((p.b === 'held' && b === 'b') || (p.b === 'b' && b === 'held'));
+            if (p) t = Math.max(t + (p.b === b ? about(170, 25) : !thumb(p.b) || !thumb(b) ? about(125, 30) : across ? about(210, 40) : about(150, 30)), p.held ? p.off + 50 : 0, p.b === b ? p.off + 35 : 0);
+            P.push({ b, on: t, off: t + (HELD[key] ? about(HELD[key], 45) : Math.max(45, about(105, 30))), held: !!HELD[key] });
+          }
+          P.forEach((p, i) => { const q = P[i + 1]; if (q && thumb(p.b) && thumb(q.b)) p.off = Math.min(p.off, q.on - 10); });
+          for (let q = 0; q < P.at(-1).off + 40 || (k.phase === 'fly' && q < 5000); q += 1000 / 120) { const i = { x, y, inward: turn >= 0 && q >= P[turn].on - 40 }; for (const p of P) if (q >= p.on && q < p.off) i[p.b] = true; frame(i); }
+          sit(0.8);
+        }
+        if (names.slice(-2).includes(c.name)) ok++;
+      }
+      all += ok / goes; if (ok / goes < 0.75) low.push(`${c.name} ${Math.round(100 * ok / goes)}%`);
+    }
+    return { all: all / K.CALLS.length, low };
+  };
+  const people = ['held', 'r2'].map(person);
+  // The right stick flicked, inward tapped first, and the button that puts it down.
+  const play1 = (state, frames) => { const k = K.createKendama({ rand }), h = K.newHands(), out = [], s = K.STATES[state]; Object.assign(k, { state, y: s.pose ? K.POSES[s.pose].at[1] : s.spot ? K.KEN_SPOTS[s.spot].at : K.HANG[s.grip], swing: 0 });
+    for (const [i, t] of [[{}, 0.3], ...frames, [{}, 1.6]]) for (let u = 0; u < t; u += DT) out.push(...k.step(DT, K.hands(h, { x: 0, y: 0, ...i }, k, DT)).map(e => e.name ?? e.state).filter(Boolean)); return out[0]; };
+  const does = [play1('on_big', [[{ ry: 1 }, 0.15]]), play1('on_big', [[{ ry: -1 }, 0.15]]), play1('lunar_st', [[{ rx: -1 }, 0.15]]), play1('lunar_st', [[{ rx: 1 }, 0.15]]), play1('on_big', [[{ inward: true }, 0.1], [{}, 0.3], [{ style: true }, 0.1]]),
+    play1('on_big', [[{ inward: true }, 0.1], [{}, 1.5], [{ style: true }, 0.1]]), play1('on_big', [[{ l2: true }, 0.1]]), play1('ken_grip', [[{ l2: true }, 0.1]]), play1('on_big', [[{ rx: 1 }, 0.15]])].map(x => x ?? 'nothing').join(', ');
+  console.log(`  by a person's hands: ${people.map((p, i) => `${(p.all * 100).toFixed(0)}% tossing with ${['✕', 'R2'][i]} (hardest: ${p.low.join(', ') || 'none under 75%'})`).join('; ')}; flicks, inward and L2: ${does}`);
+  expect(people.every(p => p.all > 0.95 && p.low.length < 6), 'kendama: the tricks ask for faster or neater thumbs than people have');
+  expect(does === 'Kenflip big cup, Inward kenflip big cup, Lunar barrel, Lunar tre flip, Inward kenflip big cup, Kenflip big cup, ken_grip, sara_grip, nothing', 'kendama: the right stick, a tap of inward or L2 does not do what it says');
   // The lines nobody calls out, by the same player.
   const LINE = { europe: ['ken', 't n|t B|t L|t B|t F|t B'], usa: ['ken', 't n|t B|t B|t L|t B|t B|t F|t B|t B'], around_whirlwind: ['ken', 't n|t B|f B|t L|t B|ff B|t F|t B|fff B'], around_lbird: ['ken', 't n|t RB|t L|t RB|t F|t RB'],
     around_handlestall: ['ken', 't n|t RF|t L|t RF|t F|t RF'], around_lighthouse: ['ken', 't n|g n|g L|g n|g F|g n'], around_airplane: ['ken', 't n|g F|g L|g F|g F|g F'], around_inward: ['ken', 't n|g B|g L|g B|g F|g B'],
