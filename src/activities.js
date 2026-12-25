@@ -26,7 +26,7 @@ import * as KD from './kendama.js';
 import { createFilmGame } from './filmgame.js';
 import { createCircling } from './circling.js';
 import { VIDEO, videosOf, videoOf, theirVideo } from './filming.js';
-import { kenParts, kenPose, kenEvent, poseKen, hangString, stringMesh, newRope } from './kenMesh.js';
+import { kenModel, paintTama, kenPose, kenEvent, poseKen, hangString } from './kenMesh.js';
 import { PARTS } from './catalogue.js';
 import { createFishing } from './angling.js';
 import { createParaglide } from './paraglide.js';
@@ -303,17 +303,12 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   const golfBall = put(new THREE.SphereGeometry(BALL_R, 12, 8), 0xffffff, 0, 0, 0);
   golfBall.visible = false;
   // The kendama (kenMesh.js).
-  const kd = new THREE.Group(), kenG = new THREE.Group(), tamaG = new THREE.Group();
-  kenParts(put, kenG, tamaG);
-  const tamaBall = tamaG.children[0];                        // in the colour of the one you bought, if you did (bespoke.js)
-  tamaBall.material = tamaBall.material.clone();
-  const stringLine = stringMesh();
+  const kd = new THREE.Group(), { ken: kenG, tama: tamaG, string: stringLine, rope } = kenModel(undefined, true);
   // A ring round the cup or spike being aimed at: faint while it is picked, bright green once the tama can be met.
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.034, 0.042, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, depthTest: false, side: THREE.DoubleSide }));
   ring.renderOrder = 5;
   // Wood dust thrown up by a catch.
   const dust = [...Array(10)].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.006, 5, 4), new THREE.MeshBasicMaterial({ color: 0xe9dcc0, transparent: true })); m.visible = false; m.userData.v = new THREE.Vector3(); return m; });
-  const rope = newRope();
   // Your right hand and forearm, seen from your own eyes while you play.
   const skinMat = new THREE.MeshLambertMaterial({ color: 0xd9a47a }), fist = makeHand(1, skinMat, skinMat);
   const forearm = put(new THREE.CylinderGeometry(0.026, 0.034, 1, 8), 0x2f6fa8, 0, 0, 0);
@@ -834,7 +829,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     gun: g => { put(new THREE.BoxGeometry(0.05, 0.035, 0.3), 0x6b4423, -0.01, 0, -0.12, g); put(new THREE.CylinderGeometry(0.012, 0.012, 0.62, 8).rotateX(Math.PI / 2), 0x2b2d31, 0.015, 0, 0.32, g); put(new THREE.BoxGeometry(0.035, 0.03, 0.2), 0x6b4423, 0, 0, 0.14, g); },
     bow: g => { for (const e of [-1, 1]) { const l = put(new THREE.BoxGeometry(0.42, 0.03, 0.014), 0x7a4a24, e * 0.24, 0, 0.0, g); l.rotation.y = e * 0.3; } put(new THREE.BoxGeometry(0.14, 0.034, 0.03), 0x3b2a1c, 0, 0, 0.035, g); put(new THREE.BoxGeometry(0.88, 0.003, 0.003), 0xefe9da, 0, 0, -0.065, g); },
     axe: g => { put(new THREE.BoxGeometry(0.52, 0.022, 0.03), 0xb98a52, 0.12, 0, 0.035, g); put(new THREE.BoxGeometry(0.075, 0.024, 0.13), 0x8d949c, 0.35, 0, 0.07, g); },
-    kendama: g => { put(new THREE.CylinderGeometry(0.012, 0.012, 0.16, 8).rotateZ(Math.PI / 2), 0xd8b98a, 0.06, 0, 0.035, g); put(new THREE.CylinderGeometry(0.022, 0.022, 0.075, 10).rotateX(Math.PI / 2), 0xd8b98a, 0.1, 0, 0.035, g); put(new THREE.SphereGeometry(0.031, 12, 9), 0xc23a3a, 0.165, 0, 0.035, g); },
+    kendama: g => { const m = kenModel(tamaColour(state)); m.ken.add(m.tama); m.tama.position.set(...KD.SEATS.spike); m.ken.rotation.set(0, Math.PI / 2, -Math.PI / 2, 'ZYX'); m.ken.position.set(0.045, 0, 0.035); g.userData.tama = m.tama; g.add(m.ken); },
     camera: g => { put(new THREE.BoxGeometry(0.085, 0.045, 0.13), 0x24262a, 0.02, 0, 0.07, g); put(new THREE.CylinderGeometry(0.028, 0.03, 0.05, 12).rotateX(0), 0x3b3f44, 0.02, 0.045, 0.07, g); },
     glass: g => { for (const e of [-1, 1]) put(new THREE.CylinderGeometry(0.026, 0.02, 0.13, 10).rotateZ(Math.PI / 2), 0x23262a, 0.02, 0, 0.055 + e * 0.032, g); },
     rod: g => { put(new THREE.CylinderGeometry(0.012, 0.012, 0.26, 7).rotateX(Math.PI / 2), 0xb98a52, 0, 0, 0.02, g); put(new THREE.CylinderGeometry(0.003, 0.007, 1.5, 6).rotateX(Math.PI / 2), 0x3a4a3c, 0, 0, 0.88, g); put(new THREE.CylinderGeometry(0.026, 0.026, 0.03, 10), 0x4b5563, -0.035, 0, 0.0, g); },
@@ -849,6 +844,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     if (!what) return;
     if (!toolOf[what]) { const g = toolOf[what] = new THREE.Group(); makeTool[what](g); tools.add(g); }
     for (const [k, g] of Object.entries(toolOf)) g.visible = k === what;
+    if (what === 'kendama') paintTama(toolOf.kendama.userData.tama, tamaColour(state));
     if (what === 'disc') toolOf.disc.userData.disc.material.color.setHex(warpOn() ? WARP : disc().color);
     me.updateMatrix();
     tools.matrixAutoUpdate = false;
@@ -3395,7 +3391,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     const f = mode.facing;
     me.position.y = ground(me.position.x, me.position.z);
     me.rotation.y = f;
-    tamaBall.material.color.setHex(tamaColour(state));
+    paintTama(tamaG, tamaColour(state));                       // in the colour of the one you bought, if you did (bespoke.js)
     const K = poseKen(k, mode, me.position, f, dt, { x: aim.x }), { R, U, hf, H0, H, st, flying, tamaHeld, kenAt, tamaAt, tie } = K;
     kenG.position.copy(kenAt); kenG.quaternion.copy(K.kenQ);
     tamaG.position.copy(tamaAt); tamaG.quaternion.copy(K.tamaQ);
@@ -3406,7 +3402,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     forearm.scale.set(1, arm2.length(), 1);
     forearm.quaternion.setFromUnitVectors(U, arm2.normalize());
 
-    hangString(stringLine, rope, tie, tamaAt, dt, mode);
+    hangString(stringLine, rope, tie, tamaAt, dt, mode, K);
     if (mode.filmed) film.rollYou(K, dt, k, events);
 
     // In the air, a ring on whatever will catch it: green once it is round and ready, amber while it is still turning.

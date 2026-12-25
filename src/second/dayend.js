@@ -54,8 +54,8 @@ export function evening(D) {
     lit = 0; sound.click();
     S.par((function* () { for (let q = 0; q < 5;) { const dt = yield; q += dt; burn = lerp(0.38, 1, smooth(q / 5)); reach = Math.max(0, reach - dt); } })());
     // The light goes. He watches it do that, as long as he likes.
-    S.par((function* () { for (let q = 0; q < 26;) { const dt = yield; q += dt; hour = lerp(17.45, 20.7, smooth(q / 26)); clock(hour); } })());
-    yield* S.wait(9); yield* S.press('Lie back');
+    S.par((function* () { for (let q = 0; q < 16;) { const dt = yield; q += dt; hour = lerp(17.45, 20.7, smooth(q / 16)); clock(hour); } })());
+    yield* S.wait(6); yield* S.press('Lie back');
     const from = E.at.clone(), to = off(p, -0.42, 0, 0.27), w0 = E.yaw, p0 = E.pitch; let q = 0; away = 1; D.host.near(true);
     const sky = u => { const k = smooth(u), e = from.clone().lerp(to, k), pitch = lerp(p0, 1.02, k); S.look(e, [e.x + Math.sin(w0) * Math.cos(pitch), e.y + Math.sin(pitch), e.z + Math.cos(w0) * Math.cos(pitch)], lerp(58, 64, k)); };
     for (; q < 2.8;) { q += yield; sky(q / 2.8); }

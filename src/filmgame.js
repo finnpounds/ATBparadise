@@ -333,7 +333,7 @@ export function createFilmGame({ scene, camera, renderer, sound, talked, toast, 
       play(a, step);
       a.K = poseKen(a.P.k, a.S, at, a.face, step, { hand: HAND.map(v => v * k), x: a.P.x });
       M.ken.position.copy(a.K.kenAt); M.ken.quaternion.copy(a.K.kenQ); M.tama.position.copy(a.K.tamaAt); M.tama.quaternion.copy(a.K.tamaQ);
-      hangString(M.string, M.rope, a.K.tie, a.K.tamaAt, step, a.S);
+      hangString(M.string, M.rope, a.K.tie, a.K.tamaAt, step, a.S, a.K);
       fist = a.K.fist;
       if (!a.held) { want.face = a.face; want.look = a.P.landed && rest && (a.filmer || on) && Math.sin(a.t * 1.3) > -0.3 ? (on ? on.toArray() : [a.filmer.at.walk[0], ground(...a.filmer.at.walk) + 1.5, a.filmer.at.walk[1]]) : a.K.tamaAt.toArray(); }
     }
@@ -555,7 +555,7 @@ export function createFilmGame({ scene, camera, renderer, sound, talked, toast, 
     view(Pl.C, a[27]); Pl.focus.at = a[28]; Pl.dist = a[29]; Pl.mm = a[30];
     M.g.visible = true;
     M.ken.position.fromArray(a, 0); M.ken.quaternion.fromArray(a, 3); M.tama.position.fromArray(a, 7); M.tama.quaternion.fromArray(a, 10);
-    hangString(M.string, M.rope, V(a[17], a[18], a[19]), M.tama.position, dt, Pl.act.S);
+    hangString(M.string, M.rope, V(a[17], a[18], a[19]), M.tama.position, dt, Pl.act.S, { kenQ: M.ken.quaternion, tamaQ: M.tama.quaternion });
     if (c.you) { const p = you.me.position; you.me.visible = true; you.pose.hands = [fromFeet(V(a[14], a[15], a[16]), p, c.face, 1), null]; }
     overlay(dt);
   }
