@@ -155,6 +155,7 @@ export const LOCALS = {
       bye: `Purple, eh? I told you. Here, a nice brown stamp to rest your eyes on.` },
     { id: 'lake', name: 'Bluebird Lake', who: 'Winnie', at: 'shop:Lakeside Kiosk',
       hi: `Hello love! Ice cream's off, the freezer died in June. But the lake's still on. Shall I tell you where to go?`,
+      known: `Hello love! You're the one going about mending things. I heard you from here. Shall I tell you where to go?`,
       leads: [
         L('Find Heron Island Boathouse and see its back room', `Ride the causeway to Heron Island. There's a boathouse tucked in behind, and Captain Ruth has bars in there you wouldn't believe. Bent like antlers.`, `Heron Island Boathouse. Captain Ruth has hung them on the wall like fish.`, 'shop:Heron Island Boathouse', { back: 'bars' }),
         L('Look in at the Root Cellar', `Next, back toward town on the Kingfisher Trail, the Root Cellar. There's a fire going, and it smells of potatoes. Nice ones.`, `The Root Cellar. It does smell of potatoes.`, 'fire:The Root Cellar'),
