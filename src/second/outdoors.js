@@ -25,6 +25,7 @@ import { createStage, ease } from './stage.js';
 import { freshWind } from '../wind.js';
 import { HIS_BIKE, HIS } from './home.js';
 import { theCat, meow } from './props.js';
+import { awake } from '../soundwake.js';
 import { onPost } from './glove.js';
 import { sameBench } from './samebench.js';
 import { createReadying } from './readying.js';
@@ -252,8 +253,8 @@ export async function playWorld(host) {
 
   // ---- At home, in the middle of things: a scene in his room (home.js) over the world, which waits. run(H) is a generator, or a list of steps. ----
   D.home = function* (run, how = {}) {
-    let over = false; D.hush();
-    inside = import('./home.js').then(({ openHome }) => { const H = openHome({ ...how, how: { settings, leave } }); return H.run(typeof run === 'function' ? [{ id: S.step, run: () => run(H) }] : run(H)); }).catch(e => console.error(e)).then(() => { S.back(); window.second = S; document.body.classList.toggle('second', !free); inside = null; over = true; });
+    let over = false; D.hush(); sound.hush(0);           // the world outside is not heard in his room, which has sounds of its own
+    inside = import('./home.js').then(({ openHome }) => { const H = openHome({ ...how, how: { settings, leave } }); return H.run(typeof run === 'function' ? [{ id: S.step, run: () => run(H) }] : run(H)); }).catch(e => console.error(e)).then(() => { S.back(); window.second = S; document.body.classList.toggle('second', !free); inside = null; over = true; sound.hush(1); });
     S.dark = 1;
     while (!over) yield;
   };
@@ -344,7 +345,7 @@ export async function playWorld(host) {
     if (inside) return true;
     if (free) { S.frame(dt); if (free) { if (D.cat.on === 'ground') catStep(dt); return false; } }
     if (readying.holding) return readying.frame(dt);
-    if (input.press) wake();
+    if (input.press || awake()) wake();
     if (S.frame(dt) && !free) { catStep(dt); air(dt, shown === 'ride' ? Math.hypot(b.vx, b.vz) : 0); updateTiles(b.x, b.z); }
     drag.tap = 0;
     if (inside || free) return !free;

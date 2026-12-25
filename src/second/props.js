@@ -10,6 +10,7 @@ import { kenModel, kenPose, kenEvent, poseKen, hangString } from '../kenMesh.js'
 import { catProp } from '../creature.js';
 import * as KD from '../kendama.js';
 import { createSound } from '../sound.js';
+import { awake } from '../soundwake.js';
 import { createTouch } from '../touch.js';
 import { createInput } from './input.js';
 import { createStage } from './stage.js';
@@ -408,7 +409,7 @@ export function openSet({ settings = {}, leave, sky = 0x000000, fov = 50, shadow
   const loop = now => {
     raf = requestAnimationFrame(loop);
     const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
-    if (input.press) wake();
+    if (input.press || awake()) wake();                    // awake: the scene before was heard, so there is no press to wait for
     if (S.frame(dt)) for (const f of ticks) f(dt);
     renderer.render(scene, camera);
   };
@@ -423,7 +424,7 @@ export function openSet({ settings = {}, leave, sky = 0x000000, fov = 50, shadow
       finally {
         cancelAnimationFrame(raf); removeEventListener('resize', size);
         for (const e of ['pointerdown', 'keydown', 'gamepadconnected']) removeEventListener(e, wake);
-        sound.quiet(); sound.setVolume(0); input.dispose(); S.dispose();
+        sound.end(); input.dispose(); S.dispose();
         scene.traverse(o => { o.geometry?.dispose(); for (const m of [o.material].flat()) { m?.map?.dispose(); m?.dispose(); } });
         document.getElementById('touch')?.remove(); wear.remove(); document.body.classList.remove('touching', 'padTouch');
         renderer.dispose(); renderer.forceContextLoss(); canvas.remove();
