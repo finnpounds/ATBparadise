@@ -112,7 +112,7 @@ export async function playRoom(which, { settings = {}, from, each, leave }) {
     // The grip.
     const w = root.localToWorld(mid.clone());
     near.visible = true; slide(1);
-    const fist = k => { const at = mid.clone().addScaledVector(outward, 0.17 * k + 0.012); right.grip(at, at.clone().add(V(-0.1, -0.21, 0.16)).addScaledVector(outward, 0.17), outward.clone().negate(), 0.016, 0.85); };
+    const fist = k => { const at = mid.clone().addScaledVector(outward, 0.17 * k + 0.012); right.grip(at, at.clone().add(V(-0.1, -0.21, 0.16)).addScaledVector(outward, 0.17), outward.clone(), 0.016, 0.85); };
     fist(1);
     yield* S.shot([[w.x + 0.38, w.y + 0.26, w.z + 0.55], [w.x - 0.02, w.y - 0.02, w.z], 40], [[w.x + 0.32, w.y + 0.23, w.z + 0.52], [w.x - 0.01, w.y, w.z + 0.02], 38], 1.2);
     tick = 0;
@@ -159,7 +159,7 @@ export async function playRoom(which, { settings = {}, from, each, leave }) {
     for (let q = 0; q < 1.5;) { const dt = yield; q += dt; D.step(dt, { x: 0, y: 0 }, at, f); D.view(S, at); if (q > 0.3 && q - dt <= 0.3) S.say('Good enough.', 2.2); }
     // Coffee.
     D.drop();
-    const p0 = pot.root.position.clone(), pouring = createArm(scene, { s: -1 }); S.add(pouring.root); pouring.hide();
+    const p0 = pot.root.position.clone(), pouring = createArm(scene, { s: 1 }); S.add(pouring.root); pouring.hide();
     const stream = S.add(solid([[C(0.0035, 0.0025, 1, 6).translate(0, -0.5, 0), 0x3b2415]])); stream.visible = false;
     const eye = [[3.55, 1.2, -0.02], [4.18, 0.8, -0.38], 40];
     yield* S.shot([[3.3, 1.5, 0.1], [4.18, 0.78, -0.38], 46], eye, 1.1);
@@ -167,13 +167,13 @@ export async function playRoom(which, { settings = {}, from, each, leave }) {
     const pour = k => {
       const lift = ease(Math.min(1, k * 4)), tip = ease(Math.min(1, Math.max(0, k * 4 - 1))) * 1.05;
       pot.root.position.set(p0.x + 0.05 * lift, p0.y + 0.1 * lift, p0.z - 0.02 * lift); pot.root.rotation.set(0, lerp(0.9, 0, lift), 0); pot.root.rotateX(tip);
-      const h = pot.root.localToWorld(V(0, 0.115, -0.09)); pouring.grip(h, V(h.x - 0.3, h.y + 0.02, h.z + 0.14), V(0, 1, 0).applyQuaternion(pot.root.quaternion), 0.012, 0.85);
+      const h = pot.root.localToWorld(V(0, 0.115, -0.09)); pouring.grip(h, V(h.x - 0.34, h.y - 0.05, h.z + 0.04), V(0, 1, 0).applyQuaternion(pot.root.quaternion), 0.012, 0.85);
       const s = pot.root.localToWorld(pot.spout.clone().add(V(0, -0.012, 0.012))); stream.visible = k > 0.42 && k < 0.98; stream.position.copy(s); stream.scale.y = Math.max(0.01, s.y - (FLOOR + 0.64));
     };
     let glug = 0;
     yield* S.hold('Hold to pour', 2.4, k => { pour(k); const q = Math.floor(k * 16); if (k > 0.42 && q !== glug) { glug = q; sound.tone({ type: 'sine', freq: 300 + 22 * q, to: 420 + 22 * q, len: 0.09, vol: 0.03 }); } });
     stream.visible = false;
-    for (let q = 1; q > 0;) { q -= (yield) * 1.6; const k = Math.max(0, q); pot.root.rotation.set(0, 0, 0); pot.root.rotateX(1.05 * ease(k)); pot.root.position.set(p0.x + 0.05, p0.y + 0.1 * ease(k * 1), p0.z - 0.02); const h = pot.root.localToWorld(V(0, 0.115, -0.09)); pouring.grip(h, V(h.x - 0.3, h.y + 0.02, h.z + 0.14), V(0, 1, 0).applyQuaternion(pot.root.quaternion), 0.012, 0.85); }
+    for (let q = 1; q > 0;) { q -= (yield) * 1.6; const k = Math.max(0, q); pot.root.rotation.set(0, 0, 0); pot.root.rotateX(1.05 * ease(k)); pot.root.position.set(p0.x + 0.05, p0.y + 0.1 * ease(k * 1), p0.z - 0.02); const h = pot.root.localToWorld(V(0, 0.115, -0.09)); pouring.grip(h, V(h.x - 0.34, h.y - 0.05, h.z + 0.04), V(0, 1, 0).applyQuaternion(pot.root.quaternion), 0.012, 0.85); }
     pouring.hide();
     yield* S.shot(eye, [[3.35, 1.45, 0.1], [7.5, 0.9, -0.6], 50], 2.4);
     yield* S.wait(0.6);
