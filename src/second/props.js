@@ -395,7 +395,7 @@ export function createDama(scene, { sound, colour = 0xc23a3a, arm, hand, rand, m
       }
       const K0 = poseKen(k, S, at, f, dt, { x: i.x, ...(hand ? { hand: held } : {}) }), K = D.K = lefty ? mirror(K0, at) : K0, q = lefty ? K.kenQ : S.q;
       m.ken.position.copy(K.kenAt); m.ken.quaternion.copy(K.kenQ); m.tama.position.copy(K.tamaAt); m.tama.quaternion.copy(K.tamaQ);
-      hangString(m.string, m.rope, K.tie, K.tamaAt, dt, S);
+      hangString(m.string, m.rope, K.tie, K.tamaAt, dt, S, K);
       if (arm) arm.hold(K.palm, K.hf(K.palm.at, [lefty ? -0.25 : 0.25, -0.17, -0.25]));   // turned as the game turns it (kenMesh.js): round the handle by its axis alone it was a penguin's grip on a base cup, and jumped to the other side of it on the way
       const judge = K.flying ? k.judge() : null;
       ring.visible = K.flying && k.timeLeft() < 0.6;
