@@ -247,7 +247,9 @@ export function take(lure, id, rnd, ice = false) {
 // pull at all for two seconds, the hook falls out; reeling through a jump (instead of bowing to the fish) often throws
 // it. Landed when it is to hand (two metres out).
 export const DRAGS = [0.5, 0.6, 0.7, 0.8, 0.9];          // the drag's settings, as a part of what the line holds (0.7 as it always was)
-export function createFight(fish, rod, out, rnd, { drag = 0.7 } = {}) {
+// sure: the first fish of all, which can't be lost: long runs and longer rests, so there is time to read what to do, and
+// the line never parts, the hook never falls out, it takes little line and tires three times as fast.
+export function createFight(fish, rod, out, rnd, { drag = 0.7, sure = false } = {}) {
   const f = FISH[fish.id], R = RODS[rod], max = R.kind === 'tenkara' ? R.reach + 0.5 : Infinity;
   const pull = Math.max(0.35, fish.lb * f.fight * 1.3) + 0.25;   // lb, flat out on a run, fresh
   const s = { d: Math.min(out, max - 0.5), stamina: 1, run: 0, rest: 0.6 + rnd() * 0.8, side: 0, tension: 0.3, over: 0, slack: 0, jump: 0, jumped: 0, t: 0, shake: 0, giving: false, end: null, dragAt: drag };
@@ -260,11 +262,11 @@ export function createFight(fish, rod, out, rnd, { drag = 0.7 } = {}) {
     if (s.run > 0) {
       s.run -= dt;
       if (s.run <= 0) {
-        s.rest = 0.8 + rnd() * 1.6 * (0.5 + s.stamina);
+        s.rest = (sure ? 2 : 0.8) + rnd() * 1.6 * (0.5 + s.stamina);
         if (rnd() < f.jumps * (0.4 + 0.6 * s.stamina)) { s.jump = 0.8; s.jumped++; ev.push({ type: 'jump' }); }
       }
     } else if ((s.rest -= dt) <= 0) {
-      s.run = (0.8 + rnd() * 2.2) * (0.3 + 0.7 * s.stamina);
+      s.run = sure ? 1.3 + rnd() * 0.7 : (0.8 + rnd() * 2.2) * (0.3 + 0.7 * s.stamina);
       s.side = rnd() < 0.5 ? -1 : 1;                 // which way it swims, as you look: +1 right, -1 left (lean is the same way)
       ev.push({ type: 'run', side: s.side });
     }
@@ -285,20 +287,38 @@ export function createFight(fish, rod, out, rnd, { drag = 0.7 } = {}) {
       dd = Math.max(dd, speed * 0.5);
     }
     if (s.d + dd * dt > max) { dd = 0; T += fishPull * (1 - 0.6 * R.soft); }             // tenkara: all the line is out
+    if (sure && dd > 0) dd *= 0.4;
     s.d = Math.max(0, s.d + dd * dt);
+    if (sure) s.d = Math.min(s.d, out + 5);
     s.tension = T / R.line;
     // Tiring: the more the rod and line work on it, the faster; side pressure doubles it.
-    s.stamina = Math.max(0, s.stamina - dt * (0.02 + 0.09 * Math.min(1.2, T / pull)) * (against ? 2 : 1) / Math.max(0.6, Math.sqrt(fish.lb)));
+    s.stamina = Math.max(0, s.stamina - dt * (0.02 + 0.09 * Math.min(1.2, T / pull)) * (against ? 2 : 1) * (sure ? 3 : 1) / Math.max(0.6, Math.sqrt(fish.lb)));
     // Endings.
-    if (s.tension > 1) { s.over += dt * (s.tension > 1.05 ? 1.6 : 1); if (s.over > 0.25) { s.end = 'snapped'; ev.push({ type: 'snapped' }); } } else s.over = Math.max(0, s.over - dt * 2);
-    if (T < 0.12 && !running) {   // under two ounces of pull: slack
+    if (sure) s.tension = Math.min(s.tension, 0.98);
+    else if (s.tension > 1) { s.over += dt * (s.tension > 1.05 ? 1.6 : 1); if (s.over > 0.25) { s.end = 'snapped'; ev.push({ type: 'snapped' }); } } else s.over = Math.max(0, s.over - dt * 2);
+    if (T < 0.12 && !running && !sure) {   // under two ounces of pull: slack
       s.slack += dt; if (s.slack > 2) { s.end = 'unhooked'; ev.push({ type: 'unhooked', why: 'slack' }); } } else s.slack = 0;
-    if (s.jump > 0 && s.jump < 0.6 && reel && !s.jumpRoll) { s.jumpRoll = true; if (rnd() < 0.45) { s.end = 'unhooked'; ev.push({ type: 'unhooked', why: 'jump' }); } }
+    if (s.jump > 0 && s.jump < 0.6 && reel && !s.jumpRoll && !sure) { s.jumpRoll = true; if (rnd() < 0.45) { s.end = 'unhooked'; ev.push({ type: 'unhooked', why: 'jump' }); } }
     if (s.jump <= 0) s.jumpRoll = false;
     if (s.d < 2) { s.end = 'landed'; ev.push({ type: 'landed' }); }
     return ev;
   };
   return s;
+}
+
+// ---- Learning (Finn, 2026-12-25: "on your first cast, like no matter what, you should catch a fish. Or like those first few ...
+// should always bite. And then it walks you through how to reel the fish in"). Your first LESSONS fish bite a few seconds after any
+// cast, whatever is tied on, and the first can't be lost (createFight's `sure`); angling.js shows each step as it comes.
+// lessonFish: a middling one of what lives here, never too much for the rod. ----
+export const LESSONS = 3, LESSON_WAIT = 2.5;
+export function lessonFish(kind, list, rod, rnd) {
+  const here = Object.entries(FISH).filter(([id, f]) => f.lives[kind] && id !== 'carp'), able = list.filter(([id]) => id !== 'carp');
+  const pool = able.length ? able : here.map(([id, f]) => [id, f.lives[kind]]);
+  let u = rnd() * pool.reduce((s, [, r]) => s + r, 0), id = pool[0][0];
+  for (const [f, r] of pool) if ((u -= r) <= 0) { id = f; break; }
+  const f = FISH[id], most = Math.cbrt(RODS[rod].line * 0.25 / f.k);
+  const inches = Math.round(Math.max(f.len[0], Math.min(most, f.len[0] + (f.len[1] - f.len[0]) * (0.35 + 0.2 * rnd()))) * 4) / 4;
+  return { id, inches, lb: weightOf(id, inches) };
 }
 
 // ---- The book: a catch goes in the log. Pays a cap or two: 2 for a fish never caught before, 1 for beating your best
@@ -408,6 +428,43 @@ export function bankNear(x, z, reach = 14) {
     return { x: sx, z: sz, yaw: ang, piece, body: piece.body };
   }
   return null;
+}
+
+// Water a lure can go in: not the water under a quay, a dock or a bridge's boards (floors.js). The piece of water, or null.
+const decked = (x, z) => world.height(x, z) - world.height(x, z, false) > 0.05;
+export const castable = (x, z) => (wet(x, z) && !decked(x, z) ? pieceAt(x, z) : null);
+// Where to stand and face, from the bank bankNear found. It looks at the nearest water, which at the corner of a quay can be two metres
+// of it with the shore behind: every cast landed on the bank (Finn, 2026-12-25, Homespoke's harbor: "it's really hard to catch fish by
+// that pier"). With little water that way and more another, turn to the most there is, and step out to the edge.
+const OUT = 6;                                     // m: how far off the water may start
+export function openWater(spot, yaw, reach) {
+  const dx = Math.sin(yaw), dz = Math.cos(yaw); let n = 0;
+  for (let d = 1; d <= reach; d++) { if (castable(spot.x + dx * d, spot.z + dz * d)) n++; else if (n || d > OUT) break; }
+  return n;
+}
+export function faceWater(spot, reach) {
+  const wide = yaw => (openWater(spot, yaw - 0.3, reach) + openWater(spot, yaw, reach) + openWater(spot, yaw + 0.3, reach)) / 3;   // room either side too, so that you look at water and not along the shore
+  const now = Math.min(openWater(spot, spot.yaw, reach), wide(spot.yaw));
+  let best = null, most = 0;
+  for (let i = 0; i < 48; i++) {
+    const t = (i % 2 ? 1 : -1) * Math.ceil(i / 2) / 48 * Math.PI * 2, n = wide(spot.yaw + t), score = n - Math.abs(t) * 0.8;
+    if (score > most) { most = score; best = { yaw: spot.yaw + t, n }; }
+  }
+  if (!best || now >= Math.min(14, best.n * 0.85)) return spot;
+  const dx = Math.sin(best.yaw), dz = Math.cos(best.yaw); let { x, z } = spot, h = world.height(x, z), piece = null;
+  for (let k = 0.25; k <= OUT + 1; k += 0.25) {
+    const px = spot.x + k * dx, pz = spot.z + k * dz;
+    if ((piece = castable(px, pz))) break;
+    const ph = world.height(px, pz);
+    if (ph < h - STEEP || world.blocked(px, pz) || (wet(px, pz) && !decked(px, pz))) continue;
+    if (Math.hypot(px - x, pz - z) > 0.3 || castable(px + 0.35 * dx, pz + 0.35 * dz)) continue;   // no stepping over what is in the way, nor right to the lip
+    x = px; z = pz; h = ph;
+  }
+  // Still a bank: the water that way neither far below nor over your head, or no more so than where you were.
+  const over = (px, pz, w) => world.height(px, pz) - w.y, to = piece ?? spot.piece, was = over(spot.x, spot.z, spot.piece);
+  const good = (px, pz) => { const o = over(px, pz, to); return o <= Math.max(HIGH, was) && o >= Math.min(-0.3, was - 0.2) && !world.blocked(px, pz) && headClear(px, pz); };
+  if (!good(x, z)) { x = spot.x; z = spot.z; if (!good(x, z)) return spot; }
+  return { ...spot, x, z, yaw: best.yaw, piece: piece ?? spot.piece, body: piece?.body ?? spot.body };
 }
 
 // Ice fishing: standing on frozen water (seasons.js freezes it all in winter), where a hole can be drilled. Not right
