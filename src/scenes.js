@@ -449,5 +449,5 @@ const BIG_RING = {
 };
 
 // The scenes of the island you are on, by a repair's id (the chapters share some ids). The 4:10 goes by wherever a chapter calls it.
-export const SCENES = { ...{ tutorial: RINGHAM, wheelhouse: WRENCHBERG, fourwinds: BIG_RING }[MAP_ID], train, ...(CHAPTER?.n === 4 && { wren }) };
+export const SCENES = { ...{ tutorial: RINGHAM, wheelhouse: WRENCHBERG, fourwinds: BIG_RING }[MAP_ID], train, ...(CHAPTER?.n === 4 && !CHAPTER.outer && { wren }) };
 export const playable = id => id in SCENES;

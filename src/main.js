@@ -61,6 +61,7 @@ import { seen as storySeen } from './second/save.js';
 import { pickScene } from './second/pick.js';
 import { keyFor } from './saves.js';
 import { STATION, TRACK, PLATFORM, BOARD } from './venues.js';
+import { found as keysFound } from './keys.js';
 import { departures, ticket, readTicket, grantPass, mayLeave, clockOn, PASS_NEEDED, isOpen, openIsles, shutLines, openedWords } from './isles.js';
 import * as venues from './venues.js';
 import { createActivities } from './activities.js';
@@ -3844,6 +3845,7 @@ function storyFrame(dt, at) {
     if (!second) storyEvents(storyTick(state, at, ride, learnEv, padSeen, touch.active));
     const isles = openIsles(state, MAP_ID, inStory(state), MAP_ID === 'fourwinds' ? state.work?.done : []);
     if (isles.length) { const w = openedWords(isles, MAP_ID); speak('New on the departures board', w.head, w.text, 8); save(); }
+    const keys = !isles.length && inStory(state) && !cutscene.on() && keysFound(state, repairs.outer(state)); if (keys) { speak(keys.who, keys.head, keys.text, 14); save(); }
   }
 }
 // What the story and its work orders say has happened, shown.
