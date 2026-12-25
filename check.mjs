@@ -6199,7 +6199,7 @@ if (MAP_ID === 'fourwinds') {
     const Fi = await import('./src/fishing.js');
     for (const [x, z] of [[-384, 440], [-386, 440], [-382, 440], [-384, 445], [-380, 440], [-378, 436]]) { const c = Fi.bankNear(x, z), f = c && Fi.faceWater(c, 24); expect(f && Fi.openWater(f, f.yaw, 24) >= 14, `fishing: from ${x}, ${z}, by the Captain at the harbor, there is no room to cast`); }
   }
-  (await import('./src/bogland.js')).layBogs(); (await import('./src/forage.js')).layForage(); (await import('./src/secrets.js')).layRing();   // and what there is to pick, on what is left open (main.js does this last too)
+  (await import('./src/bogland.js')).layBogs(); (await import('./src/forage.js')).layForage(); (await import('./src/secrets.js')).layRing(); (await import('./src/sightlines.js')).clearSights(MAP_ID);   // and what there is to pick, on what is left open (main.js does this last too)
   expect(count('porch') === 2 * world.BUILDINGS.filter(b => b.porch).length && count('ramp') === world.GLIDERS.length && count('helipad') === (world.HELIPAD ? 1 : 0) + world.FAR.filter(h => h.kind !== 'dock').length
     && count('lift') === world.LIFTS.filter(l => world.liftKind(l) !== 'cable').reduce((n, l) => n + (l.stops?.length ?? 0), 0) && (!STATION || STATION.depot || count('station') > 4), 'a porch, ramp, pad, lift station or platform has no floor');
   const top = f => Math.max(...floors.filter(g => Math.hypot(...[g.x - f.x, g.z - f.z]) < 14 && world.onFloor(f.x, f.z) && inFloor(g, f.x, f.z)).map(g => g.y)), tried = {};

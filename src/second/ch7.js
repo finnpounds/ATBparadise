@@ -8,6 +8,7 @@ import { places, mine, goals, rider, trail, parked, rings, lantern, talk, snap, 
 import { PLAYERS, MADE, PLAIN, CITY } from './cast.js';
 import { solid, B, C, gate as makeGate, controller, squeak, sandwich, createArm, createDama, chickadee, theCat } from './props.js';
 import { theirLight } from './theirlight.js';
+import { atPlay } from './atplay.js';
 import { town } from './ch7town.js';
 import { days, picnicSpot } from './ch7days.js';
 import { note } from './save.js';
@@ -163,15 +164,25 @@ export function steps(D) {
   const b0 = (D, q) => { D.place(q.x, q.z, 0); D.show('none'); }, cast0 = () => {};
 
   // ---- Trash night ----
+  function* square() {
+    const q = A.square, out = {}, me = off(q, -2.2, -4.4); D.host.month(JULY); D.show('none'); D.place(q.x + 9, q.z, 0);
+    const him = statue(D, { ...mine(D), name: null }, me.x, me.z, q.face + 2.7, { pose: 'laugh', tag: null }), m = him.at(), kid = statue(D, PLAYERS.kenlord9000, m.x - 0.7, m.z - 1.7, 0.4, { pose: 'wave' });
+    for (const [k, h, sky, wind] of [['sunset', 19.2, 'clear', 2], ['night', 20.8, 'clear', 0], ['rain', 20.05, 'rain', 4]]) { clock(h); D.sky(sky, { wind }); D.place(q.x + 9, q.z, 0); S.look([m.x + 4.6, m.y + 1.75, m.z + 0.5], [m.x - 6, m.y + 1.35, m.z - 1.3], 46); yield* S.wait(0.5); out[k] = yield* D.picture([m.x + 4.2, m.y + 1.6, m.z + 0.3], [m.x - 6, m.y + 1.3, m.z - 1.6], 46); }
+    him.leave(); kid.leave(); return out;
+  }
   function* trash() {
     // What his friend has to say about it.
-    S.dark = 1; yield* D.home(function* (H) {
-      const Q = dim(H), { l } = H.deskThings(), plaster = Q.arm({ s: -1, cast: true }); l.screen.draw({ lines: [], square: 2 }); Q.par((function* () { for (;;) { yield; H.castRest(plaster); } })()); Q.dark = 1;
-      const a = Q.par(Q.shot([[-0.86, 1.2, -0.95], [-0.62, 1.12, -1.9], 46], [[-0.12, 1.36, -1.22], [-0.05, 1.33, -1.98], 34], 3.4)); yield* Q.fade(0, 0.8); yield* Q.join(a); yield* Q.wait(1.1); yield* Q.line('It’s Thursday.', 1.7); yield* Q.wait(0.5); yield* Q.fade(1, 0.8);
+    S.dark = 1;
+    // What is on everybody's screen tonight: the square, somebody running at the sun, and him, who has stopped. The same place in the evening, at night and in the rain.
+    const shots = yield* square(), H0 = shots.sunset;
+    yield* D.home(function* (H) {
+      const Q = dim(H), { l } = H.deskThings(), plaster = Q.arm({ s: -1, cast: true }); l.screen.draw({ picture: H0 }); Q.par((function* () { for (;;) { yield; H.castRest(plaster); } })()); Q.dark = 1;
+      const on = [[-0.9, 1.16, -0.98], [-0.93, 0.88, -1.8], 44]; const a = Q.par((function* () { yield* Q.shot(on, [[-0.9, 1.15, -1.02], [-0.92, 0.89, -1.8], 42], 2.6); yield* Q.shot([[-0.9, 1.15, -1.02], [-0.92, 0.89, -1.8], 42], [[-0.12, 1.36, -1.22], [-0.05, 1.33, -1.98], 34], 3); })()); yield* Q.fade(0, 0.8); yield* Q.join(a); yield* Q.wait(1.1); yield* Q.line('It’s Thursday.', 1.7); yield* Q.wait(0.5); yield* Q.fade(1, 0.8);
     }, { night: true, windows: 0xf0a050, friend: { shoes: 'in', note: 'trash\nis\nthursday' } });
     const g = P.gate, out = g.face; S.dark = 1; clock(20.2); D.host.month(JANUARY); D.sky('snow', { wind: 1 }); D.place(g.x + 14, g.z - 7, 0); D.show('none');
     // Everybody up and down the street is in there, and in there the sun is going down.
     const theirs = theirLight(D, { hour: 18.2, hours: 0.034, month: JULY });
+    const rooms = atPlay(D, theirs, shots, { near: g }), across = rooms.at(11, 'f2');
     const leaf = makeGate(); S.add(leaf.root).position.set(g.x, height(g.x, g.z), g.z); leaf.root.rotation.y = out;
     const him = D.folk({ kit: { ...D.HIS.kit, over: 'chore-coat', head: 'beanie', bottoms: 'jeans-rolled', shoes: 'boots', socks: 'crew-white' }, look: D.HIS.look }, off(g, -6).x, off(g, -6).z, out, { rest: 0 }); cast(him);
     const sack = pin(him, BONE.handL, solid([[new THREE.IcosahedronGeometry(0.2, 2).scale(1, 1.25, 0.9), 0x23252a, 0, -0.36, 0], [new THREE.IcosahedronGeometry(0.13, 1), 0x1c1e22, 0.1, -0.3, 0.07], [new THREE.IcosahedronGeometry(0.12, 1), 0x2a2d33, -0.09, -0.42, 0.06], [new THREE.ConeGeometry(0.075, 0.17, 7), 0x23252a, 0, -0.08, 0]])); him.want.hands = [null, [0.24, 0.86, 0.1]];
@@ -189,9 +200,17 @@ export function steps(D) {
     // He looks up at it coming down. Behind him, all the way up the street and all the way back.
     him.want.face = out + 0.25; him.want.look = [him.want.x + Math.sin(out) * 3, him.want.y + 5.6, him.want.z + Math.cos(out) * 3]; him.want.rest = 3;
     const u = him.at(), se = off(g, 0.3, 2.4, 1.35), hi = off(g, 6.6, -12, 4.3), sa = u.clone().setY(u.y + 1.45), ha = off(g, 9, 60, 0.5);
-    S.look(se, sa, 40); yield* S.shot([se, sa, 40], [se.clone().lerp(sa, 0.12), sa, 38], 3.6); him.want.look = undefined;
+    S.look(se, sa, 40); yield* S.shot([se, sa, 40], [se.clone().lerp(sa, 0.12), sa, 38], 3.6);
+    // Then over the road, at who is in there.
+    if (across) {
+      const w = across.p, to = (d, l, y) => V(w.x + across.n.x * d + across.n.z * l, w.y + y, w.z + across.n.z * d - across.n.x * l); him.want.look = [w.x, w.y, w.z]; him.want.face = D.toward(him.want.x, him.want.z, w.x, w.z);
+      yield* S.shot([to(19.2, 1.5, 0.55), to(0, 0.2, 0.05), 24], [to(18.4, 1.3, 0.5), to(0, 0.2, 0.05), 22], 3.2); const close = S.par(S.shot([to(3.4, 0.9, 0.12), to(0, 0.02, 0), 34], [to(2.3, 0.55, 0.06), to(0, 0.02, 0), 34], 6.5)); yield* S.wait(2.6); yield* S.line('They’re all in there.', 2.4); yield* S.join(close);
+    }
+    him.want.look = undefined;
     const rise = S.par(S.shot([off(g, 7.4, -6.5, 2.1), off(g, 5, 20, 1.5), 46], [hi, ha, 46], 9.5)); yield* S.wait(1.6);
-    S.par((function* () { yield* go(1.2, 0); want = 1; yield* go(-1.4, 0); want = 0; yield* go(-7, 0); })()); theirs.hours = 0.125; yield* S.join(rise); theirs.hours = 0.01; yield* S.wait(1.6); theirs.sky = 'rain'; yield* S.wait(1.3); theirs.flash(); yield* S.wait(1.5); theirs.flash(); yield* S.wait(1.6); yield* S.fade(1, 1.6); S.wide(false); D.sky();
+    S.par((function* () { yield* go(1.2, 0); want = 1; yield* go(-1.4, 0); want = 0; yield* go(-7, 0); })()); theirs.hours = 0.125; yield* S.join(rise); theirs.hours = 0.01; yield* S.wait(1.6); theirs.sky = 'rain'; yield* S.wait(1.3); theirs.flash(); yield* S.wait(1.5);
+    if (across) { const w = across.p, n = across.n, to = (d, l, y) => V(w.x + n.x * d + n.z * l, w.y + y, w.z + n.z * d - n.x * l); const see = S.par(S.shot([to(2.6, -0.5, 0.08), to(0, 0, 0), 34], [to(2.3, -0.3, 0.05), to(0, 0, 0), 34], 6)); yield* S.wait(1.2); theirs.flash(); yield* S.wait(1); yield* S.line('It’s raining in there.', 2.2); theirs.flash(); yield* S.join(see); } else { theirs.flash(); yield* S.wait(1.6); }
+    yield* S.fade(1, 1.6); S.wide(false); D.sky();
   }
 
   // ---- Showing off for nobody ----
