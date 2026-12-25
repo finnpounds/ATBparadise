@@ -15,6 +15,7 @@ export const CUPS = {
   freezer: { who: 'Winnie', color: 0xbfe0d2, rim: 0x8a5a3a }, neon: { who: 'colette', color: 0x26364f, band: 0xff8cc4 }, scope: { who: 'Gretchen', color: 0x5f8078, band: 0xd9ad55 }, frogs: { who: 'Silas', color: 0x7aa23a, rim: 0xf0ecc8 },
   cork: { who: 'ugo', color: 0xc49a6a, rim: 0x3a2a1c }, red: { who: 'Donatella', color: 0x7a1730, rim: 0xd5dade }, eight: { who: 'Franca', color: 0xe58fa6, rim: 0xf0e6cc }, lunch: { who: 'Amedeo', color: 0x4d6b2c, band: 0xf6f3ea },
   gauge: { who: 'Captain Dewey', color: 0x24405a, band: 0xf2efe6 }, thaw: { who: 'Marisol', color: 0xe8553c, rim: 0xbfe6f2 }, tubby: { who: 'quill', color: 0xf2efe6, band: 0x24304a }, drip: { who: 'Hollis Ann', color: 0x8fc6d6, rim: 0x3a4a52 },
+  loom: { who: 'Bridget', color: 0xf0e6cc, band: 0xb8372b }, sap: { who: 'amos', color: 0x9a5a22, rim: 0xf0e6cc }, robot: { who: 'peggy', color: 0x8a9096, band: 0xe07a2c }, lodgers: { who: 'Opal', color: 0x4a6a48, rim: 0xc9ae82 },
 };
 const JAR = { who: 'Hal', color: 0xcfe0da, tall: true };   // Hal's, if you took the only cup (state.work.cup)
 export const EXTRA = { color: 0xf1ead8, band: 0xe2b93b };   // the one over: cream, with a yellow stripe
