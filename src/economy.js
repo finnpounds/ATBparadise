@@ -229,13 +229,14 @@ export function shelf(shop, state) {
   } else {          // a shed: round its specialties in turn, the big parts more than the small hardware, four in five in its bent
     const name = bentOf(shop), B = BENTS[name], size = W.hidden ? 8 : 7, own = lean(state, shop);
     const tabs = own ? own.tabs : shedTabs(shop).map(slots => slots.filter(slot => inBent(slot, name).length).length ? slots.filter(slot => inBent(slot, name).length) : slots);   // the slots it has its bent in
+    let strays = 0;                                        // never more than half the shelf, however the dice fall
     for (let tries = 0, k = 0; out.length < size && tries < 200; tries++) {
       const slots = tabs[k % tabs.length];
       let slot = from(slots, roll);
       if (MINOR.includes(slot) && roll() < 0.7) slot = from(slots, roll);
       const all = cut(state, shop, slot, plain(slot).filter(p => p.id !== 'none')), bent = own ? all.filter(p => own.fits(p, slot)) : cut(state, shop, slot, inBent(slot, name));
-      const part = from(bent.length && roll() < 0.8 ? bent : all, roll);
-      if (offer(slot, part, (B.condition(roll) + (W.hidden ? 0.1 : 0)), B.mark)) k++;
+      const part = from(bent.length && (roll() < 0.8 || strays >= Math.floor(size / 2)) ? bent : all, roll);
+      if (offer(slot, part, (B.condition(roll) + (W.hidden ? 0.1 : 0)), B.mark)) { k++; if (!bent.includes(part)) strays++; }
     }
   }
   return out.sort((a, b) => deptRank(a.slot) - deptRank(b.slot));

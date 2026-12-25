@@ -8108,6 +8108,34 @@ if (!process.env.MAP) { // The saves of Second Best Day Ever, and its scenes wat
   if (bad.length) fail.push(`The second story's saves: ${bad.slice(0, 6).join('; ')}`);
   console.log(`\nThe second story: ${Object.values(STEPS).flat().filter(q => q[1]).length} scenes to watch again, of ${Object.values(STEPS).flat().length} steps`);
 }
+{ // Seven Owners (docs/owners.md): its tables hold what its chapters have; its bikes are built of what they say; and on each island a chapter is on, its ways can be ridden.
+  const { OWNERS, OWNERS_STEPS, OWNERS_WRITES } = await import('./src/owners/story.js'), { OWNERS_PLACES } = await import('./src/owners/places.js'), { NEW, BIKES } = await import('./src/owners/bike.js');
+  const { OWNERS_MAPS } = await import('./src/maps.js'), { readFileSync } = await import('fs'), W = await import('./src/world.js'), bad = []; let ways = 0, far = 0;
+  if (!process.env.MAP) {
+    for (const p of OWNERS) {
+      const src = readFileSync(`src/owners/${p.id}.js`, 'utf8'), has = [...src.matchAll(/\{ id: '(\w+)', run\b/g)].map(m => m[1]), said = (OWNERS_STEPS[p.id] ?? []).map(q => q[0]);
+      if (!has.length || has.join() !== said.join()) bad.push(`${p.id}: steps ${has.join()} against ${said.join()} in story.js`);
+      if (!MAPS[OWNERS_MAPS[p.id]]) bad.push(`${p.id} is on no island (OWNERS_MAPS)`);
+      for (const [, k] of src.matchAll(/\bnote\('([\w-]+)'/g)) if (!OWNERS_WRITES[k]) bad.push(`the note ${k} is not in OWNERS_WRITES`);
+    }
+    for (const [who, build] of Object.entries(BIKES)) for (const [slot, id] of Object.entries(NEW)) if (typeof id === 'string' && build[slot] !== id && who === 'shop') bad.push(`${who}: ${slot} is ${build[slot]}, not ${id}`);
+    const b = resolve(BIKES.shop);
+    if (b.frame.year > 1974 || b.rearMech.year > 1974) bad.push('something on it is newer than 1974');
+  }
+  for (const [name, p] of Object.entries(OWNERS_PLACES[MAP_ID] ?? {})) {
+    if (!p.route) { if (W.surfaceAt(p.x, p.z) === 'water') bad.push(`${name} is in the water`); continue; }
+    ways++;
+    p.route.forEach(([x, z], i) => {
+      if (W.surfaceAt(x, z) === 'water') bad.push(`${name} goes into the water at ${x}, ${z}`);
+      if (!i) return;
+      const [u, v] = p.route[i - 1], d = Math.hypot(x - u, z - v), rise = Math.abs(W.height(x, z) - W.height(u, v)); far += d;
+      if (d > 60) bad.push(`${name} jumps ${d.toFixed(0)} m`);
+      if (rise > 0.3 * d + 0.3) bad.push(`${name} is a wall at ${x}, ${z}`);
+    });
+  }
+  if (bad.length) fail.push(`Seven Owners: ${bad.slice(0, 6).join('; ')}`);
+  if (ways || !process.env.MAP) console.log(`\nSeven Owners: ${OWNERS.length} chapter, ${Object.values(OWNERS_STEPS).flat().length} steps${ways ? `; ${ways} ways here, ${(far / 1000).toFixed(1)} km` : ''}`);
+}
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map there is to ride: Four Winds here, then each other in a fresh process (the second story's own island too).
 let failed = fail.length > 0;
