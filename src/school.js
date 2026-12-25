@@ -20,6 +20,7 @@ import { TREE, placeFor, has } from './treespot.js';
 import { treeMesh, dressFor, dispose, giftAt } from './skilltree.js';
 import * as skills from './skills.js';
 import * as world from './world.js';
+import { tallView } from './upright.js';
 
 const { BOUGHS, TEACHER, GROUP } = skills;
 const ground = (x, z) => world.height(x, z), smooth = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
@@ -46,7 +47,7 @@ const ROUND = [['june', 'Look at it. You can’t see the wires at all.'], ['kai'
 
 export function createSchool({ state, scene, riders, here, sound, speak, lesson, toast, save, day, night, look, talks, pad, touch, menu, quiz, retune, watching, compass }) {
   const V = (x, y, z) => new THREE.Vector3(x, y, z), T = () => skills.tree(state), L = () => skills.learning(state);
-  const cam = new THREE.PerspectiveCamera(50, 1, 0.1, 6000), gaze = V(0, 0, 0), at = V(0, 0, 0), low = V(0, 0, 0), m4 = new THREE.Matrix4(), UP = V(0, 1, 0), toQ = new THREE.Quaternion(), stand = V(0, 0, 0);
+  const cam = tallView(new THREE.PerspectiveCamera(50, 1, 0.1, 6000)), gaze = V(0, 0, 0), at = V(0, 0, 0), low = V(0, 0, 0), m4 = new THREE.Matrix4(), UP = V(0, 1, 0), toQ = new THREE.Quaternion(), stand = V(0, 0, 0);
   const cast = new Map();                                     // who is here: id -> { id, r, me, parked, x, z, face, ... }
   let yard = null, yardKey = '', yardAt = 0, blend = 0, eyeOn = false, fovTo = 50, show = null, seen = null, fire = null, round = null, hung = null, lately = 0, built = false, step = 0, wide = false;
 
@@ -204,7 +205,7 @@ export function createSchool({ state, scene, riders, here, sound, speak, lesson,
       for (const e of s.P.step(dt)) { kenEvent(e, s.P.k, s.S); watching?.ken?.(e, s.P.k); }
       const K = poseKen(s.P.k, s.S, feet, s.face, dt, { hand: HAND.map(v => v * k), x: s.P.x }), M = s.M;
       M.ken.position.copy(K.kenAt); M.ken.quaternion.copy(K.kenQ); M.tama.position.copy(K.tamaAt); M.tama.quaternion.copy(K.tamaQ);
-      hangString(M.string, M.rope, K.tie, K.tamaAt, dt, s.S);
+      hangString(M.string, M.rope, K.tie, K.tamaAt, dt, s.S, K);
       const x = K.fist.x - c.x, z = K.fist.z - c.z, C = Math.cos(s.face), N = Math.sin(s.face);
       W.hands = [[(x * C - z * N) / k, (K.fist.y - feet.y) / k, (x * N + z * C) / k], null];
       W.face = s.face; W.look = K.tamaAt.toArray();

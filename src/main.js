@@ -169,7 +169,7 @@ import * as skills from './skills.js';
 import { createSchool } from './school.js';
 import { createTreeView } from './treeview.js';
 import { layCozy } from './cozyPlots.js';
-import { clearThings } from './clearance.js';
+import { clearThings, plateAt } from './clearance.js';
 import { layForage, EDIBLE, PATCHES } from './forage.js';
 import { layBogs } from './bogland.js';
 import { createBogs } from './bogs.js';
@@ -201,6 +201,7 @@ import { takeOne, pick as pickSnack, addBeer, HOUSE_BEER, SNACKS } from './snack
 import { lose as loseSpare } from './spares.js';
 import { layRailbike } from './railbike.js';
 import * as US from './units.js';
+import { tallView, tallPhone } from './upright.js';
 layUndergrowth();         // more grows beside the plants, bushes and trees there are (flora.js): first, so that all that is laid after clears it as it clears the rest
 world.clearLiftLines();   // every module has placed its things round the trees: now the late lifts' lines are cleared (world.js)
 world.layLateTrails();    // trails routed after the map was made (the way down from the Kasumi Chair), before the benching so they get it too
@@ -238,7 +239,7 @@ layCozy();               // Homespoke's cozy places: the sauna and its dock, the
 laySwoops();             // Redrock's long lines of banked bends, carved into the slickrock (swoops.js)
 if (!SECOND) layTree();  // the skill tree in your yard, clear of all of it (treespot.js)
 let school = null, treeView = null;   // its lessons (school.js), and the tree close up (treeview.js)
-clearThings();           // then whatever tree, bush or fern grows through any of it comes out (clearance.js)
+clearThings(LAIRS);      // then whatever tree, bush or fern grows through any of it comes out (clearance.js)
 layFloors();             // and now that nothing more is to be placed, what is built over the ground is there to stand on (floors.js)
 layBogs();               // the cranberry beds, on ground nothing else wanted (bogland.js)
 layForage();             // and what there is to pick by the trails, on ground that is still open (forage.js)
@@ -272,7 +273,7 @@ const seeing = window.seeing = createReach(VIEWS[state.settings.view] ?? VIEWS.n
 let groundTo = Infinity;               // how far off the nearest ground not made yet is (updateTiles)
 const view = () => seeing.at(groundTo);
 scene.fog = new THREE.Fog(SKY, 90 * view(), 280 * view());
-const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 320 * view());   // nothing past the fog gets drawn
+const camera = tallView(new THREE.PerspectiveCamera(60, 1, 0.1, 320 * view()));   // nothing past the fog gets drawn
 
 const hemi = new THREE.HemisphereLight(0xffffff, 0x667755, 1.6);
 scene.add(hemi);
@@ -1724,7 +1725,7 @@ const plates = world.PLATES.map((p, i) => {
   x.fillStyle = ['#c23a3a', '#2a5bd8', '#2e9e5b'][i % 3]; x.fillRect(0, 0, 128, 18);
   x.fillStyle = '#1c1c1e'; x.font = 'bold 56px sans-serif'; x.textAlign = 'center'; x.fillText(p.n, 64, 76);
   const m = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.26), new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(c) }));
-  m.position.set(p.x, world.height(p.x, p.z) + 1.5, p.z);
+  const [up, out] = plateAt(p), px = p.x + Math.sin(p.facing) * out, pz = p.z + Math.cos(p.facing) * out; m.position.set(px, world.height(px, pz) + up, pz);
   m.rotation.set(0, p.facing, 0.08);
   m.visible = !state.plates.includes(i);
   scene.add(m);
@@ -3065,7 +3066,7 @@ window.cozy = cozy; if (cozy) dispatchEvent(new Event('extras'));   // the secon
 const machineThings = createMachineMesh({ scene, world });   // what stands at Wrenchberg's machines, moving while they run
 window.machineThings = machineThings;
 const railCue = document.createElement('div');
-railCue.style.cssText = 'position:fixed;left:50%;bottom:64px;transform:translateX(-50%);color:#fff;font:600 14px system-ui;text-shadow:0 1px 3px #000;width:max-content;max-width:94vw;text-align:center;display:none;pointer-events:none;white-space:pre-line;z-index:5';
+railCue.className = 'lowcue'; railCue.style.cssText = 'position:fixed;left:50%;bottom:64px;transform:translateX(-50%);color:#fff;font:600 14px system-ui;text-shadow:0 1px 3px #000;width:max-content;max-width:94vw;text-align:center;display:none;pointer-events:none;white-space:pre-line;z-index:5';
 document.body.appendChild(railCue);
 window.trains = trains;
 // Riding with friends (party.js, net.js): up to four, from a link.
@@ -4992,10 +4993,10 @@ function subtitleFrame(now) {
   subLook = now + 150;
   if (subEl.clientWidth !== sayRoom) fitSay();
   let top = innerHeight;
-  for (const el of [promptEl, document.getElementById('sipmeter'), ...document.querySelectorAll('.foot-ui')]) {
+  for (const el of [touch.active ? null : promptEl, document.getElementById('sipmeter'), ...document.querySelectorAll('.foot-ui')]) {
     if (!el) continue;                                 // the prompt's place is kept even while it is out, so the words don't hop up and down
     const r = el.getBoundingClientRect();
-    if (r.height && r.top > innerHeight * 0.6 && r.left < innerWidth * 0.68 && r.right > innerWidth * 0.32) top = Math.min(top, r.top);
+    if (r.height && r.top > innerHeight * (tallPhone() ? 0.4 : 0.6) && r.left < innerWidth * 0.68 && r.right > innerWidth * 0.32) top = Math.min(top, r.top);
   }
   subEl.style.setProperty('--low', `${Math.round(innerHeight - top)}px`);
 }

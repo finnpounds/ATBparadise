@@ -4,46 +4,16 @@
 //   const S = kenPose()                   what a pose keeps from frame to frame (eases, the hand's give)
 //   kenEvent(e, k, S)                     a rules event, as the hand feels it: a toss, a catch, a swap
 //   poseKen(k, S, at, f, dt, o)           where everything is now: { R, U, F, H0, H, ken, tama, tie, fist, palm, tamaHeld, flying }; palm is for layHand (handheld.js)
-//   hangString(rope, tie, tama, dt, S)    the string, a frame on
+//   hangString(cord, rope, tie, tama, dt, S, K)   the string, a frame on; K: { kenQ, tamaQ }, so it leaves each by its string hole
+// The model itself is kenModel.js.
 //   knock(e, k), fromFeet(p, at, face, k)   how an event sounds; a point as a person's own hands have it
 import * as THREE from 'three';
 import * as KD from './kendama.js';
-import { bakeFlat } from './partMesh.js';
+import { SEATS, TAMA } from './kenShape.js';
+import { drawCord } from './kenModel.js';
+export { kenModel, paintTama, stringMesh, newRope } from './kenModel.js';
 
-const WOOD = 0xd8b98a, INSIDE = 0x6b4f33;
 export const HAND = [0.14, 1.3, 0.44];            // the playing hand: metres to the right, up and ahead of the feet (178 cm)
-export const ROPE = 14;                           // points along the string
-
-// The ken's pieces and the tama's, at real size, in the hand's frame (kendama.js): the ken spike up with the hand at 0, the sarado
-// across it 5 cm up (big cup to the left), the base cup at the bottom; the tama with its hole down. put(geometry, colour, x, y, z, parent).
-export function kenParts(put, ken, tama, colour = 0xc23a3a) {
-  put(new THREE.CylinderGeometry(0.013, 0.012, 0.13, 10), WOOD, 0, -0.015, 0, ken);                          // handle
-  put(new THREE.CylinderGeometry(0.017, 0.017, 0.095, 10).rotateZ(Math.PI / 2), WOOD, -0.0025, KD.TIE, 0, ken);   // sarado
-  put(new THREE.CylinderGeometry(0.025, 0.019, 0.018, 12).rotateZ(Math.PI / 2), WOOD, -0.052, 0.05, 0, ken);  // big cup
-  put(new THREE.CircleGeometry(0.02, 12).rotateY(-Math.PI / 2), INSIDE, -0.0615, 0.05, 0, ken);
-  put(new THREE.CylinderGeometry(0.019, 0.021, 0.016, 12).rotateZ(-Math.PI / 2), WOOD, 0.046, 0.05, 0, ken);   // small cup
-  put(new THREE.CircleGeometry(0.015, 12).rotateY(Math.PI / 2), INSIDE, 0.0545, 0.05, 0, ken);
-  put(new THREE.ConeGeometry(0.011, 0.1, 10), WOOD, 0, 0.115, 0, ken);                                        // spike
-  put(new THREE.CylinderGeometry(0.016, 0.022, 0.02, 12), WOOD, 0, -0.088, 0, ken);                           // base cup
-  put(new THREE.CircleGeometry(0.013, 12).rotateX(Math.PI / 2), INSIDE, 0, -0.0985, 0, ken);
-  put(new THREE.SphereGeometry(0.03, 16, 12), colour, 0, 0, 0, tama);
-  put(new THREE.CylinderGeometry(0.009, 0.009, 0.004, 10), 0x1b1b1b, 0, -0.0285, 0, tama);                    // the hole, down when it is not turned
-}
-export function stringMesh() {
-  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([...Array(ROPE)].map(() => new THREE.Vector3())), new THREE.LineBasicMaterial({ color: 0xf1efe8 }));
-  line.frustumCulled = false;
-  return line;
-}
-export const newRope = () => [...Array(ROPE)].map(() => ({ p: new THREE.Vector3(), o: new THREE.Vector3() }));   // points that fall and are held apart
-// Somebody else's, three draw calls: { g, ken, tama, string, rope }.
-export function kenModel(colour) {
-  const g = new THREE.Group(), ken = new THREE.Group(), tama = new THREE.Group(), string = stringMesh();
-  const put = (geo, color, x, y, z, parent) => { const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color })); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
-  kenParts(put, ken, tama, colour);
-  bakeFlat(ken); bakeFlat(tama);
-  g.add(ken, tama, string);
-  return { g, ken, tama, string, rope: newRope() };
-}
 
 export const kenPose = () => ({ open: 0, give: 0, giveV: 0, eye: 0, rope: false, q: null, turn: null, lift: 0, fOff: new THREE.Vector3(), lastFist: null, pose: null, prev: null, poseT: 1, wOff: new THREE.Quaternion(), grasp: null, hx: 0, hz: 0, dy: 0, holdY: 0, handOff: new THREE.Vector3(), lastTama: null, lastKen: null, lastQ: null, lastTq: null, lastH: null, lastH0: null, carry: false, kOff: new THREE.Vector3(), tOff: new THREE.Vector3(), qOff: new THREE.Quaternion(), tqOff: new THREE.Quaternion(), tamaY: null, face: 0, rock: 0, reach: 0, kx: 0, kz: 0 });
 
@@ -155,7 +125,7 @@ export function poseKen(k, S, at, f, dt, { hand = HAND, x = 0 } = {}) {
   } else {
     // Tama grip: the tama is held hole up, and the ken flies over it.
     // A stuntplane is held from above, hole down: the hand goes up with the ken, just clear of its spike, and is pressed down onto it at the end.
-    const tl = stunt && flying ? k.timeLeft() : 0, near = ease(Math.min(1, tl / PRESS)), a = tl ? Math.max(0, k.y + 0.15 + 0.095 * near) : 0;
+    const tl = stunt && flying ? k.timeLeft() : 0, near = ease(Math.min(1, tl / PRESS)), a = tl ? Math.max(0, k.y + SEATS.spike[1] + 0.095 * near) : 0;
     S.lift = a ? a * a / (a + 0.04 * near) : 0;
     tamaAt = hf(H, [0, S.lift, 0]);
     if (stunt) tama.q.identity(); else tama.q.setFromAxisAngle(F, Math.PI);
@@ -178,7 +148,7 @@ export function poseKen(k, S, at, f, dt, { hand = HAND, x = 0 } = {}) {
         const end = new THREE.Vector3(...on.local).applyQuaternion(basisQ(KD.POSES.spike, kq2)).applyAxisAngle(R, 2 * Math.PI * on.hole).applyAxisAngle(U, on.face).negate();
         S.kx += (end.dot(R) - S.kx) * Math.min(1, 9 * dt); S.kz += (end.dot(F) - S.kz) * Math.min(1, 9 * dt);
         kenAt = hf(H, [S.kx, k.y, S.kz]);
-        if (stunt) { kq.premultiply(kq2.setFromAxisAngle(F, LEANS * Math.sin(Math.PI * Math.min(1, k.t / (k.t + tl))))); kenAt.y += 0.15; kenAt.sub(new THREE.Vector3(0, 0.15, 0).applyQuaternion(kq)); }   // leaning, its spike to the hole
+        if (stunt) { kq.premultiply(kq2.setFromAxisAngle(F, LEANS * Math.sin(Math.PI * Math.min(1, k.t / (k.t + tl))))); kenAt.y += SEATS.spike[1]; kenAt.sub(new THREE.Vector3(...SEATS.spike).applyQuaternion(kq)); }   // leaning, its spike to the hole
       } else kenAt = H.clone().add(rest);
     }
     S.q = kq.clone(); S.turn = null;
@@ -223,22 +193,28 @@ export function poseKen(k, S, at, f, dt, { hand = HAND, x = 0 } = {}) {
 }
 
 const LIGHT = 5;                                   // m/s2 the string falls at: light, and slowed by the air, so it stands in a slow loop over the ken on a pull-up as in the clips (a guess by eye)
-// The string: points that fall and swing, held no further apart than their share of its length.
-export function hangString(line, rope, tie, tamaAt, dt, S) {
-  const pts = line.geometry.attributes.position, seg = KD.STRING / (rope.length - 1), h = Math.min(dt, 1 / 30);
-  if (!S.rope) { rope.forEach((r, i) => { r.p.copy(tie).lerp(tamaAt, i / (rope.length - 1)); r.o.copy(r.p); }); S.rope = true; }
-  for (const r of rope) { const v = r.p.clone().sub(r.o).multiplyScalar(Math.pow(0.4, h)); r.o.copy(r.p); r.p.add(v); r.p.y -= LIGHT * h * h; }
+// The string: points that fall and swing, held no further apart than their share of its length, and kept out of the tama. It comes out of the side of
+// the sarado and goes in at the top of the tama, across from the hole.
+const from = new THREE.Vector3(), to = new THREE.Vector3(), gap = new THREE.Vector3(), CLEAR = TAMA + 0.0012;
+export function hangString(cord, rope, tie, tamaAt, dt, S, K = null) {
+  const seg = KD.STRING / (rope.length - 1), h = Math.min(dt, 1 / 30), last = rope.length - 1;
+  from.set(0, 0, K ? 0.0142 : 0); to.set(0, K ? TAMA - 0.0005 : 0, 0);
+  if (K) { from.applyQuaternion(K.kenQ); to.applyQuaternion(K.tamaQ); }
+  from.add(tie); to.add(tamaAt);
+  if (!S.rope) { rope.forEach((r, i) => { r.p.copy(from).lerp(to, i / last); r.o.copy(r.p); }); S.rope = true; }
+  const slow = Math.pow(0.4, h);
+  for (const r of rope) { const v = gap.copy(r.p).sub(r.o).multiplyScalar(slow); r.o.copy(r.p); r.p.add(v); r.p.y -= LIGHT * h * h; }
   for (let it = 0; it < 12; it++) {
-    rope[0].p.copy(tie); rope.at(-1).p.copy(tamaAt);
-    for (let i = 1; i < rope.length; i++) {
-      const a = rope[i - 1].p, b = rope[i].p, d = b.clone().sub(a), len = d.length();
-      if (len <= seg) continue;                 // slack: a string pushes nothing apart
-      const fix = d.multiplyScalar((len - seg) / len / 2);
-      if (i > 1) a.add(fix); if (i < rope.length - 1) b.sub(fix); else a.add(fix);
+    rope[0].p.copy(from); rope[last].p.copy(to);
+    for (let i = 1; i <= last; i++) {
+      const a = rope[i - 1].p, b = rope[i].p, d = gap.copy(b).sub(a), len = d.length();
+      if (len > seg) {                          // slack: a string pushes nothing apart
+        const fix = d.multiplyScalar((len - seg) / len / 2);
+        if (i > 1) a.add(fix); if (i < last) b.sub(fix); else a.add(fix);
+      }
+      if (K && i < last) { const l = gap.copy(b).sub(tamaAt).length(); if (l < CLEAR && l > 1e-5) b.addScaledVector(gap, CLEAR / l - 1); }
     }
   }
-  rope[0].p.copy(tie); rope.at(-1).p.copy(tamaAt);
-  rope.forEach((r, i) => pts.setXYZ(i, r.p.x, r.p.y, r.p.z));
-  pts.needsUpdate = true;
-  line.geometry.computeBoundingSphere();
+  rope[0].p.copy(from); rope[last].p.copy(to);
+  drawCord(cord, rope, K && tamaAt);
 }

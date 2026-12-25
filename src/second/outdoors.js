@@ -69,6 +69,21 @@ export async function playWorld(host) {
   // A line of points along the trail nearest to `to`, ending there, some meters long, coming from the side `prev` is on.
   const spread = (pts, step = 2) => { const out = [pts[0]]; for (let i = 1; i < pts.length; i++) { const [ax, az] = pts[i - 1], [bx, bz] = pts[i], n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / step)); for (let k = 1; k <= n; k++) out.push([lerp(ax, bx, k / n), lerp(az, bz, k / n)]); } return out; };
   D.spread = spread;
+  // A way with nothing standing in it. Where a tree, a post or a hedge is within ROOM of the line, that stretch bows round it, to whichever side
+  // needs less. The same number of points, and the two ends stay put.
+  const ROOM = 1.3, hit = (x, z) => world.bikeBlocked(x, z, 0) || world.blocked(x, z, 0.3, undefined, ROOM);
+  D.clear = way => {
+    const n = way.length - 1, out = way.map(p => [...p]), tight = (L, i) => hit(...L[i]) || i < n && hit((L[i][0] + L[i + 1][0]) / 2, (L[i][1] + L[i + 1][1]) / 2);
+    const side = way.map((p, i) => { const a = way[Math.max(0, i - 2)], c = way[Math.min(n, i + 2)], d = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1; return [(c[1] - a[1]) / d, -(c[0] - a[0]) / d]; });
+    for (let i = 4; i < n - 4; i++) {
+      if (!tight(out, i)) continue;
+      let j = i; while (j < n - 5 && (tight(out, j + 1) || tight(out, j + 2))) j++;
+      const ease4 = q => q <= 0 ? 0 : q >= 1 ? 1 : q * q * (3 - 2 * q), from = i, bow = off => out.map((p, k) => { const w = off * ease4((k - from + 5) / 4) * ease4((j + 5 - k) / 4) * ease4(k / 3) * ease4((n - k) / 3); return [p[0] + side[k][0] * w, p[1] + side[k][1] * w]; });
+      for (const off of [0.7, -0.7, 1.4, -1.4, 2.1, -2.1, 2.8, -2.8, 3.6, -3.6, 4.5, -4.5]) { const L = bow(off); let ok = true; for (let k = Math.max(1, i - 5); ok && k <= Math.min(n - 1, j + 5); k++) ok = !tight(L, k) && world.surfaceAt(...L[k]) !== 'water'; if (ok) { L.forEach((p, k) => { out[k] = p; }); break; } }
+      i = j;
+    }
+    return out;
+  };
   D.wayTo = (to, prev, far = 100) => {
     if (to.route) return spread(to.route);
     const [, path] = world.nearestPath(to.x, to.z, q => (q.half ?? 1) >= 0.8), pts = [];
@@ -145,6 +160,7 @@ export async function playWorld(host) {
     };
   };
   D.rideTo = function* ({ way, lesson = null, within = 7, during = null, until = null, stop = true, name = '' }) {
+    way = D.clear(way);
     const [ex, ez] = way[way.length - 1], start = () => { const q = way[Math.min(3, way.length - 1)]; D.place(way[0][0], way[0][1], D.toward(way[0][0], way[0][1], q[0], q[1])); D.show('ride'); };
     D.way = way; start(); D.buttons('ride'); D.cat.on = 'basket';
     let k = 0, t = 0, taught = !lesson; const guide = D.guide(way, name);
