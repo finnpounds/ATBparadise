@@ -115,10 +115,10 @@ function goes(c, s, ux, uz) {
 // ---- A sprint, gate to gate ----
 // Metres along at each of its points: they are not evenly spaced where a bend was opened out, and going by their number called clean runs of
 // Ruadh Ridge and Balnain Burn cut.
-const metres = new WeakMap();
+const marks = new WeakMap();
 const metresOf = s => {
-  if (!(metres.get(s)?.length === s.pts.length / 2)) metres.set(s, s.pts.reduce((m, v, i, p) => (i % 2 || m.push(i ? m.at(-1) + Math.hypot(v - p[i - 2], p[i + 1] - p[i - 1]) : 0), m), []));
-  return metres.get(s);
+  if (!(marks.get(s)?.length === s.pts.length / 2)) marks.set(s, s.pts.reduce((m, v, i, p) => (i % 2 || m.push(i ? m.at(-1) + Math.hypot(v - p[i - 2], p[i + 1] - p[i - 1]) : 0), m), []));
+  return marks.get(s);
 };
 export const startSprint = s => ({ s, t: 0, k: 0, f: clean() });
 // A frame of it. '' while it goes on, 'done' at the red gate, 'gone' when you are riding somewhere else, 'left' for a lap left.
