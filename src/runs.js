@@ -34,15 +34,19 @@ function course(name, line) {
   return { name, pts, at, length, loop, gated: gate?.name ?? null, box: [x0 - WIDE, x1 + WIDE, z0 - WIDE, z1 + WIDE] };
 }
 // How far along a course (x, z) is and how far from it: [s, d], looking only between `from` and `to` metres along (past the ends of a loop they go round).
-export function along(c, x, z, from = 0, to = c.length) {
-  let best = [0, Infinity];
+// expect: where you should be by now. Where a trail doubles back beside itself (Red Leaf), of two legs as near it is the one you were riding.
+export function along(c, x, z, from = 0, to = c.length, expect = null) {
+  let best = [0, Infinity], least = Infinity;
   const look = (lo, hi) => {
     for (let i = 0; i < c.at.length - 1; i++) {
       if (c.at[i + 1] < lo || c.at[i] > hi) continue;
       const ax = c.pts[2 * i], az = c.pts[2 * i + 1], dx = c.pts[2 * i + 2] - ax, dz = c.pts[2 * i + 3] - az, l2 = dx * dx + dz * dz;
       if (!l2) continue;
       const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)), d = Math.hypot(x - ax - dx * t, z - az - dz * t);
-      if (d < best[1]) best = [c.at[i] + t * Math.sqrt(l2), d];
+      const s = c.at[i] + t * Math.sqrt(l2);
+      let far = expect === null ? 0 : Math.abs(s - expect);
+      if (c.loop) far = Math.min(far, Math.abs(c.length - far));
+      if (d + far * 0.1 < least) { least = d + far * 0.1; best = [s, d]; }
     }
   };
   look(from, to);
@@ -125,7 +129,10 @@ export function stepSprint(r, bike, input, dt) {
   r.t += dt;
   watch(r.f, bike, input, dt);
   if (r.s.lap) while (r.k < end && gap(r.k + 2) < gap(r.k)) r.k += 2;
-  else for (let k = r.k + 2, best = Math.min(45, gap(r.k)); k <= end; k += 2) if (gap(k) < best) { best = gap(k); r.k = k; }
+  else {                                           // still on it, no farther on than the next stretch: a leg of the trail right beside this one is not a jump to it
+    const m = metresOf(r.s), on = gap(r.k) < 8 ? m[r.k / 2] + 20 : Infinity;
+    for (let k = r.k + 2, best = Math.min(45, gap(r.k)); k <= end && m[k / 2] <= on; k += 2) if (gap(k) < best) { best = gap(k); r.k = k; }
+  }
   if (gap(end) > 20) r.away = true;
   r.off = gap(r.k) > 45 ? (r.off || 0) + dt : 0;
   r.ridden = (r.ridden || 0) + Math.hypot(bike.vx, bike.vz) * dt;
@@ -183,7 +190,7 @@ export function createWatch({ mark = () => {} } = {}) {
         r.t += dt;
         r.ridden += v * dt;
         watch(r.f, bike, input, dt);
-        const [s, d] = along(c, bike.x, bike.z, r.s - 25, r.s + 25);
+        const on = c.loop ? Math.sign(r.gone) : r.dir === 'a' ? 1 : -1, [s, d] = along(c, bike.x, bike.z, r.s - 25, r.s + 25, r.s + on * v * dt);
         r.off = d > OFF ? r.off + dt : 0;
         if (d <= OFF) {
           let by = s - r.s;
