@@ -2,7 +2,7 @@
 // the doors open, you ride down the street of the first day with all of them out in it, and in the game's square the ones with names have stopped.
 // Finn, 2026-12-25: "I like the doors all opening. and maybe each person in the game sees something slightly changed in real life by the game/world overlap that makes
 // them serendipitously want to keep doing that thing. like just waking up with a fishing lure that he bought in the game, and not really questioning it and just going fishing?"
-// Nobody says a word about any of it, there is no music, and nothing explains it. docs/second.md, "The ending".
+// Nobody says a word about any of it, there is no music, and nothing explains it. docs/second-played.md, "The ending".
 import * as THREE from 'three';
 import { solid, bus as makeBus, sign, B, C } from './props.js';
 import { TOWN, FRIEND, MADE, CITY, PLAYERS, TRAVELER } from './cast.js';

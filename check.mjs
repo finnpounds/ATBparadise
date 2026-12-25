@@ -1574,6 +1574,13 @@ console.log('\nRiding moves on flat pavement:');
     const by = trunk(0.45, 0.2, 0.15);
     expect(release(0, 0, 0, 1, false, by)[0] < 0.45 - 0.15 - DISC_R + 1e-6, 'the arm reaches through a trunk');
   }
+  // A wall or a rail has a top (floors.js gives it, `low`): a disc goes over it, or hits it lower down; a bike is stopped whatever.
+  {
+    const { DISC_R } = await import('./src/throws.js'), x = world.HALF + 60, z = world.HALF + 60;
+    world.addSolid(x, z, 1, 0, 6, 0.1, 1.15);
+    expect(!world.blocked(x, z, 1.3, undefined, DISC_R) && world.blocked(x, z, 0.8, undefined, DISC_R) && world.blocked(x, z) && world.blocked(x, z, Infinity), 'a disc does not go over a low rail, or a bike goes through one');
+    world.dropSolid(x, z);
+  }
   const calm = ends(DISCS.leopard, {}), head = ends(DISCS.leopard, { wind: [0, -4] });
   const softD = ends(DISCS.destroyer, {}, 0.6), softL = ends(DISCS.leopard, {}, 0.6);
   console.log(`  Destroyer at full power finishes ${[hy, fl, an].map(x => `${Math.abs(x).toFixed(0)} m ${x >= 0 ? 'left' : 'right'}`).join(', ')} (hyzer, flat, anhyzer); forehand hyzer ${Math.abs(fh).toFixed(0)} m ${fh >= 0 ? 'left' : 'right'}; Leopard ${(-calm).toFixed(0)} m right in still air, ${(-head).toFixed(0)} m into a 4 m/s headwind; at 60% power Destroyer ${softD.toFixed(1)} m left, Leopard ${(-softL).toFixed(1)} m right`);
