@@ -40,3 +40,14 @@ Read as: the six islands with nothing to mend on them get a chapter each. **That
 - **Who goes where.** Gus to the cow, Ines to the windmill, Rosa to the cheese, Priya to the oats. What they ask leaves something on the island: rows of hats below the Bluff Top Cairn, a light by the barn, porridge at the Root Cellar.
 - **The door.** Under the cow. A milking stool with three legs, and a very small pair of boots.
 - **Not said, and must not be:** whose the boots are, who sorts the hats, who flies the green kite, who sends the tune back, and that Verlyn ever says anything but “Yep”. The two effigy mounds are real people's and old: nothing here is about them.
+
+## Paradise Valley (2026-12-25, `src/paradisekey.js`, Claude's words; not played by Finn)
+
+- **The four.** The kiosk's freezer (unplugged for a heat lamp on a goose's egg; Winnie, the local at the lake, calls the goose a heron), the sign over Main Street (it said PARIS for two years; the A, the D and the E had blown into the Farm Stand's field, which has sold LEMONADE since), the telescope on Old Baldy (stuck for nine
+  years on one kitchen window), the frogs of Cattail Marsh (Silas put up QUIET PLEASE and they could read). The board is Hattie's, the depot master. Colette, who came for Paris with a small suitcase, stands under the sign.
+- **Who moves.** Priya to the lake (an ice cream for Dee, a drink by the time it gets there), Colette to a table at the café (a card home), Pete up Old Baldy (tell the man at the sink about the blue plate), Gus to the marsh (sit with him and say nothing: a `sit` step).
+- **The door** is on the tall gray thing in town, a building with no windows that everybody gives directions by. Behind it, a rocking chair, rocking. Not said, and must not be: what the building is for, who was in the chair, who is at the other telescope on the mesa.
+- **The sign** stands over the street at x = 22, clear of a rider by 18 feet, readable both ways, eight letters with a mesh each so they can go on and off (`show.lit`). By day the words are plain; at night two soft sprites light it. No light is cast.
+- **The scenes** (docs/moments.md): turn an ice cream before it drips on your wrist; eight switches that make other words out of PARADISE (24 of them get an answer; four are enough); focus a telescope on four things; conduct the frogs with a cattail and bring them off.
+  Through the telescope your eyes really are put near what you look at, with the ground loaded there, and put back.
+- Winnie's `known` line in localbook.js is there because her first one says the freezer is dead.
