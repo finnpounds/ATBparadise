@@ -72,6 +72,7 @@ import { hit as skill, kenHits } from './skills.js';
 import * as US from './units.js';
 import { fixed, smallFirst } from './repairs.js';
 import { stopped } from './daybook.js';
+import { workFeel, WORK_GOLD } from './workfeel.js';
 import { holes as swimHoles, holeAt, deep, grab, swing as ropeStep, entry, score as scoreSwim, swum, HANDS as ROPE_HANDS, FLOAT } from './swim.js';
 
 const MISS = 10;              // seconds added in the biathlon for each can left standing
@@ -880,6 +881,12 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   Object.assign(cross.style, { position: 'fixed', left: '50%', top: '50%', width: '22px', height: '22px', transform: 'translate(-50%, -50%)', display: 'none',
     background: 'linear-gradient(#fff,#fff) center/2px 100% no-repeat, linear-gradient(#fff,#fff) center/100% 2px no-repeat', filter: 'drop-shadow(0 0 2px #000)' });
   bar.appendChild(fill);
+  // Over it, at a repair (workFrame): where the swing or the pull is, and the gold it is best on.
+  const beat = document.createElement('div'), gold = document.createElement('div'), tick = document.createElement('div');
+  Object.assign(beat.style, { position: 'fixed', left: '50%', bottom: '162px', width: '260px', height: '8px', transform: 'translateX(-50%)', borderRadius: '5px', background: 'rgba(30,30,32,.7)', border: '2px solid #fff', display: 'none' });
+  Object.assign(gold.style, { position: 'absolute', top: 0, height: '100%', background: '#facc15', borderRadius: '3px' });
+  Object.assign(tick.style, { position: 'absolute', top: '-5px', width: '4px', height: '18px', marginLeft: '-2px', borderRadius: '2px', background: '#fff', boxShadow: '0 0 0 1px #000' });
+  beat.className = 'foot-ui'; beat.append(gold, tick); document.body.append(beat);   // foot-ui: the subtitles keep above it
   const cue = document.createElement('div');
   Object.assign(cue.style, { position: 'fixed', left: '50%', top: '30%', transform: 'translate(-50%, -50%)', color: '#fff', font: '800 30px system-ui, sans-serif',
     textShadow: '0 2px 6px rgba(0,0,0,.7)', display: 'none', pointerEvents: 'none', textAlign: 'center', transition: 'transform .12s' });
@@ -913,7 +920,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   };
   // A job says what the button does there: "Tap ✕ to saw out the deadfall" (Finn, 2026-12-22: not "for each stroke").
   const jobName = m => m.job.label ?? m.J.verb ?? 'fix it';
-  const workHelp = (pad, touch) => `Tap ${pad ? '✕' : touch ? 'Work' : 'Space'} to ${jobName(mode)} · ${pad ? '◯' : touch ? 'Menu' : 'Esc'} stops`;
+  const workHelp = (pad, touch) => mode.J.feel && mode.J.tool === 'wrench' ? `Hold ${pad ? '✕' : touch ? 'Work' : 'Space'} to ${jobName(mode)}, let go on the gold · ${pad ? '◯' : touch ? 'Menu' : 'Esc'} stops` : `Tap ${pad ? '✕' : touch ? 'Work' : 'Space'} to ${jobName(mode)}${mode.J.feel && mode.J.tool !== 'wrench' ? ', on the gold for a good one' : ''} · ${pad ? '◯' : touch ? 'Menu' : 'Esc'} stops`;
   // Shooting's controls depend on what is in hand: a slingshot draws, a lever gun is cocked then fired, a pump gun
   // is pumped, a pistol just fires.
   const shootHelp = (pad, type, swap, touch) => {
@@ -1291,7 +1298,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     chairG.visible = false;
     tools.visible = false;
     me.visible = discMesh.visible = stoneMesh.visible = beam.visible = spit.visible = stove.visible = kd.visible = saw.visible = mcleod.visible = hammer.visible = axe.visible = wrench.visible = false;
-    if (mode?.kind === 'work') { if (mode.aside) parkPose(null); arm.rotation.set(0, 0, 0); held.visible = true; bar.style.display = 'none'; }
+    if (mode?.kind === 'work') { if (mode.aside) parkPose(null); arm.rotation.set(0, 0, 0); held.visible = true; bar.style.display = beat.style.display = 'none'; }
     for (const sh of Object.values(shelters)) sh.visible = false;
     bedroll.visible = leafBed.visible = false;
     fireG.visible = sitter.visible = false; dusk.style.display = 'none';
@@ -2622,13 +2629,16 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     const J = job.J ?? JOBS[job.kind], [jx, jz] = job.at;
     // Stand a metre and a bit off the job, on the side of it you came from, facing it.
     const from = afoot ? me.position : bike, away = Math.atan2(from.x - jx, from.z - jz), off = job.kind === 'deadfall' ? 1.2 : job.kind === 'mud' ? 0.6 : 1.4;
-    getOff('work', { job, J, strokes: 0, t: 0, swing: 0, gap: 0, progress, finished });
+    getOff('work', { job, J, strokes: 0, t: 0, swing: 0, gap: 0, pull: 0, progress, finished });
     if (job.stand) stand(...job.stand); else stand(jx + Math.sin(away) * off, jz + Math.cos(away) * off, away + Math.PI);
     workView();
     held.visible = false;
     saw.visible = J.tool === 'saw'; mcleod.visible = J.tool === 'mcleod'; hammer.visible = J.tool === 'hammer'; axe.visible = J.tool === 'axe'; wrench.visible = J.tool === 'wrench';
     bar.style.display = 'block';
     fill.style.width = '0%';
+    const g = J.feel && WORK_GOLD[J.tool === 'wrench' ? 'pull' : 'swing'];
+    beat.style.display = g ? 'block' : 'none';
+    if (g) { gold.style.left = `${g[0] * 100}%`; gold.style.width = `${(g[1] - g[0]) * 100}%`; tick.style.left = '0%'; }
   }
   // Where a job is seen from: over a shoulder, on whichever side has most room (walls, trunks and banks are kept out of the way), so the
   // work is in front of you both. A bike left where you have to stand goes to the other side, on its kickstand, till you get back on.
@@ -2652,14 +2662,18 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     const m = mode, press = aim.a && !wasA;
     wasA = aim.a;
     m.t += dt; m.gap -= dt;
-    if (m.strokes < m.J.strokes && ((press && m.swing <= 0.12) || (aim.a && !press && m.gap <= 0 && m.swing <= 0))) {   // a tap is a quick stroke; held, one every 0.45 s
-      m.strokes++; m.swing = 0.3; m.gap = 0.45;
+    const good = m.J.feel ? workFeel(m.J.tool, m, dt, press, aim.a) : (press && m.swing <= 0.12) || (aim.a && !press && m.gap <= 0 && m.swing <= 0) ? 1 : 0;   // a tap is a quick stroke; held, one every 0.45 s
+    if (m.J.feel) tick.style.left = `${m.at * 100}%`;
+    if (m.strokes < m.J.strokes && good) {
+      m.strokes = Math.min(m.J.strokes, m.strokes + good); m.swing = 0.3; m.gap = 0.45;
+      if (good > 1) { sound.ding?.(); beat.style.boxShadow = '0 0 12px #facc15'; setTimeout(() => { beat.style.boxShadow = 'none'; }, 160); }
       if (m.J.tool === 'saw') sound.saw?.(m.strokes % 2); else if (m.J.tool === 'axe' || m.J.tool === 'hammer') sound.axe?.(); else if (m.J.tool === 'wrench') sound.ratchet?.(); else if (m.J.tool === 'hand') sound.footstep?.('leaves'); else if (m.job.kind === 'mud') sound.stone?.(); else sound.chop?.();
       m.progress?.(m.job, m.strokes / m.J.strokes);
     }
     m.swing = Math.max(0, m.swing - dt);
     const k = 1 - m.swing / 0.3;                  // 0 to 1 through a stroke
     if (m.J.tool === 'saw') arm.rotation.set(-0.55 + 0.3 * Math.sin(k * Math.PI) * (m.strokes % 2 ? 1 : -1), 0, 0);   // reaching down to the trunk, pushing and pulling
+    else if (m.J.feel && m.J.tool === 'wrench') arm.rotation.set(-1.25 + 0.75 * (m.swing > 0 ? 1 - k : m.at), 0, 0);   // leaning on the wrench, and back for the next
     else if (m.J.tool === 'hand') arm.rotation.set(-0.3 - 0.5 * Math.sin(k * Math.PI), 0, 0.2);   // stooping for sticks
     else if (m.J.tool === 'axe') arm.rotation.set(m.swing > 0 ? -2.6 + 1.25 * k * k : -1.1, 0, 0);   // up over the shoulder, then level into the trunk
     else arm.rotation.set(m.swing > 0 ? -2.3 + 2.0 * k * k : -0.6, 0, 0);   // up over the shoulder, then down into the ground

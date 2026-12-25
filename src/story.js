@@ -64,6 +64,14 @@ const localGoal = words => (s, at) => nextLocal(s, at?.x ?? coop.x, at?.z ?? coo
 
 // who says it, where they are (for the marker), what they say, the goal, and the test: done(s, base, at) is true when
 // the step is done, or count(s, base) gives { got, need }. at is the bike's position. pay is caps on finishing.
+// Hal's story, on The Big Ring (Finn, 2026-12-25: "make the explore story better as well"). Hal rings you: nobody is ridden back to till the very end
+// (`back1` and `back2` were only that), every step that is anywhere has a star, and none is a wall: Mo wants to see you near the par, not under it.
+const BACK1 = { id: 'back1', who: 'Hal', goal: `Back to Hal at ${coop.name}`, where: () => keeper(coop), near: () => keeper(coop), pay: 5,
+    say: `Not bad for a first go. Come back by when you're done, I've got work for you.` };
+const lacks = (list, had) => (s, at) => { const [q] = list.map((q, i) => [q, i]).filter(([q, i]) => !q.grail && !had(s).includes(i)).map(([q]) => q).sort((a, b) => Math.hypot(a.x - (at?.x ?? 0), a.z - (at?.z ?? 0)) - Math.hypot(b.x - (at?.x ?? 0), b.z - (at?.z ?? 0))); return q && { x: q.x, z: q.z }; };
+// A shed that is on no map: the star is a bit off it, on the co-op's side, so there is still something to find.
+const shedNear = (s, at) => { const q = lacks(WORKSHOPS.map(w => w.hidden ? w : { ...w, grail: true }), v => v.known)(s, at); if (!q) return null; const d = Math.hypot(coop.x - q.x, coop.z - q.z) || 1; return { x: q.x + (coop.x - q.x) / d * 30, z: q.z + (coop.z - q.z) / d * 30 }; };
+const NEAR_PAR = 1.15;
 const TOWN_STORY = [
   { id: 'hello', who: '', chapter: 'New in town', goal: `Say hello at ${coop.name}`, where: () => keeper(coop), near: () => keeper(coop),
     say: `You've moved to town with an old bike and not much else. The co-op on the main street is where everyone starts: Hal runs it.` },
@@ -73,27 +81,24 @@ const TOWN_STORY = [
   { id: 'sprint', who: 'Hal', goal: `Ride the ${short(first.name)} sprint to the end`, where: () => ({ x: first.pts[0], z: first.pts[1] }),
     done: (s, base) => tally(s).sprints > base.sprints,
     say: `Better. Now go and ride something. The ${short(first.name)} has a timed sprint: ride through the green gate and keep going to the red one. It's marked on your map.` },
-  { id: 'back1', who: 'Hal', goal: `Back to Hal at ${coop.name}`, where: () => keeper(coop), near: () => keeper(coop), pay: 5,
-    say: `Not bad for a first go. Come back by when you're done, I've got work for you.` },
-  { id: 'stamp1', who: 'Hal', chapter: 'The passport', goal: 'Get your first passport stamp', hint: localGoal(''), where: toLocal, count: stamps(1), pay: 5,
-    say: `Before the work, the world. Here: a passport. Every corner of these islands has somebody who knows it, and they'll send you to the good bits: what's hidden, who sells what, where to sit. See three things for one of them and they stamp it. Start with whoever's nearest, the star knows.` },
+  { id: 'stamp1', who: 'Hal', chapter: 'The passport', goal: 'Get your first passport stamp', hint: localGoal(''), where: toLocal, count: stamps(1), pay: 10,
+    say: `Hal here, on the phone. Not bad for a first go, I could see the dust. Don't come back. Look in your bag: I put a passport in it while you were doing your chain. Every corner of these islands has somebody who knows it, and they'll send you to the good bits: what's hidden, who sells what, where to sit. See three things for one of them and they stamp it. Start with whoever's nearest, the star knows.` },
 
-  { id: 'parcels', who: 'Hal', chapter: 'Odd jobs', goal: 'Deliver two parcels', count: more('jobs', 2),
-    say: `Caps don't grow on trees. The notice board on the Shop tab has parcels that want taking to other workshops. Do two for me.` },
-  { id: 'hidden', who: 'Hal', goal: 'Discover a hidden workshop', count: more('hidden', 1, WORKSHOPS.filter(w => w.hidden).length),
-    say: `Half the sheds out there you won't find on any map. Old builders hiding from their landlords. Go and find one.` },
-  { id: 'back2', who: 'Hal', goal: `Back to Hal at ${coop.name}`, where: () => keeper(coop), near: () => keeper(coop), pay: 8,
-    say: `Good. That's the job, mostly: riding stuff about and knowing where things are. Come back, there's someone you should meet.` },
+  { id: 'parcels', who: 'Hal', chapter: 'Odd jobs', goal: 'Deliver a parcel', count: more('jobs', 1),
+    where: (s, at) => { const p = s.parcels?.[0], w = p ? WORKSHOPS[p.to] : [...WORKSHOPS].filter((w, i) => !w.hidden || s.known.includes(i)).sort((a, b) => Math.hypot(a.x - (at?.x ?? 0), a.z - (at?.z ?? 0)) - Math.hypot(b.x - (at?.x ?? 0), b.z - (at?.z ?? 0)))[0]; return keeper(w); },
+    say: `Me again. Any workshop has parcels on the notice board, on its Shop tab. Take one that's going your way. The star's on the nearest board, and then on whoever's waiting. It's how I got to know everybody. It's mostly how they got to know each other.` },
+  { id: 'hidden', who: 'Hal', goal: 'Discover a hidden workshop', count: more('hidden', 1, WORKSHOPS.filter(w => w.hidden).length), where: shedNear, pay: 8,
+    say: `Half the sheds out there aren't on any map. Old builders, hiding from their landlords. The landlords died years ago. Nobody's told them, because nobody can find them. I've put the star about where I'd look.` },
 
   { id: 'stamp2', who: 'Hal', chapter: 'Further out', goal: 'Get two stamps in the passport', hint: localGoal(''), where: toLocal, count: stamps(2), pay: 6,
     say: `You've one stamp, have you? One's a holiday. Go out to another corner and get talking. And listen when they tell you about a shed: some of those keepers have a room out the back, and they only open it if a friend sent you.` },
   { id: 'dana', who: 'Hal', chapter: 'Across the street', goal: `Meet Dana at ${shop.name}`, where: () => keeper(shop), near: () => keeper(shop),
-    say: `You've seen the new place across the street? ${shop.name}. Dana's all right, but it's shiny stuff in boxes over there. Go and say hi. Don't let her sell you carbon.` },
+    say: `If you're ever back in town: you've seen the new place across the street? ${shop.name}. Dana's all right, but it's shiny stuff in boxes over there. Go and say hi. Don't let her sell you carbon.` },
   { id: 'modern', who: 'Dana', goal: 'Fit a part made in 2005 or later', pay: 4,
     done: s => Object.values(resolve(s.build)).some(p => p?.year >= 2005 && p.id !== 'none'),
     say: `Hal's lovely, but his shelf is older than both of us. Put one part on that bike made this century. Just one. I won't tell him.` },
-  { id: 'book', who: 'Hal', goal: 'Build a bike from the build book', count: more('book', 1, BOOK.length), pay: 6,
-    say: `Saw what Dana put on you. Fine. Now build something with a bit of soul. The build book (I, then the Book tab) has kinds of bike worth building. Build any one of them.` },
+  { id: 'book', who: 'Hal', goal: 'Build a bike from the build book', where: () => ({ x: GARAGE.x, z: GARAGE.z }), count: more('book', 1, BOOK.length), pay: 6,
+    say: `Saw what Dana put on you. Fine. Now build something with a bit of soul. The build book (I, then the Book tab) has kinds of bike worth building. Build any one of them. Your garage is a good place to think about it. So's anywhere.` },
 
   { id: 'garage', who: 'Hal', chapter: 'A garage of your own', goal: 'Keep a bike in your garage', where: () => ({ x: GARAGE.x, z: GARAGE.z }),
     done: s => (s.garage?.length ?? 0) > 0, pay: 5,
@@ -102,29 +107,30 @@ const TOWN_STORY = [
     where: s => { const b = PEOPLE.filter(p => p.role === 'buyer' && !s.sold?.[p.id]); return b[0] && { x: b[0].x, z: b[0].z }; },
     say: `People keep asking me for bikes. There are riders out by the sprints who want one built: talk to them, build what they ask for, keep it in your garage and take their money.` },
 
-  { id: 'stashes', who: 'Hal', chapter: 'Out in the woods', goal: 'Find three stashes', count: more('stashes', 3, STASHES.length),
-    say: `Every old rider in this valley hid parts in the woods once and forgot where. Go and find three.` },
-  { id: 'summits', who: 'Hal', goal: 'Reach two summits', count: more('summits', 2, SUMMITS.length), pay: 6,
-    say: `Now get up high. Two summits. There's a cairn on each.` },
+  { id: 'stashes', who: 'Hal', chapter: 'Out in the woods', goal: 'Find two stashes', count: more('stashes', 2, STASHES.length), where: lacks(STASHES, s => s.found),
+    say: `Every old rider on this island hid parts in the woods once, and forgot where. I hid some. I've drawn you a star for the nearest. Two will do. Leave some for whoever's next.` },
+  { id: 'summits', who: 'Hal', goal: 'Reach a summit', count: more('summits', 1, SUMMITS.length), pay: 6, where: lacks(SUMMITS, s => s.summits),
+    say: `Now get up high. There's a cairn on the top. Put a stone on it, or take one off. I think it's meant to stay about the same.` },
   { id: 'stamp4', who: 'Hal', chapter: 'All four winds', goal: 'Get four stamps in the passport', hint: localGoal(''), where: toLocal, count: stamps(4), pay: 10,
     say: `From up there you can see how much you haven't been to. North, east, south, west: four stamps. Take the trains, take a boat, take your time.` },
   ...(mo ? [
     { id: 'mo', who: 'Hal', goal: `Find Mo at the ${short(mo.segment)}`, where: () => mo, near: () => mo,
       say: `Mo's been telling everyone nobody beats Mo's time on the ${short(mo.segment)}. Mo's down at the start of it most days. Go and introduce yourself.` },
-    { id: 'gold', who: 'Mo', goal: `Ride the ${short(mo.segment)} under par`, where: () => { const s = SEGMENTS.find(q => q.name === mo.segment); return { x: s.pts[0], z: s.pts[1] }; },
-      done: s => s.golds.includes(mo.segment), pay: 6,
-      say: `You? On that? Ride the ${short(mo.segment)} under par and then we'll talk.` },
-    { id: 'tricks', who: 'Mo', goal: 'Land ten tricks', count: more('tricks', 10),
-      say: `Huh. Quick. But can you ride with any style? Land ten tricks: wheelies, manuals, skids, whips, tabletops, big air.` },
+    { id: 'gold', who: 'Mo', goal: `Ride the ${short(mo.segment)} close to par`, where: () => { const s = SEGMENTS.find(q => q.name === mo.segment); return { x: s.pts[0], z: s.pts[1] }; },
+      done: s => s.golds.includes(mo.segment) || s.best?.[mo.segment] <= SEGMENTS.find(q => q.name === mo.segment).par * NEAR_PAR, pay: 6,
+      say: `You? On that? Ride the ${short(mo.segment)} somewhere near par and then we'll talk. I'm not saying under. I'm not a monster. I've been under, though. I'll mention that again.` },
+    { id: 'tricks', who: 'Mo', goal: 'Land five tricks, anywhere', count: more('tricks', 5),
+      say: `Huh. Quick. But can you ride with any style? Five tricks, wherever you like: a wheelie, a manual, a skid, a whip, big air. A skid counts. A skid's just a trick that's given up.` },
   ] : []),
   { id: 'alleycat', who: mo ? 'Mo' : 'Hal', chapter: 'The alleycat', goal: `Win an alleycat: start it from ${coop.name}'s Shop tab`, where: () => keeper(coop),
     count: more('cats', 1),
     say: `Right. Hal runs an alleycat: four workshops for checkpoints, any order you like, then back to the co-op before the time's up. Start it from the co-op's Shop tab. See you out there.` },
   { id: 'end', who: 'Hal', goal: `Back to Hal at ${coop.name}`, where: () => keeper(coop), near: () => keeper(coop), pay: 25, kits: 3,
-    say: `${mo ? 'You beat Mo! Mo is telling everyone it was a fluke.' : 'You did it!'} Come back to the co-op, I want to shake your hand.` },
+    say: `${mo ? 'You beat Mo! Mo is telling everyone it was a fluke.' : 'You did it!'} One last thing, and this one I can't do on the phone. Come back to the co-op.` },
 ];
 // The town story as it was before the passport (2026-12-21): a save from then with no step id is moved to the same step.
-const TOWN_WAS = TOWN_STORY.filter(q => !/^stamp/.test(q.id)).map(q => q.id);
+const TOWN_WAS = ['hello', 'chain', 'sprint', 'back1', 'parcels', 'hidden', 'back2', 'dana', 'modern', 'book', 'garage', 'sell', 'stashes', 'summits', ...(mo ? ['mo', 'gold', 'tricks'] : []), 'alleycat', 'end'];
+const TOWN_GONE = { back1: 'stamp1', back2: 'stamp2' };      // steps taken out on 2026-12-25: a save on one goes on to the one after it
 // Every other island (Finn, 2026-12-21: "if you made your way to an area, if the people there had quests"): Hal's story is told once,
 // at home on Four Winds. Out here the locals are the story: meet one, see their three things, and fill the island's page.
 const here = MAPS[MAP_ID].name;
@@ -158,7 +164,7 @@ const WALT = near(anglers(), keeper(coop)), walt = () => WALT;   // whoever fish
 const isle = MAP_ID === 'tutorial';
 const ISLAND_STORY = !isle ? [] : [
   ...TOWN_STORY.slice(0, 3),
-  { ...TOWN_STORY[3], pay: 8 },        // enough for the light and the coffee after it
+  { ...BACK1, pay: 8 },        // enough for the light and the coffee after it
   { id: 'light', who: 'Hal', chapter: 'Before dark', goal: `Buy a light at ${coop.name} and fit it`, where: () => keeper(coop), pay: 3,
     hint: s => ['light', 'headlamp'].some(k => Object.keys(s.owned[k] ?? {}).some(id => id !== 'none')) ? 'Put your light on: Parts, then Bike, Lights' : null,
     done: s => s.free || ['light', 'headlamp'].some(k => (s.build[k] ?? 'none') !== 'none'),
@@ -249,7 +255,7 @@ const sides = s => [...(repairs.on(s) ? ORDER_SIDE : SIDE), ...TAUGHT];
 export const STORY = paid(MAP_ID === 'tutorial' ? ISLAND_STORY : VISIT_STORY ?? TOWN_STORY);
 const ISLAND_LAST = { who: 'Hal', say: `Press Enter at the station for the train to ${home}. Come back and see us some time: anything you've not done here is on the map's Missions tab.` };
 const VISIT_LAST = { who: '', say: `Every corner of ${here}, seen and stamped. Do eight different things here for the island's own stamp and the page is full. The next island is a ticket away at the station.` };
-export const LAST = MAP_ID === 'tutorial' ? ISLAND_LAST : VISIT_STORY ? VISIT_LAST : { who: 'Hal', say: `That's the town won over. Three tune-up kits for you, on the house. There's always another alleycat, people out there still want bikes, and that passport has a page for every island: the station's down the street.` };
+export const LAST = MAP_ID === 'tutorial' ? ISLAND_LAST : VISIT_STORY ? VISIT_LAST : { who: 'Hal', say: `That's the town won over. Three tune-up kits, on the house. And I found this behind the counter, when I moved the counter. It's a card. Have a look out in the yard.` };
 
 // Challenges: one-off goals with a cap prize, on the Book tab. rec is state.records (the longest manual and so on),
 // ride is this ride's journal entry.
@@ -326,6 +332,7 @@ function story(s) {
   if (isle && (st.id === 'walt' || st.id === 'fish')) {   // on the fishing, a side quest since: on to the parcel
     st.id = 'parcels'; st.step = STORY.findIndex(q => q.id === 'parcels'); st.said = -1; st.base = tally(s);
   }
+  if (!isle && TOWN_GONE[st.id]) { st.id = TOWN_GONE[st.id]; st.step = STORY.findIndex(q => q.id === st.id); st.said = -1; st.base = tally(s); }
   if (st.id && STORY[st.step]?.id !== st.id) {
     const k = st.id === '#done' ? STORY.length : STORY.findIndex(q => q.id === st.id);
     if (isle && k >= 0 && st.step > k) {                  // past the fishing when it was in the story: not asked for again
