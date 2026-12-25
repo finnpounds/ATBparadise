@@ -298,6 +298,10 @@ export const PARTS = {
     { ...mtb, id: 'crust-feral', late: true, brand: 'Crust', name: 'Feral', year: 2026, size: 'L', color: 0x202124, stack: 0.55, reach: 0.423, seatTube: 0.515, seatAngle: 72, headAngle: 69, headTube: 0.147, chainstay: 0.425, bbDrop: 0.052, rake: 0.053 },
     { ...mtb, id: 'rivendell-hunqapillar', late: true, brand: 'Rivendell', name: 'Hunqapillar (double top tube)', year: 2017, size: '51 cm', color: 0x6f7376, stack: 0.565, reach: 0.385, seatTube: 0.495, seatAngle: 71.5, headAngle: 71, headTube: 0.168, chainstay: 0.46, bbDrop: 0.055, rake: 0.048 },
     { ...mtb, id: 'rivendell-platypus', late: true, brand: 'Rivendell', name: 'Platypus', year: 2026, size: '55 cm', color: 0x6374b4, wheel: '700c', stack: 0.603, reach: 0.415, seatTube: 0.535, seatAngle: 72, headAngle: 69.5, headTube: 0.176, chainstay: 0.53, bbDrop: 0.08, rake: 0.063 },
+    // The 1974 Raleigh Super Course (Finn, 2026-12-25: "seven owners sounds great. build that out"), the bike of the story Seven Owners (docs/owners.md). What it came with is from
+    // sheldonbrown.com/retroraleighs/supercourse.html: Reynolds 531 main tubes, lugs, bronze green, and every part below with 'raleigh', 'simplex', 'weinmann' or 'normandy' in its id.
+    // The shape is a guess: angles from memory, the rest from its dearer sister the International of that year (21½" seat tube, 22" top tube, 17" chain stays, 40⅛" wheelbase).
+    { ...mtb, id: 'raleigh-super-course-74', late: true, brand: 'Raleigh', name: 'Super Course', year: 1974, size: '21½"', color: 0x3c4a2c, wheel: '700c', mounts: 'bolt', dropout: 'horizontal', rear: 120, fat: 0.94, drop: 0.022, stack: 0.545, reach: 0.38, seatTube: 0.52, seatAngle: 72, headAngle: 72, headTube: 0.124, chainstay: 0.432, bbDrop: 0.068, rake: 0.058 },
   ],
 
   // fit: for each wheel size the tyre comes in, [size printed on the sidewall, width in mm].
@@ -393,6 +397,8 @@ export const PARTS = {
     { id: 'schwalbe-g-one-rs', late: true, brand: 'Schwalbe', name: 'G-One RS', tubeless: true, knob: 0.25, wall: 'black', fit: { '700c': ['700 × 45', 45] } },
     { id: 'bruce-gordon-rock-n-road', late: true, brand: 'Bruce Gordon', name: "Rock n' Road", tubeless: true, knob: 0.7, wall: 'tan', fit: { '700c': ['700 × 43', 43] } },
     { id: 'specialized-stumpjumper-82', late: true, brand: 'Specialized', name: 'Stumpjumper', year: 1982, knob: 0.85, wall: 'tan', fit: { '26': ['26 × 2.125', 54] } },
+    // 27 × 1¼ (630 mm), which is not 700c (622): bead says so, and why() keeps the two apart. It stands on the 700c wheel's radius, 4 mm short of the real one.
+    { id: 'raleigh-27-gumwall', late: true, brand: 'Raleigh', name: '27 × 1¼ gumwall', year: 1974, bead: 27, knob: 0, wall: 'tan', fit: { '700c': ['27 × 1¼', 32] } },
   ],
 
   // points is how many clicks the freewheel makes in one turn of the wheel, pitch how bright each
@@ -439,6 +445,7 @@ export const PARTS = {
     { id: 'phil-wood-disc-135', late: true, brand: 'Phil Wood', name: 'Pro ISO disc hub', points: 40, pitch: 3900, loud: 1, color: 0xd8dbe0, body: ['hg'], holes: [28, 32], width: 135, disc: '6-bolt' },
     { id: 'shimano-fh-cx75', late: true, brand: 'Shimano', name: 'FH-CX75 11-speed road disc', year: 2013, points: 18, pitch: 3500, loud: 0.6, color: 0x26262a, body: ['hg11', 'hg'], holes: [28, 32], width: 135, disc: 'centerlock' },
     { id: 'ringle-super-bubba-boost', late: true, brand: 'Ringlé', name: 'Super Bubba Boost', year: 2020, points: 90, pitch: 5200, loud: 1.1, color: 0x1e1e21, body: ['hg'], holes: [28, 32], width: 148, disc: '6-bolt' },
+    { id: 'normandy-high-flange', late: true, brand: 'Normandy', name: 'Luxe Competition high flange', year: 1974, points: 18, pitch: 3100, loud: 0.9, color: 0xd0d3d8, body: ['freewheel'], holes: [36], width: 120 },   // 120 mm: a five-speed's; the freewheel's clicks are a guess
   ],
 
   // Rims. sizes: the wheel sizes it is made in. holes: its spoke drillings. inner: width between the
@@ -475,6 +482,7 @@ export const PARTS = {
     // From The Radavist's pages (header, RADAVIST).
     { id: 'white-industries-g25a', late: true, brand: 'White Industries', name: 'G25A (disc only)', tubeless: true, year: 2019, sizes: ['650b', '700c'], holes: [28, 32, 36], inner: 25, weight: 490, strength: 1.05, track: false, color: 0x1e1e21 },
     { id: 'stans-arch-mk4', late: true, brand: "Stan's NoTubes", name: 'Arch MK4 (disc only)', tubeless: true, sizes: ['26', '650b', '700c'], holes: [28, 32], inner: 28, weight: 481, strength: 1, track: false, color: 0x1c1c1e },
+    { id: 'raleigh-27-alloy', late: true, brand: 'Raleigh', name: '27 × 1¼ alloy rim', year: 1974, bead: 27, sizes: ['700c'], holes: [36], inner: 18, weight: 560, strength: 0.85, color: 0xc4c8cf },   // width and weight guessed
   ],
 
   // Spokes, a wheelset's worth. gauge: the thickness (mm) at the ends and in the middle; butted spokes
@@ -538,6 +546,7 @@ export const PARTS = {
     { id: 'passchier-gump', late: true, brand: 'Passchier', name: 'Gump, bamboo', type: 'sweep', width: 650, rise: 0, sweep: 22, back: 75, stem: 70, color: 0xc09a5c },
     { id: 'simworks-fun-3', late: true, brand: 'SimWorks', name: 'Fun 3', type: 'sweep', width: 750, rise: 20, sweep: 35, back: 125, stem: 80 },
     { id: 'crust-jungle-runner', late: true, brand: 'Crust', name: 'Jungle Runner', type: 'sweep', width: 800, rise: 0, sweep: 45, back: 155, stem: 80 },
+    { id: 'raleigh-alloy-drop', late: true, brand: 'Raleigh', name: 'alloy drop bar', year: 1974, type: 'drop', width: 400, flare: 0, stem: 90, reach: 90, drop: 145 },   // sizes guessed
   ],
 
   // On drop bars the grip colour is the bar tape.
@@ -556,6 +565,7 @@ export const PARTS = {
     { id: 'ergon-gp1', brand: 'Ergon', name: 'GP1', color: 0x2c2c2e },
     { id: 'odi-ruffian-blue', brand: 'ODI', name: 'Ruffian, blue', color: 0x2f5fb0 },
     { id: 'velo-orange-cloth-green', brand: 'Velo Orange', name: 'Cloth tape, green', color: 0x3f6b4f },
+    { id: 'raleigh-tape-black', late: true, brand: 'Raleigh', name: 'Plastic bar tape, black', color: 0x232326 },
   ],
 
   // size is [width, length] of the platform in metres.
@@ -654,6 +664,7 @@ export const PARTS = {
     { id: 'grafton-speed-stix-cranks', late: true, brand: 'Grafton', name: 'Speed Stix crankset, 44/32/22', year: 1994, rings: [44, 32, 22], arms: 5, color: 0x1e1e21 },
     { id: 'appleman-2xr-cranks', late: true, brand: 'Appleman', name: '2XR crankset, 42', year: 2024, rings: [42], arms: 5, bcd: 110, spindle: 'external', color: 0xc9cdd3 },
     { id: 'ingrid-crs-r2-cranks', late: true, brand: 'Ingrid', name: 'CRS-R2 crankset, 42', year: 2021, rings: [42], arms: 4, bcd: 110, spindle: 'external', color: 0x1e1e21 },
+    { id: 'raleigh-52-40-cranks', late: true, brand: 'Raleigh', name: 'crankset, 52/40', year: 1974, rings: [40, 52], arms: 5, bcd: 116, color: 0xc4c8cf },   // the bolt circle is a guess
   ],
 
   // Chainrings (Finn, 2026-12-20: "the ability to change out the chain rings if there's the proper bolt circle diameter"). The
@@ -703,6 +714,7 @@ export const PARTS = {
     { id: 'shimano-grx-rx810-fd', road: true, brand: 'Shimano', name: 'GRX RX810 front derailleur', year: 2019, top: [46, 50], capacity: 17, color: 0x26262a },
     { id: 'shimano-105-r7000-fd', road: true, brand: 'Shimano', name: '105 R7000 front derailleur', year: 2018, top: [46, 53], capacity: 16, color: 0x26262a },
     { id: 'campagnolo-record-4-hole-fd', road: true, late: true, drilled: true, brand: 'Campagnolo', name: 'Record front derailleur, four-hole cage', year: 1978, top: [50, 54], capacity: 14, saves: 6, color: 0xd8dbe0 },
+    { id: 'simplex-prestige-fd', road: true, late: true, brand: 'Simplex', name: 'Prestige front derailleur', year: 1974, top: [46, 54], capacity: 14, color: 0x202023 },
   ],
 
   // pull: which shifters index it (they must share a pull). maxCog: the biggest cog it reaches
@@ -743,6 +755,8 @@ export const PARTS = {
     { id: 'paul-powerglide-rd', late: true, brand: 'Paul Component', name: 'Powerglide rear derailleur', year: 1995, pull: 'shimano', maxCog: 30, capacity: 38, cage: 'long', shift: 0.8, color: 0xc0282e },
     { id: 'huret-duopar-rd', late: true, brand: 'Huret', name: 'Duopar titanium rear derailleur', year: 1978, pull: 'friction', maxCog: 36, capacity: 42, cage: 'long', shift: 0.68, color: 0xc9cdd3 },
     { id: 'suntour-v-gt-rd', late: true, brand: 'SunTour', name: 'V-GT rear derailleur', year: 1974, pull: 'friction', maxCog: 34, capacity: 36, cage: 'long', shift: 0.64, color: 0xc4c8cf },
+    // Black Delrin plastic, which cracks: in Seven Owners it does (shift, maxCog and capacity from memory).
+    { id: 'simplex-prestige-rd', late: true, brand: 'Simplex', name: 'Prestige rear derailleur', year: 1974, pull: 'friction', maxCog: 28, capacity: 28, cage: 'mid', shift: 0.42, color: 0x202023 },
   ],
 
   // cogs: every cog's tooth count, smallest first. fits: the hub fittings it goes on (see BODY). spacing: 'linkglide' for
@@ -780,6 +794,7 @@ export const PARTS = {
     // From The Radavist's pages (header, RADAVIST).
     { id: 'garbaruk-12-10-50', late: true, brand: 'Garbaruk', name: '12-speed cassette 10–50', kind: 'cassette', cogs: [10, 12, 14, 16, 18, 21, 24, 28, 32, 36, 42, 50], fits: ['microspline'], color: 0x1e1e21 },
     { id: 'shimano-105-r7000-11-30', late: true, brand: 'Shimano', name: '105 R7000 11-speed 11–30', year: 2018, kind: 'cassette', cogs: [11, 12, 13, 14, 15, 17, 19, 21, 24, 27, 30], fits: ['hg11'], color: 0x8b8f97 },
+    { id: 'atom-5-freewheel', late: true, brand: 'Atom', name: '5-speed freewheel 14–28', year: 1974, kind: 'freewheel', cogs: [14, 17, 20, 24, 28], fits: ['freewheel'], color: 0x9a9da3 },   // the cogs are a guess
   ],
 
   // speeds: the most cogs the chain is narrow enough for (8 covers 5- to 8-speed; 1 is a wide
@@ -835,6 +850,7 @@ export const PARTS = {
     { id: 'shimano-dura-ace-7700-downtube', late: true, brand: 'Shimano', name: 'Dura-Ace SL-7700 down tube shifters', year: 1997, type: 'downtube', speeds: 9, front: 3, pull: 'shimano', friction: true, bar: 'any', shift: 0.92, color: 0xc4c8cf },
     { id: 'dia-compe-ene-downtube', late: true, brand: 'Dia-Compe', name: 'ENE down tube shifters', type: 'downtube', speeds: 0, front: 3, friction: true, ratchet: true, bar: 'any', shift: 0.85, color: 0xd8dbe0 },
     { id: 'sunrace-r80-downtube', late: true, brand: 'SunRace', name: 'R80 down tube shifters', type: 'downtube', band: true, speeds: 8, front: 3, pull: 'shimano', bar: 'any', shift: 0.68, color: 0xb9bdc4 },
+    { id: 'simplex-prestige-downtube', late: true, brand: 'Simplex', name: 'Prestige down tube shifters', year: 1974, type: 'downtube', band: true, speeds: 0, front: 2, friction: true, bar: 'any', shift: 0.55, color: 0x26262a },
   ],
 
   // power is the hardest the brakes can slow the bike, in m/s². Cantilevers and mini V-brakes want
@@ -883,6 +899,8 @@ export const PARTS = {
     { id: 'growtac-equal', late: true, brand: 'Growtac', name: 'Equal mechanical disc', type: 'disc', hydraulic: false, pull: 'short', caliper: 'post', power: 8.7, color: 0x1e1e21 },
     { id: 'trp-spyke', late: true, brand: 'TRP', name: 'Spyke mechanical disc', type: 'disc', hydraulic: false, pull: 'long', caliper: 'post', power: 8.3, color: 0x26262a },
     { id: 'sram-maven', late: true, brand: 'SRAM', name: 'Maven 4-piston hydraulic disc', year: 2024, type: 'disc', hydraulic: true, hose: 'maven', caliper: 'post', pistons: 4, power: 11.4, color: 0xb9bdc4 },
+    // A centerpull: both arms on a bridge bolted through the middle of the crown and the stays' brace, no posts (center). Only for a frame drilled for one (mounts 'bolt').
+    { id: 'weinmann-999', late: true, brand: 'Weinmann', name: 'Vainqueur 999 centerpull', year: 1974, type: 'canti', center: true, power: 4.9, color: 0xc9cdd3 },
   ],
 
   // pull: 'short' for cantilevers and mini V-brakes, 'long' for V-brakes. bar: 'flat' or 'drop'.
@@ -920,6 +938,8 @@ export const PARTS = {
     // From The Radavist's pages (header, RADAVIST).
     { id: 'sram-maven-levers', late: true, brand: 'SRAM', name: 'Maven levers', year: 2024, type: 'mtb', bar: 'flat', hose: 'maven', color: 0xb9bdc4 },
     { id: 'dia-compe-ss7', late: true, brand: 'Dia-Compe', name: 'SS-7 brake levers', type: 'mtb', bar: 'flat', pull: 'short', color: 0xc4c8cf },
+    // top: the cable comes out of the top of the lever and loops over the bar, as they all did till the mid 80s (looks only).
+    { id: 'weinmann-road-levers', late: true, brand: 'Weinmann', name: 'road levers', year: 1974, type: 'road', top: true, bar: 'drop', pull: 'short', color: 0xc4c8cf },
   ],
 
   // w is the width in metres; comfort is a game score out of 10.
@@ -944,6 +964,7 @@ export const PARTS = {
     // From The Radavist's pages (header, RADAVIST).
     { id: 'brooks-team-pro', late: true, brand: 'Brooks', name: 'Team Pro', color: 0x1c1c1e, w: 0.16, comfort: 7 },
     { id: 'brooks-c15', late: true, brand: 'Brooks', name: 'Cambium C15 All Weather', color: 0x26262a, w: 0.14, comfort: 6 },
+    { id: 'brooks-b17-narrow', late: true, brand: 'Brooks', name: 'B17 Narrow', color: 0x8a4f22, w: 0.15, comfort: 7 },
   ],
 
   // carry is how many found parts fit, a game number. deck: a front rack's or basket's width, length and wall height in mm (xbikebuild's
@@ -1237,6 +1258,7 @@ export const PARTS = {
     { id: 'velo-orange-threadless-1', brand: 'Velo Orange', name: 'threadless, 1"', kind: 'threadless', steerer: 1, clamp: 25.4, length: 90, rise: 6, angles: [6, 17], color: 0xd8dbe0 },
     { id: 'velo-orange-threadless-26', late: true, brand: 'Velo Orange', name: 'threadless, 26.0', kind: 'threadless', steerer: 1.125, clamp: 26, length: 90, rise: 6, angles: [6, 17], color: 0xd8dbe0 },
     { id: 'cinelli-1a-drilled', late: true, drilled: true, brand: 'Cinelli', name: '1A quill, drilled out', year: 1975, kind: 'quill', steerer: 1, clamp: 26, length: 100, rise: -17, saves: 30, color: 0xd8dbe0 },
+    { id: 'raleigh-alloy-stem', late: true, brand: 'Raleigh', name: 'alloy quill, 1"', year: 1974, kind: 'quill', steerer: 1, clamp: 25.4, length: 90, rise: -17, color: 0xc9cdd3 },
   ],
 
   // Quill adapters: a quill that goes down into a threaded steerer (quill: the steerer's size, inches) with a top the size of a
@@ -1815,11 +1837,14 @@ export function why(slot, part, build) {
     const mounts = mountsOf(frame, build), posts = modsOf(frame, build).posts, v = part.type === 'v' || part.type === 'mini-v';
     if (part.type === 'disc' && mounts === 'rim') return 'disc brake: the frame has no disc mounts (a framebuilder can braze them on)';
     if (part.type !== 'disc' && mounts === 'disc') return 'rim brake: the frame has disc mounts only';
+    if (mounts === 'bolt' && !part.center) return part.type === 'disc' ? 'disc brake: the frame has no disc mounts' : 'needs brake posts: this frame is only drilled for a brake through the crown';
+    if (part.center && mounts !== 'bolt') return 'centerpull: needs a frame drilled for one, with no brake posts in its way';
     if (v && converted(frame, build) && !posts) return 'V-brake: its pads can\'t reach 12.5 mm up to the 650b rim (cantilevers can, or a framebuilder can move the posts)';
     if (v && posts && !converted(frame, build)) return 'V-brake: the posts were moved up for 650b, and its pads can\'t reach down to a 26" rim';
     if (part.hydraulic && barKind(on('bars')) === 'drop') return 'hydraulic: its levers are for flat bars';
     return null;
   }
+  if (slot === 'tyres' && (part.bead ?? 0) !== (on('rims').bead ?? 0)) return part.bead ? '27-inch: 8 mm bigger round than a 700c rim' : 'a 27-inch rim: it is 8 mm bigger round than this tire';
   if (slot === 'rims') return frame.wheelF && !part.sizes.includes(frame.wheelF) ? `not made in ${wheelName(frame.wheelF)}, for the front wheel`
     : !part.sizes.includes(wheelOf(frame, build)) ? `not made in ${wheelName(wheelOf(frame, build))}`
     : part.fat && !frame.fatTyres ? 'a fat bike rim: the frame and fork have no room for it'

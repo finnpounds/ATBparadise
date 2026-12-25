@@ -186,3 +186,6 @@ Frames, wheels, drivetrain, brakes, cables, stems, tyres, colours, framebuilding
   bent wheel, wear rotors instead of rims, and keep their bite in the wet (`wetBrake`). Doubles are cranks with two rings and
   2x front derailleurs (small `capacity`). Headset (Cockpit tab) matches the steerer; chainring bolts and crank caps (Drivetrain
   tab; caps match the crank's `spindle`) are looks only.
+- The 1974 Raleigh Super Course and its parts (Finn, 2026-12-25: "seven owners sounds great. build that out"; the bike and every number are Claude's): a frame and thirteen parts for the story [Seven Owners](owners.md), all `late`, and in Explore like any other.
+  Two new rules. 27-inch rims and tires (`bead: 27`, 630 mm) take only each other: 700c is 8 mm smaller round. Centerpull brakes (`center: true`) go on a frame drilled through the crown (`mounts: 'bolt'`) and on no other, and that frame takes nothing else yet.
+  Source: sheldonbrown.com/retroraleighs/supercourse.html for what it came with; the frame's shape, the freewheel's cogs, the bolt circle and the weights are guesses, marked in catalogue.js. How it rides is not felt by Finn.

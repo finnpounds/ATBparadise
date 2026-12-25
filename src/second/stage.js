@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { choose } from '../cloud.js';
 import { AGAIN } from '../maps.js';
 import { seen } from './save.js';
+import { title } from './story.js';
 import { pickScene } from './pick.js';
 
 const CSS = `
@@ -157,12 +158,12 @@ export function createStage({ renderer, scene, camera, sound, input, onMenu }) {
       paused = true;
       sound?.quiet?.();
       if (AGAIN) {                                                 // a scene being watched again: there is nothing after it to skip to
-        if (await choose('Second Best Day Ever', '', [['Carry on'], ['Stop watching']], '', { back: 0 }) === 1) return onMenu();
+        if (await choose(title(), '', [['Carry on'], ['Stop watching']], '', { back: 0 }) === 1) return onMenu();
         paused = false; return;
       }
       for (let at = 0; ;) {
         const old = seen(), rows = [['Carry on'], ['Skip this part'], ...(old.length ? [['Watch a scene again', 'Any you have seen. You come back to the start of this part']] : []), ['Main menu', 'The story remembers where you are']];
-        const pick = await choose('Second Best Day Ever', '', rows, '', { back: 0, start: at });
+        const pick = await choose(title(), '', rows, '', { back: 0, start: at });
         if (pick === rows.length - 1) return onMenu();
         if (pick === 2) { at = 2; await pickScene('story'); continue; }
         if (pick === 1) skip = true;

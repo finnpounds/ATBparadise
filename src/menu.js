@@ -3,7 +3,7 @@
 // before any island is made (cloudboot.js), once a visit: a reload, a crossing, a friend's ride or a shared bike goes straight on.
 // Main menu on the pause menu comes back to it. A save is what saves.js keeps under one ending (maps.js slotTag); a pick that isn't
 // what this page loaded for starts the page again, which costs nothing yet. Test tabs have one save and no menu.
-import { MAPS, MAP_ID, TEST, SLOT, SLOTS, slotTag, mapOf, useSlot, SECOND, STORY_SLOT, SECOND_ON } from './maps.js';
+import { MAPS, MAP_ID, TEST, SLOT, SLOTS, slotTag, mapOf, useSlot, SECOND, STORY_ID, STORY_SLOT, SECOND_ON, OWNERS_ON, tellStory } from './maps.js';
 import { played, clearSave, riderKey, loadSaves, splitState } from './saves.js';
 import { choose, download, newGame } from './cloud.js';
 import * as US from './units.js';
@@ -50,7 +50,7 @@ async function front() {
     const pick = await choose('', '', [
       ['Explore', `Carry on with ${nameOf(now)}: ${about(now)}`],
       ['Saves', 'Play another, start a new one, rename or delete'],
-      ...(SECOND_ON ? [['Stories', 'Second Best Day Ever']] : [])], '', { head });
+      ...(SECOND_ON ? [['Stories', OWNERS_ON ? 'Second Best Day Ever, and Seven Owners' : 'Second Best Day Ever']] : [])], '', { head });
     if (pick === 0) return now;
     if (pick === 2) { await stories(); continue; }
     const slot = await saves(now);
@@ -61,7 +61,18 @@ async function front() {
 // The stories. Picking one starts the page again as that story (maps.js SECOND); Main menu, on its pause card, comes back here. It has three
 // saves too (second/save.js): starting again, or going back to a chapter, takes an empty one if there is one, so where you were is kept.
 async function stories() {
-  const S = await import('./second/save.js'), { chapters } = await import('./second/seen.js'), title = 'Second Best Day Ever';
+  for (let at = STORY_ID === 'owners' ? 1 : 0; ;) {
+    if (OWNERS_ON) {
+      at = await choose('Stories', '', [['Second Best Day Ever', 'Twelve chapters, one winter'], ['Seven Owners', 'One bike, from 1974 to now. The first chapter; more are coming'], ['Back']], '', { start: at, back: 2 });
+      if (at === 2) return;
+      tellStory(['second', 'owners'][at]);
+    }
+    await tale(STORY_ID === 'owners' ? 'One bike, from 1974 to now, and everybody who had it. A controller is best.' : 'Twelve chapters, one winter. A controller is best.');
+    if (!OWNERS_ON) return;
+  }
+}
+async function tale(about) {
+  const S = await import('./second/save.js'), { chapters } = await import('./second/seen.js'), title = (await import('./second/story.js')).title();
   const said = n => S.begun(n) ? S.reached(n) ?? (S.load(n).part === 'over' ? 'Finished' : 'Just begun') : 'Empty';
   // Which save a new start goes in: an empty one, or the one you say. null for none.
   const room = async what => {
@@ -81,7 +92,7 @@ async function stories() {
   };
   let n = S.begun(STORY_SLOT) ? STORY_SLOT : SLOTS.find(S.begun);
   if (!n) {                                                                  // nothing begun, though scenes seen in a save since started over may still be watched
-    const old = S.seen().length, k = await choose(title, 'Twelve chapters, one winter. A controller is best.', [['Start'], ...(old ? [['Watch a scene again']] : []), ['Back']], '', { back: old ? 2 : 1 });
+    const old = S.seen().length, k = await choose(title, about, [['Start'], ...(old ? [['Watch a scene again']] : []), ['Back']], '', { back: old ? 2 : 1 });
     if (k === 0) { S.restart(STORY_SLOT); await S.play(STORY_SLOT); }
     if (k === 1 && old) await (await import('./second/pick.js')).pickScene('menu');
     return;

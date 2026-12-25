@@ -1,7 +1,9 @@
 // What of Second Best Day Ever has been seen, and how things stood at any point of it: every step in order, with a name for the ones that can
 // be watched again (none for a stretch that is only riding about), and which small notes (save.js note) are left where. No browser in here:
 // check.mjs holds both tables against the chapters' files, so a new step or a new note has to be put in them.
-import { STORY, partOf } from './story.js';
+import { STORY_ID } from '../maps.js';
+import { story, partOf } from './story.js';
+import { OWNERS_STEPS, OWNERS_WRITES } from '../owners/story.js';
 
 export const STEPS = {
   morning: [['wake', 'Waking up'], ['stand', 'The bike on the stand'], ['kendama', 'The porch'], ['gate', 'The gate']],
@@ -21,22 +23,23 @@ export const STEPS = {
   nottoday: [['window', 'His window'], ['there'], ['top', 'The top of the corner'], ['first', 'That evening']],
   best: [['hand', 'The cast comes off'], ['street', 'Down the street'], ['lake', 'The lake'], ['disc', 'One disc, right-handed'], ['sky', 'The evening'], ['corner', 'The corner, again'], ['end', 'Who is still there'], ['next', 'The next morning'], ['out', 'Everybody'], ['still', 'Just standing here'], ['open']],
 };
-const LINE = STORY.flatMap(p => STEPS[p.id].map(([step, name]) => ({ part: p.id, step, name, chapter: p.name })));
+// Every step of the story being told (maps.js STORY_ID), in a row.
+const lines = {}, LINE = () => lines[STORY_ID] ??= story().flatMap(p => (STORY_ID === 'owners' ? OWNERS_STEPS : STEPS)[p.id].map(([step, name]) => ({ part: p.id, step, name, chapter: p.name })));
 // Where a step comes in the whole of it; a part with no step, or one that is not known, is its first.
 export function place(part, step) {
-  const i = LINE.findIndex(q => q.part === part && q.step === step);
-  return i < 0 ? LINE.findIndex(q => q.part === part) : i;
+  const i = LINE().findIndex(q => q.part === part && q.step === step);
+  return i < 0 ? LINE().findIndex(q => q.part === part) : i;
 }
 // How far a save has got, at its furthest. Once it is over there is no part to it, only the last one it had.
 export function furthest(s) {
-  const over = s.part === 'over' || s.part === 'end', last = over && LINE.findLastIndex(q => q.part === (s.last ?? 'hill'));
+  const over = s.part === 'over' || s.part === 'end', last = over && LINE().findLastIndex(q => q.part === (s.last ?? 'hill'));
   return Math.max(over ? last + 1 : place(s.part, s.step), s.far ? place(s.far.part, s.far.step) : -1);
 }
-export const at = i => LINE[i] && { part: LINE[i].part, step: LINE[i].step };
+export const at = i => LINE()[i] && { part: LINE()[i].part, step: LINE()[i].step };
 // The scenes there are to watch again: the ones behind the furthest it has been.
-export const scenes = s => LINE.slice(0, Math.max(0, furthest(s))).filter(q => q.name);
+export const scenes = s => LINE().slice(0, Math.max(0, furthest(s))).filter(q => q.name);
 // The chapters a save can go back to, each at its first part. Not the first: that is starting again.
-export const chapters = s => STORY.filter((p, i) => i && STORY[i - 1].name !== p.name && p.name !== STORY[0].name && place(p.id) <= furthest(s));
+export const chapters = s => story().filter((p, i) => i && story()[i - 1].name !== p.name && p.name !== story()[0].name && place(p.id) <= furthest(s));
 
 // The notes, each with where it is written, in order, and what is written if that is always the same.
 export const WRITES = {
@@ -55,11 +58,11 @@ export const KEPT = ['bench', 'rounds'];      // who has been on the bench, the 
 const WISHES = { one: 0, two: 1, three: 2, smoke: 3, four: 3, five: 4 };
 // The notes as they stood when that step began: nothing from it or from after it.
 export function notesAt(notes, part, step) {
-  const here = place(part, step), out = {}, wished = here < place('wish') ? 0 : partOf(part).id === 'wish' ? WISHES[LINE[here].step] ?? 5 : 5;
+  const here = place(part, step), out = {}, wished = here < place('wish') ? 0 : partOf(part).id === 'wish' ? WISHES[LINE()[here].step] ?? 5 : 5;
   let n = 0;
   for (const [k, v] of Object.entries(notes)) {
     if (k.startsWith('did-')) { if (n++ < wished) out[k] = v; continue; }
-    const w = WRITES[k];
+    const w = (STORY_ID === 'owners' ? OWNERS_WRITES : WRITES)[k];
     if (!w) { out[k] = v; continue; }
     const been = w.filter(q => place(q[0], q[1]) < here);
     if (!been.length) continue;

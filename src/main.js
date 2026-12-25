@@ -282,6 +282,7 @@ const sun = new THREE.DirectionalLight(0xfff0d0, 2.4);
 const RAIN_N = 700, rainPos = new Float32Array(RAIN_N * 6);
 for (let i = 0; i < RAIN_N; i++) { const x = (Math.random() - 0.5) * 40, y = Math.random() * 20, z = (Math.random() - 0.5) * 40; rainPos.set([x, y, z, x + 0.05, y - 0.5, z], i * 6); }
 const rainGeo = new THREE.BufferGeometry(); rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+const ROOFS = world.BRIDGES.filter(b => !b.high && !b.draw && !b.style);   // the covered bridges: no rain falls in one
 const rain = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: 0xc8d4dc, transparent: true, opacity: 0 }));
 rain.frustumCulled = false; rain.visible = false;
 scene.add(rain);
@@ -4539,6 +4540,11 @@ function fallNow(dt) {
       P[i + 1] = wrap(P[i + 1] - fall - dy - 10, 10) + 10;
       P[i + 3] = P[i] + sx; P[i + 4] = P[i + 1] - 0.5; P[i + 5] = P[i + 2] + sz;
     }
+    for (const r of ROOFS) {
+      if (Math.hypot(r.a[0] - c.x, r.a[1] - c.z) > r.len + 30) continue;
+      const s = Math.sin(r.heading), k = Math.cos(r.heading), top = Math.max(r.ya, r.yb) + 4.5 - (c.y - 8);
+      for (let i = 0; i < P.length; i += 6) { const x = P[i] + c.x - r.a[0], z = P[i + 2] + c.z - r.a[1], u = x * s + z * k; if (P[i + 4] < top && u > -0.4 && u < r.len + 0.4 && Math.abs(x * k - z * s) < r.w / 2 + 0.5) { P[i + 3] = P[i]; P[i + 4] = P[i + 1]; P[i + 5] = P[i + 2]; } }
+    }
     rainGeo.setDrawRange(0, Math.ceil(RAIN_N * Math.min(1, 0.25 + 0.8 * falling)) * 2);   // a drizzle is fewer drops, a storm all of them
     rainGeo.attributes.position.needsUpdate = true;
     rain.position.set(c.x, c.y - 8, c.z);
@@ -6089,7 +6095,7 @@ if (SECOND) {
     me: () => { const w = activities.standing(); return w ? { ...w, y: activities.walker()?.position.y ?? world.height(w.x, w.z) } : bike; }, month: m => { state.year = m; state.settings.seasons = 'still'; },
     // The game's own bike and finds, there or not. on: a build to be riding, or the one you have.
     game(on, build = null) { put(on); if (on) { camera.fov = FOV0; camera.updateProjectionMatrix(); if (build) state.build = build; bike.onStand = false; refit(); firstFrame = true; cruise = false; } else { if (activities.busy()) activities.bring(); bikeMesh.removeFromParent(); } },
-    dark: () => 1 - daylight().day, lifts: () => moveChairs(performance.now()), clock: h => { sceneClock = h; skyFresh = true; }, fire: f => { secondFire = f; }, sun: f => { sunWrong = f; skyFresh = true; }, flakes: k => { snowFalls = k; }, sunset: k => { sunsetIs = k; }, freshSky: () => { skyFresh = true; }, see: k => seeing.wish(k), near: close => { const n = close ? 0.03 : NEAR0; if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } },
+    dark: () => 1 - daylight().day, lifts: () => moveChairs(performance.now()), clock: h => { sceneClock = h; skyFresh = true; }, fire: f => { secondFire = f; }, sun: f => { sunWrong = f; skyFresh = true; }, flakes: k => { snowFalls = k; }, sunset: k => { sunsetIs = k; }, freshSky: () => { skyFresh = true; }, workDone: job => { finishJob(state, job); trailWork.finished(job); }, see: k => seeing.wish(k), near: close => { const n = close ? 0.03 : NEAR0; if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } },
     air: (dt, going) => { hearWorld(dt); fallNow(dt); trailFx.frame(dt, going ? undefined : camera.position); skyNow(dt, going); seasonNow(dt); } });
 }
 // The cat's rounds, on Homespoke (catwalk.js): the story says when it is out, and it is out by itself without one.

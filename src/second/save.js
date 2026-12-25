@@ -3,12 +3,12 @@
 // under the same ending (maps.js storyTag), so no save of Explore's is touched. The first has the keys it had when there was only one.
 // A scene watched again (Finn, the same day: "a cutscene replay feature in settings for ones you've seen") is played in a fourth, `again`: a copy
 // of the save it is from, as things stood then, thrown away as the scene ends (goBack). So nothing done in one can reach the story.
-import { TEST, SLOTS, AGAIN, STORY_SLOT, storyTag, slotTag, playSecond, useStory, playAgain, MAPS } from '../maps.js';
+import { TEST, SLOTS, AGAIN, STORY_SLOT, storyKey, storyTag, playSecond, useStory, playAgain, MAPS } from '../maps.js';
 import { keyFor, riderKey, clearSave } from '../saves.js';
 import { partOf, after } from './story.js';
 import { furthest, scenes, at, notesAt } from './seen.js';
 
-const NOW = AGAIN ? 'again' : STORY_SLOT, key = n => 'altbike.second' + TEST + (n === 'again' ? '~again' : slotTag(n));
+const NOW = AGAIN ? 'again' : STORY_SLOT, key = storyKey;   // which of the two stories: maps.js STORY_ID
 export const load = (n = NOW) => { try { return JSON.parse(localStorage.getItem(key(n))) ?? {}; } catch { return {}; } };
 const store = (s, n = NOW) => { try { localStorage.setItem(key(n), JSON.stringify(s)); } catch { /* a full or private browser: it just starts over */ } };
 const far = s => at(furthest(s)) ?? s.far;                 // past the end of it all there is no step: `last` says so

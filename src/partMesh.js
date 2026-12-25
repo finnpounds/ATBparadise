@@ -454,7 +454,7 @@ const SADDLE = {
   'brooks-b67': { shape: 'leather', rivets: 'steel', springs: true }, 'brooks-flyer': { shape: 'leather', rivets: 'steel', springs: true },
   'brooks-swift': { shape: 'leather', rivets: 'copper' }, 'selle-san-marco-regal': { shape: 'leather', rivets: 'big' },
   'gilles-berthoud-aspin': { shape: 'leather', rivets: 'steel' }, 'selle-anatomica-x1': { shape: 'leather', rivets: 'steel', slot: true },
-  'brooks-c17': { shape: 'cambium' }, 'brooks-c15': { shape: 'cambium' }, 'brooks-team-pro': { shape: 'leather', rivets: 'big' },
+  'brooks-c17': { shape: 'cambium' }, 'brooks-c15': { shape: 'cambium' }, 'brooks-team-pro': { shape: 'leather', rivets: 'big' }, 'brooks-b17-narrow': { shape: 'leather', rivets: 'steel' },
   'selle-italia-flite': { shape: 'padded', thin: true, kick: 0.25 }, 'selle-italia-turbo': { shape: 'padded', kick: 0.1 },
   'selle-san-marco-rolls': { shape: 'padded', kick: 0.15 }, 'wtb-sst': { shape: 'padded', kick: 0.3 },
   'wtb-rocket-v': { shape: 'padded', kick: 0.55 }, 'wtb-speed-v': { shape: 'padded', kick: 0.4 },
@@ -475,7 +475,7 @@ const SHELL = { cup: [[0, 11.5], [0.5, 11.5], [0.78, 14.5], [0.93, 16.5]], tube:
 const HUBLOOK = { 'chris-king-classic': 'waist', 'chris-king-iso-disc': 'waist', 'white-industries-mi5': 'waist', 'white-industries-xmr': 'waist',
   'white-industries-eno-eccentric': 'waist', 'phil-wood-track': 'tube', 'phil-wood-touring-135': 'tube', 'phil-wood-disc-135': 'tube', 'ringle-super-bubba-boost': 'waist', 'surly-ultra-new-135': 'tube', 'suntour-xc-pro-hub': 'tube', 'salsa-mukluk-177': 'tube',
   'hope-pro-4': 'step', 'hope-pro-2-evo': 'step', 'hope-fatsno-177': 'step', 'hope-fatsno-197': 'step', 'industry-nine-hydra': 'step', 'onyx-vesper': 'step' };
-const FLANGE = { 'hope-pro-4': 0.031, 'chris-king-classic': 0.0255, 'industry-nine-hydra': 0.029, 'onyx-vesper': 0.03, 'white-industries-mi5': 0.026, 'phil-wood-touring-135': 0.0295, 'phil-wood-disc-135': 0.033 };
+const FLANGE = { 'normandy-high-flange': 0.0325, 'hope-pro-4': 0.031, 'chris-king-classic': 0.0255, 'industry-nine-hydra': 0.029, 'onyx-vesper': 0.03, 'white-industries-mi5': 0.026, 'phil-wood-touring-135': 0.0295, 'phil-wood-disc-135': 0.033 };
 
 // Drivetrain looks by group. A part's id minus its slot suffix (-rd, -fd, -cranks, -shifters) is the key.
 // rd: the rear derailleur's family, its shape in the RD table; fd: the front one's kind ('old', 'sleek', 'side', 'road');
@@ -500,6 +500,7 @@ const LOOK = {
   'suntour-xc-pro': { rd: 'suntour', plate: BLACK, label: true, body: 0xc9cdd3, cage: 0xb4b8bf, pulley: 0xa9adb3, arm: 'forged', thumb: 'suntour' },
   'suntour-xc-comp': { rd: 'suntour', plate: BLACK, label: true, arm: 'forged', thumb: 'suntour' },
   'suntour-power-ratchet': { thumb: 'suntour' },
+  'simplex-prestige': { fd: 'road', rd: 'campy', ink: '#c8412f', plate: 0x202023, body: 0x202023, cage: 0xb9bcc2, label: true }, 'raleigh-52-40': { arm: 'forged' },
   'sram-esp-9': { rd: 'sram', plate: 0x34363b, body: 0x34363b, cage: 0xb9bcc2 },
   'microshift-advent-x': { rd: 'shadow', plate: 0x8a8d93, clutch: true, gold: true },
   'shimano-cues-u6000': { rd: 'shadow', plate: 0x3a3a3e, clutch: true, arm: 'hollow' },
@@ -1411,11 +1412,17 @@ export function roadLever(part, M) {
   };
   // The rubber hood: one moulded piece seen from the side, low at the bar, rising to a rounded horn in front.
   const hs = new THREE.Shape();
+  if (part.top) {                          // an old one: a slim body of bare alloy, a rubber half hood behind it, the cable's stop on its top
+    hs.moveTo(-0.004, -0.007); hs.lineTo(0.046, -0.006); hs.quadraticCurveTo(0.054, 0, 0.05, 0.012); hs.quadraticCurveTo(0.047, 0.021, 0.036, 0.021); hs.lineTo(-0.004, 0.017); hs.closePath();
+    turned(g, c, [[-0.003, 0], [-0.003, 0.0052], [0.006, 0.0052], [0.008, 0.0038], [0.008, 0]].map(([h, q]) => [h, q]), [0, 0.0225, 0.04], 12, [0, 0, Math.PI / 2]);
+  } else {
   hs.moveTo(-0.01, -0.008); hs.lineTo(0.042, -0.008); hs.quadraticCurveTo(0.054, -0.004, 0.055, 0.014);
   hs.quadraticCurveTo(0.057, 0.036, 0.048, 0.04); hs.quadraticCurveTo(0.04, 0.042, 0.036, 0.032);
   hs.quadraticCurveTo(0.03, 0.024, 0.014, 0.024); hs.quadraticCurveTo(-0.004, 0.024, -0.01, 0.014);
   hs.quadraticCurveTo(-0.014, 0.004, -0.01, -0.008);
-  const hg = side(hs.getPoints(8).map(p => [p.x, p.y]), 0.026, 0.0055, hood).geometry, hq = hg.attributes.position;
+  }
+  if (part.top) side([[-0.008, -0.009], [0.018, -0.0085], [0.014, 0.019], [-0.008, 0.018]], 0.021, 0.004, M(0x6d4a30));
+  const hg = side(hs.getPoints(8).map(p => [p.x, p.y]), part.top ? 0.017 : 0.026, part.top ? 0.003 : 0.0055, part.top ? c : hood).geometry, hq = hg.attributes.position;
   for (let i = 0; i < hq.count; i++) hq.setX(i, hq.getX(i) * (1 - 0.35 * Math.max(0, Math.min(1, (hq.getY(i) + 0.008) / 0.05))));   // narrower toward the top
   hg.computeVertexNormals();
   put(g, new THREE.CylinderGeometry(0.0028, 0.0028, 0.03, 8), steel, [0, 0.002, 0.046], [0, 0, Math.PI / 2]);   // the pivot
@@ -1601,8 +1608,10 @@ const shrink = (pts, k) => {               // a polygon pulled in toward its cen
 // or noodle's wire on up (the bike draws its own, to the hanger or the lever). PAD_UP: the pads sit this far up from the posts.
 export const PAD_UP = 0.03, CANTI_WIDE = part => CANTI[pid(part)] === 'wide';
 // cap: the colour of the end cap on the main wire's tail (the bike's ferrules and ends), or none drawn.
-export function brakeSet(part, M, { boss: bossX = 0.045, face = 0.0265, cable = true, yoke: yokeAt = null, stand = 0, cap = null } = {}) {
+// top: how high the tyre's top stands above the origin, which a centerpull has to reach over.
+export function brakeSet(part, M, { boss: bossX = 0.045, face = 0.0265, cable = true, yoke: yokeAt = null, stand = 0, cap = null, top = 0.058 } = {}) {
   const g = new THREE.Group(), c = M(part.color ?? SILVER), dark = M(BLACK), steel = M(STEEL), wire = M(0x55585e), bright = M(0xd8dbe0);
+  if (part.center) return bake(centerpull(g, part, { c, dark, steel, wire, bright, M }, { face, cable, yoke: yokeAt ?? v(0, CENTER_YOKE, 0), stand, cap, top }));
   if (part.type === 'disc') {
     g.add(rotor({ size: 160, mount: '6-bolt', style: 'round' }, M));
     g.add(discCaliper(part, M, { R: 0.08 }));
@@ -1703,6 +1712,34 @@ export function brakeSet(part, M, { boss: bossX = 0.045, face = 0.0265, cable = 
     if (cap != null) wireTail(g, wire, M(cap), [v(R(-0.045), h, 0), v(R(-0.054), h - 0.001, 0.001), v(R(-0.061), h - 0.008, 0.003), v(R(-0.063), h - 0.018, 0.004)]);
   }
   return bake(g);
+}
+
+// A centerpull (Weinmann's 999): a bridge bolted through the crown carries both arms on pivots over the tyre's shoulders. Each arm runs down
+// outside the tyre to its pad and up and out to the straddle wire, which pulls both up together. Shapes from memory of the real one.
+export const CENTER_YOKE = 0.142, CENTER_TIP = 0.112;
+function centerpull(g, part, { c, dark, steel, wire, bright, M }, { face, cable, yoke, stand, cap, top }) {
+  const hub = top + 0.016, px = 0.029;                                   // the bridge's height, and its pivots
+  rod(g, steel, 0.0035, v(0, hub, -0.02 - stand), v(0, hub, 0.012), 8);
+  plateXY(g, c, [[-px - 0.008, hub - 0.005], [-px - 0.004, hub + 0.008], [-0.008, hub + 0.012], [0.008, hub + 0.012], [px + 0.004, hub + 0.008], [px + 0.008, hub - 0.005], [px - 0.004, hub - 0.007], [0, hub - 0.003], [-px + 0.004, hub - 0.007]], -0.004, 0.006);
+  put(g, new THREE.CylinderGeometry(0.0055, 0.0055, 0.005, 6), bright, [0, hub, 0.004], [Math.PI / 2, 0, 0]);
+  for (const s of [-1, 1]) {
+    const pad = v(s * (face + 0.0035), PAD_UP, 0), eye = s * (face + 0.0135), tip = v(s * 0.05, CENTER_TIP, 0.004), P = s * px;
+    const line = [[eye, PAD_UP - 0.007, 0.0062], [eye + s * 0.002, PAD_UP + 0.01, 0.0058], [s * Math.max(Math.abs(eye) - 0.001, px + 0.006), (PAD_UP + hub) / 2 + 0.004, 0.0062], [P, hub, 0.0078], [s * 0.04, hub + 0.02, 0.0062], [tip.x, tip.y, 0.0046]];
+    const geo = new THREE.ExtrudeGeometry(new THREE.Shape(strap(line, FINE ? 10 : 5).map(([x, y]) => new THREE.Vector2(x, y))), { depth: 0.0055, bevelEnabled: false });
+    geo.translate(0, 0, s > 0 ? 0.0002 : 0.0006); put(g, geo, c);
+    put(g, new THREE.CylinderGeometry(0.005, 0.005, 0.004, 12), bright, [P, hub, 0.0078], [Math.PI / 2, 0, 0]);       // the pivot
+    const rub = [-1, -0.93, -0.45, 0, 0.45, 0.93, 1].map((t, i) => [v(pad.x, PAD_UP - 1.8 * (t * 0.02) ** 2, 0.003 + t * 0.02), 0.0074 * (i % 6 ? 1 : 0.72), 0.0112 * (i % 6 ? 1 : 0.72)]);
+    loft(g, M(0x8a3226), rub, v(1, 0, 0), 4.5, 12);                                                                 // red rubber in an open holder
+    loft(g, c, rub.map(([p, w, h]) => [p.clone().add(v(s * 0.0042, 0, 0)), w * 0.5, h * 1.08]), v(1, 0, 0), 4, 12);
+    rod(g, steel, 0.0026, pad, v(eye + s * 0.007, PAD_UP, 0.003), 6);
+    put(g, new THREE.CylinderGeometry(0.005, 0.005, 0.004, 6), steel, [eye + s * 0.0045, PAD_UP, 0.003], [0, 0, Math.PI / 2]);
+    ball(g, steel, 0.0034, [tip.x, tip.y, tip.z + 0.002]);
+    rod(g, wire, 0.0013, tip, yoke, 4);
+  }
+  box(g, bright, [0.016, 0.011, 0.006], [yoke.x, yoke.y, yoke.z]);
+  if (cable) rod(g, wire, 0.0018, yoke, yoke.clone().add(v(0, 0.06, 0)), 4);
+  if (cap != null) wireTail(g, wire, M(cap), [yoke.clone().add(v(0.002, -0.004, 0.001)), yoke.clone().add(v(0.002, -0.008, 0.006)), yoke.clone().add(v(0.002, -0.009, 0.012))]);
+  return g;
 }
 
 // ---- saddle ----
@@ -1927,6 +1964,8 @@ const FRAMELOOK = {
   'rivendell-hunqapillar': { joins: 'lugs', scheme: 'panels', second: 0x93301f, band: [0.6, 0.82], words: ['HUNQAPILLAR'], ink: 0xeee4c8, wordsAt: 0.6, twin: [0.66, 0.47] },
   // The Rivendell Platypus, from Rivendell's photos of a 2026 one: lugs, a cream head tube, a top tube that runs straight down to the middle of the seat tube (level: and
   // on from there, nearly level, as two thin stays to low on the seat stays, with a small bridge between them), its name in outlined serif letters.
+  // The 1974 Raleigh Super Course: lugs, bronze green, white letters with the seat tube's white panel (colors and lettering from memory of period photographs, a guess).
+  'raleigh-super-course-74': { joins: 'lugs', scheme: 'panels', second: 0xe9e4d2, band: null, words: ['RALEIGH'], wordsAt: 0.58, ink: 0xe9e4d2 },
   'rivendell-platypus': { joins: 'lugs', scheme: 'panels', second: 0xeee4c8, band: null, windows: true, step: 0.49, level: true, lowStays: 0.18, words: ['PLATYPUS'], wordsAt: 0.58, ink: 0xeee4c8, serif: 0x2c3560 },
 };
 export function frameLook(f) {

@@ -84,3 +84,5 @@ Making bikes and parts look like the real ones. Looks only, for the most part.
   one's inner end was as much as 2 cm inside the arm. A pedal is now placed from the arm's outer face (`eyeFace` and `pedalOut` in partMesh.js): a collar against the arm, bare axle, then the pedal, 5 mm of air at the least between
   its inner boss and the arm. Clip pedals sit 53 mm out from the arm to their middle. The feet follow the pedals, so the rider stands about 1.5 to 2.5 cm wider a side. check.mjs tries every pedal on every crank. The
   5 mm and 53 mm are guesses from how real ones look.
+- Down tube shifters are shifted by hand (2026-12-25, Claude's, for [Seven Owners](owners.md), on every bike that has them): the hand comes off the bar, down to the lever and back, in three quarters of a second (`u.dip` in bikeMesh.js poseBike). Not in the air. Centerpull brakes and brake levers with the cable
+  out of the top (`top`) are drawn too. Not seen by Finn.

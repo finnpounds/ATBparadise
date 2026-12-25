@@ -1,10 +1,14 @@
 // The parts of Second Best Day Ever, in the order they are played. Each is a file of its own, fetched when it is reached.
 //   kind 'set'    plays on a canvas of its own before any world is made (his room, the little world): play(how) returns a promise.
 //   kind 'world'  plays in the island (outdoors.js): the file gives steps(D), a list of { id, *run() }, and may give start(D, step), where to be set down.
+//   fresh: the game's save begins again with it, however it was left.
 // ids are in people's saves: add parts, never rename one. A part on its way in has soon: true; the story stops before the first of those.
-export const STORY = [
+import { STORY_ID } from '../maps.js';
+import { OWNERS } from '../owners/story.js';
+
+const SECOND = [
   { id: 'morning', name: 'Chapter 1: The day', kind: 'set', play: async how => (await import('./room.js')).playRoom('morning', how) },
-  { id: 'day', name: 'Chapter 1: The day', kind: 'world', load: () => import('./day.js') },
+  { id: 'day', name: 'Chapter 1: The day', kind: 'world', load: () => import('./day.js'), fresh: true },
   { id: 'desk', name: 'Chapter 2: Bloop', kind: 'set', play: async how => (await import('./room.js')).playRoom('desk', how) },
   { id: 'hill', name: 'Chapter 2: Bloop', kind: 'set', play: async how => (await import('./toy.js')).playToy(how) },
   { id: 'pile', name: 'Chapter 3: My bike', kind: 'set', play: async how => (await import('./ch3.js')).play(how) },
@@ -18,8 +22,12 @@ export const STORY = [
   { id: 'nottoday', name: 'Chapter 11: Not today', kind: 'world', load: () => import('./ch11.js') },
   { id: 'best', name: 'Chapter 12: Best day ever', kind: 'world', load: () => import('./ch12.js') },
 ];
+// The two stories told this way, and the one being told (maps.js STORY_ID, which the menu may change: tellStory).
+const TOLD = { second: { title: 'Second Best Day Ever', parts: SECOND }, owners: { title: 'Seven Owners', parts: OWNERS } };
+export const story = (id = STORY_ID) => TOLD[id].parts, title = (id = STORY_ID) => TOLD[id].title;
+export const STORY = SECOND;
 // Whether part `now` comes after part `id`.
-export const past = (id, now) => STORY.findIndex(p => p.id === now) > STORY.findIndex(p => p.id === id);
-export const partOf = id => STORY.find(p => p.id === id);
+export const past = (id, now) => story().findIndex(p => p.id === now) > story().findIndex(p => p.id === id);
+export const partOf = id => story().find(p => p.id === id);
 // The part after one: null at the end of what there is.
-export function after(id) { const p = STORY[STORY.findIndex(q => q.id === id) + 1]; return p && !p.soon ? p : null; }
+export function after(id) { const p = story()[story().findIndex(q => q.id === id) + 1]; return p && !p.soon ? p : null; }

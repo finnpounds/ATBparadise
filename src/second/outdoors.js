@@ -13,9 +13,10 @@ import { buildBike, poseBike, fuse } from '../bikeMesh.js';
 import { fine } from '../partMesh.js';
 import { stepTyres } from '../tyrespring.js';
 import { person, live, act } from '../peopleMesh.js';
-import { MAP_ID } from '../maps.js';
+import { MAP_ID, STORY_ID, mapOfPart } from '../maps.js';
 import * as US from '../units.js';
 import { PLACES } from './places.js';
+import { OWNERS_PLACES } from '../owners/places.js';
 import { keep, load, finish } from './save.js';
 import { settingsOf, leave } from './boot.js';
 import { partOf, after, past } from './story.js';
@@ -35,7 +36,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
 export async function playWorld(host) {
   const { scene, camera, renderer, sound, touch, state, world, bike: b, clock, air, updateTiles, putBike, near } = host, { height } = world;
-  const settings = settingsOf(), P = PLACES[MAP_ID], input = createInput({ settings, touch }), rand = Math.random;
+  const settings = settingsOf(), P = (STORY_ID === 'owners' ? OWNERS_PLACES : PLACES)[MAP_ID], input = createInput({ settings, touch }), rand = Math.random;
   const S = createStage({ renderer, scene, camera, sound, input, onMenu: leave });
   const wear = document.createElement('style'); wear.textContent = 'body.second #touch{z-index:62} body.second #touch .top button:not(:last-child){display:none} body.touching #second .count{bottom:auto;top:16vh} #second .go{display:inline-block;background:#14161acc;border-radius:99px;padding:.45em 1em;text-shadow:none} #second .go i{font-style:normal;color:#ffe27a;margin-left:.7em} #second .way{display:inline-block;margin-right:.6em;font-size:1.25em;line-height:1;vertical-align:-.18em}'; document.head.append(wear);
   Object.assign(state.settings, { daynight: false });
@@ -43,14 +44,16 @@ export async function playWorld(host) {
   const cam = V(0, 0, 0), aim = V(0, 0, 0);
   let build = normalise({ ...HIS_BIKE, cargo: 'wald-137' }), tune = tuneFor(build);
   b.tune = tune; b.wind = [0, 0]; b.auto = settings.auto !== false;
-  const make = on => { const g = fine(true, () => buildBike(build, { rider: on, who: HIS })); fuse(g); scene.add(g); return g; };
+  // A part of the story may have a rider and a bike of its own: its file exports rider ({ who, bike, mark }: mark(g) is given the bike as drawn, for a scratch).
+  let who = HIS, mark = null;
+  const make = on => { const g = fine(true, () => buildBike(build, { rider: on, who })); mark?.(g); fuse(g); scene.add(g); return g; };
   let m, bare, seats;
   const dress = parts => { m?.removeFromParent(); bare?.removeFromParent(); build = normalise(parts); tune = tuneFor(build); b.tune = tune; m = make(true); bare = make(false); seats = [m, bare].map(g => { let s = null; g.traverse(o => { if (o.userData.basket && !s) s = o; }); return s; }); };
   dress(build);
-  const D = { S, P, V, lerp, clamp, wrap, ease, world, height, input, sound, scene, camera, b, get m() { return m; }, get bare() { return bare; }, get build() { return build; }, state, clock, host, rand, act, HIS, TOWN, CITY, get build1() { return build; }, cam, aim, near };
+  const D = { S, P, V, lerp, clamp, wrap, ease, world, height, input, sound, scene, camera, b, get m() { return m; }, get bare() { return bare; }, get build() { return build; }, state, clock, host, rand, act, HIS, get who() { return who; }, TOWN, CITY, get build1() { return build; }, cam, aim, near };
 
   // What he rides from here on, in scenes the story holds: a build's parts (HIS_BIKE unless a part says else).
-  D.dress = (parts = { ...HIS_BIKE, cargo: 'wald-137' }) => { const was = shown; dress(parts); D.show(was); };
+  D.dress = (parts = { ...HIS_BIKE, cargo: 'wald-137' }, by = {}) => { const was = shown; who = by.who ?? who; mark = 'mark' in by ? by.mark : mark; dress(parts); D.show(was); };
 
   // ---- Buttons on the glass: a riding set, a kendama set, or none and the whole screen is the button. ----
   D.buttons = kind => { S.fingers = !!kind; touch.layout(kind === 'ride' ? null : kind || 'none'); document.getElementById('touch')?.style.setProperty('display', kind ? '' : 'none'); };
@@ -84,6 +87,8 @@ export async function playWorld(host) {
     }
     return out;
   };
+  // A marked way with a trunk down across it: the trunk is sawn out, and stays so in this save.
+  D.sawn = way => { world.DEADFALL.forEach((d, i) => { if (!d.cleared && way.some(q => Math.hypot(q[0] - d.x, q[1] - d.z) < 5)) host.workDone({ kind: 'deadfall', i }); }); return way; };
   D.wayTo = (to, prev, far = 100) => {
     if (to.route) return spread(to.route);
     const [, path] = world.nearestPath(to.x, to.z, q => (q.half ?? 1) >= 0.8), pts = [];
@@ -159,15 +164,17 @@ export async function playWorld(host) {
       off() { S.top(); chalk.removeFromParent(); g.dispose(); chalk.material.dispose(); },
     };
   };
-  D.rideTo = function* ({ way, lesson = null, within = 7, during = null, until = null, stop = true, name = '' }) {
+  // set: false: ridden on from where the bike is and as fast as it goes, with nothing set down first.
+  D.rideTo = function* ({ way, lesson = null, within = 7, during = null, until = null, stop = true, name = '', set = true }) {
     way = D.clear(way);
     const [ex, ez] = way[way.length - 1], start = () => { const q = way[Math.min(3, way.length - 1)]; D.place(way[0][0], way[0][1], D.toward(way[0][0], way[0][1], q[0], q[1])); D.show('ride'); };
-    D.way = way; start(); D.buttons('ride'); D.cat.on = 'basket';
+    D.way = way; if (set) start(); else D.show('ride'); D.buttons('ride'); D.cat.on = 'basket';
     let k = 0, t = 0, taught = !lesson; const guide = D.guide(way, name);
     for (;;) {
       const dt = yield; t += dt;
       const i = D.ride(dt); D.chase(dt);
       while (k < way.length - 1 && Math.hypot(way[k][0] - b.x, way[k][1] - b.z) < 11) k++;           // the next bit of the way
+      for (let j = Math.min(way.length - 1, k + 25); j > k; j--) if (Math.hypot(way[j][0] - b.x, way[j][1] - b.z) < 8) k = j;   // swung wide past it: go by what is near, or the arrow points back
       let near1 = Infinity; for (let j = 0; j < way.length; j += 2) near1 = Math.min(near1, Math.hypot(way[j][0] - b.x, way[j][1] - b.z));
       const d = Math.hypot(ex - b.x, ez - b.z);
       guide.step(k);
@@ -253,6 +260,7 @@ export async function playWorld(host) {
   // The cat, aboard or on its own feet.
   let catT = 0, wasCat = V(0, 0, 0);
   const catStep = dt => {
+    if (STORY_ID !== 'second') { cat.root.visible = false; return; }   // the cat is his
     catT += dt;
     const c = D.cat;
     cat.root.visible = c.on !== 'away';
@@ -322,12 +330,12 @@ export async function playWorld(host) {
   // and only what a free stretch asks for on in it: extras: { weather: true, movie: true, radio: true, rounds: true, domino: true, cozy: ['sauna', ...] } (rounds: the cat's). 'all' is everything, for after the end.
   const COZY = ['sauna', 'balloon', 'market', 'bar', 'phone', 'leaves'];
   D.extras = (on = {}) => { const all = on === 'all'; window.homeWeather?.hold?.(!(all || on.weather)); window.movie?.on?.(all || !!on.movie); window.radio?.on?.(all || !!on.radio); window.rounds?.on?.(all || !!on.rounds); window.dominoStreet?.show(all || !!on.domino); for (const k of COZY) window.cozy?.open?.(k, all || !!on.cozy?.includes(k)); };
-  D.free = function* (run, { hour, month, bike = null, daynight = false, glove = null, extras = {}, bench = past('nobody', load().part), begin = null } = {}) {
+  D.free = function* (run, { hour, month, bike = null, daynight = false, glove = null, extras = {}, bench = STORY_ID === 'second' && past('nobody', load().part), begin = null } = {}) {
     if (hour !== undefined) clock(hour); if (month !== undefined) host.month(month);
     D.hush(); D.show('none'); D.cat.on = 'away'; D.buttons(null); S.hint(); S.top(); S.wide(false); near(false);
     const words = document.getElementById('touch'); words?.style.removeProperty('display');
     state.settings.daynight = daynight; free = S.quiet = true; document.body.classList.remove('second'); host.game(true, bike); input.done();
-    if (glove !== false) D.glove(glove);
+    if (glove !== false && STORY_ID === 'second') D.glove(glove);
     D.extras(extras);
     if (bench) S.par(sameBench(D));
     begin?.();                                              // how he is set down in it, before anything is seen: on his feet, in the air
@@ -350,9 +358,10 @@ export async function playWorld(host) {
   window.second = S; window.day = D;
   (async () => {
     for (let part = partOf(load().part); ; part = after(part.id)) {
-      if (part?.kind !== 'world') { part ? keep(part.id) : finish(); location.reload(); return; }   // his room, the little world: those play before any world is made (boot.js)
+      if (part?.kind !== 'world' || mapOfPart(part.id) !== MAP_ID) { part ? keep(part.id) : finish(); location.reload(); return; }   // his room, the little world: those play before any world is made (boot.js); or it is on another island
       if (load().part !== part.id) keep(part.id);
-      const { steps, start } = await part.load(), list = steps(D), from = load().step ?? list[0].id, s = start?.(D, from) ?? P.gate;
+      const { steps, start, rider } = await part.load(); if (rider) D.dress(rider.bike, { mark: null, ...rider });
+      const list = steps(D), from = load().step ?? list[0].id, s = start?.(D, from) ?? P.gate;
       D.show('none'); D.cat.on = 'away'; D.place(s.x, s.z, s.face ?? 0); S.look(ground(s.x, s.z, 2), D.off({ ...s, face: s.face ?? 0 }, 6, 0, 1)); S.dark = 1;
       await S.play(list, from, { each: id => { keep(part.id, id); D.buttons(null); D.show('none'); D.cat.on = 'away'; near(false); host.fire(null); drag.x = drag.y = drag.tap = 0; offers = []; }, playing: () => !!S.fingers && input.using === 'touch' });
       S.dark = 1;
