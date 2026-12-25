@@ -14,6 +14,7 @@ import { pages as passport, total as stampTotal, actsHere, LOCAL_ACTS } from './
 import { INK, START_ISLE } from './localbook.js';
 import { rideFirst, footFirst } from './views.js';
 import { DIALS, LEAST, STEP, strengthOf, dialsOf, measure } from './strength.js';
+import { feelLine } from './feel.js';
 import { PLACES as RADIO } from './radio.js';
 import * as US from './units.js';
 import { canFull, isFull, iPhone, fullscreen } from './screen.js';
@@ -77,14 +78,14 @@ function stampSVG({ id, name, who, at }, i, page) {
 }
 
 const mayGo = id => id === MAP_ID || isOpen(state, id, story(state));   // in a story game, only the islands open by now
-export function createSettings({ bike, sound, actions, triggers }) {
+export function createSettings({ bike, sound, actions, triggers, feelCard }) {
   const el = document.getElementById('settings');
   // Two cards: the pause menu (Esc or Options: resume, the map, missions, parts, settings, out of trouble) and the settings.
   el.innerHTML = `<div class="paused">
     <h2>Paused</h2>
     <p class="now"></p>
     <div class="menu"><button data-do="close">Resume</button><button data-do="missions">Missions</button><button data-do="map">Map</button><button data-do="parts">Parts</button><button data-do="passport">Passport</button><button data-do="tree">Skill tree</button><button data-do="tricks">Learn tricks</button><button data-do="daybook">Day book</button>
-      <button data-do="phone">Phone</button><button data-do="friends">Ride with friends</button><button data-do="settings">Settings and controls</button><button data-do="fullscreen">Full screen</button><button data-do="unstick">Stuck? Back to a path</button><button data-do="mainMenu">Main menu</button><button data-do="skip">Skip the first-ride lessons</button></div>
+      <button data-do="feel"></button><button data-do="phone">Phone</button><button data-do="friends">Ride with friends</button><button data-do="settings">Settings and controls</button><button data-do="fullscreen">Full screen</button><button data-do="unstick">Stuck? Back to a path</button><button data-do="mainMenu">Main menu</button><button data-do="skip">Skip the first-ride lessons</button></div>
     <small class="fulltip" hidden></small>
     <small class="tally"></small>
   </div><div class="passport" hidden>
@@ -106,6 +107,12 @@ export function createSettings({ bike, sound, actions, triggers }) {
       <small>Now and then a flat, a snapped chain or a loose stem out on the trail: rare, and mostly earned. Fix it with a tool roll, or get to a workshop.</small></label>
     <label>Bike comes to you <select data-opt="bikeCall">${Object.entries(CALLS).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
       <small>On foot, away from the bike. Skate style: Circle (or B on the keys) puts you on it right where you stand, and you can walk as far as you like. Held: B, or L2 with nothing in hand that aims, held half a second does it. Walk back: you go back to it, and it waits within 500 ft.</small></label>
+    <h3>Cornering, berms and the speed camera</h3>
+    <button data-do="feel"></button>
+    <small>Nine sliders on a small card at the side while you ride, so you feel a change in the next corner. The d-pad works them.</small>
+    <button data-do="feelCopy">Copy my settings as text</button>
+    <button data-do="feelReset">Back to how it came</button>
+    <small class="feelNow"></small>
     <h3>Rider strength</h3>
     <small class="legsNow"></small>
     ${DIALS.map(([id, name, most, says]) => `<label>${name} <input type="range" min="${LEAST}" max="${most}" step="${STEP}" data-opt="strength-${id}"> <b class="now-${id}"></b><small>${says}</small></label>`).join('')}
@@ -269,6 +276,8 @@ export function createSettings({ bike, sound, actions, triggers }) {
     opt('stickDead').value = sd; opt('stickCurve').value = sc;
     el.querySelector('.deadNow').textContent = `${Math.round(sd * 100)}%${sd === 0.12 ? ' (as it came)' : ''}`;
     el.querySelector('.curveNow').textContent = `${sc <= 1 ? 'linear' : sc < 1.5 ? 'a little gentle' : sc < 1.9 ? 'gentle' : 'very gentle'}${sc === 1.6 ? ' (as it came)' : ''}`;
+    for (const b of el.querySelectorAll('[data-do="feel"]')) b.textContent = feelCard.on() ? 'Put the feel sliders away' : 'Tune the feel as you ride';
+    el.querySelector('.feelNow').textContent = feelLine(state.settings);
     const legs = dialsOf(state.settings);
     for (const [id] of DIALS) { opt(`strength-${id}`).value = legs[id]; el.querySelector(`.now-${id}`).textContent = `${Math.round(legs[id] * 100)}%${legs[id] === 1 ? ' (as it came)' : ''}`; }
     const cs = state.settings.cardSize ?? 1;
@@ -483,6 +492,12 @@ export function createSettings({ bike, sound, actions, triggers }) {
     if (what === 'pageBack' || what === 'pageOn') { leaf += what === 'pageOn' ? 1 : -1; focus = what === 'pageOn' ? 1 : 0; drawPage(); return show(); }
     if (what === 'pause') { const from = view === 'full' ? 'settings' : 'passport'; showView('pause'); focus = Math.max(0, rows.findIndex(b => b.dataset.do === from)); return show(); }
     if (what === 'settings') { showView('full'); focus = 0; legsShow(); return show(); }
+    if (what === 'feel') { feelCard.open(!feelCard.on()); return api.close(); }
+    if (what === 'feelReset') { feelCard.reset(); return show(); }
+    if (what === 'feelCopy') {                       // (a browser copies on a click or a key, not always on a controller's press: the line is there to read)
+      const say = t => { el.querySelector('.feelNow').textContent = t; }, line = feelLine(state.settings);
+      return void Promise.resolve(navigator.clipboard?.writeText(line)).then(() => say(navigator.clipboard ? `Copied. ${line}` : line), () => say(`Click the button with the mouse to copy this. ${line}`));
+    }
     if (what === 'legsReset') { delete state.settings.strength; save(); legsShow(); return show(); }
     if (what === 'wear') { const faq = el.querySelector('.wearfaq'); faq.hidden = !faq.hidden; if (!faq.hidden) faq.scrollIntoView({ block: 'nearest' }); return; }
     if (what === 'fullscreen') {
