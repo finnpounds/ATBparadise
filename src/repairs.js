@@ -27,6 +27,7 @@ import { LOCH_RING } from './lochring.js';
 import { OLD_CHAINSTAY } from './oldchainstay.js';
 import { MONTE_CASSETTA } from './montecassetta.js';
 import { TALLSTEM } from './tallstem.js';
+import { PINCH_FLATS } from './pinchflats.js';
 import { locals } from './locals.js';
 import { PEOPLE } from './people.js';
 import { anglers } from './fishing.js';
@@ -36,16 +37,19 @@ import { prize } from './loot.js';
 import { quest } from './pay.js';
 import * as wren from './wren.js';
 import { TURNED } from './longway.js';
+import { SMALL as TABLE_SMALL } from './keys.js';
 
 export const PLACES = world.REPAIRS ?? null;
-export const CHAPTERS = [FIRST_DAY, THE_TECH, THE_CLOCK, LOCH_RING, OLD_CHAINSTAY, MONTE_CASSETTA, TALLSTEM];
+export const CHAPTERS = [FIRST_DAY, THE_TECH, THE_CLOCK, LOCH_RING, OLD_CHAINSTAY, MONTE_CASSETTA, TALLSTEM, PINCH_FLATS];
 export const CHAPTER = CHAPTERS.find(c => c.map === MAP_ID && c.orders.length) ?? null;
 // The islands the story is on now (map ids) besides this one: the stations put their lines first. A chapter can have several (longway.js), in
 // any order; one that is told is in s.late. s.chapter goes 1, 2, 2.5 (the first fork: two islands, either first), 3, 4: `at` is where on it a chapter begins, if not
 // at its number, and one of the long way round's can still be done any time after.
 export const lookFor = s => on(s) ? wren.elsewhere(s) : null;   // and, all of them told, the one Wren is on
-const from = c => c.at ?? c.n, now = (s, c) => c.n === 4 ? s.chapter >= from(c) && !s.late?.[c.map] : s.chapter === from(c);
-export const headedFor = s => CHAPTERS.filter(c => now(s, c) && c.map !== MAP_ID).sort((a, b) => (from(b) === s.chapter) - (from(a) === s.chapter)).map(c => c.map);
+const from = c => c.at ?? c.n, now = (s, c) => c.n === 4 ? s.chapter >= from(c) && !s.late?.[c.map] && (!c.outer || c.map === MAP_ID || !!s.isles?.includes(c.map)) : s.chapter === from(c);   // outer (keys.js): once its boat or train runs
+const rank = (s, c) => c.outer ? 2 : from(c) === s.chapter ? 0 : 1;       // the chapter you are up to, then one passed by, then the outer islands
+export const outer = s => CHAPTERS.filter(c => c.outer && s.isles?.includes(c.map)).map(c => c.map);   // of the outer islands, the ones a boat or train goes to
+export const headedFor = s => CHAPTERS.filter(c => now(s, c) && c.map !== MAP_ID).sort((a, b) => rank(s, a) - rank(s, b)).map(c => c.map);
 const ORDERS = CHAPTER?.orders ?? [];
 
 // A game with nothing in it yet starts on the first chapter; a later one begins the first time you get off on its island with the one
@@ -404,7 +408,7 @@ function pointer(s, who) {
 let SMALL = null;
 const BY_WREN = { id: 'wrenchat', label: 'talk to Wren', r: 1.7, ok: s => on(s) && wren.here(s), where: () => wren.HERS,
   do: s => wren.found(s) ? ['Wren', wren.words(s)] : ['Wren', '“That one’s yours,” she says. She means the chair.'] };
-export const smalls = () => SMALL ??= [...(CHAPTER?.small ?? []), ...(CHAPTER?.n === 4 ? [BY_WREN] : [])].map(q => ({ ...q, at: q.where() })).filter(q => q.at);
+export const smalls = () => SMALL ??= [...(CHAPTER?.small ?? []), ...TABLE_SMALL, ...(CHAPTER?.n === 4 && wren.SPOT ? [BY_WREN] : [])].map(q => ({ ...q, at: q.where() })).filter(q => q.at);
 export function smallAt(s, x, z) {
   const k = s.day?.k ?? 0;
   return smalls().find(q => Math.hypot(q.at.x - x, q.at.z - z) < (q.r ?? 2) && (!q.ok || q.ok(s, id => fixed(s, id))) && !(q.daily && s.small?.[q.id]?.[1] === k)) ?? null;

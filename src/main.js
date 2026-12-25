@@ -61,6 +61,7 @@ import { seen as storySeen } from './second/save.js';
 import { pickScene } from './second/pick.js';
 import { keyFor } from './saves.js';
 import { STATION, TRACK, PLATFORM, BOARD } from './venues.js';
+import { found as keysFound } from './keys.js';
 import { departures, ticket, readTicket, grantPass, mayLeave, clockOn, PASS_NEEDED, isOpen, openIsles, shutLines, openedWords } from './isles.js';
 import * as venues from './venues.js';
 import { createActivities } from './activities.js';
@@ -395,6 +396,7 @@ const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a
 // the month (climate.js). With day and night off, always just after noon.
 let sunWrong = null, snowFalls = null;   // the second story's (outdoors.js D.sky, D.sun): a sun that isn't where it should be; snow or rain falling whatever the month
 const sunIs = (h, t) => { const q = sunAt(h, t); return sunWrong ? { ...q, ...sunWrong(h, q) } : q; };
+let sceneTide = null;                  // how far out the sea is in a scene that has it go out, 0 to 1 (moments.js)
 let sceneClock = null;                 // the hour a cutscene is played at (cutscene.js), whatever the clock says
 function daylight() {
   const on = sceneClock !== null || state.settings.daynight, h = sceneClock ?? (on ? state.clock : 12.5), elev = on ? sunIs(h, state.year).up / 0.94 : 0.99;
@@ -409,11 +411,11 @@ const homeRules = MAP_ID === 'homespoke' ? await import('./homeWeather.js') : nu
 function tideNow(dt) {
   if (tideHour === null) { locals(); tideHour = state.clock; }
   tideHour = homeDays && sceneClock !== null ? sceneClock : state.settings.daynight ? state.clock : (tideHour + dt * 24 / (dayMinutes(state.settings) * 60)) % 24;
-  const drop = homeRules ? homeRules.dropNow(tideHour) : world.TIDE * 0.5 * (1 - Math.cos(2 * Math.PI * (tideHour - 1) / 12));
+  const drop = sceneTide !== null ? world.TIDE * sceneTide : homeRules ? homeRules.dropNow(tideHour) : world.TIDE * 0.5 * (1 - Math.cos(2 * Math.PI * (tideHour - 1) / 12));
   world.setTide(drop); farLand?.level(drop);
   world.WATERS.forEach((w, i) => { if (w.tidal && waterSheets[i]) waterSheets[i].position.y = w.y - SURFACE; });
   movingWater?.ebb(drop);
-  if (homeRules) return;                             // Homespoke says it in its own words (homeTide.js)
+  if (homeRules || sceneTide !== null) return;       // Homespoke says it in its own words (homeTide.js)
   const k = drop / world.TIDE;                       // said once each way, and only while riding or walking about
   if (k > 0.7 && tideWas <= 0.7 && tideWas > 0) toast('The tide is out: the sandbars are up. Wet sand is firm and fast.', 5);
   if (k < 0.45 && tideWas >= 0.45) toast('The tide is coming in: the sandbars are going under. The bridges and the canoes stay.', 5);
@@ -3844,6 +3846,7 @@ function storyFrame(dt, at) {
     if (!second) storyEvents(storyTick(state, at, ride, learnEv, padSeen, touch.active));
     const isles = openIsles(state, MAP_ID, inStory(state), MAP_ID === 'fourwinds' ? state.work?.done : []);
     if (isles.length) { const w = openedWords(isles, MAP_ID); speak('New on the departures board', w.head, w.text, 8); save(); }
+    const keys = !isles.length && inStory(state) && !cutscene.on() && keysFound(state, repairs.outer(state)); if (keys) { speak(keys.who, keys.head, keys.text, 14); save(); }
   }
 }
 // What the story and its work orders say has happened, shown.
@@ -6350,7 +6353,7 @@ function lendStage() {
     me: () => { const w = activities.standing(); return w ? { ...w, y: activities.walker()?.position.y ?? world.height(w.x, w.z) } : bike; }, month: m => { state.year = m; state.settings.seasons = 'still'; },
     // The game's own bike and finds, there or not. on: a build to be riding, or the one you have.
     game(on, build = null) { put(on); yardsOut(on); if (on) { camera.fov = FOV0; camera.updateProjectionMatrix(); if (build) state.build = build; bike.onStand = false; refit(); firstFrame = true; cruise = false; } else { if (activities.busy()) activities.bring(); bikeMesh.removeFromParent(); } },
-    dark: () => 1 - daylight().day, lifts: () => moveChairs(performance.now()), clock: h => { sceneClock = h; skyFresh = true; }, fire: f => { secondFire = f; }, sun: f => { sunWrong = f; skyFresh = true; }, flakes: k => { snowFalls = k; }, sunset: k => { sunsetIs = k; }, freshSky: () => { skyFresh = true; }, workDone: job => { finishJob(state, job); trailWork.finished(job); }, parts: () => openParts(undefined, true), building: () => workshop.isOpen(), see: k => seeing.wish(k), near: close => { const n = close ? 0.03 : NEAR0; if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } },
+    dark: () => 1 - daylight().day, lifts: () => moveChairs(performance.now()), clock: h => { sceneClock = h; skyFresh = true; }, tide: k => { sceneTide = k; }, fire: f => { secondFire = f; }, sun: f => { sunWrong = f; skyFresh = true; }, flakes: k => { snowFalls = k; }, sunset: k => { sunsetIs = k; }, freshSky: () => { skyFresh = true; }, workDone: job => { finishJob(state, job); trailWork.finished(job); }, parts: () => openParts(undefined, true), building: () => workshop.isOpen(), see: k => seeing.wish(k), near: close => { const n = close ? 0.03 : NEAR0; if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } },
     air: (dt, going) => { hearWorld(dt); fallNow(dt); trailFx.frame(dt, going ? undefined : camera.position); skyNow(dt, going); seasonNow(dt); } };
 }
 // The story Second Best Day Ever plays its day outside in this world: it has every frame from here on (second/day.js).
