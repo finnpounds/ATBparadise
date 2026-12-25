@@ -5179,19 +5179,15 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     console.log(`\nClubs (laid in ${ms.toFixed(0)} ms, ${trees - world.TREES.length} trees out of the lanes): ${disc.name} by ${disc.course || 'the first course'}; ${shop.name}, steel at ${long.gongs.map(g => g.dist).join(', ')} m, butts at 18, 30 and 45 m, ${near.pops.length} pop-ups; `
       + `skeet: ${led}/${all} led clays broken, ${dead}/${all} shot at dead on`);
   }
-  // Your own rifle and shotgun at trail corners all over: steel each plate of which both rifles hit (setUpSteel shoots them), a trap with open
-  // sky, whose clays, led right, break.
+  // Your own shotgun at trail corners all over: a trap with open sky, whose clays, led right, break.
   {
     const spots = [], t1 = performance.now();
     for (const p of world.PATHS) for (let i = 0; i < p.pts.length - 1; i += 2) spots.push([p.pts[i], p.pts[i + 1]]);
     const some = [...Array(40)].map((_, i) => spots[Math.floor((i + 0.5) * spots.length / 40)]), gun = Object.values(SHOTGUNS)[0];
-    let steel = 0, plates = 0, traps = 0, flown = 0, broke = 0, worst = 0;
+    let traps = 0, flown = 0, broke = 0, worst = 0;
     some.forEach(([x, z], i) => {
-      const t = performance.now(), s = C.setUpSteel(x, z, i), trap = C.setUpTrap(x, z, i);
+      const t = performance.now(), trap = C.setUpTrap(x, z, i);
       worst = Math.max(worst, performance.now() - t);
-      if (s.gongs.length) steel++;
-      plates += s.gongs.length;
-      expect(s.gongs.every(g => !world.blocked(g.x, g.z, 0.5) && world.surfaceAt(g.x, g.z) !== 'water'), 'a steel plate is set up in something');
       if (!trap) return;
       traps++;
       for (const w of [-0.35, 0, 0.35]) {
@@ -5204,8 +5200,8 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
         flown++; broke += c.out === 'hit';
       }
     });
-    console.log(`  your own guns at ${some.length} trail corners: steel at ${steel} (${(plates / Math.max(1, steel)).toFixed(1)} plates each), room for clays at ${traps}, ${broke}/${flown} led clays broken; at most ${worst.toFixed(0)} ms to set up`);
-    expect(steel >= 10 && traps >= 8, `too few places to shoot your own rifle or shotgun (${steel}, ${traps} of ${some.length})`);
+    console.log(`  your own shotgun at ${some.length} trail corners: room for clays at ${traps}, ${broke}/${flown} led clays broken; at most ${worst.toFixed(0)} ms to set up`);
+    expect(traps >= 8, `too few places to shoot your own shotgun (${traps} of ${some.length})`);
     expect(broke >= flown * 0.98, `${flown - broke} of ${flown} clays off your own trap are missed when led right`);
   }
   // Scoring: ten rings, a plate by its distance and half when rung again, both kinds of trigger.
@@ -6295,7 +6291,22 @@ if (MAP_ID === 'fourwinds') {
     const Fi = await import('./src/fishing.js');
     for (const [x, z] of [[-384, 440], [-386, 440], [-382, 440], [-384, 445], [-380, 440], [-378, 436]]) { const c = Fi.bankNear(x, z), f = c && Fi.faceWater(c, 24); expect(f && Fi.openWater(f, f.yaw, 24) >= 14, `fishing: from ${x}, ${z}, by the Captain at the harbor, there is no room to cast`); }
   }
-  (await import('./src/bogland.js')).layBogs(); (await import('./src/forage.js')).layForage(); (await import('./src/secrets.js')).layRing(); (await import('./src/sightlines.js')).clearSights(MAP_ID);   // and what there is to pick, on what is left open (main.js does this last too)
+  (await import('./src/bogland.js')).layBogs(); (await import('./src/forage.js')).layForage(); (await import('./src/secrets.js')).layRing(); (await import('./src/brass.js')).layBrass(); (await import('./src/sightlines.js')).clearSights(MAP_ID);   // and what there is to pick, on what is left open (main.js does this last too)
+  // The brass out in the country (brass.js): as many plates as were found, each on dry open ground off the trails and out of people's way, seen from the
+  // trail it was hung for, and rung from there by every rifle with the mark for the distance on its middle.
+  {
+    const { BRASS, SPOTS, shotAtPlate, inSight } = await import('./src/brass.js'), { RIFLES } = await import('./src/gear.js'), bad = [];
+    for (const b of BRASS) {
+      const [d, p] = world.nearestPath(b.x, b.z), at = `the brass at ${b.x}, ${b.z}`;
+      if (world.surfaceAt(b.x, b.z) === 'water' || world.blocked(b.x, b.z, 0, undefined, 0.5)) bad.push(`${at} is in something`);
+      if (d - p.half < 5) bad.push(`${at} is on a trail`);
+      if (!inSight(...b.from, b)) bad.push(`${at} can't be seen from its trail`);
+      for (const [id, g] of Object.entries(RIFLES)) if (shotAtPlate(b, ...b.from, g) > b.r) bad.push(`${id} misses ${at}`);
+    }
+    expect(BRASS.length >= 10 && BRASS.length === SPOTS[MAP_ID].length, `only ${BRASS.length} brass targets on ${MAP_ID}`);
+    expect(!bad.length, bad.join('; '));
+    console.log(`Brass out in the country: ${BRASS.length} plates, ${Math.round(Math.min(...BRASS.map(b => Math.hypot(b.x - b.from[0], b.z - b.from[1]))))} to ${Math.round(Math.max(...BRASS.map(b => Math.hypot(b.x - b.from[0], b.z - b.from[1]))))} m from their trails`);
+  }
   expect(count('porch') === 2 * world.BUILDINGS.filter(b => b.porch).length && count('ramp') === world.GLIDERS.length && count('helipad') === (world.HELIPAD ? 1 : 0) + world.FAR.filter(h => h.kind !== 'dock').length
     && count('lift') === world.LIFTS.filter(l => world.liftKind(l) !== 'cable').reduce((n, l) => n + (l.stops?.length ?? 0), 0) && (!STATION || STATION.depot || count('station') > 4), 'a porch, ramp, pad, lift station or platform has no floor');
   const top = f => Math.max(...floors.filter(g => Math.hypot(...[g.x - f.x, g.z - f.z]) < 14 && world.onFloor(f.x, f.z) && inFloor(g, f.x, f.z)).map(g => g.y)), tried = {};

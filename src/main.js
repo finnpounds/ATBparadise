@@ -133,6 +133,7 @@ import { flowersFor } from './flowers.js';
 import { createLivestock } from './livestock.js';
 import { findHerds, herdsKeepOff } from './herds.js';
 import { layClubs } from './clubs.js';
+import { layBrass } from './brass.js';
 import { layMotels, motelAt, MOTELS, SHOWER_PRICE } from './motels.js';
 import { createMotelLooks } from './motelMesh.js';
 import { biomeAt, biomeOf, groundAt, strataAt, HOME } from './biomes.js';
@@ -243,6 +244,7 @@ layFloors();             // and now that nothing more is to be placed, what is b
 layBogs();               // the cranberry beds, on ground nothing else wanted (bogland.js)
 layForage();             // and what there is to pick by the trails, on ground that is still open (forage.js)
 layRing();               // the fairy ring's own ground (fairyring.js)
+layBrass();              // the brass targets hung out in the country, at their stored spots (brass.js)
 clearSights(MAP_ID, SECOND);   // and whatever still grows in front of a cutscene comes out (sightlines.js)
 
 const bareAt = (x, z) => world.height(x, z, false);   // the ground under any floor: what a platform, a porch or a dock is drawn from
