@@ -6499,6 +6499,34 @@ if (!process.env.MAP) {
   expect(H.slotAt(8, 0.1, 0.1) === -1 && H.powerAt(0) === H.TAP && H.powerAt(H.FULL) === 1 && H.powerAt(9) === 1 && H.powerAt(0.3) < H.powerAt(0.5), 'quick hands: the throw or the wheel at rest is wrong');
   console.log(`Quick hands: ${shot} shots on foot all go where the crosshair is.`);
 }
+// His hands in the scenes of Second Best Day Ever (src/second/props.js createArm): the back of a hand turned outward is on its own side whichever way he faces,
+// a thumb is never on the wrong side of a left hand, no hold bends the wrist further than a wrist goes, and the forearm ends at the heel of the hand.
+if (!process.env.MAP) {
+  await drawn();
+  const was = globalThis.localStorage; globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };   // the story's save tidies up as it loads
+  const T = await import('three'), { createArm } = await import('./src/second/props.js').finally(() => { globalThis.localStorage = was; }), V = (x, y, z) => new T.Vector3(x, y, z), UP = V(0, 1, 0), bad = new Set(), X = V(0, 0, 0), Y = V(0, 0, 0), Z = V(0, 0, 0);
+  let holds = 0, worst = 0;
+  for (const s of [1, -1]) {
+    const arm = createArm(new T.Group(), { s }), axes = () => arm.hand.matrix.extractBasis(X, Y, Z), mirrored = () => { axes(); if (X.dot(Y.clone().cross(Z)) * -s < 0.99) bad.add('a hand with its thumb on the wrong side'); };
+    for (let i = 0; i < 16; i++) {
+      const turn = v => v.applyAxisAngle(UP, i / 16 * 2 * Math.PI), on = turn(V(s * 0.15, 1.2, 0.45)), elbow = turn(V(s * 0.35, 0.95, 0.12));
+      arm.set(on, elbow, 0.3, 0.2); mirrored();
+      if (Y.dot(turn(V(s, 0, 0))) < 0.5) bad.add('a hand turned over, facing some ways');
+      for (let a = 0; a < 12; a++) for (let e = -2; e <= 2; e++) {
+        const h = a / 12 * 2 * Math.PI, v = e * 0.6, axis = V(Math.cos(h) * Math.cos(v), Math.sin(v), Math.sin(h) * Math.cos(v));
+        arm.hide(); arm.grip(on, elbow, axis, 0.03); mirrored(); holds++;
+        const way = on.clone().sub(elbow).normalize(), side = X.clone().addScaledVector(way, -X.dot(way)).normalize(); if (Math.abs(way.dot(axis)) < 0.97 && UP.clone().addScaledVector(way, -way.y).normalize().dot(side) < (way.clone().cross(UP).dot(side) * s > 0 ? -0.9 : -0.55)) bad.add('a thumb turned round underneath');
+        worst = Math.max(worst, Math.abs(Math.asin(Math.max(-1, Math.min(1, on.clone().sub(elbow).normalize().dot(X))))));
+        const fore = arm.root.children[2], end = fore.position.clone().addScaledVector(UP.clone().applyQuaternion(fore.quaternion), fore.scale.y), heel = V(0, 0, 0).setFromMatrixPosition(arm.hand.matrix).addScaledVector(Z, -0.05);
+        if (end.distanceTo(heel) > 0.045) bad.add('a forearm that misses its hand');
+      }
+    }
+  }
+  if (worst > 0.9) bad.add(`a wrist bent ${Math.round(worst * 57.3)} degrees sideways`);
+  expect(!bad.size, `his hands: ${[...bad].join('; ')}`);
+  console.log(`\nHis hands: ${holds} holds, the wrist never over ${Math.round(worst * 57.3)} degrees to the side`);
+}
+
 // Your hands on what you aim (aimhands.js), here since it needs three: nothing jumps through the draw, the reload, the lever and the
 // pump, and what shows of each arm is no longer than an arm (a bow is held out on a straight one). Same on every map.
 if (!process.env.MAP) {

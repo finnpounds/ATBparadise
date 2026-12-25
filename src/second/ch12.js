@@ -10,12 +10,18 @@ import { basketMesh, discMesh } from './dayplay.js';
 import { put, stop } from './statues.js';
 import { createLastSky } from './lastsky.js';
 import { road } from './ch11.js';
+import { openHand } from './ch10after.js';
 import { note, noted } from './save.js';
 
 const APRIL = 1.6, V = (x, y, z) => new THREE.Vector3(x, y, z), smooth = k => k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k);
 const AT = { street: 'gate', lake: 'lake', disc: 'disc', sky: 'fire', corner: 'morning', end: 'corner', open: 'gate' };
 export const start = (D, step) => D.P[AT[step]] ?? D.P.gate;
 
+// His phone lying in his right palm, the fingers round its far edge and the thumb over the screen. elbow(g): where that is, his hand at g.
+function inPalm(arm, ph, elbow) {
+  ph.root.updateMatrixWorld(true); const g = ph.root.localToWorld(V(0.02, -0.045, -0.034)), q = ph.root.quaternion;
+  openHand(arm, -1, g, elbow(g), V(-0.5, 0.86, 0).normalize().applyQuaternion(q), V(0, 0, -1).applyQuaternion(q), 0.12, 1.25);
+}
 // His phone, and what is on it.
 function phone() {
   const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 360; c.height = 720;
@@ -69,7 +75,7 @@ export function steps(D) {
       // The street, on his phone: typed with the right thumb, because he can.
       const rows = []; hold = true; ph.root.visible = true; let lift = 0;
       const eye = [[-0.93, 1.27, -1.12], [-0.9, 1.0, -1.62], 38];
-      S.par((function* () { for (;;) { const dt = yield; lift = Math.min(1, lift + dt * 1.6); const k = smooth(lift); ph.root.position.set(-0.9, lerp(0.8, 1.05, k), -1.5); ph.root.rotation.set(-0.55, 0, 0.04); ph.root.updateMatrixWorld(true); const g = ph.root.localToWorld(V(0.02, -0.045, -0.014)); arm.grip(g, V(g.x + 0.14, g.y - 0.2, g.z + 0.22), V(0, 0.85, -0.5).normalize(), 0.03, 0.55); } })());
+      S.par((function* () { for (;;) { const dt = yield; lift = Math.min(1, lift + dt * 1.6); const k = smooth(lift); ph.root.position.set(-0.9, lerp(0.8, 1.05, k), -1.5); ph.root.rotation.set(-0.55, 0, 0.04); ph.root.updateMatrixWorld(true); inPalm(arm, ph, g => V(g.x + 0.14, g.y - 0.2, g.z + 0.2)); } })());
       const cam = S.par(S.shot([[-0.93, 1.16, -1.06], [-0.89, 0.79, -1.56], 34], eye, 1.2)); yield* S.join(cam);
       const line = 'best day ever, who’s in?'; ph.draw(rows, ''); S.hint(S.btn('go', 'Text everybody')); while (!input.press) yield; S.hint();
       for (let n = 1, q = 0; n <= line.length;) { q += yield; if (q > 0.055) { q = 0; ph.draw(rows, line.slice(0, n++).slice(-19)); if (n % 2) sound.click(); } }
@@ -116,7 +122,7 @@ export function steps(D) {
     S.add(ph.root); ph.draw([[false, 'picture', 'lake']]); let up = false, crisps = 0, busy = 0, t = 0;
     pal.want.hands = [[-0.06, 0.72, 0.4], [0.08, 0.72, 0.4]]; pal.tick = () => { if (!up) { const h = pal.hand(0, V(0, 0, 0)); ph.root.position.copy(h).y += 0.05; ph.root.rotation.set(-0.7, pal.want.face + Math.PI, 0, 'YXZ'); pal.see([h.x, h.y, h.z]); } };
     const E = D.eyes({ ...me, h: 0.86, pitch: 0.02, turn: [1.3, 0.5], speed: 1 }), arm = armed({ s: -1, bare: true }), bag = solid([[B(0.17, 0.23, 0.06), 0xd9502f], [B(0.172, 0.05, 0.062), 0xf2d15a, 0, 0.03, 0], [B(0.16, 0.012, 0.03), 0xb8c0c6, 0, 0.12, 0]]), chip = solid([[C(0.024, 0.024, 0.003, 9), 0xf0c04e]]); S.add(arm.root); S.add(bag); S.add(chip); bag.position.copy(off(p, 0.62, 0.42, 0.12)); bag.rotation.set(-0.25, p.face + 0.4, 0); 
-    S.par((function* () { for (;;) { const dt = yield; t += dt; busy = Math.max(0, busy - dt); E.aim(dt); E.see(); const k = Math.sin(Math.PI * clamp(busy / 1.1, 0, 1)); chip.visible = busy > 0.35 && busy < 0.95; if (busy > 0) { const g = E.p(0.12 * (1 - k), lerp(-0.42, -0.09, k), lerp(0.5, 0.3, k)); chip.position.copy(g); arm.grip(g, E.p(0.42, -0.5, 0.12), E.r.clone().multiplyScalar(-1), 0.004, 0.85); } else arm.hide(); } })());
+    S.par((function* () { for (;;) { const dt = yield; t += dt; busy = Math.max(0, busy - dt); E.aim(dt); E.see(); const k = Math.sin(Math.PI * clamp(busy / 1.1, 0, 1)); chip.visible = busy > 0.35 && busy < 0.95; if (busy > 0) { const g = E.p(0.12 * (1 - k), lerp(-0.42, -0.09, k), lerp(0.5, 0.3, k)); chip.position.copy(g); arm.grip(g, E.p(0.42, -0.5, 0.12), E.u, 0.004, 0.75); } else arm.hide(); } })());
     E.yaw = p.face + 0.62; yield* S.fade(0, 1.2); yield* S.wait(1.6);
     yield* S.line('I’m at the lake.', 2); yield* S.wait(0.7); yield* S.line('You’re at the lake.', 2); yield* S.wait(0.9);
     // He looks up. So he is.
@@ -146,7 +152,7 @@ export function steps(D) {
     const y0 = E.yaw, p0 = E.pitch, c1 = Math.atan2(cs.x - E.at.x, cs.z - E.at.z); for (let u = 0; u < 1;) { u = Math.min(1, u + (yield) * 0.7); const w = smooth(u); E.yaw = y0 + wrap(c1 - y0) * w; E.pitch = lerp(p0, -0.72, w); E.fov = lerp(26, 46, w); E.see(); }
     D.cat.q.headYaw = 0.3; yield* S.line('Did you see that?', 2); yield* S.wait(1.1); buzz(); yield* S.wait(0.5);
     // A picture from the lake. They are all at it.
-    const ph = phone(); S.add(ph.root); ph.draw([[false, 'wish you were here'], [false, 'picture', 'lake'], [false, 'picture', 'sun'], [false, 'look at this SUNSET']]); let l = 0; S.par((function* () { for (;;) { l = Math.min(1, l + (yield) * 1.8); ph.root.position.copy(E.p(0.02, lerp(-0.4, -0.03, smooth(l)), 0.27)); ph.root.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(E.r, E.u, E.f.clone().negate())); const g = ph.root.localToWorld(V(0.02, -0.05, -0.014)); arm.grip(g, E.p(0.34, -0.5, 0.05), E.u, 0.03, 0.55); } })());
+    const ph = phone(); S.add(ph.root); ph.draw([[false, 'wish you were here'], [false, 'picture', 'lake'], [false, 'picture', 'sun'], [false, 'look at this SUNSET']]); let l = 0; S.par((function* () { for (;;) { l = Math.min(1, l + (yield) * 1.8); ph.root.position.copy(E.p(0.02, lerp(-0.4, -0.03, smooth(l)), 0.27)); ph.root.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(E.r, E.u, E.f.clone().negate())); inPalm(arm, ph, () => E.p(0.34, -0.5, 0.05)); } })());
     yield* S.wait(1); yield* S.press('Put it away'); yield* S.fade(1, 0.9);
   }
 

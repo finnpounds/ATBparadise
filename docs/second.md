@@ -164,6 +164,18 @@ His look is `FRIEND` in cast.js, and no chapter dresses him itself (Finn, 2026-1
 
 Finn, 2026-12-24: "The cast should just like fully go over the fingers and everything too. It should just be like very obvious that it's a cast." So `createArm({ cast: true })` is plaster from below the elbow over the whole hand, thumb and all; curl does nothing. He types with the left hand, and the controller lies on the plaster. In 10 the hand coming off the bars bare is seen in first person, and at the window the whole cast on the desk moves with his hand on the glass. On a whole figure: `cast(F)` in statues.js.
 
+## His hands (Finn, 2026-12-25)
+
+Finn: "in all the cutscenes, grabbing things and like using the left hand is kind of brutal. Like anytime you pick something up, it's like the hand is inverted and picks it up a weird way."
+It was: a flat hand was turned by the world's x axis, so facing the other way turned it over; a grip bent the wrist up to 88 degrees sideways to lay the fingers square across; the forearm ran into the middle of the palm.
+
+- `createArm` in `props.js` is every first-person hand in the story. `set(palm, elbow, curl, flat)` lays a hand by which side of the forearm is outward, so it works whichever way he faces. `grip(at, elbow, axis, r, curl)` closes it round a stick of radius `r`.
+- A grip never bends the wrist sideways past `BEND` (0.42): beyond that the stick lies slanted in the palm, up to `SLANT` (0.7). If the thumb would be round underneath, the hand takes it the other way round, and which way `axis` points no longer matters much. Give it the middle of the thing and an elbow where an elbow could be: most of what still looked odd was an elbow.
+- The forearm ends at the heel of the hand. The thumb closes round the near side, by `r`.
+- A controller: `holdController`, his left thumb on the stick, the right handle on the plaster. A phone lies in his palm: `inPalm` in `ch12.js`. Something carried by a strap on top: `over: true` in `ch6things.js`, the arm comes from above.
+- `check.mjs` ("His hands in the scenes") holds things every way round, facing every way, both hands, and fails if one is inside out, bent or off its arm.
+- `BEND`, `SLANT`, the thumb and the elbows are by eye. Every pick-up was looked at in stills of the scenes played headless; the movement between them has not been judged by Finn.
+
 ## Wandering off
 
 Finn, 2026-12-24: "it's, like, fun that you can just get distracted in the game if you want for a bit before doing a kind of story mission, because that's the whole point". So:
