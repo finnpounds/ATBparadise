@@ -9,6 +9,7 @@ import { near, seen, who } from './longway.js';
 import { rideAt, rideLength, inLine, GAPS, SPACE } from './montecassetta.js';
 import { TREE } from './tallstem.js';
 import { pinchFlats } from './pinchflatsMesh.js';
+import { clearanceville } from './clearancevilleMesh.js';
 import { buildBike, poseBike, fuse } from './bikeMesh.js';
 import { PRESETS } from './catalogue.js';
 import { START as ANYONE } from './apparel.js';
@@ -421,5 +422,5 @@ function tallstem({ scene, state, show = {} }) {
   };
 }
 
-const ISLANDS = { highland: lochRing, bridges: oldChainstay, strade: monteCassetta, redwood: tallstem, fattire: pinchFlats, paradise: paradiseKey, fellsisland: fellsKey };
+const ISLANDS = { highland: lochRing, bridges: oldChainstay, strade: monteCassetta, redwood: tallstem, fattire: pinchFlats, ridgegap: clearanceville, paradise: paradiseKey, fellsisland: fellsKey };
 export const createLongway = o => ISLANDS[CHAPTER.map]?.(o) ?? null;

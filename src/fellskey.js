@@ -98,7 +98,7 @@ const HINTS = {
   gus: ['maps', 'I had a look at the map before I came! We’re in the pond.', 'There’s a new map! It’s got us on it! It’s got NAN on it, she’s a little cross!'],
 };
 const SMALL = !HERE ? [] : [
-  { id: 'tellbees', label: 'tell the bees something', r: 2, daily: true, ok: s => !s.work || has(s, 'bees'), where: stand(near('tellbees', () => seen('Bellevue Farm Hives'), 1.5, 10)),
+  { id: 'tellbees', label: 'tell the bees something', r: 2, daily: true, ok: s => !!s.work && has(s, 'bees'), where: stand(near('tellbees', () => seen('Bellevue Farm Hives'), 1.5, 10)),
     say: n => ['The Bellevue bees', pick(['You tell them the weather. They’re polite about it.', 'You tell them where you’ve been. The note goes up at the hill, and down again after it.', 'You tell them the thing you hadn’t told anybody. It’s all right. They’ve heard it, or they’ve heard one like it.', 'You tell them there’s nothing new. They’re very pleased. That’s their favorite.', 'You tell them about the other island’s bees. There’s a silence. Then everybody hums at once.'], n)] },
   { id: 'bearbook', label: 'look up bears', r: 2, ok: s => !!s.work, where: stand(near('bearbook', () => ({ x: LIBRARY.x + 3, z: LIBRARY.z }), 0, 6)),
     say: (n, s) => ['The box outside the library', pick(['BEARS: see WALTER P.', has(s, 'maps') ? 'WALTER P.: see MAPS. There’s a new one, folded up, with a ribbon round it.' : 'WALTER P.: see BEARS.', 'A book on knots. It won’t open.', 'BEARS OF THE FELLS, volume two. It’s blank, and it’s overdue.', 'A thriller, with the last page gone. Somebody has written in what they’d have done.'], n)] },

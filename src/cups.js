@@ -16,6 +16,7 @@ export const CUPS = {
   bees: { who: 'Tobias', color: 0xe8b84a, rim: 0x3a2c20 }, cairn: { who: 'mo', color: 0x8d948f, band: 0xc8553d }, maps: { who: 'Walter P.', color: 0xf2ecd8, band: 0x3c5a4a }, mooring: { who: 'Nan', color: 0x24405a, rim: 0xd9c79a },
   cork: { who: 'ugo', color: 0xc49a6a, rim: 0x3a2a1c }, red: { who: 'Donatella', color: 0x7a1730, rim: 0xd5dade }, eight: { who: 'Franca', color: 0xe58fa6, rim: 0xf0e6cc }, lunch: { who: 'Amedeo', color: 0x4d6b2c, band: 0xf6f3ea },
   gauge: { who: 'Captain Dewey', color: 0x24405a, band: 0xf2efe6 }, thaw: { who: 'Marisol', color: 0xe8553c, rim: 0xbfe6f2 }, tubby: { who: 'quill', color: 0xf2efe6, band: 0x24304a }, drip: { who: 'Hollis Ann', color: 0x8fc6d6, rim: 0x3a4a52 },
+  loom: { who: 'Bridget', color: 0xf0e6cc, band: 0xb8372b }, sap: { who: 'amos', color: 0x9a5a22, rim: 0xf0e6cc }, robot: { who: 'peggy', color: 0x8a9096, band: 0xe07a2c }, lodgers: { who: 'Opal', color: 0x4a6a48, rim: 0xc9ae82 },
 };
 const JAR = { who: 'Hal', color: 0xcfe0da, tall: true };   // Hal's, if you took the only cup (state.work.cup)
 export const EXTRA = { color: 0xf1ead8, band: 0xe2b93b };   // the one over: cream, with a yellow stripe
