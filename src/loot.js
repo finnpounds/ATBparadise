@@ -139,6 +139,8 @@ export const PRIZES = {
     bside: ['bars', 'fairweather-b923-bullmoose', 1], pocketstone: ['skewers', 'ringle-twister-gold', 1], underground: ['tyres', 'ultradynamico-cava-race', 1], inthewhite: ['pedals', 'yoshimura-chilao-ice', 1],
     moo: ['bars', 'sklar-pbj', 1], gust: ['brakes', 'suntour-xc-pro-canti', 1], curds: ['cranks', 'rivendell-silver1-double', 1], bishop: ['rearMech', 'paul-melvin', 1],
     porridge: ['tyres', 'rene-herse-barlow-pass', 1], hats: ['cargo', 'tumbleweed-t-rack-silver', 1], hummer: ['hubs', 'phil-wood-track-green', 1], sermon: ['levers', 'paul-love-lever-black', 1],
+    gauge: ['tyres', 'surly-bud', 1], thaw: ['rims', 'surly-rabbit-hole', 1], tubby: ['bars', 'tumbleweed-persuader', 1], drip: ['hubs', 'salsa-mukluk-177', 1],
+    shoes: ['pedals', 'crank-brothers-mallet-e', 1], mango: ['saddle', 'brooks-c15', 1], overdue: ['cargo', 'nitto-campee-32f', 1], cadence: ['bell', 'crane-suzu-riten-gold', 1],
   },
 };
 // A tool of the trade that comes with one, on top (the others are handed over in thetech.js): the bike shop's thanks for the pedals.

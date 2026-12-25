@@ -4930,7 +4930,8 @@ if (OPEN.includes(MAP_ID) && MAP_ID !== 'homespoke') {
   expect(OPEN.every(id => I.OPENS[id]), 'an island nothing opens');
   if (MAP_ID === 'fourwinds') for (const id of clockOrders) expect(CHAPTERS.find(c => c.map === MAP_ID).orders.some(o => o.id === id), `an island waits on ${id}, which is no repair`);   // a chapter's orders are only there on its own map
   expect(OPEN.every(id => I.isOpen({}, id, false)), 'an island shut outside the story');
-  for (const c of CHAPTERS) expect(I.isOpen({ chapter: c.at ?? c.n }, c.map, true, c.outer ? [I.OPENS[c.map].order] : []), `${c.map} is shut in its own chapter`);
+  for (const c of CHAPTERS) expect(I.isOpen({ chapter: c.at ?? c.n }, c.map, true, c.outer ? [I.OPENS[c.map].order] : []),   // an outer island waits on a repair on Four Winds
+    `${c.map} is shut in its own chapter`);
   expect(open({}).join() === 'tutorial' && open({ chapter: 2 }).length === 2 && open({ chapter: 2.5 }).length === 4 && open({ chapter: 3 }).length === 5 && open({ chapter: 4 }).length === 7 && open({ chapter: 4 }, clockOrders).length === OPEN.length, 'how many islands are open by chapter');
   const s = { chapter: 2 };   // a save from before, that has been to Four Winds early and to Paradise Valley
   expect(I.openIsles(s, 'wheelhouse', true, [], ['tutorial', 'fourwinds', 'paradise', 'fells']).length === 0 && I.isOpen(s, 'fourwinds', true) && I.isOpen(s, 'paradise', true) && !I.isOpen(s, 'highland', true), 'a place a save has been to is shut');

@@ -33,7 +33,7 @@ const ORDERS = !HERE ? [] : [
       { goal: 'Put it back in the wheel', where: HUT, r: 7, need: 'spanners', label: 'bolt it in', job: J(9, 'Bolting him in'), then: (s, p, ev) => ev.push({ kind: 'clunk' }), who: 'Ignacio', head: 'Look at him go', say: `Look at him go! Round and round. I had him on a nail. All those years I told people, that one, he does nothing, isn't he beautiful? And he could do THIS. I'm going to leave the nail up. In case he wants to visit.` }],
     theory: `He had it on the WALL. In a row, by size. You know who else puts things in a row? You've seen a doorstep in the morning. A mouse, a bigger mouse, a bird. That's a COLLECTION. Who's he collecting FOR? Also, the cats.` }),
 
-  kit({ id: 'cinder', name: 'Orange', pay: 9, on: 'The pump at Red Cone, which gives water, and it is no colour at all',
+  kit({ id: 'cinder', name: 'Orange', pay: 9, on: 'The pump at Red Cone, which gives water, and it is no color at all',
     say: `Pump, Red Cone: gives orange. Not the fruit.`,
     list: [
       { goal: 'Try the pump at Red Cone', where: PUMP, r: 5, label: 'work the pump', job: J(4, 'Pumping', 'hand'), head: 'It’s warm, as well', say: `It coughs, and it thinks, and then it gives you a bucket of orange. It isn't dirty, exactly. You could paint a shed with it. Somebody has: the shed is orange. So's the hen. The pipe goes away up the hill, toward the cross.` },
