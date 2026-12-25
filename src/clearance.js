@@ -205,6 +205,11 @@ export function treeIn(t, list, slack = -GAP) {
   const y = height(x, z), bio = kind > 1 ? null : HOME ?? biomeOf(x, z, y), w = size * (bio?.wide ?? 1), h = size * (0.85 + 0.4 * speckle(z, x)) * (bio?.tall ?? 1);
   return list.find(b => { const r = reachIn(P, (b.y0 - y + 0.15) / h, (b.y1 - y + 0.15) / h); return r >= 0 && away(b, x, z) < r * w - slack; });
 }
+// How far out a tree is drawn at each height: (metres over its foot) => metres from its middle, under 0 past its top (sightlines.js).
+export function crownOf(t) {
+  const [x, z, size, kind] = t, P = REACH[formOf(t)] ?? PROFILES[kind], y = height(x, z), bio = kind > 1 ? null : HOME ?? biomeOf(x, z, y), w = size * (bio?.wide ?? 1), h = size * (0.85 + 0.4 * speckle(z, x)) * (bio?.tall ?? 1);
+  return { y, tall: P[P.length - 1][0] * h, wide: Math.max(...P.map(q => q[1])) * w, at: up => up < 0 ? w * P[0][1] : reachAt(P, up / h) * w };
+}
 const nailed = t => world.PLATES.some(p => Math.hypot(p.x - t[0], p.z - t[1]) < 1.5);
 
 export function clearThings() {

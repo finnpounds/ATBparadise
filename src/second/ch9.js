@@ -36,7 +36,7 @@ export function steps(D) {
     yield* D.home(function* (H) {
       const { S, top, sound, R } = H, G = between(D, H), { camera } = D, wind = howl(sound);
       R.G.traverse(o => { if (o.isPoints) o.visible = false; });      // it stopped snowing this morning: old snow, and gray
-      const at = yield* H.prompt('what if there were seasons', { lines: ['more people', 'put everything back'], play: false }); let away = true;
+      const at = yield* H.prompt('bring back the seasons. slower', { lines: ['more people', 'put everything back'], play: false }); let away = true;
       S.par((function* () { while (away) { at.cast.hide(); at.arm.hide(); yield; } })()); yield* S.wait(0.6);
       // He gets up, and goes to where the beer is kept in January: the porch, in the snow.
       const e0 = V(-0.93, 1.14, -1.13), feet = (n, k) => { if ((n.d += k) > 0.62) { n.d = 0; sound.footstep?.('wood'); } }, n = { d: 0 };
