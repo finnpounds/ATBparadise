@@ -62,7 +62,7 @@ export class Kit {
   constructor(seed = 1, flip = false) {
     this.r = dice(seed); this.P = []; this.C = []; this.P2 = []; this.C2 = []; this.S = []; this.L = [];
     this.m = new THREE.Matrix4(); if (flip) this.m.makeScale(-1, 1, 1);
-    this.flip = flip; this.sources = []; this.windows = []; this.marks = [];
+    this.flip = flip; this.sources = []; this.windows = []; this.marks = []; this.doors = [];
   }
   // Everything fn makes stands at x, y, z, turned by yaw, then tipped back by `tilt` and over by `roll`.
   at(x, y, z, yaw, fn, tilt = 0, roll = 0) {
@@ -254,6 +254,7 @@ export class Kit {
   }
   door(x, y, w, h, c, { trim = WHITE, glass = 'half', id = 'door', knob = 0xc9a24a, storm = false } = {}) {
     this.at(x, y, 0, 0, () => {
+      this.doors.push({ foot: this.where(0, 0, 0), out: this.where(0, 0, 1), w, h, c, id });   // where it is, for whoever has to open one (second/ch12end.js)
       for (const e of [-1, 1]) this.box(0.11, h, 0.12, trim, e * (w / 2 + 0.055), h / 2, 0.05, 'kd');
       this.box(w + 0.3, 0.16, 0.12, trim, 0, h + 0.08, 0.05, 'k'); this.box(w + 0.36, 0.04, 0.17, trim, 0, h + 0.18, 0.07, 'k');
       this.leaf(w, h, c, { glass, id, knob });
@@ -341,7 +342,7 @@ export class Kit {
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setAttribute('glow', new THREE.BufferAttribute(glow, 3, true));
-    const mesh = new THREE.Mesh(geo, walls()), g = new THREE.Group(); mesh.castShadow = cast; mesh.receiveShadow = true; g.add(mesh);
+    const mesh = new THREE.Mesh(geo, walls()), g = new THREE.Group(); mesh.castShadow = cast; mesh.receiveShadow = true; g.add(mesh); g.userData.doors = this.doors;
     mesh.onBeforeShadow = () => { geo.drawRange.count = solid; }; mesh.onAfterShadow = () => { geo.drawRange.count = Infinity; };
     const lamps = this.lamps ?? [], own = new Uint8Array(n);
     for (const s of [...lamps, ...this.windows.flatMap(w => w.src)]) own.fill(1, s.from, s.to);
