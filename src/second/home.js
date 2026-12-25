@@ -192,8 +192,10 @@ export function openHome({ season = 'winter', clear = false, night = false, wind
     R.place(wallBike.m, 1.33, 0.86, -1.6, Math.PI / 2);
     R.place(solid([[B(0.05, 0.05, 0.36), 0x6b4a30, 1.24, 1.61, -1.83], [B(0.12, 0.3, 0.02), 0x6b4a30, 1.24, 1.6, -1.99], [C(0.006, 0.006, 0.06, 6).rotateX(Math.PI / 2), 0xc9a24a, hook.x, hook.y + 0.035, hook.z - 0.02]]), 0, 0, 0);
     hung = kenModel(); hung.g.position.copy(hook); R.G.add(hung.g);
-    hung.ken.position.set(0, -0.09, 0.02); hung.tama.position.set(0.035, -0.36, 0.02); hung.string.visible = false;
-    const cord = solid([[C(0.0014, 0.0014, 1, 4), 0xeeeae0]]); hung.g.add(cord); cord.position.set(0.022, -0.2, 0.024); cord.scale.y = 0.27; cord.rotation.z = 0.08;
+    // Hung by its string: over the peg, the ken down one side and the tama down the other.
+    hung.ken.position.set(-0.03, -0.17, 0.004); hung.tama.position.set(0.034, -0.235, 0.004); hung.string.visible = false;
+    const down = (x0, y0, x1, y1) => { const x = x1 - x0, y = y1 - y0; return [C(0.0011, 0.0011, Math.hypot(x, y), 5), 0xeeeae0, (x0 + x1) / 2, (y0 + y1) / 2, 0.004, 0, 0, Math.atan2(-x, y)]; };
+    hung.g.add(solid([down(-0.006, 0.037, -0.03, -0.105), down(0.006, 0.037, 0.034, -0.206), down(-0.006, 0.037, 0, 0.042), down(0, 0.042, 0.006, 0.037)]));
     light([0.35, 0.6, -0.75], [0, 0.5, 0], 4.2, night ? 0.12 : spring ? 1.1 : 0.9);
   }
   const deskThings = () => { const l = laptop(), cup = mug(0x9c4a3a), beer = can(0x2f6fa8); S.add(l.root).position.copy(LAP); S.add(cup).position.set(-0.42, top, -1.82); S.add(beer).position.set(-1.3, top, -1.5); return { l, cup, beer }; };

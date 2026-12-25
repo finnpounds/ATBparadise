@@ -167,6 +167,12 @@ export function layRailbike(world) {
   settle(D, (x, z) => world.height(x, z, false));
   const line = lineOf(D.line), [t0, t1] = D.trestle;
   world.clearTrees((x, z) => { const { d, s } = line.near(x, z); return d < (s > t0 - 4 && s < t1 + 4 ? 4.6 : 3.4) || D.canyon.some(([cx, cz, half]) => Math.hypot(x - cx, z - cz) < half + 7); });
+  // A sight the map tool stood on the rails (Homespoke's pumpkin cart) goes beside them, on the side with the leveller ground.
+  for (const o of world.SIGHTS) {
+    const { d, s } = line.near(o.x, o.z); if (d > 3.4 || o.on) continue;
+    const p = line.at(s), beside = k => [+(p.x + Math.cos(p.a) * k).toFixed(1), +(p.z - Math.sin(p.a) * k).toFixed(1)], drop = ([x, z]) => Math.abs(world.height(x, z) - world.height(p.x, p.z));
+    [o.x, o.z] = [-4.5, 4.5].map(beside).sort((a, b) => drop(a) - drop(b))[0];
+  }
   for (const f of facesOf(D.canyon)) world.addSolid(f.x + f.ox * 3, f.z + f.oz * 3, f.ox, f.oz, f.wide * 0.56, 2.6);
   for (const s of [0.9, line.len - 0.9]) { const p = line.at(s); world.addSolid(p.x, p.z, Math.sin(p.a), Math.cos(p.a), 0.35, 0.95); }
   for (let s = t0 + 4.9; s < t1 - 1; s += 4.9) { const p = line.at(s); if (p.y - world.height(p.x, p.z, false) > 1.2 && p.y - world.height(p.x, p.z, false) < 2.6) world.addSolid(p.x, p.z, Math.sin(p.a), Math.cos(p.a), 0.3, 1.3); }
