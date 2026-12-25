@@ -21,6 +21,7 @@ const personLook = ({ kit, look }) => [CLOTH[kit.top]?.pattern ? 0x777777 : CLOT
   SKIN[look.skin], HAIR_COLOR[look.hairColor], kit.head !== 'none' ? CLOTH[kit.head]?.color ?? null : null];
 import { startCrash, stepCrash, joint, bikeFrame, getUp, CRASH } from './ragdoll.js';
 import { createMinimap, LIFT_COLOR } from './minimap.js';
+import { freshQuiet, stepQuiet } from './quiet.js';
 import { createBigMap } from './bigmap.js';
 import { createSettings } from './settings.js';
 import { PARTS, SLOTS, PRESETS, WIDE, title, frontOf } from './catalogue.js';
@@ -1491,7 +1492,7 @@ const talkers = new Map(), talks = name => (talkers.get(name) ?? 0) > performanc
 function talked(name, text) { const said = /“(.+)”/s.exec(text)?.[1]; if (name && said) talkers.set(name, performance.now() + Math.max(1300, Math.min(6500, said.length * 62))); }
 // The locals (locals.js): each stands by the trail in their part of the map, some beside a board with their collection on it, and
 // what they send you to find lies hidden in the woods. Built as you come near, one thing a frame.
-const localMade = new Map();
+const localMade = new Map(); let sceneNames = null;      // sceneNames: who is in the scene that is on (hideFolk)
 function buildLocal(px, pz) {
   let built = false;
   const show = (key, x, z, reach, make) => {
@@ -1501,9 +1502,9 @@ function buildLocal(px, pz) {
       built = true;
       g = make();
       g.position.set(x, world.height(x, z), z);
-      scene.add(g); localMade.set(key, g);
+      scene.add(g); localMade.set(key, g); g.userData.away = !!sceneNames?.includes(g.userData.who?.name);
     }
-    if (g) g.visible = far < reach + 40;
+    if (g) g.visible = far < reach + 40 && !g.userData.away;
     return far;
   };
   if (TOWNS.length) {                                     // Matt at his sewing table, outside his shop (bespoke.js)
@@ -2817,6 +2818,7 @@ if (!state.seen) {
   for (const i of state.found) if (world.STASHES[i]) fog.reveal(world.STASHES[i].x, world.STASHES[i].z);
   for (const i of state.summits) if (world.SUMMITS[i]) fog.reveal(world.SUMMITS[i].x, world.SUMMITS[i].z);
 }
+const quiet = freshQuiet();                            // the minimap's, while you roll
 const minimap = createMinimap(), bigmap = createBigMap(minimap.map, mapClick, () => state.settings, { list: () => missions(), pick: pickMission, tracked: () => state.tracked, book: () => jobs.open() }, () => fog.canvas(),
   name => records(state, name).map(r => ` · ${r.word} ${clock(r.t)}${r.c ? ` (cleanest: ${faultWords(r.c)})` : ''}`).join(''));
 // The minimap and the full map follow the season (seasons.js): the grass as the ground has it, snow over the land
@@ -3815,6 +3817,7 @@ function hideFolk(names) {
   for (const o of sceneHid) o.visible = true;
   sceneHid = names ? [...(names.includes('Hal') ? [yards[0]?.keeper] : []), ...folks.map(f => f?.who).filter(w => w && names.includes(w.name)).map(w => w.me), ...anglerMesh.filter(m => names.includes(m?.userData.who?.name))].filter(o => o?.visible) : [];
   for (const o of sceneHid) o.visible = false;
+  sceneNames = names; for (const g of localMade.values()) if (g.userData.away = !!names?.includes(g.userData.who?.name)) g.visible = false;   // the locals are shown again every frame
 }
 // What the clock says when the sun is where it is at `hour` (6 at sunrise, 18 at sunset), this month.
 const clockFor = hour => Array.from({ length: 240 }, (_, i) => i / 10).reduce((a, c) => Math.abs(sunHour(c, state.year) - hour) < Math.abs(sunHour(a, state.year) - hour) ? c : a);
@@ -6812,6 +6815,6 @@ renderer.setAnimationLoop(now => {
     state.waypoint && `waypoint ${US.far(Math.hypot(state.waypoint.x - bike.x, state.waypoint.z - bike.z))}`,
     state.boost > 0 && `coffee ${clock(state.boost).slice(0, -2)}`, state.rested > 0 && `rested ${clock(state.rested).slice(0, -2)}`, state.buzz > 0 && `buzzed ${clock(state.buzz).slice(0, -2)}`, state.steady > 0 && `steady ${clock(state.steady).slice(0, -2)}`, state.high > 0 && `high ${clock(state.high).slice(0, -2)}`, state.fed > 0 && `fed ${clock(state.fed).slice(0, -2)}`, state.parcels.length && `${state.parcels.length} parcel${state.parcels.length > 1 ? 's' : ''}`,
     state.trouble && `⚠ ${troubleName(state.trouble)}`, `caps ${state.caps}`, `kits ${state.kits}`, at >= 0 && world.WORKSHOPS[at].name].filter(Boolean).join(' · ');
-  minimap.draw(bike, marks, [sprint && { pts: sprint.s.pts.slice(sprint.k), color: '#38bdf8' }, activities.route(), errand()].filter(Boolean), bike.wind);   // the race being ridden, lit up
+  minimap.draw(bike, marks, [sprint && { pts: sprint.s.pts.slice(sprint.k), color: '#38bdf8' }, activities.route(), errand()].filter(Boolean), bike.wind, stepQuiet(quiet, speed, bike.walking, dt));   // the race being ridden, lit up
   renderer.render(scene, school?.eye(camera) ?? camera);
 });

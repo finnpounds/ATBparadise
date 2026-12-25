@@ -194,6 +194,11 @@ expect(STASHES.length >= 60 * SNUG, `only ${STASHES.length} stashes could be pla
   for (const s of STASHES) if (!s.spot) farthest = Math.max(farthest, Math.min(...trailPts.map(([x, z]) => Math.hypot(x - s.x, z - s.z))));
   console.log(`Stashes: the farthest scattered one is ${farthest.toFixed(0)} m from a trail; the minimap shows them within ${STASH_SEEN} m.`);
   expect(farthest < STASH_SEEN, 'a stash is out of minimap range of every trail');
+  // While you roll the minimap shows only what is close (quiet.js), so that has to take in every stash you pass; what you are heading for stays; and all of it is back when you stop, not at each slow moment.
+  const Q = await import('./src/quiet.js'), q = Q.freshQuiet(), ride = (v, s, afoot = false) => { for (let i = 0; i < s * 60; i++) Q.stepQuiet(q, v, afoot, 1 / 60); return q.k; };
+  expect(farthest < Q.NEAR, 'rolling past on the trail, a stash would not show on the quiet minimap');
+  expect(ride(1.5, 3) === 0 && ride(5, 2) === 1 && ride(1.3, 5) === 1 && ride(0, 0.3) === 1 && ride(0, 2) === 0 && ride(5, 2) === 1 && ride(1.5, 2, true) === 0, 'the minimap goes quiet, or comes back, at the wrong time');
+  expect(Q.showing({}, 100, 1) === 0 && Q.showing({}, 100, 0) === 1 && Q.showing({}, 30, 1) === 1 && Q.showing({ guide: true }, 900, 1) === 1 && Q.showing({ keep: true }, 100, 1) === 1, 'the quiet minimap hides the wrong marks');
 }
 // Fresh drops (Finn, 2026-12-20: "duplicate parts ... some kind of like randomized rotation for where stuff drops"): a pool
 // of spots on open ground near the trails, clear of the stashes; DROPS lie out at once, one moves every EVERY / DROPS m
