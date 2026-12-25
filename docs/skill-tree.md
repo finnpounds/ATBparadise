@@ -13,6 +13,10 @@ An apple tree in your yard that teaches everything there is to do. Lessons on th
   Nothing starts by itself. A save from before opens with what it can show already on the tree, unpaid. It goes with the rider (`skills` in `RIDER`),
   and an island without a thing (no glider, no berm) says so on its card; the next island may have it. Drinking and smoking are left off.
   It is not laid on the second story's days (`SECOND`).
+- A lesson stays on the island you took it on (Finn, 2026-12-25, on Pinch Flats: "why am I getting a bike tutorial from kai on the fatbike island??").
+  Until then one you had taken and not done moved to every island you came to, on purpose, so its teacher turned up by the nearest trail there.
+  Now `place` (school.js) gives nothing on any island but `on.from`: no teacher, no star, and the mission book says which island they wait on. One already handed over
+  still counts wherever you do it. To have it where you are, leave it on the tree and take it again. A lesson from before (no `stays`) is let go once, on loading (`letGo`).
 - A lesson: picked on the tree, in the mission book (Skills to learn, in Challenges) or asked for where the teacher stands. Ride there; they say why, show it on
   their own bike or on foot with the camera theirs for it (`school.js` `eye`), and hand over; you do it `task` times, they say what is true about
   it, and the apple is red. Doing it before it is handed over does not end it. Your brakes are held while they talk and you aren't pedaling (you rolled off down
