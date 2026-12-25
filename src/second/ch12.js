@@ -13,9 +13,10 @@ import { createLastSky } from './lastsky.js';
 import { road } from './ch11.js';
 import { openHand } from './ch10after.js';
 import { note, noted } from './save.js';
+import { ending } from './ch12end.js';
 
 const APRIL = 1.6, V = (x, y, z) => new THREE.Vector3(x, y, z), smooth = k => k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k);
-const AT = { street: 'gate', lake: 'lake', disc: 'disc', sky: 'fire', corner: 'morning', end: 'corner', open: 'gate' };
+const AT = { street: 'gate', lake: 'lake', disc: 'disc', sky: 'fire', corner: 'morning', end: 'corner', next: 'gate', out: 'gate', still: 'square', open: 'gate' };
 export const start = (D, step) => D.P[AT[step]] ?? D.P.gate;
 
 // His phone lying in his right palm, the fingers round its far edge and the thumb over the screen. elbow(g): where that is, his hand at g.
@@ -237,8 +238,10 @@ export function steps(D) {
     watch = false; S.look(rel(1.1, -1.5, 1.6), [driver.x, height(driver.x, driver.z) + 1.35, driver.z], 30); yield* S.wait(1.5); yield* S.line('Nope.', 1.6); yield* S.wait(0.6);
     // The second one rolls up, squeaking: tall, very serious, an orange wool hat. A look at the statue, and then at you.
     const q0 = [other.x, other.z], q1 = rel(-1.9, -0.75, 0); other.go([q0, [q1.x, q1.z]], { v: 1.7 }); const eye = rel(1.2, -0.85, 1.58); me.g.visible = false; let u = 0; S.par((function* () { for (;;) { u += yield; const y = height(other.x, other.z) + 1.62; S.look(eye, [other.x, y - 0.1, other.z], lerp(40, 27, smooth(u / 7))); } })());
-    yield* S.until(() => other.stopped, 12); squeaks = false; yield* S.wait(1.9); yield* S.line('What did you do yesterday?', 2.9); yield* S.wait(0.4);
-    S.dark = 1; S.wide(false); sound.quiet?.(); yield* S.wait(1.6); S.title('Second Best Day Ever'); yield* S.wait(5.5); S.title(''); yield* S.wait(1.8);
+    yield* S.until(() => other.stopped, 12); squeaks = false; yield* S.wait(1.9); yield* S.line('What did you do yesterday?', 2.9); yield* S.wait(0.9);
+    // On the bench in July he had the first of these, and nothing to say to the second.
+    yield* S.line('Everything.', 1.6); yield* S.wait(1.1); yield* S.line('Who with?', 1.8); yield* S.wait(1.5); yield* S.line('Everybody.', 2); yield* S.wait(1);
+    S.dark = 1; S.wide(false); sound.quiet?.(); yield* S.wait(2.4);
   }
   const gripOf = g => { const u = g.userData, o = u.slots?.grips?.[0]; const v = new THREE.Vector3(); if (o?.parent) { o.getWorldPosition(v); return g.worldToLocal(v); } return v.set(0.3, 1.02, u.L.shoulder[2] + 0.45); };
   function scarfFor(g) {
@@ -249,5 +252,5 @@ export function steps(D) {
 
   // ---- After that it's yours, all of it. ----
   function* open() { note('over', true); apples(); yield* D.free(function* () { for (;;) yield; }, { hour: 9.5, month: APRIL, daynight: true, extras: 'all' }); }
-  return [{ id: 'hand', run: hand }, { id: 'street', run: street }, { id: 'lake', run: lake }, { id: 'disc', run: disc }, { id: 'sky', run: sky }, { id: 'corner', run: corner }, { id: 'end', run: end }, { id: 'open', run: open }];
+  return [{ id: 'hand', run: hand }, { id: 'street', run: street }, { id: 'lake', run: lake }, { id: 'disc', run: disc }, { id: 'sky', run: sky }, { id: 'corner', run: corner }, { id: 'end', run: end }, ...ending(D, april), { id: 'open', run: open }];
 }
