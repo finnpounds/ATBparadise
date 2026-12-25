@@ -169,7 +169,7 @@ function recumbent() {
 
 export function createRepairMesh({ scene, state, litterMesh }) {
   const R = world.REPAIRS ?? {};
-  const show = { door: null, tick: null, lamps: null, signal: null, lift: null, clock: null, wren: null, cups: null, turn: null, handset: null };      // what a cutscene has them do meanwhile (scenes.js); null: as they are
+  const show = { door: null, tick: null, lamps: null, signal: null, lift: null, clock: null, wren: null, cups: null, turn: null, handset: null, smoke: null, bus: null, duck: null };      // what a cutscene has them do meanwhile (scenes.js); null: as they are
   if (!CHAPTER) return { frame() {}, show };
   const all = [], lamps = [], signs = [], posts = [], planks = [];
   const put = (q, g, y = top(q.x, q.z)) => { g.position.set(q.x, y, q.z); g.rotation.y = q.yaw ?? 0; scene.add(g); all.push(g); return g; };
@@ -332,7 +332,7 @@ export function createRepairMesh({ scene, state, litterMesh }) {
     return g;
   };
 
-  const island = on(state) ? createLongway({ scene, state }) : null;   // a side island's own things (chapter four)
+  const island = on(state) ? createLongway({ scene, state, show }) : null;   // a side island's own things (chapter four)
   const wren = on(state) && CHAPTER.n === 4 ? createWren({ scene, state }) : null;       // and, at the last of them, Wren
   let was = '';
   function dress() {
