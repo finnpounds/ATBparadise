@@ -135,6 +135,8 @@ export const PRIZES = {
     wren: ['bell', 'crane-suzu-riten', 1] },
   // The outer islands (keys.js), a line an island: its four repairs and what the four people ask.
   5: {
+    gauge: ['tyres', 'surly-bud', 1], thaw: ['rims', 'surly-rabbit-hole', 1], tubby: ['bars', 'tumbleweed-persuader', 1], drip: ['hubs', 'salsa-mukluk-177', 1],
+    shoes: ['pedals', 'crank-brothers-mallet-e', 1], mango: ['saddle', 'brooks-c15', 1], overdue: ['cargo', 'nitto-campee-32f', 1], cadence: ['bell', 'crane-suzu-riten-gold', 1],
     // Paradise Valley (paradisekey.js)
     freezer: ['hubs', 'white-industries-mi5', 1], neon: ['bars', 'crust-rons-ortho', 1], scope: ['cranks', 'ta-cyclotouriste-cranks', 1], frogs: ['tyres', 'rene-herse-rat-trap-pass', 1],
     cone: ['skewers', 'hope-qr-skewers', 1], cardhome: ['brakes', 'paul-touring-canti', 1], dishes: ['stem', 'thomson-elite-x4', 1], hush: ['cargo', 'swift-sidekick', 1],
