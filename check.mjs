@@ -4537,6 +4537,17 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(!world.SUMMITS.length || flew >= Math.min(1, world.SUMMITS.length), 'the paraglider flies off none of the tops');
 }
 
+// Room for everyone (Finn, 2026-12-25: "make sure they have their space"): twelve minutes of the riders by day, then a party and home from
+// it, counting every pair of bikes or people inside one another (tools/elbows.mjs). It was 20 to 35 minutes of pairs touching in an hour.
+// No two bikes left standing touch at all; riders brush by one another now and then, most as a whole party leaves at once.
+{
+  const E = await import('./tools/elbows.mjs'), day = E.tally(), night = E.tally();
+  await E.run({ minutes: 12, dt: 0.1, sums: day }); await E.run({ minutes: 12, dt: 0.1, hour: 23, party: true, sums: night });
+  const all = o => Object.values(o.by).reduce((n, e) => n + e.s, 0), parked = o => Object.entries(o.by).filter(([k]) => /^bikes: (hub|game|stopped) \+ (hub|stopped|game)$/.test(k)).reduce((n, [, e]) => n + e.s, 0);
+  console.log(`\nElbow room: ${all(day).toFixed(1)} s of pairs touching in 12 minutes by day, ${all(night).toFixed(1)} s in 12 with a party and home from it; bikes left standing ${(parked(day) + parked(night)).toFixed(1)} s`);
+  expect(all(day) < 20 && all(night) < 60 && parked(day) + parked(night) < 0.5, 'riders or their bikes are inside one another: node tools/elbows.mjs -w says who and where');
+}
+
 // Hangouts (Finn, 2026-12-20: a bar in town, places riders chill, parties at night): the bar stands on level, dry ground clear of the
 // paths with its yard; every hub's stands and the woods' fires are on dry ground off the paths; an hour of the crowd going hub to
 // hub leaves people at some, and a party fills its floor.

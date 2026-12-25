@@ -38,6 +38,19 @@ Riders, breakdowns, hangouts and the bar, seshing, favours, group rides, the wee
   (`state.hung`) they mark a stash 60-700 m away as the waypoint. Not offered again by the same rider for 3 minutes.
   On foot (walk-around mode), a rider going by within 6 m shows on the panel and ✕/Space hangs out with no card (`hangOnFoot`): they
   stop in front of you and chat, handing you a smoke or a beer you're out of (it goes in the bag); walk 10 m off or get on and they ride on.
+- Room for everyone (Finn, 2026-12-25: "there's a lot of like riders in the game and their bikes just like overlapping into each other. Just make
+  sure they have their space"). `elbows.js` knows how much ground a bike (standing or laid down) and a person take. Before, in half an hour with
+  a party on The Big Ring pairs of them were inside one another for 35 minutes added up; now for about 40 seconds, nearly all of it brushing by as 21
+  people leave the party at once, and about 2 seconds in half an hour by day (`node tools/elbows.mjs`, `-w` for who and where; `check.mjs` counts it).
+  Parked: the bar's patio, fire pit, party and meets shared one list of bike spots and each filled it from the top; now a spot counts as taken by where
+  bikes really are (`room` in hangouts.js), and every bike put anywhere goes to the nearest place clear of other bikes, people, trees and water
+  (`parking` in riders.js; yours, the shops' and the people's by the trails are given to it by `riders.about` in main.js). Stopping at a game or to talk
+  they roll off the trail first. Leaving, they ride over the grass to a point on the trail they can reach in a straight line, wait for a gap and
+  join it (`a.to`), up to 40 m (`ROLLS`); it was a sideways slide, or a jump past 15 m. On foot they go round bikes and people (`stepTo`).
+  Riding (`among`): both keep right when they meet, a slower one is passed on the clear side or followed, where trails cross whoever is there first
+  goes first, bikes and people in the way are ridden round, and you are still given a wide berth. Group rides now ride on the right too (they were on
+  the left, into everyone coming), and racers line up side by side (all five stood on one spot). Guesses not yet felt by Finn: 0.95 m to pass,
+  3 m to follow, how long they wait. Not covered: the messenger, the plow crews and friends' bikes online.
 - Hangouts and the bar (Finn, 2026-12-20: "a little bar in the town, just small little third spaces that the NPCs chill in sometimes ... at
   nighttime ... a little dance party ... everyone leaves their bikes around and there's like lights ... people hanging out around a fire";
   "those little like chilling hubs can just work as like nodes that the little riders go between ... a few of them can just like be free

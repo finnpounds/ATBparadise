@@ -149,7 +149,7 @@ export function createMeetups(d) {
     if (!plan) return d.toast('Nobody about to race just now. Try again in a while.', 4);
     if (activities.onFoot() && !activities.bring()) return;
     race = { ...plan, count: 4, home: [] };
-    race.field.forEach((f, i) => { f.r.quest = true; riders.race(f.r, f.pts, f.wkg, -0.9 + i * 0.45); });
+    race.field.forEach((f, i) => { f.r.quest = true; riders.race(f.r, f.pts, f.wkg, -0.9 + i * 0.45, -1.8 + i * 0.9); });
     d.track('race');
     d.toast(`Alleycat against ${names(racers.map(r => r.name))}! ${names(race.stops.map(s => s.name))}, any order, then back here. Go on the horn.`, 7);
   }
