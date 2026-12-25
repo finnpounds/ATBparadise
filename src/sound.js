@@ -782,7 +782,7 @@ export function createSound() {
       else this.bonk();
     },
     // Coming down on something to grind: the pedal's clack, and a steel rail rings after it.
-    clank(kind) {
+    grindOn(kind) {
       if (!ctx) return;
       const steel = kind === 'rail' || kind === 'ledge';
       if (has('pedalStrike')) play(pick('pedalStrike'), ctx.currentTime, { rate: steel ? rnd(1.05, 1.2) : rnd(0.7, 0.85), vol: 0.16, wet: 0.1 });

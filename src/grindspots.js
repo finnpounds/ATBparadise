@@ -79,11 +79,12 @@ export function layGrinds(keep = []) {
     const off = side * (half + 0.12 + K.w), place = (u, v = off) => [a[0] + ux * u - uz * v, a[1] + uz * u + ux * v];
     if (!free(...place(L / 2))) return null;
     const g0 = height(...place(0)), g1 = height(...place(L)), fall = (g1 - g0) / L;
-    if (Math.abs(fall) > STEEP) return null;
-    for (let u = -4; u <= L + 4; u += 1) for (const v of [off, off + side * 0.6]) {
+    if (Math.abs(fall) > (kind === 'long' ? 0.08 : STEEP)) return null;                    // up a steeper one a hop at 13 mph would not reach the end
+    for (let u = -7; u <= L + 7; u += 1) for (const v of [off, off + side * 0.6]) {
       const [x, z] = place(u, v), y = height(x, z);
       if (!free(x, z) || ['road', 'water', 'ice'].includes(world.surfaceAt(x, z)) || world.blocked(x, z, 0, y, 0.7) || world.onFloor(x, z, 1) || world.bermLift(x, z) > 0.03) return null;
       if (u >= 0 && u <= L && Math.abs(y - (g0 + fall * u)) > (v === off ? 0.13 : 0.35)) return null;
+      if (Math.abs(y - (g0 + fall * u)) > 0.45) return null;                            // no hump or dip in the run at it, either way
       if (Math.abs(y - height(...place(u, off - side * 0.9))) > 0.3) return null;       // nor up on a bank, or down off one
     }
     if (world.PATHS.some(o => o !== q.p && o.pts.some((v, i) => i % 2 === 0 && Math.hypot(v - a[0], o.pts[i + 1] - a[1]) < L + 6))) return null;   // nor where another way comes in

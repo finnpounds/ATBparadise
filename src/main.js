@@ -6322,7 +6322,7 @@ renderer.setAnimationLoop(now => {
   }
   if (speedBefore - Math.hypot(bike.vx, bike.vz) > 2.5 && !bike.impact) { sound.bonk(); rumble(pad?.pad, 0.8, 0.4, 140); }   // rode into something
   if (bike.grind && !wasGrinding) {                   // down onto a rail, a log, a ledge or a wall (grind.js)
-    sound.clank(bike.grind.g.kind); rumble(pad?.pad, 0.5, 0.6, 90); camKick = Math.max(camKick, 0.05);
+    sound.grindOn(bike.grind.g.kind); rumble(pad?.pad, 0.5, 0.6, 90); camKick = Math.max(camKick, 0.05);
   }
   sparks(bike, dt);
   if (bike.rockHit) {                                 // a rock or root under the wheels: a knock through the bars

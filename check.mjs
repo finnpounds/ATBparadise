@@ -6375,7 +6375,8 @@ function inFloor(g, x, z) { const dx = x - g.x, dz = z - g.z; return g.r ? Math.
     for (let t = 0; t < 6; t += DT) {
       const u = (b.x - x) * dx + (b.z - z) * dz, go = !hopped && u > -1.6; hopped ||= go;
       stepBike(b, { pedal: !hopped ? 0.6 : 0, brake: 0, steer: 0, hop: go ? 1 : 0, hopHeld: 1 }, DT, world);
-      if (b.grind) most = b.grind.run; if (u < g.len + 3) hit = Math.max(hit, b.hit); if (b.looped) { bad.push(`${g.kind} by ${g.trail}: ${b.crash}`); break; }
+      if (b.grind) most = b.grind.run; if (u > g.len + 5) break;   // on past it nobody is steering
+      if (u < g.len + 3) hit = Math.max(hit, b.hit); if (b.looped) { bad.push(`${g.kind} by ${g.trail}: ${b.crash}`); break; }
     }
     runs.push(most / g.len);
     if (most < g.len - 3.8 || hit > 2) bad.push(`${g.kind} by ${g.trail} at ${x.toFixed(0)}, ${z.toFixed(0)}, way ${way}: ${most.toFixed(1)} of ${g.len.toFixed(1)} m, hit ${hit.toFixed(1)}`);
