@@ -5594,6 +5594,11 @@ if (MAP_ID === 'homespoke') {
 {
   const fs = await import('node:fs'), src = new URL('./src/', import.meta.url), made = fs.readdirSync(src, { recursive: true }).filter(f => f.endsWith('.js') && /new (window\.)?AudioContext\b/.test(fs.readFileSync(new URL(f, src), 'utf8')));
   expect(made.join() === 'soundwake.js', `an audio context is made in ${made.join(', ')}: only soundwake.js makes one, use its context()`);
+  // A long sound has to be asked for every frame, or it fades by itself (Finn, 2026-12-24: a skid went on into a cutscene). tools/soundstop.mjs listens for it.
+  const { fed } = await import('./src/soundwake.js'), told = [], wrote = fs.readFileSync(new URL('sound.js', src), 'utf8');
+  fed({ cancelScheduledValues: t => told.push(['cancel', t]), setTargetAtTime: (v, t) => told.push([v, t]) }, 0.4, 10);
+  expect(told.length === 3 && told[0][0] === 'cancel' && told[1].join() === '0.4,10' && told[2][0] === 0 && told[2][1] > 10.3 && told[2][1] < 11.5, 'a long sound does not fade by itself when nobody asks for it');
+  expect(/function bed\([^)]*to = ride\)/.test(wrote) && /fed\(ride\.gain, 1, now/.test(wrote), 'the sounds of riding do not go through the one volume that update() keeps open');
 }
 
 // The freehub (freehub.js): a louder hub is louder whatever its points and speed, none fades as you speed up, Onyx's is silent, and a click keeps its energy at any pitch.

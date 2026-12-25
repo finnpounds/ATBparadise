@@ -8,7 +8,7 @@
 export const FAMILIES = ['tick', 'ratchet'];
 const SLOT = 0.024;                        // seconds each click has in its file (make_clicks.py)
 const RING = { tick: 6900, ratchet: 7000, made: 4200 };   // Hz: where each family's own ring is
-const PIECE = 0.06, AHEAD = 0.1;           // s: how long a piece is, and how far ahead they are lined up
+const PIECE = 0.06, AHEAD = 0.1;           // s: how long a piece is, and how far ahead they are lined up if sound.js doesn't say (`reach` there)
 const LOUD = 0.0043, STEEP = 1.25, QUICKER = 0.45;  // the whole of it, set by measuring against the dirt (docs/sound.md); how much more a loud hub stands out than its `loud` alone would make it; how much louder with speed
 const CLICKS = 24;                         // different clicks a hub has
 const ROUND = 2.1;                         // m: the wheel, once round
@@ -96,14 +96,14 @@ export function createFreehub(ctx, out, verb) {
   return {
     takes,                                                         // tick, ratchet: real clicks once they are loaded; made: made-up ones till then
     // Every frame: the wheel turning at `speed` m/s with the pawls clicking.
-    roll(hub, speed) {
+    roll(hub, speed, ahead = AHEAD) {
       if (!hub.loud || !hub.points) return this.quiet();
       fit(hub);
       if (!clicks.length) return;
       const now = ctx.currentTime, per = speed / ROUND * ring.length;   // clicks a second
       if (next < now) { next = now + 0.005; gain.gain.cancelScheduledValues(now); gain.gain.setTargetAtTime(1, now, 0.004); }
       const vol = clickGain(hub, speed), tail = Math.max(...clicks.map(c => c.length));
-      while (next < now + AHEAD) {
+      while (next < now + ahead) {
         const to = place + per * PIECE;
         let x = null;
         for (let i = Math.ceil(place); i < to; i++) {

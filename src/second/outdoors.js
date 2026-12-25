@@ -288,7 +288,8 @@ export async function playWorld(host) {
   // ---- The game's own hands on it. run is a generator that watches and waits; when it returns the story has the frames again. ----
   // goal: words and where, for the line at the top and the pin; or null. offers: what the action button has here, on the bike and on foot.
   let free = false, inside = null, goal = null, offers = [];
-  D.goal = (words, at = null, progress = '') => { goal = words ? { goal: words, progress, who: '', target: at && { x: at.x, z: at.z }, ...(at ? { x: at.x, z: at.z } : {}) } : null; };
+  D.goal = (words, at = null, progress = '') => { goal = words ? { goal: words, progress: progress && !/^\s/.test(progress) ? ` · ${progress}` : progress,   // 'up to' and '0 of 4' need something between them
+    who: '', target: at && { x: at.x, z: at.z }, ...(at ? { x: at.x, z: at.z } : {}) } : null; };
   // An offer at a place (or on a person: at() is asked every time): within r meters, words like "talk to Murph", go() when taken. Returns what takes it away again.
   D.offer = (where, words, go, r = 4) => { const o = { where, words, go, r }; offers.push(o); const off = () => { offers = offers.filter(q => q !== o); }; S.later(off); return off; };
   D.offered = (x, z) => offers.filter(o => { const p = typeof o.where === 'function' ? o.where() : o.where; return p && Math.hypot(p.x - x, p.z - z) < o.r; });
