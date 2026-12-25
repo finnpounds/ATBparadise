@@ -5656,6 +5656,11 @@ if (MAP_ID === 'homespoke') {
   }
   expect(!dark.length, `a shader without the island's light, so no mist on it: ${dark.join(', ')}`);
 }
+// An emoji is written once and then copied (drawIcon in minimap.js): Safari unpacks its picture each time, and the minimap doing that every frame made the page, and its sound, late (Finn, 2026-12-25).
+{
+  const fs = await import('node:fs'), wrote = ['minimap.js', 'bigmap.js'].flatMap(f => fs.readFileSync(new URL(`./src/${f}`, import.meta.url), 'utf8').match(/fillText\(\w*\.?icon\b/g) ?? []);
+  expect(wrote.length === 1, `the maps write their icons out in ${wrote.length} places: only drawIcon may, and once each`);
+}
 // One audio context for the whole page (soundwake.js): Safari keeps each new one silent until a key or a click, and a controller's buttons are neither.
 {
   const fs = await import('node:fs'), src = new URL('./src/', import.meta.url), made = fs.readdirSync(src, { recursive: true }).filter(f => f.endsWith('.js') && /new (window\.)?AudioContext\b/.test(fs.readFileSync(new URL(f, src), 'utf8')));
@@ -7542,6 +7547,19 @@ if (world.REPAIRS || ['wheelhouse', 'fourwinds'].includes(MAP_ID)) {
   console.log(`Cutscenes: ${long.join(' s, ')} s`);
 }
 
+// A phone held upright (upright.js; Finn, 2026-12-25): sees more across than its shape alone gives, never less up and down, never past 100° unless asked for; and a wide screen is left alone. Nothing holds the screen sideways.
+{
+  const { zoomFor } = await import('./src/upright.js'), { readFileSync } = await import('node:fs');
+  for (const fov of [7, 30, 58, 90, 104]) {
+    expect(zoomFor(fov, 1) === 1 && zoomFor(fov, 16 / 9) === 1, `a wide screen's view is changed at ${fov}°`);
+    let was = 1;
+    for (const shape of [0.9, 0.75, 0.6, 0.46]) {
+      const k = zoomFor(fov, shape), up = 2 * Math.atan(Math.tan(fov * Math.PI / 360) / k) * 180 / Math.PI;
+      expect(k <= was + 1e-9 && up >= fov - 1e-9 && up <= Math.max(100, fov) + 1e-6, `an upright view of ${fov}° at ${shape} comes to ${up}°`); was = k;
+    }
+  }
+  expect(JSON.parse(readFileSync('src/manifest.webmanifest')).orientation === 'any' && !/lock\?*\.?\(/.test(readFileSync('src/screen.js', 'utf8')), 'the screen is held one way');
+}
 // Everything the game says is imperial (Finn, 2026-12-22: "All units imperial"), through units.js; bike parts keep the sizes they are sold in (mm, a frame's cm). Lines a player could read are looked at, comments left out.
 if (MAP_ID === 'fourwinds') {
   const { readdirSync, readFileSync } = await import('node:fs'), at = [];

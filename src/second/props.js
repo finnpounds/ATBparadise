@@ -14,6 +14,7 @@ import { awake } from '../soundwake.js';
 import { createTouch } from '../touch.js';
 import { createInput } from './input.js';
 import { createStage } from './stage.js';
+import { tallView } from '../upright.js';
 
 export const CAT = 'ginger';                 // his cat's coat (creature.js)
 export const SKIN = 0xe0b090, SLEEVE = 0x8a3b32;
@@ -416,7 +417,7 @@ export function openSet({ settings = {}, leave, sky = 0x000000, fov = 50, shadow
   const canvas = document.createElement('canvas');
   canvas.id = 'secondset'; canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:55;display:block;touch-action:none';
   document.body.append(canvas);
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true }), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(fov, 1, 0.03, 400);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true }), scene = new THREE.Scene(), camera = tallView(new THREE.PerspectiveCamera(fov, 1, 0.03, 400));
   renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = exposure;
   renderer.shadowMap.enabled = shadows; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   scene.background = new THREE.Color(sky);
@@ -428,7 +429,7 @@ export function openSet({ settings = {}, leave, sky = 0x000000, fov = 50, shadow
   for (const e of ['pointerdown', 'keydown', 'gamepadconnected']) addEventListener(e, wake);
   touch.layout('none');
   const wear = document.createElement('style'); wear.textContent = 'body.second #touch{z-index:62} body.second #touch .top button:not(:last-child){display:none} body.touching #second .count{bottom:auto;top:16vh}'; document.head.append(wear);
-  document.getElementById('touch')?.style.setProperty('display', 'none');
+  touch.root.style.setProperty('display', 'none');   // its own, not the first #touch there is: a room opened from the world has the world's under it
   let raf = 0, last = performance.now();
   const loop = now => {
     raf = requestAnimationFrame(loop);
@@ -441,7 +442,7 @@ export function openSet({ settings = {}, leave, sky = 0x000000, fov = 50, shadow
   return {
     S, scene, camera, renderer, sound, input, touch, ticks,
     // The on-screen buttons, by name (touch.js GAMES, or 'ride'), or none; only ever seen by fingers.
-    buttons(kind) { const el = document.getElementById('touch'); touch.layout(kind === 'ride' ? null : kind || 'none'); if (el) kind ? el.style.removeProperty('display') : el.style.setProperty('display', 'none'); S.fingers = !!kind; },
+    buttons(kind) { const el = touch.root; touch.layout(kind === 'ride' ? null : kind || 'none'); kind ? el.style.removeProperty('display') : el.style.setProperty('display', 'none'); S.fingers = !!kind; },
     async run(steps, from, each) {
       S.dark = 1; raf = requestAnimationFrame(loop);
       try { await S.play(steps, from, { each, playing: () => !!S.fingers && input.using === 'touch' }); }
@@ -450,7 +451,7 @@ export function openSet({ settings = {}, leave, sky = 0x000000, fov = 50, shadow
         for (const e of ['pointerdown', 'keydown', 'gamepadconnected']) removeEventListener(e, wake);
         sound.end(); input.dispose(); S.dispose();
         scene.traverse(o => { o.geometry?.dispose(); for (const m of [o.material].flat()) { m?.map?.dispose(); m?.dispose(); } });
-        document.getElementById('touch')?.remove(); wear.remove(); document.body.classList.remove('touching', 'padTouch');
+        touch.root.remove(); wear.remove(); document.body.classList.remove('touching', 'padTouch');
         renderer.dispose(); renderer.forceContextLoss(); canvas.remove();
       }
     },

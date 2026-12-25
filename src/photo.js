@@ -93,8 +93,9 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
   glassEl.innerHTML = '<svg width="100%" height="100%" preserveAspectRatio="none"><defs><mask id="glassHole"><rect width="100%" height="100%" fill="#fff"/>'
     + '<circle cx="42%" cy="50%" r="40%" fill="#000" filter="url(#glassSoft)"/><circle cx="58%" cy="50%" r="40%" fill="#000" filter="url(#glassSoft)"/></mask>'
     + '<filter id="glassSoft"><feGaussianBlur stdDeviation="6"/></filter></defs><rect width="100%" height="100%" fill="#050505" mask="url(#glassHole)"/></svg>';
+  const glassR = () => innerWidth >= innerHeight ? innerHeight * 0.44 : innerWidth * 0.3;
   function glassShape() {             // circles as wide as the screen is tall, whatever its shape
-    const svg = glassEl.firstChild, H = innerHeight, W = innerWidth, r = H * 0.44, gap = Math.min(r * 0.62, W * 0.2);
+    const svg = glassEl.firstChild, H = innerHeight, W = innerWidth, r = glassR(), gap = Math.min(r * 0.62, W * 0.2);
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('preserveAspectRatio', 'none');
     const [a, b] = svg.querySelectorAll('circle');
     for (const [c, x] of [[a, W / 2 - gap], [b, W / 2 + gap]]) { c.setAttribute('cx', x); c.setAttribute('cy', H / 2); c.setAttribute('r', r); }
@@ -337,7 +338,7 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
     const bob = Math.sin(m.steps * 5.5) * 0.025 * mag;
     const y = world.height(m.x, m.z) + EYE + bob;
     camera.position.set(m.x, y, m.z);
-    camera.fov = fovFor(m.mm);
+    camera.fov = fovFor(m.mm); camera.frame = filmRect().h / 0.9 / innerHeight;   // on a tall screen (upright.js)
     camera.updateProjectionMatrix();
     camera.lookAt(m.x + fx * Math.cos(m.pitch), y + Math.sin(m.pitch), m.z + fz * Math.cos(m.pitch));
     if (I.hit.square && !backTo) { m.laid = !m.laid; putBike(); toast(m.laid ? 'Laid the bike down, drive side up.' : 'Stood the bike up.', 1.5); }
@@ -371,7 +372,7 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
     const k = g.shake * (1 + 2 * mag) * zoomK * 0.012, sy = Math.sin(m.sway * 1.3) * k + Math.sin(m.sway * 3.1) * k * 0.4, sp = Math.sin(m.sway * 1.7 + 1) * k * 0.8;
     const y = world.height(m.x, m.z) + EYE + Math.sin(m.steps * 5.5) * 0.02 * mag, yaw = m.yaw + sy, pitch = m.pitch + sp;
     camera.position.set(m.x, y, m.z);
-    camera.fov = g.fov;
+    camera.fov = g.fov; camera.frame = glassR() / 0.44 / innerHeight;
     camera.updateProjectionMatrix();
     camera.lookAt(m.x + Math.sin(yaw) * Math.cos(pitch), y + Math.sin(pitch), m.z + Math.cos(yaw) * Math.cos(pitch));
     // The bird nearest the middle, if it is big enough to make out and not behind a trunk.
@@ -391,7 +392,7 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
   // What the camera sees now, for the viewfinder and the field guide (lens.js).
   function look(aspect = 1.5) {
     const f = camera.getWorldDirection(new THREE.Vector3()), u = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
-    return framed({ at: camera.position.toArray(), fwd: f.toArray(), up: u.toArray(), fov: camera.fov, aspect }, subjects(), (a, b) => lineClear(world, a, b));
+    return framed({ at: camera.position.toArray(), fwd: f.toArray(), up: u.toArray(), fov: camera.frame ? camera.fov : camera.getEffectiveFOV(), aspect }, subjects(), (a, b) => lineClear(world, a, b));
   }
 
   // ---- Taking the picture ----
@@ -602,7 +603,7 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
     mode = null;
     chrome(false);
     albumEl.hidden = true;
-    camera.fov = 58;
+    camera.fov = 58; camera.frame = 0;
     camera.updateProjectionMatrix();
     const cam = [was, was?.back, was?.from].find(m => m?.kind === 'camera');
     if (cam && backTo) { const f = backTo; backTo = null; f({ x: cam.x, z: cam.z, yaw: cam.yaw }); }   // back on foot, where you put it away
