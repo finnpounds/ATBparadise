@@ -21,6 +21,19 @@ export function garage(D, { x, z, face = 0, year = 1986, light = 1 }) {
   for (let i = 0; i < 6; i++) k.push([B(W, 0.012, 0.012), dark, 0, 0.35 + i * 0.36, -DEEP + 0.02]);
   // The roof, and the joists over your head with things laid across them.
   const slope = Math.atan2(peak, w), len = Math.hypot(peak, w) + 0.28; for (const s of [-1, 1]) k.push([B(len, 0.06, DEEP + 0.5), 0x5d5a57, s * (w / 2 + 0.1), H + peak / 2 - 0.05, -DEEP / 2, 0, 0, -s * slope]);
+  // Outside, as the houses are (dressed.js): clapboards, corner boards, shingles in courses, a board up each rake, a lamp over the door, a window.
+  const shade = new THREE.Color(out).multiplyScalar(0.8).getHex(), tile = [0x65605b, 0x5a5652, 0x605b57], rake = Math.hypot(peak, w) + 0.3;
+  for (let i = 1; i < 12; i++) { const h = i * 0.2; for (const s of [-1, 1]) { k.push([B(0.02, 0.022, DEEP + 0.06), shade, s * (w + 0.058), h, -DEEP / 2]); if (h < TALL + 0.1) k.push([B(side - 0.12, 0.022, 0.02), shade, s * (DOOR / 2 + side / 2 + 0.06), h, 0.058]); } if (h > TALL + 0.1) k.push([B(W, 0.022, 0.02), shade, 0, h, 0.058]); k.push([B(W, 0.022, 0.02), shade, 0, h, -DEEP - 0.058]); }
+  for (let i = 0; i < 5; i++) for (const q of [0.058, -DEEP - 0.058]) k.push([B(W * (1 - (i * 0.2 + 0.06) / peak) - 0.1, 0.022, 0.02), shade, 0, H + 0.03 + i * 0.2, q]);
+  for (const s of [-1, 1]) {
+    for (const q of [0.04, -DEEP - 0.04]) k.push([B(0.11, H, 0.07), trim, s * (w + 0.02), H / 2, q]);
+    for (const q of [0.24, -DEEP - 0.24]) k.push([B(rake, 0.17, 0.05), trim, s * (w / 2 + 0.11), H + peak / 2 - 0.09, q, 0, 0, -s * slope]);
+    k.push([B(0.05, 0.13, DEEP + 0.44), trim, s * (w + 0.25), H - 0.17, -DEEP / 2]);
+    for (let i = 0; i < 9; i++) { const t = (i + 0.5) / 9, a = s * (w + 0.26) * (1 - t), l = rake / 9; k.push([B(l + 0.05, 0.035, DEEP + 0.56), tile[(i * 2 + (s > 0 ? 1 : 0)) % 3], a, H + peak - Math.abs(a) * peak / w + 0.02 + 0.01, -DEEP / 2, 0, 0, -s * (slope - 0.05)]); }
+    k.push([B(0.18, 0.035, DEEP + 0.58), 0x55514d, s * 0.075, H + peak + 0.045, -DEEP / 2, 0, 0, -s * slope]);
+  }
+  k.push([B(0.92, 0.72, 0.03), trim, w + 0.07, 1.5, -1.55, 0, PI / 2], [B(0.72, 0.52, 0.03), 0x6f8a94, w + 0.08, 1.5, -1.55, 0, PI / 2], [B(0.03, 0.52, 0.04), trim, w + 0.09, 1.5, -1.55, 0, PI / 2], [B(0.72, 0.03, 0.04), trim, w + 0.09, 1.5, -1.55, 0, PI / 2], [B(1, 0.05, 0.1), trim, w + 0.1, 1.13, -1.55, 0, PI / 2],
+    [B(0.05, 0.05, 0.24), 0x2e3a3a, 0, H + 0.36, 0.16], [C(0.05, 0.17, 0.12, 12), 0x3f5a4a, 0, H + 0.29, 0.28], [new THREE.SphereGeometry(0.05, 10, 7), 0xf6ecd0, 0, H + 0.23, 0.28]);
   for (let i = 0; i < 7; i++) k.push([B(W, 0.12, 0.045), stud, 0, H + 0.0, -0.5 - i * 0.85]);
   for (const q of [0.03, -DEEP - 0.03]) for (let i = 0; i < 6; i++) k.push([B(W * (1 - i / 6), peak / 6 + 0.01, 0.05), out, 0, H + peak * (i + 0.5) / 6 - 0.03, q]);
   k.push([B(0.24, 0.03, 3.2), 0xc9a46c, 0.9, H + 0.08, -3.4], [B(0.24, 0.03, 3.2), 0xb8925e, 1.2, H + 0.08, -3.5], [C(0.05, 0.05, 2.6, 8).rotateX(PI / 2), 0x8d9093, 0.45, H + 0.11, -3.2]);
@@ -30,11 +43,16 @@ export function garage(D, { x, z, face = 0, year = 1986, light = 1 }) {
   for (let i = 0; i < 7; i++) k.push([C(0.055, 0.055, 0.13, 12), [0x8a2f22, 0x2f5d8a, 0xd9b04a, 0xe6e0d0, 0x3f6b46, 0x2c2e32, 0xb5642c][i], w - 0.2, 2.13, -2.65 - i * 0.29], [C(0.057, 0.057, 0.012, 12), 0xc6c9cb, w - 0.2, 2.2, -2.65 - i * 0.29]);
   for (let i = 0; i < 6; i++) { const q = -2.75 - i * 0.33, l = 0.16 + 0.05 * (i * 3 % 4); k.push([B(0.012, l, 0.03), [0xa9adb0, 0x8a5f38, 0xb3231c, 0xa9adb0, 0xe3b23c, 0x8a5f38][i], w - 0.12, 1.6, q], [B(0.014, 0.05, i % 2 ? 0.12 : 0.05), 0xa9adb0, w - 0.12, 1.6 + l / 2, q]); }
   k.push([C(0.05, 0.045, 0.14, 12), 0xb3231c, w - 0.3, 0.995, -3.4], ...[0, 1, 2, 3].map(i => [C(0.004, 0.004, 0.2, 5), [0xe3b23c, 0x2f6fa8, 0xc9362b, 0x3f8f5a][i], w - 0.3 + 0.02 * Math.sin(i * 2), 1.1, -3.4 + 0.02 * Math.cos(i * 2), 0.1 * Math.cos(i * 2), 0, 0.1 * Math.sin(i * 2)]));
+  // On the back wall, always: old plates, a coil of hose on a nail, a calendar from the oil company, a coffee can of brushes on a bracket.
+  k.push(...[[0x2f5d8a, 0.28, 1.98, 0.04], [0xe6dcc4, 0.62, 1.95, -0.05], [0x3f6b46, 0.95, 1.99, 0.03]].flatMap(([c, x1, y1, t]) => [[B(0.3, 0.15, 0.008), c, x1, y1, -DEEP + 0.028, 0, 0, t], [B(0.2, 0.05, 0.004), c === 0xe6dcc4 ? 0x8a2f22 : 0xf2ead6, x1, y1 - 0.005, -DEEP + 0.034, 0, 0, t]]),
+    ...[0, 1, 2].map(i => [new THREE.TorusGeometry(0.17 - i * 0.012, 0.014, 6, 22), 0x3f7a4a, 0.45, 1.5 - i * 0.012, -DEEP + 0.04 + i * 0.022]), [C(0.008, 0.008, 0.1, 6).rotateX(PI / 2), 0x3a3c40, 0.45, 1.66, -DEEP + 0.06],
+    [B(0.3, 0.2, 0.006), 0x6f9ab0, 1.0, 1.66, -DEEP + 0.026], [B(0.3, 0.07, 0.007), 0x5f8a4a, 1.0, 1.6, -DEEP + 0.027], [B(0.3, 0.24, 0.006), 0xf6f1e2, 1.0, 1.43, -DEEP + 0.026], ...Array.from({ length: 28 }, (_, i) => [B(0.018, 0.014, 0.003), i % 7 ? 0x5a5650 : 0xb3231c, 0.88 + (i % 7) * 0.04, 1.5 - (i / 7 | 0) * 0.045, -DEEP + 0.031]),
+    [B(0.42, 0.025, 0.16), 0xa9804f, 1.62, 1.42, -DEEP + 0.1], [B(0.025, 0.12, 0.12), 0x8a663c, 1.5, 1.35, -DEEP + 0.08], [B(0.025, 0.12, 0.12), 0x8a663c, 1.74, 1.35, -DEEP + 0.08], [C(0.05, 0.05, 0.13, 12), 0x8a2f22, 1.54, 1.5, -DEEP + 0.1], ...[-1, 0, 1].flatMap(i => [[B(0.016, 0.16, 0.01), 0xc49c5a, 1.54 + i * 0.022, 1.6, -DEEP + 0.1, 0, 0, -i * 0.16], [B(0.036, 0.05, 0.014), 0x3a332c, 1.54 + i * 0.037, 1.69, -DEEP + 0.1, 0, 0, -i * 0.16]]), [C(0.04, 0.045, 0.1, 12), 0xb9bdc0, 1.7, 1.48, -DEEP + 0.1]);
   // What came to stay, in the year it came.
   const cardboard = (x1, y1, z1, a = 0.5, h = 0.38, t = 0) => [[B(a, h, 0.42), 0xb98d5a, x1, y1 + h / 2, z1, 0, t], [B(0.06, h + 0.004, 0.424), 0xd8c08f, x1, y1 + h / 2, z1, 0, t]];
   if (year >= 1987) k.push(...[-1, 1].flatMap(s => [[B(1.2, 0.05, 0.03), trim, 0.2, 0.95, -DEEP + 0.2 + s * 0.09], [B(1.2, 0.05, 0.03), trim, 0.2, 0.3, -DEEP + 0.2 + s * 0.09], ...Array.from({ length: 9 }, (_, i) => [C(0.011, 0.011, 0.64, 6), trim, -0.36 + i * 0.14, 0.62, -DEEP + 0.2 + s * 0.09])]));   // the crib, in its two sides
   if (year >= 1988) k.push([C(0.012, 0.012, 1.5, 7), 0xb58a5a, -w + 0.16, 0.8, -4.0, 0.12], ...Array.from({ length: 9 }, (_, i) => [B(0.006, 0.28, 0.012), 0x3f8f5a, -w + 0.16, 0.16, -4.18 + i * 0.045, 0.6 * (i - 4) / 4 * -0.6]));
-  if (year >= 1989) k.push(...[-1, 1].map(s => [B(0.03, 0.05, 1.1), 0xb3231c, -0.95 + s * 0.17, 1.7, -DEEP + 0.12, PI / 2]), ...[0, 1, 2, 3].map(i => [B(0.46, 0.09, 0.02), 0xc9a46c, -0.95, 1.36 + i * 0.22, -DEEP + 0.16]));
+  if (year >= 1989) k.push(...[-1, 1].map(s => [B(0.03, 0.05, 1.1), 0xb3231c, -0.95 + s * 0.17, 1.7, -DEEP + 0.12, PI / 2]), ...[0, 1, 2, 3].map(i => [B(0.46, 0.09, 0.02), 0xe3c48c, -0.95, 1.36 + i * 0.22, -DEEP + 0.16]));
   if (year >= 1990) k.push([C(0.11, 0.11, 0.7, 12).rotateX(PI / 2), 0xc8742c, w - 0.36, 0.36, -3.2], [C(0.09, 0.09, 0.5, 12).rotateX(PI / 2), 0x2f5d8a, w - 0.36, 0.34, -4.1]);
   if (year >= 1991) k.push([C(0.09, 0.09, 0.2, 14), 0xc6c9cb, w - 0.45, 1.03, -4.3], [C(0.082, 0.082, 0.012, 14), 0xe8c65a, w - 0.45, 1.13, -4.3], [B(0.35, 0.03, 0.04), stud, w - 0.45, 1.15, -4.3, 0, 0.5]);
   if (year >= 1994) k.push(...cardboard(1.3, 0, -5.8, 0.6, 0.42, 0.08), ...cardboard(1.25, 0.42, -5.8, 0.5, 0.36, -0.12), ...cardboard(0.95, 0, -5.2, 0.5, 0.36, 0.2), ...cardboard(-1.7, 0, -5.7, 0.55, 0.4, -0.05), ...cardboard(-1.72, 0.4, -5.72, 0.5, 0.34, 0.1));
