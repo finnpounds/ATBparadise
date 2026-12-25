@@ -1837,7 +1837,7 @@ if (!process.env.MAP) {
   // act: 't' toss, 'f' 'ff' 'fff' kenflips, 'g' the grip button ('H' held a moment, 'K' kept held), 's' the stall button, 'I' inward held from there on:
   // 'tg' is a toss and a swap, 'tgg' a juggle, 'ftt' a kenflip and two taps.
   const act = (what, way = 'n') => {
-    const [x, y] = GO[way], press = { t: { toss: true }, f: { flip: true }, g: { alt: true }, H: { alt: true }, K: { alt: true }, s: { stall: true } }, long = { H: 0.24, K: 0.5 };
+    const [x, y] = GO[way], press = { t: { toss: true }, f: { flip: true }, g: { alt: true }, H: { alt: true }, J: { alt: true }, K: { alt: true }, s: { stall: true } }, long = { H: 0.24, J: 0.36, K: 0.5 };
     let inward = false, first = true;
     for (const b of what) {
       if (b === 'I') { inward = true; continue; }
@@ -1861,7 +1861,8 @@ if (!process.env.MAP) {
     'Swap lighthouse': 'tg n', 'Swap airplane': 'tg F', 'Toss lighthouse': 't n|g n', 'Sara base cup': 't n', 'Sara big cup': 't F', 'Sara small cup': 't B', 'Kenflip sara base cup': 'f n',
     Lighthouse: 't n', Airplane: 't F', Lunar: 't L', 'Fall in': 't n|t n', 'Lunar, in': 't L|t n', '1 turn lighthouse': 'f n', '1 turn airplane': 'f F', 'Lunar flip': 't L|f n', 'Lighthouse flip': 't n|f n',
     'Inward lunar': 't B', 'Shove-it inward lunar': 't L|t B', Stilt: 't L|s n', 'Stilt, in': 't R|t n', 'Lunar barrel': 't L|f L', 'Lunar tre flip': 't L|f R', 'Stilt barrel': 't R|f L', 'Double lunar flip': 't L|ff n',
-    'Triple lunar flip': 't L|fff n', '1-2-3 lunar flips': 't L|f n|ff n|fff n', 'Lunar flip, in': 't L|f F', 'Jumping stick': 't F|f n', 'Trade spike': 't n|g B', 'Swap spike': 'tg B' };
+    'Triple lunar flip': 't L|fff n', '1-2-3 lunar flips': 't L|f n|ff n|fff n', 'Lunar flip, in': 't L|f F', 'Jumping stick': 't F|f n', 'Trade spike': 't n|g B', 'Swap spike': 'tg B', 'Juggle small cup': 'tgg L', 'Inward juggle small cup': 'tIgg L', 'Double flip juggle base cup': 'tHg F', 'Triple flip juggle small cup': 'tJg L', 'Swap lunar': 'tg L',
+    Stuntplane: 't n', 'Stuntplane regrip': 't n|t n' };
   const cant = [], paid = new Set();
   const run = (grip, how, r) => {
     g = K.createKendama({ rand: r }); seen = [];
@@ -6561,6 +6562,23 @@ if (!process.env.MAP) {
   });
   console.log(`  a catch: the hand sinks ${gives.map(g => (g.low * -39.37).toFixed(1)).join(', ')} in at 30, 60 and 120 frames a second, ${Math.max(...gives.map(g => g.fast)).toFixed(1)} m/s at most`);
   expect(gives.every(g => g.low < -0.03 && g.low > -GIVE.most && g.fast < 2), 'kendama: the hand does not give with a catch, or jumps');
+  // Stuntplane (Finn's clip, 2026-12-25): the hand waits above the ken's spike and presses down on it, then lets the locked pair go and has it by the ken; nothing jumps.
+  const stunt = [30, 60, 120].map(fps => {
+    const g = KD.createKendama({ rand: () => 0.5 }), G = kenPose(), out = { clear: 9, up: 0, fast: 0, apart: 0, names: [], t: 0 }; let last = null, wait = 0;
+    Object.assign(g, { state: 'stunt_grip', y: KD.HANG.stunt, swing: 0 });
+    for (let i = 0; i < fps * 4; i++) {
+      wait = g.phase === 'rest' ? wait + 1 / fps : 0;
+      const was = g.state, ev = g.step(1 / fps, { x: 0, y: 0, toss: wait > 0.8 && was !== 'spiked', flip: false, alt: false });
+      for (const e of ev) { kenEvent(e, g, G); if (e.type === 'land' || e.type === 'miss') out.names.push(e.name ?? e.why); }
+      const P = poseKen(g, G, at, 0.7, 1 / fps), tip = new T.Vector3(0, 0.15, 0).applyQuaternion(P.kenQ).add(P.kenAt), up = P.tamaAt.y - tip.y;
+      if (g.state === 'stunt_grip' && g.phase === 'fly') { out.t += 1 / fps; out.up = Math.max(out.up, P.tamaAt.y - P.H.y); if (g.timeLeft() > 0.03) out.clear = Math.min(out.clear, up); }
+      if (g.locked || g.state === 'spiked') out.apart = Math.max(out.apart, tip.distanceTo(P.tamaAt));
+      const now = [P.tamaAt.clone(), P.kenAt.clone(), P.palm.at.clone()]; if (last) out.fast = Math.max(out.fast, ...now.map((p, j) => p.distanceTo(last[j]) * fps)); last = now;
+    }
+    return out;
+  });
+  console.log(`  stuntplane: ${stunt[1].names.join(', ')}; ${stunt.map(s => `${(s.t * 1000).toFixed(0)} ms, the hand up ${(s.up * 39.37).toFixed(1)} in, the spike ${(s.clear * 39.37).toFixed(1)} in short of it at the closest, ${s.fast.toFixed(1)} m/s at most`).join('; ')}`);
+  expect(stunt.every(s => s.names.join() === 'Stuntplane,Stuntplane regrip' && s.clear > -0.012 && s.up > 0.05 && s.fast < 4.5 && s.apart < 0.01), 'kendama: a stuntplane goes through the tama, jumps, or comes apart as it is let go');
   const spike = new T.Vector3(0, 1, 0).applyQuaternion(K.kenQ), big = new T.Vector3(-1, 0, 0).applyQuaternion(K.kenQ).dot(K.R);
   console.log(`  the wrist: ${ways.length} changes go either way round, ${jumps.length} jump; base cup has its spike ${spike.y < -0.99 ? 'down' : 'up'}, the big cup ${big > 0.9 ? 'on the thumb side' : 'elsewhere'}, the palm ${K.palm.y.y < 0 ? 'up' : 'down'}`);
   expect(!ways.length && !jumps.length, `kendama: the ken goes round as you happen to face, or jumps: ${[...ways, ...new Set(jumps)]}`);

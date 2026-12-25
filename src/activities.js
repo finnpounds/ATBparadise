@@ -3370,6 +3370,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
         if (e.clean && e.moves > best.line) { if (e.moves >= 3) toast(`Kendama: a ${e.moves}-move line, your longest.`); best.line = e.moves; }
         if (e.clean && e.score > (best.score ?? 0)) { if (e.score >= 8) toast(`Kendama: ${e.score} points in one line (${e.kinds} different moves), your best.`, 4); best.score = e.score; }
       } else if (e.type === 'grip') kSay(e.state === 'tama_grip' ? 'Tama grip: toss for a lighthouse, or tip the stick: forward airplane, left lunar, back inward lunar, right stilt'
+        : e.state === 'stunt_grip' ? 'Stuntplane grip: the tama held from above, hole down. Toss, and it is pressed onto the spike'
         : e.state === 'sara_grip' ? 'Sara grip: held by the sarado, spike down. Toss for the base cup, tip forward for the big cup, back for the small' : 'Ken grip', 3);
     }
 
@@ -3404,7 +3405,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     const judge = flying ? k.judge() : null;
     ring.visible = flying && k.timeLeft() < 0.6;
     if (ring.visible) {
-      ring.position.copy(tamaHeld ? hf(H, [0, 0.03, 0]) : kenAt.clone().add(new THREE.Vector3(...KD.POSES[k.pose].local).applyQuaternion(mode.q)));
+      ring.position.copy(st.grip === 'stunt' ? tamaAt : tamaHeld ? hf(H, [0, 0.03, 0]) : kenAt.clone().add(new THREE.Vector3(...KD.POSES[k.pose].local).applyQuaternion(mode.q)));
       ring.quaternion.copy(camera.quaternion);
       ring.material.color.set(judge.ok ? 0x4ade80 : 0xf59e0b);
       ring.material.opacity = 0.9;
@@ -3450,12 +3451,13 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     const gripKey = stick('△', 'F'), flipKey = aim.pad ? '□' : tch ? 'Kenflip' : 'R', stallKey = aim.pad ? 'R1' : tch ? 'Stall' : 'E', inKey = aim.pad ? 'L1' : tch ? 'Inward' : 'Q';
     const stallOf = s => { const to = KD.STALLED[s] ?? KD.UNSTALLED[s]; return to ? ` · ${stallKey} ${(KD.STATES[to] ?? KD.POSES[to]).name.toLowerCase()}` : ''; };   // where the stall button goes from here
     const ways = [['planed', '▲', 'W', 'airplane'], ['lunar_st', '◀', 'A', 'lunar'], ['inward_st', '▼', 'S', 'inward lunar'], ['stilt_st', '▶', 'D', 'stilt']].filter(w => w[0] !== k.state).map(w => `${stick(w[1], w[2])} ${w[3]}`).join(' · ');
-    const map = st.spot ? `${btn} ${k.state === 'planed' ? 'lighthouse' : 'in'}, or ${ways}\n${flipKey} flips it (again: double, triple) · ${stick('◀', 'A')} barrel · ${stick('▶', 'D')} tre flip${stallOf(k.state)} · tap ${gripKey} trades`
+    const map = k.state === 'stunted' ? `${btn} lets it go and catches the ken · hold ${gripKey} puts it down` : st.grip === 'stunt' ? `${btn} stuntplane · ${gripKey} next grip`
+      : st.spot ? `${btn} ${k.state === 'planed' ? 'lighthouse' : 'in'}, or ${ways}\n${flipKey} flips it (again: double, triple) · ${stick('◀', 'A')} barrel · ${stick('▶', 'D')} tre flip${stallOf(k.state)} · tap ${gripKey} trades`
       : st.grip === 'tama' ? `centred lighthouse · ${ways} · ${flipKey} adds a turn${stallOf('lh_st')} · ${gripKey} next grip`
       : st.grip === 'sara' ? `centred base cup · ${stick('▲', 'W')} big cup · ${stick('▼', 'S')} small cup${k.state === 'sara_grip' ? ` · ${gripKey} next grip` : ` · tap ${gripKey} swaps, hold puts it down`}`
       : `${stick('◀', 'A')} small cup · ${stick('▲', 'W')} base cup · ${stick('▼', 'S')} spike · centred big cup${stallOf(st.pose ?? 'big')}${k.state === 'ken_grip' ? ` · ${gripKey} next grip` : ` · tap ${gripKey} swaps, hold puts it down`}`;
     const doing = st.balance && k.phase === 'rest' && Math.abs(k.lean) > 0.3 ? `Tipping: ${stick('stick', 'A D')} toward the way it leans`
-      : flying ? `${tamaHeld ? KD.STATES[k.dest].name : KD.POSES[k.pose].name}${k.flip > 0 && !k.hands.length ? ' · flipping' : ''} · ${gripKey} ${k.hands.length % 2 ? 'juggles' : 'swaps hands'}${tamaHeld || k.hands.length ? ` · ${btn} taps` : ''}…` : `${st.name} · ${map}`;
+      : flying ? `${tamaHeld ? KD.STATES[k.dest].name : KD.POSES[k.pose].name}${k.flip > 0 && !k.hands.length ? ' · flipping' : ''}${st.grip === 'stunt' || k.locked ? '' : ` · ${gripKey} ${k.hands.length % 2 ? 'juggles' : 'swaps hands'}${tamaHeld || k.hands.length ? ` · ${btn} taps` : ''}`}…` : `${st.name} · ${map}`;
     // The trick called out to try, with how it's done in the buttons in use.
     const how = h => h.replace(/\{(\w+)\}/g, (_, w) => ({ toss: btn, flip: flipKey, grip: gripKey, stall: stallKey, in: inKey, L: stick('◀', 'A'), R: stick('▶', 'D'), F: stick('▲', 'W'), B: stick('▼', 'S') })[w] ?? w);
     panel.textContent = [mode.saidT > 0 ? mode.said : doing,
