@@ -55,9 +55,8 @@ export function createGaps(paths) {
 export function groundMaterial() {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   mat.defines = { WL_GROUND: '' };
-  const sky = mat.onBeforeCompile;         // sky.js's, on every material: the light and weather uniforms
   mat.onBeforeCompile = function (shader, renderer) {
-    sky?.call(this, shader, renderer);
+    THREE.Material.prototype.onBeforeCompile.call(this, shader, renderer);   // sky.js gives every material the light there, the mist and the haze with it
     const each = f => LAYERS.map(f).join('\n');
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${each(k => `attribute vec4 ${name(k)};\nvarying vec4 ${vary(k)};`)}\nvarying vec3 vEven;\nflat varying float vFacet;`)
