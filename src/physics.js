@@ -93,6 +93,7 @@ const OVER = 0.65;      // how far out the stick has to go to steer off over the
 const LEAVE = 0.6;      // s before a berm's end from which moving the stick (by MOVED) is the rider choosing the way out: the berm lets go at once
 const MOVED = 0.2;
 const AFTER = 0.3;      // s after the end over which a stick held since the berm eases back in, and the bike still stands up quickly
+const CLIMB = 5, LET = 10;   // 1/s: how quickly the line it rides follows the stick, and how quickly the berm hands over when it lets go
 const EASE = 12;        // how quickly the turn it is carried round changes (a second)
 const PUMP = 0.36;      // share of the extra weight in a dip that a well-timed push turns into speed
 const PUMP_TIME = 0.35; // s: one push of the legs, from pressing stand
@@ -501,7 +502,8 @@ export function stepBike(b, input, dt, world) {
     // hold again as it drifted back out, five to eight times a second: with the stick centred the bike twitched from side to side
     // (Finn, 2026-12-23: after a hop "you just like waddle side to side ... very quickly").
     const up = clamp((soon - 1) / 1.2, 0, 1), grab = b.railHeld ? Math.max(up, HELD * clamp((left - 1.5) / 3, 0, 1)) : up;   // (fading out before its end)
-    const w = clamp((b.steerIn || 0) * inward, -OVER, 1);  // the stick, eased as the hands ease it: into the turn positive
+    b.railLine = b.rail ? (b.railLine || 0) + (clamp(st0 * inward, -OVER, 1) - (b.railLine || 0)) * Math.min(1, dt * CLIMB) : clamp(st0 * inward, -OVER, 1);
+    const w = b.railLine;                                 // the line the stick asks for, into the turn positive, come to over a third of a second or so
     const leaving = clamp(1.5 - left / Math.max(2, LEAVE * v), 0, 1);   // nothing till near its end, all of it by a third of that way from it
     // What the stick was doing as the end came up. Moved from there, the rider is steering out, tighter or wider, and the berm is done with.
     if (left > Math.max(3, LEAVE * v * 1.5)) { b.railStick = st0; b.railFree = null; }
@@ -526,8 +528,10 @@ export function stepBike(b, input, dt, world) {
   b.railHeld = held;
   // The pull round comes in over a tenth of a second or so: the way to its line jumps where the line bends.
   b.railOn = railing ? on.b : null;
-  b.railYaw = railing ? b.railYaw + (railYaw - b.railYaw) * Math.min(1, dt * EASE) : b.turning;
-  railYaw = railing ? b.railYaw : 0;
+  // Let go of, it hands over in a tenth of a second (b.railLet): all in one step was a jerk on the bars from bank to bank.
+  b.railLet = railing ? 1 : b.grounded ? Math.max(0, (b.railLet || 0) - dt * LET) : 0;
+  b.railYaw = railing ? b.railYaw + (railYaw - b.railYaw) * Math.min(1, dt * EASE) : b.railLet ? b.railYaw : b.turning;
+  railYaw = b.railLet ? b.railYaw : 0;
   b.rail = clamp(railing, b.rail - (held ? 1.5 : 5) * dt, b.rail + 8 * dt);   // (slackening slowly while it has hold, and stopping on what it is making for: it used to fall past that and climb back, every other frame)
   // Off the end of a berm with the stick still over: it eases back in over a moment, so the exit is straight on, not a dive inside.
   if (railing > 0.5) b.railOut = b.railQuick = AFTER;
@@ -535,7 +539,8 @@ export function stepBike(b, input, dt, world) {
     b.railOut = st0 * (b.railSide || 0) > 0 ? Math.max(0, (b.railOut || 0) - dt) : 0;
     b.railQuick = Math.max(0, (b.railQuick || 0) - dt);
   }
-  const rail = railing ? b.rail : 0, stick = st0 * (railing ? 1 : 1 - clamp(b.railOut / AFTER, 0, 1)), brisk = Math.max(rail, b.railQuick > 0 && !railing ? 1.5 : 0);   // brisk: it stands up out of a berm, and tips into the next, faster than it does on the flat
+  if (railing) b.railWas = b.rail;
+  const rail = b.railLet * (b.railWas || 0), stick = st0 * (railing ? 1 : 1 - clamp(b.railOut / AFTER, 0, 1)), brisk = Math.max(rail, b.railQuick > 0 && !railing ? 1.5 : 0);   // brisk: it stands up out of a berm, and tips into the next, faster than it does on the flat
   if (rail) bermGrip = Math.max(bermGrip, Math.min(RAIL_G, 1.3 * rail * v * Math.abs(railYaw) / G));
   // On a berm a light touch on the stick still asks for what it would anywhere; the bank's extra hold comes in
   // as the stick goes over, all of it at full lock.
