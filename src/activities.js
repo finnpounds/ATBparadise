@@ -37,7 +37,7 @@ import { FIELDS, MODES as PAINT_MODES } from './paintball.js';
 import { ROSTER } from './riders.js';
 import { JOBS, TOOLS } from './trailwork.js';
 import { resolve, bagRoom } from './catalogue.js';
-import { dressRider, bone, bone2, joint, setHand } from './riderMesh.js';
+import { dressRider, bone, bone2, joint, makeHand, setHand } from './riderMesh.js';
 import { makeHeld, makeLighter, layHand, openAs, propMesh, dressProp } from './handheld.js';
 import { createSmoke } from './smoke.js';
 import { SMOKE_TRICKS, createPicker, trickOf, tricksDone } from './smoketricks.js';
@@ -3299,7 +3299,6 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
 
   // ---- Kendama: the rules are in kendama.js; this draws them, reads the buttons and keeps the score. ----
   let kdm = null;
-  const KQ = new THREE.Quaternion();
   // At the bench by the water, or anywhere you get off the bike (at: { x, z, facing }): you carry one.
   function startKendama(at = KENDAMA, filmed = null) {
     const { x, z, facing } = at;

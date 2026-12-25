@@ -170,6 +170,7 @@ Finn: "in all the cutscenes, grabbing things and like using the left hand is kin
 It was: a flat hand was turned by the world's x axis, so facing the other way turned it over; a grip bent the wrist up to 88 degrees sideways to lay the fingers square across; the forearm ran into the middle of the palm.
 
 - `createArm` in `props.js` is every first-person hand in the story. `set(palm, elbow, curl, flat)` lays a hand by which side of the forearm is outward, so it works whichever way he faces. `grip(at, elbow, axis, r, curl)` closes it round a stick of radius `r`.
+- With the kendama (`createDama`) the hand is laid by `hold(palm, elbow)`, as `poseKen` in kenMesh.js has it turned, mirrored for the left (2026-12-25). `grip` round the handle alone was a penguin's hold on a base cup, and jumped to the handle's other side mid turn.
 - A grip never bends the wrist sideways past `BEND` (0.42): beyond that the stick lies slanted in the palm, up to `SLANT` (0.7). If the thumb would be round underneath, the hand takes it the other way round, and which way `axis` points no longer matters much. Give it the middle of the thing and an elbow where an elbow could be: most of what still looked odd was an elbow.
 - The forearm ends at the heel of the hand. The thumb closes round the near side, by `r`.
 - A controller: `holdController`, his left thumb on the stick, the right handle on the plaster. A phone lies in his palm: `inPalm` in `ch12.js`. Something carried by a strap on top: `over: true` in `ch6things.js`, the arm comes from above.
