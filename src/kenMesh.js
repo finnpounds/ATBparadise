@@ -3,7 +3,7 @@
 //
 //   const S = kenPose()                   what a pose keeps from frame to frame (eases, the hand's give)
 //   kenEvent(e, k, S)                     a rules event, as the hand feels it: a toss, a catch, a swap
-//   poseKen(k, S, at, f, dt, o)           where everything is now: { R, U, F, H0, H, ken, tama, tie, fist, tamaHeld, flying }
+//   poseKen(k, S, at, f, dt, o)           where everything is now: { R, U, F, H0, H, ken, tama, tie, fist, palm, tamaHeld, flying }; palm is for layHand (handheld.js)
 //   hangString(rope, tie, tama, dt, S)    the string, a frame on
 //   knock(e, k), fromFeet(p, at, face, k)   how an event sounds; a point as a person's own hands have it
 import * as THREE from 'three';
@@ -45,10 +45,10 @@ export function kenModel(colour) {
   return { g, ken, tama, string, rope: newRope() };
 }
 
-export const kenPose = () => ({ sink: 0, lift: 0, rope: false, q: null, turn: null, hx: 0, hz: 0, dy: 0, holdY: 0, handOff: new THREE.Vector3(), lastTama: null, lastKen: null, lastQ: null, lastTq: null, lastH: null, lastH0: null, carry: false, kOff: new THREE.Vector3(), tOff: new THREE.Vector3(), qOff: new THREE.Quaternion(), tqOff: new THREE.Quaternion(), tamaY: null, face: 0, rock: 0, reach: 0, kx: 0, kz: 0 });
+export const kenPose = () => ({ sink: 0, lift: 0, rope: false, q: null, turn: null, pose: null, prev: null, poseT: 1, wOff: new THREE.Quaternion(), grasp: null, hx: 0, hz: 0, dy: 0, holdY: 0, handOff: new THREE.Vector3(), lastTama: null, lastKen: null, lastQ: null, lastTq: null, lastH: null, lastH0: null, carry: false, kOff: new THREE.Vector3(), tOff: new THREE.Vector3(), qOff: new THREE.Quaternion(), tqOff: new THREE.Quaternion(), tamaY: null, face: 0, rock: 0, reach: 0, kx: 0, kz: 0 });
 
 export function kenEvent(e, k, S) {
-  if (e.type === 'land') S.sink = 1;
+  if (e.type === 'land') { S.sink = 1; if (e.early > 0 && S.lastKen) S.carry = true; }   // caught a little short of round: on from where it was drawn, the wrist finishing it
   else if (e.type === 'pop') { S.lift = 1; S.dy = S.tamaY != null ? S.tamaY - k.y : 0; }
   else if (e.type === 'swap') {
     // The hand goes to the part it catches: it starts where that part was and eases back in front of you.
@@ -70,6 +70,29 @@ export const fromFeet = (p, at, face, k) => { const x = p.x - at.x, z = p.z - at
 
 const kq = new THREE.Quaternion(), kq2 = new THREE.Quaternion(), kM = new THREE.Matrix4();
 const ease = t => t * t * (3 - 2 * t);
+// A pose's axes, given in the hand's frame, as a rotation in the world for somebody facing f.
+const across = ([r, u, fw], f) => new THREE.Vector3(-Math.cos(f) * r + Math.sin(f) * fw, u, Math.sin(f) * r + Math.cos(f) * fw);
+const basisAt = (b, f, out) => out.setFromRotationMatrix(kM.makeBasis(across(b.x, f), across(b.y, f), across(b.z, f)));
+// The ken t of the way (0 to 1) from pose a to pose b, as a wrist takes it there. Big cup to small cup is the fist rolled half a turn about
+// the forearm, like punching out (Finn, 2026-12-21), the spike coming up and over to point left. Base cup is the forearm rolled the other
+// way, so anything to or from it goes by way of big cup, the spike over the front; the two outer sara cups by way of the sara base cup. The rest go the shortest way.
+// Never leave half a turn to a slerp: it has no shortest way, and went over the front or the back as you faced (spike to base cup, until 2026-12-25).
+const level = p => p === 'big' || p === 'handle';
+export function turned(a, b, t, f, out) {
+  const via = a === b ? null : (a === 'base' && !level(b)) || (b === 'base' && !level(a)) ? 'big' : (a === 'sbig' && b === 'ssmall') || (a === 'ssmall' && b === 'sbig') ? 'sbase' : null;
+  if (via) { const q = turned(via, b, t, f, new THREE.Quaternion()); return turned(a, via, t, f, out).slerp(q, t); }
+  if ((a === 'small' && level(b)) || (b === 'small' && level(a)))
+    return basisAt(KD.POSES.big, f, out).premultiply(new THREE.Quaternion().setFromAxisAngle(across(KD.FOREARM, f).normalize(), -Math.PI * (b === 'small' ? t : 1 - t)));
+  return basisAt(KD.POSES[a], f, out).slerp(basisAt(KD.POSES[b], f, new THREE.Quaternion()), t);
+}
+
+// The hand on it: roll, how far the forearm is rolled (degrees: 0 the palm to the left and the thumb up, 90 palm up, -90 palm down),
+// to: the way the fingers point, in the hand's frame, curl, and out: how far out on the fingers the handle lies (m). From Finn's own hand in the clips; the exact angles are guesses.
+const HOLD = {
+  big: { roll: 10, to: [-0.55, 0.1, 0.8], curl: 0.6 }, small: { roll: -115, to: [-0.75, 0.1, 0.65], curl: 0.6 }, base: { roll: 80, to: [-0.45, 0.75, 0.48], curl: 0.3, out: 0.03 },
+  spike: { roll: 0, to: [-0.6, 0.05, 0.8], curl: 0.75 }, sara: { roll: -60, to: [-0.6, -0.35, 0.7], curl: 0.5 }, tama: { roll: 95, to: [-0.4, 0.35, 0.8], curl: 0.4 },
+};
+const holdOf = p => HOLD[p] ?? (p === 'handle' ? HOLD.big : KD.POSES[p]?.grip === 'sara' ? HOLD.sara : HOLD.spike);
 // at: the feet, a Vector3; f: which way they face; o: { hand (HAND), x: the stick, which rocks the hand under a stall }.
 export function poseKen(k, S, at, f, dt, { hand = HAND, x = 0 } = {}) {
   const R = new THREE.Vector3(-Math.cos(f), 0, Math.sin(f)), F = new THREE.Vector3(Math.sin(f), 0, Math.cos(f)), U = new THREE.Vector3(0, 1, 0);   // R: their right (at facing 0 you look along +z, and your right is -x)
@@ -90,24 +113,17 @@ export function poseKen(k, S, at, f, dt, { hand = HAND, x = 0 } = {}) {
   let kenAt, tamaAt;
   if (!tamaHeld) {
     // Ken or sara grip: the wrist turns the ken the way the rules have it, and a kenflip spins it over the hand.
-    // Big cup to small cup is the fist rolled half a turn about the forearm, like punching out (Finn, 2026-12-21),
-    // the spike coming up and over to point left; the other turns go the shortest way.
-    const pair = new Set([k.prev, k.pose]);
-    if (pair.has('big') && pair.has('small') && k.prev !== k.pose) {
-      basisQ(KD.POSES.big, kq);
-      const axis = hf(new THREE.Vector3(), KD.FOREARM).normalize();
-      const t = ease(k.poseT), a = k.pose === 'small' ? t : 1 - t;
-      // Which way round: the one that lifts the spike on the way over.
-      const sgn = new THREE.Vector3(0, 1, 0).applyQuaternion(kq.clone().premultiply(kq2.setFromAxisAngle(axis, Math.PI / 2))).dot(U) >= 0 ? 1 : -1;
-      kq.premultiply(kq2.setFromAxisAngle(axis, sgn * Math.PI * a));
-    } else {
-      basisQ(KD.POSES[k.prev], kq); basisQ(KD.POSES[k.pose], kq2);
-      kq.slerp(kq2, ease(k.poseT));
-    }
-    if (k.flip > 0) kq.premultiply(kq2.setFromAxisAngle(R, -2 * Math.PI * k.dir * k.flip));    // regular, the spike comes over toward you; inward, away
+    turned(k.prev, k.pose, ease(k.poseT), f, kq);
+    // The stick moved on before the wrist was round: on from where it had got to.
+    if (S.turn && !S.carry && S.pose !== k.pose && S.poseT < 1 && k.poseT < 0.5 && S.prev !== k.pose) S.wOff.copy(S.turn).multiply(kq2.copy(kq).invert());
+    else S.wOff.slerp(kq2.identity(), 1 - Math.exp(-14 * dt));
+    S.pose = k.pose; S.prev = k.prev; S.poseT = k.poseT;
+    kq.premultiply(S.wOff);
     if (st.balance && !flying) kq.premultiply(kq2.setFromAxisAngle(F, k.lean));   // a bird or a handlestall, rocking
     if (!S.turn || S.carry) S.turn = kq.clone();
     S.q = S.turn.slerp(kq, 1 - Math.exp(-30 * dt)).clone();
+    // A kenflip goes on top of the eased wrist: eased itself, a fast one trails so far behind that it can be drawn turning backwards.
+    if (k.flip > 0) S.q.premultiply(kq2.setFromAxisAngle(R, -2 * Math.PI * k.dir * k.flip));    // regular, the spike comes over toward you; inward, away
     // Where the hand holds it: the handle's end in ken grip, the sarado in sara grip.
     S.holdY += (KD.POSES[k.pose].hold[1] - S.holdY) * Math.min(1, 14 * dt);
     kenAt = H.clone().sub(new THREE.Vector3(0, S.holdY, 0).applyQuaternion(S.q));
@@ -174,8 +190,15 @@ export function poseKen(k, S, at, f, dt, { hand = HAND, x = 0 } = {}) {
   const tie = kenAt.clone().add(new THREE.Vector3(0, KD.TIE, 0).applyQuaternion(S.q));
   // The fist round the handle (or round the tama).
   const fist = tamaHeld ? hf(H, [0, -0.04, 0]) : kenAt.clone().add(new THREE.Vector3(0, S.holdY - 0.035 * (1 - S.holdY / KD.TIE), 0).applyQuaternion(S.q));
+  // How that hand is turned: rolled with the forearm, and open and a little below while the ken spins out of it.
+  const open = !tamaHeld && flying && k.flip > 0;
+  const g0 = holdOf(tamaHeld ? 'tama' : k.prev), g1 = holdOf(tamaHeld ? 'tama' : k.pose), gt = tamaHeld ? 1 : ease(k.poseT), want = [g0.roll + (g1.roll - g0.roll) * gt, ...g0.to.map((v, i) => v + (g1.to[i] - v) * gt), open ? 0.1 : g0.curl + (g1.curl - g0.curl) * gt, open ? 0.07 : 0, (g0.out ?? 0) + ((g1.out ?? 0) - (g0.out ?? 0)) * gt];
+  S.grasp = S.grasp ? S.grasp.map((v, i) => v + (want[i] - v) * (1 - Math.exp(-30 * dt))) : want;
+  const [roll, tr, tu, tf, curl, drop, out] = S.grasp, z = across([tr, tu, tf], f).normalize(), rad = roll * Math.PI / 180;
+  const y = across([Math.cos(rad), -Math.sin(rad), 0], f); y.addScaledVector(z, -y.dot(z)).normalize();
+  const palm = { x: new THREE.Vector3().crossVectors(y, z), y, z, curl, at: fist.clone().addScaledVector(y, 0.026).addScaledVector(z, -0.045 - out).addScaledVector(U, -drop) };
   S.lastTama = tamaAt.clone(); S.lastH = H.clone(); S.lastH0 = H0.clone(); S.lastKen = kenAt.clone(); S.lastQ = S.q.clone(); S.lastTq = tama.q.clone();
-  return { R, U, F, hf, H0, H, st, tamaHeld, flying, kenAt, kenQ: S.q, tamaAt, tamaQ: tama.q, tie, fist };
+  return { R, U, F, hf, H0, H, st, tamaHeld, flying, kenAt, kenQ: S.q, tamaAt, tamaQ: tama.q, tie, fist, palm };
 }
 
 // The string: points that fall and swing, held no further apart than their share of its length.

@@ -314,7 +314,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   const dust = [...Array(10)].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.006, 5, 4), new THREE.MeshBasicMaterial({ color: 0xe9dcc0, transparent: true })); m.visible = false; m.userData.v = new THREE.Vector3(); return m; });
   const rope = newRope();
   // Your right hand and forearm, seen from your own eyes while you play.
-  const fist = put(new THREE.SphereGeometry(0.03, 10, 8).scale(1.1, 1.25, 1), 0xd9a47a, 0, 0, 0);
+  const skinMat = new THREE.MeshLambertMaterial({ color: 0xd9a47a }), fist = makeHand(1, skinMat, skinMat);
   const forearm = put(new THREE.CylinderGeometry(0.026, 0.034, 1, 8), 0x2f6fa8, 0, 0, 0);
   kd.add(kenG, tamaG, stringLine, ring, fist, forearm, ...dust);
   kd.visible = false;
@@ -3388,13 +3388,12 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     me.position.y = ground(me.position.x, me.position.z);
     me.rotation.y = f;
     tamaBall.material.color.setHex(tamaColour(state));
-    const K = poseKen(k, mode, me.position, f, dt, { x: aim.x }), { R, U, hf, H0, H, st, flying, tamaHeld, kenAt, tamaAt, tie, fist: fistAt } = K;
+    const K = poseKen(k, mode, me.position, f, dt, { x: aim.x }), { R, U, hf, H0, H, st, flying, tamaHeld, kenAt, tamaAt, tie } = K;
     kenG.position.copy(kenAt); kenG.quaternion.copy(K.kenQ);
     tamaG.position.copy(tamaAt); tamaG.quaternion.copy(K.tamaQ);
     // Your fist, and the forearm back to the elbow, out of sight.
-    fist.position.copy(fistAt);
-    fist.quaternion.copy(tamaHeld ? KQ.identity() : mode.q);
-    const elbow = hf(fistAt, [0.2, -0.24, -0.3]), arm2 = fistAt.clone().sub(elbow);
+    layHand(fist, K.palm);
+    const wrist = K.palm.at.clone().addScaledVector(K.palm.z, -0.055), elbow = hf(wrist, [0.2, -0.24, -0.3]), arm2 = wrist.clone().sub(elbow);
     forearm.position.copy(elbow).addScaledVector(arm2, 0.5);
     forearm.scale.set(1, arm2.length(), 1);
     forearm.quaternion.setFromUnitVectors(U, arm2.normalize());
