@@ -221,6 +221,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/pressed.js` | The Book's pressed flowers: what is between the pages, and the flattened plants thumbs.js takes pictures of. |
 | `plants.html` | Every tree and plant in rows, to look at them. Not published. |
 | `src/biomes.js` | Looks only: a made-up map's `biomes` (patches of country, each an ellipse with a soft, wobbling rim and maybe a height band) and which one a place or a tree belongs to. main.js draws trees and ground by them. |
+| `src/sinkwater.js` | Ponds and rivers let down into their banks, and a low bank of earth where a pond's downhill side would still hang over (docs/water.md). No dice, no rendering. |
 | `src/falls.js`, `src/waterMesh.js` | Waterfalls: falls.js finds them (no rendering, no dice); waterMesh.js draws them, their foam, and the shallows and surf along the shores. Looks and sound only. |
 | `src/meadow.js` | Looks only: the meadow grass round the camera. |
 | `src/reach.js` | How far you can see: the View distance setting (`VIEWS`), held in by a crowd of bikes, slow frames and ground not made yet. No rendering. |

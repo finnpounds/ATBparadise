@@ -72,6 +72,7 @@ import { createMeadow } from './meadow.js';
 import { createNearTrees, NEAR } from './trees.js';
 import { PARASOL, FISTS } from './treeshapes.js';
 import { TREES as KINDS_OF_TREE, LOW, BUSH, treeOf, plantOf, isCherry, layUndergrowth } from './flora.js';
+import { sinkWaters, SURFACE } from './sinkwater.js';
 import { createMovingWater, roarAt } from './waterMesh.js';
 import { isSea } from './shore.js';
 import { createDog, DOG } from './dog.js';
@@ -231,6 +232,7 @@ layMachines();           // and what can be stopped and mended there, with the p
 layTowns({ clock: !repairs.on(state) });   // The Big Ring's towns filled in: brick blocks, sidewalks, a square (towns.js)
 layMainStreet();         // the counters along its streets (mainstreet.js)
 world.layTowers();       // the lookout towers' stairs, for feet (towers.js)
+sinkWaters();            // the ponds and rivers that stood over their banks go down to them (sinkwater.js), before anything is built to their level
 layCozy();               // Homespoke's cozy places: the sauna and its dock, the balloon's field, the bar's steps (cozyPlots.js)
 laySwoops();             // Redrock's long lines of banked bends, carved into the slickrock (swoops.js)
 if (!SECOND) layTree();  // the skill tree in your yard, clear of all of it (treespot.js)
@@ -389,7 +391,7 @@ function tideNow(dt) {
   tideHour = homeDays && sceneClock !== null ? sceneClock : state.settings.daynight ? state.clock : (tideHour + dt * 24 / (dayMinutes(state.settings) * 60)) % 24;
   const drop = homeRules ? homeRules.dropNow(tideHour) : world.TIDE * 0.5 * (1 - Math.cos(2 * Math.PI * (tideHour - 1) / 12));
   world.setTide(drop); farLand?.level(drop);
-  world.WATERS.forEach((w, i) => { if (w.tidal && waterSheets[i]) waterSheets[i].position.y = w.y - 0.1; });
+  world.WATERS.forEach((w, i) => { if (w.tidal && waterSheets[i]) waterSheets[i].position.y = w.y - SURFACE; });
   movingWater?.ebb(drop);
   if (homeRules) return;                             // Homespoke says it in its own words (homeTide.js)
   const k = drop / world.TIDE;                       // said once each way, and only while riding or walking about
@@ -966,7 +968,7 @@ function retile(x, z, r) {
     const shape = new THREE.Shape();
     for (let i = 0; i < w.p.length; i += 2) i ? shape.lineTo(w.p[i], w.p[i + 1]) : shape.moveTo(w.p[i], w.p[i + 1]);
     const sheet = new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(Math.PI / 2), mat);
-    sheet.position.y = w.y - 0.1;
+    sheet.position.y = w.y - SURFACE;
     sheet.userData.far = bigWater(w);   // lakes and the sea show from afar
     sheet.visible = !world.iced(waterSheets.length);   // frozen, the ground is drawn at the ice's level in its colour instead
     waterSheets.push(sheet);

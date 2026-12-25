@@ -8,6 +8,7 @@ const box = w => { const b = [Infinity, -Infinity, Infinity, -Infinity]; for (le
 // Each fall: { name, water (the upper one, its place in WATERS), x, z (the middle of its lip), dx, dz (the way it falls), top, foot (the two waters' levels), drop, threads }.
 // A thread is one line of the falling water, side by side about 0.7 m apart: [u (metres across), [[x, y, z], ...] from lip to foot].
 let found = null;
+export const refind = () => { found = null; };        // the waters' levels have changed (sinkwater.js)
 export function falls() {
   if (found) return found;
   found = [];
