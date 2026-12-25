@@ -21,3 +21,13 @@ Read as: the six islands with nothing to mend on them get a chapter each. **That
 - **Who goes where.** Pete to Middle Key without his shoes (the Snowman of Windward Key has them on), Rosa to the Snowline Bench to sell ices off its cold end, Priya to the ship's library (one book due in 1927), Mo to Meltwater to hold the paper.
 - **The door.** A striped bathing hut that has come down inside the glacier and out by the Blue Room: a towel, a coconut with a straw, the deckchair with runners, and two lines up the ice. You can see its stripes in the ice from the start. Nobody says whose it was.
 - **The sea in a scene.** `D.host.tide(0 to 1)` puts the tide where a scene wants it (`sceneTide` in main.js); `null` gives it back to the clock, and moments.js does that at the end of every scene. No word about the tide is shown meanwhile.
+
+## Clearanceville (2026-12-25)
+
+`src/clearanceville.js`, map id `ridgegap`. **Everything in it is Claude's**, played by a bot and looked at in stills; Finn has not seen it. Alma has the board outside the mill in Gap Mills, lends the pipe wrench, and is sure the gap between the hills is closing; Amos has the sugar shack; Peggy, at the Quarry Shed, was Mission Control in 1969, aged nine.
+
+- **The repairs.** The last loom in the valley, stopped half way through a blanket (`loom`; its belt has been the children's rope tow), a sap line that somebody has tied in a bow (`sap`), the robot by the river camp, which wants its valve (`robot`), and a beaver dam that is a bit too good (`lodgers`).
+- **Who goes where.** Rosa to the loom (the blanket goes to whoever is coldest, and flies on Long Mountain after), Theo to the sugar shack (his pancake is on the rocket's nose), Peggy up to the rocket (the countdown stopped at four, for supper), Pete to the beaver ponds (how many: the wall in the lean-to says).
+- **The door.** A little room behind the bottom of the Hogback Double: a lift chair on four wooden legs in front of a window up the line, a red and cream blanket, and a tally of UP with none of DOWN. Nobody says whose.
+- **Not said, and must not be:** who ties the bow and licks the bucket clean, who wrote PLEASE STOP on the lean-to's wall.
+- **Drawn only in a game on the chapter** (`clearancevilleMesh.js`): nothing the island had has moved. The robot and the rocket are the curios it always had (localMesh.js); the chapter adds the valve and the pancake.

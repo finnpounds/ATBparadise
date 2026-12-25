@@ -1599,7 +1599,7 @@ function buildLocal(px, pz) {
       built = true;
       g = make();
       g.position.set(x, world.height(x, z), z);
-      scene.add(g); localMade.set(key, g); g.userData.away = !!sceneNames?.includes(g.userData.who?.name);
+      scene.add(g); localMade.set(key, g); g.userData.away = !!(sceneNames?.includes(g.userData.who?.name) || sceneNames?.includes(key));
     }
     if (g) g.visible = far < reach + 40 && !g.userData.away;
     return far;
@@ -3915,7 +3915,7 @@ function hideFolk(names) {
   for (const o of sceneHid) o.visible = true;
   sceneHid = names ? [...(names.includes('Hal') ? [yards[0]?.keeper] : []), ...folks.map(f => f?.who).filter(w => w && names.includes(w.name)).map(w => w.me), ...anglerMesh.filter(m => names.includes(m?.userData.who?.name))].filter(o => o?.visible) : [];
   for (const o of sceneHid) o.visible = false;
-  sceneNames = names; for (const g of localMade.values()) if (g.userData.away = !!names?.includes(g.userData.who?.name)) g.visible = false;   // the locals are shown again every frame
+  sceneNames = names; for (const [key, g] of localMade) if (g.userData.away = !!(names?.includes(g.userData.who?.name) || names?.includes(key))) g.visible = false;   // the locals are shown again every frame
 }
 // What the clock says when the sun is where it is at `hour` (6 at sunrise, 18 at sunset), this month.
 const clockFor = hour => Array.from({ length: 240 }, (_, i) => i / 10).reduce((a, c) => Math.abs(sunHour(c, state.year) - hour) < Math.abs(sunHour(a, state.year) - hour) ? c : a);
