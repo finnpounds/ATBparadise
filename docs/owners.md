@@ -26,7 +26,7 @@ A chapter's mark goes at the end of `ORDER`, and every later owner's bike has al
 
 ## How it is told
 
-- `STORY_ID` in `src/maps.js` says which of the two stories a page is telling; keys, saves, scenes and names all follow from it (`tellStory` is for the menu, which is in neither). `OWNERS_ON` puts it on the menu.
+- `STORY_ID` in `src/maps.js` says which of the two stories a page is telling; keys, saves, scenes and names all follow from it (`tellStory` is for the menu, which is in neither). `OWNERS_ON` has it on the menu.
 - `OWNERS_MAPS` has the island each part is on: the page loads again between two that differ. A test tab: `?test&owners=jo` or `?test&owners=jo.STEP`.
 - `src/owners/story.js` lists the chapters and their steps, `places.js` where things happen, island by island, `jo.js` chapter one, `things.js` its props. check.mjs holds the tables against the chapters and rides along the ways.
 - A chapter is its own person: `rider` in its file gives who, the bike and its marks.
