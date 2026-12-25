@@ -262,12 +262,13 @@ layRing();               // the fairy ring's own ground (fairyring.js)
 layBrass();              // the brass targets hung out in the country, at their stored spots (brass.js)
 clearSights(MAP_ID, SECOND);   // and whatever still grows in front of a cutscene comes out (sightlines.js)
 layGrinds(bigKeep(HERDS, LAIRS));   // and last of all the rails, logs and ledges to grind, on ground nothing has wanted (grindspots.js)
+world.openLawns();       // and a city's lawns, paved till now so that nothing was put on them, are grass (city.js)
 
 const bareAt = (x, z) => world.height(x, z, false);   // the ground under any floor: what a platform, a porch or a dock is drawn from
 
 await stage(0.72, 'Building the town');
 
-if (!world.CREDIT.includes('OpenStreetMap')) document.getElementById('credit').textContent = '';   // only the maps made from real data owe a credit
+document.getElementById('credit').textContent = world.CITY ? 'City of Cambridge GIS · Open Cambridge' : world.CREDIT.includes('OpenStreetMap') ? document.getElementById('credit').textContent : '';   // only the maps made from real data owe a credit
 const SKY = 0xa8d4e6;
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -800,7 +801,7 @@ function* tileSteps(tx, tz, cell) {
     // ice is flat and goes on past the edge, the skirt lies out flat over the next tile's ice instead.
     if (edge && world.isFrozen() && world.surfaceAt(x, z) === 'ice' && world.surfaceAt(Math.min(tx + TILE, Math.max(tx, x)), Math.min(tz + TILE, Math.max(tz, z))) === 'ice') edge = false;
     else if (edge) { x = Math.min(tx + TILE, Math.max(tx, x)); z = Math.min(tz + TILE, Math.max(tz, z)); pos.setX(i, x); pos.setZ(i, z); }
-    pos.setY(i, world.height(x, z, false) - (edge ? 6 : 0));   // the ground, under any bridge deck
+    pos.setY(i, world.height(x, z, false) - (edge ? 6 : 0) - (world.CITY ? world.CITY.sunk(x, z) : 0));   // the ground, under any bridge deck
     // Average the four surface cells around each corner so path edges blend instead of zigzagging.
     // Plain ground is green only in meadows; in the woods it is leaf litter with patches of moss.
     sum.setRGB(0, 0, 0);
@@ -930,6 +931,7 @@ function* nearSteps(tx, tz) {
       if (dip) up += dip * (0.5 * Math.min(1, drift) - 0.27 * world.VERGE);
       if (dip) { const cut = 0.55 * dip * world.VERGE; sum.lerp(DITCH, cut * (1 - drift)); hue.lerp(DITCH, cut * (1 - drift)); }
       else if (drift > 0 && name === 'grass' && g.trail > 0.2 && g.trail < 1.4 && keptAt(x, z, 1) === 'trail') up += 0.16 * drift;
+      if (world.CITY) up -= world.CITY.sunk(x, z);                       // under a city's own sheet (squareMesh.js)
       pos.setY(v, up);
       sum.multiplyScalar(tone).toArray(colors, v * 4);
       colors[v * 4 + 3] = openness(x, z, L.leaves);
@@ -1316,6 +1318,7 @@ if (houses) { scene.add(houses.group); window.houses = houses; }
   // the lot, where a town in view was a hundred and more, and as many again for its shadows.
   const walls = new THREE.Group(), tops = new THREE.Group();
   for (const b of world.BUILDINGS) {
+    if (b.city) continue;                                    // a shop in a real house of a city's (squareMesh.js)
     if (b.own && ourKinds?.has(b.own)) continue;             // one of our own draws itself (ownBuildings.js)
     if (dressedAs?.dressed(b)) continue;                     // or is dressed as a real house (dressed.js)
     const y = world.height(b.x, b.z);
@@ -1390,6 +1393,12 @@ if (houses) { scene.add(houses.group); window.houses = houses; }
     if (t) { const street = buildStreet({ STREET: t.street, height: bareAt }); townLights.push(street); mirrored(street.mesh); }
     if (t || world.QUAYS.length) { const h = buildHarbour(here); harbour.push(h); mirrored(h.mesh); }     // a harbour with a quay, and what stands about a square (harbourMesh.js)
   }
+}
+
+// A real city in the middle of the map (Harvard Square; city.js, squareMesh.js).
+if (world.CITY) {
+  const city = (await import('./squareMesh.js')).buildSquare({ ...world, mirror: MIRROR });
+  scene.add(city.group); townLights.push(city); city.dress(look); seasonals.push(city.dress); window.city = city;
 }
 
 // Outside each workshop: the shopkeeper, a bike up in the repair stand and one leaning on the wall.
@@ -5244,7 +5253,7 @@ let awardT = 0, awardCanNow = null;
 const awardLines = dayTurnedOn ? ['Day and night are on now: the sun sets. Settings › Time and seasons turns them off'] : [];
 // The day book (daybook.js, daypage.js): today's page is gathered as you go, closed with the day, and shown in the morning.
 let pageDue = 0;
-const PAGE_CREDIT = { fells: 'Map © OpenStreetMap contributors, USGS', fellsisland: 'Map after © OpenStreetMap contributors, USGS' };
+const PAGE_CREDIT = { fells: 'Map © OpenStreetMap contributors, USGS', fellsisland: 'Map after © OpenStreetMap contributors, USGS', harvard: 'Harvard Square after City of Cambridge GIS data, Open Cambridge' };
 const pageMore = more => ({ map: MAP_ID, month: dateName(state.page?.year ?? state.year), bike: bikeName(state.build), who: id => ROSTER.find(r => r.id === id)?.name, ...more });
 const dayPage = createDayPage({ here: { id: MAP_ID, map: minimap.map }, toast: (...a) => toast(...a),
   mapName: id => MAPS[id]?.name ?? id, creditOf: id => PAGE_CREDIT[id] ?? '',

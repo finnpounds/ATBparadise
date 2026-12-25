@@ -238,8 +238,8 @@ export const GEESE = [];
 // ---- Dominoes: a table outside the café (the town's second building), on the street side, with a chair
 // at each end along the wall. x, z is the table; facing is the way you look from your chair to the other's. ----
 export const CAFE = (() => {
-  const cafe = world.BUILDINGS[1], [fx, fz] = world.WORKSHOPS[0].face;   // the town's shops all face the street one way
-  const out = (fx ? cafe.w : cafe.d) / 2 + 2.8;
+  const cafe = world.BUILDINGS[1], [fx, fz] = cafe.city ? cafe.face : world.WORKSHOPS[0].face;   // the town's shops all face the street one way
+  const out = cafe.city ? 4.2 : (fx ? cafe.w : cafe.d) / 2 + 2.8;
   return { x: cafe.x + fx * out, z: cafe.z + fz * out, facing: Math.atan2(fz, -fx) };
 })();
 // Every dominoes table: the café's first, then any the map sets on porches round its hamlets, each with its own regular.
