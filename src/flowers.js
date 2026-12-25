@@ -10,6 +10,7 @@ import * as THREE from '../vendor/three.module.js';
 import * as world from './world.js';
 import { onGolf } from './venues.js';
 import { onPlot } from './homePlots.js';
+import { MAP_ID, SECOND, STORY_ID } from './maps.js';
 
 // A kind: [colour, shape, size m, height m, centre colour]. Shapes: 'dot' a small flat blossom, 'spike' an upright spire,
 // 'cup' a bigger open flower, 'sun' a sunflower on a tall stem.
@@ -84,10 +85,12 @@ export function flowersAt(tx, tz, size, t, biomeAt = () => [null, 0]) {
 
 const material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
 const STEM = new THREE.Color(0x4f7d35), c = new THREE.Color();
+// None come up through the floor of Len's garage, which only Seven Owners has (owners/garage.js, places.js): x from and to, z from and to.
+const FLOOR = SECOND && STORY_ID === 'owners' && MAP_ID === 'fellsisland' ? [-380.2, -375, 130.5, 139] : null;
 // One mesh of the tile's flowers, or null. season: seasons.js's look (its t, and no flowers under snow).
 export function flowersFor(tx, tz, size, season, biomeAt) {
   if (!season || season.snow > 0.2) return null;
-  const list = flowersAt(tx, tz, size, season.life ?? season.t, biomeAt);
+  const list = flowersAt(tx, tz, size, season.life ?? season.t, biomeAt).filter(([x, z]) => !FLOOR || x < FLOOR[0] || x > FLOOR[1] || z < FLOOR[2] || z > FLOOR[3]);
   return list.length ? blooms(list) : null;
 }
 // A mesh of these flowers, as flowersAt() lists them.

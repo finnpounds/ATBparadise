@@ -207,7 +207,7 @@ clean = max(clean, uAll); clean = mix(smoothstep(-0.006, 0.006, uShell - vB.x + 
   }
 
   // ---- Somebody stops to look at it. She turns it over before she says hello. ----
-  const front = (x, z) => { const g = new THREE.Group(), name = sign('BIKE BARN', 5.2, 0.8, { fg: '#23303a', bg: '#d8cdb4', font: '700 {}px Georgia, serif', lit: false }); name.position.set(0, 3.55, 0.05); g.add(name, solid([[B(1.05, 2.1, 0.06), 0x3a5a62, 0, 1.05, 0.02], [B(1.25, 2.2, 0.03), 0xeee7d8, 0, 1.1, 0.01], [B(2.3, 1.5, 0.03), 0xeee7d8, -3.1, 1.85, 0], [B(2.1, 1.3, 0.05), 0x6f8f94, -3.1, 1.85, 0], [B(2.3, 1.5, 0.03), 0xeee7d8, 3.1, 1.85, 0], [B(2.1, 1.3, 0.05), 0x6f8f94, 3.1, 1.85, 0], [B(1.7, 0.06, 0.42), 0x8a5c30, -3.1, 0.46, 0.5], [B(0.08, 0.44, 0.36), 0x6b4a2c, -3.8, 0.22, 0.5], [B(0.08, 0.44, 0.36), 0x6b4a2c, -2.4, 0.22, 0.5]])); g.position.set(x, height(x, z + 0.5) - 0.02, z); return g; };
+  const front = (x, z) => { const g = new THREE.Group(), name = sign('BIKE BARN', 5.2, 0.8, { fg: '#23303a', bg: '#d8cdb4', font: '700 {}px Georgia, serif', lit: false }); name.position.set(0, 3.55, 0.05); g.add(name, solid([[B(1.7, 0.06, 0.42), 0x8a5c30, -3.1, 0.46, 0.5], [B(0.08, 0.44, 0.36), 0x6b4a2c, -3.8, 0.22, 0.5], [B(0.08, 0.44, 0.36), 0x6b4a2c, -2.4, 0.22, 0.5]])); g.position.set(x, height(x, z + 0.5) - 0.02, z); return g; };
   // What she points at, and what you know: [mark, her words, what you might say, which it was, what she says to that], and those last three again if she asks on.
   const ASKS = [
     ['rail', ['What did that?'], ['A car door', 'The rail of a covered bridge', 'A dog'], 1, ['Hm.', 'On its first day, I bet.']],

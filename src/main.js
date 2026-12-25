@@ -8,6 +8,7 @@ import { createBike, stepBike, RESERVE, cruisePedal } from './physics.js';
 import { stepTyres } from './tyrespring.js';
 import { buildBike, poseBike, disposeBike, buildRagdoll, poseRagdoll, packLoad, fuse } from './bikeMesh.js';
 import { lamp, still, bakeFlat } from './partMesh.js';
+import { coveredBridge } from './coveredMesh.js';
 import { buildTown } from './townMesh.js';
 import { buildHarbour } from './harbourMesh.js';
 import { packed, weight, laden, carryHome, dropOff, loadWords, settle } from './packing.js';
@@ -619,6 +620,7 @@ function skyNow(dt, going) {
   for (const t of townLights) t.light(night, state.clock);
   nightNow = night;
   piles?.frame((x, z) => look.at(x, z).snow, camera.position);
+  houses?.frame(night, (x, z) => look.at(x, z).snow, camera.position);
   ourTown?.frame(night, sceneClock ?? state.clock, (x, z) => look.at(x, z).snow, camera.position, performance.now() / 1000, (x, z) => look.at(x, z), state.weather.wet || 0);
   if (homeDays && dt) homeDays.frame(dt, { p: activities.standing() ?? bike, dark: night, snowed: look.at(-90, 0).snow, frozen: world.iced(0), free: !homeDays.on() && !activities.standing() && sceneFree() && !second?.holds, daynight: state.settings.daynight, raining: year.snowing ? 0 : shower });
   for (const h of harbour) h.frame(performance.now() / 1000);
@@ -1205,6 +1207,10 @@ const ourTown = ourKinds?.buildOwn({ mirror: MIRROR }) ?? null;
 const piles = PILES.length ? (await import('./piles.js')).buildPiles(PILES) : null;   // Redrock's boulders
 if (piles) scene.add(piles.group);
 if (ourTown) { for (const g of ourTown.groups) scene.add(g); window.ownTown = ourTown; }
+// The plain buildings of some islands are real houses, in the same boxes (dressed.js).
+const dressedAs = ['bridges', 'fellsisland', 'wheelhouse', 'fourwinds'].includes(MAP_ID) ? await import('./dressed.js') : null;
+const houses = dressedAs?.buildDressed({ height: bareAt, mirror: MIRROR }) ?? null;
+if (houses) { scene.add(houses.group); window.houses = houses; }
 // Buildings: a box with a pyramid roof. Workshops fly an orange flag.
 {
   const roofShape = new THREE.ConeGeometry(Math.SQRT1_2, 1, 4).rotateY(Math.PI / 4);   // 1 x 1 base, 1 tall
@@ -1213,6 +1219,7 @@ if (ourTown) { for (const g of ourTown.groups) scene.add(g); window.ownTown = ou
   const walls = new THREE.Group(), tops = new THREE.Group();
   for (const b of world.BUILDINGS) {
     if (b.own && ourKinds?.has(b.own)) continue;             // one of our own draws itself (ownBuildings.js)
+    if (dressedAs?.dressed(b)) continue;                     // or is dressed as a real house (dressed.js)
     const y = world.height(b.x, b.z);
     let roof;
     if (b.round) {                 // round (Driftless): a silo with a domed cap, or a round barn with a cone roof and a cupola
@@ -1281,7 +1288,7 @@ if (ourTown) { for (const g of ourTown.groups) scene.add(g); window.ownTown = ou
   const mirrored = m => { m.traverse(o => o.layers.enable(MIRROR)); scene.add(m); };
   for (const t of TOWNS.length ? TOWNS : [null]) {
     const here = t ? { ...world, BUILDINGS: t.buildings, LAMPS: t.street.lamps, HARBOUR: t.street, ...(t !== TOWNS[0] && { STORE: null, POST: null }) } : world;
-    if (here.BUILDINGS.some(b => b.front)) { const town = buildTown({ ...here, height: bareAt }); townLights.push(town); mirrored(town.mesh); }
+    if (here.BUILDINGS.some(b => b.front)) { const town = buildTown({ ...here, height: bareAt, whole: dressedAs?.whole }); townLights.push(town); mirrored(town.mesh); }
     if (t) { const street = buildStreet({ STREET: t.street, height: bareAt }); townLights.push(street); mirrored(street.mesh); }
     if (t || world.QUAYS.length) { const h = buildHarbour(here); harbour.push(h); mirrored(h.mesh); }     // a harbour with a quay, and what stands about a square (harbourMesh.js)
   }
@@ -1839,12 +1846,11 @@ function ferryOf(l) {
   const at = t => [ax + ux * (14 + (len - 28) * t), y, az + uz * (14 + (len - 28) * t)];
   return { ...l, len, heading, at, chairs, boat: true };
 }
-// Covered bridges: board walls with a long window strip, a pitched roof, gable ends over the portals,
-// a plank floor on the deck the bike rides (world.height), and stone abutments. The walls are solid.
+// Covered bridges are coveredMesh.js's, on the deck the bike rides (world.height); their walls are solid. The other styles are here.
 const beforeBridges = scene.children.length;
 for (const br of world.BRIDGES) {
   if (br.high || br.draw) continue;  // over a gap: drawn by crossingMesh.js; or one that raises and lowers: by drawbridgeMesh.js
-  const g = new THREE.Group(), W = br.w, L = br.len, WALL = 2.9, pitch = 0.6, half = W / 2 + 0.6, peak = half * Math.tan(pitch);
+  const g = new THREE.Group(), W = br.w, L = br.len;
   const part = (w, h, d, color, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), flat(color)); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
   if (br.style === 'foot') {         // a footbridge (world.js layFootbridges): planks on two stringers, post and rail sides, trestle legs to the stream bed
     const red = MAP_ID === 'fourwinds' && br.a[0] > 550, TIMBER = 0x8b6b46, DARK = red ? 0xb7382a : 0x5e4631, RAIL = 1.05;   // vermilion rails in Momiji
@@ -1967,18 +1973,7 @@ for (const br of world.BRIDGES) {
     scene.add(g);
     continue;
   }
-  part(W + 0.4, 0.3, L, 0x7a5a3a, 0, -0.14, L / 2);
-  for (const s of [-1, 1]) {
-    part(0.2, WALL + 0.6, L, 0x9b3b2c, s * (W / 2 + 0.1), WALL / 2 - 0.3, L / 2);
-    part(0.24, 0.45, L - 2.4, 0x2a211c, s * (W / 2 + 0.1), 1.55, L / 2);
-    const slope = part(Math.hypot(half, peak) + 0.3, 0.14, L + 1.2, 0x5a4a40, s * half / 2, WALL + peak / 2, L / 2);
-    slope.rotation.z = -s * pitch;
-    (br.roof ??= []).push(slope);   // a story may have borrowed it (longwayMesh.js)
-  }
-  const gable = new THREE.Shape([new THREE.Vector2(-W / 2 - 0.2, 0), new THREE.Vector2(W / 2 + 0.2, 0), new THREE.Vector2(0, peak)]);
-  for (const z of [0, L - 0.15]) { const m = new THREE.Mesh(new THREE.ExtrudeGeometry(gable, { depth: 0.15, bevelEnabled: false }), flat(0x9b3b2c)); m.position.set(0, WALL, z); m.castShadow = true; g.add(m); br.roof.push(m); }
-  for (const z of [0.9, L - 0.9]) part(W + 1.2, 4, 1.8, 0x8c8e89, 0, -2.3, z);
-  bakeFlat(g, o => !br.roof.includes(o));      // all but the roof one mesh: two of these seen from Homespoke's square were 44 draw calls
+  coveredBridge(g, br);
   g.position.set(br.a[0], br.ya, br.a[1]);
   g.rotation.set(-Math.asin((br.yb - br.ya) / L), br.heading, 0, 'YXZ');
   scene.add(g);

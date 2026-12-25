@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { kit, BIKES } from './bike.js';
 import { mark } from './marks.js';
-import { createArm, sandwich, solid, sign, windowFrame, B, C } from '../second/props.js';
+import { createArm, sandwich, solid, sign, B, C } from '../second/props.js';
 import * as T from './things.js';
 
 const wear = (k, l) => ({ kit: kit(k), look: { skin: 1, hair: 'long', hairColor: 'brown', beard: 'none', height: 168, ...l } });
@@ -27,13 +27,8 @@ export function steps(D) {
   // Leaned on something: the bike with nobody on it, where its wheels stand, which way it points, how far over (+ to its left).
   const lean = (p, heading, roll, up = 0) => { D.show('stand'); b.x = p.x; b.z = p.z; b.heading = heading; b.vx = b.vz = 0; b.y = height(p.x, p.z); D.pose(false, 0.02); const g = D.bare; g.rotation.order = 'YXZ'; g.position.set(p.x, height(p.x, p.z) + up, p.z); g.rotation.set(0, heading, roll); g.updateMatrixWorld(true); return g; };
   const hand = () => { const a = createArm(scene, { s: -1, bare: true }); S.add(a.root); a.root.traverse(o => { o.frustumCulled = false; }); a.hide(); return a; };
-  // The Bike Barn's front, as painted that spring: its name, two windows and the door (the building itself is the map's, and plain).
-  const front = (x, z) => {
-    const g = new THREE.Group(), pane = (w, h) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ color: 0x8fb0b4, emissive: 0x1c2a2c })), name = sign('BIKE BARN', 5.2, 0.8, { fg: '#f2ead6', bg: '#8a2f22', font: '700 {}px Georgia, serif', lit: false });
-    name.position.set(0, 3.55, 0.05); g.add(name, solid([[B(1.05, 2.1, 0.06), 0x8a2f22, 0, 1.05, 0.02], [B(1.25, 2.2, 0.03), 0xeee7d8, 0, 1.1, 0.01], [new THREE.SphereGeometry(0.035, 8, 6), 0xd9b04a, 0.42, 1.0, 0.08]]));
-    for (const s of [-1, 1]) { const w = windowFrame({ w: 2.1, h: 1.3 }), q = pane(2.1, 1.3); w.position.set(s * 3.1, 1.85, 0.02); q.position.set(s * 3.1, 1.85, 0.015); g.add(w, q); }
-    g.position.set(x, height(x, z + 0.5) - 0.02, z); return g;
-  };
+  // The Bike Barn's name, as painted that spring. The door and windows under it are the building's own (dressed.js, `barnshop`).
+  const front = (x, z) => { const name = sign('BIKE BARN', 5.2, 0.8, { fg: '#f2ead6', bg: '#8a2f22', font: '700 {}px Georgia, serif', lit: false }); name.position.set(x, height(x, z + 0.5) + 3.53, z + 0.06); return name; };
   // Something from her hand to a place: o held at its middle (up: how far that is above its foot, r how thick it is there).
   const put = function* (arm, E, o, to, { secs = 1, up = 0.04, r = 0.036, turn = 0 } = {}) {
     const from = E.p(0.16, -0.2, 0.46); const hold = p => { o.position.copy(p); arm.grip(p.clone().add(V(0, up, 0)), E.p(0.42, -0.5, 0.06), V(0, 1, 0), r, 0.62); };
