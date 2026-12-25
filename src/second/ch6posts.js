@@ -142,7 +142,7 @@ export function posts(D) {
   function print(F) {
     const R = S.renderer, c = document.createElement('canvas'), g = c.getContext('2d'), el = R.domElement; c.width = 480; c.height = 360;
     eye.aspect = el.width / el.height; eye.updateProjectionMatrix(); eye.position.set(F.want.x, F.want.y + 1.45, F.want.z); eye.lookAt(D.b.x, D.b.y + 0.95, D.b.z); const body = F.g.visible; F.g.visible = false; R.render(D.scene, eye); F.g.visible = body;
-    const h = el.height, w = Math.min(el.width, h * 4 / 3); g.drawImage(el, (el.width - w) / 2, 0, w, h, 0, 0, 480, 360);
+    const w = Math.min(el.width, el.height * 4 / 3), h = w * 3 / 4; g.drawImage(el, (el.width - w) / 2, (el.height - h) / 2, w, h, 0, 0, 480, 360);
     const box = document.createElement('div'), flash = document.createElement('div'); box.style.cssText = 'position:absolute;right:5vw;top:20vh;width:min(34vw,300px);background:#fbf7ee;padding:10px 10px 34px;box-shadow:0 8px 30px #0008;transform:rotate(3deg) translateY(-14px);opacity:0;transition:opacity .5s .25s,transform .7s .25s'; c.style.cssText = 'display:block;width:100%'; box.append(c);
     flash.style.cssText = 'position:absolute;inset:0;background:#fffaf0;opacity:.85;transition:opacity .6s'; S.root.append(flash, box); S.later(() => { flash.remove(); box.remove(); }); sound.tone({ type: 'square', freq: 2400, to: 900, len: 0.04, vol: 0.05, noise: 0.8 });
     S.par((function* () { yield; yield; flash.style.opacity = 0; box.style.opacity = 1; box.style.transform = 'rotate(-2deg)'; yield* S.wait(7); box.style.opacity = 0; yield* S.wait(1); box.remove(); flash.remove(); })());

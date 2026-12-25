@@ -200,7 +200,7 @@ export function createCircle({ rand = Math.random } = {}) {
   }
   function you(dt, input, events, k) {
     clock += dt;
-    const f = frameOf({ x: input.x, y: input.y, toss: !!input.toss, flip: !!input.flip, alt: !!input.alt, inward: !!input.inward, stall: !!input.stall }), off = events.find(e => e.type === 'pop' || (e.type === 'swap' && e.atRest));
+    const f = frameOf({ x: input.x, y: input.y, toss: !!input.toss, flip: !!input.flip, alt: !!input.alt, inward: !!input.inward, stall: !!input.stall, down: !!input.down }), off = events.find(e => e.type === 'pop' || (e.type === 'swap' && e.atRest));
     if (off) {
       // It is on its way: from here on what you press is kept. A press held over from the landing before is written in as one now.
       const own = { toss: f.toss && !was.toss, flip: f.flip && !was.flip, stall: f.stall && !was.stall };

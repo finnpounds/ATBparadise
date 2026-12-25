@@ -2,6 +2,9 @@
 
 Draw calls, triangles, what was measured, what to do with new props.
 
+- The maps' icons are copied, not written (2026-12-25, Finn: "sound glitch is still present, heavy lag"; `drawIcon` in minimap.js). The minimap wrote each mark's emoji again every frame, and Safari unpacks an emoji's picture (a PNG)
+  every time it is written: on Finn's M3, riding, that was 40% of each frame's script and about a quarter of the page's whole time (samples of the live page). Each icon is now drawn once on a small canvas and copied. Chrome keeps them,
+  so none of this ever showed in a test there. Marks out past the minimap's corners were drawn too, 75 icons a time in The Big Ring's town; now they are passed over. Never `fillText` an emoji in something drawn every frame; letters are cheap.
 - A story scene is got ready while its screen is black (`src/second/readying.js`). Finn, 2026-12-24: "the start of the story where you initially
   ride through the town is running at super low framerate"; "work on them. fluidity and high frame rate are key"; and then "It probably is the battery".
   His Mac was at 3% and the whole of it kept slowing down; plugged in, the steady ride drew in 11.5 to 14.3 ms (2560 x 1600, 1.34 to 1.58 M triangles). What was

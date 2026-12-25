@@ -32,7 +32,7 @@ export function createNearTrees(scene, sets) {
     // Only the trees in view, and TURN more either side: gathered again once the camera has turned that far. Looking well up or down, all round.
     frame(camera) {
       const { x, y, z } = camera.position, { x: lx, y: ly, z: lz } = camera.getWorldDirection(look), yaw = Math.atan2(lx, lz);
-      const wide = Math.abs(ly) > 0.6 ? 4 : Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect / Math.sqrt(1 - ly * ly)) + TURN;
+      const wide = Math.abs(ly) > 0.6 ? 4 : Math.atan(Math.tan(camera.getEffectiveFOV() * Math.PI / 360) * camera.aspect / Math.sqrt(1 - ly * ly)) + TURN;
       if (Math.hypot(x - ax, z - az) < SLACK && Math.abs(Math.atan2(Math.sin(yaw - ayaw), Math.cos(yaw - ayaw))) < TURN - 0.05 && wide < awide + 0.05) return;
       ax = x; az = z; ayaw = yaw; awide = wide; around.center.set(x, y, z);
       const R = NEAR + SLACK, count = {};

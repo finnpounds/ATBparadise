@@ -5,6 +5,7 @@
 // raises and lowers the aim, and holding Space or Cross draws up the power, which rises to full and
 // falls back, so let go near the top. Esc or Circle gives up and gets back on the bike.
 import { ROUND, clean, seeded, judgeLine } from './friendgames.js';
+import { tallPhone } from './upright.js';
 import * as THREE from 'three';
 import { bakeFlat } from './partMesh.js';
 import * as world from './world.js';
@@ -896,9 +897,9 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     disc: ['A D aim · W S aim up, down · Z X step left, right · Q E release angle · R backhand or forehand · 2 changes disc · Esc back on the bike',
       'Left stick aims, up and down · d-pad ◀ ▶ steps left, right · L1 R1 release angle · □ backhand or forehand · △ changes disc · ◯ back on the bike',
       'Stick aims, and up and down · drag down on the view to pull back, sideways to curve, let go to throw (or hold Throw) · Step ◀ ▶ moves you over · Tilt sets the release angle · Fore / back swaps hands · Disc changes disc · Menu back on the bike'],
-    kendama: ['Space tosses · A D W S tip the ken · F swaps hands in the air (held: more turns, again: juggle), else changes grip, held puts it down · Space again in a swap taps · R flips · E stalls · Q held: inward · Esc puts it away',
-      '✕ tosses · the stick tips the ken · △ swaps hands in the air (held: more turns, again: juggle), else changes grip, held puts it down · ✕ again in a swap taps · □ flips · R1 stalls · L1 held: inward · ◯ puts it away',
-      'Toss tosses · the stick tips the ken · Grip swaps hands in the air (held: more turns, again: juggle), else changes grip, held puts it down · Toss again in a swap taps · Kenflip flips · Stall stalls · Inward held: inward · Menu puts it away'],
+    kendama: ['Space tosses · A D W S tip the ken · J (or F) swaps hands in the air, again juggles · K (or R) flips, and in a swap adds a turn · Space in a swap taps · L (or E) stalls · Shift (or Q) then a flip or swap: inward · X next grip, or puts it down · Esc puts it away',
+      'R2 (or ✕) tosses, and in a swap taps · the stick tips the ken · △ swaps hands in the air, again juggles · □ or the right stick flicked down flips, and in a swap adds a turn · L1, or flicked up: inward · R1 stalls · L2 next grip, or puts it down · ◯ puts it away',
+      'Toss tosses, and in a swap taps · the stick tips the ken · Grip swaps hands in the air, again juggles; else the next grip, held puts it down · Kenflip flips, and in a swap adds a turn · Inward, then a flip or swap: inward · Stall stalls · Menu puts it away'],
     brew: ['Esc packs up the stove', '◯ packs up the stove'],
     foot: ['W A S D move, Shift runs · Space jumps · E does what is here · F or a click uses what is in hand as you go (hold to throw or draw), right click or Q aims, 1 to 9 change it · Tab the bag · C sits · B the bike',
       'Left stick moves, L1 runs · ✕ jumps · △ does what is here · R2 uses what is in hand as you go (hold to throw or draw), L2 aims, d-pad ◀ ▶ or R1 held changes it · □ the bag · R3 sits · ◯ the bike',
@@ -927,6 +928,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
       auto: `hold ${fire} to keep firing`, crossbow: `${fire} spans it, again looses`, blow: `hold ${fire} for a deep breath, let go to blow` }[type];
     return `${pad ? 'Left stick aim' : touch ? 'The stick or a finger on the view aims' : 'A D W S or the mouse aim'} · ${how} · dot on the nearest target, the matching mark on a farther one${swap ? ` · ${pad ? '△' : touch ? 'Change' : '2'} changes ${type === 'sling' ? 'slingshot' : type === 'bow' ? 'bow' : 'gun'}` : ''} · ${pad ? '◯' : touch ? 'Menu' : 'Esc'} gives up`;
   };
+  bar.id = 'offpower'; cue.id = 'offcue'; help.id = 'offhelp';   // these too: a phone held upright moves them (index.html)
   panel.id = 'offpanel';   // touch.js moves it clear of its top row of buttons
   document.body.append(panel, bar, cross, help);
 
@@ -1439,6 +1441,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   const card = document.createElement('div');
   Object.assign(card.style, { position: 'fixed', left: '50%', top: '96px', transform: 'translateX(-50%)', padding: '10px 14px', borderRadius: '10px',
     background: 'rgba(30,30,32,.92)', color: '#fff', font: '600 14px system-ui, sans-serif', display: 'none' });
+  pad.id = 'throwpad'; card.id = 'scorecard';
   document.body.append(pad, dragSvg, card, crosshair);
   // Between holes it stays up till you stand at the next tee. A round's last card (`cardLast`) goes by itself after a few seconds, over
   // whatever you do next; any other goes as the game is left, however it is left (getOn), and all of them as another begins (getOff).
@@ -2294,7 +2297,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     glided(realDt);
     const fov = mode.slow > 0 ? 16 : !isGun(g) ? 42 - 14 * drawn : type === 'pistol' ? 36 : 30;   // narrower than riding, to see the cans; closer still at full draw, or down a rifle's sights
     if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * Math.min(1, realDt * 8); camera.updateProjectionMatrix(); }
-    const perRad = innerHeight / 2 / Math.tan(camera.fov * Math.PI / 360);   // screen pixels per radian, near the middle
+    const perRad = innerHeight / 2 / Math.tan(camera.getEffectiveFOV() * Math.PI / 360);   // screen pixels per radian, near the middle
     let lastLabel = -99;                         // a flat-shooting gun bunches the marks: a label only where there is room for it
     ticks.forEach((t, k) => {
       const y = 22 + Math.tan(holds[k]) * perRad - 1;
@@ -3312,8 +3315,11 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     kd.visible = true;
     cue.style.display = 'block';
     camera.fov = 55; camera.updateProjectionMatrix();
-    if ((state.kendamaFP ?? 0) >= 3) toast('Kendama: toss it up, and tip the stick to bring a cup up before it lands. Square or R kenflips. Triangle or F in the air swaps hands, and again is a juggle. R1 or E is the stall for where you are.', 6);
+    if ((state.kendamaFP ?? 0) >= 3) toast('Kendama: toss it up, and tip the stick to bring a cup up before it lands. R2 tosses too, so your thumb can stay on □ and △. On keys J swaps, K flips, L stalls.', 6);
   }
+  // What is felt in the hands: [strong, weak, ms]. A turn added while the grip button is held is a tick, so you can feel how many you have.
+  const FELT = { land: [0.35, 0.25, 60], tap: [0.25, 0.3, 45], swap: [0, 0.25, 40], turn: [0, 0.5, 35] };
+  const buzz = (strong, weak, ms) => { if (state.settings.rumble !== false) for (const p of navigator.getGamepads?.() ?? []) p?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak })?.catch?.(() => {}); };
   const kSay = (what, long = 1.6) => { mode.said = what; mode.saidT = long; };
   function goal(id, name) {
     if (mode.watch) return;                         // a friend's catch, not yours
@@ -3333,7 +3339,9 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     // A catch holds everything still for a moment (the input is still read, so a press is not lost).
     const stepDt = mode.pause > 0 ? 0 : dt;
     mode.pause -= dt;
-    const events = mode.friends ? friendDama(dt, stepDt, aim) : k.step(stepDt, { x: aim.x, y: aim.y, toss: !!aim.held, flip: !!aim.style, alt: !!aim.b, inward: !!aim.inward, stall: !!aim.stall });
+    const input = KD.hands(mode.hands ??= KD.newHands(), aim, k, dt);
+    const events = mode.friends ? friendDama(dt, stepDt, input) : k.step(stepDt, input);
+    if (aim.pad && !mode.watch) for (const e of events) if (FELT[e.type]) buzz(...FELT[e.type]);
     for (const e of events) {
       if (!mode.watch) kenHits(e, KD.STATES[k.state].spot ?? KD.STATES[k.state].pose).forEach(id => skill(id));   // skills.js
       kenEvent(e, k, mode);
@@ -3370,13 +3378,14 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
         if (e.clean && e.moves > best.line) { if (e.moves >= 3) toast(`Kendama: a ${e.moves}-move line, your longest.`); best.line = e.moves; }
         if (e.clean && e.score > (best.score ?? 0)) { if (e.score >= 8) toast(`Kendama: ${e.score} points in one line (${e.kinds} different moves), your best.`, 4); best.score = e.score; }
       } else if (e.type === 'grip') kSay(e.state === 'tama_grip' ? 'Tama grip: toss for a lighthouse, or tip the stick: forward airplane, left lunar, back inward lunar, right stilt'
+        : e.state === 'stunt_grip' ? 'Stuntplane grip: the tama held from above, hole down. Toss, and it is pressed onto the spike'
         : e.state === 'sara_grip' ? 'Sara grip: held by the sarado, spike down. Toss for the base cup, tip forward for the big cup, back for the small' : 'Ken grip', 3);
     }
 
     // Whoever is about comes over and plays too, on your beat (circling.js): not while you are filmed, in a game with friends or against somebody's best.
     let ringed = null;
     if (!mode.friends && !mode.filmed && !mode.watch && versus?.kind !== 'kendama') {
-      ringed = jam.frame(dt, { at: me.position, facing: mode.facing, k, events, input: { x: aim.x, y: aim.y, toss: !!aim.held, flip: !!aim.style, alt: !!aim.b, inward: !!aim.inward, stall: !!aim.stall } });
+      ringed = jam.frame(dt, { at: me.position, facing: mode.facing, k, events, input });
       if (ringed.pop) pop(ringed.pop, 1.6, '#facc15');
       if (ringed.facing != null) { const by = Math.atan2(Math.sin(ringed.facing - mode.facing), Math.cos(ringed.facing - mode.facing)); mode.facing += by * Math.min(1, 1.4 * dt); }   // you turn to them, easily
     }
@@ -3404,7 +3413,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     const judge = flying ? k.judge() : null;
     ring.visible = flying && k.timeLeft() < 0.6;
     if (ring.visible) {
-      ring.position.copy(tamaHeld ? hf(H, [0, 0.03, 0]) : kenAt.clone().add(new THREE.Vector3(...KD.POSES[k.pose].local).applyQuaternion(mode.q)));
+      ring.position.copy(st.grip === 'stunt' ? tamaAt : tamaHeld ? hf(H, [0, 0.03, 0]) : kenAt.clone().add(new THREE.Vector3(...KD.POSES[k.pose].local).applyQuaternion(mode.q)));
       ring.quaternion.copy(camera.quaternion);
       ring.material.color.set(judge.ok ? 0x4ade80 : 0xf59e0b);
       ring.material.opacity = 0.9;
@@ -3450,12 +3459,13 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     const gripKey = stick('△', 'F'), flipKey = aim.pad ? '□' : tch ? 'Kenflip' : 'R', stallKey = aim.pad ? 'R1' : tch ? 'Stall' : 'E', inKey = aim.pad ? 'L1' : tch ? 'Inward' : 'Q';
     const stallOf = s => { const to = KD.STALLED[s] ?? KD.UNSTALLED[s]; return to ? ` · ${stallKey} ${(KD.STATES[to] ?? KD.POSES[to]).name.toLowerCase()}` : ''; };   // where the stall button goes from here
     const ways = [['planed', '▲', 'W', 'airplane'], ['lunar_st', '◀', 'A', 'lunar'], ['inward_st', '▼', 'S', 'inward lunar'], ['stilt_st', '▶', 'D', 'stilt']].filter(w => w[0] !== k.state).map(w => `${stick(w[1], w[2])} ${w[3]}`).join(' · ');
-    const map = st.spot ? `${btn} ${k.state === 'planed' ? 'lighthouse' : 'in'}, or ${ways}\n${flipKey} flips it (again: double, triple) · ${stick('◀', 'A')} barrel · ${stick('▶', 'D')} tre flip${stallOf(k.state)} · tap ${gripKey} trades`
+    const map = k.state === 'stunted' ? `${btn} lets it go and catches the ken · hold ${gripKey} puts it down` : st.grip === 'stunt' ? `${btn} stuntplane · ${gripKey} next grip`
+      : st.spot ? `${btn} ${k.state === 'planed' ? 'lighthouse' : 'in'}, or ${ways}\n${flipKey} flips it (again: double, triple) · ${stick('◀', 'A')} barrel · ${stick('▶', 'D')} tre flip${stallOf(k.state)} · tap ${gripKey} trades`
       : st.grip === 'tama' ? `centred lighthouse · ${ways} · ${flipKey} adds a turn${stallOf('lh_st')} · ${gripKey} next grip`
       : st.grip === 'sara' ? `centred base cup · ${stick('▲', 'W')} big cup · ${stick('▼', 'S')} small cup${k.state === 'sara_grip' ? ` · ${gripKey} next grip` : ` · tap ${gripKey} swaps, hold puts it down`}`
       : `${stick('◀', 'A')} small cup · ${stick('▲', 'W')} base cup · ${stick('▼', 'S')} spike · centred big cup${stallOf(st.pose ?? 'big')}${k.state === 'ken_grip' ? ` · ${gripKey} next grip` : ` · tap ${gripKey} swaps, hold puts it down`}`;
     const doing = st.balance && k.phase === 'rest' && Math.abs(k.lean) > 0.3 ? `Tipping: ${stick('stick', 'A D')} toward the way it leans`
-      : flying ? `${tamaHeld ? KD.STATES[k.dest].name : KD.POSES[k.pose].name}${k.flip > 0 && !k.hands.length ? ' · flipping' : ''} · ${gripKey} ${k.hands.length % 2 ? 'juggles' : 'swaps hands'}${tamaHeld || k.hands.length ? ` · ${btn} taps` : ''}…` : `${st.name} · ${map}`;
+      : flying ? `${tamaHeld ? KD.STATES[k.dest].name : KD.POSES[k.pose].name}${k.flip > 0 && !k.hands.length ? ' · flipping' : ''}${st.grip === 'stunt' || k.locked ? '' : ` · ${gripKey} ${k.hands.length % 2 ? 'juggles' : 'swaps hands'}${tamaHeld || k.hands.length ? ` · ${btn} taps` : ''}`}…` : `${st.name} · ${map}`;
     // The trick called out to try, with how it's done in the buttons in use.
     const how = h => h.replace(/\{(\w+)\}/g, (_, w) => ({ toss: btn, flip: flipKey, grip: gripKey, stall: stallKey, in: inKey, L: stick('◀', 'A'), R: stick('▶', 'D'), F: stick('▲', 'W'), B: stick('▼', 'S') })[w] ?? w);
     panel.textContent = [mode.saidT > 0 ? mode.said : doing,
@@ -3689,7 +3699,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     // The meter on the left, with a notch at the last shot's power, and the arrow.
     const aiming = ball.state === 'rest' && mode.wait <= 0 && !mode.over, power = mode.meter ? meterPower(mode.meter) : 0;
     swingEl.style.display = aiming ? 'block' : 'none';
-    swingEl.style.left = `calc(${fingers() && !aim.pad ? 180 : 32}px + env(safe-area-inset-left))`;   // on a touch screen, clear of the thumb stick
+    swingEl.style.left = `calc(${fingers() && !aim.pad && !tallPhone() ? 180 : tallPhone() ? 12 : 32}px + env(safe-area-inset-left))`;   // on a touch screen, clear of the thumb stick (held upright, it is above it)
     swingFill.style.clipPath = `inset(${(1 - power) * 100}% 0 0 0)`;
     notch.style.display = mode.last != null ? 'block' : 'none';
     notch.style.bottom = `${(mode.last ?? 0) * 100}%`;
@@ -4476,6 +4486,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   Object.assign(dotEl.style, { position: 'fixed', left: '50%', top: '50%', width: '6px', height: '6px', margin: '-3px 0 0 -3px', borderRadius: '50%', display: 'none',
     background: '#fff', boxShadow: '0 0 0 1.5px rgba(0,0,0,.55)', zIndex: 20, pointerEvents: 'none' });
   hotEl.className = chipEl.className = dotEl.className = help.className = 'foot-ui';   // index.html hides them under a screen
+  hotEl.id = 'holdbar'; chipEl.id = 'offchip';
   document.body.append(hotEl, chipEl, dotEl);
   let hotHtml = '', hotWheel = 0, hotTap = null, chipText = '';
   addEventListener('wheel', e => { if (hotUp()) hotWheel += Math.sign(e.deltaY); }, { passive: true });
@@ -4534,7 +4545,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   }
   function chip(text, dot, mid = dot) {              // mid: under the middle of the view, not down over the hotbar
     if (text !== chipText) { chipText = text; chipEl.innerHTML = text; chipEl.style.display = text ? 'block' : 'none'; }
-    const d = dot ? 'block' : 'none', at = mid ? 'calc(50% + 34px)' : 'auto', low = mid ? 'auto' : help.style.display === 'none' ? '92px' : '150px';
+    const d = dot ? 'block' : 'none', at = mid ? 'calc(50% + 34px)' : 'auto', low = mid ? 'auto' : tallPhone() ? (fingers() ? '212px' : '114px') : help.style.display === 'none' ? '92px' : '150px';
     if (dotEl.style.display !== d) dotEl.style.display = d;
     // In first person right under the dot; in third you stand there, so down over the hotbar.
     if (chipEl.style.top !== at) chipEl.style.top = at;
@@ -5619,6 +5630,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   const menuEl = document.createElement('div');
   Object.assign(menuEl.style, { position: 'fixed', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', padding: '16px 22px', borderRadius: '14px',
     background: 'rgba(30,30,32,.97)', color: '#fff', font: '600 16px system-ui, sans-serif', display: 'none', minWidth: '320px', maxWidth: 'min(560px, 86vw)', maxHeight: '82vh', overflowY: 'auto', border: '2px solid #facc15', zIndex: 6 });   // over the found card (5): this one waits for an answer
+  menuEl.id = 'startcard';
   document.body.append(menuEl);
   // A row can be tapped or clicked too (on a phone there is no 2 or 3 to press): a press let go where it began, so a drag
   // still scrolls a long list. `tapped` is the option's number, or 'back'; menuFrame takes it.
@@ -5651,9 +5663,9 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     const alt = mode.options.findIndex(o => o.alt);
     const glyph = i => list && i === alt && !tap ? (aim.pad ? '△' : '2') : list ? (i === mode.sel ? '▶' : '') : (aim.pad ? ['✕', '△', '□'] : tap ? ['Tap', 'Tap', 'Tap'] : ['Space or 1', '2', '3'])[i];
     const html = `<div style="font-size:20px;margin-bottom:10px">${mode.title}</div>`
-      + mode.options.map((o, i) => `<div data-i="${i}" ${list && i === mode.sel ? 'data-sel ' : ''}style="cursor:pointer;margin:6px 0;padding:2px 6px;border-radius:8px;${list && i === mode.sel ? 'background:rgba(250,204,21,.16)' : ''}"><b style="display:inline-block;min-width:${list ? 28 : 96}px;color:#facc15">${glyph(i)}</b>${o.label}<div style="font:500 13px system-ui;opacity:.75;margin-left:${list ? 32 : 100}px">${o.note || ''}</div></div>`).join('')
+      + mode.options.map((o, i) => `<div data-i="${i}" ${list && i === mode.sel ? 'data-sel ' : ''}style="cursor:pointer;margin:6px 0;padding:2px 6px;border-radius:8px;${list && i === mode.sel ? 'background:rgba(250,204,21,.16)' : ''}"><b style="display:inline-block;min-width:${list ? 28 : tallPhone() ? 52 : 96}px;color:#facc15">${glyph(i)}</b>${o.label}<div style="font:500 13px system-ui;opacity:.75;margin-left:${list ? 32 : tallPhone() ? 56 : 100}px">${o.note || ''}</div></div>`).join('')
       + (list ? `<div style="margin-top:10px;opacity:.8">${aim.pad ? 'D-pad or stick up and down, ✕ picks' : tap ? 'Tap one (drag to scroll)' : 'W S or the arrows, Space picks'}</div>` : '')
-      + `<div data-back style="cursor:pointer;margin-top:${list ? 4 : 10}px;opacity:.8"><b style="display:inline-block;min-width:${list ? 28 : 96}px">${tap ? 'Tap' : back}</b>${mode.back ?? 'Not now'}</div>`;
+      + `<div data-back style="cursor:pointer;margin-top:${list ? 4 : 10}px;opacity:.8"><b style="display:inline-block;min-width:${list ? 28 : tallPhone() ? 52 : 96}px">${tap ? 'Tap' : back}</b>${mode.back ?? 'Not now'}</div>`;
     if (html !== mode.html) menuEl.innerHTML = mode.html = html;   // written only when it changes: every frame was a layout every frame, and no row lived long enough to click
     // A long list (the corner store) scrolls: to the highlight when it moves, and with the right stick (or the mouse wheel) any time.
     if (list && mode.shown !== mode.sel) { mode.shown = mode.sel; menuEl.querySelector('[data-sel]')?.scrollIntoView({ block: 'nearest' }); }
@@ -6162,7 +6174,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     toast(was + (mine ? S.set ? `Your try: ${line}.` : 'Your set: land a line the others will have to match, then hold the grip button to put it down.'
       : you || !D ? `${palName(S.turn)} ${S.set ? 'tries it' : 'sets'}.` : ''), mine ? 6 : 3.5);
   }
-  function friendDama(dt, stepDt, aim) {
+  function friendDama(dt, stepDt, i) {                 // i: KD.hands' input
     const S = fg.S, k = kdm, ev = [];
     if (mode.watch) {
       const q = fg.q, late = q.length > 400 ? 9 : q.reduce((n, f) => n + f[0], 0) / 1e4;
@@ -6171,14 +6183,14 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
       while (q.length && fg.play >= q[0][0] / 1e4) {
         const [ms, on, x, y] = q.shift();
         fg.play -= ms / 1e4;
-        ev.push(...k.step(on & 8 ? 0 : ms / 1e4, { x: x / 20, y: y / 20, toss: !!(on & 1), flip: !!(on & 2), alt: !!(on & 4), inward: !!(on & 16), stall: !!(on & 32) }));
+        ev.push(...k.step(on & 8 ? 0 : ms / 1e4, { x: x / 20, y: y / 20, toss: !!(on & 1), flip: !!(on & 2), alt: !!(on & 4), inward: !!(on & 16), stall: !!(on & 32), down: !!(on & 64) }));
       }
       return ev;
     }
     if (fg.sent === S.seq) return k.step(fg.dropped ? stepDt : 0, { x: 0, y: 0, toss: false, flip: false, alt: false });   // done: only a drop finishes falling
-    const ms = Math.max(1, Math.round(dt * 1e4)), x = Math.round(aim.x * 20), y = Math.round(aim.y * 20), on = !!aim.held | !!aim.style << 1 | !!aim.b << 2 | (stepDt === 0) << 3 | !!aim.inward << 4 | !!aim.stall << 5;
+    const ms = Math.max(1, Math.round(dt * 1e4)), x = Math.round(i.x * 20), y = Math.round(i.y * 20), on = i.toss | i.flip << 1 | i.alt << 2 | (stepDt === 0) << 3 | i.inward << 4 | i.stall << 5 | i.down << 6;
     fg.out.push([ms, on, x, y]);
-    ev.push(...k.step(on & 8 ? 0 : ms / 1e4, { x: x / 20, y: y / 20, toss: !!(on & 1), flip: !!(on & 2), alt: !!(on & 4), inward: !!(on & 16), stall: !!(on & 32) }));
+    ev.push(...k.step(on & 8 ? 0 : ms / 1e4, { x: x / 20, y: y / 20, toss: !!(on & 1), flip: !!(on & 2), alt: !!(on & 4), inward: !!(on & 16), stall: !!(on & 32), down: !!(on & 64) }));
     if ((fg.outT += dt) >= DAMA_BATCH) flushDama();
     const say = judgeLine(S, k.names, ev);
     if (say.busy) club.send({ a: 'busy', id: S.id, seq: S.seq });

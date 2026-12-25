@@ -91,7 +91,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
   const fold = { pack: 0, loose: 0, swung: 0, since: 9, nose: 0, wing: 0, dive: 0, wide: 0, fast: {}, off: null, auto: 0, asked: 0, tied: 0, from: null, no: 0 };
   const calmAir = () => Object.assign(fold, { pack: 0, loose: 0, swung: 0, since: 9, nose: 0, wing: 0, dive: 0, wide: 0, fast: {}, off: null, auto: 0, asked: 0, tied: 0, from: null, no: 0 });
   const cue = document.createElement('div');
-  cue.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);color:#fff;font:600 14px system-ui;text-shadow:0 1px 3px #000;text-align:center;display:none;pointer-events:none;white-space:pre-line;z-index:5';
+  cue.className = 'lowcue'; cue.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);color:#fff;font:600 14px system-ui;text-shadow:0 1px 3px #000;text-align:center;display:none;pointer-events:none;white-space:pre-line;z-index:5';
   document.body.appendChild(cue);
   const log = () => state.glides ??= { n: 0, far: 0, long: 0, spot: 0 };
   const Q = new THREE.Vector3(), M = new THREE.Matrix4(), S = new THREE.Vector3();

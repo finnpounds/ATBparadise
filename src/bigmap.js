@@ -8,7 +8,7 @@
 // small dot until you zoom in enough to part them; names show once zoomed in (most important first, none overlapping), and
 // whatever is under the pointer or cursor always gets a card with its whole name.
 import * as world from './world.js';
-import { drawLifts, drawShape, LIFT_COLOR, shapePicture, SHAPES } from './minimap.js';
+import { drawIcon, drawLifts, drawShape, LIFT_COLOR, shapePicture, SHAPES } from './minimap.js';
 import { careWord } from './plows.js';
 import { legend } from './pad.js';
 import * as US from './units.js';
@@ -142,8 +142,8 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
     close() { open = false; el.hidden = true; },
     draw(bike, marks, waypoint, summary, cursor) {
       seen = bike;
-      const phone = innerHeight <= 480, beside = innerWidth > 640;   // the missions and the key go beside the map on anything but a phone held upright
-      const css = Math.min(innerWidth - 32 - (beside ? 270 : 0), innerHeight - (phone ? 78 : 122)), px = Math.round(css * Math.min(devicePixelRatio, 2));
+      const phone = innerHeight <= 480, beside = innerWidth > 640, under = !beside && innerHeight > 600;   // the missions and the key go beside the map, or under it on a phone held upright
+      const css = Math.min(innerWidth - 32 - (beside ? 270 : 0), innerHeight - (phone ? 78 : 122) - (under ? 150 : 0)), px = Math.round(css * Math.min(devicePixelRatio, 2));
       if (px !== size) { size = canvas.width = canvas.height = px; canvas.style.width = canvas.style.height = css + 'px'; }
       // The controller's cursor pulls the view along once it nears an edge.
       if (cursor && view.zoom > 1) {
@@ -171,8 +171,9 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
       const off = hidden(), count = {};
       for (const m of marks) if (m.tag !== '') count[m.kind ?? 'goal'] = (count[m.kind ?? 'goal'] ?? 0) + 1;
       const keyNow = KINDS.filter(([kd]) => count[kd]).map(([kd]) => `${kd}${count[kd]}${off.has(kd)}`).join() + innerWidth + ksel;
-      sideEl.hidden = !beside;
-      sideEl.style.maxHeight = `${css + 6}px`;
+      sideEl.hidden = !beside && !under;
+      sideEl.style.maxHeight = under ? '' : `${css + 6}px`;
+      sideEl.style.height = under ? `${Math.min(360, innerHeight - css - (document.body.classList.contains('touching') ? 160 : 110))}px` : '';
       // The missions: grouped, each with how far off it is; the one tracked lit. Rewritten when any of that changes.
       const list = missions(), on = quests.tracked(), far = m => m.at ? Math.hypot(m.at.x - bike.x, m.at.z - bike.z) : null;
       const sayFar = d => d == null ? '' : US.far(d);
@@ -223,12 +224,7 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
         ctx.lineWidth = m.icon ? dot / 2.5 : dot / 4;
         ctx.fill(); ctx.stroke();
         if (m.icon) {                         // a place to play: its icon in a ringed white disc
-          ctx.font = `${Math.round(dot * 2.2)}px system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif`;
-          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillStyle = '#000';
-          ctx.fillText(m.icon, x, y + dot * 0.1);
-          ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
-          ctx.font = font;
+          drawIcon(ctx, m.icon, x, y + dot * 0.1, Math.round(dot * 2.2));
         }
       }
       // Names: the workshops and goals from the start, everything once zoomed in to 2.5x; a name that would cover another is left

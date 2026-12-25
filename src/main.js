@@ -201,6 +201,7 @@ import { takeOne, pick as pickSnack, addBeer, HOUSE_BEER, SNACKS } from './snack
 import { lose as loseSpare } from './spares.js';
 import { layRailbike } from './railbike.js';
 import * as US from './units.js';
+import { tallView, tallPhone } from './upright.js';
 layUndergrowth();         // more grows beside the plants, bushes and trees there are (flora.js): first, so that all that is laid after clears it as it clears the rest
 world.clearLiftLines();   // every module has placed its things round the trees: now the late lifts' lines are cleared (world.js)
 world.layLateTrails();    // trails routed after the map was made (the way down from the Kasumi Chair), before the benching so they get it too
@@ -272,7 +273,7 @@ const seeing = window.seeing = createReach(VIEWS[state.settings.view] ?? VIEWS.n
 let groundTo = Infinity;               // how far off the nearest ground not made yet is (updateTiles)
 const view = () => seeing.at(groundTo);
 scene.fog = new THREE.Fog(SKY, 90 * view(), 280 * view());
-const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 320 * view());   // nothing past the fog gets drawn
+const camera = tallView(new THREE.PerspectiveCamera(60, 1, 0.1, 320 * view()));   // nothing past the fog gets drawn
 
 const hemi = new THREE.HemisphereLight(0xffffff, 0x667755, 1.6);
 scene.add(hemi);
@@ -3065,7 +3066,7 @@ window.cozy = cozy; if (cozy) dispatchEvent(new Event('extras'));   // the secon
 const machineThings = createMachineMesh({ scene, world });   // what stands at Wrenchberg's machines, moving while they run
 window.machineThings = machineThings;
 const railCue = document.createElement('div');
-railCue.style.cssText = 'position:fixed;left:50%;bottom:64px;transform:translateX(-50%);color:#fff;font:600 14px system-ui;text-shadow:0 1px 3px #000;width:max-content;max-width:94vw;text-align:center;display:none;pointer-events:none;white-space:pre-line;z-index:5';
+railCue.className = 'lowcue'; railCue.style.cssText = 'position:fixed;left:50%;bottom:64px;transform:translateX(-50%);color:#fff;font:600 14px system-ui;text-shadow:0 1px 3px #000;width:max-content;max-width:94vw;text-align:center;display:none;pointer-events:none;white-space:pre-line;z-index:5';
 document.body.appendChild(railCue);
 window.trains = trains;
 // Riding with friends (party.js, net.js): up to four, from a link.
@@ -4992,10 +4993,10 @@ function subtitleFrame(now) {
   subLook = now + 150;
   if (subEl.clientWidth !== sayRoom) fitSay();
   let top = innerHeight;
-  for (const el of [promptEl, document.getElementById('sipmeter'), ...document.querySelectorAll('.foot-ui')]) {
+  for (const el of [touch.active ? null : promptEl, document.getElementById('sipmeter'), ...document.querySelectorAll('.foot-ui')]) {
     if (!el) continue;                                 // the prompt's place is kept even while it is out, so the words don't hop up and down
     const r = el.getBoundingClientRect();
-    if (r.height && r.top > innerHeight * 0.6 && r.left < innerWidth * 0.68 && r.right > innerWidth * 0.32) top = Math.min(top, r.top);
+    if (r.height && r.top > innerHeight * (tallPhone() ? 0.4 : 0.6) && r.left < innerWidth * 0.68 && r.right > innerWidth * 0.32) top = Math.min(top, r.top);
   }
   subEl.style.setProperty('--low', `${Math.round(innerHeight - top)}px`);
 }
@@ -6199,7 +6200,7 @@ renderer.setAnimationLoop(now => {
     const num = c => activities.hotUp() ? 0 : held(c);   // 1, 2 and 3 answer cards and games, but walking about they pick from the hotbar (3 opened the bag)
     activities.frame(dt, { x: (held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft')) || aim.x, y: (held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown')) || aim.y, held: held('Space') || aim.held,
       jump: held('Space') || !!aim.jump, act: held('Enter', 'NumpadEnter', 'KeyE') || !!aim.act, use: held('KeyF'),
-      a: held('Space', 'Enter', 'NumpadEnter') || num('Digit1') || !!aim.a, bag: held('Tab', 'KeyI'), run: held('ShiftLeft', 'ShiftRight'), b: held('KeyF') || num('Digit2') || !!aim.b, tilt: (held('KeyQ') - held('KeyE')) || aim.tilt || 0, style: held('KeyR') || num('Digit3') || !!aim.style, rx: aim.rx || 0, ry: aim.ry || 0, r2: !!aim.r2, dpx: aim.dpx || 0, side: aim.dpx || held('KeyX') - held('KeyZ'), dpy: aim.dpy || 0, sy: aim.sy || 0, r3: held('KeyC') || !!aim.r3, leaf: (held('KeyC') - held('KeyZ')) || (aim.r2 ? 1 : 0) - (aim.l2 ? 1 : 0), sipBeer: held('KeyV'), sipSmoke: held('KeyN'), eat: held('KeyY'), sipCoffee: held('KeyT'), l3: !!aim.l3, l2: !!aim.l2, bike: held('KeyB'), r1: !!aim.r1, inward: held('KeyQ') || !!aim.l1, stall: held('KeyE') || !!aim.r1, put: held('KeyX'),
+      a: held('Space', 'Enter', 'NumpadEnter') || num('Digit1') || !!aim.a, bag: held('Tab', 'KeyI'), run: held('ShiftLeft', 'ShiftRight'), b: held('KeyF') || num('Digit2') || !!aim.b, tilt: (held('KeyQ') - held('KeyE')) || aim.tilt || 0, style: held('KeyR') || num('Digit3') || !!aim.style, rx: aim.rx || 0, ry: aim.ry || 0, r2: !!aim.r2, dpx: aim.dpx || 0, side: aim.dpx || held('KeyX') - held('KeyZ'), dpy: aim.dpy || 0, sy: aim.sy || 0, r3: held('KeyC') || !!aim.r3, leaf: (held('KeyC') - held('KeyZ')) || (aim.r2 ? 1 : 0) - (aim.l2 ? 1 : 0), sipBeer: held('KeyV'), sipSmoke: held('KeyN'), eat: held('KeyY'), sipCoffee: held('KeyT'), l3: !!aim.l3, l2: !!aim.l2, bike: held('KeyB'), r1: !!aim.r1, inward: held('KeyQ', 'ShiftLeft', 'ShiftRight') || !!aim.l1, keys: [held('KeyJ'), held('KeyK'), held('KeyL')], stall: held('KeyE') || !!aim.r1, put: held('KeyX'),
       cam: [held('KeyL') - held('KeyJ'), held('KeyI') - held('KeyK'), held('KeyO') - held('KeyU')], pad: !!pad });
     tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
     promptEl.classList.remove('show');

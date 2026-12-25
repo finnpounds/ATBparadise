@@ -104,7 +104,7 @@ export function createMinimap() {
       let dx = m.x - bike.x, dz = m.z - bike.z;
       const far = Math.hypot(dx, dz);
       if (m.guide && far > RANGE * 0.92) { dx *= RANGE * 0.92 / far; dz *= RANGE * 0.92 / far; }
-      else if (m.near && far > m.near) continue;     // shown only once it is close (side missions)
+      else if (far > (m.near ?? RANGE * 1.5)) continue;   // out past the corners; or shown only once it is close (side missions)
       if (m.shape) {                                 // an objective or a tip: its own shape, kept upright
         ctx.save();
         ctx.translate(dx, dz);
@@ -121,9 +121,7 @@ export function createMinimap() {
         ctx.save();
         ctx.translate(dx, dz);
         ctx.rotate(Math.PI - bike.heading);
-        ctx.font = '15px system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(m.icon, 0, 1);
+        drawIcon(ctx, m.icon, 0, 1, 15, px / (2 * RANGE));
         ctx.restore();
       }
     }
@@ -167,6 +165,26 @@ export function createMinimap() {
     ctx.fill(); ctx.stroke();
   };
   return { map, draw, paint, bridges: () => paint(...as) };   // bridges: one has been mended
+}
+
+// A mark's icon (an emoji), its middle at (x, y) and size units tall. Written once on a small canvas of its own and copied from
+// there ever after: Safari unpacks an emoji's picture again each time it is written, and doing that for every icon on the minimap, every
+// frame, took over a quarter of the page's time on Finn's Mac (2026-12-25). So never fillText an emoji every frame.
+// scale: how many of the canvas's pixels a unit is.
+const icons = new Map();
+export function drawIcon(ctx, icon, x, y, size, scale = 1) {
+  const n = size * scale, key = `${icon} ${n}`, w = Math.ceil(n) * 2;
+  let c = icons.get(key);
+  if (!c) {
+    if (icons.size > 300) icons.clear();             // a window being dragged asks for many sizes
+    c = document.createElement('canvas'); c.width = c.height = w;
+    const g = c.getContext('2d');
+    g.font = `${n}px system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif`;
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000';
+    g.fillText(icon, w / 2, w / 2);
+    icons.set(key, c);
+  }
+  ctx.drawImage(c, x - w / 2 / scale, y - w / 2 / scale, w / scale, w / scale);
 }
 
 // Each lift's line, as a ski map has it (Finn, 2026-12-22: "Put chairlifts on the map"; only its stations were marked): dark on a
