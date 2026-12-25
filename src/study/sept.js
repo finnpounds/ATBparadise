@@ -26,7 +26,7 @@ export function steps(D) {
     yield* K.open('September', p, [15.5, 5, 2.4], [10.4, 2.6, 1.7], 6, { up: 1.5 });
     // Somebody with a list.
     const noor = D.folk(NOOR, off(p, 11, -3).x, off(p, 11, -3).z, 0); S.par((function* () { const to = off(p, 6.4, -0.1); yield* noor.walk(to.x, to.z, 1.7); face(noor, Y); face(Y, noor); })());
-    S.look(off(p, 7.3, 2.9, 1.55), off(p, 5.6, -0.1, 1.2), 42); yield* S.wait(1.6); yield* lines(0.4, 'Are you the eaves?', 'Am I what?', 'Fourth floor. Under the roof. You’re with me. I’m Noor.', 0.3, 'Why are we whispering?', 'I’m saving it.', 'For what?', 'December.');
+    S.look(off(p, 7.5, -2.7, 1.55), off(p, 5.6, 0, 1.2), 42); yield* S.wait(1.6); yield* lines(0.4, 'Are you the eaves?', 'Am I what?', 'Fourth floor. Under the roof. You’re with me. I’m Noor.', 0.3, 'Why are we whispering?', 'I’m saving it.', 'For what?', 'December.');
     noor.do('give'); yield* S.wait(0.7); yield* S.fade(1, 0.4); S.wide(false); Y.leave();
     const E = D.eyes({ ...off(p, 5), face: p.face, h: 1.58, pitch: -0.1, turn: [1.2, 0.5], fov: 58 }), arm = hand(); K.eyes(E); noor.see(E.at);
     yield* S.fade(0, 0.5); yield* K.read(E, arm, T.housing(), 'Lower it', { far: 0.32, y: -0.02, half: 0.1 });

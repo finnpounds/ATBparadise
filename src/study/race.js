@@ -14,6 +14,15 @@ export function steps(D) {
   const water = (x, z) => { const i = world.waterAt(x, z); return i < 0 ? height(x, z) : world.WATERS[i].y; };
   const snore = (v = 0.05) => { sound.tone({ type: 'sawtooth', freq: 74, to: 92, len: 0.9, vol: v, noise: 0 }); sound.tone({ type: 'sine', freq: 520, to: 430, at: 1.1, len: 0.5, vol: v * 0.35 }); };
 
+  // Where the boats go: beside the way, some 10 m of water off the bank, whichever side the river is. out: 1 if that is to the left. No river (a stand-in island): 16 m off.
+  const stream = way => {
+    const edge = (i, s) => { const a = way[Math.max(0, i - 4)], c = way[Math.min(way.length - 1, i + 4)], d = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1; for (let q = 4; q < 60; q += 2) if (world.surfaceAt(way[i][0] + (c[1] - a[1]) / d * s * q, way[i][1] - (c[0] - a[0]) / d * s * q) === 'water') return q; return null; };
+    const every = way.map((_, i) => i).filter(i => i % 6 === 0), wet = s => every.map(i => edge(i, s)), l = wet(1), r = wet(-1), out = l.filter(q => q).length >= r.filter(q => q).length ? 1 : -1, off1 = (out > 0 ? l : r).map(q => q ?? 2);
+    const pts = every.map((i, j) => { const w = Math.max(...off1.slice(Math.max(0, j - 2), j + 3)) + 10, a = way[Math.max(0, i - 12)], c = way[Math.min(way.length - 1, i + 12)], d = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1; return [way[i][0] + (c[1] - a[1]) / d * out * w, way[i][1] - (c[0] - a[0]) / d * out * w]; });
+    for (let k = 0; k < 6; k++) for (let j = 1; j < pts.length - 1; j++) pts[j] = [(pts[j - 1][0] + 2 * pts[j][0] + pts[j + 1][0]) / 4, (pts[j - 1][1] + 2 * pts[j][1] + pts[j + 1][1]) / 4];
+    return [D.spread(pts), out];
+  };
+
   // ---- Six in the morning. ----
   function* bed() {
     set({ hour: 6.6, sky: 'fog', wind: 0 }); const p = P.dorm; quiet(); const g = K.lean(off(p, 2.6, 2), p.face + PI / 2, 0.02), Y = D.folk(YOU.fall, off(p, 1).x, off(p, 1).z, p.face), noor = D.folk(NOOR_COX, off(p, 3.1, -0.3).x, off(p, 3.1, -0.3).z, p.face + PI); face(Y, noor); face(noor, Y);
@@ -38,10 +47,10 @@ export function steps(D) {
 
   // ---- The race, from the bank. ----
   function* row() {
-    set({ hour: 9, sky: 'fog', wind: 0 }); D.sky('high', { wind: 5, ease: true }); const way = D.spread(P.river.route), line = D.spread(P.rowing.route), n = line.length - 1, at = s => { const q = clamp(s / 2, 0, n - 0.01), i = q | 0, f = q - i, a = line[i], c = line[i + 1]; return { x: lerp(a[0], c[0], f), z: lerp(a[1], c[1], f), h: D.toward(...line[Math.max(0, i - 2)], ...line[Math.min(n, i + 4)]) }; };
+    set({ hour: 9, sky: 'fog', wind: 0 }); D.sky('high', { wind: 5, ease: true }); const way = D.spread(P.river.route), [line, out] = stream(way), n = line.length - 1, at = s => { const q = clamp(s / 2, 0, n - 0.01), i = q | 0, f = q - i, a = line[i], c = line[i + 1]; return { x: lerp(a[0], c[0], f), z: lerp(a[1], c[1], f), h: D.toward(...line[Math.max(0, i - 2)], ...line[Math.min(n, i + 4)]) }; };
     const far = (x, z) => { let m = [1e9, 0]; for (let i = 0; i <= n; i += 2) { const d = Math.hypot(line[i][0] - x, line[i][1] - z); if (d < m[0]) m = [d, i]; } return m[1] * 2; };
     const boat = (o, s, lane) => { const g = S.add(T.eight(o)); return { g, s, lane, k: Math.random(), v: 0, lay(dt) { const q = at(this.s); g.position.set(q.x + Math.cos(q.h) * this.lane, water(q.x, q.z) + 0.02 * Math.sin(S.time * 1.7 + this.s), q.z - Math.sin(q.h) * this.lane); g.rotation.y += D.wrap(q.h - g.rotation.y) * Math.min(1, dt * 3 || 1); } }; };
-    const first = 14, ours = boat({}, first, 0), slow = boat({ shirt: 0x3f7d4f, blades: 0x3f7d4f }, first + 46, -7.5), quick = boat({ shirt: 0xe0b23e, blades: 0x22335f }, -30, -7.5); for (const o of [ours, slow, quick]) { o.g.rotation.y = at(o.s).h; o.lay(0); }
+    const first = 14, ours = boat({}, first, 0), slow = boat({ shirt: 0x3f7d4f, blades: 0x3f7d4f }, first + 46, 7.5 * out), quick = boat({ shirt: 0xe0b23e, blades: 0x22335f }, -30, 7.5 * out); for (const o of [ours, slow, quick]) { o.g.rotation.y = at(o.s).h; o.lay(0); }
     let place = 10, lost = 0, mess = 0.4, t = 0, crank = b.crank, cad = 0, calls = 0; const show = () => S.count(`<b>${place}th</b>`), talk = along([[0.03, 'Why are they looking at me?'], [0.07, 'I can’t shout. It’s October. Pedal, and they’ll row to that.'], [0.3, 'That’s it. That’s it. Knees.'], [0.62, 'Who’s that behind?'], [0.67, 'Don’t look. Pedal.'], [0.9, 'Now! Now now now!']]); show(); S.par(S.fade(0, 0.8));
     yield* D.rideTo({ way, name: 'The finish: the footbridge', stop: true, lesson: { after: 7, words: () => S.btn('pedal', 'Pedal. They row when you do'), done: (i, dt) => (t += i.pedal > 0.1 ? dt : 0) > 5 },
       during: (dt, i, k) => {
