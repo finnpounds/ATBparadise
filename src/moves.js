@@ -8,7 +8,7 @@ const by = (pad, touch, p, t, k) => touch ? t : pad ? p : k;
 const back = (pad, touch) => by(pad, touch, 'pull the stick back', 'hold Lean', 'hold Z'), hop = (pad, touch) => by(pad, touch, 'Circle', 'Pump, slid upward', 'Space');
 const JUMP = 'Come at a big tabletop at 16 mph or more: the star is on one.';
 
-// when: what it takes for there to be anything to learn.   tricks: any of these on the trick list will do.   jump: wants a tabletop.
+// when: what it takes for there to be anything to learn.   tricks: any of these on the trick list will do.   jump: wants a tabletop.   rail: wants something to grind (grindspots.js).
 export const MOVES = [
   { id: 'keep', name: 'Keep pedalling, hands free', when: (pad, touch, s) => pad && s.settings?.easyPedal !== false,
     say: () => 'Tap Cross twice, quickly, and let go. The pedals keep turning by themselves. Cross again stops them, and so does a brake.' },
@@ -30,6 +30,8 @@ export const MOVES = [
     say: (pad, touch) => `${JUMP} Hop at the lip with ${hop(pad, touch)} and keep it held, and ${back(pad, touch)} as far as it goes. Hold both until you're right way up.` },
   { id: 'frontflip', name: 'Land a front flip', tricks: ['frontflip', 'doublefront'], jump: true,
     say: (pad, touch) => `${JUMP} Hop at the lip with ${hop(pad, touch)} and keep it held, and ${by(pad, touch, 'push the stick right forward as you take off', 'push the stick right up as you take off', 'press W as you take off')}. Ease off the pedals on the way in, or it is just pedalling.` },
+  { id: 'grind', name: 'Grind a rail', tricks: ['grind', 'slide', 'longgrind', 'fakiegrind'], rail: true,
+    say: (pad, touch) => `The star is on a rail, a log or a ledge beside the trail. Ride along next to it, hop with ${hop(pad, touch)} and steer a little toward it: it takes hold by itself. Hop again to pop off, or just slide to the end.` },
 ];
 
 export const known = (s, m) => m.tricks ? m.tricks.some(t => s.trickList?.[t]) : !!s.knows?.[m.id];

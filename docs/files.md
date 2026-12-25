@@ -92,6 +92,9 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/camp.js` | Overnighters: shelters and the sleeping bag, the room they take, campsites (searched for on every map), where you may camp, and what a night's sleep does. No rendering; activities.js draws the camp. |
 | `src/moves.js` | Tricks to learn: ten optional moves (three controls, seven tricks), how each is done on what you hold, which are known already, and the tabletop a flip is learnt on. No rendering; main.js lists them as missions and goes on to the next. |
 | `src/tricklist.js` | The trick list (every trick the riding pays for, how each is done) and lines of tricks. No rendering; main.js's `trick()` feeds it, the Book tab shows it. |
+| `src/grind.js` | Grinding: the rules of sliding along a rail, log, ledge or wall (catching it, the slide, the ways off). No rendering; physics.js calls it, world.js asks it what is solid. |
+| `src/grindspots.js` | Where there is something to grind: bridge and quay hand rails and stone walls already there, and the rails, logs and ledges laid beside the trails (`layGrinds`, last of the lay calls). No rendering. |
+| `src/grindMesh.js` | Looks only: those rails, logs and ledges, one mesh each, and the sparks off steel. |
 | `src/ragdoll.js` | Ragdoll crashes (a setting, off by default): the thrown rider as points on sticks, the bike as five rigid points, tumbling on the ground and off trees. No rendering; bikeMesh.js draws it, main.js runs it. |
 | `src/lens.js`, `src/photo.js` | Photos with no drawing (what a camera's frame holds, captions, the field guide, the replay's last 30 s), and photo mode, the replay, the camera on foot, the photo album (IndexedDB) and the pictures on the garage wall. |
 | `src/weather.js` | Spells of rain (six kinds) and of dry sky (eight), each chosen from the one before, planned ahead; the forecast's lines. No rendering. |

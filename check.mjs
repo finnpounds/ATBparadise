@@ -2400,7 +2400,7 @@ console.log('\nHandling:');
       return { name, dabbed }; };
     const offOn = footOff(false), offStill = footOff(true);
     const { TRICKS: LIST, which, landed: listLanded, tick: listTick } = await import('./src/tricklist.js');
-    const paid = ['Wheelie, 30 m!', 'Manual, 20 m!', 'Skid, 12 m!', 'Big air, 1.0 s!', 'Tabletop!', 'Whip!', 'Nose-pivot!', 'Backwards, 12 m!', 'Skinny!', 'Log ride!',
+    const paid = ['Wheelie, 30 m!', 'Manual, 20 m!', 'Skid, 12 m!', 'Big air, 1.0 s!', 'Tabletop!', 'Whip!', 'Nose-pivot!', 'Backwards, 12 m!', 'Skinny!', 'Log ride!', 'Pedal grind!', 'Chainring slide!', 'Long grind!', 'Fakie grind!', 'Rail stall!', 'Chainring stall!',
       ...[...(await import('node:fs')).readFileSync(new URL('./src/physics.js', import.meta.url), 'utf8').matchAll(/'([A-Z0-9][^']*!)'/g)].map(m => m[1])];
     const unlisted = paid.filter(w => !which(w)), unpaid = LIST.filter(t => !paid.some(w => which(w) === t)).map(t => t[1]);
     const save0 = {}, a1 = listLanded(save0, '180!'), a2 = listLanded(save0, 'Fakie!'), a3 = listLanded(save0, 'Half cab!'), a4 = (listTick(1, true, false), listTick(1, false, false), listLanded(save0, '180!')), ended = listTick(1, false, true);
@@ -6330,6 +6330,67 @@ if (MAP_ID === 'fourwinds') {
   console.log(`\nFloors to stand on: ${Object.keys(tried).map(k => `${count(k)} ${k}`).join(', ')}, laid in ${ms.toFixed(0)} ms.`);
 }
 function inFloor(g, x, z) { const dx = x - g.x, dz = z - g.z; return g.r ? Math.hypot(dx, dz) <= g.r : Math.abs(dx * g.c - dz * g.s) <= g.hw && Math.abs(dx * g.s + dz * g.c) <= g.hd; }
+
+// Grinding (grind.js, grindspots.js; Finn, 2026-12-25: "you should probably also be able to grind rails", "more jibs and stuff"): laying what there is to
+// grind moves nothing; ridden past or hopped past, a rail is not there; hopped onto, every one that was put in is slid along, from either end; and the ways off.
+{
+  const { layGrinds } = await import('./src/grindspots.js'), { nearest, at: spot, ready, DRAG } = await import('./src/grind.js'), { bigKeep } = await import('./src/golfkeep.js'), { TRICKS } = await import('./src/tricklist.js');
+  const all = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.ROCKS, world.LOGS, world.BUILDINGS, world.TREES, world.BUSHES.length, PATHS.map(p => p.pts), world.PLANTS.length]), had = all(), t0 = performance.now();
+  const list = layGrinds(bigKeep(paintHerds, paintLairs)), ms = performance.now() - t0, laid = list.filter(g => g.laid), count = k => list.filter(g => g.kind === k).length;
+  expect(all() === had && layGrinds() === list, 'laying the rails moved something');
+  // On flat ground, by hand: a rail 20 m long and 42 cm up along z, the bike coming at 6 m/s.
+  const rail = ready({ kind: 'rail', solid: true, pts: [[0, 0.42, 10], [0, 0.42, 30]] }), W = { ...flat('dirt'), GRINDS: [rail] }, hopAt = (x, inp = {}, after = {}, v = 6, w = W, still = {}) => {
+    const b = createBike(x, 5, 0, w); b.vz = v; let on = 0, kind = '', trick = '', most = 0, crash = '';
+    for (let t = 0; t < 7; t += DT) {
+      const up = b.z > 9 - v * 0.12 && b.z < 9 - v * 0.12 + v * DT * 1.01 && !on && b.grounded;
+      stepBike(b, { pedal: 0, brake: 0, steer: 0, hop: up ? 1 : 0, hopHeld: b.vy > 0 ? 1 : 0, ...(b.z > 8 && !on ? inp : on ? after(b) ?? {} : still) }, DT, w);
+      if (b.grind) { on += DT; kind = b.grind.kind + (b.grind.back ? ', fakie' : ''); most = b.grind.run; }
+      if (b.trick) { trick += b.trick; b.trick = ''; } if (b.crash && b.looped) crash = b.crash;
+    }
+    return { b, on, kind, trick, most, crash };
+  }, none = () => ({});
+  const straight = hopAt(0.1, {}, none), beside = hopAt(0.9, {}, none), toward = hopAt(0.9, { steer: 0.75 }, b => ({ steer: b.grind?.t < 0.3 ? 0.75 : 0 })), low = hopAt(0.9, { hop: 0, steer: 0 }, none);
+  const popped = hopAt(0.1, {}, b => ({ hop: b.grind?.run > 8 ? 1 : 0, steer: b.grind?.run > 7.9 || !b.grind && !b.grounded ? 1 : 0 })), off = hopAt(0.1, {}, b => ({ steer: b.grind?.run > 5 || !b.grind && !b.grounded ? -1 : 0 })), stall = hopAt(0.1, {}, b => (b.stallT > 1 ? {} : { front: 1, rear: 1 }));
+  expect(straight.on > 1 && straight.most > 15 && straight.trick === 'Long grind!' && !straight.crash, `a rail hopped straight onto: ${straight.most.toFixed(1)} m, ${straight.trick}`);
+  expect(!beside.on && !low.on, 'a hop beside a rail with the stick centred was pulled onto it');
+  expect(toward.on > 1 && /Chainring/.test(toward.kind) && !toward.crash, `steered onto a rail from 0.9 m: ${toward.kind} for ${toward.on.toFixed(1)} s ${toward.crash}`);
+  expect(popped.most > 7.9 && popped.most < 9 && popped.b.x < -0.5 && !popped.crash, `popped off to the right: ${popped.b.x.toFixed(2)}, ${popped.crash}`);
+  expect(off.most > 5 && off.most < 7 && off.b.x > 0.5 && !off.crash, `stepped off to the left: ${off.b.x.toFixed(2)}, ${off.crash}`);
+  expect(/Rail stall!/.test(stall.trick), `both brakes on a rail: ${stall.trick || 'no stall'}`);
+  for (const k of ['Pedal grind!', 'Chainring slide!', 'Long grind!', 'Fakie grind!', 'Rail stall!', 'Chainring stall!']) expect(TRICKS.some(t => k.startsWith(t[3])), `${k} is not on the trick list`);
+  // Without a rail near, no number of the ride may change: a world that has some rides like one that hasn't.
+  { const go = w => { const b = createBike(3, 0, 0.1, w); for (let i = 0; i < 900; i++) stepBike(b, { pedal: 1, brake: 0, steer: Math.sin(i / 40), hop: i % 97 === 0 ? 1 : 0, hopHeld: 1 }, DT, w); return [b.x, b.y, b.z, b.vx, b.vz, b.heading].join(); }; expect(go(W) === go(flat('dirt')) , 'a rail far off changes the ride'); }
+  // The real ones. Hopped onto from both ends as a rider would, a bike length out; and past each along the trail at 25 km/h without touching it.
+  const bad = [], runs = [];
+  for (const g of laid) for (const way of [1, -1]) {
+    const [x, y, z, ux, uz] = spot(g, way > 0 ? 0 : g.len), dx = ux * way, dz = uz * way, b = createBike(x - dx * 6, z - dz * 6, Math.atan2(dx, dz), world); b.vx = dx * 6; b.vz = dz * 6;
+    let most = 0, hopped = false, hit = 0;
+    for (let t = 0; t < 6; t += DT) {
+      const u = (b.x - x) * dx + (b.z - z) * dz, go = !hopped && u > -1.6; hopped ||= go;
+      stepBike(b, { pedal: !hopped ? 0.6 : 0, brake: 0, steer: 0, hop: go ? 1 : 0, hopHeld: 1 }, DT, world);
+      if (b.grind) most = b.grind.run; if (u < g.len + 3) hit = Math.max(hit, b.hit); if (b.looped) { bad.push(`${g.kind} by ${g.trail}: ${b.crash}`); break; }
+    }
+    runs.push(most / g.len);
+    if (most < g.len - 3.8 || hit > 2) bad.push(`${g.kind} by ${g.trail} at ${x.toFixed(0)}, ${z.toFixed(0)}, way ${way}: ${most.toFixed(1)} of ${g.len.toFixed(1)} m, hit ${hit.toFixed(1)}`);
+  }
+  expect(!bad.length, `rails that don't grind: ${bad.slice(0, 5).join('; ')}`);
+  for (const p of PATHS) for (let i = 0; i < p.pts.length; i += 2) { const q = nearest(laid, p.pts[i], p.pts[i + 1], 1.2); if (q && p.name) { expect(false, `a ${q.g.kind} stands in ${p.name}`); break; } }
+  // The ones that were there: got onto from the side you ride on, and off again to that side only.
+  const there = list.filter(g => !g.laid), rode = {};
+  for (const g of there) {
+    const s = Math.min(g.len / 2, 8), [x, y, z, ux, uz] = spot(g, s);
+    for (const side of g.inner ? [g.inner] : [1, -1]) {
+      const v = 5, px = x - uz * side * 0.8 - ux * v * 0.3, pz = z + ux * side * 0.8 - uz * v * 0.3;
+      if (world.blocked(px, pz, 0, height(px, pz))) continue;
+      const b = createBike(px, pz, Math.atan2(ux, uz), world); b.vx = ux * v; b.vz = uz * v; let on = false, w = null;
+      for (let i = 0; i < 200; i++) { stepBike(b, { pedal: 0, brake: 0, steer: b.grind?.t > 0.5 ? side : on ? 0 : -side * 0.5, lean: 1, hop: i === 2 ? 1 : 0, hopHeld: 1 }, DT, world); on ||= !!b.grind; }
+      w = nearest([g], b.x, b.z, 9); (rode[g.kind] ??= [0, 0])[1]++; if (on) rode[g.kind][0]++;
+      expect(!on || !g.inner || !w || w.v * g.inner > 0 || w.s <= 0.5 || w.s >= g.len - 0.5, `came off a ${g.kind} at ${x.toFixed(0)}, ${z.toFixed(0)} on the wrong side`);
+    }
+  }
+  expect(laid.length >= 5 * SNUG, `only ${laid.length} rails, logs and ledges`);
+  console.log(`\nTo grind: ${['rail', 'log', 'ledge', 'handrail', 'wall'].map(k => `${count(k)} ${k}`).join(', ')}, laid in ${ms.toFixed(0)} ms; hopped onto at 6 m/s, ${(runs.reduce((a, r) => a + r, 0) / (runs.length || 1) * 100).toFixed(0)}% of each slid; from the side: ${Object.entries(rode).map(([k, [a, n]]) => `${k} ${a} of ${n}`).join(', ') || 'none there'}. On the flat a rail takes ${(DRAG.rail * 9.8).toFixed(2)} m/s²: ${straight.most.toFixed(0)} m from 6 m/s.`);
+}
 
 // How the body goes on foot (bodywork.js): nothing jumps from one frame to the next, the legs reach where the feet are put, and getting
 // on or off, bending down and standing about all end where the next thing starts.

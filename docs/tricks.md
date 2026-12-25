@@ -64,3 +64,15 @@ Manuals, whips, spins, fakie, stalls, flips, learning tricks, ragdoll crashes.
   Valley; now 35). Now the stick must have gone forward within the last half second before take-off (`FRESH`, physics.js), or after it; held forward to pedal it still never flips, nor does a nose landing change. Which moves, and their words, are Claude's. Not felt by Finn.
 - Whips need air (Finn, same day: "turn off a cap for whips unless they're over a certain airtime"): a whip counts as a trick, with its cap, only after `WHIP_AIR` (1 s, physics.js) off the ground; a held hop on the flat is about 0.75. Shorter ones still kick out and land the same, with no card
   and no place in a line. The second is Claude's pick.
+- Grinding (Finn, 2026-12-25: "you should probably also be able to grind rails"; "more jibs and stuff ... more playable"). Hop beside or over a
+  rail, a log, a ledge, a dry stone wall or a footbridge's or quay's hand rail, going roughly its way, and it takes hold (`grind.js`; `b.grind` while it lasts,
+  `b.grounded` false). No new button, and it holds you as a berm does: no balancing. From straight over it always; from up to 1.15 m beside it only
+  steered or drifting toward it, so a hop past is still a hop. Along it is a pedal grind; whipped over 0.55 rad (full stick toward it does that) a chainring
+  slide; backwards either is a fakie grind; 50 ft is a long one. Off again: hop (to the side the stick is), the stick right over 0.14 s once it has
+  been let up, the end of it, or too slow (a foot's drop to the side). Both brakes stop on it in a stall. Six tricks, counted after 2 m, on the end of the trick list.
+  `grindspots.js` lays the new ones last of all, no dice, off the edge of straight dirt and gravel, up to 14 an island by its size, some in lines;
+  half near home, half spread out. On bridges and quays you come off the inside only. Must hold: a world with none near rides number for number
+  as before (check.mjs), a rail stands in no trail, and nothing placed moves. A slide is not air, so it pays no Big air and offers no paraglider.
+  Left out: split-rail fences (posts stick up above the rail), train tracks (too low), drawbridges, gap crossings and covered bridges.
+  "Grind a rail" is in Learn tricks (`rail: true`, the star on the nearest). All of `DRAG`, the reaches, heights and the scrape's loudness (about that of the
+  tyres on dirt, by `level()`) are guesses; seen headless, not felt or heard by anyone. First to turn if it grabs too much or too little: REACH, LIFT, HIGH.
