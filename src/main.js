@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import * as world from './world.js';
 import { bikeDetail, CROWD } from './coarse.js';
 import { createReach, VIEWS, UNIT, BASE } from './reach.js';
+import { createGaps, groundMaterial, layersFor } from './groundlook.js';
 import { rockShape, reflections, plainer, coarseIndex, MIRROR } from './looks.js';
 import { foundAt, papers } from './provenance.js';
 import { createBike, stepBike, RESERVE, cruisePedal } from './physics.js';
@@ -64,7 +65,8 @@ import { departures, ticket, readTicket, grantPass, mayLeave, clockOn, PASS_NEED
 import * as venues from './venues.js';
 import { createActivities } from './activities.js';
 import { RESTED_POWER, CAMPSITES } from './camp.js';
-import { createGhost } from './ghost.js';
+import { createGhost, recordRun, keepGhost } from './ghost.js';
+import { createWatch, startSprint, stepSprint, gatesHere, remember, records, wayOf, wayWord, faultWords } from './runs.js';
 import { createCritters } from './critters.js';
 import { createChickens } from './chickens.js';
 import { createSongbirds } from './songbirds.js';
@@ -699,7 +701,7 @@ const box = (w, h, d, color, x, y, z) => {
 // edge, so where a coarse tile meets a fine one there is ground, not sky, in the crack.
 applyTrailWork(state);   // the save's trail work into the world (trailwork.js), before any ground is drawn
 const TILE = 100, FINE = 200, tiles = new Map();
-const groundMat = Object.assign(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), { defines: { WL_GROUND: '' } });
+const groundMat = Object.assign(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), { defines: { WL_GROUND: '' } }), nearGround = groundMaterial();
 // How open a spot is to the sky, 0 to 1, from the crowns over it. The sun's shadows only reach a little way round you; this goes in the
 // ground's colours (their fourth channel, sky.js WL_GROUND), so woods are shady at any distance and it costs nothing a frame.
 const CROWN = [2.6, 3.6, 2.6, 0, 1.3];   // how far out a tree's shade goes, by its kind, a tree of size 1
@@ -742,30 +744,11 @@ function groundLook(look) {
 groundLook(look);
 seasonals.push(groundLook);
 
-// How far (x, z) is from the edge of the nearest road or gravel road (negative on it; Infinity when none is within a few metres).
-// Their segments are kept by 8 m square, so a look-up reads nine squares.
-const DITCH = new THREE.Color(0x4f3d2b), TRODDEN = new THREE.Color(0x30251a);
-const gapTo = kinds => {
-  const B = 8, squares = new Map(), at = (i, j) => i * 8192 + j;
-  for (const p of world.PATHS) if (kinds.includes(p.surface)) for (let i = 0; i + 3 < p.pts.length; i += 2) {
-    const key = at(Math.floor((p.pts[i] + p.pts[i + 2]) / 2 / B), Math.floor((p.pts[i + 1] + p.pts[i + 3]) / 2 / B));
-    if (!squares.has(key)) squares.set(key, []);
-    squares.get(key).push([p.pts[i], p.pts[i + 1], p.pts[i + 2], p.pts[i + 3], p.wide?.[i / 2] ?? p.half, p.wide?.[i / 2 + 1] ?? p.half]);
-  }
-  return (x, z) => {
-    let best = Infinity;
-    const bi = Math.floor(x / B), bj = Math.floor(z / B);
-    for (let j = bj - 1; j <= bj + 1; j++) for (let i = bi - 1; i <= bi + 1; i++) for (const [ax, az, bx, bz, h0, h1] of squares.get(at(i, j)) || []) {
-      const dx = bx - ax, dz = bz - az, u = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
-      best = Math.min(best, Math.hypot(x - ax - dx * u, z - az - dz * u) - h0 - (h1 - h0) * u);
-    }
-    return best;
-  };
-};
-const roadGap = gapTo(['road', 'gravel']);
-// A trail's edge (Finn, 2026-12-21: "the trails just like have like nicer, kind of clearer boundaries"): the grass or leaf litter
-// in the first metre beside a dirt or rock trail is drawn as a darker, trodden lip, the line real singletrack wears at its sides.
-const trailGap = gapTo(['dirt', 'rock', 'mud']);
+// How far (x, z) is from the edge of the nearest road or gravel road, and of the nearest trail (groundlook.js).
+const DITCH = new THREE.Color(0x4f3d2b);
+const gapsAt = createGaps(world.PATHS), GAPS = {};
+const roadGap = (x, z) => { gapsAt(x, z, GAPS); return Math.min(GAPS.road, GAPS.gravel); };
+const trailGap = (x, z) => { gapsAt(x, z, GAPS); return Math.min(GAPS.trail, GAPS.rock); };
 // Rock in layers (biomes.js `strata`): `tone` is what shows at a spot, and slickrock wears it faintly. A line carved in it (world.js carveRock)
 // is worn pale down its middle, and its banks are striped along the bend, so you read the next one as you come to it.
 const layer = [0, 0, 0], tone = new THREE.Color(), toneUp = new THREE.Color(), WORN = new THREE.Color(0xe3b08a);
@@ -804,7 +787,8 @@ function landTint(x, z, y, out) {
 const PAVING = 0xb9b2a0;               // a square's stone (world.js PLAZAS)
 // A step at a time (a row of its corners, its plants, its flowers), so a tile can be made over a few frames (workOn, below).
 function* tileSteps(tx, tz, cell) {
-  const skirt = cell > 1 ? cell : 0, n = TILE / cell + (skirt ? 2 : 0), size = TILE + 2 * skirt;
+  if (cell === 1) return yield* nearSteps(tx, tz);
+  const skirt = cell, n = TILE / cell + 2, size = TILE + 2 * skirt;
   const geo = new THREE.PlaneGeometry(size, size, n, n).rotateX(-Math.PI / 2).translate(tx + TILE / 2, 0, tz + TILE / 2);
   geo.deleteAttribute('uv');
   const pos = geo.attributes.position, colors = new Float32Array(pos.count * 4), d = cell / 4;
@@ -840,21 +824,8 @@ function* tileSteps(tx, tz, cell) {
       sum.add(cellColor);
     }
     if (bio?.slick && !drift && world.surfaceAt(x, z) === 'rock') { sum.multiplyScalar(0.25); sandstone(x, z, pos.getY(i) + (edge ? 6 : 0), trailGap(x, z), sum, much).multiplyScalar(4); }   // bare sandstone, in its beds (slickrock.js)
-    // A road's edge (Finn, 2026-12-20: "all of the roads are like right at the exact same height as the surrounding stuff ... a
-    // clear edge to it could be kind of cool"): on near tiles the grass within a metre and a half of a road or a gravel road's
-    // edge is drawn as a shallow ditch of dark cut earth. Looks only: the bike rides world.height, 20 cm over the ditch's bottom.
-    const gap = cell === 1 && !edge ? roadGap(x, z) : Infinity, verge = gap > 0.3 && gap < 1.7 && world.surfaceAt(x, z) === 'grass';
-    // In winter the plow has filled the ditch: a low bank of thrown-up snow along every road (plows.js), looks only as well.
-    const bank = verge ? Math.min(1, drift) : 0;
-    if (verge) pos.setY(i, pos.getY(i) - 0.27 * world.VERGE + 0.5 * bank);
     sum.multiplyScalar(0.25);
     if (bio?.strata && drift < 0.5 && world.surfaceAt(x, z) === 'rock') slickrock(bio, much, x, pos.getY(i), z, sum);
-    if (verge) sum.lerp(DITCH, world.VERGE).lerp(SNOW, bank);                        // cut earth
-    else if (cell === 1 && !edge && world.surfaceAt(x, z) === 'grass') {
-      const t = trailGap(x, z), cut = drift > 0 && t > 0.2 && t < 1.4 && keptAt(x, z, 1) === 'trail' ? drift : 0;
-      if (cut) pos.setY(i, pos.getY(i) + 0.16 * cut);   // the snow the groomer has thrown to the side, looks only
-      if (t > -0.2 && t < 1) sum.lerp(TRODDEN, 0.7 * Math.min(1, (1 - t) / 0.7) * (1 - 0.8 * cut));
-    }
     sum.multiplyScalar(0.85 + 0.3 * speckle(x, z)).toArray(colors, i * 4);
     colors[i * 4 + 3] = openness(x, z, L.leaves);
   }
@@ -871,17 +842,140 @@ function* tileSteps(tx, tz, cell) {
     sum.fromArray(colors, i * 4).lerp(slick ? bioGround.setHex(0x9c5f48) : own ? bioGround.setHex(own.hex) : LEDGE, Math.min(slick ? 0.45 : 1, (steep - bare) * 6)).toArray(colors, i * 4);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 4));
-  if (cell === 1) plainer(geo, coarseIndex(n));   // for a pond's reflection
   const tile = new THREE.Mesh(geo, groundMat);
   tile.receiveShadow = true;
   tile.layers.enable(MIRROR);   // seen in a pond's reflection (looks.js); its plants are not
   tile.cell = cell;
   tile.look = lookKey;
+  scene.add(tile);
+  return tile;
+}
+// A near tile: 1 m squares, its colours in layers with sharp edges between them (groundlook.js).
+const pick = new THREE.Color(), hue = new THREE.Color(), stony = new THREE.Color();
+const LOOSE = new Set(['sand', 'wetsand', 'water', 'ice']);
+// Does surface s at a point with gaps g lie there by itself (a beach, a car park, slickrock), or is it the path's own?
+const lies = (s, g) => s !== 'grass' && (s === 'road' ? g.road : s === 'gravel' ? g.gravel : s === 'dirt' || s === 'mud' ? g.trail : 9) >= 1.5;
+// A path over a beach or slickrock was laid with a strip of grass down each side (world.js): what lies past the strip is drawn there.
+const besideAt = (x, z, name) => {
+  for (const r of [2, 3.5]) for (let a = 0; a < 8; a++) {
+    const px = x + r * Math.cos(a * 0.785), pz = z + r * Math.sin(a * 0.785), s = world.surfaceAt(px, pz);
+    if (s !== 'sand' && s !== 'gravel' && s !== 'rock' && s !== name) continue;
+    const g = gapsAt(px, pz);
+    if (lies(s, g) && (s !== 'rock' || g.rock > 0.5)) return s;
+  }
+  return null;
+};
+function* nearSteps(tx, tz) {
+  const n = TILE, row = n + 1, W = n + 5, count = row * row, at = (i, j) => (j + 2) * W + i + 2;   // points, and two more all round to look over the edge
+  const geo = new THREE.PlaneGeometry(TILE, TILE, n, n).rotateX(-Math.PI / 2).translate(tx + TILE / 2, 0, tz + TILE / 2);
+  geo.deleteAttribute('uv');
+  const pos = geo.attributes.position, normal = geo.attributes.normal, colors = new Float32Array(count * 4), layers = layersFor(count);
+  // What lies at each point: its height, its surface, how far it is from each kind of path; then how much of each thing lies round about it.
+  const high = new Float32Array(W * W), what = new Array(W * W), gaps = new Array(W * W), open = new Uint8Array(W * W), bare = new Uint8Array(W * W), steep = new Float32Array(W * W);
+  for (let j = -2; j <= n + 2; j++) {
+    for (let i = -2; i <= n + 2; i++) {
+      const x = tx + i, z = tz + j, k = at(i, j);
+      high[k] = world.height(x, z, false);   // the ground, under any bridge deck
+      if (Math.min(i, j) < -1 || Math.max(i, j) > n + 1) continue;
+      const on = world.surfaceAt(x, z), name = world.TIDE && on === 'water' ? 'wetsand' : on, g = gaps[k] = gapsAt(x, z);   // the tide leaves the sea floor bare
+      what[k] = name;
+      const rim = !lies(name, g) && Math.min(g.road, g.gravel, g.trail), past = rim > -1.2 && rim < 3 ? besideAt(x, z, name) : null;
+      if (past) what[k] = past;
+      if (LOOSE.has(name)) g.trail = Math.max(g.trail, 0.6);                                                 // a trail over sand is sand
+      if (name === 'water' || name === 'ice') { g.gravel = Math.max(g.gravel, 0.6); g.road = Math.max(g.road, 0.6); }
+      if (name === 'road' && world.PLAZAS.length && world.pavedAt(x, z)) { what[k] = 'paving'; g.road = g.gravel = g.trail = 9; }
+      open[k] = world.openAt(x, z) ? 1 : 0;
+      // Bare ground: rock, sand, a square's stone, a yard: whatever is neither growing nor the path that is drawn by its distance.
+      bare[k] = past || lies(what[k], g) ? 1 : 0;
+    }
+    if (j % 2) yield;
+  }
+  const own = HOME?.ledge ?? world.LEDGE;
+  for (let j = -1; j <= n + 1; j++) for (let i = -1; i <= n + 1; i++) {
+    const k = at(i, j);
+    // The rim of a path over rock laid in grass is drawn by its distance too. (Where all is rock there is no rim.)
+    if (what[k] === 'rock' && gaps[k].rock <= 0) for (const o of [-W - 1, -W, -W + 1, -1, 1, W - 1, W, W + 1]) if (what[k + o] === 'grass') bare[k] = 0;
+    steep[k] = Math.max(Math.abs(high[k + 1] - high[k - 1]), Math.abs(high[k + W] - high[k - W])) / 2;
+  }
   yield;
-  const plants = cell === 1 && (yield* plantsFor(tx, tz, TILE, look));   // ferns, shrubs, flowers, cacti, toadstools: on near tiles only, as the season has them
+  const round = (f, k) => (4 * f[k] + 2 * (f[k - 1] + f[k + 1] + f[k - W] + f[k + W]) + f[k - W - 1] + f[k - W + 1] + f[k + W - 1] + f[k + W + 1]) / 16;
+  for (let j = 0; j <= n; j++) {
+    yield;
+    for (let i = 0; i <= n; i++) {
+      const x = tx + i, z = tz + j, k = at(i, j), v = j * row + i, y = high[k], g = gaps[k], name = what[k], L = look.at(x, z);
+      const [bio, much] = groundAt(x, z, y), tone = 0.95 + 0.1 * speckle(x, z);
+      const drift = Math.max(0, Math.min(1, Math.max(L.snow, world.capAt(x, z)) * 1.6 - 0.6 * speckle(x * 0.21, z * 0.19)));   // patchy as it comes and goes
+      const kept = drift > 0 ? KEPT_ON[keptAt(x, z)] : null;
+      // A surface's colour here, as the country and the season have it.
+      const dye = (kind, out) => {
+        if (kind === 'paving') return out.setHex(PAVING).lerp(SLUSH, drift * 0.2);
+        out.copy(palette[kind]);
+        if (bio && bio[kind] != null) out.lerp(bioGround.setHex(bio[kind]), much);   // a biome's own sand, lava or cinder (Volcano Isle)
+        if ((kind === 'dirt' || kind === 'mud') && L.mud > 0) out.multiplyScalar(1 - 0.25 * L.mud);
+        if (drift > 0) { const [white, m] = (kind === 'gravel' || kind === 'dirt' || kind === 'mud' || kind === 'rock') && kept || SNOW_ON[kind]; out.lerp(white, drift * m); }
+        return out;
+      };
+      // The woods' floor under everything: leaf litter with patches of moss; and the meadow over it where the sky is open.
+      // A biome's own ground (biomes.js) comes in toward its middle. Dormant grass still shows a little.
+      const m = much * (0.9 - 0.25 * (1 - L.leaves));
+      sum.copy(speckle(x * 0.31, z * 0.27) > 0.82 ? MOSS : L.litter); hue.copy(L.grass);
+      if (bio?.floor != null) sum.lerp(bioFloor.setHex(bio.floor), m * 0.9);
+      if (bio?.grass != null) hue.lerp(bioGrass.setHex(bio.grass), m);
+      if (drift > 0) { sum.lerp(SNOW, drift); hue.lerp(SNOW, drift); }
+      // A road's edge (Finn, 2026-12-20: "a clear edge to it could be kind of cool"): beside a road or a gravel road the grass dips
+      // into a shallow ditch. Looks only: the bike rides world.height, 20 cm over its bottom. In winter the plow has filled it: a low
+      // bank of thrown-up snow (plows.js), and beside a groomed trail the snow the groomer has thrown to the side.
+      const gap = Math.min(g.road, g.gravel), dip = name === 'grass' && gap > 0.2 && gap < 2 ? Math.min(1, (gap - 0.2) / 0.6, (2 - gap) / 0.7) : 0;
+      let up = y;
+      if (dip) up += dip * (0.5 * Math.min(1, drift) - 0.27 * world.VERGE);
+      if (dip) { const cut = 0.55 * dip * world.VERGE; sum.lerp(DITCH, cut * (1 - drift)); hue.lerp(DITCH, cut * (1 - drift)); }
+      else if (drift > 0 && name === 'grass' && g.trail > 0.2 && g.trail < 1.4 && keptAt(x, z, 1) === 'trail') up += 0.16 * drift;
+      pos.setY(v, up);
+      sum.multiplyScalar(tone).toArray(colors, v * 4);
+      colors[v * 4 + 3] = openness(x, z, L.leaves);
+      layers.set('meadow', v, hue.multiplyScalar(tone), 4 * round(open, k) - 2);
+      // Bare ground, its colour carried a point past its edge so that the edge has it on both sides.
+      let much4 = 4 * round(bare, k) - 2;
+      if (g.rock < 2) much4 = Math.max(much4, -g.rock);
+      if (much4 > -2) {
+        let kind = bare[k] ? name : null;
+        for (let b = -1; !kind && b <= 1; b++) for (let a = -1; !kind && a <= 1; a++) if (bare[k + b * W + a]) kind = what[k + b * W + a];
+        dye(kind ??= 'rock', pick);
+        if (kind === 'rock' && bio?.slick && !drift) sandstone(x, z, y, Math.min(g.trail, g.rock), pick, much);   // bare sandstone, in its beds (slickrock.js)
+        if (kind === 'rock' && bio?.strata && drift < 0.5) slickrock(bio, much, x, y, z, pick);
+        layers.set('bare', v, pick.multiplyScalar(tone), much4);
+      } else layers.set('bare', v, sum, -2);
+      // Where the ground is steep, bare rock shows through: the Fells is all ledges. (Not on a bike park's berms: they are dirt.)
+      const from = own ? own.from + (own.to - own.from) * speckle(x * 0.13, z * 0.13) : bio?.strata ? 0.38 : 0.44, sheer = round(steep, k);
+      let inside = Math.max(-2, Math.min(2, (sheer - from) * 12));
+      if (inside > -2 && world.BERMS.length && world.bermLift(x, z) > 0.05) inside = -2;
+      if (inside > -2) {
+        if (!own && bio?.strata) stony.copy(strataTone(bio, x, y, z, 3));
+        else if (bio?.slick) stony.copy(much4 > 0 ? pick : hue).lerp(bioGround.setHex(0x9c5f48), 0.45);   // (sandstone shows its beds on a cliff too)
+        else stony.copy(own ? bioGround.setHex(own.hex) : LEDGE);
+      } else stony.copy(sum);
+      layers.set('ledge', v, stony, inside);
+      layers.set('trail', v, g.trail < 3 ? dye(name === 'mud' ? 'mud' : 'dirt', pick).multiplyScalar(tone) : sum, -g.trail);
+      layers.set('gravel', v, g.gravel < 3 ? dye('gravel', pick).multiplyScalar(tone) : sum, -g.gravel);
+      layers.set('road', v, g.road < 3 ? dye('road', pick) : sum, -g.road);
+      // The way the land leans, smoothed: roads and trails are lit by it, so they aren't quilted (everything else is lit by its flat faces).
+      const nx = high[k - 1] - high[k + 1], nz = high[k - W] - high[k + W], long = Math.hypot(nx, 2, nz);
+      normal.setXYZ(v, nx / long, 2 / long, nz / long);
+    }
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 4));
+  layers.onto(geo);
+  plainer(geo, coarseIndex(n));   // for a pond's reflection
+  const tile = new THREE.Mesh(geo, nearGround);
+  tile.receiveShadow = true;
+  tile.layers.enable(MIRROR);   // seen in a pond's reflection (looks.js); its plants are not
+  tile.cell = 1;
+  tile.look = lookKey;
+  yield;
+  const plants = (yield* plantsFor(tx, tz, TILE, look));   // ferns, shrubs, flowers, cacti, toadstools: on near tiles only, as the season has them
   if (plants) tile.add(plants);
   yield;
-  const flowers = cell === 1 && flowersFor(tx, tz, TILE, look.at(tx + TILE / 2, tz + TILE / 2), biomeAt);   // and the season's wildflowers, by the country they grow in (flowers.js)
+  const flowers = flowersFor(tx, tz, TILE, look.at(tx + TILE / 2, tz + TILE / 2), biomeAt);   // and the season's wildflowers, by the country they grow in (flowers.js)
   if (flowers) tile.add(flowers);
   scene.add(tile);
   return tile;
@@ -912,8 +1006,10 @@ function scanTiles(x, z, up, R) {
     const [tx, tz] = key.split(',').map(Number);
     if (offTile(tx, tz, x, z) > R + 100) { dropTile(tile); tiles.delete(key); }
   }
-  for (let tz = Math.max(-world.HALF, Math.floor((z - R) / TILE) * TILE); tz <= z + R && tz < world.HALF; tz += TILE) {
-    for (let tx = Math.max(-world.HALF, Math.floor((x - R) / TILE) * TILE); tx <= x + R && tx < world.HALF; tx += TILE) {
+  // (Whole hundreds always. Counted from the map's edge, on maps 50 m off a hundred, they shifted half a tile as the edge came in range,
+  // and coarse ground lay over the near ground.)
+  for (let tz = Math.floor(Math.max(-world.HALF, z - R) / TILE) * TILE; tz <= z + R && tz < world.HALF; tz += TILE) {
+    for (let tx = Math.floor(Math.max(-world.HALF, x - R) / TILE) * TILE; tx <= x + R && tx < world.HALF; tx += TILE) {
       const off = offTile(tx, tz, x, z);
       if (off > R) continue;
       const key = `${tx},${tz}`, old = tiles.get(key), have = old?.cell, far = Math.hypot(tx + TILE / 2 - x, tz + TILE / 2 - z, up);
@@ -1618,7 +1714,7 @@ const orderHere = (x, z, onFoot) => { const q = repairs.spotAt(state, x, z); ret
 // What Triangle does with a sprint running: the lift you are in the station of, or the work order you have stopped at.
 const overSprint = () => liftsNear(bike.x, bike.z).length > 0 || (Math.hypot(bike.vx, bike.vz) < 1.5 && !!orderHere(bike.x, bike.z));
 function doOrder(q) {
-  if (sprint) { sprint = null; ghost.cancel(); }
+  endRace();
   const done = () => { storyEvents(repairs.act(state, q)); sound.pickup(); if (bridgeOrder >= 0 && !world.CROSSINGS[bridgeOrder].open) gapBridges.show(bridgeOrder, bridgeShare() * 0.99); };
   if (q.job) activities.toWork({ at: [q.x, q.z], stand: q.stand, J: { ...q.job, feel: true }, label: q.label }, { finished: done });
   else done();
@@ -2602,8 +2698,7 @@ function rideLift({ i, j, stop, way }) {
   if (!l.boat) { activities.cancelRun(); return liftRide.start(l, j, stop, way); }   // ridden up, sped up, in a frame of its own (liftFrame)
   const x = l.to[0] + Math.sin(l.heading) * 6, z = l.to[1] + Math.cos(l.heading) * 6;
   Object.assign(bike, { x, z, y: world.height(x, z), vx: 0, vz: 0, vy: 0, heading: l.heading, wheelie: 0 });
-  sprint = null;
-  ghost.cancel();
+  endRace();
   photo.cut();
   firstFrame = true;
   toast(`Took the ${l.name} over to ${l.dest}, the bike lashed to the rail.`);
@@ -2819,7 +2914,8 @@ if (!state.seen) {
   for (const i of state.summits) if (world.SUMMITS[i]) fog.reveal(world.SUMMITS[i].x, world.SUMMITS[i].z);
 }
 const quiet = freshQuiet();                            // the minimap's, while you roll
-const minimap = createMinimap(), bigmap = createBigMap(minimap.map, mapClick, () => state.settings, { list: () => missions(), pick: pickMission, tracked: () => state.tracked, book: () => jobs.open() }, () => fog.canvas());
+const minimap = createMinimap(), bigmap = createBigMap(minimap.map, mapClick, () => state.settings, { list: () => missions(), pick: pickMission, tracked: () => state.tracked, book: () => jobs.open() }, () => fog.canvas(),
+  name => records(state, name).map(r => ` · ${r.word} ${clock(r.t)}${r.c ? ` (cleanest: ${faultWords(r.c)})` : ''}`).join(''));
 // The minimap and the full map follow the season (seasons.js): the grass as the ground has it, snow over the land
 // (packed on trails, slush on roads), the ponds iced over, the woods' dots brown once the leaves are down.
 // Mid-October paints exactly the old map.
@@ -3085,7 +3181,7 @@ const flying = createFlying({ scene, camera, bike, state, sound, toast: (...a) =
 window.flying = flying;
 // Riding a lift up (lifts.js): getting on, the ride sped up with the camera free to look round, getting off at the top.
 const liftRide = createLiftRide({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02),
-  seat: p => activities.liftSeat(p), save: () => save(), done: () => { sprint = null; ghost.cancel(); photo.cut(); firstFrame = true; } });
+  seat: p => activities.liftSeat(p), save: () => save(), done: () => { endRace(); photo.cut(); firstFrame = true; } });
 window.liftRide = liftRide; window.lifts = lifts;
 // The Loop Line's trains (trains.js, railway.js): one going out and back on each line, and a ride on one, sped up, the camera free.
 const trains = createTrains({ scene, camera, bike, setRider, bikeMesh: () => bikeMesh, toast: (...a) => toast(...a), stopped: l => repairs.lineStopped(state, l),
@@ -3095,7 +3191,7 @@ window.metro = metro;
 // Homespoke's cozy places (cozy.js): the lake sauna, the balloon, the night market, the rain bar, the phone box, the leaf piles. In one of them, a frame of its own.
 const cozy = MAP_ID !== 'homespoke' ? null : (await import('./cozy.js')).createCozy({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), say: words => { if (words) talkCard('', words); else hush(); }, setRider, bikeMesh: () => bikeMesh,
   poseBike: (m, b) => poseBike(m, b, false, 0.02), activities, flying: () => flying, water: swimHoles, sky: skyThings, light: activities.smoke.mesh.material.uniforms.light, air: activities.smoke, day: () => daylight(), storm: () => !!second && !!window.day?.sky, showers: () => year.showers ?? 1, snowing: () => !!year.snowing, snowLies: () => year.snow ?? 0,
-  windFrom: () => state.wind?.from ?? Math.PI / 2, pad: () => padSeen, touch: () => touch.active, rumble: k => rumble(padNow, k, k * 0.6, 160), fed: () => activities.fed?.(), save: () => save(), done: () => { sprint = null; ghost.cancel(); photo.cut(); firstFrame = true; },
+  windFrom: () => state.wind?.from ?? Math.PI / 2, pad: () => padSeen, touch: () => touch.active, rumble: k => rumble(padNow, k, k * 0.6, 160), fed: () => activities.fed?.(), save: () => save(), done: () => { endRace(); photo.cut(); firstFrame = true; },
   get(o, how, tag) { take(o.slot, o.id, o.c, true, how); carryHome(state, o.slot, o.id); found(W_named(o), `${tag} · ${SLOTS[o.slot]} · press I to fit it`); sound.pickup(); save(); } });
 window.cozy = cozy; if (cozy) dispatchEvent(new Event('extras'));   // the second story shuts and opens them (src/second/outdoors.js)
 const machineThings = createMachineMesh({ scene, world });   // what stands at Wrenchberg's machines, moving while they run
@@ -3109,6 +3205,7 @@ const party = createParty({ scene, bike, state, world, take, save, toast: (...a)
   // Free to be brought to a game together: riding or walking about, not on the way somewhere or in the middle of something.
   free: () => activities.ready() && !activities.racing() && !sprint && !alleycat && !meetups.racing() && !crash && !photo.busy() && !liftRide.on() && !trains.on() && !metro.on() && !flying.on() && !boating.on() && !cozy?.on() && !homeDays?.on() });
 const ghost = createGhost(scene, world, state);
+const watch = createWatch({ mark: (run, b, dt) => recordRun(run, b, dt, world) });   // times the sprints and the trails as you ride by (runs.js)
 const critters = createCritters({ scene, world, bike, state, earn: (...a) => earn(...a), sound });
 const chickens = createChickens({ scene, world, bike });   // hens by the houses that keep them (a building's `hens`)
 const livestock = createLivestock({ scene, world, bike, herds: HERDS });
@@ -4433,7 +4530,7 @@ function questFrame(dt) {
       const face = Math.atan2(top.x - bike.x, top.z - bike.z) + Math.PI;
       waitAt(r, top.x + 2, top.z + 1, face);
       const q = startQuest(state, { kind: 'bonk', who: r.name, rider: r.id, x: top.x, z: top.z, asl: top.asl, until: (state.odo ?? 0) + 6000 });
-      if (!state.tracked && !repairs.current(state, bike)) questTrack(q, { x: top.x, z: top.z });   // a text: followed at once, unless you're following something or have a work order on
+      if (!state.tracked && !(repairs.on(state) && repairs.current(state, bike))) questTrack(q, { x: top.x, z: top.z });   // a text: followed at once, unless you're following something or have a work order on
       speak(r.name, '📱 A text', `“Totally bonked on the top (${US.feet(top.asl)}). Legs gone. Got anything to eat?” ${compass(top.x - bike.x, top.z - bike.z)}, ${US.far(Math.hypot(top.x - bike.x, top.z - bike.z))}.`, 9);
       save();
     }
@@ -5121,9 +5218,22 @@ function trailSign(name, dt, speed, racing) {
   const t = world.trailInfo(name);
   if (!t) return;
   signSeen.set(name, now);
-  signEl.innerHTML = `<b style="color:${t.colour}">${t.mark}</b>${name}<span>${US.far(t.length)}${t.jumps ? ` · ${t.jumps} jump${t.jumps === 1 ? '' : 's'}` : ''}${careWord(t) && ` · ${careWord(t)}`}</span>`;
+  signEl.innerHTML = `<b style="color:${t.colour}">${t.mark}</b>${name}<span>${US.far(t.length)}${t.jumps ? ` · ${t.jumps} jump${t.jumps === 1 ? '' : 's'}` : ''}${careWord(t) && ` · ${careWord(t)}`}${bestOn(name)}</span>`;
   signEl.classList.add('show');
   signUntil = now + 4000;
+}
+// What you have done on it before, the way you are going: on the end of its sign.
+function bestOn(name) {
+  const way = wayOf(name, bike), r = way && records(state, name).find(q => q.way === way);
+  return r ? ` · ${r.word} in ${clock(r.t)}${r.c ? `, cleanest: ${faultWords(r.c)}` : ''}` : '';
+}
+// A run timed without your asking (runs.js), said on the same sign at the end of it.
+function runSign(name, t, r, more) {
+  const now = performance.now(), said = r.first ? 'timed for the first time' : r.fastest ? `your fastest${r.cleanest ? ' and cleanest' : ''}, by ${r.by.toFixed(1)} s` : `${r.cleanest ? 'your cleanest · ' : ''}fastest ${clock(r.was)}`;
+  signEl.innerHTML = `<b>⏱</b>${name} ${clock(t)}<span>${said} · ${faultWords(r.c)}${more ? ` · ${more}` : ''}</span>`;
+  signEl.classList.add('show');
+  signFor = -1;                                        // the trail's own sign doesn't cover it
+  signUntil = now + 6000;
 }
 const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 // Daily awards and trophies (awards.js), ticked with the game's clock wherever it runs (riding, on foot, in a game). The day's
@@ -5482,7 +5592,7 @@ function travelSpots() {
   const spots = state.known.map(i => world.WORKSHOPS[i]).map(w => ({ x: w.door[0] + w.face[0] * 6, z: w.door[1] + w.face[1] * 6, heading: Math.atan2(-w.face[0], -w.face[1]), name: w.name }));   // in the yard, facing the door
   for (const s of world.SEGMENTS) {             // a little way before the start gate, facing down the trail
     const heading = Math.atan2(s.pts[2] - s.pts[0], s.pts[3] - s.pts[1]);
-    spots.push({ x: s.pts[0] - Math.sin(heading) * 8, z: s.pts[1] - Math.cos(heading) * 8, heading, name: `the start of the ${s.name.replace(/^The /, '')}`, mark: [s.pts[0], s.pts[1]] });
+    spots.push({ x: s.pts[0] - Math.sin(heading) * 8, z: s.pts[1] - Math.cos(heading) * 8, heading, name: `the start of the ${s.name.replace(/^The /, '')}`, mark: [s.pts[0], s.pts[1]], gate: s });
   }
   for (const i of state.summits) spots.push({ x: world.SUMMITS[i].x + 3, z: world.SUMMITS[i].z, heading: 0, name: `the ${US.feet(world.SUMMITS[i].asl)} summit` });
   if (STATION) spots.push({ x: STATION.arrive[0], z: STATION.arrive[1], heading: STATION.arrive[2], name: STATION.name, mark: [STATION.x, STATION.z] });
@@ -5506,9 +5616,10 @@ function mapClick(p) {
   if (!spot) { setWaypoint(p); if (shut) toast(`Waypoint set at ${shut.name}. Get there once and you can jump back to it from the map.`, 5); return; }
   const foot = activities.backToBike();               // walking about: the bike comes too, and you are stood by it there
   putBike(spot.x, spot.z, spot.heading);
+  lined = spot.gate ?? null;                          // gone to a sprint's start: to race it
   if (foot) activities.hopOff(true);
   bigmap.close();
-  toast(`Travelled to ${spot.name}.`);
+  if (lined && !foot) lineUp({ s: lined }); else toast(`Travelled to ${spot.name}.`);
 }
 // Puts the bike down at (x, z), stopped, stepping clear of any tree.
 function putBike(x0, z0, heading) {
@@ -5524,8 +5635,7 @@ function putBike(x0, z0, heading) {
   let x = x0, z = z0;
   for (let r = 0; world.blocked(x, z) && r < 12; r += 1.5) { x = x0 + r; z = z0 + r; }
   Object.assign(bike, { x, z, y: world.height(x, z), vx: 0, vz: 0, vy: 0, heading, steer: 0, wheelie: 0, wheelieRate: 0, grounded: true, walking: false });
-  sprint = null;
-  ghost.cancel();
+  endRace();
   photo.cut();
   activities.cancelRun();
   firstFrame = true;
@@ -5706,7 +5816,8 @@ function crashFrame(dt, pad) {
     rumble(pad?.pad, Math.min(1, crash.hardest / 8), 0.4, 90);
     crash.hardest = 0; crashThud = 0.15;
   }
-  if (sprint) sprint.t += dt;                         // the clock does not stop for a crash
+  if (sprint) { sprint.t += dt; if (!sprint.f.down) { sprint.f.feet++; sprint.f.down = true; } }   // the clock does not stop for a crash
+  watch.crash(dt);
   const u = bikeMesh.userData, f = bikeFrame(crash, u.L);
   bikeMesh.position.set(...f.origin);
   bikeMesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(...f.x), new THREE.Vector3(...f.y), new THREE.Vector3(...f.z)));
@@ -5740,8 +5851,55 @@ let footCamera = null;   // the way the camera looked on foot, for the first fra
 let screenWas = false;   // the parts, the map or the settings were up last frame
 let mapCursor = null, stuckFor = 0, missionStick = 0;   // missionStick: the right stick's repeat through the map's missions; where the controller points on the full map; seconds spent trying to move and not moving
 let pedalledUp = false;   // the front-wheel-up run so far was pedalled (a wheelie), not a manual
-let sprint = null;   // the sprint being ridden: { s: the segment, t: seconds so far, k: how far along its points }
+let sprint = null;   // the sprint being raced (runs.js): { s: the segment, t: seconds so far, k: how far along its points }
+let lined = null;    // the sprint you have lined up for, until its start line
 const gateWas = { x: 0, z: 0 };   // where the bike was last frame: a sprint starts as it crosses the start line
+function endRace() { sprint = lined = null; ghost.cancel(); }
+// Racing a sprint is asked for (Finn, 2026-12-25, of gates that start one by themselves; runs.js times you through them without a word):
+// at its gate with the action button, or by heading there: its start is what you follow, your waypoint, or where the map took you.
+const parLine = s => `Par ${clock(s.par)}${s.name in state.best ? `, your best ${clock(state.best[s.name])}${state.ghosts[s.name] ? ': race your ghost' : ''}` : ''}`;
+function lineUp({ s, past }) {
+  if (past) return startRace(s);
+  lined = s;
+  toast(`${s.name}: ready when you are. ${parLine(s)}. The clock starts at the green gate.`, 5);
+}
+function startRace(s) {
+  lined = null;
+  sprint = startSprint(s);
+  ghost.start(s.name);
+  toast(`${s.name}: go! ${parLine(s)}. Enter or d-pad ◀ ▶ gives up.`);
+  sound.go();
+}
+function meantTo(s) {
+  if (lined === s) return true;
+  const at = (q, r) => q && Math.hypot(q.x - s.pts[0], q.z - s.pts[1]) < r;
+  if (at(state.waypoint, 10) || repairs.ASKS.some(q => state.tracked === `side:${q.id}` && (q.count === true || q.count === 'sprint'))) return true;
+  return at(followed()?.target, 1);
+}
+// A sprint ridden from gate to gate, raced or not: its best, par's gold, what it pays, and what is said of it.
+function sprintDone(run, raced, hush) {
+  const { s, t, cut } = run, best = state.best[s.name], par = t <= s.par && !cut, gold = par && !state.golds.includes(s.name);
+  const r = remember(state, s.name, 'a', t, run.f, { best: best ?? null, cut });
+  if (gold) state.golds.push(s.name);
+  if (par) skills.hit('sprint');
+  state.best[s.name] = Math.min(best ?? Infinity, t);
+  did('sprint', 1, s.name);                          // awards.js
+  if (r.fastest) keepGhost(state, s.name, run);
+  const pay = (best == null ? 5 : t < best ? 2 : 0) + (gold ? 5 : 0) || 1;
+  if (!raced) {
+    state.caps += pay;
+    if (r.fastest || gold) sound.coin();
+    save();
+    return hush || runSign(s.name, t, r, `${par ? 'under par · ' : ''}+${pay} cap${pay === 1 ? '' : 's'}`);
+  }
+  sound.pickup();
+  earn(pay, `${s.name}: ${clock(t)}${par ? ', under par!' : cut ? ', cutting the course (par needs the trail)' : ''}${best == null ? '' : t < best ? ' A new best.' : ` Your best is ${clock(best)}.`}${r.cleanest && !r.first ? ` Your cleanest: ${faultWords(r.c)}.` : ''}`);
+}
+function trailDone({ c, way, t, f }, hush) {
+  const r = remember(state, c.name, way, t, f);
+  if (r.fastest || r.cleanest) save();
+  if (!hush) runSign(`${c.name}, ${wayWord(c, way)}`, t, r);
+}
 const learnEv = { stood: 0, kept: 0, pumps: 0, hops: 0, stops: 0, off: 0, on: 0 }, learnWas = {};   // the first ride's lessons (story.js)
 let alleycat = null; // the alleycat being ridden: { stops, got, t, par } (story.js)
 let sinceStory = 1;     // told at once on the first frame: a new game opens on its cutscene
@@ -6096,12 +6254,13 @@ function offersHere() {
   if (out && atStation()) add('take a train or ferry', trainCard, { card: true });
   else if (out && haltHere() >= 0) add(departures(MAP_ID, LOOP[haltHere()].name).length ? 'take a train or ferry' : 'take the train', () => loopCard(haltHere()), { card: true });
   else if (out && far >= 0) add(`take the ${FAR[far].kind === 'dock' ? farBoat(FAR[far]) : 'helicopter'} off the island`, () => farCard(far), { card: true });
-  if (sprint) add('give up the race', () => { toast(`${sprint.s.name}: given up.`); sprint = null; ghost.cancel(); });
+  if (sprint) add('give up the race', () => { toast(`${sprint.s.name}: given up.`); endRace(); });
   if (activities.racing()) add('give up the race', () => activities.giveUp());
   if (dares.run()) add('give up the race', () => { toast(`${dares.run().d.title}: given up.`); dares.stop(); });
   if (racing) return first ?? { list: all.slice(0, 1), ask: false };
   const dash = v < 6 && dares.dashAt(bike.x, bike.z);
   if (dash) add(`race to ${dash.to.n.replace(/^The /, 'the ')}`, () => { dares.start(dash); sound.go(); toast(`${dash.title}: go! ${asks(dash)}.`, 4); }, { note: state.dares?.[dash.id] ? `${asks(dash)} · your best ${state.dares[dash.id]} s` : asks(dash), direct: true });
+  if (slow) for (const gate of gatesHere(bike)) if (gate.s !== lined) add(`race the ${gate.s.name.replace(/^The /, '')}`, () => lineUp(gate), { note: parLine(gate.s) });
   railbiking?.offers(add, slow);
   const job = trailJob();
   if (job) add(JOBS[job.kind].verb, () => workHere(job), { card: true });
@@ -6302,7 +6461,7 @@ renderer.setAnimationLoop(now => {
   subtitleFrame(performance.now());
   if (crash) return crashFrame(dt, pad);
   const offBike = activities.busy();                  // off the bike the riding keys and numbers are not wanted
-  if (offBike) { boating.hide(); flying.hide(); }
+  if (offBike) { boating.hide(); flying.hide(); watch.drop(); }   // off the bike a run timed as you ride is over
   touch.layout(offBike ? activities.game() : trains.on() || metro.on() || cozy?.on() ? 'rail' : flying.gliding() ? 'glide' : null);   // the on-screen grid becomes that game's own buttons
   document.body.classList.toggle('hanging-out', activities.hanging());   // by a fire with people the objective can wait
   document.body.classList.toggle('talk-card', offBike && activities.talkingTo());   // what they say goes beside the card
@@ -6590,54 +6749,27 @@ renderer.setAnimationLoop(now => {
 
 
 
-  // Sprints: ride through a green gate to start the clock, follow the trail, stop it at the red gate.
+  // Sprints: a race once asked for (meantTo), from the green gate to the red one. Everything else is timed as you ride (runs.js).
+  if (lined && Math.hypot(bike.x - lined.pts[0], bike.z - lined.pts[1]) > 30) lined = null;   // gone off somewhere else
   if (!sprint) {
     // Through the gate, between its posts and going the sprint's way: riding about near one, or back out through it, starts
     // nothing (Finn, 2026-12-22: "keep getting Alm Road Sprint when I'm near the gondola"). A jump of over 3 m is no ride.
-    const s = !dares.run() && Math.hypot(bike.vx, bike.vz) > 1 && Math.hypot(bike.x - gateWas.x, bike.z - gateWas.z) < 3 && world.SEGMENTS.find(s => world.crossesStart(s, gateWas, bike));
-    if (s) {
-      sprint = { s, t: 0, k: 0 };
-      ghost.start(s.name);
-      toast(`${s.name}: go! Par ${clock(s.par)}${s.name in state.best ? `, your best ${clock(state.best[s.name])}${state.ghosts[s.name] ? ': race your ghost' : ''}` : ''}. Enter or d-pad ◀ ▶ gives up.`);
-      sound.go();
-    }
+    const s = !dares.run() && !alleycat && !meetups.racing() && Math.hypot(bike.vx, bike.vz) > 1 && Math.hypot(bike.x - gateWas.x, bike.z - gateWas.z) < 3 && world.SEGMENTS.find(s => world.crossesStart(s, gateWas, bike) && meantTo(s));
+    if (s) startRace(s);
   } else {
-    const p = sprint.s.pts, gap = k => Math.hypot(p[k] - bike.x, p[k + 1] - bike.z);
-    sprint.t += dt;
-    ghost.frame(bike, sprint.t, dt);
-    // A sprint is won at its red gate, however you get there (Finn, 2026-12-21: "you should be able to just ride straight
-    // up the mountain ... the objective is get through the gate, not stay on the course"): leaving the course never ends
-    // it. Where you are along it (for the minimap's line) is the nearest point of what is left of it, within 45 m. The gate counts once
-    // you have been 20 m from it, so a course that ends near where it starts can't finish at the start.
-    // A shortcut still sets a time and a best, but par's gold (5 caps once) needs the course (straight lines beat most
-    // pars easily: Westgratweg's 651 m are 98 m as the crow flies). The run is cut once it has got along the course more
-    // than an eighth of its length (60 m at least) farther than you have ridden, which is straight up through the
-    // switchbacks; cutting the odd corner, swinging wide or a detour stays clean.
-    // A lap ends where it starts, so it still goes point by point, and 45 m off it for four seconds ends it.
-    const end = p.length - 2;
-    if (sprint.s.lap) while (sprint.k < end && gap(sprint.k + 2) < gap(sprint.k)) sprint.k += 2;
-    else for (let k = sprint.k + 2, best = Math.min(45, gap(sprint.k)); k <= end; k += 2) if (gap(k) < best) { best = gap(k); sprint.k = k; }
-    if (gap(end) > 20) sprint.away = true;
-    sprint.off = gap(sprint.k) > 45 ? (sprint.off || 0) + dt : 0;
-    sprint.ridden = (sprint.ridden || 0) + Math.hypot(bike.vx, bike.vz) * dt;
-    if (sprint.s.length * sprint.k / end - sprint.ridden > Math.max(60, sprint.s.length / 8)) sprint.cut = true;
-    // Off the course and going away from the gate is somebody riding somewhere else, not a short cut: a sprint set off by riding through
-    // its start would otherwise sit on the objective line all the way there.
-    sprint.gone = sprint.off > 0 && gap(end) > Math.hypot(p[end] - p[0], p[end + 1] - p[1]) + 40 ? (sprint.gone || 0) + dt : 0;
-    if (sprint.gone > 4 && !sprint.s.lap) { toast(`${sprint.s.name}: another time.`); sprint = null; ghost.cancel(); }
-    else if (sprint.off > 4 && sprint.s.lap) { toast(`${sprint.s.name}: left the course.`); sprint = null; ghost.cancel(); }
-    else if (sprint.s.lap ? sprint.k >= end && gap(sprint.k) < 9 : sprint.away && gap(end) < 9) {
-      const { s, t, cut } = sprint, best = state.best[s.name], par = t <= s.par && !cut, gold = par && !state.golds.includes(s.name);
-      if (gold) state.golds.push(s.name);
-      if (par) skills.hit('sprint');
-      state.best[s.name] = Math.min(best ?? Infinity, t);
-      did('sprint', 1, s.name);                      // awards.js
-      ghost.finish(s.name, best == null || t < best);
-      sprint = null;
-      sound.pickup();
-      earn((best == null ? 5 : t < best ? 2 : 0) + (gold ? 5 : 0) || 1,
-        `${s.name}: ${clock(t)}${par ? ', under par!' : cut ? ', cutting the course (par needs the trail)' : ''}${best == null ? '' : t < best ? ' A new best.' : ` Your best is ${clock(best)}.`}`);
-    }
+    const run = sprint;
+    recordRun(run, bike, dt, world);
+    const end = stepSprint(run, bike, input, dt);
+    ghost.frame(run.t, dt);
+    if (end) endRace();
+    if (end === 'gone') toast(`${run.s.name}: another time.`);
+    if (end === 'left') toast(`${run.s.name}: left the course.`);
+    if (end === 'done') sprintDone(run, true);
+  }
+  if (railed) watch.drop();
+  else {
+    const done = watch.frame(bike, input, dt, sprint?.s), hush = !!(second || sprint || alleycat || meetups.racing() || dares.run());   // something else has the screen: remembered, not said
+    for (const r of done) r.kind === 'sprint' ? sprintDone(r.run, false, hush) : trailDone(r, hush);
   }
 
   gateWas.x = bike.x; gateWas.z = bike.z;

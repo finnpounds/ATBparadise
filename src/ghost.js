@@ -1,19 +1,28 @@
-// The ghost of your best run on each sprint: a see-through bike and rider that rides the line you
+// The ghost of your best run on each sprint, out when you race it: a see-through bike and rider that rides the line you
 // rode, at the speed you rode it. Each run is recorded eight times a second; the best one is kept in
 // the save as whole numbers (decimetres and hundredths of a radian), about 12 kB for a minute and a half.
 import { buildBike, poseBike, disposeBike } from './bikeMesh.js';
 
 const EVERY = 0.125, FIELDS = 5;   // x, z, heading, height off the ground, wheelie
 
+// A frame of a run (runs.js) written down on it, as run.rec: raced, or timed as you ride by.
+export function recordRun(run, bike, dt, world) {
+  run.rec ??= [];
+  if ((run.since = (run.since ?? EVERY) + dt) < EVERY) return;
+  run.since -= EVERY;
+  run.rec.push(Math.round(bike.x * 10), Math.round(bike.z * 10), Math.round(bike.heading * 100),
+    Math.round((bike.y - world.height(bike.x, bike.z)) * 10), Math.round(bike.wheelie * 100));
+}
+// A new best: the run is the ghost to beat.
+export const keepGhost = (state, name, run) => { if (run.rec?.length >= FIELDS * 4) (state.ghosts ??= {})[name] = { f: run.rec }; };
+
 export function createGhost(scene, world, state) {
-  let rec = null, mesh = null, run = null, since = 0, dist = 0;
+  let mesh = null, run = null, dist = 0;
   const stop = () => { if (mesh) { scene.remove(mesh); disposeBike(mesh); } mesh = run = null; };
   return {
-    // A sprint has begun: start recording, and bring out the ghost of the best run if there is one.
+    // A race has begun: bring out the ghost of the best run if there is one.
     start(name) {
       stop();
-      rec = [];
-      since = EVERY;
       dist = 0;
       const best = state.ghosts?.[name];
       if (!best) return;
@@ -27,14 +36,8 @@ export function createGhost(scene, world, state) {
       });
       scene.add(mesh);
     },
-    // Every frame of a sprint: t is its clock. Records the bike, and moves the ghost to where it was at t.
-    frame(bike, t, dt) {
-      if (!rec) return;
-      if ((since += dt) >= EVERY) {
-        since -= EVERY;
-        rec.push(Math.round(bike.x * 10), Math.round(bike.z * 10), Math.round(bike.heading * 100),
-          Math.round((bike.y - world.height(bike.x, bike.z)) * 10), Math.round(bike.wheelie * 100));
-      }
+    // Every frame of a race: t is its clock. Moves the ghost to where it was at t.
+    frame(t, dt) {
       if (!mesh) return;
       const f = run.f, n = f.length / FIELDS, at = Math.min(t / EVERY, n - 1), i = Math.min(Math.floor(at), n - 2), k = at - i;
       if (i < 0) return;
@@ -52,12 +55,6 @@ export function createGhost(scene, world, state) {
       poseBike(mesh, ghost, true, dt);
       mesh.visible = at < n - 1;                                  // the ghost has finished
     },
-    // The sprint is over. A new best keeps this run as the ghost to beat.
-    finish(name, best) {
-      if (best && rec?.length >= FIELDS * 4) (state.ghosts ??= {})[name] = { f: rec };
-      rec = null;
-      stop();
-    },
-    cancel() { rec = null; stop(); },
+    cancel: stop,
   };
 }
