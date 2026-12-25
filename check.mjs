@@ -7404,6 +7404,7 @@ if (MAP_ID === 'fourwinds') {
   const s = { learn: S.LESSONS.length, odo: 9000, caps: 3, kits: 0, pass: true, chapter: 3, build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, { [STOCKED[k]]: 1 }])), jobsDone: [], known: [0], found: [], summits: [], plates: [], book: [], best: {}, golds: [], garage: [], sold: {}, bought: [], tricks: 0 };
   const at = { x: 0, z: 0 }, go = q => { Object.assign(at, { x: q.x, z: q.z }); S.tick(s, at, { km: 0 }, {}, true, false); }, o = C.orders.find(q => q.id === 'light'), p = () => R.partOf(s, 'light');
   R.begin(s); R.settle(s); go(at); go(C.meet.where());
+  s.work.said = s.work.next = 'light';                 // the one on the objective line
   let asks = 0, vans = 0, legs = 0;
   for (let n = 0; n < 12 && !s.work.done.includes('light'); n++) {
     const to = o.where(s, p(), at); if (Math.hypot(to.x - at.x, to.z - at.z) > 100) legs++;
