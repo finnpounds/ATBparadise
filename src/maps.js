@@ -48,16 +48,28 @@ export const SLOT = !TEST && SLOTS.includes(lastSlot) ? lastSlot : 1;
 const SECOND_KEY = 'altbike.second.on';
 const SECOND_OUT = true, SECOND_MAP = 'homespoke' in MAPS ? 'homespoke' : 'fourwinds';
 export const SECOND_ON = SECOND_OUT;
-export const SECOND = page && (new URLSearchParams(search).has('second') || (!TEST && !!tab?.getItem(SECOND_KEY)));
-export function playSecond(on) { if (on) tab?.setItem(SECOND_KEY, '1'); else tab?.removeItem(SECOND_KEY); }
+// Seven Owners (src/owners/, docs/owners.md) is told by the same machinery, so SECOND is true in it too: STORY_ID says which of the two it is. Its keys are its own.
+// Each of its parts is on an island of its own: OWNERS_MAPS, by the part's id. A test tab asks for it with &owners (?test&owners=jo.shop). On the menu since chapter one was whole: OWNERS_ON.
+export const OWNERS_ON = true, OWNERS_MAPS = { jo: 'bridges' };
+const query = new URLSearchParams(search);
+export let STORY_ID = query.has('owners') || (!query.has('second') && !TEST && tab?.getItem(SECOND_KEY) === 'owners') ? 'owners' : 'second';
+export const SECOND = page && (query.has('second') || query.has('owners') || (!TEST && !!tab?.getItem(SECOND_KEY)));
+export function playSecond(on) { if (on) tab?.setItem(SECOND_KEY, STORY_ID === 'second' ? '1' : STORY_ID); else tab?.removeItem(SECOND_KEY); }
 // It has three saves of its own (src/second/save.js), the one played last kept as SLOT is; and `again`, a copy that a scene watched again is
 // played in: AGAIN is which scene, { part, step, to: where it was picked }, or null.
-const STORY_KEY = 'altbike.second.slot' + TEST, AGAIN_KEY = 'altbike.second.again' + TEST, lastStory = +(tab?.getItem(STORY_KEY) ?? local?.getItem(STORY_KEY) ?? 1);
-export const STORY_SLOT = SLOTS.includes(lastStory) ? lastStory : 1;
-export const AGAIN = SECOND ? JSON.parse(tab.getItem(AGAIN_KEY)) : null;
-export const storyTag = n => TEST + '~second' + (n === 'again' ? '~again' : slotTag(n));
-export function useStory(n) { tab?.setItem(STORY_KEY, n); local?.setItem(STORY_KEY, n); }
-export function playAgain(it) { if (it) tab?.setItem(AGAIN_KEY, JSON.stringify(it)); else tab?.removeItem(AGAIN_KEY); }
+const slotKey = () => `altbike.${STORY_ID}.slot${TEST}`, againKey = () => `altbike.${STORY_ID}.again${TEST}`;
+const lastStory = () => { const n = +(tab?.getItem(slotKey()) ?? local?.getItem(slotKey()) ?? 1); return SLOTS.includes(n) ? n : 1; };
+export let STORY_SLOT = lastStory();
+export const AGAIN = SECOND ? JSON.parse(tab.getItem(againKey())) : null;
+export const storyKey = n => `altbike.${STORY_ID}${TEST}` + (n === 'again' ? '~again' : slotTag(n));   // where that save of the story keeps how far it has got (second/save.js)
+export const storyTag = n => TEST + '~' + STORY_ID + (n === 'again' ? '~again' : slotTag(n));
+export function useStory(n) { tab?.setItem(slotKey(), n); local?.setItem(slotKey(), n); }
+export function playAgain(it) { if (it) tab?.setItem(againKey(), JSON.stringify(it)); else tab?.removeItem(againKey()); }
+// The menu, which is in no story, speaks of one at a time: which one its saves, scenes and names are of from here on.
+export function tellStory(id) { STORY_ID = id; STORY_SLOT = lastStory(); }
+// The island a part of the story is on.
+export const mapOfPart = part => STORY_ID === 'owners' ? OWNERS_MAPS[part] ?? Object.values(OWNERS_MAPS)[0] : SECOND_MAP;
+const partNow = () => { try { return JSON.parse(local?.getItem(storyKey(AGAIN ? 'again' : STORY_SLOT)))?.part; } catch { return null; } };
 export const SAVE_TAG = SECOND ? storyTag(AGAIN ? 'again' : STORY_SLOT) : TEST || slotTag(SLOT);
 export function useSlot(n) { tab?.setItem(SLOT_KEY, n); local?.setItem(SLOT_KEY, n); }
 
@@ -74,7 +86,7 @@ export function mapOf(tag) {
 }
 const wanted = globalThis.process?.env?.MAP || (page && new URLSearchParams(search).get('map'));
 const asked = OPEN.includes(wanted) || MAPS[wanted]?.alone || (!page && wanted in MAPS) ? wanted : null;
-export const MAP_ID = asked ?? (SECOND ? SECOND_MAP : mapOf(slotTag(SLOT)));
+export const MAP_ID = asked ?? (SECOND ? mapOfPart(partNow() ?? query.get('owners')?.split('.')[0]) : mapOf(slotTag(SLOT)));
 // The retired map this save was last on, if it was: main.js says where they have come to instead.
 const last = local?.getItem(mapKey(slotTag(SLOT)));
 export const CAME_FROM = !TEST && !SECOND && MAPS[last]?.retired ? last : null;

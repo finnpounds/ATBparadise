@@ -1,10 +1,10 @@
 // The story Second Best Day Ever, from the start of the page (cloudboot.js): which part is next, and playing the ones that need no world
 // (story.js, kind 'set'), each on a canvas of its own that is gone again before anything else starts. For a part out in the world this
 // returns, main.js loads as ever, and outdoors.js runs it. Each part is only fetched when it is played.
-import { TEST, SAVE_TAG, SLOT, slotTag, AGAIN } from '../maps.js';
+import { TEST, SAVE_TAG, SLOT, slotTag, AGAIN, STORY_ID } from '../maps.js';
 import { clearSave, riderKey } from '../saves.js';
 import { load, keep, finish, more, leave, goBack } from './save.js';
-import { STORY, partOf, after } from './story.js';
+import { story, title, partOf, after } from './story.js';
 
 export { leave };
 // The controller, sound and picture settings of the save played last, read only.
@@ -13,10 +13,10 @@ export function settingsOf() {
 }
 
 export async function boot() {
-  const loading = document.getElementById('loading'), ask = TEST ? new URLSearchParams(location.search).get('second') : null;   // ?test&second=desk starts there
+  const loading = document.getElementById('loading'), ask = TEST ? new URLSearchParams(location.search).get(STORY_ID) : null;   // ?test&second=desk starts there
   if (ask && ask !== '1' && !load().part) keep(...ask.split('.'));
   const settings = settingsOf();
-  for (let part = load().part === 'end' ? null : partOf(load().part) ?? more() ?? STORY[0]; part; part = after(part.id)) {   // 'end': outdoors.js has just finished the last there is
+  for (let part = load().part === 'end' ? null : partOf(load().part) ?? more() ?? story()[0]; part; part = after(part.id)) {   // 'end': outdoors.js has just finished the last there is
     if (load().part === 'over') keep(part.id);
     if (load().part !== part.id) keep(part.id);
     if (part.kind === 'world') return outside(loading, part);
@@ -46,11 +46,11 @@ function card() {
 }
 // The world is fetched behind the story's own name.
 function outside(loading, part) {
-  if (part.id === 'day') clearSave(localStorage, SAVE_TAG);   // the day begins the same every time, whatever the game kept of the last one; later on, what you find and build stays
+  if (part.fresh) clearSave(localStorage, SAVE_TAG);   // the day begins the same every time, whatever the game kept of the last one; later on, what you find and build stays
   const mine = JSON.parse(localStorage.getItem(riderKey(SAVE_TAG)) || '{}');
   localStorage.setItem(riderKey(SAVE_TAG), JSON.stringify({ ...mine, settings: { ...settingsOf(), daynight: false, goalLine: 'on' } }));   // with the picture and controls set as they always are
   if (!loading) return;
-  loading.insertAdjacentHTML('afterbegin', '<h1 style="font-size:clamp(34px,8.5vh,92px);margin:0 0 4vh;color:#3a2a1c;text-align:center">Second Best Day Ever</h1>');
+  loading.insertAdjacentHTML('afterbegin', '<h1 style="font-size:clamp(34px,8.5vh,92px);margin:0 0 4vh;color:#3a2a1c;text-align:center">' + title() + '</h1>');
   const badge = loading.querySelector('svg.badge');
   if (badge) badge.style.display = 'none';
 }
