@@ -32,7 +32,8 @@ body:not(.second) #second .say{bottom:max(29vh,205px);font-family:system-ui,sans
 export const ease = k => k < 0 ? 0 : k > 1 ? 1 : k * k * (3 - 2 * k);
 const vec = p => p?.isVector3 ? p : new THREE.Vector3(...p);
 
-export function createStage({ renderer, scene, camera, sound, input, onMenu }) {
+// guest: the name of a scene played in the middle of somebody's own game (moments.js): its pause card has only that scene to skip.
+export function createStage({ renderer, scene, camera, sound, input, onMenu, guest = '' }) {
   document.getElementById('second')?.remove();
   const root = document.createElement('div');
   root.id = 'second';
@@ -157,6 +158,7 @@ export function createStage({ renderer, scene, camera, sound, input, onMenu }) {
     async pause() {
       paused = true;
       sound?.quiet?.();
+      if (guest) { if (await choose(guest, '', [['Carry on'], ['Skip this scene', 'What you mended stays mended']], '', { back: 0 }) === 1) skip = true; paused = false; return; }
       if (AGAIN) {                                                 // a scene being watched again: there is nothing after it to skip to
         if (await choose(title(), '', [['Carry on'], ['Stop watching']], '', { back: 0 }) === 1) return onMenu();
         paused = false; return;

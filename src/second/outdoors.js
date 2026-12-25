@@ -34,23 +34,26 @@ import { createReadying } from './readying.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), lerp = (a, b, k) => a + (b - a) * k, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
-export async function playWorld(host) {
+// guest: a scene in the middle of somebody's own game (moments.js), on their own bike in their own clothes: { build, who, name }. Then nothing here is
+// the second story's: no parts are run, no save, settings or weather is touched but by the scene itself, and D.end() takes all of it away again.
+export async function playWorld(host, guest = null) {
   const { scene, camera, renderer, sound, touch, state, world, bike: b, clock, air, updateTiles, putBike, near } = host, { height } = world;
   const settings = settingsOf(), P = (STORY_ID === 'owners' ? OWNERS_PLACES : PLACES)[MAP_ID], input = createInput({ settings, touch }), rand = Math.random;
-  const S = createStage({ renderer, scene, camera, sound, input, onMenu: leave });
+  const S = createStage({ renderer, scene, camera, sound, input, onMenu: leave, guest: guest?.name }), gone = new AbortController(), listen = (e, f) => addEventListener(e, f, { signal: gone.signal });
   const wear = document.createElement('style'); wear.textContent = 'body.second #touch{z-index:62} body.second #touch .top button:not(:last-child){display:none} body.touching #second .count{bottom:auto;top:16vh} #second .go{display:inline-block;background:#14161acc;border-radius:99px;padding:.45em 1em;text-shadow:none} #second .go i{font-style:normal;color:#ffe27a;margin-left:.7em} #second .way{display:inline-block;margin-right:.6em;font-size:1.25em;line-height:1;vertical-align:-.18em}'; document.head.append(wear);
-  Object.assign(state.settings, { daynight: false });
-  Object.assign(state.weather, { raining: false, kind: null, sky: 'fair', see: 0.9, next: 99999, wet: 0 });
+  if (!guest) Object.assign(state.settings, { daynight: false });
+  if (!guest) Object.assign(state.weather, { raining: false, kind: null, sky: 'fair', see: 0.9, next: 99999, wet: 0 });
   const cam = V(0, 0, 0), aim = V(0, 0, 0);
-  let build = normalise({ ...HIS_BIKE, cargo: 'wald-137' }), tune = tuneFor(build);
+  let build = guest?.build ?? normalise({ ...HIS_BIKE, cargo: 'wald-137' }), tune = tuneFor(build);
   b.tune = tune; b.wind = [0, 0]; b.auto = settings.auto !== false;
   // A part of the story may have a rider and a bike of its own: its file exports rider ({ who, bike, mark }: mark(g) is given the bike as drawn, for a scratch).
-  let who = HIS, mark = null;
+  let who = guest?.who ?? HIS, mark = null;
   const make = on => { const g = fine(true, () => buildBike(build, { rider: on, who })); mark?.(g); fuse(g); scene.add(g); return g; };
   let m, bare, seats;
-  const dress = parts => { m?.removeFromParent(); bare?.removeFromParent(); build = normalise(parts); tune = tuneFor(build); b.tune = tune; m = make(true); bare = make(false); seats = [m, bare].map(g => { let s = null; g.traverse(o => { if (o.userData.basket && !s) s = o; }); return s; }); };
-  dress(build);
-  const D = { S, P, V, lerp, clamp, wrap, ease, world, height, input, sound, scene, camera, b, get m() { return m; }, get bare() { return bare; }, get build() { return build; }, state, clock, host, rand, act, HIS, get who() { return who; }, TOWN, CITY, get build1() { return build; }, cam, aim, near };
+  const made = () => { if (m) return; m = make(true); bare = make(false); seats = [m, bare].map(g => { let s = null; g.traverse(o => { if (o.userData.basket && !s) s = o; }); return s; }); };   // a guest's two bikes are made when first looked at: many a scene has none
+  const dress = parts => { m?.removeFromParent(); bare?.removeFromParent(); m = bare = undefined; build = normalise(parts); tune = tuneFor(build); b.tune = tune; if (!guest) made(); };
+  if (!guest) dress(build);
+  const D = { S, P, V, lerp, clamp, wrap, ease, world, height, input, sound, scene, camera, b, get m() { made(); return m; }, get bare() { made(); return bare; }, get build() { return build; }, state, clock, host, rand, act, HIS, get who() { return who; }, TOWN, CITY, get build1() { return build; }, cam, aim, near };
 
   // What he rides from here on, in scenes the story holds: a build's parts (HIS_BIKE unless a part says else).
   D.dress = (parts = { ...HIS_BIKE, cargo: 'wald-137' }, by = {}) => { const was = shown; who = by.who ?? who; mark = 'mark' in by ? by.mark : mark; dress(parts); D.show(was); };
@@ -60,10 +63,10 @@ export async function playWorld(host) {
   D.buttons(null);
   // A finger dragged over the picture aims; a short tap is a tap.
   const drag = D.drag = { x: 0, y: 0, tap: 0, on: false }; let from = null;
-  addEventListener('pointerdown', e => { if (e.target.closest?.('button,#choose')) return; from = { x: e.clientX, y: e.clientY, far: 0, t: performance.now(), id: e.pointerId }; drag.on = true; });
-  addEventListener('pointermove', e => { if (from?.id !== e.pointerId) return; const dx = e.clientX - from.x, dy = e.clientY - from.y; drag.x += dx; drag.y += dy; from.far += Math.hypot(dx, dy); from.x = e.clientX; from.y = e.clientY; });
+  listen('pointerdown', e => { if (e.target.closest?.('button,#choose')) return; from = { x: e.clientX, y: e.clientY, far: 0, t: performance.now(), id: e.pointerId }; drag.on = true; });
+  listen('pointermove', e => { if (from?.id !== e.pointerId) return; const dx = e.clientX - from.x, dy = e.clientY - from.y; drag.x += dx; drag.y += dy; from.far += Math.hypot(dx, dy); from.x = e.clientX; from.y = e.clientY; });
   const up = () => { if (from && from.far < 14 && performance.now() - from.t < 400) drag.tap = 1; from = null; drag.on = false; };
-  addEventListener('pointerup', up); addEventListener('pointercancel', () => { from = null; drag.on = false; });
+  listen('pointerup', up); listen('pointercancel', () => { from = null; drag.on = false; });
 
   // ---- Where things are ----
   const ground = D.ground = (x, z, up = 0) => V(x, height(x, z) + up, z);
@@ -108,7 +111,7 @@ export async function playWorld(host) {
   let shown = 'none', yaw = 0, camSet = false, wasG = true, airT = 0, shifts = 0, done = 0, missed = 0, near0 = camera.near;
   const tmp = V(0, 0, 0);
   // 'ride' (him on it), 'stand' (parked, nobody on it) or 'none'.
-  D.show = how => { shown = how; m.visible = how === 'ride'; bare.visible = how === 'stand'; b.onStand = how === 'stand'; };
+  D.show = how => { shown = how; if (how !== 'none') made(); if (m) { m.visible = how === 'ride'; bare.visible = how === 'stand'; } b.onStand = how === 'stand'; };
   D.pose = (pedalling, dt) => { const g = shown === 'ride' ? m : bare; if (shown !== 'none') poseBike(g, b, pedalling, dt); };
   D.place = (x, z, heading) => { putBike(x, z, heading); camSet = false; yaw = 0; b.onStand = false; Object.assign(b, { looped: false, crashed: false, lean: 0, steer: 0, cruise: undefined }); wasG = true; airT = 0; updateTiles(x, z); D.pose(false, 0.02); };
   D.park = (p, ahead = -2, left = 2, turn = 0.5) => { const q = D.off(p, ahead, left); D.place(q.x, q.z, p.face + turn); D.show('stand'); D.pose(false, 0.02); };
@@ -211,7 +214,7 @@ export async function playWorld(host) {
 
   // ---- People: they stand, walk, wave; each keeps going beside the scene till it ends. ----
   D.folk = (who, x, z, face, more = {}) => {
-    const g = person(who); S.add(g);
+    const g = who.isObject3D ? who : person(who); S.add(g);
     const F = { g, want: { x, y: height(x, z), z, face, rest: 0, ...more }, go: null, y: null, tick: null,
       at: () => V(F.want.x, F.want.y, F.want.z),
       *walk(tx, tz, v = 1.35) { for (;;) { const dt = yield, dx = tx - F.want.x, dz = tz - F.want.z, d = Math.hypot(dx, dz); if (d < 0.06) return; const s = Math.min(d, v * dt); F.want.x += dx / d * s; F.want.z += dz / d * s; F.want.face = Math.atan2(dx, dz); } },
@@ -261,7 +264,7 @@ export async function playWorld(host) {
   // The cat, aboard or on its own feet.
   let catT = 0, wasCat = V(0, 0, 0);
   const catStep = dt => {
-    if (STORY_ID !== 'second') { cat.root.visible = false; return; }   // the cat is his
+    if (guest || STORY_ID !== 'second') { cat.root.visible = false; return; }   // the cat is his
     catT += dt;
     const c = D.cat;
     cat.root.visible = c.on !== 'away';
@@ -294,7 +297,7 @@ export async function playWorld(host) {
   D.sky = (kind = null, { wind, from, ease = false } = {}) => {
     const W = state.weather, wet = ['rain', 'shower', 'storm', 'snow', 'drizzle', 'sunshower', 'thunder'].includes(kind); skyIs = kind;
     host.flakes(kind === 'snow' ? true : wet ? false : null);
-    Object.assign(W, { raining: wet, kind: wet ? { shower: 'passing', storm: 'steady', snow: 'shower', drizzle: 'drizzle', sunshower: 'sun', thunder: 'thunder' }[kind] ?? 'shower' : null, next: kind ? 1e9 : 600, plan: [] }, wet ? {} : { sky: kind ?? 'fair', see: 0.9 });
+    Object.assign(W, { raining: wet, kind: wet ? { shower: 'passing', storm: 'steady', snow: 'shower', drizzle: 'drizzle', sunshower: 'sun', thunder: 'thunder' }[kind] ?? 'shower' : null, next: kind ? 1e9 : 600, plan: [] }, guest ? { next: 600 } : {}, wet ? {} : { sky: kind ?? 'fair', see: 0.9 });
     if (!ease) host.freshSky();
     if (wind !== undefined || from !== undefined) { const A = state.wind ??= freshWind(), v = (wind ?? A.speed * 2.237) / 2.237, gust = wet ? 1.5 : 0; A.goal = Math.max(-gust, v - gust); A.goalFrom = from ?? A.from; A.next = 1e9; if (!ease) { A.speed = v; A.from = A.goalFrom; } } else if (!kind && state.wind) state.wind.next = 0;
   };
@@ -352,12 +355,15 @@ export async function playWorld(host) {
   S.anyway = () => { if (free) { free = S.quiet = false; goal = null; document.body.classList.add('second'); host.game(false); } };
 
   // ---- The parts, one after another ----
-  D.extras(); window.addEventListener('extras', () => { if (!free) D.extras(); });   // one that loads later says so (dispatchEvent(new Event('extras'))) and is told where it stands
+  if (!guest) D.extras(); window.addEventListener('extras', () => { if (!guest && !free) D.extras(); }, { signal: gone.signal });   // one that loads later says so (dispatchEvent(new Event('extras'))) and is told where it stands
   near(false);
   const wake = () => sound.start();
-  for (const e of ['pointerdown', 'keydown', 'gamepadconnected']) addEventListener(e, wake);
-  window.second = S; window.day = D;
-  (async () => {
+  for (const e of ['pointerdown', 'keydown', 'gamepadconnected']) listen(e, wake);
+  // A guest's scene: steps as a chapter's are. Resolves when it is over or skipped, with the screen black.
+  D.play = steps => S.play(steps, null, { each: () => { D.buttons(null); D.show('none'); near(false); host.fire(null); drag.x = drag.y = drag.tap = 0; }, playing: () => !!S.fingers && input.using === 'touch' });
+  D.end = () => { gone.abort(); input.dispose(); wear.remove(); cat.root.removeFromParent(); m?.removeFromParent(); bare?.removeFromParent(); near(false); host.fire(null); document.getElementById('touch')?.style.removeProperty('display'); S.dispose(); };
+  if (!guest) { window.second = S; window.day = D; }
+  if (!guest) (async () => {
     for (let part = partOf(load().part); ; part = after(part.id)) {
       if (part?.kind !== 'world' || mapOfPart(part.id) !== MAP_ID) { part ? keep(part.id) : finish(); location.reload(); return; }   // his room, the little world: those play before any world is made (boot.js); or it is on another island
       if (load().part !== part.id) keep(part.id);
