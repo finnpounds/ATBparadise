@@ -16,8 +16,10 @@ const MARKS = {
   J: [{ side: 'under', w: 1.7, color: METAL, pts: [[17, 9], [30, 9]] }, { side: 'under', w: 1.7, color: METAL, pts: [[25, 9], [25, -4], [23, -8], [19, -8.5], [16, -4]] }],
   T: [{ side: 'under', w: 1.7, color: METAL, pts: [[-24, 9], [-13, 9]] }, { side: 'under', w: 1.7, color: METAL, pts: [[-18.5, 9], [-18, -9]] }],
   A: [{ side: 'under', w: 1.7, color: METAL, pts: [[-34, -10], [-30, 9], [-26, -10]] }, { side: 'under', w: 1.7, color: METAL, pts: [[-32.5, -3], [-27.5, -3]] }],
+  // The robin's: a foot, where one of her young held on. It has no letters.
+  foot: [[-3, 12, -9, 19], [-3, 12, -3, 23], [-3, 12, 3, 19], [-3, 12, -3, 5]].map(([x, z, u, v]) => ({ side: 'under', w: 1.3, color: METAL, pts: [[x, z], [u, v]] })),
 };
-export const ORDER = ['rail', 'J', 'T', 'A'];
+export const ORDER = ['rail', 'J', 'T', 'A', 'foot'];
 export const marksOf = last => ORDER.slice(0, ORDER.indexOf(last) + 1);
 
 // The ones that were there before Arlo's black paint: it ran into them, and they show as grooves. His own A is after it, and bright.

@@ -8123,6 +8123,7 @@ if (!process.env.MAP) { // The saves of Second Best Day Ever, and its scenes wat
     if (b.frame.year > 1974 || b.rearMech.year > 1974) bad.push('something on it is newer than 1974');
   }
   for (const [name, p] of Object.entries(OWNERS_PLACES[MAP_ID] ?? {})) {
+    if (Array.isArray(p)) continue;   // up in the air
     if (!p.route) { if (W.surfaceAt(p.x, p.z) === 'water') bad.push(`${name} is in the water`); continue; }
     ways++;
     p.route.forEach(([x, z], i) => {
