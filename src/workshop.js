@@ -685,9 +685,9 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
           draw: `Bridges that open for the boats, stuck up or down. A ${TOOLS.wrench.name} frees their gears; ${JOBS.draw.pay} caps each` }[k], done === of)).join('')
       + (() => {                              // this map's trails, end to end, and how fast and how clean (runs.js)
         const list = courses(), done = list.map(c => [c, records(state, c.name)]).filter(([, r]) => r.length);
-        return head(`Trail times · ${done.length}/${list.length} trails ridden end to end`)
-          + li('How it works', 'Ride a named trail from one end to the other and you are timed, each way on its own. It keeps your fastest and your cleanest: the fewest pulls on the brakes and feet down', done.length === list.length)
-          + done.map(([c, rs]) => li(c.name, rs.map(r => `${r.word[0].toUpperCase()}${r.word.slice(1)}: ${clock(r.t)}${r.c ? `. Cleanest: ${faultWords(r.c)}, ${clock(r.c[2])}` : ''}`).join(' · '), rs.some(r => r.c && !r.c[0] && !r.c[1]))).join('');
+        return head(`Trail times · ${done.length}/${list.length} trails`)
+          + li('How it works', 'Ride a named trail from one end to the other and you are timed, each way on its own. It keeps your fastest and your cleanest: the fewest pulls on the brakes and feet down. A tick is a trail ridden with none', null)
+          + done.map(([c, rs]) => li(c.name, rs.map(r => `${r.word[0].toUpperCase()}${r.word.slice(1)}: ${clock(r.t)}${r.c ? `. Cleanest: ${faultWords(r.c)}, ${clock(r.c[2])}` : ''}`).join(' · '), rs.some(r => r.c && !r.c[0] && !r.c[1]) || null)).join('');
       })()
       + head('Tricks')
       + li(`Trick list · ${RIDE_TRICKS.filter(t => state.trickList?.[t[0]]).length}/${RIDE_TRICKS.length}`, `Each one's first time pays ${TRICK_FIRST} caps more. Longest line (tricks strung together with no foot down): ${state.trickLine || 0}`, RIDE_TRICKS.every(t => state.trickList?.[t[0]]))
