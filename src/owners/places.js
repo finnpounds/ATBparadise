@@ -76,7 +76,8 @@ export const OWNERS_PLACES = {
     grid: { x: -262, z: 40, face: -Math.PI / 2 },
     stops: [{ id: 'noodles', name: 'Noodle Depot', x: -455, z: 37 }, { id: 'hall', name: 'Transit Hall', x: -252, z: 84 }, { id: 'line', name: 'The red light', x: -540, z: 40 }, { id: 'yard', name: 'Meadow Yard', x: -243, z: 168 }, { id: 'walk', name: 'The boardwalk', x: -221.5, z: -46 }],
     joint: { x: -250, z: 40 },                                                       // Main Street, South Street and the boardwalk
-    fountain: { x: -247, z: 41, face: Math.PI / 2 },
+    fountain: { x: -238.4, z: 48.9, r: 12 },                                           // the Wheel Fountain itself (SIGHTS): home is anywhere this near it, from either street
+    after: { x: -233.4, z: 44.4, face: Math.PI / 2 },                                // beside it, where they stand about when it is over
     lake: { x: -88.5, z: -1, face: 1.72 },
     across: { x: 24, z: -26 },
   },
