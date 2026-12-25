@@ -86,6 +86,13 @@ const DIG_TURN = 0.5, DIG_GRIP = 0.4;   // the shares each gains, fully committe
 const RAIL_G = 3;       // g: the hardest a berm holds the bike in
 const HELD = 0.6;       // how much of the berm's carry a bike it has hold of keeps, whatever the stick asks
 const OUT = 0.3;        // on a bank of a run of linked ones (`wide`), how much farther out than it is now a bike makes for (m)
+// Steering in a berm and out of it (Finn, 2026-12-25: "getting out of the berm, it's like hard to turn in the direction that you want to go ...
+// you should be able to steer up and down like a little bit while you're in the berm, but it should hold you").
+const LOW = 0.9, HIGH = 1.1;   // m: how far below its usual line the stick right over into the turn takes it, and how far above it the stick eased out does
+const OVER = 0.65;      // how far out the stick has to go to steer off over the top; short of that it only climbs
+const LEAVE = 0.6;      // s before a berm's end from which moving the stick (by MOVED) is the rider choosing the way out: the berm lets go at once
+const MOVED = 0.2;
+const AFTER = 0.3;      // s after the end over which a stick held since the berm eases back in, and the bike still stands up quickly
 const EASE = 12;        // how quickly the turn it is carried round changes (a second)
 const PUMP = 0.36;      // share of the extra weight in a dip that a well-timed push turns into speed
 const PUMP_TIME = 0.35; // s: one push of the legs, from pressing stand
@@ -494,18 +501,26 @@ export function stepBike(b, input, dt, world) {
     // hold again as it drifted back out, five to eight times a second: with the stick centred the bike twitched from side to side
     // (Finn, 2026-12-23: after a hop "you just like waddle side to side ... very quickly").
     const up = clamp((soon - 1) / 1.2, 0, 1), grab = b.railHeld ? Math.max(up, HELD * clamp((left - 1.5) / 3, 0, 1)) : up;   // (fading out before its end)
-    if ((st0 * inward > 0 || (grab && st0 * inward > -0.15)) && Math.abs(facing) > (b.rail > 0.2 ? 0.1 : 0.35)) {
+    const w = clamp((b.steerIn || 0) * inward, -OVER, 1);  // the stick, eased as the hands ease it: into the turn positive
+    const leaving = clamp(1.5 - left / Math.max(2, LEAVE * v), 0, 1);   // nothing till near its end, all of it by a third of that way from it
+    // What the stick was doing as the end came up. Moved from there, the rider is steering out, tighter or wider, and the berm is done with.
+    if (left > Math.max(3, LEAVE * v * 1.5)) { b.railStick = st0; b.railFree = null; }
+    else if (b.railFree !== on.b && !b.rail) b.railStick = st0;
+    else if (Math.abs(st0 - b.railStick) > MOVED && (Math.abs(st0) > 0.15 || left < Math.max(2, LEAVE * v / 2))) { b.railFree = on.b; b.railOut = 0; }
+    const out = b.railHeld ? 0.15 + (OVER - 0.15) * (1 - leaving) : 0.15;   // how far out the stick may go and still be held
+    if (b.railFree !== on.b && (st0 * inward > 0 || (grab && st0 * inward > -out)) && Math.abs(facing) > (b.rail > 0.2 ? 0.1 : 0.35)) {
       b.railWay = way;
       // Bank to bank (`wide`: linked turns in carved rock): the high side of the last turn is the inside of this one, and making straight for the line from there
       // turned the bike the wrong way first, 20 degrees over against the stick. There it turns with the bend from where it is, and climbs out onto the bank as it goes.
-      const ahead = clamp(0.45 * v, 2.2, 5), up1 = clamp(0.1 * v, 0.3, 1.1), [px, pz] = world.bermPoint(on.b, on.s + way * ahead, on.b.wide ? Math.min(up1, on.d + OUT) : up1);
+      const ahead = clamp(0.45 * v, 2.2, 5), mid = clamp(0.1 * v, 0.3, 1.1),
+        up1 = w > 0 ? mid - LOW * w : mid - HIGH * w / OVER, [px, pz] = world.bermPoint(on.b, on.s + way * ahead, on.b.wide ? Math.min(up1, on.d + OUT) : up1);
       const off = Math.atan2(px - b.x, pz - b.z) - travel;
       railYaw = -2 * v * Math.sin(clamp(Math.atan2(Math.sin(off), Math.cos(off)), -1.5, 1.5)) / Math.hypot(px - b.x, pz - b.z);
       if (on.b.wide) railYaw = inward * Math.max(0, railYaw * inward);
       railing = Math.max(grab, clamp((Math.abs(st0) - 0.15) / 0.6, 0, 1)) * clamp(left / 2, 0, 1);
       b.railSide = inward;
       pressed = left > 6 || Math.max(up, clamp((Math.abs(st0) - 0.15) / 0.6, 0, 1)) > 0.3;   // (only kept hold of, it is let go of over the berm's last few metres, so a jump built there still throws it)
-      held = (b.railHeld || up > 0.1) && left > 1.5 && on.d > -0.5 && Math.abs(facing) > 0.35;   // (not once it is off the bank or no longer going along it)
+      held = (b.railHeld || up > 0.1 || b.rail > 0.5 && !leaving) && left > 1.5 && on.d > -0.5 && Math.abs(facing) > 0.35;   // (not once it is off the bank or no longer going along it)
     }
   }
   b.railHeld = held;
@@ -514,10 +529,13 @@ export function stepBike(b, input, dt, world) {
   b.railYaw = railing ? b.railYaw + (railYaw - b.railYaw) * Math.min(1, dt * EASE) : b.turning;
   railYaw = railing ? b.railYaw : 0;
   b.rail = clamp(railing, b.rail - (held ? 1.5 : 5) * dt, b.rail + 8 * dt);   // (slackening slowly while it has hold, and stopping on what it is making for: it used to fall past that and climb back, every other frame)
-  // Off the end of a berm with the stick still over: it eases back in over half a second, so the exit is straight on, not a dive inside.
-  if (railing > 0.5) b.railOut = 0.5;
-  else b.railOut = st0 * (b.railSide || 0) > 0 ? Math.max(0, (b.railOut || 0) - dt) : 0;
-  const rail = railing ? b.rail : 0, stick = st0 * (railing ? 1 : 1 - clamp(b.railOut / 0.5, 0, 1));
+  // Off the end of a berm with the stick still over: it eases back in over a moment, so the exit is straight on, not a dive inside.
+  if (railing > 0.5) b.railOut = b.railQuick = AFTER;
+  else {
+    b.railOut = st0 * (b.railSide || 0) > 0 ? Math.max(0, (b.railOut || 0) - dt) : 0;
+    b.railQuick = Math.max(0, (b.railQuick || 0) - dt);
+  }
+  const rail = railing ? b.rail : 0, stick = st0 * (railing ? 1 : 1 - clamp(b.railOut / AFTER, 0, 1)), brisk = Math.max(rail, b.railQuick > 0 && !railing ? 1.5 : 0);   // brisk: it stands up out of a berm, and tips into the next, faster than it does on the flat
   if (rail) bermGrip = Math.max(bermGrip, Math.min(RAIL_G, 1.3 * rail * v * Math.abs(railYaw) / G));
   // On a berm a light touch on the stick still asks for what it would anywhere; the bank's extra hold comes in
   // as the stick goes over, all of it at full lock.
@@ -525,18 +543,19 @@ export function stepBike(b, input, dt, world) {
   // The hands don't snap the bars from lock to lock: what the stick asks for changes at most STEER_EASE a second at a
   // walk (a full stick one way to the other in 0.4 s), quicker with speed, so flicking the stick side to side is a gentle
   // wiggle, not a wobble, while a small correction still comes at once.
-  const slew = (STEER_EASE + v) * dt;
+  const slew = (STEER_EASE + v) * (brisk > 1 ? 2 : 1) * dt;   // (twice as quick just off a berm: the way out is asked for all at once)
   b.steerIn = (b.steerIn || 0) + Math.max(-slew, Math.min(slew, stick - (b.steerIn || 0)));
-  const asks = b.steerIn * Math.min(corner, bermGrip * G * 1.2, v * v * LOCK / WB) / G, want = asks + (clamp(v * railYaw / G, -1.7, 1.7) - asks) * rail;   // tan of the lean asked for
+  // (while it holds, the stick eased out picks a higher line, above, and doesn't pull against the bank as well)
+  const asks = (rail && b.steerIn * b.railSide < 0 ? 0 : b.steerIn) * Math.min(corner, bermGrip * G * 1.2, v * v * LOCK / WB) / G, want = asks + (clamp(v * railYaw / G, -1.7, 1.7) - asks) * rail;   // tan of the lean asked for
   const leanWas = b.lean;
   if (b.grounded && !walking && !b.track && !b.foot) {
     // A rolling wheel holds itself upright more the faster it spins, so at speed the bike is slower to
     // tip over and back (about a fifth slower at 40 km/h than at 10); at a crawl it flops over quickly.
-    const goal = Math.atan(want), most = ROLL * (1 + 0.4 * rail) * T.quick * Math.max(0.75, Math.min(1.2, 1.3 - v / 25)) * dt;
+    const goal = Math.atan(want), most = ROLL * (1 + 0.4 * brisk) * T.quick * Math.max(0.75, Math.min(1.2, 1.3 - v / 25)) * dt;
     // Progressive (Finn, 2026-12-20: flicking the stick gave "a glitchy, quick tilting"): the bike has weight to tip, so
     // the lean is on a spring with no overshoot. The tipping itself builds and dies away instead of starting and
     // stopping at once: a tap or a stick thrown side to side moves the lean a little, a held stick lays it right over.
-    const k = LEAN * (1 + 0.6 * rail) * T.quick * Math.max(0.75, Math.min(1.2, 1.3 - v / 25));
+    const k = LEAN * (1 + 0.6 * brisk) * T.quick * Math.max(0.75, Math.min(1.2, 1.3 - v / 25));
     for (let n = Math.max(1, Math.ceil(dt * 120)), h = dt / n, i = 0; i < n; i++) {   // small steps, so it is the same at any frame rate
       b.leanRate = (b.leanRate || 0) + (k * k * (goal - b.lean) - 2 * k * (b.leanRate || 0)) * h;
       b.leanRate = Math.max(-most / dt, Math.min(most / dt, b.leanRate));
