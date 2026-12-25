@@ -36,7 +36,7 @@ export function createWren({ scene, state }) {
       P.needsUpdate = true;
     };
   }
-  let her, you, hersTo, yoursTo, was = null;
+  let her, you, hers, hersTo, yoursTo, was = null;
   const grip = (seat, me) => { const s = Math.sin(seat.yaw), c = Math.cos(seat.yaw), k = me.userData.life.k, [x, y, z] = HOLD[0]; return new THREE.Vector3(seat.x + (c * x + s * z) * k, world.height(seat.x, seat.z) + y * k, seat.z + (c * z - s * x) * k); };   // where the right hand is
   function build() {
     all = new THREE.Group(); scene.add(all);
@@ -45,7 +45,7 @@ export function createWren({ scene, state }) {
     put(group(g => { rod(g, 0.045, 0.24, 0x3f6f58, -0.09, 0.12, 0); rod(g, 0.036, 0.06, 0xb9bec4, -0.09, 0.27, 0); for (const x of [0.06, 0.18]) { rod(g, 0.036, 0.07, 0xf0e6cc, x, 0.035, 0.05 * x); } box(g, 0.34, 0.012, 0.22, 0xb08a57, 0.04, 0.004, 0); }), mx, mz, SPOT.yaw + 0.3);
     put(glove(0xb8892a), gx, gz, SPOT.yaw + 0.9);
     put(group(g => { rod(g, 0.012, 0.62, 0x6a5038, 0, 0.31, 0); for (const s of [-1, 1]) rod(g, 0.01, 0.16, 0x6a5038, s * 0.045, 0.66, 0, 0, s * -0.6); }), sx, sz, SPOT.yaw);
-    const bike = buildBike(PRESETS['My Fuji Sundance'], { rider: false, lite: true });
+    const bike = hers = buildBike(PRESETS['My Fuji Sundance'], { rider: false, lite: true });
     bike.rotation.order = 'YXZ'; put(bike, bx, bz, SPOT.yaw + 1.9); bike.rotation.z = -0.12; still(bike, true);
     her = person(LOOK); all.add(her);
     you = person({ kit: state.kit, look: state.look }); you.visible = false; all.add(you);
@@ -59,6 +59,7 @@ export function createWren({ scene, state }) {
       if (!all) build();
       const far = Math.hypot(cam.x - SPOT.x, cam.z - SPOT.z), dt = Math.min(0.1, Math.max(0, t - (was ?? t)));
       all.visible = far < 260;
+      hers.visible = far < 70;                               // (most of what this costs to draw)
       if (far > NEAR && was !== null) return;
       was = t;
       const p = walker?.position, d = p ? Math.hypot(p.x - HERS.x, p.z - HERS.z) : 99, water = off(-0.4, OUT);
