@@ -193,8 +193,12 @@ export function steps(D) {
   }
 
   // ---- Six o'clock, and nothing in the bag. ----
+  // The brake cables' housing between the levers and the frame, which goes where the bars go.
+  const hung = g => (g.userData.slots.brakeHousing ?? []).filter(o => o.parent === g.userData.steer);
   // Handlebars hit by something: turned and dropped about the clamp, whatever is on them with them.
-  const bent = g => { const c = g.userData.L.clamp, at = V(0, c[1], c[2]), m = new THREE.Matrix4().makeTranslation(at.x, at.y, at.z).multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0.35, 0.34, 0.3))).multiply(new THREE.Matrix4().makeTranslation(-at.x, -at.y, -at.z)); g.updateMatrixWorld(true); for (const n of ['bars', 'grips', 'levers']) for (const o of g.userData.slots[n] ?? []) { const q = o.parent.matrixWorld; o.applyMatrix4(q.clone().invert().multiply(m).multiply(q)); } };
+  const bent = g => { const c = g.userData.L.clamp, at = V(0, c[1], c[2]), m = new THREE.Matrix4().makeTranslation(at.x, at.y, at.z).multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0.35, 0.34, 0.3))).multiply(new THREE.Matrix4().makeTranslation(-at.x, -at.y, -at.z)); g.updateMatrixWorld(true); for (const n of ['bars', 'grips', 'levers']) for (const o of g.userData.slots[n] ?? []) { const q = o.parent.matrixWorld; o.applyMatrix4(q.clone().invert().multiply(m).multiply(q)); }
+    // The housing goes with the levers at one end and stays in its stops, by the top of the head tube, at the other.
+    const L = g.userData.L, top = V(0, L.headTop[1], L.headTop[2]), p = V(0, 0, 0), w = V(0, 0, 0); for (const h of hung(g)) h.traverse(o => { if (!o.isMesh) return; o.geometry = o.geometry.clone(); const a = o.geometry.attributes.position, q = o.matrixWorld, back = q.clone().invert(); for (let i = 0; i < a.count; i++) { p.fromBufferAttribute(a, i).applyMatrix4(q); w.copy(p).applyMatrix4(m); p.lerp(w, ease(clamp((p.distanceTo(top) - 0.1) / 0.1, 0, 1))).applyMatrix4(back); a.setXYZ(i, p.x, p.y, p.z); } o.geometry.computeBoundingSphere(); }); };
   function* wagon() {
     set('vgt', 'J', 17.35, { sky: 'high' }); const way = D.spread(P.home.route), list = []; for (let i = 0; i < 30; i++) { const x = 180 - i * 7.6; if (Math.abs(x) < 14 || Math.abs(x + 45) < 7) continue; list.push({ x, z: -4.75, face: -PI / 2, kind: ['sedan', 'hatch', 'wagon', 'sedan', 'van'][i * 3 % 5], color: T.PAINTS[i * 7 % 10] }); if (i % 3) list.push({ x: x + 2, z: 4.75, face: PI / 2, kind: ['wagon', 'sedan', 'sedan', 'hatch'][i % 4], color: T.PAINTS[(i * 3 + 4) % 10] }); }
     const X = -45, row = T.cars(D, list), car = S.add(T.doorCar(D, { x: X, z: -4.75, face: -PI / 2, color: 0x8c7a3c })), town = phones(), talk = along([[0.06, 'Nothing.'], [0.2, 'Nothing in the bag. Nobody waiting.'], [0.5, 'I could go anywhere on this.']]); S.add(row.root); let hit = false;
@@ -212,10 +216,10 @@ export function steps(D) {
   }
 
   // ---- The cellar on Garden Street. Other bars, and the other letter. ----
-  // Only the bars of a build, as one thing to hold, standing where they would be on the bike as it is.
-  const loose = (build, more) => { const g = fine(true, () => buildBike(build, { rider: false })); more?.(g); for (const [n, l] of Object.entries(g.userData.slots)) if (!['bars', 'grips', 'levers', 'stem'].includes(n)) l.forEach(o => { o.visible = false; }); fuse(g); S.add(g); return g; };
+  // Only the bars of a build and the cables on them, as one thing to hold, standing where they would be on the bike as it is.
+  const loose = (build, more) => { const g = fine(true, () => buildBike(build, { rider: false })); more?.(g); for (const [n, l] of Object.entries(g.userData.slots)) if (!['bars', 'grips', 'levers', 'stem'].includes(n)) l.forEach(o => { o.visible = false; }); hung(g).forEach(o => { o.visible = true; }); fuse(g); S.add(g); return g; };
   function* bars() {
-    const p = P.gate, Y = height(p.x, p.z) + 160, none = hide(['bars', 'grips', 'levers', 'stem', 'cables']); set('vgt', 'J', 22, { sky: 'high' }, none); const room = S.add(T.cellar()), at = (x, z, y = 0) => V(p.x + x, Y + y, p.z + z); room.position.set(p.x, Y, p.z);
+    const p = P.gate, Y = height(p.x, p.z) + 160, none = g => { hide(['bars', 'grips', 'levers', 'stem'])(g); hung(g).forEach(o => { o.visible = false; }); }; set('vgt', 'J', 22, { sky: 'high' }, none); const room = S.add(T.cellar()), at = (x, z, y = 0) => V(p.x + x, Y + y, p.z + z); room.position.set(p.x, Y, p.z);
     const lamp = new THREE.PointLight(0xffe2b8, 4, 7, 1.3); lamp.position.copy(at(0, -0.3, 1.8)); S.add(lamp); const fill = new THREE.HemisphereLight(0xffe3bd, 0x6a5040, 0.7); S.add(fill);
     let g = lean(at(0, 0), PI / 2, 0); g.position.y = Y; g.updateMatrixWorld(true); const c = g.userData.L.clamp, head = g.localToWorld(V(0, c[1], c[2])), was = loose(BIKES.vgt, bent), now = loose(BIKES.dez); for (const o of [was, now]) { o.rotation.order = 'YXZ'; o.position.copy(g.position); o.rotation.copy(g.rotation); } now.visible = false;
     const E = D.eyes({ x: head.x - 0.12, z: p.z + 0.86, face: PI, h: 0, pitch: -0.42, turn: [0.6, 0.4], fov: 58 }), arm = hand(SLEEVE); E.at.y = Y + 1.46; eyes(E); S.dark = 1; yield* S.fade(0, 1); yield* S.wait(0.5); yield* S.line('Four dollars, a piece of cake, and now this.', 2.6);
