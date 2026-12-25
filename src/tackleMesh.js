@@ -41,7 +41,8 @@ const TROUT = { brook: 1, brown: 1, rainbow: 1 };
 const SWIM = 'wlFish';
 function fishSkin(L) {
   const mat = new THREE.MeshPhongMaterial({ vertexColors: true, side: THREE.DoubleSide, specular: 0x5a6468, shininess: 34 }), wag = { value: new THREE.Vector2(0, 0) }, long = { value: L };
-  mat.onBeforeCompile = s => {
+  mat.onBeforeCompile = function (s, renderer) {
+    THREE.Material.prototype.onBeforeCompile.call(this, s, renderer);   // sky.js gives every material the light there, the mist and the haze with it
     s.uniforms.wlWag = wag; s.uniforms.wlLong = long;
     s.vertexShader = 'uniform vec2 wlWag; uniform float wlLong;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       { float u = clamp(0.42 - position.z / wlLong, 0.0, 1.0); transformed.x += wlLong * wlWag.x * (u * u * sin(wlWag.y - u * 2.6) - 0.05 * sin(wlWag.y)); }`);

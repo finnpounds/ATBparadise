@@ -91,6 +91,10 @@ Sky, clouds, far views, water, trees, plants, view distance, the headlamp.
   drawn near the far end, where depth goes in steps of 15 to 50 m: lumps grown into each other tore along their seams, differently at every move. Now they are drawn first of all that is solid, with the depth range to themselves (`heapShape(true)` in
   sky.js), that depth is wiped (`onAfterRender`), and they go in once more as depth alone (`cloudDepth`), which the sun and moon hide behind. So nothing solid may have a `renderOrder` under -1: its depth would be wiped too. One draw call more. Between two
   frames a hand's breadth apart 500 to 3,000 dots of cloud changed, of 920,000; now none to two. A heap that has only just begun is not drawn (it was a white speck). Measured headless; Finn hasn't seen the fix yet.
+- Mist on everything (Finn, 2026-12-25: "Stone walls and fences render in before the fog and look like they're floating"). Homespoke's country buildings, stone walls and rail fences, their
+  chimney smoke, the rail bike's grass and fish have shaders of their own that never got the island's light (`LIGHT`, sky.js), so no mist, haze or cloud shadow fell on them while the ground under them
+  faded. A material with its own `onBeforeCompile` must call `THREE.Material.prototype.onBeforeCompile` first or take in `LIGHT`; check.mjs reads the source for it. Only the clubs' gongs and
+  clays stay out of the haze, on purpose. On a clear day nothing was seen floating past the near ground.
 - View distance (Finn, 2026-12-24: "increase the render distance by a bunch ... for people who have crazy PCs, add some options ... if there's above a certain
   number of bikes in the area, don't do it ... increase render distance and make everything chill"; first asked for 2026-12-17). `src/reach.js`, rules only, checked in check.mjs:
   Near, Normal, Far, Farther, Farthest draw trees, trails and buildings to 240, 704, 1,024, 1,536 and 2,400 m (Normal was 448, Far 640). Fog, rain and night still pull it in by the same shares.

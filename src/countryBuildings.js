@@ -59,7 +59,8 @@ let mat = null;
 function material() {
   if (mat) return mat;
   mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
-  mat.onBeforeCompile = s => {
+  mat.onBeforeCompile = function (s, renderer) {
+    THREE.Material.prototype.onBeforeCompile.call(this, s, renderer);   // sky.js gives every material the light there, the mist and the haze with it
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 glow;\nvarying vec3 vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGlow;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vGlow;');
   };
@@ -500,7 +501,8 @@ let puffs = null; const clock = { value: 0 };
 export function smokes(g, { x, y, z }) {
   if (!puffs) {
     puffs = new THREE.MeshLambertMaterial({ color: 0xe4e2dd, flatShading: true, transparent: true, opacity: 0.5, depthWrite: false });
-    puffs.onBeforeCompile = s => {
+    puffs.onBeforeCompile = function (s, renderer) {
+      THREE.Material.prototype.onBeforeCompile.call(this, s, renderer);   // sky.js gives every material the light there, the mist and the haze with it
       s.uniforms.puffT = clock;
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 puff;\nuniform float puffT;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat pk = fract(puff.x + puffT * 0.075);\ntransformed = transformed * (0.3 + 1.5 * pk) * (1.0 - smoothstep(0.7, 1.0, pk)) + vec3(2.6 * pk * pk + 0.2 * sin(puff.y + pk * 7.0), 4.6 * pk, 0.8 * pk * pk + 0.16 * cos(puff.y * 2.0 + pk * 5.0));');
