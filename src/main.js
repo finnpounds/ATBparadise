@@ -169,7 +169,7 @@ import * as skills from './skills.js';
 import { createSchool } from './school.js';
 import { createTreeView } from './treeview.js';
 import { layCozy } from './cozyPlots.js';
-import { clearThings } from './clearance.js';
+import { clearThings, plateAt } from './clearance.js';
 import { layForage, EDIBLE, PATCHES } from './forage.js';
 import { layBogs } from './bogland.js';
 import { createBogs } from './bogs.js';
@@ -239,7 +239,7 @@ layCozy();               // Homespoke's cozy places: the sauna and its dock, the
 laySwoops();             // Redrock's long lines of banked bends, carved into the slickrock (swoops.js)
 if (!SECOND) layTree();  // the skill tree in your yard, clear of all of it (treespot.js)
 let school = null, treeView = null;   // its lessons (school.js), and the tree close up (treeview.js)
-clearThings();           // then whatever tree, bush or fern grows through any of it comes out (clearance.js)
+clearThings(LAIRS);      // then whatever tree, bush or fern grows through any of it comes out (clearance.js)
 layFloors();             // and now that nothing more is to be placed, what is built over the ground is there to stand on (floors.js)
 layBogs();               // the cranberry beds, on ground nothing else wanted (bogland.js)
 layForage();             // and what there is to pick by the trails, on ground that is still open (forage.js)
@@ -1726,7 +1726,7 @@ const plates = world.PLATES.map((p, i) => {
   x.fillStyle = ['#c23a3a', '#2a5bd8', '#2e9e5b'][i % 3]; x.fillRect(0, 0, 128, 18);
   x.fillStyle = '#1c1c1e'; x.font = 'bold 56px sans-serif'; x.textAlign = 'center'; x.fillText(p.n, 64, 76);
   const m = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.26), new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(c) }));
-  m.position.set(p.x, world.height(p.x, p.z) + 1.5, p.z);
+  const [up, out] = plateAt(p), px = p.x + Math.sin(p.facing) * out, pz = p.z + Math.cos(p.facing) * out; m.position.set(px, world.height(px, pz) + up, pz);
   m.rotation.set(0, p.facing, 0.08);
   m.visible = !state.plates.includes(i);
   scene.add(m);
