@@ -40,7 +40,7 @@ Riders, breakdowns, hangouts and the bar, seshing, favours, group rides, the wee
   stop in front of you and chat, handing you a smoke or a beer you're out of (it goes in the bag); walk 10 m off or get on and they ride on.
 - Room for everyone (Finn, 2026-12-25: "there's a lot of like riders in the game and their bikes just like overlapping into each other. Just make
   sure they have their space"). `elbows.js` knows how much ground a bike (standing or laid down) and a person take. Before, in half an hour with
-  a party on The Big Ring pairs of them were inside one another for 35 minutes added up; now for about 40 seconds, nearly all of it brushing by as 21
+  a party on The Big Ring pairs of them were inside one another for 35 minutes added up; now for about 12 seconds, nearly all of it brushing by as 21
   people leave the party at once, and about 2 seconds in half an hour by day (`node tools/elbows.mjs`, `-w` for who and where; `check.mjs` counts it).
   Parked: the bar's patio, fire pit, party and meets shared one list of bike spots and each filled it from the top; now a spot counts as taken by where
   bikes really are (`room` in hangouts.js), and every bike put anywhere goes to the nearest place clear of other bikes, people, trees and water
