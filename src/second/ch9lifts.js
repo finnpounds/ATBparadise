@@ -74,7 +74,7 @@ export function lift(D, { wrapUp, RACK, WINTER }) {
       // The drift.
       const by = () => dist(heli) < 16 ? { ...D.me() } : null;
       if (!got().dug) {
-        D.goal('The helicopter. It is under there somewhere', heli); yield* D.reach(heli, 16); kid.see(V(D.me().x, D.me().y ?? height(D.me().x, D.me().z) + 1.5, D.me().z)); S.par(S.line("kenlord9000: There's a helicopter in my hill.", 2.8));
+        D.goal('The helicopter. It is under there somewhere', heli); yield* D.reach(heli, 16); kid.see(V(D.me().x, D.me().y + 1.5, D.me().z)); S.par(S.line("kenlord9000: There's a helicopter in my hill.", 2.8));
         yield* D.taken(by, 'dig it out', 5); const s = [heli.x + 6.3 * Math.sin(back + Math.PI), heli.z + 6.3 * Math.cos(back + Math.PI), back];
         yield* work(heli, { tool: 'mcleod', strokes: 26, doing: 'Digging it out', pay: 0 }, k => { drift.dig(k); july.root.visible = k > 0.3; kid.y = height(heli.x, heli.z) + 3.0 * (1 - k); if (k > 0.55 && !kid.off) { kid.off = 1; S.par(kid.walk(heli.x + 5, heli.z - 3.4, 2.4)); } if (k > 0.55) kid.y = null; if (k < 1) { sound.footstep('snow'); burst(V(s[0] + Math.sin(back) * 0.9, height(s[0], s[1]) + 0.5, s[1] + Math.cos(back) * 0.9), 10, 4); } }, s);
         did({ dug: 1 }); drift.root.visible = false; july.fly();
