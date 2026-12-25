@@ -27,18 +27,18 @@ import * as THREE from 'three';
 import { Kit, rgb, dice, WHITE, IRON, FLOWERS, bench, woodpile } from './homeMesh.js';
 
 // Paint that has seen some winters: [walls, trim, shutters, door].
-const PAINT = [
+export const PAINT = [
   [0xd8cfb4, 0xf0ebdf, 0x35543a, 0x8c3b2e], [0x9a4a3c, 0xe6dfce, 0x2e3a3a, 0x3a4668], [0x8fa08a, 0xefe9da, 0x4a3f35, 0xc99a3a], [0x7d95a6, 0xeeeae0, 0x2b3c52, 0xb5503c], [0xe2dccb, 0xf4f1e8, 0x2b3c52, 0x35607a],
   [0xcfae62, 0xf0ebdf, 0x5a4a35, 0x3f6f74], [0x9b958a, 0xece7da, 0x7a3a30, 0x7a3a30], [0xb98d84, 0xf1ebe0, 0x4a4a52, 0x4a5f4a], [0x6f8584, 0xe9e3d4, 0xd8cfb4, 0xd0a53c], [0xb7bda2, 0xf0ebdf, 0x6a4632, 0x6a4632],
   [0x7b6a58, 0xe3dac6, 0x3f5a4a, 0xa5522f], [0xc3c8c6, 0xf4f1e8, 0x3f6f74, 0xc65a2e], [0xa98a5c, 0xece5d3, 0x35442f, 0x2f5d62], [0x5f7466, 0xe6dfce, 0xb9a06a, 0x9a4436],
 ];
-const ROOFS = [0x55504d, 0x6b5648, 0x4a5458, 0x5d6358, 0x7a5a4e, 0x4c4a52];
+export const ROOFS = [0x55504d, 0x6b5648, 0x4a5458, 0x5d6358, 0x7a5a4e, 0x4c4a52];
 const LEAVES = [0x55713c, 0x6a8347, 0x4f6a3a, 0x7a8a4a];
-const CURTAINS = [0xe0d6bb, 0xb9c4c0, 0xcf9f8a, 0xd9b45a, 0x9fb0b4, 0xd8d2c2];
+export const CURTAINS = [0xe0d6bb, 0xb9c4c0, 0xcf9f8a, 0xd9b45a, 0x9fb0b4, 0xd8d2c2];
 const pick = (r, list) => list[(r() * list.length) | 0];
 
 // ---- what lies about: each stands at its own middle, its front to +z, no wider than a metre or so ----
-const THINGS = {
+export const THINGS = {
   barrel(k) { k.rod([0, 0, 0], [0, 0.42, 0], 0.24, 0.29, 9, 0x6b5a42, false); k.rod([0, 0.42, 0], [0, 0.86, 0], 0.29, 0.24, 9, 0x6b5a42); for (const y of [0.18, 0.68]) k.rod([0, y, 0], [0, y + 0.05, 0], 0.285, 0.29, 9, IRON, false); k.drift(0.4, 0.4, 0, 0.86, 0, 0.12); },
   bins(k) { for (const [x, c] of [[-0.3, 0x4a5a4a], [0.32, 0x3f5a7a]]) { k.rod([x, 0.03, 0], [x, 0.85, 0], 0.2, 0.25, 7, c); k.box(0.5, 0.06, 0.5, rgb(c, 1.2), x, 0.88, 0.02); k.drift(0.44, 0.44, x, 0.91, 0.02, 0.13); } },
   chair(k) {                                           // an Adirondack chair
@@ -62,17 +62,17 @@ const THINGS = {
   hoop(k) { k.rod([0, 0, -0.3], [0, 2.6, -0.3], 0.045, 0.04, 6, 0x5a6266); k.bar([0, 2.6, -0.3], [0, 2.8, 0], 0.06, 0x5a6266); k.box(1.05, 0.7, 0.04, 0xe9e5da, 0, 2.9, 0.02); k.box(0.36, 0.28, 0.02, 0xb5503c, 0, 2.8, 0.045); k.box(0.3, 0.22, 0.02, 0xe9e5da, 0, 2.8, 0.052); k.at(0, 2.62, 0.27, 0, () => k.ring(0.21, 0.025, 9, 0xd0622c), Math.PI / 2); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; k.bar([Math.cos(a) * 0.2, 2.6, 0.27 + Math.sin(a) * 0.2], [Math.cos(a + 0.5) * 0.12, 2.28, 0.27 + Math.sin(a + 0.5) * 0.12], 0.012, 0xe9e5da); } },
   trellis(k) { for (let i = 0; i < 5; i++) k.bar([(i - 2) * 0.2, 0, 0.06], [(i - 2) * 0.26, 2.3, 0.05], 0.03, 0xe9e5da); for (let i = 0; i < 6; i++) k.box(0.9 + i * 0.04, 0.03, 0.025, 0xe9e5da, 0, 0.35 + i * 0.36, 0.075); for (let i = 0; i < 11; i++) { const x = (k.r() - 0.5) * 0.9, y = 0.2 + k.r() * 2.1; k.blob(x, y, 0.13, 0.17, 0.15, pick(k.r, LEAVES), 0.3, 5); if (i % 2) k.blob(x + 0.07, y + 0.05, 0.27, 0.055, 0.05, 0xc9506a, 0.1, 4); } },
 };
-const bush = (k, x, z, r, h) => { k.blob(x, h * 0.75, z, r, h, pick(k.r, LEAVES), 0.22, 7); k.drift(r * 1.1, r * 1.1, x, h * 1.45, z, 0.12); };
-const bed = (k, x0, x1, z) => {                        // flowers and low green along a wall, behind a row of stones
+export const bush = (k, x, z, r, h) => { k.blob(x, h * 0.75, z, r, h, pick(k.r, LEAVES), 0.22, 7); k.drift(r * 1.1, r * 1.1, x, h * 1.45, z, 0.12); };
+export const bed = (k, x0, x1, z) => {                        // flowers and low green along a wall, behind a row of stones
   k.box(x1 - x0, 0.1, 0.5, 0x4f3f30, (x0 + x1) / 2, 0.02, z, 'dk'); for (let x = x0; x < x1; x += 0.24) k.box(0.2, 0.12, 0.14, rgb(0x9a958a, 0.8 + k.r() * 0.35), x + 0.12, 0.05, z + 0.28, 'd');
   const c = pick(k.r, FLOWERS), e = pick(k.r, FLOWERS); for (let x = x0 + 0.15; x < x1 - 0.1; x += 0.27) { const h = 0.13 + k.r() * 0.16; k.blob(x, h, z + (k.r() - 0.5) * 0.2, 0.15, h, pick(k.r, LEAVES), 0.3, 5); k.blob(x + 0.04, h * 2, z + 0.03 + (k.r() - 0.5) * 0.2, 0.065, 0.06, k.r() < 0.6 ? c : e, 0.2, 4); }
 };
-const dormer = (k, x, zf, y0, e, r, w, back, o, win) => {   // a small gable standing out of a slope, a window in it
+export const dormer = (k, x, zf, y0, e, r, w, back, o, win) => {   // a small gable standing out of a slope, a window in it
   k.at(x, 0, 0, -Math.PI / 2, () => k.gable({ ...o, x0: back, x1: zf, z0: -w / 2, z1: w / 2, y0, e, r, over: 0.16, rake: 0.16, sides: 'fkr', foot: null, corners: false, rakes: 'r', seg: 99 }));
   for (const s of [-1, 1]) k.box(0.1, e - y0, 0.06, o.trim, x + s * (w / 2 - 0.05), (y0 + e) / 2, zf + 0.02, 'ud');
   k.at(x, 0, zf, 0, win);
 };
-const portico = (k, z, y, w, out, top, o, look) => {   // over a front step: a gable on two posts, a flat hood on brackets, or a pent roof
+export const portico = (k, z, y, w, out, top, o, look) => {   // over a front step: a gable on two posts, a flat hood on brackets, or a pent roof
   if (look === 0) { k.at(0, 0, 0, -Math.PI / 2, () => k.gable({ ...o, x0: z, x1: z + out, z0: -w / 2, z1: w / 2, y0: top, e: top + 0.05, r: top + 0.62, over: 0.12, rake: 0.12, sides: 'r', foot: null, corners: false, rakes: 'r', wall: o.trim, seg: 99 })); for (const e of [-1, 1]) { k.box(0.12, top - y, 0.12, o.trim, e * (w / 2 - 0.1), (top + y) / 2, z + out - 0.1, 'ud'); k.box(0.19, 0.08, 0.19, o.trim, e * (w / 2 - 0.1), y + 0.04, z + out - 0.1, 'd'); k.box(0.12, 0.13, out, o.trim, e * (w / 2 - 0.1), top - 0.02, z + out / 2); } k.box(w, 0.13, 0.12, o.trim, 0, top - 0.02, z + out - 0.1); }
   else if (look === 1) { k.box(w, 0.14, out * 0.8, o.trim, 0, top + 0.16, z + out * 0.4); k.box(w + 0.1, 0.06, out * 0.8 + 0.05, rgb(o.roof, 0.95), 0, top + 0.26, z + out * 0.4 + 0.02, 'd'); k.drift(w, out * 0.75, 0, top + 0.29, z + out * 0.4, 0.2); for (const e of [-1, 1]) { k.bar([e * (w / 2 - 0.16), top - 0.45, z + 0.04], [e * (w / 2 - 0.16), top + 0.1, z + out * 0.65], 0.08, o.trim); k.box(0.08, 0.6, 0.06, o.trim, e * (w / 2 - 0.16), top - 0.18, z + 0.04); } }
   else { k.at(0, top, z + out * 0.75, 0, () => k.slope(-w / 2, w / 2, out * 0.75, 0.5, 0.12, o.roof, { trim: o.trim, step: 0.25 })); for (const e of [-1, 1]) { k.poly(e > 0 ? [[w / 2 - 0.05, top, z + out * 0.75], [w / 2 - 0.05, top, z], [w / 2 - 0.05, top + 0.5, z]] : [[-w / 2 + 0.05, top, z], [-w / 2 + 0.05, top, z + out * 0.75], [-w / 2 + 0.05, top + 0.5, z]], o.trim); k.bar([e * (w / 2 - 0.12), top - 0.55, z + 0.04], [e * (w / 2 - 0.12), top, z + out * 0.65], 0.08, o.trim); } }

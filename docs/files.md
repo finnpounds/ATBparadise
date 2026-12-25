@@ -318,6 +318,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/homeDesert.js` | What stands there: boulder piles, badland ridges, the cracks of the dry lake, and the solid boxes of the first two. Loaded by `src/ownBuildings.js`. |
 | `src/slickrock.js` | The colors of bare sandstone where a biome is `slick`: thin level beds, and the tire stripe along a line. |
 | `src/ownBuildings.js`, `src/ownSizes.js`, `tools/own_sizes.mjs` | Buildings and street pieces a map has of its own (`own: 'kind'`, `places.pieces`): found, stood on the land, their windows lit of an evening (`window.ownTown`). Sizes, floors and walls are written to ownSizes.js by the tool, for world.js and floors.js. |
+| `src/coveredMesh.js` | The covered bridges, on every map that has one: lattice, posts, portals, shingled roof. Looks only. |
+| `src/dressed.js` | The plain buildings of Old Chainstay, Fells Island, Wrenchberg and The Big Ring as real houses, barns, cabins, a church and shops, in the same boxes ([owners](owners.md), "The houses"). |
 | `src/homeMesh.js`, `src/townhouses.js`, `src/publicMesh.js`, `src/countryBuildings.js` | Homespoke's buildings: his house; the houses on Spoke Street and the triple-deckers; the library, pharmacy, station, town hall, shops and square; the hut, light, barns, docks and walls. |
 | `src/homeMeadows.js` | Homespoke's big things out in the open, meshes only: the great oaks and their tire swing, heather, boulders, flower drifts, picnic tables, kites, the flags at the top. |
 | `src/homeSwamp.js` | Homespoke's swamps, meshes only: silver drowned trees, moss islands with tamaracks, lily pads, duckweed, cattails, a beaver lodge, a sunk boat, a heron, and the brown film over the water. |

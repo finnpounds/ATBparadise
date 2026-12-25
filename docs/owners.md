@@ -24,6 +24,19 @@ A 1974 Raleigh Super Course in bronze green, with what Raleigh sold it with (the
 real parts system, so each rides as its parts make it ride. `src/owners/marks.js` puts the scratches on: `mark(bike, ids)` finds the tube's surface by rays, so a mark fits whatever is bolted on, and gives back its strips in the order they are drawn.
 A chapter's mark goes at the end of `ORDER`, and every later owner's bike has all the marks up to theirs (`marksOf`).
 
+## The houses, and other things to look at
+
+Finn, 2026-12-25, after playing it: "and work on assets for this story. the houses are a little blocky."
+
+- `src/dressed.js` draws the plain buildings of the story's four islands (`ISLANDS`) as real ones: clapboard, windows, shutters, porches, dormers, chimneys, a white church, barns, cabins, the Bike Barn under a gambrel roof. **Explore has them too**: it is the same land.
+- Looks only. Each stands in the box the map gives it, in its place, size and colour, solid where it always was; no dice of the map's are rolled. A porch keeps to the deck and step in `floors.js`, so change the two together.
+- What a building is comes from what the map says of it (`kindOf`). A town shop with a `front` keeps that (`townMesh.js`) and gets only walls and a roof (`shell`). Brick Hollis and the other islands are as they were; another island is one more name in `ISLANDS` and in `main.js`.
+- The Bike Barn has its own door in the middle and a window 3.1 m to either side; chapters one and seven put up only the name it had that year (`front`), so its wall, 69.97 m south, must stay as wide and plain as it is. In Explore it has a name board of its own.
+- Past 300 m a house is a box and a roof again, all of them in two draws. Its windows are lit at night and its roof whitens in snow, one house a frame.
+- The covered bridges are `coveredMesh.js`, on every map that has one: you can see out through the lattice now, and the roof (`br.roof`) is one mesh that a story may hide.
+- Also redrawn: the yard sale (`yardSale` in `things.js`), Len's garage outside and its back wall, the cars of 1983 (`parts` in `deztown.js`; the sizes `hit` goes by are the same).
+- Colours, plans and what stands about are Claude's. Finn has not seen them. Looked at headless only; frame time on Finn's Mac is not measured.
+
 ## How it is told
 
 - `STORY_ID` in `src/maps.js` says which of the two stories a page is telling; keys, saves, scenes and names all follow from it (`tellStory` is for the menu, which is in neither). `OWNERS_ON` has it on the menu.

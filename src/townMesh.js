@@ -16,7 +16,7 @@ const OWN = { 'Drop Bar Brewing': 'brewery', 'Wrenchberg Ironworks': 'ironworks'
 const FRAME = 0xf0ebdf, CREAM = 0xf3ead6, WOOD = 0x6b4a32, IRON = 0x2e3a3a, GLASS = 0x5f7f90, FLOWERS = [0xd9604c, 0xe8b64a, 0xf2efe6, 0xb36aa8];
 const flat = color => new THREE.MeshLambertMaterial({ color, flatShading: true });
 
-export function buildTown({ BUILDINGS, STORE, POST, LAMPS, height, facing }) {
+export function buildTown({ BUILDINGS, STORE, POST, LAMPS, height, facing, whole = () => false }) {
   const things = new THREE.Group(), town = new THREE.Group(), out = new THREE.Group(), signs = [], own = [], hands = [];   // own: the lit windows of what can be stopped (machines.js), dark while it is
   let lit = town;
   const box = (to, w, h, d, color, x, y, z) => {
@@ -37,9 +37,9 @@ export function buildTown({ BUILDINGS, STORE, POST, LAMPS, height, facing }) {
       }
     }
   };
-  for (const q of [STORE, POST]) if (q && !q.box.own) sides(q.box, height(q.x, q.z), q.face, [1.6]);
+  for (const q of [STORE, POST]) if (q && !q.box.own && !whole(q.box)) sides(q.box, height(q.x, q.z), q.face, [1.6]);
   BUILDINGS.forEach((b, n) => {
-    if (!b.front) return;
+    if (!b.front || whole(b)) return;                       // (whole: dressed.js has drawn it, front and all)
     const id = OWN[b.front.sign] ?? (b.front.clock ? 'town-clock' : null);
     lit = town;
     if (id) { lit = new THREE.Group(); own.push([id, lit]); }
