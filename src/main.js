@@ -73,6 +73,7 @@ import { createMeadow } from './meadow.js';
 import { createNearTrees, NEAR } from './trees.js';
 import { PARASOL, FISTS } from './treeshapes.js';
 import { TREES as KINDS_OF_TREE, LOW, BUSH, treeOf, plantOf, isCherry, layUndergrowth } from './flora.js';
+import { sinkWaters, SURFACE } from './sinkwater.js';
 import { createMovingWater, roarAt } from './waterMesh.js';
 import { isSea } from './shore.js';
 import { createDog, DOG } from './dog.js';
@@ -113,6 +114,7 @@ import { on as breakdownsOn, rideOn, landed, troubled, tubeless, fixes, fix, tro
 import { createPicnics } from './picnics.js';
 import { parts, heard as wordsIn, pieces, readFor } from './subtitles.js';
 import { createRiders, replan, VENUES, groupRoute, ROSTER } from './riders.js';
+import { bikeBox } from './elbows.js';
 import { fromHash, decode, nameOf } from './share.js';
 import { createTouch } from './touch.js';
 import { createParty } from './party.js';
@@ -231,6 +233,7 @@ layMachines();           // and what can be stopped and mended there, with the p
 layTowns({ clock: !repairs.on(state) });   // The Big Ring's towns filled in: brick blocks, sidewalks, a square (towns.js)
 layMainStreet();         // the counters along its streets (mainstreet.js)
 world.layTowers();       // the lookout towers' stairs, for feet (towers.js)
+sinkWaters();            // the ponds and rivers that stood over their banks go down to them (sinkwater.js), before anything is built to their level
 layCozy();               // Homespoke's cozy places: the sauna and its dock, the balloon's field, the bar's steps (cozyPlots.js)
 laySwoops();             // Redrock's long lines of banked bends, carved into the slickrock (swoops.js)
 if (!SECOND) layTree();  // the skill tree in your yard, clear of all of it (treespot.js)
@@ -389,7 +392,7 @@ function tideNow(dt) {
   tideHour = homeDays && sceneClock !== null ? sceneClock : state.settings.daynight ? state.clock : (tideHour + dt * 24 / (dayMinutes(state.settings) * 60)) % 24;
   const drop = homeRules ? homeRules.dropNow(tideHour) : world.TIDE * 0.5 * (1 - Math.cos(2 * Math.PI * (tideHour - 1) / 12));
   world.setTide(drop); farLand?.level(drop);
-  world.WATERS.forEach((w, i) => { if (w.tidal && waterSheets[i]) waterSheets[i].position.y = w.y - 0.1; });
+  world.WATERS.forEach((w, i) => { if (w.tidal && waterSheets[i]) waterSheets[i].position.y = w.y - SURFACE; });
   movingWater?.ebb(drop);
   if (homeRules) return;                             // Homespoke says it in its own words (homeTide.js)
   const k = drop / world.TIDE;                       // said once each way, and only while riding or walking about
@@ -966,7 +969,7 @@ function retile(x, z, r) {
     const shape = new THREE.Shape();
     for (let i = 0; i < w.p.length; i += 2) i ? shape.lineTo(w.p[i], w.p[i + 1]) : shape.moveTo(w.p[i], w.p[i + 1]);
     const sheet = new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(Math.PI / 2), mat);
-    sheet.position.y = w.y - 0.1;
+    sheet.position.y = w.y - SURFACE;
     sheet.userData.far = bigWater(w);   // lakes and the sea show from afar
     sheet.visible = !world.iced(waterSheets.length);   // frozen, the ground is drawn at the ice's level in its colour instead
     waterSheets.push(sheet);
@@ -3108,6 +3111,19 @@ mirrors.puddles({ material: skyThings.puddle, uniforms: skyThings.puddle.uniform
 const riders = createRiders();
 if (SECOND) riders.riders.length = 0;              // nobody of Explore's is in the story Second Best Day Ever: who is there, its chapters put there
 const riderMeshes = riders.riders.map(() => null);
+// What stands about that they keep clear of (elbows.js): your bike left standing, the bikes outside the workshops and in your row at home, the
+// people by the trails and theirs. The list is made again every few seconds, as people move about and bikes are sold.
+let stoodAbout = null;
+riders.about(() => {
+  const now = performance.now();
+  if (!stoodAbout || now - stoodAbout.at > 4000) {
+    const S = world.GARAGE.shed, out = Math.atan2(...world.GARAGE.face), kept = Math.max(0, Math.min(SHOWN, state.garage?.length ?? 0) - 1);
+    stoodAbout = { at: now, people: [...PEOPLE.map(p => [p.x, p.z]), ...world.WORKSHOPS.map(w => w.keeper)],
+      bikes: [...world.WORKSHOPS.flatMap(w => [w.stand, w.parked].map(p => bikeBox(p[0], p[1], Math.atan2(w.face[1], -w.face[0])))), ...PEOPLE.filter(p => p.bikeAt).map(p => bikeBox(...p.bikeAt, p.along)),
+        ...(S ? Array.from({ length: kept }, (_, k) => bikeBox(...S.park(k), out)) : [])] };
+  }
+  return Math.hypot(bike.vx, bike.vz) < 0.5 ? { ...stoodAbout, bikes: [...stoodAbout.bikes, bikeBox(bike.x, bike.z, bike.heading)] } : stoodAbout;
+});
 // Hangouts (hangouts.js): the crowd go hub to hub, the bar's yard, fires, campsites and porches; some nights a party at the bar.
 const hangouts = createHangouts(riders), hubLooks = createHubLooks({ scene, world, HUBS, WOODS, ground: bareAt, more: ourTown?.fires });
 const motelLooks = createMotelLooks({ scene, MOTELS, ground: bareAt });
@@ -3315,13 +3331,9 @@ function drawRiders(dt) {
       live(d.me, dt, { x, y: world.height(x, z), z, face: near ? Math.atan2(you.x - x, you.z - z) : r.heading - Math.PI / 2, look: near ? [you.x, eyeY(you.x, you.z), you.z] : [r.x, r.y + 0.3, r.z], squat: near ? 0 : 1, rest: near ? 1 : 0, talk: talks(r.name) });
       return;
     }
-    if (r.slide) {                                      // off again from where they stood, coming over to the trail
-      const d = Math.hypot(...r.slide), k = Math.max(0, 1 - 2.5 * dt / Math.max(d, 1e-6));
-      if (d < 0.05) r.slide = null; else r.slide = [r.slide[0] * k, r.slide[1] * k];
-    }
-    const wt = (now - (r.waveAt ?? -1e9)) / 1000, side = r.slide ?? [0, 0];      // a hand off the bar as they say hello (riders.js 'say')
+    const wt = (now - (r.waveAt ?? -1e9)) / 1000;      // a hand off the bar as they say hello (riders.js 'say')
     d.pose.wave = wt < 1.7 ? Math.min(1, wt / 0.3, (1.7 - wt) / 0.35) : 0; d.pose.waveT = wt;
-    Object.assign(d.pose, { x: r.x + side[0], y: r.slide ? world.height(r.x + side[0], r.z + side[1]) : r.y, z: r.z + side[1], heading: r.heading, pitch: r.pitch, lean: r.lean, steer: r.steer, crank: r.crank,
+    Object.assign(d.pose, { x: r.x, y: r.y, z: r.z, heading: r.heading, pitch: r.pitch, lean: r.lean, steer: r.steer, crank: r.crank,
       vx: Math.sin(r.heading) * r.v, vz: Math.cos(r.heading) * r.v, stand: r.pitch > 0.08 && r.pedalling ? 1 : 0 });
     poseBike(d.ride, d.pose, r.pedalling, dt);
   });

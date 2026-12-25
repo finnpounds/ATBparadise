@@ -953,7 +953,19 @@ export function height(x, z, deck = true, berms = true) {
   }
   if (YARD_WAYS.length) h = wayGround(x, z, h);
   if (POOLS.length) h = hollowed(x, z, h);
-  return settled ? approach(x, z, h) : h;
+  if (settled) h = approach(x, z, h);
+  return BANKED && BANKED.has(tile(x, z)) ? h + bankLift(x, z) : h;
+}
+// Low banks of earth where water stood over the ground beside it (sinkwater.js): how much each metre's corner is raised. None until they are laid.
+let BANKS = null, BANKED = null;
+const corner = (i, j) => (j + HALF) * (2 * HALF + 1) + i + HALF;
+export function raiseBanks(list) {                       // [[x, z, metres], ...], x and z whole
+  BANKS = new Map(list.map(([x, z, up]) => [corner(x, z), up]));
+  BANKED = new Set(list.flatMap(([x, z]) => [tile(x - 1, z - 1), tile(x, z - 1), tile(x - 1, z), tile(x, z)]));
+}
+function bankLift(x, z) {
+  const i = Math.floor(x), j = Math.floor(z), u = x - i, v = z - j, at = (a, b) => BANKS.get(corner(a, b)) ?? 0;
+  return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v;
 }
 // The road up to a bridge's end comes in on the deck's own line, easing over from the land in RUN_IN metres, so no crease there
 // throws the bike as it goes on or off (Finn, 2026-12-22). settled: the decks' ends are where they stay (end of layFootbridges).

@@ -18,7 +18,7 @@
 // If the recordings are missing the game falls back to made-up tyre noise and shift clicks.
 // Browsers only allow sound after a key press or click, so nothing happens until start() is called.
 import * as kit from './soundkit.js';
-import { context, awake } from './soundwake.js';
+import { context, awake, fed } from './soundwake.js';
 import { TAKES, createRoller, pops } from './tyres.js';
 import { FAMILIES, createFreehub, split } from './freehub.js';
 
@@ -73,7 +73,18 @@ export function createSound() {
   const todo = [];                    // soundkit renders still to make, one a frame, so starting the sound never stalls a frame
   let skidLoose, skidHard, padRim, padDisc, buffet, rotor, rotorGain, wasGrounded = true, wasWet = 0;
   let roller, chainRun, freehub;      // the tyres on the ground, the chain going round (tyres.js), and the wheel clicking round without it (freehub.js)
-  let volume = 0.6, partyAt = 0, partyStep = 0, hullBed, hullAt = 0, rotorBed = null;
+  let volume = 0.6, partyAt = 0, partyStep = 0, partyBus = null, partyEcho = null, partyOn = false, hullBed, hullAt = 0, rotorBed = null;
+
+  // How far ahead of the clock grains, slaps and hub clicks are lined up (s). A frame that takes longer than this leaves a hole in them, and in Safari
+  // some take half a second (docs/sound.md). So it is short while the frames are, to follow the riding closely, and grows with the longest one lately.
+  const SOON = 0.08, FAR = 0.5;
+  let ride = null, ridden = false, idle = 0;   // ride: all that goes on for as long as you ride, through one volume that update() keeps open (`fed`)
+  let slack = 0, frameAt = -9, grit = null;   // grit: where the ground's grains go, shut when the tyres leave it, whatever is still lined up
+  function reach(now) {
+    const gap = now - frameAt; frameAt = now;
+    if (gap < 2) slack = Math.min(FAR, Math.max(gap * 1.1, slack * Math.exp(-gap / 25)));   // longer is a pause, not a slow frame
+    return Math.max(SOON, Math.min(FAR, slack + 0.05));
+  }
 
   // ---- Rendering small metal sounds once, into buffers ----
   // partials: [[Hz, decay seconds, loudness]]; tick: [decay seconds, loudness] of a noise click at the start.
@@ -113,7 +124,7 @@ export function createSound() {
 
   // ---- Players ----
   // A buffer played once at ctx time t, with its own rate, loudness, place left-right and reverb send.
-  function play(buffer, t, { rate = 1, vol = 0.2, pan = 0, wet = 0.12, filter } = {}) {
+  function play(buffer, t, { rate = 1, vol = 0.2, pan = 0, wet = 0.12, filter, to = out } = {}) {
     const src = ctx.createBufferSource(), gain = ctx.createGain();
     src.buffer = buffer; src.playbackRate.value = rate;
     gain.gain.value = vol;
@@ -121,7 +132,7 @@ export function createSound() {
     if (filter) { const f = ctx.createBiquadFilter(); f.type = filter[0]; f.frequency.value = filter[1]; f.Q.value = filter[2] ?? 0.7; node.connect(f); node = f; }
     let tail = node.connect(gain);
     if (pan) { const p = ctx.createStereoPanner(); p.pan.value = pan; tail = tail.connect(p); }
-    tail.connect(out);
+    tail.connect(to);
     if (wet) { const s = ctx.createGain(); s.gain.value = wet; tail.connect(s).connect(verb); }
     src.start(Math.max(t, ctx.currentTime));
   }
@@ -151,7 +162,7 @@ export function createSound() {
       many(key, 4, i => kit.chainOn(sr, seed + i, climb, front));
     many('paddleCatch', 4, i => kit.paddleCatch(sr, 1500 + i, 0.36));
     many('paddleLift', 4, i => kit.paddleLift(sr, 1510 + i));
-    todo.push(() => { hullBed = bed(toBuffer(kit.hullLoop(sr)), 'lowpass', 900, 0.5); });
+    todo.push(() => { hullBed = bed(toBuffer(kit.hullLoop(sr)), 'lowpass', 900, 0.5, out); });
   }
   // The shifter's own clicks (soundkit.js shifter), made when the bike's shifter changes: three of each way, each hand,
   // one a frame (the queue), so a new shifter never stalls a frame; until they are made the recorded click stands in.
@@ -165,9 +176,9 @@ export function createSound() {
       for (let i = 0; i < 3; i++) todo.push(() => { if (leverKind === kind) bank['lever_' + key].push(toBuffer(kit.shifter(kind, sr, seed + 4 * i + key.length + (front ? 2 : 0), push, front))); });
   }
   // A crunch from a surface's bank, if it is made yet.
-  function crunchAt(t, kind, vol, wet = 0.05) {
+  function crunchAt(t, kind, vol, wet = 0.05, to = out) {
     if (!has('crunch_' + kind)) return false;
-    play(pick('crunch_' + kind), t, { rate: rnd(0.7, 1), vol: vol * 0.9 * GROUND, pan: rnd(-0.25, 0.25), wet, filter: ['lowpass', 2600] });
+    play(pick('crunch_' + kind), t, { rate: rnd(0.7, 1), vol: vol * 0.9 * GROUND, pan: rnd(-0.25, 0.25), wet, filter: ['lowpass', 2600], to });
     return true;
   }
   // A foot or a tyre coming down on loose ground: n of its cracks at once, thinning out. False if there are none for that ground.
@@ -177,22 +188,22 @@ export function createSound() {
     return true;
   }
   // A grain: a short burst of noise through a band, the building block of crunch, splash and steps.
-  function grain(t, lo, hi, len, vol, { q = 1.2, pan = rnd(-0.25, 0.25), wet = 0.05 } = {}) {
+  function grain(t, lo, hi, len, vol, { q = 1.2, pan = rnd(-0.25, 0.25), wet = 0.05, to = out } = {}) {
     const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), p = ctx.createStereoPanner();
     src.buffer = hiss; f.type = 'bandpass'; f.frequency.value = rnd(lo, hi); f.Q.value = q; p.pan.value = pan;
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0005, t + len);
-    src.connect(f).connect(g).connect(p).connect(out);
+    src.connect(f).connect(g).connect(p).connect(to);
     if (wet) { const s = ctx.createGain(); s.gain.value = wet; p.connect(s).connect(verb); }
     src.start(t, Math.random() * 1.5); src.stop(t + len + 0.02);
   }
 
   // A looping sound through a filter, with its own volume: the bed for tyres, wind, skids and brakes.
-  function bed(buffer, type, freq, q) {
+  function bed(buffer, type, freq, q, to = ride) {
     const src = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
     src.buffer = buffer; src.loop = true;
     filter.type = type; filter.frequency.value = freq; filter.Q.value = q;
     gain.gain.value = 0;
-    src.connect(filter).connect(gain).connect(out);
+    src.connect(filter).connect(gain).connect(to);
     src.start(0, Math.random() * buffer.duration);
     going.push(src);
     return { src, filter, gain };
@@ -238,14 +249,14 @@ export function createSound() {
   }
 
   // A short burst that fades out: a tone sliding from freq to `to`, or noise above freq.
-  function blip({ at = 0, freq, to, type = 'square', len = 0.04, vol = 0.2, noise = false, wet = 0, soft = 0 }) {   // soft: s it takes to come up, for what is far off
+  function blip({ at = 0, freq, to, type = 'square', len = 0.04, vol = 0.2, noise = false, wet = 0, soft = 0, via = out, echo = verb }) {   // soft: s it takes to come up, for what is far off
     if (!ctx) return;
     const t = ctx.currentTime + at, gain = ctx.createGain();
     gain.gain.setValueAtTime(soft ? 0.0001 : vol, t);
     if (soft) gain.gain.linearRampToValueAtTime(vol, t + soft);
     gain.gain.exponentialRampToValueAtTime(0.001, t + len);
-    gain.connect(out);
-    if (wet) { const s = ctx.createGain(); s.gain.value = wet; gain.connect(s).connect(verb); }
+    gain.connect(via);
+    if (wet) { const s = ctx.createGain(); s.gain.value = wet; gain.connect(s).connect(echo); }
     if (noise) {
       const src = ctx.createBufferSource(), filter = ctx.createBiquadFilter();
       src.buffer = hiss; filter.type = 'highpass'; filter.frequency.value = freq;
@@ -278,10 +289,10 @@ export function createSound() {
   }
 
   // The chain hitting the frame, sometimes followed by a bounce or two and a rattle of loose bits.
-  function slap(t, hard) {
-    play(pick('slap'), t, { rate: rnd(0.85, 1.15), vol: (0.04 + 0.1 * hard) * rnd(0.7, 1), pan: rnd(-0.1, 0.15), wet: 0.1 });
-    for (let k = 1, at = t; k <= 2 && Math.random() < 0.3 + 0.4 * hard; k++) { at += rnd(0.03, 0.07); play(pick('slap'), at, { rate: rnd(1, 1.3), vol: (0.03 + 0.06 * hard) / k, wet: 0.08 }); }
-    if (Math.random() < 0.35 + 0.5 * hard) for (let k = 0, at = t + rnd(0.005, 0.02); k < 2 + 4 * hard; k++, at += rnd(0.012, 0.03)) play(pick('rattle'), at, { rate: rnd(0.8, 1.3), vol: 0.02 * rnd(0.5, 1) * (0.5 + hard), wet: 0 });
+  function slap(t, hard, to = out) {
+    play(pick('slap'), t, { rate: rnd(0.85, 1.15), vol: (0.04 + 0.1 * hard) * rnd(0.7, 1), pan: rnd(-0.1, 0.15), wet: 0.1, to });
+    for (let k = 1, at = t; k <= 2 && Math.random() < 0.3 + 0.4 * hard; k++) { at += rnd(0.03, 0.07); play(pick('slap'), at, { rate: rnd(1, 1.3), vol: (0.03 + 0.06 * hard) / k, wet: 0.08, to }); }
+    if (Math.random() < 0.35 + 0.5 * hard) for (let k = 0, at = t + rnd(0.005, 0.02); k < 2 + 4 * hard; k++, at += rnd(0.012, 0.03)) play(pick('rattle'), at, { rate: rnd(0.8, 1.3), vol: 0.02 * rnd(0.5, 1) * (0.5 + hard), wet: 0, to });
   }
 
   // A reverb made on the spot: a second of noise dying away fast and getting darker as it goes, the way
@@ -442,7 +453,11 @@ export function createSound() {
       hiss = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
       const samples = hiss.getChannelData(0);
       for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
-      freehub = createFreehub(ctx, out, verb);
+      ride = ctx.createGain(); ride.gain.value = 0; ride.connect(out);
+      freehub = createFreehub(ctx, ride, verb);
+      grit = ctx.createGain(); grit.connect(ride);
+      partyBus = ctx.createGain(); partyBus.gain.value = 0; partyBus.connect(out);
+      partyEcho = ctx.createGain(); partyEcho.gain.value = 0; partyEcho.connect(verb);
       renderBank();
       tyre = bed(hiss, 'bandpass', 800, 0.8);
       wind = bed(hiss, 'lowpass', 500, 0.5);
@@ -456,21 +471,21 @@ export function createSound() {
       });
       squealGain = ctx.createGain(); squealGain.gain.value = 0;
       for (const osc of squeal) { osc.connect(squealGain); osc.start(); going.push(osc); }
-      squealGain.connect(out);
+      squealGain.connect(ride);
       // Knobby tyres on tarmac hum: each knob slaps the road, so the hum's pitch is speed / knob spacing.
       hum = ctx.createOscillator(); hum.type = 'sawtooth';
       humTone = ctx.createBiquadFilter(); humTone.type = 'lowpass'; humTone.frequency.value = 900; humTone.Q.value = 1.5;
       humGain = ctx.createGain(); humGain.gain.value = 0;
-      hum.connect(humTone).connect(humGain).connect(out); hum.start(); going.push(hum);
+      hum.connect(humTone).connect(humGain).connect(ride); hum.start(); going.push(hum);
       // Wind buffeting the ears at speed: a low, lumpy rumble under the wind's hiss.
       buffet = bed(hiss, 'lowpass', 140, 0.9);
       // A disc brake's rotor: its holes passing the pads buzz faintly, at holes x wheel turns a second.
       rotor = ctx.createOscillator(); rotor.type = 'sawtooth';
       const rotorTone = ctx.createBiquadFilter(); rotorTone.type = 'bandpass'; rotorTone.frequency.value = 900; rotorTone.Q.value = 0.8;
       rotorGain = ctx.createGain(); rotorGain.gain.value = 0;
-      rotor.connect(rotorTone).connect(rotorGain).connect(out); rotor.start(); going.push(rotor);
-      roller = createRoller(ctx, out);
-      chainRun = createRoller(ctx, out, [[0.08, 1]]);
+      rotor.connect(rotorTone).connect(rotorGain).connect(ride); rotor.start(); going.push(rotor);
+      roller = createRoller(ctx, ride);
+      chainRun = createRoller(ctx, ride, [[0.08, 1]]);
       queueKit();
       loadRecordings();
     },
@@ -482,7 +497,8 @@ export function createSound() {
       const now = ctx.currentTime, speed = Math.hypot(b.vx, b.vz), moving = b.grounded ? Math.min(1, speed / 7) : 0;
       const [pitch, loud] = TYRE[b.surface] || TYRE.dirt, [take, rate, bright, vol] = ROLL[b.surface] || ROLL.dirt;
       const hub = tune.hub || { points: 18, pitch: 4200, loud: 1 }, coasting = !input.pedal && speed > 1;
-      const ahead = now + 0.08;                // grains and clicks are scheduled this far ahead on the audio clock
+      ridden = true; fed(ride.gain, 1, now, 0.015);
+      const far = reach(now), ahead = now + far, soon = now + SOON;   // grains and clicks are scheduled this far ahead on the audio clock
       if (hullBed) hullBed.gain.gain.setTargetAtTime(0, now, 0.3);    // ashore: no water along a hull
       tyre.filter.frequency.setTargetAtTime(pitch, now, 0.1);
       tyre.gain.gain.setTargetAtTime(roller.takes[take] ? 0 : loud * moving * GROUND, now, 0.05);
@@ -530,21 +546,22 @@ export function createSound() {
 
       // Grit: crunch grains laid over the tyre loop, as many per metre as the surface has stones.
       // A skid sprays far more of them.
-      const grit = GRIT[b.surface];
-      if (grit && b.grounded && speed > 0.6) {
-        const [perM, lo, hi, len, gv] = grit, kitted = has('crunch_' + b.surface);
+      const stones = GRIT[b.surface], snowy = (b.snow || 0) > (b.kept === 'trail' ? 0.08 : 0.15), rolling = b.grounded && speed > 0.6;
+      grit.gain.setTargetAtTime(rolling && (stones || snowy) ? 1 : 0, now, 0.01);
+      if (stones && rolling) {
+        const [perM, lo, hi, len, gv] = stones, kitted = has('crunch_' + b.surface);
         const per = (kitted ? CRUNCHES[b.surface] : perM) * speed * (b.skid ? 2.5 : 1);
         if (gritNext < now) gritNext = now + rnd(0, 0.02);
         for (; gritNext < ahead; gritNext += rnd(0.3, 1.7) / per) {
           const v = gv * rnd(0.3, 1) * Math.min(1, 0.4 + speed / 8) * (b.skid ? 1.4 : 1);
-          if (!kitted || !crunchAt(gritNext, b.surface, v * 0.85)) grain(gritNext, lo, hi, len * rnd(0.6, 1.4), v * GROUND);
+          if (!kitted || !crunchAt(gritNext, b.surface, v * 0.85, 0.05, grit)) grain(gritNext, lo, hi, len * rnd(0.6, 1.4), v * GROUND, { to: grit });
         }
-      } else gritNext = 0;
+      }
       // Snow lying on the trail (winter, seasons.js) packs under the tyres with a squeaky crunch.
-      if ((b.snow || 0) > (b.kept === 'trail' ? 0.08 : 0.15) && b.grounded && speed > 0.6 && has('crunch_snow')) {
+      if (snowy && rolling && has('crunch_snow')) {
         if (snowNext < now) snowNext = now + rnd(0, 0.02);
-        for (; snowNext < ahead; snowNext += rnd(0.4, 1.6) / (1.6 * speed * Math.min(1, b.snow))) crunchAt(snowNext, 'snow', 0.03 * rnd(0.4, 1) * Math.min(1, 0.4 + speed / 8) * Math.min(1, b.snow * 1.5), 0.08);
-      } else snowNext = 0;
+        for (; snowNext < ahead; snowNext += rnd(0.4, 1.6) / (1.6 * speed * Math.min(1, b.snow))) crunchAt(snowNext, 'snow', 0.03 * rnd(0.4, 1) * Math.min(1, 0.4 + speed / 8) * Math.min(1, b.snow * 1.5), 0.08, grit);
+      }
       // A hop or a launch: the tyres unload with a soft pop as the bike leaves the ground.
       if (wasGrounded && !b.grounded && b.vy > 1.2 && has('hop')) play(pick('hop'), now, { rate: rnd(0.9, 1.1), vol: 0.06 + 0.04 * Math.min(1, b.vy / 4), wet: 0.08 });
       wasGrounded = b.grounded;
@@ -559,7 +576,7 @@ export function createSound() {
       if (wading && speed > 0.5) {
         const plough = skidOn && speed > 1.5 ? 2 : 1;    // a locked wheel ploughs the water up: more of it, longer and lower
         if (splashNext < now) splashNext = now;
-        for (; splashNext < ahead; splashNext += rnd(0.04, 0.12) / Math.min(1.5, 0.3 + speed / 5) / plough) {
+        for (; splashNext < soon; splashNext += rnd(0.04, 0.12) / Math.min(1.5, 0.3 + speed / 5) / plough) {
           grain(splashNext, 500 - 150 * (plough - 1), 3000, rnd(0.04, 0.12) * plough, 0.035 * plough * Math.min(1, speed / 5), { q: 0.8, wet: 0.15 });
           if (Math.random() < 0.25) blip({ at: splashNext - now, type: 'sine', freq: rnd(350, 700), to: rnd(900, 1600), len: 0.03, vol: 0.02, wet: 0.2 });
         }
@@ -581,7 +598,7 @@ export function createSound() {
       const slaps = b.grounded ? rough * Math.min(1, speed / 7) * (coasting ? 1.6 : 0.5) : 0;
       if (slaps > 0.02) {
         if (slapNext < now) slapNext = now + rnd(0.05, 1) / slaps;
-        for (; slapNext < ahead; slapNext += rnd(0.2, 1.8) / slaps) slap(slapNext, rnd(0, 0.5) * rough);
+        for (; slapNext < ahead; slapNext += rnd(0.2, 1.8) / slaps) slap(slapNext, rnd(0, 0.5) * rough, ride);
       } else slapNext = 0;
 
       // Brakes: every brake rubs, more the harder it is pulled. Glazed pads also squeal: the pitch
@@ -624,14 +641,14 @@ export function createSound() {
       // Freewheel: clicks whenever the bike rolls without pedalling (freehub.js), each hub its own. Starting to pedal again
       // after a coast catches the pawls with one louder clack.
       if ((tune.lever ?? null) !== leverKind) levers(tune.lever ?? null);
-      if (coasting || (b.walking && speed > 0.6)) freehub.roll(hub, speed); else freehub.quiet();
+      if (coasting || (b.walking && speed > 0.6)) freehub.roll(hub, speed, far + 0.02); else freehub.quiet();
       if (coasting) coastFor += dt;
       else { if (input.pedal && coastFor > 0.3) freehub.catch(hub); coastFor = 0; }
 
       // Walking the bike: footsteps on whatever is underfoot.
       if (b.walking && speed > 0.3) {
         if (stepNext < now) stepNext = now + 0.05;
-        for (; stepNext < ahead; stepNext += 0.55 * rnd(0.92, 1.08)) {
+        for (; stepNext < soon; stepNext += 0.55 * rnd(0.92, 1.08)) {
           const g = GRIT[b.surface] || [0, 300, 1200, 0.05, 0.04];
           if (!scatter(stepNext, b.surface, 6, 0.07)) for (let i = 0; i < 4; i++) grain(stepNext + i * 0.012, g[1] * 0.4, g[2] * 0.6, 0.05, 0.04 * (1 - i / 5), { q: 0.8 });
           blip({ at: stepNext - now, type: 'sine', freq: 120, to: 60, len: 0.05, vol: 0.05 });
@@ -649,6 +666,8 @@ export function createSound() {
       if (!ctx) return;
       if (todo.length) todo.shift()();          // one more of soundkit's sounds made, a frame at a time
       if (asleep()) return;
+      // Two frames without update(): nobody is riding (a scene has begun, say, in the middle of a skid), whoever took over.
+      if (ridden) { ridden = false; idle = 0; } else if (++idle === 2) api.quiet();
       const now = ctx.currentTime;
       hushNow = (1 - 0.6 * Math.min(1, speed / 9)) * (paused ? 0.2 : 1);
       if (now > birdNext) { if (birdNext && !paused && (env.birds?.length ?? 1)) bird(now + rnd(0, 0.5), (1 - 0.7 * env.open) * hushNow); birdNext = now + rnd(2, 9) / (1.4 - 0.7 * env.open); }
@@ -685,8 +704,8 @@ export function createSound() {
     // What is around the bike, refreshed every half second by the game: open, 0 to 1, meadow rather than woods; lubed, whether
     // the chain is; birds, the kinds singing about here.
     setEnv(e) { Object.assign(env, e); },
-    setVolume(v) { volume = v; if (master) master.gain.value = loudness(v) * hushTo; },
-    hush(k) { hushTo = k * k; if (master) master.gain.value = loudness(volume) * hushTo; },   // 1 everything as it is, 0 nothing at all (fairyring.js)
+    setVolume(v) { volume = v; if (master) master.gain.setTargetAtTime(loudness(v) * hushTo, ctx.currentTime, 0.02); },   // eased: a step is a click
+    hush(k) { hushTo = k * k; if (master) master.gain.setTargetAtTime(loudness(volume) * hushTo, ctx.currentTime, 0.02); },   // 1 everything as it is, 0 nothing at all (fairyring.js)
     // A shift asked for while coasting: the lever moves and nothing happens.
     deadClick() { blip({ noise: true, freq: 3200, len: 0.015, vol: 0.08 }); },
     // A bird you can see sings (songbirds.js): its kind (birds.js), which side (-1 left, 1 right), how far (m).
@@ -741,7 +760,7 @@ export function createSound() {
       chainRun.quiet();
       freehub.quiet();
       if (hullBed && ctx.currentTime - hullAt > 0.15) hullBed.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.3);   // afloat, hull() keeps it going
-      gritNext = snowNext = slapNext = splashNext = stepNext = 0;
+      grit.gain.setTargetAtTime(0, ctx.currentTime, 0.02); slapNext = splashNext = stepNext = 0;
     },
     // The rim bottoming on a rock under a soft tyre: a ringing tink over a thud.
     rimStrike() {
@@ -784,24 +803,29 @@ export function createSound() {
       blip({ type: 'sine', at: 0.55, freq: 1760, len: 0.5, vol: 0.15, wet: 0.2 });
     },
     // The party at the bar (hangouts.js): a little house beat made here, at 116 a minute: kick on the beat, a clap on two and four,
-    // open hats between, a bass line in A minor and a chord stab, scheduled a quarter second ahead. vol 0 (out of earshot) to 1.
+    // open hats between, a bass line in A minor and a chord stab, lined up over a second ahead so no slow frame
+    // breaks the beat, through a volume of its own that follows you meanwhile. vol 0 (out of earshot) to 1.
     party(vol) {
-      if (!ctx || vol < 0.01) { partyAt = 0; return; }
+      if (!ctx) return;
+      const now = ctx.currentTime, was = partyOn;
+      partyOn = vol >= 0.01;
+      if (partyOn || was) for (const g of [partyBus, partyEcho]) fed(g.gain, partyOn ? vol : 0, now);
+      if (!partyOn) return;
       const spb = 60 / 116 / 4, BASS = [55, 0, 0, 55, 0, 0, 65.4, 0, 0, 73.4, 0, 0, 49, 0, 49, 0];
-      if (!partyAt || partyAt < ctx.currentTime) partyAt = ctx.currentTime + 0.05;
-      while (partyAt < ctx.currentTime + 0.25) {
-        const at = partyAt - ctx.currentTime, k = partyStep % 16, bar = Math.floor(partyStep / 16) % 4;
-        if (k % 4 === 0) blip({ at, freq: 150, to: 42, type: 'sine', len: 0.22, vol: 0.5 * vol });
-        if (k === 4 || k === 12) blip({ at, freq: 1400, len: 0.09, vol: 0.12 * vol, noise: true, wet: 0.3 });
-        if (k % 4 === 2) blip({ at, freq: 7000, len: 0.05, vol: 0.07 * vol, noise: true });
+      if (partyAt < now) partyAt = now + 0.05;
+      while (partyAt < now + 1.2) {
+        const at = partyAt - now, via = partyBus, k = partyStep % 16, bar = Math.floor(partyStep / 16) % 4;
+        if (k % 4 === 0) blip({ at, freq: 150, to: 42, type: 'sine', len: 0.22, vol: 0.5, via });
+        if (k === 4 || k === 12) blip({ at, freq: 1400, len: 0.09, vol: 0.12, noise: true, wet: 0.3, via, echo: partyEcho });
+        if (k % 4 === 2) blip({ at, freq: 7000, len: 0.05, vol: 0.07, noise: true, via });
         const n = BASS[k] * (bar === 3 && k >= 12 ? 1.335 : 1);
-        if (n) blip({ at, freq: n, type: 'triangle', len: 0.2, vol: 0.32 * vol });
-        if (k === 3 || k === 10) for (const f of bar % 2 ? [196, 247, 294] : [220, 262, 330]) blip({ at, freq: f, type: 'square', len: 0.11, vol: 0.025 * vol, wet: 0.4 });
+        if (n) blip({ at, freq: n, type: 'triangle', len: 0.2, vol: 0.32, via });
+        if (k === 3 || k === 10) for (const f of bar % 2 ? [196, 247, 294] : [220, 262, 330]) blip({ at, freq: f, type: 'square', len: 0.11, vol: 0.025, wet: 0.4, via, echo: partyEcho });
         partyAt += spb; partyStep++;
       }
     },
     // Where the party's music is, as heard now: { beats, period (seconds) }, or null when there is none (the kendama circle keeps to it).
-    partyBeat: () => ctx && partyAt ? { beats: (partyStep - (partyAt - ctx.currentTime) / (60 / 116 / 4)) / 4, period: 60 / 116 } : null,
+    partyBeat: () => ctx && partyOn ? { beats: (partyStep - (partyAt - ctx.currentTime) / (60 / 116 / 4)) / 4, period: 60 / 116 } : null,
     tone(o) { blip(o); },   // one plain sound, for the story's small things (src/second/): { type, freq, to, at, len, vol, noise, wet }
     bell(pitch = 2500) {   // a bicycle bell, struck twice: a ringing fundamental and its bright inharmonic partials (made here, no recording)
       for (const at of [0, 0.22]) {
@@ -921,14 +945,14 @@ export function createSound() {
       if (!ctx || !hullBed) return;
       hullAt = ctx.currentTime;
       const k = Math.min(1, Math.abs(speed) / 2);
-      hullBed.gain.gain.setTargetAtTime(0.012 + 0.05 * k ** 1.3, hullAt, 0.25);
+      fed(hullBed.gain.gain, 0.012 + 0.05 * k ** 1.3, hullAt, 0.25, 0.7, 0.15);
       hullBed.src.playbackRate.setTargetAtTime(0.8 + 0.35 * k, hullAt, 0.3);
     },
     // The helicopter, called every frame it is about: spin 0 to 1 (its rotor), how far off (m) and which side (-1 to 1). It dies away by itself
     // when no longer called. Slower and lower as the rotor runs down, duller and softer with distance, out of hearing by 600 m.
     rotor(spin, dist = 0, side = 0) {
       if (!ctx) return;
-      if (!rotorBed) { if (spin > 0.2) { rotorBed = 'coming'; offThread(['rotorLoop', ctx.sampleRate], x => { rotorBed = bed(toBuffer(x), 'lowpass', 600, 0.5); rotorBed.pan = ctx.createStereoPanner(); rotorBed.gain.disconnect(); rotorBed.gain.connect(rotorBed.pan).connect(out); }); } return; }
+      if (!rotorBed) { if (spin > 0.2) { rotorBed = 'coming'; offThread(['rotorLoop', ctx.sampleRate], x => { rotorBed = bed(toBuffer(x), 'lowpass', 600, 0.5, out); rotorBed.pan = ctx.createStereoPanner(); rotorBed.gain.disconnect(); rotorBed.gain.connect(rotorBed.pan).connect(out); }); } return; }
       if (rotorBed === 'coming') return;
       const t = ctx.currentTime, near = 1 / (1 + (dist / 28) ** 1.35) * Math.max(0, 1 - dist / 600), g = rotorBed.gain.gain;
       g.cancelScheduledValues(t);
@@ -1038,8 +1062,10 @@ export function createSound() {
     end() {
       if (!ctx) return;
       for (const l of Object.values(amb)) if (l.srcs) going.push(...l.srcs);
-      for (const s of going) s.stop();
-      master.disconnect(); maker?.terminate?.(); todo.length = 0; ctx = null; ended = true;
+      const t = ctx.currentTime + 0.15, last = master;      // faded out, not cut off: a cut is a click
+      last.gain.cancelScheduledValues(0); last.gain.setTargetAtTime(0, ctx.currentTime, 0.02);
+      for (const s of going) s.stop(t);
+      setTimeout(() => last.disconnect(), 200); maker?.terminate?.(); todo.length = 0; ctx = null; ended = true;
     },
     recordings: () => ({ shifts: shifts.length, rolls: Object.keys(roller.takes).length, chain: Object.keys(chainRun.takes).length, hub: FAMILIES.filter(k => freehub.takes[k]).length }),
   };
