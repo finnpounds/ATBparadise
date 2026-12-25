@@ -4,7 +4,7 @@
 // y 0 and facing +z unless it says so. Nothing here loads the world.
 import * as THREE from 'three';
 import { bakeFlat } from '../partMesh.js';
-import { makeHand, setHand } from '../riderMesh.js';
+import { makeHand } from '../riderMesh.js';
 import { layHand } from '../handheld.js';
 import { kenModel, kenPose, kenEvent, poseKen, hangString } from '../kenMesh.js';
 import { catProp } from '../creature.js';
@@ -17,7 +17,7 @@ import { createStage } from './stage.js';
 
 export const CAT = 'ginger';                 // his cat's coat (creature.js)
 export const SKIN = 0xe0b090, SLEEVE = 0x8a3b32;
-const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, k) => a + (b - a) * k, V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 const lam = (color, o) => new THREE.MeshLambertMaterial({ color, ...o });
 // The same scatter every time, from a number.
 export const dice = seed => () => { seed = seed + 0x6d2b79f5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -258,6 +258,16 @@ export function controller({ color = 0xe9e9ec } = {}) {
   return solid(out);
 }
 
+// Held: the left hand round its handle with the thumb on the stick, the right handle lying on the plaster, palm up. n: 0 up in front of him to 1 down on the desk.
+// He faces -z, as he does at his desk; no cast, and only the left hand is on it.
+export function holdController(pad, arm, cast, n = 0) {
+  pad.updateMatrixWorld(true);
+  const p = (x, y, z) => pad.localToWorld(V(x, y, z)), L = p(-0.066, -0.01, 0.03), R = p(0.066, -0.024, 0.045);
+  arm.grip(L, V(L.x - 0.1, L.y - 0.17 + 0.16 * n, L.z + 0.24), V(0.45, 0.88, 0.1), 0.021, 0.6);
+  const { thumb } = arm.hand.userData; thumb.rotation.set(0.85, 0.2, 0); thumb.scale.z = 1.35;   // over the top, to the stick
+  if (cast) cast.grip(R, V(R.x + 0.13, R.y - 0.16 + 0.15 * n, R.z + 0.24), V(1, 0.35, 0), 0.03);
+}
+
 // ---- Small sounds the game has none of, out of plain tones. ----
 export const meow = (s, vol = 0.05, pitch = 1) => { s.tone({ type: 'triangle', freq: 520 * pitch, to: 830 * pitch, len: 0.16, vol }); s.tone({ type: 'triangle', freq: 830 * pitch, to: 470 * pitch, at: 0.15, len: 0.34, vol: vol * 0.9 }); s.tone({ type: 'sine', freq: 1640 * pitch, to: 960 * pitch, at: 0.14, len: 0.3, vol: vol * 0.25 }); };
 export const bloop = (s, vol = 0.09) => { s.tone({ type: 'sine', freq: 330, to: 660, len: 0.13, vol }); s.tone({ type: 'sine', freq: 660, to: 880, at: 0.12, len: 0.2, vol: vol * 0.8 }); };
@@ -271,7 +281,9 @@ export function theCat() {
 
 // ---- His arms, seen close: s 1 the left, -1 the right. cast: plaster from below the elbow over the whole hand, fingers and thumb
 // too (Finn, 2026-12-24: "fully go over the fingers and everything"), so curl does nothing to it: it is a club, and he manages. set(at, elbow, curl, flat): the hand's middle, the elbow, 0 open to 1 a fist, 0 its back outward to 1 its back up.
-// grip(at, elbow, axis, r, curl): round a stick or a ball of radius r at `at`, the thumb's side along axis. ----
+// Outward is to that hand's own side of its forearm, whichever way he faces. grip(at, elbow, axis, r, curl): round a stick or a ball of radius r at `at`, the thumb's side
+// along axis; what a wrist can't bend sideways, the stick lies slantwise in the palm instead (BEND, SLANT). The forearm ends at the heel of the hand. ----
+const BEND = 0.42, SLANT = 0.7;   // radians, guesses: a real wrist goes about 20 degrees to the thumb's side and 35 to the other
 const tube = (r0, r1, m, n = 12) => { const o = new THREE.Mesh(C(r0, r1, 1, n).translate(0, 0.5, 0), m); o.castShadow = o.receiveShadow = true; return o; }, UP = V(0, 1, 0);
 // A bandage wound on: rings [along, half width, half height, how far down], each wind lapping over the last so its edge shows.
 function wound(rings, winds, { n = 18, slant = 0.05 } = {}) {
@@ -304,7 +316,7 @@ export function plasterHand({ words } = {}) {
 }
 export const plasterSleeve = () => wound([[0, 0.057, 0.057], [0.5, 0.053, 0.053], [1, 0.046, 0.044]], 9, { slant: 0.03 }).rotateX(-Math.PI / 2);   // from the elbow's end, along +y, one unit long
 export function createArm(parent, { s = -1, skin = SKIN, sleeve = SLEEVE, cast = false, bare = false } = {}) {
-  const skinM = lam(skin), plaster = lam(0xf6f3ea), cloth = lam(sleeve), root = new THREE.Group(), hand = makeHand(1, skinM, skinM), d = V(0, 0, 0), a = V(0, 0, 0), b = V(0, 0, 0);
+  const skinM = lam(skin), plaster = lam(0xf6f3ea), cloth = lam(sleeve), root = new THREE.Group(), hand = makeHand(1, skinM, skinM), d = V(0, 0, 0);
   hand.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
   const wrist = tube(0.026, 0.031, skinM), fore = tube(cast ? 0.041 : 0.036, cast ? 0.052 : 0.049, cast ? plaster : bare ? skinM : cloth, 16), cuff = tube(cast ? 0.06 : 0.0385, cast ? 0.062 : 0.04, cloth, 14);
   root.add(hand, wrist, fore, cuff);
@@ -314,27 +326,39 @@ export function createArm(parent, { s = -1, skin = SKIN, sleeve = SLEEVE, cast =
   const arm = {
     root, hand,
     bones(at, elbow) {
-      d.copy(at).sub(elbow).normalize(); a.copy(at).addScaledVector(d, cast ? -0.03 : -0.052);
-      lay(wrist, b.copy(at).addScaledVector(d, -0.12), at.clone().addScaledVector(d, -0.03).clone());
-      lay(fore, elbow, b.copy(at).addScaledVector(d.copy(at).sub(elbow).normalize(), cast ? -0.045 : -0.088).clone());
-      const end = b.clone();
+      const z = V(0, 0, 0).setFromMatrixColumn(hand.matrix, 2), heel = at.clone().addScaledVector(z, cast ? -0.055 : -0.05), way = heel.clone().sub(elbow).normalize(), end = heel.clone().addScaledVector(way, cast ? 0.01 : -0.036);
+      lay(wrist, end.clone().addScaledVector(way, -0.03), heel.addScaledVector(z, 0.012));
+      lay(fore, elbow, end);
       if (cast) { lay(cuff, elbow.clone().lerp(end, -0.4), elbow.clone().lerp(end, 0.1)); }
       else { cuff.visible = !bare; lay(cuff, elbow.clone().lerp(end, 0.93), end); }
     },
-    set(at, elbow, curl = 0.3, flat = 1) { root.visible = true; setHand({ fist: hand }, at, elbow, s, curl, flat); arm.bones(at, elbow); },
+    set(at, elbow, curl = 0.3, flat = 1) {
+      root.visible = true; arm.over = false;
+      const z = at.clone().sub(elbow).normalize(), out = UP.clone().cross(z).multiplyScalar(s);
+      if (out.lengthSq() < 1e-3) out.copy(arm.out ?? V(s, 0, 0)); else arm.out = out.normalize().clone();
+      const y = out.multiplyScalar(1 - flat).addScaledVector(UP, flat); y.addScaledVector(z, -z.dot(y)).normalize();
+      layHand(hand, { at, x: y.clone().cross(z).multiplyScalar(-s), y, z, curl }); arm.bones(at, elbow);
+    },
     grip(on, elbow, axis, r = 0.013, curl = clamp(0.95 - r * 9, 0.42, 0.9), turn = 0, from = elbow) {
       root.visible = true;
       const x = axis.clone().normalize(), z = on.clone().sub(from); z.addScaledVector(x, -z.dot(x));
       if (z.lengthSq() < 4e-4 && arm.z) z.copy(arm.z).addScaledVector(x, -arm.z.dot(x));
       z.normalize(); arm.z = z.clone();
       if (turn) z.applyAxisAngle(x, turn);
-      const y = z.clone().cross(x); if (s > 0) y.negate();
+      const y = z.clone().cross(x), way = on.clone().sub(elbow).normalize(), up = UP.clone().addScaledVector(way, -way.y); if (s > 0) y.negate();
+      // No forearm turns a thumb round underneath: a hold asked for that way takes the stick from its other side. arm.over: it does so now, and stays so while the hold goes on.
+      const side = x.clone().addScaledVector(way, -x.dot(way));
+      if (up.lengthSq() > 0.12 && side.lengthSq() > 0.04) arm.over = up.normalize().dot(side.normalize()) < (arm.over ? 0.2 : way.clone().cross(UP).dot(side) * s > 0 ? -0.85 : -0.5);   // it goes further inward than outward
+      if (arm.over) { x.negate(); y.negate(); }
+      const off = Math.asin(clamp(way.dot(x), -1, 1)), slant = Math.sign(off) * clamp(Math.abs(off) - BEND, 0, SLANT), x0 = x.clone();
+      x.multiplyScalar(Math.cos(slant)).addScaledVector(z, -Math.sin(slant)); z.multiplyScalar(Math.cos(slant)).addScaledVector(x0, Math.sin(slant));
       const at = on.clone().addScaledVector(y, r + 0.0135).addScaledVector(z, -0.03);
-      layHand(hand, { at, x, y, z, curl, thumb: 0.75 });
+      layHand(hand, { at, x, y, z, curl });
+      hand.userData.thumb.rotation.set(lerp(0.3, clamp(0.55 + r * 23, 0.6, 1.35), clamp(curl / 0.5)), -0.2, 0);   // round the near side of it, across from the fingers
       arm.bones(at, elbow);
     },
     point(at, elbow) { arm.set(at, elbow, 0.75, 1); const f = hand.userData; f.near.rotation.x = 0.35; f.far.rotation.x = 0.5; f.thumb.rotation.set(0.6, -0.2, 0); },
-    hide() { root.visible = false; },
+    hide() { root.visible = false; arm.over = false; },
   };
   hand.matrixAutoUpdate = false;
   return arm;

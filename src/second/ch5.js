@@ -3,7 +3,7 @@
 import { PointLight } from 'three';
 import { plainLook, farLamp } from './ch5look.js';
 import { tune } from './ch5tune.js';
-import { solid, C, can, createArm, controller, theCat, meow } from './props.js';
+import { solid, C, can, createArm, controller, holdController, theCat, meow } from './props.js';
 import { MADE } from './cast.js';
 import { HIS } from './home.js';
 import { cast } from './statues.js';
@@ -188,8 +188,8 @@ export function steps(D) {
       const { S: s, V: v, top: y, LAP } = H, { l } = H.deskThings(), arm = s.arm({ s: 1 }), cast = s.arm({ s: -1, cast: true }), pad = s.add(controller()), cat = theCat(), bowl = solid([[C(0.085, 0.065, 0.045, 18), 0x5a7f94, 0, 0.0225, 0], [C(0.072, 0.072, 0.004, 18), 0x3d5a6a, 0, 0.0445, 0]]);
       s.add(bowl).position.set(0.42, 0.001, -0.98); s.add(cat.root); cat.at(0.62, 0, -1.22, -0.72); let t = 0, up = 1, eyes = -0.5;
       l.screen.draw({ picture }); const fill = new PointLight(0xffb878, 1.1, 3.2, 1.6); fill.position.set(0.1, 1.2, -0.9); s.add(fill);
-      const hold = () => { const k = ease(up), at = v(-0.93, y + lerp(0.022, 0.16, k), lerp(-1.38, -1.3, k)); pad.position.copy(at); pad.rotation.set(0.6 * k, 0, 0); pad.updateMatrixWorld(true);
-        const Lh = pad.localToWorld(v(-0.069, -0.004, 0.045)), R = pad.localToWorld(v(0.074, -0.016, 0.052)), n = 1 - k; arm.grip(Lh, v(Lh.x - 0.13, Lh.y - 0.17 + 0.16 * n, Lh.z + 0.2), v(0.25, 0.55, -0.8).normalize(), 0.021, 0.7); if (gone < 1) cast.grip(R, v(R.x + 0.16, R.y - 0.15 + 0.14 * n, R.z + 0.2), v(-0.25, 0.55, -0.8).normalize(), 0.03, 0.42); if (gone > 0) H.castRest(cast); };
+      const hold = () => { const k = ease(up), at = v(-0.93, y + lerp(0.022, 0.16, k), lerp(-1.38, -1.3, k)); pad.position.copy(at); pad.rotation.set(0.6 * k, 0, 0);
+        holdController(pad, arm, gone < 1 ? cast : null, 1 - k); if (gone > 0) H.castRest(cast); };
       let gone = 0; hold();
       s.par((function* () { for (;;) { const dt = yield; t += dt; hold(); cat.q.headYaw += (eyes - cat.q.headYaw) * Math.min(1, dt * 4); cat.step(dt, 0, t); } })());
       s.look([-0.93, 0.868, -1.735], [-0.93, 0.862, -1.79], 44); s.dark = 1; yield* s.fade(0, 1);

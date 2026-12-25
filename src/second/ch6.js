@@ -77,7 +77,7 @@ export function steps(D) {
       const p = v(0, 0, 0).lerpVectors(from, heldAt, ease(k)); p.addScaledVector(r, off[0]).addScaledVector(u, off[1]).addScaledVector(f, off[2]);
       if (!gone) { o.position.copy(p); qb.setFromEuler(e.set(q.hold[0] + off[3], q.hold[1] + off[4] + face, q.hold[2] + off[5], 'YXZ')); o.quaternion.copy(qa.slerpQuaternions(q0, qb, ease(k))); o.updateMatrixWorld(); }
       if (!loose) { g.copy(q.grip[0]).applyMatrix4(o.matrixWorld); ax.copy(q.grip[1]).transformDirection(o.matrixWorld); rest.copy(g); }
-      const el = shoulder.clone().lerp(rest, 0.25); el.y = Math.min(el.y, rest.y - 0.1); arm.grip(rest, el, ax, q.grip[2], loose ? 0.25 : q.grip[3]);
+      const el = shoulder.clone().lerp(rest, 0.25); el.y = q.over ? rest.y - 0.02 : Math.min(el.y, rest.y - 0.1); arm.grip(rest, el, ax, q.grip[2], loose ? 0.25 : q.grip[3]);
     };
     s.par((function* () { for (;;) { yield; pose(); } })());
     const look0 = v(...q.at), look1 = eye.clone().addScaledVector(f, 1).addScaledVector(u, -0.1);
@@ -101,7 +101,7 @@ export function steps(D) {
   function* pocket(H, eye, cap) {
     const { S: s, V: v } = H, arm = s.arm({ s: 1 }), c = cap.position.clone(); arm.hide();
     yield* s.shot([eye, [-0.9, 1.46, -2], 45], [eye, c, 24], 1.2); yield* s.wait(0.5); yield* s.press('Pick it up');
-    for (let t = 0; t < 2;) { t += yield; const a = ease(t / 0.55), b = ease((t - 0.7) / 0.6), d = ease((t - 1.45) / 0.5), p = c.clone().add(v(0, 0.02 + 0.25 * (1 - a), 0.05 * (1 - a))).lerp(v(-1.0, 1.08, -1.18), b).lerp(v(-1.25, 0.6, -0.75), d); if (t > 0.55) { cap.position.copy(p); cap.rotation.x = 1.1 * b; } arm.grip(p, v(p.x - 0.18, p.y - 0.16, p.z + 0.26), v(0.5, 0.2, -0.8).normalize(), 0.012, 0.85); s.look(eye, c.clone().lerp(p, 0.4), 24 + 16 * b); }
+    for (let t = 0; t < 2;) { t += yield; const a = ease(t / 0.55), b = ease((t - 0.7) / 0.6), d = ease((t - 1.45) / 0.5), p = c.clone().add(v(0, 0.02 + 0.25 * (1 - a), 0.05 * (1 - a))).lerp(v(-1.0, 1.08, -1.18), b).lerp(v(-1.25, 0.6, -0.75), d); if (t > 0.55) { cap.position.copy(p); cap.rotation.x = 1.1 * b; } arm.grip(p, v(p.x - 0.18, p.y - 0.16, p.z + 0.26), v(0.9, 0.15, -0.35), 0.012, 0.8); s.look(eye, c.clone().lerp(p, 0.4), 24 + 16 * b); }
     H.sound.tock?.(); arm.root.visible = cap.visible = false; note('cap', 'pocket'); yield* s.shot([eye, c, 40], [eye, [-0.9, 1.46, -2], 45], 0.7);
   }
   // He typed rain. The snow outside the window turns to it. Only the cat sees.

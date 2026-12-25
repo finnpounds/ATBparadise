@@ -14,7 +14,7 @@ import { kenModel } from '../kenMesh.js';
 import { person, live, act } from '../peopleMesh.js';
 import { lostGlove } from './glove.js';
 import { ease } from './stage.js';
-import { B, C, solid, dice, openSet, createArm, createDama, theCat, chickadee, desk, chair, windowFrame, coffeePot, mug, steam, laptop, controller, can, gate, hedge, fence, tree, broom, meow, bloop, squeak } from './props.js';
+import { B, C, solid, dice, openSet, createArm, createDama, theCat, chickadee, desk, chair, windowFrame, coffeePot, mug, steam, laptop, controller, holdController, can, gate, hedge, fence, tree, broom, meow, bloop, squeak } from './props.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), lerp = (a, b, k) => a + (b - a) * k;
 export const FLOOR = 0.12;   // the porch's boards over the garden
@@ -236,8 +236,7 @@ export function openHome({ season = 'winter', clear = false, night = false, wind
     l.screen.draw(screen);
     const from = -0.25; let up = 0, fumble = 0;
     const grips = () => { const k = ease(up), y = lerp(from, 0, k), sl = 0.012 * Math.sin(fumble * 9) * Math.max(0, 1 - fumble); padd.position.set(-0.93 + sl, top + 0.16 + y, -1.3); padd.rotation.set(0.6, 0.12 * Math.sin(fumble * 7) * Math.max(0, 1 - fumble), 0.22 * Math.max(0, 1 - fumble) + 0.05);
-      padd.updateMatrixWorld(true); const L = padd.localToWorld(V(-0.069, -0.004, 0.045)), Rr = padd.localToWorld(V(0.074, -0.016, 0.052)), ax = V(0.25, 0.55, -0.8).normalize();
-      arm.grip(L, V(L.x - 0.13, L.y - 0.17, L.z + 0.2), ax, 0.021, 0.7); cast.grip(Rr, V(Rr.x + 0.16, Rr.y - 0.15, Rr.z + 0.2), V(-0.25, 0.55, -0.8).normalize(), 0.03, 0.42); };
+      holdController(padd, arm, cast); };
     S.par((function* () { for (; ;) { const dt = yield; up = Math.min(1, up + dt * 1.2); if (up >= 1) fumble += dt * 0.6; grips(); } })());
     grips();
     yield* S.shot([[-0.95, 1.2, -1.02], [-0.9, 1.0, -1.85], 42], [[-0.93, 1.2, -0.98], [-0.93, 0.86, -1.6], 44], 1.2);

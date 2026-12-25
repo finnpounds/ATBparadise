@@ -4,7 +4,7 @@ import * as world from './src/world.js';
 import { createBike, stepBike, NEUTRAL, cruisePedal, WHIP_AIR } from './src/physics.js';
 import { MAPS, OPEN, MAP_ID } from './src/maps.js';
 import { layUndergrowth } from './src/flora.js';
-import { slamBerms, lightBerms, calmBerms, skidBerms, flow } from './tools/slam.mjs';
+import { slamBerms, lightBerms, calmBerms, skidBerms, lineBerms, leaveBerms, flow } from './tools/slam.mjs';
 import * as U from './src/unlimited.js';
 import { freshWind, stepWind, windAt, exposure, fromWord } from './src/wind.js';
 import { stepWeather, forecast } from './src/weather.js';
@@ -526,6 +526,14 @@ if (world.LIFTS.length) {
       console.log(`A half-second skid in a berm at 29 km/h: kicks out ${mid('kick').toFixed(0)} degrees, back in line ${mid('back').toFixed(2)} s after, keeps ${Math.round(mid('keeps') * 100)}% of the speed`);
       expect(mid('keeps') > 0.85 && mid('kick') > 25 && mid('back') < 0.5, 'a little skid in a berm should kick the back out, come back in line and keep the speed');
     }
+  }
+  // Steering in one and out of one (Finn, 2026-12-25: "it's like hard to turn in the direction that you want to go"; in it "you should be able to steer up and down like a little bit ... but it should hold you").
+  if (BERMS.filter(b => b.p.length >= 12).length >= 12) {
+    const mid = a => [...a].sort((x, y) => x - y)[a.length >> 1], low = lineBerms(world, P, 8, 1), high = lineBerms(world, P, 8, -0.5), up = a => mid(a.filter(r => r.up !== null).map(r => r.up)), kept = a => a.filter(r => r.held).length / a.length;
+    const tight = mid(leaveBerms(world, P, 8, 0.6, 1, 4)), away = mid(leaveBerms(world, P, 8, 1, -1, 4));
+    console.log(`In a berm at 29 km/h the stick moves the bike ${(up(high) - up(low)).toFixed(1)} m up and down the bank, held on ${Math.round(100 * Math.min(kept(low), kept(high)))}% of them; leaving one, 0.6 s after the stick moves it has turned ${tight.toFixed(0)} degrees tighter or ${away.toFixed(0)} away`);
+    expect(up(high) - up(low) > 0.8 && Math.min(kept(low), kept(high)) > 0.8, 'a berm does not let the bike be steered up and down it, or does not hold it');
+    expect(tight > 20 && away > 15, 'leaving a berm the bike does not go where it is steered');
   }
   // Linked banks (Finn, 2026-12-24, of the desert: "super like swoopy ... with the banking mechanics just absolutely perfectly dialed"): whole lines from end to end, no
   // brakes, eyes on the line or the stick right over in every bend: nobody comes off, stops, crashes or hits a thing, and the speed carries.
@@ -6491,6 +6499,34 @@ if (!process.env.MAP) {
   expect(H.slotAt(8, 0.1, 0.1) === -1 && H.powerAt(0) === H.TAP && H.powerAt(H.FULL) === 1 && H.powerAt(9) === 1 && H.powerAt(0.3) < H.powerAt(0.5), 'quick hands: the throw or the wheel at rest is wrong');
   console.log(`Quick hands: ${shot} shots on foot all go where the crosshair is.`);
 }
+// His hands in the scenes of Second Best Day Ever (src/second/props.js createArm): the back of a hand turned outward is on its own side whichever way he faces,
+// a thumb is never on the wrong side of a left hand, no hold bends the wrist further than a wrist goes, and the forearm ends at the heel of the hand.
+if (!process.env.MAP) {
+  await drawn();
+  const was = globalThis.localStorage; globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };   // the story's save tidies up as it loads
+  const T = await import('three'), { createArm } = await import('./src/second/props.js').finally(() => { globalThis.localStorage = was; }), V = (x, y, z) => new T.Vector3(x, y, z), UP = V(0, 1, 0), bad = new Set(), X = V(0, 0, 0), Y = V(0, 0, 0), Z = V(0, 0, 0);
+  let holds = 0, worst = 0;
+  for (const s of [1, -1]) {
+    const arm = createArm(new T.Group(), { s }), axes = () => arm.hand.matrix.extractBasis(X, Y, Z), mirrored = () => { axes(); if (X.dot(Y.clone().cross(Z)) * -s < 0.99) bad.add('a hand with its thumb on the wrong side'); };
+    for (let i = 0; i < 16; i++) {
+      const turn = v => v.applyAxisAngle(UP, i / 16 * 2 * Math.PI), on = turn(V(s * 0.15, 1.2, 0.45)), elbow = turn(V(s * 0.35, 0.95, 0.12));
+      arm.set(on, elbow, 0.3, 0.2); mirrored();
+      if (Y.dot(turn(V(s, 0, 0))) < 0.5) bad.add('a hand turned over, facing some ways');
+      for (let a = 0; a < 12; a++) for (let e = -2; e <= 2; e++) {
+        const h = a / 12 * 2 * Math.PI, v = e * 0.6, axis = V(Math.cos(h) * Math.cos(v), Math.sin(v), Math.sin(h) * Math.cos(v));
+        arm.hide(); arm.grip(on, elbow, axis, 0.03); mirrored(); holds++;
+        const way = on.clone().sub(elbow).normalize(), side = X.clone().addScaledVector(way, -X.dot(way)).normalize(); if (Math.abs(way.dot(axis)) < 0.97 && UP.clone().addScaledVector(way, -way.y).normalize().dot(side) < (way.clone().cross(UP).dot(side) * s > 0 ? -0.9 : -0.55)) bad.add('a thumb turned round underneath');
+        worst = Math.max(worst, Math.abs(Math.asin(Math.max(-1, Math.min(1, on.clone().sub(elbow).normalize().dot(X))))));
+        const fore = arm.root.children[2], end = fore.position.clone().addScaledVector(UP.clone().applyQuaternion(fore.quaternion), fore.scale.y), heel = V(0, 0, 0).setFromMatrixPosition(arm.hand.matrix).addScaledVector(Z, -0.05);
+        if (end.distanceTo(heel) > 0.045) bad.add('a forearm that misses its hand');
+      }
+    }
+  }
+  if (worst > 0.9) bad.add(`a wrist bent ${Math.round(worst * 57.3)} degrees sideways`);
+  expect(!bad.size, `his hands: ${[...bad].join('; ')}`);
+  console.log(`\nHis hands: ${holds} holds, the wrist never over ${Math.round(worst * 57.3)} degrees to the side`);
+}
+
 // Your hands on what you aim (aimhands.js), here since it needs three: nothing jumps through the draw, the reload, the lever and the
 // pump, and what shows of each arm is no longer than an arm (a bow is held out on a straight one). Same on every map.
 if (!process.env.MAP) {
