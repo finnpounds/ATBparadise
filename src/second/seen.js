@@ -16,7 +16,7 @@ export const STEPS = {
   somebody: [['link', 'The link'], ['pond', 'Somebody by the pond'], ['three', 'Three of them'], ['trash', 'Trash night'], ['statues', 'Gone to dinner'], ['lanterns', 'Lantern Wood'], ['days'], ['picnic', 'The picnic'], ['sundown', 'Four minutes'],
     ['nextdoor', 'Next door'], ['drop', 'The kendama'], ['ten', 'Ten o’clock']],
   fine: [['limit', 'The limit'], ['broken', 'What he finds'], ...[1, 2, 3, 4, 5, 6, 7].flatMap(i => [[`out${i}`], [`mend${i}`]]), ['gate', 'The gate'], ['roof', 'The station roof'], ['trash', 'The real gate'], ['morning']],
-  january: [['ask', 'He asks for seasons'], ['january', 'January, in shorts'], ['lifts'], ['up'], ['sunset', 'Dinner at the top hut']],
+  january: [['ask', 'He asks for the seasons back'], ['january', 'January, in shorts'], ['lifts'], ['up'], ['sunset', 'Dinner at the top hut']],
   cut: [['night'], ['cut', 'The power cut'], ['ride', 'The ride home'], ['window', 'The window'], ['wake', 'The keyboard'], ['smoke', 'Out for a smoke'], ['morning', 'The morning after']],
   nottoday: [['window', 'His window'], ['there'], ['top', 'The top of the corner'], ['first', 'That evening']],
   best: [['hand', 'The cast comes off'], ['street', 'Down the street'], ['lake', 'The lake'], ['disc', 'One disc, right-handed'], ['sky', 'The evening'], ['corner', 'The corner, again'], ['end', 'Who is still there'], ['open']],

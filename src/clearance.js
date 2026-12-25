@@ -269,6 +269,11 @@ export function plateAt(p) {
 // The tree a plate is nailed to: the nearest. Only that one is kept for it, another whose leaves come down over the plate is not.
 const holds = p => world.TREES.reduce((m, t) => { const d = Math.hypot(p.x - t[0], p.z - t[1]); return d < m[0] ? [d, t] : m; }, [1.5, null])[1];
 const nailing = () => { const kept = new Set(world.PLATES.map(holds)); return t => kept.has(t); };
+// How far out a tree is drawn at each height: (metres over its foot) => metres from its middle, under 0 past its top (sightlines.js).
+export function crownOf(t) {
+  const { P, y, w, h } = sizeOf(t);
+  return { y, tall: P[P.length - 1][0] * h, wide: Math.max(...P.map(q => q[1])) * w, at: up => up < 0 ? w * P[0][1] : reachAt(P, up / h) * w };
+}
 
 // A boulder a tree's trunk comes up through (as main.js draws it: a ball 1.15 r out, its middle a third of its height up). One lying against a tree is as it should be.
 function inRock() {

@@ -50,6 +50,7 @@ import { stockUp } from './unlimited.js';
 import { wear, knock, wearOff, trickPay, COFFEE_LASTS, tradeIn } from './economy.js';
 import * as drops from './drops.js';
 import { FED_POWER, SMOKES } from './snacks.js';
+import { clearSights } from './sightlines.js';
 import { MAP_ID, MAPS, OPEN, SAVE_TAG, TEST, CAME_FROM, mapKey, chooseMap, SECOND, AGAIN } from './maps.js';
 import { choose } from './cloud.js';
 import { seen as storySeen } from './second/save.js';
@@ -242,7 +243,7 @@ layFloors();             // and now that nothing more is to be placed, what is b
 layBogs();               // the cranberry beds, on ground nothing else wanted (bogland.js)
 layForage();             // and what there is to pick by the trails, on ground that is still open (forage.js)
 layRing();               // the fairy ring's own ground (fairyring.js)
-if (SECOND) (await import('./second/sights.js')).clearSights(world, MAP_ID);   // nothing in front of the story's cameras (second/sights.js)
+clearSights(MAP_ID, SECOND);   // and whatever still grows in front of a cutscene comes out (sightlines.js)
 
 const bareAt = (x, z) => world.height(x, z, false);   // the ground under any floor: what a platform, a porch or a dock is drawn from
 
@@ -4074,6 +4075,8 @@ function placeOnFoot(x, z) {
   if (small) return tiny(small);
   if (taught) return put(taught.name, taught.say, taught.go);
   if (school?.yardHere(x, z)) return put('Your apple tree', 'looks it over', () => openTree(true));
+  const last = second?.last;                           // the story's own way out, when nothing else is here (outdoors.js D.last); by the bike the button gets on it
+  if (last && Math.hypot(bike.x - x, bike.z - z) > 2.6) return put('', last.words, last.go);
   return null;
 }
 function hangDone(r, result) {
@@ -6005,6 +6008,7 @@ function offersHere() {
   const wade = repairs.spotAt(state, bike.x, bike.z, 4)?.foot;   // a job done on foot here (a plank in the shallows): hopping off is what you came for, not fishing
   if (slow && school?.yardHere(bike.x, bike.z)) add('look over your apple tree', () => openTree(true), { note: 'Everything there is to learn, an apple each', direct: true });
   all.push(...activities.offers().filter(o => o.card || !(lines.length || wade || learning(state))));   // nor in the first lessons
+  if (slow && second?.last) add(second.last.words, second.last.go);
   const big = all.length;
   if (by) add(`hang out with ${by.name}`, () => hangOut(by), { small: true });
   if (taught) add(taught.label, taught.go, { small: true });

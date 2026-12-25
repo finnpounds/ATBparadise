@@ -5609,6 +5609,15 @@ if (MAP_ID === 'homespoke') {
   const twice = names.filter((n, i) => names.indexOf(n) !== i);
   expect(names.length > 40 && !twice.length, `sound.js: ${names.length} sounds found, named twice: ${twice.join(', ')}`);
 }
+// A material with a shader of its own still has to be handed the island's light (sky.js), or no mist or haze reaches it (Finn, 2026-12-25: stone walls and fences "look like they're floating").
+{
+  const fs = await import('node:fs'), src = new URL('./src/', import.meta.url), dark = [];
+  for (const f of fs.readdirSync(src, { recursive: true }).filter(f => f.endsWith('.js'))) {
+    const lines = fs.readFileSync(new URL(f, src), 'utf8').split('\n');
+    lines.forEach((l, i) => { if (/\.onBeforeCompile = (function|\(?\w+(, \w+)*\)? =>)/.test(l) && !/LIGHT|prototype\.onBeforeCompile\.call|patch\?*\.?\(?/.test(lines.slice(i, i + 4).join(' ').replace(/.*?onBeforeCompile = /, ''))) dark.push(`${f}:${i + 1}`); });
+  }
+  expect(!dark.length, `a shader without the island's light, so no mist on it: ${dark.join(', ')}`);
+}
 // One audio context for the whole page (soundwake.js): Safari keeps each new one silent until a key or a click, and a controller's buttons are neither.
 {
   const fs = await import('node:fs'), src = new URL('./src/', import.meta.url), made = fs.readdirSync(src, { recursive: true }).filter(f => f.endsWith('.js') && /new (window\.)?AudioContext\b/.test(fs.readFileSync(new URL(f, src), 'utf8')));
@@ -6249,7 +6258,7 @@ if (MAP_ID === 'fourwinds') {
     const Fi = await import('./src/fishing.js');
     for (const [x, z] of [[-384, 440], [-386, 440], [-382, 440], [-384, 445], [-380, 440], [-378, 436]]) { const c = Fi.bankNear(x, z), f = c && Fi.faceWater(c, 24); expect(f && Fi.openWater(f, f.yaw, 24) >= 14, `fishing: from ${x}, ${z}, by the Captain at the harbor, there is no room to cast`); }
   }
-  (await import('./src/bogland.js')).layBogs(); (await import('./src/forage.js')).layForage(); (await import('./src/secrets.js')).layRing();   // and what there is to pick, on what is left open (main.js does this last too)
+  (await import('./src/bogland.js')).layBogs(); (await import('./src/forage.js')).layForage(); (await import('./src/secrets.js')).layRing(); (await import('./src/sightlines.js')).clearSights(MAP_ID);   // and what there is to pick, on what is left open (main.js does this last too)
   expect(count('porch') === 2 * world.BUILDINGS.filter(b => b.porch).length && count('ramp') === world.GLIDERS.length && count('helipad') === (world.HELIPAD ? 1 : 0) + world.FAR.filter(h => h.kind !== 'dock').length
     && count('lift') === world.LIFTS.filter(l => world.liftKind(l) !== 'cable').reduce((n, l) => n + (l.stops?.length ?? 0), 0) && (!STATION || STATION.depot || count('station') > 4), 'a porch, ramp, pad, lift station or platform has no floor');
   const top = f => Math.max(...floors.filter(g => Math.hypot(...[g.x - f.x, g.z - f.z]) < 14 && world.onFloor(f.x, f.z) && inFloor(g, f.x, f.z)).map(g => g.y)), tried = {};

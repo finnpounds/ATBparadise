@@ -2,6 +2,7 @@
 // is indoors. A quiet copy of the first day (day.js), then the evening, with the whole of the last sky (lastsky.js) over it, and the corner. Nothing here is
 // the game until the very end: no names over heads, no HUD. docs/second.md, "What carries over".
 import * as THREE from 'three';
+import { START } from '../apparel.js';
 import { solid, theCat, createArm, laptop, scrawl, B, C } from './props.js';
 import { TOWN, FRIEND, MADE, CITY } from './cast.js';
 import { HIS_BIKE, HIS, FLOOR } from './home.js';
@@ -54,7 +55,10 @@ export function steps(D) {
   // Where a core was thrown in the game, in July (chapter 6), there is a small apple tree in the real one (appletree.js). Nobody says so.
   const apples = () => window.appletree?.on(noted('core') ?? null);
   const { S, P, lerp, clamp, wrap, height, off, ground, input, sound, scene, camera, clock, b, toward } = D;
-  const april = (hour, wind = 6) => { apples(); clock(hour); D.host.month(APRIL); D.sky('fair', { wind }); };
+  // Out in the real spring he is in his own things again, not what he put on in the game's January: no mittens, no long trousers. But the coat he took off Murph's rack is on him. Nobody says so.
+  // (Finn wasn't sure which way it should go. For none of it: 'none' for the coat here.)
+  let dressed = false; const dress = () => { if (dressed) return; dressed = true; HIS.kit = { ...START, over: noted('coat') ?? 'none' }; D.state.kit = { ...HIS.kit }; D.host.refit(); D.dress({ ...D.build }); };
+  const april = (hour, wind = 6) => { dress(); apples(); clock(hour); D.host.month(APRIL); D.sky('fair', { wind }); };
   const buzz = (o = D) => { const { sound, input } = o; sound.tone({ type: 'square', freq: 92, len: 0.16, vol: 0.05 }); sound.tone({ type: 'square', freq: 92, at: 0.24, len: 0.16, vol: 0.05 }); input.rumble(0.15, 0.3, 160); };
   const armed = o => { const a = createArm(scene, o); a.root.traverse(q => { q.frustumCulled = false; }); return a; };
 
