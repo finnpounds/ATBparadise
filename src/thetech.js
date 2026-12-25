@@ -17,6 +17,7 @@ import { machine, PLACES } from './machines.js';
 import { DRAWS, STORY_DRAWS, posts } from './drawbridges.js';
 import { steps, clear, offDeck, J, handOver, lend, hasTrade } from './workorder.js';
 import { LINES, PAIRS, CARDS } from './wrenchberglines.js';
+import { FORK } from './longway.js';
 
 const HERE = MAP_ID === 'wheelhouse';
 const kept = new Map();
@@ -54,7 +55,7 @@ const SHOP = once('shop', () => { const q = PLACES.hardware; return q ? by(q.at[
 const WORKS = part('ironworks', 'hammer', () => by(-330, -188, 0, 14)), WORKS_BACK = part('ironworks', 'bellows', () => by(-343, -205, 0, 12)), BREWERY = spot(-425, -93, 0, 12), FARM = spot(-486, 250, 0, 12);
 const SPRING = spot(-405, -142, 0, 18), MILL = part('river-mill', 'gear', () => by(-315, -131, 4, 12)), PUMP = part('weed-farm', 'pump', () => by(-514, 262, 0, 12)), BAR = spot(-334, 74, 0, 10);
 const LAMP = part('lighthouse', 'lamp', () => by(768, 120, 4, 14)), ROCKS = spot(722, 99, 4, 16), KIOSK = spot(-153.5, -242.9, 2, 10), LANTERN_HUT = spot(47, 463, 2, 10);
-const STORE = 'Loose Screw Depot', FIRST = MAPS.tutorial.name, TOWN = MAPS.wheelhouse.name, BIG = MAPS.fourwinds.name;   // Wendell's hardware store (a working name), and what the starting island is called
+const STORE = 'Loose Screw Depot', FIRST = MAPS.tutorial.name, TOWN = MAPS.wheelhouse.name, LOCH = MAPS.highland.name, CHAIN = MAPS.bridges.name;   // Wendell's hardware store (a working name), and what the starting island is called
 const WENDELL = { name: 'Wendell', where: () => SHOP(), bag: ['spanners', 'pipe', 'cable', 'press'] };
 const order = steps(WENDELL);
 const wen = 'Wendell';
@@ -400,9 +401,9 @@ export const THE_TECH = {
   after: !HERE ? [] : [
     { id: 'wendell', who: wen, chapter: 'The way on', goal: 'Back to Wendell on Main Street', where: () => SHOP(), near: () => SHOP(), pay: 10,
       say: `I saw it from the shop. Went right across the ceiling. I've not looked at that ceiling in years. Come by when you're passing. There's a letter, and a paint job, if you want one.`,
-      then: (s, ev) => { s.chapter = 3; ev.push({ kind: 'say', who: wen, chapter: '', goal: 'The Clock', text: `“Dear Tech. There is a clock on the big island, at Hollis. It has been ten past four there for some time. No rush.” That's you, then. They all go, the good ones. No, it's all right. The lifts are running. I'm going to go up one.` }); } },
-    ...(STATION ? [{ id: 'onward', who: wen, goal: `The train to ${BIG}, at ${STATION.name}`, where: () => STATION, near: () => STATION, reach: 7,
-      say: `The big island. ${BIG}, they call it. It's got the lot: mountains, desert, a square with a clock in it. The train goes when you do. If you've left anything on the board here, it'll keep. It's kept this long.` }] : [])],
+      then: (s, ev) => { s.chapter = FORK; ev.push({ kind: 'say', who: wen, chapter: '', goal: 'Two postcards', text: `They're for you, both of them. One's from ${LOCH} and it's wet. One's from ${CHAIN} and it's got jam on it. They both say “no hurry”. I'd do whichever you're nearest, but you're the same from both, I measured. That's you, then. They all go, the good ones. No, it's all right. The lifts are running. I'm going to go up one.` }); } },
+    ...(STATION ? [{ id: 'onward', who: wen, goal: `To ${LOCH} or ${CHAIN}, from ${STATION.name}`, where: () => STATION, near: () => STATION, reach: 7,
+      say: `${LOCH}'s heather, and stones, and wind. It's got a lot of wind. ${CHAIN}'s barns and bridges and pie, with water in between. You'll want to see both, and it doesn't mind which you see first. If you've left anything on the board here, it'll keep. It's kept this long.` }] : [])],
   last: { who: wen, chapter: 'The board is empty', goal: `Everything in ${TOWN} goes round`, say: `That's the board. I've turned it over. It's got a picture on the back, a boat. I never knew that. Well. Go for a ride.` },
   // The machines (machines.js) each order has stopped, besides its lifts.
   machines: { 'pier-station': 'metro', 'fog-shore-station': 'metro', 'lantern-shore-station': 'metro', 'lighthouse-station': 'metro', 'river-mill': 'mill', brewery: 'spring', ironworks: 'works', 'weed-farm': 'farm', lighthouse: 'light' },

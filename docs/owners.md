@@ -119,7 +119,9 @@ Not yet judged by Finn: any of it. Played by a bot and looked at headless only: 
 The bike has stood against an apple tree since 2007 (`orchard.js`; its place is `tree` in `places.js`). Nine steps: a look round, dry grass, yellow cloth tape, mud, three eggs and a storm, worms, the first flights, the river in the evening, four years going by.
 
 - **Nobody says a word in it**, and the hints are only what is on the button. Keep it so.
-- Flying (`fly` in `robin.js`): the stick turns her and takes her up and down, a press is a burst of wings, and left alone she makes for the light she is after. She cannot crash and nothing can be failed. `D.bird` is her, for tests.
+- Flying (`fly` in `robin.js`) is the hang glider's (Finn, 2026-12-25: "the bird controls should be the same as the glider controls -- invert going up and down on the stick and flight movement"). It runs `stepGlide` of `flight.js` with a wing her size (`WING`): the stick banks
+  her, forward dives and gains speed, back swoops up and spends it. A change to how the glider flies changes her too. What is hers besides: she holds her height hands off, goes on climbing slowly while the stick is back, and a press is a burst of wings.
+  Left alone, or 7 s after the last light, she makes for the next by herself, and close to one she helps. She cannot crash and nothing can be failed. The numbers are guesses, not felt by Finn. `D.bird` is her, for tests.
 - The bike comes out of it with a foot scratched under the cranks (`foot` in `marks.js`). The nest stays, with a strand of the tape in it, and is there in 2026.
 - In the last step the month changes about eight times a second, not every frame: every frame is far too much for the land to be dressed again.
 

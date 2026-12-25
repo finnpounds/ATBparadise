@@ -67,17 +67,18 @@ export const mayLeave = (s, here) => !PASS_NEEDED.has(here) || !!s.pass;
 // opens it, for an island with no chapter of its own: the one that gets its boat or train going. when: what it waits for, in words.
 // An island once open, or once been to, stays open (state.isles, the rider's save), so the way back is never shut.
 const CLOCK = `Opens when the town clock on ${MAPS.fourwinds.name} is going again`;
+const AFTER = `Opens when the work on ${MAPS.wheelhouse.name} is done`;   // the first fork, either first (longway.js FORK)
 export const OPENS = {
   tutorial: { chapter: 1 },
   wheelhouse: { chapter: 2, when: `Opens when the work on ${MAPS.tutorial.name} is done` },
-  fourwinds: { chapter: 3, when: `Opens when the work on ${MAPS.wheelhouse.name} is done` },
+  fourwinds: { chapter: 3, when: `Opens when the work on ${MAPS.highland.name} and ${MAPS.bridges.name} is done` },
   ridgegap: { chapter: 3, order: 'rack', when: `Opens when the Nordkette Rack Railway runs again on ${MAPS.fourwinds.name}` },
   volcano: { chapter: 3, order: 'tunnel', when: `Opens when the Shiosai Line runs again on ${MAPS.fourwinds.name}` },
   fattire: { chapter: 3, order: 'tunnel', when: `Opens when the Shiosai Line runs again on ${MAPS.fourwinds.name}` },
   paradise: { chapter: 3, order: 'light', when: `Opens when the Headlands Rack Railway runs again on ${MAPS.fourwinds.name}` },
   driftless: { chapter: 3, order: 'bay', when: `Opens when the Headlands Bridge lifts for boats again on ${MAPS.fourwinds.name}` },
   fellsisland: { chapter: 3, order: 'ferry', when: `Opens when the Driftwood Ferry runs again on ${MAPS.fourwinds.name}` },
-  highland: { chapter: 4, when: CLOCK }, bridges: { chapter: 4, when: CLOCK }, strade: { chapter: 4, when: CLOCK }, redwood: { chapter: 4, when: CLOCK },
+  highland: { chapter: 2.5, when: AFTER }, bridges: { chapter: 2.5, when: AFTER }, strade: { chapter: 4, when: CLOCK }, redwood: { chapter: 4, when: CLOCK },
 };
 const chapterOf = s => Math.max(1, s.chapter || 1);
 // story: is this a story game (loot.js story). done: the repairs done on Four Winds.

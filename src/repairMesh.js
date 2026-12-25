@@ -12,6 +12,7 @@ import { spread } from './bestride.js';
 import { CHAPTER, fixed, on, orderBook, partOf, murph, leavings, rubbish, props, smalls, kits } from './repairs.js';
 import { westBench, DEPOT } from './firstday.js';
 import { TRAIN } from './scenes.js';
+import { shelf } from './cups.js';
 import { createLongway } from './longwayMesh.js';
 import { createWren } from './wrenMesh.js';
 
@@ -168,9 +169,9 @@ function recumbent() {
 
 export function createRepairMesh({ scene, state, litterMesh }) {
   const R = world.REPAIRS ?? {};
-  const show = { door: null, tick: null, lamps: null, signal: null, lift: null, clock: null, wren: null };      // what a cutscene has them do meanwhile (scenes.js); null: as they are
+  const show = { door: null, tick: null, lamps: null, signal: null, lift: null, clock: null, wren: null, cups: null, turn: null, handset: null };      // what a cutscene has them do meanwhile (scenes.js); null: as they are
   if (!CHAPTER) return { frame() {}, show };
-  const all = [], lamps = [], signs = [], planks = [];
+  const all = [], lamps = [], signs = [], posts = [], planks = [];
   const put = (q, g, y = top(q.x, q.z)) => { g.position.set(q.x, y, q.z); g.rotation.y = q.yaw ?? 0; scene.add(g); all.push(g); return g; };
   const two = (q, shut, open) => { const a = put(q, shut), b = put(q, open); return ok => { a.visible = !ok; b.visible = ok; }; };
 
@@ -188,6 +189,19 @@ export function createRepairMesh({ scene, state, litterMesh }) {
   const wall = R.shed && put(R.shed, group(g => { box(g, 1.5, 0.84, 0.03, 0xa87b4f, 2.35, 1.56, 0.06); }, g => { for (let i = 0; i < 8; i++) box(g, 0.27, 0.32, 0.01, 0xf6f1e2, 1.83 + (i % 4) * 0.345, 1.75 - (i >> 2) * 0.385, 0.082, 0, 0, (i * 7 % 5 - 2) * 0.03); }));
   const stamps = !wall ? [] : Array.from({ length: 8 }, (_, i) => { const x = 1.83 + (i % 4) * 0.345, y = 1.73 - (i >> 2) * 0.385, m = group(g => { box(g, 0.035, 0.1, 0.012, 0x2f8a4f, x - 0.045, y - 0.02, 0.092, 0, 0, 0.75); box(g, 0.035, 0.2, 0.012, 0x2f8a4f, x + 0.035, y + 0.02, 0.092, 0, 0, -0.6); }); wall.add(m); return m; });
 
+  // The shelf of cups over the milk crates (cups.js): one for each repair somebody had a cup of tea over, here or on another island, and one more. Nine to a shelf, the next shelf over it.
+  const rack = R.shed && new THREE.Group(), hung = [];
+  const cupsOut = (done, far) => {
+    const list = shelf(done, state.work?.cup, far), key = list.length; if (rack.userData.n === key) return; rack.userData.n = key;
+    for (const m of hung.splice(0)) { m.removeFromParent(); m.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); }
+    rack.visible = key > 0; if (!key) return;
+    const g = group(k => { for (let r = 0; r < list.length; r += 9) { const y = r / 9 * 0.2; box(k, 1.02, 0.025, 0.15, WOOD, 0, y, 0); for (const s of [-0.4, 0.4]) box(k, 0.025, 0.11, 0.11, POST, s, y - 0.065, -0.015); } }, k => list.forEach((c, i) => {
+      const x = 0.44 - i % 9 * 0.11, up = Math.floor(i / 9) * 0.2; rod(k, 0.039, 0.085, c.color, x, up + 0.055, 0.01, 0, 0, 12); rod(k, 0.0345, 0.004, 0x5a4636, x, up + 0.0975, 0.01, 0, 0, 12); if (c.rim) rod(k, 0.0405, 0.009, c.rim, x, up + 0.094, 0.01, 0, 0, 12); if (c.band) rod(k, 0.0402, 0.017, c.band, x, up + 0.056, 0.01, 0, 0, 12); if (c.rim) rod(k, 0.036, 0.012, 0x5a4636, x, up + 0.094, 0.01, 0, 0, 12);
+      box(k, 0.01, 0.045, 0.012, c.color, x, up + 0.055, 0.071, 0, 0, 0); for (const y of [0.036, 0.074]) box(k, 0.01, 0.01, 0.03, c.color, x, up + y, 0.06); }));
+    rack.add(g); hung.push(g);
+  };
+  if (rack) { const [x, z] = world.GARAGE.shed.bench, [fx, fz] = world.GARAGE.face; rack.position.set(x - fz * 1.38 - fx * 0.3, world.height(x, z) + 1.3, z + fx * 1.38 - fz * 0.3); rack.rotation.y = Math.atan2(fx, fz); rack.visible = false; scene.add(rack); }
+
   // The public repair stand, over on its side or bolted up, its tray on the pole and a pump beside it.
   const rig = g => { g.add(buildStand()); box(g, 0.3, 0.04, 0.2, 0x8d9299, 0.36, 0.95, -0.03); };
   const stand = R.stand && two(R.stand, group(g => { const s = new THREE.Group(); rig(s); s.rotation.z = -Math.PI / 2 + 0.06; s.position.set(-0.6, 0.36, 0); g.add(s); for (let i = 0; i < 3; i++) rod(g, 0.018, 0.05, 0xb9bec4, 0.5 + i * 0.13, 0.02, 0.2 - i * 0.17, 1.4); }),
@@ -203,13 +217,13 @@ export function createRepairMesh({ scene, state, litterMesh }) {
     lamps.push({ bulb, h, pool });
     world.addSolid(q.x, q.z, 1, 0, 0.08, 0.08);
   }
-  // The trail signs: on the grass, or stood up.
+  // The trail signs: on the grass, or stood up. Pointed at one end: they say which way.
   for (const q of R.signs ?? []) {
-    const make = () => { const g = new THREE.Group(), b = words(q.name, 1.5, 0.34); g.add(group(k => { rod(k, 0.06, 1.9, POST, 0, 0.95, 0); box(k, 1.56, 0.4, 0.05, WOOD, 0, 1.62, 0.07); })); b.position.set(0, 1.62, 0.105); g.add(b); return g; };
+    const make = () => { const g = new THREE.Group(), b = words(q.name, 1.5, 0.34); g.add(group(k => { rod(k, 0.06, 1.9, POST, 0, 0.95, 0); box(k, 1.56, 0.4, 0.05, WOOD, 0, 1.62, 0.07); box(k, 0.283, 0.283, 0.05, WOOD, 0.78, 1.62, 0.07, 0, 0, Math.PI / 4); })); b.position.set(0, 1.62, 0.105); g.add(b); return g; };
     const up = put(q, make()), down = put(q, new THREE.Group()), lying = make();
     lying.rotation.set(-Math.PI / 2 + 0.08, 0, 0.5); lying.position.y = 0.07;
     down.add(lying);
-    signs.push(ok => { up.visible = ok; down.visible = !ok; });
+    signs.push(ok => { up.visible = ok; down.visible = !ok; }); posts.push(up);
   }
   // The planks, floating in the shallows, and the one on your shoulder.
   for (const q of R.planks ?? []) { const g = put(q, plank(), top(q.x, q.z) + 0.02); planks.push(g); g.userData.y = g.position.y; }
@@ -220,7 +234,7 @@ export function createRepairMesh({ scene, state, litterMesh }) {
     box(g, 1, 0.1, 1, 0x8f8a7e, 0, 0.05, 0); box(g, 1.08, 0.16, 1.08, GREEN, 0, 2.4, 0); box(g, 0.8, 0.1, 0.8, GREEN, 0, 2.52, 0);
     for (const x of [-0.45, 0.45]) for (const z of [-0.45, 0.45]) box(g, 0.09, 2.3, 0.09, GREEN, x, 1.2, z);
     for (const y of [0.35, 0.95, 1.55, 2.1]) { box(g, 0.86, 0.05, 0.04, CREAM, 0, y, -0.45); for (const s of [-1, 1]) box(g, 0.04, 0.05, 0.86, CREAM, s * 0.45, y, 0); }
-    box(g, 0.34, 0.46, 0.14, IRON, 0, 1.35, -0.36); box(g, 0.2, 0.16, 0.02, 0xc9ced3, 0.03, 1.3, -0.28); box(g, 0.05, 0.05, 0.08, 0xc9ced3, -0.12, 1.5, -0.27);
+    box(g, 0.34, 0.46, 0.14, IRON, 0, 1.35, -0.36); box(g, 0.2, 0.07, 0.02, 0xc9ced3, 0.03, 1.21, -0.28); rod(g, 0.092, 0.012, CREAM, 0.045, 1.42, -0.285, Math.PI / 2, 0, 22); rod(g, 0.034, 0.02, 0xc9a24a, 0.045, 1.42, -0.283, Math.PI / 2, 0, 14); for (let i = 0; i < 10; i++) { const a = 0.9 + i * 0.52; rod(g, 0.0125, 0.004, IRON, 0.045 + Math.sin(a) * 0.066, 1.42 + Math.cos(a) * 0.066, -0.2775, Math.PI / 2, 0, 8); } box(g, 0.05, 0.05, 0.08, 0xc9ced3, -0.12, 1.5, -0.27);
   }));
   const handset = booth && group(g => { box(g, 0.05, 0.24, 0.05, 0x141416, -0.12, 1.42, -0.2); for (const y of [1.32, 1.52]) box(g, 0.07, 0.06, 0.08, 0x141416, -0.12, y, -0.22); });
   const wire = booth && group(g => { rod(g, 0.008, 0.45, 0x141416, -0.08, 1.02, -0.26, 0.1, 0, 5); });
@@ -324,6 +338,7 @@ export function createRepairMesh({ scene, state, litterMesh }) {
   function dress() {
     const p = id => on(state) ? partOf(state, id) : {}, ok = id => fixed(state, id);
     shed?.(ok('shed'));
+    if (rack) cupsOut(show.cups ?? (on(state) ? state.work.done : []), state.cups);
     if (wall) { const book = orderBook(state); wall.visible = book.length > 0 && ok('shed'); stamps.forEach((m, i) => { m.visible = !!book[i]?.done; }); }
     stand?.(ok('stand') || !!p('stand').up);
     signs.forEach((f, i) => f(ok('signs') || (p('signs').had ?? []).includes(i)));
@@ -344,10 +359,12 @@ export function createRepairMesh({ scene, state, litterMesh }) {
     // dark: 0 by day to 1 at night; walker: you on foot, or null. cam: where the camera is.
     frame(t, dark, walker, cam) {
       const key = on(state) ? JSON.stringify([state.work.done, state.work.part, state.work.murph, state.work.came, state.work.left, state.work.tidy, state.work.pages, state.work.drawer, state.side?.done, spread.at]) : `-${spread.at}`;
-      const over = show.door != null || show.signal != null;
+      const over = show.door != null || show.signal != null || show.cups != null || show.handset != null;
       if (key !== was || over || shown) { was = key; dress(); shown = over; }
       if (show.door != null) { shed?.(true, show.door); if (wall) { wall.visible = true; stamps[0].visible = (show.tick ?? 1) > 0.5; } }
       if (show.signal != null && signal) for (const m of [eye, shine]) m.material.color.setHex(show.signal ? 0x39e07a : 0xff3322);
+      posts.forEach((g, i) => { g.rotation.y = R.signs[i].yaw + (show.turn?.[0] === i ? show.turn[1] : 0); });
+      if (handset && show.handset != null) handset.visible = show.handset;
       tell();
       island?.(t, dark, cam);
       wren?.frame(t, walker, cam, show.wren);

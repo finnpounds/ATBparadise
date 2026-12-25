@@ -56,7 +56,7 @@ Hang glider, helicopter, paraglider.
 - The cat takes the helicopter (Finn, 2026-12-24: "The cat taking the helicopter is great"; `src/helicat.js`). One call in 15 (a guess), when it sets off from its pad or the sea, the ginger cat is sat in the passenger seat. It looks at you as you come up, meows once, flies along with you, lies flat
   in a hard turn, and is there till the helicopter goes away. Nothing on screen mentions it. Not in the story Second Best Day Ever until that is over (asked for by the story's thread). `?test&helicat` puts it in every time. 11 draw calls at most, only while it is in there.
 - The paraglider (Finn, 2026-12-21: "jump off something and paraglide, or like set up the paraglider ... maybe it has something to do with wind ... it could just like
-  pop up and then just catch and go ... buttons for like land on bike versus land on foot"). Everyone has one from the start, on every map: 🪂 on the hotbar and in the bag. R2, F or a
+  pop up and then just catch and go ... buttons for like land on bike versus land on foot"). Everyone has one from the start, on every map (but in a story game, where Loch Ring gives it to you: story.md, "The forks"): 🪂 on the hotbar and in the bag. R2, F or a
   click opens it: on the ground you run a few steps as the wing comes up, off an edge or a jump it catches at once. It is tried first by flying it (`tryPara`: five
   headings within 30 degrees, hands off): under five seconds in the air (`FLIES`) it says no and why, and the chip says when it would go. Still air wants about a 10% slope falling away ahead, a
   5 m/s headwind 8% and a bigger kick up. 37 km/h and 9 to 1 hands off; stick forward faster, back the brakes (a soft landing low down), left and right turn; the hang glider's ridge
