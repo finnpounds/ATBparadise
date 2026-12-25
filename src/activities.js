@@ -3422,7 +3422,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     // Your eyes, looking down at your hand, and up a little after what flies.
     const up = flying ? Math.max(0, (tamaHeld ? k.y : k.y + mode.dy) - 0.08) * 0.85 : 0;
     mode.camUp += (up - mode.camUp) * Math.min(1, 6 * dt);
-    const eye = hf(me.position, [0, 1.62, 0]), focus = hf(H0, [-0.04 - 0.05 * mode.withYou, 0.1 + mode.camUp + 0.09 * mode.withYou, 0.05]);   // in a circle, up a little to have them in view
+    const eye = hf(me.position, [0, 1.62 + mode.eye, 0]), focus = hf(H0, [-0.04 - 0.05 * mode.withYou, 0.1 + mode.camUp + mode.eye + 0.09 * mode.withYou, 0.05]);   // in a circle, up a little to have them in view
     if (mode.shake > 0) { mode.shake -= dt; eye.addScaledVector(R, (Math.random() - 0.5) * 0.012).addScaledVector(U, (Math.random() - 0.5) * 0.012); }
     if (mode.watch) { const c = hf(me.position, [0.75, 1.62, 1.75]); follow(c.x, c.y, c.z, hf(H0, [0, 0.1 + mode.camUp, 0]), dt); }   // a friend's go, from beside them
     else follow(eye.x, eye.y, eye.z, focus, dt);

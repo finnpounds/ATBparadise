@@ -6550,6 +6550,17 @@ if (!process.env.MAP) {
   }
   const k = KD.createKendama({ rand: () => 0.5 }), S = kenPose(), at = new T.Vector3(); let K;
   for (let i = 0; i < 180; i++) { k.step(1 / 60, { x: 0, y: 1, toss: i === 60, flip: false, alt: false }); K = poseKen(k, S, at, 0.7, 1 / 60); }
+  // The hand gives with a catch, the same at any frame rate, and never jumps, in a long moshikame too.
+  const { kenEvent, GIVE } = await import('./src/kenMesh.js'), gives = [30, 60, 120].map(fps => {
+    const g = KD.createKendama({ rand: () => 0.5 }), G = kenPose(); let low = 0, last = null, fast = 0;
+    for (let i = 0; i < fps * 6; i++) {
+      for (const e of g.step(1 / fps, { x: 0, y: g.state === 'on_big' ? 1 : 0, toss: i > fps && g.phase === 'rest', flip: false, alt: false })) kenEvent(e, g, G);
+      const P = poseKen(g, G, at, 0, 1 / fps), y = P.H.y - P.H0.y; if (last !== null) fast = Math.max(fast, Math.abs(y - last) * fps); last = y; low = Math.min(low, y);
+    }
+    return { low, fast };
+  });
+  console.log(`  a catch: the hand sinks ${gives.map(g => (g.low * -39.37).toFixed(1)).join(', ')} in at 30, 60 and 120 frames a second, ${Math.max(...gives.map(g => g.fast)).toFixed(1)} m/s at most`);
+  expect(gives.every(g => g.low < -0.03 && g.low > -GIVE.most && g.fast < 2), 'kendama: the hand does not give with a catch, or jumps');
   const spike = new T.Vector3(0, 1, 0).applyQuaternion(K.kenQ), big = new T.Vector3(-1, 0, 0).applyQuaternion(K.kenQ).dot(K.R);
   console.log(`  the wrist: ${ways.length} changes go either way round, ${jumps.length} jump; base cup has its spike ${spike.y < -0.99 ? 'down' : 'up'}, the big cup ${big > 0.9 ? 'on the thumb side' : 'elsewhere'}, the palm ${K.palm.y.y < 0 ? 'up' : 'down'}`);
   expect(!ways.length && !jumps.length, `kendama: the ken goes round as you happen to face, or jumps: ${[...ways, ...new Set(jumps)]}`);

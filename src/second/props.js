@@ -403,7 +403,7 @@ export function createDama(scene, { sound, colour = 0xc23a3a, arm, hand, rand, m
       S.camUp += (up - S.camUp) * Math.min(1, 6 * dt); S.shake = Math.max(0, S.shake - dt);
       return events;
     },
-    eyes(at) { const { hf, H0 } = D.K; return [hf(at, [0, 1.62, 0]), hf(H0, [lefty ? 0.04 : -0.04, 0.1 + S.camUp, 0.05])]; },
+    eyes(at) { const { hf, H0 } = D.K; return [hf(at, [0, 1.62 + S.eye, 0]), hf(H0, [lefty ? 0.04 : -0.04, 0.1 + S.camUp + S.eye, 0.05])]; },
     view(stage, at, fov = 55) { const [e, a] = D.eyes(at), s = S.shake > 0 ? 0.012 : 0; e.x += (Math.random() - 0.5) * s; e.y += (Math.random() - 0.5) * s; stage.look(e, a, fov); ring.quaternion.copy(stage.camera.quaternion); },
     drop() { m.g.removeFromParent(); ring.removeFromParent(); arm?.hide(); },
   };
