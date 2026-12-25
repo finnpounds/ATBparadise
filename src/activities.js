@@ -6246,6 +6246,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     setSmall: s => { small = s; }, playing: () => mode?.play?.name ?? null,   // smallPlay.js
     rope: () => mode?.swing ?? null,   // the rope in hand, for swimMesh.js
     takeRope: h => { if (mode?.kind === 'foot') takeRope(h); },   // for poking at from the browser console
+    discHole: () => mode?.kind === 'disc' ? mode.hole : null,   // which hole of the course is being played, from 0 (the second story's caddie, second/ch6posts.js)
     game: () => mode?.para ? 'para' : mode?.kind === 'foot' && mode.seat ? 'seat' : mode?.kind ?? null,   // touch.js: which game's buttons the on-screen grid shows
     rollOne: what => startRoll(what),   // for poking at from the browser console
     seat: b => { BENCHES.push(b); return () => { const i = BENCHES.indexOf(b); if (i >= 0) BENCHES.splice(i, 1); }; },   // one more bench to sit on, { x, z, a, n }, for as long as it is there (second/samebench.js); returns what takes it away

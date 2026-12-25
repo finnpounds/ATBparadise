@@ -9,7 +9,7 @@ import { HOLES } from '../venues.js';
 import { CAMPSITES } from '../camp.js';
 import { parkBench } from '../publicMesh.js';
 
-const TEE = { x: -574.5, z: 15.5, face: -0.9 }, QUAY = { x: -384, z: 440, face: -1.57 }, KITE = { x: -63.5, z: 556.6 };
+const QUAY = { x: -384, z: 440, face: -1.57 }, KITE = { x: -63.5, z: 556.6 };
 
 // The lighter he couldn't find, on the bench he mended. Nothing points at it.
 export function thereIs(D, what) {
@@ -51,20 +51,23 @@ export function posts(D) {
   const wait = function* (f) { while (!f()) yield; };
 
   // ---- Sundown Field: wind. Murph caddies. ----
+  // Hole 1's tee, not the one nearest wherever he happens to stand: a round begun at hole 5 is over after two. Begun at another all the same (every tee offers it),
+  // the goal and he go by the hole really being played (activities.discHole), and round again to the first after the last.
   function* disc(end) {
-    const F = D.folk(MADE.murph, TEE.x, TEE.z, TEE.face, { rest: 1 }), from = n('discgolf'); D.goal('Sundown Field', TEE);
+    const by = i => { const h = HOLES[i], f = Math.atan2(h.basket[0] - h.tee[0], h.basket[1] - h.tee[1]), s = Math.sin(f), c = Math.cos(f); return { x: h.tee[0] - s * 1.2 - c * 5, z: h.tee[1] - c * 1.2 + s * 5, face: f, tee: { x: h.tee[0], z: h.tee[1] }, basket: h.basket }; };   // a step back and to the right of the tee: out of the throw, and out of the way of its prompt
+    const T = by(0), F = D.folk(MADE.murph, T.x, T.z, T.face, { rest: 1 }), from = n('discgolf'); D.goal('Sundown Field', T.tee);
     let off = talks(F, [['It isn’t what you throw at.', 'It’s what you throw through.'], ['There was no wind here on Tuesday.', 'There was no Tuesday.'], ['I’ll carry something, if you like.']], 'talk to Murph');
-    yield* wait(() => near(TEE, 14) || n('discgolf') > from); yield* D.talk(F, ['I’ll caddie.', 'I don’t know what it is.']); D.goal('Three holes with Murph', TEE);
+    yield* wait(() => near(T.tee, 14) || n('discgolf') > from); yield* D.talk(F, ['I’ll caddie.', 'I don’t know what it is.']); D.goal('Three holes with Murph', T.tee);
     const says = [['It went left.', 'It wanted to.'], ['Mine would have gone in.', 'I haven’t got one.'], ['That’s three.', 'There are more. Nobody’s stopping you.']];
     let leg = 0;
     for (let k = 0; k < 3; k++) {
-      yield* wait(() => n('discgolf') > from + k); const h = HOLES[(k + 1) % HOLES.length], q = D.me(), x = h.tee[0] + 4.5, z = h.tee[1] + 4;
+      yield* wait(() => n('discgolf') > from + k); const next = by(((D.host.activities.discHole() ?? k) + 1) % HOLES.length), { x, z } = next;
       if (k < 2 && Math.hypot(F.want.x - x, F.want.z - z) > 1) {
         // One walk at a time: a hole is often done before he has got to the tee, and two walks pull him both ways. The last hole he follows to its basket.
-        const on = ++leg, go = (function* () { yield* S.wait(1.5); yield* F.walk(x, z, 2.1); F.want.face = Math.atan2(h.basket[0] - x, h.basket[1] - z); if (k) { yield* S.wait(5); yield* F.walk(h.basket[0] + 4, h.basket[1] + 3, 1.6); } })();
+        const on = ++leg, go = (function* () { yield* S.wait(1.5); yield* F.walk(x, z, 2.1); F.want.face = next.face; if (k) { yield* S.wait(5); yield* F.walk(next.basket[0] + 4, next.basket[1] + 3, 1.6); } })();
         S.par((function* () { let r = go.next(); while (!r.done && leg === on) r = go.next(yield); })());
       }
-      if (k < 2) D.goal('Three holes with Murph', h.tee && { x: h.tee[0], z: h.tee[1] }, ` · ${k + 1} of 3`); S.par(D.talk(F, says[k]));
+      if (k < 2) D.goal('Three holes with Murph', next.tee, ` · ${k + 1} of 3`); S.par(D.talk(F, says[k]));
     }
     off(); if (noted('apple')) return home(() => F.want, end);
     D.goal('Home, whenever you like', P.gate);                                    // not from beside Murph until the apple is handed over: the same button would skip it

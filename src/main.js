@@ -6066,7 +6066,7 @@ if (SECOND) {
   const put = out => { for (const o of loose) if (out) o.visible = were.get(o) ?? o.visible; else { were.set(o, o.visible); o.visible = false; } };
   skipLessons(state); put(false); bikeMesh.removeFromParent();
   second = await (await import('./second/outdoors.js')).playWorld({ scene, camera, renderer, seeing, sound, touch, state, world, bike, putBike, updateTiles, trailFx, save, speak, refit, activities,
-    me: () => activities.standing() ?? bike, month: m => { state.year = m; state.settings.seasons = 'still'; },
+    me: () => { const w = activities.standing(); return w ? { ...w, y: activities.walker()?.position.y ?? world.height(w.x, w.z) } : bike; }, month: m => { state.year = m; state.settings.seasons = 'still'; },
     // The game's own bike and finds, there or not. on: a build to be riding, or the one you have.
     game(on, build = null) { put(on); if (on) { camera.fov = FOV0; camera.updateProjectionMatrix(); if (build) state.build = build; bike.onStand = false; refit(); firstFrame = true; cruise = false; } else { if (activities.busy()) activities.bring(); bikeMesh.removeFromParent(); } },
     dark: () => 1 - daylight().day, lifts: () => moveChairs(performance.now()), clock: h => { sceneClock = h; skyFresh = true; }, fire: f => { secondFire = f; }, sun: f => { sunWrong = f; skyFresh = true; }, flakes: k => { snowFalls = k; }, sunset: k => { sunsetIs = k; }, freshSky: () => { skyFresh = true; }, see: k => seeing.wish(k), near: close => { const n = close ? 0.03 : NEAR0; if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } },
