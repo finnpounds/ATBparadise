@@ -586,12 +586,62 @@ export const LOCALS = {
       ],
       bye: `She'll come back for it. They do. The Far Light: hold it up, there. Wait for it. Eleven. Stamped.` },
   ],
+  homespoke: [
+    { id: 'spoketown', name: 'Spoke Street', who: 'Marguerite', at: 'sight:Mill Pond Bench',
+      hi: `Sit, sit. The ducks have a question, but it'll keep. You came on the train? Well. Nobody's come on the train for a while. Go and see three things, and then you'll have been here.`,
+      leads: [
+        L('Leave something in the jar at the Hives', `Down past the orchard, the Hives. There's a jar that says HONEST HONEY. It's the honey that's honest. The jar's just a jar.`, `The Hives. You leave two caps in the jar. A bee comes out and checks.`, 'sight:The Hives'),
+        L('Say hello to Ted in the orchard', `It's always the same bee. Now Ted, in the orchard. He's been standing there since spring. Ask him how it's going.`, `Ted. He's a scarecrow, in a helmet. It's going fine.`, 'sight:Ted'),
+        L('Ask at the co-op about the bell drawer', `I'm glad. I worry. Last one: at the co-op there's a drawer you have to ask for. Say it's for me. Don't ring them all at once.`, `The co-op. The drawer opens, and everything in it rings, quietly, the way a drawer does.`, 'shop:Homespoke Bike Co-op', { back: 'bells' }),
+      ],
+      bye: `I heard it from here. So did the ducks, and that was their question. Spoke Street: there, and mind, it's wet.` },
+    { id: 'therange', name: 'The Range', who: 'Anselm', at: 'shop:The Bench Hut',
+      hi: `That's the hard part done. There's another part, but it's the same one again, only with a better view. Tea first? No? You'll want it later and it'll be cold.`,
+      leads: [
+        L('Swing on the Old Double', `Up and to the west there's a chair off the first lift. It never got to the top. Sit in it a bit. It likes to think it's going.`, `The Old Double. It swings. The mountain goes up and down slightly.`, 'sight:The Old Double'),
+        L('Count the Six Small Travellers', `It'll get there. Now go on along, there's some people I'd like you to count. They're made of stone. Somebody knits for them.`, `The Six Small Travellers. Six of them, six hats. There's a seventh hat, folded, on the wall.`, 'sight:Six Small Travellers'),
+        L('Put a stone on the Top Cairn', `Still seven, then. We leave it there in case. Now the top. Take a stone up with you. It doesn't have to be a good one.`, `The Top Cairn. You put your stone on. It looks as if it had been waiting for the gap.`, 'sight:Top Cairn'),
+      ],
+      bye: `The mountain's a stone taller. They'll have to change the sign. The Range. And your tea's here. It's cold.` },
+    { id: 'kitehill', name: 'Kite Hill', who: 'Philomena', at: 'sight:Kite Hill Well',
+      hi: `Shout something down it. Go on. It agrees with everybody. I came up here once to make a decision and it was no help at all. Lovely water, though.`,
+      leads: [
+        L('Light a candle at Saint Tubeless', `Down the road there's a chapel the size of a cupboard, to Saint Tubeless. Light a candle. Check your pressures. It's the same thing, really.`, `Saint Tubeless. One candle, one tire boot, and a very faint hiss, which stops.`, 'sight:Saint Tubeless'),
+        L('Find the Eight Aunts on the downs', `Then you're looked after. South now, over the downs, to my aunts. They were dancing on a Sunday and they've not noticed it's over. Don't say anything.`, `The Eight Aunts. Eight tall stones, in a ring. One of them has just stopped.`, 'sight:The Eight Aunts'),
+        L('Find the armchair near the Kite Field Bales', `That'll be Aunt Peg. She was never any good at it. Last thing: somebody carried an armchair up here for the kites, and then the grass grew. It's off by the bales.`, `An armchair, in the long grass. There's a kite string tied to one arm. It goes up quite a long way.`, 'sight:Kite Field Bales', { hide: 'armchair' }),
+      ],
+      bye: `Is it still up? It's been up since March! I haven't liked to pull it in. Kite Hill. Hold on to the stamp, it's windy.` },
+    { id: 'lanternwood', name: 'Lantern Wood', who: 'Linus', at: 'shop:Lantern Wood Shed',
+      hi: `You'll have seen the lanterns. No, I don't light them. I thought you did. Well, that's that conversation. There's some other things in the wood, if you've got time.`,
+      leads: [
+        L('Look at the Lost Axe', `There's an axe, south of here. It's been there as long as I have. The handle's as long as I am. Have a look and tell me I'm not imagining it.`, `The Lost Axe. You try to lift it. You decide it's fine where it is.`, 'sight:The Lost Axe'),
+        L('Let something roll in the Crooked House', `So it's real. I was half hoping. Next, up the hill, the Crooked House. Put something round down on the floor.`, `The Crooked House. You put down an orange. It goes up the stairs.`, 'sight:The Crooked House'),
+        L('Find the boot near the First Lantern', `It'll be down for supper. Now this one's been on my mind. There's a boot off the trail by the First Lantern. Just the one. I think it goes with the axe.`, `One boot. There's a bird living in it, and room for more birds.`, 'sight:First Lantern', { hide: 'boot' }),
+      ],
+      bye: `One axe, one boot. He can't have gone far. He could have gone very far. Lantern Wood, stamped. Good night. Is it night? Good night anyway.` },
+    { id: 'bigtrees', name: 'The Big Trees', who: 'Thaddeus', at: 'sight:Ten Tree Table',
+      hi: `Shh. Oh, it's all right, you can talk, I just like to say it. Everybody who comes in under here looks up, and walks into the table. That's what it's for.`,
+      leads: [
+        L('Call at the Stump House', `There's a stump along the way with a door in it. My sister's place. She'll be out. She's always out. Knock anyway.`, `The Stump House. You knock. The whole tree knocks back, much lower.`, 'sight:The Stump House'),
+        L('Go in at the Doorway Tree', `That's her way of saying come in. Now the other one, the Doorway Tree. Go in one side and out of the other, and see if anything's different.`, `The Doorway Tree. You come out the other side. It's a bit later.`, 'sight:The Doorway Tree'),
+        L('Check on the Dry Dock Canoes', `It does that. Last, there's a rack of canoes, half a mile from any water. Go and see if they've gone.`, `The Dry Dock Canoes. They're all here. One of them is wet.`, 'sight:Dry Dock Canoes'),
+      ],
+      bye: `Wet! They will go at night. I've asked them to leave a note. The Big Trees: this ink takes about four hundred years to dry.` },
+    { id: 'slabs', name: 'The Slabs', who: 'Xiomara', at: 'shop:Slab Kiosk',
+      hi: `Lemonade? It's the same lemonade as yesterday, but so is the weather. This used to be the bottom of the sea. You can tell, because everyone here is so relaxed.`,
+      leads: [
+        L('Meet the crab at the Pot Pile', `For example. There's a stack of eleven pots, by the shore. Ask for the crab.`, `The Pot Pile. The crab has seen eleven pots and chosen none of them.`, 'sight:Pot Pile'),
+        L('Find Old Gerald', `He's retired. Now Old Gerald. He swam over this very spot, before the lemonade. He's lying down, over to the south.`, `Old Gerald. Forty feet of him, all bones, all smiling.`, 'sight:Old Gerald'),
+        L('Look through the Keyhole', `He'd just heard a joke. It takes them a long time. Last one, the Keyhole. Put your eye to it and tell me who's in.`, `The Keyhole. The sea's in.`, 'sight:The Keyhole'),
+      ],
+      bye: `Of course it is, it never goes anywhere, it only says it will. The Slabs. The stamp's a bit sandy. So's the lemonade.` },
+  ],
 };
 // The passport: the page for the starting island has one stamp, given with the rail pass.
 export const START_ISLE = 'tutorial';
 // The ink each page is stamped in.
 export const INK = { fourwinds: '#2f5d8a', fells: '#3f6b3a', paradise: '#b4541c', ridgegap: '#7a3b2e', bridges: '#a32626', tutorial: '#1f8a70', driftless: '#8a6a12',
-  fellsisland: '#2d6a6a', highland: '#6b3f8a', redwood: '#8a3a22', volcano: '#c2321a', strade: '#5b6b1f', fattire: '#1f7fa3', wheelhouse: '#3f7d78' };
+  fellsisland: '#2d6a6a', highland: '#6b3f8a', redwood: '#8a3a22', volcano: '#c2321a', strade: '#5b6b1f', fattire: '#1f7fa3', wheelhouse: '#3f7d78', homespoke: '#2f4a6b' };
 // The parts a specialist has, of all the parts there are: [slot, part].
 export const inBack = (id, PARTS) => { const B = BACKROOMS[id]; return B.slots.flatMap(slot => PARTS[slot].filter(p => p.id !== 'none' && !p.bling && !p.custom && (B.colours || !p.base) && B.fits(p, slot)).map(p => [slot, p])); };
 

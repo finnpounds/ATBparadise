@@ -1304,7 +1304,7 @@ const ourKinds = world.PIECES.length || world.BUILDINGS.some(b => b.own) ? await
 const ourTown = ourKinds?.buildOwn({ mirror: MIRROR }) ?? null;
 const piles = PILES.length ? (await import('./piles.js')).buildPiles(PILES) : null;   // Redrock's boulders
 if (piles) scene.add(piles.group);
-if (ourTown) { for (const g of ourTown.groups) scene.add(g); window.ownTown = ourTown; }
+if (ourTown) { for (const g of ourTown.groups) scene.add(g); window.ownTown = ourTown; if (!SECOND) for (const h of ourTown.houses.values()) h.g.userData.open?.(1); }   // (its outposts start shut, for the second story to open one by one; for whoever only visits somebody is home)
 // The plain buildings of some islands are real houses, in the same boxes (dressed.js).
 const dressedAs = ['bridges', 'fellsisland', 'wheelhouse', 'fourwinds'].includes(MAP_ID) ? await import('./dressed.js') : null;
 const houses = dressedAs?.buildDressed({ height: bareAt, mirror: MIRROR }) ?? null;
