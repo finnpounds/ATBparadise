@@ -216,12 +216,14 @@ export function createSettings({ bike, sound, actions, triggers }) {
     el.querySelector('[data-do="scenes"]').hidden = !old;
     el.querySelector('.scenesNote').textContent = old ? 'The cutscenes and story scenes you have seen. Nothing in one changes your story.' : 'Once you have seen a cutscene, or a scene of Second Best Day Ever, it can be watched again from here.';
     el.querySelector('[data-do="newGame"]').hidden = SECOND;      // the story is started again from the main menu, under Stories
+    const map = fullEl.querySelector('[data-opt="map"]'); map.hidden = map.closest('label').hidden = SECOND;   // and so are the other islands
     all.full = [...fullEl.querySelectorAll('[data-opt], button')].filter(b => !b.hidden);
     view = v; rows = all[v]; pauseEl.hidden = v !== 'pause'; fullEl.hidden = v !== 'full'; passEl.hidden = v !== 'passport';
     if (v === 'passport') { leaf = Math.max(0, passport(state).findIndex(p => p.map === MAP_ID)); drawPage(); }
     const skip = pauseEl.querySelector('[data-do="skip"]');
     skip.hidden = !actions.learning?.();
     pauseEl.querySelector('[data-do="tree"]').hidden = !actions.hasTree?.();
+    pauseEl.querySelector('[data-do="passport"]').hidden = SECOND;   // Explore's, like the other islands (Finn, 2026-12-25)
     pauseEl.querySelector('[data-do="tricks"]').hidden = !actions.toLearn?.();
     pauseEl.querySelector('[data-do="fullscreen"]').hidden = isFull() || !canFull() && !iPhone();   // nothing to offer a page already filling the screen
     pauseEl.querySelector('.fulltip').hidden = true;
