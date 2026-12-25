@@ -9,6 +9,9 @@ export const CUPS = {
   wheel: { who: 'iain', color: 0x2c4a6b, rim: 0xc9b48a }, stove: { who: 'hamish', color: 0x3d5a40, band: 0xb5532a }, stone: { who: 'ines', color: 0x8a8d92, rim: 0x26262a }, bus: { who: 'gus', color: 0x2f6f9a, band: 0xf2c531 },
   walk: { who: 'opal', color: 0x4b3a86, rim: 0xe0b878 }, roof: { who: 'everett', color: 0x9b3b2c, rim: 0x5a4a40 }, reel: { who: 'rosa', color: 0x17171a, band: 0xf0ead8 }, line: { who: 'priya', color: 0xf4efe0, band: 0x1d1f21 },
   radio: { who: 'odile', color: 0x55604a, rim: 0xc23a2c }, first: { who: 'Loretta', color: 0x3f7a4e, rim: 0xc9a24a }, horn: { who: 'Lupe', color: 0xc23a2c, band: 0xf0e6cc }, vote: { who: 'Juniper', color: 0xf0d060, band: 0xc8372d },
+  rack: { who: 'Resi', color: 0xf4f1e6, band: 0x3a6a4a }, middle: { who: 'isla', color: 0x4a86b8, rim: 0xf0e6cc }, lake: { who: 'priya', color: 0x9fd0d8, rim: 0x1d3a4a }, rope: { who: 'Aiko', color: 0xd4602e, rim: 0xf4efe0 }, tunnel: { who: 'the driver', color: 0x26282c, band: 0xd9a441 },
+  tea: { who: 'noriko', color: 0x6f8f4a, rim: 0x2c3a20 }, mesa: { who: 'Cruz', color: 0xc8683a, band: 0x5fa8a0 }, trestle: { who: 'theo', color: 0xa9714a, rim: 0x3a2a1c }, pump: { who: 'arlo', color: 0xe3c87a, band: 0xb8372b }, point: { who: 'Marnie', color: 0xf3f0e4, band: 0xb4372f },
+  bay: { who: 'noor', color: 0x2f5d4a, band: 0xd0305a }, ferry: { who: 'ines', color: 0xe07a5a, rim: 0x2f6f73 }, board: { who: 'pete', color: 0x24453a, band: 0xf4efdc }, gnome: { who: 'Professor Lim', color: 0x6a4a3a, rim: 0xc9a24a }, clock: { who: 'rosa', color: 0x1d2a44, rim: 0xe2c25a },
   cork: { who: 'ugo', color: 0xc49a6a, rim: 0x3a2a1c }, red: { who: 'Donatella', color: 0x7a1730, rim: 0xd5dade }, eight: { who: 'Franca', color: 0xe58fa6, rim: 0xf0e6cc }, lunch: { who: 'Amedeo', color: 0x4d6b2c, band: 0xf6f3ea },
 };
 const JAR = { who: 'Hal', color: 0xcfe0da, tall: true };   // Hal's, if you took the only cup (state.work.cup)
@@ -16,6 +19,8 @@ export const EXTRA = { color: 0xf1ead8, band: 0xe2b93b };   // the one over: cre
 // What stands on the shelf, left to right, for the repairs done, in the order they were done.
 export const shelf = (done, cup, far = []) => done.some(id => CUPS[id]) ? [EXTRA, ...[...done, ...far.filter(id => !done.includes(id))].filter(id => CUPS[id]).map(id => id === 'shed' && cup ? JAR : CUPS[id])] : [];
 // Cups from the other islands come home with the rider: which orders' (state.cups, a list that travels in the save). `has`: whether this island has a scene for an order.
-export function bringCups(state, has) {
-  for (const id of state.work?.done ?? []) if (CUPS[id] && has(id) && !state.cups?.includes(id)) (state.cups ??= []).push(id);
+// Two islands have an order called `light`: The Big Ring's cup goes by `point`.
+export const cupOf = (map, id) => map === 'fourwinds' && id === 'light' ? 'point' : id;
+export function bringCups(state, has, map) {
+  for (const id of state.work?.done ?? []) { const c = cupOf(map, id); if (CUPS[c] && has(id) && !state.cups?.includes(c)) (state.cups ??= []).push(c); }
 }

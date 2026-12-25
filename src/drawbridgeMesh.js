@@ -182,7 +182,7 @@ function build(D) {
 }
 
 // The boats, bow at +z, the waterline at 0.
-function vessel(kind, n = 0) {
+export function vessel(kind, n = 0) {
   const g = new THREE.Group(), { box, rod, mesh } = kit(g), { len, tall } = VESSELS[kind], beam = len * (kind === 'tug' ? 0.4 : 0.27), deep = kind === 'schooner' ? 2.6 : kind === 'tug' ? 2.2 : 1.6;
   const colour = kind === 'tug' ? 0xb4372f : kind === 'schooner' ? (n % 2 ? 0x2f5d4a : 0x24384a) : 0x35566e, WOOD = 0x9a7a52, SAIL = kind === 'schooner' ? 0xc98a5a : 0xf3ecd8;
   const hull = new THREE.Mesh(hullGeo(len, beam, deep, len * 0.03), new THREE.MeshLambertMaterial({ color: colour, flatShading: true, side: THREE.DoubleSide }));
@@ -217,10 +217,13 @@ function vessel(kind, n = 0) {
   return bakeFlat(g);
 }
 
+// The boats put away while a scene has one of its own out there (bigringMoments2.js), and out again.
+export const BOATS = { list: [], away: false, hide(on) { BOATS.away = on; if (on) for (const g of BOATS.list) g.visible = false; } };
 export function createDrawbridgeMesh(scene) {
   const all = DRAWS.map(build), boats = DRAWS.map(D => D.fleet.map((b, i) => vessel(D.boat, i)));
   const still = o => { o.updateMatrix(); o.matrixAutoUpdate = false; };
   for (const B of all) { B.g.traverse(o => o.layers.enable(MIRROR)); B.g.traverse(o => { if (!B.parts.some(([m]) => m === o) && !B.arms.some(([a]) => a === o)) still(o); }); scene.add(B.g); }
+  BOATS.list = boats.flat();
   for (const g of boats.flat()) { g.traverse(o => o.layers.enable(MIRROR)); g.visible = false; scene.add(g); }
   return {
     // now: seconds; (x, z): where you are; blow: the wind, m/s.
@@ -233,7 +236,7 @@ export function createDrawbridgeMesh(scene) {
         if (far < SEEN) B.lamps.forEach((list, i) => { for (const m of list) m.color.setHex(lit && beat === i ? 0xff3b28 : 0x4a1512); });
         D.fleet.forEach((b, i) => {
           const g = boats[k][i], [bx, bz] = D.at(b.s);
-          g.visible = Math.hypot(bx - x, bz - z) < SEEN;
+          g.visible = !BOATS.away && Math.hypot(bx - x, bz - z) < SEEN;
           if (!g.visible) return;
           g.position.set(bx, (D.piece?.y ?? 0) + 0.04 * Math.sin(now * 0.9 + i * 2), bz);
           g.rotation.set(0.012 * Math.sin(now * 0.8 + i), b.heading, 0.02 * Math.sin(now * 0.65 + i) + Math.min(0.05, blow * 0.006), 'YXZ');

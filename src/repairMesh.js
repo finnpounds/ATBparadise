@@ -189,14 +189,14 @@ export function createRepairMesh({ scene, state, litterMesh }) {
   const wall = R.shed && put(R.shed, group(g => { box(g, 1.5, 0.84, 0.03, 0xa87b4f, 2.35, 1.56, 0.06); }, g => { for (let i = 0; i < 8; i++) box(g, 0.27, 0.32, 0.01, 0xf6f1e2, 1.83 + (i % 4) * 0.345, 1.75 - (i >> 2) * 0.385, 0.082, 0, 0, (i * 7 % 5 - 2) * 0.03); }));
   const stamps = !wall ? [] : Array.from({ length: 8 }, (_, i) => { const x = 1.83 + (i % 4) * 0.345, y = 1.73 - (i >> 2) * 0.385, m = group(g => { box(g, 0.035, 0.1, 0.012, 0x2f8a4f, x - 0.045, y - 0.02, 0.092, 0, 0, 0.75); box(g, 0.035, 0.2, 0.012, 0x2f8a4f, x + 0.035, y + 0.02, 0.092, 0, 0, -0.6); }); wall.add(m); return m; });
 
-  // The shelf of cups over the milk crates (cups.js): one for each repair somebody had a cup of tea over, here or on another island, and one more. Nine to a shelf, the next shelf over it.
+  // The shelf of cups over the milk crates (cups.js): one for each repair somebody had a cup of tea over, here or on another island, and one more. Nine to a shelf, the next shelf over it; four shelves at most, wider then.
   const rack = R.shed && new THREE.Group(), hung = [];
   const cupsOut = (done, far) => {
     const list = shelf(done, state.work?.cup, far), key = list.length; if (rack.userData.n === key) return; rack.userData.n = key;
     for (const m of hung.splice(0)) { m.removeFromParent(); m.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); }
     rack.visible = key > 0; if (!key) return;
-    const g = group(k => { for (let r = 0; r < list.length; r += 9) { const y = r / 9 * 0.2; box(k, 1.02, 0.025, 0.15, WOOD, 0, y, 0); for (const s of [-0.4, 0.4]) box(k, 0.025, 0.11, 0.11, POST, s, y - 0.065, -0.015); } }, k => list.forEach((c, i) => {
-      const x = 0.44 - i % 9 * 0.11, up = Math.floor(i / 9) * 0.2; rod(k, 0.039, 0.085, c.color, x, up + 0.055, 0.01, 0, 0, 12); rod(k, 0.0345, 0.004, 0x5a4636, x, up + 0.0975, 0.01, 0, 0, 12); if (c.rim) rod(k, 0.0405, 0.009, c.rim, x, up + 0.094, 0.01, 0, 0, 12); if (c.band) rod(k, 0.0402, 0.017, c.band, x, up + 0.056, 0.01, 0, 0, 12); if (c.rim) rod(k, 0.036, 0.012, 0x5a4636, x, up + 0.094, 0.01, 0, 0, 12);
+    const wide = Math.max(9, Math.ceil(list.length / 4)), half = (wide - 1) / 2 * 0.11, g = group(k => { for (let r = 0; r < list.length; r += wide) { const y = r / wide * 0.2; box(k, half * 2 + 0.14, 0.025, 0.15, WOOD, 0, y, 0); for (const s of [0.04 - half, half - 0.04]) box(k, 0.025, 0.11, 0.11, POST, s, y - 0.065, -0.015); } }, k => list.forEach((c, i) => {
+      const x = half - i % wide * 0.11, up = Math.floor(i / wide) * 0.2; rod(k, 0.039, 0.085, c.color, x, up + 0.055, 0.01, 0, 0, 12); rod(k, 0.0345, 0.004, 0x5a4636, x, up + 0.0975, 0.01, 0, 0, 12); if (c.rim) rod(k, 0.0405, 0.009, c.rim, x, up + 0.094, 0.01, 0, 0, 12); if (c.band) rod(k, 0.0402, 0.017, c.band, x, up + 0.056, 0.01, 0, 0, 12); if (c.rim) rod(k, 0.036, 0.012, 0x5a4636, x, up + 0.094, 0.01, 0, 0, 12);
       box(k, 0.01, 0.045, 0.012, c.color, x, up + 0.055, 0.071, 0, 0, 0); for (const y of [0.036, 0.074]) box(k, 0.01, 0.01, 0.03, c.color, x, up + y, 0.06); }));
     rack.add(g); hung.push(g);
   };
