@@ -194,7 +194,8 @@ const TINTED = lam(0xffffff, { vertexColors: true });
 const uCart = { value: new THREE.Vector4(0, -999, 0, 0) }, uTime = { value: 0 };
 function grassMat() {
   const m = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide });
-  m.onBeforeCompile = s => {
+  m.onBeforeCompile = function (s, renderer) {
+    THREE.Material.prototype.onBeforeCompile.call(this, s, renderer);   // sky.js gives every material the light there, the mist and the haze with it
     s.uniforms.uCart = uCart; s.uniforms.uTime = uTime;
     s.vertexShader = 'uniform vec4 uCart; uniform float uTime;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vec3 foot = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; vec2 off = foot.xz - uCart.xz; float far = length(off);
